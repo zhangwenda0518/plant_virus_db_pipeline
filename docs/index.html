@@ -18,9 +18,12 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f4f6f8;color:#2c3e50;min-height:100vh;display:flex;flex-direction:column}
-/* ---- 顶栏：标题 + 全局检索 + 统计，单行放不下时自动换行 ---- */
-.topbar{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#1f6fa9 100%);color:#fff;padding:16px 26px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+/* ---- 顶栏：品牌（标题+定位副标题） + 全局检索，单行放不下时自动换行 ---- */
+.topbar{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#1f6fa9 100%);color:#fff;padding:14px 26px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;gap:3px;min-width:0}
 .topbar h1{font-size:19px;margin:0;letter-spacing:.4px;white-space:nowrap}
+.tagline{margin:0;font-size:12px;color:rgba(255,255,255,.82);letter-spacing:.2px}
+@media(max-width:1180px){.tagline{display:none}}
 .gswrap{flex:1 1 420px;max-width:900px;min-width:260px;position:relative;text-align:left}
 .gsbox{display:flex;align-items:center;background:#fff;border-radius:12px;padding:3px 10px 3px 14px;box-shadow:0 4px 18px rgba(0,0,0,.28)}
 .gsbox .gic{color:#5d6b7a;font-size:17px;flex:0 0 auto}
@@ -52,17 +55,15 @@ img.gimg{width:46px;height:34px;object-fit:cover;border-radius:6px;flex:0 0 auto
 .sbin .chip{text-align:center;min-width:74px}
 .sbin .chip b{display:block;font-size:19px;color:#1a5276;font-weight:700}
 .sbin .chip span{font-size:11px;color:#5d6b7a;white-space:nowrap}
-/* ---- 模块卡片：单屏网格，描述两行截断 ---- */
-.main{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;width:100%;max-width:1500px;margin:0 auto;padding:10px 24px}
+/* ---- 模块卡片：默认 图标+标题+一行数据摘要，完整描述装在悬停浮层 .ov 里 ---- */
+.main{flex:1 1 auto;display:flex;flex-direction:column;gap:26px;width:100%;max-width:1500px;margin:0 auto;padding:24px 24px 30px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-/* 卡片：默认只显示 图标+标题+路径，描述与箭头装在悬停浮层 .ov 里 */
-.card{position:relative;background:#fff;border-radius:10px;padding:11px 14px;text-decoration:none;color:inherit;box-shadow:0 2px 8px rgba(0,0,0,.06);border:1px solid #eef2f5;transition:.15s;display:flex;flex-direction:column;min-height:64px}
+.card{position:relative;background:#fff;border-radius:10px;padding:12px 14px;text-decoration:none;color:inherit;box-shadow:0 2px 8px rgba(0,0,0,.06);border:1px solid #eef2f5;transition:.15s;display:flex;flex-direction:column;min-height:72px}
 .card:hover{border-color:#bcd8e8;box-shadow:0 8px 20px rgba(0,0,0,.13)}
 .card .hd{display:flex;align-items:center;gap:8px}
 .card .ic{font-size:19px;flex:0 0 auto}
 .card h3{margin:0;font-size:14px;color:#1a5276;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .path{font-family:'SF Mono',Consolas,monospace;font-size:11px;color:#1f6fa9;margin:5px 0 0}
-.card .go{margin-top:auto;padding-top:8px;font-size:12px;color:#1f6fa9;font-weight:600}
+.card .desc{font-size:12px;color:#5d6b7a;margin:6px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 悬停浮层：锚定卡片顶部、向下自然延展（可超出卡片边界），展示完整描述 + 箭头 */
 .card .ov{position:absolute;left:0;top:0;width:100%;min-height:100%;background:#fff;border:1px solid #bcd8e8;border-radius:inherit;box-shadow:0 10px 26px rgba(0,0,0,.18);padding:12px 15px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .14s ease;z-index:5}
 .card:hover .ov{opacity:1;visibility:visible}
@@ -199,7 +200,10 @@ footer a:hover{text-decoration:underline}
 </head><body>
 
 <header class="topbar">
-  <h1 data-i18n="Plant Virus Database Platform|植物病毒数据库平台">Plant Virus Database Platform</h1>
+  <div class="brand">
+    <h1 data-i18n="Plant Virus Database Platform|植物病毒数据库平台">Plant Virus Database Platform</h1>
+    <p class="tagline" data-i18n="One-stop data &amp; AI platform for plant virology &mdash; 16 online modules from reference genomes to 3D structures|植物病毒学一站式数据与 AI 分析平台 &mdash; 从参考基因组到 3D 结构的 16 个在线模块">One-stop data &amp; AI platform for plant virology &mdash; 16 online modules from reference genomes to 3D structures</p>
+  </div>
   <div class="gswrap">
     <div class="gsbox"><span class="gic">&#128269;</span><input id="gsq" type="search" autocomplete="off" spellcheck="false" aria-label="Global search / 全局检索" placeholder="Search viruses, structures, genes, primers, papers&hellip;" data-i18n-ph="Search viruses, structures, genes, primers, papers&hellip;|检索病毒、结构、基因、引物、文献&hellip;"><kbd>Enter &#8629;</kbd></div>
     <div id="gsres" class="gsres"></div>
@@ -223,34 +227,34 @@ footer a:hover{text-decoration:underline}
   <section class="blk">
   <h2 class="sec">&#128218; <span data-i18n="Data Resources|数据资源">Data Resources</span></h2>
   <div class="grid">
-    <a class="card" href="/reference/"><div class="hd"><span class="ic">&#128218;</span><h3 data-i18n="Reference DB|参考数据库">Reference DB</h3></div><div class="path">/reference/</div><div class="ov"><p>Curated plant virus reference sequences from NCBI GenBank, cross-referenced with ICTV VMR MSL41. 9,183 curated reference sequences, 7-step QC pipeline.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/photos/"><div class="hd"><span class="ic">&#127807;</span><h3 data-i18n="Symptom Photos|症状照片">Symptom Photos</h3></div><div class="path">/photos/</div><div class="ov"><p>3,183 curated symptom photos from EPPO, DPV, books and research papers (DOI-linked, AI-screened). Filter by host, bilingual symptom, and photo position.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/relations/"><div class="hd"><span class="ic">&#128279;</span><h3 data-i18n="Virus&ndash;Vector&ndash;Host Relations|病毒-媒介-宿主关系">Virus&ndash;Vector&ndash;Host Relations</h3></div><div class="path">/relations/</div><div class="ov"><p>Four relationship views in one place: Sankey, networks and literature-backed vector&ndash;host tables. 15,197 virus&ndash;host pairs from 211,378 GenBank accessions; 2,092 validated vector triplets and 9,958 literature links.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/eve/"><div class="hd"><span class="ic">&#127760;</span><h3 data-i18n="Plant EVE Landscape|植物 EVE 全景">Plant EVE Landscape</h3></div><div class="path">/eve/</div><div class="ov"><p>Endogenous viral elements across 1,527 plant genomes and 284 host families &mdash; 150,136 loci, eight linked views.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/genes/index.html"><div class="hd"><span class="ic">&#129516;</span><h3 data-i18n="Resistance Genes &amp; sRNAs|抗性基因与sRNA">Resistance Genes &amp; sRNAs</h3></div><div class="path">/genes/</div><div class="ov"><p>RefPlantNLR 415 NLRs + 11,780 sRNA genes + 3,996 UPS + 83,166 miRNAs. Integrated plant immune gene atlas.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/primers/"><div class="hd"><span class="ic">&#129514;</span><h3 data-i18n="Primer Database|引物数据库">Primer Database</h3></div><div class="path">/primers/</div><div class="ov"><p>83,830 unique PCR/qPCR primer pairs covering 4,789 plant virus species, 66,891 rated RECOMMENDED. REST API included.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/onekp/"><div class="hd"><span class="ic">&#127793;</span><h3 data-i18n="1KP Virome|1KP病毒组">1KP Virome</h3></div><div class="path">/onekp/</div><div class="ov"><p>Virus detection across 1,341 plant transcriptomes. 96 virus species (118 high-confidence detections), interactive analysis.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/structures3d/"><div class="hd"><span class="ic">&#129482;</span><h3 data-i18n="Protein Structure|蛋白结构">Protein Structure</h3></div><div class="path">/structures3d/</div><div class="ov"><p data-i18n="53,000+ structures across 4,200+ species: RVPSD AF2, VAD, PDB/AFDB, AF3 pipeline, homology and self-fold models.|53,000+ 个结构 · 4,200+ 个物种：RVPSD AF2、VAD、PDB/AFDB、AF3 推理、同源与自折叠模型。">53,000+ structures across 4,200+ species: RVPSD AF2, VAD, PDB/AFDB, AF3 pipeline, homology and self-fold models.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/reference/"><div class="hd"><span class="ic">&#128218;</span><h3 data-i18n="Reference DB|参考数据库">Reference DB</h3></div><div class="desc" data-i18n="9,183 reference sequences &middot; ICTV MSL41|9,183 条参考序列 &middot; 对账 ICTV">9,183 reference sequences &middot; ICTV MSL41</div><div class="ov"><p data-i18n="Curated plant virus reference sequences from NCBI GenBank, cross-referenced with ICTV MSL41. 9,183 curated reference sequences, 7-step QC pipeline.|源自 NCBI GenBank 的植物病毒参考序列，与 ICTV MSL41 交叉对账；9,183 条精选参考序列，7 步质控管线。">Curated plant virus reference sequences from NCBI GenBank, cross-referenced with ICTV MSL41. 9,183 curated reference sequences, 7-step QC pipeline.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/photos/"><div class="hd"><span class="ic">&#127807;</span><h3 data-i18n="Symptom Photos|症状照片">Symptom Photos</h3></div><div class="desc" data-i18n="3,183 DOI-linked photos, filterable|3,183 张照片 &middot; DOI 溯源可筛选">3,183 DOI-linked photos, filterable</div><div class="ov"><p data-i18n="3,183 curated symptom photos from EPPO, DPV, books and research papers (DOI-linked, AI-screened). Filter by host, bilingual symptom, and photo position.|3,183 张精选症状照片，来自 EPPO、DPV、专著与研究文献（DOI 溯源、AI 初筛）；可按宿主、双语症状与照片部位筛选。">3,183 curated symptom photos from EPPO, DPV, books and research papers (DOI-linked, AI-screened). Filter by host, bilingual symptom, and photo position.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/relations/"><div class="hd"><span class="ic">&#128279;</span><h3 data-i18n="Virus&ndash;Vector&ndash;Host Relations|病毒-媒介-宿主关系">Virus&ndash;Vector&ndash;Host Relations</h3></div><div class="desc" data-i18n="15,197 virus&ndash;host pairs &middot; 2,092 triplets|15,197 病毒-宿主对 &middot; 2,092 三元组">15,197 virus&ndash;host pairs &middot; 2,092 triplets</div><div class="ov"><p data-i18n="Four relationship views in one place: Sankey, networks and literature-backed vector&ndash;host tables. 15,197 virus&ndash;host pairs from 211,378 GenBank accessions; 2,092 validated vector triplets and 9,958 literature links.|四种关系视图合一：Sankey、网络图与文献背书的媒介-宿主表；15,197 病毒-宿主对（出自 211,378 条 GenBank 记录）、2,092 条验证媒介三元组、9,958 条文献链接。">Four relationship views in one place: Sankey, networks and literature-backed vector&ndash;host tables. 15,197 virus&ndash;host pairs from 211,378 GenBank accessions; 2,092 validated vector triplets and 9,958 literature links.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/eve/"><div class="hd"><span class="ic">&#127760;</span><h3 data-i18n="Plant EVE Landscape|植物 EVE 全景">Plant EVE Landscape</h3></div><div class="desc" data-i18n="150,136 loci &middot; 1,527 plant genomes|150,136 位点 &middot; 1,527 基因组">150,136 loci &middot; 1,527 plant genomes</div><div class="ov"><p data-i18n="Endogenous viral elements across 1,527 plant genomes and 284 host families &mdash; 150,136 loci, eight linked views.|1,527 个植物基因组、284 个宿主科中的内源性病毒元件 &mdash; 150,136 个位点，八个联动视图。">Endogenous viral elements across 1,527 plant genomes and 284 host families &mdash; 150,136 loci, eight linked views.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/genes/index.html"><div class="hd"><span class="ic">&#129516;</span><h3 data-i18n="Resistance Genes &amp; sRNAs|抗性基因与sRNA">Resistance Genes &amp; sRNAs</h3></div><div class="desc" data-i18n="NLR &middot; sRNA &middot; UPS &middot; miRNA atlas|NLR &middot; sRNA &middot; UPS &middot; miRNA 图谱">NLR &middot; sRNA &middot; UPS &middot; miRNA atlas</div><div class="ov"><p data-i18n="RefPlantNLR 415 NLRs + 11,780 sRNA genes + 3,996 UPS + 83,166 miRNAs. Integrated plant immune gene atlas.|RefPlantNLR 415 个 NLR + 11,780 个 sRNA 基因 + 3,996 个泛素-蛋白酶体基因 + 83,166 个 miRNA，整合植物免疫基因图谱。">RefPlantNLR 415 NLRs + 11,780 sRNA genes + 3,996 UPS + 83,166 miRNAs. Integrated plant immune gene atlas.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/primers/"><div class="hd"><span class="ic">&#129514;</span><h3 data-i18n="Primer Database|引物数据库">Primer Database</h3></div><div class="desc" data-i18n="83,830 primer pairs &middot; 4,789 species|83,830 对引物 &middot; 4,789 物种">83,830 primer pairs &middot; 4,789 species</div><div class="ov"><p data-i18n="83,830 unique PCR/qPCR primer pairs covering 4,789 plant virus species, 66,891 rated RECOMMENDED. REST API included.|83,830 对唯一 PCR/qPCR 引物，覆盖 4,789 个植物病毒物种，66,891 对评为 RECOMMENDED；附 REST API。">83,830 unique PCR/qPCR primer pairs covering 4,789 plant virus species, 66,891 rated RECOMMENDED. REST API included.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/onekp/"><div class="hd"><span class="ic">&#127793;</span><h3 data-i18n="1KP Virome|1KP病毒组">1KP Virome</h3></div><div class="desc" data-i18n="1,341 transcriptomes &middot; 96 viruses|1,341 转录组 &middot; 96 种病毒">1,341 transcriptomes &middot; 96 viruses</div><div class="ov"><p data-i18n="Virus detection across 1,341 plant transcriptomes. 96 virus species (118 high-confidence detections), interactive analysis.|1,341 个植物转录组的病毒检出：96 个物种（118 个高置信检出），交互式分析。">Virus detection across 1,341 plant transcriptomes. 96 virus species (118 high-confidence detections), interactive analysis.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/structures3d/"><div class="hd"><span class="ic">&#129482;</span><h3 data-i18n="Protein Structure|蛋白结构">Protein Structure</h3></div><div class="desc" data-i18n="53,240 structures &middot; 4,252 species|53,240 结构 &middot; 4,252 物种">53,240 structures &middot; 4,252 species</div><div class="ov"><p data-i18n="53,240 structures across 4,252 species: RVPSD AF2, VAD, PDB/AFDB, AF3 pipeline, homology and self-fold models.|53,240 个结构 &middot; 4,252 个物种：RVPSD AF2、VAD、PDB/AFDB、AF3 推理、同源与自折叠模型。">53,240 structures across 4,252 species: RVPSD AF2, VAD, PDB/AFDB, AF3 pipeline, homology and self-fold models.</p><div class="go">&#8594;</div></div></a>
   </div>
   </section>
 
   <section class="blk">
   <h2 class="sec">&#128300; <span data-i18n="Analysis Tools|分析工具">Analysis Tools</span></h2>
   <div class="grid">
-    <a class="card" href="/explorer/"><div class="hd"><span class="ic">&#128202;</span><h3 data-i18n="Virus Explorer|病毒浏览器">Virus Explorer</h3></div><div class="path">/explorer/</div><div class="ov"><p>Interactive 5D linked filtering, timeline, global map, genome viewer and full virus profiles (taxonomy, hosts, vectors, primers, photos).</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/metabuli/"><div class="hd"><span class="ic">&#129515;</span><h3 data-i18n="Virus-Identify|病毒鉴定">Virus-Identify</h3></div><div class="path">/metabuli/</div><div class="ov"><p>Upload contigs for plant virus metagenomic classification. 8-rank taxonomy, BLASTN/BLASTX/CDD validation, Krona/Sankey viz.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/pamirdb/"><div class="hd"><span class="ic">&#127919;</span><h3 data-i18n="PV-miRNA|PV-miRNA预测">PV-miRNA</h3></div><div class="path">/pamirdb/</div><div class="ov"><p>Plant virus miRNA target prediction, 11,006 pre-computed predictions across 799 plant species and 40 virus families.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/phylo/"><div class="hd"><span class="ic">&#127794;</span><h3 data-i18n="Virus Phylogeny|病毒进化关系">Virus Phylogeny</h3></div><div class="path">/phylo/</div><div class="ov"><p>Taxonomy tree + official molecular trees on one page (tab switcher), maximum-likelihood with real branch lengths and support values.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/explorer/"><div class="hd"><span class="ic">&#128202;</span><h3 data-i18n="Virus Explorer|病毒浏览器">Virus Explorer</h3></div><div class="desc" data-i18n="5D linked filtering &middot; map &middot; timeline|5D 联动筛选 &middot; 地图 &middot; 时间线">5D linked filtering &middot; map &middot; timeline</div><div class="ov"><p data-i18n="Interactive 5D linked filtering, timeline, global map, genome viewer and full virus profiles (taxonomy, hosts, vectors, primers, photos).|交互式 5D 联动筛选、时间线、全球地图、基因组查看器与完整病毒档案（分类、宿主、媒介、引物、照片）。">Interactive 5D linked filtering, timeline, global map, genome viewer and full virus profiles (taxonomy, hosts, vectors, primers, photos).</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/metabuli/"><div class="hd"><span class="ic">&#129515;</span><h3 data-i18n="Virus-Identify|病毒鉴定">Virus-Identify</h3></div><div class="desc" data-i18n="Contig-based metagenomic ID|Contig 宏基因组鉴定">Contig-based metagenomic ID</div><div class="ov"><p data-i18n="Upload contigs for plant virus metagenomic classification. 8-rank taxonomy, BLASTN/BLASTX/CDD validation, Krona/Sankey viz.|上传 contigs 做植物病毒宏基因组分类：8 级分类、BLASTN/BLASTX/CDD 验证、Krona/Sankey 可视化。">Upload contigs for plant virus metagenomic classification. 8-rank taxonomy, BLASTN/BLASTX/CDD validation, Krona/Sankey viz.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/pamirdb/"><div class="hd"><span class="ic">&#127919;</span><h3 data-i18n="PV-miRNA|PV-miRNA预测">PV-miRNA</h3></div><div class="desc" data-i18n="11,006 predictions &middot; 799 species|11,006 条预测 &middot; 799 物种">11,006 predictions &middot; 799 species</div><div class="ov"><p data-i18n="Plant virus miRNA target prediction, 11,006 pre-computed predictions across 799 plant species and 40 virus families.|植物病毒 miRNA 靶标预测：11,006 条预计算预测，覆盖 799 个植物物种、40 个病毒科。">Plant virus miRNA target prediction, 11,006 pre-computed predictions across 799 plant species and 40 virus families.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/phylo/"><div class="hd"><span class="ic">&#127794;</span><h3 data-i18n="Virus Phylogeny|病毒进化关系">Virus Phylogeny</h3></div><div class="desc" data-i18n="ICTV tree + ML molecular trees|ICTV 分类树 + ML 分子树">ICTV tree + ML molecular trees</div><div class="ov"><p data-i18n="Taxonomy tree + official molecular trees on one page (tab switcher), maximum-likelihood with real branch lengths and support values.|分类树 + 官方分子树同页切换：最大似然法、真实枝长与支持率。">Taxonomy tree + official molecular trees on one page (tab switcher), maximum-likelihood with real branch lengths and support values.</p><div class="go">&#8594;</div></div></a>
   </div>
   </section>
 
   <section class="blk">
   <h2 class="sec">&#128172; <span data-i18n="Knowledge &amp; Support|知识与支持">Knowledge &amp; Support</span></h2>
   <div class="grid">
-    <a class="card" href="/literature/"><div class="hd"><span class="ic">&#128240;</span><h3 data-i18n="Literature Tracker|文献追踪">Literature Tracker</h3></div><div class="path">/literature/</div><div class="ov"><p>PubMed plant virus literature auto-tracking with AI summaries. 33,325 papers indexed across 9 categories, weekly updates.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/knowledge/"><div class="hd"><span class="ic">&#128172;</span><h3 data-i18n="Knowledge RAG|知识库问答">Knowledge RAG</h3></div><div class="path">/knowledge/</div><div class="ov"><p>Qdrant + LLM-backed AI Q&amp;A assistant on plant virology. 193,277 vectors citing DPV, ICTV, and ViroidDB.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/resources.html"><div class="hd"><span class="ic">&#128269;</span><h3 data-i18n="Supplementary Resources|补充资源">Supplementary Resources</h3></div><div class="path">/resources.html</div><div class="ov"><p>100+ curated public databases &amp; tools: sequences, hosts, vectors, metagenomics, primers, transcriptomes.</p><div class="go">&#8594;</div></div></a>
-    <a class="card" href="/help/"><div class="hd"><span class="ic">&#128214;</span><h3 data-i18n="Help &amp; Documentation|帮助与文档">Help &amp; Documentation</h3></div><div class="path">/help/</div><div class="ov"><p>User guides for all modules. Quick start tutorials, reference manuals, and troubleshooting tips.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/literature/"><div class="hd"><span class="ic">&#128240;</span><h3 data-i18n="Literature Tracker|文献追踪">Literature Tracker</h3></div><div class="desc" data-i18n="33,325 papers &middot; weekly AI digests|33,325 篇 &middot; 每周更新 AI 摘要">33,325 papers &middot; weekly AI digests</div><div class="ov"><p data-i18n="PubMed plant virus literature auto-tracking with AI summaries. 33,325 papers indexed across 9 categories, weekly updates.|PubMed 植物病毒文献自动追踪 + AI 摘要：33,325 篇、9 大类目、每周更新。">PubMed plant virus literature auto-tracking with AI summaries. 33,325 papers indexed across 9 categories, weekly updates.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/knowledge/"><div class="hd"><span class="ic">&#128172;</span><h3 data-i18n="Knowledge RAG|知识库问答">Knowledge RAG</h3></div><div class="desc" data-i18n="AI Q&amp;A &middot; 193,277 vectors|AI 问答 &middot; 193,277 向量">AI Q&amp;A &middot; 193,277 vectors</div><div class="ov"><p data-i18n="Qdrant + LLM-backed AI Q&amp;A assistant on plant virology. 193,277 vectors citing DPV, ICTV, and ViroidDB.|基于 Qdrant + LLM 的植物病毒学 AI 问答：193,277 条向量，引用 DPV、ICTV、ViroidDB。">Qdrant + LLM-backed AI Q&amp;A assistant on plant virology. 193,277 vectors citing DPV, ICTV, and ViroidDB.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/resources.html"><div class="hd"><span class="ic">&#128269;</span><h3 data-i18n="Supplementary Resources|补充资源">Supplementary Resources</h3></div><div class="desc" data-i18n="100+ curated databases &amp; tools|100+ 公共数据库与工具">100+ curated databases &amp; tools</div><div class="ov"><p data-i18n="100+ curated public databases &amp; tools: sequences, hosts, vectors, metagenomics, primers, transcriptomes.|100+ 精选公共数据库与工具：序列、宿主、媒介、宏基因组、引物、转录组。">100+ curated public databases &amp; tools: sequences, hosts, vectors, metagenomics, primers, transcriptomes.</p><div class="go">&#8594;</div></div></a>
+    <a class="card" href="/help/"><div class="hd"><span class="ic">&#128214;</span><h3 data-i18n="Help &amp; Documentation|帮助与文档">Help &amp; Documentation</h3></div><div class="desc" data-i18n="Guides for all modules|全模块使用指南">Guides for all modules</div><div class="ov"><p data-i18n="User guides for all modules. Quick start tutorials, reference manuals, and troubleshooting tips.|全部模块的用户指南：快速上手、参考手册与故障排查。">User guides for all modules. Quick start tutorials, reference manuals, and troubleshooting tips.</p><div class="go">&#8594;</div></div></a>
   </div>
   </section>
 </main>
@@ -302,7 +306,7 @@ footer a:hover{text-decoration:underline}
   function zh() {
     try { return window.PVDB_i18n ? window.PVDB_i18n.lang() === 'zh' : false; } catch (e) { return false; }
   }
-  var built = false, chart = null;
+  var built = false, chart = null, statsCached = null;
   function build(world, stats) {
     echarts.registerMap('world', world);
     chart = echarts.init(el);
@@ -363,15 +367,22 @@ footer a:hover{text-decoration:underline}
     if (built) return;
     built = true;
     loadEcharts(function () {
-      Promise.all([
-        fetch('/data/world.json').then(function (r) { return r.json(); }),
-        fetch('/data/visitor_map.json').then(function (r) { return r.json(); })
-      ]).then(function (res) {
+      var worldP = fetch('/data/world.json').then(function (r) { return r.json(); });
+      var statsP = statsCached ? Promise.resolve(statsCached)
+        : fetch('/data/visitor_map.json').then(function (r) { return r.json(); });
+      Promise.all([worldP, statsP]).then(function (res) {
         build(res[0], res[1]);
         setMeta(res[1]);
       }).catch(fail);
     });
   }
+  /* summary 里的独立访客/国家数：进页面后台预取一次（JSON 仅几十 KB），
+     折叠条上直接显示真实数字，不再是「—」；展开建图时复用这份数据。 */
+  setTimeout(function () {
+    fetch('/data/visitor_map.json?ts=' + Date.now()).then(function (r) { return r.json(); })
+      .then(function (s) { statsCached = s; setMeta(s); })
+      .catch(function () { /* 静默：保持「—」即可 */ });
+  }, 1500);
   if (det.open) ensure();
   det.addEventListener('toggle', function () {
     if (det.open) { ensure(); setTimeout(function () { if (chart) chart.resize(); }, 80); }
@@ -387,8 +398,9 @@ footer a:hover{text-decoration:underline}
 })();
 </script>
 <script>
-/* 统计带：15 项平台口径，随月更自动刷新（build_global_index.py 产出 platform_stats.json） */
-fetch('/data/platform_stats.json').then(function(r){return r.json()}).then(function(d){
+/* 统计带：15 项平台口径，随月更自动刷新（build_global_index.py 产出 platform_stats.json）。
+   ⚠ 带 cache-buster：/data/ 无 Cache-Control，浏览器启发式缓存会把月中的数据更新冻住。 */
+fetch('/data/platform_stats.json?ts=' + Date.now()).then(function(r){return r.json()}).then(function(d){
   var st=d.stats||d;
   Object.keys(st).forEach(function(k){
     var el=document.querySelector('[data-ps="'+k+'"]');
