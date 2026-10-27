@@ -47,6 +47,22 @@ table th{background:#f5f5f5;padding:8px 12px;border:none}table td{padding:8px 12
 .vt-vhonly{background:#e0f2f1;color:#00695c}.vt-wuronly{background:#f3e5f5;color:#6a1b9a}
 .vt-conf-high{background:#e8f5e9;color:#2e7d32}.vt-conf-low{background:#fff3e0;color:#e65100}
 .vt-conflict{background:#fdecea;color:#c62828;font-weight:600}
+/* ── 证据分级徽章（evidence_status 列，2026-10-27 上线） ─────────────
+ * 这一列回答"这条三元组到底被核到什么程度"，而不是把所有行都平铺成"已验证"：
+ *   verified_fulltext 复核时读到了正文，句子与记录对得上
+ *   verified_abstract 只有摘要层面的支持
+ *   weak              复核没通过/取文失败，保留但降级
+ *   database_only     来自数据库/综述条目，没有独立一条文献证据句
+ *   legacy_unverified 早期 1,375 行，未做逐条复核
+ * 文字用中文术语会让 i18n 成本翻倍，这里保持英文枚举值 + title 解释。 */
+.ev{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;white-space:nowrap;cursor:help}
+.ev-verified_fulltext{background:#e8f5e9;color:#1b5e20}
+.ev-verified_abstract{background:#e3f2fd;color:#0d47a1}
+.ev-weak{background:#fff3e0;color:#e65100}
+.ev-database_only{background:#ede7f6;color:#4527a0}
+.ev-legacy_unverified{background:#f5f5f5;color:#777}
+.ev-legend{font-size:11px;color:#777;margin:8px 2px 2px;line-height:1.8}
+.ev-legend b{color:#444}
 .vcard .vdetail{font-size:12px;color:#555;margin-top:8px;line-height:1.6}
 .vcard .vdetail b{color:#333}
 .vcard .doi-link{font-size:11px;color:#2e86c1}
@@ -124,8 +140,9 @@ Merged Database <b>{{m_total}}</b>  viruses &middot;  in both sources <b style="
 <div class="chart-card"><div id="ch-vh-mech" style="width:100%;height:360px"></div></div>
 <div class="chart-card"><div id="ch-vh-assoc" style="width:100%;height:360px"></div></div>
 </div></div>
-<div class="toolbar"><input id="q" placeholder="Search virus, vector, or host..." oninput="renderVH()"><select id="vf" onchange="renderVH()"><option value="">All Virus Families</option></select><select id="vo" onchange="renderVH()"><option value="">All Vector Orders</option></select><select id="ps" onchange="renderVH()"><option value="25">25/page</option><option value="50">50/page</option><option value="100">100/page</option></select></div>
-<div class="table-wrap"><table><thead><tr><th>Family</th><th>Genus</th><th>Virus Name</th><th>Vector</th><th>Host</th><th>Transmission</th><th>Detail</th></tr></thead><tbody id="vh-tbody"></tbody></table></div>
+<div class="toolbar"><input id="q" placeholder="Search virus, vector, or host..." oninput="renderVH()"><select id="vf" onchange="renderVH()"><option value="">All Virus Families</option></select><select id="vo" onchange="renderVH()"><option value="">All Vector Orders</option></select><select id="ve" onchange="page=1;renderVH()"><option value="">All evidence levels</option><option value="verified_fulltext">verified_fulltext</option><option value="verified_abstract">verified_abstract</option><option value="weak">weak</option><option value="database_only">database_only</option><option value="legacy_unverified">legacy_unverified</option></select><select id="ps" onchange="renderVH()"><option value="25">25/page</option><option value="50">50/page</option><option value="100">100/page</option></select></div>
+<div class="table-wrap"><table><thead><tr><th>Family</th><th>Genus</th><th>Virus Name</th><th>Vector</th><th>Host</th><th>Transmission</th><th>Evidence</th><th>Detail</th></tr></thead><tbody id="vh-tbody"></tbody></table></div>
+<div class="ev-legend" id="ev-legend"></div>
 <div class="pagination" id="vh-pager"></div></div>
 
 <div id="tab-wur" style="display:none">
@@ -295,22 +312,53 @@ function renderIntCharts(d){
  Plotly.react('ch-int-heat',[{type:'heatmap',x:X,y:Y,z:z,colorscale:'Blues',hoverongaps:false,showscale:true}],{margin:{l:10,r:10,t:26,b:90},title:{text:'VectorCategory × Insect Mechanisms（同时具备 Virus数）',font:{size:12},x:0},xaxis:{automargin:true,tickangle:-40,tickfont:{size:9}},yaxis:{automargin:true,tickfont:{size:9}}},PCFG);
 }
 var _intChartTimer=null;
+/* ── 证据分级（evidence_status）─────────────────────────────────────
+ * 每行的证据等级来自 supplement/audit_published.json 的复核结果，由
+ * supplement/backfill_evidence_status.py 回填进 tsv。空值按 legacy_unverified
+ * 处理，这样老行不会显示成"已验证"。图例里的计数是现算的，不写死。 */
+var EV_ORDER=['verified_fulltext','verified_abstract','weak','database_only','legacy_unverified'];
+var EV_LABEL={verified_fulltext:'复核·全文',verified_abstract:'复核·摘要',weak:'弱证据',database_only:'仅数据库',legacy_unverified:'未复核'};
+var EV_TITLE={
+ verified_fulltext:'复核时读到论文正文，证据句与这条记录对得上',
+ verified_abstract:'只有摘要层面的支持，正文未取到',
+ weak:'复核未通过或取文失败，保留但降级',
+ database_only:'来自数据库/综述条目，没有单独一条文献证据句',
+ legacy_unverified:'早期批次的行，未做逐条复核'
+};
+function evOf(r){var s=(r&&r.evidence_status||'').trim();return s||'legacy_unverified'}
+function evCell(r){
+ var s=evOf(r),extra='';
+ var all=(r&&r.evidence_statuses||'').trim();
+ if(all&&all.indexOf(';')>=0)extra=' <span style=\"font-size:9px;color:#999\" title=\"同一三元组合并了多种来源\">+</span>';
+ return '<td><span class=\"ev ev-'+s+'\" title=\"'+esc(EV_TITLE[s]||s)+'\">'+esc(EV_LABEL[s]||s)+'</span>'+
+        (s==='legacy_unverified'?'':'')+extra+'</td>';
+}
+function renderEvLegend(){
+ var c={};VH.forEach(function(r){var s=evOf(r);c[s]=(c[s]||0)+1});
+ var parts=EV_ORDER.filter(function(s){return c[s]}).map(function(s){
+   return '<span class=\"ev ev-'+s+'\" title=\"'+esc(EV_TITLE[s]||s)+'\">'+esc(EV_LABEL[s]||s)+'</span> '+c[s];
+ });
+ document.getElementById('ev-legend').innerHTML='<b>证据分级：</b>'+parts.join(' &middot; ')+
+  ' &nbsp;—&nbsp; 徽章表示这条三元组被核到什么程度，未复核的行不等于无效，只表示还没逐条追到正文。';
+}
 function renderVH(){
  var d=VH.slice(),q=document.getElementById('q').value.toLowerCase();
  if(q)d=d.filter(function(r){return Object.values(r).join(' ').toLowerCase().indexOf(q)>=0});
  var vf=document.getElementById('vf').value;if(vf)d=d.filter(function(r){return r['Virus Family']===vf});
  var vo=document.getElementById('vo').value;if(vo)d=d.filter(function(r){return r['Vector Order']===vo});
+ var ve=document.getElementById('ve').value;if(ve)d=d.filter(function(r){return evOf(r)===ve});
  var ps=parseInt(document.getElementById('ps').value)||25;
  var pages=Math.ceil(d.length/ps);if(page>pages)page=Math.max(1,pages);
  var start=(page-1)*ps,chunk=d.slice(start,start+ps);
  var h='';chunk.forEach(function(r,i){
   var idx=start+i;
-  h+='<tr><td><span class=\"badge b-v\">'+esc(r['Virus Family'])+'</span></td><td>'+esc(r['Virus Genus'])+'</td><td>'+profLinkHtml(r['Virus Name'])+'</td><td><span class=\"badge b-i\">'+esc(r['Vector'])+'</span></td><td><span class=\"badge b-p\">'+esc(r['Virus Host'])+'</span></td><td style=\"font-size:12px\">'+esc(r['Virus Transmission Mode']||'')+'</td><td><span class=\"toggle-link\" id=\"t'+idx+'\" onclick=\"toggleDetail('+idx+')\">Detail</span></td></tr>';
-  h+='<tr class=\"detail-row\" id=\"d'+idx+'\"><td colspan=\"7\"><b>Lineage:</b> '+esc(r['Lineage']||'')+'<br><b>DOI (Insect):</b> <a class=\"doi-link\" href=\"'+esc(r['DOI for Validation Virus-Insect Relationships']||'')+'\" target=\"_blank\">'+esc((r['DOI for Validation Virus-Insect Relationships']||'').substring(0,60))+'</a><br><b>DOI (Transmission):</b> <a class=\"doi-link\" href=\"'+esc(r['DOI for Validation Virus Transmission Mode']||'')+'\" target=\"_blank\">'+esc((r['DOI for Validation Virus Transmission Mode']||'').substring(0,60))+'</a><br><b>TaxIDs:</b> Virus='+esc(r['Virus TaxID']||'')+', Vector='+esc(r['Vector TaxID']||'')+', Host='+esc(r['Host TaxID']||'')+'</td></tr>';
+  h+='<tr><td><span class=\"badge b-v\">'+esc(r['Virus Family'])+'</span></td><td>'+esc(r['Virus Genus'])+'</td><td>'+profLinkHtml(r['Virus Name'])+'</td><td><span class=\"badge b-i\">'+esc(r['Vector'])+'</span></td><td><span class=\"badge b-p\">'+esc(r['Virus Host'])+'</span></td><td style=\"font-size:12px\">'+esc(r['Virus Transmission Mode']||'')+'</td>'+evCell(r)+'<td><span class=\"toggle-link\" id=\"t'+idx+'\" onclick=\"toggleDetail('+idx+')\">Detail</span></td></tr>';
+  h+='<tr class=\"detail-row\" id=\"d'+idx+'\"><td colspan=\"8\"><b>Lineage:</b> '+esc(r['Lineage']||'')+'<br><b>DOI (Insect):</b> <a class=\"doi-link\" href=\"'+esc(r['DOI for Validation Virus-Insect Relationships']||'')+'\" target=\"_blank\">'+esc((r['DOI for Validation Virus-Insect Relationships']||'').substring(0,60))+'</a><br><b>DOI (Transmission):</b> <a class=\"doi-link\" href=\"'+esc(r['DOI for Validation Virus Transmission Mode']||'')+'\" target=\"_blank\">'+esc((r['DOI for Validation Virus Transmission Mode']||'').substring(0,60))+'</a><br><b>TaxIDs:</b> Virus='+esc(r['Virus TaxID']||'')+', Vector='+esc(r['Vector TaxID']||'')+', Host='+esc(r['Host TaxID']||'')+'</td></tr>';
  });
- document.getElementById('vh-tbody').innerHTML=h||'<tr><td colspan=7 style=\"text-align:center;padding:40px;color:#999\">No results</td></tr>';
+ document.getElementById('vh-tbody').innerHTML=h||'<tr><td colspan=8 style=\"text-align:center;padding:40px;color:#999\">No results</td></tr>';
  var pg=pager(page,pages,'goPage');
- document.getElementById('vh-pager').innerHTML=pg
+ document.getElementById('vh-pager').innerHTML=pg;
+ renderEvLegend();
 }
 function goPage(p){page=p;renderVH();window.scrollTo(0,0)}
 function renderLit(){

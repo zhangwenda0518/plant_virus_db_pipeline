@@ -19,13 +19,17 @@ Virus Explorer 的「媒介传播」标签页直接读取：
       ② 双方经 name_mapping 归一到同一 ICTV 名
     **模糊匹配不自动合并**，只作为人工建议写入 review.tsv，避免把 GPV/RPV 等
     不同病毒错并。
-  * VH 三元组按 (vector, host, transmission_mode) 去重。
+  * VH 三元组按 (vector, host, transmission_mode) 去重。**去重不等于丢弃**：同一三元组
+    的后续行往往带着不同的 DOI（同一关系被多篇文献证明），旧实现整行丢弃，审计实测
+    因此丢了 297 行 / 75 个病毒的 DOI。现在把它们的 DOI 汇总进 doi_insect_all /
+    doi_transmission_all，证据状态汇总进 evidence_statuses，单值字段仍取首条不变。
   * 冲突仅标 family_mismatch（VH.family ≠ WUR.family），且只在高置信匹配上比较；
     冲突明细写入 conflict_details["family_mismatch"]，保留首次 family，不静默覆盖。
   * 同名多条 WUR 记录合并: refs 去重、ref_count 仅在有新增 refs 时叠加。
 """
 
 import csv
+import collections
 import json
 import re
 import argparse
@@ -131,16 +135,27 @@ def load_vh(path: Path, canon: dict) -> dict:
                 "genus": (row.get("Virus Genus", "") or "").strip(),
                 "lineage": (row.get("Lineage", "") or "").strip(),
                 "relationships": [],
-                "_rel_seen": set(),
+                "_rel_by_key": {},
             })
             vector = (row.get("Vector", "") or "").strip()
             host = (row.get("Virus Host", "") or "").strip()
             mode = (row.get("Virus Transmission Mode", "") or "").strip()
+            doi_insect = (row.get("DOI for Validation Virus-Insect Relationships", "") or "").strip()
+            doi_trans = (row.get("DOI for Validation Virus Transmission Mode", "") or "").strip()
+            status = (row.get("evidence_status", "") or "").strip()
             key = (vector, host, mode)
-            if key in v["_rel_seen"]:
+            prev = v["_rel_by_key"].get(key)
+            if prev is not None:
+                # 同一 (vector, host, mode) 的第二行起不再丢弃：把这些行携带的 DOI 与
+                # 证据状态并入已有关系，否则下游只看到第一条 DOI。
+                for field, val in (("doi_insect", doi_insect),
+                                   ("doi_transmission", doi_trans)):
+                    if val and val not in prev[field + "_all"]:
+                        prev[field + "_all"].append(val)
+                if status and status not in prev["evidence_statuses"]:
+                    prev["evidence_statuses"].append(status)
                 continue
-            v["_rel_seen"].add(key)
-            v["relationships"].append({
+            rel = {
                 "vector": vector,
                 "vector_order": (row.get("Vector Order", "") or "").strip(),
                 "vector_family": (row.get("Vector Family", "") or "").strip(),
@@ -150,9 +165,14 @@ def load_vh(path: Path, canon: dict) -> dict:
                 "host_taxid": (row.get("Host TaxID", "") or "").strip(),
                 "transmission_mode": mode,
                 "transmission_category": transmission_category(mode),
-                "doi_insect": (row.get("DOI for Validation Virus-Insect Relationships", "") or "").strip(),
-                "doi_transmission": (row.get("DOI for Validation Virus Transmission Mode", "") or "").strip(),
-            })
+                "doi_insect": doi_insect,
+                "doi_transmission": doi_trans,
+                "doi_insect_all": [doi_insect] if doi_insect else [],
+                "doi_transmission_all": [doi_trans] if doi_trans else [],
+                "evidence_statuses": [status] if status else [],
+            }
+            v["_rel_by_key"][key] = rel
+            v["relationships"].append(rel)
     return viruses
 
 
@@ -280,7 +300,7 @@ def match_wur(wur_rows, viruses, vh_index, canon):
                 "genus": w["genus"],
                 "lineage": "",
                 "relationships": [],
-                "_rel_seen": set(),
+                "_rel_by_key": {},
                 "_wur_only": True,
             }
             _attach_wur(viruses[key], w, "high")
@@ -389,6 +409,7 @@ def finalize(v: dict) -> dict:
         "vector_orders": _clean_values(r["vector_order"] for r in rels),
         "transmission_modes": _clean_values(r["transmission_mode"] for r in rels),
         "transmission_categories": sorted({r["transmission_category"] for r in rels if r["transmission_category"] != "Unknown"}),
+        "evidence_statuses": _clean_values(s for r in rels for s in (r.get("evidence_statuses") or [])),
         "transmission_routes": v.get("transmission_routes", []),
         "vector_categories": v.get("vector_categories", []),
         "wur": v.get("wur"),
@@ -435,6 +456,13 @@ def main():
     n_wur_only = sum(1 for v in finalized if v["sources"] == ["WUR"])
     n_conflict = sum(1 for v in finalized if v["conflict_flags"])
 
+    # 去重时被保住的 DOI：这些关系的同 (vector, host, mode) 行原本被整行丢弃
+    rels_all = [r for v in finalized for r in v["relationships"]]
+    n_multi_doi = sum(1 for r in rels_all if len(r.get("doi_insect_all") or []) > 1)
+    n_extra_doi = sum(len(r.get("doi_insect_all") or []) - 1 for r in rels_all
+                      if len(r.get("doi_insect_all") or []) > 1)
+    ev = collections.Counter(s for r in rels_all for s in (r.get("evidence_statuses") or []))
+
     out = {
         "generated": str(date.today()),
         "stats": {
@@ -467,6 +495,9 @@ def main():
     print("-" * 56)
     for k, val in out["stats"].items():
         print(f"  {k:<28} {val:>10,}")
+    print("-" * 56)
+    print(f"  {'multi-DOI relationships':<28} {n_multi_doi:>10,}  (+{n_extra_doi} 个 DOI 不再丢失)")
+    print(f"  {'evidence_status':<28} " + ", ".join(f"{k}={v:,}" for k, v in ev.most_common()))
     print("=" * 56)
 
 

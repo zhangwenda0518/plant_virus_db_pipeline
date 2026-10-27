@@ -1,0 +1,18 @@
+src_row	action	reason	virus_name	vector	transmission_mode	evidence_kind
+1	accept	EPPO PYV000 vectors: listed as vector, qualifier "Potential vector" (kept in facts_applied.tsv)	Potato yellowing virus	Aulacorthum solani		potential vector
+2	accept	EPPO PYV000 vectors: "Potential vector ... transmitted in experiments"	Potato yellowing virus	Myzus persicae		potential vector, experimental
+3	accept	EPPO PYV000 vectors: "Potential vector"	Potato yellowing virus	Neomyzus circumflexus		potential vector
+4	accept	EPPO PYV000 datasheet: "PYV is transmitted semi-persistently by Myzus persicae"; same (virus, vector) as row 2 but a different, mode-bearing claim	Potato yellowing virus	Myzus persicae	Non-Circulative, Semi-Persistent Transmission	transmission mode stated
+9	accept	EPPO UCBSV0 vectors: "Known vector"; species column is the ICTV binomial, live table uses the NCBI name	Ugandan cassava brown streak virus	Bemisia tabaci		known vector
+10	accept	EPPO PRA quick scan: "HCRV is transmitted by ... Taeniothrips eucharii"; NCBI name for taxid 2736661 is Hippeastrum chlorotic spot virus, name_mapping equates ringspot/spot under Orthotospovirus hippeflavi	Hippeastrum chlorotic spot virus	Taeniothrips eucharii		transmission stated
+11	accept	EPPO BEMITA vectorof: "Known vector"; species column is the ICTV binomial	Okra yellow mosaic Mexico virus	Bemisia tabaci		known vector
+12	skip	duplicate: Rice gall dwarf virus x Recilia dorsalis is already in the live table (DOI 10.1016/j.virusres.2017.11.012). The species column was mis-reconciled to "Recilia dorsalis oryzavirus" while species_stated = Phytoreovirus betaoryzae (Rice gall dwarf virus)			
+13	accept	EPPO PRA: "exclusively transmitted by members of the Bemisia tabaci species complex"	Tomato yellow leaf curl Malaga virus	Bemisia tabaci		transmission stated
+14	accept	EPPO WCLAV1 vectors: "Potential vector"	Watermelon crinkle leaf-associated virus 1	Aphis gossypii		potential vector
+17	accept	EPPO BCTV00 vectors: "Known vector"; species column said "Beet severe curly top virus" but the quote and source URL (taxon BCTV00) are Beet curly top virus, which is the name the live table uses	Beet curly top virus	Neoaliturus opacipennis		known vector
+19	accept	EPPO datasheet (TOLCSI): "Transmitted by Bemisia tabaci"	Tomato leaf curl Sinaloa virus	Bemisia tabaci		transmission stated
+22	accept	EPPO POTRSV vectors: "Potential vector"	Potato rugose stunting virus	Russelliana solanicola		potential vector
+23	skip	negation, not an assertion of transmission: "The viroid is not transmitted by Myzus persicae or Bemisia tabaci" (TASVd)			
+24	skip	negation, not an assertion of transmission: same sentence, second vector			
+25	skip	out of scope: Zika virus x Aedes aegypti is a vertebrate virus and a non-plant vector			
+26	skip	out of scope: Zika virus x Aedes albopictus is a vertebrate virus and a non-plant vector			
