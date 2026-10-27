@@ -1,0 +1,58 @@
+[auto] skipped 96 species with no gap dimension
+[jobs] species=300 dimensions=3 searches=443 fetches<=886 est_cost=0 CNY (free window)
+[1/443] Camellia cryptic virus 1 / vector
+[51/443] Ilarvirus SnIV1 / vector
+[101/443] Emaravirus perillae / vector
+[151/443] Mechlorovirus ramuense / vector
+[201/443] Grapevine fanleaf virus satellite RNA / vector
+D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\supplement\deepseek_search.py:299: XMLParsedAsHTMLWarning: It looks like you're using an HTML parser to parse an XML document.
+
+Assuming this really is an XML document, what you're doing might work, but you should know that using an XML parser will be more reliable. To parse this document as XML, make sure you have the Python package 'lxml' installed, and pass the keyword argument `features="xml"` into the BeautifulSoup constructor.
+
+If you want or need to use an HTML parser on this document, you can make this warning go away by filtering it. To do that, run this code before calling the BeautifulSoup constructor:
+
+    from bs4 import XMLParsedAsHTMLWarning
+    import warnings
+
+    warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
+
+  soup = BeautifulSoup(html, "html.parser")
+[251/443] Prunus virus I / vector
+[301/443] Tomato matilda virus / vector
+[351/443] Deltapartitivirus duobetae / vector
+[401/443] Torradovirus nanorugosum / vector
+[443/443] Yam necrosis-associated virus / vector
+{
+  "started_at": "2026-10-25T14:55:26+00:00",
+  "jobs": 443,
+  "search_calls": 359,
+  "search_cached": 84,
+  "fetch_calls": 6,
+  "fetch_cached": 73,
+  "fetch_skipped": 19,
+  "fetch_failed": 43,
+  "fetch_direct": 26,
+  "rows_below_rerank": 2891,
+  "errors": 0,
+  "dimensions": [
+    "detection",
+    "host",
+    "vector"
+  ],
+  "dim_jobs": {
+    "vector": 408,
+    "detection": 26,
+    "host": 9
+  },
+  "min_rerank": 1.0,
+  "gap_driven": true,
+  "finished_at": "2026-10-25T15:00:50+00:00",
+  "result_rows": 313,
+  "total_rows": 313,
+  "rows_per_job": 0.71,
+  "billable_requests": 0,
+  "cost_estimate_rmb": 0.0,
+  "free_until": "2026-11-01T00:00:00+08:00",
+  "free_window": true
+}
+[write] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out\deepseek\search_results.tsv (313 rows)

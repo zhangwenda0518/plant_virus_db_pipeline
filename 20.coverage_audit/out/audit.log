@@ -1,0 +1,90 @@
+[root] D:\桌面\C-host_classify\plant_virus_db_pipeline
+[out ] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out
+[base] species=5177
+[alias] after name_mapping=10974
+[dpv] mapped=299 unmatched=55
+[full] rows=211378 matched_species=5169 unmatched_taxids=179
+[host] rows=4755 mapped=4755 unmatched=0
+[primers] rows=103642 mapped=4786 unmatched=8
+[vector] mapped=1380 unmatched=426
+[structure] mapped=3696 unmatched=162
+[literature] papers=6525 matched_species=1191 unmatched_names=2294
+[pamirdb] genomes=6942 mapped_species=4666 unmatched=0
+[global_search] virus_records_mapped=4931 unmatched=176
+[write] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out\coverage_matrix.tsv (5177 rows)
+[write] gap_priority.tsv (top 300)
+
+=== coverage summary ===
+species_total            5177
+has_ref_sequence         5168
+has_full_sequence        5169
+has_complete_genome      3443
+has_any_host             5040
+has_vector               1380
+has_primer               4786
+has_structure            3696
+has_photo                495
+has_symptom              813
+has_dpv                  299
+has_literature           1191
+in_pamirdb               4666
+full_sequence_buckets    {'1-2': 2515, '3-10': 1371, '11-50': 746, '51-200': 344, '200+': 193, '0': 8}
+missing_dims_distribution {7: 36, 4: 1755, 5: 1414, 6: 312, 3: 814, 2: 439, 0: 173, 1: 203, 8: 31}
+gap_counts               {'gap_seq': 8, 'gap_host': 137, 'gap_vector': 3797, 'gap_primer': 391, 'gap_structure': 1481, 'gap_photo': 4682, 'gap_dpv': 4878, 'gap_literature': 3986, 'gap_geo': 633, 'gap_meta': 1474}
+source_mapping           {'dpv_unmatched': 55, 'host_unmatched': 0, 'primer_unmatched': 8, 'vector_unmatched': 426, 'structure_unmatched': 162, 'literature_unmatched_names': 2294, 'global_search_unmatched': 176, 'pamirdb_unmatched': 0, 'full_unmatched_taxids': 179}
+
+=== 植物口径 coverage (plant_scope=1, n=4974/5177) ===
+has_ref_sequence         4965 / 5168
+has_full_sequence        4973 / 5169
+has_complete_genome      3342 / 3443
+has_any_host             4974 / 5040
+has_vector               1338 / 1380
+has_primer               4693 / 4786
+has_structure            3597 / 3696
+has_photo                 487 /  495
+has_symptom               798 /  813
+has_dpv                   293 /  299
+has_literature           1186 / 1191
+in_pamirdb               4665 / 4666
+host_domain              {'plant': 4958, 'unknown': 137, 'animal': 47, 'microbe': 19, 'mixed': 16}
+vector_domain            {'unknown': 4575, 'arthropod': 517, 'none': 35, 'fungus': 32, 'nematode': 18}
+non_plant_species        203
+animal_virus_species     47  e.g. Amparafaravola phasma-like virus, Astrovirus sp. 25PHBat13, Astrovirus sp. 25PHBat2, Astrovirus sp. 25PHBat5-1, Astrovirus sp. 25PHBat5-2, Astrovirus sp. 25PHbat3, Bandavirus bhanjanagarense, Barstukas virus, Bat astrovirus, Bouar phasma-like virus
+mixed_animal_species     1  e.g. Severe fever with thrombocytopenia syndrome virus
+known_animal_virus_total 48  (去掉这些后的植物口径 4973 种)
+  植物口径 coverage（去掉已知动物病毒）:
+has_ref_sequence         4964 / 4965
+has_full_sequence        4972 / 4973
+has_complete_genome      3341 / 3342
+has_any_host             4973 / 4974
+has_vector               1338 / 1338
+has_primer               4693 / 4693
+has_structure            3596 / 3597
+has_photo                 487 /  487
+has_symptom               798 /  798
+has_dpv                   293 /  293
+has_literature           1186 / 1186
+in_pamirdb               4665 / 4665
+
+
+Top 20 priority gaps:
+    235.53  Camellia cryptic virus 1                         full=  550 host=  1 vec=0 pri=  6 str=  6 dpv=0 lit=  0 miss=4
+    204.44  Begomovirus stanleyi                             full=  474 host=  9 vec=1 pri= 13 str=  0 dpv=0 lit=  8 miss=3
+    191.00  Betasatellite gossypimultanense                  full=  757 host= 41 vec=0 pri=  6 str=  0 dpv=0 lit=  5 miss=4
+    188.88  Bhendi yellow vein India virus                   full=   53 host=  1 vec=0 pri= 14 str=  0 dpv=0 lit=  0 miss=5
+    176.32  Begomovirus solanumjoydebpurense                 full=   97 host= 18 vec=1 pri= 16 str=  0 dpv=0 lit=  0 miss=4
+    173.03  Betasatellite abelmoschusmusiviflavi             full=  124 host=  9 vec=0 pri=  5 str=  0 dpv=0 lit=  0 miss=5
+    169.58  Begomovirus capsicumthailandense                 full=   75 host=  9 vec=0 pri= 14 str=  3 dpv=0 lit=  0 miss=4
+    165.51  Bymovirus triticitessellati                      full=  918 host=  1 vec=1 pri= 16 str= 29 dpv=0 lit=  5 miss=2
+    162.35  Cassava torrado-like virus 2                     full=   59 host=  2 vec=0 pri= 18 str=  4 dpv=0 lit=  0 miss=4
+    160.90  Foveavirus rupestris                             full= 2265 host=100 vec=0 pri= 28 str= 10 dpv=0 lit=  6 miss=3
+    157.13  Begomovirus gossypikokranense                    full=  212 host= 13 vec=0 pri= 12 str=  4 dpv=0 lit=  0 miss=4
+    155.76  Dioscorea bacilliform virus                      full=  562 host= 16 vec=1 pri= 22 str=  4 dpv=0 lit=  0 miss=3
+    152.79  Betasatellite solanisrilankaense                 full=  309 host= 39 vec=0 pri=  5 str=  1 dpv=0 lit=  0 miss=4
+    151.79  Blackberry leaf blotch virus                     full=   88 host=  3 vec=0 pri=  0 str=  1 dpv=0 lit=  0 miss=5
+    151.15  Ageyesisatellite agerasingaporense               full=  383 host=  8 vec=0 pri=  6 str=  0 dpv=0 lit=  0 miss=5
+    150.97  Severe fever with thrombocytopenia syndrome viru full=   36 host=  5 vec=0 pri=  0 str= 20 dpv=0 lit=  0 miss=5
+    149.87  Cotton leaf curl Rajasthan virus                 full=  127 host=  5 vec=1 pri= 12 str=  1 dpv=0 lit=  0 miss=3
+    148.11  New World begomovirus associated satellite DNA   full=   23 host=  2 vec=0 pri=  4 str=  0 dpv=0 lit=  0 miss=5
+    145.89  Begomovirus caricachinaense                      full=  129 host= 12 vec=1 pri= 11 str=  0 dpv=0 lit=  0 miss=4
+    145.10  Chilli leaf curl Pakistan alphasatellite         full=  526 host=  1 vec=0 pri=  4 str=  0 dpv=0 lit=  0 miss=5

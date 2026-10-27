@@ -1,0 +1,8 @@
+audit_coverage.py A/B（old = 剥掉新增口径块的当前文件，new = 当前文件）
+同一份上游数据、同一天跑：
+  rows 5177 / 5177
+  cols 54 -> 59（新增 host_domain, vector_domain, plant_scope, host_plant_recs, host_animal_recs）
+  原 54 列单元格差异: 0
+  summary 差异键: 仅 generated_at（时间戳）
+  summary 新增键: domain_scope
+结论：10 项 has_* 判定、gap_* 缺口列、priority_score 排序均未改变。
