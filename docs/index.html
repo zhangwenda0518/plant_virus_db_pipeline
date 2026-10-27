@@ -79,7 +79,8 @@ img.gimg{width:46px;height:34px;object-fit:cover;border-radius:6px;flex:0 0 auto
 .sec{margin:0;font-size:15.5px;color:#1a5276;font-weight:700;letter-spacing:.3px;border-left:4px solid #1f6fa9;padding-left:11px;display:flex;align-items:center;gap:12px}
 .sec::after{content:'';flex:1;height:1px;background:#e6ecf1}
 /* ---- 访客地图：默认展开填首屏下方空档（2026-10-27），可手动收起 ---- */
-.mapd{max-width:1500px;margin:7px auto 0;padding:0 18px}
+/* width:100% 必须显式：flex 列布局下左右 auto margin 会让元素收缩为内容宽度居中（2026-10-27） */
+.mapd{width:100%;max-width:1500px;margin:7px auto 0;padding:0 24px}
 .mapd summary{cursor:pointer;list-style:none;background:#fff;border:1px solid #eef2f5;border-radius:10px;padding:9px 16px;font-size:12.5px;color:#1a5276;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.06);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mapd summary::-webkit-details-marker{display:none}
 .mapd summary .arr{color:#1f6fa9;font-size:12px;transition:.2s}
