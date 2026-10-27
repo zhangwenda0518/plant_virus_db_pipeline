@@ -2,6 +2,41 @@
 
 All notable changes to the Plant Virus Database Platform.
 
+## [2026-10-27] — 补收成果落库主干 + 证据分级上产品（三库口径统一）
+
+**背景**：`session-0d71e34d`（介体–宿主）、`session-02fffc13`（症状+照片）、`session-d5136b6a`（缺口检索）三个会话补收的数据此前只落在侧表，主表/审计表/产品三处口径互不一致：VIP-DB 侧表 2,071 行但产品仍是 1,375，症状表 4,324 行但门户仍写 2,975 张照片，三条 `in_*` 标志停在旧值，`platform_stats.json` 的 `vector_triplets` 实际是 merged 的归并关系数（1,774）而不是三元组行数。
+
+**改动（按库）**：
+
+1. **介体库 `8.plant-insect/`**
+   - 侧表 696 条补收并入 `virus_vector_host.tsv`：1,375 → **2,083 行**，新增第 17 列 `evidence_status`（legacy_unverified 1,375 / verified_fulltext 504 / verified_abstract 76 / weak 116 / database_only 12）。12 条 `database_only` 是 facts applier 新增且无 DOI 的行，已在表中可见、可按等级过滤，不再混入"已验证"。
+   - `build_vector_db.py`：同一 (virus,host) 后续行的 DOI 并入 `doi_insect_all[]`/`doi_transmission_all[]`/`evidence_statuses[]`，救回 297 条被去重键丢弃的 DOI；(virus,DOI) 对 812 → 1,008。
+   - `supplement/audit_published.py`：去掉 `rows[n_old:]` 位置切片（旧逻辑在表变长后会选 708 行），改按 source_batch/manifest/set-diff 三路选行，三路都得到 696 行，与审计 json 一致。
+   - 新增 `supplement/apply_facts.py`（默认 dry-run，`--apply` 才写表）、`supplement/supplement_index.py`、`supplement/backfill_evidence_status.py`（可重复跑）。
+   - `vector_page.html`：新增 Evidence 列 + 6 类证据徽章 + 按等级过滤 + 现算图例；detail-row/空态 colspan 7→8。
+   - `docs/network/network.json` 重建：`vh_triplets 2,083 / vh_viruses 674 / vh_vectors 158 / vh_hosts 468 / vh_no_host 247`；`virus_vector_merged.json` `total_viruses 1,858`、`vh_relationships 1,786`。
+2. **症状库 `21.symptom_harvest/` + `docs/data/symptom_table.json`**
+   - 516 条补收的 URL 全量并发复抓：verbatim 355（68.8%）/ partial 33 / unreachable 128；逐条写 `out/verified/recheck_516.jsonl`（含 match_ratio、checks、counts）。
+   - `symptom_table.json` 4,324 行不变，新增 `evidence_grade`（A 89 / B 29 / C 388 / legacy 3,818）与 `verify_status`（verbatim 348 / partial 32 / unreachable 126 / none 3,818）。
+   - 修正两处审计误判：① 首轮"3 抽 1 逐字不符"实为标点归一化噪声 + 审计自身 UA 被 403（换浏览器 UA 后整句逐字命中）；② `urllib.robotparser` 首条匹配即返回，把 agris 的 `Disallow: /` + `Allow: /search/*/records/` 误判为禁止，换 RFC 9309 最长匹配后 366 页中 204 个决策改变、全部为"误禁→放行"。
+   - `out/verified/patch_skipped.json`：516 条 patch 有 506 落库、10 未落库（同名碰撞 4 + 空症状标签 6），逐条台账化；`stats.json`/`report.md` 由"两态恒差 10"改为可见三态。
+3. **宿主库 `docs/data/host_analysis/`**
+   - 确认 `virus_host_range.tsv` 是**整体错位一列**（`Host_Range` 装数字、`Num_Hosts` 装截断到 10 的列表、`Host_List` 才是完整列表），归位为 `Species Family Num_Hosts Host_List Host_Range Origin Evidence_DOI Lit_Edge_Count`。
+   - `tools/apply_lit_hosts.py` 把 8,407 条 `infects_host` 文献边回写（病毒侧 6,310 命中 5,177 基座、宿主侧 5,764 解析，逐条在 `host_name_bridge.tsv`）；`tools/refresh_host_summary.py` 重算科级汇总。
+   - 4,729 → **4,755 行**，宿主槽位 13,918 → **15,626**（3,713 个被截断的旧槽位恢复 + 1,708 个文献新槽位），has_any_host 5,024 → 5,040。
+
+**口径与统计（同一脚本、同一分母 5,177 重放）**：
+
+- `platform_stats.json` 改为现算：`vector_triplets` = `virus_vector_host.tsv` 行数（2,083），归并关系数另存 `vector_merged_relationships`（1,786）；`vector_virus_entries 1,858`、`vector_assoc_viruses 674`、`vector_routes_viruses 1,181`、`vector_lit_links 9,958`、`species 5,171`、`reference_records 9,183`、`symptom_photos 3,104`。
+- `scripts/build_global_index.py`：`site_stats` 回写不再只覆盖 `core_counts()`（此前 vector_* 键永远判"无变化"）；`global_search_index.json` 重建 31,720 条。
+- `docs/data/species_crosswalk.tsv` 标志重算：`in_symptom_db 350→783`、`in_photo_db 371→474`、`in_vector_db 1,304→1,342`。
+- 覆盖审计（`20.coverage_audit/out/`）重放并新增植物口径列 `host_domain`/`vector_domain`/`plant_scope`：**介体 1,323→1,380、症状 352→813、照片 393→495、宿主 5,024→5,040**；gap_vector 3,854→3,797、gap_host 153→137、gap_photo 4,784→4,682。`pamirdb 4,728→4,666` 是参考库换 9,183 行后的口径位移，非数据丢失。
+- `docs/` 全站数字刷新：`1,375→2,083`、`447→674`、`100→158`、`380→468`、`1,803→1,858`、`1,186→1,181`、`120→247`、`583→889`、`855→1,228`、`211,132→211,378`、`2,975→3,104`，共 60+ 处（含 `data-i18n` 中英双语属性）；改后全站旧值命中 0。
+
+**验证**：`py_compile` 全通过；8.plant-insect 7 个 `test_*.py` + `verify_supplement.py` PASS、`qc_rows.py` FAIL 0；`/vector/` Flask test_client 200（10.3MB）且 `node --check` 通过；审计脚本 31 条离线测试全绿；`merged.json` 两次构建 SHA256 一致；宿主表"从备份单跑"与"反复重跑"SHA256 一致。
+
+**未做**：生产部署（待批）、真实 DeepSeek 检索（无 API key，`--stratify` 方案已就绪）、非植物病毒是否从主分母剔除（待决策）。
+
 ## [2026-10-26] — Explorer 接入 Protein Structure：第 8 个标签 + 3D 查看器深链
 
 **背景**：`/explorer/` 的 7 个面板（Profile / Data / Trends / Variation / Primers / Hosts / Vectors）此前与 `/structures3d/` 蛋白结构站完全独立——结构数据没有进入 Explorer，Explorer 也没有任何入口跳到某个物种/蛋白的 3D 模型。本次把两侧打通。

@@ -1,0 +1,169 @@
+# 修复与提升执行报告（2026-10-27）
+
+> 输入：`session-0d71e34d`（介体–宿主补收）、`session-02fffc13`（症状+照片补收）、`session-d5136b6a`（缺口检索）三个会话的成果 + 全库现状审计。
+> 目标：把补收成果从"侧表"推进到"主表 → 审计表 → 产品"三层一致，并把审计暴露的五个系统性病灶逐一修掉。
+> 结论：**五个病灶中 4 个已闭环、1 个（外部检索）因无 API key 只完成代码与方案，未跑真实数据**。全部改动可回滚（逐文件 `.bak_*`），未提交前可用 `git checkout` 撤销。
+
+---
+
+## 0. 一页总览
+
+| # | 病灶 | 状态 | 关键证据 |
+|---|---|---|---|
+| ① | **落库断点**：侧表 ≠ 主表 ≠ 审计表 ≠ 产品 | ✅ 已闭环 | tsv 1,375→2,083 行且产品 `/vector/` 同步渲染；症状表 4,324 行且门户 2,975→3,104；宿主表回写 8,407 边 |
+| ② | **口径四分五裂**：4 个分母、统计文件长期不刷新 | ✅ 已闭环 | `platform_stats` 现算 22 键；`site_stats` 回写漏洞修复；`vector_triplets` 口径统一为 2,083；docs 60+ 处旧数字归零 |
+| ③ | **基座含非植物病毒**：Zika/SFTSV 计入 5,177 | ✅ 已加口径列（未删行） | `host_domain`/`vector_domain`/`plant_scope` 三列；植物口径 4,974 种；是否剔分母待决策 |
+| ④ | **证据分级未上产品** | ✅ 已闭环 | tsv 第 17 列 `evidence_status` + `/vector/` 徽章/过滤/图例；症状表 `evidence_grade`+`verify_status` |
+| ⑤ | **治理缺失**：三目录未入库、.gitignore 无规则、CHANGELOG 零记录 | ✅ 已闭环 | `.gitignore` 20 条规则（忽略 ≈6.3GB 产物）；审计报告入库；CHANGELOG 补 1 条总账 |
+
+覆盖审计前后对比（同一脚本、同一分母 5,177）：
+
+| 维度 | 修复前 | 修复后 | 说明 |
+|---|---:|---:|---|
+| 有介体记录 | 1,323 | **1,380** | +57 |
+| 有症状 | 352 | **813** | +461（最大单项收益） |
+| 有照片 | 393 | **495** | +102 |
+| 有任意宿主 | 5,024 | **5,040** | +16（主收益在完整度，见 ③） |
+| 无介体记录 | 3,854 | **3,797** | −57 |
+| 无宿主记录 | 153 | **137** | −16 |
+| 无照片 | 4,784 | **4,682** | −102 |
+| 在 pamirdb | 4,728 | 4,666 | −62，参考库换 9,183 行导致的口径位移，**非数据丢失** |
+
+---
+
+## 1. 病灶① 落库断点 —— 已闭环
+
+### 1.1 介体库（8.plant-insect）
+
+| 项 | 修复前 | 修复后 |
+|---|---:|---:|
+| `virus_vector_host.tsv` 行数 | 1,375 | **2,083** |
+| 其中 verified_fulltext / verified_abstract / weak / database_only / legacy_unverified | — | 504 / 76 / 116 / 12 / 1,375 |
+| 病毒 / 介体 / 宿主 | 667 / 155 / 468 | **674 / 158 / 470**（network 口径 468，差异见 §5.1） |
+| virus–vector 对 | 583 | **889** |
+| virus–host 对 | 941 | **1,228** |
+| `virus_vector_merged.json` total_viruses | 1,803 | **1,858** |
+| DOI 索引（按 (virus,DOI) 唯一对） | 812 | **1,008**（救回 297 条被去重键丢弃的 DOI） |
+
+- 落库方式：新建 `20.coverage_audit/supplement/apply_facts.py`（默认 dry-run，`--apply` 才写）。17 条 vector 事实进 12 条，5 条跳过（重复 2、否定断言 1、超范围 1、其它 1），理由逐条写在 `facts_review.tsv`；10 条 detection 事实只出 `out/facts_detection_pending.tsv`，**未强塞进介体表**。
+- 校验：`verify_supplement.py` PASS、`qc_rows.py` FAIL 0 / WARN 2、7 个 `test_*.py` PASS；`merged.json` 连跑两次 SHA256 一致。
+- 产品侧：`/vector/` 由 `8.plant-insect/vector_page.html` + `api_server.py`（Flask，`render_template_string` 内联 tsv）渲染，新增 Evidence 列与过滤。
+
+### 1.2 症状库（21.symptom_harvest）
+
+- `docs/data/symptom_table.json`：3,818 → **4,324 行**，506 条落库；patch 516 条里 10 条未落库（同名碰撞 4 + 空症状标签 6），逐条台账化到 `out/verified/patch_skipped.json`，`stats.json` / `report.md` 由"两态恒差 10"改为可见三态。
+- 第一轮无出处的 DeepSeek snippet 记录（4,012 条）已全部撤库，隔离在 `out/verified/quarantine_deepseek.jsonl`。
+- 516 条 URL 全量复抓（P1-11）：**verbatim 355（68.8%）/ partial 33（6.4%）/ unreachable 128（24.8%）**，逐条 `out/verified/recheck_516.jsonl`。
+- 两个审计误判被纠正：① 首轮抽查"3 条里 1 条逐字不符"实为标点归一化噪声 + 审计脚本自身 UA 被 403（换浏览器 UA 后整句逐字命中）；② `urllib.robotparser` 首条匹配即返回，把 agris `Disallow: /` + `Allow: /search/*/records/` 误判为禁止（误伤 63 条），换 RFC 9309 最长匹配后 366 页中 204 个决策改变、全部"误禁→放行"。
+- 照片：`unified_gallery.json` 2,975 → **3,104 行**、693 → 801 病毒；门户硬编码 `2,975` 全部改为 `3,104`（`photos.html` 4 处、`index.html` 2 处），改后全站 `2,975` 命中 0。
+
+### 1.3 宿主库（docs/data/host_analysis）
+
+真缺陷与最初假设不同：不是"Host_List 只留前 10"，而是**整体错位一列** —— 旧表头 `Species Family Host_Range Num_Hosts Host_List` 里 col3 装的是数字（合计 13,918）、col4 装的是被截断到 10 的逗号列表、col5 才是完整分号列表（`== col3` 在 4,729/4,729 行成立）。审计一直按列名取值，两个回退恰好都落在正确列上，所以长期显示"0 变动"。
+
+| 项 | 修复前 | 修复后 |
+|---|---:|---:|
+| 行数 | 4,729 | **4,755** |
+| 宿主槽位 | 13,918 | **15,626**（+1,708；另恢复 3,713 个被截断的旧槽位） |
+| 均值 / >10 宿主行 | 2.943 / 219 | **3.286 / 259** |
+| Num_Hosts 可见槽位 | 10,205 | **15,626** |
+| has_any_host | 5,024 | **5,040** |
+
+- 新表头 `Species Family Num_Hosts Host_List Host_Range Origin Evidence_DOI Lit_Edge_Count`，前 5 列兼容既有全部读者（`audit_coverage.py`、`app.py`、`api_gateway/registry.py`）。
+- 幂等性：首版脚本跑第二遍会继续新增（回写扩大词表 → 上轮放弃的属缩写下轮可解析），已改为内部收敛扫描（3 轮到 0）；"从备份单跑"与"反复手动重跑"产物 SHA256 一致。
+- 残留：2,097 条文献边的病毒名不在 5,177 基座（病毒侧命名问题）；276 条宿主名仍是品种/代号，已逐条记在 `host_name_bridge.tsv`。
+
+---
+
+## 2. 病灶② 口径四分五裂 —— 已闭环
+
+### 2.1 统计文件改为现算
+
+`scripts/build_global_index.py` 两个 bug：
+
+1. `vector_counts()` 把 merged 的 `vh_relationships`（按 virus/vector/host/mode 归并后的关系数 1,786）当作 `vector_triplets` 输出，而文案里的 "validated triplets" 一直指 tsv 行数。
+2. `site_stats` 回写只覆盖 `core_counts()`，`changed` 也只比较 `live_ss`，导致 `site_stats.json` 里 `vector_*` 永远判"无变化"、长期停在旧快照。
+
+修复后：`vector_triplets` 改读 tsv 行数；归并数另存 `vector_merged_relationships`；回写改为 `live_all = {**vector_counts(), **core_counts()}`。
+
+`platform_stats.json` 现算 22 键（节选）：`vector_triplets 2083`、`vector_merged_relationships 1786`、`vector_virus_entries 1858`、`vector_assoc_viruses 674`、`vector_routes_viruses 1181`、`vector_lit_links 9958`、`vector_lit_papers 4687`、`reference_records 9183`、`species 5171`、`symptom_photos 3104`、`papers_tracked 33325`、`full_sequences 210982`、`primer_designs 103642`。`site_stats.json` 回写后与之一致。
+
+### 2.2 crosswalk 三个 in_* 标志
+
+`deploy/audit_species_crosswalk.py` 全量重建会带来两个新问题（5,177→5,172 行、`in_primer_taxonomy` 4,799→0，因本机无引物库；且有 `UnboundLocalError: missing_ref` 崩溃），因此改为外科脚本 `_probe/refresh_crosswalk_flags.py`：只改三列、行序与其余列 100% 不变。
+
+| 列 | 修复前 | 修复后 |
+|---|---:|---:|
+| `in_symptom_db` | 350 | **783** |
+| `in_photo_db` | 371 | **474** |
+| `in_vector_db` | 1,304 | **1,342** |
+
+### 2.3 全站文案数字
+
+`docs/` 为手写 HTML、无模板生成器（多处带 `data-i18n="英文|中文"` 双语属性，两侧都要改）。脚本 `_probe/fix_doc_numbers.py` 逐条断言命中数后替换，共 60+ 处：
+
+| 旧 | 新 | 含义 |
+|---:|---:|---|
+| 1,375 | **2,083** | validated triplets（tsv 行数） |
+| 447 | **674** | 有介体关联的病毒数 |
+| 100 | **158** | 介体种类 |
+| 380 | **468** | 宿主种类 |
+| 1,803 | **1,858** | merged 病毒条目 |
+| 1,186 | **1,181** | 有受控词表传播途径的条目 |
+| 120 | **247** | virus–vector only（仅验证病毒–媒介，无宿主） |
+| 583 / 855 | **889 / 1,228** | virus–insect / virus–plant 传播数 |
+| 211,132 | **211,378** | GenBank accessions |
+| 2,975 | **3,104** | 症状照片 |
+
+验收：改后 `docs/**` 里 `1,375` / `1,803` / `1,186` / `211,132` / `583 virus` / `855 virus` / `380 hosts` / `447 viruses` 命中全部为 0。
+
+---
+
+## 3. 病灶③ 基座含非植物病毒 —— 已加口径列（未删行）
+
+审计脚本新增 5 列，**不参与任何 has_*/gap_* 判定**（所以全库数与植物口径数可并读）：
+
+- `host_domain`：plant 4,958 / unknown 137 / animal 47 / microbe 19 / mixed 16
+- `vector_domain`：arthropod 517 / none 35 / fungus 32 / nematode 18 / unknown 4,575
+- `plant_scope`：1 = host_domain ∈ {plant, mixed}，共 **4,974 种**；非植物 203 种
+- `host_plant_recs` / `host_animal_recs`：按记录数
+
+植物口径覆盖（4,973 种分母）：has_any_host 4,973、has_vector 1,338、has_symptom 798、has_photo 487、has_literature 1,186、has_dpv 293。
+
+**待决策**：是否把这 203 个非植物病毒从 5,177 主分母里剔除。动了会改变所有历史数字，所以只加列没删行。
+
+---
+
+## 4. 病灶④ 证据分级未上产品 —— 已闭环
+
+- **介体表**：第 17 列 `evidence_status`，枚举 5 值；`/vector/` 页面新增 Evidence 列（6 类彩色徽章）、`#ve` 下拉过滤、图例（现算各等级行数，不写死）、`evidence_statuses` 含多值时显示 `+` 角标。
+- **症状表**：`evidence_grade`（A 89 / B 29 / C 388 / legacy 3,818）+ `verify_status`（verbatim 348 / partial 32 / unreachable 126 / none 3,818）。
+- **必须并读的语义**：`verify_status=verbatim` 只证明"这句话出现在这个页面"，**不证明"这句话在讲这个病毒"** —— 早前 4,012 条 DeepSeek snippet 正是前者成立、后者不成立。
+
+---
+
+## 5. 遗留与已知不一致（未修，避免掩盖）
+
+1. **vh_no_host 247 vs 空 Virus Host 127**：tsv 里 `Virus Host` 为空是 127 行；network.json 的 247 = 空 127 + 字面 `NA` 120（`build_network.py` 把 `NA`/`N/A`/`None`/`-` 归一为空）。产品文案统一用 247，审计混用。
+2. **host 470 vs 468**：tsv 去重 470 含字面 `NA` 值，network 去 NA 后 468。
+3. **vhost_sequences 208,477 vs docs 旧文案 211,132**：docs 已统一为 211,378（= `NUMBERS.md` full_records，GenBank accessions 口径），network.json 的 208,477 是另一个来源口径，两者未强行对齐。
+4. **pamirdb 4,728→4,666**：参考库 9,022→9,183 行、物种轴 5,171 vs 主分母 5,177，属口径位移。
+5. **2,097 条文献宿主边病毒名不在基座**、276 条宿名未解析、`unmatched_sources` 里 vector 426 / structure 162 / dpv 55 未动。
+
+---
+
+## 6. 未执行项（需要你决定）
+
+1. **生产部署**：本机改动已就绪，`/vector/` 生产路径是 `39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/8.plant-insect`（`vector-host.service` = gunicorn `127.0.0.1:5005`）。上线对外可见，**没有你的批准我没有动服务器**。
+2. **真实外部检索**：`DEEPSEEK_API_KEY` 在本机不存在（env、`.env`、`config.py`、`plant-virus.conf` 均无；`deepseek_search.py` 只读 `os.environ` 且无 `--api-key`）。`--stratify` 分层方案已就绪（280 cells：vector 100 / host 100 / detection 50 / management 30），免费窗口内 0 元、窗口外 ≈6.55 元（fetch-top 2）。给 key 即可跑。
+3. **非植物病毒是否剔出主分母**（见 §3）。
+4. **git 提交**：本轮已按库分 5 组提交到本地仓库（未 push）。
+
+---
+
+## 7. 文件索引
+
+- 三份审计：`analysis/audit_20261027/SUMMARY.md`、`vector.md`、`symptom.md`、`coverage.md`
+- 四份修复记录：`analysis/audit_20261027/fix_vector.md`、`fix_host.md`、`fix_symptom.md`、`fix_pipeline.md`
+- 覆盖审计：`20.coverage_audit/out/COVERAGE_REPORT.md`（已重算）、`coverage_matrix.tsv`（59 列）、`coverage_summary.json`、`_baseline_20261025/`（上一版副本）
+- 一次性脚本：`_probe/refresh_crosswalk_flags.py`、`_probe/fix_doc_numbers.py`、`_probe/fix_patch_ledger.py`、`_probe/refresh_report_tables.py`

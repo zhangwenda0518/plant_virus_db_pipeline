@@ -20,6 +20,11 @@ $null
 
 # 体检修复的本地备份（不入库）
 *.bak.2026*
+# 重建/打补丁时留的临时备份（*.bak_pre_* / *.orig_*）不应入库
+*.bak_pre_*
+*.orig_vmerg_*
+*.orig_pamirdbnav
+*.bak_oldfmt_*
 
 # Office temp lock files
 ~$*
@@ -28,14 +33,28 @@ $null
 6.knowledge_rag/databases/viroiddb.json
 6.knowledge_rag/pv_rag/rag-db/
 
-# Vector DB: WUR scraped data + build_vector_db.py 产物 (synced from server, not in git)
+# Vector DB: WUR scraped data + build_vector_db.py / build_lit_edges.py 产物
+#
+# 这里的每一条都必须与 `git ls-files 8.plant-insect/` 保持一致 —— .gitignore 对**已被
+# tracked** 的文件完全无效，规则写在上面只是自欺：文件照样被改动、照样进 diff。
+# 2026-10-26 修正：原先声明"不入库"却实际已入库的 5 项（virus_vector_host.tsv /
+# wur_virus_data.tsv / Supplementary Table 1.xlsx / Fig*.png）已从忽略列表中移出，
+# 因为它们早已在历史里、合计仅 ~1 MB，而本仓库 pack 已 1.04 GiB —— 为"让 .gitignore
+# 好看"去 git rm --cached 只会新增删除提交、不减少任何体积，得不偿失。
+# 结论：该入库的移出列表并说明；该忽略的从来没被 tracked。
+#
+# 不入库（从未 tracked，纯生成物/大文件，由脚本重建）：
 8.plant-insect/wur_virus_full.tsv
 8.plant-insect/virus_vector_merged.json
 8.plant-insect/vector_merge_review.tsv
-8.plant-insect/virus_vector_host.tsv
-8.plant-insect/wur_virus_data.tsv
-8.plant-insect/Supplementary Table 1.xlsx
-8.plant-insect/Fig*.png
+8.plant-insect/vector_host_lit.json
+8.plant-insect/_live_lit_ref.json
+#
+# 入库（已 tracked，此处刻意不列）：
+#   virus_vector_host.tsv        权威 15 列 VIP-DB 三元组，是全部下游的输入，必须可复现
+#   wur_virus_data.tsv           小体积中间数据，历史已带
+#   Supplementary Table 1.xlsx   上游原始补充表，作为数据溯源凭证保留
+#   Fig1-3 PNG                   报告用图，体积小
 
 # Metabuli: build_taxid_lineage.py 产物 (由 nodes.dmp/names.dmp 生成，server 侧)
 9.metabuli/taxid_lineage.tsv
@@ -123,7 +142,8 @@ oneoff_scripts/vad_fetch/local_fulllength_seqs.json
 /runs/
 /results/
 /data/
-/analysis/
+/analysis/*
+!/analysis/audit_20261027/
 /dsRNAmax/
 /rdp_analysis/
 /paper_dl/
@@ -144,3 +164,39 @@ oneoff_scripts/vad_fetch/local_fulllength_seqs.json
 16.fold_web/models/
 
 8.plant-insect/vector_srv.log
+data_backups/
+
+# impeccable: local/ephemeral state (shared config.json stays tracked)
+.impeccable/*
+!.impeccable/config.json
+
+# ── 2026-10-27 三个补收批次的治理规则（症状 21 / 覆盖 20 / 介体 supplement） ──
+# 原则：代码 + README + 小体积台账（TSV/JSON）入库；语料（PDF/图片）、检索缓存、
+# 中间快照、临时备份不入库。三段会话此前 0 文件被 tracked，属治理缺失。
+21.symptom_harvest/out/pdf_all/
+21.symptom_harvest/out/pdf_t1/
+21.symptom_harvest/out/oa/
+21.symptom_harvest/out/pilot/
+21.symptom_harvest/out/epmc_epmc/
+21.symptom_harvest/out/rg_rg*/
+21.symptom_harvest/out/local_sym/
+21.symptom_harvest/out/sym_merged/
+21.symptom_harvest/out/sym_retry/
+21.symptom_harvest/out/sym_full*/
+21.symptom_harvest/out/dpv_text/
+21.symptom_harvest/out/*.png
+20.coverage_audit/out/deepseek/cache/
+20.coverage_audit/out/deepseek/raw/
+20.coverage_audit/out/deepseek/fetch/
+20.coverage_audit/out/deepseek/extract_cache/
+20.coverage_audit/out/deepseek/v1_300sp/
+20.coverage_audit/out/deepseek/smoke_5sp/
+8.plant-insect/supplement/cache/
+8.plant-insect/supplement/hits/
+8.plant-insect/supplement/round1_snapshot/
+8.plant-insect/supplement/hold_round1/
+8.plant-insect/supplement/cards*/
+*.bak_*
+
+# 审计与修复记录要留档（/analysis/ 整体忽略，但审计目录例外）
+!/analysis/audit_20261027/
