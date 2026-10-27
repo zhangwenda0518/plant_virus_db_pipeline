@@ -47,20 +47,18 @@ button.act.langtab{min-width:54px;padding:5px 10px;text-align:center}
 .mask .spinner{width:26px;height:26px;border:3px solid #dceaf3;border-top-color:#2e86c1;border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-.foot{padding:0 16px 10px;width:100%;max-width:1760px;margin:0 auto;font-size:11.5px;color:#9aa7b4;line-height:1.7;flex:none}
-.foot a{color:#2e86c1;text-decoration:none}
-.foot a:hover{text-decoration:underline}
-
 /* 窄屏：副标题收起、切换器折行 */
 @media(max-width:900px){
   nav.topbar .subtitle,nav.topbar .sep{display:none}
   .tabs{flex-wrap:wrap;margin-left:0}
 }
-@media(max-height:560px){.foot{display:none}}
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<!-- data-footer="off"：2026-10-27 撤掉外壳自己的模块脚注 + 全站注入页脚 ——
+     两行说明文字在视口定高的外壳里白吃一整条高度（用户反馈「占据大面积空间」）。
+     版本与许可署名在 rvpsd.html 自己的 header 里仍有，外壳不再重复。 -->
+<script src="/lib/site-nav.js?v=2" data-footer="off"></script>
 
 <nav class="topbar">  <div class="subtitle" data-i18n="Protein Structure|蛋白结构">Protein Structure</div>
   <div class="tabs" id="strip"></div>
@@ -73,15 +71,14 @@ button.act.langtab{min-width:54px;padding:5px 10px;text-align:center}
   <div class="mask" id="mask"><div class="spinner"></div><span id="mask-text">Loading…</span></div>
 </div>
 
-<div class="foot" id="vfoot"></div>
-
 <script src="/i18n.js"></script>
 <script>
 'use strict';
 /* ================================================================
  * 蛋白结构总入口：把原先分散的页面嵌在同一个外壳里
  *   #atlas     atlas/        UniProt Structure Atlas —— 覆盖对账 + 完整率/缺口 + 蛋白检索
- *                            + 病毒级覆盖 + 管线台账，全在一页，页内用锚点条定位
+ *                            + 病毒级覆盖 + 管线台账，全在一页顺序排列（2026-10-27 起
+ *                            不再有页内锚点条，直接滚动）
  *   #browse    rvpsd.html    RVPSD + AlphaFold2 全原子模型浏览器（PDBe Molstar 完整版）
  *
  * 2026-10-08 单页化（老师反馈「Statistics panel / Coverage atlas 保留一个就行，乱得很」）：
@@ -96,7 +93,7 @@ button.act.langtab{min-width:54px;padding:5px 10px;text-align:center}
  *    外壳只往 iframe 里注入一条样式 —— 藏掉子页自己那颗浮动语言按钮（语言统一由外壳
  *    .acts 里那颗切，localStorage 同源共享）。
  *    ⚠ 子页自己的 body>header **不再藏**：rvpsd.html 的 header 是应用工具条；
- *      atlas 的 header 现在是「页名 + 页内锚点条」，正是本页需要的第二层定位。
+ *      atlas 的 header 是「页名 + 数据版本」一行，保留它页首信息不丢。
  * 2) ⚠ 高度**定死**，与 /relations/ 的「随内容撑高」相反。原因见 CSS 里 .stage 的注释：
  *    RVPSD 查看器自身 height:100vh（撑高会与 iframe 视口自指成反馈环），
  *    Atlas 的蛋白详情面板是 position:fixed（撑高后会被钉在 iframe 顶部、点下半部
@@ -123,12 +120,7 @@ var DEFAULT_KEY = 'atlas';
    所以落到 atlas 视图并滚到「缺口与完整率」那一节。hash 也支持 `#atlas/gap` 复合形式。 */
 var ALIAS = { stats: ['atlas', 'gap'] };
 
-/* data-i18n 只能放纯文本（i18n.js 用 textContent 覆盖，标签会被当字面量显示），
-   所以带链接的页脚在这里按语言渲染。 */
-var FOOT = {
-  en: 'Two views, two modules: the Atlas is <code>15.uniprot_plant_virus_structures/webapp/</code> (module 15, UniProt release <b>2026_03</b>; coverage reconciliation, per-species completeness and pending-prediction gap tiers on one page), and the model browser is <a href="rvpsd.html">rvpsd.html</a> (module 14, RVPSD Yang et al. 2026, CC-BY 4.0). Viewer: <a href="https://github.com/PDBeurope/pdbe-molstar" target="_blank">PDBe Molstar 3.11.0</a> (Apache-2.0) / <a href="https://github.com/3dmol/3Dmol.js" target="_blank">3Dmol.js</a> (BSD).',
-  zh: '两个视图来自两个模块：Atlas 在 <code>15.uniprot_plant_virus_structures/webapp/</code>（模块 15，UniProt 版本 <b>2026_03</b>；覆盖对账、物种级完整率、待预测缺口分层合并为一页），模型浏览器是 <a href="rvpsd.html">rvpsd.html</a>（模块 14，RVPSD Yang et al. 2026，CC-BY 4.0）。查看器：<a href="https://github.com/PDBeurope/pdbe-molstar" target="_blank">PDBe Molstar 3.11.0</a>（Apache-2.0）／<a href="https://github.com/3dmol/3Dmol.js" target="_blank">3Dmol.js</a>（BSD）。'
-};
+/* data-i18n 只能放纯文本（i18n.js 用 textContent 覆盖，标签会被当字面量显示）。 */
 
 var stage = document.getElementById('stage');
 var mask = document.getElementById('mask');
@@ -174,9 +166,9 @@ setTimeout(adoptLangBtn, 600);
    .acts 里那颗切（localStorage 同源共享），所以藏掉即可。
    ⚠ 子页的 body>header **不藏**：
       · rvpsd.html 的 header 是应用自己的工具条（物种/蛋白读数 + 来源署名），不是导航；
-      · atlas 的 header 现在是「页名 + 页内锚点条」，正是本页需要的第二层定位
-        （2026-10-08 单页化之前它是「总览｜统计面板｜预测平台 ↗」那条与外壳重复的
-        导航，所以当时藏掉；换成锚点条之后藏了反而丢掉页内导航）。
+      · atlas 的 header 是「页名 + 数据版本」一行
+        （2026-10-08 单页化时它是锚点条所以保留；2026-10-27 锚点条已删，
+        现在只剩标题行，同样是子页自己的信息，不与外壳重复）。
    load 之后才注样式 —— 按钮是各页 DOMContentLoaded 时才建的。 */
 function muteInnerChrome(f) {
   try {
@@ -220,10 +212,6 @@ function paintTitle() {
   var EN = ' · Protein Structure — Plant Virus DB', ZH = ' · 蛋白结构 — 植物病毒数据库';
   t.setAttribute('data-i18n', v.t.en + EN + '|' + v.t.zh + ZH);
   document.title = (zh ? v.t.zh : v.t.en) + (zh ? ZH : EN);
-}
-
-function paintFoot() {
-  document.getElementById('vfoot').innerHTML = FOOT[lang() === 'zh' ? 'zh' : 'en'];
 }
 
 /* hash → {key, sec}：支持 #atlas、#browse、#atlas/gap（复合），以及旧深链 #stats。
@@ -300,7 +288,6 @@ function show(key, push, sec) {
   }
   paintStrip();
   paintTitle();
-  paintFoot();
   document.getElementById('btn-open').dataset.target = key;
 }
 
@@ -312,7 +299,6 @@ function repaintForLang() {
   lastLang = lang();
   paintStrip();
   paintTitle();
-  paintFoot();
   Object.keys(live).forEach(function (k) {
     live[k].title = VIEWS[k].t[lastLang === 'zh' ? 'zh' : 'en'];
   });

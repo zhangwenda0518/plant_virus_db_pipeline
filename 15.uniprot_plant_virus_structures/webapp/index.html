@@ -6,17 +6,13 @@
 <style>
  html{scroll-behavior:smooth}
  body{font-family:"Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#222}
- /* 浅色 header（2026-10-08 单页化）：原来是与外壳顶栏撞色的深蓝横条 + 总览/统计面板 两个页签。
-    现在两页合一，页签换成「页内锚点条」——它是定位，不是第二层导航。浅色底避免与外壳叠成两条深蓝。 */
- header{background:#fff;border-bottom:1px solid #e3e6ea;padding:12px 24px 0;position:sticky;top:0;z-index:20}
+ /* 浅色 header（2026-10-27 二次精简）：单页化时曾把页签换成「页内锚点条」，但六个小节
+    本来就顺序排在这一页上，滚动即达，锚点条属于重复的一层导航 → 整条删掉。
+    header 只留「页名 + 数据版本」一行。浅色底避免与外壳叠成两条深蓝。 */
+ header{background:#fff;border-bottom:1px solid #e3e6ea;padding:12px 24px;position:sticky;top:0;z-index:20}
  .hrow{display:flex;align-items:baseline;gap:14px}
  header h1{font-size:18px;margin:0;color:#1a3c6e}
  .meta{margin-left:auto;font-size:12px;color:#8a93a0}
- .anchors{display:flex;gap:2px;margin-top:10px;overflow-x:auto}
- .anchors a{padding:7px 12px;font-size:13px;color:#4a5563;text-decoration:none;
-   border-bottom:2px solid transparent;white-space:nowrap}
- .anchors a:hover{color:#1a73e8}
- .anchors a.on{color:#1a3c6e;border-bottom-color:#1a73e8;font-weight:bold}
  .wrap{max-width:1180px;margin:18px auto 40px;padding:0 16px}
  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
  .card{background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:12px 14px}
@@ -63,14 +59,6 @@
   <h1>植物病毒蛋白结构模块</h1>
   <span class="meta" id="meta"></span>
  </div>
- <nav class="anchors" id="anchors">
-  <a href="#top">总览</a>
-  <a href="#coverage">来源组合</a>
-  <a href="#search">蛋白检索</a>
-  <a href="#viruses">病毒级覆盖</a>
-  <a href="#gap">缺口与完整率</a>
-  <a href="#ledger">管线台账</a>
- </nav>
 </header>
 
 <div class="wrap">
@@ -226,8 +214,6 @@ async function init(){
   // 数据管线台账
   document.getElementById('notes').innerHTML = Object.entries(STATS.pipeline_notes).map(([k,v])=>
     `<tr><td style="width:180px">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
-
-  markAnchor();
 }
 function renderViruses(data){
   const rows = [...data].sort((a,b)=>b.n_proteins-a.n_proteins).map(v=>
@@ -275,23 +261,9 @@ function detail(acc){
   document.getElementById('detail').style.display='block';
 }
 
-/* 锚点条高亮：滚动时把当前所在小节标出来。
-   ⚠ 在外壳 iframe 里滚动的是 iframe 自己的视口，所以这里用 window.scrollY 即可。 */
-const SECTIONS = ['top','coverage','search','viruses','gap','ledger'];
-function markAnchor(){
-  const links = [...document.querySelectorAll('#anchors a')];
-  const on = () => {
-    let cur = SECTIONS[0];
-    for(const id of SECTIONS){
-      const el = document.getElementById(id);
-      if(el && el.getBoundingClientRect().top <= 140) cur = id;
-    }
-    links.forEach(a=>a.classList.toggle('on', a.getAttribute('href') === '#'+cur));
-  };
-  window.addEventListener('scroll', on, {passive:true});
-  window.addEventListener('resize', on);
-  on();
-}
+/* 2026-10-27：页内锚点条已删（六节本就同页顺序排列，无需第二层导航）。
+   小节 id（top/coverage/search/viruses/gap/ledger）保留——外壳深链 /structures3d/#atlas/gap
+   仍靠它们定位滚动。 */
 
 // 预测平台链接按访问主机自适应：本机开 8801 时指 127.0.0.1:8800，内网访问指内网 IP:8800
 (function(){ const u='http://'+(location.hostname||'127.0.0.1')+':8800';
