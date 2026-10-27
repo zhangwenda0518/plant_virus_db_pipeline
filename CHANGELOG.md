@@ -1,3 +1,20 @@
+## [2026-10-27 晚] — 分层真实检索落地 + 介体再 +9 行
+
+- 用 DEEPSEEK_API_KEY 跑通 --stratify：437 检索（vector 100 / host 100 / detection 50 / management 30）、428 次 search、26 次 fetch，免费窗口内 0 元；search_results.tsv 394→553 行。
+- 抽取：xtract_assertions.py --allow-unstructured-facts → 122 条断言 / 116 条结构化事实（vector_taxon 31 / transmission 22 / assay 23 / host_taxon 40）；
+econcile_internal.py → new 113 / duplicate 3 / conflict 0。
+- 落库：新增审核台账 20.coverage_audit/supplement/facts_review.tsv（50 行：accept 12 / skip 38，逐条理由）+ 生成器 _probe/make_facts_review.py；pply_facts.py --apply 落 9 行，irus_vector_host.tsv 2,083→**2,092** 行、病毒 674→**682**、介体 158→**164**、无宿主三元组 247→256；vidence_status 新增 9 条 database_only（无 DOI，EPPO 数据页）。
+- 未落库（有台账）：host 40 条、detection 23 条在 out/facts_detection_pending.tsv；38 条 vector 事实因"媒介名只在引文里、vector_taxon 为空"跳过，留待下一轮抽取规则。
+- 站内文案同步 2,083→2,092、674→682、158→164、247→256、1,858→1,866、889→897、1,228→1,084（=去 NA 的病毒-宿主对）。
+
+## [2026-10-27] — 剔除非植物病毒，主分母 5,177 -> 5,098
+
+- 新增权威清单 docs/data/nonplant_species.tsv（79 种）+ 逐条复核 nalysis/audit_20261027/nonplant_review.tsv（203 条候选逐条判定 keep/rescue/exclude）。
+- docs/data/species_crosswalk.tsv 5,177 -> 5,098 行；被删行原样留档 docs/data/species_crosswalk_excluded.tsv。
+- scripts/build_global_index.py：物种轴与 platform_stats.species 同步剔除（5,171 -> 5,131 个 ICTV 物种；实体 5,091），全量序列计数 210,982 -> 210,886。
+- 覆盖审计重放：分母 5,098，has_any_host 4,979（97.6%）、has_host_curated 4,752（93.2%）、has_vector 1,380（27.1%）、has_symptom 813（15.9%）、has_photo 495（9.7%）；gap_vector 3,718、gap_host 119、gap_photo 4,603。
+- 站内文案 5,171 -> 5,131（help/index.html、help/reference.html）。
+
 # Changelog
 
 All notable changes to the Plant Virus Database Platform.

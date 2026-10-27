@@ -163,6 +163,12 @@ class IndexBuilder:
 
     def run(self):
         t0 = time.time()
+        # 非植物病毒剔除清单（docs/data/nonplant_species.tsv，2026-10-27）
+        try:
+            self.nonplant = {(x.get("ictv_name") or "").strip()
+                             for x in read_tsv_dicts(ROOT / "docs/data/nonplant_species.tsv")}
+        except Exception:
+            self.nonplant = set()
         self.build_species_axis()      # 主轴：canonical 物种 + 别名
         self.fold_full_sequences()     # 211k 行的传统名注册为别名桥（需在文献/照片之前）
         self.fold_literature()         # 文献计数 + (ACRO) 别名反哺
@@ -192,6 +198,10 @@ class IndexBuilder:
         for r in rows:
             canon = (r.get("Species_Canonical") or "").strip() or (r.get("Species_ICTV") or "").strip()
             if not canon:
+                continue
+            # 非植物病毒（2026-10-27 决策）：不进物种轴、不建实体、不出现在检索/统计里。
+            # 清单 docs/data/nonplant_species.tsv 权威；参考序列仍在 Plant_Virus_*.Info.tsv 里。
+            if (r.get("Species_ICTV") or "").strip() in self.nonplant:
                 continue
             info = self.sp[canon]
             info["ref"] += 1
@@ -721,6 +731,15 @@ class IndexBuilder:
                 # 它是合并 canonical 后的**检索主轴**，比 ICTV 物种少，不能拿来当
                 # 物种数对外展示；数字随月更/回填/补收变化，以实算为准（2026-10-26 VMR 补收后更新）。
                 ictv = {(r.get("Species_ICTV") or "").strip() for r in rows}
+                # 剔除非植物病毒（2026-10-27）：docs/data/nonplant_species.tsv 是权威清单，
+                # 与 species_crosswalk.tsv（已删行）保持同一口径，避免"参考库 5,171 /
+                # 物种轴 5,106"两个数在不同页面各说各话。
+                try:
+                    _np = read_tsv_dicts(ROOT / "docs/data/nonplant_species.tsv")
+                    ictv = {v for v in ictv
+                            if v and v not in {(x.get("ictv_name") or "").strip() for x in _np}}
+                except Exception:
+                    pass
                 out["species"] = len({v for v in ictv if v})
         except Exception:
             pass

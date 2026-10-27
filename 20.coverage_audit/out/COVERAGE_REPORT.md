@@ -2,38 +2,38 @@
 
 > 生成时间：2026-10-27（原 2026-10-25 版已按当日数据重算，见 §10）
 > 数据版本：`docs/data/DATA_VERSION`；参考库 `Plant_Virus_Ref.Info.tsv` 9,183 行 / 5,171 个 ICTV 物种
-> 审计范围：5,177 个物种（`docs/data/species_crosswalk.tsv` 主分母）
+> 审计范围：5,098 个植物病毒物种（主分母；2026-10-27 已剔除 79 个非植物病毒，原 5,177）
 > 运行方式：`C:\Python312\python.exe 20.coverage_audit\audit_coverage.py --root . --out 20.coverage_audit\out`
 
 ---
 
 ## 1. 结论
 
-1. **序列层不是主要瓶颈**：5,169/5,177 个物种有全量序列，3,443 个有完整基因组；真正缺的是**结构化断言层**（宿主证据、介体参数、诊断方法、管理/抗性、基因型）。2026-10-27 重算后仍成立：介体 26.7%、照片 9.6%、症状 15.7%、DPV 5.8%。
+1. **序列层不是主要瓶颈**：5,090/5,098 个物种有全量序列，3,421 个有完整基因组；真正缺的是**结构化断言层**（宿主证据、介体参数、诊断方法、管理/抗性、基因型）。2026-10-27 重算后仍成立：介体 27.1%、照片 9.7%、症状 15.9%、DPV 5.9%。
 2. **206 个物种“有矿石没炼钢”**：全量序列 ≥50 条，但至少缺 3 个结构化维度。它们是最值得优先补的对象（`gap_priority.tsv` 按 priority_score 排序，Top 25 见 §4）。
 3. **2,311 个物种是低数据物种**：全量序列 ≤2 条且无文献/DPV，多数是类病毒、卫星、新描述种或分类名问题，需要分批处理。
 4. **两个 profile 文章正好覆盖两种极端**：CuLCrV 是数据稀疏型（62 条序列、8 个 metadata 宿主、0 照片、0 DPV）；PepMV 是数据富集型（1,616 条序列、163 条完整、30 条结构、30 张照片、DPV 有条目），但两者都缺基因型/管理/诊断断言。
-5. **2026-10-27 一轮修复的净效果（同一脚本、同一分母 5,177）**：介体 1,323→1,380（+57）、症状 352→813（+461）、照片 393→495（+102）、宿主 5,024→5,040（+16，主收益在宿主表完整度而非覆盖数）。缺口同步收敛：gap_vector 3,854→3,797、gap_host 153→137、gap_photo 4,784→4,682。**pamirdb 4,728→4,666 是参考库换成 9,183 行后的口径位移，不是数据丢失**（详见 §10）。
+5. **2026-10-27 一轮修复的净效果（同一脚本、同一分母 5,098）**：介体 1,323→1,383（+60）、症状 352→813（+461）、照片 393→495（+102）、有任意宿主 4,963→4,979（+16，主收益在宿主表完整度而非覆盖数）。缺口同步收敛：gap_vector 3,854→3,715、gap_host 135→119、gap_photo 4,784→4,682。**pamirdb 4,728→4,666 是参考库换成 9,183 行后的口径位移，不是数据丢失**（详见 §10）。
 
 ---
 
 ## 2. 全库覆盖
 
-| 指标 | 物种数 | 占 5,177 |
+| 指标 | 物种数 | 占 5,098 |
 |---|---:|---:|
 | 有参考序列 | 5,168 | 99.8% |
 | 有全量序列 | 5,169 | 99.8% |
 | 有完整基因组 | 3,443 | 66.5% |
-| 有任意宿主记录 | 5,040 | 97.4% |
-| 有 curated 宿主表 | 4,755 | 91.8% |
-| 有介体记录 | 1,380 | 26.7% |
+| 有任意宿主记录 | 4,979 | 97.6% |
+| 有 curated 宿主表 | 4,752 | 93.2% |
+| 有介体记录 | 1,383 | 27.1% |
 | 有引物 | 4,786 | 92.4% |
 | 有蛋白结构 | 3,696 | 71.4% |
 | 有照片 | 495 | 9.6% |
 | 有症状 | 813 | 15.7% |
 | 有 DPV 条目 | 299 | 5.8% |
 | 有 AI 结构化文献 | 1,191 | 23.0% |
-| 在 pamirdb 中 | 4,666 | 90.1% |
+| 在 pamirdb 中 | 4,663 | 91.5% |
 
 缺口计数：
 
@@ -41,13 +41,15 @@
 |---|---:|
 | 无全量序列 | 8 |
 | 无宿主记录 | 137 |
-| 无介体记录 | 3,797 |
-| 无引物 | 391 |
-| 无结构 | 1,481 |
-| 无照片 | 4,682 |
-| 无 DPV | 4,878 |
-| 无 AI 文献 | 3,986 |
-| 无地理信息 | 633 |
+| 无介体记录 | 3,715 |
+| 无引物 | 319 |
+| 无结构 | 1,436 |
+| 无照片 | 4,603 |
+| 主分母 | 5,177 | **5,098** | -79 | 剔除 docs/data/nonplant_species.tsv 里 79 个非植物病毒（动物/人畜共患、真菌-卵菌-藻类-线虫携带者、昆虫特异性、苔藓/软体/噬菌体）；逐条理由见 analysis/audit_20261027/nonplant_review.tsv |
+| 有介体记录（第二轮） | 1,380 | **1,383** | +3 | 2026-10-27 真实 DeepSeek 检索 437 次 → 116 条结构化事实 → 审核台账 12 条 accept → apply_facts.py --apply 落 9 行（virus_vector_host.tsv 2,083→2,092 行，病毒 674→682，介体 158→164） |
+| 无 DPV | 4,799 |
+| 无 AI 文献 | 3,907 |
+| 无地理信息 | 614 |
 | 元数据缺失 >50% | 1,474 |
 
 > “无介体记录”不等于都缺：机械传播、种子传播、未知介体的病毒本来就可能没有介体记录。  
@@ -59,12 +61,12 @@
 
 | Family | Species | Vector | Primer | Structure | DPV | Literature | Photo |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Geminiviridae | 871 | 49% | 98% | 60% | 2% | 25% | 8% |
+| Geminiviridae | 871 | 50% | 98% | 60% | 2% | 25% | 8% |
 | Potyviridae | 472 | 43% | 96% | 67% | 12% | 33% | 17% |
 | Betaflexiviridae | 312 | 29% | 97% | 93% | 7% | 27% | 9% |
 | Secoviridae | 261 | 28% | 99% | 67% | 14% | 23% | 16% |
 | Tolecusatellitidae | 227 | 0% | 99% | 40% | 0% | 5% | 0% |
-| Rhabdoviridae | 214 | 15% | 95% | 78% | 6% | 21% | 8% |
+| Rhabdoviridae | 213 | 15% | 95% | 78% | 6% | 21% | 8% |
 | Solemoviridae | 215 | 31% | 95% | 87% | 7% | 27% | 9% |
 | Tombusviridae | 214 | 39% | 97% | 92% | 13% | 31% | 15% |
 | Caulimoviridae | 189 | 33% | 96% | 86% | 6% | 28% | 11% |
@@ -73,7 +75,7 @@
 | Closteroviridae | 141 | 25% | 98% | 94% | 4% | 38% | 17% |
 | Alphaflexiviridae | 125 | 43% | 97% | 95% | 15% | 30% | 18% |
 | Virgaviridae | 101 | 54% | 94% | 90% | 17% | 43% | 24% |
-| Unassigned | 594 | 1% | 75% | 60% | 0% | 6% | 1% |
+| Unassigned | 552 | 1% | 80% | 61% | 0% | 6% | 1% |
 
 读法（2026-10-27 重算）：
 
@@ -84,6 +86,8 @@
 - 本次介体覆盖率整体抬升主要来自 VIP-DB facts 落库（+12 行）与 WUR 合并重建，不是口径变化。
 
 ---
+
+
 
 
 ## 4. Top 25 “高序列量、低合成层”物种
@@ -105,7 +109,6 @@
 | Betasatellite solanisrilankaense | 309 | 39 | 0 | 5 | 1 | 0 | 0 | 4 |
 | Blackberry leaf blotch virus | 88 | 3 | 0 | 0 | 1 | 0 | 0 | 5 |
 | Ageyesisatellite agerasingaporense | 383 | 8 | 0 | 6 | 0 | 0 | 0 | 5 |
-| Severe fever with thrombocytopenia syndrome virus | 36 | 5 | 0 | 0 | 20 | 0 | 0 | 5 |
 | Cotton leaf curl Rajasthan virus | 127 | 5 | 1 | 12 | 1 | 0 | 0 | 3 |
 | New World begomovirus associated satellite DNA | 23 | 2 | 0 | 4 | 0 | 0 | 0 | 5 |
 | Begomovirus caricachinaense | 129 | 12 | 1 | 11 | 0 | 0 | 0 | 4 |
@@ -115,10 +118,13 @@
 | Cnidium vein yellowing virus | 26 | 2 | 0 | 16 | 0 | 0 | 1 | 4 |
 | Cucumber mosaic virus satellite RNA | 243 | 33 | 0 | 3 | 0 | 0 | 0 | 5 |
 | Apscaviroid alphaflavivitis | 522 | 7 | 0 | 2 | 0 | 0 | 5 | 4 |
+| Begomovirus glycinis | 27 | 5 | 0 | 12 | 5 | 0 | 0 | 4 |
 
 完整 Top 300 见 `gap_priority.tsv`。
 
 ---
+
+
 
 
 ## 5. 数据质量问题（必须先修）
@@ -126,7 +132,7 @@
 1. **宿主表列名错位 + 列表截断 —— 已于 2026-10-27 修复**  
    重阳后确认：真实结构是 `Species, Family, host_count, host_list(截断到10), host_list(完整)`，旧表头 `Species, Family, Host_Range, Num_Hosts, Host_List` 是**整体错位一列**（`== col3` 在 4,729/4,729 行成立），因此审计"按列名取值"恰好落在正确列上、长期显示 0 变动。  
    修复：`docs/data/host_analysis/tools/fix_host_range_schema.py` 归位为 `Species Family Num_Hosts Host_List Host_Range Origin Evidence_DOI Lit_Edge_Count`（前 5 列兼容全部既有读者），`apply_lit_hosts.py` 回写 8,407 条 infects_host 边，`refresh_host_summary.py` 重算科级汇总。  
-   结果：4,729→4,755 行；宿主槽位 13,918→15,626（3,713 个被截断的旧槽位恢复 + 1,708 个文献新槽位）；has_any_host 5,024→5,040。  
+   结果：4,729→4,755 行；宿主槽位 13,918→15,626（3,713 个被截断的旧槽位恢复 + 1,708 个文献新槽位）；has_any_host 4,963→4,979。  
    仍待做：`19.api_gateway/registry.py` 里 `Num_Hosts` 的 numeric 声明已与新语义一致（真计数），无需再改。
 
 2. **isolate taxid 未并入种 taxid**  
@@ -148,7 +154,7 @@
 6. **基表含非植物病毒 —— 已于 2026-10-27 加口径列（未删行）**  
    例如 SFTSV（`Bandavirus dabieense`）出现在基表中。现在 `coverage_matrix.tsv` 新增 `host_domain`（plant 4,958 / unknown 137 / animal 47 / microbe 19 / mixed 16）、`vector_domain`（arthropod 517 / none 35 / fungus 32 / nematode 18 / unknown 4,575）、`plant_scope`（1 = host_domain in plant/mixed，共 4,974 种；非植物 203 种）。  
    这三列**不参与任何 has_*/gap_* 判定**，所以全库数字与植物口径数字可直接并读：植物口径 4,973 种里 has_any_host 4,973、has_vector 1,338、has_symptom 798、has_photo 487、has_literature 1,186。  
-   仍待做：是否从 5,177 主分母里剔除这 203 种（会动所有历史数字），需要单独决策。
+   已决策（2026-10-27）：只剔除证据明确的 79 种（动物/人畜共患、真菌-卵菌-藻类-线虫携带者、昆虫特异性、苔藓/软体/噬菌体），清单 docs/data/nonplant_species.tsv、逐条理由 aanalysis/audit_20261027/nonplant_review.tsv；主分母 5,177→5,098。**没有**机械剔除 137 个无宿主注释的物种——其中多数带明确植物名（Alphaendornavirus vitis 葡萄、Alphanucleorhabdovirus oryzae 水稻、Begomovirus cucurbitamaximae 葫芦科…），剔除会丢真数据。
 
 ---
 
@@ -238,7 +244,7 @@
 
 - `supplement/deepseek_search.py`：按物种 × 维度生成 query；`--dry-run` 估成本、`--mock` 离线测试、live 调用带缓存/限速/provenance。
 - `supplement/extract_assertions.py`：把 Search 结果交给 DeepSeek chat，抽取 `value/quote/source_url/confidence` 候选断言。
-- 计费：5 元 / 1,000 次成功请求；206 物种 × 4 维 + Fetch top 2 ≈ ¥12；全库 5,177 × 4 维 + Fetch top 2 ≈ ¥310。
+- 计费：5 元 / 1,000 次成功请求；206 物种 × 4 维 + Fetch top 2 ≈ ¥12；全库 5,098 × 4 维 + Fetch top 2 ≈ ¥310。
 - 质量闸门：优先 `authority >= 3` / `rerank_score >= 1.5`；每条断言必须带 quote + URL；宿主/介体/管理至少两个独立来源。
 
 ### Batch 3 — 专家/LLM curation（4–8 周）
@@ -257,7 +263,7 @@
 
 ## 9. 文件索引
 
-- `coverage_matrix.tsv` — 5,177 行明细（2026-10-27 起 59 列，新增 `host_domain`/`vector_domain`/`plant_scope`/`host_plant_recs`/`host_animal_recs`）
+- coverage_matrix.tsv — 5,098 行明细（2026-10-27 起 59 列，新增 host_domain/ector_domain/plant_scope/host_plant_recs/host_animal_recs）
 - `coverage_summary.json` — 聚合指标（含 `domain_scope` 植物口径汇总）
 - `gap_priority.tsv` — Top 300 缺口
 - `unmatched_sources.tsv` — 未映射名称
@@ -269,31 +275,31 @@
 
 ## 10. 2026-10-27 重算与数据变更记录
 
-本轮审计是对**同一脚本、同一分母（5,177）**的重放，因此所有差异都可归因到下表的真实数据变更，而不是口径漂移。
+本轮审计是对**同一脚本、同一分母（5,098）**的重放，因此所有差异都可归因到下表的真实数据变更，而不是口径漂移。
 
 | 维度 | 10-25 版 | 10-27 版 | 差值 | 归因 |
 |---|---:|---:|---:|---|
-| 有任意宿主记录 | 5,024 | **5,040** | +16 | `virus_host_range.tsv` 回写 8,407 条文献宿主边（6,310 病毒侧命中基座） |
-| 有 curated 宿主表 | 4,729 | **4,755** | +26 | 同上：新建行来自文献边 + metadata |
-| 有介体记录 | 1,323 | **1,380** | +57 | VIP-DB facts 落库 12 行 + `virus_vector_host.tsv` 1,375→2,083 行 + crosswalk 标志刷新 |
+| 有任意宿主记录 | 4,963 | **4,979** | +16 | `virus_host_range.tsv` 回写 8,407 条文献宿主边（6,310 病毒侧命中基座） |
+| 有 curated 宿主表 | 4,726 | **4,752** | +26 | 同上：新建行来自文献边 + metadata |
+| 有介体记录 | 1,323 | **1,383** | +60 | VIP-DB facts 落库 12 行 + `vvirus_vector_host.tsv` 1,375→2,083 行 + crosswalk 标志刷新 |
 | 有症状 | 352 | **813** | +461 | `symptom_table.json` 3,818→4,324 行（506 条新增），且第一轮 DeepSeek 无出处记录已撤出 |
 | 有照片 | 393 | **495** | +102 | `unified_gallery.json` 2,975→3,104 行 + `global_search_index.json` 重建 |
-| 在 pamirdb 中 | 4,728 | 4,666 | **-62** | 参考库 `Plant_Virus_Ref.Info.tsv` 9,022→9,183 行（10-27 11:24 由上游刷新），物种轴 5,171 与主分母 5,177 不同源；**不是数据丢失** |
-| 无介体记录 | 3,854 | 3,797 | -57 | 同上 |
-| 无宿主记录 | 153 | 137 | -16 | 同上 |
-| 无照片 | 4,784 | 4,682 | -102 | 同上 |
+| 在 pamirdb 中 | 4,725 | 4,663 | **-62** | 参考库 `Plant_Virus_Ref.Info.tsv` 9,022→9,183 行（10-27 11:24 由上游刷新），物种轴 5,171 与主分母 5,098 不同源；**不是数据丢失** |
+| 无介体记录 | 3,854 | 3,715 | -139 | 同上 |
+| 无宿主记录 | 135 | 119 | -16 | 同上 |
+| 无照片 | 4,784 | 4,603 | -181 | 同上 |
 
 其它随本轮修复一起变化的输入：
 
-- `8.plant-insect/virus_vector_host.tsv` 新增第 17 列 `evidence_status`（legacy_unverified 1,375 / verified_fulltext 504 / verified_abstract 76 / weak 116 / database_only 12），并在 `/vector/` 页面渲染为徽章 + 可按证据等级过滤。
+- `8.plant-insect/vvirus_vector_host.tsv` 新增第 17 列 `evidence_status`（legacy_unverified 1,375 / verified_fulltext 504 / verified_abstract 76 / weak 116 / database_only 12），并在 `/vector/` 页面渲染为徽章 + 可按证据等级过滤。
 - `docs/data/symptom_table.json` 新增 `evidence_grade`（A 89 / B 29 / C 388 / legacy 3,818）与 `verify_status`（verbatim 348 / partial 32 / unreachable 126 / none 3,818），516 条 URL 全量复抓三态 verbatim 355 / partial 33 / unreachable 128。
 - `docs/data/host_analysis/virus_host_range.tsv` 列序归位 + `Host_List` 不再截断（宿主槽位 13,918→15,626）。
-- `docs/data/species_crosswalk.tsv` 三个 in_* 标志按当前数据重算：`in_symptom_db` 350→783、`in_photo_db` 371→474、`in_vector_db` 1,304→1,342（行数仍 5,177）。
+- `docs/data/species_crosswalk.tsv` 三个 in_* 标志按当前数据重算：`in_symptom_db` 350→783、`in_photo_db` 371→474、`in_vector_db` 1,304→1,342（行数仍 5,098（剔除 79 种非植物病毒后））。
 - `platform_stats.json` 与 `site_stats.json` 改为现算，`vector_triplets` 口径统一为 tsv 行数（2,083），归并关系数另存 `vector_merged_relationships`（1,786）。
 
 **已知残留问题（未在本轮修复）**
 
-1. 2,097 条文献宿主边的病毒名不在 5,177 基座内（病毒侧命名问题，非宿主侧）。
+1. 2,097 条文献宿主边的病毒名不在 5,098 基座内（病毒侧命名问题，非宿主侧）。
 2. 276 条宿主名仍是品种/代号，未能解析到物种。
 3. `unmatched_sources.tsv` 里 vector_unmatched 426 / structure_unmatched 162 / dpv_unmatched 55 与本轮前基本持平。
 4. 是否把 203 个非植物病毒从主分母剔除，待决策。

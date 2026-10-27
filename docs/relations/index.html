@@ -115,8 +115,8 @@ button.act.langtab{min-width:54px;padding:6px 10px;text-align:center}
 <nav class="topbar">  <div class="subtitle" data-i18n="Virus–Vector–Host Relations|病毒-媒介-宿主关系">Virus–Vector–Host Relations</div>
   <div class="stats">
     <span class="chip"><b>15,197</b> <span data-i18n="virus–host pairs|病毒-宿主对">virus–host pairs</span></span>
-    <span class="chip"><b>1,858</b> <span data-i18n="merged virus entries|合并病毒条目">merged virus entries</span></span>
-    <span class="chip"><b>2,083</b> <span data-i18n="validated triplets|验证三元组">validated triplets</span></span>
+    <span class="chip"><b>1,866</b> <span data-i18n="merged virus entries|合并病毒条目">merged virus entries</span></span>
+    <span class="chip"><b>2,092</b> <span data-i18n="validated triplets|验证三元组">validated triplets</span></span>
     <span class="chip"><b>9,958</b> <span data-i18n="literature links|文献证据链接">literature links</span></span>
   </div>
 </nav>
@@ -143,7 +143,7 @@ button.act.langtab{min-width:54px;padding:6px 10px;text-align:center}
  * 病毒–媒介–宿主关系总览：把三个源页面嵌在同一个外壳里
  *   #sankey  /association/            桑基图逐级下钻（15,197 对关联）
  *   #graph   /network/                病毒–宿主力导向网络（211,378 条序列）
- *   #tvh     /network/#tvh            媒介–病毒–宿主三元组网络（2,083 组）
+ *   #tvh     /network/#tvh            媒介–病毒–宿主三元组网络（2,092 组）
  *   #vector  /vector/                 媒介–宿主分面检索 + 文献证据原文
  *
  * 两个设计点：
@@ -180,10 +180,10 @@ var VIEWS = {
     url: '/network/#tvh',
     icon: '◈',
     t: {en: 'Vector – virus – host network', zh: '媒介–病毒–宿主网络'},
-    s: {en: '2,083 validated triplets', zh: '2,083 组文献验证三元组'},
+    s: {en: '2,092 validated triplets', zh: '2,092 组文献验证三元组'},
     d: {
-      en: 'The same graph engine, fed by literature-validated triplets instead of GenBank co-occurrence: <b>2,083</b> virus–vector–host triplets (<b>158</b> vectors × <b>674</b> viruses × <b>468</b> hosts), each edge carrying its transmission mode, with <b>247</b> of them virus–vector only. Edge style distinguishes non-persistent / semi-persistent / persistent propagation and the mode recorded in the paper.',
-      zh: '同一个图引擎，数据源换成文献验证的三元组：<b>2,083</b> 组病毒–媒介–宿主关系（<b>158</b> 种媒介 × <b>674</b> 种病毒 × <b>468</b> 种宿主），每条边带传毒机制，其中 <b>247</b> 组只验证了病毒–媒介关系。连线样式区分非持久性／半持久性／持久性增殖型，以及文献记录的传毒方式。'
+      en: 'The same graph engine, fed by literature-validated triplets instead of GenBank co-occurrence: <b>2,092</b> virus–vector–host triplets (<b>164</b> vectors × <b>682</b> viruses × <b>468</b> hosts), each edge carrying its transmission mode, with <b>256</b> of them virus–vector only. Edge style distinguishes non-persistent / semi-persistent / persistent propagation and the mode recorded in the paper.',
+      zh: '同一个图引擎，数据源换成文献验证的三元组：<b>2,092</b> 组病毒–媒介–宿主关系（<b>164</b> 种媒介 × <b>682</b> 种病毒 × <b>468</b> 种宿主），每条边带传毒机制，其中 <b>256</b> 组只验证了病毒–媒介关系。连线样式区分非持久性／半持久性／持久性增殖型，以及文献记录的传毒方式。'
     }
   },
   vector: {
@@ -192,8 +192,8 @@ var VIEWS = {
     t: {en: 'Vector & evidence library', zh: '媒介与文献库'},
     s: {en: '1,858 merged entries · 9,958 literature links', zh: '1,858 条合并条目 · 9,958 条文献链接'},
     d: {
-      en: 'The tabular, source-level view: <b>1,858</b> virus entries merged from VIP-DB and WUR, of which <b>674</b> carry vector associations (<b>2,083</b> validated triplets) and <b>1,181</b> carry controlled-vocabulary transmission routes. Each relation links to its literature evidence — <b>9,958</b> links over <b>4,687</b> papers, giving the original sentence, year and source. The <b>2,083</b> triplets are the subset that feeds the network view above, so the two figures differ by design.',
-      zh: '面向检索的表格视图：VIP-DB 与 WUR 双源合并的 <b>1,858</b> 条病毒条目，其中 <b>674</b> 种带媒介关系（<b>2,083</b> 组验证三元组）、<b>1,181</b> 种带受控词表传毒途径。每条关系附文献证据——<b>9,958</b> 条链接来自 <b>4,687</b> 篇文献，含证据原文、年份与出处。其中 <b>2,083</b> 组三元组构成上面网络图的数据源，两个数字口径不同，并不是对不上。'
+      en: 'The tabular, source-level view: <b>1,866</b> virus entries merged from VIP-DB and WUR, of which <b>682</b> carry vector associations (<b>2,092</b> validated triplets) and <b>1,181</b> carry controlled-vocabulary transmission routes. Each relation links to its literature evidence — <b>9,958</b> links over <b>4,687</b> papers, giving the original sentence, year and source. The <b>2,092</b> triplets are the subset that feeds the network view above, so the two figures differ by design.',
+      zh: '面向检索的表格视图：VIP-DB 与 WUR 双源合并的 <b>1,866</b> 条病毒条目，其中 <b>682</b> 种带媒介关系（<b>2,092</b> 组验证三元组）、<b>1,181</b> 种带受控词表传毒途径。每条关系附文献证据——<b>9,958</b> 条链接来自 <b>4,687</b> 篇文献，含证据原文、年份与出处。其中 <b>2,092</b> 组三元组构成上面网络图的数据源，两个数字口径不同，并不是对不上。'
     }
   }
 };

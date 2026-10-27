@@ -1,18 +1,51 @@
 src_row	action	reason	virus_name	vector	transmission_mode	evidence_kind
-1	accept	EPPO PYV000 vectors: listed as vector, qualifier "Potential vector" (kept in facts_applied.tsv)	Potato yellowing virus	Aulacorthum solani		potential vector
-2	accept	EPPO PYV000 vectors: "Potential vector ... transmitted in experiments"	Potato yellowing virus	Myzus persicae		potential vector, experimental
-3	accept	EPPO PYV000 vectors: "Potential vector"	Potato yellowing virus	Neomyzus circumflexus		potential vector
-4	accept	EPPO PYV000 datasheet: "PYV is transmitted semi-persistently by Myzus persicae"; same (virus, vector) as row 2 but a different, mode-bearing claim	Potato yellowing virus	Myzus persicae	Non-Circulative, Semi-Persistent Transmission	transmission mode stated
-9	accept	EPPO UCBSV0 vectors: "Known vector"; species column is the ICTV binomial, live table uses the NCBI name	Ugandan cassava brown streak virus	Bemisia tabaci		known vector
-10	accept	EPPO PRA quick scan: "HCRV is transmitted by ... Taeniothrips eucharii"; NCBI name for taxid 2736661 is Hippeastrum chlorotic spot virus, name_mapping equates ringspot/spot under Orthotospovirus hippeflavi	Hippeastrum chlorotic spot virus	Taeniothrips eucharii		transmission stated
-11	accept	EPPO BEMITA vectorof: "Known vector"; species column is the ICTV binomial	Okra yellow mosaic Mexico virus	Bemisia tabaci		known vector
-12	skip	duplicate: Rice gall dwarf virus x Recilia dorsalis is already in the live table (DOI 10.1016/j.virusres.2017.11.012). The species column was mis-reconciled to "Recilia dorsalis oryzavirus" while species_stated = Phytoreovirus betaoryzae (Rice gall dwarf virus)			
-13	accept	EPPO PRA: "exclusively transmitted by members of the Bemisia tabaci species complex"	Tomato yellow leaf curl Malaga virus	Bemisia tabaci		transmission stated
-14	accept	EPPO WCLAV1 vectors: "Potential vector"	Watermelon crinkle leaf-associated virus 1	Aphis gossypii		potential vector
-17	accept	EPPO BCTV00 vectors: "Known vector"; species column said "Beet severe curly top virus" but the quote and source URL (taxon BCTV00) are Beet curly top virus, which is the name the live table uses	Beet curly top virus	Neoaliturus opacipennis		known vector
-19	accept	EPPO datasheet (TOLCSI): "Transmitted by Bemisia tabaci"	Tomato leaf curl Sinaloa virus	Bemisia tabaci		transmission stated
-22	accept	EPPO POTRSV vectors: "Potential vector"	Potato rugose stunting virus	Russelliana solanicola		potential vector
-23	skip	negation, not an assertion of transmission: "The viroid is not transmitted by Myzus persicae or Bemisia tabaci" (TASVd)			
-24	skip	negation, not an assertion of transmission: same sentence, second vector			
-25	skip	out of scope: Zika virus x Aedes aegypti is a vertebrate virus and a non-plant vector			
-26	skip	out of scope: Zika virus x Aedes albopictus is a vertebrate virus and a non-plant vector			
+1	accept	4；引文逐字含物种名与媒介名（Potato yellowing virus (PYV000)）	Potato yellowing virus	aulacorthum solani		vector_taxon
+2	accept	4；引文逐字含物种名与媒介名（Potato yellowing virus (PYV000)）	Potato yellowing virus	myzus persicae		vector_taxon
+3	accept	4；引文逐字含物种名与媒介名（Potato yellowing virus (PYV000)）	Potato yellowing virus	neomyzus circumflexus		vector_taxon
+4	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Potato yellowing virus (PYV000) | Potential vector	Potato yellowing virus			vector_taxon
+5	accept	4 semipersistent；引文逐字含物种名与媒介名（Potato yellowing virus (PYV000)[Datasheet]| EPPO G）	Potato yellowing virus	myzus persicae	semipersistent	transmission
+6	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=PYV is transmitted locally by aphids.	Potato yellowing virus			vector_taxon
+11	accept	4；引文逐字含物种名与媒介名（Ugandan cassava brown streak virus (UCBSV0)）	Ipomovirus manihotis	bemisia tabaci		vector_taxon
+12	accept	4；引文逐字含物种名与媒介名（Quick scan for Taeniothrips eucharii and hippeastr）	Orthotospovirus hippeflavi	taeniothrips eucharii		vector_taxon
+13	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Ampelovirus tetravitis (GLRAV4) | Known vector	Ampelovirus tetravitis			vector_taxon
+14	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Ampelovirus tetravitis (GLRAV4) | Known vector	Ampelovirus tetravitis			vector_taxon
+15	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=The absence of an efficient HSVd vector limits spread of the	Hostuviroid impedihumuli			vector_taxon
+16	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=It is important that viroid may be easily mechanically trans	Hostuviroid impedihumuli		mechanical	transmission
+17	accept	4；引文逐字含物种名与媒介名（Bemisia tabaci (BEMITA)）	Begomovirus abelsmoschusmexicoense	bemisia tabaci		vector_taxon
+18	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=Experiments demonstrated that the viroid could readily be tr	Pelamoviroid latenspruni		mechanical	transmission
+19	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Velarivirus arecae (ARPV10) | Known vector	Velarivirus arecae			vector_taxon
+20	accept	4；引文逐字含物种名与媒介名（Phytoreovirus betaoryzae (RGDV00)）	Recilia dorsalis oryzavirus	recilia dorsalis		vector_taxon
+21	accept	4；引文逐字含物种名与媒介名（Scientific Opinion on the pest categorisation of T）	Begomovirus solanumflavusmalacitanum	bemisia tabaci		vector_taxon
+22	skip	vector_taxon 为空：媒介名只出现在引文里（persistent），未结构化，留给下一轮抽取规则；quote=The virus is not seed-borne, but TYLCD (and its 3 associated	Begomovirus solanumflavusmalacitanum		persistent	transmission
+23	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=No vectors have been identified so far but many viruses of t	Coguvirus citrulli			vector_taxon
+24	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=In experiments, WCLaV-1 and WCLaV-2 were shown to be transmi	Coguvirus citrulli		mechanical	transmission
+25	skip	vector_taxon 为空：媒介名只出现在引文里（seed），未结构化，留给下一轮抽取规则；quote=The recent reports in different parts of the world suggest t	Coguvirus citrulli		seed	transmission
+26	skip	vector_taxon 为空：媒介名只出现在引文里（seed），未结构化，留给下一轮抽取规则；quote=Recent research showed that WCLaV-1 and WCLaV-2 are seed tra	Coguvirus citrulli		seed	transmission
+27	skip	vector_taxon 为空：媒介名只出现在引文里（seed），未结构化，留给下一轮抽取规则；quote=The authors note that these results show high seed-transmiss	Coguvirus citrulli		seed	transmission
+28	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=Citrus exocortis viroid    | Worldwide    | Via sap on cutti	Pospiviroid exocortiscitri		mechanical	transmission
+29	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Citrus cachexia-xyloporosis viroid; Geographical distributio	Pospiviroid exocortiscitri			vector_taxon
+30	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=No vectors have been identified so far but many viruses of t	Coguvirus henanense			vector_taxon
+31	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=In experiments, WCLaV-1 and WCLaV-2 were shown to be transmi	Coguvirus henanense		mechanical	transmission
+32	skip	vector_taxon 为空：媒介名只出现在引文里（seed），未结构化，留给下一轮抽取规则；quote=Recent research showed that WCLaV-1 and WCLaV-2 are seed tra	Coguvirus henanense		seed	transmission
+35	accept	4；引文逐字含物种名与媒介名（Curtovirus betae (BCTV00)）	Beet severe curly top virus	neoaliturus opacipennis		vector_taxon
+36	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Two insects species are responsible for the transmission of 	Beet severe curly top virus			vector_taxon
+38	skip	vector_taxon 为空：媒介名只出现在引文里（non-persistent），未结构化，留给下一轮抽取规则；quote=It is transmitted by aphids (including Myzus persicae) in a 	Potyvirus trompetae		non-persistent	transmission
+39	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=It is transmitted by aphids (including Myzus persicae) in a 	Potyvirus trompetae		mechanical	transmission
+40	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=In the apparent absence of vectors or of other modes of tran	Apple fruit crinkle viroid			vector_taxon
+41	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=In hop, AFCVd transmission is also possible through cuttings	Apple fruit crinkle viroid		mechanical	transmission
+42	accept	4；引文逐字含物种名与媒介名（EPPO, 2001）	Begomovirus solanumsinaloaense	bemisia tabaci		vector_taxon
+43	skip	vector_taxon 为空：媒介名只出现在引文里（persistent），未结构化，留给下一轮抽取规则；quote=STLCV is transmitted in a persistent manner by B. tabaci (th	Begomovirus solanumsinaloaense		persistent	transmission
+44	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=The pathogen is known to be transmitted at least by mechanic	Pospiviroid latenscolumneae		mechanical	transmission
+45	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Determination of whether CLVd is vectored by aphids (as some	Pospiviroid latenscolumneae			vector_taxon
+48	accept	4；引文逐字含物种名与媒介名（Torradovirus nanorugosum (POTRSV)）	Torradovirus nanorugosum	russelliana solanicola		vector_taxon
+49	skip	非植物病毒（docs/data/nonplant_species.tsv），不属于植物病毒库	Phasivirus phasiense			vector_taxon
+50	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=TASVd can be transmitted from infected to healthy tomato pla	Pospiviroid apicimpeditum		mechanical	transmission
+51	skip	vector_taxon 为空：媒介名只出现在引文里（mechanical），未结构化，留给下一轮抽取规则；quote=Viroid is readily transmitted by sap of infected plants.	Pospiviroid apicimpeditum		mechanical	transmission
+52	skip	vector_taxon 为空：媒介名只出现在引文里（seed），未结构化，留给下一轮抽取规则；quote=Viroid transmission with tomato seeds is also possible way o	Pospiviroid apicimpeditum		seed	transmission
+53	skip	vector_taxon 为空：媒介名只出现在引文里（seed），未结构化，留给下一轮抽取规则；quote=Transmission of TASVd through seed has been experimentally d	Pospiviroid apicimpeditum		seed	transmission
+54	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=There is experimental and circumstantial evidence that TASVd	Pospiviroid apicimpeditum			vector_taxon
+55	skip	非植物病毒（docs/data/nonplant_species.tsv），不属于植物病毒库	Zika virus	aedes aegypti		vector_taxon
+56	skip	非植物病毒（docs/data/nonplant_species.tsv），不属于植物病毒库	Zika virus			vector_taxon
+57	skip	非植物病毒（docs/data/nonplant_species.tsv），不属于植物病毒库	Zika virus			vector_taxon
+62	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Dichorhavirus citri (CICSV0) | Potential vector	Dichorhavirus citri			vector_taxon
+63	skip	vector_taxon 为空：媒介名只出现在引文里（无方式），未结构化，留给下一轮抽取规则；quote=Elderberry symptomless virus is transmitted by aphids and El	Carlavirus deltasambuci			vector_taxon
