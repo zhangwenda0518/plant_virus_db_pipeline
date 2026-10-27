@@ -249,3 +249,84 @@
 
 ### 9.5 已部署
 `docs/data/{unified_gallery.json,platform_stats.json,site_stats.json,species_crosswalk.tsv,global_search_index.json}` + `docs/data/web_symptom/`（11 张）+ `docs/data/pdf_symptom/`（新增 51 张）+ `docs/photos.html` + `docs/index.html` 已随 `_probe/deploy2.tgz` 上线；线上 `/photos/` 200、`/data/platform_stats.json` 里 `symptom_photos=3155`、`/photos/data/web_symptom/…jpg` 200。
+
+## 10. 照片第三轮：OA 论文 PDF 通道（2026-10-27 夜）
+
+用户要求"剩下 4,570 个缺口病毒里想办法去解决"。本轮系统试了四条通道，只有一条能规模化产出，且产量本来就低——这一节的数字就是"为什么封不了这个口"的证据。
+
+### 10.1 四条通道的实测结论
+
+| 通道 | 结果 | 证据 |
+|---|---|---|
+| PMC / EPMC 图片直链 | **不可用** | `europepmc.org/articles/PMC…/bin/…` 403（带浏览器 UA + Referer 仍 403）；`pmc.ncbi.nlm.nih.gov/.../bin/...` 返回 200 但 content-type 是 HTML；正文页只有 20KB 反爬页；旧 OA 打包接口 `oa.fcgi` 已 404 |
+| EPMC fullTextXML | 可用，但只给图注不给图 | `www.ebi.ac.uk/europepmc/webservices/rest/PMC…/fullTextXML` 200 / 199KB / 4 图，`<fig>` 里有 `<caption>` 与 `xlink:href`，图片本体仍需从 PDF 取 |
+| DPV（dpvweb.net） | **站点当前整体 500** | 首页与 `showdpv/?dpvno=430` 均 500/0 字节（requests 与 curl_cffi 一致）。**重要：现有 1,230 张 DPV 图只来自 dpvno 4–422，423 之后从未抓过**，站点恢复后是高精度大增量 |
+| **OA 论文 PDF → 抽图 → 图注归属** | **可用**（本轮新增） | 见 10.2 |
+
+### 10.2 OA PDF 通道的做法与产量
+
+链路：`_probe/add_gap_aliases.py`（建文献别名）→ `_probe/harvest_oa_pdfs.py`（EPMC 检索 + Unpaywall 定位 OA PDF + 下载）→ `--extract`（复用 `21.symptom_harvest/extract_pdf.py` 抽图抽图注）→ `_probe/ingest_oa_gap.py`（门禁 + 入库）。
+
+- **关键前提：ICTV 双名在文献里检不到**（论文用常见名）。用 `docs/data/Plant_Virus_Ref.Info.tsv` 的 `Species_NCBI / Virus name(s) / Species_Canonical` 建别名，4,570 个缺口病毒里 **4,196 有别名**（如 `Begomovirus vignaradiataindiaense → Mungbean yellow mosaic India virus`、`Polerovirus CABYV → Cucurbit aphid-borne yellows virus`）。按双名检索 497 个病毒只拿到 9 个 PDF（1.8%）；改用别名 + 有论文优先后命中率提升约 20 倍。
+- 规模：2,765 个目标（有别名且有论文的优先队列）→ **180 个 PDF / 159 个病毒 / 526MB**（frontiersin、nature、plos、biorxiv、ppjonline 等）。
+- 抽图：176 个 PDF → **1,687 条图候选**、带图注 1,594 条。
+- 入库：**28 张 / 26 个病毒**（`source="oa_pdf"`，图存 `docs/data/oa_gap_photo/`，`page` 指向 doi.org）。
+
+漏斗（1,687 → 28）：
+
+| 阶段 | 丢弃 | 数量 |
+|---|---|---|
+| 无图注 | `no_caption` | 93 |
+| 图表/分子图（系统树、胶图、地图、柱状图、荧光定位、PVX 载体、EDS 谱…） | `figure_type` + `molecular_figure` | 1,147 + 92 |
+| 图注无植物器官词 | `no_plant_part` | 42 |
+| 图注无目标病毒名（论文级兜底也接不住） | `caption_not_named` | 20 |
+| 图像质量（白底、低饱和、过小、重复） | `not_photo_*` / `small_file` / `dup` | 12 + 2 + 58 + 60 |
+
+其中 **45 张靠"论文级兜底"接住**：图注没重复病毒名，但这篇 PDF 是因标题/摘要点名该病毒才下的，且图注本身是"症状 + 植物器官"描述、没点名别的病毒。
+
+### 10.3 精度门禁（四轮加严，含人工复核）
+
+`_probe/ingest_oa_gap.py` 的判据：图注含目标病毒任一名字（整名/去尾缀名/别名/全文挖出的缩写）**且**含症状词**且**含植物器官词**且**不含** HARD（图表/分子）**且不含** VECTOR（介体昆虫）**且**图像 ≥40KB、短边 ≥250、长宽比 ≤4.0、白底率 ≤0.55、饱和度 ≥0.10、sha1 去重。
+
+四轮加严都来自看图发现的假阳性：
+1. 第 1 轮：图注 "nucleotide sequences / subcellular localization / GFP" → 加 MOLEC 类（序列、蛋白、荧光定位、载体、qPCR）；
+2. 第 2 轮：图注 "incidence / gene ontology / relative abundance" → 加定量词（incidence、abundance、ontology、reads mapped、log copies、assays）；
+3. 第 3 轮：地图类（"Survey of CLCuD symptoms… A. Cotton growing states in Northwest India"、"Counties in Kenya sampled"）→ 加 survey of / place of collection / growing states / districts / counties；
+4. 第 4 轮：`Energy-dispersive X-ray spectroscopy (EDS) proﬁle` —— 图注里的 **ﬁ 是连字 U+FB01**，普通 "profil" 匹配不到 → 先做 NFKC 归一再加 EDS/profil/peaks/accumulation/PVX/silencing。
+
+另有两处**真实 bug**，值得记住：
+- 去重时拿 40 位 sha1 去比图库里 12 位的 `photo_id` 后缀，永远不相等 → 同一批图被重复写入 21 行，已按 `photo_id` 去重（`_probe/patch_ingest_fix.py`）。
+- `extract_pdf()` 里写文件失败是 `except: continue` 静默跳过；**输出目录不存在时整篇 PDF 返回 0 张**而不报错。
+- PowerShell 内联 `python -c` 拼接正则时，反斜杠和引号极易把源码写坏（本轮出现 3 次 SyntaxError），改规则一律改文件。
+
+人工复核 4 张：`oa_gap_9d1d4902f9bd`（Cilevirus leprosis，半张是拉丁美洲采集地图）、`oa_gap_ac91dc94131d`（Colecusatellite gossypimultanense，主体是印度各邦地图）、`oa_gap_ae707f034b91`（Polerovirus TVDV，下半张是 qPCR 柱状图）、`oa_gap_6fbcbd078574`（Polerovirus TVDV，下半张是沉默实验柱状图）——逐条理由写在 `_probe/prune_oa_gap.py`，只删图库行、图片留档可复查。
+
+### 10.4 前后对比
+
+| 指标 | 本轮前 | 本轮后 |
+|---|---|---|
+| 图库行数 | 3,155 | **3,183** |
+| 图库病毒数 | 837 | **860** |
+| `has_photo`（/5,098） | 528（10.4%） | **554（10.9%）** |
+| `gap_photo` | 4,570 | **4,544** |
+| `in_photo_db`（crosswalk 标志） | 506 | **532** |
+| 新增来源 | — | `oa_pdf` 28 张 / 26 病毒 |
+
+### 10.5 为什么这个缺口封不住（量化）
+
+4,570 个缺口病毒的结构决定了上限：
+
+- `ref_records>=3`：**437 个**；`n_papers>0`：**819 个**（其余 3,751 个在自有语料里几乎没有文献痕迹）。
+- 有别名 4,196 个，但其中只有 819 个有论文记录——**没有论文就没有 OA PDF，也就没有图**。
+- 本轮把 819 里有论文的几乎跑遍，只拿到 159 个病毒有 OA PDF，最终 26 个病毒拿到合格照片（≈有论文目标的 3.2%）。
+- 结论：**靠"检索文献 → 下 PDF → 抽图"这条链，缺口最多再挤出几十个病毒，边际收益已经极低**。真正能大幅改变覆盖的是三个非爬虫通道：
+  1. **DPV dpvno 423+**：现有 1,230 张只来自 4–422（317 个病毒，每病毒 1–14 张），423 之后完全空白；站点恢复即可高精度补齐（这一条是本项目最大的单点杠杆）；
+  2. **机构订阅/请求式抓取**（APS、Elsevier、CABI 全文）：覆盖面大但需要授权；
+  3. **用户/专家上传通道**：给每个无照片物种一个"上传症状图 + 出处"的入口，长期把 oral history / 田间照片沉淀下来。
+
+### 10.6 相关文件
+
+- 池与清单：`21.symptom_harvest/batch/photo_gap_full.json`（4,570 行，含 aliases）、`photo_gap_full.json` 的 `photo_pool_targeted.json` 子集
+- 抓取：`_probe/harvest_oa_pdfs.py`、`_probe/add_gap_aliases.py`；产物 `21.symptom_harvest/out/oa_gap/{downloaded.jsonl,oa_gap_manifest.jsonl,acronyms.jsonl,pdf/,img/}`
+- 入库：`_probe/ingest_oa_gap.py`（`--sheet` 出联系表、`--apply` 才写）、`_probe/prune_oa_gap.py`（人工复核剔除台账）
+- 图片：`docs/data/oa_gap_photo/`（28 张，未入库 git，与 `oa_symptom`/`web_symptom` 同策略）

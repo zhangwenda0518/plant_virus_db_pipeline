@@ -1,3 +1,33 @@
+## [2026-10-27 深夜] — 照片图库第三轮：OA 论文 PDF 通道（3,155 → 3,183 行，覆盖 528 → 554 种）
+
+**背景**：用户要求"剩下 4,570 个缺口病毒里想办法去解决"。本轮把「检索文献 → 定位 OA PDF → 抽图 → 按图注归属」这条链打通，同时系统排除了三条不可用通道。
+
+**新增通道（OA 论文 PDF）**
+- `_probe/add_gap_aliases.py`：从 `Plant_Virus_Ref.Info.tsv` 的 `Species_NCBI / Virus name(s) / Species_Canonical` 建文献别名并去掉 GenBank 分离物后缀——ICTV 双名在文献里检不到（论文用常见名），4,570 个缺口病毒里 4,196 个拿到了别名。
+- `_probe/harvest_oa_pdfs.py`：EPMC 用 `("别名1" OR "别名2") AND OPEN_ACCESS:Y` 检索 + Unpaywall 定位 OA PDF + 下载 + `--extract` 抽图抽图注；2,765 个目标产出 **180 个 PDF / 159 个病毒**，抽出 **1,687 条图候选**。
+- `_probe/ingest_oa_gap.py`：图注必须点名目标病毒（整名/别名/全文缩写）**且**含症状词**且**含植物器官词，排除图表/分子图/介体图/地图；图 ≥40KB、短边 ≥250、白底率 ≤0.55、饱和度 ≥0.10、sha1 去重。入库 **28 张 / 26 个病毒**（`source="oa_pdf"`，图存 `docs/data/oa_gap_photo/`）。
+- `_probe/prune_oa_gap.py`：人工复核剔除 4 张"地图/图表主体"的混装图，理由逐条留在脚本里。
+
+**排除的通道（避免以后重走）**
+- PMC / EPMC 图片直链：`bin/…` 403 或返回 HTML；正文页是 20KB 反爬页；旧 OA 打包接口 `oa.fcgi` 已 404。
+- DPV 站点当前整体 500（首页与 showdpv 均 500/0 字节）。**注意：现有 1,230 张 DPV 图只来自 dpvno 4–422，423 之后从未抓过**，站点恢复后是最大的高精度增量。
+- EPMC fullTextXML 可用（200，含 `<caption>` 与图 href），但图片本体仍须从 PDF 取。
+
+**数据与口径**
+- `docs/data/unified_gallery.json` 3,155 → **3,183 行 / 860 病毒**；来源计数 DPV 1,230、EPPO 925、Book 432、pdf 347、pdf_sym 124、oa_photo 45、**oa_pdf 28**、Open-i 28、PDF 13、web_photo 11。
+- `scripts/build_global_index.py` 重跑：`platform_stats.symptom_photos` 3,155 → **3,183**（其余键不变）。
+- `_probe/refresh_crosswalk_flags.py` 重跑：`in_photo_db` 506 → **532**。
+- `20.coverage_audit/audit_coverage.py` 重放：`has_photo` 528 → **554**（10.9%）、`gap_photo` 4,570 → **4,544**。
+- `docs/photos.html`（4 处）与 `docs/index.html`（2 处）的硬编码 3,155 → 3,183；`COVERAGE_REPORT.md` 的 528/4,570 → 554/4,544。
+- `analysis/audit_20261027/FIXES.md` 新增 §10（四通道结论、漏斗、四轮门禁、前后对比、为什么封不住 + 三条非爬虫通道）。
+
+**修掉的两个真 bug**
+- 图库去重用 40 位 sha1 去比 12 位 `photo_id` 后缀，永远不相等 → 同批图重复写入 21 行；改为按 `sha1[:12]` 比对并按 `photo_id` 清理。
+- `extract_pdf()` 写文件失败是 `except: continue`，输出目录不存在时整篇 PDF 静默返回 0 张。
+
+**未做**
+- DPV 423+ 待站点恢复；机构订阅与用户上传通道未开工；剩余 4,544 个缺口病毒在"严格图注归属"下已接近该通道上限（有论文记录的目标只有 819 个）。
+
 ## [2026-10-27 夜] — 照片图库扩到 3,155 行 / 837 病毒（覆盖 528 种）
 
 - 图库 `docs/data/unified_gallery.json`：3,104 → **3,155 行**、801 → **837 个病毒**；覆盖审计 `has_photo` 495 → **528**（占 5,098 的 10.4%），`gap_photo` 4,603 → **4,570**。
