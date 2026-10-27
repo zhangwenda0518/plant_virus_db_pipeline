@@ -49,14 +49,17 @@ img.gimg{width:46px;height:34px;object-fit:cover;border-radius:6px;flex:0 0 auto
 .gsinfo a{color:#1f6fa9;text-decoration:none;background:#f2f7fb;border:1px solid #dceaf3;border-radius:8px;padding:2px 10px;margin:0 3px;display:inline-block}
 .gsinfo a:hover{background:#e3f0f9}
 .gsfoot{padding:7px 14px;font-size:11px;color:#5d6b7a;display:flex;justify-content:space-between;border-top:1px solid #f1f5f8;position:sticky;bottom:0;background:#fff}
-/* ---- 统计带：15 项平台口径，数据源 /data/platform_stats.json（月更自动刷新） ---- */
-.statband{background:#fff;border-bottom:1px solid #e8eef3;padding:9px 24px}
-.sbin{max-width:1500px;margin:0 auto;display:flex;gap:8px 30px;flex-wrap:wrap;justify-content:center}
-.sbin .chip{text-align:center;min-width:74px}
-.sbin .chip b{display:block;font-size:19px;color:#1a5276;font-weight:700}
+/* ---- 统计带：10 项平台口径，每项可点直达对应模块；竖细线分隔 ---- */
+.statband{background:#fff;border-bottom:1px solid #e8eef3;padding:11px 24px}
+.sbin{max-width:1500px;margin:0 auto;display:flex;gap:0 2px;flex-wrap:wrap;justify-content:center}
+.sbin .chip{text-align:center;min-width:92px;padding:3px 16px;position:relative;text-decoration:none;color:inherit;border-radius:8px;transition:.15s}
+.sbin .chip+.chip::before{content:'';position:absolute;left:-1px;top:9px;bottom:9px;width:1px;background:#e8eef3}
+.sbin .chip:hover{background:#f2f7fb}
+.sbin .chip:hover b{color:#1f6fa9}
+.sbin .chip b{display:block;font-size:20px;color:#1a5276;font-weight:700;font-variant-numeric:tabular-nums}
 .sbin .chip span{font-size:11px;color:#5d6b7a;white-space:nowrap}
 /* ---- 模块卡片：默认 图标+标题+一行数据摘要，完整描述装在悬停浮层 .ov 里 ---- */
-.main{flex:1 1 auto;display:flex;flex-direction:column;gap:26px;width:100%;max-width:1500px;margin:0 auto;padding:24px 24px 30px}
+.main{flex:1 1 auto;display:flex;flex-direction:column;gap:32px;width:100%;max-width:1500px;margin:0 auto;padding:26px 24px 32px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .card{position:relative;background:#fff;border-radius:10px;padding:12px 14px;text-decoration:none;color:inherit;box-shadow:0 2px 8px rgba(0,0,0,.06);border:1px solid #eef2f5;transition:.15s;display:flex;flex-direction:column;min-height:72px}
 .card:hover{border-color:#bcd8e8;box-shadow:0 8px 20px rgba(0,0,0,.13)}
@@ -69,9 +72,10 @@ img.gimg{width:46px;height:34px;object-fit:cover;border-radius:6px;flex:0 0 auto
 .card:hover .ov{opacity:1;visibility:visible}
 .ov p{margin:0;font-size:12px;line-height:1.6;color:#5a6b7b}
 .ov .go{margin-top:auto;padding-top:8px;font-size:12px;color:#1f6fa9;font-weight:600}
-/* 原三分区标题（单屏紧凑版）；blk 把标题和网格绑成一组参与均匀分布 */
-.blk{display:flex;flex-direction:column;gap:10px}
-.sec{margin:0;font-size:13px;color:#5d6b7a;font-weight:600;letter-spacing:.5px;border-left:3px solid #1f6fa9;padding-left:9px}
+/* 分区标题：加大加重，右侧延伸一条细线把标题和整行串起来 */
+.blk{display:flex;flex-direction:column;gap:13px}
+.sec{margin:0;font-size:15.5px;color:#1a5276;font-weight:700;letter-spacing:.3px;border-left:4px solid #1f6fa9;padding-left:11px;display:flex;align-items:center;gap:12px}
+.sec::after{content:'';flex:1;height:1px;background:#e6ecf1}
 /* ---- 访客地图：折叠条，默认收起不占首屏 ---- */
 .mapd{max-width:1500px;margin:7px auto 0;padding:0 18px}
 .mapd summary{cursor:pointer;list-style:none;background:#fff;border:1px solid #eef2f5;border-radius:10px;padding:9px 16px;font-size:12.5px;color:#1a5276;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.06);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -211,16 +215,16 @@ footer a:hover{text-decoration:underline}
 </header>
 
 <div class="statband"><div class="sbin">
-  <div class="chip"><b data-ps="reference_records">&mdash;</b><span data-i18n="Reference Genomes|参考基因组">Reference Genomes</span></div>
-  <div class="chip"><b data-ps="species">&mdash;</b><span data-i18n="Virus Species|病毒物种">Virus Species</span></div>
-  <div class="chip"><b data-ps="full_sequences">&mdash;</b><span data-i18n="Full Sequences|全量序列">Full Sequences</span></div>
-  <div class="chip"><b data-ps="primer_designs">&mdash;</b><span data-i18n="Primer Designs|引物设计">Primer Designs</span></div>
-  <div class="chip"><b data-ps="papers_tracked">&mdash;</b><span data-i18n="Papers Tracked|追踪文献">Papers Tracked</span></div>
-  <div class="chip"><b data-ps="symptom_photos">&mdash;</b><span data-i18n="Symptom Photos|症状照片">Symptom Photos</span></div>
-  <div class="chip"><b data-ps="vector_triplets">&mdash;</b><span data-i18n="Validated Vector Triplets|验证媒介三元组">Validated Vector Triplets</span></div>
-  <div class="chip"><b data-ps="eve_loci">&mdash;</b><span data-i18n="Endogenous Viral Loci|内源性病毒位点">Endogenous Viral Loci</span></div>
-  <div class="chip"><b data-ps="rvpsd_models">&mdash;</b><span data-i18n="Protein Structure Models|蛋白结构模型">Protein Structure Models</span></div>
-  <div class="chip"><b data-ps="onekp_screened">&mdash;</b><span data-i18n="1KP Transcriptomes|1KP 转录组">1KP Transcriptomes</span></div>
+  <a class="chip" href="/reference/"><b data-ps="reference_records">&mdash;</b><span data-i18n="Reference Genomes|参考基因组">Reference Genomes</span></a>
+  <a class="chip" href="/explorer/"><b data-ps="species">&mdash;</b><span data-i18n="Virus Species|病毒物种">Virus Species</span></a>
+  <a class="chip" href="/reference/"><b data-ps="full_sequences">&mdash;</b><span data-i18n="Full Sequences|全量序列">Full Sequences</span></a>
+  <a class="chip" href="/primers/"><b data-ps="primer_designs">&mdash;</b><span data-i18n="Primer Designs|引物设计">Primer Designs</span></a>
+  <a class="chip" href="/literature/"><b data-ps="papers_tracked">&mdash;</b><span data-i18n="Papers Tracked|追踪文献">Papers Tracked</span></a>
+  <a class="chip" href="/photos/"><b data-ps="symptom_photos">&mdash;</b><span data-i18n="Symptom Photos|症状照片">Symptom Photos</span></a>
+  <a class="chip" href="/relations/"><b data-ps="vector_triplets">&mdash;</b><span data-i18n="Validated Vector Triplets|验证媒介三元组">Validated Vector Triplets</span></a>
+  <a class="chip" href="/eve/"><b data-ps="eve_loci">&mdash;</b><span data-i18n="Endogenous Viral Loci|内源性病毒位点">Endogenous Viral Loci</span></a>
+  <a class="chip" href="/structures3d/"><b data-ps="rvpsd_models">&mdash;</b><span data-i18n="Protein Structure Models|蛋白结构模型">Protein Structure Models</span></a>
+  <a class="chip" href="/onekp/"><b data-ps="onekp_screened">&mdash;</b><span data-i18n="1KP Transcriptomes|1KP 转录组">1KP Transcriptomes</span></a>
 </div></div>
 
 <main class="main">
