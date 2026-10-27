@@ -213,8 +213,8 @@ footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;col
 </nav>
 
 <div class="tabs">
-  <button id="tab-vh" class="on"><span data-i18n="Virus – Host Network|病毒–宿主网络">Virus – Host Network</span><small data-i18n="211,132 GenBank accessions · all plant viruses|211,132 条 GenBank 序列 · 全部植物病毒">211,132 GenBank accessions · all plant viruses</small></button>
-  <button id="tab-evh"><span data-i18n="Vector – Virus – Host Network|媒介–病毒–宿主网络">Vector – Virus – Host Network</span><small data-i18n="1,375 literature-validated triplets|1,375 条文献验证三元组">1,375 literature-validated triplets</small></button>
+  <button id="tab-vh" class="on"><span data-i18n="Virus – Host Network|病毒–宿主网络">Virus – Host Network</span><small data-i18n="211,378 GenBank accessions · all plant viruses|211,378 条 GenBank 序列 · 全部植物病毒">211,378 GenBank accessions · all plant viruses</small></button>
+  <button id="tab-evh"><span data-i18n="Vector – Virus – Host Network|媒介–病毒–宿主网络">Vector – Virus – Host Network</span><small data-i18n="2,083 literature-validated triplets|2,083 条文献验证三元组">2,083 literature-validated triplets</small></button>
 </div>
 
 <div class="layout">
@@ -547,7 +547,7 @@ function aggEVH(st) {
     eN.set(ee, (eN.get(ee) || 0) + 1);
     const k1 = 'V:' + vv + DELIM + 'E:' + ee;
     links.set(k1, (links.get(k1) || 0) + 1);
-    if (h) {                       // 120 triplets are virus–vector only (no host recorded)
+    if (h) {                       // 247 triplets are virus-vector only (no host recorded)
       const h2 = N.h2[h];
       const hh = lh >= 3 ? h : (h2[lh + 1] || NO_RANK[lh]);
       hN.set(hh, (hN.get(hh) || 0) + 1);
@@ -1860,8 +1860,8 @@ function drawLegend(st) {
            (zh ? '病毒–媒介' : 'virus–vector') + '</span>' + SEP +
            '<span class="it note">' + (zh ? '粗细 = 三元组数' : 'width = triplet count') + '</span>' + SEP +
            '<span class="it note">' + (zh
-             ? '另 120 条仅验证病毒–媒介关系，只画媒介连线'
-             : '120 records are virus–vector only') + '</span>';
+             ? '另 247 条仅验证病毒–媒介关系，只画媒介连线'
+             : '247 records are virus-vector only') + '</span>';
   }
   el.innerHTML = html;
 }
@@ -1887,8 +1887,8 @@ function fillStats() {
 }
 function fillFooter() {
   document.getElementById('ft-text').textContent = lang() === 'zh'
-    ? 'Tab 1：Plant_Virus_Full 数据库中 211,132 条 GenBank 序列的病毒–宿主共现网络，宿主谱系经 NCBI Taxonomy 解析；计数为序列条数，不等同于文献证实的宿主范围。Tab 2：VIP-DB 实验验证的病毒–媒介–宿主三元组（含传毒机制与 DOI），宿主谱系经 NCBI taxdump 解析；其中 120 条仅验证病毒–媒介关系。'
-    : 'Tab 1: virus–host co-occurrence network over 211,132 GenBank accessions of the Plant_Virus_Full database; host lineages resolved via NCBI Taxonomy — counts are sequence numbers, not literature-confirmed host ranges. Tab 2: VIP-DB experimentally validated virus–vector–host triplets with transmission modes and DOIs (host lineages via NCBI taxdump); 120 of them are virus–vector relationships only.';
+    ? 'Tab 1：Plant_Virus_Full 数据库中 211,378 条 GenBank 序列的病毒–宿主共现网络，宿主谱系经 NCBI Taxonomy 解析；计数为序列条数，不等同于文献证实的宿主范围。Tab 2：VIP-DB 实验验证的病毒–媒介–宿主三元组（含传毒机制与 DOI），宿主谱系经 NCBI taxdump 解析；其中 247 条仅验证病毒–媒介关系。'
+    : 'Tab 1: virus–host co-occurrence network over 211,378 GenBank accessions of the Plant_Virus_Full database; host lineages resolved via NCBI Taxonomy — counts are sequence numbers, not literature-confirmed host ranges. Tab 2: VIP-DB experimentally validated virus–vector–host triplets with transmission modes and DOIs (host lineages via NCBI taxdump); 247 of them are virus-vector relationships only.';
   document.getElementById('ft-meta').textContent = 'build ' +
     (currentTab === 'vh' ? A.meta.generated : N.meta.generated) + ' · ' + N.meta.sources;
 }

@@ -663,9 +663,21 @@ class IndexBuilder:
             out["vector_virus_entries"] = len(vs)
             out["vector_assoc_viruses"] = sum(1 for v in vs if v.get("relationships"))
             out["vector_routes_viruses"] = sum(1 for v in vs if v.get("transmission_routes"))
-            out["vector_triplets"] = (m.get("stats") or {}).get("vh_relationships")
+            # merged 里的 vh_relationships 是按 (virus, vector, host, mode) 归并后的关系数，
+            # 与 tsv 行数不同（同一三元组的多种传播方式会合成一条）。对外文案里的
+            # "validated triplets" 一直指 tsv 行数（1,375 → 2,071），因此这里以 tsv 为准，
+            # 归并后的关系数另存一个键，避免两个数混用。
+            rel = (m.get("stats") or {}).get("vh_relationships")
+            if isinstance(rel, int):
+                out["vector_merged_relationships"] = rel
         except Exception:
             # 合并产物缺失/损坏时静默跳过，站点统计退回 site_stats.json 的兜底值
+            pass
+        try:
+            rows = read_tsv_dicts(base / "virus_vector_host.tsv")
+            if rows:
+                out["vector_triplets"] = len(rows)
+        except Exception:
             pass
         try:
             lit = json.loads((base / "vector_host_lit.json").read_text(encoding="utf-8"))
@@ -784,9 +796,13 @@ class IndexBuilder:
         except Exception:
             prev = {}
         merged_ss = dict(prev)
-        changed = [k for k, v in live_ss.items() if merged_ss.get(k) != v]
+        # 回写范围要含 vector_counts()：早期只回写 core_counts()，导致 site_stats.json 里
+        # vector_virus_entries / vector_assoc_viruses / vector_triplets 长期停在旧快照
+        # （2026-10-27 实测仍是 1,852 / 667 / 1,774，而现算已是 1,858 / 674 / 2,083）。
+        live_all = {**self.vector_counts(), **live_ss}
+        changed = [k for k, v in live_all.items() if merged_ss.get(k) != v]
         if changed:
-            merged_ss.update(live_ss)
+            merged_ss.update(live_all)
             merged_ss["generated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
             ss_out = ROOT / "docs/data/site_stats.json"
             tmp = ss_out.with_suffix(".json.tmp")
