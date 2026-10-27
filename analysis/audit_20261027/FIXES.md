@@ -157,7 +157,9 @@
 1. **生产部署**：本机改动已就绪，`/vector/` 生产路径是 `39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/8.plant-insect`（`vector-host.service` = gunicorn `127.0.0.1:5005`）。上线对外可见，**没有你的批准我没有动服务器**。
 2. **真实外部检索**：`DEEPSEEK_API_KEY` 在本机不存在（env、`.env`、`config.py`、`plant-virus.conf` 均无；`deepseek_search.py` 只读 `os.environ` 且无 `--api-key`）。`--stratify` 分层方案已就绪（280 cells：vector 100 / host 100 / detection 50 / management 30），免费窗口内 0 元、窗口外 ≈6.55 元（fetch-top 2）。给 key 即可跑。
 3. **非植物病毒是否剔出主分母**（见 §3）。
-4. **git 提交**：本轮已按库分 5 组提交到本地仓库（未 push）。
+4. **git 提交**：本轮已分 7 个提交落到本地仓库（**未 push**）：
+   `df628468 feat(vector)` → `a8c5106a feat(symptom)` → `9b8aa884 fix(host)` → `3805a0f1 fix(stats)` → `b0633449 feat(coverage)` → `4ad7b696 docs(audit)` → `15511f97 fix(site)`。
+   工作区已无未提交的 tracked 变更；剩余 untracked 属其它模块（7.literature_tracker/web 822、6.knowledge_rag/pv_rag 36 等），未纳入本次提交。
 
 ---
 
