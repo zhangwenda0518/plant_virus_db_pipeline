@@ -1,70 +1,70 @@
 [root] D:\桌面\C-host_classify\plant_virus_db_pipeline
 [out ] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out
-[base] species=5177
-[alias] after name_mapping=10974
+[base] species=5098
+[alias] after name_mapping=10867
 [dpv] mapped=299 unmatched=55
-[full] rows=211378 matched_species=5169 unmatched_taxids=179
-[host] rows=4755 mapped=4755 unmatched=0
-[primers] rows=103642 mapped=4786 unmatched=8
-[vector] mapped=1380 unmatched=426
-[structure] mapped=3696 unmatched=162
+[full] rows=211378 matched_species=5090 unmatched_taxids=258
+[host] rows=4755 mapped=4752 unmatched=3
+[primers] rows=103642 mapped=4779 unmatched=165
+[vector] mapped=1383 unmatched=426
+[structure] mapped=3662 unmatched=199
 [literature] papers=6525 matched_species=1191 unmatched_names=2294
-[pamirdb] genomes=6942 mapped_species=4666 unmatched=0
-[global_search] virus_records_mapped=4931 unmatched=176
-[write] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out\coverage_matrix.tsv (5177 rows)
+[pamirdb] genomes=6942 mapped_species=4663 unmatched=3
+[global_search] virus_records_mapped=4891 unmatched=176
+[write] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out\coverage_matrix.tsv (5098 rows)
 [write] gap_priority.tsv (top 300)
 
 === coverage summary ===
-species_total            5177
-has_ref_sequence         5168
-has_full_sequence        5169
-has_complete_genome      3443
-has_any_host             5040
-has_vector               1380
-has_primer               4786
-has_structure            3696
-has_photo                495
+species_total            5098
+has_ref_sequence         5089
+has_full_sequence        5090
+has_complete_genome      3421
+has_any_host             4979
+has_vector               1383
+has_primer               4779
+has_structure            3662
+has_photo                528
 has_symptom              813
 has_dpv                  299
 has_literature           1191
-in_pamirdb               4666
-full_sequence_buckets    {'1-2': 2515, '3-10': 1371, '11-50': 746, '51-200': 344, '200+': 193, '0': 8}
-missing_dims_distribution {7: 36, 4: 1755, 5: 1414, 6: 312, 3: 814, 2: 439, 0: 173, 1: 203, 8: 31}
-gap_counts               {'gap_seq': 8, 'gap_host': 137, 'gap_vector': 3797, 'gap_primer': 391, 'gap_structure': 1481, 'gap_photo': 4682, 'gap_dpv': 4878, 'gap_literature': 3986, 'gap_geo': 633, 'gap_meta': 1474}
-source_mapping           {'dpv_unmatched': 55, 'host_unmatched': 0, 'primer_unmatched': 8, 'vector_unmatched': 426, 'structure_unmatched': 162, 'literature_unmatched_names': 2294, 'global_search_unmatched': 176, 'pamirdb_unmatched': 0, 'full_unmatched_taxids': 179}
+in_pamirdb               4663
+full_sequence_buckets    {'1-2': 2452, '3-10': 1361, '11-50': 740, '51-200': 344, '200+': 193, '0': 8}
+missing_dims_distribution {7: 33, 4: 1753, 5: 1380, 6: 281, 3: 813, 2: 420, 0: 173, 1: 227, 8: 18}
+gap_counts               {'gap_seq': 8, 'gap_host': 119, 'gap_vector': 3715, 'gap_primer': 319, 'gap_structure': 1436, 'gap_photo': 4570, 'gap_dpv': 4799, 'gap_literature': 3907, 'gap_geo': 614, 'gap_meta': 1454}
+source_mapping           {'dpv_unmatched': 55, 'host_unmatched': 3, 'primer_unmatched': 165, 'vector_unmatched': 426, 'structure_unmatched': 199, 'literature_unmatched_names': 2294, 'global_search_unmatched': 176, 'pamirdb_unmatched': 3, 'full_unmatched_taxids': 258}
 
-=== 植物口径 coverage (plant_scope=1, n=4974/5177) ===
-has_ref_sequence         4965 / 5168
-has_full_sequence        4973 / 5169
-has_complete_genome      3342 / 3443
-has_any_host             4974 / 5040
-has_vector               1338 / 1380
-has_primer               4693 / 4786
-has_structure            3597 / 3696
-has_photo                 487 /  495
+=== 植物口径 coverage (plant_scope=1, n=4966/5098) ===
+has_ref_sequence         4957 / 5089
+has_full_sequence        4965 / 5090
+has_complete_genome      3338 / 3421
+has_any_host             4966 / 4979
+has_vector               1341 / 1383
+has_primer               4690 / 4779
+has_structure            3593 / 3662
+has_photo                 520 /  528
 has_symptom               798 /  813
 has_dpv                   293 /  299
 has_literature           1186 / 1191
-in_pamirdb               4665 / 4666
-host_domain              {'plant': 4958, 'unknown': 137, 'animal': 47, 'microbe': 19, 'mixed': 16}
-vector_domain            {'unknown': 4575, 'arthropod': 517, 'none': 35, 'fungus': 32, 'nematode': 18}
-non_plant_species        203
-animal_virus_species     47  e.g. Amparafaravola phasma-like virus, Astrovirus sp. 25PHBat13, Astrovirus sp. 25PHBat2, Astrovirus sp. 25PHBat5-1, Astrovirus sp. 25PHBat5-2, Astrovirus sp. 25PHbat3, Bandavirus bhanjanagarense, Barstukas virus, Bat astrovirus, Bouar phasma-like virus
-mixed_animal_species     1  e.g. Severe fever with thrombocytopenia syndrome virus
-known_animal_virus_total 48  (去掉这些后的植物口径 4973 种)
+in_pamirdb               4662 / 4663
+host_domain              {'plant': 4951, 'unknown': 120, 'animal': 12, 'mixed': 15}
+vector_domain            {'unknown': 4496, 'arthropod': 517, 'none': 35, 'fungus': 32, 'nematode': 18}
+non_plant_species        132
+animal_virus_species     12  e.g. Cymbidium chlorotic mosaic-like virus, Cynosurus mottle-like virus, Hainan closterovirus 2, Nepovirus vaccinii, Northern California potexvirus 1, Potexvirus sp., Red clover powdery mildew-associated totivirus 4, Sandfly Tombusvirus, Solanum melongena bastro-like virus, Soybean leaf-associated negative-stranded RNA virus 4
+mixed_animal_species     0
+known_animal_virus_total 12  (去掉这些后的植物口径 4966 种)
   植物口径 coverage（去掉已知动物病毒）:
-has_ref_sequence         4964 / 4965
-has_full_sequence        4972 / 4973
-has_complete_genome      3341 / 3342
-has_any_host             4973 / 4974
-has_vector               1338 / 1338
-has_primer               4693 / 4693
-has_structure            3596 / 3597
-has_photo                 487 /  487
+has_ref_sequence         4957 / 4957
+has_full_sequence        4965 / 4965
+has_complete_genome      3338 / 3338
+has_any_host             4966 / 4966
+has_vector               1341 / 1341
+has_primer               4690 / 4690
+has_structure            3593 / 3593
+has_photo                 520 /  520
 has_symptom               798 /  798
 has_dpv                   293 /  293
 has_literature           1186 / 1186
-in_pamirdb               4665 / 4665
+in_pamirdb               4662 / 4662
 
 
 Top 20 priority gaps:
@@ -83,8 +83,8 @@ Top 20 priority gaps:
     152.79  Betasatellite solanisrilankaense                 full=  309 host= 39 vec=0 pri=  5 str=  1 dpv=0 lit=  0 miss=4
     151.79  Blackberry leaf blotch virus                     full=   88 host=  3 vec=0 pri=  0 str=  1 dpv=0 lit=  0 miss=5
     151.15  Ageyesisatellite agerasingaporense               full=  383 host=  8 vec=0 pri=  6 str=  0 dpv=0 lit=  0 miss=5
-    150.97  Severe fever with thrombocytopenia syndrome viru full=   36 host=  5 vec=0 pri=  0 str= 20 dpv=0 lit=  0 miss=5
     149.87  Cotton leaf curl Rajasthan virus                 full=  127 host=  5 vec=1 pri= 12 str=  1 dpv=0 lit=  0 miss=3
     148.11  New World begomovirus associated satellite DNA   full=   23 host=  2 vec=0 pri=  4 str=  0 dpv=0 lit=  0 miss=5
     145.89  Begomovirus caricachinaense                      full=  129 host= 12 vec=1 pri= 11 str=  0 dpv=0 lit=  0 miss=4
     145.10  Chilli leaf curl Pakistan alphasatellite         full=  526 host=  1 vec=0 pri=  4 str=  0 dpv=0 lit=  0 miss=5
+    143.81  Betasatellite abelmoschusinvolutionis            full=   53 host=  8 vec=0 pri=  5 str=  0 dpv=0 lit=  0 miss=5

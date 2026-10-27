@@ -1,15 +1,26 @@
+## [2026-10-27 夜] — 照片图库扩到 3,155 行 / 837 病毒（覆盖 528 种）
+
+- 图库 `docs/data/unified_gallery.json`：3,104 → **3,155 行**、801 → **837 个病毒**；覆盖审计 `has_photo` 495 → **528**（占 5,098 的 10.4%），`gap_photo` 4,603 → **4,570**。
+- 通道一（本地 PDF 缺口重映射）：`21.symptom_harvest/out/pdf_all/manifest.jsonl` 15,363 张里 `is_symptom=635`，用 `Species_NCBI→Species_ICTV` 映射回 5,098 物种轴后落在"无照片"物种上的 35 病毒 / 62 张 → `_probe/ingest_pdf_gaps.py --apply` 并入 **51 张 / 34 病毒**（重叠 4 张去重）。
+- 通道二（网页 `<figure>`）：复用症状语料里已抓过的页面池（4,560 病毒 / 43,513 URL），`_probe/pool_photo_urls.py` 建池 + `_probe/harvest_figures_urls.py` 抓图，**只收图注点名该病毒**的图。
+- 通道三（Wikimedia Commons + en.wikipedia 条目图）：`_probe/harvest_wikimedia2.py`，用文件名/分类点名病毒作归属证据；`upload.wikimedia.org` 在本机被重置，改走 `commons.wikimedia.org/w/thumb.php?f=…&w=1200` 代理下载。
+- 清洗：`_probe/ingest_web_photos.py` 三重门禁（图型 HARD 正则、介体/昆虫 VECTOR 正则、症状词 + 植物部位），只允许整名 / 去尾缀名 / ICTV 种加词做匹配键（禁用常见名末词，`dwarf` 会误配 BYDV）；并入 11 张 / 8 病毒，`source="web_photo"`。
+- 质量修正：人工读图剔除柱状图/电泳图/检出法示意图 11 张（含 Capulavirus 的"发病率"柱状图）；70 张 PNG/WebP 字节与 `.jpg` 扩展名不符的图统一转成真 JPEG。
+- 站内：`docs/photos.html`（4 处）与 `docs/index.html`（2 处）的 `3,104` → `3,155`；`platform_stats.symptom_photos=3155`、`site_stats` 同步。
+- 结论：**对冷门病毒，严格归属原则下的照片上限已接近**——gap 中 `ref_records>=20` 仅 27 种、`>=10` 60 种；若要再上量，只能放宽到"页面级归属"，会引入错挂（本轮已举证 6 例，故未采用）。
+
 ## [2026-10-27 晚] — 分层真实检索落地 + 介体再 +9 行
 
 - 用 DEEPSEEK_API_KEY 跑通 --stratify：437 检索（vector 100 / host 100 / detection 50 / management 30）、428 次 search、26 次 fetch，免费窗口内 0 元；search_results.tsv 394→553 行。
-- 抽取：xtract_assertions.py --allow-unstructured-facts → 122 条断言 / 116 条结构化事实（vector_taxon 31 / transmission 22 / assay 23 / host_taxon 40）；
-econcile_internal.py → new 113 / duplicate 3 / conflict 0。
-- 落库：新增审核台账 20.coverage_audit/supplement/facts_review.tsv（50 行：accept 12 / skip 38，逐条理由）+ 生成器 _probe/make_facts_review.py；pply_facts.py --apply 落 9 行，irus_vector_host.tsv 2,083→**2,092** 行、病毒 674→**682**、介体 158→**164**、无宿主三元组 247→256；vidence_status 新增 9 条 database_only（无 DOI，EPPO 数据页）。
+- 抽取：extract_assertions.py --allow-unstructured-facts → 122 条断言 / 116 条结构化事实（vector_taxon 31 / transmission 22 / assay 23 / host_taxon 40）；
+reconcile_internal.py → new 113 / duplicate 3 / conflict 0。
+- 落库：新增审核台账 20.coverage_audit/supplement/facts_review.tsv（50 行：accept 12 / skip 38，逐条理由）+ 生成器 _probe/make_facts_review.py；apply_facts.py --apply 落 9 行，virus_vector_host.tsv 2,083→**2,092** 行、病毒 674→**682**、介体 158→**164**、无宿主三元组 247→256；evidence_status 新增 9 条 database_only（无 DOI，EPPO 数据页）。
 - 未落库（有台账）：host 40 条、detection 23 条在 out/facts_detection_pending.tsv；38 条 vector 事实因"媒介名只在引文里、vector_taxon 为空"跳过，留待下一轮抽取规则。
 - 站内文案同步 2,083→2,092、674→682、158→164、247→256、1,858→1,866、889→897、1,228→1,084（=去 NA 的病毒-宿主对）。
 
 ## [2026-10-27] — 剔除非植物病毒，主分母 5,177 -> 5,098
 
-- 新增权威清单 docs/data/nonplant_species.tsv（79 种）+ 逐条复核 nalysis/audit_20261027/nonplant_review.tsv（203 条候选逐条判定 keep/rescue/exclude）。
+- 新增权威清单 docs/data/nonplant_species.tsv（79 种）+ 逐条复核 analysis/audit_20261027/nonplant_review.tsv（203 条候选逐条判定 keep/rescue/exclude）。
 - docs/data/species_crosswalk.tsv 5,177 -> 5,098 行；被删行原样留档 docs/data/species_crosswalk_excluded.tsv。
 - scripts/build_global_index.py：物种轴与 platform_stats.species 同步剔除（5,171 -> 5,131 个 ICTV 物种；实体 5,091），全量序列计数 210,982 -> 210,886。
 - 覆盖审计重放：分母 5,098，has_any_host 4,979（97.6%）、has_host_curated 4,752（93.2%）、has_vector 1,380（27.1%）、has_symptom 813（15.9%）、has_photo 495（9.7%）；gap_vector 3,718、gap_host 119、gap_photo 4,603。
@@ -26,10 +37,10 @@ All notable changes to the Plant Virus Database Platform.
 **改动（按库）**：
 
 1. **介体库 `8.plant-insect/`**
-   - 侧表 696 条补收并入 `virus_vector_host.tsv`：1,375 → **2,083 行**，新增第 17 列 `evidence_status`（legacy_unverified 1,375 / verified_fulltext 504 / verified_abstract 76 / weak 116 / database_only 12）。12 条 `database_only` 是 facts applier 新增且无 DOI 的行，已在表中可见、可按等级过滤，不再混入"已验证"。
-   - `build_vector_db.py`：同一 (virus,host) 后续行的 DOI 并入 `doi_insect_all[]`/`doi_transmission_all[]`/`evidence_statuses[]`，救回 297 条被去重键丢弃的 DOI；(virus,DOI) 对 812 → 1,008。
+   - 侧表 696 条补收并入 `virus_vector_host.tsv`：1,375 → **2,083 行**，新增第 17 列 `eevidence_status`（legacy_unverified 1,375 / verified_fulltext 504 / verified_abstract 76 / weak 116 / database_only 12）。12 条 `database_only` 是 facts applier 新增且无 DOI 的行，已在表中可见、可按等级过滤，不再混入"已验证"。
+   - `build_vector_db.py`：同一 (virus,host) 后续行的 DOI 并入 `doi_insect_all[]`/`doi_transmission_all[]`/`eevidence_statuses[]`，救回 297 条被去重键丢弃的 DOI；(virus,DOI) 对 812 → 1,008。
    - `supplement/audit_published.py`：去掉 `rows[n_old:]` 位置切片（旧逻辑在表变长后会选 708 行），改按 source_batch/manifest/set-diff 三路选行，三路都得到 696 行，与审计 json 一致。
-   - 新增 `supplement/apply_facts.py`（默认 dry-run，`--apply` 才写表）、`supplement/supplement_index.py`、`supplement/backfill_evidence_status.py`（可重复跑）。
+   - 新增 `supplement/aapply_facts.py`（默认 dry-run，`--apply` 才写表）、`supplement/supplement_index.py`、`supplement/backfill_eevidence_status.py`（可重复跑）。
    - `vector_page.html`：新增 Evidence 列 + 6 类证据徽章 + 按等级过滤 + 现算图例；detail-row/空态 colspan 7→8。
    - `docs/network/network.json` 重建：`vh_triplets 2,083 / vh_viruses 674 / vh_vectors 158 / vh_hosts 468 / vh_no_host 247`；`virus_vector_merged.json` `total_viruses 1,858`、`vh_relationships 1,786`。
 2. **症状库 `21.symptom_harvest/` + `docs/data/symptom_table.json`**
