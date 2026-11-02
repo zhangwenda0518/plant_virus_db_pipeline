@@ -12,7 +12,7 @@ NCBI GenBank 提交包构建服务。把 pipeline 的 ORF 注释（orfann）与�
 | 启动 | `gunicorn -w 1 --threads 4 -b 127.0.0.1:8170 ncbisub_api:app` |
 | 上游 | orfann `ORFANN_BASE`（默认 `http://127.0.0.1:8160`）、metabuli `METABULI_BASE`（默认 `http://127.0.0.1:5004`） |
 | 输出 | `packages/<pkg_id>/`（`packages/.gitignore` 已忽略运行期内容；默认保留 2 小时后自动删除） |
-| 测试 | `python tests_build.py`（116 项，含真实 table2asn、vendor_suvtk 全链、gbk2tbl 闭环；已在卸载 suvtk 后验证） |
+| 测试 | `python tests_build.py`（150 项，含真实 table2asn、vendor_suvtk 全链、gbk2tbl 闭环；已在卸载 suvtk 后验证） |
 
 ## 文件
 
@@ -71,6 +71,7 @@ API 通过 HTTP 调 orfann / metabuli，不 import 它们，也不 import 24.orf
   "orfann_job": "3f2a9c1b8d4e",
   "metabuli_job": "9c0b7a6d5e21",
   "genome_type": "RNA",
+  "source_kind": "metagenome",
   "project_name": "Plant virome survey",
   "submitter_name": "Doe, Jane",
   "submitter_email": "jane@example.org",
@@ -78,6 +79,10 @@ API 通过 HTTP 调 orfann / metabuli，不 import 它们，也不 import 24.orf
   "authors": "Doe, Jane, Li, Si"
 }
 ```
+
+* `source_kind`：`isolate`（**默认**）| `metagenome`。默认已从旧的 MIUVIG
+  链改为 isolate → `##Genome-Assembly-Data##`；需要 MIUVIG 时显式传
+  `metagenome`（行为变更，见下文“4 项改进”）。
 
 * `GET $ORFANN_BASE/ncbi_export/<job>`（30 s timeout）→ `submit.fsa` + `submit.tbl`。
   非 200 / 连接失败 / 缺成员 → HTTP 400，错误消息带 URL 与状态码。
@@ -96,8 +101,9 @@ multipart 字段：
 | `orfs_tsv_upload` | 否 | 19 列 ORF 表（有则生成 `featuretable.tbl`） |
 | `metadata_tsv_upload` | 否 | 见下；缺省时用 `organism` 单值生成最小 metadata |
 | `genome_type` | 否 | `RNA`（默认）/ `DNA` |
+| `source_kind` | 否 | `isolate`（默认，Genome-Assembly-Data）/ `metagenome`（MIUVIG） |
 | `project_name` / `submitter_name` / `submitter_email` / `affiliation` | 否 | 占位符会记 warning |
-| `authors` | 否 | 逗号/换行/分号分隔；`Last, First` 请用换行分隔 |
+| `authors` | 否 | 逗号/换行/分号分隔；`Last, First` 请用换行分隔。**提交前必填**：为空时 `.val` 会含 `BadSubmissionAuthorName` ERROR，响应 warnings 与 checklist 的 `authors` 项都会显式提示 |
 | `organism` / `isolate` / `host` / `country` / ... | 否 | 无 metadata 时的单值回退 |
 
 JSON 模式用 `fasta_text` / `orfs_tsv_text` / `metadata_tsv_text` 传文本。
@@ -107,6 +113,9 @@ JSON 模式用 `fasta_text` / `orfs_tsv_text` / `metadata_tsv_text` 传文本。
 * 必需：`sequence_name`、`organism`
 * 可选：`isolate`、`strain`、`mol_type`、`host`、`collection_date`、`country`、
   `geo_loc_name`、`lat_lon`、`note`
+* 提交加分项（非空才写进 defline）：`bio_project`、`bio_sample`、`sra`、
+  `isolation_source`、`topology`
+* metagenome / vendor 链额外识别：`segment`、`metagenomic`、`metagenome_source`
 * 缺必需列 → 400，消息含“表头第 1 行”；某行缺 `organism` → 400，消息含行号。
 
 **ORF TSV 19 列**（`24.orf_annotation/annotate_engine.py` 的 `OUT_COLS[:19]`）
@@ -130,8 +139,10 @@ warning。
   "file_details": [{"name": "...", "size": 123, "sha256": "..."}],
   "val": {"errors": [], "warnings": ["Warning: valid [...]"]},
   "table2asn": "ok",
-  "engine": "suvtk-vendor",
-  "suvtk_status": "ok",
+  "engine": "table2asn",
+  "suvtk_status": "not_applicable:source_kind=isolate",
+  "source_kind": "isolate",
+  "cmt_type": "Genome-Assembly-Data",
   "warnings": [],
   "counts": {"sequences": 2, "cds": 6, "cds_bases": 3378, "metadata_rows": 2},
   "package_url": "/ncbisub/package/pkg_...",
@@ -143,16 +154,19 @@ warning。
 `failed:binary_not_found` / `failed:validation_errors` / `failed:rc_<n>` /
 `failed:no_feature_table`。
 
+`suvtk_status` 在 `source_kind=metagenome` 且 vendor 成功时为 `ok`、
+`engine` 为 `suvtk-vendor`；默认 `isolate` 不跑 vendor，`engine=table2asn`。
+
 ## 包内容
 
 | 文件 | 内容 |
 |---|---|
-| `sequences.fsa` | `>seqid [organism=..] [isolate=..] [strain=..] [mol_type=genomic RNA\|genomic DNA] [host=..] [country=..] [collection_date=..] [note=..]`；70 列换行；空值不写 |
+| `sequences.fsa` | `>seqid [organism=..] [gcode=11] [isolate=..] [strain=..] [mol_type=genomic RNA\|genomic DNA] [host=..] [country=..] [collection_date=..] [Bioproject=..] [Biosample=..] [SRA=..] [isolation_source=..] [topology=..] [note=..]`；70 列换行；空值不写（`gcode` 例外，总是写） |
 | `featuretable.tbl` | 5 列；`>Feature seqid`、`start\tend\tCDS`、`product/protein_id/transl_table`；负链 `start>end` |
 | `template.sbt` | ASN.1 Submit-block；缺省中性占位，文件头有 `--` 注释提醒替换 |
 | `source.src` | 序列清单 + organism 摘要（给人看） |
-| `comments.cmt` | MIUVIG 结构化注释：行级 `collection_date/geo_loc_name/lat_lon`，文件级软件字段 `软件;版本;参数` |
-| `bankit_metadata.tsv` | BankIt 表单可粘贴列：`Sequence ID/Organism/Molecule/Isolate/Strain/Host/Collection Date/Country/Geo Location/Lat-Lon/Note/CDS Count/Total CDS Length` |
+| `comments.cmt` | 结构化注释，按 `source_kind` 分型：`isolate`（默认）→ `##Genome-Assembly-Data-START##`（Assembly Method / Genome Coverage / Sequencing Technology）+ `##Genome-Annotation-Data-START##`（Annotation Provider / Annotation Software）；`metagenome` → `MIUVIG:5.0-Data` 表格 |
+| `bankit_metadata.tsv` | BankIt 表单可粘贴列：`Sequence ID/Organism/Molecule/Isolate/Strain/Host/Collection Date/Country/Geo Location/Lat-Lon/BioProject/BioSample/SRA/Isolation Source/Topology/Note/CDS Count/Total CDS Length`（新列插在 Note 前） |
 | `<pkg_id>.sqn` | table2asn 产出（配置了 `TABLE2ASN_BIN` 且存在 feature table 时） |
 | `<pkg_id>.val` | table2asn 校验输出；`parse_val` 收集 ERROR/WARNING |
 | `<pkg_id>.stats` | table2asn 附带的统计文件（随工具生成） |
@@ -188,21 +202,23 @@ warning。
 | `parse_source_src(path)` | `source.src` TSV → 行 dict 列表 |
 | `parse_edit_table(text)` | 上传的 CSV/TSV → 行 dict（表头兼容 metadata TSV / BankIt 列名） |
 | `rows_from_package(pkg_dir)` | 从 `sequences.fsa` defline + `package.json` 还原元数据行（按 fsa 顺序） |
-| `package_file_level(pkg_dir)` | 还原姓名/邮箱/单位/作者/项目 + comments.cmt 的文件级 MIUVIG 字段 |
-| `check_edits_completeness(pkg_dir, new_rows)` | `sequence_name` 集合必须与现包一致；不一致抛 `BuildError`，消息带缺失/多余 ID |
-| `apply_edits(pkg_dir, rows, file_level, mode)` | 重写包并重跑引擎，返回新 val / revision |
+| `package_file_level(pkg_dir)` | 还原姓名/邮箱/单位/作者/项目 + comments.cmt 的文件级字段（MIUVIG 表格或 Genome-Assembly-Data key/value 都能读）+ `source_kind` |
+| `check_edits_completeness(pkg_dir, new_rows)` | `sequence_name` 集合必须与现包完全一致；不一致抛 `BuildError`，消息带缺失/多余 ID |
+| `apply_edits(pkg_dir, rows, file_level, mode)` | 重写包并重跑引擎，返回新 val / revision（沿用现包 `source_kind` 与 `transl_table`） |
 | `pre_submit_checklist(pkg_dir)` | 提交前核对清单 `[{key,item,status,detail}]` |
-| `run_generation_engine(...)` | 统一引擎入口（默认 vendor_suvtk 进程内，失败回落直连 table2asn） |
+| `run_generation_engine(...)` | 统一引擎入口（`isolate` 直连 table2asn；`metagenome` 走 vendor_suvtk，失败回落直连） |
 
 `apply_edits` 只重写元数据相关文件：
 
-* `sequences.fsa`：只换 defline qualifiers，序列本身不变；
+* `sequences.fsa`：只换 defline qualifiers（含 `[gcode=N]` 与新 qualifier），序列本身不变；
 * `source.src`、`bankit_metadata.tsv`；
 * `template.sbt`：`authors` / `affiliation` / `submitter_name` / `submitter_email` / `project_name`；
-* `comments.cmt`：行级 `collection_date/geo_loc_name/lat_lon` + 文件级字段（旧值打底，编辑值覆盖）；
-* **`featuretable.tbl` 不动**（CDS 无变化），CDS 统计复用原表；
-* 然后重跑生成引擎（默认 vendor_suvtk；vendor 导入/执行失败或未配置
-  `TABLE2ASN_BIN` 时直连 table2asn）；
+* `comments.cmt`：按现包 `source_kind` 保持类型（isolate 仍是 Genome-Assembly-Data，
+  metagenome 仍是 MIUVIG；旧值打底，编辑值覆盖）；
+* **`featuretable.tbl` 不动**（CDS 无变化），CDS 统计复用原表；`transl_table` 从
+  `package.json` 沿用，保证 defline 的 `[gcode=N]` 不漂移；
+* 然后重跑生成引擎（isolate 直连 table2asn；metagenome 默认 vendor_suvtk，
+  vendor 导入/执行失败或未配置 `TABLE2ASN_BIN` 时直连 table2asn）；
 * `package.json` 写 `revisions: n` 与 `revision_log`（时间、mode、changed_rows、engine、val 计数）。
 
 `POST /package/<pkg_id>/rebuild` 支持三种输入：
@@ -226,6 +242,7 @@ package 页渲染 `pre_submit_checklist`，状态 `ok` / `warn` / `fail` 三色�
 |---|---|---|
 | `val` | table2asn val 0 ERROR | 有 ERROR → fail；未运行/无 val → warn；0 ERROR → ok |
 | `placeholders` | 姓名/邮箱/单位/项目/作者占位符 | 含 `placeholder`/`TODO`/`占位` 或默认占位 → fail |
+| `authors` | 真实作者（独立条目） | 空 / first/last 命中 `Name`/`Placeholder`/`TODO`/`占位` → fail；真实作者 → ok |
 | `organism` | 每序列 organism | 空 / `NA` / `unclassified virus` / `unclassified plant virus` → fail |
 | `isolate` | 同 organism 的 isolate 一致 | 多个不同非空 isolate → fail；部分为空/全空 → warn |
 | `collection_date` | 日期已填 | 有缺失 → warn（推荐填写） |
@@ -235,7 +252,10 @@ package 页渲染 `pre_submit_checklist`，状态 `ok` / `warn` / `fail` 三色�
 
 目标服务器磁盘紧张，**不再安装 `suvtk` 包**。`vendor_suvtk/` 是 suvtk 0.2.0
 的仓库内 GPLv3 副本（只含 `comments.py` / `table2asn.py` / `gbk2tbl.py` /
-`utils.py`），引擎默认进程内调用，不再使用 `SUVTK_BIN` 子进程。
+`utils.py`），`source_kind=metagenome` 时引擎进程内调用，不再使用 `SUVTK_BIN`
+子进程。`source_kind=isolate`（默认）不走 vendor：它的 `process_comments`
+只认 MIUVIG 表格，会改坏 Genome-Assembly-Data 两段式 cmt，因此直接调用
+table2asn（`-w comments.cmt`）。
 
 引擎流程（输入契约与旧版一致）：
 
@@ -257,8 +277,10 @@ package 页渲染 `pre_submit_checklist`，状态 `ok` / `warn` / `fail` 三色�
 
 `package.json` 语义：
 
-* `engine`：`suvtk-vendor`（vendor 成功）或 `table2asn`（回落直连）。
-* `suvtk_status`：`ok` / `skipped:no_feature_table` / `skipped:no_rows` /
+* `engine`：`suvtk-vendor`（vendor 成功）或 `table2asn`（直连；isolate 默认路径
+  与 metagenome 的回落路径）。
+* `suvtk_status`：`ok` / `not_applicable:source_kind=isolate`（默认路径不走
+  vendor）/ `skipped:no_feature_table` / `skipped:no_rows` /
   `not_configured`（未设 `TABLE2ASN_BIN`）/ `binary_not_found` /
   `vendored_import_failed:<err>`（vendor 导入失败，如 pandas/biopython 缺失）/
   `failed:comments` / `failed:table2asn`。
@@ -299,10 +321,13 @@ linkage evidence，不是日期），也不再有“去掉 -l 重跑”的自动
 3. **ASN.1 只接受 ASCII**。`template.sbt` / `comments.cmt` 中的中文姓名、单位、
    项目名会被移除并记 warning；请用拼音/英文。非 ASCII 作者会替换为
    `AuthorA`、`AuthorB`…（纯字母，NCBI 不接受数字作姓氏字符）。
-4. `-V v` 生成 `.val`。真实测试的 `.val` 只有 `SEQ_FEAT.GenCodeMismatch`
-   warning（CDS `transl_table=11` 与 RNA BioSource code 0 的固有提示），0 ERROR。
+4. `-V v` 生成 `.val`（**只有存在校验消息时才落盘**；0 消息时没有 `.val`，
+   `parse_val` 返回空列表）。defline 带 `[gcode=N]` 后，真实测试的 `.val`
+   已不再出现旧的 `SEQ_FEAT.GenCodeMismatch`（CDS code 11 与 BioSource
+   code 0 冲突），0 ERROR。isolate 包若未提供 `Genome Coverage`，`.val`
+   会有 `Required field Genome Coverage is missing` warning（不是 ERROR）。
 
-### MIUVIG 前缀说明
+### MIUVIG 前缀说明（仅 `source_kind=metagenome`）
 
 契约里写的是 `##MIUVIG-1.0`。NCBI 当前实际注册、真实 GenBank 记录
 （OP880254）与本机 table2asn 接受的是 **`MIUVIG:5.0-Data`**。
@@ -311,6 +336,76 @@ linkage evidence，不是日期），也不再有“去掉 -l 重跑”的自动
 已用 `table2asn -w comments.cmt` 实测：`.sqn` 正常生成，0 ERROR。
 如需强制其他包名，可在 `file_level` 里传 `structured_comment_prefix`
 （默认 `MIUVIG:5.0-Data`）；写成未注册的名字 GenBank 处理端可能拒绝。
+
+## 借鉴 Cenote-Taker3 的 4 项改进
+
+### 改进 1：defline `[gcode=N]`（消除 GenCodeMismatch）
+
+`write_fsa` 在 organism 之后写 `[gcode=<transl_table>]`。`transl_table` 与
+`featuretable.tbl` 同源：显式入参 > `.tbl` 里第一个 `transl_table` > 默认 `11`；
+`package.json` 记录 `transl_table`，rebuild 沿用。真实 table2asn 实测：fixture
+原本 6 条 `SEQ_FEAT.GenCodeMismatch`（CDS code 11 vs BioSource code 0）清零，
+isolate / metagenome 两条链都没有该 warning。
+
+### 改进 2：comments.cmt 按 `source_kind` 分型（**默认行为变更**）
+
+`source_kind` 是文件级输入（build 表单下拉 / JSON / `file_level`），取值
+`isolate`（**新默认**）| `metagenome`。
+
+| source_kind | comments.cmt | 引擎 |
+|---|---|---|
+| `isolate`（默认） | `##Genome-Assembly-Data-START##`：Assembly Method / Genome Coverage（可选）/ Sequencing Technology；紧跟 `##Genome-Annotation-Data-START##`：Annotation Provider / Annotation Software | 直连 table2asn（`-w` 该 cmt） |
+| `metagenome` | `MIUVIG:5.0-Data` 表格（行级 collection_date / geo_loc_name / lat_lon + 文件级软件三段式） | vendor_suvtk comments → table2asn（旧行为不变） |
+
+字段口径参考 `Cenote-Taker3/src/cenote/python_modules/make_sequin_cmts.py`
+（Assembly Method / Genome Coverage / Sequencing Technology / 注释软件），并按
+本机 table2asn 的校验规则落地（实测结论，写在该文件模块 docstring）：
+
+* `Assembly Method` 必须是 `<name> v. <version>`（如 `SPAdes v. 4.3.0`）；
+  缺省写 `unknown v. unknown` 并记 warning；来自 `assembly_software` 三段式时
+  取前两段转换。
+* `Annotation Software` **不能**放进 Genome-Assembly-Data（`BadStrucCommInvalidFieldName`
+  → ERROR），因此放到 NCBI 的 `##Genome-Annotation-Data##` 块（该块必须带
+  `Annotation Provider`，默认 `plant_virus_db_pipeline`）。默认值
+  `plant_virus_db_pipeline orfann;not_provided;default parameters` 并记 warning
+  提示替换版本。
+* `Genome Coverage` 只在有值时才写（纯数字自动补 `x`：`45` → `45x`，
+  `45.2` → `45.2x`）；必须排在 Sequencing Technology 之前，否则
+  `BadStrucCommFieldOutOfOrder`。
+* 未提供 Genome Coverage 时 table2asn 会给 `Required field Genome Coverage is
+  missing` **warning**（0 ERROR）。
+
+manifest 记录 `source_kind` 与 `cmt_type`（`Genome-Assembly-Data` /
+`MIUVIG:5.0-Data`）；build 表单新增 source_kind 下拉（默认 isolate）；
+package 页显示 cmt 类型徽标。**旧调用方不传 `source_kind` 时行为从 MIUVIG
+变为 isolate**——需要 MIUVIG 请显式传 `metagenome`。
+
+### 改进 3：元数据列扩展
+
+`load_metadata_tsv` 可选列新增 `isolation_source`、`topology`（`bio_project` /
+`bio_sample` / `sra` 原已支持）。非空才写进 defline（大小写照抄 Cenote 实证
+写法）：
+
+```
+[Bioproject=..] [Biosample=..] [SRA=..] [isolation_source=..] [topology=..]
+```
+
+`bankit_metadata.tsv` 追加 `BioProject/BioSample/SRA/Isolation Source/Topology`
+（插在 Note 前，旧列顺序不动）。`parse_fsa_deflines` / `rows_from_package` /
+`apply_edits` 能往返这些 qualifier（测试覆盖 CSV 全表替换 + 部分编辑）。
+`fixtures/make_fixture.py` 的 metadata 已补样例值。
+
+### 改进 4：未分类 contig 的占位命名
+
+metabuli 合并逻辑（`ncbisub_api._job_inputs`）里，organism 缺失 / `NA` /
+`unclassified virus` 时：
+
+* metabuli 行有 `genus` → `{genus} sp. ct{md5(seqid) 前 4 位}`（确定性，
+  rebuild 不变；`sp. ct` 命名照 Cenote-Taker3 `make_sequin_fsas.py`），
+  warnings 记「占位种名已生成，提交前可替换为新种提案名」；
+* 无 `genus` → 维持 `unclassified virus` + warning。
+
+helper：`bs.is_placeholder_organism()` / `bs.placeholder_organism_name()`。
 
 ## 环境变量
 
@@ -331,23 +426,28 @@ linkage evidence，不是日期），也不再有“去掉 -l 重跑”的自动
 ```bash
 cd 28.ncbi_submission
 python -I fixtures/make_fixture.py     # 重新生成 fixtures
-python tests_build.py                  # 116 checks；自动用参考 table2asn + vendor_suvtk
+python tests_build.py                  # 150 checks；自动用参考 table2asn + vendor_suvtk
 # 或指定 table2asn：
 TABLE2ASN_BIN=/path/to/table2asn python tests_build.py
 ```
 
 `tests_build.py` 覆盖：sanitize、metadata 行号错误、fsa/tbl/sbt/cmt/bankit、
-parse_val、无 table2asn 与真实 table2asn（贴真实 `.val`）、Flask test_client 的
-上传/包页/zip/下载/穿越拒绝、本地假 orfann+metabuli HTTP 服务的 job 路径与
-metabuli 降级；defline 解析回读、CSV 全表替换 → rebuild 后 defline 变更 +
-val 重新分级、sequence_name 集合不一致 400 + diff、checklist 三态、TTL sweeper
-（秒级 TTL 实测删除）、engine 选择与回落、vendor_suvtk 导入独立性
-（`pip uninstall suvtk` 后 `python -c "import suvtk"` 必须失败）、
-`engine=suvtk-vendor` 全链（comments → table2asn → `.sqn`/`.val` 0 ERROR）、
-vendor ImportError → `engine=table2asn` 回落、`/api/gbk2tbl` 闭环
-（table2asn 产物 `.gbf` → `.tbl`，CDS 数与 `.gbf` 一致，且 `.tbl` 能再被
+parse_val、无 table2asn 与真实 table2asn（贴真实 `.val`，断言 0 ERROR 且无
+GenCodeMismatch）、Flask test_client 的上传/包页/zip/下载/穿越拒绝、本地假
+orfann+metabuli HTTP 服务的 job 路径与 metabuli 降级；defline 解析回读（含
+`[gcode]` 与 Bioproject/Biosample/SRA/isolation_source/topology）、CSV 全表
+替换 → rebuild 后 defline 变更 + 新 qualifier/gcode 往返 + val 重新分级、
+sequence_name 集合不一致 400 + diff、checklist 三态、TTL sweeper（秒级 TTL
+实测删除）、engine 选择与回落（isolate 直连 / metagenome vendor）、
+vendor_suvtk 导入独立性（`pip uninstall suvtk` 后 `python -c "import suvtk"`
+必须失败）、`engine=suvtk-vendor` 全链（comments → table2asn → `.sqn`，
+0 ERROR）、vendor ImportError → `engine=table2asn` 回落、cmt 双向分型
+（isolate Genome-Assembly-Data ↔ metagenome MIUVIG:5.0-Data）、
+占位种名确定性（`Tsukamurella sp. ctXXXX` 两次构建一致）、`/api/gbk2tbl`
+闭环（table2asn 产物 `.gbf` → `.tbl`，CDS 数与 `.gbf` 一致，且 `.tbl` 能再被
 table2asn 接受）。最近一次真实执行（已卸载 suvtk）：
-**116 passed, 0 failed**；直连 table2asn 与 vendor_suvtk 全链 `.val` 均 0 ERROR。
+**150 passed, 0 failed**；直连 table2asn 与 vendor_suvtk 全链 `.val` 均 0 ERROR，
+GenCodeMismatch 清零。
 
 ## 部署（未执行）
 

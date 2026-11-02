@@ -128,6 +128,13 @@
             </select>
           </div>
           <div>
+            <label>Source kind <span class="en">/ comments.cmt 类型</span></label>
+            <select name="source_kind">
+              <option value="isolate" selected>isolate — Genome-Assembly-Data（默认）</option>
+              <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
+            </select>
+          </div>
+          <div>
             <label>Project name</label>
             <input type="text" name="project_name" placeholder="Plant virome survey 2026">
           </div>
@@ -149,7 +156,7 @@
           </div>
         </div>
         <details>
-          <summary>MIUVIG 文件级字段（可选，comments.cmt）</summary>
+          <summary>结构化注释文件级字段（可选；isolate → Genome-Assembly-Data，metagenome → MIUVIG）</summary>
           <div class="row2">
             <div>
               <label>Sequencing technology</label>
@@ -166,6 +173,14 @@
             <div>
               <label>Assembly parameters</label>
               <input type="text" name="assembly_parameters" placeholder="rnaviral">
+            </div>
+            <div>
+              <label>Genome Coverage <span class="en">/ isolate，可选</span></label>
+              <input type="text" name="genome_coverage" placeholder="45.2x">
+            </div>
+            <div>
+              <label>Annotation Software <span class="en">/ isolate，软件;版本;参数</span></label>
+              <input type="text" name="annotation_software" placeholder="plant_virus_db_pipeline orfann;0.1.0;default parameters">
             </div>
             <div>
               <label>Gene prediction software</label>
@@ -188,7 +203,9 @@
       <h2>运行说明 <small>Notes</small></h2>
       <ul class="tight">
         <li>table2asn：{% if t2a_configured %}<span class="badge ok">已配置</span>{% else %}<span class="badge mid">未配置</span> 只生成 fsa/tbl/sbt/cmt，不生成 .sqn{% endif %}</li>
-        <li>引擎默认走仓库内 <code>vendor_suvtk</code>（comments → table2asn，进程内）；导入/执行失败自动回落直连 table2asn。</li>
+        <li>默认 <code>source_kind=isolate</code>：comments.cmt 写 Genome-Assembly-Data + Genome-Annotation-Data；<code>metagenome</code> 才写 MIUVIG:5.0-Data（vendor_suvtk 链）。</li>
+        <li>defline 总带 <code>[gcode=N]</code>（与 .tbl 的 transl_table 同源，默认 11），消除 table2asn 的 GenCodeMismatch warning。</li>
+        <li>引擎：<code>isolate</code>（默认）直连 table2asn；<code>metagenome</code> 走仓库内 <code>vendor_suvtk</code>（comments → table2asn，进程内），导入/执行失败自动回落直连 table2asn。</li>
         <li>BankIt 可直接上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>。</li>
         <li>metadata 缺 row 时用占位 organism，提交前必须替换。</li>
         <li>下载整包后请先看 <code>README.txt</code> 与 <code>package.json</code> 的 warnings。</li>

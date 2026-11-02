@@ -4,12 +4,15 @@
 
 覆盖：
   * sanitize / metadata 校验（缺列、缺 organism 带行号）
-  * write_fsa / write_tbl（5 列、负链 start>end、multi-span warning）
-  * write_sbt / write_cmt / make_bankit_table
+  * write_fsa / write_tbl（5 列、负链 start>end、multi-span warning、
+    defline [gcode=N] + Bioproject/Biosample/SRA/isolation_source/topology）
+  * write_sbt / write_cmt（isolate Genome-Assembly-Data ↔ metagenome MIUVIG
+    双向分型）/ make_bankit_table
   * parse_val
   * build_package 全流程（未配置 table2asn + 真实 table2asn）
   * Flask test_client：上传路径 /api/build → /package/<id> → /zip → 下载
-  * job 路径：本地假 orfann + metabuli HTTP 服务，验证 seqid 对齐与降级
+  * job 路径：本地假 orfann + metabuli HTTP 服务，验证 seqid 对齐、降级与
+    未分类 contig 的确定性占位种名（{genus} sp. ctXXXX）
   * vendor_suvtk：导入独立性（卸载 suvtk 后仍可用）、engine=suvtk-vendor
     全链（comments → table2asn → .sqn/.val）、ImportError 回落
   * /api/gbk2tbl：table2asn 产物 .gbf → .tbl 下载 + X-Gbk2tbl-Stats 摘要
@@ -25,6 +28,7 @@ D:/桌面/植物病毒分析平台/3rd/tools/table2asn/table2asn.exe
 
 from __future__ import annotations
 
+import hashlib
 import io
 import importlib.util
 import json
@@ -172,13 +176,30 @@ def main():
         fsa_text, fsa_w = bs.write_fsa(genomes, meta_rows, "RNA")
         first_line = fsa_text.splitlines()[0]
         expect = (">TSWV_fixture_seg1 [organism=Tomato spotted wilt virus] "
-                  "[isolate=FIX1] [strain=L] [mol_type=genomic RNA] "
+                  "[gcode=11] [isolate=FIX1] [strain=L] [mol_type=genomic RNA] "
                   "[host=Solanum lycopersicum] [country=China] "
-                  "[collection_date=2026-05-10] [note=synthetic fixture]")
-        check("defline carries [organism=..] + all qualifiers",
+                  "[collection_date=2026-05-10] [Bioproject=PRJNA123456] "
+                  "[Biosample=SAMN123456] [SRA=SRR1234567] "
+                  "[isolation_source=leaf] [topology=linear] "
+                  "[note=synthetic fixture]")
+        check("defline carries [organism=..] + [gcode=11] + all qualifiers",
               first_line == expect, first_line)
+        check("[gcode=N] sits right after organism",
+              "[organism=Tomato spotted wilt virus] [gcode=11]" in first_line,
+              first_line)
         check("defline line 2 has [organism=..]",
               fsa_text.splitlines()[0].find("[organism=") >= 0)
+        second_line = [ln for ln in fsa_text.splitlines()
+                       if ln.startswith(">CMV")][0]
+        check("empty new qualifiers are not written (SRA/isolation_source)",
+              "[SRA=" not in second_line
+              and "[isolation_source=" not in second_line
+              and "[Bioproject=PRJNA123456]" in second_line
+              and "[Biosample=SAMN123457]" in second_line
+              and "[topology=linear]" in second_line, second_line)
+        fsa_g4, _w4 = bs.write_fsa(genomes, meta_rows, "RNA", transl_table=4)
+        check("write_fsa transl_table overrides [gcode=4]",
+              "[gcode=4]" in fsa_g4.splitlines()[0], fsa_g4.splitlines()[0])
         seq_blocks, cur = {}, None
         for ln in fsa_text.splitlines():
             if ln.startswith(">"):
@@ -246,9 +267,58 @@ def main():
               len(sbt_dw) >= 4 and "submitter@example.org" in sbt_default,
               sbt_dw)
 
-        section("6. write_cmt / MIUVIG")
+        section("6. write_cmt: source_kind dispatch (isolate default / metagenome)")
+        # (a) 默认 isolate -> Genome-Assembly-Data + Genome-Annotation-Data
+        gad_text, gad_w = bs.write_cmt(meta_rows, {
+            "genome_type": "RNA",
+            "sequencing_technology": "Illumina NovaSeq 6000",
+            "assembly_method": "SPAdes",
+            "assembly_version": "4.3.0",
+            "project_name": "Fixture project",
+        })
+        gad_lines = [ln.split("\t") for ln in gad_text.splitlines()]
+        gad_kv = {row[0]: row[1] for row in gad_lines if len(row) == 2}
+        check("isolate cmt uses ##Genome-Assembly-Data-START## prefix",
+              gad_lines[0] == ["StructuredCommentPrefix",
+                               "##Genome-Assembly-Data-START##"], gad_lines[0])
+        check("isolate cmt has END + Genome-Annotation-Data block",
+              gad_kv.get("StructuredCommentSuffix") ==
+              "##Genome-Annotation-Data-END##"
+              and sum(1 for r in gad_lines
+                      if r[0] == "StructuredCommentPrefix") == 2
+              and any(r[1] == "##Genome-Assembly-Data-END##"
+                      for r in gad_lines if len(r) == 2), gad_lines)
+        check("isolate cmt Assembly Method formatted 'name v. version'",
+              gad_kv.get("Assembly Method") == "SPAdes v. 4.3.0",
+              gad_kv.get("Assembly Method"))
+        check("isolate cmt Sequencing Technology + Annotation Software",
+              gad_kv.get("Sequencing Technology") == "Illumina NovaSeq 6000"
+              and gad_kv.get("Annotation Provider") == "plant_virus_db_pipeline"
+              and gad_kv.get("Annotation Software", "").startswith(
+                  "plant_virus_db_pipeline orfann;")
+              and gad_kv.get("Annotation Software", "").count(";") == 2,
+              gad_kv)
+        check("isolate cmt omits Genome Coverage when not provided",
+              "Genome Coverage" not in gad_kv
+              and any("Annotation Software" in w for w in gad_w), gad_w)
+        print("       isolate cmt warnings:", gad_w)
+        gad_cov, _cov_w = bs.write_cmt(meta_rows, {
+            "assembly_method": "SPAdes", "assembly_version": "4.3.0",
+            "genome_coverage": "45.2"})
+        check("isolate cmt writes Genome Coverage as '45.2x'",
+              "Genome Coverage\t45.2x" in gad_cov, gad_cov)
+        try:
+            bs.write_cmt(meta_rows, {"source_kind": "bogus"})
+            bad_kind = None
+        except bs.BuildError as exc:
+            bad_kind = str(exc)
+        check("invalid source_kind raises BuildError",
+              bool(bad_kind) and "source_kind" in bad_kind, bad_kind)
+
+        # (b) metagenome -> MIUVIG:5.0-Data 表格（旧行为不变）
         cmt_text, cmt_w = bs.write_cmt(meta_rows, {
             "genome_type": "RNA",
+            "source_kind": "metagenome",
             "sequencing_technology": "Illumina NovaSeq 6000",
             "assembly_method": "SPAdes",
             "assembly_version": "4.3.0",
@@ -276,6 +346,7 @@ def main():
               idx.get("investigation_type") is not None
               and row0[idx["investigation_type"]] == "miuvig")
         cmt_alt, _alt_w = bs.write_cmt(meta_rows, {
+            "source_kind": "metagenome",
             "structured_comment_prefix": "MIUVIG-1.0-Data"})
         check("structured_comment_prefix override works",
               cmt_alt.splitlines()[1].split("\t")[1] == "MIUVIG-1.0-Data")
@@ -285,13 +356,18 @@ def main():
         bankit = bs.make_bankit_table(meta_rows, stats).splitlines()
         expect_cols = ["Sequence ID", "Organism", "Molecule", "Isolate",
                        "Strain", "Host", "Collection Date", "Country",
-                       "Geo Location", "Lat-Lon", "Note", "CDS Count",
-                       "Total CDS Length"]
-        check("bankit header exact", bankit[0].split("\t") == expect_cols,
-              bankit[0])
+                       "Geo Location", "Lat-Lon", "BioProject", "BioSample",
+                       "SRA", "Isolation Source", "Topology", "Note",
+                       "CDS Count", "Total CDS Length"]
+        check("bankit header exact (new cols before Note)",
+              bankit[0].split("\t") == expect_cols, bankit[0])
         b0 = bankit[1].split("\t")
         check("bankit CDS count = 3 and length > 0",
-              b0[11] == "3" and int(b0[12]) > 0, b0[11:])
+              b0[16] == "3" and int(b0[17]) > 0, b0[16:])
+        check("bankit new metadata columns carry values",
+              b0[10] == "PRJNA123456" and b0[11] == "SAMN123456"
+              and b0[12] == "SRR1234567" and b0[13] == "leaf"
+              and b0[14] == "linear", b0[10:15])
 
         section("8. parse_val")
         val_file = os.path.join(tmp, "sample.val")
@@ -335,6 +411,11 @@ def main():
               pkg["table2asn"] == "not_configured", pkg["table2asn"])
         check("package.json exists", os.path.isfile(
             os.path.join(pkg_dir, "package.json")))
+        check("default source_kind = isolate + cmt_type Genome-Assembly-Data",
+              pkg["source_kind"] == "isolate"
+              and pkg["cmt_type"] == "Genome-Assembly-Data", pkg["cmt_type"])
+        check("manifest records transl_table=11",
+              pkg["transl_table"] == 11, pkg.get("transl_table"))
 
         section("10. real table2asn (.sqn + .val)")
         t2a = t2a_path()
@@ -356,10 +437,22 @@ def main():
                   real_pkg["table2asn"])
             check("val has 0 ERROR", not real_pkg["val"]["errors"],
                   real_pkg["val"]["errors"])
+            real_val = val_text(rdir, rpid)
+            check("isolate build: .val 0 ERROR and no GenCodeMismatch",
+                  "Error:" not in real_val
+                  and "GenCodeMismatch" not in real_val,
+                  real_val[:300])
+            check("isolate comments.cmt is Genome-Assembly-Data (not MIUVIG)",
+                  "##Genome-Assembly-Data-START##" in read(
+                      os.path.join(rdir, "comments.cmt"))
+                  and "MIUVIG" not in read(
+                      os.path.join(rdir, "comments.cmt")))
+            check("isolate defline carries [gcode=11]",
+                  "[gcode=11]" in read(os.path.join(rdir, "sequences.fsa")))
             print("\n--- table2asn stdout/stderr tail (real) ---")
             print(real_pkg["table2asn_output_tail"])
             print("--- %s.val (real) ---" % rpid)
-            print(val_text(rdir, rpid).strip())
+            print(real_val.strip() or "(no .val: 0 messages)")
             print("--- end val ---\n")
 
             # 额外验证 comments.cmt 能被 table2asn 接受（-w），不进入交付包。
@@ -430,6 +523,10 @@ def main():
         check("response has package_id/files/val/table2asn/warnings",
               bool(pid) and "files" in j and "val" in j
               and "table2asn" in j and "warnings" in j, list(j))
+        check("API default source_kind=isolate / cmt_type recorded",
+              j.get("source_kind") == "isolate"
+              and j.get("cmt_type") == "Genome-Assembly-Data",
+              (j.get("source_kind"), j.get("cmt_type")))
         check("upload build val clean", not (j.get("val") or {}).get("errors"),
               j.get("val"))
 
@@ -438,6 +535,9 @@ def main():
               r.status_code == 200 and b"sequences.fsa" in r.data
               and b"bankit_metadata.tsv" in r.data,
               (r.status_code, r.data[:200]))
+        check("package page shows cmt type badge (source_kind)",
+              b"Genome-Assembly-Data" in r.data
+              and b"source_kind=isolate" in r.data, r.data[:200])
 
         r = client.get("/package/%s/zip" % pid)
         zip_ok = False
@@ -596,6 +696,17 @@ def main():
         check("defline parser keeps values with spaces",
               deflines["CMV_fixture_seg2"]["host"] == "Cucumis sativus",
               deflines.get("CMV_fixture_seg2"))
+        check("parse_fsa_deflines keeps [gcode] + new qualifiers",
+              deflines["TSWV_fixture_seg1"].get("gcode") == "11"
+              and deflines["TSWV_fixture_seg1"].get("Bioproject")
+              == "PRJNA123456"
+              and deflines["TSWV_fixture_seg1"].get("Biosample")
+              == "SAMN123456"
+              and deflines["TSWV_fixture_seg1"].get("SRA") == "SRR1234567"
+              and deflines["TSWV_fixture_seg1"].get("isolation_source")
+              == "leaf"
+              and deflines["TSWV_fixture_seg1"].get("topology") == "linear",
+              deflines.get("TSWV_fixture_seg1"))
         src_rows = bs.parse_source_src(os.path.join(pkg_dir, "source.src"))
         check("parse_source_src -> 2 row dicts with Sequence_ID",
               len(src_rows) == 2
@@ -607,8 +718,15 @@ def main():
               and rt_rows[0]["organism"] == "Tomato spotted wilt virus"
               and rt_rows[0]["geo_loc_name"] == "China: Beijing"
               and rt_rows[0]["isolate"] == "FIX1", rt_rows[:1])
+        check("rows_from_package round-trips new qualifiers to row fields",
+              rt_rows[0].get("bio_project") == "PRJNA123456"
+              and rt_rows[0].get("bio_sample") == "SAMN123456"
+              and rt_rows[0].get("sra") == "SRR1234567"
+              and rt_rows[0].get("isolation_source") == "leaf"
+              and rt_rows[0].get("topology") == "linear",
+              rt_rows[0])
         level = bs.package_file_level(pkg_dir)
-        check("package_file_level merges submission + MIUVIG",
+        check("package_file_level merges submission + cmt (behavior change: GAD)",
               level.get("project_name") == "Fixture project"
               and level.get("seq_meth") == "Illumina NovaSeq 6000"
               and level.get("submitter_email") == "jane.doe@example.org",
@@ -629,9 +747,12 @@ def main():
             row["host"] = "Edited host"
             row["bio_project"] = "PRJNA123456"
             row["bio_sample"] = "SAMN123456"
+            row["isolation_source"] = "root"
+            row["topology"] = "linear"
         cols = ("sequence_name", "organism", "isolate", "strain", "mol_type",
                 "host", "collection_date", "country", "geo_loc_name", "lat_lon",
-                "note", "bio_project", "bio_sample")
+                "note", "bio_project", "bio_sample", "sra",
+                "isolation_source", "topology")
         csv_lines = [",".join(cols)]
         for row in edit_rows:
             csv_lines.append(",".join(row.get(c, "") for c in cols))
@@ -654,6 +775,16 @@ def main():
         check("rebuild rewrites defline organism/host",
               "[organism=Edited tomato virus]" in new_fsa
               and "[host=Edited host]" in new_fsa, new_fsa[:300])
+        check("rebuild keeps [gcode] + new qualifiers (round-trip)",
+              "[gcode=11]" in new_fsa
+              and "[Bioproject=PRJNA123456]" in new_fsa
+              and "[Biosample=SAMN123456]" in new_fsa
+              and "[isolation_source=root]" in new_fsa
+              and "[topology=linear]" in new_fsa, new_fsa[:400])
+        check("rebuild keeps comments.cmt type (Genome-Assembly-Data)",
+              "##Genome-Assembly-Data-START##" in read(
+                  os.path.join(pdir, "comments.cmt"))
+              and "MIUVIG" not in read(os.path.join(pdir, "comments.cmt")))
         rebuilt = json.loads(read(os.path.join(pdir, "package.json")))
         check("package.json revisions=1 + revision_log entry",
               rebuilt.get("revisions") == 1
@@ -725,8 +856,9 @@ def main():
         check("clean package: no table2asn -> val warn",
               clean_items["val"]["status"] == "warn",
               clean_items["val"])
-        check("clean package: bio_project/bio_sample warn",
-              clean_items["bio_project_bio_sample"]["status"] == "warn",
+        check("clean package: bio_project/bio_sample ok "
+              "(behavior change: fixture now carries BioProject)",
+              clean_items["bio_project_bio_sample"]["status"] == "ok",
               clean_items["bio_project_bio_sample"])
         check("clean package: placeholders ok",
               clean_items["placeholders"]["status"] == "ok",
@@ -766,6 +898,9 @@ def main():
         check("bad package: missing dates warn",
               bad_items["collection_date"]["status"] == "warn",
               bad_items["collection_date"])
+        check("bad package: no BioProject/BioSample -> warn",
+              bad_items["bio_project_bio_sample"]["status"] == "warn",
+              bad_items["bio_project_bio_sample"])
 
         section("17. package TTL sweeper")
         old_ttl = os.environ.get("PACKAGE_TTL_HOURS")
@@ -799,7 +934,7 @@ def main():
         else:
             os.environ["NCBISUB_PACKAGES_DIR"] = old_pkgs
 
-        section("18. engine selection: vendor default / SUVTK_BIN ignored / import fallback")
+        section("18. engine selection: metagenome -> vendor / SUVTK_BIN ignored / import fallback")
         old_suvtk = os.environ.get("SUVTK_BIN")
         old_t2a_env = os.environ.get("TABLE2ASN_BIN")
         os.environ["SUVTK_BIN"] = os.path.join(tmp, "no_such_suvtk_bin")
@@ -809,8 +944,11 @@ def main():
             os.environ.pop("TABLE2ASN_BIN", None)
         def make_data3():
             # 每次请求都要新建 BytesIO：Werkzeug 会消费并关闭上传流。
+            # behavior change: 默认 source_kind 已改为 isolate（直连
+            # table2asn），本段验证 vendor 全链，因此显式传 metagenome。
             return {
-                "genome_type": "RNA", "project_name": "Fallback fixture",
+                "genome_type": "RNA", "source_kind": "metagenome",
+                "project_name": "Fallback fixture",
                 "submitter_name": "Doe, Jane",
                 "submitter_email": "jane.doe@example.org",
                 "affiliation": "Example Institute", "authors": "Doe, Jane",
@@ -831,6 +969,10 @@ def main():
         j3 = r.get_json() or {}
         check("bogus SUVTK_BIN -> build still 200",
               r.status_code == 200, (r.status_code, j3.get("error")))
+        check("explicit source_kind=metagenome echoed in response",
+              j3.get("source_kind") == "metagenome"
+              and j3.get("cmt_type") == "MIUVIG:5.0-Data",
+              (j3.get("source_kind"), j3.get("cmt_type")))
         if t2a:
             check("SUVTK_BIN env ignored -> engine=suvtk-vendor",
                   j3.get("engine") == "suvtk-vendor"
@@ -847,6 +989,12 @@ def main():
                   and vd_manifest.get("suvtk_status") == "ok",
                   (vd_manifest.get("engine"),
                    vd_manifest.get("suvtk_status")))
+            r_page = client.get("/package/%s" % j3.get("package_id", ""))
+            check("metagenome package page shows MIUVIG badge",
+                  r_page.status_code == 200
+                  and b"MIUVIG:5.0-Data" in r_page.data
+                  and b"source_kind=metagenome" in r_page.data,
+                  r_page.status_code)
         else:
             check("no table2asn -> engine=table2asn / not_configured",
                   j3.get("engine") == "table2asn"
@@ -913,7 +1061,8 @@ def main():
                 "submitter_email": "jane.doe@example.org",
                 "affiliation": "Example Institute",
                 "authors": ["Doe, Jane"],
-                "file_level": {"sequencing_technology": "Illumina NovaSeq 6000",
+                "file_level": {"source_kind": "metagenome",
+                               "sequencing_technology": "Illumina NovaSeq 6000",
                                "assembly_method": "MEGADETH",
                                "assembly_version": "1.2.9",
                                "vir_ident_software":
@@ -927,13 +1076,27 @@ def main():
                   and pkg19.get("suvtk_status") == "ok",
                   (pkg19.get("engine"), pkg19.get("suvtk_status"),
                    pkg19.get("warnings")))
-            check("vendor path -> .sqn + .val present, val 0 ERROR",
-                  os.path.isfile(os.path.join(p19, pkg19["package_id"]
-                                              + ".sqn"))
-                  and os.path.isfile(os.path.join(p19, pkg19["package_id"]
-                                                  + ".val"))
+            p19_sqn = os.path.join(p19, pkg19["package_id"] + ".sqn")
+            p19_val_path = os.path.join(p19, pkg19["package_id"] + ".val")
+            # behavior change: gcode 修好后 table2asn 无消息时不再写 .val，
+            # 所以这里只要求 .sqn 存在 + 解析出的 val 0 ERROR。
+            check("vendor path -> .sqn present, val 0 ERROR",
+                  os.path.isfile(p19_sqn) and os.path.getsize(p19_sqn) > 0
                   and not pkg19["val"]["errors"],
-                  pkg19["val"]["errors"])
+                  (p19_sqn, pkg19["val"]))
+            p19_val = (read(p19_val_path)
+                       if os.path.isfile(p19_val_path) else "")
+            check("metagenome fixture .val clears GenCodeMismatch (was 6)",
+                  "GenCodeMismatch" not in p19_val,
+                  p19_val[:300] or "(no .val: 0 messages)")
+            print("--- metagenome .val (real) ---")
+            print(p19_val.strip() or "(no .val: 0 messages)")
+            print("--- end metagenome val ---\n")
+            check("metagenome defline carries [gcode=11]",
+                  "[gcode=11]" in read(os.path.join(p19, "sequences.fsa")))
+            check("metagenome comments.cmt stays MIUVIG:5.0-Data",
+                  "MIUVIG:5.0-Data" in read(
+                      os.path.join(p19, "comments.cmt")))
             check("vendor staging inputs generated",
                   all(os.path.isfile(os.path.join(p19, "suvtk_input", n))
                       for n in ("source.src", "miuvig.tsv", "assembly.tsv",
@@ -1074,6 +1237,178 @@ def main():
                 check("returned .tbl accepted by table2asn (0 ERROR)",
                       os.path.isfile(probe_sqn) and not probe_val["errors"],
                       (proc.returncode, probe_val["errors"]))
+
+        section("22. metabuli placeholder organism (deterministic 'Genus sp. ctXXXX')")
+        import re as _re
+        ph_meta = {
+            "summary": {"total": 2},
+            "contigs": [
+                # organism 全空，但有 genus -> 生成确定性占位种名
+                {"contig": "TSWV_fixture_seg1", "genus": "Tsukamurella"},
+                # 连 genus 都没有 -> 维持 "unclassified virus"
+                {"contig": "CMV_fixture_seg2"},
+            ],
+        }
+        ph_json = os.path.join(tmp, "placeholder_metabuli.json")
+        with open(ph_json, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(ph_meta, fh, ensure_ascii=False)
+
+        class PhHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_a):
+                pass
+
+            def do_GET(self):
+                if self.path == "/ncbi_export/fixture_job":
+                    body, ctype = read(zip_path, "rb"), "application/zip"
+                elif self.path.startswith(
+                        "/metabuli/submission_export/phjob"):
+                    body, ctype = read(ph_json, "rb"), "application/json"
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        ph_srv = ThreadingHTTPServer(("127.0.0.1", 0), PhHandler)
+        ph_base = "http://127.0.0.1:%d" % ph_srv.server_address[1]
+        threading.Thread(target=ph_srv.serve_forever, daemon=True).start()
+        ph_old_orfann = os.environ.get("ORFANN_BASE")
+        ph_old_meta = os.environ.get("METABULI_BASE")
+        try:
+            os.environ["ORFANN_BASE"] = ph_base
+            os.environ["METABULI_BASE"] = ph_base
+            builds, ph_warns = [], []
+            for _i in range(2):
+                r = client.post("/api/build", json={
+                    "orfann_job": "fixture_job",
+                    "metabuli_job": "phjob",
+                    "project_name": "Placeholder fixture",
+                })
+                j = r.get_json() or {}
+                ph_dir = os.path.join(tmp, "api_packages",
+                                      j.get("package_id", ""))
+                fsa = (read(os.path.join(ph_dir, "sequences.fsa"))
+                       if j.get("package_id") else "")
+                org = {}
+                for ln in fsa.splitlines():
+                    if not ln.startswith(">"):
+                        continue
+                    m = _re.search(r"\[organism=([^\]]*)\]", ln)
+                    org[ln[1:].split()[0]] = m.group(1) if m else ""
+                builds.append(org)
+                ph_warns += j.get("warnings") or []
+            check("placeholder build x2 -> 200 with 2 sequences",
+                  len(builds) == 2
+                  and all(len(b) == 2 for b in builds), builds)
+            tswv = [b.get("TSWV_fixture_seg1", "") for b in builds]
+            check("missing organism + genus -> 'Tsukamurella sp. ct' prefix",
+                  all(v.startswith("Tsukamurella sp. ct") for v in tswv), tswv)
+            check("placeholder hash is deterministic across builds",
+                  tswv[0] == tswv[1]
+                  and len(tswv[0]) == len("Tsukamurella sp. ct") + 4, tswv)
+            expect_ph = "Tsukamurella sp. ct%s" % hashlib.md5(
+                b"TSWV_fixture_seg1").hexdigest()[:4]
+            check("placeholder = '{genus} sp. ct' + md5(seqid)[:4]",
+                  tswv[0] == expect_ph, (tswv[0], expect_ph))
+            check("missing genus -> keeps 'unclassified virus'",
+                  all(b.get("CMV_fixture_seg2") == "unclassified virus"
+                      for b in builds), builds)
+            check("placeholder warnings say 'replace before submission'",
+                  any("占位种名已生成" in w for w in ph_warns)
+                  and any("没有 genus" in w for w in ph_warns), ph_warns[:4])
+        finally:
+            ph_srv.shutdown()
+            ph_srv.server_close()
+            if ph_old_orfann is None:
+                os.environ.pop("ORFANN_BASE", None)
+            else:
+                os.environ["ORFANN_BASE"] = ph_old_orfann
+            if ph_old_meta is None:
+                os.environ.pop("METABULI_BASE", None)
+            else:
+                os.environ["METABULI_BASE"] = ph_old_meta
+
+        section("23. authors required: explicit warning + checklist fail")
+        if not t2a:
+            print("[SKIP] 未找到 table2asn；authors -> .val ERROR 未验证")
+        else:
+            noauth_inputs = dict(base_inputs)
+            noauth_inputs.update({
+                "authors": "", "submitter_name": "", "submitter_email": "",
+                "affiliation": "",
+                "out_root": os.path.join(tmp, "authors_packages"),
+                "t2a_bin": t2a,
+            })
+            noauth_pkg = bs.build_package(noauth_inputs)
+            noauth_warns = noauth_pkg["warnings"]
+            check("no authors -> warning names BadSubmissionAuthorName + rebuild",
+                  any("authors 未提供" in w and "BadSubmissionAuthorName" in w
+                      and "rebuild" in w for w in noauth_warns),
+                  noauth_warns[:6])
+            noauth_items = {i["key"]: i for i in bs.pre_submit_checklist(
+                noauth_pkg["package_dir"])}
+            check("no authors -> checklist 'authors' item fails",
+                  noauth_items.get("authors", {}).get("status") == "fail",
+                  noauth_items.get("authors"))
+            noauth_errs = (noauth_pkg.get("val") or {}).get("errors") or []
+            check("no authors -> .val ERRORs are all BadSubmissionAuthorName",
+                  bool(noauth_errs)
+                  and all("BadSubmissionAuthorName" in e
+                          for e in noauth_errs), noauth_errs)
+
+            # API 响应同样要带 warning（本地 Flask test_client）
+            old_t2a_env = os.environ.get("TABLE2ASN_BIN")
+            os.environ["TABLE2ASN_BIN"] = t2a
+            try:
+                api_data = {
+                    "genome_type": "RNA",
+                    "fasta_upload": (io.BytesIO(read(
+                        os.path.join(FIX, "fixture_genomes.fna"), "rb")),
+                        "fixture_genomes.fna"),
+                    "orfs_tsv_upload": (io.BytesIO(read(
+                        os.path.join(FIX, "fixture_orfs.tsv"), "rb")),
+                        "fixture_orfs.tsv"),
+                    "metadata_tsv_upload": (io.BytesIO(read(
+                        os.path.join(FIX, "fixture_metadata.tsv"), "rb")),
+                        "fixture_metadata.tsv"),
+                }
+                r_noauth = client.post("/api/build", data=api_data,
+                                       content_type="multipart/form-data")
+                j_noauth = r_noauth.get_json() or {}
+                check("API no-authors response carries the warning",
+                      r_noauth.status_code == 200
+                      and any("authors 未提供" in w
+                              and "BadSubmissionAuthorName" in w
+                              for w in (j_noauth.get("warnings") or [])),
+                      (r_noauth.status_code,
+                       (j_noauth.get("warnings") or [])[:5]))
+            finally:
+                if old_t2a_env is None:
+                    os.environ.pop("TABLE2ASN_BIN", None)
+                else:
+                    os.environ["TABLE2ASN_BIN"] = old_t2a_env
+
+            auth_inputs = dict(base_inputs)
+            auth_inputs.update({
+                "authors": ["Doe, Jane"], "submitter_name": "Doe, Jane",
+                "submitter_email": "jane.doe@example.org",
+                "affiliation": "Example Institute",
+                "out_root": os.path.join(tmp, "authors_packages"),
+                "t2a_bin": t2a,
+            })
+            auth_pkg = bs.build_package(auth_inputs)
+            check("real authors -> val.errors=[]",
+                  not (auth_pkg.get("val") or {}).get("errors"),
+                  auth_pkg.get("val"))
+            auth_items = {i["key"]: i for i in bs.pre_submit_checklist(
+                auth_pkg["package_dir"])}
+            check("real authors -> checklist 'authors' item ok",
+                  auth_items.get("authors", {}).get("status") == "ok",
+                  auth_items.get("authors"))
 
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

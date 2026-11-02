@@ -239,6 +239,8 @@ def _upload_text(field: str):
 def _common_inputs(data: dict) -> dict:
     return {
         "genome_type": _clean(data.get("genome_type")) or "RNA",
+        # isolate（默认，Genome-Assembly-Data）| metagenome（MIUVIG:5.0-Data）
+        "source_kind": bs.normalise_source_kind(data.get("source_kind")),
         "project_name": _clean(data.get("project_name")),
         "submitter_name": _clean(data.get("submitter_name")),
         "submitter_email": _clean(data.get("submitter_email")),
@@ -252,7 +254,9 @@ def _file_level(data: dict) -> dict:
             "assembly_version", "assembly_parameters", "assembly_software",
             "vir_ident_software", "feat_pred", "sim_ref_db", "ref_db",
             "samp_taxon_id", "investigation_type", "number_contig",
-            "pred_genome_struc")
+            "pred_genome_struc", "source_kind", "annotation_provider",
+            "annotation_software", "annotation_software_version",
+            "annotation_parameters", "genome_coverage")
     out = {k: _clean(data.get(k)) for k in keys if _clean(data.get(k))}
     # 表单里可能直接叫 sim_search_meth
     if _clean(data.get("sim_search_meth")):
@@ -367,9 +371,12 @@ def _job_inputs(data: dict) -> dict:
         c = contigs.get(seqid) or {}
         organism = _clean(c.get("ncbi_name") or c.get("organism_proposed")
                           or c.get("taxon") or "")
-        if not organism:
-            warnings.append("序列 %s 没有 metabuli organism，defline 使用占位"
-                            % seqid)
+        if bs.is_placeholder_organism(organism):
+            # 缺 organism 时用 metabuli 的 genus 生成确定性占位种名
+            # （{genus} sp. ct{md5(seqid)[:4]}，rebuild 不变）
+            organism, warn = bs.placeholder_organism_name(
+                seqid, c.get("genus"))
+            warnings.append(warn)
         note_bits = []
         if c.get("taxid"):
             note_bits.append("metabuli taxid=%s" % c.get("taxid"))
@@ -445,9 +452,9 @@ def _upload_inputs(data: dict) -> dict:
     else:
         organism = _clean(data.get("organism"))
         if not organism:
-            organism = "unclassified virus"
+            organism = bs.UNCLASSIFIED_ORGANISM
             warnings.append("未提供 metadata TSV 或 organism 字段：organism "
-                            "使用占位 'unclassified virus'")
+                            "使用占位 %r" % bs.UNCLASSIFIED_ORGANISM)
         meta_rows = [{
             "sequence_name": seqid,
             "organism": organism,
@@ -553,6 +560,8 @@ def api_build():
         "table2asn": manifest["table2asn"],
         "engine": manifest.get("engine"),
         "suvtk_status": manifest.get("suvtk_status"),
+        "source_kind": manifest.get("source_kind"),
+        "cmt_type": manifest.get("cmt_type"),
         "warnings": manifest["warnings"],
         "counts": manifest["counts"],
         "package_url": u("package_page", pkg_id=manifest["package_id"]),
@@ -708,12 +717,15 @@ def package_page(pkg_id):
 # 编辑 → 重建（特性 2）
 # ---------------------------------------------------------------------------
 def _form_file_level(data: dict) -> dict:
-    """编辑表单/JSON 里的文件级字段（submission + MIUVIG 可选项）。"""
+    """编辑表单/JSON 里的文件级字段（submission + cmt 可选项）。"""
     keys = ("project_name", "submitter_name", "submitter_email",
-            "affiliation", "authors", "genome_type", "seq_meth",
-            "sequencing_technology", "assembly_software", "vir_ident_software",
+            "affiliation", "authors", "genome_type", "source_kind", "seq_meth",
+            "sequencing_technology", "assembly_method", "assembly_version",
+            "assembly_parameters", "assembly_software", "vir_ident_software",
             "feat_pred", "sim_search_meth", "ref_db", "samp_taxon_id",
-            "investigation_type", "pred_genome_struc")
+            "investigation_type", "pred_genome_struc", "annotation_provider",
+            "annotation_software", "annotation_software_version",
+            "annotation_parameters", "genome_coverage")
     out = {k: _clean(data.get(k)) for k in keys if _clean(data.get(k))}
     return out
 
@@ -816,6 +828,8 @@ def package_rebuild(pkg_id):
             "table2asn": result["table2asn"],
             "val": result["val"],
             "grade": result["grade"],
+            "source_kind": result.get("source_kind"),
+            "cmt_type": result.get("cmt_type"),
             "warnings": result["warnings"],
             "counts": result["counts"],
             "package_url": u("package_page", pkg_id=pkg_id),

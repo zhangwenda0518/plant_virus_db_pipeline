@@ -34,6 +34,16 @@
       <input type="text" name="assembly_software"
              value="{{ file_level.get('assembly_software','') }}">
     </div>
+    <div>
+      <label>Genome Coverage <span class="en">genome_coverage（isolate，可选）</span></label>
+      <input type="text" name="genome_coverage"
+             value="{{ file_level.get('genome_coverage','') }}">
+    </div>
+    <div>
+      <label>注释软件 <span class="en">annotation_software（isolate）</span></label>
+      <input type="text" name="annotation_software"
+             value="{{ file_level.get('annotation_software','') }}">
+    </div>
   </div>
   <label>作者 <span class="en">authors（每行一个；Last, First 请用换行分隔）</span></label>
   <textarea name="authors">{% if file_level.get('authors') is string %}{{ file_level.get('authors') }}{% else %}{{ (file_level.get('authors') or []) | join('\n') }}{% endif %}</textarea>
@@ -48,7 +58,8 @@
           <th>strain</th><th>mol_type</th><th>host</th>
           <th>collection_date</th><th>country</th><th>geo_loc_name</th>
           <th>lat_lon</th><th>bio_project</th><th>bio_sample</th>
-          <th>sra</th><th>segment</th><th>metagenomic</th>
+          <th>sra</th><th>isolation_source</th><th>topology</th>
+          <th>segment</th><th>metagenomic</th>
           <th>metagenome_source</th><th>note</th>
         </tr>
       </thead>
@@ -61,8 +72,9 @@
                      value="{{ row.get('sequence_name','') }}"></td>
           {% for field in ['organism','isolate','strain','mol_type','host',
                            'collection_date','country','geo_loc_name','lat_lon',
-                           'bio_project','bio_sample','sra','segment',
-                           'metagenomic','metagenome_source','note'] %}
+                           'bio_project','bio_sample','sra','isolation_source',
+                           'topology','segment','metagenomic',
+                           'metagenome_source','note'] %}
           <td><input type="text" name="row_{{ i }}_{{ field }}"
                      value="{{ row.get(field,'') }}"></td>
           {% endfor %}

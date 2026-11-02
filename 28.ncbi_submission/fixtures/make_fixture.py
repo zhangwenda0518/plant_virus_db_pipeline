@@ -56,7 +56,8 @@ ORF_COLS = [
 
 META_COLS = ["sequence_name", "organism", "isolate", "strain", "mol_type",
              "host", "collection_date", "country", "geo_loc_name", "lat_lon",
-             "note"]
+             "bio_project", "bio_sample", "sra", "isolation_source",
+             "topology", "note"]
 
 # 不含终止密码子、也不含 ATG（避免在合成 CDS 内部制造额外起始位点）
 SENSE_CODONS = [
@@ -182,10 +183,12 @@ def main():
     meta_rows = [
         ["TSWV_fixture_seg1", "Tomato spotted wilt virus", "FIX1", "L",
          "genomic RNA", "Solanum lycopersicum", "2026-05-10", "China",
-         "China: Beijing", "39.9 N 116.4 E", "synthetic fixture"],
+         "China: Beijing", "39.9 N 116.4 E", "PRJNA123456", "SAMN123456",
+         "SRR1234567", "leaf", "linear", "synthetic fixture"],
         ["CMV_fixture_seg2", "Cucumber mosaic virus", "FIX2", "",
          "genomic RNA", "Cucumis sativus", "2026-05-12", "China",
-         "China: Shandong", "36.7 N 117.0 E", "synthetic fixture"],
+         "China: Shandong", "36.7 N 117.0 E", "PRJNA123456", "SAMN123457",
+         "", "", "linear", "synthetic fixture"],
     ]
     with open(meta_path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write("\t".join(META_COLS) + "\n")

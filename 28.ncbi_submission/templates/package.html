@@ -216,7 +216,19 @@
       </tr>
       {% endfor %}
     </table>
-    <p class="muted" style="margin-top:10px">MIUVIG 包名: <span class="mono">{{ manifest['miuvig_package'] }}</span></p>
+    <p class="muted" style="margin-top:10px">
+      comments.cmt 类型:
+      {% if manifest.get('source_kind', 'isolate') == 'isolate' %}
+      <span class="badge ok">{{ manifest.get('cmt_type', 'Genome-Assembly-Data') }}</span>
+      {% else %}
+      <span class="badge mid">{{ manifest.get('cmt_type', manifest.get('miuvig_package')) }}</span>
+      {% endif %}
+      · <span class="mono">source_kind={{ manifest.get('source_kind', 'isolate') }}</span>
+      · <span class="mono">transl_table={{ manifest.get('transl_table', 11) }}</span>（defline [gcode=N]）
+      {% if manifest.get('source_kind', 'isolate') == 'metagenome' %}
+      · MIUVIG 包名: <span class="mono">{{ manifest['miuvig_package'] }}</span>
+      {% endif %}
+    </p>
   </div>
 
   <p class="muted" style="font-size:12px">
