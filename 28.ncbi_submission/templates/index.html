@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCBI Submission · 提交包构建</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1c2733; --muted: #66707a;
+    --line: #d9e0e6; --accent: #0b6b5b; --accent-2: #0f8a74;
+    --warn: #9a6700; --err: #b42318; --ok: #0e7a4a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  header { background: linear-gradient(135deg, #0b3d3a, #0b6b5b 60%, #12907a);
+           color: #fff; padding: 26px 28px 22px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .3px; }
+  header p { margin: 0; opacity: .85; font-size: 13px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 18px 60px; }
+  .grid { display: grid; grid-template-columns: 1.35fr .9fr; gap: 18px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line);
+          border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;
+          box-shadow: 0 1px 2px rgba(20,40,60,.04); }
+  .card h2 { margin: 0 0 4px; font-size: 16px; color: var(--accent); }
+  .card h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 2px 0 12px; }
+  label { display: block; font-size: 12.5px; color: #3a4650; margin: 10px 0 4px;
+          font-weight: 600; }
+  label .en { color: var(--muted); font-weight: 400; }
+  input[type=text], input[type=email], input[type=file], select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line);
+    border-radius: 7px; background: #fbfcfd; font: inherit; color: var(--ink);
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #bfe3da;
+    border-color: var(--accent-2); }
+  textarea { min-height: 62px; resize: vertical; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  @media (max-width: 640px) { .row2 { grid-template-columns: 1fr; } }
+  .divider { border: 0; border-top: 1px dashed var(--line); margin: 16px 0; }
+  button.primary { margin-top: 16px; width: 100%; padding: 11px 16px;
+    border: 0; border-radius: 8px; cursor: pointer; font: inherit;
+    font-weight: 700; color: #fff; background: var(--accent);
+  }
+  button.primary:hover { background: var(--accent-2); }
+  button.primary:disabled { opacity: .55; cursor: wait; }
+  .status { margin-top: 14px; padding: 12px 14px; border-radius: 8px;
+            font-size: 13px; display: none; }
+  .status.show { display: block; }
+  .status.ok { background: #eaf7f0; border: 1px solid #b7e2ca; color: var(--ok); }
+  .status.bad { background: #fdf0ee; border: 1px solid #f3c2bb; color: var(--err); }
+  .status .mono { word-break: break-all; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 99px;
+           font-size: 11.5px; font-weight: 700; }
+  .badge.ok { background: #e2f5ec; color: var(--ok); }
+  .badge.bad { background: #fde8e5; color: var(--err); }
+  .badge.mid { background: #fff4d6; color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #edf1f4; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  code, .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+  .warnbox { background: #fffaeb; border: 1px solid #f0dfae; color: var(--warn);
+             padding: 10px 12px; border-radius: 8px; font-size: 12.5px; }
+  ul.tight { margin: 6px 0 0 18px; padding: 0; }
+  ul.tight li { margin: 3px 0; }
+  a { color: var(--accent); }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 18px; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<header>
+  <h1>NCBI Submission Package Builder · NCBI 提交包构建</h1>
+  <p>ORFANN job + Metabuli taxonomy ／ 直接上传 FASTA + ORF TSV · 产出 BankIt / table2asn 提交包</p>
+</header>
+
+<div class="wrap">
+<div class="grid">
+  <div>
+    <form id="build-form" enctype="multipart/form-data">
+      <div class="card">
+        <h2>A · 从任务构建 <small>From pipeline jobs</small></h2>
+        <p class="hint">填写 orfann job id；metabuli job 可选（取 organism / taxid / 提交路线）。两者都不填时走下面的文件上传。</p>
+        <div class="row2">
+          <div>
+            <label>ORFANN job ID <span class="en">/ 必填</span></label>
+            <input type="text" name="orfann_job" placeholder="例如 3f2a9c1b8d4e">
+          </div>
+          <div>
+            <label>Metabuli job ID <span class="en">/ optional</span></label>
+            <input type="text" name="metabuli_job" placeholder="可选；失败时自动降级">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>B · 直接上传 <small>Upload files</small></h2>
+        <p class="hint">FASTA 必需；ORF TSV（19 列）可选，有则生成 feature table；metadata TSV 可选，缺省用下方 organism 单值。</p>
+        <label>Genome FASTA <span class="en">/ fasta_upload</span></label>
+        <input type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt">
+        <label>ORF annotations TSV <span class="en">/ orfs_tsv_upload（19 列，可选）</span></label>
+        <input type="file" name="orfs_tsv_upload" accept=".tsv,.txt">
+        <label>Metadata TSV <span class="en">/ metadata_tsv_upload（可选）</span></label>
+        <input type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
+        <div class="row2">
+          <div>
+            <label>Organism（无 metadata 时使用）</label>
+            <input type="text" name="organism" placeholder="Tomato spotted wilt virus">
+          </div>
+          <div>
+            <label>Isolate</label>
+            <input type="text" name="isolate" placeholder="可选">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>元数据 <small>Submission metadata</small></h2>
+        <div class="row2">
+          <div>
+            <label>Genome type <span class="en">/ RNA | DNA</span></label>
+            <select name="genome_type">
+              <option value="RNA" selected>RNA (genomic RNA)</option>
+              <option value="DNA">DNA (genomic DNA)</option>
+            </select>
+          </div>
+          <div>
+            <label>Project name</label>
+            <input type="text" name="project_name" placeholder="Plant virome survey 2026">
+          </div>
+          <div>
+            <label>Submitter name</label>
+            <input type="text" name="submitter_name" placeholder="Last, First / 张三">
+          </div>
+          <div>
+            <label>Submitter email</label>
+            <input type="email" name="submitter_email" placeholder="you@example.org">
+          </div>
+          <div>
+            <label>Affiliation</label>
+            <input type="text" name="affiliation" placeholder="Institute / University">
+          </div>
+          <div>
+            <label>Authors <span class="en">/ comma or newline</span></label>
+            <input type="text" name="authors" placeholder="张三, 李四">
+          </div>
+        </div>
+        <details>
+          <summary>MIUVIG 文件级字段（可选，comments.cmt）</summary>
+          <div class="row2">
+            <div>
+              <label>Sequencing technology</label>
+              <input type="text" name="sequencing_technology" placeholder="Illumina NovaSeq 6000">
+            </div>
+            <div>
+              <label>Assembly method</label>
+              <input type="text" name="assembly_method" placeholder="SPAdes">
+            </div>
+            <div>
+              <label>Assembly version</label>
+              <input type="text" name="assembly_version" placeholder="4.3.0">
+            </div>
+            <div>
+              <label>Assembly parameters</label>
+              <input type="text" name="assembly_parameters" placeholder="rnaviral">
+            </div>
+            <div>
+              <label>Gene prediction software</label>
+              <input type="text" name="feat_pred" placeholder="orf_finder;1.0;default parameters">
+            </div>
+            <div>
+              <label>Reference DB</label>
+              <input type="text" name="ref_db" placeholder="RefSeq viral">
+            </div>
+          </div>
+        </details>
+        <button class="primary" type="submit" id="go">Build package · 生成提交包</button>
+        <div class="status" id="status"></div>
+      </div>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>运行说明 <small>Notes</small></h2>
+      <ul class="tight">
+        <li>table2asn：{% if t2a_configured %}<span class="badge ok">已配置</span>{% else %}<span class="badge mid">未配置</span> 只生成 fsa/tbl/sbt/cmt，不生成 .sqn{% endif %}</li>
+        <li>引擎默认走仓库内 <code>vendor_suvtk</code>（comments → table2asn，进程内）；导入/执行失败自动回落直连 table2asn。</li>
+        <li>BankIt 可直接上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>。</li>
+        <li>metadata 缺 row 时用占位 organism，提交前必须替换。</li>
+        <li>下载整包后请先看 <code>README.txt</code> 与 <code>package.json</code> 的 warnings。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>GenBank → .tbl <small>gbk2tbl</small></h2>
+      <p class="hint">上传 .gbk / .gb / .gbf，进程内调用 vendor_suvtk.gbk2tbl，
+        直接下载 Sequin feature table；响应头 <code>X-Gbk2tbl-Stats</code> 带解析摘要。</p>
+      <form id="gbk-form" enctype="multipart/form-data">
+        <label>GenBank file <span class="en">/ .gbk .gb .gbf</span></label>
+        <input type="file" name="gbk_upload" accept=".gbk,.gb,.gbf,.genbank" required>
+        <label>最小 contig 长度 <span class="en">/ mincontigsize</span></label>
+        <input type="text" name="mincontigsize" value="0" inputmode="numeric"
+               placeholder="0 = 保留全部">
+        <button class="primary" type="submit" id="gbk-go">转换并下载 .tbl</button>
+        <div class="status" id="gbk-status"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>最近提交包 <small>Recent packages</small></h2>
+      {% if recent %}
+      <table>
+        <tr><th>Package</th><th>Created</th><th>table2asn</th></tr>
+        {% for r in recent %}
+        <tr>
+          <td><a href="{{ u('package_page', pkg_id=r.package_id) }}" class="mono">{{ r.package_id }}</a><br>
+              <span class="hint">{{ r.project_name or '—' }} · {{ r.sequences }} seq</span></td>
+          <td class="mono">{{ r.created }}</td>
+          <td>{% if r.table2asn == 'ok' %}<span class="badge ok">ok</span>
+              {% elif r.table2asn == 'not_configured' %}<span class="badge mid">skipped</span>
+              {% else %}<span class="badge bad">{{ r.table2asn }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <p class="hint">还没有提交包。</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+<p class="foot">28.ncbi_submission · ncbisub :8170 · 输出 packages/&lt;pkg_id&gt;/</p>
+</div>
+
+<script>
+(function () {
+  const form = document.getElementById('build-form');
+  const statusBox = document.getElementById('status');
+  const btn = document.getElementById('go');
+  const apiUrl = "{{ u('api_build') }}";
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    statusBox.className = 'status show';
+    statusBox.textContent = 'Building… 正在生成提交包';
+    btn.disabled = true;
+    try {
+      const fd = new FormData(form);
+      const res = await fetch(apiUrl, { method: 'POST', body: fd });
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = { error: 'HTTP ' + res.status }; }
+      if (!res.ok) {
+        statusBox.className = 'status show bad';
+        statusBox.innerHTML = '<b>失败 / Build failed</b><br>' + esc(data.error || ('HTTP ' + res.status));
+        return;
+      }
+      const val = data.val || {};
+      let html = '<b>已生成 / Package ready</b><br>' +
+        'package: <a class="mono" href="' + esc(data.package_url) + '">' + esc(data.package_id) + '</a><br>' +
+        'table2asn: <span class="badge ' +
+          (data.table2asn === 'ok' ? 'ok' : (data.table2asn === 'not_configured' ? 'mid' : 'bad')) +
+          '">' + esc(data.table2asn) + '</span><br>' +
+        'files: ' + (data.files || []).length +
+        ' · val errors: ' + ((val.errors || []).length) +
+        ' · warnings: ' + ((data.warnings || []).length) +
+        '<br><a href="' + esc(data.package_url) + '">查看文件与下载 →</a>';
+      statusBox.className = 'status show ok';
+      statusBox.innerHTML = html;
+    } catch (err) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请求失败: ' + err;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+
+(function () {
+  const form = document.getElementById('gbk-form');
+  if (!form) return;
+  const statusBox = document.getElementById('gbk-status');
+  const btn = document.getElementById('gbk-go');
+  const apiUrl = "{{ u('api_gbk2tbl') }}";
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    statusBox.className = 'status show';
+    statusBox.textContent = 'Converting… 正在解析 GenBank';
+    btn.disabled = true;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
+      if (!res.ok) {
+        let data = {};
+        try { data = await res.json(); } catch (e) { data = {}; }
+        statusBox.className = 'status show bad';
+        statusBox.innerHTML = '<b>失败 / gbk2tbl failed</b><br>' +
+          esc(data.error || ('HTTP ' + res.status));
+        return;
+      }
+      const blob = await res.blob();
+      let stats = {};
+      try {
+        stats = JSON.parse(res.headers.get('X-Gbk2tbl-Stats') || '{}');
+      } catch (e) { stats = {}; }
+      let name = stats.tbl_name || 'featuretable.tbl';
+      const cd = res.headers.get('Content-Disposition') || '';
+      const m = /filename=\"?([^\";]+)\"?/i.exec(cd);
+      if (m && m[1]) name = m[1];
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      statusBox.className = 'status show ok';
+      statusBox.innerHTML = '<b>已生成 / .tbl ready</b><br>' +
+        'file: <span class="mono">' + esc(name) + '</span><br>' +
+        'records: ' + (stats.records_total != null ? stats.records_total : '?') +
+        ' · contigs: ' + (stats.contigs_written != null ? stats.contigs_written : '?') +
+        ' · CDS: ' + (stats.cds != null ? stats.cds : '?');
+    } catch (err) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请求失败: ' + err;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2282 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""build_submission.py -- NCBI GenBank submission package generator.
+
+纯标准库（不依赖 Flask）。所有写出函数都是纯函数：输入数据结构，返回文本
+（以及一组 warning 字符串），由 :func:`build_package` 负责落盘。
+
+包内产物（packages/<pkg_id>/）::
+
+    sequences.fsa         FASTA + defline source qualifiers（organism/mol_type/...）
+    featuretable.tbl      5 列表格（>Feature seqid；负链 start>end）
+    template.sbt          ASN.1 Submit-block 模板
+    source.src            序列清单 + organism 摘要（给人看）
+    comments.cmt          MIUVIG 结构化注释（行级 collection_date/geo_loc_name/lat_lon）
+    bankit_metadata.tsv   BankIt 网页表单可粘贴的元数据表
+    <prefix>.sqn          可选：table2asn 产出的 ASN.1
+    <prefix>.val          可选：table2asn 校验输出
+    package.json          清单（文件、val、warnings、状态）
+    README.txt            提交指引
+
+契约说明
+--------
+* 5 列 .tbl 规则与 ``24.orf_annotation/cds_to_tbl.py`` 顶部 docstring 一致：
+  负链用 ``start > end``（不是 ``complement(...)``）；multi-span 在 v1 里按
+  单 span 写并记 warning（5 列 join 在 table2asn 的 5 列读取器里不可靠）。
+* ``comments.cmt`` 的 StructuredCommentPrefix 使用 NCBI 实际注册的
+  ``MIUVIG:5.0-Data``（真实 GenBank 记录 OP880254 与本地 table2asn 实测均
+  接受；契约里写的 "##MIUVIG-1.0" 指同一个结构化注释块，但 1.0 不是 NCBI
+  当前注册名，写成 5.0 才能被 GenBank 正常处理）。
+* table2asn 的 ``-l`` 在参考 Windows 构建里是 "linkage evidence"，不是日期。
+  本模块**不再传 ``-l``**，也不做自动重试。
+* 引擎默认进程内调用仓库内 ``vendor_suvtk``（comments → table2asn）；vendor
+  导入失败或执行失败时回落直连 table2asn。实际使用的引擎记录在
+  ``package.json`` 的 ``engine`` 字段（``suvtk-vendor`` / ``table2asn``）。
+* ``SUVTK_BIN`` 已弃用（旧 suvtk CLI 子进程路径删除）；保留参数仅为兼容旧
+  调用方，设置后会被忽略并记 warning。
+
+用法（库）::
+
+    import build_submission as bs
+    result = bs.build_package({
+        "genomes": {"contig1": "ACGT..."},
+        "meta_rows": [{"sequence_name": "contig1", "organism": "Tomato ..."}],
+        "cds_rows": [{"genome": "contig1", "start": 1, "end": 300,
+                       "strand": "+", "product": "coat protein"}],
+        "genome_type": "RNA",
+        "project_name": "My virome",
+        "t2a_bin": "D:/.../table2asn.exe",
+    })
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import os
+import re
+import secrets
+import subprocess
+import time
+import unicodedata
+
+__all__ = [
+    "BuildError",
+    "sanitize_seqid",
+    "parse_fasta",
+    "parse_tsv_text",
+    "load_metadata_tsv",
+    "parse_metadata_text",
+    "orfs_to_cds_rows",
+    "tbl_stats",
+    "write_fsa",
+    "write_tbl",
+    "write_sbt",
+    "write_cmt",
+    "make_bankit_table",
+    "write_source_src",
+    "run_table2asn",
+    "parse_val",
+    "build_package",
+    "parse_fsa_deflines",
+    "parse_source_src",
+    "parse_edit_table",
+    "rows_from_package",
+    "package_file_level",
+    "check_edits_completeness",
+    "apply_edits",
+    "pre_submit_checklist",
+    "run_generation_engine",
+    "MIUVIG_PACKAGE",
+]
+
+#: NCBI 当前注册的 MIUVIG 结构化注释包名（真实记录 OP880254 实测）。
+MIUVIG_PACKAGE = "MIUVIG:5.0-Data"
+
+DEFAULT_TRANSL_TABLE = 11
+DEFAULT_GENOME_TYPE = "RNA"
+
+#: genome_type -> GenBank mol_type
+MOL_TYPE = {"RNA": "genomic RNA", "DNA": "genomic DNA"}
+
+REQUIRED_META_COLS = ("sequence_name", "organism")
+OPTIONAL_META_COLS = (
+    "isolate", "strain", "mol_type", "host", "collection_date", "country",
+    "geo_loc_name", "lat_lon", "note",
+    # 提交加分项 / suvtk source.src 需要的列（缺省为空）
+    "bio_project", "bio_sample", "sra", "segment", "metagenomic",
+    "metagenome_source",
+)
+
+#: 编辑/回读时保留的逐序列字段（顺序即编辑页列顺序）
+SEQUENCE_FIELDS = (
+    "sequence_name", "organism", "isolate", "strain", "mol_type", "host",
+    "collection_date", "country", "geo_loc_name", "lat_lon", "note",
+    "bio_project", "bio_sample", "sra", "segment", "metagenomic",
+    "metagenome_source",
+)
+
+#: suvtk table2asn 需要的 source.src 列（与 MMPV-RNA 模板一致）
+SUVTK_SRC_COLUMNS = (
+    "Sequence_ID", "Organism", "Isolate", "Collection_date", "geo_loc_name",
+    "Lat_Lon", "Bioproject", "Biosample", "SRA", "Segment", "Metagenomic",
+    "Metagenome_source", "Host",
+)
+
+#: 提交前核对：明确的占位符（大小写不敏感）
+PLACEHOLDER_RE = re.compile(
+    r"(?i)(?:\bplaceholder\b|\btodo\b|占位|xxxx|"
+    r"submitter\s+name|submitter@example\.org|"
+    r"institute\s*/\s*university|plant\s+virus\s+genome\s+submission)")
+
+#: MIUVIG 文件级字段（顺序即 comments.cmt 列顺序；StructuredCommentPrefix 除外）
+CMT_FILE_FIELDS = (
+    "source_uvig", "assembly_software", "vir_ident_software",
+    "pred_genome_type", "pred_genome_struc", "detec_type", "assembly_qual",
+    "number_contig", "compl_score", "compl_software", "feat_pred", "ref_db",
+    "sim_search_meth", "size_frac", "virus_enrich_appr", "nucl_acid_ext",
+    "wga_amp_appr", "env_broad_scale", "env_local_scale", "env_medium",
+    "investigation_type", "project_name", "seq_meth", "samp_taxon_id",
+)
+CMT_ROW_FIELDS = ("collection_date", "geo_loc_name", "lat_lon")
+#: 需要 `软件;版本;参数` 三段格式的字段
+CMT_TRIPLET_FIELDS = (
+    "assembly_software", "vir_ident_software", "feat_pred", "sim_search_meth",
+)
+
+CMT_DEFAULTS = {
+    "source_uvig": "metatranscriptome (not viral targeted)",
+    "assembly_software": "not_provided;not_provided;not_provided",
+    "vir_ident_software": "not_provided;not_provided;not_provided",
+    "pred_genome_struc": "non-segmented",
+    "detec_type": "independent sequence (UViG)",
+    "assembly_qual": "Genome fragment(s)",
+    "number_contig": "1",
+    "compl_score": "",
+    "compl_software": "",
+    "feat_pred": "orf_finder;not_provided;default parameters",
+    "ref_db": "RefSeq viral",
+    "sim_search_meth": "DIAMOND;not_provided;default parameters",
+    "size_frac": "",
+    "virus_enrich_appr": "none",
+    "nucl_acid_ext": "none",
+    "wga_amp_appr": "none",
+    "env_broad_scale": "host-associated",
+    "env_local_scale": "plant tissue",
+    "env_medium": "plant tissue",
+    "investigation_type": "miuvig",
+    "project_name": "plant virus genome submission",
+    "seq_meth": "not_provided",
+    "samp_taxon_id": "plant metagenome [NCBITaxon:1297885]",
+}
+
+
+class BuildError(Exception):
+    """用户输入/上游接口错误（API 映射为 HTTP 400）。"""
+
+
+# ---------------------------------------------------------------------------
+# 基础工具
+# ---------------------------------------------------------------------------
+def sanitize_seqid(name: str) -> str:
+    """与 24.orf_annotation/cds_to_tbl.py::sanitize() 完全一致。
+
+    ``| / \\`` 与空白 -> ``_``；只保留 ``A-Za-z0-9._-``；连续下划线合并；
+    首尾下划线去掉；空名回退 ``genome``。
+    """
+    s = re.sub(r"[|/\\\s]+", "_", str(name or "").strip().lstrip(">"))
+    s = re.sub(r"[^A-Za-z0-9._-]", "_", s)
+    return re.sub(r"_+", "_", s).strip("_") or "genome"
+
+
+def _clean(value) -> str:
+    """单行文本：去 tab/换行，压空白，去首尾。"""
+    return re.sub(r"\s+", " ", str(value if value is not None else "")).strip()
+
+
+def _qual(value) -> str:
+    """FASTA defline qualifier 值：不允许 ``]`` / 换行。"""
+    return _clean(value).replace("[", "(").replace("]", ")")
+
+
+def _ascii(value) -> str:
+    """ASN.1 / 结构化注释用：去掉非 ASCII（NCBI 解析器会 reject）。
+
+    中文姓名/单位无法可靠转写，调用方应给警告并提示改用拼音/英文。
+    """
+    s = _clean(value)
+    if not s:
+        return ""
+    out = unicodedata.normalize("NFKD", s).encode("ascii", "ignore")
+    return _clean(out.decode("ascii", "ignore"))
+
+
+def _uniq(items) -> list:
+    seen, out = set(), []
+    for item in items:
+        if item and item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def _normalise_genome_type(value) -> str:
+    v = _clean(value).upper() or DEFAULT_GENOME_TYPE
+    if v not in MOL_TYPE:
+        raise BuildError("genome_type 必须是 RNA 或 DNA，收到: %r" % value)
+    return v
+
+
+def _as_list(value) -> list:
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [_clean(v) for v in value if _clean(v)]
+    return [_clean(v) for v in re.split(r"[\n;]+", str(value)) if _clean(v)]
+
+
+def parse_fasta(text: str, source: str = "<text>") -> list:
+    """FASTA 文本 -> [(name, desc, seq), ...]；name 是首个空白前的 token。
+
+    序列只保留字母并转大写。标题前出现序列、空标题、重复标题都会报
+    :class:`BuildError`（带行号）。
+    """
+    records = []
+    name, desc, chunks, header_line = None, "", [], 0
+    seen = {}
+    for lineno, raw in enumerate(str(text or "").splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith(">"):
+            if name is not None:
+                records.append((name, desc, "".join(chunks)))
+            header = line[1:].strip()
+            parts = header.split(None, 1)
+            name = parts[0] if parts else ""
+            desc = parts[1] if len(parts) > 1 else ""
+            header_line = lineno
+            if not name:
+                raise BuildError("%s: FASTA 第 %d 行标题为空" % (source, lineno))
+            seen[name] = seen.get(name, 0) + 1
+            chunks = []
+        else:
+            if name is None:
+                raise BuildError(
+                    "%s: FASTA 第 %d 行序列出现在首个 '>' 标题之前"
+                    % (source, lineno))
+            seq = re.sub(r"[^A-Za-z]", "", line).upper()
+            if seq:
+                chunks.append(seq)
+    if name is not None:
+        records.append((name, desc, "".join(chunks)))
+    if not records:
+        raise BuildError("%s: FASTA 没有任何序列" % source)
+    dups = [n for n, c in seen.items() if c > 1]
+    if dups:
+        raise BuildError("%s: FASTA 标题重复（sanitize 前）: %s"
+                         % (source, ", ".join(dups)))
+    for n, _d, s in records:
+        if not s:
+            raise BuildError("%s: 序列 %s 为空" % (source, n))
+    return records
+
+
+def parse_tsv_text(text: str, source: str = "<tsv>"):
+    """TSV 文本 -> (header, rows)。短行补空；空行跳过；行号记录在 ``_line``。"""
+    lines = str(text or "").splitlines()
+    if not lines:
+        raise BuildError("%s: 空文件" % source)
+    header = lines[0].lstrip("\ufeff").split("\t")
+    header = [_clean(h) for h in header]
+    if not any(header):
+        raise BuildError("%s: 表头为空（第 1 行）" % source)
+    rows = []
+    for lineno, line in enumerate(lines[1:], 2):
+        if not line.strip():
+            continue
+        fields = line.split("\t")
+        if len(fields) < len(header):
+            fields += [""] * (len(header) - len(fields))
+        row = dict(zip(header, fields))
+        row["_line"] = lineno
+        rows.append(row)
+    return header, rows
+
+
+def parse_metadata_text(text: str, source: str = "<metadata>") -> tuple:
+    """metadata TSV -> (rows, warnings)。
+
+    必需列 ``sequence_name`` / ``organism``。缺列或某行缺 organism 时抛
+    :class:`BuildError`，消息带文件名与行号。每个 row 追加 ``seqid``。
+    """
+    header, raw_rows = parse_tsv_text(text, source)
+    missing = [c for c in REQUIRED_META_COLS if c not in header]
+    if missing:
+        raise BuildError(
+            "%s: metadata 缺少必需列 %s（表头第 1 行；必需列: %s）"
+            % (source, ", ".join(missing), ", ".join(REQUIRED_META_COLS)))
+
+    warnings = []
+    known = set(REQUIRED_META_COLS) | set(OPTIONAL_META_COLS)
+    ignored = [c for c in header if c and c not in known]
+    if ignored:
+        warnings.append("%s: 忽略未知列: %s" % (source, ", ".join(ignored)))
+
+    rows, seen = [], {}
+    for row in raw_rows:
+        lineno = row["_line"]
+        seq_name = _clean(row.get("sequence_name"))
+        organism = _clean(row.get("organism"))
+        if not seq_name:
+            warnings.append("%s: 第 %d 行 sequence_name 为空，已跳过"
+                            % (source, lineno))
+            continue
+        if not organism:
+            raise BuildError(
+                "%s: 第 %d 行缺少 organism（sequence_name=%r）"
+                % (source, lineno, seq_name))
+        seqid = sanitize_seqid(seq_name)
+        if seqid != seq_name:
+            warnings.append("%s: 第 %d 行 sequence_name %r sanitize 为 %r"
+                            % (source, lineno, seq_name, seqid))
+        if seqid in seen:
+            warnings.append("%s: 第 %d 行 sequence_name %r 重复（第 %d 行已用），"
+                            "保留首行" % (source, lineno, seq_name, seen[seqid]))
+            continue
+        seen[seqid] = lineno
+        out = {"sequence_name": seq_name, "organism": organism, "seqid": seqid,
+               "line_no": lineno}
+        for col in OPTIONAL_META_COLS:
+            out[col] = _clean(row.get(col))
+        rows.append(out)
+    if not rows:
+        raise BuildError("%s: metadata 没有有效数据行" % source)
+    return rows, warnings
+
+
+def load_metadata_tsv(path: str) -> tuple:
+    """读取 metadata TSV；返回 (rows, warnings)。错误消息带文件名与行号。"""
+    p = str(path)
+    try:
+        with open(p, "r", encoding="utf-8-sig", errors="replace") as fh:
+            text = fh.read()
+    except OSError as exc:
+        raise BuildError("无法读取 metadata 文件 %s: %s" % (p, exc)) from exc
+    return parse_metadata_text(text, source=os.path.basename(p) or p)
+
+
+def orfs_to_cds_rows(rows, source: str = "<orfs>") -> tuple:
+    """ORF 表行（19 列契约）-> write_tbl 需要的 CDS 行 + warnings。
+
+    认 ``genome`` / ``seqid`` / ``sequence_name`` 任一作为序列名；
+    product 取 ``canonical_function`` > ``product`` > ``verbatim``。
+    """
+    cds_rows, warnings = [], []
+    for i, row in enumerate(rows or [], start=2):
+        lineno = row.get("_line", i)
+        genome = (row.get("genome") or row.get("seqid")
+                  or row.get("sequence_name") or "")
+        seqid = sanitize_seqid(genome)
+        if not _clean(genome):
+            warnings.append("%s: 第 %s 行缺少 genome，已跳过" % (source, lineno))
+            continue
+        try:
+            start = int(str(row.get("start", "")).strip())
+            end = int(str(row.get("end", "")).strip())
+        except (TypeError, ValueError):
+            warnings.append("%s: 第 %s 行 start/end 不是整数，已跳过"
+                            % (source, lineno))
+            continue
+        if start == 0 or end == 0:
+            warnings.append("%s: 第 %s 行 start/end 为 0，已跳过"
+                            % (source, lineno))
+            continue
+        lo, hi = min(start, end), max(start, end)
+        strand_raw = _clean(row.get("strand", "+")).lower()
+        strand = "-" if (strand_raw.startswith("-") or "complement" in strand_raw
+                         or "minus" in strand_raw) else "+"
+        product = (row.get("canonical_function") or row.get("product")
+                   or row.get("verbatim") or "")
+        protein_id = _clean(row.get("protein_id") or row.get("orf_id") or "")
+        cds_rows.append({
+            "seqid": seqid,
+            "start": lo,
+            "end": hi,
+            "strand": strand,
+            "product": product,
+            "protein_id": protein_id,
+            "aa_len": row.get("aa_len") or row.get("length") or "",
+            "_line": lineno,
+        })
+    return cds_rows, warnings
+
+
+def tbl_stats(tbl_text: str) -> dict:
+    """5 列 .tbl -> {seqid: [n_cds, total_cds_len]}。
+
+    每个 CDS location 行计一个 feature；multi-span 的每个 span 分别计数
+    （与 cds_to_tbl --split-joins 的产物一致）。
+    """
+    stats = {}
+    seqid = None
+    for line in str(tbl_text or "").splitlines():
+        if line.startswith(">Feature "):
+            seqid = _clean(line[len(">Feature "):])
+            stats.setdefault(seqid, [0, 0])
+            continue
+        if seqid is None or not line or line.startswith("\t"):
+            continue
+        fields = line.split("\t")
+        if len(fields) < 3 or _clean(fields[2]).upper() != "CDS":
+            continue
+        try:
+            a = int(re.sub(r"[^0-9]", "", fields[0]) or 0)
+            b = int(re.sub(r"[^0-9]", "", fields[1]) or 0)
+        except ValueError:
+            continue
+        if a and b:
+            stats[seqid][0] += 1
+            stats[seqid][1] += abs(b - a) + 1
+    return stats
+
+
+def _mol_type(row: dict, genome_type: str) -> str:
+    raw = _clean(row.get("mol_type"))
+    low = raw.lower()
+    if low in ("rna", "viral rna", "genomic rna"):
+        return "genomic RNA"
+    if low in ("dna", "viral dna", "genomic dna"):
+        return "genomic DNA"
+    if raw:
+        return raw
+    return MOL_TYPE[genome_type]
+
+
+# ---------------------------------------------------------------------------
+# 写出函数（纯函数）
+# ---------------------------------------------------------------------------
+def write_fsa(genomes: dict, meta_rows: list, genome_type: str) -> tuple:
+    """FASTA 文本 + warnings。
+
+    defline::
+
+        >seqid [organism=..] [isolate=..] [strain=..] [mol_type=genomic RNA]
+               [host=..] [country=..] [collection_date=..] [note=..]
+
+    空值 qualifier 不写；序列 70 列换行。metadata 按 sanitize(sequence_name)
+    与 genomes 的 key 对齐。
+    """
+    genome_type = _normalise_genome_type(genome_type)
+    meta_by = {}
+    for row in meta_rows or []:
+        key = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        if key and key not in meta_by:
+            meta_by[key] = row
+    warnings = []
+    blocks = []
+    for raw_name, seq in (genomes or {}).items():
+        seqid = sanitize_seqid(raw_name)
+        row = meta_by.get(seqid, {})
+        organism = _qual(row.get("organism"))
+        if not organism:
+            organism = "unclassified virus"
+            warnings.append("序列 %s 没有 organism，defline 使用占位 'unclassified virus'"
+                            % seqid)
+        quals = [("organism", organism)]
+        for col in ("isolate", "strain"):
+            val = _qual(row.get(col))
+            if val:
+                quals.append((col, val))
+        quals.append(("mol_type", _qual(_mol_type(row, genome_type))))
+        for col in ("host", "country", "collection_date", "note"):
+            raw = row.get(col)
+            if col == "country" and not _clean(raw):
+                raw = row.get("geo_loc_name")  # GenBank 用 country 承载地点
+            val = _qual(raw)
+            if val:
+                quals.append((col, val))
+        defline = ">" + seqid + "".join(" [%s=%s]" % (k, v) for k, v in quals)
+        body = (seq or "").strip().upper()
+        if not body:
+            warnings.append("序列 %s 为空，已跳过" % seqid)
+            continue
+        lines = [defline]
+        lines.extend(body[i:i + 70] for i in range(0, len(body), 70))
+        blocks.append("\n".join(lines))
+    return "\n".join(blocks) + "\n", warnings
+
+
+def write_tbl(cds_rows: list, transl_table: int = DEFAULT_TRANSL_TABLE) -> tuple:
+    """5 列 feature table 文本 + warnings。
+
+    规则（cds_to_tbl.py docstring）::
+
+        >Feature seqid
+        <start>\\t<end>\\tCDS
+        \\t\\t\\tproduct\\t<name>
+        \\t\\t\\tprotein_id\\t<id>
+        \\t\\t\\ttransl_table\\t<11>
+
+    负链写 ``start > end``。v1 只支持单 span：若行里带多段 ``spans``，按
+    min..max 单段写出并记 warning。
+    """
+    warnings = []
+    groups, order = {}, []
+    for row in cds_rows or []:
+        seqid = sanitize_seqid(row.get("seqid") or row.get("genome")
+                               or row.get("sequence_name"))
+        if seqid not in groups:
+            groups[seqid] = []
+            order.append(seqid)
+        groups[seqid].append(row)
+
+    used_pids = set()
+    out = []
+    for seqid in order:
+        # 没有有效 feature 的序列不写 >Feature 头
+        rows = groups[seqid]
+        written = 0
+        header_written = False
+        for row in rows:
+            try:
+                start = int(row.get("start"))
+                end = int(row.get("end"))
+            except (TypeError, ValueError):
+                warnings.append("序列 %s: 跳过非法坐标 start=%r end=%r"
+                                % (seqid, row.get("start"), row.get("end")))
+                continue
+            span_list = row.get("spans") or []
+            if isinstance(span_list, (list, tuple)) and len(span_list) > 1:
+                nums = []
+                for span in span_list:
+                    if isinstance(span, (list, tuple)) and len(span) >= 2:
+                        nums.extend([int(span[0]), int(span[1])])
+                if nums:
+                    start, end = min(nums), max(nums)
+                warnings.append(
+                    "序列 %s: multi-span CDS %s 在 v1 按单 span %d..%d 写出"
+                    % (seqid, row.get("protein_id") or row.get("product") or "",
+                       start, end))
+            lo, hi = min(start, end), max(start, end)
+            if lo <= 0:
+                warnings.append("序列 %s: 坐标 %d..%d 非法（1-based），已跳过"
+                                % (seqid, start, end))
+                continue
+            if not header_written:
+                out.append(">Feature %s" % seqid)
+                header_written = True
+            strand = _clean(row.get("strand", "+"))
+            minus = strand.startswith("-") or "complement" in strand.lower()
+            out.append("%d\t%d\tCDS" % ((hi, lo) if minus else (lo, hi)))
+            product = _clean(row.get("product") or
+                             row.get("canonical_function") or
+                             "hypothetical protein")
+            product = product.replace("\t", " ")[:240] or "hypothetical protein"
+            out.append("\t\t\tproduct\t%s" % product)
+            pid = re.sub(r"[^A-Za-z0-9._-]", "_",
+                         _clean(row.get("protein_id") or ""))
+            if pid:
+                base, n = pid, 2
+                while pid in used_pids:
+                    pid = "%s_%d" % (base, n)
+                    n += 1
+                used_pids.add(pid)
+                out.append("\t\t\tprotein_id\t%s" % pid)
+            out.append("\t\t\ttransl_table\t%d" % int(transl_table))
+            written += 1
+    return "\n".join(out) + ("\n" if out else ""), _uniq(warnings)
+
+
+def _author_placeholder(i: int) -> str:
+    """纯字母作者占位（NCBI 不接受数字/中文作为姓氏字符）。"""
+    letters, n = "", max(1, int(i))
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        letters = chr(65 + r) + letters
+    return "Author" + letters
+
+
+def _person(name: str) -> tuple:
+    """'Doe, Jane A' / 'Jane A Doe' / '张三' -> (last, first, middle)。"""
+    name = _clean(name)
+    if not name:
+        return "", "", ""
+    if "," in name:
+        last, rest = name.split(",", 1)
+        toks = rest.split()
+        return last.strip(), (toks[0] if toks else ""), " ".join(toks[1:])
+    toks = name.split()
+    if len(toks) >= 2:
+        return toks[-1], toks[0], " ".join(toks[1:-1])
+    return name, "", ""
+
+
+def _authors_list(value) -> list:
+    """逗号/换行/分号分隔的作者列表。"""
+    if isinstance(value, (list, tuple)):
+        return [_clean(v) for v in value if _clean(v)]
+    text = str(value or "")
+    parts = [p for p in re.split(r"[\n;]+", text) if _clean(p)]
+    if len(parts) <= 1:
+        parts = [p for p in text.split(",") if _clean(p)]
+    return [_clean(p) for p in parts]
+
+
+def write_sbt(fields: dict) -> tuple:
+    """template.sbt（ASN.1 Submit-block）+ warnings。
+
+    ``fields``: project_name, submitter_name, submitter_email, affiliation,
+    authors（list 或逗号/换行分隔字符串）。缺省值用中性占位并在文件头
+    用 ASN.1 ``--`` 注释提醒替换（table2asn 实测接受 ``--`` 注释）。
+    """
+    fields = dict(fields or {})
+    warnings = []
+    # NCBI 的 ASN.1 文本解析器只接受 ASCII；中文姓名/单位必须转写或替换。
+    for key in ("submitter_name", "submitter_email", "affiliation",
+                "project_name"):
+        raw = _clean(fields.get(key))
+        ascii_val = _ascii(raw)
+        if raw and ascii_val != raw:
+            warnings.append(
+                "template.sbt 的 %s 含非 ASCII 字符，已按 NCBI ASN.1 要求移除: "
+                "%r -> %r（请改成拼音/英文）" % (key, raw, ascii_val))
+        fields[key] = ascii_val
+    authors = []
+    for i, raw_author in enumerate(_authors_list(fields.get("authors")), 1):
+        ascii_author = _ascii(raw_author)
+        if raw_author and ascii_author != raw_author:
+            warnings.append(
+                "template.sbt 作者 %r 含非 ASCII 字符，已处理为 %r"
+                % (raw_author, ascii_author))
+        if not ascii_author:
+            ascii_author = _author_placeholder(i)
+            warnings.append("template.sbt 作者 %r 没有可用 ASCII 形式，"
+                            "已替换为 %r" % (raw_author, ascii_author))
+        authors.append(ascii_author)
+
+    placeholder = {
+        "submitter_name": "Submitter Name",
+        "submitter_email": "submitter@example.org",
+        "affiliation": "Institute / University",
+        "project_name": "Plant virus genome submission",
+    }
+    for key, default in placeholder.items():
+        if not _clean(fields.get(key)):
+            fields[key] = default
+            warnings.append("template.sbt 的 %s 使用了中性占位 %r，提交前必须替换"
+                            % (key, default))
+    if not authors:
+        authors = [_clean(fields["submitter_name"])]
+        warnings.append("template.sbt 未提供 authors，使用 submitter_name 作为作者")
+
+    def esc(s):
+        return _clean(s).replace('"', "'")
+
+    def nm_fields(a, d):
+        last, first, middle = _person(a)
+        return (
+            '%slast "%s",\n' % (d, esc(last)) +
+            '%sfirst "%s",\n' % (d, esc(first)) +
+            '%smiddle "%s",\n' % (d, esc(middle)) +
+            '%sinitials "",\n' % d +
+            '%ssuffix "",\n' % d +
+            '%stitle ""' % d)
+
+    def entry(a, indent):
+        inner = indent + "  "
+        return (indent + "{\n" + inner + "name name {\n"
+                + nm_fields(a, inner + "  ") + "\n" + inner + "}\n"
+                + indent + "}")
+
+    contact = authors[0]
+    affil = (
+        "      affil std {\n"
+        '        affil "%s",\n'
+        '        div "",\n'
+        '        city "",\n'
+        '        sub "",\n'
+        '        country "Unknown",\n'
+        '        street "",\n'
+        '        email "%s",\n'
+        '        postal-code ""\n'
+        "      }" % (esc(fields["affiliation"]), esc(fields["submitter_email"])))
+    title = esc(fields["project_name"])
+
+    template = (
+        "-- Generated by ncbisub (28.ncbi_submission).\n"
+        "-- REVISE BEFORE SUBMISSION: replace placeholder name/email/affiliation/authors.\n"
+        "Submit-block ::= {\n"
+        "  contact {\n"
+        "    contact {\n"
+        "      name name {\n"
+        + nm_fields(contact, "        ") + "\n"
+        "      },\n"
+        + affil + "\n"
+        "    }\n"
+        "  },\n"
+        "  cit {\n"
+        "    authors {\n"
+        "      names std {\n"
+        + ",\n".join(entry(a, "        ") for a in authors) + "\n"
+        "      },\n"
+        + affil + "\n"
+        "    }\n"
+        "  },\n"
+        "  subtype new\n"
+        "}\n"
+        "Seqdesc ::= pub {\n"
+        "  pub {\n"
+        "    gen {\n"
+        '      cit "unpublished",\n'
+        "      authors {\n"
+        "        names std {\n"
+        + ",\n".join(entry(a, "          ") for a in authors) + "\n"
+        "        }\n"
+        "      },\n"
+        '      title "%s"\n' % title +
+        "    }\n"
+        "  }\n"
+        "}\n"
+        "Seqdesc ::= user {\n"
+        '  type str "Submission",\n'
+        "  data {\n"
+        "    {\n"
+        '      label str "AdditionalComment",\n'
+        '      data str "ALT EMAIL:%s"\n' % esc(fields["submitter_email"]) +
+        "    }\n"
+        "  }\n"
+        "}\n"
+        "Seqdesc ::= user {\n"
+        '  type str "Submission",\n'
+        "  data {\n"
+        "    {\n"
+        '      label str "AdditionalComment",\n'
+        '      data str "Submission Title:%s"\n' % title +
+        "    }\n"
+        "  }\n"
+        "}\n")
+    if template.count("{") != template.count("}"):
+        raise BuildError("template.sbt 括号不配平（内部错误）")
+    return template, _uniq(warnings)
+
+
+def _triplet(value, default_version="not_provided",
+             default_params="default parameters") -> str:
+    """把 ``软件;版本;参数`` 补成恰好三段（多余分号折叠进参数）。"""
+    parts = [p.strip() for p in str(value or "").split(";")]
+    if len(parts) == 1:
+        parts = [parts[0], default_version, default_params]
+    elif len(parts) == 2:
+        parts.append(default_params)
+    elif len(parts) > 3:
+        parts = [parts[0], parts[1], ";".join(parts[2:])]
+    return ";".join(p if p else "not_provided" for p in parts[:3])
+
+
+def _cmt_values(file_level: dict = None) -> tuple:
+    """把 file_level 归一到 MIUVIG 字段字典；返回 (values, warnings)。"""
+    file_level = dict(file_level or {})
+    warnings = []
+
+    values = dict(CMT_DEFAULTS)
+    # 便捷键 -> MIUVIG 字段
+    seq_meth = (file_level.get("seq_meth")
+                or file_level.get("sequencing_technology"))
+    if seq_meth:
+        values["seq_meth"] = _clean(seq_meth)
+    else:
+        warnings.append("comments.cmt 的 seq_meth 未提供，使用占位 'not_provided'")
+    if file_level.get("assembly_software"):
+        values["assembly_software"] = _clean(file_level["assembly_software"])
+    elif file_level.get("assembly_method"):
+        method = _clean(file_level["assembly_method"])
+        version = _clean(file_level.get("assembly_version"))
+        params = _clean(file_level.get("assembly_parameters")
+                        or file_level.get("assembly_params"))
+        values["assembly_software"] = _triplet(
+            ";".join([method, version or "not_provided",
+                      params or "default parameters"]))
+    if file_level.get("vir_ident_software"):
+        values["vir_ident_software"] = _clean(file_level["vir_ident_software"])
+    if file_level.get("feat_pred"):
+        values["feat_pred"] = _clean(file_level["feat_pred"])
+    if file_level.get("sim_search_meth"):
+        values["sim_search_meth"] = _clean(file_level["sim_search_meth"])
+    if file_level.get("ref_db"):
+        values["ref_db"] = _clean(file_level["ref_db"])
+    if file_level.get("project_name"):
+        values["project_name"] = _clean(file_level["project_name"])
+    else:
+        warnings.append("comments.cmt 的 project_name 未提供，使用占位")
+    if file_level.get("samp_taxon_id"):
+        values["samp_taxon_id"] = _clean(file_level["samp_taxon_id"])
+    if file_level.get("investigation_type"):
+        values["investigation_type"] = _clean(file_level["investigation_type"])
+    for key in CMT_FILE_FIELDS:
+        if key in file_level and _clean(file_level.get(key)):
+            values[key] = _clean(file_level[key])
+
+    genome_type = _normalise_genome_type(
+        file_level.get("genome_type") or DEFAULT_GENOME_TYPE)
+    if not file_level.get("pred_genome_type"):
+        values["pred_genome_type"] = genome_type
+    else:
+        values["pred_genome_type"] = _clean(file_level["pred_genome_type"])
+
+    for key in CMT_TRIPLET_FIELDS:
+        raw = values.get(key, "")
+        fixed = _triplet(raw)
+        if fixed != raw:
+            warnings.append("comments.cmt 的 %s 补齐为三段格式: %s"
+                            % (key, fixed))
+        values[key] = fixed
+    return values, warnings
+
+
+def write_cmt(meta_rows: list, file_level: dict = None) -> tuple:
+    """comments.cmt（MIUVIG 结构化注释）+ warnings。
+
+    行级字段: collection_date / geo_loc_name / lat_lon；
+    文件级软件字段统一为 ``软件;版本;参数`` 三段。
+    ``file_level`` 可直接给 MIUVIG 字段，也可给
+    ``sequencing_technology`` / ``assembly_method`` / ``assembly_version`` /
+    ``assembly_parameters`` 这类便捷键。
+    """
+    file_level = dict(file_level or {})
+    values, warnings = _cmt_values(file_level)
+    prefix = (_clean(file_level.get("structured_comment_prefix"))
+              or MIUVIG_PACKAGE)
+    columns = ["Sequence_ID", "StructuredCommentPrefix"]
+    columns += list(CMT_FILE_FIELDS) + list(CMT_ROW_FIELDS)
+    lines = ["\t".join(columns)]
+    known = set(CMT_FILE_FIELDS) | set(CMT_ROW_FIELDS)
+    dropped = []
+    for row in meta_rows or []:
+        seqid = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        cells = [seqid, prefix]
+        for key in CMT_FILE_FIELDS:
+            raw = _clean(values.get(key))
+            val = _ascii(raw)
+            if raw != val:
+                dropped.append("%s=%r" % (key, raw))
+            cells.append(val)
+        for key in CMT_ROW_FIELDS:
+            raw = _clean(row.get(key))
+            val = _ascii(raw)
+            if raw != val:
+                dropped.append("%s=%r" % (key, raw))
+            cells.append(val)
+        lines.append("\t".join(cells))
+    if dropped:
+        warnings.append("comments.cmt 含非 ASCII 字符（table2asn 只接受 ASCII），"
+                        "已移除: %s" % "; ".join(sorted(set(dropped))))
+    ignored = [k for k in file_level if k not in known and k not in (
+        "sequencing_technology", "assembly_method", "assembly_version",
+        "assembly_parameters", "assembly_params", "genome_type",
+        "structured_comment_prefix")]
+    if ignored:
+        warnings.append("comments.cmt 忽略未映射的 file_level 键: %s"
+                        % ", ".join(sorted(ignored)))
+    return "\n".join(lines) + "\n", _uniq(warnings)
+
+
+def make_bankit_table(meta_rows: list, cds_stats: dict) -> str:
+    """BankIt 元数据表（列名固定）。"""
+    cds_stats = cds_stats or {}
+    header = ["Sequence ID", "Organism", "Molecule", "Isolate", "Strain",
+              "Host", "Collection Date", "Country", "Geo Location",
+              "Lat-Lon", "Note", "CDS Count", "Total CDS Length"]
+    lines = ["\t".join(header)]
+    for row in meta_rows or []:
+        seqid = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        n_cds, total = cds_stats.get(seqid, (0, 0))
+        lines.append("\t".join([
+            _clean(seqid), _clean(row.get("organism")),
+            _clean(row.get("mol_type")), _clean(row.get("isolate")),
+            _clean(row.get("strain")), _clean(row.get("host")),
+            _clean(row.get("collection_date")), _clean(row.get("country")),
+            _clean(row.get("geo_loc_name")), _clean(row.get("lat_lon")),
+            _clean(row.get("note")), str(n_cds), str(total),
+        ]))
+    return "\n".join(lines) + "\n"
+
+
+def write_source_src(meta_rows: list, genomes: dict) -> str:
+    """source.src：序列清单 + organism 摘要（给人看，不是 NCBI 输入）。"""
+    header = ["Sequence_ID", "Organism", "Isolate", "Strain", "Length_nt",
+              "Mol_type", "Collection_date", "Country", "geo_loc_name",
+              "Lat_Lon", "Host", "Note"]
+    lines = ["\t".join(header)]
+    lengths = {sanitize_seqid(k): len(v or "") for k, v in (genomes or {}).items()}
+    for row in meta_rows or []:
+        seqid = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        lines.append("\t".join([
+            _clean(seqid), _clean(row.get("organism")),
+            _clean(row.get("isolate")), _clean(row.get("strain")),
+            str(lengths.get(seqid, 0)), _clean(row.get("mol_type")),
+            _clean(row.get("collection_date")), _clean(row.get("country")),
+            _clean(row.get("geo_loc_name")), _clean(row.get("lat_lon")),
+            _clean(row.get("host")), _clean(row.get("note")),
+        ]))
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# table2asn
+# ---------------------------------------------------------------------------
+def _resolve_t2a(t2a_bin) -> tuple:
+    """返回 (可执行文件, 目录) 或 (None, None)。"""
+    if not t2a_bin:
+        return None, None
+    p = str(t2a_bin).strip().strip('"')
+    if os.path.isdir(p):
+        for name in ("table2asn.exe", "table2asn", "linux64.table2asn"):
+            cand = os.path.join(p, name)
+            if os.path.isfile(cand):
+                return cand, os.path.dirname(os.path.abspath(cand))
+        return None, None
+    if os.path.isfile(p):
+        return p, os.path.dirname(os.path.abspath(p))
+    return None, None
+
+
+def run_table2asn(pkg_dir: str, t2a_bin: str, date_str: str = None) -> tuple:
+    """在 pkg_dir 上跑 table2asn（直连，不传 ``-l``）。
+
+    cwd 固定为 table2asn 所在目录（Windows 构建依赖同目录 DLL）。
+    ``date_str`` 仅为向后兼容保留，不再使用：参考构建的 ``-l`` 是 linkage
+    evidence 而不是日期，本模块直接不传该参数、也不自动重试。
+    存在 ``comments.cmt`` 时用 ``-w`` 一并提交（MIUVIG 结构化注释）。
+    返回 (rc, 输出尾部, val 路径或 None)。
+    """
+    t2a, bindir = _resolve_t2a(t2a_bin)
+    if not t2a:
+        raise BuildError("table2asn 不存在: %r" % (t2a_bin,))
+    pkg_dir = os.path.abspath(pkg_dir)
+    prefix = os.path.basename(pkg_dir.rstrip("\\/")) or "submission"
+    sqn = os.path.join(pkg_dir, prefix + ".sqn")
+    val = os.path.join(pkg_dir, prefix + ".val")
+    for stale in (sqn, val):
+        try:
+            if os.path.isfile(stale):
+                os.remove(stale)
+        except OSError:
+            pass
+
+    base_cmd = [
+        t2a,
+        "-t", os.path.join(pkg_dir, "template.sbt"),
+        "-i", os.path.join(pkg_dir, "sequences.fsa"),
+        "-f", os.path.join(pkg_dir, "featuretable.tbl"),
+        "-o", sqn,
+        "-V", "v",
+    ]
+    cmt = os.path.join(pkg_dir, "comments.cmt")
+    if os.path.isfile(cmt):
+        base_cmd += ["-w", cmt]
+    notes = []
+    # 多条序列的 FASTA 必须显式 -a s（FASTA set）；否则该 table2asn 返回 rc=2
+    # 并输出 "contains multiple sequences"，但 .sqn 仍会生成。
+    seq_count = 0
+    try:
+        with open(os.path.join(pkg_dir, "sequences.fsa"), "r",
+                  encoding="utf-8", errors="replace") as fh:
+            seq_count = sum(1 for line in fh if line.startswith(">"))
+    except OSError:
+        seq_count = 0
+    multi_flag = ["-a", "s"] if seq_count > 1 else []
+    if multi_flag:
+        notes.append("[ncbisub] sequences.fsa 有 %d 条序列，已加 '-a s'"
+                     "（FASTA set）；该 table2asn 对多条 FASTA 不加此参数"
+                     "会返回 rc=2。" % seq_count)
+
+    cmd = base_cmd + multi_flag
+    try:
+        proc = subprocess.run(cmd, cwd=bindir, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=600)
+        out = (proc.stdout or "") + (proc.stderr or "")
+        rc = proc.returncode
+    except (OSError, subprocess.SubprocessError) as exc:
+        return 1, "table2asn 启动失败: %s" % exc, None
+
+    tail = ("\n".join(notes) + "\n" + out).strip()
+    if len(tail) > 6000:
+        tail = tail[-6000:]
+    val_path = val if os.path.isfile(val) else None
+    return rc, tail, val_path
+
+
+def parse_val(val_path: str) -> dict:
+    """收集 .val 里的 ERROR / WARNING 行。"""
+    if not val_path or not os.path.isfile(val_path):
+        return {"errors": [], "warnings": []}
+    errors, warns = [], []
+    try:
+        with open(val_path, "r", encoding="utf-8", errors="replace") as fh:
+            for raw in fh:
+                line = raw.strip()
+                if not line:
+                    continue
+                m = re.match(r"^(Error|ERROR|Critical|CRITICAL|Fatal|FATAL)\b",
+                             line)
+                if m:
+                    errors.append(line)
+                    continue
+                if re.match(r"^(Warning|WARNING)\b", line):
+                    warns.append(line)
+    except OSError as exc:
+        return {"errors": ["无法读取 %s: %s" % (val_path, exc)], "warnings": []}
+    return {"errors": errors, "warnings": warns}
+
+
+# ---------------------------------------------------------------------------
+# 包回读 / 编辑 / 重建（特性 2）
+# ---------------------------------------------------------------------------
+_FSA_QUAL_RE = re.compile(r"\[([A-Za-z_][A-Za-z0-9_.-]*)=([^\]]*)\]")
+
+#: 包内逐序列字段在 defline 里的映射（country 是 defline 的写法）
+_DEFLINE_FIELDS = ("organism", "isolate", "strain", "mol_type", "host",
+                   "country", "collection_date", "note")
+
+
+def _read_text(path: str) -> str:
+    with open(path, "r", encoding="utf-8-sig", errors="replace") as fh:
+        return fh.read()
+
+
+def parse_fsa_deflines(path: str) -> dict:
+    """FASTA defline -> ``{seqid: {qualifier: value}}``。
+
+    解析 ``>seqid [k=v] [k=v]`` 语法；值可以包含空格（直到下一个 ``]``）。
+    无 qualifier 的序列返回空 dict。重复 seqid 保留最后一条。
+    """
+    out = {}
+    for line in _read_text(path).splitlines():
+        if not line.startswith(">"):
+            continue
+        header = line[1:].strip()
+        if not header:
+            continue
+        parts = header.split(None, 1)
+        seqid = parts[0]
+        desc = parts[1] if len(parts) > 1 else ""
+        quals = {}
+        for m in _FSA_QUAL_RE.finditer(desc):
+            quals[m.group(1)] = m.group(2).strip()
+        out[seqid] = quals
+    return out
+
+
+def parse_source_src(path: str) -> list:
+    """source.src（TSV）-> 行 dict 列表；短行补空，保留 ``_line``。"""
+    header, rows = parse_tsv_text(_read_text(path),
+                                   os.path.basename(str(path)) or str(path))
+    return rows
+
+
+def parse_edit_table(text: str, source: str = "<csv>") -> tuple:
+    """编辑上传的 CSV/TSV -> (rows, warnings)。
+
+    自动按首行是否含 tab 选择分隔符；表头兼容 metadata TSV 与 BankIt 列名
+    （``Sequence ID`` / ``Collection Date`` / ``Geo Location`` / ``Lat-Lon`` /
+    ``Molecule`` / ``Bioproject`` / ``Biosample`` 等）。
+    必需列 ``sequence_name``（或等价别名）。
+    """
+    lines = [ln for ln in str(text or "").splitlines() if ln.strip()]
+    if not lines:
+        raise BuildError("%s: 空文件" % source)
+    first = lines[0].lstrip("\ufeff")
+    delim = "\t" if "\t" in first else ","
+    reader = csv.reader(lines, delimiter=delim)
+    try:
+        header = next(reader)
+    except StopIteration:  # pragma: no cover - 上面已判空
+        raise BuildError("%s: 表头为空" % source)
+    header = [_clean(h) for h in header]
+    aliases = {
+        "sequence_name": "sequence_name", "sequence_id": "sequence_name",
+        "seqid": "sequence_name", "sequence": "sequence_name",
+        "organism": "organism", "isolate": "isolate", "strain": "strain",
+        "mol_type": "mol_type", "molecule": "mol_type",
+        "host": "host", "collection_date": "collection_date",
+        "collectiondate": "collection_date", "country": "country",
+        "geo_loc_name": "geo_loc_name", "geolocation": "geo_loc_name",
+        "geo_location": "geo_loc_name", "lat_lon": "lat_lon",
+        "latlon": "lat_lon", "note": "note",
+        "bio_project": "bio_project", "bioproject": "bio_project",
+        "bio_sample": "bio_sample", "biosample": "bio_sample",
+        "sra": "sra", "segment": "segment",
+        "metagenomic": "metagenomic",
+        "metagenome_source": "metagenome_source",
+    }
+    colmap = {}
+    for idx, name in enumerate(header):
+        key = re.sub(r"[\s\-]+", "_", name.strip().lower())
+        canon = aliases.get(key)
+        if canon and canon not in colmap:
+            colmap[canon] = idx
+    if "sequence_name" not in colmap:
+        raise BuildError(
+            "%s: 表头缺少 sequence_name / Sequence ID（实际表头: %s）"
+            % (source, ", ".join(h for h in header if h) or "(空)"))
+    warnings = []
+    unknown = [h for i, h in enumerate(header)
+               if h and i not in set(colmap.values())]
+    if unknown:
+        warnings.append("%s: 忽略未知列: %s" % (source, ", ".join(unknown)))
+
+    rows = []
+    for lineno, fields in enumerate(reader, 2):
+        if not any(_clean(f) for f in fields):
+            continue
+        row = {}
+        for canon, idx in colmap.items():
+            row[canon] = _clean(fields[idx]) if idx < len(fields) else ""
+        row["_line"] = lineno
+        rows.append(row)
+    if not rows:
+        raise BuildError("%s: 没有数据行" % source)
+    return rows, warnings
+
+
+def _load_manifest(pkg_dir: str) -> dict:
+    path = os.path.join(str(pkg_dir), "package.json")
+    if not os.path.isfile(path):
+        raise BuildError("包里没有 package.json: %s" % path)
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise BuildError("无法读取 package.json: %s" % exc) from exc
+    if not isinstance(data, dict):
+        raise BuildError("package.json 结构不是对象: %s" % path)
+    return data
+
+
+def _parse_cmt_file_level(path: str) -> dict:
+    """comments.cmt 第一数据行的文件级字段（MIUVIG）；缺文件返回空 dict。"""
+    if not path or not os.path.isfile(path):
+        return {}
+    lines = [ln for ln in _read_text(path).splitlines() if ln.strip()]
+    if len(lines) < 2:
+        return {}
+    header = lines[0].split("\t")
+    cells = lines[1].split("\t")
+    row = dict(zip(header, cells))
+    return {key: _clean(row.get(key)) for key in CMT_FILE_FIELDS
+            if _clean(row.get(key))}
+
+
+def _parse_sbt_file(path: str) -> dict:
+    """从 template.sbt 尽量还原联系人与标题（旧包没有 submission_fields 时）。"""
+    if not path or not os.path.isfile(path):
+        return {}
+    text = _read_text(path)
+    out = {}
+    emails = re.findall(r'email\s+"([^"]*)"', text)
+    if emails:
+        out["submitter_email"] = _clean(emails[0])
+    titles = re.findall(r'\btitle\s+"([^"]*)"', text)
+    if titles:
+        out["project_name"] = _clean(titles[-1])
+    affils = re.findall(r'\baffil\s+"([^"]*)"', text)
+    if affils:
+        out["affiliation"] = _clean(affils[0])
+    block = re.search(r"name\s+name\s*\{(.*?)\}", text, re.S)
+    if block:
+        last = re.search(r'last\s+"([^"]*)"', block.group(1))
+        first = re.search(r'first\s+"([^"]*)"', block.group(1))
+        if last:
+            name = last.group(1).strip()
+            if first and first.group(1).strip():
+                name = "%s, %s" % (name, first.group(1).strip())
+            out["submitter_name"] = _clean(name)
+    return out
+
+
+def package_file_level(pkg_dir: str) -> dict:
+    """当前包的文件级字段：submission（姓名/邮箱/单位/作者/项目）+ MIUVIG。
+
+    优先 package.json 的 ``submission_fields``；旧包回退解析 template.sbt。
+    返回扁平 dict，可直接交给 :func:`apply_edits`。
+    """
+    manifest = _load_manifest(pkg_dir)
+    sub = manifest.get("submission_fields") or {}
+    out = {}
+    out.update(_parse_cmt_file_level(
+        os.path.join(str(pkg_dir), "comments.cmt")))
+    sbt = _parse_sbt_file(os.path.join(str(pkg_dir), "template.sbt"))
+    for key in ("project_name", "submitter_name", "submitter_email",
+                "affiliation"):
+        val = _clean(sub.get(key) or manifest.get(key) or sbt.get(key))
+        if val:
+            out[key] = val
+    authors = sub.get("authors")
+    if authors is None:
+        authors = manifest.get("authors")
+    if authors is None and sbt.get("submitter_name"):
+        authors = [sbt["submitter_name"]]
+    out["authors"] = _authors_list(authors or [])
+    out.setdefault("genome_type", manifest.get("genome_type") or "RNA")
+    return out
+
+
+def rows_from_package(pkg_dir: str) -> list:
+    """从 sequences.fsa defline + package.json 还原元数据行（按 fsa 顺序）。"""
+    pkg_dir = os.path.abspath(str(pkg_dir))
+    fsa = os.path.join(pkg_dir, "sequences.fsa")
+    if not os.path.isfile(fsa):
+        raise BuildError("包里没有 sequences.fsa: %s" % fsa)
+    manifest = _load_manifest(pkg_dir)
+    meta_by = {}
+    for row in manifest.get("metadata") or []:
+        seqid = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        if seqid and seqid not in meta_by:
+            meta_by[seqid] = row
+    quals = parse_fsa_deflines(fsa)
+    records = parse_fasta(_read_text(fsa), os.path.basename(fsa))
+    rows = []
+    for name, _desc, _seq in records:
+        seqid = sanitize_seqid(name)
+        base = meta_by.get(seqid) or {}
+        row = {"seqid": seqid}
+        for field in SEQUENCE_FIELDS:
+            row[field] = _clean(base.get(field))
+        row["sequence_name"] = _clean(base.get("sequence_name")) or name
+        q = quals.get(name) or {}
+        for field in _DEFLINE_FIELDS:
+            if q.get(field):
+                row[field] = q[field]
+        rows.append(row)
+    if not rows:
+        raise BuildError("sequences.fsa 没有序列: %s" % fsa)
+    return rows
+
+
+def _normalise_edit_rows(rows, genome_type: str) -> tuple:
+    """校验编辑行：sequence_name 必需且唯一；补齐 seqid / mol_type。"""
+    genome_type = _normalise_genome_type(genome_type)
+    warnings, out, seen = [], [], {}
+    for i, raw in enumerate(rows or [], 1):
+        row = dict(raw or {})
+        name = _clean(row.get("sequence_name") or row.get("seqid"))
+        seqid = sanitize_seqid(row.get("seqid") or name)
+        if not name and not seqid:
+            raise BuildError("编辑行 %d 缺少 sequence_name" % i)
+        if seqid in seen:
+            raise BuildError(
+                "编辑行 %d 的 sequence_name %r 与第 %d 行重复（sanitize 后 %r）"
+                % (i, name or seqid, seen[seqid], seqid))
+        seen[seqid] = i
+        out_row = {"seqid": seqid, "sequence_name": name or seqid}
+        for field in SEQUENCE_FIELDS:
+            if field == "sequence_name":
+                continue
+            out_row[field] = _clean(row.get(field))
+        if not out_row["organism"]:
+            warnings.append("序列 %s 的 organism 为空" % seqid)
+        if not out_row["mol_type"]:
+            out_row["mol_type"] = MOL_TYPE[genome_type]
+        out.append(out_row)
+    if not out:
+        raise BuildError("编辑后没有任何数据行")
+    return out, warnings
+
+
+def _fmt_names(names, limit: int = 8) -> str:
+    names = list(names)
+    shown = ", ".join(names[:limit]) or "(无)"
+    if len(names) > limit:
+        shown += " ...(+%d)" % (len(names) - limit)
+    return shown
+
+
+def check_edits_completeness(pkg_dir: str, new_rows) -> set:
+    """编辑后的 sequence_name 集合必须与现包完全一致（sync_sqn_from_csv 口径）。
+
+    不一致时抛 :class:`BuildError`，消息里带缺失/多余的具体 ID。
+    """
+    pkg_dir = os.path.abspath(str(pkg_dir))
+    existing = set(parse_fsa_deflines(
+        os.path.join(pkg_dir, "sequences.fsa")).keys())
+    if not existing:
+        raise BuildError("现包 sequences.fsa 没有可识别的 defline")
+    new = set()
+    dups = []
+    for row in list(new_rows or []):
+        if not isinstance(row, dict):
+            raise BuildError("编辑行必须是对象（收到 %r）" % type(row).__name__)
+        seqid = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        if not seqid:
+            raise BuildError("编辑行缺少 sequence_name")
+        if seqid in new:
+            dups.append(seqid)
+        new.add(seqid)
+    if dups:
+        raise BuildError("编辑后的 sequence_name 重复: %s"
+                         % _fmt_names(sorted(set(dups))))
+    missing = sorted(existing - new)
+    extra = sorted(new - existing)
+    if missing or extra:
+        raise BuildError(
+            "编辑后的 sequence_name 集合与现包不一致：缺失 %d 条 [%s]；"
+            "多余 %d 条 [%s]（现包 %d 条）"
+            % (len(missing), _fmt_names(missing), len(extra),
+               _fmt_names(extra), len(existing)))
+    return existing
+
+
+def _changed_row_count(old_rows, new_rows) -> int:
+    old = {sanitize_seqid(r.get("seqid") or r.get("sequence_name")): r
+           for r in old_rows or []}
+    changed = 0
+    for row in new_rows or []:
+        seqid = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        prev = old.get(seqid) or {}
+        if any(_clean(prev.get(f)) != _clean(row.get(f))
+               for f in SEQUENCE_FIELDS):
+            changed += 1
+    return changed
+
+
+def apply_edits(pkg_dir: str, rows, file_level: dict = None,
+                mode: str = "form") -> dict:
+    """用编辑后的 rows/file_level 重写包并重跑生成引擎（featuretable.tbl 不动）。
+
+    重写：sequences.fsa（defline qualifiers）、source.src、
+    bankit_metadata.tsv、template.sbt（姓名/单位/作者/项目）、comments.cmt；
+    ``featuretable.tbl`` 保持不变（CDS 无变化），因此 CDS 统计也复用原表。
+    返回新 val 分级、revision 计数与 warning。
+    """
+    pkg_dir = os.path.abspath(str(pkg_dir))
+    manifest = _load_manifest(pkg_dir)
+    rows = list(rows or [])
+    check_edits_completeness(pkg_dir, rows)
+    genome_type = _normalise_genome_type(
+        (file_level or {}).get("genome_type") or manifest.get("genome_type")
+        or DEFAULT_GENOME_TYPE)
+
+    old_rows = rows_from_package(pkg_dir)
+    # 部分编辑：行里没出现的字段沿用现包值；显式给空串才会清空。
+    old_by = {sanitize_seqid(r.get("seqid") or r.get("sequence_name")): r
+              for r in old_rows}
+    merged_rows = []
+    for raw in rows:
+        seqid = sanitize_seqid(raw.get("seqid") or raw.get("sequence_name"))
+        base = old_by.get(seqid)
+        if base is None:
+            merged_rows.append(raw)
+            continue
+        merged = dict(base)
+        for field in SEQUENCE_FIELDS:
+            if field in raw:
+                merged[field] = raw[field]
+        merged["seqid"] = seqid
+        merged_rows.append(merged)
+    new_rows, warnings = _normalise_edit_rows(merged_rows, genome_type)
+
+    fsa_path = os.path.join(pkg_dir, "sequences.fsa")
+    records = parse_fasta(_read_text(fsa_path), "sequences.fsa")
+    genomes = {}
+    for name, _desc, seq in records:
+        genomes[name] = seq
+
+    # 1. sequences.fsa（只换 defline，序列不变）
+    fsa_text, w = write_fsa(genomes, new_rows, genome_type)
+    _write(fsa_path, fsa_text)
+    warnings += w
+
+    # 2. featuretable.tbl 不动；CDS 统计从现表重算
+    tbl_path = os.path.join(pkg_dir, "featuretable.tbl")
+    tbl_text = _read_text(tbl_path) if os.path.isfile(tbl_path) else ""
+    cds_stats = tbl_stats(tbl_text) if tbl_text else {}
+
+    # 3. source.src / bankit_metadata.tsv
+    _write(os.path.join(pkg_dir, "source.src"),
+           write_source_src(new_rows, genomes))
+    _write(os.path.join(pkg_dir, "bankit_metadata.tsv"),
+           make_bankit_table(new_rows, cds_stats))
+
+    # 4. comments.cmt：旧文件级字段打底，编辑值覆盖
+    existing_level = _parse_cmt_file_level(
+        os.path.join(pkg_dir, "comments.cmt"))
+    incoming = dict(file_level or {})
+    submission_keys = ("project_name", "submitter_name", "submitter_email",
+                       "affiliation", "authors")
+    cmt_level = {k: v for k, v in incoming.items()
+                 if k not in submission_keys and _clean(v)}
+    merged_level = dict(existing_level)
+    merged_level.update(cmt_level)
+    merged_level.setdefault("genome_type", genome_type)
+    if _clean(incoming.get("project_name")):
+        merged_level["project_name"] = _clean(incoming["project_name"])
+    cmt_text, w = write_cmt(new_rows, merged_level)
+    _write(os.path.join(pkg_dir, "comments.cmt"), cmt_text)
+    warnings += w
+
+    # 5. template.sbt
+    current = package_file_level(pkg_dir)
+    sbt_fields = {
+        "project_name": _clean(incoming.get("project_name"))
+        or current.get("project_name"),
+        "submitter_name": _clean(incoming.get("submitter_name"))
+        or current.get("submitter_name"),
+        "submitter_email": _clean(incoming.get("submitter_email"))
+        or current.get("submitter_email"),
+        "affiliation": _clean(incoming.get("affiliation"))
+        or current.get("affiliation"),
+        "authors": _authors_list(incoming.get("authors"))
+        or current.get("authors"),
+    }
+    sbt_text, w = write_sbt(sbt_fields)
+    _write(os.path.join(pkg_dir, "template.sbt"), sbt_text)
+    warnings += w
+
+    # 6. 重跑生成引擎（vendor_suvtk / table2asn）
+    prefix = os.path.basename(pkg_dir.rstrip("\\/")) or "submission"
+    engine_result = run_generation_engine(
+        pkg_dir, prefix,
+        t2a_bin=os.environ.get("TABLE2ASN_BIN", "").strip() or None,
+        rows=new_rows, file_level=merged_level)
+    warnings += engine_result.get("warnings") or []
+
+    revisions = int(manifest.get("revisions") or 0) + 1
+    revision_log = list(manifest.get("revision_log") or [])
+    entry = {
+        "n": revisions,
+        "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "mode": _clean(mode) or "form",
+        "rows": len(new_rows),
+        "changed_rows": _changed_row_count(old_rows, new_rows),
+        "engine": engine_result.get("engine"),
+        "table2asn": engine_result.get("table2asn"),
+        "val_errors": len((engine_result.get("val") or {}).get("errors") or []),
+        "val_warnings": len(
+            (engine_result.get("val") or {}).get("warnings") or []),
+    }
+    revision_log.append(entry)
+
+    counts = {
+        "sequences": len(genomes),
+        "cds": sum(v[0] for v in cds_stats.values()),
+        "cds_bases": sum(v[1] for v in cds_stats.values()),
+        "metadata_rows": len(new_rows),
+    }
+    manifest.update({
+        "genome_type": genome_type,
+        "project_name": _clean(sbt_fields["project_name"]),
+        "submitter_name": _clean(sbt_fields["submitter_name"]),
+        "submitter_email": _clean(sbt_fields["submitter_email"]),
+        "affiliation": _clean(sbt_fields["affiliation"]),
+        "authors": _authors_list(sbt_fields["authors"]),
+        "submission_fields": {
+            "project_name": _clean(sbt_fields["project_name"]),
+            "submitter_name": _clean(sbt_fields["submitter_name"]),
+            "submitter_email": _clean(sbt_fields["submitter_email"]),
+            "affiliation": _clean(sbt_fields["affiliation"]),
+            "authors": _authors_list(sbt_fields["authors"]),
+        },
+        "file_level": _cmt_values(merged_level)[0],
+        "counts": counts,
+        "table2asn": engine_result.get("table2asn"),
+        "engine": engine_result.get("engine"),
+        "suvtk_status": engine_result.get("suvtk_status"),
+        "val": engine_result.get("val") or {"errors": [], "warnings": []},
+        "table2asn_output_tail": engine_result.get("tail") or "",
+        "warnings": _uniq(warnings),
+        "metadata": [{k: v for k, v in row.items() if k != "line_no"}
+                     for row in new_rows],
+        "updated": entry["at"],
+        "revisions": revisions,
+        "revision_log": revision_log,
+    })
+    manifest["files"] = _collect_files(pkg_dir)
+    _write(os.path.join(pkg_dir, "README.txt"), _readme_text(manifest))
+    manifest["files"] = _collect_files(pkg_dir)
+    _write(os.path.join(pkg_dir, "package.json"),
+           json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+
+    val = engine_result.get("val") or {"errors": [], "warnings": []}
+    if engine_result.get("table2asn") == "not_configured":
+        grade = "not_run"
+    else:
+        grade = "errors" if val.get("errors") else "ok"
+    return {
+        "package_id": manifest.get("package_id") or prefix,
+        "package_dir": pkg_dir,
+        "revisions": revisions,
+        "revision": entry,
+        "revision_log": revision_log,
+        "engine": engine_result.get("engine"),
+        "suvtk_status": engine_result.get("suvtk_status"),
+        "table2asn": engine_result.get("table2asn"),
+        "val": val,
+        "grade": grade,
+        "warnings": _uniq(warnings),
+        "counts": counts,
+        "files": manifest["files"],
+    }
+
+
+def pre_submit_checklist(pkg_dir: str) -> list:
+    """提交前核对清单 -> ``[{key, item, status, detail}]``。
+
+    status: ``ok`` / ``warn`` / ``fail``。核对项参考 METHODS.md §6 与
+    MMPV-RNA ``fix_sqn.py``：val 0 ERROR、占位符、organism、isolate 一致性、
+    collection_date、BioProject/BioSample。
+    """
+    pkg_dir = os.path.abspath(str(pkg_dir))
+    manifest = _load_manifest(pkg_dir)
+    rows = rows_from_package(pkg_dir)
+    level = package_file_level(pkg_dir)
+    items = []
+
+    # 1. val 0 ERROR
+    val = manifest.get("val") or {"errors": [], "warnings": []}
+    if manifest.get("table2asn") == "not_configured":
+        items.append({"key": "val", "item": "table2asn val 0 ERROR",
+                      "status": "warn",
+                      "detail": "table2asn 未配置/未运行，没有 .val 可核对"})
+    elif val.get("errors"):
+        items.append({"key": "val", "item": "table2asn val 0 ERROR",
+                      "status": "fail",
+                      "detail": "%d 条 ERROR: %s" % (
+                          len(val["errors"]),
+                          _fmt_names(val["errors"][:3], 3))})
+    elif manifest.get("table2asn") != "ok":
+        items.append({"key": "val", "item": "table2asn val 0 ERROR",
+                      "status": "warn",
+                      "detail": "table2asn 状态 %s，没有可确认的 .val"
+                                % manifest.get("table2asn")})
+    else:
+        items.append({"key": "val", "item": "table2asn val 0 ERROR",
+                      "status": "ok",
+                      "detail": "0 ERROR，%d warning"
+                                % len(val.get("warnings") or [])})
+
+    # 2. 占位符
+    bad = []
+    for key in ("submitter_name", "submitter_email", "affiliation",
+                "project_name"):
+        value = _clean(level.get(key))
+        if not value:
+            bad.append("%s 为空" % key)
+        elif PLACEHOLDER_RE.search(value):
+            bad.append("%s=%r" % (key, value))
+    authors = _authors_list(level.get("authors"))
+    if not authors:
+        bad.append("authors 为空")
+    for author in authors:
+        if PLACEHOLDER_RE.search(author):
+            bad.append("author=%r" % author)
+    items.append({
+        "key": "placeholders", "item": "占位符已替换（姓名/邮箱/单位/项目/作者）",
+        "status": "fail" if bad else "ok",
+        "detail": "; ".join(bad) if bad else "未发现 placeholder/TODO/占位",
+    })
+
+    # 3. organism
+    bad_org = []
+    for row in rows:
+        org = _clean(row.get("organism"))
+        if (not org or org.upper() == "NA"
+                or re.match(r"(?i)^unclassified\s+vir(?:us|uses)",
+                            org)
+                or re.match(r"(?i)^unclassified\s+plant\s+virus", org)):
+            bad_org.append("%s=%r" % (row["seqid"], org))
+    items.append({
+        "key": "organism", "item": "每序列 organism 存在且不是占位",
+        "status": "fail" if bad_org else "ok",
+        "detail": ("; ".join(bad_org) if bad_org
+                   else "%d 条序列 organism 均有效" % len(rows)),
+    })
+
+    # 4. isolate 一致性（同 organism 的多条序列）
+    groups = {}
+    for row in rows:
+        key = _clean(row.get("organism")).lower()
+        if key:
+            groups.setdefault(key, []).append(row)
+    isolate_bad, isolate_warn = [], []
+    for org, group in groups.items():
+        if len(group) < 2:
+            continue
+        values = [_clean(r.get("isolate")) for r in group]
+        nonempty = sorted({v for v in values if v})
+        if len(nonempty) > 1:
+            isolate_bad.append("%s: %s" % (org, ", ".join(nonempty)))
+        elif len(nonempty) == 1 and any(not v for v in values):
+            isolate_warn.append("%s: 部分序列 isolate 为空（%s）"
+                                % (org, nonempty[0]))
+        elif not nonempty:
+            isolate_warn.append("%s: 多条序列均未填 isolate" % org)
+    if isolate_bad:
+        status, detail = "fail", "; ".join(isolate_bad)
+    elif isolate_warn:
+        status, detail = "warn", "; ".join(isolate_warn)
+    else:
+        status, detail = "ok", "同 organism 的 isolate 一致"
+    items.append({"key": "isolate", "item": "同 organism 的 isolate 一致",
+                  "status": status, "detail": detail})
+
+    # 5. collection_date
+    missing = [r["seqid"] for r in rows if not _clean(r.get("collection_date"))]
+    items.append({
+        "key": "collection_date", "item": "collection_date 已填写",
+        "status": "warn" if missing else "ok",
+        "detail": ("%d/%d 条缺失（推荐填写，NCBI 会追问）: %s"
+                   % (len(missing), len(rows), _fmt_names(missing))
+                   if missing else "全部已填写"),
+    })
+
+    # 6. BioProject / BioSample
+    with_ids = [r["seqid"] for r in rows
+                if _clean(r.get("bio_project")) or _clean(r.get("bio_sample"))]
+    items.append({
+        "key": "bio_project_bio_sample", "item": "BioProject / BioSample",
+        "status": "ok" if with_ids else "warn",
+        "detail": ("%d/%d 条有 BioProject/BioSample" % (len(with_ids), len(rows))
+                   if with_ids else "均未填写（可选；有值可加速审核）"),
+    })
+    return items
+
+
+# ---------------------------------------------------------------------------
+# 生成引擎：vendor_suvtk（comments + table2asn，进程内）或直连 table2asn
+# ---------------------------------------------------------------------------
+SUVTK_VENDOR_ENGINE = "suvtk-vendor"
+
+
+def _one_line(value, limit: int = 300) -> str:
+    """异常/日志压成单行，便于写进 manifest 的 suvtk_status。"""
+    text = re.sub(r"\s+", " ", str(value or "")).strip()
+    return text[:limit]
+
+
+def _suvtk_cmt_values(rows, file_level: dict, genome_type: str):
+    """suvtk comments 需要的 miuvig/assembly/features/taxonomy 值。"""
+    level = dict(file_level or {})
+    level.setdefault("genome_type", genome_type)
+    values, warnings = _cmt_values(level)
+    pred_type = _clean(values.get("pred_genome_type")) or genome_type
+    pred_type = {"genomic RNA": "RNA", "genomic DNA": "DNA",
+                 "viral RNA": "RNA", "viral DNA": "DNA"}.get(pred_type, pred_type)
+    if pred_type not in ("DNA", "dsDNA", "ssDNA", "RNA", "dsRNA", "ssRNA",
+                         "ssRNA(+)", "ssRNA(-)", "mixed", "uncharacterized"):
+        warnings.append("suvtk: pred_genome_type %r 不是允许值，按 genome_type %r"
+                        % (pred_type, genome_type))
+        pred_type = genome_type if genome_type in ("RNA", "DNA") else "uncharacterized"
+    pred_struc = _clean(values.get("pred_genome_struc")) or "non-segmented"
+    if pred_struc not in ("segmented", "non-segmented", "undetermined"):
+        warnings.append("suvtk: pred_genome_struc %r 不是允许值，按 non-segmented"
+                        % pred_struc)
+        pred_struc = "non-segmented"
+    return values, pred_type, pred_struc, warnings
+
+
+def _write_suvtk_inputs(pkg_dir: str, rows, file_level: dict,
+                        genome_type: str) -> tuple:
+    """按 vendor_suvtk（上游 suvtk 0.2.0）的输入契约生成 staging 文件。
+
+    - source.src: 13 列（suvtk table2asn 用）
+    - miuvig.tsv / miuvig_features.tsv / assembly.tsv: key-value
+    - taxonomy.tsv: contig + pred_genome_type + pred_genome_struc
+    返回 (staging_dir, warnings)。
+    """
+    values, pred_type, pred_struc, warnings = _suvtk_cmt_values(
+        rows, file_level, genome_type)
+    staging = os.path.join(os.path.abspath(pkg_dir), "suvtk_input")
+    os.makedirs(staging, exist_ok=True)
+
+    # source.src（13 列；Isolate 为空时用 seqid 兜底，避免 suvtk 把全部序列
+    # 当成同一个 isolate 组）
+    src_lines = ["\t".join(SUVTK_SRC_COLUMNS)]
+    for row in rows or []:
+        seqid = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        isolate = _clean(row.get("isolate"))
+        if not isolate:
+            isolate = seqid
+            warnings.append("suvtk source.src: %s 没有 isolate，暂用 seqid 兜底"
+                            % seqid)
+        src_lines.append("\t".join([
+            seqid, _clean(row.get("organism")), isolate,
+            _clean(row.get("collection_date")),
+            _clean(row.get("geo_loc_name")),
+            _clean(row.get("lat_lon")),
+            _clean(row.get("bio_project")),
+            _clean(row.get("bio_sample")),
+            _clean(row.get("sra")),
+            _clean(row.get("segment")),
+            _clean(row.get("metagenomic")),
+            _clean(row.get("metagenome_source")),
+            _clean(row.get("host")),
+        ]))
+    _write(os.path.join(staging, "source.src"),
+           "\n".join(src_lines) + "\n")
+
+    # miuvig.tsv：除 pred_genome_* 外的文件级字段（pred 走 taxonomy 逐行）
+    miuvig_rows = [("source_uvig", values.get("source_uvig")),
+                   ("assembly_software", values.get("assembly_software")),
+                   ("vir_ident_software", values.get("vir_ident_software"))]
+    for key in CMT_FILE_FIELDS:
+        if key in ("pred_genome_type", "pred_genome_struc"):
+            continue
+        if key not in ("source_uvig", "assembly_software",
+                       "vir_ident_software"):
+            miuvig_rows.append((key, values.get(key)))
+    lines = ["MIUVIG_parameter\tvalue"]
+    for key, value in miuvig_rows:
+        value = _ascii(value)
+        if value:
+            lines.append("%s\t%s" % (key, value))
+    _write(os.path.join(staging, "miuvig.tsv"), "\n".join(lines) + "\n")
+
+    # features：suvtk comments 要求至少一行 MIUVIG_parameter/value
+    feat = [("feat_pred", values.get("feat_pred")),
+            ("sim_search_meth", values.get("sim_search_meth")),
+            ("ref_db", values.get("ref_db"))]
+    lines = ["MIUVIG_parameter\tvalue"]
+    for key, value in feat:
+        value = _ascii(value)
+        if value:
+            lines.append("%s\t%s" % (key, value))
+    if len(lines) == 1:
+        lines.append("feat_pred\tnot_provided;not_provided;not_provided")
+    _write(os.path.join(staging, "miuvig_features.tsv"),
+           "\n".join(lines) + "\n")
+
+    # assembly.tsv（suvtk 模板列名）
+    asm = [
+        ("StructuredCommentPrefix", "Assembly-Data"),
+        ("Assembly Method", values.get("assembly_software")
+         or "not_provided;not_provided;not_provided"),
+        ("Sequencing Technology", values.get("seq_meth") or "not_provided"),
+    ]
+    lines = ["Assembly_parameter\tvalue"]
+    lines += ["%s\t%s" % (k, _ascii(v)) for k, v in asm]
+    _write(os.path.join(staging, "assembly.tsv"), "\n".join(lines) + "\n")
+
+    # taxonomy.tsv：逐条 contig 的 pred_genome_type/pred_genome_struc
+    tax_lines = ["contig\tpred_genome_type\tpred_genome_struc"]
+    for row in rows or []:
+        seqid = sanitize_seqid(row.get("seqid") or row.get("sequence_name"))
+        tax_lines.append("%s\t%s\t%s" % (seqid, pred_type, pred_struc))
+    _write(os.path.join(staging, "taxonomy.tsv"),
+           "\n".join(tax_lines) + "\n")
+    return staging, _uniq(warnings)
+
+
+def _tail(text: str, limit: int = 6000) -> str:
+    text = str(text or "")
+    return text[-limit:] if len(text) > limit else text
+
+
+def _run_vendored_pipeline(pkg_dir: str, prefix: str, t2a_bin,
+                           rows, file_level: dict, genome_type: str,
+                           v_comments, v_table2asn) -> dict:
+    """进程内调用 ``vendor_suvtk.comments`` → ``vendor_suvtk.table2asn``。
+
+    vendor 版直接接收文件路径/参数（不再拼 CLI 参数名）；table2asn 二进制
+    由 vendor ``table2asn`` 的 ``table2asn_bin`` 参数解析。失败返回 ok=False。
+    """
+    staging, warnings = _write_suvtk_inputs(
+        pkg_dir, rows, file_level, genome_type)
+    fsa = os.path.join(pkg_dir, "sequences.fsa")
+    tbl = os.path.join(pkg_dir, "featuretable.tbl")
+    sbt = os.path.join(pkg_dir, "template.sbt")
+    src = os.path.join(staging, "source.src")
+    miuvig = os.path.join(staging, "miuvig.tsv")
+    feats = os.path.join(staging, "miuvig_features.tsv")
+    asm = os.path.join(staging, "assembly.tsv")
+    tax = os.path.join(staging, "taxonomy.tsv")
+    cmt_prefix = os.path.join(staging, "comments")
+    cmt = cmt_prefix + ".cmt"
+    sqn = os.path.join(pkg_dir, prefix + ".sqn")
+    val = os.path.join(pkg_dir, prefix + ".val")
+    for stale in (cmt, sqn, val):
+        try:
+            if os.path.isfile(stale):
+                os.remove(stale)
+        except OSError:
+            pass
+
+    try:
+        out_cmt = v_comments.comments(
+            taxonomy=tax, features=feats, miuvig=miuvig, assembly=asm,
+            checkv=None, output=cmt_prefix)
+    except Exception as exc:
+        return {"ok": False, "stage": "comments", "rc": 1,
+                "tail": "vendor_suvtk.comments 失败: %s" % exc,
+                "val": {"errors": [], "warnings": []}, "warnings": warnings}
+    if not os.path.isfile(cmt):
+        return {"ok": False, "stage": "comments", "rc": 1,
+                "tail": "vendor_suvtk.comments 未生成 %s（返回 %r）"
+                        % (cmt, out_cmt),
+                "val": {"errors": [], "warnings": []}, "warnings": warnings}
+
+    try:
+        result = v_table2asn.table2asn(
+            input=fsa, output=os.path.join(pkg_dir, prefix),
+            src_file=src, features=tbl, template=sbt, comments=cmt,
+            table2asn_bin=t2a_bin)
+    except Exception as exc:
+        return {"ok": False, "stage": "table2asn", "rc": 1,
+                "tail": "vendor_suvtk.table2asn 失败: %s" % exc,
+                "val": {"errors": [], "warnings": []}, "warnings": warnings}
+
+    out = ((result.get("stdout") or "") + (result.get("stderr") or "")).strip()
+    val_path = result.get("val")
+    if val_path and not os.path.isfile(val_path):
+        val_path = None
+    if not val_path and os.path.isfile(val):
+        val_path = val
+    parsed = parse_val(val_path) if val_path else {"errors": [],
+                                                   "warnings": []}
+    unexpected = result.get("unexpected") or []
+    if unexpected:
+        warnings.append("vendor table2asn 有 %d 行非 Warning/Info 输出，"
+                        "详见 tail" % len(unexpected))
+    fmt = ("[vendor_suvtk comments] %s\n[vendor_suvtk table2asn] rc=%s\n%s"
+           % (out_cmt, result.get("rc"), out)).strip()
+    sqn_ok = os.path.isfile(sqn) and os.path.getsize(sqn) > 0
+    if result.get("rc") != 0 or not sqn_ok:
+        return {"ok": False, "stage": "table2asn", "rc": result.get("rc"),
+                "tail": _tail(fmt), "val": parsed, "val_path": val_path,
+                "warnings": warnings}
+    return {"ok": True, "stage": "done", "rc": 0, "tail": _tail(fmt),
+            "val": parsed, "val_path": val_path, "warnings": warnings,
+            "sqn": sqn}
+
+
+def run_generation_engine(pkg_dir: str, prefix: str = None,
+                          t2a_bin=None, suvtk_bin=None,
+                          rows=None, file_level: dict = None) -> dict:
+    """选择引擎并生成 ``<prefix>.sqn`` / ``.val``。
+
+    默认进程内调用 ``vendor_suvtk``（comments → table2asn）；vendor 导入或
+    执行失败、未配置 table2asn、缺少 feature table / 元数据时回落直连
+    table2asn，失败不阻断构建。
+    返回 ``{engine, table2asn, val, val_path, tail, warnings, suvtk_status}``。
+    """
+    pkg_dir = os.path.abspath(str(pkg_dir))
+    prefix = prefix or (os.path.basename(pkg_dir.rstrip("\\/"))
+                        or "submission")
+    warnings = []
+    tbl = os.path.join(pkg_dir, "featuretable.tbl")
+    has_tbl = os.path.isfile(tbl)
+
+    t2a_requested = str(t2a_bin or "").strip()
+    t2a, _t2a_dir = _resolve_t2a(t2a_requested)
+    # [ncbisub-vendor] SUVTK_BIN 子进程路径已删除；旧参数只做弃用提示。
+    if str(suvtk_bin or "").strip():
+        warnings.append("SUVTK_BIN 已弃用：引擎改为仓库内 vendor_suvtk "
+                        "进程内调用，该设置已忽略")
+
+    suvtk_skip = ""
+    vendor_ready = True
+    if not has_tbl:
+        warnings.append("没有 featuretable.tbl，跳过 vendor_suvtk")
+        suvtk_skip = "skipped:no_feature_table"
+        vendor_ready = False
+    elif not rows:
+        warnings.append("缺少元数据行，跳过 vendor_suvtk")
+        suvtk_skip = "skipped:no_rows"
+        vendor_ready = False
+    elif not t2a_requested:
+        suvtk_skip = "not_configured"
+        vendor_ready = False
+    elif not t2a:
+        suvtk_skip = "binary_not_found"
+        vendor_ready = False
+
+    suvtk_status = suvtk_skip
+    suvtk_tail = ""
+    if vendor_ready:
+        try:
+            # [ncbisub-vendor] lazy import：ImportError 时回落到直连 table2asn。
+            from vendor_suvtk import comments as v_comments
+            from vendor_suvtk import table2asn as v_table2asn
+        except Exception as exc:
+            suvtk_status = "vendored_import_failed:%s" % _one_line(exc)
+            warnings.append("vendor_suvtk 导入失败（%s），回落直连 table2asn"
+                            % _one_line(exc))
+        else:
+            genome_type = _clean((file_level or {}).get("genome_type")) or "RNA"
+            result = _run_vendored_pipeline(
+                pkg_dir, prefix, t2a, rows, file_level, genome_type,
+                v_comments, v_table2asn)
+            if result.get("ok"):
+                warnings += result.get("warnings") or []
+                return {
+                    "engine": SUVTK_VENDOR_ENGINE,
+                    "table2asn": ("failed:validation_errors"
+                                  if (result.get("val") or {}).get("errors")
+                                  else "ok"),
+                    "val": result.get("val") or {"errors": [], "warnings": []},
+                    "val_path": result.get("val_path"),
+                    "tail": result.get("tail") or "",
+                    "warnings": _uniq(warnings),
+                    "suvtk_status": "ok",
+                }
+            warnings += result.get("warnings") or []
+            warnings.append(
+                "vendor_suvtk 执行失败（%s rc=%s），回落直连 table2asn"
+                % (result.get("stage"), result.get("rc")))
+            suvtk_status = "failed:%s" % result.get("stage")
+            suvtk_tail = result.get("tail") or ""
+
+    # ---- 直连 table2asn ----
+    if not has_tbl:
+        if t2a_requested:
+            warnings.append("没有 featuretable.tbl，跳过 table2asn")
+            status = "failed:no_feature_table"
+        else:
+            status = "not_configured"
+        return {"engine": "table2asn", "table2asn": status,
+                "val": {"errors": [], "warnings": []}, "val_path": None,
+                "tail": _tail(suvtk_tail), "warnings": _uniq(warnings),
+                "suvtk_status": suvtk_status}
+    if not t2a_requested:
+        return {"engine": "table2asn", "table2asn": "not_configured",
+                "val": {"errors": [], "warnings": []}, "val_path": None,
+                "tail": _tail(suvtk_tail), "warnings": _uniq(warnings),
+                "suvtk_status": suvtk_status}
+    if not t2a:
+        warnings.append("TABLE2ASN_BIN 指向的文件不存在: %r" % t2a_requested)
+        return {"engine": "table2asn", "table2asn": "failed:binary_not_found",
+                "val": {"errors": [], "warnings": []}, "val_path": None,
+                "tail": _tail(suvtk_tail), "warnings": _uniq(warnings),
+                "suvtk_status": suvtk_status}
+
+    rc, tail, val_path = run_table2asn(pkg_dir, t2a)
+    parsed = parse_val(val_path) if val_path else {"errors": [],
+                                                   "warnings": []}
+    sqn = os.path.join(pkg_dir, prefix + ".sqn")
+    if rc == 0 and os.path.isfile(sqn) and os.path.getsize(sqn):
+        status = ("failed:validation_errors" if parsed["errors"] else "ok")
+    else:
+        status = "failed:rc_%s" % rc
+    combined = ((suvtk_tail + "\n") if suvtk_tail else "") + (tail or "")
+    return {"engine": "table2asn", "table2asn": status, "val": parsed,
+            "val_path": val_path, "tail": _tail(combined),
+            "warnings": _uniq(warnings), "suvtk_status": suvtk_status}
+
+
+# ---------------------------------------------------------------------------
+# 编排
+# ---------------------------------------------------------------------------
+def _make_package_id() -> str:
+    return "pkg_%s_%s" % (time.strftime("%Y%m%d_%H%M%S"),
+                          secrets.token_hex(3))
+
+
+def _write(path: str, text: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text if text is not None else "")
+
+
+def _sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _collect_files(pkg_dir: str) -> list:
+    """包内顶层文件清单（name/size/sha256，不含 package.json）。"""
+    files = []
+    for name in sorted(os.listdir(pkg_dir)):
+        path = os.path.join(pkg_dir, name)
+        if os.path.isfile(path) and name != "package.json":
+            files.append({"name": name, "size": os.path.getsize(path),
+                          "sha256": _sha256(path)})
+    return files
+
+
+def _normalise_meta_rows(meta_rows, genomes, genome_type, warnings) -> list:
+    """补齐 seqid / mol_type；没有 metadata 的序列生成占位行。"""
+    rows = []
+    seen = set()
+    for row in meta_rows or []:
+        out = dict(row)
+        out["seqid"] = sanitize_seqid(out.get("seqid") or out.get("sequence_name"))
+        out["sequence_name"] = out.get("sequence_name") or out["seqid"]
+        out["organism"] = _clean(out.get("organism"))
+        if not out["organism"]:
+            out["organism"] = "unclassified virus"
+            warnings.append("metadata 行 %s 缺少 organism，使用占位"
+                            % out["seqid"])
+        out["mol_type"] = _mol_type(out, genome_type)
+        if out["seqid"] not in seen:
+            rows.append(out)
+            seen.add(out["seqid"])
+    for raw_name in (genomes or {}):
+        seqid = sanitize_seqid(raw_name)
+        if seqid not in seen:
+            warnings.append("序列 %s 没有 metadata 行，已生成占位 metadata"
+                            % seqid)
+            rows.append({
+                "sequence_name": seqid, "seqid": seqid,
+                "organism": "unclassified virus",
+                "mol_type": MOL_TYPE[genome_type],
+            })
+            seen.add(seqid)
+    return rows
+
+
+def _readme_text(manifest: dict) -> str:
+    lines = [
+        "NCBI GenBank submission package / NCBI GenBank 提交包",
+        "=" * 60,
+        "Package ID   : %s" % manifest["package_id"],
+        "Created      : %s" % manifest["created"],
+        "Input mode   : %s" % manifest["input_mode"],
+        "Genome type  : %s" % manifest["genome_type"],
+        "Sequences    : %d" % manifest["counts"]["sequences"],
+        "CDS features : %d" % manifest["counts"]["cds"],
+        "Engine       : %s" % (manifest.get("engine") or "table2asn"),
+        "table2asn    : %s" % manifest["table2asn"],
+        "Revisions    : %s" % (manifest.get("revisions") or 0),
+        "",
+        "Files / 文件",
+        "------------",
+        "sequences.fsa        FASTA + defline source qualifiers",
+        "featuretable.tbl     5-column feature table (5 列 feature table)",
+        "template.sbt         ASN.1 submit-block template (replace placeholders)",
+        "source.src           sequence list + organism summary (human readable)",
+        "comments.cmt         MIUVIG structured comments",
+        "bankit_metadata.tsv  metadata table for the BankIt web form",
+        "<prefix>.sqn         optional ASN.1 from table2asn",
+        "<prefix>.val         optional table2asn validation report",
+        "",
+        "How to submit / 如何提交",
+        "------------------------",
+        "BankIt (web): upload sequences.fsa + featuretable.tbl (BankIt accepts",
+        "  FASTA plus a 5-column feature table). Paste bankit_metadata.tsv",
+        "  values into the form. .sqn is NOT needed for BankIt.",
+        "E-mail: send the table2asn .sqn to gb-sub@ncbi.nlm.nih.gov.",
+        "  Use template.sbt as the submission template.",
+        "",
+        "IMPORTANT / 必须人工核对",
+        "------------------------",
+        "* template.sbt uses neutral placeholders for name / e-mail /",
+        "  affiliation / authors. Replace them with real values before",
+        "  submission (line comments at the top of the file mark this).",
+        "* Organism names starting with 'unclassified virus' are placeholders",
+        "  (no metabuli metadata was available). Replace them.",
+        "* MIUVIG fields such as seq_meth / assembly_software are defaults",
+        "  when the caller did not provide them. Check comments.cmt.",
+        "* comments.cmt uses StructuredCommentPrefix %s (NCBI's" % MIUVIG_PACKAGE,
+        "  registered package name; the '##MIUVIG-1.0' block in the spec is",
+        "  the same structured comment with the current NCBI version tag).",
+        "",
+        "Warnings / 警告 (%d)" % len(manifest.get("warnings") or []),
+        "-------------------",
+    ]
+    warns = manifest.get("warnings") or []
+    if warns:
+        lines.extend("- " + w for w in warns)
+    else:
+        lines.append("- none")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def build_package(inputs: dict) -> dict:
+    """总编排：校验 -> 写包 -> 可选 table2asn -> manifest/README。
+
+    ``inputs`` 关键字段::
+
+        genomes      {name: sequence}（必需）
+        meta_rows    metadata 行（可为空；空则生成占位）
+        cds_rows     CDS 行（与 tbl_text 二选一）
+        tbl_text     现成 5 列 .tbl（job 模式直接用 orfann 的产物）
+        genome_type  RNA | DNA
+        project_name/submitter_name/submitter_email/affiliation/authors
+        file_level   comments.cmt 文件级字段
+        out_root     输出根目录（默认 模块目录/packages）
+        package_id   可选
+        t2a_bin      可选 table2asn 可执行文件
+        date_str     可选 MM-DD-YYYY
+        warnings     上游传入的 warning
+        input_mode   upload | orfann_job
+    """
+    inputs = dict(inputs or {})
+    genomes = dict(inputs.get("genomes") or {})
+    if not genomes:
+        raise BuildError("没有基因组序列（genomes 为空）")
+    genome_type = _normalise_genome_type(
+        inputs.get("genome_type") or DEFAULT_GENOME_TYPE)
+
+    warnings = list(inputs.get("warnings") or [])
+    meta_rows = _normalise_meta_rows(inputs.get("meta_rows"), genomes,
+                                     genome_type, warnings)
+    for row in meta_rows:
+        if row["seqid"] not in {sanitize_seqid(k) for k in genomes}:
+            warnings.append("metadata 行 %s 没有对应序列" % row["seqid"])
+
+    fsa_text, w = write_fsa(genomes, meta_rows, genome_type)
+    warnings += w
+
+    tbl_text = inputs.get("tbl_text")
+    if tbl_text:
+        tbl_text = str(tbl_text)
+        if ">Feature" not in tbl_text:
+            raise BuildError("tbl_text 不含 '>Feature' 头，不是 5 列 feature table")
+        cds_stats = tbl_stats(tbl_text)
+    elif inputs.get("cds_rows"):
+        tbl_text, w = write_tbl(inputs["cds_rows"],
+                                int(inputs.get("transl_table",
+                                               DEFAULT_TRANSL_TABLE)))
+        warnings += w
+        cds_stats = tbl_stats(tbl_text)
+    else:
+        tbl_text = ""
+        cds_stats = {}
+        warnings.append("没有 CDS 行/feature table：包内不含 featuretable.tbl")
+
+    fields = {
+        "project_name": inputs.get("project_name"),
+        "submitter_name": inputs.get("submitter_name"),
+        "submitter_email": inputs.get("submitter_email"),
+        "affiliation": inputs.get("affiliation"),
+        "authors": inputs.get("authors"),
+    }
+    sbt_text, w = write_sbt(fields)
+    warnings += w
+
+    file_level = dict(inputs.get("file_level") or {})
+    file_level.setdefault("genome_type", genome_type)
+    file_level.setdefault("project_name", _clean(inputs.get("project_name")))
+    cmt_text, w = write_cmt(meta_rows, file_level)
+    warnings += w
+
+    bankit_text = make_bankit_table(meta_rows, cds_stats)
+    src_text = write_source_src(meta_rows, genomes)
+
+    out_root = os.path.abspath(inputs.get("out_root")
+                               or os.path.join(os.path.dirname(
+                                   os.path.abspath(__file__)), "packages"))
+    pkg_id = inputs.get("package_id") or _make_package_id()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", pkg_id):
+        raise BuildError("非法 package_id: %r" % pkg_id)
+    pkg_dir = os.path.join(out_root, pkg_id)
+    if os.path.isdir(pkg_dir):
+        # 同一 id 重跑：目录内只允许本函数生成的已知文件，直接覆盖。
+        pass
+    os.makedirs(pkg_dir, exist_ok=True)
+
+    _write(os.path.join(pkg_dir, "sequences.fsa"), fsa_text)
+    if tbl_text:
+        _write(os.path.join(pkg_dir, "featuretable.tbl"), tbl_text)
+    _write(os.path.join(pkg_dir, "template.sbt"), sbt_text)
+    _write(os.path.join(pkg_dir, "source.src"), src_text)
+    _write(os.path.join(pkg_dir, "comments.cmt"), cmt_text)
+    _write(os.path.join(pkg_dir, "bankit_metadata.tsv"), bankit_text)
+
+    # t2a_bin：显式传入（哪怕 None）优先；未给该键时才看 env。
+    # suvtk_bin：已弃用（vendor 化），不再读 SUVTK_BIN env；显式传入仅触发提示。
+    t2a_bin = inputs.get("t2a_bin")
+    if "t2a_bin" not in inputs:
+        t2a_bin = os.environ.get("TABLE2ASN_BIN", "").strip() or None
+    suvtk_bin = inputs.get("suvtk_bin")
+    engine_result = run_generation_engine(
+        pkg_dir, pkg_id, t2a_bin=t2a_bin, suvtk_bin=suvtk_bin,
+        rows=meta_rows, file_level=file_level)
+    warnings += engine_result.get("warnings") or []
+    table2asn_status = engine_result.get("table2asn")
+    val = engine_result.get("val") or {"errors": [], "warnings": []}
+    t2a_tail = engine_result.get("tail") or ""
+
+    counts = {
+        "sequences": len(genomes),
+        "cds": sum(v[0] for v in cds_stats.values()),
+        "cds_bases": sum(v[1] for v in cds_stats.values()),
+        "metadata_rows": len(meta_rows),
+    }
+    submission_fields = {
+        "project_name": _clean(inputs.get("project_name")),
+        "submitter_name": _clean(inputs.get("submitter_name")),
+        "submitter_email": _clean(inputs.get("submitter_email")),
+        "affiliation": _clean(inputs.get("affiliation")),
+        "authors": _authors_list(inputs.get("authors")),
+    }
+    manifest = {
+        "package_id": pkg_id,
+        "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "input_mode": inputs.get("input_mode") or "upload",
+        "genome_type": genome_type,
+        "project_name": submission_fields["project_name"],
+        "submitter_name": submission_fields["submitter_name"],
+        "submitter_email": submission_fields["submitter_email"],
+        "affiliation": submission_fields["affiliation"],
+        "authors": submission_fields["authors"],
+        "submission_fields": submission_fields,
+        "file_level": _cmt_values(file_level)[0],
+        "counts": counts,
+        "files": _collect_files(pkg_dir),
+        "engine": engine_result.get("engine") or "table2asn",
+        "suvtk_status": engine_result.get("suvtk_status") or "not_configured",
+        "table2asn": table2asn_status,
+        "val": val,
+        "warnings": _uniq(warnings),
+        "table2asn_output_tail": t2a_tail,
+        "metadata": [{k: v for k, v in row.items() if k != "line_no"}
+                     for row in meta_rows],
+        "miuvig_package": MIUVIG_PACKAGE,
+        "revisions": 0,
+        "revision_log": [],
+    }
+    _write(os.path.join(pkg_dir, "README.txt"), _readme_text(manifest))
+    manifest["files"] = _collect_files(pkg_dir)
+    _write(os.path.join(pkg_dir, "package.json"),
+           json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+
+    manifest["package_dir"] = pkg_dir
+    return manifest
+
+
+if __name__ == "__main__":  # pragma: no cover - 手动冒烟入口
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Build an NCBI submission package")
+    ap.add_argument("--fasta", required=True)
+    ap.add_argument("--orfs", default="")
+    ap.add_argument("--metadata", default="")
+    ap.add_argument("--genome-type", default="RNA", choices=("RNA", "DNA"))
+    ap.add_argument("--project-name", default="")
+    ap.add_argument("--submitter-name", default="")
+    ap.add_argument("--submitter-email", default="")
+    ap.add_argument("--affiliation", default="")
+    ap.add_argument("--authors", default="")
+    ap.add_argument("--out-root", default="")
+    ap.add_argument("--table2asn", default=os.environ.get("TABLE2ASN_BIN", ""))
+    args = ap.parse_args()
+
+    with open(args.fasta, "r", encoding="utf-8-sig", errors="replace") as fh:
+        fasta_text = fh.read()
+    genomes = {sanitize_seqid(n): s for n, _d, s in parse_fasta(fasta_text,
+                                                               args.fasta)}
+    meta_rows = []
+    if args.metadata:
+        meta_rows, _w = load_metadata_tsv(args.metadata)
+    cds_rows = []
+    if args.orfs:
+        with open(args.orfs, "r", encoding="utf-8-sig", errors="replace") as fh:
+            _h, rows = parse_tsv_text(fh.read(), args.orfs)
+        cds_rows, _w = orfs_to_cds_rows(rows, args.orfs)
+    result = build_package({
+        "genomes": genomes, "meta_rows": meta_rows, "cds_rows": cds_rows,
+        "genome_type": args.genome_type, "project_name": args.project_name,
+        "submitter_name": args.submitter_name,
+        "submitter_email": args.submitter_email,
+        "affiliation": args.affiliation, "authors": args.authors,
+        "out_root": args.out_root or None, "t2a_bin": args.table2asn or None,
+    })
+    print(json.dumps({k: result[k] for k in
+                      ("package_id", "package_dir", "table2asn", "val",
+                       "counts")}, ensure_ascii=False, indent=2))

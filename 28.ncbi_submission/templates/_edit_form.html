@@ -1,0 +1,85 @@
+{% if error %}
+<div class="errbox"><b>重建失败</b><br>{{ error }}</div>
+{% endif %}
+<form method="post" action="{{ u('package_rebuild', pkg_id=pkg_id) }}"
+      enctype="multipart/form-data">
+  <div class="grid">
+    <div>
+      <label>项目名 <span class="en">project_name</span></label>
+      <input type="text" name="project_name"
+             value="{{ file_level.get('project_name','') }}">
+    </div>
+    <div>
+      <label>提交人 <span class="en">submitter_name</span></label>
+      <input type="text" name="submitter_name"
+             value="{{ file_level.get('submitter_name','') }}">
+    </div>
+    <div>
+      <label>邮箱 <span class="en">submitter_email</span></label>
+      <input type="text" name="submitter_email"
+             value="{{ file_level.get('submitter_email','') }}">
+    </div>
+    <div>
+      <label>单位 <span class="en">affiliation</span></label>
+      <input type="text" name="affiliation"
+             value="{{ file_level.get('affiliation','') }}">
+    </div>
+    <div>
+      <label>测序平台 <span class="en">seq_meth</span></label>
+      <input type="text" name="seq_meth"
+             value="{{ file_level.get('seq_meth','') }}">
+    </div>
+    <div>
+      <label>组装软件 <span class="en">assembly_software（软件;版本;参数）</span></label>
+      <input type="text" name="assembly_software"
+             value="{{ file_level.get('assembly_software','') }}">
+    </div>
+  </div>
+  <label>作者 <span class="en">authors（每行一个；Last, First 请用换行分隔）</span></label>
+  <textarea name="authors">{% if file_level.get('authors') is string %}{{ file_level.get('authors') }}{% else %}{{ (file_level.get('authors') or []) | join('\n') }}{% endif %}</textarea>
+
+  <p class="hint" style="margin-top:14px">逐序列元数据（{{ rows | length }} 条）：
+    sequence_name 不允许增删/改名（集合必须与现包一致）；也可以上传 CSV/TSV 整表替换。</p>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>sequence_name</th><th>organism</th><th>isolate</th>
+          <th>strain</th><th>mol_type</th><th>host</th>
+          <th>collection_date</th><th>country</th><th>geo_loc_name</th>
+          <th>lat_lon</th><th>bio_project</th><th>bio_sample</th>
+          <th>sra</th><th>segment</th><th>metagenomic</th>
+          <th>metagenome_source</th><th>note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {% set i = loop.index0 %}
+        <tr>
+          <td><input class="seq mono" type="text" readonly
+                     name="row_{{ i }}_sequence_name"
+                     value="{{ row.get('sequence_name','') }}"></td>
+          {% for field in ['organism','isolate','strain','mol_type','host',
+                           'collection_date','country','geo_loc_name','lat_lon',
+                           'bio_project','bio_sample','sra','segment',
+                           'metagenomic','metagenome_source','note'] %}
+          <td><input type="text" name="row_{{ i }}_{{ field }}"
+                     value="{{ row.get(field,'') }}"></td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <input type="hidden" name="row_count" value="{{ rows | length }}">
+
+  <label style="margin-top:16px">或用 CSV/TSV 整表替换
+    <span class="en">（列名同 metadata TSV / BankIt；必须含 sequence_name 或 Sequence ID）</span></label>
+  <input type="file" name="metadata_file" accept=".csv,.tsv,.txt">
+  <p class="hint">上传文件后，表格里的逐序列值会被整表替换；文件级字段仍以上面表单为准。</p>
+
+  <div class="btnrow">
+    <button class="primary" type="submit">保存并重建 · Save &amp; rebuild</button>
+    <a class="btn" href="{{ u('package_page', pkg_id=pkg_id) }}">← 返回包页面</a>
+  </div>
+</form>

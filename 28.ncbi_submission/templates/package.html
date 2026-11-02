@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ pkg_id }} · NCBI 提交包</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#1c2733; --muted:#66707a;
+          --line:#d9e0e6; --accent:#0b6b5b; --warn:#9a6700; --err:#b42318;
+          --ok:#0e7a4a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  header { background:linear-gradient(135deg,#0b3d3a,#0b6b5b 60%,#12907a);
+           color:#fff; padding:22px 28px 18px; }
+  header h1 { margin:0 0 4px; font-size:20px; }
+  header p { margin:0; opacity:.85; font-size:12.5px; }
+  .wrap { max-width:1120px; margin:0 auto; padding:20px 18px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:16px 20px; margin-bottom:16px; box-shadow:0 1px 2px rgba(20,40,60,.04); }
+  .card h2 { margin:0 0 10px; font-size:15px; color:var(--accent); }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  @media (max-width:820px) { .cards { grid-template-columns:1fr 1fr; } }
+  .stat { background:#fbfcfd; border:1px solid var(--line); border-radius:9px;
+          padding:10px 12px; }
+  .stat b { display:block; font-size:18px; }
+  .stat span { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid #edf1f4;
+          vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:12.5px;
+          word-break:break-all; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:99px;
+           font-size:11.5px; font-weight:700; }
+  .badge.ok { background:#e2f5ec; color:var(--ok); }
+  .badge.bad { background:#fde8e5; color:var(--err); }
+  .badge.mid { background:#fff4d6; color:var(--warn); }
+  .warnbox { background:#fffaeb; border:1px solid #f0dfae; color:var(--warn);
+             padding:10px 12px; border-radius:8px; font-size:12.5px;
+             margin-bottom:10px; }
+  .errbox { background:#fdf0ee; border:1px solid #f3c2bb; color:var(--err);
+            padding:10px 12px; border-radius:8px; font-size:12.5px;
+            margin-bottom:10px; }
+  ul.tight { margin:4px 0 0 18px; padding:0; }
+  ul.tight li { margin:3px 0; }
+  pre { background:#0f1b22; color:#d7e3ea; padding:12px 14px; border-radius:8px;
+        overflow:auto; font-size:12px; line-height:1.5; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
+  a.btn { display:inline-block; text-decoration:none; background:var(--accent);
+          color:#fff; padding:8px 14px; border-radius:8px; font-weight:700;
+          font-size:13px; }
+  a.btn.ghost { background:#eef4f2; color:var(--accent); }
+  a { color:var(--accent); }
+  .muted { color:var(--muted); }
+  /* inline edit form (templates/_edit_form.html) */
+  .editform .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0 14px; }
+  @media (max-width:900px) { .editform .grid { grid-template-columns:1fr; } }
+  .editform label { display:block; font-size:12px; color:#3a4650; margin:10px 0 4px;
+                    font-weight:600; }
+  .editform label .en { color:var(--muted); font-weight:400; }
+  .editform input[type=text], .editform textarea {
+    width:100%; padding:7px 9px; border:1px solid var(--line);
+    border-radius:7px; background:#fbfcfd; font:inherit; color:var(--ink); }
+  .editform input[readonly] { background:#eef2f5; color:#4a5560; }
+  .editform textarea { min-height:70px; resize:vertical; }
+  .editform .hint { color:var(--muted); font-size:12px; margin:4px 0 10px; }
+  .editform .tablewrap { overflow-x:auto; border:1px solid var(--line);
+                         border-radius:8px; }
+  .editform table { border-collapse:collapse; font-size:12.5px; min-width:1500px; }
+  .editform th, .editform td { text-align:left; padding:5px 6px;
+    border-bottom:1px solid #edf1f4; vertical-align:top; white-space:nowrap; }
+  .editform th { color:var(--muted); font-weight:600; font-size:11.5px;
+                 background:#f8fafb; }
+  .editform th input, .editform td input { min-width:110px; }
+  .editform td input.seq { min-width:170px; }
+  .editform button.primary { padding:10px 18px; border:0; border-radius:8px;
+    cursor:pointer; font:inherit; font-weight:700; color:#fff;
+    background:var(--accent); }
+  .editform button.primary:hover { background:#12907a; }
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<header>
+  <h1>NCBI 提交包 · {{ pkg_id }}</h1>
+  <p>{{ manifest['project_name'] or '—' }} · {{ manifest['created'] }} · input={{ manifest['input_mode'] }} · {{ manifest['genome_type'] }}</p>
+</header>
+
+<div class="wrap">
+  {% if rebuild %}
+  <div class="card" style="border-color:#b7e2ca;background:#f3fbf7">
+    <h2>重建完成 · Rebuild #{{ rebuild.revisions }}</h2>
+    <p class="muted" style="margin:0">
+      引擎 <b>{{ rebuild.engine }}</b> ·
+      table2asn <b>{{ rebuild.table2asn }}</b> ·
+      val {{ rebuild.val.errors | length }} ERROR / {{ rebuild.val.warnings | length }} warning ·
+      分级 <b>{{ rebuild.grade }}</b> ·
+      更新 {{ rebuild.revision.at }}（mode={{ rebuild.revision.mode }}，changed rows={{ rebuild.revision.changed_rows }}）
+    </p>
+  </div>
+  {% endif %}
+
+  <div class="cards" style="margin-bottom:16px">
+    <div class="stat"><b>{{ manifest['counts']['sequences'] }}</b><span>sequences / 序列</span></div>
+    <div class="stat"><b>{{ manifest['counts']['cds'] }}</b><span>CDS features</span></div>
+    <div class="stat"><b>{{ manifest['counts']['cds_bases'] }}</b><span>CDS bases</span></div>
+    <div class="stat">
+      <b>{% if manifest['table2asn'] == 'ok' %}<span class="badge ok">ok</span>
+         {% elif manifest['table2asn'] == 'not_configured' %}<span class="badge mid">skipped</span>
+         {% else %}<span class="badge bad">{{ manifest['table2asn'] }}</span>{% endif %}</b>
+      <span>table2asn / .sqn · engine={{ manifest.get('engine', 'table2asn') }}</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>下载 · Downloads</h2>
+    <div class="btnrow">
+      <a class="btn" href="{{ u('package_zip', pkg_id=pkg_id) }}">下载整包 ZIP · Download all</a>
+      <a class="btn ghost" href="{{ u('package_edit', pkg_id=pkg_id) }}">编辑元数据 · Edit</a>
+      <a class="btn ghost" href="{{ u('index') }}">← 返回构建页</a>
+    </div>
+    <div class="warnbox" style="margin-top:10px">
+      包保留 {{ ttl_label }} 小时，到期自动删除，需要长期保存请下载 zip。
+      {% if manifest.get('revisions') %}<br>已重建 {{ manifest.get('revisions') }} 次（最近 {{ manifest.get('updated', '') }}）。{% endif %}
+    </div>
+    <table style="margin-top:12px">
+      <tr><th>文件 / File</th><th>大小 / Size</th><th>SHA-256（前 16）</th><th></th></tr>
+      {% for f in files %}
+      <tr>
+        <td class="mono">{{ f.name }}</td>
+        <td>{{ f.size }} B</td>
+        <td class="mono muted">{{ (manifest['files'] | selectattr('name','equalto',f.name) | map(attribute='sha256') | first or '')[:16] }}</td>
+        <td><a href="{{ u('package_download', pkg_id=pkg_id, fname=f.name) }}">下载</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>提交前核对 · Pre-submit checklist</h2>
+    <table>
+      <tr><th style="width:26%">核对项 / Check</th><th style="width:12%">状态</th><th>说明 / Detail</th></tr>
+      {% for item in checklist %}
+      <tr>
+        <td>{{ item.item }}</td>
+        <td>
+          {% if item.status == 'ok' %}<span class="badge ok">ok</span>
+          {% elif item.status == 'warn' %}<span class="badge mid">warn</span>
+          {% else %}<span class="badge bad">fail</span>{% endif %}
+        </td>
+        <td class="muted">{{ item.detail }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card editform">
+    <h2>编辑与重建 · Edit &amp; rebuild</h2>
+    <p class="hint">改完点“保存并重建”：只重写元数据相关文件（tbl 不动），并重跑
+      vendor_suvtk / table2asn 生成新的 .sqn/.val。</p>
+    {% include "_edit_form.html" %}
+  </div>
+
+  {% if manifest['warnings'] %}
+  <div class="card">
+    <h2>Warnings · 警告 ({{ manifest['warnings'] | length }})</h2>
+    <div class="warnbox">
+      <ul class="tight">
+        {% for w in manifest['warnings'] %}<li>{{ w }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h2>table2asn validation · 校验</h2>
+    <p class="muted" style="margin:0 0 8px">
+      引擎: <span class="mono">{{ manifest.get('engine', 'table2asn') }}</span>
+      · suvtk: <span class="mono">{{ manifest.get('suvtk_status', 'not_configured') }}</span>
+    </p>
+    {% if manifest['val']['errors'] %}
+    <div class="errbox"><b>ERRORS ({{ manifest['val']['errors'] | length }})</b>
+      <ul class="tight">{% for e in manifest['val']['errors'] %}<li class="mono">{{ e }}</li>{% endfor %}</ul>
+    </div>
+    {% else %}
+    <p class="muted">没有 ERROR 行{% if manifest['table2asn'] == 'not_configured' %}（table2asn 未配置，未生成 .val）{% endif %}。</p>
+    {% endif %}
+    {% if manifest['val']['warnings'] %}
+    <details>
+      <summary>WARNINGS ({{ manifest['val']['warnings'] | length }})</summary>
+      <ul class="tight">{% for w in manifest['val']['warnings'] %}<li class="mono">{{ w }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if manifest['table2asn_output_tail'] %}
+    <details style="margin-top:10px">
+      <summary>table2asn output tail · 原始输出尾部</summary>
+      <pre>{{ manifest['table2asn_output_tail'] }}</pre>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Metadata · 元数据</h2>
+    <table>
+      <tr><th>Sequence ID</th><th>Organism</th><th>Mol type</th><th>Host</th><th>Collection date</th><th>Country</th><th>Note</th></tr>
+      {% for m in manifest['metadata'] %}
+      <tr>
+        <td class="mono">{{ m['seqid'] }}</td>
+        <td>{{ m['organism'] }}</td>
+        <td>{{ m['mol_type'] }}</td>
+        <td>{{ m['host'] }}</td>
+        <td>{{ m['collection_date'] }}</td>
+        <td>{{ m['country'] }}</td>
+        <td class="muted">{{ m['note'] }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p class="muted" style="margin-top:10px">MIUVIG 包名: <span class="mono">{{ manifest['miuvig_package'] }}</span></p>
+  </div>
+
+  <p class="muted" style="font-size:12px">
+    BankIt: 上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>，并参考 <code>bankit_metadata.tsv</code>。
+    E-mail: 把 <code>{{ pkg_id }}.sqn</code> 发给 <code>gb-sub@ncbi.nlm.nih.gov</code>。
+    提交前必须替换 <code>template.sbt</code> 里的占位姓名/邮箱/单位。
+  </p>
+</div>
+</body>
+</html>
