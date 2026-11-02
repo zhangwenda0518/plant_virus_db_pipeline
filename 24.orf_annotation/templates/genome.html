@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_genome_block.html" import genome_block with context %}
+{% block title %}{{ gset.title }}{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>{{ gset.title }}</h1>
+    <p class="muted">
+      
+
+<div class="stat-strip">
+  <div class="stat"><span class="n">{{ summary.n_rows|fmt_int }}</span><span class="l">ORFs emitted / 预测 ORF</span></div>
+  <div class="stat"><span class="n">{{ summary.n_calls|fmt_int }}</span><span class="l">gene calls / 基因判定</span></div>
+  <div class="stat"><span class="n">{{ summary.n_annotated|fmt_int }}</span><span class="l">with canonical function / 有归一功能</span></div>
+  <div class="stat"><span class="n">{{ genomes|length }}</span><span class="l">genome(s) / 基因组数</span></div>
+</div>
+
+{% for g in genomes %}{{ genome_block(g, gset.key, show_header=(genomes|length > 1)) }}{% endfor %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('click', function (ev) {
+  var btn = ev.target.closest('[data-role="map-view"] .chip');
+  if (!btn) return;
+  var box = btn.closest('[data-role="map-view"]');
+  var gid = box.dataset.genome;
+  var view = btn.dataset.view;
+  box.querySelectorAll('.chip').forEach(function (b) {
+    b.classList.toggle('on', b === btn);
+  });
+  var wrap = document.querySelector('.map-wrap[data-genome="' + gid + '"]');
+  if (!wrap) return;
+  wrap.querySelectorAll('[data-view-pane]').forEach(function (pane) {
+    pane.style.display = (pane.dataset.viewPane === view) ? '' : 'none';
+  });
+});
+</script>
+<script>
+(function () {
+  var code = document.getElementById('job-token');
+  var btn = document.getElementById('copy-token');
+  var urlEl = document.getElementById('job-url');
+  if (urlEl) urlEl.textContent = location.origin + location.pathname;
+  if (btn && code) btn.addEventListener('click', function () {
+    var txt = code.textContent.trim();
+    var done = function () { btn.textContent = '已复制'; setTimeout(function(){ btn.textContent='复制'; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, done);
+    else { var t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(t); done(); }
+  });
+})();
+</script>
+{% endblock %}
