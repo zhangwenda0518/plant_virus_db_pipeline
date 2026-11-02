@@ -224,6 +224,95 @@ awk '/^ERROR/{n++} END{print "ERROR lines:", n+0; exit (n>0)}' "$JOB_DIR"/*.val
 3. ncbisub build 产出 `.fsa`、`.tbl`、`.sqn`、BankIt 表；
 4. `table2asn` 的 `.val` 中 `ERROR` 行数为 **0**（上一条 awk 退出码 0）。
 
+## 6.6 Cenote 四项改进（2026-11-02）
+
+借鉴 Cenote-Taker3 的 gcode / 分型 / 元数据 / 占位命名做法，本次上线四项改动。
+模块代码与测试均已在服务器 `/usr/bin/python3.8` 实测，服务重启后线上复验通过。
+
+### 6.6.1 `source_kind`：语义与默认变更
+
+| 值 | comments.cmt | 引擎 |
+|---|---|---|
+| `isolate`（**新默认**，缺省/空值都落这里） | `##Genome-Assembly-Data-START##` + `##Genome-Annotation-Data-START##` | 直连 table2asn |
+| `metagenome` | `MIUVIG:5.0-Data` 表格 | `vendor_suvtk` 链（失败回落直连 table2asn） |
+
+* 只接受 `isolate` / `metagenome`，其他值 `BuildError`；manifest 同时记录
+  `source_kind` 与 `cmt_type`（`Genome-Assembly-Data` 或 `MIUVIG:5.0-Data`）。
+* **默认变更**：116 版只有 MIUVIG 一种写法；现在不传 `source_kind` 一律按
+  `isolate` 处理，需要 MIUVIG 必须显式传 `metagenome`（表单下拉已同步）。
+
+### 6.6.2 新元数据列
+
+metadata TSV / 编辑 CSV 新增 5 列：`bio_project`、`bio_sample`、`sra`、
+`isolation_source`、`topology`（编辑表还接受 `Bioproject` / `Biosample` 等别名）。
+
+* `sequences.fsa` defline 紧随 `[collection_date=…]` 之后按固定顺序写
+  `[Bioproject=…] [Biosample=…] [SRA=…] [isolation_source=…] [topology=…]`
+  （大小写照抄 Cenote-Taker3 的实证写法）；空值不写。
+* `bankit_metadata.tsv` 表头在 `Note` 前插入 `BioProject` / `BioSample` / `SRA` /
+  `Isolation Source` / `Topology`，旧列顺序不变。
+
+### 6.6.3 gcode 效果（GenCodeMismatch 清零实测）
+
+* 每条 defline 在 `[organism=…]` 之后**总是**写 `[gcode=11]`（与 `.tbl` 的
+  `transl_table 11` 同源，`transl_table` 显式入参可覆盖）。
+* 实测：旧版包 `pkg_20261102_210209_35d52f.val` 有 **6 条**
+  `[SEQ_FEAT.GenCodeMismatch]`；本次 isolate 直连包为 **0 条**，metagenome
+  vendor 包同样 0 条。
+* `.val` 仍会剩 `Genome Coverage is missing` 的 warning（2 条，已知），以及
+  `Info: BadStrucCommInvalidFieldValue`（Info 级，不计 ERROR）。
+
+### 6.6.4 占位命名规则
+
+metabuli 未分类 contig 的占位种名（确定性，rebuild 不变）：
+
+* 有 genus → `{genus} sp. ct{md5(seqid) 前 4 位}`，例如 `Tsukamurella sp. ct1a2b`；
+* 无 genus → 维持 `unclassified virus`；
+* 两种情况都会写 warning「占位种名已生成 / 没有 genus … 提交前替换」。
+  该命名口径与 Cenote-Taker3 `make_sequin_fsas.py` 的 `sp. ct` 一致。
+
+### 6.6.5 `authors` 必填语义（引导，不是缺陷）
+
+table2asn 必须要 `template.sbt`，所以无 `authors` 时仍会写占位
+（`submitter_name` → `Submitter Name`）；但 NCBI 会以
+`[GENERIC.BadSubmissionAuthorName] Bad last name 'Name'` 拒绝该占位。因此：
+
+* `build_package` 与 `/api/build` 响应的 `warnings` 显式增加：
+  「authors 未提供：.val 将含 BadSubmissionAuthorName ERROR；请在 edit 页填写真实作者后 rebuild」；
+* `pre_submit_checklist` 新增独立条目 `authors`：`authors` 为空，或 first/last/
+  middle 命中 `Name` / `Placeholder` / `TODO` / `占位` → `fail`；真实作者 → `ok`；
+* 实测：无 `authors` → `.val` 恰好 2 条 ERROR，全部是 `BadSubmissionAuthorName`，
+  checklist `authors=fail`；带 `authors=Doe, Jane` → `val.errors=[]`，
+  checklist `authors=ok`。
+* 结论：**`authors` 是提交前必填项，不是构建硬门槛**；无 authors 时的 ERROR 是
+  引导信号，不是本次四项改动引入的缺陷。
+
+### 6.6.6 两处事实修正
+
+1. **`comments.cmt` 是 TSV，不直接含 `##MIUVIG`**：metagenome 包的
+   `StructuredCommentPrefix` 列值是 `MIUVIG:5.0-Data`（没有 `##` 前缀）；
+   table2asn 展开后才会在 `.gbf` / `.sqn` 里出现
+   `##MIUVIG:5.0-Data-START##` / `##MIUVIG:5.0-Data-END##`。回归时应 grep
+   `MIUVIG:5.0-Data`（cmt）或 `##MIUVIG:5.0-Data-START##`（gbf/sqn），
+   不要 grep cmt 的 `##MIUVIG`。
+2. **`.gbf` 只有 suvtk-vendor 引擎产出**：`source_kind=isolate` 的直连 table2asn
+   路径没有 `.gbf`（包内是 `.sqn/.val/.stats`）。`/api/gbk2tbl` 回归必须拿
+   `metagenome`（vendor）包的 `.gbf`，不能假设 isolate 包有。
+
+### 6.6.7 本次实测记录
+
+```text
+备份路径: /opt/plant_virus_db/backup_ncbisub_v3_cenote_20261102.tar.gz
+        md5 20077d0095f0aa5aac6f5f4bd1d0c9f8（218871 B，60 条目）
+本地测试: TABLE2ASN_BIN=D:/桌面/植物病毒分析平台/3rd/tools/table2asn/table2asn.exe
+        RESULT: 156 passed, 0 failed（原 150 + authors 相关 6）
+服务器测试: RESULT: 156 passed, 0 failed
+线上复验: 无 authors -> warning + checklist authors=fail + 2 条 BadSubmissionAuthorName
+        带 authors -> val.errors=[] + checklist authors=ok
+公网: http://39.106.101.94/ncbisub/ -> 200，<select name="source_kind"> 含
+        <option value="isolate" selected>
+```
+
 ## 7. 回滚
 
 ```bash
