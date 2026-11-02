@@ -650,9 +650,45 @@ def _parse_cdd_hits(text):
     return hits
 
 
+def _submit_fields(length, genus_avg, taxid, ncbi_name):
+    """NCBI 提交视角的 3 个派生字段：(completeness_ratio, submission_route, needs_new_species)。
+
+    ratio = length / genus_avg_len（length 来自 TSV 是字符串，两者都容错）；
+    保留 2 位小数，genus_avg_len 无效或 ≤0 时 ratio 为空串。
+    路由按保留后的 ratio 判定（保证页面显示值与路由一致）：
+      ≥0.9 → genbank_direct；0.5≤ratio<0.9 → review_partial；<0.5 或无法计算 → sra_review。
+    taxid 无效（空/0）或 ncbi_name 为空 → needs_new_species=true。
+    """
+    ratio = None
+    try:
+        avg = float(genus_avg)
+        ln = int(float(length))
+        if avg > 0 and ln > 0:
+            ratio = round(ln / avg, 2)
+    except (TypeError, ValueError, OverflowError):
+        ratio = None
+    if ratio is None:
+        ratio_s = ""
+        route = "sra_review"
+    else:
+        ratio_s = f"{ratio:.2f}"
+        if ratio >= 0.9:
+            route = "genbank_direct"
+        elif ratio >= 0.5:
+            route = "review_partial"
+        else:
+            route = "sra_review"
+    tid = "" if taxid is None else str(taxid).strip()
+    nname = "" if ncbi_name is None else str(ncbi_name).strip()
+    needs = (not tid or tid == "0" or not nname)
+    return ratio_s, route, ("true" if needs else "false")
+
+
 def _extract_virus(job_id, outdir, cls_path, fasta_path):
     """提取被分类(视为病毒)的 contig：输出分类表 TSV + 序列 FASTA。
     分类等级取自权威 taxid_lineage 表(NCBI/ICTV 完整谱系)。
+    TSV 末尾 4 列（organism_proposed/completeness_ratio/submission_route/
+    needs_new_species）供 NCBI 提交视角使用，旧列名与列序不变。
     返回 (virus_fasta_path, virus_tsv_path, n_virus, n_total, rows)。"""
     contigs, n_total = [], 0
     with open(cls_path, encoding="utf-8", errors="replace") as f:
@@ -671,7 +707,8 @@ def _extract_virus(job_id, outdir, cls_path, fasta_path):
     vfa = outdir / f"{job_id}_virus_sequences.fasta"
     rows = []
     with open(vtsv, "w", encoding="utf-8") as ft, open(vfa, "w", encoding="utf-8") as fa:
-        ft.write("contig\ttaxid\ttaxon\t" + "\t".join(RANKS) + "\tncbi_name\tlength\tscore\te_value\tgenus_avg_len\n")
+        ft.write("contig\ttaxid\ttaxon\t" + "\t".join(RANKS) + "\tncbi_name\tlength\tscore\te_value\tgenus_avg_len"
+                 "\torganism_proposed\tcompleteness_ratio\tsubmission_route\tneeds_new_species\n")
         for name, taxid, length, score, evalue in contigs:
             info = TAXLIN.get(taxid, {})
             taxon_raw = info.get("sciname", "")
@@ -683,9 +720,19 @@ def _extract_virus(job_id, outdir, cls_path, fasta_path):
             ncbi_name = _ncbi_name_for(taxid, taxon_raw)
             genus_name = info.get("genus", "")
             genus_avg = _lookup_genus_avg_len(genus_name)
-            ft.write("\t".join([name, taxid, taxon] + rankvals + [ncbi_name, length, score, evalue, str(genus_avg)]) + "\n")
+            # NCBI 提交视角：拟定物种名 / 完整度 / 提交路径 / 是否需申报新种
+            organism_proposed = ncbi_name
+            completeness_ratio, submission_route, needs_new_species = _submit_fields(
+                length, genus_avg, taxid, ncbi_name)
+            ft.write("\t".join([name, taxid, taxon] + rankvals + [ncbi_name, length, score, evalue, str(genus_avg),
+                                                                  organism_proposed, completeness_ratio,
+                                                                  submission_route, needs_new_species]) + "\n")
             row = {"contig": name, "taxid": taxid, "taxon": taxon, "ncbi_name": ncbi_name,
-                   "length": length, "score": score, "e_value": evalue, "genus_avg_len": genus_avg}
+                   "length": length, "score": score, "e_value": evalue, "genus_avg_len": genus_avg,
+                   "organism_proposed": organism_proposed,
+                   "completeness_ratio": completeness_ratio,
+                   "submission_route": submission_route,
+                   "needs_new_species": needs_new_species}
             for r in RANKS:
                 row[r] = info.get(r, "")
             rows.append(row)
@@ -1145,6 +1192,29 @@ def report_json(job_id):
 def virus_contigs_json(job_id):
     j = jobs.get(job_id, {})
     return jsonify({"summary": j.get("virus_summary", {}), "contigs": j.get("virus_contigs", [])})
+
+
+@app.route("/metabuli/submission_export/<job_id>")
+def submission_export(job_id):
+    """NCBI 提交包导出：按 virus_contigs 的 submission_route / needs_new_species 汇总。"""
+    j = jobs.get(job_id)
+    if job_id not in jobs:
+        return jsonify({"error": "Not found"}), 404
+    j = j or {}
+    rows = j.get("virus_contigs") or []
+    summary = {"total": len(rows), "genbank_direct": 0, "review_partial": 0,
+               "sra_count": 0, "needs_new_species": 0}
+    for r in rows:
+        route = r.get("submission_route", "")
+        if route == "genbank_direct":
+            summary["genbank_direct"] += 1
+        elif route == "review_partial":
+            summary["review_partial"] += 1
+        elif route == "sra_review":
+            summary["sra_count"] += 1
+        if str(r.get("needs_new_species", "")).strip().lower() == "true":
+            summary["needs_new_species"] += 1
+    return jsonify({"summary": summary, "contigs": rows})
 
 
 def _strip_unclassified(html):

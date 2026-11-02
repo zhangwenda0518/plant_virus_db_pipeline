@@ -519,6 +519,8 @@ async function renderMetabuli(data, jobId) {
     h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">Virus Sequence Classification</h4>';
     h += '<div style="font-size:12px;color:#555;margin-bottom:8px">Total <b>' + (vs.total_contigs || 0) + '</b> contigs, <b style="color:#27ae60">' + (vs.virus_contigs || 0) + '</b> classified as Virus</div>';
     if (vc.length) {
+      // NCBI 提交视角：跳到提交包页面（新标签页）
+      h += '<div style="margin-bottom:8px"><a href="/ncbisub/?metabuli_job=' + encodeURIComponent(data.id) + '" target="_blank" rel="noopener" class="ex-btn" style="background:#e8f5e9;font-weight:600;text-decoration:none;display:inline-block">NCBI 提交包 →</a></div>';
       var RK = ['realm','kingdom','phylum','class','order','family','genus','species'];
       var COL_KEYS = ['contig'].concat(RK).concat(['ncbi_name','length','score','e_value','genus_avg_len']);
       var COL_LABELS = ['Contig','Realm','Kingdom','Phylum','Class','Order','Family','Genus','Species','NCBI Name','Length','Score','E-value','Genus Avg Len'];

@@ -261,3 +261,29 @@ python metabuli_api.py         # :5004
 | Primer Score 全零 | `round(penalty,2)` → `round(penalty,4)` |
 | Primer Results 不显示 | `primer_status` 无 results → 自动 fetch `/primer_results` |
 | 服务器磁盘满 (100%) | 清理 3.4G i18n 备份 + 240MB tar.gz |
+
+## NCBI 提交导出
+
+`_extract_virus` 生成的 `{job_id}_virus_classification.tsv` 在原有列（`contig … genus_avg_len`）之后追加 4 列，
+旧列名与列序不变：
+
+| 列 | 含义 |
+|:---|:-----|
+| `organism_proposed` | 拟定物种名，取现有 `ncbi_name` 值 |
+| `completeness_ratio` | `length / genus_avg_len`，保留 2 位小数；`genus_avg_len` 无效或为 0 时为空串 |
+| `submission_route` | `completeness_ratio` ≥ 0.9 → `genbank_direct`；0.5 ≤ ratio < 0.9 → `review_partial`；< 0.5 或无参考长度 → `sra_review` |
+| `needs_new_species` | taxid 无效（空/0）或 `ncbi_name` 为空 → `true`，否则 `false` |
+
+同一组字段也写入 `job["virus_contigs"]`，可通过端点导出 JSON：
+
+```
+GET /metabuli/submission_export/<job_id>
+→ {"summary": {"total": n, "genbank_direct": n, "review_partial": n,
+               "sra_count": n, "needs_new_species": n},
+   "contigs": [ ...病毒 contig 行（含上述 4 列）... ]}
+```
+
+- job 不存在 → HTTP 404；job 存在但无病毒 contig → `summary` 全 0、`contigs` 为空数组。
+- 前端病毒 contig 结果区提供「NCBI 提交包 →」按钮，新标签页打开
+  `/ncbisub/?metabuli_job=<job_id>`，由提交包页面消费该导出。
+
