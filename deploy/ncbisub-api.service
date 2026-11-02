@@ -1,0 +1,22 @@
+[Unit]
+Description=NCBI Submission Package API (28.ncbi_submission)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/plant_virus_db/plant_virus_db_pipeline/28.ncbi_submission
+Environment=METABULI_BASE=http://127.0.0.1:5004
+Environment=ORFANN_BASE=http://127.0.0.1:8160
+Environment=PORT=8170
+Environment=TABLE2ASN_BIN=/opt/plant_virus_db/3rd/tools/table2asn/linux64.table2asn
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/opt/plant_virus_db/plant_virus_db_pipeline
+# table2asn located via TABLE2ASN_BIN (do not rely on PATH); /usr/local/bin/table2asn kept as fallback
+# (see deploy/NCBISUB_DEPLOY.md step 2)
+ExecStart=/usr/local/bin/gunicorn -w 1 --threads 4 -b 127.0.0.1:8170 ncbisub_api:app --timeout 900 --graceful-timeout 60 --access-logfile /var/log/ncbisub-api-access.log --error-logfile /var/log/ncbisub-api-error.log --log-level warning
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

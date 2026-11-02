@@ -415,6 +415,26 @@ PASSTHROUGH = {
 }
 
 # ---------------------------------------------------------------------------
+# SERVICES —— 独立 Web 服务目录（声明式；非数据集，不产生 /api/v1/<模块>/<名称>）
+# 字段：id 服务标识；label 显示名；public_url 对外入口；local_url 本机回环；
+#       health 健康检查路径（拼在 public_url / local_url 之后）；
+#       capability 能力标签；description 一句话说明。
+# 注：app.py 目前只消费 DATASETS/PASSTHROUGH/CUSTOM_ROUTES，本表供目录扩展与运维对账。
+# ---------------------------------------------------------------------------
+
+SERVICES = [
+    # ============ ncbisub 提交包生成（28.ncbi_submission，:8170）============
+    # 输入：metabuli 分类 job（/metabuli/submission_export/<id>）或 orfann ORF job
+    # （/ncbi_export/<id>）；输出：GenBank 提交包 .fsa/.tbl/.sqn + BankIt 表。
+    dict(id='ncbisub', label='NCBI Submission',
+         public_url='http://39.106.101.94/ncbisub/',
+         local_url='http://127.0.0.1:8170/',
+         health='/ncbisub/healthz',
+         capability=['submission'],
+         description='NCBI 提交包生成（病毒鉴定+ORF 注释 → GenBank 提交包 .fsa/.tbl/.sqn/BankIt 表）'),
+]
+
+# ---------------------------------------------------------------------------
 # CUSTOM_ROUTES —— 手写端点元数据（处理函数在 app.py；此处仅供目录与 OpenAPI）
 # ---------------------------------------------------------------------------
 
