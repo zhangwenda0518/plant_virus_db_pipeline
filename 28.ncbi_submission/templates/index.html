@@ -23,6 +23,12 @@
   .card { background: var(--card); border: 1px solid var(--line);
           border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;
           box-shadow: 0 1px 2px rgba(20,40,60,.04); }
+  .card.accent { border-color: #9fd6c7; background: linear-gradient(180deg,#f6fdfb,#ffffff); }
+  .navlink { display: inline-block; margin: 10px 14px 0 0; color: #d9f6ee;
+             font-size: 13px; font-weight: 600; text-decoration: none;
+             border: 1px solid rgba(255,255,255,.45); border-radius: 999px;
+             padding: 3px 12px; }
+  .navlink:hover { background: rgba(255,255,255,.14); }
   .card h2 { margin: 0 0 4px; font-size: 16px; color: var(--accent); }
   .card h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
   .hint { color: var(--muted); font-size: 12.5px; margin: 2px 0 12px; }
@@ -75,11 +81,73 @@
 <header>
   <h1>NCBI Submission Package Builder · NCBI 提交包构建</h1>
   <p>ORFANN job + Metabuli taxonomy ／ 直接上传 FASTA + ORF TSV · 产出 BankIt / table2asn 提交包</p>
+  <nav>
+    <a class="navlink" href="{{ u('ledger_page') }}">提交台账 · Ledger →</a>
+    <a class="navlink" href="{{ u('ledger_csv') }}">台账 CSV</a>
+  </nav>
 </header>
 
 <div class="wrap">
 <div class="grid">
   <div>
+    <form id="pipeline-form" enctype="multipart/form-data">
+      <div class="card accent">
+        <h2>⚡ 一键全链 <small>One-click pipeline：FASTA → 鉴定/注释 → 提交包</small></h2>
+        <p class="hint">上传一份 FASTA，服务端自动串 metabuli 鉴定 + orfann 注释并生成提交包。
+          异步执行（立即返回 pipeline_id），提交后跳转到进度页；metabuli 不可达时自动降级为占位 organism。</p>
+        <label>Genome FASTA <span class="en">/ fasta_upload（必填）</span></label>
+        <input type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
+        <label>Metadata TSV <span class="en">/ metadata_tsv_upload（可选；覆盖 organism / host 等）</span></label>
+        <input type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
+        <details>
+          <summary>项目字段（可选；与 /api/build 同名）</summary>
+          <div class="row2">
+            <div>
+              <label>Genome type</label>
+              <select name="genome_type">
+                <option value="RNA" selected>RNA (genomic RNA)</option>
+                <option value="DNA">DNA (genomic DNA)</option>
+              </select>
+            </div>
+            <div>
+              <label>Source kind</label>
+              <select name="source_kind">
+                <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
+                <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
+              </select>
+            </div>
+            <div>
+              <label>Project name</label>
+              <input type="text" name="project_name" placeholder="Plant virome survey 2026">
+            </div>
+            <div>
+              <label>Submitter name</label>
+              <input type="text" name="submitter_name" placeholder="Last, First / 张三">
+            </div>
+            <div>
+              <label>Submitter email</label>
+              <input type="email" name="submitter_email" placeholder="you@example.org">
+            </div>
+            <div>
+              <label>Affiliation</label>
+              <input type="text" name="affiliation" placeholder="Institute / University">
+            </div>
+            <div>
+              <label>Authors <span class="en">/ comma or newline</span></label>
+              <input type="text" name="authors" placeholder="张三, 李四">
+            </div>
+            <div>
+              <label>metabuli 等待超时 <span class="en">/ wait_timeout 秒</span></label>
+              <input type="text" name="wait_timeout" value="600" inputmode="numeric"
+                     placeholder="600">
+            </div>
+          </div>
+        </details>
+        <button class="primary" type="submit" id="pipeline-go">一键全链 · Run pipeline</button>
+        <div class="status" id="pipeline-status"></div>
+      </div>
+    </form>
+
     <form id="build-form" enctype="multipart/form-data">
       <div class="card">
         <h2>A · 从任务构建 <small>From pipeline jobs</small></h2>
@@ -196,9 +264,88 @@
         <div class="status" id="status"></div>
       </div>
     </form>
+
+    <form id="batch-form" enctype="multipart/form-data">
+      <div class="card">
+        <h2>C · 批量构建 <small>Batch build · 按 isolate / organism 分组</small></h2>
+        <p class="hint">一份 FASTA + metadata TSV，按 <code>isolate</code> 分组（缺省回退
+          <code>organism</code>，都为空归 <code>unbatched</code>），每组生成一个独立提交包；
+          每组只保留自己的序列与 CDS 子集，批次 zip 内含全部子包 + 合并 bankit 表。</p>
+        <label>Genome FASTA <span class="en">/ fasta_upload（必填）</span></label>
+        <input type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
+        <label>Metadata TSV <span class="en">/ metadata_tsv_upload（isolate 列决定分组）</span></label>
+        <input type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
+        <div class="row2">
+          <div>
+            <label>Genome type</label>
+            <select name="genome_type">
+              <option value="RNA" selected>RNA (genomic RNA)</option>
+              <option value="DNA">DNA (genomic DNA)</option>
+            </select>
+          </div>
+          <div>
+            <label>Source kind</label>
+            <select name="source_kind">
+              <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
+              <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
+            </select>
+          </div>
+          <div>
+            <label>Project name</label>
+            <input type="text" name="project_name" placeholder="Plant virome survey 2026">
+          </div>
+          <div>
+            <label>Submitter name</label>
+            <input type="text" name="submitter_name" placeholder="Last, First / 张三">
+          </div>
+          <div>
+            <label>Submitter email</label>
+            <input type="email" name="submitter_email" placeholder="you@example.org">
+          </div>
+          <div>
+            <label>Affiliation</label>
+            <input type="text" name="affiliation" placeholder="Institute / University">
+          </div>
+          <div>
+            <label>Authors <span class="en">/ comma or newline</span></label>
+            <input type="text" name="authors" placeholder="张三, 李四">
+          </div>
+        </div>
+        <button class="primary" type="submit" id="batch-go">批量构建 · Build batch</button>
+        <div class="status" id="batch-status"></div>
+      </div>
+    </form>
   </div>
 
   <div>
+    <div class="card">
+      <h2>NCBI accession 导入 <small>Metadata / reference scaffold</small></h2>
+      <p class="hint">每行一个 accession：<code>SAMN/SAME</code>（BioSample）、
+        <code>SRR/ERR/DRR</code>（SRA → BioSample 链）、<code>NC_/MN_…</code>
+        （nuccore）。拉取结果可直接下载为 metadata.tsv，喂给上面的构建/批量表单。</p>
+      <form id="fetch-form">
+        <label>Accessions <span class="en">/ 每行一个</span></label>
+        <textarea id="accession-input" name="accessions" rows="4"
+                  placeholder="SAMN123456&#10;SRR1234567&#10;NC_001616.1"></textarea>
+        <button class="primary" type="submit" id="fetch-go">拉取元数据 · Fetch metadata</button>
+        <div class="status" id="fetch-status"></div>
+      </form>
+      <div id="fetch-result"></div>
+      <hr class="divider">
+      <label>Reference accession <span class="en">/ nuccore，生成 .tbl 底稿</span></label>
+      <div class="row2">
+        <div>
+          <input type="text" id="ref-acc" placeholder="NC_001616.1">
+        </div>
+        <div>
+          <button class="primary" type="button" id="ref-go"
+                  style="margin-top:0">参考底稿 .tbl</button>
+        </div>
+      </div>
+      <div class="status" id="ref-status"></div>
+      <div id="ref-result"></div>
+    </div>
+
     <div class="card">
       <h2>运行说明 <small>Notes</small></h2>
       <ul class="tight">
@@ -253,6 +400,48 @@
 </div>
 
 <script>
+(function () {
+  const form = document.getElementById('pipeline-form');
+  if (!form) return;
+  const statusBox = document.getElementById('pipeline-status');
+  const btn = document.getElementById('pipeline-go');
+  const apiUrl = "{{ u('api_pipeline') }}";
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    statusBox.className = 'status show';
+    statusBox.textContent = '提交中… 正在启动一键全链（orfann → metabuli → 提交包）';
+    btn.disabled = true;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = { error: 'HTTP ' + res.status }; }
+      if (!res.ok || !data.status_url) {
+        statusBox.className = 'status show bad';
+        statusBox.innerHTML = '<b>失败 / Pipeline start failed</b><br>' +
+          esc(data.error || ('HTTP ' + res.status));
+        btn.disabled = false;
+        return;
+      }
+      statusBox.className = 'status show ok';
+      statusBox.innerHTML = '<b>已排队 / Pipeline queued</b><br>' +
+        'pipeline: <span class="mono">' + esc(data.pipeline_id) + '</span><br>' +
+        '正在跳转到进度页… <a href="' + esc(data.status_url) + '">手动打开 →</a>';
+      window.location = data.status_url;
+    } catch (err) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请求失败: ' + err;
+      btn.disabled = false;
+    }
+  });
+})();
+
 (function () {
   const form = document.getElementById('build-form');
   const statusBox = document.getElementById('status');
@@ -352,6 +541,201 @@
         'records: ' + (stats.records_total != null ? stats.records_total : '?') +
         ' · contigs: ' + (stats.contigs_written != null ? stats.contigs_written : '?') +
         ' · CDS: ' + (stats.cds != null ? stats.cds : '?');
+    } catch (err) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请求失败: ' + err;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+
+(function () {
+  const form = document.getElementById('batch-form');
+  if (!form) return;
+  const statusBox = document.getElementById('batch-status');
+  const btn = document.getElementById('batch-go');
+  const apiUrl = "{{ u('api_build_batch') }}";
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    statusBox.className = 'status show';
+    statusBox.textContent = '批量构建中… 正在按 isolate / organism 分组出包';
+    btn.disabled = true;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = { error: 'HTTP ' + res.status }; }
+      if (!res.ok || !data.batch_id) {
+        statusBox.className = 'status show bad';
+        statusBox.innerHTML = '<b>失败 / Batch build failed</b><br>' +
+          esc(data.error || ('HTTP ' + res.status));
+        btn.disabled = false;
+        return;
+      }
+      let html = '<b>批次已生成 / Batch ready</b><br>' +
+        'batch: <span class="mono">' + esc(data.batch_id) + '</span>' +
+        ' · packages: ' + ((data.packages || []).length) +
+        ' · warnings: ' + ((data.warnings || []).length) + '<br>';
+      (data.packages || []).forEach(function (p) {
+        html += '<span class="mono">' + esc(p.group_key) + '</span> → ' +
+          '<a class="mono" href="' + esc(p.package_url) + '">' +
+          esc(p.pkg_id) + '</a> · ' + esc(p.n_sequences) + ' seq<br>';
+      });
+      html += '正在跳转到批次页… <a href="' + esc(data.batch_url) +
+        '">手动打开 →</a>';
+      statusBox.className = 'status show ok';
+      statusBox.innerHTML = html;
+      window.location = data.batch_url;
+    } catch (err) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请求失败: ' + err;
+      btn.disabled = false;
+    }
+  });
+})();
+
+(function () {
+  const form = document.getElementById('fetch-form');
+  if (!form) return;
+  const statusBox = document.getElementById('fetch-status');
+  const resultBox = document.getElementById('fetch-result');
+  const btn = document.getElementById('fetch-go');
+  const input = document.getElementById('accession-input');
+  const apiUrl = "{{ u('api_fetch_metadata') }}";
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    const accessions = (input.value || '').split(/[\s,;]+/).filter(Boolean);
+    if (!accessions.length) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请先输入至少一个 accession';
+      return;
+    }
+    statusBox.className = 'status show';
+    statusBox.textContent = '拉取中… 正在查询 NCBI E-utilities';
+    resultBox.innerHTML = '';
+    btn.disabled = true;
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessions: accessions })
+      });
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = { error: 'HTTP ' + res.status }; }
+      if (!res.ok) {
+        statusBox.className = 'status show bad';
+        statusBox.innerHTML = '<b>失败 / Fetch failed</b><br>' +
+          esc(data.error || ('HTTP ' + res.status));
+        return;
+      }
+      const rows = data.rows || [];
+      const errors = data.errors || [];
+      const warnings = data.warnings || [];
+      let html = '<p class="hint">成功 ' + rows.length + ' 条 · errors ' +
+        errors.length + ' · warnings ' + warnings.length + '</p>';
+      if (rows.length) {
+        html += '<table><tr><th>sequence_name</th><th>organism</th>' +
+          '<th>isolate</th><th>host</th><th>country</th></tr>';
+        rows.forEach(function (r) {
+          html += '<tr><td class="mono">' + esc(r.sequence_name) + '</td>' +
+            '<td>' + esc(r.organism) + '</td><td>' + esc(r.isolate) + '</td>' +
+            '<td>' + esc(r.host) + '</td><td>' + esc(r.country) + '</td></tr>';
+        });
+        html += '</table>';
+        if (data.metadata_tsv) {
+          const uri = 'data:text/tab-separated-values;charset=utf-8,' +
+            encodeURIComponent(data.metadata_tsv);
+          html += '<p><a class="mono" download="metadata.tsv" href="' +
+            esc(uri) + '">下载 metadata.tsv →</a></p>';
+        }
+      }
+      if (errors.length) {
+        html += '<div class="warnbox"><b>errors</b><ul class="tight">' +
+          errors.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') +
+          '</ul></div>';
+      }
+      if (warnings.length) {
+        html += '<details><summary>warnings (' + warnings.length + ')</summary>' +
+          '<ul class="tight">' +
+          warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') +
+          '</ul></details>';
+      }
+      resultBox.innerHTML = html;
+      statusBox.className = 'status show ' + (rows.length ? 'ok' : 'bad');
+      statusBox.innerHTML = rows.length
+        ? '<b>已拉取 / Metadata ready</b>'
+        : '<b>没有成功拉取任何 accession（见 errors）</b>';
+    } catch (err) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请求失败: ' + err;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+
+(function () {
+  const btn = document.getElementById('ref-go');
+  if (!btn) return;
+  const input = document.getElementById('ref-acc');
+  const statusBox = document.getElementById('ref-status');
+  const resultBox = document.getElementById('ref-result');
+  const apiUrl = "{{ u('api_reference_scaffold') }}";
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  btn.addEventListener('click', async function () {
+    const acc = (input.value || '').trim();
+    if (!acc) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请先输入 nuccore accession';
+      return;
+    }
+    statusBox.className = 'status show';
+    statusBox.textContent = '生成中… 正在下载 GenBank 并转换为 .tbl';
+    resultBox.innerHTML = '';
+    btn.disabled = true;
+    try {
+      const res = await fetch(apiUrl + '?acc=' + encodeURIComponent(acc));
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = { error: 'HTTP ' + res.status }; }
+      if (!res.ok || !data.tbl) {
+        statusBox.className = 'status show bad';
+        statusBox.innerHTML = '<b>失败 / Reference scaffold failed</b><br>' +
+          esc(data.error || ('HTTP ' + res.status));
+        return;
+      }
+      const stats = data.stats || {};
+      const uri = 'data:application/octet-stream;charset=utf-8,' +
+        encodeURIComponent(data.tbl);
+      resultBox.innerHTML =
+        '<p class="hint">organism: <b>' + esc(data.organism) + '</b><br>' +
+        'records: ' + esc(stats.records_total != null ? stats.records_total : '?') +
+        ' · contigs: ' + esc(stats.contigs_written != null ? stats.contigs_written : '?') +
+        ' · CDS: ' + esc(stats.cds != null ? stats.cds : '?') + '</p>' +
+        '<p><a class="mono" download="' + esc(data.tbl_name || (acc + '.tbl')) +
+        '" href="' + esc(uri) + '">下载 ' +
+        esc(data.tbl_name || (acc + '.tbl')) + ' →</a></p>';
+      statusBox.className = 'status show ok';
+      statusBox.innerHTML = '<b>参考底稿已生成 / .tbl ready</b>';
     } catch (err) {
       statusBox.className = 'status show bad';
       statusBox.textContent = '请求失败: ' + err;

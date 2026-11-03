@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if state.status in ('queued', 'running') %}<meta http-equiv="refresh" content="3">{% endif %}
+<title>{{ pl_id }} · 一键全链</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#1c2733; --muted:#66707a;
+          --line:#d9e0e6; --accent:#0b6b5b; --warn:#9a6700; --err:#b42318;
+          --ok:#0e7a4a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  header { background:linear-gradient(135deg,#0b3d3a,#0b6b5b 60%,#12907a);
+           color:#fff; padding:22px 28px 18px; }
+  header h1 { margin:0 0 4px; font-size:20px; }
+  header p { margin:0; opacity:.85; font-size:12.5px; }
+  .wrap { max-width:980px; margin:0 auto; padding:20px 18px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:16px 20px; margin-bottom:16px; box-shadow:0 1px 2px rgba(20,40,60,.04); }
+  .card h2 { margin:0 0 10px; font-size:15px; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid #edf1f4;
+          vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:12.5px;
+          word-break:break-all; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:99px;
+           font-size:11.5px; font-weight:700; }
+  .badge.ok { background:#e2f5ec; color:var(--ok); }
+  .badge.bad { background:#fde8e5; color:var(--err); }
+  .badge.mid { background:#fff4d6; color:var(--warn); }
+  .badge.muted { background:#eef2f5; color:var(--muted); }
+  .warnbox { background:#fffaeb; border:1px solid #f0dfae; color:var(--warn);
+             padding:10px 12px; border-radius:8px; font-size:12.5px;
+             margin-bottom:10px; }
+  .errbox { background:#fdf0ee; border:1px solid #f3c2bb; color:var(--err);
+            padding:10px 12px; border-radius:8px; font-size:12.5px;
+            margin-bottom:10px; }
+  .okbox { background:#eaf7f0; border:1px solid #b7e2ca; color:var(--ok);
+           padding:12px 14px; border-radius:8px; font-size:13px; margin-bottom:10px; }
+  ul.tight { margin:4px 0 0 18px; padding:0; }
+  ul.tight li { margin:3px 0; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  a.btn { display:inline-block; text-decoration:none; background:var(--accent);
+          color:#fff; padding:8px 14px; border-radius:8px; font-weight:700;
+          font-size:13px; }
+  a.btn.ghost { background:#eef4f2; color:var(--accent); }
+  a { color:var(--accent); }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<header>
+  <h1>一键全链 · {{ pl_id }}</h1>
+  <p>{{ state.project_name or '—' }} · {{ state.filename or '—' }} · {{ state.created }}
+     {% if state.status in ('queued', 'running') %}· 页面每 3 秒自动刷新{% endif %}</p>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <h2>状态 · Status</h2>
+    {% if state.status == 'done' %}
+    <div class="okbox">
+      <b>完成 · Pipeline finished</b>
+      {% if state.package_id %}
+      <br>提交包：<a class="mono" href="{{ state.package_url }}">{{ state.package_id }}</a>
+      {% endif %}
+      <br>总耗时 <b>{{ state.elapsed_s }}</b> s ·
+      orfann job <span class="mono">{{ state.orfann_job or '—' }}</span> ·
+      metabuli job <span class="mono">{{ state.metabuli_job or '—' }}</span>
+    </div>
+    {% elif state.status == 'failed' %}
+    <div class="errbox">
+      <b>失败 · Pipeline failed</b><br>
+      <span class="mono">{{ state.error or '未知错误' }}</span>
+      <br><span class="muted">总耗时 {{ state.elapsed_s }} s · orfann job
+        <span class="mono">{{ state.orfann_job or '—' }}</span></span>
+    </div>
+    {% else %}
+    <div class="warnbox">
+      <b>{{ '排队中' if state.status == 'queued' else '执行中' }}…</b>
+      当前步骤进行中，页面每 3 秒自动刷新；关闭浏览器不影响后台执行。
+    </div>
+    {% endif %}
+    <table>
+      <tr><th style="width:26%">管道 / Pipeline</th><td class="mono">{{ pl_id }}</td></tr>
+      <tr><th>状态 / status</th><td>
+        {% if state.status == 'done' %}<span class="badge ok">done</span>
+        {% elif state.status == 'failed' %}<span class="badge bad">failed</span>
+        {% elif state.status == 'running' %}<span class="badge mid">running</span>
+        {% else %}<span class="badge muted">{{ state.status }}</span>{% endif %}
+        <span class="muted">（wait_timeout={{ state.wait_timeout | int }}s）</span>
+      </td></tr>
+      <tr><th>orfann job</th><td class="mono">{{ state.orfann_job or '—' }}</td></tr>
+      <tr><th>metabuli job</th><td class="mono">{{ state.metabuli_job or '—' }}{% if state.steps.metabuli_classify.metabuli_status %}（status={{ state.steps.metabuli_classify.metabuli_status }}）{% endif %}</td></tr>
+      <tr><th>提交包 / package</th><td>
+        {% if state.package_id %}<a class="mono" href="{{ state.package_url }}">{{ state.package_id }}</a>
+        {% else %}<span class="muted">尚未生成</span>{% endif %}
+      </td></tr>
+      <tr><th>更新 / updated</th><td class="mono">{{ state.updated }}</td></tr>
+    </table>
+    <div class="btnrow">
+      {% if state.package_id %}
+      <a class="btn" href="{{ state.package_url }}">查看提交包 · Package</a>
+      <a class="btn" href="{{ u('package_zip', pkg_id=state.package_id) }}">下载 ZIP</a>
+      {% endif %}
+      <a class="btn ghost" href="{{ u('index') }}">← 返回构建页</a>
+      <a class="btn ghost" href="{{ u('ledger_page') }}">提交台账</a>
+      <a class="btn ghost" href="{{ state.api_url }}">JSON API</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>步骤 · Steps</h2>
+    <table>
+      <tr>
+        <th style="width:22%">步骤</th><th style="width:12%">状态</th>
+        <th style="width:9%">耗时</th><th>开始 / 结束</th><th>详情</th>
+      </tr>
+      {% for name in steps %}
+      {% set st = state.steps[name] %}
+      <tr>
+        <td><b>{{ name }}</b><br><span class="muted" style="font-size:12px">{{ step_labels[name] }}</span></td>
+        <td>
+          {% if st.status == 'done' %}<span class="badge ok">done</span>
+          {% elif st.status == 'failed' %}<span class="badge bad">failed</span>
+          {% elif st.status == 'degraded' %}<span class="badge mid">degraded</span>
+          {% elif st.status == 'running' %}<span class="badge mid">running</span>
+          {% else %}<span class="badge muted">{{ st.status }}</span>{% endif %}
+        </td>
+        <td class="mono">{{ st.elapsed_s }} s</td>
+        <td class="mono muted">{{ st.started or '—' }}<br>{{ st.finished or '—' }}</td>
+        <td class="mono">
+          {% if st.job_id %}job={{ st.job_id }}{% endif %}
+          {% if st.package_id %}<br>package={{ st.package_id }}{% endif %}
+          {% if st.n_orfs %}<br>n_orfs={{ st.n_orfs }}{% endif %}
+          {% if st.sequences is defined %}<br>sequences={{ st.sequences }}{% endif %}
+          {% if st.error %}<br><span style="color:var(--err)">{{ st.error }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  {% if state.warnings %}
+  <div class="card">
+    <h2>Warnings · 警告 ({{ state.warnings | length }})</h2>
+    <div class="warnbox">
+      <ul class="tight">{% for w in state.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {% endif %}
+
+  <p class="muted" style="font-size:12px">
+    流程：FASTA → orfann <code>/api/submit</code>（同步 201）→ metabuli
+    <code>classify → status → submission_export</code> → 合并 organism/metadata
+    → <code>build_package</code> → packages/&lt;pkg_id&gt;。
+    metabuli 不可达/超时/no_result 时自动降级为占位 organism（
+    <code>{genus} sp. ctXXXX</code> / <code>unclassified virus</code>），
+    提交前必须替换；orfann 失败则管道 fail 并保留上游错误原文。
+    包保留 {{ ttl_label }} 小时；台账（/ledger）不受 TTL 影响。
+  </p>
+</div>
+</body>
+</html>

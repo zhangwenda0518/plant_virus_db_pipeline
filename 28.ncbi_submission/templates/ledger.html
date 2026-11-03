@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提交台账 · ncbisub ledger</title>
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#1c2733; --muted:#66707a;
+          --line:#d9e0e6; --accent:#0b6b5b; --warn:#9a6700; --err:#b42318;
+          --ok:#0e7a4a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  header { background:linear-gradient(135deg,#0b3d3a,#0b6b5b 60%,#12907a);
+           color:#fff; padding:22px 28px 18px; }
+  header h1 { margin:0 0 4px; font-size:20px; }
+  header p { margin:0; opacity:.85; font-size:12.5px; }
+  .wrap { max-width:1360px; margin:0 auto; padding:20px 18px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:16px 20px; margin-bottom:16px; box-shadow:0 1px 2px rgba(20,40,60,.04); }
+  .card h2 { margin:0 0 10px; font-size:15px; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th,td { text-align:left; padding:7px 8px; border-bottom:1px solid #edf1f4;
+          vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:11.5px; background:#f8fafb; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:12px;
+          word-break:break-all; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:99px;
+           font-size:11px; font-weight:700; }
+  .badge.ok { background:#e2f5ec; color:var(--ok); }
+  .badge.bad { background:#fde8e5; color:var(--err); }
+  .badge.mid { background:#fff4d6; color:var(--warn); }
+  .badge.muted { background:#eef2f5; color:var(--muted); }
+  .expired { color:#9aa4ad; text-decoration:line-through; }
+  .warnbox { background:#fffaeb; border:1px solid #f0dfae; color:var(--warn);
+             padding:10px 12px; border-radius:8px; font-size:12.5px;
+             margin-bottom:10px; }
+  .errbox { background:#fdf0ee; border:1px solid #f3c2bb; color:var(--err);
+            padding:10px 12px; border-radius:8px; font-size:12.5px;
+            margin-bottom:10px; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  a.btn { display:inline-block; text-decoration:none; background:var(--accent);
+          color:#fff; padding:8px 14px; border-radius:8px; font-weight:700;
+          font-size:13px; }
+  a.btn.ghost { background:#eef4f2; color:var(--accent); }
+  ul.tight { margin:4px 0 0 16px; padding:0; }
+  ul.tight li { margin:2px 0; }
+  a { color:var(--accent); }
+  .muted { color:var(--muted); }
+  .rowform input[type=text], .rowform select, .rowform textarea {
+    width:100%; padding:5px 7px; border:1px solid var(--line);
+    border-radius:6px; background:#fbfcfd; font:inherit; font-size:12px;
+    color:var(--ink); }
+  .rowform textarea { min-height:34px; resize:vertical; }
+  .rowform button { padding:6px 10px; border:0; border-radius:6px;
+    cursor:pointer; font:inherit; font-size:12px; font-weight:700;
+    color:#fff; background:var(--accent); }
+  .rowform button:hover { background:#12907a; }
+  .cellform { min-width:150px; }
+  .org { font-size:11.5px; }
+  .tablewrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<header>
+  <h1>提交台账 · Submission ledger</h1>
+  <p>脱离 2 小时 TTL 的长期记录：每次 build/rebuild 自动 upsert；提交后补写 BankIt 编号 / 状态 / 备注</p>
+</header>
+
+<div class="wrap">
+  {% if error %}
+  <div class="errbox"><b>更新失败</b><br>{{ error }}</div>
+  {% endif %}
+
+  <div class="card">
+    <h2>台账 · {{ rows | length }} 条</h2>
+    <p class="muted" style="margin:0 0 10px;font-size:12.5px">
+      存储：<span class="mono">{{ ledger_dir }}/ledger.jsonl</span>（不在
+      <code>packages/</code> 下，TTL 清理不会删除）。包本身保留
+      {{ ttl_label }} 小时，过期后本页仍保留记录，链接置灰标注“包已过期”。
+    </p>
+    <div class="btnrow" style="margin:0 0 12px">
+      <a class="btn" href="{{ u('ledger_csv') }}">导出 CSV</a>
+      <a class="btn ghost" href="{{ u('index') }}">← 返回构建页</a>
+    </div>
+    {% if rows %}
+    <div class="tablewrap">
+      <table>
+        <tr>
+          <th style="width:9%">时间 / updated</th>
+          <th style="width:11%">pkg_id</th>
+          <th style="width:11%">项目 / project</th>
+          <th style="width:5%">kind</th>
+          <th style="width:7%">engine</th>
+          <th style="width:4%">seq</th>
+          <th style="width:12%">organisms</th>
+          <th style="width:4%">val<br>ERR</th>
+          <th style="width:4%">rev</th>
+          <th style="width:15%">BankIt / status / notes</th>
+          <th style="width:6%"></th>
+        </tr>
+        {% for r in rows %}
+        {% set e = r.entry %}
+        <tr>
+          <td class="mono">{{ e.updated or e.created }}<br>
+              <span class="muted" style="font-size:11px">created {{ e.created }}</span></td>
+          <td>
+            {% if r.package_exists %}
+            <a class="mono" href="{{ r.package_url }}">{{ e.pkg_id }}</a>
+            {% else %}
+            <span class="mono expired">{{ e.pkg_id }}</span><br>
+            <span class="badge muted">包已过期</span>
+            {% endif %}
+          </td>
+          <td>{{ e.project_name or '—' }}</td>
+          <td class="mono">{{ e.source_kind or '—' }}</td>
+          <td class="mono">{{ e.engine or '—' }}</td>
+          <td class="mono">{{ e.n_sequences }}</td>
+          <td class="org">
+            {% if e.organisms %}
+            <ul class="tight">{% for o in e.organisms %}<li>{{ o }}</li>{% endfor %}</ul>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if e.val_errors %}
+            <span class="badge bad">{{ e.val_errors }}</span>
+            {% else %}<span class="badge ok">0</span>{% endif %}
+          </td>
+          <td class="mono">{{ e.revisions }}</td>
+          <td colspan="2">
+            <form class="rowform" method="post"
+                  action="{{ u('ledger_update_form', pkg_id=e.pkg_id) }}">
+              <div class="cellform">
+                <input type="text" name="bankit_submission_id"
+                       value="{{ e.bankit_submission_id or '' }}"
+                       placeholder="BankIt submission id">
+                <select name="status" style="margin-top:4px">
+                  {% for s in statuses %}
+                  <option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+                <textarea name="notes" style="margin-top:4px"
+                          placeholder="备注 / notes">{{ e.notes or '' }}</textarea>
+                <button type="submit" style="margin-top:5px">保存</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% else %}
+    <p class="hint muted">还没有台账记录。构建一个提交包后会自动出现。</p>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>

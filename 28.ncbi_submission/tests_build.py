@@ -16,6 +16,20 @@
   * vendor_suvtk：导入独立性（卸载 suvtk 后仍可用）、engine=suvtk-vendor
     全链（comments → table2asn → .sqn/.val）、ImportError 回落
   * /api/gbk2tbl：table2asn 产物 .gbf → .tbl 下载 + X-Gbk2tbl-Stats 摘要
+  * 一键全链 /api/pipeline：本地假 orfann（POST /api/submit → 201）+ 假
+    metabuli（classify → status running→done → submission_export）全链成功、
+    步骤时序/耗时、organism 来自 metabuli、进度页轮询与 JSON API
+  * 管道降级：metabuli 404 / 连接拒绝 → 包仍出（占位 + warning）；
+    orfann 400 → 管道 fail 且保留上游错误原文
+  * 提交台账 /ledger：build 自动写 JSONL、rebuild 更新 revisions、
+    POST 补写 BankIt 编号/状态、页面/CSV、包过期标注、TTL 不删台账
+  * NCBI accession 导入（波 2 · B）：本地 mock E-utilities + 内嵌
+    BioSample/SRA XML 与 GenBank flatfile，BioSample 属性映射、
+    SRA→BioSample 链、nuccore 解析、坏 acc 进 errors、无 key 限速 sleep、
+    metadata_tsv 被 parse_metadata_text 回读、参考底稿 .gbf→.tbl
+  * 批量出包（波 2 · C）：isolate/organism 分组、子包 genome/CDS 子集、
+    无匹配 genome 的组 skipped/warnings、全组失败 400、batch 页与
+    zip-of-zips 结构、子包台账 batch_id/group_key
 
 运行::
 
@@ -40,6 +54,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 import zipfile
 import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -47,6 +62,74 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = os.path.join(HERE, "fixtures")
 REF_T2A = r"D:/桌面/植物病毒分析平台/3rd/tools/table2asn/table2asn.exe"
+
+#: 波 2 · B：本地 mock E-utilities 的内嵌 fixture
+MOCK_BIOSAMPLE_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<BioSampleSet>
+ <BioSample accession="SAMN000001" id="1">
+  <Description>
+   <Title>Test plant sample</Title>
+   <Organism taxonomy_name="Tomato spotted wilt virus">
+    <OrganismName>Tomato spotted wilt virus</OrganismName>
+   </Organism>
+  </Description>
+  <Attributes>
+   <Attribute attribute_name="collection date">2025-05-01</Attribute>
+   <Attribute attribute_name="geographic location">China: Beijing</Attribute>
+   <Attribute attribute_name="host">Nicotiana benthamiana</Attribute>
+   <Attribute attribute_name="isolate">B1</Attribute>
+   <Attribute attribute_name="strain">S1</Attribute>
+   <Attribute attribute_name="isolation source">leaf</Attribute>
+   <Attribute attribute_name="lat lon">39.9 N 116.4 E</Attribute>
+   <Attribute attribute_name="sample type">plant tissue</Attribute>
+  </Attributes>
+ </BioSample>
+</BioSampleSet>
+"""
+
+MOCK_SRA_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<EXPERIMENT_PACKAGE_SET>
+ <EXPERIMENT_PACKAGE>
+  <SAMPLE>
+   <IDENTIFIERS>
+    <EXTERNAL_ID namespace="BioSample">SAMN000001</EXTERNAL_ID>
+   </IDENTIFIERS>
+   <SAMPLE_NAME>
+    <SCIENTIFIC_NAME>Tomato spotted wilt virus</SCIENTIFIC_NAME>
+   </SAMPLE_NAME>
+  </SAMPLE>
+  <RUN_SET>
+   <RUN accession="SRR000001"/>
+  </RUN_SET>
+ </EXPERIMENT_PACKAGE>
+</EXPERIMENT_PACKAGE_SET>
+"""
+
+MOCK_GB_TEXT = """LOCUS       NC_000001                  60 bp    RNA     linear   VRL 01-JAN-2026
+DEFINITION  Test virus isolate B1 complete genome.
+ACCESSION   NC_000001
+VERSION     NC_000001.1
+KEYWORDS    .
+SOURCE      Test virus
+  ORGANISM  Test virus
+            Viruses; Riboviria; Orthornavirae.
+FEATURES             Location/Qualifiers
+     source          1..60
+                     /organism="Test virus"
+                     /mol_type="genomic RNA"
+                     /isolate="B1"
+                     /host="Nicotiana benthamiana"
+                     /country="China: Beijing"
+                     /collection_date="2025-05-01"
+                     /lat_lon="39.9 N 116.4 E"
+     CDS             1..30
+                     /product="movement protein"
+                     /protein_id="QAB00001.1"
+                     /transl_table=11
+ORIGIN
+        1 atggccattg taatgggccg ctgctaacaa agcccgaaag gaagctgagt tggctgctgc
+//
+"""
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -147,6 +230,9 @@ def main():
 
     section("2. metadata validation (line numbers)")
     tmp = tempfile.mkdtemp(prefix="ncbisub_test_")
+    # 管道状态 / 提交台账也写进 tmp：测试期间不在仓库里落状态文件
+    os.environ["NCBISUB_PIPELINES_DIR"] = os.path.join(tmp, "pipelines")
+    os.environ["NCBISUB_LEDGER_DIR"] = os.path.join(tmp, "ledger")
     try:
         bad_cols = os.path.join(tmp, "bad_cols.tsv")
         write_text = "sequence_name\tnote\nx\ty\n"
@@ -482,6 +568,7 @@ def main():
         os.environ.pop("TABLE2ASN_BIN", None)
         os.environ["NCBISUB_PREFIX"] = ""
         import ncbisub_api as api
+        import ncbisub_ledger as ledger
         api.app.config["TESTING"] = True
         client = api.app.test_client()
 
@@ -1674,6 +1761,951 @@ def main():
                   and "hold 到 2029-01-01" in body
                   and "Changed title" in body, body[:600])
 
+        # ------------------------------------------------------------------
+        # 特性 A：一键全链（POST /api/pipeline）
+        # ------------------------------------------------------------------
+        section("25. pipeline: FASTA -> orfann + metabuli -> package (async)")
+        pl_zip = os.path.join(FIX, "fixture_orfann_export.zip")
+        pl_meta_json = os.path.join(FIX, "fixture_metabuli_export.json")
+        pl_calls = {"submit": 0, "classify": 0, "status": 0}
+
+        class PlHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_a):
+                pass
+
+            def _send(self, code, body, ctype):
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                body = self.rfile.read(length) if length else b""
+                if self.path == "/api/submit":
+                    pl_calls["submit"] += 1
+                    try:
+                        payload = json.loads(body.decode("utf-8") or "{}")
+                    except ValueError:
+                        payload = {}
+                    pl_calls["fasta_bytes"] = len(payload.get("fasta") or "")
+                    pl_calls["filename"] = payload.get("filename") or ""
+                    pl_calls["mode"] = payload.get("mode") or ""
+                    self._send(201, json.dumps({
+                        "ok": True, "job": "pl_job", "genomes": ["g1", "g2"],
+                        "n_orfs": 6}).encode("utf-8"), "application/json")
+                elif self.path == "/metabuli/classify":
+                    pl_calls["classify"] += 1
+                    pl_calls["classify_ctype"] = self.headers.get(
+                        "Content-Type", "")
+                    self._send(200, json.dumps({"job_id": "pl_meta",
+                                                "status": "queued"}).encode(),
+                               "application/json")
+                else:
+                    self._send(404, b'{"error":"nope"}', "application/json")
+
+            def do_GET(self):
+                if self.path == "/ncbi_export/pl_job":
+                    self._send(200, read(pl_zip, "rb"), "application/zip")
+                elif self.path == "/metabuli/status/pl_meta":
+                    pl_calls["status"] += 1
+                    # 第一次 running：验证真实轮询 + 进度页 meta refresh
+                    st = "running" if pl_calls["status"] == 1 else "done"
+                    self._send(200, json.dumps({"id": "pl_meta",
+                                                "status": st}).encode(),
+                               "application/json")
+                elif self.path == "/metabuli/submission_export/pl_meta":
+                    self._send(200, read(pl_meta_json, "rb"), "application/json")
+                else:
+                    self._send(404, b'{"error":"nope"}', "application/json")
+
+        pl_srv = ThreadingHTTPServer(("127.0.0.1", 0), PlHandler)
+        pl_base = "http://127.0.0.1:%d" % pl_srv.server_address[1]
+        threading.Thread(target=pl_srv.serve_forever, daemon=True).start()
+        pl_old_orfann = os.environ.get("ORFANN_BASE")
+        pl_old_meta = os.environ.get("METABULI_BASE")
+        try:
+            os.environ["ORFANN_BASE"] = pl_base
+            os.environ["METABULI_BASE"] = pl_base
+            r = client.post(
+                "/api/pipeline",
+                data={
+                    "genome_type": "RNA",
+                    "project_name": "Pipeline fixture",
+                    "submitter_name": "Doe, Jane",
+                    "submitter_email": "jane.doe@example.org",
+                    "authors": "Doe, Jane",
+                    "fasta_upload": (io.BytesIO(read(
+                        os.path.join(FIX, "fixture_genomes.fna"), "rb")),
+                        "fixture_genomes.fna"),
+                },
+                content_type="multipart/form-data")
+            pj = r.get_json() or {}
+            pl_id = pj.get("pipeline_id", "")
+            check("POST /api/pipeline -> 200 queued + pipeline_id/status_url",
+                  r.status_code == 200 and pj.get("status") == "queued"
+                  and pl_id.startswith("pl")
+                  and pj.get("status_url", "").endswith("/pipeline/" + pl_id),
+                  (r.status_code, pj))
+
+            page = client.get("/pipeline/%s" % pl_id)
+            check("pipeline page 200 while running + meta refresh",
+                  page.status_code == 200
+                  and b'http-equiv="refresh"' in page.data,
+                  (page.status_code, page.data[:300]))
+
+            st = _wait_pipeline(client, pl_id)
+            steps = st.get("steps") or {}
+            check("pipeline finished done",
+                  st.get("status") == "done", (st.get("status"), st.get("error")))
+            check("pipeline ran all 4 steps to done",
+                  all((steps.get(n) or {}).get("status") == "done"
+                      for n in api.pipeline.STEPS),
+                  {n: (steps.get(n) or {}).get("status")
+                   for n in api.pipeline.STEPS})
+            check("pipeline step order orfann -> merge -> build",
+                  steps["orfann_submit"]["finished"]
+                  <= steps["merge"]["started"]
+                  and steps["merge"]["finished"]
+                  <= steps["build"]["started"],
+                  {n: (steps[n]["started"], steps[n]["finished"])
+                   for n in api.pipeline.STEPS})
+            check("pipeline step timings recorded (elapsed_s floats)",
+                  all(isinstance(steps[n].get("elapsed_s"), (int, float))
+                      for n in api.pipeline.STEPS)
+                  and st.get("elapsed_s", -1) >= 0,
+                  {n: steps[n].get("elapsed_s") for n in api.pipeline.STEPS})
+            check("pipeline records orfann/metabuli job ids",
+                  st.get("orfann_job") == "pl_job"
+                  and st.get("metabuli_job") == "pl_meta"
+                  and steps["orfann_submit"].get("job_id") == "pl_job"
+                  and steps["metabuli_classify"].get("job_id") == "pl_meta",
+                  (st.get("orfann_job"), st.get("metabuli_job")))
+            check("metabuli was actually polled (running -> done)",
+                  pl_calls["status"] >= 2, pl_calls)
+            check("orfann got FASTA text + fast mode + legit filename",
+                  pl_calls["submit"] == 1
+                  and pl_calls.get("fasta_bytes", 0) > 0
+                  and pl_calls.get("mode") == "fast"
+                  and pl_calls.get("filename", "").endswith(
+                      (".fna", ".fa", ".fasta")),
+                  pl_calls)
+            check("metabuli classify received multipart file upload",
+                  pl_calls["classify"] == 1
+                  and "multipart/form-data" in pl_calls.get(
+                      "classify_ctype", ""), pl_calls)
+
+            pl_pid = st.get("package_id", "")
+            pl_dir = os.path.join(tmp, "api_packages", pl_pid) if pl_pid else ""
+            pl_fsa = (read(os.path.join(pl_dir, "sequences.fsa"))
+                      if pl_dir and os.path.isdir(pl_dir) else "")
+            check("pipeline package exists under packages/",
+                  bool(pl_pid) and os.path.isfile(
+                      os.path.join(pl_dir, "package.json")), (pl_pid, pl_dir))
+            check("pipeline fsa organism comes from metabuli",
+                  "[organism=Tomato spotted wilt virus]" in pl_fsa
+                  and "[organism=Cucumber mosaic virus]" in pl_fsa,
+                  pl_fsa[:220])
+            check("pipeline tbl comes from orfann zip",
+                  read(os.path.join(pl_dir, "featuretable.tbl"))
+                  == read(os.path.join(FIX, "fixture_submit.tbl"))
+                  if pl_dir and os.path.isdir(pl_dir) else False)
+
+            page = client.get("/pipeline/%s" % pl_id)
+            check("pipeline page after done -> 200 + package link",
+                  page.status_code == 200 and pl_pid.encode() in page.data,
+                  (page.status_code, page.data[:200]))
+            check("pipeline page after done has no meta refresh",
+                  b'http-equiv="refresh"' not in page.data)
+            r = client.get("/api/pipeline/%s" % pl_id)
+            jj = r.get_json() or {}
+            check("GET /api/pipeline/<id> JSON done + package_url",
+                  r.status_code == 200 and jj.get("status") == "done"
+                  and jj.get("package_id") == pl_pid
+                  and jj.get("package_url", "").endswith("/package/" + pl_pid),
+                  (r.status_code, jj.get("status")))
+            check("unknown pipeline -> 404 (page + JSON)",
+                  client.get("/pipeline/pl_nope").status_code == 404
+                  and client.get("/api/pipeline/pl_nope").status_code == 404)
+            check("pipeline package also landed in the ledger",
+                  ledger.get(pl_pid) is not None
+                  and len(ledger.get(pl_pid).get("organisms") or []) == 2,
+                  ledger.get(pl_pid))
+        finally:
+            pl_srv.shutdown()
+            pl_srv.server_close()
+            if pl_old_orfann is None:
+                os.environ.pop("ORFANN_BASE", None)
+            else:
+                os.environ["ORFANN_BASE"] = pl_old_orfann
+            if pl_old_meta is None:
+                os.environ.pop("METABULI_BASE", None)
+            else:
+                os.environ["METABULI_BASE"] = pl_old_meta
+
+        # ------------------------------------------------------------------
+        # 特性 A：降级路径
+        # ------------------------------------------------------------------
+        section("26. pipeline degradation: metabuli 404/down + orfann 400")
+
+        class DegHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_a):
+                pass
+
+            def _send(self, code, body, ctype):
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length") or 0)
+                if length:
+                    self.rfile.read(length)
+                if self.path == "/api/submit":
+                    self._send(201, json.dumps({
+                        "job": "deg_job", "genomes": ["a", "b"],
+                        "n_orfs": 3}).encode("utf-8"), "application/json")
+                else:
+                    # metabuli 全挂：classify 404
+                    self._send(404, b'{"error":"metabuli offline"}',
+                               "application/json")
+
+            def do_GET(self):
+                if self.path == "/ncbi_export/deg_job":
+                    self._send(200, read(pl_zip, "rb"), "application/zip")
+                else:
+                    self._send(404, b'{"error":"nope"}', "application/json")
+
+        deg_srv = ThreadingHTTPServer(("127.0.0.1", 0), DegHandler)
+        deg_base = "http://127.0.0.1:%d" % deg_srv.server_address[1]
+        threading.Thread(target=deg_srv.serve_forever, daemon=True).start()
+        deg_old_orfann = os.environ.get("ORFANN_BASE")
+        deg_old_meta = os.environ.get("METABULI_BASE")
+        try:
+            os.environ["ORFANN_BASE"] = deg_base
+            os.environ["METABULI_BASE"] = deg_base
+            r = client.post(
+                "/api/pipeline",
+                data={
+                    "project_name": "Degraded pipeline",
+                    "fasta_upload": (io.BytesIO(read(
+                        os.path.join(FIX, "fixture_genomes.fna"), "rb")),
+                        "fixture_genomes.fna"),
+                },
+                content_type="multipart/form-data")
+            dj = r.get_json() or {}
+            dst = _wait_pipeline(client, dj.get("pipeline_id", ""))
+            dpid = dst.get("package_id", "")
+            ddir = os.path.join(tmp, "api_packages", dpid) if dpid else ""
+            dfsa = (read(os.path.join(ddir, "sequences.fsa"))
+                    if ddir and os.path.isdir(ddir) else "")
+            check("metabuli 404 -> pipeline still done with package",
+                  r.status_code == 200 and dst.get("status") == "done"
+                  and bool(dpid)
+                  and os.path.isfile(os.path.join(ddir, "package.json")),
+                  (r.status_code, dst.get("status"), dst.get("error")))
+            check("metabuli 404 -> step degraded + warning",
+                  dst["steps"]["metabuli_classify"]["status"] == "degraded"
+                  and any("metabuli" in w for w in dst.get("warnings") or []),
+                  (dst["steps"]["metabuli_classify"],
+                   dst.get("warnings")))
+            check("metabuli 404 -> placeholder organism in package",
+                  "[organism=unclassified virus]" in dfsa, dfsa[:200])
+
+            # metabuli 完全不可达（连接拒绝）
+            os.environ["METABULI_BASE"] = "http://127.0.0.1:%d" % _closed_port()
+            r = client.post(
+                "/api/pipeline",
+                data={"fasta_upload": (io.BytesIO(read(
+                    os.path.join(FIX, "fixture_genomes.fna"), "rb")),
+                    "fixture_genomes.fna")},
+                content_type="multipart/form-data")
+            dst2 = _wait_pipeline(client, (r.get_json() or {}).get(
+                "pipeline_id", ""))
+            check("metabuli down -> pipeline still done + warning",
+                  dst2.get("status") == "done"
+                  and bool(dst2.get("package_id"))
+                  and any("metabuli" in w for w in dst2.get("warnings") or []),
+                  (dst2.get("status"), dst2.get("warnings")))
+
+            # orfann 400：管道 fail，错误带上游原文
+            class BadOrfann(BaseHTTPRequestHandler):
+                def log_message(self, *_a):
+                    pass
+
+                def do_POST(self):
+                    length = int(self.headers.get("Content-Length") or 0)
+                    if length:
+                        self.rfile.read(length)
+                    body = b'{"error":"orfann rejected: bad fasta header"}'
+                    self.send_response(400)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+
+            bad_srv = ThreadingHTTPServer(("127.0.0.1", 0), BadOrfann)
+            os.environ["ORFANN_BASE"] = "http://127.0.0.1:%d" % \
+                bad_srv.server_address[1]
+            threading.Thread(target=bad_srv.serve_forever, daemon=True).start()
+            try:
+                r = client.post(
+                    "/api/pipeline",
+                    data={"fasta_upload": (io.BytesIO(read(
+                        os.path.join(FIX, "fixture_genomes.fna"), "rb")),
+                        "fixture_genomes.fna")},
+                    content_type="multipart/form-data")
+                fj = _wait_pipeline(client, (r.get_json() or {}).get(
+                    "pipeline_id", ""))
+                check("orfann 400 -> pipeline failed",
+                      fj.get("status") == "failed", fj.get("status"))
+                check("orfann 400 -> upstream error text preserved",
+                      "orfann" in (fj.get("error") or "")
+                      and "bad fasta header" in (fj.get("error") or ""),
+                      fj.get("error"))
+                check("orfann 400 -> build step skipped, no package",
+                      fj["steps"]["orfann_submit"]["status"] == "failed"
+                      and fj["steps"]["build"]["status"] == "skipped"
+                      and not fj.get("package_id"),
+                      {n: fj["steps"][n]["status"]
+                       for n in api.pipeline.STEPS})
+            finally:
+                bad_srv.shutdown()
+                bad_srv.server_close()
+        finally:
+            deg_srv.shutdown()
+            deg_srv.server_close()
+            if deg_old_orfann is None:
+                os.environ.pop("ORFANN_BASE", None)
+            else:
+                os.environ["ORFANN_BASE"] = deg_old_orfann
+            if deg_old_meta is None:
+                os.environ.pop("METABULI_BASE", None)
+            else:
+                os.environ["METABULI_BASE"] = deg_old_meta
+
+        # ------------------------------------------------------------------
+        # 特性 D：提交台账
+        # ------------------------------------------------------------------
+        section("27. ledger: auto-record, submission update, page, CSV, TTL-safe")
+        led_root = os.path.join(tmp, "ledger_section27")
+        os.environ["NCBISUB_LEDGER_DIR"] = led_root
+        led_path = os.path.join(led_root, "ledger.jsonl")
+        check("ledger dir created on demand",
+              ledger.ledger_dir() == led_root and os.path.isdir(led_root))
+
+        r = client.post("/api/build", data={
+            "genome_type": "RNA",
+            "project_name": "Ledger fixture",
+            "submitter_name": "Doe, Jane",
+            "submitter_email": "jane.doe@example.org",
+            "authors": "Doe, Jane",
+            "fasta_upload": (io.BytesIO(read(
+                os.path.join(FIX, "fixture_genomes.fna"), "rb")),
+                "fixture_genomes.fna"),
+            "metadata_tsv_upload": (io.BytesIO(read(
+                os.path.join(FIX, "fixture_metadata.tsv"), "rb")),
+                "fixture_metadata.tsv"),
+        }, content_type="multipart/form-data")
+        bj = r.get_json() or {}
+        lpid = bj.get("package_id", "")
+        check("build ok for ledger test", r.status_code == 200 and bool(lpid),
+              (r.status_code, bj.get("error")))
+        led_lines = [ln for ln in read(led_path).splitlines() if ln.strip()]
+        check("build -> ledger.jsonl has exactly one line",
+              len(led_lines) == 1, led_lines)
+        led_entry = json.loads(led_lines[0]) if led_lines else {}
+        check("ledger row has pkg_id/created/project/source_kind/engine",
+              led_entry.get("pkg_id") == lpid
+              and led_entry.get("created")
+              and led_entry.get("project_name") == "Ledger fixture"
+              and led_entry.get("source_kind") == "isolate"
+              and led_entry.get("engine"),
+              led_entry)
+        check("ledger row counts sequences/organisms/val_errors/revisions",
+              led_entry.get("n_sequences") == 2
+              and len(led_entry.get("organisms") or []) == 2
+              and led_entry.get("val_errors") == 0
+              and led_entry.get("revisions") == 0
+              and led_entry.get("status") == "draft",
+              led_entry)
+
+        led_pdir = os.path.join(tmp, "api_packages", lpid)
+        rows_for_ledger = bs.rows_from_package(led_pdir)
+        r = client.post("/package/%s/rebuild" % lpid,
+                        json={"rows": rows_for_ledger})
+        check("rebuild ok for ledger test", r.status_code == 200,
+              (r.status_code, r.data[:200]))
+        led_lines = [ln for ln in read(led_path).splitlines() if ln.strip()]
+        led_entry = json.loads(led_lines[-1]) if led_lines else {}
+        check("rebuild -> ledger still one line, revisions=1",
+              len(led_lines) == 1 and led_entry.get("revisions") == 1,
+              (len(led_lines), led_entry.get("revisions")))
+
+        r = client.post("/api/ledger/%s" % lpid, json={
+            "bankit_submission_id": "SUB-123456",
+            "status": "submitted",
+            "notes": "queued at NCBI",
+        })
+        lj = r.get_json() or {}
+        check("POST /api/ledger/<pkg> -> 200 + updated entry",
+              r.status_code == 200
+              and (lj.get("entry") or {}).get("bankit_submission_id")
+              == "SUB-123456"
+              and (lj.get("entry") or {}).get("status") == "submitted",
+              (r.status_code, lj))
+        led_entry = ledger.get(lpid) or {}
+        check("ledger submission fields persisted to JSONL",
+              led_entry.get("bankit_submission_id") == "SUB-123456"
+              and led_entry.get("status") == "submitted"
+              and led_entry.get("notes") == "queued at NCBI", led_entry)
+        r = client.post("/api/ledger/%s" % lpid, json={"status": "bogus"})
+        check("invalid ledger status -> 400", r.status_code == 400,
+              (r.status_code, r.data[:120]))
+        r = client.post("/api/ledger/pkg_missing_xyz", json={"notes": "x"})
+        check("unknown pkg ledger update -> 404", r.status_code == 404,
+              r.status_code)
+
+        # rebuild 不能把已补写的 BankIt 编号/状态冲掉
+        r = client.post("/package/%s/rebuild" % lpid,
+                        json={"rows": rows_for_ledger})
+        led_entry = ledger.get(lpid) or {}
+        check("rebuild after update keeps bankit id/status, revisions=2",
+              r.status_code == 200 and led_entry.get("revisions") == 2
+              and led_entry.get("bankit_submission_id") == "SUB-123456"
+              and led_entry.get("status") == "submitted"
+              and led_entry.get("notes") == "queued at NCBI", led_entry)
+
+        page = client.get("/ledger")
+        body = page.get_data(as_text=True)
+        check("GET /ledger -> 200 with row + submission info",
+              page.status_code == 200 and lpid in body
+              and "SUB-123456" in body and "queued at NCBI" in body,
+              (page.status_code, body[:300]))
+        check("ledger page links the live package",
+              page.status_code == 200
+              and ('href="/package/%s"' % lpid) in body,
+              (page.status_code, body[:300]))
+
+        csv_resp = client.get("/ledger.csv")
+        csv_text = csv_resp.get_data(as_text=True).lstrip("\ufeff")
+        check("GET /ledger.csv -> 200 with header + row",
+              csv_resp.status_code == 200
+              and csv_text.splitlines()[0].startswith("pkg_id,created,updated")
+              and lpid in csv_text and "SUB-123456" in csv_text
+              and "present" in csv_text, csv_text[:300])
+
+        # 包过期（目录被删）-> 页面明确标注、链接置灰、CSV 标 expired
+        shutil.rmtree(led_pdir)
+        page = client.get("/ledger")
+        body = page.get_data(as_text=True)
+        check("deleted package -> ledger page says 包已过期 + grey link",
+              page.status_code == 200 and "包已过期" in body
+              and ('<span class="mono expired">%s</span>' % lpid) in body
+              and ('href="/package/%s"' % lpid) not in body,
+              body[:400])
+        csv_text = client.get("/ledger.csv").get_data(as_text=True).lstrip(
+            "\ufeff")
+        check("deleted package -> CSV package_state=expired",
+              "expired" in csv_text and lpid in csv_text, csv_text[:300])
+
+        # TTL sweeper 只扫 packages/：构造过期假包，账本必须原样保留
+        old_ttl27 = os.environ.get("PACKAGE_TTL_HOURS")
+        os.environ["PACKAGE_TTL_HOURS"] = "0.001"
+        fake = os.path.join(tmp, "api_packages", "pkg_ledger_expired")
+        os.makedirs(fake, exist_ok=True)
+        with open(os.path.join(fake, "package.json"), "w",
+                  encoding="utf-8") as fh:
+            fh.write("{}")
+        stale27 = time.time() - 10
+        os.utime(fake, (stale27, stale27))
+        removed = api._sweep_expired_packages(force=True)
+        if old_ttl27 is None:
+            os.environ.pop("PACKAGE_TTL_HOURS", None)
+        else:
+            os.environ["PACKAGE_TTL_HOURS"] = old_ttl27
+        check("TTL sweep removed the expired fake package",
+              "pkg_ledger_expired" in removed and not os.path.isdir(fake),
+              removed)
+        check("TTL sweep does NOT delete ledger.jsonl",
+              os.path.isfile(led_path)
+              and (ledger.get(lpid) or {}).get("bankit_submission_id")
+              == "SUB-123456")
+        check("ledger survives sweep for an already-deleted package",
+              ledger.get(lpid) is not None)
+
+        section("28. NCBI fetch: biosample/sra/nuccore + metadata TSV + .tbl scaffold")
+        import ncbi_fetch
+        import ncbisub_batch as batch
+        import ncbisub_common as common
+
+        os.environ["NO_PROXY"] = "127.0.0.1,localhost"
+        os.environ["no_proxy"] = "127.0.0.1,localhost"
+        EU_REQ = []
+
+        class EutilsHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_a):
+                pass
+
+            def _send(self, body, code=200, ctype="text/xml"):
+                if isinstance(body, str):
+                    body = body.encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                parsed = urllib.parse.urlparse(self.path)
+                qs = urllib.parse.parse_qs(parsed.query)
+                db = (qs.get("db") or [""])[0]
+                ident = (qs.get("id") or [""])[0].upper()
+                EU_REQ.append({"db": db, "id": ident, "query": qs})
+                if db == "biosample" and ident == "SAMN000001":
+                    self._send(MOCK_BIOSAMPLE_XML)
+                elif db == "sra" and ident == "SRR000001":
+                    self._send(MOCK_SRA_XML)
+                elif db == "nuccore" and ident.startswith("NC_000001"):
+                    self._send(MOCK_GB_TEXT, ctype="text/plain")
+                elif db in ("biosample", "sra", "nuccore"):
+                    self._send("")  # 空响应 -> FetchError
+                else:
+                    self._send("unknown db", code=404, ctype="text/plain")
+
+        eu_srv = ThreadingHTTPServer(("127.0.0.1", 0), EutilsHandler)
+        threading.Thread(target=eu_srv.serve_forever, daemon=True).start()
+        eu_base = "http://127.0.0.1:%d/entrez/eutils/" % eu_srv.server_address[1]
+        os.environ["NCBI_EUTILS_BASE"] = eu_base
+        os.environ.pop("NCBI_API_KEY", None)
+        try:
+            check("NCBI_EUTILS_BASE env overrides eutils base",
+                  ncbi_fetch.eutils_base() == eu_base,
+                  ncbi_fetch.eutils_base())
+            check("classify_accession covers biosample/sra/nuccore/unknown",
+                  ncbi_fetch.classify_accession("SAMN000001") == "biosample"
+                  and ncbi_fetch.classify_accession("SRR000001") == "sra"
+                  and ncbi_fetch.classify_accession("NC_001616.1") == "nuccore"
+                  and ncbi_fetch.classify_accession("BADACC") == "")
+
+            bio = ncbi_fetch.fetch_biosample("SAMN000001")
+            check("biosample attributes -> our metadata columns",
+                  bio["sequence_name"] == "SAMN000001"
+                  and bio["organism"] == "Tomato spotted wilt virus"
+                  and bio["collection_date"] == "2025-05-01"
+                  and bio["country"] == "China: Beijing"
+                  and bio["host"] == "Nicotiana benthamiana"
+                  and bio["isolate"] == "B1"
+                  and bio["strain"] == "S1"
+                  and bio["isolation_source"] == "leaf"
+                  and bio["lat_lon"] == "39.9 N 116.4 E", bio)
+            check("unmapped biosample attribute lands in note",
+                  bio["note"].startswith("biosample attr:")
+                  and "sample type=plant tissue" in bio["note"], bio["note"])
+
+            sra = ncbi_fetch.fetch_sra_run("SRR000001")
+            check("sra -> biosample chain fills run + BioSample",
+                  sra["sequence_name"] == "SRR000001"
+                  and sra["bio_sample"] == "SAMN000001"
+                  and sra["organism"] == "Tomato spotted wilt virus"
+                  and sra["host"] == "Nicotiana benthamiana", sra)
+            dbs = [req["db"] for req in EU_REQ]
+            check("sra chain issued sra then a second biosample request",
+                  dbs.count("sra") == 1 and dbs.count("biosample") == 2, dbs)
+
+            nc_row, gb_text = ncbi_fetch.fetch_nuccore("NC_000001")
+            check("nuccore flatfile parsed (organism/isolate/host/country)",
+                  nc_row["accession"] == "NC_000001.1"
+                  and nc_row["organism"] == "Test virus"
+                  and nc_row["isolate"] == "B1"
+                  and nc_row["host"] == "Nicotiana benthamiana"
+                  and nc_row["country"] == "China: Beijing"
+                  and "complete genome" in nc_row["definition"]
+                  and "LOCUS" in gb_text, (nc_row, gb_text[:120]))
+
+            rows, warnings, errors = ncbi_fetch.fetch_rows(
+                ["SAMN000001", "SRR000001", "NC_000001", "BADACC",
+                 "NC_999999"])
+            check("fetch_rows returns 3 rows + 2 errors (bad acc non-fatal)",
+                  len(rows) == 3 and len(errors) == 2, (len(rows), errors))
+            check("rows keep input order despite bad accessions",
+                  [r["sequence_name"] for r in rows]
+                  == ["SAMN000001", "SRR000001", "NC_000001.1"])
+            check("unknown-prefix error names the accession",
+                  any("BADACC" in e and "未知" in e for e in errors), errors)
+            check("upstream empty response becomes error, not exception",
+                  any("NC_999999" in e for e in errors), errors)
+            check("failed accession adds a skip warning",
+                  any("NC_999999" in w and "失败" in w for w in warnings),
+                  warnings)
+
+            tsv = ncbi_fetch.rows_to_metadata_tsv(rows)
+            parsed, parse_w = bs.parse_metadata_text(
+                tsv, "fetched_metadata.tsv")
+            check("metadata_tsv feeds parse_metadata_text (3 rows)",
+                  len(parsed) == 3 and not parse_w, parse_w)
+            check("metadata_tsv keeps biosample/sra/nuccore values",
+                  parsed[0]["organism"] == "Tomato spotted wilt virus"
+                  and parsed[0]["country"] == "China: Beijing"
+                  and parsed[1]["bio_sample"] == "SAMN000001"
+                  and parsed[2]["host"] == "Nicotiana benthamiana",
+                  parsed)
+
+            orig_sleep = ncbi_fetch.time.sleep
+            slept = []
+            ncbi_fetch.time.sleep = lambda sec: slept.append(sec)
+            try:
+                ncbi_fetch.fetch_rows(["SAMN000001"])
+            finally:
+                ncbi_fetch.time.sleep = orig_sleep
+            check("no NCBI_API_KEY -> time.sleep(0.34) before request",
+                  len(slept) == 1 and abs(slept[0] - 0.34) < 1e-9, slept)
+
+            os.environ["NCBI_API_KEY"] = "testkey"
+            os.environ["NCBI_EMAIL"] = "lab@example.org"
+            slept2 = []
+            ncbi_fetch.time.sleep = lambda sec: slept2.append(sec)
+            try:
+                ncbi_fetch.fetch_rows(["SAMN000001"])
+                key_query = EU_REQ[-1]["query"]
+            finally:
+                ncbi_fetch.time.sleep = orig_sleep
+                os.environ.pop("NCBI_API_KEY", None)
+                os.environ.pop("NCBI_EMAIL", None)
+            check("NCBI_API_KEY -> no throttle sleep", not slept2, slept2)
+            check("eutils query carries tool/email/api_key",
+                  key_query.get("tool") == ["ncbisub"]
+                  and key_query.get("email") == ["lab@example.org"]
+                  and key_query.get("api_key") == ["testkey"], key_query)
+
+            r = client.post("/api/fetch_metadata", json={
+                "accessions": ["SAMN000001", "SRR000001", "NC_000001",
+                               "BADACC", "NC_999999"]})
+            fj = r.get_json() or {}
+            check("POST /api/fetch_metadata -> 200 rows/warnings/errors/tsv",
+                  r.status_code == 200 and len(fj.get("rows") or []) == 3
+                  and len(fj.get("errors") or []) == 2
+                  and fj.get("metadata_tsv", "").startswith(
+                      "sequence_name\t"), (r.status_code, list(fj)))
+            check("fetch_metadata TSV is parseable by build engine",
+                  len(bs.parse_metadata_text(
+                      fj.get("metadata_tsv") or "", "api_metadata.tsv")[0]) == 3)
+            r = client.post("/api/fetch_metadata", json={"accessions": []})
+            check("fetch_metadata with empty accessions -> 400",
+                  r.status_code == 400, r.status_code)
+
+            r = client.get("/api/reference_scaffold?acc=NC_000001")
+            rj = r.get_json() or {}
+            check("GET /api/reference_scaffold -> 200 tbl + stats + organism",
+                  r.status_code == 200
+                  and rj.get("tbl", "").startswith(">Feature NC_000001")
+                  and (rj.get("stats") or {}).get("records_total") == 1
+                  and (rj.get("stats") or {}).get("cds") == 1
+                  and rj.get("organism") == "Test virus"
+                  and str(rj.get("tbl_name", "")).endswith(".tbl"),
+                  (r.status_code, rj.get("stats"), rj.get("organism")))
+            check("reference .tbl has exactly one CDS on NC_000001",
+                  bs.tbl_stats(rj.get("tbl") or "").get(
+                      "NC_000001", [0, 0])[0] == 1,
+                  bs.tbl_stats(rj.get("tbl") or ""))
+            tbl_bytes, tstats = common.convert_gbk_to_tbl(
+                gb_text, 0, ext=".gbf")
+            check(".gbf text -> .tbl closed loop via shared gbk2tbl",
+                  tbl_bytes.decode("utf-8").startswith(">Feature NC_000001")
+                  and tstats.get("cds") == 1, tstats)
+            check("reference_scaffold without acc -> 400",
+                  client.get("/api/reference_scaffold").status_code == 400)
+            check("reference_scaffold with non-nuccore acc -> 400",
+                  client.get(
+                      "/api/reference_scaffold?acc=BADACC").status_code == 400)
+            r = client.get("/api/reference_scaffold?acc=NC_999999")
+            check("reference_scaffold upstream miss -> 502",
+                  r.status_code == 502, (r.status_code, r.get_json()))
+        finally:
+            eu_srv.shutdown()
+            eu_srv.server_close()
+            os.environ.pop("NCBI_EUTILS_BASE", None)
+            os.environ.pop("NCBI_API_KEY", None)
+            os.environ.pop("NCBI_EMAIL", None)
+
+        section("29. batch build: grouping, subsets, zip, ledger, page")
+        os.environ["NCBISUB_BATCHES_DIR"] = os.path.join(tmp, "batches")
+        check("group_key_for: isolate > organism > unbatched",
+              batch.group_key_for({"isolate": " A ", "organism": "B"}) == "A"
+              and batch.group_key_for({"isolate": "", "organism": "B"}) == "B"
+              and batch.group_key_for({}) == batch.UNBATCHED)
+        groups, gw = batch.group_meta_rows(
+            [{"sequence_name": "s1", "organism": "O"}],
+            {"s1": "A", "s2": "B"})
+        check("group_meta_rows puts metadata-less genomes in unbatched",
+              [g["group_key"] for g in groups] == ["O", batch.UNBATCHED]
+              and groups[0]["seqids"] == ["s1"]
+              and groups[1]["seqids"] == ["s2"]
+              and any("没有 metadata" in w for w in gw), (groups, gw))
+        check("merge_bankit_texts keeps a single header",
+              batch.merge_bankit_texts(["h\nx\n", "h\ny\n"]) == "h\nx\ny\n")
+        check("new_batch_id matches BATCH_ID_RE",
+              bool(batch.BATCH_ID_RE.match(batch.new_batch_id())))
+        check("load_batch rejects path traversal id",
+              batch.load_batch("../../etc/passwd") is None)
+
+        try:
+            batch.build_batch({"genomes": {}})
+            missing_genome_err = None
+        except bs.BuildError as exc:
+            missing_genome_err = str(exc)
+        check("build_batch without genomes -> BuildError",
+              bool(missing_genome_err) and "genomes" in missing_genome_err,
+              missing_genome_err)
+        try:
+            batch.build_batch({"genomes": {"s1": "ACGT"}, "meta_rows": []})
+            missing_meta_err = None
+        except bs.BuildError as exc:
+            missing_meta_err = str(exc)
+        check("build_batch without metadata -> BuildError",
+              bool(missing_meta_err) and "metadata" in missing_meta_err,
+              missing_meta_err)
+        try:
+            batch.build_batch({
+                "genomes": {"s1": "ACGT"},
+                "meta_rows": [{"sequence_name": "s1", "organism": "O"}],
+                "tbl_text": "not a feature table",
+                "out_root": os.path.join(tmp, "api_packages"),
+                "t2a_bin": None,
+            })
+            all_fail_err = None
+        except bs.BuildError as exc:
+            all_fail_err = str(exc)
+        check("every group failing -> BuildError (API maps 400)",
+              bool(all_fail_err) and "没有生成任何包" in all_fail_err,
+              all_fail_err)
+
+        r = client.post("/api/build_batch", data={},
+                        content_type="multipart/form-data")
+        check("POST /api/build_batch without FASTA -> 400",
+              r.status_code == 400
+              and "fasta_upload" in ((r.get_json() or {}).get("error") or ""),
+              (r.status_code, r.get_json()))
+        r = client.post("/api/build_batch", data={
+            "genome_type": "XYZ",
+            "fasta_upload": (io.BytesIO(b">s1\nACGT\n"), "one.fna"),
+            "metadata_tsv_upload": (io.BytesIO(
+                b"sequence_name\torganism\ns1\tTest virus\n"),
+                "one_meta.tsv"),
+        }, content_type="multipart/form-data")
+        check("all groups failing API -> 400 with error",
+              r.status_code == 400
+              and "没有生成任何包" in ((r.get_json() or {}).get("error") or ""),
+              (r.status_code, r.get_json()))
+
+        batch_genomes = {
+            "B1_seg1": genomes["TSWV_fixture_seg1"],
+            "B1_seg2": genomes["CMV_fixture_seg2"],
+            "B2_seg1": genomes["TSWV_fixture_seg1"],
+            "FB_seg1": genomes["CMV_fixture_seg2"],
+        }
+        batch_fasta = "".join(">%s\n%s\n" % (name, seq)
+                              for name, seq in batch_genomes.items())
+        _h_orf, orf_rows0 = bs.parse_tsv_text(
+            read(os.path.join(FIX, "fixture_orfs.tsv")), "fixture_orfs.tsv")
+        orf_lines = ["\t".join(_h_orf)]
+        for dest, src in (("B1_seg1", "TSWV_fixture_seg1"),
+                          ("B2_seg1", "TSWV_fixture_seg1"),
+                          ("B1_seg2", "CMV_fixture_seg2"),
+                          ("FB_seg1", "CMV_fixture_seg2")):
+            idx = 0
+            for row in orf_rows0:
+                if row.get("genome") != src:
+                    continue
+                idx += 1
+                values = []
+                for col in _h_orf:
+                    if col == "genome":
+                        values.append(dest)
+                    elif col == "orf_id":
+                        values.append("%s_orf%02d" % (dest, idx))
+                    else:
+                        values.append(row.get(col, ""))
+                orf_lines.append("\t".join(values))
+        batch_orfs = "\n".join(orf_lines) + "\n"
+
+        meta_header = ["sequence_name", "organism", "isolate", "strain",
+                       "mol_type", "host", "collection_date", "country",
+                       "geo_loc_name", "lat_lon", "bio_project", "bio_sample",
+                       "sra", "isolation_source", "topology", "note"]
+
+        def _batch_mrow(name, organism, isolate):
+            return "\t".join([
+                name, organism, isolate, "", "genomic RNA",
+                "Nicotiana benthamiana", "2025-06-01", "China",
+                "China: Beijing", "", "", "", "", "leaf", "linear",
+                "batch fixture"])
+
+        batch_meta = "\n".join(["\t".join(meta_header)] + [
+            _batch_mrow("B1_seg1", "Tomato spotted wilt virus", "BATCH-A"),
+            _batch_mrow("B1_seg2", "Cucumber mosaic virus", "BATCH-A"),
+            _batch_mrow("B2_seg1", "Tomato spotted wilt virus", "BATCH-B"),
+            _batch_mrow("FB_seg1", "Cucumber mosaic virus", ""),
+            _batch_mrow("GHOST_seq", "Tomato spotted wilt virus",
+                        "BATCH-GHOST"),
+        ]) + "\n"
+
+        r = client.post("/api/build_batch", data={
+            "genome_type": "RNA",
+            "source_kind": "isolate",
+            "project_name": "Batch fixture",
+            "submitter_name": "Doe, Jane",
+            "submitter_email": "jane.doe@example.org",
+            "affiliation": "Example Institute",
+            "authors": "Doe, Jane",
+            "fasta_upload": (io.BytesIO(batch_fasta.encode("utf-8")),
+                             "batch.fna"),
+            "metadata_tsv_upload": (io.BytesIO(batch_meta.encode("utf-8")),
+                                    "batch_meta.tsv"),
+            "orfs_tsv_upload": (io.BytesIO(batch_orfs.encode("utf-8")),
+                                "batch_orfs.tsv"),
+        }, content_type="multipart/form-data")
+        bj = r.get_json() or {}
+        check("POST /api/build_batch -> 200 batch_id + 3 packages",
+              r.status_code == 200 and bool(bj.get("batch_id"))
+              and len(bj.get("packages") or []) == 3,
+              (r.status_code, bj.get("error"), bj.get("packages")))
+        batch_id = bj.get("batch_id") or ""
+        pkgs = dict((p.get("group_key"), p) for p in bj.get("packages") or [])
+        expected = {
+            "BATCH-A": {"B1_seg1", "B1_seg2"},
+            "BATCH-B": {"B2_seg1"},
+            "Cucumber mosaic virus": {"FB_seg1"},
+        }
+        check("groups keyed by isolate and organism fallback",
+              set(pkgs) == set(expected), sorted(pkgs))
+        check("no-matching-genome group skipped with warning",
+              any("BATCH-GHOST" in w for w in (bj.get("warnings") or []))
+              and any(s.get("group_key") == "BATCH-GHOST"
+                      for s in (bj.get("skipped") or [])),
+              (bj.get("warnings"), bj.get("skipped")))
+        check("package summaries carry n_sequences/val_errors",
+              all(p.get("n_sequences") == len(expected[p.get("group_key")])
+                  and p.get("val_errors") == 0 for p in pkgs.values()),
+              [(p.get("group_key"), p.get("n_sequences"),
+                p.get("val_errors")) for p in pkgs.values()])
+
+        ok_manifest = ok_fsa = ok_tbl = ok_ledger = True
+        for key, want in expected.items():
+            pkg_id = (pkgs.get(key) or {}).get("pkg_id") or ""
+            pdir = os.path.join(tmp, "api_packages", pkg_id)
+            try:
+                manifest = json.loads(read(os.path.join(pdir,
+                                                        "package.json")))
+            except Exception:
+                ok_manifest = ok_fsa = ok_tbl = ok_ledger = False
+                continue
+            counts = manifest.get("counts") or {}
+            if (manifest.get("batch_id") != batch_id
+                    or manifest.get("group_key") != key
+                    or counts.get("sequences") != len(want)
+                    or counts.get("cds") != 3 * len(want)):
+                ok_manifest = False
+            fsa_text = read(os.path.join(pdir, "sequences.fsa"))
+            headers = set(ln[1:].split()[0] for ln in fsa_text.splitlines()
+                          if ln.startswith(">"))
+            if headers != want:
+                ok_fsa = False
+            tbl_text = read(os.path.join(pdir, "featuretable.tbl"))
+            stats = bs.tbl_stats(tbl_text)
+            if set(stats) != want or any(stats[k][0] != 3 for k in want):
+                ok_tbl = False
+            entry = ledger.get(pkg_id) or {}
+            if (entry.get("batch_id") != batch_id
+                    or entry.get("group_key") != key):
+                ok_ledger = False
+        check("subpackage manifests carry batch_id/group_key + subset counts",
+              ok_manifest)
+        check("subpackage sequences.fsa contains only its group seqids",
+              ok_fsa)
+        check("subpackage featuretable.tbl has 3 CDS per group seqid", ok_tbl)
+        check("ledger rows for subpackages carry batch_id/group_key",
+              ok_ledger)
+
+        bdir = os.path.join(tmp, "batches", batch_id)
+        check("batch record dir has batch.json/bankit/README",
+              all(os.path.isfile(os.path.join(bdir, name))
+                  for name in (batch.BATCH_RECORD, batch.BATCH_BANKIT,
+                               batch.BATCH_README)))
+        rec = batch.load_batch(batch_id) or {}
+        check("batch.json records 3 packages + skipped group",
+              rec.get("n_packages") == 3 and rec.get("batch_id") == batch_id
+              and any(s.get("group_key") == "BATCH-GHOST"
+                      for s in rec.get("skipped") or []), rec)
+        bankit = batch.read_batch_text(batch_id, batch.BATCH_BANKIT)
+        bankit_lines = [ln for ln in bankit.splitlines() if ln.strip()]
+        check("merged batch bankit has one header + 4 data rows",
+              sum(1 for ln in bankit_lines
+                  if ln.startswith("Sequence ID\t")) == 1
+              and len(bankit_lines) == 5, bankit_lines[:6])
+
+        r = client.get("/batch/%s" % batch_id)
+        body = r.get_data(as_text=True)
+        check("GET /batch/<id> -> 200 with group keys + package links",
+              r.status_code == 200 and "BATCH-A" in body
+              and "BATCH-B" in body and "BATCH-GHOST" in body
+              and ('href="/package/%s"'
+                   % pkgs["BATCH-A"]["pkg_id"]) in body,
+              (r.status_code, body[:300]))
+
+        r = client.get("/batch/%s.zip" % batch_id)
+        names = []
+        inner_ok = False
+        try:
+            zf = zipfile.ZipFile(io.BytesIO(r.data))
+            names = zf.namelist()
+            inner_ok = True
+            for key in expected:
+                inner_name = pkgs[key]["pkg_id"] + ".zip"
+                izf = zipfile.ZipFile(io.BytesIO(zf.read(inner_name)))
+                inner = izf.namelist()
+                if "sequences.fsa" not in inner or \
+                        "featuretable.tbl" not in inner:
+                    inner_ok = False
+        except Exception as exc:
+            inner_ok = False
+            print("       zip parse failed:", exc)
+        check("GET /batch/<id>.zip -> zip-of-zips + merged bankit + README",
+              r.status_code == 200 and inner_ok
+              and all((pkgs[k]["pkg_id"] + ".zip") in names
+                      for k in expected)
+              and batch.BATCH_BANKIT in names
+              and batch.BATCH_README in names, (r.status_code, names))
+        check("batch zip served as application/zip attachment",
+              r.status_code == 200
+              and r.headers.get("Content-Type", "").startswith(
+                  "application/zip")
+              and ".zip" in (r.headers.get("Content-Disposition") or ""),
+              (r.headers.get("Content-Type"),
+               r.headers.get("Content-Disposition")))
+        check("unknown batch page/zip -> 404",
+              client.get("/batch/batch_does_not_exist").status_code == 404
+              and client.get(
+                  "/batch/batch_does_not_exist.zip").status_code == 404)
+
+        r = client.post("/api/build_batch", data={
+            "fasta_upload": (io.BytesIO(b">solo\n" + b"ACGT" * 20 + b"\n"),
+                             "solo.fna"),
+            "organism": "Solo virus",
+        }, content_type="multipart/form-data")
+        sj = r.get_json() or {}
+        check("batch without metadata falls back to one organism group",
+              r.status_code == 200
+              and len(sj.get("packages") or []) == 1
+              and (sj.get("packages") or [{}])[0].get("group_key")
+              == "Solo virus",
+              (r.status_code, sj.get("error"), sj.get("packages")))
+
+        os.environ["NCBISUB_LEDGER_DIR"] = os.path.join(tmp, "ledger")
+
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1693,6 +2725,21 @@ def _closed_port():
     port = s.getsockname()[1]
     s.close()
     return port
+
+
+def _wait_pipeline(client, pl_id, timeout=45.0, interval=0.1):
+    """轮询 /api/pipeline/<id> 直到 done/failed（返回最后一次状态）。"""
+    deadline = time.time() + timeout
+    state = {}
+    while time.time() < deadline:
+        try:
+            state = client.get("/api/pipeline/%s" % pl_id).get_json() or {}
+        except Exception:  # pragma: no cover - 防御
+            state = {}
+        if state.get("status") in ("done", "failed"):
+            return state
+        time.sleep(interval)
+    return state
 
 
 if __name__ == "__main__":

@@ -2885,6 +2885,13 @@ def _readme_text(manifest: dict) -> str:
         "* hold_until is written as sbt 'reldate' (not 'HoldUntilDate').",
         "  NCBI accepts at most 4 years from the submission date.",
     ]
+    if manifest.get("batch_id"):
+        lines[3:3] = [
+            "Batch ID     : %s" % manifest["batch_id"],
+            "Group key    : %s" % (manifest.get("group_key") or "-"),
+            "Batch note   : this package is one group of a batch; the other",
+            "               packages are listed on the batch status page.",
+        ]
     if (manifest.get("source_kind") or "isolate") == "metagenome":
         lines += [
             "* comments.cmt uses StructuredCommentPrefix %s (NCBI's"
@@ -3110,6 +3117,10 @@ def build_package(inputs: dict) -> dict:
         "revisions": 0,
         "revision_log": [],
     }
+    # 批量出包（波 2 · C）：只追加新键，绝不覆盖核心 manifest 字段。
+    for key, value in (inputs.get("manifest_extra") or {}).items():
+        if _clean(key) and key not in manifest:
+            manifest[key] = value
     _write(os.path.join(pkg_dir, "README.txt"), _readme_text(manifest))
     manifest["files"] = _collect_files(pkg_dir)
     _write(os.path.join(pkg_dir, "package.json"),

@@ -12,13 +12,21 @@ NCBI GenBank 提交包构建服务。把 pipeline 的 ORF 注释（orfann）与�
 | 启动 | `gunicorn -w 1 --threads 4 -b 127.0.0.1:8170 ncbisub_api:app` |
 | 上游 | orfann `ORFANN_BASE`（默认 `http://127.0.0.1:8160`）、metabuli `METABULI_BASE`（默认 `http://127.0.0.1:5004`） |
 | 输出 | `packages/<pkg_id>/`（`packages/.gitignore` 已忽略运行期内容；默认保留 2 小时后自动删除） |
-| 测试 | `python tests_build.py`（190 项，含真实 table2asn、vendor_suvtk 全链、gbk2tbl 闭环；已在卸载 suvtk 后验证） |
+| 管道状态 | `pipelines/<pl_id>.json`（一键全链进度；不受 TTL 清理） |
+| 提交台账 | `ledger/ledger.jsonl`（长期记录；不受 TTL 清理） |
+| 批次记录 | `batches/<batch_id>/`（批量出包；不受 TTL 清理） |
+| 测试 | `python tests_build.py`（287 项，含真实 table2asn、vendor_suvtk 全链、gbk2tbl 闭环、一键全链、提交台账、NCBI accession 导入与批量出包；已在卸载 suvtk 后验证） |
 
 ## 文件
 
 ```
 28.ncbi_submission/
 ├── ncbisub_api.py          Flask 应用（无 import 副作用，启动块在 __main__）
+├── ncbisub_common.py       orfann/metabuli HTTP + organism 合并（唯一实现）
+├── ncbisub_pipeline.py     一键全链编排（后台线程 + pipelines/*.json 进度）
+├── ncbisub_ledger.py       提交台账（ledger/ledger.jsonl，线程锁 + 原子改写）
+├── ncbi_fetch.py           NCBI accession 元数据 + 参考底稿（E-utilities，stdlib）
+├── ncbisub_batch.py        批量出包（按 isolate/organism 分组，batches/<id>/）
 ├── build_submission.py     生成引擎（本体只用 stdlib；vendor 走 lazy import）
 ├── vendor_suvtk/           suvtk 0.2.0 的 GPLv3 仓库内 vendor 子集
 │   ├── comments.py         MIUVIG comments（去 rich_click，普通函数）
@@ -30,14 +38,20 @@ NCBI GenBank 提交包构建服务。把 pipeline 的 ORF 注释（orfann）与�
 │   ├── README.md           provenance / 依赖 / 用法 / 为什么 vendor
 │   └── PATCHES.md          与上游 0.2.0 的逐条差异登记
 ├── templates/
-│   ├── index.html          构建表单（中文 + English，自包含 CSS）
-│   ├── package.html        包状态页（文件/val/warnings/核对清单/下载/编辑入口）
+│   ├── index.html          构建表单（一键全链 + 从任务/上传 + 批量 + accession 导入 + gbk2tbl）
+│   ├── pipeline.html       一键全链进度页（meta refresh 3s 轮询）
+│   ├── ledger.html         提交台账页（逐行编辑 BankIt 编号/状态/备注）
+│   ├── package.html        包状态页（文件/val/warnings/核对清单/台账/编辑）
+│   ├── batch.html          批次状态页（子包卡片/跳过分组/warnings/合并 bankit）
 │   └── edit.html           元数据编辑页（表格 + CSV/TSV 整表替换）
 ├── fixtures/
 │   └── make_fixture.py     合成 2 条 ~3 kb 基因组、19 列 ORF TSV、metadata、
 │                           orfann zip、metabuli JSON
 ├── tests_build.py          单元 + 真实 table2asn + Flask test_client
 ├── packages/.gitignore     `*` / `!.gitignore`
+├── pipelines/.gitignore    `*` / `!.gitignore`（管道进度，运行期生成）
+├── ledger/.gitignore       `*` / `!.gitignore`（提交台账，运行期生成）
+├── batches/.gitignore      `*` / `!.gitignore`（批次记录，运行期生成）
 └── README.md
 ```
 
@@ -53,12 +67,24 @@ API 通过 HTTP 调 orfann / metabuli，不 import 它们，也不 import 24.orf
 | GET | `/healthz` | `{"status":"ok","service":"ncbisub","port":8170}` |
 | GET | `/` | HTML 表单 |
 | POST | `/api/build` | 构建；multipart 或 JSON。`/build` 是等价别名 |
+| POST | `/api/pipeline` | **一键全链**：multipart（`fasta_upload` 必填）或 JSON；立即返回 `{"pipeline_id","status_url","status":"queued"}` |
+| GET | `/pipeline/<pl_id>` | 管道进度页（`<meta http-equiv=refresh content=3>`，完成时给包链接 + 各步耗时） |
+| GET | `/api/pipeline/<pl_id>` | 管道状态 JSON（steps/耗时/上游 job id/warnings） |
 | POST | `/api/gbk2tbl` | 上传 `.gbk/.gb/.gbf` → 返回 `.tbl` 下载；`X-Gbk2tbl-Stats` 带解析摘要 |
-| GET | `/package/<pkg_id>` | 状态页：文件、val、warnings、提交前核对清单、下载、编辑入口 |
+| POST | `/api/fetch_metadata` | **NCBI accession 导入**：JSON `{"accessions":[...]}` → `{rows,warnings,errors,metadata_tsv}` |
+| GET | `/api/reference_scaffold?acc=NC_…` | nuccore 全文 → 复用 gbk2tbl 生成 `.tbl` 底稿 → `{tbl,stats,organism,...}` |
+| POST | `/api/build_batch` | **批量出包**：multipart `fasta_upload` + `metadata_tsv_upload` → 按 isolate/organism 分组多包 |
+| GET | `/batch/<batch_id>` | 批次状态页（子包卡片、跳过分组、warnings、合并 bankit 预览） |
+| GET | `/batch/<batch_id>.zip` | 批次 zip-of-zips + `batch_bankit_metadata.tsv` + `README.txt` |
+| GET | `/package/<pkg_id>` | 状态页：文件、val、warnings、提交前核对清单、台账状态、下载、编辑入口 |
 | GET | `/package/<pkg_id>/edit` | 编辑页：表格式逐序列元数据 + 文件级字段 + CSV/TSV 上传 |
 | POST | `/package/<pkg_id>/rebuild` | 保存编辑并重跑引擎；支持表单 / multipart CSV / JSON `rows` |
 | GET | `/package/<pkg_id>/download/<fname>` | 单文件下载（`secure_filename` + 拒绝 `..`/分隔符） |
 | GET | `/package/<pkg_id>/zip` | 整包 zip |
+| GET | `/ledger` | **提交台账**页：时间倒序，包已过期时标注并置灰链接，逐行编辑 |
+| POST | `/api/ledger/<pkg_id>` | 台账补写：JSON `{bankit_submission_id?, status?, notes?}` |
+| POST | `/ledger/<pkg_id>` | 同上（表单，重定向回 `/ledger`） |
+| GET | `/ledger.csv` | 台账 CSV 导出（含 `package_state=present/expired`） |
 
 ### POST /api/build 输入
 
@@ -491,6 +517,234 @@ SP-GenBank/BankIt，Genome (WGS) 工具明确不收病毒，引用官方
 “Not for viral, phage, or single locus sequences (for example: 16S rRNA).
 Submit those to SP-GenBank.”
 
+## 特性 4：一键全链 `/api/pipeline`（波 1 · A）
+
+一份 FASTA 进来，服务端自动串起 **metabuli 鉴定 + orfann 注释**，直接产出
+与 `/api/build` job 模式完全同构的提交包；不再需要人工先跑两个上游再填 job id。
+
+```
+POST /api/pipeline   (multipart: fasta_upload 必填 + metadata_tsv_upload 可选
+                      + 与 /api/build 相同的表单字段 + wait_timeout)
+  ->    200 {"pipeline_id": "pl20261103...", "status_url": "/pipeline/<pl_id>",
+             "status": "queued"}
+  ->    后台 daemon 线程：
+        orfann_submit      POST {ORFANN_BASE}/api/submit     (JSON, 201 同步)
+        metabuli_classify  POST {METABULI_BASE}/metabuli/classify (multipart file)
+                           -> GET /metabuli/status/<id>       (每 3 s 轮询)
+                           -> GET /metabuli/submission_export/<id>
+        merge              orfann zip + metabuli contigs -> genomes / meta_rows
+        build              bs.build_package -> packages/<pkg_id>（+ 台账）
+```
+
+### 上游契约（以本地源码为准）
+
+| 上游 | 调用 | 返回 |
+|---|---|---|
+| orfann `24.orf_annotation/app.py` | `POST /api/submit`，JSON `{"fasta":"<全文>","filename":"x.fna","mode":"fast"}` | `201 {"job","genomes","n_orfs","annotation","url"}`，**同步**；缺 `genomes` 时兜底轮询 `GET /job/<id>`（≤15 s） |
+| orfann 导出 | `GET /ncbi_export/<job>` | zip（`submit.fsa` + `submit.tbl`），复用 `ncbisub_common.load_orfann_bundle` |
+| metabuli `9.metabuli/metabuli_api.py` | `POST /metabuli/classify`，multipart 字段 `file`（扩展名必须是 `.fasta/.fa/.fna/.faa`，否则上游当 JSON 解析） | `{"job_id","status":"queued"}` |
+| metabuli 状态 | `GET /metabuli/status/<id>` | `status` ∈ `queued/running/done/no_result/failed/timeout`，间隔 3 s，总超时 `wait_timeout`（默认 600 s，限 5–3600） |
+| metabuli 导出 | `GET /metabuli/submission_export/<id>` | `{"summary",...,"contigs":[{contig,organism_proposed,ncbi_name,genus,taxid,submission_route,completeness_ratio,...}]}` |
+
+### 进度与页面
+
+* 进度文件：`pipelines/<pl_id>.json`（原子替换写入），字段：
+  `pipeline_id / status(queued|running|done|failed) / created / updated /
+  elapsed_s / orfann_job / metabuli_job / package_id / error / warnings /
+  steps{orfann_submit,metabuli_classify,merge,build}`；每步带
+  `status(pending|running|done|degraded|failed|skipped) / started / finished /
+  elapsed_s / error / job_id`（build 另带 `package_id`，merge 带
+  `sequences/metadata_rows`）。
+* `GET /pipeline/<pl_id>`：`<meta http-equiv="refresh" content="3">` 轮询，
+  完成/失败后不再刷新；显示包链接、各步耗时、orfann/metabuli job id、warnings。
+* `GET /api/pipeline/<pl_id>`：同数据的 JSON（额外 `package_url/status_url/api_url`）。
+
+### 降级矩阵
+
+| 失败点 | 行为 |
+|---|---|
+| metabuli 不可达 / classify 4xx / 状态 404 / `failed` / `timeout` / 轮询超时 / `no_result` | 步骤 `degraded` + warning；管道继续，organism 全部走占位命名（`{genus} sp. ct{md5[:4]}`，无 genus 则 `unclassified virus`），提交前必须替换 |
+| orfann 提交 4xx/5xx | 管道 `failed`，顶层 `error` 保留上游响应原文（如 `orfann /api/submit 失败 HTTP 400: {...}`）；后续步骤 `skipped`，不产出包 |
+| orfann 导出失败 / zip 缺成员 | `merge` 步骤 `failed`，管道 `failed`（同 `/api/build` 的错误文本） |
+| 上传的 metadata TSV 非法 | `POST /api/pipeline` 直接 400（带行号），不启动管道 |
+
+### 复用（不复制粘贴）
+
+organism 预填/占位命名只有一份实现：`ncbisub_common.annotate_records()`
+（job 模式 `_job_inputs` 与 pipeline 的 merge 都调用它），上游 HTTP 也只有
+`ncbisub_common` 一份。pipeline 额外支持 `metadata_tsv_upload`：解析后用
+`overlay_metadata()` 按 seqid 覆盖非空字段（organism/host/isolate/…）。
+
+### 页面入口
+
+`index.html` 顶部新增「⚡ 一键全链」表单（一个 FASTA 上传位 + 折叠的项目
+字段 + `wait_timeout`），提交后 `fetch` 拿到 `status_url` 直接跳转
+`/pipeline/<pl_id>`。管道完成后的包就是普通包：`/package/<pkg_id>` 的
+下载 / edit / rebuild / TTL 全部照旧。
+
+## 特性 5：提交台账 `/ledger`（波 1 · D）
+
+`packages/` 的包默认 2 小时就被 TTL 线程删掉，提交记录不能跟着消失。
+每次 **build / rebuild 成功**后自动写一条台账（位于 `ledger/ledger.jsonl`，
+JSONL，一行一条），同样由 `/api/pipeline` 的 build 步骤写入。
+
+### 字段
+
+```json
+{"pkg_id":"pkg_20261103_...", "created":"...", "updated":"...",
+ "project_name":"...", "source_kind":"isolate", "engine":"table2asn",
+ "n_sequences":2, "organisms":["Tomato spotted wilt virus","..."],
+ "val_errors":0, "revisions":0,
+ "bankit_submission_id":"", "status":"draft", "notes":""}
+```
+
+`organisms[]` 取自 manifest 的 metadata（去重保序），`val_errors` 为 `.val`
+ERROR 条数，`revisions` 为 rebuild 次数。
+
+### 语义
+
+* **同一 pkg_id 只保留一行**：build 追加；rebuild 改写该行（`revisions` /
+  `updated` / `val_errors` 更新，已补写的 `bankit_submission_id/status/notes`
+  不会被清空）。
+* 并发安全：模块级 `threading.Lock`；追加是一次 `write`，改写走临时文件 +
+  `os.replace` 原子替换。
+* `POST /api/ledger/<pkg_id>`：JSON `{bankit_submission_id?, status?, notes?}`
+  → 更新并返回 `{"entry": {...}, "package_exists": true|false}`；
+  `status` 白名单 `draft|submitted|accepted|rejected`（其它 400）；
+  台账里没有该 pkg → 404。表单版 `POST /ledger/<pkg_id>` 更新后重定向。
+* `GET /ledger`：时间倒序（`updated`/`created`）表格，`pkg_id` 链到包页；
+  包已删除时显示「包已过期」并把链接置灰（`class="mono expired"`），
+  每行一个编辑表单（BankIt 编号 / 状态 / 备注）。
+* `GET /ledger.csv`：UTF-8 BOM CSV，列见 `ncbisub_ledger.CSV_COLUMNS`，
+  末列 `package_state=present|expired`。
+* `package.html` 若该包有台账记录，显示提交状态 / BankIt 编号 / 备注 / 台账更新时间。
+
+### TTL 安全
+
+TTL 清理只扫 `packages/`（`_sweep_expired_packages` 的 root 是
+`_packages_dir()`），`ledger/` 与 `pipelines/` 不在其中，因此包过期删除后
+台账仍然完整。`ledger/.gitignore` / `pipelines/.gitignore` 都是
+`*` + `!.gitignore`，运行期文件不进 git。
+
+## 特性 6：NCBI accession 导入 + 参考底稿（波 2 · B）
+
+`ncbi_fetch.py` 只用标准库（`urllib.request` + `xml.etree.ElementTree`）访问
+NCBI E-utilities，不依赖 requests / biopython。支持三类 accession：
+
+* `SAMN…` / `SAME…` → `efetch db=biosample`，BioSample 属性映射到我们的
+  metadata 列（`collection date`→`collection_date`、`geographic location`→
+  `country`、`geo_loc_name` / `host` / `isolate` / `strain` / `isolation source`
+  / `lat lon` 同名；未映射属性以 `biosample attr: …` 收进 `note`，截断 200 字）。
+* `SRR…` / `ERR…` / `DRR…` → `efetch db=sra`，解析 `EXTERNAL_ID namespace=
+  "BioSample"` 后自动再拉 BioSample（链失败只记 warning，仍返回 run 行）。
+* GenBank/RefSeq（`NC_001616.1`、`MN908947.3`）→ `efetch db=nuccore
+  rettype=gb retmode=text`，解析 flatfile 的 LOCUS/VERSION/DEFINITION 与
+  source qualifiers。
+
+### POST /api/fetch_metadata
+
+```json
+{"accessions": ["SAMN000001", "SRR000001", "NC_000001.1"]}
+```
+
+也接受换行/逗号分隔的字符串。返回：
+
+```json
+{"rows": [{"sequence_name": "...", "organism": "...", "...": "..."}],
+ "warnings": ["..."], "errors": ["BADACC: 未知 accession 前缀 …"],
+ "metadata_tsv": "sequence_name\torganism\t...", "n_rows": 3, "n_errors": 1}
+```
+
+* 单条失败（坏 acc、网络、空响应、XML 解析）只进 `errors`，不中断其它
+  accession，也不会让 HTTP 请求失败；未知前缀同样进 `errors`。
+* `rows` 字段与 `bs.SEQUENCE_FIELDS` 一致；缺 organism 时用占位
+  `unclassified virus` 并记 warning。
+* `metadata_tsv` 可直接作为 `/api/build`、`/api/pipeline`、
+  `/api/build_batch` 的 `metadata_tsv_upload`（测试里用
+  `parse_metadata_text` 真实回读）。
+
+### GET /api/reference_scaffold
+
+`?acc=NC_001616.1`（可选 `mincontigsize=0`）→ 下载 nuccore GenBank 全文，
+复用 **`ncbisub_common.convert_gbk_to_tbl`**（与 `/api/gbk2tbl` 的唯一实现
+同源，不复制 vendor_suvtk 调用链）生成 Sequin `.tbl`：
+
+```json
+{"accession": "NC_001616.1", "organism": "...", "definition": "...",
+ "tbl": ">Feature NC_001616\n...", "tbl_name": "NC_001616.1.tbl",
+ "stats": {"records_total": 1, "contigs_written": 1, "cds": 4, "...": "..."},
+ "row": {"sequence_name": "...", "...": "..."}}
+```
+
+非 nuccore accession / 非法 `mincontigsize` → 400；NCBI 拉取失败或空响应
+→ 502；vendor 依赖缺失 → 500。
+
+### 限速与配置
+
+* `NCBI_EUTILS_BASE` 覆盖 E-utilities 基座（默认官方；测试指向本地 mock）。
+* 公共参数 `tool=ncbisub`；`NCBI_EMAIL` 可选透传；`NCBI_API_KEY` 可选。
+* **无 `NCBI_API_KEY` 时每次请求前 `time.sleep(0.34)`**（3 req/s 上限）；
+  有 key 不 sleep 并透传 `api_key`（测试 monkeypatch `time.sleep` 断言）。
+
+### 页面
+
+`index.html` 右栏新增「NCBI accession 导入」卡片：多行 accession →
+结果摘要表（sequence_name/organism/isolate/host/country）+ `metadata.tsv`
+data-URI 下载；下方参考 accession 输入 → `.tbl` data-URI 下载 +
+records/contigs/CDS 摘要。
+
+## 特性 7：批量出包 `/api/build_batch`（波 2 · C）
+
+`ncbisub_batch.py` 把一份 FASTA + metadata 拆成多个**独立提交包**：分组键
+`isolate` > `organism` > `unbatched`；每组只保留自己的 genome 与 CDS 子集，
+逐组调用 `build_submission.build_package`。子包 manifest 增加
+`batch_id` / `group_key`（通过 `manifest_extra` 写入，核心字段不被覆盖），
+台账每行也带这两个字段。
+
+### POST /api/build_batch
+
+multipart：`fasta_upload`（必填）+ `metadata_tsv_upload` +
+与 `/api/build` 同名字段（`genome_type` / `source_kind` / `project_name` /
+`submitter_*` / `authors` …），也接受 `orfs_tsv_upload`。返回：
+
+```json
+{"batch_id": "batch_20261103_171351_469eec",
+ "packages": [{"pkg_id": "pkg_...", "group_key": "BATCH-A",
+               "n_sequences": 2, "val_errors": 0, "package_url": "/package/pkg_..."}],
+ "warnings": ["..."], "skipped": [{"group_key": "BATCH-GHOST",
+                                    "reason": "no matching genome"}],
+ "n_packages": 3, "batch_url": "/batch/batch_...", "zip_url": "/batch/batch_....zip"}
+```
+
+* 没有匹配 genome 的分组只记 warning + `skipped`，不影响其它组；
+  **全部组失败 → 400**（`BuildError`）。
+* 没有 metadata 的序列自动归入 `unbatched` 组（占位 organism），不静默丢序列。
+* 批次记录落盘 `batches/<batch_id>/`：`batch.json`（packages/skipped/
+  warnings/created）、`batch_bankit_metadata.tsv`、`README.txt`。该目录
+  不在 `packages/` 下，不受 2 小时 TTL 清理；`batches/.gitignore` 已就位。
+
+### GET /batch/<batch_id> 与 /batch/<batch_id>.zip
+
+* 状态页复用包卡片样式：每个子包的 `group_key`、`pkg_id`（存在时链到
+  `/package/<pkg_id>`，过期置灰）、序列数、val errors，另列跳过分组、
+  warnings 与合并 bankit 预览。
+* 批次 zip 为 **zip-of-zips**：`<pkg_id>.zip` × N（各自含
+  `sequences.fsa` / `featuretable.tbl` / `package.json` / …）+
+  `batch_bankit_metadata.tsv` + `README.txt`。包目录已过期时仍返回 zip，
+  只是缺对应的子包 zip。
+
+### 合并 bankit 的坑（审读发现并修复）
+
+`build_package` 为每个子包各写一份**带表头**的 `bankit_metadata.tsv`。
+`merge_bankit_texts` 原实现只跳过第一份的表头，后续每份表头都会被当成数据
+行追加，导致合并表有多个表头。已改为逐份跳过表头、只保留第一份表头；
+测试断言「唯一表头 + 4 条数据行」。
+
+### 页面
+
+`index.html` 左栏新增「C · 批量构建」表单（FASTA + metadata + 常用项目
+字段）；成功后展示每组 `group_key → pkg_id` 并自动跳转 `/batch/<batch_id>`。
+
 ## 环境变量
 
 | 变量 | 默认 | 说明 |
@@ -502,6 +756,12 @@ Submit those to SP-GenBank.”
 | `PACKAGE_TTL_HOURS` | `2` | 包保留小时数（接受小数，如 `0.001` ≈ 3.6 秒） |
 | `NCBISUB_NO_SWEEP` | 空 | 设为 `1` 时不启动 TTL 清理线程（测试用） |
 | `NCBISUB_PACKAGES_DIR` | `<模块>/packages` | 输出根 |
+| `NCBISUB_PIPELINES_DIR` | `<模块>/pipelines` | 一键全链进度目录（`<pl_id>.json`；不受 TTL 清理） |
+| `NCBISUB_LEDGER_DIR` | `<模块>/ledger` | 提交台账目录（`ledger.jsonl`；不受 TTL 清理） |
+| `NCBISUB_BATCHES_DIR` | `<模块>/batches` | 批次记录目录（`<batch_id>/batch.json` 等；不受 TTL 清理） |
+| `NCBI_EUTILS_BASE` | 官方 E-utilities | NCBI 基座覆盖（测试指向本地 mock server） |
+| `NCBI_API_KEY` | 空 | NCBI API key；缺省时每请求前 sleep 0.34s |
+| `NCBI_EMAIL` | 空 | 可选，透传为 eutils `email` 参数 |
 | `NCBISUB_PREFIX` | 空 | 挂载前缀；nginx 已用 `X-Forwarded-Prefix` |
 | `PORT` / `HOST` | `8170` / `127.0.0.1` | 仅 `python ncbisub_api.py` |
 
@@ -510,7 +770,7 @@ Submit those to SP-GenBank.”
 ```bash
 cd 28.ncbi_submission
 python -I fixtures/make_fixture.py     # 重新生成 fixtures
-python tests_build.py                  # 190 checks；自动用参考 table2asn + vendor_suvtk
+python tests_build.py                  # 287 checks；自动用参考 table2asn + vendor_suvtk
 # 或指定 table2asn：
 TABLE2ASN_BIN=/path/to/table2asn python tests_build.py
 ```
@@ -532,9 +792,24 @@ vendor_suvtk 导入独立性（`pip uninstall suvtk` 后 `python -c "import suvt
 table2asn 接受）；新增 Citations 三种 `pub_status` 真实 table2asn 0 ERROR、
 `sbt` round-trip、`hold_until` 4 年边界/超限、Contact phone、metagenome
 reads 强校验、needs_new_species 指引、package 页 release 语义与 README
-BankIt 8 步。最近一次真实执行（已卸载 suvtk）：
-**190 passed, 0 failed**；直连 table2asn 与 vendor_suvtk 全链 `.val` 均 0 ERROR，
-GenCodeMismatch 清零。
+BankIt 8 步、一键全链（假 orfann `POST /api/submit` 201 + 假 metabuli
+`classify → status running→done → submission_export`：4 步全部 done、步骤时序
+与耗时、上游 job id、organism 来自 metabuli、进度页轮询/完成页/JSON API/404）、
+管道降级（metabuli 404 与连接拒绝仍出包 + 占位 + warning；orfann 400 →
+管道 failed 且错误带上游原文、build 步骤 skipped）、提交台账（build 自动写
+JSONL 一行、rebuild 仍一行且 `revisions=1`、`POST /api/ledger/<pkg>` 补写
+BankIt 编号/状态后读回、非法状态 400、未知 pkg 404、`/ledger` 页与
+`/ledger.csv`、删除包目录后「包已过期」置灰标注、构造过期假包触发 TTL sweep
+后 `ledger.jsonl` 仍在）。波 2 新增：本地 mock E-utilities（内嵌 BioSample/SRA/
+nuccore XML + GenBank flatfile）验证 BioSample 属性映射、SRA→BioSample 链、
+nuccore 解析、坏 acc 进 errors、无 key 限速 `sleep(0.34)` 与有 key 透传、
+`metadata_tsv` 被 `parse_metadata_text` 回读、`/api/fetch_metadata` 与
+`/api/reference_scaffold`（`.gbf` 文本 → `.tbl` 闭环）；批量出包验证 3 组
+（2 isolate + 1 organism 回退）各自的 genome/CDS 子集、无匹配 genome 的组
+warning+skipped、全组失败 400、`batch.json`/合并 bankit 唯一表头、批次页、
+zip-of-zips 结构、子包台账 `batch_id`/`group_key`。最近一次真实执行：
+**287 passed, 0 failed**；直连 table2asn 与 vendor_suvtk 全链 `.val` 均
+0 ERROR，GenCodeMismatch 清零。
 
 ## 部署（未执行）
 

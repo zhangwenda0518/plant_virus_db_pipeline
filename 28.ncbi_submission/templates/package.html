@@ -114,6 +114,34 @@
   </div>
 
   <div class="card">
+    <h2>提交台账 · Ledger</h2>
+    {% if ledger_entry %}
+    <table>
+      <tr>
+        <th style="width:24%">提交状态 / status</th>
+        <td>
+          {% if ledger_entry.status == 'accepted' %}<span class="badge ok">accepted</span>
+          {% elif ledger_entry.status == 'rejected' %}<span class="badge bad">rejected</span>
+          {% elif ledger_entry.status == 'submitted' %}<span class="badge mid">submitted</span>
+          {% else %}<span class="badge mid">draft</span>{% endif %}
+        </td>
+      </tr>
+      <tr><th>BankIt submission id</th>
+          <td class="mono">{{ ledger_entry.bankit_submission_id or '—' }}</td></tr>
+      <tr><th>备注 / notes</th><td>{{ ledger_entry.notes or '—' }}</td></tr>
+      <tr><th>台账更新 / updated</th><td class="mono">{{ ledger_entry.updated }}</td></tr>
+      <tr><th>台账 revision</th><td class="mono">{{ ledger_entry.revisions }}</td></tr>
+    </table>
+    <p class="muted" style="margin:10px 0 0;font-size:12.5px">
+      <a href="{{ u('ledger_page') }}">在提交台账中编辑编号/状态/备注 →</a>
+      （台账不受 TTL 影响，包过期后记录仍在）
+    </p>
+    {% else %}
+    <p class="muted" style="margin:0">本包还没有台账记录（构建成功后自动写入；旧包需重新 build）。</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
     <h2>下载 · Downloads</h2>
     <div class="btnrow">
       <a class="btn" href="{{ u('package_zip', pkg_id=pkg_id) }}">下载整包 ZIP · Download all</a>
@@ -122,7 +150,8 @@
       <a class="btn ghost" href="{{ u('index') }}">← 返回构建页</a>
     </div>
     <div class="warnbox" style="margin-top:10px">
-      包保留 {{ ttl_label }} 小时，到期自动删除，需要长期保存请下载 zip。
+      包保留 {{ ttl_label }} 小时，到期自动删除，需要长期保存请下载 zip
+      （提交台账 /ledger 不受 TTL 影响）。
       {% if manifest.get('revisions') %}<br>已重建 {{ manifest.get('revisions') }} 次（最近 {{ manifest.get('updated', '') }}）。{% endif %}
     </div>
     <table style="margin-top:12px">

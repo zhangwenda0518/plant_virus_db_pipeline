@@ -359,3 +359,22 @@ nginx -t && systemctl reload nginx
   Molecule→Sequences→Release date→Submit），官方口径：病毒必须走 SP-GenBank/BankIt，
   Genome(WGS) 工具原文 "Not for viral, phage, or single locus sequences"。
 - 测试 156→190 项（本地+服务器均 190 passed）；产线验证见 pkg_20261103_155647_c0a728。
+
+## 6.8 自动化四件套（2026-11-03）
+
+- 一键全链：`POST /ncbisub/api/pipeline`（multipart fasta_upload）→ 异步四步编排
+  orfann_submit → metabuli_classify → merge → build，进度 `GET /ncbisub/pipeline/<id>`
+  （产线实测 FASTA→包 24s：metabuli 8.1s + orfann 3.5s）。metabuli 降级继续（占位
+  organism），orfann 失败管道 fail 带上游原文。实现抽公共层 ncbisub_common.py，
+  organism 合并逻辑全服务唯一。
+- 提交台账：ledger/ledger.jsonl 不受 2h TTL 清理；build/rebuild 自动记录，
+  `POST /ncbisub/api/ledger/<pkg>` 补 BankIt 受理号/状态/备注；`/ncbisub/ledger`
+  页 + `/ncbisub/ledger.csv`（过期包标注"包已过期"）。
+- accession 回填：`POST /ncbisub/api/fetch_metadata`（SAMN/SRR/NC_ 前缀分发，
+  eutils 属性映射到元数据列）；`GET /ncbisub/api/reference_scaffold?acc=NC_…`
+  参考基因组一键 .tbl 底稿（复用 gbk2tbl 公共函数）。env：NCBI_EMAIL/NCBI_API_KEY
+  （无 key 每请求 sleep 0.34s）。
+- 批量出包：`POST /ncbisub/api/build_batch` 按 isolate（回退 organism）分组分包，
+  `/ncbisub/batch/<id>` 状态页 + `<id>.zip`（zip-of-zips + 合并 bankit 表 +
+  README）；实测修复合并 bankit 表头重复缺陷。
+- 测试 235→287（本地+服务器双 287 passed）；备份 backup_ncbisub_v5_20261103.tar.gz。
