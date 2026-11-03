@@ -85,7 +85,7 @@ plant_virus_db_pipeline/
 | 类别 | 数值 | 说明 |
 |:-----|:----:|:-----|
 | 参考基因组 (非冗余) | 9,183 | Plant_Virus_Ref.fasta, 98% ANI 聚类 (DATA_VERSION CLUSTER_COUNT) |
-| 病毒物种 | 5,171 | ICTV MSL41 覆盖 (DATA_VERSION SPECIES_COUNT; Species_ICTV 去重实算) |
+| 物种口径 | 见说明 | **ICTV MSL41 共 17,554 种，宿主含植物 2,782 种（严格口径）**；本库 211,051 条序列的 Species_ICTV 标签去重 5,366 个，其中 2,434 个为 MSL41 正式物种（2,414 植物宿主，覆盖严格口径的 86.8%），另有 2,932 个为 MSL41 之外的工作名/NCBI 名（DATA_VERSION SPECIES_COUNT=5,171 为参考库标签数，勿称“ICTV 物种”） |
 | 全量序列 | 211,132 | Plant_Virus_Full.fasta (410 MB) (DATA_VERSION RECORDS_PLANT) |
 | 有媒介-宿主关系的病毒 | 1,803 | VH + WUR 整合（447 VH + 1,356 WUR-only） |
 | 病毒-媒介-宿主三元组 | 1,375 | 实验验证 + 文献追踪 |

@@ -178,7 +178,7 @@ DATASETS = [
                  'Species', 'Exemplar or additional isolate', 'Host source'],
          search=['Species', 'Virus name(s)', 'Isolate ID'], numeric=['Species Sort']),
     dict(id='taxonomy.species', path='docs/phylo/data/MSL41_species.tsv', format='tsv',
-         description='17,554 ICTV MSL41 virus species with full lineage and genome type.',
+         description='17,554 ICTV MSL41 virus species (all host kingdoms; 2,782 list plants in VMR Host source) with full lineage and genome type.',
          pk='Species', filter=['Realm', 'Phylum', 'Class', 'Order', 'Family', 'Subfamily', 'Genus', 'Genome'],
          search=['Species', 'ICTV_ID']),
     dict(id='taxonomy.plant-taxa', path='docs/phylo/data/plant_taxa.tsv', format='tsv',
@@ -357,7 +357,7 @@ DATASETS = [
 
     # ============ coverage / evidence 覆盖与证据层 ============
     dict(id='coverage.matrix', path='docs/data/coverage_matrix.json', format='json_list',
-         description='Per-species coverage matrix (5,098 plant viruses x 10 dimensions): presence flags, '
+         description='Per-species coverage matrix (5,098 species entries, of which 2,233 are official ICTV MSL41 species and the rest working/NCBI names; 4,966 flagged plant-scope) x 10 dimensions: presence flags, '
                      'gap columns, priority score and candidate-evidence count.',
          pk='ictv_name',
          filter=['family', 'has_vector', 'has_photo', 'has_symptom', 'has_dpv', 'plant_scope'],
