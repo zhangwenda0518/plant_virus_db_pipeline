@@ -1,0 +1,6893 @@
+{
+ "generated": "2026-11-03T05:36:42Z",
+ "source_file": "D:/桌面/免疫诱导剂/病毒类免疫诱导剂整理.xlsx",
+ "source_sheet": "Sheet1",
+ "source_sha256": "6978e957b5e0647c5b9649e3756c16a1b5af79b57ec42e73883cdee2a53bf973",
+ "stats": {
+  "inducers": 50,
+  "records": 79,
+  "source_rows_total": 99,
+  "with_compound_link": 78,
+  "with_pubchem": 32,
+  "with_efficacy": 26,
+  "with_mechanism_tags": 60,
+  "viruses": 35,
+  "viroids": 3,
+  "nonviral_targets": 1,
+  "needs_review": 15,
+  "needs_review_inducers": 9,
+  "compound_linked_inducers": 49,
+  "pubchem_cid_inducers": 23,
+  "pubchem_new_cids": 0,
+  "pubchem_not_found": 0,
+  "pubchem_skipped": 1,
+  "records_multi_source": 14,
+  "distinct_crops": 24,
+  "unknown_inducer_rows": 0,
+  "excluded_terms": [
+   "干旱（drought stress, 非生物胁迫）"
+  ],
+  "records_by_type": {
+   "saccharide": 31,
+   "fatty_acid": 1,
+   "protein_elicitor": 10,
+   "hormone": 3,
+   "microbe": 5,
+   "secondary_metabolite": 7,
+   "other": 22
+  }
+ },
+ "vocabulary": {
+  "types": [
+   {
+    "code": "saccharide",
+    "label_zh": "糖类"
+   },
+   {
+    "code": "fatty_acid",
+    "label_zh": "不饱和脂肪酸类"
+   },
+   {
+    "code": "protein_elicitor",
+    "label_zh": "蛋白类"
+   },
+   {
+    "code": "hormone",
+    "label_zh": "激素类"
+   },
+   {
+    "code": "microbe",
+    "label_zh": "微生物类"
+   },
+   {
+    "code": "secondary_metabolite",
+    "label_zh": "次生代谢产物"
+   },
+   {
+    "code": "other",
+    "label_zh": "其他"
+   }
+  ],
+  "mechanism_tags": [
+   {
+    "code": "SA_signaling",
+    "label_zh": "SA 信号",
+    "label_en": "salicylic acid signaling"
+   },
+   {
+    "code": "JA_signaling",
+    "label_zh": "JA 信号",
+    "label_en": "jasmonic acid signaling"
+   },
+   {
+    "code": "ET_signaling",
+    "label_zh": "ET 信号",
+    "label_en": "ethylene signaling"
+   },
+   {
+    "code": "ROS_H2O2",
+    "label_zh": "ROS/H2O2",
+    "label_en": "reactive oxygen species / hydrogen peroxide"
+   },
+   {
+    "code": "NO",
+    "label_zh": "NO",
+    "label_en": "nitric oxide"
+   },
+   {
+    "code": "PR_genes",
+    "label_zh": "PR 基因",
+    "label_en": "pathogenesis-related genes"
+   },
+   {
+    "code": "defense_enzymes",
+    "label_zh": "防御酶",
+    "label_en": "SOD/CAT/POD/PAL/PPO and related enzymes"
+   },
+   {
+    "code": "callose_deposition",
+    "label_zh": "胼胝质沉积",
+    "label_en": "callose deposition"
+   },
+   {
+    "code": "stomatal_closure",
+    "label_zh": "气孔关闭",
+    "label_en": "stomatal closure"
+   },
+   {
+    "code": "HR",
+    "label_zh": "HR",
+    "label_en": "hypersensitive response"
+   },
+   {
+    "code": "RNA_silencing",
+    "label_zh": "RNA 沉默",
+    "label_en": "RNA silencing"
+   },
+   {
+    "code": "direct_virion_inactivation",
+    "label_zh": "直接灭活病毒粒体",
+    "label_en": "direct virion inactivation"
+   },
+   {
+    "code": "other",
+    "label_zh": "其他",
+    "label_en": "other / untagged mechanism"
+   }
+  ],
+  "applications": [
+   {
+    "code": "foliar_spray",
+    "label_zh": "叶面喷施/喷洒"
+   },
+   {
+    "code": "root_drench",
+    "label_zh": "灌根/根部施用"
+   },
+   {
+    "code": "seed_soaking",
+    "label_zh": "浸种/种子处理"
+   },
+   {
+    "code": "transgenic",
+    "label_zh": "转基因"
+   },
+   {
+    "code": "genetic_manipulation",
+    "label_zh": "基因操作(VIGS/过表达/沉默)"
+   },
+   {
+    "code": "medium_amendment",
+    "label_zh": "培养基添加"
+   },
+   {
+    "code": "injection",
+    "label_zh": "注射"
+   },
+   {
+    "code": "infiltration",
+    "label_zh": "浸润/渗透"
+   },
+   {
+    "code": "soil_application",
+    "label_zh": "土壤施用"
+   },
+   {
+    "code": "virion_inactivation",
+    "label_zh": "钝化/灭活处理"
+   },
+   {
+    "code": "inoculum_mixing",
+    "label_zh": "与接种物混合"
+   },
+   {
+    "code": "protective_pretreatment",
+    "label_zh": "接种前保护性处理"
+   },
+   {
+    "code": "curative_posttreatment",
+    "label_zh": "接种后治疗性处理"
+   },
+   {
+    "code": "combined_treatment",
+    "label_zh": "联合/复配使用"
+   },
+   {
+    "code": "culture_filtrate",
+    "label_zh": "培养滤液"
+   },
+   {
+    "code": "cell_suspension",
+    "label_zh": "菌悬液"
+   },
+   {
+    "code": "protein_extract",
+    "label_zh": "蛋白提取物"
+   },
+   {
+    "code": "root_colonization",
+    "label_zh": "根系定植"
+   },
+   {
+    "code": "microbial_strain",
+    "label_zh": "菌株处理"
+   },
+   {
+    "code": "field_trial",
+    "label_zh": "田间试验"
+   },
+   {
+    "code": "exogenous_application",
+    "label_zh": "外源施加"
+   },
+   {
+    "code": "purification",
+    "label_zh": "分离纯化"
+   },
+   {
+    "code": "unspecified",
+    "label_zh": "未明确"
+   },
+   {
+    "code": "other",
+    "label_zh": "其他/未归类"
+   }
+  ]
+ },
+ "notes": [
+  "源表每行代表一篇文献/报告的汇总，不是一次实测；efficacy_pct 为文献句子中的百分比，未在本平台复测。",
+  "一行列出多个病毒时，该行的使用方式/剂量/效果会同时进入每个病毒记录；efficacy_pct 可能只对应该行中的某一个病毒。",
+  "剂量/浓度为文本抽取结果，保留原始数值与单位（含区间）；同一记录可能来自不同浓度梯度实验，未做剂量归一化。",
+  "机制标签为正则匹配词表，不等同于完整机制注释；BR、Ca2+、MAPK、苯丙烷代谢等未单列标签的机制落入 other 或仅保留 mechanism_text。",
+  "PubChem 仅补充 compound_index 未收录的实体；多糖记录可能是片段/重复单元，微生物/蛋白不做名称查询。"
+ ],
+ "inducers": [
+  {
+   "inducer_id": "PVDB-I00001",
+   "type": "secondary_metabolite",
+   "type_zh": "次生代谢产物",
+   "name_zh": "7-羟基苋菜酚",
+   "name_latin": null,
+   "name_canonical": "7-羟基苋菜酚",
+   "synonyms": [
+    "7-羟基苋菜酚"
+   ],
+   "canonical_virus": "Tomato yellow leaf curl virus (TYLCV)",
+   "virus_species": "Tomato yellow leaf curl virus",
+   "virus_abbr": "TYLCV",
+   "virus_zh": "番茄黄化曲叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄黄化曲叶病毒（TYLCV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "本氏烟",
+     "latin": "Nicotiana benthamiana"
+    }
+   ],
+   "crops_raw": [
+    "本氏烟"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "靶向病毒C4蛋白（结合R37/T38位点），激活防御酶和PR基因"
+   ],
+   "effect_text": [
+    "抑制病毒积累"
+   ],
+   "source_rows": [
+    73
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01671",
+   "compound_match": "name_zh:7-羟基苋菜酚",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "「7-羟基苋菜酚」无可靠英文名/结构，未做 PubChem 查询，名称保持原文"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00002",
+   "type": "hormone",
+   "type_zh": "激素类",
+   "name_zh": "苯并噻二唑",
+   "name_latin": "acibenzolar-S-methyl",
+   "name_canonical": "acibenzolar-S-methyl",
+   "synonyms": [
+    "BTH",
+    "benzothiadiazole",
+    "acibenzolar-S-methyl",
+    "benzo(1,2,3)thiadiazole-7-carbothioic acid S-methyl ester",
+    "苯并噻二唑",
+    "苯并噻二唑（BTH）"
+   ],
+   "canonical_virus": "Pepper golden mosaic virus (PepGMV)",
+   "virus_species": "Pepper golden mosaic virus",
+   "virus_abbr": "PepGMV",
+   "virus_zh": "辣椒金色花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "辣椒金色花叶病毒（PepGMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "辣椒",
+     "latin": "Capsicum annuum"
+    }
+   ],
+   "crops_raw": [
+    "辣椒"
+   ],
+   "applications": [
+    "foliar_spray"
+   ],
+   "application_text": [
+    "150 mg/L（0.5X）、300 mg/L（1X）、连续2天喷洒300 mg/L（2X）、连续3天喷洒300 mg/L（3X）"
+   ],
+   "doses": [
+    {
+     "text": "150 mg/L",
+     "value": 150.0,
+     "value_max": null,
+     "unit": "mg/L",
+     "source": "usage"
+    },
+    {
+     "text": "300 mg/L",
+     "value": 300.0,
+     "value_max": null,
+     "unit": "mg/L",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "PR_genes"
+   ],
+   "mechanism_text": [
+    "水杨酸信号通路被激活，导致PR-1基因表达"
+   ],
+   "effect_text": [
+    "病毒DNA积累显著减少（5-6倍降低），病毒运动受限,植株矮小、叶片轻度皱缩（初始阶段），后期恢复，果实数量和大小无显著差异"
+   ],
+   "source_rows": [
+    65
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00142",
+   "compound_match": "name_latin:acibenzolar-S-methyl",
+   "pubchem_cid": 86412,
+   "chembl_id": "CHEMBL425055",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": "BTH 为合成 SAR 激活剂/水杨酸功能类似物，非天然植物激素",
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00002",
+   "type": "hormone",
+   "type_zh": "激素类",
+   "name_zh": "苯并噻二唑",
+   "name_latin": "acibenzolar-S-methyl",
+   "name_canonical": "acibenzolar-S-methyl",
+   "synonyms": [
+    "BTH",
+    "benzothiadiazole",
+    "acibenzolar-S-methyl",
+    "benzo(1,2,3)thiadiazole-7-carbothioic acid S-methyl ester",
+    "苯并噻二唑",
+    "苯并噻二唑（BTH）"
+   ],
+   "canonical_virus": "Citrus exocortis viroid (CEVd)",
+   "virus_species": "Citrus exocortis viroid",
+   "virus_abbr": "CEVd",
+   "virus_zh": "柑橘裂皮类病毒",
+   "virus_kind": "viroid",
+   "virus_raw": [
+    "柑橘外皮短缩类病毒（CEVd）",
+    "柑橘外皮坏死类病毒（Citrus Exocortis Viroid, CEVd）"
+   ],
+   "virus_corrections": [
+    "CEVd 为类病毒（viroid），不是病毒；源表两种中文写法已归一"
+   ],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "1 mM"
+   ],
+   "doses": [
+    {
+     "text": "1 mM",
+     "value": 1.0,
+     "value_max": null,
+     "unit": "mM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "PR_genes",
+    "other"
+   ],
+   "mechanism_text": [
+    "H2O2产生和酶活性抑制，与水杨酸信号通路相关，PR1、P23等基因表达被诱导，代谢影响中GABA、谷氨酰胺、腺苷等代谢物积累。",
+    "代谢影响中GABA显著积累"
+   ],
+   "effect_text": [
+    "BTH 处理的 NahG 番茄植株表现出对 CEVd 的抗性增强，症状减轻",
+    "可提高NahG转基因番茄对CEVd的抗性,BTH处理可部分恢复NahG转基因番茄对CEVd的超敏感性表型"
+   ],
+   "source_rows": [
+    64,
+    66
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00142",
+   "compound_match": "name_latin:acibenzolar-S-methyl",
+   "pubchem_cid": 86412,
+   "chembl_id": "CHEMBL425055",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": "BTH 为合成 SAR 激活剂/水杨酸功能类似物，非天然植物激素",
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00003",
+   "type": "secondary_metabolite",
+   "type_zh": "次生代谢产物",
+   "name_zh": "臭椿酮",
+   "name_latin": "ailanthone",
+   "name_canonical": "ailanthone",
+   "synonyms": [
+    "ailanthone",
+    "臭椿酮"
+   ],
+   "canonical_virus": "Rice stripe virus (RSV)",
+   "virus_species": "Rice stripe virus",
+   "virus_abbr": "RSV",
+   "virus_zh": "水稻条纹病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "水稻条纹病毒（RSV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "水稻",
+     "latin": "Oryza sativa"
+    }
+   ],
+   "crops_raw": [
+    "水稻"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "未明确"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "干扰病毒RNA复制"
+   ],
+   "effect_text": [
+    "抑制NSvc3等病毒蛋白表达"
+   ],
+   "source_rows": [
+    74
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00173",
+   "compound_match": "name_latin:ailanthone",
+   "pubchem_cid": 72965,
+   "chembl_id": "CHEMBL161015",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00004",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "壬二酸",
+   "name_latin": "azelaic acid",
+   "name_canonical": "azelaic acid",
+   "synonyms": [
+    "AzA",
+    "azelaic acid",
+    "壬二酸",
+    "壬二酸（AzA）"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "foliar_spray",
+    "root_drench"
+   ],
+   "application_text": [
+    "喷施/灌根；0.5–2.0 mM",
+    "叶面喷洒（移栽前2天或生长期）；0.5mM、1mM、2mM（TMV防治：1mM-LY1306；2mM-NC196/云烟87）"
+   ],
+   "doses": [
+    {
+     "text": "0.5-2.0 mM",
+     "value": 0.5,
+     "value_max": 2.0,
+     "unit": "mM",
+     "source": "usage"
+    },
+    {
+     "text": "0.5 mM",
+     "value": 0.5,
+     "value_max": null,
+     "unit": "mM",
+     "source": "usage"
+    },
+    {
+     "text": "1 mM",
+     "value": 1.0,
+     "value_max": null,
+     "unit": "mM",
+     "source": "usage"
+    },
+    {
+     "text": "2 mM",
+     "value": 2.0,
+     "value_max": null,
+     "unit": "mM",
+     "source": "usage"
+    },
+    {
+     "text": "1-2 mM",
+     "value": 1.0,
+     "value_max": 2.0,
+     "unit": "mM",
+     "source": "effect"
+    }
+   ],
+   "efficacy_pct": [
+    30.0,
+    60.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 30.0,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "↓TMV发病率（1-2mM降低30%-60%）"
+    },
+    {
+     "pct": 60.0,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "↓TMV发病率（1-2mM降低30%-60%）"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "上调PR1、NrCN、PAL、NPR1、AZI1、GCN2等基因，激活SA通路（PR1、PAL、NPR1表达上调），提高SOD、APX、POD、CAT活性",
+    "↑抗病基因（PR1/NrCN/AZI1）；↑抗氧化基因（SOD/APX）；↑GCN2（调控翻译起始），激活SA通路（↑PR1/NPR1/PAL）；可能激活GA通路（促生长），↑SOD/POD/CAT酶活；↑游离脯氨酸（Pro）；↑MDA（可能增强膜防御）"
+   ],
+   "effect_text": [
+    "降低TMV发病率，促生：增加株高、叶宽；提高根系活力；增加MDA、脯氨酸含量",
+    "↓TMV发病率（1-2mM降低30%-60%），↑株高、↑叶宽、↑根鲜重"
+   ],
+   "source_rows": [
+    85,
+    87
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01672",
+   "compound_match": "name_latin:azelaic acid",
+   "pubchem_cid": 2266,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00005",
+   "type": "microbe",
+   "type_zh": "微生物类",
+   "name_zh": "解淀粉芽孢杆菌",
+   "name_latin": "Bacillus amyloliquefaciens",
+   "name_canonical": "Bacillus amyloliquefaciens",
+   "synonyms": [
+    "Bacillus amyloliquefaciens",
+    "解淀粉芽孢杆菌"
+   ],
+   "canonical_virus": "Tomato spotted wilt virus (TSWV)",
+   "virus_species": "Tomato spotted wilt virus",
+   "virus_abbr": "TSWV",
+   "virus_zh": "番茄斑萎病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄斑萎病毒（TSWV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    },
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "烟草/番茄"
+   ],
+   "applications": [
+    "microbial_strain"
+   ],
+   "application_text": [
+    "菌株DJB5/YN48/Mg6"
+   ],
+   "doses": [],
+   "efficacy_pct": [
+    75.0,
+    88.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 75.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "病毒拷贝数降低75-88%"
+    },
+    {
+     "pct": 88.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "病毒拷贝数降低75-88%"
+    }
+   ],
+   "mechanism_tags": [
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "激活抗氧化酶（PPO、POD、SOD），促进生长"
+   ],
+   "effect_text": [
+    "病毒拷贝数降低75-88%"
+   ],
+   "source_rows": [
+    71
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00282",
+   "compound_match": "name_latin:Bacillus amyloliquefaciens",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00006",
+   "type": "microbe",
+   "type_zh": "微生物类",
+   "name_zh": "贝莱斯芽孢杆菌HN-2",
+   "name_latin": "Bacillus velezensis HN-2",
+   "name_canonical": "Bacillus velezensis HN-2",
+   "synonyms": [
+    "Bacillus velezensis HN-2",
+    "贝莱斯芽孢杆菌HN-2"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "protein_extract"
+   ],
+   "application_text": [
+    "总蛋白提取物"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "ROS_H2O2"
+   ],
+   "mechanism_text": [
+    "水解酶P1激活ROS和免疫基因（优于化学诱导剂）"
+   ],
+   "effect_text": [
+    "延缓TMV感染"
+   ],
+   "source_rows": [
+    68
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00304",
+   "compound_match": "name_latin:Bacillus velezensis HN-2",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00007",
+   "type": "secondary_metabolite",
+   "type_zh": "次生代谢产物",
+   "name_zh": "小檗碱",
+   "name_latin": "berberine",
+   "name_canonical": "berberine",
+   "synonyms": [
+    "Ber",
+    "berberine",
+    "小檗碱",
+    "小檗碱（Ber）"
+   ],
+   "canonical_virus": "Tomato spotted wilt virus (TSWV)",
+   "virus_species": "Tomato spotted wilt virus",
+   "virus_abbr": "TSWV",
+   "virus_zh": "番茄斑萎病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄斑萎病毒（TSWV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "100-200 μg/mL"
+   ],
+   "doses": [
+    {
+     "text": "100-200 μg/mL",
+     "value": 100.0,
+     "value_max": 200.0,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    62.0,
+    50.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 62.0,
+     "kind": "protection",
+     "target": null,
+     "quote": "保护活性62%"
+    },
+    {
+     "pct": 50.0,
+     "kind": "curative_activity",
+     "target": null,
+     "quote": "治疗活性50%"
+    }
+   ],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "激活GSTAU25，抑制病毒NSs/NSm基因表达"
+   ],
+   "effect_text": [
+    "保护活性62%，治疗活性50%"
+   ],
+   "source_rows": [
+    80
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00326",
+   "compound_match": "name_latin:berberine",
+   "pubchem_cid": 2353,
+   "chembl_id": "CHEMBL295124",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00008",
+   "type": "hormone",
+   "type_zh": "激素类",
+   "name_zh": "油菜素内酯",
+   "name_latin": "brassinosteroids",
+   "name_canonical": "brassinosteroids",
+   "synonyms": [
+    "brassinosteroids",
+    "brassinosteroid",
+    "BR",
+    "油菜素内酯"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（Tobacco mosaic virus, TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "0.1 μM"
+   ],
+   "doses": [
+    {
+     "text": "0.1 μM",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "ROS_H2O2"
+   ],
+   "mechanism_text": [
+    "H2O2积累和NADPH氧化酶依赖的氧化爆发，激活BR信号通路，上调NbRBOHB、NbSIPK、NbMEK2等基因表达，抑制GSK3类激酶，激活BES1/BZR1，代谢影响未具体提及。"
+   ],
+   "effect_text": [
+    "病毒积累减少（GFP荧光减弱，病毒RNA水平降低）"
+   ],
+   "source_rows": [
+    63
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00346",
+   "compound_match": "name_latin:brassinosteroids",
+   "pubchem_cid": 13039058,
+   "chembl_id": "CHEMBL1801925",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00009",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "卡拉胶",
+   "name_latin": "carrageenan",
+   "name_canonical": "carrageenan",
+   "synonyms": [
+    "carrageenan",
+    "carrageenans",
+    "卡拉胶"
+   ],
+   "canonical_virus": "Tomato chlorotic dwarf viroid (TCDVd)",
+   "virus_species": "Tomato chlorotic dwarf viroid",
+   "virus_abbr": "TCDVd",
+   "virus_zh": "番茄褪绿矮缩类病毒",
+   "virus_kind": "viroid",
+   "virus_raw": [
+    "番茄褪绿矮缩类病毒（TCDVd）"
+   ],
+   "virus_corrections": [
+    "TCDVd 为类病毒（viroid），不是病毒"
+   ],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "1 g·L⁻¹"
+   ],
+   "doses": [
+    {
+     "text": "1 g/L",
+     "value": 1.0,
+     "value_max": null,
+     "unit": "g/L",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "JA_signaling",
+    "ROS_H2O2",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "诱导超氧化物歧化酶等活性酶，JA信号通路，诱导防御相关基因表达"
+   ],
+   "effect_text": [
+    "抑制TCDVd复制，减少病毒浓度,减缓症状表达，植株生长更好"
+   ],
+   "source_rows": [
+    10
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01673",
+   "compound_match": "name_latin:carrageenan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00010",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "几丁质",
+   "name_latin": "chitin",
+   "name_canonical": "chitin",
+   "synonyms": [
+    "chitin",
+    "几丁质",
+    "甲壳素"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒 (TMV)"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "6.6, 13.2, 26.4, 52.8, 105.6 μg/mL"
+   ],
+   "doses": [
+    {
+     "text": "6.6 μg/mL",
+     "value": 6.6,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "13.2 μg/mL",
+     "value": 13.2,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "26.4 μg/mL",
+     "value": 26.4,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "52.8 μg/mL",
+     "value": 52.8,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "105.6 μg/mL",
+     "value": 105.6,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "ROS_H2O2",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "POD和CAT酶活性提高，减少ROS积累，保护植物细胞"
+   ],
+   "effect_text": [
+    "显著减少TMV-GFP荧光斑点的数量和面积，抑制病毒在植物体内的扩散和感染能力,促进烟草生长，增加植株高度、叶片宽度、鲜重和干重，提高种子萌发率"
+   ],
+   "source_rows": [
+    3
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01674",
+   "compound_match": "name_latin:chitin",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00011",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳寡糖",
+   "name_latin": "chitooligosaccharide",
+   "name_canonical": "chitooligosaccharide",
+   "synonyms": [
+    "COS",
+    "chito-oligosaccharides",
+    "chitooligosaccharide",
+    "壳寡糖（COS）"
+   ],
+   "canonical_virus": "Cucumber mosaic virus (CMV)",
+   "virus_species": "Cucumber mosaic virus",
+   "virus_abbr": "CMV",
+   "virus_zh": "黄瓜花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "黄瓜花叶病毒（CMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "西番莲",
+     "latin": "Passiflora edulis"
+    }
+   ],
+   "crops_raw": [
+    "西番莲"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "未明确"
+   ],
+   "doses": [],
+   "efficacy_pct": [
+    47.35
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 47.35,
+     "kind": "control_efficacy",
+     "target": null,
+     "quote": "防治效果47.35%（优于毒福灵）"
+    }
+   ],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "激活BR信号通路（TCH4、CYCD3基因上调）"
+   ],
+   "effect_text": [
+    "防治效果47.35%（优于毒福灵）"
+   ],
+   "source_rows": [
+    4
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01675",
+   "compound_match": "compound_alias:chitooligosaccharide",
+   "pubchem_cid": 90265172,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00011",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳寡糖",
+   "name_latin": "chitooligosaccharide",
+   "name_canonical": "chitooligosaccharide",
+   "synonyms": [
+    "COS",
+    "chito-oligosaccharides",
+    "chitooligosaccharide",
+    "壳寡糖（COS）"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "100～1000μg/mL"
+   ],
+   "doses": [
+    {
+     "text": "100-1000 μg/mL",
+     "value": 100.0,
+     "value_max": 1000.0,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "病毒颗粒碎裂和团聚"
+   ],
+   "source_rows": [
+    11
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01675",
+   "compound_match": "compound_alias:chitooligosaccharide",
+   "pubchem_cid": 90265172,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Alfalfa mosaic virus (AMV)",
+   "virus_species": "Alfalfa mosaic virus",
+   "virus_abbr": "AMV",
+   "virus_zh": "苜蓿花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "苜蓿花叶病毒病毒 (AMV)",
+    "苜蓿花叶病毒（AMV）",
+    "AMV"
+   ],
+   "virus_corrections": [
+    "源表重复「病毒」二字，已归一为 Alfalfa mosaic virus (AMV)"
+   ],
+   "crops": [
+    {
+     "zh": "辣椒",
+     "latin": "Capsicum annuum"
+    },
+    {
+     "zh": "菜豆",
+     "latin": "Phaseolus vulgaris"
+    },
+    {
+     "zh": "豌豆",
+     "latin": "Pisum sativum"
+    },
+    {
+     "zh": "马铃薯",
+     "latin": "Solanum tuberosum"
+    },
+    {
+     "zh": "粘质烟草",
+     "latin": "Nicotiana glutinosa"
+    }
+   ],
+   "crops_raw": [
+    "辣椒",
+    "菜豆",
+    "豌豆",
+    "马铃薯",
+    "粘质烟草"
+   ],
+   "applications": [
+    "foliar_spray",
+    "medium_amendment",
+    "virion_inactivation",
+    "inoculum_mixing",
+    "protective_pretreatment",
+    "curative_posttreatment",
+    "unspecified"
+   ],
+   "application_text": [
+    "400 ppm",
+    "（1）接种前 1 天，使用 0.1% 至 0.00001% CHT 进行处理； （2）接种前 1 天，使用 0.01-0.25% CHT 进行短时间处理（施用 5 分钟，用水冲洗）； （3）将 0.1% 至 0.00001% CHT 与接种物混合； （4）对喷洒了 0.1% CHT 溶液的下部叶片和同一植物的未处理叶片进行接种",
+    "接种前1天用0.1％CHT溶液处理植物",
+    "未感染的马铃薯植株喷洒 CHT 溶液（0.1%），1、2、3 或 4 天后，（1）摘下叶片并接种 PVX；之后，从这些叶片上切下 1 厘米的圆盘，并在蒸馏水表面的培养皿中培养 6 天； （2）将处理过的叶片（仍附着在植株上）接种 PVX，并在 3 周后评估上部未接种叶片的系统感染效率； （3）将感染 PVX 或 PVS 的植株插穗放入含有或不含 CHT 的 Murashige 和 Skoog 液体培养基中；一个月后评估病毒积累水平（治愈性治疗）",
+    "使用 100 µg/mL CHT-葡聚糖 NP 对植物进行保护性处理（接种前）、治疗性处理（接种后）或灭活性处理（与接种物混合）",
+    "在接种 AMV 前 1 天或接种后 1 天，或接种后立即用 0.1–0.4 mg/mL CHT NP 或 0.05–0.2 mg/mL CHT-Ag NP 处理辣椒幼苗"
+   ],
+   "doses": [
+    {
+     "text": "400 ppm",
+     "value": 400.0,
+     "value_max": null,
+     "unit": "ppm",
+     "source": "usage"
+    },
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.00001%",
+     "value": 1e-05,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.01-0.25%",
+     "value": 0.01,
+     "value_max": 0.25,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.001%",
+     "value": 0.001,
+     "value_max": null,
+     "unit": "%",
+     "source": "effect"
+    },
+    {
+     "text": "100 μg/mL",
+     "value": 100.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "0.1-0.4 mg/mL",
+     "value": 0.1,
+     "value_max": 0.4,
+     "unit": "mg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "0.05-0.2 mg/mL",
+     "value": 0.05,
+     "value_max": 0.2,
+     "unit": "mg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    90.0,
+    40.0,
+    60.0,
+    50.0,
+    75.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 90.0,
+     "kind": "inhibition",
+     "target": null,
+     "quote": "抑制率最高达 90%"
+    },
+    {
+     "pct": 40.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "未处理的叶片局部病斑减少了 40% 至 60%"
+    },
+    {
+     "pct": 60.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "未处理的叶片局部病斑减少了 40% 至 60%"
+    },
+    {
+     "pct": 50.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "系统性感染植物数量减少50–75％"
+    },
+    {
+     "pct": 75.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "系统性感染植物数量减少50–75％"
+    }
+   ],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "代谢影响中提高酚类、脯氨酸和辣椒素含量，机制1、2、3中未提及相关变化。"
+   ],
+   "effect_text": [
+    "抑制病毒复制，减少病毒积累，抑制率最高达 90% , 提高植物高度、鲜重和干重，增加果实数量",
+    "0.1% 至 0.001% CHT 溶液的抑制效果最佳；然而，当与接种物一起使用时，即使浓度为 0.00001% 的 CHT 溶液也能抑制病毒感染。此外，在喷洒 CHT 的植物中，未处理的叶片局部病斑减少了 40% 至 60%。",
+    "系统性感染植物数量减少50–75％",
+    "（1）经处理叶片（120 kDa CHT 效果最佳）的叶片积累的病毒浓度明显低于对照组 （2）喷洒 CHT 并感染 PVX 的整株植物均表现出对 PVX 的抗性（120 kDa CHT 处理效果最佳） （3）未观察到受感染植物中 PVS 或 PVX 水平的降低（无治疗效果）",
+    "保护性和灭活处理比治疗性处理效果更好；接种 22 天后，通过 ELISA 评估系统叶提取物中的病毒积累情况",
+    "CHT-NPs 和 CHT-Ag-NPs 在病毒接种后 1 天施用时效果最显著（抑制率达 90%）（疗效）。接种 21 天后，通过 ELISA 检测系统性叶片提取物中的病毒积累情况。"
+   ],
+   "source_rows": [
+    15,
+    17,
+    21,
+    26,
+    41,
+    42
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Bean golden mosaic virus (BGMV)",
+   "virus_species": "Bean golden mosaic virus",
+   "virus_abbr": "BGMV",
+   "virus_zh": "菜豆金花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "菜豆金花叶病毒（BGMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "菜豆",
+     "latin": "Phaseolus vulgaris"
+    }
+   ],
+   "crops_raw": [
+    "菜豆"
+   ],
+   "applications": [
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "接种前，每周用 0.1% CHT 溶液处理植物 1 至 3 次"
+   ],
+   "doses": [
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "防止感染：接种 3 周后，经 CHT 处理的植物未检测到任何症状"
+   ],
+   "source_rows": [
+    18
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Bean mild mosaic virus (BMMV)",
+   "virus_species": "Bean mild mosaic virus",
+   "virus_abbr": "BMMV",
+   "virus_zh": "菜豆轻花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "菜豆轻花叶病毒（BMMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "菜豆",
+     "latin": "Phaseolus vulgaris"
+    }
+   ],
+   "crops_raw": [
+    "菜豆"
+   ],
+   "applications": [
+    "foliar_spray",
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "接种前用 0.001 或 0.01% CHT 溶液进行植物处理（喷洒）"
+   ],
+   "doses": [
+    {
+     "text": "0.001%",
+     "value": 0.001,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.01%",
+     "value": 0.01,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "所有测试组分以及未分级的CHT均能抑制接种叶片的感染发展至少8天。用低分子量CHT（分子量分别为2.2和1.2 kDa）处理的植物在接种后第14天未出现系统性感染。"
+   ],
+   "source_rows": [
+    20
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Cauliflower mosaic virus (CaMV)",
+   "virus_species": "Cauliflower mosaic virus",
+   "virus_abbr": "CaMV",
+   "virus_zh": "花椰菜花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "花椰菜花叶病毒（CaMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "芸苔属（芜菁）",
+     "latin": "Brassica rapa"
+    }
+   ],
+   "crops_raw": [
+    "芸苔属（芜菁）"
+   ],
+   "applications": [
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "接种前一天用0.1%或0.3% CHT或其化学改性聚阴离子溶液处理植物"
+   ],
+   "doses": [
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.3%",
+     "value": 0.3,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "感染后 2-3 周，未观察到 CHT 的保护作用（症状以相同的方式发展 - 时间和严重程度 - 与未经处理的植物相同）；通过 ELISA 确认病毒积累"
+   ],
+   "source_rows": [
+    34
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Cucumber mosaic virus (CMV)",
+   "virus_species": "Cucumber mosaic virus",
+   "virus_abbr": "CMV",
+   "virus_zh": "黄瓜花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "黄瓜花叶病毒（CMV）",
+    "巨细胞病毒",
+    "CMV",
+    "黄瓜花叶病毒 Cucumber mosaic virus"
+   ],
+   "virus_corrections": [
+    "「巨细胞病毒」是 cucumber mosaic virus (CMV) 的误译，不是人巨细胞病毒（HCMV）"
+   ],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    },
+    {
+     "zh": "粘质烟草",
+     "latin": "Nicotiana glutinosa"
+    },
+    {
+     "zh": "辣椒",
+     "latin": "Capsicum annuum"
+    },
+    {
+     "zh": "西番莲",
+     "latin": "Passiflora edulis"
+    },
+    {
+     "zh": "藜麦",
+     "latin": "Chenopodium quinoa"
+    }
+   ],
+   "crops_raw": [
+    "番茄",
+    "粘质烟草",
+    "辣椒",
+    "西番莲属（西番莲）",
+    "藜麦（藜麦）"
+   ],
+   "applications": [
+    "foliar_spray",
+    "protective_pretreatment",
+    "unspecified"
+   ],
+   "application_text": [
+    "1 g/L（1 g壳寡糖溶于40 mL蒸馏水，含9 mL 1 M醋酸，pH 5.4）",
+    "用 0.1% CHT 溶液（每株植物 10 毫升）喷洒植物，24 小时后接种 CMV",
+    "用 0.1% CHT 溶液喷洒植物，24 小时后接种 CMV",
+    "接种前，每天叶面喷施 0.01%、0.05% 和 0.1% 的 CHT 或 P-CHT 溶液 3 次",
+    "西番莲幼苗每天喷洒约 0.007% CHT 溶液 3 次，然后接种 CMV",
+    "接种前1天用0.1％CHT溶液处理植物",
+    "10 mL"
+   ],
+   "doses": [
+    {
+     "text": "1 g/L",
+     "value": 1.0,
+     "value_max": null,
+     "unit": "g/L",
+     "source": "usage"
+    },
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "10 mL",
+     "value": 10.0,
+     "value_max": null,
+     "unit": "mL",
+     "source": "usage"
+    },
+    {
+     "text": "0.01%",
+     "value": 0.01,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.05%",
+     "value": 0.05,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.007%",
+     "value": 0.007,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    86.0,
+    100.0,
+    30.0,
+    50.0,
+    75.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 86.0,
+     "kind": "reduction",
+     "target": "Cucumber mosaic virus (CMV)",
+     "quote": "壳寡糖处理的植物CMV含量显著降低（20天和90天后分别降低86%和100%）"
+    },
+    {
+     "pct": 100.0,
+     "kind": "reduction",
+     "target": "Cucumber mosaic virus (CMV)",
+     "quote": "壳寡糖处理的植物CMV含量显著降低（20天和90天后分别降低86%和100%）"
+    },
+    {
+     "pct": 86.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "接种后第 20 天（高达 86%）和第 90 天（100% 病毒消除）"
+    },
+    {
+     "pct": 100.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "接种后第 20 天（高达 86%）和第 90 天（100% 病毒消除）"
+    },
+    {
+     "pct": 30.0,
+     "kind": "reduction",
+     "target": "Cucumber mosaic virus (CMV)",
+     "quote": "用 0.1% CHT- 或 P-CHT 处理的植物中 CMV 的积累（通过 ELISA 检测）降低了约 30%"
+    },
+    {
+     "pct": 50.0,
+     "kind": "reduction",
+     "target": "Cucumber mosaic virus (CMV)",
+     "quote": "CMV 引起的病变数量减少 50–75%"
+    },
+    {
+     "pct": 75.0,
+     "kind": "reduction",
+     "target": "Cucumber mosaic virus (CMV)",
+     "quote": "CMV 引起的病变数量减少 50–75%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "PAL5基因表达显著上调，CEVI-1基因表达在CMV感染植物中略有增加",
+    "光合活性提高，叶绿素增加，气孔导度增加，CEVI-1、NPR1和PAL5基因表达增加，代谢影响中总酚含量增加。"
+   ],
+   "effect_text": [
+    "壳寡糖处理的植物CMV含量显著降低（20天和90天后分别降低86%和100%）；未检测到CMV症状,光合作用和气孔导度增强；未观察到明显的生长抑制或负面影响",
+    "接种后第 20 天（高达 86%）和第 90 天（100% 病毒消除），用 CHT 处理的植物中 CMV 积累显著减少",
+    "接种 11 天后，经 CHT 处理的植物没有出现任何症状，而未经处理的植物则出现花叶病",
+    "PMMoV 局部病变数量的减少取决于 CHT 浓度：用 0.1% CHT 处理的植物效果最佳（减少约 75%），而 P-CHT 似乎效果较差",
+    "与未处理的植物相比，用 0.1% CHT- 或 P-CHT 处理的植物中 CMV 的积累（通过 ELISA 检测）降低了约 30%；此外，处理过的植物的感染症状明显较轻",
+    "用 COS 处理的植物中 CMV 的毒力降低了一半，并且 CMV RNA 水平在实验室和田间试验中均降低了",
+    "TNV 引起的局部病变数量减少 25–50%，CMV 引起的病变数量减少 50–75%",
+    "降低CMV滴度，无病毒感染症状"
+   ],
+   "source_rows": [
+    14,
+    24,
+    29,
+    30,
+    31,
+    38,
+    39,
+    43
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表作物列为空（行 24, 29）"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Figwort mosaic virus (FMV)",
+   "virus_species": "Figwort mosaic virus",
+   "virus_abbr": "FMV",
+   "virus_zh": "玄参花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "玄参花叶病毒（FMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "曼陀罗",
+     "latin": "Datura stramonium"
+    }
+   ],
+   "crops_raw": [
+    "曼陀罗（曼陀罗）"
+   ],
+   "applications": [
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "接种前每周用 0.2% CHT 溶液处理植物 3 次"
+   ],
+   "doses": [
+    {
+     "text": "0.2%",
+     "value": 0.2,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "与未处理植株相比，出现FMV症状的植株比例下降了3倍。经CHT处理的幼叶上TMV引起的局部病斑形成受到一定程度的抑制。"
+   ],
+   "source_rows": [
+    32
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Papaya ringspot virus (PRSV)",
+   "virus_species": "Papaya ringspot virus",
+   "virus_abbr": "PRSV",
+   "virus_zh": "木瓜环斑病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "木瓜环斑病毒（PRSV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番木瓜",
+     "latin": "Carica papaya"
+    }
+   ],
+   "crops_raw": [
+    "番木瓜（木瓜）"
+   ],
+   "applications": [
+    "foliar_spray",
+    "root_drench",
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "病毒接种前 1 天，用 200 µL 0.5% CHT 溶液对木瓜植株进行根部灌溉和叶面喷洒；处理在苗期或结果期进行"
+   ],
+   "doses": [
+    {
+     "text": "0.5%",
+     "value": 0.5,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "与未接受 CHT 处理的对照植物相比，CHT 处理的植物的疾病指数（基于对症状严重程度的评估）降低了两倍以上；这种差异在接种后的第 42 天内一直存在"
+   ],
+   "source_rows": [
+    37
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Peanut stunt virus (PSV)",
+   "virus_species": "Peanut stunt virus",
+   "virus_abbr": "PSV",
+   "virus_zh": "花生矮化病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "花生矮化病毒（PSV）",
+    "PSV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "菜豆",
+     "latin": "Phaseolus vulgaris"
+    },
+    {
+     "zh": "豌豆",
+     "latin": "Pisum sativum"
+    }
+   ],
+   "crops_raw": [
+    "菜豆",
+    "豌豆"
+   ],
+   "applications": [
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "接种前1天用0.1％CHT溶液处理植物"
+   ],
+   "doses": [
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    50.0,
+    75.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 50.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "系统性感染植物数量减少50–75％"
+    },
+    {
+     "pct": 75.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "系统性感染植物数量减少50–75％"
+    }
+   ],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "系统性感染植物数量减少50–75％"
+   ],
+   "source_rows": [
+    19,
+    21
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Pepper mild mottle virus (PMMoV)",
+   "virus_species": "Pepper mild mottle virus",
+   "virus_abbr": "PMMoV",
+   "virus_zh": "辣椒轻斑驳病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "辣椒轻斑驳病毒（PMMoV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "粘质烟草",
+     "latin": "Nicotiana glutinosa"
+    }
+   ],
+   "crops_raw": [
+    "粘质烟草"
+   ],
+   "applications": [
+    "foliar_spray",
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "接种前，每天叶面喷施 0.01%、0.05% 和 0.1% 的 CHT 或 P-CHT 溶液 3 次"
+   ],
+   "doses": [
+    {
+     "text": "0.01%",
+     "value": 0.01,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.05%",
+     "value": 0.05,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    75.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 75.0,
+     "kind": "reduction",
+     "target": "Pepper mild mottle virus (PMMoV)",
+     "quote": "PMMoV 局部病变数量的减少取决于 CHT 浓度：用 0.1% CHT 处理的植物效果最佳（减少约 75%）"
+    }
+   ],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "PMMoV 局部病变数量的减少取决于 CHT 浓度：用 0.1% CHT 处理的植物效果最佳（减少约 75%），而 P-CHT 似乎效果较差"
+   ],
+   "source_rows": [
+    30
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Potato virus S (PVS)",
+   "virus_species": "Potato virus S",
+   "virus_abbr": "PVS",
+   "virus_zh": "马铃薯S病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "PVS"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "马铃薯",
+     "latin": "Solanum tuberosum"
+    }
+   ],
+   "crops_raw": [
+    "马铃薯"
+   ],
+   "applications": [
+    "foliar_spray",
+    "medium_amendment"
+   ],
+   "application_text": [
+    "未感染的马铃薯植株喷洒 CHT 溶液（0.1%），1、2、3 或 4 天后，（1）摘下叶片并接种 PVX；之后，从这些叶片上切下 1 厘米的圆盘，并在蒸馏水表面的培养皿中培养 6 天； （2）将处理过的叶片（仍附着在植株上）接种 PVX，并在 3 周后评估上部未接种叶片的系统感染效率； （3）将感染 PVX 或 PVS 的植株插穗放入含有或不含 CHT 的 Murashige 和 Skoog 液体培养基中；一个月后评估病毒积累水平（治愈性治疗）"
+   ],
+   "doses": [
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "（1）经处理叶片（120 kDa CHT 效果最佳）的叶片积累的病毒浓度明显低于对照组 （2）喷洒 CHT 并感染 PVX 的整株植物均表现出对 PVX 的抗性（120 kDa CHT 处理效果最佳） （3）未观察到受感染植物中 PVS 或 PVX 水平的降低（无治疗效果）"
+   ],
+   "source_rows": [
+    26
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Potato virus X (PVX)",
+   "virus_species": "Potato virus X",
+   "virus_abbr": "PVX",
+   "virus_zh": "马铃薯X病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "马铃薯X病毒（PVX）",
+    "PVX"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "马铃薯",
+     "latin": "Solanum tuberosum"
+    }
+   ],
+   "crops_raw": [
+    "马铃薯"
+   ],
+   "applications": [
+    "foliar_spray",
+    "medium_amendment",
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "接种前1天用0.1％CHT溶液处理植物",
+    "未感染的马铃薯植株喷洒 CHT 溶液（0.1%），1、2、3 或 4 天后，（1）摘下叶片并接种 PVX；之后，从这些叶片上切下 1 厘米的圆盘，并在蒸馏水表面的培养皿中培养 6 天； （2）将处理过的叶片（仍附着在植株上）接种 PVX，并在 3 周后评估上部未接种叶片的系统感染效率； （3）将感染 PVX 或 PVS 的植株插穗放入含有或不含 CHT 的 Murashige 和 Skoog 液体培养基中；一个月后评估病毒积累水平（治愈性治疗）"
+   ],
+   "doses": [
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    50.0,
+    75.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 50.0,
+     "kind": "reduction",
+     "target": "Potato virus X (PVX)",
+     "quote": "系统性感染 PVX 植物的数量减少 50–75%"
+    },
+    {
+     "pct": 75.0,
+     "kind": "reduction",
+     "target": "Potato virus X (PVX)",
+     "quote": "系统性感染 PVX 植物的数量减少 50–75%"
+    }
+   ],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "系统性感染 PVX 植物的数量减少 50–75%",
+    "（1）经处理叶片（120 kDa CHT 效果最佳）的叶片积累的病毒浓度明显低于对照组 （2）喷洒 CHT 并感染 PVX 的整株植物均表现出对 PVX 的抗性（120 kDa CHT 处理效果最佳） （3）未观察到受感染植物中 PVS 或 PVX 水平的降低（无治疗效果）"
+   ],
+   "source_rows": [
+    23,
+    26
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表作物列为空（行 23）"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Potato virus Y (PVY)",
+   "virus_species": "Potato virus Y",
+   "virus_abbr": "PVY",
+   "virus_zh": "马铃薯Y病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "马铃薯Y病毒（PVY）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "马铃薯",
+     "latin": "Solanum tuberosum"
+    },
+    {
+     "zh": "本氏烟",
+     "latin": "Nicotiana benthamiana"
+    }
+   ],
+   "crops_raw": [
+    "马铃薯",
+    "本氏烟"
+   ],
+   "applications": [
+    "foliar_spray",
+    "root_drench",
+    "infiltration",
+    "unspecified"
+   ],
+   "application_text": [
+    "0.025 mg/mL",
+    "使用 CQAS NPs 通过根部浸泡、叶面喷洒或渗透的方式对植物进行处理"
+   ],
+   "doses": [
+    {
+     "text": "0.025 mg/mL",
+     "value": 0.025,
+     "value_max": null,
+     "unit": "mg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "ROS_H2O2",
+    "PR_genes"
+   ],
+   "mechanism_text": [
+    "MDA和超氧阴离子自由基含量降低，脯氨酸含量增加，PR蛋白基因表达上调"
+   ],
+   "effect_text": [
+    "PVY含量降低，病毒外壳蛋白积累减少",
+    "用 CQAS NPs 预处理的植物中病毒 CP RNA 积累减少了 25 倍以上；然而，CP 水平的蛋白质印迹分析表明 CP 积累仅略有减少"
+   ],
+   "source_rows": [
+    12,
+    40
+   ],
+   "excluded_terms": [
+    "干旱（drought stress, 非生物胁迫）"
+   ],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Radish mosaic virus (RaMV)",
+   "virus_species": "Radish mosaic virus",
+   "virus_abbr": "RaMV",
+   "virus_zh": "萝卜花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "萝卜花叶病毒（RaMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [],
+   "crops_raw": [],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "用 0.1% 或 0.3% CHT 进行植物处理"
+   ],
+   "doses": [
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.3%",
+     "value": 0.3,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "感染后 2-3 周，未观察到 CHT 的保护作用（症状以相同的方式发展 - 时间和严重程度 - 与未处理的植物相同）；通过 ELISA 确认 TuMV 病毒积累，或通过琼脂凝胶双重免疫扩散试验确认 RMV 病毒积累"
+   ],
+   "source_rows": [
+    35
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表作物列为空（行 35）"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Squash mosaic virus (SqMV)",
+   "virus_species": "Squash mosaic virus",
+   "virus_abbr": "SqMV",
+   "virus_zh": "南瓜花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "南瓜花叶病毒（SqMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "黄瓜",
+     "latin": "Cucumis sativus"
+    }
+   ],
+   "crops_raw": [
+    "黄瓜"
+   ],
+   "applications": [
+    "foliar_spray",
+    "seed_soaking"
+   ],
+   "application_text": [
+    "用0.9% CHT溶液处理种子1小时。种植后2、4和6周，用相同的溶液喷洒叶子"
+   ],
+   "doses": [
+    {
+     "text": "0.9%",
+     "value": 0.9,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "CHT 应用显著延迟了症状的出现，降低了疾病的严重程度以及病毒滴度，特别是在生殖期"
+   ],
+   "source_rows": [
+    36
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒 (Tobacco mosaic virus, TMV)",
+    "烟草花叶病毒（TMV）",
+    "烟草花叶病毒",
+    "TMV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "拟南芥",
+     "latin": "Arabidopsis thaliana"
+    },
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    },
+    {
+     "zh": "曼陀罗",
+     "latin": "Datura stramonium"
+    }
+   ],
+   "crops_raw": [
+    "拟南芥",
+    "烟草",
+    "曼陀罗（曼陀罗）"
+   ],
+   "applications": [
+    "virion_inactivation",
+    "inoculum_mixing",
+    "protective_pretreatment",
+    "unspecified"
+   ],
+   "application_text": [
+    "50 mg/L",
+    "接种前1天用0.1％CHT溶液处理植物",
+    "接种前1天用0.1％CHT溶液处理植物；灭活处理（CHT与接种物混合）；原生质体用0.1％或0.01％CHT孵育",
+    "接种前每周用 0.2% CHT 溶液处理植物 3 次",
+    "用 0.005% CHT 寡糖处理植物，1 天后用 TMV 进行攻击"
+   ],
+   "doses": [
+    {
+     "text": "50 mg/L",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "mg/L",
+     "source": "usage"
+    },
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.01%",
+     "value": 0.01,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.2%",
+     "value": 0.2,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.005%",
+     "value": 0.005,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    20.0,
+    50.0,
+    90.0,
+    25.0,
+    30.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 20.0,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "TMV 诱导的局部病变数量可减少约 20-50%"
+    },
+    {
+     "pct": 50.0,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "TMV 诱导的局部病变数量可减少约 20-50%"
+    },
+    {
+     "pct": 90.0,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "低分子量 CHT（2-17 kDa）已被证明是最有效的（TMV 诱导的局部病变数量可减少高达 90%）"
+    },
+    {
+     "pct": 25.0,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "CHT预处理可使TMV接种叶片的病情指数和坏死细胞数量减少约25-30%"
+    },
+    {
+     "pct": 30.0,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "CHT预处理可使TMV接种叶片的病情指数和坏死细胞数量减少约25-30%"
+    }
+   ],
+   "mechanism_tags": [
+    "NO",
+    "PR_genes"
+   ],
+   "mechanism_text": [
+    "诱导NO产生，SA信号通路独立，PR1基因表达提高"
+   ],
+   "effect_text": [
+    "COS预处理显著降低了TMV外壳蛋白（TMV-CP）的表达水平，减少了病斑面积和病毒积累。",
+    "系统性感染 PVX 植物的数量减少 50–75%",
+    "根据实验设置，TMV 诱导的局部病变数量可减少约 20-50%。低分子量 CHT（2-17 kDa）已被证明是最有效的（TMV 诱导的局部病变数量可减少高达 90%）。烟草原生质体与 CHT 孵育后，对 TMV 产生了部分抗性。",
+    "与未处理植株相比，出现FMV症状的植株比例下降了3倍。经CHT处理的幼叶上TMV引起的局部病斑形成受到一定程度的抑制。",
+    "与对照组相比，CHT处理植株的TMV外壳蛋白含量降低了4倍。此外，CHT预处理可使TMV接种叶片的病情指数和坏死细胞数量减少约25-30%。"
+   ],
+   "source_rows": [
+    13,
+    23,
+    27,
+    32,
+    33
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表作物列为空（行 23）"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Tobacco necrosis virus (TNV)",
+   "virus_species": "Tobacco necrosis virus",
+   "virus_abbr": "TNV",
+   "virus_zh": "烟草坏死病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草坏死病毒（TNV）",
+    "TNV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "菜豆",
+     "latin": "Phaseolus vulgaris"
+    },
+    {
+     "zh": "藜麦",
+     "latin": "Chenopodium quinoa"
+    }
+   ],
+   "crops_raw": [
+    "菜豆",
+    "藜麦（藜麦）"
+   ],
+   "applications": [
+    "protective_pretreatment"
+   ],
+   "application_text": [
+    "接种前1天用0.1或0.15％CHT溶液处理植物",
+    "接种前2天用0.1％CHT溶液处理植物",
+    "接种前1天用0.1％CHT溶液处理植物"
+   ],
+   "doses": [
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.15%",
+     "value": 0.15,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.01-0.1%",
+     "value": 0.01,
+     "value_max": 0.1,
+     "unit": "%",
+     "source": "effect"
+    }
+   ],
+   "efficacy_pct": [
+    75.0,
+    100.0,
+    32.0,
+    83.0,
+    25.0,
+    50.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 75.0,
+     "kind": "reduction",
+     "target": "Tobacco necrosis virus (TNV)",
+     "quote": "TNV引起的局部病变数量减少75–100％"
+    },
+    {
+     "pct": 100.0,
+     "kind": "reduction",
+     "target": "Tobacco necrosis virus (TNV)",
+     "quote": "TNV引起的局部病变数量减少75–100％"
+    },
+    {
+     "pct": 32.0,
+     "kind": "reduction",
+     "target": "Tobacco necrosis virus (TNV)",
+     "quote": "TNV局部病变数量减少32%至83%"
+    },
+    {
+     "pct": 83.0,
+     "kind": "reduction",
+     "target": "Tobacco necrosis virus (TNV)",
+     "quote": "TNV局部病变数量减少32%至83%"
+    },
+    {
+     "pct": 25.0,
+     "kind": "reduction",
+     "target": "Tobacco necrosis virus (TNV)",
+     "quote": "TNV 引起的局部病变数量减少 25–50%"
+    },
+    {
+     "pct": 50.0,
+     "kind": "reduction",
+     "target": "Tobacco necrosis virus (TNV)",
+     "quote": "TNV 引起的局部病变数量减少 25–50%"
+    }
+   ],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "TNV引起的局部病变数量减少75–100％",
+    "TNV局部病变数量减少32%至83%；与CHT（0.01至0.1%）孵育的BY-2细胞表现出典型的凋亡形态学特征",
+    "TNV 引起的局部病变数量减少 25–50%，CMV 引起的病变数量减少 50–75%"
+   ],
+   "source_rows": [
+    16,
+    28,
+    39
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表作物列为空（行 28）"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Tomato leaf curl virus (ToLCV)",
+   "virus_species": "Tomato leaf curl virus",
+   "virus_abbr": "ToLCV",
+   "virus_zh": "番茄卷叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄卷叶病毒（ToLCV）"
+   ],
+   "virus_corrections": [],
+   "crops": [],
+   "crops_raw": [],
+   "applications": [
+    "foliar_spray",
+    "seed_soaking"
+   ],
+   "application_text": [
+    "将番茄种子浸泡在5% CHT溶液中，播种后25天，用0.1% CHT喷洒叶片"
+   ],
+   "doses": [
+    {
+     "text": "5%",
+     "value": 5.0,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    85.0,
+    75.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 85.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "疾病严重程度分别降低约 85% 和 75%"
+    },
+    {
+     "pct": 75.0,
+     "kind": "reduction",
+     "target": null,
+     "quote": "疾病严重程度分别降低约 85% 和 75%"
+    }
+   ],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "接种后第 45 天和第 75 天，疾病严重程度分别降低约 85% 和 75%"
+   ],
+   "source_rows": [
+    25
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表作物列为空（行 25）"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Turnip mosaic virus (TuMV)",
+   "virus_species": "Turnip mosaic virus",
+   "virus_abbr": "TuMV",
+   "virus_zh": "芜菁花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "芜菁花叶病毒（TuMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [],
+   "crops_raw": [],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "用 0.1% 或 0.3% CHT 进行植物处理"
+   ],
+   "doses": [
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.3%",
+     "value": 0.3,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "感染后 2-3 周，未观察到 CHT 的保护作用（症状以相同的方式发展 - 时间和严重程度 - 与未处理的植物相同）；通过 ELISA 确认 TuMV 病毒积累，或通过琼脂凝胶双重免疫扩散试验确认 RMV 病毒积累"
+   ],
+   "source_rows": [
+    35
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表作物列为空（行 35）"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00012",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖",
+   "name_latin": "chitosan",
+   "name_canonical": "chitosan",
+   "synonyms": [
+    "chitosan",
+    "CHT",
+    "壳聚糖",
+    "壳聚糖 Chitosan"
+   ],
+   "canonical_virus": "Potato spindle tuber viroid (PSTVd)",
+   "virus_species": "Potato spindle tuber viroid",
+   "virus_abbr": "PSTVd",
+   "virus_zh": "马铃薯纺锤块茎类病毒",
+   "virus_kind": "viroid",
+   "virus_raw": [
+    "马铃薯纺锤块茎类病毒（PSTV）"
+   ],
+   "virus_corrections": [
+    "源表缩写 PSTV 已校正为 PSTVd（Potato spindle tuber viroid）"
+   ],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "foliar_spray",
+    "protective_pretreatment",
+    "curative_posttreatment"
+   ],
+   "application_text": [
+    "（1）在植物处理前 10 分钟将 0.001–0.1% CHT 溶液加入接种物中； （2）在接种前 1 天将 0.1% CHT 溶液叶面喷施； （3）在接种后 1、3、5、7 或 24 小时用 0.1% CHT 溶液处理植物"
+   ],
+   "doses": [
+    {
+     "text": "0.001-0.1%",
+     "value": 0.001,
+     "value_max": 0.1,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.1%",
+     "value": 0.1,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    },
+    {
+     "text": "0.01%",
+     "value": 0.01,
+     "value_max": null,
+     "unit": "%",
+     "source": "effect"
+    }
+   ],
+   "efficacy_pct": [
+    85.0,
+    100.0,
+    78.0,
+    60.0,
+    80.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 85.0,
+     "kind": "protection",
+     "target": null,
+     "quote": "85%至100%的植物未感染"
+    },
+    {
+     "pct": 100.0,
+     "kind": "protection",
+     "target": null,
+     "quote": "85%至100%的植物未感染"
+    },
+    {
+     "pct": 78.0,
+     "kind": "resistance",
+     "target": null,
+     "quote": "保护性处理平均使78%的植物产生抗性"
+    },
+    {
+     "pct": 60.0,
+     "kind": "resistance",
+     "target": null,
+     "quote": "治疗性处理仅在最初3小时内有效（60%至80%的抗性植物）"
+    },
+    {
+     "pct": 80.0,
+     "kind": "resistance",
+     "target": null,
+     "quote": "治疗性处理仅在最初3小时内有效（60%至80%的抗性植物）"
+    }
+   ],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "灭活和保护性处理效果最佳：施用0.01%或0.1% CHT后，85%至100%的植物未感染；保护性处理平均使78%的植物产生抗性。治疗性处理仅在最初3小时内有效（60%至80%的抗性植物）。"
+   ],
+   "source_rows": [
+    22
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00421",
+   "compound_match": "name_latin:chitosan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00013",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "壳聚糖-咖啡酸",
+   "name_latin": "chitosan-caffeic acid",
+   "name_canonical": "chitosan-caffeic acid",
+   "synonyms": [
+    "ChCA",
+    "chitosan-caffeic acid",
+    "壳聚糖-咖啡酸（ChCA）"
+   ],
+   "canonical_virus": "Potato virus Y (PVY)",
+   "virus_species": "Potato virus Y",
+   "virus_abbr": "PVY",
+   "virus_zh": "马铃薯Y病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "马铃薯Y病毒（PVY）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "马铃薯",
+     "latin": "Solanum tuberosum"
+    }
+   ],
+   "crops_raw": [
+    "马铃薯"
+   ],
+   "applications": [
+    "combined_treatment"
+   ],
+   "application_text": [
+    "与枯草芽孢杆菌联合使用"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "PR_genes"
+   ],
+   "mechanism_text": [
+    "激活PR蛋白基因（PR-1、PR-3等），协同诱导SAR和ISR"
+   ],
+   "effect_text": [
+    "降低病毒蛋白积累"
+   ],
+   "source_rows": [
+    5
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01676",
+   "compound_match": "name_latin:chitosan-caffeic acid",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00014",
+   "type": "other",
+   "type_zh": "次生代谢产物",
+   "name_zh": "二氧化氯",
+   "name_latin": "chlorine dioxide",
+   "name_canonical": "chlorine dioxide",
+   "synonyms": [
+    "ClO2",
+    "chlorine dioxide",
+    "二氧化氯（ClO2）"
+   ],
+   "canonical_virus": "Tomato brown rugose fruit virus (ToBRFV)",
+   "virus_species": "Tomato brown rugose fruit virus",
+   "virus_abbr": "ToBRFV",
+   "virus_zh": "番茄褐色皱纹果病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄褐色皱纹果病毒（ToBRFV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "760 mg/L"
+   ],
+   "doses": [
+    {
+     "text": "760 mg/L",
+     "value": 760.0,
+     "value_max": null,
+     "unit": "mg/L",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "direct_virion_inactivation"
+   ],
+   "mechanism_text": [
+    "直接灭活病毒粒子"
+   ],
+   "effect_text": [
+    "减少病毒传播和复制"
+   ],
+   "source_rows": [
+    76
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00431",
+   "compound_match": "name_latin:chlorine dioxide",
+   "pubchem_cid": 24870,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": "源表类型为「次生代谢产物」，但 ClO2 为无机消毒剂，type 归一为 other",
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00015",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "氯化胆碱",
+   "name_latin": "choline chloride",
+   "name_canonical": "choline chloride",
+   "synonyms": [
+    "choline chloride",
+    "氯化胆碱（CCC）",
+    "CCC"
+   ],
+   "canonical_virus": "Tomato yellow leaf curl virus (TYLCV)",
+   "virus_species": "Tomato yellow leaf curl virus",
+   "virus_abbr": "TYLCV",
+   "virus_zh": "番茄黄化曲叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄黄化曲叶病毒（TYLCV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "foliar_spray"
+   ],
+   "application_text": [
+    "300 mg/L（叶面喷施）"
+   ],
+   "doses": [
+    {
+     "text": "300 mg/L",
+     "value": 300.0,
+     "value_max": null,
+     "unit": "mg/L",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "JA_signaling"
+   ],
+   "mechanism_text": [
+    "上调JA合成基因（AOS2、AOC），下调JAZ2和MYC2，增强JA信号通路"
+   ],
+   "effect_text": [
+    "减轻黄化和卷曲症状，降低病毒拷贝数"
+   ],
+   "source_rows": [
+    82
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01677",
+   "compound_match": "name_latin:choline chloride",
+   "pubchem_cid": 6209,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表缩写 CCC 通常指 chlorocholine chloride（矮壮素），与中文名「氯化胆碱」不一致；按中文名归一为 choline chloride"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00016",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "铜",
+   "name_latin": "copper",
+   "name_canonical": "copper",
+   "synonyms": [
+    "Cu",
+    "copper",
+    "铜（Cu）"
+   ],
+   "canonical_virus": "Potato virus Y (PVY)",
+   "virus_species": "Potato virus Y",
+   "virus_abbr": "PVY",
+   "virus_zh": "马铃薯Y病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "马铃薯Y病毒（PVY）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "foliar_spray"
+   ],
+   "application_text": [
+    "叶面喷施"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "激活植物-病原互作途径，上调NbMLP423等抗性基因"
+   ],
+   "effect_text": [
+    "抑制PVY复制（接种后7天效果显著）"
+   ],
+   "source_rows": [
+    86
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00575",
+   "compound_match": "name_latin:copper",
+   "pubchem_cid": 23978,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": "PubChem 记录为元素铜，实际处理形态可能为铜盐/纳米铜",
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00017",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "凝胶多糖",
+   "name_latin": "curdlan",
+   "name_canonical": "curdlan",
+   "synonyms": [
+    "curdlan",
+    "凝胶多糖"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "50, 200, 500 μg/mL"
+   ],
+   "doses": [
+    {
+     "text": "50 μg/mL",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "200 μg/mL",
+     "value": 200.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "500 μg/mL",
+     "value": 500.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "ROS_H2O2",
+    "NO"
+   ],
+   "mechanism_text": [
+    "悬浮细胞H2O2和NO积累"
+   ],
+   "effect_text": [
+    "500 μg/mL时对TMV的抑制效果最好,气孔关闭"
+   ],
+   "source_rows": [
+    45
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01678",
+   "compound_match": "name_latin:curdlan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00018",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "废弃烟叶多糖",
+   "name_latin": "discarded tobacco leaf polysaccharide",
+   "name_canonical": "discarded tobacco leaf polysaccharide",
+   "synonyms": [
+    "DTP",
+    "废弃烟叶多糖（DTP）",
+    "discarded tobacco leaf polysaccharide"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "500 μg/mL"
+   ],
+   "doses": [
+    {
+     "text": "500 μg/mL",
+     "value": 500.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    80.4
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 80.4,
+     "kind": "inhibition",
+     "target": null,
+     "quote": "抑制率80.4%（保护）"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "增强SOD、CAT、POD、PAL活性，诱导SAR"
+   ],
+   "effect_text": [
+    "抑制率80.4%（保护），干扰TMV-CP聚合"
+   ],
+   "source_rows": [
+    2
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01679",
+   "compound_match": "compound_alias:discarded tobacco leaf polysaccharide",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00019",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "灵芝多糖",
+   "name_latin": "Ganoderma lucidum polysaccharide",
+   "name_canonical": "Ganoderma lucidum polysaccharide",
+   "synonyms": [
+    "GLP1",
+    "Ganoderma lucidum polysaccharide",
+    "灵芝多糖（GLP1）"
+   ],
+   "canonical_virus": "Tomato yellow leaf curl virus (TYLCV)",
+   "virus_species": "Tomato yellow leaf curl virus",
+   "virus_abbr": "TYLCV",
+   "virus_zh": "番茄黄化曲叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄黄化曲叶病毒（TYLCV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "未明确"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "JA_signaling",
+    "ET_signaling"
+   ],
+   "mechanism_text": [
+    "增加JA和乙烯前体（ACC），激活乙烯信号通路"
+   ],
+   "effect_text": [
+    "显著降低病毒积累"
+   ],
+   "source_rows": [
+    6
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01680",
+   "compound_match": "name_latin:Ganoderma lucidum polysaccharide",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00020",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "谷胱甘肽",
+   "name_latin": "glutathione",
+   "name_canonical": "glutathione",
+   "synonyms": [
+    "GSH",
+    "glutathione",
+    "谷胱甘肽（GSH）"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "exogenous_application"
+   ],
+   "application_text": [
+    "外源GSH或激活剂"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "调控SA信号通路，清除ROS，上调抗氧化酶基因"
+   ],
+   "effect_text": [
+    "减轻氧化损伤，增强局部和系统抗性"
+   ],
+   "source_rows": [
+    99
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00830",
+   "compound_match": "name_latin:glutathione",
+   "pubchem_cid": 124886,
+   "chembl_id": "CHEMBL1543",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00021",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "糖蛋白GP-1",
+   "name_latin": "glycoprotein GP-1",
+   "name_canonical": "glycoprotein GP-1",
+   "synonyms": [
+    "GP-1",
+    "Gp-1",
+    "GP1pro",
+    "蛋白激发子GP1pro",
+    "糖蛋白GP-1"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "TMV",
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "foliar_spray",
+    "transgenic",
+    "infiltration",
+    "virion_inactivation",
+    "purification",
+    "unspecified"
+   ],
+   "application_text": [
+    "喷洒、浸润；不同浓度梯度（未明确值）",
+    "活体保护/钝化/诱导抗性试验",
+    "转基因",
+    "喷洒（制剂浓度0.5%）",
+    "分离纯化"
+   ],
+   "doses": [
+    {
+     "text": "0.5%",
+     "value": 0.5,
+     "value_max": null,
+     "unit": "%",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    49.4,
+    50.16
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 49.4,
+     "kind": "inhibition",
+     "target": null,
+     "quote": "抑制率可达49.40%~50.16%"
+    },
+    {
+     "pct": 50.16,
+     "kind": "inhibition",
+     "target": null,
+     "quote": "抑制率可达49.40%~50.16%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "JA_signaling",
+    "ROS_H2O2",
+    "NO",
+    "PR_genes",
+    "defense_enzymes",
+    "callose_deposition",
+    "HR",
+    "other"
+   ],
+   "mechanism_text": [
+    "差异表达基因564个（如NbWRKY31↑），SA通路激活（PR2b↑），Ca²⁺内流、ROS↑、NO↑、HR反应",
+    "防御酶（SOD、PPO、PAL）活性变化",
+    "Ca2+内流和氧化爆发，SA和JA信号通路激活，HR建立相关基因上调",
+    "激活水通道蛋白NbPIP2;4，触发免疫反应",
+    "PR2b, LOX, NbWRKY31上调，SA途径，Ca²⁺内流，ROS、NO爆发，胼胝质积累，SOD、PPO、PAL活性升高",
+    "SOD, PPO, PAL活性升高，MDA含量降低"
+   ],
+   "effect_text": [
+    "诱导胼胝质积累，抑制TMV复制，增产",
+    "钝化病毒、抑制侵染、降低SOD/PPO/PAL酶活性波动，减轻发病症状",
+    "抑制率可达49.40%~50.16%",
+    "抑制TMV侵染，降低病毒积累",
+    "抑制TMV侵染，减轻症状，诱导抗病性",
+    "钝化TMV，诱导抗性，防御酶活性升高"
+   ],
+   "source_rows": [
+    50,
+    51,
+    52,
+    55,
+    56,
+    57
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00835",
+   "compound_match": "name_latin:glycoprotein GP-1",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00022",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "Hpa1蛋白",
+   "name_latin": "Hpa1",
+   "name_canonical": "Hpa1",
+   "synonyms": [
+    "Hpa1",
+    "Hpa1 protein"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "半夏",
+     "latin": "Pinellia ternata"
+    }
+   ],
+   "crops_raw": [
+    "半夏"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "10, 15, 20, and 30, and 50 and 500 µg ml−1"
+   ],
+   "doses": [
+    {
+     "text": "10 μg/mL",
+     "value": 10.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "15 μg/mL",
+     "value": 15.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "20 μg/mL",
+     "value": 20.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "30 μg/mL",
+     "value": 30.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "50 μg/mL",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "500 μg/mL",
+     "value": 500.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "JA_signaling",
+    "ET_signaling",
+    "ROS_H2O2",
+    "PR_genes"
+   ],
+   "mechanism_text": [
+    "H2O2爆发和细胞壁强度增加，SA、JA和ET信号通路被激活，PR1、PR3、PR5和PDF1.2基因表达增加，代谢影响中酚类化合物和过氧化氢等次生代谢物质含量增加。"
+   ],
+   "effect_text": [
+    "15 µg/ml−1 Hpa1 对 TMV 有较强抗病毒活性，保护效果优于治疗效果,Hpa1 处理的 P. ternata 抗病性增强，生长良好"
+   ],
+   "source_rows": [
+    48
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00886",
+   "compound_match": "name_latin:Hpa1",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00023",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "HpaXm蛋白",
+   "name_latin": "HpaXm",
+   "name_canonical": "HpaXm",
+   "synonyms": [
+    "HpaXm"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "TMV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "TMV引起的褐斑病斑大小和数量明显减少,台盼蓝染色后，在显微镜下可见叶片组织上散在坏死细胞簇的深蓝色微HR"
+   ],
+   "source_rows": [
+    49
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01681",
+   "compound_match": "name_latin:HpaXm",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00024",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "Hrip1蛋白",
+   "name_latin": "Hrip1",
+   "name_canonical": "Hrip1",
+   "synonyms": [
+    "Hrip1",
+    "Hrip1 protein",
+    "Hrip1蛋白",
+    "Hrip1（PAMP）"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "TMV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "50 nM 50微升"
+   ],
+   "doses": [
+    {
+     "text": "50 nM",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "nM",
+     "source": "usage"
+    },
+    {
+     "text": "50 μL",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "μL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "JA_signaling",
+    "ET_signaling",
+    "ROS_H2O2",
+    "NO",
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "诱导钙内流和介质碱化，H2O2和NO爆发，涉及SA、JA和ET激素信号通路，RBOHB、NOA1、PR-1、LOX、ERF1、GST、CAT1和EF-1α基因表达上调"
+   ],
+   "effect_text": [
+    "病斑大小和数量减少"
+   ],
+   "source_rows": [
+    53
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00891",
+   "compound_match": "name_latin:Hrip1",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00024",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "Hrip1蛋白",
+   "name_latin": "Hrip1",
+   "name_canonical": "Hrip1",
+   "synonyms": [
+    "Hrip1",
+    "Hrip1 protein",
+    "Hrip1蛋白",
+    "Hrip1（PAMP）"
+   ],
+   "canonical_virus": "Tomato yellow leaf curl virus (TYLCV)",
+   "virus_species": "Tomato yellow leaf curl virus",
+   "virus_abbr": "TYLCV",
+   "virus_zh": "番茄黄化曲叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄黄化曲叶病毒（TYLCV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "20 μM"
+   ],
+   "doses": [
+    {
+     "text": "20 μM",
+     "value": 20.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "JA_signaling",
+    "ET_signaling",
+    "ROS_H2O2",
+    "PR_genes",
+    "HR",
+    "RNA_silencing"
+   ],
+   "mechanism_text": [
+    "调控苯丙烷类生物合成、植物激素信号转导（JA/ET途径），激活miRNA调控网络",
+    "ROS积累导致细胞死亡，ET和SA激素信号通路，PR-1、PR4B、thaumatin-like protein和ascorbate peroxidase基因表达上调，同时观察到与苯丙素生物合成相关的代谢物变化。"
+   ],
+   "effect_text": [
+    "延迟症状发展，降低病毒积累",
+    "显著延迟症状发展，病毒复制被暂时抑制"
+   ],
+   "source_rows": [
+    47,
+    54
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C00891",
+   "compound_match": "name_latin:Hrip1",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00025",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "海带多糖",
+   "name_latin": "laminarin",
+   "name_canonical": "laminarin",
+   "synonyms": [
+    "laminarin",
+    "海带多糖"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "50, 200, 500 μg/mL"
+   ],
+   "doses": [
+    {
+     "text": "50 μg/mL",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "200 μg/mL",
+     "value": 200.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "500 μg/mL",
+     "value": 500.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "ROS_H2O2",
+    "NO"
+   ],
+   "mechanism_text": [
+    "悬浮细胞H2O2和NO积累"
+   ],
+   "effect_text": [
+    "200 μg/mL时对TMV的抑制效果最好,气孔关闭"
+   ],
+   "source_rows": [
+    8
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01682",
+   "compound_match": "name_latin:laminarin",
+   "pubchem_cid": 439306,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00026",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "镁",
+   "name_latin": "magnesium sulfate",
+   "name_canonical": "magnesium sulfate",
+   "synonyms": [
+    "MgSO4",
+    "magnesium sulfate",
+    "镁（MgSO4）"
+   ],
+   "canonical_virus": "Potato virus Y (PVY)",
+   "virus_species": "Potato virus Y",
+   "virus_abbr": "PVY",
+   "virus_zh": "马铃薯Y病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "马铃薯Y病毒（PVY）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "foliar_spray"
+   ],
+   "application_text": [
+    "叶面喷施"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "调控碳水化合物代谢、Ca2+信号和氧化磷酸化"
+   ],
+   "effect_text": [
+    "延缓病毒侵染"
+   ],
+   "source_rows": [
+    83
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01683",
+   "compound_match": "name_latin:magnesium sulfate",
+   "pubchem_cid": 24083,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": "源表写「镁」，化学式按 MgSO4 归一为 magnesium sulfate",
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00027",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "褪黑素",
+   "name_latin": "melatonin",
+   "name_canonical": "melatonin",
+   "synonyms": [
+    "melatonin",
+    "MT",
+    "N-acetyl-5-methoxytryptamine",
+    "褪黑素"
+   ],
+   "canonical_virus": "Alfalfa mosaic virus (AMV)",
+   "virus_species": "Alfalfa mosaic virus",
+   "virus_abbr": "AMV",
+   "virus_zh": "苜蓿花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "苜蓿花叶病毒(AMV)"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "茄子",
+     "latin": "Solanum melongena"
+    }
+   ],
+   "crops_raw": [
+    "茄子"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "100(µM)"
+   ],
+   "doses": [
+    {
+     "text": "100 μM",
+     "value": 100.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "促进抗感染的抵抗力"
+   ],
+   "source_rows": [
+    93
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01001",
+   "compound_match": "name_latin:melatonin",
+   "pubchem_cid": 896,
+   "chembl_id": "CHEMBL45",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00027",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "褪黑素",
+   "name_latin": "melatonin",
+   "name_canonical": "melatonin",
+   "synonyms": [
+    "melatonin",
+    "MT",
+    "N-acetyl-5-methoxytryptamine",
+    "褪黑素"
+   ],
+   "canonical_virus": "Apple stem grooving virus (ASGV)",
+   "virus_species": "Apple stem grooving virus",
+   "virus_abbr": "ASGV",
+   "virus_zh": "苹果茎沟病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "苹果茎沟病毒(ASGV)",
+    "苹果茎沟病毒（ASGV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "苹果",
+     "latin": "Malus domestica"
+    },
+    {
+     "zh": "心叶烟",
+     "latin": "Nicotiana glutinosa"
+    },
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "苹果",
+    "心叶烟、番茄、苹果"
+   ],
+   "applications": [
+    "root_drench",
+    "medium_amendment",
+    "unspecified"
+   ],
+   "application_text": [
+    "10, 15, 20(µM)",
+    "根部施加、培养基添加；100 μM（TMV）；10-20 μM（苹果）"
+   ],
+   "doses": [
+    {
+     "text": "10 μM",
+     "value": 10.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "15 μM",
+     "value": 15.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "20 μM",
+     "value": 20.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "100 μM",
+     "value": 100.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "10-20 μM",
+     "value": 10.0,
+     "value_max": 20.0,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    95.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 95.0,
+     "kind": "reduction",
+     "target": "Apple stem grooving virus (ASGV)",
+     "quote": "ASGV脱毒率95%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "NO",
+    "PR_genes"
+   ],
+   "mechanism_text": [
+    "SA、NO积累增加；H₂O₂无显著变化，SA和NO依赖途径，PR1、PR5 表达上调，内源IAA含量增加"
+   ],
+   "effect_text": [
+    "有效根除植物病毒",
+    "TMV枯斑抑制率37.4%，ASGV脱毒率95%，苹果茎增殖与伸长增强"
+   ],
+   "source_rows": [
+    91,
+    94
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01001",
+   "compound_match": "name_latin:melatonin",
+   "pubchem_cid": 896,
+   "chembl_id": "CHEMBL45",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00027",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "褪黑素",
+   "name_latin": "melatonin",
+   "name_canonical": "melatonin",
+   "synonyms": [
+    "melatonin",
+    "MT",
+    "N-acetyl-5-methoxytryptamine",
+    "褪黑素"
+   ],
+   "canonical_virus": "Cucumber green mottle mosaic virus (CGMMV)",
+   "virus_species": "Cucumber green mottle mosaic virus",
+   "virus_abbr": "CGMMV",
+   "virus_zh": "黄瓜绿斑驳花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "黄瓜绿斑驳花叶病毒（CGMMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "50 μM、100 μM、200 μM、400 μM"
+   ],
+   "doses": [
+    {
+     "text": "50 μM",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "100 μM",
+     "value": 100.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "200 μM",
+     "value": 200.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "400 μM",
+     "value": 400.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "CRISP1基因被特异性上调，PR1a基因未被诱导"
+   ],
+   "effect_text": [
+    "抑制CGMMV和PMMoV的积累，降低病毒外壳蛋白（CP）的mRNA和蛋白水平,延缓症状出现，减轻症状严重程度"
+   ],
+   "source_rows": [
+    95
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01001",
+   "compound_match": "name_latin:melatonin",
+   "pubchem_cid": 896,
+   "chembl_id": "CHEMBL45",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00027",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "褪黑素",
+   "name_latin": "melatonin",
+   "name_canonical": "melatonin",
+   "synonyms": [
+    "melatonin",
+    "MT",
+    "N-acetyl-5-methoxytryptamine",
+    "褪黑素"
+   ],
+   "canonical_virus": "Pepper mild mottle virus (PMMoV)",
+   "virus_species": "Pepper mild mottle virus",
+   "virus_abbr": "PMMoV",
+   "virus_zh": "辣椒轻斑驳病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "辣椒轻斑驳病毒（PMMoV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "50 μM、100 μM、200 μM、400 μM"
+   ],
+   "doses": [
+    {
+     "text": "50 μM",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "100 μM",
+     "value": 100.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "200 μM",
+     "value": 200.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "400 μM",
+     "value": 400.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "CRISP1基因被特异性上调，PR1a基因未被诱导"
+   ],
+   "effect_text": [
+    "抑制CGMMV和PMMoV的积累，降低病毒外壳蛋白（CP）的mRNA和蛋白水平,延缓症状出现，减轻症状严重程度"
+   ],
+   "source_rows": [
+    95
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01001",
+   "compound_match": "name_latin:melatonin",
+   "pubchem_cid": 896,
+   "chembl_id": "CHEMBL45",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00027",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "褪黑素",
+   "name_latin": "melatonin",
+   "name_canonical": "melatonin",
+   "synonyms": [
+    "melatonin",
+    "MT",
+    "N-acetyl-5-methoxytryptamine",
+    "褪黑素"
+   ],
+   "canonical_virus": "Potato virus Y (PVY)",
+   "virus_species": "Potato virus Y",
+   "virus_abbr": "PVY",
+   "virus_zh": "马铃薯Y病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "马铃薯Y病毒（PVY）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "foliar_spray",
+    "root_drench",
+    "genetic_manipulation",
+    "injection",
+    "exogenous_application"
+   ],
+   "application_text": [
+    "基因沉默（VIGS）、过表达、外源施加（灌根/喷施/注射）；200 μmol/L（灌根）"
+   ],
+   "doses": [
+    {
+     "text": "200 μmol/L",
+     "value": 200.0,
+     "value_max": null,
+     "unit": "μmol/L",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "JA_signaling",
+    "ET_signaling",
+    "ROS_H2O2"
+   ],
+   "mechanism_text": [
+    "差异基因（DEGs）富集于：RNA代谢/转录调控、植物-病原互作、光合固碳，↑WRKY、GRAS、bZIP等转录因子，激活SA、JA、乙烯通路；↑ERF转录因子，↑淀粉和糖积累（储能物质），↓H₂O₂、O₂·⁻、MDA含量（减轻氧化损伤）"
+   ],
+   "effect_text": [
+    "沉默NbSNAT增加PVY积累，过表达NbSNAT降低PVY积累，外源MT增加PVY-CP mRNA表达，提高光合效率；促进淀粉和糖积累；增强耐病性"
+   ],
+   "source_rows": [
+    96
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01001",
+   "compound_match": "name_latin:melatonin",
+   "pubchem_cid": 896,
+   "chembl_id": "CHEMBL45",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00027",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "褪黑素",
+   "name_latin": "melatonin",
+   "name_canonical": "melatonin",
+   "synonyms": [
+    "melatonin",
+    "MT",
+    "N-acetyl-5-methoxytryptamine",
+    "褪黑素"
+   ],
+   "canonical_virus": "Rice stripe virus (RSV)",
+   "virus_species": "Rice stripe virus",
+   "virus_abbr": "RSV",
+   "virus_zh": "水稻条纹病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "水稻条纹病毒(RSV)"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "水稻",
+     "latin": "Oryza sativa"
+    }
+   ],
+   "crops_raw": [
+    "水稻"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "10(µM)"
+   ],
+   "doses": [
+    {
+     "text": "10 μM",
+     "value": 10.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [],
+   "mechanism_text": [],
+   "effect_text": [
+    "提高疾病抗性"
+   ],
+   "source_rows": [
+    92
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01001",
+   "compound_match": "name_latin:melatonin",
+   "pubchem_cid": 896,
+   "chembl_id": "CHEMBL45",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00027",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "褪黑素",
+   "name_latin": "melatonin",
+   "name_canonical": "melatonin",
+   "synonyms": [
+    "melatonin",
+    "MT",
+    "N-acetyl-5-methoxytryptamine",
+    "褪黑素"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒(TMV)",
+    "TMV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    },
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    },
+    {
+     "zh": "心叶烟",
+     "latin": "Nicotiana glutinosa"
+    },
+    {
+     "zh": "苹果",
+     "latin": "Malus domestica"
+    }
+   ],
+   "crops_raw": [
+    "烟草和番茄",
+    "心叶烟、番茄、苹果"
+   ],
+   "applications": [
+    "root_drench",
+    "medium_amendment",
+    "unspecified"
+   ],
+   "application_text": [
+    "100, 200(µM)",
+    "根部施加、培养基添加；100 μM（TMV）；10-20 μM（苹果）"
+   ],
+   "doses": [
+    {
+     "text": "100 μM",
+     "value": 100.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "200 μM",
+     "value": 200.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    },
+    {
+     "text": "10-20 μM",
+     "value": 10.0,
+     "value_max": 20.0,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    37.4
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 37.4,
+     "kind": "inhibition",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "TMV枯斑抑制率37.4%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "NO",
+    "PR_genes"
+   ],
+   "mechanism_text": [
+    "SA、NO积累增加；H₂O₂无显著变化，SA和NO依赖途径，PR1、PR5 表达上调，内源IAA含量增加"
+   ],
+   "effect_text": [
+    "通过SA和NO改善植物对感染的抗性",
+    "TMV枯斑抑制率37.4%，ASGV脱毒率95%，苹果茎增殖与伸长增强"
+   ],
+   "source_rows": [
+    90,
+    94
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01001",
+   "compound_match": "name_latin:melatonin",
+   "pubchem_cid": 896,
+   "chembl_id": "CHEMBL45",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00028",
+   "type": "secondary_metabolite",
+   "type_zh": "次生代谢产物",
+   "name_zh": "宁南霉素",
+   "name_latin": "ningnanmycin",
+   "name_canonical": "ningnanmycin",
+   "synonyms": [
+    "ningnanmycin",
+    "宁南霉素"
+   ],
+   "canonical_virus": "Tomato spotted wilt virus (TSWV)",
+   "virus_species": "Tomato spotted wilt virus",
+   "virus_abbr": "TSWV",
+   "virus_zh": "番茄斑萎病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄斑萎病毒（TSWV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    },
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "烟草/番茄"
+   ],
+   "applications": [
+    "foliar_spray"
+   ],
+   "application_text": [
+    "喷施；宁南霉素：1000倍液"
+   ],
+   "doses": [
+    {
+     "text": "1000倍液",
+     "value": 1000.0,
+     "value_max": null,
+     "unit": "倍液",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "诱导PAL、SOD、POD、PPO活性升高；增加叶绿素含量（商陆）"
+   ],
+   "effect_text": [
+    "抑制病毒"
+   ],
+   "source_rows": [
+    77
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01134",
+   "compound_match": "name_latin:ningnanmycin",
+   "pubchem_cid": 44588235,
+   "chembl_id": "CHEMBL458302",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表行 77 将宁南霉素/商陆粗提物合写，已拆分为两个实体"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00029",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "一氧化氮",
+   "name_latin": "nitric oxide",
+   "name_canonical": "nitric oxide",
+   "synonyms": [
+    "NO",
+    "nitric oxide",
+    "一氧化氮（NO）"
+   ],
+   "canonical_virus": "Rice stripe virus (RSV)",
+   "virus_species": "Rice stripe virus",
+   "virus_abbr": "RSV",
+   "virus_zh": "水稻条纹病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "水稻条纹病毒（RSV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "水稻",
+     "latin": "Oryza sativa"
+    }
+   ],
+   "crops_raw": [
+    "水稻"
+   ],
+   "applications": [
+    "exogenous_application"
+   ],
+   "application_text": [
+    "外源补充或内源诱导"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "NO"
+   ],
+   "mechanism_text": [
+    "OsNPF6.1上调硝酸还原酶（OsNR2）促进NO合成，抑制病毒SP蛋白干扰"
+   ],
+   "effect_text": [
+    "显著增强抗性"
+   ],
+   "source_rows": [
+    89
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01135",
+   "compound_match": "name_latin:nitric oxide",
+   "pubchem_cid": 145068,
+   "chembl_id": "CHEMBL1200689",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": "PubChem 记录为 NO 分子；实际处理可能为 NO 供体/外源气体",
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00030",
+   "type": "fatty_acid",
+   "type_zh": "不饱和脂肪酸类",
+   "name_zh": "油酸",
+   "name_latin": "oleic acid",
+   "name_canonical": "oleic acid",
+   "synonyms": [
+    "oleic acid (18:1)",
+    "18:1",
+    "oleic acid",
+    "油酸（18:1）"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒 (TMV)"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "500, 1000 μg/mL"
+   ],
+   "doses": [
+    {
+     "text": "500 μg/mL",
+     "value": 500.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    },
+    {
+     "text": "1000 μg/mL",
+     "value": 1000.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    43.2,
+    65.8
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 43.2,
+     "kind": "protection",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "保护效果43.2%-65.8%"
+    },
+    {
+     "pct": 65.8,
+     "kind": "protection",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "保护效果43.2%-65.8%"
+    }
+   ],
+   "mechanism_tags": [
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "PAL和POD活性增加，PR-1a和PR-5基因表达增加，代谢影响中总酚含量增加。"
+   ],
+   "effect_text": [
+    "TMV含量降低；抑制TMV复制；保护效果43.2%-65.8%"
+   ],
+   "source_rows": [
+    46
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01157",
+   "compound_match": "name_latin:oleic acid",
+   "pubchem_cid": 445639,
+   "chembl_id": "CHEMBL8659",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00031",
+   "type": "microbe",
+   "type_zh": "微生物类",
+   "name_zh": "多粘类芽孢杆菌SZYM",
+   "name_latin": "Paenibacillus polymyxa SZYM",
+   "name_canonical": "Paenibacillus polymyxa SZYM",
+   "synonyms": [
+    "Paenibacillus polymyxa SZYM",
+    "多粘类芽孢杆菌SZYM"
+   ],
+   "canonical_virus": "Zucchini yellow mosaic virus (ZYMV)",
+   "virus_species": "Zucchini yellow mosaic virus",
+   "virus_abbr": "ZYMV",
+   "virus_zh": "西葫芦黄花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "西葫芦黄花叶病毒（ZYMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "南瓜",
+     "latin": "Cucurbita spp."
+    }
+   ],
+   "crops_raw": [
+    "南瓜"
+   ],
+   "applications": [
+    "foliar_spray",
+    "culture_filtrate"
+   ],
+   "application_text": [
+    "培养滤液叶面喷施"
+   ],
+   "doses": [],
+   "efficacy_pct": [
+    80.0
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 80.0,
+     "kind": "protection",
+     "target": null,
+     "quote": "保护效果80%"
+    }
+   ],
+   "mechanism_tags": [
+    "ROS_H2O2",
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "激活ROS清除酶和PR基因（CHS、PAL、PR-1/3）"
+   ],
+   "effect_text": [
+    "保护效果80%，降低病毒积累"
+   ],
+   "source_rows": [
+    69
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01684",
+   "compound_match": "name_latin:Paenibacillus polymyxa SZYM",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00032",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "PeaT1蛋白",
+   "name_latin": "PeaT1",
+   "name_canonical": "PeaT1",
+   "synonyms": [
+    "PeaT1",
+    "PeaT1 protein"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "TMV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "20 μg/ml"
+   ],
+   "doses": [
+    {
+     "text": "20 μg/mL",
+     "value": 20.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    45.74,
+    75.4
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 45.74,
+     "kind": "reduction",
+     "target": null,
+     "quote": "病斑大小降低45.74%"
+    },
+    {
+     "pct": 75.4,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "TMV浓度降低75.4%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "POD活性显著增加，涉及SA激素信号通路，PR1a、PR1b、NPR1和PAL基因表达上调，PDF1.2基因未上调，代谢影响表现为木质素积累增加。"
+   ],
+   "effect_text": [
+    "病斑数量减少，病斑大小降低45.74%，TMV浓度降低75.4%"
+   ],
+   "source_rows": [
+    59
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01685",
+   "compound_match": "name_latin:PeaT1",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00033",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "PevD1蛋白",
+   "name_latin": "PevD1",
+   "name_canonical": "PevD1",
+   "synonyms": [
+    "PevD1",
+    "PevD1 protein"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "TMV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "1 μM"
+   ],
+   "doses": [
+    {
+     "text": "1 μM",
+     "value": 1.0,
+     "value_max": null,
+     "unit": "μM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "ROS_H2O2",
+    "callose_deposition"
+   ],
+   "mechanism_text": [
+    "H2O2积累和细胞外培养基碱化可能导致胼胝质沉积，同时酚类物质和木质素的积累可能与机制3中基因表达变化有关。"
+   ],
+   "effect_text": [
+    "病斑数量和大小显著减少"
+   ],
+   "source_rows": [
+    60
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01686",
+   "compound_match": "name_latin:PevD1",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00034",
+   "type": "other",
+   "type_zh": "次生代谢产物",
+   "name_zh": "商陆粗提物",
+   "name_latin": "Phytolacca crude extract",
+   "name_canonical": "Phytolacca crude extract",
+   "synonyms": [
+    "Phytolacca crude extract",
+    "Phytolacca extract",
+    "商陆粗提物"
+   ],
+   "canonical_virus": "Tomato spotted wilt virus (TSWV)",
+   "virus_species": "Tomato spotted wilt virus",
+   "virus_abbr": "TSWV",
+   "virus_zh": "番茄斑萎病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄斑萎病毒（TSWV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    },
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "烟草/番茄"
+   ],
+   "applications": [
+    "foliar_spray"
+   ],
+   "application_text": [
+    "喷施；宁南霉素：1000倍液"
+   ],
+   "doses": [
+    {
+     "text": "1000倍液",
+     "value": 1000.0,
+     "value_max": null,
+     "unit": "倍液",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "诱导PAL、SOD、POD、PPO活性升高；增加叶绿素含量（商陆）"
+   ],
+   "effect_text": [
+    "抑制病毒"
+   ],
+   "source_rows": [
+    77
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01687",
+   "compound_match": "name_latin:Phytolacca crude extract",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": "植物粗提物，源表类型为「次生代谢产物」，type 归一为 other",
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "源表行 77 将宁南霉素/商陆粗提物合写，已拆分为两个实体"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00035",
+   "type": "microbe",
+   "type_zh": "微生物类",
+   "name_zh": "印度梨形孢菌",
+   "name_latin": "Piriformospora indica",
+   "name_canonical": "Piriformospora indica",
+   "synonyms": [
+    "Piriformospora indica",
+    "Serendipita indica",
+    "印度梨形孢菌"
+   ],
+   "canonical_virus": "Banana bract mosaic virus (BBrMV)",
+   "virus_species": "Banana bract mosaic virus",
+   "virus_abbr": "BBrMV",
+   "virus_zh": "香蕉苞片花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "香蕉苞片花叶病毒（BBrMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "香蕉",
+     "latin": "Musa spp."
+    }
+   ],
+   "crops_raw": [
+    "香蕉"
+   ],
+   "applications": [
+    "root_colonization"
+   ],
+   "application_text": [
+    "根系定植"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "调控叶绿素/类胡萝卜素代谢基因，抑制病毒P3/HC-Pro表达"
+   ],
+   "effect_text": [
+    "减轻症状，提高产量"
+   ],
+   "source_rows": [
+    72
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01688",
+   "compound_match": "name_latin:Piriformospora indica",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00036",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "PopW蛋白",
+   "name_latin": "PopW",
+   "name_canonical": "PopW",
+   "synonyms": [
+    "PopW",
+    "PopW protein"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "TMV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [],
+   "doses": [],
+   "efficacy_pct": [
+    54.25,
+    45.2
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 54.25,
+     "kind": "control_efficacy",
+     "target": null,
+     "quote": "防效达54.25%"
+    },
+    {
+     "pct": 45.2,
+     "kind": "control_efficacy",
+     "target": null,
+     "quote": "生物防治效果达 45.2%"
+    }
+   ],
+   "mechanism_tags": [
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "苯丙氨酸解氨酶、多酚氧化酶和过氧化物酶活性增强"
+   ],
+   "effect_text": [
+    "病斑数减少，防效达54.25%,促生，根长，株高、鲜重、干重",
+    "生物防治效果达 45.2%, 叶片数增加，产量增加"
+   ],
+   "source_rows": [
+    61,
+    62
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01689",
+   "compound_match": "name_latin:PopW",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00037",
+   "type": "secondary_metabolite",
+   "type_zh": "次生代谢产物",
+   "name_zh": "吴茱萸次碱",
+   "name_latin": "rutaecarpine",
+   "name_canonical": "rutaecarpine",
+   "synonyms": [
+    "rutaecarpine",
+    "吴茱萸次碱"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "0.5 mg/mL"
+   ],
+   "doses": [
+    {
+     "text": "0.5 mg/mL",
+     "value": 0.5,
+     "value_max": null,
+     "unit": "mg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "结合TMV解旋酶活性位点，阻断ATP水解"
+   ],
+   "effect_text": [
+    "抑制TMV解旋酶（IC50=227.24 μM）"
+   ],
+   "source_rows": [
+    78
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01379",
+   "compound_match": "name_latin:rutaecarpine",
+   "pubchem_cid": 65752,
+   "chembl_id": "CHEMBL85139",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00038",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "硅",
+   "name_latin": "silicon",
+   "name_canonical": "silicon",
+   "synonyms": [
+    "Si",
+    "ESi",
+    "silicon",
+    "硅（ESi）"
+   ],
+   "canonical_virus": "Sorghum mosaic virus (SrMV)",
+   "virus_species": "Sorghum mosaic virus",
+   "virus_abbr": "SrMV",
+   "virus_zh": "高粱花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "高粱花叶病毒（SrMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "甘蔗",
+     "latin": "Saccharum officinarum"
+    }
+   ],
+   "crops_raw": [
+    "甘蔗"
+   ],
+   "applications": [
+    "soil_application"
+   ],
+   "application_text": [
+    "15-45 g/桶（土壤施用）"
+   ],
+   "doses": [
+    {
+     "text": "15-45 g/桶",
+     "value": 15.0,
+     "value_max": 45.0,
+     "unit": "g/桶",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    26.66,
+    82.22
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 26.66,
+     "kind": "reduction",
+     "target": null,
+     "quote": "发病率降低26.66-82.22%"
+    },
+    {
+     "pct": 82.22,
+     "kind": "reduction",
+     "target": null,
+     "quote": "发病率降低26.66-82.22%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "提高光合作用，增强抗氧化酶活性，激活SA通路（PAL、PR1）"
+   ],
+   "effect_text": [
+    "发病率降低26.66-82.22%"
+   ],
+   "source_rows": [
+    81
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01428",
+   "compound_match": "name_latin:silicon",
+   "pubchem_cid": 5461123,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": "源表写「硅（ESi）」；PubChem 记录为元素硅，实际处理形态可能为硅酸盐/纳米硅",
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00039",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "硫酸化岩藻聚糖寡糖",
+   "name_latin": "sulfated fucan oligosaccharides",
+   "name_canonical": "sulfated fucan oligosaccharides",
+   "synonyms": [
+    "SFOS",
+    "sulfated fucan oligosaccharides",
+    "硫酸化岩藻聚糖寡糖"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "200 μg ml −1"
+   ],
+   "doses": [
+    {
+     "text": "200 μg/mL",
+     "value": 200.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "细胞外培养基碱化和过氧化氢释放，SA信号通路激活，苯丙氨酸解氨酶和脂氧合酶活性增强，PR-1系统性积累，代谢影响中东莨菪内酯。"
+   ],
+   "effect_text": [
+    "病斑面积减少"
+   ],
+   "source_rows": [
+    44
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01690",
+   "compound_match": "name_latin:sulfated fucan oligosaccharides",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00040",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "硫酸化香菇多糖",
+   "name_latin": "sulfated lentinan",
+   "name_canonical": "sulfated lentinan",
+   "synonyms": [
+    "sLNT",
+    "sulfated lentinan",
+    "硫酸化香菇多糖（sLNT）"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "剂量依赖性"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "ROS_H2O2"
+   ],
+   "mechanism_text": [
+    "结合TMV外壳蛋白，诱导H2O2爆发和防御基因表达"
+   ],
+   "effect_text": [
+    "抑制病毒增殖（强于非硫酸化LNT）"
+   ],
+   "source_rows": [
+    7
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01691",
+   "compound_match": "name_latin:sulfated lentinan",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00041",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "硫胺素",
+   "name_latin": "thiamine",
+   "name_canonical": "thiamine",
+   "synonyms": [
+    "thiamine",
+    "vitamin B1",
+    "维生素B1",
+    "硫胺素（维生素B1）"
+   ],
+   "canonical_virus": "Maize chlorotic mottle virus (MCMV)",
+   "virus_species": "Maize chlorotic mottle virus",
+   "virus_abbr": "MCMV",
+   "virus_zh": "玉米褪绿斑驳病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "玉米褪绿斑驳病毒（MCMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "玉米",
+     "latin": "Zea mays"
+    }
+   ],
+   "crops_raw": [
+    "玉米"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "未明确"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "激活MAPK通路和木质素合成，病毒P31蛋白劫持ZmTHIC抑制硫胺素合成"
+   ],
+   "effect_text": [
+    "抑制病毒复制，减轻症状"
+   ],
+   "source_rows": [
+    67
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01532",
+   "compound_match": "name_latin:thiamine",
+   "pubchem_cid": 1130,
+   "chembl_id": "CHEMBL1547",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00042",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "转popW基因",
+   "name_latin": "transgenic popW expression",
+   "name_canonical": "transgenic popW expression",
+   "synonyms": [
+    "transgenic popW",
+    "popW transgene",
+    "转popW基因"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "TMV"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "transgenic"
+   ],
+   "application_text": [
+    "转基因"
+   ],
+   "doses": [],
+   "efficacy_pct": [
+    54.25
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 54.25,
+     "kind": "reduction",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "TMV病斑↓54.25%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "PR_genes",
+    "defense_enzymes",
+    "HR"
+   ],
+   "mechanism_text": [
+    "PR-1a↑、HR相关基因↑，SA应答基因↑，H₂O₂双峰↑、PAL/PPO/POD酶活↑"
+   ],
+   "effect_text": [
+    "TMV病斑↓54.25%、青枯病抗性↑，促生（根长↑1.67倍、株高↑1.57倍）"
+   ],
+   "source_rows": [
+    58
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01692",
+   "compound_match": "name_latin:transgenic popW expression",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": "转 popW 基因的转基因植株，不是外源蛋白制剂",
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00042",
+   "type": "protein_elicitor",
+   "type_zh": "蛋白类",
+   "name_zh": "转popW基因",
+   "name_latin": "transgenic popW expression",
+   "name_canonical": "transgenic popW expression",
+   "synonyms": [
+    "transgenic popW",
+    "popW transgene",
+    "转popW基因"
+   ],
+   "canonical_virus": "Ralstonia solanacearum (bacterial wilt)",
+   "virus_species": "Ralstonia solanacearum",
+   "virus_abbr": null,
+   "virus_zh": "青枯病",
+   "virus_kind": "bacterium",
+   "virus_raw": [
+    "青枯病"
+   ],
+   "virus_corrections": [
+    "「青枯病」为细菌病害（Ralstonia solanacearum），非病毒；保留并标记"
+   ],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "transgenic"
+   ],
+   "application_text": [
+    "转基因"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "PR_genes",
+    "defense_enzymes",
+    "HR"
+   ],
+   "mechanism_text": [
+    "PR-1a↑、HR相关基因↑，SA应答基因↑，H₂O₂双峰↑、PAL/PPO/POD酶活↑"
+   ],
+   "effect_text": [
+    "TMV病斑↓54.25%、青枯病抗性↑，促生（根长↑1.67倍、株高↑1.57倍）"
+   ],
+   "source_rows": [
+    58
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01692",
+   "compound_match": "name_latin:transgenic popW expression",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": "转 popW 基因的转基因植株，不是外源蛋白制剂",
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "「青枯病」为细菌病害（Ralstonia solanacearum），非病毒；保留并标记"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00043",
+   "type": "saccharide",
+   "type_zh": "糖类",
+   "name_zh": "海藻糖",
+   "name_latin": "trehalose",
+   "name_canonical": "trehalose",
+   "synonyms": [
+    "trehalose",
+    "海藻糖"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "10 mM 和 50 mM"
+   ],
+   "doses": [
+    {
+     "text": "10 mM",
+     "value": 10.0,
+     "value_max": null,
+     "unit": "mM",
+     "source": "usage"
+    },
+    {
+     "text": "50 mM",
+     "value": 50.0,
+     "value_max": null,
+     "unit": "mM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    17.1,
+    36.23
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 17.1,
+     "kind": "inhibition",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "抑制率分别为 17.1%（10 mM）和 36.23%（50 mM）"
+    },
+    {
+     "pct": 36.23,
+     "kind": "inhibition",
+     "target": "Tobacco mosaic virus (TMV)",
+     "quote": "抑制率分别为 17.1%（10 mM）和 36.23%（50 mM）"
+    }
+   ],
+   "mechanism_tags": [
+    "ROS_H2O2",
+    "stomatal_closure"
+   ],
+   "mechanism_text": [
+    "ROS显著增加，气孔开度降低，大量基因差异表达。"
+   ],
+   "effect_text": [
+    "TMV 病斑数量显著减少，抑制率分别为 17.1%（10 mM）和 36.23%（50 mM）"
+   ],
+   "source_rows": [
+    9
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01693",
+   "compound_match": "name_latin:trehalose",
+   "pubchem_cid": 7427,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00044",
+   "type": "microbe",
+   "type_zh": "微生物类",
+   "name_zh": "哈茨木霉",
+   "name_latin": "Trichoderma harzianum",
+   "name_canonical": "Trichoderma harzianum",
+   "synonyms": [
+    "Trichoderma harzianum",
+    "哈茨木霉"
+   ],
+   "canonical_virus": "Beet curly top Iran virus (BCTIV)",
+   "virus_species": "Beet curly top Iran virus",
+   "virus_abbr": "BCTIV",
+   "virus_zh": "甜菜卷顶伊朗病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "甜菜卷顶伊朗病毒（BCTIV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "cell_suspension"
+   ],
+   "application_text": [
+    "悬浮液处理根系"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "PR_genes",
+    "RNA_silencing"
+   ],
+   "mechanism_text": [
+    "上调防御基因（HSP90、AGO2a、PR1），促进植物生长"
+   ],
+   "effect_text": [
+    "降低病毒积累和病害严重度"
+   ],
+   "source_rows": [
+    70
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01694",
+   "compound_match": "name_latin:Trichoderma harzianum",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00045",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "葡萄糖酸锌",
+   "name_latin": "zinc gluconate",
+   "name_canonical": "zinc gluconate",
+   "synonyms": [
+    "ZnGluc",
+    "zinc gluconate",
+    "葡萄糖酸锌（ZnGluc）"
+   ],
+   "canonical_virus": "Tomato mosaic virus (ToMV)",
+   "virus_species": "Tomato mosaic virus",
+   "virus_abbr": "ToMV",
+   "virus_zh": "番茄花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄花叶病毒（ToMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    },
+    {
+     "zh": "本氏烟",
+     "latin": "Nicotiana benthamiana"
+    }
+   ],
+   "crops_raw": [
+    "番茄/本氏烟"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "未明确"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "other"
+   ],
+   "mechanism_text": [
+    "激活植物免疫反应（与原花青素协同）"
+   ],
+   "effect_text": [
+    "显著降低病毒病害"
+   ],
+   "source_rows": [
+    100
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01648",
+   "compound_match": "name_latin:zinc gluconate",
+   "pubchem_cid": 443445,
+   "chembl_id": "CHEMBL3833377",
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00046",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "纳米氧化锌",
+   "name_latin": "zinc oxide nanoparticles",
+   "name_canonical": "zinc oxide nanoparticles",
+   "synonyms": [
+    "ZnO NPs",
+    "ZnO",
+    "zinc oxide",
+    "纳米氧化锌（ZnO NPs）"
+   ],
+   "canonical_virus": "Pepper huasteco yellow vein virus (PHYVV)",
+   "virus_species": "Pepper huasteco yellow vein virus",
+   "virus_abbr": "PHYVV",
+   "virus_zh": "辣椒黄脉病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "辣椒黄脉病毒（PHYVV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "辣椒",
+     "latin": "Capsicum annuum"
+    }
+   ],
+   "crops_raw": [
+    "辣椒"
+   ],
+   "applications": [
+    "foliar_spray"
+   ],
+   "application_text": [
+    "200 mM（叶面喷施）"
+   ],
+   "doses": [
+    {
+     "text": "200 mM",
+     "value": 200.0,
+     "value_max": null,
+     "unit": "mM",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "提高POD/SOD活性，抑制病毒移动"
+   ],
+   "effect_text": [
+    "病毒滴度降低15.11倍"
+   ],
+   "source_rows": [
+    84
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01695",
+   "compound_match": "name_latin:zinc oxide nanoparticles",
+   "pubchem_cid": 3007857,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": "源表为纳米氧化锌（ZnO NPs）；PubChem 记录为 bulk ZnO，不代表纳米制剂的尺寸/表面性质",
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00047",
+   "type": "secondary_metabolite",
+   "type_zh": "次生代谢产物",
+   "name_zh": "ZNC",
+   "name_latin": null,
+   "name_canonical": "ZNC",
+   "synonyms": [
+    "ZNC"
+   ],
+   "canonical_virus": "Potato virus X (PVX)",
+   "virus_species": "Potato virus X",
+   "virus_abbr": "PVX",
+   "virus_zh": "马铃薯X病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "土豆X病毒（PVX）"
+   ],
+   "virus_corrections": [
+    "「土豆X病毒」即 Potato virus X (PVX)"
+   ],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "100-150 ng/mL（最佳浓度）"
+   ],
+   "doses": [
+    {
+     "text": "100-150 ng/mL",
+     "value": 100.0,
+     "value_max": 150.0,
+     "unit": "ng/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "defense_enzymes",
+    "RNA_silencing"
+   ],
+   "mechanism_text": [
+    "H2O2积累和降低CAT表达，促进SA积累和激活SA信号通路，上调RNA沉默相关基因和SA信号通路相关基因"
+   ],
+   "effect_text": [
+    "病毒含量显著降低，PVX相对表达量减少至31.77%；ZNC处理的植物病斑面积减少"
+   ],
+   "source_rows": [
+    79
+   ],
+   "excluded_terms": [],
+   "compound_id": null,
+   "compound_match": null,
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": {
+    "status": "skipped",
+    "reason": "无可靠化学名称，未查询"
+   },
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "「ZNC」为文献中的化合物代号，上下文不足以确定化学身份，未做 PubChem 查询"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00048",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "β-氨基丁酸",
+   "name_latin": "β-aminobutyric acid",
+   "name_canonical": "β-aminobutyric acid",
+   "synonyms": [
+    "BABA",
+    "3-aminobutyric acid",
+    "β-aminobutyric acid",
+    "β-氨基丁酸"
+   ],
+   "canonical_virus": "Potato virus Y (PVY)",
+   "virus_species": "Potato virus Y",
+   "virus_abbr": "PVY",
+   "virus_zh": "马铃薯Y病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "马铃薯Y病毒（PVY）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "foliar_spray"
+   ],
+   "application_text": [
+    "叶面喷施；5 mmol/L"
+   ],
+   "doses": [
+    {
+     "text": "5 mmol/L",
+     "value": 5.0,
+     "value_max": null,
+     "unit": "mmol/L",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    66.89,
+    98.7
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 66.89,
+     "kind": "inhibition",
+     "target": "Potato virus Y (PVY)",
+     "quote": "PVY表达抑制率66.89-98.70%"
+    },
+    {
+     "pct": 98.7,
+     "kind": "inhibition",
+     "target": "Potato virus Y (PVY)",
+     "quote": "PVY表达抑制率66.89-98.70%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "PR-1a、PR-2a、PR-4a基因上调，SA信号通路主导，内源SA含量峰值提前，H₂O₂动态平衡；抑制CAT基因表达"
+   ],
+   "effect_text": [
+    "病斑推迟3-4天，PVY表达抑制率66.89-98.70%，无显著生长抑制"
+   ],
+   "source_rows": [
+    97
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01664",
+   "compound_match": "name_latin:β-aminobutyric acid",
+   "pubchem_cid": 10932,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00048",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "β-氨基丁酸",
+   "name_latin": "β-aminobutyric acid",
+   "name_canonical": "β-aminobutyric acid",
+   "synonyms": [
+    "BABA",
+    "3-aminobutyric acid",
+    "β-aminobutyric acid",
+    "β-氨基丁酸"
+   ],
+   "canonical_virus": "Tobacco mosaic virus (TMV)",
+   "virus_species": "Tobacco mosaic virus",
+   "virus_abbr": "TMV",
+   "virus_zh": "烟草花叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "烟草花叶病毒（TMV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "foliar_spray",
+    "combined_treatment"
+   ],
+   "application_text": [
+    "叶面喷施（复配）；5 mmol/L + 宁南霉素"
+   ],
+   "doses": [
+    {
+     "text": "5 mmol/L",
+     "value": 5.0,
+     "value_max": null,
+     "unit": "mmol/L",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "PR_genes"
+   ],
+   "mechanism_text": [
+    "PR1、PR3基因表达上调，SA信号通路，SA含量提高，H₂O₂积累；PR蛋白产生"
+   ],
+   "effect_text": [
+    "田间发病率降低；防治效果提升"
+   ],
+   "source_rows": [
+    98
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01664",
+   "compound_match": "name_latin:β-aminobutyric acid",
+   "pubchem_cid": 10932,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": false,
+   "review_reasons": []
+  },
+  {
+   "inducer_id": "PVDB-I00049",
+   "type": "other",
+   "type_zh": "其他",
+   "name_zh": "凡尼磺胺",
+   "name_latin": null,
+   "name_canonical": "凡尼磺胺",
+   "synonyms": [
+    "凡尼磺胺"
+   ],
+   "canonical_virus": "Potato virus Y (PVY)",
+   "virus_species": "Potato virus Y",
+   "virus_abbr": "PVY",
+   "virus_zh": "马铃薯Y病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "马铃薯Y病毒（PVY）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "烟草",
+     "latin": "Nicotiana tabacum"
+    }
+   ],
+   "crops_raw": [
+    "烟草"
+   ],
+   "applications": [
+    "unspecified"
+   ],
+   "application_text": [
+    "400 μg/mL"
+   ],
+   "doses": [
+    {
+     "text": "400 μg/mL",
+     "value": 400.0,
+     "value_max": null,
+     "unit": "μg/mL",
+     "source": "usage"
+    }
+   ],
+   "efficacy_pct": [
+    63.55
+   ],
+   "efficacy_detail": [
+    {
+     "pct": 63.55,
+     "kind": "control_efficacy",
+     "target": null,
+     "quote": "防治率63.55%"
+    }
+   ],
+   "mechanism_tags": [
+    "SA_signaling",
+    "ROS_H2O2",
+    "PR_genes",
+    "defense_enzymes"
+   ],
+   "mechanism_text": [
+    "激活SA信号通路（PR-1、APX上调），诱导H2O2积累和Ca2+内流"
+   ],
+   "effect_text": [
+    "防治率63.55%"
+   ],
+   "source_rows": [
+    88
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01696",
+   "compound_match": "name_zh:凡尼磺胺",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "「凡尼磺胺」为未核实中文名；vanisulfane 仅为音近候选，未据此挂接"
+   ]
+  },
+  {
+   "inducer_id": "PVDB-I00050",
+   "type": "secondary_metabolite",
+   "type_zh": "次生代谢产物",
+   "name_zh": "毒福灵",
+   "name_latin": null,
+   "name_canonical": "毒福灵",
+   "synonyms": [
+    "毒福灵"
+   ],
+   "canonical_virus": "Tomato yellow leaf curl virus (TYLCV)",
+   "virus_species": "Tomato yellow leaf curl virus",
+   "virus_abbr": "TYLCV",
+   "virus_zh": "番茄黄化曲叶病毒",
+   "virus_kind": "virus",
+   "virus_raw": [
+    "番茄黄化曲叶病毒（TYLCV）"
+   ],
+   "virus_corrections": [],
+   "crops": [
+    {
+     "zh": "番茄",
+     "latin": "Solanum lycopersicum"
+    }
+   ],
+   "crops_raw": [
+    "番茄"
+   ],
+   "applications": [
+    "field_trial",
+    "unspecified"
+   ],
+   "application_text": [
+    "田间试验（剂量未明确）"
+   ],
+   "doses": [],
+   "efficacy_pct": [],
+   "efficacy_detail": [],
+   "mechanism_tags": [
+    "SA_signaling"
+   ],
+   "mechanism_text": [
+    "上调NPR1基因表达，激活SAR（系统获得性抗性）"
+   ],
+   "effect_text": [
+    "减轻症状，降低病毒滴度"
+   ],
+   "source_rows": [
+    75
+   ],
+   "excluded_terms": [],
+   "compound_id": "PVDB-C01697",
+   "compound_match": "name_zh:毒福灵",
+   "pubchem_cid": null,
+   "chembl_id": null,
+   "pubchem": null,
+   "pubchem_lookup": null,
+   "type_note": null,
+   "chemistry_note": null,
+   "needs_review": true,
+   "review_reasons": [
+    "「毒福灵」为未核实商品名/俗名；未与 dufulin（毒氟磷）等同，避免误挂"
+   ]
+  }
+ ]
+}
