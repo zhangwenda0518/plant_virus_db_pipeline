@@ -68,6 +68,7 @@
 from __future__ import annotations
 
 import csv
+import datetime
 import hashlib
 import json
 import os
@@ -137,6 +138,26 @@ UNCLASSIFIED_ORGANISM = "unclassified virus"
 #: source_kind 允许值；isolate 是新默认（Genome-Assembly-Data）
 SOURCE_KINDS = ("isolate", "metagenome")
 DEFAULT_SOURCE_KIND = "isolate"
+
+#: 发表状态（BankIt Reference 页的三种口径）
+PUB_STATUSES = ("unpublished", "in_press", "published")
+DEFAULT_PUB_STATUS = "unpublished"
+PUB_STATUS_LABELS = {
+    "unpublished": "Unpublished",
+    "in_press": "In press",
+    "published": "Published",
+}
+
+#: 发表/引用相关 file-level 字段（写 template.sbt 的 pub 块）
+CITATION_FILE_KEYS = (
+    "pub_status", "ref_title", "ref_journal", "ref_year", "doi",
+)
+
+#: 其他 submission 级 file-level 字段（不进 comments.cmt）
+SUBMISSION_EXTRA_KEYS = ("submitter_phone", "hold_until")
+
+#: NCBI 延迟公开（hold until）上限：提交日起 4 年
+HOLD_UNTIL_MAX_YEARS = 4
 
 DEFAULT_TRANSL_TABLE = 11
 DEFAULT_GENOME_TYPE = "RNA"
@@ -290,6 +311,94 @@ def normalise_source_kind(value) -> str:
         raise BuildError("source_kind 必须是 isolate 或 metagenome，收到: %r"
                          % value)
     return v
+
+
+def normalise_pub_status(value) -> str:
+    """``pub_status`` -> ``unpublished`` / ``in_press`` / ``published``。
+
+    接受 BankIt 表单里的 ``in press`` / ``in-press`` 写法（统一成
+    ``in_press``）；缺省 unpublished，非法值抛 :class:`BuildError`。
+    """
+    v = _clean(value).lower().replace("-", "_").replace(" ", "_")
+    aliases = {"inpress": "in_press", "pub": "published", "unpub": "unpublished"}
+    v = aliases.get(v, v)
+    if not v:
+        return DEFAULT_PUB_STATUS
+    if v not in PUB_STATUSES:
+        raise BuildError("pub_status 必须是 unpublished/in_press/published，"
+                         "收到: %r" % value)
+    return v
+
+
+def _four_year_limit(today=None) -> datetime.date:
+    """提交日 + 4 年（2 月 29 日回退到 2 月 28 日）。"""
+    today = today or datetime.date.today()
+    try:
+        return today.replace(year=today.year + HOLD_UNTIL_MAX_YEARS)
+    except ValueError:  # pragma: no cover - 仅闰日提交会走到
+        return today.replace(year=today.year + HOLD_UNTIL_MAX_YEARS, day=28)
+
+
+def normalise_hold_until(value, today=None) -> str:
+    """``hold_until`` -> ``YYYY-MM-DD``；空串保持空。
+
+    非日期格式、超过提交日起 4 年（NCBI 上限）都抛 :class:`BuildError`。
+    """
+    raw = _clean(value)
+    if not raw:
+        return ""
+    try:
+        day = datetime.datetime.strptime(raw, "%Y-%m-%d").date()
+    except ValueError:
+        raise BuildError("hold_until 必须是 YYYY-MM-DD 日期，收到: %r" % value)
+    # strptime 会接受 2026-1-1；统一补零，写进 sbt 的格式必须固定。
+    day = datetime.date(day.year, day.month, day.day)
+    limit = _four_year_limit(today)
+    if day > limit:
+        raise BuildError(
+            "hold_until %s 超过 NCBI 上限（提交日起 %d 年，最晚 %s）"
+            % (day.isoformat(), HOLD_UNTIL_MAX_YEARS, limit.isoformat()))
+    return day.isoformat()
+
+
+def citation_line(fields: dict) -> str:
+    """发表状态对应的可读引用行（package 页 / README 用）。
+
+    这是给人看的拼接口径，不直接进 ASN.1：本机 table2asn 实测
+    ``Cit-gen.cit`` 只接受 ``unpublished`` / ``submitted`` 这类未发表文本，
+    写成 ``In press`` / ``published`` 会报 ``GENERIC.MissingPubRequirement``。
+    实际 sbt 用 Cit-gen 的结构化字段（journal/date/title）表达。
+    """
+    fields = dict(fields or {})
+    status = normalise_pub_status(fields.get("pub_status"))
+    title = _clean(fields.get("ref_title"))
+    journal = _clean(fields.get("ref_journal"))
+    year = _clean(fields.get("ref_year"))
+    doi = _clean(fields.get("doi"))
+    if status == "unpublished":
+        return "Unpublished"
+    bits = []
+    if status == "in_press":
+        bits.append("In press")
+        if title:
+            bits.append(title)
+        if journal:
+            bits.append(journal + (" (%s)" % year if year else ""))
+        elif year:
+            bits.append("(%s)" % year)
+    else:
+        authors = _authors_list(fields.get("authors"))
+        if not authors:
+            authors = [_clean(fields.get("submitter_name")) or "Authors"]
+        head = ", ".join(authors)
+        bits.append("%s (%s)" % (head, year or "n.d."))
+        if title:
+            bits.append(title)
+        if journal:
+            bits.append(journal)
+    if doi:
+        bits.append("doi:%s" % doi)
+    return ". ".join(bit for bit in bits if bit)
 
 
 def is_placeholder_organism(value) -> bool:
@@ -822,6 +931,31 @@ def write_sbt(fields: dict) -> tuple:
         authors = [_clean(fields["submitter_name"])]
         warnings.append("template.sbt 未提供 authors，使用 submitter_name 作为作者")
 
+    # 发表/引用、电话、延迟公开：都是 ASCII-only 的 file-level 字段。
+    extra = {}
+    for key in CITATION_FILE_KEYS + SUBMISSION_EXTRA_KEYS:
+        raw = _clean(fields.get(key))
+        ascii_val = _ascii(raw)
+        if raw and ascii_val != raw:
+            warnings.append(
+                "template.sbt 的 %s 含非 ASCII 字符，已按 NCBI ASN.1 要求移除: "
+                "%r -> %r（请改成拼音/英文）" % (key, raw, ascii_val))
+        extra[key] = ascii_val
+    pub_status = normalise_pub_status(extra.get("pub_status"))
+    hold_until = normalise_hold_until(extra.get("hold_until"))
+    if hold_until and hold_until < datetime.date.today().isoformat():
+        warnings.append(
+            "hold_until %s 早于今天，NCBI 会按立即公开处理" % hold_until)
+    ref_year = extra.get("ref_year")
+    if ref_year and not re.fullmatch(r"\d{4}", ref_year):
+        raise BuildError("ref_year 必须是 4 位年份（如 2025），收到: %r"
+                         % fields.get("ref_year"))
+    if pub_status == "unpublished" and any(
+            extra.get(key) for key in ("ref_journal", "ref_year", "doi")):
+        warnings.append(
+            "pub_status=unpublished 时 ref_journal/ref_year/doi 不写入 "
+            "Citations 块；如需发表引用请把 pub_status 改成 in_press/published")
+
     def esc(s):
         return _clean(s).replace('"', "'")
 
@@ -841,6 +975,41 @@ def write_sbt(fields: dict) -> tuple:
                 + nm_fields(a, inner + "  ") + "\n" + inner + "}\n"
                 + indent + "}")
 
+    def pub_gen_lines():
+        """Citations 块（Cit-gen）。
+
+        本机 table2asn 实测（1.29.324）：
+        * ``Cit-gen.cit`` 是 VisibleString，但 GenBank 校验只接受
+          ``unpublished`` / ``submitted`` 这类未发表文本；写 ``In press`` /
+          ``published`` 会报 ``GENERIC.MissingPubRequirement``。
+        * 因此 in_press / published 用结构化字段表达：``journal { name }`` +
+          ``date std { year }`` + ``title``；DOI 只能拼进 title（Cit-gen 无
+          doi 字段）。字段顺序必须是 cit→authors→journal→date→title。
+        """
+        lines = []
+        if pub_status == "unpublished":
+            lines.append('      cit "unpublished"')
+        lines.append(
+            "      authors {\n        names std {\n"
+            + ",\n".join(entry(a, "        ") for a in authors)
+            + "\n        }\n      }")
+        if pub_status in ("in_press", "published"):
+            if extra.get("ref_journal"):
+                lines.append('      journal {\n        name "%s"\n      }'
+                             % esc(extra["ref_journal"]))
+            if ref_year:
+                # Date 是 CHOICE；Date-std 的文本写法是 date std { year N }
+                lines.append('      date std {\n        year %s\n      }'
+                             % ref_year)
+        title_text = extra.get("ref_title") or fields["project_name"]
+        doi = extra.get("doi")
+        if doi and pub_status in ("in_press", "published"):
+            title_text = ("%s. doi:%s" % (title_text, doi) if title_text
+                          else "doi:%s" % doi)
+        if title_text:
+            lines.append('      title "%s"' % esc(title_text))
+        return ",\n".join(lines)
+
     contact = authors[0]
     affil = (
         "      affil std {\n"
@@ -858,8 +1027,11 @@ def write_sbt(fields: dict) -> tuple:
     template = (
         "-- Generated by ncbisub (28.ncbi_submission).\n"
         "-- REVISE BEFORE SUBMISSION: replace placeholder name/email/affiliation/authors.\n"
+        "-- Citations: table2asn accepts structured Cit-gen fields; Cit-gen.cit\n"
+        "-- only takes unpublished text, so in-press/published use journal/date/title.\n"
         "Submit-block ::= {\n"
         "  contact {\n"
+        '    phone "%s",\n' % esc(extra.get("submitter_phone")) +
         "    contact {\n"
         "      name name {\n"
         + nm_fields(contact, "        ") + "\n"
@@ -875,18 +1047,13 @@ def write_sbt(fields: dict) -> tuple:
         + affil + "\n"
         "    }\n"
         "  },\n"
+        + ('  reldate str "%s",\n' % hold_until if hold_until else "") +
         "  subtype new\n"
         "}\n"
         "Seqdesc ::= pub {\n"
         "  pub {\n"
         "    gen {\n"
-        '      cit "unpublished",\n'
-        "      authors {\n"
-        "        names std {\n"
-        + ",\n".join(entry(a, "          ") for a in authors) + "\n"
-        "        }\n"
-        "      },\n"
-        '      title "%s"\n' % title +
+        + pub_gen_lines() + "\n"
         "    }\n"
         "  }\n"
         "}\n"
@@ -905,6 +1072,16 @@ def write_sbt(fields: dict) -> tuple:
         "    {\n"
         '      label str "AdditionalComment",\n'
         '      data str "Submission Title:%s"\n' % title +
+        "    }\n"
+        "  }\n"
+        "}\n"
+        "Seqdesc ::= user {\n"
+        '  type str "Submission",\n'
+        "  data {\n"
+        "    {\n"
+        '      label str "AdditionalComment",\n'
+        '      data str "Citation Status:%s"\n'
+        % PUB_STATUS_LABELS[pub_status] +
         "    }\n"
         "  }\n"
         "}\n")
@@ -1002,6 +1179,9 @@ GAD_FILE_KEYS = (
     "annotation_parameters", "genome_coverage",
     # 通用键：apply_edits / build_package 会带进来，不属于 cmt 字段
     "genome_type", "project_name", "structured_comment_prefix",
+    # submission 级字段（写 template.sbt，不进 comments.cmt）
+    "pub_status", "ref_title", "ref_journal", "ref_year", "doi",
+    "submitter_phone", "hold_until",
 )
 
 
@@ -1549,7 +1729,16 @@ def _cmt_source_kind(pkg_dir: str):
 
 
 def _parse_sbt_file(path: str) -> dict:
-    """从 template.sbt 尽量还原联系人与标题（旧包没有 submission_fields 时）。"""
+    """从 template.sbt 尽量还原联系人与标题（旧包没有 submission_fields 时）。
+
+    同时回读 4 个新 file-level 字段：
+    * ``submitter_phone``：Contact-info 的 ``phone "..."``
+    * ``hold_until``：``reldate str "YYYY-MM-DD"``（或 ``reldate std { ... }``）
+    * ``pub_status``：``Citation Status:...`` 标记（旧包按 pub 块推断）
+    * ``ref_title`` / ``ref_journal`` / ``ref_year`` / ``doi``：pub/gen 块
+
+    ``package_file_level`` 优先用 package.json，旧包才回落到这里。
+    """
     if not path or not os.path.isfile(path):
         return {}
     text = _read_text(path)
@@ -1572,6 +1761,68 @@ def _parse_sbt_file(path: str) -> dict:
             if first and first.group(1).strip():
                 name = "%s, %s" % (name, first.group(1).strip())
             out["submitter_name"] = _clean(name)
+
+    # Contact-info.phone（外层 contact 块；作者块里也可能有 phone 字段，
+    # 取第一个即可，本模块只写外层）。
+    phones = re.findall(r'^\s*phone\s+"([^"]*)"', text, re.M)
+    if phones:
+        out["submitter_phone"] = _clean(phones[0])
+
+    # reldate：str 或 std 两种 Date 文本写法
+    hold = re.search(r'\breldate\s+str\s+"([^"]+)"', text)
+    if hold:
+        out["hold_until"] = _clean(hold.group(1))
+    else:
+        std = re.search(
+            r"\breldate\s+std\s*\{\s*year\s+(\d{4})"
+            r"(?:,\s*month\s+(\d{1,2}))?(?:,\s*day\s+(\d{1,2}))?",
+            text, re.S)
+        if std:
+            out["hold_until"] = "%04d-%02d-%02d" % (
+                int(std.group(1)), int(std.group(2) or 1),
+                int(std.group(3) or 1))
+
+    # Citation Status 标记（本模块写死；旧包没有）
+    marker = re.search(r'data\s+str\s+"Citation Status:([^"]*)"', text)
+    if marker:
+        label = _clean(marker.group(1)).lower()
+        for key, value in PUB_STATUS_LABELS.items():
+            if label == value.lower():
+                out["pub_status"] = key
+                break
+        else:
+            if label.replace("-", "_").replace(" ", "_") in PUB_STATUSES:
+                out["pub_status"] = label.replace("-", "_").replace(" ", "_")
+
+    # pub/gen 块：只取 Seqdesc ::= pub 到下一个 Seqdesc 之间，避免作者 name
+    # 里的 title "" 干扰。
+    pub = re.search(r"Seqdesc\s*::=\s*pub\s*\{(.*?)(?=\nSeqdesc\s*::=|\Z)",
+                    text, re.S)
+    if pub:
+        body = pub.group(1)
+        cit = re.search(r'^\s*cit\s+"([^"]*)"', body, re.M)
+        if "pub_status" not in out:
+            out["pub_status"] = (
+                "unpublished" if cit and _clean(cit.group(1)).lower()
+                == "unpublished" else "published")
+        journal = re.search(r'journal\s*\{\s*name\s+"([^"]*)"', body, re.S)
+        if journal:
+            out["ref_journal"] = _clean(journal.group(1))
+        year = re.search(r"date\s+std\s*\{\s*year\s+(\d{4})", body, re.S)
+        if not year:
+            year = re.search(r'date\s+str\s+"(\d{4})', body)
+        if year:
+            out["ref_year"] = year.group(1)
+        # pub/gen 的 title 缩进 6 空格；作者 name 的 title 缩进更深。
+        pub_titles = re.findall(r'^\s{6}title\s+"([^"]*)"', body, re.M)
+        if pub_titles:
+            value = _clean(pub_titles[-1])
+            doi = re.search(r"\.\s*doi:\s*(\S+)\s*$", value, re.I)
+            if doi:
+                out["doi"] = _clean(doi.group(1))
+                value = value[:doi.start()].strip()
+            if value:
+                out["ref_title"] = value
     return out
 
 
@@ -1592,6 +1843,11 @@ def package_file_level(pkg_dir: str) -> dict:
         val = _clean(sub.get(key) or manifest.get(key) or sbt.get(key))
         if val:
             out[key] = val
+    for key in CITATION_FILE_KEYS + SUBMISSION_EXTRA_KEYS:
+        val = _clean(sub.get(key) or manifest.get(key) or sbt.get(key))
+        if val:
+            out[key] = val
+    out.setdefault("pub_status", DEFAULT_PUB_STATUS)
     authors = sub.get("authors")
     if authors is None:
         authors = manifest.get("authors")
@@ -1799,7 +2055,8 @@ def apply_edits(pkg_dir: str, rows, file_level: dict = None,
         os.path.join(pkg_dir, "comments.cmt"))
     incoming = dict(file_level or {})
     submission_keys = ("project_name", "submitter_name", "submitter_email",
-                       "affiliation", "authors")
+                       "affiliation", "authors") + CITATION_FILE_KEYS + \
+                      SUBMISSION_EXTRA_KEYS
     cmt_level = {k: v for k, v in incoming.items()
                  if k not in submission_keys and _clean(v)}
     merged_level = dict(existing_level)
@@ -1831,6 +2088,8 @@ def apply_edits(pkg_dir: str, rows, file_level: dict = None,
         "authors": _authors_list(incoming.get("authors"))
         or current.get("authors"),
     }
+    for key in CITATION_FILE_KEYS + SUBMISSION_EXTRA_KEYS:
+        sbt_fields[key] = (_clean(incoming.get(key)) or current.get(key) or "")
     sbt_text, w = write_sbt(sbt_fields)
     _write(os.path.join(pkg_dir, "template.sbt"), sbt_text)
     warnings += w
@@ -1875,12 +2134,27 @@ def apply_edits(pkg_dir: str, rows, file_level: dict = None,
         "submitter_email": _clean(sbt_fields["submitter_email"]),
         "affiliation": _clean(sbt_fields["affiliation"]),
         "authors": _authors_list(sbt_fields["authors"]),
+        "pub_status": normalise_pub_status(sbt_fields.get("pub_status")),
+        "ref_title": _clean(sbt_fields.get("ref_title")),
+        "ref_journal": _clean(sbt_fields.get("ref_journal")),
+        "ref_year": _clean(sbt_fields.get("ref_year")),
+        "doi": _clean(sbt_fields.get("doi")),
+        "submitter_phone": _clean(sbt_fields.get("submitter_phone")),
+        "hold_until": normalise_hold_until(sbt_fields.get("hold_until")),
+        "citation_line": citation_line(sbt_fields),
         "submission_fields": {
             "project_name": _clean(sbt_fields["project_name"]),
             "submitter_name": _clean(sbt_fields["submitter_name"]),
             "submitter_email": _clean(sbt_fields["submitter_email"]),
             "affiliation": _clean(sbt_fields["affiliation"]),
             "authors": _authors_list(sbt_fields["authors"]),
+            "pub_status": normalise_pub_status(sbt_fields.get("pub_status")),
+            "ref_title": _clean(sbt_fields.get("ref_title")),
+            "ref_journal": _clean(sbt_fields.get("ref_journal")),
+            "ref_year": _clean(sbt_fields.get("ref_year")),
+            "doi": _clean(sbt_fields.get("doi")),
+            "submitter_phone": _clean(sbt_fields.get("submitter_phone")),
+            "hold_until": normalise_hold_until(sbt_fields.get("hold_until")),
         },
         "file_level": _file_level_snapshot(merged_level),
         "counts": counts,
@@ -2060,6 +2334,55 @@ def pre_submit_checklist(pkg_dir: str) -> list:
         "status": "ok" if with_ids else "warn",
         "detail": ("%d/%d 条有 BioProject/BioSample" % (len(with_ids), len(rows))
                    if with_ids else "均未填写（可选；有值可加速审核）"),
+    })
+
+    # 7. metagenome（UViG）reads 强校验：SRA + BioProject + BioSample 缺一不可
+    kind = normalise_source_kind(level.get("source_kind"))
+    missing_reads = []
+    for row in rows:
+        missing = [key for key in ("bio_project", "bio_sample", "sra")
+                   if not _clean(row.get(key))]
+        if missing:
+            missing_reads.append("%s 缺 %s"
+                                 % (row["seqid"], "/".join(missing)))
+    if kind != "metagenome":
+        reads_status = "ok"
+        reads_detail = "isolate 模式不强制 reads 关联 SRA（可选加分项）"
+    elif missing_reads:
+        reads_status = "fail"
+        reads_detail = (
+            "NCBI 对宏基因组组装的 UViG 要求 reads 存入 SRA 并关联 "
+            "BioProject/BioSample；缺失: " + "; ".join(missing_reads))
+    else:
+        reads_status = "ok"
+        reads_detail = ("%d 条序列均关联 BioProject/BioSample/SRA"
+                        % len(rows))
+    items.append({
+        "key": "metagenome_reads",
+        "item": "宏基因组 reads 关联 SRA/BioProject/BioSample",
+        "status": reads_status, "detail": reads_detail,
+    })
+
+    # 8. 新分类元提案指引（占位种名 / 未分类 organism）
+    new_species = []
+    for row in rows:
+        org = _clean(row.get("organism"))
+        if (is_placeholder_organism(org)
+                or re.search(r"(?i)\bsp\.\s*ct[0-9a-f]{4}\b", org)):
+            new_species.append("%s=%r" % (row["seqid"], org))
+    if new_species:
+        ns_status = "warn"
+        ns_detail = (
+            "检测到占位/未分类 organism: %s。BankIt 提交时 organism 选不在"
+            "分类库 → 走新分类元提案表单，占位种名 {genus} sp. ctXXXX 可替换"
+            "为提案名" % "; ".join(new_species))
+    else:
+        ns_status = "ok"
+        ns_detail = "未发现需要新分类元提案的 organism"
+    items.append({
+        "key": "needs_new_species",
+        "item": "新分类元提案（organism 不在 NCBI Taxonomy 时）",
+        "status": ns_status, "detail": ns_detail,
     })
     return items
 
@@ -2476,6 +2799,22 @@ def _readme_text(manifest: dict) -> str:
         "Engine       : %s" % (manifest.get("engine") or "table2asn"),
         "table2asn    : %s" % manifest["table2asn"],
         "Revisions    : %s" % (manifest.get("revisions") or 0),
+        "Publication  : %s (%s)"
+        % (manifest.get("pub_status") or DEFAULT_PUB_STATUS,
+           PUB_STATUS_LABELS.get(manifest.get("pub_status")
+                                 or DEFAULT_PUB_STATUS, "")),
+        "Citation     : %s" % (manifest.get("citation_line")
+                               or citation_line(manifest)),
+        "Reference    : title=%r journal=%r year=%r doi=%r"
+        % (manifest.get("ref_title") or "",
+           manifest.get("ref_journal") or "",
+           manifest.get("ref_year") or "",
+           manifest.get("doi") or ""),
+        "Phone        : %s" % (manifest.get("submitter_phone") or "(not set)"),
+        "Release      : %s"
+        % ("hold until %s" % manifest["hold_until"]
+           if manifest.get("hold_until") else
+           "immediate public release (no hold date)"),
         "",
         "Files / 文件",
         "------------",
@@ -2489,16 +2828,42 @@ def _readme_text(manifest: dict) -> str:
         "<prefix>.sqn         optional ASN.1 from table2asn",
         "<prefix>.val         optional table2asn validation report",
         "",
-        "How to submit / 如何提交",
-        "------------------------",
-        "Web: open the NCBI Submission Portal: https://submit.ncbi.nlm.nih.gov/",
-        "  log in, choose GenBank -> BankIt. Upload sequences.fsa +",
-        "  featuretable.tbl (BankIt accepts FASTA plus a 5-column feature",
-        "  table). Paste bankit_metadata.tsv values into the form. .sqn is",
-        "  NOT needed for BankIt.",
-        "Virus genome submission guide: https://submit.ncbi.nlm.nih.gov/about/genome/",
-        "E-mail: send the table2asn .sqn to gb-sub@ncbi.nlm.nih.gov.",
-        "  Use template.sbt as the submission template.",
+        "How to submit / 如何提交（BankIt / SP-GenBank）",
+        "------------------------------------------------",
+        "Viral genomes MUST use SP-GenBank / BankIt. The Genome (prokaryotic",
+        "and eukaryotic) submission tool does NOT accept viruses. Official",
+        "wording (https://submit.ncbi.nlm.nih.gov/about/genome/):",
+        '  "Not for viral, phage, or single locus sequences (for example:',
+        '   16S rRNA). Submit those to SP-GenBank."',
+        "",
+        "1. Submitter  (https://submit.ncbi.nlm.nih.gov/genbank/): log in,",
+        "   choose GenBank -> BankIt (SP-GenBank), fill contact name/e-mail/",
+        "   phone/affiliation and the author list.",
+        "2. Reference: choose Unpublished / In press / Published.",
+        "   This package: %s. %s"
+        % (PUB_STATUS_LABELS.get(manifest.get("pub_status")
+                                 or DEFAULT_PUB_STATUS, ""),
+           manifest.get("citation_line") or citation_line(manifest)),
+        "3. Project: enter the BioProject and BioSample accessions",
+        "   (bankit_metadata.tsv columns BioProject/BioSample/SRA).",
+        "4. Organism: paste each organism from bankit_metadata.tsv. If the",
+        "   organism is not in the NCBI Taxonomy database, BankIt offers the",
+        "   new-taxon proposal form; the placeholder name",
+        "   '{genus} sp. ctXXXX' may be replaced with the proposed name.",
+        "5. Molecule: genomic RNA / genomic DNA, topology linear (or as",
+        "   recorded in sequences.fsa).",
+        "6. Sequences: upload sequences.fsa + featuretable.tbl (BankIt accepts",
+        "   FASTA plus a 5-column feature table), and paste the matching rows",
+        "   from bankit_metadata.tsv. .sqn is NOT needed for BankIt.",
+        "7. Release date: %s"
+        % ("hold until %s (NCBI maximum is 4 years from submission)"
+           % manifest["hold_until"] if manifest.get("hold_until") else
+           "immediate public release (no hold date requested)"),
+        "8. Submit: review the error report, fix any ERROR, then submit.",
+        "",
+        "Alternative direct submission: e-mail the table2asn .sqn to",
+        "  gb-sub@ncbi.nlm.nih.gov, using template.sbt as the submission",
+        "  template. BankIt/SP-GenBank is the required route for viral genomes.",
         "",
         "IMPORTANT / 必须人工核对",
         "------------------------",
@@ -2513,6 +2878,12 @@ def _readme_text(manifest: dict) -> str:
         "* Genome-Assembly-Data fields such as Assembly Method / Sequencing",
         "  Technology / Annotation Software are defaults when the caller did",
         "  not provide them. Check comments.cmt.",
+        "* Citation status: unpublished uses cit \"unpublished\"; in-press /",
+        "  published use structured journal/date/title fields and a",
+        "  'Citation Status' submission comment (table2asn rejects arbitrary",
+        "  cit text). DOI is appended to the title; Cit-gen has no DOI field.",
+        "* hold_until is written as sbt 'reldate' (not 'HoldUntilDate').",
+        "  NCBI accepts at most 4 years from the submission date.",
     ]
     if (manifest.get("source_kind") or "isolate") == "metagenome":
         lines += [
@@ -2566,6 +2937,18 @@ def build_package(inputs: dict) -> dict:
     source_kind = normalise_source_kind(
         inputs.get("source_kind") or file_level.get("source_kind"))
     file_level["source_kind"] = source_kind
+    # 发表/引用、电话、延迟公开：顶层入参优先，其次 file_level。
+    for key in CITATION_FILE_KEYS + SUBMISSION_EXTRA_KEYS:
+        val = _clean(inputs.get(key)) or _clean(file_level.get(key))
+        if val:
+            file_level[key] = val
+    pub_status = normalise_pub_status(file_level.get("pub_status"))
+    hold_until = normalise_hold_until(file_level.get("hold_until"))
+    file_level["pub_status"] = pub_status
+    if hold_until:
+        file_level["hold_until"] = hold_until
+    else:
+        file_level.pop("hold_until", None)
 
     warnings = list(inputs.get("warnings") or [])
     meta_rows = _normalise_meta_rows(inputs.get("meta_rows"), genomes,
@@ -2610,6 +2993,13 @@ def build_package(inputs: dict) -> dict:
         "submitter_email": inputs.get("submitter_email"),
         "affiliation": inputs.get("affiliation"),
         "authors": inputs.get("authors"),
+        "pub_status": pub_status,
+        "ref_title": file_level.get("ref_title"),
+        "ref_journal": file_level.get("ref_journal"),
+        "ref_year": file_level.get("ref_year"),
+        "doi": file_level.get("doi"),
+        "submitter_phone": file_level.get("submitter_phone"),
+        "hold_until": hold_until,
     }
     sbt_text, w = write_sbt(fields)
     warnings += w
@@ -2674,6 +3064,13 @@ def build_package(inputs: dict) -> dict:
         "submitter_email": _clean(inputs.get("submitter_email")),
         "affiliation": _clean(inputs.get("affiliation")),
         "authors": _authors_list(inputs.get("authors")),
+        "pub_status": pub_status,
+        "ref_title": _clean(file_level.get("ref_title")),
+        "ref_journal": _clean(file_level.get("ref_journal")),
+        "ref_year": _clean(file_level.get("ref_year")),
+        "doi": _clean(file_level.get("doi")),
+        "submitter_phone": _clean(file_level.get("submitter_phone")),
+        "hold_until": hold_until,
     }
     manifest = {
         "package_id": pkg_id,
@@ -2689,6 +3086,14 @@ def build_package(inputs: dict) -> dict:
         "submitter_email": submission_fields["submitter_email"],
         "affiliation": submission_fields["affiliation"],
         "authors": submission_fields["authors"],
+        "pub_status": pub_status,
+        "ref_title": submission_fields["ref_title"],
+        "ref_journal": submission_fields["ref_journal"],
+        "ref_year": submission_fields["ref_year"],
+        "doi": submission_fields["doi"],
+        "submitter_phone": submission_fields["submitter_phone"],
+        "hold_until": hold_until,
+        "citation_line": citation_line(submission_fields),
         "submission_fields": submission_fields,
         "file_level": _file_level_snapshot(file_level),
         "counts": counts,

@@ -12,7 +12,7 @@ NCBI GenBank 提交包构建服务。把 pipeline 的 ORF 注释（orfann）与�
 | 启动 | `gunicorn -w 1 --threads 4 -b 127.0.0.1:8170 ncbisub_api:app` |
 | 上游 | orfann `ORFANN_BASE`（默认 `http://127.0.0.1:8160`）、metabuli `METABULI_BASE`（默认 `http://127.0.0.1:5004`） |
 | 输出 | `packages/<pkg_id>/`（`packages/.gitignore` 已忽略运行期内容；默认保留 2 小时后自动删除） |
-| 测试 | `python tests_build.py`（150 项，含真实 table2asn、vendor_suvtk 全链、gbk2tbl 闭环；已在卸载 suvtk 后验证） |
+| 测试 | `python tests_build.py`（190 项，含真实 table2asn、vendor_suvtk 全链、gbk2tbl 闭环；已在卸载 suvtk 后验证） |
 
 ## 文件
 
@@ -104,6 +104,10 @@ multipart 字段：
 | `source_kind` | 否 | `isolate`（默认，Genome-Assembly-Data）/ `metagenome`（MIUVIG） |
 | `project_name` / `submitter_name` / `submitter_email` / `affiliation` | 否 | 占位符会记 warning |
 | `authors` | 否 | 逗号/换行/分号分隔；`Last, First` 请用换行分隔。**提交前必填**：为空时 `.val` 会含 `BadSubmissionAuthorName` ERROR，响应 warnings 与 checklist 的 `authors` 项都会显式提示 |
+| `submitter_phone` | 否 | 写入 `template.sbt` 外层 Contact-info 的 `phone ""`（缺省空字符串） |
+| `pub_status` | 否 | `unpublished`（默认）/ `in_press` / `published`；写 Citations 块与 `Citation Status` 标记 |
+| `ref_title` / `ref_journal` / `ref_year` / `doi` | 否 | 发表信息；`ref_year` 必须 4 位数字，`doi` 不含 `doi:` 前缀 |
+| `hold_until` | 否 | `YYYY-MM-DD`；写入 sbt `reldate`，最长提交日起 4 年，超限 400 |
 | `organism` / `isolate` / `host` / `country` / ... | 否 | 无 metadata 时的单值回退 |
 
 JSON 模式用 `fasta_text` / `orfs_tsv_text` / `metadata_tsv_text` 传文本。
@@ -163,7 +167,7 @@ warning。
 |---|---|
 | `sequences.fsa` | `>seqid [organism=..] [gcode=11] [isolate=..] [strain=..] [mol_type=genomic RNA\|genomic DNA] [host=..] [country=..] [collection_date=..] [Bioproject=..] [Biosample=..] [SRA=..] [isolation_source=..] [topology=..] [note=..]`；70 列换行；空值不写（`gcode` 例外，总是写） |
 | `featuretable.tbl` | 5 列；`>Feature seqid`、`start\tend\tCDS`、`product/protein_id/transl_table`；负链 `start>end` |
-| `template.sbt` | ASN.1 Submit-block；缺省中性占位，文件头有 `--` 注释提醒替换 |
+| `template.sbt` | ASN.1 Submit-block；缺省中性占位，文件头有 `--` 注释提醒替换；含 Contact `phone`、Citations（pub/gen）、可选 `reldate`（hold_until）与 `Citation Status` 标记 |
 | `source.src` | 序列清单 + organism 摘要（给人看） |
 | `comments.cmt` | 结构化注释，按 `source_kind` 分型：`isolate`（默认）→ `##Genome-Assembly-Data-START##`（Assembly Method / Genome Coverage / Sequencing Technology）+ `##Genome-Annotation-Data-START##`（Annotation Provider / Annotation Software）；`metagenome` → `MIUVIG:5.0-Data` 表格 |
 | `bankit_metadata.tsv` | BankIt 表单可粘贴列：`Sequence ID/Organism/Molecule/Isolate/Strain/Host/Collection Date/Country/Geo Location/Lat-Lon/BioProject/BioSample/SRA/Isolation Source/Topology/Note/CDS Count/Total CDS Length`（新列插在 Note 前） |
@@ -171,7 +175,7 @@ warning。
 | `<pkg_id>.val` | table2asn 校验输出；`parse_val` 收集 ERROR/WARNING |
 | `<pkg_id>.stats` | table2asn 附带的统计文件（随工具生成） |
 | `package.json` | manifest（文件 sha256、counts、val、warnings、engine、revisions、table2asn tail） |
-| `README.txt` | BankIt / gb-sub 提交指引 + 必须人工核对项 |
+| `README.txt` | BankIt / SP-GenBank 8 步提交指引（Submitter→Reference→Project→Organism→Molecule→Sequences→Release date→Submit）+ 病毒必须走 SP-GenBank/BankIt、Genome(WGS) 不收病毒的官方原文 + 必须人工核对项 |
 | `suvtk_input/` | 走 vendor_suvtk 时生成的输入 staging（source.src / miuvig.tsv / assembly.tsv / taxonomy.tsv / comments.cmt），不参与 zip |
 
 ## 特性 1：包保留 2 小时（TTL 自动删除）
@@ -247,6 +251,8 @@ package 页渲染 `pre_submit_checklist`，状态 `ok` / `warn` / `fail` 三色�
 | `isolate` | 同 organism 的 isolate 一致 | 多个不同非空 isolate → fail；部分为空/全空 → warn |
 | `collection_date` | 日期已填 | 有缺失 → warn（推荐填写） |
 | `bio_project_bio_sample` | BioProject / BioSample | 有值 → ok；全无 → warn（可选加分项） |
+| `metagenome_reads` | 宏基因组 reads 关联 SRA/BioProject/BioSample | `source_kind=metagenome` 时三列任一缺失 → fail（NCBI 对 UViG 的硬要求）；isolate → ok（不强制） |
+| `needs_new_species` | 新分类元提案（organism 不在 Taxonomy 时） | 占位种名 `{genus} sp. ctXXXX` / 未分类 organism → warn，detail 给出 BankIt 新分类元提案表单口径 |
 
 ## 特性 3：vendor_suvtk 集成（comments + table2asn，进程内）
 
@@ -407,6 +413,84 @@ metabuli 合并逻辑（`ncbisub_api._job_inputs`）里，organism 缺失 / `NA`
 
 helper：`bs.is_placeholder_organism()` / `bs.placeholder_organism_name()`。
 
+## NCBI BankIt 流程对齐（4 项缺口，2026-11）
+
+### 缺口 1：Citations 发表信息块
+
+新增 file-level 字段 `pub_status`（`unpublished` 默认 | `in_press` |
+`published`）、`ref_title`、`ref_journal`、`ref_year`、`doi`。
+`write_sbt` 生成 Citations 块；`_parse_sbt_file` /
+`package_file_level` 能回读（round-trip）。
+
+**本机 table2asn 1.29.324 实测结论（必须按实测调整）**：
+
+* 任务书里的 `Citator-Num` / `Citator-Text` **不是**有效 ASN.1 字段名；
+  写进 `template.sbt` 会直接 `Error loading template file`（解析失败）。
+* `Cit-gen` 实际字段顺序：`cit → authors → muid → journal → volume →
+  issue → pages → date → serial-number → title → pmid`。顺序错会解析失败。
+* `Cit-gen.cit` 是 VisibleString，但 GenBank 校验只接受 `unpublished` /
+  `submitted` 这类未发表文本；写 `In press` / `published` 会报
+  `GENERIC.MissingPubRequirement`（ERROR）。
+* `journal` 的类型是 `Title`（SET OF CHOICE），文本写法必须是
+  `journal { name "Journal of Virology" }`；直接写
+  `journal "..."` 解析失败。
+* `date` 是 CHOICE，文本写法 `date std { year 2025 }`（或
+  `date str "2025"`）；`date "2025"` / `year "2025"` 都解析失败。
+* `Cit-gen` 没有 DOI 字段；DOI 拼进 `title` 末尾（`<title>. doi:<doi>`），
+  回读时剥离。
+* 因此：`unpublished` → `cit "unpublished"` + authors + title；
+  `in_press` / `published` → authors + `journal { name }` +
+  `date std { year }` + title。真正的状态另写一个
+  `Seqdesc ::= user` 的 `Submission` / `AdditionalComment`：
+  `data str "Citation Status:In press"`（同样被 table2asn 接受并保留在
+  `.sqn`），用于 sbt round-trip。
+
+三种状态均已用真实 table2asn 跑通：`.val` **0 ERROR**。
+
+### 缺口 2：HoldUntilDate（延迟公开）
+
+新增可选 file-level 字段 `hold_until`（`YYYY-MM-DD`）。真实 sbt 字段名是
+`reldate`（Submit-block 的 Date CHOICE），**不是** `HoldUntilDate`；实测
+`HoldUntilDate "..."` 解析失败，`reldate str "YYYY-MM-DD"` 放在 `subtype`
+之前被接受（0 ERROR）。校验：
+
+* 非 `YYYY-MM-DD` → `BuildError`（API 400）；
+* 超过提交日起 4 年（NCBI 上限）→ `BuildError`；正好 4 年接受；
+* 早于今天只记 warning（NCBI 会按立即公开处理）。
+
+package 页显示 release 语义：未设置 → “立即公开”；设置 → “hold 到
+YYYY-MM-DD（NCBI 上限提交日起 4 年）”。
+
+### 缺口 3：Contact 电话
+
+新增可选 file-level 字段 `submitter_phone`。写入 `template.sbt` 外层
+`Contact-info.phone`（`contact { phone "...", contact { ... } }`）；缺省写
+空字符串 `phone ""`。实测外层 phone 被 table2asn 接受并保留在 `.sqn`；
+放进内层 Author/affil 会解析失败。
+
+### 缺口 4：metagenome reads 强校验 + 新分类元提案指引
+
+`pre_submit_checklist` 新增：
+
+* `metagenome_reads`：`source_kind=metagenome` 时，每条序列的
+  `bio_project` / `bio_sample` / `sra` 任一缺失 → `fail`，detail 明确写
+  「NCBI 对宏基因组组装的 UViG 要求 reads 存入 SRA 并关联
+  BioProject/BioSample」；`isolate` 不强制（`ok`）。
+* `needs_new_species`：占位种名 `{genus} sp. ctXXXX` / 未分类 organism →
+  `warn`，detail 追加「BankIt 提交时 organism 选不在分类库 → 走新分类元
+  提案表单，占位种名 {genus} sp. ctXXXX 可替换为提案名」。
+
+### 包内 README 的 BankIt 步骤
+
+`README.txt` 的 How to submit 段按 BankIt 实际流程重写：
+Submitter → Reference → Project → Organism（含新分类元提案口径）→
+Molecule → Sequences（`sequences.fsa` + `featuretable.tbl` +
+`bankit_metadata.tsv`）→ Release date → Submit；并写明病毒基因组必须走
+SP-GenBank/BankIt，Genome (WGS) 工具明确不收病毒，引用官方
+`https://submit.ncbi.nlm.nih.gov/about/genome/` 原文：
+“Not for viral, phage, or single locus sequences (for example: 16S rRNA).
+Submit those to SP-GenBank.”
+
 ## 环境变量
 
 | 变量 | 默认 | 说明 |
@@ -426,7 +510,7 @@ helper：`bs.is_placeholder_organism()` / `bs.placeholder_organism_name()`。
 ```bash
 cd 28.ncbi_submission
 python -I fixtures/make_fixture.py     # 重新生成 fixtures
-python tests_build.py                  # 150 checks；自动用参考 table2asn + vendor_suvtk
+python tests_build.py                  # 190 checks；自动用参考 table2asn + vendor_suvtk
 # 或指定 table2asn：
 TABLE2ASN_BIN=/path/to/table2asn python tests_build.py
 ```
@@ -445,8 +529,11 @@ vendor_suvtk 导入独立性（`pip uninstall suvtk` 后 `python -c "import suvt
 （isolate Genome-Assembly-Data ↔ metagenome MIUVIG:5.0-Data）、
 占位种名确定性（`Tsukamurella sp. ctXXXX` 两次构建一致）、`/api/gbk2tbl`
 闭环（table2asn 产物 `.gbf` → `.tbl`，CDS 数与 `.gbf` 一致，且 `.tbl` 能再被
-table2asn 接受）。最近一次真实执行（已卸载 suvtk）：
-**150 passed, 0 failed**；直连 table2asn 与 vendor_suvtk 全链 `.val` 均 0 ERROR，
+table2asn 接受）；新增 Citations 三种 `pub_status` 真实 table2asn 0 ERROR、
+`sbt` round-trip、`hold_until` 4 年边界/超限、Contact phone、metagenome
+reads 强校验、needs_new_species 指引、package 页 release 语义与 README
+BankIt 8 步。最近一次真实执行（已卸载 suvtk）：
+**190 passed, 0 failed**；直连 table2asn 与 vendor_suvtk 全链 `.val` 均 0 ERROR，
 GenCodeMismatch 清零。
 
 ## 部署（未执行）

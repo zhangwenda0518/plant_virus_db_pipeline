@@ -41,6 +41,7 @@ import tempfile
 import threading
 import time
 import zipfile
+import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1409,6 +1410,269 @@ def main():
             check("real authors -> checklist 'authors' item ok",
                   auth_items.get("authors", {}).get("status") == "ok",
                   auth_items.get("authors"))
+
+        section("24. Citations / HoldUntilDate / phone / metagenome reads")
+        citation_root = os.path.join(tmp, "citation_packages")
+        citation_level_base = dict(base_inputs.get("file_level") or {})
+        citation_pkgs = {}
+        if not t2a:
+            print("[SKIP] 未找到 table2asn；Citations/HoldUntilDate 真实验证跳过")
+        else:
+            for status in ("unpublished", "in_press", "published"):
+                level = dict(citation_level_base)
+                level.update({
+                    "pub_status": status,
+                    "ref_title": "A new plant virus",
+                    "ref_journal": "Journal of Virology",
+                    "ref_year": "2025",
+                    "doi": "10.1128/JVI.00123-25",
+                    "submitter_phone": "13800138000",
+                    "hold_until": "2028-01-01",
+                })
+                c_inputs = dict(base_inputs)
+                c_inputs.update({
+                    "file_level": level,
+                    "out_root": citation_root,
+                    "t2a_bin": t2a,
+                })
+                citation_pkgs[status] = bs.build_package(c_inputs)
+                cpkg = citation_pkgs[status]
+                cdir = cpkg["package_dir"]
+                csbt = read(os.path.join(cdir, "template.sbt"))
+                check("Citations %s: real table2asn 0 ERROR" % status,
+                      cpkg.get("table2asn") == "ok"
+                      and not (cpkg.get("val") or {}).get("errors"),
+                      (cpkg.get("table2asn"),
+                       (cpkg.get("val") or {}).get("errors")))
+                check("Citations %s: phone + reldate in sbt" % status,
+                      'phone "13800138000"' in csbt
+                      and 'reldate str "2028-01-01"' in csbt, csbt[:400])
+                if status == "unpublished":
+                    check("Citations unpublished: cit \"unpublished\" + no journal",
+                          'cit "unpublished"' in csbt
+                          and "\n      journal {" not in csbt, csbt)
+                else:
+                    marker = ("In press" if status == "in_press"
+                              else "Published")
+                    check("Citations %s: structured journal/date/title + marker"
+                          % status,
+                          'journal {\n        name "Journal of Virology"'
+                          in csbt
+                          and "date std {\n        year 2025" in csbt
+                          and 'Citation Status:%s' % marker in csbt
+                          and 'cit "unpublished"' not in csbt, csbt)
+                    check("Citations %s: DOI carried in title" % status,
+                          "A new plant virus. doi:10.1128/JVI.00123-25"
+                          in csbt, csbt)
+                check("Citations %s: citation_line" % status,
+                      (cpkg.get("citation_line") or "").startswith(
+                          {"unpublished": "Unpublished",
+                           "in_press": "In press",
+                           "published": "Doe, Jane"}[status]),
+                      cpkg.get("citation_line"))
+
+            # sbt round-trip（不依赖 package.json 的新字段）
+            pub_pkg = citation_pkgs["published"]
+            pub_dir, pub_id = pub_pkg["package_dir"], pub_pkg["package_id"]
+            parsed = bs._parse_sbt_file(os.path.join(pub_dir, "template.sbt"))
+            check("sbt round-trip: pub_status/ref/doi/phone/hold",
+                  parsed.get("pub_status") == "published"
+                  and parsed.get("ref_title") == "A new plant virus"
+                  and parsed.get("ref_journal") == "Journal of Virology"
+                  and parsed.get("ref_year") == "2025"
+                  and parsed.get("doi") == "10.1128/JVI.00123-25"
+                  and parsed.get("submitter_phone") == "13800138000"
+                  and parsed.get("hold_until") == "2028-01-01", parsed)
+            rt_dir = os.path.join(tmp, "roundtrip_pkg")
+            shutil.copytree(pub_dir, rt_dir)
+            rt_json = os.path.join(rt_dir, "package.json")
+            rt_manifest = json.loads(read(rt_json))
+            extra_keys = set(bs.CITATION_FILE_KEYS) | set(
+                bs.SUBMISSION_EXTRA_KEYS)
+            for key in extra_keys | {"citation_line"}:
+                rt_manifest.pop(key, None)
+            sub = dict(rt_manifest.get("submission_fields") or {})
+            for key in extra_keys:
+                sub.pop(key, None)
+            rt_manifest["submission_fields"] = sub
+            with open(rt_json, "w", encoding="utf-8", newline="\n") as fh:
+                json.dump(rt_manifest, fh, ensure_ascii=False, indent=2)
+            rt_level = bs.package_file_level(rt_dir)
+            check("package_file_level falls back to sbt when manifest lacks keys",
+                  rt_level.get("pub_status") == "published"
+                  and rt_level.get("ref_title") == "A new plant virus"
+                  and rt_level.get("ref_journal") == "Journal of Virology"
+                  and rt_level.get("ref_year") == "2025"
+                  and rt_level.get("doi") == "10.1128/JVI.00123-25"
+                  and rt_level.get("submitter_phone") == "13800138000"
+                  and rt_level.get("hold_until") == "2028-01-01", rt_level)
+
+        # HoldUntilDate 校验（纯函数，不依赖 table2asn）
+        try:
+            bs.write_sbt({"submitter_name": "Doe, Jane",
+                          "hold_until": "2099-01-01"})
+            over_limit = None
+        except bs.BuildError as exc:
+            over_limit = str(exc)
+        check("hold_until > 4 years -> BuildError",
+              bool(over_limit) and "NCBI 上限" in over_limit, over_limit)
+        try:
+            bs.write_sbt({"hold_until": "2028/01/01"})
+            bad_hold = None
+        except bs.BuildError as exc:
+            bad_hold = str(exc)
+        check("hold_until non-ISO -> BuildError",
+              bool(bad_hold) and "YYYY-MM-DD" in bad_hold, bad_hold)
+        fixed_today = datetime.date(2026, 11, 3)
+        check("hold_until boundary exactly 4 years accepted",
+              bs.normalise_hold_until("2030-11-03", today=fixed_today)
+              == "2030-11-03")
+        try:
+            bs.normalise_hold_until("2030-11-04", today=fixed_today)
+            over_boundary = None
+        except bs.BuildError as exc:
+            over_boundary = str(exc)
+        check("hold_until 4 years + 1 day rejected",
+              bool(over_boundary) and "2030-11-03" in over_boundary,
+              over_boundary)
+        check("hold_until 2028-1-1 normalises to 2028-01-01",
+              bs.normalise_hold_until("2028-1-1", today=fixed_today)
+              == "2028-01-01")
+        check("write_sbt always emits Contact phone (empty when absent)",
+              'phone ""' in bs.write_sbt({})[0])
+
+        # metagenome reads 强校验
+        meta_missing = [dict(r) for r in meta_rows]
+        mg_inputs = dict(base_inputs)
+        mg_inputs.update({
+            "meta_rows": meta_missing,
+            "source_kind": "metagenome",
+            "file_level": dict(citation_level_base,
+                               source_kind="metagenome"),
+            "out_root": os.path.join(tmp, "mg_packages"),
+            "t2a_bin": None,
+        })
+        mg_pkg = bs.build_package(mg_inputs)
+        mg_items = {i["key"]: i for i in bs.pre_submit_checklist(
+            mg_pkg["package_dir"])}
+        mg_item = mg_items.get("metagenome_reads") or {}
+        check("metagenome missing SRA -> checklist fail",
+              mg_item.get("status") == "fail"
+              and "NCBI 对宏基因组组装的 UViG 要求 reads 存入 SRA 并关联 "
+                  "BioProject/BioSample" in (mg_item.get("detail") or "")
+              and "CMV_fixture_seg2" in (mg_item.get("detail") or ""),
+              mg_item)
+        iso_item = {i["key"]: i for i in bs.pre_submit_checklist(
+            pkg_dir)}.get("metagenome_reads") or {}
+        check("isolate mode does not enforce metagenome reads",
+              iso_item.get("status") == "ok"
+              and "isolate" in (iso_item.get("detail") or ""), iso_item)
+        meta_full = [dict(r) for r in meta_rows]
+        for row in meta_full:
+            row["sra"] = row.get("sra") or "SRR7654321"
+        mg_full_inputs = dict(mg_inputs)
+        mg_full_inputs.update({
+            "meta_rows": meta_full,
+            "out_root": os.path.join(tmp, "mg_full_packages"),
+        })
+        mg_full = bs.build_package(mg_full_inputs)
+        mg_full_item = {i["key"]: i for i in bs.pre_submit_checklist(
+            mg_full["package_dir"])}.get("metagenome_reads") or {}
+        check("metagenome with SRA+BioProject+BioSample -> ok",
+              mg_full_item.get("status") == "ok", mg_full_item)
+
+        # needs_new_species 指引
+        ns_rows = [dict(r) for r in meta_rows]
+        ns_rows[0]["organism"] = "Tsukamurella sp. ct1234"
+        ns_inputs = dict(base_inputs)
+        ns_inputs.update({
+            "meta_rows": ns_rows,
+            "out_root": os.path.join(tmp, "needs_species_packages"),
+            "t2a_bin": None,
+        })
+        ns_pkg = bs.build_package(ns_inputs)
+        ns_item = {i["key"]: i for i in bs.pre_submit_checklist(
+            ns_pkg["package_dir"])}.get("needs_new_species") or {}
+        ns_detail = ns_item.get("detail") or ""
+        check("needs_new_species detail has BankIt new-taxon guidance",
+              ns_item.get("status") == "warn"
+              and "BankIt 提交时 organism 选不在分类库" in ns_detail
+              and "走新分类元提案表单" in ns_detail
+              and "占位种名 {genus} sp. ctXXXX" in ns_detail
+              and "提案名" in ns_detail, ns_item)
+        clean_ns = {i["key"]: i for i in bs.pre_submit_checklist(
+            pkg_dir)}.get("needs_new_species") or {}
+        check("clean package needs_new_species ok",
+              clean_ns.get("status") == "ok", clean_ns)
+
+        # README 按 BankIt 实际步骤重写
+        if citation_pkgs:
+            readme = read(os.path.join(
+                citation_pkgs["published"]["package_dir"], "README.txt"))
+            check("README: viral genomes -> SP-GenBank/BankIt + WGS exclusion",
+                  "Viral genomes MUST use SP-GenBank / BankIt" in readme
+                  and "Not for viral, phage, or single locus sequences"
+                  in readme
+                  and "Submit those to SP-GenBank" in readme, readme[:800])
+            check("README: BankIt steps 1-8 present",
+                  all(("\n%d. " % i) in readme for i in range(1, 9))
+                  and "new-taxon proposal form" in readme,
+                  readme[:1600])
+            check("README: hold_until + citation line shown",
+                  "hold until 2028-01-01" in readme
+                  and "10.1128/JVI.00123-25" in readme, readme[:800])
+
+        # API 表单字段 + package 页显示 + rebuild 更新
+        if citation_pkgs:
+            fl = api._form_file_level({
+                "pub_status": "in_press", "ref_title": "T",
+                "ref_journal": "J", "ref_year": "2025", "doi": "10.1/x",
+                "submitter_phone": "13800138000",
+                "hold_until": "2028-01-01",
+            })
+            check("_form_file_level collects new citation fields",
+                  all(fl.get(k) for k in ("pub_status", "ref_title",
+                                          "ref_journal", "ref_year", "doi",
+                                          "submitter_phone", "hold_until")),
+                  fl)
+            api_dir = os.path.join(tmp, "api_packages", pub_id)
+            if os.path.isdir(api_dir):
+                shutil.rmtree(api_dir)
+            shutil.copytree(pub_dir, api_dir)
+            r = client.get("/package/%s" % pub_id)
+            body = r.get_data(as_text=True)
+            check("package page shows Published + hold_until",
+                  r.status_code == 200 and "Published" in body
+                  and "hold 到 2028-01-01" in body
+                  and "10.1128/JVI.00123-25" in body, body[:600])
+            rows_for_rebuild = bs.rows_from_package(api_dir)
+            r = client.post(
+                "/package/%s/rebuild" % pub_id,
+                json={"rows": rows_for_rebuild,
+                      "file_level": {
+                          "pub_status": "in_press",
+                          "ref_title": "Changed title",
+                          "ref_journal": "Journal of Virology",
+                          "ref_year": "2026",
+                          "doi": "10.1128/JVI.99999-26",
+                          "submitter_phone": "13900139000",
+                          "hold_until": "2029-01-01",
+                      }})
+            jr = r.get_json() or {}
+            rebuilt_sbt = read(os.path.join(api_dir, "template.sbt"))
+            check("API rebuild applies pub_status/hold/phone to sbt",
+                  r.status_code == 200
+                  and "Citation Status:In press" in rebuilt_sbt
+                  and 'reldate str "2029-01-01"' in rebuilt_sbt
+                  and 'phone "13900139000"' in rebuilt_sbt
+                  and "Changed title. doi:10.1128/JVI.99999-26"
+                  in rebuilt_sbt, (r.status_code, jr, rebuilt_sbt[:500]))
+            r = client.get("/package/%s" % pub_id)
+            body = r.get_data(as_text=True)
+            check("package page after rebuild shows In press + new hold",
+                  r.status_code == 200 and "In press" in body
+                  and "hold 到 2029-01-01" in body
+                  and "Changed title" in body, body[:600])
 
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

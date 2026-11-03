@@ -59,7 +59,7 @@
   .editform label { display:block; font-size:12px; color:#3a4650; margin:10px 0 4px;
                     font-weight:600; }
   .editform label .en { color:var(--muted); font-weight:400; }
-  .editform input[type=text], .editform textarea {
+  .editform input[type=text], .editform textarea, .editform select {
     width:100%; padding:7px 9px; border:1px solid var(--line);
     border-radius:7px; background:#fbfcfd; font:inherit; color:var(--ink); }
   .editform input[readonly] { background:#eef2f5; color:#4a5560; }
@@ -135,6 +135,41 @@
         <td><a href="{{ u('package_download', pkg_id=pkg_id, fname=f.name) }}">下载</a></td>
       </tr>
       {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Reference &amp; Release · 发表与公开</h2>
+    {% set sub = manifest.get('submission_fields') or {} %}
+    {% set pub = sub.get('pub_status') or manifest.get('pub_status') or 'unpublished' %}
+    <table>
+      <tr>
+        <th style="width:22%">发表状态 / pub_status</th>
+        <td>
+          {% if pub == 'published' %}<span class="badge ok">Published</span>
+          {% elif pub == 'in_press' %}<span class="badge mid">In press</span>
+          {% else %}<span class="badge mid">Unpublished</span>{% endif %}
+          <span class="mono muted">（{{ pub }}）</span>
+        </td>
+      </tr>
+      <tr><th>引用 / Citation</th><td>{{ manifest.get('citation_line') or sub.get('citation_line') or '—' }}</td></tr>
+      <tr><th>标题 / ref_title</th><td>{{ sub.get('ref_title') or '—' }}</td></tr>
+      <tr><th>期刊 / ref_journal</th><td>{{ sub.get('ref_journal') or '—' }}</td></tr>
+      <tr><th>年份 / ref_year</th><td>{{ sub.get('ref_year') or '—' }}</td></tr>
+      <tr><th>DOI</th><td class="mono">{{ sub.get('doi') or '—' }}</td></tr>
+      <tr>
+        <th>公开时间 / release</th>
+        <td>
+          {% if sub.get('hold_until') or manifest.get('hold_until') %}
+          <span class="badge mid">hold 到 {{ sub.get('hold_until') or manifest.get('hold_until') }}</span>
+          <span class="muted">（延迟公开；NCBI 上限为提交日起 4 年）</span>
+          {% else %}
+          <span class="badge ok">立即公开</span>
+          <span class="muted">（未设置 hold_until；提交后即进入公开流程）</span>
+          {% endif %}
+        </td>
+      </tr>
+      <tr><th>提交人电话 / phone</th><td class="mono">{{ sub.get('submitter_phone') or '—' }}</td></tr>
     </table>
   </div>
 
@@ -235,8 +270,9 @@
   <p class="muted" style="font-size:12px">
     提交入口：
     <a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">NCBI Submission Portal</a>
-    （登录后选 GenBank ▸ BankIt：上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>，对照 <code>bankit_metadata.tsv</code> 粘贴）
-    · 病毒基因组提交说明：<a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener">Genome Submission Guide</a>
+    （登录后选 GenBank ▸ BankIt / SP-GenBank：上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>，对照 <code>bankit_metadata.tsv</code> 粘贴）
+    · 病毒基因组必须走 SP-GenBank/BankIt；Genome (WGS) 工具明确不收病毒：
+    <a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener">about/genome 原文</a>
     · .sqn 也可邮件提交：<a href="mailto:gb-sub@ncbi.nlm.nih.gov?subject=GenBank%20direct%20submission%20{{ pkg_id }}">gb-sub@ncbi.nlm.nih.gov</a>（附 <code>{{ pkg_id }}.sqn</code>）。
     提交前必须替换 <code>template.sbt</code> 里的占位姓名/邮箱/单位。
   </p>

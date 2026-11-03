@@ -25,6 +25,45 @@
              value="{{ file_level.get('affiliation','') }}">
     </div>
     <div>
+      <label>电话 <span class="en">submitter_phone（可选，写入 Contact Phone）</span></label>
+      <input type="text" name="submitter_phone"
+             value="{{ file_level.get('submitter_phone','') }}">
+    </div>
+    <div>
+      <label>发表状态 <span class="en">pub_status</span></label>
+      <select name="pub_status">
+        {% set _ps = file_level.get('pub_status','unpublished') %}
+        <option value="unpublished"{% if _ps == 'unpublished' %} selected{% endif %}>Unpublished / 未发表</option>
+        <option value="in_press"{% if _ps == 'in_press' %} selected{% endif %}>In press / 已接收</option>
+        <option value="published"{% if _ps == 'published' %} selected{% endif %}>Published / 已发表</option>
+      </select>
+    </div>
+    <div>
+      <label>论文标题 <span class="en">ref_title</span></label>
+      <input type="text" name="ref_title"
+             value="{{ file_level.get('ref_title','') }}">
+    </div>
+    <div>
+      <label>期刊 <span class="en">ref_journal</span></label>
+      <input type="text" name="ref_journal"
+             value="{{ file_level.get('ref_journal','') }}">
+    </div>
+    <div>
+      <label>年份 <span class="en">ref_year（4 位，如 2025）</span></label>
+      <input type="text" name="ref_year"
+             value="{{ file_level.get('ref_year','') }}">
+    </div>
+    <div>
+      <label>DOI <span class="en">doi（不含 doi: 前缀）</span></label>
+      <input type="text" name="doi"
+             value="{{ file_level.get('doi','') }}">
+    </div>
+    <div>
+      <label>延迟公开 <span class="en">hold_until（YYYY-MM-DD，≤ 4 年；留空立即公开）</span></label>
+      <input type="text" name="hold_until" placeholder="YYYY-MM-DD"
+             value="{{ file_level.get('hold_until','') }}">
+    </div>
+    <div>
       <label>测序平台 <span class="en">seq_meth</span></label>
       <input type="text" name="seq_meth"
              value="{{ file_level.get('seq_meth','') }}">

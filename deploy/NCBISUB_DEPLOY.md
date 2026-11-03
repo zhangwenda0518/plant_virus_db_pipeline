@@ -344,3 +344,18 @@ nginx -t && systemctl reload nginx
 * `client_max_body_size 50m` 与 orfann 对齐；若提交包需要更大的基因组，调大该值并同步
   `proxy_read_timeout`。
 * 本文件不承诺 `28.ncbi_submission` 的 build 端点名；以该模块 README 为最终契约。
+
+## 6.7 对照 BankIt 流程补齐（2026-11-03）
+
+- Citations：`pub_status`(unpublished|in_press|published) + ref_title/ref_journal/ref_year/doi
+  → sbt Cit-gen 结构块（`journal { name .. }` + `date std { year N }` + title 尾附 doi）。
+  实测 table2asn 1.29.324 拒绝 `Citator-Num/Citator-Text` 与 `HoldUntilDate` 字面量；
+  延迟公开用 Submit-block 的 `reldate str "YYYY-MM-DD"`（上限提交日起 4 年，超限 400）。
+- Contact 电话：`submitter_phone` → Contact-info 外层 `phone "..."`。
+- metagenome 强校验：`source_kind=metagenome` 时 bio_project/bio_sample/sra 缺一 → checklist fail
+  （NCBI 对宏基因组 UViG 要求 reads 入 SRA 并关联 BioProject/BioSample）。
+- needs_new_species checklist 附 BankIt 新分类元提案口径。
+- README.txt How-to-submit 按 BankIt 八步重写（Submitter→Reference→Project→Organism→
+  Molecule→Sequences→Release date→Submit），官方口径：病毒必须走 SP-GenBank/BankIt，
+  Genome(WGS) 工具原文 "Not for viral, phage, or single locus sequences"。
+- 测试 156→190 项（本地+服务器均 190 passed）；产线验证见 pkg_20261103_155647_c0a728。

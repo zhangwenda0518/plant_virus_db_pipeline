@@ -246,6 +246,7 @@ def _common_inputs(data: dict) -> dict:
         "submitter_email": _clean(data.get("submitter_email")),
         "affiliation": _clean(data.get("affiliation")),
         "authors": _authors(data.get("authors")),
+        "submitter_phone": _clean(data.get("submitter_phone")),
     }
 
 
@@ -256,7 +257,10 @@ def _file_level(data: dict) -> dict:
             "samp_taxon_id", "investigation_type", "number_contig",
             "pred_genome_struc", "source_kind", "annotation_provider",
             "annotation_software", "annotation_software_version",
-            "annotation_parameters", "genome_coverage")
+            "annotation_parameters", "genome_coverage",
+            # 发表/引用 + 延迟公开（写 template.sbt 的 file-level 字段）
+            "pub_status", "ref_title", "ref_journal", "ref_year", "doi",
+            "hold_until", "submitter_phone")
     out = {k: _clean(data.get(k)) for k in keys if _clean(data.get(k))}
     # 表单里可能直接叫 sim_search_meth
     if _clean(data.get("sim_search_meth")):
@@ -562,6 +566,10 @@ def api_build():
         "suvtk_status": manifest.get("suvtk_status"),
         "source_kind": manifest.get("source_kind"),
         "cmt_type": manifest.get("cmt_type"),
+        "pub_status": manifest.get("pub_status"),
+        "citation_line": manifest.get("citation_line"),
+        "hold_until": manifest.get("hold_until"),
+        "submitter_phone": manifest.get("submitter_phone"),
         "warnings": manifest["warnings"],
         "counts": manifest["counts"],
         "package_url": u("package_page", pkg_id=manifest["package_id"]),
@@ -725,7 +733,10 @@ def _form_file_level(data: dict) -> dict:
             "feat_pred", "sim_search_meth", "ref_db", "samp_taxon_id",
             "investigation_type", "pred_genome_struc", "annotation_provider",
             "annotation_software", "annotation_software_version",
-            "annotation_parameters", "genome_coverage")
+            "annotation_parameters", "genome_coverage",
+            # 发表状态 / 引用 / DOI / 电话 / 延迟公开
+            "pub_status", "ref_title", "ref_journal", "ref_year", "doi",
+            "submitter_phone", "hold_until")
     out = {k: _clean(data.get(k)) for k in keys if _clean(data.get(k))}
     return out
 
