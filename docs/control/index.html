@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Control &amp; Detection · 防控与检测 · Plant Virus DB</title>
+<style>
+:root{--ink:#1a2b3c;--muted:#5d6b7a;--line:#e2eaf1;--blue:#1f6fa9;--teal:#0f766e;--bg:#f4f6f8;--card:#fff;--amber:#b45309;--gray:#94a3b8;--green:#15803d;--violet:#6d28d9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.top{background:linear-gradient(135deg,#0f3d5c,#1f6fa9);color:#fff;padding:20px 28px}
+.top .wrap{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.top h1{margin:0;font-size:21px;letter-spacing:.3px}
+.top p{margin:3px 0 0;font-size:12.5px;color:rgba(255,255,255,.84)}
+.top .back{margin-left:auto;font-size:12.5px;color:#fff;background:rgba(255,255,255,.16);padding:7px 12px;border-radius:8px}
+.top .back:hover{background:rgba(255,255,255,.26);text-decoration:none}
+main{max-width:1400px;margin:0 auto;padding:18px 22px 60px}
+.intro{background:#eef7fb;border:1px solid #cfe4f0;border-left:5px solid #1f6fa9;border-radius:10px;padding:12px 15px;margin:0 0 14px;color:#17405a;font-size:12.9px;line-height:1.65}
+.intro b{color:#0f3d5c}
+.intro .zh{margin-top:5px;font-size:12.4px;color:#285874}
+.intro .legend{margin-top:7px;font-size:11.7px;color:#3d5b70;border-top:1px dashed #c7deea;padding-top:6px;line-height:1.9}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.kpi b{display:block;font-size:22px;color:#134e6f;line-height:1.15}
+.kpi span{font-size:11.5px;color:var(--muted);line-height:1.45;display:block}
+.kpi em{font-style:normal;color:#b45309;font-size:10.8px}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:9px;margin-bottom:14px}
+.catcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;transition:.12s;position:relative}
+.catcard:hover{border-color:#b9d4e6;box-shadow:0 4px 12px rgba(16,40,60,.08)}
+.catcard:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.catcard.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset;background:#f6fbff}
+.catcard.zero{background:#f8fafb;color:#93a4b3;border-style:dashed}
+.catcard .ch{display:flex;align-items:baseline;gap:6px}
+.catcard .ch b{font-size:13px;color:#134e6f;line-height:1.35}
+.catcard.zero .ch b{color:#8b9aa8}
+.catcard .ch span{font-size:11px;color:var(--muted)}
+.catcard .cn{font-size:21px;font-weight:700;color:#0f3d5c;margin-top:3px;line-height:1.1}
+.catcard.zero .cn{color:#a9b6c2}
+.catcard .cm{font-size:10.8px;color:var(--muted);margin-top:2px}
+.catcard .cm .lv{display:inline-block;border-radius:7px;padding:0 6px;font-size:10px;font-weight:600}
+.lv.none{background:#eef1f4;color:#6b7a88}
+.lv.design_only{background:#f3e8ff;color:#6d28d9}
+.lv.literature_fragment{background:#fdf1e3;color:#b45309}
+.lv.literature_keyword{background:#fef3c7;color:#92400e}
+.lv.review_text{background:#e8f3f8;color:#1f6fa9}
+.lv.datasheet_quote{background:#e7f6ee;color:#15803d}
+.lv.official_status{background:#dcfce7;color:#166534}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.toolbar input[type=search]{flex:1 1 300px;min-width:210px;border:1px solid #cbd8e3;border-radius:8px;padding:9px 11px;font-size:14px;outline:none}
+.toolbar input[type=search]:focus{border-color:var(--blue)}
+.toolbar select{border:1px solid #cbd8e3;border-radius:8px;padding:9px 10px;font-size:13px;background:#fff;max-width:260px}
+.toolbar .reset{border:1px solid #cbd8e3;background:#fff;color:#48606f;border-radius:8px;padding:8px 12px;font-size:12.5px;cursor:pointer}
+.toolbar .reset:hover{border-color:var(--blue);color:var(--blue)}
+.note{font-size:11.5px;color:var(--muted);margin:0 0 12px;line-height:1.65}
+.note b{color:#3d4f5c}
+.note .warn{color:#b45309}
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th,td{padding:8px 10px;border-bottom:1px solid #eef3f7;text-align:left;white-space:nowrap}
+th{background:#f8fbfd;color:#48606f;font-weight:600;position:sticky;top:0;z-index:1}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f2f8fc}
+td.id{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.6px;color:#48606f}
+td.name{font-weight:600;color:#134e6f;white-space:normal;min-width:190px;max-width:300px}
+td.wrapcell{white-space:normal;line-height:1.5;min-width:240px;max-width:480px;color:#3d4f5c}
+.pill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:9px;background:#e8f3f8;color:#1f6fa9;white-space:nowrap}
+.pill.ds{background:#e7f6ee;color:#15803d}
+.pill.dpv{background:#e8f3f8;color:#155e75}
+.pill.design{background:#f3e8ff;color:#6d28d9}
+.pill.kw{background:#fef3c7;color:#92400e}
+.pill.ost{background:#dcfce7;color:#166534}
+.pill.n{background:#eef1f4;color:#6b7a88}
+.chip{display:inline-block;font-size:10.5px;border-radius:8px;padding:1px 7px;margin:1px 3px 1px 0;white-space:nowrap;background:#f2f7fb;border:1px solid #dceaf3;color:#1f6fa9}
+.muted{color:#93a4b3}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;font-size:12.5px;color:var(--muted)}
+.pager button{border:1px solid #cbd8e3;background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer;font-size:12.5px}
+.pager button:disabled{opacity:.45;cursor:default}
+.drawer{position:fixed;inset:0;background:rgba(10,25,40,.42);display:none;z-index:80}
+.drawer.on{display:block}
+.panel{position:absolute;right:0;top:0;bottom:0;width:min(780px,96vw);background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.2);overflow:auto;padding:20px 24px 60px}
+.panel h2{margin:0 0 3px;font-size:20px;color:#134e6f;padding-right:32px;line-height:1.35}
+.panel .sub{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.caveat{background:#fff8e1;border:1px solid #f3d48a;border-left:4px solid #d97706;color:#7c4a03;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.55;margin:0 0 12px}
+.caveat.ds{background:#eefaf2;border-color:#bfe7cd;border-left-color:#15803d;color:#14532d}
+.close{position:absolute;right:16px;top:14px;border:0;background:#eef4f8;border-radius:50%;width:30px;height:30px;font-size:17px;cursor:pointer;color:#48606f}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;margin-bottom:4px}
+.prop{background:#f8fbfd;border:1px solid #eef3f7;border-radius:8px;padding:7px 9px}
+.prop b{display:block;font-size:13.5px;color:#134e6f;word-break:break-word}.prop span{font-size:10.5px;color:var(--muted)}
+h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid var(--line);padding-bottom:5px}
+.quote{background:#fbfdfe;border:1px solid #e8f0f5;border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.7;color:#2f4456;white-space:pre-wrap}
+.note-box{background:#f8fbfd;border:1px solid #eef3f7;border-radius:9px;padding:9px 11px;font-size:12.3px;line-height:1.65;color:#425a6c}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
+.empty.errtxt{color:#b91c1c}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a2b3c;color:#fff;border-radius:8px;padding:8px 14px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:120}
+.toast.on{opacity:.94}
+@media(max-width:700px){.panel{padding:18px 16px 50px}td.name{max-width:220px}td.wrapcell{max-width:260px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div><h1>Control &amp; Detection <span style="font-weight:400;opacity:.78">· 防控与检测</span></h1>
+  <p>Management measures and detection methods linked to plant viruses. · 植物病毒的管理措施与检测方法。</p></div>
+  <a class="back" href="/">← Platform home</a>
+</div></div>
+
+<main>
+  <div class="intro" id="intro">
+    <div><b>Layer positioning · 层定位：</b>the control/detection layer lists <b>management measures</b> (quarantine, certification, inspection, sampling, pathway risk control) and <b>detection methods</b> (PCR/RT-PCR, ELISA, serology, sequencing, visual inspection, vector control). It is <b>not</b> a drug or antiviral-treatment database. · 本层收录<b>管理措施</b>（检疫、认证、检验、取样、途径风险控制）与<b>检测方法</b>（PCR/RT-PCR、ELISA、血清学、测序、目视检查、媒介控制），<b>不是</b>药物或抗病毒治疗数据库。</div>
+    <div class="zh"><b>Data sources · 数据源：</b>primer design layer (<code>docs/data/primers</code>) · DPV review prose · EPPO datasheet · literature title/abstract keywords. · 设计层引物、DPV 综述、EPPO 官方 datasheet、文献关键词。</div>
+    <div class="legend"><b>Evidence legend · 证据分级：</b>
+      <span class="pill ds">EPPO datasheet</span><code>datasheet_quote</code> = verbatim sentence from the EPPO official datasheet · EPPO 官方 datasheet 原文句；
+      <span class="pill ost">EPPO status</span><code>official_status</code> = EPPO official regulatory status · EPPO 官方检疫状态；
+      <span class="pill design">Design</span><code>in_silico_design</code> = primer/probe design layer, <b>not</b> wet-lab validated · 引物设计层（非湿实验验证）。
+      <span class="pill dpv">DPV</span><code>review_text</code> = DPV descriptive prose; <span class="pill kw">Keyword</span><code>keyword</code> = method token in a paper title/abstract.</div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="catgrid" id="catgrid" aria-label="12 control categories"></div>
+
+  <div class="toolbar">
+    <select id="cat" aria-label="Category filter"><option value="">All categories · 全部类别</option></select>
+    <input id="q" type="search" placeholder="Search action text or virus… · 搜索措施原文或病毒">
+    <select id="evidence" aria-label="Evidence filter">
+      <option value="">All evidence · 全部证据</option>
+      <option value="official_status">EPPO official status · 官方检疫状态</option>
+      <option value="datasheet_quote">EPPO datasheet quote · datasheet 原文</option>
+      <option value="sentence_quote">Datasheet sentence quote · 句子级引用</option>
+      <option value="review_text">DPV review text · DPV 综述</option>
+      <option value="in_silico_design">Primer design (in silico) · 引物设计</option>
+      <option value="keyword">Literature keyword · 文献关键词</option>
+    </select>
+    <button class="reset" id="reset" type="button">Reset · 重置</button>
+  </div>
+  <p class="note" id="note">Loading control index… · 正在加载防控/检测索引…</p>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th>ID</th>
+        <th>Virus · 病毒</th>
+        <th>EPPO</th>
+        <th>Category · 类别</th>
+        <th>Method · 方法</th>
+        <th>Evidence sentence · 证据原文</th>
+        <th>Source · 来源</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="empty">Loading… · 加载中…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="pager"><span id="pinfo"></span><span><button id="prev" type="button">Prev · 上一页</button> <button id="next" type="button">Next · 下一页</button></span></div>
+</main>
+
+<div class="drawer" id="drawer"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const PAGE = 50;
+const DATA_FILES = [
+  ['/data/control_index_v2.json', 'docs/data/control_index_v2.json'],
+  ['/data/control_index.json', 'docs/data/control_index.json']
+];
+const CATS = [
+  ['quarantine', 'Quarantine', '检疫'],
+  ['certification', 'Certification', '认证'],
+  ['inspection', 'Inspection', '检验'],
+  ['diagnostic_protocol', 'Diagnostic protocol', '诊断协议'],
+  ['pcr_rt_pcr', 'PCR / RT-PCR', 'PCR/RT-PCR'],
+  ['elisa', 'ELISA', 'ELISA'],
+  ['serology', 'Serology', '血清学'],
+  ['visual_inspection', 'Visual inspection', '目视检查'],
+  ['sampling', 'Sampling', '取样'],
+  ['sequencing', 'Sequencing', '测序'],
+  ['vector_control', 'Vector control', '媒介控制'],
+  ['pathway_risk_control', 'Pathway risk control', '途径风险控制']
+];
+const CAT_LABEL = Object.fromEntries(CATS.map(([k, en, zh]) => [k, {en, zh}]));
+const LEVEL_ORDER = ['none', 'design_only', 'literature_fragment', 'literature_keyword', 'review_text', 'datasheet_quote', 'official_status'];
+let DOC = null, DATA = [], VIEW = [], STATS = {}, VOCAB = {}, SOURCE_FILE = '', DATASHEET = {};
+let page = 1, openId = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US');
+const trunc = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n).replace(/\s+$/, '') + '…' : s; };
+const low = s => String(s == null ? '' : s).toLowerCase();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function showToast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+function categoryLabel(key){
+  return (CAT_LABEL[key] && CAT_LABEL[key].en) || key || '—';
+}
+function categoryZh(key){
+  return (CAT_LABEL[key] && CAT_LABEL[key].zh) || '';
+}
+function levelClass(level){
+  return level && LEVEL_ORDER.includes(level) ? level : 'none';
+}
+function levelLabel(level){
+  const labels = {
+    none: 'none', design_only: 'design_only', literature_fragment: 'literature_fragment',
+    literature_keyword: 'literature_keyword', review_text: 'review_text',
+    datasheet_quote: 'datasheet_quote', official_status: 'official_status'
+  };
+  return labels[level] || level || 'none';
+}
+
+function sourceInfo(r){
+  const cls = low(r.evidence_class), conf = low(r.confidence);
+  if (cls === 'official_status' || conf === 'official_status') return {label: 'EPPO status', cls: 'ost'};
+  if (cls === 'datasheet_quote') return {label: 'EPPO datasheet', cls: 'ds'};
+  if (cls === 'in_silico_design') return {label: 'Design', cls: 'design'};
+  if (cls === 'review_text_keyword') return {label: 'DPV', cls: 'dpv'};
+  if (cls === 'literature_title_keyword' || cls === 'literature_fragment') return {label: 'Keyword', cls: 'kw'};
+  if (conf === 'review_text') return {label: 'DPV', cls: 'dpv'};
+  return {label: cls || '—', cls: 'n'};
+}
+
+function evidenceMatch(r, wanted){
+  if (!wanted) return true;
+  const cls = low(r.evidence_class), conf = low(r.confidence);
+  const hit = new Set();
+  if (cls === 'official_status' || conf === 'official_status') hit.add('official_status');
+  if (conf === 'sentence_quote') hit.add('sentence_quote');
+  if (cls === 'datasheet_quote') hit.add('datasheet_quote');
+  if (conf === 'review_text') hit.add('review_text');
+  if (cls === 'in_silico_design') hit.add('in_silico_design');
+  if (cls === 'literature_title_keyword' || cls === 'literature_fragment') hit.add('keyword');
+  return hit.has(wanted);
+}
+
+async function loadJSON(){
+  let lastErr = null;
+  for (const [url, label] of DATA_FILES){
+    try {
+      const res = await fetch(url, {cache: 'no-store'});
+      if (!res.ok) { lastErr = new Error(label + ' → HTTP ' + res.status); continue; }
+      const doc = await res.json();
+      if (!doc || !Array.isArray(doc.records)) { lastErr = new Error(label + ' → no records array'); continue; }
+      SOURCE_FILE = label;
+      return doc;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('no control data file');
+}
+
+function computeStats(){
+  const byCat = {};
+  CATS.forEach(([k]) => { byCat[k] = {key: k, records: 0, viruses: new Set(), datasheet_records: 0,
+    coverage_level: 'none', evidence_classes: new Set()}; });
+  DATA.forEach(r => {
+    const c = byCat[r.method_category];
+    if (!c) return;
+    c.records += 1;
+    if (r.virus) c.viruses.add(r.virus);
+    if (low(r.evidence_class) === 'datasheet_quote' || low(r.evidence_class) === 'official_status' || low(r.confidence) === 'official_status') c.datasheet_records += 1;
+    c.evidence_classes.add(r.evidence_class);
+    const cls = low(r.evidence_class), conf = low(r.confidence);
+    let lv = 'none';
+    if (cls === 'official_status' || conf === 'official_status') lv = 'official_status';
+    else if (cls === 'datasheet_quote') lv = 'datasheet_quote';
+    else if (conf === 'review_text') lv = 'review_text';
+    else if (conf === 'keyword_match') lv = 'literature_keyword';
+    else if (conf === 'fragment') lv = 'literature_fragment';
+    else if (conf === 'design_only') lv = 'design_only';
+    if (LEVEL_ORDER.indexOf(lv) > LEVEL_ORDER.indexOf(c.coverage_level)) c.coverage_level = lv;
+  });
+  const vocab = {};
+  CATS.forEach(([k]) => {
+    const c = byCat[k];
+    vocab[k] = {key: k, records: c.records, viruses: c.viruses.size,
+      datasheet_records: c.datasheet_records, coverage_level: c.coverage_level,
+      evidence_classes: [...c.evidence_classes].filter(Boolean).sort()};
+  });
+  return vocab;
+}
+
+function renderKpis(){
+  const covered = CATS.filter(([k]) => (VOCAB[k] || {}).records > 0).length;
+  const viruses = new Set(DATA.map(r => r.virus).filter(Boolean)).size;
+  const dsRecords = Number(STATS.datasheet_records || 0);
+  const status = DATASHEET.status || STATS.datasheet_file_status || 'missing';
+  const dsSub = dsRecords > 0
+    ? 'EPPO datasheet records · datasheet 记录'
+    : 'EPPO datasheet records · datasheet 记录<br><em>source file not produced · 来源文件未产出</em>';
+  $('#kpis').innerHTML = [
+    `<div class="kpi"><b>${covered} / 12</b><span>Categories covered · 有记录类别覆盖率</span></div>`,
+    `<div class="kpi"><b>${fmt(DATA.length)}</b><span>Total records · 总记录</span></div>`,
+    `<div class="kpi"><b>${fmt(viruses)}</b><span>Viruses covered · 病毒覆盖</span></div>`,
+    `<div class="kpi" id="kpi-datasheet"><b>${fmt(dsRecords)}</b><span>${dsSub}</span></div>`
+  ].join('');
+  const dsStatus = status === 'merged' ? 'merged' : status;
+  $('#note').innerHTML = `Source · 数据源：<b>${esc(SOURCE_FILE)}</b> · generated ${esc(DOC.generated || '—')} · ` +
+    `datasheet status: <b class="${dsStatus === 'merged' ? '' : 'warn'}">${esc(dsStatus)}</b>` +
+    (dsStatus === 'merged' ? '' : ' <span class="warn">(EPPO datasheet extraction not produced; counts are 0 · 来源文件未产出，计数为 0)</span>') +
+    ` · showing <b id="shown">0</b> filtered records · 当前筛选记录数`;
+}
+
+function renderCards(){
+  const grid = $('#catgrid');
+  grid.innerHTML = CATS.map(([k, en, zh]) => {
+    const v = VOCAB[k] || {records: 0, viruses: 0, coverage_level: 'none', datasheet_records: 0};
+    const zero = !v.records;
+    return `<div class="catcard${zero ? ' zero' : ''}" data-cat="${esc(k)}" role="button" tabindex="0" aria-pressed="false" title="${esc(en)} · ${esc(zh)} — click to filter · 点击筛选">
+      <div class="ch"><b>${esc(en)}</b><span>${esc(zh)}</span></div>
+      <div class="cn">${fmt(v.records)}</div>
+      <div class="cm">records · viruses ${fmt(v.viruses)} · <span class="lv ${esc(levelClass(v.coverage_level))}">${esc(levelLabel(v.coverage_level))}</span></div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('.catcard').forEach(el => {
+    const activate = () => { $('#cat').value = el.dataset.cat; applyFilters(true); };
+    el.addEventListener('click', activate);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); } });
+  });
+}
+
+function fillFilters(){
+  const sel = $('#cat');
+  CATS.forEach(([k, en, zh]) => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = `${en} · ${zh}`;
+    sel.appendChild(o);
+  });
+}
+
+function currentView(){
+  const cat = $('#cat').value;
+  const q = low($('#q').value.trim());
+  const ev = $('#evidence').value;
+  return DATA.filter(r => {
+    if (cat && r.method_category !== cat) return false;
+    if (ev && !evidenceMatch(r, ev)) return false;
+    if (q){
+      const hay = (low(r.action_text) + ' ' + low(r.virus) + ' ' + low(r.method_label));
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function applyFilters(resetPage){
+  VIEW = currentView();
+  if (resetPage) page = 1;
+  const pages = Math.max(1, Math.ceil(VIEW.length / PAGE));
+  if (page > pages) page = pages;
+  renderTable();
+  syncCards();
+}
+
+function syncCards(){
+  const cat = $('#cat').value;
+  document.querySelectorAll('.catcard').forEach(el => {
+    const on = el.dataset.cat === cat;
+    el.classList.toggle('on', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function renderTable(){
+  const body = $('#rows');
+  const shown = $('#shown');
+  if (shown) shown.textContent = fmt(VIEW.length);
+  if (!VIEW.length){
+    body.innerHTML = `<tr><td colspan="7" class="empty">No records match the current filters. · 当前筛选没有匹配记录。<br>
+      Try clearing the search box, choosing another category, or resetting all filters. · 可清空搜索、切换类别或点击重置。</td></tr>`;
+    $('#pinfo').textContent = '0 records · 0 条记录';
+    $('#prev').disabled = true; $('#next').disabled = true;
+    return;
+  }
+  const start = (page - 1) * PAGE;
+  const rows = VIEW.slice(start, start + PAGE);
+  body.innerHTML = rows.map(r => {
+    const src = sourceInfo(r);
+    const cat = categoryLabel(r.method_category);
+    const eppo = r.eppo_code
+      ? `<a class="chip" href="https://gd.eppo.int/taxon/${encodeURIComponent(r.eppo_code)}" target="_blank" rel="noopener" title="EPPO taxon page">${esc(r.eppo_code)}</a>`
+      : '<span class="muted">—</span>';
+    return `<tr data-id="${esc(r.record_id)}">
+      <td class="id">${esc(r.record_id)}</td>
+      <td class="name">${esc(r.virus)}</td>
+      <td>${eppo}</td>
+      <td>${esc(cat)}<div class="muted" style="font-size:10.5px">${esc(categoryZh(r.method_category))}</div></td>
+      <td>${esc(trunc(r.method_label, 46))}</td>
+      <td class="wrapcell">${esc(trunc(r.action_text, 150))}</td>
+      <td><span class="pill ${src.cls}">${esc(src.label)}</span></td>
+    </tr>`;
+  }).join('');
+  body.querySelectorAll('tr[data-id]').forEach(tr => {
+    tr.addEventListener('click', e => {
+      if (e.target.closest('a')) return;
+      openRecord(tr.dataset.id, false);
+    });
+  });
+  const pages = Math.max(1, Math.ceil(VIEW.length / PAGE));
+  $('#pinfo').textContent = `Page ${page} / ${pages} · ${fmt(start + 1)}–${fmt(Math.min(start + PAGE, VIEW.length))} of ${fmt(VIEW.length)} · 第 ${page}/${pages} 页`;
+  $('#prev').disabled = page <= 1;
+  $('#next').disabled = page >= pages;
+}
+
+function prop(label, value){
+  return `<div class="prop"><b>${esc(value == null || value === '' ? '—' : value)}</b><span>${esc(label)}</span></div>`;
+}
+
+function openRecord(id, fromHash){
+  const rec = DATA.find(r => r.record_id === id);
+  if (!rec){
+    showToast('Record not found · 未找到记录: ' + id);
+    return;
+  }
+  openId = id;
+  const src = sourceInfo(rec);
+  const cat = categoryLabel(rec.method_category);
+  const catZh = categoryZh(rec.method_category);
+  const cls = low(rec.evidence_class), conf = low(rec.confidence);
+  let caveat = '';
+  if (cls === 'official_status' || conf === 'official_status'){
+    caveat = `<div class="caveat ds">EPPO official regulatory status (<code>official_status</code>), the highest evidence tier in this layer. · EPPO 官方检疫/监管状态，本层最高证据级别。</div>`;
+  } else if (cls === 'in_silico_design'){
+    caveat = `<div class="caveat">Design-level only: these primers/probes exist as designed sequences, not as a wet-lab validated or EPPO-adopted diagnostic protocol. · 仅为设计层序列，非湿实验验证，也非 EPPO 采纳的诊断协议。</div>`;
+  } else if (cls === 'datasheet_quote' || conf === 'sentence_quote'){
+    caveat = `<div class="caveat ds">Verbatim sentence from the EPPO official datasheet (<code>datasheet_quote</code>). It documents what the datasheet says; it is not a validated protocol or an efficacy claim. · EPPO 官方 datasheet 原文句，仅说明 datasheet 的表述，不等于已验证协议或防效结论。</div>`;
+  } else if (cls === 'review_text_keyword'){
+    caveat = `<div class="caveat">DPV descriptive prose (<code>review_text</code>): the assay is mentioned in a review paragraph; no protocol or performance claim is implied. · DPV 综述描述句，未隐含具体协议或性能数据。</div>`;
+  } else if (cls === 'literature_title_keyword' || cls === 'literature_fragment'){
+    caveat = `<div class="caveat">Literature keyword evidence: the method token was extracted from a title/abstract or fragment and may not describe the assay actually run. · 文献关键词证据，方法词从标题/摘要或片段抽取，未必是实际执行的检测。</div>`;
+  }
+  const url = rec.url && /^https?:\/\//i.test(rec.url)
+    ? `<a href="${esc(rec.url)}" target="_blank" rel="noopener">${esc(rec.url)}</a>`
+    : '<span class="muted">— (no external link · 无外链)</span>';
+  const eppo = rec.eppo_code
+    ? `<a href="https://gd.eppo.int/taxon/${encodeURIComponent(rec.eppo_code)}" target="_blank" rel="noopener">${esc(rec.eppo_code)}</a>`
+    : '—';
+  $('#panel').innerHTML = `
+    <button class="close" id="closeBtn" type="button" aria-label="Close">×</button>
+    <h2>${esc(rec.virus)}</h2>
+    <div class="sub"><b>${esc(rec.record_id)}</b> · ${esc(cat)} · ${esc(catZh)} · <span class="pill ${src.cls}">${esc(src.label)}</span></div>
+    ${caveat}
+    <div class="props">
+      ${prop('Category · 类别', cat)}
+      ${prop('Method · 方法', rec.method_label)}
+      ${prop('EPPO code', rec.eppo_code || '—')}
+      ${prop('Evidence class', rec.evidence_class)}
+      ${prop('Confidence', rec.confidence)}
+      ${prop('n_evidence', rec.n_evidence)}
+      ${rec.quote_section ? prop('Datasheet section', rec.quote_section) : ''}
+    </div>
+    <h3 class="sec">Evidence sentence · 证据原文</h3>
+    <div class="quote">${esc(rec.action_text || '—')}</div>
+    <h3 class="sec">Evidence note · 证据说明</h3>
+    <div class="note-box">${esc(rec.evidence_note || '—')}</div>
+    <h3 class="sec">Source · 来源</h3>
+    <div class="note-box">Reference: <b>${esc(rec.reference || '—')}</b><br>
+      URL: ${url}<br>
+      EPPO taxon: ${eppo}
+      ${rec.quote_section ? '<br>Datasheet section: ' + esc(rec.quote_section) : ''}
+    </div>`;
+  $('#drawer').classList.add('on');
+  $('#closeBtn').addEventListener('click', closeDetail);
+  if (!fromHash){
+    const hash = '#record=' + encodeURIComponent(rec.record_id);
+    if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+  }
+}
+
+function closeDetail(){
+  $('#drawer').classList.remove('on');
+  openId = null;
+  if (location.hash.indexOf('#record=') === 0){
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+}
+
+function openFromHash(){
+  const m = location.hash.match(/^#record=([^&]+)/);
+  if (!m) return false;
+  let id;
+  try { id = decodeURIComponent(m[1]); } catch (e) { id = m[1]; }
+  const rec = DATA.find(r => r.record_id === id);
+  if (!rec){ showToast('Deep link: record not found · 深链记录不存在: ' + id); return false; }
+  // make sure the table behind the drawer contains the record on its page
+  let visible = VIEW.some(r => r.record_id === id);
+  if (!visible){
+    $('#cat').value = ''; $('#q').value = ''; $('#evidence').value = '';
+    VIEW = currentView();
+    syncCards();
+  }
+  const idx = VIEW.findIndex(r => r.record_id === id);
+  if (idx >= 0){
+    page = Math.floor(idx / PAGE) + 1;
+    renderTable();
+  }
+  openRecord(id, true);
+  return true;
+}
+
+function bindEvents(){
+  let timer = null;
+  $('#q').addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => applyFilters(true), 160);
+  });
+  $('#cat').addEventListener('change', () => applyFilters(true));
+  $('#evidence').addEventListener('change', () => applyFilters(true));
+  $('#reset').addEventListener('click', () => {
+    $('#cat').value = ''; $('#q').value = ''; $('#evidence').value = '';
+    applyFilters(true);
+  });
+  $('#prev').addEventListener('click', () => { if (page > 1){ page -= 1; renderTable(); } });
+  $('#next').addEventListener('click', () => {
+    const pages = Math.max(1, Math.ceil(VIEW.length / PAGE));
+    if (page < pages){ page += 1; renderTable(); }
+  });
+  $('#drawer').addEventListener('click', e => { if (e.target.id === 'drawer') closeDetail(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#drawer').classList.contains('on')) { e.preventDefault(); closeDetail(); }
+  });
+  window.addEventListener('hashchange', () => {
+    if (location.hash.indexOf('#record=') === 0) openFromHash();
+    else if ($('#drawer').classList.contains('on')) { $('#drawer').classList.remove('on'); openId = null; }
+  });
+}
+
+function failed(err){
+  const msg = err && err.message ? err.message : String(err);
+  $('#rows').innerHTML = `<tr><td colspan="7" class="empty errtxt">Could not load the control index. · 无法加载防控/检测数据。<br>
+    Tried ${esc(DATA_FILES.map(x => x[0]).join(' , '))}.<br><span class="muted">${esc(msg)}</span><br>
+    Open the site root (docs/) over HTTP so /data/control_index_v2.json is reachable. · 请通过 HTTP 从 docs 根目录访问。</td></tr>`;
+  $('#note').innerHTML = '<span class="warn">Data unavailable · 数据不可用</span> — ' + esc(msg);
+  $('#kpis').innerHTML = '';
+  $('#catgrid').innerHTML = '';
+  $('#pinfo').textContent = '';
+}
+
+(async function init(){
+  bindEvents();
+  try {
+    DOC = await loadJSON();
+    DATA = (DOC.records || []).slice().sort((a, b) => String(a.record_id).localeCompare(String(b.record_id)));
+    STATS = DOC.stats || {};
+    DATASHEET = (DOC.datasheet_merge || {});
+    if (!DATASHEET.status) DATASHEET.status = STATS.datasheet_file_status || 'missing';
+    VOCAB = computeStats();
+    // Prefer persisted vocabulary coverage levels when present (same rank rules).
+    (DOC.vocabulary || []).forEach(v => {
+      if (v && VOCAB[v.key]){
+        if (typeof v.records === 'number') VOCAB[v.key].records = v.records;
+        if (typeof v.viruses === 'number') VOCAB[v.key].viruses = v.viruses;
+        if (typeof v.datasheet_records === 'number') VOCAB[v.key].datasheet_records = v.datasheet_records;
+        if (v.coverage_level) VOCAB[v.key].coverage_level = v.coverage_level;
+      }
+    });
+    fillFilters();
+    renderKpis();
+    renderCards();
+    applyFilters(true);
+    if (!openFromHash() && location.hash.indexOf('#record=') === 0){
+      // handled by toast inside openFromHash
+    }
+  } catch (err) {
+    failed(err);
+  }
+})();
+</script>
+</body>
+</html>
