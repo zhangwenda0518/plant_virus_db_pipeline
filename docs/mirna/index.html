@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>miRNA Targets · miRNA 靶标 · Plant Virus DB</title>
+<style>
+:root{--ink:#1a2b3c;--muted:#5d6b7a;--line:#e2eaf1;--blue:#1f6fa9;--teal:#0f766e;--bg:#f4f6f8;--card:#fff;--amber:#b45309;--gray:#94a3b8;--green:#15803d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.top{background:linear-gradient(135deg,#0f3d5c,#1f6fa9);color:#fff;padding:20px 28px}
+.top .wrap{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.top h1{margin:0;font-size:21px;letter-spacing:.3px}
+.top p{margin:3px 0 0;font-size:12.5px;color:rgba(255,255,255,.84)}
+.top .back{margin-left:auto;font-size:12.5px;color:#fff;background:rgba(255,255,255,.16);padding:7px 12px;border-radius:8px}
+.top .back:hover{background:rgba(255,255,255,.26);text-decoration:none}
+main{max-width:1400px;margin:0 auto;padding:18px 22px 60px}
+.intro{background:#eef7fb;border:1px solid #cfe4f0;border-left:5px solid #1f6fa9;border-radius:10px;padding:12px 15px;margin:0 0 14px;color:#17405a;font-size:12.9px;line-height:1.65}
+.intro b{color:#0f3d5c}
+.intro .zh{margin-top:5px;font-size:12.4px;color:#285874}
+.intro .legend{margin-top:7px;font-size:11.7px;color:#3d5b70;border-top:1px dashed #c7deea;padding-top:6px;line-height:1.9}
+.intro code,.note code{background:rgba(31,111,169,.09);padding:0 4px;border-radius:4px;font-size:11.8px}
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.tabbtn{border:1px solid #cbd8e3;background:#fff;color:#48606f;border-radius:9px;padding:8px 15px;font-size:13px;cursor:pointer;font-family:inherit}
+.tabbtn:hover{border-color:var(--blue);color:var(--blue)}
+.tabbtn.on{background:#1f6fa9;border-color:#1f6fa9;color:#fff;font-weight:600}
+section[hidden]{display:none!important}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.kpi b{display:block;font-size:22px;color:#134e6f;line-height:1.15}
+.kpi span{font-size:11.5px;color:var(--muted);line-height:1.45;display:block}
+.kpi em{font-style:normal;color:#b45309;font-size:10.8px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.toolbar input[type=search]{flex:1 1 300px;min-width:210px;border:1px solid #cbd8e3;border-radius:8px;padding:9px 11px;font-size:14px;outline:none}
+.toolbar input[type=search]:focus{border-color:var(--blue)}
+.toolbar select{border:1px solid #cbd8e3;border-radius:8px;padding:9px 10px;font-size:13px;background:#fff;max-width:270px}
+.toolbar select:disabled,.toolbar input:disabled{background:#f1f4f6;color:#93a4b3;cursor:not-allowed}
+.toolbar .reset{border:1px solid #cbd8e3;background:#fff;color:#48606f;border-radius:8px;padding:8px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.toolbar .reset:hover{border-color:var(--blue);color:var(--blue)}
+.note{font-size:11.5px;color:var(--muted);margin:0 0 12px;line-height:1.65}
+.note b{color:#3d4f5c}
+.note .warn{color:#b45309}
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th,td{padding:8px 10px;border-bottom:1px solid #eef3f7;text-align:left;white-space:nowrap}
+th{background:#f8fbfd;color:#48606f;font-weight:600;position:sticky;top:0;z-index:1}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f2f8fc}
+#crows tr{cursor:default}
+tbody tr.looprow{background:#fffaf0}tbody tr.looprow:hover{background:#fff4e0}
+td.id{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.6px;color:#48606f}
+td.name{font-weight:600;color:#134e6f;white-space:normal;min-width:170px;max-width:280px}
+td.wrapcell{white-space:normal;line-height:1.5;min-width:170px;max-width:420px;color:#3d4f5c}
+td.num{font-variant-numeric:tabular-nums}
+.sub{font-size:10.8px;color:var(--muted);font-weight:400;line-height:1.4}
+.pill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:9px;background:#e8f3f8;color:#1f6fa9;white-space:nowrap}
+.pill.g{background:#e7f6ee;color:#0f766e}
+.pill.a{background:#fdf1e3;color:#b45309}
+.pill.r{background:#fde8e8;color:#b91c1c}
+.pill.s{background:#eef2ff;color:#4338ca}
+.pill.n{background:#eef1f4;color:#6b7a88}
+.pill.pv{background:#f0fdfa;color:#0f766e;border:1px solid #b7e4d8}
+.pill.loop{background:#fef3c7;color:#92400e;border:1px solid #f3d48a}
+.chip{display:inline-block;font-size:10.5px;border-radius:8px;padding:1px 7px;margin:1px 3px 1px 0;white-space:nowrap;background:#f2f7fb;border:1px solid #dceaf3;color:#1f6fa9}
+.muted{color:#93a4b3}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;font-size:12.5px;color:var(--muted)}
+.pager button{border:1px solid #cbd8e3;background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.pager button:disabled{opacity:.45;cursor:default}
+.drawer{position:fixed;inset:0;background:rgba(10,25,40,.42);display:none;z-index:80}
+.drawer.on{display:block}
+.panel{position:absolute;right:0;top:0;bottom:0;width:min(780px,96vw);background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.2);overflow:auto;padding:20px 24px 60px}
+.panel h2{margin:0 0 3px;font-size:20px;color:#134e6f;padding-right:32px;line-height:1.35}
+.panel .sub2{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.caveat{background:#fff8e1;border:1px solid #f3d48a;border-left:4px solid #d97706;color:#7c4a03;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.55;margin:0 0 12px}
+.close{position:absolute;right:16px;top:14px;border:0;background:#eef4f8;border-radius:50%;width:30px;height:30px;font-size:17px;cursor:pointer;color:#48606f}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;margin-bottom:4px}
+.prop{background:#f8fbfd;border:1px solid #eef3f7;border-radius:8px;padding:7px 9px}
+.prop b{display:block;font-size:13.5px;color:#134e6f;word-break:break-word}.prop span{font-size:10.5px;color:var(--muted)}
+h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid var(--line);padding-bottom:5px}
+.seq{background:#fbfdfe;border:1px solid #e8f0f5;border-radius:9px;padding:9px 11px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.7;color:#2f4456;word-break:break-all}
+.note-box{background:#f8fbfd;border:1px solid #eef3f7;border-radius:9px;padding:9px 11px;font-size:12.3px;line-height:1.65;color:#425a6c}
+.loopbox{background:#fff8e1;border:1px solid #f3d48a;border-left:5px solid #d97706;border-radius:10px;padding:10px 14px;margin:0 0 14px;color:#7c4a03;font-size:12.6px;line-height:1.6;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.loopbox b{font-size:26px;line-height:1;color:#92400e}
+.loopbox.zero{background:#f8fafb;border-color:#dfe7ee;border-left-color:#94a3b8;color:#64748b}
+.loopbox.zero b{color:#94a3b8}
+.bars{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 15px}
+.bar{display:grid;grid-template-columns:132px 1fr 46px;gap:9px;align-items:center;padding:2.5px 0;font-size:11.8px}
+.bar .bl{color:#3d4f5c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.bar .bt{background:#eef4f8;border-radius:6px;height:14px;overflow:hidden}
+.bar .bf{height:100%;border-radius:6px;background:linear-gradient(90deg,#4a9bc9,#1f6fa9);min-width:2px}
+.bar .bn{color:#5d6b7a;font-variant-numeric:tabular-nums}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:13px;line-height:1.75}
+.empty b{color:#b45309}
+.empty.errtxt{color:#b91c1c}
+.empty code{background:#eef1f4;padding:1px 5px;border-radius:4px;font-size:11.8px;color:#48606f}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a2b3c;color:#fff;border-radius:8px;padding:8px 14px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .18s;z-index:120}
+.toast.on{opacity:.94}
+@media(max-width:700px){.panel{padding:18px 16px 50px}.bar{grid-template-columns:96px 1fr 40px}td.name{max-width:210px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div><h1>miRNA Targets <span style="font-weight:400;opacity:.78">· miRNA 靶标</span></h1>
+  <p>Host miRNA → viral genome/transcript predicted targets from PAmiRDB three-algorithm consensus. · 宿主 miRNA 靶向病毒基因组/转录本的预测层（PAmiRDB 三算法共识）。</p></div>
+  <a class="back" href="/">← Platform home</a>
+</div></div>
+
+<main>
+  <div class="intro" id="intro">
+    <div><b>Layer positioning · 层定位：</b>this layer lists <b>predicted</b> host miRNA binding sites on plant-virus genomes/transcripts. Each edge is a consensus call from three algorithms — <b>miRanda + psRNATarget + RNAhybrid</b> (PAmiRDB). <b>Prediction ≠ experimental validation</b>: no reporter assay, degradome or 5′-RACE evidence is implied. · 本层为宿主 miRNA 对植物病毒基因组/转录本的<b>预测</b>结合位点；每条边由 miRanda + psRNATarget + RNAhybrid 三算法共识（PAmiRDB）给出，<b>预测不等于实验验证</b>（不含报告基因、降解组或 5′-RACE 证据）。</div>
+    <div class="zh"><b>PVDB-T attachment · PVDB-T 挂接：</b>the <span class="pill pv">PVDB-T</span> badge is a <b>name-based inference</b> linking the predicted target gene to the target atlas; it is <b>not</b> experimental evidence. · PVDB-T 徽标是按基因名称推断挂接到靶标图谱，<b>不是实验证据</b>。</div>
+    <div class="legend"><b>Consensus legend · 共识分级：</b>
+      <span class="pill g">HIGH</span><span class="pill a">MEDIUM</span><span class="pill n">LOW</span>
+      — <code>consensus_level</code> summarises how many of the three algorithms support the pair (<code>num_algorithms</code>); <code>best_energy</code> is the minimum hybridisation free energy (kcal/mol, more negative = stronger); <code>seed_perfect</code> marks a canonical seed match. · 三级共识来自三算法支持数；能量越低结合越强；seed_perfect 表示经典 seed 配对。</div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tabbtn on" id="tabbtn-targets" data-tab="targets" role="tab" aria-selected="true">Targets · 靶标</button>
+    <button class="tabbtn" id="tabbtn-chain" data-tab="chain" role="tab" aria-selected="false">Host chain · 宿主链</button>
+  </div>
+
+  <section id="tab-targets" role="tabpanel">
+    <div class="kpis" id="kpis"></div>
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search miRNA / virus / gene…">
+      <select id="consensus" disabled><option value="">All consensus</option></select>
+      <select id="status" disabled><option value="">All status</option></select>
+      <select id="seed" disabled><option value="">All seed</option></select>
+      <select id="host" disabled><option value="">All host species</option></select>
+      <button class="reset" id="reset" type="button">Reset</button>
+    </div>
+    <p class="note" id="note">Loading miRNA target index…</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Edge</th>
+          <th>miRNA</th>
+          <th>Virus</th>
+          <th>Gene</th>
+          <th>Position</th>
+          <th>Energy</th>
+          <th>Consensus</th>
+          <th>Seed</th>
+          <th>PVDB-T</th>
+        </tr></thead>
+        <tbody id="rows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager"><span id="pinfo"></span><span><button id="prev" type="button">Prev</button> <button id="next" type="button">Next</button></span></div>
+  </section>
+
+  <section id="tab-chain" role="tabpanel" hidden>
+    <div class="kpis" id="ckpis"></div>
+    <div class="loopbox zero" id="loopbox"><b>—</b><span>Self-loop chains · 自环链</span></div>
+    <div class="toolbar">
+      <input id="cq" type="search" placeholder="Search host / virus / gene…">
+      <button class="reset" id="creset" type="button">Reset</button>
+    </div>
+    <p class="note" id="cnote">Loading host-chain index…</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Host species</th>
+          <th>Virus</th>
+          <th>miRNAs</th>
+          <th>Edges</th>
+          <th>Strong edges</th>
+          <th>Genes targeted</th>
+        </tr></thead>
+        <tbody id="crows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager"><span id="cpinfo"></span><span><button id="cprev" type="button">Prev</button> <button id="cnext" type="button">Next</button></span></div>
+    <h3 class="sec">Gene distribution · 基因分布 Top 30</h3>
+    <div class="bars" id="bars"><div class="empty">No gene distribution available.</div></div>
+  </section>
+</main>
+
+<div class="drawer" id="drawer"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PAGE = 50;
+const SRC_TARGET = '/data/mirna_target_index.json';
+const SRC_CHAIN = '/data/mirna_host_chain.json';
+const REPO_TARGET = 'docs/data/mirna_target_index.json';
+const REPO_CHAIN = 'docs/data/mirna_host_chain.json';
+const EMPTY_HINT = 'layer building, check 33.mirna_targets';
+
+let TARGET = null, CHAIN = null, TERR = '', CERR = '';
+let MIRNAS = [], EDGES = [], MIR_BY_ID = new Map(), EDGE_BY_ID = new Map();
+let PAIRS = [], LOOP_KEYS = new Set(), LOOP_LIST = [];
+let TSTATS = {}, CSTATS = {};
+let VIEW = [], CVIEW = [];
+let page = 1, cpage = 1, TAB = 'targets';
+let OPEN_EDGE = null, LAST_HASH = '';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n == null || n === '' || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US');
+const num = n => (typeof n === 'number' && !isNaN(n)) ? n : null;
+const low = s => String(s ?? '').toLowerCase();
+
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.classList.remove('on'), 2600);
+}
+
+function hashSet(h){
+  LAST_HASH = h;
+  const base = location.pathname + location.search;
+  if (location.hash !== h) history.replaceState(null, '', base + h);
+}
+
+/* ---------- targets ---------- */
+function consensusOf(e){ return String(e.consensus_level || '').toUpperCase(); }
+function seedPerfect(e){
+  const v = e.seed_perfect;
+  if (v === true || v === 1 || v === 'true' || v === 'yes' || v === 'Y') return true;
+  if (v === false || v === 0 || v === 'false' || v === 'no' || v === 'N' || v == null || v === '') return false;
+  return Boolean(v);
+}
+
+function computeTargetStats(){
+  const s = Object.assign({}, (TARGET && TARGET.stats) || {});
+  const n = EDGES.length || (TARGET && Array.isArray(TARGET.edges) ? TARGET.edges.length : 0);
+  if (num(s.edges) == null) s.edges = n;
+  if (num(s.mirnas) == null) s.mirnas = MIRNAS.length;
+  if (num(s.viruses) == null) s.viruses = new Set(EDGES.map(e => e.virus_acc || e.virus_name).filter(Boolean)).size;
+  if (num(s.host_species) == null) s.host_species = new Set(EDGES.map(e => e.host_species).filter(Boolean)).size;
+  if (num(s.linked_pvdb_targets) == null) s.linked_pvdb_targets = new Set(EDGES.map(e => e.pvdb_target_id).filter(Boolean)).size;
+  const bc = Object.assign({}, s.by_consensus || {});
+  const computed = {};
+  for (const e of EDGES){ const k = consensusOf(e) || '—'; computed[k] = (computed[k] || 0) + 1; }
+  for (const k of ['HIGH', 'MEDIUM', 'LOW']){
+    if (num(bc[k]) == null) bc[k] = computed[k] || 0;
+  }
+  s.by_consensus = bc;
+  if (!s.by_status){
+    const bs = {};
+    for (const e of EDGES){ const k = e.status || 'unknown'; bs[k] = (bs[k] || 0) + 1; }
+    s.by_status = bs;
+  }
+  return s;
+}
+
+function renderKpis(){
+  const s = TSTATS;
+  if (!TARGET){
+    $('#kpis').innerHTML = '';
+    return;
+  }
+  const edges = num(s.edges) || 0;
+  const medium = num((s.by_consensus || {}).MEDIUM) || 0;
+  const pct = edges ? (medium / edges * 100).toFixed(1) + '%' : '—';
+  const items = [
+    ['miRNAs · miRNA 数', fmt(s.mirnas)],
+    ['Viruses · 病毒数', fmt(s.viruses)],
+    ['Predicted edges · 预测边数', fmt(s.edges)],
+    ['MEDIUM share · MEDIUM 占比', pct, `${fmt(medium)} of ${fmt(edges)} edges`],
+    ['Linked PVDB-T · 挂接靶标', fmt(s.linked_pvdb_targets)],
+    ['Host species · 宿主物种', fmt(s.host_species)]
+  ];
+  $('#kpis').innerHTML = items.map(([k, v, sub]) =>
+    `<div class="kpi"><b>${v}</b><span>${esc(k)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`).join('');
+}
+
+function fillSelect(sel, label, values, counts, keep){
+  const el = $(sel);
+  el.innerHTML = `<option value="">${esc(label)}</option>` +
+    values.map(v => `<option value="${esc(v)}">${esc(v)}${counts && counts[v] != null ? ` (${fmt(counts[v])})` : ''}</option>`).join('');
+  el.value = values.includes(keep) ? keep : '';
+  el.disabled = !values.length;
+}
+
+function fillTargetFilters(){
+  const cc = new Map(), sc = new Map(), pc = new Map(), hc = new Map();
+  for (const e of EDGES){
+    const c = consensusOf(e) || '—';
+    cc.set(c, (cc.get(c) || 0) + 1);
+    const st = e.status || '—';
+    sc.set(st, (sc.get(st) || 0) + 1);
+    const sp = seedPerfect(e) ? 'perfect' : 'imperfect';
+    pc.set(sp, (pc.get(sp) || 0) + 1);
+    if (e.host_species) hc.set(e.host_species, (hc.get(e.host_species) || 0) + 1);
+  }
+  const corder = ['HIGH', 'MEDIUM', 'LOW'];
+  const cvals = [...cc.keys()].filter(k => k !== '—').sort((a, b) => {
+    const ia = corder.indexOf(a), ib = corder.indexOf(b);
+    return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib) || a.localeCompare(b);
+  });
+  fillSelect('#consensus', 'All consensus', cvals, cc, $('#consensus').value);
+  const svals = [...sc.keys()].filter(k => k !== '—').sort();
+  fillSelect('#status', 'All status', svals, sc, $('#status').value);
+  fillSelect('#seed', 'All seed', ['perfect', 'imperfect'], pc, $('#seed').value);
+  const hvals = [...hc.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 30).map(x => x[0]);
+  fillSelect('#host', 'All host species (top 30)', hvals, hc, $('#host').value);
+}
+
+function targetHay(e){
+  const m = MIR_BY_ID.get(e.mirna_id) || {};
+  return [e.edge_id, e.mirna_id, m.name, e.virus_name, e.virus_acc, e.virus_family,
+          e.gene, e.product, e.host_species].join(' ').toLowerCase();
+}
+
+function applyTargets(){
+  const q = low($('#q').value.trim());
+  const c = $('#consensus').value;
+  const st = $('#status').value;
+  const sp = $('#seed').value;
+  const host = $('#host').value;
+  VIEW = EDGES.filter(e => {
+    if (c && (consensusOf(e) || '—') !== c) return false;
+    if (st && (e.status || '—') !== st) return false;
+    if (sp && (seedPerfect(e) ? 'perfect' : 'imperfect') !== sp) return false;
+    if (host && e.host_species !== host) return false;
+    if (q && !targetHay(e).includes(q)) return false;
+    return true;
+  });
+  page = 1;
+  renderTargets();
+}
+
+function consensusPill(e){
+  const c = consensusOf(e) || '—';
+  const cls = c === 'HIGH' ? 'g' : c === 'MEDIUM' ? 'a' : c === 'LOW' ? 'n' : 's';
+  const n = num(e.num_algorithms);
+  return `<span class="pill ${cls}">${esc(c)}</span>${n != null ? ` <span class="sub">${n}/3</span>` : ''}`;
+}
+
+function seedCell(e){
+  const ok = seedPerfect(e);
+  const q = num(e.seed_quality_score);
+  return `${ok ? '<span class="pill g">perfect</span>' : '<span class="pill n">imperfect</span>'}` +
+    (q != null ? ` <span class="sub">${q}</span>` : '');
+}
+
+function posText(e){
+  if (e.target_start == null && e.target_end == null) return '—';
+  return `${e.target_start == null ? '?' : fmt(e.target_start)}–${e.target_end == null ? '?' : fmt(e.target_end)}`;
+}
+
+function energyText(v){
+  const n = num(v);
+  if (n == null) return '—';
+  return `${n.toFixed(n % 1 ? 1 : 0)} kcal/mol`;
+}
+
+function mirnaLabel(e){
+  const m = MIR_BY_ID.get(e.mirna_id) || {};
+  const name = m.name || e.mirna_id || '—';
+  const sp = m.species || m.species_name || e.host_species || '';
+  return `${esc(name)}<div class="sub">${esc(e.mirna_id || '')}${sp ? ' · ' + esc(sp) : ''}</div>`;
+}
+
+function virusLabel(e){
+  const name = e.virus_name || e.virus_acc || '—';
+  return `${esc(name)}<div class="sub">${esc(e.virus_acc || '')}${e.virus_family ? ' · ' + esc(e.virus_family) : ''}</div>`;
+}
+
+function geneLabel(e){
+  if (!e.gene && !e.product) return '<span class="muted">—</span>';
+  return `${esc(e.gene || '—')}${e.product ? `<div class="sub">${esc(e.product)}</div>` : ''}`;
+}
+
+function pvdbCell(e){
+  if (!e.pvdb_target_id) return '<span class="muted">—</span>';
+  return `<span class="pill pv" title="name-based link to PVDB-T ${esc(e.pvdb_target_id)}">PVDB-T</span>`;
+}
+
+function rowTarget(e){
+  return `<tr data-edge="${esc(e.edge_id)}" tabindex="0">
+    <td class="id">${esc(e.edge_id || '—')}</td>
+    <td class="name">${mirnaLabel(e)}</td>
+    <td class="wrapcell">${virusLabel(e)}</td>
+    <td class="wrapcell">${geneLabel(e)}</td>
+    <td class="num">${posText(e)}</td>
+    <td class="num">${energyText(e.best_energy)}</td>
+    <td>${consensusPill(e)}</td>
+    <td>${seedCell(e)}</td>
+    <td>${pvdbCell(e)}</td></tr>`;
+}
+
+function renderTargets(){
+  if (!TARGET){
+    $('#rows').innerHTML = `<tr><td colspan="9" class="empty">The miRNA target layer is <b>${EMPTY_HINT}</b>.<br>
+      Expected <code>${esc(SRC_TARGET)}</code> (repo <code>${esc(REPO_TARGET)}</code>, served from the <code>docs/</code> root).<br>
+      <span class="muted">miRNA 靶标层尚未产出，等待数据文件生成。</span></td></tr>`;
+    $('#pinfo').textContent = '';
+    $('#prev').disabled = true; $('#next').disabled = true;
+    return;
+  }
+  const start = (page - 1) * PAGE;
+  const slice = VIEW.slice(start, start + PAGE);
+  $('#rows').innerHTML = slice.length ? slice.map(rowTarget).join('') :
+    `<tr><td colspan="9" class="empty">No predicted edge matches the current filters.<br>
+      Try clearing the search, consensus, status, seed or host filter. · 当前筛选无匹配记录。</td></tr>`;
+  const pages = Math.max(1, Math.ceil(VIEW.length / PAGE));
+  $('#pinfo').textContent = VIEW.length
+    ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, VIEW.length))} of ${fmt(VIEW.length)} · page ${page}/${pages}`
+    : '0 of 0 · page 1/1';
+  $('#prev').disabled = page <= 1;
+  $('#next').disabled = page >= pages;
+}
+
+function noteTargets(){
+  if (!TARGET){
+    $('#note').innerHTML = `<span class="warn">Data file missing · 数据文件缺失</span> — ${EMPTY_HINT} ` +
+      `(<code>${esc(SRC_TARGET)}</code> · repo <code>${esc(REPO_TARGET)}</code>). <span class="muted">${esc(TERR || '')}</span>`;
+    return;
+  }
+  const s = TSTATS;
+  const bc = s.by_consensus || {};
+  const topFam = (s.by_family_top10 || []).slice(0, 3)
+    .map(x => `${esc(x.name)} (${fmt(x.n)})`).join(' · ');
+  $('#note').innerHTML =
+    `<b>${fmt(s.edges)}</b> predicted miRNA–virus edges · <b>${fmt(s.mirnas)}</b> miRNAs · ` +
+    `<b>${fmt(s.viruses)}</b> viruses · consensus: ` +
+    `HIGH ${fmt(bc.HIGH)}, MEDIUM ${fmt(bc.MEDIUM)}, LOW ${fmt(bc.LOW != null ? bc.LOW : bc['LOW+'])}` +
+    (topFam ? ` · top families: ${topFam}` : '') +
+    `. Data source: <code>${esc(SRC_TARGET)}</code>. ` +
+    `All edges are <b>algorithmic predictions</b>; PVDB-T badges are name-inferred, not experimental evidence. · 全部为算法预测，PVDB-T 挂接为名称推断。`;
+}
+
+/* ---------- drawer ---------- */
+function prop(label, value){
+  return `<div class="prop"><b>${esc(value == null || value === '' ? '—' : value)}</b><span>${esc(label)}</span></div>`;
+}
+
+function openEdge(id, fromHash){
+  const e = EDGE_BY_ID.get(String(id));
+  if (!e){ toast('Deep link: edge not found · 深链记录不存在: ' + id); return false; }
+  switchTab('targets');
+  if (!VIEW.includes(e)){
+    resetTargetFilters(true);
+    VIEW = EDGES;
+    renderTargets();
+  }
+  const idx = VIEW.indexOf(e);
+  if (idx >= 0){ page = Math.floor(idx / PAGE) + 1; }
+  renderTargets();
+  const m = MIR_BY_ID.get(e.mirna_id) || {};
+  const cons = consensusOf(e) || '—';
+  const ccls = cons === 'HIGH' ? 'g' : cons === 'MEDIUM' ? 'a' : cons === 'LOW' ? 'n' : 's';
+  const pv = e.pvdb_target_id
+    ? `<a href="/api/v1/chem/targets/${encodeURIComponent(e.pvdb_target_id)}" target="_blank" rel="noopener">${esc(e.pvdb_target_id)}</a>`
+    : '<span class="muted">— (no PVDB-T link · 无挂接)</span>';
+  $('#panel').innerHTML = `<button class="close" type="button" aria-label="Close" onclick="closeEdge()">×</button>
+    <h2>${esc(m.name || e.mirna_id || e.edge_id)}</h2>
+    <div class="sub2"><b>${esc(e.edge_id)}</b> · ${esc(e.virus_name || '—')}${e.virus_acc ? ' (' + esc(e.virus_acc) + ')' : ''}${e.virus_family ? ' · ' + esc(e.virus_family) : ''}</div>
+    <div class="caveat">Prediction, not experimental validation. The edge is a three-algorithm consensus call; the PVDB-T link is name-based inference. · 预测结果，非实验验证；PVDB-T 为名称推断挂接。</div>
+    <div class="props">
+      ${prop('Consensus · 共识', cons)}
+      ${prop('Algorithms · 算法数', num(e.num_algorithms) != null ? num(e.num_algorithms) + '/3' : '—')}
+      ${prop('Best energy · 最低能量', energyText(e.best_energy))}
+      ${prop('Seed perfect · 完美 seed', seedPerfect(e) ? 'yes' : 'no')}
+      ${prop('Seed quality · seed 质量', e.seed_quality_score)}
+      ${prop('Status · 状态', e.status)}
+      ${prop('Category · 类别', e.category)}
+      ${prop('Position · 位置', posText(e))}
+      ${prop('Host species · 宿主', e.host_species)}
+      ${prop('PVDB-T', e.pvdb_target_id || '—')}
+    </div>
+    <h3 class="sec">miRNA · miRNA 信息</h3>
+    <div class="props">
+      ${prop('miRNA ID', e.mirna_id)}
+      ${prop('Name · 名称', m.name)}
+      ${prop('Species · 物种', m.species || m.species_name)}
+      ${prop('Length · 长度', m.length)}
+    </div>
+    ${m.sequence ? `<h3 class="sec">Mature sequence · 成熟序列</h3><div class="seq">${esc(m.sequence)}</div>` : ''}
+    <h3 class="sec">Viral target · 病毒靶标</h3>
+    <div class="props">
+      ${prop('Virus · 病毒', e.virus_name)}
+      ${prop('Accession', e.virus_acc)}
+      ${prop('Family · 科', e.virus_family)}
+      ${prop('Gene · 基因', e.gene)}
+      ${prop('Product · 产物', e.product)}
+      ${prop('Target window · 靶向区间', posText(e))}
+    </div>
+    <h3 class="sec">Consensus & evidence · 共识与证据</h3>
+    <div class="note-box">
+      <b>Consensus · 共识：</b><span class="pill ${ccls}">${esc(cons)}</span>
+      ${num(e.num_algorithms) != null ? ` supported by <b>${num(e.num_algorithms)} of 3</b> algorithms (miRanda, psRNATarget, RNAhybrid).` : ' summarises the three-algorithm agreement.'}<br>
+      <b>Energy · 能量：</b>${energyText(e.best_energy)} — the lowest predicted hybridisation free energy; more negative suggests a stronger duplex, but this is still in silico.<br>
+      <b>Seed · 种子区：</b>${seedPerfect(e) ? 'canonical seed match (<code>seed_perfect=true</code>)' : 'no perfect seed match'}${e.seed_quality_score != null ? `; seed quality score ${esc(e.seed_quality_score)}` : ''}.<br>
+      <b>PVDB-T：</b>${pv} — attached by gene-name inference to the target atlas; <b>not</b> experimental evidence. · 按基因名称推断挂接，非实验证据。
+    </div>
+    <h3 class="sec">Caveats · 说明</h3>
+    <div class="note-box">
+      Predictions do not establish cleavage, translational repression or physiological relevance. Confirm experimentally (degradome, 5′-RACE, reporter assay) before treating an edge as functional. ·
+      预测不代表切割、翻译抑制或生理相关性成立；如需功能结论，应做降解组、5′-RACE 或报告基因验证。
+    </div>
+    <p class="note" style="margin-top:18px">API: <code>/api/v1/mirna/edges?q=${esc(encodeURIComponent(e.edge_id))}</code> ·
+      <a href="/api/v1/mirna/stats" target="_blank" rel="noopener">/api/v1/mirna/stats</a></p>`;
+  $('#drawer').classList.add('on');
+  OPEN_EDGE = e.edge_id;
+  if (!fromHash){
+    const h = '#edge=' + encodeURIComponent(e.edge_id);
+    hashSet(h);
+  }
+  return true;
+}
+
+function closeEdge(){
+  $('#drawer').classList.remove('on');
+  OPEN_EDGE = null;
+  if (location.hash.indexOf('#edge=') === 0){
+    hashSet(TAB === 'chain' ? '#tab=chain' : '#tab=targets');
+  }
+}
+
+/* ---------- chain ---------- */
+function computeChainStats(){
+  const s = Object.assign({}, (CHAIN && CHAIN.stats) || {});
+  if (num(s.host_species) == null) s.host_species = new Set(PAIRS.map(p => p.host_species).filter(Boolean)).size;
+  if (num(s.host_virus_pairs) == null) s.host_virus_pairs = PAIRS.length;
+  if (num(s.edges) == null){
+    s.edges = PAIRS.reduce((a, p) => a + (num(p.n_edges) || 0), 0);
+  }
+  if (num(s.strong_edges) == null){
+    s.strong_edges = PAIRS.reduce((a, p) => a + (num(p.strong_edges) || 0), 0);
+  }
+  if (num(s.loops) == null) s.loops = LOOP_LIST.length;
+  if (!Array.isArray(s.gene_distribution_top30)){
+    const gc = new Map();
+    for (const p of PAIRS){
+      const g = p.genes_targeted;
+      if (Array.isArray(g)) for (const x of g){ gc.set(x, (gc.get(x) || 0) + 1); }
+    }
+    s.gene_distribution_top30 = [...gc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30)
+      .map(([gene, n]) => ({gene, n}));
+  }
+  return s;
+}
+
+function pairKey(p){
+  return `${p.host_species || ''}|${p.virus_acc || p.virus_name || ''}`;
+}
+
+function isLoopPair(p){
+  if (p.self_loop === true || p.loop === true || p.is_loop === true) return true;
+  const host = p.host_species || '';
+  const keys = [
+    `${host}|${p.virus_acc || ''}`,
+    `${host}|${p.virus_name || ''}`
+  ];
+  return keys.some(k => LOOP_KEYS.has(k));
+}
+
+function buildLoopKeys(){
+  LOOP_KEYS = new Set();
+  LOOP_LIST = Array.isArray(CHAIN && CHAIN.loops) ? CHAIN.loops : [];
+  for (const l of LOOP_LIST){
+    if (!l || typeof l !== 'object') continue;
+    const host = l.host_species || l.host || '';
+    const acc = l.virus_acc || l.acc || '';
+    const name = l.virus_name || l.virus || '';
+    if (host && acc) LOOP_KEYS.add(`${host}|${acc}`);
+    if (host && name) LOOP_KEYS.add(`${host}|${name}`);
+  }
+}
+
+function renderChainKpis(){
+  if (!CHAIN){ $('#ckpis').innerHTML = ''; return; }
+  const s = CSTATS;
+  const items = [
+    ['Host species · 宿主物种', fmt(s.host_species)],
+    ['Host–virus pairs · 宿主-病毒对', fmt(s.host_virus_pairs)],
+    ['Edges · 边数', fmt(s.edges)],
+    ['Strong edges · 强边', fmt(s.strong_edges)],
+    ['Self-loops · 自环', fmt(s.loops)]
+  ];
+  $('#ckpis').innerHTML = items.map(([k, v]) =>
+    `<div class="kpi"><b>${v}</b><span>${esc(k)}</span></div>`).join('');
+  const n = num(s.loops) || 0;
+  const hostsLoop = num(s.hosts_with_self_loop);
+  const box = $('#loopbox');
+  box.className = 'loopbox' + (n ? '' : ' zero');
+  box.innerHTML = `<b>${fmt(n)}</b><span><b style="font-size:12.6px">Self-loop chains · 自环链</b>` +
+    (hostsLoop != null ? ` <span class="muted">across ${fmt(hostsLoop)} host species · 覆盖 ${fmt(hostsLoop)} 个宿主物种</span>` : '') +
+    `<br>` +
+    (n
+      ? 'Host–virus pairs that close the loop (the virus is recorded on the same host species that supplies the miRNA). Flagged with a badge in the table. · 病毒同时记录在同一宿主物种上，构成自环；表格中以徽章标记。'
+      : 'No self-loop chain in the current build · 当前版本未检出宿主-病毒自环。') +
+    `</span>`;
+}
+
+function fillChainView(){
+  const q = low($('#cq').value.trim());
+  CVIEW = PAIRS.filter(p => {
+    if (!q) return true;
+    const g = Array.isArray(p.genes_targeted) ? p.genes_targeted.join(' ')
+      : (typeof p.genes_targeted === 'string' ? p.genes_targeted : '');
+    const tm = Array.isArray(p.top_mirnas) ? p.top_mirnas.join(' ') : '';
+    return `${p.host_species || ''} ${p.virus_name || ''} ${p.virus_acc || ''} ${g} ${tm}`.toLowerCase().includes(q);
+  });
+  cpage = 1;
+  renderChain();
+}
+
+function genesCell(g){
+  if (Array.isArray(g)){
+    if (!g.length) return '<span class="muted">—</span>';
+    const shown = g.slice(0, 5).map(x => `<span class="chip">${esc(x)}</span>`).join('');
+    return shown + (g.length > 5 ? ` <span class="muted">+${g.length - 5}</span>` : '');
+  }
+  if (typeof g === 'number') return `<b>${fmt(g)}</b>`;
+  if (typeof g === 'string' && g.trim()){
+    const parts = g.split(/[;,]\s*/).filter(Boolean);
+    return parts.length > 1
+      ? parts.slice(0, 5).map(x => `<span class="chip">${esc(x)}</span>`).join('') + (parts.length > 5 ? ` <span class="muted">+${parts.length - 5}</span>` : '')
+      : `<span class="chip">${esc(g)}</span>`;
+  }
+  return '<span class="muted">—</span>';
+}
+
+function rowChain(p){
+  const loop = isLoopPair(p);
+  return `<tr class="${loop ? 'looprow' : ''}" data-pair="${esc(pairKey(p))}">
+    <td class="name">${esc(p.host_species || '—')}${loop ? ' <span class="pill loop" title="self-loop chain">self-loop</span>' : ''}</td>
+    <td class="wrapcell">${esc(p.virus_name || '—')}<div class="sub">${esc(p.virus_acc || '')}${Array.isArray(p.top_mirnas) && p.top_mirnas.length ? ' · ' + esc(p.top_mirnas.slice(0, 2).join(', ')) : ''}</div></td>
+    <td class="num">${fmt(p.n_mirna)}</td>
+    <td class="num"><b>${fmt(p.n_edges)}</b></td>
+    <td class="num">${fmt(p.strong_edges)}</td>
+    <td class="wrapcell">${genesCell(p.genes_targeted)}</td></tr>`;
+}
+
+function renderChain(){
+  if (!CHAIN){
+    $('#crows').innerHTML = `<tr><td colspan="6" class="empty">The host-chain layer is <b>${EMPTY_HINT}</b>.<br>
+      Expected <code>${esc(SRC_CHAIN)}</code> (repo <code>${esc(REPO_CHAIN)}</code>, served from the <code>docs/</code> root).<br>
+      <span class="muted">宿主链数据尚未产出，等待数据文件生成。</span></td></tr>`;
+    $('#cpinfo').textContent = '';
+    $('#cprev').disabled = true; $('#cnext').disabled = true;
+    $('#bars').innerHTML = '<div class="empty">No gene distribution available.</div>';
+    return;
+  }
+  const start = (cpage - 1) * PAGE;
+  const slice = CVIEW.slice(start, start + PAGE);
+  $('#crows').innerHTML = slice.length ? slice.map(rowChain).join('') :
+    `<tr><td colspan="6" class="empty">No host–virus pair matches the current filter. · 当前筛选无匹配宿主-病毒对。</td></tr>`;
+  const pages = Math.max(1, Math.ceil(CVIEW.length / PAGE));
+  $('#cpinfo').textContent = CVIEW.length
+    ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, CVIEW.length))} of ${fmt(CVIEW.length)} · page ${cpage}/${pages}`
+    : '0 of 0 · page 1/1';
+  $('#cprev').disabled = cpage <= 1;
+  $('#cnext').disabled = cpage >= pages;
+}
+
+function renderBars(){
+  const list = (CSTATS.gene_distribution_top30 || []).slice(0, 30);
+  if (!CHAIN || !list.length){
+    $('#bars').innerHTML = '<div class="empty">No gene distribution available.</div>';
+    return;
+  }
+  const max = Math.max(...list.map(x => num(x.n) || 0), 1);
+  $('#bars').innerHTML = list.map(x => {
+    const n = num(x.n) || 0;
+    const w = Math.max(1, Math.round(n / max * 100));
+    const label = x.gene || x.name || '—';
+    return `<div class="bar" title="${esc(label)} — ${fmt(n)}">
+      <span class="bl">${esc(label)}</span>
+      <div class="bt"><div class="bf" style="width:${w}%"></div></div>
+      <span class="bn">${fmt(n)}</span></div>`;
+  }).join('');
+}
+
+function noteChain(){
+  if (!CHAIN){
+    $('#cnote').innerHTML = `<span class="warn">Data file missing · 数据文件缺失</span> — ${EMPTY_HINT} ` +
+      `(<code>${esc(SRC_CHAIN)}</code> · repo <code>${esc(REPO_CHAIN)}</code>). <span class="muted">${esc(CERR || '')}</span>`;
+    return;
+  }
+  const s = CSTATS;
+  $('#cnote').innerHTML =
+    `<b>${fmt(s.host_species)}</b> host species · <b>${fmt(s.host_virus_pairs)}</b> host–virus pairs · ` +
+    `<b>${fmt(s.edges)}</b> edges (<b>${fmt(s.strong_edges)}</b> strong) · <b>${fmt(s.loops)}</b> self-loops. ` +
+    `Data source: <code>${esc(SRC_CHAIN)}</code>. Aggregated from the same PAmiRDB predictions; a host–virus pair is not a validated interaction. · 由同一批 PAmiRDB 预测聚合，宿主-病毒对不等于已验证互作。`;
+}
+
+/* ---------- tabs / hash ---------- */
+function switchTab(name){
+  TAB = name === 'chain' ? 'chain' : 'targets';
+  $('#tab-targets').hidden = TAB !== 'targets';
+  $('#tab-chain').hidden = TAB !== 'chain';
+  $('#tabbtn-targets').classList.toggle('on', TAB === 'targets');
+  $('#tabbtn-chain').classList.toggle('on', TAB === 'chain');
+  $('#tabbtn-targets').setAttribute('aria-selected', TAB === 'targets');
+  $('#tabbtn-chain').setAttribute('aria-selected', TAB === 'chain');
+}
+
+function tabClick(name){
+  switchTab(name);
+  if (name === 'chain' && CHAIN){ renderChainKpis(); renderChain(); renderBars(); noteChain(); }
+  hashSet(name === 'chain' ? '#tab=chain' : '#tab=targets');
+}
+
+function parseHash(){
+  const h = location.hash || '';
+  if (h === LAST_HASH) return;
+  LAST_HASH = h;
+  const m = h.match(/edge=([^&]+)/);
+  if (m){
+    let id = m[1];
+    try { id = decodeURIComponent(id); } catch (_) {}
+    switchTab('targets');
+    openEdge(id, true);
+    return;
+  }
+  if (/tab=chain/.test(h)){ switchTab('chain'); return; }
+  switchTab('targets');
+}
+
+/* ---------- init ---------- */
+function resetTargetFilters(silent){
+  $('#q').value = '';
+  $('#consensus').value = '';
+  $('#status').value = '';
+  $('#seed').value = '';
+  $('#host').value = '';
+  if (!silent){ applyTargets(); }
+}
+
+async function fetchJSON(url){
+  const r = await fetch(url, {cache: 'no-store'});
+  if (!r.ok) throw new Error(url + ' → HTTP ' + r.status);
+  return r.json();
+}
+
+function bind(){
+  $('#q').addEventListener('input', () => { clearTimeout(window._tq); window._tq = setTimeout(applyTargets, 180); });
+  ['#consensus', '#status', '#seed', '#host'].forEach(s => $(s).addEventListener('change', applyTargets));
+  $('#reset').addEventListener('click', () => resetTargetFilters());
+  $('#prev').addEventListener('click', () => { if (page > 1){ page--; renderTargets(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+  $('#next').addEventListener('click', () => {
+    if (page < Math.ceil(VIEW.length / PAGE)){ page++; renderTargets(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+  });
+  $('#rows').addEventListener('click', ev => {
+    const tr = ev.target.closest('tr[data-edge]');
+    if (tr) openEdge(tr.dataset.edge, false);
+  });
+  $('#rows').addEventListener('keydown', ev => {
+    const tr = ev.target.closest('tr[data-edge]');
+    if (tr && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); openEdge(tr.dataset.edge, false); }
+  });
+
+  $('#cq').addEventListener('input', () => { clearTimeout(window._tc); window._tc = setTimeout(fillChainView, 180); });
+  $('#creset').addEventListener('click', () => { $('#cq').value = ''; fillChainView(); });
+  $('#cprev').addEventListener('click', () => { if (cpage > 1){ cpage--; renderChain(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+  $('#cnext').addEventListener('click', () => {
+    if (cpage < Math.ceil(CVIEW.length / PAGE)){ cpage++; renderChain(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+  });
+
+  document.querySelectorAll('.tabbtn').forEach(b => b.addEventListener('click', () => tabClick(b.dataset.tab)));
+  $('#drawer').addEventListener('click', ev => { if (ev.target.id === 'drawer') closeEdge(); });
+  document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && $('#drawer').classList.contains('on')){ ev.preventDefault(); closeEdge(); }
+  });
+  window.addEventListener('hashchange', parseHash);
+}
+
+(async function init(){
+  bind();
+  try {
+    const [t, c] = await Promise.allSettled([fetchJSON(SRC_TARGET), fetchJSON(SRC_CHAIN)]);
+    if (t.status === 'fulfilled'){
+      TARGET = t.value || {};
+      MIRNAS = Array.isArray(TARGET.mirnas) ? TARGET.mirnas : [];
+      EDGES = Array.isArray(TARGET.edges) ? TARGET.edges : [];
+      MIR_BY_ID = new Map(MIRNAS.filter(m => m && m.mirna_id).map(m => [m.mirna_id, m]));
+      EDGE_BY_ID = new Map(EDGES.filter(e => e && e.edge_id).map(e => [String(e.edge_id), e]));
+      TSTATS = computeTargetStats();
+      fillTargetFilters();
+      renderKpis();
+      noteTargets();
+      applyTargets();
+    } else {
+      TERR = t.reason && t.reason.message ? t.reason.message : String(t.reason || '');
+      TARGET = null;
+      ['#q', '#consensus', '#status', '#seed', '#host', '#reset'].forEach(s => { $(s).disabled = true; });
+      renderKpis(); noteTargets(); renderTargets();
+    }
+    if (c.status === 'fulfilled'){
+      CHAIN = c.value || {};
+      PAIRS = Array.isArray(CHAIN.pairs) ? CHAIN.pairs : [];
+      buildLoopKeys();
+      CSTATS = computeChainStats();
+      fillChainView();
+      renderChainKpis(); noteChain(); renderBars();
+    } else {
+      CERR = c.reason && c.reason.message ? c.reason.message : String(c.reason || '');
+      CHAIN = null;
+      ['#cq', '#creset'].forEach(s => { $(s).disabled = true; });
+      renderChainKpis(); noteChain(); renderChain();
+    }
+    parseHash();
+  } catch (e) {
+    TERR = e && e.message ? e.message : String(e);
+    TARGET = null; CHAIN = null;
+    renderKpis(); noteTargets(); renderTargets();
+    renderChainKpis(); noteChain(); renderChain();
+    parseHash();
+  }
+})();
+</script>
+</body>
+</html>
