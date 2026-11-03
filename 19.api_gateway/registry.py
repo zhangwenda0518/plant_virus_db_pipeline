@@ -140,7 +140,7 @@ def _compounds(root):
 DATASETS = [
     # ============ reference 参考序列库 ============
     dict(id='reference.sequences', path='docs/data/Plant_Virus_Full.Info.tsv', format='tsv',
-         description='All 211,132 plant-virus GenBank sequence records with taxonomy, host and metadata (main table).',
+         description='All plant-virus GenBank sequence records with taxonomy, host and metadata (main table; 211,378 in the 2026-10-27 snapshot).',
          pk='Accession', filter=['Family', 'Species_NCBI', 'Species_ICTV', 'Host', 'Molecule_type',
                                  'Sequence_Type', 'Segment', 'Nuc_Completeness', 'NCBI_Status', 'Segment_std'],
          search=['Accession', 'Species_NCBI', 'GenBank_Title', 'Host'], numeric=['Length', 'Taxid']),
@@ -354,6 +354,96 @@ DATASETS = [
     dict(id='proteomes.reps', path='17.genome_proteome/reps50_with_pid.tsv', format='tsv',
          description='50%-identity representative sequences with RVPSD hit flag.',
          pk='protein_id', filter=['rvpsd_hit'], search=['rep_header', 'protein_id']),
+
+    # ============ coverage / evidence 覆盖与证据层 ============
+    dict(id='coverage.matrix', path='docs/data/coverage_matrix.json', format='json_list',
+         description='Per-species coverage matrix (5,098 plant viruses x 10 dimensions): presence flags, '
+                     'gap columns, priority score and candidate-evidence count.',
+         pk='ictv_name',
+         filter=['family', 'has_vector', 'has_photo', 'has_symptom', 'has_dpv', 'plant_scope'],
+         search=['ictv_name', 'family', 'genus', 'ncbi_names'],
+         numeric=['n_full', 'n_complete', 'n_hosts_curated', 'n_vector_rel', 'primers_count',
+                  'structure_proteins', 'photos_count', 'n_papers', 'n_dims_present',
+                  'priority_score', 'evidence_count']),
+    dict(id='evidence.records', path='docs/data/evidence.json', format='json_list',
+         description='Beta candidate-evidence records with supporting quotes, source links, automated checks, '
+                     'curation status and review flags. Not a validated fact table.',
+         pk='id',
+         filter=['status', 'dimension', 'fact_type', 'in_plant_scope', 'confidence'],
+         search=['species', 'value', 'quote', 'source_title', 'vector_taxon', 'transmission_mode'],
+         numeric=['confidence_score', 'check_value_cover']),
+
+    # ============ context 疫情上下文层 ============
+    dict(id='context.events', path='docs/data/outbreak_context.json', format='json_list',
+         description='Outbreak-context events from official reports, curated alerts, signals and regulatory '
+                     'notices. Source-specific, no risk score; absence of a report is not absence of disease.',
+         pk='event_id',
+         filter=['source_id', 'tier', 'status', 'event_type', 'country_iso3', 'official',
+                 'virus_ictv_name'],
+         search=['title', 'summary', 'pest_name_raw', 'virus_ictv_name', 'country_raw'],
+         numeric=['revision']),
+    dict(id='context.sources', path='docs/data/outbreak_sources.json', format='json_list',
+         description='Outbreak-context source registry with tier, access mode, last run, status and license note.',
+         pk='source_id',
+         filter=['tier', 'access', 'last_status'],
+         search=['name', 'source_id', 'update_note', 'license_note']),
+
+    # ============ protein_annotation 蛋白功能/结构域注释（23.protein_annotation）============
+    dict(id='protein_annotation.cds', path='analysis/protein_annotation/cds_annot.tsv', format='tsv',
+         description='Per-CDS protein function/domain annotation: verbatim vs canonical function, '
+                     'Pfam/CDD/VOG architecture, evidence tier, EC, pLDDT, fold class and family context.',
+         pk='key',
+         filter=['species', 'genus', 'family', 'in_42fam', 'evidence_tier', 'fold_class', 'ec',
+                 'family_id', 'function_source', 'structure_orphan', 'conflict'],
+         search=['key', 'accession', 'protein_id', 'species', 'canonical_function',
+                 'verbatim_function', 'domain_architecture', 'family_consensus'],
+         numeric=['family_size', 'family_n_species', 'plddt', 'tm_score']),
+    dict(id='protein_annotation.families', path='analysis/protein_annotation/families.tsv', format='tsv',
+         description='Cluster-family aggregates: size, species/genera counts, consensus function, '
+                     'top domains and exemplar protein.',
+         pk='family_id', filter=['families'],
+         search=['family_id', 'consensus_function', 'top_domains', 'exemplar_accession', 'exemplar_species'],
+         numeric=['family_size', 'n_species', 'n_genera', 'n_members_hyp']),
+    dict(id='protein_annotation.heatmap', path='analysis/protein_annotation/heatmap.tsv', format='tsv',
+         description='Function-by-family counts backing the domain/function heatmap (family, canonical_function, n).',
+         filter=['family'], search=['family', 'canonical_function'], numeric=['n']),
+    dict(id='protein_annotation.synonyms', path='analysis/protein_annotation/synonyms.tsv', format='tsv',
+         description='Verbatim-to-canonical function synonym mapping with record counts and sources.',
+         filter=['canonical'], search=['verbatim_normalized', 'canonical', 'sources'], numeric=['n_records']),
+    dict(id='protein_annotation.conflicts', path='analysis/protein_annotation/conflicts.tsv', format='tsv',
+         description='Records where verbatim/consensus/syntax evidence disagree, with a review note '
+                     '(columns: key, accession, species, family, verbatim, canonical, why).',
+         pk='key', filter=['species', 'family'],
+         search=['key', 'accession', 'species', 'verbatim', 'canonical', 'why']),
+    dict(id='protein_annotation.sign2func', path='analysis/protein_annotation/sign2func.tsv', format='tsv',
+         description='Domain signature to most frequent function mapping (signature, type, name, function_text).',
+         pk='signature', filter=['type'], search=['signature', 'name', 'function_text'], numeric=['n']),
+
+    # ============ orf_annotation ORF 预测 / 蛋白注释（24.orf_annotation）============
+    # The module's web app (24.orf_annotation/app.py, port 8160) serves these tables as
+    # genome maps and ORF cards; the gateway exposes the same tables as datasets.
+    dict(id='orf_annotation.demo_orfs',
+         path='24.orf_annotation/tests/demo3/run2/orfs_annotated.tsv', format='tsv',
+         description='Demo run (3 complete plant-virus genomes, 334 ORFs): predicted ORF coordinates, '
+                     'canonical function, evidence tier, DIAMOND identity/description and transferred '
+                     'Pfam/VOG/VFAM domain architecture. Produced by run_pipeline.sh.',
+         pk='orf_id',
+         filter=['genome', 'strand', 'tier', 'canonical_function', 'function_source',
+                 'function_confidence'],
+         search=['orf_id', 'genome', 'canonical_function', 'verbatim', 'domains',
+                 'diamond_desc', 'naming_ref'],
+         numeric=['start', 'end', 'length', 'diamond_pid', 'diamond_eval']),
+    dict(id='orf_annotation.lite_ref',
+         path='24.orf_annotation/static_data/orfann_lite_ref.tsv', format='tsv',
+         description='Local annotation reference: 15,000 proteins subsampled from our 29,053 CDS '
+                     '(one row per reference protein with canonical function, species, family, '
+                     'sequence family, domain architecture and selection stage). Built by '
+                     '24.orf_annotation/build_lite_ref.py for the offline web app.',
+         pk='ref_id',
+         filter=['family', 'in_42fam', 'canonical_function', 'selection', 'evidence_tier'],
+         search=['ref_id', 'key', 'accession', 'protein_id', 'species', 'canonical_function',
+                 'domains', 'family_consensus'],
+         numeric=['aa_len', 'family_size', 'family_n_species']),
 ]
 
 # ---------------------------------------------------------------------------
@@ -444,6 +534,30 @@ CUSTOM_ROUTES = [
     ('/api/v1/search', 'GET', 'Global cross-module search over 31,568 index records. Params: q (required), type, limit.'),
     ('/api/v1/compounds', 'GET', '1,670 antiviral compounds with virus/pair/paper counts. Params: q, sort, order, page, page_size.'),
     ('/api/v1/compounds/{name}', 'GET', 'One antiviral compound with its full virus/evidence list.'),
+    ('/api/v1/chem/stats', 'GET', 'Chemistry layer stats: PubChem mapping, SMILES, activity rows, virus links.'),
+    ('/api/v1/chem/compounds', 'GET', 'Chemistry-enriched compounds (PubChem CID/SMILES/formula/MW/XLogP/TPSA + activities). Params: q, virus, has_smiles, has_activity, mapped, sort, order, page, page_size.'),
+    ('/api/v1/chem/compounds/{id}', 'GET', 'One compound by PVDB-C id or name with chemistry, viruses and explicit activity rows.'),
+    ('/api/v1/chem/similar', 'GET|POST', 'Tanimoto similarity search over Morgan r=2/2048 fingerprints. Params: smiles (required), top, threshold.'),
+    ('/api/v1/chem/targets', 'GET', 'Target entities PVDB-T (UniProt atlas + RVPSD models): kind/source/virus filters. Params: q, kind, source, virus, page, page_size.'),
+    ('/api/v1/chem/targets/{id}', 'GET', 'One target by PVDB-T id or UniProt accession.'),
+    ('/api/v1/chem/inducers', 'GET', 'Immunity inducers PVDB-I (cleaned from the in-house Excel): type/virus filters, mechanism tags, compound links. Params: q, type, virus, page, page_size.'),
+    ('/api/v1/chem/inducers/{id}', 'GET', 'One inducer by PVDB-I id.'),
+    ('/api/v1/chem/literature', 'GET', 'Compound x virus x activity harvest over the tracked corpus (33,325 papers). Params: q, compound, virus, year, has_activity, page, page_size.'),
+    ('/api/v1/chem/compound-targets', 'GET', 'ChEMBL-imported compound-target relations (5,655 virus-organism rows; organism_scope=plant filters to plant-virus organisms). Params: organism_scope, compound, organism, standard_type, q, page, page_size.'),
+    ('/api/v1/diseases', 'GET', 'Disease entities PVDB-D. Data source priority at read time: disease_index_curated.json > disease_index_validated.json > disease_index_scoped.json > disease_index.json (meta.data_source names the file). The curated layer is 459 links across 351 diseases (211 manually reviewed + 248 EPPO datasheet official common names) (469 candidate names; 10,466 co-occurrence links rejected; supported-tier precision 88.9%). Params: q, virus, source, confidence, scope, evidence, sort, order, page, page_size. evidence=supported (default: curated/supported) | candidate (full reviewed pool) | all (incl. rejected); ignored with meta.evidence_note when no audited layer exists.'),
+    ('/api/v1/diseases/stats', 'GET', 'Disease layer stats: curated/validated counts, evidence_counts, the 150-link pre-gating audit (11.3% strict precision) and the 364-link manual curation audit (supported tier 88.9% true). meta.data_source names the file in use.'),
+    ('/api/v1/diseases/{id}', 'GET', 'One disease by PVDB-D id or exact name with every virus co-occurrence link (source, match, DOI/PMID, snippet, evidence_status=supported/candidate/rejected/unverified, gate_reasons when audited).'),
+    ('/api/v1/control/stats', 'GET', 'Control & detection layer stats: the 12 PVDCDB categories (records, viruses, coverage_level, datasheet_records) plus datasheet counts, from control_index_v2.json (EPPO datasheet merge) or the base control_index.json when v2 is absent. meta.data_source names the file read. Layer covers management measures and detection methods, not drugs.'),
+    ('/api/v1/control/records', 'GET', 'Control & detection records PVDB-M. Params: category (12 keys), q (action_text/virus/method_label fuzzy), virus (exact), evidence (comma-separated official_status|sentence_quote|datasheet_quote|review_text|in_silico_design|keyword), page, page_size (default 50, max 500).'),
+    ('/api/v1/control/categories', 'GET', 'The 12 control/detection categories with records, viruses, coverage_level, coverage_rank and datasheet record counts.'),
+    ('/api/v1/litmin/stats', 'GET', 'Literature-mining layers overview (vector/host/impact/resistance): per-layer stats and manual-audit precision from docs/data/literature_mining_audit.json.'),
+    ('/api/v1/litmin/vector', 'GET', 'Vector-transmission edges mined from 33,325 abstracts (transmission_stated vs detection_only; audited 90%). Params: q, virus, evidence=supported|candidate, page, page_size (max 500).'),
+    ('/api/v1/litmin/host', 'GET', 'Host-association edges (natural/experimental/detection tiers; tightened list-host rules, re-audit 30/30). Params: q, virus, evidence=supported|candidate, page, page_size.'),
+    ('/api/v1/litmin/impact', 'GET', 'Quantified yield-loss/economic-impact claims (percent/currency/qualitative; audited 92.5%). Params: q, virus, evidence, page, page_size.'),
+    ('/api/v1/litmin/resistance', 'GET', 'Host resistance/susceptibility/tolerance claims with cultivar/gene notes (Sw-5b, Tm-1, Ty2, Rx, N...; audited 90%). Params: q, virus, evidence, page, page_size.'),
+    ('/api/v1/mirna/stats', 'GET', 'miRNA target layer stats (PAmiRDB three-algorithm consensus: miRanda + psRNATarget + RNAhybrid): miRNAs, viruses, predicted edges, by_consensus (MEDIUM share), by_status, linked PVDB-T targets and host species. Reads docs/data/mirna_target_index.json; meta.data_source names the file. Missing file returns 404 with "layer building, check 33.mirna_targets". Predictions, not experimental validation.'),
+    ('/api/v1/mirna/edges', 'GET', 'Predicted host-miRNA -> viral target edges from docs/data/mirna_target_index.json (passed through unchanged). Params: q (edge_id/miRNA/virus/gene/product/host), consensus (HIGH|MEDIUM|LOW), status, seed_perfect (true|false|1|0|yes|no), host (exact host_species), virus (substring of name/accession), gene (substring), page, page_size (default 50, max 500). PVDB-T links are name-based inferences, not experimental evidence.'),
+    ('/api/v1/mirna/chain', 'GET', 'Host-virus miRNA chain aggregates from docs/data/mirna_host_chain.json: stats (host species, host-virus pairs, edges, strong edges, loops, top hosts, gene distribution) and paginated pairs (host_species, virus, n_mirna, n_edges, strong_edges, top_mirnas, genes_targeted). Params: host (exact), virus (substring), page, page_size (default 50, max 500), include_loops (1 to include the full loops array; meta.loops_total is always present). meta.data_source names the file; missing file returns 404 with the build hint.'),
     ('/api/v1/pamir/genomes/{accession}', 'GET', 'One viral genome with full gene annotation.'),
     ('/api/v1/structures/rvpsd/species/{name}', 'GET', 'One species with its full protein-model list.'),
     ('/api/v1/structures/vad/species/{key}', 'GET', 'One VAD species with its full protein list.'),
@@ -458,6 +572,10 @@ MODULE_LABELS = {
     'primers': 'PCR/qPCR primer catalog',
     'gallery': 'Symptom photo gallery',
     'compounds': 'Antiviral compounds',
+    'chem': 'Antiviral chemistry (PubChem fields + explicit activity seeds)',
+    'diseases': 'Disease entities (PVDB-D) with source-linked virus co-occurrence evidence',
+    'control': 'Control & detection: management measures and detection methods (not drugs)',
+    'mirna': 'Host miRNA targets and host-virus chains (PAmiRDB three-algorithm consensus)',
     'search': 'Global search',
     'stats': 'Platform statistics',
     'geo': 'Geographic data',
@@ -471,6 +589,11 @@ MODULE_LABELS = {
     'phylo': 'Phylogenetics',
     'structures': 'Protein structures (RVPSD/VAD/UniProt)',
     'proteomes': 'Genome/proteome clusters',
+    'coverage': 'Per-species coverage matrix and gap triage',
+    'evidence': 'Source-linked candidate evidence (beta)',
+    'context': 'Outbreak context: official reports, alerts, signals, regulatory notices',
+    'protein_annotation': 'Protein function/domain annotation (Protein Cards, families, heatmap)',
+    'orf_annotation': 'ORF prediction & protein annotation (genome maps, ORF cards, benchmarks)',
 }
 
 
