@@ -206,7 +206,7 @@
         <li>默认 <code>source_kind=isolate</code>：comments.cmt 写 Genome-Assembly-Data + Genome-Annotation-Data；<code>metagenome</code> 才写 MIUVIG:5.0-Data（vendor_suvtk 链）。</li>
         <li>defline 总带 <code>[gcode=N]</code>（与 .tbl 的 transl_table 同源，默认 11），消除 table2asn 的 GenCodeMismatch warning。</li>
         <li>引擎：<code>isolate</code>（默认）直连 table2asn；<code>metagenome</code> 走仓库内 <code>vendor_suvtk</code>（comments → table2asn，进程内），导入/执行失败自动回落直连 table2asn。</li>
-        <li>BankIt 可直接上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>。</li>
+        <li>BankIt 可直接上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>；提交入口：<a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">NCBI Submission Portal ↗</a>（选 GenBank ▸ BankIt）。</li>
         <li>metadata 缺 row 时用占位 organism，提交前必须替换。</li>
         <li>下载整包后请先看 <code>README.txt</code> 与 <code>package.json</code> 的 warnings。</li>
       </ul>

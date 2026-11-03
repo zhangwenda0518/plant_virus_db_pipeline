@@ -117,6 +117,7 @@
     <h2>下载 · Downloads</h2>
     <div class="btnrow">
       <a class="btn" href="{{ u('package_zip', pkg_id=pkg_id) }}">下载整包 ZIP · Download all</a>
+      <a class="btn" href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">去 NCBI 提交 · Submit ↗</a>
       <a class="btn ghost" href="{{ u('package_edit', pkg_id=pkg_id) }}">编辑元数据 · Edit</a>
       <a class="btn ghost" href="{{ u('index') }}">← 返回构建页</a>
     </div>
@@ -232,8 +233,11 @@
   </div>
 
   <p class="muted" style="font-size:12px">
-    BankIt: 上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>，并参考 <code>bankit_metadata.tsv</code>。
-    E-mail: 把 <code>{{ pkg_id }}.sqn</code> 发给 <code>gb-sub@ncbi.nlm.nih.gov</code>。
+    提交入口：
+    <a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">NCBI Submission Portal</a>
+    （登录后选 GenBank ▸ BankIt：上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>，对照 <code>bankit_metadata.tsv</code> 粘贴）
+    · 病毒基因组提交说明：<a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener">Genome Submission Guide</a>
+    · .sqn 也可邮件提交：<a href="mailto:gb-sub@ncbi.nlm.nih.gov?subject=GenBank%20direct%20submission%20{{ pkg_id }}">gb-sub@ncbi.nlm.nih.gov</a>（附 <code>{{ pkg_id }}.sqn</code>）。
     提交前必须替换 <code>template.sbt</code> 里的占位姓名/邮箱/单位。
   </p>
 </div>
