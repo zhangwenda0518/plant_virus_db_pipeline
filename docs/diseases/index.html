@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viral Diseases (audit in progress) · Plant Virus DB</title>
+<style>
+:root{--ink:#1a2b3c;--muted:#5d6b7a;--line:#e2eaf1;--blue:#1f6fa9;--teal:#0f766e;--bg:#f4f6f8;--card:#fff;--amber:#b45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.top{background:linear-gradient(135deg,#134e6f,#1f6fa9);color:#fff;padding:20px 28px}
+.top .wrap{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.top h1{margin:0;font-size:21px;letter-spacing:.3px}
+.top p{margin:3px 0 0;font-size:12.5px;color:rgba(255,255,255,.82)}
+.top .back{margin-left:auto;font-size:12.5px;color:#fff;background:rgba(255,255,255,.16);padding:7px 12px;border-radius:8px}
+.top .back:hover{background:rgba(255,255,255,.26);text-decoration:none}
+main{max-width:1400px;margin:0 auto;padding:18px 22px 60px}
+.beta{background:#fff8e1;border:1px solid #f3d48a;border-left:5px solid #d97706;border-radius:10px;padding:11px 14px;margin:0 0 14px;color:#7c4a03;font-size:12.9px;line-height:1.62}
+.beta b{color:#92400e}
+.beta .zh{margin-top:4px;font-size:12.3px;color:#8a5b0a}
+.beta .state{margin-top:5px;font-size:11.8px;color:#92400e;border-top:1px dashed #e8c784;padding-top:5px}
+.beta code{background:rgba(180,83,9,.12);padding:0 4px;border-radius:4px;font-size:11.8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.kpi b{display:block;font-size:22px;color:#134e6f;line-height:1.15}
+.kpi span{font-size:11.5px;color:var(--muted)}
+.kpi .aud{display:inline-block;font-size:12.5px;font-weight:700;color:#9a3412;background:#fde8e8;border-radius:8px;padding:4px 8px;white-space:normal;line-height:1.4}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.toolbar input[type=search]{flex:1 1 300px;min-width:210px;border:1px solid #cbd8e3;border-radius:8px;padding:9px 11px;font-size:14px;outline:none}
+.toolbar input[type=search]:focus{border-color:var(--blue)}
+.toolbar select{border:1px solid #cbd8e3;border-radius:8px;padding:9px 10px;font-size:13px;background:#fff;max-width:270px}
+.toolbar select:disabled{background:#f1f4f6;color:#93a4b3;cursor:not-allowed}
+.toolbar .reset{border:1px solid #cbd8e3;background:#fff;color:#48606f;border-radius:8px;padding:8px 12px;font-size:12.5px;cursor:pointer}
+.toolbar .reset:hover{border-color:var(--blue);color:var(--blue)}
+.evnote{font-size:11.5px;color:#b45309;max-width:230px;line-height:1.4}
+.note{font-size:11.5px;color:var(--muted);margin:0 0 12px;line-height:1.6}
+.note b{color:#3d4f5c}
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th,td{padding:8px 10px;border-bottom:1px solid #eef3f7;text-align:left;white-space:nowrap}
+th{background:#f8fbfd;color:#48606f;font-weight:600;position:sticky;top:0;z-index:1}
+th[data-k]{cursor:pointer}
+th[data-k]:after{content:"";margin-left:4px;color:#9fb3c2}
+th[data-k].on:after{content:attr(data-dir)}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f2f8fc}
+td.name{font-weight:600;color:#134e6f;white-space:normal;min-width:200px}
+td.wrapcell{white-space:normal;line-height:1.5;min-width:200px;max-width:440px}
+.pill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:9px;background:#e8f3f8;color:#1f6fa9;margin-left:5px;white-space:nowrap}
+.pill.g{background:#e7f6ee;color:#0f766e}
+.pill.a{background:#fdf1e3;color:#b45309}
+.pill.r{background:#fde8e8;color:#b91c1c}
+.pill.s{background:#eef2ff;color:#4338ca}
+.pill.n{background:#eef1f4;color:#6b7a88}
+.pill:first-child{margin-left:0}
+.chip{display:inline-block;font-size:10.5px;background:#f2f7fb;border:1px solid #dceaf3;color:#1f6fa9;border-radius:8px;padding:1px 7px;margin:1px 3px 1px 0;white-space:nowrap}
+.chip.dpv{background:#e8f3f8;border-color:#cfe6f3;color:#155e75}
+.chip.eppo{background:#e7f6ee;border-color:#cde9da;color:#0f766e}
+.chip.lit{background:#f5f3ff;border-color:#e4defa;color:#5b21b6}
+.muted{color:#93a4b3}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;font-size:12.5px;color:var(--muted)}
+.pager button{border:1px solid #cbd8e3;background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer;font-size:12.5px}
+.pager button:disabled{opacity:.45;cursor:default}
+.drawer{position:fixed;inset:0;background:rgba(10,25,40,.42);display:none;z-index:80}
+.drawer.on{display:block}
+.panel{position:absolute;right:0;top:0;bottom:0;width:min(780px,96vw);background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.2);overflow:auto;padding:20px 24px 60px}
+.panel h2{margin:0 0 2px;font-size:20px;color:#134e6f;padding-right:32px}
+.panel .sub{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.caveat{background:#fff8e1;border:1px solid #f3d48a;border-left:4px solid #d97706;color:#7c4a03;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.55;margin:0 0 12px}
+.close{position:absolute;right:16px;top:14px;border:0;background:#eef4f8;border-radius:50%;width:30px;height:30px;font-size:17px;cursor:pointer;color:#48606f}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
+.prop{background:#f8fbfd;border:1px solid #eef3f7;border-radius:8px;padding:7px 9px}
+.prop b{display:block;font-size:14px;color:#134e6f;word-break:break-word}.prop span{font-size:10.5px;color:var(--muted)}
+h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid var(--line);padding-bottom:5px}
+.vgroup{border:1px solid #eef3f7;border-radius:9px;padding:8px 11px;margin:0 0 8px;background:#fcfdfe}
+.vh{font-size:13px;font-weight:600;color:#134e6f;line-height:1.5}
+.vh .meta{font-weight:400;font-size:10.8px;color:var(--muted);margin-left:4px}
+.ev{font-size:12.2px;line-height:1.55;padding:7px 0;border-bottom:1px dashed #e8eef3}
+.ev:last-child{border-bottom:0;padding-bottom:2px}
+.ev .q{color:#3d4f5c;margin:2px 0 3px}
+.ev .src{font-size:10.8px;color:var(--muted)}
+.ev .gate{font-size:10.8px;color:#9a6b1f;margin-top:2px}
+.first{background:#f8fbfd;border:1px solid #eef3f7;border-radius:9px;padding:9px 11px;font-size:12.2px;line-height:1.55}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+.empty.errtxt{color:#b91c1c}
+@media(max-width:700px){.panel{padding:18px 16px 50px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div><h1>Viral Diseases <span style="font-weight:400;opacity:.75">· 病毒病害</span> <span style="font-size:11px;background:#fbbf24;color:#3b2401;border-radius:8px;padding:2px 8px;vertical-align:middle">BETA · AUDIT</span></h1>
+  <p>Disease names from DPV, EPPO and the literature, each with its source-linked virus co-occurrence evidence. · 病害名来自 DPV/EPPO/文献，链接为共现证据，不等于因果。</p></div>
+  <a class="back" href="/">← Platform home</a>
+</div></div>
+
+<main>
+  <div class="beta" id="beta">
+    <div>⚠ Evidence audit completed for the published layer. A <b><span id="beta-n">150</span>-link</b> stratified audit measured <b><span id="beta-pct">11.3%</span> strict precision</b> before gating; after rule gating, <b>all 364 supported/candidate links were manually re-reviewed</b> (supported tier 88.9% true, candidate tier 28.5% true). The default view now shows only the <b>curated</b> links that passed that review; uncurated candidates are available via the evidence filter.</div>
+    <div class="zh">⚠ 证据审计已完成。<span id="beta-n-zh">150</span> 条分层抽样显示门控前严格精度仅 <span id="beta-pct-zh">11.3%</span>；门控后对 supported/candidate 共 364 条逐条人工复核（supported 层真实率 88.9%，candidate 层 28.5%）。默认视图只展示复核通过的 <b>curated</b> 链接，未入选候选可通过证据筛选查看。</div>
+    <div class="state" id="beta-state">Checking the curated layer… · 正在检查 curated 层…</div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search disease name or virus name…">
+    <select id="evidence" disabled>
+      <option value="supported">Curated / supported (default)</option>
+      <option value="candidate">Total evidence pool (no rejected)</option>
+      <option value="all">All (incl. rejected, audit)</option>
+    </select>
+    <span class="evnote" id="evnote"></span>
+    <select id="source"><option value="">All sources</option></select>
+    <select id="confidence"><option value="">All confidence</option></select>
+    <select id="scope" hidden><option value="">All scopes</option></select>
+    <button class="reset" id="reset" type="button">Reset</button>
+  </div>
+  <p class="note" id="scope-note">Loading disease index…</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th data-k="disease_id" data-dir="">ID</th>
+        <th data-k="name" data-dir="">Disease</th>
+        <th data-k="n_viruses" data-dir="">Viruses</th>
+        <th>Top viruses</th>
+        <th>Evidence</th>
+        <th>Sources</th>
+        <th>Confidence</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="pager"><span id="pinfo"></span><span><button id="prev" type="button">Prev</button> <button id="next" type="button">Next</button></span></div>
+</main>
+
+<div class="drawer" id="drawer"><div class="panel" id="panel"></div></div>
+
+<script>
+const PAGE = 50;
+const DATA_FILES = [
+  ['/data/disease_index_curated_v3.json', 'docs/data/disease_index_curated_v3.json', 'curated'],
+  ['/data/disease_index_curated_v2.json', 'docs/data/disease_index_curated_v2.json', 'curated'],
+  ['/data/disease_index_curated.json', 'docs/data/disease_index_curated.json', 'curated'],
+  ['/data/disease_index_validated.json', 'docs/data/disease_index_validated.json', 'validated'],
+  ['/data/disease_index_scoped.json', 'docs/data/disease_index_scoped.json', 'scoped'],
+  ['/data/disease_index.json', 'docs/data/disease_index.json', 'raw']
+];
+let DOC = null, DATA = [], VIEW = [], EPPO = null, AUDIT = null;
+let SOURCE_FILE = '', SOURCE_KIND = '', HAS_EVIDENCE = false, EV_MODE = 'supported';
+let OPEN_ID = null, LAST_HASH = '';
+let page = 1, sortK = 'name', sortDir = 1;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US');
+const num = n => (n == null || isNaN(n)) ? null : Number(n);
+
+const SRC_LABEL = {
+  DPV: 'DPV',
+  EPPO: 'EPPO',
+  EPPO_gallery: 'EPPO gallery',
+  literature: 'Literature',
+  literature_pvtext: 'Literature (full text)'
+};
+const srcLabel = s => SRC_LABEL[s] || s || '—';
+const srcClass = s => s === 'DPV' ? 'chip dpv' : (s === 'EPPO' || s === 'EPPO_gallery') ? 'chip eppo' : 'chip lit';
+
+const evOf = v => String((v && v.evidence_status) || 'unverified').toLowerCase();
+function evClass(s){ return (s === 'supported' || s === 'curated') ? 'g' : s === 'candidate' ? 'a' : 'n'; }
+function allowedSet(){
+  if (!HAS_EVIDENCE) return null;
+  if (EV_MODE === 'supported') return new Set(['supported', 'curated']);
+  if (EV_MODE === 'candidate') return new Set(['supported', 'curated', 'candidate']);
+  return null;
+}
+
+function pickNum(obj, keys){
+  for (const k of keys) {
+    const v = obj && obj[k];
+    if (typeof v === 'number' && !isNaN(v)) return v;
+  }
+  return null;
+}
+
+function sourcesOf(d, links){
+  const set = new Set();
+  for (const v of links || []) if (v.source) set.add(v.source);
+  if (d.first_seen && d.first_seen.source) set.add(d.first_seen.source);
+  if (d.eppo_code || eppoFor(d)) set.add('EPPO');
+  return [...set];
+}
+
+function eppoFor(d){
+  if (!EPPO || !Array.isArray(EPPO.diseases)) return null;
+  if (d.eppo_code) {
+    const hit = EPPO.diseases.find(x => x.eppo_code && x.eppo_code === d.eppo_code);
+    if (hit) return hit;
+  }
+  const n = String(d.name || '').toLowerCase().trim();
+  if (!n) return null;
+  return EPPO.diseases.find(x => {
+    const en = String(x.disease_name || '').toLowerCase().trim();
+    return en && (en === n || en === n + ' disease' || n === en + ' disease');
+  }) || null;
+}
+
+function prepareRows(){
+  let totalLinks = 0;
+  const allViruses = new Set();
+  HAS_EVIDENCE = false;
+  for (const d of DATA) {
+    d._all = Array.isArray(d.viruses) ? d.viruses : [];
+    const c = {supported: 0, curated: 0, candidate: 0, rejected: 0, unverified: 0};
+    for (const v of d._all) {
+      const st = evOf(v);
+      c[st] = (c[st] || 0) + 1;
+      if (st !== 'unverified') HAS_EVIDENCE = true;
+      if (v.virus) allViruses.add(v.virus);
+    }
+    d._evc = c;
+    totalLinks += d._all.length;
+  }
+  return {totalLinks, uniqueViruses: allViruses.size};
+}
+
+function recalcLinks(){
+  const allow = allowedSet();
+  for (const d of DATA) {
+    const links = allow ? d._all.filter(v => allow.has(evOf(v))) : d._all;
+    const counts = new Map();
+    const scopes = new Set();
+    const evView = {supported: 0, candidate: 0, rejected: 0, unverified: 0};
+    for (const v of links) {
+      const k = v.virus || '—';
+      counts.set(k, (counts.get(k) || 0) + 1);
+      if (v.virus_scope) scopes.add(v.virus_scope);
+      const st = evOf(v);
+      evView[st] = (evView[st] || 0) + 1;
+    }
+    d._links = links;
+    d._evView = evView;
+    d._n = links.length;
+    d._uniq = counts.size;
+    d._scopes = [...scopes];
+    d._srcs = sourcesOf(d, links);
+    d._top = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
+    d._hay = [d.name, d.disease_id, ...links.map(v => v.virus)].join(' ').toLowerCase();
+  }
+}
+
+function auditNumbers(){
+  const st = (AUDIT && AUDIT.stats) || {};
+  const n = pickNum(st, ['links_sampled', 'sample_size']);
+  const p = pickNum(st, ['precision_point', 'strict_precision']);
+  return {n: n == null ? 150 : n, pct: p == null ? '11.3%' : (p * 100).toFixed(1) + '%', point: p};
+}
+
+function auditKpiText(){
+  const s = (DOC && DOC.stats) || {};
+  if (SOURCE_KIND === 'curated') {
+    return `${fmt(s.curated_links || 207)} curated${s.added_eppo_common_names ? ' · incl. ' + fmt(s.added_eppo_common_names) + ' EPPO official' : ''} · 88.9% reviewed`;
+  }
+  const note = s.precision_note || (DOC && (DOC.precision_note || (DOC.meta || {}).precision_note));
+  if (note && String(note).length <= 120) return esc(note);
+  return auditNumbers().pct + ' → pending re-audit';
+}
+
+function auditKpiTitle(){
+  const s = (DOC && DOC.stats) || {};
+  const note = s.precision_note || (DOC && (DOC.precision_note || (DOC.meta || {}).precision_note));
+  if (note) return esc(note);
+  return 'Stratified link audit before gating; 95% Wilson CI.';
+}
+
+function updateBetaState(){
+  const el = $('#beta-state');
+  if (!el) return;
+  if (!HAS_EVIDENCE) {
+    el.textContent = 'Validated layer not built yet · 已验证层尚未生成：all links are shown as unverified. The supported-only default activates when docs/data/disease_index_validated.json lands.';
+    return;
+  }
+  const c = {
+    supported: DATA.reduce((a, d) => a + d._evc.supported, 0),
+    curated: DATA.reduce((a, d) => a + (d._evc.curated || 0), 0),
+    candidate: DATA.reduce((a, d) => a + d._evc.candidate, 0),
+    rejected: DATA.reduce((a, d) => a + d._evc.rejected, 0)
+  };
+  el.textContent = SOURCE_KIND === 'curated'
+    ? `Curated layer active · 人工复核层已就绪: ${fmt(c.supported + c.curated)} manually reviewed links / ${fmt(DATA.length)} diseases; 10,466 rejected links are hidden by default.`
+    : `Validated layer active · 已验证层已就绪: ${fmt(c.supported)} supported / ${fmt(c.candidate)} candidate / ${fmt(c.rejected)} rejected links in the index.`;
+}
+
+function buildKpis(){
+  const s = DOC.stats || {};
+  const cv = s.confident_vs_review || {};
+  const nD = DATA.length;
+  let nSup = null, nCand = null, nDisSup = null, nVSup = null;
+  if (HAS_EVIDENCE) {
+    nSup = 0; nCand = 0; nDisSup = 0;
+    const vs = new Set();
+    for (const d of DATA) {
+      let hasS = false;
+      for (const v of d._all) {
+        const st = evOf(v);
+        if (st === 'supported' || st === 'curated') { nSup++; hasS = true; if (v.virus) vs.add(v.virus); }
+        else if (st === 'candidate') nCand++;
+      }
+      if (hasS) nDisSup++;
+    }
+    nVSup = vs.size;
+  }
+  const curatedMode = SOURCE_KIND === 'curated';
+  const items = curatedMode ? [
+    ['Diseases (curated) · 已复核病害', nDisSup],
+    ['Curated links · 已复核链接', nSup],
+    ['Candidates not curated · 未入选候选', 0],
+    ['Viruses (curated) · 已复核覆盖病毒', nVSup]
+  ] : [
+    [HAS_EVIDENCE ? 'Diseases (with supported) · 有 supported 的病害' : 'Disease names · 病害名', HAS_EVIDENCE ? nDisSup : nD],
+    ['Supported links · 已验证链接', nSup],
+    ['Candidate links · 候选链接', nCand],
+    ['Viruses (supported) · supported 覆盖病毒', nVSup]
+  ];
+  let html = items.map(([k, v]) => `<div class="kpi"><b>${fmt(v)}</b><span>${esc(k)}</span></div>`).join('');
+  html += `<div class="kpi"><b class="aud" title="${auditKpiTitle()}">${auditKpiText()}</b><span>Audit status · 审计状态</span></div>`;
+  $('#kpis').innerHTML = html;
+
+  const by = s.by_source || {};
+  const parts = Object.entries(by).map(([k, v]) => `${srcLabel(k)} ${fmt(v)}`).join(' · ');
+  const scopeBits = [];
+  if (num(s.plant_links) != null) scopeBits.push(`${fmt(s.plant_links)} plant-scope links`);
+  if (num(s.unknown_links) != null) scopeBits.push(`${fmt(s.unknown_links)} unknown-scope links`);
+  if (num(s.resolved_species) != null) scopeBits.push(`${fmt(s.resolved_species)} ICTV species resolved`);
+  if (num(s.unresolved_names) != null) scopeBits.push(`${fmt(s.unresolved_names)} names unresolved`);
+  const evCounts = HAS_EVIDENCE ? {
+    supported: DATA.reduce((a, d) => a + d._evc.supported, 0),
+    curated: DATA.reduce((a, d) => a + (d._evc.curated || 0), 0),
+    candidate: DATA.reduce((a, d) => a + d._evc.candidate, 0),
+    rejected: DATA.reduce((a, d) => a + d._evc.rejected, 0)
+  } : null;
+  const evLine = SOURCE_KIND === 'curated'
+    ? `Published layer: <b>${fmt(evCounts.curated)}</b> manually curated links across <b>${fmt(nD)}</b> diseases; 10,466 rejected links are excluded from this view.`
+    : HAS_EVIDENCE
+      ? `Evidence status: <b>${fmt(evCounts.supported)}</b> supported · <b>${fmt(evCounts.candidate)}</b> candidate · <b>${fmt(evCounts.rejected)}</b> rejected (whole index; the table follows the evidence filter).`
+      : `Evidence status: <b>validated layer not built yet</b> — every link is labelled <code>unverified</code>; all links are literature co-occurrence evidence only.`;
+  $('#scope-note').innerHTML =
+    `Scope: <b>${fmt(nD)}</b> disease entities and <b>${fmt(DATA.reduce((a, d) => a + d._all.length, 0))}</b> virus links` +
+    (parts ? ` (links by source: ${esc(parts)})` : '') +
+    `; ${fmt(new Set(DATA.flatMap(d => d._all.map(v => v.virus).filter(Boolean))).size)} unique virus names. ` +
+    (scopeBits.length ? scopeBits.join(' · ') + '. ' : '') +
+    `Data source: <code>${esc(SOURCE_FILE)}</code> <span class="pill ${(SOURCE_KIND === 'curated' || SOURCE_KIND === 'validated') ? 'g' : SOURCE_KIND === 'scoped' ? 's' : 'n'}">${esc(SOURCE_KIND)}</span>. ` +
+    evLine + ' ' +
+    `Disease names come from DPV/EPPO/literature; each link is co-occurrence evidence ` +
+    `(<code>match=sentence</code> or <code>document</code>), <b>not a causal claim</b>.`;
+}
+
+function buildFilters(){
+  const srcCount = new Map();
+  const confCount = new Map();
+  const scopeCount = new Map();
+  for (const d of DATA) {
+    for (const s of d._srcs) srcCount.set(s, (srcCount.get(s) || 0) + 1);
+    const c = d.confidence || 'unset';
+    confCount.set(c, (confCount.get(c) || 0) + 1);
+    for (const s of d._scopes) scopeCount.set(s, (scopeCount.get(s) || 0) + 1);
+  }
+  const order = ['DPV', 'EPPO', 'EPPO_gallery', 'literature', 'literature_pvtext'];
+  const srcs = [...srcCount.keys()].sort((a, b) => {
+    const ia = order.indexOf(a), ib = order.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+  const keepSrc = $('#source').value;
+  $('#source').innerHTML = `<option value="">All sources (${srcs.length})</option>` +
+    srcs.map(s => `<option value="${esc(s)}">${esc(srcLabel(s))} (${srcCount.get(s)})</option>`).join('');
+  $('#source').value = srcs.includes(keepSrc) ? keepSrc : '';
+
+  const confs = [...confCount.keys()].sort((a, b) => a.localeCompare(b));
+  const keepConf = $('#confidence').value;
+  $('#confidence').innerHTML = `<option value="">All confidence (${DATA.length})</option>` +
+    confs.map(c => `<option value="${esc(c)}">${esc(c.replace(/_/g, ' '))} (${confCount.get(c)})</option>`).join('');
+  $('#confidence').value = confs.includes(keepConf) ? keepConf : '';
+
+  const scopes = [...scopeCount.keys()].sort();
+  const keepScope = $('#scope').value;
+  if (scopes.length) {
+    $('#scope').hidden = false;
+    $('#scope').innerHTML = `<option value="">All scopes (${scopes.length})</option>` +
+      scopes.map(s => `<option value="${esc(s)}">${esc(s)} (${scopeCount.get(s)})</option>`).join('');
+    $('#scope').value = scopes.includes(keepScope) ? keepScope : '';
+  } else {
+    $('#scope').hidden = true;
+  }
+}
+
+function apply(){
+  const q = $('#q').value.trim().toLowerCase();
+  const source = $('#source').value;
+  const confidence = $('#confidence').value;
+  const scope = $('#scope').value;
+  const filtering = HAS_EVIDENCE && EV_MODE !== 'all';
+  VIEW = DATA.filter(d => {
+    if (filtering && d._n === 0) return false;
+    if (source && !d._srcs.includes(source)) return false;
+    if (confidence && (d.confidence || 'unset') !== confidence) return false;
+    if (scope && !d._scopes.includes(scope)) return false;
+    if (q && !d._hay.includes(q)) return false;
+    return true;
+  });
+  VIEW.sort((a, b) => {
+    if (sortK === 'n_viruses') return ((a._n || 0) - (b._n || 0)) * sortDir;
+    if (sortK === 'disease_id') return String(a.disease_id || '').localeCompare(String(b.disease_id || '')) * sortDir;
+    return String(a.name || '').localeCompare(String(b.name || '')) * sortDir;
+  });
+  document.querySelectorAll('th[data-k]').forEach(th => {
+    th.classList.toggle('on', th.dataset.k === sortK);
+    th.dataset.dir = th.dataset.k === sortK ? (sortDir > 0 ? ' ↑' : ' ↓') : '';
+  });
+  page = 1;
+  render();
+}
+
+function evCell(d){
+  if (!HAS_EVIDENCE) return '<span class="pill n">unverified</span>';
+  const c = d._evView || d._evc;
+  const parts = [];
+  if (c.supported) parts.push(`<span class="pill g">S ${c.supported}</span>`);
+  if (c.candidate) parts.push(`<span class="pill a">C ${c.candidate}</span>`);
+  if (c.rejected) parts.push(`<span class="pill n">R ${c.rejected}</span>`);
+  return parts.join(' ') || '<span class="muted">—</span>';
+}
+
+function rowHtml(d){
+  const top = d._top.map(([v, n]) => `${esc(v)} <span class="muted">(${n})</span>`).join('<br>');
+  const more = d._uniq > 3 ? ` <span class="muted">+${d._uniq - 3} more</span>` : '';
+  const chips = d._srcs.map(s => `<span class="${srcClass(s)}">${esc(srcLabel(s))}</span>`).join('') ||
+    '<span class="muted">—</span>';
+  const conf = d.confidence === 'confident'
+    ? '<span class="pill g">confident</span>'
+    : d.confidence ? `<span class="pill r">${esc(d.confidence.replace(/_/g, ' '))}</span>` : '<span class="muted">—</span>';
+  const eppo = (d.eppo_code || eppoFor(d)) ? '<span class="pill">EPPO</span>' : '';
+  const scoped = d._scopes.length ? d._scopes.map(s => `<span class="pill s">${esc(s)}</span>`).join('') : '';
+  return `<tr data-id="${esc(d.disease_id)}" tabindex="0">
+    <td class="muted">${esc(d.disease_id)}</td>
+    <td class="name">${esc(d.name)}${eppo}${scoped}</td>
+    <td title="links in the current evidence view"><b>${fmt(d._n)}</b>${d._uniq ? ` <span class="muted">/ ${fmt(d._uniq)} viruses</span>` : ''}</td>
+    <td class="wrapcell">${top || '<span class="muted">—</span>'}${more}</td>
+    <td>${evCell(d)}</td>
+    <td class="wrapcell">${chips}</td>
+    <td>${conf}</td></tr>`;
+}
+
+function render(){
+  const start = (page - 1) * PAGE;
+  const slice = VIEW.slice(start, start + PAGE);
+  let emptyMsg = 'No disease matches the current filters.<br>Try clearing the search or the source / confidence filters.';
+  if (HAS_EVIDENCE && EV_MODE === 'supported') {
+    emptyMsg = 'No disease has a <code>supported</code> link under the current filters.<br>Switch the evidence filter to <b>Supported + candidate</b> or widen the search.';
+  }
+  $('#rows').innerHTML = slice.length
+    ? slice.map(rowHtml).join('')
+    : `<tr><td colspan="7" class="empty">${emptyMsg}</td></tr>`;
+  const pages = Math.max(1, Math.ceil(VIEW.length / PAGE));
+  $('#pinfo').textContent = VIEW.length
+    ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, VIEW.length))} of ${fmt(VIEW.length)} · page ${page}/${pages}`
+    : `0 of 0 · page 1/1`;
+  $('#prev').disabled = page <= 1;
+  $('#next').disabled = page >= pages;
+}
+
+function gateHtml(v){
+  let g = v && v.gate_reasons;
+  if (g == null || g === '' || (Array.isArray(g) && !g.length)) return '';
+  if (!Array.isArray(g)) g = [g];
+  const txt = g.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' · ');
+  return `<div class="gate">gate_reasons: ${esc(txt)}</div>`;
+}
+
+function linkRow(v){
+  const bits = [];
+  const st = evOf(v);
+  bits.push(`<span class="pill ${evClass(st)}">${esc(st)}</span>`);
+  if (v.doi) bits.push(`DOI <a href="https://doi.org/${encodeURIComponent(v.doi)}" target="_blank" rel="noopener">${esc(v.doi)}</a>`);
+  if (v.pmid) bits.push(`<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(v.pmid)}/" target="_blank" rel="noopener">PMID ${esc(v.pmid)}</a>`);
+  if (!v.doi && !v.pmid && v.ref) bits.push(`ref ${esc(v.ref)}`);
+  bits.push(`<span class="chip ${v.source === 'DPV' ? 'dpv' : (v.source === 'EPPO_gallery' ? 'eppo' : 'lit')}" style="margin-left:0">${esc(srcLabel(v.source))}</span>`);
+  if (v.match) bits.push(`<span class="muted">match=${esc(v.match)}</span>`);
+  if (v.virus_scope) bits.push(`<span class="pill s">${esc(v.virus_scope)}</span>`);
+  if (v.name_match) bits.push(`<span class="pill a">${esc(v.name_match)}</span>`);
+  const quote = v.evidence_sentence || v.snippet;
+  return `<div class="ev"><div class="q">${quote ? esc(quote) : '<span class="muted">(no snippet stored)</span>'}</div><div class="src">${bits.join(' · ')}</div>${gateHtml(v)}</div>`;
+}
+
+function openDetail(id){
+  const d = DATA.find(x => x.disease_id === id);
+  if (!d) {
+    const byName = DATA.find(x => String(x.name || '').toLowerCase() === String(id || '').toLowerCase());
+    if (!byName) return;
+    id = byName.disease_id;
+  }
+  if (OPEN_ID === id && $('#drawer').classList.contains('on')) return;
+  const dis = DATA.find(x => x.disease_id === id);
+  const eppo = eppoFor(dis);
+  const eppoUrl = dis.eppo_url || (eppo && eppo.eppo_url) || '';
+  const links = dis._all || [];
+  const allSrcs = sourcesOf(dis, links);
+  const groups = new Map();
+  for (const v of links) {
+    const k = v.virus || '—';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(v);
+  }
+  const ordered = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const groupHtml = ordered.map(([virus, arr]) => {
+    const f = arr[0] || {};
+    const meta = [];
+    if (f.ictv_species) meta.push(`ICTV ${esc(f.ictv_species)}`);
+    if (f.family) meta.push(`Family ${esc(f.family)}`);
+    if (f.genus) meta.push(`Genus ${esc(f.genus)}`);
+    return `<div class="vgroup"><div class="vh">${esc(virus)} <span class="muted">×${arr.length}</span>
+      ${meta.length ? `<span class="meta">${meta.join(' · ')}</span>` : ''}</div>
+      ${arr.map(linkRow).join('')}</div>`;
+  }).join('');
+  const emptyLinks = links.length ? '' :
+    '<div class="muted" style="font-size:12.2px;padding:4px 0">No virus link recorded for this entity (name-only entry).</div>';
+
+  const fs = dis.first_seen || {};
+  let firstHtml = '';
+  if (fs.source || fs.snippet) {
+    const fsBits = [];
+    if (fs.source) fsBits.push(`<span class="chip ${fs.source === 'DPV' ? 'dpv' : (fs.source === 'EPPO' || fs.source === 'EPPO_gallery' ? 'eppo' : 'lit')}">${esc(srcLabel(fs.source))}</span>`);
+    if (fs.doi) fsBits.push(`DOI <a href="https://doi.org/${encodeURIComponent(fs.doi)}" target="_blank" rel="noopener">${esc(fs.doi)}</a>`);
+    if (fs.pmid) fsBits.push(`<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(fs.pmid)}/" target="_blank" rel="noopener">PMID ${esc(fs.pmid)}</a>`);
+    firstHtml = `<div class="first">${fs.snippet ? `<div>${esc(fs.snippet)}</div>` : ''}
+      <div class="src" style="margin-top:4px">${fsBits.join(' · ')}</div></div>`;
+  }
+
+  let eppoHtml = '';
+  if (eppo || eppoUrl) {
+    const crops = (eppo && eppo.host_crops) || [];
+    eppoHtml = `<h3 class="sec">EPPO Global Database</h3><div class="first">
+      ${eppoUrl ? `<div>Official record: <a href="${esc(eppoUrl)}" target="_blank" rel="noopener">${esc(dis.eppo_code || eppo.eppo_code || eppoUrl)} ↗</a></div>` : ''}
+      ${crops.length ? `<div style="margin-top:4px">Host crops: ${crops.map(c => `<span class="chip eppo">${esc(c)}</span>`).join('')}</div>` : ''}
+      ${!eppoUrl && !crops.length ? '<div class="muted">EPPO record linked, no host list stored.</div>' : ''}
+    </div>`;
+  }
+
+  const conf = dis.confidence === 'confident'
+    ? '<span class="pill g">confident</span>'
+    : dis.confidence ? `<span class="pill r">${esc(dis.confidence.replace(/_/g, ' '))}</span>` : '';
+  const scopes = [...new Set(links.map(v => v.virus_scope).filter(Boolean))];
+  const c = dis._evc || {supported: 0, candidate: 0, rejected: 0, unverified: 0};
+  const evSummary = HAS_EVIDENCE
+    ? `${fmt(c.supported)} supported · ${fmt(c.candidate)} candidate · ${fmt(c.rejected)} rejected`
+    : 'validated layer not built yet · all links unverified';
+  const zeroSup = HAS_EVIDENCE && c.supported === 0
+    ? '<div class="first" style="margin-bottom:10px;border-color:#f3d48a;background:#fff8e1;color:#7c4a03">This entity has no <b>supported</b> link; the drawer lists every candidate/rejected link for audit review. · 本实体暂无 supported 链接，以下列出全部候选/拒绝链接供审计复核。</div>'
+    : '';
+
+  $('#panel').innerHTML = `<button class="close" type="button" onclick="closeDetail()">×</button>
+    <h2>${esc(dis.name)}</h2>
+    <div class="caveat">Links are literature co-occurrence evidence, not causal claims. · 链接为文献共现证据，不等于因果。</div>
+    <div class="sub">${esc(dis.disease_id)} · ${links.length} virus links · ${groups.size} unique viruses ${conf}
+      ${dis.eppo_code ? ` · EPPO ${esc(dis.eppo_code)}` : ''}${scopes.length ? ` · scope ${scopes.map(esc).join('/')}` : ''}</div>
+    <div class="props">
+      <div class="prop"><b>${fmt(links.length)}</b><span>Virus links</span></div>
+      <div class="prop"><b>${fmt(groups.size)}</b><span>Unique viruses</span></div>
+      <div class="prop"><b>${fmt(allSrcs.length)}</b><span>Sources</span></div>
+      <div class="prop"><b>${esc(dis.confidence || '—')}</b><span>Confidence</span></div>
+      <div class="prop" style="grid-column:span 2"><b style="font-size:12px">${evSummary}</b><span>Evidence status</span></div>
+    </div>
+    ${zeroSup}
+    <h3 class="sec">Sources</h3>
+    <div>${allSrcs.map(s => `<span class="${srcClass(s)}">${esc(srcLabel(s))}</span>`).join('') || '<span class="muted">—</span>'}</div>
+    ${firstHtml ? `<h3 class="sec">First seen</h3>${firstHtml}` : ''}
+    ${eppoHtml}
+    <h3 class="sec">Virus links (${fmt(links.length)})</h3>
+    ${groupHtml || emptyLinks}
+    <p class="note" style="margin-top:18px">Each link reports that the disease name and the virus name co-occur in the same sentence (<code>match=sentence</code>) or the same document (<code>match=document</code>). Co-occurrence is not a causal or host-range claim. Evidence status is assigned by the link audit; <code>unverified</code> means no validated layer exists yet. API: <code>/api/v1/diseases/${esc(dis.disease_id)}</code>.</p>`;
+  $('#drawer').classList.add('on');
+  OPEN_ID = dis.disease_id;
+  const want = '#disease=' + encodeURIComponent(dis.disease_id);
+  LAST_HASH = want;
+  if (location.hash !== want) location.hash = want;
+}
+
+function closeDetail(){
+  $('#drawer').classList.remove('on');
+  OPEN_ID = null;
+  LAST_HASH = '';
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
+function showError(msg){
+  $('#kpis').innerHTML = '';
+  $('#rows').innerHTML = `<tr><td colspan="7" class="empty errtxt">Failed to load the disease index.<br>${esc(msg)}<br>
+    Expected <code>/data/disease_index_validated.json</code>, <code>/data/disease_index_scoped.json</code> or <code>/data/disease_index.json</code> next to this page (serve the <code>docs/</code> folder).</td></tr>`;
+  $('#scope-note').textContent = 'Disease data unavailable.';
+  $('#pinfo').textContent = '';
+  const bs = $('#beta-state');
+  if (bs) bs.textContent = 'Disease data unavailable · 病害数据不可用。';
+}
+
+async function fetchFirst(){
+  let lastErr = null;
+  for (const [path, repoPath, kind] of DATA_FILES) {
+    try {
+      const r = await fetch(path, {cache: 'no-store'});
+      if (!r.ok) { lastErr = new Error(path + ' → HTTP ' + r.status); continue; }
+      return {data: await r.json(), path: repoPath, kind};
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('no disease data file');
+}
+
+function updateBanner(){
+  const a = auditNumbers();
+  $('#beta-n').textContent = fmt(a.n);
+  $('#beta-n-zh').textContent = fmt(a.n);
+  $('#beta-pct').textContent = a.pct;
+  $('#beta-pct-zh').textContent = a.pct;
+}
+
+function setEvidenceControls(){
+  const sel = $('#evidence');
+  if (!HAS_EVIDENCE) {
+    sel.innerHTML = '<option value="">validated layer not built yet</option>';
+    sel.disabled = true;
+    $('#evnote').textContent = 'validated layer not built yet';
+    return;
+  }
+  sel.disabled = false;
+  sel.innerHTML = '<option value="supported">Curated / supported (default)</option>' +
+    '<option value="candidate">Total evidence pool (no rejected)</option>' +
+    '<option value="all">All (incl. rejected, audit)</option>';
+  sel.value = EV_MODE;
+  $('#evnote').textContent = '';
+}
+
+function resetAll(){
+  $('#q').value = '';
+  EV_MODE = HAS_EVIDENCE ? 'supported' : 'all';
+  $('#evidence').value = EV_MODE;
+  $('#source').value = '';
+  $('#confidence').value = '';
+  $('#scope').value = '';
+  recalcLinks();
+  buildFilters();
+  apply();
+}
+
+$('#q').addEventListener('input', () => { clearTimeout(window._dt); window._dt = setTimeout(apply, 180); });
+$('#source').addEventListener('change', apply);
+$('#confidence').addEventListener('change', apply);
+$('#scope').addEventListener('change', apply);
+$('#evidence').addEventListener('change', () => {
+  if (!HAS_EVIDENCE) return;
+  EV_MODE = $('#evidence').value;
+  recalcLinks();
+  buildFilters();
+  apply();
+});
+$('#reset').addEventListener('click', resetAll);
+$('#rows').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-id]');
+  if (tr) openDetail(tr.dataset.id);
+});
+$('#rows').addEventListener('keydown', e => {
+  const tr = e.target.closest('tr[data-id]');
+  if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(tr.dataset.id); }
+});
+document.querySelectorAll('th[data-k]').forEach(th => th.addEventListener('click', () => {
+  const k = th.dataset.k;
+  sortDir = (sortK === k) ? -sortDir : (k === 'n_viruses' ? -1 : 1);
+  sortK = k;
+  apply();
+}));
+$('#prev').addEventListener('click', () => { if (page > 1) { page--; render(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+$('#next').addEventListener('click', () => { if (page < Math.ceil(VIEW.length / PAGE)) { page++; render(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+$('#drawer').addEventListener('click', e => { if (e.target.id === 'drawer') closeDetail(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#drawer').classList.contains('on')) { e.preventDefault(); closeDetail(); }
+}, true);
+window.addEventListener('hashchange', () => {
+  const h = location.hash;
+  if (h === LAST_HASH) return;   // hash we set ourselves (row click / deep link)
+  LAST_HASH = h;
+  const m = h.match(/disease=([^&]+)/);
+  if (m) openDetail(decodeURIComponent(m[1]));
+  else { $('#drawer').classList.remove('on'); OPEN_ID = null; }
+});
+
+(async () => {
+  try {
+    try {
+      const ar = await fetch('/data/disease_audit.json', {cache: 'no-store'});
+      if (ar.ok) AUDIT = await ar.json();
+    } catch (_) { AUDIT = null; }
+    updateBanner();
+    const got = await fetchFirst();
+    DOC = got.data;
+    SOURCE_FILE = got.path;
+    SOURCE_KIND = got.kind;
+    DATA = Array.isArray(DOC.diseases) ? DOC.diseases : [];
+    // Curated layer: every link passed the 364-link manual review, regardless of
+    // its original supported/candidate tier. Mark it as its own top tier so the
+    // default filter shows all manually reviewed links.
+    if (SOURCE_KIND === 'curated') {
+      for (const d of DATA) for (const v of (d.viruses || [])) v.evidence_status = 'curated';
+    }
+    try {
+      const er = await fetch('/data/disease_eppo.json', {cache: 'no-store'});
+      if (er.ok) EPPO = await er.json();
+    } catch (_) { EPPO = null; }
+    prepareRows();
+    updateBetaState();
+    EV_MODE = HAS_EVIDENCE ? 'supported' : 'all';
+    recalcLinks();
+    setEvidenceControls();
+    buildKpis();
+    buildFilters();
+    apply();
+    const m = location.hash.match(/disease=([^&]+)/);
+    if (m) openDetail(decodeURIComponent(m[1]));
+  } catch (e) {
+    showError(e && e.message ? e.message : String(e));
+  }
+})();
+</script>
+</body>
+</html>

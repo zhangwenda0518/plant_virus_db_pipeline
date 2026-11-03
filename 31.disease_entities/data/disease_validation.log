@@ -1,0 +1,66 @@
+disease link validation log (precision gates G1-G7)
+generated: 2026-11-03T07:30:18Z
+input:  docs/data/disease_index_scoped.json
+output: docs/data/disease_index_validated.json
+
+== totals ==
+diseases            : 469
+links_total         : 10830
+supported           : 171
+candidate           : 193
+rejected            : 10466
+diseases_with_supported: 98
+evidence full_sentence : 10818
+evidence snippet       : 12
+snippet retries        : 10
+
+== gate interception counts (any firing; primary excludes secondary candidate reasons) ==
+G5 invalid name                                                any=2
+G7 unknown ICTV scope                                          any=91
+G1 disease only inside a virus name                            any=10374
+G2 multi-virus ambiguity / >80 chars                           any=90
+G3 clause break between name and virus                         any=6
+G3 comma list of >=3 viruses                                   any=3
+G4 negative or comparative context                             any=12
+G6 literature document co-occurrence                           any=114
+G2 linked virus not located in the evidence sentence           any=12
+-- rejected primary reason --
+G1 disease only inside a virus name                            rejected=10374
+G2 multi-virus ambiguity / >80 chars                           rejected=90
+G5 invalid name                                                rejected=2
+-- candidate primary reason --
+G7 unknown ICTV scope                                          candidate=91
+G6 literature document co-occurrence                           candidate=79
+G4 negative or comparative context                             candidate=9
+G2 linked virus not located in the evidence sentence           candidate=7
+G3 clause break between name and virus                         candidate=4
+G3 comma list of >=3 viruses                                   candidate=3
+
+== supported rate by source ==
+source                 links supported candidate rejected  sup_rate
+DPV                       47        38         8        1    80.85%
+EPPO_gallery               8         5         3        0    62.50%
+literature                 2         1         1        0    50.00%
+literature_pvtext      10773       127       181    10465     1.18%
+
+== rejected top10 (primary reason) ==
+disease_only_inside_virus_name           10374
+multi_virus_ambiguous                    90
+invalid_name                             2
+
+== gate definitions ==
+G1 disease name outside all virus-name mentions (mask spans)
+G2 >=2 distinct viruses -> linked virus nearest and <=80 chars
+G3 no period/semicolon/but/however between pair; >=3-virus comma list -> candidate
+G4 negative / absence / comparative context adjacent to the pair -> candidate (not detected, no, absence, negative, did/does not, none; compared with, whereas, unlike, related to, similar to, distinct/different from, phylogenetic, closest relationship, sequence identity)
+G5 name <4 chars, trailing hyphen/article, bare symptom word, generic phrase, audit-named invalid -> rejected
+G6 DPV main-virus page -> supported, DPV cross-reference -> candidate, literature document -> candidate
+G7 nonplant scope -> rejected, unknown scope -> candidate
+
+notes:
+- document links (match=document) have no sentence claim; G1-G2 are not applied. G3/G4 are applied only when the recovered evidence names BOTH the disease and the linked virus (e.g. a caption that says 'RBDV does not cause bushy dwarf disease' becomes candidate); G5/G6/G7 decide the rest.
+- evidence is the recovered full source sentence; the 200-char snippet is used only as fallback.
+- G1 masks every virus mention, not only the linked virus (audit P1). This is the dominant gate: 10374/10830 links (95.8%) have the disease name only inside a virus name, which is why supported is well below the audit's 447-link extrapolation.
+- virus mentions include unlisted/novel '* virus' phrases and genus words (tospovirus, potyvirus, begomoviruses, deltasatellite) detected by a generic phrase rule; synonyms are grouped through docs/data/virus_aliases.json.
+- names 'Leaf roll', 'Leaf pucker', 'Frog Skin' / 'Frogskin' are kept: they are real disease names (the audit asked for manual review, not deletion).
+- only the two audit-named invalid names ('Clump', 'Papaya leaf curl-a') and structural invalid names are rejected by G5.

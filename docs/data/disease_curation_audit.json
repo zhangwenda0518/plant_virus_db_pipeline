@@ -1,0 +1,723 @@
+{
+ "generated": "2026-11-03T07:38:48Z",
+ "reviewed": {
+  "supported": 171,
+  "candidate": 193
+ },
+ "verdicts": {
+  "supported": {
+   "true": 152,
+   "weak": 9,
+   "wrong": 10,
+   "reviewed": 171,
+   "precision": 0.8889
+  },
+  "candidate": {
+   "true": 55,
+   "weak": 78,
+   "wrong": 60,
+   "reviewed": 193,
+   "precision": 0.285
+  }
+ },
+ "precision_supported": 0.8889,
+ "precision_candidate": 0.285,
+ "error_patterns": [
+  {
+   "pattern": "document_level_cooccurrence",
+   "count": 53,
+   "verdicts": {
+    "wrong": 0,
+    "weak": 53
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00006",
+     "disease": "Ageratum yellow vein",
+     "virus": "Cotton leaf curl virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "document-level; CLCuV absent from the evidence sentence"
+    },
+    {
+     "disease_id": "PVDB-D00013",
+     "disease": "Apical leaf curl",
+     "virus": "Tomato leaf curl New Delhi virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "document-level; sentence names disease only, virus absent"
+    },
+    {
+     "disease_id": "PVDB-D00015",
+     "disease": "Apple mosaic",
+     "virus": "Apple necrotic mosaic virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "document-level; virus absent from the evidence sentence"
+    }
+   ]
+  },
+  {
+   "pattern": "unrelated_virus_or_alias_collision",
+   "count": 33,
+   "verdicts": {
+    "wrong": 25,
+    "weak": 8
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00030",
+     "disease": "Barley yellow dwarf",
+     "virus": "Bean yellow disorder virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "virus absent; BYDVx unrelated to barley yellow dwarf"
+    },
+    {
+     "disease_id": "PVDB-D00030",
+     "disease": "Barley yellow dwarf",
+     "virus": "Bean yellow disorder virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "unrelated bean crinivirus; sentence is a BYDV review"
+    },
+    {
+     "disease_id": "PVDB-D00030",
+     "disease": "Barley yellow dwarf",
+     "virus": "Bean yellow disorder virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "unrelated bean crinivirus; sentence names only BYDVs"
+    }
+   ]
+  },
+  {
+   "pattern": "name_only_inside_virus_name",
+   "count": 23,
+   "verdicts": {
+    "wrong": 22,
+    "weak": 1
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00030",
+     "disease": "Barley yellow dwarf",
+     "virus": "Barley yellow dwarf virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'barley yellow dwarf GPV isolate'"
+    },
+    {
+     "disease_id": "PVDB-D00100",
+     "disease": "Cereal yellow dwarf",
+     "virus": "constricta yellow dwarf virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'cereal yellow dwarf viruses'"
+    },
+    {
+     "disease_id": "PVDB-D00100",
+     "disease": "Cereal yellow dwarf",
+     "virus": "constricta yellow dwarf virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'barley/cereal yellow dwarf viruses'"
+    }
+   ]
+  },
+  {
+   "pattern": "no_causal_assertion",
+   "count": 13,
+   "verdicts": {
+    "wrong": 0,
+    "weak": 13
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00025",
+     "disease": "Banana bunchy top",
+     "virus": "Banana bunchy top virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "sentence truncated at 'is caused by'; virus absent"
+    },
+    {
+     "disease_id": "PVDB-D00030",
+     "disease": "Barley yellow dwarf",
+     "virus": "Barley yellow dwarf virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "disease cited as an example; no virus attribution"
+    },
+    {
+     "disease_id": "PVDB-D00060",
+     "disease": "Blackberry yellow vein",
+     "virus": "blackberry leaf mottle-associated virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "new virus in BYVD-symptomatic plants; no causal claim"
+    }
+   ]
+  },
+  {
+   "pattern": "wrong_pathosystem_or_symptom_term",
+   "count": 10,
+   "verdicts": {
+    "wrong": 10,
+    "weak": 0
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00020",
+     "disease": "Apple stem pitting",
+     "virus": "Apple stem grooving virus",
+     "source": "DPV",
+     "verdict": "wrong",
+     "reason": "sentence differentiates apple stem pitting from ASGV; agent is ASPV"
+    },
+    {
+     "disease_id": "PVDB-D00023",
+     "disease": "Augusta",
+     "virus": "Satellite virus",
+     "source": "DPV",
+     "verdict": "wrong",
+     "reason": "text states satellite plays no part in causing Augusta disease"
+    },
+    {
+     "disease_id": "PVDB-D00094",
+     "disease": "Cassava mosaic",
+     "virus": "Cassava brown streak virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "CBSV causes CBSD, not cassava mosaic disease"
+    }
+   ]
+  },
+  {
+   "pattern": "comparison_or_relatedness_only",
+   "count": 9,
+   "verdicts": {
+    "wrong": 7,
+    "weak": 2
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00015",
+     "disease": "Apple mosaic",
+     "virus": "Prunus necrotic ringspot virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "PNRSV only a phylogenetic relative; association claimed for ApNMV"
+    },
+    {
+     "disease_id": "PVDB-D00056",
+     "disease": "Beet yellows",
+     "virus": "Beet yellows virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "phylogeny comparison; 'beet yellows (BYV)' is virus shorthand"
+    },
+    {
+     "disease_id": "PVDB-D00097",
+     "disease": "Celery mosaic",
+     "virus": "Carrot virus Y",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "list of virus names; 'celery mosaic' is virus shorthand"
+    }
+   ]
+  },
+  {
+   "pattern": "strain_isolate_or_unnamed_agent",
+   "count": 8,
+   "verdicts": {
+    "wrong": 0,
+    "weak": 8
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00070",
+     "disease": "Bud blight",
+     "virus": "Tobacco ringspot virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "disease only as 'bud blight strain' of TRSV"
+    },
+    {
+     "disease_id": "PVDB-D00132",
+     "disease": "Cotton leaf curl",
+     "virus": "Cotton leaf curl Multan virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "begomoviruses associated with CLCuD; CLCuMuV not named"
+    },
+    {
+     "disease_id": "PVDB-D00209",
+     "disease": "Maize dwarf mosaic",
+     "virus": "Sugarcane mosaic virus AOP",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "entity SCMV-AOP not named; sentence names SCMV"
+    }
+   ]
+  },
+  {
+   "pattern": "negative_or_absent_detection",
+   "count": 6,
+   "verdicts": {
+    "wrong": 6,
+    "weak": 0
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00030",
+     "disease": "Barley yellow dwarf",
+     "virus": "Barley yellow dwarf virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "negative ELISA: BYD-symptomatic plants not reactive to BYDV"
+    },
+    {
+     "disease_id": "PVDB-D00072",
+     "disease": "Bushy dwarf",
+     "virus": "Raspberry bushy dwarf virus",
+     "source": "DPV",
+     "verdict": "wrong",
+     "reason": "explicit negative: RBDV alone does not cause bushy dwarf"
+    },
+    {
+     "disease_id": "PVDB-D00145",
+     "disease": "Cucumber mosaic",
+     "virus": "Colombian datura virus",
+     "source": "literature_pvtext",
+     "verdict": "wrong",
+     "reason": "negative ELISA for CMV among tested viruses"
+    }
+   ]
+  },
+  {
+   "pattern": "list_or_ambiguous_attribution",
+   "count": 2,
+   "verdicts": {
+    "wrong": 0,
+    "weak": 2
+   },
+   "examples": [
+    {
+     "disease_id": "PVDB-D00130",
+     "disease": "Corn stunt",
+     "virus": "Maize rayado fino virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "fragment; MRFV listed after 'associated with' ambiguously"
+    },
+    {
+     "disease_id": "PVDB-D00177",
+     "disease": "Groundnut bud necrosis",
+     "virus": "Tobacco streak virus",
+     "source": "literature_pvtext",
+     "verdict": "weak",
+     "reason": "ambiguous list; TSV named for cotton, GBN as separate case"
+    }
+   ]
+  }
+ ],
+ "boundary_cases": [
+  {
+   "case": "Beet yellows -> Beet yellows virus (comparative sentence)",
+   "link_count": 2,
+   "verdicts": {
+    "true": 1,
+    "wrong": 1
+   },
+   "links": [
+    {
+     "seq": 25,
+     "disease_id": "PVDB-D00056",
+     "disease": "Beet yellows",
+     "virus": "Beet yellows virus",
+     "source": "DPV",
+     "evidence_status": "supported",
+     "verdict": "true",
+     "reason": "DPV Beet yellows virus page: disease responsible for losses"
+    },
+    {
+     "seq": 26,
+     "disease_id": "PVDB-D00056",
+     "disease": "Beet yellows",
+     "virus": "Beet yellows virus",
+     "source": "literature_pvtext",
+     "evidence_status": "supported",
+     "verdict": "wrong",
+     "reason": "phylogeny comparison; 'beet yellows (BYV)' is virus shorthand"
+    }
+   ],
+   "conclusion": "25 is a DPV main-virus page disease statement and is kept; 26 is a phylogeny sentence where 'beet yellows (BYV)' is virus shorthand and is rejected."
+  },
+  {
+   "case": "Celery mosaic -> Carrot virus Y (short-name ambiguity)",
+   "link_count": 1,
+   "verdicts": {
+    "wrong": 1
+   },
+   "links": [
+    {
+     "seq": 72,
+     "disease_id": "PVDB-D00097",
+     "disease": "Celery mosaic",
+     "virus": "Carrot virus Y",
+     "source": "literature_pvtext",
+     "evidence_status": "supported",
+     "verdict": "wrong",
+     "reason": "list of virus names; 'celery mosaic' is virus shorthand"
+    }
+   ],
+   "conclusion": "'Celery mosaic' is the virus name (CeMV) in a list of recent virus migrants; no disease attribution to Carrot virus Y."
+  },
+  {
+   "case": "Cymbidium ringspot -> TBSV (short name)",
+   "link_count": 2,
+   "verdicts": {
+    "wrong": 2
+   },
+   "links": [
+    {
+     "seq": 113,
+     "disease_id": "PVDB-D00155",
+     "disease": "Cymbidium ringspot",
+     "virus": "Tomato bushy stunt virus",
+     "source": "literature_pvtext",
+     "evidence_status": "supported",
+     "verdict": "wrong",
+     "reason": "chimera study; 'cymbidium ringspot' is CymRSV shorthand"
+    },
+    {
+     "seq": 319,
+     "disease_id": "PVDB-D00400",
+     "disease": "Tomato bushy stunt",
+     "virus": "Tomato bushy stunt virus",
+     "source": "literature_pvtext",
+     "evidence_status": "supported",
+     "verdict": "wrong",
+     "reason": "tombusvirus chimera study; name used as virus shorthand"
+    }
+   ],
+   "conclusion": "Both sentences use 'cymbidium ringspot' / 'tomato bushy stunt' as tombusvirus short names in a chimera study; no disease claim."
+  },
+  {
+   "case": "DPV page-level cross-reference: Apple stem pitting -> ASGV",
+   "link_count": 1,
+   "verdicts": {
+    "wrong": 1
+   },
+   "links": [
+    {
+     "seq": 9,
+     "disease_id": "PVDB-D00020",
+     "disease": "Apple stem pitting",
+     "virus": "Apple stem grooving virus",
+     "source": "DPV",
+     "evidence_status": "supported",
+     "verdict": "wrong",
+     "reason": "sentence differentiates apple stem pitting from ASGV; agent is ASPV"
+    }
+   ],
+   "conclusion": "The sentence explicitly differentiates apple stem pitting from ASGV; the agent is Apple stem pitting virus."
+  },
+  {
+   "case": "DPV page-level cross-reference: Fiji -> Oat sterile dwarf virus",
+   "link_count": 1,
+   "verdicts": {
+    "wrong": 1
+   },
+   "links": [
+    {
+     "seq": 119,
+     "disease_id": "PVDB-D00166",
+     "disease": "Fiji",
+     "virus": "Oat sterile dwarf virus",
+     "source": "DPV",
+     "evidence_status": "supported",
+     "verdict": "wrong",
+     "reason": "OSDV page cross-reference; Fiji disease agent is SFDV"
+    }
+   ],
+   "conclusion": "Fiji disease is caused by Sugarcane Fiji disease virus (seq 120); the OSDV page only cross-references it."
+  },
+  {
+   "case": "DPV page-level cross-reference: Rice grassy stunt -> Rice ragged stunt virus",
+   "link_count": 1,
+   "verdicts": {
+    "wrong": 1
+   },
+   "links": [
+    {
+     "seq": 258,
+     "disease_id": "PVDB-D00319",
+     "disease": "Rice grassy stunt",
+     "virus": "Rice ragged stunt virus",
+     "source": "DPV",
+     "evidence_status": "supported",
+     "verdict": "wrong",
+     "reason": "DPV cross-reference; RGSV, not RRSV, causes rice grassy stunt"
+    }
+   ],
+   "conclusion": "Rice grassy stunt is caused by Rice grassy stunt virus; the RRSV page differentiates the two diseases."
+  },
+  {
+   "case": "Tobacco mosaic links",
+   "link_count": 5,
+   "verdicts": {
+    "wrong": 2,
+    "weak": 2,
+    "true": 1
+   },
+   "links": [
+    {
+     "seq": 303,
+     "disease_id": "PVDB-D00385",
+     "disease": "Tobacco etch",
+     "virus": "Tobacco mosaic virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "comparison of TEV/TMV host ranges; both are virus names"
+    },
+    {
+     "seq": 306,
+     "disease_id": "PVDB-D00388",
+     "disease": "Tobacco mosaic",
+     "virus": "TMV-GFP",
+     "source": "literature",
+     "evidence_status": "candidate",
+     "verdict": "weak",
+     "reason": "virus absent; only a control statement"
+    },
+    {
+     "seq": 307,
+     "disease_id": "PVDB-D00388",
+     "disease": "Tobacco mosaic",
+     "virus": "Colombian datura virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "negative ELISA for TMV among tested viruses"
+    },
+    {
+     "seq": 308,
+     "disease_id": "PVDB-D00388",
+     "disease": "Tobacco mosaic",
+     "virus": "Tobacco mosaic virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "weak",
+     "reason": "document-level; virus absent from the evidence sentence"
+    },
+    {
+     "seq": 309,
+     "disease_id": "PVDB-D00388",
+     "disease": "Tobacco mosaic",
+     "virus": "Tobacco mosaic virus",
+     "source": "literature_pvtext",
+     "evidence_status": "supported",
+     "verdict": "true",
+     "reason": "explicit: tobacco mosaic disease caused by TMV"
+    }
+   ],
+   "conclusion": "Only 309 states the causal relation; 303 is a TEV/TMV host-range comparison, 306 has no virus in the sentence, 307 is a negative ELISA panel, 308 is document-level."
+  },
+  {
+   "case": "Cucumber mosaic links",
+   "link_count": 5,
+   "verdicts": {
+    "wrong": 4,
+    "weak": 1
+   },
+   "links": [
+    {
+     "seq": 106,
+     "disease_id": "PVDB-D00145",
+     "disease": "Cucumber mosaic",
+     "virus": "Colombian datura virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "negative ELISA for CMV among tested viruses"
+    },
+    {
+     "seq": 107,
+     "disease_id": "PVDB-D00145",
+     "disease": "Cucumber mosaic",
+     "virus": "Cucumber mosaic virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "weak",
+     "reason": "document-level; virus absent from the evidence sentence"
+    },
+    {
+     "seq": 108,
+     "disease_id": "PVDB-D00145",
+     "disease": "Cucumber mosaic",
+     "virus": "Potato virus Y",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "negative serology for CMV and PVY"
+    },
+    {
+     "seq": 109,
+     "disease_id": "PVDB-D00145",
+     "disease": "Cucumber mosaic",
+     "virus": "Yellow mosaic virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "generic 'Yellow mosaic virus' entity; evidence names ZYMV"
+    },
+    {
+     "seq": 110,
+     "disease_id": "PVDB-D00145",
+     "disease": "Cucumber mosaic",
+     "virus": "Zucchini yellow mosaic virus",
+     "source": "literature_pvtext",
+     "evidence_status": "supported",
+     "verdict": "wrong",
+     "reason": "ZYMV used as biocontrol, not causal agent of cucumber mosaic"
+    }
+   ],
+   "conclusion": "106/108 are negative ELISA/serology, 109 a generic alias entity, 110 uses ZYMV as a biocontrol agent, 107 is document-level only."
+  },
+  {
+   "case": "Systematic: rice black-streaked dwarf inside the virus name",
+   "link_count": 10,
+   "verdicts": {
+    "wrong": 10
+   },
+   "links": [
+    {
+     "seq": 244,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'Rice black-streaked dwarf virus'"
+    },
+    {
+     "seq": 245,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside virus name; sentence is about MRDD"
+    },
+    {
+     "seq": 246,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'rice black-streaked dwarf virus'"
+    },
+    {
+     "seq": 247,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'rice black-streaked dwarf virus'"
+    },
+    {
+     "seq": 248,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'Rice Black-Streaked Dwarf Virus'"
+    },
+    {
+     "seq": 249,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'rice black-streaked dwarf virus'"
+    },
+    {
+     "seq": 250,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'Rice Black-Streaked Dwarf Virus'"
+    },
+    {
+     "seq": 251,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'rice black-streaked dwarf virus'"
+    },
+    {
+     "seq": 252,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'Rice black-streaked dwarf virus'"
+    },
+    {
+     "seq": 254,
+     "disease_id": "PVDB-D00316",
+     "disease": "Rice black-streaked dwarf",
+     "virus": "Rice black streaked dwarf virus",
+     "source": "literature_pvtext",
+     "evidence_status": "candidate",
+     "verdict": "wrong",
+     "reason": "disease name only inside 'rice black-streaked dwarf virus'"
+    }
+   ],
+   "conclusion": "The disease name occurs only inside 'rice black-streaked dwarf virus'; only seq 253 has an independent disease phrase and is kept."
+  }
+ ],
+ "sensitivity": {
+  "document_policy": "DPV main-virus pages and EPPO gallery captions are counted as true document-level attribution; DPV cross-reference pages are not",
+  "supported_true_from_dpv_eppo": 40,
+  "curated_links_from_dpv_eppo": 49,
+  "supported_precision_if_dpv_eppo_counted_weak": 0.655,
+  "supported_precision_excluding_dpv_eppo": 0.855
+ },
+ "method": {
+  "review": "manual, every supported and candidate link",
+  "input": "docs/data/disease_index_validated.json",
+  "evidence": "evidence_sentence (full source sentence), doi/ref as context only",
+  "network": false,
+  "true_requires": "sentence-level causal/association statement, real disease name, no negation/comparison misread",
+  "weak_requires": "real disease name but document-level, list, aside, strain-name or vague attribution",
+  "wrong_requires": "no known pathogenic relation, fake/fragment name, negative detection, or disease name only inside a virus name",
+  "document_policy": "DPV main-virus page and EPPO gallery captions accepted as document-level attribution; DPV cross-reference pages are not"
+ },
+ "notes": [
+  "candidate is a rule-based evidence tier and is not published as confirmed; 55 candidate links survive manual review and are promoted to curated.",
+  "supported precision counts manual verdicts, not rule-gate status.",
+  "Most DPV/EPPO links are caption/page disease statements without a virus mention in the sentence; see sensitivity for the strict alternative."
+ ]
+}
