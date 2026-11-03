@@ -4,70 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ pkg_id }} · 编辑元数据</title>
-<style>
-  :root { --bg:#f4f6f8; --card:#fff; --ink:#1c2733; --muted:#66707a;
-          --line:#d9e0e6; --accent:#0b6b5b; --warn:#9a6700; --err:#b42318;
-          --ok:#0e7a4a; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
-  header { background:linear-gradient(135deg,#0b3d3a,#0b6b5b 60%,#12907a);
-           color:#fff; padding:22px 28px 18px; }
-  header h1 { margin:0 0 4px; font-size:20px; }
-  header p { margin:0; opacity:.85; font-size:12.5px; }
-  .wrap { max-width:1280px; margin:0 auto; padding:20px 18px 60px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
-          padding:16px 20px; margin-bottom:16px; box-shadow:0 1px 2px rgba(20,40,60,.04); }
-  .card h2 { margin:0 0 10px; font-size:15px; color:var(--accent); }
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0 14px; }
-  @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
-  label { display:block; font-size:12px; color:#3a4650; margin:10px 0 4px;
-          font-weight:600; }
-  label .en { color:var(--muted); font-weight:400; }
-  input[type=text], textarea, select { width:100%; padding:7px 9px; border:1px solid var(--line);
-    border-radius:7px; background:#fbfcfd; font:inherit; color:var(--ink); }
-  input[readonly] { background:#eef2f5; color:#4a5560; }
-  input:focus, textarea:focus { outline:2px solid #bfe3da; border-color:#12907a; }
-  textarea { min-height:70px; resize:vertical; }
-  .tablewrap { overflow-x:auto; border:1px solid var(--line); border-radius:8px; }
-  table { border-collapse:collapse; font-size:12.5px; min-width:1500px; }
-  th,td { text-align:left; padding:5px 6px; border-bottom:1px solid #edf1f4;
-          vertical-align:top; white-space:nowrap; }
-  th { color:var(--muted); font-weight:600; font-size:11.5px; background:#f8fafb;
-       position:sticky; top:0; }
-  th input, td input { min-width:110px; }
-  td input.seq { min-width:170px; }
-  .mono { font-family:ui-monospace,Consolas,monospace; }
-  .btnrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;
-            align-items:center; }
-  button.primary { padding:10px 18px; border:0; border-radius:8px; cursor:pointer;
-    font:inherit; font-weight:700; color:#fff; background:var(--accent); }
-  button.primary:hover { background:#12907a; }
-  a.btn { display:inline-block; text-decoration:none; background:#eef4f2;
-          color:var(--accent); padding:8px 14px; border-radius:8px;
-          font-weight:700; font-size:13px; }
-  a { color:var(--accent); }
-  .muted { color:var(--muted); }
-  .errbox { background:#fdf0ee; border:1px solid #f3c2bb; color:var(--err);
-            padding:10px 12px; border-radius:8px; font-size:12.5px;
-            margin-bottom:12px; white-space:pre-wrap; }
-  .hint { color:var(--muted); font-size:12px; margin:4px 0 10px; }
-</style>
+<link rel="stylesheet" href="{{ u('ncbisub_css') }}">
 </head>
-<body>
+<body class="ns-body">
 <script src="/lib/site-nav.js?v=9"></script>
-<header>
-  <h1>编辑元数据 · {{ pkg_id }}</h1>
-  <p>{{ manifest['project_name'] or '—' }} · {{ manifest['created'] }} · revisions={{ manifest.get('revisions', 0) }} · 包保留 {{ ttl_label }} 小时</p>
+
+{% set counts = manifest.get('counts') or {} %}
+
+<header class="ns-header">
+  <div class="ns-header-inner">
+    <div>
+      <span class="ns-eyebrow">edit metadata</span>
+      <h1>编辑元数据 · {{ pkg_id }}</h1>
+      <p class="ns-sub">{{ manifest['project_name'] or '—' }} · {{ manifest['created'] }}
+        · revisions={{ manifest.get('revisions', 0) }} · 包保留 {{ ttl_label }} 小时</p>
+    </div>
+    <nav class="ns-nav" aria-label="快捷入口">
+      <a class="ns-navlink" href="{{ u('package_page', pkg_id=pkg_id) }}">← 返回包页面</a>
+      <a class="ns-navlink" href="{{ u('ledger_page') }}">提交台账</a>
+      <a class="ns-navlink" href="{{ u('index') }}">构建页</a>
+    </nav>
+  </div>
 </header>
 
-<div class="wrap">
-  <div class="card">
-    <h2>文件级字段 · Submission / MIUVIG</h2>
-    <p class="hint">姓名/邮箱/单位/作者会写入 <code>template.sbt</code>；项目名同时写入
-      <code>comments.cmt</code>。修改后点“保存并重建”重跑生成引擎。</p>
+<div class="ns-wrap">
+
+  <ol class="ns-stepper" aria-label="提交流程">
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+  </ol>
+
+  <div class="ns-grid ns-grid-4" style="margin-bottom:16px">
+    <div class="ns-stat"><b>{{ counts.get('sequences', '—') }}</b><span>sequences / 序列</span></div>
+    <div class="ns-stat"><b>{{ counts.get('cds', '—') }}</b><span>CDS features</span></div>
+    <div class="ns-stat"><b>{{ manifest.get('revisions', 0) }}</b><span>revisions / 重建次数</span></div>
+    <div class="ns-stat"><b class="ns-mono" style="font-size:14px">{{ manifest.get('updated', '—') }}</b><span>最近更新 / updated</span></div>
+  </div>
+
+  <div class="ns-card">
+    <h2>元数据编辑 · Metadata edit <span class="ns-en">/ 4 groups</span></h2>
+    <p class="ns-lead">
+      改完点底部“保存并重建”：只重写元数据相关文件（<code class="ns-mono">featuretable.tbl</code> 不动），
+      并重跑 vendor_suvtk / table2asn 生成新的 .sqn/.val。
+      sequence_name 不允许增删/改名；逐序列字段可用表格逐格修改或整表上传替换。
+    </p>
     {% include "_edit_form.html" %}
   </div>
+
+  <p class="ns-foot">28.ncbi_submission · {{ pkg_id }} · 包保留 {{ ttl_label }} 小时；
+    提交台账与包 TTL 无关，重建记录会持续保留。</p>
 </div>
 </body>
 </html>

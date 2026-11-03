@@ -4,402 +4,471 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NCBI Submission · 提交包构建</title>
-<style>
-  :root {
-    --bg: #f4f6f8; --card: #ffffff; --ink: #1c2733; --muted: #66707a;
-    --line: #d9e0e6; --accent: #0b6b5b; --accent-2: #0f8a74;
-    --warn: #9a6700; --err: #b42318; --ok: #0e7a4a;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 14px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
-  header { background: linear-gradient(135deg, #0b3d3a, #0b6b5b 60%, #12907a);
-           color: #fff; padding: 26px 28px 22px; }
-  header h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .3px; }
-  header p { margin: 0; opacity: .85; font-size: 13px; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 18px 60px; }
-  .grid { display: grid; grid-template-columns: 1.35fr .9fr; gap: 18px; }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
-  .card { background: var(--card); border: 1px solid var(--line);
-          border-radius: 10px; padding: 18px 20px; margin-bottom: 16px;
-          box-shadow: 0 1px 2px rgba(20,40,60,.04); }
-  .card.accent { border-color: #9fd6c7; background: linear-gradient(180deg,#f6fdfb,#ffffff); }
-  .navlink { display: inline-block; margin: 10px 14px 0 0; color: #d9f6ee;
-             font-size: 13px; font-weight: 600; text-decoration: none;
-             border: 1px solid rgba(255,255,255,.45); border-radius: 999px;
-             padding: 3px 12px; }
-  .navlink:hover { background: rgba(255,255,255,.14); }
-  .card h2 { margin: 0 0 4px; font-size: 16px; color: var(--accent); }
-  .card h2 small { color: var(--muted); font-weight: 400; font-size: 12px; }
-  .hint { color: var(--muted); font-size: 12.5px; margin: 2px 0 12px; }
-  label { display: block; font-size: 12.5px; color: #3a4650; margin: 10px 0 4px;
-          font-weight: 600; }
-  label .en { color: var(--muted); font-weight: 400; }
-  input[type=text], input[type=email], input[type=file], select, textarea {
-    width: 100%; padding: 8px 10px; border: 1px solid var(--line);
-    border-radius: 7px; background: #fbfcfd; font: inherit; color: var(--ink);
-  }
-  input:focus, select:focus, textarea:focus { outline: 2px solid #bfe3da;
-    border-color: var(--accent-2); }
-  textarea { min-height: 62px; resize: vertical; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
-  @media (max-width: 640px) { .row2 { grid-template-columns: 1fr; } }
-  .divider { border: 0; border-top: 1px dashed var(--line); margin: 16px 0; }
-  button.primary { margin-top: 16px; width: 100%; padding: 11px 16px;
-    border: 0; border-radius: 8px; cursor: pointer; font: inherit;
-    font-weight: 700; color: #fff; background: var(--accent);
-  }
-  button.primary:hover { background: var(--accent-2); }
-  button.primary:disabled { opacity: .55; cursor: wait; }
-  .status { margin-top: 14px; padding: 12px 14px; border-radius: 8px;
-            font-size: 13px; display: none; }
-  .status.show { display: block; }
-  .status.ok { background: #eaf7f0; border: 1px solid #b7e2ca; color: var(--ok); }
-  .status.bad { background: #fdf0ee; border: 1px solid #f3c2bb; color: var(--err); }
-  .status .mono { word-break: break-all; }
-  .badge { display: inline-block; padding: 1px 8px; border-radius: 99px;
-           font-size: 11.5px; font-weight: 700; }
-  .badge.ok { background: #e2f5ec; color: var(--ok); }
-  .badge.bad { background: #fde8e5; color: var(--err); }
-  .badge.mid { background: #fff4d6; color: var(--warn); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #edf1f4; }
-  th { color: var(--muted); font-weight: 600; font-size: 12px; }
-  code, .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
-  .warnbox { background: #fffaeb; border: 1px solid #f0dfae; color: var(--warn);
-             padding: 10px 12px; border-radius: 8px; font-size: 12.5px; }
-  ul.tight { margin: 6px 0 0 18px; padding: 0; }
-  ul.tight li { margin: 3px 0; }
-  a { color: var(--accent); }
-  .foot { color: var(--muted); font-size: 12px; margin-top: 18px; }
-  details { margin-top: 10px; }
-  summary { cursor: pointer; color: var(--accent); font-size: 13px; }
-</style>
+<link rel="stylesheet" href="{{ u('ncbisub_css') }}">
 </head>
-<body>
+<body class="ns-body">
 <script src="/lib/site-nav.js?v=9"></script>
-<header>
-  <h1>NCBI Submission Package Builder · NCBI 提交包构建</h1>
-  <p>ORFANN job + Metabuli taxonomy ／ 直接上传 FASTA + ORF TSV · 产出 BankIt / table2asn 提交包</p>
-  <nav>
-    <a class="navlink" href="{{ u('ledger_page') }}">提交台账 · Ledger →</a>
-    <a class="navlink" href="{{ u('ledger_csv') }}">台账 CSV</a>
-  </nav>
+
+{#- 元数据字段组：job 模式与 upload 模式各渲染一份（两个独立 form，字段名一致）。 -#}
+{% macro metadata_fields(sfx='') %}
+<div class="ns-grid ns-grid-2">
+  <div class="ns-field">
+    <label class="ns-label" for="meta-genome{{ sfx }}">Genome type <span class="ns-en">/ RNA | DNA</span></label>
+    <select id="meta-genome{{ sfx }}" name="genome_type">
+      <option value="RNA" selected>RNA (genomic RNA)</option>
+      <option value="DNA">DNA (genomic DNA)</option>
+    </select>
+  </div>
+  <div class="ns-field">
+    <label class="ns-label" for="meta-source{{ sfx }}">Source kind <span class="ns-en">/ comments.cmt 类型</span></label>
+    <select id="meta-source{{ sfx }}" name="source_kind">
+      <option value="isolate" selected>isolate — Genome-Assembly-Data（默认）</option>
+      <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
+    </select>
+  </div>
+  <div class="ns-field">
+    <label class="ns-label" for="meta-project{{ sfx }}">Project name</label>
+    <input id="meta-project{{ sfx }}" type="text" name="project_name" placeholder="Plant virome survey 2026">
+  </div>
+  <div class="ns-field">
+    <label class="ns-label" for="meta-submitter{{ sfx }}">Submitter name</label>
+    <input id="meta-submitter{{ sfx }}" type="text" name="submitter_name" placeholder="Last, First / 张三">
+  </div>
+  <div class="ns-field">
+    <label class="ns-label" for="meta-email{{ sfx }}">Submitter email</label>
+    <input id="meta-email{{ sfx }}" type="email" name="submitter_email" placeholder="you@example.org">
+  </div>
+  <div class="ns-field">
+    <label class="ns-label" for="meta-affiliation{{ sfx }}">Affiliation</label>
+    <input id="meta-affiliation{{ sfx }}" type="text" name="affiliation" placeholder="Institute / University">
+  </div>
+  <div class="ns-field">
+    <label class="ns-label" for="meta-authors{{ sfx }}">Authors <span class="ns-en">/ comma or newline</span></label>
+    <input id="meta-authors{{ sfx }}" type="text" name="authors" placeholder="张三, 李四">
+  </div>
+</div>
+<details class="ns-details">
+  <summary>结构化注释文件级字段（可选；isolate → Genome-Assembly-Data，metagenome → MIUVIG）</summary>
+  <div class="ns-grid ns-grid-2" style="margin-top:10px">
+    <div class="ns-field">
+      <label class="ns-label">Sequencing technology</label>
+      <input type="text" name="sequencing_technology" placeholder="Illumina NovaSeq 6000">
+    </div>
+    <div class="ns-field">
+      <label class="ns-label">Assembly method</label>
+      <input type="text" name="assembly_method" placeholder="SPAdes">
+    </div>
+    <div class="ns-field">
+      <label class="ns-label">Assembly version</label>
+      <input type="text" name="assembly_version" placeholder="4.3.0">
+    </div>
+    <div class="ns-field">
+      <label class="ns-label">Assembly parameters</label>
+      <input type="text" name="assembly_parameters" placeholder="rnaviral">
+    </div>
+    <div class="ns-field">
+      <label class="ns-label">Genome Coverage <span class="ns-en">/ isolate，可选</span></label>
+      <input type="text" name="genome_coverage" placeholder="45.2x">
+    </div>
+    <div class="ns-field">
+      <label class="ns-label">Annotation Software <span class="ns-en">/ 软件;版本;参数</span></label>
+      <input type="text" name="annotation_software" placeholder="plant_virus_db_pipeline orfann;0.1.0;default parameters">
+    </div>
+    <div class="ns-field">
+      <label class="ns-label">Gene prediction software</label>
+      <input type="text" name="feat_pred" placeholder="orf_finder;1.0;default parameters">
+    </div>
+    <div class="ns-field">
+      <label class="ns-label">Reference DB</label>
+      <input type="text" name="ref_db" placeholder="RefSeq viral">
+    </div>
+  </div>
+</details>
+{% endmacro %}
+
+<header class="ns-header">
+  <div class="ns-header-inner">
+    <div>
+      <span class="ns-eyebrow">28.ncbi_submission</span>
+      <h1>NCBI 提交包构建 · Submission Package Builder</h1>
+      <p class="ns-sub">ORFANN job + Metabuli taxonomy ／ 直接上传 FASTA + ORF TSV · 产出 BankIt / table2asn 提交包</p>
+    </div>
+    <nav class="ns-nav" aria-label="快捷入口">
+      <a class="ns-navlink" href="{{ u('ledger_page') }}">提交台账 · Ledger →</a>
+      <a class="ns-navlink" href="{{ u('ledger_csv') }}">台账 CSV</a>
+    </nav>
+  </div>
 </header>
 
-<div class="wrap">
-<div class="grid">
-  <div>
-    <form id="pipeline-form" enctype="multipart/form-data">
-      <div class="card accent">
-        <h2>⚡ 一键全链 <small>One-click pipeline：FASTA → 鉴定/注释 → 提交包</small></h2>
-        <p class="hint">上传一份 FASTA，服务端自动串 metabuli 鉴定 + orfann 注释并生成提交包。
-          异步执行（立即返回 pipeline_id），提交后跳转到进度页；metabuli 不可达时自动降级为占位 organism。</p>
-        <label>Genome FASTA <span class="en">/ fasta_upload（必填）</span></label>
-        <input type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
-        <label>Metadata TSV <span class="en">/ metadata_tsv_upload（可选；覆盖 organism / host 等）</span></label>
-        <input type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
-        <details>
+<div class="ns-wrap">
+
+  <ol class="ns-stepper" aria-label="提交流程">
+    <li class="ns-step is-active"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+  </ol>
+
+  <div class="ns-modebar">
+    <div class="ns-seg" id="mode-seg" role="tablist" aria-label="构建模式">
+      <button type="button" class="ns-seg-btn is-active" role="tab" aria-selected="true"
+              aria-controls="panel-pipeline" data-mode="pipeline">⚡ 一键全链 <span class="ns-pill">推荐</span></button>
+      <button type="button" class="ns-seg-btn" role="tab" aria-selected="false"
+              aria-controls="panel-job" data-mode="job">引用 job</button>
+      <button type="button" class="ns-seg-btn" role="tab" aria-selected="false"
+              aria-controls="panel-upload" data-mode="upload">直接上传</button>
+      <button type="button" class="ns-seg-btn" role="tab" aria-selected="false"
+              aria-controls="panel-batch" data-mode="batch">批量构建</button>
+    </div>
+    <p class="ns-mode-desc" id="mode-desc">上传一份 FASTA，服务端自动鉴定 + 注释并出包（推荐）。</p>
+  </div>
+
+  <!-- ============================ 模式 1：一键全链 ============================ -->
+  <section class="ns-panel" id="panel-pipeline" data-mode="pipeline" role="tabpanel">
+    <form id="pipeline-form" class="ns-form" enctype="multipart/form-data">
+      <div class="ns-card ns-accent">
+        <h2>⚡ 一键全链 <span class="ns-en">/ one-click pipeline</span></h2>
+        <p class="ns-hint">上传一份 FASTA，服务端自动串 metabuli 鉴定 + orfann 注释并生成提交包；
+          异步执行（立即返回 pipeline_id）后跳转进度页，metabuli 不可达时降级为占位 organism。</p>
+        <div class="ns-field">
+          <label class="ns-label" for="pl-fasta">Genome FASTA <span class="ns-en">/ fasta_upload（必填）</span></label>
+          <input id="pl-fasta" type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
+        </div>
+        <div class="ns-field">
+          <label class="ns-label" for="pl-meta">Metadata TSV <span class="ns-en">/ metadata_tsv_upload（可选；覆盖 organism / host 等）</span></label>
+          <input id="pl-meta" type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
+        </div>
+        <details class="ns-details">
           <summary>项目字段（可选；与 /api/build 同名）</summary>
-          <div class="row2">
-            <div>
-              <label>Genome type</label>
+          <div class="ns-grid ns-grid-2" style="margin-top:10px">
+            <div class="ns-field">
+              <label class="ns-label">Genome type</label>
               <select name="genome_type">
                 <option value="RNA" selected>RNA (genomic RNA)</option>
                 <option value="DNA">DNA (genomic DNA)</option>
               </select>
             </div>
-            <div>
-              <label>Source kind</label>
+            <div class="ns-field">
+              <label class="ns-label">Source kind</label>
               <select name="source_kind">
                 <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
                 <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
               </select>
             </div>
-            <div>
-              <label>Project name</label>
+            <div class="ns-field">
+              <label class="ns-label">Project name</label>
               <input type="text" name="project_name" placeholder="Plant virome survey 2026">
             </div>
-            <div>
-              <label>Submitter name</label>
+            <div class="ns-field">
+              <label class="ns-label">Submitter name</label>
               <input type="text" name="submitter_name" placeholder="Last, First / 张三">
             </div>
-            <div>
-              <label>Submitter email</label>
+            <div class="ns-field">
+              <label class="ns-label">Submitter email</label>
               <input type="email" name="submitter_email" placeholder="you@example.org">
             </div>
-            <div>
-              <label>Affiliation</label>
+            <div class="ns-field">
+              <label class="ns-label">Affiliation</label>
               <input type="text" name="affiliation" placeholder="Institute / University">
             </div>
-            <div>
-              <label>Authors <span class="en">/ comma or newline</span></label>
+            <div class="ns-field">
+              <label class="ns-label">Authors <span class="ns-en">/ comma or newline</span></label>
               <input type="text" name="authors" placeholder="张三, 李四">
             </div>
-            <div>
-              <label>metabuli 等待超时 <span class="en">/ wait_timeout 秒</span></label>
-              <input type="text" name="wait_timeout" value="600" inputmode="numeric"
-                     placeholder="600">
+            <div class="ns-field">
+              <label class="ns-label">metabuli 等待超时 <span class="ns-en">/ wait_timeout 秒</span></label>
+              <input type="text" name="wait_timeout" value="600" inputmode="numeric" placeholder="600">
             </div>
           </div>
         </details>
-        <button class="primary" type="submit" id="pipeline-go">一键全链 · Run pipeline</button>
+        <button class="ns-btn ns-btn-primary ns-btn-lg ns-btn-block" type="submit" id="pipeline-go">一键全链 · Run pipeline</button>
         <div class="status" id="pipeline-status"></div>
       </div>
     </form>
+  </section>
 
-    <form id="build-form" enctype="multipart/form-data">
-      <div class="card">
-        <h2>A · 从任务构建 <small>From pipeline jobs</small></h2>
-        <p class="hint">填写 orfann job id；metabuli job 可选（取 organism / taxid / 提交路线）。两者都不填时走下面的文件上传。</p>
-        <div class="row2">
-          <div>
-            <label>ORFANN job ID <span class="en">/ 必填</span></label>
-            <input type="text" name="orfann_job" placeholder="例如 3f2a9c1b8d4e">
+  <!-- ============================ 模式 2：引用 job ============================ -->
+  <section class="ns-panel" id="panel-job" data-mode="job" role="tabpanel" hidden>
+    <form id="job-form" class="ns-form" enctype="multipart/form-data">
+      <div class="ns-card">
+        <h2>A · 从任务构建 <span class="ns-en">/ from pipeline jobs</span></h2>
+        <p class="ns-hint">填写 orfann job id 直接出包；metabuli job 可选，用于取 organism / taxid 与提交路线。</p>
+        <div class="ns-grid ns-grid-2">
+          <div class="ns-field">
+            <label class="ns-label" for="job-orfann">ORFANN job ID <span class="ns-en">/ 必填</span></label>
+            <input id="job-orfann" type="text" name="orfann_job" placeholder="例如 3f2a9c1b8d4e">
           </div>
-          <div>
-            <label>Metabuli job ID <span class="en">/ optional</span></label>
-            <input type="text" name="metabuli_job" placeholder="可选；失败时自动降级">
+          <div class="ns-field">
+            <label class="ns-label" for="job-metabuli">Metabuli job ID <span class="ns-en">/ optional</span></label>
+            <input id="job-metabuli" type="text" name="metabuli_job" placeholder="可选；失败时自动降级">
           </div>
         </div>
       </div>
+      <div class="ns-card">
+        <h2>元数据 <span class="ns-en">/ submission metadata</span></h2>
+        <p class="ns-hint">写入 template.sbt / comments.cmt；留空的字段使用默认值。</p>
+        {{ metadata_fields('-job') }}
+        <button class="ns-btn ns-btn-primary ns-btn-lg ns-btn-block" type="submit" id="job-go">从 job 构建 · Build package</button>
+        <div class="status" id="job-status"></div>
+      </div>
+    </form>
+  </section>
 
-      <div class="card">
-        <h2>B · 直接上传 <small>Upload files</small></h2>
-        <p class="hint">FASTA 必需；ORF TSV（19 列）可选，有则生成 feature table；metadata TSV 可选，缺省用下方 organism 单值。</p>
-        <label>Genome FASTA <span class="en">/ fasta_upload</span></label>
-        <input type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt">
-        <label>ORF annotations TSV <span class="en">/ orfs_tsv_upload（19 列，可选）</span></label>
-        <input type="file" name="orfs_tsv_upload" accept=".tsv,.txt">
-        <label>Metadata TSV <span class="en">/ metadata_tsv_upload（可选）</span></label>
-        <input type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
-        <div class="row2">
-          <div>
-            <label>Organism（无 metadata 时使用）</label>
-            <input type="text" name="organism" placeholder="Tomato spotted wilt virus">
+  <!-- ============================ 模式 3：直接上传 ============================ -->
+  <section class="ns-panel" id="panel-upload" data-mode="upload" role="tabpanel" hidden>
+    <form id="build-form" class="ns-form" enctype="multipart/form-data">
+      <div class="ns-card">
+        <h2>B · 直接上传 <span class="ns-en">/ upload files</span></h2>
+        <p class="ns-hint">FASTA 必需；ORF TSV（19 列）可选，有则生成 feature table；metadata TSV 可选，缺省用下方 organism 单值。</p>
+        <div class="ns-field">
+          <label class="ns-label" for="up-fasta">Genome FASTA <span class="ns-en">/ fasta_upload</span></label>
+          <input id="up-fasta" type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt">
+        </div>
+        <div class="ns-field">
+          <label class="ns-label" for="up-orfs">ORF annotations TSV <span class="ns-en">/ orfs_tsv_upload（19 列，可选）</span></label>
+          <input id="up-orfs" type="file" name="orfs_tsv_upload" accept=".tsv,.txt">
+        </div>
+        <div class="ns-field">
+          <label class="ns-label" for="up-meta">Metadata TSV <span class="ns-en">/ metadata_tsv_upload（可选）</span></label>
+          <input id="up-meta" type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
+        </div>
+        <div class="ns-grid ns-grid-2">
+          <div class="ns-field">
+            <label class="ns-label" for="up-organism">Organism <span class="ns-en">/ 无 metadata 时使用</span></label>
+            <input id="up-organism" type="text" name="organism" placeholder="Tomato spotted wilt virus">
           </div>
-          <div>
-            <label>Isolate</label>
-            <input type="text" name="isolate" placeholder="可选">
+          <div class="ns-field">
+            <label class="ns-label" for="up-isolate">Isolate</label>
+            <input id="up-isolate" type="text" name="isolate" placeholder="可选">
           </div>
         </div>
       </div>
-
-      <div class="card">
-        <h2>元数据 <small>Submission metadata</small></h2>
-        <div class="row2">
-          <div>
-            <label>Genome type <span class="en">/ RNA | DNA</span></label>
-            <select name="genome_type">
-              <option value="RNA" selected>RNA (genomic RNA)</option>
-              <option value="DNA">DNA (genomic DNA)</option>
-            </select>
-          </div>
-          <div>
-            <label>Source kind <span class="en">/ comments.cmt 类型</span></label>
-            <select name="source_kind">
-              <option value="isolate" selected>isolate — Genome-Assembly-Data（默认）</option>
-              <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
-            </select>
-          </div>
-          <div>
-            <label>Project name</label>
-            <input type="text" name="project_name" placeholder="Plant virome survey 2026">
-          </div>
-          <div>
-            <label>Submitter name</label>
-            <input type="text" name="submitter_name" placeholder="Last, First / 张三">
-          </div>
-          <div>
-            <label>Submitter email</label>
-            <input type="email" name="submitter_email" placeholder="you@example.org">
-          </div>
-          <div>
-            <label>Affiliation</label>
-            <input type="text" name="affiliation" placeholder="Institute / University">
-          </div>
-          <div>
-            <label>Authors <span class="en">/ comma or newline</span></label>
-            <input type="text" name="authors" placeholder="张三, 李四">
-          </div>
-        </div>
-        <details>
-          <summary>结构化注释文件级字段（可选；isolate → Genome-Assembly-Data，metagenome → MIUVIG）</summary>
-          <div class="row2">
-            <div>
-              <label>Sequencing technology</label>
-              <input type="text" name="sequencing_technology" placeholder="Illumina NovaSeq 6000">
-            </div>
-            <div>
-              <label>Assembly method</label>
-              <input type="text" name="assembly_method" placeholder="SPAdes">
-            </div>
-            <div>
-              <label>Assembly version</label>
-              <input type="text" name="assembly_version" placeholder="4.3.0">
-            </div>
-            <div>
-              <label>Assembly parameters</label>
-              <input type="text" name="assembly_parameters" placeholder="rnaviral">
-            </div>
-            <div>
-              <label>Genome Coverage <span class="en">/ isolate，可选</span></label>
-              <input type="text" name="genome_coverage" placeholder="45.2x">
-            </div>
-            <div>
-              <label>Annotation Software <span class="en">/ isolate，软件;版本;参数</span></label>
-              <input type="text" name="annotation_software" placeholder="plant_virus_db_pipeline orfann;0.1.0;default parameters">
-            </div>
-            <div>
-              <label>Gene prediction software</label>
-              <input type="text" name="feat_pred" placeholder="orf_finder;1.0;default parameters">
-            </div>
-            <div>
-              <label>Reference DB</label>
-              <input type="text" name="ref_db" placeholder="RefSeq viral">
-            </div>
-          </div>
-        </details>
-        <button class="primary" type="submit" id="go">Build package · 生成提交包</button>
+      <div class="ns-card">
+        <h2>元数据 <span class="ns-en">/ submission metadata</span></h2>
+        {{ metadata_fields('-upload') }}
+        <button class="ns-btn ns-btn-primary ns-btn-lg ns-btn-block" type="submit" id="go">Build package · 生成提交包</button>
         <div class="status" id="status"></div>
       </div>
     </form>
 
-    <form id="batch-form" enctype="multipart/form-data">
-      <div class="card">
-        <h2>C · 批量构建 <small>Batch build · 按 isolate / organism 分组</small></h2>
-        <p class="hint">一份 FASTA + metadata TSV，按 <code>isolate</code> 分组（缺省回退
-          <code>organism</code>，都为空归 <code>unbatched</code>），每组生成一个独立提交包；
-          每组只保留自己的序列与 CDS 子集，批次 zip 内含全部子包 + 合并 bankit 表。</p>
-        <label>Genome FASTA <span class="en">/ fasta_upload（必填）</span></label>
-        <input type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
-        <label>Metadata TSV <span class="en">/ metadata_tsv_upload（isolate 列决定分组）</span></label>
-        <input type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
-        <div class="row2">
-          <div>
-            <label>Genome type</label>
-            <select name="genome_type">
-              <option value="RNA" selected>RNA (genomic RNA)</option>
-              <option value="DNA">DNA (genomic DNA)</option>
-            </select>
-          </div>
-          <div>
-            <label>Source kind</label>
-            <select name="source_kind">
-              <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
-              <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
-            </select>
-          </div>
-          <div>
-            <label>Project name</label>
-            <input type="text" name="project_name" placeholder="Plant virome survey 2026">
-          </div>
-          <div>
-            <label>Submitter name</label>
-            <input type="text" name="submitter_name" placeholder="Last, First / 张三">
-          </div>
-          <div>
-            <label>Submitter email</label>
-            <input type="email" name="submitter_email" placeholder="you@example.org">
-          </div>
-          <div>
-            <label>Affiliation</label>
-            <input type="text" name="affiliation" placeholder="Institute / University">
-          </div>
-          <div>
-            <label>Authors <span class="en">/ comma or newline</span></label>
-            <input type="text" name="authors" placeholder="张三, 李四">
-          </div>
+    <div class="ns-card ns-accent">
+      <h2>NCBI accession 导入 <span class="ns-en">/ metadata helper</span></h2>
+      <p class="ns-hint">没有元数据表？贴 accession 号自动生成 ↓ 每行一个：
+        <code class="ns-mono">SAMN/SAME</code>（BioSample）、
+        <code class="ns-mono">SRR/ERR/DRR</code>（SRA → BioSample 链）、
+        <code class="ns-mono">NC_/MN_…</code>（nuccore）。拉取结果可直接下载为 metadata.tsv，喂给上面的构建表单。</p>
+      <form id="fetch-form" class="ns-form">
+        <div class="ns-field">
+          <label class="ns-label" for="accession-input">Accessions <span class="ns-en">/ 每行一个</span></label>
+          <textarea id="accession-input" name="accessions" rows="4"
+                    placeholder="SAMN123456&#10;SRR1234567&#10;NC_001616.1"></textarea>
         </div>
-        <button class="primary" type="submit" id="batch-go">批量构建 · Build batch</button>
-        <div class="status" id="batch-status"></div>
-      </div>
-    </form>
-  </div>
-
-  <div>
-    <div class="card">
-      <h2>NCBI accession 导入 <small>Metadata / reference scaffold</small></h2>
-      <p class="hint">每行一个 accession：<code>SAMN/SAME</code>（BioSample）、
-        <code>SRR/ERR/DRR</code>（SRA → BioSample 链）、<code>NC_/MN_…</code>
-        （nuccore）。拉取结果可直接下载为 metadata.tsv，喂给上面的构建/批量表单。</p>
-      <form id="fetch-form">
-        <label>Accessions <span class="en">/ 每行一个</span></label>
-        <textarea id="accession-input" name="accessions" rows="4"
-                  placeholder="SAMN123456&#10;SRR1234567&#10;NC_001616.1"></textarea>
-        <button class="primary" type="submit" id="fetch-go">拉取元数据 · Fetch metadata</button>
+        <button class="ns-btn ns-btn-primary" type="submit" id="fetch-go">拉取元数据 · Fetch metadata</button>
         <div class="status" id="fetch-status"></div>
       </form>
       <div id="fetch-result"></div>
-      <hr class="divider">
-      <label>Reference accession <span class="en">/ nuccore，生成 .tbl 底稿</span></label>
-      <div class="row2">
-        <div>
-          <input type="text" id="ref-acc" placeholder="NC_001616.1">
+      <hr class="ns-divider">
+      <h3>参考底稿 <span class="ns-en">/ reference .tbl scaffold</span></h3>
+      <div class="ns-grid ns-grid-2" style="align-items:end">
+        <div class="ns-field">
+          <label class="ns-label" for="ref-acc">Reference accession <span class="ns-en">/ nuccore，生成 .tbl 底稿</span></label>
+          <input id="ref-acc" type="text" placeholder="NC_001616.1">
         </div>
-        <div>
-          <button class="primary" type="button" id="ref-go"
-                  style="margin-top:0">参考底稿 .tbl</button>
+        <div class="ns-field">
+          <button class="ns-btn ns-btn-ghost ns-btn-block" type="button" id="ref-go">参考底稿 .tbl</button>
         </div>
       </div>
       <div class="status" id="ref-status"></div>
       <div id="ref-result"></div>
     </div>
+  </section>
 
-    <div class="card">
-      <h2>运行说明 <small>Notes</small></h2>
-      <ul class="tight">
-        <li>table2asn：{% if t2a_configured %}<span class="badge ok">已配置</span>{% else %}<span class="badge mid">未配置</span> 只生成 fsa/tbl/sbt/cmt，不生成 .sqn{% endif %}</li>
-        <li>默认 <code>source_kind=isolate</code>：comments.cmt 写 Genome-Assembly-Data + Genome-Annotation-Data；<code>metagenome</code> 才写 MIUVIG:5.0-Data（vendor_suvtk 链）。</li>
-        <li>defline 总带 <code>[gcode=N]</code>（与 .tbl 的 transl_table 同源，默认 11），消除 table2asn 的 GenCodeMismatch warning。</li>
-        <li>引擎：<code>isolate</code>（默认）直连 table2asn；<code>metagenome</code> 走仓库内 <code>vendor_suvtk</code>（comments → table2asn，进程内），导入/执行失败自动回落直连 table2asn。</li>
-        <li>BankIt 可直接上传 <code>sequences.fsa</code> + <code>featuretable.tbl</code>；提交入口：<a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">NCBI Submission Portal ↗</a>（选 GenBank ▸ BankIt）。</li>
-        <li>metadata 缺 row 时用占位 organism，提交前必须替换。</li>
-        <li>下载整包后请先看 <code>README.txt</code> 与 <code>package.json</code> 的 warnings。</li>
-      </ul>
-    </div>
+  <!-- ============================ 模式 4：批量构建 ============================ -->
+  <section class="ns-panel" id="panel-batch" data-mode="batch" role="tabpanel" hidden>
+    <form id="batch-form" class="ns-form" enctype="multipart/form-data">
+      <div class="ns-card">
+        <h2>C · 批量构建 <span class="ns-en">/ batch build · 按 isolate / organism 分组</span></h2>
+        <p class="ns-hint">一份 FASTA + metadata TSV，按 <code class="ns-mono">isolate</code> 分组（缺省回退
+          <code class="ns-mono">organism</code>，都为空归 <code class="ns-mono">unbatched</code>），每组生成独立提交包；
+          批次 zip 内含全部子包 + 合并 bankit 表。</p>
+        <div class="ns-field">
+          <label class="ns-label" for="bt-fasta">Genome FASTA <span class="ns-en">/ fasta_upload（必填）</span></label>
+          <input id="bt-fasta" type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
+        </div>
+        <div class="ns-field">
+          <label class="ns-label" for="bt-meta">Metadata TSV <span class="ns-en">/ metadata_tsv_upload（isolate 列决定分组）</span></label>
+          <input id="bt-meta" type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
+        </div>
+        <div class="ns-grid ns-grid-2">
+          <div class="ns-field">
+            <label class="ns-label">Genome type</label>
+            <select name="genome_type">
+              <option value="RNA" selected>RNA (genomic RNA)</option>
+              <option value="DNA">DNA (genomic DNA)</option>
+            </select>
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Source kind</label>
+            <select name="source_kind">
+              <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
+              <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
+            </select>
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Project name</label>
+            <input type="text" name="project_name" placeholder="Plant virome survey 2026">
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Submitter name</label>
+            <input type="text" name="submitter_name" placeholder="Last, First / 张三">
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Submitter email</label>
+            <input type="email" name="submitter_email" placeholder="you@example.org">
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Affiliation</label>
+            <input type="text" name="affiliation" placeholder="Institute / University">
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Authors <span class="ns-en">/ comma or newline</span></label>
+            <input type="text" name="authors" placeholder="张三, 李四">
+          </div>
+        </div>
+        <button class="ns-btn ns-btn-primary ns-btn-lg ns-btn-block" type="submit" id="batch-go">批量构建 · Build batch</button>
+        <div class="status" id="batch-status"></div>
+      </div>
+    </form>
+  </section>
 
-    <div class="card">
-      <h2>GenBank → .tbl <small>gbk2tbl</small></h2>
-      <p class="hint">上传 .gbk / .gb / .gbf，进程内调用 vendor_suvtk.gbk2tbl，
-        直接下载 Sequin feature table；响应头 <code>X-Gbk2tbl-Stats</code> 带解析摘要。</p>
-      <form id="gbk-form" enctype="multipart/form-data">
-        <label>GenBank file <span class="en">/ .gbk .gb .gbf</span></label>
-        <input type="file" name="gbk_upload" accept=".gbk,.gb,.gbf,.genbank" required>
-        <label>最小 contig 长度 <span class="en">/ mincontigsize</span></label>
-        <input type="text" name="mincontigsize" value="0" inputmode="numeric"
-               placeholder="0 = 保留全部">
-        <button class="primary" type="submit" id="gbk-go">转换并下载 .tbl</button>
+  <!-- ============================ 辅助工具 ============================ -->
+  <div class="ns-grid ns-grid-2">
+    <div class="ns-card">
+      <h2>GenBank → .tbl <span class="ns-en">/ gbk2tbl</span></h2>
+      <p class="ns-hint">上传 .gbk / .gb / .gbf，进程内调用 vendor_suvtk.gbk2tbl，
+        直接下载 Sequin feature table；响应头 <code class="ns-mono">X-Gbk2tbl-Stats</code> 带解析摘要。</p>
+      <form id="gbk-form" class="ns-form" enctype="multipart/form-data">
+        <div class="ns-field">
+          <label class="ns-label" for="gbk-file">GenBank file <span class="ns-en">/ .gbk .gb .gbf</span></label>
+          <input id="gbk-file" type="file" name="gbk_upload" accept=".gbk,.gb,.gbf,.genbank" required>
+        </div>
+        <div class="ns-field">
+          <label class="ns-label" for="gbk-min">最小 contig 长度 <span class="ns-en">/ mincontigsize</span></label>
+          <input id="gbk-min" type="text" name="mincontigsize" value="0" inputmode="numeric" placeholder="0 = 保留全部">
+        </div>
+        <button class="ns-btn ns-btn-ghost" type="submit" id="gbk-go">转换并下载 .tbl</button>
         <div class="status" id="gbk-status"></div>
       </form>
     </div>
 
-    <div class="card">
-      <h2>最近提交包 <small>Recent packages</small></h2>
-      {% if recent %}
-      <table>
-        <tr><th>Package</th><th>Created</th><th>table2asn</th></tr>
-        {% for r in recent %}
-        <tr>
-          <td><a href="{{ u('package_page', pkg_id=r.package_id) }}" class="mono">{{ r.package_id }}</a><br>
-              <span class="hint">{{ r.project_name or '—' }} · {{ r.sequences }} seq</span></td>
-          <td class="mono">{{ r.created }}</td>
-          <td>{% if r.table2asn == 'ok' %}<span class="badge ok">ok</span>
-              {% elif r.table2asn == 'not_configured' %}<span class="badge mid">skipped</span>
-              {% else %}<span class="badge bad">{{ r.table2asn }}</span>{% endif %}</td>
-        </tr>
-        {% endfor %}
-      </table>
-      {% else %}
-      <p class="hint">还没有提交包。</p>
-      {% endif %}
+    <div class="ns-card">
+      <h2>运行说明 <span class="ns-en">/ notes</span></h2>
+      <ul class="ns-tight">
+        <li>table2asn：{% if t2a_configured %}<span class="ns-badge ok">已配置</span>{% else %}<span class="ns-badge warn">未配置</span> 只生成 fsa/tbl/sbt/cmt，不生成 .sqn{% endif %}</li>
+        <li>默认 <code class="ns-mono">source_kind=isolate</code>：comments.cmt 写 Genome-Assembly-Data + Genome-Annotation-Data；<code class="ns-mono">metagenome</code> 才写 MIUVIG:5.0-Data（vendor_suvtk 链）。</li>
+        <li>defline 总带 <code class="ns-mono">[gcode=N]</code>（与 .tbl 的 transl_table 同源，默认 11），消除 table2asn 的 GenCodeMismatch warning。</li>
+        <li>引擎：<code class="ns-mono">isolate</code>（默认）直连 table2asn；<code class="ns-mono">metagenome</code> 走仓库内 <code class="ns-mono">vendor_suvtk</code>（comments → table2asn，进程内），导入/执行失败自动回落直连 table2asn。</li>
+        <li>BankIt 可直接上传 <code class="ns-mono">sequences.fsa</code> + <code class="ns-mono">featuretable.tbl</code>；提交入口：<a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">NCBI Submission Portal ↗</a>（选 GenBank ▸ BankIt）。</li>
+        <li>metadata 缺 row 时用占位 organism，提交前必须替换。</li>
+        <li>下载整包后请先看 <code class="ns-mono">README.txt</code> 与 <code class="ns-mono">package.json</code> 的 warnings。</li>
+      </ul>
     </div>
   </div>
-</div>
-<p class="foot">28.ncbi_submission · ncbisub :8170 · 输出 packages/&lt;pkg_id&gt;/</p>
+
+  <div class="ns-card">
+    <h2>最近提交包 <span class="ns-en">/ recent packages</span></h2>
+    {% if recent %}
+    <div class="ns-table-wrap">
+      <table class="ns-table">
+        <thead><tr><th>Package</th><th>Created</th><th>table2asn</th></tr></thead>
+        <tbody>
+        {% for r in recent %}
+        <tr>
+          <td><a href="{{ u('package_page', pkg_id=r.package_id) }}" class="ns-mono">{{ r.package_id }}</a><br>
+              <span class="ns-muted" style="font-size:12px">{{ r.project_name or '—' }} · {{ r.sequences }} seq</span></td>
+          <td class="ns-mono">{{ r.created }}</td>
+          <td>{% if r.table2asn == 'ok' %}<span class="ns-badge ok">ok</span>
+              {% elif r.table2asn == 'not_configured' %}<span class="ns-badge warn">skipped</span>
+              {% else %}<span class="ns-badge fail">{{ r.table2asn }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="ns-empty"><span class="ns-empty-ico">📦</span>还没有提交包。构建一个后会自动出现在这里。</div>
+    {% endif %}
+  </div>
+
+  <div class="ns-toolrow">
+    <a href="{{ u('ledger_page') }}">📒 提交台账</a>
+    <a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">↗ NCBI Submission Portal</a>
+    <a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener">↗ Genome Guide</a>
+  </div>
+
+  <p class="ns-foot">28.ncbi_submission · ncbisub :8170 · 输出 packages/&lt;pkg_id&gt;/</p>
 </div>
 
 <script>
+/* ------------------------------------------------------------------ modes */
+(function () {
+  var seg = document.getElementById('mode-seg');
+  if (!seg) return;
+  var desc = document.getElementById('mode-desc');
+  var descs = {
+    pipeline: '上传一份 FASTA，服务端自动鉴定 + 注释并出包（推荐）。',
+    job: '已有 orfann job：填 job id 复用注释结果直接出包。',
+    upload: '自有 FASTA / ORF TSV：直接上传文件构建提交包。',
+    batch: '一份 FASTA + metadata：按 isolate 分组批量出包。'
+  };
+  var buttons = Array.prototype.slice.call(seg.querySelectorAll('[data-mode]'));
+  var panels = Array.prototype.slice.call(
+    document.querySelectorAll('.ns-panel[data-mode]'));
+
+  function activate(mode, updateHash) {
+    var found = false;
+    buttons.forEach(function (b) {
+      var on = b.getAttribute('data-mode') === mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) found = true;
+    });
+    if (!found) return;
+    panels.forEach(function (p) {
+      p.hidden = p.getAttribute('data-mode') !== mode;
+    });
+    if (desc) desc.textContent = descs[mode] || '';
+    if (updateHash) {
+      try { history.replaceState(null, '', '#' + mode); } catch (err) {}
+    }
+  }
+
+  seg.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('[data-mode]') : null;
+    if (btn) activate(btn.getAttribute('data-mode'), true);
+  });
+
+  seg.addEventListener('keydown', function (ev) {
+    var idx = buttons.indexOf(document.activeElement);
+    if (idx < 0) return;
+    var next = null;
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') next = (idx + 1) % buttons.length;
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') next = (idx - 1 + buttons.length) % buttons.length;
+    if (ev.key === 'Home') next = 0;
+    if (ev.key === 'End') next = buttons.length - 1;
+    if (next === null) return;
+    ev.preventDefault();
+    buttons[next].focus();
+    activate(buttons[next].getAttribute('data-mode'), true);
+  });
+
+  var initial = (location.hash || '').replace('#', '');
+  activate(descs[initial] ? initial : 'pipeline', false);
+})();
+
+/* ------------------------------------------------------------- pipeline */
 (function () {
   const form = document.getElementById('pipeline-form');
   if (!form) return;
@@ -431,7 +500,7 @@
       }
       statusBox.className = 'status show ok';
       statusBox.innerHTML = '<b>已排队 / Pipeline queued</b><br>' +
-        'pipeline: <span class="mono">' + esc(data.pipeline_id) + '</span><br>' +
+        'pipeline: <span class="ns-mono">' + esc(data.pipeline_id) + '</span><br>' +
         '正在跳转到进度页… <a href="' + esc(data.status_url) + '">手动打开 →</a>';
       window.location = data.status_url;
     } catch (err) {
@@ -442,6 +511,55 @@
   });
 })();
 
+/* ------------------------------------------------------------ job build */
+(function () {
+  const form = document.getElementById('job-form');
+  if (!form) return;
+  const statusBox = document.getElementById('job-status');
+  const btn = document.getElementById('job-go');
+  const apiUrl = "{{ u('api_build') }}";
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  form.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    statusBox.className = 'status show';
+    statusBox.textContent = 'Building… 正在从 job 生成提交包';
+    btn.disabled = true;
+    try {
+      const res = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = { error: 'HTTP ' + res.status }; }
+      if (!res.ok) {
+        statusBox.className = 'status show bad';
+        statusBox.innerHTML = '<b>失败 / Build failed</b><br>' + esc(data.error || ('HTTP ' + res.status));
+        return;
+      }
+      const val = data.val || {};
+      statusBox.className = 'status show ok';
+      statusBox.innerHTML = '<b>已生成 / Package ready</b><br>' +
+        'package: <a class="ns-mono" href="' + esc(data.package_url) + '">' + esc(data.package_id) + '</a><br>' +
+        'table2asn: <span class="ns-badge ' +
+          (data.table2asn === 'ok' ? 'ok' : (data.table2asn === 'not_configured' ? 'warn' : 'fail')) +
+          '">' + esc(data.table2asn) + '</span><br>' +
+        'files: ' + (data.files || []).length +
+        ' · val errors: ' + ((val.errors || []).length) +
+        ' · warnings: ' + ((data.warnings || []).length) +
+        '<br><a href="' + esc(data.package_url) + '">查看文件与下载 →</a>';
+    } catch (err) {
+      statusBox.className = 'status show bad';
+      statusBox.textContent = '请求失败: ' + err;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+
+/* --------------------------------------------------------- upload build */
 (function () {
   const form = document.getElementById('build-form');
   const statusBox = document.getElementById('status');
@@ -471,9 +589,9 @@
       }
       const val = data.val || {};
       let html = '<b>已生成 / Package ready</b><br>' +
-        'package: <a class="mono" href="' + esc(data.package_url) + '">' + esc(data.package_id) + '</a><br>' +
-        'table2asn: <span class="badge ' +
-          (data.table2asn === 'ok' ? 'ok' : (data.table2asn === 'not_configured' ? 'mid' : 'bad')) +
+        'package: <a class="ns-mono" href="' + esc(data.package_url) + '">' + esc(data.package_id) + '</a><br>' +
+        'table2asn: <span class="ns-badge ' +
+          (data.table2asn === 'ok' ? 'ok' : (data.table2asn === 'not_configured' ? 'warn' : 'fail')) +
           '">' + esc(data.table2asn) + '</span><br>' +
         'files: ' + (data.files || []).length +
         ' · val errors: ' + ((val.errors || []).length) +
@@ -490,6 +608,7 @@
   });
 })();
 
+/* ---------------------------------------------------------------- gbk2tbl */
 (function () {
   const form = document.getElementById('gbk-form');
   if (!form) return;
@@ -537,7 +656,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       statusBox.className = 'status show ok';
       statusBox.innerHTML = '<b>已生成 / .tbl ready</b><br>' +
-        'file: <span class="mono">' + esc(name) + '</span><br>' +
+        'file: <span class="ns-mono">' + esc(name) + '</span><br>' +
         'records: ' + (stats.records_total != null ? stats.records_total : '?') +
         ' · contigs: ' + (stats.contigs_written != null ? stats.contigs_written : '?') +
         ' · CDS: ' + (stats.cds != null ? stats.cds : '?');
@@ -550,6 +669,7 @@
   });
 })();
 
+/* ----------------------------------------------------------------- batch */
 (function () {
   const form = document.getElementById('batch-form');
   if (!form) return;
@@ -580,12 +700,12 @@
         return;
       }
       let html = '<b>批次已生成 / Batch ready</b><br>' +
-        'batch: <span class="mono">' + esc(data.batch_id) + '</span>' +
+        'batch: <span class="ns-mono">' + esc(data.batch_id) + '</span>' +
         ' · packages: ' + ((data.packages || []).length) +
         ' · warnings: ' + ((data.warnings || []).length) + '<br>';
       (data.packages || []).forEach(function (p) {
-        html += '<span class="mono">' + esc(p.group_key) + '</span> → ' +
-          '<a class="mono" href="' + esc(p.package_url) + '">' +
+        html += '<span class="ns-mono">' + esc(p.group_key) + '</span> → ' +
+          '<a class="ns-mono" href="' + esc(p.package_url) + '">' +
           esc(p.pkg_id) + '</a> · ' + esc(p.n_sequences) + ' seq<br>';
       });
       html += '正在跳转到批次页… <a href="' + esc(data.batch_url) +
@@ -601,6 +721,7 @@
   });
 })();
 
+/* -------------------------------------------------------- fetch metadata */
 (function () {
   const form = document.getElementById('fetch-form');
   if (!form) return;
@@ -645,32 +766,33 @@
       const rows = data.rows || [];
       const errors = data.errors || [];
       const warnings = data.warnings || [];
-      let html = '<p class="hint">成功 ' + rows.length + ' 条 · errors ' +
+      let html = '<p class="ns-hint">成功 ' + rows.length + ' 条 · errors ' +
         errors.length + ' · warnings ' + warnings.length + '</p>';
       if (rows.length) {
-        html += '<table><tr><th>sequence_name</th><th>organism</th>' +
-          '<th>isolate</th><th>host</th><th>country</th></tr>';
+        html += '<div class="ns-table-wrap"><table class="ns-table ns-compact">' +
+          '<thead><tr><th>sequence_name</th><th>organism</th>' +
+          '<th>isolate</th><th>host</th><th>country</th></tr></thead><tbody>';
         rows.forEach(function (r) {
-          html += '<tr><td class="mono">' + esc(r.sequence_name) + '</td>' +
+          html += '<tr><td class="ns-mono">' + esc(r.sequence_name) + '</td>' +
             '<td>' + esc(r.organism) + '</td><td>' + esc(r.isolate) + '</td>' +
             '<td>' + esc(r.host) + '</td><td>' + esc(r.country) + '</td></tr>';
         });
-        html += '</table>';
+        html += '</tbody></table></div>';
         if (data.metadata_tsv) {
           const uri = 'data:text/tab-separated-values;charset=utf-8,' +
             encodeURIComponent(data.metadata_tsv);
-          html += '<p><a class="mono" download="metadata.tsv" href="' +
+          html += '<p><a class="ns-btn ns-btn-ghost ns-btn-sm" download="metadata.tsv" href="' +
             esc(uri) + '">下载 metadata.tsv →</a></p>';
         }
       }
       if (errors.length) {
-        html += '<div class="warnbox"><b>errors</b><ul class="tight">' +
+        html += '<div class="ns-alert fail" style="margin-top:10px"><b>errors</b><ul class="ns-tight">' +
           errors.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') +
           '</ul></div>';
       }
       if (warnings.length) {
-        html += '<details><summary>warnings (' + warnings.length + ')</summary>' +
-          '<ul class="tight">' +
+        html += '<details class="ns-details"><summary>warnings (' + warnings.length + ')</summary>' +
+          '<ul class="ns-tight">' +
           warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') +
           '</ul></details>';
       }
@@ -688,6 +810,7 @@
   });
 })();
 
+/* ------------------------------------------------------ reference scaffold */
 (function () {
   const btn = document.getElementById('ref-go');
   if (!btn) return;
@@ -727,11 +850,11 @@
       const uri = 'data:application/octet-stream;charset=utf-8,' +
         encodeURIComponent(data.tbl);
       resultBox.innerHTML =
-        '<p class="hint">organism: <b>' + esc(data.organism) + '</b><br>' +
+        '<p class="ns-hint">organism: <b>' + esc(data.organism) + '</b><br>' +
         'records: ' + esc(stats.records_total != null ? stats.records_total : '?') +
         ' · contigs: ' + esc(stats.contigs_written != null ? stats.contigs_written : '?') +
         ' · CDS: ' + esc(stats.cds != null ? stats.cds : '?') + '</p>' +
-        '<p><a class="mono" download="' + esc(data.tbl_name || (acc + '.tbl')) +
+        '<p><a class="ns-btn ns-btn-ghost ns-btn-sm" download="' + esc(data.tbl_name || (acc + '.tbl')) +
         '" href="' + esc(uri) + '">下载 ' +
         esc(data.tbl_name || (acc + '.tbl')) + ' →</a></p>';
       statusBox.className = 'status show ok';

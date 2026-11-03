@@ -66,7 +66,7 @@ import time
 import zipfile
 
 from flask import (Flask, abort, jsonify, redirect, render_template, request,
-                   send_file, url_for)
+                   send_file, send_from_directory, url_for)
 from werkzeug.utils import secure_filename
 
 import build_submission as bs
@@ -116,6 +116,12 @@ def _apply_script_name():
 def u(endpoint, **values):
     """带挂载前缀的 url_for。"""
     return _prefix() + url_for(endpoint, **values)
+
+
+@app.get("/assets/ncbisub.css")
+def ncbisub_css():
+    return send_from_directory(os.path.join(MODULE_DIR, "static"),
+                               "ncbisub.css", mimetype="text/css")
 
 
 # ---------------------------------------------------------------------------
