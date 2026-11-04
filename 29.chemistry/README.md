@@ -114,3 +114,5 @@ GET /api/v1/chem/literature?q=&compound=&virus=&year=&has_activity=1&page=1&page
 3. **化合物–靶标闭环的替代路径**：ChEMBL 无植物病毒蛋白靶标 → 改走 BindingDB / 文献挖（RdRp/CP/MP/HC-Pro 抑制数据在论文表格里）。
 4. 疾病实体：外部病害名词表（EPPO/ICTV）扩展当前 185 名。
 5. 防控/检测：EPPO PM 7/3/9 抓取补 7 个空类。
+
+6. **QSAR 活性预测：主动放弃**（2026-11-04 决定）——不做化合物活性排序器；本模块定位为可溯源数据层，Morgan 指纹仅用于相似性检索，不训练预测模型。
