@@ -94,6 +94,8 @@ __all__ = [
     "author_is_placeholder",
     "write_fsa",
     "write_tbl",
+    "inspect_cds_stops",
+    "annotate_partial_cds",
     "write_sbt",
     "write_cmt",
     "make_bankit_table",
@@ -823,6 +825,250 @@ def write_tbl(cds_rows: list, transl_table: int = DEFAULT_TRANSL_TABLE) -> tuple
             out.append("\t\t\ttransl_table\t%d" % int(transl_table))
             written += 1
     return "\n".join(out) + ("\n" if out else ""), _uniq(warnings)
+
+
+# ---------------------------------------------------------------------------
+# partial CDS：contig 边缘截断 ORF（末端无终止密码子）
+# ---------------------------------------------------------------------------
+#: 遗传密码表 11 的终止密码子（默认；少数常用表见下表）
+STOP_CODONS = frozenset(("TAA", "TAG", "TGA"))
+_STOP_CODONS_BY_TABLE = {
+    1: STOP_CODONS,
+    2: frozenset(("TAA", "TAG", "AGA", "AGG")),
+    4: frozenset(("TAA", "TAG")),
+    11: STOP_CODONS,
+    25: STOP_CODONS,
+}
+#: IUPAC 互补（含 U/N/简并碱基；非 ACGT 的密码子不会被判成 stop）
+_COMPLEMENT = str.maketrans("ACGTUNRYKMSWBDHV", "TGCAANYRMKSWVHDB")
+#: 判定“贴 contig 边界”：正链 end >= len-2；负链 start <= 3
+_EDGE_WINDOW = 2
+
+
+def _revcomp(seq: str) -> str:
+    return str(seq or "").upper().translate(_COMPLEMENT)[::-1]
+
+
+def _stop_codons_for(transl_table) -> frozenset:
+    try:
+        return _STOP_CODONS_BY_TABLE.get(int(transl_table), STOP_CODONS)
+    except (TypeError, ValueError):
+        return STOP_CODONS
+
+
+def _coord_token(token) -> tuple:
+    """``">7312"`` -> ``(">", 7312)``；非法返回 ``None``。"""
+    m = re.fullmatch(r"\s*([<>]?)(\d+)\s*", str(token or ""))
+    if not m:
+        return None
+    return m.group(1), int(m.group(2))
+
+
+def _tbl_cds_records(tbl_text: str) -> list:
+    """5 列 .tbl -> CDS 记录（保留行号、原始坐标 token 与 qualifier）。"""
+    lines = str(tbl_text or "").splitlines()
+    records, seqid = [], None
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith(">"):
+            m = re.match(r"^>Feature\s+(\S+)", line)
+            seqid = sanitize_seqid(m.group(1)) if m else None
+            i += 1
+            continue
+        if seqid and line and not line.startswith("\t"):
+            fields = line.split("\t")
+            if len(fields) >= 3 and _clean(fields[2]).upper() == "CDS":
+                first, second = _coord_token(fields[0]), _coord_token(fields[1])
+                if first and second:
+                    quals = {}
+                    j = i + 1
+                    while j < len(lines) and lines[j].startswith("\t"):
+                        parts = lines[j].split("\t")
+                        if len(parts) >= 5 and _clean(parts[3]):
+                            quals.setdefault(_clean(parts[3]), _clean(parts[4]))
+                        j += 1
+                    a, b = first[1], second[1]
+                    records.append({
+                        "line_index": i,
+                        "seqid": seqid,
+                        "lo": min(a, b),
+                        "hi": max(a, b),
+                        "minus": a > b,
+                        "first": first,
+                        "second": second,
+                        "product": quals.get("product", ""),
+                        "protein_id": quals.get("protein_id", ""),
+                    })
+                    i = j
+                    continue
+        i += 1
+    return records
+
+
+def _classify_cds_records(records, genomes: dict, transl_table) -> list:
+    """对 CDS 记录做 stop/边界判定，返回事件列表（不改写文本）。"""
+    stops = _stop_codons_for(transl_table)
+    lookup = {sanitize_seqid(k): (v or "") for k, v in (genomes or {}).items()}
+    events = []
+    for rec in records or []:
+        seq = lookup.get(rec["seqid"])
+        if not seq:
+            continue
+        seq = str(seq).upper().replace("U", "T")
+        n = len(seq)
+        nuc = seq[rec["lo"] - 1:rec["hi"]]
+        if rec["minus"]:
+            nuc = _revcomp(nuc)
+        usable = len(nuc) - (len(nuc) % 3)
+        last = nuc[usable - 3:usable] if usable >= 3 else ""
+        if not last:
+            continue
+        has_stop = last in stops
+        if has_stop:
+            continue
+        if rec["minus"]:
+            edge3 = rec["lo"] <= 1 + _EDGE_WINDOW      # 负链 3' 端在低坐标
+            edge5 = rec["hi"] >= n - _EDGE_WINDOW      # 负链 5' 端在高坐标
+        else:
+            edge3 = rec["hi"] >= n - _EDGE_WINDOW      # 正链 3' 端在高坐标
+            edge5 = rec["lo"] <= 1 + _EDGE_WINDOW      # 正链 5' 端在低坐标
+        events.append({
+            "seqid": rec["seqid"],
+            "start": rec["lo"],
+            "end": rec["hi"],
+            "strand": "-" if rec["minus"] else "+",
+            "product": rec.get("product", ""),
+            "protein_id": rec.get("protein_id", ""),
+            "last_codon": last,
+            "has_stop": False,
+            "edge3": bool(edge3),
+            "edge5": bool(edge5),
+            # 只有 3' 端截断才需要 partial；两端都贴边时 5' 也标。
+            "partial3": bool(edge3),
+            "partial5": bool(edge3 and edge5),
+            "internal": not edge3,
+            "marked5": rec["first"][0] == "<",
+            "marked3": rec["second"][0] == ">",
+            "line_index": rec["line_index"],
+        })
+    return events
+
+
+def _aa_len_map(cds_rows) -> dict:
+    """``(seqid, lo, hi) -> aa_len``，用于 span == aa_len*3 几何辅助证据。"""
+    out = {}
+    for row in cds_rows or []:
+        try:
+            a, b = int(row.get("start")), int(row.get("end"))
+            aa = int(str(row.get("aa_len") or row.get("length") or "").strip())
+        except (TypeError, ValueError):
+            continue
+        seqid = sanitize_seqid(row.get("seqid") or row.get("genome")
+                               or row.get("sequence_name"))
+        out[(seqid, min(a, b), max(a, b))] = aa
+    return out
+
+
+def inspect_cds_stops(tbl_text: str, genomes: dict,
+                      transl_table: int = DEFAULT_TRANSL_TABLE) -> dict:
+    """检查 .tbl 里每个 CDS 的末尾密码子（只读，不改写）。
+
+    返回 ``{"checked": n, "partial": [...], "internal": [...]}``：
+
+    * ``partial``：无 stop 且 3' 端贴 contig 边界（可/已按 partial CDS 标注）
+    * ``internal``：无 stop 但 3' 端不贴边（frameshift/注释错误，无法自动修）
+    """
+    records = _tbl_cds_records(tbl_text)
+    events = _classify_cds_records(records, genomes, transl_table)
+    return {
+        "checked": len(records),
+        "partial": [e for e in events if not e["internal"]],
+        "internal": [e for e in events if e["internal"]],
+    }
+
+
+def annotate_partial_cds(tbl_text: str, genomes: dict,
+                         transl_table: int = DEFAULT_TRANSL_TABLE,
+                         cds_rows=None) -> tuple:
+    """给边缘截断 CDS 自动补 ``<`` / ``>`` partial 标记。
+
+    5 列语法（本机 table2asn 1.29.324 实测）：
+
+    * 正链 3' 截断：``6938\t>7312\tCDS`` -> ``6938..>7312``
+    * 正链 5' 截断：``<1\t1200\tCDS`` -> ``<1..1200``
+    * 负链行是 ``高\t低``：5'（高坐标）截断写 ``<高\t低``；3'（低坐标）
+      截断写 ``高\t>低`` -> ``complement(<低..高)``
+    * 两端都贴边：正链 ``<lo\t>hi``，负链 ``<hi\t>lo``
+
+    返回 ``(新文本, warnings, report)``；``report`` 与
+    :func:`inspect_cds_stops` 同构，另带 ``applied``（实际改写行数）。
+    """
+    txt = str(tbl_text or "")
+    records = _tbl_cds_records(txt)
+    events = _classify_cds_records(records, genomes, transl_table)
+    by_line = {rec["line_index"]: rec for rec in records}
+    aa_map = _aa_len_map(cds_rows)
+    lines = txt.splitlines()
+    warnings, partial, internal = [], [], []
+    applied = 0
+    for ev in events:
+        key = (ev["seqid"], ev["start"], ev["end"])
+        aa = aa_map.get(key)
+        if aa and aa > 0:
+            ev["aa_len"] = aa
+            ev["span"] = ev["end"] - ev["start"] + 1
+            ev["aa_len_geometry"] = (aa * 3 == ev["span"])
+        if ev["internal"]:
+            internal.append(ev)
+            warnings.append(
+                "CDS %s:%d..%d 无终止密码子且不贴 contig 边界"
+                "（疑似 frameshift/注释错误），未标 partial，请人工核查"
+                % (ev["seqid"], ev["start"], ev["end"]))
+            continue
+        partial.append(ev)
+        msg = ("CDS %s:%d..%d 无终止密码子（contig 末端截断），"
+               "已按 NCBI partial CDS 标注"
+               % (ev["seqid"], ev["start"], ev["end"]))
+        if ev.get("aa_len_geometry"):
+            msg += "（aa_len×3 = span，未给 stop 留位）"
+        warnings.append(msg)
+        rec = by_line.get(ev["line_index"])
+        if rec is None:
+            continue
+        fields = lines[rec["line_index"]].split("\t")
+        if len(fields) < 3:
+            continue
+        first, second = rec["first"], rec["second"]
+        new_first = ("<" if ev["partial5"] else first[0]) + str(first[1])
+        new_second = (">" if ev["partial3"] else second[0]) + str(second[1])
+        if fields[0] != new_first or fields[1] != new_second:
+            fields[0], fields[1] = new_first, new_second
+            lines[rec["line_index"]] = "\t".join(fields)
+            applied += 1
+    new_text = "\n".join(lines)
+    if txt.endswith("\n"):
+        new_text += "\n"
+    report = {
+        "checked": len(records),
+        "partial": partial,
+        "internal": internal,
+        "applied": applied,
+    }
+    return new_text, _uniq(warnings), report
+
+
+def _partial_manifest(report: dict) -> dict:
+    """package.json 里的 partial CDS 摘要（去掉内部行号）。"""
+    report = report or {}
+    return {
+        "checked": int(report.get("checked") or 0),
+        "applied": int(report.get("applied") or 0),
+        "partial": [{k: v for k, v in e.items() if k != "line_index"}
+                    for e in report.get("partial") or []],
+        "internal": [{k: v for k, v in e.items() if k != "line_index"}
+                     for e in report.get("internal") or []],
+    }
 
 
 def _author_placeholder(i: int) -> str:
@@ -2236,6 +2482,67 @@ def pre_submit_checklist(pkg_dir: str) -> list:
                       "detail": "0 ERROR，%d warning"
                                 % len(val.get("warnings") or [])})
 
+    # 1b. CDS 终止密码子 / partial CDS（contig 边缘截断）
+    tbl_path = os.path.join(pkg_dir, "featuretable.tbl")
+    fsa_path = os.path.join(pkg_dir, "sequences.fsa")
+    if not os.path.isfile(tbl_path) or not os.path.isfile(fsa_path):
+        items.append({
+            "key": "no_stop",
+            "item": "CDS 终止密码子（无 stop 的边缘 CDS 需 partial）",
+            "status": "ok",
+            "detail": "包内无 featuretable.tbl/sequences.fsa，跳过",
+        })
+    else:
+        try:
+            ttable = int(manifest.get("transl_table")
+                         or DEFAULT_TRANSL_TABLE)
+        except (TypeError, ValueError):
+            ttable = DEFAULT_TRANSL_TABLE
+        stop_genomes = {sanitize_seqid(name): seq
+                        for name, _desc, seq in
+                        parse_fasta(_read_text(fsa_path), "sequences.fsa")}
+        stop_report = inspect_cds_stops(_read_text(tbl_path), stop_genomes,
+                                        ttable)
+        internal_stop = stop_report["internal"]
+        partial_stop = stop_report["partial"]
+        unmarked = [e for e in partial_stop
+                    if (e["partial5"] and not e["marked5"])
+                    or (e["partial3"] and not e["marked3"])]
+
+        def _stop_coord(ev):
+            return "%s:%d..%d" % (ev["seqid"], ev["start"], ev["end"])
+
+        if internal_stop:
+            stop_status = "fail"
+            stop_detail = (
+                "%d 个 CDS 无终止密码子且不贴 contig 边界（frameshift/"
+                "注释错误，无法自动标 partial）: %s"
+                % (len(internal_stop),
+                   _fmt_names([_stop_coord(e) for e in internal_stop])))
+        elif unmarked:
+            stop_status = "fail"
+            stop_detail = (
+                "%d 个边缘截断 CDS 尚未标 partial（table2asn 会报 "
+                "SEQ_FEAT.NoStop）: %s"
+                % (len(unmarked),
+                   _fmt_names([_stop_coord(e) for e in unmarked])))
+        elif partial_stop:
+            stop_status = "warn"
+            stop_detail = (
+                "%d 个 CDS 无终止密码子但位于 contig 末端，已按 NCBI "
+                "partial CDS 标注: %s"
+                % (len(partial_stop),
+                   _fmt_names([_stop_coord(e) for e in partial_stop])))
+        else:
+            stop_status = "ok"
+            stop_detail = ("%d 个 CDS 均以终止密码子结束"
+                           % stop_report["checked"])
+        items.append({
+            "key": "no_stop",
+            "item": "CDS 终止密码子（无 stop 的边缘 CDS 需 partial）",
+            "status": stop_status, "detail": stop_detail,
+        })
+
     # 2. 占位符
     bad = []
     for key in ("submitter_name", "submitter_email", "affiliation",
@@ -2984,15 +3291,23 @@ def build_package(inputs: dict) -> dict:
         tbl_text = str(tbl_text)
         if ">Feature" not in tbl_text:
             raise BuildError("tbl_text 不含 '>Feature' 头，不是 5 列 feature table")
-        cds_stats = tbl_stats(tbl_text)
     elif inputs.get("cds_rows"):
         tbl_text, w = write_tbl(inputs["cds_rows"], transl_table)
         warnings += w
-        cds_stats = tbl_stats(tbl_text)
     else:
         tbl_text = ""
-        cds_stats = {}
         warnings.append("没有 CDS 行/feature table：包内不含 featuretable.tbl")
+
+    # 出包前统一做 partial CDS 检测：cds_rows 与现成 tbl_text 两条路径
+    # 都走同一个 annotate_partial_cds（rebuild 时 tbl 不动，标记自然保留）。
+    partial_report = {"checked": 0, "partial": [], "internal": [], "applied": 0}
+    if tbl_text:
+        tbl_text, w, partial_report = annotate_partial_cds(
+            tbl_text, genomes, transl_table, cds_rows=inputs.get("cds_rows"))
+        warnings += w
+        cds_stats = tbl_stats(tbl_text)
+    else:
+        cds_stats = {}
 
     fields = {
         "project_name": inputs.get("project_name"),
@@ -3111,6 +3426,7 @@ def build_package(inputs: dict) -> dict:
         "val": val,
         "warnings": _uniq(warnings),
         "table2asn_output_tail": t2a_tail,
+        "partial_cds": _partial_manifest(partial_report),
         "metadata": [{k: v for k, v in row.items() if k != "line_no"}
                      for row in meta_rows],
         "miuvig_package": MIUVIG_PACKAGE,

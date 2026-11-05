@@ -192,7 +192,7 @@ warning。
 | 文件 | 内容 |
 |---|---|
 | `sequences.fsa` | `>seqid [organism=..] [gcode=11] [isolate=..] [strain=..] [mol_type=genomic RNA\|genomic DNA] [host=..] [country=..] [collection_date=..] [Bioproject=..] [Biosample=..] [SRA=..] [isolation_source=..] [topology=..] [note=..]`；70 列换行；空值不写（`gcode` 例外，总是写） |
-| `featuretable.tbl` | 5 列；`>Feature seqid`、`start\tend\tCDS`、`product/protein_id/transl_table`；负链 `start>end` |
+| `featuretable.tbl` | 5 列；`>Feature seqid`、`start\tend\tCDS`、`product/protein_id/transl_table`；负链 `start>end`；contig 边缘截断 CDS 自动加 `<`/`>` partial 标记（见下文“边缘截断 ORF”） |
 | `template.sbt` | ASN.1 Submit-block；缺省中性占位，文件头有 `--` 注释提醒替换；含 Contact `phone`、Citations（pub/gen）、可选 `reldate`（hold_until）与 `Citation Status` 标记 |
 | `source.src` | 序列清单 + organism 摘要（给人看） |
 | `comments.cmt` | 结构化注释，按 `source_kind` 分型：`isolate`（默认）→ `##Genome-Assembly-Data-START##`（Assembly Method / Genome Coverage / Sequencing Technology）+ `##Genome-Annotation-Data-START##`（Annotation Provider / Annotation Software）；`metagenome` → `MIUVIG:5.0-Data` 表格 |
@@ -203,6 +203,45 @@ warning。
 | `package.json` | manifest（文件 sha256、counts、val、warnings、engine、revisions、table2asn tail） |
 | `README.txt` | BankIt / SP-GenBank 8 步提交指引（Submitter→Reference→Project→Organism→Molecule→Sequences→Release date→Submit）+ 病毒必须走 SP-GenBank/BankIt、Genome(WGS) 不收病毒的官方原文 + 必须人工核对项 |
 | `suvtk_input/` | 走 vendor_suvtk 时生成的输入 staging（source.src / miuvig.tsv / assembly.tsv / taxonomy.tsv / comments.cmt），不参与 zip |
+
+## 边缘截断 ORF：自动 partial CDS 标注
+
+ORF 找出的 CDS 如果末端落到 contig 边界、而最后一个密码子不是终止密码子
+（TAA/TAG/TGA，表 11），按完整 CDS 写 `.tbl` 会让 table2asn 报
+`SEQ_FEAT.NoStop` ERROR。`build_package` 在写 `.tbl` 前统一检测并按 NCBI
+partial CDS 语法加 `<` / `>`：
+
+* **判定**（取该 contig 序列、负链反取互补、翻译表 11）：
+  * CDS 3' 端贴边（正链 `end >= len-2`；负链 `start <= 3`）且末密码子
+    不是 stop → **边缘截断**，写 partial；
+  * 5' 端也贴边（正链 `start <= 3`；负链 `end >= len-2`）时两端同时标；
+  * 不贴边的无 stop CDS → **内部无 stop**（frameshift/注释错误，无法自动
+    修）：不标 partial，记 warning，`pre_submit_checklist` 的 `no_stop`
+    项 fail 并列出坐标，需人工核查该 ORF。
+* **5 列语法**（本机 table2asn 1.29.324 实测）：
+
+  ```text
+  >Feature contig1
+  6938     >7312    CDS      # 正链 3' 截断 -> 6938..>7312
+  <1       1200     CDS      # 正链 5' 截断 -> <1..1200
+  375      >1       CDS      # 负链行是 高<TAB>低；3'（低坐标）截断
+  <1200    826      CDS      # 负链 5'（高坐标）截断
+  <1       >1200    CDS      # 两端都贴边
+  ```
+
+  负链最终在 .gbf 里显示为 `complement(<1..375)` /
+  `complement(826..>1200)` / `complement(<1..>1200)`。注意标记跟随
+  **feature 的 5'/3' 方向**（首列 `<`、次列 `>`），不是简单按数值高低。
+* **不改元数据**：`product` / `protein_id` / `transl_table` / `note` 原样
+  保留；检测对 `cds_rows` 与 job 模式现成 `tbl_text` 两条路径一致，rebuild
+  时 `.tbl` 本身不动，partial 标记自然保持。
+* **warning**：每条自动标注的 CDS 记
+  `CDS <seqid>:<start>..<end> 无终止密码子（contig 末端截断），已按 NCBI partial CDS 标注`；
+  若 `aa_len * 3 == span`（没给 stop 留位）会追加几何辅助证据。
+* **实测**：`fixtures/make_fixture.py` 生成 `fixture_edge_genomes.fna` +
+  `fixture_edge_cds.tsv`（1.2 kb contig，1 个贴边无 stop ORF + 1 个完整
+  ORF）；`tests_build.py` section 30 用真实 table2asn 断言 0 ERROR，且
+  `.gbf` 显示 `826..>1200` / `complement(<1..375)` / `<1..>1200`。
 
 ## 特性 1：包保留 2 小时（TTL 自动删除）
 
@@ -271,6 +310,7 @@ package 页渲染 `pre_submit_checklist`，状态 `ok` / `warn` / `fail` 三色�
 | key | 核对项 | 规则 |
 |---|---|---|
 | `val` | table2asn val 0 ERROR | 有 ERROR → fail；未运行/无 val → warn；0 ERROR → ok |
+| `no_stop` | CDS 终止密码子（无 stop 的边缘 CDS 需 partial） | 内部无 stop（不贴边）→ fail 并列出坐标；边缘截断已标 partial → warn；全部有 stop → ok |
 | `placeholders` | 姓名/邮箱/单位/项目/作者占位符 | 含 `placeholder`/`TODO`/`占位` 或默认占位 → fail |
 | `authors` | 真实作者（独立条目） | 空 / first/last 命中 `Name`/`Placeholder`/`TODO`/`占位` → fail；真实作者 → ok |
 | `organism` | 每序列 organism | 空 / `NA` / `unclassified virus` / `unclassified plant virus` → fail |

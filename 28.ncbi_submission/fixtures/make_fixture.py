@@ -81,6 +81,89 @@ def make_cds(n_aa: int, seed: int) -> str:
     return "ATG" + "".join(body) + "TAA"
 
 
+def make_complete_cds(n_codons: int, seed: int) -> str:
+    """总长 n_codons 个密码子（含 ATG 与 TAA），即 3*n_codons nt。"""
+    rng = random.Random(seed)
+    body = [rng.choice(SENSE_CODONS)
+            for _ in range(max(0, n_codons - 2))]
+    return "ATG" + "".join(body) + "TAA"
+
+
+def make_nostop_cds(n_codons: int, seed: int) -> str:
+    """ATG + (n_codons-1) 个 sense codon，无终止密码子；3*n_codons nt。"""
+    rng = random.Random(seed)
+    body = [rng.choice(SENSE_CODONS)
+            for _ in range(max(0, n_codons - 1))]
+    return "ATG" + "".join(body)
+
+
+def build_partial_fixtures():
+    """边缘截断 ORF fixture：1.2 kb contig + 完整/贴边 CDS 坐标表。
+
+    产物（测试与手工复现共用）::
+
+        fixture_edge_genomes.fna   4 条 1.2 kb 合成 contig
+        fixture_edge_cds.tsv       CDS 行（含 aa_len，用于几何辅助证据）
+
+    contig 设计::
+
+        edge_plus      1..300 完整 CDS；826..1200 正链 3' 截断（375 nt）
+        edge_minus     601..900 负链完整 CDS；375..1 负链 3' 截断
+        edge_both      1..1200 正链无 stop（两端都贴边）
+        edge_internal  1..300 完整 CDS；301..675 内部无 stop（不贴边）
+    """
+    def bg(n, seed):
+        rng = random.Random(seed)
+        return "".join(rng.choice("ACGT") for _ in range(n))
+
+    def put(seq, start, sub):
+        return seq[:start - 1] + sub + seq[start - 1 + len(sub):]
+
+    plus = bg(1200, 101)
+    plus = put(plus, 1, make_complete_cds(100, 201))
+    plus = put(plus, 826, make_nostop_cds(125, 202))
+
+    minus = bg(1200, 102)
+    minus = put(minus, 601, revcomp(make_complete_cds(100, 203)))
+    minus = put(minus, 1, revcomp(make_nostop_cds(125, 204)))
+
+    both = make_nostop_cds(400, 205)  # 1200 nt，首尾都贴 contig 边界
+
+    internal = bg(1200, 103)
+    internal = put(internal, 1, make_complete_cds(100, 206))
+    internal = put(internal, 301, make_nostop_cds(125, 207))
+
+    genomes = [("edge_plus", plus), ("edge_minus", minus),
+               ("edge_both", both), ("edge_internal", internal)]
+    write_plain_fsa(os.path.join(HERE, "fixture_edge_genomes.fna"), genomes)
+
+    rows = [
+        # sequence_name, start, end, strand, aa_len, product, protein_id
+        ["edge_plus", "1", "300", "+", "100",
+         "complete movement protein", "PEDGE_0001"],
+        ["edge_plus", "826", "1200", "+", "125",
+         "partial coat protein", "PEDGE_0002"],
+        ["edge_minus", "601", "900", "-", "100",
+         "complete replicase", "PEDGE_0003"],
+        ["edge_minus", "1", "375", "-", "125",
+         "partial polymerase", "PEDGE_0004"],
+        ["edge_both", "1", "1200", "+", "400",
+         "both-ends partial protein", "PEDGE_0005"],
+        ["edge_internal", "1", "300", "+", "100",
+         "complete capsid", "PEDGE_0006"],
+        ["edge_internal", "301", "675", "+", "125",
+         "internal no-stop ORF", "PEDGE_0007"],
+    ]
+    cols = ["sequence_name", "start", "end", "strand", "aa_len", "product",
+            "protein_id"]
+    with open(os.path.join(HERE, "fixture_edge_cds.tsv"), "w",
+              encoding="utf-8", newline="\n") as fh:
+        fh.write("\t".join(cols) + "\n")
+        for row in rows:
+            fh.write("\t".join(row) + "\n")
+    return ["fixture_edge_genomes.fna", "fixture_edge_cds.tsv"]
+
+
 def build_genome(specs, seed: int, target_len: int = 3000):
     """specs: [{'aa': int, 'strand': '+'/'-', 'product': str, ...}]
 
@@ -244,10 +327,13 @@ def main():
         json.dump(metabuli, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
 
+    partial_names = build_partial_fixtures()
+    partial_paths = [os.path.join(HERE, name) for name in partial_names]
+
     print("fixtures written to %s" % HERE)
     print("  reference cds_to_tbl used: %s" % used_ref)
     for path in (fasta_path, orfs_path, meta_path, fsa_path, tbl_path,
-                 zip_path, metab_path):
+                 zip_path, metab_path) + tuple(partial_paths):
         print("  %-32s %7d bytes" % (os.path.basename(path),
                                      os.path.getsize(path)))
     return 0

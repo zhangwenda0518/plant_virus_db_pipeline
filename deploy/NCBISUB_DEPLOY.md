@@ -378,3 +378,15 @@ nginx -t && systemctl reload nginx
   `/ncbisub/batch/<id>` 状态页 + `<id>.zip`（zip-of-zips + 合并 bankit 表 +
   README）；实测修复合并 bankit 表头重复缺陷。
 - 测试 235→287（本地+服务器双 287 passed）；备份 backup_ncbisub_v5_20261103.tar.gz。
+
+## 6.9 partial CDS 自动标注（2026-11-05，真实数据驱动）
+
+- 一键全链真实样本（potexvirus- 7313bp）暴露：末端无终止密码子的边缘
+  ORF（6938..7312，span=125*3）按完整 CDS 写出 → table2asn SEQ_FEAT.NoStop ERROR。
+- 新增检测：按链提取翻译，末位密码子非 stop 时——贴 contig 边界（正链
+  end>=len-2 / 负链 start<=3）→ 自动按 NCBI partial CDS 写 5 列 `<`/`>` 前缀；
+  不贴边（frameshift 类）→ 不自动修，checklist no_stop=fail 人工核查。
+- **实证修正**：负链 3' 截断正确写法是 `高\t>低`（如 `375\t>1`）；
+  `高\t<低` 会被 table2asn 拒（rc=1）。负向探针已固化为测试。
+- 测试 287→313（含生产同型 7313bp/6938..7312 场景 0 ERROR 复现）。
+  产线修复包 pkg_20261105_234034_c03df5：NoStop 清零，仅剩作者占位引导。

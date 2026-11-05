@@ -2704,6 +2704,251 @@ def main():
               == "Solo virus",
               (r.status_code, sj.get("error"), sj.get("packages")))
 
+        section("30. partial CDS: edge-truncated ORF auto-annotation")
+        edge_fasta = read(os.path.join(FIX, "fixture_edge_genomes.fna"))
+        edge_genomes = {bs.sanitize_seqid(n): s for n, _d, s
+                        in bs.parse_fasta(edge_fasta, "fixture_edge_genomes.fna")}
+        edge_header, edge_rows = None, []
+        for ln in read(os.path.join(FIX, "fixture_edge_cds.tsv")).splitlines():
+            if not ln.strip():
+                continue
+            cells = ln.split("\t")
+            if edge_header is None:
+                edge_header = cells
+                continue
+            row = dict(zip(edge_header, cells))
+            row["start"] = int(row["start"])
+            row["end"] = int(row["end"])
+            row["aa_len"] = int(row["aa_len"])
+            edge_rows.append(row)
+
+        def rows_for(seqid):
+            return [r for r in edge_rows if r["sequence_name"] == seqid]
+
+        # 30a. 正链 3' 贴边 -> >end；完整 CDS 不误标
+        plus_tbl, _w = bs.write_tbl(rows_for("edge_plus"))
+        plus_ann, plus_w, plus_rep = bs.annotate_partial_cds(
+            plus_tbl, edge_genomes, 11, cds_rows=rows_for("edge_plus"))
+        check("edge plus: 3' truncated CDS gets '>' marker",
+              "826\t>1200\tCDS" in plus_ann, plus_ann)
+        check("edge plus: complete CDS is not marked partial",
+              "1\t300\tCDS" in plus_ann and ">300" not in plus_ann,
+              plus_ann)
+        check("edge plus: automatic partial warning names coordinates",
+              any("CDS edge_plus:826..1200 无终止密码子（contig 末端截断），"
+                  "已按 NCBI partial CDS 标注" in w for w in plus_w), plus_w)
+        check("edge plus: aa_len*3 == span auxiliary evidence",
+              bool(plus_rep["partial"])
+              and plus_rep["partial"][0].get("aa_len_geometry") is True
+              and plus_rep["partial"][0].get("aa_len") == 125,
+              plus_rep["partial"])
+
+        # 30b. 负链低坐标（3'）贴边 -> 高\t>低
+        minus_tbl, _w = bs.write_tbl(rows_for("edge_minus"))
+        minus_ann, minus_w, minus_rep = bs.annotate_partial_cds(
+            minus_tbl, edge_genomes, 11, cds_rows=rows_for("edge_minus"))
+        check("edge minus: 3' truncated CDS -> high\t>low",
+              "375\t>1\tCDS" in minus_ann, minus_ann)
+        check("edge minus: complete minus CDS untouched",
+              "900\t601\tCDS" in minus_ann, minus_ann)
+        check("edge minus: detected as 3' partial on minus strand",
+              bool(minus_rep["partial"])
+              and minus_rep["partial"][0]["strand"] == "-"
+              and minus_rep["partial"][0]["start"] == 1
+              and minus_rep["partial"][0]["end"] == 375,
+              minus_rep["partial"])
+
+        # 30c. 两端都贴边 -> <lo\t>hi
+        both_tbl, _w = bs.write_tbl(rows_for("edge_both"))
+        both_ann, _w, both_rep = bs.annotate_partial_cds(
+            both_tbl, edge_genomes, 11, cds_rows=rows_for("edge_both"))
+        check("edge both ends -> <1\t>1200\tCDS",
+              "<1\t>1200\tCDS" in both_ann, both_ann)
+        check("edge both ends: partial5 and partial3 both recorded",
+              bool(both_rep["partial"])
+              and both_rep["partial"][0]["partial5"] is True
+              and both_rep["partial"][0]["partial3"] is True,
+              both_rep["partial"])
+
+        # 30d. 内部无 stop -> 不标 partial，进 internal 清单
+        int_tbl, _w = bs.write_tbl(rows_for("edge_internal"))
+        int_ann, int_w, int_rep = bs.annotate_partial_cds(
+            int_tbl, edge_genomes, 11, cds_rows=rows_for("edge_internal"))
+        check("internal no-stop: no partial marker added",
+              "301\t675\tCDS" in int_ann and ">675" not in int_ann,
+              int_ann)
+        check("internal no-stop: reported as internal (not auto-fixable)",
+              bool(int_rep["internal"])
+              and int_rep["internal"][0]["start"] == 301
+              and int_rep["internal"][0]["end"] == 675
+              and not int_rep["partial"],
+              int_rep)
+        check("internal no-stop: warning asks for manual review",
+              any("不贴 contig 边界" in w and "人工核查" in w
+                  for w in int_w), int_w)
+
+        # 30e. 完整 ORF 不误标
+        complete_tbl, _w = bs.write_tbl(rows_for("edge_plus")[:1])
+        complete_ann, complete_w, complete_rep = bs.annotate_partial_cds(
+            complete_tbl, edge_genomes, 11)
+        complete_coords = [ln for ln in complete_ann.splitlines()
+                           if ln and not ln.startswith("\t")
+                           and not ln.startswith(">")]
+        check("complete ORF: no '<'/'>' and no partial event",
+              all("<" not in ln and ">" not in ln
+                  for ln in complete_coords)
+              and not complete_rep["partial"]
+              and not complete_rep["internal"], (complete_ann, complete_w))
+
+        # 30f. job 模式现成 tbl_text 同样走检测
+        job_tbl = (">Feature edge_plus\n826\t1200\tCDS\n"
+                   "\t\t\tproduct\tpartial coat protein\n"
+                   "\t\t\tprotein_id\tPJOB_0001\n"
+                   "\t\t\ttransl_table\t11\n")
+        job_ann, _w, job_rep = bs.annotate_partial_cds(
+            job_tbl, edge_genomes, 11)
+        check("job-mode tbl_text path also gets partial marker",
+              "826\t>1200\tCDS" in job_ann
+              and job_rep["applied"] == 1, job_ann)
+
+        # 30g. 真实 table2asn：0 ERROR + .gbf 显示 partial location
+        t2a = t2a_path()
+        if not t2a:
+            print("[SKIP] 未找到 table2asn；partial CDS 真实验证跳过"
+                  "（设置 TABLE2ASN_BIN 后重跑）")
+        else:
+            partial_root = os.path.join(tmp, "partial_packages")
+            partial_inputs = {
+                "genomes": {k: edge_genomes[k]
+                            for k in ("edge_plus", "edge_minus", "edge_both")},
+                "meta_rows": [
+                    {"sequence_name": "edge_plus",
+                     "organism": "Edge plus test virus"},
+                    {"sequence_name": "edge_minus",
+                     "organism": "Edge minus test virus"},
+                    {"sequence_name": "edge_both",
+                     "organism": "Edge both test virus"},
+                ],
+                "cds_rows": [r for r in edge_rows
+                             if r["sequence_name"] in
+                             ("edge_plus", "edge_minus", "edge_both")],
+                "genome_type": "RNA",
+                "project_name": "Partial CDS fixture",
+                "submitter_name": "Doe, Jane",
+                "submitter_email": "jane.doe@example.org",
+                "affiliation": "Example Institute",
+                "authors": ["Doe, Jane"],
+                "out_root": partial_root,
+                "package_id": "partial_edge_pkg",
+                "t2a_bin": t2a,
+            }
+            partial_pkg = bs.build_package(partial_inputs)
+            pdir = partial_pkg["package_dir"]
+            ptbl = read(os.path.join(pdir, "featuretable.tbl"))
+            check("real table2asn: build val 0 ERROR with partial CDS",
+                  not partial_pkg["val"]["errors"],
+                  partial_pkg["val"]["errors"])
+            check("real table2asn: package tbl carries all partial forms",
+                  "826\t>1200\tCDS" in ptbl
+                  and "375\t>1\tCDS" in ptbl
+                  and "<1\t>1200\tCDS" in ptbl, ptbl)
+            check("manifest records partial_cds events",
+                  partial_pkg["partial_cds"]["applied"] >= 3
+                  and len(partial_pkg["partial_cds"]["partial"]) >= 3,
+                  partial_pkg["partial_cds"])
+
+            probe_base = os.path.join(pdir, "partial_probe")
+            subprocess.run(
+                [t2a, "-t", os.path.join(pdir, "template.sbt"),
+                 "-i", os.path.join(pdir, "sequences.fsa"),
+                 "-f", os.path.join(pdir, "featuretable.tbl"),
+                 "-o", probe_base + ".sqn", "-V", "vb", "-a", "s"],
+                cwd=os.path.dirname(os.path.abspath(t2a)),
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=600)
+            # table2asn 的 .val 按“输出目录 basename”命名，不跟 -o 前缀；
+            # 这里读回包目录自己的 .val（probe 会覆盖成同一次校验结果）。
+            probe_val = bs.parse_val(
+                os.path.join(pdir, os.path.basename(pdir) + ".val"))
+            probe_gbf = read(probe_base + ".gbf") if os.path.isfile(
+                probe_base + ".gbf") else ""
+            check("real table2asn: -V vb 0 ERROR with partial CDS",
+                  not probe_val["errors"], probe_val["errors"])
+            check("real table2asn: .gbf renders plus 3' partial 826..>1200",
+                  "826..>1200" in probe_gbf, probe_gbf[:400])
+            check("real table2asn: .gbf renders minus 3' partial "
+                  "complement(<1..375)",
+                  "complement(<1..375)" in probe_gbf, probe_gbf[:400])
+            check("real table2asn: .gbf renders both-ends partial <1..>1200",
+                  "<1..>1200" in probe_gbf, probe_gbf[:400])
+
+            # 30h. rebuild（apply_edits）不改 tbl，partial 保持
+            old_t2a = os.environ.get("TABLE2ASN_BIN")
+            os.environ["TABLE2ASN_BIN"] = t2a
+            try:
+                rebuild_rows = bs.rows_from_package(pdir)
+                rebuild = bs.apply_edits(
+                    pdir, rebuild_rows,
+                    file_level={"project_name": "Partial CDS fixture v2"},
+                    mode="csv")
+            finally:
+                if old_t2a is None:
+                    os.environ.pop("TABLE2ASN_BIN", None)
+                else:
+                    os.environ["TABLE2ASN_BIN"] = old_t2a
+            rebuilt_tbl = read(os.path.join(pdir, "featuretable.tbl"))
+            check("rebuild keeps featuretable.tbl partial markers",
+                  "826\t>1200\tCDS" in rebuilt_tbl
+                  and "375\t>1\tCDS" in rebuilt_tbl, rebuilt_tbl)
+            check("rebuild re-runs table2asn with 0 ERROR",
+                  rebuild.get("grade") == "ok"
+                  and not (rebuild.get("val") or {}).get("errors"),
+                  rebuild.get("val"))
+
+        # 30i. checklist: 内部无 stop -> fail；完整/可标 -> ok/warn
+        int_inputs = {
+            "genomes": {"edge_internal": edge_genomes["edge_internal"]},
+            "meta_rows": [{"sequence_name": "edge_internal",
+                           "organism": "Edge internal test virus"}],
+            "cds_rows": rows_for("edge_internal"),
+            "genome_type": "RNA",
+            "project_name": "Internal no-stop fixture",
+            "submitter_name": "Doe, Jane",
+            "submitter_email": "jane.doe@example.org",
+            "affiliation": "Example Institute",
+            "authors": ["Doe, Jane"],
+            "out_root": os.path.join(tmp, "partial_packages"),
+            "package_id": "internal_nostop_pkg",
+            "t2a_bin": None,
+        }
+        int_pkg = bs.build_package(int_inputs)
+        int_items = {it["key"]: it for it in
+                     bs.pre_submit_checklist(int_pkg["package_dir"])}
+        check("checklist no_stop fails for internal no-stop CDS",
+              int_items.get("no_stop", {}).get("status") == "fail"
+              and "301..675" in int_items["no_stop"]["detail"],
+              int_items.get("no_stop"))
+
+        complete_inputs = dict(int_inputs)
+        complete_inputs["package_id"] = "complete_only_pkg"
+        complete_inputs["cds_rows"] = rows_for("edge_internal")[:1]
+        complete_pkg = bs.build_package(complete_inputs)
+        complete_items = {it["key"]: it for it in
+                          bs.pre_submit_checklist(
+                              complete_pkg["package_dir"])}
+        check("checklist no_stop ok when every CDS has a stop",
+              complete_items.get("no_stop", {}).get("status") == "ok",
+              complete_items.get("no_stop"))
+
+        if t2a:
+            partial_items = {it["key"]: it for it in
+                             bs.pre_submit_checklist(pdir)}
+            check("checklist no_stop warns for auto-marked edge CDS",
+                  partial_items.get("no_stop", {}).get("status") == "warn"
+                  and "已按 NCBI partial CDS 标注"
+                  in partial_items["no_stop"]["detail"],
+                  partial_items.get("no_stop"))
+
         os.environ["NCBISUB_LEDGER_DIR"] = os.path.join(tmp, "ledger")
 
     finally:
