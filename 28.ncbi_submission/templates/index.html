@@ -122,7 +122,7 @@
       <button type="button" class="ns-seg-btn" role="tab" aria-selected="false"
               aria-controls="panel-batch" data-mode="batch">批量构建</button>
     </div>
-    <p class="ns-mode-desc" id="mode-desc">上传一份 FASTA，服务端自动鉴定 + 注释并出包（推荐）。</p>
+    <p class="ns-mode-desc" id="mode-desc">上传一份 FASTA → 自动跑 metabuli 分类 + orfann 蛋白注释并出提交包；元数据与作者需自行填写（出包后编辑页可补）。</p>
   </div>
 
   <!-- ============================ 模式 1：一键全链 ============================ -->
@@ -130,8 +130,13 @@
     <form id="pipeline-form" class="ns-form" enctype="multipart/form-data">
       <div class="ns-card ns-accent">
         <h2>⚡ 一键全链 <span class="ns-en">/ one-click pipeline</span></h2>
-        <p class="ns-hint">上传一份 FASTA，服务端自动串 metabuli 鉴定 + orfann 注释并生成提交包；
-          异步执行（立即返回 pipeline_id）后跳转进度页，metabuli 不可达时降级为占位 organism。</p>
+        <p class="ns-hint">
+          ⚡ 自动完成：<b>metabuli 病毒分类</b>（organism 自动预填提交包）+
+          <b>orfann 蛋白注释</b>（ORF 预测、CDS 坐标、产物名，边缘 ORF 自动标 partial）+
+          提交包生成（fsa / tbl / sqn / BankIt 表）。<br>
+          ✎ 仍需自填：样本元数据（isolate / host / 采集地 / 日期）、作者与单位、
+          发表与测序信息——出包后点「编辑元数据」补填，或上传 Metadata TSV。
+        </p>
         <div class="ns-field">
           <label class="ns-label" for="pl-fasta">Genome FASTA <span class="ns-en">/ fasta_upload（必填）</span></label>
           <input id="pl-fasta" type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
@@ -418,7 +423,7 @@
   if (!seg) return;
   var desc = document.getElementById('mode-desc');
   var descs = {
-    pipeline: '上传一份 FASTA，服务端自动鉴定 + 注释并出包（推荐）。',
+    pipeline: '上传一份 FASTA → 自动跑 metabuli 分类 + orfann 蛋白注释并出提交包；元数据与作者需自行填写（出包后编辑页可补）。',
     job: '已有 orfann job：填 job id 复用注释结果直接出包。',
     upload: '自有 FASTA / ORF TSV：直接上传文件构建提交包。',
     batch: '一份 FASTA + metadata：按 isolate 分组批量出包。'
