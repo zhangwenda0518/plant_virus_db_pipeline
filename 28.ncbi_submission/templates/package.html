@@ -72,6 +72,15 @@
           {% for e in val_errors %}<li class="ns-mono">{{ e }}</li>{% endfor %}
         </ul>
       </div>
+      {% set ns_ae = namespace(author_err=false) %}
+      {% for e in val_errors %}{% if 'BadSubmissionAuthorName' in e %}
+      {% set ns_ae.author_err = true %}
+      {% endif %}{% endfor %}
+      {% if ns_ae.author_err %}
+      <div class="ns-alert warn" style="margin-top:8px">
+        ⚠ 作者占位错误：点上方「✎ 编辑元数据 · Edit」→ 第 ④ 组「项目与作者联系人」填真实姓名/邮箱/单位 → 「保存并重建」，即可清零。
+      </div>
+      {% endif %}
     </div>
   </div>
   {% else %}

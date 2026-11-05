@@ -407,3 +407,16 @@ nginx -t && systemctl reload nginx
   0 ERROR + 无 NotSpliceConsensus + checklist orfann 口径 detail）。
   产线重建包 pkg_20261106_000315_0ad6b8：6 merge + 1 partial 全部正确，
   仅剩作者占位引导。
+
+## 6.11 作者占位硬拦截（2026-11-06）
+
+- 四次产线运行均未填作者后，表单从「引导」升级为「拦截」：index 三个构建
+  模式的 submitter_name/submitter_email/authors 加 required + 必填标注
+  （浏览器层拦截；API 直调保持宽松语义，仅 warning，不破坏契约）。
+- 包页面红横幅新增行动条：检测到 BadSubmissionAuthorName 时直接给出
+  「编辑元数据 → ④项目与作者联系人 → 保存并重建」的操作路径。
+- 良性警告备忘：CST 00:00-08:00 间 table2asn 自动盖本机日期（CST 已跨日
+  而 UTC 未跨日），val 可见 Generic.BadDate "citation date is in the
+  future"，属时区边现象，无害可忽略。
+- 本地全周期验证：无作者构建 → 红横幅+行动条；edit 填作者 rebuild →
+  绿横幅+0 ERROR。产线 pkg_20261106_002830_21b291 已见行动条。

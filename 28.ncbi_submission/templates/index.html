@@ -31,20 +31,20 @@
     <input id="meta-project{{ sfx }}" type="text" name="project_name" placeholder="Plant virome survey 2026">
   </div>
   <div class="ns-field">
-    <label class="ns-label" for="meta-submitter{{ sfx }}">Submitter name</label>
-    <input id="meta-submitter{{ sfx }}" type="text" name="submitter_name" placeholder="Last, First / 张三">
+    <label class="ns-label" for="meta-submitter{{ sfx }}">Submitter name <span class="ns-en">/ 必填</span></label>
+    <input id="meta-submitter{{ sfx }}" type="text" name="submitter_name" required placeholder="Last, First / 张三">
   </div>
   <div class="ns-field">
-    <label class="ns-label" for="meta-email{{ sfx }}">Submitter email</label>
-    <input id="meta-email{{ sfx }}" type="email" name="submitter_email" placeholder="you@example.org">
+    <label class="ns-label" for="meta-email{{ sfx }}">Submitter email <span class="ns-en">/ 必填</span></label>
+    <input id="meta-email{{ sfx }}" type="email" name="submitter_email" required placeholder="you@example.org">
   </div>
   <div class="ns-field">
     <label class="ns-label" for="meta-affiliation{{ sfx }}">Affiliation</label>
     <input id="meta-affiliation{{ sfx }}" type="text" name="affiliation" placeholder="Institute / University">
   </div>
   <div class="ns-field">
-    <label class="ns-label" for="meta-authors{{ sfx }}">Authors <span class="ns-en">/ comma or newline</span></label>
-    <input id="meta-authors{{ sfx }}" type="text" name="authors" placeholder="张三, 李四">
+    <label class="ns-label" for="meta-authors{{ sfx }}">Authors <span class="ns-en">/ comma or newline · 必填</span></label>
+    <input id="meta-authors{{ sfx }}" type="text" name="authors" required placeholder="张三, 李四">
   </div>
 </div>
 <details class="ns-details">
@@ -162,20 +162,20 @@
               <input type="text" name="project_name" placeholder="Plant virome survey 2026">
             </div>
             <div class="ns-field">
-              <label class="ns-label">Submitter name</label>
-              <input type="text" name="submitter_name" placeholder="Last, First / 张三">
+              <label class="ns-label">Submitter name <span class="ns-en">/ 必填</span></label>
+              <input type="text" name="submitter_name" required placeholder="Last, First / 张三">
             </div>
             <div class="ns-field">
-              <label class="ns-label">Submitter email</label>
-              <input type="email" name="submitter_email" placeholder="you@example.org">
+              <label class="ns-label">Submitter email <span class="ns-en">/ 必填</span></label>
+              <input type="email" name="submitter_email" required placeholder="you@example.org">
             </div>
             <div class="ns-field">
               <label class="ns-label">Affiliation</label>
               <input type="text" name="affiliation" placeholder="Institute / University">
             </div>
             <div class="ns-field">
-              <label class="ns-label">Authors <span class="ns-en">/ comma or newline</span></label>
-              <input type="text" name="authors" placeholder="张三, 李四">
+              <label class="ns-label">Authors <span class="ns-en">/ comma or newline · 必填</span></label>
+              <input type="text" name="authors" required placeholder="张三, 李四">
             </div>
             <div class="ns-field">
               <label class="ns-label">metabuli 等待超时 <span class="ns-en">/ wait_timeout 秒</span></label>
@@ -321,20 +321,20 @@
             <input type="text" name="project_name" placeholder="Plant virome survey 2026">
           </div>
           <div class="ns-field">
-            <label class="ns-label">Submitter name</label>
-            <input type="text" name="submitter_name" placeholder="Last, First / 张三">
+            <label class="ns-label">Submitter name <span class="ns-en">/ 必填</span></label>
+            <input type="text" name="submitter_name" required placeholder="Last, First / 张三">
           </div>
           <div class="ns-field">
-            <label class="ns-label">Submitter email</label>
-            <input type="email" name="submitter_email" placeholder="you@example.org">
+            <label class="ns-label">Submitter email <span class="ns-en">/ 必填</span></label>
+            <input type="email" name="submitter_email" required placeholder="you@example.org">
           </div>
           <div class="ns-field">
             <label class="ns-label">Affiliation</label>
             <input type="text" name="affiliation" placeholder="Institute / University">
           </div>
           <div class="ns-field">
-            <label class="ns-label">Authors <span class="ns-en">/ comma or newline</span></label>
-            <input type="text" name="authors" placeholder="张三, 李四">
+            <label class="ns-label">Authors <span class="ns-en">/ comma or newline · 必填</span></label>
+            <input type="text" name="authors" required placeholder="张三, 李四">
           </div>
         </div>
         <button class="ns-btn ns-btn-primary ns-btn-lg ns-btn-block" type="submit" id="batch-go">批量构建 · Build batch</button>
