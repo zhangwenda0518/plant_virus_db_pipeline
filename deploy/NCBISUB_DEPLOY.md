@@ -420,3 +420,18 @@ nginx -t && systemctl reload nginx
   future"，属时区边现象，无害可忽略。
 - 本地全周期验证：无作者构建 → 红横幅+行动条；edit 填作者 rebuild →
   绿横幅+0 ERROR。产线 pkg_20261106_002830_21b291 已见行动条。
+
+## 6.12 真实数据全链验收 + BadDate 定性（2026-11-06）
+
+- 用户真实测试数据（potexvirus-全长.fasta，7313bp，poly-A 尾）一键全链：
+  metabuli 鉴定 Potexvirus ecsadenii（taxid 3433820）→ 7 CDS：6 merge +
+  1 partial（3' 延伸 >7313）+ 0 internal，**val 0 ERROR**。
+- GENERIC.BadDate「Submission citation date is in the future」定性实验：
+  Submit-block 顶层 date/Cit-gen date str、Cit-gen date std（authors 前/
+  后）、Seqdesc 引用 date std（2026-11 / 2025-09 / 2025-10）共 8 种形态
+  全部实测——引用日期无论过去未来均报，基准点是 **table2asn 二进制内部
+  固定参考**（NCBI linux64 发布停在 2025-09-16，已过期一年余，与工具
+  自带 age banner 同源）。结论：工具侧伪影，Warning: valid 不影响 .sqn
+  受理，无法从我方代码消除；升级 NCBI 官方构建后自然消失。
+- 全字段 pipeline（含 annotation_software）构建警告仅剩 7 条信息性
+  （6 merge + 1 partial 说明），无占位/缺字段告警。
