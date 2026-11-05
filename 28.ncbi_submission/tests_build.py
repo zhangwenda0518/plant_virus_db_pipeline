@@ -2949,6 +2949,154 @@ def main():
                   in partial_items["no_stop"]["detail"],
                   partial_items.get("no_stop"))
 
+        # ========== 31. orfann stop merge：坐标不含 stop 的并入与延伸 ==========
+        # 产线实证（potexvirus- 7313bp，双链验证）：orfann ORF 坐标不含终止
+        # 密码子，stop 紧跟在 span 之后；NCBI 要求 CDS 坐标含 stop。
+        section("31. orfann stop merge: coords exclude stop codon")
+
+        stops31 = {"TAA", "TAG", "TGA"}
+        _pool31 = [a + b + c for a in "ACGT" for b in "ACGT" for c in "ACGT"]
+        _nonstop31 = [c for c in _pool31 if c not in stops31]
+
+        _st31 = [311]
+
+        def _rnd31():
+            _st31[0] = (_st31[0] * 1103515245 + 12345) % 2147483647
+            return _st31[0]
+
+        def _orf31(n_codons, first="ATG", last="GAG"):
+            return "".join(
+                [first]
+                + [_nonstop31[_rnd31() % len(_nonstop31)]
+                   for _ in range(n_codons - 2)]
+                + [last])
+
+        def _splice31(seq, start, frag):
+            return seq[:start - 1] + frag + seq[start - 1 + len(frag):]
+
+        genome31 = "ACGT" * 375                       # 噪声底（无任何 stop 3-mer）
+        genome31 = _splice31(genome31, 101, _orf31(100))   # A plus 101..400
+        genome31 = _splice31(genome31, 401, "TAA")         # A 的 stop 紧随其后
+        mrna_c31 = _orf31(100)                             # C minus 600..899
+        genome31 = _splice31(genome31, 600,
+                             bs._revcomp(mrna_c31))
+        genome31 = _splice31(genome31, 597, "TCA")         # rc 后 = TGA
+        genome31 = _splice31(genome31, 1101, _orf31(133))  # B plus edge 1101..1499
+
+        # 31a. 单元：三种事件（merge ×2 / partial 延伸 ×1）
+        merge_tbl31 = (
+            ">Feature merge_virus\n"
+            "101\t400\tCDS\n"
+            "\t\t\tproduct\tcoat protein\n"
+            "\t\t\tprotein_id\tMV_0001\n"
+            "\t\t\ttransl_table\t11\n"
+            "899\t600\tCDS\n"
+            "\t\t\tproduct\tpolymerase\n"
+            "\t\t\tprotein_id\tMV_0003\n"
+            "\t\t\ttransl_table\t11\n"
+            "1101\t1499\tCDS\n"
+            "\t\t\tproduct\tedge protein\n"
+            "\t\t\tprotein_id\tMV_0002\n"
+            "\t\t\ttransl_table\t11\n")
+        m_ann31, m_warn31, m_rep31 = bs.annotate_partial_cds(
+            merge_tbl31, {"merge_virus": genome31}, 11)
+        check("merge plus: span 后 TAA 并入 -> 101\t403\tCDS",
+              "101\t403\tCDS" in m_ann31 and "101\t400\tCDS" not in m_ann31,
+              m_ann31)
+        check("merge minus: 前方 TGA 并入 -> 899\t597\tCDS",
+              "899\t597\tCDS" in m_ann31, m_ann31)
+        check("edge partial: 3' 延伸到 contig 末端 -> 1101\t>1500\tCDS",
+              "1101\t>1500\tCDS" in m_ann31, m_ann31)
+        check("merge report: merged=2 partial=1 applied=3",
+              len(m_rep31["merged"]) == 2 and len(m_rep31["partial"]) == 1
+              and m_rep31["applied"] == 3, m_rep31)
+        check("merge warning 提及并入 stop",
+              any("并入其后紧邻的 stop" in w for w in m_warn31), m_warn31)
+        check("旧误报文本绝迹（无终止密码子且不贴 contig 边界）",
+              not any("不贴 contig 边界" in w for w in m_warn31), m_warn31)
+
+        # 31b. 真实 table2asn 全链：merge + edge 同包 0 ERROR
+        t2a31 = t2a_path()
+        if not t2a31:
+            print("[SKIP] 未找到 table2asn；section 31 真实验证跳过")
+        else:
+            _h31, rows31 = bs.parse_tsv_text(
+                "sequence_name\tstart\tend\tstrand\taa_len\tproduct\tprotein_id\n"
+                "merge_virus\t101\t400\t+\t100\tcoat protein\tMV_0001\n"
+                "merge_virus\t1101\t1499\t+\t133\tedge protein\tMV_0002\n"
+                "merge_virus\t600\t899\t-\t100\tpolymerase\tMV_0003\n",
+                "merge orfs")
+            m_cds31, _ow31 = bs.orfs_to_cds_rows(rows31)
+            m_root31 = os.path.join(tmp, "merge_packages")
+            m_inputs31 = {
+                "genomes": {"merge_virus": genome31},
+                "meta_rows": [{"sequence_name": "merge_virus",
+                               "organism": "Merge semantics test virus"}],
+                "cds_rows": m_cds31,
+                "genome_type": "RNA",
+                "project_name": "Merge fixture",
+                "submitter_name": "Doe, Jane",
+                "submitter_email": "jane.doe@example.org",
+                "affiliation": "Example Institute",
+                "authors": ["Doe, Jane"],
+                "out_root": m_root31,
+                "package_id": "merge_semantics_pkg",
+                "t2a_bin": t2a31,
+            }
+            m_pkg31 = bs.build_package(m_inputs31)
+            mdir31 = m_pkg31["package_dir"]
+            mtbl31 = read(os.path.join(mdir31, "featuretable.tbl"))
+            check("real table2asn: merge build val 0 ERROR",
+                  not m_pkg31["val"]["errors"], m_pkg31["val"]["errors"])
+            check("real table2asn: tbl 合并/延伸坐标齐备",
+                  "101\t403\tCDS" in mtbl31
+                  and "899\t597\tCDS" in mtbl31
+                  and "1101\t>1500\tCDS" in mtbl31, mtbl31)
+            check("manifest merged 事件入档",
+                  len(m_pkg31["partial_cds"].get("merged") or []) == 2,
+                  m_pkg31["partial_cds"])
+
+            probe31 = os.path.join(mdir31, "merge_probe")
+            subprocess.run(
+                [t2a31, "-t", os.path.join(mdir31, "template.sbt"),
+                 "-i", os.path.join(mdir31, "sequences.fsa"),
+                 "-f", os.path.join(mdir31, "featuretable.tbl"),
+                 "-o", probe31 + ".sqn", "-V", "vb", "-a", "s"],
+                cwd=os.path.dirname(os.path.abspath(t2a31)),
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=600)
+            probe31_val = bs.parse_val(
+                os.path.join(mdir31,
+                             os.path.basename(mdir31) + ".val"))
+            check("real table2asn: -V vb 0 ERROR（merge 场景）",
+                  not probe31_val["errors"], probe31_val["errors"])
+            check("无 PartialProblemNotSpliceConsensus3Prime 警告",
+                  not any("NotSpliceConsensus" in w
+                          for w in probe31_val["warnings"]),
+                  probe31_val["warnings"])
+            gbf31 = read(probe31 + ".gbf") if os.path.isfile(
+                probe31 + ".gbf") else ""
+            check("gbf: 101..403 渲染",
+                  "101..403" in gbf31, gbf31[:300])
+            check("gbf: complement(597..899) 渲染",
+                  "complement(597..899)" in gbf31, gbf31[:300])
+            check("gbf: 1101..>1500 渲染",
+                  "1101..>1500" in gbf31, gbf31[:300])
+
+            # 31c. checklist：仅 merge 场景 -> ok + detail 提及 orfann 口径
+            om31 = dict(m_inputs31)
+            om31["package_id"] = "merge_only_pkg"
+            om31["cds_rows"] = [r for r in m_cds31
+                                if r.get("protein_id") != "MV_0002"]
+            om31["t2a_bin"] = None
+            om_pkg31 = bs.build_package(om31)
+            om_items31 = {it["key"]: it for it in
+                          bs.pre_submit_checklist(om_pkg31["package_dir"])}
+            check("checklist no_stop: 合并场景 ok 且 detail 提及 orfann 口径",
+                  om_items31.get("no_stop", {}).get("status") == "ok"
+                  and "orfann 坐标口径" in om_items31["no_stop"]["detail"],
+                  om_items31.get("no_stop"))
+
         os.environ["NCBISUB_LEDGER_DIR"] = os.path.join(tmp, "ledger")
 
     finally:

@@ -390,3 +390,20 @@ nginx -t && systemctl reload nginx
   `高\t<低` 会被 table2asn 拒（rc=1）。负向探针已固化为测试。
 - 测试 287→313（含生产同型 7313bp/6938..7312 场景 0 ERROR 复现）。
   产线修复包 pkg_20261105_234034_c03df5：NoStop 清零，仅剩作者占位引导。
+
+## 6.10 orfann 坐标口径修正：stop 并入 + 3' 延伸（2026-11-06）
+
+- 6.9 的检测假设被产线数据推翻（potexvirus- 7313bp 双链实证）：orfann 的
+  ORF 坐标**不含**终止密码子，stop 紧跟在 span 之后。旧逻辑只翻译 span
+  → 把 6 条正常 ORF 误报"无 stop 不贴边"，且 partial 未吸收末端残余碱基
+  （table2asn 报 PartialProblemNotSpliceConsensus3Prime）。
+- 新语义：span 内有 stop → 完整；span 后紧邻 3nt（链感知）是 stop →
+  **并入坐标**（NCBI 要求 CDS 含 stop；86..4837 → 86..4840）；后方无
+  stop 且贴边 → partial 且 **3' 延伸到 contig 末端**（6938..7312 →
+  6938..>7313）；不贴边 → internal 人工核查。
+- checklist no_stop：merge 事件在最终 tbl 上不可见，从 manifest
+  partial_cds.merged 回读计入。
+- 测试 313→328（新增 section 31：双链 merge/延伸单元 + 真实 table2asn
+  0 ERROR + 无 NotSpliceConsensus + checklist orfann 口径 detail）。
+  产线重建包 pkg_20261106_000315_0ad6b8：6 merge + 1 partial 全部正确，
+  仅剩作者占位引导。
