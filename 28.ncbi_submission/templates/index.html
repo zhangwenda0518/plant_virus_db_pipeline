@@ -145,42 +145,44 @@
           <label class="ns-label" for="pl-meta">Metadata TSV <span class="ns-en">/ metadata_tsv_upload（可选；覆盖 organism / host 等）</span></label>
           <input id="pl-meta" type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
         </div>
+        <div class="ns-grid ns-grid-2" style="margin-top:10px">
+          <div class="ns-field">
+            <label class="ns-label">Submitter name <span class="ns-en">/ 必填</span></label>
+            <input type="text" name="submitter_name" required placeholder="Last, First / 张三">
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Submitter email <span class="ns-en">/ 必填</span></label>
+            <input type="email" name="submitter_email" required placeholder="you@example.org">
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Authors <span class="ns-en">/ comma or newline · 必填</span></label>
+            <input type="text" name="authors" required placeholder="张三, 李四">
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Genome type</label>
+            <select name="genome_type">
+              <option value="RNA" selected>RNA (genomic RNA)</option>
+              <option value="DNA">DNA (genomic DNA)</option>
+            </select>
+          </div>
+          <div class="ns-field">
+            <label class="ns-label">Source kind</label>
+            <select name="source_kind">
+              <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
+              <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
+            </select>
+          </div>
+        </div>
         <details class="ns-details">
-          <summary>项目字段（可选；与 /api/build 同名）</summary>
+          <summary>更多项目字段（可选：项目名 / 单位 / 等待超时）</summary>
           <div class="ns-grid ns-grid-2" style="margin-top:10px">
-            <div class="ns-field">
-              <label class="ns-label">Genome type</label>
-              <select name="genome_type">
-                <option value="RNA" selected>RNA (genomic RNA)</option>
-                <option value="DNA">DNA (genomic DNA)</option>
-              </select>
-            </div>
-            <div class="ns-field">
-              <label class="ns-label">Source kind</label>
-              <select name="source_kind">
-                <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
-                <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
-              </select>
-            </div>
             <div class="ns-field">
               <label class="ns-label">Project name</label>
               <input type="text" name="project_name" placeholder="Plant virome survey 2026">
             </div>
             <div class="ns-field">
-              <label class="ns-label">Submitter name <span class="ns-en">/ 必填</span></label>
-              <input type="text" name="submitter_name" required placeholder="Last, First / 张三">
-            </div>
-            <div class="ns-field">
-              <label class="ns-label">Submitter email <span class="ns-en">/ 必填</span></label>
-              <input type="email" name="submitter_email" required placeholder="you@example.org">
-            </div>
-            <div class="ns-field">
               <label class="ns-label">Affiliation</label>
               <input type="text" name="affiliation" placeholder="Institute / University">
-            </div>
-            <div class="ns-field">
-              <label class="ns-label">Authors <span class="ns-en">/ comma or newline · 必填</span></label>
-              <input type="text" name="authors" required placeholder="张三, 李四">
             </div>
             <div class="ns-field">
               <label class="ns-label">metabuli 等待超时 <span class="ns-en">/ wait_timeout 秒</span></label>
@@ -417,6 +419,17 @@
 </div>
 
 <script>
+/* ---------------------------------------------- 折叠区里的必填项校验兜底 */
+/* 浏览器校验拦截提交时，invalid 事件不冒泡但可捕获：自动展开隐藏着
+   非法输入的 <details>，避免「点了没反应」的静默失败。 */
+document.addEventListener('invalid', function (ev) {
+  var el = ev.target;
+  if (el && el.closest) {
+    var d = el.closest('details');
+    if (d) d.open = true;
+  }
+}, true);
+
 /* ------------------------------------------------------------------ modes */
 (function () {
   var seg = document.getElementById('mode-seg');
