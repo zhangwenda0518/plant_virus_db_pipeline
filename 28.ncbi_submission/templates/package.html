@@ -245,13 +245,32 @@
   </div>
 
   {% if manifest['warnings'] %}
+  {#- 信息分级：自动处理记录（已并入/partial 标注）≠ 需人工替换的占位提醒 -#}
+  {% set ns_w = namespace(info=[], act=[]) %}
+  {% for w in manifest['warnings'] %}
+    {% if '已并入' in w or 'partial CDS 标注' in w %}
+      {% set _ = ns_w.info.append(w) %}
+    {% else %}
+      {% set _ = ns_w.act.append(w) %}
+    {% endif %}
+  {% endfor %}
   <div class="ns-card">
-    <h2>Warnings · 警告 <span class="ns-badge warn">{{ manifest['warnings'] | length }}</span></h2>
+    {% if ns_w.act %}
+    <h2>提交前需替换 · Fill before submit <span class="ns-badge warn">{{ ns_w.act | length }}</span></h2>
     <div class="ns-alert warn">
       <ul class="ns-tight" style="margin-left:16px">
-        {% for w in manifest['warnings'] %}<li>{{ w }}</li>{% endfor %}
+        {% for w in ns_w.act %}<li>{{ w }}</li>{% endfor %}
       </ul>
     </div>
+    {% endif %}
+    {% if ns_w.info %}
+    <details class="ns-details" {% if not ns_w.act %}open{% endif %}>
+      <summary>自动处理记录 · Processing notes（{{ ns_w.info | length }} 条，非问题：CDS 坐标口径修正的日志）</summary>
+      <ul class="ns-tight" style="margin-left:16px">
+        {% for w in ns_w.info %}<li class="ns-mono">{{ w }}</li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
   </div>
   {% endif %}
 
