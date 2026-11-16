@@ -162,19 +162,19 @@ def build():
 <div class="wrap">
   <div class="kpis">
     <div class="kpi"><b>Vina 1.2.7</b><span>对接引擎</span></div>
-    <div class="kpi"><b>20 MB</b><span>单文件上限</span></div>
-    <div class="kpi"><b>17–97 s</b><span>单次耗时（示例实测）</span></div>
-    <div class="kpi"><b>3 类</b><span>输出：3D / 2D / 出版图</span></div>
+    <div class="kpi"><b>20 MB · ≤10</b><span>单文件上限 · 每次配体数</span></div>
+    <div class="kpi"><b>17–97 s</b><span>单配体耗时（实测）</span></div>
+    <div class="kpi"><b>4 类</b><span>输出：3D / 2D / 复合物 / 出版图</span></div>
   </div>
 
   <div class="panel" id="workflow">
     <div class="panel-head"><h2>工作流：从结构到成图</h2>
       <span class="hint">在线工具负责计算，后处理负责出图</span></div>
     <div class="flow">
-      <div class="step"><b><span class="n">1</span>上传结构</b>蛋白质 PDB + 配体 SDF（支持拖放，单文件 ≤20 MB；2D 配体会自动生成 3D 构象）</div>
+      <div class="step"><b><span class="n">1</span>上传结构</b>蛋白质 PDB + 配体 SDF（支持拖放与多选，单文件 ≤20 MB、最多 10 个；2D 配体会自动生成 3D）</div>
       <div class="step"><b><span class="n">2</span>在线对接</b>自动加氢、转 PDBQT、按配体定盒（配体在受体外时自动盲盒），Vina exhaustiveness=8 / 9 poses</div>
-      <div class="step"><b><span class="n">3</span>结果解读</b>9 个构象打分表 + 3D 交互查看器（可选 pose、表面、旋转），下载 poses.sdf / vina.log</div>
-      <div class="step"><b><span class="n">4</span>后处理绘图</b>一键生成 2D 相互作用图；批量场景可用本地管线出排名图与出版组合图，或交给 AI 对话绘图</div>
+      <div class="step"><b><span class="n">3</span>结果解读</b>9 个构象打分表 + 3D 交互查看器（可选 pose、表面、旋转）；下载 poses.sdf / complex.pdb / vina.log</div>
+      <div class="step"><b><span class="n">4</span>后处理绘图</b>一键生成 2D 相互作用图；批量（≤10 配体）结果给汇总表，逐条可查看；出版组合图与 AI 对话在本地管线完成</div>
     </div>
   </div>
 

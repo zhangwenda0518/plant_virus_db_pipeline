@@ -65,14 +65,19 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
         <input type="file" id="fileR" accept=".pdb,.ent,.cif" hidden>
       </label>
       <label class="drop" id="dropL">
-        <b>配体结构（SDF 文件）：</b>
+        <b>配体结构（SDF 文件，可多选）：</b>
         <span class="btnpick">选择 SDF 文件</span>
-        <div class="hint">最大文件大小：20MB<br>将 SDF 文件拖放到此处，或点击浏览。</div>
+        <div class="hint">最大文件大小：20MB<br>将 SDF 文件拖放到此处，或点击浏览（最多 10 个 / 单个文件可含多条记录）。</div>
         <div class="picked" id="pickL"></div>
-        <input type="file" id="fileL" accept=".sdf,.mol" hidden>
+        <input type="file" id="fileL" accept=".sdf,.mol" multiple hidden>
       </label>
     </div>
     <div class="actions"><button class="go" id="go" disabled>开始对接</button></div>
+    <div style="margin-top:12px;font-size:12.5px;color:var(--muted)">
+      不想准备文件？直接加载示例：
+      <button class="go" style="padding:6px 12px;font-size:12px" id="demoSingle">示例：7XCD + F27</button>
+      <button class="go" style="padding:6px 12px;font-size:12px" id="demoBatch">示例：7XCD + 3 个配体（批量）</button>
+    </div>
     <div class="note">
       盒子按配体坐标自动生成（配体中心 ± 12 Å，最小 22 Å）；若无 3D 坐标会自动生成构象。
       结果为 Vina 打分估计值，<b>不等于实验结合力</b>；请勿用于机密结构（会上传到服务器计算后保留 30 个任务）。
@@ -83,6 +88,13 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
     <h2>对接进度 <span class="badge" id="stBadge">排队中</span></h2>
     <div class="progress"><ol id="steps"></ol></div>
     <div class="kv" id="meta"></div>
+  </div>
+
+  <div class="panel" id="batchPanel" hidden>
+    <h2>批量结果 <span class="badge" id="batchBadge">排队中</span></h2>
+    <table><thead><tr><th>#</th><th>配体</th><th>状态</th><th style="text-align:right">Top (kcal/mol)</th><th>操作</th></tr></thead>
+      <tbody id="batchRows"></tbody></table>
+    <div class="note" style="margin-top:10px">队列逐个执行；点「查看」可在下方 3D/2D 面板里看该配体的结果。</div>
   </div>
 
   <div class="panel" id="resultPanel" hidden>
@@ -112,6 +124,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
         </div>
         <div style="margin-top:10px">
           <a id="dlSdf" href="#">下载 poses.sdf</a><br>
+          <a id="dlComplex" href="#">下载受体–配体复合物 (complex.pdb)</a><br>
           <a id="dlLog" href="#">下载 vina.log</a>
         </div>
       </div>
@@ -125,7 +138,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 const API = '/docking-api';
 const fR = document.getElementById('fileR'), fL = document.getElementById('fileL');
 const go = document.getElementById('go');
-let picked = { r: null, l: null };
+let picked = { r: null, l: [] };
 
 function bindDrop(dropEl, inputEl, key, labelEl) {
   dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('over'); });
@@ -138,23 +151,42 @@ function bindDrop(dropEl, inputEl, key, labelEl) {
 }
 function onPick(key) {
   const input = key === 'r' ? fR : fL;
-  const f = input.files[0];
   const el = document.getElementById(key === 'r' ? 'pickR' : 'pickL');
-  if (f && f.size > 20 * 1024 * 1024) { el.textContent = '文件超过 20MB'; picked[key] = null; }
-  else if (f) { el.textContent = '已选择：' + f.name + '（' + (f.size / 1024).toFixed(1) + ' KB）'; picked[key] = f; }
-  else { el.textContent = ''; picked[key] = null; }
-  go.disabled = !(picked.r && picked.l);
+  if (key === 'r') {
+    const f = input.files[0];
+    if (f && f.size > 20 * 1024 * 1024) { el.textContent = '文件超过 20MB'; picked.r = null; }
+    else if (f) { el.textContent = '已选择：' + f.name + '（' + (f.size / 1024).toFixed(1) + ' KB）'; picked.r = f; }
+    else { el.textContent = ''; picked.r = null; }
+  } else {
+    const fs = [...input.files].filter(f => f.size <= 20 * 1024 * 1024).slice(0, 10);
+    picked.l = fs;
+    el.textContent = fs.length
+      ? '已选择 ' + fs.length + ' 个文件：' + fs.map(f => f.name).join('、')
+      : '';
+  }
+  go.disabled = !(picked.r && picked.l.length);
 }
 bindDrop(document.getElementById('dropR'), fR, 'r');
 bindDrop(document.getElementById('dropL'), fL, 'l');
 
 let jobId = null, timer = null, poses = null, viewer = null, surf = null, spinning = false, curPose = 0;
 
+async function countRecords(files) {
+  let n = 0;
+  for (const f of files) {
+    const t = await f.text();
+    n += Math.max(1, (t.match(/\$\$\$\$/g) || []).length);
+  }
+  return n;
+}
+
 async function start() {
   go.disabled = true; go.textContent = '提交中…';
+  const nrec = await countRecords(picked.l);
+  if (nrec > 1) return startBatch();
   const fd = new FormData();
   fd.append('receptor', picked.r);
-  fd.append('ligand', picked.l);
+  fd.append('ligand', picked.l[0]);
   try {
     const r = await fetch(API + '/api/dock', { method: 'POST', body: fd });
     const data = await r.json();
@@ -170,6 +202,66 @@ async function start() {
   } catch (e) {
     alert('提交失败：' + e.message);
     go.disabled = false; go.textContent = '开始对接';
+  }
+}
+
+let batch = null;   // { jobs: [{label, job_id}], timer }
+
+async function startBatch() {
+  const fd = new FormData();
+  fd.append('receptor', picked.r);
+  picked.l.forEach((f, i) => fd.append('ligands', f, f.name));
+  try {
+    const r = await fetch(API + '/api/dock_batch', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    batch = data.jobs.map(j => ({ label: j.label, job_id: j.job_id, status: 'queued', top: null }));
+    document.getElementById('batchPanel').hidden = false;
+    document.getElementById('resultPanel').hidden = true;
+    document.getElementById('batchBadge').className = 'badge run';
+    document.getElementById('batchBadge').textContent = '排队 ' + batch.length + ' 个';
+    renderBatch();
+    go.textContent = '开始对接';
+    clearInterval(batch.timer);
+    batch.timer = setInterval(pollBatch, 3000);
+    pollBatch();
+  } catch (e) {
+    alert('批量提交失败：' + e.message);
+    go.disabled = false; go.textContent = '开始对接';
+  }
+}
+
+function renderBatch() {
+  document.getElementById('batchRows').innerHTML = batch.map((b, i) =>
+    '<tr><td class="num">' + (i + 1) + '</td><td>' + b.label + '</td>' +
+    '<td><span class="badge ' + (b.status === 'done' ? 'ok' : b.status === 'failed' ? 'err' : 'run') + '">' + b.status + '</span></td>' +
+    '<td class="num">' + (b.top !== null ? b.top.toFixed(2) : '-') + '</td>' +
+    '<td>' + (b.status === 'done' ? '<a href="#" data-job="' + b.job_id + '" class="viewjob">查看</a>' : '') + '</td></tr>'
+  ).join('');
+  document.querySelectorAll('.viewjob').forEach(a => {
+    a.onclick = (e) => { e.preventDefault(); jobId = a.getAttribute('data-job'); poll(); };
+  });
+}
+
+async function pollBatch() {
+  let running = 0, done = 0;
+  for (const b of batch) {
+    const r = await fetch(API + '/api/job/' + b.job_id);
+    if (!r.ok) continue;
+    const j = await r.json();
+    b.status = j.status;
+    if (j.scores && j.scores.length) b.top = j.scores[0].affinity;
+    if (j.status === 'running' || j.status === 'queued') running++;
+    if (j.status === 'done' || j.status === 'failed') done++;
+  }
+  renderBatch();
+  const badge = document.getElementById('batchBadge');
+  if (done === batch.length) {
+    badge.className = 'badge ok';
+    badge.textContent = '完成 ' + done + '/' + batch.length;
+    clearInterval(batch.timer);
+  } else {
+    badge.textContent = '完成 ' + done + '/' + batch.length + ' · 进行中 ' + running;
   }
 }
 
@@ -201,6 +293,7 @@ async function showResult(j) {
   document.getElementById('summary').innerHTML =
     '最佳亲和力：<b>' + j.scores[0].affinity.toFixed(2) + ' kcal/mol</b><br>共 ' + j.scores.length + ' 个构象';
   document.getElementById('dlSdf').href = API + '/api/job/' + j.id + '/poses.sdf';
+  document.getElementById('dlComplex').href = API + '/api/job/' + j.id + '/complex.pdb';
   document.getElementById('dlLog').href = API + '/api/job/' + j.id + '/vina.log';
 
   const rec = await (await fetch(API + '/api/job/' + j.id + '/receptor.pdb')).text();
@@ -249,6 +342,27 @@ document.getElementById('bDiag').onclick = () => {
   img.src = API + '/api/job/' + jobId + '/diagram2d?t=' + Date.now();
   document.getElementById('diagWrap').hidden = false;
 };
+async function loadDemo(receptorUrl, ligandUrls) {
+  const dtR = new DataTransfer();
+  const rBlob = await (await fetch(receptorUrl)).blob();
+  dtR.items.add(new File([rBlob], receptorUrl.split('/').pop(), { type: 'chemical/x-pdb' }));
+  fR.files = dtR.files;
+  onPick('r');
+
+  const dtL = new DataTransfer();
+  for (const u of ligandUrls) {
+    const b = await (await fetch(u)).blob();
+    dtL.items.add(new File([b], u.split('/').pop(), { type: 'chemical/x-mdl-sdfile' }));
+  }
+  fL.files = dtL.files;
+  onPick('l');
+}
+
+document.getElementById('demoSingle').onclick = () =>
+  loadDemo('/docking/demo/receptor_7XCD.pdb', ['/docking/demo/ligand_F27.sdf']);
+document.getElementById('demoBatch').onclick = () =>
+  loadDemo('/docking/demo/receptor_7XCD.pdb', ['/docking/demo/ligands_3.sdf']);
+
 go.onclick = start;
 </script>
 </body>

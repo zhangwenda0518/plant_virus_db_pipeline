@@ -62,6 +62,26 @@ def _centroid_pdb(path):
     n = len(xs)
     return (sum(xs) / n, sum(ys) / n, sum(zs) / n), (max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
 
+def _split_sdf(text, max_n=10):
+    """把一个多记录 SDF 拆成若干单记录 SDF 文本; 返回 [text, ...]."""
+    blocks = [b.strip() for b in text.split('$$$$') if b.strip()]
+    out = []
+    for b in blocks:
+        lines = b.splitlines()
+        if len(lines) < 4:
+            continue
+        try:
+            natoms = int(lines[3][:3])
+        except Exception:
+            continue
+        if natoms <= 0:
+            continue
+        out.append(b + chr(10) + '$$$$' + chr(10))
+        if len(out) >= max_n:
+            break
+    return out
+
+
 def _pdb_bbox(path):
     xs, ys, zs = [], [], []
     for ln in open(path, encoding='utf-8', errors='replace'):
@@ -293,6 +313,34 @@ async def job_status(jid: str):
                 elapsed=round((j.get('finished') or time.time()) - j.get('started', j['created']), 1),
                 receptor=j.get('receptor'), ligand=j.get('ligand'))
 
+def _ensure_complex(jid):
+    """后处理: 受体 + Top pose 合成复合物 PDB(配体为 HETATM/LIG), 缓存."""
+    d = JOBS / jid
+    if not (d / 'poses.sdf').exists() or not (d / 'receptor.pdb').exists():
+        return None, 'job 尚未完成或结果已清理'
+    out = d / 'complex.pdb'
+    if out.exists():
+        return out, None
+    lig_pdb = d / '_lig_top.pdb'
+    rc, log = _run([OBABEL, str(d / 'poses.sdf'), '-O', str(lig_pdb), '-f', '1', '-l', '1'], d, 120)
+    if rc != 0 or not lig_pdb.exists():
+        return None, '配体转 PDB 失败: ' + log[-300:]
+    lines = []
+    for ln in open(d / 'receptor.pdb', encoding='utf-8', errors='replace'):
+        if ln.startswith(('ATOM', 'HETATM')):
+            lines.append(ln if ln.startswith('ATOM') else 'ATOM' + ln[4:])
+    lines.append('TER\n')
+    for ln in open(lig_pdb, encoding='utf-8', errors='replace'):
+        if ln.startswith(('ATOM', 'HETATM')):
+            new = 'HETATM' + ln[6:]
+            new = new[:17] + 'LIG' + new[20:]
+            new = new[:21] + 'L' + new[22:]
+            lines.append(new)
+    lines.append('END\n')
+    out.write_text(''.join(lines), encoding='utf-8')
+    return out, None
+
+
 def _ensure_diagram(jid):
     """后处理: 生成 2D 相互作用图(PNG, 缓存); 返回 (path, error)."""
     d = JOBS / jid
@@ -328,6 +376,11 @@ async def job_file(jid: str, fname: str):
         if err:
             return JSONResponse({'error': err}, status_code=404 if '尚未完成' in err else 500)
         return FileResponse(str(out), media_type='image/png', filename='diagram2d.png')
+    if fname == 'complex.pdb':
+        out, err = _ensure_complex(jid)
+        if err:
+            return JSONResponse({'error': err}, status_code=404 if '尚未完成' in err else 500)
+        return FileResponse(str(out), media_type='chemical/x-pdb', filename='complex.pdb')
     allowed = {'poses.sdf', 'receptor.pdb', 'vina.log', 'ligand.sdf', 'poses.pdbqt'}
     if fname not in allowed:
         return JSONResponse({'error': 'not allowed'}, status_code=403)
@@ -335,6 +388,52 @@ async def job_file(jid: str, fname: str):
     if not p.exists():
         return JSONResponse({'error': 'no such file'}, status_code=404)
     return FileResponse(str(p), filename=fname)
+
+@app.post('/api/dock_batch')
+async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile] = File(...)):
+    """一个受体 + 多个配体(可多文件/多记录 SDF, 总计 ≤10), 各自排队出分."""
+    rdata = await receptor.read()
+    if len(rdata) > MAX_BYTES:
+        return JSONResponse({'error': '受体文件超过 20MB 上限'}, status_code=400)
+    rtext = rdata.decode('utf-8', errors='replace')
+    if not any(l.startswith(('ATOM', 'HETATM')) for l in rtext.splitlines()):
+        return JSONResponse({'error': '受体文件不含 ATOM/HETATM 记录，请上传 PDB'}, status_code=400)
+
+    items = []
+    for f in ligands:
+        data = await f.read()
+        if len(data) > MAX_BYTES:
+            continue
+        txt = data.decode('utf-8', errors='replace')
+        if 'V2000' not in txt[:2000] and 'V3000' not in txt[:2000] and '$$$$' not in txt:
+            continue
+        parts = _split_sdf(txt, max_n=10)
+        stem = (f.filename or 'ligand').rsplit('.', 1)[0]
+        for i, part in enumerate(parts, 1):
+            label = stem if len(parts) == 1 else '%s_%d' % (stem, i)
+            items.append((label, part.encode('utf-8')))
+    if not items:
+        return JSONResponse({'error': '未找到可用配体（需 SDF/MOL 格式）'}, status_code=400)
+    if len(items) > 10:
+        items = items[:10]
+
+    jobs = []
+    for label, ldata in items:
+        jid = uuid.uuid4().hex[:10]
+        d = JOBS / jid
+        d.mkdir(parents=True, exist_ok=True)
+        (d / 'receptor.pdb').write_bytes(rdata)
+        (d / 'ligand.sdf').write_bytes(ldata)
+        job = dict(id=jid, status='queued', created=time.time(), steps=[],
+                   scores=[], files={}, box=None, error='',
+                   receptor=receptor.filename, ligand=label + '.sdf')
+        with _lock:
+            _jobs[jid] = job
+            _pending.append(jid)
+        jobs.append({'label': label, 'job_id': jid})
+    _wake.set()
+    return {'count': len(jobs), 'jobs': jobs}
+
 
 @app.get('/api/health')
 async def health():
