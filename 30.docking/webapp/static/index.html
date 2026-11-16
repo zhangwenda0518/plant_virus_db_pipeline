@@ -73,12 +73,16 @@ async function refreshQueue() {
     const run = rows.filter(x => x.status === 'running').length;
     const qd = rows.filter(x => x.status === 'queued').length;
     st.textContent = '运行 ' + run + ' · 排队 ' + qd;
-    el.innerHTML = rows.slice(0, 8).map(x =>
-      '<div class="qrow"><span class="st-' + x.status + '">' + x.status +
-      '</span><span>' + x.tool + '</span><span>' + x.user +
-      '</span>' + (x.status === 'queued'
-        ? '<span class="qcancel" onclick="cancelJob('' + x.id + '')">取消</span>'
-        : '') + '</div>').join('');
+    el.innerHTML = rows.slice(0, 8).map(function (x) {
+      return '<div class="qrow"><span class="st-' + x.status + '">' + x.status +
+        '</span><span>' + x.tool + '</span><span>' + x.user +
+        '</span>' + (x.status === 'queued'
+          ? '<span class="qcancel" data-id="' + x.id + '">取消</span>'
+          : '') + '</div>';
+    }).join('');
+    el.querySelectorAll('.qcancel').forEach(function (b) {
+      b.onclick = function () { cancelJob(b.getAttribute('data-id')); };
+    });
   } catch (e) {}
 }
 setInterval(refreshQueue, 4000);

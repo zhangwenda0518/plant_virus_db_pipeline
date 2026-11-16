@@ -34,6 +34,12 @@ tr:hover td{background:#fafcfe}
 .fig img{width:100%;height:auto;border-radius:6px;background:#fff;border:1px solid #f0f3f6}
 .fig .cap{font-size:11.5px;color:var(--muted);line-height:1.45}
 .fig .cap b{color:#34495e;font-size:12px}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+.step{background:#f7fafc;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:11.5px;color:var(--muted);line-height:1.5}
+.step b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:2px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tools .tool{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#eef6f0;color:#2c6e49;border:1px solid #d3e8da;border-radius:999px;padding:2px 8px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2f5f8;padding:1px 5px;border-radius:4px}
 .viewer{width:100%;height:640px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .note{font-size:12px;color:#41576b;background:#fbfcfd;border-left:3px solid #b9d3e4;padding:10px 12px;border-radius:0 8px 8px 0}
 footer{max-width:1440px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:var(--muted)}
@@ -77,11 +83,12 @@ footer{max-width:1440px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color
   <div class="panel">
     <div class="panel-head"><h2>结合姿势与相互作用</h2>
       <span class="hint">点击图片看大图；下方为可旋转的交互式 3D 查看器</span></div>
-    <div class="gal"><div class="fig"><img src="figures/affinity_ranking.png" alt="亲和力排名（Vina, kcal/mol）" loading="lazy"><div class="cap"><b>亲和力排名（Vina, kcal/mol）</b><br>7XCD × 10 化合物：红 ≤ −6、橙 ≤ −5、灰为对照</div></div>
-<div class="fig"><img src="figures/style1_F27_combo.png" alt="出版图 style 1：全景 + 口袋放大" loading="lazy"><div class="cap"><b>出版图 style 1：全景 + 口袋放大</b><br>F27（CID44472893）对 7XCD；黑框口袋、残基标签、极性接触虚线</div></div>
-<div class="fig"><img src="figures/style2_multi.png" alt="出版图 style 2：A/B/C 多面板" loading="lazy"><div class="cap"><b>出版图 style 2：A/B/C 多面板</b><br>F27 / 小檗碱 / AHK；每行 = 全景 | 放大 | 2D 相互作用图 + BE 字幕</div></div>
-<div class="fig"><img src="figures/ds2d_F27_7XCD.png" alt="2D 相互作用图（DS 风格）" loading="lazy"><div class="cap"><b>2D 相互作用图（DS 风格）</b><br>配体键线居中，残基气泡按氢键/疏水/π/离子分色</div></div>
-<div class="fig"><img src="figures/diagram_F27_7XCD.png" alt="2D 相互作用图（ACD 引擎）" loading="lazy"><div class="cap"><b>2D 相互作用图（ACD 引擎）</b><br>几何法判定 8 类相互作用</div></div></div>
+    <div class="gal"><div class="fig"><img src="figures/affinity_ranking.png" alt="亲和力排名（Vina, kcal/mol）"><div class="cap"><b>亲和力排名（Vina, kcal/mol）</b><br>7XCD × 10 化合物：红 ≤ −6、橙 ≤ −5、灰为对照</div></div>
+<div class="fig"><img src="figures/style1_F27_combo.png" alt="出版图 style 1：全景 + 口袋放大"><div class="cap"><b>出版图 style 1：全景 + 口袋放大</b><br>F27（CID44472893）对 7XCD；黑框口袋、残基标签、极性接触虚线</div></div>
+<div class="fig"><img src="figures/style2_multi.png" alt="出版图 style 2：A/B/C 多面板"><div class="cap"><b>出版图 style 2：A/B/C 多面板</b><br>F27 / 小檗碱 / AHK；每行 = 全景 | 放大 | 2D 相互作用图 + BE 字幕</div></div>
+<div class="fig"><img src="figures/ds2d_F27_7XCD.png" alt="2D 相互作用图（DS 风格）"><div class="cap"><b>2D 相互作用图（DS 风格）</b><br>配体键线居中，残基气泡按氢键/疏水/π/离子分色</div></div>
+<div class="fig"><img src="figures/diagram_F27_7XCD.png" alt="2D 相互作用图（ACD 引擎）"><div class="cap"><b>2D 相互作用图（ACD 引擎）</b><br>几何法判定 8 类相互作用</div></div>
+<div class="fig"><img src="figures/ai_chat_ui.png" alt="对接后 · AI 对话绘图界面"><div class="cap"><b>对接后 · AI 对话绘图界面</b><br>自然语言 → 工具调用 → 出图；底部为任务队列</div></div></div>
   </div>
 
   <div class="panel">
@@ -90,6 +97,33 @@ footer{max-width:1440px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color
     <iframe class="viewer" src="viewer.html" title="Docking pose viewer" loading="lazy"></iframe>
     <div class="note" style="margin-top:10px">
       单独打开：<a href="viewer.html" target="_blank">viewer.html</a>（单文件，含受体与 10 个配体构象）
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>对接之后 · AI 对话绘图</h2>
+      <span class="hint">下游环节：不用记命令，用一句话出图</span></div>
+    <div class="pipe">
+      <div class="step"><b>1 对接</b><span>AutoDock Vina 盲对接，产出 pose + 打分</span></div>
+      <div class="step"><b>2 结果</b><span>排名表 / 2D 相互作用 / 3D 姿势（本页上半部分）</span></div>
+      <div class="step"><b>3 对话</b><span>说“给 7XCD 前 3 名各画一张 style2 组合图”</span></div>
+      <div class="step"><b>4 出图</b><span>LLM 调工具 → 本地渲染 → 图片直接回到对话</span></div>
+    </div>
+    <div class="tools">
+      <span class="tool">list_available_data</span>
+      <span class="tool">get_top_scores</span>
+      <span class="tool">draw_affinity_ranking</span>
+      <span class="tool">draw_2d_diagram</span>
+      <span class="tool">render_3d_figure</span>
+      <span class="tool">compose_publication_figure</span>
+      <span class="tool">run_docking_batch</span>
+    </div>
+    <div class="note" style="margin-top:10px">
+      <b>运行方式</b>：本地服务 <code>30.docking/webapp</code>（FastAPI + LLM function calling），
+      启动 <code>uvicorn server:app --port 8600</code>，浏览器打开 <code>127.0.0.1:8600</code>。
+      所有分析工具经<b>全局任务队列</b>串行执行（子进程隔离、独立超时、排队可取消），
+      多人同时用不会把机器压垮。配置 <code>config.json</code> 填入任一 OpenAI 兼容端点的 API key 即可。
+      <br><b>说明</b>：本站只发布静态结果；对话绘图需在装有 PyMOL/RDKit/ACD 的机器上本地运行。
     </div>
   </div>
 
