@@ -22,6 +22,20 @@
  * v4.5（2026-11-01）: Analysis Tools 组补 ORF & Protein Annotation
  *     （含 Annotate / Reference Proteins / Protein Clusters 三级）与
  *     Protein Annotation DB —— 此前两个模块在全站导航里缺失，是孤岛。
+ * v4.6（2026-11-16）: 新增第五分组「Disease & Resistance|病害与抗性」
+ *     （Diseases / Symptom Photos / Antiviral Chemistry / Genes & sRNAs /
+ *     miRNA Targets），与首页同名新分区对应；Photos、Genes & sRNAs 从
+ *     Data Resources 组移入该组；Data Quality & Context 组补 Control &
+ *     Detection（此前防控模块在全站导航缺失）。
+ * v4.7（2026-11-16）: Literature Mining（/litmin/）补入 Knowledge & Support
+ *     组（此前全站导航缺失，是孤岛）；它挖掘的就是 Literature 追踪的同一
+ *     33,325 篇语料，放知识组形成「追踪→挖掘→RAG 问答」链。Coverage 留在
+ *     Data Quality & Context（质量套件本体，不随迁）。
+ * v4.8（2026-11-16）: 撤销「Data Quality & Context|数据质量与动态」分组——
+ *     SRA Monitor / Compare / Evidence / Alerts / Control & Detection 并入
+ *     「Disease & Resistance|病害与抗性」组末尾；Coverage Matrix（/coverage/）
+ *     单独移入「Knowledge & Support|知识与支持」组（Knowledge RAG 之后）。
+ *     数据覆盖矩阵按用户口径归为知识与支持类资源。
  * v4.4（2026-10-31）: Phylogeny（进化树）条目从 Analysis Tools 组移入
  *     Data Resources 组末尾（SRA Monitor 之后），三级 sub 原样保留。
  * 设计基准：/pamirdb/ 工作台导航（2026-10 线上版）
@@ -114,16 +128,30 @@
         { t: 'Vector–Host Table', h: '/relations/#vector', i: 'Vector–Host Table|媒介-宿主表' },
         { t: 'Network View', h: '/network/', i: 'Network View|关系网络图' }
       ]},
-      { t: 'Photos', h: '/photos/', i: 'Photos|症状照片' },
       { t: 'EVE Landscape', h: '/eve/', i: 'EVE Landscape|EVE 全景' },
-      { t: 'Genes & sRNAs', h: '/genes/', i: 'Genes & sRNAs|抗性基因', sub: [
-        { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
-        { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' }
-      ]},
       { t: 'Phylogeny', h: '/phylo/', i: 'Phylogeny|进化树', sub: [
         { t: 'Taxonomy + Molecular Trees', h: '/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
         { t: 'Family-level Trees', h: '/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' }
       ]}
+    ]},
+    { t: 'Disease & Resistance', i: 'Disease & Resistance|病害与抗性', items: [
+      { t: 'Diseases', h: '/diseases/', i: 'Diseases|病毒病害' },
+      { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' },
+      { t: 'Antiviral Chemistry', h: '/chem/', i: 'Antiviral Chemistry|抗病毒化合物' },
+      { t: 'Genes & sRNAs', h: '/genes/', i: 'Genes & sRNAs|抗性基因', sub: [
+        { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
+        { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' }
+      ]},
+      { t: 'miRNA Targets', h: '/mirna/', i: 'miRNA Targets|miRNA 靶标' },
+      { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
+        { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
+        { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
+        { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
+      ]},
+      { t: 'Compare', h: '/compare/', i: 'Compare|覆盖比较' },
+      { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库' },
+      { t: 'Alerts', h: '/alerts/', i: 'Alerts|疫情上下文' },
+      { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' }
     ]},
     { t: 'Analysis Tools', i: 'Analysis Tools|分析工具', items: [
       { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' },
@@ -141,20 +169,11 @@
         { t: 'miRNA–Protein Network', h: '/pamirdb/network.html', i: 'miRNA–Protein Network|miRNA-蛋白互作网络' }
       ]}
     ]},
-    { t: 'Data Quality & Context', i: 'Data Quality & Context|数据质量与动态', items: [
-      { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
-        { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
-        { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
-        { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
-      ]},
-      { t: 'Coverage Matrix', h: '/coverage/', i: 'Coverage Matrix|数据覆盖' },
-      { t: 'Compare', h: '/compare/', i: 'Compare|覆盖比较' },
-      { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库' },
-      { t: 'Alerts', h: '/alerts/', i: 'Alerts|疫情上下文' }
-    ]},
     { t: 'Knowledge & Support', i: 'Knowledge & Support|知识与支持', items: [
       { t: 'Literature', h: '/literature/', i: 'Literature|文献追踪' },
+      { t: 'Literature Mining', h: '/litmin/', i: 'Literature Mining|文献挖掘' },
       { t: 'Knowledge RAG', h: '/knowledge/', i: 'Knowledge RAG|知识库问答' },
+      { t: 'Coverage Matrix', h: '/coverage/', i: 'Coverage Matrix|数据覆盖' },
       { t: 'Resources', h: '/resources.html', i: 'Resources|资源' }
     ]},
     { t: 'Help & Docs', i: 'Help & Docs|帮助文档', items: [
