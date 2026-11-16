@@ -120,3 +120,14 @@ cp config.example.json config.json   # 填入 api_key(OpenAI 兼容端点, 默�
 }
 ```
 实测: 3 并发提交 → 位置 1/2/3, 顺序执行, 图正常返回; 排队任务取消生效。
+
+## 在线对接服务（生产：39.106.101.94）
+
+- 页面：`/docking/run/`（上传 PDB/mmCIF + SDF/MOL/MOL2/SMILES，单文件 ≤20 MB，批量 ≤10）
+- 后端：`/opt/docking/app.py`（FastAPI，systemd `docking-api`，127.0.0.1:8700）
+- 反代：nginx `location /docking-api/`（`client_max_body_size 25m`，读超时 900s）
+- 依赖：conda env `dock`（Python 3.11 + RDKit + Open Babel + gemmi + matplotlib）+ Vina 1.2.7 CLI
+- 格式归一化：mmCIF 走 gemmi（只保留 20 种标准氨基酸，剔除 MSE/水/配体）、MOL/MOL2/SMILES 走 obabel；
+  2D 配体自动 `--gen3d`
+- 后处理：`/api/job/{id}/diagram2d`（2D 相互作用图 PNG）、`/api/job/{id}/complex.pdb`（受体+Top pose 复合物）
+- 任务结果持久化（`result.json` / `steps.json`），服务重启后仍可查询与下载

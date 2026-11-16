@@ -60,19 +60,20 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
       <label class="drop" id="dropR">
         <b>蛋白质结构（PDB 文件）：</b>
         <span class="btnpick">选择一个 PDB 文件</span>
-        <div class="hint">最大文件大小：20MB<br>将 PDB 文件拖放到此处，或点击浏览。</div>
+        <div class="hint">最大文件大小：20MB<br>将 PDB / mmCIF 文件拖放到此处，或点击浏览。</div>
         <div class="picked" id="pickR"></div>
-        <input type="file" id="fileR" accept=".pdb,.ent,.cif" hidden>
+        <input type="file" id="fileR" accept=".pdb,.ent,.cif,.mmcif" hidden>
       </label>
       <label class="drop" id="dropL">
         <b>配体结构（SDF 文件，可多选）：</b>
         <span class="btnpick">选择 SDF 文件</span>
-        <div class="hint">最大文件大小：20MB<br>将 SDF 文件拖放到此处，或点击浏览（最多 10 个 / 单个文件可含多条记录）。</div>
+        <div class="hint">最大文件大小：20MB<br>将 SDF 文件拖放到此处，或点击浏览（也支持 MOL/MOL2/SMILES；最多 10 个 / 单个文件可含多条记录）。</div>
         <div class="picked" id="pickL"></div>
-        <input type="file" id="fileL" accept=".sdf,.mol" multiple hidden>
+        <input type="file" id="fileL" accept=".sdf,.mol,.mol2,.pdb,.smi,.txt" multiple hidden>
       </label>
     </div>
     <div class="actions"><button class="go" id="go" disabled>开始对接</button></div>
+    <div id="errBox" class="note" style="display:none;border-left-color:#e08a8a;background:#fff7f7;color:#a33"></div>
     <div style="margin-top:12px;font-size:12.5px;color:var(--muted)">
       不想准备文件？直接加载示例：
       <button class="go" style="padding:6px 12px;font-size:12px" id="demoSingle">示例：7XCD + F27</button>
@@ -171,6 +172,18 @@ bindDrop(document.getElementById('dropL'), fL, 'l');
 
 let jobId = null, timer = null, poses = null, viewer = null, surf = null, spinning = false, curPose = 0;
 
+function showErr(msg) {
+  const el = document.getElementById('errBox');
+  el.textContent = '⚠ ' + msg + '（受体支持 PDB / mmCIF；配体支持 SDF / MOL / MOL2 / SMILES，单个 ≤20 MB）';
+  el.style.display = 'block';
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function clearErr() {
+  const el = document.getElementById('errBox');
+  el.style.display = 'none'; el.textContent = '';
+}
+
 async function countRecords(files) {
   let n = 0;
   for (const f of files) {
@@ -182,6 +195,7 @@ async function countRecords(files) {
 
 async function start() {
   go.disabled = true; go.textContent = '提交中…';
+  clearErr();
   const nrec = await countRecords(picked.l);
   if (nrec > 1) return startBatch();
   const fd = new FormData();
@@ -200,7 +214,7 @@ async function start() {
     poll();
     timer = setInterval(poll, 2500);
   } catch (e) {
-    alert('提交失败：' + e.message);
+    showErr('提交失败：' + e.message);
     go.disabled = false; go.textContent = '开始对接';
   }
 }
@@ -226,7 +240,7 @@ async function startBatch() {
     batch.timer = setInterval(pollBatch, 3000);
     pollBatch();
   } catch (e) {
-    alert('批量提交失败：' + e.message);
+    showErr('批量提交失败：' + e.message);
     go.disabled = false; go.textContent = '开始对接';
   }
 }

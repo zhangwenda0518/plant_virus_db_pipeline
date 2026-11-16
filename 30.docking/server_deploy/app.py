@@ -62,6 +62,97 @@ def _centroid_pdb(path):
     n = len(xs)
     return (sum(xs) / n, sum(ys) / n, sum(zs) / n), (max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
 
+def _looks_cif(text):
+    head = text[:4000]
+    return ('_atom_site' in head) or head.lstrip().startswith('data_')
+
+
+def _is_pdb_text(text):
+    """严格判断是否为 PDB: 原子行需有固定列坐标且可解析."""
+    for ln in text.splitlines()[:4000]:
+        if ln.startswith(('ATOM  ', 'HETATM')):
+            try:
+                float(ln[30:38]); float(ln[38:46]); float(ln[46:54])
+                return True
+            except (ValueError, IndexError):
+                return False
+    return False
+
+
+def _norm_receptor(data, d):
+    """任意常见结构格式 -> receptor.pdb; 返回 (ok, err)."""
+    text = data.decode('utf-8', errors='replace')
+    is_cif = _looks_cif(text)
+    src = d / ('receptor_upload.cif' if is_cif else 'receptor_upload.pdb')
+    src.write_bytes(data)
+
+    if is_cif:
+        # mmCIF: gemmi 转换 + 只保留标准氨基酸(MSE 等含 Se 残基会让 obabel 电荷失败)
+        out = d / 'receptor.pdb'
+        try:
+            import gemmi
+            block = gemmi.cif.read(str(src)).sole_block()
+            st = gemmi.make_structure_from_block(block)
+            st.setup_entities()
+            STD = {'ALA','ARG','ASN','ASP','CYS','GLN','GLU','GLY','HIS','ILE',
+                   'LEU','LYS','MET','PHE','PRO','SER','THR','TRP','TYR','VAL'}
+            kept = []
+            for ln in st.make_pdb_string().splitlines(keepends=True):
+                tag = ln[:6].strip()
+                if tag in ('ATOM', 'HETATM'):
+                    if ln[17:20].strip().upper() in STD:
+                        kept.append(ln)
+                elif tag in ('TER', 'END'):
+                    kept.append(ln)
+            out.write_text(''.join(kept), encoding='utf-8')
+            if _is_pdb_text(out.read_text(encoding='utf-8', errors='replace')):
+                return True, ''
+        except Exception:
+            pass
+        rc, log = _run([OBABEL, '-icif', str(src), '-O', str(out), '-f', '1', '-l', '1'], d, 300)
+        if _is_pdb_text(out.read_text(encoding='utf-8', errors='replace')):
+            return True, ''
+        return False, 'mmCIF 转换失败: ' + str(log)[-300:]
+
+    if _is_pdb_text(text):
+        (d / 'receptor.pdb').write_bytes(data)
+        return True, ''
+
+    # 其它格式(mol2 等)交给 obabel
+    out = d / 'receptor.pdb'
+    ext = (Path(getattr(d, 'name', '')) and '') or ''
+    fmt = 'mol2' if text.lstrip().lower().startswith('@<tripos>') else None
+    if fmt is None:
+        return False, '无法识别受体格式：请上传 PDB 或 mmCIF 文件'
+    rc, log = _run([OBABEL, '-i' + fmt, str(src), '-O', str(out), '-f', '1', '-l', '1'], d, 300)
+    if _is_pdb_text(out.read_text(encoding='utf-8', errors='replace')):
+        return True, ''
+    return False, '受体格式转换失败(%s): %s' % (fmt, str(log)[-300:])
+
+
+def _norm_ligand(data, fname, d, tag='ligand'):
+    """SDF/MOL/MOL2/PDB/SMILES -> <tag>.sdf(单记录); 返回 (path, err)."""
+    text = data.decode('utf-8', errors='replace')
+    src = d / (tag + '_upload' + (Path(fname).suffix or '.txt'))
+    src.write_bytes(data)
+    if 'V2000' in text[:4000] or 'V3000' in text[:4000]:
+        out = d / (tag + '.sdf')
+        out.write_bytes(data)
+        return out, ''
+    ext = Path(fname).suffix.lower().lstrip('.')
+    fmt = {'mol': 'sdf', 'sdf': 'sdf', 'mol2': 'mol2', 'pdb': 'pdb',
+           'smi': 'smi', 'smiles': 'smi', 'txt': 'smi'}.get(ext)
+    if fmt is None:
+        fmt = 'smi' if len(text.strip().splitlines()) <= 3 and ' ' in text.strip() else None
+    if fmt is None:
+        return None, '无法识别配体格式(%s)：请上传 SDF/MOL/MOL2/SMILES' % (ext or '未知')
+    out = d / (tag + '.sdf')
+    rc, log = _run([OBABEL, '-i' + fmt, str(src), '-O', str(out), '--gen3d'], d, 240)
+    if rc != 0 or not out.exists() or out.stat().st_size < 50:
+        return None, '配体格式转换失败(%s): %s' % (fmt, log[-300:])
+    return out, ''
+
+
 def _split_sdf(text, max_n=10):
     """把一个多记录 SDF 拆成若干单记录 SDF 文本; 返回 [text, ...]."""
     blocks = [b.strip() for b in text.split('$$$$') if b.strip()]
@@ -275,18 +366,15 @@ async def dock(receptor: UploadFile = File(...), ligand: UploadFile = File(...))
     ldata = await ligand.read()
     if len(rdata) > MAX_BYTES or len(ldata) > MAX_BYTES:
         return JSONResponse({'error': '文件超过 20MB 上限'}, status_code=400)
-    rtext = rdata.decode('utf-8', errors='replace')
-    if not any(l.startswith(('ATOM', 'HETATM')) for l in rtext.splitlines()):
-        return JSONResponse({'error': '受体文件不含 ATOM/HETATM 记录，请上传 PDB'}, status_code=400)
-    ltext = ldata.decode('utf-8', errors='replace')
-    if 'V2000' not in ltext[:2000] and 'V3000' not in ltext[:2000] and '$$$$' not in ltext:
-        return JSONResponse({'error': '配体文件不是 SDF(MOL) 格式'}, status_code=400)
-
     jid = uuid.uuid4().hex[:10]
     d = JOBS / jid
     d.mkdir(parents=True, exist_ok=True)
-    (d / 'receptor.pdb').write_bytes(rdata)
-    (d / 'ligand.sdf').write_bytes(ldata)
+    ok, err = _norm_receptor(rdata, d)
+    if not ok:
+        return JSONResponse({'error': err}, status_code=400)
+    lpath, err = _norm_ligand(ldata, ligand.filename or 'ligand.sdf', d, 'ligand')
+    if lpath is None:
+        return JSONResponse({'error': err}, status_code=400)
     job = dict(id=jid, status='queued', created=time.time(), steps=[],
                scores=[], files={}, box=None, error='',
                receptor=receptor.filename, ligand=ligand.filename)
@@ -395,18 +483,22 @@ async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile]
     rdata = await receptor.read()
     if len(rdata) > MAX_BYTES:
         return JSONResponse({'error': '受体文件超过 20MB 上限'}, status_code=400)
-    rtext = rdata.decode('utf-8', errors='replace')
-    if not any(l.startswith(('ATOM', 'HETATM')) for l in rtext.splitlines()):
-        return JSONResponse({'error': '受体文件不含 ATOM/HETATM 记录，请上传 PDB'}, status_code=400)
+    tmp_dir = JOBS / ('_batch_' + uuid.uuid4().hex[:8])
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    ok, err = _norm_receptor(rdata, tmp_dir)
+    if not ok:
+        return JSONResponse({'error': err}, status_code=400)
+    rec_pdb = (tmp_dir / 'receptor.pdb').read_bytes()
 
     items = []
     for f in ligands:
         data = await f.read()
         if len(data) > MAX_BYTES:
             continue
-        txt = data.decode('utf-8', errors='replace')
-        if 'V2000' not in txt[:2000] and 'V3000' not in txt[:2000] and '$$$$' not in txt:
+        lpath, err = _norm_ligand(data, f.filename or 'ligand.sdf', tmp_dir, 'lig')
+        if lpath is None:
             continue
+        txt = lpath.read_text(encoding='utf-8', errors='replace')
         parts = _split_sdf(txt, max_n=10)
         stem = (f.filename or 'ligand').rsplit('.', 1)[0]
         for i, part in enumerate(parts, 1):
@@ -422,7 +514,7 @@ async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile]
         jid = uuid.uuid4().hex[:10]
         d = JOBS / jid
         d.mkdir(parents=True, exist_ok=True)
-        (d / 'receptor.pdb').write_bytes(rdata)
+        (d / 'receptor.pdb').write_bytes(rec_pdb)
         (d / 'ligand.sdf').write_bytes(ldata)
         job = dict(id=jid, status='queued', created=time.time(), steps=[],
                    scores=[], files={}, box=None, error='',
@@ -432,6 +524,7 @@ async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile]
             _pending.append(jid)
         jobs.append({'label': label, 'job_id': jid})
     _wake.set()
+    shutil.rmtree(tmp_dir, ignore_errors=True)
     return {'count': len(jobs), 'jobs': jobs}
 
 
