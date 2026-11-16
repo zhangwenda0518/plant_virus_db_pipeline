@@ -31,6 +31,10 @@
  *     组（此前全站导航缺失，是孤岛）；它挖掘的就是 Literature 追踪的同一
  *     33,325 篇语料，放知识组形成「追踪→挖掘→RAG 问答」链。Coverage 留在
  *     Data Quality & Context（质量套件本体，不随迁）。
+ * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
+ *     Diseases+Symptom Photos 合并为「病害与症状」(二级: 病毒病害/症状照片);
+ *     Alerts 扩为「检疫与疫情」(二级: 疫情上下文/QPD 对照); miRNA Targets 与
+ *     Docking 移入 Analysis Tools; Virus Directory 条目入 Data Resources。
  * v4.12（2026-11-17）: Literature Mining（/litmin/）从 Knowledge & Support
  *     移入 Disease & Resistance 组末尾——它挖掘的是媒介传播/宿主关联/产量损失/抗性声明，
  *     属病害与抗性证据层。该组条目已达 12 项，分组细化待定。
@@ -123,7 +127,6 @@
   var GROUPS = [
     { t: 'Data Resources', i: 'Data Resources|数据资源', items: [
       { t: 'Virus Directory', h: '/viruses/', i: 'Virus Directory|病毒目录' },
-      { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' },
       { t: 'Reference', h: '/reference/', i: 'Reference|参考数据库', sub: [
         { t: 'Reference Home', h: '/reference/', i: 'Reference Home|参考库首页' },
         { t: 'Segmented Genomes', h: '/reference/segmented.html', i: 'Segmented Genomes|分节基因组浏览器' },
@@ -148,35 +151,39 @@
         { t: 'Taxonomy + Molecular Trees', h: '/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
         { t: 'Family-level Trees', h: '/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' }
       ]},
-      { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' }
+      { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' },
     ]},
     { t: 'Disease & Resistance', i: 'Disease & Resistance|病害与抗性', items: [
-      { t: 'Diseases', h: '/diseases/', i: 'Diseases|病毒病害' },
-      { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' },
+      { t: 'Diseases & Symptoms', h: '/diseases/', i: 'Diseases & Symptoms|病害与症状', sub: [
+        { t: 'Viral Diseases', h: '/diseases/', i: 'Viral Diseases|病毒病害' },
+        { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' }
+      ]},
       { t: 'Host Plant Tree', h: '/hosts/', i: 'Host Plant Tree|寄主植物树' },
       { t: 'Antiviral Chemistry', h: '/chem/', i: 'Antiviral Chemistry|抗病毒化合物' },
-      { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接', sub: [
-        { t: 'Overview', h: '/docking/', i: 'Overview|工具概览' },
-        { t: 'Online Docking', h: '/docking/run/', i: 'Online Docking|在线对接' }
-      ]},
       { t: 'Genes & sRNAs', h: '/genes/', i: 'Genes & sRNAs|抗性基因', sub: [
         { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
         { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' }
       ]},
-      { t: 'miRNA Targets', h: '/mirna/', i: 'miRNA Targets|miRNA 靶标' },
-      { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
+/* 暂不显示(2026-11-17):       { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
         { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
         { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
         { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
-      ]},
+      ]}, */
       { t: 'Compare', h: '/compare/', i: 'Compare|覆盖比较' },
       { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库' },
-      { t: 'Alerts', h: '/alerts/', i: 'Alerts|疫情上下文' },
+      { t: 'Quarantine & Outbreak', h: '/alerts/', i: 'Quarantine & Outbreak|检疫与疫情', sub: [
+        { t: 'Outbreak Context', h: '/alerts/', i: 'Outbreak Context|疫情上下文' },
+        { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' }
+      ]},
       { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' },
       { t: 'Literature Mining', h: '/litmin/', i: 'Literature Mining|文献挖掘' },
     ]},
     { t: 'Analysis Tools', i: 'Analysis Tools|分析工具', items: [
       { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
+      { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接', sub: [
+        { t: 'Overview', h: '/docking/', i: 'Overview|工具概览' },
+        { t: 'Online Docking', h: '/docking/run/', i: 'Online Docking|在线对接' }
+      ]},
       { t: 'Workflow', h: '/workflow/', i: 'Workflow|分析流程' },
       { t: 'ORF & Protein Annotation', h: '/orfann/', i: 'ORF & Protein Annotation|ORF 与蛋白注释', sub: [
         { t: 'Annotate a genome', h: '/orfann/', i: 'Annotate a genome|注释序列' },
@@ -188,7 +195,8 @@
       { t: 'PV-miRNA', h: '/pamirdb/', i: 'PV-miRNA|PV-miRNA 预测', sub: [
         { t: 'Prediction Workspace', h: '/pamirdb/', i: 'Prediction Workspace|预测工作台' },
         { t: 'miRNA–Protein Network', h: '/pamirdb/network.html', i: 'miRNA–Protein Network|miRNA-蛋白互作网络' }
-      ]}
+      ]},
+      { t: 'miRNA Targets', h: '/mirna/', i: 'miRNA Targets|miRNA 靶标' }
     ]},
     { t: 'Knowledge & Support', i: 'Knowledge & Support|知识与支持', items: [
       { t: 'Literature', h: '/literature/', i: 'Literature|文献追踪' },
