@@ -31,6 +31,9 @@
  *     组（此前全站导航缺失，是孤岛）；它挖掘的就是 Literature 追踪的同一
  *     33,325 篇语料，放知识组形成「追踪→挖掘→RAG 问答」链。Coverage 留在
  *     Data Quality & Context（质量套件本体，不随迁）。
+ * v4.12（2026-11-17）: Literature Mining（/litmin/）从 Knowledge & Support
+ *     移入 Disease & Resistance 组末尾——它挖掘的是媒介传播/宿主关联/产量损失/抗性声明，
+ *     属病害与抗性证据层。该组条目已达 12 项，分组细化待定。
  * v4.11（2026-11-17）: Explorer（/explorer/ 病毒浏览器）从 Analysis Tools
  *     移入 Data Resources 组末尾——它本质是数据浏览入口，与 Reference/Structures 同类。
  * v4.10（2026-11-16）: Docking 增加二级菜单——Results（/docking/）与
@@ -169,7 +172,8 @@
       { t: 'Compare', h: '/compare/', i: 'Compare|覆盖比较' },
       { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库' },
       { t: 'Alerts', h: '/alerts/', i: 'Alerts|疫情上下文' },
-      { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' }
+      { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' },
+      { t: 'Literature Mining', h: '/litmin/', i: 'Literature Mining|文献挖掘' },
     ]},
     { t: 'Analysis Tools', i: 'Analysis Tools|分析工具', items: [
       { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
@@ -188,7 +192,6 @@
     ]},
     { t: 'Knowledge & Support', i: 'Knowledge & Support|知识与支持', items: [
       { t: 'Literature', h: '/literature/', i: 'Literature|文献追踪' },
-      { t: 'Literature Mining', h: '/litmin/', i: 'Literature Mining|文献挖掘' },
       { t: 'Knowledge RAG', h: '/knowledge/', i: 'Knowledge RAG|知识库问答' },
       { t: 'Coverage Matrix', h: '/coverage/', i: 'Coverage Matrix|数据覆盖' },
       { t: 'Resources', h: '/resources.html', i: 'Resources|资源' }
