@@ -229,6 +229,14 @@ def _worker():
             job['status'] = 'failed'
             job['error'] = str(e)[:600]
         job['finished'] = time.time()
+        try:
+            (JOBS / jid / 'result.json').write_text(
+                json.dumps({k: v for k, v in job.items() if k != 'steps'}, ensure_ascii=False),
+                encoding='utf-8')
+            (JOBS / jid / 'steps.json').write_text(
+                json.dumps(job.get('steps', []), ensure_ascii=False), encoding='utf-8')
+        except Exception:
+            pass
         _trim()
         _wake.set()
 
@@ -285,8 +293,41 @@ async def job_status(jid: str):
                 elapsed=round((j.get('finished') or time.time()) - j.get('started', j['created']), 1),
                 receptor=j.get('receptor'), ligand=j.get('ligand'))
 
+def _ensure_diagram(jid):
+    """后处理: 生成 2D 相互作用图(PNG, 缓存); 返回 (path, error)."""
+    d = JOBS / jid
+    if not (d / 'poses.sdf').exists() or not (d / 'receptor.pdb').exists():
+        return None, 'job 尚未完成或结果已清理'
+    out = d / 'diagram2d.png'
+    if out.exists():
+        return out, None
+    import sys
+    title = 'Top pose'
+    try:
+        rj = json.loads((d / 'result.json').read_text(encoding='utf-8'))
+        lig = (rj.get('ligand') or '').rsplit('.', 1)[0]
+        rec = (rj.get('receptor') or '').rsplit('.', 1)[0]
+        if lig or rec:
+            title = '%s - %s' % (lig or 'ligand', rec or 'receptor')
+    except Exception:
+        pass
+    cmd = [sys.executable, '/opt/docking/ds2d.py',
+           '--receptor', str(d / 'receptor.pdb'),
+           '--pose-sdf', str(d / 'poses.sdf'),
+           '--out', str(out),
+           '--title', title]
+    r = subprocess.run(cmd, capture_output=True, text=True, errors='replace', timeout=180)
+    if r.returncode != 0 or not out.exists():
+        return None, '2D 图生成失败: ' + (r.stderr or r.stdout)[-400:]
+    return out, None
+
 @app.get('/api/job/{jid}/{fname}')
 async def job_file(jid: str, fname: str):
+    if fname == 'diagram2d':
+        out, err = _ensure_diagram(jid)
+        if err:
+            return JSONResponse({'error': err}, status_code=404 if '尚未完成' in err else 500)
+        return FileResponse(str(out), media_type='image/png', filename='diagram2d.png')
     allowed = {'poses.sdf', 'receptor.pdb', 'vina.log', 'ligand.sdf', 'poses.pdbqt'}
     if fname not in allowed:
         return JSONResponse({'error': 'not allowed'}, status_code=403)
@@ -300,4 +341,26 @@ async def health():
     return dict(ok=True, vina=Path(VINA).exists(), jobs=len(_jobs),
                 queued=len(_pending), time=_now())
 
+def _load_history():
+    """服务重启后恢复磁盘上仍保留的任务(结果可继续下载/后处理)."""
+    if not JOBS.exists():
+        return
+    for d in sorted(JOBS.iterdir()):
+        if not d.is_dir():
+            continue
+        rj = d / 'result.json'
+        if not rj.exists():
+            continue
+        try:
+            j = json.loads(rj.read_text(encoding='utf-8'))
+            sj = d / 'steps.json'
+            j['steps'] = json.loads(sj.read_text(encoding='utf-8')) if sj.exists() else []
+            j.setdefault('id', d.name)
+            if j.get('status') not in ('done', 'failed', 'cancelled'):
+                j['status'] = 'done'
+            _jobs[d.name] = j
+        except Exception:
+            continue
+
+_load_history()
 threading.Thread(target=_worker, daemon=True).start()
