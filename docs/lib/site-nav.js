@@ -180,10 +180,7 @@
     ]},
     { t: 'Analysis Tools', i: 'Analysis Tools|分析工具', items: [
       { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
-      { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接', sub: [
-        { t: 'Overview', h: '/docking/', i: 'Overview|工具概览' },
-        { t: 'Online Docking', h: '/docking/run/', i: 'Online Docking|在线对接' }
-      ]},
+      { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接' },
       { t: 'Workflow', h: '/workflow/', i: 'Workflow|分析流程' },
       { t: 'ORF & Protein Annotation', h: '/orfann/', i: 'ORF & Protein Annotation|ORF 与蛋白注释', sub: [
         { t: 'Annotate a genome', h: '/orfann/', i: 'Annotate a genome|注释序列' },
