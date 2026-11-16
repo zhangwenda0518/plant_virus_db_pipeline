@@ -31,6 +31,9 @@
  *     组（此前全站导航缺失，是孤岛）；它挖掘的就是 Literature 追踪的同一
  *     33,325 篇语料，放知识组形成「追踪→挖掘→RAG 问答」链。Coverage 留在
  *     Data Quality & Context（质量套件本体，不随迁）。
+ * v4.14（2026-11-17）: miRNA 靶标浏览整合进免疫基因浏览器——/mirna/ 四标签浏览器
+ *     以 iframe 内嵌至 gene_browser.html#mirna（embed=1 隐藏页头）；miRNA Targets
+ *     从 Analysis Tools 移除，Genes & sRNAs 二级新增「miRNA Targets Browser」。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
  *     Diseases+Symptom Photos 合并为「病害与症状」(二级: 病毒病害/症状照片);
  *     Alerts 扩为「检疫与疫情」(二级: 疫情上下文/QPD 对照); miRNA Targets 与
@@ -162,7 +165,8 @@
       { t: 'Antiviral Chemistry', h: '/chem/', i: 'Antiviral Chemistry|抗病毒化合物' },
       { t: 'Genes & sRNAs', h: '/genes/', i: 'Genes & sRNAs|抗性基因', sub: [
         { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
-        { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' }
+        { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' },
+        { t: 'miRNA Targets Browser', h: '/genes/gene_browser.html#mirna', i: 'miRNA Targets Browser|miRNA 靶标浏览' }
       ]},
 /* 暂不显示(2026-11-17):       { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
         { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
@@ -193,7 +197,6 @@
         { t: 'Prediction Workspace', h: '/pamirdb/', i: 'Prediction Workspace|预测工作台' },
         { t: 'miRNA–Protein Network', h: '/pamirdb/network.html', i: 'miRNA–Protein Network|miRNA-蛋白互作网络' }
       ]},
-      { t: 'miRNA Targets', h: '/mirna/', i: 'miRNA Targets|miRNA 靶标' }
     ]},
     { t: 'Knowledge & Support', i: 'Knowledge & Support|知识与支持', items: [
       { t: 'Literature', h: '/literature/', i: 'Literature|文献追踪' },

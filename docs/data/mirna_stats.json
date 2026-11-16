@@ -1,0 +1,171 @@
+{
+ "generated": "2026-11-16T17:51:13+00:00",
+ "sources": {
+  "predictions": "12.pamirdb/data/predictions_v7_annotated.json (PAmiRDB v7, custom SW-DP + local heuristic recheck)",
+  "mirna_library": "12.pamirdb/data/mirna/plant_mirnas_full.json",
+  "targets": "docs/data/target_index.json (PVDB-T)",
+  "antiviral_sirnas": "33.mirna_targets/data/cmv_esirna_gkaf136.json (NAR gkaf136, CMV esiRNAs)",
+  "sirna_virus": "37.sirna_antiviral/out/sirna_virus_index.json (literature edges + PVsiRNAdb reads + sRNA pathway)"
+ },
+ "stats": {
+  "mirnas": 26464,
+  "viruses": 4423,
+  "edges": 218466,
+  "core_edges": 14314,
+  "quality_tiers": {
+   "medium": 138856,
+   "low": 65296,
+   "core": 14314
+  },
+  "core_definition": {
+   "consensus_level": "MEDIUM",
+   "seed_perfect_wc": 7,
+   "miranda_mismatches_max": 1,
+   "best_identity_min": 80.0,
+   "best_energy_max": -25.0,
+   "miranda_gaps_max": 4,
+   "query_cover_min": 90.0
+  },
+  "by_consensus": {
+   "MEDIUM": 153170,
+   "LOW+": 65296
+  },
+  "by_status": {
+   "within_cds": 100895,
+   "intergenic": 31646,
+   "overlap_cds": 1345,
+   "within_ncr": 1663,
+   "overlap_ncr": 127,
+   "no_annotation": 82790
+  },
+  "linked_pvdb_targets": 384,
+  "pvdb_unlinked": 218082,
+  "host_species": 136,
+  "host_unresolved_ids": 15,
+  "by_family_top10": [
+   {
+    "name": "geminiviridae",
+    "n": 75938
+   },
+   {
+    "name": "unknown",
+    "n": 26645
+   },
+   {
+    "name": "potyviridae",
+    "n": 16502
+   },
+   {
+    "name": "bromoviridae",
+    "n": 13834
+   },
+   {
+    "name": "secoviridae",
+    "n": 13704
+   },
+   {
+    "name": "solemoviridae",
+    "n": 8332
+   },
+   {
+    "name": "rhabdoviridae",
+    "n": 6847
+   },
+   {
+    "name": "tospoviridae",
+    "n": 6189
+   },
+   {
+    "name": "betaflexiviridae",
+    "n": 6051
+   },
+   {
+    "name": "tolecusatellitidae",
+    "n": 5654
+   }
+  ],
+  "linked_by_kind": {
+   "polymerase": 274,
+   "coat protein": 106,
+   "movement": 4
+  }
+ },
+ "core_stats": {
+  "mirnas": 7324,
+  "viruses": 2754,
+  "edges": 14314,
+  "full_edges": 218466,
+  "core_edges": 14314,
+  "quality_tiers": {
+   "medium": 138856,
+   "low": 65296,
+   "core": 14314
+  },
+  "core_definition": {
+   "consensus_level": "MEDIUM",
+   "seed_perfect_wc": 7,
+   "miranda_mismatches_max": 1,
+   "best_identity_min": 80.0,
+   "best_energy_max": -25.0,
+   "miranda_gaps_max": 4,
+   "query_cover_min": 90.0
+  },
+  "by_consensus": {
+   "MEDIUM": 14314
+  },
+  "by_status": {
+   "within_cds": 6764,
+   "intergenic": 1791,
+   "within_ncr": 49,
+   "overlap_cds": 103,
+   "no_annotation": 5604,
+   "overlap_ncr": 3
+  },
+  "linked_pvdb_targets": 25,
+  "pvdb_unlinked": 14289,
+  "host_species": 127,
+  "by_family_top10": [
+   {
+    "name": "geminiviridae",
+    "n": 3916
+   },
+   {
+    "name": "unknown",
+    "n": 1762
+   },
+   {
+    "name": "potyviridae",
+    "n": 1625
+   },
+   {
+    "name": "secoviridae",
+    "n": 1051
+   },
+   {
+    "name": "bromoviridae",
+    "n": 916
+   },
+   {
+    "name": "tospoviridae",
+    "n": 710
+   },
+   {
+    "name": "rhabdoviridae",
+    "n": 660
+   },
+   {
+    "name": "solemoviridae",
+    "n": 567
+   },
+   {
+    "name": "betaflexiviridae",
+    "n": 486
+   },
+   {
+    "name": "closteroviridae",
+    "n": 383
+   }
+  ],
+  "linked_by_kind": {}
+ }
+}

@@ -101,24 +101,27 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 </style>
 </head>
 <body>
-<div class="top"><div class="wrap">
+<div class="top" id="pageTop"><div class="wrap">
   <div><h1>miRNA Targets <span style="font-weight:400;opacity:.78">· miRNA 靶标</span></h1>
-  <p>Host miRNA → viral genome/transcript predicted targets from PAmiRDB three-algorithm consensus. · 宿主 miRNA 靶向病毒基因组/转录本的预测层（PAmiRDB 三算法共识）。</p></div>
+  <p>Host miRNA → viral genome/transcript predicted targets from PAmiRDB (custom Smith-Waterman engine + heuristic recheck). · 宿主 miRNA 靶向病毒基因组/转录本的预测层（PAmiRDB 自研 SW-DP 引擎 + 启发式复核，非多工具共识）。</p></div>
   <a class="back" href="/">← Platform home</a>
 </div></div>
 
 <main>
   <div class="intro" id="intro">
-    <div><b>Layer positioning · 层定位：</b>this layer lists <b>predicted</b> host miRNA binding sites on plant-virus genomes/transcripts. Each edge is a consensus call from three algorithms — <b>miRanda + psRNATarget + RNAhybrid</b> (PAmiRDB). <b>Prediction ≠ experimental validation</b>: no reporter assay, degradome or 5′-RACE evidence is implied. · 本层为宿主 miRNA 对植物病毒基因组/转录本的<b>预测</b>结合位点；每条边由 miRanda + psRNATarget + RNAhybrid 三算法共识（PAmiRDB）给出，<b>预测不等于实验验证</b>（不含报告基因、降解组或 5′-RACE 证据）。</div>
+    <div><b>Layer positioning · 层定位：</b>this layer lists <b>predicted</b> host miRNA binding sites on plant-virus genomes/transcripts. Each edge is scored by a <b>custom Smith-Waterman DP alignment engine with a local heuristic recheck</b> (PAmiRDB); <code>num_algorithms</code>/<code>consensus_level</code> are legacy field names for engine-score tiers. <b>Prediction ≠ experimental validation</b>: no reporter assay, degradome or 5′-RACE evidence is implied. · 本层为宿主 miRNA 对植物病毒基因组/转录本的<b>预测</b>结合位点；每条边由自研 Smith-Waterman DP 引擎 + 本地启发式复核评分（PAmiRDB）；num_algorithms/consensus_level 为引擎评分档位的遗留字段名，<b>预测不等于实验验证</b>（不含报告基因、降解组或 5′-RACE 证据）。</div>
+    <div class="zh"><b>Core view · 核心视图：</b>the page defaults to the <b>core high-confidence layer</b> (14,314 of 218,466 edges: MEDIUM, 7/7 WC seed, ≤1 mismatch, identity ≥80%, MFE ≤−25, gaps ≤4, cover ≥90). The full set is available through <code>/api/v1/mirna/edges</code>. · 页面默认展示核心高置信层（14,314 / 218,466 条）；全量通过 API 获取。</div>
     <div class="zh"><b>PVDB-T attachment · PVDB-T 挂接：</b>the <span class="pill pv">PVDB-T</span> badge is a <b>name-based inference</b> linking the predicted target gene to the target atlas; it is <b>not</b> experimental evidence. · PVDB-T 徽标是按基因名称推断挂接到靶标图谱，<b>不是实验证据</b>。</div>
     <div class="legend"><b>Consensus legend · 共识分级：</b>
       <span class="pill g">HIGH</span><span class="pill a">MEDIUM</span><span class="pill n">LOW</span>
-      — <code>consensus_level</code> summarises how many of the three algorithms support the pair (<code>num_algorithms</code>); <code>best_energy</code> is the minimum hybridisation free energy (kcal/mol, more negative = stronger); <code>seed_perfect</code> marks a canonical seed match. · 三级共识来自三算法支持数；能量越低结合越强；seed_perfect 表示经典 seed 配对。</div>
+      — <code>consensus_level</code> is an engine-score tier (legacy field names <code>num_algorithms</code>); <code>best_energy</code> is an MFE approximation (environment-dependent, see 12.pamirdb README); <code>seed_perfect</code> marks a canonical seed match. · consensus_level 为引擎评分档位（遗留字段名）；best_energy 为 MFE 近似值（依赖运行环境）；seed_perfect 表示经典 seed 配对。</div>
   </div>
 
   <div class="tabs" role="tablist">
     <button class="tabbtn on" id="tabbtn-targets" data-tab="targets" role="tab" aria-selected="true">Targets · 靶标</button>
     <button class="tabbtn" id="tabbtn-chain" data-tab="chain" role="tab" aria-selected="false">Host chain · 宿主链</button>
+    <button class="tabbtn" id="tabbtn-antiviral" data-tab="antiviral" role="tab" aria-selected="false">Antiviral sRNA · 抗病毒 siRNA</button>
+    <button class="tabbtn" id="tabbtn-sirna" data-tab="sirna" role="tab" aria-selected="false">siRNA×virus · 文献关联</button>
   </div>
 
   <section id="tab-targets" role="tabpanel">
@@ -176,6 +179,73 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
     <h3 class="sec">Gene distribution · 基因分布 Top 30</h3>
     <div class="bars" id="bars"><div class="empty">No gene distribution available.</div></div>
   </section>
+
+  <section id="tab-antiviral" role="tabpanel" hidden>
+    <div class="intro">
+      <div><b>Worked example · 示例分析：</b>46 experimentally screened CMV-derived <b>esiRNAs</b> from Knoblich et al., <i>Nucleic Acids Research</i> 53(5):gkaf136 (2025), Tables 1–2 (<a href="https://doi.org/10.1093/nar/gkaf136" target="_blank" rel="noopener">DOI</a>). These are <b>virus-derived siRNAs</b>, not host miRNAs — they are curated as a separate antiviral-sRNA layer, not merged into the plant miRNA library. · 本页用该论文的 46 条 CMV 来源 <b>esiRNA</b> 作为分析示例；它们是<b>病毒来源 siRNA</b>，不是宿主 miRNA，因此单独收录，不混入植物 miRNA 库。</div>
+      <div class="zh"><b>Library check · 本地库比对：</b>all 46 guide/passenger strands were searched against 80,783 plant miRNAs (29,057 unique sequences); <b>exact matches: 0</b>. Coordinates were re-derived and validated against CMV Fny RNA2/RNA3 (NC_002035.1 / NC_001440.1); reference windows carry a constant −1-nt offset vs the paper's numbering, and passenger strands are shifted +2 nt (2-nt 3′ overhang). · 46 条向导链/过客链已比对本地 80,783 条植物 miRNA（29,057 条唯一序列），<b>精确匹配 0 条</b>；坐标已在 CMV Fny RNA2/RNA3 上复核。</div>
+    </div>
+    <div class="kpis" id="akpis"></div>
+    <div class="toolbar">
+      <input id="aq" type="search" placeholder="Search siRNA / guide / passenger…">
+      <select id="aago" disabled><option value="">All AGO</option></select>
+      <select id="arna" disabled><option value="">All RNA</option></select>
+      <select id="acand" disabled><option value="">All records</option></select>
+      <button class="reset" id="areset" type="button">Reset</button>
+    </div>
+    <p class="note" id="anote">Loading antiviral-sRNA example…</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>siRNA</th>
+          <th>RNA / position</th>
+          <th>Guide (5′→3′)</th>
+          <th>Passenger (5′→3′)</th>
+          <th>AGO</th>
+          <th>Cleavage</th>
+          <th>Symptom-free</th>
+          <th>edsRNA</th>
+          <th>Library · 本地库</th>
+        </tr></thead>
+        <tbody id="arows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager"><span id="apinfo"></span><span><button id="aprev" type="button">Prev</button> <button id="anext" type="button">Next</button></span></div>
+  </section>
+
+  <section id="tab-sirna" role="tabpanel" hidden>
+    <div class="intro">
+      <div><b>Association layer · 关联层：</b>this tab connects <b>siRNA / RNA-silencing evidence</b> to <b>plant virus species</b>, from three sources: literature edges mined from Europe PMC + the local corpus (title/abstract, with a verbatim sentence), <b>PVsiRNAdb</b> sequenced vsiRNA reads, and DCL/AGO/RDR/HEN1/SGS3 pathway-gene mentions. The <b>usable</b> count is not the recall count — only edges whose quoted sentence names the virus <i>and</i> carries an RNAi/silencing term, at experimental/mechanistic/profiling tier and high confidence, are quotable on their own. · 本页把 <b>siRNA / RNA 沉默证据</b>与<b>植物病毒物种</b>关联起来：文献边（Europe PMC + 本地语料，逐句取证）、PVsiRNAdb 实测 vsiRNA reads、sRNA 通路基因提及。<b>可用数不等于召回数</b>——只有引句同时出现病毒名与 RNAi/沉默术语、且处于实验/机制/谱型层级的边才可单独引用。</div>
+      <div class="zh"><b>Not miRNA · 与 miRNA 层的区别：</b>these are virus-derived or exogenously supplied siRNAs and their viral suppressors — <b>not</b> host miRNAs and <b>not</b> PAmiRDB target predictions. They are kept as a separate layer so the two kinds of evidence are never mixed. · 这些是病毒来源或外源供给的 siRNA 及病毒沉默抑制子，<b>不是</b>宿主 miRNA、<b>不是</b> PAmiRDB 预测边；单独成层，避免两类证据混用。</div>
+    </div>
+    <div class="kpis" id="skpis"></div>
+    <div class="bars" id="sladder" style="margin-bottom:12px"></div>
+    <div class="toolbar">
+      <input id="sq" type="search" placeholder="Search virus / family / genus / host / gene…">
+      <select id="squal"><option value="core">Core set only · 仅可引用</option><option value="">All viruses · 全部病毒</option></select>
+      <select id="saxis"><option value="">All axes · 全部轴</option></select>
+      <select id="sdual"><option value="">All viruses · 全部</option><option value="1">Dual evidence · 仅双证据</option></select>
+      <button class="reset" id="sreset" type="button">Reset</button>
+    </div>
+    <p class="note" id="snote">Loading siRNA–virus associations…</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Virus</th>
+          <th>Family</th>
+          <th>Usable / edges</th>
+          <th>Papers</th>
+          <th>Tier mix · 层级</th>
+          <th>Evidence axes · 证据轴</th>
+          <th>Hosts</th>
+          <th>vsiRNA reads</th>
+          <th>sRNA genes</th>
+        </tr></thead>
+        <tbody id="srows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager"><span id="spinfo"></span><span><button id="sprev" type="button">Prev</button> <button id="snext" type="button">Next</button></span></div>
+  </section>
 </main>
 
 <div class="drawer" id="drawer"><div class="panel" id="panel"></div></div>
@@ -183,19 +253,19 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 
 <script>
 const PAGE = 50;
-const SRC_TARGET = '/data/mirna_target_index.json';
-const SRC_CHAIN = '/data/mirna_host_chain.json';
-const REPO_TARGET = 'docs/data/mirna_target_index.json';
-const REPO_CHAIN = 'docs/data/mirna_host_chain.json';
+const SRC_TARGET = '/data/mirna_target_index_core.json';
+const SRC_CHAIN = '/data/mirna_host_chain_core.json';
+const REPO_TARGET = 'docs/data/mirna_target_index_core.json';
+const REPO_CHAIN = 'docs/data/mirna_host_chain_core.json';
 const EMPTY_HINT = 'layer building, check 33.mirna_targets';
 
-let TARGET = null, CHAIN = null, TERR = '', CERR = '';
+let TARGET = null, CHAIN = null, ANTIVIRAL = null, SIRNA = null, TERR = '', CERR = '';
 let MIRNAS = [], EDGES = [], MIR_BY_ID = new Map(), EDGE_BY_ID = new Map();
 let PAIRS = [], LOOP_KEYS = new Set(), LOOP_LIST = [];
 let TSTATS = {}, CSTATS = {};
-let VIEW = [], CVIEW = [];
-let page = 1, cpage = 1, TAB = 'targets';
-let OPEN_EDGE = null, LAST_HASH = '';
+let VIEW = [], CVIEW = [], AVIEW = [], SVIEW = [];
+let page = 1, cpage = 1, apage = 1, spage = 1, TAB = 'targets';
+let OPEN_EDGE = null, LAST_HASH = '', OPEN_VIRUS = null;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -255,14 +325,11 @@ function renderKpis(){
     $('#kpis').innerHTML = '';
     return;
   }
-  const edges = num(s.edges) || 0;
-  const medium = num((s.by_consensus || {}).MEDIUM) || 0;
-  const pct = edges ? (medium / edges * 100).toFixed(1) + '%' : '—';
   const items = [
     ['miRNAs · miRNA 数', fmt(s.mirnas)],
     ['Viruses · 病毒数', fmt(s.viruses)],
-    ['Predicted edges · 预测边数', fmt(s.edges)],
-    ['MEDIUM share · MEDIUM 占比', pct, `${fmt(medium)} of ${fmt(edges)} edges`],
+    ['Core edges · 核心层', fmt(s.edges)],
+    ['Full predictions · 全量', fmt(s.full_edges)],
     ['Linked PVDB-T · 挂接靶标', fmt(s.linked_pvdb_targets)],
     ['Host species · 宿主物种', fmt(s.host_species)]
   ];
@@ -416,15 +483,16 @@ function noteTargets(){
     return;
   }
   const s = TSTATS;
-  const bc = s.by_consensus || {};
   const topFam = (s.by_family_top10 || []).slice(0, 3)
     .map(x => `${esc(x.name)} (${fmt(x.n)})`).join(' · ');
   $('#note').innerHTML =
-    `<b>${fmt(s.edges)}</b> predicted miRNA–virus edges · <b>${fmt(s.mirnas)}</b> miRNAs · ` +
-    `<b>${fmt(s.viruses)}</b> viruses · consensus: ` +
-    `HIGH ${fmt(bc.HIGH)}, MEDIUM ${fmt(bc.MEDIUM)}, LOW ${fmt(bc.LOW != null ? bc.LOW : bc['LOW+'])}` +
-    (topFam ? ` · top families: ${topFam}` : '') +
-    `. Data source: <code>${esc(SRC_TARGET)}</code>. ` +
+    `<b>Core high-confidence view · 核心高置信层：</b><b>${fmt(s.edges)}</b> of ` +
+    `<b>${fmt(s.full_edges)}</b> predictions · <b>${fmt(s.mirnas)}</b> miRNAs · ` +
+    `<b>${fmt(s.viruses)}</b> viruses. ` +
+    (topFam ? `Top families: ${topFam}. ` : '') +
+    `Core filter: MEDIUM, 7/7 WC seed, ≤1 mismatch, identity ≥80%, MFE ≤−25, gaps ≤4, cover ≥90. ` +
+    `Full ${fmt(s.full_edges)}-edge set: <a href="/api/v1/mirna/edges?tier=all&page_size=50" target="_blank" rel="noopener">/api/v1/mirna/edges?tier=all</a>. ` +
+    `Data source: <code>${esc(SRC_TARGET)}</code>. ` +
     `All edges are <b>algorithmic predictions</b>; PVDB-T badges are name-inferred, not experimental evidence. · 全部为算法预测，PVDB-T 挂接为名称推断。`;
 }
 
@@ -454,7 +522,7 @@ function openEdge(id, fromHash){
   $('#panel').innerHTML = `<button class="close" type="button" aria-label="Close" onclick="closeEdge()">×</button>
     <h2>${esc(m.name || e.mirna_id || e.edge_id)}</h2>
     <div class="sub2"><b>${esc(e.edge_id)}</b> · ${esc(e.virus_name || '—')}${e.virus_acc ? ' (' + esc(e.virus_acc) + ')' : ''}${e.virus_family ? ' · ' + esc(e.virus_family) : ''}</div>
-    <div class="caveat">Prediction, not experimental validation. The edge is a three-algorithm consensus call; the PVDB-T link is name-based inference. · 预测结果，非实验验证；PVDB-T 为名称推断挂接。</div>
+    <div class="caveat">Prediction, not experimental validation. The edge is a computational prediction (custom SW-DP engine + heuristic recheck); the PVDB-T link is name-based inference. · 预测结果（自研引擎 + 启发式复核，非多工具共识）；PVDB-T 为名称推断挂接。</div>
     <div class="props">
       ${prop('Consensus · 共识', cons)}
       ${prop('Algorithms · 算法数', num(e.num_algorithms) != null ? num(e.num_algorithms) + '/3' : '—')}
@@ -487,7 +555,7 @@ function openEdge(id, fromHash){
     <h3 class="sec">Consensus & evidence · 共识与证据</h3>
     <div class="note-box">
       <b>Consensus · 共识：</b><span class="pill ${ccls}">${esc(cons)}</span>
-      ${num(e.num_algorithms) != null ? ` supported by <b>${num(e.num_algorithms)} of 3</b> algorithms (miRanda, psRNATarget, RNAhybrid).` : ' summarises the three-algorithm agreement.'}<br>
+      ${num(e.num_algorithms) != null ? ` engine-score tier <b>${num(e.num_algorithms)}/3</b> (legacy field name).` : ' is an engine-score tier (legacy field name).'}<br>
       <b>Energy · 能量：</b>${energyText(e.best_energy)} — the lowest predicted hybridisation free energy; more negative suggests a stronger duplex, but this is still in silico.<br>
       <b>Seed · 种子区：</b>${seedPerfect(e) ? 'canonical seed match (<code>seed_perfect=true</code>)' : 'no perfect seed match'}${e.seed_quality_score != null ? `; seed quality score ${esc(e.seed_quality_score)}` : ''}.<br>
       <b>PVDB-T：</b>${pv} — attached by gene-name inference to the target atlas; <b>not</b> experimental evidence. · 按基因名称推断挂接，非实验证据。
@@ -511,8 +579,8 @@ function openEdge(id, fromHash){
 function closeEdge(){
   $('#drawer').classList.remove('on');
   OPEN_EDGE = null;
-  if (location.hash.indexOf('#edge=') === 0){
-    hashSet(TAB === 'chain' ? '#tab=chain' : '#tab=targets');
+  if (location.hash.indexOf('#edge=') === 0 || location.hash.indexOf('#tab=antiviral&sirna=') === 0){
+    hashSet(TAB === 'chain' ? '#tab=chain' : TAB === 'antiviral' ? '#tab=antiviral' : '#tab=targets');
   }
 }
 
@@ -680,32 +748,399 @@ function noteChain(){
   }
   const s = CSTATS;
   $('#cnote').innerHTML =
+    `<b>Core high-confidence chain · 核心高置信宿主链：</b>` +
     `<b>${fmt(s.host_species)}</b> host species · <b>${fmt(s.host_virus_pairs)}</b> host–virus pairs · ` +
     `<b>${fmt(s.edges)}</b> edges (<b>${fmt(s.strong_edges)}</b> strong) · <b>${fmt(s.loops)}</b> self-loops. ` +
-    `Data source: <code>${esc(SRC_CHAIN)}</code>. Aggregated from the same PAmiRDB predictions; a host–virus pair is not a validated interaction. · 由同一批 PAmiRDB 预测聚合，宿主-病毒对不等于已验证互作。`;
+    `Data source: <code>${esc(SRC_CHAIN)}</code>; the full 218,466-edge chain is <code>/data/mirna_host_chain.json</code>. ` +
+    `Aggregated from PAmiRDB predictions; a host–virus pair is not a validated interaction. · 由核心层 PAmiRDB 预测聚合，宿主-病毒对不等于已验证互作。`;
+}
+
+/* ---------- antiviral sRNA example (NAR gkaf136) ---------- */
+function antiviralRecords(){
+  return (ANTIVIRAL && Array.isArray(ANTIVIRAL.records)) ? ANTIVIRAL.records : [];
+}
+
+function antiviralStats(){
+  return (ANTIVIRAL && ANTIVIRAL.stats) ? ANTIVIRAL.stats : {};
+}
+
+function renderAntiviralKpis(){
+  const s = antiviralStats();
+  const lib = s.library || {};
+  const items = [
+    ['esiRNA records · 记录', fmt(s.records)],
+    ['Candidates · 候选', fmt(s.candidates)],
+    ['edsRNA components · 组件', fmt(s.edsrna_components)],
+    ['Exact library matches · 本地库精确匹配', fmt(lib.exact_matches)],
+    ['Nearest Hamming · 最近错配', lib.nearest_mismatches_min != null
+      ? `${fmt(lib.nearest_mismatches_min)}–${fmt(lib.nearest_mismatches_max)}` : '—']
+  ];
+  $('#akpis').innerHTML = items.map(([k, v]) =>
+    `<div class="kpi"><b>${v}</b><span>${esc(k)}</span></div>`).join('');
+}
+
+function noteAntiviral(){
+  if (!ANTIVIRAL){
+    $('#anote').innerHTML = `<span class="warn">Data missing · 数据缺失</span> — rebuild with ` +
+      `<code>python -I 33.mirna_targets/ingest_cmv_esirna.py</code>.`;
+    return;
+  }
+  const s = antiviralStats();
+  const lib = s.library || {};
+  const cv = s.coordinate_validation || {};
+  $('#anote').innerHTML =
+    `<b>${fmt(s.records)}</b> CMV-derived esiRNAs (RNA2 ${fmt(s.rna2)} · RNA3 ${fmt(s.rna3)}; ` +
+    `AGO1 ${fmt((s.by_ago || {}).AGO1)} · AGO2 ${fmt((s.by_ago || {}).AGO2)}). ` +
+    `Local library: <b>${fmt(lib.library_size)}</b> plant miRNAs / ${fmt(lib.unique_sequences)} unique — ` +
+    `<b>${fmt(lib.exact_matches)} exact matches</b>. ` +
+    `Coordinates: ${fmt(cv.guide_ok)}/${fmt(cv.checked)} guide and ${fmt(cv.passenger_ok)}/${fmt(cv.checked)} passenger ` +
+    `strands validated (${cv.reference_offset_nt >= 0 ? '+' : ''}${fmt(cv.reference_offset_nt)} nt reference offset; ` +
+    `passenger +${fmt(cv.passenger_shift_nt)} nt). ` +
+    `Source: <a href="https://doi.org/10.1093/nar/gkaf136" target="_blank" rel="noopener">NAR 2025; gkaf136</a>, Tables 1–2. · ` +
+    `这些是病毒来源 esiRNA，不是宿主 miRNA；本地库无精确匹配。`;
+}
+
+function fillAntiviralFilters(){
+  const rows = antiviralRecords();
+  const agos = [...new Set(rows.map(r => r.ago).filter(Boolean))].sort();
+  const rnas = [...new Set(rows.map(r => r.viral_rna).filter(Boolean))].sort();
+  fillSelect('#aago', 'All AGO', agos, null, $('#aago').value);
+  fillSelect('#arna', 'All RNA', rnas, null, $('#arna').value);
+  const el = $('#acand');
+  const nCand = rows.filter(r => r.candidate).length;
+  const nEds = rows.filter(r => r.in_edsrna).length;
+  el.innerHTML = `<option value="">All records (${rows.length})</option>` +
+    `<option value="candidate">Candidates (${nCand})</option>` +
+    `<option value="noncandidate">Non-candidates (${rows.length - nCand})</option>` +
+    `<option value="edsrna">edsRNA components (${nEds})</option>`;
+  el.disabled = !rows.length;
+}
+
+function sirnaLibraryCell(r){
+  const g = (r.library || {}).guide || {};
+  const p = (r.library || {}).passenger || {};
+  const exact = (g.exact_forward || 0) + (g.exact_reverse_complement || 0) +
+    (g.exact_window_forward || 0) + (g.exact_window_reverse_complement || 0) +
+    (p.exact_forward || 0) + (p.exact_reverse_complement || 0) +
+    (p.exact_window_forward || 0) + (p.exact_window_reverse_complement || 0);
+  const best = Math.min(g.nearest_mismatches ?? 99, p.nearest_mismatches ?? 99);
+  return exact
+    ? `<span class="pill r">${fmt(exact)} exact</span>`
+    : `<span class="muted">0 exact</span><div class="sub">nearest Δ${fmt(best)}</div>`;
+}
+
+function rowAntiviral(r){
+  return `<tr data-sirna="${esc(r.sirna_id)}" tabindex="0">
+    <td class="name">${esc(r.sirna_id)}${r.in_edsrna ? ' <span class="pill g">edsRNA</span>' : ''}</td>
+    <td>${esc(r.viral_rna)} <span class="muted">· ${fmt(r.position)}</span>
+      <div class="sub">${esc(r.reference_acc || '')}${r.reference_window ? ` ${fmt(r.reference_window[0])}–${fmt(r.reference_window[1])}` : ''}</div></td>
+    <td class="id">${esc(r.guide_rna)}</td>
+    <td class="id">${esc(r.passenger_rna)}</td>
+    <td>${esc(r.ago)}</td>
+    <td class="num">${r.cleavage_pct == null ? '—' : fmt(r.cleavage_pct) + '%'}</td>
+    <td class="num">${r.symptom_free_pct == null ? '<span class="muted">ND</span>' : fmt(r.symptom_free_pct) + '%'}</td>
+    <td>${r.in_edsrna ? '<span class="pill g">yes</span>' : '<span class="muted">—</span>'}</td>
+    <td class="wrapcell">${sirnaLibraryCell(r)}</td></tr>`;
+}
+
+function applyAntiviral(){
+  const q = low($('#aq').value.trim());
+  const ago = $('#aago').value;
+  const rna = $('#arna').value;
+  const cand = $('#acand').value;
+  AVIEW = antiviralRecords().filter(r => {
+    if (ago && r.ago !== ago) return false;
+    if (rna && r.viral_rna !== rna) return false;
+    if (cand === 'candidate' && !r.candidate) return false;
+    if (cand === 'noncandidate' && r.candidate) return false;
+    if (cand === 'edsrna' && !r.in_edsrna) return false;
+    if (q && ![r.sirna_id, r.guide_rna, r.passenger_rna, r.guide, r.passenger,
+      r.ago, r.viral_rna].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  apage = 1;
+  renderAntiviral();
+}
+
+function renderAntiviral(){
+  if (!ANTIVIRAL){
+    $('#arows').innerHTML = `<tr><td colspan="9" class="empty">The antiviral-sRNA example is not built yet.<br>
+      Run <code>python -I 33.mirna_targets/ingest_cmv_esirna.py</code>.</td></tr>`;
+    $('#apinfo').textContent = '';
+    $('#aprev').disabled = true; $('#anext').disabled = true;
+    return;
+  }
+  const start = (apage - 1) * PAGE;
+  const slice = AVIEW.slice(start, start + PAGE);
+  $('#arows').innerHTML = slice.length ? slice.map(rowAntiviral).join('') :
+    `<tr><td colspan="9" class="empty">No record matches the current filter. · 当前筛选无匹配记录。</td></tr>`;
+  const pages = Math.max(1, Math.ceil(AVIEW.length / PAGE));
+  $('#apinfo').textContent = AVIEW.length
+    ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, AVIEW.length))} of ${fmt(AVIEW.length)} · page ${apage}/${pages}`
+    : '0 of 0 · page 1/1';
+  $('#aprev').disabled = apage <= 1;
+  $('#anext').disabled = apage >= pages;
+}
+
+function openSirna(id){
+  const r = antiviralRecords().find(x => x.sirna_id === id);
+  if (!r){ toast('siRNA not found · 记录不存在: ' + id); return false; }
+  switchTab('antiviral');
+  const src = (ANTIVIRAL && ANTIVIRAL.source) || {};
+  const g = (r.library || {}).guide || {};
+  const p = (r.library || {}).passenger || {};
+  const near = [...(g.nearest_examples || []), ...(p.nearest_examples || [])].slice(0, 4);
+  const offset = r.reference_offset_nt;
+  $('#panel').innerHTML = `<button class="close" type="button" aria-label="Close" onclick="closeEdge()">×</button>
+    <h2>${esc(r.sirna_id)} · CMV ${esc(r.viral_rna)}</h2>
+    <div class="sub2">${esc(src.journal || 'NAR 2025')} · Tables 1–2 · <a href="https://doi.org/10.1093/nar/gkaf136" target="_blank" rel="noopener">DOI</a></div>
+    <div class="caveat">Experimental esiRNA from the paper. This is a virus-derived siRNA, not a host miRNA, and it is not a PAmiRDB target prediction. · 论文中的实验 esiRNA，属于病毒来源 siRNA，不是宿主 miRNA，也不是 PAmiRDB 预测边。</div>
+    <div class="props">
+      ${prop('Viral RNA · 病毒 RNA', r.viral_rna)}
+      ${prop('Paper position · 论文坐标', r.position)}
+      ${prop('Reference window · 参考区间', r.reference_window
+        ? `${r.reference_acc}:${r.reference_window[0]}–${r.reference_window[1]} (${offset >= 0 ? '+' : ''}${offset} nt vs paper)` : '—')}
+      ${prop('AGO arm · AGO 链', r.ago)}
+      ${prop('Cleavage · 切割率', r.cleavage_pct == null ? '—' : r.cleavage_pct + '%')}
+      ${prop('Symptom-free · 无症状率', r.symptom_free_pct == null ? 'ND' : r.symptom_free_pct + '%')}
+      ${prop('Candidate · 候选', r.candidate ? 'yes' : 'no')}
+      ${prop('edsRNA component · 组件', r.in_edsrna ? 'yes' : 'no')}
+      ${prop('22-nt variant · 22-nt 版本', r.twenty_two_nt_variant ? 'constructed' : '—')}
+    </div>
+    <h3 class="sec">Guide & passenger · 向导链/过客链</h3>
+    <div class="seq">guide 5′→3′: ${esc(r.guide_rna)}<br>passenger 5′→3′: ${esc(r.passenger_rna)}</div>
+    <h3 class="sec">Target window · 靶位点</h3>
+    <div class="seq">${esc(r.target_window_seq || '')}<br>
+      <span class="muted">positive strand · ${esc(r.reference_acc)} ${r.reference_window ? `${r.reference_window[0]}–${r.reference_window[1]}` : ''}</span></div>
+    <h3 class="sec">Library check · 本地 miRNA 库比对</h3>
+    <div class="note-box">
+      Exact matches (full-length + 21-nt windows, both strands) —
+      guide: ${fmt((g.exact_forward || 0) + (g.exact_reverse_complement || 0) + (g.exact_window_forward || 0) + (g.exact_window_reverse_complement || 0))};
+      passenger: ${fmt((p.exact_forward || 0) + (p.exact_reverse_complement || 0) + (p.exact_window_forward || 0) + (p.exact_window_reverse_complement || 0))}.<br>
+      Nearest Hamming distance — guide Δ${fmt(g.nearest_mismatches)}, passenger Δ${fmt(p.nearest_mismatches)} (all 21-nt windows, both strands).<br>
+      ${near.length ? 'Nearest library miRNAs: ' + near.map(x => `<code>${esc(x.mirna_id)}</code>`).join(', ') : 'No library comparison available.'}
+    </div>
+    <h3 class="sec">Paper context · 论文信息</h3>
+    <div class="note-box">
+      Cleavage is an in vitro BYL slicer-assay value; symptom-free % is a plant-protection readout. Both come from the paper's assay conditions, not from this database.
+      ${r.cleavage_underestimated ? ' The paper notes that cleavage may be underestimated for this siRNA (similar sizes of uncleaved target and one cleavage product).' : ''}
+    </div>
+    <p class="note" style="margin-top:18px">Data: <code>33.mirna_targets/data/cmv_esirna_gkaf136.json</code> · API: <code>/api/v1/mirna/antiviral</code></p>`;
+  $('#drawer').classList.add('on');
+  OPEN_EDGE = r.sirna_id;
+  if (location.hash.indexOf('#sirna=') !== 0){
+    hashSet('#tab=antiviral&sirna=' + encodeURIComponent(r.sirna_id));
+  }
+  return true;
+}
+
+
+/* ---------- siRNA x virus ---------- */
+const TIER_LABEL = {experimental_intervention:'干预', mechanistic:'机制', profiling:'谱型', mention:'提及', review:'综述'};
+const AXIS_LABEL = {VSR_counter_defence:'VSR', engineered_siRNA:'工程', exogenous_dsRNA_SIGS:'外源dsRNA', natural_vsiRNA_biogenesis:'vsiRNA', general_RNAi:'泛RNAi'};
+const AXIS_ORDER = ['VSR_counter_defence','engineered_siRNA','exogenous_dsRNA_SIGS','natural_vsiRNA_biogenesis','general_RNAi'];
+
+function sirnaDoc(){ return (TARGET && TARGET.sirna_virus) || null; }
+
+function renderSirnaKpis(){
+  const d = sirnaDoc(), s = (d && d.stats) || {};
+  if (!d){ $('#skpis').innerHTML = ''; return; }
+  $('#skpis').innerHTML = [
+    `<div class="kpi"><b>${fmt(s.core_edges)}</b><span>可单独引用边<br>quotable edges</span><em>of ${fmt(s.edges)} literature edges</em></div>`,
+    `<div class="kpi"><b>${fmt(s.core_papers)}</b><span>对应论文<br>papers</span><em>of ${fmt(s.papers)}</em></div>`,
+    `<div class="kpi"><b>${fmt(s.core_viruses)}</b><span>病毒物种<br>virus species</span><em>of ${fmt(s.viruses)}</em></div>`,
+    `<div class="kpi"><b>${fmt(s.dual_evidence_viruses)}</b><span>双证据病毒<br>literature + vsiRNA</span><em>${fmt(s.dual_evidence_edges)} core edges</em></div>`,
+    `<div class="kpi"><b>${fmt(s.pathway_viruses)}</b><span>带 sRNA 通路基因<br>DCL/AGO/RDR edge</span><em>${fmt(s.pathway_edges)} pathway edges</em></div>`,
+    `<div class="kpi"><b>${fmt(s.vsirna_records)}</b><span>PVsiRNAdb reads</span><em>${fmt(s.vsirna_viruses)} viruses · ${fmt(s.vsirna_pmids)} PMIDs</em></div>`
+  ].join('');
+}
+
+function renderLadder(){
+  const d = sirnaDoc();
+  if (!d || !Array.isArray(d.ladder) || !d.ladder.length){ $('#sladder').innerHTML = ''; return; }
+  const max = Math.max(...d.ladder.map(x => x.edges || 0), 1);
+  $('#sladder').innerHTML =
+    '<div class="sub" style="margin-bottom:7px"><b>可用性阶梯 · usability ladder</b> — 每往下一步都是更严的过滤；数字是该层的边数</div>' +
+    d.ladder.map(x => {
+      const pct = Math.max(1, Math.round(100 * (x.edges || 0) / max));
+      return `<div class="bar" title="${esc(x.note || '')}"><div class="bl">${esc(x.step)} ${esc(x.zh)}</div>`
+        + `<div class="bt"><div class="bf" style="width:${pct}%"></div></div>`
+        + `<div class="bn">${fmt(x.edges)}</div></div>`;
+    }).join('');
+}
+
+function fillSirnaFilters(){
+  const d = sirnaDoc(); if (!d) return;
+  $('#saxis').innerHTML = '<option value="">All axes · 全部轴</option>' +
+    (d.axes || []).map(a => `<option value="${esc(a.axis)}">${esc(a.axis)} · ${esc(a.label_zh)} (${fmt(a.n)})</option>`).join('');
+}
+
+function sirnaRows(){
+  const d = sirnaDoc(); if (!d) return [];
+  const q = low($('#sq').value.trim());
+  const coreOnly = $('#squal').value === 'core';
+  const axis = $('#saxis').value;
+  const dual = $('#sdual').value === '1';
+  return (d.viruses || []).filter(v => {
+    if (coreOnly && !(v.usable_edges > 0)) return false;
+    if (dual && !v.dual_evidence) return false;
+    if (axis && !((v.axes || {})[axis] > 0)) return false;
+    if (q){
+      const hay = [v.virus_common, v.virus_species, v.virus_abbrev, v.virus_family, v.virus_genus,
+                   (v.hosts || []).join(' '), (v.pathway_genes || []).join(' ')].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+
+function tierPills(v){
+  const t = v.tiers || {};
+  return ['experimental_intervention','mechanistic','profiling','mention','review'].filter(k => t[k]).map(k => {
+    const cls = (k === 'experimental_intervention' || k === 'mechanistic') ? 'g' : k === 'profiling' ? 's' : k === 'review' ? 'a' : 'n';
+    return `<span class="pill ${cls}" title="${esc(k)}">${TIER_LABEL[k]} ${fmt(t[k])}</span>`;
+  }).join(' ') || '—';
+}
+
+function axisPills(v){
+  const a = v.axes || {};
+  return AXIS_ORDER.filter(k => a[k]).map(k =>
+    `<span class="chip" title="${esc(k)}">${AXIS_LABEL[k]} ${fmt(a[k])}</span>`).join(' ') || '—';
+}
+
+function rowSirna(v){
+  return `<tr data-virus="${esc(v.virus_species)}" tabindex="0">`
+    + `<td class="name">${esc(v.virus_common || v.virus_species)}<div class="sub">${esc(v.virus_species)}${v.virus_abbrev ? ' · ' + esc(v.virus_abbrev) : ''}</div></td>`
+    + `<td>${esc(v.virus_family || '—')}</td>`
+    + `<td class="num"><b>${fmt(v.usable_edges)}</b> <span class="sub">/ ${fmt(v.n_edges)}</span></td>`
+    + `<td class="num">${fmt(v.n_papers)}</td>`
+    + `<td class="wrapcell">${tierPills(v)}</td>`
+    + `<td class="wrapcell">${axisPills(v)}</td>`
+    + `<td class="num">${fmt(v.n_hosts)}</td>`
+    + `<td class="num">${v.vsirna_records ? fmt(v.vsirna_records) : '<span class="muted">—</span>'}</td>`
+    + `<td class="wrapcell">${(v.pathway_genes || []).length ? v.pathway_genes.map(g => `<span class="chip">${esc(g)}</span>`).join(' ') : '<span class="muted">—</span>'}</td>`
+    + `</tr>`;
+}
+
+function noteSirna(){
+  const d = sirnaDoc();
+  if (!d){
+    $('#snote').innerHTML = `<span class="warn">layer not built</span> — run <code>python -I 37.sirna_antiviral/build_web_dataset.py</code> then <code>python -I 33.mirna_targets/build_mirna_targets.py</code>.`;
+    return;
+  }
+  const s = d.stats || {};
+  const pct = s.edges ? (100 * s.core_edges / s.edges).toFixed(1) : '0';
+  $('#snote').innerHTML = `${fmt(s.edges)} literature edges → <b>${fmt(s.core_edges)}</b> quotable (${pct}%) · `
+    + `sentence-scoped ${fmt(s.sentence_edges)} · pathway edges ${fmt(s.pathway_edges)} · `
+    + `vsiRNA records are sequencing reads, not independent experiments. `
+    + `<span class="warn">tier/axis 是论文级</span>，同一论文的多条边共享。`;
+}
+
+function renderSirna(){
+  const d = sirnaDoc();
+  if (!d){
+    $('#srows').innerHTML = `<tr><td colspan="9" class="empty">The siRNA–virus layer is not built yet.<br>Run <code>python -I 37.sirna_antiviral/build_web_dataset.py</code> then <code>python -I 33.mirna_targets/build_mirna_targets.py</code>.</td></tr>`;
+    $('#spinfo').textContent = '';
+    $('#sprev').disabled = true; $('#snext').disabled = true;
+    return;
+  }
+  const start = (spage - 1) * PAGE;
+  const slice = SVIEW.slice(start, start + PAGE);
+  $('#srows').innerHTML = slice.length ? slice.map(rowSirna).join('')
+    : `<tr><td colspan="9" class="empty">No virus matches the current filter. · 当前筛选无匹配病毒。</td></tr>`;
+  const pages = Math.max(1, Math.ceil(SVIEW.length / PAGE));
+  $('#spinfo').textContent = SVIEW.length
+    ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, SVIEW.length))} of ${fmt(SVIEW.length)} · page ${spage}/${pages}`
+    : '0 of 0 · page 1/1';
+  $('#sprev').disabled = spage <= 1;
+  $('#snext').disabled = spage >= pages;
+}
+
+function applySirna(){ SVIEW = sirnaRows(); spage = 1; renderSirna(); }
+
+function openVirus(sp){
+  const d = sirnaDoc(); if (!d) return false;
+  const v = (d.viruses || []).find(x => x.virus_species === sp);
+  if (!v){ toast('virus not found · 未找到: ' + sp); return false; }
+  switchTab('sirna');
+  const q = v.top_quote || {};
+  const t = v.tiers || {};
+  const tierRows = ['experimental_intervention','mechanistic','profiling','mention','review']
+    .filter(k => t[k])
+    .map(k => `<span class="pill ${(k === 'experimental_intervention' || k === 'mechanistic') ? 'g' : k === 'profiling' ? 's' : k === 'review' ? 'a' : 'n'}">${TIER_LABEL[k]} ${fmt(t[k])}</span>`)
+    .join(' ');
+  $('#panel').innerHTML = `<button class="close" type="button" aria-label="Close" onclick="closeEdge()">×</button>
+    <h2>${esc(v.virus_common || v.virus_species)}</h2>
+    <div class="sub2">${esc(v.virus_species)}${v.virus_abbrev ? ' · ' + esc(v.virus_abbrev) : ''} · ${esc(v.virus_family || '—')} / ${esc(v.virus_genus || '—')}${q.year ? ' · ' + esc(q.year) : ''}${q.journal ? ' · ' + esc(q.journal) : ''}</div>
+    <div class="caveat">Quotable edges are those whose quoted sentence names this virus and carries an RNAi/silencing term, at experimental/mechanistic/profiling tier and high confidence. Tier and axis are <b>paper-level</b> attributes — several edges of one paper share them. vsiRNA reads are sequencing reads, not independent experiments. · 可引用边 = 引句同时含病毒名与 RNAi/沉默术语、层级为实验/机制/谱型且高置信；tier/axis 为论文级属性；vsiRNA 计数为测序 read 数。</div>
+    <div class="props">
+      <div class="prop"><b>${fmt(v.usable_edges)} / ${fmt(v.n_edges)}</b><span>quotable / all edges · 可引用/全部边</span></div>
+      <div class="prop"><b>${fmt(v.n_papers)}</b><span>papers · 论文</span></div>
+      <div class="prop"><b>${fmt(v.n_hosts)}</b><span>hosts · 寄主</span></div>
+      <div class="prop"><b>${v.vsirna_records ? fmt(v.vsirna_records) : '—'}</b><span>vsiRNA reads · 实测 read</span></div>
+      <div class="prop"><b>${v.vsirna_unique ? fmt(v.vsirna_unique) : '—'}</b><span>unique vsiRNA · 唯一序列</span></div>
+      <div class="prop"><b>${(v.pathway_genes || []).length || '—'}</b><span>sRNA genes · 通路基因</span></div>
+    </div>
+    <h3 class="sec">Evidence tier mix · 证据层级</h3>
+    <div class="note-box">${tierRows || '—'}</div>
+    <h3 class="sec">Exemplar sentence · 代表引句</h3>
+    ${q.quote ? `<div class="seq" style="font-family:inherit;font-size:12.6px;line-height:1.7">“${esc(q.quote)}”</div>
+      <div class="note-box" style="margin-top:8px">${q.pmid ? `PMID <a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(q.pmid)}/" target="_blank" rel="noopener">${esc(q.pmid)}</a>` : 'no PMID'}${q.doi ? ` · DOI <a href="https://doi.org/${encodeURIComponent(q.doi)}" target="_blank" rel="noopener">${esc(q.doi)}</a>` : ''} · ${esc(TIER_LABEL[q.tier] || q.tier || '—')}${q.modality ? ' · ' + esc(q.modality) : ''}${q.effect ? ' · ' + esc(q.effect) : ''}${q.truncated ? ' · <span class="muted">truncated</span>' : ''}</div>`
+      : '<div class="note-box">No quotable sentence extracted.</div>'}
+    <h3 class="sec">Hosts · 寄主</h3>
+    <div class="note-box">${(v.hosts || []).length ? v.hosts.map(h => `<span class="chip">${esc(h)}</span>`).join(' ') : '<span class="muted">unspecified</span>'}</div>
+    <h3 class="sec">sRNA pathway genes · 通路基因</h3>
+    <div class="note-box">${(v.pathway_genes || []).length ? v.pathway_genes.map(g => `<span class="chip">${esc(g)}</span>`).join(' ') : '<span class="muted">no DCL/AGO/RDR/HEN1/SGS3 edge for this species</span>'}</div>
+    <h3 class="sec">Caveats · 口径</h3>
+    <div class="note-box">${(d.caveats || []).map(c => '· ' + esc(c)).join('<br>')}</div>
+    <p class="note" style="margin-top:18px">Data: <code>37.sirna_antiviral/out/sirna_virus_index.json</code>${q.edge_id ? ' · edge <code>' + esc(q.edge_id) + '</code>' : ''} · API: <code>/api/v1/mirna/sirna-virus</code></p>`;
+  $('#drawer').classList.add('on');
+  OPEN_VIRUS = sp;
+  hashSet('#tab=sirna&virus=' + encodeURIComponent(sp));
+  return true;
 }
 
 /* ---------- tabs / hash ---------- */
 function switchTab(name){
-  TAB = name === 'chain' ? 'chain' : 'targets';
-  $('#tab-targets').hidden = TAB !== 'targets';
-  $('#tab-chain').hidden = TAB !== 'chain';
-  $('#tabbtn-targets').classList.toggle('on', TAB === 'targets');
-  $('#tabbtn-chain').classList.toggle('on', TAB === 'chain');
-  $('#tabbtn-targets').setAttribute('aria-selected', TAB === 'targets');
-  $('#tabbtn-chain').setAttribute('aria-selected', TAB === 'chain');
+  TAB = (name === 'chain' || name === 'antiviral' || name === 'sirna') ? name : 'targets';
+  ['targets', 'chain', 'antiviral', 'sirna'].forEach(t => {
+    const sec = $('#tab-' + t), btn = $('#tabbtn-' + t);
+    if (sec) sec.hidden = TAB !== t;
+    if (btn){
+      btn.classList.toggle('on', TAB === t);
+      btn.setAttribute('aria-selected', TAB === t);
+    }
+  });
 }
 
 function tabClick(name){
   switchTab(name);
   if (name === 'chain' && CHAIN){ renderChainKpis(); renderChain(); renderBars(); noteChain(); }
-  hashSet(name === 'chain' ? '#tab=chain' : '#tab=targets');
+  if (name === 'antiviral'){
+    renderAntiviralKpis(); fillAntiviralFilters(); noteAntiviral();
+    AVIEW = antiviralRecords(); apage = 1; renderAntiviral();
+  }
+  if (name === 'sirna'){
+    renderSirnaKpis(); renderLadder(); fillSirnaFilters(); noteSirna();
+    applySirna();
+  }
+  hashSet('#tab=' + TAB);
 }
 
 function parseHash(){
   const h = location.hash || '';
   if (h === LAST_HASH) return;
   LAST_HASH = h;
+  const sm = h.match(/sirna=([^&]+)/);
+  if (sm){
+    let id = sm[1];
+    try { id = decodeURIComponent(id); } catch (_) {}
+    switchTab('antiviral');
+    renderAntiviralKpis(); fillAntiviralFilters(); noteAntiviral();
+    AVIEW = antiviralRecords(); renderAntiviral();
+    if (ANTIVIRAL) openSirna(id);
+    return;
+  }
   const m = h.match(/edge=([^&]+)/);
   if (m){
     let id = m[1];
@@ -715,6 +1150,27 @@ function parseHash(){
     return;
   }
   if (/tab=chain/.test(h)){ switchTab('chain'); return; }
+  if (/tab=antiviral/.test(h)){
+    switchTab('antiviral');
+    renderAntiviralKpis(); fillAntiviralFilters(); noteAntiviral();
+    AVIEW = antiviralRecords(); apage = 1; renderAntiviral();
+    return;
+  }
+  const vm = h.match(/virus=([^&]+)/);
+  if (vm){
+    let id = vm[1];
+    try { id = decodeURIComponent(id); } catch (_) {}
+    renderSirnaKpis(); renderLadder(); fillSirnaFilters(); noteSirna();
+    SVIEW = sirnaRows(); renderSirna();
+    openVirus(id);
+    return;
+  }
+  if (/tab=sirna/.test(h)){
+    switchTab('sirna');
+    renderSirnaKpis(); renderLadder(); fillSirnaFilters(); noteSirna();
+    applySirna();
+    return;
+  }
   switchTab('targets');
 }
 
@@ -758,6 +1214,44 @@ function bind(){
     if (cpage < Math.ceil(CVIEW.length / PAGE)){ cpage++; renderChain(); window.scrollTo({top: 0, behavior: 'smooth'}); }
   });
 
+  $('#aq').addEventListener('input', () => { clearTimeout(window._ta); window._ta = setTimeout(applyAntiviral, 180); });
+  ['#aago', '#arna', '#acand'].forEach(s => $(s).addEventListener('change', applyAntiviral));
+  $('#areset').addEventListener('click', () => {
+    $('#aq').value = ''; $('#aago').value = ''; $('#arna').value = ''; $('#acand').value = '';
+    applyAntiviral();
+  });
+  $('#aprev').addEventListener('click', () => { if (apage > 1){ apage--; renderAntiviral(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+  $('#anext').addEventListener('click', () => {
+    if (apage < Math.ceil(AVIEW.length / PAGE)){ apage++; renderAntiviral(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+  });
+  $('#arows').addEventListener('click', ev => {
+    const tr = ev.target.closest('tr[data-sirna]');
+    if (tr) openSirna(tr.dataset.sirna);
+  });
+  $('#arows').addEventListener('keydown', ev => {
+    const tr = ev.target.closest('tr[data-sirna]');
+    if (tr && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); openSirna(tr.dataset.sirna); }
+  });
+
+  $('#sq').addEventListener('input', () => { clearTimeout(window._ts); window._ts = setTimeout(applySirna, 180); });
+  ['#squal', '#saxis', '#sdual'].forEach(s => $(s).addEventListener('change', applySirna));
+  $('#sreset').addEventListener('click', () => {
+    $('#sq').value = ''; $('#squal').value = 'core'; $('#saxis').value = ''; $('#sdual').value = '';
+    applySirna();
+  });
+  $('#sprev').addEventListener('click', () => { if (spage > 1){ spage--; renderSirna(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+  $('#snext').addEventListener('click', () => {
+    if (spage < Math.ceil(SVIEW.length / PAGE)){ spage++; renderSirna(); window.scrollTo({top: 0, behavior: 'smooth'}); }
+  });
+  $('#srows').addEventListener('click', ev => {
+    const tr = ev.target.closest('tr[data-virus]');
+    if (tr) openVirus(tr.dataset.virus);
+  });
+  $('#srows').addEventListener('keydown', ev => {
+    const tr = ev.target.closest('tr[data-virus]');
+    if (tr && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); openVirus(tr.dataset.virus); }
+  });
+
   document.querySelectorAll('.tabbtn').forEach(b => b.addEventListener('click', () => tabClick(b.dataset.tab)));
   $('#drawer').addEventListener('click', ev => { if (ev.target.id === 'drawer') closeEdge(); });
   document.addEventListener('keydown', ev => {
@@ -774,6 +1268,8 @@ function bind(){
       TARGET = t.value || {};
       MIRNAS = Array.isArray(TARGET.mirnas) ? TARGET.mirnas : [];
       EDGES = Array.isArray(TARGET.edges) ? TARGET.edges : [];
+      ANTIVIRAL = TARGET.antiviral_sirnas || null;
+      SIRNA = TARGET.sirna_virus || null;
       MIR_BY_ID = new Map(MIRNAS.filter(m => m && m.mirna_id).map(m => [m.mirna_id, m]));
       EDGE_BY_ID = new Map(EDGES.filter(e => e && e.edge_id).map(e => [String(e.edge_id), e]));
       TSTATS = computeTargetStats();
@@ -785,7 +1281,9 @@ function bind(){
       TERR = t.reason && t.reason.message ? t.reason.message : String(t.reason || '');
       TARGET = null;
       ['#q', '#consensus', '#status', '#seed', '#host', '#reset'].forEach(s => { $(s).disabled = true; });
+      ['#sq', '#squal', '#saxis', '#sdual', '#sreset'].forEach(s => { $(s).disabled = true; });
       renderKpis(); noteTargets(); renderTargets();
+      renderSirnaKpis(); noteSirna(); renderSirna();
     }
     if (c.status === 'fulfilled'){
       CHAIN = c.value || {};
@@ -808,6 +1306,19 @@ function bind(){
     renderChainKpis(); noteChain(); renderChain();
     parseHash();
   }
+})();
+</script>
+<script>
+// iframe 嵌入模式(?embed=1): 隐藏页头/首页返回, 保持四个标签页可用
+(function () {
+  if (location.search.indexOf('embed=1') < 0) return;
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('pageTop');
+    if (el) el.style.display = 'none';
+    var intro = document.getElementById('intro');
+    if (intro) intro.style.display = 'none';
+    document.body.style.paddingTop = '8px';
+  });
 })();
 </script>
 </body>
