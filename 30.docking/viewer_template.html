@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>Docking viewer</title>
+<script src="https://3dmol.org/build/3Dmol-min.js"></script>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; height: 100vh; }
+  #viewer { flex: 1; position: relative; }
+  #panel { width: 320px; padding: 16px; background: #f5f6f7; overflow-y: auto; font-size: 13px; }
+  #panel h1 { font-size: 16px; margin: 0 0 12px; }
+  .btn { display: inline-block; margin: 2px; padding: 6px 10px; background: #fff;
+         border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .btn.active { background: #cfe3f7; }
+  .info { color: #555; margin-top: 10px; line-height: 1.5; }
+  select { padding: 4px; }
+</style></head>
+<body>
+<div id="viewer"></div>
+<div id="panel">
+  <h1>Docking · @@TAG@@</h1>
+  <div><b>@@LIG@@</b></div>
+  <div class="info">Vina score: <b>@@SCORE@@</b> kcal/mol</div>
+  <div style="margin-top:12px">
+    <button class="btn" id="b-surf">Surface</button>
+    <button class="btn" id="b-spin">Spin</button>
+    <button id="b-reset" class="btn">Reset</button>
+  </div>
+  <div style="margin-top:12px">Pose: <select id="pose-sel"></select> <span id="pose-info"></span></div>
+  <div class="info">交互: 左键旋转 · 滚轮缩放 · 右键平移。<br>Surface=分子表面 · Spin=自动旋转 · Pose 下拉切换构象。</div>
+  <div class="info" id="pocket-info"></div>
+</div>
+<script>
+const REC = @@REC@@;
+const POSES = @@POSES@@;
+let viewer = null, surfRef = null, surfOn = false, spinning = false, poseIdx = 0;
+
+function parseLigAtoms(molblock) {
+  const lines = molblock.split('\n');
+  const na = parseInt(lines[3].substring(0, 3));
+  const atoms = [];
+  for (let i = 4; i < 4 + na; i++) {
+    const ln = lines[i];
+    atoms.push([parseFloat(ln.substring(0, 10)), parseFloat(ln.substring(10, 20)), parseFloat(ln.substring(20, 30))]);
+  }
+  return atoms;
+}
+
+function pocketResidues(ligAtoms) {
+  // 解析受体 PDB → 残基; 4.5 Å 内残基进 pocket
+  const res = {};
+  for (const ln of REC.split('\n')) {
+    if (!ln.startsWith('ATOM') && !ln.startsWith('HETATM')) continue;
+    const x = parseFloat(ln.substring(30, 38)), y = parseFloat(ln.substring(38, 46)), z = parseFloat(ln.substring(46, 54));
+    let dmin = 1e9;
+    for (const a of ligAtoms) {
+      const dx = a[0]-x, dy = a[1]-y, dz = a[2]-z;
+      const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+      if (d < dmin) dmin = d;
+    }
+    if (dmin < 4.5) {
+      const key = ln.substring(21, 22) + ':' + ln.substring(22, 26).trim() + ln.substring(26, 27).trim();
+      const resn = ln.substring(17, 20).trim();
+      if (!res[key]) res[key] = { resn: resn, chain: ln.substring(21, 22), resid: ln.substring(22, 26).trim(), minD: dmin };
+      else if (dmin < res[key].minD) res[key].minD = dmin;
+    }
+  }
+  return res;
+}
+
+function loadPose(i) {
+  poseIdx = i;
+  viewer.removeAllModels();
+  viewer.addModel(REC, 'pdb');
+  viewer.addModel(POSES[i], 'sdf');
+  viewer.getModel(0).setStyle({ cartoon: { color: 'gray' } });
+  viewer.getModel(1).setStyle({ stick: { radius: 0.18, colorscheme: 'cyanCarbon' }, sphere: { scale: 0.25, colorscheme: 'cyanCarbon' } });
+  if (pocketOn) applyPocket();
+  if (surfRef) { viewer.removeSurface(surfRef); surfRef = null; }
+  if (surfOn) surfRef = viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.15, colorscheme: 'gray' });
+  if (spinning) viewer.spin('y');
+  viewer.zoomTo();
+  viewer.zoom(1.1);
+  viewer.render();
+  document.getElementById('pose-info').textContent = 'pose ' + i + ' / ' + (Object.keys(POSES).length - 1);
+}
+
+let pocketOn = false;
+function applyPocket() {
+  const ligAtoms = parseLigAtoms(POSES[poseIdx]);
+  const res = pocketResidues(ligAtoms);
+  const names = [];
+  for (const k in res) {
+    const r = res[k];
+    viewer.addStyle({ chain: r.chain, iresn: parseInt(r.resid) }, { stick: { radius: 0.15, colorscheme: 'orangeCarbon' } });
+    names.push(r.chain + ':' + r.resn + r.resid);
+  }
+  const badge = document.getElementById('pocket-info');
+  badge.innerHTML = '<b>Pocket (≤4.5 Å):</b><br>' + names.join(', ');
+  return res;
+}
+
+document.getElementById('b-surf').onclick = () => {
+  surfOn = !surfOn;
+  document.getElementById('b-surf').classList.toggle('active', surfOn);
+  if (surfRef) { viewer.removeSurface(surfRef); surfRef = null; }
+  else surfRef = viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.15, colorscheme: 'gray' });
+  viewer.render();
+};
+
+document.getElementById('b-spin').onclick = (e) => {
+  spinning = !spinning;
+  document.getElementById('b-spin').classList.toggle('active', spinning);
+  if (spinning) viewer.spin('y'); else viewer.spin(false);
+};
+
+document.getElementById('b-reset').onclick = () => {
+  if (surfRef) { viewer.removeSurface(surfRef); surfRef = null; surfOn = false; }
+  document.getElementById('b-surf').classList.remove('active');
+  spinning = false; document.getElementById('b-spin').classList.remove('active'); viewer.spin(false);
+  loadPose(poseIdx);
+};
+
+document.getElementById('pose-sel').onchange = (e) => loadPose(parseInt(e.target.value));
+
+viewer = $3Dmol.createViewer(document.getElementById('viewer'), { backgroundColor: 'white' });
+const sel = document.getElementById('pose-sel');
+for (const k of Object.keys(POSES)) {
+  const opt = document.createElement('option');
+  if (k === '0') { opt.value = k; opt.textContent = k + ' (top)'; }
+  else { opt.value = k; opt.textContent = k; }
+  sel.appendChild(opt);
+}
+loadPose(0);
+</script>
+</body></html>
