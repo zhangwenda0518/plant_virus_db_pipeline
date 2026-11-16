@@ -31,10 +31,14 @@
  *     组（此前全站导航缺失，是孤岛）；它挖掘的就是 Literature 追踪的同一
  *     33,325 篇语料，放知识组形成「追踪→挖掘→RAG 问答」链。Coverage 留在
  *     Data Quality & Context（质量套件本体，不随迁）。
+ * v4.11（2026-11-17）: Explorer（/explorer/ 病毒浏览器）从 Analysis Tools
+ *     移入 Data Resources 组末尾——它本质是数据浏览入口，与 Reference/Structures 同类。
  * v4.10（2026-11-16）: Docking 增加二级菜单——Results（/docking/）与
  *     Online Docking（/docking/run/，上传 PDB+SDF 在线跑 Vina）。
  * v4.11（2026-11-17）: Data Resources 顶部新增 Virus Directory（/viruses/）——
  *     4,966 个植物范围病毒实体的可筛选总目录（分类/序列/寄主/国家/法规/数据资产）。
+ * v4.12（2026-11-17）: 新增 QPD Benchmark（/qpd/）——808 个 QPD Viruses/Viroids
+ *     taxa、231 国来源索引、84 国有法规文件、方法学与原文入口。
  * v4.9（2026-11-16）: Disease & Resistance 组新增 Docking（/docking/）——
  *     抗病毒化合物 × 病毒蛋白结构的对接结果页（亲和力排名 / 出版图 / 3D 姿势查看器）。
  * v4.8（2026-11-16）: 撤销「Data Quality & Context|数据质量与动态」分组——
@@ -116,6 +120,7 @@
   var GROUPS = [
     { t: 'Data Resources', i: 'Data Resources|数据资源', items: [
       { t: 'Virus Directory', h: '/viruses/', i: 'Virus Directory|病毒目录' },
+      { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' },
       { t: 'Reference', h: '/reference/', i: 'Reference|参考数据库', sub: [
         { t: 'Reference Home', h: '/reference/', i: 'Reference Home|参考库首页' },
         { t: 'Segmented Genomes', h: '/reference/segmented.html', i: 'Segmented Genomes|分节基因组浏览器' },
@@ -139,7 +144,8 @@
       { t: 'Phylogeny', h: '/phylo/', i: 'Phylogeny|进化树', sub: [
         { t: 'Taxonomy + Molecular Trees', h: '/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
         { t: 'Family-level Trees', h: '/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' }
-      ]}
+      ]},
+      { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' }
     ]},
     { t: 'Disease & Resistance', i: 'Disease & Resistance|病害与抗性', items: [
       { t: 'Diseases', h: '/diseases/', i: 'Diseases|病毒病害' },
@@ -166,7 +172,6 @@
       { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' }
     ]},
     { t: 'Analysis Tools', i: 'Analysis Tools|分析工具', items: [
-      { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' },
       { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
       { t: 'Workflow', h: '/workflow/', i: 'Workflow|分析流程' },
       { t: 'ORF & Protein Annotation', h: '/orfann/', i: 'ORF & Protein Annotation|ORF 与蛋白注释', sub: [
