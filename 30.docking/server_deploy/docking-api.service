@@ -1,0 +1,16 @@
+[Unit]
+Description=Plant Virus DB - Online Docking API
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/docking
+Environment=BABEL_DATADIR=/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/share/openbabel/3.1.0
+ExecStart=/opt/miniconda3/envs/dock/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8700 --workers 1
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/var/log/docking-api.log
+StandardError=append:/var/log/docking-api.log
+
+[Install]
+WantedBy=multi-user.target

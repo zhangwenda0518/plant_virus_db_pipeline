@@ -162,6 +162,7 @@ def build():
   <h1>分子对接 · Compound–Viral Protein Docking</h1>
   <p>把抗病毒化合物库与植物病毒蛋白结构对接，给出结合姿势、亲和力排名与相互作用图谱，
      作为「化合物 ↔ 病毒蛋白」关联的计算证据。</p>
+  <p style="margin-top:14px"><a href="/docking/run/" style="display:inline-block;background:#fff;color:#1a5276;font-weight:600;padding:10px 22px;border-radius:9px;font-size:14px">→ 在线对接：上传 PDB + SDF 立即跑</a></p>
   <div class="meta">数据批次 %s · 引擎 AutoDock Vina 1.2.7 · 受体 %s · 生成于 %s</div>
 </div></div>
 

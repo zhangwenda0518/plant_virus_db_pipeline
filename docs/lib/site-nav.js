@@ -31,6 +31,8 @@
  *     组（此前全站导航缺失，是孤岛）；它挖掘的就是 Literature 追踪的同一
  *     33,325 篇语料，放知识组形成「追踪→挖掘→RAG 问答」链。Coverage 留在
  *     Data Quality & Context（质量套件本体，不随迁）。
+ * v4.10（2026-11-16）: Docking 增加二级菜单——Results（/docking/）与
+ *     Online Docking（/docking/run/，上传 PDB+SDF 在线跑 Vina）。
  * v4.9（2026-11-16）: Disease & Resistance 组新增 Docking（/docking/）——
  *     抗病毒化合物 × 病毒蛋白结构的对接结果页（亲和力排名 / 出版图 / 3D 姿势查看器）。
  * v4.8（2026-11-16）: 撤销「Data Quality & Context|数据质量与动态」分组——
@@ -140,7 +142,10 @@
       { t: 'Diseases', h: '/diseases/', i: 'Diseases|病毒病害' },
       { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' },
       { t: 'Antiviral Chemistry', h: '/chem/', i: 'Antiviral Chemistry|抗病毒化合物' },
-      { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接' },
+      { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接', sub: [
+        { t: 'Results', h: '/docking/', i: 'Results|对接结果' },
+        { t: 'Online Docking', h: '/docking/run/', i: 'Online Docking|在线对接' }
+      ]},
       { t: 'Genes & sRNAs', h: '/genes/', i: 'Genes & sRNAs|抗性基因', sub: [
         { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
         { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' }
