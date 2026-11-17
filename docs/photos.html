@@ -53,7 +53,12 @@
 .src-btn.active{background:#1a5276;color:#fff;border-color:#1a5276}
 .src-btn .cnt{font-size:9px;opacity:.7;margin-left:2px}
 .loading{text-align:center;padding:60px;color:#888}
-.footer{text-align:center;padding:16px;color:#999;font-size:12px}
+.footer{text-align:center;padding:16px;color:#666;font-size:12px}
+.pagehead{padding:0 0 12px}
+.pagehead h1{font-size:20px;color:#1a5276;margin:0;font-weight:700;letter-spacing:.2px}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #1f6fa9;outline-offset:2px}
+.card:focus-visible,.filt:focus-visible{outline-offset:3px}
+.modal .cls:focus-visible{outline-color:#fff}
 
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -89,8 +94,8 @@
     "en",
     "zh-CN"
    ],
-   "identifier": "pvdb-2026-10-03",
-   "dateModified": "2026-10-03"
+   "identifier": "pvdb-2026-11-16",
+   "dateModified": "2026-11-16"
   }
  ]
 }
@@ -98,7 +103,8 @@
 <!--#[/site-meta]-->
 </head>
 <body>
-<script src="/lib/site-nav.js?v=3"></script>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/lib/virus-search.js?v=1"></script>
 
 <div class="layout">
 <div class="sidebar">
@@ -121,6 +127,9 @@
   <div id="fViruses"></div>
 </div>
 <div class="content">
+  <header class="pagehead" id="pageHead">
+    <h1 data-i18n="Plant Virus Symptom Gallery|植物病毒症状图库">Plant Virus Symptom Gallery</h1>
+  </header>
   <div class="loading" id="load">Loading...</div>
   <div id="main" style="display:none">
     <div class="tabs">
@@ -167,7 +176,7 @@
     <div id="table" style="display:none">
       <div class="topbar" style="background:#fff;padding:12px 16px;border-radius:8px 8px 0 0;margin-bottom:0;box-shadow:0 1px 3px rgba(0,0,0,.06)">
         <h2 style="font-size:16px;color:#1a5276;margin:0" data-i18n="Symptoms Data Table|症状数据表">Symptoms Data Table</h2>
-        <input class="search-box" id="tblSearch" placeholder="Search virus / host / symptom..." oninput="renderTable()" style="width:280px">
+        <input class="search-box" id="tblSearch" placeholder="Search virus / host / symptom..." data-i18n-ph="Search virus / host / symptom...|搜索病毒 / 宿主 / 症状..." oninput="renderTable()" style="width:280px">
         <span id="tblCount" style="font-size:13px;color:#888"></span>
       </div>
       <div style="overflow-x:auto;background:#fff;max-height:70vh;overflow-y:auto;border-radius:0 0 8px 8px;box-shadow:0 1px 3px rgba(0,0,0,.06)">
@@ -181,9 +190,9 @@
   </div>
 </div>
 </div>
-<div class="modal" id="modal" onclick="this.classList.remove('on')">
-  <span class="cls">&times;</span>
-  <img id="mImg" src="">
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Photo preview" onclick="this.classList.remove('on')">
+  <span class="cls" role="button" tabindex="0" aria-label="Close preview">&times;</span>
+  <img id="mImg" src="" alt="">
   <div class="meta" id="mMeta"></div>
 </div>
 <div class="footer">Plant Virus Reference Database &middot; Data: EPPO Global Database</div>
@@ -191,6 +200,25 @@
 <script>
 var D=[],Din=[],TABLE=[],AF={h:new Set,s:new Set,p:new Set,v:new Set},currSrc='all';
 var tblPage=0,tblPerPage=50,tblSortCol=0,tblSortAsc=true;
+
+// HTML-escape for text placed in attributes / innerHTML (alt text, captions)
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+// Keyboard access: cards are focusable and open on Enter / Space
+document.getElementById('grid').addEventListener('keydown',function(e){
+  var c=e.target&&e.target.closest?e.target.closest('.card'):null;
+  if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click();}
+});
+document.querySelector('.modal .cls').addEventListener('keydown',function(e){
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();document.getElementById('modal').classList.remove('on');}
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape')document.getElementById('modal').classList.remove('on');
+});
 
 async function switchSrc(src){
   if(src===currSrc)return;currSrc=src;
@@ -246,6 +274,10 @@ function mkFilt(id,items,cntId){
     s.className='filt';
     s.textContent=k+' ('+n+')';
     s.title=k+' - '+n+' photos';
+    s.tabIndex=0;
+    s.setAttribute('role','button');
+    s.setAttribute('aria-pressed','false');
+    s.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();s.click();}};
     s.onclick=function(){
       var set;
       if(id==='fHosts')set=AF.h;
@@ -254,6 +286,7 @@ function mkFilt(id,items,cntId){
       else set=AF.v;
       if(set.has(k))set.delete(k);else set.add(k);
       s.classList.toggle('active',set.has(k));
+      s.setAttribute('aria-pressed',set.has(k)?'true':'false');
       renderGal();
       if(document.getElementById('table').style.display!=='none')renderTable();
     };
@@ -287,9 +320,13 @@ function buildDash(){
 }
 
 function renderGal(){
-  var q=(document.getElementById('search').value||'').toLowerCase();
-  var rows=D.filter(function(d){
-    if(q&&((d.virus||'')+(d.hosts||[]).join(' ')).toLowerCase().indexOf(q)<0&&(d.caption||'').toLowerCase().indexOf(q)<0)return false;
+  var q=(document.getElementById('search').value||'').trim();
+  // Virus names are matched through the shared alias index: ICTV, NCBI,
+  // abbreviations and typos all resolve to the same species.
+  var base=q?VirusSearch.filter(D,q,function(d){
+    return[d.virus,d.virus_ictv,d.virus_latin,(d.hosts||[]).join(' '),(d.hosts_latin||[]).join(' '),d.caption];
+  }):D;
+  var rows=base.filter(function(d){
     if(AF.h.size){var hh=d.hosts_latin||d.hosts||[];if(!hh.some(function(x){return AF.h.has(typeof x==='object'?x.latin:x)}))return false;}
     if(AF.s.size){var ss=d.symptoms_std||[];if(!ss.some(function(x){return AF.s.has(x)}))return false;}
     if(AF.p.size){var pp=d.parts_std||[];if(!pp.some(function(x){return AF.p.has(x)}))return false;}
@@ -304,7 +341,8 @@ function renderGal(){
     var hs=(d.hosts_latin||d.hosts||[]).slice(0,3).map(function(h){var n=typeof h==='object'?h.latin:h;return'<span class=\"tag host\">'+n+'</span>'}).join('');
     var ss=(d.symptoms_std||[]).slice(0,3).map(function(s){return'<span class=\"tag symp\">'+s+'</span>'}).join('');
     var ps=(d.parts_std||[]).slice(0,2).map(function(p){return'<span class=\"tag part\">'+p+'</span>'}).join('');
-    return'<div class=card onclick=\"openImg(\''+d.full+'\',\''+(d.caption||'').replace(/'/g,'')+'\',\''+(d.virus||'').replace(/'/g,'')+'\')\"><img src=\"'+d.thumb+'\" loading=lazy><div class=info><b>'+vl+'</b>'+(vc?'<div style=font-size:10px;color:#999>'+vc+'</div>':'')+'<div class=cap>'+(d.caption||'')+'</div><div class=tags>'+hs+ss+ps+'</div></div></div>';
+    var altTxt=(d.virus||vl||'')+(d.caption?' — '+d.caption:'');
+    return'<div class="card" tabindex="0" role="button" onclick=\"openImg(\''+d.full+'\',\''+(d.caption||'').replace(/'/g,'')+'\',\''+(d.virus||'').replace(/'/g,'')+'\')\"><img src=\"'+d.thumb+'\" loading="lazy" alt="'+esc(altTxt)+'"><div class=info><b>'+vl+'</b>'+(vc?'<div style="font-size:10px;color:#666">'+vc+'</div>':'')+'<div class=cap>'+(d.caption||'')+'</div><div class=tags>'+hs+ss+ps+'</div></div></div>';
   }).join('');
 }
 
@@ -318,7 +356,10 @@ function showTab(t){
 }
 
 function openImg(url,cap,virus){
-  document.getElementById('mImg').src=url;
+  var im=document.getElementById('mImg');
+  im.src=url;
+  // alt text mirrors the card: "<virus> — <caption>" (property assignment, no HTML parsing)
+  im.alt=virus?(cap?virus+' — '+cap:virus):(cap||'');
   document.getElementById('mMeta').innerHTML='<b>'+virus+'</b><br>'+cap;
   document.getElementById('modal').classList.add('on');
 }
@@ -375,6 +416,11 @@ function submit(){
         else{document.getElementById('search').value=(document.getElementById('search').value+' '+hl).trim();}
       }
       if(q||hl||vl)renderGal();
+      // ?tab=table：直接落到「症状数据表」并带上检索词（Explorer 物种页深链用）
+      if((qs.get('tab')||'')==='table'){
+        document.getElementById('tblSearch').value=(q||vl||hl||'').trim();
+        showTab('table');
+      }
     }catch(e){}
   }catch(e){
     document.getElementById('load').innerHTML='<p style=color:red>Error: '+e.message+'</p>';
@@ -385,14 +431,101 @@ function submit(){
   document.getElementById('main').style.display='';
 })();
 
-// ── Data Table ──
+// ── Data Table (language-aware: follows the site 中文/EN toggle, localStorage pvdb_lang) ──
+var CJK_RE=/[\u4e00-\u9fff]/;
+// Fallbacks for the few tokens normalize_symptoms.py passes through as Chinese-only,
+// plus the two CJK host strings that lack a latin name.
+var EN_FIX={'黄斑':'yellow spot','枯萎':'wilt','变形':'deformation','疱斑':'blister','明脉':'vein clearing','扇叶状':'fan leaf','脉带':'vein banding','脉肿':'vein swelling','鸡爪状':'claw-like','顶端坏死':'top necrosis','生长点':'growing point','堇菜属植物':'Viola sp.'};
+// Book-source rows whose Chinese virus name has no latin name in the data; exact English
+// names (ICTV species where the name is unambiguous, faithful renderings for text fragments).
+var VIRUS_EN={
+'中国番木瓜曲叶病毒':'Papaya leaf curl China virus',
+'中国番茄黄化曲叶病毒':'Tomato yellow leaf curl China virus',
+'中国胜红蓟黄脉病毒':'Ageratum yellow vein China virus',
+'分离到泰国一点红黄脉病毒':'Emilia yellow vein Thailand virus',
+'刺槐的病毒有刺槐花叶病毒':'Robinia mosaic virus',
+'南方菜豆一品红花叶病毒':'Southern bean / poinsettia mosaic virus',
+'南赛葵黄脉病毒':'Malvastrum yellow vein virus',
+'双组分菜豆金色黄花叶病毒':'Bean golden yellow mosaic virus (bipartite)',
+'受雾水葛菜豆金色花叶病毒':'Pouzolzia / bean golden mosaic virus',
+'命名为中国大青金花叶病毒':'Clerodendrum golden mosaic China virus',
+'命名为凤仙类烟草皱缩病毒':'Impatiens-like tobacco crinkle virus',
+'四川胜红蓟曲叶病毒':'Ageratum leaf curl Sichuan virus',
+'大丽花普通花叶病毒':'Dahlia common mosaic virus',
+'大丽花花叶病毒':'Dahlia mosaic virus',
+'小西葫芦黄化花叶病毒':'Zucchini yellow mosaic virus',
+'属雾水葛金色花叶病毒':'Pouzolzia golden mosaic virus',
+'广东雾水葛花叶病毒':'Pouzolzia mosaic virus (Guangdong)',
+'广西豨签黄脉病毒':'Siegesbeckia yellow vein Guangxi virus',
+'方菜豆花叶病毒':'Southern bean mosaic virus',
+'旱金莲花叶病毒':'Tropaeolum mosaic virus',
+'木尔坦棉花曲叶病毒':'Cotton leaf curl Multan virus',
+'松果菊黄斑驳病毒':'Echinacea yellow mottle virus',
+'株上鉴定到一点红黄脉病毒':'Emilia yellow vein virus',
+'毒为中国番茄黄化曲叶病毒':'Tomato yellow leaf curl China virus',
+'烟草轻绿花叶病毒':'Tobacco mild green mosaic virus',
+'物杆状病毒科烟草花叶病毒':'Tobacco mosaic virus',
+'玫瑰黄花叶病毒':'Rose yellow mosaic virus',
+'玲等在调查野茼蒿黄脉病毒':'Crassocephalum yellow vein virus',
+'班加罗尔棉曲叶病毒':'Cotton leaf curl Bangalore virus',
+'瓜花叶病毒和莴苣花叶病毒':'Cucurbit mosaic virus and lettuce mosaic virus',
+'番木瓜畸形花叶病毒':'Papaya leaf distortion mosaic virus',
+'番木瓜致死黄化病毒':'Papaya lethal yellowing virus',
+'番木瓜顶端坏死病毒':'Papaya apical necrosis virus',
+'番茄黄化曲叶病毒':'Tomato yellow leaf curl virus',
+'病叶中含有花椰菜花叶病毒':'Cauliflower mosaic virus',
+'病毒主要包括苹果花叶病毒':'Apple mosaic virus',
+'病毒有菜豆普通花叶病毒':'Bean common mosaic virus',
+'病毒有豨签黄脉病毒':'Siegesbeckia yellow vein virus',
+'绒毛烟斑驳病毒':'Nicotiana velutina mosaic virus',
+'胜红蓟曲叶病毒':'Ageratum leaf curl virus',
+'能够被烟草花叶病毒':'Tobacco mosaic virus',
+'花生的病毒有花生条纹病毒':'Peanut stripe virus',
+'葡萄浆果内坏死病毒':'Grapevine berry inner necrosis virus',
+'蛇鞭菊轻斑驳病毒':'Liatris mild mottle virus',
+'蜀葵黄脉花叶病毒':'Hollyhock yellow vein mosaic virus',
+'辣椒脉斑驳病毒':'Pepper veinal mottle virus',
+'辣椒轻斑驳病毒':'Pepper mild mottle virus',
+'长叶车前花叶病毒':'Ribgrass mosaic virus',
+'马铃薯卷叶病毒':'Potato leafroll virus',
+'鸭跖草上发现雀麦花叶病毒':'Brome mosaic virus'
+};
+function virusEn(v){return v&&VIRUS_EN[v]?VIRUS_EN[v]:v;}
+// "花叶 mosaic; 斑驳 mottle" -> "mosaic; mottle"; English-only tokens pass through
+function enTok(s){
+  if(!s)return'';
+  return s.split(';').map(function(t){
+    t=t.trim();if(!t)return'';
+    if(!CJK_RE.test(t))return t.toLowerCase();
+    var en=t.replace(/^[\u4e00-\u9fff（）()：:、\s]+/,'').trim();
+    if(en&&/[A-Za-z]/.test(en))return en.toLowerCase();
+    return EN_FIX[t]||t;
+  }).filter(Boolean).join('; ');
+}
+function enHostOf(r){
+  var h=(r.host_latin||'').trim();
+  if(h)return h;
+  h=(r.host_cn||'').trim();
+  if(!h)return'';
+  if(!CJK_RE.test(h))return h; // DPV/PDF rows store English host names in host_cn
+  var m=h.match(/[A-Za-z][A-Za-z\s\-.]*/);
+  if(m)return m[0].trim();
+  return EN_FIX[h]||h;
+}
+function tblLang(){return(window.PVDB_i18n&&PVDB_i18n.lang)?PVDB_i18n.lang():'en';}
+
 function renderTable(){
   if(!TABLE||!TABLE.length)return;
+  var en=tblLang()==='en';
   var src=currSrc==='all'?'':currSrc;
   var data=TABLE;
   if(src)data=TABLE.filter(function(r){return r.source===src});
-  var q=(document.getElementById('tblSearch').value||'').toLowerCase();
-  if(q)data=data.filter(function(r){return(r.virus||'').toLowerCase().indexOf(q)>=0||(r.host_cn||'').toLowerCase().indexOf(q)>=0||(r.symptoms_std||r.symptoms||'').toLowerCase().indexOf(q)>=0});
+  var q=(document.getElementById('tblSearch').value||'').trim();
+  // Search matches both languages, so either input works in either mode.
+  // Virus names go through the shared ICTV/NCBI alias index.
+  if(q)data=VirusSearch.filter(data,q,function(r){
+    return[r.virus,r.virus_ictv,r.host_cn,r.host_latin,r.symptoms,r.symptoms_std,r.parts,r.parts_std,r.caption];
+  });
   // Apply sidebar filters
   if(AF.h.size)data=data.filter(function(r){
     var hh=(r.host_cn||'')+';'+(r.host_latin||'');
@@ -403,7 +536,7 @@ function renderTable(){
     return Array.from(AF.s).some(function(f){return ss.indexOf(f.toLowerCase())>=0});
   });
   if(AF.p.size)data=data.filter(function(r){
-    var pp=(r.parts||'').toLowerCase();
+    var pp=(r.parts||'').toLowerCase()+';'+(r.parts_std||'').toLowerCase();
     return Array.from(AF.p).some(function(f){return pp.indexOf(f.toLowerCase())>=0});
   });
   if(AF.v.size)data=data.filter(function(r){
@@ -411,13 +544,27 @@ function renderTable(){
     return Array.from(AF.v).some(function(f){return vv.indexOf(f.toLowerCase())>=0});
   });
   tblPage=0;
-  document.getElementById('tblCount').textContent=data.length.toLocaleString()+' rows';
-  var colKeys=['source','virus','host_cn','host_latin','family','symptoms','parts','caption'];
-  var colLabels=['Source','Virus','Host','Host Latin','Family','Symptoms','Parts','Caption'];
+  document.getElementById('tblCount').textContent=data.length.toLocaleString()+(en?' rows':' 行');
+  var colKeys,colLabels;
+  if(en){
+    colKeys=['source','virus','host','family','symptoms','parts','caption'];
+    colLabels=['Source','Virus','Host','Family','Symptoms','Tissue','Caption'];
+  }else{
+    colKeys=['source','virus','host_cn','host_latin','family','symptoms','parts','caption'];
+    colLabels=['来源','病毒','宿主','宿主拉丁名','科','症状','部位','图注'];
+  }
+  if(tblSortCol>=colKeys.length)tblSortCol=0;
+  function val(r,k){
+    if(k==='virus')return en?virusEn(r.virus||''):(r.virus||'');
+    if(k==='host')return enHostOf(r);
+    if(k==='symptoms')return en?enTok(r.symptoms_std||r.symptoms):(r.symptoms||'');
+    if(k==='parts')return en?enTok(r.parts_std||r.parts):(r.parts||'');
+    return r[k]||'';
+  }
   var ci=tblSortCol,asc=tblSortAsc;
-  data.sort(function(a,b){var va=(a[colKeys[ci]]||'').toLowerCase(),vb=(b[colKeys[ci]]||'').toLowerCase();if(va<vb)return asc?-1:1;if(va>vb)return asc?1:-1;return 0});
+  data.sort(function(a,b){var va=val(a,colKeys[ci]).toLowerCase(),vb=val(b,colKeys[ci]).toLowerCase();if(va<vb)return asc?-1:1;if(va>vb)return asc?1:-1;return 0});
   document.getElementById('tblHead').innerHTML='<tr style="background:#f8f9fa">'+colLabels.map(function(c,i){
-    return'<th style="padding:8px 12px;text-align:left;border-bottom:2px solid #dee2e6;cursor:pointer;white-space:nowrap;font-size:12px;color:#1a5276" onclick="tblSortCol='+i+';tblSortAsc=tblSortCol==='+i+'?!tblSortAsc:true;renderTable()">'+c+'<span style="font-size:10px;margin-left:4px;color:#999">'+(i===tblSortCol?(tblSortAsc?' \u25b2':' \u25bc'):'')+'</span></th>';
+    return'<th style="padding:8px 12px;text-align:left;border-bottom:2px solid #dee2e6;cursor:pointer;white-space:nowrap;font-size:12px;color:#1a5276" onclick="tblSortCol='+i+';tblSortAsc=tblSortCol==='+i+'?!tblSortAsc:true;renderTable()">'+c+'<span style="font-size:10px;margin-left:4px;color:#666">'+(i===tblSortCol?(tblSortAsc?' \u25b2':' \u25bc'):'')+'</span></th>';
   }).join('')+'</tr>';
   var start=tblPage*tblPerPage,end=Math.min(start+tblPerPage,data.length);
   var pageRows=data.slice(start,end);
@@ -428,20 +575,45 @@ function renderTable(){
         var bg=colors[r.source]||'#eee';
         return'<td style="padding:6px 12px;border-bottom:1px solid #eee"><span style="font-size:10px;padding:1px 6px;border-radius:8px;background:'+bg+';font-weight:600">'+r.source+'</span></td>';
       }
-      return'<td style="padding:6px 12px;border-bottom:1px solid #eee;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+(r[k]||'').replace(/"/g,'&quot;')+'">'+(r[k]||'')+'</td>';
+      return'<td style="padding:6px 12px;border-bottom:1px solid #eee;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+val(r,k).replace(/"/g,'&quot;')+'">'+val(r,k)+'</td>';
     }).join('')+'</tr>';
   }).join('');
   var total=Math.ceil(data.length/tblPerPage);
+  var pg=total||1;
   var html='<button '+(tblPage<=0?'disabled':'')+' onclick="tblPage=0;renderTable()" style="padding:4px 12px;border:1px solid #ddd;border-radius:4px;cursor:pointer">\u00ab\u00ab</button>';
   html+='<button '+(tblPage<=0?'disabled':'')+' onclick="tblPage--;renderTable()" style="padding:4px 12px;border:1px solid #ddd;border-radius:4px;cursor:pointer">\u00ab</button>';
-  html+='<span>Page '+(tblPage+1)+' of '+(total||1)+'</span>';
+  html+='<span>'+(en?'Page '+(tblPage+1)+' of '+pg:'第 '+(tblPage+1)+' / '+pg+' 页')+'</span>';
   html+='<button '+(tblPage>=total-1?'disabled':'')+' onclick="tblPage++;renderTable()" style="padding:4px 12px;border:1px solid #ddd;border-radius:4px;cursor:pointer">\u00bb</button>';
   html+='<button '+(tblPage>=total-1?'disabled':'')+' onclick="tblPage='+(total-1)+';renderTable()" style="padding:4px 12px;border:1px solid #ddd;border-radius:4px;cursor:pointer">\u00bb\u00bb</button>';
   html+=' <select onchange="tblPerPage=+this.value;tblPage=0;renderTable()" style="padding:4px;border:1px solid #ddd;border-radius:4px;margin-left:8px"><option value=50 '+(tblPerPage==50?'selected':'')+'>50</option><option value=100 '+(tblPerPage==100?'selected':'')+'>100</option><option value=200 '+(tblPerPage==200?'selected':'')+'>200</option></select>';
   document.getElementById('tblPage').innerHTML=html;
 }
+
+// Re-render the table when the floating 中文/EN toggle switches language
+window.PVDB_onLangChange=function(){
+  if(document.getElementById('table').style.display!=='none')renderTable();
+};
+
+// Warm the alias index; re-render if the user typed while it loaded.
+VirusSearch.load().then(function(){
+  try{
+    var g=document.getElementById('search'), t=document.getElementById('tblSearch');
+    if(g&&g.value)renderGal();
+    if(t&&t.value)renderTable();
+  }catch(e){}
+});
 </script>
-<script src="/i18n.js"></script>
-<script src="/lib/ai-assistant.js?v=2" data-context="hub" defer></script>
+<script src="/i18n.js?v=5"></script>
+<script src="/lib/ai-assistant.js?v=13" data-context="hub" defer></script>
+<script>
+// iframe 嵌入模式(?embed=1): 隐藏页头, 图库与筛选保持可用
+(function () {
+  if (location.search.indexOf('embed=1') < 0) return;
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('pageHead');
+    if (el) el.style.display = 'none';
+  });
+})();
+</script>
 </body>
 </html>

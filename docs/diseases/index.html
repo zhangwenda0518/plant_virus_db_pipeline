@@ -130,6 +130,17 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
     </table>
   </div>
   <div class="pager"><span id="pinfo"></span><span><button id="prev" type="button">Prev</button> <button id="next" type="button">Next</button></span></div>
+  <section class="panel" style="margin-top:22px">
+    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0;font-size:17px;color:#1a5276">Symptom Photos &middot; 症状照片</h2>
+      <span style="font-size:11.5px;color:#5d6b7a">3,183 张 DOI 溯源症状图（EPPO、DPV、专著与研究文献）&mdash;
+      完整图库见 <a href="/photos/" target="_blank">/photos/</a></span>
+    </div>
+    <div style="border:1px solid #e3e8ee;border-radius:10px;overflow:hidden;margin-top:10px">
+      <iframe src="/photos/?embed=1" title="Symptom photo gallery" loading="lazy"
+              style="width:100%;height:1500px;border:0;display:block"></iframe>
+    </div>
+  </section>
 </main>
 
 <div class="drawer" id="drawer"><div class="panel" id="panel"></div></div>
@@ -137,6 +148,8 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 <script>
 const PAGE = 50;
 const DATA_FILES = [
+  ['/data/disease_index_curated_v5.json', 'docs/data/disease_index_curated_v5.json', 'curated'],
+  ['/data/disease_index_curated_v4.json', 'docs/data/disease_index_curated_v4.json', 'curated'],
   ['/data/disease_index_curated_v3.json', 'docs/data/disease_index_curated_v3.json', 'curated'],
   ['/data/disease_index_curated_v2.json', 'docs/data/disease_index_curated_v2.json', 'curated'],
   ['/data/disease_index_curated.json', 'docs/data/disease_index_curated.json', 'curated'],
@@ -158,17 +171,18 @@ const SRC_LABEL = {
   EPPO: 'EPPO',
   EPPO_gallery: 'EPPO gallery',
   literature: 'Literature',
-  literature_pvtext: 'Literature (full text)'
+  literature_pvtext: 'Literature (full text)',
+  PlantPAD: 'PlantPAD'
 };
 const srcLabel = s => SRC_LABEL[s] || s || '—';
 const srcClass = s => s === 'DPV' ? 'chip dpv' : (s === 'EPPO' || s === 'EPPO_gallery') ? 'chip eppo' : 'chip lit';
 
 const evOf = v => String((v && v.evidence_status) || 'unverified').toLowerCase();
-function evClass(s){ return (s === 'supported' || s === 'curated') ? 'g' : s === 'candidate' ? 'a' : 'n'; }
+function evClass(s){ return (s === 'supported' || s === 'curated' || s === 'plantpad') ? 'g' : s === 'candidate' ? 'a' : 'n'; }
 function allowedSet(){
   if (!HAS_EVIDENCE) return null;
-  if (EV_MODE === 'supported') return new Set(['supported', 'curated']);
-  if (EV_MODE === 'candidate') return new Set(['supported', 'curated', 'candidate']);
+  if (EV_MODE === 'supported') return new Set(['supported', 'curated', 'plantpad']);
+  if (EV_MODE === 'candidate') return new Set(['supported', 'curated', 'candidate', 'plantpad']);
   return null;
 }
 
@@ -185,6 +199,8 @@ function sourcesOf(d, links){
   for (const v of links || []) if (v.source) set.add(v.source);
   if (d.first_seen && d.first_seen.source) set.add(d.first_seen.source);
   if (d.eppo_code || eppoFor(d)) set.add('EPPO');
+  if (d.plantpad) set.add('PlantPAD');
+  if (d.pvdcdb) set.add('PVDCDB');
   return [...set];
 }
 
@@ -243,6 +259,16 @@ function recalcLinks(){
     d._srcs = sourcesOf(d, links);
     d._top = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
     d._hay = [d.name, d.disease_id, ...links.map(v => v.virus)].join(' ').toLowerCase();
+    if (d.plantpad) {
+      const pp = d.plantpad;
+      const mods = Object.values(pp.modules || {}).map(m => (m && m.text) || '').join(' ');
+      d._hay += ' ' + [pp.name, (pp.host || {}).crop, mods].join(' ').toLowerCase();
+    }
+    if (d.pvdcdb) {
+      const pv = d.pvdcdb;
+      const sy = (pv.symptoms || []).map(s => [s.label_en, s.label_zh, s.key, (s.std_terms || []).join(' ')].join(' ')).join(' ');
+      d._hay += ' ' + [pv.name, pv.public_id, sy].join(' ').toLowerCase();
+    }
   }
 }
 
@@ -256,6 +282,11 @@ function auditNumbers(){
 function auditKpiText(){
   const s = (DOC && DOC.stats) || {};
   if (SOURCE_KIND === 'curated') {
+    if (s.plantpad_records) {
+      let t = `${fmt(s.curated_links || 0)} links · ${fmt(s.diseases || 0)} diseases · PlantPAD ${fmt(s.plantpad_merged || 0)} merged / ${fmt(s.plantpad_created || 0)} new`;
+      if (s.pvdcdb_matched) t += ` · PVDCDB ${fmt(s.pvdcdb_matched)} symptom-matched`;
+      return t;
+    }
     return `${fmt(s.curated_links || 207)} curated${s.added_eppo_common_names ? ' · incl. ' + fmt(s.added_eppo_common_names) + ' EPPO official' : ''} · 88.9% reviewed`;
   }
   const note = s.precision_note || (DOC && (DOC.precision_note || (DOC.meta || {}).precision_note));
@@ -397,7 +428,7 @@ function apply(){
   const scope = $('#scope').value;
   const filtering = HAS_EVIDENCE && EV_MODE !== 'all';
   VIEW = DATA.filter(d => {
-    if (filtering && d._n === 0) return false;
+    if (filtering && d._n === 0 && !d.plantpad && !d.pvdcdb) return false;
     if (source && !d._srcs.includes(source)) return false;
     if (confidence && (d.confidence || 'unset') !== confidence) return false;
     if (scope && !d._scopes.includes(scope)) return false;
@@ -422,6 +453,7 @@ function evCell(d){
   const c = d._evView || d._evc;
   const parts = [];
   if (c.supported) parts.push(`<span class="pill g">S ${c.supported}</span>`);
+  if (c.plantpad) parts.push(`<span class="pill g">P ${c.plantpad}</span>`);
   if (c.candidate) parts.push(`<span class="pill a">C ${c.candidate}</span>`);
   if (c.rejected) parts.push(`<span class="pill n">R ${c.rejected}</span>`);
   return parts.join(' ') || '<span class="muted">—</span>';
@@ -542,6 +574,54 @@ function openDetail(id){
     </div>`;
   }
 
+  // PlantPAD content modules (18 sections) — merged entities and PlantPAD-derived entities
+  let plantpadHtml = '';
+  if (dis.plantpad) {
+    const pp = dis.plantpad, tx = pp.taxon || {}, mods = pp.modules || {};
+    const order = ['definition_types','structure_mode','mode_of_transmission','period_environmental',
+      'environmental_conditions','development_process','overwintering','symptoms','signs',
+      'resistance_level','infection_mechanism','genes_bacteria','apid_detection','type_of_disease',
+      'chemical_control','physical_measures','biological_control','agricultural_control'];
+    const modHtml = order.filter(k => mods[k] && mods[k].text).map(k => {
+      const m = mods[k];
+      const cites = (m.citations || []).map(c =>
+        `<a href="${esc(c.url)}" target="_blank" rel="noopener">[${esc(c.n)}]</a>`).join(' ');
+      return `<div class="vgroup"><div class="vh">${esc(m.label_zh || m.label_en || k)}
+        <span class="muted">${esc(k)}</span></div>
+        <div style="font-size:12.5px;line-height:1.55;white-space:pre-wrap">${esc(m.text)}</div>
+        ${cites ? `<div class="src" style="margin-top:3px">${cites}</div>` : ''}</div>`;
+    }).join('');
+    plantpadHtml = `<h3 class="sec">PlantPAD modules · PlantPAD 病害模块</h3>
+      <div class="first">
+        <div>Source: <a href="${esc(pp.url)}" target="_blank" rel="noopener">plantpad.samlab.cn ↗</a>
+          · host <b>${esc((pp.host || {}).crop || '—')}</b> (${esc((pp.host || {}).crop_type || '—')})</div>
+        <div style="margin-top:4px">Pathogen group from record text:
+          <span class="chip ${tx.resolved === 'virus' || tx.resolved === 'viroid' ? 'eppo' : 'lit'}">${esc(tx.resolved || 'unknown')}</span>
+          <span class="muted">(PlantPAD label: ${esc(tx.claimed || '—')}; confidence ${esc(tx.confidence || '—')})</span></div>
+        <div style="margin-top:4px">${fmt(pp.image_count || 0)} symptom images ·
+          ${fmt((pp.references || []).length)} references ·
+          <a href="${esc(pp.record_endpoint)}" target="_blank" rel="noopener">record API</a> ·
+          <a href="${esc(pp.images_endpoint)}" target="_blank" rel="noopener">image API</a></div>
+      </div>
+      ${modHtml || '<div class="muted">No module text in this record.</div>'}`;
+  }
+
+  // PVDCDB standardized symptom classes (name-rule assignments)
+  let pvdcdbHtml = '';
+  if (dis.pvdcdb) {
+    const pv = dis.pvdcdb;
+    const chips = (pv.symptoms || []).map(s =>
+      `<span class="chip eppo" title="${esc(s.key || '')}">${esc(s.label_en || s.key || '')}${s.label_zh ? ' · ' + esc(s.label_zh) : ''}</span>`).join(' ');
+    pvdcdbHtml = `<h3 class="sec">PVDCDB standardized symptoms · 标准症状类</h3>
+      <div class="first">
+        <div>${chips || '<span class="muted">unspecified</span>'}</div>
+        <div class="src" style="margin-top:5px">PVDCDB ${esc(pv.public_id || '')} ·
+          <a href="${esc(pv.url || '')}" target="_blank" rel="noopener">record ↗</a> ·
+          ${fmt(pv.virus_count || 0)} viruses · ${fmt((pv.images || []).length)} images</div>
+        <div class="note" style="margin-top:5px">Symptom classes are assigned by PVDCDB from the disease name by rule, not observed in the field. · 症状类为病名规则推断，非田间观察。</div>
+      </div>`;
+  }
+
   const conf = dis.confidence === 'confident'
     ? '<span class="pill g">confident</span>'
     : dis.confidence ? `<span class="pill r">${esc(dis.confidence.replace(/_/g, ' '))}</span>` : '';
@@ -571,9 +651,11 @@ function openDetail(id){
     <div>${allSrcs.map(s => `<span class="${srcClass(s)}">${esc(srcLabel(s))}</span>`).join('') || '<span class="muted">—</span>'}</div>
     ${firstHtml ? `<h3 class="sec">First seen</h3>${firstHtml}` : ''}
     ${eppoHtml}
+    ${plantpadHtml}
+    ${pvdcdbHtml}
     <h3 class="sec">Virus links (${fmt(links.length)})</h3>
     ${groupHtml || emptyLinks}
-    <p class="note" style="margin-top:18px">Each link reports that the disease name and the virus name co-occur in the same sentence (<code>match=sentence</code>) or the same document (<code>match=document</code>). Co-occurrence is not a causal or host-range claim. Evidence status is assigned by the link audit; <code>unverified</code> means no validated layer exists yet. API: <code>/api/v1/diseases/${esc(dis.disease_id)}</code>.</p>`;
+    <p class="note" style="margin-top:18px">Each link reports that the disease name and the virus name co-occur in the same sentence (<code>match=sentence</code>) or the same document (<code>match=document</code>). Co-occurrence is not a causal or host-range claim. Evidence status is assigned by the link audit; <code>unverified</code> means no validated layer exists yet. <code>plantpad</code> marks explicit virus mentions transcribed from a PlantPAD disease record (not manually reviewed). API: <code>/api/v1/diseases/${esc(dis.disease_id)}</code>.</p>`;
   $('#drawer').classList.add('on');
   OPEN_ID = dis.disease_id;
   const want = '#disease=' + encodeURIComponent(dis.disease_id);
@@ -591,7 +673,7 @@ function closeDetail(){
 function showError(msg){
   $('#kpis').innerHTML = '';
   $('#rows').innerHTML = `<tr><td colspan="7" class="empty errtxt">Failed to load the disease index.<br>${esc(msg)}<br>
-    Expected <code>/data/disease_index_validated.json</code>, <code>/data/disease_index_scoped.json</code> or <code>/data/disease_index.json</code> next to this page (serve the <code>docs/</code> folder).</td></tr>`;
+    Expected <code>/data/disease_index_curated_v5.json</code>, <code>/data/disease_index_curated_v4.json</code> or <code>/data/disease_index.json</code> next to this page (serve the <code>docs/</code> folder).</td></tr>`;
   $('#scope-note').textContent = 'Disease data unavailable.';
   $('#pinfo').textContent = '';
   const bs = $('#beta-state');
