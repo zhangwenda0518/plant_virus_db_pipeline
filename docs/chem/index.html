@@ -86,6 +86,15 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
 .chip:hover{background:#e3f0f9}
 .pill.r{background:#fde8e8;color:#b91c1c}
 @media(max-width:700px){.grid2{grid-template-columns:1fr}.struct{width:140px;height:140px}}
+
+  .chemNav{position:sticky;top:56px;z-index:30;display:flex;gap:8px;flex-wrap:wrap;background:rgba(244,246,248,.96);backdrop-filter:blur(6px);padding:10px 0;margin-bottom:12px;border-bottom:1px solid var(--line,#e3e8ee)}
+  .chemNav a{font-size:13px;padding:7px 14px;border:1px solid #cbd8e3;border-radius:999px;background:#fff;color:#1a5276;text-decoration:none;font-weight:600}
+  .chemNav a:hover{border-color:#1f6fa9;color:#1f6fa9}
+  .chemNav a span{color:#8b98a5;font-weight:600;font-size:11px;margin-left:5px}
+  section[id^="tab-"]{background:#fff;border:1px solid var(--line,#e3e8ee);border-radius:12px;padding:16px 18px;margin:0 0 18px;scroll-margin-top:110px}
+  .secHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px;border-bottom:1px solid #eef2f5;padding-bottom:8px}
+  .secHead h2{margin:0;font-size:16px;color:#134e6f}
+  .secHead span{font-size:11.5px;color:#5d6b7a}
 </style>
 </head>
 <body>
@@ -99,13 +108,14 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
 </div></div>
 
 <main>
-  <div class="tabs" id="tabs">
-    <button class="tabbtn on" data-tab="compounds">Compounds · 化合物</button>
-    <button class="tabbtn" data-tab="inducers">Immunity Inducers · 免疫诱导剂</button>
-    <button class="tabbtn" data-tab="papers">Literature · 文献共现</button>
-    <button class="tabbtn" data-tab="antivirals">Antiviral Inhibitors · 抗病毒物质</button>
-  </div>
+  <nav class="chemNav" id="chemNav" aria-label="Sections">
+    <a href="#tab-compounds" data-sec="compounds">化合物库<span>1,670</span></a>
+    <a href="#tab-inducers" data-sec="inducers">免疫诱导剂<span>50</span></a>
+    <a href="#tab-antivirals" data-sec="antivirals">抗病毒物质<span>2,055 对</span></a>
+    <a href="#tab-papers" data-sec="papers">文献共现<span>1,199</span></a>
+  </nav>
   <section id="tab-compounds">
+  <div class="secHead"><h2>化合物库 Compounds</h2><span>1,670 条文献化合物 + PubChem 化学信息 + 显式活性值；每行可展开证据与来源。</span></div>
   <div class="kpis" id="kpis"></div>
   <div class="toolbar">
     <input id="q" type="search" placeholder="Search name / formula / SMILES / PubChem CID / virus…">
@@ -138,7 +148,8 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
   <div class="pager"><span id="pinfo"></span><span><button id="prev">Prev</button> <button id="next">Next</button></span></div>
   </section>
 
-  <section id="tab-inducers" hidden>
+  <section id="tab-inducers">
+  <div class="secHead"><h2>免疫诱导剂 Immunity Inducers</h2><span>50 个诱导剂实体 / 79 条诱导剂×病毒记录（文献句级证据，非实测药效）。</span></div>
     <div class="kpis" id="ikpis"></div>
     <div class="toolbar">
       <input id="iq" type="search" placeholder="Search inducer / virus / crop / mechanism…">
@@ -158,7 +169,8 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
     <div class="pager"><span id="ipinfo"></span><span><button id="iprev">Prev</button> <button id="inext">Next</button></span></div>
   </section>
 
-  <section id="tab-papers" hidden>
+  <section id="tab-papers">
+  <div class="secHead"><h2>文献共现 Literature Co-occurrence</h2><span>1,199 篇同时提及已知化合物与植物病毒名的文献；986 对为精选层之外的新增关联。</span></div>
     <div class="kpis" id="lpkpis" style="margin-bottom:14px"></div>
     <div class="toolbar">
       <input id="pq" type="search" placeholder="Search title…">
@@ -176,7 +188,8 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
     <div class="pager"><span id="ppinfo"></span><span><button id="pprev">Prev</button> <button id="pnext">Next</button></span></div>
   </section>
 
-  <section id="tab-antivirals" hidden>
+  <section id="tab-antivirals">
+  <div class="secHead"><h2>抗病毒物质 Antiviral Inhibitors</h2><span>文献挖掘的植物病毒抑制剂：1,670 化合物 / 407 病毒 / 2,055 化合物-病毒对 / 1,230 文献，可按证据查看引句与 DOI。</span></div>
   <div style="font-size:12.5px;color:#5d6b7a;margin:0 0 10px">
     Literature-mined inhibitors of plant viruses（来自基因浏览器的 Antiviral Compounds 面板，
     与化合物库互补：这里按“文献证据”组织，悬停行可看原文引句与 DOI）。
@@ -308,19 +321,54 @@ $('#simres').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]
 let IDATA=null, LDATA=null, IVIEW=[], LVIEW=[], ipage=1, lpage=1;
 const IPAGE=25, LPAGE=25;
 
-function switchTab(name){
-  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
-  ['compounds','inducers','papers','antivirals'].forEach(t=>{$('#tab-'+t).hidden=(t!==name);});
+/* 单页区块: 不切页, 只滚动 + 懒加载对应数据 */
+const SEC_IDS = {compounds:'tab-compounds', inducers:'tab-inducers', antivirals:'tab-antivirals', papers:'tab-papers'};
+function switchTab(name, scroll){
+  const sec = document.getElementById(SEC_IDS[name] || SEC_IDS.compounds);
+  if(!sec) return;
   if(name==='inducers') loadInducers();
   if(name==='papers') loadPapers();
-  if(name==='antivirals'){
-    const f=$('#avcFrame');
-    if(!f.src) f.src=f.dataset.src;   /* 首次进入才加载 */
+  if(name==='antivirals'){ const f=$('#avcFrame'); if(!f.src) f.src=f.dataset.src; }
+  if(scroll!==false){
+    sec.scrollIntoView({behavior:'smooth', block:'start'});
+    realign(sec, 0);
   }
 }
-if(location.hash==='#antivirals') switchTab('antivirals');
-window.addEventListener('hashchange',()=>{ if(location.hash==='#antivirals') switchTab('antivirals'); });
-document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+/* 懒加载的区块会改变页高, 滚动后做几次对齐修正 */
+function realign(sec, tries){
+  if(tries > 4) return;
+  setTimeout(function(){
+    const top = sec.getBoundingClientRect().top;
+    if(Math.abs(top - 110) > 120) sec.scrollIntoView({block:'start'});
+    realign(sec, tries+1);
+  }, 700);
+}
+document.querySelectorAll('#chemNav a').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();
+  switchTab(a.dataset.sec);
+  history.replaceState(null, '', '#' + a.dataset.sec);
+}));
+/* 旧链接兼容: #tab=inducers / #antivirals / #papers 等 */
+function openFromHash(){
+  const hm = location.hash.match(/tab=([^&]+)/);
+  const raw = hm ? decodeURIComponent(hm[1]) : location.hash.replace('#','');
+  if(SEC_IDS[raw]) switchTab(raw);
+}
+window.addEventListener('hashchange', openFromHash);
+/* 滚动到视口附近时再加载, 避免首屏同时拉四份数据 */
+if('IntersectionObserver' in window){
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(en=>{
+      if(!en.isIntersecting) return;
+      if(en.target.id==='tab-inducers') loadInducers();
+      else if(en.target.id==='tab-papers') loadPapers();
+      else if(en.target.id==='tab-antivirals'){ const f=$('#avcFrame'); if(!f.src) f.src=f.dataset.src; }
+      io.unobserve(en.target);
+    });
+  }, {rootMargin:'400px 0px'});
+  ['tab-inducers','tab-papers','tab-antivirals'].forEach(id=>{ const el=document.getElementById(id); if(el) io.observe(el); });
+}
 
 /* ================= inducers tab ================= */
 async function loadInducers(){
@@ -503,8 +551,7 @@ $('#pnext').onclick=()=>{if(lpage<Math.ceil(LVIEW.length/LPAGE)){lpage++;prender
 /* ================= boot ================= */
 fetch('/data/compound_index.json').then(r=>r.json()).then(d=>{
   DATA=d; kpis(d.stats); buildVirusOptions(); apply();
-  const hm=location.hash.match(/tab=([^&]+)/);
-  if(hm){switchTab(decodeURIComponent(hm[1]));}
+  openFromHash();
   const m=location.hash.match(/compound=([^&]+)/); if(m) openDetail(decodeURIComponent(m[1]));
 }).catch(e=>{$('#rows').innerHTML=`<tr><td colspan="9" class="empty">Failed to load /data/compound_index.json: ${esc(e.message)}</td></tr>`;});
 </script>
