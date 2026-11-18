@@ -34,6 +34,9 @@
  * v4.14（2026-11-17）: miRNA 靶标浏览整合进免疫基因浏览器——/mirna/ 四标签浏览器
  *     以 iframe 内嵌至 gene_browser.html#mirna（embed=1 隐藏页头）；miRNA Targets
  *     从 Analysis Tools 移除，Genes & sRNAs 二级新增「miRNA Targets Browser」。
+ * v4.15（2026-11-18）: Literature Mining 入口收敛到 Evidence——一级条目移除，
+ *     Evidence 改为二级（Evidence records / Literature evidence）；/litmin/ 定位为
+ *     句级证据钻取页，实体卡片、疾病抽屉、基因页与关系页直接深链。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
  *     Diseases+Symptom Photos 合并为「病害与症状」(二级: 病毒病害/症状照片);
  *     Alerts 扩为「检疫与疫情」(二级: 疫情上下文/QPD 对照); miRNA Targets 与
@@ -45,8 +48,8 @@
  *     移入 Data Resources 组末尾——它本质是数据浏览入口，与 Reference/Structures 同类。
  * v4.10（2026-11-16）: Docking 增加二级菜单——Results（/docking/）与
  *     Online Docking（/docking/run/，上传 PDB+SDF 在线跑 Vina）。
- * v4.11（2026-11-17）: Data Resources 顶部新增 Virus Directory（/viruses/）——
- *     4,966 个植物范围病毒实体的可筛选总目录（分类/序列/寄主/国家/法规/数据资产）。
+ * v4.13（2026-11-18）: Virus Directory（/viruses/）并入 Reference 两页的筛选栏与
+ *     实体卡片；旧入口 301 → /reference/，导航不再单列。
  * v4.12（2026-11-17）: 新增 QPD Benchmark（/qpd/）——808 个 QPD Viruses/Viroids
  *     taxa、231 国来源索引、84 国有法规文件、方法学与原文入口。
  * v4.9（2026-11-16）: Disease & Resistance 组新增 Docking（/docking/）——
@@ -129,7 +132,6 @@
   /* v4.1 分组：与首页四大分区同名同口径；sub = 三级飞出（URL 均为线上实际路由） */
   var GROUPS = [
     { t: 'Data Resources', i: 'Data Resources|数据资源', items: [
-      { t: 'Virus Directory', h: '/viruses/', i: 'Virus Directory|病毒目录' },
       { t: 'Reference', h: '/reference/', i: 'Reference|参考数据库', sub: [
         { t: 'Reference Home', h: '/reference/', i: 'Reference Home|参考库首页' },
         { t: 'Segmented Genomes', h: '/reference/segmented.html', i: 'Segmented Genomes|分节基因组浏览器' },
@@ -161,12 +163,11 @@
         { t: 'Viral Diseases', h: '/diseases/', i: 'Viral Diseases|病毒病害' },
         { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' }
       ]},
-      { t: 'Host Plant Tree', h: '/hosts/', i: 'Host Plant Tree|寄主植物树' },
-      { t: 'Antiviral Chemistry', h: '/chem/', i: 'Antiviral Chemistry|抗病毒化合物' },
       { t: 'Genes & sRNAs', h: '/genes/', i: 'Genes & sRNAs|抗性基因', sub: [
         { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
         { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' },
-        { t: 'miRNA Targets Browser', h: '/genes/gene_browser.html#mirna', i: 'miRNA Targets Browser|miRNA 靶标浏览' }
+        { t: 'miRNA Targets Browser', h: '/genes/gene_browser.html#mirna', i: 'miRNA Targets Browser|miRNA 靶标浏览' },
+        { t: 'Antiviral Chemistry', h: '/genes/chem/', i: 'Antiviral Chemistry|抗病毒化合物' }
       ]},
 /* 暂不显示(2026-11-17):       { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
         { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
@@ -174,13 +175,15 @@
         { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
       ]}, */
       { t: 'Compare', h: '/compare/', i: 'Compare|覆盖比较' },
-      { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库' },
+      { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库', sub: [
+        { t: 'Evidence records', h: '/evidence/', i: 'Evidence records|证据记录' },
+        { t: 'Literature evidence', h: '/litmin/', i: 'Literature evidence|文献证据' }
+      ]},
       { t: 'Quarantine & Outbreak', h: '/alerts/', i: 'Quarantine & Outbreak|检疫与疫情', sub: [
         { t: 'Outbreak Context', h: '/alerts/', i: 'Outbreak Context|疫情上下文' },
         { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' }
       ]},
       { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' },
-      { t: 'Literature Mining', h: '/litmin/', i: 'Literature Mining|文献挖掘' },
     ]},
     { t: 'Analysis Tools', i: 'Analysis Tools|分析工具', items: [
       { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
