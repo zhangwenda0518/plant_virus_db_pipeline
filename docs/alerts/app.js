@@ -19,7 +19,7 @@
   var state = {
     rows: [], summary: {}, sources: [],
     q: '', tier: '', source: '', status: '', etype: '', country: '',
-    officialOnly: false, virusOnly: true, from: '', to: '', page: 1, view: [],
+    officialOnly: false, virusOnly: true, pv: '', from: '', to: '', page: 1, view: [],
     regRows: [], regJurs: [], regSummary: {},
     regQ: '', regJur: '', regStatus: '', regCountry: '', regPage: 1, regView: [],
     // Same-entity context (?disease=/?virus=/?symptom=, served by /lib/disease-lens.js).
@@ -148,12 +148,14 @@
     state.source = (p.get('source') || '').trim();
     state.status = (p.get('status') || '').trim();
     state.country = (p.get('country') || '').trim();
+    state.pv = (p.get('pv') || '').trim();
     state.qDirty = false;
     $('q').value = state.q;
     $('tier').value = state.tier;
     $('status').value = state.status;
     $('source').value = state.source;
     $('country').value = state.country;
+    if ($('pv')) $('pv').value = state.pv;
     state.regQ = state.q;
     state.regQDirty = false;
     $('rq').value = state.regQ;
@@ -166,6 +168,7 @@
     if (state.source) p.set('source', state.source);
     if (state.status) p.set('status', state.status);
     if (state.country) p.set('country', state.country);
+    if (state.pv) p.set('pv', state.pv);
     // Keep the same-entity deep link alive while the tables are filtered.
     if (state.disease) p.set('disease', state.disease);
     if (state.virus) p.set('virus', state.virus);
@@ -289,6 +292,7 @@
       + (dates.length ? ' · latest ' + dates[dates.length - 1] : '');
     buildKpis(countries, virusEvents);
     buildSelects();
+    buildVirusOptions();
     buildTimeline();
     buildSources();
     buildRegulatory();
@@ -335,6 +339,22 @@
     $('country').value = state.country;
   }
 
+  function buildVirusOptions() {
+    var dl = $('pvlist');
+    if (!dl) return;
+    var counts = {};
+    state.rows.forEach(function (r) {
+      var v = (r.virus_ictv_name || '').trim();
+      if (v) counts[v] = (counts[v] || 0) + 1;
+    });
+    var names = Object.keys(counts).sort(function (a, b) {
+      return counts[b] - counts[a] || a.localeCompare(b);
+    });
+    dl.innerHTML = names.map(function (n) {
+      return '<option value="' + esc(n) + '">' + esc(n) + ' (' + counts[n] + ')</option>';
+    }).join('');
+  }
+
   function buildTimeline() {
     var counts = {};
     state.rows.forEach(function (r) {
@@ -373,18 +393,21 @@
     });
     $('official-only').addEventListener('change', function (e) { state.officialOnly = e.target.checked; state.page = 1; apply(); });
     $('virus-only').addEventListener('change', function (e) { state.virusOnly = e.target.checked; state.page = 1; apply(); });
+    if ($('pv')) $('pv').addEventListener('input', function (e) {
+      state.pv = e.target.value.trim(); state.page = 1; apply(); writeUrl();
+    });
     $('from').addEventListener('change', function (e) { state.from = e.target.value; state.page = 1; apply(); });
     $('to').addEventListener('change', function (e) { state.to = e.target.value; state.page = 1; apply(); });
     $('reset').addEventListener('click', function () {
       var seededRegQ = !state.regQDirty;   // reg search was only carrying the URL query
-      state.q = state.tier = state.source = state.status = state.etype = state.country = '';
+      state.q = state.tier = state.source = state.status = state.etype = state.country = state.pv = '';
       state.officialOnly = false; state.virusOnly = true; state.from = state.to = ''; state.page = 1;
       state.qDirty = false;
       // Drop the same-entity predicate together with its URL params, so the
       // history entry written below no longer carries disease/symptom.
       state.disease = state.symptom = state.virus = '';
       state.contextKeys = null; state.contextInfo = null; state.contextMode = ''; state.contextError = '';
-      ['q', 'tier', 'source', 'status', 'etype', 'country'].forEach(function (id) { $(id).value = ''; });
+      ['q', 'tier', 'source', 'status', 'etype', 'country', 'pv'].forEach(function (id) { if ($(id)) $(id).value = ''; });
       $('official-only').checked = false; $('virus-only').checked = true; $('from').value = ''; $('to').value = '';
       if (seededRegQ) { state.regQ = ''; state.regQDirty = false; $('rq').value = ''; state.regPage = 1; }
       syncLensBar();
@@ -418,6 +441,11 @@
       if (state.etype && r.event_type !== state.etype) return false;
       if (state.country && r.country_iso3 !== state.country) return false;
       if (state.virusOnly && !isVirusEvent(r)) return false;
+      if (state.pv) {
+        var hitPv = (r.virus_ictv_name && VS.matches(state.pv, [r.virus_ictv_name]))
+          || VS.matches(state.pv, [r.title, r.summary, r.pest_name_raw]);
+        if (!hitPv) return false;
+      }
       if (state.officialOnly && !r.official) return false;
       if (state.from && (r.date || '') < state.from) return false;
       if (state.to && (r.date || '') > state.to) return false;
