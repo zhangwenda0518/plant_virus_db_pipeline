@@ -100,8 +100,8 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
 <body>
 <div class="top"><div class="wrap">
   <div><h1>
-<div class="caveat" style="margin:10px 0;padding:10px 14px;background:#F8EFE7;border:1px solid #E8D5C5;border-radius:6px;font-size:13px">Positioning: this layer is <b>literature-only</b> &#8212; every activity row is an unverified literature snippet (endpoint + value + unit in one sentence), not a measured or field-efficacy database.</div>
-<div class="caveat" style="margin:10px 0;padding:10px 14px;background:#F0F7F2;border:1px solid #CBDCCF;border-radius:6px;font-size:13px">层定位：本层为 <b>literature-only</b>（仅文献句级证据，端点+数值+单位同句才收录，全部 unverified）&#8212; 不是实测/田间药效数据库。</div>
+<div class="caveat" style="margin:10px 0;padding:10px 14px;background:#F8EFE7;border:1px solid #E8D5C5;border-radius:6px;font-size:13px">Positioning: one unified compound table (curated compound links + PubChem chemistry + literature-linked activity evidence). Activity rows are extracted from literature sentences (endpoint + value + unit in one sentence) and remain <b>unverified</b>, not measured or field-efficacy data.</div>
+<div class="caveat" style="margin:10px 0;padding:10px 14px;background:#F0F7F2;border:1px solid #CBDCCF;border-radius:6px;font-size:13px">层定位：<b>统一化合物总表</b>（化合物库 + PubChem 结构 + 文献关联的活性证据）。活性条目从文献句子中抽取（端点+数值+单位同句才收录），全部 <b>unverified</b> &#8212; 不是实测/田间药效数据库。</div>
 Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合物</span></h1>
   <p>Curated plant-virus compound links + PubChem chemistry + explicit activity values. Evidence is source-linked; activity rows are snippet-level and unverified.</p></div>
   <a class="back" href="/">← Platform home</a>
@@ -109,8 +109,7 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
 
 <main>
   <nav class="chemNav" id="chemNav" aria-label="Sections">
-    <a href="#tab-compounds" data-sec="compounds">化合物总表<span id="navCount">合并 4 源</span></a>
-    <a href="#tab-papers" data-sec="papers">文献共现<span>1,199</span></a>
+    <a href="#tab-compounds" data-sec="compounds">化合物总表<span id="navCount">1,695 条</span></a>
   </nav>
   <section id="tab-compounds">
   <div class="secHead"><h2>化合物总表 Unified Compounds</h2><span>1,695 条化合物，已合并文献活性证据、抗病毒物质引句、免疫诱导剂记录与相关文献；点击任意行展开证据引句与参考文献（DOI/PMID）。</span></div>
@@ -146,24 +145,6 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
   </section>
 
 
-  <section id="tab-papers">
-  <div class="secHead"><h2>文献共现 Literature Co-occurrence</h2><span>1,199 篇同时提及已知化合物与植物病毒名的文献；986 对为精选层之外的新增关联。</span></div>
-    <div class="kpis" id="lpkpis" style="margin-bottom:14px"></div>
-    <div class="toolbar">
-      <input id="pq" type="search" placeholder="Search title…">
-      <input id="pc" type="search" placeholder="Compound name…">
-      <input id="pv" type="search" placeholder="Virus name…">
-      <label class="chk"><input id="pact" type="checkbox"> Has activity</label>
-    </div>
-    <p class="note">Scope: 1,199 matched papers out of the 33,325-paper tracked corpus, each mentioning ≥1 known compound AND ≥1 known plant-virus name; 986 compound×virus pairs are new relative to the curated layer; 336 abstract-level activity hits are extraction seeds, unverified.</p>
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>Year</th><th>Paper</th><th>Compounds</th><th>Viruses</th><th>Activity</th></tr></thead>
-        <tbody id="prows"></tbody>
-      </table>
-    </div>
-    <div class="pager"><span id="ppinfo"></span><span><button id="pprev">Prev</button> <button id="pnext">Next</button></span></div>
-  </section>
 
 </main>
 
@@ -385,12 +366,11 @@ let IDATA=null, LDATA=null, IVIEW=[], LVIEW=[], ipage=1, lpage=1;
 const IPAGE=25, LPAGE=25;
 
 /* 单页区块: 不切页, 只滚动 + 懒加载对应数据 */
-const SEC_IDS = {compounds:'tab-compounds', papers:'tab-papers'};
+const SEC_IDS = {compounds:'tab-compounds'};
 function switchTab(name, scroll){
-  if(name==='inducers' || name==='antivirals') name='compounds';
+  if(name==='inducers' || name==='antivirals' || name==='papers') name='compounds';
   const sec = document.getElementById(SEC_IDS[name] || SEC_IDS.compounds);
   if(!sec) return;
-  if(name==='papers') loadPapers();
   if(scroll!==false){
     sec.scrollIntoView({behavior:'smooth', block:'start'});
     realign(sec, 0);
@@ -419,16 +399,6 @@ function openFromHash(){
 }
 window.addEventListener('hashchange', openFromHash);
 /* 滚动到视口附近时再加载, 避免首屏同时拉四份数据 */
-if('IntersectionObserver' in window){
-  const io = new IntersectionObserver(entries=>{
-    entries.forEach(en=>{
-      if(!en.isIntersecting) return;
-      if(en.target.id==='tab-papers') loadPapers();
-      io.unobserve(en.target);
-    });
-  }, {rootMargin:'400px 0px'});
-  ['tab-papers'].forEach(id=>{ const el=document.getElementById(id); if(el) io.observe(el); });
-}
 
 /* ================= inducers tab ================= */
 async function loadInducers(){
@@ -522,7 +492,7 @@ function openInducer(id){
 }
 /* 诱导剂区块已并入化合物总表: 旧控件不存在时跳过绑定 */
 if($('#iq')){
-  $('#iq').addEventListener('input',()=>{clearTimeout(window._it);window._it=setTimeout(iapply,180);});
+  if($('#iq')) $('#iq').addEventListener('input',()=>{clearTimeout(window._it);window._it=setTimeout(iapply,180);});
   ['#itype','#irev','#iact'].forEach(s=>{const el=$(s); if(el) el.addEventListener('change',iapply);});
   const ir=$('#irows'); if(ir) ir.addEventListener('click',e=>{const tr=e.target.closest('tr[data-iid]'); if(tr) openInducer(tr.dataset.iid);});
   const ip=$('#iprev'); if(ip) ip.onclick=()=>{if(ipage>1){ipage--;irender();}};
@@ -601,15 +571,15 @@ function openPaper(pid){
     <p class="note" style="margin-top:18px">Co-occurrence harvest over the tracked corpus (33,325 papers). Activity hits are abstract-level extraction seeds, unverified; co-occurrence is not a causal claim.</p>`;
   $('#drawer').classList.add('on'); location.hash='paper='+encodeURIComponent(pid);
 }
-$('#pq').addEventListener('input',()=>{clearTimeout(window._pt);window._pt=setTimeout(papply,180);});
-['#pc','#pv','#pact'].forEach(s=>$(s).addEventListener('change',papply));
-$('#prows').addEventListener('click',e=>{
+if($('#pq')) $('#pq').addEventListener('input',()=>{clearTimeout(window._pt);window._pt=setTimeout(papply,180);});
+['#pc','#pv','#pact'].forEach(s=>{const el=$(s); if(el) el.addEventListener('change',papply);});
+if($('#prows')) $('#prows').addEventListener('click',e=>{
   const chip=e.target.closest('.chip[data-cid]');
   if(chip&&chip.dataset.cid){openDetail(chip.dataset.cid);return;}
   const tr=e.target.closest('tr[data-pid]'); if(tr) openPaper(tr.dataset.pid);
 });
-$('#pprev').onclick=()=>{if(lpage>1){lpage--;prender();}};
-$('#pnext').onclick=()=>{if(lpage<Math.ceil(LVIEW.length/LPAGE)){lpage++;prender();}};
+if($('#pprev')) $('#pprev').onclick=()=>{if(lpage>1){lpage--;prender();}};
+if($('#pnext')) $('#pnext').onclick=()=>{if(lpage<Math.ceil(LVIEW.length/LPAGE)){lpage++;prender();}};
 
 /* ================= boot ================= */
 fetch('/data/compound_index.json').then(r=>r.json()).then(async d=>{
