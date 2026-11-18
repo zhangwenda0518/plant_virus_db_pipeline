@@ -567,7 +567,7 @@
 
   /* ---------- SPS notifications (WTO ePing layer) ---------- */
   var NPAGE_SIZE = 25;
-  var notif = { q: '', type: '', country: '', pv: '', from: '', to: '', plantOnly: true, page: 1, view: [] };
+  var notif = { q: '', type: '', country: '', pv: '', from: '', to: '', plantOnly: true, page: 1, view: [], open: -1 };
 
   function notifRows() {
     return state.rows.filter(function (r) { return r.category === 'eping_sps'; });
@@ -625,20 +625,41 @@
     notif.view = rows;
     var start = (notif.page - 1) * NPAGE_SIZE;
     var slice = rows.slice(start, start + NPAGE_SIZE);
-    $('nbody').innerHTML = slice.length ? slice.map(function (r) {
+    $('nbody').innerHTML = slice.length ? slice.map(function (r, i) {
       var p = notifParse(r);
+      var idx = start + i;
       var virus = r.virus_ictv_name
         ? '<a href="/virus/' + encodeURIComponent(r.virus_ictv_name) + '">' + esc(r.virus_ictv_name) + '</a>'
         : '—';
       var link = r.source_url
         ? '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">official ↗</a>'
         : '—';
-      return '<tr><td style="white-space:nowrap;font-family:monospace;font-size:11px">' + esc(p.symbol) + '</td>'
-        + '<td style="max-width:520px">' + esc(p.title) + '</td>'
-        + '<td>' + esc(r.country_raw || '—') + '</td>'
+      var member = r.country_raw
+        ? '<a href="#" data-nmember="' + esc(r.country_raw) + '">' + esc(r.country_raw) + '</a>'
+        : '—';
+      var main = '<tr class="nrow" data-nidx="' + idx + '"><td style="white-space:nowrap;font-family:monospace;font-size:11px">'
+        + (r.source_url ? '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">' + esc(p.symbol) + '</a>' : esc(p.symbol)) + '</td>'
+        + '<td style="max-width:520px"><a href="#" data-nopen="' + idx + '">' + esc(p.title) + '</a></td>'
+        + '<td>' + member + '</td>'
         + '<td style="font-size:11px">' + esc(p.type || '—') + '</td>'
         + '<td style="white-space:nowrap">' + esc(r.date || '—') + '</td>'
         + '<td>' + virus + '</td><td>' + link + '</td></tr>';
+      if (notif.open === idx) {
+        var ctx = r.virus_ictv_name
+          ? '<a href="/alerts/?pv=' + encodeURIComponent(r.virus_ictv_name) + '">all events for this virus ↗</a>'
+            + ' · <a href="/control/?virus=' + encodeURIComponent(r.virus_ictv_name) + '">control &amp; detection ↗</a>'
+          : '';
+        main += '<tr class="ndetail"><td colspan="7" style="background:#f6fafc;border-left:4px solid #2e86c1">'
+          + '<div style="font-size:12px;line-height:1.7">'
+          + '<div><b>Symbol:</b> ' + esc(p.symbol) + ' · <b>Type:</b> ' + esc(p.type || '—')
+          + ' · <b>Member:</b> ' + esc(r.country_raw || '—') + ' · <b>Date:</b> ' + esc(r.date || '—') + '</div>'
+          + '<div style="margin-top:6px"><b>Description:</b> ' + esc(r.summary || p.title) + '</div>'
+          + (ctx ? '<div style="margin-top:6px">' + ctx + '</div>' : '')
+          + '<div style="margin-top:6px"><a href="' + esc(r.source_url || '#') + '" target="_blank" rel="noopener">WTO document ↗</a>'
+          + ' · <a href="#" data-nclose="1">close</a></div>'
+          + '</div></td></tr>';
+      }
+      return main;
     }).join('') : '<tr><td colspan="7" style="color:#8a99a8;padding:14px">No notifications match these filters.</td></tr>';
 
     var end = Math.min(start + NPAGE_SIZE, rows.length);
@@ -678,6 +699,44 @@
       $('nq').value = ''; $('ntype').value = ''; $('ncountry').value = ''; $('npv').value = '';
       $('nfrom').value = ''; $('nto').value = ''; $('nplant').checked = true;
       renderNotifications();
+    });
+    $('nbody').addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.getAttribute) {
+        if (t.getAttribute('data-nopen') !== null) {
+          e.preventDefault();
+          var i = parseInt(t.getAttribute('data-nopen'), 10);
+          notif.open = (notif.open === i ? -1 : i);
+          renderNotifications();
+          return;
+        }
+        if (t.getAttribute('data-nmember')) {
+          e.preventDefault();
+          notif.country = t.getAttribute('data-nmember');
+          if ($('ncountry')) $('ncountry').value = notif.country;
+          notif.page = 1; renderNotifications();
+          return;
+        }
+        if (t.getAttribute('data-nclose')) { e.preventDefault(); notif.open = -1; renderNotifications(); }
+      }
+    });
+    if ($('ncsv')) $('ncsv').addEventListener('click', function () {
+      var cols = ['date', 'title', 'country_raw', 'source_url', 'summary', 'virus_ictv_name'];
+      var lines = [cols.join(',')];
+      notif.view.forEach(function (r) {
+        lines.push(cols.map(function (c) {
+          var v = r[c] == null ? '' : String(r[c]);
+          var nl = String.fromCharCode(10);
+          var needsQuote = v.indexOf('"') >= 0 || v.indexOf(',') >= 0 || v.indexOf(nl) >= 0;
+          return needsQuote ? '"' + v.split('"').join('""') + '"' : v;
+        }).join(','));
+      });
+      var blob = new Blob([lines.join(String.fromCharCode(10))], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'sps_notifications_' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     });
     $('nprev').addEventListener('click', function () { if (notif.page > 1) { notif.page--; renderNotifications(); } });
     $('nnext').addEventListener('click', function () { if (notif.page * NPAGE_SIZE < notif.view.length) { notif.page++; renderNotifications(); } });

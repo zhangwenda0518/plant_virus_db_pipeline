@@ -47,6 +47,9 @@ def main():
                     help="latest EPPO Reporting Service issues to read (0 = all)")
     ap.add_argument("--export-only", action="store_true")
     ap.add_argument("--wto-key", default="", help="WTO ePing API key (apiportal.wto.org); falls back to WTO_API_KEY env")
+    ap.add_argument("--eping-max-pages", type=int, default=0, help="ePing page cap (100/page); 0 = adapter default")
+    ap.add_argument("--eping-min-date", default="", help="ePing stop date, e.g. 2010-01-01")
+    ap.add_argument("--eping-strict-before", default="", help="before this date keep only notifications matching a named virus")
     ap.add_argument("--fresh", action="store_true", help="delete the local context DB first")
     args = ap.parse_args()
 
@@ -87,8 +90,16 @@ def main():
         started = _now()
         print("[%s] fetching…" % sid)
         try:
-            events = fn(max_issues=args.max_eppo_issues,
-                        api_key=(args.wto_key or os.environ.get("WTO_API_KEY") or None))
+            kw = {"max_issues": args.max_eppo_issues,
+                  "api_key": (args.wto_key or os.environ.get("WTO_API_KEY") or None)}
+            if sid == "eping":
+                if args.eping_max_pages:
+                    kw["max_pages"] = args.eping_max_pages
+                if args.eping_min_date:
+                    kw["min_date"] = args.eping_min_date
+                if args.eping_strict_before:
+                    kw["strict_before"] = args.eping_strict_before
+            events = fn(**kw)
             inserted = updated = unchanged = 0
             for ev in events:
                 result = store.upsert(ev)

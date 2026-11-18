@@ -35,7 +35,8 @@ _DROPPED = _re.compile(
 )
 
 
-def run(api_key=None, max_pages=180, page_size=100, min_date="2021-01-01", **kwargs):
+def run(api_key=None, max_pages=180, page_size=100, min_date="2021-01-01",
+        strict_before=None, **kwargs):
     key = api_key or _os.environ.get("WTO_API_KEY") or ""
     if not key:
         print("  ePing SPS: no API key (--wto-key / WTO_API_KEY); skipping "
@@ -89,6 +90,9 @@ def run(api_key=None, max_pages=180, page_size=100, min_date="2021-01-01", **kwa
                 continue
             if not (_PLANT_KEYWORDS.search(hay) or match_pest(hay)[1]):
                 continue
+            canonical = match_pest(hay)[1]
+            if strict_before and date and date < strict_before and not canonical:
+                continue   # older window: keep only notifications tied to a named virus
             kept += 1
             notif_id = it.get("id") or it.get("notificationId")
             link = it.get("linkToNotification") or ""
@@ -104,7 +108,7 @@ def run(api_key=None, max_pages=180, page_size=100, min_date="2021-01-01", **kwa
                 source_record_id="eping:%s" % (notif_id or symbol or scanned),
                 source_url=link,
                 title=title[:300],
-                summary=body[:1200],
+                summary=body[:600] if (strict_before and date and date < strict_before) else body[:1200],
                 country_raw=_plain(it.get("notifyingMember") or ""),
                 event_type="regulatory",
                 status="unknown",
