@@ -113,7 +113,7 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
     <a href="#tab-papers" data-sec="papers">文献共现<span>1,199</span></a>
   </nav>
   <section id="tab-compounds">
-  <div class="secHead"><h2>化合物总表 Unified Compounds</h2><span>合并四个来源：化合物库（文献化合物+PubChem+活性值）、抗病毒物质（文献挖掘抑制剂与引句）、免疫诱导剂（79 条记录）、文献共现（化合物来自 1,199 篇匹配文献）；点击行展开详情，含证据引句与参考文献。</span></div>
+  <div class="secHead"><h2>化合物总表 Unified Compounds</h2><span>合并四个来源（点击行展开详情，含证据引句与参考文献）。<b>四源高度重叠</b>：抗病毒物质与化合物库是同一批 1,670 个化合物（同一文献语料的两个视图）；文献共现涉及的 872 个化合物全部已在库中；免疫诱导剂 50 个实体中 25 个已在库、<b>25 个为新增</b>（多糖/微生物/诱抗剂等，多为非小分子）。因此合并不显著增加化合物数，价值在于为每行挂接抗病毒证据与参考文献。</span></div>
   <div class="kpis" id="kpis"></div>
   <div class="toolbar">
     <input id="q" type="search" placeholder="Search name / formula / SMILES / PubChem CID / virus…">
@@ -246,7 +246,18 @@ async function mergeSources(){
     }
   }
   const nav = document.getElementById('navCount');
-  if (nav) nav.textContent = DATA.compounds.length.toLocaleString('en-US') + ' 条';
+  const nAll = DATA.compounds.length;
+  if (nav) nav.textContent = nAll.toLocaleString('en-US') + ' 条';
+  const sel = document.getElementById('usrc');
+  if (sel) {
+    const cnt = k => DATA.compounds.filter(c => (c.src||{})[k]).length;
+    const labels = { '': '全部来源（合并 ' + nAll.toLocaleString('en-US') + '）',
+      lib: '化合物库（' + cnt('lib').toLocaleString('en-US') + '）',
+      avc: '抗病毒物质（' + cnt('avc').toLocaleString('en-US') + '）',
+      ind: '免疫诱导剂（' + cnt('ind') + '）',
+      lit: '文献共现（' + cnt('lit').toLocaleString('en-US') + '）' };
+    [...sel.options].forEach(o => { if (labels[o.value] !== undefined) o.textContent = labels[o.value]; });
+  }
 }
 
 function kpis(s){
