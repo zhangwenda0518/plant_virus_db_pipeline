@@ -529,6 +529,113 @@ async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile]
     return {'count': len(jobs), 'jobs': jobs}
 
 
+REPO_DIR = Path('/opt/plant_virus_db/plant_virus_db_pipeline')
+STRUCT_DIR = REPO_DIR / '15.uniprot_plant_virus_structures'
+CHEM_JSON = REPO_DIR / 'docs' / 'data' / 'compound_chem.json'
+
+_catalog_cache = {'receptors': None, 'ligands': None}
+
+
+def _build_receptor_catalog():
+    """扫描三个结构目录 + structures_index.tsv, 生成可选受体目录."""
+    import csv as _csv
+    idx_path = STRUCT_DIR / 'structures_index.tsv'
+    by_pdb, by_acc, by_prot = {}, {}, {}
+    if idx_path.exists():
+        for r in _csv.DictReader(open(idx_path, encoding='utf-8'), delimiter='	'):
+            org = (r.get('organism') or '').strip()
+            entry = (r.get('entry') or '').strip()
+            for p in [x.strip() for x in (r.get('pdb_ids') or '').split(',') if x.strip()]:
+                by_pdb[p.upper()] = (entry, org)
+            acc = (r.get('accession') or '').strip()
+            if acc:
+                by_acc[acc] = (entry, org)
+            for pid in [x.strip() for x in (r.get('protein_ids') or '').split(',') if x.strip()]:
+                by_prot[pid] = (entry, org)
+    out = []
+    pdb_dir = STRUCT_DIR / 'structures_pdb'
+    if pdb_dir.exists():
+        for f in sorted(pdb_dir.glob('*.cif')) + sorted(pdb_dir.glob('*.pdb')):
+            pid = f.stem.upper()
+            entry, org = by_pdb.get(pid, ('', ''))
+            out.append(dict(id=pid, source='pdb', file=f.name,
+                            label=(org or 'unannotated') + ' · ' + pid,
+                            organism=org, entry=entry))
+    af_dir = STRUCT_DIR / 'structures_alphafold'
+    if af_dir.exists():
+        for f in sorted(af_dir.glob('*.cif')):
+            acc = f.name.replace('AF-', '').split('-')[0]
+            entry, org = by_acc.get(acc, ('', ''))
+            out.append(dict(id=acc, source='afdb', file=f.name,
+                            label=(org or 'unannotated') + ' · AFDB ' + acc,
+                            organism=org, entry=entry))
+    hom_dir = STRUCT_DIR / 'structures_homology'
+    if hom_dir.exists():
+        for f in sorted(hom_dir.glob('*.pdb')):
+            pid = f.name.split('_1.')[0]
+            entry, org = by_prot.get(pid, ('', ''))
+            out.append(dict(id=pid, source='homology', file=f.name,
+                            label=(org or 'unannotated') + ' · 同源模型',
+                            organism=org, entry=entry))
+    return out
+
+
+def _build_ligand_catalog():
+    import json as _json
+    if not CHEM_JSON.exists():
+        return []
+    chem = _json.load(open(CHEM_JSON, encoding='utf-8')).get('compounds', {})
+    out = []
+    for name, info in chem.items():
+        if info.get('status') != 'ok' or not info.get('smiles'):
+            continue
+        out.append(dict(name=name, cid=info.get('pubchem_cid') or '',
+                        smiles=info['smiles'], mw=info.get('mw') or 0,
+                        formula=info.get('formula') or ''))
+    out.sort(key=lambda x: x['name'].lower())
+    return out
+
+
+def _catalog(kind):
+    if _catalog_cache[kind] is None:
+        _catalog_cache[kind] = _build_receptor_catalog() if kind == 'receptors' else _build_ligand_catalog()
+    return _catalog_cache[kind]
+
+
+@app.get('/api/catalog/receptors')
+async def catalog_receptors(q: str = '', source: str = '', limit: int = 40):
+    items = _catalog('receptors')
+    q = q.strip().lower()
+    if source in ('pdb', 'afdb', 'homology'):
+        items = [x for x in items if x['source'] == source]
+    if q:
+        items = [x for x in items
+                 if q in x['id'].lower() or q in x['organism'].lower() or q in x['entry'].lower()]
+    return dict(total=len(items), items=items[:max(1, min(limit, 100))])
+
+
+@app.get('/api/catalog/ligands')
+async def catalog_ligands(q: str = '', limit: int = 40):
+    items = _catalog('ligands')
+    q = q.strip().lower()
+    if q:
+        items = [x for x in items
+                 if q in x['name'].lower() or q in str(x['cid']) or q in x['formula'].lower()]
+    return dict(total=len(items), items=items[:max(1, min(limit, 100))])
+
+
+@app.get('/api/receptor_file')
+async def receptor_file(src: str, id: str):
+    items = _catalog('receptors')
+    hit = next((x for x in items if x['source'] == src and x['id'] == id), None)
+    if not hit:
+        return JSONResponse({'error': '结构不存在'}, status_code=404)
+    p = STRUCT_DIR / ('structures_pdb' if src == 'pdb' else
+                      'structures_alphafold' if src == 'afdb' else 'structures_homology') / hit['file']
+    if not p.exists():
+        return JSONResponse({'error': '文件不存在'}, status_code=404)
+    return FileResponse(str(p), filename=hit['file'])
+
 @app.post('/api/batch_chart')
 async def batch_chart(body: dict):
     """批量任务 Top 分数条形图(服务端 matplotlib 生成, 按 job 组合缓存)."""

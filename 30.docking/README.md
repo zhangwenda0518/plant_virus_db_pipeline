@@ -131,3 +131,15 @@ cp config.example.json config.json   # 填入 api_key(OpenAI 兼容端点, 默�
   2D 配体自动 `--gen3d`
 - 后处理：`/api/job/{id}/diagram2d`（2D 相互作用图 PNG）、`/api/job/{id}/complex.pdb`（受体+Top pose 复合物）
 - 任务结果持久化（`result.json` / `steps.json`），服务重启后仍可查询与下载
+
+## 数据库选择器（2026-11-19 增）
+
+在线对接页支持不传文件、直接从库中选：
+- **受体目录** `GET /api/catalog/receptors`：扫描 15.uniprot_plant_virus_structures 三个目录
+  生成 3,717 条可选结构——实验 PDB 77 / AlphaFold 203 / 同源模型（按 protein_id 匹配病毒名）；
+  支持 `?q=` 搜索 accession/病毒名/PDB ID，`?source=` 过滤来源。
+- **配体目录** `GET /api/catalog/ligands`：来自 docs/data/compound_chem.json 的 385 个
+  可对接化合物（名称/CID/SMILES/分子式/MW），`?q=` 搜索。
+- **结构文件** `GET /api/receptor_file?src=&id=`：白名单校验后返回 cif/pdb。
+- 前端：表单上方「或直接从数据库选择」两个按钮 → 弹层搜索选择；受体单选下载即填入，
+  化合物可多次「加入」累积为批量（≤10），SMILES 由前端生成 .smi 交给后端 3D 化。
