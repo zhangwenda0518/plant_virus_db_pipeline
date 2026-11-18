@@ -90,7 +90,10 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <div><h1>Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合物</span></h1>
+  <div><h1>
+<div class="caveat" style="margin:10px 0;padding:10px 14px;background:#F8EFE7;border:1px solid #E8D5C5;border-radius:6px;font-size:13px">Positioning: this layer is <b>literature-only</b> &#8212; every activity row is an unverified literature snippet (endpoint + value + unit in one sentence), not a measured or field-efficacy database.</div>
+<div class="caveat" style="margin:10px 0;padding:10px 14px;background:#F0F7F2;border:1px solid #CBDCCF;border-radius:6px;font-size:13px">层定位：本层为 <b>literature-only</b>（仅文献句级证据，端点+数值+单位同句才收录，全部 unverified）&#8212; 不是实测/田间药效数据库。</div>
+Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合物</span></h1>
   <p>Curated plant-virus compound links + PubChem chemistry + explicit activity values. Evidence is source-linked; activity rows are snippet-level and unverified.</p></div>
   <a class="back" href="/">← Platform home</a>
 </div></div>
@@ -100,6 +103,7 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
     <button class="tabbtn on" data-tab="compounds">Compounds · 化合物</button>
     <button class="tabbtn" data-tab="inducers">Immunity Inducers · 免疫诱导剂</button>
     <button class="tabbtn" data-tab="papers">Literature · 文献共现</button>
+    <button class="tabbtn" data-tab="antivirals">Antiviral Inhibitors · 抗病毒物质</button>
   </div>
   <section id="tab-compounds">
   <div class="kpis" id="kpis"></div>
@@ -170,6 +174,16 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
       </table>
     </div>
     <div class="pager"><span id="ppinfo"></span><span><button id="pprev">Prev</button> <button id="pnext">Next</button></span></div>
+  </section>
+
+  <section id="tab-antivirals" hidden>
+  <div style="font-size:12.5px;color:#5d6b7a;margin:0 0 10px">
+    Literature-mined inhibitors of plant viruses（来自基因浏览器的 Antiviral Compounds 面板，
+    与化合物库互补：这里按“文献证据”组织，悬停行可看原文引句与 DOI）。
+    数据：<a href="/reference/data/antivirals.json" download>antivirals.json</a> · 每月刷新。
+  </div>
+  <iframe id="avcFrame" data-src="/genes/gene_browser.html?embed=1#avc" title="Antiviral compounds (literature-mined)"
+          style="width:100%;height:1500px;border:1px solid #e3e8ee;border-radius:10px;background:#fff"></iframe>
   </section>
 </main>
 
@@ -296,10 +310,16 @@ const IPAGE=25, LPAGE=25;
 
 function switchTab(name){
   document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
-  ['compounds','inducers','papers'].forEach(t=>{$('#tab-'+t).hidden=(t!==name);});
+  ['compounds','inducers','papers','antivirals'].forEach(t=>{$('#tab-'+t).hidden=(t!==name);});
   if(name==='inducers') loadInducers();
   if(name==='papers') loadPapers();
+  if(name==='antivirals'){
+    const f=$('#avcFrame');
+    if(!f.src) f.src=f.dataset.src;   /* 首次进入才加载 */
+  }
 }
+if(location.hash==='#antivirals') switchTab('antivirals');
+window.addEventListener('hashchange',()=>{ if(location.hash==='#antivirals') switchTab('antivirals'); });
 document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 
 /* ================= inducers tab ================= */
