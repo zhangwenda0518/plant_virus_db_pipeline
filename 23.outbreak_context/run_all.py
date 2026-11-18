@@ -1,0 +1,119 @@
+# -*- coding: utf-8 -*-
+"""Run the outbreak-context ingestion.
+
+Usage:
+  python 23.outbreak_context/run_all.py
+  python 23.outbreak_context/run_all.py --only eppo_reporting,nappo
+  python 23.outbreak_context/run_all.py --max-eppo-issues 120
+  python 23.outbreak_context/run_all.py --export-only
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import traceback
+from datetime import datetime, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import adapters
+from sources import SOURCES
+from store import ContextStore
+from export import export
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+ADAPTERS = {
+    "eppo_reporting": adapters.eppo_reporting,
+    "eppo_alert": adapters.eppo_alert,
+    "nappo": adapters.nappo,
+    "ippc": adapters.ippc,
+    "efsa": adapters.efsa,
+}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default="", help="comma-separated source ids")
+    ap.add_argument("--max-eppo-issues", type=int, default=60,
+                    help="latest EPPO Reporting Service issues to read (0 = all)")
+    ap.add_argument("--export-only", action="store_true")
+    ap.add_argument("--fresh", action="store_true", help="delete the local context DB first")
+    args = ap.parse_args()
+
+    store = ContextStore()
+    if args.fresh:
+        store.close()
+        db = os.path.join(HERE, "out", "context.db")
+        if os.path.exists(db):
+            os.remove(db)
+        store = ContextStore()
+    store.seed_sources(SOURCES)
+
+    if args.export_only:
+        store.refresh_counts()
+        export(store)
+        store.close()
+        return 0
+
+    only = {x.strip() for x in args.only.split(",") if x.strip()}
+    total = {"fetched": 0, "inserted": 0, "updated": 0, "unchanged": 0}
+
+    for source in SOURCES:
+        sid = source["source_id"]
+        if only and sid not in only:
+            continue
+        if source["access"] != "live":
+            store.record_run(sid, source["access"], error=source.get("update_note") or "")
+            print("[%s] %s (no automated ingest)" % (sid, source["access"]))
+            continue
+        fn = ADAPTERS.get(source.get("adapter"))
+        if not fn:
+            store.record_run(sid, "error", error="no adapter")
+            print("[%s] ERROR no adapter" % sid)
+            continue
+        started = _now()
+        print("[%s] fetching…" % sid)
+        try:
+            events = fn(max_issues=args.max_eppo_issues)
+            inserted = updated = unchanged = 0
+            for ev in events:
+                result = store.upsert(ev)
+                if result == "inserted":
+                    inserted += 1
+                elif result == "updated":
+                    updated += 1
+                else:
+                    unchanged += 1
+            store.record_run(sid, "ok", fetched=len(events), inserted=inserted,
+                             updated=updated, unchanged=unchanged, started_at=started)
+            for key, val in (("fetched", len(events)), ("inserted", inserted),
+                             ("updated", updated), ("unchanged", unchanged)):
+                total[key] += val
+            print("[%s] %d fetched, %d new, %d revised, %d unchanged"
+                  % (sid, len(events), inserted, updated, unchanged))
+        except Exception as exc:
+            err = "%s: %s" % (type(exc).__name__, exc)
+            store.record_run(sid, "error", error=err, started_at=started)
+            print("[%s] ERROR %s" % (sid, err))
+            if os.environ.get("OUTBREAK_DEBUG"):
+                traceback.print_exc()
+
+    store.refresh_counts()
+    summary = export(store)
+    print("done: %d events, %d official, %d live sources"
+          % (summary["total"], summary["official"], summary["sources_live"]))
+    print("totals: fetched=%d inserted=%d updated=%d unchanged=%d"
+          % (total["fetched"], total["inserted"], total["updated"], total["unchanged"]))
+    store.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
