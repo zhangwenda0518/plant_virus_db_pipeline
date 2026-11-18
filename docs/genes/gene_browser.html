@@ -138,7 +138,8 @@ body.embed .wrap { padding-top: 8px; }
 <div class="seg" style="left:40%;width:55%;background:#377eb8" title="LRR (PF13855)">LRR</div>
 </div></div>
 </details>
-<details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;color:#1a3a5c;font-weight:600">Antiviral NLR Validation (59)</summary>
+<details style="margin-top:12px" id="avNlrDetails"><summary style="cursor:pointer;font-size:13px;color:#1a3a5c;font-weight:600">Antiviral NLR Validation <span id="avNlrTotalBadge">(59 + lit)</span></summary>
+<p style="font-size:10.5px;color:#888;margin:4px 0 6px">Merged view: 59 curated validated NLR–virus pairs (with citation) + literature-mined gene-named resistance claims appended as rows (DOI/PMID); duplicates of the curated pairs are skipped. Full 412-claim layer: <a href="/litmin/?tab=resistance" target="_blank">/litmin/?tab=resistance</a>.</p>
 <div class="filt-row">
 <select id="avNlrPlant" onchange="renderAntiviralNLR()"><option value="">All Plants</option></select>
 <select id="avNlrVirus" onchange="renderAntiviralNLR()"><option value="">All Viruses</option></select>
@@ -149,19 +150,7 @@ body.embed .wrap { padding-top: 8px; }
 <table><thead><tr><th>NLR</th><th>Plant</th><th>NLR Type</th><th>Virus</th><th>Effector</th><th>Year</th><th>Reference</th></tr></thead>
 <tbody id="avNlrBody"></tbody></table></div>
 </details>
-<details style="margin-top:12px" id="rgeneDetails">
-<summary style="cursor:pointer;font-size:13px;color:#1a3a5c;font-weight:600">Literature-mined R-gene resistance claims (gene-named subset)</summary>
-<div class="filt-row">
-  <select id="rgeneSel" onchange="renderRGene()"><option value="">All genes</option></select>
-  <input id="rgeneQ" placeholder="Search virus / host / gene / sentence..." oninput="renderRGene()" style="width:260px">
-  <span class="count-info" id="rgeneCount">Open to load…</span>
-</div>
-<div style="max-height:45vh;overflow:auto">
-  <table><thead><tr><th>Gene</th><th>Virus</th><th>Host</th><th>Claim</th><th>Evidence</th><th>Source</th></tr></thead>
-  <tbody id="rgeneBody"><tr><td colspan="6" style="text-align:center;color:#888;padding:16px">Open this section to load the literature-mined resistance claims.</td></tr></tbody></table>
-</div>
-<p style="font-size:10px;color:#888;margin-top:4px">Only claims whose sentence/source note names an R gene or locus. Full 412-claim layer: <a href="/litmin/?tab=resistance" target="_blank">/litmin/?tab=resistance</a>. Rule-extracted, not independently validated.</p>
-</details>
+
 <hr style="margin:16px 0 8px;border:none;border-top:2px solid #1a3a5c">
 <details open style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:#1a3a5c;font-weight:600">RefPlantNLR — 415 Experimentally Validated NLRs</summary>
 <div class="filt-row">
@@ -1018,7 +1007,8 @@ function renderAntiviralNLR(pg){
   var plant=$('avNlrPlant').value, virus=$('avNlrVirus').value;
   var q=($('avNlrQ').value||'').trim();
   var vsSel = virus && window.VirusSearch && VirusSearch.isLoaded() ? VirusSearch.canonicalOf(virus) : null;
-  avNlrRows=(typeof ANTIVIRAL_NLR_DATA!=='undefined'?ANTIVIRAL_NLR_DATA:[]).filter(function(g){
+  var srcRows=(typeof ANTIVIRAL_NLR_DATA!=='undefined'?ANTIVIRAL_NLR_DATA:[]).concat(window.LIT_NLR_EXTRA||[]);
+  avNlrRows=srcRows.filter(function(g){
     if(plant && g.plant!==plant)return false;
     if(virus){
       var hitV = g.virus===virus;
@@ -1036,7 +1026,14 @@ function renderAntiviralNLR(pg){
   var start=(avNlrPage-1)*PAGE, end=start+PAGE;
   var pageRows=avNlrRows.slice(start,end);
   $('avNlrBody').innerHTML=pageRows.map(function(g){
-    var doiHtml = g.doi ? ' <a href="'+g.doi+'" target=_blank style="font-size:9px">DOI</a>' : '';
+    var doiHtml;
+    if(g.lit){
+      doiHtml = ' <span style="font-size:9px;color:#8b98a5">literature claim</span>'
+        + (g.doi ? ' <a href="https://doi.org/'+encodeURIComponent(g.doi)+'" target=_blank style="font-size:9px">DOI</a>' : '')
+        + (g.pmid ? ' <a href="https://pubmed.ncbi.nlm.nih.gov/'+encodeURIComponent(g.pmid)+'" target=_blank style="font-size:9px">PMID</a>' : '');
+    } else {
+      doiHtml = g.doi ? ' <a href="'+g.doi+'" target=_blank style="font-size:9px">DOI</a>' : '';
+    }
     return'<tr><td><b>'+esc(g.gene)+'</b></td>'+
       '<td class=species-tag>'+esc(g.plant)+'</td>'+
       '<td style=font-size:10px>'+esc(g.nlr_type)+'</td>'+
@@ -1150,82 +1147,113 @@ if(window.VirusSearch){VirusSearch.load().then(function(){
 });}
 </script>
 <script>
-/* Literature-mined R-gene resistance claims (LIT-AUDIT, gene-named subset).
- * Lazy: the 282 KB resistance layer is fetched only when the section opens. */
+/* Literature-mined R-gene resistance claims merged into Antiviral NLR Validation.
+ * The 282 KB resistance layer is fetched only when the Validation section opens;
+ * gene-named claims that are not already covered by a curated pair are appended
+ * as rows (DOI/PMID), duplicates are skipped. */
 (function () {
   var RE = /\b(Sw-?5b?|Tm-?1|Tm-?2|Ty-?1|Ty-?2|Ty-?3|Rx|N|PDIL5-?1|L1|L3|L4|Pvr2|Pvr4|pvr2|pot-1|Cyr1)\b/i;
-  var ROWS = null, LOADING = false;
-
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+  var LOADING = false;
+  var VIRUS_MAP = [
+    ['leaf curl new delhi', 'ToLCNDV'],
+    ['leaf curl taiwan', null],
+    ['yellow leaf curl', 'TYLCV'],
+    ['brown rugose', 'ToBRFV'],
+    ['tobacco mosaic', 'TMV'],
+    ['tomato mosaic', 'ToMV'],
+    ['tomatomaculae', 'TSWV'],
+    ['spotted wilt', 'TSWV'],
+    ['impatiensnecromaculae', 'INSV'],
+    ['impatiens necrotic spot', 'INSV'],
+    ['potato virus x', 'PVX'],
+    ['potato virus y', 'PVY'],
+    ['pepper mild mottle', 'PMMoV'],
+    ['pepper mottle', 'PepMoV'],
+    ['cucumber mosaic', 'CMV'],
+    ['turnip mosaic', 'TuMV'],
+    ['turnip crinkle', 'TCV'],
+    ['soybean mosaic', 'SMV'],
+    ['rice yellow mottle', 'RYMV'],
+    ['barley mild mosaic', 'BaMMV'],
+    ['barley yellow mosaic', 'BaYMV'],
+    ['wheat yellow mosaic', 'WYMV'],
+    ['beet necrotic yellow vein', 'BNYVV'],
+    ['papaya ringspot', 'PRSV'],
+    ['tobacco etch', 'TEV'],
+    ['maize rough dwarf', 'MRDV'],
+    ['bean common mosaic necrosis', 'BCMNV'],
+    ['bean common mosaic', 'BCMV'],
+    ['plum pox', 'PPV'],
+    ['tobamovirus', null]
+  ];
+  function virusNorm(v) {
+    v = (v || '').toLowerCase();
+    if (!v || v === 'virus') return '';
+    for (var i = 0; i < VIRUS_MAP.length; i++) {
+      if (v.indexOf(VIRUS_MAP[i][0]) >= 0) return VIRUS_MAP[i][1];
+    }
+    return null; // unmapped -> keep the original name
+  }
+  function geneNorm(g) {
+    g = String(g || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (g === 'sw5') g = 'sw5b';
+    if (g === 'rx') g = 'rx1';
+    return g;
+  }
+  function esc(x) {
+    return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function geneOf(r) {
-    var m = ((r.source_note || '') + ' ' + (r.sentence || '')).match(RE);
-    return m ? m[0] : '';
-  }
-  function src(r) {
-    if (r.doi) return '<a href="https://doi.org/' + encodeURIComponent(r.doi) + '" target="_blank" rel="noopener">DOI</a>';
-    if (r.pmid) return '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(r.pmid) + '/" target="_blank" rel="noopener">PMID</a>';
-    return '—';
-  }
-  function render() {
-    var body = document.getElementById('rgeneBody');
-    if (!body || !ROWS) return;
-    var g = document.getElementById('rgeneSel').value;
-    var q = (document.getElementById('rgeneQ').value || '').trim().toLowerCase();
-    var rows = ROWS.filter(function (x) {
-      if (g && x.gene !== g) return false;
-      if (q) {
-        var hay = [x.r.virus, x.r.host_common, x.r.host_latin, x.r.source_note, x.r.sentence, x.gene].join(' ').toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
-      }
-      return true;
+  function buildExtras(claims) {
+    var base = (typeof ANTIVIRAL_NLR_DATA !== 'undefined' ? ANTIVIRAL_NLR_DATA : []);
+    var seen = {};
+    base.forEach(function (g) { seen[geneNorm(g.gene) + '|' + (virusNorm(g.virus) || g.virus.toLowerCase())] = 1; });
+    var extras = [], skipped = 0;
+    (claims || []).forEach(function (r) {
+      var m = ((r.source_note || '') + ' ' + (r.sentence || '')).match(RE);
+      if (!m) return;
+      var gene = m[0];
+      var disp = { 'pvr2': 'Pvr2', 'ty2': 'Ty-2', 'pot-1': 'pot-1', 'sw5': 'Sw-5b' }[gene.toLowerCase()] || gene;
+      var vn = virusNorm(r.virus);
+      var displayVirus = (vn === null) ? (r.virus || '') : vn; // keep original casing when unmapped
+      if (!displayVirus) return;
+      var key = geneNorm(gene) + '|' + String(vn === null ? displayVirus : vn).toLowerCase();
+      if (seen[key]) { skipped++; return; }
+      seen[key] = 1;
+      gene = disp;
+      var host = (r.host_common || r.host_latin || '—');
+      host = host.charAt(0).toUpperCase() + host.slice(1);
+      extras.push({
+        gene: gene, plant: host, nlr_type: '—', virus: displayVirus, effector: '—',
+        year: '—', reference: r.sentence || '', doi: r.doi || '', pmid: r.pmid || '',
+        lit: true
+      });
     });
-    body.innerHTML = rows.length ? rows.map(function (x) {
-      var r = x.r;
-      return '<tr><td><b><a href="/litmin/?tab=resistance&gene=' + encodeURIComponent(x.gene) + '" target="_blank">' + esc(x.gene) + '</a></b></td>'
-        + '<td>' + esc(r.virus || '') + '</td>'
-        + '<td>' + esc(r.host_common || r.host_latin || '—') + '</td>'
-        + '<td>' + esc(String(r.claim_type || '').replace('_claim', '')) + '</td>'
-        + '<td style="max-width:520px;font-size:11px">' + esc(r.sentence || '') + '</td>'
-        + '<td style="white-space:nowrap">' + src(r) + '</td></tr>';
-    }).join('') : '<tr><td colspan="6" style="text-align:center;color:#888;padding:16px">No claim matches the filter.</td></tr>';
-    var cnt = document.getElementById('rgeneCount');
-    if (cnt) cnt.textContent = rows.length + ' of ' + ROWS.length + ' gene-named claims (412 published in total)';
+    return { extras: extras, skipped: skipped };
+  }
+  function apply(d) {
+    var out = buildExtras((d && d.claims) || []);
+    window.LIT_NLR_EXTRA = out.extras;
+    var badge = document.getElementById('avNlrTotalBadge');
+    if (badge) badge.textContent = '(' + (typeof ANTIVIRAL_NLR_DATA !== 'undefined' ? ANTIVIRAL_NLR_DATA.length : 0) + ' + ' + out.extras.length + ' lit)';
+    if (typeof renderAntiviralNLR === 'function') renderAntiviralNLR();
   }
   function load() {
-    if (ROWS || LOADING) return;
+    if (window.LIT_NLR_EXTRA || LOADING) return;
     LOADING = true;
-    var cnt = document.getElementById('rgeneCount');
-    if (cnt) cnt.textContent = 'Loading…';
     fetch('/data/resistance_literature.json', { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
-    }).then(function (d) {
-      ROWS = (d.claims || []).map(function (r) { return { r: r, gene: geneOf(r) }; })
-        .filter(function (x) { return x.gene; });
-      var sel = document.getElementById('rgeneSel');
-      var genes = Array.from(new Set(ROWS.map(function (x) { return x.gene; }))).sort();
-      genes.forEach(function (g) {
-        var o = document.createElement('option');
-        o.value = g; o.textContent = g; sel.appendChild(o);
-      });
+    }).then(apply).catch(function (e) {
       LOADING = false;
-      render();
-    }).catch(function (e) {
-      LOADING = false;
-      var body = document.getElementById('rgeneBody');
-      if (body) body.innerHTML = '<tr><td colspan="6" style="color:#b71c1c;padding:12px">Failed to load resistance claims: ' + esc(e.message) + '</td></tr>';
+      console.warn('resistance claims merge failed:', e);
     });
   }
-  window.renderRGene = render;
-  var det = document.getElementById('rgeneDetails');
+  var det = document.getElementById('avNlrDetails');
   if (det) det.addEventListener('toggle', function () { if (det.open) load(); });
   if (det && det.open) load();
-})();
-</script>
+})();</script>
 <script>
 (function(){ if (location.search.indexOf('embed=1') >= 0) document.body.classList.add('embed'); })();
 </script>
