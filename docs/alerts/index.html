@@ -232,7 +232,6 @@ details summary{cursor:pointer;font-size:12.5px;color:#34495e;font-weight:600}
   <nav class="tabs" aria-label="Outbreak context views">
     <button class="tab on" data-tab="events" type="button">Events</button>
     <button class="tab" data-tab="regulatory" type="button">Virus regulatory / 各国检疫</button>
-    <button class="tab" data-tab="notifications" type="button">SPS notifications / 各国 SPS 通报</button>
     <button class="tab" data-tab="sources" type="button">Sources &amp; coverage / 来源与覆盖</button>
   </nav>
 
@@ -274,6 +273,48 @@ details summary{cursor:pointer;font-size:12.5px;color:#34495e;font-weight:600}
       <div class="timeline" id="timeline"></div>
       <div style="font-size:10.5px;color:#8a99a8">Hover a bar for the month count. Counts describe reporting activity, not disease incidence.</div>
     </section>
+
+    <details id="spsblock" style="margin:14px 0 18px">
+      <summary style="cursor:pointer;font-size:13px;color:#1a3a5c;font-weight:600;padding:8px 12px;background:#fff;border:1px solid var(--line);border-radius:9px">SPS notifications table / 各国 SPS 通报表（WTO ePing · 与上方事件同源，表格视图 + 分析）</summary>
+      <div style="margin-top:10px">
+    <div class="notice">
+          <b>WTO SPS notifications / 各国 SPS 通报.</b>
+          与 <a href="https://discovery.wto.org/" target="_blank" rel="noopener">discovery.wto.org</a> 同源（WTO ePing 官方 API，api.wto.org），
+          按文号、通报成员、类型、分发日期、措施描述与 WTO 原文链接展示；默认只显示与已鉴定植物病毒相关或正文提及植物病毒的通报。
+          <a href="#sources">Sources &amp; coverage →</a>
+        </div>
+        <section class="kpis" id="nkpis"></section>
+        <section class="panel">
+          <div class="filters">
+            <input id="nq" type="search" placeholder="Search symbol, title, description… / 搜索文号、标题、描述" autocomplete="off">
+            <select id="ntype" aria-label="Notification type"><option value="">All types / 全部类型</option></select>
+            <select id="ncountry" aria-label="Notifying member"><option value="">All members / 全部通报成员</option></select>
+            <input id="npv" list="pvlist" placeholder="Plant virus / 植物病毒" autocomplete="off" style="flex:0 1 240px;min-width:180px">
+            <input id="nfrom" type="date" aria-label="From"><input id="nto" type="date" aria-label="To">
+            <label><input type="checkbox" id="nplant" checked> Plant-virus only / 仅植物病毒</label>
+            <button id="nreset">Reset</button>
+            <button id="ncsv" class="primary">Export CSV</button>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="nana" id="nanalysis">
+            <div class="box"><h4>Notifications by year / 按年份</h4><div id="nyears"></div></div>
+            <div class="box"><h4>Top notifying members / 通报成员 Top 10</h4><div id="nmembers"></div></div>
+            <div class="box"><h4>Top plant viruses / 植物病毒 Top 10</h4><div id="nviruses"></div></div>
+            <div class="box"><h4>Notification types / 通报类型</h4><div id="ntypes"></div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div style="overflow:auto">
+            <table>
+              <thead><tr><th>Symbol</th><th>Title</th><th>Member</th><th>Type</th><th>Date</th><th>Virus</th><th>WTO link</th></tr></thead>
+              <tbody id="nbody"></tbody>
+            </table>
+          </div>
+          <div class="pager"><span id="ninfo"></span><button id="nprev">← Prev</button><button id="nnext">Next →</button></div>
+        </section>
+      </div>
+    </details>
 
     <div class="list" id="list"></div>
     <div class="pager">
@@ -346,45 +387,6 @@ details summary{cursor:pointer;font-size:12.5px;color:#34495e;font-weight:600}
         </div>
       </div>
     </div>
-  </section>
-
-  <section class="tabpane" id="tab-notifications" hidden>
-    <div class="notice">
-      <b>WTO SPS notifications / 各国 SPS 通报.</b>
-      与 <a href="https://discovery.wto.org/" target="_blank" rel="noopener">discovery.wto.org</a> 同源（WTO ePing 官方 API，api.wto.org），
-      按文号、通报成员、类型、分发日期、措施描述与 WTO 原文链接展示；默认只显示与已鉴定植物病毒相关或正文提及植物病毒的通报。
-      <a href="#sources">Sources &amp; coverage →</a>
-    </div>
-    <section class="kpis" id="nkpis"></section>
-    <section class="panel">
-      <div class="filters">
-        <input id="nq" type="search" placeholder="Search symbol, title, description… / 搜索文号、标题、描述" autocomplete="off">
-        <select id="ntype" aria-label="Notification type"><option value="">All types / 全部类型</option></select>
-        <select id="ncountry" aria-label="Notifying member"><option value="">All members / 全部通报成员</option></select>
-        <input id="npv" list="pvlist" placeholder="Plant virus / 植物病毒" autocomplete="off" style="flex:0 1 240px;min-width:180px">
-        <input id="nfrom" type="date" aria-label="From"><input id="nto" type="date" aria-label="To">
-        <label><input type="checkbox" id="nplant" checked> Plant-virus only / 仅植物病毒</label>
-        <button id="nreset">Reset</button>
-        <button id="ncsv" class="primary">Export CSV</button>
-      </div>
-    </section>
-    <section class="panel">
-      <div class="nana" id="nanalysis">
-        <div class="box"><h4>Notifications by year / 按年份</h4><div id="nyears"></div></div>
-        <div class="box"><h4>Top notifying members / 通报成员 Top 10</h4><div id="nmembers"></div></div>
-        <div class="box"><h4>Top plant viruses / 植物病毒 Top 10</h4><div id="nviruses"></div></div>
-        <div class="box"><h4>Notification types / 通报类型</h4><div id="ntypes"></div></div>
-      </div>
-    </section>
-    <section class="panel">
-      <div style="overflow:auto">
-        <table>
-          <thead><tr><th>Symbol</th><th>Title</th><th>Member</th><th>Type</th><th>Date</th><th>Virus</th><th>WTO link</th></tr></thead>
-          <tbody id="nbody"></tbody>
-        </table>
-      </div>
-      <div class="pager"><span id="ninfo"></span><button id="nprev">← Prev</button><button id="nnext">Next →</button></div>
-    </section>
   </section>
 
   <section class="tabpane" id="tab-sources" hidden>

@@ -849,7 +849,7 @@
   function showTabFromHash() {
     var h = (location.hash || '').replace('#', '');
     if (h === 'reg-coverage') h = 'sources';
-    showTab(h === 'regulatory' || h === 'notifications' || h === 'sources' ? h : 'events', false);
+    showTab(h === 'regulatory' || h === 'sources' ? h : 'events', false);
   }
 
   function showTab(name, setHash) {
@@ -857,7 +857,7 @@
     document.querySelectorAll('.tabs .tab').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-tab') === name);
     });
-    ['events', 'regulatory', 'notifications', 'sources'].forEach(function (n) {
+    ['events', 'regulatory', 'sources'].forEach(function (n) {
       var el = $('tab-' + n);
       if (el) el.hidden = n !== name;
     });
