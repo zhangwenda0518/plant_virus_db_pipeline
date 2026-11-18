@@ -146,6 +146,8 @@ def build(mol, contacts, rec_rings, title, out):
     ax.set_ylim(bc[1] - half, bc[1] + half)
     ax.axis('off')
     for key, c in contacts.items():
+        if c['anchor'] is None or c['anchor'] >= len(pts):
+            continue
         p2d = pts[c['anchor']]
         dv = p2d - bc
         nn = np.linalg.norm(dv) or 1.0
@@ -175,6 +177,9 @@ def main():
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     supp = Chem.SDMolSupplier(args.pose_sdf, removeHs=False, sanitize=False)
     mol = next(m for m in supp if m is not None)
+    Chem.SanitizeMol(mol, catchErrors=True)
+    # 关键: 先剔除氢原子, 保证接触分类的原子索引与绘制用的 2D 坐标一致
+    mol = Chem.RemoveHs(mol, sanitize=False)
     Chem.SanitizeMol(mol, catchErrors=True)
     rec = parse_pdb_atoms(args.receptor)
     contacts = classify(lig_mol=mol, rec_atoms=rec)

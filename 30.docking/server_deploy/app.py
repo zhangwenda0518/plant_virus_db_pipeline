@@ -4,6 +4,7 @@
 部署: /opt/docking/app.py
 运行: /opt/miniconda3/envs/dock/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8700
 """
+import hashlib
 import json
 import os
 import re
@@ -527,6 +528,40 @@ async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile]
     shutil.rmtree(tmp_dir, ignore_errors=True)
     return {'count': len(jobs), 'jobs': jobs}
 
+
+@app.post('/api/batch_chart')
+async def batch_chart(body: dict):
+    """批量任务 Top 分数条形图(服务端 matplotlib 生成, 按 job 组合缓存)."""
+    ids = [x for x in body.get('job_ids', []) if x in _jobs]
+    labels, values = [], []
+    for jid in ids:
+        j = _jobs[jid]
+        if j.get('scores'):
+            lig = (j.get('ligand') or jid).rsplit('.', 1)[0]
+            labels.append(lig[:24])
+            values.append(float(j['scores'][0]['affinity']))
+    if not labels:
+        return JSONResponse({'error': '没有可用分数(任务未完成或已清理)'}, status_code=400)
+    key = hashlib.md5('|'.join(ids).encode()).hexdigest()[:10]
+    out = JOBS / ('_batch_%s.png' % key)
+    if not out.exists():
+        try:
+            import matplotlib
+            matplotlib.use('Agg')
+            import matplotlib.pyplot as plt
+            fig, ax = plt.subplots(figsize=(max(4.2, 0.75 * len(labels) + 2.4), 3.4), dpi=160)
+            colors = ['#c0392b' if v <= -6 else '#e67e22' if v <= -5 else '#95a5a6' for v in values]
+            ax.barh(labels, values, color=colors)
+            ax.invert_yaxis()
+            ax.axvline(-6, ls=':', color='#c0392b', lw=1)
+            ax.set_xlabel('Vina affinity (kcal/mol)')
+            ax.set_title('Batch docking scores')
+            fig.tight_layout()
+            fig.savefig(out)
+            plt.close(fig)
+        except Exception as e:
+            return JSONResponse({'error': '图表生成失败: ' + str(e)[:300]}, status_code=500)
+    return FileResponse(str(out), media_type='image/png', filename='batch_scores.png')
 
 @app.get('/api/health')
 async def health():

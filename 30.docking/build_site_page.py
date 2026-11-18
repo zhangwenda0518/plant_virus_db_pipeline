@@ -34,7 +34,8 @@ EXTRA_CSS = """
 .step b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:3px}
 .step .n{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;font-size:11px;line-height:18px;margin-right:6px}
 .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:#fff6e5;color:#8a6d1a;border:1px solid #f0dfae;margin-left:6px;vertical-align:middle}
-.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+@media(max-width:900px){.gal{grid-template-columns:1fr}}
 .fig{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .fig img{width:100%;height:auto;border-radius:6px;border:1px solid #f0f3f6;background:#fff}
 .fig .cap{font-size:11.5px;color:var(--muted);line-height:1.45}
