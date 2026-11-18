@@ -65,11 +65,13 @@ SOURCES = [
     ),
     dict(
         source_id="eping", name="WTO ePing SPS/TBT Alerts",
-        tier="regulatory", access="link-only", method="web",
-        homepage="https://epingalert.org/en/Search",
-        license_note="WTO public notification search; regulatory measures, not outbreak reports.",
-        update_note="JavaScript search app; no documented public API for SPS notifications.",
-        adapter=None, lang="en",
+        tier="regulatory", access="link-only", method="api",
+        homepage="https://eping.wto.org/",
+        license_note="WTO public SPS notifications; regulatory measures, not outbreak reports.",
+        update_note=("Official REST API api.wto.org/eping/notifications/search "
+                     "(free key from apiportal.wto.org). Flips to live when "
+                     "--wto-key / WTO_API_KEY is set."),
+        adapter="eping", lang="en",
     ),
     dict(
         source_id="europhyt", name="EUROPHYT / TRACES (EU)",

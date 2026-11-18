@@ -20,6 +20,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import adapters
+import eping_api
 from sources import SOURCES
 from store import ContextStore
 from export import export
@@ -35,6 +36,7 @@ ADAPTERS = {
     "nappo": adapters.nappo,
     "ippc": adapters.ippc,
     "efsa": adapters.efsa,
+    "eping": eping_api.run,
 }
 
 
@@ -44,6 +46,7 @@ def main():
     ap.add_argument("--max-eppo-issues", type=int, default=60,
                     help="latest EPPO Reporting Service issues to read (0 = all)")
     ap.add_argument("--export-only", action="store_true")
+    ap.add_argument("--wto-key", default="", help="WTO ePing API key (apiportal.wto.org); falls back to WTO_API_KEY env")
     ap.add_argument("--fresh", action="store_true", help="delete the local context DB first")
     args = ap.parse_args()
 
@@ -70,9 +73,12 @@ def main():
         if only and sid not in only:
             continue
         if source["access"] != "live":
-            store.record_run(sid, source["access"], error=source.get("update_note") or "")
-            print("[%s] %s (no automated ingest)" % (sid, source["access"]))
-            continue
+            if sid == "eping" and (args.wto_key or os.environ.get("WTO_API_KEY")):
+                source["access"] = "live"   # key present: run the REST adapter
+            else:
+                store.record_run(sid, source["access"], error=source.get("update_note") or "")
+                print("[%s] %s (no automated ingest)" % (sid, source["access"]))
+                continue
         fn = ADAPTERS.get(source.get("adapter"))
         if not fn:
             store.record_run(sid, "error", error="no adapter")
@@ -81,7 +87,8 @@ def main():
         started = _now()
         print("[%s] fetching…" % sid)
         try:
-            events = fn(max_issues=args.max_eppo_issues)
+            events = fn(max_issues=args.max_eppo_issues,
+                        api_key=(args.wto_key or os.environ.get("WTO_API_KEY") or None))
             inserted = updated = unchanged = 0
             for ev in events:
                 result = store.upsert(ev)

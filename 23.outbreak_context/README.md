@@ -12,6 +12,10 @@ python 23.outbreak_context/run_all.py
 # 只跑某几个源
 python 23.outbreak_context/run_all.py --only eppo_reporting,nappo
 
+# WTO ePing SPS 通报(需要免费 API key, https://apiportal.wto.org 注册):
+#   set WTO_API_KEY=xxx   (或 --wto-key xxx)
+#   python 23.outbreak_context/run_all.py --only eping
+
 # 首次干净重建
 python 23.outbreak_context/run_all.py --fresh --max-eppo-issues 120
 
