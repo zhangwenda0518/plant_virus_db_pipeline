@@ -251,7 +251,7 @@ details summary{cursor:pointer;font-size:12.5px;color:#34495e;font-weight:600}
         <input id="pv" list="pvlist" placeholder="Plant virus / 植物病毒（如 Tomato spotted wilt virus）" autocomplete="off" style="flex:0 1 280px;min-width:200px">
         <datalist id="pvlist"></datalist>
         <label><input type="checkbox" id="official-only"> Official only / 仅官方</label>
-        <label><input type="checkbox" id="virus-only" checked> Virus-linked only / 仅病毒相关</label>
+        <label title="Only events tied to a named plant virus (canonical ICTV name, or a virus name present in this layer) / 仅显示与已命名植物病毒相关的事件"><input type="checkbox" id="virus-only" checked> Named plant virus only / 仅已鉴定植物病毒</label>
         <input id="from" type="date" aria-label="From"><input id="to" type="date" aria-label="To">
         <button id="reset">Reset</button>
         <button id="csv" class="primary">Export CSV</button>

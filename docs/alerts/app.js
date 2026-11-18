@@ -20,6 +20,7 @@
     rows: [], summary: {}, sources: [],
     q: '', tier: '', source: '', status: '', etype: '', country: '',
     officialOnly: false, virusOnly: true, pv: '', from: '', to: '', page: 1, view: [],
+    virusRe: null, plantSet: null,
     regRows: [], regJurs: [], regSummary: {},
     regQ: '', regJur: '', regStatus: '', regCountry: '', regPage: 1, regView: [],
     // Same-entity context (?disease=/?virus=/?symptom=, served by /lib/disease-lens.js).
@@ -133,6 +134,17 @@
       $('err').textContent = 'Failed to load outbreak context: ' + err.message;
       $('list').innerHTML = '<div class="panel">Data unavailable.</div>';
     });
+  }
+
+  var PLANT_SET_P = null;
+  function ensurePlantSet() {
+    if (!PLANT_SET_P) {
+      PLANT_SET_P = fetch('/data/plant_virus_names.json', { cache: 'no-cache' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { state.plantSet = new Set(d.names || []); })
+        .catch(function () { PLANT_SET_P = null; });
+    }
+    return PLANT_SET_P;
   }
 
   function readUrl() {
@@ -281,6 +293,11 @@
   }
 
   function init() {
+    ensurePlantSet().then(initInner).catch(initInner);
+  }
+
+  function initInner() {
+    buildVirusOptions();
     var s = state.summary;
     var countries = new Set(state.rows.map(function (r) { return r.country_iso3; }).filter(Boolean));
     var dates = state.rows.map(function (r) { return r.date; }).filter(Boolean).sort();
@@ -347,12 +364,28 @@
       var v = (r.virus_ictv_name || '').trim();
       if (v) counts[v] = (counts[v] || 0) + 1;
     });
-    var names = Object.keys(counts).sort(function (a, b) {
+    var names = Object.keys(counts).filter(function (n) {
+      return !state.plantSet || state.plantSet.has(n);
+    }).sort(function (a, b) {
       return counts[b] - counts[a] || a.localeCompare(b);
     });
     dl.innerHTML = names.map(function (n) {
       return '<option value="' + esc(n) + '">' + esc(n) + ' (' + counts[n] + ')</option>';
     }).join('');
+    if (names.length) {
+      var SPECIAL = '^$.*+?()[]{}|' + String.fromCharCode(92);
+      var pat = names.map(function (n) {
+        var out = '';
+        for (var i = 0; i < n.length; i++) {
+          var c = n.charAt(i);
+          if (SPECIAL.indexOf(c) >= 0) out += String.fromCharCode(92);
+          out += c;
+        }
+        return out;
+      }).sort(function (a, b) { return b.length - a.length; }).join('|');
+      try { state.virusRe = new RegExp('(?:' + pat + ')', 'i'); }
+      catch (e) { state.virusRe = null; }
+    }
   }
 
   function buildTimeline() {
@@ -383,7 +416,11 @@
   }
 
   function isVirusEvent(r) {
-    return !!r.virus_ictv_name || /virus|viroid/i.test((r.title || '') + ' ' + (r.pest_name_raw || '') + ' ' + (r.summary || ''));
+    if (r.virus_ictv_name) {
+      return !state.plantSet || state.plantSet.has(r.virus_ictv_name);
+    }
+    var text = (r.title || '') + ' ' + (r.pest_name_raw || '') + ' ' + (r.summary || '');
+    return state.virusRe ? state.virusRe.test(text) : /virus|viroid/i.test(text);
   }
 
   function bind() {
