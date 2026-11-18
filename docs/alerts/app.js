@@ -623,6 +623,7 @@
     }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
 
     notif.view = rows;
+    renderNotifAnalysis(rows);
     var start = (notif.page - 1) * NPAGE_SIZE;
     var slice = rows.slice(start, start + NPAGE_SIZE);
     $('nbody').innerHTML = slice.length ? slice.map(function (r, i) {
@@ -684,6 +685,43 @@
     }).join('');
   }
 
+  function barRows(items, opts) {
+    opts = opts || {};
+    if (!items.length) return '<div style="font-size:11px;color:#8a99a8">No data</div>';
+    var max = items[0][1] || 1;
+    return items.map(function (it) {
+      var label = opts.link
+        ? '<a href="#" ' + opts.link + '="' + esc(it[0]) + '">' + esc(it[0]) + '</a>'
+        : esc(it[0]);
+      return '<div class="bar-row"><span class="lbl" title="' + esc(it[0]) + '">' + label + '</span>'
+        + '<span class="track"><span class="fill" style="width:' + Math.max(2, Math.round(it[1] / max * 100)) + '%"></span></span>'
+        + '<span class="val">' + num(it[1]) + '</span></div>';
+    }).join('');
+  }
+
+  function renderNotifAnalysis(rows) {
+    var years = {}, members = {}, viruses = {}, types = {};
+    rows.forEach(function (r) {
+      var y = (r.date || '').slice(0, 4);
+      if (y) years[y] = (years[y] || 0) + 1;
+      if (r.country_raw) members[r.country_raw] = (members[r.country_raw] || 0) + 1;
+      var pp = notifParse(r);
+      if (pp.type) types[pp.type] = (types[pp.type] || 0) + 1;
+      if (r.virus_ictv_name && (!state.plantSet || state.plantSet.has(r.virus_ictv_name))) {
+        viruses[r.virus_ictv_name] = (viruses[r.virus_ictv_name] || 0) + 1;
+      }
+    });
+    var ykeys = Object.keys(years).sort();
+    if (ykeys.length > 16) ykeys = ykeys.slice(-16);
+    $('nyears').innerHTML = barRows(ykeys.map(function (y) { return [y, years[y]]; }));
+    $('nmembers').innerHTML = barRows(Object.keys(members).map(function (k) { return [k, members[k]]; })
+      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10), { link: 'data-nmember' });
+    $('nviruses').innerHTML = barRows(Object.keys(viruses).map(function (k) { return [k, viruses[k]]; })
+      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10), { link: 'data-npv' });
+    $('ntypes').innerHTML = barRows(Object.keys(types).map(function (k) { return [k, types[k]]; })
+      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8));
+  }
+
   function bindNotifications() {
     if (!$('nq')) return;
     $('nq').addEventListener('input', function (e) { notif.q = e.target.value.trim(); notif.page = 1; renderNotifications(); });
@@ -699,6 +737,21 @@
       $('nq').value = ''; $('ntype').value = ''; $('ncountry').value = ''; $('npv').value = '';
       $('nfrom').value = ''; $('nto').value = ''; $('nplant').checked = true;
       renderNotifications();
+    });
+    $('nanalysis').addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.getAttribute) return;
+      if (t.getAttribute('data-nmember')) {
+        e.preventDefault();
+        notif.country = t.getAttribute('data-nmember');
+        if ($('ncountry')) $('ncountry').value = notif.country;
+        notif.page = 1; renderNotifications();
+      } else if (t.getAttribute('data-npv')) {
+        e.preventDefault();
+        notif.pv = t.getAttribute('data-npv');
+        if ($('npv')) $('npv').value = notif.pv;
+        notif.page = 1; renderNotifications();
+      }
     });
     $('nbody').addEventListener('click', function (e) {
       var t = e.target;

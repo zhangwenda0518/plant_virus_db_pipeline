@@ -25,6 +25,16 @@ a{color:#1f6fa9;text-decoration:none}a:hover{text-decoration:underline}
 .ctxnotice .ctxlinks{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ctxnotice a{font-size:12px;white-space:nowrap}
 .ctxnotice a.clear{color:#9a4a4a;font-weight:600}
+.nana{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.nana .box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.nana h4{margin:0 0 8px;font-size:12.5px;color:#1a5276}
+.nana .bar-row{display:flex;align-items:center;gap:8px;font-size:11px;margin:3px 0}
+.nana .bar-row .lbl{flex:0 0 128px;text-align:right;color:#41576b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nana .bar-row .track{flex:1;background:#eef3f7;border-radius:3px;height:12px;overflow:hidden}
+.nana .bar-row .fill{height:100%;background:#2e86c1;border-radius:3px}
+.nana .bar-row .val{flex:0 0 46px;color:#7b8794;text-align:right}
+.nana .bar-row a{color:#1f6fa9;text-decoration:none}
+@media(max-width:760px){.nana{grid-template-columns:1fr}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px;margin-bottom:14px}
 .kpi{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center}
 .kpi b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -356,6 +366,14 @@ details summary{cursor:pointer;font-size:12.5px;color:#34495e;font-weight:600}
         <label><input type="checkbox" id="nplant" checked> Plant-virus only / 仅植物病毒</label>
         <button id="nreset">Reset</button>
         <button id="ncsv" class="primary">Export CSV</button>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="nana" id="nanalysis">
+        <div class="box"><h4>Notifications by year / 按年份</h4><div id="nyears"></div></div>
+        <div class="box"><h4>Top notifying members / 通报成员 Top 10</h4><div id="nmembers"></div></div>
+        <div class="box"><h4>Top plant viruses / 植物病毒 Top 10</h4><div id="nviruses"></div></div>
+        <div class="box"><h4>Notification types / 通报类型</h4><div id="ntypes"></div></div>
       </div>
     </section>
     <section class="panel">
