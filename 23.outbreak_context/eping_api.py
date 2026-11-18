@@ -15,6 +15,7 @@ source stays link-only in the pipeline.
 """
 from __future__ import annotations
 
+import html as _html
 import json as _json
 import os as _os
 import re as _re
@@ -34,7 +35,7 @@ _DROPPED = _re.compile(
 )
 
 
-def run(api_key=None, max_pages=40, page_size=100, **kwargs):
+def run(api_key=None, max_pages=180, page_size=100, min_date="2021-01-01", **kwargs):
     key = api_key or _os.environ.get("WTO_API_KEY") or ""
     if not key:
         print("  ePing SPS: no API key (--wto-key / WTO_API_KEY); skipping "
@@ -46,7 +47,7 @@ def run(api_key=None, max_pages=40, page_size=100, **kwargs):
     page = 1
     while page <= max_pages:
         url = ("https://api.wto.org/eping/notifications/search"
-               "?language=1&page=%d&limit=%d" % (page, page_size))
+               "?language=1&page=%d&pageSize=%d" % (page, page_size))
         try:
             raw = fetch(url, headers={
                 "Ocp-Apim-Subscription-Key": key,
@@ -64,43 +65,57 @@ def run(api_key=None, max_pages=40, page_size=100, **kwargs):
         items = data.get("items") or data.get("notifications") or data.get("value") or []
         if not items:
             break
+        oldest = ""
         for it in items:
             scanned += 1
-            title = " | ".join(x for x in (
-                it.get("title") or it.get("subject") or "",
-                it.get("symbol") or "",
-            ) if x) or "SPS notification"
-            body = " ".join(str(it.get(k) or "") for k in (
-                "description", "summary", "content", "measures", "text",
-                "title", "subject", "symbol",
-            ))
+            date = str(it.get("distributionDate") or "")[:10]
+            oldest = date or oldest
+
+            def _plain(v):
+                txt = _re.sub(r"<[^>]+>", " ", str(v or ""))
+                return _re.sub(r"\s+", " ", _html.unescape(txt)).strip()
+
+            kws = it.get("spsKeywords") or []
+            kw_txt = " ".join(str(k.get("name") if isinstance(k, dict) else k) for k in kws)
+            title_plain = _plain(it.get("title") or it.get("titlePlain") or "")
+            desc_plain = _plain(it.get("description") or it.get("descriptionPlain") or "")
+            products = _plain(it.get("productsFreeText") or "")
+            symbol = _plain(it.get("documentSymbol") or "")
+            ntype = _plain(it.get("notificationType") or "")
+            title = " · ".join(x for x in (symbol, ntype, title_plain) if x) or "SPS notification"
+            body = " ".join(x for x in (title_plain, desc_plain, products, kw_txt) if x)
             hay = title + " " + body
             if _DROPPED.search(hay) and not _PLANT_KEYWORDS.search(hay):
                 continue
             if not (_PLANT_KEYWORDS.search(hay) or match_pest(hay)[1]):
                 continue
             kept += 1
+            notif_id = it.get("id") or it.get("notificationId")
+            link = it.get("linkToNotification") or ""
+            if not link:
+                docs_link = (it.get("notifiedDocumentLink") or "").replace(chr(13), chr(10))
+                link = docs_link.split(chr(10))[0].strip()
+            if not link and notif_id:
+                link = "https://eping.wto.org/en/Notifications/%s" % notif_id
+            if not link:
+                link = source["homepage"]
             events.append(_ev(
                 "eping",
-                source_record_id="eping:%s" % (
-                    it.get("id") or it.get("notificationId")
-                    or it.get("symbol") or scanned
-                ),
-                source_url=it.get("url") or it.get("link") or source["homepage"],
+                source_record_id="eping:%s" % (notif_id or symbol or scanned),
+                source_url=link,
                 title=title[:300],
                 summary=body[:1200],
-                pest_name_raw=it.get("pest") or "",
-                country_raw=it.get("notifyingMember") or it.get("member") or "",
-                country_iso3=it.get("notifyingMemberCode") or "",
+                country_raw=_plain(it.get("notifyingMember") or ""),
                 event_type="regulatory",
                 status="unknown",
                 official=1,
                 category="eping_sps",
-                date_published=str(it.get("distributionDate")
-                                   or it.get("dateNotified") or "")[:10],
+                date_published=date,
                 lang="en",
             ))
         if len(items) < page_size:
+            break
+        if min_date and oldest and oldest < min_date:
             break
         page += 1
     print("  ePing SPS: scanned %d, kept %d" % (scanned, kept))

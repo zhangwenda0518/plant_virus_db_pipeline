@@ -338,6 +338,14 @@ def enrich_event(source, source_record_id, source_url, title, summary="",
     title = re.sub(r"\s+\)", ")", title)
     summary = re.sub(r"\s+", " ", summary or "").strip()
     raw_pest, canonical = match_pest(title)
+    if not canonical and summary:
+        # Fallback: SPS notification titles are legal resolution names; the
+        # pest/virus usually appears in the description body instead.
+        _raw2, _canon2 = match_pest(title + " " + summary[:1200])
+        if _canon2:
+            canonical = _canon2
+            if not raw_pest:
+                raw_pest = _raw2
     if pest_name_raw:
         raw_pest = pest_name_raw
     if detect_country and not country_iso3:
