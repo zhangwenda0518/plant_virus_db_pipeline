@@ -507,7 +507,6 @@ body.embed .wrap { padding-top: 8px; }
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
 <div class="stat-box" style="flex:1;min-width:150px"><h5>miRNA Sequences</h5><div style="font-size:22px;font-weight:700;color:#1a3a5c;text-align:center">83,166</div><div style="text-align:center;font-size:10px;color:#888">plantrg + miRBase<br>799 plant species</div></div>
 <div class="stat-box" style="flex:1;min-width:150px"><h5>vsiRNA</h5><div style="font-size:22px;font-weight:700;color:#1a3a5c;text-align:center">322,214</div><div style="text-align:center;font-size:10px;color:#888">PVsiRNAdb<br>12 plant + 20 virus</div></div>
-<div class="stat-box" style="flex:1;min-width:180px"><h5>Downloads</h5><div style="font-size:10px;padding:6px"><a href="data/pvsirnadb_vsirna.tsv" download>pvsirnadb_vsirna.tsv</a> (33.1 MB)<br><a href="data/miRBase_plant_mature.fa" download>miRBase_mature.fa</a> (904 KB)<br><a href="data/plantrg_all_mirna_extended.fa" download>miRNA_sequences.fa</a> (525 KB)<br><a href="data/miRBase_plant_hairpin.fa" download>miRBase_hairpin.fa</a> (1.7 MB)</div></div>
 </div>
 <div class="stats-grid">
 <div class="stat-box"><h5>miRNA Sources</h5>
@@ -515,13 +514,9 @@ body.embed .wrap { padding-top: 8px; }
 <div class="stat-bar"><span class="label">miRBase</span><span class="bar" style="width:30%;background:#4daf4a"></span><span class="cnt">~30%</span></div>
 <div class="stat-bar"><span class="label">NCBI</span><span class="bar" style="width:10%;background:#ff7f00"></span><span class="cnt">~10%</span></div>
 </div>
-<div class="stat-box"><h5>Summary</h5>
-<div style="font-size:11px;padding:4px 0"><b>83,166</b> miRNA sequences</div>
-<div style="font-size:11px;padding:2px 0"><b>799</b> plant species</div>
-<div style="font-size:11px;padding:2px 0"><b>322,214</b> vsiRNA entries</div>
-<div style="font-size:11px;padding:2px 0"><b>12</b> plant + <b>20</b> virus hosts</div>
-</div></div>
-<details open style="margin:16px 0"><summary style="cursor:pointer;font-size:13px;color:#1a3a5c;font-weight:600">miRNA Targets &middot; 靶标预测浏览（218,466 predictions &middot; PAmiRDB v7 — 原独立 miRNA 靶标页已整合至此）</summary>
+</div>
+<details open style="margin:16px 0"><summary style="cursor:pointer;font-size:13px;color:#1a3a5c;font-weight:600">miRNA → Virus Target Predictions · miRNA→病毒靶标预测（PAmiRDB 引擎 · 218,466 条，默认展示高置信 14,314 条）</summary>
+<p style="font-size:10.5px;color:#888;margin:4px 0 6px">What it is · 这是什么：宿主 miRNA 结合植物病毒基因组/转录本的<b>预测</b>位点，由本站自研 Smith-Waterman 引擎（PAmiRDB）打分；预测不等于实验验证。这里浏览的是<b>已算好的结果</b>；要在自己的序列上跑新预测，用分析工具里的 <a href="/pamirdb/" target="_blank">PV-miRNA（/pamirdb/）</a>。下方窗口含 4 个标签页：靶标 / 宿主链 / 抗病毒 siRNA / siRNA×病毒关联。</p>
 <div style="border:1px solid #e3e8ee;border-radius:10px;overflow:hidden;margin-top:10px">
 <iframe src="/mirna/?embed=1#tab=targets" title="miRNA targets browser" style="width:100%;height:1350px;border:0;display:block" loading="lazy"></iframe>
 </div>
