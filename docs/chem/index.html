@@ -113,18 +113,10 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
     <a href="#tab-papers" data-sec="papers">文献共现<span>1,199</span></a>
   </nav>
   <section id="tab-compounds">
-  <div class="secHead"><h2>化合物总表 Unified Compounds</h2><span>合并四个来源（点击行展开详情，含证据引句与参考文献）。<b>四源高度重叠</b>：抗病毒物质与化合物库是同一批 1,670 个化合物（同一文献语料的两个视图）；文献共现涉及的 872 个化合物全部已在库中；免疫诱导剂 50 个实体中 25 个已在库、<b>25 个为新增</b>（多糖/微生物/诱抗剂等，多为非小分子）。因此合并不显著增加化合物数，价值在于为每行挂接抗病毒证据与参考文献。</span></div>
+  <div class="secHead"><h2>化合物总表 Unified Compounds</h2><span>1,695 条化合物，已合并文献活性证据、抗病毒物质引句、免疫诱导剂记录与相关文献；点击任意行展开证据引句与参考文献（DOI/PMID）。</span></div>
   <div class="kpis" id="kpis"></div>
   <div class="toolbar">
     <input id="q" type="search" placeholder="Search name / formula / SMILES / PubChem CID / virus…">
-    <select id="usrc">
-      <option value="">全部来源（合并）</option>
-      <option value="lib">化合物库</option>
-      <option value="avc">抗病毒物质（文献证据）</option>
-      <option value="ind">免疫诱导剂</option>
-      <option value="lit">文献共现新增</option>
-    </select>
-    <select id="kind"><option value="">All entries</option><option value="chemical">Chemical</option><option value="immunity_inducer">Immunity inducer</option></select>
     <select id="virus"><option value="">All viruses</option></select>
     <label class="chk"><input id="fs" type="checkbox"> Has SMILES</label>
     <label class="chk"><input id="fa" type="checkbox"> Has activity</label>
@@ -143,7 +135,7 @@ Antiviral Chemistry <span style="font-weight:400;opacity:.75">· 抗病毒化合
   <div class="tablewrap">
     <table>
       <thead><tr>
-        <th data-k="compound_id">ID</th><th data-k="name">Compound</th><th>来源</th><th data-k="formula">Formula</th>
+        <th data-k="compound_id">ID</th><th data-k="name">Compound</th><th>证据 / 文献</th><th data-k="formula">Formula</th>
         <th data-k="mw">MW</th><th data-k="pubchem_cid">PubChem</th><th data-k="n_viruses">Viruses</th>
         <th data-k="n_pairs">Pairs</th><th data-k="n_papers">Papers</th><th data-k="n_act">Activity</th>
       </tr></thead>
@@ -194,6 +186,7 @@ async function mergeSources(){
     fetch('/data/inducer_index.json').then(r=>r.json()).catch(()=>({inducers:[]})),
     fetch('/data/compound_literature.json').then(r=>r.json()).catch(()=>({papers:[]}))
   ]);
+  window._LIT_STATS = (litj.stats || {});
   const avMap = new Map(), indList = [], litById = new Map(), litByName = new Map();
   for (const a of (avj.compounds||[])) avMap.set(normName(a.name), a);
   for (const i of (indj.inducers||[])) indList.push(i);
@@ -248,28 +241,22 @@ async function mergeSources(){
   const nav = document.getElementById('navCount');
   const nAll = DATA.compounds.length;
   if (nav) nav.textContent = nAll.toLocaleString('en-US') + ' 条';
-  const sel = document.getElementById('usrc');
-  if (sel) {
-    const cnt = k => DATA.compounds.filter(c => (c.src||{})[k]).length;
-    const labels = { '': '全部来源（合并 ' + nAll.toLocaleString('en-US') + '）',
-      lib: '化合物库（' + cnt('lib').toLocaleString('en-US') + '）',
-      avc: '抗病毒物质（' + cnt('avc').toLocaleString('en-US') + '）',
-      ind: '免疫诱导剂（' + cnt('ind') + '）',
-      lit: '文献共现（' + cnt('lit').toLocaleString('en-US') + '）' };
-    [...sel.options].forEach(o => { if (labels[o.value] !== undefined) o.textContent = labels[o.value]; });
-  }
+
 }
 
 function kpis(s){
   const cs=(DATA&&DATA.compounds)||[];
-  const nsrc=k=>cs.filter(c=>(c.src||{})[k]).length;
-  const items=[['总条目',cs.length||s.total],['化合物库',nsrc('lib')],['抗病毒物质',nsrc('avc')],
-    ['免疫诱导剂',nsrc('ind')],['文献共现',nsrc('lit')],['化合物–病毒对',s.virus_links]];
+  const withStruct=cs.filter(c=>c.smiles).length;
+  const withRefs=cs.filter(c=>(c.litPapers||[]).length).length;
+  const litN=(window._LIT_STATS&&window._LIT_STATS.papers_matched)||withRefs;
+  const evTotal=cs.reduce((n,c)=>n+((c.avc&&c.avc.viruses||[]).length),0);
+  const items=[['化合物',cs.length||s.total],['有结构',withStruct],['有文献',withRefs],
+    ['匹配文献',litN],['证据条目',evTotal],['化合物–病毒对',s.virus_links]];
   $('#kpis').innerHTML=items.map(([k,v])=>`<div class="kpi"><b>${fmt(v)}</b><span>${k}</span></div>`).join('');
-  $('#scope-note').innerHTML=`Scope: ${fmt(s.total)} entries = ${fmt(s.base_chemicals)} literature-curated compounds + ${fmt(s.inducer_imports)} immunity-inducer imports (small molecules, polysaccharides, protein elicitors, microbes — typed, not all small molecules). `+
-    `本表已合并四源：化合物库 / 抗病毒物质（1,670）/ 免疫诱导剂（79 条记录）/ 文献共现（1,199 篇）；来源见每行徽标，展开可看证据引句与参考文献。`+
-    `PubChem mapped ${fmt(s.mapped_pubchem)}, ${fmt(s.virus_links)} compound–virus links, ${fmt(s.viruses)} viruses. `+
-    `Activity rows are extracted only from explicit endpoint + value pairs; they are <b>not</b> curated measurements and must not be read as field efficacy.`;
+  $('#scope-note').innerHTML=`共 ${fmt((DATA&&DATA.compounds&&DATA.compounds.length)||s.total)} 条化合物，`+
+    `含 ${fmt(s.mapped_pubchem)} 条 PubChem 结构映射、${fmt(s.virus_links)} 条化合物–病毒关联（${fmt(s.viruses)} 种病毒）。`+
+    `条目已合并文献活性值、抗病毒物质引句、免疫诱导剂记录与相关文献；点击行展开证据与参考文献（DOI/PMID）。`+
+    `Activity rows are extracted only from explicit endpoint + value pairs; they are <b>not</b> curated measurements.`;
 }
 function buildVirusOptions(){
   const count={};
@@ -281,12 +268,10 @@ function buildVirusOptions(){
 function apply(){
   const q=$('#q').value.trim().toLowerCase();
   const virus=$('#virus').value;
-  const kind=$('#kind').value;
-  const usrc=($('#usrc')||{}).value||'';
+
   const fs=$('#fs').checked, fa=$('#fa').checked, fm=$('#fm').checked;
   VIEW=DATA.compounds.filter(c=>{
-    if(kind&&(c.entry_kind||'chemical')!==kind) return false;
-    if(usrc && !((c.src||{})[usrc])) return false;
+
     if(fs&&!c.smiles) return false;
     if(fa&&!(c.activities&&c.activities.length)) return false;
     if(fm&&!c.pubchem_cid) return false;
@@ -320,7 +305,7 @@ function render(){
   $('#rows').innerHTML=slice.length?slice.map(c=>`<tr data-id="${c.compound_id}">
     <td class="muted">${c.compound_id}</td>
     <td class="name">${esc(c.name)}${c.name_zh&&c.name_zh!==c.name?`<br><span class="muted" style="font-size:11px">${esc(c.name_zh)}</span>`:''}${c.pubchem_cid?'<span class="pill g">CID</span>':''}${(c.activities||[]).length?'<span class="pill a">ACT</span>':''}</td>
-    <td>${srcBadges(c)}</td>
+    <td class="muted" style="font-size:11.5px;white-space:nowrap">${(c.avc&&c.avc.viruses||[]).length||0} 条证据 · ${(c.litPapers||[]).length||0} 篇文献</td>
     <td class="formula">${esc(c.formula||'—')}</td>
     <td>${c.mw==null?'—':Number(c.mw).toFixed(1)}</td>
     <td>${c.pubchem_cid?`<a href="https://pubchem.ncbi.nlm.nih.gov/compound/${c.pubchem_cid}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${c.pubchem_cid}</a>`:'<span class="muted">—</span>'}</td>
@@ -339,7 +324,7 @@ function openDetail(id){
   const ev=(c.viruses||[]).map(v=>`<div class="ev"><div class="v">${esc(v.virus)} <span class="muted">(${v.n} record${v.n===1?'':'s'})</span></div>
     <div class="q">${esc(v.evidence||'')}</div><div class="src">${v.doi?`DOI: <a href="https://doi.org/${esc(v.doi)}" target="_blank" rel="noopener">${esc(v.doi)}</a>`:''}${v.pmid?` · PMID: ${esc(v.pmid)}`:''}${v.years?` · ${esc((v.years||[]).join(', '))}`:''}</div></div>`).join('')||'<div class="muted">No virus links.</div>';
   $('#panel').innerHTML=`<button class="close" onclick="closeDetail()">×</button>
-    <h2>${esc(c.name)}</h2><div class="sub">${c.compound_id} · ${c.pubchem_cid?`PubChem CID ${c.pubchem_cid}`:'not mapped to PubChem'} · ${c.chem_status||''} · 来源 ${srcBadges(c)}</div>
+    <h2>${esc(c.name)}</h2><div class="sub">${c.compound_id} · ${c.pubchem_cid?`PubChem CID ${c.pubchem_cid}`:'not mapped to PubChem'} · ${c.chem_status||''}</div>
     <div class="grid2">
       <div><div class="struct">${img}</div>
       ${c.pubchem_cid?`<div style="text-align:center;margin-top:7px;font-size:11.5px"><a href="https://pubchem.ncbi.nlm.nih.gov/compound/${c.pubchem_cid}" target="_blank" rel="noopener">Open in PubChem ↗</a></div>`:''}</div>
@@ -402,11 +387,7 @@ const IPAGE=25, LPAGE=25;
 /* 单页区块: 不切页, 只滚动 + 懒加载对应数据 */
 const SEC_IDS = {compounds:'tab-compounds', papers:'tab-papers'};
 function switchTab(name, scroll){
-  if(name==='inducers' || name==='antivirals'){
-    const sel=$('#usrc');
-    if(sel){ sel.value = name==='inducers' ? 'ind' : 'avc'; apply(); }
-    name='compounds';
-  }
+  if(name==='inducers' || name==='antivirals') name='compounds';
   const sec = document.getElementById(SEC_IDS[name] || SEC_IDS.compounds);
   if(!sec) return;
   if(name==='papers') loadPapers();
