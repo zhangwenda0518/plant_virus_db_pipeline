@@ -110,6 +110,13 @@ def run(api_key=None, max_pages=180, page_size=100, min_date="2021-01-01",
                 products = _plain(it.get("productsFreeText") or "")
                 symbol = _plain(it.get("documentSymbol") or "")
                 ntype = _plain(it.get("notificationType") or "")
+                symbol = _plain(it.get("documentSymbol") or "")
+                ntype = _plain(it.get("notificationType") or "")
+                area = _plain(it.get("area") or "").upper()
+                if area and area != "SPS":
+                    continue   # ePing search returns TBT too; this layer is SPS-only
+                if symbol.upper().startswith("G/TBT"):
+                    continue
                 title = " · ".join(x for x in (symbol, ntype, title_plain) if x) or "SPS notification"
                 body = " ".join(x for x in (title_plain, desc_plain, products, kw_txt) if x)
                 hay = title + " " + body
