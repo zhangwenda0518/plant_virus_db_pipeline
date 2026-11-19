@@ -215,7 +215,7 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
 
   <section class="panel" id="country-gaps">
     <h2>Coverage gaps · 待补录国家/地区 <span class="muted" id="gapn"></span></h2>
-    <p class="muted" style="margin:4px 0 8px">以下国家/地区既没有 QPD 托管法规文件，也没有匹配到 WTO SPS 通知。候选文档由 <b>DeepSeek 官方 Search/Fetch</b> 自动检索：✓ = 抓取正文同时出现国家名与检疫/植物保护术语（仍需人工核对）；括号内为启发式评分。<b>没有文件不等于没有法规</b>。</p>
+    <p class="muted" style="margin:4px 0 8px">以下国家/地区既没有 QPD 托管法规文件，也没有匹配到 WTO SPS 通知。候选文档由 <b>DeepSeek 官方 Search/Fetch</b> 自动检索：✓ = 抓取正文同时出现国家名与检疫/植物保护术语（仍需人工核对）；标签为来源类型（government / aggregator / intl-org / other）；括号内为启发式评分。<b>没有文件不等于没有法规</b>。</p>
     <div class="controls">
       <input id="gq" type="search" placeholder="Search country / region / 搜索" autocomplete="off">
       <a class="mini" href="/data/country_files_gaps.json" download>Download JSON ↓</a>
@@ -323,8 +323,11 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
       var cell = cands.length
         ? cands.map(function (c) {
             var badge = c.verified ? '<span style="color:#2e7d32;font-size:10px">✓</span> ' : '';
-            return '<div style="margin:1px 0">' + badge + '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + esc(c.excerpt || c.snippet || '') + '">'
-              + esc(c.title || c.site || c.url) + '</a> <span class="muted" style="font-size:10px">(' + c.score + ')</span></div>';
+            var kc = {government:'#1b5e20', aggregator:'#6a1b9a', 'intl-org':'#0d47a1', other:'#8a6d3b', academic:'#00695c'}[c.source_kind] || '#666';
+            var kb = c.source_kind ? '<span style="font-size:9px;color:' + kc + ';border:1px solid currentColor;border-radius:3px;padding:0 3px">' + esc(c.source_kind) + '</span> ' : '';
+            var prov = c.provider ? ' <span class="muted" style="font-size:10px">· ' + esc(c.provider) + '</span>' : '';
+            return '<div style="margin:2px 0">' + badge + kb + '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + esc(c.excerpt || c.snippet || '') + '">'
+              + esc(c.title || c.site || c.url) + '</a>' + prov + ' <span class="muted" style="font-size:10px">(' + c.score + ')</span></div>';
           }).join('')
         : '<span class="muted" style="font-size:11px">no candidates</span>';
       return '<tr><td><b>' + esc(r.country) + '</b></td><td>' + esc(r.region || '—') + '</td>'
