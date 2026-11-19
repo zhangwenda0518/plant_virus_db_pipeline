@@ -19,7 +19,7 @@
   var state = {
     rows: [], summary: {}, sources: [],
     q: '', tier: '', source: '', status: '', etype: '', country: '',
-    officialOnly: false, virusOnly: true, pv: '', from: '', to: '', page: 1, view: [],
+    officialOnly: false, virusOnly: true, pv: '', member: '', from: '', to: '', page: 1, view: [],
     virusRe: null, plantSet: null,
     regRows: [], regJurs: [], regSummary: {},
     regQ: '', regJur: '', regStatus: '', regCountry: '', regPage: 1, regView: [],
@@ -161,6 +161,8 @@
     state.status = (p.get('status') || '').trim();
     state.country = (p.get('country') || '').trim();
     state.pv = (p.get('pv') || '').trim();
+    state.member = (p.get('member') || '').trim();
+    if (state.member) state.virusOnly = false;
     state.qDirty = false;
     $('q').value = state.q;
     $('tier').value = state.tier;
@@ -181,6 +183,7 @@
     if (state.status) p.set('status', state.status);
     if (state.country) p.set('country', state.country);
     if (state.pv) p.set('pv', state.pv);
+    if (state.member) p.set('member', state.member);
     // Keep the same-entity deep link alive while the tables are filtered.
     if (state.disease) p.set('disease', state.disease);
     if (state.virus) p.set('virus', state.virus);
@@ -319,6 +322,19 @@
     bindRegDetail();
     bindTabs();
     readUrl();
+    if (state.member) {
+      notif.country = state.member;
+      notif.plantOnly = false;
+      var nc = $('ncountry');
+      if (nc) nc.value = state.member;
+      var np = $('nplant');
+      if (np) np.checked = false;
+      var sb = document.getElementById('spsblock');
+      if (sb) sb.open = true;
+      var vo = $('virus-only');
+      if (vo) vo.checked = false;
+      renderNotifications();
+    }
     apply();
     applyReg();
     resolveContext();
@@ -478,6 +494,7 @@
       if (state.status && r.status !== state.status) return false;
       if (state.etype && r.event_type !== state.etype) return false;
       if (state.country && r.country_iso3 !== state.country) return false;
+      if (state.member && (r.country_raw || '') !== state.member) return false;
       if (state.virusOnly && !isVirusEvent(r)) return false;
       if (state.pv) {
         var hitPv = (r.virus_ictv_name && VS.matches(state.pv, [r.virus_ictv_name]))
