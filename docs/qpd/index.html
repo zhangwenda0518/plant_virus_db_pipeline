@@ -202,13 +202,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
 
   <section class="panel" id="country-files">
     <h2>Country regulation files · 各国检疫法规文件 <span class="muted" id="cfcount"></span></h2>
-    <p class="muted" style="margin:4px 0 8px">QPD 各国页面上托管的检疫名录文件（84 / 231 有文件）+ WTO ePing 的各国 SPS 通知文档（82 个成员）；两者合计覆盖 <b>118 / 231</b>。QPD 文件为托管副本、WTO 文档为官方通报，引用前请核对原文；没有文件的国家不代表没有法规。</p>
+    <p class="muted" style="margin:4px 0 8px">QPD 各国页面上托管的检疫名录文件（84 / 231 有文件）+ WTO ePing 的各国 SPS 通知文档（82 个成员）；两者 + DeepSeek 自动复核通过的名录 <b>合计覆盖 138 / 231</b>。QPD 文件为托管副本、WTO 文档为官方通报，引用前请核对原文；没有文件的国家不代表没有法规。</p>
     <div class="controls">
       <input id="cfq" type="search" placeholder="Search country / 搜索国家" autocomplete="off">
       <a class="mini" href="/data/qpd_country_files.json" download>Download JSON ↓</a>
     </div>
     <div class="tblwrap"><table>
-      <thead><tr><th>Country/Region</th><th>Region</th><th>QPD regulation file(s)</th><th>WTO SPS document(s)</th><th>QPD page</th></tr></thead>
+      <thead><tr><th>Country/Region</th><th>Region</th><th>QPD regulation file(s)</th><th>Auto-found list(s)</th><th>WTO SPS document(s)</th><th>QPD page</th></tr></thead>
       <tbody id="cfrows"></tbody>
     </table></div>
   </section>
@@ -298,14 +298,23 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
               + ' <span class="muted">' + esc(w.date || '') + '</span>';
           }).join('<br>') + '</div><div class="muted" style="font-size:10.5px">' + r.n_wto + ' notifications' + (r.wto_member ? ' · ' + esc(r.wto_member) : '') + '</div>')
         : '<span class="muted">—</span>';
+      var found = (r.found_docs && r.found_docs.length)
+        ? r.found_docs.map(function (f) {
+            var tc = f.tier === 'primary' ? '#1b5e20' : '#6a1b9a';
+            return '<div style="margin:2px 0"><span style="font-size:9px;color:' + tc + ';border:1px solid currentColor;border-radius:3px;padding:0 3px">' + esc(f.tier) + '</span> '
+              + '<a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="' + esc(f.evidence || '') + '">' + esc(f.title || f.provider || f.url) + '</a>'
+              + '<div class="muted" style="font-size:10px">' + esc(f.provider || '') + ' · ' + esc(f.verdict || '') + '</div></div>';
+          }).join('')
+        : '<span class="muted">—</span>';
       return '<tr><td><b>' + esc(r.country) + '</b></td><td>' + esc(r.region || '—') + '</td><td style="font-size:11px">' + files + '</td>'
+        + '<td style="font-size:11px">' + found + '</td>'
         + '<td style="font-size:11px">' + wto + '</td>'
         + '<td><a href="' + esc(r.qpd_url) + '" target="_blank" rel="noopener">QPD ↗</a></td></tr>';
     }).join('');
   }
   fetch('/data/qpd_country_files.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
     ALL = d.countries || [];
-    var c = document.getElementById('cfcount'); if (c) c.textContent = '(' + (d.countries || []).filter(function(x){return (x.files&&x.files.length)||(x.wto_docs&&x.wto_docs.length);}).length + ' / ' + d.n_countries + ')';
+    var c = document.getElementById('cfcount'); if (c) c.textContent = '(' + (d.countries || []).filter(function(x){return (x.files&&x.files.length)||(x.wto_docs&&x.wto_docs.length)||(x.found_docs&&x.found_docs.length);}).length + ' / ' + d.n_countries + ')';
     document.getElementById('cfq').addEventListener('input', render);
     render();
   }).catch(function () {});
@@ -326,7 +335,10 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
             var kc = {government:'#1b5e20', aggregator:'#6a1b9a', 'intl-org':'#0d47a1', other:'#8a6d3b', academic:'#00695c'}[c.source_kind] || '#666';
             var kb = c.source_kind ? '<span style="font-size:9px;color:' + kc + ';border:1px solid currentColor;border-radius:3px;padding:0 3px">' + esc(c.source_kind) + '</span> ' : '';
             var prov = c.provider ? ' <span class="muted" style="font-size:10px">· ' + esc(c.provider) + '</span>' : '';
-            return '<div style="margin:2px 0">' + badge + kb + '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + esc(c.excerpt || c.snippet || '') + '">'
+            var j = c.judgment || {};
+            var vc = {full_list:'#1b5e20', partial:'#8a6d3b', no_list:'#9e9e9e', unrelated:'#b71c1c'}[j.verdict] || '#777';
+            var vb = j.verdict ? '<span style="font-size:9px;color:' + vc + ';border:1px solid currentColor;border-radius:3px;padding:0 3px">' + esc(j.verdict) + '</span> ' : '';
+            return '<div style="margin:2px 0">' + badge + kb + vb + '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" title="' + esc(j.evidence || c.excerpt || c.snippet || '') + '">'
               + esc(c.title || c.site || c.url) + '</a>' + prov + ' <span class="muted" style="font-size:10px">(' + c.score + ')</span></div>';
           }).join('')
         : '<span class="muted" style="font-size:11px">no candidates</span>';

@@ -227,7 +227,12 @@
     var rec = qf.find(function (r) { return (r.country || '').toLowerCase() === want.toLowerCase(); });
     var rfInfo = $('regfileinfo'), rfQpd = $('regFileQpd');
     if (rfInfo && rfQpd) {
-      if (rec && rec.files && rec.files.length) {
+      if (rec && rec.found_docs && rec.found_docs.length && (!rec.files || !rec.files.length)) {
+        rfInfo.innerHTML = rec.found_docs.map(function (f) {
+          return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.title || f.provider || 'document') + ' ↗</a>';
+        }).join(' · ') + ' <span class="muted">(auto-found &amp; judged · ' + esc(rec.found_docs[0].verdict || '') + ' — verify before citing)</span>';
+        rfQpd.href = rec.qpd_url || '#'; rfQpd.hidden = false;
+      } else if (rec && rec.files && rec.files.length) {
         rfInfo.innerHTML = rec.files.map(function (f) {
           return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.label || 'Download') + ' ↓</a>';
         }).join(' · ') + ' <span class="muted">(QPD-hosted copy — verify against the official national text)</span>';
