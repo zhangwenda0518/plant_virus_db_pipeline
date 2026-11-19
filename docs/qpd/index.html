@@ -202,13 +202,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
 
   <section class="panel" id="country-files">
     <h2>Country regulation files · 各国检疫法规文件 <span class="muted" id="cfcount"></span></h2>
-    <p class="muted" style="margin:4px 0 8px">QPD 各国页面上托管的检疫名录文件（84 / 231 国家或地区有文件，PDF/DOC/DOCX/XLS）。文件为 QPD 托管副本，引用前请核对本国官方原文；没有文件的国家不代表没有法规。</p>
+    <p class="muted" style="margin:4px 0 8px">QPD 各国页面上托管的检疫名录文件（84 / 231 有文件）+ WTO ePing 的各国 SPS 通知文档（91 个成员）；两者合计覆盖 <b>126 / 231</b>。QPD 文件为托管副本、WTO 文档为官方通报，引用前请核对原文；没有文件的国家不代表没有法规。</p>
     <div class="controls">
       <input id="cfq" type="search" placeholder="Search country / 搜索国家" autocomplete="off">
       <a class="mini" href="/data/qpd_country_files.json" download>Download JSON ↓</a>
     </div>
     <div class="tblwrap"><table>
-      <thead><tr><th>Country/Region</th><th>Region</th><th>Regulation file(s)</th><th>QPD page</th></tr></thead>
+      <thead><tr><th>Country/Region</th><th>Region</th><th>QPD regulation file(s)</th><th>WTO SPS document(s)</th><th>QPD page</th></tr></thead>
       <tbody id="cfrows"></tbody>
     </table></div>
   </section>
@@ -279,13 +279,20 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
       var files = r.files.length ? r.files.map(function (f) {
         return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.label || 'Download') + ' ↗</a>';
       }).join('<br>') : '<span class="muted">— no hosted file —</span>';
+      var wto = (r.wto_docs && r.wto_docs.length)
+        ? ('<div style="font-size:11px">' + r.wto_docs.map(function (w) {
+            return '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + esc(w.symbol || 'doc') + '</a>'
+              + ' <span class="muted">' + esc(w.date || '') + '</span>';
+          }).join('<br>') + '</div><div class="muted" style="font-size:10.5px">' + r.n_wto + ' notifications' + (r.wto_member ? ' · ' + esc(r.wto_member) : '') + '</div>')
+        : '<span class="muted">—</span>';
       return '<tr><td><b>' + esc(r.country) + '</b></td><td>' + esc(r.region || '—') + '</td><td style="font-size:11px">' + files + '</td>'
+        + '<td style="font-size:11px">' + wto + '</td>'
         + '<td><a href="' + esc(r.qpd_url) + '" target="_blank" rel="noopener">QPD ↗</a></td></tr>';
     }).join('');
   }
   fetch('/data/qpd_country_files.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
     ALL = d.countries || [];
-    var c = document.getElementById('cfcount'); if (c) c.textContent = '(' + d.n_with_files + ' / ' + d.n_countries + ')';
+    var c = document.getElementById('cfcount'); if (c) c.textContent = '(' + (d.countries || []).filter(function(x){return (x.files&&x.files.length)||(x.wto_docs&&x.wto_docs.length);}).length + ' / ' + d.n_countries + ')';
     document.getElementById('cfq').addEventListener('input', render);
     render();
   }).catch(function () {});

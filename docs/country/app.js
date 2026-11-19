@@ -233,8 +233,13 @@
         }).join(' · ') + ' <span class="muted">(QPD-hosted copy — verify against the official national text)</span>';
         rfQpd.href = rec.qpd_url || '#'; rfQpd.hidden = false;
       } else if (rec) {
-        rfInfo.innerHTML = 'QPD has no hosted regulation file for this country/region yet. '
-          + '<a href="' + esc(rec.qpd_url) + '" target="_blank" rel="noopener">QPD country page ↗</a>';
+        var wt = (rec.wto_docs || []).map(function (w) {
+          return '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + esc(w.symbol || 'WTO doc') + '</a>';
+        }).join(' · ');
+        rfInfo.innerHTML = (wt
+          ? 'No QPD-hosted file; latest WTO SPS notification documents for <b>' + esc(rec.wto_member || rec.country) + '</b>: ' + wt
+          : 'QPD has no hosted regulation file and no WTO SPS document matched for this country/region yet.')
+          + ' <a href="' + esc(rec.qpd_url) + '" target="_blank" rel="noopener">QPD country page ↗</a>';
         rfQpd.hidden = true;
       } else {
         rfInfo.innerHTML = 'Not matched to a QPD country/region record. '
