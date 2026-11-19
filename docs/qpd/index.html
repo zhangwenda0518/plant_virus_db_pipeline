@@ -213,6 +213,19 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
     </table></div>
   </section>
 
+  <section class="panel" id="country-gaps">
+    <h2>Coverage gaps · 待补录国家/地区 <span class="muted" id="gapn"></span></h2>
+    <p class="muted" style="margin:4px 0 8px">以下国家/地区既没有 QPD 托管法规文件，也没有匹配到 WTO SPS 通知。列出 QPD 国家页与建议补录来源，供人工核查；<b>没有文件不等于没有法规</b>。</p>
+    <div class="controls">
+      <input id="gq" type="search" placeholder="Search country / region / 搜索" autocomplete="off">
+      <a class="mini" href="/data/country_files_gaps.json" download>Download JSON ↓</a>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Country/Region</th><th>Region</th><th>QPD page</th><th>Suggested sources</th></tr></thead>
+      <tbody id="grows"></tbody>
+    </table></div>
+  </section>
+
   <section class="panel" id="known-links">
     <h2>Known links / 已知链接</h2>
     <div class="links-grid">
@@ -294,6 +307,27 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
     ALL = d.countries || [];
     var c = document.getElementById('cfcount'); if (c) c.textContent = '(' + (d.countries || []).filter(function(x){return (x.files&&x.files.length)||(x.wto_docs&&x.wto_docs.length);}).length + ' / ' + d.n_countries + ')';
     document.getElementById('cfq').addEventListener('input', render);
+    render();
+  }).catch(function () {});
+})();
+</script>
+<script>
+(function () {
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var ALL = [];
+  function render() {
+    var q = (document.getElementById('gq').value || '').trim().toLowerCase();
+    var rows = ALL.filter(function (r) { return !q || (r.country + ' ' + r.region).toLowerCase().indexOf(q) >= 0; });
+    document.getElementById('grows').innerHTML = rows.map(function (r) {
+      return '<tr><td><b>' + esc(r.country) + '</b></td><td>' + esc(r.region || '—') + '</td>'
+        + '<td><a href="' + esc(r.qpd_url) + '" target="_blank" rel="noopener">QPD ↗</a></td>'
+        + '<td class="muted" style="font-size:11px">' + esc((r.suggested_sources || []).join(' · ')) + '</td></tr>';
+    }).join('');
+  }
+  fetch('/data/country_files_gaps.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
+    ALL = d.gaps || [];
+    var n = document.getElementById('gapn'); if (n) n.textContent = '(' + d.n + ')';
+    document.getElementById('gq').addEventListener('input', render);
     render();
   }).catch(function () {});
 })();
