@@ -200,6 +200,19 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
     <p class="muted" style="margin:8px 0 0">84 个“有文件”国家里，很多文件只是 WTO SPS 通知，不等于完整检疫名录；147 个 N/A 国家没有挂法规文件。QPD 托管副本（<span class="tag tag-qpd">QPD hosted</span>）需继续追踪到 NPPO/国家公报原文。</p>
   </section>
 
+  <section class="panel" id="country-files">
+    <h2>Country regulation files · 各国检疫法规文件 <span class="muted" id="cfcount"></span></h2>
+    <p class="muted" style="margin:4px 0 8px">QPD 各国页面上托管的检疫名录文件（84 / 231 国家或地区有文件，PDF/DOC/DOCX/XLS）。文件为 QPD 托管副本，引用前请核对本国官方原文；没有文件的国家不代表没有法规。</p>
+    <div class="controls">
+      <input id="cfq" type="search" placeholder="Search country / 搜索国家" autocomplete="off">
+      <a class="mini" href="/data/qpd_country_files.json" download>Download JSON ↓</a>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Country/Region</th><th>Region</th><th>Regulation file(s)</th><th>QPD page</th></tr></thead>
+      <tbody id="cfrows"></tbody>
+    </table></div>
+  </section>
+
   <section class="panel" id="known-links">
     <h2>Known links / 已知链接</h2>
     <div class="links-grid">
@@ -251,6 +264,30 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
         + '<td>' + esc(t.qpd_rank || '—') + '</td><td>' + esc(t.qpd_phylum || '—') + '</td>'
         + '<td>' + (t.mentions_in_events || 0) + '</td><td class="muted">' + esc(near) + '</td><td>' + link + '</td></tr>';
     }).join('');
+  }).catch(function () {});
+})();
+</script>
+<script>
+(function () {
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var ALL = [];
+  function render() {
+    var q = (document.getElementById('cfq').value || '').trim().toLowerCase();
+    var rows = ALL.filter(function (r) { return !q || (r.country + ' ' + r.region).toLowerCase().indexOf(q) >= 0; });
+    rows.sort(function (a, b) { return (b.files.length ? 1 : 0) - (a.files.length ? 1 : 0) || a.country.localeCompare(b.country); });
+    document.getElementById('cfrows').innerHTML = rows.map(function (r) {
+      var files = r.files.length ? r.files.map(function (f) {
+        return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.label || 'Download') + ' ↗</a>';
+      }).join('<br>') : '<span class="muted">— no hosted file —</span>';
+      return '<tr><td><b>' + esc(r.country) + '</b></td><td>' + esc(r.region || '—') + '</td><td style="font-size:11px">' + files + '</td>'
+        + '<td><a href="' + esc(r.qpd_url) + '" target="_blank" rel="noopener">QPD ↗</a></td></tr>';
+    }).join('');
+  }
+  fetch('/data/qpd_country_files.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
+    ALL = d.countries || [];
+    var c = document.getElementById('cfcount'); if (c) c.textContent = '(' + d.n_with_files + ' / ' + d.n_countries + ')';
+    document.getElementById('cfq').addEventListener('input', render);
+    render();
   }).catch(function () {});
 })();
 </script>

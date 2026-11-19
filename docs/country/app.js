@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var state = {
-    status: [], jurs: [], events: [], reported: {}, memberIndex: null, iso3: 'CHN',
+    status: [], jurs: [], events: [], reported: {}, memberIndex: null, qpdFiles: null, iso3: 'CHN',
     covq: '', covfilter: '', regq: '', regstatus: '', reportedAll: false, eventsAll: false
   };
   function $(id) { return document.getElementById(id); }
@@ -14,7 +14,7 @@
   function num(v) { return Number(v || 0).toLocaleString('en-US'); }
   function load() {
     var urls = ['/data/virus_regulatory_status.json', '/data/virus_regulatory_jurisdictions.json',
-      '/data/outbreak_context.json', '/data/virus_country_reported.json', '/data/wto_member_index.json'];
+      '/data/outbreak_context.json', '/data/virus_country_reported.json', '/data/wto_member_index.json', '/data/qpd_country_files.json'];
     Promise.all(urls.map(function (u) {
       return fetch(u, { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error(u + ' → HTTP ' + r.status);
@@ -26,6 +26,7 @@
       state.events = out[2] || [];
       state.reported = out[3] || {};
       state.memberIndex = out[4] || {};
+      state.qpdFiles = out[5] || {};
       init();
     }).catch(function (err) {
       $('err').hidden = false;
@@ -216,6 +217,29 @@
         spsInfo.innerHTML = 'No WTO ePing notifying-member record matched this jurisdiction yet. '
           + '<a href="/alerts/?sps=1">Browse all SPS notifications →</a>';
         spsLink.hidden = true;
+      }
+    }
+    var qf = (state.qpdFiles && state.qpdFiles.countries) || [];
+    var isoAlias = { USA: 'United States of America', EU: 'European Union', KOR: 'Republic of Korea',
+      RUS: 'Russian Federation', IRN: 'Iran', LAO: "Lao People's Democratic Republic", MDA: 'Moldova',
+      CZE: 'Czechia', NLD: 'Netherlands', DEU: 'Germany', FRA: 'France', GBR: 'United Kingdom' };
+    var want = isoAlias[iso] || ((src && src.jurisdiction_name) || iso);
+    var rec = qf.find(function (r) { return (r.country || '').toLowerCase() === want.toLowerCase(); });
+    var rfInfo = $('regfileinfo'), rfQpd = $('regFileQpd');
+    if (rfInfo && rfQpd) {
+      if (rec && rec.files && rec.files.length) {
+        rfInfo.innerHTML = rec.files.map(function (f) {
+          return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.label || 'Download') + ' ↓</a>';
+        }).join(' · ') + ' <span class="muted">(QPD-hosted copy — verify against the official national text)</span>';
+        rfQpd.href = rec.qpd_url || '#'; rfQpd.hidden = false;
+      } else if (rec) {
+        rfInfo.innerHTML = 'QPD has no hosted regulation file for this country/region yet. '
+          + '<a href="' + esc(rec.qpd_url) + '" target="_blank" rel="noopener">QPD country page ↗</a>';
+        rfQpd.hidden = true;
+      } else {
+        rfInfo.innerHTML = 'Not matched to a QPD country/region record. '
+          + '<a href="https://qpests.insect-genome.com/countries/" target="_blank" rel="noopener">QPD countries ↗</a>';
+        rfQpd.hidden = true;
       }
     }
 
