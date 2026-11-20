@@ -1,0 +1,11 @@
+MAXENT_PILOT_BLOCKED
+Missing inputs:
+ - python:elapid
+ - python:rasterio
+ - python:geopandas
+ - occurrences.csv (species,lat,lon)
+ - climate raster directory (WorldClim/BCC .tif)
+
+This is a deliberate block: no model was run and no suitability map was produced.
+Prepare occurrences (species,lat,lon) and climate rasters, install elapid/rasterio/geopandas,
+then run: python 34.quarantine_registry/maxent_pilot.py --occurrences occ.csv --rasters env/
