@@ -51,7 +51,7 @@
  * v4.13（2026-11-18）: Virus Directory（/viruses/）并入 Reference 两页的筛选栏与
  *     实体卡片；旧入口 301 → /reference/，导航不再单列。
  * v4.12（2026-11-17）: 新增 QPD Benchmark（/qpd/）——808 个 QPD Viruses/Viroids
- *     taxa、231 国来源索引、84 国有法规文件、方法学与原文入口。
+ *     taxa、231 个国家/地区来源索引、84 个国家/地区有法规文件、方法学与原文入口。
  * v4.9（2026-11-16）: Disease & Resistance 组新增 Docking（/docking/）——
  *     抗病毒化合物 × 病毒蛋白结构的对接结果页（亲和力排名 / 出版图 / 3D 姿势查看器）。
  * v4.8（2026-11-16）: 撤销「Data Quality & Context|数据质量与动态」分组——
