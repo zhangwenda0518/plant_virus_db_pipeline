@@ -110,6 +110,15 @@ oneoff_scripts/rvpsd_fetch/smoke_test_trace.png
 14.rvpsd_structures/webapp/structures_vad/
 14.rvpsd_structures/webapp/structures_vad_dimers/
 
+# 2026-11-18 本地预览用的 junction（真实目录在 15.uniprot_plant_virus_structures/）
+14.rvpsd_structures/webapp/structures_homology
+14.rvpsd_structures/webapp/structures_esmfold2
+14.rvpsd_structures/webapp/structures_selffold
+14.rvpsd_structures/webapp/structures_alphafold
+14.rvpsd_structures/webapp/structures_pdb
+# pLDDT 解析缓存（可重建）
+14.rvpsd_structures/webapp/data/plddt_cache.json
+
 # oneoff_scripts/vad_fetch — VAD 采集工作区（源数据/缓存不入库，清单与脚本入库）
 oneoff_scripts/vad_fetch/Dataset_s1.xlsx
 oneoff_scripts/vad_fetch/vad_seqs.fasta
@@ -216,9 +225,25 @@ docs/litmin/page_test.png
 10.virus_photos/data/plantpad_images/
 31.disease_entities/data/plantpad/*.log
 
+# 2026-11-17 PAmiRDB orientation-fix rerun: large generated predictions and
+# local rollback snapshots stay out of git (regenerate via the v7 pipeline)
+12.pamirdb/data/predictions_v7.json
+12.pamirdb/data/predictions_v7_annotated.json
+_backup/
+_remote246/
+
 # 30.docking: 本地虚拟环境与运行产物（可重建，不入库）
 30.docking/venv/
 30.docking/webapp/config.json
 30.docking/webapp/static/figures/
 30.docking/test_*.pdb
 30.docking/_idock_ref/
+
+# 本地归档（结构变体/孤儿模型，硬链接或 tar，不入库）
+_archive/
+
+# 34.quarantine_registry: downloaded official regulation copies (reproducible)
+34.quarantine_registry/out/qpests/downloads/
+
+# mirrored country regulation archives (deployed, not tracked)
+docs/downloads/*.zip
