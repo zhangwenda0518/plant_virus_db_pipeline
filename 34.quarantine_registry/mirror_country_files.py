@@ -29,7 +29,7 @@ import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "docs" / "data" / "qpd_country_files.json"
@@ -59,6 +59,22 @@ def filename_from(url: str, ctype: str) -> str:
     return name
 
 
+
+def resolve_url(t: dict) -> str:
+    """WTO Docs Online directdoc.asp needs the DirectDoc2 endpoint to return the file."""
+    url = t["url"]
+    if t.get("kind") != "wto":
+        return url
+    m = re.search(r"DDFDocuments/(.+)$", url, re.I)
+    if not m:
+        return url
+    path = m.group(1).strip().lstrip("/").lower()
+    if path.startswith("t/"):
+        path = path[2:]
+    filename = "t:/" + path
+    return ("https://docs.wto.org/dol2fe/Pages/SS/directdoc2.aspx?filename="
+            + quote(filename, safe="") + "&language=E")
+
 def fetch(url: str):
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
@@ -86,9 +102,19 @@ def main() -> int:
             targets.append({"country": c["country"], "kind": "qpd", "url": f["url"],
                             "title": f.get("label", ""), "verdict": "qpd_hosted"})
         for d in c.get("found_docs", []):
-            if d.get("verdict") == "full_list":
-                targets.append({"country": c["country"], "kind": "auto_full", "url": d["url"],
-                                "title": d.get("title", ""), "verdict": "full_list"})
+            targets.append({"country": c["country"], "kind": "auto", "url": d["url"],
+                            "title": d.get("title", ""), "verdict": d.get("verdict", "")})
+        for w in c.get("wto_docs", []):
+            targets.append({"country": c["country"], "kind": "wto", "url": w["url"],
+                            "title": w.get("symbol", ""), "verdict": "sps_notification"})
+    seen_urls = set()
+    uniq = []
+    for t in targets:
+        if t["url"] in seen_urls:
+            continue
+        seen_urls.add(t["url"])
+        uniq.append(t)
+    targets = uniq
     if args.limit:
         targets = targets[: args.limit]
     print("targets:", len(targets), flush=True)
@@ -105,14 +131,31 @@ def main() -> int:
     for i, t in enumerate(targets):
         url = t["url"]
         old = prev.get(url)
-        if old and old.get("status") == "ok" and (MIRROR / old["local_path"]).exists():
+        stale_wto = (t["kind"] == "wto" and old and
+                     (old.get("local_path") or "").lower().endswith((".asp", ".html")))
+        if old and old.get("status") == "ok" and (MIRROR / old["local_path"]).exists() and not stale_wto:
+            old["kind"] = t["kind"]
             docs.append(old)
             continue
         outdir = MIRROR / slug(t["country"])
         outdir.mkdir(parents=True, exist_ok=True)
         try:
-            ctype, body = fetch(url)
-            name = filename_from(url, ctype)
+            ctype, body = fetch(resolve_url(t))
+            if t["kind"] == "wto" and t["title"]:
+                base = slug(t["title"].replace("/", "_"))
+                if body[:2] == b"PK":
+                    ext = ".docx"
+                elif body[:4] == b"%PDF":
+                    ext = ".pdf"
+                elif b"<html" in body[:300].lower():
+                    ext = ".html"
+                else:
+                    ext = ".bin"
+                if ext == ".html" and len(body) < 12000:
+                    raise RuntimeError("WTO wrapper returned instead of the document")
+                name = base + ext
+            else:
+                name = filename_from(url, ctype)
             rel = str(Path(slug(t["country"])) / name)
             dest = MIRROR / rel
             if dest.exists() and dest.stat().st_size != len(body):
@@ -150,7 +193,8 @@ def main() -> int:
     # ZIP packages
     DOWNLOADS.mkdir(parents=True, exist_ok=True)
     groups = [("qpd_regulation_files.zip", [d for d in ok if d["kind"] == "qpd"]),
-              ("auto_full_list_docs.zip", [d for d in ok if d["kind"] == "auto_full"]),
+              ("auto_found_docs.zip", [d for d in ok if d["kind"] == "auto"]),
+              ("wto_sps_docs.zip", [d for d in ok if d["kind"] == "wto"]),
               ("country_regulations_all.zip", ok)]
     for zname, items in groups:
         with zipfile.ZipFile(DOWNLOADS / zname, "w", zipfile.ZIP_DEFLATED) as z:
