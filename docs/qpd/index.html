@@ -233,6 +233,13 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
     </table></div>
   </section>
 
+  <section class="panel" id="content-types">
+    <h2>What the documents contain · 法规文件内容构成 <span class="muted" id="ctn"></span></h2>
+    <p class="muted" style="margin:4px 0 8px">对 403 份镜像法规文件做关键词主题分类（一份文件可属多类）。真正的"有害生物名录"只占少数，多数是法律框架、进口要求、检验/处理程序等。</p>
+    <div class="controls"><a class="mini" href="/data/country_document_content_types.json" download>Content types JSON ↓</a></div>
+    <div id="ctbars" style="max-width:900px"></div>
+  </section>
+
   <section class="panel" id="country-gaps">
     <h2>Coverage gaps · 待补录国家/地区 <span class="muted" id="gapn"></span></h2>
     <p class="muted" style="margin:4px 0 8px">以下国家/地区既没有 QPD 托管法规文件，也没有匹配到 WTO SPS 通知。候选文档由 <b>DeepSeek 官方 Search/Fetch</b> 自动检索：✓ = 抓取正文同时出现国家/地区名与检疫/植物保护术语（仍需人工核对）；标签为来源类型（government / aggregator / intl-org / other）；括号内为启发式评分。<b>没有文件不等于没有法规</b>。</p>
@@ -418,6 +425,32 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
     if (n) n.textContent = '(' + META.countries + ' countries · ' + META.pairs + ' pairs · ' + META.viruses + ' viruses · ' + META.docs + ' docs)';
     document.getElementById('vmq').addEventListener('input', render);
     render();
+  }).catch(function () {});
+})();
+</script>
+<script>
+(function () {
+  var LABEL = {legal_framework:'Legal framework 法律框架', institutions:'Institutions 机构职责',
+    seeds_propagation:'Seeds / propagation 种子与繁殖材料', import_requirements:'Import requirements 进口要求',
+    inspection_sampling:'Inspection / testing 检验检测', definitions_scope:'Definitions / scope 定义与范围',
+    outbreak_control:'Outbreak control 疫情控制', transit_storage_packaging:'Transit / packaging 运输包装',
+    fees_forms:'Fees / forms 费用表单', certification_market_access:'Certification 认证/市场准入',
+    pest_list:'Pest list 有害生物名录', treatment:'Treatment 处理措施'};
+  fetch('/data/country_document_content_types.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
+    var counts = d.category_counts || {};
+    var keys = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+    var max = counts[keys[0]] || 1;
+    document.getElementById('ctn').textContent = '(' + d.documents + ' documents)';
+    document.getElementById('ctbars').innerHTML = keys.map(function (k) {
+      var pct = Math.max(2, Math.round(counts[k] / max * 100));
+      var ex = (d.examples && d.examples[k] || []).slice(0, 2).map(function (x) { return x.country + ': ' + x.evidence; }).join(' | ');
+      return '<div style="display:flex;align-items:center;gap:8px;font-size:11px;margin:3px 0">'
+        + '<span style="flex:0 0 230px;text-align:right;color:#41576b">' + (LABEL[k] || k) + '</span>'
+        + '<span style="flex:1;background:#eef3f7;border-radius:3px;height:13px;overflow:hidden"><span style="display:block;height:100%;width:' + pct + '%;background:#2e86c1"></span></span>'
+        + '<span style="flex:0 0 40px;color:#7b8794;text-align:right">' + counts[k] + '</span>'
+        + '<span title="' + (ex || '').replace(/"/g, '&quot;') + '" style="flex:0 0 16px;color:#9aa7b4;cursor:help">i</span>'
+        + '</div>';
+    }).join('');
   }).catch(function () {});
 })();
 </script>
