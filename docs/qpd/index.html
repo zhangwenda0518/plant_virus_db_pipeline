@@ -219,6 +219,20 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
     </table></div>
   </section>
 
+  <section class="panel" id="virus-mentions">
+    <h2>Viruses named in regulation files · 法规文件中的植物病毒 <span class="muted" id="vmn"></span></h2>
+    <p class="muted" style="margin:4px 0 8px">对镜像的 403 份国家法规文件做病毒名匹配（本地 4,966 canonical + 别名索引），抽出「国家 × 病毒」提及与证据句。提及不等于法定管制状态，需人工核对；其中不在 QPD 808 名单内的列为候选补充。</p>
+    <div class="controls">
+      <input id="vmq" type="search" placeholder="Search country / virus / 搜索国家或病毒" autocomplete="off">
+      <a class="mini" href="/data/country_virus_mentions.json" download>Mentions JSON ↓</a>
+      <a class="mini" href="/data/qpd_virus_mentions_supplement.json" download>QPD supplement ↓</a>
+    </div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Country/Region</th><th>Files</th><th>Viruses</th><th>Top viruses (evidence)</th></tr></thead>
+      <tbody id="vmrows"></tbody>
+    </table></div>
+  </section>
+
   <section class="panel" id="country-gaps">
     <h2>Coverage gaps · 待补录国家/地区 <span class="muted" id="gapn"></span></h2>
     <p class="muted" style="margin:4px 0 8px">以下国家/地区既没有 QPD 托管法规文件，也没有匹配到 WTO SPS 通知。候选文档由 <b>DeepSeek 官方 Search/Fetch</b> 自动检索：✓ = 抓取正文同时出现国家/地区名与检疫/植物保护术语（仍需人工核对）；标签为来源类型（government / aggregator / intl-org / other）；括号内为启发式评分。<b>没有文件不等于没有法规</b>。</p>
@@ -372,6 +386,37 @@ footer{max-width:1240px;margin:0 auto;padding:0 16px 26px;font-size:11.5px;color
     (m.countries || []).forEach(function (x) { MANUAL[x.country] = x; });
     var n = document.getElementById('gapn'); if (n) n.textContent = '(' + d.n + ')';
     document.getElementById('gq').addEventListener('input', render);
+    render();
+  }).catch(function () {});
+})();
+</script>
+<script>
+(function () {
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var ALL = [], META = {};
+  function render() {
+    var q = (document.getElementById('vmq').value || '').trim().toLowerCase();
+    var rows = ALL.filter(function (r) {
+      if (!q) return true;
+      if ((r.country || '').toLowerCase().indexOf(q) >= 0) return true;
+      return (r.viruses || []).some(function (v) { return (v.virus || '').toLowerCase().indexOf(q) >= 0; });
+    });
+    rows.sort(function (a, b) { return b.n_viruses - a.n_viruses || a.country.localeCompare(b.country); });
+    document.getElementById('vmrows').innerHTML = rows.map(function (r) {
+      var tops = (r.viruses || []).slice(0, 8).map(function (v) {
+        return '<span title="' + esc(v.evidence || '') + '" style="display:inline-block;margin:1px 4px 1px 0;font-size:10.5px;background:#eef4f8;border-radius:4px;padding:1px 5px">' + esc(v.virus) + '</span>';
+      }).join('');
+      return '<tr><td><b>' + esc(r.country) + '</b></td><td>' + r.files_scanned + '</td><td>' + r.n_viruses + '</td><td>' + tops + '</td></tr>';
+    }).join('');
+  }
+  fetch('/data/country_virus_mentions.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
+    ALL = d.countries || [];
+    var distinct = new Set();
+    ALL.forEach(function (c) { (c.viruses || []).forEach(function (v) { distinct.add(v.virus); }); });
+    META = { countries: ALL.length, pairs: d.n_country_virus_pairs, viruses: distinct.size, docs: d.documents_scanned };
+    var n = document.getElementById('vmn');
+    if (n) n.textContent = '(' + META.countries + ' countries · ' + META.pairs + ' pairs · ' + META.viruses + ' viruses · ' + META.docs + ' docs)';
+    document.getElementById('vmq').addEventListener('input', render);
     render();
   }).catch(function () {});
 })();
