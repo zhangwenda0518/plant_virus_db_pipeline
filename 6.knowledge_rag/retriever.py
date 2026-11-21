@@ -22,6 +22,26 @@ from pathlib import Path
 from typing import Optional
 from collections import Counter, defaultdict
 
+
+# ── 共享病毒名索引（ICTV / NCBI / 缩写 / 模糊）──
+def _load_virus_names():
+    try:
+        import importlib.util as _ilu
+        for _cand in (Path(__file__).resolve().parent.parent / "virus_names.py",
+                      Path("/opt/plant_virus_db/plant_virus_db_pipeline/virus_names.py")):
+            if _cand.exists():
+                _spec = _ilu.spec_from_file_location("pv_virus_names", _cand)
+                _mod = _ilu.module_from_spec(_spec)
+                _spec.loader.exec_module(_mod)
+                return _mod
+    except Exception as _e:  # pragma: no cover
+        print("virus name index unavailable:", _e)
+    return None
+
+
+_VIRUS_NAMES = _load_virus_names()
+
+
 # ---- document truncation limit ---------------------------------------------
 # 单文档正文进入索引/LLM 上下文的上限（字符）。旧版硬编码 text[:12000] 会把
 # ICTV/DPV 长报告系统性截断（审计实测 ICTV 正文丢失约 83%，症状/传播/检测
@@ -96,24 +116,184 @@ def _expand_zh(query):
     return extra
 
 
+# ---- routing helpers (meta / evidence strength) ----------------------------
+# The live endpoint used to send *every* question through BM25 + an LLM call,
+# including "数据库一共收录多少病毒".  A generation model cannot count the
+# corpus and will happily invent a number.  These helpers let the API answer
+# corpus-stat and identity questions from live stats with zero LLM calls — the
+# "direct" route of the Agentic-RAG supervisor.
+
+_META_STATS_PATTERNS = tuple(re.compile(p, re.IGNORECASE) for p in (
+    r"(数据库|知识库|语料库|系统|平台).{0,12}(收录|包含|覆盖|共有|多少)",
+    r"(收录|一共有|总共|共收录).{0,10}(多少|几)(个|条|篇|种)",
+    r"多少(个|条|篇|种).{0,8}(病毒|文献|论文|记录|条目|物种|科|属|数据)",
+    r"\bhow many (?:plant )?(?:viruses|virus species|species|virus records?|records?|papers?|documents?|entries)\b",
+    r"\b(?:size|coverage|statistics|stats)\b.{0,20}\b(?:database|corpus|knowledge base)\b",
+    r"\b(?:database|corpus|knowledge base)\b.{0,20}\b(?:size|coverage|statistics|stats|contain|include)\b",
+))
+
+_META_IDENTITY_PATTERNS = tuple(re.compile(p, re.IGNORECASE) for p in (
+    r"你是谁",
+    r"你是什么",
+    r"你是(?:什么|哪个|哪一个)(?:模型|AI|大模型|系统|助手|数据库)",
+    r"你(?:的)?(?:模型)?(?:底座|基座|backbone)",
+    r"谁(?:开发|训练|做)(?:了)?你",
+    r"\bwho are you\b",
+    r"\bwhat (?:model|llm|ai) (?:are you|is this|powers?)\b",
+    r"\bwhich (?:model|llm) (?:are you|do you use)\b",
+))
+
+
+def has_cjk(text):
+    return any("\u4e00" <= c <= "\u9fff" for c in text)
+
+
+def classify_meta_query(query):
+    """Return "identity" / "stats" / None for the live (non-LLM) route.
+
+    Deliberately narrower than ``task_classifier``: a false META here would
+    suppress a legitimate content answer, so "多少" alone is not enough — the
+    pattern must mention the corpus/system or one of its countable nouns.
+    """
+    if not query:
+        return None
+    for p in _META_IDENTITY_PATTERNS:
+        if p.search(query):
+            return "identity"
+    for p in _META_STATS_PATTERNS:
+        if p.search(query):
+            return "stats"
+    return None
+
+
+def identity_answer(lang="en"):
+    if lang == "zh":
+        return ("我是植物病毒知识库的检索问答助手：检索 ICTV 分类报告、DPV 病毒描述、"
+                "ViroidDB 类病毒记录、文献摘要与抗病毒化合物数据，并基于命中的片段生成带 [N] "
+                "引用的回答。我不使用检索片段之外的知识作答。")
+    return ("I am the plant virus knowledge-base assistant. I retrieve from ICTV "
+            "taxonomy reports, DPV virus descriptions, ViroidDB records, paper "
+            "abstracts and antiviral-compound profiles, then answer from the "
+            "retrieved passages with [N] citations — not from outside knowledge.")
+
+
+def format_kb_stats(stats, lang="en"):
+    """Render the cached corpus statistics as a short, honest answer."""
+    sources = stats.get("sources", {})
+    total = stats.get("total_docs", 0)
+    passages = stats.get("passages", 0)
+    if lang == "zh":
+        lines = [f"知识库当前收录 {total} 条文档，切分为 {passages} 个检索段落："]
+        labels = {"ICTV": "ICTV 分类报告", "DPV": "DPV 病毒描述",
+                  "ViroidDB": "ViroidDB 类病毒记录", "Papers": "文献摘要",
+                  "Antivirals": "抗病毒化合物", "CountryRegs": "国家检疫法规文件"}
+        for src, n in sorted(sources.items(), key=lambda kv: -kv[1]):
+            lines.append(f"- {labels.get(src, src)}：{n} 条")
+        lines.append("以上数字来自服务端实时统计，不是生成模型的估计值。")
+    else:
+        lines = [f"The knowledge base currently holds {total} documents split into "
+                 f"{passages} retrieval passages:"]
+        labels = {"ICTV": "ICTV taxonomy reports", "DPV": "DPV virus descriptions",
+                  "ViroidDB": "ViroidDB viroid records", "Papers": "paper abstracts",
+                  "Antivirals": "antiviral compounds", "CountryRegs": "national quarantine regulations"}
+        for src, n in sorted(sources.items(), key=lambda kv: -kv[1]):
+            lines.append(f"- {labels.get(src, src)}: {n}")
+        lines.append("These counts are live server-side statistics, not model estimates.")
+    return "\n".join(lines)
+
+
+def evidence_strength(query, results, *, top_n=5, weak_below=0.34):
+    """Estimate whether retrieved passages actually cover the question.
+
+    ``coverage`` is the fraction of query content terms that appear anywhere in
+    the top fragments.  It is a cheap pre-generation signal: "economic losses
+    of PVY in Brazil" against PVY biology fragments scores ~0.2 because only
+    the virus name matches.  ``weak`` is then injected into the generator
+    prompt as an explicit instruction to refuse rather than pad.
+
+    Returns ``coverage=None`` when the query has no scoreable tokens (e.g. a
+    pure-CJK query with no zh→en mapping) — unknown is not "weak".
+    """
+    terms = set(_tokens(query))
+    for en in _expand_zh(query):
+        terms.update(_tokens(en))
+    if not terms:
+        return {"coverage": None, "weak": False, "matched_terms": [], "missing_terms": []}
+
+    blob = " ".join(str(r.get("text") or "") for r in results[:top_n]).lower()
+    matched = sorted(t for t in terms if t in blob)
+    missing = sorted(t for t in terms if t not in blob)
+    coverage = len(matched) / len(terms)
+    return {
+        "coverage": round(coverage, 3),
+        "weak": coverage < weak_below,
+        "matched_terms": matched,
+        "missing_terms": missing[:12],
+    }
+
+
 def _split_passages(text, max_len=1100):
-    """按空行切段并合并到约 max_len；超长单段硬切。"""
+    """按空行切段并合并到约 max_len；超长单段硬切。
+
+    Backward-compatible wrapper — returns plain strings.  Retrieval uses
+    ``_split_passages_with_sections`` so each passage keeps the markdown
+    heading it belongs to.
+    """
+    return [p["text"] for p in _split_passages_with_sections(text, max_len=max_len)]
+
+
+# Markdown headings in the shipped ICTV/DPV reports: "## Host Range",
+# "### Transmission by Vectors", "##### Family: ...".
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+
+
+def _split_passages_with_sections(text, max_len=1100):
+    """Split into ~max_len passages, each tagged with its heading.
+
+    Why: the LLM used to receive eight isolated 1100-char passages with no
+    indication of where they sit in the report.  A paragraph beginning
+    "Transmitted by the whitefly, Bemisia tabaci" can come from *Host Range*
+    or from *Ecology and Control* — same words, different meaning.  Carrying
+    the section title into the fragment header is the cheap version of the
+    parent-context completion the Agentic-RAG reference does with parent
+    chunks: no re-indexing, no schema change, just provenance.
+
+    A heading always starts a new passage.  Merging across a heading would
+    produce a passage labelled with the *first* section while containing
+    several later ones — exactly the ambiguity this is meant to remove.
+    """
     paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-    passages, cur = [], ""
+    passages = []
+    cur = ""
+    cur_section = ""
+
+    def _flush():
+        nonlocal cur
+        if cur:
+            passages.append({"text": cur, "section": cur_section})
+            cur = ""
+
     for p in paras:
+        first_line = p.split("\n", 1)[0].strip()
+        m = _HEADING_RE.match(first_line)
+        if m:
+            _flush()
+            cur_section = m.group(2).strip()
+
         if not cur:
             cur = p
         elif len(cur) + len(p) + 2 <= max_len:
             cur = cur + "\n\n" + p
         else:
-            passages.append(cur)
+            _flush()
             cur = p
         while len(cur) > max_len * 2:
-            passages.append(cur[:max_len])
+            passages.append({"text": cur[:max_len], "section": cur_section})
             cur = cur[max_len:]
-    if cur:
-        passages.append(cur)
-    return passages or ([text[:max_len]] if text else [])
+    _flush()
+    if passages:
+        return passages
+    return [{"text": text[:max_len], "section": ""}] if text else []
 
 
 # ---- knowledge base --------------------------------------------------------
@@ -132,7 +312,9 @@ class PlantVirusKnowledgeBase:
         self._avgdl = 1.0
         self._acronym: dict = {}   # ACRONYM(upper) -> doc title(lower)
         self._titles: list = []    # doc titles, lowercase
+        self._title_ids: list = []  # per-title canonical virus ids (ICTV/NCBI bridge)
         self._loaded = False
+        self._stats_cache: Optional[dict] = None
 
     # ---- data loading ----
 
@@ -143,11 +325,25 @@ class PlantVirusKnowledgeBase:
         self._load_viroid(base / "databases" / "viroiddb.json")
         self._load_papers(base)
         self._load_antivirals(base)
+        self._load_country_regs(base / "databases" / "country_regs_md")
         self._build_index()
         self._loaded = True
+        self._stats_cache = None  # invalidate: counts changed
         print(f"Knowledge base: {len(self._docs)} docs, "
               f"{len(self._passages)} passages, "
               f"{len(self._acronym)} acronyms indexed")
+
+    def stats(self) -> dict:
+        """Cached corpus counts for the zero-LLM META route."""
+        if self._stats_cache is None:
+            counts = Counter(d["source"] for d in self._docs)
+            self._stats_cache = {
+                "total_docs": len(self._docs),
+                "passages": len(self._passages),
+                "sources": dict(counts),
+                "loaded": self._loaded,
+            }
+        return self._stats_cache
 
     def _load_ictv(self, path: Path):
         if not path.exists():
@@ -181,6 +377,27 @@ class PlantVirusKnowledgeBase:
                 "summary": "", "text": text[:KB_DOC_MAX_CHARS], "type": "plant_virus",
             })
         print(f"  DPV: {len(self._docs) - n0} docs")
+
+    def _load_country_regs(self, path: Path):
+        """加载镜像的国家检疫法规文件（每份文件一个 md，带国家/来源元数据）。"""
+        if not path.exists():
+            print(f"  CountryRegs not found: {path}")
+            return
+        n0 = len(self._docs)
+        for f in sorted(path.glob("*.md")):
+            try:
+                text = f.read_text(encoding="utf-8", errors="replace")
+            except Exception:
+                continue
+            if not text.strip():
+                continue
+            lines = [l.strip() for l in text.split(chr(10)) if l.strip() and not l.strip().startswith("#")]
+            self._docs.append({
+                "source": "CountryRegs", "path": str(f), "title": f.stem.replace("_", " "),
+                "summary": lines[0][:200] if lines else "",
+                "text": text[:KB_DOC_MAX_CHARS], "type": "country_regulation",
+            })
+        print(f"  CountryRegs: {len(self._docs) - n0} docs")
 
     def _load_viroid(self, path: Path):
         if not path.exists():
@@ -358,13 +575,18 @@ class PlantVirusKnowledgeBase:
             self._fields.append(fields)
 
         self._titles = [doc["title"].lower() for doc in self._docs]
+        if _VIRUS_NAMES is not None and _VIRUS_NAMES.names.ready:
+            self._title_ids = [set(_VIRUS_NAMES.names.ids(doc["title"])) for doc in self._docs]
+        else:
+            self._title_ids = [set() for _ in self._docs]
 
         # passages
         for doc_id, doc in enumerate(self._docs):
-            for ptext in _split_passages(doc["text"]):
+            for p in _split_passages_with_sections(doc["text"]):
                 self._passages.append({
                     "doc_id": doc_id, "title": doc["title"],
-                    "source": doc["source"], "text": ptext,
+                    "source": doc["source"], "text": p["text"],
+                    "section": p["section"],
                 })
 
         # BM25 statistics
@@ -401,6 +623,18 @@ class PlantVirusKnowledgeBase:
         for en in _expand_zh(query):
             q_tokens.update(_tokens(en))
 
+        # ICTV / NCBI 互查：文档里可能只用另一种命名，两边都进检索词；
+        # 别名未命中时再补拼写近似的物种名，实现模糊检索。
+        alias_ids = set()
+        if _VIRUS_NAMES is not None and _VIRUS_NAMES.names.ready:
+            idx = _VIRUS_NAMES.names
+            alias_ids = set(idx.resolve(query)[0])
+            for name in idx.expand(query, limit=8):
+                q_tokens.update(_tokens(name))
+            if not alias_ids:
+                for name in idx.close_terms(query, limit=4):
+                    q_tokens.update(_tokens(name))
+
         # acronym expansion: 查询里的缩写（TMV / CaMV / TYLCV…）
         boosted_titles = set()
         for w in re.findall(r"[A-Za-z][A-Za-z0-9-]+", query):
@@ -415,16 +649,24 @@ class PlantVirusKnowledgeBase:
         for i, title in enumerate(self._titles):
             if len(title) > 8 and title in ql:
                 title_hit.add(i)
+        # 标题与该查询指向同一物种（任一命名）→ 同等实体加成
+        if alias_ids:
+            for i, tids in enumerate(self._title_ids):
+                if tids and tids.intersection(alias_ids):
+                    title_hit.add(i)
 
         k1, b = 1.5, 0.75
         scores = defaultdict(float)
+        coverage: dict[int, float] = {}
         for pid, tf in enumerate(self._tf):
             dl = self._dl[pid]
             doc_id = self._passages[pid]["doc_id"]
             s = 0.0
+            hits = 0
             for term in q_tokens:
                 f = tf.get(term)
                 if f:
+                    hits += 1
                     s += self._idf.get(term, 0.0) * f * (k1 + 1) / (f + k1 * (1 - b + b * dl / self._avgdl))
             # 实体命中加成：精确物种名 >> 缩写展开 >> 普通 BM25
             if doc_id in title_hit:
@@ -433,6 +675,9 @@ class PlantVirusKnowledgeBase:
                 s += 10.0
             if s > 0:
                 scores[pid] = s
+                # Query-term coverage: the evidence gate uses this to tell
+                # "answered the question" from "matched one keyword".
+                coverage[pid] = hits / len(q_tokens) if q_tokens else 0.0
 
         ranked = sorted(scores.items(), key=lambda x: -x[1])
 
@@ -446,9 +691,11 @@ class PlantVirusKnowledgeBase:
             item = {
                 "title": p["title"],
                 "source": p["source"],
+                "section": p.get("section", ""),
                 "text": p["text"][:1800],
                 "fields": self._fields[p["doc_id"]],
                 "score": round(score, 2),
+                "coverage": round(coverage.get(pid, 0.0), 3),
                 "doc_id": p["doc_id"],
             }
             for extra in ("doi", "pmid", "year"):
