@@ -51,6 +51,10 @@
       .replace(/[^a-z0-9]+/g, ' ').trim();
   }
 
+  function slug(s) {
+    return norm(s).replace(/\s+/g, '-');
+  }
+
   function ensureIndex() {
     if (!lookupPromise) {
       lookupPromise = fetch(LOOKUP_URL, { cache: 'no-cache' }).then(function (r) {
@@ -438,6 +442,8 @@
     if (lit && lit.n > 0) actions.push(action('/litmin/?virus=' + encodeURIComponent(litName || name), T('Literature (' + num(lit.n) + ')', '文献证据 (' + num(lit.n) + ')')));
     actions.push(action('/relations/?q=' + q + '#hosts', T('Hosts', '寄主')));
     if (e && e.rg > 0) actions.push(action('/alerts/?q=' + q + '#regulatory', T('Regulation', '法规')));
+    if (e && e.f) actions.push(action('/taxa/#family/' + slug(e.f), T('Family page', '科知识页')));
+    if (e && e.g) actions.push(action('/taxa/#genus/' + slug(e.g), T('Genus page', '属知识页')));
     // Family-level ViralZone factsheet (CC BY 4.0), when the family has one.
     if (e && e.f && vzIndex) {
       var vzId = vzIndex[norm(e.f)];

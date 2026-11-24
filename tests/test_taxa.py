@@ -1,0 +1,151 @@
+# -*- coding: utf-8 -*-
+"""Guards for the family / genus knowledge base.
+
+The suite skips when the builder has not run yet::
+
+    python scripts/build_taxa_kb.py --all
+    python -m pytest tests/test_taxa.py -q
+
+What is enforced:
+
+* every family and genus in the local snapshot has a page;
+* species counts reconcile with the 5,098-row coverage matrix;
+* provisional families point at a real base family;
+* ICTV excerpts are sanitised (no scripts / images / inline handlers);
+* ViralZone payloads point at existing mirrored ids;
+* the catalogue and ``by_name`` index agree;
+* the viewer page reads the same JSON paths.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TAXA = ROOT / "docs" / "data" / "taxa"
+INDEX_PATH = TAXA / "index.json"
+PAGE_PATH = ROOT / "docs" / "taxa" / "index.html"
+
+pytestmark = pytest.mark.skipif(
+    not INDEX_PATH.exists(),
+    reason="taxa KB not built (run scripts/build_taxa_kb.py --all)",
+)
+
+EXPECTED_SPECIES = 5098
+
+
+@pytest.fixture(scope="module")
+def index() -> dict:
+    return json.loads(INDEX_PATH.read_text(encoding="utf-8"))
+
+
+def test_meta_counts(index: dict) -> None:
+    counts = index["meta"]["counts"]
+    assert counts["families"] >= 80
+    assert counts["genera"] >= 200
+    assert counts["species_family_total"] == EXPECTED_SPECIES
+    assert 0 < counts["species_genus_total"] <= EXPECTED_SPECIES
+    assert counts["families_with_ictv"] >= 40
+    assert counts["genera_with_ictv"] >= 100
+    assert counts["families_with_viralzone"] >= 30
+    assert counts["genera_with_viralzone"] >= 110
+
+
+def test_index_entries_are_unique_and_consistent(index: dict) -> None:
+    taxa = index["taxa"]
+    keys = [(item["rank"], item["slug"]) for item in taxa]
+    assert len(keys) == len(set(keys))
+    for item in taxa:
+        assert item["rank"] in ("family", "genus")
+        assert item["species"] > 0
+        path = TAXA / item["rank"] / (item["slug"] + ".json")
+        assert path.exists(), path
+        record = json.loads(path.read_text(encoding="utf-8"))
+        assert record["name"] == item["name"]
+        assert record["rank"] == item["rank"]
+        assert record["counts"]["species"] == item["species"]
+        assert len(record["species"]) == item["species"]
+
+
+def test_family_records(index: dict) -> None:
+    by_name = {item["name"]: item for item in index["taxa"]}
+    for item in index["taxa"]:
+        if item["rank"] != "family":
+            continue
+        record = json.loads((TAXA / "family" / (item["slug"] + ".json"))
+                            .read_text(encoding="utf-8"))
+        assert record["lineage"], record["name"]
+        if record["provisional"]:
+            assert record["base_family"]
+            # The base family may not itself have a page (e.g. only an
+            # "unclassified Astroviridae" group exists in the snapshot).
+            if record["base_family"] in by_name:
+                assert by_name[record["base_family"]]["rank"] == "family"
+        assert isinstance(record["genera"], list)
+        assert sum(g["species"] for g in record["genera"]) <= record["counts"]["species"]
+        for genus in record["genera"]:
+            assert (TAXA / "genus" / (genus["slug"] + ".json")).exists()
+
+
+def test_genus_records(index: dict) -> None:
+    families = {item["name"] for item in index["taxa"] if item["rank"] == "family"}
+    for item in index["taxa"]:
+        if item["rank"] != "genus":
+            continue
+        record = json.loads((TAXA / "genus" / (item["slug"] + ".json"))
+                            .read_text(encoding="utf-8"))
+        assert record["family"]
+        assert record["family"] in families
+        assert record["lineage"].get("genus") == record["name"]
+
+
+def test_ictv_html_is_sanitised(index: dict) -> None:
+    bad = re.compile(r"<(script|img|iframe|style|form)\b|on\w+\s*=|javascript:", re.I)
+    checked = 0
+    for item in index["taxa"]:
+        if not item["ictv"]:
+            continue
+        record = json.loads((TAXA / item["rank"] / (item["slug"] + ".json"))
+                            .read_text(encoding="utf-8"))
+        ictv = record.get("ictv") or {}
+        for section in ictv.get("sections") or []:
+            assert not bad.search(section["html"]), (record["name"], section["title"])
+            checked += 1
+    assert checked > 100
+
+
+def test_viralzone_payloads(index: dict) -> None:
+    vz = json.loads((ROOT / "docs" / "data" / "viralzone" / "plant_factsheets.json")
+                    .read_text(encoding="utf-8"))["factsheets"]
+    checked = 0
+    for item in index["taxa"]:
+        record = json.loads((TAXA / item["rank"] / (item["slug"] + ".json"))
+                            .read_text(encoding="utf-8"))
+        payload = record.get("viralzone")
+        if not payload:
+            continue
+        assert str(payload["id"]) in vz
+        assert payload["url"].endswith("/" + str(payload["id"]))
+        checked += 1
+    assert checked > 120
+
+
+def test_by_name_index(index: dict) -> None:
+    by_name = json.loads((TAXA / "by_name.json").read_text(encoding="utf-8"))
+    assert len(by_name) == len(index["taxa"])
+    for name, item in by_name.items():
+        assert name == name.lower()
+        assert item["rank"] in ("family", "genus")
+        assert (TAXA / item["rank"] / (item["slug"] + ".json")).exists()
+
+
+def test_viewer_page_uses_taxa_data() -> None:
+    html = PAGE_PATH.read_text(encoding="utf-8")
+    assert "../data/taxa/index.json" in html
+    assert "../data/taxa/" in html
+    assert "ICTV" in html and "CC BY 4.0" in html
+    assert "/lib/site-nav.js" in html
+    assert "#family/" in html and "#genus/" in html

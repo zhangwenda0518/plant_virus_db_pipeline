@@ -42,6 +42,9 @@
  * v4.17（2026-11-25）: Analysis Tools 新增 ViralZone（/viralzone/）——SIB
  *     ViralZone 植物病毒科/属 factsheet 的本地镜像（形态、基因组、复制、宿主，
  *     CC BY 4.0，含原文与 ICTV/NCBI/UniProt 外链）。
+ * v4.18（2026-11-25）: Data Resources 新增 Families & Genera（/taxa/）——
+ *     ICTV Report 科/属章节 + ViralZone + 本地物种/寄主/国家统计的科属知识页，
+ *     补上站内长期缺失的“科/属”层（此前只有物种页与分类树）。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
  *     Diseases+Symptom Photos 合并为「病害与症状」(二级: 病毒病害/症状照片);
  *     Alerts 扩为「检疫与疫情」(二级: 疫情上下文/QPD 对照); miRNA Targets 与
@@ -163,6 +166,7 @@
         { t: 'Family-level Trees', h: '/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' }
       ]},
       { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' },
+      { t: 'Families & Genera', h: '/taxa/', i: 'Families & Genera|科属知识库' },
     ]},
     { t: 'Disease & Resistance', i: 'Disease & Resistance|病害与抗性', items: [
       { t: 'Diseases & Symptoms', h: '/diseases/', i: 'Diseases & Symptoms|病害与症状', sub: [

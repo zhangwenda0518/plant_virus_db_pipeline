@@ -151,6 +151,26 @@
       '<span class="rt-name">' + esc(displayName(node)) + '</span>' +
       '<span class="rt-count">' + count.toLocaleString() + '</span>';
 
+    if (node.rank === 'family' || node.rank === 'genus') {
+      var taxa = document.createElement('span');
+      taxa.className = 'rt-taxa';
+      taxa.textContent = '↗';
+      taxa.title = T('Open family/genus knowledge page', '打开科/属知识页');
+      taxa.setAttribute('role', 'link');
+      taxa.setAttribute('tabindex', '0');
+      var openTaxa = function (ev) {
+        ev.stopPropagation();
+        var slug = norm(node.name).replace(/\s+/g, '-');
+        window.open('/taxa/#' + node.rank + '/' + slug, '_blank');
+      };
+      taxa.addEventListener('click', openTaxa);
+      taxa.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') openTaxa(ev);
+      });
+      var countEl = button.querySelector('.rt-count');
+      button.insertBefore(taxa, countEl || null);
+    }
+
     button.addEventListener('click', function (event) {
       if (event.target && event.target.classList &&
           event.target.classList.contains('rt-chev')) {
@@ -380,6 +400,15 @@
   function init() {
     var tree = document.getElementById('refTaxTree');
     if (!tree) return;
+
+    if (!document.getElementById('rt-taxa-style')) {
+      var style = document.createElement('style');
+      style.id = 'rt-taxa-style';
+      style.textContent = '.rt-taxa{flex:0 0 auto;margin-left:2px;color:#2b5d86;font-size:10px;' +
+        'line-height:1.4;cursor:pointer;border:1px solid #cfe0ee;border-radius:4px;padding:0 3px}' +
+        '.rt-taxa:hover{background:#e8f2f9}.rt-taxa:focus{outline:2px solid #cfe0ee}';
+      document.head.appendChild(style);
+    }
 
     var search = document.getElementById('refTaxSearch');
     var modeButton = document.getElementById('refTaxMode');
