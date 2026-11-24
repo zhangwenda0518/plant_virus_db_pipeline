@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>植物病毒示意图库 · Plant Virus Schematic Atlas</title>
+<style>
+  :root {
+    --ink: #1f2d3a;
+    --muted: #5d6f7e;
+    --faint: #8a9aa8;
+    --line: #dfe7ed;
+    --panel: #fbfcfd;
+    --accent: #2b5d86;
+    --bg: #f4f7f9;
+    --ok: #1a7f4b;
+    --warn: #a86a00;
+    --unk: #7a7a7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink); background: var(--bg);
+    font-family: -apple-system, "Segoe UI", "Noto Sans CJK SC",
+                 "Microsoft YaHei", Arial, sans-serif;
+    font-size: 14px; line-height: 1.55;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  header {
+    background: #fff; border-bottom: 1px solid var(--line);
+    padding: 18px 24px 14px;
+  }
+  h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: .2px; }
+  h2 { margin: 0 0 10px; font-size: 15px; }
+  .note {
+    margin: 4px 0 0; color: var(--muted); font-size: 12.5px;
+    max-width: 1100px;
+  }
+  .stats { margin-top: 8px; color: var(--faint); font-size: 12px; }
+  .layout {
+    display: grid; grid-template-columns: 300px minmax(0, 1fr);
+    gap: 18px; padding: 18px 24px 48px; max-width: 1500px;
+    margin: 0 auto; align-items: start;
+  }
+  aside {
+    position: sticky; top: 12px; background: #fff;
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px; max-height: calc(100vh - 30px);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  input, select, button {
+    font: inherit; color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 7px;
+    padding: 7px 9px; width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid #cfe0ee; border-color: var(--accent); }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  button { cursor: pointer; background: #f7fafc; }
+  button:hover { background: #edf4f9; }
+  .results {
+    overflow: auto; flex: 1; margin-top: 2px;
+    border-top: 1px solid var(--line); padding-top: 8px;
+  }
+  .result {
+    display: block; width: 100%; text-align: left; border: 0;
+    background: transparent; border-radius: 6px; padding: 5px 7px;
+    cursor: pointer; font-size: 12.5px;
+  }
+  .result:hover, .result.active { background: #eef5fa; }
+  .result .sub { color: var(--faint); font-size: 11px; display: block; }
+  .dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; margin-right: 5px; vertical-align: 1px;
+  }
+  main { min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+  .panel {
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px;
+  }
+  .meta { color: var(--muted); font-size: 12.5px; margin: 2px 0 12px; }
+  .meta code { background: #f2f6f9; padding: 1px 5px; border-radius: 4px; }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    padding: 1px 8px; border-radius: 999px; margin-left: 6px;
+    border: 1px solid currentColor;
+  }
+  .badge.established { color: var(--ok); }
+  .badge.varies { color: var(--warn); }
+  .badge.unknown { color: var(--unk); }
+  .figs {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .fig {
+    border: 1px solid var(--line); border-radius: 9px;
+    padding: 8px; background: var(--panel); min-width: 0;
+  }
+  .fig h3 {
+    margin: 0 0 6px; font-size: 12.5px; color: var(--muted);
+    font-weight: 600; letter-spacing: .2px;
+  }
+  .fig img, .fig svg {
+    display: block; width: 100%; height: auto;
+    border-radius: 5px; background: #fff;
+  }
+  .fig .empty {
+    color: var(--faint); font-size: 12px; padding: 24px 8px;
+    text-align: center;
+  }
+  .reason {
+    margin-top: 10px; color: var(--faint); font-size: 12px;
+    border-left: 3px solid var(--line); padding-left: 9px;
+  }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    border: 1px solid var(--line); border-radius: 9px;
+    background: var(--panel); padding: 7px; cursor: pointer;
+  }
+  .card:hover { border-color: #b9d2e5; background: #f6fafc; }
+  .card img { display: block; width: 100%; height: auto; background: #fff; border-radius: 5px; }
+  .card .thumb { min-height: 56px; }
+  .card .thumb svg { display: block; width: 100%; height: auto; background: #fff; border-radius: 5px; }
+  .card .name {
+    font-size: 11.5px; margin-top: 5px; word-break: break-word;
+  }
+  .card .sub { font-size: 10.5px; color: var(--faint); }
+  .hint { color: var(--faint); font-size: 12px; }
+  .hidden { display: none !important; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: static; max-height: 360px; }
+    .figs { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>植物病毒示意图库 · Plant Virus Schematic Atlas</h1>
+  <p class="note">
+    本页所有图均为纯 SVG <strong>示意，非比例</strong>（Schematic — not to scale）。
+    只绘制有把握（confidence = established）的形态字段；未策展或类群间不一致的形态一律画成
+    generic 虚线框，并标记 <strong>data-confident="false"</strong>。
+    基因组图为 Ref.Info 记录的中位数示意，传播与分布为本地数据库聚合，不代表流行度。
+  </p>
+  <div class="stats" id="stats">正在载入索引…</div>
+</header>
+
+<div class="layout">
+  <aside>
+    <input id="q" type="search" placeholder="搜索种名 / 科 / 属（拉丁名）" autocomplete="off">
+    <div class="row">
+      <select id="fam"><option value="">全部科</option></select>
+      <select id="conf">
+        <option value="">全部置信度</option>
+        <option value="established">established</option>
+        <option value="varies">varies</option>
+        <option value="unknown">unknown</option>
+      </select>
+    </div>
+    <div class="row">
+      <button id="reset" type="button">重置筛选</button>
+      <button id="random" type="button">随机看一个</button>
+    </div>
+    <div class="results" id="list"></div>
+  </aside>
+
+  <main>
+    <section class="panel" id="detail">
+      <h2>选择一个种名查看四联图</h2>
+      <p class="hint">左侧列表可搜索 5,098 个植物病毒种；也可以直接点下方科图库。</p>
+    </section>
+
+    <section class="panel">
+      <h2>科图库（81 科）</h2>
+      <p class="hint" style="margin-top:-6px">
+        每张卡片是科级形态示意；unknown 科为虚线 generic，不臆测形状。
+      </p>
+      <div class="grid" id="gallery"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var BASE = "../data/figures/";
+  var state = { index: null, genome: null, genomePromise: null, selected: "" };
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function confidenceColor(conf) {
+    if (conf === "established") return "var(--ok)";
+    if (conf === "varies") return "var(--warn)";
+    return "var(--unk)";
+  }
+
+  function badge(conf) {
+    var span = el("span", "badge " + (conf || "unknown"), conf || "unknown");
+    return span;
+  }
+
+  function loadGenome() {
+    if (state.genome) return Promise.resolve(state.genome);
+    if (state.genomePromise) return state.genomePromise;
+    state.genomePromise = fetch(BASE + "genome_index.json")
+      .then(function (r) { return r.json(); })
+      .then(function (payload) { state.genome = payload; return payload; })
+      .catch(function (err) {
+        state.genomePromise = null;
+        throw err;
+      });
+    return state.genomePromise;
+  }
+
+  function statsLine(index) {
+    var c = index.counts;
+    return "物种 " + c.species + " · 科 " + c.families + " · 属 " + c.genera +
+      " · 科形态图 " + c.virion_family + " · 属形态图 " + c.virion_genus +
+      " · 基因组图 " + c.genome + "（" + c.genome_mode + "）" +
+      " · 传播图 " + c.transmission + " · 分布图 " + c.distribution +
+      " · unassigned " + c.unassigned;
+  }
+
+  function buildFamilySelect(index) {
+    var select = document.getElementById("fam");
+    var names = Object.keys(index.families).sort(function (a, b) {
+      return index.families[b].species - index.families[a].species;
+    });
+    names.forEach(function (name) {
+      var opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name + " (" + index.families[name].species + ")";
+      select.appendChild(opt);
+    });
+  }
+
+  function inlineSvg(host, src, alt) {
+    if (!src) {
+      host.appendChild(el("div", "empty", "无可用图"));
+      return;
+    }
+    fetch(BASE + src)
+      .then(function (r) {
+        if (!r.ok) throw new Error(src + " " + r.status);
+        return r.text();
+      })
+      .then(function (text) {
+        host.innerHTML = text;
+        var svg = host.querySelector("svg");
+        if (!svg) throw new Error("not an SVG: " + src);
+        svg.removeAttribute("width");
+        svg.removeAttribute("height");
+        svg.style.width = "100%";
+        svg.style.height = "auto";
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", alt || src);
+      })
+      .catch(function (err) {
+        host.textContent = "";
+        host.appendChild(el("div", "empty", "图载入失败：" + err.message));
+      });
+  }
+
+  function buildGallery(index) {
+    var host = document.getElementById("gallery");
+    host.textContent = "";
+    var names = Object.keys(index.families).sort(function (a, b) {
+      return a.localeCompare(b);
+    });
+    names.forEach(function (name) {
+      var fam = index.families[name];
+      var card = el("div", "card");
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+      card.title = name + " · " + fam.confidence;
+      var box = el("div", "thumb");
+      card.appendChild(box);
+      inlineSvg(box, fam.virion, name + " 形态示意");
+      card.appendChild(el("div", "name", name));
+      var sub = el("div", "sub",
+                   fam.species + " 种 · " + fam.confidence);
+      card.appendChild(sub);
+      function open() {
+        document.getElementById("fam").value = name;
+        renderList();
+        var first = document.querySelector(".result");
+        if (first) first.click();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); }
+      });
+      host.appendChild(card);
+    });
+  }
+
+  function filteredSpecies() {
+    var q = document.getElementById("q").value.trim().toLowerCase();
+    var fam = document.getElementById("fam").value;
+    var conf = document.getElementById("conf").value;
+    var out = [];
+    var names = Object.keys(state.index.species).sort();
+    for (var i = 0; i < names.length; i += 1) {
+      var name = names[i];
+      var rec = state.index.species[name];
+      if (fam && rec.family !== fam) continue;
+      if (conf && rec.confidence !== conf) continue;
+      if (q) {
+        var hay = (name + " " + rec.family + " " + rec.genus).toLowerCase();
+        if (hay.indexOf(q) === -1) continue;
+      }
+      out.push(name);
+      if (out.length >= 300) break;
+    }
+    return out;
+  }
+
+  function renderList() {
+    var host = document.getElementById("list");
+    host.textContent = "";
+    if (!state.index) return;
+    var names = filteredSpecies();
+    var total = Object.keys(state.index.species).length;
+    var head = el("div", "hint",
+                  "匹配 " + names.length + (names.length >= 300 ? "+" : "") +
+                  " 条（共 " + total + " 种；列表上限 300）");
+    host.appendChild(head);
+    names.forEach(function (name) {
+      var rec = state.index.species[name];
+      var btn = el("button", "result");
+      btn.type = "button";
+      var dot = el("span", "dot");
+      dot.style.background = confidenceColor(rec.confidence);
+      btn.appendChild(dot);
+      btn.appendChild(document.createTextNode(name));
+      btn.appendChild(el("span", "sub",
+                         (rec.family || "unassigned") +
+                         (rec.genus ? " · " + rec.genus : "") +
+                         " · " + rec.confidence));
+      if (name === state.selected) btn.classList.add("active");
+      btn.addEventListener("click", function () { selectSpecies(name); });
+      host.appendChild(btn);
+    });
+    if (!names.length) {
+      host.appendChild(el("p", "hint", "没有匹配的种名。"));
+    }
+  }
+
+  function figureCard(title, src, alt) {
+    var card = el("div", "fig");
+    card.appendChild(el("h3", null, title));
+    var box = el("div", "fig-body");
+    card.appendChild(box);
+    inlineSvg(box, src, alt);
+    return card;
+  }
+
+  function selectSpecies(name) {
+    state.selected = name;
+    renderList();
+    var rec = state.index.species[name];
+    var host = document.getElementById("detail");
+    host.textContent = "";
+
+    var h2 = el("h2", null, name);
+    h2.appendChild(badge(rec.confidence));
+    host.appendChild(h2);
+
+    var meta = el("div", "meta");
+    meta.appendChild(document.createTextNode(
+      "科：" + (rec.family || "unassigned") +
+      " · 属：" + (rec.genus || "—") +
+      " · 形态级别：" + rec.virion_level +
+      " · 来源：" + rec.source));
+    host.appendChild(meta);
+
+    var figs = el("div", "figs");
+    figs.appendChild(figureCard("形态 virion", rec.virion, name + " 形态"));
+    figs.appendChild(figureCard("传播 transmission", rec.transmission,
+                                name + " 传播途径"));
+    figs.appendChild(figureCard("基因组 genome", null, name + " 基因组"));
+    figs.appendChild(figureCard("分布 distribution", rec.distribution,
+                                name + " 报告国家"));
+    host.appendChild(figs);
+
+    var genomeSlot = figs.children[2];
+    if (!rec.genome) {
+      genomeSlot.textContent = "";
+      genomeSlot.appendChild(el("h3", null, "基因组 genome"));
+      genomeSlot.appendChild(el("div", "empty", "Ref.Info 中没有长度记录，未生成"));
+    } else {
+      genomeSlot.textContent = "";
+      genomeSlot.appendChild(el("h3", null, "基因组 genome"));
+      var loading = el("div", "empty", "正在载入基因组示意…");
+      genomeSlot.appendChild(loading);
+      loadGenome().then(function (payload) {
+        var entry = payload.species[name];
+        if (!entry || !entry.svg) {
+          loading.textContent = "基因组记录不可用";
+          return;
+        }
+        var wrap = document.createElement("div");
+        wrap.innerHTML = entry.svg;
+        genomeSlot.replaceChild(wrap, loading);
+      }).catch(function () {
+        loading.textContent = "基因组索引载入失败（请通过本地服务器访问）";
+      });
+    }
+
+    if (rec.reason) {
+      host.appendChild(el("div", "reason", "说明：" + rec.reason));
+    }
+    host.appendChild(el("div", "reason",
+      "图为示意，非比例。established 才绘制具体形状；varies/unknown 使用虚线 generic。" +
+      "传播与分布为本地记录聚合，不代表病毒流行度。"));
+  }
+
+  function reset() {
+    document.getElementById("q").value = "";
+    document.getElementById("fam").value = "";
+    document.getElementById("conf").value = "";
+    renderList();
+  }
+
+  function boot() {
+    fetch(BASE + "index.json")
+      .then(function (r) {
+        if (!r.ok) throw new Error("index.json " + r.status);
+        return r.json();
+      })
+      .then(function (index) {
+        state.index = index;
+        document.getElementById("stats").textContent = statsLine(index);
+        buildFamilySelect(index);
+        buildGallery(index);
+        renderList();
+        var names = Object.keys(index.species);
+        if (names.length) selectSpecies(names[0]);
+      })
+      .catch(function (err) {
+        document.getElementById("stats").textContent =
+          "索引载入失败：" + err.message + "（请通过本地 HTTP 服务器打开本页）";
+        document.getElementById("list").textContent = "";
+      });
+
+    document.getElementById("q").addEventListener("input", renderList);
+    document.getElementById("fam").addEventListener("change", renderList);
+    document.getElementById("conf").addEventListener("change", renderList);
+    document.getElementById("reset").addEventListener("click", reset);
+    document.getElementById("random").addEventListener("click", function () {
+      if (!state.index) return;
+      var names = Object.keys(state.index.species);
+      var pick = names[Math.floor(Math.random() * names.length)];
+      selectSpecies(pick);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  boot();
+}());
+</script>
+</body>
+</html>

@@ -37,6 +37,8 @@
  * v4.15（2026-11-18）: Literature Mining 入口收敛到 Evidence——一级条目移除，
  *     Evidence 改为二级（Evidence records / Literature evidence）；/litmin/ 定位为
  *     句级证据钻取页，实体卡片、疾病抽屉、基因页与关系页直接深链。
+ * v4.16（2026-11-23）: Analysis Tools 组新增 Schematic Atlas（/figures/）——
+ *     全库病毒种的模式图库（粒体/基因组/传播/分布示意），模块首次上线。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
  *     Diseases+Symptom Photos 合并为「病害与症状」(二级: 病毒病害/症状照片);
  *     Alerts 扩为「检疫与疫情」(二级: 疫情上下文/QPD 对照); miRNA Targets 与
@@ -146,11 +148,12 @@
         { t: 'Lite Subset Viewer', h: '/structures3d/lite.html', i: 'Lite Subset Viewer|轻量子集查看' }
       ]},
       { t: 'Primers', h: '/primers/', i: 'Primers|引物' },
-      { t: 'Relations', h: '/relations/', i: 'Relations|病毒-媒介-宿主', sub: [
-        { t: 'Virus–Host Pairs', h: '/relations/', i: 'Virus–Host Pairs|病毒-宿主关系' },
-        { t: 'Vector–Host Table', h: '/relations/#vector', i: 'Vector–Host Table|媒介-宿主表' },
-        { t: 'Network View', h: '/network/', i: 'Network View|关系网络图' }
-      ]},
+      /* 2026-11-24: Relations 收成一个入口 —— 三份数据（GenBank 宿主层 / 文献三元组
+         / 审计证据池）现在是 /relations/ 页内的三个标签，不再各占一个菜单项。
+         原来的 5 条子项里，① Virus–Host Pairs 与 ② Vector–Host Table 落到同一屏，
+         #graph/#tvh/#hosts 三个视图在导航里根本不存在。旧 URL（/network/、
+         /relations/explorer/、/relations/mode/）全部保留可访问。 */
+      { t: 'Relations', h: '/relations/', i: 'Relations|病毒-媒介-宿主' },
       { t: 'EVE Landscape', h: '/eve/', i: 'EVE Landscape|EVE 全景' },
       { t: 'Phylogeny', h: '/phylo/', i: 'Phylogeny|进化树', sub: [
         { t: 'Taxonomy + Molecular Trees', h: '/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
@@ -194,6 +197,7 @@
         { t: 'Reference Proteins', h: '/reference/protein/', i: 'Reference Proteins|参考蛋白' },
         { t: 'Protein Clusters', h: '/reference/protein/reference/cluster', i: 'Protein Clusters|蛋白聚类' }
       ]},
+      { t: 'Schematic Atlas', h: '/figures/', i: 'Schematic Atlas|形态图库' },
       { t: 'NCBI Submission', h: '/ncbisub/', i: 'NCBI Submission|NCBI 提交' },
       { t: 'Protein Annotation DB', h: '/protein_annotation/', i: 'Protein Annotation DB|蛋白注释库' },
       { t: 'PV-miRNA', h: '/pamirdb/', i: 'PV-miRNA|PV-miRNA 预测', sub: [
