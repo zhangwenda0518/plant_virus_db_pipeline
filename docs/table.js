@@ -19,6 +19,12 @@ let currentView = [];
 let groupByVirus = true;
 let openGroups = new Set();
 
+/* Per-column filters driven by the <select> row under the table header.
+ * Draft value: field name -> string | {min, max}. */
+const colFilterState = {};
+const COL_FILTER_SELECTS = ['Segment', 'Segment_std', 'Sequence_Type', 'Category',
+  'Topology', 'Molecule_type', 'Molecule_Type2', 'Nuc_Completeness'];
+
 const refState = { q: '', family: '', genus: '', reg: '', asset: '', sort: 'species', taxonSpecies: null };
 const ASSET_BITS = {
   genome: 1, primers: 2, structures: 4, photos: 8,
@@ -183,8 +189,9 @@ function buildRefBar() {
     '<div class="pvdb-refbar-hint">' + T(
       'Click a species name for its entity card; the card links to the Explorer profile. ' +
       'Family/genus follow MSL41; regulation and asset filters are species-level, so a match returns all records of that species. ' +
-      'Text search needs at least 2 characters.',
-      '点击物种名打开实体卡片；卡片内可跳转 Explorer 实体页。科/属按 MSL41；法规与数据资产是物种级筛选，命中后返回该物种的全部记录；文本搜索至少 2 个字符。') + '</div>' +
+      'The dropdowns under the header filter a single column directly; Reset clears them. Text search needs at least 2 characters.',
+      '点击物种名打开实体卡片；卡片内可跳转 Explorer 实体页。科/属按 MSL41；法规与数据资产是物种级筛选，命中后返回该物种的全部记录；' +
+      '表头下方的下拉框可直接按该列筛选（长度列填最短/最长），Reset 一并清除；文本搜索至少 2 个字符。') + '</div>' +
     '<div class="pvdb-refbar-hint" id="ref-index-note" hidden></div>';
 
   const q = document.getElementById('ref-q');
@@ -225,6 +232,7 @@ function buildRefBar() {
     refState.reg = ''; refState.asset = ''; refState.sort = 'species';
     refState.taxonSpecies = null;
     if (window.PVDBTaxonomy) window.PVDBTaxonomy.clearActive();
+    clearColumnFilters();
     q.value = ''; family.value = ''; genus.value = ''; reg.value = '';
     asset.value = ''; sort.value = 'species';
     writeRefUrl();
@@ -382,6 +390,7 @@ function installRefSearch() {
       const mask = ent ? ent[4] : 0;
       if (!(mask & ASSET_BITS[refState.asset])) return false;
     }
+    if (!matchesColumnFilters(view)) return false;
     return true;
   });
 
@@ -814,6 +823,158 @@ function notifyTaxonomyScope() {
   });
 }
 
+/* ── per-column filters (select row under the header) ──────────────── */
+
+function matchesColumnFilters(view) {
+  for (const field in colFilterState) {
+    const filter = colFilterState[field];
+    const idx = currentFields.indexOf(field);
+    if (idx < 0 || filter == null) continue;
+    if (typeof filter === 'string') {
+      // A group matches when any of its segment records carries the value,
+      // i.e. "show viruses that have a circular / Segmented_Complete record".
+      const hit = view.members.some(function (row) {
+        return String(row[idx] == null ? '' : row[idx]) === filter;
+      });
+      if (!hit) return false;
+    } else {
+      let value;
+      if (view.kind === 'group' && field === 'Length') {
+        // The grouped cell shows the summed genome length; filter on that.
+        let sum = 0, n = 0;
+        view.members.forEach(function (row) {
+          const v = parseFloat(String(row[idx] || '').replace(/,/g, ''));
+          if (!isNaN(v)) { sum += v; n += 1; }
+        });
+        if (!n) return false;
+        value = sum;
+      } else {
+        value = parseFloat(String(view.members[0][idx] || '').replace(/,/g, ''));
+      }
+      if (isNaN(value)) return false;
+      if (filter.min != null && value < filter.min) return false;
+      if (filter.max != null && value > filter.max) return false;
+    }
+  }
+  return true;
+}
+
+function makeColumnSelect(field, idx) {
+  const counts = new Map();
+  currentRows.forEach(function (row) {
+    const v = String(row[idx] == null ? '' : row[idx]).trim();
+    if (!v) return;
+    counts.set(v, (counts.get(v) || 0) + 1);
+  });
+  if (!counts.size) return null;
+  const vals = Array.from(counts.keys()).sort(function (a, b) {
+    const d = counts.get(b) - counts.get(a);
+    return d !== 0 ? d : segCompare(a, b);
+  });
+  const sel = document.createElement('select');
+  sel.className = 'pvdb-cf-select';
+  sel.dataset.field = field;
+  sel.title = T('Filter by ', '按 ') + field + T(' — values ordered by record count', ' 筛选（按记录数排序）');
+  const active = colFilterState[field];
+  if (active != null && typeof active === 'string' && vals.indexOf(active) === -1) {
+    delete colFilterState[field];
+  }
+  let html = '<option value="">' + escapeHtml(T('All', '全部')) + '</option>';
+  vals.forEach(function (v) {
+    html += '<option value="' + escapeAttr(v) + '"' +
+      (colFilterState[field] === v ? ' selected' : '') + '>' + escapeHtml(v) + '</option>';
+  });
+  sel.innerHTML = html;
+  sel.addEventListener('change', function () {
+    if (this.value) colFilterState[field] = this.value;
+    else delete colFilterState[field];
+    if (currentTable) currentTable.draw();
+  });
+  return sel;
+}
+
+function makeLengthRange() {
+  const wrap = document.createElement('span');
+  wrap.className = 'pvdb-cf-range';
+  const cur = colFilterState.Length || {};
+  const min = document.createElement('input');
+  min.type = 'number'; min.min = '0'; min.step = '1';
+  min.placeholder = T('min', '最短');
+  const max = document.createElement('input');
+  max.type = 'number'; max.min = '0'; max.step = '1';
+  max.placeholder = T('max', '最长');
+  if (cur.min != null) min.value = cur.min;
+  if (cur.max != null) max.value = cur.max;
+  const apply = debounce(function () {
+    const lo = min.value === '' ? null : parseFloat(min.value);
+    const hi = max.value === '' ? null : parseFloat(max.value);
+    if ((lo == null || isNaN(lo)) && (hi == null || isNaN(hi))) delete colFilterState.Length;
+    else colFilterState.Length = {
+      min: (lo == null || isNaN(lo)) ? null : lo,
+      max: (hi == null || isNaN(hi)) ? null : hi
+    };
+    if (currentTable) currentTable.draw();
+  }, 280);
+  min.addEventListener('input', apply);
+  max.addEventListener('input', apply);
+  wrap.appendChild(min);
+  wrap.appendChild(max);
+  return wrap;
+}
+
+function buildColumnFilters() {
+  if (!currentTable) return;
+  const header = currentTable.table().header();
+  const old = header.querySelector('tr.pvdb-colfilter');
+  if (old) old.remove();
+  const tr = document.createElement('tr');
+  tr.className = 'pvdb-colfilter';
+  const ncols = currentFields.length + 1;
+  for (let c = 0; c < ncols; c++) {
+    const th = document.createElement('th');
+    const field = c > 0 ? currentFields[c - 1] : '';
+    if (c === 0) {
+      th.className = 'pvdb-cf-empty';
+    } else if (field === 'Length') {
+      th.appendChild(makeLengthRange());
+    } else if (COL_FILTER_SELECTS.indexOf(field) !== -1) {
+      const idx = c - 1;
+      if (distinctValues(currentRows, idx).length <= 400) {
+        const filterSelect = makeColumnSelect(field, idx);
+        if (filterSelect) th.appendChild(filterSelect);
+      }
+    }
+    tr.appendChild(th);
+  }
+  header.appendChild(tr);
+  // Drop stale state for columns that no longer expose a control (e.g. after
+  // switching to the Full DB where a field has too many distinct values).
+  const controlled = {};
+  tr.querySelectorAll('.pvdb-cf-select').forEach(function (sel) { controlled[sel.dataset.field] = 1; });
+  if (tr.querySelector('.pvdb-cf-range')) controlled.Length = 1;
+  Object.keys(colFilterState).forEach(function (k) {
+    if (!controlled[k]) delete colFilterState[k];
+  });
+  syncColumnFilterVisibility();
+  currentTable.columns.adjust();
+}
+
+function syncColumnFilterVisibility() {
+  if (!currentTable) return;
+  const tr = currentTable.table().header().querySelector('tr.pvdb-colfilter');
+  if (!tr) return;
+  const cells = tr.children;
+  currentTable.columns().every(function (i) {
+    if (cells[i]) cells[i].style.display = this.visible() ? '' : 'none';
+  });
+}
+
+function clearColumnFilters() {
+  Object.keys(colFilterState).forEach(function (k) { delete colFilterState[k]; });
+  document.querySelectorAll('#table .pvdb-cf-select').forEach(function (sel) { sel.value = ''; });
+  document.querySelectorAll('#table .pvdb-cf-range input').forEach(function (inp) { inp.value = ''; });
+}
+
 function renderDataTable() {
   const fields = currentFields;
   if (currentTable) { currentTable.destroy(); currentTable = null; }
@@ -854,8 +1015,10 @@ function renderDataTable() {
     },
     drawCallback: function () {
       restoreOpenChildren();
+      syncColumnFilterVisibility();
     }
   });
+  buildColumnFilters();
   currentTable.on('draw', debounce(updateRefCount, 120));
   updateRefCount();
 

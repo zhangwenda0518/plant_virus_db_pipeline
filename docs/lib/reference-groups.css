@@ -156,3 +156,37 @@ table.pvdb-seg-table td:first-child {
   .pvdb-group-toggle span { display: none; }
   .pvdb-seg-detail { padding-left: 10px; }
 }
+
+/* ── per-column filter row under the header (2026-11-24) ─────────────── */
+table.dataTable thead tr.pvdb-colfilter > th {
+  padding: 3px 4px;
+  background: #fbfcfd;
+  border-bottom: 1px solid #e3e8ee;
+  font-weight: 400;
+  vertical-align: middle;
+}
+tr.pvdb-colfilter .pvdb-cf-select {
+  width: 100%;
+  max-width: 132px;
+  border: 1px solid #d9e2e9;
+  border-radius: 5px;
+  background: #fff;
+  color: #2c3e50;
+  font-size: 10.5px;
+  padding: 2px 3px;
+  font-family: inherit;
+}
+tr.pvdb-colfilter .pvdb-cf-select:focus { border-color: #2c6e49; outline: none; }
+tr.pvdb-colfilter .pvdb-cf-range { display: flex; gap: 3px; }
+tr.pvdb-colfilter .pvdb-cf-range input {
+  width: 54px;
+  min-width: 0;
+  border: 1px solid #d9e2e9;
+  border-radius: 5px;
+  background: #fff;
+  color: #2c3e50;
+  font-size: 10.5px;
+  padding: 2px 3px;
+  font-family: inherit;
+}
+tr.pvdb-colfilter .pvdb-cf-range input:focus { border-color: #2c6e49; outline: none; }
