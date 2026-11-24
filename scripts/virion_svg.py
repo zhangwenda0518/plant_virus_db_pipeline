@@ -1317,7 +1317,7 @@ def _map_panel(countries, box):
     return "".join(out)
 
 
-def render_distribution(countries, title):
+def render_distribution(countries, title, total_countries=None):
     """Render reported countries: world map (when available) plus Top-10 bars."""
     rows = []
     for country in countries or []:
@@ -1332,6 +1332,7 @@ def render_distribution(countries, title):
             count = 0
         rows.append({"name": name, "count": count})
     rows.sort(key=lambda r: (-r["count"], r["name"]))
+    total = total_countries if total_countries is not None else len(rows)
     rows = rows[:10]
 
     has_map = bool(_load_world()) and bool(rows)
@@ -1340,12 +1341,12 @@ def render_distribution(countries, title):
     out = [
         _svg_open(VIEW_W, height, {
             "data-kind": "distribution",
-            "data-countries": str(len(rows)),
+            "data-countries": str(total),
             "data-map": "true" if has_map else "false",
         }, "%s — reported countries" % title),
         '<rect width="%d" height="%d" fill="#ffffff"/>' % (VIEW_W, height),
-        _header(title, "本地记录中的报告国家，不代表流行度",
-                badge="%d 国" % len(rows) if rows else "未报道",
+        _header(title, "本地记录中的报告国家（图中 Top 10），不代表流行度",
+                badge="%d 国" % total if rows else "未报道",
                 badge_color="#2f6f9f" if rows else "#7a7a7a"),
     ]
 
@@ -1356,11 +1357,11 @@ def render_distribution(countries, title):
         out.append(_text(320, 206, "未报道 / no country records", size=15,
                          fill=MUTED, anchor="middle", weight="bold"))
         out.append(_text(320, 226,
-                         "virus_directory 中没有该组的国家记录", size=10.5,
+                         "本地 Full.Info 中没有该组的国家记录", size=10.5,
                          fill=FAINT, anchor="middle"))
         out.append(_foot([
             ("报告国家，不代表流行度 · 示意，非比例", 10, MUTED),
-            ("source: virus_directory.countries_top · confidence: local records",
+            ("source: Plant_Virus_Full.Info.tsv · confidence: local records",
              9, FAINT),
         ], y=306))
         out.append('</svg>')
@@ -1397,7 +1398,7 @@ def render_distribution(countries, title):
                      "报告国家（本地记录计数），不代表流行度 · 示意，非比例",
                      size=9.5, fill=MUTED))
     out.append(_text(24, note_y + 15,
-                     "source: virus_directory.countries_top"
+                     "source: Plant_Virus_Full.Info.tsv"
                      " · confidence: local records", size=8.5, fill=FAINT))
     out.append('</svg>')
     return "".join(out)

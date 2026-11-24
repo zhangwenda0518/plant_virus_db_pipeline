@@ -55,10 +55,15 @@ except ImportError:  # pragma: no cover - optional local corpus fallback
     md_lib = None
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "23.outbreak_context"))
+
+import normalize  # noqa: E402
+
 COVERAGE = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
 TAXONOMY = ROOT / "docs" / "data" / "reference_taxonomy.json"
 ENTITY = ROOT / "docs" / "data" / "virus_entity_lookup.json"
 HOSTS = ROOT / "docs" / "data" / "virus_host_full.json"
+FULL_INFO = ROOT / "docs" / "data" / "Plant_Virus_Full.Info.tsv"
 COUNTRIES = ROOT / "docs" / "data" / "virus_country_reported.json"
 ALIASES = ROOT / "docs" / "data" / "virus_aliases.json"
 VZ = ROOT / "docs" / "data" / "viralzone" / "plant_factsheets.json"
@@ -601,18 +606,38 @@ def aggregate_hosts(rows: list[dict], host_pairs: list, resolver) -> tuple[dict,
     return {"distinct": len(counter), "links": sum(counter.values())}, top
 
 
-def aggregate_countries(rows: list[dict], country_data: dict, resolver) -> tuple[dict, list]:
-    names = {norm(row["name"]) for row in rows}
-    counter = Counter()
-    for iso3, items in (country_data or {}).items():
-        if not isinstance(items, list):
-            continue
-        for item in items:
-            species = item.get("virus") if isinstance(item, dict) else None
-            key = resolver(species or "")
-            if not key or key not in names:
+def load_full_countries() -> dict:
+    """Species -> Counter(iso3) built from every Full.Info Geo_Location."""
+    out = defaultdict(Counter)
+    if not FULL_INFO.exists():
+        return {}
+    with FULL_INFO.open(encoding="utf-8", errors="replace") as fh:
+        for rec in csv.DictReader(fh, delimiter="\t"):
+            species = (rec.get("Species_ICTV") or rec.get("Species_NCBI") or "").strip()
+            if not species:
                 continue
-            counter[iso3] += as_int(item.get("count"))
+            geo = (rec.get("Geo_Location") or "").strip()
+            if not geo and (rec.get("USA") or "").strip():
+                geo = "USA"
+            if not geo:
+                continue
+            country = geo.split(":")[0].split(",")[0].strip()
+            iso, _name = normalize.country_from_text(country)
+            if iso:
+                out[norm(species)][iso] += 1
+    return {key: dict(value) for key, value in out.items()}
+
+
+def aggregate_countries(rows: list[dict], countries_by_species: dict, resolver) -> tuple[dict, list]:
+    counter = Counter()
+    for row in rows:
+        key = norm(row["name"])
+        counts = countries_by_species.get(key)
+        if not counts:
+            resolved = resolver(row["name"])
+            counts = countries_by_species.get(resolved or "")
+        for iso, count in (counts or {}).items():
+            counter[iso] += as_int(count)
     top = [{"iso3": iso, "count": count} for iso, count in counter.most_common(12)]
     return {"distinct": len(counter), "records": sum(counter.values())}, top
 
@@ -677,7 +702,7 @@ def build(args):
     entity_index = {norm(k): v for k, v in (entity_data.get("entities") or {}).items()}
     host_data = json.loads(HOSTS.read_text(encoding="utf-8"))
     host_pairs = host_data.get("pairs") or []
-    country_data = json.loads(COUNTRIES.read_text(encoding="utf-8"))
+    country_data = load_full_countries()
     vz_by_name = load_viralzone()
 
     def resolver(name: str):

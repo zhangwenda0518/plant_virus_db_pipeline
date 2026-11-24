@@ -399,7 +399,8 @@
     }
     if ((record.top_countries || []).length) {
       html += "<h4>主要国家/地区</h4>" + record.top_countries.map(function (country) {
-        return chip(country.iso3, num(country.count));
+        return '<a class="chip" href="/country/?iso3=' + encodeURIComponent(country.iso3) +
+          '">' + esc(country.iso3) + " <b>" + num(country.count) + "</b></a>";
       }).join("");
     }
     if ((record.genera || []).length) {

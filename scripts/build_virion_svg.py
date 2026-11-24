@@ -38,13 +38,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "23.outbreak_context"))
 
+import normalize  # noqa: E402
 import plant_scope  # noqa: E402
 import virion_svg  # noqa: E402
 
 DATA = ROOT / "docs" / "data"
 FIG = DATA / "figures"
 DIRECTORY = DATA / "virus_directory.json"
+FULL_INFO = DATA / "Plant_Virus_Full.Info.tsv"
 REF_INFO = DATA / "Plant_Virus_Ref.Info.tsv"
 VECTOR = ROOT / "8.plant-insect" / "virus_vector_merged.json"
 SPECS = ROOT / "data" / "virion_specs.json"
@@ -565,27 +568,38 @@ def build_transmission(scope: dict) -> dict:
 # distribution aggregation
 # ---------------------------------------------------------------------------
 def build_countries(scope: dict) -> dict:
-    """Return {family: Counter(iso3 -> records)} using the plant scope family."""
+    """Return {family: Counter(iso3 -> records)} from every Full.Info record.
+
+    The old implementation used ``virus_directory.countries_top`` (top five
+    countries *per species*), which truncated each family's tail.  The full
+    ``Plant_Virus_Full.Info.tsv`` Geo_Location column has every record, so the
+    family distribution no longer drops countries ranked 6+ for a species.
+    """
     out = defaultdict(Counter)
-    try:
-        payload = json.loads(DIRECTORY.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    if not FULL_INFO.exists():
         return {}
-    for rec in payload.get("species") or []:
-        name = (rec.get("name") or "").strip()
-        canonical = plant_scope.resolve(name)
-        if not canonical:
-            continue
-        fam = scope["species"][canonical]["family"]
-        for country in rec.get("countries_top") or []:
-            iso = (country.get("iso3") or "").strip().upper()
-            if not iso:
+    try:
+        rows = csv.DictReader(FULL_INFO.open(encoding="utf-8", errors="replace"),
+                              delimiter="\t")
+        for rec in rows:
+            species = (rec.get("Species_ICTV") or rec.get("Species_NCBI") or "").strip()
+            if not species:
                 continue
-            try:
-                count = int(country.get("count") or 0)
-            except (TypeError, ValueError):
-                count = 0
-            out[fam][iso] += max(count, 1)
+            canonical = plant_scope.resolve(species)
+            if not canonical:
+                continue
+            family = scope["species"].get(canonical, {}).get("family", "")
+            geo = (rec.get("Geo_Location") or "").strip()
+            if not geo and (rec.get("USA") or "").strip():
+                geo = "USA"
+            if not geo:
+                continue
+            country = geo.split(":")[0].split(",")[0].strip()
+            iso, _name = normalize.country_from_text(country)
+            if iso:
+                out[family][iso] += 1
+    except OSError:
+        return {}
     return dict(out)
 
 
@@ -704,7 +718,8 @@ def main(argv=None) -> int:
                    for iso, count in counter.most_common(10)]
         slug = plant_scope.slugify(family)
         svg = virion_svg.render_distribution(
-            payload, "%s · 报告国家" % family)
+            payload, "%s · 报告国家" % family,
+            total_countries=len(counter))
         write_text(FIG / "distribution" / "family" / (slug + ".svg"), svg)
         family_dist[family] = {
             "path": "distribution/family/%s.svg" % slug,
@@ -716,7 +731,8 @@ def main(argv=None) -> int:
                virion_svg.render_distribution(
                    [{"name": iso, "count": count}
                     for iso, count in unassigned_countries.most_common(10)],
-                   "Unassigned · 报告国家"))
+                   "Unassigned · 报告国家",
+                   total_countries=len(unassigned_countries)))
 
     # ---- genomes
     genomes = build_genomes(scope)
