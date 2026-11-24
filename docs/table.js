@@ -18,6 +18,9 @@ let filterLoading = false;
 let currentView = [];
 let groupByVirus = true;
 let openGroups = new Set();
+/* Display column order: field indexes, with Segment_std moved next to Segment
+ * so the raw label and its standardised form sit side by side. */
+let currentDisplayIdx = [];
 
 /* Per-column filters driven by the <select> row under the table header.
  * Draft value: field name -> string | {min, max}. */
@@ -297,10 +300,10 @@ function applyRefSort() {
   writeRefUrl();
   if (!currentTable) return;
   const map = {
-    species: [refFieldIdx.speciesCol, 'asc'],
-    accession: [refFieldIdx.accession, 'asc'],
-    year: [refFieldIdx.year, 'desc'],
-    length: [refFieldIdx.length, 'desc']
+    species: [colPos(refFieldIdx.speciesIdx), 'asc'],
+    accession: [colPos(refFieldIdx.accession), 'asc'],
+    year: [colPos(refFieldIdx.year), 'desc'],
+    length: [colPos(refFieldIdx.length), 'desc']
   };
   const target = map[refState.sort] || map.species;
   if (target[0] >= 0) currentTable.order([[target[0], target[1]]]).draw();
@@ -607,11 +610,28 @@ function totalLengthCell(members, idx) {
 }
 
 function segmentChips(members, idx) {
-  const vals = distinctValues(members, idx).sort(segCompare);
-  if (!vals.length) return '';
+  // On a merged row the Segment column shows the standardised names from
+  // Segment_std (the "correction"); the raw source label stays in the tooltip.
+  const stdIdx = refFieldIdx.segmentStd;
+  const preferStd = idx === refFieldIdx.segment && stdIdx >= 0;
+  const labels = new Map();  // label -> Set(raw labels it came from)
+  members.forEach(function (row) {
+    const raw = String(row[idx] == null ? '' : row[idx]).trim();
+    const std = preferStd ? String(row[stdIdx] == null ? '' : row[stdIdx]).trim() : '';
+    const label = std || raw;
+    if (!label) return;
+    if (!labels.has(label)) labels.set(label, new Set());
+    if (raw && raw !== label) labels.get(label).add(raw);
+  });
+  if (!labels.size) return '';
+  const vals = Array.from(labels.keys()).sort(segCompare);
   const max = 8;
   let html = vals.slice(0, max).map(function (v) {
-    return '<span class="pvdb-seg-chip">' + escapeHtml(v) + '</span>';
+    const raw = Array.from(labels.get(v) || []);
+    const title = raw.length
+      ? ' title="' + escapeAttr(T('source label: ', '原始值：') + raw.join(', ')) + '"'
+      : '';
+    return '<span class="pvdb-seg-chip"' + title + '>' + escapeHtml(v) + '</span>';
   }).join('');
   if (vals.length > max) {
     html += ' <span class="pvdb-grp-more" title="' +
@@ -665,15 +685,34 @@ function groupCellHtml(view, idx) {
   return distinctCell(members, idx, 2);
 }
 
+function buildDisplayOrder() {
+  currentDisplayIdx = currentFields.map(function (f, i) { return i; });
+  const segIdx = refFieldIdx.segment;
+  const stdIdx = refFieldIdx.segmentStd;
+  if (segIdx >= 0 && stdIdx >= 0 && stdIdx !== segIdx + 1) {
+    const rest = currentDisplayIdx.filter(function (i) { return i !== stdIdx; });
+    rest.splice(rest.indexOf(segIdx) + 1, 0, stdIdx);
+    currentDisplayIdx = rest;
+  }
+}
+
+/* DataTables column position (1-based: +1 for the checkbox column). */
+function colPos(fieldIdx) {
+  const p = currentDisplayIdx.indexOf(fieldIdx);
+  return p < 0 ? -1 : p + 1;
+}
+
 function buildDataRows() {
   return currentView.map(function (view, i) {
     let cells;
     if (view.kind === 'group') {
-      cells = currentFields.map(function (field, idx) { return groupCellHtml(view, idx); });
+      cells = currentDisplayIdx.map(function (idx) { return groupCellHtml(view, idx); });
     } else {
-      cells = view.members[0].map(function (value, idx) {
+      const row = view.members[0];
+      cells = currentDisplayIdx.map(function (idx) {
+        const value = row[idx] || '';
         if (idx === refFieldIdx.speciesIdx) {
-          const best = rowSpecies(view.members[0]);
+          const best = rowSpecies(row);
           return '<a href="#" class="pvdb-entity-link" data-entity="' + escapeAttr(best) + '">' +
             escapeHtml(value) + '</a><span class="pvdb-entity-i" title="' +
             escapeAttr(T('Open entity card', '打开实体卡片')) + '">&#9432;</span>';
@@ -932,13 +971,14 @@ function buildColumnFilters() {
   const ncols = currentFields.length + 1;
   for (let c = 0; c < ncols; c++) {
     const th = document.createElement('th');
-    const field = c > 0 ? currentFields[c - 1] : '';
+    const fieldIdx = c > 0 ? currentDisplayIdx[c - 1] : -1;
+    const field = fieldIdx >= 0 ? currentFields[fieldIdx] : '';
     if (c === 0) {
       th.className = 'pvdb-cf-empty';
     } else if (field === 'Length') {
       th.appendChild(makeLengthRange());
     } else if (COL_FILTER_SELECTS.indexOf(field) !== -1) {
-      const idx = c - 1;
+      const idx = fieldIdx;
       if (distinctValues(currentRows, idx).length <= 400) {
         const filterSelect = makeColumnSelect(field, idx);
         if (filterSelect) th.appendChild(filterSelect);
@@ -977,6 +1017,7 @@ function clearColumnFilters() {
 
 function renderDataTable() {
   const fields = currentFields;
+  buildDisplayOrder();
   if (currentTable) { currentTable.destroy(); currentTable = null; }
   $('#tableWrap').empty();
   const tbl = document.createElement('table');
@@ -985,7 +1026,7 @@ function renderDataTable() {
   document.getElementById('tableWrap').appendChild(tbl);
 
   const cols = [{ title: '<input type="checkbox" id="selectAll" onclick="toggleAll(this)">', orderable: false, width: '58px' },
-    ...fields.map((f) => ({ title: f }))];
+    ...currentDisplayIdx.map((fi) => ({ title: fields[fi] }))];
 
   currentTable = $(tbl).DataTable({
     data: buildDataRows(), columns: cols, deferRender: true,
@@ -1000,7 +1041,7 @@ function renderDataTable() {
       paginate: { first: T('First', '首页'), last: T('Last', '末页'),
                   next: T('Next', '下一页'), previous: T('Previous', '上一页') }
     },
-    order: [[refFieldIdx.speciesCol, 'asc']],
+    order: [[colPos(refFieldIdx.speciesIdx), 'asc']],
     dom: 'Brtip',
     buttons: [
       { extend: 'colvis', text: T('Columns', '列') },
