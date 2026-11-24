@@ -154,6 +154,71 @@
     return PROTEIN_PAGE + '?q=' + encodeURIComponent(String(name || ''));
   }
 
+  function hasProteinTargets() {
+    if (!currentOpts) return false;
+    return ((currentOpts.genomes || []).length + (currentOpts.accessions || []).length) > 0;
+  }
+
+  function proteinCoord(r) {
+    var c = (r.start == null ? '?' : r.start) + '–' + (r.end == null ? '?' : r.end) +
+      ' (' + (r.strand || '+') + ')';
+    if (r.corrected_start || r.corrected_end) {
+      c += ' → ' + (r.corrected_start || '?') + '–' + (r.corrected_end || '?');
+    }
+    return c;
+  }
+
+  /* Inline detail block: everything the protein page shows for one CDS,
+   * so the user does not have to leave the modal to read it. */
+  function proteinDetailHtml(r) {
+    var rows = [];
+    function add(label, value) {
+      if (value == null || String(value).trim() === '') return;
+      rows.push('<div><dt>' + esc(label) + '</dt><dd>' + value + '</dd></div>');
+    }
+    add(T('Coordinates', '坐标'), esc(proteinCoord(r)));
+    add(T('Length', '长度'), esc([
+      r.aa_len ? r.aa_len + ' aa' : '',
+      (r.nt_len || r.length) ? (r.nt_len || r.length) + ' nt' : ''
+    ].filter(Boolean).join(' / ')));
+    add(T('Function', '功能'), esc([
+      r.canonical_function || r.verbatim || '',
+      r.function_class ? r.function_class : '',
+      r.function_confidence ? r.function_confidence : '',
+      r.function_source ? '(' + r.function_source + ')' : '',
+      r.tier ? r.tier : ''
+    ].filter(Boolean).join(' · ')));
+    var domains = String(r.domains || '').split(';').map(function (d) {
+      return d.trim();
+    }).filter(Boolean);
+    if (domains.length) {
+      var chips = domains.slice(0, 12).map(function (d) {
+        return '<span class="pvdb-ec-prot-dom">' + esc(d) + '</span>';
+      });
+      if (domains.length > 12) {
+        chips.push('<span class="pvdb-ec-prot-dom">+' + (domains.length - 12) + '</span>');
+      }
+      add(T('Domains', '结构域'), chips.join(''));
+    }
+    var hit = [
+      r.diamond_desc,
+      r.diamond_pid ? r.diamond_pid + '%' : '',
+      r.diamond_eval ? 'E ' + r.diamond_eval : ''
+    ].filter(Boolean).join(' · ');
+    add(T('Best hit', '最佳命中'), esc(hit));
+    add('Protein ID', esc(r.protein_id || ''));
+    add('ORF ID', esc(r.orf_id || ''));
+    add(T('Naming ref', '命名参考'), esc(r.naming_ref || ''));
+    add(T('Segments', '成分段'), esc(r.segments || ''));
+    var link = r.orf_id
+      ? '<a class="pvdb-ec-prot-open" href="' +
+        esc(PROTEIN_PAGE + 'reference/orf/' + encodeURIComponent(r.orf_id)) +
+        '" target="_blank" rel="noopener">' +
+        esc(T('Open on the protein page ↗', '在蛋白页查看 ↗')) + '</a>'
+      : '';
+    return '<div class="pvdb-ec-prot-detail" hidden><dl>' + rows.join('') + '</dl>' + link + '</div>';
+  }
+
   function proteinSectionHtml(items, name) {
     var groups = [], total = 0, segs = [];
     items.forEach(function (it) {
@@ -175,31 +240,20 @@
         { numeric: true, sensitivity: 'base' });
     });
     var segmented = segs.length > 0;
-    var search = esc(proteinSearchUrl(name));
-    var head = '<div class="pvdb-ec-prot-head"><b>' + esc(T('Reference proteins', '参考蛋白')) + '</b>' +
-      '<a href="' + search + '" target="_blank" rel="noopener">' +
-      esc(T('Protein page ↗', '蛋白页 ↗')) + '</a></div>';
     if (!total) {
-      return '<div class="pvdb-ec-prot">' + head +
+      return '<div class="pvdb-ec-prot">' +
+        '<div class="pvdb-ec-prot-head"><b>' + esc(T('Reference proteins', '参考蛋白')) + '</b></div>' +
         '<div class="pvdb-ec-muted">' +
         esc(T('No curated protein records for these accessions yet.',
               '这些登录号暂无参考蛋白记录。')) + '</div></div>';
     }
-    // Segmented viruses: report the number of segments first, then the labels.
-    // Non-segmented: no segment count at all (one genome, one sequence).
     var sub = '';
-    if (segmented) {
-      // Segment labels live on the group headers below; the summary only
-      // needs the count so it never overflows the 420px drawer.
-      sub = groups.length + esc(T(' segments', ' 个节段'));
-    }
+    if (segmented) sub = groups.length + esc(T(' segments', ' 个节段'));
     var html = '<details class="pvdb-ec-prot" open><summary><b>' +
       esc(T('Reference proteins', '参考蛋白')) + '</b>' +
       '<span class="pvdb-ec-prot-n">' + total + '</span>' +
       (sub ? '<span class="pvdb-ec-prot-sub">' + sub + '</span>' : '') +
-      '<a class="pvdb-ec-prot-all" href="' + search + '" target="_blank" rel="noopener">' +
-      esc(T('Protein page ↗', '蛋白页 ↗')) + '</a></summary>' +
-      '<div class="pvdb-ec-prot-body">';
+      '</summary><div class="pvdb-ec-prot-body">';
     groups.forEach(function (grp) {
       html += '<div class="pvdb-ec-prot-group">' +
         '<div class="pvdb-ec-prot-gh">' +
@@ -213,13 +267,13 @@
         var label = r.canonical_function || r.verbatim || r.protein_id || r.orf_id || '';
         var pos = (r.start == null ? '?' : r.start) + '–' + (r.end == null ? '?' : r.end) +
           ' (' + (r.strand || '+') + ')';
-        html += '<li>' +
-          '<a href="' + esc(PROTEIN_PAGE + 'reference/orf/' + encodeURIComponent(r.orf_id || '')) +
-          '" target="_blank" rel="noopener">' + esc(label) + '</a>' +
+        html += '<li class="pvdb-ec-prot-item">' +
+          '<div class="pvdb-ec-prot-line">' +
+          '<button type="button" class="pvdb-ec-prot-name">' + esc(label) + '</button>' +
           '<span class="pvdb-ec-prot-pos">' + esc(pos) + '</span>' +
           '<span class="pvdb-ec-prot-aa">' + (r.aa_len ? num(r.aa_len) + ' aa' : '') + '</span>' +
           (r.function_class ? '<span class="pvdb-ec-prot-cls">' + esc(r.function_class) + '</span>' : '') +
-          '</li>';
+          '</div>' + proteinDetailHtml(r) + '</li>';
       });
       html += '</ul></div>';
     });
@@ -251,6 +305,12 @@
       });
     })).then(function (items) {
       if (current !== name) return;
+      var total = 0;
+      items.forEach(function (it) {
+        total += ((it.g && it.g.rows) || []).length;
+      });
+      var stat = document.getElementById('pvdb-ec-stat-prot');
+      if (stat) stat.querySelector('b').textContent = num(total);
       slot.innerHTML = proteinSectionHtml(items, name);
     });
   }
@@ -303,6 +363,9 @@
           '<div><b>' + num(e.nc) + '</b><span>' + esc(T('Complete', '完整基因组')) + '</span></div>' +
           '<div><b>' + num(e.hc) + '</b><span>' + esc(T('Hosts', '寄主')) + '</span></div>' +
           '<div><b>' + num(e.nco) + '</b><span>' + esc(T('Countries', '国家/地区')) + '</span></div>' +
+          (hasProteinTargets()
+            ? '<div id="pvdb-ec-stat-prot"><b>—</b><span>' + esc(T('Proteins', '参考蛋白')) + '</span></div>'
+            : '') +
         '</div>' +
         (genome ? '<div class="pvdb-ec-line"><span>' + esc(T('Genome', '基因组')) + '</span>' + esc(genome) + '</div>' : '') +
         (countries ? '<div class="pvdb-ec-line"><span>' + esc(T('Top countries', '主要国家')) + '</span>' + esc(countries) + '</div>' : '') +
@@ -354,6 +417,15 @@
     drawer.setAttribute('aria-labelledby', 'pvdb-ec-title');
     document.body.appendChild(backdrop);
     document.body.appendChild(drawer);
+    drawer.addEventListener('click', function (e) {
+      var btn = e.target.closest('.pvdb-ec-prot-name');
+      if (!btn) return;
+      var item = btn.closest('.pvdb-ec-prot-item');
+      var detail = item && item.querySelector('.pvdb-ec-prot-detail');
+      if (!detail) return;
+      detail.hidden = !detail.hidden;
+      item.classList.toggle('open', !detail.hidden);
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && drawer.classList.contains('open')) close();
     });

@@ -24,16 +24,18 @@ a.pvdb-entity-link:hover{color:#1f6fa9;border-bottom-color:#1f6fa9}
 body.pvdb-ec-lock{overflow:hidden}
 .pvdb-ec-backdrop{position:fixed;inset:0;background:rgba(16,32,48,.38);opacity:0;pointer-events:none;transition:opacity .18s ease;z-index:10050}
 .pvdb-ec-backdrop.open{opacity:1;pointer-events:auto}
-.pvdb-ec-drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;box-shadow:-12px 0 40px rgba(15,40,65,.18);transform:translateX(102%);transition:transform .22s ease;z-index:10051;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:#2c3e50}
-.pvdb-ec-drawer.open{transform:translateX(0)}
-.pvdb-ec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid #eef2f5}
-.pvdb-ec-head h2{margin:0;font-size:18px;line-height:1.35;color:#173e5c}
+/* Centered modal (2026-11-24): was a 440px right drawer, too narrow for the
+ * protein tables. 1120px panel, 88vh tall, body scrolls inside. */
+.pvdb-ec-drawer{position:fixed;top:50%;left:50%;right:auto;bottom:auto;width:min(1120px,94vw);max-height:88vh;background:#fff;border-radius:14px;box-shadow:0 28px 90px rgba(10,30,50,.35);transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;transition:transform .2s ease,opacity .18s ease;z-index:10051;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:#2c3e50}
+.pvdb-ec-drawer.open{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+.pvdb-ec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 26px 14px;border-bottom:1px solid #eef2f5}
+.pvdb-ec-head h2{margin:0;font-size:21px;line-height:1.3;color:#173e5c}
 .pvdb-ec-alias{margin-top:4px;font-size:12px;color:#8a99a8}
 .pvdb-ec-close{border:0;background:#f2f7fb;color:#41576b;width:30px;height:30px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex-shrink:0}
 .pvdb-ec-close:hover{background:#e3eef6}
-.pvdb-ec-body{padding:16px 20px 20px;overflow:auto;flex:1}
+.pvdb-ec-body{padding:18px 26px 22px;overflow:auto;flex:1}
 .pvdb-ec-tax{font-size:12.5px;color:#5d6b7a;margin-bottom:12px}
-.pvdb-ec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.pvdb-ec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px}
 .pvdb-ec-grid>div{background:#f7fafc;border:1px solid #e8eef4;border-radius:9px;padding:9px 6px;text-align:center}
 .pvdb-ec-grid b{display:block;font-size:18px;color:#1a5276;font-variant-numeric:tabular-nums}
 .pvdb-ec-grid span{display:block;font-size:10.5px;color:#8a99a8;margin-top:2px}
@@ -53,7 +55,7 @@ body.pvdb-ec-lock{overflow:hidden}
 
 @media(max-width:520px){
   .pvdb-ec-grid{grid-template-columns:repeat(2,1fr)}
-  .pvdb-ec-drawer{width:100vw}
+  .pvdb-ec-drawer{width:96vw;max-height:92vh;border-radius:12px}
 }
 
 /* ── reference proteins section (opened from the reference tables) ────── */
@@ -105,7 +107,7 @@ details.pvdb-ec-prot[open] > summary::before { transform: rotate(90deg); }
 }
 .pvdb-ec-prot-all:hover { text-decoration: underline; }
 .pvdb-ec-prot-body {
-  max-height: 340px;
+  max-height: 46vh;
   overflow: auto;
   border: 1px solid #e8eef4;
   border-radius: 9px;
@@ -140,17 +142,39 @@ details.pvdb-ec-prot[open] > summary::before { transform: rotate(90deg); }
 }
 .pvdb-ec-prot-gn { margin-left: auto; }
 .pvdb-ec-prot-list { list-style: none; margin: 0; padding: 0; }
-.pvdb-ec-prot-list li {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  padding: 3px 0;
-  font-size: 11.5px;
-  line-height: 1.4;
-  flex-wrap: wrap;
+.pvdb-ec-prot-item { padding: 3px 0; border-bottom: 1px dashed #eef2f6; }
+.pvdb-ec-prot-item:last-child { border-bottom: 0; }
+.pvdb-ec-prot-line { display: flex; align-items: baseline; gap: 7px; font-size: 11.5px; line-height: 1.4; flex-wrap: wrap; }
+.pvdb-ec-prot-name {
+  border: 0; background: none; padding: 0; margin: 0; cursor: pointer;
+  text-align: left; font: inherit; font-weight: 500; color: #2c3e50;
 }
-.pvdb-ec-prot-list a { color: #2c3e50; text-decoration: none; font-weight: 500; }
-.pvdb-ec-prot-list a:hover { color: #2c6e49; text-decoration: underline; }
+.pvdb-ec-prot-name::before {
+  content: '▸'; display: inline-block; font-size: 9px; color: #7b8a99;
+  margin-right: 5px; transition: transform .15s ease;
+}
+.pvdb-ec-prot-item.open .pvdb-ec-prot-name::before { transform: rotate(90deg); }
+.pvdb-ec-prot-name:hover { color: #2c6e49; }
+.pvdb-ec-prot-detail {
+  margin: 6px 0 4px 14px; padding: 8px 10px; background: #f7fafc;
+  border: 1px solid #e8eef4; border-radius: 8px;
+}
+.pvdb-ec-prot-detail dl {
+  margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 18px;
+}
+.pvdb-ec-prot-detail dl > div { display: flex; gap: 8px; min-width: 0; }
+.pvdb-ec-prot-detail dt { flex: 0 0 92px; color: #8a9aa8; font-size: 10.5px; }
+.pvdb-ec-prot-detail dd { margin: 0; color: #3d566b; font-size: 11px; min-width: 0; word-break: break-word; }
+.pvdb-ec-prot-dom {
+  display: inline-block; margin: 0 4px 2px 0; padding: 0 5px; border-radius: 6px;
+  background: #eef4f8; color: #2b5b7e; font-size: 9.5px;
+}
+.pvdb-ec-prot-open {
+  display: inline-block; margin-top: 7px; font-size: 11px; color: #2c6e49;
+  text-decoration: none; font-weight: 600;
+}
+.pvdb-ec-prot-open:hover { text-decoration: underline; }
 .pvdb-ec-prot-pos,
 .pvdb-ec-prot-aa { color: #8a9aa8; font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .pvdb-ec-prot-cls {
