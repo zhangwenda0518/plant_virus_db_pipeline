@@ -11,10 +11,13 @@
 
   var LOOKUP_URL = '/data/virus_entity_lookup.json';
   var LITMIN_URL = '/data/litmin_entity_index.json';
+  var VIRALZONE_URL = '/data/viralzone/name_index.json';
   var lookupPromise = null;
   var litPromise = null;
+  var vzPromise = null;
   var index = null;
   var litIndex = null;
+  var vzIndex = null;
   var drawer = null;
   var backdrop = null;
   var lastFocus = null;
@@ -84,6 +87,24 @@
       });
     }
     return litPromise;
+  }
+
+  // ViralZone factsheet index (docs/data/viralzone/name_index.json, built by
+  // scripts/fetch_viralzone.py). Optional: only used to add a family-level link.
+  function ensureVzIndex() {
+    if (!vzPromise) {
+      vzPromise = fetch(VIRALZONE_URL, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error(VIRALZONE_URL + ' → HTTP ' + r.status);
+        return r.json();
+      }).then(function (data) {
+        vzIndex = data || {};
+        return vzIndex;
+      }).catch(function () {
+        vzIndex = {};
+        return vzIndex;
+      });
+    }
+    return vzPromise;
   }
 
   function litFor(e, requestedName) {
@@ -417,6 +438,11 @@
     if (lit && lit.n > 0) actions.push(action('/litmin/?virus=' + encodeURIComponent(litName || name), T('Literature (' + num(lit.n) + ')', '文献证据 (' + num(lit.n) + ')')));
     actions.push(action('/relations/?q=' + q + '#hosts', T('Hosts', '寄主')));
     if (e && e.rg > 0) actions.push(action('/alerts/?q=' + q + '#regulatory', T('Regulation', '法规')));
+    // Family-level ViralZone factsheet (CC BY 4.0), when the family has one.
+    if (e && e.f && vzIndex) {
+      var vzId = vzIndex[norm(e.f)];
+      if (vzId) actions.push(action('/viralzone/#' + vzId, T('ViralZone (' + e.f + ')', 'ViralZone（' + e.f + '）')));
+    }
 
     drawer.innerHTML =
       '<header class="pvdb-ec-head">' +
@@ -471,7 +497,7 @@
       drawer.classList.add('open');
       drawer.querySelector('.pvdb-ec-close').focus();
     });
-    Promise.all([ensureIndex(), ensureLitIndex()]).then(function () {
+    Promise.all([ensureIndex(), ensureLitIndex(), ensureVzIndex()]).then(function () {
       if (current !== name) return;
       render(resolve(name), name);
     }).catch(function (err) {
@@ -496,6 +522,7 @@
     var run = function () {
       ensureIndex().catch(function () { /* noop */ });
       ensureLitIndex();
+      ensureVzIndex();
     };
     if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 4000 });
     else setTimeout(run, 2500);

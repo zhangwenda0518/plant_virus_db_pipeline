@@ -39,6 +39,9 @@
  *     句级证据钻取页，实体卡片、疾病抽屉、基因页与关系页直接深链。
  * v4.16（2026-11-23）: Analysis Tools 组新增 Schematic Atlas（/figures/）——
  *     全库病毒种的模式图库（粒体/基因组/传播/分布示意），模块首次上线。
+ * v4.17（2026-11-25）: Analysis Tools 新增 ViralZone（/viralzone/）——SIB
+ *     ViralZone 植物病毒科/属 factsheet 的本地镜像（形态、基因组、复制、宿主，
+ *     CC BY 4.0，含原文与 ICTV/NCBI/UniProt 外链）。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
  *     Diseases+Symptom Photos 合并为「病害与症状」(二级: 病毒病害/症状照片);
  *     Alerts 扩为「检疫与疫情」(二级: 疫情上下文/QPD 对照); miRNA Targets 与
@@ -198,6 +201,7 @@
         { t: 'Protein Clusters', h: '/reference/protein/reference/cluster', i: 'Protein Clusters|蛋白聚类' }
       ]},
       { t: 'Schematic Atlas', h: '/figures/', i: 'Schematic Atlas|形态图库' },
+      { t: 'ViralZone', h: '/viralzone/', i: 'ViralZone|病毒百科' },
       { t: 'NCBI Submission', h: '/ncbisub/', i: 'NCBI Submission|NCBI 提交' },
       { t: 'Protein Annotation DB', h: '/protein_annotation/', i: 'Protein Annotation DB|蛋白注释库' },
       { t: 'PV-miRNA', h: '/pamirdb/', i: 'PV-miRNA|PV-miRNA 预测', sub: [
