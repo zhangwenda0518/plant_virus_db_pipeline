@@ -1,0 +1,389 @@
+/* Plant Virus DB — shared entity card drawer
+ *
+ * 用法：
+ *   PVDBEntityCard.open('Tomato spotted wilt virus')
+ *
+ * 数据：/data/virus_entity_lookup.json（由 scripts/build_virus_directory.py 生成）
+ * 首次打开时才拉取，之后缓存在内存；reference 的 segmented/nonsegmented 共用。
+ */
+(function () {
+  'use strict';
+
+  var LOOKUP_URL = '/data/virus_entity_lookup.json';
+  var LITMIN_URL = '/data/litmin_entity_index.json';
+  var lookupPromise = null;
+  var litPromise = null;
+  var index = null;
+  var litIndex = null;
+  var drawer = null;
+  var backdrop = null;
+  var lastFocus = null;
+  var current = null;
+  var currentOpts = null;      // { accessions: [...] } from the calling table
+  var proteinCache = {};       // accession -> Promise<genome|null>
+
+  function T(en, zh) {
+    try {
+      return (window.PVDB_i18n && window.PVDB_i18n.lang() === 'zh') ? zh : en;
+    } catch (e) { return en; }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function num(v) {
+    if (v === null || v === undefined || v === '') return '–';
+    var n = Number(v);
+    return isFinite(n) ? n.toLocaleString('en-US') : esc(v);
+  }
+
+  function claims(n) { return Number(n) === 1 ? 'claim' : 'claims'; }
+
+  function norm(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function ensureIndex() {
+    if (!lookupPromise) {
+      lookupPromise = fetch(LOOKUP_URL, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error(LOOKUP_URL + ' → HTTP ' + r.status);
+        return r.json();
+      }).then(function (data) {
+        index = {
+          entities: data.entities || {},
+          alias: data.alias || {},
+          exact: data.exact || {}
+        };
+        return index;
+      }).catch(function (err) {
+        lookupPromise = null;
+        throw err;
+      });
+    }
+    return lookupPromise;
+  }
+
+  // Sentence-level literature counts (docs/data/litmin_entity_index.json, built by
+  // scripts/build_litmin_index.py). Optional: a failure never blocks the card.
+  function ensureLitIndex() {
+    if (!litPromise) {
+      litPromise = fetch(LITMIN_URL, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error(LITMIN_URL + ' → HTTP ' + r.status);
+        return r.json();
+      }).then(function (data) {
+        litIndex = data.entities || {};
+        return litIndex;
+      }).catch(function () {
+        litIndex = {};
+        return litIndex;
+      });
+    }
+    return litPromise;
+  }
+
+  function litFor(e, requestedName) {
+    if (!litIndex) return null;
+    var keys = [];
+    if (e && e.n) keys.push(e.n);
+    if (requestedName) keys.push(requestedName);
+    if (e && e.a && e.a.length) keys = keys.concat(e.a);
+    for (var i = 0; i < keys.length; i++) {
+      var k = norm(keys[i]);
+      if (k && litIndex[k]) return { row: litIndex[k], name: keys[i] };
+    }
+    return null;
+  }
+
+  function resolve(name) {
+    if (!index) return null;
+    var raw = String(name == null ? '' : name).trim().toLowerCase();
+    if (!raw) return null;
+    var exactKey = index.exact[raw];
+    if (exactKey && index.entities[exactKey]) return index.entities[exactKey];
+    var key = norm(name);
+    if (!key) return null;
+    var ent = index.entities[key];
+    if (ent) return ent;
+    var alias = index.alias[key];
+    if (alias && index.entities[alias]) return index.entities[alias];
+    // 去掉括号里的株系/分离物后再试一次
+    var stripped = norm(String(name).replace(/\([^)]*\)/g, ''));
+    if (stripped && stripped !== key) {
+      ent = index.entities[stripped];
+      if (ent) return ent;
+      alias = index.alias[stripped];
+      if (alias && index.entities[alias]) return index.entities[alias];
+    }
+    return null;
+  }
+
+  /* ── reference proteins (/reference/protein/) ────────────────────────
+   * The protein module is a Flask app proxied at /reference/protein/. It
+   * exposes /api/genome/<accession> with every annotated protein of that
+   * genome. Counts and rows are fetched lazily, once per accession. */
+  var PROTEIN_API = '/reference/protein/api/genome/';
+  var PROTEIN_PAGE = '/reference/protein/';
+
+  function proteinGenome(acc) {
+    acc = String(acc || '').trim();
+    if (!acc) return Promise.resolve(null);
+    if (!proteinCache[acc]) {
+      proteinCache[acc] = fetch(PROTEIN_API + encodeURIComponent(acc) + '?set=all',
+                                { cache: 'no-cache' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          return (data && data.genomes && data.genomes[0]) || null;
+        })
+        .catch(function () {
+          delete proteinCache[acc];
+          return null;
+        });
+    }
+    return proteinCache[acc];
+  }
+
+  function proteinSearchUrl(name) {
+    return PROTEIN_PAGE + '?q=' + encodeURIComponent(String(name || ''));
+  }
+
+  function proteinSectionHtml(items, name) {
+    var groups = [], total = 0;
+    items.forEach(function (it) {
+      var rows = (it.g && it.g.rows) || [];
+      if (!rows.length) return;
+      total += rows.length;
+      groups.push({
+        acc: it.acc,
+        rows: rows.slice().sort(function (a, b) {
+          return (Number(a.start) || 0) - (Number(b.start) || 0);
+        })
+      });
+    });
+    var search = esc(proteinSearchUrl(name));
+    var head = '<div class="pvdb-ec-prot-head"><b>' + esc(T('Reference proteins', '参考蛋白')) + '</b>' +
+      '<a href="' + search + '" target="_blank" rel="noopener">' +
+      esc(T('Protein page ↗', '蛋白页 ↗')) + '</a></div>';
+    if (!total) {
+      return '<div class="pvdb-ec-prot">' + head +
+        '<div class="pvdb-ec-muted">' +
+        esc(T('No curated protein records for these accessions yet.',
+              '这些登录号暂无参考蛋白记录。')) + '</div></div>';
+    }
+    var html = '<details class="pvdb-ec-prot" open><summary><b>' +
+      esc(T('Reference proteins', '参考蛋白')) + '</b>' +
+      '<span class="pvdb-ec-prot-n">' + total + '</span>' +
+      '<span class="pvdb-ec-prot-sub">' + groups.length +
+      esc(T(' genomes', ' 个基因组')) + '</span>' +
+      '<a class="pvdb-ec-prot-all" href="' + search + '" target="_blank" rel="noopener">' +
+      esc(T('Protein page ↗', '蛋白页 ↗')) + '</a></summary>' +
+      '<div class="pvdb-ec-prot-body">';
+    groups.forEach(function (grp) {
+      html += '<div class="pvdb-ec-prot-group">' +
+        '<div class="pvdb-ec-prot-gh"><a href="' + esc(PROTEIN_PAGE + 'reference/genome/' +
+          encodeURIComponent(grp.acc)) + '" target="_blank" rel="noopener">' +
+        esc(grp.acc) + '</a><span>' + grp.rows.length +
+        esc(T(' proteins', ' 个蛋白')) + '</span></div>' +
+        '<ul class="pvdb-ec-prot-list">';
+      grp.rows.forEach(function (r) {
+        var label = r.canonical_function || r.verbatim || r.protein_id || r.orf_id || '';
+        var pos = (r.start == null ? '?' : r.start) + '–' + (r.end == null ? '?' : r.end) +
+          ' (' + (r.strand || '+') + ')';
+        html += '<li>' +
+          '<a href="' + esc(PROTEIN_PAGE + 'reference/orf/' + encodeURIComponent(r.orf_id || '')) +
+          '" target="_blank" rel="noopener">' + esc(label) + '</a>' +
+          '<span class="pvdb-ec-prot-pos">' + esc(pos) + '</span>' +
+          '<span class="pvdb-ec-prot-aa">' + (r.aa_len ? num(r.aa_len) + ' aa' : '') + '</span>' +
+          (r.function_class ? '<span class="pvdb-ec-prot-cls">' + esc(r.function_class) + '</span>' : '') +
+          '</li>';
+      });
+      html += '</ul></div>';
+    });
+    return html + '</div></details>';
+  }
+
+  function hydrateProteins(name) {
+    var slot = document.getElementById('pvdb-ec-prot');
+    if (!slot) return;
+    var accs = (currentOpts && currentOpts.accessions) || [];
+    accs = accs.filter(function (a, i) { return a && accs.indexOf(a) === i; });
+    if (!accs.length) return;
+    slot.innerHTML = '<div class="pvdb-ec-loading">' +
+      esc(T('Loading reference proteins…', '正在加载参考蛋白…')) + '</div>';
+    Promise.all(accs.map(function (acc) {
+      return proteinGenome(acc).then(function (g) { return { acc: acc, g: g }; });
+    })).then(function (items) {
+      if (current !== name) return;
+      slot.innerHTML = proteinSectionHtml(items, name);
+    });
+  }
+
+  function chip(label, cls) {
+    return '<span class="pvdb-ec-chip ' + (cls || '') + '">' + esc(label) + '</span>';
+  }
+
+  function assetChips(e, lit) {
+    var out = [];
+    if (e.nc > 0) out.push(chip(T('Complete genome', '完整基因组'), 'on'));
+    if (e.np > 0) out.push(chip(T(e.np + ' primers', e.np + ' 组引物'), 'on'));
+    if (e.ns > 0) out.push(chip(T(e.ns + ' 3D models', e.ns + ' 个 3D 模型'), 'on'));
+    if (e.nph > 0) out.push(chip(T(e.nph + ' photos', e.nph + ' 张照片'), 'on'));
+    if (e.dpv) out.push(chip('DPV', 'on'));
+    if (e.sy) out.push(chip(T('Symptoms', '症状'), 'on'));
+    if (e.nv > 0) out.push(chip(T(e.nv + ' vector links', e.nv + ' 条介体关联'), 'on'));
+    if (e.no > 0) out.push(chip(T(e.no + ' outbreak reports', e.no + ' 条疫情'), 'on'));
+    if (e.npa > 0) out.push(chip(T(e.npa + ' papers', e.npa + ' 篇文献'), 'off'));
+    if (lit && lit.n > 0) out.push(chip(T(lit.n + ' literature ' + claims(lit.n), lit.n + ' 条文献证据'), 'off'));
+    return out.length ? out.join('') : '<span class="pvdb-ec-muted">' + esc(T('No curated assets in this snapshot', '当前快照无已整理资产')) + '</span>';
+  }
+
+  function action(href, label, primary) {
+    return '<a class="pvdb-ec-action' + (primary ? ' primary' : '') + '" href="' + esc(href) + '">' + esc(label) + '</a>';
+  }
+
+  function render(e, requestedName) {
+    var title = e ? e.n : requestedName;
+    var alias = e && e.a && e.a.length
+      ? '<div class="pvdb-ec-alias">' + esc(e.a.slice(0, 4).join(' · ')) + '</div>' : '';
+    var tax = e ? [e.f, e.g, e.o].filter(Boolean).join(' · ') : '';
+    var genome = e ? [e.gm, e.tp, e.l ? 'max ' + num(e.l) + ' bp' : ''].filter(Boolean).join(' · ') : '';
+
+    var litHit = litFor(e, requestedName);
+    var lit = litHit && litHit.row;
+    var litName = litHit && litHit.name;
+    var body;
+    if (!e) {
+      body =
+        '<div class="pvdb-ec-note">' + esc(T(
+          'No entity record in the local snapshot for this name. You can still open its Explorer profile.',
+          '本快照没有这个名称的实体记录；仍可打开 Explorer 实体页。')) + '</div>';
+    } else {
+      var countries = (e.ct || []).slice(0, 6).join(' · ');
+      body =
+        '<div class="pvdb-ec-tax">' + esc(tax || '—') + '</div>' +
+        '<div class="pvdb-ec-grid">' +
+          '<div><b>' + num(e.nf) + '</b><span>' + esc(T('Records', '序列记录')) + '</span></div>' +
+          '<div><b>' + num(e.nc) + '</b><span>' + esc(T('Complete', '完整基因组')) + '</span></div>' +
+          '<div><b>' + num(e.hc) + '</b><span>' + esc(T('Hosts', '寄主')) + '</span></div>' +
+          '<div><b>' + num(e.nco) + '</b><span>' + esc(T('Countries', '国家/地区')) + '</span></div>' +
+        '</div>' +
+        (genome ? '<div class="pvdb-ec-line"><span>' + esc(T('Genome', '基因组')) + '</span>' + esc(genome) + '</div>' : '') +
+        (countries ? '<div class="pvdb-ec-line"><span>' + esc(T('Top countries', '主要国家')) + '</span>' + esc(countries) + '</div>' : '') +
+        (e.hx && e.hx.length ? '<div class="pvdb-ec-line"><span>' + esc(T('Example hosts', '示例寄主')) + '</span>' + esc(e.hx.join('; ')) + '</div>' : '') +
+        '<div class="pvdb-ec-assets">' + assetChips(e, lit) + '</div>' +
+        (e.rg > 0
+          ? '<div class="pvdb-ec-line"><span>' + esc(T('Regulation', '法规')) + '</span>' + num(e.rg) + ' ' +
+            esc(T('entries', '条')) + ((e.rj || []).length ? ' · ' + esc(e.rj.slice(0, 4).join(', ')) : '') + '</div>'
+          : '') +
+        (e.no > 0 ? '<div class="pvdb-ec-line"><span>' + esc(T('Outbreak', '疫情')) + '</span>' + num(e.no) + ' ' + esc(T('reports', '条报告')) + '</div>' : '') +
+        (lit ? '<div class="pvdb-ec-line"><span>' + esc(T('Literature', '文献证据')) + '</span>' +
+          (lit.n > 0
+            ? esc(T(num(lit.n) + ' ' + claims(lit.n) + ' · ' + num(lit.s) + ' supported',
+                     num(lit.n) + ' 条证据 · ' + num(lit.s) + ' 条支持'))
+            : esc(T('none in the current mining pass', '当前挖掘批次无记录'))) + '</div>' : '');
+    }
+
+    var name = (e && e.n) || requestedName || '';
+    var q = encodeURIComponent(name);
+    var actions = [
+      action('/explorer/?profile=' + q, T('Open Explorer profile →', '打开 Explorer 实体页 →'), true),
+      action('/coverage/?q=' + q, T('Coverage', '覆盖矩阵')),
+    ];
+    if (e && e.ev > 0) actions.push(action('/evidence/?virus=' + q, T('Evidence', '证据')));
+    if (lit && lit.n > 0) actions.push(action('/litmin/?virus=' + encodeURIComponent(litName || name), T('Literature (' + num(lit.n) + ')', '文献证据 (' + num(lit.n) + ')')));
+    actions.push(action('/relations/?q=' + q + '#hosts', T('Hosts', '寄主')));
+    if (e && e.rg > 0) actions.push(action('/alerts/?q=' + q + '#regulatory', T('Regulation', '法规')));
+
+    drawer.innerHTML =
+      '<header class="pvdb-ec-head">' +
+        '<div><h2 id="pvdb-ec-title">' + esc(title) + '</h2>' + alias + '</div>' +
+        '<button type="button" class="pvdb-ec-close" aria-label="Close">×</button>' +
+      '</header>' +
+      '<div class="pvdb-ec-body">' + body + '<div id="pvdb-ec-prot"></div></div>' +
+      '<footer class="pvdb-ec-actions">' + actions.join('') + '</footer>';
+    drawer.querySelector('.pvdb-ec-close').addEventListener('click', close);
+    hydrateProteins(name);
+  }
+
+  function build() {
+    if (drawer) return;
+    backdrop = document.createElement('div');
+    backdrop.className = 'pvdb-ec-backdrop';
+    backdrop.addEventListener('click', close);
+    drawer = document.createElement('aside');
+    drawer.className = 'pvdb-ec-drawer';
+    drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-modal', 'true');
+    drawer.setAttribute('aria-labelledby', 'pvdb-ec-title');
+    document.body.appendChild(backdrop);
+    document.body.appendChild(drawer);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && drawer.classList.contains('open')) close();
+    });
+  }
+
+  function open(name, opts) {
+    build();
+    lastFocus = document.activeElement;
+    current = name;
+    currentOpts = opts || null;
+    document.body.classList.add('pvdb-ec-lock');
+    drawer.innerHTML =
+      '<header class="pvdb-ec-head"><div><h2 id="pvdb-ec-title">' + esc(name) + '</h2></div>' +
+      '<button type="button" class="pvdb-ec-close" aria-label="Close">×</button></header>' +
+      '<div class="pvdb-ec-body"><div class="pvdb-ec-loading">' + esc(T('Loading entity card…', '正在加载实体卡片…')) + '</div></div>';
+    drawer.querySelector('.pvdb-ec-close').addEventListener('click', close);
+    requestAnimationFrame(function () {
+      backdrop.classList.add('open');
+      drawer.classList.add('open');
+      drawer.querySelector('.pvdb-ec-close').focus();
+    });
+    Promise.all([ensureIndex(), ensureLitIndex()]).then(function () {
+      if (current !== name) return;
+      render(resolve(name), name);
+    }).catch(function (err) {
+      if (current !== name) return;
+      drawer.querySelector('.pvdb-ec-body').innerHTML =
+        '<div class="pvdb-ec-note">' + esc(T('Failed to load entity data: ', '实体数据加载失败：') + err.message) + '</div>';
+    });
+  }
+
+  function close() {
+    if (!drawer) return;
+    current = null;
+    currentOpts = null;
+    backdrop.classList.remove('open');
+    drawer.classList.remove('open');
+    document.body.classList.remove('pvdb-ec-lock');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  // 预取：浏览器空闲时拉一次，点击时通常已就绪；失败静默，点击再重试。
+  function prefetch() {
+    var run = function () {
+      ensureIndex().catch(function () { /* noop */ });
+      ensureLitIndex();
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 4000 });
+    else setTimeout(run, 2500);
+  }
+
+  document.addEventListener('DOMContentLoaded', prefetch);
+
+  window.PVDBEntityCard = {
+    open: open,
+    close: close,
+    resolve: resolve,
+    ready: ensureIndex,
+    norm: norm,
+    proteinGenome: proteinGenome,
+    proteinSearchUrl: proteinSearchUrl
+  };
+})();

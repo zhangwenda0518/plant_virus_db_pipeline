@@ -1,0 +1,146 @@
+/* Plant Virus DB — reference filter bar + shared entity card drawer */
+
+/* ── filter bar (record-level reference tables) ───────────────────── */
+.pvdb-refbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px;padding:12px 14px;background:#fff;border:1px solid #e3e8ee;border-radius:10px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.pvdb-refbar input[type=search],.pvdb-refbar select{border:1px solid #cfdae4;border-radius:8px;padding:7px 9px;font-size:12.5px;background:#fff;color:#2c3e50;font-family:inherit}
+.pvdb-refbar input[type=search]{flex:1 1 280px;min-width:200px}
+.pvdb-refbar select{max-width:210px}
+.pvdb-refbar button{border:1px solid #cfdae4;border-radius:8px;padding:7px 11px;font-size:12.5px;background:#fff;color:#2c3e50;font-family:inherit;cursor:pointer}
+.pvdb-refbar button:hover{background:#f2f7fb}
+.pvdb-refbar .pvdb-refbar-csv{border:1px solid #cfdae4;border-radius:8px;padding:7px 11px;font-size:12.5px;background:#fff;color:#1f6fa9;text-decoration:none;white-space:nowrap}
+.pvdb-refbar .pvdb-refbar-csv:hover{background:#f2f7fb}
+.pvdb-refbar .pvdb-refbar-count{margin-left:auto;font-size:12px;color:#5d6b7a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pvdb-refbar .pvdb-refbar-hint{flex-basis:100%;font-size:11.5px;color:#8a99a8;margin-top:-2px}
+.pvdb-refbar .pvdb-refbar-hint b{color:#3d566b}
+@media(max-width:720px){.pvdb-refbar select{max-width:none;flex:1 1 140px}.pvdb-refbar .pvdb-refbar-count{margin-left:0;flex-basis:100%}}
+
+/* species cell link */
+a.pvdb-entity-link{color:#173e5c;font-weight:600;text-decoration:none;border-bottom:1px dashed #9db8cc;cursor:pointer}
+a.pvdb-entity-link:hover{color:#1f6fa9;border-bottom-color:#1f6fa9}
+.pvdb-entity-i{display:inline-block;margin-left:3px;color:#8a99a8;font-size:11px;cursor:pointer}
+.pvdb-entity-i:hover{color:#1f6fa9}
+
+/* ── entity card drawer ───────────────────────────────────────────── */
+body.pvdb-ec-lock{overflow:hidden}
+.pvdb-ec-backdrop{position:fixed;inset:0;background:rgba(16,32,48,.38);opacity:0;pointer-events:none;transition:opacity .18s ease;z-index:10050}
+.pvdb-ec-backdrop.open{opacity:1;pointer-events:auto}
+.pvdb-ec-drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#fff;box-shadow:-12px 0 40px rgba(15,40,65,.18);transform:translateX(102%);transition:transform .22s ease;z-index:10051;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:#2c3e50}
+.pvdb-ec-drawer.open{transform:translateX(0)}
+.pvdb-ec-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid #eef2f5}
+.pvdb-ec-head h2{margin:0;font-size:18px;line-height:1.35;color:#173e5c}
+.pvdb-ec-alias{margin-top:4px;font-size:12px;color:#8a99a8}
+.pvdb-ec-close{border:0;background:#f2f7fb;color:#41576b;width:30px;height:30px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex-shrink:0}
+.pvdb-ec-close:hover{background:#e3eef6}
+.pvdb-ec-body{padding:16px 20px 20px;overflow:auto;flex:1}
+.pvdb-ec-tax{font-size:12.5px;color:#5d6b7a;margin-bottom:12px}
+.pvdb-ec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.pvdb-ec-grid>div{background:#f7fafc;border:1px solid #e8eef4;border-radius:9px;padding:9px 6px;text-align:center}
+.pvdb-ec-grid b{display:block;font-size:18px;color:#1a5276;font-variant-numeric:tabular-nums}
+.pvdb-ec-grid span{display:block;font-size:10.5px;color:#8a99a8;margin-top:2px}
+.pvdb-ec-line{font-size:12.5px;line-height:1.7;color:#3d566b;margin:5px 0}
+.pvdb-ec-line>span{display:inline-block;min-width:88px;color:#8a99a8;font-size:11.5px}
+.pvdb-ec-assets{margin:12px 0;display:flex;flex-wrap:wrap;gap:5px}
+.pvdb-ec-chip{font-size:11px;padding:2px 8px;border-radius:9px;background:#eef4f8;color:#2b5b7e;white-space:nowrap}
+.pvdb-ec-chip.on{background:#e8f6ee;color:#1e6b45}
+.pvdb-ec-muted{font-size:12px;color:#8a99a8}
+.pvdb-ec-note{background:#fff7e6;border:1px solid #f0d49a;color:#6b4a00;border-radius:9px;padding:10px 12px;font-size:12.5px;line-height:1.65}
+.pvdb-ec-loading{color:#8a99a8;font-size:13px;padding:12px 0}
+.pvdb-ec-actions{display:flex;flex-wrap:wrap;gap:8px;padding:14px 20px 18px;border-top:1px solid #eef2f5;background:#fbfdff}
+.pvdb-ec-action{display:inline-block;border:1px solid #cfdae4;background:#fff;color:#1f6fa9;border-radius:8px;padding:7px 11px;font-size:12.5px;text-decoration:none}
+.pvdb-ec-action:hover{background:#f2f7fb}
+.pvdb-ec-action.primary{background:#1a5276;border-color:#1a5276;color:#fff}
+.pvdb-ec-action.primary:hover{background:#134e6f}
+
+@media(max-width:520px){
+  .pvdb-ec-grid{grid-template-columns:repeat(2,1fr)}
+  .pvdb-ec-drawer{width:100vw}
+}
+
+/* ── reference proteins section (opened from the reference tables) ────── */
+.pvdb-ec-prot-stub { margin-top: 14px; }
+details.pvdb-ec-prot {
+  margin-top: 14px;
+  border-top: 1px solid #eef2f6;
+  padding-top: 12px;
+}
+details.pvdb-ec-prot > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  color: #1f2d3a;
+  margin-bottom: 8px;
+  user-select: none;
+}
+details.pvdb-ec-prot > summary::-webkit-details-marker { display: none; }
+details.pvdb-ec-prot > summary::before {
+  content: '▸';
+  color: #2c6e49;
+  font-size: 11px;
+  transition: transform .15s ease;
+}
+details.pvdb-ec-prot[open] > summary::before { transform: rotate(90deg); }
+.pvdb-ec-prot-n {
+  background: #e6f2ea;
+  color: #1f5c3a;
+  border-radius: 9px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pvdb-ec-prot-sub { color: #8a9aa8; font-size: 11px; }
+.pvdb-ec-prot-all {
+  margin-left: auto;
+  font-size: 11px;
+  color: #2c6e49;
+  text-decoration: none;
+  font-weight: 500;
+}
+.pvdb-ec-prot-all:hover { text-decoration: underline; }
+.pvdb-ec-prot-body {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid #e8eef4;
+  border-radius: 9px;
+  background: #fbfdfe;
+}
+.pvdb-ec-prot-group { padding: 8px 10px; border-bottom: 1px solid #eef2f6; }
+.pvdb-ec-prot-group:last-child { border-bottom: 0; }
+.pvdb-ec-prot-gh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.pvdb-ec-prot-gh a {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #1a5276;
+  text-decoration: none;
+}
+.pvdb-ec-prot-gh a:hover { text-decoration: underline; }
+.pvdb-ec-prot-gh span { font-size: 10.5px; color: #8a9aa8; }
+.pvdb-ec-prot-list { list-style: none; margin: 0; padding: 0; }
+.pvdb-ec-prot-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 3px 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  flex-wrap: wrap;
+}
+.pvdb-ec-prot-list a { color: #2c3e50; text-decoration: none; font-weight: 500; }
+.pvdb-ec-prot-list a:hover { color: #2c6e49; text-decoration: underline; }
+.pvdb-ec-prot-pos,
+.pvdb-ec-prot-aa { color: #8a9aa8; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.pvdb-ec-prot-cls {
+  background: #eef4f8;
+  color: #2b5b7e;
+  border-radius: 7px;
+  padding: 0 5px;
+  font-size: 9.5px;
+}

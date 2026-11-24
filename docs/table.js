@@ -404,7 +404,8 @@ function installRefSearch() {
     const cell = trigger.closest('td');
     const link = cell ? cell.querySelector('.pvdb-entity-link') : trigger;
     if (link && link.dataset.entity && window.PVDBEntityCard) {
-      window.PVDBEntityCard.open(link.dataset.entity);
+      const accs = String(link.dataset.accessions || '').split(',').filter(Boolean);
+      window.PVDBEntityCard.open(link.dataset.entity, { accessions: accs });
     }
   });
 }
@@ -640,10 +641,20 @@ function segmentChips(members, idx) {
   return html;
 }
 
+function viewAccessions(view) {
+  const out = [];
+  view.members.forEach(function (row) {
+    const acc = String(row[refFieldIdx.accession] || '').trim();
+    if (acc && out.indexOf(acc) === -1) out.push(acc);
+  });
+  return out;
+}
+
 function speciesCellHtml(view) {
   const best = view.species || '';
   return '<span class="pvdb-grp-species"><a href="#" class="pvdb-entity-link" data-entity="' +
-    escapeAttr(best) + '">' + escapeHtml(best) + '</a><span class="pvdb-entity-i" title="' +
+    escapeAttr(best) + '" data-accessions="' + escapeAttr(viewAccessions(view).join(',')) +
+    '">' + escapeHtml(best) + '</a><span class="pvdb-entity-i" title="' +
     escapeAttr(T('Open entity card', '打开实体卡片')) + '">&#9432;</span>' +
     '<span class="pvdb-grp-badge">' + view.members.length +
     escapeHtml(T(' seg', ' 段')) + '</span></span>';
@@ -713,8 +724,9 @@ function buildDataRows() {
         const value = row[idx] || '';
         if (idx === refFieldIdx.speciesIdx) {
           const best = rowSpecies(row);
-          return '<a href="#" class="pvdb-entity-link" data-entity="' + escapeAttr(best) + '">' +
-            escapeHtml(value) + '</a><span class="pvdb-entity-i" title="' +
+          return '<a href="#" class="pvdb-entity-link" data-entity="' + escapeAttr(best) +
+            '" data-accessions="' + escapeAttr(String(row[refFieldIdx.accession] || '')) +
+            '">' + escapeHtml(value) + '</a><span class="pvdb-entity-i" title="' +
             escapeAttr(T('Open entity card', '打开实体卡片')) + '">&#9432;</span>';
         }
         if (idx === refFieldIdx.accession) {
@@ -733,15 +745,18 @@ function buildDataRows() {
   });
 }
 
-const DETAIL_FIELDS = ['Segment', 'Segment_std', 'Accession', 'Length', 'Nuc_Completeness',
-  'Sequence_Type', 'Topology', 'Molecule_type', 'Collection_Date', 'Host', 'Geo_Location',
-  'GenBank_Title'];
+const DETAIL_FIELDS = ['Segment', 'Segment_std', 'Accession', 'Proteins', 'Length',
+  'Nuc_Completeness', 'Sequence_Type', 'Topology', 'Molecule_type', 'Collection_Date', 'Host',
+  'Geo_Location', 'GenBank_Title'];
 
 function segmentDetailHtml(view) {
   const members = view.members.slice().sort(function (a, b) {
     return segCompare(segLabel(a), segLabel(b)) || segCompare(a[refFieldIdx.accession], b[refFieldIdx.accession]);
   });
-  const cols = DETAIL_FIELDS.filter(function (f) { return currentFields.indexOf(f) !== -1; });
+  // 'Proteins' is a virtual column fed lazily from /reference/protein/.
+  const cols = DETAIL_FIELDS.filter(function (f) {
+    return f === 'Proteins' || currentFields.indexOf(f) !== -1;
+  });
   let html = '<div class="pvdb-seg-detail"><div class="pvdb-seg-detail-head">' +
     escapeHtml(view.species) + '<span class="pvdb-seg-detail-n">' +
     members.length + escapeHtml(T(' segment records', ' 条节段记录')) + '</span>' +
@@ -749,10 +764,15 @@ function segmentDetailHtml(view) {
       escapeAttr(view.key) + '">' + escapeHtml(T('Collapse', '收起')) + '</button>' : '') +
     '</div>';
   html += '<table class="pvdb-seg-table"><thead><tr>' +
-    cols.map(function (f) { return '<th>' + escapeHtml(f) + '</th>'; }).join('') +
-    '</tr></thead><tbody>';
+    cols.map(function (f) {
+      return '<th>' + escapeHtml(f === 'Proteins' ? T('Proteins', '参考蛋白') : f) + '</th>';
+    }).join('') + '</tr></thead><tbody>';
   members.forEach(function (row) {
+    const acc = String(row[refFieldIdx.accession] || '');
     html += '<tr>' + cols.map(function (f) {
+      if (f === 'Proteins') {
+        return '<td class="pvdb-seg-prot" data-acc="' + escapeAttr(acc) + '">…</td>';
+      }
       const idx = currentFields.indexOf(f);
       const value = row[idx] || '';
       if (f === 'Accession' && value) {
@@ -774,6 +794,29 @@ function childRowHtml(view) {
     segmentDetailHtml(view) + '</td></tr>';
 }
 
+/* Fill the per-segment protein count lazily from /reference/protein/.
+ * One small API call per accession, cached on the card side. */
+function hydrateProteinCells(childTr) {
+  if (!childTr) return;
+  childTr.querySelectorAll('.pvdb-seg-prot[data-acc]').forEach(function (cell) {
+    const acc = (cell.dataset.acc || '').trim();
+    if (!acc) { cell.textContent = '–'; return; }
+    if (!window.PVDBEntityCard || typeof window.PVDBEntityCard.proteinGenome !== 'function') {
+      cell.innerHTML = '<a href="/reference/protein/reference/genome/' +
+        encodeURIComponent(acc) + '" target="_blank" rel="noopener">↗</a>';
+      return;
+    }
+    window.PVDBEntityCard.proteinGenome(acc).then(function (g) {
+      const rows = (g && g.rows) || [];
+      if (!rows.length) { cell.textContent = '–'; return; }
+      cell.innerHTML = '<a href="/reference/protein/reference/genome/' +
+        encodeURIComponent(acc) + '" target="_blank" rel="noopener" title="' +
+        escapeAttr(T('Open proteins for this genome', '打开该基因组的参考蛋白')) + '">' +
+        rows.length + escapeHtml(T(' proteins', ' 个蛋白')) + ' ↗</a>';
+    });
+  });
+}
+
 function toggleGroupChild(idx) {
   if (!currentTable) return;
   const view = currentView[idx];
@@ -788,6 +831,7 @@ function toggleGroupChild(idx) {
     openGroups.add(view.key);
     tr.addClass('pvdb-grp-open');
     tr.after(childRowHtml(view));
+    hydrateProteinCells(tr.next('tr.pvdb-seg-child')[0]);
   }
 }
 
@@ -802,6 +846,7 @@ function restoreOpenChildren() {
     if (!tr.length) return;
     tr.addClass('pvdb-grp-open');
     tr.after(childRowHtml(view));
+    hydrateProteinCells(tr.next('tr.pvdb-seg-child')[0]);
   });
 }
 
