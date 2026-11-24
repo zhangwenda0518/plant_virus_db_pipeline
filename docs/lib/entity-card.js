@@ -210,13 +210,29 @@
     add('ORF ID', esc(r.orf_id || ''));
     add(T('Naming ref', '命名参考'), esc(r.naming_ref || ''));
     add(T('Segments', '成分段'), esc(r.segments || ''));
-    var link = r.orf_id
-      ? '<a class="pvdb-ec-prot-open" href="' +
+    var links = [];
+    var pid = String(r.protein_id || '').trim();
+    if (pid) {
+      links.push('<a href="https://www.ncbi.nlm.nih.gov/protein/' +
+        encodeURIComponent(pid) + '" target="_blank" rel="noopener">' +
+        esc(T('NCBI protein ↗', 'NCBI 蛋白 ↗')) + '</a>');
+    }
+    var acc = String(r.genome || '').trim();
+    if (acc) {
+      links.push('<a href="https://www.ncbi.nlm.nih.gov/nuccore/' +
+        encodeURIComponent(acc) + '" target="_blank" rel="noopener">' +
+        esc(T('GenBank nucleotide ↗', 'GenBank 核酸序列 ↗')) + '</a>');
+    }
+    if (r.orf_id) {
+      links.push('<a href="' +
         esc(PROTEIN_PAGE + 'reference/orf/' + encodeURIComponent(r.orf_id)) +
         '" target="_blank" rel="noopener">' +
-        esc(T('Open on the protein page ↗', '在蛋白页查看 ↗')) + '</a>'
+        esc(T('Protein page ↗', '蛋白页 ↗')) + '</a>');
+    }
+    var linkHtml = links.length
+      ? '<div class="pvdb-ec-prot-links">' + links.join('') + '</div>'
       : '';
-    return '<div class="pvdb-ec-prot-detail" hidden><dl>' + rows.join('') + '</dl>' + link + '</div>';
+    return '<div class="pvdb-ec-prot-detail" hidden><dl>' + rows.join('') + '</dl>' + linkHtml + '</div>';
   }
 
   function proteinSectionHtml(items, name) {
@@ -253,6 +269,9 @@
       esc(T('Reference proteins', '参考蛋白')) + '</b>' +
       '<span class="pvdb-ec-prot-n">' + total + '</span>' +
       (sub ? '<span class="pvdb-ec-prot-sub">' + sub + '</span>' : '') +
+      '<a class="pvdb-ec-prot-all" href="' + esc(proteinSearchUrl(name)) +
+      '" target="_blank" rel="noopener">' +
+      esc(T('Protein page ↗', '蛋白页 ↗')) + '</a>' +
       '</summary><div class="pvdb-ec-prot-body">';
     groups.forEach(function (grp) {
       html += '<div class="pvdb-ec-prot-group">' +
@@ -260,7 +279,12 @@
         (grp.seg ? '<span class="pvdb-ec-prot-seg">' + esc(grp.seg) + '</span>' : '') +
         '<a href="' + esc(PROTEIN_PAGE + 'reference/genome/' +
           encodeURIComponent(grp.acc)) + '" target="_blank" rel="noopener">' +
-        esc(grp.acc) + '</a><span class="pvdb-ec-prot-gn">' + grp.rows.length +
+        esc(grp.acc) + '</a>' +
+        '<a class="pvdb-ec-prot-gb" href="https://www.ncbi.nlm.nih.gov/nuccore/' +
+        encodeURIComponent(grp.acc) + '" target="_blank" rel="noopener" title="' +
+        esc(T('Open this genome in NCBI GenBank', '在 NCBI GenBank 打开该基因组')) +
+        '">GenBank ↗</a>' +
+        '<span class="pvdb-ec-prot-gn">' + grp.rows.length +
         esc(T(' proteins', ' 个蛋白')) + '</span></div>' +
         '<ul class="pvdb-ec-prot-list">';
       grp.rows.forEach(function (r) {
