@@ -155,18 +155,26 @@
   }
 
   function proteinSectionHtml(items, name) {
-    var groups = [], total = 0;
+    var groups = [], total = 0, segs = [];
     items.forEach(function (it) {
       var rows = (it.g && it.g.rows) || [];
       if (!rows.length) return;
       total += rows.length;
+      var seg = String(it.seg || '').trim();
+      if (seg && segs.indexOf(seg) === -1) segs.push(seg);
       groups.push({
         acc: it.acc,
+        seg: seg,
         rows: rows.slice().sort(function (a, b) {
           return (Number(a.start) || 0) - (Number(b.start) || 0);
         })
       });
     });
+    groups.sort(function (a, b) {
+      return String(a.seg).localeCompare(String(b.seg), undefined,
+        { numeric: true, sensitivity: 'base' });
+    });
+    var segmented = segs.length > 0;
     var search = esc(proteinSearchUrl(name));
     var head = '<div class="pvdb-ec-prot-head"><b>' + esc(T('Reference proteins', '参考蛋白')) + '</b>' +
       '<a href="' + search + '" target="_blank" rel="noopener">' +
@@ -177,19 +185,28 @@
         esc(T('No curated protein records for these accessions yet.',
               '这些登录号暂无参考蛋白记录。')) + '</div></div>';
     }
+    // Segmented viruses: report the number of segments first, then the labels.
+    // Non-segmented: no segment count at all (one genome, one sequence).
+    var sub = '';
+    if (segmented) {
+      // Segment labels live on the group headers below; the summary only
+      // needs the count so it never overflows the 420px drawer.
+      sub = groups.length + esc(T(' segments', ' 个节段'));
+    }
     var html = '<details class="pvdb-ec-prot" open><summary><b>' +
       esc(T('Reference proteins', '参考蛋白')) + '</b>' +
       '<span class="pvdb-ec-prot-n">' + total + '</span>' +
-      '<span class="pvdb-ec-prot-sub">' + groups.length +
-      esc(T(' genomes', ' 个基因组')) + '</span>' +
+      (sub ? '<span class="pvdb-ec-prot-sub">' + sub + '</span>' : '') +
       '<a class="pvdb-ec-prot-all" href="' + search + '" target="_blank" rel="noopener">' +
       esc(T('Protein page ↗', '蛋白页 ↗')) + '</a></summary>' +
       '<div class="pvdb-ec-prot-body">';
     groups.forEach(function (grp) {
       html += '<div class="pvdb-ec-prot-group">' +
-        '<div class="pvdb-ec-prot-gh"><a href="' + esc(PROTEIN_PAGE + 'reference/genome/' +
+        '<div class="pvdb-ec-prot-gh">' +
+        (grp.seg ? '<span class="pvdb-ec-prot-seg">' + esc(grp.seg) + '</span>' : '') +
+        '<a href="' + esc(PROTEIN_PAGE + 'reference/genome/' +
           encodeURIComponent(grp.acc)) + '" target="_blank" rel="noopener">' +
-        esc(grp.acc) + '</a><span>' + grp.rows.length +
+        esc(grp.acc) + '</a><span class="pvdb-ec-prot-gn">' + grp.rows.length +
         esc(T(' proteins', ' 个蛋白')) + '</span></div>' +
         '<ul class="pvdb-ec-prot-list">';
       grp.rows.forEach(function (r) {
@@ -212,13 +229,26 @@
   function hydrateProteins(name) {
     var slot = document.getElementById('pvdb-ec-prot');
     if (!slot) return;
-    var accs = (currentOpts && currentOpts.accessions) || [];
-    accs = accs.filter(function (a, i) { return a && accs.indexOf(a) === i; });
-    if (!accs.length) return;
+    var genomes = (currentOpts && currentOpts.genomes) || [];
+    if (!genomes.length) {
+      genomes = ((currentOpts && currentOpts.accessions) || []).map(function (acc) {
+        return { acc: acc, seg: '' };
+      });
+    }
+    var seen = Object.create(null);
+    genomes = genomes.filter(function (g) {
+      var acc = String((g && g.acc) || '').trim();
+      if (!acc || seen[acc]) return false;
+      seen[acc] = 1;
+      return true;
+    });
+    if (!genomes.length) return;
     slot.innerHTML = '<div class="pvdb-ec-loading">' +
       esc(T('Loading reference proteins…', '正在加载参考蛋白…')) + '</div>';
-    Promise.all(accs.map(function (acc) {
-      return proteinGenome(acc).then(function (g) { return { acc: acc, g: g }; });
+    Promise.all(genomes.map(function (item) {
+      return proteinGenome(item.acc).then(function (g) {
+        return { acc: item.acc, seg: item.seg || '', g: g };
+      });
     })).then(function (items) {
       if (current !== name) return;
       slot.innerHTML = proteinSectionHtml(items, name);

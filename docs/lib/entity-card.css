@@ -91,7 +91,11 @@ details.pvdb-ec-prot[open] > summary::before { transform: rotate(90deg); }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.pvdb-ec-prot-sub { color: #8a9aa8; font-size: 11px; }
+.pvdb-ec-prot-sub {
+  color: #8a9aa8;
+  font-size: 11px;
+  white-space: nowrap;
+}
 .pvdb-ec-prot-all {
   margin-left: auto;
   font-size: 11px;
@@ -112,7 +116,7 @@ details.pvdb-ec-prot[open] > summary::before { transform: rotate(90deg); }
 .pvdb-ec-prot-gh {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
   margin-bottom: 4px;
 }
 .pvdb-ec-prot-gh a {
@@ -123,6 +127,18 @@ details.pvdb-ec-prot[open] > summary::before { transform: rotate(90deg); }
 }
 .pvdb-ec-prot-gh a:hover { text-decoration: underline; }
 .pvdb-ec-prot-gh span { font-size: 10.5px; color: #8a9aa8; }
+.pvdb-ec-prot-seg {
+  background: #eef4f0;
+  border: 1px solid #d8e7dd;
+  color: #2c6e49;
+  border-radius: 7px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.pvdb-ec-prot-gn { margin-left: auto; }
 .pvdb-ec-prot-list { list-style: none; margin: 0; padding: 0; }
 .pvdb-ec-prot-list li {
   display: flex;

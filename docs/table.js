@@ -404,8 +404,9 @@ function installRefSearch() {
     const cell = trigger.closest('td');
     const link = cell ? cell.querySelector('.pvdb-entity-link') : trigger;
     if (link && link.dataset.entity && window.PVDBEntityCard) {
-      const accs = String(link.dataset.accessions || '').split(',').filter(Boolean);
-      window.PVDBEntityCard.open(link.dataset.entity, { accessions: accs });
+      let genomes = [];
+      try { genomes = JSON.parse(link.dataset.genomes || '[]') || []; } catch (err) { genomes = []; }
+      window.PVDBEntityCard.open(link.dataset.entity, { genomes: genomes });
     }
   });
 }
@@ -641,11 +642,16 @@ function segmentChips(members, idx) {
   return html;
 }
 
-function viewAccessions(view) {
-  const out = [];
+function viewGenomes(view) {
+  const out = [], seen = Object.create(null);
   view.members.forEach(function (row) {
     const acc = String(row[refFieldIdx.accession] || '').trim();
-    if (acc && out.indexOf(acc) === -1) out.push(acc);
+    if (!acc || seen[acc]) return;
+    seen[acc] = 1;
+    out.push({ acc: acc, seg: String(segLabel(row) || '').trim() });
+  });
+  out.sort(function (a, b) {
+    return segCompare(a.seg, b.seg) || segCompare(a.acc, b.acc);
   });
   return out;
 }
@@ -653,7 +659,7 @@ function viewAccessions(view) {
 function speciesCellHtml(view) {
   const best = view.species || '';
   return '<span class="pvdb-grp-species"><a href="#" class="pvdb-entity-link" data-entity="' +
-    escapeAttr(best) + '" data-accessions="' + escapeAttr(viewAccessions(view).join(',')) +
+    escapeAttr(best) + '" data-genomes="' + escapeAttr(JSON.stringify(viewGenomes(view))) +
     '">' + escapeHtml(best) + '</a><span class="pvdb-entity-i" title="' +
     escapeAttr(T('Open entity card', '打开实体卡片')) + '">&#9432;</span>' +
     '<span class="pvdb-grp-badge">' + view.members.length +
@@ -725,8 +731,10 @@ function buildDataRows() {
         if (idx === refFieldIdx.speciesIdx) {
           const best = rowSpecies(row);
           return '<a href="#" class="pvdb-entity-link" data-entity="' + escapeAttr(best) +
-            '" data-accessions="' + escapeAttr(String(row[refFieldIdx.accession] || '')) +
-            '">' + escapeHtml(value) + '</a><span class="pvdb-entity-i" title="' +
+            '" data-genomes="' + escapeAttr(JSON.stringify([{
+              acc: String(row[refFieldIdx.accession] || '').trim(),
+              seg: String(segLabel(row) || '').trim()
+            }])) + '">' + escapeHtml(value) + '</a><span class="pvdb-entity-i" title="' +
             escapeAttr(T('Open entity card', '打开实体卡片')) + '">&#9432;</span>';
         }
         if (idx === refFieldIdx.accession) {
@@ -757,9 +765,27 @@ function segmentDetailHtml(view) {
   const cols = DETAIL_FIELDS.filter(function (f) {
     return f === 'Proteins' || currentFields.indexOf(f) !== -1;
   });
+  // Segmented detail header leads with the segment count, then the labels.
+  // Records can outnumber segments when a segment has several isolates.
+  const segNames = [];
+  members.forEach(function (row) {
+    const s = String(segLabel(row) || '').trim();
+    if (s && segNames.indexOf(s) === -1) segNames.push(s);
+  });
+  segNames.sort(segCompare);
+  let segText = '';
+  if (segNames.length) {
+    segText = segNames.length + T(' segments', ' 个节段') +
+      ' (' + segNames.join(' / ') + ')';
+    if (members.length !== segNames.length) {
+      segText += ' · ' + members.length + T(' records', ' 条记录');
+    }
+  } else {
+    segText = members.length + T(' segment records', ' 条节段记录');
+  }
   let html = '<div class="pvdb-seg-detail"><div class="pvdb-seg-detail-head">' +
     escapeHtml(view.species) + '<span class="pvdb-seg-detail-n">' +
-    members.length + escapeHtml(T(' segment records', ' 条节段记录')) + '</span>' +
+    escapeHtml(segText) + '</span>' +
     (members.length > 1 ? '<button type="button" class="pvdb-seg-collapse" data-collapse="' +
       escapeAttr(view.key) + '">' + escapeHtml(T('Collapse', '收起')) + '</button>' : '') +
     '</div>';
