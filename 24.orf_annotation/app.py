@@ -59,7 +59,7 @@ import time
 import traceback
 import zipfile
 from collections import Counter, OrderedDict, defaultdict
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from flask import (Flask, abort, jsonify, redirect, render_template, request,
                    send_file, url_for)
@@ -624,6 +624,64 @@ def load_reference_meta():
             return json.load(fh)
     except Exception:
         return {}
+
+
+STRUCTURE_LINKS = os.path.join(STATIC_DATA, "structure_links.json")
+STRUCTURE_VIEWER = "/structures3d/rvpsd.html"
+_STRUCT_INDEX = {"data": None}
+
+
+def load_structure_index():
+    """Protein accession / species -> RVPSD 3D viewer deep link.
+
+    Built by scripts/build_structure_links.py from the best-per-protein
+    RVPSD library. Loaded once per worker; missing file is not an error.
+    """
+    if _STRUCT_INDEX["data"] is not None:
+        return _STRUCT_INDEX["data"]
+    data = {}
+    if os.path.isfile(STRUCTURE_LINKS):
+        try:
+            with open(STRUCTURE_LINKS, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except Exception:
+            data = {}
+    _STRUCT_INDEX["data"] = data
+    return data
+
+
+def _struct_norm(value):
+    text = re.sub(r"[^a-z0-9]+", " ", str(value or "").lower())
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def structure_link(row):
+    """Exact protein model when available, species viewer as fallback."""
+    idx = load_structure_index()
+    if not idx:
+        return None
+    pid = (row.get("protein_id") or "").strip()
+    by_acc = idx.get("acc") or {}
+    if pid and pid in by_acc:
+        species = by_acc[pid]
+        return {
+            "href": "%s?species=%s&acc=%s" % (
+                STRUCTURE_VIEWER, quote(species), quote(pid)),
+            "label": "3D",
+            "exact": True,
+            "species": species,
+        }
+    key = _struct_norm(row.get("species"))
+    species = (idx.get("sp") or {}).get(key)
+    if species:
+        return {
+            "href": "%s?species=%s" % (STRUCTURE_VIEWER, quote(species)),
+            "label": "物种 3D",
+            "exact": False,
+            "species": species,
+            "n": (idx.get("spn") or {}).get(key),
+        }
+    return None
 
 
 def load_dark_matter():
@@ -1462,8 +1520,8 @@ REF_PROTEIN_MOUNT = "/reference/protein"
 def _is_reference_protein_mount():
     """本请求是否来自 /reference/protein/ 这一挂载点。
 
-    该挂载下 / 渲染「参考蛋白 + 同源簇」合并页，/reference 与
-    /reference/cluster 两个旧子页 301 回合并页（不再作为独立页面存在）。
+    该挂载下 / 渲染参考蛋白浏览页，/reference、/reference/cluster
+    等旧子页 301 回该页（不再作为独立页面存在）。
     """
     return _prefix().rstrip("/") == REF_PROTEIN_MOUNT
 
@@ -1883,43 +1941,15 @@ def orf_page(orf_id):
 # ── reference filters (PhageScope-style browse) ─────────────────────────────
 REF_PER_PAGE = 50
 REF_FILTERS = ("q", "family", "genus", "cls", "tier", "conf",
-               "fix", "seg", "cfl", "len_min", "len_max", "scope")
-
-#: 42 科基线（去掉 2 个类病毒科——它们不编码蛋白）
-BASELINE_FAMILIES = set()
-
-
-def _load_baseline():
-    """从 docs/phylo/data/plant_taxa.tsv 读 42 科基线。"""
-    if BASELINE_FAMILIES:
-        return BASELINE_FAMILIES
-    path = os.path.join(ROOT, "docs", "phylo", "data", "plant_taxa.tsv")
-    try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            for row in csv.DictReader(fh, delimiter="\t"):
-                fam = (row.get("family") or "").strip()
-                if fam and fam not in ("Avsunviroidae", "Pospiviroidae"):
-                    BASELINE_FAMILIES.add(fam)
-    except OSError:
-        pass
-    return BASELINE_FAMILIES
-
+               "fix", "seg", "cfl", "len_min", "len_max")
 
 def _ref_filter_args():
     return {k: (request.args.get(k) or "").strip() for k in REF_FILTERS}
 
 
 def _ref_filter_rows(rows, f):
-    """应用筛选，返回过滤后的行列表。"""
+    """应用筛选，返回过滤后的行列表（全库口径：基线内外一并收录，不按 42 科过滤）。"""
     out = rows
-    # scope: 'base' = 仅 42 科基线内（默认）；'out' = 仅基线外；'all' = 全部
-    scope = (f.get("scope") or "base").strip()
-    if scope != "all":
-        base = _load_baseline()
-        if scope == "base":
-            out = [r for r in out if (r.get("family") or "") in base]
-        elif scope == "out":
-            out = [r for r in out if (r.get("family") or "") not in base]
     q = (f.get("q") or "").lower()
     if q:
         out = [r for r in out
@@ -1997,68 +2027,32 @@ def _reference_browse_context():
     pages = max(1, (len(matched) + per - 1) // per)
     page = min(page, pages)
     meta = load_reference_meta()
+    page_rows = []
+    for row in matched[(page - 1) * per: page * per]:
+        item = dict(row)
+        item["struct"] = structure_link(row)
+        page_rows.append(item)
     ctx.update(
         available=True, meta=meta, families=meta.get("families") or [],
         facets=_ref_facets(all_rows), flt=flt, page=page, pages=pages,
         total=len(matched), per_page=per,
-        rows=matched[(page - 1) * per: page * per],
+        rows=page_rows,
         n_fix=sum(1 for r in all_rows if r.get("corrected_start")),
         n_seg=sum(1 for r in all_rows if ";" in (r.get("segments") or "")),
         dark=load_dark_matter(), qs=_ref_qs(flt))
     return ctx
 
 
-def _cluster_browse_context(q, page):
-    """同源簇表的渲染上下文（独立页 /orfann/reference/cluster 与合并页共用）。
-
-    合并页用 cq / cpage 传参，独立页仍用 q / page。
-    """
-    ctx = dict(cluster_available=False, clusters=[], ctotal=0,
-               cpage=1, cpages=1)
-    path = os.path.join(STATIC_DATA, "reference_clusters.tsv")
-    if not os.path.isfile(path):
-        return ctx
-    _, rows = read_tsv_rows(path)
-    q = (q or "").strip().lower()
-    if q:
-        rows = [r for r in rows
-                if q in (r.get("consensus_function") or "").lower()
-                or q in (r.get("families") or "").lower()
-                or q in (r.get("cluster_id") or "").lower()]
-    try:
-        page = max(1, int(page or 1))
-    except (TypeError, ValueError):
-        page = 1
-    per = 50
-    pages = max(1, (len(rows) + per - 1) // per)
-    page = min(page, pages)
-    ctx.update(cluster_available=True, ctotal=len(rows), cpage=page,
-               cpages=pages, clusters=rows[(page - 1) * per: page * per])
-    return ctx
-
-
 def _reference_protein_page():
-    """/reference/protein/ 合并页：参考蛋白 + 同源簇两段内容同页渲染。
+    """/reference/protein/ 页面：参考蛋白全库浏览。
 
-    筛选、分页、聚类搜索都提交回当前 URL；不再链接到独立子页。
-    聚类用 cq / cpage，避免与蛋白表的 q / page 参数冲突。
+    筛选、分页都提交回当前 URL，不再链接到其它子页。
     """
     ctx = _reference_browse_context()
-    cq = (request.args.get("cq") or "").strip()
-    cctx = _cluster_browse_context(cq, request.args.get("cpage"))
     base = _prefix() + url_for("index")
-    qs = ctx["qs"]
-    if cq:
-        qs = (qs + "&" if qs else "") + urlencode({"cq": cq})
-    rctx = dict(ctx)
-    rctx.update(
-        qs=qs, cq=cq,
-        ref_form_url=base + "#proteins", ref_page_url=base,
-        cluster_form_url=base + "#clusters", cluster_page_url=base,
-        cluster_qs=qs, cluster_q_name="cq", cluster_page_name="cpage",
-        cluster_q_value=cq)
+    ctx.update(ref_form_url=base + "#proteins", ref_page_url=base)
     return render_template("reference_protein.html", active="reference",
-                           ref_merged=True, **rctx, **cctx)
+                           ref_merged=True, **ctx)
 
 
 @app.route("/reference")
@@ -2075,7 +2069,7 @@ def reference_page():
 
 def _ref_qs(flt, drop=()):
     """把当前筛选拼成 query string（去掉空值 / 指定键）。"""
-    from urllib.parse import urlencode
+    from urllib.parse import quote, urlencode
     d = {k: v for k, v in flt.items() if v and k not in drop}
     return urlencode(d)
 
@@ -2105,23 +2099,18 @@ def reference_export():
 
 @app.route("/reference/cluster")
 def reference_cluster_page():
-    """蛋白聚类浏览（同源簇）。"""
+    """蛋白聚类页已下线（2026-11-24）：旧链接 301 到参考蛋白页。
+
+    聚类表 reference_clusters.tsv 仍保留在 static_data/，
+    供注释流水线做 E1 同源簇传播，只是不再单独上页。
+    """
+    q = (request.args.get("q") or request.args.get("cq") or "").strip()
     if _is_reference_protein_mount():
-        # 合并页之后不再有独立 Clusters 页：q/page 换成 cq/cpage 301 到 #clusters。
-        q = (request.args.get("q") or "").strip()
-        page = (request.args.get("page") or "").strip()
-        d = {}
-        if q:
-            d["cq"] = q
-        if page:
-            d["cpage"] = page
-        url = _prefix() + url_for("index") + ("?" + urlencode(d) if d else "")
-        return redirect(url + "#clusters", code=301)
-    q = (request.args.get("q") or "").strip()
-    return render_template(
-        "reference_cluster.html", active="cluster",
-        cluster_q_value=q, cluster_q_name="q", cluster_qs=_ref_qs({"q": q}),
-        **_cluster_browse_context(q, request.args.get("page")))
+        target = _prefix() + url_for("index")
+    else:
+        target = _prefix() + url_for("reference_page")
+    return redirect(target + ("?" + urlencode({"q": q}) if q else ""),
+                    code=301)
 
 
 @app.route("/reference/genome/<path:key>")
@@ -2685,7 +2674,7 @@ def _genome_view(gset, genome):
                 and gbdraw_available()) else ""
     except Exception:
         gb_url = ""
-    dl_base = ("/job/%s/download" % gset.key)         if getattr(gset, "origin", "") == "job" else ""
+    dl_base = ((_prefix() + "/job/%s/download") % gset.key)         if getattr(gset, "origin", "") == "job" else ""
     return {
         "gb_url": gb_url,
         "dl_base": dl_base,
@@ -2717,6 +2706,11 @@ def _orf_view(row, genome):
             sig, name = d, d
         segs.append({"sig": sig.strip(), "name": name.strip()})
     links = external_links(row)
+    struct = structure_link(row)
+    if struct:
+        links.append({
+            "label": "3D structure (RVPSD / AlphaFold2)",
+            "href": struct["href"]})
     return {
         "row": row,
         "genome_id": genome.get("id"),
@@ -2911,7 +2905,156 @@ def _genbank_cds_rows(records_by_id, text, table_id):
     return rows
 
 
-def run_job(fasta_text, fmt, table_id=11, min_aa=100, starts="ATG", mode="fast",
+_REFINE_REF = None
+_REFINE_DB = None
+_REFINE_DB_STATE = {"tried": False}
+
+
+def _env_flag(name, default=True):
+    v = (os.environ.get(name) or "").strip().lower()
+    if not v:
+        return default
+    return v not in ("0", "false", "no", "off")
+
+
+def _diamond_bin():
+    import shutil
+    p = (os.environ.get("ORFANN_DIAMOND") or "").strip()
+    if p:
+        return p
+    for cand in ("diamond", "diamond.exe"):
+        q = shutil.which(cand)
+        if q:
+            return q
+    return ""
+
+
+def _refine_assets():
+    """精修用的参考蛋白与 DIAMOND 库；库不存在时尝试现场建（一次）。
+
+    env：
+      ORFANN_REFINE_REF 参考蛋白 FASTA（默认 static_data/orfann_lite_ref.faa）
+      ORFANN_REFINE_DB  DIAMOND 库（默认与 REF 同名 .dmnd）
+    两者必须来自同一份参考集，否则纠正用的模板和检索用的库不一致。
+    """
+    global _REFINE_REF, _REFINE_DB
+    import subprocess
+    src = (os.environ.get("ORFANN_REFINE_REF") or "").strip() or \
+        os.path.join(STATIC_DATA, "orfann_lite_ref.faa")
+    if _REFINE_REF is None or _REFINE_REF[0] != src:
+        ref = {}
+        if os.path.exists(src):
+            for name, _desc, seq in orf_finder.read_fasta(src):
+                ref[name] = seq
+        _REFINE_REF = (src, ref)
+    refseq = _REFINE_REF[1]
+    if _REFINE_DB is None and not _REFINE_DB_STATE["tried"]:
+        _REFINE_DB_STATE["tried"] = True
+        db = (os.environ.get("ORFANN_REFINE_DB") or "").strip()
+        if not db:
+            db = os.path.splitext(src)[0] + ".dmnd"
+        binp = _diamond_bin()
+        if binp and not os.path.exists(db + ".dmnd") and not os.path.exists(db):
+            if os.path.exists(src):
+                try:
+                    subprocess.run([binp, "makedb", "--in", src, "--db", db,
+                                    "--quiet"], check=True,
+                                   stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
+                except Exception:
+                    db = ""
+        _REFINE_DB = db if (db and (os.path.exists(db) or os.path.exists(db + ".dmnd"))) else ""
+    return refseq, _REFINE_DB
+
+
+def _predict_orfs(name, seq, table_id, start_set, min_aa, job_dir):
+    """ORF 预测：pyrodigal-rv（默认）+ 可选 orf_refine 精修。
+
+    env 开关：
+      ORFANN_ORF_ENGINE=rv|orfipy   默认 rv（导入失败自动退回 orfipy）
+      ORFANN_REFINE=0               关闭精修（默认开启）
+      ORFANN_REFINE_DB=/path/x.dmnd 参考库位置（默认 static_data/orfann_lite_ref.dmnd）
+      ORFANN_DIAMOND=/path/diamond  指定 DIAMOND 可执行文件
+    """
+    engine = (os.environ.get("ORFANN_ORF_ENGINE") or "").strip().lower()
+    if not engine:
+        try:
+            import pyrodigal_rv  # noqa: F401
+            engine = "rv"
+        except Exception:
+            engine = "orfipy"
+    if engine == "rv":
+        try:
+            orfs = orf_finder.predict_rv(name, seq, table_id, min_aa)
+        except Exception:
+            orfs = orf_finder.predict(name, seq, table_id, start_set, min_aa)
+            engine = "orfipy"
+    else:
+        orfs = orf_finder.predict(name, seq, table_id, start_set, min_aa)
+    if not orfs:
+        return orfs, engine, {}
+
+    if not _env_flag("ORFANN_REFINE", True):
+        return orfs, engine, {}
+
+    try:
+        from orf_refine import refine, RefineConfig, _run_diamond
+        refseq, dmnd = _refine_assets()
+        if not refseq:
+            return orfs, engine, {}
+        cfg = RefineConfig(
+            refseq=refseq, dmnd=dmnd or None, diamond_bin=_diamond_bin() or "diamond",
+            threads=int(os.environ.get("ORFANN_THREADS") or 4), min_aa=min_aa,
+            workdir=os.path.join(job_dir, "refine_%s" % name.replace("/", "_")),
+            log=lambda m: None)
+        base = [{"orf_id": o["orf_id"], "genome": name, "strand": o["strand"],
+                 "start": int(o["start"]), "end": int(o["end"]),
+                 "length": int(o["aa_len"])} for o in orfs]
+        hits = {}
+        if cfg.dmnd:
+            faa = os.path.join(cfg.workdir, "base.faa")
+            with open(faa, "w", encoding="utf-8") as fh:
+                for o in orfs:
+                    fh.write(">%s\n%s\n" % (o["orf_id"], o["protein"]))
+            hits = _run_diamond(cfg, faa, os.path.join(cfg.workdir, "base.tsv"))
+        base, _hits, stats = refine({name: seq}, base, hits, cfg)
+        by_id = {o["orf_id"]: o for o in orfs}
+        merged = []
+        for o in base:
+            old = by_id.get(o["orf_id"])
+            if old is not None:
+                rec = dict(old)
+                rec["start"], rec["end"] = o["start"], o["end"]
+                rec["nt_len"] = o["end"] - o["start"] + 1
+                rec["aa_len"] = rec["nt_len"] // 3
+                rec["protein"] = orf_finder.translate(
+                    seq[o["start"] - 1:o["end"]] if o["strand"] == "+"
+                    else orf_finder.revcomp(seq[o["start"] - 1:o["end"]]),
+                    orf_finder.TABLES[table_id])
+                merged.append(rec)
+            else:
+                nt = o["end"] - o["start"] + 1
+                sub = seq[o["start"] - 1:o["end"]]
+                if o["strand"] == "-":
+                    sub = orf_finder.revcomp(sub)
+                L = len(seq)
+                frame = ((o["start"] - 1) % 3 + 1) if o["strand"] == "+" \
+                    else ((L - o["end"]) % 3 + 1)
+                merged.append({
+                    "orf_id": o["orf_id"], "genome": name, "strand": o["strand"],
+                    "frame": frame, "start": o["start"], "end": o["end"],
+                    "nt_len": nt, "aa_len": nt // 3,
+                    "start_codon": (sub[:3] if o["strand"] == "+" else sub[-3:]).upper(),
+                    "stop_codon": (sub[-3:] if o["strand"] == "+" else sub[:3]).upper(),
+                    "complete": 1,
+                    "protein": orf_finder.translate(sub, orf_finder.TABLES[table_id]),
+                })
+        return merged, engine, stats
+    except Exception:
+        return orfs, engine, {}
+
+
+def run_job(fasta_text, fmt, table_id=1, min_aa=30, starts="ATG,GTG,TTG", mode="fast",
             title=None, origin="upload", family="", layers=None,
             segments=True):
     """Predict ORFs and annotate against PVDB, then persist a job.
@@ -2959,8 +3102,12 @@ def run_job(fasta_text, fmt, table_id=11, min_aa=100, starts="ATG", mode="fast",
         start_set = set(s.strip().upper() for s in (starts or "ATG").split(",")
                         if s.strip()) or {"ATG"}
         rows = []
+        engine_used = "orfipy"
+        refine_stats = {}
         for name, _desc, seq in records:
-            for o in orf_finder.predict(name, seq, table_id, start_set, min_aa):
+            _orfs, engine_used, refine_stats = _predict_orfs(
+                name, seq, table_id, start_set, min_aa, job_dir)
+            for o in _orfs:
                 rows.append({
                     "orf_id": o["orf_id"], "genome": o["genome"],
                     "strand": o["strand"], "start": str(o["start"]),
@@ -2978,11 +3125,15 @@ def run_job(fasta_text, fmt, table_id=11, min_aa=100, starts="ATG", mode="fast",
                 })
                 proteins[o["orf_id"]] = o["protein"]
         t_pred = time.time() - t0
-        notes.append("ORF prediction: orf_finder, translation table %d, starts %s, "
-                     "min %d aa, both strands, every qualifying start reported."
-                     % (table_id, ",".join(sorted(start_set)), min_aa))
-        notes.append("Prediction ran offline in %.1f s (stdlib, no external tool)."
-                     % t_pred)
+        notes.append("ORF prediction: %s, translation table %d, starts %s, "
+                     "min %d aa, both strands."
+                     % ("pyrodigal-rv" if engine_used == "rv" else "orf_finder",
+                        table_id, ",".join(sorted(start_set)), min_aa))
+        if refine_stats:
+            notes.append("orf_refine: %d ORFs added, %d start codons corrected."
+                         % (refine_stats.get("added", 0),
+                            refine_stats.get("corrected", 0)))
+        notes.append("Prediction ran offline in %.1f s." % t_pred)
         annotation_stats = {"mode": "lite", "n_annotated": 0}
         # 统一 PVDB 注释（mode 参数仅兼容旧表单）；失败回落 lite。
         plant_ok = False
@@ -3205,17 +3356,18 @@ def _read_submission():
 
 def _form_options():
     try:
-        table_id = int(request.form.get("table") or request.args.get("table") or 11)
+        table_id = int(request.form.get("table") or request.args.get("table") or 1)
     except ValueError:
-        table_id = 11
+        table_id = 1
     if table_id not in orf_finder.TABLES:
-        table_id = 11
+        table_id = 1
     try:
-        min_aa = int(request.form.get("min_aa") or request.args.get("min_aa") or 100)
+        min_aa = int(request.form.get("min_aa") or request.args.get("min_aa") or 30)
     except ValueError:
-        min_aa = 100
+        min_aa = 30
     min_aa = max(20, min(1000, min_aa))
-    starts = (request.form.get("starts") or request.args.get("starts") or "ATG").strip()
+    starts = (request.form.get("starts") or request.args.get("starts")
+              or "ATG,GTG,TTG").strip()
     starts = ",".join(s.strip().upper() for s in starts.split(",") if s.strip())
     mode = (request.form.get("mode") or request.args.get("mode") or "").strip()
     if mode not in ("fast", "full", "plant"):
@@ -3240,6 +3392,7 @@ def _form_options():
 
 @app.route("/submit", methods=["POST"])
 def submit():
+    wants_json = _wants_json()
     text, filename, _is_upload = _read_submission()
     (table_id, min_aa, starts, mode, family,
      layers, segments) = _form_options()
@@ -3261,12 +3414,22 @@ def submit():
     except Exception as exc:  # pragma: no cover - defensive
         traceback.print_exc()
         return _submit_error("Pipeline error: %s" % exc, 500)
+    if wants_json:
+        # 同页提交：前端拿到地址后把 /genome/<job> 正文注入当前页。
+        return jsonify({"ok": True, "job": meta["job"],
+                        "url": u("genome_page", key=meta["job"]),
+                        "title": meta.get("title", ""),
+                        "genomes": len(meta.get("genomes") or []),
+                        "n_orfs": meta.get("n_orfs", 0),
+                        "n_gene_calls": meta.get("n_gene_calls", 0),
+                        "elapsed_s": meta.get("elapsed_s", 0),
+                        "annotation": meta.get("annotation", {})})
     return redirect(u("genome_page", key=meta["job"]), code=303)
 
 
 def _submit_error(message, code):
-    if request.is_json or request.args.get("format") == "json":
-        return jsonify({"error": message}), code
+    if _wants_json():
+        return jsonify({"ok": False, "error": message}), code
     demo = load_demo_set()
     return render_template("index.html", active="index", demo=demo,
                            jobs=[], n_jobs=len(_job_dirs()),
@@ -3483,9 +3646,9 @@ def api_lite_ref():
 def api_submit():
     text, filename, _ = _read_submission()
     payload = request.get_json(silent=True) or {}
-    table_id = payload.get("table", 11)
-    min_aa = payload.get("min_aa", 100)
-    starts = payload.get("starts", "ATG")
+    table_id = int(payload.get("table", 1) or 1)
+    min_aa = int(payload.get("min_aa", 30) or 30)
+    starts = payload.get("starts", "ATG,GTG,TTG") or "ATG,GTG,TTG"
     mode = str(payload.get("mode", "") or "")
     if mode not in ("fast", "full", "plant"):
         mode = ""
@@ -3556,6 +3719,31 @@ def _confirmed():
         payload = request.get_json(silent=True) or {}
         value = payload.get("confirm", value)
     return str(value).strip().lower() in ("1", "yes", "true", "on")
+
+
+def _admin_guard():
+    """Gate the curation write API behind a shared admin token.
+
+    2026-11-23 review fix: promote/reject/collect were callable by anyone
+    (the confirm=yes check is attacker-controlled in the same request), so a
+    third-party page could forge a POST that writes fabricated sequences into
+    the curated submissions_promoted.tsv/.faa that feeds the database.
+    Set ORFANN_ADMIN_TOKEN (e.g. in the systemd unit or nginx env) to enable;
+    when unset the endpoints fail closed with 503.
+    """
+    expected = (os.environ.get("ORFANN_ADMIN_TOKEN") or "").strip()
+    if not expected:
+        return 503, "curation write API disabled: ORFANN_ADMIN_TOKEN is not set"
+    given = (request.headers.get("X-Admin-Token") or "").strip()
+    if not given and request.is_json:
+        payload = request.get_json(silent=True) or {}
+        if isinstance(payload, dict):
+            given = (payload.get("admin_token") or "").strip()
+    if not given:
+        given = (request.form.get("admin_token") or "").strip()
+    if not given or not secrets.compare_digest(given, expected):
+        return 403, "admin token missing or wrong"
+    return None
 
 
 def _ids_from_request():
@@ -3631,6 +3819,9 @@ def api_submissions():
 
 @app.route("/api/job/<path:job_id>/collect", methods=["POST"])
 def api_job_collect(job_id):
+    denied = _admin_guard()
+    if denied:
+        return jsonify({"error": denied[1]}), denied[0]
     try:
         ing = _ingest()
     except Exception as exc:
@@ -3664,6 +3855,9 @@ def api_job_collect(job_id):
 
 @app.route("/api/submissions/<path:sid>/promote", methods=["POST"])
 def api_submission_promote(sid):
+    denied = _admin_guard()
+    if denied:
+        return jsonify({"error": denied[1]}), denied[0]
     ing = _ingest()
     if not _confirmed():
         return jsonify({"error": "promotion must be confirmed (confirm=yes)"}), 400
@@ -3682,6 +3876,9 @@ def api_submission_promote(sid):
 
 @app.route("/api/submissions/<path:sid>/reject", methods=["POST"])
 def api_submission_reject(sid):
+    denied = _admin_guard()
+    if denied:
+        return jsonify({"error": denied[1]}), denied[0]
     ing = _ingest()
     if not _confirmed():
         return jsonify({"error": "rejection must be confirmed (confirm=yes)"}), 400
@@ -3696,6 +3893,9 @@ def api_submission_reject(sid):
 
 @app.route("/api/submissions/promote", methods=["POST"])
 def api_submissions_promote_bulk():
+    denied = _admin_guard()
+    if denied:
+        return jsonify({"error": denied[1]}), denied[0]
     ing = _ingest()
     if not _confirmed():
         return jsonify({"error": "promotion must be confirmed (confirm=yes)"}), 400
@@ -3713,6 +3913,9 @@ def api_submissions_promote_bulk():
 
 @app.route("/api/submissions/reject", methods=["POST"])
 def api_submissions_reject_bulk():
+    denied = _admin_guard()
+    if denied:
+        return jsonify({"error": denied[1]}), denied[0]
     ing = _ingest()
     if not _confirmed():
         return jsonify({"error": "rejection must be confirmed (confirm=yes)"}), 400
