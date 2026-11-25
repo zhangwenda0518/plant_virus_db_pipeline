@@ -70,6 +70,13 @@ docs/data/taxa/
 ## 注意
 
 - ICTV 文本是**结构化摘录**，不是逐字全文；完整内容请点页面中的 “ICTV 原文”。
-- 不镜像 ICTV 图片；ViralZone 图片来自已经镜像的 `/data/viralzone/images/`。
+- ICTV 图：图注为 ICTV/CC BY 的图镜像为无损 WebP（`docs/data/taxa/ictv_images/`）；
+  图注写明 “reproduced with permission” 的第三方图**不镜像**，只保留图注与外链。
+- 图查看器：ViralZone SVG 会内联后缩放（真正的矢量放大），ICTV WebP/PNG 用 CSS
+  transform 缩放；支持滚轮、拖动、双击复位和 +/− 按钮。
+- ICTV 图：**254 张已镜像**为 WebP（`docs/data/taxa/ictv_images/`）；
+  图注写明 “reproduced with permission” 的第三方图不镜像（页面保留图注 + 外链）。
+- 不镜像 ICTV 图中的第三方版权素材；ViralZone 图片来自已经镜像的
+  `/data/viralzone/images/`。
 - DPV 描述版权归原作者/出版方，站点只统计条数并提供 RAG 检索，不转载正文。
 - 本地统计是“本地记录数”，缺失表示未策展，不代表自然界不存在。

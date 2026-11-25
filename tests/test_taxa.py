@@ -142,6 +142,29 @@ def test_by_name_index(index: dict) -> None:
         assert (TAXA / item["rank"] / (item["slug"] + ".json")).exists()
 
 
+def test_ictv_figures(index: dict) -> None:
+    mirrored = 0
+    permission = 0
+    for item in index["taxa"]:
+        if not item["ictv"]:
+            continue
+        record = json.loads((TAXA / item["rank"] / (item["slug"] + ".json"))
+                            .read_text(encoding="utf-8"))
+        for fig in (record.get("ictv") or {}).get("figures") or []:
+            assert fig["caption"]
+            assert fig["url"].startswith("https://ictv.global/")
+            if fig.get("mirror"):
+                assert fig.get("local"), fig["url"]
+                path = TAXA / fig["local"]
+                assert path.exists() and path.stat().st_size > 0, path
+                mirrored += 1
+            else:
+                assert not fig.get("local")
+                permission += 1
+    assert mirrored >= 150
+    assert permission >= 1
+
+
 def test_viewer_page_uses_taxa_data() -> None:
     html = PAGE_PATH.read_text(encoding="utf-8")
     assert "../data/taxa/index.json" in html
@@ -149,3 +172,5 @@ def test_viewer_page_uses_taxa_data() -> None:
     assert "ICTV" in html and "CC BY 4.0" in html
     assert "/lib/site-nav.js" in html
     assert "#family/" in html and "#genus/" in html
+    assert "initZoom" in html and "zstage" in html
+    assert "ictv-figs" in html

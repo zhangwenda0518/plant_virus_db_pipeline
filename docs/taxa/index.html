@@ -177,6 +177,32 @@
     padding: 8px 12px; color: var(--muted); font-size: 12.5px;
     border-radius: 0 7px 7px 0; margin: 8px 0;
   }
+  .zoom { position: relative; background: #fff; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+  .zstage { height: 320px; overflow: hidden; cursor: grab; touch-action: none; background: #fff; }
+  .zstage:active { cursor: grabbing; }
+  .zcanvas { transform-origin: 0 0; will-change: transform; }
+  .zcanvas svg, .zcanvas img { display: block; width: 100%; height: auto; pointer-events: none; user-select: none; }
+  .zctrl { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; z-index: 2; }
+  .zctrl button {
+    width: 27px; height: 27px; border: 1px solid var(--line); border-radius: 6px;
+    background: rgba(255,255,255,.94); cursor: pointer; font-size: 14px;
+    line-height: 1; padding: 0; color: var(--ink);
+  }
+  .zctrl button:hover { background: #eef6fb; }
+  .zhint {
+    position: absolute; left: 8px; bottom: 6px; font-size: 10.5px;
+    color: var(--faint); background: rgba(255,255,255,.86);
+    padding: 1px 5px; border-radius: 4px; pointer-events: none;
+  }
+  .ictv-figs {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px; margin: 10px 0 16px;
+  }
+  .ictv-fig { border: 1px solid var(--line); border-radius: 9px; padding: 8px; background: var(--panel); }
+  .ictv-fig .cap { font-size: 11.5px; color: var(--muted); margin-top: 6px; max-height: 96px; overflow: auto; }
+  .ictv-fig .src { font-size: 10.5px; color: var(--faint); margin-top: 4px; }
+  .ictv-fig .external { font-size: 12px; margin: 22px 6px; text-align: center; }
+  .fig-head { margin: 16px 0 6px; font-size: 13px; color: var(--muted); }
   .empty { color: var(--faint); padding: 30px 10px; text-align: center; }
   footer {
     max-width: 1600px; margin: 0 auto; padding: 0 24px 40px; color: var(--faint);
@@ -305,12 +331,130 @@
         "</summary><div class=\"ictv-md\">" + section.html + "</div></details>";
     }).join("");
   }
+  function zoomable(src, alt) {
+    return '<div class="zoom" data-src="' + esc(src) + '" data-alt="' + esc(alt || "") + '"></div>';
+  }
+  function initZoom(root) {
+    Array.prototype.forEach.call(root.querySelectorAll(".zoom[data-src]"), function (box) {
+      if (box.getAttribute("data-ready")) return;
+      box.setAttribute("data-ready", "1");
+      var src = box.getAttribute("data-src");
+      var alt = box.getAttribute("data-alt") || "";
+      var stage = document.createElement("div");
+      stage.className = "zstage";
+      var canvas = document.createElement("div");
+      canvas.className = "zcanvas";
+      stage.appendChild(canvas);
+      var ctrl = document.createElement("div");
+      ctrl.className = "zctrl";
+      var state = { s: 1, x: 0, y: 0, drag: null };
+      function apply() {
+        canvas.style.transform = "translate(" + state.x + "px," + state.y +
+          "px) scale(" + state.s + ")";
+      }
+      function center() {
+        var el = canvas.firstChild;
+        if (!el) return;
+        var w = el.offsetWidth || stage.clientWidth;
+        var h = el.offsetHeight || stage.clientHeight;
+        var s = Math.min(1, stage.clientWidth / (w || 1),
+                         (stage.clientHeight - 8) / (h || 1));
+        state.s = Math.max(0.35, s);
+        state.x = (stage.clientWidth - w * state.s) / 2;
+        state.y = Math.max(0, (stage.clientHeight - h * state.s) / 2);
+        apply();
+      }
+      function zoomAt(factor, cx, cy) {
+        var ns = Math.max(0.35, Math.min(12, state.s * factor));
+        if (ns === state.s) return;
+        var k = ns / state.s;
+        state.x = cx - (cx - state.x) * k;
+        state.y = cy - (cy - state.y) * k;
+        state.s = ns;
+        apply();
+      }
+      function btn(label, title, fn) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = label; b.title = title;
+        b.addEventListener("click", fn);
+        ctrl.appendChild(b);
+      }
+      btn("+", "放大", function () {
+        zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
+      });
+      btn("−", "缩小", function () {
+        zoomAt(0.8, stage.clientWidth / 2, stage.clientHeight / 2);
+      });
+      btn("⟲", "复位", center);
+      box.appendChild(stage);
+      box.appendChild(ctrl);
+      var hint = document.createElement("div");
+      hint.className = "zhint";
+      hint.textContent = "滚轮缩放 · 拖动平移";
+      box.appendChild(hint);
+      stage.addEventListener("wheel", function (ev) {
+        ev.preventDefault();
+        var rect = stage.getBoundingClientRect();
+        zoomAt(ev.deltaY < 0 ? 1.18 : 0.85,
+               ev.clientX - rect.left, ev.clientY - rect.top);
+      }, { passive: false });
+      stage.addEventListener("pointerdown", function (ev) {
+        state.drag = { x: ev.clientX, y: ev.clientY, tx: state.x, ty: state.y };
+        try { stage.setPointerCapture(ev.pointerId); } catch (e) { /* noop */ }
+      });
+      stage.addEventListener("pointermove", function (ev) {
+        if (!state.drag) return;
+        state.x = state.drag.tx + (ev.clientX - state.drag.x);
+        state.y = state.drag.ty + (ev.clientY - state.drag.y);
+        apply();
+      });
+      function endDrag(ev) {
+        state.drag = null;
+        try { stage.releasePointerCapture(ev.pointerId); } catch (e) { /* noop */ }
+      }
+      stage.addEventListener("pointerup", endDrag);
+      stage.addEventListener("pointercancel", endDrag);
+      stage.addEventListener("dblclick", center);
+      function fallback() {
+        var img = document.createElement("img");
+        img.src = src; img.alt = alt; img.loading = "lazy";
+        img.addEventListener("load", center);
+        canvas.appendChild(img);
+        if (img.complete) center();
+      }
+      if (/\.svg(\?|$)/i.test(src)) {
+        fetch(src).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.text();
+        }).then(function (text) {
+          var doc = new DOMParser().parseFromString(text, "image/svg+xml");
+          if (!doc || doc.querySelector("parsererror") || !doc.documentElement) {
+            throw new Error("bad svg");
+          }
+          Array.prototype.forEach.call(doc.querySelectorAll("script,foreignObject"),
+            function (node) { node.remove(); });
+          Array.prototype.forEach.call(doc.querySelectorAll("*"), function (node) {
+            Array.prototype.slice.call(node.attributes || []).forEach(function (attr) {
+              if (/^on/i.test(attr.name)) node.removeAttribute(attr.name);
+            });
+          });
+          var svg = document.importNode(doc.documentElement, true);
+          svg.style.width = "100%";
+          svg.style.height = "auto";
+          canvas.appendChild(svg);
+          requestAnimationFrame(center);
+        }).catch(fallback);
+      } else {
+        fallback();
+      }
+    });
+  }
   function figBlock(title, images, caption) {
     if (!images) return "";
     var src = images.svg || images.png;
     if (!src) return "";
     return '<div class="fig"><h4>' + esc(title) + "</h4>" +
-      '<img loading="lazy" src="' + esc(IMG_BASE + src) + '" alt="' + esc(title) + '">' +
+      zoomable(IMG_BASE + src, title) +
       '<div class="src">' + esc(caption || "") + "</div></div>";
   }
   function vzPanel(vz) {
@@ -448,6 +592,27 @@
         (ictv.url ? '<a href="' + esc(ictv.url) + '" target="_blank" rel="noopener">ICTV 原文 ↗</a>' : "") +
         "</p>";
       html += ictvSummaryTable(ictv.summary_table);
+      var figs = ictv.figures || [];
+      if (figs.length) {
+        html += '<h4 class="fig-head">ICTV 图（' + figs.length +
+          "）· 滚轮缩放 / 拖动</h4><div class=\"ictv-figs\">" + figs.map(function (fig) {
+            var body;
+            if (fig.local) {
+              body = zoomable("../data/taxa/" + fig.local, (fig.caption || "").slice(0, 80));
+            } else {
+              body = '<div class="external"><a href="' + esc(fig.url) +
+                '" target="_blank" rel="noopener">第三方版权图，未镜像；在 ICTV 查看原图 ↗</a></div>';
+            }
+            var rightsLabel = fig.rights === "permission"
+              ? "第三方图 · 未镜像"
+              : (fig.rights === "cc_by"
+                  ? "ICTV Report · CC BY 4.0（图注标注）"
+                  : "ICTV Report · CC BY 4.0");
+            return '<div class="ictv-fig">' + body + '<div class="cap">' +
+              esc(fig.caption) + '</div><div class="src">' + rightsLabel +
+              (fig.section ? " · " + esc(fig.section) : "") + "</div></div>";
+          }).join("") + "</div>";
+      }
       html += ictvSections(ictv.sections);
     } else {
       html += '<p class="muted">ICTV Report 没有这个分类单元的独立页面；可在 ' +
@@ -495,6 +660,7 @@
         select(parts[0], parts[1]);
       });
     });
+    initZoom(document.getElementById("detail"));
   }
   function loadTaxon(rank, slug) {
     var key = rank + "/" + slug;

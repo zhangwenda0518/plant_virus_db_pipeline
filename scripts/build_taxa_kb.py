@@ -36,6 +36,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import io
 import json
 import re
 import sys
@@ -53,6 +55,11 @@ try:
     import markdown as md_lib
 except ImportError:  # pragma: no cover - optional local corpus fallback
     md_lib = None
+
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover - figures stay PNG if Pillow is absent
+    Image = None
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "23.outbreak_context"))
@@ -229,6 +236,53 @@ def parse_summary_table(table: Tag) -> dict:
     return out
 
 
+def extract_ictv_figures(body: Tag) -> list[dict]:
+    """Extract captioned ICTV figures without mirroring third-party art.
+
+    Captions live in the same table as the image (row 1 image, row 2 caption).
+    Captions explicitly saying "reproduced with permission" are kept as links
+    only; the rest are ICTV Report / CC BY figures and can be mirrored.
+    """
+    figures = []
+    seen = set()
+    section = ""
+    for node in body.find_all(["h2", "h3", "h4", "img"]):
+        if node.name in ("h2", "h3", "h4"):
+            section = clean_text(node)
+            continue
+        if node.name != "img":
+            continue
+        src = (node.get("src") or "").strip()
+        if not src or src.startswith("data:"):
+            continue
+        table = node.find_parent("table")
+        caption = clean_text(table) if table is not None else ""
+        if not re.match(r"^(Figure|Table)\s+\d", caption, re.I):
+            caption = (node.get("alt") or "").strip()
+        if not caption:
+            continue
+        url = urllib.parse.urljoin(ICTV + "/", src)
+        if url in seen:
+            continue
+        seen.add(url)
+        low = caption.lower()
+        if "with permission" in low or "reproduced by permission" in low:
+            rights, mirror = "permission", False
+        elif "cc by" in low:
+            rights, mirror = "cc_by", True
+        else:
+            rights, mirror = "ictv", True
+        figures.append({
+            "url": url,
+            "caption": caption[:1200],
+            "section": section,
+            "rights": rights,
+            "mirror": mirror,
+            "local": "",
+        })
+    return figures
+
+
 def parse_ictv_page(html: str) -> dict:
     soup = BeautifulSoup(html, "html.parser")
     body = soup.select_one("div.field--name-field-mt-srv-body")
@@ -306,6 +360,7 @@ def parse_ictv_page(html: str) -> dict:
         "pdf": pdf,
         "summary_table": summary_table,
         "sections": parsed_sections,
+        "figures": extract_ictv_figures(body),
     }
 
 
@@ -688,6 +743,97 @@ def vz_payload(record: dict) -> dict:
 # --------------------------------------------------------------------------- #
 # Build
 # --------------------------------------------------------------------------- #
+def mirror_ictv_figures(sess, collections, delay: float) -> None:
+    """Download captioned ICTV figures and store them as lossless WebP."""
+    out_dir = OUT / "ictv_images"
+    cache_dir = CACHE / "ictv_images"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    seen = {}
+    stats = Counter()
+    for collection in collections:
+        for record in collection.values():
+            for fig in record.get("figures") or []:
+                if not fig.get("mirror"):
+                    stats["permission"] += 1
+                    continue
+                url = fig["url"]
+                if url in seen:
+                    fig["local"] = seen[url]
+                    continue
+                digest = hashlib.sha1(url.encode("utf-8")).hexdigest()
+                suffix = Path(urllib.parse.urlparse(url).path).suffix.lower() or ".png"
+                cache_file = cache_dir / (digest + suffix)
+                data = None
+                if cache_file.exists():
+                    data = cache_file.read_bytes()
+                else:
+                    try:
+                        resp = sess.get(url, timeout=90)
+                        resp.raise_for_status()
+                        data = resp.content
+                        cache_file.write_bytes(data)
+                        time.sleep(delay)
+                    except Exception as exc:  # noqa: BLE001
+                        stats["failed"] += 1
+                        fig["mirror"] = False
+                        fig["error"] = str(exc)[:160]
+                        continue
+                if not data:
+                    stats["failed"] += 1
+                    fig["mirror"] = False
+                    continue
+                stem = re.sub(r"[^A-Za-z0-9]+", "_",
+                              Path(urllib.parse.urlparse(url).path).stem)[:60] or "fig"
+                local = ""
+                if not local and len(data) > 12_000_000:
+                    stats["failed"] += 1
+                    fig["mirror"] = False
+                    fig["error"] = "source image too large to mirror"
+                    continue
+                if Image is not None and suffix in (".png", ".jpg", ".jpeg"):
+                    try:
+                        image = Image.open(io.BytesIO(data))
+                        if image.mode not in ("RGB", "RGBA"):
+                            image = image.convert("RGB")
+                        # Keep zoom detail but cap the long edge; the original
+                        # ICTV PNG is linked from the caption when needed.
+                        image.thumbnail((2200, 2200), Image.LANCZOS)
+                        target = out_dir / (stem + "_" + digest[:8] + ".webp")
+                        payload = b""
+                        for quality in (92, 85, 78):
+                            buf = io.BytesIO()
+                            image.save(buf, format="WEBP", quality=quality, method=6)
+                            payload = buf.getvalue()
+                            if len(payload) <= 800_000:
+                                break
+                        if len(payload) > 1_200_000:
+                            image.thumbnail((1600, 1600), Image.LANCZOS)
+                            buf = io.BytesIO()
+                            image.save(buf, format="WEBP", quality=82, method=6)
+                            payload = buf.getvalue()
+                        target.write_bytes(payload)
+                        local = "ictv_images/" + target.name
+                    except Exception:  # noqa: BLE001 - fall back to the original
+                        local = ""
+                if not local:
+                    if len(data) > 1_500_000:
+                        stats["failed"] += 1
+                        fig["mirror"] = False
+                        fig["error"] = "conversion failed; original too large to mirror"
+                        continue
+                    target = out_dir / (stem + "_" + digest[:8] + suffix)
+                    target.write_bytes(data)
+                    local = "ictv_images/" + target.name
+                fig["local"] = local
+                seen[url] = local
+                stats["mirrored"] += 1
+                if stats["mirrored"] % 25 == 0:
+                    print("  mirrored %d ICTV figures ..." % stats["mirrored"])
+    print("ICTV figures: mirrored %d, permission-only %d, failed %d" % (
+        stats["mirrored"], stats["permission"], stats["failed"]))
+
+
 def build(args):
     sess = make_session()
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -805,6 +951,11 @@ def build(args):
     else:
         print("ICTV genus pages disabled (--no-ictv)")
 
+    # ---------------- ICTV figures ----------------
+    if not args.no_ictv and not args.no_figures:
+        print("mirroring ICTV figures ...")
+        mirror_ictv_figures(sess, [ictv_family, ictv_genus], args.delay)
+
     # ---------------- assemble ----------------
     ic = {}
 
@@ -866,6 +1017,7 @@ def build(args):
                 "source": ictv.get("source") or "",
                 "summary_table": ictv.get("summary_table") or {},
                 "sections": ictv.get("sections") or [],
+                "figures": ictv.get("figures") or [],
             },
             "viralzone": vz_payload(vz),
             "knowledge": {
@@ -932,6 +1084,7 @@ def build(args):
                 "source": ictv.get("source") or "",
                 "summary_table": ictv.get("summary_table") or {},
                 "sections": ictv.get("sections") or [],
+                "figures": ictv.get("figures") or [],
                 "family_fallback": False if ictv else True,
             },
             "viralzone": vz_payload(vz),
@@ -1018,6 +1171,8 @@ def main() -> None:
     parser.add_argument("--refresh", action="store_true", help="ignore HTML cache")
     parser.add_argument("--delay", type=float, default=0.3, help="seconds between requests")
     parser.add_argument("--no-ictv", action="store_true", help="skip ICTV fetching")
+    parser.add_argument("--no-figures", action="store_true",
+                        help="skip mirroring ICTV figures")
     args = parser.parse_args()
     if not args.all:
         parser.print_help()
