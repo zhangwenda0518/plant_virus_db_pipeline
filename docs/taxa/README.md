@@ -63,6 +63,26 @@ docs/data/taxa/
 - ViralZone：**39 个科条目 / 124 个属条目**
 - 属级 ICTV 页面缺失时，页面标注 **family fallback**，内容仍以科级报告 + ViralZone + 本地统计呈现
 
+### 19 个额外科的宿主审计
+
+61 个正式科里只有 42 个是 MSL41 植物病毒科；另外 19 个是本地记录里出现的科：
+
+- 13 个非植物科：Fiersviridae（噬菌体）、Flaviviridae、Peribunyaviridae、Pestiviridae、Togaviridae、Deltaflexiviridae、Gammaflexiviridae（真菌）、Genomoviridae、Iridoviridae（鱼）、Nodaviridae（昆虫/鱼）、Phypoliviridae（藻）、Polymycoviridae/Pseudototiviridae（真菌）
+- 1 个含植物的 Chrysoviridae
+- 5 个 ICTV 无章节、宿主范围未定：Ambiguiviridae、Atkinsviridae、Duinviridae、Kanorauviridae、Solspiviridae
+
+这 19 科共 55 个种，逐种宿主审计：
+
+| 判定 | 种数 | 说明 |
+|---|---:|---|
+| 非植物宿主 | 12 | 只有真菌/鱼/鸟/藻宿主记录 |
+| 非植物科（有植物记录） | 24 | 植物记录来自介体/样本/宏基因组，科本身不是植物病毒 |
+| 含植物科 | 1 | strawberry chrysovirus（Chrysoviridae） |
+| 宿主未定 | 18 | 5 个无 ICTV 章节的科，仅植物记录 |
+
+明细：`docs/data/taxa/extra_family_host_audit.tsv`；汇总：`extra_family_host_audit_summary.json`。
+因此严格口径的植物病毒科应以 **42 个 MSL41 科** 为准，61 个正式科不能整体称为“植物病毒科”。
+
 ## 站点接入
 
 - 导航：Data Resources → **Families & Genera**（`/taxa/`）

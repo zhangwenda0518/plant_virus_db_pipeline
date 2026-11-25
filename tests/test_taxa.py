@@ -18,6 +18,7 @@ What is enforced:
 """
 from __future__ import annotations
 
+import csv
 import json
 import re
 from pathlib import Path
@@ -190,3 +191,27 @@ def test_viewer_page_uses_taxa_data() -> None:
     assert "initZoom" in html and "zstage" in html
     assert "ictv-figs" in html
     assert "plant virus info" in html
+
+
+def test_extra_family_host_audit() -> None:
+    tsv = TAXA / "extra_family_host_audit.tsv"
+    summary_path = TAXA / "extra_family_host_audit_summary.json"
+    assert tsv.exists() and summary_path.exists()
+    with tsv.open(encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    assert len(rows) == 55
+    assert {row["family"] for row in rows} == {
+        "Ambiguiviridae", "Atkinsviridae", "Chrysoviridae",
+        "Deltaflexiviridae", "Duinviridae", "Fiersviridae", "Flaviviridae",
+        "Gammaflexiviridae", "Genomoviridae", "Iridoviridae",
+        "Kanorauviridae", "Nodaviridae", "Peribunyaviridae", "Pestiviridae",
+        "Phypoliviridae", "Polymycoviridae", "Pseudototiviridae",
+        "Solspiviridae", "Togaviridae",
+    }
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    assert summary["by_verdict"] == {
+        "unresolved": 18,
+        "non_plant_host": 12,
+        "mixed_family": 1,
+        "non_plant_family": 24,
+    }
