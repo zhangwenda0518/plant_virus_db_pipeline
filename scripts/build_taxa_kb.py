@@ -1149,6 +1149,12 @@ def build(args):
             lineage["family"] = taxon["family"]
         group = family_group(taxon["family"], base)
         vz = vz_by_name.get(norm(name))
+        vz_fallback_family = ""
+        if not vz:
+            family_vz = vz_by_name.get(norm(taxon["family"]))
+            if family_vz:
+                vz = family_vz
+                vz_fallback_family = taxon["family"]
         ictv = ictv_genus.get(name) or {}
         family_ictv = ictv_family.get(base) or {}
         fallback_family = ""
@@ -1185,6 +1191,8 @@ def build(args):
                 "fallback_family": fallback_family,
             },
             "viralzone": vz_payload(vz),
+            "viralzone_fallback": bool(vz_fallback_family),
+            "viralzone_family": vz_fallback_family,
             "knowledge": {
                 "rag_query": "/knowledge/?q=" + urllib.parse.quote(name),
                 "dpv_species": counts["dpv_species"],
@@ -1222,6 +1230,45 @@ def build(args):
         by_name[norm(item["name"])] = {"rank": item["rank"],
                                        "slug": item["slug"],
                                        "name": item["name"]}
+    # Source crosswalk: one row per local taxon, showing the exact ICTV and
+    # ViralZone page used (own page / family fallback / unavailable).  This is
+    # deliberately explicit because source taxon names can drift.
+    crosswalk_rows = []
+    for item in index_entries:
+        record_path = OUT / item["rank"] / (item["slug"] + ".json")
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        ictv = record.get("ictv") or {}
+        vz = record.get("viralzone") or {}
+        if ictv.get("available") and ictv.get("family_fallback"):
+            ictv_match = "family_fallback"
+        elif ictv.get("available"):
+            ictv_match = "own"
+        else:
+            ictv_match = "none"
+        if vz and record.get("viralzone_fallback"):
+            vz_match = "family_fallback"
+        elif vz:
+            vz_match = "own"
+        else:
+            vz_match = "none"
+        crosswalk_rows.append({
+            "rank": item["rank"],
+            "name": item["name"],
+            "family": record.get("family") or (item["name"] if item["rank"] == "family" else ""),
+            "msl41": "1" if item.get("msl41") else "0",
+            "ictv_match": ictv_match,
+            "ictv_url": ictv.get("url") or "",
+            "ictv_fallback_family": ictv.get("fallback_family") or "",
+            "viralzone_match": vz_match,
+            "viralzone_id": (vz or {}).get("id") or "",
+            "viralzone_name": (vz or {}).get("name") or "",
+            "viralzone_url": (vz or {}).get("url") or "",
+        })
+    with (OUT / "source_crosswalk.tsv").open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(fh, delimiter="	", fieldnames=list(crosswalk_rows[0]))
+        writer.writeheader()
+        writer.writerows(crosswalk_rows)
+
     meta = {
         "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "sources": {

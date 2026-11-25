@@ -255,3 +255,21 @@ def test_viralzone_payload_keeps_species_and_protein_groups() -> None:
             checked_groups += 1
     assert checked_species >= 20
     assert checked_groups >= 20
+
+
+def test_source_crosswalk_and_viralzone_fallback() -> None:
+    path = TAXA / "source_crosswalk.tsv"
+    assert path.exists()
+    with path.open(encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    assert len(rows) == 296
+    by_name = {row["name"]: row for row in rows}
+    assert by_name["Alphaflexiviridae"]["viralzone_id"] == "738"
+    assert by_name["Alphaflexiviridae"]["ictv_url"].endswith(
+        "/alphaflexiviridae/alphaflexiviridae")
+    assert by_name["Allexivirus"]["viralzone_id"] == "266"
+    assert by_name["Allexivirus"]["ictv_url"].endswith(
+        "/alphaflexiviridae/alphaflexiviridae/allexivirus")
+    fallback = [row for row in rows
+                if row["rank"] == "genus" and row["viralzone_match"] == "family_fallback"]
+    assert len(fallback) >= 50

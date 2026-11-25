@@ -157,7 +157,125 @@
   "family_fallback": true,
   "fallback_family": "Mayoviridae"
  },
- "viralzone": null,
+ "viralzone": {
+  "id": 10858,
+  "name": "Mayoviridae",
+  "rank": "family",
+  "url": "https://viralzone.expasy.org/10858",
+  "type_species": "",
+  "virion": {
+   "text": "Non-enveloped, isometric (icosahedral) but slightly flattened, of three types but similar in size (33 nm). Three RNA components, 2 genomic and 1 subgenomic (sgRNA) are distributed among the particles which can therefore be separated on their densities.",
+   "images": {
+    "svg": "images/Idaeovirus_virion.svg",
+    "png": "images/Idaeovirus_virion.png"
+   }
+  },
+  "genome": {
+   "text": "Segmented, tripartite, linear ssRNA(+) genome composed of RNA1=5.4 kb, RNA2=2.2 kb and sgRNA3=1 kb. The 3'-terminal regions of the RNAs may form a stem loop structure, and is not polyadenylated.",
+   "images": {
+    "svg": "images/Idaeovirus_genome.svg"
+   }
+  },
+  "gene_expression": "The virion RNA is infectious and serves as both the genome and viral messenger RNA. RNA1 has a single open reading frame, RNA2 has two open reading frames and RNA3 is the encapsidated subgenomic of RNA2 expressing the capsid protein.",
+  "enzymes": [
+   "RNA-dependent RNA polymerase [ Polyprotein ] Alpha-type capping [ Polyprotein ]"
+  ],
+  "replication": {
+   "blocks": [
+    {
+     "kind": "text",
+     "text": "CYTOPLASMIC"
+    },
+    {
+     "kind": "item",
+     "text": "Virus penetrates into the host cell."
+    },
+    {
+     "kind": "item",
+     "text": "Uncoating, and release of the viral genomic RNA into the cytoplasm."
+    },
+    {
+     "kind": "item",
+     "text": "The viral RNA is translated to produce the proteins necessary for RNA synthesis (replication and transcription)."
+    },
+    {
+     "kind": "item",
+     "text": "Replication takes place in cytoplasmic viral factories . A dsRNA genome is synthesized from the genomic ssRNA(+)."
+    },
+    {
+     "kind": "item",
+     "text": "The dsRNA genome is transcribed/replicated thereby providing viral mRNAs/new ssRNA(+) genomes."
+    },
+    {
+     "kind": "item",
+     "text": "Expression of the subgenomic RNA (sgRNA3)."
+    },
+    {
+     "kind": "item",
+     "text": "Virus assembly , each segment is encapsidated."
+    },
+    {
+     "kind": "item",
+     "text": "Virus release."
+    }
+   ],
+   "compartment": "CYTOPLASMIC",
+   "steps": [
+    "Virus penetrates into the host cell.",
+    "Uncoating, and release of the viral genomic RNA into the cytoplasm.",
+    "The viral RNA is translated to produce the proteins necessary for RNA synthesis (replication and transcription).",
+    "Replication takes place in cytoplasmic viral factories . A dsRNA genome is synthesized from the genomic ssRNA(+).",
+    "The dsRNA genome is transcribed/replicated thereby providing viral mRNAs/new ssRNA(+) genomes.",
+    "Expression of the subgenomic RNA (sgRNA3).",
+    "Virus assembly , each segment is encapsidated.",
+    "Virus release."
+   ]
+  },
+  "host": {
+   "natural_hosts": "Plants.",
+   "tropism": "",
+   "interactions": "Cell receptors : -"
+  },
+  "ecology": {
+   "geography": "",
+   "associated_diseases": "None.",
+   "transmission": "Pollen-associated.",
+   "antiviral_drugs": ""
+  },
+  "host_interaction": [],
+  "uniprot": {
+   "entries": 4,
+   "groups": [
+    {
+     "protein": "Capsid protein (CP) (Coat protein)",
+     "entries": 0
+    },
+    {
+     "protein": "Coat protein",
+     "entries": 0
+    },
+    {
+     "protein": "Putative movement protein",
+     "entries": 0
+    },
+    {
+     "protein": "Methyltransferase/helicase/RNA-directed RNA polymerase (EC 2.1.1.-) (EC 2.7.7.48) (EC 3.6.4.13)",
+     "entries": 0
+    }
+   ]
+  },
+  "species": [],
+  "species_count": 0,
+  "links": {
+   "ncbi_virus": "https://www.ncbi.nlm.nih.gov/labs/virus/vssi/#/virus?SeqType%5Fs=Nucleotide&VirusLineage%5Fss=taxid:2732890",
+   "ncbi_taxonomy": "http://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=2732890",
+   "uniprot": "https://www.uniprot.org/uniprotkb?query=taxonomy%5Fid%3A2732890",
+   "ictv_taxon": "https://ictv.global/taxonomy/taxondetails?taxnode%5Fid=202207227&taxon%5Fname=Mayoviridae",
+   "bfvd": "https://bfvd.foldseek.com/lca/2732890/lower"
+  }
+ },
+ "viralzone_fallback": true,
+ "viralzone_family": "Mayoviridae",
  "knowledge": {
   "rag_query": "/knowledge/?q=Pteridovirus",
   "dpv_species": 0
@@ -171,7 +289,7 @@
   },
   {
    "name": "ViralZone",
-   "url": "",
+   "url": "https://viralzone.expasy.org/10858",
    "credit": "ViralZone, SIB Swiss Institute of Bioinformatics",
    "license": "CC BY 4.0"
   },

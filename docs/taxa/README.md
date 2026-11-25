@@ -60,8 +60,9 @@ docs/data/taxa/
 - 属：214 个；本地物种里有属名的种按 `plant_scope` 的 `Family|Genus` 归属
 - **默认视图 = ICTV MSL41（42 科 / 200 属 / 2,637 种）**；本地 81 个科条目 / 214 属 / 5,098 种通过“全部/仅本地扩展”查看
 - ICTV：**58/81** 个条目有可解析章节；属级 **117/214**（在线 genus 页 + 本地 ICTV 语料 `6.knowledge_rag/databases/ictv_md` 回退）
-- ViralZone：**39 个科条目 / 124 个属条目**
-- 属级 ICTV 页面缺失时，页面标注 **family fallback**，内容仍以科级报告 + ViralZone + 本地统计呈现
+- ViralZone：**39 个科 / 191 个属**（124 个自有属页 + 67 个科级 fallback）；其余 24 个属无 VZ factsheet
+- 属级 ICTV 页面缺失时，页面标注 **family fallback**，并直接嵌入科级报告与图（37 个属）；属级 VZ 缺失时同样嵌入科级 factsheet（67 个属）
+- 每个科/属实际使用的来源页、VZ ID、own/fallback 状态见 `docs/data/taxa/source_crosswalk.tsv`
 
 ### 19 个额外科的宿主审计
 

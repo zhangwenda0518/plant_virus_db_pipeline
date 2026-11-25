@@ -277,6 +277,7 @@
       <li><b>61 个正式科 ≠ 61 个植物病毒科</b>：其中 42 个是 MSL41 植物病毒科，13 个是非植物科（噬菌体/动物/真菌/藻类），1 个 Chrysoviridae 含植物，5 个宿主未定（Ambiguiviridae / Atkinsviridae / Duinviridae / Kanorauviridae / Solspiviridae）。19 个额外科共 55 种，其中 36 种按宿主或科的 ICTV 宿主范围可判为非植物。<a href="../data/taxa/extra_family_host_audit.tsv" download>逐种审计 TSV</a></li>
       <li><b>6,000+</b>：原始 NCBI 物种名称字符串数（Full.Info 6,783；Ref.Info 6,698），含工作名/变体/未去重，<b>不是</b>策展种数。</li>
       <li><b>58 / 81</b>：有可解析 ICTV Report 章节的科条目数，是覆盖指标，<b>不是科总数</b>。</li>
+    <li><a href="../data/taxa/source_crosswalk.tsv" download>ICTV / ViralZone 来源对照表</a>（每个科属实际使用的页面、ID、own/fallback）</li>
     </ul>
   </details>
 </header>
@@ -727,7 +728,12 @@
     }
     html += "</section>";
 
-    html += '<section class="block" id="sec-vz"><h3>ViralZone</h3>' + vzPanel(record.viralzone) + "</section>";
+    html += '<section class="block" id="sec-vz"><h3>ViralZone</h3>';
+    if (record.viralzone_fallback) {
+      html += '<div class="notice">属级 ViralZone 页面缺失，以下内容来自科级 factsheet <b>' +
+        esc(record.viralzone_family || record.family || "") + "</b>。</div>";
+    }
+    html += vzPanel(record.viralzone) + "</section>";
     html += '<section class="block" id="sec-local"><h3>本地快照</h3>' + localPanel(record) + "</section>";
 
     var knowledge = record.knowledge || {};
