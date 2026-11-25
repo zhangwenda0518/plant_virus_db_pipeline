@@ -45,6 +45,8 @@
  * v4.18（2026-11-25）: Data Resources 新增 Families & Genera（/taxa/）——
  *     ICTV Report 科/属章节 + ViralZone + 本地物种/寄主/国家统计的科属知识页，
  *     补上站内长期缺失的“科/属”层（此前只有物种页与分类树）。
+ * v4.19（2026-11-25）: 移除 Schematic Atlas（/figures/）——形态已由 ViralZone /
+ *     科属页覆盖，基因组由 Explorer/Reference 提供；旧链接 301 → /viralzone/。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
  *     Diseases+Symptom Photos 合并为「病害与症状」(二级: 病毒病害/症状照片);
  *     Alerts 扩为「检疫与疫情」(二级: 疫情上下文/QPD 对照); miRNA Targets 与
@@ -204,7 +206,6 @@
         { t: 'Reference Proteins', h: '/reference/protein/', i: 'Reference Proteins|参考蛋白' },
         { t: 'Protein Clusters', h: '/reference/protein/reference/cluster', i: 'Protein Clusters|蛋白聚类' }
       ]},
-      { t: 'Schematic Atlas', h: '/figures/', i: 'Schematic Atlas|形态图库' },
       { t: 'ViralZone', h: '/viralzone/', i: 'ViralZone|病毒百科' },
       { t: 'NCBI Submission', h: '/ncbisub/', i: 'NCBI Submission|NCBI 提交' },
       { t: 'Protein Annotation DB', h: '/protein_annotation/', i: 'Protein Annotation DB|蛋白注释库' },
