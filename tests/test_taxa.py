@@ -45,6 +45,8 @@ def index() -> dict:
 def test_meta_counts(index: dict) -> None:
     counts = index["meta"]["counts"]
     assert counts["plant_families"] == 81
+    assert counts["formal_families"] == 61
+    assert counts["unclassified_families"] == 19
     assert counts["genera"] == 214
     assert counts["unassigned_species"] == 561
     assert counts["species_family_total"] == EXPECTED_SPECIES

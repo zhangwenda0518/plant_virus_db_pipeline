@@ -55,7 +55,7 @@ docs/data/taxa/
 **主干 = 本地 plant virus info**（`scripts/plant_scope.py`，`docs/data/species_crosswalk.tsv`）：
 
 - **81 个科条目 / 214 个属 / 5,098 个物种**
-- 81 个科条目 = 60 个正式科 + 20 个 `unclassified X` 标签 + 1 个 `Unassigned` 桶
+- 81 个科条目 = 61 个正式科 + 19 个 `unclassified X` 标签 + 1 个 `Unassigned` 桶
 - `Unassigned` 共 **561 种** = 559 个 `taxonomy_missing` 物种 + 2 个 `Family=None` 记录
 - 属：214 个；本地物种里有属名的种按 `plant_scope` 的 `Family|Genus` 归属
 - MSL41（42 科 / 200 属 / 2,637 种）只在 JSON 里保留 `msl41` 参考标记，不再作为页面默认视图或筛选条件

@@ -730,8 +730,10 @@
       });
       var counts = (data.meta || {}).counts || {};
       document.getElementById("stats").textContent =
-        "本地 plant virus info：" + num(counts.plant_families) + " 科 / " +
-        num(counts.genera) + " 属 / " + num(counts.species_family_total) +
+        "本地 plant virus info：" + num(counts.plant_families) + " 个科条目" +
+        "（" + num(counts.formal_families) + " 正式科 + " +
+        num(counts.unclassified_families) + " 个 unclassified 标签 + Unassigned）" +
+        " · " + num(counts.genera) + " 属 · " + num(counts.species_family_total) +
         " 种（" + num(counts.unassigned_species) + " 种未归科）" +
         " · ICTV 页 " + num(counts.families_with_ictv) + "/" + num(counts.families) +
         " · " + num(counts.genera_with_ictv) + "/" + num(counts.genera) +

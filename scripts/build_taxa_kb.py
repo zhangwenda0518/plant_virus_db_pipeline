@@ -1205,6 +1205,11 @@ def build(args):
         "counts": {
             "families": len(families),
             "plant_families": len(families),
+            "formal_families": len([name for name in families
+                                    if name != "Unassigned"
+                                    and not name.lower().startswith("unclassified")]),
+            "unclassified_families": len([name for name in families
+                                          if name.lower().startswith("unclassified")]),
             "genera": len(genera),
             "species_family_total": total_species_family,
             "species_genus_total": total_species_genus,
