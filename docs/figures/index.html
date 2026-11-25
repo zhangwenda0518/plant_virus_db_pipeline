@@ -150,7 +150,7 @@
     本页所有图均为纯 SVG <strong>示意，非比例</strong>（Schematic — not to scale）。
     只绘制有把握（confidence = established）的形态字段；未策展或类群间不一致的形态一律画成
     generic 虚线框，并标记 <strong>data-confident="false"</strong>。
-    基因组图为 Ref.Info 记录的中位数示意，传播与分布为本地数据库聚合，不代表流行度。
+    基因组图为 Ref.Info 记录的中位数示意。传播与分布已移至 Explorer 的 Vectors / Trends 面板。
   </p>
   <div class="stats" id="stats">正在载入索引…</div>
 </header>
@@ -176,7 +176,7 @@
 
   <main>
     <section class="panel" id="detail">
-      <h2>选择一个种名查看四联图</h2>
+      <h2>选择一个种名查看形态与基因组</h2>
       <p class="hint">左侧列表可搜索 5,098 个植物病毒种；也可以直接点下方科图库。</p>
     </section>
 
@@ -240,7 +240,6 @@
     return "物种 " + c.species + " · 科 " + c.families + " · 属 " + c.genera +
       " · 科形态图 " + c.virion_family + " · 属形态图 " + c.virion_genus +
       " · 基因组图 " + c.genome + "（" + c.genome_mode + "）" +
-      " · 传播图 " + c.transmission + " · 分布图 " + c.distribution +
       " · unassigned " + c.unassigned;
   }
 
@@ -408,19 +407,11 @@
     var vzLink = vzId
       ? '<a href="/viralzone/#' + vzId + '" target="_blank" rel="noopener">ViralZone</a>'
       : "";
-    var famSlug = slug(rec.family || "unassigned");
-    var relLink = '<a href="/relations/?tab=vector" target="_blank" rel="noopener">relations 文献媒介</a>';
-    var distLinks = '<a href="/country/" target="_blank" rel="noopener">国家/地区</a>' +
-      '<a href="/taxa/#family/' + famSlug + '" target="_blank" rel="noopener">科属页</a>';
     figs.appendChild(figureCard("形态 virion", rec.virion, name + " 形态", vzLink));
-    figs.appendChild(figureCard("传播 transmission", rec.transmission,
-                                name + " 传播途径", relLink));
     figs.appendChild(figureCard("基因组 genome", null, name + " 基因组"));
-    figs.appendChild(figureCard("分布 distribution", rec.distribution,
-                                name + " 报告国家", distLinks));
     host.appendChild(figs);
 
-    var genomeSlot = figs.children[2];
+    var genomeSlot = figs.children[1];
     if (!rec.genome) {
       genomeSlot.textContent = "";
       genomeSlot.appendChild(el("h3", null, "基因组 genome"));
@@ -455,7 +446,7 @@
     }
     host.appendChild(el("div", "reason",
       "图为示意，非比例。established 才绘制具体形状；varies/unknown 使用虚线 generic。" +
-      "传播与分布为本地记录聚合，不代表病毒流行度。"));
+      "传播与分布已移至 Explorer 的 Vectors / Trends 面板。"));
   }
 
   function reset() {
