@@ -3609,7 +3609,7 @@ app.layout = dmc.MantineProvider(
                                                             dcc.Graph(responsive=True, id="geo-map", config={"responsive": True}, style={"height": "400px"}),
                                                             dmc.Space(h="md"),
                                                             dmc.Title("(4) Top 10 Countries (Record Count)", order=4, mb="xs"),
-                                                            dmc.Text("Country totals below the map, ranked; same records as the background shading and bubbles.", size="xs", c="dimmed", mb="xs"),
+                                                            dmc.Text("Country totals below the map, ranked; bar colour uses the same Blues scale as the map bubbles (darker = more sequences).", size="xs", c="dimmed", mb="xs"),
                                                             dcc.Graph(responsive=True, id="geo-top10", config={"responsive": True}, style={"height": "330px"})
                                                         ]
                                                     )
@@ -4751,6 +4751,13 @@ def render_spatiotemporal_chart(trends_agg, selected_viruses, tab_value):
         country_total = geo_detail.groupby('Country_ISO')['Count'].sum().sort_values(ascending=False)
 
         # (4) Top 10 countries below the map — same totals as the bubbles.
+        # 地图气泡和下方柱状图共用这一条 Blues 色标：低端从 Blues(0.28) 起，
+        # 避免小值在纯白背景上几乎不可见，同时两端仍保持“越深越多”。
+        _geo_scale = [
+            [i / 10.0, c]
+            for i, c in enumerate(px.colors.sample_colorscale(
+                'Blues', [0.28 + 0.72 * i / 10.0 for i in range(11)]))
+        ]
         _top10 = country_total.head(10).sort_values()
         if _top10.empty:
             fig_top = go.Figure()
@@ -4761,7 +4768,16 @@ def render_spatiotemporal_chart(trends_agg, selected_viruses, tab_value):
                 labels={'x': 'Sequence Count', 'y': ''},
                 text=[int(v) for v in _top10.values],
             )
-            fig_top.update_traces(textposition='outside', marker_color='#2f6f9f', cliponaxis=False)
+            # 柱色与地图气泡同一 Blues 标尺（cmin=1, cmax=总量最大值）：
+            # 同一个国家在地图和下方统计图里深浅一致，不再用单一深蓝。
+            fig_top.update_traces(
+                textposition='outside', cliponaxis=False,
+                marker=dict(
+                    color=[int(v) for v in _top10.values],
+                    colorscale=_geo_scale, cmin=1, cmax=float(_top10.max()),
+                    line=dict(color='#1c4d77', width=0.6),
+                ),
+            )
             fig_top.update_layout(
                 plot_bgcolor='white', paper_bgcolor='white', showlegend=False,
                 margin=dict(l=110, r=30, t=10, b=40),
@@ -4815,7 +4831,7 @@ def render_spatiotemporal_chart(trends_agg, selected_viruses, tab_value):
                 marker=dict(
                     size=11,  # 统一小尺寸：信息量交给颜色，避免大圆盖住欧洲等密集区
                     color=bubble["Total"],
-                    colorscale='Blues',
+                    colorscale=_geo_scale,
                     cmin=1,
                     cmax=float(bubble["Total"].max()),
                     colorbar=dict(title='Sequences', thickness=14, len=0.5, x=0.9),
