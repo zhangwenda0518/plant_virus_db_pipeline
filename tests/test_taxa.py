@@ -273,3 +273,14 @@ def test_source_crosswalk_and_viralzone_fallback() -> None:
     fallback = [row for row in rows
                 if row["rank"] == "genus" and row["viralzone_match"] == "family_fallback"]
     assert len(fallback) >= 50
+
+
+def test_ictv_figures_are_section_anchored() -> None:
+    record = json.loads((TAXA / "family" / "alphaflexiviridae.json")
+                        .read_text(encoding="utf-8"))
+    figs = record["ictv"]["figures"]
+    assert figs
+    for fig in figs:
+        assert fig.get("section_top"), fig.get("caption")
+    titles = {section["title"] for section in record["ictv"]["sections"]}
+    assert any(fig["section_top"] in titles for fig in figs)

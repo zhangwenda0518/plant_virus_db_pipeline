@@ -250,9 +250,12 @@ def extract_ictv_figures(body: Tag) -> list[dict]:
     figures = []
     seen = set()
     section = ""
+    section_top = ""
     for node in body.find_all(["h2", "h3", "h4", "img"]):
         if node.name in ("h2", "h3", "h4"):
             section = clean_text(node)
+            if node.name == "h2":
+                section_top = section
             continue
         if node.name != "img":
             continue
@@ -290,6 +293,7 @@ def extract_ictv_figures(body: Tag) -> list[dict]:
             "url": url,
             "caption": caption[:1200],
             "section": section,
+            "section_top": section_top,
             "rights": rights,
             "mirror": mirror,
             "local": "",

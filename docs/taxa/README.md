@@ -95,6 +95,7 @@ docs/data/taxa/
 ## 注意
 
 - ICTV 文本是**结构化摘录**，不是逐字全文；完整内容请点页面中的 “ICTV 原文”。
+- ICTV 图按图注所属 section 插回对应章节（Virion / Genome organization / Relationships 等），右侧 TOC 的图条目也嵌套在该章节下，不再单独堆成一坨。
 - ICTV 图：图注为 ICTV/CC BY 的图镜像为无损 WebP（`docs/data/taxa/ictv_images/`）；
   图注写明 “reproduced with permission” 的第三方图**不镜像**，只保留图注与外链。
 - 图查看器：ViralZone SVG 会内联后缩放（真正的矢量放大），ICTV WebP/PNG 用 CSS

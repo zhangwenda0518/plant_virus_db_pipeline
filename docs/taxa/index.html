@@ -390,12 +390,67 @@
       return "<tr><th>" + esc(labelKey(key)) + "</th><td>" + esc(table[key]) + "</td></tr>";
     }).join("") + "</tbody></table>";
   }
-  function ictvSections(sections) {
+  function ictvFigCard(fig) {
+    var body;
+    if (fig.local) {
+      body = zoomable("../data/taxa/" + fig.local, (fig.caption || "").slice(0, 80));
+    } else {
+      body = '<div class="external"><a href="' + esc(fig.url) +
+        '" target="_blank" rel="noopener">第三方版权图，未镜像；在 ICTV 查看原图 ↗</a></div>';
+    }
+    var rightsLabel = fig.rights === "permission"
+      ? "第三方图 · 未镜像"
+      : (fig.rights === "cc_by"
+          ? "ICTV Report · CC BY 4.0（图注标注）"
+          : "ICTV Report · CC BY 4.0");
+    return '<div class="ictv-fig">' + body + '<div class="cap">' +
+      esc(fig.caption) + '</div><div class="src">' + rightsLabel +
+      (fig.section ? " · " + esc(fig.section) : "") + "</div></div>";
+  }
+  function ictvSections(sections, figures) {
     if (!sections || !sections.length) return '<p class="muted">本页没有可用的 ICTV 章节摘录。</p>';
-    return sections.map(function (section, index) {
+    var allFigs = figures || [];
+    return sections.map(function (section) {
+      var html = section.html;
+      var own = allFigs.filter(function (fig) {
+        return norm(fig.section_top || "") === norm(section.title) ||
+          norm(fig.section || "") === norm(section.title);
+      });
+      own.forEach(function (fig) {
+        var card = ictvFigCard(fig);
+        var number = (fig.caption.match(/Figure\s+(\d+)/i) || [])[1];
+        var inserted = false;
+        if (number) {
+          var marker = "Figure " + number;
+          var idx = html.indexOf(marker);
+          if (idx !== -1) {
+            var close = html.indexOf("</p>", idx);
+            if (close !== -1) {
+              var at = close + 4;
+              html = html.slice(0, at) + card + html.slice(at);
+              inserted = true;
+            }
+          }
+        }
+        if (!inserted && fig.section && norm(fig.section) !== norm(section.title)) {
+          var pos = html.indexOf(fig.section);
+          if (pos !== -1) {
+            var hEnd = html.indexOf("</h", pos);
+            if (hEnd !== -1) {
+              var hClose = html.indexOf(">", hEnd);
+              if (hClose !== -1) {
+                var hAt = hClose + 1;
+                html = html.slice(0, hAt) + card + html.slice(hAt);
+                inserted = true;
+              }
+            }
+          }
+        }
+        if (!inserted) html += card;
+      });
       var open = section.title.toLowerCase() === "virion" ? " open" : "";
       return '<details class="ictv-sec"' + open + "><summary>" + esc(section.title) +
-        "</summary><div class=\"ictv-md\">" + section.html + "</div></details>";
+        "</summary><div class=\"ictv-md\">" + html + "</div></details>";
     }).join("");
   }
   function zoomable(src, alt) {
@@ -700,28 +755,7 @@
         (ictv.url ? '<a href="' + esc(ictv.url) + '" target="_blank" rel="noopener">ICTV 原文 ↗</a>' : "") +
         "</p>";
       html += ictvSummaryTable(ictv.summary_table);
-      var figs = ictv.figures || [];
-      if (figs.length) {
-        html += '<h4 class="fig-head" id="sec-ictv-figs">ICTV 图（' + figs.length +
-          "）· 滚轮缩放 / 拖动</h4><div class=\"ictv-figs\">" + figs.map(function (fig) {
-            var body;
-            if (fig.local) {
-              body = zoomable("../data/taxa/" + fig.local, (fig.caption || "").slice(0, 80));
-            } else {
-              body = '<div class="external"><a href="' + esc(fig.url) +
-                '" target="_blank" rel="noopener">第三方版权图，未镜像；在 ICTV 查看原图 ↗</a></div>';
-            }
-            var rightsLabel = fig.rights === "permission"
-              ? "第三方图 · 未镜像"
-              : (fig.rights === "cc_by"
-                  ? "ICTV Report · CC BY 4.0（图注标注）"
-                  : "ICTV Report · CC BY 4.0");
-            return '<div class="ictv-fig">' + body + '<div class="cap">' +
-              esc(fig.caption) + '</div><div class="src">' + rightsLabel +
-              (fig.section ? " · " + esc(fig.section) : "") + "</div></div>";
-          }).join("") + "</div>";
-      }
-      html += ictvSections(ictv.sections);
+      html += ictvSections(ictv.sections, ictv.figures);
     } else {
       html += '<p class="muted">ICTV Report 没有这个分类单元的独立页面；可在 ' +
         '<a href="https://ictv.global/report/genome" target="_blank" rel="noopener">' +
@@ -786,16 +820,14 @@
         if (!h.id) h.id = det.id + "-h" + j;
       });
     });
-    var figBox = document.querySelector("#sec-ictv-figs + .ictv-figs");
-    if (figBox) {
-      Array.prototype.forEach.call(figBox.querySelectorAll(".ictv-fig"), function (fig, i) {
+    Array.prototype.forEach.call(
+      document.querySelectorAll("#sec-ictv .ictv-md .ictv-fig"), function (fig, i) {
         if (!fig.id) fig.id = "ictv-fig-" + i;
         var cap = fig.querySelector(".cap");
         fig.setAttribute("data-toc-label", cap
           ? cap.textContent.replace(/\s+/g, " ").slice(0, 64)
           : "Figure " + (i + 1));
       });
-    }
   }
   function tocLink(id, label, level) {
     return '<a class="toc-l' + level + '" href="#" data-target="' + esc(id) + '">' +
@@ -818,19 +850,18 @@
     Array.prototype.forEach.call(document.querySelectorAll("#sec-ictv details.ictv-sec"), function (det) {
       var summary = det.querySelector("summary");
       ictvKids.push({ id: det.id, label: summary ? summary.textContent.trim() : "Section", level: 2 });
-      Array.prototype.forEach.call(det.querySelectorAll(".ictv-md h3, .ictv-md h4"), function (h) {
-        ictvKids.push({ id: h.id, label: h.textContent.trim(), level: 3 });
-      });
+      Array.prototype.forEach.call(
+        det.querySelectorAll(".ictv-md h3, .ictv-md h4, .ictv-md .ictv-fig"),
+        function (node) {
+          if (node.classList.contains("ictv-fig")) {
+            ictvKids.push({ id: node.id,
+              label: node.getAttribute("data-toc-label") || "Figure", level: 3 });
+          } else {
+            ictvKids.push({ id: node.id, label: node.textContent.trim(), level: 3 });
+          }
+        });
     });
     addSection("sec-ictv", "ICTV Report", ictvKids);
-    var figKids = [];
-    var figBox = document.querySelector("#sec-ictv-figs + .ictv-figs");
-    if (figBox) {
-      Array.prototype.forEach.call(figBox.querySelectorAll(".ictv-fig"), function (fig) {
-        figKids.push({ id: fig.id, label: fig.getAttribute("data-toc-label") || "Figure", level: 2 });
-      });
-    }
-    addSection("sec-ictv-figs", "ICTV 图", figKids);
     var vzKids = [];
     [["vz-virion", "Virion"], ["vz-genome", "Genome"],
      ["vz-gene-expression", "Gene expression"], ["vz-enzymes", "Enzymes"],
