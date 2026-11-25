@@ -72,6 +72,8 @@
   }
   .result .cnt { float: right; color: var(--faint); font-size: 11px; }
   .result .pm { color: var(--warn); font-size: 10px; margin-left: 4px; }
+  .result .msl { color: var(--accent2); font-size: 9.5px; margin-left: 4px; }
+  .result .ext { color: var(--faint); font-size: 9.5px; margin-left: 4px; }
   main { min-width: 0; }
   .panel {
     background: #fff; border: 1px solid var(--line); border-radius: 10px;
@@ -236,6 +238,11 @@
         <option value="genus">属 genus</option>
       </select>
     </div>
+    <select id="scope">
+      <option value="msl41">ICTV MSL41</option>
+      <option value="all">全部（含本地扩展）</option>
+      <option value="local">仅本地扩展</option>
+    </select>
     <select id="group"><option value="">全部基因组类型</option></select>
     <div class="results" id="list"></div>
   </aside>
@@ -264,7 +271,7 @@
   var INDEX_URL = "../data/taxa/index.json";
   var TAXON_BASE = "../data/taxa/";
   var IMG_BASE = "../data/viralzone/";
-  var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "" };
+  var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "", scope: "msl41" };
   var cache = {};
 
   function el(tag, cls, text) {
@@ -570,10 +577,17 @@
         esc(record.name) + "</b>。下方 ICTV / ViralZone 内容来自其基础科 <b>" +
         esc(record.base_family || "") + "</b>，物种统计仍只算该 provisional 组内的物种。</div>";
     }
+    if (!record.msl41) {
+      html += '<div class="notice">该分类单元不在 <b>ICTV MSL41 植物病毒主干（42 科 / 200 属）</b>内，' +
+        "属于本地快照扩展组：可能仅含未归入 MSL41 的种、卫星/类病毒或 NCBI 名称。" +
+        "MSL41 种数为 0，本地统计仍照常显示。</div>";
+    }
     var c = record.counts || {};
     html += '<div class="facts">' +
       (record.genome_group ? "<span>基因组类型 <b>" + esc(record.genome_group) + "</b></span>" : "") +
-      "<span>物种 <b>" + num(c.species) + "</b></span>" +
+      "<span>MSL41 <b>" + (record.msl41 ? "是" : "否") + "</b></span>" +
+      (record.msl41 ? "<span>MSL41 种 <b>" + num(record.msl41_species) + "</b></span>" : "") +
+      "<span>本地种 <b>" + num(c.species) + "</b></span>" +
       ((record.genera || []).length ? "<span>属 <b>" + num(record.genera.length) + "</b></span>" : "") +
       "<span>序列记录 <b>" + num(c.records) + "</b></span>" +
       "<span>寄主 <b>" + num(c.hosts_distinct) + "</b></span>" +
@@ -679,6 +693,12 @@
     var detail = document.getElementById("detail");
     detail.innerHTML = '<div class="empty">正在载入 ' + esc(slug) + " …</div>";
     loadTaxon(rank, slug).then(function (record) {
+      if (record.msl41 === false && state.scope === "msl41") {
+        state.scope = "all";
+        var scopeSelect = document.getElementById("scope");
+        if (scopeSelect) scopeSelect.value = "all";
+        renderList();
+      }
       renderDetail(record);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }).catch(function (err) {
@@ -690,6 +710,8 @@
     return (state.index ? state.index.taxa : []).filter(function (taxon) {
       if (state.rank && taxon.rank !== state.rank) return false;
       if (state.group && taxon.genome_group !== state.group) return false;
+      if (state.scope === "msl41" && !taxon.msl41) return false;
+      if (state.scope === "local" && taxon.msl41) return false;
       if (!q) return true;
       return norm(taxon.name).indexOf(q) !== -1 ||
         norm(taxon.family || "").indexOf(q) !== -1;
@@ -710,8 +732,12 @@
       button.type = "button";
       button.className = "result" + (state.selected === taxon.rank + "/" + taxon.slug ? " active" : "");
       button.innerHTML = '<span class="rank">' + esc(taxon.rank) + "</span>" +
-        esc(taxon.name) + (taxon.provisional ? '<span class="pm">prov</span>' : "") +
-        '<span class="cnt">' + num(taxon.species) + "</span>";
+        esc(taxon.name) +
+        (taxon.provisional ? '<span class="pm">prov</span>' : "") +
+        (taxon.msl41 ? '<span class="msl">MSL41</span>' : '<span class="ext">扩展</span>') +
+        '<span class="cnt">' +
+        num(state.scope === "msl41" && taxon.msl41 ? taxon.msl41_species : taxon.species) +
+        "</span>";
       button.addEventListener("click", function () { select(taxon.rank, taxon.slug); });
       box.appendChild(button);
     });
@@ -727,13 +753,19 @@
       });
       var counts = (data.meta || {}).counts || {};
       document.getElementById("stats").textContent =
-        num(counts.families) + " 个科 · " + num(counts.genera) + " 个属 · " +
-        num(counts.species_family_total) + " 个物种 · ICTV 科页 " +
-        num(counts.families_with_ictv) + "/" + num(counts.families) +
-        " · ICTV 属页 " + num(counts.genera_with_ictv) + "/" + num(counts.genera) +
-        " · ViralZone 科 " + num(counts.families_with_viralzone) +
-        " / 属 " + num(counts.genera_with_viralzone) +
+        "ICTV MSL41 植物病毒：" + num(counts.msl41_families) + " 科 / " +
+        num(counts.msl41_genera) + " 属 / " + num(counts.msl41_species) + " 种" +
+        " · 本地快照：" + num(counts.families) + " 个科条目 / " +
+        num(counts.genera) + " 个属 / " + num(counts.species_family_total) +
+        " 种（含 MSL41 之外的 provisional、卫星/类病毒与未归科组）" +
+        " · ICTV 页 " + num(counts.families_with_ictv) + "/" + num(counts.families) +
+        " · " + num(counts.genera_with_ictv) + "/" + num(counts.genera) +
         " · 构建于 " + String((data.meta || {}).generated_at || "").slice(0, 10);
+      var scopeSelect = document.getElementById("scope");
+      if (scopeSelect && scopeSelect.options.length) {
+        scopeSelect.options[0].textContent = "ICTV MSL41（" +
+          num(counts.msl41_families) + " 科 / " + num(counts.msl41_genera) + " 属）";
+      }
       var groups = {};
       (data.taxa || []).forEach(function (taxon) {
         if (taxon.genome_group) groups[taxon.genome_group] = true;
@@ -768,6 +800,9 @@
   });
   document.getElementById("group").addEventListener("change", function (e) {
     state.group = e.target.value; renderList();
+  });
+  document.getElementById("scope").addEventListener("change", function (e) {
+    state.scope = e.target.value; renderList();
   });
   window.addEventListener("hashchange", function () {
     var hash = String(location.hash || "").replace(/^#/, "");

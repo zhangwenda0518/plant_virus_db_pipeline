@@ -68,6 +68,7 @@ import normalize  # noqa: E402
 
 COVERAGE = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
 TAXONOMY = ROOT / "docs" / "data" / "reference_taxonomy.json"
+PLANT_TAXA = ROOT / "docs" / "phylo" / "data" / "plant_taxa.tsv"
 ENTITY = ROOT / "docs" / "data" / "virus_entity_lookup.json"
 HOSTS = ROOT / "docs" / "data" / "virus_host_full.json"
 FULL_INFO = ROOT / "docs" / "data" / "Plant_Virus_Full.Info.tsv"
@@ -569,6 +570,36 @@ def classify_family(raw: str) -> tuple[str, bool, str]:
     return raw, False, raw
 
 
+def load_msl41() -> dict:
+    """Canonical ICTV MSL41 plant-virus taxonomy (42 families, 200 genera)."""
+    families = set()
+    genera = {}
+    species = set()
+    family_species = Counter()
+    genus_species = Counter()
+    if not PLANT_TAXA.exists():
+        return {"families": families, "genera": genera, "species": species,
+                "family_species": family_species, "genus_species": genus_species}
+    with PLANT_TAXA.open(encoding="utf-8", errors="replace") as fh:
+        for row in csv.DictReader(fh, delimiter="\t"):
+            family = (row.get("family") or "").strip()
+            genus = (row.get("genus") or "").strip()
+            species_name = (row.get("species") or "").strip()
+            rank = (row.get("rank") or "").strip().lower()
+            if family:
+                families.add(family)
+            if rank == "genus" and genus:
+                genera[genus] = family
+            if rank == "species" and species_name:
+                species.add(species_name)
+                if family:
+                    family_species[family] += 1
+                if genus:
+                    genus_species[genus] += 1
+    return {"families": families, "genera": genera, "species": species,
+            "family_species": family_species, "genus_species": genus_species}
+
+
 def build_taxa(rows: list[dict]):
     families: dict[str, dict] = {}
     genera: dict[str, dict] = {}
@@ -763,6 +794,14 @@ def mirror_ictv_figures(sess, collections, delay: float) -> None:
                     continue
                 digest = hashlib.sha1(url.encode("utf-8")).hexdigest()
                 suffix = Path(urllib.parse.urlparse(url).path).suffix.lower() or ".png"
+                stem = re.sub(r"[^A-Za-z0-9]+", "_",
+                              Path(urllib.parse.urlparse(url).path).stem)[:60] or "fig"
+                cached_target = out_dir / (stem + "_" + digest[:8] + ".webp")
+                if cached_target.exists() and cached_target.stat().st_size > 0:
+                    fig["local"] = "ictv_images/" + cached_target.name
+                    seen[url] = fig["local"]
+                    stats["mirrored"] += 1
+                    continue
                 cache_file = cache_dir / (digest + suffix)
                 data = None
                 if cache_file.exists():
@@ -842,6 +881,18 @@ def build(args):
     print("loading local snapshot ...")
     rows = load_coverage()
     families, genera, species_map = build_taxa(rows)
+    msl41 = load_msl41()
+    for family in msl41["families"]:
+        if family not in families:
+            families[family] = {"name": family, "rank": "family",
+                                "provisional": False, "base_family": family,
+                                "rows": []}
+    for genus, family in msl41["genera"].items():
+        if genus not in genera:
+            genera[genus] = {"name": genus, "rank": "genus",
+                             "family": family, "rows": []}
+    print("MSL41 plant taxonomy: %d families, %d genera, %d species" % (
+        len(msl41["families"]), len(msl41["genera"]), len(msl41["species"])))
     family_paths, genus_paths, genus_family = load_taxonomy()
     alias_map = load_aliases()
     entity_data = json.loads(ENTITY.read_text(encoding="utf-8"))
@@ -1002,6 +1053,8 @@ def build(args):
             "provisional": taxon["provisional"],
             "base_family": base if taxon["provisional"] else "",
             "genome_group": group,
+            "msl41": name in msl41["families"],
+            "msl41_species": msl41["family_species"].get(name, 0),
             "lineage": lineage,
             "counts": counts,
             "genera": genus_entries,
@@ -1041,6 +1094,8 @@ def build(args):
         index_entries.append({
             "name": name, "slug": record["slug"], "rank": "family",
             "genome_group": group, "provisional": taxon["provisional"],
+            "msl41": name in msl41["families"],
+            "msl41_species": msl41["family_species"].get(name, 0),
             "species": len(taxon["rows"]), "genera": len(genus_entries),
             "records": counts.get("records", 0),
             "hosts": counts.get("hosts_distinct", 0),
@@ -1071,6 +1126,8 @@ def build(args):
             "family": taxon["family"],
             "base_family": base,
             "genome_group": group,
+            "msl41": name in msl41["genera"],
+            "msl41_species": msl41["genus_species"].get(name, 0),
             "lineage": lineage,
             "counts": counts,
             "top_hosts": top_hosts,
@@ -1109,6 +1166,8 @@ def build(args):
         index_entries.append({
             "name": name, "slug": record["slug"], "rank": "genus",
             "family": taxon["family"], "genome_group": group,
+            "msl41": name in msl41["genera"],
+            "msl41_species": msl41["genus_species"].get(name, 0),
             "species": len(taxon["rows"]), "provisional": False,
             "records": counts.get("records", 0),
             "hosts": counts.get("hosts_distinct", 0),
@@ -1141,6 +1200,9 @@ def build(args):
             "genera": len(genera),
             "species_family_total": total_species_family,
             "species_genus_total": total_species_genus,
+            "msl41_families": len(msl41["families"]),
+            "msl41_genera": len(msl41["genera"]),
+            "msl41_species": len(msl41["species"]),
             "families_with_ictv": sum(1 for item in index_entries
                                       if item["rank"] == "family" and item["ictv"]),
             "genera_with_ictv": sum(1 for item in index_entries
