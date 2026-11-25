@@ -234,8 +234,8 @@
   <details class="counts-help">
     <summary>数字口径：42 / 81 / 6,000+ / 58 分别是什么</summary>
     <ul>
-      <li><b>42 科 / 200 属 / 2,637 种</b>：ICTV MSL41 植物病毒参考子集，`/reference/` 和 `/phylo/` 使用。</li>
-      <li><b>81 个科条目 / 214 属 / 5,098 种</b>：本地 plant virus info 策展库，本页使用；81 = 61 个正式科 + 19 个 `unclassified` 标签 + Unassigned。</li>
+      <li><b>42 科 / 200 属 / 2,637 种</b>：ICTV MSL41 植物病毒分类，<b>本页默认视图</b>，也是 `/reference/` 和 `/phylo/` 的基线。</li>
+      <li><b>81 个科条目 / 214 属 / 5,098 种</b>：本地 plant virus info 记录层，可在“全部/仅本地扩展”筛选查看；81 = 61 个正式科 + 19 个 `unclassified` 标签 + Unassigned。</li>
       <li><b>61 个正式科 ≠ 61 个植物病毒科</b>：其中 42 个是 MSL41 植物病毒科，13 个是非植物科（噬菌体/动物/真菌/藻类），1 个 Chrysoviridae 含植物，5 个宿主未定（Ambiguiviridae / Atkinsviridae / Duinviridae / Kanorauviridae / Solspiviridae）。19 个额外科共 55 种，其中 36 种按宿主或科的 ICTV 宿主范围可判为非植物。<a href="../data/taxa/extra_family_host_audit.tsv" download>逐种审计 TSV</a></li>
       <li><b>6,000+</b>：原始 NCBI 物种名称字符串数（Full.Info 6,783；Ref.Info 6,698），含工作名/变体/未去重，<b>不是</b>策展种数。</li>
       <li><b>58 / 81</b>：有可解析 ICTV Report 章节的科条目数，是覆盖指标，<b>不是科总数</b>。</li>
@@ -252,6 +252,11 @@
         <option value="genus">属 genus</option>
       </select>
     </div>
+    <select id="scope">
+      <option value="msl41">ICTV MSL41（42 科 / 200 属）</option>
+      <option value="all">全部（含本地扩展）</option>
+      <option value="local">仅本地扩展</option>
+    </select>
     <select id="group"><option value="">全部基因组类型</option></select>
     <div class="results" id="list"></div>
   </aside>
@@ -280,7 +285,7 @@
   var INDEX_URL = "../data/taxa/index.json";
   var TAXON_BASE = "../data/taxa/";
   var IMG_BASE = "../data/viralzone/";
-  var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "" };
+  var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "", scope: "msl41" };
   var cache = {};
 
   function el(tag, cls, text) {
@@ -586,10 +591,17 @@
         esc(record.name) + "</b>。下方 ICTV / ViralZone 内容来自其基础科 <b>" +
         esc(record.base_family || "") + "</b>，物种统计仍只算该 provisional 组内的物种。</div>";
     }
+    if (!record.msl41) {
+      html += '<div class="notice">该分类单元不在 <b>ICTV MSL41 植物病毒 42 科 / 200 属</b>内，' +
+        "属于本地记录扩展（含非植物科、卫星/类病毒、宿主未定科或 NCBI 名称）；" +
+        "严格植物病毒口径请以 42 科为准。</div>";
+    }
     var c = record.counts || {};
     html += '<div class="facts">' +
       (record.genome_group ? "<span>基因组类型 <b>" + esc(record.genome_group) + "</b></span>" : "") +
-      "<span>物种 <b>" + num(c.species) + "</b></span>" +
+      "<span>MSL41 <b>" + (record.msl41 ? "是" : "否") + "</b></span>" +
+      (record.msl41 ? "<span>MSL41 种 <b>" + num(record.msl41_species) + "</b></span>" : "") +
+      "<span>本地种 <b>" + num(c.species) + "</b></span>" +
       ((record.genera || []).length ? "<span>属 <b>" + num(record.genera.length) + "</b></span>" : "") +
       "<span>序列记录 <b>" + num(c.records) + "</b></span>" +
       "<span>寄主 <b>" + num(c.hosts_distinct) + "</b></span>" +
@@ -695,6 +707,12 @@
     var detail = document.getElementById("detail");
     detail.innerHTML = '<div class="empty">正在载入 ' + esc(slug) + " …</div>";
     loadTaxon(rank, slug).then(function (record) {
+      if (record.msl41 === false && state.scope === "msl41") {
+        state.scope = "all";
+        var scopeSelect = document.getElementById("scope");
+        if (scopeSelect) scopeSelect.value = "all";
+        renderList();
+      }
       renderDetail(record);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }).catch(function (err) {
@@ -706,6 +724,8 @@
     return (state.index ? state.index.taxa : []).filter(function (taxon) {
       if (state.rank && taxon.rank !== state.rank) return false;
       if (state.group && taxon.genome_group !== state.group) return false;
+      if (state.scope === "msl41" && !taxon.msl41) return false;
+      if (state.scope === "local" && taxon.msl41) return false;
       if (!q) return true;
       return norm(taxon.name).indexOf(q) !== -1 ||
         norm(taxon.family || "").indexOf(q) !== -1;
@@ -728,7 +748,10 @@
       button.innerHTML = '<span class="rank">' + esc(taxon.rank) + "</span>" +
         esc(taxon.name) +
         (taxon.provisional ? '<span class="pm">prov</span>' : "") +
-        '<span class="cnt">' + num(taxon.species) + "</span>";
+        (taxon.msl41 ? '<span class="msl">MSL41</span>' : '<span class="ext">扩展</span>') +
+        '<span class="cnt">' +
+        num(state.scope === "msl41" && taxon.msl41 ? taxon.msl41_species : taxon.species) +
+        "</span>";
       button.addEventListener("click", function () { select(taxon.rank, taxon.slug); });
       box.appendChild(button);
     });
@@ -744,11 +767,11 @@
       });
       var counts = (data.meta || {}).counts || {};
       document.getElementById("stats").textContent =
-        "本地 plant virus info：" + num(counts.plant_families) + " 个科条目" +
-        "（" + num(counts.formal_families) + " 正式科 + " +
-        num(counts.unclassified_families) + " 个 unclassified 标签 + Unassigned）" +
-        " · " + num(counts.genera) + " 属 · " + num(counts.species_family_total) +
-        " 种（" + num(counts.unassigned_species) + " 种未归科）" +
+        "ICTV MSL41 植物病毒：" + num(counts.msl41_families) + " 科 / " +
+        num(counts.msl41_genera) + " 属 / " + num(counts.msl41_species) + " 种" +
+        " · 本地记录：" + num(counts.plant_families) + " 个科条目 / " +
+        num(counts.genera) + " 属 / " + num(counts.species_family_total) +
+        " 种（" + num(counts.unassigned_species) + " 未归科）" +
         " · ICTV 页 " + num(counts.families_with_ictv) + "/" + num(counts.families) +
         " · " + num(counts.genera_with_ictv) + "/" + num(counts.genera) +
         " · 构建于 " + String((data.meta || {}).generated_at || "").slice(0, 10);
@@ -786,6 +809,9 @@
   });
   document.getElementById("group").addEventListener("change", function (e) {
     state.group = e.target.value; renderList();
+  });
+  document.getElementById("scope").addEventListener("change", function (e) {
+    state.scope = e.target.value; renderList();
   });
   window.addEventListener("hashchange", function () {
     var hash = String(location.hash || "").replace(/^#/, "");

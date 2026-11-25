@@ -52,8 +52,8 @@ def test_meta_counts(index: dict) -> None:
     assert counts["unassigned_species"] == 561
     assert counts["species_family_total"] == EXPECTED_SPECIES
     assert 0 < counts["species_genus_total"] <= EXPECTED_SPECIES
-    # MSL41 is retained as reference metadata only; it is no longer the default
-    # backbone of the plant-virus knowledge pages.
+    # MSL41 is the default view (42/200/2637); the local info layer remains
+    # available through the scope filter.
     assert counts["msl41_families"] == 42
     assert counts["msl41_genera"] == 200
     assert counts["msl41_species"] == 2637
@@ -190,6 +190,7 @@ def test_viewer_page_uses_taxa_data() -> None:
     assert "#family/" in html and "#genus/" in html
     assert "initZoom" in html and "zstage" in html
     assert "ictv-figs" in html
+    assert "MSL41" in html and "msl41" in html
     assert "plant virus info" in html
 
 

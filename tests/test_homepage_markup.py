@@ -83,6 +83,6 @@ def test_taxa_card_layout() -> None:
         ("div", ("rel",)),
     ]
     desc = card.select_one(".desc")
-    assert desc.get("data-i18n", "").endswith("214 属")
-    assert "42" in desc.get_text()
+    assert desc.get("data-i18n", "").endswith("200 个属")
+    assert "42" in desc.get_text() and "2,637" in desc.get_text()
     assert "81 families" not in desc.get_text()

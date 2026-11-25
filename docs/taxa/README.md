@@ -58,7 +58,7 @@ docs/data/taxa/
 - 81 个科条目 = 61 个正式科 + 19 个 `unclassified X` 标签 + 1 个 `Unassigned` 桶
 - `Unassigned` 共 **561 种** = 559 个 `taxonomy_missing` 物种 + 2 个 `Family=None` 记录
 - 属：214 个；本地物种里有属名的种按 `plant_scope` 的 `Family|Genus` 归属
-- MSL41（42 科 / 200 属 / 2,637 种）只在 JSON 里保留 `msl41` 参考标记，不再作为页面默认视图或筛选条件
+- **默认视图 = ICTV MSL41（42 科 / 200 属 / 2,637 种）**；本地 81 个科条目 / 214 属 / 5,098 种通过“全部/仅本地扩展”查看
 - ICTV：**58/81** 个条目有可解析章节；属级 **117/214**（在线 genus 页 + 本地 ICTV 语料 `6.knowledge_rag/databases/ictv_md` 回退）
 - ViralZone：**39 个科条目 / 124 个属条目**
 - 属级 ICTV 页面缺失时，页面标注 **family fallback**，内容仍以科级报告 + ViralZone + 本地统计呈现
