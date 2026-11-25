@@ -222,3 +222,36 @@ def test_extra_family_host_audit() -> None:
         "mixed_family": 1,
         "non_plant_family": 24,
     }
+
+
+def test_genus_family_fallback_has_content() -> None:
+    """Missing genus chapters must embed the family report, not just link."""
+    found = 0
+    for path in (TAXA / "genus").glob("*.json"):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if not (record.get("ictv") or {}).get("family_fallback"):
+            continue
+        found += 1
+        ictv = record["ictv"]
+        assert ictv.get("available")
+        assert ictv.get("fallback_family")
+        assert ictv.get("sections"), record["name"]
+        assert ictv.get("figures"), record["name"]
+        break
+    assert found, "no genus page uses the family fallback"
+
+
+def test_viralzone_payload_keeps_species_and_protein_groups() -> None:
+    checked_species = checked_groups = 0
+    for path in (TAXA / "family").glob("*.json"):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        vz = record.get("viralzone")
+        if not vz:
+            continue
+        if vz.get("species"):
+            checked_species += 1
+            assert vz.get("species_count") == len(vz["species"])
+        if (vz.get("uniprot") or {}).get("groups"):
+            checked_groups += 1
+    assert checked_species >= 20
+    assert checked_groups >= 20

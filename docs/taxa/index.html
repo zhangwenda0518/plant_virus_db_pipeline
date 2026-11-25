@@ -186,7 +186,12 @@
   .ictv-md th, .ictv-md td { border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
   .ictv-md a { color: var(--accent); }
   .vz-text p { margin: 0 0 8px; white-space: pre-line; }
-  .vz-text ol { margin: 4px 0 8px 20px; }
+  .vz-text ol, .vz-text ul { margin: 4px 0 8px 20px; }
+  .vz-species { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel); }
+  .vz-species summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  .vz-species-box { max-height: 260px; overflow: auto; columns: 2; column-gap: 20px; font-size: 12.2px; margin-top: 6px; }
+  .vz-species-box div { break-inside: avoid; padding: 1px 0; }
+  @media (max-width: 900px) { .vz-species-box { columns: 1; } }
   section.block { margin-top: 20px; }
   section.block > h3 {
     margin: 0 0 8px; font-size: 13px; color: var(--accent);
@@ -515,7 +520,8 @@
   function vzPanel(vz) {
     if (!vz) return '<p class="muted">ViralZone 没有这个分类单元的 factsheet（ViralZone 自 2020 年起基本停更）。</p>';
     var html = '<p class="muted">ViralZone 条目：<a href="' + esc(vz.url) + '" target="_blank" rel="noopener">' +
-      esc(vz.name) + " ↗</a> · " + esc(vz.rank) + "</p>";
+      esc(vz.name) + " ↗</a> · " + esc(vz.rank) +
+      (vz.type_species ? " · 模式种 " + esc(vz.type_species) : "") + "</p>";
     var figs = figBlock("Virion", vz.virion && vz.virion.images, "ViralZone — CC BY 4.0") +
       figBlock("Genome", vz.genome && vz.genome.images, "ViralZone — CC BY 4.0");
     if (figs) html += '<div class="figs">' + figs + "</div>";
@@ -523,6 +529,11 @@
     if (vz.virion && vz.virion.text) text += "<h4>Virion</h4><p>" + esc(vz.virion.text) + "</p>";
     if (vz.genome && vz.genome.text) text += "<h4>Genome</h4><p>" + esc(vz.genome.text) + "</p>";
     if (vz.gene_expression) text += "<h4>Gene expression</h4><p>" + esc(vz.gene_expression) + "</p>";
+    if (vz.enzymes && vz.enzymes.length) {
+      text += "<h4>Enzymes</h4><ul>" + vz.enzymes.map(function (enz) {
+        return "<li>" + esc(enz) + "</li>";
+      }).join("") + "</ul>";
+    }
     if (vz.replication && (vz.replication.compartment || (vz.replication.steps || []).length)) {
       text += "<h4>Replication · " + esc(vz.replication.compartment || "") + "</h4>";
       if ((vz.replication.steps || []).length) {
@@ -551,9 +562,33 @@
       }).join("");
     }
     if (vz.uniprot && vz.uniprot.entries) {
-      html += '<p class="muted">UniProtKB/Swiss-Prot 匹配 ' + num(vz.uniprot.entries) + " 条，分 " +
-        num((vz.uniprot.groups || []).length) + " 组。</p>";
+      html += "<h4>UniProtKB/Swiss-Prot 匹配（" + num(vz.uniprot.entries) + " 条）</h4>";
+      var groups = vz.uniprot.groups || [];
+      if (groups.length) {
+        html += '<div class="tbl-wrap"><table class="sp"><thead><tr><th>Protein</th><th>Entries</th></tr></thead><tbody>' +
+          groups.map(function (group) {
+            return "<tr><td>" + esc(group.protein) + "</td><td class=\"num\">" +
+              num(group.entries) + "</td></tr>";
+          }).join("") + "</tbody></table></div>";
+      }
     }
+    if (vz.species && vz.species.length) {
+      html += '<details class="vz-species"><summary>ViralZone 物种清单（' + num(vz.species.length) +
+        "）</summary><div class=\"vz-species-box\">" + vz.species.map(function (name) {
+          return "<div>" + esc(name) + "</div>";
+        }).join("") + "</div></details>";
+    }
+    var vzLinks = vz.links || {};
+    var linkLabels = {ictv_taxon: "ICTV taxon", ictv_report: "ICTV report",
+      ncbi_taxonomy: "NCBI Taxonomy", ncbi_virus: "NCBI Virus",
+      uniprot: "UniProtKB", bfvd: "BFVD structures"};
+    var linkHtml = Object.keys(linkLabels).filter(function (key) {
+      return vzLinks[key];
+    }).map(function (key) {
+      return '<a href="' + esc(vzLinks[key]) + '" target="_blank" rel="noopener">' +
+        esc(linkLabels[key]) + "</a>";
+    }).join("");
+    if (linkHtml) html += '<div class="links">' + linkHtml + "</div>";
     return html;
   }
   function speciesTable(rows, filter) {
@@ -647,6 +682,10 @@
     html += '<section class="block" id="sec-ictv"><h3>ICTV Report</h3>';
     var ictv = record.ictv || {};
     if (ictv.available) {
+      if (ictv.family_fallback) {
+        html += '<div class="notice">属级 ICTV 页面缺失，以下内容来自科级报告 <b>' +
+          esc(ictv.fallback_family || record.family || "") + "</b>。</div>";
+      }
       html += '<p class="ictv-meta">' +
         (ictv.posted ? "Posted: " + esc(ictv.posted) + " · " : "") +
         (ictv.edited_by ? "Edited by: " + esc(ictv.edited_by) + " · " : "") +

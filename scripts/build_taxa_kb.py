@@ -58,6 +58,7 @@ except ImportError:  # pragma: no cover - optional local corpus fallback
 
 try:
     from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None  # ICTV has a few very large genome maps
 except ImportError:  # pragma: no cover - figures stay PNG if Pillow is absent
     Image = None
 
@@ -261,6 +262,16 @@ def extract_ictv_figures(body: Tag) -> list[dict]:
         table = node.find_parent("table")
         caption = clean_text(table) if table is not None else ""
         if not re.match(r"^(Figure|Table)\s+\d", caption, re.I):
+            caption = ""
+            # Some figures put the caption in the next/previous paragraph.
+            for sibling in list(node.parent.next_siblings)[:4] + list(node.parent.previous_siblings)[:4]:
+                if not isinstance(sibling, Tag):
+                    continue
+                text = clean_text(sibling)
+                if re.match(r"^(Figure|Table)\s+\d", text, re.I):
+                    caption = text
+                    break
+        if not caption:
             caption = (node.get("alt") or "").strip()
         if not caption:
             continue
@@ -775,8 +786,9 @@ def vz_payload(record: dict) -> dict:
         "host_interaction": record.get("host_interaction") or [],
         "uniprot": {
             "entries": (record.get("uniprot") or {}).get("entries", 0),
-            "groups": ((record.get("uniprot") or {}).get("groups") or [])[:20],
+            "groups": (record.get("uniprot") or {}).get("groups") or [],
         },
+        "species": record.get("species") or [],
         "species_count": len(record.get("species") or []),
         "links": record.get("links") or {},
     }
@@ -836,7 +848,7 @@ def mirror_ictv_figures(sess, collections, delay: float) -> None:
                 stem = re.sub(r"[^A-Za-z0-9]+", "_",
                               Path(urllib.parse.urlparse(url).path).stem)[:60] or "fig"
                 local = ""
-                if not local and len(data) > 12_000_000:
+                if not local and len(data) > 40_000_000:
                     stats["failed"] += 1
                     fig["mirror"] = False
                     fig["error"] = "source image too large to mirror"
@@ -1138,6 +1150,11 @@ def build(args):
         group = family_group(taxon["family"], base)
         vz = vz_by_name.get(norm(name))
         ictv = ictv_genus.get(name) or {}
+        family_ictv = ictv_family.get(base) or {}
+        fallback_family = ""
+        if not ictv and family_ictv:
+            ictv = family_ictv
+            fallback_family = taxon["family"]
         counts, top_hosts, top_countries = local_record(taxon, "genus")
         fam_record = families.get(taxon["family"]) or {}
         record = {
@@ -1164,7 +1181,8 @@ def build(args):
                 "summary_table": ictv.get("summary_table") or {},
                 "sections": ictv.get("sections") or [],
                 "figures": ictv.get("figures") or [],
-                "family_fallback": False if ictv else True,
+                "family_fallback": bool(fallback_family),
+                "fallback_family": fallback_family,
             },
             "viralzone": vz_payload(vz),
             "knowledge": {
