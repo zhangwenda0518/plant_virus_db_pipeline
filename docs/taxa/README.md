@@ -52,15 +52,15 @@ docs/data/taxa/
 
 ## 覆盖与口径
 
-**主干 = ICTV MSL41 植物病毒分类**（`docs/phylo/data/plant_taxa.tsv`）：
+**主干 = 本地 plant virus info**（`scripts/plant_scope.py`，`docs/data/species_crosswalk.tsv`）：
 
-- **42 科 / 200 属 / 2,637 种**；页面默认只显示这一层
-- 本地快照另有 43 个科条目和 12 个属不在 MSL41 主干内，放在“本地扩展”筛选项下：
-  - 科：85 个条目 = 42 MSL41 + 22 个非 MSL41 正式科 + 20 个 `unclassified X` provisional 组 + 1 个 `Unassigned`（552 个未归科物种）
-  - 属：212 个 = 200 MSL41 + 12 个本地独有属（其中 `Betagymnorhavirus` 只在 MSL41 名单里，本地 0 条记录）
-- 本地快照物种总数与 `20.coverage_audit/out/coverage_matrix.tsv` 一致：5,098
-- ICTV：**62/85** 个条目有可解析章节（正式科 62/64；Ambiguiviridae、Ourmiaviridae 上游无 chapter）；属级约 **116/212**（在线 genus 页 + 本地 ICTV 语料 `6.knowledge_rag/databases/ictv_md` 回退）
-- ViralZone：**39 个科条目 / 124 个属条目**（含 provisional 继承）
+- **81 个科条目 / 214 个属 / 5,098 个物种**
+- 81 个科条目 = 60 个正式科 + 20 个 `unclassified X` 标签 + 1 个 `Unassigned` 桶
+- `Unassigned` 共 **561 种** = 559 个 `taxonomy_missing` 物种 + 2 个 `Family=None` 记录
+- 属：214 个；本地物种里有属名的种按 `plant_scope` 的 `Family|Genus` 归属
+- MSL41（42 科 / 200 属 / 2,637 种）只在 JSON 里保留 `msl41` 参考标记，不再作为页面默认视图或筛选条件
+- ICTV：**58/81** 个条目有可解析章节；属级 **117/214**（在线 genus 页 + 本地 ICTV 语料 `6.knowledge_rag/databases/ictv_md` 回退）
+- ViralZone：**39 个科条目 / 124 个属条目**
 - 属级 ICTV 页面缺失时，页面标注 **family fallback**，内容仍以科级报告 + ViralZone + 本地统计呈现
 
 ## 站点接入

@@ -44,29 +44,27 @@ def index() -> dict:
 
 def test_meta_counts(index: dict) -> None:
     counts = index["meta"]["counts"]
+    assert counts["plant_families"] == 81
+    assert counts["genera"] == 214
+    assert counts["unassigned_species"] == 561
+    assert counts["species_family_total"] == EXPECTED_SPECIES
+    assert 0 < counts["species_genus_total"] <= EXPECTED_SPECIES
+    # MSL41 is retained as reference metadata only; it is no longer the default
+    # backbone of the plant-virus knowledge pages.
     assert counts["msl41_families"] == 42
     assert counts["msl41_genera"] == 200
     assert counts["msl41_species"] == 2637
-    assert counts["families"] >= 80
-    assert counts["genera"] >= 200
-    assert counts["species_family_total"] == EXPECTED_SPECIES
-    assert 0 < counts["species_genus_total"] <= EXPECTED_SPECIES
     assert counts["families_with_ictv"] >= 40
     assert counts["genera_with_ictv"] >= 100
     assert counts["families_with_viralzone"] >= 30
     assert counts["genera_with_viralzone"] >= 110
 
 
-def test_msl41_entries(index: dict) -> None:
+def test_msl41_reference_flags(index: dict) -> None:
     families = [t for t in index["taxa"] if t["rank"] == "family" and t["msl41"]]
     genera = [t for t in index["taxa"] if t["rank"] == "genus" and t["msl41"]]
     assert len(families) == 42
-    assert len(genera) == 200
-    for item in families + genera:
-        assert item["msl41_species"] >= 0
-    beta = [t for t in genera if t["name"] == "Betagymnorhavirus"]
-    assert beta and beta[0]["msl41"] is True
-    assert beta[0]["species"] == 0
+    assert len(genera) == 199  # Betagymnorhavirus has no local species
 
 
 def test_index_entries_are_unique_and_consistent(index: dict) -> None:
@@ -75,12 +73,7 @@ def test_index_entries_are_unique_and_consistent(index: dict) -> None:
     assert len(keys) == len(set(keys))
     for item in taxa:
         assert item["rank"] in ("family", "genus")
-        if item["species"] == 0:
-            # MSL41 lists Betagymnorhavirus even though the local snapshot
-            # has no sequence record with that genus name.
-            assert item["name"] == "Betagymnorhavirus" and item["msl41"]
-        else:
-            assert item["species"] > 0
+        assert item["species"] > 0
         path = TAXA / item["rank"] / (item["slug"] + ".json")
         assert path.exists(), path
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -194,4 +187,4 @@ def test_viewer_page_uses_taxa_data() -> None:
     assert "#family/" in html and "#genus/" in html
     assert "initZoom" in html and "zstage" in html
     assert "ictv-figs" in html
-    assert "MSL41" in html and "msl41" in html
+    assert "plant virus info" in html

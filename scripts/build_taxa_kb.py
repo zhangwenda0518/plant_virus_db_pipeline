@@ -62,9 +62,11 @@ except ImportError:  # pragma: no cover - figures stay PNG if Pillow is absent
     Image = None
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "23.outbreak_context"))
 
 import normalize  # noqa: E402
+import plant_scope  # noqa: E402
 
 COVERAGE = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
 TAXONOMY = ROOT / "docs" / "data" / "reference_taxonomy.json"
@@ -880,18 +882,23 @@ def build(args):
 
     print("loading local snapshot ...")
     rows = load_coverage()
+    scope = plant_scope.load_scope()
+    unassigned = 0
+    for row in rows:
+        canonical = plant_scope.resolve(row["name"]) or ""
+        info = scope["species"].get(canonical) or {}
+        if info.get("taxonomy_missing") or not info.get("family"):
+            row["family"] = "Unassigned"
+            row["genus"] = ""
+            unassigned += 1
+        else:
+            row["family"] = info.get("family") or "Unassigned"
+            row["genus"] = info.get("genus") or ""
     families, genera, species_map = build_taxa(rows)
     msl41 = load_msl41()
-    for family in msl41["families"]:
-        if family not in families:
-            families[family] = {"name": family, "rank": "family",
-                                "provisional": False, "base_family": family,
-                                "rows": []}
-    for genus, family in msl41["genera"].items():
-        if genus not in genera:
-            genera[genus] = {"name": genus, "rank": "genus",
-                             "family": family, "rows": []}
-    print("MSL41 plant taxonomy: %d families, %d genera, %d species" % (
+    print("plant virus info: %d families (+Unassigned), %d genera, %d species, "
+          "%d without family" % (len(families) - 1, len(genera), len(rows), unassigned))
+    print("MSL41 reference: %d families, %d genera, %d species (flag only)" % (
         len(msl41["families"]), len(msl41["genera"]), len(msl41["species"])))
     family_paths, genus_paths, genus_family = load_taxonomy()
     alias_map = load_aliases()
@@ -1197,9 +1204,11 @@ def build(args):
         },
         "counts": {
             "families": len(families),
+            "plant_families": len(families),
             "genera": len(genera),
             "species_family_total": total_species_family,
             "species_genus_total": total_species_genus,
+            "unassigned_species": len(families.get("Unassigned", {}).get("rows", [])),
             "msl41_families": len(msl41["families"]),
             "msl41_genera": len(msl41["genera"]),
             "msl41_species": len(msl41["species"]),
