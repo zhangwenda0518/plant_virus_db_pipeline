@@ -48,7 +48,9 @@ def test_meta_counts(index: dict) -> None:
     assert counts["plant_families"] == 81
     assert counts["formal_families"] == 61
     assert counts["unclassified_families"] == 19
-    assert counts["genera"] == 214
+    assert counts["genera"] == 215
+    assert counts["local_genera"] == 214
+    assert counts["msl41_only_genera"] == 1
     assert counts["unassigned_species"] == 561
     assert counts["species_family_total"] == EXPECTED_SPECIES
     assert 0 < counts["species_genus_total"] <= EXPECTED_SPECIES
@@ -67,7 +69,8 @@ def test_msl41_reference_flags(index: dict) -> None:
     families = [t for t in index["taxa"] if t["rank"] == "family" and t["msl41"]]
     genera = [t for t in index["taxa"] if t["rank"] == "genus" and t["msl41"]]
     assert len(families) == 42
-    assert len(genera) == 199  # Betagymnorhavirus has no local species
+    assert len(genera) == 200
+    assert sum(item["msl41_species"] for item in genera) == 2637
 
 
 def test_index_entries_are_unique_and_consistent(index: dict) -> None:
@@ -76,7 +79,10 @@ def test_index_entries_are_unique_and_consistent(index: dict) -> None:
     assert len(keys) == len(set(keys))
     for item in taxa:
         assert item["rank"] in ("family", "genus")
-        assert item["species"] > 0
+        if item["species"] == 0:
+            assert item["name"] == "Betagymnorhavirus" and item["msl41"]
+        else:
+            assert item["species"] > 0
         path = TAXA / item["rank"] / (item["slug"] + ".json")
         assert path.exists(), path
         record = json.loads(path.read_text(encoding="utf-8"))

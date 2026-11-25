@@ -577,6 +577,7 @@ def load_msl41() -> dict:
     families = set()
     genera = {}
     species = set()
+    species_names = []
     family_species = Counter()
     genus_species = Counter()
     if not PLANT_TAXA.exists():
@@ -594,10 +595,18 @@ def load_msl41() -> dict:
                 genera[genus] = family
             if rank == "species" and species_name:
                 species.add(species_name)
+                species_names.append(species_name)
                 if family:
                     family_species[family] += 1
-                if genus:
-                    genus_species[genus] += 1
+    # The MSL41 file leaves the genus column empty on species rows; the ICTV
+    # binomial carries the genus as its first word.  Match the longest genus
+    # prefix so e.g. "Allexivirus alphallii" lands under Allexivirus.
+    genus_order = sorted(genera, key=len, reverse=True)
+    for name in species_names:
+        for genus in genus_order:
+            if name.startswith(genus + " "):
+                genus_species[genus] += 1
+                break
     return {"families": families, "genera": genera, "species": species,
             "family_species": family_species, "genus_species": genus_species}
 
@@ -896,6 +905,12 @@ def build(args):
             row["genus"] = info.get("genus") or ""
     families, genera, species_map = build_taxa(rows)
     msl41 = load_msl41()
+    # MSL41 has 200 genera; the local plant_scope lists 199 (Betagymnorhavirus
+    # has no local record but belongs in the 42/200 reference view).
+    for genus, family in msl41["genera"].items():
+        if genus not in genera:
+            genera[genus] = {"name": genus, "rank": "genus",
+                             "family": family, "rows": []}
     print("plant virus info: %d families (+Unassigned), %d genera, %d species, "
           "%d without family" % (len(families) - 1, len(genera), len(rows), unassigned))
     print("MSL41 reference: %d families, %d genera, %d species (flag only)" % (
@@ -1211,6 +1226,8 @@ def build(args):
             "unclassified_families": len([name for name in families
                                           if name.lower().startswith("unclassified")]),
             "genera": len(genera),
+            "local_genera": len([g for g in genera.values() if g["rows"]]),
+            "msl41_only_genera": len([g for g in genera.values() if not g["rows"]]),
             "species_family_total": total_species_family,
             "species_genus_total": total_species_genus,
             "unassigned_species": len(families.get("Unassigned", {}).get("rows", [])),

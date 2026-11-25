@@ -37,8 +37,8 @@
   .counts-help ul { margin: 6px 0 0 18px; padding: 0; }
   .counts-help li { margin: 2px 0; }
   .layout {
-    display: grid; grid-template-columns: 330px minmax(0, 1fr);
-    gap: 18px; padding: 18px 24px 48px; max-width: 1600px;
+    display: grid; grid-template-columns: 330px minmax(0, 1fr) 172px;
+    gap: 18px; padding: 18px 24px 48px; max-width: 1680px;
     margin: 0 auto; align-items: start;
   }
   aside {
@@ -78,6 +78,39 @@
   .result .pm { color: var(--warn); font-size: 10px; margin-left: 4px; }
   .result .msl { color: var(--accent2); font-size: 9.5px; margin-left: 4px; }
   .result .ext { color: var(--faint); font-size: 9.5px; margin-left: 4px; }
+  .result.fam-row { font-weight: 600; }
+  .result .chev {
+    display: inline-block; width: 12px; color: var(--faint);
+    font-size: 10px; transition: transform .15s ease;
+  }
+  .result .chev.open { transform: rotate(90deg); }
+  .result.genus-row { padding-left: 24px; font-size: 12.2px; }
+  .result.genus-row .rank { min-width: 42px; }
+  nav.toc {
+    position: sticky; top: 12px; background: #fff;
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 10px; font-size: 12.5px;
+  }
+  nav.toc .toc-title {
+    color: var(--faint); font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: .08em; margin: 0 4px 6px;
+  }
+  nav.toc a {
+    display: block; color: var(--muted); padding: 4px 6px;
+    border-radius: 6px; border-left: 2px solid transparent;
+  }
+  nav.toc a:hover { background: #f2f7fa; text-decoration: none; }
+  #sec-ictv, #sec-ictv-figs, #sec-vz, #sec-local, #sec-knowledge, #sec-sources {
+    scroll-margin-top: 68px;
+  }
+  nav.toc a.active {
+    color: var(--accent); border-left-color: var(--accent);
+    background: #eef6fb; font-weight: 600;
+  }
+  @media (max-width: 1200px) {
+    .layout { grid-template-columns: 330px minmax(0, 1fr); }
+    nav.toc { display: none; }
+  }
   main { min-width: 0; }
   .panel {
     background: #fff; border: 1px solid var(--line); border-radius: 10px;
@@ -235,7 +268,7 @@
     <summary>数字口径：42 / 81 / 6,000+ / 58 分别是什么</summary>
     <ul>
       <li><b>42 科 / 200 属 / 2,637 种</b>：ICTV MSL41 植物病毒分类，<b>本页默认视图</b>，也是 `/reference/` 和 `/phylo/` 的基线。</li>
-      <li><b>81 个科条目 / 214 属 / 5,098 种</b>：本地 plant virus info 记录层，可在“全部/仅本地扩展”筛选查看；81 = 61 个正式科 + 19 个 `unclassified` 标签 + Unassigned。</li>
+      <li><b>81 个科条目 / 215 属 / 5,098 种</b>：本地 plant virus info 记录层，可在“全部/仅本地扩展”筛选查看；81 = 61 个正式科 + 19 个 `unclassified` 标签 + Unassigned；215 属 = 214 个本地有记录属 + Betagymnorhavirus（仅 MSL41，0 条本地记录）。</li>
       <li><b>61 个正式科 ≠ 61 个植物病毒科</b>：其中 42 个是 MSL41 植物病毒科，13 个是非植物科（噬菌体/动物/真菌/藻类），1 个 Chrysoviridae 含植物，5 个宿主未定（Ambiguiviridae / Atkinsviridae / Duinviridae / Kanorauviridae / Solspiviridae）。19 个额外科共 55 种，其中 36 种按宿主或科的 ICTV 宿主范围可判为非植物。<a href="../data/taxa/extra_family_host_audit.tsv" download>逐种审计 TSV</a></li>
       <li><b>6,000+</b>：原始 NCBI 物种名称字符串数（Full.Info 6,783；Ref.Info 6,698），含工作名/变体/未去重，<b>不是</b>策展种数。</li>
       <li><b>58 / 81</b>：有可解析 ICTV Report 章节的科条目数，是覆盖指标，<b>不是科总数</b>。</li>
@@ -270,6 +303,7 @@
       </div>
     </section>
   </main>
+  <nav class="toc" id="toc" aria-label="本页导航"></nav>
 </div>
 <footer>
   <p>
@@ -285,7 +319,7 @@
   var INDEX_URL = "../data/taxa/index.json";
   var TAXON_BASE = "../data/taxa/";
   var IMG_BASE = "../data/viralzone/";
-  var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "", scope: "msl41" };
+  var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "", scope: "msl41", open: {}, tocObserver: null };
   var cache = {};
 
   function el(tag, cls, text) {
@@ -610,7 +644,7 @@
       "<span>ViralZone <b>" + (record.viralzone ? "有" : "无") + "</b></span>" +
       "</div>";
 
-    html += '<section class="block"><h3>ICTV Report</h3>';
+    html += '<section class="block" id="sec-ictv"><h3>ICTV Report</h3>';
     var ictv = record.ictv || {};
     if (ictv.available) {
       html += '<p class="ictv-meta">' +
@@ -622,7 +656,7 @@
       html += ictvSummaryTable(ictv.summary_table);
       var figs = ictv.figures || [];
       if (figs.length) {
-        html += '<h4 class="fig-head">ICTV 图（' + figs.length +
+        html += '<h4 class="fig-head" id="sec-ictv-figs">ICTV 图（' + figs.length +
           "）· 滚轮缩放 / 拖动</h4><div class=\"ictv-figs\">" + figs.map(function (fig) {
             var body;
             if (fig.local) {
@@ -654,11 +688,11 @@
     }
     html += "</section>";
 
-    html += '<section class="block"><h3>ViralZone</h3>' + vzPanel(record.viralzone) + "</section>";
-    html += '<section class="block"><h3>本地快照</h3>' + localPanel(record) + "</section>";
+    html += '<section class="block" id="sec-vz"><h3>ViralZone</h3>' + vzPanel(record.viralzone) + "</section>";
+    html += '<section class="block" id="sec-local"><h3>本地快照</h3>' + localPanel(record) + "</section>";
 
     var knowledge = record.knowledge || {};
-    html += '<section class="block"><h3>知识库</h3><div class="links">' +
+    html += '<section class="block" id="sec-knowledge"><h3>知识库</h3><div class="links">' +
       '<a href="' + esc(knowledge.rag_query || "/knowledge/") + '" target="_blank" rel="noopener">' +
       "在 RAG 知识库检索 " + esc(record.name) + " ↗</a>" +
       (knowledge.dpv_species ? '<span class="chip">DPV 描述物种 <b>' + num(knowledge.dpv_species) + "</b></span>" : "") +
@@ -666,7 +700,7 @@
 
     var sources = record.sources || [];
     if (sources.length) {
-      html += '<section class="block"><h3>来源与许可</h3><div class="links">' +
+      html += '<section class="block" id="sec-sources"><h3>来源与许可</h3><div class="links">' +
         sources.map(function (src) {
           return src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' +
             esc(src.name) + " ↗</a>" : '<span class="chip">' + esc(src.name) + "</span>";
@@ -689,6 +723,47 @@
       });
     });
     initZoom(document.getElementById("detail"));
+    renderToc();
+  }
+  function renderToc() {
+    var toc = document.getElementById("toc");
+    if (!toc) return;
+    var specs = [
+      ["sec-ictv", "ICTV Report"],
+      ["sec-ictv-figs", "ICTV 图"],
+      ["sec-vz", "ViralZone"],
+      ["sec-local", "本地数据"],
+      ["sec-knowledge", "知识库"],
+      ["sec-sources", "来源"]
+    ].filter(function (item) { return document.getElementById(item[0]); });
+    if (!specs.length) { toc.innerHTML = ""; return; }
+    toc.innerHTML = '<div class="toc-title">本页导航</div>' + specs.map(function (item) {
+      return '<a href="#" data-target="' + item[0] + '">' + esc(item[1]) + "</a>";
+    }).join("");
+    var links = Array.prototype.slice.call(toc.querySelectorAll("a"));
+    links.forEach(function (link) {
+      link.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var target = document.getElementById(link.getAttribute("data-target"));
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+    if (state.tocObserver) state.tocObserver.disconnect();
+    if (window.IntersectionObserver) {
+      state.tocObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          links.forEach(function (link) {
+            link.classList.toggle("active",
+              link.getAttribute("data-target") === entry.target.id);
+          });
+        });
+      }, { rootMargin: "-70px 0px -65% 0px", threshold: 0 });
+      specs.forEach(function (item) {
+        var el = document.getElementById(item[0]);
+        if (el) state.tocObserver.observe(el);
+      });
+    }
   }
   function loadTaxon(rank, slug) {
     var key = rank + "/" + slug;
@@ -702,6 +777,17 @@
   }
   function select(rank, slug) {
     state.selected = rank + "/" + slug;
+    if (state.index) {
+      var item = (state.index.taxa || []).find(function (taxon) {
+        return taxon.rank === rank && taxon.slug === slug;
+      });
+      if (item && item.rank === "genus" && item.family) {
+        var parent = (state.index.taxa || []).find(function (taxon) {
+          return taxon.rank === "family" && taxon.name === item.family;
+        });
+        if (parent) state.open[parent.slug] = true;
+      }
+    }
     if (history.replaceState) history.replaceState(null, "", "#" + state.selected);
     renderList();
     var detail = document.getElementById("detail");
@@ -719,42 +805,88 @@
       detail.innerHTML = '<div class="empty">载入失败：' + esc(err.message) + "</div>";
     });
   }
-  function filtered() {
-    var q = norm(state.query);
+  function scopeOk(taxon) {
+    if (state.scope === "msl41") return !!taxon.msl41;
+    if (state.scope === "local") return !taxon.msl41;
+    return true;
+  }
+  function groupOk(taxon) {
+    return !state.group || taxon.genome_group === state.group;
+  }
+  function countFor(taxon) {
+    return state.scope === "msl41" && taxon.msl41 ? taxon.msl41_species : taxon.species;
+  }
+  function childGenera(family) {
     return (state.index ? state.index.taxa : []).filter(function (taxon) {
-      if (state.rank && taxon.rank !== state.rank) return false;
-      if (state.group && taxon.genome_group !== state.group) return false;
-      if (state.scope === "msl41" && !taxon.msl41) return false;
-      if (state.scope === "local" && taxon.msl41) return false;
-      if (!q) return true;
-      return norm(taxon.name).indexOf(q) !== -1 ||
-        norm(taxon.family || "").indexOf(q) !== -1;
+      return taxon.rank === "genus" && taxon.family === family.name &&
+        scopeOk(taxon) && groupOk(taxon);
     });
   }
   function renderList() {
     var box = document.getElementById("list");
     box.innerHTML = "";
-    var rows = filtered();
-    if (!rows.length) { box.appendChild(el("div", "empty", "没有匹配条目")); return; }
-    var lastRank = "";
-    rows.forEach(function (taxon) {
-      if (taxon.rank !== lastRank) {
-        lastRank = taxon.rank;
-        box.appendChild(el("div", "group-title", taxon.rank));
-      }
-      var button = document.createElement("button");
-      button.type = "button";
-      button.className = "result" + (state.selected === taxon.rank + "/" + taxon.slug ? " active" : "");
-      button.innerHTML = '<span class="rank">' + esc(taxon.rank) + "</span>" +
-        esc(taxon.name) +
-        (taxon.provisional ? '<span class="pm">prov</span>' : "") +
-        (taxon.msl41 ? '<span class="msl">MSL41</span>' : '<span class="ext">扩展</span>') +
-        '<span class="cnt">' +
-        num(state.scope === "msl41" && taxon.msl41 ? taxon.msl41_species : taxon.species) +
-        "</span>";
-      button.addEventListener("click", function () { select(taxon.rank, taxon.slug); });
-      box.appendChild(button);
+    var q = norm(state.query);
+    var families = (state.index ? state.index.taxa : []).filter(function (taxon) {
+      return taxon.rank === "family" && scopeOk(taxon);
     });
+    var rendered = 0;
+    families.forEach(function (family) {
+      var kids = childGenera(family);
+      var famMatch = !q || norm(family.name).indexOf(q) !== -1;
+      var matchedKids = q
+        ? kids.filter(function (g) { return norm(g.name).indexOf(q) !== -1; })
+        : kids;
+      if (state.rank === "family" && !famMatch) return;
+      if (state.rank === "genus" && !matchedKids.length) return;
+      if (!famMatch && !matchedKids.length) return;
+      if (!kids.length && state.group && !groupOk(family)) return;
+
+      var showKids = state.rank !== "family" && kids.length &&
+        (state.open[family.slug] || (q && matchedKids.length));
+      var visibleKids = q && !famMatch ? matchedKids : kids;
+
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "result fam-row" +
+        (state.selected === "family/" + family.slug ? " active" : "");
+      row.innerHTML = '<span class="chev' + (showKids ? " open" : "") + '">' +
+        (kids.length ? "▸" : "") + "</span>" +
+        '<span class="rank">family</span>' + esc(family.name) +
+        (family.provisional ? '<span class="pm">prov</span>' : "") +
+        (family.msl41 ? '<span class="msl">MSL41</span>' : '<span class="ext">扩展</span>') +
+        '<span class="cnt">' + num(countFor(family)) + "</span>";
+      row.addEventListener("click", function () {
+        if (kids.length) state.open[family.slug] = true;
+        select("family", family.slug);
+      });
+      var chev = row.querySelector(".chev");
+      if (kids.length) {
+        chev.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          state.open[family.slug] = !state.open[family.slug];
+          renderList();
+        });
+      }
+      box.appendChild(row);
+      rendered += 1;
+
+      if (!showKids) return;
+      visibleKids.forEach(function (genus) {
+        var child = document.createElement("button");
+        child.type = "button";
+        child.className = "result genus-row" +
+          (state.selected === "genus/" + genus.slug ? " active" : "");
+        child.innerHTML = '<span class="rank">genus</span>' + esc(genus.name) +
+          (genus.msl41 ? '<span class="msl">MSL41</span>' : '<span class="ext">扩展</span>') +
+          '<span class="cnt">' + num(countFor(genus)) + "</span>";
+        child.addEventListener("click", function () {
+          select("genus", genus.slug);
+        });
+        box.appendChild(child);
+        rendered += 1;
+      });
+    });
+    if (!rendered) box.appendChild(el("div", "empty", "没有匹配条目"));
   }
   function boot() {
     fetch(INDEX_URL, { cache: "no-cache" }).then(function (response) {
@@ -765,6 +897,11 @@
       (data.taxa || []).forEach(function (taxon) {
         state.byName[norm(taxon.name)] = taxon;
       });
+      var firstFamily = (data.taxa || []).find(function (taxon) {
+        return taxon.rank === "family" &&
+          (state.scope !== "msl41" || taxon.msl41);
+      });
+      if (firstFamily) state.open[firstFamily.slug] = true;
       var counts = (data.meta || {}).counts || {};
       document.getElementById("stats").textContent =
         "ICTV MSL41 植物病毒：" + num(counts.msl41_families) + " 科 / " +
