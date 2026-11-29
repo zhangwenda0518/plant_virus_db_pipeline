@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="api/">
+<title>Plant Virus DB — Static API demo</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1f2630;
+    --line: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --good: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif;
+  }
+  header {
+    padding: 28px 24px 18px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #111827 0%, var(--bg) 100%);
+  }
+  header h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: .2px; }
+  header p { margin: 0; color: var(--muted); max-width: 900px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 24px 48px; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .stat .value { font-size: 26px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  label { color: var(--muted); }
+  select {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    min-width: 280px;
+    font-size: 14px;
+  }
+  .status { color: var(--muted); min-height: 20px; margin: 4px 0 14px; }
+  .status.error { color: #f85149; }
+  .status.ok { color: var(--good); }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    align-items: baseline;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .card-head h2 { margin: 0; font-size: 18px; }
+  .card-head .meta { color: var(--muted); font-size: 13px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; background: #121820; position: sticky; top: 0; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.bool { color: var(--muted); }
+  td.bool.yes { color: var(--good); }
+  .note { color: var(--muted); font-size: 12px; padding: 10px 16px; border-top: 1px solid var(--line); }
+  code { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Static API demo</h1>
+  <p data-i18n-html="Loads the skeleton / family shards of <code>docs/api/v1</code> on demand, without loading the 1.8 GB <code>docs/data</code>. Choose a family to see that shard's real species count and lean records.|按需读取 <code>docs/api/v1</code> 的 skeleton / family 分片，不加载 1.8 GB 的 <code>docs/data</code>。选择科即可看到该分片的真实种数与 lean 记录。">Loads the skeleton / family shards of <code>docs/api/v1</code> on demand, without loading the 1.8 GB <code>docs/data</code>. Choose a family to see that shard's real species count and lean records.</p>
+</header>
+<main>
+  <section class="stats" id="stats">
+    <div class="stat"><div class="label">Species</div><div class="value" id="stat-species">—</div></div>
+    <div class="stat"><div class="label">Families</div><div class="value" id="stat-families">—</div></div>
+    <div class="stat"><div class="label">Genera</div><div class="value" id="stat-genera">—</div></div>
+    <div class="stat"><div class="label">Unassigned</div><div class="value" id="stat-unassigned">—</div></div>
+    <div class="stat"><div class="label">Shards</div><div class="value" id="stat-shards">—</div></div>
+  </section>
+
+  <div class="toolbar">
+    <label for="family-select">Family</label>
+    <select id="family-select" disabled>
+      <option>Loading skeleton…</option>
+    </select>
+    <span class="status" id="status"></span>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 id="family-title">Family</h2>
+      <span class="meta" id="family-meta"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Species</th>
+            <th>Genus</th>
+            <th>Genome</th>
+            <th>Length</th>
+            <th>Full</th>
+            <th data-i18n="Primers|引物">Primers</th>
+            <th>Papers</th>
+            <th>Vector</th>
+            <th>Symptom</th>
+            <th>DPV</th>
+            <th>Gaps</th>
+          </tr>
+        </thead>
+        <tbody id="species-body">
+          <tr><td colspan="11">Choose a family.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note" id="table-note">Shard: —</div>
+  </section>
+</main>
+
+<script>window.PVDB_STATIC_API = true;</script>
+<script src="../js/static-api.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var select = document.getElementById('family-select');
+  var statusEl = document.getElementById('status');
+  var titleEl = document.getElementById('family-title');
+  var metaEl = document.getElementById('family-meta');
+  var bodyEl = document.getElementById('species-body');
+  var noteEl = document.getElementById('table-note');
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text || '';
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+  }
+
+  function fmt(value) {
+    if (value == null) { return '—'; }
+    return String(value);
+  }
+
+  function cell(row, text, className) {
+    var td = document.createElement('td');
+    td.textContent = fmt(text);
+    if (className) { td.className = className; }
+    row.appendChild(td);
+    return td;
+  }
+
+  function boolCell(row, value) {
+    var td = cell(row, value ? 'yes' : 'no', 'bool' + (value ? ' yes' : ''));
+    return td;
+  }
+
+  function renderFamily(doc) {
+    if (!doc) {
+      titleEl.textContent = 'Not found';
+      metaEl.textContent = '';
+      bodyEl.innerHTML = '<tr><td colspan="11">No such family shard.</td></tr>';
+      noteEl.textContent = 'Shard: —';
+      setStatus('404 — family shard not found', 'error');
+      return;
+    }
+
+    titleEl.textContent = doc.family || '(unassigned)';
+    metaEl.textContent = doc.count + ' species · ' + (doc.genera ? doc.genera.length : 0) +
+      ' genera · ' + (doc.species ? doc.species.length : 0) + ' records loaded' +
+      (doc.split ? ' · split layout (' + doc.parts.length + ' parts)' : '');
+    noteEl.textContent = 'Shard: ' + (doc.shard || '—');
+
+    bodyEl.innerHTML = '';
+    var rows = (doc.species || []).slice(0, 25);
+    if (!rows.length) {
+      bodyEl.innerHTML = '<tr><td colspan="11">Shard contains no species.</td></tr>';
+    }
+    rows.forEach(function (rec) {
+      var tr = document.createElement('tr');
+      cell(tr, rec.name);
+      cell(tr, rec.genus || '—');
+      cell(tr, rec.genome || '—');
+      cell(tr, rec.length == null ? '—' : rec.length, 'num');
+      cell(tr, rec.n_full, 'num');
+      cell(tr, rec.n_primers, 'num');
+      cell(tr, rec.n_papers, 'num');
+      boolCell(tr, rec.has_vector);
+      boolCell(tr, rec.has_symptom);
+      boolCell(tr, rec.has_dpv);
+      cell(tr, rec.gap_dims, 'num');
+      bodyEl.appendChild(tr);
+    });
+    if (doc.species && doc.species.length > rows.length) {
+      noteEl.textContent += ' · showing first ' + rows.length + ' of ' + doc.species.length;
+    }
+    setStatus('Loaded ' + doc.family + ' (' + doc.count + ' species)', 'ok');
+  }
+
+  function showFamily(name) {
+    setStatus('Loading ' + name + ' …');
+    return window.PVDBStatic.family(name).then(function (doc) {
+      renderFamily(doc);
+      if (doc) {
+        try {
+          var url = new URL(window.location.href);
+          url.searchParams.set('family', doc.family);
+          window.history.replaceState(null, '', url.toString());
+        } catch (err) { /* history is optional */ }
+      }
+    }).catch(function (err) {
+      setStatus('Failed to load family: ' + err.message, 'error');
+    });
+  }
+
+  function populate(skeleton) {
+    select.innerHTML = '';
+    (skeleton.families || []).forEach(function (entry) {
+      var option = document.createElement('option');
+      option.value = entry.family;
+      option.textContent = entry.family + ' (' + entry.count + ')';
+      select.appendChild(option);
+    });
+    select.disabled = false;
+
+    var requested = '';
+    try {
+      requested = new URLSearchParams(window.location.search).get('family') || '';
+    } catch (err) { /* ignore */ }
+
+    var families = skeleton.families || [];
+    var chosen = '';
+    if (!requested) {
+      chosen = families.length ? families[0].family : '';
+    } else {
+      var matched = null;
+      families.forEach(function (entry) {
+        if (!matched && window.PVDBStatic.slugify(entry.family) === window.PVDBStatic.slugify(requested)) {
+          matched = entry;
+        }
+      });
+      if (matched) {
+        chosen = matched.family;
+      } else if (families.length) {
+        chosen = families[0].family;
+        setStatus('Unknown ?family=' + requested + '; falling back to ' + chosen, 'error');
+      }
+    }
+    if (chosen) {
+      select.value = chosen;
+      showFamily(chosen);
+    }
+  }
+
+  select.addEventListener('change', function () {
+    showFamily(select.value);
+  });
+
+  Promise.all([window.PVDBStatic.skeleton(), window.PVDBStatic.manifest()])
+    .then(function (results) {
+      var skeleton = results[0];
+      var manifest = results[1];
+      if (!skeleton) {
+        throw new Error('skeleton.json is missing; run scripts/build_static_api.py --all');
+      }
+      document.getElementById('stat-species').textContent = skeleton.species_total;
+      document.getElementById('stat-families').textContent = (skeleton.families || []).length;
+      document.getElementById('stat-genera').textContent = (skeleton.genera || []).length;
+      document.getElementById('stat-unassigned').textContent = skeleton.unassigned.count;
+      document.getElementById('stat-shards').textContent = manifest && manifest.shards ? manifest.shards.length : '—';
+      populate(skeleton);
+    })
+    .catch(function (err) {
+      setStatus('Static API unavailable: ' + err.message, 'error');
+      select.innerHTML = '<option>Unavailable</option>';
+    });
+})();
+</script>
+<script src="/i18n.js?v=6"></script>
+<script src="/site-nav.js"></script>
+</body>
+</html>

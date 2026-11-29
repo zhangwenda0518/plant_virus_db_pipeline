@@ -107,7 +107,7 @@
   var ME = (typeof document.currentScript === 'object' && document.currentScript) || null;
 
   var CSS = [
-    '#pvdb-nav{background:linear-gradient(135deg,#1a3a5c,#2c6e49);color:#fff;',
+    '#pvdb-nav{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#0f766e);color:#fff;',
     'min-height:50px;display:flex;align-items:center;flex-wrap:wrap;padding:0 18px;gap:8px;',
     'position:sticky;top:0;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.15);',
     'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:13px}',
@@ -144,7 +144,7 @@
     '#pvdb-nav .pvdb-search:hover,#pvdb-nav .pvdb-search:focus-visible{background:rgba(255,255,255,.22);color:#fff}',
     '#pvdb-nav .pvdb-search kbd{font-family:inherit;font-size:10px;color:rgba(255,255,255,.85);background:rgba(255,255,255,.16);border:0;border-radius:4px;padding:1px 5px}',
     '#pvdb-nav .pvdb-search svg{display:block}',
-'#pvdb-nav #pvdb-lang-slot{position:sticky;right:0;display:flex;align-items:center;margin-left:auto;padding-left:12px;background:#245c4c;z-index:3;box-shadow:-8px 0 10px rgba(0,0,0,.14)}',
+'#pvdb-nav #pvdb-lang-slot{position:sticky;right:0;display:flex;align-items:center;margin-left:auto;padding-left:12px;background:#17554a;z-index:3;box-shadow:-8px 0 10px rgba(0,0,0,.14)}',
     '#pvdb-nav #pvdb-lang-btn{border-radius:999px}',
     '#pvdb-nav #pvdb-lang-btn:hover{background:rgba(255,255,255,.28)}',
     /* 2026-11-29 移动端：单行 56px + 汉堡抽屉（此前 860px 平铺高 180px 遮挡正文） */
@@ -153,7 +153,7 @@
     '@media (max-width:860px){#pvdb-nav{min-height:56px;padding:0 10px;flex-wrap:nowrap}#pvdb-nav .brand{width:auto;margin:0;font-size:14px;white-space:nowrap}',
     '#pvdb-nav .nav-toggle{display:inline-flex;align-items:center;justify-content:center}',
     '#pvdb-nav .grp,#pvdb-nav>a{display:none}',
-    '#pvdb-nav.mopen{position:fixed;inset:0;height:100vh;overflow:auto;flex-wrap:wrap;align-content:flex-start;padding:12px 14px 60px;background:linear-gradient(160deg,#16344f,#245c4c)}',
+    '#pvdb-nav.mopen{position:fixed;inset:0;height:100vh;overflow:auto;flex-wrap:wrap;align-content:flex-start;padding:12px 14px 60px;background:linear-gradient(160deg,#134e6f,#17554a)}',
     '#pvdb-nav.mopen .brand{width:100%;margin-bottom:8px;font-size:16px}',
     '#pvdb-nav.mopen .nav-toggle{position:absolute;top:10px;right:12px}',
     '#pvdb-nav.mopen .grp,#pvdb-nav.mopen>a{display:block;width:100%;margin:3px 0}',
@@ -533,6 +533,12 @@
     var override = ME && ME.getAttribute('data-active');
     var badgeTxt = ME && ME.getAttribute('data-badge');
 
+    if (!document.getElementById('pvdb-tokens')) {
+      var lk = document.createElement('link');
+      lk.id = 'pvdb-tokens'; lk.rel = 'stylesheet';
+      lk.href = '/lib/design-tokens.css?v=20261129';
+      document.head.appendChild(lk);
+    }
     var style = document.createElement('style');
     style.id = 'pvdb-nav-style';
     style.textContent = CSS;
