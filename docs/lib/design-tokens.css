@@ -39,20 +39,6 @@
 /* ---- 字体栈：只作用于 body，继承给未自声明字体的内容 ---- */
 body { font-family: var(--font-sans); }
 
-/* ---- 内容区一级标题：仅 main 内、排除 hero/组件/AI 块；颜色继承，不压深色区 ---- */
-main > h1:not(.brand):not(.subtitle),
-main .content h1:not(.brand):not(.subtitle) {
-  font-size: var(--fs-h1);
-  line-height: 1.25;
-  letter-spacing: .1px;
-  color: inherit;
-}
-/* 明确保持原设计的上下文 */
-.hero h1, .topbar h1, header h1, nav h1, #pvdb-nav h1,
-.card h3, .sec h2, .answer h1, .ai-out h1, .ai-out h2, .ai-out h3 {
-  font-size: revert;
-}
-
 /* ---- 页面宽度：只收最宽的模块壳；绝不反向撑宽窄页 ---- */
 @media (min-width: 1441px) {
   .mshell { max-width: var(--page); margin-left: auto; margin-right: auto; }
