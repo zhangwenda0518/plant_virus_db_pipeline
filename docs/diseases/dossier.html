@@ -1417,7 +1417,7 @@ button.chip{cursor:pointer}
       if (g.meta.ictv_species) meta.push('ICTV ' + g.meta.ictv_species);
       if (g.meta.family) meta.push(g.meta.family);
       if (g.meta.genus) meta.push(g.meta.genus);
-      return '<div class="vgroup"><div class="vh">' + esc(key) +
+      return '<div class="vgroup"><div class="vh"><a href="/viruspage/?name=' + encodeURIComponent(key) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">' + esc(key) + '</a>' +
         ' <span class="meta">' + esc(meta.join(' · ')) + ' · ' + fmt(g.items.length) + ' edge(s)</span></div>' +
         g.items.map(edgeHtml).join('') + '</div>';
     }).join('');

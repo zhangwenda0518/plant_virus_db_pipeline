@@ -176,7 +176,7 @@ td.wrapcell{max-height:5.4em;overflow:hidden;display:-webkit-box;-webkit-line-cl
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <div><h1>Viral Diseases <span style="font-size:11px;background:#fbbf24;color:#3b2401;border-radius:8px;padding:2px 8px;vertical-align:middle">BETA · AUDIT</span></h1>
+  <div><h1>Viral Diseases <span style="font-size:11px;background:#fbbf24;color:#3b2401;border-radius:8px;padding:2px 8px;vertical-align:middle">PREVIEW</span></h1>
   <p>One row per virus; aggregated from records, PVDCDB names and curated disease entities.</p></div>
   <a class="back" href="/">← Platform home</a>
 </div></div>
@@ -971,7 +971,7 @@ function openDetail(id){
     if (f.ictv_species) meta.push(`ICTV ${esc(f.ictv_species)}`);
     if (f.family) meta.push(`Family ${esc(f.family)}`);
     if (f.genus) meta.push(`Genus ${esc(f.genus)}`);
-    return `<div class="vgroup"><div class="vh">${esc(virus)} <span class="muted">×${arr.length}</span>
+    return `<div class="vgroup"><div class="vh"><a href="/viruspage/?name=${encodeURIComponent(virus)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${esc(virus)}</a> <span class="muted">×${arr.length}</span>
       ${meta.length ? `<span class="meta">${meta.join(' · ')}</span>` : ''}</div>
       ${arr.map(linkRow).join('')}</div>`;
   }).join('');

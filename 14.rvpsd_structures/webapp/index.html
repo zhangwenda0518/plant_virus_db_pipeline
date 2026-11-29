@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title data-i18n="Protein Structure — Plant Virus DB|蛋白结构 — 植物病毒数据库">Protein Structure — Plant Virus DB</title>
-<meta name="description" content="One entry point for every plant-virus protein structure view: the UniProt Structure Atlas (coverage reconciliation over 4,810 proteins, with per-species completeness and pending-prediction gap tiers) and the RVPSD + vpSAT + AlphaFoldDB 3D model browser (2,603 species / 20,950 full-atom models, Molstar viewer). UniProt 结构对账与 RVPSD 3D 模型浏览器的统一入口。">
+<meta name="description" content="One entry point for every plant-virus protein structure view: the UniProt Structure Atlas (coverage reconciliation over 4,810 proteins, with per-species completeness and pending-prediction gap tiers) and the RVPSD + vpSAT + AlphaFoldDB 3D model browser (4,252 species / 53,240 full-atom models, Molstar viewer). UniProt 结构对账与 RVPSD 3D 模型浏览器的统一入口。">
+<link rel="canonical" href="http://39.106.101.94/structures3d/">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -18,7 +19,7 @@ nav.topbar{background:linear-gradient(135deg,#134e6f 0%,#1a5276 55%,#2e86c1 100%
 nav.topbar .brand{font-size:16px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
 nav.topbar .brand a{color:#fff;text-decoration:none}
 nav.topbar .sep{opacity:.35}
-nav.topbar .subtitle{font-size:12.5px;opacity:.92;font-weight:600;white-space:nowrap}
+nav.topbar .subtitle{font-size:20px;opacity:.92;font-weight:600;white-space:nowrap;margin:0}
 
 /* ── view switcher：做成深色栏上的胶囊按钮，不再单占一行 ── */
 .tabs{display:flex;gap:6px;margin-left:6px}
@@ -58,9 +59,9 @@ button.act.langtab{min-width:54px;padding:5px 10px;text-align:center}
 <!-- data-footer="off"：2026-10-27 撤掉外壳自己的模块脚注 + 全站注入页脚 ——
      两行说明文字在视口定高的外壳里白吃一整条高度（用户反馈「占据大面积空间」）。
      版本与许可署名在 rvpsd.html 自己的 header 里仍有，外壳不再重复。 -->
-<script src="/lib/site-nav.js?v=2" data-footer="off"></script>
+<script src="/lib/site-nav.js?v=7" data-footer="off"></script>
 
-<nav class="topbar">  <div class="subtitle" data-i18n="Protein Structure|蛋白结构">Protein Structure</div>
+<nav class="topbar">  <h1 class="subtitle" data-i18n="Protein Structure|蛋白结构">Protein Structure</h1>
   <div class="tabs" id="strip"></div>
   <div class="acts">
     <button class="act" id="btn-open" data-i18n="&#10530; Open in new tab|&#10530; 在新标签打开">&#10530; Open in new tab</button>
@@ -71,7 +72,7 @@ button.act.langtab{min-width:54px;padding:5px 10px;text-align:center}
   <div class="mask" id="mask"><div class="spinner"></div><span id="mask-text">Loading…</span></div>
 </div>
 
-<script src="/i18n.js"></script>
+<script src="/i18n.js?v=5"></script>
 <script>
 'use strict';
 /* ================================================================
@@ -324,6 +325,6 @@ window.addEventListener('hashchange', function () {
   show(p.key, false, p.sec);
 })();
 </script>
-<script src="/lib/ai-assistant.js?v=2" data-context="structures" defer></script>
+<script src="/lib/ai-assistant.js?v=13" data-context="structures" defer></script>
 </body>
 </html>

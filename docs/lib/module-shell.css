@@ -1,0 +1,87 @@
+/* module-shell.css — 病害/症状/检疫/防控 四页共用的「左筛选栏 + 主区流式」壳子
+ *
+ * 用法：
+ *   <link rel="stylesheet" href="/lib/module-shell.css?v=1">
+ *   <body> ... <main class="mshell"><aside class="mrail">…</aside><div class="mmain">…</div></main>
+ *
+ * 断点：
+ *   ≥1281px 侧栏 264px sticky
+ *   ≤1280px 侧栏 232px
+ *   ≤920px  侧栏收成右下角「筛选」浮层（module-shell.js 负责开关）
+ */
+:root{
+  --ms-line:#e2eaf1; --ms-ink:#134e6f; --ms-muted:#5d6b7a; --ms-accent:#1f6fa9;
+  --ms-soft:#f6fbff; --ms-chip:#eef7ff;
+}
+.mshell{display:grid;grid-template-columns:264px minmax(0,1fr);gap:16px;
+  max-width:1840px;margin:0 auto;padding:16px 20px 60px;align-items:start}
+.mshell > .mmain{min-width:0}
+
+/* ---------- rail ---------- */
+.mrail{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;
+  background:#fff;border:1px solid var(--ms-line);border-radius:12px;
+  padding:10px 10px 12px;font-size:12.5px;color:#1a2b3c;
+  box-shadow:0 1px 2px rgba(16,40,60,.04);scrollbar-width:thin}
+.mrail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:2px 2px 8px;border-bottom:1px solid #eef3f7;margin-bottom:8px}
+.mrail-title{font-weight:700;color:var(--ms-ink);font-size:13px}
+.mrail-reset{border:1px solid #cbd8e3;background:#fff;color:#48606f;border-radius:7px;
+  padding:4px 9px;font-size:11.5px;cursor:pointer}
+.mrail-reset:hover{border-color:var(--ms-accent);color:var(--ms-accent)}
+.mrail-group{margin:0 0 12px}
+.mrail-t{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#5f7080;
+  font-weight:700;margin:10px 2px 5px}
+.mrail-t:first-child{margin-top:2px}
+.mrail input[type=search],.mrail input[type=date],.mrail select{
+  width:100%;max-width:none;border:1px solid #cbd8e3;border-radius:7px;
+  padding:7px 8px;font-size:12.5px;background:#fff;margin:0 0 6px;
+  font-family:inherit;color:#1a2b3c}
+.mrail input[type=search]:focus,.mrail select:focus{border-color:var(--ms-accent);outline:none}
+.mrail label{display:flex;align-items:center;gap:6px;font-size:12px;color:#48606f;
+  margin:0 0 6px;cursor:pointer;line-height:1.35}
+.mrail label input[type=checkbox]{margin:0;flex:none}
+.mrail .mrail-btn{display:block;width:100%;border:1px solid #cbd8e3;background:#fff;color:#48606f;
+  border-radius:7px;padding:7px 9px;font-size:12px;cursor:pointer;margin:2px 0 0;
+  text-align:center;text-decoration:none}
+.mrail .mrail-btn.primary{background:var(--ms-accent);border-color:var(--ms-accent);color:#fff}
+.mrail .mrail-btn:hover{border-color:var(--ms-accent);color:var(--ms-accent)}
+.mrail .mrail-btn.primary:hover{color:#fff;filter:brightness(1.06)}
+.mrail .muted{color:#5f7080;font-size:11px;line-height:1.5;margin:2px 0 6px}
+
+/* 可折叠说明块（证据分级、图层说明等） */
+.mrail-help{border-top:1px solid #eef3f7;padding-top:8px;margin-top:4px}
+.mrail-help > summary{cursor:pointer;font-size:11.5px;font-weight:700;color:#48606f;
+  list-style:none;display:flex;align-items:center;gap:5px}
+.mrail-help > summary::-webkit-details-marker{display:none}
+.mrail-help > summary:before{content:"▸";font-size:10px;color:#5f7080;transition:transform .15s}
+.mrail-help[open] > summary:before{transform:rotate(90deg)}
+.mrail-help .mrail-help-body{font-size:11px;line-height:1.6;color:#5d6b7a;margin-top:6px}
+.mrail-help .mrail-help-body b{color:#3d4f5c}
+
+/* 侧栏里的分面 chip（photos 用） */
+.mrail .fgrp{border-bottom:1px solid #f1f5f9;padding:0 0 6px;margin:0 0 6px}
+.mrail .fgrp:last-of-type{border-bottom:0}
+.mrail .fgrp > summary{cursor:pointer;font-size:11.5px;font-weight:700;color:#48606f;
+  list-style:none;display:flex;align-items:center;gap:6px;padding:5px 2px}
+.mrail .fgrp > summary::-webkit-details-marker{display:none}
+.mrail .fgrp > summary:before{content:"▸";font-size:10px;color:#5f7080;transition:transform .15s}
+.mrail .fgrp[open] > summary:before{transform:rotate(90deg)}
+.mrail .fgrp > summary .fcount{margin-left:auto;font-weight:400;font-size:10.5px;color:#93a4b3}
+.mrail .fgrp .fbody{padding:0 0 4px}
+
+/* 窄屏：侧栏变浮层 */
+.mrail-fab{display:none}
+@media(max-width:1280px){
+  .mshell{grid-template-columns:232px minmax(0,1fr);gap:12px;padding:14px 14px 56px}
+}
+@media(max-width:920px){
+  .mshell{grid-template-columns:minmax(0,1fr);padding:10px 10px 72px}
+  .mrail{display:none;position:fixed;inset:auto 10px 10px;z-index:92;max-height:78vh;
+    top:auto;border-radius:14px;box-shadow:0 18px 50px rgba(10,30,50,.28)}
+  .mrail.open{display:block}
+  .mrail-fab{display:inline-flex;align-items:center;gap:6px;position:fixed;right:14px;bottom:14px;
+    z-index:91;border:1px solid var(--ms-accent);background:var(--ms-accent);color:#fff;
+    border-radius:999px;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;
+    box-shadow:0 8px 22px rgba(20,70,110,.28)}
+  .mrail-fab:after{content:attr(data-count)}
+}
