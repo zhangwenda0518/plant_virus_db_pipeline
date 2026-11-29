@@ -536,7 +536,7 @@
     if (!document.getElementById('pvdb-tokens')) {
       var lk = document.createElement('link');
       lk.id = 'pvdb-tokens'; lk.rel = 'stylesheet';
-      lk.href = '/lib/design-tokens.css?v=20261129';
+      lk.href = '/lib/design-tokens.css?v=20261130';
       document.head.appendChild(lk);
     }
     var style = document.createElement('style');

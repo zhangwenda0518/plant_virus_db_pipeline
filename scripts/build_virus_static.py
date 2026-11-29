@@ -163,7 +163,8 @@ def main():
            "<title>Virus Index — Plant Virus Database Platform</title>"
            "<link rel=\"canonical\" href=\"%s/virus/\"></head><body>"
            "<h1>Virus index (%d species)</h1><p>Static entity pages are at /virus/&lt;slug&gt;/. "
-           "Use the <a href=\"/taxa/\">taxonomy browser</a> for family/genus navigation.</p></body></html>") % (BASE, n)
+           "Use the <a href=\"/taxa/\">taxonomy browser</a> for family/genus navigation.</p>"
+           "<script src=\"/site-nav.js\"></script></body></html>") % (BASE, n)
     with io.open(os.path.join(OUT, "index.html"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(hub)
     print("virus static pages written:", n)
