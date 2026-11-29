@@ -1,0 +1,6781 @@
+# Index
+
+> 自动生成于 2026-11-05（build_skeleton.py）。查询先读本页定位，再进具体页。
+> 共 6636 病毒页（骨架或实页）；按 Family 分组。
+
+## （未归类）（3116）
+
+- [[Yellow-mosaic-virus|Yellow mosaic virus]] — 1868 篇
+- [[Tobamovirus|Tobamovirus]] — 1282 篇
+- [[Astroviridae|Astroviridae]] — 1160 篇
+- [[Barley-yellow-dwarf-virus|Barley yellow dwarf virus]] — 816 篇
+- [[Tombusvirus|Tombusvirus]] — 669 篇
+- [[Human-astrovirus|Human astrovirus]] — 564 篇
+- [[unclassified-viruses|unclassified viruses]] — 412 篇
+- [[Phenuiviridae|Phenuiviridae]] — 394 篇
+- [[Grapevine-leafroll-associated-virus|Grapevine leafroll-associated virus]] — 379 篇
+- [[Partitiviridae|Partitiviridae]] — 371 篇
+- [[Wheat-mosaic-virus|Wheat mosaic virus]] — 224 篇
+- [[Goose-astrovirus|Goose astrovirus]] — 168 篇
+- [[Lily-alphaendornavirus|Lily alphaendornavirus]] — 136 篇
+- [[Cereal-yellow-dwarf-virus|Cereal yellow dwarf virus]] — 118 篇
+- [[Cotton-leaf-curl-virus|Cotton leaf curl virus]] — 110 篇
+- [[Banana-streak-virus|Banana streak virus]] — 109 篇
+- [[Citrus-leprosis-virus|Citrus leprosis virus]] — 102 篇
+- [[Yellow-vein-mosaic-virus|Yellow vein mosaic virus]] — 97 篇
+- [[Cucurbit-chlorotic-yellows-virus|Cucurbit chlorotic yellows virus]] — 88 篇
+- [[Little-cherry-virus-A|Little cherry virus A]] — 82 篇
+- [[Grapevine-yellow-speckle-viroid|Grapevine yellow speckle viroid]] — 62 篇
+- [[Beet-severe-curly-top-virus|Beet severe curly top virus]] — 47 篇
+- [[Sugarcane-bacilliform-virus|Sugarcane bacilliform virus]] — 46 篇
+- [[Bunyaviricetes|Bunyaviricetes]] — 44 篇
+- [[Cucumber-mosaic-virus-satellite-RNA|Cucumber mosaic virus satellite RNA]] — 39 篇
+- [[Mirafiori-lettuce-big-vein-virus|Mirafiori lettuce big-vein virus]] — 37 篇
+- [[Rice-virus-A|Rice virus A]] — 37 篇
+- [[High-Plains-virus|High Plains virus]] — 36 篇
+- [[Tobacco-mottle-virus|Tobacco mottle virus]] — 36 篇
+- [[Papaya-meleira-virus|Papaya meleira virus]] — 35 篇
+- [[Papaya-virus-A|Papaya virus A]] — 32 篇
+- [[Red-clover-potyvirus|Red clover potyvirus]] — 30 篇
+- [[Green-Sichuan-pepper-nucleorhabdovirus|Green Sichuan pepper nucleorhabdovirus]] — 27 篇
+- [[Peach-associated-luteovirus|Peach associated luteovirus]] — 26 篇
+- [[Dabieshan-tick-virus|Dabieshan tick virus]] — 25 篇
+- [[Cotton-leaf-curl-Burewala-virus|Cotton leaf curl Burewala virus]] — 23 篇
+- [[Grapevine-rupestris-vein-feathering-virus|Grapevine rupestris vein feathering virus]] — 23 篇
+- [[Zantedeschia-mosaic-virus|Zantedeschia mosaic virus]] — 23 篇
+- [[Cucumber-mosaic-virus-RNA3|Cucumber mosaic virus RNA3]] — 22 篇
+- [[Barley-yellow-dwarf-virus-GAV|Barley yellow dwarf virus GAV]] — 21 篇
+- [[Beet-mild-curly-top-virus|Beet mild curly top virus]] — 21 篇
+- [[Coleus-blumei-viroid|Coleus blumei viroid]] — 21 篇
+- [[Jasmine-virus-A|Jasmine virus A]] — 21 篇
+- [[Lamprocapnos-virus-A|Lamprocapnos virus A]] — 21 篇
+- [[Sweet-potato-badnavirus-B|Sweet potato badnavirus B]] — 21 篇
+- [[Tobacco-leaf-curl-virus|Tobacco leaf curl virus]] — 20 篇
+- [[Common-ivy-rhabdovirus|Common ivy rhabdovirus]] — 19 篇
+- [[Medicago-sativa-alphapartitivirus-1|Medicago sativa alphapartitivirus 1]] — 19 篇
+- [[Soybean-virus-A|Soybean virus A]] — 19 篇
+- [[Surrounding-legume-associated-ilarvirus|Surrounding legume associated ilarvirus]] — 19 篇
+- [[Sweetpotato-leaf-curl-virus|Sweetpotato leaf curl virus]] — 19 篇
+- [[Grapevine-hammerhead-viroid-like-RNA|Grapevine hammerhead viroid-like RNA]] — 18 篇
+- [[Mulberry-vein-banding-virus|Mulberry vein banding virus]] — 18 篇
+- [[Pelargonium-vein-banding-virus|Pelargonium vein banding virus]] — 18 篇
+- [[Sagittaria-virus-A|Sagittaria virus A]] — 18 篇
+- [[Apple-green-crinkle-associated-virus|Apple green crinkle associated virus]] — 17 篇
+- [[Fig-virus-A|Fig virus A]] — 17 篇
+- [[Grapevine-Red-Globe-virus|Grapevine Red Globe virus]] — 17 篇
+- [[Human-astrovirus-1|Human astrovirus 1]] — 17 篇
+- [[Medicago-sativa-deltapartitivirus-1|Medicago sativa deltapartitivirus 1]] — 17 篇
+- [[Turnip-crinkle-virus-satellite-RNA|Turnip crinkle virus satellite RNA]] — 17 篇
+- [[Cucurbit-yellow-mosaic-alphasatellite|Cucurbit yellow mosaic alphasatellite]] — 16 篇
+- [[Green-Sichuan-pepper-ilarvirus|Green Sichuan pepper ilarvirus]] — 16 篇
+- [[Medicago-sativa-amalgavirus-1|Medicago sativa amalgavirus 1]] — 16 篇
+- [[Tobacco-ringspot-virus-satellite-RNA|Tobacco ringspot virus satellite RNA]] — 16 篇
+- [[Zantedeschia-mild-mosaic-virus-New-Zealand|Zantedeschia mild mosaic virus - New Zealand]] — 16 篇
+- [[cotton-virus-A|cotton virus A]] — 16 篇
+- [[Apple-virus-A|Apple virus A]] — 15 篇
+- [[Lactuca-sativa-geminiviridae|Lactuca sativa geminiviridae]] — 15 篇
+- [[Mexican-papita-viroid|Mexican papita viroid]] — 15 篇
+- [[Sisal-associated-Virgavirus-C|Sisal-associated Virgavirus C]] — 15 篇
+- [[Switchgrass-mosaic-virus|Switchgrass mosaic virus]] — 15 篇
+- [[Apple-fruit-crinkle-viroid|Apple fruit crinkle viroid]] — 14 篇
+- [[Bamboo-mosaic-virus-satellite-RNA|Bamboo mosaic virus satellite RNA]] — 14 篇
+- [[Cohombrillo-associated-virus|Cohombrillo associated virus]] — 14 篇
+- [[Allium-carlavirus-A|Allium carlavirus A]] — 13 篇
+- [[Bean-chlorotic-mosaic-virus|Bean chlorotic mosaic virus]] — 13 篇
+- [[Bean-yellows-virus|Bean yellows virus]] — 13 篇
+- [[Chili-pepper-mild-mottle-virus|Chili pepper mild mottle virus]] — 13 篇
+- [[Daiswa-trichovirus-1|Daiswa trichovirus 1]] — 13 篇
+- [[Magnaporthe-oryzae-chrysovirus-1|Magnaporthe oryzae chrysovirus 1]] — 13 篇
+- [[Poinsettia-mosaic-virus|Poinsettia mosaic virus]] — 13 篇
+- [[Pyrus-pyrifolia-cryptic-virus|Pyrus pyrifolia cryptic virus]] — 13 篇
+- [[Sisal-associated-Alphaflexivirus-B|Sisal-associated Alphaflexivirus B]] — 13 篇
+- [[Sweet-potato-leaf-curl-alphasatellite|Sweet potato leaf curl alphasatellite]] — 13 篇
+- [[Trichosanthes-mottle-mosaic-virus|Trichosanthes mottle mosaic virus]] — 13 篇
+- [[Ageratum-yellow-vein-China-virus|Ageratum yellow vein China virus]] — 12 篇
+- [[Cotton-leaf-curl-Rajasthan-virus|Cotton leaf curl Rajasthan virus]] — 12 篇
+- [[Cotton-leaf-curl-Shahdadpur-virus|Cotton leaf curl Shahdadpur virus]] — 12 篇
+- [[Cucurbit-yellows-associated-virus|Cucurbit yellows-associated virus]] — 12 篇
+- [[Dahlia-common-mosaic-virus|Dahlia common mosaic virus]] — 12 篇
+- [[Ivy-vein-banding-virus|Ivy vein banding virus]] — 12 篇
+- [[Macroptilium-golden-yellow-mosaic-virus|Macroptilium golden yellow mosaic virus]] — 12 篇
+- [[Pear-alphapartitivirus|Pear alphapartitivirus]] — 12 篇
+- [[Squash-yellow-mild-mottle-virus|Squash yellow mild mottle virus]] — 12 篇
+- [[Tomato-bushy-stunt-virus-satellite-RNA|Tomato bushy stunt virus satellite RNA]] — 12 篇
+- [[Alphasatellite-1|Alphasatellite 1]] — 11 篇
+- [[Apple-geminivirus|Apple geminivirus]] — 11 篇
+- [[Cotton-leaf-curl-Kokhran-virus-Burewala-2845818|Cotton leaf curl Kokhran virus-Burewala]] — 11 篇
+- [[Dactylorhiza-hatagirea-beny-like-virus|Dactylorhiza hatagirea beny-like virus]] — 11 篇
+- [[Fig-leaf-mottle-associated-virus-1|Fig leaf mottle-associated virus 1]] — 11 篇
+- [[Mulberry-mosaic-dwarf-associated-virus|Mulberry mosaic dwarf associated virus]] — 11 篇
+- [[Muscari-virus-A|Muscari virus A]] — 11 篇
+- [[Raspberry-latent-virus|Raspberry latent virus]] — 11 篇
+- [[Bean-associated-cytorhabdovirus|Bean-associated cytorhabdovirus]] — 10 篇
+- [[Cucumber-mosaic-virus-RNA1|Cucumber mosaic virus RNA1]] — 10 篇
+- [[Fig-leaf-mottle-associated-virus-2|Fig leaf mottle-associated virus 2]] — 10 篇
+- [[Fig-mild-mottle-associated-virus|Fig mild mottle-associated virus]] — 10 篇
+- [[Indian-pipe-rhabdovirus|Indian pipe rhabdovirus]] — 10 篇
+- [[Rhynchosia-mosaic-virus|Rhynchosia mosaic virus]] — 10 篇
+- [[Sisal-associated-Virgavirus-B|Sisal-associated Virgavirus B]] — 10 篇
+- [[Tobacco-yellow-virus|Tobacco yellow virus]] — 10 篇
+- [[Wuxiang-virus|Wuxiang virus]] — 10 篇
+- [[arborvitae-Umbra-like-virus|arborvitae Umbra-like virus]] — 10 篇
+- [[Ageratum-conyzoides-symptomless-alphasatellite|Ageratum conyzoides symptomless alphasatellite]] — 9 篇
+- [[Ageratum-leaf-curl-betasatellite|Ageratum leaf curl betasatellite]] — 9 篇
+- [[Bat-astrovirus|Bat astrovirus]] — 9 篇
+- [[Citrus-yellow-vein-associated-virus|Citrus yellow vein-associated virus]] — 9 篇
+- [[Fig-fleck-associated-virus|Fig fleck-associated virus]] — 9 篇
+- [[Fragaria-chiloensis-cryptic-virus|Fragaria chiloensis cryptic virus]] — 9 篇
+- [[Horse-nettle-virus-A|Horse nettle virus A]] — 9 篇
+- [[Hydrangea-vein-banding-virus|Hydrangea vein-banding virus]] — 9 篇
+- [[Isoetes-lacustris-amalgavirus-1|Isoetes lacustris amalgavirus 1]] — 9 篇
+- [[Mesta-yellow-vein-mosaic-virus|Mesta yellow vein mosaic virus]] — 9 篇
+- [[Passionfruit-mottle-virus|Passionfruit mottle virus]] — 9 篇
+- [[Red-clover-umbravirus|Red clover umbravirus]] — 9 篇
+- [[Trichosanthes-kirilowii-picorna-like-virus|Trichosanthes kirilowii picorna-like virus]] — 9 篇
+- [[Cotton-leaf-curl-Burewala-alphasatellite|Cotton leaf curl Burewala alphasatellite]] — 8 篇
+- [[Ecuadorian-rocoto-virus|Ecuadorian rocoto virus]] — 8 篇
+- [[Grapevine-Cabernet-Sauvignon-reovirus|Grapevine Cabernet Sauvignon reovirus]] — 8 篇
+- [[Leonurus-yellow-spot-alphasatellite|Leonurus yellow spot alphasatellite]] — 8 篇
+- [[Ludwigia-leaf-distortion-betasatellite|Ludwigia leaf distortion betasatellite]] — 8 篇
+- [[Mentha-macluravirus-1|Mentha macluravirus 1]] — 8 篇
+- [[Pitaya-badnavirus-1|Pitaya badnavirus 1]] — 8 篇
+- [[Reed-chlorotic-stripe-virus|Reed chlorotic stripe virus]] — 8 篇
+- [[Yam-badnavirus|Yam badnavirus]] — 8 篇
+- [[Beta-vulgaris-Alphanecrovirus-1|Beta vulgaris Alphanecrovirus-1]] — 7 篇
+- [[Blackberry-marafivirus-A|Blackberry marafivirus A]] — 7 篇
+- [[Cimicifuga-mosaic-virus|Cimicifuga mosaic virus]] — 7 篇
+- [[Cnidium-vein-yellowing-virus|Cnidium vein yellowing virus]] — 7 篇
+- [[Croton-yellow-vein-virus|Croton yellow vein virus]] — 7 篇
+- [[Dioscorea-bacilliform-virus|Dioscorea bacilliform virus]] — 7 篇
+- [[Eupatorium-vein-clearing-virus|Eupatorium vein clearing virus]] — 7 篇
+- [[Gentian-Kobu-sho-associated-virus|Gentian Kobu-sho-associated virus]] — 7 篇
+- [[Honeysuckle-yellow-vein-mosaic-virus|Honeysuckle yellow vein mosaic virus]] — 7 篇
+- [[Lycopersicon-esculentum-potyvirus|Lycopersicon esculentum potyvirus]] — 7 篇
+- [[Medicago-cytorhabdovirus-A|Medicago cytorhabdovirus A]] — 7 篇
+- [[Medicago-sativa-marafivirus-1|Medicago sativa marafivirus 1]] — 7 篇
+- [[Mulberry-crinivirus|Mulberry crinivirus]] — 7 篇
+- [[Papaya-meleira-virus-2|Papaya meleira virus 2]] — 7 篇
+- [[Radish-leaf-curl-virus|Radish leaf curl virus]] — 7 篇
+- [[Ranunculus-white-mottle-virus|Ranunculus white mottle virus]] — 7 篇
+- [[Subterranean-clover-mottle-virus-satellite-RNA|Subterranean clover mottle virus satellite RNA]] — 7 篇
+- [[Tomato-leaf-curl-Oman-virus|Tomato leaf curl Oman virus]] — 7 篇
+- [[Tomato-necrotic-ringspot-virus|Tomato necrotic ringspot virus]] — 7 篇
+- [[Tomato-yellow-fruit-ring-virus|Tomato yellow fruit ring virus]] — 7 篇
+- [[Vicia-faba-partitivirus-1|Vicia faba partitivirus 1]] — 7 篇
+- [[Viola-mottle-virus|Viola mottle virus]] — 7 篇
+- [[Watercress-white-vein-virus|Watercress white vein virus]] — 7 篇
+- [[Wheat-stripe-mosaic-virus|Wheat stripe mosaic virus]] — 7 篇
+- [[Wheat-yellow-dwarf-virus|Wheat yellow dwarf virus]] — 7 篇
+- [[Banana-streak-Brazilian-A-virus|Banana streak Brazilian A virus]] — 6 篇
+- [[Barley-yellow-dwarf-virus-RMV|Barley yellow dwarf virus-RMV]] — 6 篇
+- [[Berberis-potyvirus|Berberis potyvirus]] — 6 篇
+- [[Calopogonium-golden-mosaic-virus|Calopogonium golden mosaic virus]] — 6 篇
+- [[Camellia-oleifera-geminivirus|Camellia oleifera geminivirus]] — 6 篇
+- [[Cannabis-sativa-amalgavirus-1|Cannabis sativa amalgavirus 1]] — 6 篇
+- [[Capsicum-annuum-potyvirus|Capsicum annuum potyvirus]] — 6 篇
+- [[Chenopodium-leaf-distortion-virus|Chenopodium leaf distortion virus]] — 6 篇
+- [[Cherry-rosette-virus|Cherry rosette virus]] — 6 篇
+- [[Common-bean-curly-stunt-virus|Common bean curly stunt virus]] — 6 篇
+- [[Cotton-leafroll-virus|Cotton leafroll virus]] — 6 篇
+- [[Cucumber-mosaic-virus-RNA2|Cucumber mosaic virus RNA2]] — 6 篇
+- [[Cucumis-melo-amalgavirus-1|Cucumis melo amalgavirus 1]] — 6 篇
+- [[Fig-latent-virus|Fig latent virus]] — 6 篇
+- [[Grapevine-satellite-virus|Grapevine satellite virus]] — 6 篇
+- [[Grapevine-yellow-speckle-viroid-3|Grapevine yellow speckle viroid 3]] — 6 篇
+- [[Hevea-brasiliensis-virus|Hevea brasiliensis virus]] — 6 篇
+- [[Papaya-satellite|Papaya satellite]] — 6 篇
+- [[Rose-cryptic-virus-1|Rose cryptic virus 1]] — 6 篇
+- [[Rose-partitivirus|Rose partitivirus]] — 6 篇
+- [[Sesame-necrotic-mosaic-virus|Sesame necrotic mosaic virus]] — 6 篇
+- [[Sisal-associated-betaflexivirus-E|Sisal-associated betaflexivirus E]] — 6 篇
+- [[Sisal-associated-virus-A|Sisal-associated virus A]] — 6 篇
+- [[Soybean-vein-necrosis-associated-virus|Soybean vein necrosis-associated virus]] — 6 篇
+- [[Sweet-potato-leaf-curl-deltasatellite|Sweet potato leaf curl deltasatellite]] — 6 篇
+- [[Tomato-chocolate-virus|Tomato chocolate virus]] — 6 篇
+- [[Tomato-leaf-curl-Mayotte-virus|Tomato leaf curl Mayotte virus]] — 6 篇
+- [[Tombusviridae-sp|Tombusviridae sp.]] — 6 篇
+- [[Yellow-pepper-mild-mottle-virus|Yellow pepper mild mottle virus]] — 6 篇
+- [[Alsuviricetes|Alsuviricetes]] — 5 篇
+- [[Banana-mosaic-virus|Banana mosaic virus]] — 5 篇
+- [[Begomovirus-sp|Begomovirus sp.]] — 5 篇
+- [[Bidens-pilosa-tombusvirus|Bidens pilosa tombusvirus]] — 5 篇
+- [[Bitter-gourd-mosaic-virus|Bitter gourd mosaic virus]] — 5 篇
+- [[Black-mulberry-idaeovirus|Black mulberry idaeovirus]] — 5 篇
+- [[Blackberry-calico-virus|Blackberry calico virus]] — 5 篇
+- [[Cacao-red-vein-banding-virus|Cacao red vein-banding virus]] — 5 篇
+- [[Camellia-yellow-ringspot-virus|Camellia yellow ringspot virus]] — 5 篇
+- [[Camellia-associated-badnavirus|Camellia-associated badnavirus]] — 5 篇
+- [[Citrus-endogenous-pararetrovirus|Citrus endogenous pararetrovirus]] — 5 篇
+- [[Cotton-bunchy-top-virus|Cotton bunchy top virus]] — 5 篇
+- [[Cucurbit-chlorotic-virus|Cucurbit chlorotic virus]] — 5 篇
+- [[Garlic-yellow-mosaic-associated-virus|Garlic yellow mosaic-associated virus]] — 5 篇
+- [[Grapevine-associated-partitivirus-1-2814403|Grapevine-associated partitivirus 1]] — 5 篇
+- [[Groundnut-rosette-virus-satellite-RNA|Groundnut rosette virus satellite RNA]] — 5 篇
+- [[Hoya-necrotic-spot-virus|Hoya necrotic spot virus]] — 5 篇
+- [[Lettuce-mottle-virus|Lettuce mottle virus]] — 5 篇
+- [[Macroptilium-yellow-net-virus|Macroptilium yellow net virus]] — 5 篇
+- [[Maize-red-stripe-virus|Maize red stripe virus]] — 5 篇
+- [[Meles-meles-fecal-virus|Meles meles fecal virus]] — 5 篇
+- [[Milk-vetch-chlorotic-dwarf-virus|Milk vetch chlorotic dwarf virus]] — 5 篇
+- [[Neurachne-minor-latent-virus|Neurachne minor latent virus]] — 5 篇
+- [[Nodaviridae-sp|Nodaviridae sp.]] — 5 篇
+- [[Okra-leaf-curl-virus|Okra leaf curl virus]] — 5 篇
+- [[Okra-yellow-vein-mosaic-virus|Okra yellow vein mosaic virus]] — 5 篇
+- [[Olea-europaea-geminivirus|Olea europaea geminivirus]] — 5 篇
+- [[Olive-virus-A|Olive virus A]] — 5 篇
+- [[Pastinaca-umbravirus-1|Pastinaca umbravirus 1]] — 5 篇
+- [[Pearces-Creek-picornavirus|Pearces Creek picornavirus]] — 5 篇
+- [[Pepper-necrotic-spot-virus|Pepper necrotic spot virus]] — 5 篇
+- [[Pseudostellaria-heterophylla-amalgavirus-1|Pseudostellaria heterophylla amalgavirus 1]] — 5 篇
+- [[Rhododendron-betaflexivirus-1|Rhododendron betaflexivirus 1]] — 5 篇
+- [[Rocky-Mountain-woodsia-associated-virus|Rocky Mountain woodsia associated virus]] — 5 篇
+- [[Salt-wort-potyvirus|Salt wort potyvirus]] — 5 篇
+- [[Sea-buckthorn-marafivirus|Sea buckthorn marafivirus]] — 5 篇
+- [[Sida-golden-mosaic-Liguanea-virus|Sida golden mosaic Liguanea virus]] — 5 篇
+- [[Sweet-potato-badnavirus-A|Sweet potato badnavirus A]] — 5 篇
+- [[Tomato-chocolate-spot-virus|Tomato chocolate spot virus]] — 5 篇
+- [[Tomato-geminivirus|Tomato geminivirus]] — 5 篇
+- [[Trichosanthes-kirilowii-geminiviridae|Trichosanthes kirilowii geminiviridae]] — 5 篇
+- [[Vitis-cryptic-virus|Vitis cryptic virus]] — 5 篇
+- [[Watermelon-green-mottle-mosaic-virus|Watermelon green mottle mosaic virus]] — 5 篇
+- [[White-clover-potyvirus|White clover potyvirus]] — 5 篇
+- [[Zoysia-mosaic-virus|Zoysia mosaic virus]] — 5 篇
+- [[cacao-polerovirus|cacao polerovirus]] — 5 篇
+- [[unidentified-tobacco-necrosis-virus|unidentified tobacco necrosis virus]] — 5 篇
+- [[Allium-deltapartitivirus|Allium deltapartitivirus]] — 4 篇
+- [[Bactericera-cockerelli-picorna-like-virus|Bactericera cockerelli picorna-like virus]] — 4 篇
+- [[Banana-streak-CA-virus|Banana streak CA virus]] — 4 篇
+- [[Birch-idaeovirus|Birch idaeovirus]] — 4 篇
+- [[Birch-toti-like-virus|Birch toti-like virus]] — 4 篇
+- [[Blackberry-carlavirus-A|Blackberry carlavirus A]] — 4 篇
+- [[Broad-bean-necrotic-mosaic-virus|Broad bean necrotic mosaic virus]] — 4 篇
+- [[Brugmansia-latent-virus|Brugmansia latent virus]] — 4 篇
+- [[Camellia-chlorotic-ringspot-virus|Camellia chlorotic ringspot virus]] — 4 篇
+- [[Carnation-yellow-fleck-virus|Carnation yellow fleck virus]] — 4 篇
+- [[Chilli-leaf-curl-Coochbehar-virus|Chilli leaf curl Coochbehar virus]] — 4 篇
+- [[Chilli-vein-mottle-virus|Chilli vein mottle virus]] — 4 篇
+- [[Citrullus-lanatus-cryptic-virus|Citrullus lanatus cryptic virus]] — 4 篇
+- [[Coccinia-mosaic-Virudhunagar-virus|Coccinia mosaic Virudhunagar virus]] — 4 篇
+- [[Cowpea-associated-mycotymovirid-1|Cowpea associated mycotymovirid 1]] — 4 篇
+- [[Cowpea-tombusvirid-1|Cowpea tombusvirid 1]] — 4 篇
+- [[Cuban-pepper-begomovirus|Cuban pepper begomovirus]] — 4 篇
+- [[Cucumis-melo-cryptic-virus|Cucumis melo cryptic virus]] — 4 篇
+- [[Dioscorea-bacilliform-RT-virus|Dioscorea bacilliform RT virus]] — 4 篇
+- [[Escobaria-virus|Escobaria virus]] — 4 篇
+- [[Fern-benyvirus|Fern benyvirus]] — 4 篇
+- [[Fig-badnavirus-2|Fig badnavirus 2]] — 4 篇
+- [[Gentian-virus-A|Gentian virus A]] — 4 篇
+- [[Grapevine-Kizil-Sapak-virus|Grapevine Kizil Sapak virus]] — 4 篇
+- [[Grapevine-fanleaf-virus-satellite-RNA|Grapevine fanleaf virus satellite RNA]] — 4 篇
+- [[Ipomoea-yellow-vein-virus|Ipomoea yellow vein virus]] — 4 篇
+- [[Iris-domestica-betaflexivirus-1|Iris domestica betaflexivirus 1]] — 4 篇
+- [[Lily-amalgavirus-1|Lily amalgavirus 1]] — 4 篇
+- [[Luffa-leaf-distortion-betasatellite|Luffa leaf distortion betasatellite]] — 4 篇
+- [[Macroptilium-bright-yellow-interveinal-virus|Macroptilium bright yellow interveinal virus]] — 4 篇
+- [[Medicago-sativa-alphapartitivirus-2|Medicago sativa alphapartitivirus 2]] — 4 篇
+- [[Medicago-sativa-nucleorhabdovirus|Medicago sativa nucleorhabdovirus]] — 4 篇
+- [[Oxera-neriifolia-associated-virus|Oxera neriifolia associated virus]] — 4 篇
+- [[Parsley-yellow-leaf-curl-virus|Parsley yellow leaf curl virus]] — 4 篇
+- [[Potato-yellowing-virus|Potato yellowing virus]] — 4 篇
+- [[Rosa-multiflora-cryptic-virus|Rosa multiflora cryptic virus]] — 4 篇
+- [[Rose-virus-C|Rose virus C]] — 4 篇
+- [[Sida-Brazil-virus|Sida Brazil virus]] — 4 篇
+- [[Sida-yellow-vein-China-alphasatellite|Sida yellow vein China alphasatellite]] — 4 篇
+- [[Sida-yellow-vein-Madurai-virus|Sida yellow vein Madurai virus]] — 4 篇
+- [[Skokie-picorna-like-virus|Skokie picorna-like virus]] — 4 篇
+- [[Snake-River-alfalfa-virus|Snake River alfalfa virus]] — 4 篇
+- [[Stilbocarpa-mosaic-bacilliform-virus|Stilbocarpa mosaic bacilliform virus]] — 4 篇
+- [[Sugarcane-mild-mosaic-virus|Sugarcane mild mosaic virus]] — 4 篇
+- [[Taro-associated-totivirus-L|Taro-associated totivirus L]] — 4 篇
+- [[Tea-A-virus|Tea A virus]] — 4 篇
+- [[Tea-plant-line-pattern-virus|Tea plant line pattern virus]] — 4 篇
+- [[Tobacco-leaf-curl-Japan-virus|Tobacco leaf curl Japan virus]] — 4 篇
+- [[Tobacco-leaf-curl-Kochi-virus|Tobacco leaf curl Kochi virus]] — 4 篇
+- [[Tomato-leaf-curl-Cameroon-virus|Tomato leaf curl Cameroon virus]] — 4 篇
+- [[Tomato-leaf-curl-Pakistan-virus|Tomato leaf curl Pakistan virus]] — 4 篇
+- [[Tulip-mild-mottle-mosaic-virus|Tulip mild mottle mosaic virus]] — 4 篇
+- [[Wineberry-latent-virus|Wineberry latent virus]] — 4 篇
+- [[Yacon-virus-A|Yacon virus A]] — 4 篇
+- [[groundsel-yellow-mosaic-virus|groundsel yellow mosaic virus]] — 4 篇
+- [[Alternanthera-yellow-vein-alphasatellite|Alternanthera yellow vein alphasatellite]] — 3 篇
+- [[Amomum-potyvirus-A|Amomum potyvirus A]] — 3 篇
+- [[Apple-hammerhead-viroid-like-RNA|Apple hammerhead viroid-like RNA]] — 3 篇
+- [[Arabidopsis-halleri-partitivirus-1|Arabidopsis halleri partitivirus 1]] — 3 篇
+- [[Areca-yellow-leaf-disease-associated-virus|Areca yellow-leaf-disease associated virus]] — 3 篇
+- [[Beet-capulavirus-1|Beet capulavirus 1]] — 3 篇
+- [[Beet-western-yellows-virus-associated-RNA|Beet western yellows virus associated RNA]] — 3 篇
+- [[Blueberry-virus-L|Blueberry virus L]] — 3 篇
+- [[Boerhavia-golden-mosaic-virus|Boerhavia golden mosaic virus]] — 3 篇
+- [[Camellia-associated-marafivirus|Camellia-associated marafivirus]] — 3 篇
+- [[Chenopodium-trirhavirus-1|Chenopodium trirhavirus 1]] — 3 篇
+- [[Chilli-leaf-curl-Salem-virus|Chilli leaf curl Salem virus]] — 3 篇
+- [[Chrysanthemum-yellow-dwarf-virus|Chrysanthemum yellow dwarf virus]] — 3 篇
+- [[Citrullus-lanatus-partitivirus|Citrullus lanatus partitivirus]] — 3 篇
+- [[Corchorus-mottle-virus|Corchorus mottle virus]] — 3 篇
+- [[Crinum-mosaic-virus|Crinum mosaic virus]] — 3 篇
+- [[Croton-yellow-vein-leaf-curl-virus|Croton yellow vein leaf curl virus]] — 3 篇
+- [[Cucumis-melo-amalgavirus|Cucumis melo amalgavirus]] — 3 篇
+- [[Cucumis-sativus-potyvirus|Cucumis sativus potyvirus]] — 3 篇
+- [[Cucurbit-infecting-begomovirus|Cucurbit infecting begomovirus]] — 3 篇
+- [[Cymodocea-nodosa-foveavirus-1|Cymodocea nodosa foveavirus 1]] — 3 篇
+- [[Elm-carlavirus|Elm carlavirus]] — 3 篇
+- [[Ethiopian-pepper-mottle-virus|Ethiopian pepper mottle virus]] — 3 篇
+- [[Festuca-pratensis-amalgavirus-1|Festuca pratensis amalgavirus 1]] — 3 篇
+- [[Fig-latent-virus-1|Fig latent virus 1]] — 3 篇
+- [[Fig-virus-B|Fig virus B]] — 3 篇
+- [[Freesia-konkovirus-1|Freesia konkovirus 1]] — 3 篇
+- [[Ginger-chlorotic-fleck-associated-virus|Ginger chlorotic fleck-associated virus]] — 3 篇
+- [[Glehnia-littoralis-marafivirus|Glehnia littoralis marafivirus]] — 3 篇
+- [[Grapevine-associated-tymo-like-virus|Grapevine associated tymo-like virus]] — 3 篇
+- [[Grapevine-umbra-like-virus|Grapevine umbra-like virus]] — 3 篇
+- [[Grapevine-associated-tymo-like-virus-3102987|Grapevine-associated tymo-like virus]] — 3 篇
+- [[Jasmine-yellow-mosaic-potyvirus|Jasmine yellow mosaic potyvirus]] — 3 篇
+- [[Jujube-associated-badnavirus|Jujube associated badnavirus]] — 3 篇
+- [[Ligustrum-mosaic-virus|Ligustrum mosaic virus]] — 3 篇
+- [[Limeum-africanum-associated-virus|Limeum africanum associated virus]] — 3 篇
+- [[Longan-witches-broom-associated-virus|Longan witches broom-associated virus]] — 3 篇
+- [[Macroptilium-mosaic-virus|Macroptilium mosaic virus]] — 3 篇
+- [[Malvastrum-leaf-curl-Guangdong-virus|Malvastrum leaf curl Guangdong virus]] — 3 篇
+- [[Mangifera-indica-latent-virus|Mangifera indica latent virus]] — 3 篇
+- [[Narcissus-mottling-associated-virus|Narcissus mottling-associated virus]] — 3 篇
+- [[Okra-leaf-curl-alphasatellite|Okra leaf curl alphasatellite]] — 3 篇
+- [[Opuntia-virus-2|Opuntia virus 2]] — 3 篇
+- [[Papaya-severe-leaf-curl-virus|Papaya severe leaf curl virus]] — 3 篇
+- [[Papaya-sticky-fruit-associated-virus|Papaya sticky fruit-associated virus]] — 3 篇
+- [[Paris-polyphylla-severe-chlorotic-mottle-virus|Paris polyphylla severe chlorotic mottle virus]] — 3 篇
+- [[Paris-virus-2|Paris virus 2]] — 3 篇
+- [[Passiflora-mosaic-virus|Passiflora mosaic virus]] — 3 篇
+- [[Passionfruit-enation-virus|Passionfruit enation virus]] — 3 篇
+- [[Peach-virus-T|Peach virus T]] — 3 篇
+- [[Pepper-vein-yellows-virus-associated-RNA|Pepper vein yellows virus-associated RNA]] — 3 篇
+- [[Persimmon-ampelovirus|Persimmon ampelovirus]] — 3 篇
+- [[Phelipanche-aegyptiaca-amalgavirus-1|Phelipanche aegyptiaca amalgavirus 1]] — 3 篇
+- [[Phellodendron-yellow-ringspot-associated-virus|Phellodendron yellow ringspot associated virus]] — 3 篇
+- [[Pineapple-bacilliform-virus|Pineapple bacilliform virus]] — 3 篇
+- [[Pittosporum-tobira-alphasatellite|Pittosporum tobira alphasatellite]] — 3 篇
+- [[Polygonatum-kingianum-virus-1|Polygonatum kingianum virus 1]] — 3 篇
+- [[Pterostylis-sanguinea-virus-A|Pterostylis sanguinea virus A]] — 3 篇
+- [[Raphanus-sativus-cryptic-virus-2|Raphanus sativus cryptic virus 2]] — 3 篇
+- [[Rhynchosia-golden-mosaic-Yucatan-virus|Rhynchosia golden mosaic Yucatan virus]] — 3 篇
+- [[Rubber-tree-latent-virus-1|Rubber tree latent virus 1]] — 3 篇
+- [[Sisal-associated-Alphaflexivirus-A|Sisal-associated Alphaflexivirus A]] — 3 篇
+- [[Sisal-associated-Alphaflexivirus-C|Sisal-associated Alphaflexivirus C]] — 3 篇
+- [[Sisal-associated-virus-E|Sisal-associated virus E]] — 3 篇
+- [[Solanum-violaefolium-ringspot-virus|Solanum violaefolium ringspot virus]] — 3 篇
+- [[Soybean-geminivirus-A|Soybean geminivirus A]] — 3 篇
+- [[Soybean-stay-green-associated-virus|Soybean stay-green associated virus]] — 3 篇
+- [[Strawberry-crinivirus-4|Strawberry crinivirus 4]] — 3 篇
+- [[Surrounding-non-legume-associated-ilarvirus|Surrounding non-legume associated ilarvirus]] — 3 篇
+- [[Synedrella-leaf-curl-virus|Synedrella leaf curl virus]] — 3 篇
+- [[Tobacco-vein-distorting-virus-associated-RNA|Tobacco vein distorting virus-associated RNA]] — 3 篇
+- [[Tomato-black-ring-virus-satellite-RNA|Tomato black ring virus satellite RNA]] — 3 篇
+- [[Tomato-crinkle-leaf-yellows-virus|Tomato crinkle leaf yellows virus]] — 3 篇
+- [[Tomato-necrotic-spot-associated-virus|Tomato necrotic spot associated virus]] — 3 篇
+- [[Turnip-yellows-virus-associated-RNA|Turnip yellows virus associated RNA]] — 3 篇
+- [[Viola-white-distortion-associated-virus|Viola white distortion associated virus]] — 3 篇
+- [[Wheat-umbra-like-virus|Wheat umbra-like virus]] — 3 篇
+- [[Zea-mays-polerovirus|Zea mays polerovirus]] — 3 篇
+- [[Zinnia-leaf-curl-virus|Zinnia leaf curl virus]] — 3 篇
+- [[Aconitum-amalgavirus-1|Aconitum amalgavirus 1]] — 2 篇
+- [[Actinidia-yellowing-virus-2|Actinidia yellowing virus 2]] — 2 篇
+- [[Actinidia-yellowing-virus-3|Actinidia yellowing virus 3]] — 2 篇
+- [[Ageratum-leaf-curl-Cameroon-alphasatellite|Ageratum leaf curl Cameroon alphasatellite]] — 2 篇
+- [[Alcea-yellow-mosaic-virus|Alcea yellow mosaic virus]] — 2 篇
+- [[Alfalfa-ringspot-associated-virus|Alfalfa ringspot-associated virus]] — 2 篇
+- [[Alfalfa-vein-mottling-virus|Alfalfa vein mottling virus]] — 2 篇
+- [[Allium-deltapartitivirus-2|Allium deltapartitivirus 2]] — 2 篇
+- [[Alloteropsis-angusta-amalgavirus-1|Alloteropsis angusta amalgavirus 1]] — 2 篇
+- [[Alphasatellite-3|Alphasatellite 3]] — 2 篇
+- [[Alpinia-vein-clearing-virus|Alpinia vein clearing virus]] — 2 篇
+- [[Alpinia-vein-streaking-virus|Alpinia vein streaking virus]] — 2 篇
+- [[Alternanthera-leaf-curl-virus|Alternanthera leaf curl virus]] — 2 篇
+- [[Aphis-glycines-virus-1|Aphis glycines virus 1]] — 2 篇
+- [[Arachis-mottle-associated-virus|Arachis mottle-associated virus]] — 2 篇
+- [[Aristotelia-chilensis-virus-1|Aristotelia chilensis virus 1]] — 2 篇
+- [[Arracacha-latent-virus-E-associated-RNA|Arracacha latent virus E associated RNA]] — 2 篇
+- [[Artocarpus-altilis-secovirus|Artocarpus altilis secovirus]] — 2 篇
+- [[Asclepias-asymptomatic-virus|Asclepias asymptomatic virus]] — 2 篇
+- [[Astronium-fraxinifolium-associated-virus|Astronium fraxinifolium associated virus]] — 2 篇
+- [[Atractylodes-virus-A|Atractylodes virus A]] — 2 篇
+- [[Barleria-repens-mottle-virus|Barleria repens mottle virus]] — 2 篇
+- [[Barley-virus-H|Barley virus H]] — 2 篇
+- [[Beech-carlavirus|Beech carlavirus]] — 2 篇
+- [[Bermuda-grass-latent-virus|Bermuda grass latent virus]] — 2 篇
+- [[Bermuda-grass-southern-mosaic-virus|Bermuda grass southern mosaic virus]] — 2 篇
+- [[Bhindi-yellow-vein-alphasatellite|Bhindi yellow vein alphasatellite]] — 2 篇
+- [[Bidens-pilosa-leaf-crumple-virus|Bidens pilosa leaf crumple virus]] — 2 篇
+- [[Birch-capillovirus|Birch capillovirus]] — 2 篇
+- [[Bitter-gourd-yellow-vein-virus|Bitter gourd yellow vein virus]] — 2 篇
+- [[Black-raspberry-cryptic-virus|Black raspberry cryptic virus]] — 2 篇
+- [[Blackberry-leaf-blotch-virus|Blackberry leaf blotch virus]] — 2 篇
+- [[Blackcurrant-leafroll-associated-virus-1|Blackcurrant leafroll-associated virus 1]] — 2 篇
+- [[Blueberry-geminivirus-2|Blueberry geminivirus 2]] — 2 篇
+- [[Blueberry-virus-M|Blueberry virus M]] — 2 篇
+- [[Bug-moss-associated-rhabdo-like-virus|Bug moss associated rhabdo-like virus]] — 2 篇
+- [[Carnation-cryptic-virus-3|Carnation cryptic virus 3]] — 2 篇
+- [[Carrot-closterovirus|Carrot closterovirus]] — 2 篇
+- [[Cassava-alphanucleorhabdovirus-2|Cassava alphanucleorhabdovirus 2]] — 2 篇
+- [[Centrosema-bacilliform-virus|Centrosema bacilliform virus]] — 2 篇
+- [[Cereal-red-leaf-virus|Cereal red leaf virus]] — 2 篇
+- [[Cherry-virus-Trakiya|Cherry virus Trakiya]] — 2 篇
+- [[Chilli-yellow-ringspot-virus|Chilli yellow ringspot virus]] — 2 篇
+- [[Chrysanthemum-kita-like-virus|Chrysanthemum kita-like virus]] — 2 篇
+- [[Citharexylum-leaf-curl-virus|Citharexylum leaf curl virus]] — 2 篇
+- [[Citrullus-lanatus-tombusvirus|Citrullus lanatus tombusvirus]] — 2 篇
+- [[Citrus-associated-ampelovirus-1|Citrus associated ampelovirus 1]] — 2 篇
+- [[Citrus-leaf-blotch-virus-2|Citrus leaf blotch virus 2]] — 2 篇
+- [[Citrus-virus-B|Citrus virus B]] — 2 篇
+- [[Clematis-yellow-mottle-associated-virus|Clematis yellow mottle associated virus]] — 2 篇
+- [[Cnidium-vein-yellowing-virus-1|Cnidium vein yellowing virus 1]] — 2 篇
+- [[Coriandrum-sativum-deltapartitivirus-1|Coriandrum sativum deltapartitivirus 1]] — 2 篇
+- [[Coriandrum-sativum-deltapartitivirus-2|Coriandrum sativum deltapartitivirus 2]] — 2 篇
+- [[Coriandrum-sativum-enamovirus|Coriandrum sativum enamovirus]] — 2 篇
+- [[Croton-sparsiflorus-yellow-vein-Lakshmangarh-virus|Croton sparsiflorus yellow vein Lakshmangarh virus]] — 2 篇
+- [[Croton-yellow-vein-mosaic-virus-India|Croton yellow vein mosaic virus-India]] — 2 篇
+- [[Cyamopsis-tetragonoloba-leaf-curl-virus|Cyamopsis tetragonoloba leaf curl virus]] — 2 篇
+- [[Cymbidium-ringspot-virus-satellite-RNA|Cymbidium ringspot virus satellite RNA]] — 2 篇
+- [[Cynanchum-yellow-mottle-associated-virus|Cynanchum yellow mottle-associated virus]] — 2 篇
+- [[Datura-potyvirus|Datura potyvirus]] — 2 篇
+- [[Digera-arvensis-yellow-vein-betasatellite|Digera arvensis yellow vein betasatellite]] — 2 篇
+- [[Dragonfly-associated-mastrevirus|Dragonfly-associated mastrevirus]] — 2 篇
+- [[Endive-yellows-virus|Endive yellows virus]] — 2 篇
+- [[Fagopyrum-esculentum-endornavirus-1|Fagopyrum esculentum endornavirus 1]] — 2 篇
+- [[Fig-closterovirus-1|Fig closterovirus 1]] — 2 篇
+- [[Fig-leaf-mottle-associated-virus-3|Fig leaf mottle-associated virus 3]] — 2 篇
+- [[Fig-umbra-like-virus|Fig umbra-like virus]] — 2 篇
+- [[Forsythia-suspensa-yan-like-virus|Forsythia suspensa yan-like virus]] — 2 篇
+- [[Fuchsia-latent-virus|Fuchsia latent virus]] — 2 篇
+- [[Geranium-carolinianum-endornavirus|Geranium carolinianum endornavirus]] — 2 篇
+- [[Goji-berry-chlorosis-virus|Goji berry chlorosis virus]] — 2 篇
+- [[Gossypium-mustelinium-symptomless-alphasatellite|Gossypium mustelinium symptomless alphasatellite]] — 2 篇
+- [[Grapevine-angular-mosaic-virus|Grapevine angular mosaic virus]] — 2 篇
+- [[Grapevine-associated-jivivirus-1|Grapevine associated jivivirus 1]] — 2 篇
+- [[Grapevine-leafroll-associated-virus-Carn|Grapevine leafroll-associated virus Carn]] — 2 篇
+- [[Grapevine-pararetrovirus|Grapevine pararetrovirus]] — 2 篇
+- [[Grapevine-partitivirus|Grapevine partitivirus]] — 2 篇
+- [[Grapevine-virga-like-virus|Grapevine virga-like virus]] — 2 篇
+- [[Grapevine-virus-K|Grapevine virus K]] — 2 篇
+- [[Grapevine-virus-Q|Grapevine virus Q]] — 2 篇
+- [[Guar-leaf-curl-alphasatellite|Guar leaf curl alphasatellite]] — 2 篇
+- [[Gymnadenia-betaflexivirus-1|Gymnadenia betaflexivirus 1]] — 2 篇
+- [[Gyropsylla-spegazziniana-beny-like-virus|Gyropsylla spegazziniana beny-like virus]] — 2 篇
+- [[Hevea-brasiliensis-amalgavirus-1|Hevea brasiliensis amalgavirus 1]] — 2 篇
+- [[Hibiscus-leaf-curl-alphasatellite|Hibiscus leaf curl alphasatellite]] — 2 篇
+- [[Hollyhock-leaf-crumple-virus|Hollyhock leaf crumple virus]] — 2 篇
+- [[Honeysuckle-yellow-vein-Kagoshima-virus|Honeysuckle yellow vein Kagoshima virus]] — 2 篇
+- [[Hop-yellow-virus|Hop yellow virus]] — 2 篇
+- [[Human-astrovirus-8|Human astrovirus 8]] — 2 篇
+- [[Iris-potyvirus-A|Iris potyvirus A]] — 2 篇
+- [[Lantana-yellow-vein-betasatellite|Lantana yellow vein betasatellite]] — 2 篇
+- [[Lettuce-mild-yellows-virus|Lettuce mild yellows virus]] — 2 篇
+- [[Lettuce-ring-necrosis-virus|Lettuce ring necrosis virus]] — 2 篇
+- [[Leucodon-julaceus-beny-like-virus|Leucodon julaceus beny-like virus]] — 2 篇
+- [[Lily-amalgavirus-2|Lily amalgavirus 2]] — 2 篇
+- [[Macropharyngodon-choati-ranavirus|Macropharyngodon choati ranavirus]] — 2 篇
+- [[Maize-mild-mottle-virus|Maize mild mottle virus]] — 2 篇
+- [[Malachra-yellow-vein-mosaic-betasatellite|Malachra yellow vein mosaic betasatellite]] — 2 篇
+- [[Mangifera-virus-1|Mangifera virus 1]] — 2 篇
+- [[Marigold-cryptic-virus|Marigold cryptic virus]] — 2 篇
+- [[Melon-vein-banding-mosaic-virus|Melon vein-banding mosaic virus]] — 2 篇
+- [[Mexican-opuntia-viroid|Mexican opuntia viroid]] — 2 篇
+- [[Nees-Pellia-aspi-like-virus|Nees' Pellia aspi-like virus]] — 2 篇
+- [[Nicotiana-tabacum-geminivirus|Nicotiana tabacum geminivirus]] — 2 篇
+- [[Olive-virus-T|Olive virus T]] — 2 篇
+- [[Opuntia-potexvirus-A|Opuntia potexvirus A]] — 2 篇
+- [[Panax-notoginseng-virus-Y|Panax notoginseng virus Y]] — 2 篇
+- [[Papaya-chlorotic-spot-associated-virus|Papaya chlorotic spot associated virus]] — 2 篇
+- [[Papaya-comovirus|Papaya comovirus]] — 2 篇
+- [[Papaya-curling-mosaic-Rajasthan-virus|Papaya curling mosaic Rajasthan virus]] — 2 篇
+- [[Papaya-nucleorhabdovirus-1|Papaya nucleorhabdovirus 1]] — 2 篇
+- [[Papaya-virus-Q|Papaya virus Q]] — 2 篇
+- [[Paper-mulberry-vein-banding-virus|Paper mulberry vein-banding virus]] — 2 篇
+- [[Paris-alphapartitivirus|Paris alphapartitivirus]] — 2 篇
+- [[Paris-potyvirus-5|Paris potyvirus 5]] — 2 篇
+- [[Passionfruit-associated-rhabdovirus-YN|Passionfruit-associated rhabdovirus YN]] — 2 篇
+- [[Peanut-stunt-virus-satellite-RNA|Peanut stunt virus satellite RNA]] — 2 篇
+- [[Pennisetum-glaucum-marafivirus|Pennisetum glaucum marafivirus]] — 2 篇
+- [[Persimmon-cryptic-virus|Persimmon cryptic virus]] — 2 篇
+- [[Phlomis-phenuivirus-1|Phlomis phenuivirus 1]] — 2 篇
+- [[Pineapple-secovirus-C|Pineapple secovirus C]] — 2 篇
+- [[Pinus-sylvestris-partitivirus-NL-2005|Pinus sylvestris partitivirus NL-2005]] — 2 篇
+- [[Piper-DNA-virus-1|Piper DNA virus 1]] — 2 篇
+- [[Pittosporum-cryptic-virus-1|Pittosporum cryptic virus-1]] — 2 篇
+- [[Pittosporum-tobira-picorna-like-virus|Pittosporum tobira picorna-like virus]] — 2 篇
+- [[Polerovirus-IRBWL433|Polerovirus IRBWL433]] — 2 篇
+- [[Polerovirus-watermelon-8-1-Syria-2009|Polerovirus watermelon/8-1/Syria/2009]] — 2 篇
+- [[Prunus-virus-I|Prunus virus I]] — 2 篇
+- [[Radish-partitivirus-JC-2004|Radish partitivirus JC-2004]] — 2 篇
+- [[Raphanus-sativus-cryptic-virus-3|Raphanus sativus cryptic virus 3]] — 2 篇
+- [[Raphanus-sativus-partitivirus-1|Raphanus sativus partitivirus 1]] — 2 篇
+- [[Raspberry-rubodvirus-1|Raspberry rubodvirus 1]] — 2 篇
+- [[Red-clover-RNA-virus-1|Red clover RNA virus 1]] — 2 篇
+- [[Rembrandt-tulip-breaking-virus|Rembrandt tulip-breaking virus]] — 2 篇
+- [[Rhynchosia-mottle-virus|Rhynchosia mottle virus]] — 2 篇
+- [[Rice-curl-dwarf-associated-virus|Rice curl dwarf-associated virus]] — 2 篇
+- [[Rose-yellow-leaf-virus|Rose yellow leaf virus]] — 2 篇
+- [[Saffron-betaflexivirus-1|Saffron betaflexivirus 1]] — 2 篇
+- [[Salvia-divinorum-RNA-virus-1|Salvia divinorum RNA virus 1]] — 2 篇
+- [[Salvia-miltiorrhiza-amalgavirus-1|Salvia miltiorrhiza amalgavirus 1]] — 2 篇
+- [[Salvia-virus|Salvia virus]] — 2 篇
+- [[Sida-golden-mosaic-Honduras-virus|Sida golden mosaic Honduras virus]] — 2 篇
+- [[Sinapis-alba-cryptic-virus-1|Sinapis alba cryptic virus 1]] — 2 篇
+- [[Sisal-associated-Betaflexivirus-A|Sisal-associated Betaflexivirus A]] — 2 篇
+- [[Sisal-associated-Betaflexivirus-B|Sisal-associated Betaflexivirus B]] — 2 篇
+- [[Sorghum-bicolor-marafivirus|Sorghum bicolor marafivirus]] — 2 篇
+- [[Soybean-chlorotic-spot-virus|Soybean chlorotic spot virus]] — 2 篇
+- [[Soybean-leaf-rugose-mosaic-virus|Soybean leaf rugose mosaic virus]] — 2 篇
+- [[Soybean-yellow-shoot-virus|Soybean yellow shoot virus]] — 2 篇
+- [[Strawberry-crinivirus-3|Strawberry crinivirus 3]] — 2 篇
+- [[Striga-potyvirus-A|Striga potyvirus A]] — 2 篇
+- [[Striga-associated-poty-like-virus-1|Striga-associated poty-like virus 1]] — 2 篇
+- [[Striga-associated-poty-like-virus-2|Striga-associated poty-like virus 2]] — 2 篇
+- [[Sugar-beet-cyst-nematode-virus-1|Sugar beet cyst nematode virus 1]] — 2 篇
+- [[Sweet-potato-begomovirus|Sweet potato begomovirus]] — 2 篇
+- [[Sweet-potato-leaf-curl-China-Sichuan-virus|Sweet potato leaf curl China Sichuan virus]] — 2 篇
+- [[Sweet-potato-leaf-curl-Spain-virus|Sweet potato leaf curl Spain virus]] — 2 篇
+- [[Sweet-potato-vein-mosaic-virus|Sweet potato vein mosaic virus]] — 2 篇
+- [[Switchgrass-mosaic-associated-virus-2|Switchgrass mosaic-associated virus 2]] — 2 篇
+- [[Thorn-tree-potyvirus|Thorn tree potyvirus]] — 2 篇
+- [[Tobacco-virus-2|Tobacco virus 2]] — 2 篇
+- [[Tomato-leaf-curl-Barka-virus|Tomato leaf curl Barka virus]] — 2 篇
+- [[Tomato-leaf-curl-Gandhinagar-virus|Tomato leaf curl Gandhinagar virus]] — 2 篇
+- [[Tomato-leaf-curl-Kumasi-virus|Tomato leaf curl Kumasi virus]] — 2 篇
+- [[Tomato-leaf-curl-Ty-Pusa-virus|Tomato leaf curl Ty Pusa virus]] — 2 篇
+- [[Tomato-matilda-virus|Tomato matilda virus]] — 2 篇
+- [[Tomato-yellow-distortion-leaf-virus|Tomato yellow distortion leaf virus]] — 2 篇
+- [[Tomato-yellow-mosaic-virus|Tomato yellow mosaic virus]] — 2 篇
+- [[Toona-sinensis-cucumovirus|Toona sinensis cucumovirus]] — 2 篇
+- [[Tree-climacium-moss-associated-tymo-like-virus|Tree climacium moss associated tymo-like virus]] — 2 篇
+- [[Trichosanthes-potyvirus-A|Trichosanthes potyvirus A]] — 2 篇
+- [[Tricyrtis-virus-Y|Tricyrtis virus Y]] — 2 篇
+- [[Tripterocalyx-associated-konkovirus-1|Tripterocalyx associated konkovirus 1]] — 2 篇
+- [[Triticeae-associated-alphaendornavirus|Triticeae associated alphaendornavirus]] — 2 篇
+- [[Tsaoko-stripe-mosaic-virus|Tsaoko stripe mosaic virus]] — 2 篇
+- [[Valeriana-jatamansi-tymovirus-1|Valeriana jatamansi tymovirus 1]] — 2 篇
+- [[Velvet-tobacco-mottle-virus-Satellite-RNA|Velvet tobacco mottle virus Satellite RNA]] — 2 篇
+- [[Verticillium-nonalfalfae-virus-M|Verticillium nonalfalfae virus M]] — 2 篇
+- [[Viburnum-carlavirus-1|Viburnum carlavirus 1]] — 2 篇
+- [[Viola-philippica-polerovirus|Viola philippica polerovirus]] — 2 篇
+- [[Welwitschia-mirabilis-virus-1|Welwitschia mirabilis virus 1]] — 2 篇
+- [[Whitefly-transmitted-carlavirus|Whitefly-transmitted carlavirus]] — 2 篇
+- [[Yam-virus-Y|Yam virus Y]] — 2 篇
+- [[Yam-yellow-spot-mosaic-virus|Yam yellow spot mosaic virus]] — 2 篇
+- [[cacao-leafroll-virus|cacao leafroll virus]] — 2 篇
+- [[tomato-yellow-leaf-curl-Chuxiong-virus|tomato yellow leaf curl Chuxiong virus]] — 2 篇
+- [[Abrau-grapevine-associated-virus|Abrau grapevine-associated virus]] — 1 篇
+- [[Achillea-betacytorhabdovirus-1|Achillea betacytorhabdovirus 1]] — 1 篇
+- [[Achyranthes-yellow-leaf-curl-virus|Achyranthes yellow leaf curl virus]] — 1 篇
+- [[Aconitum-potyvirus-1|Aconitum potyvirus 1]] — 1 篇
+- [[Actinidia-cytorhabdovirus-JS27|Actinidia cytorhabdovirus JS27]] — 1 篇
+- [[Actinidia-tymovirus-1|Actinidia tymovirus 1]] — 1 篇
+- [[Actinidia-virus-C|Actinidia virus C]] — 1 篇
+- [[African-eggplant-associated-virus|African eggplant-associated virus]] — 1 篇
+- [[Agastache-rugosa-associated-varicosavirus|Agastache rugosa associated varicosavirus]] — 1 篇
+- [[Agave-tequilana-leaf-virus|Agave tequilana leaf virus]] — 1 篇
+- [[Agave-associated-crinivirus-A|Agave-associated crinivirus A]] — 1 篇
+- [[Ageratum-leaf-curl-Cameroon-virus|Ageratum leaf curl Cameroon virus]] — 1 篇
+- [[Ageratum-virus-1|Ageratum virus 1]] — 1 篇
+- [[Ageratum-virus-3|Ageratum virus 3]] — 1 篇
+- [[Ailanthus-crinkle-leaf-associated-emaravirus|Ailanthus crinkle leaf associated emaravirus]] — 1 篇
+- [[Akanthomyces-sp-chrysovirus-1|Akanthomyces sp. chrysovirus 1]] — 1 篇
+- [[Albuca-mosaic-virus|Albuca mosaic virus]] — 1 篇
+- [[Alfalfa-associated-picorna-like-virus-2|Alfalfa-associated picorna-like virus 2]] — 1 篇
+- [[Alfalfa-associated-potyvirus-1|Alfalfa-associated potyvirus 1]] — 1 篇
+- [[Alhagi-bacilliform-virus|Alhagi bacilliform virus]] — 1 篇
+- [[Allamanda-chlorotic-virus-A|Allamanda chlorotic virus A]] — 1 篇
+- [[Allamanda-chlorotic-virus-B|Allamanda chlorotic virus B]] — 1 篇
+- [[Allium-fistulosum-carlavirus|Allium fistulosum carlavirus]] — 1 篇
+- [[Allium-fistulosum-potyvirus|Allium fistulosum potyvirus]] — 1 篇
+- [[Almond-luteovirus-1|Almond luteovirus 1]] — 1 篇
+- [[Ambrosia-cryptic-virus-2|Ambrosia cryptic virus 2]] — 1 篇
+- [[Ammi-majus-latent-virus|Ammi majus latent virus]] — 1 篇
+- [[Andraeanum-bacilliform-virus|Andraeanum bacilliform virus]] — 1 篇
+- [[Andropogon-virus|Andropogon virus]] — 1 篇
+- [[Angelonia-flower-mottle-virus|Angelonia flower mottle virus]] — 1 篇
+- [[Anthoxanthum-odoratum-amalgavirus-1|Anthoxanthum odoratum amalgavirus 1]] — 1 篇
+- [[Apple-gammacytorhabdovirus-1|Apple gammacytorhabdovirus 1]] — 1 篇
+- [[Aquilaria-sinensis-virus-1|Aquilaria sinensis virus 1]] — 1 篇
+- [[Aranruthvirus-numenor|Aranruthvirus numenor]] — 1 篇
+- [[Arceuthobium-sichuanense-virus-3|Arceuthobium sichuanense virus 3]] — 1 篇
+- [[Areca-palm-latent-virus-1|Areca palm latent virus 1]] — 1 篇
+- [[Areca-palm-necrotic-ringspot-virus-2|Areca palm necrotic ringspot virus 2]] — 1 篇
+- [[Arkansas-fig-closterovirus-1|Arkansas fig closterovirus 1]] — 1 篇
+- [[Arracacha-virus-Y|Arracacha virus Y]] — 1 篇
+- [[Asian-prunus-virus-3|Asian prunus virus 3]] — 1 篇
+- [[Asparagales-alphanucleorhabdovirus-1|Asparagales alphanucleorhabdovirus 1]] — 1 篇
+- [[Babaco-partitivirus-1|Babaco partitivirus 1]] — 1 篇
+- [[Babaco-virus-Q|Babaco virus Q]] — 1 篇
+- [[Bacopa-chlorosis-virus|Bacopa chlorosis virus]] — 1 篇
+- [[Bacopa-monnieri-virus-3|Bacopa monnieri virus 3]] — 1 篇
+- [[Bactericera-cockerelli-tymo-like-virus|Bactericera cockerelli tymo-like virus]] — 1 篇
+- [[Banana-streak-virus-Acuminata-Yunnan|Banana streak virus Acuminata Yunnan]] — 1 篇
+- [[Barleria-chlorosis-associated-virus|Barleria chlorosis-associated virus]] — 1 篇
+- [[Barley-yellow-dwarf-virus-OYV|Barley yellow dwarf virus OYV]] — 1 篇
+- [[Barley-yellow-dwarf-virus-PAV-I|Barley yellow dwarf virus PAV-I]] — 1 篇
+- [[Bean-chlorotic-fleck-virus|Bean chlorotic fleck virus]] — 1 篇
+- [[Beet-oak-leaf-virus|Beet oak leaf virus]] — 1 篇
+- [[Beet-ringspot-virus-satellite|Beet ringspot virus satellite]] — 1 篇
+- [[Beet-ringspot-virus-satellite-RNA|Beet ringspot virus satellite RNA]] — 1 篇
+- [[Begomovirus-spathoglottis-1|Begomovirus spathoglottis 1]] — 1 篇
+- [[Bergerden-gammacytorhabdovirus-1|Bergerden gammacytorhabdovirus 1]] — 1 篇
+- [[Bermuda-grass-mosaic-virus|Bermuda grass mosaic virus]] — 1 篇
+- [[Beta-vulgaris-satellite-virus-1A|Beta vulgaris satellite virus 1A]] — 1 篇
+- [[Bhendi-yellow-vein-betasatellite|Bhendi yellow vein betasatellite]] — 1 篇
+- [[Bhendi-yellow-vein-mosaic-alphasatellite|Bhendi yellow vein mosaic alphasatellite]] — 1 篇
+- [[Bidens-polerovirus-1|Bidens polerovirus 1]] — 1 篇
+- [[Bindweed-mottle-virus|Bindweed mottle virus]] — 1 篇
+- [[Birch-associated-alphachrysovirus-like|Birch associated alphachrysovirus-like]] — 1 篇
+- [[Birch-associated-ourmia-like-virus|Birch associated ourmia-like virus]] — 1 篇
+- [[Birch-associated-toti-like-virus|Birch associated toti-like virus]] — 1 篇
+- [[Bitter-gourd-yellowing-crumple-virus|Bitter gourd yellowing crumple virus]] — 1 篇
+- [[Black-pepper-virus-B|Black pepper virus B]] — 1 篇
+- [[Black-pepper-virus-F|Black pepper virus F]] — 1 篇
+- [[Black-pine-potex-like-virus-1|Black pine potex-like virus 1]] — 1 篇
+- [[Black-raspberry-virus-F|Black raspberry virus F]] — 1 篇
+- [[Blackberry-virus-T|Blackberry virus T]] — 1 篇
+- [[Blackberry-virus-X|Blackberry virus X]] — 1 篇
+- [[Blueberry-virus-N|Blueberry virus N]] — 1 篇
+- [[Blueberry-virus-T|Blueberry virus T]] — 1 篇
+- [[Bluey-tobamovirus|Bluey-tobamovirus]] — 1 篇
+- [[Boerhavia-erecta-associated-virus-1|Boerhavia erecta associated virus 1]] — 1 篇
+- [[Brassica-campestris-chinensis-cryptic-virus-1|Brassica campestris chinensis cryptic virus 1]] — 1 篇
+- [[Brassica-oleracea-torzella-virus-1|Brassica oleracea torzella virus 1]] — 1 篇
+- [[Brassica-rapa-cryptic-virus-1|Brassica rapa cryptic virus 1]] — 1 篇
+- [[Brazilian-curly-top-virus|Brazilian curly top virus]] — 1 篇
+- [[Butterfly-pea-yellow-mosaic-virus|Butterfly pea yellow mosaic virus]] — 1 篇
+- [[Cabbage-leaf-curl-deltasatellite|Cabbage leaf curl deltasatellite]] — 1 篇
+- [[Cacao-swollen-shoot-Ghana-S-virus|Cacao swollen shoot Ghana S virus]] — 1 篇
+- [[Camellia-japonica-associated-betaflexivirus-1|Camellia japonica associated betaflexivirus 1]] — 1 篇
+- [[Camellia-japonica-associated-betaflexivirus-2|Camellia japonica associated betaflexivirus 2]] — 1 篇
+- [[Camellia-oleifera-amalgavirus-1|Camellia oleifera amalgavirus 1]] — 1 篇
+- [[Camellia-ringspot-associated-virus-3|Camellia ringspot associated virus 3]] — 1 篇
+- [[Canadian-violet-rhabdovirus|Canadian violet rhabdovirus]] — 1 篇
+- [[Canadian-violet-rhabdovirus-2|Canadian violet rhabdovirus 2]] — 1 篇
+- [[Cape-gooseberry-ilarvirus-1|Cape gooseberry ilarvirus 1]] — 1 篇
+- [[Capsicum-frutescens-endornavirus-1|Capsicum frutescens endornavirus 1]] — 1 篇
+- [[Capsicum-orthotospovirus-1|Capsicum orthotospovirus 1]] — 1 篇
+- [[Capsicum-trirhavirus-1|Capsicum trirhavirus 1]] — 1 篇
+- [[Carpotroche-associated-ilarvirus|Carpotroche-associated ilarvirus]] — 1 篇
+- [[Carrot-polerovirus-1|Carrot polerovirus 1]] — 1 篇
+- [[Carrot-red-leaf-virus-associated-RNA|Carrot red leaf virus associated RNA]] — 1 篇
+- [[Carya-illinoinensis-carlavirus-1|Carya illinoinensis carlavirus 1]] — 1 篇
+- [[Cassava-Ivorian-bacilliform-virus|Cassava Ivorian bacilliform virus]] — 1 篇
+- [[Cassava-frogskin-virus|Cassava frogskin virus]] — 1 篇
+- [[Cassava-Congo-cheravirus|Cassava-Congo cheravirus]] — 1 篇
+- [[Cassia-yellow-mosaic-associated-virus|Cassia yellow mosaic-associated virus]] — 1 篇
+- [[Cassia-yellow-spot-virus|Cassia yellow spot virus]] — 1 篇
+- [[Caulimovirus-MSa3|Caulimovirus MSa3]] — 1 篇
+- [[Cenchrus-purpureus-associated-virus|Cenchrus purpureus associated virus]] — 1 篇
+- [[Cherry-luteovirus-A|Cherry luteovirus A]] — 1 篇
+- [[Cherry-robigovirus-5|Cherry robigovirus 5]] — 1 篇
+- [[Cherry-small-circular-viroid-like-RNA-1|Cherry small circular viroid-like RNA 1]] — 1 篇
+- [[Cherry-symptomless-virus|Cherry symptomless virus]] — 1 篇
+- [[Cherry-virus-Turkey|Cherry virus Turkey]] — 1 篇
+- [[Chili-leaf-curl-Pakistan-virus|Chili leaf curl Pakistan virus]] — 1 篇
+- [[Chilli-leaf-curl-Ahmedabad-virus-India|Chilli leaf curl Ahmedabad virus-India]] — 1 篇
+- [[Chilli-leaf-curl-Karur-virus|Chilli leaf curl Karur virus]] — 1 篇
+- [[Chilli-leaf-curl-Madhya-Pradesh-virus|Chilli leaf curl Madhya Pradesh virus]] — 1 篇
+- [[Chrysanthemum-virus-D|Chrysanthemum virus D]] — 1 篇
+- [[Cistus-incanus-RNA-virus-1|Cistus incanus RNA virus 1]] — 1 篇
+- [[Citrullus-ophiovirus|Citrullus ophiovirus]] — 1 篇
+- [[Citrus-associated-ampelovirus-2|Citrus associated ampelovirus 2]] — 1 篇
+- [[Citrus-jingmen-like-virus|Citrus jingmen-like virus]] — 1 篇
+- [[Citrus-virga-like-virus|Citrus virga-like virus]] — 1 篇
+- [[Citrus-virus-C|Citrus virus C]] — 1 篇
+- [[Citrus-yellow-spot-virus|Citrus yellow spot virus]] — 1 篇
+- [[Clerodendron-leaf-curl-virus|Clerodendron leaf curl virus]] — 1 篇
+- [[Clitoria-chlorosis-virus|Clitoria chlorosis virus]] — 1 篇
+- [[Cluster-bean-endornavirus-1|Cluster bean endornavirus 1]] — 1 篇
+- [[Cnidium-closterovirus-1|Cnidium closterovirus 1]] — 1 篇
+- [[Cnidium-officinale-virus-1|Cnidium officinale virus 1]] — 1 篇
+- [[Cnidium-virus-Y|Cnidium virus Y]] — 1 篇
+- [[Cnidium-virus-Z|Cnidium virus Z]] — 1 篇
+- [[Coleus-blumei-viroid-7|Coleus blumei viroid 7]] — 1 篇
+- [[Colocasia-esculenta-associated-mitovirus-2|Colocasia esculenta associated mitovirus 2]] — 1 篇
+- [[Colocasia-umbra-like-virus|Colocasia umbra-like virus]] — 1 篇
+- [[Common-milkweed-potyvirus|Common milkweed potyvirus]] — 1 篇
+- [[Corchorus-yellow-vein-mosaic-betasatellite|Corchorus yellow vein mosaic betasatellite]] — 1 篇
+- [[Corn-salad-necrosis-virus|Corn salad necrosis virus]] — 1 篇
+- [[Corymbium-villosum-cheravirus|Corymbium villosum cheravirus]] — 1 篇
+- [[Cotton-leaf-curl-Gezira-alphasatellite-1|Cotton leaf curl Gezira alphasatellite 1]] — 1 篇
+- [[Cotton-leaf-curl-Gezira-alphasatellite-2|Cotton leaf curl Gezira alphasatellite 2]] — 1 篇
+- [[Cotton-leaf-curl-Lodhran-betasatellite|Cotton leaf curl Lodhran betasatellite]] — 1 篇
+- [[Cotton-leaf-curl-Rajasthan-betasatellite|Cotton leaf curl Rajasthan betasatellite]] — 1 篇
+- [[Cotton-mastrevirus|Cotton mastrevirus]] — 1 篇
+- [[Cranesbill-betacytorhabdovirus-1|Cranesbill betacytorhabdovirus 1]] — 1 篇
+- [[Croton-enation-leaf-curl-virus|Croton enation leaf curl virus]] — 1 篇
+- [[Crow-dipper-mosaic-virus|Crow-dipper mosaic virus]] — 1 篇
+- [[Cucurbit-carmovirus|Cucurbit carmovirus]] — 1 篇
+- [[Curcuma-alismatifolia-bract-virus|Curcuma alismatifolia bract virus]] — 1 篇
+- [[Cynanchum-rostellatum-idaeovirus-1|Cynanchum rostellatum idaeovirus 1]] — 1 篇
+- [[Dahlia-mosaic-virus-Holland|Dahlia mosaic virus-Holland]] — 1 篇
+- [[Daphne-virus-X|Daphne virus X]] — 1 篇
+- [[Delphinium-vein-clearing-virus|Delphinium vein-clearing virus]] — 1 篇
+- [[Desert-rose-mottle-virus|Desert rose mottle virus]] — 1 篇
+- [[Desmodium-yellow-spot-virus|Desmodium yellow spot virus]] — 1 篇
+- [[Diascia-yellow-mottle-virus|Diascia yellow mottle virus]] — 1 篇
+- [[Disporopsis-chlorotic-stripe-virus|Disporopsis chlorotic stripe virus]] — 1 篇
+- [[Disporopsis-pernyi-associated-partitivirus|Disporopsis pernyi associated partitivirus]] — 1 篇
+- [[Diuris-pendunculata-cryptic-virus|Diuris pendunculata cryptic virus]] — 1 篇
+- [[Eggplant-leaf-curl-Chhattisgarh-virus|Eggplant leaf curl Chhattisgarh virus]] — 1 篇
+- [[Elderberry-carlavirus-A|Elderberry carlavirus A]] — 1 篇
+- [[Elephantopus-scaber-closterovirus|Elephantopus scaber closterovirus]] — 1 篇
+- [[Enset-leaf-streak-virus|Enset leaf streak virus]] — 1 篇
+- [[Epipactis-associated-konkovirus-2|Epipactis associated konkovirus 2]] — 1 篇
+- [[Erigeron-annuus-picorna-like-virus|Erigeron annuus picorna-like virus]] — 1 篇
+- [[Erigeron-breviscapus-amalgavirus-2|Erigeron breviscapus amalgavirus 2]] — 1 篇
+- [[Erythranthe-associated-konkovirus-1|Erythranthe associated konkovirus 1]] — 1 篇
+- [[Ethiopian-tobacco-bushy-top-virus-satellite-RNA|Ethiopian tobacco bushy top virus satellite RNA]] — 1 篇
+- [[Ethiopian-yam-virus|Ethiopian yam virus]] — 1 篇
+- [[Fabavirus-sp|Fabavirus sp.]] — 1 篇
+- [[Fagopyrum-esculentum-endornavirus-2|Fagopyrum esculentum endornavirus 2]] — 1 篇
+- [[Fennel-motley-virus|Fennel motley virus]] — 1 篇
+- [[Ferraria-betaflexivirus-1|Ferraria betaflexivirus 1]] — 1 篇
+- [[Festuca-pratensis-amalgavirus-2|Festuca pratensis amalgavirus 2]] — 1 篇
+- [[Ficus-alphacytorhabdovirus-2|Ficus alphacytorhabdovirus 2]] — 1 篇
+- [[Ficus-esquiroliana-polerovirus|Ficus esquiroliana polerovirus]] — 1 篇
+- [[Fig-fleck-associated-virus-2|Fig fleck-associated virus 2]] — 1 篇
+- [[Fig-mosaic-virus-Alexandria-2008|Fig mosaic virus Alexandria/2008]] — 1 篇
+- [[Fig-mosaic-virus-Eg-2008|Fig mosaic virus Eg/2008]] — 1 篇
+- [[Fig-virus-C|Fig virus C]] — 1 篇
+- [[Forsythia-suspensa-CRESS-virus|Forsythia suspensa CRESS virus]] — 1 篇
+- [[Forsythia-suspensa-luteo-like-virus|Forsythia suspensa luteo-like virus]] — 1 篇
+- [[Fragaria-vesca-associated-virus-1|Fragaria vesca associated virus 1]] — 1 篇
+- [[Fraxinus-symptomless-virus|Fraxinus symptomless virus]] — 1 篇
+- [[Galphimia-cryptic-virus|Galphimia cryptic virus]] — 1 篇
+- [[Garlic-yellow-curl-virus|Garlic yellow curl virus]] — 1 篇
+- [[Garlic-yellow-stripe-associated-virus|Garlic yellow stripe associated virus]] — 1 篇
+- [[Ginger-chlorotic-fleck-associated-tombusvirus|Ginger chlorotic fleck-associated tombusvirus]] — 1 篇
+- [[Ginger-tymo-like-virus|Ginger tymo-like virus]] — 1 篇
+- [[Ginkgo-biloba-picorna-like-virus|Ginkgo biloba picorna-like virus]] — 1 篇
+- [[Goji-trirhavirus-1|Goji trirhavirus 1]] — 1 篇
+- [[Grapevine-Magarach-secovirus|Grapevine Magarach secovirus]] — 1 篇
+- [[Grapevine-alphapartitivirus|Grapevine alphapartitivirus]] — 1 篇
+- [[Grapevine-associated-Partitivirus-2|Grapevine associated Partitivirus-2]] — 1 篇
+- [[Grapevine-associated-ilarvirus|Grapevine associated ilarvirus]] — 1 篇
+- [[Grapevine-associated-narnavirus-1|Grapevine associated narnavirus-1]] — 1 篇
+- [[Grapevine-associated-partitivirus-1|Grapevine associated partitivirus-1]] — 1 篇
+- [[Grapevine-badna-FI-virus|Grapevine badna FI virus]] — 1 篇
+- [[Grapevine-carlavirus-1|Grapevine carlavirus 1]] — 1 篇
+- [[Grapevine-cheravirus|Grapevine cheravirus]] — 1 篇
+- [[Grapevine-cryptic-virus|Grapevine cryptic virus]] — 1 篇
+- [[Grapevine-endornavirus-1|Grapevine endornavirus 1]] — 1 篇
+- [[Grapevine-endornavirus-2|Grapevine endornavirus 2]] — 1 篇
+- [[Grapevine-fabavirus-2|Grapevine fabavirus 2]] — 1 篇
+- [[Grapevine-leafroll-associated-virus-8|Grapevine leafroll-associated virus 8]] — 1 篇
+- [[Grapevine-leafroll-associated-virus-9|Grapevine leafroll-associated virus 9]] — 1 篇
+- [[Grapevine-leafroll-associated-virus-S|Grapevine leafroll-associated virus S]] — 1 篇
+- [[Grapevine-toga-like-virus|Grapevine toga-like virus]] — 1 篇
+- [[Grapevine-umbra-like-virus-5|Grapevine umbra-like virus 5]] — 1 篇
+- [[Grapevine-virus-101-14-N-23-9-1-South-Africa-2009|Grapevine virus 101-14.N.23.9.1/South Africa/2009]] — 1 篇
+- [[Grapevine-virus-O|Grapevine virus O]] — 1 篇
+- [[Grapevine-virus-P|Grapevine virus P]] — 1 篇
+- [[Grapevine-associated-cogu-like-Idaho-virus|Grapevine-associated cogu-like Idaho virus]] — 1 篇
+- [[Grapevine-associated-marafivirus|Grapevine-associated marafivirus]] — 1 篇
+- [[Grapevine-associated-nanovirus|Grapevine-associated nanovirus]] — 1 篇
+- [[Grapevine-associated-partitivirus-2-2814404|Grapevine-associated partitivirus 2]] — 1 篇
+- [[Grapevine-associated-partitivirus-4|Grapevine-associated partitivirus 4]] — 1 篇
+- [[Grapevine-associated-picorna-like-virus|Grapevine-associated picorna-like virus]] — 1 篇
+- [[Green-Sichuan-pepper-idaeovirus|Green Sichuan pepper idaeovirus]] — 1 篇
+- [[Gyropsylla-spegazziniana-sobemo-like-virus-1|Gyropsylla spegazziniana sobemo-like virus 1]] — 1 篇
+- [[Helianthus-annuus-leaf-associated-partitivirus-5|Helianthus annuus leaf-associated partitivirus 5]] — 1 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-6|Helianthus annuus leaf-associated totivirus 6]] — 1 篇
+- [[Hibiscus-bacilliform-virus|Hibiscus bacilliform virus]] — 1 篇
+- [[Hibiscus-betacarmovirus|Hibiscus betacarmovirus]] — 1 篇
+- [[Hibiscus-latent-Hawaii-virus|Hibiscus latent Hawaii virus]] — 1 篇
+- [[Hibiscus-variegation-virus|Hibiscus variegation virus]] — 1 篇
+- [[Hippophae-rhamnoides-virus-1|Hippophae rhamnoides virus 1]] — 1 篇
+- [[Honeysuckle-associated-cytorhabdovirus|Honeysuckle-associated cytorhabdovirus]] — 1 篇
+- [[Hovenia-dulcis-associated-virus-1|Hovenia dulcis-associated virus 1]] — 1 篇
+- [[Hovenia-dulcis-associated-virus-2|Hovenia dulcis-associated virus 2]] — 1 篇
+- [[Hoya-chlorotic-spot-virus|Hoya chlorotic spot virus]] — 1 篇
+- [[Human-astrovirus-3|Human astrovirus 3]] — 1 篇
+- [[Humulus-trirhavirus-1|Humulus trirhavirus 1]] — 1 篇
+- [[Hydrocharis-dubia-cucumovirus|Hydrocharis dubia cucumovirus]] — 1 篇
+- [[Hydrocotyle-umbellata-endornavirus|Hydrocotyle umbellata endornavirus]] — 1 篇
+- [[Iberian-hop-mosaic-virus|Iberian hop mosaic virus]] — 1 篇
+- [[Impatiens-cryptic-virus-1|Impatiens cryptic virus 1]] — 1 篇
+- [[Interrupted-club-moss-deltapartitivirus|Interrupted club-moss deltapartitivirus]] — 1 篇
+- [[Iris-potyvirus-B|Iris potyvirus B]] — 1 篇
+- [[Isatis-caulimovirus-A|Isatis caulimovirus A]] — 1 篇
+- [[Ixeridium-yellow-mottle-virus-1|Ixeridium yellow mottle virus 1]] — 1 篇
+- [[Jasmine-bacilliform-virus|Jasmine bacilliform virus]] — 1 篇
+- [[Jasminum-polyanthum-nepovirus-1|Jasminum polyanthum nepovirus 1]] — 1 篇
+- [[Jatropha-mosaic-Lucknow-virus|Jatropha mosaic Lucknow virus]] — 1 篇
+- [[Kozo-leaf-curling-associated-virus-2|Kozo leaf curling associated virus 2]] — 1 篇
+- [[Kudzu-virus-D|Kudzu virus D]] — 1 篇
+- [[Kummerowia-striata-luteovirus|Kummerowia striata luteovirus]] — 1 篇
+- [[Kummerowia-striata-ourmiavirus|Kummerowia striata ourmiavirus]] — 1 篇
+- [[Kummerowia-striata-picorna-like-virus|Kummerowia striata picorna-like virus]] — 1 篇
+- [[Laburnum-deltanucleorhabdovirus-1|Laburnum deltanucleorhabdovirus 1]] — 1 篇
+- [[Lachenalia-konkovirus-1|Lachenalia konkovirus 1]] — 1 篇
+- [[Lagenaria-siceraria-endornavirus-Hubei|Lagenaria siceraria endornavirus-Hubei]] — 1 篇
+- [[Lamium-deltanucleorhabdovirus-1|Lamium deltanucleorhabdovirus 1]] — 1 篇
+- [[Leafy-liverwort-associated-tymo-like-virus|Leafy-liverwort associated tymo-like virus]] — 1 篇
+- [[Lecanicillium-fungicola-chrysovirus-1|Lecanicillium fungicola chrysovirus 1]] — 1 篇
+- [[Lennoa-associated-konkovirus-1|Lennoa associated konkovirus 1]] — 1 篇
+- [[Leptochloa-chinensis-marafivirus|Leptochloa chinensis marafivirus]] — 1 篇
+- [[Lettuce-yellows-virus|Lettuce yellows virus]] — 1 篇
+- [[Lily-virus-B|Lily virus B]] — 1 篇
+- [[Lily-associated-polerovirus-1|Lily-associated polerovirus 1]] — 1 篇
+- [[Limonium-orthotospovirus-1|Limonium orthotospovirus 1]] — 1 篇
+- [[Ludwigia-leaf-distortion-betasatellite-India-Bhangha-Hibiscus-2006|Ludwigia leaf distortion betasatellite [India:Bhangha:Hibiscus:2006]]] — 1 篇
+- [[Lychee-viroid-like-RNA|Lychee viroid-like RNA]] — 1 篇
+- [[Maize-suscal-virus|Maize suscal virus]] — 1 篇
+- [[Maize-yellow-stripe-virus|Maize yellow stripe virus]] — 1 篇
+- [[Maize-associated-betaflexivirus|Maize-associated betaflexivirus]] — 1 篇
+- [[Maize-associated-tombusvirus|Maize-associated tombusvirus]] — 1 篇
+- [[Mallotus-japonicus-virus-B|Mallotus japonicus virus B]] — 1 篇
+- [[Malva-associated-emaravirus-1|Malva-associated emaravirus 1]] — 1 篇
+- [[Malvastrum-leaf-curl-Guangdong-betasatellite|Malvastrum leaf curl Guangdong betasatellite]] — 1 篇
+- [[Malvastrum-yellow-vein-Yunnan-betasatellite|Malvastrum yellow vein Yunnan betasatellite]] — 1 篇
+- [[Malvaviscus-yellow-mosaic-virus|Malvaviscus yellow mosaic virus]] — 1 篇
+- [[Marafivirus-sp|Marafivirus sp.]] — 1 篇
+- [[Marigold-leaf-curl-alphasatellite|Marigold leaf curl alphasatellite]] — 1 篇
+- [[Melampyrum-betaflexivirus-1|Melampyrum betaflexivirus 1]] — 1 篇
+- [[Melastoma-malabathricum-amalgavirus-1|Melastoma malabathricum amalgavirus 1]] — 1 篇
+- [[Melochia-associated-virus|Melochia associated virus]] — 1 篇
+- [[Melon-begomovirus|Melon begomovirus]] — 1 篇
+- [[Mentha-alphacytorhabdovirus-2|Mentha alphacytorhabdovirus 2]] — 1 篇
+- [[Mentha-arvensis-robigovirus-1|Mentha arvensis robigovirus 1]] — 1 篇
+- [[Mercurialis-latent-virus|Mercurialis latent virus]] — 1 篇
+- [[Mercurialis-mosaic-virus|Mercurialis mosaic virus]] — 1 篇
+- [[Mercurialis-orthotospovirus-1|Mercurialis orthotospovirus 1]] — 1 篇
+- [[Millet-streak-virus|Millet streak virus]] — 1 篇
+- [[Mint-virus-C|Mint virus C]] — 1 篇
+- [[Mulberry-cryptic-virus-1|Mulberry cryptic virus 1]] — 1 篇
+- [[Muscari-chlorotic-mottle-virus|Muscari chlorotic mottle virus]] — 1 篇
+- [[Muscari-mosaic-virus|Muscari mosaic virus]] — 1 篇
+- [[Nanmu-blunervirus-1|Nanmu blunervirus 1]] — 1 篇
+- [[Narcissus-virus-1|Narcissus virus 1]] — 1 篇
+- [[Nerine-potexvirus-1|Nerine potexvirus 1]] — 1 篇
+- [[Nettle-badnavirus-1|Nettle badnavirus 1]] — 1 篇
+- [[Ocimum-basilicum-RNA-virus-1|Ocimum basilicum RNA virus 1]] — 1 篇
+- [[Okra-leaf-curl-Cameroon-virus|Okra leaf curl Cameroon virus]] — 1 篇
+- [[Olive-leaf-mottling-virus|Olive leaf mottling virus]] — 1 篇
+- [[Olive-viral-satellite-RNA|Olive viral satellite RNA]] — 1 篇
+- [[Opuntia-viroid-1|Opuntia viroid 1]] — 1 篇
+- [[Opuntia-viroid-2|Opuntia viroid 2]] — 1 篇
+- [[Orychophragmus-violaceus-varicosavirus|Orychophragmus violaceus varicosavirus]] — 1 篇
+- [[Paenilisteria-weihenstephanensis|Paenilisteria weihenstephanensis]] — 1 篇
+- [[Panax-cryptic-virus-4|Panax cryptic virus 4]] — 1 篇
+- [[Panax-ginseng-flexivirus-1|Panax ginseng flexivirus 1]] — 1 篇
+- [[Panicum-virus|Panicum virus]] — 1 篇
+- [[Papaya-defective-virus-1|Papaya defective virus 1]] — 1 篇
+- [[Papaya-golden-mosaic-virus|Papaya golden mosaic virus]] — 1 篇
+- [[Papaya-leaf-curl-alphasatellite|Papaya leaf curl alphasatellite]] — 1 篇
+- [[Papaya-leaf-curl-distortion-virus|Papaya leaf curl distortion virus]] — 1 篇
+- [[Paris-potyvirus-3|Paris potyvirus 3]] — 1 篇
+- [[Passiflora-cytorhabdovirus|Passiflora cytorhabdovirus]] — 1 篇
+- [[Passiflora-nucleorhabdovirus-1|Passiflora nucleorhabdovirus 1]] — 1 篇
+- [[Passiflora-nucleorhabdovirus-2|Passiflora nucleorhabdovirus 2]] — 1 篇
+- [[Passion-fruit-severe-mottle-virus|Passion fruit severe mottle virus]] — 1 篇
+- [[Passion-fruit-yellow-spot-virus|Passion fruit yellow spot virus]] — 1 篇
+- [[Patchouli-yellow-mosaic-virus|Patchouli yellow mosaic virus]] — 1 篇
+- [[Pea-enation-mosaic-virus-satellite-RNA|Pea enation mosaic virus satellite RNA]] — 1 篇
+- [[Peanut-virus-C|Peanut virus C]] — 1 篇
+- [[Pear-rhabdovirus-1|Pear rhabdovirus 1]] — 1 篇
+- [[Pelargonium-alphacytorhabdovirus-2|Pelargonium alphacytorhabdovirus 2]] — 1 篇
+- [[Peony-yellowing-associated-citrivirus|Peony yellowing associated citrivirus]] — 1 篇
+- [[Pepper-leaf-curl-Bangladesh-virus-India|Pepper leaf curl Bangladesh virus-India]] — 1 篇
+- [[Pepper-leaf-curl-Betasatellite|Pepper leaf curl Betasatellite]] — 1 篇
+- [[Pepper-vein-yellows-virus-1|Pepper vein yellows virus 1]] — 1 篇
+- [[Pepper-yellow-leaf-curl-betasatellite|Pepper yellow leaf curl betasatellite]] — 1 篇
+- [[Pepper-yellow-vein-virus|Pepper yellow vein virus]] — 1 篇
+- [[Peristrophe-mosaic-virus|Peristrophe mosaic virus]] — 1 篇
+- [[Petunia-flower-mottle-virus|Petunia flower mottle virus]] — 1 篇
+- [[Phalaenopsis-chlorotic-spot-virus|Phalaenopsis chlorotic spot virus]] — 1 篇
+- [[Phalaenopsis-equestris-amalgavirus-1|Phalaenopsis equestris amalgavirus 1]] — 1 篇
+- [[Physalis-virus-X|Physalis virus X]] — 1 篇
+- [[Physcomitrium-patens-amalgavirus-1|Physcomitrium patens amalgavirus 1]] — 1 篇
+- [[Physostegia-virginiana-caulimovirus-1|Physostegia virginiana caulimovirus 1]] — 1 篇
+- [[Physostegia-virginiana-caulimovirus-2|Physostegia virginiana caulimovirus 2]] — 1 篇
+- [[Physostegia-virginiana-crinkle-associated-virus-1|Physostegia virginiana crinkle-associated virus 1]] — 1 篇
+- [[Physostegia-virginiana-fijivirus|Physostegia virginiana fijivirus]] — 1 篇
+- [[Pigeon-pea-sterility-mosaic-virus|Pigeon pea sterility mosaic virus]] — 1 篇
+- [[Pineapple-mealybug-wilt-associated-virus-4|Pineapple mealybug wilt-associated virus 4]] — 1 篇
+- [[Pineapple-mealybug-wilt-associated-virus-5|Pineapple mealybug wilt-associated virus 5]] — 1 篇
+- [[Pineapple-mealybug-wilt-associated-virus-6|Pineapple mealybug wilt-associated virus 6]] — 1 篇
+- [[Pineapple-mealybug-wilt-associated-virus-7|Pineapple mealybug wilt-associated virus 7]] — 1 篇
+- [[Piper-DNA-virus-2|Piper DNA virus 2]] — 1 篇
+- [[Pistacia-cryptic-virus|Pistacia cryptic virus]] — 1 篇
+- [[Plasmopara-viticola-lesion-associated-toti-3|Plasmopara viticola lesion associated toti 3]] — 1 篇
+- [[Platycodon-closterovirus-1|Platycodon closterovirus 1]] — 1 篇
+- [[Poaceae-Liege-poacevirus|Poaceae Liege poacevirus]] — 1 篇
+- [[Polygonatum-kingianum-cryptic-virus-1|Polygonatum kingianum cryptic virus 1]] — 1 篇
+- [[Polygonatum-kingianum-virus-3|Polygonatum kingianum virus 3]] — 1 篇
+- [[Polygonatum-kingianum-virus-4|Polygonatum kingianum virus 4]] — 1 篇
+- [[Polygonatum-kingianum-virus-5|Polygonatum kingianum virus 5]] — 1 篇
+- [[Pomes-virus-Greece|Pomes virus Greece]] — 1 篇
+- [[Port-Orford-cedar-deltapartitivirus|Port Orford cedar deltapartitivirus]] — 1 篇
+- [[Potato-yellow-mosaic-Trinidad-virus|Potato yellow mosaic Trinidad virus]] — 1 篇
+- [[Prunus-maculavirus-1|Prunus maculavirus 1]] — 1 篇
+- [[Prunus-persica-marafivirus|Prunus persica marafivirus]] — 1 篇
+- [[Prunus-yellow-spot-associated-virus|Prunus yellow spot-associated virus]] — 1 篇
+- [[Pterostylis-blotch-virus|Pterostylis blotch virus]] — 1 篇
+- [[Pterostylis-virus-Y|Pterostylis virus Y]] — 1 篇
+- [[Pueraria-lobata-associated-crinivirus|Pueraria lobata-associated crinivirus]] — 1 篇
+- [[Pumpkin-yellows-virus|Pumpkin yellows virus]] — 1 篇
+- [[Purple-passionfruit-leaf-deformation-virus|Purple passionfruit leaf deformation virus]] — 1 篇
+- [[Qingdao-tick-uukuvirus|Qingdao tick uukuvirus]] — 1 篇
+- [[Quercus-leafroll-virus|Quercus leafroll virus]] — 1 篇
+- [[Racomitrium-varium-deltapartitivirus|Racomitrium varium deltapartitivirus]] — 1 篇
+- [[Radish-leaf-curl-alphasatellite|Radish leaf curl alphasatellite]] — 1 篇
+- [[Ramie-marafivirus-1|Ramie marafivirus 1]] — 1 篇
+- [[Ramie-yellow-mosaic-virus|Ramie yellow mosaic virus]] — 1 篇
+- [[Raphanus-sativus-cryptic-virus-4|Raphanus sativus cryptic virus 4]] — 1 篇
+- [[Raphanus-sativus-leaf-curl-Bhatinda-virus|Raphanus sativus leaf curl Bhatinda virus]] — 1 篇
+- [[Reaumuria-songarica-fabavirus|Reaumuria songarica fabavirus]] — 1 篇
+- [[Red-clover-carlavirus-A|Red clover carlavirus A]] — 1 篇
+- [[Red-clover-cryptic-virus-1|Red clover cryptic virus 1]] — 1 篇
+- [[Red-clover-cryptic-virus-3|Red clover cryptic virus 3]] — 1 篇
+- [[Red-clover-varicosavirus|Red clover varicosavirus]] — 1 篇
+- [[Rehmannia-torradovirus|Rehmannia torradovirus]] — 1 篇
+- [[Rhabdovirus-YHG-2013|Rhabdovirus YHG-2013]] — 1 篇
+- [[Rhizoctonia-cerealis-alphaendornavirus-2|Rhizoctonia cerealis alphaendornavirus 2]] — 1 篇
+- [[Rhodiola-betaflexivirus-1|Rhodiola betaflexivirus 1]] — 1 篇
+- [[Rhodiola-rosea-amalgavirus-1|Rhodiola rosea amalgavirus 1]] — 1 篇
+- [[Ribes-virus-F|Ribes virus F]] — 1 篇
+- [[Rosa-ilarvirus-1|Rosa ilarvirus-1]] — 1 篇
+- [[Rose-latent-virus|Rose latent virus]] — 1 篇
+- [[Rose-latent-virus-1|Rose latent virus 1]] — 1 篇
+- [[Rubber-tree-latent-virus-2|Rubber tree latent virus 2]] — 1 篇
+- [[Rudbeckia-citrivirus-A|Rudbeckia citrivirus A]] — 1 篇
+- [[SG3-like-tobamovirus|SG3-like tobamovirus]] — 1 篇
+- [[Saffron-dwarf-virus|Saffron dwarf virus]] — 1 篇
+- [[Saffron-polerovirus-1|Saffron polerovirus 1]] — 1 篇
+- [[Saffron-associated-alphaflexivirus|Saffron-associated alphaflexivirus]] — 1 篇
+- [[Salvia-hispanica-RNA-virus-1|Salvia hispanica RNA virus 1]] — 1 篇
+- [[Sambucus-betanucleorhabdovirus-1|Sambucus betanucleorhabdovirus 1]] — 1 篇
+- [[Sauropus-androgynus-potyvirus-1|Sauropus androgynus potyvirus 1]] — 1 篇
+- [[Scaevola-yellow-blotch-virus|Scaevola yellow blotch virus]] — 1 篇
+- [[Scopolia-mild-mottle-virus|Scopolia mild mottle virus]] — 1 篇
+- [[Sedum-alphacytorhabdovirus-1|Sedum alphacytorhabdovirus 1]] — 1 篇
+- [[Senecio-coronatus-virus-1|Senecio coronatus virus 1]] — 1 篇
+- [[Shamrock-chlorotic-ringspot-virus|Shamrock chlorotic ringspot virus]] — 1 篇
+- [[Sida-leaf-curl-alphasatellite|Sida leaf curl alphasatellite]] — 1 篇
+- [[Sida-yellow-mosaic-Burkina-Faso-virus|Sida yellow mosaic Burkina Faso virus]] — 1 篇
+- [[Silvergrass-cryptic-virus-1|Silvergrass cryptic virus 1]] — 1 篇
+- [[Sisal-associated-Betaflexivirus-D|Sisal-associated Betaflexivirus D]] — 1 篇
+- [[Sisal-associated-Closterovirus-A|Sisal-associated Closterovirus A]] — 1 篇
+- [[Sisal-associated-Ribovirus-A|Sisal-associated Ribovirus A]] — 1 篇
+- [[Sisal-associated-Virgavirus-D|Sisal-associated Virgavirus D]] — 1 篇
+- [[Sisal-associated-betaflexivirus-C|Sisal-associated betaflexivirus C]] — 1 篇
+- [[Sisal-associated-virgavirus-A|Sisal-associated virgavirus A]] — 1 篇
+- [[Sisal-associated-virus-B|Sisal-associated virus B]] — 1 篇
+- [[Sisal-associated-virus-D|Sisal-associated virus D]] — 1 篇
+- [[Soil-borne-virus-2|Soil-borne virus 2]] — 1 篇
+- [[Solanum-melongena-potyvirus|Solanum melongena potyvirus]] — 1 篇
+- [[Soybean-crinkle-leaf-virus|Soybean crinkle leaf virus]] — 1 篇
+- [[Soybean-geminivirus-B|Soybean geminivirus B]] — 1 篇
+- [[Soybean-mild-yellows-Bangladesh-virus|Soybean mild yellows Bangladesh virus]] — 1 篇
+- [[Soybean-yellow-leaf-curl-virus|Soybean yellow leaf curl virus]] — 1 篇
+- [[Spinach-cryptic-virus-1|Spinach cryptic virus 1]] — 1 篇
+- [[Spinach-deltapartitivirus-1|Spinach deltapartitivirus 1]] — 1 篇
+- [[Spinach-virus-1|Spinach virus 1]] — 1 篇
+- [[Spinach-yellows-virus|Spinach yellows virus]] — 1 篇
+- [[Spiraea-alphacytorhabdovirus-1|Spiraea alphacytorhabdovirus 1]] — 1 篇
+- [[Spiraea-chlorotic-leaf-spot-distortion-virus|Spiraea chlorotic leaf spot distortion virus]] — 1 篇
+- [[Sponge-gourd-amalgavirus-1|Sponge gourd amalgavirus 1]] — 1 篇
+- [[Staurastrum-sebaldi-endornavirus|Staurastrum sebaldi endornavirus]] — 1 篇
+- [[Stellaria-aquatica-virus-C|Stellaria aquatica virus C]] — 1 篇
+- [[Strawberry-associated-virus-A|Strawberry associated virus A]] — 1 篇
+- [[Styphnolobium-tymo-like-virus|Styphnolobium tymo-like virus]] — 1 篇
+- [[Suaeda-fruticosa-betaflexivirus-1|Suaeda fruticosa betaflexivirus 1]] — 1 篇
+- [[Suaeda-polerovirus-A|Suaeda polerovirus A]] — 1 篇
+- [[Sugarcane-umbra-like-virus|Sugarcane umbra-like virus]] — 1 篇
+- [[Sunn-hemp-mottle-virus|Sunn-hemp mottle virus]] — 1 篇
+- [[Sweet-potato-golden-vein-associated-virus|Sweet potato golden vein associated virus]] — 1 篇
+- [[Sweet-potato-leaf-curl-Bengal-virus|Sweet potato leaf curl Bengal virus]] — 1 篇
+- [[Sweet-potato-leaf-curl-Lanzarote-virus|Sweet potato leaf curl Lanzarote virus]] — 1 篇
+- [[Sweet-potato-virus-E|Sweet potato virus E]] — 1 篇
+- [[Sweet-potato-virus-F|Sweet potato virus F]] — 1 篇
+- [[Sweet-potato-virus-H|Sweet potato virus H]] — 1 篇
+- [[Switchgrass-phenui-like-virus-1|Switchgrass phenui-like virus 1]] — 1 篇
+- [[Synedrella-yellow-vein-betasatellite|Synedrella yellow vein betasatellite]] — 1 篇
+- [[TGP-Carmovirus-3|TGP Carmovirus 3]] — 1 篇
+- [[Taurida-grapevine-associated-virus|Taurida grapevine-associated virus]] — 1 篇
+- [[Tetraselmis-striata-virus|Tetraselmis striata virus]] — 1 篇
+- [[Thesium-chinense-closterovirus-1|Thesium chinense closterovirus 1]] — 1 篇
+- [[Thin-paspalum-cryptic-virus|Thin paspalum cryptic virus]] — 1 篇
+- [[Tobacco-bushy-top-disease-associated-RNA|Tobacco bushy top disease-associated RNA]] — 1 篇
+- [[Tobacco-bushy-top-virus-satellite-RNA|Tobacco bushy top virus satellite RNA]] — 1 篇
+- [[Tomato-curly-top-virus|Tomato curly top virus]] — 1 篇
+- [[Tomato-dwarf-leaf-curl-virus|Tomato dwarf leaf curl virus]] — 1 篇
+- [[Tomato-interveinal-chlorosis-virus-2|Tomato interveinal chlorosis virus-2]] — 1 篇
+- [[Tomato-leaf-curl-Antsiranana-virus|Tomato leaf curl Antsiranana virus]] — 1 篇
+- [[Tomato-leaf-curl-Chiayi-virus|Tomato leaf curl Chiayi virus]] — 1 篇
+- [[Tomato-leaf-curl-Gujarat-betasatellite|Tomato leaf curl Gujarat betasatellite]] — 1 篇
+- [[Tomato-leaf-curl-Mumbai-virus|Tomato leaf curl Mumbai virus]] — 1 篇
+- [[Tomato-leaf-curl-Nantou-virus|Tomato leaf curl Nantou virus]] — 1 篇
+- [[Tomato-leaf-curl-New-Delhi-betasatellite|Tomato leaf curl New Delhi betasatellite]] — 1 篇
+- [[Tomato-leaf-curl-Ranchi-virus|Tomato leaf curl Ranchi virus]] — 1 篇
+- [[Tomato-necrotic-dwarf-virus|Tomato necrotic dwarf virus]] — 1 篇
+- [[Tomato-yellow-leaf-curl-Reunion-virus|Tomato yellow leaf curl Reunion virus]] — 1 篇
+- [[Tomato-yellow-leaf-curl-betasatellite|Tomato yellow leaf curl betasatellite]] — 1 篇
+- [[Traubia-modesta-potyvirus|Traubia modesta potyvirus]] — 1 篇
+- [[Triatoma-spp-tombusviridae-vOTU22|Triatoma spp. tombusviridae vOTU22]] — 1 篇
+- [[Triticum-aestivum-associated-virga-like-virus-1|Triticum aestivum associated virga-like virus 1]] — 1 篇
+- [[Triticum-aestivum-marafivirus|Triticum aestivum marafivirus]] — 1 篇
+- [[Triticum-aestivum-secovirus|Triticum aestivum secovirus]] — 1 篇
+- [[Triticum-polonicum-closterovirus|Triticum polonicum closterovirus]] — 1 篇
+- [[Uraria-mosaic-virus|Uraria mosaic virus]] — 1 篇
+- [[Urtica-trirhavirus-1|Urtica trirhavirus 1]] — 1 篇
+- [[Utkilio-virus|Utkilio virus]] — 1 篇
+- [[Vaccinium-associated-virus-C|Vaccinium-associated virus C]] — 1 篇
+- [[Verbesina-encelioides-yellow-vein-Lakshmangarh-virus|Verbesina encelioides yellow vein Lakshmangarh virus]] — 1 篇
+- [[Vernonia-green-vein-banding-virus|Vernonia green vein-banding virus]] — 1 篇
+- [[Viburnum-opulus-virus-1|Viburnum opulus virus 1]] — 1 篇
+- [[Vinca-yellow-vein-virus|Vinca yellow vein virus]] — 1 篇
+- [[Wheat-associated-vipovirus|Wheat associated vipovirus]] — 1 篇
+- [[Wheat-luteovirus-1|Wheat luteovirus 1]] — 1 篇
+- [[Wheat-virus-Q|Wheat virus Q]] — 1 篇
+- [[White-kwao-krua-mandarivirus-1|White kwao krua mandarivirus 1]] — 1 篇
+- [[White-snakeroot-virus-A|White snakeroot virus A]] — 1 篇
+- [[Whitefly-transmitted-Indian-begomovirus|Whitefly-transmitted Indian begomovirus]] — 1 篇
+- [[Wild-carrot-mottle-virus|Wild carrot mottle virus]] — 1 篇
+- [[Wild-cherry-associated-virus|Wild cherry associated virus]] — 1 篇
+- [[Wuhan-aphid-virus-2|Wuhan aphid virus 2]] — 1 篇
+- [[Yam-virus-1|Yam virus 1]] — 1 篇
+- [[bottle-gourd-leaf-mottling-virus|bottle gourd leaf mottling virus]] — 1 篇
+- [[carrot-flavi-like-virus-1|carrot flavi-like virus 1]] — 1 篇
+- [[chicory-mosaic-cavemovirus|chicory mosaic cavemovirus]] — 1 篇
+- [[chieh-qua-chlorotic-virus|chieh-qua chlorotic virus]] — 1 篇
+- [[citrus-emaravirus-1|citrus emaravirus 1]] — 1 篇
+- [[cornflower-partitivirus-1|cornflower partitivirus 1]] — 1 篇
+- [[cornflower-partitivirus-2|cornflower partitivirus 2]] — 1 篇
+- [[elm-blunervirus-1|elm blunervirus 1]] — 1 篇
+- [[fig-hammerhead-viroid-like-RNA|fig hammerhead viroid-like RNA]] — 1 篇
+- [[hedge-mustard-mosaic-virus|hedge mustard mosaic virus]] — 1 篇
+- [[lima-bean-endornavirus-1|lima bean endornavirus 1]] — 1 篇
+- [[papaya-virus-B|papaya virus B]] — 1 篇
+- [[parsley-polerovirus|parsley polerovirus]] — 1 篇
+- [[peach-associated-luteovirus-2|peach-associated luteovirus 2]] — 1 篇
+- [[pecan-mosaic-associated-virus-3102989|pecan mosaic associated virus]] — 1 篇
+- [[pepper-chlorosis-associated-virus|pepper chlorosis associated virus]] — 1 篇
+- [[pepper-leaf-curl-Yunnan-alphasatellite|pepper leaf curl Yunnan alphasatellite]] — 1 篇
+- [[polyscias-crinivirus-1|polyscias crinivirus 1]] — 1 篇
+- [[raspberry-enamovirus-1|raspberry enamovirus 1]] — 1 篇
+- [[tomato-necrotic-yellowing-virus|tomato necrotic yellowing virus]] — 1 篇
+- [[wheat-beny-like-virus-1|wheat beny-like virus 1]] — 1 篇
+- [[wheat-closterovirus-1|wheat closterovirus 1]] — 1 篇
+- [[wheat-yellow-stunt-associated-betaflexivirus|wheat yellow stunt associated betaflexivirus]] — 1 篇
+- [[wild-oat-poacevirus-1|wild oat poacevirus 1]] — 1 篇
+- [[AMF-synshuvirus-1|AMF synshuvirus 1]] — 0 篇
+- [[Abutilon-Brazil-virus|Abutilon Brazil virus]] — 0 篇
+- [[Abutilon-theophrasti-picorna-like-virus|Abutilon theophrasti picorna-like virus]] — 0 篇
+- [[Abutilon-yellow-mosaic-virus|Abutilon yellow mosaic virus]] — 0 篇
+- [[Acalypha-yellow-mosaic-Siliguri-virus|Acalypha yellow mosaic Siliguri virus]] — 0 篇
+- [[Acalypha-yellow-mosaic-virus-Barrackpore|Acalypha yellow mosaic virus - [Barrackpore]]] — 0 篇
+- [[Acalypha-yellow-mosaic-virus-Acalypha|Acalypha yellow mosaic virus-[Acalypha]]] — 0 篇
+- [[Acalypha-yellow-mosaic-virus-Croton|Acalypha yellow mosaic virus-[Croton]]] — 0 篇
+- [[Acanthus-hungaricus-virus-1|Acanthus hungaricus virus 1]] — 0 篇
+- [[Acer-pseudosieboldianum-amalgavirus-1|Acer pseudosieboldianum amalgavirus 1]] — 0 篇
+- [[Achillea-alphacytorhabdovirus-1|Achillea alphacytorhabdovirus 1]] — 0 篇
+- [[Achillea-deltanucleorhabdovirus-1|Achillea deltanucleorhabdovirus 1]] — 0 篇
+- [[Achyranthes-bidentata-mosaic-virus|Achyranthes bidentata mosaic virus]] — 0 篇
+- [[Aconitum-mosaic-virus|Aconitum mosaic virus]] — 0 篇
+- [[Aconitum-potyvirus-2|Aconitum potyvirus 2]] — 0 篇
+- [[Actaea-racemosa-waikavirus|Actaea racemosa waikavirus]] — 0 篇
+- [[Actinidia-fungus-negative-stranded-RNA-virus-1|Actinidia fungus negative-stranded RNA virus 1]] — 0 篇
+- [[Actinidia-fungus-negative-stranded-RNA-virus-2|Actinidia fungus negative-stranded RNA virus 2]] — 0 篇
+- [[Actinidia-nepovirus|Actinidia nepovirus]] — 0 篇
+- [[Actinidia-polerovirus|Actinidia polerovirus]] — 0 篇
+- [[Actinidia-seed-borne-latent-like-virus|Actinidia seed-borne latent like virus]] — 0 篇
+- [[Actinidia-tombus-like-virus|Actinidia tombus-like virus]] — 0 篇
+- [[Aegilops-associated-amalgavirus-1|Aegilops associated amalgavirus 1]] — 0 篇
+- [[Aegilops-associated-amalgavirus-2|Aegilops associated amalgavirus 2]] — 0 篇
+- [[Aegilops-associated-deltapartitivirus-1|Aegilops associated deltapartitivirus 1]] — 0 篇
+- [[Aegilops-associated-deltapartitivirus-2|Aegilops associated deltapartitivirus 2]] — 0 篇
+- [[Aegilops-associated-deltapartitivirus-3|Aegilops associated deltapartitivirus 3]] — 0 篇
+- [[Aegilops-related-phenui-like-virus|Aegilops related phenui-like virus]] — 0 篇
+- [[Agapanthus-velarivirus|Agapanthus velarivirus]] — 0 篇
+- [[Agapanthus-virus-A|Agapanthus virus A]] — 0 篇
+- [[Agave-badnavirus-A|Agave badnavirus A]] — 0 篇
+- [[Agave-betaflexivirus-1|Agave betaflexivirus 1]] — 0 篇
+- [[Agave-potexvirus-1|Agave potexvirus 1]] — 0 篇
+- [[Agave-tequilana-agavirus|Agave tequilana agavirus]] — 0 篇
+- [[Agave-tequilana-badnavirus-A|Agave tequilana badnavirus A]] — 0 篇
+- [[Agave-tequilana-vitivirus-1|Agave tequilana vitivirus 1]] — 0 篇
+- [[Agave-vitivirus-A|Agave vitivirus A]] — 0 篇
+- [[Agave-yellow-streak-virus-Jalisco-1|Agave yellow streak virus Jalisco 1]] — 0 篇
+- [[Agave-yellow-streak-virus-Jalisco-2|Agave yellow streak virus Jalisco 2]] — 0 篇
+- [[Ageratum-Yellow-vein-China-virus-OX1|Ageratum Yellow vein China virus - OX1]] — 0 篇
+- [[Ageratum-conyzoides-associated-symptomless-alphasatellite|Ageratum conyzoides associated symptomless alphasatellite]] — 0 篇
+- [[Ageratum-enation-virus-associated-DNA-1|Ageratum enation virus associated DNA 1]] — 0 篇
+- [[Ageratum-leaf-curl-Cameroon-alphasatellite-CM-AGLD3-Ag-09|Ageratum leaf curl Cameroon alphasatellite [CM:AGLD3:Ag:09]]] — 0 篇
+- [[Ageratum-leaf-curl-Cameroon-alphasatellite-CM-ODL1D1-Ok-09|Ageratum leaf curl Cameroon alphasatellite [CM:ODL1D1:Ok:09]]] — 0 篇
+- [[Ageratum-leaf-curl-Cameroon-alphasatellite-CM-ODL1D2-Ok-09|Ageratum leaf curl Cameroon alphasatellite [CM:ODL1D2:Ok:09]]] — 0 篇
+- [[Ageratum-leaf-curl-Cameroon-alphasatellite-CM-OMHD2-Ok-09|Ageratum leaf curl Cameroon alphasatellite [CM:OMHD2:Ok:09]]] — 0 篇
+- [[Ageratum-leaf-curl-Cameroon-virus-CM-AGFG14-2009|Ageratum leaf curl Cameroon virus [CM:AGFG14:2009]]] — 0 篇
+- [[Ageratum-leaf-curl-Cameroon-virus-CM-AGFG23-2009|Ageratum leaf curl Cameroon virus [CM:AGFG23:2009]]] — 0 篇
+- [[Ageratum-yellow-leaf-curl-Pakistan-alphasatellite|Ageratum yellow leaf curl Pakistan alphasatellite]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-G66|Ageratum yellow vein China virus - [G66]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-G67|Ageratum yellow vein China virus - [G67]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-G68|Ageratum yellow vein China virus - [G68]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-G69|Ageratum yellow vein China virus - [G69]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-G86|Ageratum yellow vein China virus - [G86]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-G95|Ageratum yellow vein China virus - [G95]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-G96|Ageratum yellow vein China virus - [G96]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-G98|Ageratum yellow vein China virus - [G98]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn10|Ageratum yellow vein China virus - [Hn10]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn11|Ageratum yellow vein China virus - [Hn11]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn12|Ageratum yellow vein China virus - [Hn12]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn13|Ageratum yellow vein China virus - [Hn13]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn14|Ageratum yellow vein China virus - [Hn14]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn17|Ageratum yellow vein China virus - [Hn17]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn19|Ageratum yellow vein China virus - [Hn19]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn2-19|Ageratum yellow vein China virus - [Hn2.19]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn20|Ageratum yellow vein China virus - [Hn20]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn22|Ageratum yellow vein China virus - [Hn22]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn23|Ageratum yellow vein China virus - [Hn23]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn24|Ageratum yellow vein China virus - [Hn24]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn9|Ageratum yellow vein China virus - [Hn9]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Z1|Ageratum yellow vein China virus - [Z1]]] — 0 篇
+- [[Ageratum-yellow-vein-India-betasatellite|Ageratum yellow vein India betasatellite]] — 0 篇
+- [[Ageratum-yellow-vein-Pakistan-alphasatellite|Ageratum yellow vein Pakistan alphasatellite]] — 0 篇
+- [[Ageratum-yellow-vein-Taiwan-virus|Ageratum yellow vein Taiwan virus]] — 0 篇
+- [[Agrostis-stolonifera-deltaflexivirus-1|Agrostis stolonifera deltaflexivirus 1]] — 0 篇
+- [[Ailanthus-crinkle-leaf-associated-bluner-like-virus|Ailanthus crinkle leaf associated bluner-like virus]] — 0 篇
+- [[Ailanthus-flavi-like-virus|Ailanthus flavi-like virus]] — 0 篇
+- [[Alcea-rosea-virus-1|Alcea rosea virus 1]] — 0 篇
+- [[Alfalfa-cucumovirus|Alfalfa cucumovirus]] — 0 篇
+- [[Alfalfa-cytorhabdovirus-1|Alfalfa cytorhabdovirus 1]] — 0 篇
+- [[Alfalfa-cytorhabdovirus-2|Alfalfa cytorhabdovirus 2]] — 0 篇
+- [[Alfalfa-deltapartitivirus|Alfalfa deltapartitivirus]] — 0 篇
+- [[Alfalfa-nucleorhabdovirus-1|Alfalfa nucleorhabdovirus 1]] — 0 篇
+- [[Alfalfa-toti-like-virus-1|Alfalfa toti-like virus 1]] — 0 篇
+- [[Alfalfa-associated-picorna-like-virus-1|Alfalfa-associated picorna-like virus 1]] — 0 篇
+- [[Allamanda-mosaic-virus|Allamanda mosaic virus]] — 0 篇
+- [[Allexivirus-DS-2013-CZE|Allexivirus DS-2013/CZE]] — 0 篇
+- [[Allexivirus-sp-sauropus|Allexivirus sp. 'sauropus']] — 0 篇
+- [[Allium-chinense-virus-1|Allium chinense virus 1]] — 0 篇
+- [[Allium-listera-virus-1|Allium listera virus 1]] — 0 篇
+- [[Alloteropsis-cryptic-virus-1|Alloteropsis cryptic virus 1]] — 0 篇
+- [[Alloteropsis-cryptic-virus-2|Alloteropsis cryptic virus 2]] — 0 篇
+- [[Alloteropsis-semialata-amalgavirus-1|Alloteropsis semialata amalgavirus 1]] — 0 篇
+- [[Aloe-haircap-nepovirus|Aloe haircap nepovirus]] — 0 篇
+- [[Aloides-potyvirus-1|Aloides potyvirus 1]] — 0 篇
+- [[Alphaendornavirus-sp|Alphaendornavirus sp.]] — 0 篇
+- [[Alphanucleorhabdovirus-sp|Alphanucleorhabdovirus sp.]] — 0 篇
+- [[Alternanthera-leaf-curl-Lakshmangarh-virus|Alternanthera leaf curl Lakshmangarh virus]] — 0 篇
+- [[Amalgavirus-sp|Amalgavirus sp.]] — 0 篇
+- [[Amaranthus-caudatus-fabavirus|Amaranthus caudatus fabavirus]] — 0 篇
+- [[Amaranthus-cryptic-virus-1|Amaranthus cryptic virus 1]] — 0 篇
+- [[Amaranthus-cryptic-virus-2|Amaranthus cryptic virus 2]] — 0 篇
+- [[Amaranthus-cryptic-virus-3|Amaranthus cryptic virus 3]] — 0 篇
+- [[Amaranthus-cryptic-virus-4|Amaranthus cryptic virus 4]] — 0 篇
+- [[Amaranthus-mosaic-potyvirus|Amaranthus mosaic potyvirus]] — 0 篇
+- [[Amaranthus-tuberculatus-amalgavirus-1|Amaranthus tuberculatus amalgavirus 1]] — 0 篇
+- [[Amaranthus-tuberculatus-amalgavirus-2|Amaranthus tuberculatus amalgavirus 2]] — 0 篇
+- [[Amaranthus-tuberculatus-amalgavirus-3|Amaranthus tuberculatus amalgavirus 3]] — 0 篇
+- [[Amaryllis-potyvirus|Amaryllis potyvirus]] — 0 篇
+- [[Ambrosia-asymptomatic-virus-2-UKM-2007|Ambrosia asymptomatic virus 2 UKM-2007]] — 0 篇
+- [[Ambrosia-asymptomatic-virus-4-UKM-2007|Ambrosia asymptomatic virus 4 UKM-2007]] — 0 篇
+- [[Ambrosia-cryptic-virus-1|Ambrosia cryptic virus 1]] — 0 篇
+- [[Amparafaravola-phasma-like-virus|Amparafaravola phasma-like virus]] — 0 篇
+- [[Ampelovirus-sp-arachii|Ampelovirus sp. 'arachii']] — 0 篇
+- [[Amygdalus-persica-sobemo-like-virus|Amygdalus persica sobemo-like virus]] — 0 篇
+- [[Angelica-chordovirus|Angelica chordovirus]] — 0 篇
+- [[Anoda-geminivirus-Yucatan|Anoda geminivirus Yucatan]] — 0 篇
+- [[Anthoxanthum-odoratum-amalgavirus-2|Anthoxanthum odoratum amalgavirus 2]] — 0 篇
+- [[Anthurium-alphaflexivirus-1|Anthurium alphaflexivirus 1]] — 0 篇
+- [[Apple-blunervirus-1|Apple blunervirus 1]] — 0 篇
+- [[Apple-flat-limb-virus|Apple flat limb virus]] — 0 篇
+- [[Apple-ilarvirus-1|Apple ilarvirus 1]] — 0 篇
+- [[Apple-ourmia-like-virus-1|Apple ourmia-like virus 1]] — 0 篇
+- [[Apple-partiti-like-virus-1|Apple partiti-like virus 1]] — 0 篇
+- [[Apple-partiti-like-virus-2|Apple partiti-like virus 2]] — 0 篇
+- [[Apple-partiti-like-virus-3|Apple partiti-like virus 3]] — 0 篇
+- [[Apple-picorna-like-virus-1|Apple picorna-like virus 1]] — 0 篇
+- [[Apple-tombus-like-virus-1|Apple tombus-like virus 1]] — 0 篇
+- [[Apple-tombus-like-virus-2|Apple tombus-like virus 2]] — 0 篇
+- [[Apple-virus-C|Apple virus C]] — 0 篇
+- [[Apple-virus-D|Apple virus D]] — 0 篇
+- [[Apple-virus-E|Apple virus E]] — 0 篇
+- [[Apricot-chlorotic-leaf-spot-virus|Apricot chlorotic leaf spot virus]] — 0 篇
+- [[Aquilegia-virus|Aquilegia virus]] — 0 篇
+- [[Arabidopsis-lispi-like-virus-1|Arabidopsis lispi-like virus 1]] — 0 篇
+- [[Arabis-mosaic-virus-large-satellite-RNA|Arabis mosaic virus large satellite RNA]] — 0 篇
+- [[Arabis-mosaic-virus-small-satellite-RNA|Arabis mosaic virus small satellite RNA]] — 0 篇
+- [[Arabis-mosaic-virus-small-satellite-RNA-barley-CHE-1991|Arabis mosaic virus small satellite RNA barley/CHE/1991]] — 0 篇
+- [[Arceuthobium-sichuanense-virus-1|Arceuthobium sichuanense virus 1]] — 0 篇
+- [[Arceuthobium-sichuanense-virus-2|Arceuthobium sichuanense virus 2]] — 0 篇
+- [[Arceuthobium-sichuanense-virus-4|Arceuthobium sichuanense virus 4]] — 0 篇
+- [[Arceuthobium-sichuanense-virus-5|Arceuthobium sichuanense virus 5]] — 0 篇
+- [[Arceuthobium-sichuanense-virus-6|Arceuthobium sichuanense virus 6]] — 0 篇
+- [[Arceuthobium-sichuanense-virus-7|Arceuthobium sichuanense virus 7]] — 0 篇
+- [[Arceuthobium-sichuanense-virus-8|Arceuthobium sichuanense virus 8]] — 0 篇
+- [[Arctopus-echinatus-associated-virus|Arctopus echinatus-associated virus]] — 0 篇
+- [[Areca-palm-velarivirus-2|Areca palm velarivirus 2]] — 0 篇
+- [[Arhar-cryptic-virus-I|Arhar cryptic virus-I]] — 0 篇
+- [[Arhar-cryptic-virus-II|Arhar cryptic virus-II]] — 0 篇
+- [[Arisaema-potyvirus-1|Arisaema potyvirus 1]] — 0 篇
+- [[Arisaema-potyvirus-2|Arisaema potyvirus 2]] — 0 篇
+- [[Arracacha-latent-virus-C|Arracacha latent virus C]] — 0 篇
+- [[Arracacha-latent-virus-V|Arracacha latent virus V]] — 0 篇
+- [[Artemisia-alphacytorhabdovirus-4|Artemisia alphacytorhabdovirus 4]] — 0 篇
+- [[Artemisia-betanucleorhabdovirus-2|Artemisia betanucleorhabdovirus 2]] — 0 篇
+- [[Artemisia-carvifolia-potyvirus|Artemisia carvifolia potyvirus]] — 0 篇
+- [[Artemisia-varicosavirus-2|Artemisia varicosavirus 2]] — 0 篇
+- [[Asclepias-potyvirus-A|Asclepias potyvirus A]] — 0 篇
+- [[Asclepias-yellow-vein-virus|Asclepias yellow vein virus]] — 0 篇
+- [[Asian-lily-of-the-valley-waikavirus|Asian lily-of-the-valley waikavirus]] — 0 篇
+- [[Asian-lizard-s-tail-nepovirus|Asian lizard's tail nepovirus]] — 0 篇
+- [[Astroviridae-sp|Astroviridae sp.]] — 0 篇
+- [[Astrovirus-sp-25PHBat13|Astrovirus sp. 25PHBat13]] — 0 篇
+- [[Astrovirus-sp-25PHBat2|Astrovirus sp. 25PHBat2]] — 0 篇
+- [[Astrovirus-sp-25PHBat5-1|Astrovirus sp. 25PHBat5-1]] — 0 篇
+- [[Astrovirus-sp-25PHBat5-2|Astrovirus sp. 25PHBat5-2]] — 0 篇
+- [[Astrovirus-sp-25PHbat3|Astrovirus sp. 25PHbat3]] — 0 篇
+- [[Aulacomnium-heterostichum-associated-tymo-like-virus|Aulacomnium heterostichum associated tymo-like virus]] — 0 篇
+- [[Aulacomnium-heterostichum-bunyavirus-1|Aulacomnium heterostichum bunyavirus 1]] — 0 篇
+- [[Aulacomnium-heterostichum-bunyavirus-2|Aulacomnium heterostichum bunyavirus 2]] — 0 篇
+- [[Aulacomnium-heterostichum-bunyavirus-3|Aulacomnium heterostichum bunyavirus 3]] — 0 篇
+- [[Aulacomnium-heterostichum-bunyavirus-4|Aulacomnium heterostichum bunyavirus 4]] — 0 篇
+- [[Avastrovirus-sp|Avastrovirus sp.]] — 0 篇
+- [[Avellana-capillovirus-1|Avellana capillovirus 1]] — 0 篇
+- [[Avocado-betaflexivirus-1|Avocado betaflexivirus 1]] — 0 篇
+- [[Avocado-citrivirus-1|Avocado citrivirus 1]] — 0 篇
+- [[Babaco-cheravirus-1|Babaco cheravirus 1]] — 0 篇
+- [[Babaco-meleira-associated-virus|Babaco meleira associated virus]] — 0 篇
+- [[Babaco-nepovirus-1|Babaco nepovirus 1]] — 0 篇
+- [[Babaco-pararetrovirus-1|Babaco pararetrovirus 1]] — 0 篇
+- [[Badge-moss-associated-tymo-like-virus|Badge moss associated tymo-like virus]] — 0 篇
+- [[Badnavirus-IAB-2015|Badnavirus IAB-2015]] — 0 篇
+- [[Badnavirus-PDI-213056|Badnavirus PDI 213056]] — 0 篇
+- [[Badnavirus-PYMoV-Thamai|Badnavirus PYMoV-Thamai]] — 0 篇
+- [[Badnavirus-grapevine-USA-2009|Badnavirus grapevine/USA/2009]] — 0 篇
+- [[Balanophora-indica-virus-1|Balanophora indica virus 1]] — 0 篇
+- [[Bambara-groundnut-potyvirus-1|Bambara groundnut potyvirus 1]] — 0 篇
+- [[Bambara-groundnut-potyvirus-2|Bambara groundnut potyvirus 2]] — 0 篇
+- [[Bambi-tobamovirus|Bambi-tobamovirus]] — 0 篇
+- [[Banana-bunchy-top-virus-associated-alphasatellite-4|Banana bunchy top virus associated alphasatellite 4]] — 0 篇
+- [[Banana-bunchy-top-virus-associated-alphasatellite-6|Banana bunchy top virus associated alphasatellite 6]] — 0 篇
+- [[Banana-bunchy-top-virus-satellite-Y|Banana bunchy top virus satellite Y]] — 0 篇
+- [[Banana-streak-Brazilian-B-virus|Banana streak Brazilian B virus]] — 0 篇
+- [[Banana-streak-KA-virus|Banana streak KA virus]] — 0 篇
+- [[Banana-streak-Musa-itinerans-virus|Banana streak Musa itinerans virus]] — 0 篇
+- [[Banana-streak-Peru-virus|Banana streak Peru virus]] — 0 篇
+- [[Banana-streak-Uganda-virus-C|Banana streak Uganda virus C]] — 0 篇
+- [[Banana-streak-obinoI-Ewai-virus|Banana streak obinoI'Ewai virus]] — 0 篇
+- [[Barleria-severe-mosaic-virus|Barleria severe mosaic virus]] — 0 篇
+- [[Barley-yellow-dwarf-virus-BEL|Barley yellow dwarf virus-BEL]] — 0 篇
+- [[Basella-alba-alphaendornavirus|Basella alba alphaendornavirus]] — 0 篇
+- [[Beach-cabbage-stralarivirus|Beach cabbage stralarivirus]] — 0 篇
+- [[Bean-mosaic-crinkle-Barbados-virus|Bean mosaic crinkle Barbados virus]] — 0 篇
+- [[Beet-betanucleorhabdovirus-1|Beet betanucleorhabdovirus 1]] — 0 篇
+- [[Beet-black-scorch-virus-satellite-RNA|Beet black scorch virus satellite RNA]] — 0 篇
+- [[Beet-curly-top-Iran-virus-Siv-satellite-DNA|Beet curly top Iran virus-[Siv] satellite DNA]] — 0 篇
+- [[Beet-leaf-curl-betanucleorhabdovirus|Beet leaf curl betanucleorhabdovirus]] — 0 篇
+- [[Beet-western-yellows-ST9-associated-virus|Beet western yellows ST9 associated virus]] — 0 篇
+- [[Beetleweed-nepovirus|Beetleweed nepovirus]] — 0 篇
+- [[Begomovirus-isolate-bean-Iguala|Begomovirus isolate bean Iguala]] — 0 篇
+- [[Begomovirus-loofah-Khon-Kaen2008-Feb2008|Begomovirus loofah/Khon Kaen2008/Feb2008]] — 0 篇
+- [[Begomovirus-pumpkin-Suphan-Buri-Mar2008|Begomovirus pumpkin/Suphan Buri/Mar2008]] — 0 篇
+- [[Begomovirus-rhynchosiamediumvenatessellis|Begomovirus rhynchosiamediumvenatessellis]] — 0 篇
+- [[Begomovirus-sp-goianiensis|Begomovirus sp. 'goianiensis']] — 0 篇
+- [[Begomovirus-sp-mozlegume|Begomovirus sp. 'mozlegume']] — 0 篇
+- [[Begomovirus-sp-paulistiensis|Begomovirus sp. 'paulistiensis']] — 0 篇
+- [[Begomovirus-sp-sidaflavusfolii|Begomovirus sp. 'sidaflavusfolii']] — 0 篇
+- [[Begomovirus-spathoglottis-2|Begomovirus spathoglottis 2]] — 0 篇
+- [[Begomovirus-stachytarphetaemusivi|Begomovirus stachytarphetaemusivi]] — 0 篇
+- [[Begomovirus-wax-gourd-Suphan-Buri2008-Feb2008|Begomovirus wax gourd/Suphan Buri2008/Feb2008]] — 0 篇
+- [[Begomovirus-associated-DNA-II|Begomovirus-associated DNA-II]] — 0 篇
+- [[Begomovirus-associated-DNA-III|Begomovirus-associated DNA-III]] — 0 篇
+- [[Begonia-plebeja-nepovirus|Begonia plebeja nepovirus]] — 0 篇
+- [[Beihai-picorna-like-virus-77|Beihai picorna-like virus 77]] — 0 篇
+- [[Bell-pepper-leaf-curl-virus|Bell pepper leaf curl virus]] — 0 篇
+- [[Beta-vulgaris-satellite-virus-1B|Beta vulgaris satellite virus 1B]] — 0 篇
+- [[Betanodavirus-sp|Betanodavirus sp.]] — 0 篇
+- [[Betanucleorhabdovirus-sp-kurdistanfragariae|Betanucleorhabdovirus sp. 'kurdistanfragariae']] — 0 篇
+- [[Betapartitivirus-sp-aconiti|Betapartitivirus sp. 'aconiti']] — 0 篇
+- [[Betasatellite-sidacutae|Betasatellite sidacutae]] — 0 篇
+- [[Betasatellite-sp-NIBSM-TRN|Betasatellite sp. NIBSM-TRN]] — 0 篇
+- [[Bhendi-yellow-vein-Delhi-virus-(New-Delhi-2007)|Bhendi yellow vein Delhi virus (New Delhi:2007)]] — 0 篇
+- [[Bhendi-yellow-vein-Delhi-virus-2004-New-Delhi|Bhendi yellow vein Delhi virus [2004:New Delhi]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite|Bhendi yellow vein India betasatellite]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Aurangabad-OY164-2006|Bhendi yellow vein India betasatellite [India:Aurangabad:OY164:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Bangalore-OYNun-2006|Bhendi yellow vein India betasatellite [India:Bangalore:OYNun:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Coimbatore-OY141-2006|Bhendi yellow vein India betasatellite [India:Coimbatore:OY141:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Dharmapuri-OY171-2006|Bhendi yellow vein India betasatellite [India:Dharmapuri:OY171:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Guntur-OY163-2006|Bhendi yellow vein India betasatellite [India:Guntur:OY163:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Guntur-OY62-2006|Bhendi yellow vein India betasatellite [India:Guntur:OY62:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Jalgov-OY121-2006|Bhendi yellow vein India betasatellite [India:Jalgov:OY121:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Jalgov-OY126-2006|Bhendi yellow vein India betasatellite [India:Jalgov:OY126:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Pandarahalli-OY168-2006|Bhendi yellow vein India betasatellite [India:Pandarahalli:OY168:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Pandarahalli-OY173-2006|Bhendi yellow vein India betasatellite [India:Pandarahalli:OY173:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Sonipat-EL12-2006|Bhendi yellow vein India betasatellite [India:Sonipat:EL12:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Srinivaspur-OYSOK3-2006|Bhendi yellow vein India betasatellite [India:Srinivaspur:OYSOK3:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Thadagan-OY156-2006|Bhendi yellow vein India betasatellite [India:Thadagan:OY156:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-betasatellite-India-Trichy-OY115-2006|Bhendi yellow vein India betasatellite [India:Trichy:OY115:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus|Bhendi yellow vein India virus]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Aurangabad-OY164B-2006|Bhendi yellow vein India virus [India:Aurangabad:OY164B:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Bamanpura-OY150A-2006|Bhendi yellow vein India virus [India:Bamanpura:OY150A:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Bamanpura-OY150B-2006|Bhendi yellow vein India virus [India:Bamanpura:OY150B:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Bangalore-OYNun-2006|Bhendi yellow vein India virus [India:Bangalore:OYNun:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Dharwad-OYDWR2-2006|Bhendi yellow vein India virus [India:Dharwad OYDWR2:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Dindigal-OY143-2006|Bhendi yellow vein India virus [India:Dindigal OY143:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Guntur-OY60-2005|Bhendi yellow vein India virus [India:Guntur OY60:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Guntur-OYEn-2006|Bhendi yellow vein India virus [India:Guntur OYEn:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Hyderabad-OY65-2005|Bhendi yellow vein India virus [India:Hyderabad:OY65:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Jalgov-OY125-2006|Bhendi yellow vein India virus [India:Jalgov OY125:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Jalgov-OY126-2006|Bhendi yellow vein India virus [India:Jalgov OY126:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Jalgov-OY121-2006|Bhendi yellow vein India virus [India:Jalgov:OY121:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Jalgov-OY124-2006|Bhendi yellow vein India virus [India:Jalgov:OY124:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Jalgov-OY127-2006|Bhendi yellow vein India virus [India:Jalgov:OY127:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Jalgov-OY129-2006|Bhendi yellow vein India virus [India:Jalgov:OY129:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Kalayani-OYW2-2005|Bhendi yellow vein India virus [India:Kalayani OYW2:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Karnal-OY80A-2005|Bhendi yellow vein India virus [India:Karnal OY80A:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Kolkata-OY66-2005|Bhendi yellow vein India virus [India:Kolkata OY66:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Pandarahalli-OY157-2006|Bhendi yellow vein India virus [India:Pandarahalli:OY157:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Pandarahalli-OY168A-2006|Bhendi yellow vein India virus [India:Pandarahalli:OY168A:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Pandarahalli-OY168B-2006|Bhendi yellow vein India virus [India:Pandarahalli:OY168B:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Pandarahalli-OY169-2006|Bhendi yellow vein India virus [India:Pandarahalli:OY169:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Pandarahalli-OY170-2006|Bhendi yellow vein India virus [India:Pandarahalli:OY170:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Phalaghat-OY011-2005|Bhendi yellow vein India virus [India:Phalaghat OY011:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Phalaghat-OY03-2005|Bhendi yellow vein India virus [India:Phalaghat OY03:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Phalaghat-OY04-2005|Bhendi yellow vein India virus [India:Phalaghat OY04:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Phalaghat-OY01-2005|Bhendi yellow vein India virus [India:Phalaghat:OY01:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Siddalaghata-OYSid-2006|Bhendi yellow vein India virus [India:Siddalaghata OYSid:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Sonipat-EL12-2006|Bhendi yellow vein India virus [India:Sonipat:EL12:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Sonipat-OY96-2005|Bhendi yellow vein India virus [India:Sonipat:OY96:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Srinivaspur-OYSK1-2006|Bhendi yellow vein India virus [India:Srinivaspur OYSK1:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Srinivaspur-OYSK2-2006|Bhendi yellow vein India virus [India:Srinivaspur OYSK2:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Srinivaspur-OYSK3-2006|Bhendi yellow vein India virus [India:Srinivaspur OYSK3:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Thadagan-OY155B-2006|Bhendi yellow vein India virus [India:Thadagan OY155B:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Thadagan-OY155A-2006|Bhendi yellow vein India virus [India:Thadagan:OY155A:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Thadagan-OY156-2006|Bhendi yellow vein India virus [India:Thadagan:OY156:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Thondawada-OY39A-2005|Bhendi yellow vein India virus [India:Thondawada OY39A:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Thondawada-OY39B-2005|Bhendi yellow vein India virus [India:Thondawada OY39B:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Tirupathi-OY98-2005|Bhendi yellow vein India virus [India:Tirupathi OY98:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Trichy-OY115A-2005|Bhendi yellow vein India virus [India:Trichy OY115A:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Trichy-OY115B-2005|Bhendi yellow vein India virus [India:Trichy:OY115B:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Trichy-OY116-2005|Bhendi yellow vein India virus [India:Trichy:OY116:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Trichy-OY117-2005|Bhendi yellow vein India virus [India:Trichy:OY117:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Tumkur-OYTumkur-2006|Bhendi yellow vein India virus [India:Tumkur:OYTumkur:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Varapamatti-OY171-2006|Bhendi yellow vein India virus [India:Varapamatti:OY171:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-India-virus-India-Varapamatti-OY171A-2006|Bhendi yellow vein India virus [India:Varapamatti:OY171A:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-betasatellite-India-Dhanbad-2008|Bhendi yellow vein betasatellite [India:Dhanbad:2008]]] — 0 篇
+- [[Bhendi-yellow-vein-betasatellite-India-Varanasi-2008|Bhendi yellow vein betasatellite [India:Varanasi:2008]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-Maharashtra-virus-India-Dhanbad-2008|Bhendi yellow vein mosaic Maharashtra virus [India:Dhanbad:2008]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-Maharashtra-virus-India-Varanasi-2008|Bhendi yellow vein mosaic Maharashtra virus [India:Varanasi:2008]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-associated-alphasatellite|Bhendi yellow vein mosaic virus-associated alphasatellite]] — 0 篇
+- [[Big-node-bamboo-blunervirus-1|Big-node bamboo blunervirus 1]] — 0 篇
+- [[Bipartite-tomato-geminivirus|Bipartite tomato geminivirus]] — 0 篇
+- [[Birch-associated-alphaendornavirus-like|Birch associated alphaendornavirus-like]] — 0 篇
+- [[Bird-s-foot-trefoil-nucleorhabdovirus|Bird's-foot trefoil nucleorhabdovirus]] — 0 篇
+- [[Bitter-apple-aphid-born-yellows-virus|Bitter apple aphid-born yellows virus]] — 0 篇
+- [[Bitter-gourd-yellow-vein-virus-Pakistan-Lahore-2004|Bitter gourd yellow vein virus-[Pakistan:Lahore:2004]]] — 0 篇
+- [[Black-currant-leaf-chlorosis-associated-virus|Black currant leaf chlorosis associated virus]] — 0 篇
+- [[Black-grass-cryptic-virus-1|Black grass cryptic virus 1]] — 0 篇
+- [[Black-grass-cryptic-virus-2|Black grass cryptic virus 2]] — 0 篇
+- [[Black-medic-leafroll-alphasatellite-1|Black medic leafroll alphasatellite 1]] — 0 篇
+- [[Blackberry-dwarf-associated-virus|Blackberry dwarf-associated virus]] — 0 篇
+- [[Blackberry-fijivirus-B|Blackberry fijivirus B]] — 0 篇
+- [[Blackberry-latent-virus|Blackberry latent virus]] — 0 篇
+- [[Blackberry-roymovirus-1|Blackberry roymovirus 1]] — 0 篇
+- [[Blackberry-virus-U|Blackberry virus U]] — 0 篇
+- [[Blackcurrant-reversion-virus-satellite-RNA|Blackcurrant reversion virus satellite RNA]] — 0 篇
+- [[Bletilla-amalgavirus-1|Bletilla amalgavirus 1]] — 0 篇
+- [[Bletilla-striata-amalgavirus-1|Bletilla striata amalgavirus 1]] — 0 篇
+- [[Bloodroot-marafivirus|Bloodroot marafivirus]] — 0 篇
+- [[Blueberry-geminivirus-1|Blueberry geminivirus 1]] — 0 篇
+- [[Boerhavia-erecta-associated-betasatellite|Boerhavia erecta associated betasatellite]] — 0 篇
+- [[Boerhavia-erecta-associated-virus-2|Boerhavia erecta associated virus 2]] — 0 篇
+- [[Bottle-gourd-mottle-virus|Bottle gourd mottle virus]] — 0 篇
+- [[Bouar-phasma-like-virus|Bouar phasma-like virus]] — 0 篇
+- [[Bougainvillea-badna-virus|Bougainvillea badna virus]] — 0 篇
+- [[Bougainvillea-leaf-curl-virus|Bougainvillea leaf curl virus]] — 0 篇
+- [[Brassica-caulorapa-potyvirus|Brassica caulorapa potyvirus]] — 0 篇
+- [[Brassica-caulorapa-tombusvirus|Brassica caulorapa tombusvirus]] — 0 篇
+- [[Brassica-lispi-like-virus-1|Brassica lispi-like virus 1]] — 0 篇
+- [[Brassica-lispi-like-virus-2-nap|Brassica lispi-like virus 2_nap]] — 0 篇
+- [[Brassica-lispi-like-virus-2-rap|Brassica lispi-like virus 2_rap]] — 0 篇
+- [[Brassica-lispi-like-virus-3-inc|Brassica lispi-like virus 3_inc]] — 0 篇
+- [[Brassica-lispi-like-virus-3-ins|Brassica lispi-like virus 3_ins]] — 0 篇
+- [[Brassica-lispi-like-virus-3-ole|Brassica lispi-like virus 3_ole]] — 0 篇
+- [[Brassica-lispi-like-virus-3-rup|Brassica lispi-like virus 3_rup]] — 0 篇
+- [[Brassica-lispi-like-virus-3-vil|Brassica lispi-like virus 3_vil]] — 0 篇
+- [[Breadfruit-capillovirus-1|Breadfruit capillovirus 1]] — 0 篇
+- [[Brevicoryne-brassicae-virus-UK|Brevicoryne brassicae virus - UK]] — 0 篇
+- [[Bromovirus-sp|Bromovirus sp.]] — 0 篇
+- [[Bromus-associated-circular-DNA-virus-2|Bromus-associated circular DNA virus 2]] — 0 篇
+- [[Broom-forkmoss-associated-tymo-like-virus|Broom forkmoss associated tymo-like virus]] — 0 篇
+- [[Broussonetia-papyrifera-virus-1|Broussonetia papyrifera virus 1]] — 0 篇
+- [[Brown-screw-moss-bunyavirus|Brown screw-moss bunyavirus]] — 0 篇
+- [[Brunioides-conebush-enamovirus|Brunioides conebush enamovirus]] — 0 篇
+- [[Buckwheat-alphacytorhabdovirus|Buckwheat alphacytorhabdovirus]] — 0 篇
+- [[Bunge-s-buttercup-enamovirus|Bunge's buttercup enamovirus]] — 0 篇
+- [[Bunyaviricetes-sp|Bunyaviricetes sp.]] — 0 篇
+- [[Bush-clock-vine-nepovirus|Bush clock vine nepovirus]] — 0 篇
+- [[Cacao-swollen-shoot-Ghana-J-virus|Cacao swollen shoot Ghana J virus]] — 0 篇
+- [[Cacao-swollen-shoot-Ghana-K-virus|Cacao swollen shoot Ghana K virus]] — 0 篇
+- [[Cacao-swollen-shoot-Ghana-L-virus|Cacao swollen shoot Ghana L virus]] — 0 篇
+- [[Cacao-swollen-shoot-Ghana-P-virus|Cacao swollen shoot Ghana P virus]] — 0 篇
+- [[Cacao-swollen-shoot-Ghana-R-virus|Cacao swollen shoot Ghana R virus]] — 0 篇
+- [[Cacao-swollen-shoot-Ghana-T-virus|Cacao swollen shoot Ghana T virus]] — 0 篇
+- [[Cactus-tobamovirus-1|Cactus tobamovirus 1]] — 0 篇
+- [[Cactus-tobamovirus-2|Cactus tobamovirus 2]] — 0 篇
+- [[Cajanus-cajan-yellow-mosaic-virus|Cajanus cajan yellow mosaic virus]] — 0 篇
+- [[Caladium-virus-X|Caladium virus X]] — 0 篇
+- [[Calendula-officinalis-yellow-vein-Lakshmangarh-virus|Calendula officinalis yellow vein Lakshmangarh virus]] — 0 篇
+- [[Calendula-yellow-vein-betasatellite|Calendula yellow vein betasatellite]] — 0 篇
+- [[Callicarpa-mosaic-associated-virus-1|Callicarpa mosaic-associated virus 1]] — 0 篇
+- [[Callicarpa-mosaic-associated-virus-2|Callicarpa mosaic-associated virus 2]] — 0 篇
+- [[Calopogonium-mucunoides-begomovirus-Trinidad|Calopogonium mucunoides begomovirus - Trinidad]] — 0 篇
+- [[Calotropis-yellow-vein-mosaic-virus|Calotropis yellow vein mosaic virus]] — 0 篇
+- [[Calystegia-geminivirus-1|Calystegia geminivirus 1]] — 0 篇
+- [[Calystegia-hederacea-geminiviridae|Calystegia hederacea geminiviridae]] — 0 篇
+- [[Calystegia-hederacea-potyvirus|Calystegia hederacea potyvirus]] — 0 篇
+- [[Camellia-azalea-potexvirus-1|Camellia azalea potexvirus 1]] — 0 篇
+- [[Camellia-comovirus|Camellia comovirus]] — 0 篇
+- [[Camellia-cryptic-virus-1|Camellia cryptic virus 1]] — 0 篇
+- [[Camellia-cryptic-virus-2|Camellia cryptic virus 2]] — 0 篇
+- [[Camellia-japonica-associated-betaflexivirus-3|Camellia japonica associated betaflexivirus 3]] — 0 篇
+- [[Camellia-oleifera-cryptic-virus-1|Camellia oleifera cryptic virus 1]] — 0 篇
+- [[Camellia-ringspot-associated-virus-2|Camellia ringspot associated virus 2]] — 0 篇
+- [[Camellia-sinensis-secoviridae-virus-1|Camellia sinensis secoviridae virus 1]] — 0 篇
+- [[Campanula-associated-konkovirus-1|Campanula associated konkovirus 1]] — 0 篇
+- [[Camphor-tree-blunervirus-1|Camphor tree blunervirus 1]] — 0 篇
+- [[Camphor-tree-fabavirus|Camphor tree fabavirus]] — 0 篇
+- [[Canberra-spider-orchid-nepovirus|Canberra spider orchid nepovirus]] — 0 篇
+- [[Canna-indica-partitivirus|Canna indica partitivirus]] — 0 篇
+- [[Canna-streak-virus|Canna streak virus]] — 0 篇
+- [[Cannabis-partiti-like-virus|Cannabis partiti-like virus]] — 0 篇
+- [[Cannabis-sativa-partitivirus|Cannabis sativa partitivirus]] — 0 篇
+- [[Caper-carlavirus-1|Caper carlavirus 1]] — 0 篇
+- [[Capparis-spinosa-virus-1|Capparis spinosa virus 1]] — 0 篇
+- [[Capsicum-alphacytorhabdovirus-1|Capsicum alphacytorhabdovirus 1]] — 0 篇
+- [[Capsicum-annuum-amalgavirus-1|Capsicum annuum amalgavirus 1]] — 0 篇
+- [[Capsicum-annuum-fabavirus|Capsicum annuum fabavirus]] — 0 篇
+- [[Capsicum-begomovirus-Cuba-2007|Capsicum begomovirus Cuba/2007]] — 0 篇
+- [[Capsicum-mild-mottle-virus|Capsicum mild mottle virus]] — 0 篇
+- [[Cardamom-vein-clearing-nucleorhabdovirus-1|Cardamom vein clearing nucleorhabdovirus 1]] — 0 篇
+- [[Cardamom-virus-X|Cardamom virus X]] — 0 篇
+- [[Carex-angustisquama-waikavirus|Carex angustisquama waikavirus]] — 0 篇
+- [[Cariniana-estrellensis-associated-virus|Cariniana estrellensis associated virus]] — 0 篇
+- [[Carlavirus-sp|Carlavirus sp.]] — 0 篇
+- [[Carlavirus-sp-passiflorae|Carlavirus sp. 'passiflorae']] — 0 篇
+- [[Carmovirus-New-Dehli-RKJ-2013|Carmovirus New Dehli/RKJ-2013]] — 0 篇
+- [[Carpotroche-associated-rhabdovirus|Carpotroche-associated rhabdovirus]] — 0 篇
+- [[Carrot-alphaendornavirus-1|Carrot alphaendornavirus 1]] — 0 篇
+- [[Carrot-amalgavirus-1|Carrot amalgavirus 1]] — 0 篇
+- [[Carrot-amalgavirus-2|Carrot amalgavirus 2]] — 0 篇
+- [[Carrot-associated-RNA-virus-1|Carrot associated RNA virus 1]] — 0 篇
+- [[Carrot-carlavirus-WM-2008|Carrot carlavirus WM-2008]] — 0 篇
+- [[Carrot-chordovirus-4|Carrot chordovirus 4]] — 0 篇
+- [[Carrot-closterovirus-2|Carrot closterovirus 2]] — 0 篇
+- [[Carrot-closterovirus-3|Carrot closterovirus 3]] — 0 篇
+- [[Carrot-cryptic-virus-2|Carrot cryptic virus 2]] — 0 篇
+- [[Carrot-cryptic-virus-3|Carrot cryptic virus 3]] — 0 篇
+- [[Carrot-enamovirus-1|Carrot enamovirus 1]] — 0 篇
+- [[Carrot-mottle-mimic-virus-satellite-RNA|Carrot mottle mimic virus satellite RNA]] — 0 篇
+- [[Carrot-mottle-virus-satellite-RNA|Carrot mottle virus satellite RNA]] — 0 篇
+- [[Carrot-mottle-virus-satellite-RNA-2|Carrot mottle virus satellite RNA 2]] — 0 篇
+- [[Carrot-ophiovirus-1|Carrot ophiovirus 1]] — 0 篇
+- [[Carrot-polerovirus-2|Carrot polerovirus 2]] — 0 篇
+- [[Carrot-red-leaf-luteovirus-associated-RNA|Carrot red leaf luteovirus associated RNA]] — 0 篇
+- [[Carrot-red-leaf-virus-satellite-1-RNA|Carrot red leaf virus satellite 1 RNA]] — 0 篇
+- [[Carrot-red-leaf-virus-satellite-2-RNA|Carrot red leaf virus satellite 2 RNA]] — 0 篇
+- [[Carrot-reovirus-1|Carrot reovirus 1]] — 0 篇
+- [[Carrot-reovirus-2|Carrot reovirus 2]] — 0 篇
+- [[Carrot-umbra-like-virus-1|Carrot umbra-like virus 1]] — 0 篇
+- [[Carrot-umbravirus-1|Carrot umbravirus 1]] — 0 篇
+- [[Carrot-umbravirus-2|Carrot umbravirus 2]] — 0 篇
+- [[Carrot-umbravirus-3|Carrot umbravirus 3]] — 0 篇
+- [[Carrot-virus-S|Carrot virus S]] — 0 篇
+- [[Carrot-vitivirus-1|Carrot vitivirus 1]] — 0 篇
+- [[Carrot-associated-toti-like-virus|Carrot-associated toti-like virus]] — 0 篇
+- [[Cassava-Congo-sequivirus|Cassava Congo sequivirus]] — 0 篇
+- [[Cassava-Polero-like-virus|Cassava Polero-like virus]] — 0 篇
+- [[Cassava-alphaflexivirus|Cassava alphaflexivirus]] — 0 篇
+- [[Cassava-ampelovirus-1|Cassava ampelovirus 1]] — 0 篇
+- [[Cassava-ampelovirus-2|Cassava ampelovirus 2]] — 0 篇
+- [[Cassava-ampelovirus-3|Cassava ampelovirus 3]] — 0 篇
+- [[Cassava-enamovirus|Cassava enamovirus]] — 0 篇
+- [[Cassava-frogskin-associated-virus|Cassava frogskin associated virus]] — 0 篇
+- [[Cassava-nepovirus|Cassava nepovirus]] — 0 篇
+- [[Cassava-satellite-virus|Cassava satellite virus]] — 0 篇
+- [[Cassava-torrado-like-virus-2|Cassava torrado-like virus 2]] — 0 篇
+- [[Cassava-associated-bromo-like-virus|Cassava-associated bromo-like virus]] — 0 篇
+- [[Castanea-betaflexivirus-1|Castanea betaflexivirus 1]] — 0 篇
+- [[Castor-bean-ilarvirus|Castor bean ilarvirus]] — 0 篇
+- [[Caulimovirus-sp|Caulimovirus sp.]] — 0 篇
+- [[Caulimovirus-GJa1|Caulimovirus-GJa1]] — 0 篇
+- [[Caulimovirus-GJa2|Caulimovirus-GJa2]] — 0 篇
+- [[Cayaponia-potexvirus-1|Cayaponia potexvirus 1]] — 0 篇
+- [[Cecropia-hololeuca-circular-virus|Cecropia hololeuca circular virus]] — 0 篇
+- [[Cederberg-Conebush-nepovirus|Cederberg Conebush nepovirus]] — 0 篇
+- [[Celery-red-leaf-virus|Celery red leaf virus]] — 0 篇
+- [[Cenchrus-echinatus-associated-virus|Cenchrus echinatus associated virus]] — 0 篇
+- [[Cerastium-arvense-waikavirus|Cerastium arvense waikavirus]] — 0 篇
+- [[Cerasus-yedoensis-potyvirus|Cerasus yedoensis potyvirus]] — 0 篇
+- [[Cereal-yellow-dwarf-virus-RPV-satellite-RNA|Cereal yellow dwarf virus-RPV satellite RNA]] — 0 篇
+- [[Cestrum-leaf-curl-Islamabad-virus|Cestrum leaf curl Islamabad virus]] — 0 篇
+- [[Chayote-enation-yellow-mosaic-virus|Chayote enation yellow mosaic virus]] — 0 篇
+- [[Cherry-chlorotic-rusty-spot-associated-small-satellite-like-dsRNA-A|Cherry chlorotic rusty spot associated small satellite-like dsRNA A]] — 0 篇
+- [[Cherry-chlorotic-rusty-spot-associated-small-satellite-like-dsRNA-B|Cherry chlorotic rusty spot associated small satellite-like dsRNA B]] — 0 篇
+- [[Cherry-chlorotic-rusty-spot-associated-small-satellite-like-dsRNA-C|Cherry chlorotic rusty spot associated small satellite-like dsRNA C]] — 0 篇
+- [[Cherry-leaf-scorch-small-circular-viroid-like-RNA-1|Cherry leaf scorch small circular viroid-like RNA 1]] — 0 篇
+- [[Cherry-small-circular-viroid-like-RNA-2|Cherry small circular viroid-like RNA 2]] — 0 篇
+- [[Cherry-tomato-leaf-curl-deltasatellite|Cherry tomato leaf curl deltasatellite]] — 0 篇
+- [[Cherry-tomato-leaf-curl-virus|Cherry tomato leaf curl virus]] — 0 篇
+- [[Cherry-tomato-necrotic-ringspot-virus|Cherry tomato necrotic ringspot virus]] — 0 篇
+- [[Chili-leaf-curl-Bhatinda-betasatellite|Chili leaf curl Bhatinda betasatellite]] — 0 篇
+- [[Chili-leaf-curl-Bhatinda-virus|Chili leaf curl Bhatinda virus]] — 0 篇
+- [[Chili-leaf-curl-Multan-alphasatellite|Chili leaf curl Multan alphasatellite]] — 0 篇
+- [[Chili-leaf-curl-deltasatellite|Chili leaf curl deltasatellite]] — 0 篇
+- [[Chilli-leaf-curl-Ahmedabad-alphasatellite|Chilli leaf curl Ahmedabad alphasatellite]] — 0 篇
+- [[Chilli-leaf-curl-Ahmedabad-virus-India-India-Ahmedabad-2014|Chilli leaf curl Ahmedabad virus-India [India/Ahmedabad/2014]]] — 0 篇
+- [[Chilli-leaf-curl-Bijnour-virus-India|Chilli leaf curl Bijnour virus-India]] — 0 篇
+- [[Chilli-leaf-curl-Dhanbad-alphasatellite|Chilli leaf curl Dhanbad alphasatellite]] — 0 篇
+- [[Chilli-leaf-curl-Dindugal-virus|Chilli leaf curl Dindugal virus]] — 0 篇
+- [[Chilli-leaf-curl-India-alphasatellite|Chilli leaf curl India alphasatellite]] — 0 篇
+- [[Chilli-leaf-curl-Multan-alphasatellite|Chilli leaf curl Multan alphasatellite]] — 0 篇
+- [[Chilli-leaf-curl-Multan-virus-India-India-Guntur-2009|Chilli leaf curl Multan virus-India [India/Guntur/2009]]] — 0 篇
+- [[Chilli-leaf-curl-Nagpur-virus|Chilli leaf curl Nagpur virus]] — 0 篇
+- [[Chilli-leaf-curl-Pakistan-alphasatellite|Chilli leaf curl Pakistan alphasatellite]] — 0 篇
+- [[Chilli-leaf-curl-Salem-virus-India|Chilli leaf curl Salem virus-India]] — 0 篇
+- [[Chilli-leaf-curl-Salem-virus-India-India-Salem-2008|Chilli leaf curl Salem virus-India [India/Salem/2008]]] — 0 篇
+- [[China-bean-begomovirus|China bean begomovirus]] — 0 篇
+- [[Chinese-milk-vetch-nepovirus|Chinese milk vetch nepovirus]] — 0 篇
+- [[Chinese-nutmeg-tree-blunervirus-1|Chinese nutmeg tree blunervirus 1]] — 0 篇
+- [[Chionochloa-macra-amalgavirus-1|Chionochloa macra amalgavirus 1]] — 0 篇
+- [[Chrysanthemum-blunervirus-1|Chrysanthemum blunervirus 1]] — 0 篇
+- [[Chrysanthemum-indicum-carlavirus|Chrysanthemum indicum carlavirus]] — 0 篇
+- [[Chrysanthemum-indicum-yellow-vein-Delhi-virus|Chrysanthemum indicum yellow vein Delhi virus]] — 0 篇
+- [[Chrysanthemum-nepovirus|Chrysanthemum nepovirus]] — 0 篇
+- [[Chrysanthemum-stramovirus|Chrysanthemum stramovirus]] — 0 篇
+- [[Chrysanthemum-x-morifolium-virus-1|Chrysanthemum x morifolium virus 1]] — 0 篇
+- [[Chrysanthemum-yellow-edge-associated-virus-1|Chrysanthemum yellow edge associated virus 1]] — 0 篇
+- [[Chrysanthemum-yellow-edge-associated-virus-2|Chrysanthemum yellow edge associated virus 2]] — 0 篇
+- [[Cinnamomum-chago-deltapartitivirus-1|Cinnamomum chago deltapartitivirus 1]] — 0 篇
+- [[Cinnamomum-chago-deltapartitivirus-2|Cinnamomum chago deltapartitivirus 2]] — 0 篇
+- [[Cistanche-deserticola-virus-1|Cistanche deserticola virus 1]] — 0 篇
+- [[Cistanche-deserticola-virus-2|Cistanche deserticola virus 2]] — 0 篇
+- [[Citrus-jivi-related-virus-1|Citrus jivi-related virus 1]] — 0 篇
+- [[Citrus-leaf-blotch-virus-Ac|Citrus leaf blotch virus Ac]] — 0 篇
+- [[Citrus-leaf-flecking-associated-virus|Citrus leaf flecking-associated virus]] — 0 篇
+- [[Citrus-limon-leaf-curl-Sikar-virus|Citrus limon leaf curl Sikar virus]] — 0 篇
+- [[Citrus-yellow-mottle-virus|Citrus yellow mottle virus]] — 0 篇
+- [[Cleome-bright-yellow-mosaic-virus|Cleome bright yellow mosaic virus]] — 0 篇
+- [[Cleome-droserifolia-amalgavirus-1|Cleome droserifolia amalgavirus 1]] — 0 篇
+- [[Cleome-yellow-mosaic-virus|Cleome yellow mosaic virus]] — 0 篇
+- [[Clerodendron-yellow-mosaic-virus-Barrackpore|Clerodendron yellow mosaic virus - [Barrackpore]]] — 0 篇
+- [[Clerodendrum-inerme-yellow-vein-mosaic-Delhi-virus|Clerodendrum inerme yellow vein mosaic Delhi virus]] — 0 篇
+- [[Clerodendrum-leaf-spot-virus|Clerodendrum leaf spot virus]] — 0 篇
+- [[Clerodendrum-mosaic-virus|Clerodendrum mosaic virus]] — 0 篇
+- [[Clerodendrum-trichotomum-rhabdo-like-virus|Clerodendrum trichotomum rhabdo-like virus]] — 0 篇
+- [[Cluster-bean-alphaendornavirus-1|Cluster bean alphaendornavirus 1]] — 0 篇
+- [[Cnidiuim-virus-associated-satellite|Cnidiuim virus associated satellite]] — 0 篇
+- [[Cnidium-vein-yellowing-virus-2|Cnidium vein yellowing virus 2]] — 0 篇
+- [[Cnidoscolus-blistering-yellow-mosaic-virus|Cnidoscolus blistering yellow mosaic virus]] — 0 篇
+- [[Coconut-crown-atrophy-virus|Coconut crown atrophy virus]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite|Coconut foliar decay alphasatellite]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-6|Coconut foliar decay alphasatellite 6]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-8|Coconut foliar decay alphasatellite 8]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-R|Coconut foliar decay alphasatellite R]] — 0 篇
+- [[Colecusatellite-asystasiae|Colecusatellite asystasiae]] — 0 篇
+- [[Coleopteran-tombus-related-virus|Coleopteran tombus-related virus]] — 0 篇
+- [[Colletotrichum-fructicola-partitivirus-2|Colletotrichum fructicola partitivirus 2]] — 0 篇
+- [[Commelina-mild-mosaic-virus|Commelina mild mosaic virus]] — 0 篇
+- [[Common-mallow-potyvirus|Common mallow potyvirus]] — 0 篇
+- [[Common-thyme-enamovirus|Common thyme enamovirus]] — 0 篇
+- [[Common-thyme-nepovirus|Common thyme nepovirus]] — 0 篇
+- [[Conifer-deltapartitivirus|Conifer deltapartitivirus]] — 0 篇
+- [[Coniothyrium-diplodiella-negative-stranded-RNA-like-virus-1|Coniothyrium diplodiella negative-stranded RNA-like virus 1]] — 0 篇
+- [[Conyza-yellow-vein-virus|Conyza yellow vein virus]] — 0 篇
+- [[Coptis-virus-1|Coptis virus 1]] — 0 篇
+- [[Coral-plant-nepovirus|Coral plant nepovirus]] — 0 篇
+- [[Corynespora-cassiicola-potyvirus-1|Corynespora cassiicola potyvirus 1]] — 0 篇
+- [[Cotoneaster-microphyllus-picorna-like-virus|Cotoneaster microphyllus picorna-like virus]] — 0 篇
+- [[Cotton-leaf-curl-Burewala-betasatellite|Cotton leaf curl Burewala betasatellite]] — 0 篇
+- [[Cotton-leaf-curl-Burewala-virus-In-SriGanganagar-2005|Cotton leaf curl Burewala virus-[In:SriGanganagar:2005]]] — 0 篇
+- [[Cotton-leaf-curl-Burewala-virus-Pakistan-Faisalabad-2007|Cotton leaf curl Burewala virus-[Pakistan:Faisalabad:2007]]] — 0 篇
+- [[Cotton-leaf-curl-Faisalabad-alphasatellite|Cotton leaf curl Faisalabad alphasatellite]] — 0 篇
+- [[Cotton-leaf-curl-Multan-alphasatellite-2|Cotton leaf curl Multan alphasatellite 2]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-satellite-U36-1|Cotton leaf curl Multan virus satellite U36-1]] — 0 篇
+- [[Cotton-leaf-curl-Rajasthan-alphasatellite|Cotton leaf curl Rajasthan alphasatellite]] — 0 篇
+- [[Cotton-leaf-curl-Rajasthan-virus-India-India-Sri-Ganganagar-2008|Cotton leaf curl Rajasthan virus - India [India:Sri-Ganganagar:2008]]] — 0 篇
+- [[Cotton-leaf-curl-Rajasthan-virus-satellite-DNA-1|Cotton leaf curl Rajasthan virus satellite DNA 1]] — 0 篇
+- [[Cotton-leaf-curl-Rajasthan-virus-In-Abohar-2003|Cotton leaf curl Rajasthan virus-[In:Abohar:2003]]] — 0 篇
+- [[Cotton-leaf-curl-Rajasthan-virus-In-Bathinda1-2005|Cotton leaf curl Rajasthan virus-[In:Bathinda1:2005]]] — 0 篇
+- [[Cotton-leaf-curl-Rajasthan-virus-In-Fazilka-2005|Cotton leaf curl Rajasthan virus-[In:Fazilka:2005]]] — 0 篇
+- [[Cotton-leaf-curl-Rajasthan-virus-In-SriGanganagar-2005|Cotton leaf curl Rajasthan virus-[In:SriGanganagar:2005]]] — 0 篇
+- [[Cotton-leaf-curl-virus-Rajasthan|Cotton leaf curl virus - Rajasthan]] — 0 篇
+- [[Cotton-leaf-curl-virus-LKO-2|Cotton leaf curl virus LKO-2]] — 0 篇
+- [[Cotton-leaf-curl-virus-Pakistan-Multan|Cotton leaf curl virus-[Pakistan:Multan]]] — 0 篇
+- [[Cotton-virus-betasatellite-India-Haryana-2007|Cotton virus betasatellite [India:Haryana:2007]]] — 0 篇
+- [[Cotton-wilt-associated-synshuvirus-1|Cotton wilt-associated synshuvirus 1]] — 0 篇
+- [[Cotyledon-virus-Y|Cotyledon virus Y]] — 0 篇
+- [[Cowpea-golden-mosaic-virus-Nigeria|Cowpea golden mosaic virus-[Nigeria]]] — 0 篇
+- [[Cowpea-severe-leaf-curl-associated-DNA-beta|Cowpea severe leaf curl-associated DNA beta]] — 0 篇
+- [[Cowpea-tombusvirid-2|Cowpea tombusvirid 2]] — 0 篇
+- [[Cowpea-tombusvirid-3|Cowpea tombusvirid 3]] — 0 篇
+- [[Cowslip-sequivirus|Cowslip sequivirus]] — 0 篇
+- [[Coyote-tobacco-stunting-virus|Coyote tobacco stunting virus]] — 0 篇
+- [[Cranberry-red-ringspot-virus|Cranberry red ringspot virus]] — 0 篇
+- [[Creeping-Charlie-alphacytorhabdovirus-1|Creeping Charlie alphacytorhabdovirus 1]] — 0 篇
+- [[Crinivirus-kurdistanfragariae|Crinivirus kurdistanfragariae]] — 0 篇
+- [[Crocus-sativus-virus-1|Crocus sativus virus 1]] — 0 篇
+- [[Crotalaria-juncea-amalgavirus-1|Crotalaria juncea amalgavirus 1]] — 0 篇
+- [[Crotalaria-juncea-begomovirus|Crotalaria juncea begomovirus]] — 0 篇
+- [[Croton-yellow-vein-mosaic-Hisar-virus|Croton yellow vein mosaic Hisar virus]] — 0 篇
+- [[Croton-yellow-vein-mosaic-deltasatellite|Croton yellow vein mosaic deltasatellite]] — 0 篇
+- [[Crown-imperial-amalgavirus|Crown imperial amalgavirus]] — 0 篇
+- [[Cucumber-aphid-borne-yellows-virus|Cucumber aphid-borne yellows virus]] — 0 篇
+- [[Cucumber-carlavirus-1|Cucumber carlavirus 1]] — 0 篇
+- [[Cucumber-endornavirus-1|Cucumber endornavirus 1]] — 0 篇
+- [[Cucumber-mosaic-betasatellite|Cucumber mosaic betasatellite]] — 0 篇
+- [[Cucumber-mosaic-virus-satellite-RNA-CARNA-5|Cucumber mosaic virus satellite RNA CARNA-5]] — 0 篇
+- [[Cucumber-nepovirus-A|Cucumber nepovirus A]] — 0 篇
+- [[Cucumis-melo-virga-like-virus|Cucumis melo virga-like virus]] — 0 篇
+- [[Cucurbit-aphid-borne-yellows-virus-associated-RNA|Cucurbit aphid borne yellows virus associated RNA]] — 0 篇
+- [[Cucurbit-aphid-borne-yellows-virus-like|Cucurbit aphid-borne yellows virus-like]] — 0 篇
+- [[Cucurbita-moschata-potyvirus|Cucurbita moschata potyvirus]] — 0 篇
+- [[Cucurbita-necrotic-spot-virus|Cucurbita necrotic spot virus]] — 0 篇
+- [[Cucurbita-pepo-begomovirus-Gorakhpur|Cucurbita pepo begomovirus - Gorakhpur]] — 0 篇
+- [[Cucurbita-yellow-vein-virus-associated-DNA-beta|Cucurbita yellow vein virus-associated DNA beta]] — 0 篇
+- [[Curly-dock-chlorotic-mosaic-virus|Curly dock chlorotic mosaic virus]] — 0 篇
+- [[Cuscuta-virus-1|Cuscuta virus 1]] — 0 篇
+- [[Cyamopsis-tetragonoloba-leaf-curl-Sikar-virus|Cyamopsis tetragonoloba leaf curl Sikar virus]] — 0 篇
+- [[Cycas-revoluta-sobemo-like-virus|Cycas revoluta sobemo-like virus]] — 0 篇
+- [[Cyclosorus-interruptus-picorna-like-virus|Cyclosorus interruptus picorna-like virus]] — 0 篇
+- [[Cymbidium-chlorotic-mosaic-like-virus|Cymbidium chlorotic mosaic-like virus]] — 0 篇
+- [[Cymbidium-chlorotic-spot-virus|Cymbidium chlorotic spot virus]] — 0 篇
+- [[Cymodocea-alphaflexivirus-1|Cymodocea alphaflexivirus 1]] — 0 篇
+- [[Cynara-cardunculus-rhabdovirus|Cynara cardunculus rhabdovirus]] — 0 篇
+- [[Cynodon-rhabdovirus-RLL-2008|Cynodon rhabdovirus RLL-2008]] — 0 篇
+- [[Cynosurus-mottle-like-virus|Cynosurus mottle-like virus]] — 0 篇
+- [[Cypress-blunervirus-1|Cypress blunervirus 1]] — 0 篇
+- [[Cytorhabdovirus-Rio-Cuarto-2008|Cytorhabdovirus Rio Cuarto/2008]] — 0 篇
+- [[Cytorhabdovirus-sp-lycii|Cytorhabdovirus sp. 'lycii']] — 0 篇
+- [[Dactylorhiza-cryptic-virus-1|Dactylorhiza cryptic virus 1]] — 0 篇
+- [[Dactylorhiza-cryptic-virus-2|Dactylorhiza cryptic virus 2]] — 0 篇
+- [[Dactylorhiza-cryptic-virus-3|Dactylorhiza cryptic virus 3]] — 0 篇
+- [[Dactylorhiza-hatagirea-deltapartitivirus|Dactylorhiza hatagirea deltapartitivirus]] — 0 篇
+- [[Dactylorhiza-hatagirea-ophiovirus|Dactylorhiza hatagirea ophiovirus]] — 0 篇
+- [[Dalzellia-ubonensis-virus-1|Dalzellia ubonensis virus 1]] — 0 篇
+- [[Daphne-mottle-virus|Daphne mottle virus]] — 0 篇
+- [[Date-palm-associated-virus-A|Date palm-associated virus A]] — 0 篇
+- [[Datura-leaf-curl-betasatellite|Datura leaf curl betasatellite]] — 0 篇
+- [[Datura-stramonium-potyvirus|Datura stramonium potyvirus]] — 0 篇
+- [[Davidia-involucrata-marafivirus-1|Davidia involucrata marafivirus 1]] — 0 篇
+- [[Davidia-involucrata-marafivirus-2|Davidia involucrata marafivirus 2]] — 0 篇
+- [[Davidia-involucrata-virus-3|Davidia involucrata virus 3]] — 0 篇
+- [[Decurrent-goldenrod-enamovirus|Decurrent goldenrod enamovirus]] — 0 篇
+- [[Delotococcus-aberiae-tombusvirus-1|Delotococcus aberiae tombusvirus 1]] — 0 篇
+- [[Deltanucleorhabdovirus-kurdistanfragariae|Deltanucleorhabdovirus kurdistanfragariae]] — 0 篇
+- [[Deltapartitivirus-sp-aucubae|Deltapartitivirus sp. 'aucubae']] — 0 篇
+- [[Deltapartitivirus-sp-yunanense|Deltapartitivirus sp. 'yunanense']] — 0 篇
+- [[Dendranthema-indicum-cucumovirus|Dendranthema indicum cucumovirus]] — 0 篇
+- [[Dendrobium-palpebrae-cholivirus|Dendrobium palpebrae cholivirus]] — 0 篇
+- [[Desmodium-mosaic-virus|Desmodium mosaic virus]] — 0 篇
+- [[Desmodium-potyvirus|Desmodium potyvirus]] — 0 篇
+- [[Dichroa-partitivirus-1|Dichroa partitivirus 1]] — 0 篇
+- [[Dichroa-partitivirus-2|Dichroa partitivirus 2]] — 0 篇
+- [[Dill-cryptic-virus-1|Dill cryptic virus 1]] — 0 篇
+- [[Dioscorea-bacilliform-BL-virus|Dioscorea bacilliform BL virus]] — 0 篇
+- [[Dioscorea-bacilliform-virus-432B39Ds|Dioscorea bacilliform virus 432B39Ds]] — 0 篇
+- [[Dioscorea-bacilliform-virus-A|Dioscorea bacilliform virus A]] — 0 篇
+- [[Dioscorea-bacilliform-virus-B|Dioscorea bacilliform virus B]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Bf103aDc|Dioscorea bacilliform virus Bf103aDc]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Bf1052Dc|Dioscorea bacilliform virus Bf1052Dc]] — 0 篇
+- [[Dioscorea-bacilliform-virus-BfA102Dc|Dioscorea bacilliform virus BfA102Dc]] — 0 篇
+- [[Dioscorea-bacilliform-virus-BfA103Dc|Dioscorea bacilliform virus BfA103Dc]] — 0 篇
+- [[Dioscorea-bacilliform-virus-BfA23Dc|Dioscorea bacilliform virus BfA23Dc]] — 0 篇
+- [[Dioscorea-bacilliform-virus-C|Dioscorea bacilliform virus C]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Cu1Da|Dioscorea bacilliform virus Cu1Da]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Cu61Dt|Dioscorea bacilliform virus Cu61Dt]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn144Dr|Dioscorea bacilliform virus Gn144Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn1551Dr|Dioscorea bacilliform virus Gn1551Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn155Dr|Dioscorea bacilliform virus Gn155Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn1582Dr|Dioscorea bacilliform virus Gn1582Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn1583Dr|Dioscorea bacilliform virus Gn1583Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn158Dr|Dioscorea bacilliform virus Gn158Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn1632Dr|Dioscorea bacilliform virus Gn1632Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn1633Dr|Dioscorea bacilliform virus Gn1633Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn163Dr|Dioscorea bacilliform virus Gn163Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn1641Da|Dioscorea bacilliform virus Gn1641Da]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn1645Da|Dioscorea bacilliform virus Gn1645Da]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn43Dr|Dioscorea bacilliform virus Gn43Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn443Dr|Dioscorea bacilliform virus Gn443Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn44Dr|Dioscorea bacilliform virus Gn44Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn501Dr|Dioscorea bacilliform virus Gn501Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn502Dr|Dioscorea bacilliform virus Gn502Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn5031Dr|Dioscorea bacilliform virus Gn5031Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn562Dr|Dioscorea bacilliform virus Gn562Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn694Dr|Dioscorea bacilliform virus Gn694Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn842Dr|Dioscorea bacilliform virus Gn842Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn845Dr|Dioscorea bacilliform virus Gn845Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Gn84Dr|Dioscorea bacilliform virus Gn84Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-GuDAK3Da|Dioscorea bacilliform virus GuDAK3Da]] — 0 篇
+- [[Dioscorea-bacilliform-virus-GuDB42Da|Dioscorea bacilliform virus GuDB42Da]] — 0 篇
+- [[Dioscorea-bacilliform-virus-GuDB44Da|Dioscorea bacilliform virus GuDB44Da]] — 0 篇
+- [[Dioscorea-bacilliform-virus-GyDt|Dioscorea bacilliform virus GyDt]] — 0 篇
+- [[Dioscorea-bacilliform-virus-GyJT2Dt|Dioscorea bacilliform virus GyJT2Dt]] — 0 篇
+- [[Dioscorea-bacilliform-virus-GyMt2Dt|Dioscorea bacilliform virus GyMt2Dt]] — 0 篇
+- [[Dioscorea-bacilliform-virus-GyS5Dt|Dioscorea bacilliform virus GyS5Dt]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Mt818Dr|Dioscorea bacilliform virus Mt818Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Mt9122Dt|Dioscorea bacilliform virus Mt9122Dt]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Mt9123Dt|Dioscorea bacilliform virus Mt9123Dt]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Mt9415Dr|Dioscorea bacilliform virus Mt9415Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Mt9416Dr|Dioscorea bacilliform virus Mt9416Dr]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Tg18Dd|Dioscorea bacilliform virus Tg18Dd]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Tg6Dd|Dioscorea bacilliform virus Tg6Dd]] — 0 篇
+- [[Dioscorea-bacilliform-virus-Tg6L4Dd|Dioscorea bacilliform virus Tg6L4Dd]] — 0 篇
+- [[Dioscorea-badnavirus-A|Dioscorea badnavirus A]] — 0 篇
+- [[Dioscorea-bulbifera-bacilliform-virus|Dioscorea bulbifera bacilliform virus]] — 0 篇
+- [[Dioscorea-composita-virus-1|Dioscorea composita virus 1]] — 0 篇
+- [[Dioscorea-potexvirus-1|Dioscorea potexvirus 1]] — 0 篇
+- [[Dioscorea-rotundata-virus-1|Dioscorea rotundata virus 1]] — 0 篇
+- [[Dioscorea-virus-A|Dioscorea virus A]] — 0 篇
+- [[Diplodia-sapinea-deltaflexivirus-1|Diplodia sapinea deltaflexivirus 1]] — 0 篇
+- [[Douglas-Neckera-Moss-associated-tymo-like-virus|Douglas' Neckera Moss associated tymo-like virus]] — 0 篇
+- [[Downy-ground-fern-nepovirus|Downy ground fern nepovirus]] — 0 篇
+- [[Dregea-volubilis-virus-1|Dregea volubilis virus 1]] — 0 篇
+- [[Dregea-volubilis-virus-2|Dregea volubilis virus 2]] — 0 篇
+- [[Dregea-volubilis-virus-4|Dregea volubilis virus 4]] — 0 篇
+- [[Duranta-erecta-leaf-curl-Lakshmangarh-virus|Duranta erecta leaf curl Lakshmangarh virus]] — 0 篇
+- [[Duranta-leaf-curl-alphasatellite|Duranta leaf curl alphasatellite]] — 0 篇
+- [[Echinacea-associated-tombusvirus-1|Echinacea-associated tombusvirus 1]] — 0 篇
+- [[Echinacea-associated-tombusvirus-2|Echinacea-associated tombusvirus 2]] — 0 篇
+- [[Echinochloa-crusgalli-partitivirus|Echinochloa crusgalli partitivirus]] — 0 篇
+- [[Echinodorus-virus-1|Echinodorus virus 1]] — 0 篇
+- [[Eclipta-yellow-vein-betasatellite|Eclipta yellow vein betasatellite]] — 0 篇
+- [[Eggplant-carlavirus|Eggplant carlavirus]] — 0 篇
+- [[Eggplant-golden-mosaic-virus|Eggplant golden mosaic virus]] — 0 篇
+- [[Eggplant-mild-mottle-virus|Eggplant mild mottle virus]] — 0 篇
+- [[Eggplant-virus-A|Eggplant virus A]] — 0 篇
+- [[Elderberry-carlavirus-B|Elderberry carlavirus B]] — 0 篇
+- [[Emaravirus-clerodendrum|Emaravirus clerodendrum]] — 0 篇
+- [[Emaravirus-sp-urochloe|Emaravirus sp. 'urochloe']] — 0 篇
+- [[Emilia-yellow-vein-virus-associated-DNA-beta|Emilia yellow vein virus-associated DNA beta]] — 0 篇
+- [[Endogenous-cotton-pararetrovirus|Endogenous cotton pararetrovirus]] — 0 篇
+- [[Endogenous-gentian-pararetrovirus|Endogenous gentian pararetrovirus]] — 0 篇
+- [[Epimedium-pseudowushanense-amalgavirus-1|Epimedium pseudowushanense amalgavirus 1]] — 0 篇
+- [[Epipactis-associated-konkovirus-1|Epipactis associated konkovirus 1]] — 0 篇
+- [[Epipogium-amalgavirus-1|Epipogium amalgavirus 1]] — 0 篇
+- [[Epipogium-roseum-amalgavirus-1|Epipogium roseum amalgavirus 1]] — 0 篇
+- [[Erectites-yellow-mosaic-virus-satellite-DNA-beta|Erectites yellow mosaic virus satellite DNA beta]] — 0 篇
+- [[Erigeron-breviscapus-amalgavirus-1|Erigeron breviscapus amalgavirus 1]] — 0 篇
+- [[Erysimum-leaf-mottle-virus|Erysimum leaf mottle virus]] — 0 篇
+- [[Ethiopia-maize-associated-virus|Ethiopia maize-associated virus]] — 0 篇
+- [[Euonymus-alatus-CRESS-virus|Euonymus alatus CRESS virus]] — 0 篇
+- [[Euphorbia-ebracteolata-waikavirus|Euphorbia ebracteolata waikavirus]] — 0 篇
+- [[Euphorbia-severe-leaf-golden-mosaic-virus|Euphorbia severe leaf golden mosaic virus]] — 0 篇
+- [[Eureka-dunegrass-waikavirus|Eureka dunegrass waikavirus]] — 0 篇
+- [[European-roller-astrovirus|European roller astrovirus]] — 0 篇
+- [[Eustrephus-virus-Y|Eustrephus virus Y]] — 0 篇
+- [[Faba-bean-necrotic-stunt-alphasatellite-1|Faba bean necrotic stunt alphasatellite 1]] — 0 篇
+- [[Faba-bean-necrotic-stunt-alphasatellite-2|Faba bean necrotic stunt alphasatellite 2]] — 0 篇
+- [[Faba-bean-necrotic-yellows-C11-alphasatellite|Faba bean necrotic yellows C11 alphasatellite]] — 0 篇
+- [[Faba-bean-necrotic-yellows-C7-alphasatellite|Faba bean necrotic yellows C7 alphasatellite]] — 0 篇
+- [[Faba-bean-necrotic-yellows-virus-associated-alphasatellite-2|Faba bean necrotic yellows virus associated alphasatellite 2]] — 0 篇
+- [[Fabavirus-safflower-YL-2010-CHN|Fabavirus safflower/YL-2010/CHN]] — 0 篇
+- [[Fenugreek-leaf-curl-betasatellite|Fenugreek leaf curl betasatellite]] — 0 篇
+- [[Fenugreek-yellow-vein-virus|Fenugreek yellow vein virus]] — 0 篇
+- [[Ferula-assa-foetida-amalgavirus-1|Ferula assa-foetida amalgavirus 1]] — 0 篇
+- [[Ferula-gummosa-virus-1|Ferula gummosa virus 1]] — 0 篇
+- [[Ferula-potexvirus-1|Ferula potexvirus 1]] — 0 篇
+- [[Festuca-necrotic-mottle-virus|Festuca necrotic mottle virus]] — 0 篇
+- [[Festuca-pratensis-amalgavirus-3|Festuca pratensis amalgavirus 3]] — 0 篇
+- [[Festuca-sinensis-blunervirus-1|Festuca sinensis blunervirus 1]] — 0 篇
+- [[Ficus-pumila-maculavirus|Ficus pumila maculavirus]] — 0 篇
+- [[Ficus-tepovirus-A|Ficus tepovirus A]] — 0 篇
+- [[Fig-closterovirus-2|Fig closterovirus 2]] — 0 篇
+- [[Fig-closterovirus-JJW-2008|Fig closterovirus JJW-2008]] — 0 篇
+- [[Fig-luteovirus-associated-RNA-JJW-2008|Fig luteovirus associated RNA JJW-2008]] — 0 篇
+- [[Fig-mosaic-associated-virus-JJW-2008|Fig mosaic associated virus JJW-2008]] — 0 篇
+- [[Fig-mosaic-like-virus-JPTV-2012|Fig mosaic-like virus JPTV-2012]] — 0 篇
+- [[Fig-umbravirus-JJW-2008|Fig umbravirus JJW-2008]] — 0 篇
+- [[Fleabane-torradovirus|Fleabane torradovirus]] — 0 篇
+- [[Foetid-cassia-leaf-curl-virus-Thailand|Foetid cassia leaf curl virus-[Thailand]]] — 0 篇
+- [[Forsythia-suspensa-picorna-like-virus|Forsythia suspensa picorna-like virus]] — 0 篇
+- [[Forsythia-suspensa-tombusvirus|Forsythia suspensa tombusvirus]] — 0 篇
+- [[Foxtail-millet-lolavirus-1|Foxtail millet lolavirus 1]] — 0 篇
+- [[Fraxinus-pennsylvanica-waikavirus|Fraxinus pennsylvanica waikavirus]] — 0 篇
+- [[French-bean-leaf-curl-Madikeri-virus|French bean leaf curl Madikeri virus]] — 0 篇
+- [[Fukien-tea-tree-enamovirus|Fukien tea tree enamovirus]] — 0 篇
+- [[Gaeumannomyces-tritici-associated-bunya-like-virus-1|Gaeumannomyces tritici associated bunya-like virus 1]] — 0 篇
+- [[Gaeumannomyces-tritici-negative-stranded-RNA-virus-1|Gaeumannomyces tritici negative-stranded RNA virus 1]] — 0 篇
+- [[Gaeumannomyces-tritici-negative-stranded-RNA-virus-2|Gaeumannomyces tritici negative-stranded RNA virus 2]] — 0 篇
+- [[Gaeumannomyces-tritici-ourmia-like-virus-1|Gaeumannomyces tritici ourmia-like virus 1]] — 0 篇
+- [[Gaillardia-yellow-mosaic-begomovirus|Gaillardia yellow mosaic begomovirus]] — 0 篇
+- [[Galium-odoratum-potexvirus|Galium odoratum potexvirus]] — 0 篇
+- [[Galtonia-mosaic-virus|Galtonia mosaic virus]] — 0 篇
+- [[Garlic-common-virus|Garlic common virus]] — 0 篇
+- [[Garlic-virus-F|Garlic virus F]] — 0 篇
+- [[Garlic-virus-G|Garlic virus G]] — 0 篇
+- [[Garlic-virus-H|Garlic virus H]] — 0 篇
+- [[Garlic-virus-I|Garlic virus I]] — 0 篇
+- [[Garlic-virus-J|Garlic virus J]] — 0 篇
+- [[Garlic-yellow-virus|Garlic yellow virus]] — 0 篇
+- [[Gazar-virus-Y|Gazar virus Y]] — 0 篇
+- [[Geminivirus-isolate-Euphorbia-Iguala|Geminivirus isolate Euphorbia Iguala]] — 0 篇
+- [[Gentiana-ecaudata-nepovirus|Gentiana ecaudata nepovirus]] — 0 篇
+- [[Gentiana-straminea-waikavirus|Gentiana straminea waikavirus]] — 0 篇
+- [[Gerbera-anandria-sobemo-like-virus|Gerbera anandria sobemo-like virus]] — 0 篇
+- [[Gevuina-avellana-amalgavirus-1|Gevuina avellana amalgavirus 1]] — 0 篇
+- [[Ginkgo-biloba-amalgavirus-1|Ginkgo biloba amalgavirus 1]] — 0 篇
+- [[Ginkgo-biloba-sobemo-like-virus|Ginkgo biloba sobemo-like virus]] — 0 篇
+- [[Ginkgo-biloba-tombusvirus|Ginkgo biloba tombusvirus]] — 0 篇
+- [[Ginkgoaceae-associated-picorna-like-virus-1|Ginkgoaceae-associated picorna-like virus 1]] — 0 篇
+- [[Gladiolus-polerovirus|Gladiolus polerovirus]] — 0 篇
+- [[Gladiolus-potyvirus-Pantnagar|Gladiolus potyvirus - Pantnagar]] — 0 篇
+- [[Glehnia-littoralis-associated-mycopartitivirus|Glehnia littoralis associated mycopartitivirus]] — 0 篇
+- [[Gloriosa-superba-amalgavirus-1|Gloriosa superba amalgavirus 1]] — 0 篇
+- [[Glory-lily-mosaic-virus|Glory lily mosaic virus]] — 0 篇
+- [[Glycine-virus-Y|Glycine virus Y]] — 0 篇
+- [[Glyptostrobus-pensilis-prunevirus|Glyptostrobus pensilis prunevirus]] — 0 篇
+- [[Gosmusatellite-asystasiae|Gosmusatellite asystasiae]] — 0 篇
+- [[Gossypium-darwinii-symptomless-alphasatellite-Gossypium-harknessii|Gossypium darwinii symptomless alphasatellite [Gossypium harknessii]]] — 0 篇
+- [[Gossypium-darwinii-symptomless-alphasatellite-Gossypium-tomentosum|Gossypium darwinii symptomless alphasatellite [Gossypium tomentosum]]] — 0 篇
+- [[Gossypium-davidsonii-symptomless-alphasatellite|Gossypium davidsonii symptomless alphasatellite]] — 0 篇
+- [[Gossypium-mustelinum-symptomless-alphasatellite-Gossypium-gossypioides|Gossypium mustelinum symptomless alphasatellite [Gossypium gossypioides]]] — 0 篇
+- [[Gossypium-mustelinum-symptomless-alphasatellite-Gossypium-latifolium|Gossypium mustelinum symptomless alphasatellite [Gossypium latifolium]]] — 0 篇
+- [[Gossypium-mustelinum-symptomless-alphasatellite-Gossypium-lobatum|Gossypium mustelinum symptomless alphasatellite [Gossypium lobatum]]] — 0 篇
+- [[Gossypium-punctatum-mild-leaf-curl-virus|Gossypium punctatum mild leaf curl virus]] — 0 篇
+- [[Gossypium-punctatum-mild-leaf-curl-virus-Gossypium-gossypioides|Gossypium punctatum mild leaf curl virus [Gossypium gossypioides]]] — 0 篇
+- [[Gossypium-punctatum-mild-leaf-curl-virus-Gossypium-lobatum|Gossypium punctatum mild leaf curl virus [Gossypium lobatum]]] — 0 篇
+- [[Gossypium-punctatum-mild-leaf-curl-virus-Gossypium-mustelinum|Gossypium punctatum mild leaf curl virus [Gossypium mustelinum]]] — 0 篇
+- [[Gossypium-punctatum-mild-leaf-curl-virus-Gossypium-somalense|Gossypium punctatum mild leaf curl virus [Gossypium somalense]]] — 0 篇
+- [[Gossypium-punctatum-mild-leaf-curl-virus-Gossypium-stocksii|Gossypium punctatum mild leaf curl virus [Gossypium stocksii]]] — 0 篇
+- [[Grapevine-associated-Alphaflexiviridae-1|Grapevine associated Alphaflexiviridae-1]] — 0 篇
+- [[Grapevine-associated-jivivirus-2|Grapevine associated jivivirus 2]] — 0 篇
+- [[Grapevine-associated-mycovirus-1|Grapevine associated mycovirus-1]] — 0 篇
+- [[Grapevine-associated-mycovirus-2|Grapevine associated mycovirus-2]] — 0 篇
+- [[Grapevine-associated-mycovirus-3|Grapevine associated mycovirus-3]] — 0 篇
+- [[Grapevine-enamovirus-2|Grapevine enamovirus 2]] — 0 篇
+- [[Grapevine-geminivirus-A-defective-DNA|Grapevine geminivirus A defective DNA]] — 0 篇
+- [[Grapevine-leafroll-virus-associated-RNA6|Grapevine leafroll virus-associated RNA6]] — 0 篇
+- [[Grapevine-leafroll-associated-virus-10|Grapevine leafroll-associated virus 10]] — 0 篇
+- [[Grapevine-leafroll-associated-virus-11|Grapevine leafroll-associated virus 11]] — 0 篇
+- [[Grapevine-leafroll-associated-virus-6|Grapevine leafroll-associated virus 6]] — 0 篇
+- [[Grapevine-umbra-like-virus-2|Grapevine umbra-like virus 2]] — 0 篇
+- [[Grapevine-umbra-like-virus-3|Grapevine umbra-like virus 3]] — 0 篇
+- [[Grapevine-umbra-like-virus-4|Grapevine umbra-like virus 4]] — 0 篇
+- [[Grapevine-virus-99B-SdP2-South-Africa-2008|Grapevine virus 99B/SdP2/South Africa/2008]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-bunya-like-virus-1|Grapevine wood holobiome associated bunya-like virus 1]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-bunya-like-virus-2|Grapevine wood holobiome associated bunya-like virus 2]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-mononegaambi-virus-1|Grapevine wood holobiome associated mononegaambi virus 1]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-mononegaambi-virus-2|Grapevine wood holobiome associated mononegaambi virus 2]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-mycobunyavirales-like-virus-1|Grapevine wood holobiome associated mycobunyavirales-like virus 1]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-mycobunyavirales-like-virus-2|Grapevine wood holobiome associated mycobunyavirales-like virus 2]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-mycoophiovirus-1|Grapevine wood holobiome associated mycoophiovirus 1]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-mycoophiovirus-2|Grapevine wood holobiome associated mycoophiovirus 2]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-1|Grapevine wood holobiome associated ourmia-like virus 1]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-10|Grapevine wood holobiome associated ourmia-like virus 10]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-11|Grapevine wood holobiome associated ourmia-like virus 11]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-12|Grapevine wood holobiome associated ourmia-like virus 12]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-13|Grapevine wood holobiome associated ourmia-like virus 13]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-14|Grapevine wood holobiome associated ourmia-like virus 14]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-15|Grapevine wood holobiome associated ourmia-like virus 15]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-16|Grapevine wood holobiome associated ourmia-like virus 16]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-17|Grapevine wood holobiome associated ourmia-like virus 17]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-18|Grapevine wood holobiome associated ourmia-like virus 18]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-19|Grapevine wood holobiome associated ourmia-like virus 19]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-2|Grapevine wood holobiome associated ourmia-like virus 2]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-20|Grapevine wood holobiome associated ourmia-like virus 20]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-21|Grapevine wood holobiome associated ourmia-like virus 21]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-22|Grapevine wood holobiome associated ourmia-like virus 22]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-23|Grapevine wood holobiome associated ourmia-like virus 23]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-24|Grapevine wood holobiome associated ourmia-like virus 24]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-3|Grapevine wood holobiome associated ourmia-like virus 3]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-4|Grapevine wood holobiome associated ourmia-like virus 4]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-5|Grapevine wood holobiome associated ourmia-like virus 5]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-6|Grapevine wood holobiome associated ourmia-like virus 6]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-7|Grapevine wood holobiome associated ourmia-like virus 7]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-8|Grapevine wood holobiome associated ourmia-like virus 8]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-ourmia-like-virus-9|Grapevine wood holobiome associated ourmia-like virus 9]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-partitivirus-1|Grapevine wood holobiome associated partitivirus 1]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-partitivirus-2|Grapevine wood holobiome associated partitivirus 2]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-picorna-like-virus-1|Grapevine wood holobiome associated picorna-like virus 1]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-picorna-like-virus-2|Grapevine wood holobiome associated picorna-like virus 2]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-picorna-like-virus-3|Grapevine wood holobiome associated picorna-like virus 3]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-picorna-like-virus-4|Grapevine wood holobiome associated picorna-like virus 4]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-picorna-like-virus-5|Grapevine wood holobiome associated picorna-like virus 5]] — 0 篇
+- [[Grapevine-wood-holobiome-associated-tombus-like-virus-1|Grapevine wood holobiome associated tombus-like virus 1]] — 0 篇
+- [[Grapevine-associated-RNA-virus-1|Grapevine-associated RNA virus 1]] — 0 篇
+- [[Grapevine-associated-RNA-virus-10|Grapevine-associated RNA virus 10]] — 0 篇
+- [[Grapevine-associated-RNA-virus-11|Grapevine-associated RNA virus 11]] — 0 篇
+- [[Grapevine-associated-RNA-virus-12|Grapevine-associated RNA virus 12]] — 0 篇
+- [[Grapevine-associated-RNA-virus-2|Grapevine-associated RNA virus 2]] — 0 篇
+- [[Grapevine-associated-RNA-virus-3|Grapevine-associated RNA virus 3]] — 0 篇
+- [[Grapevine-associated-RNA-virus-4|Grapevine-associated RNA virus 4]] — 0 篇
+- [[Grapevine-associated-RNA-virus-5|Grapevine-associated RNA virus 5]] — 0 篇
+- [[Grapevine-associated-RNA-virus-6|Grapevine-associated RNA virus 6]] — 0 篇
+- [[Grapevine-associated-RNA-virus-7|Grapevine-associated RNA virus 7]] — 0 篇
+- [[Grapevine-associated-RNA-virus-8|Grapevine-associated RNA virus 8]] — 0 篇
+- [[Grapevine-associated-RNA-virus-9|Grapevine-associated RNA virus 9]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-1|Grapevine-associated botourmia-like virus 1]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-2|Grapevine-associated botourmia-like virus 2]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-3|Grapevine-associated botourmia-like virus 3]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-4|Grapevine-associated botourmia-like virus 4]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-5|Grapevine-associated botourmia-like virus 5]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-6|Grapevine-associated botourmia-like virus 6]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-7|Grapevine-associated botourmia-like virus 7]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-8|Grapevine-associated botourmia-like virus 8]] — 0 篇
+- [[Grapevine-associated-botourmia-like-virus-9|Grapevine-associated botourmia-like virus 9]] — 0 篇
+- [[Grapevine-associated-bunya-like-virus-1|Grapevine-associated bunya-like virus 1]] — 0 篇
+- [[Grapevine-associated-bunya-like-virus-2|Grapevine-associated bunya-like virus 2]] — 0 篇
+- [[Grapevine-associated-caulimovirus|Grapevine-associated caulimovirus]] — 0 篇
+- [[Grapevine-associated-endornavirus-1|Grapevine-associated endornavirus 1]] — 0 篇
+- [[Grapevine-associated-ifla-like-virus|Grapevine-associated ifla-like virus]] — 0 篇
+- [[Grapevine-associated-jingchu-like-virus-1|Grapevine-associated jingchu-like virus 1]] — 0 篇
+- [[Grapevine-associated-mycobunya-like-virus-1|Grapevine-associated mycobunya-like virus 1]] — 0 篇
+- [[Grapevine-associated-mycobunya-like-virus-2|Grapevine-associated mycobunya-like virus 2]] — 0 篇
+- [[Grapevine-associated-mycobunya-like-virus-3|Grapevine-associated mycobunya-like virus 3]] — 0 篇
+- [[Grapevine-associated-mycobunya-like-virus-4|Grapevine-associated mycobunya-like virus 4]] — 0 篇
+- [[Grapevine-associated-negative-single-stranded-RNA-virus-1|Grapevine-associated negative single-stranded RNA virus 1]] — 0 篇
+- [[Grapevine-associated-negative-single-stranded-RNA-virus-2|Grapevine-associated negative single-stranded RNA virus 2]] — 0 篇
+- [[Grapevine-associated-negative-single-stranded-RNA-virus-3|Grapevine-associated negative single-stranded RNA virus 3]] — 0 篇
+- [[Grapevine-associated-negative-single-stranded-RNA-virus-4|Grapevine-associated negative single-stranded RNA virus 4]] — 0 篇
+- [[Grapevine-associated-negative-single-stranded-RNA-virus-5|Grapevine-associated negative single-stranded RNA virus 5]] — 0 篇
+- [[Grapevine-associated-ourmia-like-virus-5|Grapevine-associated ourmia-like virus 5]] — 0 篇
+- [[Grapevine-associated-partitivirus-3|Grapevine-associated partitivirus 3]] — 0 篇
+- [[Grapevine-associated-phenui-like-virus-1|Grapevine-associated phenui-like virus 1]] — 0 篇
+- [[Grapevine-associated-poty-like-virus-1|Grapevine-associated poty-like virus 1]] — 0 篇
+- [[Grapevine-associated-serpento-like-virus-1|Grapevine-associated serpento-like virus 1]] — 0 篇
+- [[Grapevine-associated-sobemo-like-virus-1|Grapevine-associated sobemo-like virus 1]] — 0 篇
+- [[Grapevine-associated-tombus-like-virus-4|Grapevine-associated tombus-like virus 4]] — 0 篇
+- [[Grapevine-associated-tymo-like-virus-1|Grapevine-associated tymo-like virus 1]] — 0 篇
+- [[Grapevine-associated-tymo-like-virus-2|Grapevine-associated tymo-like virus 2]] — 0 篇
+- [[Grapevine-associated-tymo-like-virus-3|Grapevine-associated tymo-like virus 3]] — 0 篇
+- [[Grapevine-associated-virga-like-virus-1|Grapevine-associated virga-like virus 1]] — 0 篇
+- [[Grapevine-associated-virga-like-virus-2|Grapevine-associated virga-like virus 2]] — 0 篇
+- [[Grapevine-associated-virga-like-virus-3|Grapevine-associated virga-like virus 3]] — 0 篇
+- [[Grapevine-associated-virga-like-virus-4|Grapevine-associated virga-like virus 4]] — 0 篇
+- [[Great-lobelia-partitivirus|Great lobelia partitivirus]] — 0 篇
+- [[Green-Sichuan-pepper-nepovirus-satellite|Green Sichuan pepper nepovirus satellite]] — 0 篇
+- [[Groundnut-ringspot-and-Tomato-chlorotic-spot-virus-reassortant|Groundnut ringspot and Tomato chlorotic spot virus reassortant]] — 0 篇
+- [[Guiyang-Paspalum-paspaloides-tombus-like-virus-1|Guiyang Paspalum paspaloides tombus-like virus 1]] — 0 篇
+- [[Guiyang-Paspalum-paspaloides-tombus-like-virus-2|Guiyang Paspalum paspaloides tombus-like virus 2]] — 0 篇
+- [[Guiyang-Paspalum-paspaloides-tymo-like-virus-1|Guiyang Paspalum paspaloides tymo-like virus 1]] — 0 篇
+- [[Guiyang-botourmia-like-virus-1|Guiyang botourmia-like virus 1]] — 0 篇
+- [[Guiyang-botourmia-like-virus-2|Guiyang botourmia-like virus 2]] — 0 篇
+- [[Guiyang-botourmia-like-virus-3|Guiyang botourmia-like virus 3]] — 0 篇
+- [[Guiyang-bunya-like-virus-1|Guiyang bunya-like virus 1]] — 0 篇
+- [[Guiyang-partiti-like-virus-1|Guiyang partiti-like virus 1]] — 0 篇
+- [[Guiyang-tombus-like-virus-3|Guiyang tombus-like virus 3]] — 0 篇
+- [[Guizotia-abyssinica-amalgavirus-1|Guizotia abyssinica amalgavirus 1]] — 0 篇
+- [[Guizotia-abyssinica-amalgavirus-2|Guizotia abyssinica amalgavirus 2]] — 0 篇
+- [[Gulupa-bacilliform-virus-A|Gulupa bacilliform virus A]] — 0 篇
+- [[Gulupa-bacilliform-virus-A-like|Gulupa bacilliform virus A-like]] — 0 篇
+- [[Gymnadenia-amalgavirus-1|Gymnadenia amalgavirus 1]] — 0 篇
+- [[Gymnadenia-amalgavirus-2|Gymnadenia amalgavirus 2]] — 0 篇
+- [[Gymnadenia-rhellicani-amalgavirus-1|Gymnadenia rhellicani amalgavirus 1]] — 0 篇
+- [[Gynura-bicolor-associated-virus|Gynura bicolor-associated virus]] — 0 篇
+- [[Gypsywort-waikavirus|Gypsywort waikavirus]] — 0 篇
+- [[Gyropsylla-spegazziniana-sobemo-like-virus-2|Gyropsylla spegazziniana sobemo-like virus 2]] — 0 篇
+- [[Gyropsylla-spegazziniana-sobemo-like-virus-3|Gyropsylla spegazziniana sobemo-like virus 3]] — 0 篇
+- [[Habenaria-delavayi-nepovirus|Habenaria delavayi nepovirus]] — 0 篇
+- [[Hainan-closterovirus-2|Hainan closterovirus 2]] — 0 篇
+- [[Hangzhou-atkins-like-virus-1|Hangzhou atkins-like virus 1]] — 0 篇
+- [[Hangzhou-atkins-like-virus-2|Hangzhou atkins-like virus 2]] — 0 篇
+- [[Hangzhou-atkins-like-virus-3|Hangzhou atkins-like virus 3]] — 0 篇
+- [[Hangzhou-atkins-like-virus-4|Hangzhou atkins-like virus 4]] — 0 篇
+- [[Hangzhou-botourmia-like-virus-1|Hangzhou botourmia-like virus 1]] — 0 篇
+- [[Hangzhou-botourmia-like-virus-2|Hangzhou botourmia-like virus 2]] — 0 篇
+- [[Hangzhou-botourmia-like-virus-3|Hangzhou botourmia-like virus 3]] — 0 篇
+- [[Hangzhou-botourmia-like-virus-4|Hangzhou botourmia-like virus 4]] — 0 篇
+- [[Hangzhou-botourmia-like-virus-5|Hangzhou botourmia-like virus 5]] — 0 篇
+- [[Hangzhou-botourmia-like-virus-6|Hangzhou botourmia-like virus 6]] — 0 篇
+- [[Hangzhou-partiti-like-virus-1|Hangzhou partiti-like virus 1]] — 0 篇
+- [[Hangzhou-polycipi-like-virus-1|Hangzhou polycipi-like virus 1]] — 0 篇
+- [[Hangzhou-tombus-like-virus-1|Hangzhou tombus-like virus 1]] — 0 篇
+- [[Hangzhou-tombus-like-virus-2|Hangzhou tombus-like virus 2]] — 0 篇
+- [[Hangzhou-virga-like-virus|Hangzhou virga-like virus]] — 0 篇
+- [[Hangzhou-yanvirus-like-virus-1|Hangzhou yanvirus-like virus 1]] — 0 篇
+- [[Hansenia-oviformis-nepovirus|Hansenia oviformis nepovirus]] — 0 篇
+- [[Heart-leaved-spear-moss-bunyavirus-1|Heart-leaved spear-moss bunyavirus 1]] — 0 篇
+- [[Heart-leaved-spear-moss-bunyavirus-2|Heart-leaved spear-moss bunyavirus 2]] — 0 篇
+- [[Heart-leaved-spear-moss-bunyavirus-3|Heart-leaved spear-moss bunyavirus 3]] — 0 篇
+- [[Heart-leaved-spear-moss-bunyavirus-4|Heart-leaved spear-moss bunyavirus 4]] — 0 篇
+- [[Heart-leaved-spear-moss-bunyavirus-5|Heart-leaved spear-moss bunyavirus 5]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-cryptic-virus-1|Helianthus annuus leaf-associated cryptic virus 1]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-cryptic-virus-2|Helianthus annuus leaf-associated cryptic virus 2]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-partitivirus-2|Helianthus annuus leaf-associated partitivirus 2]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-partitivirus-4|Helianthus annuus leaf-associated partitivirus 4]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-10|Helianthus annuus leaf-associated totivirus 10]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-11|Helianthus annuus leaf-associated totivirus 11]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-12|Helianthus annuus leaf-associated totivirus 12]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-13|Helianthus annuus leaf-associated totivirus 13]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-5|Helianthus annuus leaf-associated totivirus 5]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-7|Helianthus annuus leaf-associated totivirus 7]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-8|Helianthus annuus leaf-associated totivirus 8]] — 0 篇
+- [[Helianthus-annuus-leaf-associated-totivirus-9|Helianthus annuus leaf-associated totivirus 9]] — 0 篇
+- [[Helianthus-cryptic-virus-1|Helianthus cryptic virus 1]] — 0 篇
+- [[Hemlock-mosaic-potyvirus|Hemlock mosaic potyvirus]] — 0 篇
+- [[Hemp-virus-T|Hemp virus T]] — 0 篇
+- [[Heracleum-moellendorffii-mottle-spot-virus|Heracleum moellendorffii mottle spot virus]] — 0 篇
+- [[Hibiscus-bacilliform-virus-GD1|Hibiscus bacilliform virus GD1]] — 0 篇
+- [[Hibiscus-carlavirus-A|Hibiscus carlavirus A]] — 0 篇
+- [[Hibiscus-carlavirus-B|Hibiscus carlavirus B]] — 0 篇
+- [[Hibiscus-carlavirus-C|Hibiscus carlavirus C]] — 0 篇
+- [[Hibiscus-carlavirus-D|Hibiscus carlavirus D]] — 0 篇
+- [[Hibiscus-chlorotic-speck-associated-virus-1|Hibiscus chlorotic speck associated virus 1]] — 0 篇
+- [[Hibiscus-chlorotic-speck-associated-virus-2|Hibiscus chlorotic speck associated virus 2]] — 0 篇
+- [[Hibiscus-chlorotic-speck-associated-virus-3|Hibiscus chlorotic speck associated virus 3]] — 0 篇
+- [[Hibiscus-leaf-curl-virus|Hibiscus leaf curl virus]] — 0 篇
+- [[Hibiscus-rosa-sinensis-mosaic-virus|Hibiscus rosa-sinensis mosaic virus]] — 0 篇
+- [[Hogweed-alphacytorhabdovirus-1|Hogweed alphacytorhabdovirus 1]] — 0 篇
+- [[Holcus-lanatus-associated-virus|Holcus lanatus-associated virus]] — 0 篇
+- [[Hollyhock-leaf-crumple-virus-satellite-DNA|Hollyhock leaf crumple virus satellite DNA]] — 0 篇
+- [[Hollyhock-leaf-crumple-virus-satellite-DNA-beta|Hollyhock leaf crumple virus satellite DNA beta]] — 0 篇
+- [[Hollyhock-leaf-crumple-virus-Cairo|Hollyhock leaf crumple virus-[Cairo]]] — 0 篇
+- [[Hollyhock-leaf-curl-alphasatellite|Hollyhock leaf curl alphasatellite]] — 0 篇
+- [[Homalium-kanaliense-nepovirus|Homalium kanaliense nepovirus]] — 0 篇
+- [[Honeysuckle-yellow-vein-beta-Japan-Fukui-2001|Honeysuckle yellow vein beta-[Japan:Fukui:2001]]] — 0 篇
+- [[Honeysuckle-yellow-vein-beta-Japan-Masuda-2003|Honeysuckle yellow vein beta-[Japan:Masuda:2003]]] — 0 篇
+- [[Honeysuckle-yellow-vein-mosaic-beta-Japan-Kumamoto-1998|Honeysuckle yellow vein mosaic beta-[Japan:Kumamoto:1998]]] — 0 篇
+- [[Honeysuckle-yellow-vein-mosaic-disease-associated-satellite-DNA-beta|Honeysuckle yellow vein mosaic disease associated satellite DNA beta]] — 0 篇
+- [[Honeysuckle-associated-cytorhabdovirus-1|Honeysuckle-associated cytorhabdovirus 1]] — 0 篇
+- [[Hooked-Veilwort-waikavirus|Hooked Veilwort waikavirus]] — 0 篇
+- [[Hop-tombus-like-virus-1|Hop tombus-like virus 1]] — 0 篇
+- [[Hoya-tobamovirus-2|Hoya tobamovirus 2]] — 0 篇
+- [[Hubei-picorna-like-virus-36|Hubei picorna-like virus 36]] — 0 篇
+- [[Humulus-lupulus-citrivirus-1|Humulus lupulus citrivirus 1]] — 0 篇
+- [[Hydrangea-cryptic-virus|Hydrangea cryptic virus]] — 0 篇
+- [[Hydrocotyle-vulgaris-tombusvirus|Hydrocotyle vulgaris tombusvirus]] — 0 篇
+- [[Hylocereus-undatus-virus-1|Hylocereus undatus virus 1]] — 0 篇
+- [[Ihi-tombusvirus|Ihi tombusvirus]] — 0 篇
+- [[Ilex-cornuta-carlavirus|Ilex cornuta carlavirus]] — 0 篇
+- [[Illicium-anisatum-ringspot-associated-virus|Illicium anisatum ringspot-associated virus]] — 0 篇
+- [[Indian-Narcissus-potyvirus|Indian Narcissus potyvirus]] — 0 篇
+- [[Ipomea-begomovirus-satellite-2|Ipomea begomovirus satellite 2]] — 0 篇
+- [[Ipomea-begomovirus-satellite-3|Ipomea begomovirus satellite 3]] — 0 篇
+- [[Ipomoea-batatas-geminiviridae|Ipomoea batatas geminiviridae]] — 0 篇
+- [[Ipomoea-batatas-potyvirus|Ipomoea batatas potyvirus]] — 0 篇
+- [[Ipomoea-begomovirus-satellite-DNA-beta|Ipomoea begomovirus satellite DNA beta]] — 0 篇
+- [[Ipomoea-orthotospovirus-1|Ipomoea orthotospovirus 1]] — 0 篇
+- [[Iranian-amalgavirus|Iranian amalgavirus]] — 0 篇
+- [[Iranian-citrus-ringspot-virus|Iranian citrus ringspot virus]] — 0 篇
+- [[Iranian-poppy-betaflexivirus|Iranian poppy betaflexivirus]] — 0 篇
+- [[Iris-germanica-capillovirus-1|Iris germanica capillovirus 1]] — 0 篇
+- [[Iris-polero-like-virus-1|Iris polero-like virus 1]] — 0 篇
+- [[Iris-potyvirus-C|Iris potyvirus C]] — 0 篇
+- [[Iris-potyvirus-Sep2005-NZL|Iris potyvirus Sep2005/NZL]] — 0 篇
+- [[Jamaica-yellow-mosaic-virus|Jamaica yellow mosaic virus]] — 0 篇
+- [[Japanese-apricot-associated-luteovirus|Japanese apricot associated luteovirus]] — 0 篇
+- [[Japanese-plum-yew-deltapartitivirus|Japanese plum-yew deltapartitivirus]] — 0 篇
+- [[Jasmine-virus-A-associated-satellite-virus|Jasmine virus A associated satellite virus]] — 0 篇
+- [[Jasmine-virus-A-1|Jasmine virus A-1]] — 0 篇
+- [[Jasmine-virus-A-2|Jasmine virus A-2]] — 0 篇
+- [[Jasmine-yellow-mosaic-potyvirus-Jasminum-sambac|Jasmine yellow mosaic potyvirus-[Jasminum sambac]]] — 0 篇
+- [[Jasminum-sambac-leaf-curl-Lakshmangarh-virus|Jasminum sambac leaf curl Lakshmangarh virus]] — 0 篇
+- [[Jatropha-gossypifolia-begomovirus|Jatropha gossypifolia begomovirus]] — 0 篇
+- [[Jatropha-leaf-crumple-India-virus-J-curcas-Jodhpur|Jatropha leaf crumple India virus [J. curcas: Jodhpur]]] — 0 篇
+- [[Jatropha-leaf-crumple-virus|Jatropha leaf crumple virus]] — 0 篇
+- [[Jatropha-mosaic-India-virus-Chilli-pepper|Jatropha mosaic India virus-Chilli pepper]] — 0 篇
+- [[Jatropha-podagrica-virus-1|Jatropha podagrica virus 1]] — 0 篇
+- [[Joa-yellow-blotch-virus|Joa yellow blotch virus]] — 0 篇
+- [[Johnsongrass-umbra-like-virus-1|Johnsongrass umbra-like virus 1]] — 0 篇
+- [[Johnsongrass-virus|Johnsongrass virus]] — 0 篇
+- [[Jujube-closterovirus-1|Jujube closterovirus 1]] — 0 篇
+- [[Jujube-yellow-mottle-China-virus|Jujube yellow mottle China virus]] — 0 篇
+- [[Justicia-leaf-curl-virus|Justicia leaf curl virus]] — 0 篇
+- [[Jute-yellow-mosaic-virus|Jute yellow mosaic virus]] — 0 篇
+- [[Kadam-yellow-mosaic-betasatellite|Kadam yellow mosaic betasatellite]] — 0 篇
+- [[Karelinia-prunevirus-A|Karelinia prunevirus A]] — 0 篇
+- [[Kenaf-leaf-curl-virus|Kenaf leaf curl virus]] — 0 篇
+- [[Kenaf-leaf-curl-virus-India-Bahraich-2007|Kenaf leaf curl virus-[India:Bahraich:2007]]] — 0 篇
+- [[Kenaf-leaf-curl-virus-India-Bhangha-2007|Kenaf leaf curl virus-[India:Bhangha:2007]]] — 0 篇
+- [[Kenaf-leaf-curl-virus-India-Kaisarganj-2007|Kenaf leaf curl virus-[India:Kaisarganj:2007]]] — 0 篇
+- [[Kennedya-virus-Y|Kennedya virus Y]] — 0 篇
+- [[Koohrang-amalgavirus|Koohrang amalgavirus]] — 0 篇
+- [[Krauss-spikemoss-associated-endorna-like-virus|Krauss' spikemoss associated endorna-like virus]] — 0 篇
+- [[Kudzu-mosaic-Thailand-virus|Kudzu mosaic Thailand virus]] — 0 篇
+- [[Kummerowia-striata-CRESS-virus|Kummerowia striata CRESS virus]] — 0 篇
+- [[Kummerowia-striata-geminiviridae|Kummerowia striata geminiviridae]] — 0 篇
+- [[Kummerowia-striata-partitivirus|Kummerowia striata partitivirus]] — 0 篇
+- [[Kummerowia-striata-tombusvirus|Kummerowia striata tombusvirus]] — 0 篇
+- [[Lactuca-sativa-CRESS-virus|Lactuca sativa CRESS virus]] — 0 篇
+- [[Lactuca-sativa-picorna-like-virus|Lactuca sativa picorna-like virus]] — 0 篇
+- [[Lagerstroemia-indica-cheravirus|Lagerstroemia indica cheravirus]] — 0 篇
+- [[Lake-cress-torradovirus|Lake cress torradovirus]] — 0 篇
+- [[Lantana-yellow-vein-alphasatellite|Lantana yellow vein alphasatellite]] — 0 篇
+- [[Lantana-yellow-vein-virus|Lantana yellow vein virus]] — 0 篇
+- [[Lavatera-tymovirus-1|Lavatera tymovirus 1]] — 0 篇
+- [[Lavender-cryptic-virus|Lavender cryptic virus]] — 0 篇
+- [[Lecanicillium-fungicola-partitivirus-1|Lecanicillium fungicola partitivirus 1]] — 0 篇
+- [[Leguminosae-associated-picorna-like-virus-1|Leguminosae-associated picorna-like virus 1]] — 0 篇
+- [[Lentil-stunt-virus|Lentil stunt virus]] — 0 篇
+- [[Leptochloa-chinensis-tombus-like-virus-1|Leptochloa chinensis tombus-like virus 1]] — 0 篇
+- [[Lespedeza-bicolor-fabavirus|Lespedeza bicolor fabavirus]] — 0 篇
+- [[Lettuce-dieback-associated-virus|Lettuce dieback associated virus]] — 0 篇
+- [[Lettuce-nepovirus|Lettuce nepovirus]] — 0 篇
+- [[Lettuce-ringspot-associated-virus|Lettuce ringspot associated virus]] — 0 篇
+- [[Leucadendron-cela-like-virus-1|Leucadendron cela-like virus 1]] — 0 篇
+- [[Leucas-zeylanica-yellow-vein-virus-satellite-DNA-beta|Leucas zeylanica yellow vein virus satellite DNA beta]] — 0 篇
+- [[Ligularia-sibirica-carlavirus|Ligularia sibirica carlavirus]] — 0 篇
+- [[Lilium-lancifolium-virus-1|Lilium lancifolium virus 1]] — 0 篇
+- [[Lilium-pumilum-virus-1|Lilium pumilum virus 1]] — 0 篇
+- [[Lindernia-rotundifolia-yellow-vein-alphasatellite|Lindernia rotundifolia yellow vein alphasatellite]] — 0 篇
+- [[Lindernia-rotundifolia-yellow-vein-virus|Lindernia rotundifolia yellow vein virus]] — 0 篇
+- [[Lingue-ampelovirus-1|Lingue ampelovirus 1]] — 0 篇
+- [[Linum-macraei-betaflexivirus|Linum macraei betaflexivirus]] — 0 篇
+- [[Liriodendron-tulipifera-tymovirus-1|Liriodendron tulipifera tymovirus 1]] — 0 篇
+- [[Litsea-rubescens-seco-like-virus|Litsea rubescens seco-like virus]] — 0 篇
+- [[Liverwort-associated-bunyavirus-1|Liverwort associated bunyavirus 1]] — 0 篇
+- [[Liverwort-associated-bunyavirus-2|Liverwort associated bunyavirus 2]] — 0 篇
+- [[Liverwort-associated-bunyavirus-3|Liverwort associated bunyavirus 3]] — 0 篇
+- [[Liverwort-associated-bunyavirus-4|Liverwort associated bunyavirus 4]] — 0 篇
+- [[Lobelia-virus-1|Lobelia virus 1]] — 0 篇
+- [[Logan-nepovirus|Logan nepovirus]] — 0 篇
+- [[Lolavirus-sp-maydis|Lolavirus sp. 'maydis']] — 0 篇
+- [[Lolium-perenne-alphaendornavirus|Lolium perenne alphaendornavirus]] — 0 篇
+- [[Lolium-perenne-amalgavirus-1|Lolium perenne amalgavirus 1]] — 0 篇
+- [[Lolium-perenne-associated-virus|Lolium perenne-associated virus]] — 0 篇
+- [[Lomandra-cryptic-virus-1|Lomandra cryptic virus 1]] — 0 篇
+- [[Lophophytum-mirabile-torradovirus|Lophophytum mirabile torradovirus]] — 0 篇
+- [[Loquat-blunervirus-1|Loquat blunervirus 1]] — 0 篇
+- [[Loquat-jingmen-related-virus-1|Loquat jingmen-related virus 1]] — 0 篇
+- [[Lotus-badnavirus-1|Lotus badnavirus 1]] — 0 篇
+- [[Lotus-badnavirus-2|Lotus badnavirus 2]] — 0 篇
+- [[Lotus-badnavirus-3|Lotus badnavirus 3]] — 0 篇
+- [[Lotus-corniculatus-virus-1|Lotus corniculatus virus 1]] — 0 篇
+- [[Lotus-latent-virus|Lotus latent virus]] — 0 篇
+- [[Lucerne-transient-streak-virus-satellite-RNA|Lucerne transient streak virus satellite RNA]] — 0 篇
+- [[Ludwigia-leaf-curl-distortion-betasatellite|Ludwigia leaf curl distortion betasatellite]] — 0 篇
+- [[Ludwigia-leaf-distortion-betasatellite-India-Amadalavalasa-Hibiscus-2007|Ludwigia leaf distortion betasatellite [India:Amadalavalasa:Hibiscus:2007]]] — 0 篇
+- [[Ludwigia-leaf-distortion-betasatellite-India-Ludhiana-Okra-2014|Ludwigia leaf distortion betasatellite [India:Ludhiana:Okra:2014]]] — 0 篇
+- [[Luffa-aegyptiaca-potyvirus|Luffa aegyptiaca potyvirus]] — 0 篇
+- [[Luffa-begomovirus-betasatellite|Luffa begomovirus betasatellite]] — 0 篇
+- [[Luffa-cylindrica-yellow-mosaic-Bhatinda-virus|Luffa cylindrica yellow mosaic Bhatinda virus]] — 0 篇
+- [[Luffa-puckering-and-leaf-distortion-associated-betasatellite-India-Gurdaspur-Okra-2013|Luffa puckering and leaf distortion-associated betasatellite [India:Gurdaspur:Okra:2013]]] — 0 篇
+- [[Luffa-yellow-vein-mosaic-betasatellite|Luffa yellow vein mosaic betasatellite]] — 0 篇
+- [[Luteovirus-sp-aucubae|Luteovirus sp. 'aucubae']] — 0 篇
+- [[Luteovirus-sp-hostae|Luteovirus sp. 'hostae']] — 0 篇
+- [[Lycopersicon-esculentum-nepovirus|Lycopersicon esculentum nepovirus]] — 0 篇
+- [[Lycopersicon-esculentum-picorna-like-virus|Lycopersicon esculentum picorna-like virus]] — 0 篇
+- [[Lygodium-japonicum-potyvirus|Lygodium japonicum potyvirus]] — 0 篇
+- [[Ma-phenui-like-virus|Ma phenui-like virus]] — 0 篇
+- [[Macadamia-ringspot-associated-virus|Macadamia ringspot-associated virus]] — 0 篇
+- [[Macluravirus-YMCTCRI-01|Macluravirus YMCTCRI-01]] — 0 篇
+- [[Macluravirus-YMCTCRI-02|Macluravirus YMCTCRI-02]] — 0 篇
+- [[Macluravirus-YMCTCRI-03|Macluravirus YMCTCRI-03]] — 0 篇
+- [[Macluravirus-sp-kaempferia|Macluravirus sp. 'kaempferia']] — 0 篇
+- [[Macouria-phasma-like-virus|Macouria phasma-like virus]] — 0 篇
+- [[Macroptilium-mottle-virus|Macroptilium mottle virus]] — 0 篇
+- [[Magellanic-bog-moss-seco-like-virus|Magellanic bog-moss seco-like virus]] — 0 篇
+- [[Magnolia-carlavirus|Magnolia carlavirus]] — 0 篇
+- [[Maihueniopsis-conoidea-virus-1|Maihueniopsis conoidea virus 1]] — 0 篇
+- [[Maihueniopsis-conoidea-virus-2|Maihueniopsis conoidea virus 2]] — 0 篇
+- [[Maize-associated-ampelovirus|Maize associated ampelovirus]] — 0 篇
+- [[Maize-associated-clostervirus|Maize associated clostervirus]] — 0 篇
+- [[Maize-associated-foveavirus|Maize associated foveavirus]] — 0 篇
+- [[Maize-associated-partiti-like-virus|Maize associated partiti-like virus]] — 0 篇
+- [[Maize-associated-rhabdovirus|Maize associated rhabdovirus]] — 0 篇
+- [[Maize-bymovirus-A|Maize bymovirus A]] — 0 篇
+- [[Maize-pteridovirus|Maize pteridovirus]] — 0 篇
+- [[Maize-pteridovirus-1|Maize pteridovirus 1]] — 0 篇
+- [[Maize-umbra-like-virus-1|Maize umbra-like virus 1]] — 0 篇
+- [[Maize-associated-picornavirus|Maize-associated picornavirus]] — 0 篇
+- [[Maize-associated-totivirus-2|Maize-associated totivirus 2]] — 0 篇
+- [[Maize-associated-totivirus-3|Maize-associated totivirus 3]] — 0 篇
+- [[Maize-associated-trichovirus-1|Maize-associated trichovirus 1]] — 0 篇
+- [[Maize-associated-trichovirus-2|Maize-associated trichovirus 2]] — 0 篇
+- [[Maize-associated-umbra-like-virus|Maize-associated umbra-like virus]] — 0 篇
+- [[Malachra-alceifolia-begomovirus-Trinidad|Malachra alceifolia begomovirus - Trinidad]] — 0 篇
+- [[Malachra-yellow-vein-mosaic-virus-India|Malachra yellow vein mosaic virus - India]] — 0 篇
+- [[Malachra-yellow-vein-mosaic-virus-associated-satellite-DNA-beta|Malachra yellow vein mosaic virus-associated satellite DNA beta]] — 0 篇
+- [[Malva-chlorosis-virus|Malva chlorosis virus]] — 0 篇
+- [[Malva-potyvirus|Malva potyvirus]] — 0 篇
+- [[Malvastrum-coromandelianum-yellow-vein-virus|Malvastrum coromandelianum yellow vein virus]] — 0 篇
+- [[Malvastrum-yellow-mosaic-virus-satellite-DNA-beta|Malvastrum yellow mosaic virus satellite DNA beta]] — 0 篇
+- [[Malvastrum-yellow-vein-Changa-Manga-virus|Malvastrum yellow vein Changa Manga virus]] — 0 篇
+- [[Malvastrum-yellow-vein-Chitwan-betasatellite|Malvastrum yellow vein Chitwan betasatellite]] — 0 篇
+- [[Manihot-esculenta-associated-ampelovirus-1|Manihot esculenta associated ampelovirus 1]] — 0 篇
+- [[Manihot-esculenta-associated-ampelovirus-2|Manihot esculenta associated ampelovirus 2]] — 0 篇
+- [[Many-flowered-stoneseed-fabavirus|Many-flowered stoneseed fabavirus]] — 0 篇
+- [[Marafivirus-sp-argyi|Marafivirus sp. 'argyi']] — 0 篇
+- [[Marigold-leaf-curl-betasatellite|Marigold leaf curl betasatellite]] — 0 篇
+- [[Marigold-leaf-curl-virus|Marigold leaf curl virus]] — 0 篇
+- [[Mastic-virus-Y|Mastic virus Y]] — 0 篇
+- [[Mastrevirus-croci|Mastrevirus croci]] — 0 篇
+- [[Mastrevirus-sp|Mastrevirus sp.]] — 0 篇
+- [[Medicago-sativa-trirhavirus-1|Medicago sativa trirhavirus 1]] — 0 篇
+- [[Melampyrum-roseum-amalgavirus-1|Melampyrum roseum amalgavirus 1]] — 0 篇
+- [[Melampyrum-roseum-virus-2|Melampyrum roseum virus 2]] — 0 篇
+- [[Melia-leaf-curl-virus|Melia leaf curl virus]] — 0 篇
+- [[Melilotus-officinalis-amalgavirus-1|Melilotus officinalis amalgavirus 1]] — 0 篇
+- [[Melissa-mosaic-virus|Melissa mosaic virus]] — 0 篇
+- [[Melon-leaf-curl-virus|Melon leaf curl virus]] — 0 篇
+- [[Melon-partitivirus|Melon partitivirus]] — 0 篇
+- [[Mentha-virus-India-BKB-2008|Mentha virus India BKB-2008]] — 0 篇
+- [[Mercurialis-partitivirus-1|Mercurialis partitivirus 1]] — 0 篇
+- [[Mercurialis-secovirus-1|Mercurialis secovirus 1]] — 0 篇
+- [[Merremia-aegyptia-begomovirus-Trinidad|Merremia aegyptia begomovirus - Trinidad]] — 0 篇
+- [[Mertensia-leaf-curl-virus|Mertensia leaf curl virus]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Barackpore2-2006|Mesta yellow vein mosaic virus - [India:Barackpore2:2006]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-Barrackpore2-eastern-India|Mesta yellow vein mosaic virus [Barrackpore2:eastern India]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Amadalavalasa-2008|Mesta yellow vein mosaic virus [India:Amadalavalasa:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Srikakulam-2008|Mesta yellow vein mosaic virus [India:Srikakulam:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Vizianagaram-2008|Mesta yellow vein mosaic virus [India:Vizianagaram:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Balurghat-2008|Mesta yellow vein mosaic virus-[India:Balurghat:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Barrackpore-Leaf-Curl-2007|Mesta yellow vein mosaic virus-[India:Barrackpore:Leaf Curl:2007]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Bongaon-2008|Mesta yellow vein mosaic virus-[India:Bongaon:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Bongaon-leaf-curl-2007|Mesta yellow vein mosaic virus-[India:Bongaon:leaf curl:2007]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Coochbehar-2008|Mesta yellow vein mosaic virus-[India:Coochbehar:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Haringhata-2008|Mesta yellow vein mosaic virus-[India:Haringhata:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Haringhata-Leaf-Curl-2007|Mesta yellow vein mosaic virus-[India:Haringhata:Leaf Curl:2007]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-India-Raigunj-2008|Mesta yellow vein mosaic virus-[India:Raigunj:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-virus-associated-DNA-beta|Mesta yellow vein mosaic virus-associated DNA beta]] — 0 篇
+- [[Mexico-trichovirus|Mexico trichovirus]] — 0 篇
+- [[Milk-vetch-chlorotic-dwarf-virus-alphasatellite-3|Milk vetch chlorotic dwarf virus alphasatellite 3]] — 0 篇
+- [[Milk-vetch-dwarf-C2-alphasatellite|Milk vetch dwarf C2 alphasatellite]] — 0 篇
+- [[Millet-vein-swelling-mosaic-virus|Millet vein swelling mosaic virus]] — 0 篇
+- [[Millingtonia-hortensis-yellow-vein-mosaic-Lakshmangarh-virus|Millingtonia hortensis yellow vein mosaic Lakshmangarh virus]] — 0 篇
+- [[Millingtonia-mosiac-virus|Millingtonia mosiac virus]] — 0 篇
+- [[Mimosa-yellow-leaf-curl-virus-satellite-DNA-beta|Mimosa yellow leaf curl virus satellite DNA beta]] — 0 篇
+- [[Mimosa-yellow-leaf-curl-virus-associated-DNA-1|Mimosa yellow leaf curl virus-associated DNA 1]] — 0 篇
+- [[Mimosa-yellow-vein-virus|Mimosa yellow vein virus]] — 0 篇
+- [[Mirabilis-begomovirus|Mirabilis begomovirus]] — 0 篇
+- [[Mirabilis-leaf-curl-India-virus|Mirabilis leaf curl India virus]] — 0 篇
+- [[Mirabilis-leaf-curl-India-virus-associated-betasatellite|Mirabilis leaf curl India virus associated betasatellite]] — 0 篇
+- [[Miraophiovirus-freesiae|Miraophiovirus freesiae]] — 0 篇
+- [[Miraophiovirus-mirafioriense|Miraophiovirus mirafioriense]] — 0 篇
+- [[Miraophiovirus-ranunculi|Miraophiovirus ranunculi]] — 0 篇
+- [[Mirobolan-latent-ringspot-virus|Mirobolan latent ringspot virus]] — 0 篇
+- [[Miscanthus-cryptic-virus|Miscanthus cryptic virus]] — 0 篇
+- [[Miscanthus-necrotic-spot-virus|Miscanthus necrotic spot virus]] — 0 篇
+- [[Morus-alba-cryptic-virus|Morus alba cryptic virus]] — 0 篇
+- [[Morus-alba-cryptic-virus-1|Morus alba cryptic virus 1]] — 0 篇
+- [[Morus-alba-cryptic-virus-2|Morus alba cryptic virus 2]] — 0 篇
+- [[Mosylaqua-virus-11|Mosylaqua virus 11]] — 0 篇
+- [[Mosylaqua-virus-5|Mosylaqua virus 5]] — 0 篇
+- [[Mulberry-endornavirus-1|Mulberry endornavirus 1]] — 0 篇
+- [[Mulberry-mosaic-virus|Mulberry mosaic virus]] — 0 篇
+- [[Mulberry-small-circular-viroid-like-RNA-1|Mulberry small circular viroid-like RNA 1]] — 0 篇
+- [[Mulberry-small-circular-viroid-like-RNA-2|Mulberry small circular viroid-like RNA 2]] — 0 篇
+- [[Mulberry-small-circular-viroid-like-RNA-3|Mulberry small circular viroid-like RNA 3]] — 0 篇
+- [[Mullein-potyvirus|Mullein potyvirus]] — 0 篇
+- [[Mume-associated-luteovirus|Mume associated luteovirus]] — 0 篇
+- [[Murraya-koenigii-potyvirus|Murraya koenigii potyvirus]] — 0 篇
+- [[Musa-acuminata-endogenous-badnavirus|Musa acuminata endogenous badnavirus]] — 0 篇
+- [[Musa-balbisiana-endogenous-badnavirus|Musa balbisiana endogenous badnavirus]] — 0 篇
+- [[Musa-nepovirus|Musa nepovirus]] — 0 篇
+- [[Musa-polerovirus|Musa polerovirus]] — 0 篇
+- [[Myosoton-aquaticum-amalgavirus-1|Myosoton aquaticum amalgavirus 1]] — 0 篇
+- [[Myosoton-aquaticum-amalgavirus-2|Myosoton aquaticum amalgavirus 2]] — 0 篇
+- [[Myosoton-aquaticum-amalgavirus-3|Myosoton aquaticum amalgavirus 3]] — 0 篇
+- [[Myrica-crinkle-associated-virus|Myrica crinkle-associated virus]] — 0 篇
+- [[Myrica-rubra-tombus-like-virus|Myrica rubra tombus-like virus]] — 0 篇
+- [[Nandina-citrivirus|Nandina citrivirus]] — 0 篇
+- [[Narcissus-potyvirus|Narcissus potyvirus]] — 0 篇
+- [[Narcissus-white-stripe-associated-virus|Narcissus white stripe-associated virus]] — 0 篇
+- [[Narnaviridae-sp|Narnaviridae sp.]] — 0 篇
+- [[Nasturtium-officinale-macula-like-virus-1|Nasturtium officinale macula-like virus 1]] — 0 篇
+- [[Nepovirus-tiliae-1|Nepovirus tiliae 1]] — 0 篇
+- [[Nerine-potyvirus-IVT80054|Nerine potyvirus IVT80054]] — 0 篇
+- [[Nettle-idaeovirus|Nettle idaeovirus]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-177H3|New World begomovirus associated satellite DNA isolate 177H3]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-177N2|New World begomovirus associated satellite DNA isolate 177N2]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-177N4|New World begomovirus associated satellite DNA isolate 177N4]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-177N7|New World begomovirus associated satellite DNA isolate 177N7]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-228H3|New World begomovirus associated satellite DNA isolate 228H3]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-228H5|New World begomovirus associated satellite DNA isolate 228H5]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-228H6|New World begomovirus associated satellite DNA isolate 228H6]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-228H6B|New World begomovirus associated satellite DNA isolate 228H6B]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-404N2|New World begomovirus associated satellite DNA isolate 404N2]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-404N3|New World begomovirus associated satellite DNA isolate 404N3]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-412N2|New World begomovirus associated satellite DNA isolate 412N2]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-412N3|New World begomovirus associated satellite DNA isolate 412N3]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-413N1|New World begomovirus associated satellite DNA isolate 413N1]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-413N2|New World begomovirus associated satellite DNA isolate 413N2]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-413N3|New World begomovirus associated satellite DNA isolate 413N3]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-413N5|New World begomovirus associated satellite DNA isolate 413N5]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-414N1|New World begomovirus associated satellite DNA isolate 414N1]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-414N2|New World begomovirus associated satellite DNA isolate 414N2]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-414N3|New World begomovirus associated satellite DNA isolate 414N3]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-424N1|New World begomovirus associated satellite DNA isolate 424N1]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-424N2|New World begomovirus associated satellite DNA isolate 424N2]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-424N3|New World begomovirus associated satellite DNA isolate 424N3]] — 0 篇
+- [[Nitraria-roborowskii-nepovirus|Nitraria roborowskii nepovirus]] — 0 篇
+- [[Noble-dendrobium-polerovirus|Noble dendrobium polerovirus]] — 0 篇
+- [[Noni-virus-1|Noni virus 1]] — 0 篇
+- [[North-American-maize-associated-mastrevirus|North American maize-associated mastrevirus]] — 0 篇
+- [[Northern-California-potexvirus-1|Northern California potexvirus 1]] — 0 篇
+- [[Nucleorhabdovirus-SR-Kadapa|Nucleorhabdovirus SR/Kadapa]] — 0 篇
+- [[Nucleorhabdovirus-SR-Kurnool|Nucleorhabdovirus SR/Kurnool]] — 0 篇
+- [[Nucleorhabdovirus-SR-Tirupati|Nucleorhabdovirus SR/Tirupati]] — 0 篇
+- [[Nymphoides-mastrevirus-A|Nymphoides mastrevirus A]] — 0 篇
+- [[Oak-betaflexivirus-1|Oak betaflexivirus 1]] — 0 篇
+- [[Oak-blunervirus-1|Oak blunervirus 1]] — 0 篇
+- [[Ocimum-basilicum-potyvirus|Ocimum basilicum potyvirus]] — 0 篇
+- [[Ocimum-leaf-curl-virus|Ocimum leaf curl virus]] — 0 篇
+- [[Ocimum-potyvirus|Ocimum potyvirus]] — 0 篇
+- [[Okra-curl-leaf-virus|Okra curl leaf virus]] — 0 篇
+- [[Okra-enation-leaf-curl-betasatellite|Okra enation leaf curl betasatellite]] — 0 篇
+- [[Okra-enation-leaf-curl-betasatellite-India-Sonipat-EL10-2006|Okra enation leaf curl betasatellite [India:Sonipat:EL10:2006]]] — 0 篇
+- [[Okra-enation-leaf-curl-virus-India-Munthal-EL32-2006|Okra enation leaf curl virus [India:Munthal EL32:2006]]] — 0 篇
+- [[Okra-enation-leaf-curl-virus-India-Munthal-EL38-2006|Okra enation leaf curl virus [India:Munthal EL38:2006]]] — 0 篇
+- [[Okra-enation-leaf-curl-virus-India-Munthal-EL39-2006|Okra enation leaf curl virus [India:Munthal EL39:2006]]] — 0 篇
+- [[Okra-enation-leaf-curl-virus-India-Munthal-EL41-2006|Okra enation leaf curl virus [India:Munthal EL41:2006]]] — 0 篇
+- [[Okra-enation-leaf-curl-virus-India-Sonipat-EL10-2006|Okra enation leaf curl virus [India:Sonipat EL10:2006]]] — 0 篇
+- [[Okra-enation-leaf-curl-virus-India-Sonipat-EL14-2006|Okra enation leaf curl virus [India:Sonipat EL14:2006]]] — 0 篇
+- [[Okra-leaf-curl-India-virus|Okra leaf curl India virus]] — 0 篇
+- [[Okra-leaf-curl-India-virus-India-Sonipat-EL14A-2006|Okra leaf curl India virus [India:Sonipat EL14A:2006]]] — 0 篇
+- [[Okra-leaf-curl-Lahore-alphasatellite|Okra leaf curl Lahore alphasatellite]] — 0 篇
+- [[Okra-leaf-curl-Mali-alphasatellite-Cameroon-CM-Lys1d2-09|Okra leaf curl Mali alphasatellite-Cameroon [CM:Lys1d2:09]]] — 0 篇
+- [[Okra-leaf-curl-Mali-alphasatellite-Cameroon-CM-Lys1d3-09|Okra leaf curl Mali alphasatellite-Cameroon [CM:Lys1d3:09]]] — 0 篇
+- [[Okra-leaf-curl-Mali-alphasatellite-Cameroon-CM-Njo5d2-09|Okra leaf curl Mali alphasatellite-Cameroon [CM:Njo5d2:09]]] — 0 篇
+- [[Okra-leaf-curl-Mali-virus-satellite-DNA-beta|Okra leaf curl Mali virus satellite DNA beta]] — 0 篇
+- [[Okra-leaf-curl-virus-India-Mau-2012|Okra leaf curl virus-[India:Mau:2012]]] — 0 篇
+- [[Okra-leaf-curl-virus-Mali|Okra leaf curl virus-[Mali]]] — 0 篇
+- [[Okra-mild-mottle-virus|Okra mild mottle virus]] — 0 篇
+- [[Okra-mottle-virus-Brazil-okra|Okra mottle virus - [Brazil:okra]]] — 0 篇
+- [[Okra-vein-thickening-alphasatellite|Okra vein thickening alphasatellite]] — 0 篇
+- [[Okra-vein-thickening-virus|Okra vein thickening virus]] — 0 篇
+- [[Okra-virus-alphasatellite-India-Haryana-2007|Okra virus alphasatellite [India:Haryana:2007]]] — 0 篇
+- [[Okra-yellow-crinkle-virus-Cameroon|Okra yellow crinkle virus-[Cameroon]]] — 0 篇
+- [[Okra-yellow-crinkle-virus-Mali|Okra yellow crinkle virus-[Mali]]] — 0 篇
+- [[Okra-yellow-mosaic-Mexico-virus-Abutilon-isolate|Okra yellow mosaic Mexico virus - [Abutilon isolate]]] — 0 篇
+- [[Okra-yellow-mosaic-Mexico-virus-Anoda-isolate|Okra yellow mosaic Mexico virus - [Anoda isolate]]] — 0 篇
+- [[Okra-yellow-mosaic-Mexico-virus-Corchorus-isolate|Okra yellow mosaic Mexico virus - [Corchorus isolate]]] — 0 篇
+- [[Okra-yellow-mosaic-Mexico-virus-Herissantia-Colima-1|Okra yellow mosaic Mexico virus - [Herissantia:Colima 1]]] — 0 篇
+- [[Okra-yellow-mosaic-Mexico-virus-Sida-Colima-2|Okra yellow mosaic Mexico virus - [Sida:Colima 2]]] — 0 篇
+- [[Okra-yellow-mosaic-Mexico-virus-Sida|Okra yellow mosaic Mexico virus - [Sida]]] — 0 篇
+- [[Okra-yellow-mottle-virus|Okra yellow mottle virus]] — 0 篇
+- [[Okra-yellow-vein-disease-associated-sequence|Okra yellow vein disease associated sequence]] — 0 篇
+- [[Okra-yellow-vein-mosaic-virus-satellite-DNA-beta|Okra yellow vein mosaic virus satellite DNA beta]] — 0 篇
+- [[Olive-virus-M|Olive virus M]] — 0 篇
+- [[Olive-virus-O|Olive virus O]] — 0 篇
+- [[Olive-virus-P|Olive virus P]] — 0 篇
+- [[Olive-virus-S|Olive virus S]] — 0 篇
+- [[Olive-virus-V|Olive virus V]] — 0 篇
+- [[Omphalodes-virus-Y|Omphalodes virus Y]] — 0 篇
+- [[Ophiostoma-quercus-partitivirus|Ophiostoma quercus partitivirus]] — 0 篇
+- [[Ophrys-amalgavirus-1|Ophrys amalgavirus 1]] — 0 篇
+- [[Ophrys-fusca-amalgavirus-1|Ophrys fusca amalgavirus 1]] — 0 篇
+- [[Opisthopappus-taihangensis-torradovirus|Opisthopappus taihangensis torradovirus]] — 0 篇
+- [[Opium-poppy-mosaic-associated-virus|Opium poppy mosaic associated virus]] — 0 篇
+- [[Opuntia-umbra-like-virus|Opuntia umbra-like virus]] — 0 篇
+- [[Opuntia-virus-2-DBG-56|Opuntia virus 2-DBG_56]] — 0 篇
+- [[Opuntia-virus-H|Opuntia virus H]] — 0 篇
+- [[Oreocharis-auricula-virus-1|Oreocharis auricula virus 1]] — 0 篇
+- [[Oreocharis-henryana-potexvirus-1|Oreocharis henryana potexvirus 1]] — 0 篇
+- [[Oreocharis-obliquifolia-virus-1|Oreocharis obliquifolia virus 1]] — 0 篇
+- [[Oreocharis-parviflora-virus-1|Oreocharis parviflora virus 1]] — 0 篇
+- [[Oreocharis-rosthornii-virus-1|Oreocharis rosthornii virus 1]] — 0 篇
+- [[Oreocharis-tubicella-virus-1|Oreocharis tubicella virus 1]] — 0 篇
+- [[Oriental-arborvitae-enamovirus|Oriental arborvitae enamovirus]] — 0 篇
+- [[Ornamental-onion-stripe-mosaic-virus|Ornamental onion stripe mosaic virus]] — 0 篇
+- [[Ornithogalum-cuspidatum-mosaic-virus|Ornithogalum cuspidatum mosaic virus]] — 0 篇
+- [[Ornithogalum-mosaic-virus-1|Ornithogalum mosaic virus 1]] — 0 篇
+- [[Ornithogalum-mosaic-virus-2|Ornithogalum mosaic virus 2]] — 0 篇
+- [[Ornithogalum-virus-4|Ornithogalum virus 4]] — 0 篇
+- [[Ornithogalum-virus-6|Ornithogalum virus 6]] — 0 篇
+- [[Orthotospovirus-sp|Orthotospovirus sp.]] — 0 篇
+- [[Oxera-neriifolia-tymo-like-virus|Oxera neriifolia tymo-like virus]] — 0 篇
+- [[Pachycereus-pringlei-virus-1|Pachycereus pringlei virus 1]] — 0 篇
+- [[Pacific-island-silvergrassseco-like-virus|Pacific island silvergrassseco-like virus]] — 0 篇
+- [[Paederia-scandens-betanucleorhabdovirus|Paederia scandens betanucleorhabdovirus]] — 0 篇
+- [[Paederia-scandens-chlorosis-yellow-umbravirus|Paederia scandens chlorosis yellow umbravirus]] — 0 篇
+- [[Paeonia-citrivirus-A|Paeonia citrivirus A]] — 0 篇
+- [[Paeonia-nepovirus-A|Paeonia nepovirus A]] — 0 篇
+- [[Pagoda-dogwood-waikavirus|Pagoda dogwood waikavirus]] — 0 篇
+- [[Panax-cryptic-virus-1|Panax cryptic virus 1]] — 0 篇
+- [[Panax-cryptic-virus-2|Panax cryptic virus 2]] — 0 篇
+- [[Panax-cryptic-virus-3|Panax cryptic virus 3]] — 0 篇
+- [[Panicum-ecklonii-associated-virus|Panicum ecklonii-associated virus]] — 0 篇
+- [[Panicum-streak-virus-C|Panicum streak virus C]] — 0 篇
+- [[Panicum-streak-virus-J|Panicum streak virus J]] — 0 篇
+- [[Panicum-virgatum-virus-1|Panicum virgatum virus 1]] — 0 篇
+- [[Papaver-atlanticum-amalgavirus-1|Papaver atlanticum amalgavirus 1]] — 0 篇
+- [[Papaver-bracteatum-amalgavirus-1|Papaver bracteatum amalgavirus 1]] — 0 篇
+- [[Papaver-pavoninum-amalgavirus-1|Papaver pavoninum amalgavirus 1]] — 0 篇
+- [[Papaver-somniferum-potyvirus|Papaver somniferum potyvirus]] — 0 篇
+- [[Papaya-begomovirus-1|Papaya begomovirus 1]] — 0 篇
+- [[Papaya-begomovirus-2|Papaya begomovirus 2]] — 0 篇
+- [[Papaya-leaf-crumple-deltasatellite|Papaya leaf crumple deltasatellite]] — 0 篇
+- [[Papaya-leaf-curl-Bagalkote-virus|Papaya leaf curl Bagalkote virus]] — 0 篇
+- [[Papaya-leaf-curl-Faisalabad-virus|Papaya leaf curl Faisalabad virus]] — 0 篇
+- [[Papaya-leaf-curl-Faridabad-betasatellite|Papaya leaf curl Faridabad betasatellite]] — 0 篇
+- [[Papaya-leaf-curl-Haveri-virus|Papaya leaf curl Haveri virus]] — 0 篇
+- [[Papaya-leaf-curl-Karnataka-virus|Papaya leaf curl Karnataka virus]] — 0 篇
+- [[Papaya-leaf-curl-Maharashtra-betasatellite|Papaya leaf curl Maharashtra betasatellite]] — 0 篇
+- [[Papaya-leaf-curl-Vikaspuri-alphasatellite|Papaya leaf curl Vikaspuri alphasatellite]] — 0 篇
+- [[Papaya-leaf-curl-Vikaspuri-virus|Papaya leaf curl Vikaspuri virus]] — 0 篇
+- [[Papaya-leaf-curl-distortion-deltasatellite-1|Papaya leaf curl distortion deltasatellite 1]] — 0 篇
+- [[Papaya-mottle-leaf-curl-virus|Papaya mottle leaf curl virus]] — 0 篇
+- [[Papaya-umbra-virus|Papaya umbra virus]] — 0 篇
+- [[Paper-mulberry-blunervirus-1|Paper mulberry blunervirus 1]] — 0 篇
+- [[Paper-mulberry-crinivirus-1|Paper mulberry crinivirus 1]] — 0 篇
+- [[Paris-Deltapartitivirus-1|Paris Deltapartitivirus 1]] — 0 篇
+- [[Paris-capillovirus-1|Paris capillovirus 1]] — 0 篇
+- [[Paris-mosaic-virus-1|Paris mosaic virus 1]] — 0 篇
+- [[Paris-polyphylla-amalgavirus-1|Paris polyphylla amalgavirus 1]] — 0 篇
+- [[Paris-vietnamensis-mottle-virus|Paris vietnamensis mottle virus]] — 0 篇
+- [[Parsley-alphacytorhabdovirus-1|Parsley alphacytorhabdovirus 1]] — 0 篇
+- [[Parsley-mottle-mimic-virus|Parsley mottle mimic virus]] — 0 篇
+- [[Parsley-mottle-virus|Parsley mottle virus]] — 0 篇
+- [[Parsley-severe-stunt-alphasatellite-1|Parsley severe stunt alphasatellite 1]] — 0 篇
+- [[Parsley-severe-stunt-alphasatellite-2-1|Parsley severe stunt alphasatellite 2.1]] — 0 篇
+- [[Parsley-severe-stunt-alphasatellite-2-2|Parsley severe stunt alphasatellite 2.2]] — 0 篇
+- [[Parsley-umbravirus-1|Parsley umbravirus 1]] — 0 篇
+- [[Parsley-virus-5|Parsley virus 5]] — 0 篇
+- [[Parthenium-leaf-curl-alphasatellite|Parthenium leaf curl alphasatellite]] — 0 篇
+- [[Passiflora-tymovirus-1|Passiflora tymovirus 1]] — 0 篇
+- [[Passiflora-virus-PPST-61486|Passiflora virus PPST 61486]] — 0 篇
+- [[Passion-fruit-leaf-curl-virus|Passion fruit leaf curl virus]] — 0 篇
+- [[Passion-fruit-yellow-mottle-virus|Passion fruit yellow mottle virus]] — 0 篇
+- [[Pea-associated-emaravirus|Pea associated emaravirus]] — 0 篇
+- [[Pea-necrotic-yellow-dwarf-alphasatellite-4|Pea necrotic yellow dwarf alphasatellite 4]] — 0 篇
+- [[Pea-necrotic-yellow-dwarf-alphasatellite-5|Pea necrotic yellow dwarf alphasatellite 5]] — 0 篇
+- [[Pea-necrotic-yellow-dwarf-alphasatellite-6|Pea necrotic yellow dwarf alphasatellite 6]] — 0 篇
+- [[Pea-necrotic-yellow-dwarf-alphasatellite-7|Pea necrotic yellow dwarf alphasatellite 7]] — 0 篇
+- [[Pea-necrotic-yellow-dwarf-satellite-DNA-X|Pea necrotic yellow dwarf satellite DNA-X]] — 0 篇
+- [[Pearl-millet-nepovirus|Pearl millet nepovirus]] — 0 篇
+- [[Pecan-associated-jivivirus-1|Pecan associated jivivirus 1]] — 0 篇
+- [[Pecan-associated-jivivirus-2|Pecan associated jivivirus 2]] — 0 篇
+- [[Pedilanthus-leaf-curl-deltasatellite|Pedilanthus leaf curl deltasatellite]] — 0 篇
+- [[Pelargonium-radula-virus-1|Pelargonium radula virus 1]] — 0 篇
+- [[Pepper-golden-mosaic-virus-associated-DNA-beta|Pepper golden mosaic virus associated DNA beta]] — 0 篇
+- [[Pepper-leaf-curl-Bangladesh-virus-India-India-Ghazipur-2007|Pepper leaf curl Bangladesh virus-India [India/Ghazipur/2007]]] — 0 篇
+- [[Pepper-leaf-curl-Bangladesh-virus-India-India-Jabalpur-2008|Pepper leaf curl Bangladesh virus-India [India/Jabalpur/2008]]] — 0 篇
+- [[Pepper-leaf-curl-Bangladesh-virus-India-India-Mograhat-2007|Pepper leaf curl Bangladesh virus-India [India/Mograhat/2007]]] — 0 篇
+- [[Pepper-leaf-curl-Varanasi-virus|Pepper leaf curl Varanasi virus]] — 0 篇
+- [[Pepper-leaf-curl-Yunnan-virus-satellite-DNA-beta|Pepper leaf curl Yunnan virus satellite DNA beta]] — 0 篇
+- [[Pepper-leaf-curl-virus-satellite-DNA-beta|Pepper leaf curl virus satellite DNA beta]] — 0 篇
+- [[Pepper-rugose-mosaic-virus|Pepper rugose mosaic virus]] — 0 篇
+- [[Pepper-severe-mottle-virus|Pepper severe mottle virus]] — 0 篇
+- [[Pepper-vein-yellows-virus-10|Pepper vein yellows virus 10]] — 0 篇
+- [[Pepper-vein-yellows-virus-associated-RNA2|Pepper vein yellows virus-associated RNA2]] — 0 篇
+- [[Pepper-yellow-dwarf-virus-Mexico|Pepper yellow dwarf virus - Mexico]] — 0 篇
+- [[Pepper-yellow-leaf-curl-Malaysia-virus|Pepper yellow leaf curl Malaysia virus]] — 0 篇
+- [[Pepper-yellow-leaf-curl-betasatellite-KTP|Pepper yellow leaf curl betasatellite KTP]] — 0 篇
+- [[Pepper-yellow-leaf-curl-satellite-DNA-beta|Pepper yellow leaf curl satellite DNA beta]] — 0 篇
+- [[Pepper-associated-picorna-like-virus|Pepper-associated picorna-like virus]] — 0 篇
+- [[Persicaria-minor-virus-1|Persicaria minor virus 1]] — 0 篇
+- [[Persimmon-circular-DNA-virus|Persimmon circular DNA virus]] — 0 篇
+- [[Petunia-associated-mesonivirus|Petunia associated mesonivirus]] — 0 篇
+- [[Phalaenopsis-badnavirus-1|Phalaenopsis badnavirus 1]] — 0 篇
+- [[Phalaenopsis-equestris-Jingman-related-virus|Phalaenopsis equestris Jingman-related virus]] — 0 篇
+- [[Phalaenopsis-equestris-amalgavirus-2|Phalaenopsis equestris amalgavirus 2]] — 0 篇
+- [[Phaseolus-leptostachyus-alphaendornavirus|Phaseolus leptostachyus alphaendornavirus]] — 0 篇
+- [[Phaseolus-lunatus-alphaendornavirus|Phaseolus lunatus alphaendornavirus]] — 0 篇
+- [[Phaseolus-vulgaris-alphaendornavirus-3|Phaseolus vulgaris alphaendornavirus 3]] — 0 篇
+- [[Phasey-bean-mild-yellows-virus-2|Phasey bean mild yellows virus-2]] — 0 篇
+- [[Phenuiviridae-sp|Phenuiviridae sp.]] — 0 篇
+- [[Phlox-pilosa-virus-1|Phlox pilosa virus 1]] — 0 篇
+- [[Phomopsis-vexans-endornavirus-1|Phomopsis vexans endornavirus 1]] — 0 篇
+- [[Phyllanthus-potexvirus-1|Phyllanthus potexvirus 1]] — 0 篇
+- [[Physalis-chlorosis-virus|Physalis chlorosis virus]] — 0 篇
+- [[Physalis-minima-leaf-curl-betsatellite|Physalis minima leaf curl betsatellite]] — 0 篇
+- [[Physalis-vein-necrosis-virus|Physalis vein necrosis virus]] — 0 篇
+- [[Pigeon-pea-latent-virus|Pigeon pea latent virus]] — 0 篇
+- [[Pine-blunervirus-1|Pine blunervirus 1]] — 0 篇
+- [[Pineapple-vitivirus-B|Pineapple vitivirus B]] — 0 篇
+- [[Pineapple-vitivirus-C|Pineapple vitivirus C]] — 0 篇
+- [[Pinus-albicaulis-amalgavirus-1|Pinus albicaulis amalgavirus 1]] — 0 篇
+- [[Pinus-nigra-virus-1|Pinus nigra virus 1]] — 0 篇
+- [[Pinus-patula-amalgavirus-1|Pinus patula amalgavirus 1]] — 0 篇
+- [[Piper-chlorosis-virus|Piper chlorosis virus]] — 0 篇
+- [[Piper-methysticum-tymovirus-1|Piper methysticum tymovirus 1]] — 0 篇
+- [[Pistachio-potex-like-virus|Pistachio potex-like virus]] — 0 篇
+- [[Pistacia-emaravirus|Pistacia emaravirus]] — 0 篇
+- [[Pistacia-ribo-like-virus|Pistacia ribo-like virus]] — 0 篇
+- [[Pistacia-sobemo-like-virus|Pistacia sobemo-like virus]] — 0 篇
+- [[Pitahaya-virus-E|Pitahaya virus E]] — 0 篇
+- [[Pitaya-virus-T|Pitaya virus T]] — 0 篇
+- [[Pittosporum-tobira-CRESS-virus|Pittosporum tobira CRESS virus]] — 0 篇
+- [[Pittosporum-tobira-alphasatellite-1|Pittosporum tobira alphasatellite 1]] — 0 篇
+- [[Pittosporum-tobira-alphasatellite-2|Pittosporum tobira alphasatellite 2]] — 0 篇
+- [[Pittosporum-tobira-alphasatellite-3|Pittosporum tobira alphasatellite 3]] — 0 篇
+- [[Pittosporum-tobira-ophiovirus|Pittosporum tobira ophiovirus]] — 0 篇
+- [[Plagiogyria-stenoptera-waikavirus|Plagiogyria stenoptera waikavirus]] — 0 篇
+- [[Planotaenium-ohtanii-toti-like-virus|Planotaenium ohtanii toti-like virus]] — 0 篇
+- [[Plant-associated-potexvirus-1|Plant associated potexvirus 1]] — 0 篇
+- [[Plant-associated-tobamo-like-virus-1|Plant associated tobamo-like virus 1]] — 0 篇
+- [[Plant-associated-virga-like-virus-1|Plant associated virga-like virus 1]] — 0 篇
+- [[Plantago-betapartitivirus|Plantago betapartitivirus]] — 0 篇
+- [[Plantago-closterovirus|Plantago closterovirus]] — 0 篇
+- [[Plantago-latent-caulimovirus|Plantago latent caulimovirus]] — 0 篇
+- [[Plantago-mosaic-virus|Plantago mosaic virus]] — 0 篇
+- [[Plantago-potyvirus-1|Plantago potyvirus 1]] — 0 篇
+- [[Plantago-tobamovirus-1|Plantago tobamovirus 1]] — 0 篇
+- [[Plantago-yellow-mosaic-virus|Plantago yellow mosaic virus]] — 0 篇
+- [[Plasmopara-viticola-associated-mononega-like-virus-1|Plasmopara viticola associated mononega-like virus 1]] — 0 篇
+- [[Plasmopara-viticola-lesion-associated-Jingmen-like-virus-1|Plasmopara viticola lesion associated Jingmen-like virus 1]] — 0 篇
+- [[Plasmopara-viticola-lesion-associated-toti-1|Plasmopara viticola lesion associated toti 1]] — 0 篇
+- [[Plum-ourmia-like-virus|Plum ourmia-like virus]] — 0 篇
+- [[Plumleaf-crab-apple-waikavirus|Plumleaf crab apple waikavirus]] — 0 篇
+- [[Poaceae-Liege-amalgavirus-1|Poaceae Liege amalgavirus 1]] — 0 篇
+- [[Poaceae-Liege-blunervirus|Poaceae Liege blunervirus]] — 0 篇
+- [[Poaceae-Liege-closterovirus|Poaceae Liege closterovirus]] — 0 篇
+- [[Poaceae-Liege-partitivirus-1|Poaceae Liege partitivirus 1]] — 0 篇
+- [[Poaceae-Liege-partitivirus-10|Poaceae Liege partitivirus 10]] — 0 篇
+- [[Poaceae-Liege-partitivirus-11|Poaceae Liege partitivirus 11]] — 0 篇
+- [[Poaceae-Liege-partitivirus-12|Poaceae Liege partitivirus 12]] — 0 篇
+- [[Poaceae-Liege-partitivirus-13|Poaceae Liege partitivirus 13]] — 0 篇
+- [[Poaceae-Liege-partitivirus-14|Poaceae Liege partitivirus 14]] — 0 篇
+- [[Poaceae-Liege-partitivirus-15|Poaceae Liege partitivirus 15]] — 0 篇
+- [[Poaceae-Liege-partitivirus-2|Poaceae Liege partitivirus 2]] — 0 篇
+- [[Poaceae-Liege-partitivirus-3|Poaceae Liege partitivirus 3]] — 0 篇
+- [[Poaceae-Liege-partitivirus-4|Poaceae Liege partitivirus 4]] — 0 篇
+- [[Poaceae-Liege-partitivirus-5|Poaceae Liege partitivirus 5]] — 0 篇
+- [[Poaceae-Liege-partitivirus-6|Poaceae Liege partitivirus 6]] — 0 篇
+- [[Poaceae-Liege-partitivirus-7|Poaceae Liege partitivirus 7]] — 0 篇
+- [[Poaceae-Liege-partitivirus-8|Poaceae Liege partitivirus 8]] — 0 篇
+- [[Poaceae-Liege-partitivirus-9|Poaceae Liege partitivirus 9]] — 0 篇
+- [[Poaceae-Liege-rymovirus|Poaceae Liege rymovirus]] — 0 篇
+- [[Poaceae-Liege-tymovirus|Poaceae Liege tymovirus]] — 0 篇
+- [[Poaceae-Liege-umbravirus-1|Poaceae Liege umbravirus 1]] — 0 篇
+- [[Poaceae-Liege-umbravirus-2|Poaceae Liege umbravirus 2]] — 0 篇
+- [[Poaceae-Liege-varicosavirus|Poaceae Liege varicosavirus]] — 0 篇
+- [[Podocarpus-celatus-blunervirus-1|Podocarpus celatus blunervirus 1]] — 0 篇
+- [[Pogostemon-cablin-virus-1|Pogostemon cablin virus 1]] — 0 篇
+- [[Pogostemon-cablin-virus-2|Pogostemon cablin virus 2]] — 0 篇
+- [[Polerovirus-BVG-Chw|Polerovirus BVG-Chw]] — 0 篇
+- [[Polerovirus-IRBWH108|Polerovirus IRBWH108]] — 0 篇
+- [[Polerovirus-IRBWL39|Polerovirus IRBWL39]] — 0 篇
+- [[Polerovirus-IRK91|Polerovirus IRK91]] — 0 篇
+- [[Polerovirus-IRNA89|Polerovirus IRNA89]] — 0 篇
+- [[Polerovirus-IRNBWA17|Polerovirus IRNBWA17]] — 0 篇
+- [[Polerovirus-IRTuYA45|Polerovirus IRTuYA45]] — 0 篇
+- [[Polerovirus-IRTuYK132|Polerovirus IRTuYK132]] — 0 篇
+- [[Polerovirus-IRTuYL41|Polerovirus IRTuYL41]] — 0 篇
+- [[Polianthes-potyvirus-A|Polianthes potyvirus A]] — 0 篇
+- [[Polianthes-potyvirus-B|Polianthes potyvirus B]] — 0 篇
+- [[Polygonatum-kingianum-cryptic-virus-2|Polygonatum kingianum cryptic virus 2]] — 0 篇
+- [[Polygonatum-kingianum-virus-10|Polygonatum kingianum virus 10]] — 0 篇
+- [[Polygonatum-kingianum-virus-11|Polygonatum kingianum virus 11]] — 0 篇
+- [[Polygonatum-kingianum-virus-2|Polygonatum kingianum virus 2]] — 0 篇
+- [[Polygonatum-kingianum-virus-7|Polygonatum kingianum virus 7]] — 0 篇
+- [[Polygonatum-kingianum-virus-8|Polygonatum kingianum virus 8]] — 0 篇
+- [[Polygonatum-kingianum-virus-9|Polygonatum kingianum virus 9]] — 0 篇
+- [[Polygonatum-kingianum-virus-E|Polygonatum kingianum virus E]] — 0 篇
+- [[Polygonatum-mosaic-virus-1-Disporopsis-2|Polygonatum mosaic virus 1-Disporopsis 2]] — 0 篇
+- [[Polygonatum-mosaic-associated-virus-1-Df1|Polygonatum mosaic-associated virus 1-Df1]] — 0 篇
+- [[Polygonatum-partitivirus-1|Polygonatum partitivirus 1]] — 0 篇
+- [[Polygonatum-partitivirus-2|Polygonatum partitivirus 2]] — 0 篇
+- [[Populus-tomentosa-cucumovirus|Populus tomentosa cucumovirus]] — 0 篇
+- [[Populus-tomentosa-potyvirus|Populus tomentosa potyvirus]] — 0 篇
+- [[Porcine-astrovirus-2|Porcine astrovirus 2]] — 0 篇
+- [[Potato-apical-leaf-curl-disease-associated-satellite-DNA-beta|Potato apical leaf curl disease-associated satellite DNA beta]] — 0 篇
+- [[Potato-apical-leaf-curl-virus|Potato apical leaf curl virus]] — 0 篇
+- [[Potato-leafroll-virus-associated-RNA|Potato leafroll virus associated RNA]] — 0 篇
+- [[Potexvirus-1-LSD-2014|Potexvirus 1 LSD-2014]] — 0 篇
+- [[Potexvirus-ST4|Potexvirus ST4]] — 0 篇
+- [[Potexvirus-ST5|Potexvirus ST5]] — 0 篇
+- [[Potexvirus-sp|Potexvirus sp.]] — 0 篇
+- [[Potyvirus-Maranta-2009|Potyvirus Maranta/2009]] — 0 篇
+- [[Potyvirus-RID4895MJ1-MJ2a|Potyvirus RID4895MJ1-MJ2a]] — 0 篇
+- [[Potyvirus-RID4950MJ1-MJ2a|Potyvirus RID4950MJ1-MJ2a]] — 0 篇
+- [[Potyvirus-RID5215MJ1-MJ2a|Potyvirus RID5215MJ1-MJ2a]] — 0 篇
+- [[Potyvirus-cardamom-Sikkim-2009|Potyvirus cardamom/Sikkim/2009]] — 0 篇
+- [[Potyvirus-sp|Potyvirus sp.]] — 0 篇
+- [[Prairie-sphagnum-bunyavirus|Prairie sphagnum bunyavirus]] — 0 篇
+- [[Prek-Toal-phasma-like-virus|Prek Toal phasma-like virus]] — 0 篇
+- [[Prunus-capulavirus-1|Prunus capulavirus 1]] — 0 篇
+- [[Prunus-gumosis-bark-splitting-virus|Prunus gumosis bark splitting virus]] — 0 篇
+- [[Prunus-humilis-associated-luteovirus|Prunus humilis associated luteovirus]] — 0 篇
+- [[Prunus-mahaleb-associated-luteovirus|Prunus mahaleb associated luteovirus]] — 0 篇
+- [[Prunus-mume-foveavirus|Prunus mume foveavirus]] — 0 篇
+- [[Pseudelephantopus-spicatus-begomovirus|Pseudelephantopus spicatus begomovirus]] — 0 篇
+- [[Psychotria-rubra-arepavirus-1|Psychotria rubra arepavirus 1]] — 0 篇
+- [[Pteris-mastrevirus-A|Pteris mastrevirus A]] — 0 篇
+- [[Pternopetalum-trichomanifolium-cheravirus|Pternopetalum trichomanifolium cheravirus]] — 0 篇
+- [[Pteromalus-puparum-dicistrovirus|Pteromalus puparum dicistrovirus]] — 0 篇
+- [[Pterostylis-alphaendornavirus|Pterostylis alphaendornavirus]] — 0 篇
+- [[Pterostylis-amalgavirus-1|Pterostylis amalgavirus 1]] — 0 篇
+- [[Pterostylis-amalgavirus-2|Pterostylis amalgavirus 2]] — 0 篇
+- [[Pterostylis-amalgavirus-like|Pterostylis amalgavirus-like]] — 0 篇
+- [[Pterostylis-sanguinea-totivirus-A|Pterostylis sanguinea totivirus A]] — 0 篇
+- [[Puccinia-triticina-associated-virus-9|Puccinia triticina-associated virus 9]] — 0 篇
+- [[Pumpkin-alphaendornavirus|Pumpkin alphaendornavirus]] — 0 篇
+- [[Punica-granatum-tombusvirus|Punica granatum tombusvirus]] — 0 篇
+- [[Purple-sand-food-nepovirus|Purple sand food nepovirus]] — 0 篇
+- [[Purslane-blunervirus-1|Purslane blunervirus 1]] — 0 篇
+- [[Pyricularia-oryzae-RNA-virus-1-1|Pyricularia oryzae RNA virus 1-1]] — 0 篇
+- [[Pyricularia-oryzae-RNA-virus-1-2|Pyricularia oryzae RNA virus 1-2]] — 0 篇
+- [[Pyricularia-oryzae-RNA-virus-1-3|Pyricularia oryzae RNA virus 1-3]] — 0 篇
+- [[Pyricularia-oryzae-botourmiavirus-14|Pyricularia oryzae botourmiavirus 14]] — 0 篇
+- [[Pyricularia-oryzae-botourmiavirus-16|Pyricularia oryzae botourmiavirus 16]] — 0 篇
+- [[Pyricularia-oryzae-botourmiavirus-2|Pyricularia oryzae botourmiavirus 2]] — 0 篇
+- [[Pyricularia-oryzae-botourmiavirus-3|Pyricularia oryzae botourmiavirus 3]] — 0 篇
+- [[Pyricularia-oryzae-botourmiavirus-4|Pyricularia oryzae botourmiavirus 4]] — 0 篇
+- [[Pyricularia-oryzae-botourmiavirus-6-1|Pyricularia oryzae botourmiavirus 6-1]] — 0 篇
+- [[Pyricularia-oryzae-botourmiavirus-6-2|Pyricularia oryzae botourmiavirus 6-2]] — 0 篇
+- [[Pyricularia-oryzae-botourmiavirus-7|Pyricularia oryzae botourmiavirus 7]] — 0 篇
+- [[Quail-pea-mosaic-virus|Quail pea mosaic virus]] — 0 篇
+- [[Quinoa-associated-betapartitivirus-1|Quinoa-associated betapartitivirus 1]] — 0 篇
+- [[Quinoa-associated-betapartitivirus-2|Quinoa-associated betapartitivirus 2]] — 0 篇
+- [[Quinoa-associated-deltapartitivirus-1|Quinoa-associated deltapartitivirus 1]] — 0 篇
+- [[Quinoa-associated-deltapartitivirus-2|Quinoa-associated deltapartitivirus 2]] — 0 篇
+- [[Radish-leaf-curl-Layyah-betasatellite|Radish leaf curl Layyah betasatellite]] — 0 篇
+- [[Radish-leaf-curl-virus-Hajipur-IN-Bih06-10|Radish leaf curl virus-Hajipur [IN:Bih06:10]]] — 0 篇
+- [[Radish-leaf-curl-virus-Hajipur-IN-Bih-ok09|Radish leaf curl virus-Hajipur [IN:Bih:ok09]]] — 0 篇
+- [[Radish-leaf-curl-virus-Hajipur-IN-LabIso-11|Radish leaf curl virus-Hajipur [IN:LabIso:11]]] — 0 篇
+- [[Raphanus-latent-virus|Raphanus latent virus]] — 0 篇
+- [[Raphanus-leaf-curl-betasatellite|Raphanus leaf curl betasatellite]] — 0 篇
+- [[Raphanus-sativus-cryptic-virus-1|Raphanus sativus cryptic virus 1]] — 0 篇
+- [[Recilia-dorsalis-oryzavirus|Recilia dorsalis oryzavirus]] — 0 篇
+- [[Red-clover-bacilliform-virus|Red clover bacilliform virus]] — 0 篇
+- [[Red-clover-carlavirus-1|Red clover carlavirus 1]] — 0 篇
+- [[Red-clover-torradovirus-1|Red clover torradovirus 1]] — 0 篇
+- [[Red-currant-associated-reovirus|Red currant associated reovirus]] — 0 篇
+- [[Reed-canary-grass-mosaic-virus|Reed canary grass mosaic virus]] — 0 篇
+- [[Reed-yellow-mosaic-virus|Reed yellow mosaic virus]] — 0 篇
+- [[Rhodiola-cryptic-virus-1|Rhodiola cryptic virus 1]] — 0 篇
+- [[Rhodiola-cryptic-virus-2|Rhodiola cryptic virus 2]] — 0 篇
+- [[Rhododendron-lacteum-nepovirus|Rhododendron lacteum nepovirus]] — 0 篇
+- [[Rhynchosia-golden-mosaic-Colombia-virus|Rhynchosia golden mosaic Colombia virus]] — 0 篇
+- [[Rhynchosia-minima-Trinidad-virus|Rhynchosia minima Trinidad virus]] — 0 篇
+- [[Ribbonwort-deltapartitivirus|Ribbonwort deltapartitivirus]] — 0 篇
+- [[Rice-Mononega-like-virus|Rice Mononega-like virus]] — 0 篇
+- [[Rice-Peribunya-like-virus-1|Rice Peribunya-like virus 1]] — 0 篇
+- [[Rice-Picorna-like-virus-1|Rice Picorna-like virus 1]] — 0 篇
+- [[Rice-Picorna-like-virus-2|Rice Picorna-like virus 2]] — 0 篇
+- [[Rice-Picorna-like-virus-3|Rice Picorna-like virus 3]] — 0 篇
+- [[Rice-Tombus-like-virus-1|Rice Tombus-like virus 1]] — 0 篇
+- [[Rice-Tombus-like-virus-2|Rice Tombus-like virus 2]] — 0 篇
+- [[Rice-Tombus-like-virus-3|Rice Tombus-like virus 3]] — 0 篇
+- [[Rice-Toti-like-virus|Rice Toti-like virus]] — 0 篇
+- [[Rice-black-gall-dwarf-virus|Rice black gall dwarf virus]] — 0 篇
+- [[Rice-chlorotic-stripe-virus|Rice chlorotic stripe virus]] — 0 篇
+- [[Rice-curl-dwarf-associated-virus-2|Rice curl dwarf-associated virus 2]] — 0 篇
+- [[Rice-drawf-polerovirus|Rice drawf polerovirus]] — 0 篇
+- [[Rice-polerovirus-2|Rice polerovirus 2]] — 0 篇
+- [[Rice-yellow-mottle-virus-satellite|Rice yellow mottle virus satellite]] — 0 篇
+- [[Rose-ilarvirus-2-like-1|Rose ilarvirus 2-like 1]] — 0 篇
+- [[Rose-ilarvirus-2-like-2|Rose ilarvirus 2-like 2]] — 0 篇
+- [[Rubber-dandelion-latent-virus-1|Rubber dandelion latent virus 1]] — 0 篇
+- [[Rubber-dandelion-latent-virus-2|Rubber dandelion latent virus 2]] — 0 篇
+- [[Rubber-tree-enamovirus|Rubber tree enamovirus]] — 0 篇
+- [[Rubber-tree-virus-2|Rubber tree virus 2]] — 0 篇
+- [[Rubber-viroid-India-2009|Rubber viroid India/2009]] — 0 篇
+- [[Rubber-waikavirus|Rubber waikavirus]] — 0 篇
+- [[Rubus-badnavirus-1|Rubus badnavirus 1]] — 0 篇
+- [[Rubus-betacytorhabdovirus-1|Rubus betacytorhabdovirus 1]] — 0 篇
+- [[Rubus-chingi-associated-virus|Rubus chingi-associated virus]] — 0 篇
+- [[Rubus-idaeus-associated-virus|Rubus idaeus-associated virus]] — 0 篇
+- [[Rubus-leaf-associated-ambiguivirus-1|Rubus leaf-associated ambiguivirus 1]] — 0 篇
+- [[Rubus-leaf-associated-botourmiavirus-1|Rubus leaf-associated botourmiavirus 1]] — 0 篇
+- [[Rubus-leaf-associated-negative-stranded-RNA-virus-1|Rubus leaf-associated negative-stranded RNA virus 1]] — 0 篇
+- [[Rubus-sadwavirus-1|Rubus sadwavirus 1]] — 0 篇
+- [[Rubus-trirhavirus-1|Rubus trirhavirus 1]] — 0 篇
+- [[Rubus-varicosavirus-1|Rubus varicosavirus 1]] — 0 篇
+- [[Rugel-s-plantain-enamovirus|Rugel's plantain enamovirus]] — 0 篇
+- [[Rumex-interveinal-chlorotic-virus|Rumex interveinal chlorotic virus]] — 0 篇
+- [[Rumex-macluravirus-1|Rumex macluravirus 1]] — 0 篇
+- [[Rumex-potyvirus-1|Rumex potyvirus 1]] — 0 篇
+- [[Saffron-Iran-potyvirus|Saffron Iran potyvirus]] — 0 篇
+- [[Saffron-associated-botourmia-like-virus|Saffron associated botourmia-like virus]] — 0 篇
+- [[Saffron-associated-potyvirus|Saffron associated potyvirus]] — 0 篇
+- [[Saffron-tombusvirus-like-associated-RNA|Saffron tombusvirus-like associated RNA]] — 0 篇
+- [[Salix-dasyclados-secovirus|Salix dasyclados secovirus]] — 0 篇
+- [[Saltwater-paspalum-lolavirus-1|Saltwater paspalum lolavirus 1]] — 0 篇
+- [[Salvia-castanea-virus-1|Salvia castanea virus 1]] — 0 篇
+- [[Salvia-miltiorrhiza-Allexivirus|Salvia miltiorrhiza Allexivirus]] — 0 篇
+- [[Salvia-miltiorrhiza-Carlavirus|Salvia miltiorrhiza Carlavirus]] — 0 篇
+- [[Sambucus-betanucleorhabdovirus-2|Sambucus betanucleorhabdovirus 2]] — 0 篇
+- [[Sambucus-betanucleorhabdovirus-3|Sambucus betanucleorhabdovirus 3]] — 0 篇
+- [[Sambucus-betanucleorhabdovirus-4|Sambucus betanucleorhabdovirus 4]] — 0 篇
+- [[Sambucus-cytorhabdovirus|Sambucus cytorhabdovirus]] — 0 篇
+- [[Sandfly-Tombusvirus|Sandfly Tombusvirus]] — 0 篇
+- [[Sanya-atkins-like-virus-1|Sanya atkins-like virus 1]] — 0 篇
+- [[Sanya-atkins-like-virus-2|Sanya atkins-like virus 2]] — 0 篇
+- [[Sanya-botourmia-like-virus-1|Sanya botourmia-like virus 1]] — 0 篇
+- [[Sanya-botourmia-like-virus-10|Sanya botourmia-like virus 10]] — 0 篇
+- [[Sanya-botourmia-like-virus-11|Sanya botourmia-like virus 11]] — 0 篇
+- [[Sanya-botourmia-like-virus-12|Sanya botourmia-like virus 12]] — 0 篇
+- [[Sanya-botourmia-like-virus-13|Sanya botourmia-like virus 13]] — 0 篇
+- [[Sanya-botourmia-like-virus-14|Sanya botourmia-like virus 14]] — 0 篇
+- [[Sanya-botourmia-like-virus-15|Sanya botourmia-like virus 15]] — 0 篇
+- [[Sanya-botourmia-like-virus-16|Sanya botourmia-like virus 16]] — 0 篇
+- [[Sanya-botourmia-like-virus-17|Sanya botourmia-like virus 17]] — 0 篇
+- [[Sanya-botourmia-like-virus-18|Sanya botourmia-like virus 18]] — 0 篇
+- [[Sanya-botourmia-like-virus-19|Sanya botourmia-like virus 19]] — 0 篇
+- [[Sanya-botourmia-like-virus-2|Sanya botourmia-like virus 2]] — 0 篇
+- [[Sanya-botourmia-like-virus-4|Sanya botourmia-like virus 4]] — 0 篇
+- [[Sanya-botourmia-like-virus-5|Sanya botourmia-like virus 5]] — 0 篇
+- [[Sanya-botourmia-like-virus-7|Sanya botourmia-like virus 7]] — 0 篇
+- [[Sanya-botourmia-like-virus-8|Sanya botourmia-like virus 8]] — 0 篇
+- [[Sanya-botourmia-like-virus-9|Sanya botourmia-like virus 9]] — 0 篇
+- [[Sanya-bunya-like-virus-1|Sanya bunya-like virus 1]] — 0 篇
+- [[Sanya-bunya-like-virus-10|Sanya bunya-like virus 10]] — 0 篇
+- [[Sanya-bunya-like-virus-11|Sanya bunya-like virus 11]] — 0 篇
+- [[Sanya-bunya-like-virus-12|Sanya bunya-like virus 12]] — 0 篇
+- [[Sanya-bunya-like-virus-13|Sanya bunya-like virus 13]] — 0 篇
+- [[Sanya-bunya-like-virus-14|Sanya bunya-like virus 14]] — 0 篇
+- [[Sanya-bunya-like-virus-15|Sanya bunya-like virus 15]] — 0 篇
+- [[Sanya-bunya-like-virus-16|Sanya bunya-like virus 16]] — 0 篇
+- [[Sanya-bunya-like-virus-17|Sanya bunya-like virus 17]] — 0 篇
+- [[Sanya-bunya-like-virus-18|Sanya bunya-like virus 18]] — 0 篇
+- [[Sanya-bunya-like-virus-19|Sanya bunya-like virus 19]] — 0 篇
+- [[Sanya-bunya-like-virus-2|Sanya bunya-like virus 2]] — 0 篇
+- [[Sanya-bunya-like-virus-21|Sanya bunya-like virus 21]] — 0 篇
+- [[Sanya-bunya-like-virus-3|Sanya bunya-like virus 3]] — 0 篇
+- [[Sanya-bunya-like-virus-4|Sanya bunya-like virus 4]] — 0 篇
+- [[Sanya-bunya-like-virus-5|Sanya bunya-like virus 5]] — 0 篇
+- [[Sanya-bunya-like-virus-6|Sanya bunya-like virus 6]] — 0 篇
+- [[Sanya-bunya-like-virus-7|Sanya bunya-like virus 7]] — 0 篇
+- [[Sanya-bunya-like-virus-8|Sanya bunya-like virus 8]] — 0 篇
+- [[Sanya-bunya-like-virus-9|Sanya bunya-like virus 9]] — 0 篇
+- [[Sanya-fiers-like-virus-12|Sanya fiers-like virus 12]] — 0 篇
+- [[Sanya-solspi-like-virus-1|Sanya solspi-like virus 1]] — 0 篇
+- [[Sanya-solspi-like-virus-3|Sanya solspi-like virus 3]] — 0 篇
+- [[Sanya-solspi-like-virus-4|Sanya solspi-like virus 4]] — 0 篇
+- [[Sanya-tombus-like-virus-1|Sanya tombus-like virus 1]] — 0 篇
+- [[Sanya-tombus-like-virus-2|Sanya tombus-like virus 2]] — 0 篇
+- [[Sanya-tombus-like-virus-3|Sanya tombus-like virus 3]] — 0 篇
+- [[Sanya-tombus-like-virus-4|Sanya tombus-like virus 4]] — 0 篇
+- [[Sanya-tombus-like-virus-5|Sanya tombus-like virus 5]] — 0 篇
+- [[Sanya-tombus-like-virus-6|Sanya tombus-like virus 6]] — 0 篇
+- [[Sanya-tombus-like-virus-7|Sanya tombus-like virus 7]] — 0 篇
+- [[Sanya-tombus-like-virus-8|Sanya tombus-like virus 8]] — 0 篇
+- [[Sapindus-mukorossi-potyvirus|Sapindus mukorossi potyvirus]] — 0 篇
+- [[Sauropus-leaf-curl-disease-associated-DNA-beta|Sauropus leaf curl disease associated DNA beta]] — 0 篇
+- [[Scadoxus-chlorotic-ringspot-virus|Scadoxus chlorotic ringspot virus]] — 0 篇
+- [[Scaevola-virus-A|Scaevola virus A]] — 0 篇
+- [[Scorpaenopsis-potexvirus|Scorpaenopsis potexvirus]] — 0 篇
+- [[Sea-beet-betaflexivirus|Sea beet betaflexivirus]] — 0 篇
+- [[Sea-buckthorn-enamo-like-virus|Sea buckthorn enamo-like virus]] — 0 篇
+- [[Sea-celery-virus-A|Sea celery virus A]] — 0 篇
+- [[Secale-cereale-amalgavirus-1|Secale cereale amalgavirus 1]] — 0 篇
+- [[Sedum-latent-virus|Sedum latent virus]] — 0 篇
+- [[Sedum-sarmentosum-crinivirus|Sedum sarmentosum crinivirus]] — 0 篇
+- [[Seed-associated-ascoshuvirus-1|Seed-associated ascoshuvirus 1]] — 0 篇
+- [[Senecio-pinnatifolius-nepovirus|Senecio pinnatifolius nepovirus]] — 0 篇
+- [[Senna-vein-clearing-virus|Senna vein clearing virus]] — 0 篇
+- [[Serapias-vomeracea-associated-virus-1|Serapias vomeracea-associated virus 1]] — 0 篇
+- [[Sesame-mosaic-virus|Sesame mosaic virus]] — 0 篇
+- [[Sesamum-torradovirus|Sesamum torradovirus]] — 0 篇
+- [[Setaria-yellow-dwarf-virus|Setaria yellow dwarf virus]] — 0 篇
+- [[Shallot-mild-yellow-stripe-virus|Shallot mild yellow stripe virus]] — 0 篇
+- [[Shallot-mite-borne-latent-virus|Shallot mite-borne latent virus]] — 0 篇
+- [[Shoestring-fern-seco-like-virus|Shoestring fern seco-like virus]] — 0 篇
+- [[Showy-sunflower-enamovirus|Showy sunflower enamovirus]] — 0 篇
+- [[Showy-sunflower-enamovirus-associated-RNA|Showy sunflower enamovirus associated RNA]] — 0 篇
+- [[Sida-acuta-associated-betasatellite|Sida acuta associated betasatellite]] — 0 篇
+- [[Sida-acuta-yellow-leaf-curl-alphasatellite|Sida acuta yellow leaf curl alphasatellite]] — 0 篇
+- [[Sida-acuta-yellow-leaf-curl-virus|Sida acuta yellow leaf curl virus]] — 0 篇
+- [[Sida-golden-buckup-virus|Sida golden buckup virus]] — 0 篇
+- [[Sida-golden-buckup-virus-Enfield-strain|Sida golden buckup virus - [Enfield strain]]] — 0 篇
+- [[Sida-golden-mosaic-Liguanea-virus-Jamaica-1-2008|Sida golden mosaic Liguanea virus-[Jamaica:1:2008]]] — 0 篇
+- [[Sida-rhombifolia-Trinidad-virus|Sida rhombifolia Trinidad virus]] — 0 篇
+- [[Sida-yellow-vein-alphasatellite|Sida yellow vein alphasatellite]] — 0 篇
+- [[Sida-yellow-vein-disease-associated-DNA-1|Sida yellow vein disease associated DNA 1]] — 0 篇
+- [[Sida-yellow-vein-mosaic-alphasatellite|Sida yellow vein mosaic alphasatellite]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD13-associated-DNA-beta|Siegesbeckia yellow vein virus-[GD13]-associated DNA beta]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD24-associated-DNA-beta|Siegesbeckia yellow vein virus-[GD24]-associated DNA beta]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD27-associated-DNA-beta|Siegesbeckia yellow vein virus-[GD27]-associated DNA beta]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-associated-DNA-beta|Siegesbeckia yellow vein virus-associated DNA beta]] — 0 篇
+- [[Silene-betaflexivirus-1|Silene betaflexivirus 1]] — 0 篇
+- [[Silene-caulimovirus-A|Silene caulimovirus A]] — 0 篇
+- [[Silene-diclinis-nepovirus|Silene diclinis nepovirus]] — 0 篇
+- [[Silene-mottle-mosaic-virus|Silene mottle mosaic virus]] — 0 篇
+- [[Silver-birch-enamovirus|Silver birch enamovirus]] — 0 篇
+- [[Sinomenium-acutum-tymovirus-1|Sinomenium acutum tymovirus 1]] — 0 篇
+- [[Siratro-1-virus-Y|Siratro 1 virus Y]] — 0 篇
+- [[Siratro-2-virus-Y|Siratro 2 virus Y]] — 0 篇
+- [[Sisal-associated-dsRNA-virus-A|Sisal-associated dsRNA virus A]] — 0 篇
+- [[Sisal-associated-dsRNA-virus-B|Sisal-associated dsRNA virus B]] — 0 篇
+- [[Sisal-associated-dsRNA-virus-C|Sisal-associated dsRNA virus C]] — 0 篇
+- [[Sisal-associated-virus-C|Sisal-associated virus C]] — 0 篇
+- [[Small-begomovirus-associated-satellite|Small begomovirus-associated satellite]] — 0 篇
+- [[Snowy-daisy-bush-nepovirus|Snowy daisy-bush nepovirus]] — 0 篇
+- [[Sobemovirus-sp|Sobemovirus sp.]] — 0 篇
+- [[Sobemovirus-sp-orxatae|Sobemovirus sp. 'orxatae']] — 0 篇
+- [[Soil-borne-barley-mosaic-virus|Soil-borne barley mosaic virus]] — 0 篇
+- [[Solanum-betaceum-foveavirus-1|Solanum betaceum foveavirus 1]] — 0 篇
+- [[Solanum-betaceum-foveavirus-2|Solanum betaceum foveavirus 2]] — 0 篇
+- [[Solanum-betaceum-foveavirus-3|Solanum betaceum foveavirus 3]] — 0 篇
+- [[Solanum-betaceum-potexvirus-1|Solanum betaceum potexvirus 1]] — 0 篇
+- [[Solanum-betaceum-trichovirus-1|Solanum betaceum trichovirus 1]] — 0 篇
+- [[Solanum-betaceum-trichovirus-2|Solanum betaceum trichovirus 2]] — 0 篇
+- [[Solanum-leaf-curl-Lakshmangarh-virus|Solanum leaf curl Lakshmangarh virus]] — 0 篇
+- [[Solanum-macrocarpon-tymovirus-1|Solanum macrocarpon tymovirus 1]] — 0 篇
+- [[Solanum-melongena-bastro-like-virus|Solanum melongena bastro-like virus]] — 0 篇
+- [[Solanum-melongena-chuvirus-like-virus|Solanum melongena chuvirus-like virus]] — 0 篇
+- [[Solanum-melongena-polerovirus|Solanum melongena polerovirus]] — 0 篇
+- [[Solanum-melongena-virus-1|Solanum melongena virus 1]] — 0 篇
+- [[Solanum-nigrum-potyvirus|Solanum nigrum potyvirus]] — 0 篇
+- [[Solanum-ophiovirus-1|Solanum ophiovirus 1]] — 0 篇
+- [[Solanum-ophiovirus-2|Solanum ophiovirus 2]] — 0 篇
+- [[Solanum-ophiovirus-3|Solanum ophiovirus 3]] — 0 篇
+- [[Solidago-tombus-like-virus-1|Solidago tombus-like virus 1]] — 0 篇
+- [[Sonchus-virus-1|Sonchus virus 1]] — 0 篇
+- [[Sonchus-yellow-mosaic-virus|Sonchus yellow mosaic virus]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-1b|Sophora alopecuroides yellow stunt alphasatellite 1b]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-3|Sophora alopecuroides yellow stunt alphasatellite 3]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-5|Sophora alopecuroides yellow stunt alphasatellite 5]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-6|Sophora alopecuroides yellow stunt alphasatellite 6]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-7b|Sophora alopecuroides yellow stunt alphasatellite 7b]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-7c|Sophora alopecuroides yellow stunt alphasatellite 7c]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-7d|Sophora alopecuroides yellow stunt alphasatellite 7d]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-7e|Sophora alopecuroides yellow stunt alphasatellite 7e]] — 0 篇
+- [[Sorghum-arundinaceum-associated-virus-A|Sorghum arundinaceum associated virus A]] — 0 篇
+- [[Sorghum-arundinaceum-associated-virus-B|Sorghum arundinaceum associated virus B]] — 0 篇
+- [[Sorghum-lispi-like-virus-1|Sorghum lispi-like virus 1]] — 0 篇
+- [[Soybean-crinkle-leaf-virus-Thailand|Soybean crinkle leaf virus-[Thailand]]] — 0 篇
+- [[Soybean-ilarvirus-I|Soybean ilarvirus I]] — 0 篇
+- [[Soybean-leaf-crinkle-mottle-virus|Soybean leaf crinkle mottle virus]] — 0 篇
+- [[Soybean-mottle-mosaic-virus|Soybean mottle mosaic virus]] — 0 篇
+- [[Soybean-staygreen-syndrome-associated-geminivirus|Soybean staygreen syndrome-associated geminivirus]] — 0 篇
+- [[Soybean-torrado-virus-1|Soybean torrado virus 1]] — 0 篇
+- [[Soybean-yellow-dwarf-associated-geminivirus|Soybean yellow dwarf-associated geminivirus]] — 0 篇
+- [[Soybean-zhengqing-associated-geminivirus|Soybean zhengqing-associated geminivirus]] — 0 篇
+- [[Soybean-associated-bicistronic-virus|Soybean-associated bicistronic virus]] — 0 篇
+- [[Spathiphyllum-potyvirus-AP1-India-2007|Spathiphyllum potyvirus AP1/India/2007]] — 0 篇
+- [[Spinach-yellow-vein-betasatellite|Spinach yellow vein betasatellite]] — 0 篇
+- [[Spinacia-oleracea-amalgavirus-2|Spinacia oleracea amalgavirus 2]] — 0 篇
+- [[Spinacia-oleracea-leaf-curl-Bhatinda-virus|Spinacia oleracea leaf curl Bhatinda virus]] — 0 篇
+- [[Spine-gourd-mosaic-alphasatellite|Spine gourd mosaic alphasatellite]] — 0 篇
+- [[Squamellaria-imberbis-fabavirus|Squamellaria imberbis fabavirus]] — 0 篇
+- [[Squash-leaf-curl-Philippines-virus-Taiwan|Squash leaf curl Philippines virus -[Taiwan]]] — 0 篇
+- [[Squash-leaf-curl-Thailand-virus|Squash leaf curl Thailand virus]] — 0 篇
+- [[Squash-leaf-curl-virus-associated-satellite-DNA-beta|Squash leaf curl virus associated satellite DNA beta]] — 0 篇
+- [[Squash-vein-yellowing-virus-like-ipomovirus|Squash vein yellowing virus-like ipomovirus]] — 0 篇
+- [[Sri-Lankan-passiflora-virus|Sri Lankan passiflora virus]] — 0 篇
+- [[Stachys-betacytorhabdovirus-1|Stachys betacytorhabdovirus 1]] — 0 篇
+- [[Stachys-betacytorhabdovirus-2|Stachys betacytorhabdovirus 2]] — 0 篇
+- [[Statovirus-sp|Statovirus sp.]] — 0 篇
+- [[Stellaria-aquatica-mottle-virus|Stellaria aquatica mottle virus]] — 0 篇
+- [[Stenomesson-mosaic-virus|Stenomesson mosaic virus]] — 0 篇
+- [[Stevia-rebaudiana-amalgavirus-1|Stevia rebaudiana amalgavirus 1]] — 0 篇
+- [[Stipagrostis-associaed-virus|Stipagrostis associaed virus]] — 0 篇
+- [[Striga-potyvirus-B|Striga potyvirus B]] — 0 篇
+- [[String-of-pearls-partitivirus|String-of-pearls partitivirus]] — 0 篇
+- [[Stylosanthes-mosaic-associated-virus-1|Stylosanthes mosaic-associated virus 1]] — 0 篇
+- [[Stylosanthes-mosaic-associated-virus-2|Stylosanthes mosaic-associated virus 2]] — 0 篇
+- [[Stylosanthes-mosaic-associated-virus-3|Stylosanthes mosaic-associated virus 3]] — 0 篇
+- [[Styphnolobium-associated-cytorhabdovirus|Styphnolobium-associated cytorhabdovirus]] — 0 篇
+- [[Suaeda-aralocaspica-blunervirus-1|Suaeda aralocaspica blunervirus 1]] — 0 篇
+- [[Suaeda-salsa-virus-1|Suaeda salsa virus 1]] — 0 篇
+- [[Subalpine-fir-deltapartitivirus|Subalpine fir deltapartitivirus]] — 0 篇
+- [[Sugar-beet-cyst-nematode-virus-2|Sugar beet cyst nematode virus 2]] — 0 篇
+- [[Sugar-beet-mastrevirus|Sugar beet mastrevirus]] — 0 篇
+- [[Sugar-beet-mastrevirus-SK-11|Sugar beet mastrevirus SK-11]] — 0 篇
+- [[Sunflower-leaf-curl-virus|Sunflower leaf curl virus]] — 0 篇
+- [[Sunflower-leaf-curl-virus-betasatellite|Sunflower leaf curl virus betasatellite]] — 0 篇
+- [[Sunflower-leaf-mosaic-associated-virus|Sunflower leaf mosaic-associated virus]] — 0 篇
+- [[Sunn-hemp-crinivirus|Sunn-hemp crinivirus]] — 0 篇
+- [[Surrounding-non-legume-associated-chordovirus|Surrounding non-legume associated chordovirus]] — 0 篇
+- [[Surrounding-non-legume-associated-waikavirus|Surrounding non-legume associated waikavirus]] — 0 篇
+- [[Sutera-flower-mottle-virus|Sutera flower mottle virus]] — 0 篇
+- [[Sweet-leaf-bush-polerovirus|Sweet leaf bush polerovirus]] — 0 篇
+- [[Sweet-potato-badnavirus-C|Sweet potato badnavirus C]] — 0 篇
+- [[Sweet-potato-leaf-curl-Bengal-virus-India-West-Bengal-2008|Sweet potato leaf curl Bengal virus - [India:West Bengal:2008]]] — 0 篇
+- [[Sweet-potato-leaf-curl-Japan-virus|Sweet potato leaf curl Japan virus]] — 0 篇
+- [[Sweet-potato-leaf-curl-Shanghai-virus|Sweet potato leaf curl Shanghai virus]] — 0 篇
+- [[Sweet-potato-leaf-curl-Uganda-virus-Uganda-Kampala-2008|Sweet potato leaf curl Uganda virus-[Uganda:Kampala:2008]]] — 0 篇
+- [[Sweet-potato-leaf-curl-virus-1|Sweet potato leaf curl virus 1]] — 0 篇
+- [[Sweet-potato-leaf-curl-virus-associated-satellite|Sweet potato leaf curl virus associated satellite]] — 0 篇
+- [[Sweet-potato-leaf-curl-virus-sweet-potato-leaf-curl-deltasatellite-1-chimera|Sweet potato leaf curl virus-sweet potato leaf curl deltasatellite 1 chimera]] — 0 篇
+- [[Sweet-potato-virus-B1|Sweet potato virus B1]] — 0 篇
+- [[Sweet-potato-virus-B2|Sweet potato virus B2]] — 0 篇
+- [[Sweet-potato-virus-B3|Sweet potato virus B3]] — 0 篇
+- [[Sweet-wormwood-waikavirus|Sweet wormwood waikavirus]] — 0 篇
+- [[Sweetgum-blunervirus-1|Sweetgum blunervirus 1]] — 0 篇
+- [[Swertia-japonica-amalgavirus-1|Swertia japonica amalgavirus 1]] — 0 篇
+- [[Switchgrass-poty-like-virus-1|Switchgrass poty-like virus 1]] — 0 篇
+- [[Switchgrass-tombus-like-virus-1|Switchgrass tombus-like virus 1]] — 0 篇
+- [[Switchgrass-umbra-like-virus-1|Switchgrass umbra-like virus 1]] — 0 篇
+- [[Switchgrass-umbra-like-virus-2|Switchgrass umbra-like virus 2]] — 0 篇
+- [[Synedrella-leaf-curl-virus-Portblair-Andaman|Synedrella leaf curl virus-[Portblair:Andaman]]] — 0 篇
+- [[TGP-Tombusvirid-1|TGP Tombusvirid 1]] — 0 篇
+- [[TGP-Tombusvirus-1|TGP Tombusvirus 1]] — 0 篇
+- [[TYLCAxV-Sic2-IT-Sic2-5-04|TYLCAxV-Sic2-[IT:Sic2/5:04]]] — 0 篇
+- [[TYLCCNV-Y322-satellite-DNA-beta|TYLCCNV-[Y322] satellite DNA beta]] — 0 篇
+- [[TYLCV-TYLCSV-recombinant-Ragusa-2004|TYLCV/TYLCSV recombinant Ragusa/2004]] — 0 篇
+- [[Tagetes-carlavirus-1|Tagetes carlavirus 1]] — 0 篇
+- [[Taiwan-douglas-fir-deltapartitivirus|Taiwan douglas-fir deltapartitivirus]] — 0 篇
+- [[Tamarillo-fruit-ring-virus|Tamarillo fruit ring virus]] — 0 篇
+- [[Tangut-white-thorn-potexvirus-1|Tangut white thorn potexvirus 1]] — 0 篇
+- [[Taraxacum-viroid-like-circular-RNA-1|Taraxacum viroid-like circular RNA 1]] — 0 篇
+- [[Taro-reovirus-1|Taro reovirus 1]] — 0 篇
+- [[Taro-tenuivirus|Taro tenuivirus]] — 0 篇
+- [[Tassel-flower-yellow-mosaic-virus|Tassel flower yellow mosaic virus]] — 0 篇
+- [[Tassel-flower-yellow-mosaic-virus-alphasatellite|Tassel flower yellow mosaic virus alphasatellite]] — 0 篇
+- [[Tassel-flower-yellow-mosaic-virus-betasatellite|Tassel flower yellow mosaic virus betasatellite]] — 0 篇
+- [[Tecoma-stans-leaf-curl-virus|Tecoma stans leaf curl virus]] — 0 篇
+- [[Tentweb-spider-associated-circular-virus-1|Tentweb spider associated circular virus 1]] — 0 篇
+- [[Teosinte-associated-betaflexivirus|Teosinte-associated betaflexivirus]] — 0 篇
+- [[Tetranychus-urticae-associated-picorna-like-virus-1|Tetranychus urticae-associated picorna-like virus 1]] — 0 篇
+- [[Tetrivirus-lionense|Tetrivirus lionense]] — 0 篇
+- [[Teucrium-fruticans-picorna-like-virus|Teucrium fruticans picorna-like virus]] — 0 篇
+- [[Teucrium-fruticans-sobemo-like-virus|Teucrium fruticans sobemo-like virus]] — 0 篇
+- [[Theobroma-citlodavirus|Theobroma citlodavirus]] — 0 篇
+- [[Thevetia-ringspot-virus|Thevetia ringspot virus]] — 0 篇
+- [[Tibetan-peony-nepovirus|Tibetan peony nepovirus]] — 0 篇
+- [[Tobacco-apical-stunt-Mexico-virus-Rhynchosia-isolate|Tobacco apical stunt Mexico virus - [Rhynchosia isolate]]] — 0 篇
+- [[Tobacco-begomovirus-Cuba-Granma-2007|Tobacco begomovirus - [Cuba:Granma:2007]]] — 0 篇
+- [[Tobacco-bushy-top-virus-satellite-like-RNA|Tobacco bushy top virus satellite-like RNA]] — 0 篇
+- [[Tobacco-bushy-top-virus-like-umbravirus|Tobacco bushy top virus-like umbravirus]] — 0 篇
+- [[Tobacco-leaf-curl-Indonesia-virus|Tobacco leaf curl Indonesia virus]] — 0 篇
+- [[Tobacco-leaf-curl-Japan-virus-JP2|Tobacco leaf curl Japan virus-[JP2]]] — 0 篇
+- [[Tobacco-leaf-curl-PUSA-alphasatellite|Tobacco leaf curl PUSA alphasatellite]] — 0 篇
+- [[Tobacco-necrosis-virus-X|Tobacco necrosis virus X]] — 0 篇
+- [[Tobacco-ringspot-like-virus|Tobacco ringspot-like virus]] — 0 篇
+- [[Tobacco-zonate-spot-virus|Tobacco zonate spot virus]] — 0 篇
+- [[Tobamovirus-sp|Tobamovirus sp.]] — 0 篇
+- [[Tomato-Venezuela-begomovirus|Tomato Venezuela begomovirus]] — 0 篇
+- [[Tomato-albetovirus-1|Tomato albetovirus 1]] — 0 篇
+- [[Tomato-associated-alphaendornavirus-1|Tomato associated alphaendornavirus 1]] — 0 篇
+- [[Tomato-associated-bunya-like-virus-1|Tomato associated bunya-like virus 1]] — 0 篇
+- [[Tomato-associated-geminivirus-2|Tomato associated geminivirus 2]] — 0 篇
+- [[Tomato-associated-partiti-like-virus-1|Tomato associated partiti-like virus 1]] — 0 篇
+- [[Tomato-associated-tombus-like-virus-1|Tomato associated tombus-like virus 1]] — 0 篇
+- [[Tomato-associated-virga-like-virus-1|Tomato associated virga-like virus 1]] — 0 篇
+- [[Tomato-asymptomatic-virus|Tomato asymptomatic virus]] — 0 篇
+- [[Tomato-begomovirus-Cuba-Granma-2007|Tomato begomovirus - [Cuba:Granma:2007]]] — 0 篇
+- [[Tomato-begomovirus-Colombia|Tomato begomovirus Colombia]] — 0 篇
+- [[Tomato-begomovirus-T217L|Tomato begomovirus T217L]] — 0 篇
+- [[Tomato-begomovirus-Tulear-1|Tomato begomovirus Tulear 1]] — 0 篇
+- [[Tomato-begomovirus-satellite-DNA-beta|Tomato begomovirus satellite DNA beta]] — 0 篇
+- [[Tomato-bushy-stunt-virus-satellite-RNA-B1|Tomato bushy stunt virus satellite RNA B1]] — 0 篇
+- [[Tomato-bushy-stunt-virus-satellite-RNA-B10|Tomato bushy stunt virus satellite RNA B10]] — 0 篇
+- [[Tomato-bushy-stunt-virus-satellite-RNA-C|Tomato bushy stunt virus satellite RNA C]] — 0 篇
+- [[Tomato-bushy-stunt-virus-satellite-RNA-L|Tomato bushy stunt virus satellite RNA L]] — 0 篇
+- [[Tomato-crinkle-yellow-leaf-virus|Tomato crinkle yellow leaf virus]] — 0 篇
+- [[Tomato-fern-seco-like-virus|Tomato fern seco-like virus]] — 0 篇
+- [[Tomato-leaf-curl-Bangalore1-betasatellite|Tomato leaf curl Bangalore1 betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Bangalore4-betasatellite|Tomato leaf curl Bangalore4 betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Bhatinda-betasatellite|Tomato leaf curl Bhatinda betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Bhatinda-virus|Tomato leaf curl Bhatinda virus]] — 0 篇
+- [[Tomato-leaf-curl-Cameroon-virus-Fontem|Tomato leaf curl Cameroon virus - Fontem]] — 0 篇
+- [[Tomato-leaf-curl-Cameroon-virus-Cameroon-Buea-Okra-2008|Tomato leaf curl Cameroon virus - [Cameroon:Buea:Okra:2008]]] — 0 篇
+- [[Tomato-leaf-curl-China-virus-OX2|Tomato leaf curl China virus - OX2]] — 0 篇
+- [[Tomato-leaf-curl-Cotabato-virus|Tomato leaf curl Cotabato virus]] — 0 篇
+- [[Tomato-leaf-curl-Fontem-virus|Tomato leaf curl Fontem virus]] — 0 篇
+- [[Tomato-leaf-curl-Ghana-betasatellite-3|Tomato leaf curl Ghana betasatellite 3]] — 0 篇
+- [[Tomato-leaf-curl-Ghana-betasatellite-4|Tomato leaf curl Ghana betasatellite 4]] — 0 篇
+- [[Tomato-leaf-curl-Guangxi-betasatellite|Tomato leaf curl Guangxi betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Hue-virus|Tomato leaf curl Hue virus]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-deltasatellite|Tomato leaf curl Joydebpur deltasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-India-India-Baruipur-Chilli-2007|Tomato leaf curl Joydebpur virus-India [India/Baruipur/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-India-India-Ghazipur-Chilli-2007|Tomato leaf curl Joydebpur virus-India [India/Ghazipur/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-India-India-Jaunpur-Chilli-2007|Tomato leaf curl Joydebpur virus-India [India/Jaunpur/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-India-India-Kolkata-Chilli-2007|Tomato leaf curl Joydebpur virus-India [India/Kolkata/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-India-India-Patna-Chilli-2008|Tomato leaf curl Joydebpur virus-India [India/Patna/Chilli/2008]]] — 0 篇
+- [[Tomato-leaf-curl-Karnataka-virus-India-India-Banglore-Chilli-2008|Tomato leaf curl Karnataka virus-India [India/Banglore/Chilli/2008]]] — 0 篇
+- [[Tomato-leaf-curl-Las-Playitas-virus|Tomato leaf curl Las Playitas virus]] — 0 篇
+- [[Tomato-leaf-curl-Nepal-virus|Tomato leaf curl Nepal virus]] — 0 篇
+- [[Tomato-leaf-curl-New-Dehli-virus|Tomato leaf curl New Dehli virus]] — 0 篇
+- [[Tomato-leaf-curl-Oman-betasatellite|Tomato leaf curl Oman betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Pakistan-virus-Pakistan-Faisalabad-2007|Tomato leaf curl Pakistan virus-[Pakistan:Faisalabad:2007]]] — 0 篇
+- [[Tomato-leaf-curl-Palampur-betasatellite|Tomato leaf curl Palampur betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Sirsa-virus|Tomato leaf curl Sirsa virus]] — 0 篇
+- [[Tomato-leaf-curl-Tianyang-virus|Tomato leaf curl Tianyang virus]] — 0 篇
+- [[Tomato-leaf-curl-Togo-virus-Fontem|Tomato leaf curl Togo virus - Fontem]] — 0 篇
+- [[Tomato-leaf-curl-Togo-virus-Togo-2006|Tomato leaf curl Togo virus-[Togo:2006]]] — 0 篇
+- [[Tomato-leaf-curl-Yunnan-betasatellite|Tomato leaf curl Yunnan betasatellite]] — 0 篇
+- [[Tomato-mosaic-Barbados-virus|Tomato mosaic Barbados virus]] — 0 篇
+- [[Tomato-mosaic-leaf-curl-virus|Tomato mosaic leaf curl virus]] — 0 篇
+- [[Tomato-necrotic-ring-virus|Tomato necrotic ring virus]] — 0 篇
+- [[Tomato-necrotic-spot-tospovirus|Tomato necrotic spot tospovirus]] — 0 篇
+- [[Tomato-rhabdovirus-Beltsville|Tomato rhabdovirus Beltsville]] — 0 篇
+- [[Tomato-vein-thickening-virus|Tomato vein thickening virus]] — 0 篇
+- [[Tomato-vitivirus-1|Tomato vitivirus 1]] — 0 篇
+- [[Tomato-white-ringspot-virus|Tomato white ringspot virus]] — 0 篇
+- [[Tomato-yellow-blotch-virus|Tomato yellow blotch virus]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Al-Batinah-virus|Tomato yellow leaf curl Al-Batinah virus]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Kanchanaburi-betasatellite|Tomato yellow leaf curl Kanchanaburi betasatellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Kanchanaburi-satellite|Tomato yellow leaf curl Kanchanaburi satellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Oman-betasatellite|Tomato yellow leaf curl Oman betasatellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Rajasthan-betasatellite|Tomato yellow leaf curl Rajasthan betasatellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Saudi-virus|Tomato yellow leaf curl Saudi virus]] — 0 篇
+- [[Tombusviridae-sp-CO19Phil|Tombusviridae sp. CO19Phil]] — 0 篇
+- [[Tombusvirus-sp|Tombusvirus sp.]] — 0 篇
+- [[Toona-sinensis-CRESS-virus|Toona sinensis CRESS virus]] — 0 篇
+- [[Torenia-yellow-vein-virus|Torenia yellow vein virus]] — 0 篇
+- [[Tospovirus-kiwifruit-YXW-2014|Tospovirus kiwifruit/YXW/2014]] — 0 篇
+- [[Tradescantia-mild-mosaic-virus-yellow-streak|Tradescantia mild mosaic virus - yellow streak]] — 0 篇
+- [[Tragia-involucrata-begomo-virus|Tragia involucrata begomo virus]] — 0 篇
+- [[Tree-fringewort-deltapartitivirus|Tree fringewort deltapartitivirus]] — 0 篇
+- [[Trichoderma-guizhouense-partitivirus-1|Trichoderma guizhouense partitivirus 1]] — 0 篇
+- [[Trichosanthes-kirilowii-CRESS-virus|Trichosanthes kirilowii CRESS virus]] — 0 篇
+- [[Trichosanthes-kirilowii-tombusvirus|Trichosanthes kirilowii tombusvirus]] — 0 篇
+- [[Trichosanthes-tepovirus-A|Trichosanthes tepovirus A]] — 0 篇
+- [[Trichosanthis-fructus-potyvirus-1|Trichosanthis fructus potyvirus 1]] — 0 篇
+- [[Tricyrtis-potyvirus|Tricyrtis potyvirus]] — 0 篇
+- [[Trifolium-betacytorhabdovirus-2|Trifolium betacytorhabdovirus 2]] — 0 篇
+- [[Trillium-crinkled-leaf-virus|Trillium crinkled leaf virus]] — 0 篇
+- [[Trillium-virus-Y|Trillium virus Y]] — 0 篇
+- [[Tripterygium-mastrevirus-A|Tripterygium mastrevirus A]] — 0 篇
+- [[Triticum-polonicum-deltaflexivirus-1|Triticum polonicum deltaflexivirus 1]] — 0 篇
+- [[Triticum-polonicum-mycotymovirus-1|Triticum polonicum mycotymovirus 1]] — 0 篇
+- [[Tuberose-potyvirus-Pantnagar|Tuberose potyvirus - Pantnagar]] — 0 篇
+- [[Tulip-severe-mosaic-virus|Tulip severe mosaic virus]] — 0 篇
+- [[Turmeric-mild-chlorosis-virus|Turmeric mild chlorosis virus]] — 0 篇
+- [[Turnip-yellows-virus-associated-RNA2|Turnip yellows virus associated RNA2]] — 0 篇
+- [[Tussock-cottongrass-blunervirus-1|Tussock cottongrass blunervirus 1]] — 0 篇
+- [[Twisted-stalk-leaf-streak-virus|Twisted-stalk leaf streak virus]] — 0 篇
+- [[Tymovirus-passiflorae-2|Tymovirus passiflorae 2]] — 0 篇
+- [[Tymovirus-sp|Tymovirus sp.]] — 0 篇
+- [[Ulluco-tymovirus-2|Ulluco tymovirus 2]] — 0 篇
+- [[Ullucus-comovirus-1|Ullucus comovirus 1]] — 0 篇
+- [[Ullucus-potyvirus-1|Ullucus potyvirus 1]] — 0 篇
+- [[Ullucus-tobamovirus-1|Ullucus tobamovirus 1]] — 0 篇
+- [[Ullucus-tymovirus-1|Ullucus tymovirus 1]] — 0 篇
+- [[Ullucus-tymovirus-2|Ullucus tymovirus 2]] — 0 篇
+- [[Ullucus-tymovirus-3|Ullucus tymovirus 3]] — 0 篇
+- [[Umbravirus-papaya-Los-Rios-ECU|Umbravirus papaya/Los Rios/ECU]] — 0 篇
+- [[Urdbean-crinivirus|Urdbean crinivirus]] — 0 篇
+- [[Urdbean-leaf-crinkle-disease-associated-virus-1|Urdbean leaf crinkle disease-associated virus 1]] — 0 篇
+- [[Urtica-fivivirus-3|Urtica fivivirus 3]] — 0 篇
+- [[Urtica-partitivirus|Urtica partitivirus]] — 0 篇
+- [[Urtica-partitivirus-1|Urtica partitivirus 1]] — 0 篇
+- [[Urtica-partitivirus-2|Urtica partitivirus 2]] — 0 篇
+- [[Urtica-partitivirus-3|Urtica partitivirus 3]] — 0 篇
+- [[Urtica-partitivirus-4|Urtica partitivirus 4]] — 0 篇
+- [[Urtica-partitivirus-5|Urtica partitivirus 5]] — 0 篇
+- [[Urtica-partitivirus-6|Urtica partitivirus 6]] — 0 篇
+- [[VEM-begomovirus-5|VEM begomovirus 5]] — 0 篇
+- [[Vallisneria-spiralis-virus-1|Vallisneria spiralis virus 1]] — 0 篇
+- [[Vallisneria-spiralis-virus-2|Vallisneria spiralis virus 2]] — 0 篇
+- [[Vallisneria-spiralis-virus-3|Vallisneria spiralis virus 3]] — 0 篇
+- [[Vallota-speciosa-potyvirus-New-Zealand|Vallota speciosa potyvirus - New Zealand]] — 0 篇
+- [[Vallota-speciosa-potyvirus-SKR-2013|Vallota speciosa potyvirus - SKR-2013]] — 0 篇
+- [[Vallota-speciosa-potyvirus-NBRI-3|Vallota speciosa potyvirus NBRI-3]] — 0 篇
+- [[Vallota-speciosa-potyvirus-NBRI-4|Vallota speciosa potyvirus NBRI-4]] — 0 篇
+- [[Vallota-speciosa-virus-Narcissus-GBR-2008|Vallota speciosa virus - Narcissus/GBR/2008]] — 0 篇
+- [[Vanilla-shenzhenica-virus-1|Vanilla shenzhenica virus 1]] — 0 篇
+- [[Veltheimia-mosaic-virus|Veltheimia mosaic virus]] — 0 篇
+- [[Veltheimia-virus-Y|Veltheimia virus Y]] — 0 篇
+- [[Verbena-canadensis-potyvirus-MA-2005|Verbena canadensis potyvirus MA-2005]] — 0 篇
+- [[Verbesina-encelioides-leaf-curl-alphasatellite|Verbesina encelioides leaf curl alphasatellite]] — 0 篇
+- [[Verbesina-yellow-vein-betasatellite|Verbesina yellow vein betasatellite]] — 0 篇
+- [[Vicia-cryptic-virus-1|Vicia cryptic virus 1]] — 0 篇
+- [[Vigna-alphanucleorhabdovirus-1|Vigna alphanucleorhabdovirus 1]] — 0 篇
+- [[Vinca-chlorotic-spot-virus|Vinca chlorotic spot virus]] — 0 篇
+- [[Vinca-ringspot-virus|Vinca ringspot virus]] — 0 篇
+- [[Vinca-yellow-vein-alphasatellite|Vinca yellow vein alphasatellite]] — 0 篇
+- [[Vinca-yellow-vein-betasatellite|Vinca yellow vein betasatellite]] — 0 篇
+- [[Viola-philippica-potyvirus|Viola philippica potyvirus]] — 0 篇
+- [[Viola-verecunda-virus-1|Viola verecunda virus 1]] — 0 篇
+- [[Vitis-vinifera-RNA-virus-1|Vitis vinifera RNA virus 1]] — 0 篇
+- [[Vitis-vinifera-RNA-virus-2|Vitis vinifera RNA virus 2]] — 0 篇
+- [[Vitis-vinifera-ourmiavirus|Vitis vinifera ourmiavirus]] — 0 篇
+- [[Waitzia-associated-konkovirus-1|Waitzia associated konkovirus 1]] — 0 篇
+- [[Wallace-s-spikemoss-associated-tymo-like-virus-1|Wallace's spikemoss associated tymo-like virus 1]] — 0 篇
+- [[Wallace-s-spikemoss-associated-tymo-like-virus-2|Wallace's spikemoss associated tymo-like virus 2]] — 0 篇
+- [[Wallace-s-spikemoss-beny-like-virus|Wallace's spikemoss beny-like virus]] — 0 篇
+- [[Watermelon-botourmiavirus-1|Watermelon botourmiavirus 1]] — 0 篇
+- [[Weeping-alkaligrass-lolavirus-1|Weeping alkaligrass lolavirus 1]] — 0 篇
+- [[Welwitschia-mirabilis-virus-2|Welwitschia mirabilis virus 2]] — 0 篇
+- [[Wenzhou-channeled-applesnail-virus-2|Wenzhou channeled applesnail virus 2]] — 0 篇
+- [[Wenzhou-channeled-applesnail-virus-3|Wenzhou channeled applesnail virus 3]] — 0 篇
+- [[Wenzhou-channeled-applesnail-virus-4|Wenzhou channeled applesnail virus 4]] — 0 篇
+- [[Western-salsify-enamovirus|Western salsify enamovirus]] — 0 篇
+- [[Wheat-associated-tobamo-like-virus|Wheat associated tobamo-like virus]] — 0 篇
+- [[Wheat-blunervirus-1|Wheat blunervirus 1]] — 0 篇
+- [[Wheat-yellow-stripe-virus|Wheat yellow stripe virus]] — 0 篇
+- [[White-ash-mosaic-virus|White ash mosaic virus]] — 0 篇
+- [[White-campion-partitivirus|White campion partitivirus]] — 0 篇
+- [[White-dead-nettle-mosaic-virus|White dead nettle mosaic virus]] — 0 篇
+- [[White-flower-bittercress-comovirus|White-flower bittercress comovirus]] — 0 篇
+- [[Wild-carrot-motley-leaf-virus|Wild carrot motley leaf virus]] — 0 篇
+- [[Wild-carrot-red-leaf-virus|Wild carrot red leaf virus]] — 0 篇
+- [[Wild-rice-scleroulivirus-1|Wild rice scleroulivirus 1]] — 0 篇
+- [[Wild-soybean-mosaic-virus|Wild soybean mosaic virus]] — 0 篇
+- [[Wisteria-badnavirus-2|Wisteria badnavirus 2]] — 0 篇
+- [[Wisteria-badnavirus-3|Wisteria badnavirus 3]] — 0 篇
+- [[Wisteria-viroid-I|Wisteria viroid I]] — 0 篇
+- [[Wuhan-aphid-virus-1|Wuhan aphid virus 1]] — 0 篇
+- [[Xiaogan-botourmia-like-virus-1|Xiaogan botourmia-like virus 1]] — 0 篇
+- [[Xiaogan-botourmia-like-virus-2|Xiaogan botourmia-like virus 2]] — 0 篇
+- [[Xiaogan-botourmia-like-virus-3|Xiaogan botourmia-like virus 3]] — 0 篇
+- [[Xiaogan-botourmia-like-virus-4|Xiaogan botourmia-like virus 4]] — 0 篇
+- [[Xiaogan-botourmia-like-virus-5|Xiaogan botourmia-like virus 5]] — 0 篇
+- [[Xiaogan-partiti-like-virus-1|Xiaogan partiti-like virus 1]] — 0 篇
+- [[Xiaogan-peribunya-like-virus-1|Xiaogan peribunya-like virus 1]] — 0 篇
+- [[Xiaogan-phenui-like-virus-1|Xiaogan phenui-like virus 1]] — 0 篇
+- [[Yam-necrosis-associated-virus|Yam necrosis-associated virus]] — 0 篇
+- [[Yam-potexvirus-1|Yam potexvirus 1]] — 0 篇
+- [[Yam-potexvirus-2|Yam potexvirus 2]] — 0 篇
+- [[Yam-potyvirus-TGwadE2|Yam potyvirus TGwadE2]] — 0 篇
+- [[Yellow-horn-associated-tymo-like-virus|Yellow horn associated tymo-like virus]] — 0 篇
+- [[Yellow-sand-verbena-cholivirus|Yellow sand-verbena cholivirus]] — 0 篇
+- [[Yellow-silver-pine-badnavirus-2|Yellow silver pine badnavirus 2]] — 0 篇
+- [[Yucca-alphaflexivirus-1|Yucca alphaflexivirus 1]] — 0 篇
+- [[Yunnan-larch-deltapartitivirus|Yunnan larch deltapartitivirus]] — 0 篇
+- [[Yunnan-manyleaf-rhizome-virus|Yunnan manyleaf rhizome virus]] — 0 篇
+- [[Yunnan-pine-enamovirus|Yunnan pine enamovirus]] — 0 篇
+- [[Yunnan-pine-nepovirus|Yunnan pine nepovirus]] — 0 篇
+- [[Zingiber-bacilliform-virus|Zingiber bacilliform virus]] — 0 篇
+- [[Zizania-latifolia-tombusvirus|Zizania latifolia tombusvirus]] — 0 篇
+- [[Zostera-marina-endornavirus-1|Zostera marina endornavirus 1]] — 0 篇
+- [[Zostera-marina-endornavirus-2|Zostera marina endornavirus 2]] — 0 篇
+- [[babaco-meleira-associated-virus-1|babaco meleira-associated virus 1]] — 0 篇
+- [[blackberry-line-pattern-virus|blackberry line pattern virus]] — 0 篇
+- [[carrot-lispi-like-virus-1|carrot lispi-like virus 1]] — 0 篇
+- [[carrot-red-leaf-virus-associated-RNA-2|carrot red leaf virus associated RNA 2]] — 0 篇
+- [[cocksfoot-streak-mosaic-virus|cocksfoot streak mosaic virus]] — 0 篇
+- [[cucurbits-begomovirus-deltasatellite|cucurbits begomovirus deltasatellite]] — 0 篇
+- [[cyas-necrotic-stunt-virus|cyas necrotic stunt virus]] — 0 篇
+- [[licorice-leaf-curl-associated-virus|licorice leaf curl-associated virus]] — 0 篇
+- [[maize-streak-virus-B1|maize streak virus B1]] — 0 篇
+- [[maize-streak-virus-B3|maize streak virus B3]] — 0 篇
+- [[maize-streak-virus-F|maize streak virus F]] — 0 篇
+- [[papaya-leaf-curl-Lucknow-betasatellite|papaya leaf curl Lucknow betasatellite]] — 0 篇
+- [[quick-decline-associated-citrus-cytorhabdovirus|quick decline-associated citrus cytorhabdovirus]] — 0 篇
+- [[ranunculus-virus-M|ranunculus virus M]] — 0 篇
+- [[strawberry-chrysovirus|strawberry chrysovirus]] — 0 篇
+- [[tomato-leaf-curl-Philippines-deltasatellite|tomato leaf curl Philippines deltasatellite]] — 0 篇
+- [[tomato-leaf-curl-betasatellite-Lalitpur|tomato leaf curl betasatellite Lalitpur]] — 0 篇
+- [[white-clover-amalgavirus|white clover amalgavirus]] — 0 篇
+- [[white-snakeroot-virus-B|white snakeroot virus B]] — 0 篇
+
+## Geminiviridae（1222）
+
+- [[Tomato-yellow-leaf-curl-virus|Tomato yellow leaf curl virus]] — 943 篇
+- [[Tomato-leaf-curl-New-Delhi-virus|Tomato leaf curl New Delhi virus]] — 274 篇
+- [[Maize-streak-virus|Maize streak virus]] — 246 篇
+- [[Beet-curly-top-virus|Beet curly top virus]] — 204 篇
+- [[Squash-leaf-curl-virus|Squash leaf curl virus]] — 168 篇
+- [[Tomato-leaf-curl-virus|Tomato leaf curl virus]] — 159 篇
+- [[Tomato-golden-mosaic-virus|Tomato golden mosaic virus]] — 153 篇
+- [[Wheat-dwarf-virus|Wheat dwarf virus]] — 152 篇
+- [[Mungbean-yellow-mosaic-India-virus|Mungbean yellow mosaic India virus]] — 140 篇
+- [[Cotton-leaf-curl-Multan-virus|Cotton leaf curl Multan virus]] — 110 篇
+- [[Tomato-yellow-leaf-curl-Sardinia-virus|Tomato yellow leaf curl Sardinia virus]] — 106 篇
+- [[Bean-golden-mosaic-virus|Bean golden mosaic virus]] — 104 篇
+- [[Mungbean-yellow-mosaic-virus|Mungbean yellow mosaic virus]] — 102 篇
+- [[Tomato-yellow-leaf-curl-China-virus|Tomato yellow leaf curl China virus]] — 100 篇
+- [[Grapevine-red-blotch-virus|Grapevine red blotch virus]] — 93 篇
+- [[East-African-cassava-mosaic-virus|East African cassava mosaic virus]] — 91 篇
+- [[Bean-yellow-dwarf-virus|Bean yellow dwarf virus]] — 86 篇
+- [[Chilli-leaf-curl-virus|Chilli leaf curl virus]] — 74 篇
+- [[Tobacco-curly-shoot-virus|Tobacco curly shoot virus]] — 70 篇
+- [[Sweet-potato-leaf-curl-virus|Sweet potato leaf curl virus]] — 69 篇
+- [[Cabbage-leaf-curl-virus|Cabbage leaf curl virus]] — 67 篇
+- [[Sri-Lankan-cassava-mosaic-virus|Sri Lankan cassava mosaic virus]] — 63 篇
+- [[Ageratum-yellow-vein-virus|Ageratum yellow vein virus]] — 57 篇
+- [[Tomato-mottle-virus|Tomato mottle virus]] — 56 篇
+- [[Cotton-leaf-crumple-virus|Cotton leaf crumple virus]] — 53 篇
+- [[East-African-cassava-mosaic-Cameroon-virus|East African cassava mosaic Cameroon virus]] — 44 篇
+- [[Cucurbit-leaf-crumple-virus|Cucurbit leaf crumple virus]] — 42 篇
+- [[Papaya-leaf-curl-virus|Papaya leaf curl virus]] — 41 篇
+- [[Cotton-leaf-curl-Kokhran-virus|Cotton leaf curl Kokhran virus]] — 40 篇
+- [[Indian-cassava-mosaic-virus|Indian cassava mosaic virus]] — 40 篇
+- [[Bean-golden-yellow-mosaic-virus|Bean golden yellow mosaic virus]] — 39 篇
+- [[Squash-leaf-curl-China-virus|Squash leaf curl China virus]] — 39 篇
+- [[Tomato-leaf-curl-Palampur-virus|Tomato leaf curl Palampur virus]] — 39 篇
+- [[Pepper-golden-mosaic-virus|Pepper golden mosaic virus]] — 38 篇
+- [[Tomato-severe-rugose-virus|Tomato severe rugose virus]] — 38 篇
+- [[Chickpea-chlorotic-dwarf-virus|Chickpea chlorotic dwarf virus]] — 37 篇
+- [[Tomato-yellow-leaf-curl-Thailand-virus|Tomato yellow leaf curl Thailand virus]] — 36 篇
+- [[Bean-dwarf-mosaic-virus|Bean dwarf mosaic virus]] — 35 篇
+- [[Bhendi-yellow-vein-mosaic-virus|Bhendi yellow vein mosaic virus]] — 33 篇
+- [[Okra-enation-leaf-curl-virus|Okra enation leaf curl virus]] — 31 篇
+- [[Tomato-leaf-curl-Gujarat-virus|Tomato leaf curl Gujarat virus]] — 31 篇
+- [[Watermelon-chlorotic-stunt-virus|Watermelon chlorotic stunt virus]] — 31 篇
+- [[Potato-yellow-mosaic-virus|Potato yellow mosaic virus]] — 29 篇
+- [[South-African-cassava-mosaic-virus|South African cassava mosaic virus]] — 29 篇
+- [[Beet-curly-top-Iran-virus|Beet curly top Iran virus]] — 28 篇
+- [[Pepper-yellow-leaf-curl-Indonesia-virus|Pepper yellow leaf curl Indonesia virus]] — 25 篇
+- [[Sida-golden-mosaic-virus|Sida golden mosaic virus]] — 24 篇
+- [[Cotton-leaf-curl-Gezira-virus|Cotton leaf curl Gezira virus]] — 23 篇
+- [[Papaya-leaf-curl-China-virus|Papaya leaf curl China virus]] — 23 篇
+- [[Pepper-huasteco-yellow-vein-virus|Pepper huasteco yellow vein virus]] — 23 篇
+- [[Bitter-gourd-yellow-mosaic-virus|Bitter gourd yellow mosaic virus]] — 22 篇
+- [[Croton-yellow-vein-mosaic-virus|Croton yellow vein mosaic virus]] — 22 篇
+- [[East-African-cassava-mosaic-virus-Uganda|East African cassava mosaic virus - Uganda]] — 21 篇
+- [[Macroptilium-yellow-spot-virus|Macroptilium yellow spot virus]] — 21 篇
+- [[Papaya-leaf-crumple-virus|Papaya leaf crumple virus]] — 21 篇
+- [[Sweet-potato-leaf-curl-Georgia-virus|Sweet potato leaf curl Georgia virus]] — 20 篇
+- [[Malvastrum-yellow-mosaic-virus|Malvastrum yellow mosaic virus]] — 19 篇
+- [[Pepper-yellow-leaf-curl-virus|Pepper yellow leaf curl virus]] — 19 篇
+- [[Tomato-leaf-curl-Joydebpur-virus|Tomato leaf curl Joydebpur virus]] — 19 篇
+- [[Corchorus-yellow-vein-virus|Corchorus yellow vein virus]] — 18 篇
+- [[Rhynchosia-golden-mosaic-virus|Rhynchosia golden mosaic virus]] — 18 篇
+- [[Bean-leaf-crumple-virus|Bean leaf crumple virus]] — 17 篇
+- [[Citrus-chlorotic-dwarf-associated-virus|Citrus chlorotic dwarf associated virus]] — 17 篇
+- [[Tomato-yellow-leaf-curl-Kanchanaburi-virus|Tomato yellow leaf curl Kanchanaburi virus]] — 17 篇
+- [[Corchorus-golden-mosaic-virus|Corchorus golden mosaic virus]] — 16 篇
+- [[Grapevine-geminivirus|Grapevine geminivirus]] — 16 篇
+- [[Grapevine-geminivirus-A|Grapevine geminivirus A]] — 16 篇
+- [[Melochia-yellow-mosaic-virus|Melochia yellow mosaic virus]] — 16 篇
+- [[Euphorbia-mosaic-virus|Euphorbia mosaic virus]] — 15 篇
+- [[Pedilanthus-leaf-curl-virus|Pedilanthus leaf curl virus]] — 15 篇
+- [[Synedrella-yellow-vein-clearing-virus|Synedrella yellow vein clearing virus]] — 15 篇
+- [[Tobacco-yellow-dwarf-virus|Tobacco yellow dwarf virus]] — 15 篇
+- [[Tobacco-yellow-dwarf-virus-A|Tobacco yellow dwarf virus-A]] — 15 篇
+- [[Tomato-leaf-curl-Karnataka-virus|Tomato leaf curl Karnataka virus]] — 15 篇
+- [[Eragrostis-curvula-streak-virus|Eragrostis curvula streak virus]] — 14 篇
+- [[Honeysuckle-yellow-vein-virus|Honeysuckle yellow vein virus]] — 14 篇
+- [[Rhynchosia-yellow-mosaic-virus|Rhynchosia yellow mosaic virus]] — 14 篇
+- [[Spinach-yellow-vein-virus|Spinach yellow vein virus]] — 14 篇
+- [[Sweet-potato-leaf-curl-Sao-Paulo-virus|Sweet potato leaf curl Sao Paulo virus]] — 14 篇
+- [[Tomato-leaf-curl-Bangalore-virus|Tomato leaf curl Bangalore virus]] — 14 篇
+- [[Digitaria-streak-virus|Digitaria streak virus]] — 13 篇
+- [[French-bean-severe-leaf-curl-virus|French bean severe leaf curl virus]] — 13 篇
+- [[Malvastrum-yellow-vein-Yunnan-virus|Malvastrum yellow vein Yunnan virus]] — 13 篇
+- [[Mungbean-yellow-mosaic-virus-Vigna|Mungbean yellow mosaic virus-Vigna]] — 13 篇
+- [[Sida-leaf-curl-virus|Sida leaf curl virus]] — 13 篇
+- [[Camellia-chlorotic-dwarf-associated-virus|Camellia chlorotic dwarf-associated virus]] — 12 篇
+- [[East-African-cassava-mosaic-Zanzibar-virus|East African cassava mosaic Zanzibar virus]] — 12 篇
+- [[Merremia-mosaic-virus|Merremia mosaic virus]] — 12 篇
+- [[Squash-mild-leaf-curl-virus|Squash mild leaf curl virus]] — 12 篇
+- [[Sweet-potato-leaf-curl-Canary-virus|Sweet potato leaf curl Canary virus]] — 12 篇
+- [[Bean-calico-mosaic-virus|Bean calico mosaic virus]] — 11 篇
+- [[Cotton-leaf-curl-Kokhran-virus-Burewala|Cotton leaf curl Kokhran virus - Burewala]] — 11 篇
+- [[Euphorbia-leaf-curl-virus|Euphorbia leaf curl virus]] — 11 篇
+- [[Horsegram-yellow-mosaic-virus|Horsegram yellow mosaic virus]] — 11 篇
+- [[Jatropha-mosaic-virus|Jatropha mosaic virus]] — 11 篇
+- [[Mulberry-crinkle-leaf-virus|Mulberry crinkle leaf virus]] — 11 篇
+- [[Rose-leaf-curl-virus|Rose leaf curl virus]] — 11 篇
+- [[Sweet-potato-symptomless-virus-1|Sweet potato symptomless virus 1]] — 11 篇
+- [[Tobacco-leaf-curl-Yunnan-virus|Tobacco leaf curl Yunnan virus]] — 11 篇
+- [[Tomato-leaf-curl-Sudan-virus|Tomato leaf curl Sudan virus]] — 11 篇
+- [[Cowpea-bright-yellow-mosaic-virus|Cowpea bright yellow mosaic virus]] — 10 篇
+- [[East-African-cassava-mosaic-Kenya-virus|East African cassava mosaic Kenya virus]] — 10 篇
+- [[Melochia-mosaic-virus|Melochia mosaic virus]] — 10 篇
+- [[Tomato-chlorotic-mottle-virus|Tomato chlorotic mottle virus]] — 10 篇
+- [[Tomato-leaf-curl-Sinaloa-virus|Tomato leaf curl Sinaloa virus]] — 10 篇
+- [[Tomato-severe-leaf-curl-virus|Tomato severe leaf curl virus]] — 10 篇
+- [[Tomato-yellow-vein-streak-virus|Tomato yellow vein streak virus]] — 10 篇
+- [[Urochloa-streak-virus|Urochloa streak virus]] — 10 篇
+- [[Vernonia-yellow-vein-virus|Vernonia yellow vein virus]] — 10 篇
+- [[Chilli-leaf-curl-Ahmedabad-virus|Chilli leaf curl Ahmedabad virus]] — 9 篇
+- [[Chino-del-tomate-virus|Chino del tomate virus]] — 9 篇
+- [[Chloris-striate-mosaic-virus|Chloris striate mosaic virus]] — 9 篇
+- [[Corchorus-yellow-spot-virus|Corchorus yellow spot virus]] — 9 篇
+- [[Dolichos-yellow-mosaic-virus|Dolichos yellow mosaic virus]] — 9 篇
+- [[Eclipta-yellow-vein-virus|Eclipta yellow vein virus]] — 9 篇
+- [[Eupatorium-yellow-vein-virus|Eupatorium yellow vein virus]] — 9 篇
+- [[Euphorbia-yellow-mosaic-virus|Euphorbia yellow mosaic virus]] — 9 篇
+- [[Oat-dwarf-virus|Oat dwarf virus]] — 9 篇
+- [[Sida-micrantha-mosaic-virus|Sida micrantha mosaic virus]] — 9 篇
+- [[Sida-yellow-mosaic-Yucatan-virus|Sida yellow mosaic Yucatan virus]] — 9 篇
+- [[Sida-yellow-mosaic-virus|Sida yellow mosaic virus]] — 9 篇
+- [[Tobacco-leaf-curl-Cuba-virus|Tobacco leaf curl Cuba virus]] — 9 篇
+- [[Tomato-curly-stunt-virus|Tomato curly stunt virus]] — 9 篇
+- [[Tomato-rugose-mosaic-virus|Tomato rugose mosaic virus]] — 9 篇
+- [[Bean-yellow-mosaic-Mexico-virus|Bean yellow mosaic Mexico virus]] — 8 篇
+- [[Chilli-leaf-curl-India-virus|Chilli leaf curl India virus]] — 8 篇
+- [[Cotton-yellow-mosaic-virus|Cotton yellow mosaic virus]] — 8 篇
+- [[Macroptilium-mosaic-Puerto-Rico-virus|Macroptilium mosaic Puerto Rico virus]] — 8 篇
+- [[Mastrevirus-hordei|Mastrevirus hordei]] — 8 篇
+- [[Pepper-leaf-curl-Bangladesh-virus|Pepper leaf curl Bangladesh virus]] — 8 篇
+- [[Pepper-yellow-leaf-curl-Aceh-virus|Pepper yellow leaf curl Aceh virus]] — 8 篇
+- [[Sida-mosaic-Sinaloa-virus|Sida mosaic Sinaloa virus]] — 8 篇
+- [[Sugarcane-streak-virus|Sugarcane streak virus]] — 8 篇
+- [[Tomato-leaf-curl-Bangladesh-virus|Tomato leaf curl Bangladesh virus]] — 8 篇
+- [[Tomato-leaf-curl-Taiwan-virus|Tomato leaf curl Taiwan virus]] — 8 篇
+- [[Tomato-leaf-deformation-virus|Tomato leaf deformation virus]] — 8 篇
+- [[Tomato-yellow-leaf-curl-Malaga-virus|Tomato yellow leaf curl Malaga virus]] — 8 篇
+- [[Begomovirus-coheni|Begomovirus coheni]] — 7 篇
+- [[Cleome-leaf-crumple-virus|Cleome leaf crumple virus]] — 7 篇
+- [[Cotton-leaf-curl-Alabad-virus|Cotton leaf curl Alabad virus]] — 7 篇
+- [[Cotton-leaf-curl-Bangalore-virus|Cotton leaf curl Bangalore virus]] — 7 篇
+- [[Emilia-yellow-vein-virus|Emilia yellow vein virus]] — 7 篇
+- [[Macroptilium-yellow-mosaic-Florida-virus|Macroptilium yellow mosaic Florida virus]] — 7 篇
+- [[Maize-streak-Reunion-virus|Maize streak Reunion virus]] — 7 篇
+- [[Mesta-yellow-vein-mosaic-Bahraich-virus|Mesta yellow vein mosaic Bahraich virus]] — 7 篇
+- [[Squash-leaf-curl-Philippines-virus|Squash leaf curl Philippines virus]] — 7 篇
+- [[Tomato-chino-La-Paz-virus|Tomato chino La Paz virus]] — 7 篇
+- [[Tomato-leaf-curl-Java-virus|Tomato leaf curl Java virus]] — 7 篇
+- [[Tomato-mottle-leaf-curl-virus|Tomato mottle leaf curl virus]] — 7 篇
+- [[Tomato-yellow-spot-virus|Tomato yellow spot virus]] — 7 篇
+- [[Begomovirus-vignaradiataindiaense|Begomovirus vignaradiataindiaense]] — 6 篇
+- [[Bromus-catharticus-striate-mosaic-virus|Bromus catharticus striate mosaic virus]] — 6 篇
+- [[Chayote-yellow-mosaic-virus|Chayote yellow mosaic virus]] — 6 篇
+- [[Cnidoscolus-mosaic-leaf-deformation-virus|Cnidoscolus mosaic leaf deformation virus]] — 6 篇
+- [[Common-bean-mottle-virus|Common bean mottle virus]] — 6 篇
+- [[Common-bean-severe-mosaic-virus|Common bean severe mosaic virus]] — 6 篇
+- [[Desmodium-mottle-virus|Desmodium mottle virus]] — 6 篇
+- [[French-bean-leaf-curl-virus|French bean leaf curl virus]] — 6 篇
+- [[Horseradish-curly-top-virus|Horseradish curly top virus]] — 6 篇
+- [[Macroptilium-yellow-vein-virus|Macroptilium yellow vein virus]] — 6 篇
+- [[Malvastrum-yellow-vein-virus|Malvastrum yellow vein virus]] — 6 篇
+- [[Melon-chlorotic-leaf-curl-virus|Melon chlorotic leaf curl virus]] — 6 篇
+- [[Okra-yellow-mosaic-Mexico-virus|Okra yellow mosaic Mexico virus]] — 6 篇
+- [[Panicum-streak-virus|Panicum streak virus]] — 6 篇
+- [[Papaya-leaf-curl-Guandong-virus|Papaya leaf curl Guandong virus]] — 6 篇
+- [[Pepper-leaf-curl-virus|Pepper leaf curl virus]] — 6 篇
+- [[Pepper-yellow-vein-Mali-virus|Pepper yellow vein Mali virus]] — 6 篇
+- [[Ramie-mosaic-virus|Ramie mosaic virus]] — 6 篇
+- [[Sida-yellow-vein-virus|Sida yellow vein virus]] — 6 篇
+- [[Tomato-leaf-curl-Kerala-virus|Tomato leaf curl Kerala virus]] — 6 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Potato|Tomato leaf curl New Delhi virus - [Potato]]] — 6 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Severe|Tomato leaf curl New Delhi virus-Severe]] — 6 篇
+- [[Turnip-curly-top-virus|Turnip curly top virus]] — 6 篇
+- [[Wheat-dwarf-India-virus|Wheat dwarf India virus]] — 6 篇
+- [[Centrosema-yellow-spot-virus|Centrosema yellow spot virus]] — 5 篇
+- [[Chickpea-chlorotic-dwarf-Pakistan-virus|Chickpea chlorotic dwarf Pakistan virus]] — 5 篇
+- [[Dalechampia-chlorotic-mosaic-virus|Dalechampia chlorotic mosaic virus]] — 5 篇
+- [[Dicliptera-yellow-mottle-virus|Dicliptera yellow mottle virus]] — 5 篇
+- [[Duranta-leaf-curl-virus|Duranta leaf curl virus]] — 5 篇
+- [[East-African-cassava-mosaic-Malawi-virus|East African cassava mosaic Malawi virus]] — 5 篇
+- [[Jacquemontia-yellow-mosaic-virus|Jacquemontia yellow mosaic virus]] — 5 篇
+- [[Ludwigia-yellow-vein-virus|Ludwigia yellow vein virus]] — 5 篇
+- [[Miscanthus-streak-virus|Miscanthus streak virus]] — 5 篇
+- [[Plantago-lanceolata-latent-virus|Plantago lanceolata latent virus]] — 5 篇
+- [[Sesame-curly-top-virus|Sesame curly top virus]] — 5 篇
+- [[Sida-golden-mottle-virus|Sida golden mottle virus]] — 5 篇
+- [[Soybean-chlorotic-blotch-virus|Soybean chlorotic blotch virus]] — 5 篇
+- [[Sweet-potato-leaf-curl-Hubei-virus|Sweet potato leaf curl Hubei virus]] — 5 篇
+- [[Tomato-golden-vein-virus|Tomato golden vein virus]] — 5 篇
+- [[Tomato-leaf-curl-Philippines-virus|Tomato leaf curl Philippines virus]] — 5 篇
+- [[Tomato-leaf-curl-Uganda-virus|Tomato leaf curl Uganda virus]] — 5 篇
+- [[Tomato-mottle-Taino-virus|Tomato mottle Taino virus]] — 5 篇
+- [[Tomato-yellow-leaf-curl-Mali-virus|Tomato yellow leaf curl Mali virus]] — 5 篇
+- [[maize-striate-mosaic-virus|maize striate mosaic virus]] — 5 篇
+- [[Bean-latent-virus|Bean latent virus]] — 4 篇
+- [[Chenopodium-leaf-curl-virus|Chenopodium leaf curl virus]] — 4 篇
+- [[Chilli-leaf-curl-Bhavanisagar-virus|Chilli leaf curl Bhavanisagar virus]] — 4 篇
+- [[Chilli-leaf-curl-Sri-Lanka-virus|Chilli leaf curl Sri Lanka virus]] — 4 篇
+- [[Deinbollia-mosaic-virus|Deinbollia mosaic virus]] — 4 篇
+- [[Euphorbia-caput-medusae-latent-virus|Euphorbia caput-medusae latent virus]] — 4 篇
+- [[Jatropha-curcas-mosaic-virus|Jatropha curcas mosaic virus]] — 4 篇
+- [[Jatropha-leaf-curl-Gujarat-virus|Jatropha leaf curl Gujarat virus]] — 4 篇
+- [[Juncus-maritimus-associated-virus|Juncus maritimus associated virus]] — 4 篇
+- [[Malvastrum-yellow-mosaic-Jamaica-virus|Malvastrum yellow mosaic Jamaica virus]] — 4 篇
+- [[Papaya-yellow-leaf-curl-virus|Papaya yellow leaf curl virus]] — 4 篇
+- [[Pepper-leaf-curl-Lahore-virus|Pepper leaf curl Lahore virus]] — 4 篇
+- [[Pouzolzia-golden-mosaic-virus|Pouzolzia golden mosaic virus]] — 4 篇
+- [[Rhynchosia-mild-mosaic-virus|Rhynchosia mild mosaic virus]] — 4 篇
+- [[Sida-golden-mosaic-Costa-Rica-virus|Sida golden mosaic Costa Rica virus]] — 4 篇
+- [[Sida-golden-yellow-vein-virus|Sida golden yellow vein virus]] — 4 篇
+- [[Soybean-blistering-mosaic-virus|Soybean blistering mosaic virus]] — 4 篇
+- [[Spinach-curly-top-Arizona-virus|Spinach curly top Arizona virus]] — 4 篇
+- [[Sugarcane-streak-Reunion-virus|Sugarcane streak Reunion virus]] — 4 篇
+- [[Sugarcane-streak-Reunion-virus-A|Sugarcane streak Reunion virus A]] — 4 篇
+- [[Tobacco-leaf-curl-Zimbabwe-virus|Tobacco leaf curl Zimbabwe virus]] — 4 篇
+- [[Tomato-leaf-curl-Guangdong-virus|Tomato leaf curl Guangdong virus]] — 4 篇
+- [[Tomato-leaf-curl-Sri-Lanka-virus|Tomato leaf curl Sri Lanka virus]] — 4 篇
+- [[Tomato-leaf-curl-Vietnam-virus|Tomato leaf curl Vietnam virus]] — 4 篇
+- [[Tomato-pseudo-curly-top-virus|Tomato pseudo-curly top virus]] — 4 篇
+- [[Tomato-yellow-leaf-curl-Axarquia-virus|Tomato yellow leaf curl Axarquia virus]] — 4 篇
+- [[Tomato-yellow-leaf-curl-virus-Oman|Tomato yellow leaf curl virus-Oman]] — 4 篇
+- [[Wild-vitis-virus-1|Wild vitis virus 1]] — 4 篇
+- [[Barley-dwarf-virus|Barley dwarf virus]] — 3 篇
+- [[Begomovirus-solanumdelhiense|Begomovirus solanumdelhiense]] — 3 篇
+- [[Boerhavia-yellow-spot-virus|Boerhavia yellow spot virus]] — 3 篇
+- [[Cajanus-scarabaeoides-yellow-mosaic-virus|Cajanus scarabaeoides yellow mosaic virus]] — 3 篇
+- [[Catharanthus-yellow-mosaic-virus|Catharanthus yellow mosaic virus]] — 3 篇
+- [[Chickpea-redleaf-virus|Chickpea redleaf virus]] — 3 篇
+- [[Crassocephalum-yellow-vein-virus|Crassocephalum yellow vein virus]] — 3 篇
+- [[Desmodium-leaf-distortion-virus|Desmodium leaf distortion virus]] — 3 篇
+- [[Digitaria-didactyla-striate-mosaic-virus|Digitaria didactyla striate mosaic virus]] — 3 篇
+- [[Eupatorium-yellow-vein-mosaic-virus|Eupatorium yellow vein mosaic virus]] — 3 篇
+- [[Grapevine-redleaf-associated-virus|Grapevine redleaf-associated virus]] — 3 篇
+- [[Kudzu-mosaic-virus|Kudzu mosaic virus]] — 3 篇
+- [[Lisianthus-enation-leaf-curl-virus|Lisianthus enation leaf curl virus]] — 3 篇
+- [[Macroptilium-common-mosaic-virus|Macroptilium common mosaic virus]] — 3 篇
+- [[Malvastrum-yellow-mosaic-Helshire-virus|Malvastrum yellow mosaic Helshire virus]] — 3 篇
+- [[Melon-chlorotic-mosaic-virus|Melon chlorotic mosaic virus]] — 3 篇
+- [[Okra-mottle-virus|Okra mottle virus]] — 3 篇
+- [[Okra-yellow-crinkle-virus|Okra yellow crinkle virus]] — 3 篇
+- [[Passionfruit-leaf-distortion-virus|Passionfruit leaf distortion virus]] — 3 篇
+- [[Pepper-blistering-leaf-virus|Pepper blistering leaf virus]] — 3 篇
+- [[Pepper-leafroll-virus|Pepper leafroll virus]] — 3 篇
+- [[Premna-leaf-curl-virus|Premna leaf curl virus]] — 3 篇
+- [[Prunus-geminivirus-A|Prunus geminivirus A]] — 3 篇
+- [[Senna-leaf-curl-virus|Senna leaf curl virus]] — 3 篇
+- [[Sida-angular-mosaic-virus|Sida angular mosaic virus]] — 3 篇
+- [[Sida-chlorotic-vein-virus|Sida chlorotic vein virus]] — 3 篇
+- [[Sida-mottle-virus|Sida mottle virus]] — 3 篇
+- [[Sida-yellow-mottle-virus|Sida yellow mottle virus]] — 3 篇
+- [[Sporobolus-striate-mosaic-virus-2|Sporobolus striate mosaic virus 2]] — 3 篇
+- [[Squash-leaf-curl-Yunnan-virus|Squash leaf curl Yunnan virus]] — 3 篇
+- [[Sugarcane-striate-virus|Sugarcane striate virus]] — 3 篇
+- [[Sweet-potato-leaf-curl-Guangxi-virus|Sweet potato leaf curl Guangxi virus]] — 3 篇
+- [[Sweet-potato-leaf-curl-virus-Jiangsu|Sweet potato leaf curl virus-Jiangsu]] — 3 篇
+- [[Sweet-potato-mosaic-virus|Sweet potato mosaic virus]] — 3 篇
+- [[Tobacco-mottle-leaf-curl-virus|Tobacco mottle leaf curl virus]] — 3 篇
+- [[Tomato-chlorotic-leaf-distortion-virus|Tomato chlorotic leaf distortion virus]] — 3 篇
+- [[Tomato-interveinal-chlorosis-virus|Tomato interveinal chlorosis virus]] — 3 篇
+- [[Tomato-leaf-curl-Hainan-virus|Tomato leaf curl Hainan virus]] — 3 篇
+- [[Tomato-leaf-curl-Hsinchu-virus|Tomato leaf curl Hsinchu virus]] — 3 篇
+- [[Tomato-leaf-curl-Kunene-virus|Tomato leaf curl Kunene virus]] — 3 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India|Tomato leaf curl New Delhi virus-India]] — 3 篇
+- [[Tomato-yellow-leaf-curl-Guangdong-virus|Tomato yellow leaf curl Guangdong virus]] — 3 篇
+- [[Tomato-yellow-leaf-curl-Indonesia-virus|Tomato yellow leaf curl Indonesia virus]] — 3 篇
+- [[Tomato-yellow-leaf-curl-Vietnam-virus|Tomato yellow leaf curl Vietnam virus]] — 3 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild|Tomato yellow leaf curl virus - Mild]] — 3 篇
+- [[Tomato-yellow-leaf-curl-virus-Thailand|Tomato yellow leaf curl virus-[Thailand]]] — 3 篇
+- [[Wissadula-golden-mosaic-St-Thomas-Virus|Wissadula golden mosaic St Thomas Virus]] — 3 篇
+- [[Ageratum-yellow-vein-Sri-Lanka-virus|Ageratum yellow vein Sri Lanka virus]] — 2 篇
+- [[Bean-bushy-stunt-virus|Bean bushy stunt virus]] — 2 篇
+- [[Bean-golden-yellow-mosaic-virus-Dominican-Republic|Bean golden yellow mosaic virus-[Dominican Republic]]] — 2 篇
+- [[Begomovirus-caboniensis|Begomovirus caboniensis]] — 2 篇
+- [[Begomovirus-pyrenacanthae|Begomovirus pyrenacanthae]] — 2 篇
+- [[Blainvillea-yellow-spot-virus|Blainvillea yellow spot virus]] — 2 篇
+- [[Cassava-mosaic-Madagascar-virus|Cassava mosaic Madagascar virus]] — 2 篇
+- [[Chickpea-chlorosis-virus|Chickpea chlorosis virus]] — 2 篇
+- [[Chickpea-chlorosis-virus-A|Chickpea chlorosis virus-A]] — 2 篇
+- [[Chilli-leaf-curl-Vellanad-virus|Chilli leaf curl Vellanad virus]] — 2 篇
+- [[Chino-del-tomate-Amazonas-virus|Chino del tomate Amazonas virus]] — 2 篇
+- [[Clerodendron-golden-mosaic-virus|Clerodendron golden mosaic virus]] — 2 篇
+- [[Coccinia-mosaic-Tamil-Nadu-virus|Coccinia mosaic Tamil Nadu virus]] — 2 篇
+- [[Corchorus-yellow-vein-mosaic-virus|Corchorus yellow vein mosaic virus]] — 2 篇
+- [[Cowpea-golden-mosaic-virus|Cowpea golden mosaic virus]] — 2 篇
+- [[Croton-golden-mosaic-virus|Croton golden mosaic virus]] — 2 篇
+- [[Cucumber-chlorotic-leaf-virus|Cucumber chlorotic leaf virus]] — 2 篇
+- [[Datura-leaf-curl-virus|Datura leaf curl virus]] — 2 篇
+- [[Eragrostis-minor-streak-virus|Eragrostis minor streak virus]] — 2 篇
+- [[Hollyhock-yellow-vein-virus|Hollyhock yellow vein virus]] — 2 篇
+- [[Jatropha-leaf-curl-virus|Jatropha leaf curl virus]] — 2 篇
+- [[Leonurus-mosaic-virus|Leonurus mosaic virus]] — 2 篇
+- [[Macroptilium-golden-mosaic-virus|Macroptilium golden mosaic virus]] — 2 篇
+- [[Macroptilium-yellow-mosaic-virus|Macroptilium yellow mosaic virus]] — 2 篇
+- [[Malvastrum-leaf-curl-virus|Malvastrum leaf curl virus]] — 2 篇
+- [[Melon-yellow-mosaic-virus|Melon yellow mosaic virus]] — 2 篇
+- [[Merremia-mosaic-Puerto-Rico-virus|Merremia mosaic Puerto Rico virus]] — 2 篇
+- [[Mimosa-yellow-leaf-curl-virus|Mimosa yellow leaf curl virus]] — 2 篇
+- [[Okra-leaf-curl-Oman-virus|Okra leaf curl Oman virus]] — 2 篇
+- [[Opuntia-virus-1|Opuntia virus 1]] — 2 篇
+- [[Paspalum-striate-mosaic-virus|Paspalum striate mosaic virus]] — 2 篇
+- [[Passion-fruit-chlorotic-mottle-virus|Passion fruit chlorotic mottle virus]] — 2 篇
+- [[Passionfruit-severe-leaf-distortion-virus|Passionfruit severe leaf distortion virus]] — 2 篇
+- [[Pepper-leaf-curl-Yunnan-virus|Pepper leaf curl Yunnan virus]] — 2 篇
+- [[Pouzolzia-mosaic-Guangdong-virus|Pouzolzia mosaic Guangdong virus]] — 2 篇
+- [[Sauropus-leaf-curl-virus|Sauropus leaf curl virus]] — 2 篇
+- [[Sida-ciliaris-golden-mosaic-virus|Sida ciliaris golden mosaic virus]] — 2 篇
+- [[Sida-mosaic-Bolivia-virus-2|Sida mosaic Bolivia virus 2]] — 2 篇
+- [[Sida-mottle-Alagoas-virus|Sida mottle Alagoas virus]] — 2 篇
+- [[Soybean-mild-mottle-virus|Soybean mild mottle virus]] — 2 篇
+- [[Spilanthes-yellow-vein-virus|Spilanthes yellow vein virus]] — 2 篇
+- [[Spinach-severe-curly-top-virus|Spinach severe curly top virus]] — 2 篇
+- [[Stachytarpheta-leaf-curl-virus|Stachytarpheta leaf curl virus]] — 2 篇
+- [[Sugarcane-streak-Egypt-virus|Sugarcane streak Egypt virus]] — 2 篇
+- [[Sugarcane-white-streak-virus|Sugarcane white streak virus]] — 2 篇
+- [[Sweet-potato-leaf-curl-China-virus|Sweet potato leaf curl China virus]] — 2 篇
+- [[Tobacco-leaf-curl-Puer-virus|Tobacco leaf curl Puer virus]] — 2 篇
+- [[Tobacco-leaf-curl-Pusa-virus|Tobacco leaf curl Pusa virus]] — 2 篇
+- [[Tobacco-leaf-curl-Thailand-virus|Tobacco leaf curl Thailand virus]] — 2 篇
+- [[Tobacco-leaf-rugose-virus|Tobacco leaf rugose virus]] — 2 篇
+- [[Tomato-apical-leaf-curl-virus|Tomato apical leaf curl virus]] — 2 篇
+- [[Tomato-dwarf-leaf-virus|Tomato dwarf leaf virus]] — 2 篇
+- [[Tomato-golden-mottle-virus|Tomato golden mottle virus]] — 2 篇
+- [[Tomato-leaf-curl-Arusha-virus|Tomato leaf curl Arusha virus]] — 2 篇
+- [[Tomato-leaf-curl-China-virus|Tomato leaf curl China virus]] — 2 篇
+- [[Tomato-leaf-curl-Comoros-virus|Tomato leaf curl Comoros virus]] — 2 篇
+- [[Tomato-leaf-curl-Laos-virus|Tomato leaf curl Laos virus]] — 2 篇
+- [[Tomato-leaf-curl-Mali-virus|Tomato leaf curl Mali virus]] — 2 篇
+- [[Tomato-leaf-curl-Nigeria-virus|Tomato leaf curl Nigeria virus]] — 2 篇
+- [[Tomato-leaf-curl-Patna-virus|Tomato leaf curl Patna virus]] — 2 篇
+- [[Tomato-leaf-curl-Sulawesi-virus|Tomato leaf curl Sulawesi virus]] — 2 篇
+- [[Tomato-mottle-leaf-distortion-virus|Tomato mottle leaf distortion virus]] — 2 篇
+- [[Tomato-rugose-yellow-leaf-curl-virus|Tomato rugose yellow leaf curl virus]] — 2 篇
+- [[Tomato-yellow-leaf-distortion-virus|Tomato yellow leaf distortion virus]] — 2 篇
+- [[Tomato-yellow-mottle-virus|Tomato yellow mottle virus]] — 2 篇
+- [[Turnip-leaf-roll-virus|Turnip leaf roll virus]] — 2 篇
+- [[Urochloa-decumbens-associated-virus|Urochloa decumbens associated virus]] — 2 篇
+- [[Velvet-bean-severe-mosaic-virus|Velvet bean severe mosaic virus]] — 2 篇
+- [[Vernonia-crinkle-virus|Vernonia crinkle virus]] — 2 篇
+- [[Welwitschia-mirabilis-associated-geminivirus-A|Welwitschia mirabilis associated geminivirus A]] — 2 篇
+- [[Withania-leaf-curl-virus|Withania leaf curl virus]] — 2 篇
+- [[African-cassava-mosaic-virus-Ghana|African cassava mosaic virus-Ghana]] — 1 篇
+- [[Asystasia-mosaic-Madagascar-virus|Asystasia mosaic Madagascar virus]] — 1 篇
+- [[Axonopus-compressus-streak-virus|Axonopus compressus streak virus]] — 1 篇
+- [[Bean-white-chlorosis-mosaic-virus|Bean white chlorosis mosaic virus]] — 1 篇
+- [[Beet-severe-curly-top-virus-Cfh|Beet severe curly top virus - Cfh]] — 1 篇
+- [[Begomovirus-cucurbitachinaense|Begomovirus cucurbitachinaense]] — 1 篇
+- [[Begomovirus-hortuscrotoni|Begomovirus hortuscrotoni]] — 1 篇
+- [[Begomovirus-manihotis|Begomovirus manihotis]] — 1 篇
+- [[Begomovirus-manihotiscameroonense|Begomovirus manihotiscameroonense]] — 1 篇
+- [[Begomovirus-myanmarense|Begomovirus myanmarense]] — 1 篇
+- [[Begomovirus-sidaflavitessellati|Begomovirus sidaflavitessellati]] — 1 篇
+- [[Begomovirus-solanumaureivariati|Begomovirus solanumaureivariati]] — 1 篇
+- [[Begomovirus-solanumkarnatakaense|Begomovirus solanumkarnatakaense]] — 1 篇
+- [[Begomovirus-solanumlapazense|Begomovirus solanumlapazense]] — 1 篇
+- [[Begomovirus-solanumpalampurense|Begomovirus solanumpalampurense]] — 1 篇
+- [[Begomovirus-solanumseveri|Begomovirus solanumseveri]] — 1 篇
+- [[Begomovirus-solanumseverugosi|Begomovirus solanumseverugosi]] — 1 篇
+- [[Bhendi-yellow-vein-Bhubhaneswar-virus|Bhendi yellow vein Bhubhaneswar virus]] — 1 篇
+- [[Bhendi-yellow-vein-mosaic-Delhi-virus|Bhendi yellow vein mosaic Delhi virus]] — 1 篇
+- [[Bhendi-yellow-vein-mosaic-virus-(India)|Bhendi yellow vein mosaic virus (India)]] — 1 篇
+- [[Bhendi-yellow-vein-mosaic-virus-2005-Pandaralli-India|Bhendi yellow vein mosaic virus [2005:Pandaralli:India]]] — 1 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Sonipat-EL13-2006|Bhendi yellow vein mosaic virus [India:Sonipat EL13:2006]]] — 1 篇
+- [[Blechum-interveinal-chlorosis-virus|Blechum interveinal chlorosis virus]] — 1 篇
+- [[Blechum-yellow-vein-virus|Blechum yellow vein virus]] — 1 篇
+- [[Bothriochloa-barbinodis-associated-virus|Bothriochloa barbinodis associated virus]] — 1 篇
+- [[Capulavirus-medicagonis|Capulavirus medicagonis]] — 1 篇
+- [[Cenchrus-purpureus-mild-streak-virus|Cenchrus purpureus mild streak virus]] — 1 篇
+- [[Chickpea-chlorosis-Australia-virus|Chickpea chlorosis Australia virus]] — 1 篇
+- [[Chickpea-redleaf-virus-2|Chickpea redleaf virus 2]] — 1 篇
+- [[Chickpea-yellow-dwarf-virus|Chickpea yellow dwarf virus]] — 1 篇
+- [[Chickpea-yellows-virus|Chickpea yellows virus]] — 1 篇
+- [[Chilli-leaf-curl-Gonda-virus|Chilli leaf curl Gonda virus]] — 1 篇
+- [[Chilli-leaf-curl-virus-India|Chilli leaf curl virus-India]] — 1 篇
+- [[Chilli-leaf-curl-virus-Pakistan|Chilli leaf curl virus-[Pakistan]]] — 1 篇
+- [[Citlodavirus-citri|Citlodavirus citri]] — 1 篇
+- [[Clerodendron-yellow-mosaic-virus|Clerodendron yellow mosaic virus]] — 1 篇
+- [[Clerodendrum-golden-mosaic-China-virus|Clerodendrum golden mosaic China virus]] — 1 篇
+- [[Clerodendrum-golden-mosaic-Jiangsu-virus|Clerodendrum golden mosaic Jiangsu virus]] — 1 篇
+- [[Corchorus-yellow-vein-Cuba-virus|Corchorus yellow vein Cuba virus]] — 1 篇
+- [[Cotton-leaf-curl-Kokhran-virus-Faisalabad1|Cotton leaf curl Kokhran virus-[Faisalabad1]]] — 1 篇
+- [[Datura-leaf-distortion-virus|Datura leaf distortion virus]] — 1 篇
+- [[East-African-cassava-mosaic-Cameroon-virus-Ghana|East African cassava mosaic Cameroon virus-Ghana]] — 1 篇
+- [[Eragrostis-streak-virus|Eragrostis streak virus]] — 1 篇
+- [[Euphorbia-mosaic-Peru-virus|Euphorbia mosaic Peru virus]] — 1 篇
+- [[Galium-leaf-distortion-virus|Galium leaf distortion virus]] — 1 篇
+- [[Hemidesmus-yellow-mosaic-virus|Hemidesmus yellow mosaic virus]] — 1 篇
+- [[Hibiscus-golden-mosaic-virus|Hibiscus golden mosaic virus]] — 1 篇
+- [[Hollyhock-leaf-curl-virus|Hollyhock leaf curl virus]] — 1 篇
+- [[Hollyhock-yellow-vein-mosaic-virus|Hollyhock yellow vein mosaic virus]] — 1 篇
+- [[Hyptis-golden-mosaic-virus|Hyptis golden mosaic virus]] — 1 篇
+- [[Indian-mungbean-yellow-mosaic-virus|Indian mungbean yellow mosaic virus]] — 1 篇
+- [[Jacquemontia-mosaic-Yucatan-virus|Jacquemontia mosaic Yucatan virus]] — 1 篇
+- [[Jacquemontia-yellow-vein-virus|Jacquemontia yellow vein virus]] — 1 篇
+- [[Jatropha-curcas-mosaic-virus-Jalgaon|Jatropha curcas mosaic virus-[Jalgaon]]] — 1 篇
+- [[Jatropha-leaf-curl-Guntur-virus|Jatropha leaf curl Guntur virus]] — 1 篇
+- [[Jatropha-leaf-yellow-mosaic-Katarniaghat-virus|Jatropha leaf yellow mosaic Katarniaghat virus]] — 1 篇
+- [[Jatropha-mosaic-India-virus|Jatropha mosaic India virus]] — 1 篇
+- [[Jatropha-mosaic-Nigeria-virus|Jatropha mosaic Nigeria virus]] — 1 篇
+- [[Ludwigia-yellow-vein-Vietnam-virus|Ludwigia yellow vein Vietnam virus]] — 1 篇
+- [[Lycianthes-yellow-mosaic-virus|Lycianthes yellow mosaic virus]] — 1 篇
+- [[Maize-streak-dwarfing-virus|Maize streak dwarfing virus]] — 1 篇
+- [[Maize-streak-virus-E-Pat|Maize streak virus - E[Pat]]] — 1 篇
+- [[Malvastrum-bright-yellow-mosaic-virus|Malvastrum bright yellow mosaic virus]] — 1 篇
+- [[Malvastrum-yellow-vein-Cambodia-virus|Malvastrum yellow vein Cambodia virus]] — 1 篇
+- [[Malvastrum-yellow-vein-virus-Y47|Malvastrum yellow vein virus-[Y47]]] — 1 篇
+- [[Mastrevirus-striatis|Mastrevirus striatis]] — 1 篇
+- [[Mirabilis-leaf-curl-virus|Mirabilis leaf curl virus]] — 1 篇
+- [[Mulcrilevirus-mori|Mulcrilevirus mori]] — 1 篇
+- [[Mungbean-yellow-mosaic-India-virus-Cowpea|Mungbean yellow mosaic India virus-[Cowpea]]] — 1 篇
+- [[Mungbean-yellow-mosaic-India-virus-Mungbean|Mungbean yellow mosaic India virus-[Mungbean]]] — 1 篇
+- [[Mungbean-yellow-mosaic-India-virus-Soybean|Mungbean yellow mosaic India virus-[Soybean]]] — 1 篇
+- [[Muntingia-yellow-spot-virus|Muntingia yellow spot virus]] — 1 篇
+- [[Myrica-rubra-citlodavirus-1|Myrica rubra citlodavirus 1]] — 1 篇
+- [[Ocimum-golden-mosaic-virus|Ocimum golden mosaic virus]] — 1 篇
+- [[Ocimum-mosaic-virus|Ocimum mosaic virus]] — 1 篇
+- [[Ocimum-yellow-vein-virus|Ocimum yellow vein virus]] — 1 篇
+- [[Oxalis-yellow-vein-virus|Oxalis yellow vein virus]] — 1 篇
+- [[Pavonia-mosaic-virus|Pavonia mosaic virus]] — 1 篇
+- [[Pavonia-yellow-mosaic-virus|Pavonia yellow mosaic virus]] — 1 篇
+- [[Pea-leaf-distortion-virus|Pea leaf distortion virus]] — 1 篇
+- [[Pepper-yellow-leaf-curl-Thailand-virus|Pepper yellow leaf curl Thailand virus]] — 1 篇
+- [[Pouzolzia-yellow-mosaic-virus|Pouzolzia yellow mosaic virus]] — 1 篇
+- [[Rhynchosia-golden-mosaic-Sinaloa-virus|Rhynchosia golden mosaic Sinaloa virus]] — 1 篇
+- [[Rhynchosia-rugose-golden-mosaic-virus-Cuba-Camaguey-171-2009|Rhynchosia rugose golden mosaic virus-[Cuba:Camaguey:171:2009]]] — 1 篇
+- [[Rhynchosia-yellow-mosaic-India-virus|Rhynchosia yellow mosaic India virus]] — 1 篇
+- [[Rice-latent-virus-1|Rice latent virus 1]] — 1 篇
+- [[Saccharum-streak-virus|Saccharum streak virus]] — 1 篇
+- [[Senecio-yellow-mosaic-virus|Senecio yellow mosaic virus]] — 1 篇
+- [[Sesame-yellow-mosaic-virus|Sesame yellow mosaic virus]] — 1 篇
+- [[Sida-bright-yellow-mosaic-virus|Sida bright yellow mosaic virus]] — 1 篇
+- [[Sida-chlorotic-leaf-virus|Sida chlorotic leaf virus]] — 1 篇
+- [[Sida-chlorotic-mottle-virus|Sida chlorotic mottle virus]] — 1 篇
+- [[Sida-golden-mosaic-Braco-virus-Jamaica-Liguanea-2008|Sida golden mosaic Braco virus-[Jamaica:Liguanea:2008]]] — 1 篇
+- [[Sida-golden-mosaic-Brazil-virus|Sida golden mosaic Brazil virus]] — 1 篇
+- [[Sida-golden-mosaic-Buckup-virus-Jamaica-St-Elizabeth-2004|Sida golden mosaic Buckup virus-[Jamaica:St. Elizabeth:2004]]] — 1 篇
+- [[Sida-golden-mosaic-Lara-virus|Sida golden mosaic Lara virus]] — 1 篇
+- [[Sida-golden-yellow-spot-virus|Sida golden yellow spot virus]] — 1 篇
+- [[Sida-mosaic-Bolivia-virus-1|Sida mosaic Bolivia virus 1]] — 1 篇
+- [[Sida-yellow-golden-mosaic-virus|Sida yellow golden mosaic virus]] — 1 篇
+- [[Sida-yellow-leaf-curl-virus|Sida yellow leaf curl virus]] — 1 篇
+- [[Sida-yellow-mosaic-China-virus|Sida yellow mosaic China virus]] — 1 篇
+- [[Sida-yellow-vein-Vietnam-virus|Sida yellow vein Vietnam virus]] — 1 篇
+- [[Siegesbeckia-yellow-vein-virus|Siegesbeckia yellow vein virus]] — 1 篇
+- [[Solanum-mosaic-Bolivia-virus|Solanum mosaic Bolivia virus]] — 1 篇
+- [[Soybean-yellow-mosaic-virus|Soybean yellow mosaic virus]] — 1 篇
+- [[Spinach-yellow-vein-Sikar-virus|Spinach yellow vein Sikar virus]] — 1 篇
+- [[Sporobolus-striate-mosaic-virus-1|Sporobolus striate mosaic virus 1]] — 1 篇
+- [[Sugarcane-chlorotic-streak-virus|Sugarcane chlorotic streak virus]] — 1 篇
+- [[Sweet-potato-leaf-curl-Henan-virus|Sweet potato leaf curl Henan virus]] — 1 篇
+- [[Sweet-potato-leaf-curl-Shandong-virus|Sweet potato leaf curl Shandong virus]] — 1 篇
+- [[Sweet-potato-leaf-curl-Sichuan-virus-2|Sweet potato leaf curl Sichuan virus 2]] — 1 篇
+- [[Sweet-potato-leaf-curl-South-Carolina-virus|Sweet potato leaf curl South Carolina virus]] — 1 篇
+- [[Switchgrass-mosaic-associated-virus|Switchgrass mosaic-associated virus]] — 1 篇
+- [[Switchgrass-mosaic-associated-virus-1|Switchgrass mosaic-associated virus 1]] — 1 篇
+- [[TYLCAxV-Sic1-IT-Sic2-2-04|TYLCAxV-Sic1-[IT:Sic2/2:04]]] — 1 篇
+- [[Tobacco-curly-shoot-virus-Y35|Tobacco curly shoot virus - [Y35]]] — 1 篇
+- [[Tobacco-leaf-curl-Comoros-virus|Tobacco leaf curl Comoros virus]] — 1 篇
+- [[Tobacco-yellow-crinkle-virus|Tobacco yellow crinkle virus]] — 1 篇
+- [[Tomato-associated-geminivirus-1|Tomato associated geminivirus 1]] — 1 篇
+- [[Tomato-chlorotic-leaf-curl-virus|Tomato chlorotic leaf curl virus]] — 1 篇
+- [[Tomato-chlorotic-mottle-Guyane-virus|Tomato chlorotic mottle Guyane virus]] — 1 篇
+- [[Tomato-common-mosaic-virus|Tomato common mosaic virus]] — 1 篇
+- [[Tomato-golden-leaf-distortion-virus|Tomato golden leaf distortion virus]] — 1 篇
+- [[Tomato-golden-mosaic-virus-Yellow-vein|Tomato golden mosaic virus-Yellow vein]] — 1 篇
+- [[Tomato-golden-net-virus|Tomato golden net virus]] — 1 篇
+- [[Tomato-interveinal-yellowing-virus|Tomato interveinal yellowing virus]] — 1 篇
+- [[Tomato-latent-virus|Tomato latent virus]] — 1 篇
+- [[Tomato-leaf-curl-Anjouan-virus|Tomato leaf curl Anjouan virus]] — 1 篇
+- [[Tomato-leaf-curl-Burkina-Faso-virus|Tomato leaf curl Burkina Faso virus]] — 1 篇
+- [[Tomato-leaf-curl-Chuxiong-virus|Tomato leaf curl Chuxiong virus]] — 1 篇
+- [[Tomato-leaf-curl-Diana-virus|Tomato leaf curl Diana virus]] — 1 篇
+- [[Tomato-leaf-curl-Ghana-virus|Tomato leaf curl Ghana virus]] — 1 篇
+- [[Tomato-leaf-curl-Guangxi-virus|Tomato leaf curl Guangxi virus]] — 1 篇
+- [[Tomato-leaf-curl-Iran-virus|Tomato leaf curl Iran virus]] — 1 篇
+- [[Tomato-leaf-curl-Liwa-virus|Tomato leaf curl Liwa virus]] — 1 篇
+- [[Tomato-leaf-curl-Mahe-virus|Tomato leaf curl Mahe virus]] — 1 篇
+- [[Tomato-leaf-curl-Namakely-virus|Tomato leaf curl Namakely virus]] — 1 篇
+- [[Tomato-leaf-curl-Pune-virus|Tomato leaf curl Pune virus]] — 1 篇
+- [[Tomato-leaf-curl-Tanzania-virus|Tomato leaf curl Tanzania virus]] — 1 篇
+- [[Tomato-leaf-curl-purple-vein-virus|Tomato leaf curl purple vein virus]] — 1 篇
+- [[Tomato-mild-yellow-leaf-curl-Aragua-virus|Tomato mild yellow leaf curl Aragua virus]] — 1 篇
+- [[Tomato-mottle-wrinkle-virus|Tomato mottle wrinkle virus]] — 1 篇
+- [[Tomato-twisted-leaf-virus|Tomato twisted leaf virus]] — 1 篇
+- [[Tomato-yellow-leaf-curl-Shuangbai-virus|Tomato yellow leaf curl Shuangbai virus]] — 1 篇
+- [[Tomato-yellow-leaf-curl-virus-Il|Tomato yellow leaf curl virus - Il]] — 1 篇
+- [[Tomato-yellow-leaf-curl-virus-IL-1918519|Tomato yellow leaf curl virus-IL]] — 1 篇
+- [[Tomato-yellow-leaf-curl-virus-Iran|Tomato yellow leaf curl virus-Iran]] — 1 篇
+- [[Tomato-yellow-leaf-curl-virus-Israel-Japan-Haruno-2005|Tomato yellow leaf curl virus-Israel [Japan:Haruno:2005]]] — 1 篇
+- [[Tomato-yellow-leaf-curl-virus-Israel-Japan-Tosa-2005|Tomato yellow leaf curl virus-Israel [Japan:Tosa:2005]]] — 1 篇
+- [[Tomato-yellow-margin-leaf-curl-virus|Tomato yellow margin leaf curl virus]] — 1 篇
+- [[Tomato-yellow-net-virus|Tomato yellow net virus]] — 1 篇
+- [[Trifolium-virus-1|Trifolium virus 1]] — 1 篇
+- [[Triumfetta-yellow-mosaic-virus|Triumfetta yellow mosaic virus]] — 1 篇
+- [[Vernonia-yellow-vein-Fujian-virus|Vernonia yellow vein Fujian virus]] — 1 篇
+- [[West-African-Asystasia-virus-1|West African Asystasia virus 1]] — 1 篇
+- [[West-African-Asystasia-virus-2|West African Asystasia virus 2]] — 1 篇
+- [[Abutilon-golden-mosaic-virus|Abutilon golden mosaic virus]] — 0 篇
+- [[Abutilon-mosaic-virus-HW|Abutilon mosaic virus-HW]] — 0 篇
+- [[Abutilon-mosaic-virus-Australia-Brisbane-2010|Abutilon mosaic virus-[Australia:Brisbane:2010]]] — 0 篇
+- [[African-cassava-mosaic-virus-Cameroon|African cassava mosaic virus-[Cameroon]]] — 0 篇
+- [[African-cassava-mosaic-virus-Nigeria-Ogo|African cassava mosaic virus-[Nigeria-Ogo]]] — 0 篇
+- [[African-cassava-mosaic-virus-cotton|African cassava mosaic virus-cotton]] — 0 篇
+- [[Ageratum-enation-virus-Gorakhpur|Ageratum enation virus - Gorakhpur]] — 0 篇
+- [[Ageratum-enation-virus-Lucknow|Ageratum enation virus - Lucknow]] — 0 篇
+- [[Ageratum-enation-virus-India-UP-Bahraich-Ageratum-conyzoides5a-2011|Ageratum enation virus [India:UP:Bahraich:Ageratum conyzoides5a:2011]]] — 0 篇
+- [[Ageratum-enation-virus-India-UP-Bahraich-Ageratum-conyzoides6-2011|Ageratum enation virus [India:UP:Bahraich:Ageratum conyzoides6:2011]]] — 0 篇
+- [[Ageratum-enation-virus-India-UP-Bahraich-Black-Gram3-2011|Ageratum enation virus [India:UP:Bahraich:Black Gram3:2011]]] — 0 篇
+- [[Ageratum-enation-virus-India-UP-Bahraich-Croton-bonplandianum7-2011|Ageratum enation virus [India:UP:Bahraich:Croton bonplandianum7:2011]]] — 0 篇
+- [[Ageratum-enation-virus-India-UP-Bahraich-Croton-bonplandianum9-2011|Ageratum enation virus [India:UP:Bahraich:Croton bonplandianum9:2011]]] — 0 篇
+- [[Ageratum-enation-virus-B2-India-Haryana-Papaya-2009|Ageratum enation virus-B2 [India:Haryana:Papaya:2009]]] — 0 篇
+- [[Ageratum-enation-virus-Papaver-somniferum|Ageratum enation virus-Papaver somniferum]] — 0 篇
+- [[Ageratum-leaf-curl-Cameroon-virus-CM-AGFG24-2009|Ageratum leaf curl Cameroon virus [CM:AGFG24:2009]]] — 0 篇
+- [[Ageratum-leaf-curl-virus-G52|Ageratum leaf curl virus - [G52]]] — 0 篇
+- [[Ageratum-yellow-vein-China-virus-Hn2|Ageratum yellow vein China virus - [Hn2]]] — 0 篇
+- [[Ageratum-yellow-vein-Hualian-virus|Ageratum yellow vein Hualian virus]] — 0 篇
+- [[Ageratum-yellow-vein-Hualian-virus-Taiwan-Hsinchu-tom-2003|Ageratum yellow vein Hualian virus-[Taiwan:Hsinchu:tom:2003]]] — 0 篇
+- [[Ageratum-yellow-vein-Hualian-virus-Taiwan-Hualian2-2000|Ageratum yellow vein Hualian virus-[Taiwan:Hualian2:2000]]] — 0 篇
+- [[Ageratum-yellow-vein-Hualian-virus-Taiwan-Hualian4-2000|Ageratum yellow vein Hualian virus-[Taiwan:Hualian4:2000]]] — 0 篇
+- [[Ageratum-yellow-vein-virus-G129|Ageratum yellow vein virus - [G129]]] — 0 篇
+- [[Ageratum-yellow-vein-virus-G130|Ageratum yellow vein virus - [G130]]] — 0 篇
+- [[Ageratum-yellow-vein-virus-Ishigaki|Ageratum yellow vein virus-Ishigaki]] — 0 篇
+- [[Ageratum-yellow-vein-virus-Pakistan|Ageratum yellow vein virus-Pakistan]] — 0 篇
+- [[Ageratum-yellow-vein-virus-Indonesia|Ageratum yellow vein virus-[Indonesia]]] — 0 篇
+- [[Ageratum-yellow-vein-virus-Malaysia-Tomato-Leaf-curl-2011|Ageratum yellow vein virus-[Malaysia-Tomato Leaf curl-2011]]] — 0 篇
+- [[Ageratum-yellow-vein-virus-Taiwan-Taoyuan3-2000|Ageratum yellow vein virus-[Taiwan:Taoyuan3:2000]]] — 0 篇
+- [[Ageratum-yellow-vein-virus-Tomato2|Ageratum yellow vein virus-[Tomato2]]] — 0 篇
+- [[Ageratum-yellow-vein-virus-Tomato|Ageratum yellow vein virus-[Tomato]]] — 0 篇
+- [[Bean-chlorosis-virus|Bean chlorosis virus]] — 0 篇
+- [[Bean-golden-mosaic-virus-Brazil-SAdG-7-soybean-2008|Bean golden mosaic virus-[Brazil:SAdG 7:soybean:2008]]] — 0 篇
+- [[Bean-golden-yellow-mosaic-virus-Mexico|Bean golden yellow mosaic virus-[Mexico]]] — 0 篇
+- [[Bean-golden-yellow-mosaic-virus-Puerto-Rico-Japan|Bean golden yellow mosaic virus-[Puerto Rico-Japan]]] — 0 篇
+- [[Bean-leaf-curl-Madagascar-virus|Bean leaf curl Madagascar virus]] — 0 篇
+- [[Beet-curly-top-Iran-virus-K|Beet curly top Iran virus-[K]]] — 0 篇
+- [[Beet-curly-top-Iran-virus-Kaf|Beet curly top Iran virus-[Kaf]]] — 0 篇
+- [[Beet-curly-top-Iran-virus-Sh2|Beet curly top Iran virus-[Sh2]]] — 0 篇
+- [[Beet-curly-top-Iran-virus-Siv|Beet curly top Iran virus-[Siv]]] — 0 篇
+- [[Beet-curly-top-Iran-virus-Yazd|Beet curly top Iran virus-[Yazd]]] — 0 篇
+- [[Beet-curly-top-virus-California-Logan-Arabidopsis|Beet curly top virus - California [Logan/Arabidopsis]]] — 0 篇
+- [[Beet-mild-curly-top-virus-Worland|Beet mild curly top virus - [Worland]]] — 0 篇
+- [[Beet-severe-curly-top-virus-Cfh-Beta|Beet severe curly top virus - Cfh [Beta]]] — 0 篇
+- [[Begomovirus-abelmoschusenation|Begomovirus abelmoschusenation]] — 0 篇
+- [[Begomovirus-abutilonbrazilense|Begomovirus abutilonbrazilense]] — 0 篇
+- [[Begomovirus-agerainvolutionis|Begomovirus agerainvolutionis]] — 0 篇
+- [[Begomovirus-agerasichuanense|Begomovirus agerasichuanense]] — 0 篇
+- [[Begomovirus-agerati|Begomovirus agerati]] — 0 篇
+- [[Begomovirus-allamandae|Begomovirus allamandae]] — 0 篇
+- [[Begomovirus-alternantherae|Begomovirus alternantherae]] — 0 篇
+- [[Begomovirus-andrographis|Begomovirus andrographis]] — 0 篇
+- [[Begomovirus-bauri|Begomovirus bauri]] — 0 篇
+- [[Begomovirus-catharticae|Begomovirus catharticae]] — 0 篇
+- [[Begomovirus-dolichoris|Begomovirus dolichoris]] — 0 篇
+- [[Begomovirus-glycinis|Begomovirus glycinis]] — 0 篇
+- [[Begomovirus-ipomoeae|Begomovirus ipomoeae]] — 0 篇
+- [[Begomovirus-jeskei|Begomovirus jeskei]] — 0 篇
+- [[Begomovirus-manihotisafricaense|Begomovirus manihotisafricaense]] — 0 篇
+- [[Begomovirus-manihotisburkinafasoense|Begomovirus manihotisburkinafasoense]] — 0 篇
+- [[Begomovirus-passiflorae|Begomovirus passiflorae]] — 0 篇
+- [[Begomovirus-solanumboliviense|Begomovirus solanumboliviense]] — 0 篇
+- [[Begomovirus-solanumgujaratense|Begomovirus solanumgujaratense]] — 0 篇
+- [[Begomovirus-vignaradiatae|Begomovirus vignaradiatae]] — 0 篇
+- [[Bhendi-yellow-vein-Haryana-virus|Bhendi yellow vein Haryana virus]] — 0 篇
+- [[Bhendi-yellow-vein-Haryana-virus-2003-Karnal|Bhendi yellow vein Haryana virus [2003:Karnal]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-(Karnal-2006)|Bhendi yellow vein mosaic virus (Karnal:2006)]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-(Pandarahalli-2006)|Bhendi yellow vein mosaic virus (Pandarahalli:2006)]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-Barrackpore|Bhendi yellow vein mosaic virus - [Barrackpore]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Bangalore-OY34-2005|Bhendi yellow vein mosaic virus [India:Bangalore:OY34:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Bhemarayanagudi-OY45-2005|Bhendi yellow vein mosaic virus [India:Bhemarayanagudi:OY45:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Chelur-OYCN6-2006|Bhendi yellow vein mosaic virus [India:Chelur:OYCN6:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Chintamani-OYCHINT-2006|Bhendi yellow vein mosaic virus [India:Chintamani:OYCHINT:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Coimbator-OYCO4-2005|Bhendi yellow vein mosaic virus [India:Coimbator:OYCO4:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Delhi-OY133-2006|Bhendi yellow vein mosaic virus [India:Delhi:OY133:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Guntur-OY112-2005|Bhendi yellow vein mosaic virus [India:Guntur OY112:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Kaivara-OYKaivara1-2006|Bhendi yellow vein mosaic virus [India:Kaivara:OYKaivara1:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Kaivara-OYKaivara-2006|Bhendi yellow vein mosaic virus [India:Kaivara:OYKaivara:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Karnal-OY79A-2005|Bhendi yellow vein mosaic virus [India:Karnal:OY79A:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Karnal-OY80B-2005|Bhendi yellow vein mosaic virus [India:Karnal:OY80B:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Kerala-OYG6AG-2005|Bhendi yellow vein mosaic virus [India:Kerala:OYG6AG:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-New-Delhi-OY134-2005|Bhendi yellow vein mosaic virus [India:New Delhi:OY134:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Pandarahalli-OY167-2006|Bhendi yellow vein mosaic virus [India:Pandarahalli:OY167:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Pandarahalli-OY173-2006|Bhendi yellow vein mosaic virus [India:Pandarahalli:OY173:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Phalaghat-OY014-2005|Bhendi yellow vein mosaic virus [India:Phalaghat:OY014:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Phalaghat-OY07-2005|Bhendi yellow vein mosaic virus [India:Phalaghat:OY07:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Phalaghat-OY138A-2006|Bhendi yellow vein mosaic virus [India:Phalaghat:OY138A:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Raichur-OY49-2005|Bhendi yellow vein mosaic virus [India:Raichur:OY49:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Raichur-OY54A-2005|Bhendi yellow vein mosaic virus [India:Raichur:OY54A:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Raichur-OY54B-2005|Bhendi yellow vein mosaic virus [India:Raichur:OY54B:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Raichur-OY56-2005|Bhendi yellow vein mosaic virus [India:Raichur:OY56:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Raichur-OY59-2005|Bhendi yellow vein mosaic virus [India:Raichur:OY59:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Sonipat-OY92B-2005|Bhendi yellow vein mosaic virus [India:Sonipat OY92B:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Sonipat-OY83-2005|Bhendi yellow vein mosaic virus [India:Sonipat:OY83:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Sonipat-OY93-2005|Bhendi yellow vein mosaic virus [India:Sonipat:OY93:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Tirupathi-OY99-2005|Bhendi yellow vein mosaic virus [India:Tirupathi:OY99:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-India-Varanasi-OY36-2005|Bhendi yellow vein mosaic virus [India:Varanasi:OY36:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-virus-Joydebpur|Bhendi yellow vein mosaic virus-[Joydebpur]]] — 0 篇
+- [[Bhendi-yellow-vein-mosiac-virus-(Tumkur-2007)|Bhendi yellow vein mosiac virus (Tumkur:2007)]] — 0 篇
+- [[Brachypodium-phoenicoides-associated-virus-1|Brachypodium phoenicoides associated virus 1]] — 0 篇
+- [[Brachypodium-phoenicoides-associated-virus-2|Brachypodium phoenicoides associated virus 2]] — 0 篇
+- [[Cabbage-leaf-curl-Jamaica-virus|Cabbage leaf curl Jamaica virus]] — 0 篇
+- [[Capraria-yellow-spot-Yucatan-virus|Capraria yellow spot Yucatan virus]] — 0 篇
+- [[Capraria-yellow-spot-virus|Capraria yellow spot virus]] — 0 篇
+- [[Cathranthus-yellow-vein-mosaic-virus|Cathranthus yellow vein mosaic virus]] — 0 篇
+- [[Chickpea-chlorosis-virus-B|Chickpea chlorosis virus-B]] — 0 篇
+- [[Chickpea-chlorosis-virus-C|Chickpea chlorosis virus-C]] — 0 篇
+- [[Chickpea-chlorosis-virus-E|Chickpea chlorosis virus-E]] — 0 篇
+- [[Chickpea-chlorotic-dwarf-virus-D|Chickpea chlorotic dwarf virus D]] — 0 篇
+- [[Chili-leaf-curl-virus-Oman|Chili leaf curl virus-Oman]] — 0 篇
+- [[Chilli-leaf-curl-Kanpur-virus|Chilli leaf curl Kanpur virus]] — 0 篇
+- [[Chilli-leaf-curl-Kanpur-virus-India-Kanpur-2008|Chilli leaf curl Kanpur virus [India/Kanpur/2008]]] — 0 篇
+- [[Chilli-leaf-curl-Multan-virus|Chilli leaf curl Multan virus]] — 0 篇
+- [[Chilli-leaf-curl-Multan-virus-Sri-Lanka-isolate|Chilli leaf curl Multan virus - Sri Lanka isolate]] — 0 篇
+- [[Chilli-leaf-curl-Oman-virus|Chilli leaf curl Oman virus]] — 0 篇
+- [[Chilli-leaf-curl-Vellanad-virus-India-Vellanad-2008|Chilli leaf curl Vellanad virus [India/Vellanad/2008]]] — 0 篇
+- [[Chilli-leaf-curl-Virus-Pakistan-2011|Chilli leaf curl Virus - [Pakistan:2011]]] — 0 篇
+- [[Chilli-leaf-curl-virus-India-UP-Lucknow-Capsicum-sp-11b-2011|Chilli leaf curl virus [India:UP:Lucknow:Capsicum sp.11b:2011]]] — 0 篇
+- [[Chilli-leaf-curl-virus-DU-India-New-Delhi-Papaya-2009|Chilli leaf curl virus-DU [India:New Delhi:Papaya:2009]]] — 0 篇
+- [[Chilli-leaf-curl-virus-HD-India-New-Delhi-Papaya-2007|Chilli leaf curl virus-HD [India:New Delhi:Papaya:2007]]] — 0 篇
+- [[Chilli-leaf-curl-virus-India-Anand-Tomato-2012|Chilli leaf curl virus-India [Anand:Tomato:2012]]] — 0 篇
+- [[Chilli-leaf-curl-virus-India-India-Jodhpur-2009|Chilli leaf curl virus-India [India/Jodhpur/2009]]] — 0 篇
+- [[Chilli-leaf-curl-virus-India-India-Noida-2007|Chilli leaf curl virus-India [India/Noida/2007]]] — 0 篇
+- [[Chilli-leaf-curl-virus-India-India-Pataudi-2007|Chilli leaf curl virus-India [India/Pataudi/2007]]] — 0 篇
+- [[Chilli-leaf-curl-virus-India-India-Papaya-2005|Chilli leaf curl virus-India [India:Papaya:2005]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Naj-3-India-New-Delhi-Papaya-2009|Chilli leaf curl virus-Naj 3 [India:New Delhi:Papaya:2009]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Najafgarh2-India-New-Delhi-Papaya-2009|Chilli leaf curl virus-Najafgarh2 [India:New Delhi:Papaya:2009]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Noida-India-Uttar-Pradesh-Papaya-2009|Chilli leaf curl virus-Noida [India:Uttar Pradesh:Papaya:2009]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Panipat-1-India-Panipat-Papaya-2008|Chilli leaf curl virus-Panipat 1 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Panipat-2-India-Panipat-Papaya-2008|Chilli leaf curl virus-Panipat 2 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Panipat-4-India-Panipat-Papaya-2008|Chilli leaf curl virus-Panipat 4 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Panipat1-India-Panipat-Papaya-2008|Chilli leaf curl virus-Panipat1 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Bhavanisagar-India-2010|Chilli leaf curl virus-[Bhavanisagar:India:2010]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Jessore|Chilli leaf curl virus-[Jessore]]] — 0 篇
+- [[Chilli-leaf-curl-virus-Soyla-India-2009|Chilli leaf curl virus-[Soyla:India:2009]]] — 0 篇
+- [[Chino-del-tomate-virus-B52|Chino del tomate virus-[B52]]] — 0 篇
+- [[Chino-del-tomate-virus-H6|Chino del tomate virus-[H6]]] — 0 篇
+- [[Chino-del-tomate-virus-H8|Chino del tomate virus-[H8]]] — 0 篇
+- [[Cleome-golden-mosaic-virus|Cleome golden mosaic virus]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Bogra-2013|Corchorus golden mosaic virus [Bangladesh:Bogra:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Faridpur-2013|Corchorus golden mosaic virus [Bangladesh:Faridpur:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Gaibangha-2013|Corchorus golden mosaic virus [Bangladesh:Gaibangha:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Jamalpur-2013|Corchorus golden mosaic virus [Bangladesh:Jamalpur:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Kishoreganj-2013|Corchorus golden mosaic virus [Bangladesh:Kishoreganj:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Kurigram-2013|Corchorus golden mosaic virus [Bangladesh:Kurigram:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Manikganj-2013|Corchorus golden mosaic virus [Bangladesh:Manikganj:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Shariatpur-2013|Corchorus golden mosaic virus [Bangladesh:Shariatpur:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Sherpur-2013|Corchorus golden mosaic virus [Bangladesh:Sherpur:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Sirajganj-2013|Corchorus golden mosaic virus [Bangladesh:Sirajganj:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-Bangladesh-Tangail-2013|Corchorus golden mosaic virus [Bangladesh:Tangail:2013]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-India-Bahraich2-2008|Corchorus golden mosaic virus [India:Bahraich2:2008]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-India-Barrackpore2-2009|Corchorus golden mosaic virus [India:Barrackpore2:2009]]] — 0 篇
+- [[Corchorus-golden-mosaic-virus-India-Barrackpore-2008|Corchorus golden mosaic virus-[India:Barrackpore:2008 ]]] — 0 篇
+- [[Corchorus-yellow-vein-Vietnam-virus-CN-FZ-2015|Corchorus yellow vein Vietnam virus [CN:FZ:2015]]] — 0 篇
+- [[Corchorus-yellow-vein-virus-Hoa-Binh|Corchorus yellow vein virus - [Hoa Binh]]] — 0 篇
+- [[Cotton-chlorotic-spot-virus|Cotton chlorotic spot virus]] — 0 篇
+- [[Cotton-leaf-crumple-virus-AZ|Cotton leaf crumple virus - [AZ]]] — 0 篇
+- [[Cotton-leaf-curl-Bangalore-virus-India-Bangalore-OY136A-2005|Cotton leaf curl Bangalore virus [India:Bangalore:OY136A:2005]]] — 0 篇
+- [[Cotton-leaf-curl-Burewala-virus-India-Vehari-2006|Cotton leaf curl Burewala virus - [India:Vehari:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-Cameroon|Cotton leaf curl Gezira virus-[Cameroon]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-Cotton|Cotton leaf curl Gezira virus-[Cotton]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-Egypt-Cairo-2010|Cotton leaf curl Gezira virus-[Egypt:Cairo:2010]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-Hollyhock-Jordan|Cotton leaf curl Gezira virus-[Hollyhock/Jordan]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-Okra-Egypt|Cotton leaf curl Gezira virus-[Okra/Egypt]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-Okra-Gezira|Cotton leaf curl Gezira virus-[Okra/Gezira]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-Okra-Shambat|Cotton leaf curl Gezira virus-[Okra/Shambat]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-okra-Tanzania|Cotton leaf curl Gezira virus-[okra/Tanzania]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-okra-BFA|Cotton leaf curl Gezira virus-[okra:BFA]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-virus-okra-Niger|Cotton leaf curl Gezira virus-[okra:Niger]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-Pakistan|Cotton leaf curl Multan virus - Pakistan]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-Bhatinda-05|Cotton leaf curl Multan virus - [Bhatinda :05]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-CR-recombinant|Cotton leaf curl Multan virus CR-recombinant]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-Faisalabad2|Cotton leaf curl Multan virus-[Faisalabad2]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-Faisalabad3|Cotton leaf curl Multan virus-[Faisalabad3]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-Hibiscus-rosa-sinensis|Cotton leaf curl Multan virus-[Hibiscus rosa-sinensis]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-Multan|Cotton leaf curl Multan virus-[Multan]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-virus-Pakistan-Faisalabad-2007|Cotton leaf curl Multan virus-[Pakistan:Faisalabad:2007]]] — 0 篇
+- [[Crassocephalum-yellow-vein-virus-Jinghong|Crassocephalum yellow vein virus - Jinghong]] — 0 篇
+- [[Crassocephalum-yellow-vein-virus-Yuanjiang|Crassocephalum yellow vein virus - Yuanjiang]] — 0 篇
+- [[Croton-yellow-vein-mosaic-virus-Lucknow|Croton yellow vein mosaic virus-Lucknow]] — 0 篇
+- [[Croton-yellow-vein-mosaic-virus-Panipat-3-India-Panipat-Papaya-2008|Croton yellow vein mosaic virus-Panipat 3 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Croton-yellow-vein-mosaic-virus-Panipat-8-India-Panipat-Papaya-2008|Croton yellow vein mosaic virus-Panipat 8 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Croton-yellow-vein-mosaic-virus-Jessore|Croton yellow vein mosaic virus-[Jessore]]] — 0 篇
+- [[Digitaria-ciliaris-striate-mosaic-virus|Digitaria ciliaris striate mosaic virus]] — 0 篇
+- [[East-African-cassava-mosaic-Cameroon-virus-Cameroon|East African cassava mosaic Cameroon virus-Cameroon]] — 0 篇
+- [[East-African-cassava-mosaic-Malawi-virus-Malawi-K|East African cassava mosaic Malawi virus-Malawi[K]]] — 0 篇
+- [[East-African-cassava-mosaic-Zanzibar-virus-Kenya-Kilifi|East African cassava mosaic Zanzibar virus - Kenya [Kilifi]]] — 0 篇
+- [[East-African-cassava-mosaic-virus-(Uganda-variant)|East African cassava mosaic virus (Uganda variant)]] — 0 篇
+- [[East-African-cassava-mosaic-virus-Congo|East African cassava mosaic virus-Congo]] — 0 篇
+- [[East-African-cassava-mosaic-virus-KE2|East African cassava mosaic virus-KE2]] — 0 篇
+- [[East-African-cassava-mosaic-virus-Kenya|East African cassava mosaic virus-Kenya]] — 0 篇
+- [[East-African-cassava-mosaic-virus-Uganda-BFA-2008|East African cassava mosaic virus-Uganda BFA/2008]] — 0 篇
+- [[East-African-cassava-mosaic-virus-Uganda2-Severe|East African cassava mosaic virus-Uganda2 Severe]] — 0 篇
+- [[East-African-cassava-mosaic-virus-Tanzania|East African cassava mosaic virus-[Tanzania]]] — 0 篇
+- [[Eclipta-yellow-vein-mosaic-virus|Eclipta yellow vein mosaic virus]] — 0 篇
+- [[Eclipta-yellow-vein-virus-India-Lucknow-Andrographis-paniculata-2010|Eclipta yellow vein virus [India: Lucknow: Andrographis paniculata:2010]]] — 0 篇
+- [[Eleusine-indica-associated-virus|Eleusine indica associated virus]] — 0 篇
+- [[Emilia-yellow-vein-Fujian-virus|Emilia yellow vein Fujian virus]] — 0 篇
+- [[Emilia-yellow-vein-Thailand-virus|Emilia yellow vein Thailand virus]] — 0 篇
+- [[Emilia-yellow-vein-virus-Fz1|Emilia yellow vein virus-[Fz1]]] — 0 篇
+- [[Emilia-yellow-vein-virus-Fz2|Emilia yellow vein virus-[Fz2]]] — 0 篇
+- [[Emilia-yellow-vein-virus-Fz3|Emilia yellow vein virus-[Fz3]]] — 0 篇
+- [[Emilia-yellow-vein-virus-Fz4|Emilia yellow vein virus-[Fz4]]] — 0 篇
+- [[Emilia-yellow-vein-virus-Fz5|Emilia yellow vein virus-[Fz5]]] — 0 篇
+- [[Emilia-yellow-vein-virus-Fz6|Emilia yellow vein virus-[Fz6]]] — 0 篇
+- [[Erectites-yellow-mosaic-virus|Erectites yellow mosaic virus]] — 0 篇
+- [[Eupatorium-yellow-vein-virus-Yamaguchi|Eupatorium yellow vein virus - [Yamaguchi]]] — 0 篇
+- [[Eupatorium-yellow-vein-virus-Japan-Kagawa-Tomato-1997|Eupatorium yellow vein virus-[Japan:Kagawa:Tomato:1997]]] — 0 篇
+- [[Eupatorium-yellow-vein-virus-MNS2|Eupatorium yellow vein virus-[MNS2]]] — 0 篇
+- [[Eupatorium-yellow-vein-virus-SOJ3|Eupatorium yellow vein virus-[SOJ3]]] — 0 篇
+- [[Eupatorium-yellow-vein-virus-Suya|Eupatorium yellow vein virus-[Suya]]] — 0 篇
+- [[Euphorbia-leaf-curl-Guangxi-virus|Euphorbia leaf curl Guangxi virus]] — 0 篇
+- [[Euphorbia-leaf-curl-virus-G35|Euphorbia leaf curl virus - [G35]]] — 0 篇
+- [[Euphorbia-mosaic-virus-A-Mexico-Yucatan-2004|Euphorbia mosaic virus - A [Mexico:Yucatan:2004]]] — 0 篇
+- [[Euphorbia-mosaic-virus-B-Mexico-Jalasco-Pepper-2005|Euphorbia mosaic virus - B [Mexico:Jalasco:Pepper:2005]]] — 0 篇
+- [[Euphorbia-mosaic-virus-Cuba-tobacco-2007|Euphorbia mosaic virus - [Cuba:tobacco:2007]]] — 0 篇
+- [[Euphorbia-mosaic-virus-Jamaica-Wissadula-Euphorbia-2004|Euphorbia mosaic virus - [Jamaica:Wissadula:Euphorbia:2004]]] — 0 篇
+- [[Euphorbia-mosaic-virus-Jamaica-Wissadula|Euphorbia mosaic virus - [Jamaica:Wissadula]]] — 0 篇
+- [[Euphorbia-mosaic-virus-CU-Havana-27-2007|Euphorbia mosaic virus [CU: Havana 27: 2007]]] — 0 篇
+- [[Euphorbia-yellow-leaf-curl-virus|Euphorbia yellow leaf curl virus]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-DF-Planaltina-AB5818-2007|Euphorbia yellow mosaic virus - Goias [Brazil:DF:Planaltina:AB5818:2007]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-DF-Taquara-8880-2009|Euphorbia yellow mosaic virus - Goias [Brazil:DF:Taquara 8880:2009]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-DF-Taquara-ABA3-2002|Euphorbia yellow mosaic virus - Goias [Brazil:DF:Taquara:ABA3:2002]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-GO-Acreuna-AB3540-2005|Euphorbia yellow mosaic virus - Goias [Brazil:GO:Acreuna AB3540:2005]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-GO-Itaberai-5082B-2007|Euphorbia yellow mosaic virus - Goias [Brazil:GO:Itaberai 5082B:2007]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-GO-Itaberai-5082A-2007|Euphorbia yellow mosaic virus - Goias [Brazil:GO:Itaberai:5082A:2007]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-GO-Luziania-8675-2009|Euphorbia yellow mosaic virus - Goias [Brazil:GO:Luziania 8675:2009]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-GO-Morrinhos-9027-2009|Euphorbia yellow mosaic virus - Goias [Brazil:GO:Morrinhos 9027:2009]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-GO-Sao-Miguel-do-Passa-Quatro-AB403-2002|Euphorbia yellow mosaic virus - Goias [Brazil:GO:Sao Miguel do Passa Quatro AB403:2002]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-Goias-Brazil-GO-Sao-Miguel-do-Passa-Quatro-AB404-2002|Euphorbia yellow mosaic virus - Goias [Brazil:GO:Sao Miguel do Passa Quatro AB404:2002]]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-tomato-Brazil-2001|Euphorbia yellow mosaic virus-[tomato:Brazil:2001]]] — 0 篇
+- [[Exomis-microphylla-associated-virus|Exomis microphylla associated virus]] — 0 篇
+- [[Gossypium-darwinii-symptomless-virus|Gossypium darwinii symptomless virus]] — 0 篇
+- [[Hedyotis-uncinella-yellow-mosaic-virus|Hedyotis uncinella yellow mosaic virus]] — 0 篇
+- [[Hibiscus-vein-enation-virus|Hibiscus vein enation virus]] — 0 篇
+- [[Hollyhock-leaf-crumple-virus-Cairo2|Hollyhock leaf crumple virus - [Cairo2]]] — 0 篇
+- [[Hollyhock-yellow-vein-mosaic-Islamabad-virus|Hollyhock yellow vein mosaic Islamabad virus]] — 0 篇
+- [[Honeysuckle-yellow-vein-mosaic-virus-Japan-Miyazaki-2001|Honeysuckle yellow vein mosaic virus-[Japan:Miyazaki:2001]]] — 0 篇
+- [[Honeysuckle-yellow-vein-virus-Australia-Ayr-1983|Honeysuckle yellow vein virus-[Australia:Ayr:1983]]] — 0 篇
+- [[Honeysuckle-yellow-vein-virus-Japan-Fukui-2001|Honeysuckle yellow vein virus-[Japan:Fukui:2001]]] — 0 篇
+- [[Honeysuckle-yellow-vein-virus-Japan-Masuda-2003|Honeysuckle yellow vein virus-[Japan:Masuda:2003]]] — 0 篇
+- [[Honeysuckle-yellow-vein-virus-UK1|Honeysuckle yellow vein virus-[UK1]]] — 0 篇
+- [[Honeysuckle-yellow-vein-virus-UK2|Honeysuckle yellow vein virus-[UK2]]] — 0 篇
+- [[Hybanthus-yellow-mosaic-virus|Hybanthus yellow mosaic virus]] — 0 篇
+- [[Indian-cassava-mosaic-virus-Bhavani|Indian cassava mosaic virus - [Bhavani]]] — 0 篇
+- [[Indian-cassava-mosaic-virus-Chilli-pepper|Indian cassava mosaic virus-Chilli pepper]] — 0 篇
+- [[Indian-cassava-mosaic-virus-Ker2|Indian cassava mosaic virus-[Ker2]]] — 0 篇
+- [[Indian-cassava-mosaic-virus-Ker3|Indian cassava mosaic virus-[Ker3]]] — 0 篇
+- [[Indian-cassava-mosaic-virus-Ker5|Indian cassava mosaic virus-[Ker5]]] — 0 篇
+- [[Indian-cassava-mosaic-virus-Lucknow|Indian cassava mosaic virus-[Lucknow]]] — 0 篇
+- [[Indian-cassava-mosaic-virus-Maharashtra|Indian cassava mosaic virus-[Maharashtra]]] — 0 篇
+- [[Jatropha-leaf-yellow-mosaic-virus|Jatropha leaf yellow mosaic virus]] — 0 篇
+- [[Jatropha-mosaic-India-virus-Bangalore|Jatropha mosaic India virus-[Bangalore]]] — 0 篇
+- [[Jatropha-mosaic-India-virus-Dharawad|Jatropha mosaic India virus-[Dharawad]]] — 0 篇
+- [[Jatropha-mosaic-India-virus-Jatropha|Jatropha mosaic India virus-[Jatropha]]] — 0 篇
+- [[Jatropha-mosaic-India-virus-Lucknow|Jatropha mosaic India virus-[Lucknow]]] — 0 篇
+- [[Jatropha-mosaic-India-virus-Withania|Jatropha mosaic India virus-[Withania]]] — 0 篇
+- [[Jatropha-yellow-mosaic-virus|Jatropha yellow mosaic virus]] — 0 篇
+- [[Lindernia-anagallis-yellow-vein-virus|Lindernia anagallis yellow vein virus]] — 0 篇
+- [[Luffa-yellow-mosaic-virus|Luffa yellow mosaic virus]] — 0 篇
+- [[Macroptilium-bright-mosaic-virus|Macroptilium bright mosaic virus]] — 0 篇
+- [[Macroptilium-golden-mosaic-virus-Jamaica-1|Macroptilium golden mosaic virus Jamaica 1]] — 0 篇
+- [[Macroptilium-golden-mosaic-virus-Jamaica1-SpanishTown|Macroptilium golden mosaic virus-[Jamaica1:SpanishTown]]] — 0 篇
+- [[Macroptilium-golden-mosaic-virus-Jamaica-Wissadula-August-Town|Macroptilium golden mosaic virus-[Jamaica:Wissadula:August Town]]] — 0 篇
+- [[Macroptilium-mosaic-Puerto-Rico-virus-Bean|Macroptilium mosaic Puerto Rico virus-[Bean]]] — 0 篇
+- [[Maize-streak-virus-A-Ama|Maize streak virus - A[Ama]]] — 0 篇
+- [[Maize-streak-virus-A-Bambui|Maize streak virus - A[Bambui]]] — 0 篇
+- [[Maize-streak-virus-A-Kenya|Maize streak virus - A[Kenya]]] — 0 篇
+- [[Maize-streak-virus-A-Nigeria1|Maize streak virus - A[Nigeria1]]] — 0 篇
+- [[Maize-streak-virus-A-South-Africa|Maize streak virus - A[South Africa]]] — 0 篇
+- [[Maize-streak-virus-B-Mom|Maize streak virus - B[Mom]]] — 0 篇
+- [[Maize-streak-virus-Reunion-N2AR2|Maize streak virus - Reunion [N2AR2]]] — 0 篇
+- [[Maize-streak-virus-Reunion2|Maize streak virus - [Reunion2]]] — 0 篇
+- [[Malachra-yellow-mosaic-virus|Malachra yellow mosaic virus]] — 0 篇
+- [[Maldovirus-mali|Maldovirus mali]] — 0 篇
+- [[Malvastrum-leaf-curl-Philippines-virus|Malvastrum leaf curl Philippines virus]] — 0 篇
+- [[Malvastrum-leaf-curl-virus-G87|Malvastrum leaf curl virus - [G87]]] — 0 篇
+- [[Malvastrum-yellow-mosaic-Jamaica-virus-Albion|Malvastrum yellow mosaic Jamaica virus-[Albion]]] — 0 篇
+- [[Malvastrum-yellow-vein-Baoshan-virus|Malvastrum yellow vein Baoshan virus]] — 0 篇
+- [[Malvastrum-yellow-vein-Honghe-virus|Malvastrum yellow vein Honghe virus]] — 0 篇
+- [[Malvastrum-yellow-vein-Lahore-virus|Malvastrum yellow vein Lahore virus]] — 0 篇
+- [[Malvastrum-yellow-vein-Lahore-virus-Hazara|Malvastrum yellow vein Lahore virus-Hazara]] — 0 篇
+- [[Malvastrum-yellow-vein-Yunnan-virus-Y160|Malvastrum yellow vein Yunnan virus -[Y160]]] — 0 篇
+- [[Malvastrum-yellow-vein-Yunnan-virus-Y277|Malvastrum yellow vein Yunnan virus -[Y277]]] — 0 篇
+- [[Malvastrum-yellow-vein-Yunnan-virus-Y278|Malvastrum yellow vein Yunnan virus -[Y278]]] — 0 篇
+- [[Malvastrum-yellow-vein-Yunnan-virus-Y279|Malvastrum yellow vein Yunnan virus -[Y279]]] — 0 篇
+- [[Malvastrum-yellow-vein-Yunnan-virus-Y280|Malvastrum yellow vein Yunnan virus -[Y280]]] — 0 篇
+- [[Malvastrum-yellow-vein-Yunnan-virus-Thailand|Malvastrum yellow vein Yunnan virus-[Thailand]]] — 0 篇
+- [[Malvastrum-yellow-vein-virus-Y189|Malvastrum yellow vein virus -[Y189]]] — 0 篇
+- [[Malvastrum-yellow-vein-virus-Y206|Malvastrum yellow vein virus -[Y206]]] — 0 篇
+- [[Malvastrum-yellow-vein-virus-Y216|Malvastrum yellow vein virus -[Y216]]] — 0 篇
+- [[Malvastrum-yellow-vein-virus-Y217|Malvastrum yellow vein virus -[Y217]]] — 0 篇
+- [[Malvastrum-yellow-vein-virus-Y249|Malvastrum yellow vein virus -[Y249]]] — 0 篇
+- [[Malvastrum-yellow-vein-virus-Y250|Malvastrum yellow vein virus -[Y250]]] — 0 篇
+- [[Malvastrum-yellow-vein-virus-Y251|Malvastrum yellow vein virus -[Y251]]] — 0 篇
+- [[Malvastrum-yellow-vein-virus-Y252|Malvastrum yellow vein virus -[Y252]]] — 0 篇
+- [[Mastrevirus-mexicoense|Mastrevirus mexicoense]] — 0 篇
+- [[Melinis-repens-associated-virus|Melinis repens associated virus]] — 0 篇
+- [[Melon-chlorotic-leaf-curl-virus-Guatemala|Melon chlorotic leaf curl virus-[Guatemala]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-Bahraich-virus-India-Bahraich-2007|Mesta yellow vein mosaic Bahraich virus-[India:Bahraich:2007]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-Bahraich-virus-India-Bhanga-2008|Mesta yellow vein mosaic Bahraich virus-[India:Bhanga:2008]]] — 0 篇
+- [[Mesta-yellow-vein-mosaic-Bahraich-virus-India-Kaisargunj-2008|Mesta yellow vein mosaic Bahraich virus-[India:Kaisargunj:2008]]] — 0 篇
+- [[Miscanthus-streak-virus-91|Miscanthus streak virus - [91]]] — 0 篇
+- [[Mulberry-crinkle-associated-virus|Mulberry crinkle-associated virus]] — 0 篇
+- [[Mungbean-yellow-mosaic-India-virus-Akola|Mungbean yellow mosaic India virus - [Akola]]] — 0 篇
+- [[Mungbean-yellow-mosaic-India-virus-Cowpea-Pakistan|Mungbean yellow mosaic India virus - [Cowpea Pakistan]]] — 0 篇
+- [[Mungbean-yellow-mosaic-India-virus-India-Varanasi-Dolichos-2005|Mungbean yellow mosaic India virus - [India:Varanasi:Dolichos:2005]]] — 0 篇
+- [[Mungbean-yellow-mosaic-India-virus-Mungbean-Pakistan|Mungbean yellow mosaic India virus - [Mungbean Pakistan]]] — 0 篇
+- [[Mungbean-yellow-mosaic-India-virus-Nepal|Mungbean yellow mosaic India virus - [Nepal]]] — 0 篇
+- [[Mungbean-yellow-mosaic-India-virus-Indonesia|Mungbean yellow mosaic India virus Indonesia]] — 0 篇
+- [[Mungbean-yellow-mosaic-India-virus-Bogra|Mungbean yellow mosaic India virus-[Bogra]]] — 0 篇
+- [[Mungbean-yellow-mosaic-virus-Soybean-Pakistan|Mungbean yellow mosaic virus - Soybean [Pakistan]]] — 0 篇
+- [[Mungbean-yellow-mosaic-virus-Urdbean-New-Delhi-2011|Mungbean yellow mosaic virus [Urdbean:New Delhi:2011]]] — 0 篇
+- [[Mungbean-yellow-mosaic-virus-Soybean-Madurai|Mungbean yellow mosaic virus-Soybean[Madurai]]] — 0 篇
+- [[Mungbean-yellow-mosaic-virus-NAV|Mungbean yellow mosaic virus-[NAV]]] — 0 篇
+- [[Okra-enation-leaf-curl-virus-India-Munthal-EL37-2006|Okra enation leaf curl virus [India:Munthal EL37:2006]]] — 0 篇
+- [[Okra-leaf-curl-Mali-virus|Okra leaf curl Mali virus]] — 0 篇
+- [[Okra-leaf-curl-virus-Cameroon|Okra leaf curl virus-[Cameroon]]] — 0 篇
+- [[Panicum-streak-virus-Karino|Panicum streak virus - Karino]] — 0 篇
+- [[Papaya-leaf-crumple-virus-Najafgarh-1-India-New-Delhi-Papaya-2008|Papaya leaf crumple virus-Najafgarh 1 [India:New Delhi:Papaya:2008]]] — 0 篇
+- [[Papaya-leaf-crumple-virus-Nirulas-India-New-Delhi-Papaya-2007|Papaya leaf crumple virus-Nirulas [India:New Delhi:Papaya:2007]]] — 0 篇
+- [[Papaya-leaf-crumple-virus-Panipat-8-India-Panipat-Papaya-2008|Papaya leaf crumple virus-Panipat 8 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G10|Papaya leaf curl China virus - [G10]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G12|Papaya leaf curl China virus - [G12]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G2|Papaya leaf curl China virus - [G2]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G30|Papaya leaf curl China virus - [G30]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G8|Papaya leaf curl China virus - [G8]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G98|Papaya leaf curl China virus - [G98]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G99|Papaya leaf curl China virus - [G99]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G47|Papaya leaf curl China virus -[G47]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G48|Papaya leaf curl China virus -[G48]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G4|Papaya leaf curl China virus -[G4]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G50|Papaya leaf curl China virus -[G50]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-G51|Papaya leaf curl China virus -[G51]]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-GX4|Papaya leaf curl China virus GX4]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-HeNZM1|Papaya leaf curl China virus HeNZM1]] — 0 篇
+- [[Papaya-leaf-curl-China-virus-Guangzhou-isolate|Papaya leaf curl China virus-Guangzhou isolate]] — 0 篇
+- [[Papaya-leaf-curl-Guangdong-virus-China-Fujian-Euphorbia-2006|Papaya leaf curl Guangdong virus - [China:Fujian:Euphorbia:2006]]] — 0 篇
+- [[Papaya-leaf-curl-Guangdong-virus-GD2|Papaya leaf curl Guangdong virus - [GD2]]] — 0 篇
+- [[Papaya-leaf-curl-Lucknow-virus-1|Papaya leaf curl Lucknow virus 1]] — 0 篇
+- [[Papaya-leaf-curl-Lucknow-virus-2|Papaya leaf curl Lucknow virus 2]] — 0 篇
+- [[Papaya-leaf-curl-virus-India-New-Delhi-tomato-2005|Papaya leaf curl virus [India:New Delhi:tomato:2005]]] — 0 篇
+- [[Papaya-leaf-curl-virus-India-Pratapgarh1-2008|Papaya leaf curl virus [India:Pratapgarh1:2008]]] — 0 篇
+- [[Papaya-leaf-curl-virus-India-Pratapgarh2-2008|Papaya leaf curl virus [India:Pratapgarh2:2008]]] — 0 篇
+- [[Papaya-leaf-curl-virus-India-Pratapgarh3-2008|Papaya leaf curl virus [India:Pratapgarh3:2008]]] — 0 篇
+- [[Papaya-leaf-curl-virus-Panipat-6-India-Panipat-Papaya-2008|Papaya leaf curl virus-Panipat 6 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Papaya-leaf-curl-virus-Jatropha-integerrima|Papaya leaf curl virus-[Jatropha integerrima]]] — 0 篇
+- [[Papaya-leaf-curl-virus-soybean-Lucknow|Papaya leaf curl virus-[soybean: Lucknow]]] — 0 篇
+- [[Paper-mulberry-leaf-curling-associated-virus-1|Paper mulberry leaf curling associated virus 1]] — 0 篇
+- [[Paper-mulberry-leaf-curling-associated-virus-2|Paper mulberry leaf curling associated virus 2]] — 0 篇
+- [[Paspalum-dilatatum-striate-mosaic-virus|Paspalum dilatatum striate mosaic virus]] — 0 篇
+- [[Pedilanthus-leaf-curl-virus-Pakistan-Multan-2004|Pedilanthus leaf curl virus [Pakistan:Multan:2004]]] — 0 篇
+- [[Pedilanthus-leaf-curl-virus-D-School-India-New-Delhi-Papaya-2007|Pedilanthus leaf curl virus-D.School [India:New Delhi:Papaya:2007]]] — 0 篇
+- [[Pedilanthus-leaf-curl-virus-HD-India-New-Delhi-Papaya-2007|Pedilanthus leaf curl virus-HD [India:New Delhi:Papaya:2007]]] — 0 篇
+- [[Pedilanthus-leaf-curl-virus-Naj-1-India-New-Delhi-Papaya-2008|Pedilanthus leaf curl virus-Naj 1[India:New Delhi:Papaya:2008]]] — 0 篇
+- [[Pedilanthus-leaf-curl-virus-Nirula-India-New-Delhi-Papaya-2007|Pedilanthus leaf curl virus-Nirula [India:New Delhi:Papaya:2007]]] — 0 篇
+- [[Pedilanthus-leaf-curl-virus-Cestrum-nocturnum|Pedilanthus leaf curl virus-[Cestrum nocturnum]]] — 0 篇
+- [[Pedilanthus-leaf-curl-virus-Crape-Jasmine|Pedilanthus leaf curl virus-[Crape Jasmine]]] — 0 篇
+- [[Pepper-huasteco-yellow-vein-virus-San-Luis-Potosi|Pepper huasteco yellow vein virus- San Luis Potosi]] — 0 篇
+- [[Pepper-huasteco-yellow-vein-virus-Sinaloa|Pepper huasteco yellow vein virus-[Sinaloa]]] — 0 篇
+- [[Pepper-leaf-curl-Bangladesh-virus-Gorakhpur|Pepper leaf curl Bangladesh virus-Gorakhpur]] — 0 篇
+- [[Pepper-leaf-curl-Lahore-Virus-Pakistan-Lahore1-2004|Pepper leaf curl Lahore Virus-[Pakistan:Lahore1:2004]]] — 0 篇
+- [[Pepper-leaf-curl-Lahore-Virus-Pakistan-Lahore2-2004|Pepper leaf curl Lahore Virus-[Pakistan:Lahore2:2004]]] — 0 篇
+- [[Pepper-leaf-curl-Lahore-virus-Solanum-capsicastrum|Pepper leaf curl Lahore virus-[Solanum capsicastrum]]] — 0 篇
+- [[Pepper-leaf-curl-Yunnan-virus-YN323|Pepper leaf curl Yunnan virus-[YN323]]] — 0 篇
+- [[Pepper-leaf-curl-virus-isolate-Mirzapur|Pepper leaf curl virus isolate Mirzapur]] — 0 篇
+- [[Pepper-leaf-curl-virus-isolate-Varanasi|Pepper leaf curl virus isolate Varanasi]] — 0 篇
+- [[Pepper-yellow-leaf-curl-China-virus|Pepper yellow leaf curl China virus]] — 0 篇
+- [[Pepper-yellow-leaf-curl-Indonesia-virus-A-Indonesia-Java-2010|Pepper yellow leaf curl Indonesia virus A-[Indonesia:Java:2010]]] — 0 篇
+- [[Pepper-yellow-leaf-curl-Indonesia-virus-Tomato2|Pepper yellow leaf curl Indonesia virus-[Tomato2]]] — 0 篇
+- [[Pepper-yellow-leaf-curl-Indonesia-virus-Tomato3|Pepper yellow leaf curl Indonesia virus-[Tomato3]]] — 0 篇
+- [[Pepper-yellow-leaf-curl-virus-PSSWS-14|Pepper yellow leaf curl virus PSSWS-14]] — 0 篇
+- [[Pepper-yellow-leaf-curl-virus-TDWS-21|Pepper yellow leaf curl virus TDWS-21]] — 0 篇
+- [[Polygala-garcinii-associated-virus|Polygala garcinii associated virus]] — 0 篇
+- [[Potato-Yellow-Mosaic-Virus-Colombia-Valle-del-Cauca-Tulua-6-2008|Potato Yellow Mosaic Virus Colombia [Valle del Cauca:Tulua 6: 2008]]] — 0 篇
+- [[Potato-yellow-mosaic-Panama-virus|Potato yellow mosaic Panama virus]] — 0 篇
+- [[Potato-yellow-mosaic-virus-Venezuela|Potato yellow mosaic virus - [Venezuela]]] — 0 篇
+- [[Pumpkin-yellow-mosaic-Malaysia-virus|Pumpkin yellow mosaic Malaysia virus]] — 0 篇
+- [[Pumpkin-yellow-vein-mosaic-virus-Jessore|Pumpkin yellow vein mosaic virus-[Jessore]]] — 0 篇
+- [[Ramie-mosaic-Yunnan-virus|Ramie mosaic Yunnan virus]] — 0 篇
+- [[Rhynchosia-golden-mosaic-Havana-virus-Cuba-Havana-28-2007|Rhynchosia golden mosaic Havana virus-[Cuba:Havana:28:2007]]] — 0 篇
+- [[Rice-latent-virus-2|Rice latent virus 2]] — 0 篇
+- [[Sida-common-mosaic-virus|Sida common mosaic virus]] — 0 篇
+- [[Sida-golden-mosaic-Florida-virus-Malvastrum|Sida golden mosaic Florida virus-Malvastrum]] — 0 篇
+- [[Sida-golden-mosaic-Florida-virus-USA|Sida golden mosaic Florida virus-USA]] — 0 篇
+- [[Sida-golden-mosaic-virus-Florida-Phaseolus|Sida golden mosaic virus - Florida [Phaseolus]]] — 0 篇
+- [[Sida-golden-mosaic-virus-Malvastrum-isolate|Sida golden mosaic virus - [Malvastrum isolate]]] — 0 篇
+- [[Sida-golden-mosaic-virus-Jamaica|Sida golden mosaic virus Jamaica]] — 0 篇
+- [[Sida-golden-yellow-vein-virus-Malvastrum|Sida golden yellow vein virus-Malvastrum]] — 0 篇
+- [[Sida-golden-yellow-vein-virus-Malvastrum-CU-Camaguey-177-09|Sida golden yellow vein virus-Malvastrum [CU:Camaguey 177:09]]] — 0 篇
+- [[Sida-golden-yellow-vein-virus-A11|Sida golden yellow vein virus-[A11]]] — 0 篇
+- [[Sida-golden-yellow-vein-virus-Jamaica-Liguanea2-2008|Sida golden yellow vein virus-[Jamaica:Liguanea2:2008]]] — 0 篇
+- [[Sida-interveinal-bright-yellow-virus|Sida interveinal bright yellow virus]] — 0 篇
+- [[Sida-micrantha-mosaic-virus-Rhombifolia-Bolivia-Boyuibe-Villamontes-2007|Sida micrantha mosaic virus - Rhombifolia [Bolivia:Boyuibe-Villamontes:2007]]] — 0 篇
+- [[Sida-micrantha-mosaic-virus-Rhombifolia-Bolivia-Cerro-Fraile-1-2007|Sida micrantha mosaic virus - Rhombifolia [Bolivia:Cerro Fraile 1:2007]]] — 0 篇
+- [[Sida-micrantha-mosaic-virus-Rhombifolia-Bolivia-Cerro-Fraile-2-2007|Sida micrantha mosaic virus - Rhombifolia [Bolivia:Cerro Fraile 2:2007]]] — 0 篇
+- [[Sida-micrantha-mosaic-virus-Brazil-okra|Sida micrantha mosaic virus - [Brazil:okra]]] — 0 篇
+- [[Sida-micrantha-mosaic-virus-Brazil-Mato-grosso-do-sul-2-2007-Bolivia|Sida micrantha mosaic virus [Brazil:Mato grosso do sul:2:2007] - [Bolivia]]] — 0 篇
+- [[Sida-micrantha-mosaic-virus-snap-bean-Brazil-2003|Sida micrantha mosaic virus-[snap bean:Brazil:2003]]] — 0 篇
+- [[Sida-mosaic-Alagoas-virus|Sida mosaic Alagoas virus]] — 0 篇
+- [[Sida-yellow-blotch-virus|Sida yellow blotch virus]] — 0 篇
+- [[Sida-yellow-mosaic-Alagoas-virus|Sida yellow mosaic Alagoas virus]] — 0 篇
+- [[Sida-yellow-mosaic-China-virus-Hainan-8|Sida yellow mosaic China virus - [Hainan 8]]] — 0 篇
+- [[Sida-yellow-mottle-virus-Cuba-Sancti-Spiritus-159-2009|Sida yellow mottle virus [Cuba:Sancti Spiritus 159:2009]]] — 0 篇
+- [[Sida-yellow-net-virus|Sida yellow net virus]] — 0 篇
+- [[Sida-yellow-vein-virus-Barrackpore|Sida yellow vein virus - [Barrackpore]]] — 0 篇
+- [[Sidastrum-golden-leaf-spot-virus|Sidastrum golden leaf spot virus]] — 0 篇
+- [[Siegesbeckia-yellow-vein-Guangxi-virus|Siegesbeckia yellow vein Guangxi virus]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD11|Siegesbeckia yellow vein virus-[GD11]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD12|Siegesbeckia yellow vein virus-[GD12]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD13|Siegesbeckia yellow vein virus-[GD13]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD16|Siegesbeckia yellow vein virus-[GD16]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD21|Siegesbeckia yellow vein virus-[GD21]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD22|Siegesbeckia yellow vein virus-[GD22]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD24|Siegesbeckia yellow vein virus-[GD24]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD25|Siegesbeckia yellow vein virus-[GD25]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD27|Siegesbeckia yellow vein virus-[GD27]]] — 0 篇
+- [[Siegesbeckia-yellow-vein-virus-GD30|Siegesbeckia yellow vein virus-[GD30]]] — 0 篇
+- [[Sorghum-arundinaceaum-associated-virus-B|Sorghum arundinaceaum associated virus B]] — 0 篇
+- [[Sorghum-arundinaceum-associated-virus|Sorghum arundinaceum associated virus]] — 0 篇
+- [[South-African-cassava-mosaic-virus-ZW|South African cassava mosaic virus - [ZW]]] — 0 篇
+- [[South-African-cassava-mosaic-virus-M12|South African cassava mosaic virus-[M12]]] — 0 篇
+- [[Squash-leaf-curl-China-virus-B|Squash leaf curl China virus - [B]]] — 0 篇
+- [[Squash-leaf-curl-China-virus-Cucurbita-pepo-Lahore|Squash leaf curl China virus - [Cucurbita pepo: Lahore]]] — 0 篇
+- [[Squash-leaf-curl-China-virus-India-Varanasi-Pumpkin|Squash leaf curl China virus - [India:Varanasi:Pumpkin]]] — 0 篇
+- [[Squash-leaf-curl-China-virus-Pumpkin-Bhopal|Squash leaf curl China virus - [Pumpkin: Bhopal]]] — 0 篇
+- [[Squash-leaf-curl-China-virus-Pumpkin-Coimbatore|Squash leaf curl China virus - [Pumpkin: Coimbatore]]] — 0 篇
+- [[Squash-leaf-curl-China-virus-Pumpkin-Varanasi|Squash leaf curl China virus - [Pumpkin:Varanasi]]] — 0 篇
+- [[Squash-leaf-curl-China-virus-Varanasi-Pumpkin-08|Squash leaf curl China virus-[Varanasi:Pumpkin:08]]] — 0 篇
+- [[Squash-leaf-curl-China-virus-Wax-Gourd-Nakhon-Pathom|Squash leaf curl China virus-[Wax Gourd:Nakhon Pathom]]] — 0 篇
+- [[Sri-Lankan-cassava-mosaic-virus-India-India-Kerala-C4|Sri Lankan cassava mosaic virus - India [India:Kerala C4]]] — 0 篇
+- [[Sri-Lankan-cassava-mosaic-virus-Ker20|Sri Lankan cassava mosaic virus - [Ker20]]] — 0 篇
+- [[Sri-Lankan-cassava-mosaic-virus-Chilli-pepper|Sri Lankan cassava mosaic virus-Chilli pepper]] — 0 篇
+- [[Sri-Lankan-cassava-mosaic-virus-India-Attur-2009|Sri Lankan cassava mosaic virus-India[Attur:2009]]] — 0 篇
+- [[Sri-Lankan-cassava-mosaic-virus-Colombo|Sri Lankan cassava mosaic virus-[Colombo]]] — 0 篇
+- [[Sri-Lankan-cassava-mosaic-virus-Ker4|Sri Lankan cassava mosaic virus-[Ker4]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn26|Stachytarpheta leaf curl virus - [Hn26]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn27|Stachytarpheta leaf curl virus - [Hn27]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn28|Stachytarpheta leaf curl virus - [Hn28]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn29|Stachytarpheta leaf curl virus - [Hn29]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn30|Stachytarpheta leaf curl virus - [Hn30]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn31|Stachytarpheta leaf curl virus - [Hn31]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn32|Stachytarpheta leaf curl virus - [Hn32]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn33|Stachytarpheta leaf curl virus - [Hn33]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn34|Stachytarpheta leaf curl virus - [Hn34]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn35|Stachytarpheta leaf curl virus - [Hn35]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn5-4|Stachytarpheta leaf curl virus - [Hn5.4]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn5|Stachytarpheta leaf curl virus - [Hn5]]] — 0 篇
+- [[Stachytarpheta-leaf-curl-virus-Hn6-1|Stachytarpheta leaf curl virus - [Hn6.1]]] — 0 篇
+- [[Sugarcane-streak-Egypt-virus-Giza|Sugarcane streak Egypt virus - [Giza]]] — 0 篇
+- [[Sunn-hemp-leaf-distortion-virus|Sunn hemp leaf distortion virus]] — 0 篇
+- [[Sunn-hemp-leaf-distortion-virus-India-Barrackpore2-2008|Sunn hemp leaf distortion virus [India:Barrackpore2:2008]]] — 0 篇
+- [[Sunn-hemp-leaf-distortion-virus-India-Barrackpore3-2008|Sunn hemp leaf distortion virus [India:Barrackpore3:2008]]] — 0 篇
+- [[Sweet-potato-golden-vein-Korea-virus|Sweet potato golden vein Korea virus]] — 0 篇
+- [[Sweet-potato-leaf-curl-Georgia-virus-China-Hebei-2011|Sweet potato leaf curl Georgia virus-[China: Hebei: 2011]]] — 0 篇
+- [[Sweet-potato-leaf-curl-Henan4-virus|Sweet potato leaf curl Henan4 virus]] — 0 篇
+- [[Sweet-potato-leaf-curl-Korean-virus|Sweet potato leaf curl Korean virus]] — 0 篇
+- [[Sweet-potato-leaf-curl-Sao-Paulo-virus-ZA-WP-2011|Sweet potato leaf curl Sao Paulo virus-[ZA:WP:2011]]] — 0 篇
+- [[Sweet-potato-leaf-curl-Sichuan-virus-1|Sweet potato leaf curl Sichuan virus 1]] — 0 篇
+- [[Sweet-potato-leaf-curl-virus-Spain|Sweet potato leaf curl virus-Spain]] — 0 篇
+- [[Sweet-potato-mosaic-virus-Brazil-Brasilia1-2007|Sweet potato mosaic virus - [Brazil:Brasilia1:2007]]] — 0 篇
+- [[Sweet-potato-mosaic-virus-ZA-WP-2011|Sweet potato mosaic virus-[ZA:WP:2011]]] — 0 篇
+- [[Telfairia-golden-mosaic-virus|Telfairia golden mosaic virus]] — 0 篇
+- [[Tobacco-curly-shoot-virus-SC118|Tobacco curly shoot virus - [SC118]]] — 0 篇
+- [[Tobacco-curly-shoot-virus-Y271|Tobacco curly shoot virus - [Y271]]] — 0 篇
+- [[Tobacco-curly-shoot-virus-Y272|Tobacco curly shoot virus - [Y272]]] — 0 篇
+- [[Tobacco-curly-shoot-virus-Y274|Tobacco curly shoot virus - [Y274]]] — 0 篇
+- [[Tobacco-curly-shoot-virus-Y282|Tobacco curly shoot virus - [Y282]]] — 0 篇
+- [[Tobacco-curly-shoot-virus-Y41|Tobacco curly shoot virus - [Y41]]] — 0 篇
+- [[Tobacco-curly-shoot-virus-Myanmar|Tobacco curly shoot virus-Myanmar]] — 0 篇
+- [[Tobacco-curly-shoot-virus-Y3560|Tobacco curly shoot virus-Y3560]] — 0 篇
+- [[Tobacco-leaf-curl-Cuba-virus-Jamaica|Tobacco leaf curl Cuba virus - [Jamaica]]] — 0 篇
+- [[Tobacco-leaf-curl-Dominican-Republic-virus|Tobacco leaf curl Dominican Republic virus]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y136|Tobacco leaf curl Yunnan virus - [Y136]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y143|Tobacco leaf curl Yunnan virus - [Y143]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y161|Tobacco leaf curl Yunnan virus - [Y161]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y218|Tobacco leaf curl Yunnan virus -[Y218]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y273|Tobacco leaf curl Yunnan virus -[Y273]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y275|Tobacco leaf curl Yunnan virus -[Y275]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y276|Tobacco leaf curl Yunnan virus -[Y276]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y283-329844|Tobacco leaf curl Yunnan virus -[Y283]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-goatweed-Nakhon-Pathom-2008|Tobacco leaf curl Yunnan virus [goatweed:Nakhon Pathom:2008]]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-Y283|Tobacco leaf curl Yunnan virus-[Y283]]] — 0 篇
+- [[Tobacco-yellow-crinkle-virus-Capsicum-Cuba-2007|Tobacco yellow crinkle virus-[Capsicum:Cuba:2007]]] — 0 篇
+- [[Tobacco-yellow-dwarf-virus-B|Tobacco yellow dwarf virus-B]] — 0 篇
+- [[Tomato-Chino-La-Paz-virus-SLP-4|Tomato Chino La Paz virus -SLP 4]] — 0 篇
+- [[Tomato-bright-yellow-mosaic-virus|Tomato bright yellow mosaic virus]] — 0 篇
+- [[Tomato-bright-yellow-mottle-virus|Tomato bright yellow mottle virus]] — 0 篇
+- [[Tomato-chlorotic-leaf-distortion-virus-Capsicum|Tomato chlorotic leaf distortion virus-[Capsicum]]] — 0 篇
+- [[Tomato-chlorotic-leaf-distortion-virus-Venezuela-Zulia-2004|Tomato chlorotic leaf distortion virus-[Venezuela:Zulia:2004]]] — 0 篇
+- [[Tomato-enation-leaf-curl-virus|Tomato enation leaf curl virus]] — 0 篇
+- [[Tomato-golden-leaf-spot-virus|Tomato golden leaf spot virus]] — 0 篇
+- [[Tomato-golden-mottle-virus-B|Tomato golden mottle virus B]] — 0 篇
+- [[Tomato-golden-mottle-virus-GT94-R2|Tomato golden mottle virus-[GT94-R2]]] — 0 篇
+- [[Tomato-leaf-Curl-Patna-virus-Bangladesh-Jamalpur-2014|Tomato leaf Curl Patna virus-[Bangladesh:Jamalpur:2014]]] — 0 篇
+- [[Tomato-leaf-curl-Bangalore-virus-India-Kerala-II-2005|Tomato leaf curl Bangalore virus - [India:Kerala II:2005]]] — 0 篇
+- [[Tomato-leaf-curl-Bangalore-virus-India-Kerala-IV-2005|Tomato leaf curl Bangalore virus - [India:Kerala IV:2005]]] — 0 篇
+- [[Tomato-leaf-curl-Bangalore-virus-Kolar|Tomato leaf curl Bangalore virus-[Kolar]]] — 0 篇
+- [[Tomato-leaf-curl-Bangladesh-virus-India-Udaipur-Gaillardia-2009|Tomato leaf curl Bangladesh virus-[India:Udaipur:Gaillardia:2009]]] — 0 篇
+- [[Tomato-leaf-curl-Cebu-virus|Tomato leaf curl Cebu virus]] — 0 篇
+- [[Tomato-leaf-curl-China-virus-G18|Tomato leaf curl China virus - [G18]]] — 0 篇
+- [[Tomato-leaf-curl-China-virus-G32|Tomato leaf curl China virus - [G32]]] — 0 篇
+- [[Tomato-leaf-curl-Gujarat-virus-Dhanbad|Tomato leaf curl Gujarat virus - [Dhanbad]]] — 0 篇
+- [[Tomato-leaf-curl-Gujarat-virus-Nepal|Tomato leaf curl Gujarat virus - [Nepal]]] — 0 篇
+- [[Tomato-leaf-curl-Gujarat-virus-India-Surat-2012|Tomato leaf curl Gujarat virus-[India:Surat:2012]]] — 0 篇
+- [[Tomato-leaf-curl-Gujarat-virus-India-Valsad-2012|Tomato leaf curl Gujarat virus-[India:Valsad:2012]]] — 0 篇
+- [[Tomato-leaf-curl-Gujarat-virus-Pune-2008|Tomato leaf curl Gujarat virus-[Pune:2008]]] — 0 篇
+- [[Tomato-leaf-curl-Gujarat-virus-Vadodara|Tomato leaf curl Gujarat virus-[Vadodara]]] — 0 篇
+- [[Tomato-leaf-curl-Hainan-virus-HaNHK7|Tomato leaf curl Hainan virus HaNHK7]] — 0 篇
+- [[Tomato-leaf-curl-Hanoi-virus|Tomato leaf curl Hanoi virus]] — 0 篇
+- [[Tomato-leaf-curl-Hsinchu-virus-Taiwan-Hsinchu-2005|Tomato leaf curl Hsinchu virus - [Taiwan:Hsinchu:2005]]] — 0 篇
+- [[Tomato-leaf-curl-Java-virus-Ageratum|Tomato leaf curl Java virus-[Ageratum]]] — 0 篇
+- [[Tomato-leaf-curl-Java-virus-Magelang|Tomato leaf curl Java virus-[Magelang]]] — 0 篇
+- [[Tomato-leaf-curl-Java-virus-Purwokerto|Tomato leaf curl Java virus-[Purwokerto]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-Panipat-5-India-Panipat-Papaya-2008|Tomato leaf curl Joydebpur virus-Panipat 5 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-India-Amadalavalasa1-Kenaf-2007|Tomato leaf curl Joydebpur virus-[India:Amadalavalasa1:Kenaf:2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-India-Amadalavalasa2-Kenaf-2007|Tomato leaf curl Joydebpur virus-[India:Amadalavalasa2:Kenaf:2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-virus-Kalyani|Tomato leaf curl Joydebpur virus-[Kalyani]]] — 0 篇
+- [[Tomato-leaf-curl-Karnataka-virus-2|Tomato leaf curl Karnataka virus 2]] — 0 篇
+- [[Tomato-leaf-curl-Karnataka-virus-3|Tomato leaf curl Karnataka virus 3]] — 0 篇
+- [[Tomato-leaf-curl-Karnataka-virus-Tomato-Bhopal|Tomato leaf curl Karnataka virus [Tomato: Bhopal]]] — 0 篇
+- [[Tomato-leaf-curl-Karnataka-virus-B1-India-Haryana-Papaya-2009|Tomato leaf curl Karnataka virus-B1 [India:Haryana:Papaya:2009]]] — 0 篇
+- [[Tomato-leaf-curl-Karnataka-virus-Jatropha-curcas|Tomato leaf curl Karnataka virus-[Jatropha curcas]]] — 0 篇
+- [[Tomato-leaf-curl-Karnataka-virus-tomato-Lucknow|Tomato leaf curl Karnataka virus-[tomato:Lucknow]]] — 0 篇
+- [[Tomato-leaf-curl-Laos-virus-EastTimor-Oecusse-2000|Tomato leaf curl Laos virus-[EastTimor:Oecusse:2000]]] — 0 篇
+- [[Tomato-leaf-curl-Madagascar-virus-Androy-Madagascar-Toliary-2001|Tomato leaf curl Madagascar virus-Androy [Madagascar:Toliary:2001]]] — 0 篇
+- [[Tomato-leaf-curl-Madagascar-virus-Menabe-Madagascar-Morondova-2001|Tomato leaf curl Madagascar virus-Menabe [Madagascar:Morondova:2001]]] — 0 篇
+- [[Tomato-leaf-curl-Malaysia-virus|Tomato leaf curl Malaysia virus]] — 0 篇
+- [[Tomato-leaf-curl-Mindanao-virus|Tomato leaf curl Mindanao virus]] — 0 篇
+- [[Tomato-leaf-curl-Moheli-virus|Tomato leaf curl Moheli virus]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-Virus-India-New-Delhi-2012|Tomato leaf curl New Delhi Virus [India:New Delhi:2012]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-Virus-Okra-India-Ludhiana|Tomato leaf curl New Delhi Virus [Okra:India:Ludhiana]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Bitter-Gourd|Tomato leaf curl New Delhi virus - Bitter Gourd]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Gorakhpur|Tomato leaf curl New Delhi virus - Gorakhpur]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Mild|Tomato leaf curl New Delhi virus - Mild]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-PkT1-8|Tomato leaf curl New Delhi virus - [PkT1/8]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-PkT5-6|Tomato leaf curl New Delhi virus - [PkT5/6]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-chili-pepper|Tomato leaf curl New Delhi virus - chili pepper]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-2|Tomato leaf curl New Delhi virus 2]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-4|Tomato leaf curl New Delhi virus 4]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-5|Tomato leaf curl New Delhi virus 5]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India-Aurangabad-OY164A-2006|Tomato leaf curl New Delhi virus [India:Aurangabad:OY164A:2006]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India-Bangalore-OY135-2005|Tomato leaf curl New Delhi virus [India:Bangalore:OY135:2005]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India-Guntur-OY136B-2006|Tomato leaf curl New Delhi virus [India:Guntur:OY136B:2006]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India-Karnal-OY81A-2004|Tomato leaf curl New Delhi virus [India:Karnal:OY81A:2004]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Multan-Duranta-repens|Tomato leaf curl New Delhi virus [Multan:Duranta repens]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Pakistan-Solanum-1997|Tomato leaf curl New Delhi virus [Pakistan:Solanum:1997]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Pakistan-Solanum-2009|Tomato leaf curl New Delhi virus [Pakistan:Solanum:2009]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Pumpkin-New-Delhi|Tomato leaf curl New Delhi virus [Pumpkin:New Delhi]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Chilli-pepper|Tomato leaf curl New Delhi virus-Chilli pepper]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India-India-New-Delhi-Chilli-2009|Tomato leaf curl New Delhi virus-India [India/New Delhi/Chilli/2009]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India-India-Tumkur-Chilli-2008|Tomato leaf curl New Delhi virus-India [India/Tumkur/Chilli/2008]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-JID17|Tomato leaf curl New Delhi virus-JID17]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-JID27|Tomato leaf curl New Delhi virus-JID27]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-JLH13|Tomato leaf curl New Delhi virus-JLH13]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-JLX10|Tomato leaf curl New Delhi virus-JLX10]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Papaya-India-New-Delhi-Papaya-2005|Tomato leaf curl New Delhi virus-Papaya [India:New Delhi:Papaya:2005]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Severe-Jessore|Tomato leaf curl New Delhi virus-Severe[Jessore]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India-Bhavnagar-2012|Tomato leaf curl New Delhi virus-[India:Bhavnagar:2012]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-India-Junagadh-2012|Tomato leaf curl New Delhi virus-[India:Junagadh:2012]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Indonesia-Java-2009|Tomato leaf curl New Delhi virus-[Indonesia:Java:2009]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Lucknow|Tomato leaf curl New Delhi virus-[Lucknow]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-Multan-Luffa|Tomato leaf curl New Delhi virus-[Multan:Luffa]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-cucumber-Thailand|Tomato leaf curl New Delhi virus-[cucumber:Thailand]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-potato-1296572|Tomato leaf curl New Delhi virus-[potato]]] — 0 篇
+- [[Tomato-leaf-curl-New-Delhi-virus-tomato-India-Haldwani|Tomato leaf curl New Delhi virus-[tomato:India:Haldwani]]] — 0 篇
+- [[Tomato-leaf-curl-New-delhi-virus-India-Delhi-carrot-2007|Tomato leaf curl New delhi virus - India [Delhi:carrot:2007]]] — 0 篇
+- [[Tomato-leaf-curl-New-delhi-virus-India-India-Hissar-Cotton-2005|Tomato leaf curl New delhi virus - India [India:Hissar:Cotton:2005]]] — 0 篇
+- [[Tomato-leaf-curl-Nigeria-virus-Nigeria-2006|Tomato leaf curl Nigeria virus-[Nigeria:2006]]] — 0 篇
+- [[Tomato-leaf-curl-Palampur-virus-Jiroft-melon|Tomato leaf curl Palampur virus-[Jiroft:melon]]] — 0 篇
+- [[Tomato-leaf-curl-Palampur-virus-Kerman-cucumber|Tomato leaf curl Palampur virus-[Kerman:cucumber]]] — 0 篇
+- [[Tomato-leaf-curl-Palampur-virus-Roodan-tomato|Tomato leaf curl Palampur virus-[Roodan:tomato]]] — 0 篇
+- [[Tomato-leaf-curl-Patna-virus-Tobacco|Tomato leaf curl Patna virus [Tobacco]]] — 0 篇
+- [[Tomato-leaf-curl-Patna-virus-Jatropha-Lucknow-2010|Tomato leaf curl Patna virus-[Jatropha:Lucknow:2010]]] — 0 篇
+- [[Tomato-leaf-curl-Philippines-virus-Laguna|Tomato leaf curl Philippines virus - Laguna]] — 0 篇
+- [[Tomato-leaf-curl-Philippines-virus-Los-Banos-L3|Tomato leaf curl Philippines virus - Los Banos:L3]] — 0 篇
+- [[Tomato-leaf-curl-Philippines-virus-LB|Tomato leaf curl Philippines virus - [LB]]] — 0 篇
+- [[Tomato-leaf-curl-Philippines-virus-San-Leonardo|Tomato leaf curl Philippines virus - [San Leonardo]]] — 0 篇
+- [[Tomato-leaf-curl-Pune-virus-India-Pune-2005|Tomato leaf curl Pune virus - [India:Pune:2005]]] — 0 篇
+- [[Tomato-leaf-curl-Rajasthan-virus|Tomato leaf curl Rajasthan virus]] — 0 篇
+- [[Tomato-leaf-curl-Rajasthan-virus-India-Rajasthan-2005|Tomato leaf curl Rajasthan virus - [India:Rajasthan:2005]]] — 0 篇
+- [[Tomato-leaf-curl-Seychelles-virus|Tomato leaf curl Seychelles virus]] — 0 篇
+- [[Tomato-leaf-curl-Sudan-virus-Wad-Madani|Tomato leaf curl Sudan virus -[Wad Madani]]] — 0 篇
+- [[Tomato-leaf-curl-Taiwan-virus-Taiwan-Hsinchu-C1-2005|Tomato leaf curl Taiwan virus - [Taiwan:Hsinchu:C1:2005]]] — 0 篇
+- [[Tomato-leaf-curl-Taiwan-virus-ZJWZ5|Tomato leaf curl Taiwan virus ZJWZ5]] — 0 篇
+- [[Tomato-leaf-curl-Toliara-virus|Tomato leaf curl Toliara virus]] — 0 篇
+- [[Tomato-leaf-curl-Uganda-virus-Iganga|Tomato leaf curl Uganda virus - [Iganga]]] — 0 篇
+- [[Tomato-leaf-curl-virus-Bangalore|Tomato leaf curl virus - Bangalore]] — 0 篇
+- [[Tomato-leaf-curl-virus-Naj-2-India-New-Delhi-Papaya-2009|Tomato leaf curl virus-Naj 2 [India:New Delhi:Papaya:2009]]] — 0 篇
+- [[Tomato-leaf-curl-virus-Panipat-7-India-Panipat-Papaya-2008|Tomato leaf curl virus-Panipat 7 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Tomato-leaf-curl-virus-Australia-Aurukun-2003|Tomato leaf curl virus-[Australia:Aurukun:2003]]] — 0 篇
+- [[Tomato-leaf-curl-virus-Australia-Darwin-2003|Tomato leaf curl virus-[Australia:Darwin:2003]]] — 0 篇
+- [[Tomato-leaf-curl-virus-Australia-Mossman-2003|Tomato leaf curl virus-[Australia:Mossman:2003]]] — 0 篇
+- [[Tomato-leaf-curl-virus-Buea|Tomato leaf curl virus-[Buea]]] — 0 篇
+- [[Tomato-leaf-distortion-virus|Tomato leaf distortion virus]] — 0 篇
+- [[Tomato-mild-mosaic-virus|Tomato mild mosaic virus]] — 0 篇
+- [[Tomato-mild-yellow-leaf-curl-Aragua-virus-Venezuela-10-2003|Tomato mild yellow leaf curl Aragua virus - [Venezuela:10:2003]]] — 0 篇
+- [[Tomato-mosaic-Havana-virus|Tomato mosaic Havana virus]] — 0 篇
+- [[Tomato-mosaic-Havana-virus-Quivican|Tomato mosaic Havana virus-[Quivican]]] — 0 篇
+- [[Tomato-mosaic-Trujillo-virus|Tomato mosaic Trujillo virus]] — 0 篇
+- [[Tomato-mosaic-severe-dwarf-virus|Tomato mosaic severe dwarf virus]] — 0 篇
+- [[Tomato-mottle-leaf-curl-Zulia-virus|Tomato mottle leaf curl Zulia virus]] — 0 篇
+- [[Tomato-mottle-leaf-curl-virus-recombinant|Tomato mottle leaf curl virus recombinant]] — 0 篇
+- [[Tomato-mottle-virus-Florida|Tomato mottle virus-[Florida]]] — 0 篇
+- [[Tomato-severe-leaf-curl-Kalakada-virus|Tomato severe leaf curl Kalakada virus]] — 0 篇
+- [[Tomato-severe-leaf-curl-virus-Huasteca|Tomato severe leaf curl virus - Huasteca]] — 0 篇
+- [[Tomato-severe-leaf-curl-virus-SLP-3|Tomato severe leaf curl virus - SLP 3]] — 0 篇
+- [[Tomato-vein-clearing-leaf-deformation-virus|Tomato vein clearing leaf deformation virus]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y190|Tomato yellow leaf curl China virus - [Y190]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y195|Tomato yellow leaf curl China virus - [Y195]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y198|Tomato yellow leaf curl China virus - [Y198]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y205|Tomato yellow leaf curl China virus - [Y205]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y206|Tomato yellow leaf curl China virus - [Y206]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y249|Tomato yellow leaf curl China virus - [Y249]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y251|Tomato yellow leaf curl China virus - [Y251]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y299|Tomato yellow leaf curl China virus - [Y299]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y300|Tomato yellow leaf curl China virus - [Y300]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y302|Tomato yellow leaf curl China virus - [Y302]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y303|Tomato yellow leaf curl China virus - [Y303]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y194-329849|Tomato yellow leaf curl China virus -[Y194]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y253|Tomato yellow leaf curl China virus -[Y253]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y254|Tomato yellow leaf curl China virus -[Y254]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y255|Tomato yellow leaf curl China virus -[Y255]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y264|Tomato yellow leaf curl China virus -[Y264]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y284|Tomato yellow leaf curl China virus -[Y284]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y285|Tomato yellow leaf curl China virus -[Y285]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y286|Tomato yellow leaf curl China virus -[Y286]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y301|Tomato yellow leaf curl China virus -[Y301]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Dali198|Tomato yellow leaf curl China virus-Dali198]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Tb-Y36|Tomato yellow leaf curl China virus-Tb[Y36]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Tb-Y38|Tomato yellow leaf curl China virus-Tb[Y38]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Tb-Y5|Tomato yellow leaf curl China virus-Tb[Y5]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-To-Y25|Tomato yellow leaf curl China virus-To[Y25]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y193|Tomato yellow leaf curl China virus-[Y193]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y194|Tomato yellow leaf curl China virus-[Y194]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y322|Tomato yellow leaf curl China virus-[Y322]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y43|Tomato yellow leaf curl China virus-[Y43]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-Y64|Tomato yellow leaf curl China virus-[Y64]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-YN72|Tomato yellow leaf curl China virus-[YN72]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Indonesia-virus-Lembang|Tomato yellow leaf curl Indonesia virus-[Lembang]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Kanchanaburi-virus-Vietnam-MyTho-2002|Tomato yellow leaf curl Kanchanaburi virus-[Vietnam:MyTho:2002]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Mali-virus-Ethiopia|Tomato yellow leaf curl Mali virus-[Ethiopia]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Oman-virus|Tomato yellow leaf curl Oman virus]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Sardinia-virus-Israel|Tomato yellow leaf curl Sardinia virus-Israel]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Seychelles-virus|Tomato yellow leaf curl Seychelles virus]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Shuangbai-virus-Y4536|Tomato yellow leaf curl Shuangbai virus - [Y4536]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Thailand-virus-B-Myanmar-Hlegu-2006|Tomato yellow leaf curl Thailand virus B-[Myanmar:Hlegu:2006]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Thailand-virus-B-Thailand-NakhonPathom-2007|Tomato yellow leaf curl Thailand virus B-[Thailand:NakhonPathom:2007]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Thailand-virus-pepper-Nakhon-Pathom-2008|Tomato yellow leaf curl Thailand virus [pepper:Nakhon Pathom:2008]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Thailand-virus-soybean-Chiang-Mai-2008|Tomato yellow leaf curl Thailand virus [soybean:Chiang Mai:2008]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Thailand-virus-1|Tomato yellow leaf curl Thailand virus-[1]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Thailand-virus-Y72|Tomato yellow leaf curl Thailand virus-[Y72]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Yunnan-virus|Tomato yellow leaf curl Yunnan virus]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Huasteca|Tomato yellow leaf curl virus - Huasteca]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-IL-JR-Osaka|Tomato yellow leaf curl virus - IL [JR:Osaka]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-KISR|Tomato yellow leaf curl virus - KISR]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Japan-Takatsuki|Tomato yellow leaf curl virus - Mild [Japan:Takatsuki]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Spain|Tomato yellow leaf curl virus - Mild [Spain]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Aichi|Tomato yellow leaf curl virus - Mild[Aichi]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Portugal|Tomato yellow leaf curl virus - Mild[Portugal]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Shizuokua|Tomato yellow leaf curl virus - Mild[Shizuokua]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Tokai|Tomato yellow leaf curl virus - Mild[Tokai]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Poamoho|Tomato yellow leaf curl virus - Poamoho]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Wailuku|Tomato yellow leaf curl virus - Wailuku]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-JSNJ1|Tomato yellow leaf curl virus JSNJ1]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-SDJN1|Tomato yellow leaf curl virus SDJN1]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-SDJN2|Tomato yellow leaf curl virus SDJN2]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-SDJN3|Tomato yellow leaf curl virus SDJN3]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-SDZB1|Tomato yellow leaf curl virus SDZB1]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-SDZB2|Tomato yellow leaf curl virus SDZB2]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-SH3|Tomato yellow leaf curl virus SH3]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-ZJCX1|Tomato yellow leaf curl virus ZJCX1]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-ZJCX4|Tomato yellow leaf curl virus ZJCX4]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-ZJHZ1|Tomato yellow leaf curl virus ZJHZ1]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-ZJHZ12|Tomato yellow leaf curl virus ZJHZ12]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-IL-MX-SLP-11|Tomato yellow leaf curl virus-IL [MX: SLP:11]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Israel-Japan-Misumi-Stellaria|Tomato yellow leaf curl virus-Israel [Japan:Misumi:Stellaria]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Israel-Japan-Miyazaki|Tomato yellow leaf curl virus-Israel [Japan:Miyazaki]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Israel-Japan-Omura-Eustoma|Tomato yellow leaf curl virus-Israel [Japan:Omura:Eustoma]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Japan-Atumi|Tomato yellow leaf curl virus-Mild [Japan:Atumi]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Japan-Daito|Tomato yellow leaf curl virus-Mild [Japan:Daito]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Japan-Kisozaki|Tomato yellow leaf curl virus-Mild [Japan:Kisozaki]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Japan-Osuka|Tomato yellow leaf curl virus-Mild [Japan:Osuka]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Mild-Japan-Yaizu|Tomato yellow leaf curl virus-Mild [Japan:Yaizu]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Almeria|Tomato yellow leaf curl virus-[Almeria]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Cuba|Tomato yellow leaf curl virus-[Cuba]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Jiroft-Iran|Tomato yellow leaf curl virus-[Jiroft:Iran]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Kahnooj-Iran|Tomato yellow leaf curl virus-[Kahnooj:Iran]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Minab-Iran|Tomato yellow leaf curl virus-[Minab:Iran]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Orzuiyeh-Iran|Tomato yellow leaf curl virus-[Orzuiyeh:Iran]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Roodan-Iran|Tomato yellow leaf curl virus-[Roodan:Iran]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Shiraz-Iran|Tomato yellow leaf curl virus-[Shiraz:Iran]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Taft-Iran|Tomato yellow leaf curl virus-[Taft:Iran]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-virus-Tochigi|Tomato yellow leaf curl virus-[Tochigi]]] — 0 篇
+- [[Tomato-yellow-leaf-deformation-dwarf-virus|Tomato yellow leaf deformation dwarf virus]] — 0 篇
+- [[Tomato-yellow-leaf-distortion-virus-Sidastrum|Tomato yellow leaf distortion virus - Sidastrum]] — 0 篇
+- [[Velvet-bean-golden-mosaic-virus|Velvet bean golden mosaic virus]] — 0 篇
+- [[Verbena-mottle-virus|Verbena mottle virus]] — 0 篇
+- [[Vigna-yellow-mosaic-virus|Vigna yellow mosaic virus]] — 0 篇
+- [[Vinca-leaf-curl-virus|Vinca leaf curl virus]] — 0 篇
+- [[Watermelon-chlorotic-stunt-virus-IR|Watermelon chlorotic stunt virus-[IR]]] — 0 篇
+- [[Watermelon-chlorotic-stunt-virus-SD|Watermelon chlorotic stunt virus-[SD]]] — 0 篇
+- [[Welwitschia-mirabilis-associated-geminivirus-B|Welwitschia mirabilis associated geminivirus B]] — 0 篇
+- [[West-African-Asystasia-virus-3|West African Asystasia virus 3]] — 0 篇
+- [[Wheat-dwarf-virus-Enkoping1|Wheat dwarf virus - [Enkoping1]]] — 0 篇
+- [[Wheat-dwarf-virus-Gansu-Gangu|Wheat dwarf virus - [Gansu Gangu]]] — 0 篇
+- [[Wheat-dwarf-virus-Hebei-Shijiazhuang|Wheat dwarf virus - [Hebei Shijiazhuang]]] — 0 篇
+- [[Wheat-dwarf-virus-Henan-zhengzhou|Wheat dwarf virus - [Henan zhengzhou]]] — 0 篇
+- [[Wheat-dwarf-virus-Sanxi-Taiyuan|Wheat dwarf virus - [Sanxi Taiyuan]]] — 0 篇
+- [[Wheat-dwarf-virus-Sanxi-Yangling|Wheat dwarf virus - [Sanxi Yangling]]] — 0 篇
+- [[Wheat-dwarf-virus-Sanxi-Yuncheng|Wheat dwarf virus - [Sanxi Yuncheng]]] — 0 篇
+- [[Wheat-dwarf-virus-Sweden|Wheat dwarf virus - [Sweden]]] — 0 篇
+- [[Wheat-dwarf-virus-Taiyuan|Wheat dwarf virus - [Taiyuan]]] — 0 篇
+- [[Wheat-dwarf-virus-Yunnan-Kunming|Wheat dwarf virus - [Yunnan Kunming]]] — 0 篇
+- [[Wheat-dwarf-virus-barley-SxA43-16|Wheat dwarf virus - barley/SxA43-16]] — 0 篇
+- [[Wheat-dwarf-virus-barley-Germany-Baden-2005|Wheat dwarf virus - barley[Germany:Baden:2005]]] — 0 篇
+- [[Wheat-dwarf-virus-Bg17|Wheat dwarf virus Bg17]] — 0 篇
+- [[Wheat-dwarf-virus-H07|Wheat dwarf virus H07]] — 0 篇
+- [[Whitefly-associated-begomovirus-1|Whitefly-associated begomovirus 1]] — 0 篇
+- [[Whitefly-associated-begomovirus-2|Whitefly-associated begomovirus 2]] — 0 篇
+- [[Whitefly-associated-begomovirus-3|Whitefly-associated begomovirus 3]] — 0 篇
+- [[Whitefly-associated-begomovirus-4|Whitefly-associated begomovirus 4]] — 0 篇
+- [[Whitefly-associated-begomovirus-6|Whitefly-associated begomovirus 6]] — 0 篇
+- [[Whitefly-associated-begomovirus-7|Whitefly-associated begomovirus 7]] — 0 篇
+- [[Wissadula-golden-mosaic-virus|Wissadula golden mosaic virus]] — 0 篇
+- [[Wissadula-yellow-mosaic-virus|Wissadula yellow mosaic virus]] — 0 篇
+
+## Potyviridae（362）
+
+- [[Potato-virus-A|Potato virus A]] — 3509 篇
+- [[Potato-virus-Y|Potato virus Y]] — 1840 篇
+- [[Tobacco-etch-virus|Tobacco etch virus]] — 1771 篇
+- [[Turnip-mosaic-virus|Turnip mosaic virus]] — 728 篇
+- [[Plum-pox-virus|Plum pox virus]] — 625 篇
+- [[Soybean-mosaic-virus|Soybean mosaic virus]] — 514 篇
+- [[Papaya-ringspot-virus|Papaya ringspot virus]] — 461 篇
+- [[Zucchini-yellow-mosaic-virus|Zucchini yellow mosaic virus]] — 452 篇
+- [[Wheat-streak-mosaic-virus|Wheat streak mosaic virus]] — 377 篇
+- [[Watermelon-mosaic-virus|Watermelon mosaic virus]] — 356 篇
+- [[Sugarcane-mosaic-virus|Sugarcane mosaic virus]] — 343 篇
+- [[Bean-common-mosaic-virus|Bean common mosaic virus]] — 319 篇
+- [[Bean-yellow-mosaic-virus|Bean yellow mosaic virus]] — 252 篇
+- [[Maize-dwarf-mosaic-virus|Maize dwarf mosaic virus]] — 197 篇
+- [[Sweet-potato-feathery-mottle-virus|Sweet potato feathery mottle virus]] — 167 篇
+- [[Barley-yellow-mosaic-virus|Barley yellow mosaic virus]] — 140 篇
+- [[Cassava-brown-streak-virus|Cassava brown streak virus]] — 137 篇
+- [[Tobacco-vein-mottling-virus|Tobacco vein mottling virus]] — 118 篇
+- [[Clover-yellow-vein-virus|Clover yellow vein virus]] — 116 篇
+- [[Lettuce-mosaic-virus|Lettuce mosaic virus]] — 115 篇
+- [[Wheat-yellow-mosaic-virus|Wheat yellow mosaic virus]] — 112 篇
+- [[Pepper-mottle-virus|Pepper mottle virus]] — 106 篇
+- [[Barley-mild-mosaic-virus|Barley mild mosaic virus]] — 103 篇
+- [[Cowpea-aphid-borne-mosaic-virus|Cowpea aphid-borne mosaic virus]] — 102 篇
+- [[Triticum-mosaic-virus|Triticum mosaic virus]] — 100 篇
+- [[Bean-common-mosaic-necrosis-virus|Bean common mosaic necrosis virus]] — 95 篇
+- [[Chilli-veinal-mottle-virus|Chilli veinal mottle virus]] — 87 篇
+- [[Onion-yellow-dwarf-virus|Onion yellow dwarf virus]] — 86 篇
+- [[Sorghum-mosaic-virus|Sorghum mosaic virus]] — 81 篇
+- [[Pea-seed-borne-mosaic-virus|Pea seed-borne mosaic virus]] — 75 篇
+- [[Ugandan-cassava-brown-streak-virus|Ugandan cassava brown streak virus]] — 75 篇
+- [[Yam-mosaic-virus|Yam mosaic virus]] — 72 篇
+- [[Cucumber-vein-yellowing-virus|Cucumber vein yellowing virus]] — 66 篇
+- [[Sugarcane-streak-mosaic-virus|Sugarcane streak mosaic virus]] — 66 篇
+- [[Peanut-mottle-virus|Peanut mottle virus]] — 65 篇
+- [[Leek-yellow-stripe-virus|Leek yellow stripe virus]] — 63 篇
+- [[Peanut-stripe-virus|Peanut stripe virus]] — 63 篇
+- [[Dasheen-mosaic-virus|Dasheen mosaic virus]] — 61 篇
+- [[Wheat-spindle-streak-mosaic-virus|Wheat spindle streak mosaic virus]] — 61 篇
+- [[Pepper-veinal-mottle-virus|Pepper veinal mottle virus]] — 57 篇
+- [[Tobacco-vein-banding-mosaic-virus|Tobacco vein banding mosaic virus]] — 47 篇
+- [[Beet-mosaic-virus|Beet mosaic virus]] — 42 篇
+- [[Lily-mottle-virus|Lily mottle virus]] — 42 篇
+- [[Sweet-potato-virus-G|Sweet potato virus G]] — 42 篇
+- [[Johnsongrass-mosaic-virus|Johnsongrass mosaic virus]] — 41 篇
+- [[Sweet-potato-mild-mottle-virus|Sweet potato mild mottle virus]] — 40 篇
+- [[Banana-bract-mosaic-virus|Banana bract mosaic virus]] — 38 篇
+- [[Squash-vein-yellowing-virus|Squash vein yellowing virus]] — 37 篇
+- [[Moroccan-watermelon-mosaic-virus|Moroccan watermelon mosaic virus]] — 34 篇
+- [[Papaya-leaf-distortion-mosaic-virus|Papaya leaf distortion mosaic virus]] — 32 篇
+- [[Ryegrass-mosaic-virus|Ryegrass mosaic virus]] — 30 篇
+- [[Potato-virus-V|Potato virus V]] — 29 篇
+- [[Sweet-potato-virus-Y|Sweet potato virus Y]] — 29 篇
+- [[Telosma-mosaic-virus|Telosma mosaic virus]] — 28 篇
+- [[Yam-mild-mosaic-virus|Yam mild mosaic virus]] — 28 篇
+- [[Lily-virus-A|Lily virus A]] — 27 篇
+- [[Sweet-potato-virus-C|Sweet potato virus C]] — 27 篇
+- [[Colombian-datura-virus|Colombian datura virus]] — 26 篇
+- [[East-Asian-Passiflora-virus|East Asian Passiflora virus]] — 24 篇
+- [[Tulip-breaking-virus|Tulip breaking virus]] — 24 篇
+- [[Hardenbergia-mosaic-virus|Hardenbergia mosaic virus]] — 23 篇
+- [[Oat-mosaic-virus|Oat mosaic virus]] — 23 篇
+- [[Pepper-yellow-mosaic-virus|Pepper yellow mosaic virus]] — 23 篇
+- [[Sweet-potato-virus-2|Sweet potato virus 2]] — 23 篇
+- [[Sunflower-chlorotic-mottle-virus|Sunflower chlorotic mottle virus]] — 22 篇
+- [[Sweet-potato-latent-virus|Sweet potato latent virus]] — 22 篇
+- [[Cocksfoot-streak-virus|Cocksfoot streak virus]] — 21 篇
+- [[Passion-fruit-woodiness-virus|Passion fruit woodiness virus]] — 21 篇
+- [[Cardamom-mosaic-virus|Cardamom mosaic virus]] — 20 篇
+- [[Ornithogalum-mosaic-virus|Ornithogalum mosaic virus]] — 20 篇
+- [[Areca-palm-necrotic-spindle-spot-virus|Areca palm necrotic spindle-spot virus]] — 19 篇
+- [[Bidens-mosaic-virus|Bidens mosaic virus]] — 18 篇
+- [[Endive-necrotic-mosaic-virus|Endive necrotic mosaic virus]] — 18 篇
+- [[Iris-mild-mosaic-virus|Iris mild mosaic virus]] — 18 篇
+- [[Celery-mosaic-virus|Celery mosaic virus]] — 17 篇
+- [[Yam-chlorotic-necrosis-virus|Yam chlorotic necrosis virus]] — 17 篇
+- [[Saffron-latent-virus|Saffron latent virus]] — 16 篇
+- [[Areca-palm-necrotic-ringspot-virus|Areca palm necrotic ringspot virus]] — 15 篇
+- [[Basella-rugose-mosaic-virus|Basella rugose mosaic virus]] — 15 篇
+- [[Iris-severe-mosaic-virus|Iris severe mosaic virus]] — 15 篇
+- [[Jasmine-virus-T|Jasmine virus T]] — 15 篇
+- [[Narcissus-yellow-stripe-virus|Narcissus yellow stripe virus]] — 15 篇
+- [[Agropyron-mosaic-virus|Agropyron mosaic virus]] — 13 篇
+- [[Shallot-yellow-stripe-virus|Shallot yellow stripe virus]] — 13 篇
+- [[Wild-tomato-mosaic-virus|Wild tomato mosaic virus]] — 13 篇
+- [[Wisteria-vein-mosaic-virus|Wisteria vein mosaic virus]] — 13 篇
+- [[Brome-streak-mosaic-virus|Brome streak mosaic virus]] — 12 篇
+- [[Henbane-mosaic-virus|Henbane mosaic virus]] — 12 篇
+- [[Papaya-ringspot-virus-W|Papaya ringspot virus W]] — 12 篇
+- [[Rice-necrosis-mosaic-virus|Rice necrosis mosaic virus]] — 12 篇
+- [[Canna-yellow-streak-virus|Canna yellow streak virus]] — 11 篇
+- [[Lily-yellow-mosaic-virus|Lily yellow mosaic virus]] — 11 篇
+- [[Zucchini-tigre-mosaic-virus|Zucchini tigre mosaic virus]] — 11 篇
+- [[Bidens-mottle-virus|Bidens mottle virus]] — 10 篇
+- [[Chinese-yam-necrotic-mosaic-virus|Chinese yam necrotic mosaic virus]] — 10 篇
+- [[Narcissus-latent-virus|Narcissus latent virus]] — 10 篇
+- [[Soybean-mosaic-virus-N|Soybean mosaic virus N]] — 10 篇
+- [[Asparagus-virus-1|Asparagus virus 1]] — 9 篇
+- [[Calla-lily-latent-virus|Calla lily latent virus]] — 9 篇
+- [[Japanese-yam-mosaic-virus|Japanese yam mosaic virus]] — 9 篇
+- [[Narcissus-degeneration-virus|Narcissus degeneration virus]] — 9 篇
+- [[Pepper-severe-mosaic-virus|Pepper severe mosaic virus]] — 9 篇
+- [[Artichoke-latent-virus|Artichoke latent virus]] — 8 篇
+- [[Brugmansia-suaveolens-mottle-virus|Brugmansia suaveolens mottle virus]] — 8 篇
+- [[Carnation-vein-mottle-virus|Carnation vein mottle virus]] — 8 篇
+- [[Freesia-mosaic-virus|Freesia mosaic virus]] — 8 篇
+- [[Ipomoea-vein-mosaic-virus|Ipomoea vein mosaic virus]] — 8 篇
+- [[Japanese-hornwort-mosaic-virus|Japanese hornwort mosaic virus]] — 8 篇
+- [[Narcissus-late-season-yellows-virus|Narcissus late season yellows virus]] — 8 篇
+- [[Oat-necrotic-mottle-virus|Oat necrotic mottle virus]] — 8 篇
+- [[Ranunculus-latent-virus|Ranunculus latent virus]] — 8 篇
+- [[Zantedeschia-mild-mosaic-virus|Zantedeschia mild mosaic virus]] — 8 篇
+- [[Zucchini-yellow-fleck-virus|Zucchini yellow fleck virus]] — 8 篇
+- [[Common-reed-chlorotic-stripe-virus|Common reed chlorotic stripe virus]] — 7 篇
+- [[Cyrtanthus-elatus-virus-A|Cyrtanthus elatus virus A]] — 7 篇
+- [[Daphne-mosaic-virus|Daphne mosaic virus]] — 7 篇
+- [[Hordeum-mosaic-virus|Hordeum mosaic virus]] — 7 篇
+- [[Keunjorong-mosaic-virus|Keunjorong mosaic virus]] — 7 篇
+- [[Konjac-mosaic-virus|Konjac mosaic virus]] — 7 篇
+- [[Miscanthus-sinensis-mosaic-virus|Miscanthus sinensis mosaic virus]] — 7 篇
+- [[Pokeweed-mosaic-virus|Pokeweed mosaic virus]] — 7 篇
+- [[Potato-virus-Y-strain-NTN|Potato virus Y strain NTN]] — 7 篇
+- [[Rose-yellow-mosaic-virus|Rose yellow mosaic virus]] — 7 篇
+- [[Scallion-mosaic-virus|Scallion mosaic virus]] — 7 篇
+- [[Spartina-mottle-virus|Spartina mottle virus]] — 7 篇
+- [[Spiranthes-mosaic-virus-3|Spiranthes mosaic virus 3]] — 7 篇
+- [[Tamarillo-leaf-malformation-virus|Tamarillo leaf malformation virus]] — 7 篇
+- [[Amazon-lily-mosaic-virus|Amazon lily mosaic virus]] — 6 篇
+- [[Chilli-ringspot-virus|Chilli ringspot virus]] — 6 篇
+- [[Hyacinth-mosaic-virus|Hyacinth mosaic virus]] — 6 篇
+- [[Papaya-ringspot-virus-P|Papaya ringspot virus P]] — 6 篇
+- [[Potato-virus-Y-strain-N|Potato virus Y strain N]] — 6 篇
+- [[Potyvirus-rapae|Potyvirus rapae]] — 6 篇
+- [[Ranunculus-mild-mosaic-virus|Ranunculus mild mosaic virus]] — 6 篇
+- [[Tamarillo-mosaic-virus|Tamarillo mosaic virus]] — 6 篇
+- [[Thunberg-fritillary-mosaic-virus|Thunberg fritillary mosaic virus]] — 6 篇
+- [[Wild-potato-mosaic-virus|Wild potato mosaic virus]] — 6 篇
+- [[Blackberry-virus-Y|Blackberry virus Y]] — 5 篇
+- [[Hippeastrum-mosaic-virus|Hippeastrum mosaic virus]] — 5 篇
+- [[Large-cardamom-chirke-virus|Large cardamom chirke virus]] — 5 篇
+- [[Paris-mosaic-necrosis-virus|Paris mosaic necrosis virus]] — 5 篇
+- [[Passiflora-virus-Y|Passiflora virus Y]] — 5 篇
+- [[Potyvirus-plumpoxi|Potyvirus plumpoxi]] — 5 篇
+- [[Telfairia-mosaic-virus|Telfairia mosaic virus]] — 5 篇
+- [[Tomato-mild-mottle-virus|Tomato mild mottle virus]] — 5 篇
+- [[Tuberose-mild-mottle-virus|Tuberose mild mottle virus]] — 5 篇
+- [[Vanilla-mosaic-virus|Vanilla mosaic virus]] — 5 篇
+- [[Anemone-mosaic-virus|Anemone mosaic virus]] — 4 篇
+- [[Bellflower-veinal-mottle-virus|Bellflower veinal mottle virus]] — 4 篇
+- [[Broad-leafed-dock-virus-A|Broad-leafed dock virus A]] — 4 篇
+- [[Carrot-thin-leaf-virus|Carrot thin leaf virus]] — 4 篇
+- [[Carrot-virus-Y|Carrot virus Y]] — 4 篇
+- [[Celery-latent-virus|Celery latent virus]] — 4 篇
+- [[East-Asian-Passiflora-distortion-virus|East Asian Passiflora distortion virus]] — 4 篇
+- [[Euphorbia-ringspot-virus|Euphorbia ringspot virus]] — 4 篇
+- [[Meadow-saffron-breaking-virus|Meadow saffron breaking virus]] — 4 篇
+- [[Mirabilis-crinkle-mosaic-virus|Mirabilis crinkle mosaic virus]] — 4 篇
+- [[Nerine-yellow-stripe-virus|Nerine yellow stripe virus]] — 4 篇
+- [[Ornithogalum-virus-3|Ornithogalum virus 3]] — 4 篇
+- [[Panax-virus-Y|Panax virus Y]] — 4 篇
+- [[Potyvirus-phaseovulgaris|Potyvirus phaseovulgaris]] — 4 篇
+- [[Ugandan-passiflora-virus|Ugandan passiflora virus]] — 4 篇
+- [[Vanilla-distortion-mosaic-virus|Vanilla distortion mosaic virus]] — 4 篇
+- [[Verbena-virus-Y|Verbena virus Y]] — 4 篇
+- [[Yambean-mosaic-virus|Yambean mosaic virus]] — 4 篇
+- [[Araujia-mosaic-virus|Araujia mosaic virus]] — 3 篇
+- [[Arracacha-mottle-virus|Arracacha mottle virus]] — 3 篇
+- [[Brugmansia-mosaic-virus|Brugmansia mosaic virus]] — 3 篇
+- [[Chilli-vein-banding-mottle-virus|Chilli vein-banding mottle virus]] — 3 篇
+- [[Dendrobium-mosaic-virus|Dendrobium mosaic virus]] — 3 篇
+- [[Fritillary-virus-Y|Fritillary virus Y]] — 3 篇
+- [[Noni-mosaic-virus|Noni mosaic virus]] — 3 篇
+- [[Ornithogalum-virus-2|Ornithogalum virus 2]] — 3 篇
+- [[Paris-virus-1|Paris virus 1]] — 3 篇
+- [[Paris-yunnanensis-mosaic-chlorotic-virus|Paris yunnanensis mosaic chlorotic virus]] — 3 篇
+- [[Passiflora-chlorosis-virus|Passiflora chlorosis virus]] — 3 篇
+- [[Passiflora-mottle-virus|Passiflora mottle virus]] — 3 篇
+- [[Peace-lily-mosaic-virus|Peace lily mosaic virus]] — 3 篇
+- [[Pennisetum-mosaic-virus|Pennisetum mosaic virus]] — 3 篇
+- [[Potato-Virus-Y-PS|Potato Virus Y PS]] — 3 篇
+- [[Potato-virus-Y-strain-O|Potato virus Y strain O]] — 3 篇
+- [[Potyvirus-yituberosi|Potyvirus yituberosi]] — 3 篇
+- [[Sunflower-mosaic-virus|Sunflower mosaic virus]] — 3 篇
+- [[Tomato-necrotic-stunt-virus|Tomato necrotic stunt virus]] — 3 篇
+- [[Tuberose-mild-mosaic-virus|Tuberose mild mosaic virus]] — 3 篇
+- [[Vallota-mosaic-virus|Vallota mosaic virus]] — 3 篇
+- [[Wheat-eqlid-mosaic-virus|Wheat eqlid mosaic virus]] — 3 篇
+- [[Yam-chlorotic-necrotic-mosaic-virus|Yam chlorotic necrotic mosaic virus]] — 3 篇
+- [[Zucchini-shoestring-virus|Zucchini shoestring virus]] — 3 篇
+- [[Achyranthes-virus-A|Achyranthes virus A]] — 2 篇
+- [[Bean-yellow-mosaic-virus-Canna|Bean yellow mosaic virus-[Canna]]] — 2 篇
+- [[Caladenia-virus-A|Caladenia virus A]] — 2 篇
+- [[Catharanthus-mosaic-virus|Catharanthus mosaic virus]] — 2 篇
+- [[Chinese-artichoke-mosaic-virus|Chinese artichoke mosaic virus]] — 2 篇
+- [[Coccinia-mottle-virus|Coccinia mottle virus]] — 2 篇
+- [[Dahlia-yellow-mosaic-virus|Dahlia yellow mosaic virus]] — 2 篇
+- [[Eggplant-mild-leaf-mottle-virus|Eggplant mild leaf mottle virus]] — 2 篇
+- [[Habenaria-mosaic-virus|Habenaria mosaic virus]] — 2 篇
+- [[Iranian-johnsongrass-mosaic-virus|Iranian johnsongrass mosaic virus]] — 2 篇
+- [[Lettuce-Italian-necrotic-virus|Lettuce Italian necrotic virus]] — 2 篇
+- [[Platycodon-mild-mottle-virus|Platycodon mild mottle virus]] — 2 篇
+- [[Plum-pox-virus-D|Plum pox virus D]] — 2 篇
+- [[Polygonatum-mosaic-associated-virus-1|Polygonatum mosaic-associated virus 1]] — 2 篇
+- [[Potyvirus-cucurbitaflavitesselati|Potyvirus cucurbitaflavitesselati]] — 2 篇
+- [[Potyvirus-papayanuli|Potyvirus papayanuli]] — 2 篇
+- [[Potyvirus-yamplacidum|Potyvirus yamplacidum]] — 2 篇
+- [[Potyvirus-yamtesselati|Potyvirus yamtesselati]] — 2 篇
+- [[Ranunculus-mosaic-virus|Ranunculus mosaic virus]] — 2 篇
+- [[Squash-chlorosis-mottling-virus|Squash chlorosis mottling virus]] — 2 篇
+- [[Sunflower-ring-blotch-virus|Sunflower ring blotch virus]] — 2 篇
+- [[Thladiantha-dubia-mosaic-virus|Thladiantha dubia mosaic virus]] — 2 篇
+- [[Twisted-stalk-chlorotic-streak-virus|Twisted-stalk chlorotic streak virus]] — 2 篇
+- [[Watermelon-leaf-mottle-virus|Watermelon leaf mottle virus]] — 2 篇
+- [[Welsh-onion-yellow-stripe-virus|Welsh onion yellow stripe virus]] — 2 篇
+- [[Ashitaba-mosaic-virus|Ashitaba mosaic virus]] — 1 篇
+- [[Bean-common-mosaic-virus-strain-Blackeye|Bean common mosaic virus strain Blackeye]] — 1 篇
+- [[Begonia-flower-breaking-virus|Begonia flower breaking virus]] — 1 篇
+- [[Blue-squill-virus-A|Blue squill virus A]] — 1 篇
+- [[Butterfly-flower-mosaic-virus|Butterfly flower mosaic virus]] — 1 篇
+- [[Calanthe-mild-mosaic-virus|Calanthe mild mosaic virus]] — 1 篇
+- [[Callistephus-mottle-virus|Callistephus mottle virus]] — 1 篇
+- [[Costus-stripe-mosaic-virus|Costus stripe mosaic virus]] — 1 篇
+- [[Cucurbit-vein-banding-virus|Cucurbit vein banding virus]] — 1 篇
+- [[Daphne-virus-Y|Daphne virus Y]] — 1 篇
+- [[Dendrobium-chlorotic-mosaic-virus|Dendrobium chlorotic mosaic virus]] — 1 篇
+- [[Dioscorea-mosaic-virus|Dioscorea mosaic virus]] — 1 篇
+- [[Gladiolus-mosaic-virus|Gladiolus mosaic virus]] — 1 篇
+- [[Gomphocarpus-mosaic-virus|Gomphocarpus mosaic virus]] — 1 篇
+- [[Lycoris-mild-mottle-virus|Lycoris mild mottle virus]] — 1 篇
+- [[Marigold-mosaic-virus|Marigold mosaic virus]] — 1 篇
+- [[Mashua-virus-Y|Mashua virus Y]] — 1 篇
+- [[Mediterranean-ruda-virus|Mediterranean ruda virus]] — 1 篇
+- [[Paris-potyvirus-4|Paris potyvirus 4]] — 1 篇
+- [[Passiflora-edulis-symptomless-virus|Passiflora edulis symptomless virus]] — 1 篇
+- [[Passiflora-foetida-virus-Y|Passiflora foetida virus Y]] — 1 篇
+- [[Pecan-mosaic-associated-virus|Pecan mosaic-associated virus]] — 1 篇
+- [[Periwinkle-mild-yellow-mosaic-virus|Periwinkle mild yellow mosaic virus]] — 1 篇
+- [[Peru-tomato-mosaic-virus|Peru tomato mosaic virus]] — 1 篇
+- [[Pfaffia-mosaic-virus|Pfaffia mosaic virus]] — 1 篇
+- [[Pleioblastus-mosaic-virus|Pleioblastus mosaic virus]] — 1 篇
+- [[Pleione-flower-breaking-virus|Pleione flower breaking virus]] — 1 篇
+- [[Plum-pox-virus-isolate-blackthorn|Plum pox virus isolate blackthorn]] — 1 篇
+- [[Poacevirus-sacchari|Poacevirus sacchari]] — 1 篇
+- [[Potato-virus-Y-Wilga-MV99|Potato virus Y Wilga MV99]] — 1 篇
+- [[Potato-virus-Y-strain-N-Wi|Potato virus Y strain N-Wi]] — 1 篇
+- [[Potato-yellow-blotch-virus|Potato yellow blotch virus]] — 1 篇
+- [[Potyvirus-capsivenae|Potyvirus capsivenae]] — 1 篇
+- [[Potyvirus-capsivenamaculae|Potyvirus capsivenamaculae]] — 1 篇
+- [[Potyvirus-citrulli|Potyvirus citrulli]] — 1 篇
+- [[Potyvirus-cyrtanthi|Potyvirus cyrtanthi]] — 1 篇
+- [[Potyvirus-glycitessellati|Potyvirus glycitessellati]] — 1 篇
+- [[Potyvirus-pisumsemenportati|Potyvirus pisumsemenportati]] — 1 篇
+- [[Potyvirus-trompetae|Potyvirus trompetae]] — 1 篇
+- [[Potyvirus-wisteriae|Potyvirus wisteriae]] — 1 篇
+- [[Ranunculus-leaf-distortion-virus|Ranunculus leaf distortion virus]] — 1 篇
+- [[Saffron-yellow-mosaic-virus|Saffron yellow mosaic virus]] — 1 篇
+- [[Scorzonera-virus-A|Scorzonera virus A]] — 1 篇
+- [[Snowdrop-virus-Y|Snowdrop virus Y]] — 1 篇
+- [[Sudan-watermelon-mosaic-virus|Sudan watermelon mosaic virus]] — 1 篇
+- [[Tall-oatgrass-mosaic-virus|Tall oatgrass mosaic virus]] — 1 篇
+- [[Tobacco-mosqueado-virus|Tobacco mosqueado virus]] — 1 篇
+- [[Tradescantia-mild-mosaic-virus|Tradescantia mild mosaic virus]] — 1 篇
+- [[Tulip-mosaic-virus|Tulip mosaic virus]] — 1 篇
+- [[Wild-melon-vein-banding-virus|Wild melon vein banding virus]] — 1 篇
+- [[Wild-onion-symptomless-virus|Wild onion symptomless virus]] — 1 篇
+- [[Yellow-oat-grass-mosaic-virus|Yellow oat-grass mosaic virus]] — 1 篇
+- [[kudzu-chlorotic-ring-blotch-virus|kudzu chlorotic ring blotch virus]] — 1 篇
+- [[Aconitum-virus-2|Aconitum virus 2]] — 0 篇
+- [[African-eggplant-mosaic-virus|African eggplant mosaic virus]] — 0 篇
+- [[Ageratum-houstonianum-potyvirus|Ageratum houstonianum potyvirus]] — 0 篇
+- [[Barbacena-virus-Y|Barbacena virus Y]] — 0 篇
+- [[Bean-common-mosaic-virus-isolate-Mysore|Bean common mosaic virus isolate Mysore]] — 0 篇
+- [[Bean-yellow-mosaic-virus-isolate-B25|Bean yellow mosaic virus isolate B25]] — 0 篇
+- [[Bean-yellow-mosaic-virus-Capsicum-annuum-Purple-flash|Bean yellow mosaic virus-[Capsicum annuum 'Purple flash']]] — 0 篇
+- [[Bean-yellow-mosaic-virus-Hibiscus-rosa-sinensis|Bean yellow mosaic virus-[Hibiscus rosa-sinensis]]] — 0 篇
+- [[Buddleja-crispa-potyvirus|Buddleja crispa potyvirus]] — 0 篇
+- [[Cassava-brown-streak-virus-Malawi-Karonga-17-2009|Cassava brown streak virus-[Malawi:Karonga 17:2009]]] — 0 篇
+- [[Cassava-brown-streak-virus-Malawi-Karonga-9-2009|Cassava brown streak virus-[Malawi:Karonga 9:2009]]] — 0 篇
+- [[Cassava-brown-streak-virus-Uganda-Wakiso-33-2009|Cassava brown streak virus-[Uganda:Wakiso 33:2009]]] — 0 篇
+- [[Cassava-brown-streak-virus-Uganda-Wakiso-39-2009|Cassava brown streak virus-[Uganda:Wakiso 39:2009]]] — 0 篇
+- [[Clitoria-virus-Y|Clitoria virus Y]] — 0 篇
+- [[Clivia-yellow-stripe-virus|Clivia yellow stripe virus]] — 0 篇
+- [[Cymbidium-potyvirus|Cymbidium potyvirus]] — 0 篇
+- [[Cypripedium-virus-Y|Cypripedium virus Y]] — 0 篇
+- [[Diuris-virus-Y|Diuris virus Y]] — 0 篇
+- [[Donkey-orchid-virus-A|Donkey orchid virus A]] — 0 篇
+- [[Gloriosa-stripe-mosaic-virus|Gloriosa stripe mosaic virus]] — 0 篇
+- [[Hibbertia-virus-Y|Hibbertia virus Y]] — 0 篇
+- [[Hogweed-virus-Y|Hogweed virus Y]] — 0 篇
+- [[Impatiens-flower-break-virus|Impatiens flower break virus]] — 0 篇
+- [[Indian-cardamom-mosaic-virus|Indian cardamom mosaic virus]] — 0 篇
+- [[Indian-chrysanthemum-potyvirus|Indian chrysanthemum potyvirus]] — 0 篇
+- [[Kalanchoe-mosaic-virus|Kalanchoe mosaic virus]] — 0 篇
+- [[Large-cardamon-chirke-virus|Large cardamon chirke virus]] — 0 篇
+- [[Lupinus-mosaic-virus|Lupinus mosaic virus]] — 0 篇
+- [[Macluravirus-alipiniatessallati|Macluravirus alipiniatessallati]] — 0 篇
+- [[Macluravirus-alpiniae|Macluravirus alpiniae]] — 0 篇
+- [[Nerine-yellow-stripe-virus-New-Zealand|Nerine yellow stripe virus - New Zealand]] — 0 篇
+- [[Papaya-ringspot-virus-Congo-2006|Papaya ringspot virus - Congo 2006]] — 0 篇
+- [[Papaya-ringspot-virus-Las-Tunas|Papaya ringspot virus - Las Tunas]] — 0 篇
+- [[Passionfruit-Vietnam-virus|Passionfruit Vietnam virus]] — 0 篇
+- [[Peanut-mottle-virus-(strain-M)|Peanut mottle virus (strain M)]] — 0 篇
+- [[Pennisetum-alopecuroides-mosaic-virus|Pennisetum alopecuroides mosaic virus]] — 0 篇
+- [[Physalis-floridana-potyvirus|Physalis floridana potyvirus]] — 0 篇
+- [[Pleione-virus-Y|Pleione virus Y]] — 0 篇
+- [[Plum-pox-virus-strain-Dideron|Plum pox virus strain Dideron]] — 0 篇
+- [[Plum-pox-virus-strain-El-Amar|Plum pox virus strain El Amar]] — 0 篇
+- [[Plum-pox-virus-strain-Marcus|Plum pox virus strain Marcus]] — 0 篇
+- [[Polygonatnum-kingianum-mottle-virus|Polygonatnum kingianum mottle virus]] — 0 篇
+- [[Potato-virus-Y-Wilga-MV175|Potato virus Y Wilga MV175]] — 0 篇
+- [[Potato-virus-Y-strain-(N)W|Potato virus Y strain (N)W]] — 0 篇
+- [[Potato-virus-Y-strain-C|Potato virus Y strain C]] — 0 篇
+- [[Potato-virus-Y-strain-Wilga|Potato virus Y strain Wilga]] — 0 篇
+- [[Potato-virus-Y-strain-Wilga-156|Potato virus Y strain Wilga 156]] — 0 篇
+- [[Potato-virus-Y-strain-Wilga-156var|Potato virus Y strain Wilga 156var]] — 0 篇
+- [[Potato-virus-Y-strain-Z-NTN|Potato virus Y strain Z-NTN]] — 0 篇
+- [[Potato-virus-Y-strain-nnp|Potato virus Y strain nnp]] — 0 篇
+- [[Potyvirus-achyranthis|Potyvirus achyranthis]] — 0 篇
+- [[Potyvirus-algeriaense|Potyvirus algeriaense]] — 0 篇
+- [[Potyvirus-almeidi|Potyvirus almeidi]] — 0 篇
+- [[Potyvirus-alstromeriae|Potyvirus alstromeriae]] — 0 篇
+- [[Potyvirus-amaranthi|Potyvirus amaranthi]] — 0 篇
+- [[Potyvirus-ampeloprasi|Potyvirus ampeloprasi]] — 0 篇
+- [[Potyvirus-angelicae|Potyvirus angelicae]] — 0 篇
+- [[Potyvirus-apii|Potyvirus apii]] — 0 篇
+- [[Potyvirus-ceratobii|Potyvirus ceratobii]] — 0 篇
+- [[Potyvirus-malvae|Potyvirus malvae]] — 0 篇
+- [[Potyvirus-orionspassiflorae|Potyvirus orionspassiflorae]] — 0 篇
+- [[Potyvirus-pachyrhizus|Potyvirus pachyrhizus]] — 0 篇
+- [[Potyvirus-phaseoli|Potyvirus phaseoli]] — 0 篇
+- [[Potyvirus-sacchari|Potyvirus sacchari]] — 0 篇
+- [[Potyvirus-thevetiae|Potyvirus thevetiae]] — 0 篇
+- [[Potyvirus-trifolii|Potyvirus trifolii]] — 0 篇
+- [[Quarantine-1146-potyvirus|Quarantine #1146 potyvirus]] — 0 篇
+- [[Rhopalanthe-virus-Y|Rhopalanthe virus Y]] — 0 篇
+- [[Sarcochilus-virus-Y|Sarcochilus virus Y]] — 0 篇
+- [[Soybean-mosaic-virus-4469-4-CHN-2004|Soybean mosaic virus 4469-4/CHN/2004]] — 0 篇
+- [[Spiraea-potyvirus|Spiraea potyvirus]] — 0 篇
+- [[Sugarcane-mosaic-virus-AOP|Sugarcane mosaic virus AOP]] — 0 篇
+- [[Sunflower-mild-mosaic-virus|Sunflower mild mosaic virus]] — 0 篇
+- [[Turnip-mosaic-virus-(isolate-UK1)|Turnip mosaic virus (isolate UK1)]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-MW-Mangochi-66-2009|Ugandan cassava brown streak virus-[MW:Mangochi 66:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Karonga-10D-2009|Ugandan cassava brown streak virus-[Malawi:Karonga 10D:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Karonga-18-2009|Ugandan cassava brown streak virus-[Malawi:Karonga 18:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Machinga-5-2009|Ugandan cassava brown streak virus-[Malawi:Machinga 5:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Machinga-6-2009|Ugandan cassava brown streak virus-[Malawi:Machinga 6:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Nkhata-29-2009|Ugandan cassava brown streak virus-[Malawi:Nkhata 29:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Nkhata-33-2009|Ugandan cassava brown streak virus-[Malawi:Nkhata 33:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Nkhotakota-42-2009|Ugandan cassava brown streak virus-[Malawi:Nkhotakota 42:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Rumphi-27-2009|Ugandan cassava brown streak virus-[Malawi:Rumphi 27:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Salima-60-2009|Ugandan cassava brown streak virus-[Malawi:Salima 60:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Malawi-Zomba-1-2009|Ugandan cassava brown streak virus-[Malawi:Zomba 1:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-0057-50-2004|Ugandan cassava brown streak virus-[Uganda:0057-50:2004]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-Busia-14-2009|Ugandan cassava brown streak virus-[Uganda:Busia 14:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-Busia-2-2009|Ugandan cassava brown streak virus-[Uganda:Busia 2:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-Busia-6-2009|Ugandan cassava brown streak virus-[Uganda:Busia 6:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-EBW60-2004|Ugandan cassava brown streak virus-[Uganda:EBW60:2004]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-Njule-16-2004|Ugandan cassava brown streak virus-[Uganda:Njule 16:2004]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-Rakai-31-2009|Ugandan cassava brown streak virus-[Uganda:Rakai 31:2009]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-TO4-42-2004|Ugandan cassava brown streak virus-[Uganda:TO4-42:2004]]] — 0 篇
+- [[Ugandan-cassava-brown-streak-virus-Uganda-Wakiso-40-2009|Ugandan cassava brown streak virus-[Uganda:Wakiso 40:2009]]] — 0 篇
+- [[Zucchini-yellow-mosaic-virus-India-Ludhiana-Bitter-gourd-2013|Zucchini yellow mosaic virus [India:Ludhiana:Bitter gourd:2013]]] — 0 篇
+
+## Rhabdoviridae（256）
+
+- [[Lettuce-necrotic-yellows-virus|Lettuce necrotic yellows virus]] — 51 篇
+- [[Strawberry-crinkle-virus|Strawberry crinkle virus]] — 43 篇
+- [[Rice-stripe-mosaic-virus|Rice stripe mosaic virus]] — 34 篇
+- [[Trifolium-pratense-virus-A|Trifolium pratense virus A]] — 34 篇
+- [[Potato-yellow-dwarf-virus|Potato yellow dwarf virus]] — 29 篇
+- [[Eggplant-mottled-dwarf-virus|Eggplant mottled dwarf virus]] — 28 篇
+- [[Sowthistle-yellow-vein-virus|Sowthistle yellow vein virus]] — 18 篇
+- [[Maize-fine-streak-virus|Maize fine streak virus]] — 16 篇
+- [[Coffee-ringspot-virus|Coffee ringspot virus]] — 15 篇
+- [[Cytorhabdovirus-hordei|Cytorhabdovirus hordei]] — 15 篇
+- [[Alfalfa-dwarf-virus|Alfalfa dwarf virus]] — 13 篇
+- [[Citrus-leprosis-virus-N|Citrus leprosis virus N]] — 12 篇
+- [[Datura-yellow-vein-nucleorhabdovirus|Datura yellow vein nucleorhabdovirus]] — 12 篇
+- [[Taro-vein-chlorosis-virus|Taro vein chlorosis virus]] — 12 篇
+- [[Maize-mosaic-nucleorhabdovirus|Maize mosaic nucleorhabdovirus]] — 10 篇
+- [[Sonchus-yellow-net-nucleorhabdovirus|Sonchus yellow net nucleorhabdovirus]] — 10 篇
+- [[Tomato-yellow-mottle-associated-virus|Tomato yellow mottle-associated virus]] — 10 篇
+- [[red-clover-associated-varicosavirus|red clover associated varicosavirus]] — 10 篇
+- [[rice-transitory-yellowing-virus|rice transitory yellowing virus]] — 10 篇
+- [[Alphanucleorhabdovirus-melongenae|Alphanucleorhabdovirus melongenae]] — 9 篇
+- [[maize-Iranian-mosaic-virus|maize Iranian mosaic virus]] — 9 篇
+- [[Physostegia-chlorotic-mottle-virus|Physostegia chlorotic mottle virus]] — 8 篇
+- [[paper-mulberry-mosaic-associated-virus|paper mulberry mosaic associated virus]] — 8 篇
+- [[Colocasia-bobone-disease-associated-virus|Colocasia bobone disease-associated virus]] — 7 篇
+- [[Strawberry-virus-1|Strawberry virus 1]] — 7 篇
+- [[Zea-virus-1|Zea virus 1]] — 7 篇
+- [[joa-yellow-blotch-associated-virus|joa yellow blotch associated virus]] — 7 篇
+- [[Clerodendrum-chlorotic-spot-virus|Clerodendrum chlorotic spot virus]] — 6 篇
+- [[Lettuce-yellow-mottle-virus|Lettuce yellow mottle virus]] — 6 篇
+- [[Persimmon-virus-A|Persimmon virus A]] — 6 篇
+- [[Zostera-associated-varicosavirus-1|Zostera-associated varicosavirus 1]] — 6 篇
+- [[morning-glory-varicosavirus|morning glory varicosavirus]] — 6 篇
+- [[Cereal-chlorotic-mottle-virus|Cereal chlorotic mottle virus]] — 5 篇
+- [[Maize-yellow-striate-virus|Maize yellow striate virus]] — 5 篇
+- [[Soybean-blotchy-mosaic-virus|Soybean blotchy mosaic virus]] — 5 篇
+- [[Yerba-mate-virus-A|Yerba mate virus A]] — 5 篇
+- [[papaya-virus-E|papaya virus E]] — 5 篇
+- [[Citrus-leprosis-virus-nuclear-type|Citrus leprosis virus nuclear type]] — 4 篇
+- [[Cytorhabdovirus-fragariarugosus|Cytorhabdovirus fragariarugosus]] — 4 篇
+- [[Cytorhabdovirus-lactucanecante|Cytorhabdovirus lactucanecante]] — 4 篇
+- [[Medicago-trirhavirus-1|Medicago trirhavirus 1]] — 4 篇
+- [[Raspberry-vein-chlorosis-virus|Raspberry vein chlorosis virus]] — 4 篇
+- [[Wheat-yellow-striate-virus|Wheat yellow striate virus]] — 4 篇
+- [[Yerba-mate-chlorosis-associated-virus|Yerba mate chlorosis-associated virus]] — 4 篇
+- [[Babaco-nucleorhabdovirus-1|Babaco nucleorhabdovirus 1]] — 3 篇
+- [[Citrus-associated-rhabdovirus|Citrus-associated rhabdovirus]] — 3 篇
+- [[Actinidia-virus-D|Actinidia virus D]] — 2 篇
+- [[Alnus-trirhavirus-1|Alnus trirhavirus 1]] — 2 篇
+- [[Alphacytorhabdovirus-alphapogostemi|Alphacytorhabdovirus alphapogostemi]] — 2 篇
+- [[Betacytorhabdovirus-sesami|Betacytorhabdovirus sesami]] — 2 篇
+- [[Black-currant-nucleorhabdovirus-1|Black currant nucleorhabdovirus 1]] — 2 篇
+- [[Chrysanthemum-alphacytorhabdovirus-1|Chrysanthemum alphacytorhabdovirus 1]] — 2 篇
+- [[Citrus-bright-spot-virus|Citrus bright spot virus]] — 2 篇
+- [[Citrus-chlorotic-spot-virus|Citrus chlorotic spot virus]] — 2 篇
+- [[Citrus-necrotic-spot-virus|Citrus necrotic spot virus]] — 2 篇
+- [[Cnidium-virus-1|Cnidium virus 1]] — 2 篇
+- [[Cucurbit-cytorhabdovirus-1|Cucurbit cytorhabdovirus 1]] — 2 篇
+- [[Cuscuta-gammacytorhabdovirus-1|Cuscuta gammacytorhabdovirus 1]] — 2 篇
+- [[Goji-cytorhabdovirus-A|Goji cytorhabdovirus A]] — 2 篇
+- [[Hepatica-betacytorhabdovirus-1|Hepatica betacytorhabdovirus 1]] — 2 篇
+- [[Maize-sterile-stunt-virus|Maize sterile stunt virus]] — 2 篇
+- [[Monoclea-gottschei-varicosa-like-virus|Monoclea gottschei varicosa-like virus]] — 2 篇
+- [[Plumbago-necrotic-spot-associated-virus|Plumbago necrotic spot associated virus]] — 2 篇
+- [[Strawberry-virus-2|Strawberry virus 2]] — 2 篇
+- [[Tomato-betanucleorhabdovirus-2|Tomato betanucleorhabdovirus 2]] — 2 篇
+- [[Tree-fern-varicosa-like-virus|Tree fern varicosa-like virus]] — 2 篇
+- [[Trichosanthes-associated-rhabdovirus-1|Trichosanthes associated rhabdovirus 1]] — 2 篇
+- [[Varicosavirus-lactucae|Varicosavirus lactucae]] — 2 篇
+- [[Vicia-betacytorhabdovirus-1|Vicia betacytorhabdovirus 1]] — 2 篇
+- [[chrysanthemum-yellow-dwarf-associated-virus|chrysanthemum yellow dwarf associated virus]] — 2 篇
+- [[constricta-yellow-dwarf-virus|constricta yellow dwarf virus]] — 2 篇
+- [[rudbeckia-virus-1|rudbeckia virus 1]] — 2 篇
+- [[Alphacytorhabdovirus-betapogostemi|Alphacytorhabdovirus betapogostemi]] — 1 篇
+- [[Alphacytorhabdovirus-deltapogostemi|Alphacytorhabdovirus deltapogostemi]] — 1 篇
+- [[Alphacytorhabdovirus-morindae|Alphacytorhabdovirus morindae]] — 1 篇
+- [[Alphacytorhabdovirus-ribes|Alphacytorhabdovirus ribes]] — 1 篇
+- [[Alphacytorhabdovirus-sambuci|Alphacytorhabdovirus sambuci]] — 1 篇
+- [[Alphacytorhabdovirus-tolmieae|Alphacytorhabdovirus tolmieae]] — 1 篇
+- [[Alphagymnorhavirus-sciadopitysis|Alphagymnorhavirus sciadopitysis]] — 1 篇
+- [[Alphanucleorhabdovirus-physostegiae|Alphanucleorhabdovirus physostegiae]] — 1 篇
+- [[Apple-rootstock-virus-A|Apple rootstock virus A]] — 1 篇
+- [[Argyranthemum-gammacytorhabdovirus-1|Argyranthemum gammacytorhabdovirus 1]] — 1 篇
+- [[Artemisia-capillaris-nucleorhabdovirus-1|Artemisia capillaris nucleorhabdovirus 1]] — 1 篇
+- [[Asclepias-syriaca-virus-1|Asclepias syriaca virus 1]] — 1 篇
+- [[Bacopa-monnieri-virus-1|Bacopa monnieri virus 1]] — 1 篇
+- [[Bacopa-monnieri-virus-2|Bacopa monnieri virus 2]] — 1 篇
+- [[Betacytorhabdovirus-aristolochiae|Betacytorhabdovirus aristolochiae]] — 1 篇
+- [[Betacytorhabdovirus-betacucurbitae|Betacytorhabdovirus betacucurbitae]] — 1 篇
+- [[Betacytorhabdovirus-betarosae|Betacytorhabdovirus betarosae]] — 1 篇
+- [[Betacytorhabdovirus-ixeris|Betacytorhabdovirus ixeris]] — 1 篇
+- [[Betacytorhabdovirus-maydis|Betacytorhabdovirus maydis]] — 1 篇
+- [[Betanucleorhabdovirus-paridis|Betanucleorhabdovirus paridis]] — 1 篇
+- [[Betanucleorhabdovirus-picridis|Betanucleorhabdovirus picridis]] — 1 篇
+- [[Chelidonium-yellow-mottle-associated-virus|Chelidonium yellow mottle associated virus]] — 1 篇
+- [[Cnidium-virus-2|Cnidium virus 2]] — 1 篇
+- [[Conopholis-alphacytorhabdovirus-1|Conopholis alphacytorhabdovirus 1]] — 1 篇
+- [[Coptis-gammacytorhabdovirus-1|Coptis gammacytorhabdovirus 1]] — 1 篇
+- [[Daphne-virus-1|Daphne virus 1]] — 1 篇
+- [[Dryobalanops-betacytorhabdovirus-1|Dryobalanops betacytorhabdovirus 1]] — 1 篇
+- [[Durio-betacytorhabdovirus-1|Durio betacytorhabdovirus 1]] — 1 篇
+- [[Erysimum-virus-1|Erysimum virus 1]] — 1 篇
+- [[Gammacytorhabdovirus-heliospermae|Gammacytorhabdovirus heliospermae]] — 1 篇
+- [[Gleditsia-betacytorhabdovirus-1|Gleditsia betacytorhabdovirus 1]] — 1 篇
+- [[Glehnia-littoralis-virus-1|Glehnia littoralis virus 1]] — 1 篇
+- [[Hyptis-latent-virus|Hyptis latent virus]] — 1 篇
+- [[Kobresia-betacytorhabdovirus-1|Kobresia betacytorhabdovirus 1]] — 1 篇
+- [[Leucadendron-betacytorhabdovirus-1|Leucadendron betacytorhabdovirus 1]] — 1 篇
+- [[Leucanthemum-virus-1|Leucanthemum virus 1]] — 1 篇
+- [[Lonas-gammacytorhabdovirus-1|Lonas gammacytorhabdovirus 1]] — 1 篇
+- [[Medicago-sativa-virus-1|Medicago sativa virus 1]] — 1 篇
+- [[Morogoro-maize-associated-virus|Morogoro maize-associated virus]] — 1 篇
+- [[Morus-betacytorhabdovirus-1|Morus betacytorhabdovirus 1]] — 1 篇
+- [[Ocimum-alphacytorhabdovirus-1|Ocimum alphacytorhabdovirus 1]] — 1 篇
+- [[Peach-virus-1|Peach virus 1]] — 1 篇
+- [[Phellodendron-betacytorhabdovirus-1|Phellodendron betacytorhabdovirus 1]] — 1 篇
+- [[Phyllostachys-alphacytorhabdovirus-1|Phyllostachys alphacytorhabdovirus 1]] — 1 篇
+- [[Pogostemom-alphacytorhabdovirus-2|Pogostemom alphacytorhabdovirus 2]] — 1 篇
+- [[Pueraria-betacytorhabdovirus-1|Pueraria betacytorhabdovirus 1]] — 1 篇
+- [[Raphanus-virus-1|Raphanus virus 1]] — 1 篇
+- [[Rose-virus-R|Rose virus R]] — 1 篇
+- [[Schiedea-betacytorhabdovirus-1|Schiedea betacytorhabdovirus 1]] — 1 篇
+- [[Strawberry-virus-3|Strawberry virus 3]] — 1 篇
+- [[Tagetes-erecta-virus-1|Tagetes erecta virus 1]] — 1 篇
+- [[Trifolium-pratense-virus-B|Trifolium pratense virus B]] — 1 篇
+- [[Trirhavirus-medicagonis|Trirhavirus medicagonis]] — 1 篇
+- [[Triticum-alphacytorhabdovirus-1|Triticum alphacytorhabdovirus 1]] — 1 篇
+- [[Utricularia-alphacytorhabdovirus-1|Utricularia alphacytorhabdovirus 1]] — 1 篇
+- [[Vitis-varicosavirus|Vitis varicosavirus]] — 1 篇
+- [[alfalfa-associated-nucleorhabdovirus|alfalfa-associated nucleorhabdovirus]] — 1 篇
+- [[cardamom-vein-clearing-virus|cardamom vein clearing virus]] — 1 篇
+- [[strawberry-associated-virus-1|strawberry-associated virus 1]] — 1 篇
+- [[Abies-virus-1|Abies virus 1]] — 0 篇
+- [[Aconitum-virus-1|Aconitum virus 1]] — 0 篇
+- [[Agave-tequilana-virus-1|Agave tequilana virus 1]] — 0 篇
+- [[Allium-angulosum-virus-1|Allium angulosum virus 1]] — 0 篇
+- [[Alphagymnorhavirus-piniyunannensis|Alphagymnorhavirus piniyunannensis]] — 0 篇
+- [[Alphanucleorhabdovirus-tuberosum|Alphanucleorhabdovirus tuberosum]] — 0 篇
+- [[Amentotaxus-virus-1|Amentotaxus virus 1]] — 0 篇
+- [[Anthurium-amnicola-virus-1|Anthurium amnicola virus 1]] — 0 篇
+- [[Apera-virus-1|Apera virus 1]] — 0 篇
+- [[Aponogeton-virus-1|Aponogeton virus 1]] — 0 篇
+- [[Arceuthobium-virus-8|Arceuthobium virus 8]] — 0 篇
+- [[Arctium-alphacytorhabdovirus-1|Arctium alphacytorhabdovirus 1]] — 0 篇
+- [[Artemisia-alphacytorhabdovirus-2|Artemisia alphacytorhabdovirus 2]] — 0 篇
+- [[Artemisia-alphacytorhabdovirus-3|Artemisia alphacytorhabdovirus 3]] — 0 篇
+- [[Artemisia-betacytorhabdovirus-1|Artemisia betacytorhabdovirus 1]] — 0 篇
+- [[Artemisia-virus-1|Artemisia virus 1]] — 0 篇
+- [[Asclepias-syriaca-virus-2|Asclepias syriaca virus 2]] — 0 篇
+- [[Asclepias-syriaca-virus-3|Asclepias syriaca virus 3]] — 0 篇
+- [[Baccharis-alphacytorhabdovirus-1|Baccharis alphacytorhabdovirus 1]] — 0 篇
+- [[Begonia-betacytorhabdovirus-1|Begonia betacytorhabdovirus 1]] — 0 篇
+- [[Betanucleorhabdovirus-taraxi|Betanucleorhabdovirus taraxi]] — 0 篇
+- [[Betula-betacytorhabdovirus-1|Betula betacytorhabdovirus 1]] — 0 篇
+- [[Betula-betacytorhabdovirus-2|Betula betacytorhabdovirus 2]] — 0 篇
+- [[Black-grass-varicosavirus-like-virus|Black grass varicosavirus-like virus]] — 0 篇
+- [[Bouteloa-betacytorhabdovirus-1|Bouteloa betacytorhabdovirus 1]] — 0 篇
+- [[Brassica-rapa-virus-1|Brassica rapa virus 1]] — 0 篇
+- [[Brassica-virus-2-Inc|Brassica virus 2_Inc]] — 0 篇
+- [[Cabbage-cytorhabdovirus-1|Cabbage cytorhabdovirus 1]] — 0 篇
+- [[Caladenia-virus-1|Caladenia virus 1]] — 0 篇
+- [[Cardamine-alphacytorhabdovirus-1|Cardamine alphacytorhabdovirus 1]] — 0 篇
+- [[Carrot-gammacytorhabdovirus-1|Carrot gammacytorhabdovirus 1]] — 0 篇
+- [[Celery-gammacytorhabdovirus-1|Celery gammacytorhabdovirus 1]] — 0 篇
+- [[Centaurea-virus-1|Centaurea virus 1]] — 0 篇
+- [[Chrysanthemum-betacytorhabdovirus-1|Chrysanthemum betacytorhabdovirus 1]] — 0 篇
+- [[Chrysanthemum-trirhavirus-1|Chrysanthemum trirhavirus 1]] — 0 篇
+- [[Coriander-cytorhabdovirus-1|Coriander cytorhabdovirus 1]] — 0 篇
+- [[Corylus-betacytorhabdovirus-1|Corylus betacytorhabdovirus 1]] — 0 篇
+- [[Cucumis-virus-1|Cucumis virus 1]] — 0 篇
+- [[Cupressus-virus-1|Cupressus virus 1]] — 0 篇
+- [[Cuscuta-gammacytorhabdovirus-2|Cuscuta gammacytorhabdovirus 2]] — 0 篇
+- [[Cynara-alphacytorhabdovirus-1|Cynara alphacytorhabdovirus 1]] — 0 篇
+- [[Cypripedium-betacytorhabdovirus-1|Cypripedium betacytorhabdovirus 1]] — 0 篇
+- [[Cypripedium-gammacytorhabdovirus-1|Cypripedium gammacytorhabdovirus 1]] — 0 篇
+- [[Cytorhabdovirus-caricae|Cytorhabdovirus caricae]] — 0 篇
+- [[Cytorhabdovirus-fragariae|Cytorhabdovirus fragariae]] — 0 篇
+- [[Cytorhabdovirus-gramineae|Cytorhabdovirus gramineae]] — 0 篇
+- [[Cytorhabdovirus-medicagonis|Cytorhabdovirus medicagonis]] — 0 篇
+- [[Cytorhabdovirus-sp-tiliae|Cytorhabdovirus sp. 'tiliae']] — 0 篇
+- [[Dichorhavirus-orchidaceae|Dichorhavirus orchidaceae]] — 0 篇
+- [[Didymochlaena-virus-1|Didymochlaena virus 1]] — 0 篇
+- [[Eggplant-mottled-dwarf-alphanucleorhabdovirus|Eggplant mottled dwarf alphanucleorhabdovirus]] — 0 篇
+- [[Epipactis-gammacytorhabdovirus-1|Epipactis gammacytorhabdovirus 1]] — 0 篇
+- [[Erysimum-trirhavirus-1|Erysimum trirhavirus 1]] — 0 篇
+- [[Euphorbia-alphacytorhabdovirus-1|Euphorbia alphacytorhabdovirus 1]] — 0 篇
+- [[Fraxinus-gammacytorhabdovirus-1|Fraxinus gammacytorhabdovirus 1]] — 0 篇
+- [[Frullania-virus-1|Frullania virus 1]] — 0 篇
+- [[Garlic-alphacytorhabdovirus-1|Garlic alphacytorhabdovirus 1]] — 0 篇
+- [[Geum-alphacytorhabdovirus-1|Geum alphacytorhabdovirus 1]] — 0 篇
+- [[Glycyrrhiza-betacytorhabdovirus-1|Glycyrrhiza betacytorhabdovirus 1]] — 0 篇
+- [[Guizotia-virus-1|Guizotia virus 1]] — 0 篇
+- [[Gymnadenia-densiflora-virus-1|Gymnadenia densiflora virus 1]] — 0 篇
+- [[Hedera-alphacytorhabdovirus-1|Hedera alphacytorhabdovirus 1]] — 0 篇
+- [[Hibiscus-gammacytorhabdovirus-1|Hibiscus gammacytorhabdovirus 1]] — 0 篇
+- [[Holcus-virus-1|Holcus virus 1]] — 0 篇
+- [[Howea-betacytorhabdovirus-1|Howea betacytorhabdovirus 1]] — 0 篇
+- [[Ilex-alphacytorhabdovirus-1|Ilex alphacytorhabdovirus 1]] — 0 篇
+- [[Ipomoea-betacytorhabdovirus-1|Ipomoea betacytorhabdovirus 1]] — 0 篇
+- [[Justicia-betacytorhabdovirus-1|Justicia betacytorhabdovirus 1]] — 0 篇
+- [[Kenyan-potato-cytorhabdovirus|Kenyan potato cytorhabdovirus]] — 0 篇
+- [[Lolium-perenne-virus-1|Lolium perenne virus 1]] — 0 篇
+- [[Luffa-virus-1|Luffa virus 1]] — 0 篇
+- [[Lupinus-gammacytorhabdovirus-1|Lupinus gammacytorhabdovirus 1]] — 0 篇
+- [[Mango-betacytorhabdovirus-1|Mango betacytorhabdovirus 1]] — 0 篇
+- [[Medicago-alphacytorhabdovirus-1|Medicago alphacytorhabdovirus 1]] — 0 篇
+- [[Melampyrum-roseum-virus-1|Melampyrum roseum virus 1]] — 0 篇
+- [[Melilotus-virus-1-Alb|Melilotus virus 1_Alb]] — 0 篇
+- [[Nitraria-betacytorhabdovirus-1|Nitraria betacytorhabdovirus 1]] — 0 篇
+- [[Nymphaea-alba-virus-1|Nymphaea alba virus 1]] — 0 篇
+- [[Oak-alphacytorhabdovirus-1|Oak alphacytorhabdovirus 1]] — 0 篇
+- [[Panicum-betacytorhabdovirus-1|Panicum betacytorhabdovirus 1]] — 0 篇
+- [[Passiflora-betacytorhabdovirus-1|Passiflora betacytorhabdovirus 1]] — 0 篇
+- [[Pennisetum-virus-1|Pennisetum virus 1]] — 0 篇
+- [[Pentaphragma-betacytorhabdovirus-1|Pentaphragma betacytorhabdovirus 1]] — 0 篇
+- [[Picea-virus-1|Picea virus 1]] — 0 篇
+- [[Picris-trirhavirus-1|Picris trirhavirus 1]] — 0 篇
+- [[Pinellia-alphacytorhabdovirus-1|Pinellia alphacytorhabdovirus 1]] — 0 篇
+- [[Pinus-banksiana-virus-1|Pinus banksiana virus 1]] — 0 篇
+- [[Pinus-flexilis-virus-1|Pinus flexilis virus 1]] — 0 篇
+- [[Plectranthus-aromaticus-virus-1|Plectranthus aromaticus virus 1]] — 0 篇
+- [[Populus-betacytorhabdovirus-1|Populus betacytorhabdovirus 1]] — 0 篇
+- [[Primula-alphacytorhabdovirus-1|Primula alphacytorhabdovirus 1]] — 0 篇
+- [[Primula-alphacytorhabdovirus-2|Primula alphacytorhabdovirus 2]] — 0 篇
+- [[Primula-virus-1|Primula virus 1]] — 0 篇
+- [[Ranunculus-virus-1|Ranunculus virus 1]] — 0 篇
+- [[Rhododendron-delavayi-virus-1|Rhododendron delavayi virus 1]] — 0 篇
+- [[Rhopalocnemis-gammacytorhabdovirus-1|Rhopalocnemis gammacytorhabdovirus 1]] — 0 篇
+- [[Ribes-virus-1|Ribes virus 1]] — 0 篇
+- [[Rose-alphacytorhabdovirus-1|Rose alphacytorhabdovirus 1]] — 0 篇
+- [[Rubus-alphacytorhabdovirus-1|Rubus alphacytorhabdovirus 1]] — 0 篇
+- [[Sambucus-betanucleorhabdovirus-5|Sambucus betanucleorhabdovirus 5]] — 0 篇
+- [[Scutellaria-alphacytorhabdovirus-1|Scutellaria alphacytorhabdovirus 1]] — 0 篇
+- [[Silene-gammacytorhabdovirus-1|Silene gammacytorhabdovirus 1]] — 0 篇
+- [[Silene-virus-1|Silene virus 1]] — 0 篇
+- [[Sophora-betacytorhabdovirus-1|Sophora betacytorhabdovirus 1]] — 0 篇
+- [[Streptoglossa-virus-1|Streptoglossa virus 1]] — 0 篇
+- [[Tanacetum-virus-1|Tanacetum virus 1]] — 0 篇
+- [[Taraxacum-cytorhabdovirus-1|Taraxacum cytorhabdovirus 1]] — 0 篇
+- [[Taxus-virus-1|Taxus virus 1]] — 0 篇
+- [[Tomato-alphanucleorhabdovirus-1|Tomato alphanucleorhabdovirus 1]] — 0 篇
+- [[Tomato-betanucleorhabdovirus-1|Tomato betanucleorhabdovirus 1]] — 0 篇
+- [[Torreya-virus-1|Torreya virus 1]] — 0 篇
+- [[Trachyspermum-ammi-virus-1|Trachyspermum ammi virus 1]] — 0 篇
+- [[Treubia-virus-1|Treubia virus 1]] — 0 篇
+- [[Triticum-virus-1|Triticum virus 1]] — 0 篇
+- [[Varicosavirus-betabrassicae|Varicosavirus betabrassicae]] — 0 篇
+- [[Varicosavirus-meliloti|Varicosavirus meliloti]] — 0 篇
+- [[Varicosavirus-vincetoxici|Varicosavirus vincetoxici]] — 0 篇
+- [[Vincetoxicum-virus-1|Vincetoxicum virus 1]] — 0 篇
+- [[Wurfbainia-alphacytorhabdovirus-1|Wurfbainia alphacytorhabdovirus 1]] — 0 篇
+- [[Zanthoxylum-betacytorhabdovirus-1|Zanthoxylum betacytorhabdovirus 1]] — 0 篇
+- [[Zanthoxylum-betacytorhabdovirus-2|Zanthoxylum betacytorhabdovirus 2]] — 0 篇
+- [[Zanthoxylum-betacytorhabdovirus-3|Zanthoxylum betacytorhabdovirus 3]] — 0 篇
+- [[Zea-alphacytorhabdovirus-1|Zea alphacytorhabdovirus 1]] — 0 篇
+- [[Zhuye-pepper-nucleorhabdovirus|Zhuye pepper nucleorhabdovirus]] — 0 篇
+- [[birds-foot-trefoil-associated-virus|birds-foot trefoil-associated virus]] — 0 篇
+
+## Tolecusatellitidae（231）
+
+- [[Cotton-leaf-curl-Multan-betasatellite|Cotton leaf curl Multan betasatellite]] — 88 篇
+- [[Tomato-leaf-curl-betasatellite|Tomato leaf curl betasatellite]] — 24 篇
+- [[Chili-leaf-curl-betasatellite|Chili leaf curl betasatellite]] — 23 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite|Bhendi yellow vein mosaic betasatellite]] — 18 篇
+- [[Tomato-leaf-curl-Bangladesh-betasatellite|Tomato leaf curl Bangladesh betasatellite]] — 16 篇
+- [[Tomato-yellow-leaf-curl-China-betasatellite|Tomato yellow leaf curl China betasatellite]] — 16 篇
+- [[Cotton-leaf-curl-Gezira-betasatellite|Cotton leaf curl Gezira betasatellite]] — 15 篇
+- [[Cotton-leaf-curl-betasatellite|Cotton leaf curl betasatellite]] — 13 篇
+- [[Tomato-leaf-curl-Joydebpur-betasatellite|Tomato leaf curl Joydebpur betasatellite]] — 9 篇
+- [[Malvastrum-yellow-vein-betasatellite|Malvastrum yellow vein betasatellite]] — 8 篇
+- [[Papaya-leaf-curl-betasatellite|Papaya leaf curl betasatellite]] — 8 篇
+- [[Croton-yellow-vein-mosaic-betasatellite|Croton yellow vein mosaic betasatellite]] — 7 篇
+- [[Tomato-leaf-curl-Patna-betasatellite|Tomato leaf curl Patna betasatellite]] — 7 篇
+- [[Tobacco-curly-shoot-betasatellite|Tobacco curly shoot betasatellite]] — 6 篇
+- [[Malvastrum-leaf-curl-deltasatellite|Malvastrum leaf curl deltasatellite]] — 5 篇
+- [[Radish-leaf-curl-betasatellite|Radish leaf curl betasatellite]] — 5 篇
+- [[Sweet-potato-leaf-curl-deltasatellite-1|Sweet potato leaf curl deltasatellite 1]] — 5 篇
+- [[Ageratum-yellow-vein-betasatellite|Ageratum yellow vein betasatellite]] — 4 篇
+- [[Tomato-leaf-curl-Bangalore-betasatellite|Tomato leaf curl Bangalore betasatellite]] — 4 篇
+- [[Tomato-yellow-leaf-curl-Thailand-betasatellite|Tomato yellow leaf curl Thailand betasatellite]] — 4 篇
+- [[Okra-leaf-curl-Oman-betasatellite|Okra leaf curl Oman betasatellite]] — 3 篇
+- [[Tobacco-leaf-curl-betasatellite|Tobacco leaf curl betasatellite]] — 3 篇
+- [[Tomato-leaf-curl-Java-betasatellite|Tomato leaf curl Java betasatellite]] — 3 篇
+- [[Ageratum-yellow-vein-China-betasatellite|Ageratum yellow vein China betasatellite]] — 2 篇
+- [[Cotton-leaf-curl-Bangalore-betasatellite|Cotton leaf curl Bangalore betasatellite]] — 2 篇
+- [[Eupatorium-yellow-vein-betasatellite|Eupatorium yellow vein betasatellite]] — 2 篇
+- [[Sweet-potato-leaf-curl-deltasatellite-2|Sweet potato leaf curl deltasatellite 2]] — 2 篇
+- [[Tobacco-leaf-curl-Patna-betasatellite|Tobacco leaf curl Patna betasatellite]] — 2 篇
+- [[Tomato-leaf-curl-Gandhinagar-betasatellite|Tomato leaf curl Gandhinagar betasatellite]] — 2 篇
+- [[Vernonia-crinkle-betasatellite|Vernonia crinkle betasatellite]] — 2 篇
+- [[Ageratum-yellow-vein-Sri-Lanka-betasatellite|Ageratum yellow vein Sri Lanka betasatellite]] — 1 篇
+- [[Betasatellite-nicotianapatnaense|Betasatellite nicotianapatnaense]] — 1 篇
+- [[Chili-leaf-curl-Sri-Lanka-betasatellite|Chili leaf curl Sri Lanka betasatellite]] — 1 篇
+- [[Codiaeum-leaf-curl-betasatellite|Codiaeum leaf curl betasatellite]] — 1 篇
+- [[Croton-yellow-vein-betasatellite|Croton yellow vein betasatellite]] — 1 篇
+- [[Desmodium-leaf-distortion-deltasatellite|Desmodium leaf distortion deltasatellite]] — 1 篇
+- [[French-bean-leaf-curl-betasatellite-Kanpur|French bean leaf curl betasatellite-Kanpur]] — 1 篇
+- [[Honeysuckle-yellow-vein-mosaic-betasatellite|Honeysuckle yellow vein mosaic betasatellite]] — 1 篇
+- [[Kenaf-leaf-curl-betasatellite|Kenaf leaf curl betasatellite]] — 1 篇
+- [[Malvastrum-yellow-vein-Cambodia-betasatellite|Malvastrum yellow vein Cambodia betasatellite]] — 1 篇
+- [[OkLCV-satDNA-10|OkLCV satDNA 10]] — 1 篇
+- [[Okra-leaf-curl-betasatellite|Okra leaf curl betasatellite]] — 1 篇
+- [[Pea-leaf-distortion-betasatellite|Pea leaf distortion betasatellite]] — 1 篇
+- [[Rose-leaf-curl-betasatellite|Rose leaf curl betasatellite]] — 1 篇
+- [[Siegesbeckia-yellow-vein-betasatellite|Siegesbeckia yellow vein betasatellite]] — 1 篇
+- [[Tobacco-leaf-chlorosis-betasatellite|Tobacco leaf chlorosis betasatellite]] — 1 篇
+- [[Tobacco-leaf-curl-Japan-betasatellite|Tobacco leaf curl Japan betasatellite]] — 1 篇
+- [[Tomato-leaf-curl-Bangladesh-betasatellite-India-Ahmedabad-Chilli-2014|Tomato leaf curl Bangladesh betasatellite [India:Ahmedabad:Chilli:2014]]] — 1 篇
+- [[Tomato-leaf-curl-China-betasatellite|Tomato leaf curl China betasatellite]] — 1 篇
+- [[Tomato-leaf-curl-Hajipur-betasatellite|Tomato leaf curl Hajipur betasatellite]] — 1 篇
+- [[Tomato-leaf-curl-Philippine-betasatellite|Tomato leaf curl Philippine betasatellite]] — 1 篇
+- [[Tomato-leaf-curl-Ranchi-betasatellite|Tomato leaf curl Ranchi betasatellite]] — 1 篇
+- [[Tomato-leaf-curl-Yemen-betasatellite|Tomato leaf curl Yemen betasatellite]] — 1 篇
+- [[Tomato-yellow-leaf-distortion-deltasatellite-2|Tomato yellow leaf distortion deltasatellite 2]] — 1 篇
+- [[Vernonia-yellow-vein-Fujian-betasatellite|Vernonia yellow vein Fujian betasatellite]] — 1 篇
+- [[Ageratum-leaf-curl-Buea-betasatellite|Ageratum leaf curl Buea betasatellite]] — 0 篇
+- [[Ageratum-yellow-leaf-curl-betasatellite-Pakistan-Lahore-2005|Ageratum yellow leaf curl betasatellite - [Pakistan:Lahore:2005]]] — 0 篇
+- [[Ageratum-yellow-vein-virus-defective-satellite-DNA-beta|Ageratum yellow vein virus defective satellite DNA beta]] — 0 篇
+- [[Ageratum-yellow-vein-virus-satellite-DNA-beta-Ishigaki|Ageratum yellow vein virus satellite DNA beta-[Ishigaki]]] — 0 篇
+- [[Betasatellite-ageracameroonense|Betasatellite ageracameroonense]] — 0 篇
+- [[Betasatellite-ageraflavinvolutionis|Betasatellite ageraflavinvolutionis]] — 0 篇
+- [[Betasatellite-alternantherae|Betasatellite alternantherae]] — 0 篇
+- [[Betasatellite-andrographis|Betasatellite andrographis]] — 0 篇
+- [[Betasatellite-caricagandhinagarense|Betasatellite caricagandhinagarense]] — 0 篇
+- [[Betasatellite-caricaindianensesecundi|Betasatellite caricaindianensesecundi]] — 0 篇
+- [[Betasatellite-sidabarrackporense|Betasatellite sidabarrackporense]] — 0 篇
+- [[Betasatellite-solanibundiense|Betasatellite solanibundiense]] — 0 篇
+- [[Betasatellite-solanighanaenseprimi|Betasatellite solanighanaenseprimi]] — 0 篇
+- [[Betasatellite-solanighanaensesecundi|Betasatellite solanighanaensesecundi]] — 0 篇
+- [[Betasatellite-solanikarnatakaense|Betasatellite solanikarnatakaense]] — 0 篇
+- [[Betasatellite-solanilucknowense|Betasatellite solanilucknowense]] — 0 篇
+- [[Betasatellite-solanindianense|Betasatellite solanindianense]] — 0 篇
+- [[Betasatellite-solanisecundi|Betasatellite solanisecundi]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Aurangabad-OY165-2006|Bhendi yellow vein mosaic betasatellite [India:Aurangabad:OY165:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Coimbator-OYCO1-2005|Bhendi yellow vein mosaic betasatellite [India:Coimbator:OYCO1:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Guntur-OY112-2006|Bhendi yellow vein mosaic betasatellite [India:Guntur:OY112:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Kaivara-OYKaivara-2006|Bhendi yellow vein mosaic betasatellite [India:Kaivara:OYKaivara:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Karnal-OY80-2006|Bhendi yellow vein mosaic betasatellite [India:Karnal:OY80:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Karnal-OY80A-2006|Bhendi yellow vein mosaic betasatellite [India:Karnal:OY80A:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Kolar-OYVijipura-2006|Bhendi yellow vein mosaic betasatellite [India:Kolar:OYVijipura:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Munthal-EL39-2006|Bhendi yellow vein mosaic betasatellite [India:Munthal:EL39:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Pandarahalli-OY174-2006|Bhendi yellow vein mosaic betasatellite [India:Pandarahalli:OY174:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Pandarahalli-OY175-2006|Bhendi yellow vein mosaic betasatellite [India:Pandarahalli:OY175:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Raichur-OY54-2005|Bhendi yellow vein mosaic betasatellite [India:Raichur:OY54:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Raichur-OY56-2005|Bhendi yellow vein mosaic betasatellite [India:Raichur:OY56:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Raichur-OY56B-2005|Bhendi yellow vein mosaic betasatellite [India:Raichur:OY56B:2005]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Thadagan-OY158-2006|Bhendi yellow vein mosaic betasatellite [India:Thadagan:OY158:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Tirupathi-OY98-2006|Bhendi yellow vein mosaic betasatellite [India:Tirupathi:OY98:2006]]] — 0 篇
+- [[Bhendi-yellow-vein-mosaic-betasatellite-India-Trichy-OY118-2006|Bhendi yellow vein mosaic betasatellite [India:Trichy:OY118:2006]]] — 0 篇
+- [[Bitter-gourd-leaf-curl-betasatellite|Bitter gourd leaf curl betasatellite]] — 0 篇
+- [[Cardiospermum-yellow-leaf-curl-betasatellite|Cardiospermum yellow leaf curl betasatellite]] — 0 篇
+- [[Chayote-yellow-mosaic-Benin-betasatellite|Chayote yellow mosaic Benin betasatellite]] — 0 篇
+- [[Chili-leaf-curl-Jaunpur-betasatellite|Chili leaf curl Jaunpur betasatellite]] — 0 篇
+- [[Chilli-leaf-curl-betasatellite-Pakistan-Lahore1-2004|Chilli leaf curl betasatellite - [Pakistan:Lahore1:2004]]] — 0 篇
+- [[Chilli-leaf-curl-betasatellite-Pakistan-Potato-2008|Chilli leaf curl betasatellite - [Pakistan:Potato:2008]]] — 0 篇
+- [[Chilli-leaf-curl-betasatellite-India-Moga-Okra-2014|Chilli leaf curl betasatellite [India:Moga:Okra:2014]]] — 0 篇
+- [[Chilli-leaf-curl-betasatellite-Panipat-4-India-Panipat-Papaya-2008|Chilli leaf curl betasatellite-Panipat 4 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Chilli-leaf-curl-betasatellite-India-Palampur-2008|Chilli leaf curl betasatellite-[India:Palampur:2008]]] — 0 篇
+- [[Cotton-leaf-curl-Bahraich-betasatellite|Cotton leaf curl Bahraich betasatellite]] — 0 篇
+- [[Cotton-leaf-curl-Bangalore-betasatellite-1|Cotton leaf curl Bangalore betasatellite 1]] — 0 篇
+- [[Cotton-leaf-curl-Bangalore-betasatellite-2|Cotton leaf curl Bangalore betasatellite 2]] — 0 篇
+- [[Cotton-leaf-curl-Bangalore-betasatellite-4|Cotton leaf curl Bangalore betasatellite 4]] — 0 篇
+- [[Cotton-leaf-curl-Burkina-Faso-betasatellite|Cotton leaf curl Burkina Faso betasatellite]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-beta-Sudan-Okra-43-1996|Cotton leaf curl Gezira beta - [Sudan:Okra 43:1996]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-beta-Sudan-Okra-44-2-96|Cotton leaf curl Gezira beta - [Sudan:Okra 44-2:96]]] — 0 篇
+- [[Cotton-leaf-curl-Gezira-betasatellite-okra-Niger|Cotton leaf curl Gezira betasatellite - [okra:Niger]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-DNA-betasatellite-India-Bahraich-03-Kenaf-2006|Cotton leaf curl Multan DNA betasatellite - [India:Bahraich 03:Kenaf:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-DNA-betasatellite-India-Barrackpore-01-Kenaf-2006|Cotton leaf curl Multan DNA betasatellite - [India:Barrackpore 01:Kenaf:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-DNA-betasatellite-India-Bongaon-Hibiscus-2006|Cotton leaf curl Multan DNA betasatellite - [India:Bongaon:Hibiscus:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-DNA-betasatellite-India-Bongaon-Kenaf-2006|Cotton leaf curl Multan DNA betasatellite - [India:Bongaon:Kenaf:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-DNA-betasatellite-India-Haringhata-05-Kenaf-2006|Cotton leaf curl Multan DNA betasatellite - [India:Haringhata 05:Kenaf:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-DNA-betasatellite-India-Haringhata-Hibiscus-2006|Cotton leaf curl Multan DNA betasatellite - [India:Haringhata:Hibiscus:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-DNA-betasatellite-India-Bhangha06-Kenaf-2006|Cotton leaf curl Multan DNA betasatellite-[India:Bhangha06:Kenaf:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-DNA-betasatellite-India-Kaisarganj04-Kenaf-2006|Cotton leaf curl Multan DNA betasatellite-[India:Kaisarganj04:Kenaf:2006]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-betasatellite-India-Ludhiana-Mentha-2007|Cotton leaf curl Multan betasatellite [India:Ludhiana:Mentha:2007]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-betasatellite-In-Abohar-2003|Cotton leaf curl Multan betasatellite-[In:Abohar:2003]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-betasatellite-In-SriGanganagar-2005|Cotton leaf curl Multan betasatellite-[In:SriGanganagar:2005]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-betasatellite-Pakistan-16-2-08|Cotton leaf curl Multan betasatellite-[Pakistan:16-2:08]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-betasatellite-Pakistan-16-3-08|Cotton leaf curl Multan betasatellite-[Pakistan:16-3:08]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-betasatellite-Pakistan-Cb-7-08|Cotton leaf curl Multan betasatellite-[Pakistan:Cb-7:08]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-betasatellite-Pakistan-Multan-Co1222-08|Cotton leaf curl Multan betasatellite-[Pakistan:Multan:Co1222:08]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-betasatellite-Pakistan-Multan-D150-840-08|Cotton leaf curl Multan betasatellite-[Pakistan:Multan:D150-840:08]]] — 0 篇
+- [[Cotton-leaf-curl-Multan-defective-betasatellite|Cotton leaf curl Multan defective betasatellite]] — 0 篇
+- [[Croton-yellow-vein-mosaic-betasatellite-India-Bhubaneswar-OYBHU-2006|Croton yellow vein mosaic betasatellite [India: Bhubaneswar:OYBHU:2006]]] — 0 篇
+- [[Croton-yellow-vein-mosaic-betasatellite-Panipat-3-India-Panipat-Papaya-2008|Croton yellow vein mosaic betasatellite-Panipat 3 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Croton-yellow-vein-mosaic-betasatellite-Panipat-8-India-Panipat-Papaya-2008|Croton yellow vein mosaic betasatellite-Panipat 8 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Croton-yellow-vein-mosaic-betasatellite-India-Barrackpore1-2008|Croton yellow vein mosaic betasatellite[India:Barrackpore1:2008]]] — 0 篇
+- [[Croton-yellow-vein-mosaic-betasatellite-India-Barrackpore2-2008|Croton yellow vein mosaic betasatellite[India:Barrackpore2:2008]]] — 0 篇
+- [[Croton-yellow-vein-mosaic-betasatellite-India-Barrackpore3-2008|Croton yellow vein mosaic betasatellite[India:Barrackpore3:2008]]] — 0 篇
+- [[Deltasatellite-sat-603|Deltasatellite sat-603]] — 0 篇
+- [[Emilia-yellow-vein-Fujian-betasatellite|Emilia yellow vein Fujian betasatellite]] — 0 篇
+- [[Emilia-yellow-vein-betasatellite|Emilia yellow vein betasatellite]] — 0 篇
+- [[Erectites-yellow-mosaic-betasatellite|Erectites yellow mosaic betasatellite]] — 0 篇
+- [[Eupatorium-yellow-vein-mosaic-betasatellite|Eupatorium yellow vein mosaic betasatellite]] — 0 篇
+- [[Hedyotis-yellow-mosaic-betasatellite|Hedyotis yellow mosaic betasatellite]] — 0 篇
+- [[Hibiscus-vein-enation-betasatellite|Hibiscus vein enation betasatellite]] — 0 篇
+- [[Honeysuckle-yellow-vein-betasatellite|Honeysuckle yellow vein betasatellite]] — 0 篇
+- [[Honeysuckle-yellow-vein-betasatellite-Australia-Ayr-1983|Honeysuckle yellow vein betasatellite-[Australia:Ayr:1983]]] — 0 篇
+- [[Honeysuckle-yellow-vein-mosaic-disease-associated-satellite-DNA-beta-Ibaraki|Honeysuckle yellow vein mosaic disease associated satellite DNA beta-[Ibaraki]]] — 0 篇
+- [[Honeysuckle-yellow-vein-mosaic-disease-associated-satellite-DNA-beta-Nara|Honeysuckle yellow vein mosaic disease associated satellite DNA beta-[Nara]]] — 0 篇
+- [[Ipomea-begomovirus-satellite-1|Ipomea begomovirus satellite 1]] — 0 篇
+- [[Leucas-zeylanica-yellow-vein-betasatellite|Leucas zeylanica yellow vein betasatellite]] — 0 篇
+- [[Lindernia-anagallis-yellow-vein-betasatellite|Lindernia anagallis yellow vein betasatellite]] — 0 篇
+- [[Ludwigia-leaf-distortion-betasatellite-3|Ludwigia leaf distortion betasatellite 3]] — 0 篇
+- [[Ludwigia-leaf-distortion-betasatellite-India-Bahraich-Hibiscus-2006|Ludwigia leaf distortion betasatellite [India:Bahraich:Hibiscus:2006]]] — 0 篇
+- [[Ludwigia-yellow-vein-virus-associated-DNA-beta|Ludwigia yellow vein virus-associated DNA beta]] — 0 篇
+- [[Luffa-begomovirus-associated-DNA-beta|Luffa begomovirus associated DNA beta]] — 0 篇
+- [[Luffa-puckering-and-leaf-distortion-associated-DNA-beta|Luffa puckering and leaf distortion-associated DNA beta]] — 0 篇
+- [[Malvastrum-leaf-curl-betasatellite|Malvastrum leaf curl betasatellite]] — 0 篇
+- [[Malvastrum-leaf-curl-virus-associated-defective-DNA-beta|Malvastrum leaf curl virus-associated defective DNA beta]] — 0 篇
+- [[Malvastrum-yellow-vein-Yunnan-virus-satellite-DNA-beta|Malvastrum yellow vein Yunnan virus satellite DNA beta]] — 0 篇
+- [[Mirabilis-leaf-curl-betasatellite|Mirabilis leaf curl betasatellite]] — 0 篇
+- [[Mungbean-yellow-mosaic-India-virus-associated-betasatellite-India-Faizabad-Cow-Pea-2012|Mungbean yellow mosaic India virus associated betasatellite [India: Faizabad: Cow Pea:2012]]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-228H1|New World begomovirus associated satellite DNA isolate 228H1]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-404N1|New World begomovirus associated satellite DNA isolate 404N1]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-412N1|New World begomovirus associated satellite DNA isolate 412N1]] — 0 篇
+- [[New-World-begomovirus-associated-satellite-DNA-isolate-H1|New World begomovirus associated satellite DNA isolate H1]] — 0 篇
+- [[Okra-leaf-curl-betasatellite-India-Chandigarh-OY177-2006|Okra leaf curl betasatellite [India:Chandigarh:OY177:2006]]] — 0 篇
+- [[Okra-leaf-curl-betasatellite-India-Munthal-EL38-2006|Okra leaf curl betasatellite [India:Munthal:EL38:2006]]] — 0 篇
+- [[Okra-leaf-curl-betasatellite-India-Munthal-EL41-2006|Okra leaf curl betasatellite [India:Munthal:EL41:2006]]] — 0 篇
+- [[Okra-leaf-curl-betasatellite-India-Mau-2012|Okra leaf curl betasatellite-[India:Mau:2012]]] — 0 篇
+- [[Okra-leaf-curl-disease-associated-sequence|Okra leaf curl disease associated sequence]] — 0 篇
+- [[Papaya-leaf-curl-China-betasatellite|Papaya leaf curl China betasatellite]] — 0 篇
+- [[Papaya-leaf-curl-China-betasatellite-China-Hainan-2014|Papaya leaf curl China betasatellite [China:Hainan:2014]]] — 0 篇
+- [[Papaya-leaf-curl-India-betasatellite|Papaya leaf curl India betasatellite]] — 0 篇
+- [[Papaya-leaf-curl-associated-betasatellite|Papaya leaf curl associated betasatellite]] — 0 篇
+- [[Papaya-leaf-curl-betasatellite-Panipat-6-India-Panipat-Papaya-2008|Papaya leaf curl betasatellite-Panipat 6 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Radish-leaf-curl-virus-betasatellite-India-Pratapgarh2-2008|Radish leaf curl virus betasatellite[India:Pratapgarh2:2008]]] — 0 篇
+- [[Radish-leaf-curl-virus-betasatellite-India-Pratapgarh3-2008|Radish leaf curl virus betasatellite[India:Pratapgarh3:2008]]] — 0 篇
+- [[Rhynchosia-yellow-mosaic-betasatellite|Rhynchosia yellow mosaic betasatellite]] — 0 篇
+- [[Sida-leaf-curl-virus-satellite-DNA-beta|Sida leaf curl virus satellite DNA beta]] — 0 篇
+- [[Sida-leaf-curl-virus-associated-DNA-beta|Sida leaf curl virus-associated DNA beta]] — 0 篇
+- [[Sida-yellow-mosaic-China-satellite-DNA-beta|Sida yellow mosaic China satellite DNA beta]] — 0 篇
+- [[Sida-yellow-vein-Vietnam-betasatellite-1|Sida yellow vein Vietnam betasatellite 1]] — 0 篇
+- [[Sida-yellow-vein-Vietnam-virus-satellite-DNA-beta|Sida yellow vein Vietnam virus satellite DNA beta]] — 0 篇
+- [[Sida-yellow-vein-virus-satellite-DNA-beta|Sida yellow vein virus satellite DNA beta]] — 0 篇
+- [[Siegesbeckia-yellow-vein-Guangxi-virus-satellite-DNA-beta|Siegesbeckia yellow vein Guangxi virus satellite DNA beta]] — 0 篇
+- [[Siegesbeckia-yellow-vein-betasatellite-2|Siegesbeckia yellow vein betasatellite 2]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-betasatellite|Tobacco leaf curl Yunnan betasatellite]] — 0 篇
+- [[Tobacco-leaf-curl-betasatellite-Pakistan-Multan-Pedilanthus-2004|Tobacco leaf curl betasatellite-[Pakistan:Multan:Pedilanthus:2004]]] — 0 篇
+- [[Tobacco-leaf-curl-disease-associated-sequence|Tobacco leaf curl disease associated sequence]] — 0 篇
+- [[Tomato-leaf-curl-Bangalore-virus-Ban5-satellite-DNA-beta|Tomato leaf curl Bangalore virus-[Ban5] satellite DNA beta]] — 0 篇
+- [[Tomato-leaf-curl-Bangladesh-betasatellite-India-Ghazipur-Chilli-2007|Tomato leaf curl Bangladesh betasatellite [India/Ghazipur/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Bangladesh-betasatellite-India-Jodhpur-Chilli-2009|Tomato leaf curl Bangladesh betasatellite [India/Jodhpur/Chilli/2009]]] — 0 篇
+- [[Tomato-leaf-curl-Bangladesh-betasatellite-India-Kanpur-Chilli-2008|Tomato leaf curl Bangladesh betasatellite [India/Kanpur/Chilli/2008]]] — 0 篇
+- [[Tomato-leaf-curl-Bangladesh-betasatellite-India-Noida-Chilli-2007|Tomato leaf curl Bangladesh betasatellite [India/Noida/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Bangladesh-betasatellite-India-Patna-Chilli-2008|Tomato leaf curl Bangladesh betasatellite [India/Patna/Chilli/2008]]] — 0 篇
+- [[Tomato-leaf-curl-Java-virus-Ageratum-satellite-DNA|Tomato leaf curl Java virus-[Ageratum] satellite DNA]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-DNA-beta-India-Kal-Tom-08|Tomato leaf curl Joydebpur DNA beta-[India:Kal:Tom:08]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-beta-India-Amadalavalasa1-Kenaf-2007|Tomato leaf curl Joydebpur beta - [India:Amadalavalasa1:Kenaf:2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-betasatellite-2|Tomato leaf curl Joydebpur betasatellite 2]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-betasatellite-India-Jaunpur-Chilli-2007|Tomato leaf curl Joydebpur betasatellite [India/Jaunpur/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-betasatellite-India-Kolkata-Chilli-2007|Tomato leaf curl Joydebpur betasatellite [India/Kolkata/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-betasatellite-India-Mograhat-Chilli-2007|Tomato leaf curl Joydebpur betasatellite [India/Mograhat/Chilli/2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-betasatellite-India-Amadalavalasa2-Kenaf-2007|Tomato leaf curl Joydebpur betasatellite-[India:Amadalavalasa2:Kenaf:2007]]] — 0 篇
+- [[Tomato-leaf-curl-Joydebpur-betasatellite-India-Ponduru-Kenaf-2007|Tomato leaf curl Joydebpur betasatellite-[India:Ponduru:Kenaf:2007]]] — 0 篇
+- [[Tomato-leaf-curl-Karnataka-betasatellite|Tomato leaf curl Karnataka betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Laguna-betasatellite|Tomato leaf curl Laguna betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Laos-betasatellite|Tomato leaf curl Laos betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Lucknow-betasatellite|Tomato leaf curl Lucknow betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Malaysia-betasatellite|Tomato leaf curl Malaysia betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Nepal-betasatellite|Tomato leaf curl Nepal betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Pakistan-betasatellite|Tomato leaf curl Pakistan betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Panipat-betasatellite|Tomato leaf curl Panipat betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Sudan-betasatellite|Tomato leaf curl Sudan betasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Togo-betasatellite-Togo-2006|Tomato leaf curl Togo betasatellite-[Togo:2006]]] — 0 篇
+- [[Tomato-leaf-curl-Vietnam-virus-satellite-DNA-beta-DX2|Tomato leaf curl Vietnam virus satellite DNA beta DX2]] — 0 篇
+- [[Tomato-leaf-curl-Vietnam-virus-satellite-DNA-beta-VR2|Tomato leaf curl Vietnam virus satellite DNA beta VR2]] — 0 篇
+- [[Tomato-leaf-curl-Vietnam-virus-satellite-DNA-beta-VRQ|Tomato leaf curl Vietnam virus satellite DNA beta VRQ]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-India-Halwadni-2007|Tomato leaf curl betasatellite - [India:Halwadni:2007]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-DU-India-New-Delhi-Papaya-2009|Tomato leaf curl betasatellite-DU [India:New Delhi:Papaya:2009]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-JP8|Tomato leaf curl betasatellite-JP8]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-Naj-1-India-New-Delhi-Papaya-2008|Tomato leaf curl betasatellite-Naj 1 [India:New Delhi:Papaya:2008]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-Naj-2-India-New-Delhi-Papaya-2009|Tomato leaf curl betasatellite-Naj 2 [India:New Delhi:Papaya:2009]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-Panipat-1-India-Panipat-Papaya-2008|Tomato leaf curl betasatellite-Panipat 1 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-Panipat-2-India-Panipat-Papaya-2008|Tomato leaf curl betasatellite-Panipat 2 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-Panipat-5-India-Panipat-Papaya-2008|Tomato leaf curl betasatellite-Panipat 5 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-Panipat-7-India-Panipat-Papaya-2008|Tomato leaf curl betasatellite-Panipat 7 [India:Panipat:Papaya:2008]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-India-Surat-2012|Tomato leaf curl betasatellite-[India:Surat:2012]]] — 0 篇
+- [[Tomato-leaf-curl-betasatellite-India-Valsad-2012|Tomato leaf curl betasatellite-[India:Valsad:2012]]] — 0 篇
+- [[Tomato-leaf-curl-deltasatellite|Tomato leaf curl deltasatellite]] — 0 篇
+- [[Tomato-leaf-curl-virus-Pune-associated-DNA-beta|Tomato leaf curl virus-Pune-associated DNA beta]] — 0 篇
+- [[Tomato-yellow-dwarf-disease-associated-satellite-DNA-beta-Kochi|Tomato yellow dwarf disease associated satellite DNA beta-[Kochi]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-virus-satellite-DNA-beta-Dali198|Tomato yellow leaf curl China virus satellite DNA beta-Dali198]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Shandong-betasatellite|Tomato yellow leaf curl Shandong betasatellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Thailand-betasatellite-India-Dhanbad-2008|Tomato yellow leaf curl Thailand betasatellite - [India:Dhanbad:2008]]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Vietnam-betasatellite|Tomato yellow leaf curl Vietnam betasatellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Yunnan-betasatellite|Tomato yellow leaf curl Yunnan betasatellite]] — 0 篇
+- [[Vernonia-yellow-vein-betasatellite|Vernonia yellow vein betasatellite]] — 0 篇
+- [[Zinnia-leaf-curl-disease-associated-sequence|Zinnia leaf curl disease associated sequence]] — 0 篇
+- [[Zinnia-leaf-curl-virus-associated-DNA-beta|Zinnia leaf curl virus-associated DNA beta]] — 0 篇
+
+## Betaflexiviridae（174）
+
+- [[Grapevine-virus-A|Grapevine virus A]] — 277 篇
+- [[Potato-virus-S|Potato virus S]] — 165 篇
+- [[Cherry-virus-A|Cherry virus A]] — 128 篇
+- [[Grapevine-rupestris-stem-pitting-associated-virus|Grapevine rupestris stem pitting-associated virus]] — 104 篇
+- [[Potato-virus-M|Potato virus M]] — 103 篇
+- [[Cowpea-mild-mottle-virus|Cowpea mild mottle virus]] — 71 篇
+- [[Grapevine-Pinot-gris-virus|Grapevine Pinot gris virus]] — 67 篇
+- [[Grapevine-virus-B|Grapevine virus B]] — 56 篇
+- [[Lily-symptomless-virus|Lily symptomless virus]] — 53 篇
+- [[Citrus-leaf-blotch-virus|Citrus leaf blotch virus]] — 52 篇
+- [[Hop-latent-virus|Hop latent virus]] — 52 篇
+- [[Cherry-green-ring-mottle-virus|Cherry green ring mottle virus]] — 46 篇
+- [[Watermelon-virus-A|Watermelon virus A]] — 46 篇
+- [[Potato-latent-virus|Potato latent virus]] — 42 篇
+- [[Citrus-tatter-leaf-virus|Citrus tatter leaf virus]] — 38 篇
+- [[Hop-mosaic-virus|Hop mosaic virus]] — 38 篇
+- [[Pepper-virus-A|Pepper virus A]] — 38 篇
+- [[Chrysanthemum-virus-B|Chrysanthemum virus B]] — 37 篇
+- [[Blueberry-scorch-virus|Blueberry scorch virus]] — 33 篇
+- [[Carnation-latent-virus|Carnation latent virus]] — 33 篇
+- [[Cherry-necrotic-rusty-mottle-virus|Cherry necrotic rusty mottle virus]] — 32 篇
+- [[Shallot-latent-virus|Shallot latent virus]] — 32 篇
+- [[Garlic-common-latent-virus|Garlic common latent virus]] — 29 篇
+- [[Sweet-potato-chlorotic-fleck-virus|Sweet potato chlorotic fleck virus]] — 25 篇
+- [[Cherry-mottle-leaf-virus|Cherry mottle leaf virus]] — 20 篇
+- [[actinidia-virus-A|actinidia virus A]] — 20 篇
+- [[Gaillardia-latent-virus|Gaillardia latent virus]] — 18 篇
+- [[Grapevine-virus-T|Grapevine virus T]] — 18 篇
+- [[Nerine-latent-virus|Nerine latent virus]] — 18 篇
+- [[Pea-streak-virus|Pea streak virus]] — 18 篇
+- [[Grapevine-foveavirus-A|Grapevine foveavirus A]] — 17 篇
+- [[Poplar-mosaic-virus|Poplar mosaic virus]] — 17 篇
+- [[Blackberry-virus-A|Blackberry virus A]] — 16 篇
+- [[Grapevine-virus-E|Grapevine virus E]] — 16 篇
+- [[Cherry-twisted-leaf-associated-virus|Cherry twisted leaf associated virus]] — 15 篇
+- [[Garlic-latent-virus|Garlic latent virus]] — 15 篇
+- [[Banana-mild-mosaic-virus|Banana mild mosaic virus]] — 14 篇
+- [[Birch-carlavirus|Birch carlavirus]] — 13 篇
+- [[Hydrangea-chlorotic-mottle-virus|Hydrangea chlorotic mottle virus]] — 13 篇
+- [[Potato-virus-T|Potato virus T]] — 13 篇
+- [[Red-clover-vein-mosaic-virus|Red clover vein mosaic virus]] — 13 篇
+- [[Grapevine-berry-inner-necrosis-virus|Grapevine berry inner necrosis virus]] — 12 篇
+- [[Rose-virus-A|Rose virus A]] — 12 篇
+- [[Peach-mosaic-virus|Peach mosaic virus]] — 10 篇
+- [[Sweet-potato-C6-virus|Sweet potato C6 virus]] — 10 篇
+- [[Grapevine-virus-D|Grapevine virus D]] — 9 篇
+- [[Grapevine-virus-L|Grapevine virus L]] — 9 篇
+- [[Potato-virus-H|Potato virus H]] — 9 篇
+- [[Atractylodes-mottle-virus|Atractylodes mottle virus]] — 8 篇
+- [[Grapevine-virus-G|Grapevine virus G]] — 8 篇
+- [[Helenium-virus-S|Helenium virus S]] — 8 篇
+- [[Potato-virus-P|Potato virus P]] — 8 篇
+- [[american-hop-latent-virus|american hop latent virus]] — 8 篇
+- [[Cole-latent-virus|Cole latent virus]] — 7 篇
+- [[Coleus-vein-necrosis-virus|Coleus vein necrosis virus]] — 7 篇
+- [[Currant-virus-A|Currant virus A]] — 7 篇
+- [[Ligustrum-virus-A|Ligustrum virus A]] — 7 篇
+- [[Melon-yellowing-associated-virus|Melon yellowing-associated virus]] — 7 篇
+- [[Passiflora-latent-virus|Passiflora latent virus]] — 7 篇
+- [[Potato-rough-dwarf-virus|Potato rough dwarf virus]] — 7 篇
+- [[Prunus-virus-T|Prunus virus T]] — 7 篇
+- [[Strawberry-pseudo-mild-yellow-edge-virus|Strawberry pseudo mild yellow edge virus]] — 7 篇
+- [[Asian-prunus-virus-1|Asian prunus virus 1]] — 6 篇
+- [[Asian-prunus-virus-2|Asian prunus virus 2]] — 6 篇
+- [[Camellia-ringspot-associated-virus-1|Camellia ringspot associated virus 1]] — 6 篇
+- [[Cherry-rusty-mottle-associated-virus|Cherry rusty mottle associated virus]] — 6 篇
+- [[Mirabilis-jalapa-mottle-virus|Mirabilis jalapa mottle virus]] — 6 篇
+- [[actinidia-virus-B|actinidia virus B]] — 6 篇
+- [[Daphne-virus-S|Daphne virus S]] — 5 篇
+- [[Kalanchoe-latent-virus|Kalanchoe latent virus]] — 5 篇
+- [[Loquat-virus-A|Loquat virus A]] — 5 篇
+- [[Mume-virus-A|Mume virus A]] — 5 篇
+- [[Blueberry-green-mosaic-associated-virus|Blueberry green mosaic associated virus]] — 4 篇
+- [[Butterbur-mosaic-virus|Butterbur mosaic virus]] — 4 篇
+- [[Carlavirus-vignae|Carlavirus vignae]] — 4 篇
+- [[Grapevine-virus-F|Grapevine virus F]] — 4 篇
+- [[Helleborus-net-necrosis-virus|Helleborus net necrosis virus]] — 4 篇
+- [[Heracleum-latent-virus|Heracleum latent virus]] — 4 篇
+- [[Lettuce-chordovirus-1|Lettuce chordovirus 1]] — 4 篇
+- [[Trichovirus-mali|Trichovirus mali]] — 4 篇
+- [[apricot-vein-clearing-associated-virus|apricot vein clearing associated virus]] — 4 篇
+- [[Alfalfa-latent-virus|Alfalfa latent virus]] — 3 篇
+- [[Cactus-carlavirus-1|Cactus carlavirus 1]] — 3 篇
+- [[Capillovirus-mali|Capillovirus mali]] — 3 篇
+- [[Caucasus-prunus-virus|Caucasus prunus virus]] — 3 篇
+- [[Chrysanthemum-virus-R|Chrysanthemum virus R]] — 3 篇
+- [[Cucumber-vein-clearing-virus|Cucumber vein-clearing virus]] — 3 篇
+- [[Grapevine-Rupestris-stem-pitting-virus|Grapevine Rupestris stem pitting virus]] — 3 篇
+- [[Grapevine-virus-H|Grapevine virus H]] — 3 篇
+- [[Grapevine-virus-I|Grapevine virus I]] — 3 篇
+- [[Jasmine-virus-C|Jasmine virus C]] — 3 篇
+- [[Ligustrum-necrotic-ringspot-virus|Ligustrum necrotic ringspot virus]] — 3 篇
+- [[Peach-chlorotic-mottle-virus|Peach chlorotic mottle virus]] — 3 篇
+- [[Sweet-potato-yellow-mottle-virus|Sweet potato yellow mottle virus]] — 3 篇
+- [[Zostera-virus-T|Zostera virus T]] — 3 篇
+- [[cherry-latent-virus-1|cherry latent virus 1]] — 3 篇
+- [[Aconite-virus-A|Aconite virus A]] — 2 篇
+- [[Blueberry-virus-S|Blueberry virus S]] — 2 篇
+- [[Carlavirus-sigmasolani|Carlavirus sigmasolani]] — 2 篇
+- [[Cherry-virus-B|Cherry virus B]] — 2 篇
+- [[Dweet-mottle-virus|Dweet mottle virus]] — 2 篇
+- [[Grapevine-virus-J|Grapevine virus J]] — 2 篇
+- [[Grapevine-virus-M|Grapevine virus M]] — 2 篇
+- [[Hardenbergia-virus-A|Hardenbergia virus A]] — 2 篇
+- [[Helleborus-mosaic-virus|Helleborus mosaic virus]] — 2 篇
+- [[Hippeastrum-latent-virus|Hippeastrum latent virus]] — 2 篇
+- [[Miscanthus-virus-M|Miscanthus virus M]] — 2 篇
+- [[Narcissus-common-latent-virus|Narcissus common latent virus]] — 2 篇
+- [[Narcissus-symptomless-virus|Narcissus symptomless virus]] — 2 篇
+- [[Pseudostellaria-heterophylla-carlavirus-1|Pseudostellaria heterophylla carlavirus 1]] — 2 篇
+- [[Ribes-americanum-virus-A|Ribes americanum virus A]] — 2 篇
+- [[Rubus-canadensis-virus-1|Rubus canadensis virus 1]] — 2 篇
+- [[Shallot-virus-S|Shallot virus S]] — 2 篇
+- [[Sugarcane-striate-mosaic-associated-virus|Sugarcane striate mosaic-associated virus]] — 2 篇
+- [[rubber-tree-virus-1|rubber tree virus 1]] — 2 篇
+- [[Actinidia-seed-borne-latent-virus|Actinidia seed borne latent virus]] — 1 篇
+- [[Agave-virus-T|Agave virus T]] — 1 篇
+- [[Arracacha-virus-V|Arracacha virus V]] — 1 篇
+- [[Cactus-carlavirus-2|Cactus carlavirus 2]] — 1 篇
+- [[Camellia-ringspot-associated-virus-4|Camellia ringspot associated virus 4]] — 1 篇
+- [[Caper-latent-virus|Caper latent virus]] — 1 篇
+- [[Capillovirus-alphavii|Capillovirus alphavii]] — 1 篇
+- [[Cherry-virus-T|Cherry virus T]] — 1 篇
+- [[Cole-mild-mosaic-virus|Cole mild mosaic virus]] — 1 篇
+- [[Diuris-virus-A|Diuris virus A]] — 1 篇
+- [[Foveavirus-latensarmeniacae|Foveavirus latensarmeniacae]] — 1 篇
+- [[Gerbera-capillovirus-A|Gerbera capillovirus A]] — 1 篇
+- [[Grapevine-rupestris-stem-pitting-associated-virus-1|Grapevine rupestris stem pitting-associated virus 1]] — 1 篇
+- [[Grapevine-virus-N|Grapevine virus N]] — 1 篇
+- [[Mint-virus-2|Mint virus 2]] — 1 篇
+- [[Papaya-mild-mottle-associated-virus|Papaya mild mottle associated virus]] — 1 篇
+- [[Peach-chlorotic-leaf-spot-virus|Peach chlorotic leaf spot virus]] — 1 篇
+- [[Phlomis-mottle-virus|Phlomis mottle virus]] — 1 篇
+- [[Phlox-virus-M|Phlox virus M]] — 1 篇
+- [[Phlox-virus-S|Phlox virus S]] — 1 篇
+- [[Pineapple-vitivirus-A|Pineapple vitivirus A]] — 1 篇
+- [[Rose-virus-B|Rose virus B]] — 1 篇
+- [[Rubus-virus-1|Rubus virus 1]] — 1 篇
+- [[Soybean-carlavirus-1|Soybean carlavirus 1]] — 1 篇
+- [[Stevia-carlavirus-1|Stevia carlavirus 1]] — 1 篇
+- [[Verbena-latent-virus|Verbena latent virus]] — 1 篇
+- [[Vitivirus-alphactinidiae|Vitivirus alphactinidiae]] — 1 篇
+- [[Yam-latent-virus|Yam latent virus]] — 1 篇
+- [[papaya-mottle-associated-virus|papaya mottle-associated virus]] — 1 篇
+- [[peach-virus-M|peach virus M]] — 1 篇
+- [[polyscias-capillovirus-1|polyscias capillovirus 1]] — 1 篇
+- [[polyscias-citrivirus-1|polyscias citrivirus 1]] — 1 篇
+- [[Agapanthus-carlavirus-B|Agapanthus carlavirus B]] — 0 篇
+- [[Apricot-trichovirus|Apricot trichovirus]] — 0 篇
+- [[Carlavirus-hydrangeae|Carlavirus hydrangeae]] — 0 篇
+- [[Carlavirus-latensaconiti|Carlavirus latensaconiti]] — 0 篇
+- [[Carlavirus-melonis|Carlavirus melonis]] — 0 篇
+- [[Carlavirus-miphlocis|Carlavirus miphlocis]] — 0 篇
+- [[Carrot-Ch-virus-1|Carrot Ch virus 1]] — 0 篇
+- [[Carrot-Ch-virus-2|Carrot Ch virus 2]] — 0 篇
+- [[Clivia-carlavirus-A|Clivia carlavirus A]] — 0 篇
+- [[Diuris-virus-B|Diuris virus B]] — 0 篇
+- [[Elderberry-carlavirus-C|Elderberry carlavirus C]] — 0 篇
+- [[Elderberry-carlavirus-D|Elderberry carlavirus D]] — 0 篇
+- [[Elderberry-carlavirus-E|Elderberry carlavirus E]] — 0 篇
+- [[Foveavirus-mali|Foveavirus mali]] — 0 篇
+- [[Grapevine-rupestris-stem-pitting-associated-virus-2|Grapevine rupestris stem pitting-associated virus 2]] — 0 篇
+- [[Grapevine-rupestris-stem-pitting-associated-virus-3|Grapevine rupestris stem pitting-associated virus 3]] — 0 篇
+- [[Grapevine-rupestris-stem-pitting-associated-virus-4|Grapevine rupestris stem pitting-associated virus 4]] — 0 篇
+- [[Grapevine-rupestris-stem-pitting-associated-virus-5|Grapevine rupestris stem pitting-associated virus 5]] — 0 篇
+- [[Hogweed-virus-4|Hogweed virus 4]] — 0 篇
+- [[Musa-ornata-associated-banmivirus|Musa ornata-associated banmivirus]] — 0 篇
+- [[Phlox-virus-B|Phlox virus B]] — 0 篇
+- [[Poplar-mosaic-virus-(ATCC-PV257)|Poplar mosaic virus (ATCC PV257)]] — 0 篇
+- [[Prunus-mume-chlorotic-leaf-curl-associated-virus|Prunus mume chlorotic leaf curl-associated virus]] — 0 篇
+- [[Pseudostellaria-heterophylla-carlavirus-2|Pseudostellaria heterophylla carlavirus 2]] — 0 篇
+- [[Pseudostellaria-heterophylla-carlavirus-3|Pseudostellaria heterophylla carlavirus 3]] — 0 篇
+- [[Robigovirus-elaeis|Robigovirus elaeis]] — 0 篇
+- [[Trichovirus-armeniacae|Trichovirus armeniacae]] — 0 篇
+
+## Secoviridae（164）
+
+- [[Cowpea-mosaic-virus|Cowpea mosaic virus]] — 797 篇
+- [[Tobacco-ringspot-virus|Tobacco ringspot virus]] — 324 篇
+- [[Tomato-ringspot-virus|Tomato ringspot virus]] — 270 篇
+- [[Grapevine-fanleaf-virus|Grapevine fanleaf virus]] — 260 篇
+- [[Bean-pod-mottle-virus|Bean pod mottle virus]] — 204 篇
+- [[Arabis-mosaic-virus|Arabis mosaic virus]] — 155 篇
+- [[Apple-latent-spherical-virus|Apple latent spherical virus]] — 98 篇
+- [[Rice-tungro-spherical-virus|Rice tungro spherical virus]] — 93 篇
+- [[Squash-mosaic-virus|Squash mosaic virus]] — 71 篇
+- [[Tomato-black-ring-virus|Tomato black ring virus]] — 68 篇
+- [[Broad-bean-wilt-virus-2|Broad bean wilt virus 2]] — 67 篇
+- [[Cherry-leaf-roll-virus|Cherry leaf roll virus]] — 67 篇
+- [[Tomato-torrado-virus|Tomato torrado virus]] — 67 篇
+- [[Cowpea-severe-mosaic-virus|Cowpea severe mosaic virus]] — 59 篇
+- [[Strawberry-latent-ringspot-virus|Strawberry latent ringspot virus]] — 52 篇
+- [[Strawberry-mottle-virus|Strawberry mottle virus]] — 49 篇
+- [[Red-clover-mottle-virus|Red clover mottle virus]] — 46 篇
+- [[Maize-chlorotic-dwarf-virus|Maize chlorotic dwarf virus]] — 40 篇
+- [[Radish-mosaic-virus|Radish mosaic virus]] — 28 篇
+- [[Cherry-rasp-leaf-virus|Cherry rasp leaf virus]] — 27 篇
+- [[Satsuma-dwarf-virus|Satsuma dwarf virus]] — 27 篇
+- [[Peach-rosette-mosaic-virus|Peach rosette mosaic virus]] — 25 篇
+- [[Broad-bean-wilt-virus-1|Broad bean wilt virus 1]] — 24 篇
+- [[Grapevine-deformation-virus|Grapevine deformation virus]] — 23 篇
+- [[Grapevine-fabavirus|Grapevine fabavirus]] — 22 篇
+- [[Raspberry-ringspot-virus|Raspberry ringspot virus]] — 22 篇
+- [[Peach-leaf-pitting-associated-virus|Peach leaf pitting-associated virus]] — 19 篇
+- [[Tomato-marchitez-virus|Tomato marchitez virus]] — 19 篇
+- [[peach-leaf-pitting-associated-virus-A|peach leaf pitting-associated virus A]] — 19 篇
+- [[Pepper-mild-mosaic-virus|Pepper mild mosaic virus]] — 18 篇
+- [[Blackcurrant-reversion-virus|Blackcurrant reversion virus]] — 17 篇
+- [[Grapevine-chrome-mosaic-virus|Grapevine chrome mosaic virus]] — 17 篇
+- [[Andean-potato-mottle-virus|Andean potato mottle virus]] — 16 篇
+- [[Grapevine-Anatolian-ringspot-virus|Grapevine Anatolian ringspot virus]] — 16 篇
+- [[Broad-bean-true-mosaic-virus|Broad bean true mosaic virus]] — 15 篇
+- [[Green-Sichuan-pepper-nepovirus|Green Sichuan pepper nepovirus]] — 15 篇
+- [[Cycas-necrotic-stunt-virus|Cycas necrotic stunt virus]] — 14 篇
+- [[Blueberry-latent-spherical-virus|Blueberry latent spherical virus]] — 13 篇
+- [[Lychnis-mottle-virus|Lychnis mottle virus]] — 13 篇
+- [[Olive-latent-ringspot-virus|Olive latent ringspot virus]] — 13 篇
+- [[Bean-rugose-mosaic-virus|Bean rugose mosaic virus]] — 12 篇
+- [[Blueberry-leaf-mottle-virus|Blueberry leaf mottle virus]] — 12 篇
+- [[Arracacha-virus-A|Arracacha virus A]] — 11 篇
+- [[Parsnip-yellow-fleck-virus|Parsnip yellow fleck virus]] — 11 篇
+- [[Stocky-prune-virus|Stocky prune virus]] — 11 篇
+- [[Tomato-apex-necrosis-virus|Tomato apex necrosis virus]] — 11 篇
+- [[Artichoke-Italian-latent-virus|Artichoke Italian latent virus]] — 10 篇
+- [[Beet-ringspot-virus|Beet ringspot virus]] — 10 篇
+- [[Black-raspberry-necrosis-virus|Black raspberry necrosis virus]] — 10 篇
+- [[Broad-bean-stain-virus|Broad bean stain virus]] — 10 篇
+- [[Lettuce-necrotic-leaf-curl-virus|Lettuce necrotic leaf curl virus]] — 10 篇
+- [[Currant-latent-virus|Currant latent virus]] — 9 篇
+- [[Petunia-chlorotic-mottle-virus|Petunia chlorotic mottle virus]] — 9 篇
+- [[Dioscorea-mosaic-associated-virus|Dioscorea mosaic associated virus]] — 8 篇
+- [[Lettuce-secovirus-1|Lettuce secovirus 1]] — 8 篇
+- [[Prunus-virus-F|Prunus virus F]] — 8 篇
+- [[Turnip-ringspot-virus|Turnip ringspot virus]] — 8 篇
+- [[Squash-chlorotic-leaf-spot-virus|Squash chlorotic leaf spot virus]] — 7 篇
+- [[Aeonium-ringspot-virus|Aeonium ringspot virus]] — 6 篇
+- [[Motherwort-yellow-mottle-virus|Motherwort yellow mottle virus]] — 6 篇
+- [[Pineapple-secovirus-A|Pineapple secovirus A]] — 6 篇
+- [[Arabidopsis-latent-virus-1|Arabidopsis latent virus 1]] — 5 篇
+- [[Artichoke-yellow-ringspot-virus|Artichoke yellow ringspot virus]] — 5 篇
+- [[Bellflower-vein-chlorosis-virus|Bellflower vein chlorosis virus]] — 5 篇
+- [[Fabavirus-betaviciae|Fabavirus betaviciae]] — 5 篇
+- [[Gentian-mosaic-virus|Gentian mosaic virus]] — 5 篇
+- [[Grapevine-nepovirus-A|Grapevine nepovirus A]] — 5 篇
+- [[Lamium-mild-mosaic-virus|Lamium mild mosaic virus]] — 5 篇
+- [[Navel-orange-infectious-mottling-virus|Navel orange infectious mottling virus]] — 5 篇
+- [[Arracacha-virus-B|Arracacha virus B]] — 4 篇
+- [[Camellia-virus-A|Camellia virus A]] — 4 篇
+- [[Carrot-torradovirus-1|Carrot torradovirus 1]] — 4 篇
+- [[Chrysanthemum-sadwavirus|Chrysanthemum sadwavirus]] — 4 篇
+- [[Cucurbit-mild-mosaic-virus|Cucurbit mild mosaic virus]] — 4 篇
+- [[Dandelion-yellow-mosaic-virus|Dandelion yellow mosaic virus]] — 4 篇
+- [[Patchouli-mild-mosaic-virus|Patchouli mild mosaic virus]] — 4 篇
+- [[Potato-virus-B|Potato virus B]] — 4 篇
+- [[Sweetbriar-rose-curly-top-associated-virus|Sweetbriar rose curly top-associated virus]] — 4 篇
+- [[Actinidia-yellowing-virus-1|Actinidia yellowing virus 1]] — 3 篇
+- [[Apricot-latent-ringspot-virus|Apricot latent ringspot virus]] — 3 篇
+- [[Chocolate-lily-virus-A|Chocolate lily virus A]] — 3 篇
+- [[Citrus-mosaic-sadwavirus|Citrus mosaic sadwavirus]] — 3 篇
+- [[Grapevine-Tunisian-ringspot-virus|Grapevine Tunisian ringspot virus]] — 3 篇
+- [[Paris-polyphylla-secovirus-1|Paris polyphylla secovirus 1]] — 3 篇
+- [[Ananas-comosus-secovirus|Ananas comosus secovirus]] — 2 篇
+- [[Blackcurrant-waikavirus-A|Blackcurrant waikavirus A]] — 2 篇
+- [[Boehmeria-nivea-secovirus|Boehmeria nivea secovirus]] — 2 篇
+- [[Cassava-Torrado-like-virus|Cassava Torrado-like virus]] — 2 篇
+- [[Cattleya-purple-ringspot-virus|Cattleya purple ringspot virus]] — 2 篇
+- [[Cherry-virus-F|Cherry virus F]] — 2 篇
+- [[Cocoa-necrosis-virus|Cocoa necrosis virus]] — 2 篇
+- [[Grapevine-Bulgarian-latent-virus|Grapevine Bulgarian latent virus]] — 2 篇
+- [[Gynostemma-pentaphyllum-secovirus|Gynostemma pentaphyllum secovirus]] — 2 篇
+- [[Hackberry-virus-A|Hackberry virus A]] — 2 篇
+- [[Melon-mild-mottle-virus|Melon mild mottle virus]] — 2 篇
+- [[Orobanche-cernua-secovirus|Orobanche cernua secovirus]] — 2 篇
+- [[Paris-polyphylla-secovirus-2|Paris polyphylla secovirus 2]] — 2 篇
+- [[Persimmon-waikavirus|Persimmon waikavirus]] — 2 篇
+- [[Potato-black-ringspot-virus|Potato black ringspot virus]] — 2 篇
+- [[Potato-virus-U|Potato virus U]] — 2 篇
+- [[Rhododendron-delavayi-secovirus|Rhododendron delavayi secovirus]] — 2 篇
+- [[Soybean-latent-spherical-virus|Soybean latent spherical virus]] — 2 篇
+- [[pineapple-secovirus-B|pineapple secovirus B]] — 2 篇
+- [[Ajuga-reptans-waikavirus|Ajuga reptans waikavirus]] — 1 篇
+- [[Alpine-wild-prunus-virus|Alpine wild prunus virus]] — 1 篇
+- [[Brassica-napus-RNA-virus-1|Brassica napus RNA virus 1]] — 1 篇
+- [[Burdock-mosaic-virus|Burdock mosaic virus]] — 1 篇
+- [[Caraway-yellows-virus|Caraway yellows virus]] — 1 篇
+- [[Cirsium-virus-A|Cirsium virus A]] — 1 篇
+- [[Codonopsis-torradovirus-A|Codonopsis torradovirus A]] — 1 篇
+- [[Grapevine-secovirus|Grapevine secovirus]] — 1 篇
+- [[Gymnema-sylvestre-virus-1|Gymnema sylvestre virus 1]] — 1 篇
+- [[Lettuce-star-mosaic-virus|Lettuce star mosaic virus]] — 1 篇
+- [[Lettuce-waikavirus-1|Lettuce waikavirus 1]] — 1 篇
+- [[Mersevirus-jujubae|Mersevirus jujubae]] — 1 篇
+- [[Mersevirus-mercurialis|Mersevirus mercurialis]] — 1 篇
+- [[Mertensia-paniculata-waikavirus|Mertensia paniculata waikavirus]] — 1 篇
+- [[Paris-nepovirus-1|Paris nepovirus 1]] — 1 篇
+- [[Pedicularis-rex-waikavirus|Pedicularis rex waikavirus]] — 1 篇
+- [[Phaseolus-vulgaris-severe-mosaic-virus|Phaseolus vulgaris severe mosaic virus]] — 1 篇
+- [[Physalis-torrado-virus|Physalis torrado virus]] — 1 篇
+- [[Poaceae-Liege-nepovirus-A|Poaceae Liege nepovirus A]] — 1 篇
+- [[Poaceae-Liege-virus-1|Poaceae Liege virus 1]] — 1 篇
+- [[Potato-rugose-stunting-virus|Potato rugose stunting virus]] — 1 篇
+- [[Primula-vulgaris-waikavirus|Primula vulgaris waikavirus]] — 1 篇
+- [[Prunus-mira-virus-A|Prunus mira virus A]] — 1 篇
+- [[Ranunculus-cantoniensis-waikavirus|Ranunculus cantoniensis waikavirus]] — 1 篇
+- [[Red-clover-nepovirus-A|Red clover nepovirus A]] — 1 篇
+- [[Red-clover-associated-virus-1|Red clover-associated virus 1]] — 1 篇
+- [[Stenotaphrum-nepovirus|Stenotaphrum nepovirus]] — 1 篇
+- [[Stralarivirus-elaterii|Stralarivirus elaterii]] — 1 篇
+- [[Thapsia-villosa-waikavirus|Thapsia villosa waikavirus]] — 1 篇
+- [[Thymus-vulgaris-waikavirus|Thymus vulgaris waikavirus]] — 1 篇
+- [[Trifolium-occidentale-waikavirus|Trifolium occidentale waikavirus]] — 1 篇
+- [[Trillium-govanianum-cheravirus|Trillium govanianum cheravirus]] — 1 篇
+- [[Waikavirus-carotae|Waikavirus carotae]] — 1 篇
+- [[Waikavirus-pittospori|Waikavirus pittospori]] — 1 篇
+- [[Yucca-gloriosa-secovirus|Yucca gloriosa secovirus]] — 1 篇
+- [[Anacyclus-depressus-waikavirus|Anacyclus depressus waikavirus]] — 0 篇
+- [[Anemone-nepovirus-A|Anemone nepovirus A]] — 0 篇
+- [[Beldersay-nepovirus-1|Beldersay nepovirus 1]] — 0 篇
+- [[Beldersay-stralarivirus-1|Beldersay stralarivirus 1]] — 0 篇
+- [[Camellia-virus-B|Camellia virus B]] — 0 篇
+- [[Carrot-necrotic-dieback-virus|Carrot necrotic dieback virus]] — 0 篇
+- [[Cassava-green-mottle-virus|Cassava green mottle virus]] — 0 篇
+- [[Cherry-leaf-roll-virus-satellite|Cherry leaf roll virus satellite]] — 0 篇
+- [[Common-water-moss-secovirus|Common water moss secovirus]] — 0 篇
+- [[Eleocharis-dulcis-waikavirus|Eleocharis dulcis waikavirus]] — 0 篇
+- [[Ficus-hirta-waikavirus|Ficus hirta waikavirus]] — 0 篇
+- [[Juglans-nigra-waikavirus|Juglans nigra waikavirus]] — 0 篇
+- [[Ligusticum-chuanxiong-waikavirus|Ligusticum chuanxiong waikavirus]] — 0 篇
+- [[Mikania-micrantha-mosaic-virus|Mikania micrantha mosaic virus]] — 0 篇
+- [[Mulberry-mosaic-leaf-roll-associated-virus|Mulberry mosaic leaf roll associated virus]] — 0 篇
+- [[Nepovirus-avii|Nepovirus avii]] — 0 篇
+- [[Nepovirus-carolinense|Nepovirus carolinense]] — 0 篇
+- [[Nepovirus-mori|Nepovirus mori]] — 0 篇
+- [[Plant-associated-waikavirus-2|Plant associated waikavirus 2]] — 0 篇
+- [[Populus-alba-waikavirus|Populus alba waikavirus]] — 0 篇
+- [[Quercus-robur-waikavirus|Quercus robur waikavirus]] — 0 篇
+- [[Sadwavirus-rubi|Sadwavirus rubi]] — 0 篇
+- [[Torradovirus-erigeronis|Torradovirus erigeronis]] — 0 篇
+- [[Viola-inconspicua-waikavirus|Viola inconspicua waikavirus]] — 0 篇
+- [[Waikavirus-brassicae|Waikavirus brassicae]] — 0 篇
+- [[surrounding-non-legume-associated-virus|surrounding non-legume associated virus]] — 0 篇
+
+## Solemoviridae（131）
+
+- [[Potato-leafroll-virus|Potato leafroll virus]] — 407 篇
+- [[Beet-western-yellows-virus|Beet western yellows virus]] — 224 篇
+- [[Southern-bean-mosaic-virus|Southern bean mosaic virus]] — 204 篇
+- [[Rice-yellow-mottle-virus|Rice yellow mottle virus]] — 180 篇
+- [[Cucurbit-aphid-borne-yellows-virus|Cucurbit aphid-borne yellows virus]] — 119 篇
+- [[Turnip-yellows-virus|Turnip yellows virus]] — 114 篇
+- [[Sugarcane-yellow-leaf-virus|Sugarcane yellow leaf virus]] — 109 篇
+- [[Beet-mild-yellowing-virus|Beet mild yellowing virus]] — 81 篇
+- [[Cotton-leafroll-dwarf-virus|Cotton leafroll dwarf virus]] — 69 篇
+- [[Sesbania-mosaic-virus|Sesbania mosaic virus]] — 46 篇
+- [[Beet-chlorosis-virus|Beet chlorosis virus]] — 44 篇
+- [[Cereal-yellow-dwarf-virus-RPV|Cereal yellow dwarf virus RPV]] — 44 篇
+- [[Cocksfoot-mottle-virus|Cocksfoot mottle virus]] — 37 篇
+- [[Pepper-vein-yellows-virus|Pepper vein yellows virus]] — 37 篇
+- [[Brassica-yellows-virus|Brassica yellows virus]] — 36 篇
+- [[Velvet-tobacco-mottle-virus|Velvet tobacco mottle virus]] — 31 篇
+- [[Maize-yellow-mosaic-virus|Maize yellow mosaic virus]] — 25 篇
+- [[Groundnut-rosette-assistor-virus|Groundnut rosette assistor virus]] — 23 篇
+- [[Lucerne-transient-streak-virus|Lucerne transient streak virus]] — 23 篇
+- [[Tobacco-vein-distorting-virus|Tobacco vein distorting virus]] — 20 篇
+- [[Torilis-crimson-leaf-virus|Torilis crimson leaf virus]] — 20 篇
+- [[Carrot-red-leaf-virus|Carrot red leaf virus]] — 19 篇
+- [[Strawberry-polerovirus-1|Strawberry polerovirus 1]] — 19 篇
+- [[Sauropus-yellowing-virus|Sauropus yellowing virus]] — 18 篇
+- [[Pepper-whitefly-borne-vein-yellow-virus|Pepper whitefly borne vein yellow virus]] — 17 篇
+- [[Sowbane-mosaic-virus|Sowbane mosaic virus]] — 16 篇
+- [[Pea-enation-mosaic-virus-1|Pea enation mosaic virus 1]] — 15 篇
+- [[Poinsettia-latent-virus|Poinsettia latent virus]] — 15 篇
+- [[Chickpea-chlorotic-stunt-virus|Chickpea chlorotic stunt virus]] — 13 篇
+- [[Solanum-nodiflorum-mottle-virus|Solanum nodiflorum mottle virus]] — 13 篇
+- [[Barley-virus-G|Barley virus G]] — 12 篇
+- [[Blueberry-shoestring-virus|Blueberry shoestring virus]] — 12 篇
+- [[Ryegrass-mottle-virus|Ryegrass mottle virus]] — 12 篇
+- [[Melon-aphid-borne-yellows-virus|Melon aphid-borne yellows virus]] — 11 篇
+- [[Rottboellia-yellow-mottle-virus|Rottboellia yellow mottle virus]] — 11 篇
+- [[Citrus-vein-enation-virus|Citrus vein enation virus]] — 10 篇
+- [[Cowpea-polerovirus-1|Cowpea polerovirus 1]] — 9 篇
+- [[Pod-pepper-vein-yellows-virus|Pod pepper vein yellows virus]] — 9 篇
+- [[Southern-cowpea-mosaic-virus|Southern cowpea mosaic virus]] — 9 篇
+- [[Subterranean-clover-mottle-virus|Subterranean clover mottle virus]] — 9 篇
+- [[Turnip-rosette-virus|Turnip rosette virus]] — 9 篇
+- [[Cynosurus-mottle-virus|Cynosurus mottle virus]] — 8 篇
+- [[Cowpea-polerovirus-2|Cowpea polerovirus 2]] — 7 篇
+- [[Pepo-aphid-borne-yellows-virus|Pepo aphid-borne yellows virus]] — 7 篇
+- [[Maize-yellow-dwarf-virus-RMV|Maize yellow dwarf virus RMV]] — 6 篇
+- [[Physalis-rugose-mosaic-virus|Physalis rugose mosaic virus]] — 6 篇
+- [[Polerovirus-PLRV|Polerovirus PLRV]] — 6 篇
+- [[Suakwa-aphid-borne-yellows-virus|Suakwa aphid-borne yellows virus]] — 6 篇
+- [[Kalanchoe-marnieriana-polerovirus|Kalanchoe marnieriana polerovirus]] — 5 篇
+- [[Luffa-aphid-borne-yellows-virus|Luffa aphid-borne yellows virus]] — 5 篇
+- [[Pepper-yellows-virus|Pepper yellows virus]] — 5 篇
+- [[Soybean-yellow-common-mosaic-virus|Soybean yellow common mosaic virus]] — 5 篇
+- [[Sweet-potato-leaf-speckling-virus|Sweet potato leaf speckling virus]] — 5 篇
+- [[Barleria-polerovirus-1|Barleria polerovirus 1]] — 4 篇
+- [[Barley-yellow-dwarf-virus-GPV|Barley yellow dwarf virus GPV]] — 4 篇
+- [[Cereal-yellow-dwarf-virus-RPS|Cereal yellow dwarf virus RPS]] — 4 篇
+- [[Phasey-bean-mild-yellows-virus|Phasey bean mild yellows virus]] — 4 篇
+- [[Xufa-yellow-dwarf-virus|Xufa yellow dwarf virus]] — 4 篇
+- [[Artemisia-virus-A|Artemisia virus A]] — 3 篇
+- [[Celmisia-lyallii-enamovirus|Celmisia lyallii enamovirus]] — 3 篇
+- [[Cnidium-polerovirus-1|Cnidium polerovirus 1]] — 3 篇
+- [[Cymbidium-chlorotic-mosaic-virus|Cymbidium chlorotic mosaic virus]] — 3 篇
+- [[Faba-bean-polerovirus-1|Faba bean polerovirus 1]] — 3 篇
+- [[Foeniculum-vulgare-polerovirus|Foeniculum vulgare polerovirus]] — 3 篇
+- [[Grapevine-enamovirus-1|Grapevine enamovirus 1]] — 3 篇
+- [[Grapevine-polerovirus-1|Grapevine polerovirus 1]] — 3 篇
+- [[Maize-yellow-dwarf-virus-RMV2|Maize yellow dwarf virus-RMV2]] — 3 篇
+- [[Papaya-lethal-yellowing-virus|Papaya lethal yellowing virus]] — 3 篇
+- [[Pepper-enamovirus|Pepper enamovirus]] — 3 篇
+- [[Polerovirus-TUYV|Polerovirus TUYV]] — 3 篇
+- [[Tobacco-polerovirus-1|Tobacco polerovirus 1]] — 3 篇
+- [[Wheat-leaf-yellowing-associated-virus|Wheat leaf yellowing-associated virus]] — 3 篇
+- [[Allium-polerovirus-A|Allium polerovirus A]] — 2 篇
+- [[Arracacha-latent-virus-E|Arracacha latent virus E]] — 2 篇
+- [[Bean-enamovirus-1|Bean enamovirus 1]] — 2 篇
+- [[Chickpea-leafroll-virus|Chickpea leafroll virus]] — 2 篇
+- [[Imperata-yellow-mottle-virus|Imperata yellow mottle virus]] — 2 篇
+- [[Mimosa-mosaic-virus|Mimosa mosaic virus]] — 2 篇
+- [[Pepper-vein-yellows-virus-2|Pepper vein yellows virus 2]] — 2 篇
+- [[Pepper-vein-yellows-virus-5|Pepper vein yellows virus 5]] — 2 篇
+- [[Persimmon-polerovirus|Persimmon polerovirus]] — 2 篇
+- [[Piper-methysticum-polerovirus|Piper methysticum polerovirus]] — 2 篇
+- [[Polerovirus-BVG|Polerovirus BVG]] — 2 篇
+- [[Polerovirus-CYDVRPV|Polerovirus CYDVRPV]] — 2 篇
+- [[Snake-melon-asteroid-mosaic-virus|Snake melon asteroid mosaic virus]] — 2 篇
+- [[African-eggplant-yellowing-virus|African eggplant yellowing virus]] — 1 篇
+- [[Ageratum-virus-2|Ageratum virus 2]] — 1 篇
+- [[Alfalfa-enamovirus-2|Alfalfa enamovirus 2]] — 1 篇
+- [[Artemisia-virus-B|Artemisia virus B]] — 1 篇
+- [[Beet-leaf-yellowing-virus|Beet leaf yellowing virus]] — 1 篇
+- [[Black-pepper-virus-E|Black pepper virus E]] — 1 篇
+- [[Green-Sichuan-pepper-enamovirus|Green Sichuan pepper enamovirus]] — 1 篇
+- [[Hemisteptia-virus-A|Hemisteptia virus A]] — 1 篇
+- [[Mallotus-japonicus-virus-A|Mallotus japonicus virus A]] — 1 篇
+- [[Miscanthus-yellow-fleck-virus|Miscanthus yellow fleck virus]] — 1 篇
+- [[Ornithogalum-virus-5|Ornithogalum virus 5]] — 1 篇
+- [[Paspalum-notatum-polerovirus|Paspalum notatum polerovirus]] — 1 篇
+- [[Pepper-leafroll-chlorosis-virus|Pepper leafroll chlorosis virus]] — 1 篇
+- [[Plantago-asiatica-virus-A|Plantago asiatica virus A]] — 1 篇
+- [[Poaceae-Liege-sobemovirus|Poaceae Liege sobemovirus]] — 1 篇
+- [[Polerovirus-CYDVRPS|Polerovirus CYDVRPS]] — 1 篇
+- [[Pumpkin-polerovirus|Pumpkin polerovirus]] — 1 篇
+- [[Siratro-latent-polerovirus|Siratro latent polerovirus]] — 1 篇
+- [[Soybean-chlorotic-leafroll-virus|Soybean chlorotic leafroll virus]] — 1 篇
+- [[Tobacco-polerovirus-2|Tobacco polerovirus 2]] — 1 篇
+- [[Trachyspermum-ammi-polerovirus|Trachyspermum ammi polerovirus]] — 1 篇
+- [[Triticum-yellow-stripe-virus|Triticum yellow stripe virus]] — 1 篇
+- [[Wheat-yellow-dwarf-virus-GPV|Wheat yellow dwarf virus-GPV]] — 1 篇
+- [[Zucchini-aphid-borne-yellows-virus|Zucchini aphid-borne yellows virus]] — 1 篇
+- [[Bird-s-foot-trefoil-enamovirus-1|Bird's-foot trefoil enamovirus 1]] — 0 篇
+- [[Cardamom-polerovirus|Cardamom polerovirus]] — 0 篇
+- [[Cereal-yellow-dwarf-virus-RPV-33WO|Cereal yellow dwarf virus RPV-33WO]] — 0 篇
+- [[Cotton-atypical-red-leaf-virus|Cotton atypical red leaf virus]] — 0 篇
+- [[Cotton-bunchy-top-virus-1|Cotton bunchy top virus 1]] — 0 篇
+- [[Cotton-bunchy-top-virus-2|Cotton bunchy top virus 2]] — 0 篇
+- [[Cotton-leafroll-bushy-virus|Cotton leafroll bushy virus]] — 0 篇
+- [[Dregea-volubilis-polerovirus-1|Dregea volubilis polerovirus 1]] — 0 篇
+- [[Enamovirus-AEV|Enamovirus AEV]] — 0 篇
+- [[Kummerowia-striatad-enamovirus|Kummerowia striatad enamovirus]] — 0 篇
+- [[Panicum-distortion-mosaic-virus|Panicum distortion mosaic virus]] — 0 篇
+- [[Plantago-enamovirus|Plantago enamovirus]] — 0 篇
+- [[Polerovirus-CSPV|Polerovirus CSPV]] — 0 篇
+- [[Polerovirus-PEVYV3|Polerovirus PEVYV3]] — 0 篇
+- [[Polerovirus-PEVYV4|Polerovirus PEVYV4]] — 0 篇
+- [[Pterostylis-polerovirus|Pterostylis polerovirus]] — 0 篇
+- [[Red-clover-enamovirus-1|Red clover enamovirus 1]] — 0 篇
+- [[Sobemovirus-PISSV|Sobemovirus PISSV]] — 0 篇
+- [[Spruce-polerovirus|Spruce polerovirus]] — 0 篇
+- [[Stellaria-aquatica-mottle-polerovirus-A|Stellaria aquatica mottle polerovirus A]] — 0 篇
+- [[Ullucus-polerovirus-1|Ullucus polerovirus 1]] — 0 篇
+- [[White-clover-mottle-virus|White clover mottle virus]] — 0 篇
+
+## Caulimoviridae（111）
+
+- [[Cauliflower-mosaic-virus|Cauliflower mosaic virus]] — 3379 篇
+- [[Rice-tungro-bacilliform-virus|Rice tungro bacilliform virus]] — 169 篇
+- [[Figwort-mosaic-virus|Figwort mosaic virus]] — 81 篇
+- [[Strawberry-vein-banding-virus|Strawberry vein banding virus]] — 55 篇
+- [[Cacao-swollen-shoot-virus|Cacao swollen shoot virus]] — 52 篇
+- [[Cassava-vein-mosaic-virus|Cassava vein mosaic virus]] — 44 篇
+- [[Commelina-yellow-mottle-virus|Commelina yellow mottle virus]] — 42 篇
+- [[Dahlia-mosaic-virus|Dahlia mosaic virus]] — 36 篇
+- [[Carnation-etched-ring-virus|Carnation etched ring virus]] — 29 篇
+- [[Taro-bacilliform-CH-virus|Taro bacilliform CH virus]] — 25 篇
+- [[Cestrum-yellow-leaf-curling-virus|Cestrum yellow leaf curling virus]] — 23 篇
+- [[Jujube-mosaic-associated-virus|Jujube mosaic-associated virus]] — 22 篇
+- [[Grapevine-vein-clearing-virus|Grapevine vein clearing virus]] — 21 篇
+- [[Mirabilis-mosaic-virus|Mirabilis mosaic virus]] — 21 篇
+- [[Piper-yellow-mottle-virus|Piper yellow mottle virus]] — 20 篇
+- [[Blueberry-red-ringspot-virus|Blueberry red ringspot virus]] — 19 篇
+- [[Cacao-yellow-vein-banding-virus|Cacao yellow vein banding virus]] — 18 篇
+- [[Petunia-vein-clearing-virus|Petunia vein clearing virus]] — 18 篇
+- [[Rubus-yellow-net-virus|Rubus yellow net virus]] — 18 篇
+- [[Banana-streak-UI-virus|Banana streak UI virus]] — 17 篇
+- [[Banana-streak-UL-virus|Banana streak UL virus]] — 17 篇
+- [[Mulberry-badnavirus-1|Mulberry badnavirus 1]] — 17 篇
+- [[Taro-bacilliform-virus|Taro bacilliform virus]] — 16 篇
+- [[Banana-streak-MY-virus|Banana streak MY virus]] — 15 篇
+- [[Lucky-bamboo-bacilliform-virus|Lucky bamboo bacilliform virus]] — 14 篇
+- [[Sweet-potato-vein-clearing-virus|Sweet potato vein clearing virus]] — 14 篇
+- [[Banana-streak-UA-virus|Banana streak UA virus]] — 13 篇
+- [[Canna-yellow-mottle-virus|Canna yellow mottle virus]] — 13 篇
+- [[Fig-badnavirus-1|Fig badnavirus 1]] — 13 篇
+- [[Soybean-chlorotic-mottle-virus|Soybean chlorotic mottle virus]] — 13 篇
+- [[Cacao-swollen-shoot-CD-virus|Cacao swollen shoot CD virus]] — 12 篇
+- [[Citrus-yellow-mosaic-virus|Citrus yellow mosaic virus]] — 12 篇
+- [[Lamium-leaf-distortion-virus|Lamium leaf distortion virus]] — 12 篇
+- [[Pineapple-bacilliform-CO-virus|Pineapple bacilliform CO virus]] — 12 篇
+- [[Banana-streak-GF-virus|Banana streak GF virus]] — 11 篇
+- [[Banana-streak-OL-virus|Banana streak OL virus]] — 11 篇
+- [[Chestnut-mosaic-virus|Chestnut mosaic virus]] — 10 篇
+- [[Cacao-mild-mosaic-virus|Cacao mild mosaic virus]] — 9 篇
+- [[Sweet-potato-pakakuy-virus|Sweet potato pakakuy virus]] — 9 篇
+- [[Dioscorea-bacilliform-AL-virus|Dioscorea bacilliform AL virus]] — 8 篇
+- [[Gooseberry-vein-banding-associated-virus|Gooseberry vein banding associated virus]] — 8 篇
+- [[Grapevine-badnavirus-1|Grapevine badnavirus 1]] — 8 篇
+- [[Tobacco-vein-clearing-virus|Tobacco vein clearing virus]] — 8 篇
+- [[Banana-streak-IM-virus|Banana streak IM virus]] — 7 篇
+- [[Grapevine-Roditis-leaf-discoloration-associated-virus|Grapevine Roditis leaf discoloration-associated virus]] — 7 篇
+- [[Wisteria-badnavirus-1|Wisteria badnavirus 1]] — 7 篇
+- [[Peanut-chlorotic-streak-virus|Peanut chlorotic streak virus]] — 6 篇
+- [[Cacao-swollen-shoot-Togo-A-virus|Cacao swollen shoot Togo A virus]] — 5 篇
+- [[Cacao-swollen-shoot-CE-virus|Cacao swollen shoot CE virus]] — 4 篇
+- [[Cacao-swollen-shoot-Togo-B-virus|Cacao swollen shoot Togo B virus]] — 4 篇
+- [[Horseradish-latent-virus|Horseradish latent virus]] — 4 篇
+- [[Polyscias-mosaic-virus|Polyscias mosaic virus]] — 4 篇
+- [[Rose-yellow-vein-virus|Rose yellow vein virus]] — 4 篇
+- [[Water-chestnut-soymovirus-1|Water chestnut soymovirus 1]] — 4 篇
+- [[Banana-streak-VN-virus|Banana streak VN virus]] — 3 篇
+- [[Pineapple-bacilliform-ER-virus|Pineapple bacilliform ER virus]] — 3 篇
+- [[Sugarcane-bacilliform-IM-virus|Sugarcane bacilliform IM virus]] — 3 篇
+- [[Sugarcane-bacilliform-MO-virus|Sugarcane bacilliform MO virus]] — 3 篇
+- [[Agapanthus-tungrovirus|Agapanthus tungrovirus]] — 2 篇
+- [[Blackberry-virus-F|Blackberry virus F]] — 2 篇
+- [[Bougainvillea-chlorotic-vein-banding-virus|Bougainvillea chlorotic vein banding virus]] — 2 篇
+- [[Cacao-swollen-shoot-Ghana-M-virus|Cacao swollen shoot Ghana M virus]] — 2 篇
+- [[Camellia-lemon-glow-virus|Camellia lemon glow virus]] — 2 篇
+- [[Codonopsis-vein-clearing-virus|Codonopsis vein clearing virus]] — 2 篇
+- [[Cycad-leaf-necrosis-virus|Cycad leaf necrosis virus]] — 2 篇
+- [[Dioscorea-bacilliform-SN-virus|Dioscorea bacilliform SN virus]] — 2 篇
+- [[Dracaena-mottle-virus|Dracaena mottle virus]] — 2 篇
+- [[Epiphyllum-virus-4|Epiphyllum virus 4]] — 2 篇
+- [[Green-Sichuan-pepper-vein-clearing-associated-virus|Green Sichuan pepper vein clearing-associated virus]] — 2 篇
+- [[Ivy-ringspot-associated-virus|Ivy ringspot-associated virus]] — 2 篇
+- [[Pagoda-yellow-mosaic-associated-virus|Pagoda yellow mosaic associated virus]] — 2 篇
+- [[Soybean-Putnam-virus|Soybean Putnam virus]] — 2 篇
+- [[Spiraea-yellow-leafspot-virus|Spiraea yellow leafspot virus]] — 2 篇
+- [[Vaccinivirus-cadovaccinii|Vaccinivirus cadovaccinii]] — 2 篇
+- [[Viola-yellow-mottle-virus|Viola yellow mottle virus]] — 2 篇
+- [[Aglaonema-bacilliform-virus|Aglaonema bacilliform virus]] — 1 篇
+- [[Angelica-bushy-stunt-virus|Angelica bushy stunt virus]] — 1 篇
+- [[Atractylodes-mild-mottle-virus|Atractylodes mild mottle virus]] — 1 篇
+- [[Aucuba-ringspot-virus|Aucuba ringspot virus]] — 1 篇
+- [[Badnavirus-tetainflatheobromae|Badnavirus tetainflatheobromae]] — 1 篇
+- [[Badnavirus-ziziphi|Badnavirus ziziphi]] — 1 篇
+- [[Banana-streak-UM-virus|Banana streak UM virus]] — 1 篇
+- [[Birch-leaf-roll-associated-virus|Birch leaf roll-associated virus]] — 1 篇
+- [[Cacao-swollen-shoot-Ghana-N-virus|Cacao swollen shoot Ghana N virus]] — 1 篇
+- [[Cacao-swollen-shoot-Ghana-Q-virus|Cacao swollen shoot Ghana Q virus]] — 1 篇
+- [[Canna-yellow-mottle-associated-virus|Canna yellow mottle associated virus]] — 1 篇
+- [[Chinaberry-tree-badnavirus-1|Chinaberry tree badnavirus 1]] — 1 篇
+- [[Dahlia-mosaic-virus-D10|Dahlia mosaic virus D10]] — 1 篇
+- [[Dioscorea-bacilliform-AL-virus-2|Dioscorea bacilliform AL virus 2]] — 1 篇
+- [[Dioscorea-bacilliform-ES-virus|Dioscorea bacilliform ES virus]] — 1 篇
+- [[Dioscorea-bacilliform-RT-virus-1|Dioscorea bacilliform RT virus 1]] — 1 篇
+- [[Dioscorea-bacilliform-RT-virus-2|Dioscorea bacilliform RT virus 2]] — 1 篇
+- [[Dioscorea-bacilliform-RT-virus-3|Dioscorea bacilliform RT virus 3]] — 1 篇
+- [[Dioscorea-bacilliform-TR-virus|Dioscorea bacilliform TR virus]] — 1 篇
+- [[Dioscorea-nummularia-associated-virus|Dioscorea nummularia-associated virus]] — 1 篇
+- [[Fatsia-badnavirus-1|Fatsia badnavirus 1]] — 1 篇
+- [[Hibiscus-soymovirus|Hibiscus soymovirus]] — 1 篇
+- [[Metaplexis-yellow-mottle-associated-virus|Metaplexis yellow mottle-associated virus]] — 1 篇
+- [[Pueraria-virus-A|Pueraria virus A]] — 1 篇
+- [[Rudbeckia-flower-distortion-virus|Rudbeckia flower distortion virus]] — 1 篇
+- [[Sugarcane-bacilliform-Guadeloupe-A-virus|Sugarcane bacilliform Guadeloupe A virus]] — 1 篇
+- [[Sugarcane-bacilliform-Guadeloupe-D-virus|Sugarcane bacilliform Guadeloupe D virus]] — 1 篇
+- [[Sweet-potato-collusive-virus|Sweet potato collusive virus]] — 1 篇
+- [[Yacon-necrotic-mottle-virus|Yacon necrotic mottle virus]] — 1 篇
+- [[Badnavirus-camelliae|Badnavirus camelliae]] — 0 篇
+- [[Badnavirus-maculakalanchoes|Badnavirus maculakalanchoes]] — 0 篇
+- [[Badnavirus-maculapiperis|Badnavirus maculapiperis]] — 0 篇
+- [[Badnavirus-tessellopandani|Badnavirus tessellopandani]] — 0 篇
+- [[Cacao-bacilliform-Sri-Lanka-virus|Cacao bacilliform Sri Lanka virus]] — 0 篇
+- [[Epiphyllum-badnavirus-1|Epiphyllum badnavirus 1]] — 0 篇
+- [[Soymovirus-malvae|Soymovirus malvae]] — 0 篇
+
+## Alphasatellitidae（106）
+
+- [[Ageratum-yellow-vein-Singapore-alphasatellite|Ageratum yellow vein Singapore alphasatellite]] — 17 篇
+- [[Cotton-leaf-curl-Multan-alphasatellite|Cotton leaf curl Multan alphasatellite]] — 15 篇
+- [[Cotton-leaf-curl-Gezira-alphasatellite|Cotton leaf curl Gezira alphasatellite]] — 9 篇
+- [[Gossypium-darwinii-symptomless-alphasatellite|Gossypium darwinii symptomless alphasatellite]] — 6 篇
+- [[Mesta-yellow-vein-mosaic-alphasatellite|Mesta yellow vein mosaic alphasatellite]] — 5 篇
+- [[Faba-bean-necrotic-yellows-alphasatellite-2|Faba bean necrotic yellows alphasatellite 2]] — 4 篇
+- [[Tobacco-curly-shoot-alphasatellite|Tobacco curly shoot alphasatellite]] — 4 篇
+- [[Ageratum-yellow-vein-India-alphasatellite|Ageratum yellow vein India alphasatellite]] — 3 篇
+- [[Chilli-leaf-curl-alphasatellite|Chilli leaf curl alphasatellite]] — 3 篇
+- [[Cleome-leaf-crumple-alphasatellite|Cleome leaf crumple alphasatellite]] — 3 篇
+- [[Tomato-leaf-curl-Cameroon-alphasatellite|Tomato leaf curl Cameroon alphasatellite]] — 3 篇
+- [[Ageratum-yellow-vein-alphasatellite|Ageratum yellow vein alphasatellite]] — 2 篇
+- [[Asystasia-yellow-mosaic-alphasatellite|Asystasia yellow mosaic alphasatellite]] — 2 篇
+- [[Banana-bunchy-top-alphasatellite-1|Banana bunchy top alphasatellite 1]] — 2 篇
+- [[Banana-bunchy-top-alphasatellite-3|Banana bunchy top alphasatellite 3]] — 2 篇
+- [[Cotton-leaf-curl-Gezira-alphasatellite-3|Cotton leaf curl Gezira alphasatellite 3]] — 2 篇
+- [[Cotton-leaf-curl-alphasatellite|Cotton leaf curl alphasatellite]] — 2 篇
+- [[Croton-yellow-vein-mosaic-alphasatellite|Croton yellow vein mosaic alphasatellite]] — 2 篇
+- [[Euphorbia-yellow-mosaic-alphasatellite|Euphorbia yellow mosaic alphasatellite]] — 2 篇
+- [[Faba-bean-necrotic-stunt-alphasatellite|Faba bean necrotic stunt alphasatellite]] — 2 篇
+- [[Gossypium-mustelinum-symptomless-alphasatellite|Gossypium mustelinum symptomless alphasatellite]] — 2 篇
+- [[Hollyhock-yellow-vein-alphasatellite|Hollyhock yellow vein alphasatellite]] — 2 篇
+- [[Malvastrum-yellow-mosaic-alphasatellite|Malvastrum yellow mosaic alphasatellite]] — 2 篇
+- [[Subterranean-clover-stunt-alphasatellite-1|Subterranean clover stunt alphasatellite 1]] — 2 篇
+- [[Tomato-leaf-curl-New-Delhi-alphasatellite|Tomato leaf curl New Delhi alphasatellite]] — 2 篇
+- [[Ageratum-yellow-vein-China-alphasatellite|Ageratum yellow vein China alphasatellite]] — 1 篇
+- [[Colecusatellite-agerati|Colecusatellite agerati]] — 1 篇
+- [[Faba-bean-necrotic-yellows-C1-alphasatellite|Faba bean necrotic yellows C1 alphasatellite]] — 1 篇
+- [[Hollyhock-yellow-vein-virus-associated-symptomless-alphasatellite|Hollyhock yellow vein virus associated symptomless alphasatellite]] — 1 篇
+- [[Okra-yellow-crinkle-Cameroon-alphasatellite|Okra yellow crinkle Cameroon alphasatellite]] — 1 篇
+- [[Sorghum-mastrevirus-associated-alphasatellite|Sorghum mastrevirus associated alphasatellite]] — 1 篇
+- [[Tomato-leaf-curl-Virudhunagar-alphasatellite|Tomato leaf curl Virudhunagar alphasatellite]] — 1 篇
+- [[Tomato-leaf-curl-alphasatellite|Tomato leaf curl alphasatellite]] — 1 篇
+- [[Tomato-yellow-spot-alphasatellite|Tomato yellow spot alphasatellite]] — 1 篇
+- [[Tomato-yellow-spot-alphasatellite-2|Tomato yellow spot alphasatellite 2]] — 1 篇
+- [[Vernonia-yellow-vein-Fujian-alphasatellite|Vernonia yellow vein Fujian alphasatellite]] — 1 篇
+- [[Wheat-dwarf-virus-associated-alphasatellite|Wheat dwarf virus-associated alphasatellite]] — 1 篇
+- [[Whitefly-associated-Guatemala-alphasatellite-1|Whitefly associated Guatemala alphasatellite 1]] — 1 篇
+- [[Whitefly-associated-Guatemala-alphasatellite-2|Whitefly associated Guatemala alphasatellite 2]] — 1 篇
+- [[Ash-gourd-yellow-vein-mosaic-alphasatellite|Ash gourd yellow vein mosaic alphasatellite]] — 0 篇
+- [[Banana-bunchy-top-alphasatellite-2|Banana bunchy top alphasatellite 2]] — 0 篇
+- [[Banana-bunchy-top-virus-associated-alphasatellite-5|Banana bunchy top virus associated alphasatellite 5]] — 0 篇
+- [[Begomovirus-associated-alphasatellite-sp|Begomovirus-associated alphasatellite sp.]] — 0 篇
+- [[Bendhi-Yellow-Vein-Mosaic-Mesta-Yellow-Vein-Mosaic-alphasatellite|Bendhi Yellow Vein Mosaic/Mesta Yellow Vein Mosaic alphasatellite]] — 0 篇
+- [[Bhendi-yellow-vein-alphasatellite|Bhendi yellow vein alphasatellite]] — 0 篇
+- [[Cardamom-bushy-dwarf-alphasatellite|Cardamom bushy dwarf alphasatellite]] — 0 篇
+- [[Cassava-mosaic-Madagascar-alphasatellite|Cassava mosaic Madagascar alphasatellite]] — 0 篇
+- [[Clecrusatellite-solanumbrasiliense|Clecrusatellite solanumbrasiliense]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-1|Coconut foliar decay alphasatellite 1]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-2|Coconut foliar decay alphasatellite 2]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-3|Coconut foliar decay alphasatellite 3]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-4|Coconut foliar decay alphasatellite 4]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-5|Coconut foliar decay alphasatellite 5]] — 0 篇
+- [[Coconut-foliar-decay-alphasatellite-7|Coconut foliar decay alphasatellite 7]] — 0 篇
+- [[Colecusatellite-sidasecundi|Colecusatellite sidasecundi]] — 0 篇
+- [[Cotton-leaf-curl-Cameroon-alphasatellite|Cotton leaf curl Cameroon alphasatellite]] — 0 篇
+- [[Cotton-leaf-curl-Lucknow-alphasatellite|Cotton leaf curl Lucknow alphasatellite]] — 0 篇
+- [[Cow-vetch-latent-virus-alphasatellite|Cow vetch latent virus alphasatellite]] — 0 篇
+- [[Cuban-alphasatellite-1|Cuban alphasatellite 1]] — 0 篇
+- [[Eclipta-yellow-vein-alphasatellite|Eclipta yellow vein alphasatellite]] — 0 篇
+- [[Euphorbia-yellow-mosaic-virus-associated-DNA-1|Euphorbia yellow mosaic virus associated DNA 1]] — 0 篇
+- [[Faba-bean-necrotic-yellows-C9-alphasatellite|Faba bean necrotic yellows C9 alphasatellite]] — 0 篇
+- [[Faba-bean-necrotic-yellows-virus-associated-alphasatellite-1|Faba bean necrotic yellows virus associated alphasatellite 1]] — 0 篇
+- [[Malvastrum-yellow-mosaic-Cameroon-alphasatellite|Malvastrum yellow mosaic Cameroon alphasatellite]] — 0 篇
+- [[Melon-chlorotic-mosaic-alphasatellite|Melon chlorotic mosaic alphasatellite]] — 0 篇
+- [[Milk-vetch-dwarf-C1-alphasatellite|Milk vetch dwarf C1 alphasatellite]] — 0 篇
+- [[Milk-vetch-dwarf-C10-alphasatellite|Milk vetch dwarf C10 alphasatellite]] — 0 篇
+- [[Milk-vetch-dwarf-C3-alphasatellite|Milk vetch dwarf C3 alphasatellite]] — 0 篇
+- [[Milk-vetch-dwarf-alphasatellite-3|Milk vetch dwarf alphasatellite 3]] — 0 篇
+- [[Nanovirus-like-particle|Nanovirus-like particle]] — 0 篇
+- [[Okra-enation-leaf-curl-alphasatellite|Okra enation leaf curl alphasatellite]] — 0 篇
+- [[Okra-yellow-crinkle-Cameroon-alphasatellite-CM-Lys1sp2-09|Okra yellow crinkle Cameroon alphasatellite [CM:Lys1sp2:09]]] — 0 篇
+- [[Okra-yellow-crinkle-Cameroon-alphasatellite-CM-Lys1sp3-09|Okra yellow crinkle Cameroon alphasatellite [CM:Lys1sp3:09]]] — 0 篇
+- [[Okra-yellow-crinkle-Cameroon-alphasatellite-CM-Lys1sp4-09|Okra yellow crinkle Cameroon alphasatellite [CM:Lys1sp4:09]]] — 0 篇
+- [[Okra-yellow-crinkle-Cameroon-alphasatellite-CM-Njo5sp2-09|Okra yellow crinkle Cameroon alphasatellite [CM:Njo5sp2:09]]] — 0 篇
+- [[Okra-yellow-crinkle-Cameroon-alphasatellite-CM-Njo5sp3-09|Okra yellow crinkle Cameroon alphasatellite [CM:Njo5sp3:09]]] — 0 篇
+- [[Parsley-severe-stunt-alphasatellite-3|Parsley severe stunt alphasatellite 3]] — 0 篇
+- [[Parsley-severe-stunt-alphasatellite-4|Parsley severe stunt alphasatellite 4]] — 0 篇
+- [[Pea-necrotic-yellow-dwarf-alphasatellite-1|Pea necrotic yellow dwarf alphasatellite 1]] — 0 篇
+- [[Pea-necrotic-yellow-dwarf-alphasatellite-3|Pea necrotic yellow dwarf alphasatellite 3]] — 0 篇
+- [[Pedilanthus-leaf-curl-alphasatellite|Pedilanthus leaf curl alphasatellite]] — 0 篇
+- [[Sida-yellow-vein-Vietnam-alphasatellite|Sida yellow vein Vietnam alphasatellite]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-1a|Sophora alopecuroides yellow stunt alphasatellite 1a]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-2|Sophora alopecuroides yellow stunt alphasatellite 2]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-4|Sophora alopecuroides yellow stunt alphasatellite 4]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-7a|Sophora alopecuroides yellow stunt alphasatellite 7a]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-8|Sophora alopecuroides yellow stunt alphasatellite 8]] — 0 篇
+- [[Sophora-alopecuroides-yellow-stunt-alphasatellite-9|Sophora alopecuroides yellow stunt alphasatellite 9]] — 0 篇
+- [[Sophora-yellow-stunt-alphasatellite-3|Sophora yellow stunt alphasatellite 3]] — 0 篇
+- [[Subterranean-clover-stunt-C2-alphasatellite|Subterranean clover stunt C2 alphasatellite]] — 0 篇
+- [[Subterranean-clover-stunt-C6-alphasatellite|Subterranean clover stunt C6 alphasatellite]] — 0 篇
+- [[Subterranean-clover-stunt-alphasatellite-2|Subterranean clover stunt alphasatellite 2]] — 0 篇
+- [[Sunflower-leaf-curl-Karnataka-alphasatellite|Sunflower leaf curl Karnataka alphasatellite]] — 0 篇
+- [[Synedrella-leaf-curl-alphasatellite|Synedrella leaf curl alphasatellite]] — 0 篇
+- [[Tobacco-leaf-curl-Yunnan-virus-associated-DNA-1|Tobacco leaf curl Yunnan virus associated DNA 1]] — 0 篇
+- [[Tomato-leaf-curl-Anand-alphasatellite|Tomato leaf curl Anand alphasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Cameroon-alphasatellite-CM-AGLD1-Ag-09|Tomato leaf curl Cameroon alphasatellite [CM:AGLD1:Ag:09]]] — 0 篇
+- [[Tomato-leaf-curl-Cameroon-alphasatellite-CM-OMHD3-Ok-09|Tomato leaf curl Cameroon alphasatellite [CM:OMHD3:Ok:09]]] — 0 篇
+- [[Tomato-leaf-curl-Cameroon-alphasatellite-CM-TOS2D1-To-09|Tomato leaf curl Cameroon alphasatellite [CM:TOS2D1:To:09]]] — 0 篇
+- [[Tomato-leaf-curl-Pakistan-alphasatellite|Tomato leaf curl Pakistan alphasatellite]] — 0 篇
+- [[Tomato-leaf-curl-Pakistan-defective-alphasatellite|Tomato leaf curl Pakistan defective alphasatellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-China-alphasatellite|Tomato yellow leaf curl China alphasatellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Thailand-alphasatellite|Tomato yellow leaf curl Thailand alphasatellite]] — 0 篇
+- [[Tomato-yellow-leaf-curl-Yunnan-alphasatellite|Tomato yellow leaf curl Yunnan alphasatellite]] — 0 篇
+- [[Whitefly-associated-Puerto-Rico-alphasatellite-1|Whitefly associated Puerto Rico alphasatellite 1]] — 0 篇
+- [[Xanthium-symptomless-alphasatellite|Xanthium symptomless alphasatellite]] — 0 篇
+
+## Tombusviridae（105）
+
+- [[Tomato-bushy-stunt-virus|Tomato bushy stunt virus]] — 541 篇
+- [[Turnip-crinkle-virus|Turnip crinkle virus]] — 352 篇
+- [[Tobacco-necrosis-virus-A|Tobacco necrosis virus A]] — 338 篇
+- [[Cymbidium-ringspot-virus|Cymbidium ringspot virus]] — 143 篇
+- [[Red-clover-necrotic-mosaic-virus|Red clover necrotic mosaic virus]] — 138 篇
+- [[Carnation-mottle-virus|Carnation mottle virus]] — 132 篇
+- [[Maize-chlorotic-mottle-virus|Maize chlorotic mottle virus]] — 117 篇
+- [[Barley-yellow-dwarf-virus-PAV|Barley yellow dwarf virus-PAV]] — 90 篇
+- [[Melon-necrotic-spot-virus|Melon necrotic spot virus]] — 87 篇
+- [[Soybean-dwarf-virus|Soybean dwarf virus]] — 77 篇
+- [[Cucumber-necrosis-virus|Cucumber necrosis virus]] — 71 篇
+- [[Panicum-mosaic-virus|Panicum mosaic virus]] — 68 篇
+- [[Carnation-Italian-ringspot-virus|Carnation Italian ringspot virus]] — 56 篇
+- [[Groundnut-rosette-virus|Groundnut rosette virus]] — 50 篇
+- [[Hibiscus-chlorotic-ringspot-virus|Hibiscus chlorotic ringspot virus]] — 35 篇
+- [[Bean-leafroll-virus|Bean leafroll virus]] — 32 篇
+- [[Beet-black-scorch-virus|Beet black scorch virus]] — 31 篇
+- [[Rose-spring-dwarf-associated-virus|Rose spring dwarf-associated virus]] — 28 篇
+- [[Cowpea-mottle-virus|Cowpea mottle virus]] — 25 篇
+- [[Pea-enation-mosaic-virus-2|Pea enation mosaic virus 2]] — 24 篇
+- [[Tobacco-necrosis-virus-D|Tobacco necrosis virus D]] — 23 篇
+- [[Pelargonium-flower-break-virus|Pelargonium flower break virus]] — 22 篇
+- [[Olive-latent-virus-1|Olive latent virus 1]] — 21 篇
+- [[Tobacco-bushy-top-virus|Tobacco bushy top virus]] — 21 篇
+- [[Lisianthus-necrosis-virus|Lisianthus necrosis virus]] — 20 篇
+- [[Olive-mild-mosaic-virus|Olive mild mosaic virus]] — 19 篇
+- [[Yam-spherical-virus|Yam spherical virus]] — 19 篇
+- [[Pelargonium-line-pattern-virus|Pelargonium line pattern virus]] — 18 篇
+- [[Artichoke-mottled-crinkle-virus|Artichoke mottled crinkle virus]] — 17 篇
+- [[Carnation-ringspot-virus|Carnation ringspot virus]] — 16 篇
+- [[Honeysuckle-ringspot-virus|Honeysuckle ringspot virus]] — 16 篇
+- [[Soybean-yellow-mottle-mosaic-virus|Soybean yellow mottle mosaic virus]] — 16 篇
+- [[Lettuce-necrotic-stunt-virus|Lettuce necrotic stunt virus]] — 14 篇
+- [[Saguaro-cactus-virus|Saguaro cactus virus]] — 14 篇
+- [[Nectarine-stem-pitting-associated-virus|Nectarine stem pitting associated virus]] — 13 篇
+- [[Carrot-mottle-virus|Carrot mottle virus]] — 12 篇
+- [[Pothos-latent-virus|Pothos latent virus]] — 12 篇
+- [[Barley-yellow-dwarf-virus-MAV|Barley yellow dwarf virus MAV]] — 11 篇
+- [[Cucumber-leaf-spot-virus|Cucumber leaf spot virus]] — 10 篇
+- [[Furcraea-necrotic-streak-virus|Furcraea necrotic streak virus]] — 10 篇
+- [[Jasmine-mosaic-associated-virus-2|Jasmine mosaic-associated virus 2]] — 10 篇
+- [[Patrinia-mild-mottle-virus|Patrinia mild mottle virus]] — 9 篇
+- [[Maize-white-line-mosaic-virus|Maize white line mosaic virus]] — 8 篇
+- [[Pelargonium-leaf-curl-virus|Pelargonium leaf curl virus]] — 8 篇
+- [[Angelonia-flower-break-virus|Angelonia flower break virus]] — 7 篇
+- [[Barley-yellow-dwarf-virus-PAS|Barley yellow dwarf virus-PAS]] — 7 篇
+- [[Cardamine-chlorotic-fleck-virus|Cardamine chlorotic fleck virus]] — 7 篇
+- [[Cocksfoot-mild-mosaic-virus|Cocksfoot mild mosaic virus]] — 7 篇
+- [[Eggplant-mottled-crinkle-virus|Eggplant mottled crinkle virus]] — 7 篇
+- [[Moroccan-pepper-virus|Moroccan pepper virus]] — 7 篇
+- [[Neckar-River-virus|Neckar River virus]] — 7 篇
+- [[Sweet-clover-necrotic-mosaic-virus|Sweet clover necrotic mosaic virus]] — 7 篇
+- [[Apple-luteovirus-1|Apple luteovirus 1]] — 6 篇
+- [[Calibrachoa-mottle-virus|Calibrachoa mottle virus]] — 6 篇
+- [[Cucumber-Bulgarian-latent-virus|Cucumber Bulgarian latent virus]] — 5 篇
+- [[Grapevine-Algerian-latent-virus|Grapevine Algerian latent virus]] — 5 篇
+- [[Maize-necrotic-streak-virus|Maize necrotic streak virus]] — 5 篇
+- [[Oat-chlorotic-stunt-virus|Oat chlorotic stunt virus]] — 5 篇
+- [[Petunia-asteroid-mosaic-virus|Petunia asteroid mosaic virus]] — 5 篇
+- [[Carrot-mottle-mimic-virus|Carrot mottle mimic virus]] — 4 篇
+- [[Cherry-associated-luteovirus|Cherry-associated luteovirus]] — 4 篇
+- [[Ethiopian-tobacco-bushy-top-virus|Ethiopian tobacco bushy top virus]] — 4 篇
+- [[Japanese-iris-necrotic-ring-virus|Japanese iris necrotic ring virus]] — 4 篇
+- [[Sikte-waterborne-virus|Sikte waterborne virus]] — 4 篇
+- [[Jasmine-virus-H|Jasmine virus H]] — 3 篇
+- [[Opium-poppy-mosaic-virus|Opium poppy mosaic virus]] — 3 篇
+- [[Rosa-rugosa-leaf-distortion-virus|Rosa rugosa leaf distortion virus]] — 3 篇
+- [[Clematis-chlorotic-mottle-virus|Clematis chlorotic mottle virus]] — 2 篇
+- [[Galinsoga-mosaic-virus|Galinsoga mosaic virus]] — 2 篇
+- [[Gammacarmovirus-melonis|Gammacarmovirus melonis]] — 2 篇
+- [[Luteovirus-pashordei|Luteovirus pashordei]] — 2 篇
+- [[Luteovirus-pavhordei|Luteovirus pavhordei]] — 2 篇
+- [[Nootka-lupine-vein-clearing-virus|Nootka lupine vein clearing virus]] — 2 篇
+- [[Pelargonium-chlorotic-ring-pattern-virus|Pelargonium chlorotic ring pattern virus]] — 2 篇
+- [[Pelargonium-necrotic-spot-virus|Pelargonium necrotic spot virus]] — 2 篇
+- [[Thin-paspalum-asymptomatic-virus|Thin paspalum asymptomatic virus]] — 2 篇
+- [[Adonis-mosaic-virus|Adonis mosaic virus]] — 1 篇
+- [[Barley-yellow-dwarf-virus-kerIII|Barley yellow dwarf virus-kerIII]] — 1 篇
+- [[Betacarmovirus-iridis|Betacarmovirus iridis]] — 1 篇
+- [[Elderberry-aureusvirus-1|Elderberry aureusvirus 1]] — 1 篇
+- [[Elderberry-latent-virus|Elderberry latent virus]] — 1 篇
+- [[Gammacarmovirus-glycinis|Gammacarmovirus glycinis]] — 1 篇
+- [[Gompholobium-virus-A|Gompholobium virus A]] — 1 篇
+- [[Havel-River-virus|Havel River virus]] — 1 篇
+- [[Leek-white-stripe-virus|Leek white stripe virus]] — 1 篇
+- [[Luteovirus-glycinis|Luteovirus glycinis]] — 1 篇
+- [[Pea-stem-necrosis-virus|Pea stem necrosis virus]] — 1 篇
+- [[Pear-latent-virus|Pear latent virus]] — 1 篇
+- [[Pelargonium-ringspot-virus|Pelargonium ringspot virus]] — 1 篇
+- [[Potato-necrosis-virus|Potato necrosis virus]] — 1 篇
+- [[Trailing-lespedeza-virus-1|Trailing lespedeza virus 1]] — 1 篇
+- [[red-clover-associated-luteovirus|red clover-associated luteovirus]] — 1 篇
+- [[Alphacarmovirus-pelargonii|Alphacarmovirus pelargonii]] — 0 篇
+- [[Alphanecrovirus-nicotianae|Alphanecrovirus nicotianae]] — 0 篇
+- [[Barley-yellow-dwarf-virus-SGV|Barley yellow dwarf virus SGV]] — 0 篇
+- [[Barley-yellow-dwarf-virus-kerII|Barley yellow dwarf virus-kerII]] — 0 篇
+- [[Betacarmovirus-hibisci|Betacarmovirus hibisci]] — 0 篇
+- [[Ixeridium-yellow-mottle-virus-2|Ixeridium yellow mottle virus 2]] — 0 篇
+- [[Jasmine-mosaic-associated-virus-1|Jasmine mosaic-associated virus 1]] — 0 篇
+- [[Johnsongrass-chlorotic-stripe-mosaic-virus|Johnsongrass chlorotic stripe mosaic virus]] — 0 篇
+- [[Limonium-flower-distortion-virus|Limonium flower distortion virus]] — 0 篇
+- [[Luteovirus-mali|Luteovirus mali]] — 0 篇
+- [[Luteovirus-sociomali|Luteovirus sociomali]] — 0 篇
+- [[Pelarspovirus-lineapelargonii|Pelarspovirus lineapelargonii]] — 0 篇
+- [[Poaceae-Liege-machlomovirus|Poaceae Liege machlomovirus]] — 0 篇
+
+## Virgaviridae（78）
+
+- [[Tobacco-mosaic-virus|Tobacco mosaic virus]] — 7129 篇
+- [[Tobacco-rattle-virus|Tobacco rattle virus]] — 889 篇
+- [[Pepper-mild-mottle-virus|Pepper mild mottle virus]] — 570 篇
+- [[Tomato-mosaic-virus|Tomato mosaic virus]] — 393 篇
+- [[Barley-stripe-mosaic-virus|Barley stripe mosaic virus]] — 392 篇
+- [[Cucumber-green-mottle-mosaic-virus|Cucumber green mottle mosaic virus]] — 249 篇
+- [[Tomato-brown-rugose-fruit-virus|Tomato brown rugose fruit virus]] — 238 篇
+- [[Odontoglossum-ringspot-virus|Odontoglossum ringspot virus]] — 161 篇
+- [[Potato-mop-top-virus|Potato mop-top virus]] — 140 篇
+- [[Soil-borne-wheat-mosaic-virus|Soil-borne wheat mosaic virus]] — 92 篇
+- [[Tobacco-mild-green-mosaic-virus|Tobacco mild green mosaic virus]] — 86 篇
+- [[Pea-early-browning-virus|Pea early-browning virus]] — 56 篇
+- [[Tomato-mottle-mosaic-virus|Tomato mottle mosaic virus]] — 50 篇
+- [[Turnip-vein-clearing-virus|Turnip vein-clearing virus]] — 49 篇
+- [[Peanut-clump-virus|Peanut clump virus]] — 48 篇
+- [[Chinese-wheat-mosaic-virus|Chinese wheat mosaic virus]] — 47 篇
+- [[Beet-soil-borne-virus|Beet soil-borne virus]] — 34 篇
+- [[Ribgrass-mosaic-virus|Ribgrass mosaic virus]] — 32 篇
+- [[Soil-borne-cereal-mosaic-virus|Soil-borne cereal mosaic virus]] — 26 篇
+- [[Indian-peanut-clump-virus|Indian peanut clump virus]] — 23 篇
+- [[Pepper-ringspot-virus|Pepper ringspot virus]] — 23 篇
+- [[Poa-semilatent-virus|Poa semilatent virus]] — 23 篇
+- [[Broad-bean-necrosis-virus|Broad bean necrosis virus]] — 22 篇
+- [[Kyuri-green-mottle-mosaic-virus|Kyuri green mottle mosaic virus]] — 22 篇
+- [[Sunn-hemp-mosaic-virus|Sunn-hemp mosaic virus]] — 22 篇
+- [[Frangipani-mosaic-virus|Frangipani mosaic virus]] — 21 篇
+- [[Cactus-mild-mottle-virus|Cactus mild mottle virus]] — 20 篇
+- [[Streptocarpus-flower-break-virus|Streptocarpus flower break virus]] — 19 篇
+- [[Tobamovirus-fructirugosum|Tobamovirus fructirugosum]] — 18 篇
+- [[Brugmansia-mild-mottle-virus|Brugmansia mild mottle virus]] — 16 篇
+- [[Paprika-mild-mottle-virus|Paprika mild mottle virus]] — 16 篇
+- [[Beet-virus-Q|Beet virus Q]] — 14 篇
+- [[Japanese-soil-borne-wheat-mosaic-virus|Japanese soil-borne wheat mosaic virus]] — 14 篇
+- [[Tobacco-latent-virus|Tobacco latent virus]] — 14 篇
+- [[Youcai-mosaic-virus|Youcai mosaic virus]] — 14 篇
+- [[Clitoria-yellow-mottle-virus|Clitoria yellow mottle virus]] — 13 篇
+- [[Hibiscus-latent-Singapore-virus|Hibiscus latent Singapore virus]] — 13 篇
+- [[Zucchini-green-mottle-mosaic-virus|Zucchini green mottle mosaic virus]] — 13 篇
+- [[Cucumber-fruit-mottle-mosaic-virus|Cucumber fruit mottle mosaic virus]] — 12 篇
+- [[Obuda-pepper-virus|Obuda pepper virus]] — 11 篇
+- [[Rehmannia-mosaic-virus|Rehmannia mosaic virus]] — 11 篇
+- [[Yellow-tailflower-mild-mottle-virus|Yellow tailflower mild mottle virus]] — 11 篇
+- [[Lychnis-ringspot-virus|Lychnis ringspot virus]] — 10 篇
+- [[Hibiscus-latent-Fort-Pierce-virus|Hibiscus latent Fort Pierce virus]] — 9 篇
+- [[Oat-golden-stripe-virus|Oat golden stripe virus]] — 9 篇
+- [[Plumeria-mosaic-virus|Plumeria mosaic virus]] — 9 篇
+- [[Bell-pepper-mottle-virus|Bell pepper mottle virus]] — 6 篇
+- [[Maracuja-mosaic-virus|Maracuja mosaic virus]] — 6 篇
+- [[Tobacco-mosaic-virus-(vulgare)|Tobacco mosaic virus (vulgare)]] — 5 篇
+- [[Tropical-soda-apple-mosaic-virus|Tropical soda apple mosaic virus]] — 5 篇
+- [[Furovirus-chinense|Furovirus chinense]] — 4 篇
+- [[Gentian-ovary-ringspot-virus|Gentian ovary ringspot virus]] — 4 篇
+- [[Cucumber-mottle-virus|Cucumber mottle virus]] — 3 篇
+- [[Rattail-cactus-necrosis-associated-virus|Rattail cactus necrosis-associated virus]] — 3 篇
+- [[Tobamovirus-viridimaculae|Tobamovirus viridimaculae]] — 3 篇
+- [[Drakaea-virus-A|Drakaea virus A]] — 2 篇
+- [[Passion-fruit-mosaic-virus|Passion fruit mosaic virus]] — 2 篇
+- [[Tobamovirus-capsici|Tobamovirus capsici]] — 2 篇
+- [[Wasabi-mottle-virus|Wasabi mottle virus]] — 2 篇
+- [[Chinese-Rape-Mosaic-Virus|Chinese Rape Mosaic Virus]] — 1 篇
+- [[Colombian-potato-soil-borne-virus|Colombian potato soil-borne virus]] — 1 篇
+- [[Sorghum-chlorotic-spot-virus|Sorghum chlorotic spot virus]] — 1 篇
+- [[Tobacco-rattle-virus-SYM|Tobacco rattle virus-SYM]] — 1 篇
+- [[Tobravirus-capsici|Tobravirus capsici]] — 1 篇
+- [[Indian-peanut-clump-virus-D|Indian peanut clump virus D]] — 0 篇
+- [[Indian-peanut-clump-virus-H|Indian peanut clump virus H]] — 0 篇
+- [[Passion-fruit-mosaic-virus-TGP|Passion fruit mosaic virus-TGP]] — 0 篇
+- [[Peanut-clump-virus-B|Peanut clump virus B]] — 0 篇
+- [[Peanut-clump-virus-M|Peanut clump virus M]] — 0 篇
+- [[Peanut-clump-virus-Ni|Peanut clump virus Ni]] — 0 篇
+- [[Peanut-clump-virus-S|Peanut clump virus S]] — 0 篇
+- [[Pomovirus-solani|Pomovirus solani]] — 0 篇
+- [[Tobacco-mosaic-virus-strain-Ohio-V|Tobacco mosaic virus strain Ohio V]] — 0 篇
+- [[Tobamovirus-muricaudae|Tobamovirus muricaudae]] — 0 篇
+- [[Tobamovirus-opuntiae|Tobamovirus opuntiae]] — 0 篇
+- [[Tomato-brown-rugose-fruit-virus-Palestinian-isolate|Tomato brown rugose fruit virus - Palestinian isolate]] — 0 篇
+- [[Tomato-brown-rugose-fruit-virus-israeli|Tomato brown rugose fruit virus-israeli]] — 0 篇
+- [[Tomato-mosaic-virus-(strain-U1)|Tomato mosaic virus (strain U1)]] — 0 篇
+
+## Alphaflexiviridae（76）
+
+- [[Potato-virus-X|Potato virus X]] — 1480 篇
+- [[Pepino-mosaic-virus|Pepino mosaic virus]] — 217 篇
+- [[Bamboo-mosaic-virus|Bamboo mosaic virus]] — 173 篇
+- [[Papaya-mosaic-virus|Papaya mosaic virus]] — 140 篇
+- [[Cymbidium-mosaic-virus|Cymbidium mosaic virus]] — 106 篇
+- [[Foxtail-mosaic-virus|Foxtail mosaic virus]] — 87 篇
+- [[Citrus-yellow-vein-clearing-virus|Citrus yellow vein clearing virus]] — 64 篇
+- [[White-clover-mosaic-virus|White clover mosaic virus]] — 58 篇
+- [[Garlic-virus-A|Garlic virus A]] — 56 篇
+- [[Plantago-asiatica-mosaic-virus|Plantago asiatica mosaic virus]] — 56 篇
+- [[Strawberry-mild-yellow-edge-virus|Strawberry mild yellow edge virus]] — 36 篇
+- [[Clover-yellow-mosaic-virus|Clover yellow mosaic virus]] — 35 篇
+- [[Hydrangea-ringspot-virus|Hydrangea ringspot virus]] — 34 篇
+- [[Narcissus-mosaic-virus|Narcissus mosaic virus]] — 34 篇
+- [[Shallot-virus-X|Shallot virus X]] — 33 篇
+- [[Cassava-common-mosaic-virus|Cassava common mosaic virus]] — 27 篇
+- [[Potato-aucuba-mosaic-virus|Potato aucuba mosaic virus]] — 26 篇
+- [[Indian-citrus-ringspot-virus|Indian citrus ringspot virus]] — 20 篇
+- [[Garlic-virus-C|Garlic virus C]] — 18 篇
+- [[Hosta-virus-X|Hosta virus X]] — 14 篇
+- [[Garlic-virus-D|Garlic virus D]] — 13 篇
+- [[Garlic-virus-X|Garlic virus X]] — 13 篇
+- [[Vanilla-latent-virus|Vanilla latent virus]] — 12 篇
+- [[Garlic-virus-B|Garlic virus B]] — 11 篇
+- [[Cactus-virus-X|Cactus virus X]] — 9 篇
+- [[Lily-virus-X|Lily virus X]] — 9 篇
+- [[Tulip-virus-X|Tulip virus X]] — 9 篇
+- [[Zygocactus-virus-X|Zygocactus virus X]] — 8 篇
+- [[Babaco-mosaic-virus|Babaco mosaic virus]] — 7 篇
+- [[Garlic-virus-E|Garlic virus E]] — 7 篇
+- [[Malva-mosaic-virus|Malva mosaic virus]] — 7 篇
+- [[Senna-severe-yellow-mosaic-virus|Senna severe yellow mosaic virus]] — 7 篇
+- [[Garlic-mite-borne-filamentous-virus|Garlic mite-borne filamentous virus]] — 6 篇
+- [[Lolium-latent-virus|Lolium latent virus]] — 6 篇
+- [[Schlumbergera-virus-X|Schlumbergera virus X]] — 6 篇
+- [[Lagenaria-mild-mosaic-virus|Lagenaria mild mosaic virus]] — 5 篇
+- [[Pitaya-virus-X|Pitaya virus X]] — 5 篇
+- [[Cassava-virus-X|Cassava virus X]] — 4 篇
+- [[Citrus-yellow-mottle-associated-virus|Citrus yellow mottle-associated virus]] — 4 篇
+- [[Senna-mosaic-virus|Senna mosaic virus]] — 4 篇
+- [[Yam-virus-X|Yam virus X]] — 4 篇
+- [[Asparagus-virus-3|Asparagus virus 3]] — 3 篇
+- [[Blackberry-virus-E|Blackberry virus E]] — 3 篇
+- [[Cnidium-virus-X|Cnidium virus X]] — 3 篇
+- [[Nerine-virus-X|Nerine virus X]] — 3 篇
+- [[Plantain-virus-X|Plantain virus X]] — 3 篇
+- [[Potexvirus-citriflavivenae|Potexvirus citriflavivenae]] — 3 篇
+- [[Donkey-orchid-symptomless-virus|Donkey orchid symptomless virus]] — 2 篇
+- [[Mint-virus-X|Mint virus X]] — 2 篇
+- [[Opuntia-virus-X|Opuntia virus X]] — 2 篇
+- [[Potexvirus-pepini|Potexvirus pepini]] — 2 篇
+- [[Vanilla-virus-X|Vanilla virus X]] — 2 篇
+- [[Adenium-obesum-virus-X|Adenium obesum virus X]] — 1 篇
+- [[Cassava-Colombian-symptomless-virus|Cassava Colombian symptomless virus]] — 1 篇
+- [[Chaenostoma-potexvirus|Chaenostoma potexvirus]] — 1 篇
+- [[Euonymus-yellow-mottle-associated-virus|Euonymus yellow mottle associated virus]] — 1 篇
+- [[Garlic-mite-borne-mosaic-virus|Garlic mite-borne mosaic virus]] — 1 篇
+- [[Lettuce-virus-X|Lettuce virus X]] — 1 篇
+- [[Nandina-mosaic-virus|Nandina mosaic virus]] — 1 篇
+- [[Papaya-virus-X|Papaya virus X]] — 1 篇
+- [[Phaius-virus-X|Phaius virus X]] — 1 篇
+- [[Rehmannia-allexivirus|Rehmannia allexivirus]] — 1 篇
+- [[Tamus-red-mosaic-virus|Tamus red mosaic virus]] — 1 篇
+- [[Turtle-grass-virus-X|Turtle grass virus X]] — 1 篇
+- [[Allexivirus-sigmamedicagonis|Allexivirus sigmamedicagonis]] — 0 篇
+- [[Ambrosia-asymptomatic-virus-1-UKM-2007|Ambrosia asymptomatic virus 1 UKM-2007]] — 0 篇
+- [[Arachis-pintoi-virus|Arachis pintoi virus]] — 0 篇
+- [[Euonymus-yellow-vein-virus|Euonymus yellow vein virus]] — 0 篇
+- [[Hibiscus-virus-X|Hibiscus virus X]] — 0 篇
+- [[Potexvirus-alternantherae|Potexvirus alternantherae]] — 0 篇
+- [[Potexvirus-ecsallii|Potexvirus ecsallii]] — 0 篇
+- [[Potexvirus-ecsalstroemeriae|Potexvirus ecsalstroemeriae]] — 0 篇
+- [[Potexvirus-ecscacti|Potexvirus ecscacti]] — 0 篇
+- [[Potexvirus-ecsopuntiae|Potexvirus ecsopuntiae]] — 0 篇
+- [[Potexvirus-ecspitayae|Potexvirus ecspitayae]] — 0 篇
+- [[Potexvirus-nesignambrosiae|Potexvirus nesignambrosiae]] — 0 篇
+
+## Closteroviridae（67）
+
+- [[Citrus-tristeza-virus|Citrus tristeza virus]] — 614 篇
+- [[Tomato-chlorosis-virus|Tomato chlorosis virus]] — 215 篇
+- [[Grapevine-leafroll-associated-virus-3|Grapevine leafroll-associated virus 3]] — 196 篇
+- [[Beet-yellows-virus|Beet yellows virus]] — 168 篇
+- [[Cucurbit-yellow-stunting-disorder-virus|Cucurbit yellow stunting disorder virus]] — 113 篇
+- [[Sweet-potato-chlorotic-stunt-virus|Sweet potato chlorotic stunt virus]] — 109 篇
+- [[Lettuce-infectious-yellows-virus|Lettuce infectious yellows virus]] — 84 篇
+- [[Grapevine-leafroll-associated-virus-1|Grapevine leafroll-associated virus 1]] — 82 篇
+- [[Grapevine-leafroll-associated-virus-2|Grapevine leafroll-associated virus 2]] — 53 篇
+- [[Tomato-infectious-chlorosis-virus|Tomato infectious chlorosis virus]] — 53 篇
+- [[Little-cherry-virus-1|Little cherry virus 1]] — 49 篇
+- [[Beet-yellow-stunt-virus|Beet yellow stunt virus]] — 35 篇
+- [[Little-cherry-virus-2|Little cherry virus 2]] — 35 篇
+- [[Areca-palm-velarivirus-1|Areca palm velarivirus 1]] — 34 篇
+- [[Lettuce-chlorosis-virus|Lettuce chlorosis virus]] — 32 篇
+- [[Plum-bark-necrosis-stem-pitting-associated-virus|Plum bark necrosis stem pitting-associated virus]] — 30 篇
+- [[Blackberry-vein-banding-associated-virus|Blackberry vein banding-associated virus]] — 22 篇
+- [[Grapevine-leafroll-associated-virus-4|Grapevine leafroll-associated virus 4]] — 19 篇
+- [[Blackberry-yellow-vein-associated-virus|Blackberry yellow vein-associated virus]] — 18 篇
+- [[Potato-yellow-vein-virus|Potato yellow vein virus]] — 18 篇
+- [[Strawberry-pallidosis-associated-virus|Strawberry pallidosis-associated virus]] — 15 篇
+- [[Pineapple-mealybug-wilt-associated-virus-1|Pineapple mealybug wilt-associated virus 1]] — 14 篇
+- [[Blueberry-virus-A|Blueberry virus A]] — 12 篇
+- [[Grapevine-leafroll-associated-virus-7|Grapevine leafroll-associated virus 7]] — 12 篇
+- [[Olive-leaf-yellowing-associated-virus|Olive leaf yellowing-associated virus]] — 12 篇
+- [[Pineapple-mealybug-wilt-associated-virus-3|Pineapple mealybug wilt-associated virus 3]] — 11 篇
+- [[Grapevine-leafroll-associated-virus-5|Grapevine leafroll-associated virus 5]] — 10 篇
+- [[Ampelovirus-trivitis|Ampelovirus trivitis]] — 9 篇
+- [[Bean-yellow-disorder-virus|Bean yellow disorder virus]] — 9 篇
+- [[Malus-domestica-virus-A|Malus domestica virus A]] — 9 篇
+- [[Carnation-necrotic-fleck-virus|Carnation necrotic fleck virus]] — 8 篇
+- [[Ampelovirus-univitis|Ampelovirus univitis]] — 7 篇
+- [[Cordyline-virus-1|Cordyline virus 1]] — 7 篇
+- [[Raspberry-leaf-mottle-virus|Raspberry leaf mottle virus]] — 6 篇
+- [[Strawberry-chlorotic-fleck-associated-virus|Strawberry chlorotic fleck-associated virus]] — 6 篇
+- [[Beet-pseudoyellows-virus|Beet pseudoyellows virus]] — 5 篇
+- [[Grapevine-leafroll-associated-virus-13|Grapevine leafroll-associated virus 13]] — 5 篇
+- [[Pineapple-mealybug-wilt-associated-virus-2|Pineapple mealybug wilt-associated virus 2]] — 5 篇
+- [[Yam-asymptomatic-virus-1|Yam asymptomatic virus 1]] — 5 篇
+- [[Mint-virus-1|Mint virus 1]] — 4 篇
+- [[Persimmon-virus-B|Persimmon virus B]] — 4 篇
+- [[Tobacco-virus-1|Tobacco virus 1]] — 4 篇
+- [[Carrot-yellow-leaf-virus|Carrot yellow leaf virus]] — 3 篇
+- [[Mint-vein-banding-associated-virus|Mint vein banding-associated virus]] — 3 篇
+- [[Closterovirus-tristezae|Closterovirus tristezae]] — 2 篇
+- [[Grapevine-leafroll-associated-virus-3m|Grapevine leafroll-associated virus 3m]] — 2 篇
+- [[Grapevine-rootstock-stem-lesion-associated-virus|Grapevine rootstock stem lesion associated virus]] — 2 篇
+- [[Pistachio-ampelovirus-A|Pistachio ampelovirus A]] — 2 篇
+- [[Rose-leaf-rosette-associated-virus|Rose leaf rosette-associated virus]] — 2 篇
+- [[croton-golden-spot-associated-virus-A|croton golden spot associated virus A]] — 2 篇
+- [[Air-potato-virus-1|Air potato virus 1]] — 1 篇
+- [[Arracacha-virus-1|Arracacha virus 1]] — 1 篇
+- [[Blackcurrant-closterovirus-1|Blackcurrant closterovirus 1]] — 1 篇
+- [[Diodia-vein-chlorosis-virus|Diodia vein chlorosis virus]] — 1 篇
+- [[Firespike-leaf-roll-associated-virus|Firespike leaf roll-associated virus]] — 1 篇
+- [[Pyrus-virus-A|Pyrus virus A]] — 1 篇
+- [[Rehmannia-virus-1|Rehmannia virus 1]] — 1 篇
+- [[Tetterwort-vein-chlorosis-virus|Tetterwort vein chlorosis virus]] — 1 篇
+- [[Apricot-stem-pitting-associated-virus|Apricot stem pitting associated virus]] — 0 篇
+- [[Blackcurrant-associated-closterovirus-1|Blackcurrant-associated closterovirus 1]] — 0 篇
+- [[Carrot-closterovirus-1|Carrot closterovirus 1]] — 0 篇
+- [[Cordyline-virus-2|Cordyline virus 2]] — 0 篇
+- [[Cordyline-virus-3|Cordyline virus 3]] — 0 篇
+- [[Cordyline-virus-4|Cordyline virus 4]] — 0 篇
+- [[Crinivirus-abutilonis|Crinivirus abutilonis]] — 0 篇
+- [[Crinivirus-cucurbitae|Crinivirus cucurbitae]] — 0 篇
+- [[Olivavirus-actinidiae|Olivavirus actinidiae]] — 0 篇
+
+## Pospiviroidae（65）
+
+- [[Potato-spindle-tuber-viroid|Potato spindle tuber viroid]] — 551 篇
+- [[Hop-stunt-viroid|Hop stunt viroid]] — 263 篇
+- [[Citrus-exocortis-viroid|Citrus exocortis viroid]] — 206 篇
+- [[Chrysanthemum-stunt-viroid|Chrysanthemum stunt viroid]] — 88 篇
+- [[Grapevine-viroid|Grapevine viroid]] — 50 篇
+- [[Grapevine-yellow-speckle-viroid-1|Grapevine yellow speckle viroid 1]] — 50 篇
+- [[Hop-latent-viroid|Hop latent viroid]] — 46 篇
+- [[Tomato-apical-stunt-viroid|Tomato apical stunt viroid]] — 43 篇
+- [[Citrus-bark-cracking-viroid|Citrus bark cracking viroid]] — 39 篇
+- [[Tomato-chlorotic-dwarf-viroid|Tomato chlorotic dwarf viroid]] — 38 篇
+- [[Citrus-bent-leaf-viroid|Citrus bent leaf viroid]] — 34 篇
+- [[Coconut-cadang-cadang-viroid|Coconut cadang-cadang viroid]] — 33 篇
+- [[Citrus-dwarfing-viroid|Citrus dwarfing viroid]] — 29 篇
+- [[Columnea-latent-viroid|Columnea latent viroid]] — 28 篇
+- [[Australian-grapevine-viroid|Australian grapevine viroid]] — 27 篇
+- [[Grapevine-latent-viroid|Grapevine latent viroid]] — 25 篇
+- [[Tomato-planta-macho-viroid|Tomato planta macho viroid]] — 22 篇
+- [[Grapevine-yellow-speckle-viroid-2|Grapevine yellow speckle viroid 2]] — 19 篇
+- [[Pear-blister-canker-viroid|Pear blister canker viroid]] — 17 篇
+- [[Coleus-blumei-viroid-1|Coleus blumei viroid 1]] — 14 篇
+- [[Coleus-blumei-viroid-5|Coleus blumei viroid 5]] — 12 篇
+- [[Citrus-viroid-V|Citrus viroid V]] — 11 篇
+- [[Pepper-chat-fruit-viroid|Pepper chat fruit viroid]] — 11 篇
+- [[Coleus-blumei-viroid-3|Coleus blumei viroid 3]] — 10 篇
+- [[Coleus-blumei-viroid-6|Coleus blumei viroid 6]] — 9 篇
+- [[Dahlia-latent-viroid|Dahlia latent viroid]] — 8 篇
+- [[Coleus-blumei-viroid-2|Coleus blumei viroid 2]] — 6 篇
+- [[Hop-stunt-viroid-citrus|Hop stunt viroid - citrus]] — 6 篇
+- [[Iresine-viroid-1|Iresine viroid 1]] — 6 篇
+- [[Portulaca-latent-viroid|Portulaca latent viroid]] — 5 篇
+- [[Apple-chlorotic-fruit-spot-viroid|Apple chlorotic fruit spot viroid]] — 4 篇
+- [[Citrus-viroid-VII|Citrus viroid VII]] — 4 篇
+- [[Coconut-tinangaja-viroid|Coconut tinangaja viroid]] — 4 篇
+- [[Dendrobium-viroid|Dendrobium viroid]] — 4 篇
+- [[Japanese-grapevine-viroid|Japanese grapevine viroid]] — 3 篇
+- [[Plum-viroid-I|Plum viroid I]] — 3 篇
+- [[Apscaviroid-fossulamali|Apscaviroid fossulamali]] — 2 篇
+- [[Citrus-viroid-IIIb|Citrus viroid IIIb]] — 2 篇
+- [[Citrus-viroid-VI|Citrus viroid VI]] — 2 篇
+- [[Citrus-viroid-I-LSS|Citrus viroid-I-LSS]] — 2 篇
+- [[Dapple-apple-viroid|Dapple apple viroid]] — 2 篇
+- [[Apple-scar-skin-viroid-C|Apple scar skin viroid-C]] — 1 篇
+- [[Citrus-exocortis-Yucatan-viroid|Citrus exocortis Yucatan viroid]] — 1 篇
+- [[Citrus-viroid-Ia|Citrus viroid Ia]] — 1 篇
+- [[Coleus-blumei-viroid-1-RG|Coleus blumei viroid 1-RG]] — 1 篇
+- [[Coleus-blumei-viroid-3-FR|Coleus blumei viroid 3-FR]] — 1 篇
+- [[Hop-stunt-viroid-cucumber|Hop stunt viroid - cucumber]] — 1 篇
+- [[Persimmon-viroid|Persimmon viroid]] — 1 篇
+- [[lychee-viroid|lychee viroid]] — 1 篇
+- [[Apple-scar-skin-viroid-K|Apple scar skin viroid-K]] — 0 篇
+- [[Apscaviroid-cicatricimali|Apscaviroid cicatricimali]] — 0 篇
+- [[Citrus-exocortis-viroid-(CEV-g)|Citrus exocortis viroid (CEV-g)]] — 0 篇
+- [[Citrus-exocortis-viroid-(CEVdg-M)|Citrus exocortis viroid (CEVdg-M)]] — 0 篇
+- [[Citrus-exocortis-viroid-(CEVdg-S)|Citrus exocortis viroid (CEVdg-S)]] — 0 篇
+- [[Citrus-exocortis-viroid-Sj-1|Citrus exocortis viroid Sj 1]] — 0 篇
+- [[Citrus-exocortis-viroid-Sj-2|Citrus exocortis viroid Sj 2]] — 0 篇
+- [[Citrus-gummy-bark-viroid|Citrus gummy bark viroid]] — 0 篇
+- [[Citrus-viroid-IIIc|Citrus viroid IIIc]] — 0 篇
+- [[Columnea-latent-viroid-B|Columnea latent viroid-B]] — 0 篇
+- [[Dapple-peach-fruit-disease-viroid|Dapple peach fruit disease viroid]] — 0 篇
+- [[Dapple-plum-and-peach-fruit-disease-viroid|Dapple plum and peach fruit disease viroid]] — 0 篇
+- [[Persimmon-viroid-2|Persimmon viroid 2]] — 0 篇
+- [[Pospiviroid-machoplantae|Pospiviroid machoplantae]] — 0 篇
+- [[Tomato-apical-stunt-viroid-Sj1|Tomato apical stunt viroid Sj1]] — 0 篇
+- [[Tomato-apical-stunt-viroid-S|Tomato apical stunt viroid-S]] — 0 篇
+
+## Bromoviridae（59）
+
+- [[Cucumber-mosaic-virus|Cucumber mosaic virus]] — 4355 篇
+- [[Brome-mosaic-virus|Brome mosaic virus]] — 778 篇
+- [[Cowpea-chlorotic-mottle-virus|Cowpea chlorotic mottle virus]] — 482 篇
+- [[Tobacco-streak-virus|Tobacco streak virus]] — 190 篇
+- [[Prunus-necrotic-ringspot-virus|Prunus necrotic ringspot virus]] — 182 篇
+- [[Peanut-stunt-virus|Peanut stunt virus]] — 121 篇
+- [[Tomato-necrotic-spot-virus|Tomato necrotic spot virus]] — 105 篇
+- [[Tomato-aspermy-virus|Tomato aspermy virus]] — 102 篇
+- [[Prune-dwarf-virus|Prune dwarf virus]] — 96 篇
+- [[Cucumovirus-CMV|Cucumovirus CMV]] — 72 篇
+- [[Apple-necrotic-mosaic-virus|Apple necrotic mosaic virus]] — 30 篇
+- [[Parietaria-mottle-virus|Parietaria mottle virus]] — 28 篇
+- [[Broad-bean-mottle-virus|Broad bean mottle virus]] — 27 篇
+- [[Pelargonium-zonate-spot-virus|Pelargonium zonate spot virus]] — 22 篇
+- [[Blackberry-chlorotic-ringspot-virus|Blackberry chlorotic ringspot virus]] — 18 篇
+- [[Citrus-leaf-rugose-virus|Citrus leaf rugose virus]] — 16 篇
+- [[Gayfeather-mild-mottle-virus|Gayfeather mild mottle virus]] — 16 篇
+- [[Asparagus-virus-2|Asparagus virus 2]] — 14 篇
+- [[Melandrium-yellow-fleck-virus|Melandrium yellow fleck virus]] — 14 篇
+- [[Citrus-variegation-virus|Citrus variegation virus]] — 12 篇
+- [[Strawberry-necrotic-shock-virus|Strawberry necrotic shock virus]] — 12 篇
+- [[Alfamovirus-AMV|Alfamovirus AMV]] — 10 篇
+- [[Cassia-yellow-blotch-virus|Cassia yellow blotch virus]] — 10 篇
+- [[Fragaria-chiloensis-latent-virus|Fragaria chiloensis latent virus]] — 9 篇
+- [[Olive-latent-virus-2|Olive latent virus 2]] — 9 篇
+- [[Spinach-latent-virus|Spinach latent virus]] — 8 篇
+- [[Elm-mottle-virus|Elm mottle virus]] — 7 篇
+- [[Spring-beauty-latent-virus|Spring beauty latent virus]] — 7 篇
+- [[water-chestnut-virus-A|water chestnut virus A]] — 7 篇
+- [[Blueberry-shock-virus|Blueberry shock virus]] — 6 篇
+- [[Grapevine-line-pattern-virus|Grapevine line pattern virus]] — 6 篇
+- [[Ilarvirus-ApMV|Ilarvirus ApMV]] — 6 篇
+- [[Tulare-apple-mosaic-virus|Tulare apple mosaic virus]] — 6 篇
+- [[Solanum-nigrum-ilarvirus-1|Solanum nigrum ilarvirus 1]] — 5 篇
+- [[Actinidia-yellowing-ringspot-virus|Actinidia yellowing ringspot virus]] — 4 篇
+- [[Lilac-leaf-chlorosis-virus|Lilac leaf chlorosis virus]] — 4 篇
+- [[Lilac-ring-mottle-virus|Lilac ring mottle virus]] — 4 篇
+- [[Apple-ilarvirus-2|Apple ilarvirus 2]] — 1 篇
+- [[Babaco-ilarvirus-1|Babaco ilarvirus 1]] — 1 篇
+- [[Humulus-japonicus-latent-virus|Humulus japonicus latent virus]] — 1 篇
+- [[Privet-ringspot-virus|Privet ringspot virus]] — 1 篇
+- [[Sambucus-virus-S|Sambucus virus S]] — 1 篇
+- [[Sunflower-necrosis-virus|Sunflower necrosis virus]] — 1 篇
+- [[Tomato-necrotic-streak-virus|Tomato necrotic streak virus]] — 1 篇
+- [[rose-ilarvirus-2|rose ilarvirus 2]] — 1 篇
+- [[Ageratum-latent-virus-1998|Ageratum latent virus 1998]] — 0 篇
+- [[Anulavirus-ALMMV|Anulavirus ALMMV]] — 0 篇
+- [[Cucumber-mosaic-virus-(strain-Mf)|Cucumber mosaic virus (strain Mf)]] — 0 篇
+- [[Cucumber-mosaic-virus-(strain-Pl-1)|Cucumber mosaic virus (strain Pl-1)]] — 0 篇
+- [[Cucumber-mosaic-virus-(strain-Ri-8)|Cucumber mosaic virus (strain Ri-8)]] — 0 篇
+- [[Ilarvirus-AGLV|Ilarvirus AGLV]] — 0 篇
+- [[Ilarvirus-APLPV|Ilarvirus APLPV]] — 0 篇
+- [[Ilarvirus-CarIV1|Ilarvirus CarIV1]] — 0 篇
+- [[Ilarvirus-HdVBV|Ilarvirus HdVBV]] — 0 篇
+- [[Ilarvirus-PrV1|Ilarvirus PrV1]] — 0 篇
+- [[Ilarvirus-RIV1|Ilarvirus RIV1]] — 0 篇
+- [[Ilarvirus-SolV1|Ilarvirus SolV1]] — 0 篇
+- [[Tomato-aspermy-virus-Gladiolus|Tomato aspermy virus-Gladiolus]] — 0 篇
+- [[Tomato-ilarvirus-1|Tomato ilarvirus 1]] — 0 篇
+
+## Tymoviridae（49）
+
+- [[Turnip-yellow-mosaic-virus|Turnip yellow mosaic virus]] — 516 篇
+- [[Grapevine-fleck-virus|Grapevine fleck virus]] — 83 篇
+- [[Maize-rayado-fino-virus|Maize rayado fino virus]] — 54 篇
+- [[Eggplant-mosaic-virus|Eggplant mosaic virus]] — 27 篇
+- [[Physalis-mottle-virus|Physalis mottle virus]] — 27 篇
+- [[Belladonna-mottle-virus|Belladonna mottle virus]] — 21 篇
+- [[Oat-blue-dwarf-virus|Oat blue dwarf virus]] — 19 篇
+- [[Erysimum-latent-virus|Erysimum latent virus]] — 16 篇
+- [[Andean-potato-latent-virus|Andean potato latent virus]] — 15 篇
+- [[Grapevine-Syrah-virus-1|Grapevine Syrah virus 1]] — 14 篇
+- [[Okra-mosaic-virus|Okra mosaic virus]] — 12 篇
+- [[Wild-cucumber-mosaic-virus|Wild cucumber mosaic virus]] — 11 篇
+- [[Citrus-sudden-death-associated-virus|Citrus sudden death-associated virus]] — 10 篇
+- [[Grapevine-asteroid-mosaic-associated-virus|Grapevine asteroid mosaic associated virus]] — 9 篇
+- [[Kennedya-yellow-mosaic-virus|Kennedya yellow mosaic virus]] — 9 篇
+- [[Nectarine-marafivirus-M|Nectarine marafivirus M]] — 8 篇
+- [[Chiltepin-yellow-mosaic-virus|Chiltepin yellow mosaic virus]] — 7 篇
+- [[Nemesia-ring-necrosis-virus|Nemesia ring necrosis virus]] — 7 篇
+- [[Tomato-blistering-mosaic-virus|Tomato blistering mosaic virus]] — 7 篇
+- [[Chayote-mosaic-virus|Chayote mosaic virus]] — 5 篇
+- [[Peach-virus-D|Peach virus D]] — 5 篇
+- [[Marafivirus-asteroides|Marafivirus asteroides]] — 4 篇
+- [[Marafivirus-syrahense|Marafivirus syrahense]] — 4 篇
+- [[Olive-latent-virus-3|Olive latent virus 3]] — 4 篇
+- [[Blackberry-virus-S|Blackberry virus S]] — 3 篇
+- [[Desmodium-yellow-mottle-virus|Desmodium yellow mottle virus]] — 3 篇
+- [[Ononis-yellow-mosaic-virus|Ononis yellow mosaic virus]] — 3 篇
+- [[Passion-fruit-yellow-mosaic-virus|Passion fruit yellow mosaic virus]] — 3 篇
+- [[Scrophularia-mottle-virus|Scrophularia mottle virus]] — 3 篇
+- [[Alfalfa-virus-F|Alfalfa virus F]] — 2 篇
+- [[Andean-potato-mild-mosaic-virus|Andean potato mild mosaic virus]] — 2 篇
+- [[Bermuda-grass-etched-line-virus|Bermuda grass etched-line virus]] — 2 篇
+- [[Clitoria-yellow-vein-virus|Clitoria yellow vein virus]] — 2 篇
+- [[Naranjilla-chlorotic-mosaic-virus|Naranjilla chlorotic mosaic virus]] — 2 篇
+- [[Anagyris-vein-yellowing-virus|Anagyris vein yellowing virus]] — 1 篇
+- [[Dulcamara-mottle-virus|Dulcamara mottle virus]] — 1 篇
+- [[Maculavirus-vitis|Maculavirus vitis]] — 1 篇
+- [[Marafivirus-pruni|Marafivirus pruni]] — 1 篇
+- [[Naranjilla-mild-mosaic-virus|Naranjilla mild mosaic virus]] — 1 篇
+- [[Petunia-vein-banding-virus|Petunia vein banding virus]] — 1 篇
+- [[Plantago-mottle-virus|Plantago mottle virus]] — 1 篇
+- [[Sorghum-almum-marafivirus|Sorghum almum marafivirus]] — 1 篇
+- [[Grapevine-fleck-virus-1|Grapevine fleck virus 1]] — 0 篇
+- [[Grapevine-fleck-virus-2|Grapevine fleck virus 2]] — 0 篇
+- [[Grapevine-fleck-virus-3|Grapevine fleck virus 3]] — 0 篇
+- [[Grapevine-fleck-virus-4|Grapevine fleck virus 4]] — 0 篇
+- [[Grapevine-fleck-virus-5|Grapevine fleck virus 5]] — 0 篇
+- [[Marafivirus-maydis|Marafivirus maydis]] — 0 篇
+- [[tomato-blistering-mosaic-tymovirus|tomato blistering mosaic tymovirus]] — 0 篇
+
+## Tospoviridae（45）
+
+- [[Tomato-spotted-wilt-virus|Tomato spotted wilt virus]] — 1198 篇
+- [[Impatiens-necrotic-spot-virus|Impatiens necrotic spot virus]] — 246 篇
+- [[Iris-yellow-spot-virus|Iris yellow spot virus]] — 149 篇
+- [[Groundnut-bud-necrosis-virus|Groundnut bud necrosis virus]] — 87 篇
+- [[Groundnut-ringspot-virus|Groundnut ringspot virus]] — 77 篇
+- [[Tomato-chlorotic-spot-virus|Tomato chlorotic spot virus]] — 70 篇
+- [[Capsicum-chlorosis-virus|Capsicum chlorosis virus]] — 62 篇
+- [[Melon-yellow-spot-virus|Melon yellow spot virus]] — 44 篇
+- [[Peanut-bud-necrosis-virus|Peanut bud necrosis virus]] — 34 篇
+- [[Orthotospovirus-tomatomaculae|Orthotospovirus tomatomaculae]] — 33 篇
+- [[Tomato-zonate-spot-virus|Tomato zonate spot virus]] — 30 篇
+- [[Watermelon-bud-necrosis-virus|Watermelon bud necrosis virus]] — 30 篇
+- [[Soybean-vein-necrosis-virus|Soybean vein necrosis virus]] — 28 篇
+- [[Chrysanthemum-stem-necrosis-virus|Chrysanthemum stem necrosis virus]] — 25 篇
+- [[Calla-lily-chlorotic-spot-virus|Calla lily chlorotic spot virus]] — 23 篇
+- [[Groundnut-chlorotic-fan-spot-virus|Groundnut chlorotic fan-spot virus]] — 21 篇
+- [[Tomato-yellow-ring-virus|Tomato yellow ring virus]] — 16 篇
+- [[Zucchini-lethal-chlorosis-virus|Zucchini lethal chlorosis virus]] — 16 篇
+- [[Lisianthus-necrotic-ringspot-virus|Lisianthus necrotic ringspot virus]] — 14 篇
+- [[mulberry-vein-banding-associated-virus|mulberry vein banding-associated virus]] — 11 篇
+- [[Bean-necrotic-mosaic-virus|Bean necrotic mosaic virus]] — 8 篇
+- [[Pepper-chlorotic-spot-virus|Pepper chlorotic spot virus]] — 8 篇
+- [[Orthotospovirus-arachinecrosis|Orthotospovirus arachinecrosis]] — 7 篇
+- [[Alstroemeria-necrotic-streak-virus|Alstroemeria necrotic streak virus]] — 6 篇
+- [[Orthotospovirus-citrullonecrosis|Orthotospovirus citrullonecrosis]] — 5 篇
+- [[Orthotospovirus-iridimaculaflavi|Orthotospovirus iridimaculaflavi]] — 5 篇
+- [[Peanut-yellow-spot-virus|Peanut yellow spot virus]] — 5 篇
+- [[melon-severe-mosaic-virus|melon severe mosaic virus]] — 5 篇
+- [[Orthotospovirus-tomatoflavi|Orthotospovirus tomatoflavi]] — 4 篇
+- [[Orthotospovirus-chrysanthinecrocaulis|Orthotospovirus chrysanthinecrocaulis]] — 3 篇
+- [[Orthotospovirus-citrullomaculosi|Orthotospovirus citrullomaculosi]] — 3 篇
+- [[Groundnut-yellow-spot-virus|Groundnut yellow spot virus]] — 2 篇
+- [[Orthotospovirus-arachianuli|Orthotospovirus arachianuli]] — 2 篇
+- [[Orthotospovirus-hippeflavi|Orthotospovirus hippeflavi]] — 2 篇
+- [[Orthotospovirus-impatiensnecromaculae|Orthotospovirus impatiensnecromaculae]] — 2 篇
+- [[Orthotospovirus-polygonianuli|Orthotospovirus polygonianuli]] — 2 篇
+- [[Orthotospovirus-tomatozonae|Orthotospovirus tomatozonae]] — 2 篇
+- [[Alstroemeria-yellow-spot-virus|Alstroemeria yellow spot virus]] — 1 篇
+- [[Fatsia-japonica-ringspot-associated-virus|Fatsia japonica ringspot-associated virus]] — 1 篇
+- [[Orthotospovirus-melotessellati|Orthotospovirus melotessellati]] — 1 篇
+- [[Groundnut-yellow-spot-virus-sweet-pepper|Groundnut yellow spot virus-[sweet pepper]]] — 0 篇
+- [[Hippeastrum-chlorotic-spot-virus|Hippeastrum chlorotic spot virus]] — 0 篇
+- [[Orthotospovirus-capsiciflavi|Orthotospovirus capsiciflavi]] — 0 篇
+- [[Orthotospovirus-tomatanuli|Orthotospovirus tomatanuli]] — 0 篇
+- [[Tomato-necrosis-virus-TD8|Tomato necrosis virus TD8]] — 0 篇
+
+## Fimoviridae（37）
+
+- [[Pear-chlorotic-leaf-spot-associated-virus|Pear chlorotic leaf spot-associated virus]] — 26 篇
+- [[Aspen-mosaic-associated-virus|Aspen mosaic-associated virus]] — 21 篇
+- [[European-mountain-ash-ringspot-associated-virus|European mountain ash ringspot-associated virus]] — 16 篇
+- [[Common-oak-ringspot-associated-virus|Common oak ringspot-associated virus]] — 13 篇
+- [[Emaravirus-rosae|Emaravirus rosae]] — 12 篇
+- [[Maple-mottle-associated-virus|Maple mottle-associated virus]] — 12 篇
+- [[Actinidia-chlorotic-ringspot-associated-virus|Actinidia chlorotic ringspot-associated virus]] — 8 篇
+- [[Emaravirus-idaeobati|Emaravirus idaeobati]] — 8 篇
+- [[Emaravirus-toordali|Emaravirus toordali]] — 8 篇
+- [[Emaravirus-cajani|Emaravirus cajani]] — 7 篇
+- [[Chrysanthemum-mosaic-associated-virus|Chrysanthemum mosaic-associated virus]] — 4 篇
+- [[Emaravirus-perillae|Emaravirus perillae]] — 4 篇
+- [[Japanese-star-anise-ringspot-associated-virus|Japanese star anise ringspot-associated virus]] — 4 篇
+- [[Jujube-yellow-mottle-associated-virus|Jujube yellow mottle-associated virus]] — 4 篇
+- [[Palo-verde-broom-virus|Palo verde broom virus]] — 4 篇
+- [[blackberry-leaf-mottle-associated-virus|blackberry leaf mottle-associated virus]] — 4 篇
+- [[Emaravirus-cordylinae|Emaravirus cordylinae]] — 3 篇
+- [[Emaravirus-kiwii|Emaravirus kiwii]] — 3 篇
+- [[Emaravirus-parkinsoniae|Emaravirus parkinsoniae]] — 3 篇
+- [[Emaravirus-tritici|Emaravirus tritici]] — 3 篇
+- [[Perilla-mosaic-virus|Perilla mosaic virus]] — 3 篇
+- [[Arceuthobium-sichuanense-associated-virus-1|Arceuthobium sichuanense-associated virus 1]] — 2 篇
+- [[Ash-shoestring-associated-virus|Ash shoestring-associated virus]] — 2 篇
+- [[Emaravirus-fici|Emaravirus fici]] — 2 篇
+- [[Emaravirus-rubi|Emaravirus rubi]] — 2 篇
+- [[Emaravirus-cercidis|Emaravirus cercidis]] — 1 篇
+- [[Emaravirus-clematis|Emaravirus clematis]] — 1 篇
+- [[Karaka-Okahu-purepure-emaravirus|Karaka Okahu purepure emaravirus]] — 1 篇
+- [[Pueraria-lobata-associated-emaravirus|Pueraria lobata-associated emaravirus]] — 1 篇
+- [[Vitis-emaravirus|Vitis emaravirus]] — 1 篇
+- [[Actinidia-virus-2|Actinidia virus 2]] — 0 篇
+- [[Artemisia-fimovirus-1|Artemisia fimovirus 1]] — 0 篇
+- [[Emaravirus-ailanthi|Emaravirus ailanthi]] — 0 篇
+- [[Emaravirus-camelliae|Emaravirus camelliae]] — 0 篇
+- [[Emaravirus-verbanni|Emaravirus verbanni]] — 0 篇
+- [[Lilac-chlorotic-ringspot-associated-virus|Lilac chlorotic ringspot-associated virus]] — 0 篇
+- [[pistacia-virus-B|pistacia virus B]] — 0 篇
+
+## Phenuiviridae（29）
+
+- [[Citrus-virus-A|Citrus virus A]] — 36 篇
+- [[Watermelon-crinkle-leaf-associated-virus-1|Watermelon crinkle leaf-associated virus 1]] — 24 篇
+- [[Citrus-concave-gum-associated-virus|Citrus concave gum-associated virus]] — 19 篇
+- [[Yunnan-Paris-negative-stranded-virus|Yunnan Paris negative-stranded virus]] — 18 篇
+- [[Watermelon-crinkle-leaf-associated-virus-2|Watermelon crinkle leaf-associated virus 2]] — 17 篇
+- [[Apple-rubbery-wood-virus-1|Apple rubbery wood virus 1]] — 10 篇
+- [[Grapevine-Garan-dmak-virus|Grapevine Garan dmak virus]] — 10 篇
+- [[Apple-rubbery-wood-virus-2|Apple rubbery wood virus 2]] — 8 篇
+- [[Ramu-stunt-virus|Ramu stunt virus]] — 4 篇
+- [[Coguvirus-citrulli|Coguvirus citrulli]] — 3 篇
+- [[Coguvirus-henanense|Coguvirus henanense]] — 3 篇
+- [[European-wheat-striate-mosaic-virus|European wheat striate mosaic virus]] — 3 篇
+- [[Grapevine-Muscat-rose-virus|Grapevine Muscat rose virus]] — 2 篇
+- [[Melon-chlorotic-spot-virus|Melon chlorotic spot virus]] — 2 篇
+- [[Tenuivirus-oryzaclavatae|Tenuivirus oryzaclavatae]] — 2 篇
+- [[Brassica-campestris-chinensis-coguvirus-1|Brassica campestris chinensis coguvirus 1]] — 1 篇
+- [[Coguvirus-citri|Coguvirus citri]] — 1 篇
+- [[Coguvirus-eburi|Coguvirus eburi]] — 1 篇
+- [[Edgeworthia-chrysantha-mosaic-associated-virus|Edgeworthia chrysantha mosaic-associated virus]] — 1 篇
+- [[Festuca-stripe-associated-virus|Festuca stripe-associated virus]] — 1 篇
+- [[Wheat-white-spike-virus|Wheat white spike virus]] — 1 篇
+- [[wheat-yellows-virus|wheat yellows virus]] — 1 篇
+- [[Grapevine-associated-cogu-like-virus-4|Grapevine associated cogu-like virus 4]] — 0 篇
+- [[Rubodvirus-mali|Rubodvirus mali]] — 0 篇
+- [[Tenuivirus-oryzabrevis|Tenuivirus oryzabrevis]] — 0 篇
+- [[Tenuivirus-oryzalbae|Tenuivirus oryzalbae]] — 0 篇
+- [[Tenuivirus-persotritici|Tenuivirus persotritici]] — 0 篇
+- [[Tenuivirus-urochloae|Tenuivirus urochloae]] — 0 篇
+- [[Tenuivirus-zeae|Tenuivirus zeae]] — 0 篇
+
+## Kitaviridae（21）
+
+- [[Citrus-leprosis-virus-C|Citrus leprosis virus C]] — 43 篇
+- [[Tea-plant-necrotic-ring-blotch-virus|Tea plant necrotic ring blotch virus]] — 19 篇
+- [[Cilevirus-leprosis|Cilevirus leprosis]] — 11 篇
+- [[Citrus-leprosis-virus-C2|Citrus leprosis virus C2]] — 11 篇
+- [[Blueberry-necrotic-ring-blotch-virus|Blueberry necrotic ring blotch virus]] — 9 篇
+- [[Hibiscus-green-spot-virus-2|Hibiscus green spot virus 2]] — 8 篇
+- [[Blunervirus-vaccinii|Blunervirus vaccinii]] — 6 篇
+- [[Passion-fruit-green-spot-virus|Passion fruit green spot virus]] — 5 篇
+- [[Tomato-fruit-blotch-virus|Tomato fruit blotch virus]] — 5 篇
+- [[Citrus-leprosis-virus-cytoplasmic-type-2|Citrus leprosis virus cytoplasmic type 2]] — 3 篇
+- [[Hibiscus-infecting-cilevirus|Hibiscus-infecting cilevirus]] — 3 篇
+- [[Hibiscus-yellow-blotch-virus|Hibiscus yellow blotch virus]] — 2 篇
+- [[Cilevirus-colombiaense|Cilevirus colombiaense]] — 1 篇
+- [[Higrevirus-waimanalo|Higrevirus waimanalo]] — 1 篇
+- [[Ligustrum-chlorotic-spot-virus|Ligustrum chlorotic spot virus]] — 1 篇
+- [[Ligustrum-leprosis-virus|Ligustrum leprosis virus]] — 1 篇
+- [[Phellodendron-associated-higre-like-virus|Phellodendron-associated higre-like virus]] — 1 篇
+- [[Pistachio-virus-X|Pistachio virus X]] — 1 篇
+- [[Solanum-violifolium-ringspot-virus|Solanum violifolium ringspot virus]] — 1 篇
+- [[Cilevirus-passiflorae|Cilevirus passiflorae]] — 0 篇
+- [[Pistachio-virus-Y|Pistachio virus Y]] — 0 篇
+
+## Endornaviridae（18）
+
+- [[Hot-pepper-alphaendornavirus|Hot pepper alphaendornavirus]] — 16 篇
+- [[Phaseolus-vulgaris-endornavirus|Phaseolus vulgaris endornavirus]] — 16 篇
+- [[Helianthus-annuus-alphaendornavirus|Helianthus annuus alphaendornavirus]] — 11 篇
+- [[Bell-pepper-alphaendornavirus|Bell pepper alphaendornavirus]] — 5 篇
+- [[Cucumis-melo-alphaendornavirus|Cucumis melo alphaendornavirus]] — 5 篇
+- [[Phaseolus-vulgaris-alphaendornavirus-1|Phaseolus vulgaris alphaendornavirus 1]] — 5 篇
+- [[Persea-americana-alphaendornavirus-1|Persea americana alphaendornavirus 1]] — 4 篇
+- [[Oryza-sativa-alphaendornavirus|Oryza sativa alphaendornavirus]] — 3 篇
+- [[Phaseolus-vulgaris-endornavirus-3|Phaseolus vulgaris endornavirus 3]] — 3 篇
+- [[Phaseolus-vulgaris-alphaendornavirus-2|Phaseolus vulgaris alphaendornavirus 2]] — 2 篇
+- [[Lagenaria-siceraria-endornavirus-California|Lagenaria siceraria endornavirus-California]] — 1 篇
+- [[Vicia-faba-alphaendornavirus|Vicia faba alphaendornavirus]] — 1 篇
+- [[Yerba-mate-endornavirus|Yerba mate endornavirus]] — 1 篇
+- [[Basella-alba-alphaendornavirus-1|Basella alba alphaendornavirus 1]] — 0 篇
+- [[Grapevine-endophyte-alphaendornavirus|Grapevine endophyte alphaendornavirus]] — 0 篇
+- [[Hordeum-vulgare-alphaendornavirus|Hordeum vulgare alphaendornavirus]] — 0 篇
+- [[Oryza-rufipogon-endornavirus|Oryza rufipogon endornavirus]] — 0 篇
+- [[Winged-bean-alphaendornavirus-1|Winged bean alphaendornavirus 1]] — 0 篇
+
+## Aspiviridae（16）
+
+- [[Citrus-psorosis-virus|Citrus psorosis virus]] — 61 篇
+- [[Blueberry-mosaic-associated-virus|Blueberry mosaic associated virus]] — 13 篇
+- [[Ophiovirus-citri|Ophiovirus citri]] — 5 篇
+- [[Arctotis-ophiovirus|Arctotis ophiovirus]] — 2 篇
+- [[Caladenia-ophiovirus|Caladenia ophiovirus]] — 2 篇
+- [[Ophiovirus-vaccinii|Ophiovirus vaccinii]] — 2 篇
+- [[Cyrtomium-ophiovirus|Cyrtomium ophiovirus]] — 1 篇
+- [[Osteospermum-ophiovirus|Osteospermum ophiovirus]] — 1 篇
+- [[Allium-ophiovirus|Allium ophiovirus]] — 0 篇
+- [[Chrysanthemum-ophiovirus-indi|Chrysanthemum ophiovirus_indi]] — 0 篇
+- [[Datura-ophiovirus|Datura ophiovirus]] — 0 篇
+- [[Erythranthe-ophiovirus|Erythranthe ophiovirus]] — 0 篇
+- [[Gentiana-ophiovirus|Gentiana ophiovirus]] — 0 篇
+- [[Lepidozia-ophiovirus-tri|Lepidozia ophiovirus_tri]] — 0 篇
+- [[Viola-ophiovirus|Viola ophiovirus]] — 0 篇
+- [[Xerochrysum-ophiovirus-brac|Xerochrysum ophiovirus_brac]] — 0 篇
+
+## Partitiviridae（16）
+
+- [[Pepper-cryptic-virus-2|Pepper cryptic virus 2]] — 11 篇
+- [[Vicia-cryptic-virus|Vicia cryptic virus]] — 10 篇
+- [[White-clover-cryptic-virus-1|White clover cryptic virus 1]] — 9 篇
+- [[Beet-cryptic-virus-3|Beet cryptic virus 3]] — 8 篇
+- [[Pepper-cryptic-virus-1|Pepper cryptic virus 1]] — 8 篇
+- [[Fig-cryptic-virus|Fig cryptic virus]] — 7 篇
+- [[Beet-cryptic-virus-2|Beet cryptic virus 2]] — 4 篇
+- [[Cannabis-cryptic-virus|Cannabis cryptic virus]] — 3 篇
+- [[Beet-cryptic-virus-1|Beet cryptic virus 1]] — 2 篇
+- [[Carrot-cryptic-virus|Carrot cryptic virus]] — 2 篇
+- [[White-clover-cryptic-virus-2|White clover cryptic virus 2]] — 2 篇
+- [[Crimson-clover-cryptic-virus-2|Crimson clover cryptic virus 2]] — 1 篇
+- [[Dill-cryptic-virus-2|Dill cryptic virus 2]] — 1 篇
+- [[Hop-trefoil-cryptic-virus-2|Hop trefoil cryptic virus 2]] — 1 篇
+- [[Red-clover-cryptic-virus-2|Red clover cryptic virus 2]] — 1 篇
+- [[Primula-malacoides-virus-China-Mar2007|Primula malacoides virus China/Mar2007]] — 0 篇
+
+## Nanoviridae（14）
+
+- [[Banana-bunchy-top-virus|Banana bunchy top virus]] — 229 篇
+- [[Faba-bean-necrotic-yellows-virus|Faba bean necrotic yellows virus]] — 51 篇
+- [[Subterranean-clover-stunt-virus|Subterranean clover stunt virus]] — 41 篇
+- [[Milk-vetch-dwarf-virus|Milk vetch dwarf virus]] — 31 篇
+- [[Faba-bean-necrotic-stunt-virus|Faba bean necrotic stunt virus]] — 25 篇
+- [[Faba-bean-yellow-leaf-virus|Faba bean yellow leaf virus]] — 9 篇
+- [[abaca-bunchy-top-virus|abaca bunchy top virus]] — 8 篇
+- [[Cardamom-bushy-dwarf-virus|Cardamom bushy dwarf virus]] — 6 篇
+- [[Pea-necrotic-yellow-dwarf-virus|Pea necrotic yellow dwarf virus]] — 6 篇
+- [[Black-medic-leaf-roll-virus|Black medic leaf roll virus]] — 2 篇
+- [[Parsley-severe-stunt-associated-virus|Parsley severe stunt associated virus]] — 2 篇
+- [[Pea-yellow-stunt-virus|Pea yellow stunt virus]] — 1 篇
+- [[Cow-vetch-latent-virus|Cow vetch latent virus]] — 0 篇
+- [[Sophora-yellow-stunt-virus|Sophora yellow stunt virus]] — 0 篇
+
+## Amalgaviridae（9）
+
+- [[Southern-tomato-virus|Southern tomato virus]] — 32 篇
+- [[Blueberry-latent-virus|Blueberry latent virus]] — 9 篇
+- [[Allium-cepa-amalgavirus-1|Allium cepa amalgavirus 1]] — 3 篇
+- [[Rhododendron-virus-A|Rhododendron virus A]] — 2 篇
+- [[Vicia-cryptic-virus-M|Vicia cryptic virus M]] — 2 篇
+- [[Zostera-marina-amalgavirus-1|Zostera marina amalgavirus 1]] — 2 篇
+- [[Allium-cepa-amalgavirus-2|Allium cepa amalgavirus 2]] — 1 篇
+- [[Spinach-amalgavirus-1|Spinach amalgavirus 1]] — 1 篇
+- [[Zostera-marina-amalgavirus-2|Zostera marina amalgavirus 2]] — 1 篇
+
+## Spinareoviridae（8）
+
+- [[Rice-black-streaked-dwarf-virus|Rice black streaked dwarf virus]] — 372 篇
+- [[Southern-rice-black-streaked-dwarf-virus|Southern rice black-streaked dwarf virus]] — 164 篇
+- [[Rice-ragged-stunt-virus|Rice ragged stunt virus]] — 85 篇
+- [[Maize-rough-dwarf-virus|Maize rough dwarf virus]] — 65 篇
+- [[Mal-de-Rio-Cuarto-virus|Mal de Rio Cuarto virus]] — 41 篇
+- [[Fiji-disease-virus|Fiji disease virus]] — 32 篇
+- [[Oat-sterile-dwarf-virus|Oat sterile dwarf virus]] — 22 篇
+- [[Rice-black-streaked-dwarf-virus-2|Rice black-streaked dwarf virus 2]] — 2 篇
+
+## Geplanaviridae（7）
+
+- [[Bromus-associated-circular-DNA-virus-1|Bromus-associated circular DNA virus 1]] — 0 篇
+- [[Bromus-associated-circular-DNA-virus-4|Bromus-associated circular DNA virus 4]] — 0 篇
+- [[Episkevirus-kirilis|Episkevirus kirilis]] — 0 篇
+- [[Lumovirus-arcechis|Lumovirus arcechis]] — 0 篇
+- [[Riddikuvirus-forpesis|Riddikuvirus forpesis]] — 0 篇
+- [[Stupevirus-kummerois|Stupevirus kummerois]] — 0 篇
+- [[Trifolium-associated-circular-DNA-virus-1|Trifolium-associated circular DNA virus 1]] — 0 篇
+
+## Avsunviroidae（6）
+
+- [[Peach-latent-mosaic-viroid|Peach latent mosaic viroid]] — 115 篇
+- [[Avocado-sunblotch-viroid|Avocado sunblotch viroid]] — 83 篇
+- [[Chrysanthemum-chlorotic-mottle-viroid|Chrysanthemum chlorotic mottle viroid]] — 36 篇
+- [[Eggplant-latent-viroid|Eggplant latent viroid]] — 24 篇
+- [[Apple-hammerhead-viroid-like-circular-RNA|Apple hammerhead viroid-like circular RNA]] — 2 篇
+- [[Pelamoviroid-malleusmali|Pelamoviroid malleusmali]] — 0 篇
+
+## Benyviridae（6）
+
+- [[Beet-necrotic-yellow-vein-virus|Beet necrotic yellow vein virus]] — 350 篇
+- [[Beet-necrotic-yellow-vein-virus-A|Beet necrotic yellow vein virus A]] — 350 篇
+- [[Beet-soil-borne-mosaic-virus|Beet soil-borne mosaic virus]] — 12 篇
+- [[Rice-stripe-necrosis-virus|Rice stripe necrosis virus]] — 7 篇
+- [[Burdock-mottle-virus|Burdock mottle virus]] — 3 篇
+- [[Beet-necrotic-yellow-vein-virus-B|Beet necrotic yellow vein virus B]] — 0 篇
+
+## Orthototiviridae（5）
+
+- [[Panax-notoginseng-virus-A|Panax notoginseng virus A]] — 13 篇
+- [[Maize-associated-totivirus|Maize associated totivirus]] — 5 篇
+- [[Tea-oil-camellia-associated-totivirus-1|Tea-oil camellia-associated totivirus 1]] — 2 篇
+- [[Panax-notoginseng-virus-B|Panax notoginseng virus B]] — 1 篇
+- [[Maize-associated-totivirus-1|Maize-associated totivirus 1]] — 0 篇
+
+## Tonesaviridae（5）
+
+- [[Satellite-tobacco-necrosis-virus-C|Satellite tobacco necrosis virus C]] — 5 篇
+- [[Tobacco-albetovirus-3|Tobacco albetovirus 3]] — 2 篇
+- [[Satellite-maize-white-line-mosaic-virus|Satellite maize white line mosaic virus]] — 1 篇
+- [[Satellite-tobacco-necrosis-virus-2|Satellite tobacco necrosis virus 2]] — 1 篇
+- [[Tobacco-albetovirus-1|Tobacco albetovirus 1]] — 1 篇
+
+## Mayoviridae（4）
+
+- [[Raspberry-bushy-dwarf-virus|Raspberry bushy dwarf virus]] — 76 篇
+- [[Privet-leaf-blotch-associated-virus|Privet leaf blotch-associated virus]] — 2 篇
+- [[Japanese-holly-fern-mottle-virus|Japanese holly fern mottle virus]] — 1 篇
+- [[Maize-associated-pteridovirus|Maize-associated pteridovirus]] — 1 篇
+
+## Ourmiaviridae（4）
+
+- [[Ourmia-melon-virus|Ourmia melon virus]] — 10 篇
+- [[Epirus-cherry-virus|Epirus cherry virus]] — 3 篇
+- [[Cassava-virus-C|Cassava virus C]] — 2 篇
+- [[Ourmiavirus-cucurbitae|Ourmiavirus cucurbitae]] — 1 篇
+
+## Amesuviridae（2）
+
+- [[Temperate-fruit-decay-associated-virus|Temperate fruit decay-associated virus]] — 4 篇
+- [[Yerba-mate-associated-circular-DNA-virus-1|Yerba mate-associated circular DNA virus 1]] — 0 篇
+
+## Fusagraviridae（2）
+
+- [[Fusagravirus-kyu|Fusagravirus kyu]] — 1 篇
+- [[Fusagravirus-roku|Fusagravirus roku]] — 1 篇
+
+## Konkoviridae（2）
+
+- [[Tulip-streak-virus|Tulip streak virus]] — 5 篇
+- [[Lactuca-Big-Vein-associated-Phlebovirus|Lactuca Big Vein associated Phlebovirus]] — 1 篇
+
+## Pamosaviridae（2）
+
+- [[Panicum-mosaic-satellite-virus|Panicum mosaic satellite virus]] — 0 篇
+- [[Panicum-mosaic-virus-satellite-RNA-satC|Panicum mosaic virus satellite RNA satC]] — 0 篇
+
+## Sedoreoviridae（2）
+
+- [[Rice-dwarf-virus|Rice dwarf virus]] — 183 篇
+- [[Rice-gall-dwarf-virus|Rice gall dwarf virus]] — 59 篇
+
+## Botourmiaviridae（1）
+
+- [[Apple-ourmia-like-virus-2|Apple ourmia-like virus 2]] — 0 篇
+
+## Mahapunaviridae（1）
+
+- [[Janusivirus-portis|Janusivirus portis]] — 0 篇
+
+## Metaxyviridae（1）
+
+- [[Coconut-foliar-decay-virus|Coconut foliar decay virus]] — 27 篇
+
+## Tomosaviridae（1）
+
+- [[Satellite-tobacco-mosaic-virus|Satellite tobacco mosaic virus]] — 86 篇
+
+## hosts
+
+（待建）
+
+## concepts
+
+（待建）
+
+## sources
+
+（待建）

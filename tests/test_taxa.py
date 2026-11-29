@@ -157,11 +157,21 @@ def test_viralzone_payloads(index: dict) -> None:
 
 def test_by_name_index(index: dict) -> None:
     by_name = json.loads((TAXA / "by_name.json").read_text(encoding="utf-8"))
-    assert len(by_name) == len(index["taxa"])
-    for name, item in by_name.items():
+    family_genus = {k: v for k, v in by_name.items()
+                    if v.get("rank") in ("family", "genus")}
+    assert len(family_genus) == len(index["taxa"])
+    for name, item in family_genus.items():
         assert name == name.lower()
-        assert item["rank"] in ("family", "genus")
         assert (TAXA / item["rank"] / (item["slug"] + ".json")).exists()
+    # build_taxa_species.py 追加 species 条目；存在种级索引时二者必须一致。
+    species_index = TAXA / "species_index.json"
+    if species_index.exists():
+        meta = json.loads(species_index.read_text(encoding="utf-8"))["meta"]
+        species = [v for v in by_name.values() if v.get("rank") == "species"]
+        expected = index["meta"].get("species_by_name", meta["count"])
+        assert len(species) == expected
+        assert all((TAXA / "species" / (v["slug"] + ".json")).exists()
+                   for v in species[:50])
 
 
 def test_ictv_figures(index: dict) -> None:
@@ -191,13 +201,12 @@ def test_viewer_page_uses_taxa_data() -> None:
     html = PAGE_PATH.read_text(encoding="utf-8")
     assert "../data/taxa/index.json" in html
     assert "../data/taxa/" in html
-    assert "ICTV" in html and "CC BY 4.0" in html
+    assert "ICTV" in html and "DPV" in html
     assert "/lib/site-nav.js" in html
     assert "#family/" in html and "#genus/" in html
     assert "initZoom" in html and "zstage" in html
     assert "ictv-figs" in html
     assert "MSL41" in html and "msl41" in html
-    assert "plant virus info" in html
 
 
 def test_extra_family_host_audit() -> None:

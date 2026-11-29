@@ -1,13 +1,24 @@
 # 20. Coverage Audit — 全库覆盖审计与补充分层
 
-> 对 5,177 个植物病毒物种逐项检查：序列、完整基因组、地理、宿主、介体、引物、结构、照片、症状、DPV、文献、miRNA 基因组。
+> 对 5,098 个植物病毒物种逐项检查：序列、完整基因组、地理、宿主、介体、引物、结构、照片、症状、DPV、文献、miRNA 基因组。
 > 本模块只读现有数据，生成审计矩阵和候选断言，不直接改主库。
 
 ## 1. 快速运行
 
 ```bash
+# 一键重建（审计 → 应用人工修正 → 生成前端数据）
+bash scripts/rebuild_coverage.sh
+
+# 分步执行（调试用）
 # 全库审计（约 1–2 分钟）
 python 20.coverage_audit/audit_coverage.py
+
+# 应用人工修正层（data/overrides.json；空文件时零改动）
+# 必须在审计之后、生成前端数据之前跑，否则修正不会进入页面
+python scripts/apply_overrides.py --apply
+
+# 生成 /coverage/ 与 /evidence/ 前端数据
+python scripts/build_insight_pages.py
 
 # 从现有数据抽取候选断言（约 1–2 分钟）
 python 20.coverage_audit/supplement/build_assertions.py
@@ -17,7 +28,7 @@ python 20.coverage_audit/supplement/build_assertions.py
 
 | 文件 | 内容 |
 |---|---|
-| `coverage_matrix.tsv` | 5,177 行 × 约 50 列，每个物种的覆盖明细 |
+| `coverage_matrix.tsv` | 5,098 行 × 87 列，每个物种的覆盖明细（含 12 列缺失语义 v3） |
 | `coverage_summary.json` | 全库聚合、缺口分布、来源映射率 |
 | `gap_priority.tsv` | 按优先级排序的 Top 300 缺口物种 |
 | `unmatched_sources.tsv` | 未能映射到物种的来源名称（用于改进别名） |
@@ -28,6 +39,46 @@ python 20.coverage_audit/supplement/build_assertions.py
 | `assertions/assertions_resistance.tsv` | 抗性基因候选 |
 | `assertions/assertions_management.tsv` | 防控措施候选 |
 | `assertions/assertion_summary.json` | 候选断言统计 |
+
+## 1.1 前端页面数据（/coverage/ 与 /evidence/）
+
+```bash
+python scripts/build_insight_pages.py
+```
+
+从上面的审计输出生成前端数据，不修改主库：
+
+| 输出 | 内容 |
+|---|---|
+| `docs/data/coverage_matrix.json` | 5,098 条目 × 10 维度的精简矩阵（含 `dims_present`、`priority_score`、候选证据计数） |
+| `docs/data/coverage_summary.json` | 聚合缺口、维度定义、快照时间 |
+| `docs/data/evidence.json` | 统一后的候选证据记录（保留 quote、source_url、自动检查、review flags） |
+| `docs/data/evidence_summary.json` | 状态/维度/置信度计数 |
+
+对应页面：`/coverage/`（覆盖矩阵）、`/evidence/`（证据 Beta）、`/methods.html`（口径与局限）。
+证据页是 **beta**：记录由 LLM 抽取 + 规则检查，不等于独立验证；`needs_review` / `excluded`
+记录保留在审计链路中，不静默丢弃。
+
+## 1.2 人工修正层（data/overrides.json）
+
+审计是自动判定，允许人工复核后覆盖。修正存 `data/overrides.json`，按 ICTV 种名（或可解析别名）作键，
+每条记录 `value / confidence / absence_kind / was / why / by / at`；`was` 保存修正前矩阵值，
+便于上游数据变化时发现 stale。
+
+```bash
+# 只校验 + 统计，不写文件（默认）
+python scripts/apply_overrides.py --dry-run
+
+# 写回矩阵；先自动备份 coverage_matrix.tsv.bak_overrides_<时间戳>
+python scripts/apply_overrides.py --apply
+
+# 月更后检查：分类改名导致键失联、上游已修复导致 stale
+python scripts/check_orphans.py --strict
+```
+
+- 只有植物病毒种能作键；非植物/无法解析的名字直接报错。
+- `monthly_update.sh` 末尾已有 Phase 4.6 孤儿检查；`apply` 由本模块的重建流程调用。
+- 修正不会改主库和原始来源，只改审计矩阵的行尾 `override_*` 列。
 
 ## 2. 数据源
 

@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "generated_at": "2026-10-28T08:35:48Z",
+    "dataset": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\22.agent_benchmark\\dataset.jsonl",
+    "dataset_sha256": "7fcb5ba3b757a951a944125880dce97dc369594bf85eae3a8b2d0f3e1b7c7e9e",
+    "base": "http://39.106.101.94",
+    "mode": "agent",
+    "agent_types": [],
+    "limit": 1,
+    "timeout": 180.0,
+    "sleep": 0.2,
+    "top_k": 5,
+    "n_cases": 1,
+    "n_errors": 0,
+    "route_counts": {
+      "species_lookup": 1
+    },
+    "difficulty_counts": {
+      "easy": {
+        "n": 1,
+        "accuracy": 0.0
+      }
+    }
+  },
+  "dataset_counts": {
+    "taxonomy": 40,
+    "host_vector": 30,
+    "structures": 20,
+    "onekp_association": 25,
+    "multi_hop": 20,
+    "unanswerable": 20
+  },
+  "selected_counts": {
+    "taxonomy": 1
+  },
+  "aggregates": {
+    "by_type": [
+      {
+        "task_type": "taxonomy",
+        "n": 1,
+        "accuracy": 0.0,
+        "avg_citations": 0.0,
+        "citation_rate": 0.0,
+        "citation_faithful_rate": 0.0,
+        "avg_steps": 4.0,
+        "avg_tool_calls": 1.0,
+        "efficiency": 0.0,
+        "p50_latency_ms": 465.5,
+        "p95_latency_ms": 465.5,
+        "refusal_accuracy": null,
+        "avg_host_vector_containment": null,
+        "n_errors": 0
+      }
+    ],
+    "overall": {
+      "n": 1,
+      "accuracy": 0.0,
+      "avg_citations": 0.0,
+      "citation_rate": 0.0,
+      "citation_faithful_rate": 0.0,
+      "avg_steps": 4.0,
+      "avg_tool_calls": 1.0,
+      "efficiency": 0.0,
+      "p50_latency_ms": 465.5,
+      "p95_latency_ms": 465.5,
+      "refusal_accuracy": null,
+      "avg_host_vector_containment": null,
+      "n_errors": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "tax-001",
+      "task_type": "taxonomy",
+      "difficulty": "easy",
+      "question": "Which family does Asparagus virus 2 belong to?",
+      "gold_answer": "Bromoviridae",
+      "acceptable_answers": [
+        "Bromoviridae"
+      ],
+      "required_entities": [
+        "Asparagus virus 2",
+        "Bromoviridae"
+      ],
+      "source_files": [
+        "docs/data/Plant_Virus_Ref.Info.tsv"
+      ],
+      "formalization": {
+        "subject": "Asparagus virus 2",
+        "relation": "family_of",
+        "object": "Bromoviridae",
+        "subject_pool": "dpv_corpus_preferred"
+      },
+      "unanswerable": false,
+      "response": {
+        "mode": "agent",
+        "answer": "{\"available\": true, \"database\": \"/opt/plant_virus_db/primer_design_server/primer_database.db\", \"stats\": {\"species\": 4789, \"primers\": 83830, \"primer_types\": {\"DEGENERATE\": 2615, \"PCR\": 18089, \"TILED\": 49165, \"qPCR\": 13961}, \"recommendations\": {\"NOT_RECOMMENDED\": 1594, \"RECOMMENDED\": 66891, \"USABLE\": 15345}, \"families\": 50}, \"pointer\": \"/primers/search\"}",
+        "citations": [],
+        "citation_count": 0,
+        "route": null,
+        "evidence": null,
+        "trace": [],
+        "steps": 4,
+        "tool_calls": 1,
+        "latency_ms": 465.5390999978408,
+        "server_elapsed_ms": 17,
+        "termination": "ok",
+        "error": null,
+        "plan_task_type": "species_lookup",
+        "plan_steps": [
+          "Parse the requested species or database fact.",
+          "Query the local primer SQLite database read-only.",
+          "Return matching species, primer counts and browse links."
+        ]
+      },
+      "metrics": {
+        "correct": false,
+        "reason": "gold taxon not found in answer",
+        "score_details": {
+          "gold": "Bromoviridae"
+        },
+        "citation_count": 0,
+        "has_citation": false,
+        "citation_faithful": false,
+        "steps": 4,
+        "tool_calls": 1,
+        "efficiency": 0.0,
+        "latency_ms": 465.5,
+        "server_elapsed_ms": 17
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="empty-state">
+  <h1>404 · not found</h1>
+  <p>That genome, job or ORF id is not in this process. Loaded data:</p>
+  <p class="tiny muted">
+    demo: <code>{{ demo_dir or 'none' }}</code> ·
+    jobs: <code>24.orf_annotation/jobs/*</code>
+  </p>
+  <p>
+    <a class="btn" href="{{ u('index') }}">Submit a genome</a>
+    <a class="btn" href="{{ u('demo_page') }}">Open the demo</a>
+    <a class="btn" href="{{ u('api_genomes') }}">/api/genomes</a>
+  </p>
+</div>
+{% endblock %}

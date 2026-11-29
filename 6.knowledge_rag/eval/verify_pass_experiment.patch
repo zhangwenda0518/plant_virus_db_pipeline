@@ -1,0 +1,150 @@
+--- C:/Users/17711/AppData/Local/Temp/api_server.prod.py	2026-11-23 23:28:03.304190100 +0800
++++ 6.knowledge_rag/api_server.py	2026-11-23 22:55:03.919590300 +0800
+@@ -1074,6 +1074,116 @@
+     return _EVIDENCE_HARD if EVIDENCE_MODE == "hard" else _EVIDENCE_SOFT
+ 
+ 
++# ── post-generation verification pass (opt-in) ────────────────────────────────
++# Measured on probe160: ~18% of answers are wrong even when the gold facts are
++# already in the retrieved fragments. This second, temperature-0 LLM pass
++# re-reads the draft against the numbered fragments, drops unsupported claims
++# and keeps/repairs one [n] per retained fact. Off by default; the shadow run
++# compares it against the unchanged production behaviour.
++VERIFY_ENABLED = os.environ.get("KNOWLEDGE_VERIFY", "0").strip().lower() not in (
++    "0", "", "false", "off", "no")
++VERIFY_TIMEOUT = float(os.environ.get("KNOWLEDGE_VERIFY_TIMEOUT", "60"))
++VERIFY_MAX_TOKENS = int(os.environ.get("KNOWLEDGE_VERIFY_MAX_TOKENS", "2500"))
++# Writes the first 500 chars of the verify user message to /tmp/verify_debug.txt
++# for one-shot wiring checks (must stay off in normal operation).
++VERIFY_DEBUG = os.environ.get("KNOWLEDGE_VERIFY_DEBUG", "0").strip().lower() not in (
++    "0", "", "false", "off", "no")
++
++VERIFY_PROMPT = """You are the verification pass of a plant-virus knowledge-base assistant. You receive the numbered fragments that were retrieved, the user's question, and a draft answer written from those fragments.
++
++Check the draft fact by fact against the fragments and return a corrected final answer.
++
++Rules:
++1. Every factual claim must be supported by at least one numbered fragment. Delete any claim, number, name, date, host, vector, treatment or recommendation that the fragments do not state or clearly imply.
++2. Every retained factual sentence must carry the [n] of the fragment(s) that support it. Keep correct citations, fix a wrong number, and add a [n] when a supported fact has lost its citation.
++3. Never introduce facts, examples or details that are absent from the fragments. Do not add outside knowledge.
++4. Do not delete a supported claim merely because its citation is missing; check all fragments before deciding.
++5. Preserve the draft's language (Chinese question -> Chinese answer), its markdown section structure and headings, and its length wherever the content is supported.
++6. If the draft answers only part of the question, keep the supported part and state in one short sentence what the fragments do not cover. Do not replace a partially supported answer with a blanket refusal.
++7. Do not add meta-commentary about this review, no preamble, no "verified answer:" prefix.
++
++Return ONLY the final answer text, in markdown."""
++
++
++def _verify_answer(question, fragments, draft, key, api_url=None, model=None):
++    """Second LLM pass: drop unsupported claims, keep/add [n] citations.
++
++    Returns (answer, info). Never raises: on any error, timeout or a clearly
++    truncated rewrite the draft is returned unchanged so the caller behaves
++    exactly as if the pass were disabled.
++    """
++    info = {"status": "skipped", "ms": 0, "in_chars": len(draft or ""),
++            "out_chars": len(draft or ""), "dropped_citations": 0,
++            "changed": False, "error": "",
++            "n_frags": len(fragments or []),
++            "ctx_chars": sum(len(f) for f in (fragments or []))}
++    if not draft or not fragments or not key:
++        return draft, info
++    t0 = time.perf_counter()
++    allowed = set(range(1, len(fragments) + 1))
++    ctx = "\n\n".join(fragments)
++    body = (f"Fragments:\n\n{ctx}\n\nQuestion: {question}\n\n"
++            f"Draft answer:\n{draft}\n\nReturn the corrected final answer only.")
++    if VERIFY_DEBUG:
++        try:
++            with open("/tmp/verify_debug.txt", "w", encoding="utf-8") as _f:
++                _f.write(f"n_frags={len(fragments)} ctx_chars={len(ctx)} "
++                         f"draft_chars={len(draft)}\n{body[:500]}")
++        except Exception:
++            pass
++    try:
++        import requests
++        r = requests.post(
++            api_url or DEFAULT_LLM_URL,
++            headers={"Authorization": f"Bearer {key}",
++                     "Content-Type": "application/json"},
++            json={"model": model or "deepseek-chat",
++                  "messages": [{"role": "system", "content": VERIFY_PROMPT},
++                               {"role": "user", "content": body}],
++                  "temperature": 0, "max_tokens": VERIFY_MAX_TOKENS,
++                  "stream": False},
++            timeout=VERIFY_TIMEOUT,
++        )
++        r.raise_for_status()
++        payload = r.json()
++        if payload.get("error"):
++            raise RuntimeError(str(payload["error"]))
++        out = (payload["choices"][0]["message"].get("content") or "").strip()
++        # Models sometimes wrap the whole answer in a code fence.
++        if out.startswith("```") and out.rstrip().endswith("```"):
++            out = re.sub(r"^```[a-zA-Z]*\n", "", out)
++            out = re.sub(r"\n```\s*$", "", out).strip()
++        # Guard against truncated / degenerate rewrites: a pass that returns a
++        # fraction of a supported answer is worse than the draft.
++        if len(out) < 40 or len(out) < 0.35 * len(draft):
++            info.update(status="fallback_short", out_chars=len(out),
++                        error=f"rewrite too short ({len(out)} < 0.35*{len(draft)})")
++            return draft, info
++        # A citation pointing outside the fragment list is unsupportable by
++        # construction; strip only the marker, never invent a replacement.
++        dropped = []
++
++        def _drop_bad(m):
++            if int(m.group(1)) not in allowed:
++                dropped.append(m.group(0))
++                return ""
++            return m.group(0)
++        cleaned = re.sub(r"\[(\d+)\]", _drop_bad, out)
++        if dropped:
++            cleaned = re.sub(r"[ \t]+([.,;:])", r"\1", cleaned)
++            cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
++        final = cleaned if dropped else out
++        info.update(status="ok", out_chars=len(final),
++                    dropped_citations=len(dropped),
++                    changed=final.strip() != draft.strip())
++        return final, info
++    except Exception as e:  # noqa: BLE001 — the pass must never break /query
++        info.update(status="failed", error=f"{type(e).__name__}: {e}"[:200])
++        return draft, info
++    finally:
++        info["ms"] = _ms_since(t0)
++
++
+ @app.route("/query", methods=["POST"])
+ def query():
+     t0 = time.perf_counter()
+@@ -1318,6 +1428,30 @@
+         trace.append(_trace_step(
+             "reasoning", L("Model reasoning", "模型推理"),
+             L(f"{len(reasoning)} chars", f"{len(reasoning)} 字符")))
++    # Verification pass (opt-in, KB answer path only): re-read the draft against
++    # the numbered fragments and drop unsupported claims. Skipped when the draft
++    # itself is an error string; failures leave the draft untouched.
++    if VERIFY_ENABLED and answer and not answer.startswith("AI generation failed:"):
++        answer, vinfo = _verify_answer(
++            q, fragments, answer, user_key or api_key, api_url=api_url, model=model)
++        vt = vinfo.get("status", "ok")
++        vdetail = L(
++            f"{vt} · {vinfo['n_frags']} frags/{vinfo['ctx_chars']} chars"
++            f" · {vinfo['in_chars']}→{vinfo['out_chars']} chars"
++            + (f" · {vinfo['dropped_citations']} bad citations removed"
++               if vinfo.get("dropped_citations") else "")
++            + (" · rewritten" if vinfo.get("changed") else " · unchanged")
++            + (f" · {vinfo['error']}" if vinfo.get("error") else ""),
++            f"{vt} · {vinfo['n_frags']} 片段/{vinfo['ctx_chars']} 字符"
++            f" · {vinfo['in_chars']}→{vinfo['out_chars']} 字符"
++            + (f" · 移除 {vinfo['dropped_citations']} 处无效引用"
++               if vinfo.get("dropped_citations") else "")
++            + (" · 已改写" if vinfo.get("changed") else " · 未改动")
++            + (f" · {vinfo['error']}" if vinfo.get("error") else ""))
++        trace.append(_trace_step(
++            "verify", L("Verifying answer against fragments", "按片段校验回答"),
++            vdetail, ms=vinfo.get("ms"),
++            status="done" if vt in ("ok", "skipped") else "warn"))
+     _save_message(conv_id, "user", q)
+     _save_message(conv_id, "assistant", answer, sources)
+     # Citation sanity check (same contract as the pv_rag pipeline): [N] must

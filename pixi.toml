@@ -57,7 +57,7 @@ web-win = { cmd = "python 4.virus_primer/step5_web_server.py --host 127.0.0.1 --
 pytest = ">=8.0.0"
 
 [feature.dev.tasks]
-test = { cmd = "pytest 4.virus_primer/ -v --tb=short", description = "运行测试" }
+test = { cmd = "pytest tests/ -q", description = "运行测试" }
 
 [environments]
 default = { solve-group = "default" }

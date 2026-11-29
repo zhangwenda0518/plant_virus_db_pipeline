@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}{{ p.record.protein_id or p.record.key }}{% endblock %}
+{% block head %}
+  {% if p.structure %}<link rel="stylesheet" href="{{ u('molstar_css') }}">{% endif %}
+{% endblock %}
+{% block content %}
+<div class="crumbs">
+  <a href="{{ u('overview') }}">Overview / 总览</a> ›
+  <a href="{{ u('proteins') }}">Proteins / 蛋白列表</a> ›
+  <code>{{ p.record.key }}</code>
+</div>
+
+<div class="protein-head">
+  <div class="badges">
+    {% if p.record.evidence_tier %}
+      <span class="badge tier-{{ p.record.evidence_tier[:2] }}">{{ p.record.evidence_tier }}</span>
+    {% endif %}
+    {% if p.record.function_confidence %}
+      <span class="badge canon">confidence {{ p.record.function_confidence }}</span>
+    {% endif %}
+    {% if p.record.in_42fam in ('1', 'true', 'True') %}
+      <span class="badge">in 42-family baseline</span>
+    {% elif p.record.in_42fam %}
+      <span class="badge">outside 42-family baseline</span>
+    {% endif %}
+    {% if p.record.conflict in ('1', 'true', 'True') %}
+      <span class="badge conflict">conflict / 冲突</span>
+    {% endif %}
+    {% if p.record.structure_orphan in ('1', 'true', 'True') %}
+      <span class="badge orphan">structure orphan</span>
+    {% endif %}
+  </div>
+  <h1>{{ p.record.canonical_function or 'Unannotated / 未注释' }}</h1>
+  <div class="kv small muted">
+    <span class="species"><b>{{ p.record.species or 'Unknown species' }}</b></span>
+    <span>{{ p.record.genus or '—' }} · {{ p.record.family or '—' }}</span>
+    <span>Accession <b>{{ p.record.accession or '—' }}</b></span>
+    <span>Protein <b>{{ p.record.protein_id or '—' }}</b></span>
+    <span>Cluster <b>{{ p.record.family_id or '—' }}</b></span>
+  </div>
+  <div class="verbatim">
+    <b>Verbatim function / 原注释（GenBank）:</b>
+    {{ p.record.verbatim_function or '— (none provided)' }}
+    {% if p.record.function_source %}
+      <span class="tiny muted"> · source: {{ p.record.function_source }}</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid2">
+  <div>
+    <div class="panel">
+      <h2>Domain architecture / 结构域结构 <span class="tiny muted">({{ p.domains|length }} segment{{ '' if p.domains|length == 1 else 's' }})</span></h2>
+      {% if p.domains %}
+        <div class="domain-panel">
+          <div id="domain-track" class="dom-track" aria-label="domain architecture track"></div>
+          <div class="dom-axis"><span>N-terminus</span><span>domain architecture · 结构域示意</span><span>C-terminus</span></div>
+          <div id="domain-legend" class="dom-legend"></div>
+        </div>
+        <p class="tiny muted" style="margin:8px 0 0">
+          {% if p.domain_has_coords %}
+            Segment widths follow the coordinates recorded in <code>domain_architecture</code>.
+          {% else %}
+            No residue coordinates in the data contract: segment widths are an equal-width schematic
+            (not to scale). 数据中无残基坐标，当前为等宽示意图。
+          {% endif %}
+          Hover a segment for signature · name · source database.
+        </p>
+        <script type="application/json" id="domain-data">{{ p.domains|tojson }}</script>
+      {% else %}
+        <div class="dom-empty">No Pfam/CDD/VOG domain architecture recorded for this CDS.
+          <span class="muted">该 CDS 未记录结构域。</span></div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h2>Feature profile / 序列特征</h2>
+      {% if p.features %}
+        <div class="chips">
+          {% for f in p.features %}
+            <span class="chip {% if f.key == 'signal_peptide' %}sp{% elif f.key == 'transmembrane' %}tm{% elif f.key == 'disordered' %}dis{% endif %}"
+                  title="{{ f.label }}">
+              <b>{{ f.short }}</b> {{ f.label }}
+              {% if f.count %}<span class="n">×{{ f.count }}</span>{% endif %}
+            </span>
+          {% endfor %}
+        </div>
+        <p class="tiny muted" style="margin-top:8px">
+          Parsed from <code>vm_profile</code> (SP = signal peptide, TM = transmembrane,
+          DIS = disorder, CH = chain cleavage, SS = disulfide, NG = N-glycosylation).
+        </p>
+      {% else %}
+        <p class="muted small">No VM feature profile recorded (<code>{{ p.record.vm_profile or 'not_run' }}</code>).</p>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h2>Evidence / 证据</h2>
+      {% if p.evidence %}
+        <div class="table-wrap">
+          <table class="evidence">
+            <thead><tr><th>Field / 字段</th><th>Value / 值</th><th>Source / 来源</th></tr></thead>
+            <tbody>
+              {% for e in p.evidence %}
+                <tr>
+                  <td>{{ e.label }}</td>
+                  <td class="val">{{ e.value }}</td>
+                  <td class="src">{{ e.source }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted small">No non-empty evidence columns.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Identity / 标识</h2>
+      <table class="kv-table">
+        <tr><td>Key</td><td><code>{{ p.record.key }}</code></td></tr>
+        <tr><td>Nucleotide accession</td><td>{{ p.record.accession or '—' }}</td></tr>
+        <tr><td>Protein ID</td><td>{{ p.record.protein_id or '—' }}</td></tr>
+        <tr><td>Species / 物种</td><td class="species">{{ p.record.species or '—' }}</td></tr>
+        <tr><td>Genus / 属</td><td>{{ p.record.genus or '—' }}</td></tr>
+        <tr><td>Viral family / 病毒科</td><td>{{ p.record.family or '—' }}</td></tr>
+        <tr><td>42-family baseline</td><td>{{ p.record.in_42fam or '—' }}</td></tr>
+        <tr><td>EC / 酶号</td><td>{{ p.record.ec or '—' }}{% if p.record.ec_conf %} <span class="tiny muted">(conf {{ p.record.ec_conf }})</span>{% endif %}</td></tr>
+        <tr><td>Family consensus</td><td>{{ p.record.family_consensus or '—' }}</td></tr>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>Structure / 结构</h2>
+      {% if p.record.plddt or p.record.tm_score or p.record.fold_class or p.structure %}
+        <div class="struct-metrics">
+          {% if p.record.plddt %}<div class="metric"><b>{{ p.record.plddt }}</b>pLDDT</div>{% endif %}
+          {% if p.record.tm_score %}<div class="metric"><b>{{ p.record.tm_score }}</b>TM-score</div>{% endif %}
+          {% if p.record.fold_class %}<div class="metric"><b>{{ p.record.fold_class }}</b>fold class</div>{% endif %}
+          {% if p.record.structure_orphan %}<div class="metric"><b>{{ p.record.structure_orphan }}</b>structure orphan</div>{% endif %}
+        </div>
+        {% if p.structure %}
+          <p class="small">Local structure file / 本地结构文件:
+            <a href="{{ p.structure.url }}" target="_blank" rel="noopener">{{ p.structure.label }}</a>
+            · embedded with Mol* / 使用 Mol* 内嵌查看</p>
+          <pdbe-molstar class="molstar-viewer"
+            molecule-id="{{ p.record.protein_id or p.record.accession }}"
+            custom-data-url="{{ p.structure.url }}"
+            custom-data-format="{{ p.structure.format }}"
+            bg-color-r="255" bg-color-g="255" bg-color-b="255"
+            hide-controls="false"></pdbe-molstar>
+        {% else %}
+          <p class="small muted">
+            No local structure file is referenced by the annotation row, so no viewer is embedded
+            (the module never fabricates a model path). Use the external AlphaFold DB / InterPro links below.
+            数据行未引用本地结构文件，因此不内嵌查看器。
+          </p>
+        {% endif %}
+      {% else %}
+        <p class="small muted">
+          No pLDDT / TM-score / fold class recorded for this CDS. External structure and domain
+          resources are linked below. 该 CDS 无结构指标，仅提供外部数据库链接。
+        </p>
+      {% endif %}
+      <div class="link-grid">
+        {% for l in p.links %}
+          <a class="link-pill" href="{{ l.url }}" target="_blank" rel="noopener">{{ l.label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if p.family %}
+    <div class="panel">
+      <h2>Family / 家族</h2>
+      <div class="fam-head">
+        <span class="big">{{ p.family.family_id }}</span>
+        <span class="small muted">size {{ p.family.family_size|fmt_int }} · {{ p.family.n_species }} species · {{ p.family.n_genera }} genera</span>
+      </div>
+      <table class="kv-table">
+        <tr><td>Consensus / 共识功能</td><td>{{ p.family.consensus_function or '—' }}</td></tr>
+        <tr><td>Viral family</td><td>{{ p.family.viral_family or p.family.families or '—' }}</td></tr>
+        <tr><td>Genus</td><td>{{ p.family.genus or '—' }}</td></tr>
+        <tr><td>Top domains</td><td>{{ p.family.top_domains or '—' }}</td></tr>
+        <tr><td>Exemplar</td><td>
+          {% if p.family.exemplar_key %}
+            <a href="{{ u('protein_detail', key=p.family.exemplar_key) }}"><code>{{ p.family.exemplar_key }}</code></a>
+            <span class="species">{{ p.family.exemplar_species }}</span>
+          {% else %}—{% endif %}
+        </td></tr>
+      </table>
+      {% if p.family_members %}
+        <h3>Members / 成员 <span class="tiny muted">({{ p.family_members|length }} shown)</span></h3>
+        <div class="table-wrap">
+          <table class="data compact">
+            <thead><tr><th>Key</th><th>Species</th><th>Canonical function</th><th>Tier</th></tr></thead>
+            <tbody>
+              {% for m in p.family_members %}
+                <tr>
+                  <td><a href="{{ u('protein_detail', key=m.key) }}"><code>{{ m.key }}</code></a></td>
+                  <td class="species">{{ m.species }}</td>
+                  <td>{{ m.canonical_function or '—' }}</td>
+                  <td>{% if m.evidence_tier %}<span class="badge tier-{{ m.evidence_tier[:2] }}">{{ m.evidence_tier }}</span>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if p.domains %}
+<script>
+(function () {
+  var dataEl = document.getElementById('domain-data');
+  var track = document.getElementById('domain-track');
+  var legend = document.getElementById('domain-legend');
+  if (!dataEl || !track) return;
+  var segs;
+  try { segs = JSON.parse(dataEl.textContent || '[]'); } catch (e) { segs = []; }
+  if (!segs.length) return;
+  var hasCoords = segs.every(function (s) { return s.start !== null && s.end !== null; });
+  track.innerHTML = '';
+  if (hasCoords) {
+    var maxEnd = Math.max.apply(null, segs.map(function (s) { return Number(s.end) || 0; }));
+    if (!maxEnd) hasCoords = false;
+  }
+  var gap = !hasCoords && segs.length > 1 ? 1.0 : 0;
+  var width = (100 - gap * (segs.length - 1)) / segs.length;
+  segs.forEach(function (s, i) {
+    var d = document.createElement('div');
+    d.className = 'dom-seg';
+    if (hasCoords) {
+      var maxEnd2 = Math.max.apply(null, segs.map(function (x) { return Number(x.end) || 0; }));
+      d.style.left = (100 * Number(s.start) / maxEnd2) + '%';
+      d.style.width = (100 * (Number(s.end) - Number(s.start)) / maxEnd2) + '%';
+    } else {
+      d.style.left = (i * (width + gap)) + '%';
+      d.style.width = width + '%';
+    }
+    d.style.background = s.color || '#9c755f';
+    var label = document.createElement('span');
+    label.textContent = s.name || s.sig;
+    d.appendChild(label);
+    d.setAttribute('data-tip', s.sig + ' · ' + (s.name || '') + ' · source: ' + s.db);
+    d.title = s.sig + ' · ' + (s.name || '') + ' · source: ' + s.db;
+    track.appendChild(d);
+  });
+  if (legend) {
+    var seen = {};
+    segs.forEach(function (s) {
+      var key = s.sig + '|' + s.db;
+      if (seen[key]) return;
+      seen[key] = true;
+      var item = document.createElement('span');
+      item.className = 'item';
+      var dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = s.color || '#9c755f';
+      item.appendChild(dot);
+      item.appendChild(document.createTextNode(s.sig + (s.name && s.name !== s.sig ? ' · ' + s.name : '') + ' (' + s.db + ')'));
+      legend.appendChild(item);
+    });
+  }
+})();
+</script>
+{% endif %}
+{% if p.structure %}
+<script src="{{ u('molstar_js') }}"></script>
+{% endif %}
+{% endblock %}

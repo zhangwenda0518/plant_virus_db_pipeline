@@ -174,6 +174,15 @@ python 8_summary_stats.py
 
 # === 9. 按分类单元拆分 ===
 python 9_split_by_taxon.py -i classified/ -o split_output/
+
+# === 12. 属级跨界网络聚类图 (需在服务器 classified_clean/ 所在目录运行) ===
+python 12_plot_genus_network.py -i classified_clean/ -o cross_analysis/
+# 可选: --min-cats 2 (入网阈值, 默认只画跨界共享属) / --exclude-hvt / --top-orders 12
+# 输出:
+#   figures/genus_network_taxonomy.png           # 属级网络图 (300 dpi)
+#   cross_analysis/genus_network_nodes.tsv       # 属节点属性 (谱系7级+类别+社区)
+#   cross_analysis/genus_network_edges.tsv       # 边表 (属-hub / 属-属)
+#   cross_analysis/genus_network_communities.tsv # Louvain 社区构成与主导目/科
 ```
 
 ---
@@ -200,6 +209,7 @@ python 9_split_by_taxon.py -i classified/ -o split_output/
 |:-----|:----:|:-----|:---------|
 | `10_plot_genus_host_VMR.py` | 259 | 属级宿主独占/共享 4 面板图 (donut / 共享界条形 / 各阶元独占率 / 物种界分布) | **本地可复现**：`docs/data/VMR_MSL41.txt` (ICTV MSL41, 2024, 19,271 条记录)。实测植物相关属 n=263，严格独占 190 (72.2%)；剔除环境来源 (S) 样本后 206 (78.3%) |
 | `11_plot_exclusive_vs_shared.py` | 120 | 复现服务器版 "Virus Genus Exclusive vs Shared per Host Category" 堆叠柱状图 | ⚠️ **硬编码"原图标注"数据**（Bacteria 1657+1、Plant 183+10=95% 等 7 类），无本地原始数据；仅用于样式复现，**不参与任何统计结论** |
+| `12_plot_genus_network.py` | ~350 | 属级跨界网络聚类图: 跨界共享属为节点（颜色=ICTV 目/进化关系，大小=记录数），宿主类别为 hub，共享宿主连边，Louvain 社区 + 社区-目纯度 | **服务器数据**：读 `classified_clean/`（与 1/2/7 号同口径，含 `--exclude-hvt`）；本地已用合成 fixture 冒烟验证 |
 
 ---
 

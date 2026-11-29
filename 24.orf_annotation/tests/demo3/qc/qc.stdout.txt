@@ -1,0 +1,25 @@
+QC gate: 334 ORF(s) from orfs.tsv (3 genome(s), table 11, min 100 aa)
+ORFs with >=1 ERROR flag: 0 (0.0%)
+ORFs with >=1 WARN flag : 307 (91.9%)
+
+rule                 severity    count  meaning
+E1_START             ERROR          0  starts with an initiation codon of the table
+E2_STOP              ERROR          0  terminator is a stop codon of the table
+E3_INTERNAL_STOP     ERROR          0  no internal stop in the translation
+E4_LENGTH            ERROR          0  aa_len >= --min-aa
+E5_DUP               ERROR          0  no identical coordinates
+E6_FRAME             ERROR          0  nt_len divisible by 3, aa_len consistent
+E7_BOUNDS            ERROR          0  coordinates inside the genome
+E8_AMBIG             ERROR          0  no ambiguous codon (X)
+E9_TRANSL            ERROR          0  FASTA protein == genome translation
+W1_NESTED            WARN         307  not contained in a same-frame ORF
+W2_PROTDUP           WARN           0  protein not identical to another ORF
+W3_SHORT             WARN           0  aa_len >= 30 (NCBI short-CDS review trigger)
+
+Cross-check vs pv_cds_meta.tsv:
+  GenBank CDS               : 17
+  recovered by an ORF (>=90% nt, same strand): 13 (76.5%)
+  ORFs landing on a CDS (>=50% of ORF nt): 318/334 (95.2%)
+  unrecovered CDS listed in qc_missing_cds.tsv
+
+STATUS: PASS

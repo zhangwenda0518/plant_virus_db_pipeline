@@ -1,0 +1,136 @@
+{
+  "started_at": "2026-01-01",
+  "status": "complete",
+  "total_months": 11,
+  "completed_months": 11,
+  "months": [
+    {
+      "label": "Jan ",
+      "since": "2026-01-01",
+      "until": "2026-01-31",
+      "scanned": 91331,
+      "status": "done",
+      "new_taxids": 36,
+      "new_plant_sequences": 1930
+    },
+    {
+      "label": "Feb ",
+      "since": "2026-02-01",
+      "until": "2026-02-28",
+      "scanned": 59917,
+      "status": "done",
+      "new_taxids": 42,
+      "new_plant_sequences": 35902
+    },
+    {
+      "label": "Mar ",
+      "since": "2026-03-01",
+      "until": "2026-03-31",
+      "scanned": 58774,
+      "status": "done",
+      "new_taxids": 70,
+      "new_plant_sequences": 30524
+    },
+    {
+      "label": "Apr ",
+      "since": "2026-04-01",
+      "until": "2026-04-30",
+      "scanned": 46819,
+      "status": "done",
+      "new_taxids": 25,
+      "new_plant_sequences": 12984
+    },
+    {
+      "label": "May ",
+      "since": "2026-05-01",
+      "until": "2026-05-31",
+      "scanned": 71794,
+      "status": "done",
+      "new_taxids": 56,
+      "new_plant_sequences": 12601
+    },
+    {
+      "label": "Jun ",
+      "since": "2026-06-01",
+      "until": "2026-06-30",
+      "scanned": 32322,
+      "status": "done",
+      "new_taxids": 36,
+      "new_plant_sequences": 7319
+    },
+    {
+      "label": "Jul ",
+      "since": "2026-07-01",
+      "until": "2026-07-29",
+      "scanned": 39960,
+      "status": "done",
+      "new_taxids": 46,
+      "new_plant_sequences": 19996
+    },
+    {
+      "label": "Aug",
+      "since": "2026-08-01",
+      "until": "2026-09-01",
+      "scanned": 58503,
+      "status": "done",
+      "new_taxids": 43,
+      "new_plant_sequences": 942,
+      "source": "U1 2026-09-01 run (Aug window)"
+    },
+    {
+      "label": "Sep",
+      "since": "2026-09-01",
+      "until": "2026-10-01",
+      "scanned": 80493,
+      "status": "done",
+      "new_taxids": 50,
+      "new_plant_sequences": 1405,
+      "source": "U1 2026-10-01 run (Sep window)"
+    },
+    {
+      "label": "Oct",
+      "since": "2026-10-01",
+      "until": "2026-11-01",
+      "scanned": 63517,
+      "status": "done",
+      "new_taxids": 24,
+      "new_plant_sequences": 1537,
+      "source": "U1 2026-11-16 run (Oct window)"
+    },
+    {
+      "label": "Nov (1-12)",
+      "since": "2026-11-01",
+      "until": "2026-11-12",
+      "scanned": 17405,
+      "status": "done",
+      "new_taxids": 23,
+      "new_plant_sequences": 393,
+      "source": "artifact 20261112_220015 split by Release_Date + NCBI esearch count"
+    }
+  ],
+  "summary": {
+    "total_scanned": 620835,
+    "removed_animal_virus": 884,
+    "removed_influenza": 110416,
+    "removed_phage": 1747,
+    "removed_patent_short": 79,
+    "note": "Rolling totals from 11 month cards. Aug-Nov backfilled from U1/merge logs (new taxa = first sequence release in window). Data boundary 2026-11-12.",
+    "ref_species_new": 219,
+    "new_taxids_full": 288,
+    "total_new_plant_sequences": 125533,
+    "ref_added_taxids": 226,
+    "total_new_taxids": 451
+  },
+  "updated_at": "2026-11-21T15:08:50+08:00",
+  "last_sync_date": "2026-11-12",
+  "manual_notes": [
+    {
+      "date": "2026-11-12",
+      "note": "本地手动补跑 2026-10-01→2026-11-12 增量；U1 在写 Full.Info 时因 Windows mmap 冲突(os error 1224)中断，已手工并入 1734 行并后续完成 repair/merge/dedup。"
+    },
+    {
+      "date": "2026-11-21",
+      "note": "2026-11-21: 回填 2026-08-01..2026-11-12 四张月卡（来源见各卡 source 字段）。根因: 旧状态逻辑不追加卡片 + U1 的 PEP585 注解在 python3.8 下 TypeError。"
+    }
+  ]
+}

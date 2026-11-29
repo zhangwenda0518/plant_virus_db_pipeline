@@ -1,0 +1,3 @@
+>PSTVd_full
+CGGAACUAAACUCGUGGUUCCUGUGGUUCACACCUGACCUCUCGAGCAGAAAAGAAAAAAGAAUGGCGGCUCGGAGGAGCGCUUCAGGGAUCCCCGGGGAAACCUGGAGCGAACUGGCAAAAAGGCCGGUGGGGAGUGCCCAGCGGCCGACAGGAGUAAUUCCCGCCGAAACAGGGUUUUCACCCUUCCUUUCUUCGGGUUUCCUUCCUCGCGCCCGCAGGACCACCCCUCGCCCCCUUUGCGCUGUCGCUUCGGCUACUACCCGGUGGAAACAACUGAAGCUCCCGAGAACCGCUUUUUCUCUAUCUUCCUUUUGCUUCGGGGCGAGGGUGUUUAGCCCUUGGAACCGCAGUUGGUUCCU
+.((((((((.((.((((((((...((((.((((((..(.((((((((((((((((....((((.((((((((((.((...((((((((..((((((((.....(((((((((...(((..(((((..(((((((.(((.((.((((.((..(((((..(..((((..((((.(((((....)))))...))))..))))..)..)))))..)).)))).))..))).))))))).)))))..))).)))))))))......))))).)))..)..))))))))))))))..)))))..))))...))))..)))))).)))))).).))))))..))))...)))))))))))))))))).

@@ -1,0 +1,72 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>实证二：哪里变了、引物怎么来、怎么查发生</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>四步跑完一条链</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>05 本地与实证</Text>
+    </Box>
+
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 28, paddingBottom: 24, flexDirection: 'row', gap: 26 }}>
+
+        {/* 左：四步 */}
+        <Box style={{ width: 660, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C', letterSpacing: 1 }}>四步：从变异位点到阳性样本</Text>
+            <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10, marginBottom: 4 }} />
+
+            <Box style={{ flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
+                {[
+                    ['01', '比对找变异', '把库内 ToBRFV 序列做多序列比对，定位高变区与保守区，先看清「哪些位置在动」'],
+                    ['02', '锁定检测靶区', '在高变区之外挑保守段作为靶标 —— 高变位点做检测容易漏检，这一步不能省'],
+                    ['03', '取或设计引物', '先查库内 83,830 对已发表引物是否覆盖该靶区；没有则按靶区新设计，给出 Tm 与 GC'],
+                    ['04', '反查发生情况', '用鉴定模块跑 contig，或用 SRA 监测看哪些地区的番茄、辣椒样本里出现过'],
+                ].map((s, i) => (
+                    <Box key={i} style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start', borderLeft: '2px solid #D6DCE5', paddingLeft: 18, paddingTop: 4, paddingBottom: 4 }}>
+                        <Box style={{ width: 34, height: 34, borderRadius: 17, background: i === 3 ? '#1E4FA8' : '#E8EFF8', alignItems: 'center', justifyContent: 'center', marginTop: 2 }}>
+                            <Text style={{ fontSize: 13, fontWeight: 'bold', color: i === 3 ? '#FFFFFF' : '#1E4FA8' }}>{s[0]}</Text>
+                        </Box>
+                        <Box style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>{s[1]}</Text>
+                            <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.6, marginTop: 5 }}>{s[2]}</Text>
+                        </Box>
+                    </Box>
+                ))}
+            </Box>
+        </Box>
+
+        {/* 右：产出 */}
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C', letterSpacing: 1 }}>跑完手上有什么</Text>
+            <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10, marginBottom: 4 }} />
+
+            <Box style={{ flexDirection: 'column', gap: 12, flex: 1 }}>
+                {[
+                    ['变异位点表', '位点坐标、参考与变异碱基、所在基因、出现频次，可导出做后续分析'],
+                    ['引物清单', '序列、Tm、GC%、产物长度，并标注是否与库内已发表引物重复'],
+                    ['阳性样本列表', 'run 号、物种、地区、比对上的病毒种与覆盖度，可逐条回溯'],
+                ].map((r, i) => (
+                    <Box key={i} style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 3, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                        <FAIcon name={['table', 'clipboard', 'list'][i]} style={{ fill: '#1E4FA8', width: 20, height: 20 }} />
+                        <Box style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#0E3F8C' }}>{r[0]}</Text>
+                            <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.55, marginTop: 4 }}>{r[1]}</Text>
+                        </Box>
+                    </Box>
+                ))}
+            </Box>
+
+            <Box style={{ marginTop: 14, background: '#F0F5FC', borderLeft: '4px solid #1E4FA8', padding: 14 }}>
+                <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.6 }}>
+                    这条链在网页端可以点着走完，在本地也可以一条命令跑完 —— 同一套库、同一套参数。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>20 / 21</Text>
+    </Box>
+</Slide>

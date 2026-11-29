@@ -1,0 +1,4092 @@
+{
+ "schema": "pvdb-antiviral-sirna-v1",
+ "generated": "2026-11-16T17:57:26+00:00",
+ "source": {
+  "doi": "10.1093/nar/gkaf136",
+  "pmid": "40103224",
+  "pmcid": "PMC11904787",
+  "title": "A new level of RNA-based plant protection: dsRNAs designed from functionally characterized siRNAs highly effective against Cucumber mosaic virus",
+  "journal": "Nucleic Acids Research 53(5):gkaf136 (2025)",
+  "license": "CC BY 4.0",
+  "data_availability": "ENA study PRJEB76219 (raw NGS reads)",
+  "tables": "Tables 1 and 2",
+  "reference_strain": "CMV strain Fny",
+  "references": [
+   {
+    "rna": "RNA2",
+    "accession": "NC_002035.1"
+   },
+   {
+    "rna": "RNA3",
+    "accession": "NC_001440.1"
+   }
+  ]
+ },
+ "scope": "Virus-derived functional siRNAs (esiRNAs), not host miRNAs. Kept as a separate antiviral-sRNA example layer; do not merge into the plant miRNA library.",
+ "position_convention": "siR<N>: 1-based position on the CMV positive-strand RNA that base-pairs with the guide 5' terminal nucleotide. The 21-nt target window is N-20..N.",
+ "stats": {
+  "records": 46,
+  "rna2": 26,
+  "rna3": 20,
+  "by_ago": {
+   "AGO1": 20,
+   "AGO2": 26
+  },
+  "candidates": 34,
+  "non_candidates": 12,
+  "edsrna_components": 6,
+  "symptom_tested": 16,
+  "symptom_free_mean_pct": 44.31,
+  "symptom_free_100pct": 2,
+  "cleavage_mean_pct": 58.17,
+  "coordinate_validation": {
+   "checked": 46,
+   "guide_ok": 46,
+   "passenger_ok": 46,
+   "constant_offset": true,
+   "reference_offset_nt": -1,
+   "passenger_shift_nt": 2,
+   "note": "Reference windows start 1 nt upstream of the paper's numbering (constant -1 offset; consistent with one extra 5' nucleotide in the paper's T7 transcript), and passenger strands are shifted +2 nt (2-nt 3' overhang)."
+  },
+  "library": {
+   "library_size": 80783,
+   "unique_sequences": 29057,
+   "exact_full_length_matches": 0,
+   "exact_21nt_window_matches": 0,
+   "exact_matches": 0,
+   "nearest_mismatches_min": 4,
+   "nearest_mismatches_max": 8,
+   "nearest_method": "all 21-nt windows of every library sequence, forward and reverse complement, including windows inside 22-50 nt records",
+   "guides_with_shared_7mer_seed": 27,
+   "guides_with_complementary_7mer_seed": 32,
+   "note": "Exact matches are counted both as full-length library sequences and as 21-nt windows on either strand. 7-mer sharing is reported for context only; with 29,057 unique plant miRNAs many seeds match by chance and do not imply homology."
+  },
+  "crossref_predictions": {
+   "cmv_genomic_edges": 146,
+   "accessions": [
+    "LC546042",
+    "LC604033",
+    "LC887936",
+    "LC887937"
+   ],
+   "exact_21nt_site_overlaps": 0,
+   "seed_7mer_overlaps": 38,
+   "exact_hits": [],
+   "caveat": "PAmiRDB predictions use other CMV isolates (LC887936/LC887937/LC604033/LC546042), so this is a sequence-level comparison, not a coordinate transfer to strain Fny."
+  }
+ },
+ "records": [
+  {
+   "sirna_id": "siR149",
+   "viral_rna": "RNA2",
+   "position": 149,
+   "guide": "TCGACACCGTAACTGCCGTTC",
+   "guide_rna": "UCGACACCGUAACUGCCGUUC",
+   "passenger": "ACGGCAGTTACGGTGTCGACA",
+   "passenger_rna": "ACGGCAGUUACGGUGUCGACA",
+   "ago": "AGO1",
+   "cleavage_pct": 63.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": true,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GAACGGCAGTTACGGTGTCGA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 128,
+   "reference_end": 148,
+   "reference_window": [
+    128,
+    148
+   ],
+   "passenger_reference_start": 130,
+   "passenger_reference_end": 150,
+   "target_window": [
+    129,
+    149
+   ],
+   "target_window_seq": "GAACGGCAGTTACGGTGTCGA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "bdi-miR9490",
+       "strand": "+",
+       "window": "GCCACACCCTAATGGTCGTGC",
+       "library_sequence": "AGGCCACACCCTAATGGTCGTGCG",
+       "window_offset": 2
+      },
+      {
+       "mirna_id": "mdo-miR-425-5p",
+       "strand": "+",
+       "window": "ATGACACGATCACTCCCGTTG",
+       "library_sequence": "AATGACACGATCACTCCCGTTGA",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "mdo-miR-12352-5p",
+       "strand": "+",
+       "window": "TGTACACCGTAACAGCAATAT",
+       "library_sequence": "TGTACACCGTAACAGCAATATTG",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "bdi-miR9490",
+       "strand": "-",
+       "window": "ACGACCATTAGGGTGTGGCCT",
+       "library_sequence": "AGGCCACACCCTAATGGTCGTGCG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "gma-miR10410a",
+       "strand": "-",
+       "window": "ATGTCAGCAACGATGTGGAAA",
+       "library_sequence": "TTTCCACATCGTTGCTGACATAAG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Helianthus_annuus-miRN35-5p_v1",
+       "strand": "-",
+       "window": "ATCGTACTTTAGGTGTCGAAA",
+       "library_sequence": "CTTTCGACACCTAAAGTACGAT",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR186",
+   "viral_rna": "RNA2",
+   "position": 186,
+   "guide": "TTGCTCAGATCGCAAACGTTC",
+   "guide_rna": "UUGCUCAGAUCGCAAACGUUC",
+   "passenger": "ACGTTTGCGATCTGAGCAACG",
+   "passenger_rna": "ACGUUUGCGAUCUGAGCAACG",
+   "ago": "AGO1",
+   "cleavage_pct": 37.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": true,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GAACGTTTGCGATCTGAGCAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 165,
+   "reference_end": 185,
+   "reference_window": [
+    165,
+    185
+   ],
+   "passenger_reference_start": 167,
+   "passenger_reference_end": 187,
+   "target_window": [
+    166,
+    186
+   ],
+   "target_window_seq": "GAACGTTTGCGATCTGAGCAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Arabidopsis_lyrata-miR845b-3p",
+       "strand": "+",
+       "window": "TCGCTCTGATACCAAATGATG",
+       "library_sequence": "TCGCTCTGATACCAAATGATG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Dimocarpus_longan-miRN2-5p",
+       "strand": "+",
+       "window": "TTGATCAAATGTCCAAGGCTC",
+       "library_sequence": "TTGATCAAATGTCCAAGGCTCA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "mdo-miR-7385a-3p",
+       "strand": "-",
+       "window": "TAGGTCAGATAGCCTGTGTTC",
+       "library_sequence": "GAACACAGGCTATCTGACCTAG",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "Arabidopsis_thaliana-miR845a-5p",
+       "strand": "+",
+       "window": "TCAATTGCTATCAGAGCAACG",
+       "library_sequence": "TCAATTGCTATCAGAGCAACG",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR359",
+   "viral_rna": "RNA2",
+   "position": 359,
+   "guide": "TCAGATTTTTCAAGGTAATCT",
+   "guide_rna": "UCAGAUUUUUCAAGGUAAUCU",
+   "passenger": "ATTACCTTGAAAAATCTGATG",
+   "passenger_rna": "AUUACCUUGAAAAAUCUGAUG",
+   "ago": "AGO1",
+   "cleavage_pct": 90.0,
+   "symptom_free_pct": 93.0,
+   "candidate": true,
+   "in_edsrna": true,
+   "twenty_two_nt_variant": true,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "AGATTACCTTGAAAAATCTGA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 338,
+   "reference_end": 358,
+   "reference_window": [
+    338,
+    358
+   ],
+   "passenger_reference_start": 340,
+   "passenger_reference_end": 360,
+   "target_window": [
+    339,
+    359
+   ],
+   "target_window_seq": "AGATTACCTTGAAAAATCTGA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Asparagus_officinalis-miRN19-5p",
+       "strand": "-",
+       "window": "TCTGATTCATCAATGGTATGT",
+       "library_sequence": "ACATACCATTGATGAATCAGA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Fragaria_ananassa-miRN36-5p_v1",
+       "strand": "-",
+       "window": "TCAGACGTTTTAAGGTCAAAA",
+       "library_sequence": "TTTTGACCTTAAAACGTCTGA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Fragaria_ananassa-miRN18-3p",
+       "strand": "-",
+       "window": "TAAGATGTATCAAGATTGTCA",
+       "library_sequence": "TGACAATCTTGATACATCTTA",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Arabidopsis_lyrata-miR4223-3p_v1",
+       "strand": "+",
+       "window": "GTTACCTTAAACTATTTATTG",
+       "library_sequence": "GTTACCTTAAACTATTTATTG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "aly-miR781-3p",
+       "strand": "+",
+       "window": "AGTATCCAGAAAACTCTAATT",
+       "library_sequence": "AGTATCCAGAAAACTCTAATT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Capsicum_annuum-miRN4-3p",
+       "strand": "-",
+       "window": "CATACTTTGAAAACACATATG",
+       "library_sequence": "CATATGTGTTTTCAAAGTATG",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR1172",
+   "viral_rna": "RNA2",
+   "position": 1172,
+   "guide": "TTACGTTTCTTAATTGCTGTA",
+   "guide_rna": "UUACGUUUCUUAAUUGCUGUA",
+   "passenger": "CAGCAATTAAGAAACGTAATG",
+   "passenger_rna": "CAGCAAUUAAGAAACGUAAUG",
+   "ago": "AGO1",
+   "cleavage_pct": 96.0,
+   "symptom_free_pct": 100.0,
+   "candidate": true,
+   "in_edsrna": true,
+   "twenty_two_nt_variant": true,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TACAGCAATTAAGAAACGTAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1151,
+   "reference_end": 1171,
+   "reference_window": [
+    1151,
+    1171
+   ],
+   "passenger_reference_start": 1153,
+   "passenger_reference_end": 1173,
+   "target_window": [
+    1152,
+    1172
+   ],
+   "target_window_seq": "TACAGCAATTAAGAAACGTAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "gma-miR2606a",
+       "strand": "-",
+       "window": "TACCGTTCCTTAAGTGCTTTT",
+       "library_sequence": "AAAAGCACTTAAGGAACGGTA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Physcomitrella_patens-miR1052-3p",
+       "strand": "+",
+       "window": "TTCCTTTTATTGATTGTGGTA",
+       "library_sequence": "TTCCTTTTATTGATTGTGGTA",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Dimocarpus_longan-miRN3-3p_v1",
+       "strand": "-",
+       "window": "CGTCGATTATGGAACGGAATT",
+       "library_sequence": "AATTCCGTTCCATAATCGACG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Oryza_sativa-miR1862e-5p",
+       "strand": "+",
+       "window": "CCAAAATAAACAAACGTAGTA",
+       "library_sequence": "CCAAAATAAACAAACGTAGTAT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "osa-miR2878-3p",
+       "strand": "+",
+       "window": "CAGGATTTTATACATGTAAAG",
+       "library_sequence": "CAGGATTTTATACATGTAAAGAAT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR1489",
+   "viral_rna": "RNA2",
+   "position": 1489,
+   "guide": "TACTCTTCTTATGATACGTTA",
+   "guide_rna": "UACUCUUCUUAUGAUACGUUA",
+   "passenger": "ACGTATCATAAGAAGAGTATA",
+   "passenger_rna": "ACGUAUCAUAAGAAGAGUAUA",
+   "ago": "AGO1",
+   "cleavage_pct": 96.0,
+   "symptom_free_pct": 93.0,
+   "candidate": true,
+   "in_edsrna": true,
+   "twenty_two_nt_variant": true,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TAACGTATCATAAGAAGAGTA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1468,
+   "reference_end": 1488,
+   "reference_window": [
+    1468,
+    1488
+   ],
+   "passenger_reference_start": 1470,
+   "passenger_reference_end": 1490,
+   "target_window": [
+    1469,
+    1489
+   ],
+   "target_window_seq": "TAACGTATCATAAGAAGAGTA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Arabidopsis_thaliana-miR776-5p_v1",
+       "strand": "+",
+       "window": "TAGAATTCTTAAGATAACTCA",
+       "library_sequence": "CTAGAATTCTTAAGATAACTCA",
+       "window_offset": 1
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "gma-miR4370",
+       "strand": "-",
+       "window": "ACGCAAAATCGGACGAGTCTA",
+       "library_sequence": "AGTAGACTCGTCCGATTTTGCGTA",
+       "window_offset": 2
+      },
+      {
+       "mirna_id": "Helianthus_annuus-miRN72-3p_v1",
+       "strand": "+",
+       "window": "TCGTATTATAAGTAGGAAATT",
+       "library_sequence": "TCGTATTATAAGTAGGAAATT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "tae-miR1120a",
+       "strand": "-",
+       "window": "CCGTCTCATAATATAAGAATG",
+       "library_sequence": "ACATTCTTATATTATGAGACGGAG",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 7
+   }
+  },
+  {
+   "sirna_id": "siR1613",
+   "viral_rna": "RNA2",
+   "position": 1613,
+   "guide": "TTGACATCAAATCCTGCCATC",
+   "guide_rna": "UUGACAUCAAAUCCUGCCAUC",
+   "passenger": "TGGCAGGATTTGATGTCAAGA",
+   "passenger_rna": "UGGCAGGAUUUGAUGUCAAGA",
+   "ago": "AGO1",
+   "cleavage_pct": 94.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GATGGCAGGATTTGATGTCAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1592,
+   "reference_end": 1612,
+   "reference_window": [
+    1592,
+    1612
+   ],
+   "passenger_reference_start": 1594,
+   "passenger_reference_end": 1614,
+   "target_window": [
+    1593,
+    1613
+   ],
+   "target_window_seq": "GATGGCAGGATTTGATGTCAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Medicago_truncatula-miRN23-3p",
+       "strand": "-",
+       "window": "TTTCCTTCAAAACCTTCCAGC",
+       "library_sequence": "GCTGGAAGGTTTTGAAGGAAAC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Oryza_sativa-miRN84-3p_v1",
+       "strand": "-",
+       "window": "CTCA-ATAAAACCCTGCCTTC",
+       "library_sequence": "GAAGGCAGGGTTTTAT-TGAGT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Physcomitrella_patens-miR1033a-5p",
+       "strand": "+",
+       "window": "TGTCCATCACAACCTGCCAAC",
+       "library_sequence": "ATGTCCATCACAACCTGCCAAC",
+       "window_offset": 1
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Asparagus_officinalis-miRN3-5p",
+       "strand": "-",
+       "window": "GGGCCCGATTTACTGTAACGA",
+       "library_sequence": "TCGTTACAGTAAATCGGGCCC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Citrus_grandis-miR3627c-3p",
+       "strand": "+",
+       "window": "TGCCAGCATCCTGTGACAAGA",
+       "library_sequence": "TGCCAGCATCCTGTGACAAGA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Gossypium_arboreum-miRN53-3p",
+       "strand": "+",
+       "window": "TTGCAGGATTATGAGTCTAGT",
+       "library_sequence": "TTGCAGGATTATGAGTCTAGT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 2,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR1844",
+   "viral_rna": "RNA2",
+   "position": 1844,
+   "guide": "GTATTGCCAAAATAAGTGAGT",
+   "guide_rna": "GUAUUGCCAAAAUAAGUGAGU",
+   "passenger": "TCACTTATTTTGGCAATACCA",
+   "passenger_rna": "UCACUUAUUUUGGCAAUACCA",
+   "ago": "AGO1",
+   "cleavage_pct": 7.0,
+   "symptom_free_pct": 0.0,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "ACTCACTTATTTTGGCAATAC",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1823,
+   "reference_end": 1843,
+   "reference_window": [
+    1823,
+    1843
+   ],
+   "passenger_reference_start": 1825,
+   "passenger_reference_end": 1845,
+   "target_window": [
+    1824,
+    1844
+   ],
+   "target_window_seq": "ACTCACTTATTTTGGCAATAC",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Brachypodium_distachyon-miR5174c-5p_v1",
+       "strand": "-",
+       "window": "GTATTGTGGAAAGGAGGGAGT",
+       "library_sequence": "ACTCCCTCCTTTCCACAATAC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Triticum_aestivum-miR5049a-5p_v1",
+       "strand": "+",
+       "window": "TTCATTCCAAAATAAGTGTCT",
+       "library_sequence": "TTCATTCCAAAATAAGTGTCT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Triticum_urartu-miR5049m-5p",
+       "strand": "+",
+       "window": "TCCTTCCCAAAATAAGTGTCT",
+       "library_sequence": "TCCTTCCCAAAATAAGTGTCT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Citrus_grandis-miRN3-5p",
+       "strand": "+",
+       "window": "TCAATGGTTATGGCACTAAGA",
+       "library_sequence": "TCAATGGTTATGGCACTAAGA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Coffea_canephora-miR156-3p_v1",
+       "strand": "+",
+       "window": "TCTCTTCTTCTGCCAAACACA",
+       "library_sequence": "GCTCTCTCTTCTTCTGCCAAACACA",
+       "window_offset": 4
+      },
+      {
+       "mirna_id": "Medicago_truncatula-miR2089-5p_v2",
+       "strand": "+",
+       "window": "TTACCTATTCCACCAATTCCA",
+       "library_sequence": "TTACCTATTCCACCAATTCCAT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 5
+   }
+  },
+  {
+   "sirna_id": "siR1982",
+   "viral_rna": "RNA2",
+   "position": 1982,
+   "guide": "TTGAAAAGAGTTGTGAATTTA",
+   "guide_rna": "UUGAAAAGAGUUGUGAAUUUA",
+   "passenger": "AATTCACAACTCTTTTCAACA",
+   "passenger_rna": "AAUUCACAACUCUUUUCAACA",
+   "ago": "AGO1",
+   "cleavage_pct": 84.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TAAATTCACAACTCTTTTCAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1961,
+   "reference_end": 1981,
+   "reference_window": [
+    1961,
+    1981
+   ],
+   "passenger_reference_start": 1963,
+   "passenger_reference_end": 1983,
+   "target_window": [
+    1962,
+    1982
+   ],
+   "target_window_seq": "TAAATTCACAACTCTTTTCAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Glycine_max-miR395m-5p_v1",
+       "strand": "-",
+       "window": "TTAAAGGGACTTGTGAAGTAA",
+       "library_sequence": "TTACTTCACAAGTCCCTTTAA",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "Azolla_filiculoides-miR396a-5p",
+       "strand": "+",
+       "window": "TTTCCACAACTCTCTTGAACA",
+       "library_sequence": "TTTCCACAACTCTCTTGAACA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Arabidopsis_thaliana-miR447b-5p_v167",
+       "strand": "+",
+       "window": "AATTACCTACT-TTTTCATCA",
+       "library_sequence": "AATTACCTACT-TTTTCATCAT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 4,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR2441",
+   "viral_rna": "RNA2",
+   "position": 2441,
+   "guide": "TTGCACCTACGTTCAATTCCA",
+   "guide_rna": "UUGCACCUACGUUCAAUUCCA",
+   "passenger": "GAATTGAACGTAGGTGCAATG",
+   "passenger_rna": "GAAUUGAACGUAGGUGCAAUG",
+   "ago": "AGO1",
+   "cleavage_pct": 75.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TGGAATTGAACGTAGGTGCAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2420,
+   "reference_end": 2440,
+   "reference_window": [
+    2420,
+    2440
+   ],
+   "passenger_reference_start": 2422,
+   "passenger_reference_end": 2442,
+   "target_window": [
+    2421,
+    2441
+   ],
+   "target_window_seq": "TGGAATTGAACGTAGGTGCAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Glycine_max-miR9740b-3p",
+       "strand": "+",
+       "window": "ATACACCCACGGTCACTTCCT",
+       "library_sequence": "ATACACCCACGGTCACTTCCT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "lja-miR11149a-5p",
+       "strand": "+",
+       "window": "TTACACCATCATTCAATCACA",
+       "library_sequence": "TTTTACACCATCATTCAATCACAT",
+       "window_offset": 2
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Oryza_sativa-miRN27-3p",
+       "strand": "-",
+       "window": "GAGCTGAACGGAGATACGAGG",
+       "library_sequence": "CCTCGTATCTCCGTTCAGCTC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Physcomitrella_patens-miR1023a-5p",
+       "strand": "-",
+       "window": "GAATTGAATTGAATGGGAATG",
+       "library_sequence": "CATTCCCATTCAATTCAATTC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "lja-miR11097d-5p",
+       "strand": "+",
+       "window": "GAGTTTAATGGATATGCACTG",
+       "library_sequence": "AGAGTTTAATGGATATGCACTG",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 3,
+    "complementary_7mer": 4
+   }
+  },
+  {
+   "sirna_id": "siR2562",
+   "viral_rna": "RNA2",
+   "position": 2562,
+   "guide": "TTTGAACGCGCTCTCTCGCTG",
+   "guide_rna": "UUUGAACGCGCUCUCUCGCUG",
+   "passenger": "GCGAGAGAGCGCGTTCAAATC",
+   "passenger_rna": "GCGAGAGAGCGCGUUCAAAUC",
+   "ago": "AGO1",
+   "cleavage_pct": 72.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "CAGCGAGAGAGCGCGTTCAAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2541,
+   "reference_end": 2561,
+   "reference_window": [
+    2541,
+    2561
+   ],
+   "passenger_reference_start": 2543,
+   "passenger_reference_end": 2563,
+   "target_window": [
+    2542,
+    2562
+   ],
+   "target_window_seq": "CAGCGAGAGAGCGCGTTCAAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Ipomoea_batatas-miRN30a-3p",
+       "strand": "-",
+       "window": "GATGAATAAGCTCTATCCCTG",
+       "library_sequence": "CAGGGATAGAGCTTATTCATC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Nicotiana_attenuata-miR1446-3p",
+       "strand": "-",
+       "window": "TCTGAACTCAATCTCTCATGG",
+       "library_sequence": "CCATGAGAGATTGAGTTCAGA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "osa-miR5538",
+       "strand": "+",
+       "window": "ACTGAACTCAATCACTTGCTG",
+       "library_sequence": "ACTGAACTCAATCACTTGCTGC",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Ipomoea_batatas-miRN29a-5p",
+       "strand": "-",
+       "window": "ACGAGGGAGAGAGTTCAAACA",
+       "library_sequence": "TGTTTGAACTCTCTCCCTCGT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR2727",
+   "viral_rna": "RNA2",
+   "position": 2727,
+   "guide": "TTACCGGCGAACCAATCTGTA",
+   "guide_rna": "UUACCGGCGAACCAAUCUGUA",
+   "passenger": "CAGATTGGTTCGCCGGTAACG",
+   "passenger_rna": "CAGAUUGGUUCGCCGGUAACG",
+   "ago": "AGO1",
+   "cleavage_pct": 72.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TACAGATTGGTTCGCCGGTAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2706,
+   "reference_end": 2726,
+   "reference_window": [
+    2706,
+    2726
+   ],
+   "passenger_reference_start": 2708,
+   "passenger_reference_end": 2728,
+   "target_window": [
+    2707,
+    2727
+   ],
+   "target_window_seq": "TACAGATTGGTTCGCCGGTAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "gma-miR10432",
+       "strand": "-",
+       "window": "GAACCGGCGATATGATCTGGA",
+       "library_sequence": "TTTTCCAGATCATATCGCCGGTTC",
+       "window_offset": 3
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Glycine_max-miR2118a-5p",
+       "strand": "+",
+       "window": "GAGATGGGAGGGTCGGTAAAG",
+       "library_sequence": "GGAGATGGGAGGGTCGGTAAAG",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR2740",
+   "viral_rna": "RNA2",
+   "position": 2740,
+   "guide": "TTCCGCCCATTCGTTACCGGC",
+   "guide_rna": "UUCCGCCCAUUCGUUACCGGC",
+   "passenger": "CGGTAACGAATGGGCGGAAGG",
+   "passenger_rna": "CGGUAACGAAUGGGCGGAAGG",
+   "ago": "AGO1",
+   "cleavage_pct": 13.0,
+   "symptom_free_pct": null,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GCCGGTAACGAATGGGCGGAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2719,
+   "reference_end": 2739,
+   "reference_window": [
+    2719,
+    2739
+   ],
+   "passenger_reference_start": 2721,
+   "passenger_reference_end": 2741,
+   "target_window": [
+    2720,
+    2740
+   ],
+   "target_window_seq": "GCCGGTAACGAATGGGCGGAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Marchantia_polymorpha-miRN77-3p_v1",
+       "strand": "+",
+       "window": "TTCCACCCAGTCGATGCGGGA",
+       "library_sequence": "TTCCACCCAGTCGATGCGGGAC",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Hordeum_vulgare-miR9863-3p",
+       "strand": "+",
+       "window": "CGATAAT-ACTAGACGGAAGA",
+       "library_sequence": "CGATAAT-ACTAGACGGAAGAGT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR380",
+   "viral_rna": "RNA2",
+   "position": 380,
+   "guide": "AAAGCGACAAGGAGCTCATCA",
+   "guide_rna": "AAAGCGACAAGGAGCUCAUCA",
+   "passenger": "ATGAGCTCCTTGTCGCTTTTG",
+   "passenger_rna": "AUGAGCUCCUUGUCGCUUUUG",
+   "ago": "AGO2",
+   "cleavage_pct": 89.0,
+   "symptom_free_pct": 60.0,
+   "candidate": true,
+   "in_edsrna": true,
+   "twenty_two_nt_variant": true,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TGATGAGCTCCTTGTCGCTTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 359,
+   "reference_end": 379,
+   "reference_window": [
+    359,
+    379
+   ],
+   "passenger_reference_start": 361,
+   "passenger_reference_end": 381,
+   "target_window": [
+    360,
+    380
+   ],
+   "target_window_seq": "TGATGAGCTCCTTGTCGCTTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "Triticum_aestivum-miR9660-3p",
+       "strand": "-",
+       "window": "AAAGAGGAAACGAGCTCATCT",
+       "library_sequence": "AGATGAGCTCGTTTCCTCTTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "aly-miR831-5p",
+       "strand": "-",
+       "window": "CTCATCTCCTTGTACCTCTTC",
+       "library_sequence": "AGAAGAGGTACAAGGAGATGAGA",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "mdo-miR-7386b-3p",
+       "strand": "+",
+       "window": "ATGAGCACCTTATCCATAGAG",
+       "library_sequence": "ATGAGCACCTTATCCATAGAG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "stu-miR8007b-3p",
+       "strand": "-",
+       "window": "ATGTGGTACTTTTCATTTTTC",
+       "library_sequence": "CGAAAAATGAAAAGTACCACATAA",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR407",
+   "viral_rna": "RNA2",
+   "position": 407,
+   "guide": "ATACGCATGGGTTTGACCATC",
+   "guide_rna": "AUACGCAUGGGUUUGACCAUC",
+   "passenger": "TGGTCAAACCCATGCGTATCG",
+   "passenger_rna": "UGGUCAAACCCAUGCGUAUCG",
+   "ago": "AGO2",
+   "cleavage_pct": 82.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GATGGTCAAACCCATGCGTAT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 386,
+   "reference_end": 406,
+   "reference_window": [
+    386,
+    406
+   ],
+   "passenger_reference_start": 388,
+   "passenger_reference_end": 408,
+   "target_window": [
+    387,
+    407
+   ],
+   "target_window_seq": "GATGGTCAAACCCATGCGTAT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Fragaria_vesca-miRN14-5p",
+       "strand": "+",
+       "window": "AGATGAATGGGATTGACAAAG",
+       "library_sequence": "AGATGAATGGGATTGACAAAG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Gossypium_arboreum-miR2118-3p",
+       "strand": "-",
+       "window": "ATAGGCATGGGTGGAATCGGC",
+       "library_sequence": "TGCCGATTCCACCCATGCCTAT",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Macadamia_integrifolia-miR162-5p",
+       "strand": "+",
+       "window": "GGACGCAGCGGTTTACCGATC",
+       "library_sequence": "GGACGCAGCGGTTTACCGATC",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Azolla_filiculoides-miR894-3p",
+       "strand": "-",
+       "window": "TGGTGAACCCGACGTGAATCG",
+       "library_sequence": "CGATTCACGTCGGGTTCACCA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "ccr-miR-19d",
+       "strand": "+",
+       "window": "TGTGCAAACCCATGCAAAACT",
+       "library_sequence": "TGTGCAAACCCATGCAAAACTGA",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR449",
+   "viral_rna": "RNA2",
+   "position": 449,
+   "guide": "ATAAAAGAACATTTATTAAAC",
+   "guide_rna": "AUAAAAGAACAUUUAUUAAAC",
+   "passenger": "TTAATAAATGTTCTTTTATTT",
+   "passenger_rna": "UUAAUAAAUGUUCUUUUAUUU",
+   "ago": "AGO2",
+   "cleavage_pct": 82.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GTTTAATAAATGTTCTTTTAT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 428,
+   "reference_end": 448,
+   "reference_window": [
+    428,
+    448
+   ],
+   "passenger_reference_start": 430,
+   "passenger_reference_end": 450,
+   "target_window": [
+    429,
+    449
+   ],
+   "target_window_seq": "GTTTAATAAATGTTCTTTTAT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "aly-miR822-5p",
+       "strand": "-",
+       "window": "AGAAAACAACATGCGTTACAT",
+       "library_sequence": "ATGTAACGCATGTTGTTTTCT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "bdi-miR7748b-3p",
+       "strand": "+",
+       "window": "GTCAAAGAAAATCTAATACGC",
+       "library_sequence": "TTGGTCAAAGAAAATCTAATACGC",
+       "window_offset": 3
+      },
+      {
+       "mirna_id": "Cicer_arietinum-miRN14-5p_v1",
+       "strand": "-",
+       "window": "TTCTAATAACATATATAGAAC",
+       "library_sequence": "GTTCTATATATGTTATTAGAAC",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "Solanum_pennellii-miRN20-3p",
+       "strand": "-",
+       "window": "TATACAAAGGTTCTATTATTT",
+       "library_sequence": "AAATAATAGAACCTTTGTATA",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR540",
+   "viral_rna": "RNA2",
+   "position": 540,
+   "guide": "AATAGCCGCGACCAGGTCTTC",
+   "guide_rna": "AAUAGCCGCGACCAGGUCUUC",
+   "passenger": "AGACCTGGTCGCGGCTATTTA",
+   "passenger_rna": "AGACCUGGUCGCGGCUAUUUA",
+   "ago": "AGO2",
+   "cleavage_pct": 60.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GAAGACCTGGTCGCGGCTATT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 519,
+   "reference_end": 539,
+   "reference_window": [
+    519,
+    539
+   ],
+   "passenger_reference_start": 521,
+   "passenger_reference_end": 541,
+   "target_window": [
+    520,
+    540
+   ],
+   "target_window_seq": "GAAGACCTGGTCGCGGCTATT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Oryza_sativa-miRN28-3p",
+       "strand": "+",
+       "window": "AATAACCGGGACTAAAGATTC",
+       "library_sequence": "AATAACCGGGACTAAAGATTC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Phaseolus_vulgaris-miR395d-5p",
+       "strand": "+",
+       "window": "AATTCCCCTGACCACTTCTTT",
+       "library_sequence": "AATTCCCCTGACCACTTCTTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Brassica_juncea-miR824a-3p_v1",
+       "strand": "+",
+       "window": "AGATCTGGTAGCTACTCTTCC",
+       "library_sequence": "AGATCTGGTAGCTACTCTTCC",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR557",
+   "viral_rna": "RNA2",
+   "position": 557,
+   "guide": "AAATCAGATTTAGTGTAAATA",
+   "guide_rna": "AAAUCAGAUUUAGUGUAAAUA",
+   "passenger": "TTTACACTAAATCTGATTTCT",
+   "passenger_rna": "UUUACACUAAAUCUGAUUUCU",
+   "ago": "AGO2",
+   "cleavage_pct": 64.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TATTTACACTAAATCTGATTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 536,
+   "reference_end": 556,
+   "reference_window": [
+    536,
+    556
+   ],
+   "passenger_reference_start": 538,
+   "passenger_reference_end": 558,
+   "target_window": [
+    537,
+    557
+   ],
+   "target_window_seq": "TATTTACACTAAATCTGATTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 4,
+     "nearest_examples": [
+      {
+       "mirna_id": "Prunus_avium-miRN8-3p",
+       "strand": "-",
+       "window": "AAATCAGATTTGGTGTGCACA",
+       "library_sequence": "TGTGCACACCAAATCTGATTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Cicer_arietinum-miRN28-3p",
+       "strand": "-",
+       "window": "TTTGCACTAGAAAAGATTTTT",
+       "library_sequence": "AAAAATCTTTTCTAGTGCAAA",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 3,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR1020",
+   "viral_rna": "RNA2",
+   "position": 1020,
+   "guide": "ATAGTCTGCACTTTCGACGAA",
+   "guide_rna": "AUAGUCUGCACUUUCGACGAA",
+   "passenger": "CGTCGAAAGTGCAGACTATTC",
+   "passenger_rna": "CGUCGAAAGUGCAGACUAUUC",
+   "ago": "AGO2",
+   "cleavage_pct": 93.0,
+   "symptom_free_pct": 100.0,
+   "candidate": true,
+   "in_edsrna": true,
+   "twenty_two_nt_variant": true,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TTCGTCGAAAGTGCAGACTAT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 999,
+   "reference_end": 1019,
+   "reference_window": [
+    999,
+    1019
+   ],
+   "passenger_reference_start": 1001,
+   "passenger_reference_end": 1021,
+   "target_window": [
+    1000,
+    1020
+   ],
+   "target_window_seq": "TTCGTCGAAAGTGCAGACTAT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Eucalyptus_grandis-miR159a-5p_v1",
+       "strand": "+",
+       "window": "ATAACCTGAATTTTCCTCGAG",
+       "library_sequence": "GATAACCTGAATTTTCCTCGAG",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "mdo-miR-7386a-5p",
+       "strand": "-",
+       "window": "ATAGAATGCCTTATCCACGTA",
+       "library_sequence": "TACGTGGATAAGGCATTCTATTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "osa-miR2877",
+       "strand": "-",
+       "window": "GGCCCAAAGTGCAGAGGATGC",
+       "library_sequence": "TTGCATCCTCTGCACTTTGGGCCT",
+       "window_offset": 2
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR1054",
+   "viral_rna": "RNA2",
+   "position": 1054,
+   "guide": "ACTGTCGAAGTCTAACATGAT",
+   "guide_rna": "ACUGUCGAAGUCUAACAUGAU",
+   "passenger": "CATGTTAGACTTCGACAGTCT",
+   "passenger_rna": "CAUGUUAGACUUCGACAGUCU",
+   "ago": "AGO2",
+   "cleavage_pct": 89.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "ATCATGTTAGACTTCGACAGT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1033,
+   "reference_end": 1053,
+   "reference_window": [
+    1033,
+    1053
+   ],
+   "passenger_reference_start": 1035,
+   "passenger_reference_end": 1055,
+   "target_window": [
+    1034,
+    1054
+   ],
+   "target_window_seq": "ATCATGTTAGACTTCGACAGT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Nicotiana_attenuata-miR6147-5p_v1",
+       "strand": "-",
+       "window": "ACTGTAGAAGTTTTGGGTGAT",
+       "library_sequence": "ATCACCCAAAACTTCTACAGT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Vitis_vinifera-miR535a-3p_v1",
+       "strand": "-",
+       "window": "CACGAGAGACAGCGACAGTAT",
+       "library_sequence": "ATACTGTCGCTGTCTCTCGTG",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR1248",
+   "viral_rna": "RNA2",
+   "position": 1248,
+   "guide": "AATGAAGAATCTCTCAGCCAC",
+   "guide_rna": "AAUGAAGAAUCUCUCAGCCAC",
+   "passenger": "GGCTGAGAGATTCTTCATTTC",
+   "passenger_rna": "GGCUGAGAGAUUCUUCAUUUC",
+   "ago": "AGO2",
+   "cleavage_pct": 90.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GTGGCTGAGAGATTCTTCATT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1227,
+   "reference_end": 1247,
+   "reference_window": [
+    1227,
+    1247
+   ],
+   "passenger_reference_start": 1229,
+   "passenger_reference_end": 1249,
+   "target_window": [
+    1228,
+    1248
+   ],
+   "target_window_seq": "GTGGCTGAGAGATTCTTCATT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "tca-miR-11619d-5p",
+       "strand": "-",
+       "window": "AATGAAGAATATCGCAGACTA",
+       "library_sequence": "TGATAGTCTGCGATATTCTTCATTT",
+       "window_offset": 3
+      },
+      {
+       "mirna_id": "tca-miR-11619a-5p",
+       "strand": "-",
+       "window": "AATGAAGAATATCACAGACTT",
+       "library_sequence": "CGAAGTCTGTGATATTCTTCATT",
+       "window_offset": 2
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "egr-miR-3479a-5p",
+       "strand": "+",
+       "window": "CGGTGAAAGTTTATGCATTTA",
+       "library_sequence": "CGGTGAAAGTTTATGCATTTA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "gma-miR4352b",
+       "strand": "-",
+       "window": "GTCTTAGAATGTCTACATTTT",
+       "library_sequence": "TAAAATGTAGACATTCTAAGACGG",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "mdo-miR-551b-5p",
+       "strand": "-",
+       "window": "GTCTCACCCATCCTTGATTTC",
+       "library_sequence": "GAAATCAAGGATGGGTGAGACCT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 4,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR2041",
+   "viral_rna": "RNA2",
+   "position": 2041,
+   "guide": "AGAGTAAGAACTTCGAACAAA",
+   "guide_rna": "AGAGUAAGAACUUCGAACAAA",
+   "passenger": "TGTTCGAAGTTCTTACTCTCT",
+   "passenger_rna": "UGUUCGAAGUUCUUACUCUCU",
+   "ago": "AGO2",
+   "cleavage_pct": 87.0,
+   "symptom_free_pct": 60.0,
+   "candidate": true,
+   "in_edsrna": true,
+   "twenty_two_nt_variant": true,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TTTGTTCGAAGTTCTTACTCT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2020,
+   "reference_end": 2040,
+   "reference_window": [
+    2020,
+    2040
+   ],
+   "passenger_reference_start": 2022,
+   "passenger_reference_end": 2042,
+   "target_window": [
+    2021,
+    2041
+   ],
+   "target_window_seq": "TTTGTTCGAAGTTCTTACTCT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "Arabidopsis_thaliana-miR172c-5p_v306",
+       "strand": "+",
+       "window": "AGACTTAGAACTTCTA-CAAC",
+       "library_sequence": "AGACTTAGAACTTCTA-CAACG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Arabidopsis_thaliana-miR172c-5p_v627",
+       "strand": "+",
+       "window": "AGACTTAGAACTTC-TACAAC",
+       "library_sequence": "AGACTTAGAACTTC-TACAACG",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Brassica_rapa-miR172c-5p",
+       "strand": "-",
+       "window": "TAGTAGAAGTTCTAAGTCTTT",
+       "library_sequence": "AAAGACTTAGAACTTCTACTAC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Pogostemon_cablin-miRN6a-5p",
+       "strand": "+",
+       "window": "CTTTGGAAATTCCTTCTCTCT",
+       "library_sequence": "CTTTGGAAATTCCTTCTCTCT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 9
+   }
+  },
+  {
+   "sirna_id": "siR2634",
+   "viral_rna": "RNA2",
+   "position": 2634,
+   "guide": "ACATGGCGGCATGACCCTGTC",
+   "guide_rna": "ACAUGGCGGCAUGACCCUGUC",
+   "passenger": "CAGGGTCATGCCGCCATGTGA",
+   "passenger_rna": "CAGGGUCAUGCCGCCAUGUGA",
+   "ago": "AGO2",
+   "cleavage_pct": 0.0,
+   "symptom_free_pct": 7.0,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "GACAGGGTCATGCCGCCATGT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2613,
+   "reference_end": 2633,
+   "reference_window": [
+    2613,
+    2633
+   ],
+   "passenger_reference_start": 2615,
+   "passenger_reference_end": 2635,
+   "target_window": [
+    2614,
+    2634
+   ],
+   "target_window_seq": "GACAGGGTCATGCCGCCATGT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 8,
+     "nearest_examples": [
+      {
+       "mirna_id": "Asparagus_officinalis-miRN24-3p",
+       "strand": "-",
+       "window": "ACATTGTCAAATGACCTCGGC",
+       "library_sequence": "CGCCGAGGTCATTTGACAATGT",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Boehmeria_nivea-miR391-5p",
+       "strand": "+",
+       "window": "CGCAGGAGAGATGACGCTGTC",
+       "library_sequence": "ACGCAGGAGAGATGACGCTGTC",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Capsicum_annuum-miRN39-5p",
+       "strand": "+",
+       "window": "ATGTGGGGGCATGTGACTGAA",
+       "library_sequence": "ATGTGGGGGCATGTGACTGAA",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "aly-miR167c-5p",
+       "strand": "-",
+       "window": "CAAGATCATGCTGGCAGCTTA",
+       "library_sequence": "TAAGCTGCCAGCATGATCTTG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Arabidopsis_thaliana-miR167a-5p",
+       "strand": "-",
+       "window": "CAAGATCATGCTGGCAGCTTA",
+       "library_sequence": "TTAAGCTGCCAGCATGATCTTG",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Brassica_juncea-miR167h-5p",
+       "strand": "-",
+       "window": "CAAGATCATGCTGGCAGCTTA",
+       "library_sequence": "TAAGCTGCCAGCATGATCTTGT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR2748",
+   "viral_rna": "RNA2",
+   "position": 2748,
+   "guide": "AAAGCACCTTCCGCCCATTCG",
+   "guide_rna": "AAAGCACCUUCCGCCCAUUCG",
+   "passenger": "AATGGGCGGAAGGTGCTTTCT",
+   "passenger_rna": "AAUGGGCGGAAGGUGCUUUCU",
+   "ago": "AGO2",
+   "cleavage_pct": 0.0,
+   "symptom_free_pct": null,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "CGAATGGGCGGAAGGTGCTTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2727,
+   "reference_end": 2747,
+   "reference_window": [
+    2727,
+    2747
+   ],
+   "passenger_reference_start": 2729,
+   "passenger_reference_end": 2749,
+   "target_window": [
+    2728,
+    2748
+   ],
+   "target_window_seq": "CGAATGGGCGGAAGGTGCTTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Citrus_sinensis-miRN18-3p",
+       "strand": "-",
+       "window": "AATGTAACTTACACCCACTCA",
+       "library_sequence": "TGAGTGGGTGTAAGTTACATT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Helianthus_annuus-miR319e-5p",
+       "strand": "+",
+       "window": "GGAGCTCCCTCGGTCCATTCT",
+       "library_sequence": "GGAGCTCCCTCGGTCCATTCT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Glycine_max-miR319a-5p",
+       "strand": "-",
+       "window": "AATGGGCTGAGGGAAACTCCT",
+       "library_sequence": "AGGAGTTTCCCTCAGCCCATT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Glycine_max-miR319f-5p",
+       "strand": "-",
+       "window": "CATGGGCTGAAGGAAGCTCCT",
+       "library_sequence": "AGGAGCTTCCTTCAGCCCATG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Glycine_max-miR319m-5p",
+       "strand": "-",
+       "window": "AATGGGCTGAGGGAAGCTCCT",
+       "library_sequence": "AGGAGCTTCCCTCAGCCCATT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR2801",
+   "viral_rna": "RNA2",
+   "position": 2801,
+   "guide": "ACTCAGCTCCCGCCACAGAAA",
+   "guide_rna": "ACUCAGCUCCCGCCACAGAAA",
+   "passenger": "TCTGTGGCGGGAGCTGAGTTG",
+   "passenger_rna": "UCUGUGGCGGGAGCUGAGUUG",
+   "ago": "AGO2",
+   "cleavage_pct": 0.0,
+   "symptom_free_pct": null,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TTTCTGTGGCGGGAGCTGAGT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2780,
+   "reference_end": 2800,
+   "reference_window": [
+    2780,
+    2800
+   ],
+   "passenger_reference_start": 2782,
+   "passenger_reference_end": 2802,
+   "target_window": [
+    2781,
+    2801
+   ],
+   "target_window_seq": "TTTCTGTGGCGGGAGCTGAGT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Brassica_oleracea-miR9553-3p",
+       "strand": "+",
+       "window": "AGTCAGCTCCAGCTATGTACA",
+       "library_sequence": "TAGTCAGCTCCAGCTATGTACA",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "bra-miR9553-3p",
+       "strand": "+",
+       "window": "AATCAGCTCCAGCTATGTACA",
+       "library_sequence": "TAATCAGCTCCAGCTATGTACA",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Helianthus_annuus-miR858-5p",
+       "strand": "-",
+       "window": "ATTCATCGTCTGCCATGGAAA",
+       "library_sequence": "ATTTCCATGGCAGACGATGAATC",
+       "window_offset": 1
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "mdo-miR-7291-3p",
+       "strand": "-",
+       "window": "TCTGTGCCTGGACCTGTGAAG",
+       "library_sequence": "TCTTCACAGGTCCAGGCACAGA",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR2863",
+   "viral_rna": "RNA2",
+   "position": 2863,
+   "guide": "ATGGACAACCCGTTCACCACA",
+   "guide_rna": "AUGGACAACCCGUUCACCACA",
+   "passenger": "TGGTGAACGGGTTGTCCATCC",
+   "passenger_rna": "UGGUGAACGGGUUGUCCAUCC",
+   "ago": "AGO2",
+   "cleavage_pct": 0.0,
+   "symptom_free_pct": null,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": true,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TGTGGTGAACGGGTTGTCCAT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2842,
+   "reference_end": 2862,
+   "reference_window": [
+    2842,
+    2862
+   ],
+   "passenger_reference_start": 2844,
+   "passenger_reference_end": 2864,
+   "target_window": [
+    2843,
+    2863
+   ],
+   "target_window_seq": "TGTGGTGAACGGGTTGTCCAT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Gossypium_arboreum-miR2949c-3p_v1",
+       "strand": "-",
+       "window": "ATGCAAATCCAGTTCAAAAGA",
+       "library_sequence": "TCTTTTGAACTGGATTTGCAT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Ricinus_communis-miRN1-5p",
+       "strand": "-",
+       "window": "CTTGCCAACCCGTCCAATACC",
+       "library_sequence": "GGTATTGGACGGGTTGGCAAGA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "pab-miR11550",
+       "strand": "-",
+       "window": "ATGAGTTACTTGTTCGCCACA",
+       "library_sequence": "TGTGGCGAACAAGTAACTCATT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Azolla_filiculoides-miR894-3p",
+       "strand": "-",
+       "window": "TGGTGAACCCGACGTGAATCG",
+       "library_sequence": "CGATTCACGTCGGGTTCACCA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "mdo-miR-7381-3p",
+       "strand": "+",
+       "window": "TGCTGGACGGTTTTGCCTTCT",
+       "library_sequence": "ATGCTGGACGGTTTTGCCTTCT",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 3,
+    "complementary_7mer": 3
+   }
+  },
+  {
+   "sirna_id": "siR2955",
+   "viral_rna": "RNA2",
+   "position": 2955,
+   "guide": "AAACCTAGGAGATGGTTTCAA",
+   "guide_rna": "AAACCUAGGAGAUGGUUUCAA",
+   "passenger": "GAAACCATCTCCTAGGTTTCT",
+   "passenger_rna": "GAAACCAUCUCCUAGGUUUCU",
+   "ago": "AGO2",
+   "cleavage_pct": 0.0,
+   "symptom_free_pct": null,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": true,
+   "reference_acc": "NC_002035.1",
+   "target_site_dna": "TTGAAACCATCTCCTAGGTTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2934,
+   "reference_end": 2954,
+   "reference_window": [
+    2934,
+    2954
+   ],
+   "passenger_reference_start": 2936,
+   "passenger_reference_end": 2956,
+   "target_window": [
+    2935,
+    2955
+   ],
+   "target_window_seq": "TTGAAACCATCTCCTAGGTTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Vitis_vinifera-miRN32-3p",
+       "strand": "-",
+       "window": "GATCTTAAGCGACGGTTTCAA",
+       "library_sequence": "TTGAAACCGTCGCTTAAGATC",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Ginkgo_biloba-miR169c-3p",
+       "strand": "+",
+       "window": "GACAAGATATCCTTGGCTACT",
+       "library_sequence": "GACAAGATATCCTTGGCTACT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "osa-miR1863c",
+       "strand": "-",
+       "window": "TAATGCATCAGCCAAGTTTCT",
+       "library_sequence": "TAGAAACTTGGCTGATGCATTACT",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Pogostemon_cablin-miRN26a-5p_v1",
+       "strand": "-",
+       "window": "CAAACATTTCCCTAGTTTCCT",
+       "library_sequence": "AGGAAACTAGGGAAATGTTTG",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 3
+   }
+  },
+  {
+   "sirna_id": "siR151",
+   "viral_rna": "RNA3",
+   "position": 151,
+   "guide": "TTAAAGTCCTACTGGTACCTT",
+   "guide_rna": "UUAAAGUCCUACUGGUACCUU",
+   "passenger": "GGTACCAGTAGGACTTTAACT",
+   "passenger_rna": "GGUACCAGUAGGACUUUAACU",
+   "ago": "AGO1",
+   "cleavage_pct": 31.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": true,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "AAGGTACCAGTAGGACTTTAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 130,
+   "reference_end": 150,
+   "reference_window": [
+    130,
+    150
+   ],
+   "passenger_reference_start": 132,
+   "passenger_reference_end": 152,
+   "target_window": [
+    131,
+    151
+   ],
+   "target_window_seq": "AAGGTACCAGTAGGACTTTAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Cucurbita_maxima-miR167j-5p",
+       "strand": "-",
+       "window": "TTAAGATCATGCTGGCAGCTT",
+       "library_sequence": "AAGCTGCCAGCATGATCTTAAC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Macadamia_integrifolia-miR396a-5p_v1",
+       "strand": "+",
+       "window": "TTCAAGTTCTTTCGGCACCTT",
+       "library_sequence": "TTCAAGTTCTTTCGGCACCTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Antirrhinum_majus-miRN5-3p_v1",
+       "strand": "+",
+       "window": "CTTAAGGGTCGGATTTTAACT",
+       "library_sequence": "CTTAAGGGTCGGATTTTAACT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Ginkgo_biloba-miRN78-5p_v1",
+       "strand": "+",
+       "window": "GGTACTAATAGAACTATTCTT",
+       "library_sequence": "GGTACTAATAGAACTATTCTT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Glycine_max-miR169t-3p",
+       "strand": "-",
+       "window": "GAACCAAGAAGGACTTAAACC",
+       "library_sequence": "GGTTTAAGTCCTTCTTGGTTCT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 4
+   }
+  },
+  {
+   "sirna_id": "siR239",
+   "viral_rna": "RNA3",
+   "position": 239,
+   "guide": "TCACACTCAGTAGCCATTTTC",
+   "guide_rna": "UCACACUCAGUAGCCAUUUUC",
+   "passenger": "AAATGGCTACTGAGTGTGACC",
+   "passenger_rna": "AAAUGGCUACUGAGUGUGACC",
+   "ago": "AGO1",
+   "cleavage_pct": 75.0,
+   "symptom_free_pct": 33.0,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": true,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "GAAAATGGCTACTGAGTGTGA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 218,
+   "reference_end": 238,
+   "reference_window": [
+    218,
+    238
+   ],
+   "passenger_reference_start": 220,
+   "passenger_reference_end": 240,
+   "target_window": [
+    219,
+    239
+   ],
+   "target_window_seq": "GAAAATGGCTACTGAGTGTGA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Glycine_max-miR1509a-3p_v1",
+       "strand": "-",
+       "window": "TGACACAAAGGAACCAATTTC",
+       "library_sequence": "GAAATTGGTTCCTTTGTGTCA",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Capsicum_annuum-miRN17-3p",
+       "strand": "-",
+       "window": "GAATGGCTATGGAGGGTAAGG",
+       "library_sequence": "CCTTACCCTCCATAGCCATTCT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "ccr-miR-132b",
+       "strand": "+",
+       "window": "CCATGGCTGTAGACTGTTACC",
+       "library_sequence": "ACCATGGCTGTAGACTGTTACC",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Solanum_lycopersicum-miRN71-5p",
+       "strand": "-",
+       "window": "GAAAGGGTATTGACTTTGACG",
+       "library_sequence": "CGTCAAAGTCAATACCCTTTC",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 6
+   }
+  },
+  {
+   "sirna_id": "siR507",
+   "viral_rna": "RNA3",
+   "position": 507,
+   "guide": "TAACGAAACGCATTGCCCATC",
+   "guide_rna": "UAACGAAACGCAUUGCCCAUC",
+   "passenger": "TGGGCAATGCGTTTCGTTACA",
+   "passenger_rna": "UGGGCAAUGCGUUUCGUUACA",
+   "ago": "AGO1",
+   "cleavage_pct": 70.0,
+   "symptom_free_pct": 33.0,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "GATGGGCAATGCGTTTCGTTA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 486,
+   "reference_end": 506,
+   "reference_window": [
+    486,
+    506
+   ],
+   "passenger_reference_start": 488,
+   "passenger_reference_end": 508,
+   "target_window": [
+    487,
+    507
+   ],
+   "target_window_seq": "GATGGGCAATGCGTTTCGTTA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Asparagus_officinalis-miRN21a-5p",
+       "strand": "+",
+       "window": "TAACGAAATGGATTATCGGTC",
+       "library_sequence": "TAACGAAATGGATTATCGGTC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Gossypium_raimondii-miRN35-5p",
+       "strand": "+",
+       "window": "CAAGGAAGCGCTTTGTCCATG",
+       "library_sequence": "CAAGGAAGCGCTTTGTCCATG",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Arabidopsis_thaliana-miR777-3p",
+       "strand": "+",
+       "window": "TACGCATTGAGTTTCGTTGCT",
+       "library_sequence": "TACGCATTGAGTTTCGTTGCTT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR985",
+   "viral_rna": "RNA3",
+   "position": 985,
+   "guide": "TTATATACTAATACGCACCAA",
+   "guide_rna": "UUAUAUACUAAUACGCACCAA",
+   "passenger": "GGTGCGTATTAGTATATAAGT",
+   "passenger_rna": "GGUGCGUAUUAGUAUAUAAGU",
+   "ago": "AGO1",
+   "cleavage_pct": 87.0,
+   "symptom_free_pct": 20.0,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TTGGTGCGTATTAGTATATAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 964,
+   "reference_end": 984,
+   "reference_window": [
+    964,
+    984
+   ],
+   "passenger_reference_start": 966,
+   "passenger_reference_end": 986,
+   "target_window": [
+    965,
+    985
+   ],
+   "target_window_seq": "TTGGTGCGTATTAGTATATAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "csi-miR12109-5p",
+       "strand": "-",
+       "window": "TTCTGTAGTTTTATGCACCAA",
+       "library_sequence": "TGCTTGGTGCATAAAACTACAGAA",
+       "window_offset": 3
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "egr-miR-10287-3p",
+       "strand": "+",
+       "window": "TGCGCGTATGCGTTTTCAAGT",
+       "library_sequence": "TGCGCGTATGCGTTTTCAAGTGC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "gma-miR4349-3p",
+       "strand": "-",
+       "window": "GCCAAGAAAGAGTATATAAGT",
+       "library_sequence": "TCACTTATATACTCTTTCTTGGCC",
+       "window_offset": 2
+      },
+      {
+       "mirna_id": "Olea_europaea-miR398-5p",
+       "strand": "+",
+       "window": "AGTGAGTTTGAGAACACAAGT",
+       "library_sequence": "GAGTGAGTTTGAGAACACAAGT",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 2,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR988",
+   "viral_rna": "RNA3",
+   "position": 988,
+   "guide": "TACTTATATACTAATACGCAC",
+   "guide_rna": "UACUUAUAUACUAAUACGCAC",
+   "passenger": "GCGTATTAGTATATAAGTATT",
+   "passenger_rna": "GCGUAUUAGUAUAUAAGUAUU",
+   "ago": "AGO1",
+   "cleavage_pct": 79.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "GTGCGTATTAGTATATAAGTA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 967,
+   "reference_end": 987,
+   "reference_window": [
+    967,
+    987
+   ],
+   "passenger_reference_start": 969,
+   "passenger_reference_end": 989,
+   "target_window": [
+    968,
+    988
+   ],
+   "target_window_seq": "GTGCGTATTAGTATATAAGTA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "egr-miR-10287-3p",
+       "strand": "-",
+       "window": "CACTTGAAAACGCATACGCGC",
+       "library_sequence": "TGCGCGTATGCGTTTTCAAGTGC",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "stu-miR8001b-5p",
+       "strand": "-",
+       "window": "AATTTTCATACTAATCCCCAT",
+       "library_sequence": "ATGGGGATTAGTATGAAAATTTGC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "stu-miR8001a",
+       "strand": "-",
+       "window": "AATTTTCATACTAATCCCCAG",
+       "library_sequence": "TCCTGGGGATTAGTATGAAAATTC",
+       "window_offset": 2
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Antirrhinum_majus-miR160b-3p",
+       "strand": "+",
+       "window": "GCGTATGAGGAGCCAAGCATA",
+       "library_sequence": "GCGTATGAGGAGCCAAGCATA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Antirrhinum_majus-miR160a-3p",
+       "strand": "+",
+       "window": "GCGTATGAGGAGCCAAGCATG",
+       "library_sequence": "GCGTATGAGGAGCCAAGCATG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Fagopyrum_esculentum-miR160l-3p",
+       "strand": "+",
+       "window": "GCGTATGAGAAGCCAAGCATG",
+       "library_sequence": "GCGTATGAGAAGCCAAGCATG",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 9,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR1098",
+   "viral_rna": "RNA3",
+   "position": 1098,
+   "guide": "TTACTAAAACCAGATGTGTTC",
+   "guide_rna": "UUACUAAAACCAGAUGUGUUC",
+   "passenger": "ACACATCTGGTTTTAGTAAGC",
+   "passenger_rna": "ACACAUCUGGUUUUAGUAAGC",
+   "ago": "AGO1",
+   "cleavage_pct": 41.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "GAACACATCTGGTTTTAGTAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1077,
+   "reference_end": 1097,
+   "reference_window": [
+    1077,
+    1097
+   ],
+   "passenger_reference_start": 1079,
+   "passenger_reference_end": 1099,
+   "target_window": [
+    1078,
+    1098
+   ],
+   "target_window_seq": "GAACACATCTGGTTTTAGTAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "ptc-miR478d",
+       "strand": "-",
+       "window": "TTACTAAAAATAGAAGACATG",
+       "library_sequence": "TGACATGTCTTCTATTTTTAGTAA",
+       "window_offset": 3
+      },
+      {
+       "mirna_id": "Solanum_lycopersicum-miRN18-3p",
+       "strand": "+",
+       "window": "TTATTGAACCTTGATGTTATC",
+       "library_sequence": "TTATTGAACCTTGATGTTATC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "tca-miR-317-3p",
+       "strand": "-",
+       "window": "GAGATACCACCAGCTGTGTTC",
+       "library_sequence": "TGAACACAGCTGGTGGTATCTCAGT",
+       "window_offset": 1
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Chrysanthemum_nankingense-miRN73-5p",
+       "strand": "+",
+       "window": "AAGTGTCTGGTTTTAGCAAAC",
+       "library_sequence": "AAGTGTCTGGTTTTAGCAAACA",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR2061",
+   "viral_rna": "RNA3",
+   "position": 2061,
+   "guide": "TTCTCCACGACTGACCATTTT",
+   "guide_rna": "UUCUCCACGACUGACCAUUUU",
+   "passenger": "AATGGTCAGTCGTGGAGAAAT",
+   "passenger_rna": "AAUGGUCAGUCGUGGAGAAAU",
+   "ago": "AGO1",
+   "cleavage_pct": 16.0,
+   "symptom_free_pct": 17.0,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "AAAATGGTCAGTCGTGGAGAA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2040,
+   "reference_end": 2060,
+   "reference_window": [
+    2040,
+    2060
+   ],
+   "passenger_reference_start": 2042,
+   "passenger_reference_end": 2062,
+   "target_window": [
+    2041,
+    2061
+   ],
+   "target_window_seq": "AAAATGGTCAGTCGTGGAGAA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Malus_domestica-miRN12-3p",
+       "strand": "-",
+       "window": "TTATCCACCGTCAATCATTTT",
+       "library_sequence": "AAAATGATTGACGGTGGATAA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "pab-miR482t",
+       "strand": "+",
+       "window": "CTTTCCACTTCTACCCATTTC",
+       "library_sequence": "TCTTTCCACTTCTACCCATTTC",
+       "window_offset": 1
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Brassica_napus-miRN13b-5p",
+       "strand": "-",
+       "window": "ACTGATAAGTCGTCCAGGAAA",
+       "library_sequence": "TTTCCTGGACGACTTATCAGTA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Glycine_max-miRN6-5p",
+       "strand": "+",
+       "window": "AAGGGTCTCTTTGGGAGAAGT",
+       "library_sequence": "AAGGGTCTCTTTGGGAGAAGT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Helianthus_annuus-miRN41-5p",
+       "strand": "+",
+       "window": "AATGGTCGAGTGGGGATGAAT",
+       "library_sequence": "AATGGTCGAGTGGGGATGAAT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR2174",
+   "viral_rna": "RNA3",
+   "position": 2174,
+   "guide": "TACCCTGAAACTAGCACGTTG",
+   "guide_rna": "UACCCUGAAACUAGCACGUUG",
+   "passenger": "ACGTGCTAGTTTCAGGGTACG",
+   "passenger_rna": "ACGUGCUAGUUUCAGGGUACG",
+   "ago": "AGO1",
+   "cleavage_pct": 16.0,
+   "symptom_free_pct": null,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "CAACGTGCTAGTTTCAGGGTA",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2153,
+   "reference_end": 2173,
+   "reference_window": [
+    2153,
+    2173
+   ],
+   "passenger_reference_start": 2155,
+   "passenger_reference_end": 2175,
+   "target_window": [
+    2154,
+    2174
+   ],
+   "target_window_seq": "CAACGTGCTAGTTTCAGGGTA",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Ginkgo_biloba-miRN58-3p",
+       "strand": "+",
+       "window": "GCCCCCGAGACTATCAAGATG",
+       "library_sequence": "GCCCCCGAGACTATCAAGATG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "mdo-miR-7296-3p",
+       "strand": "+",
+       "window": "TAAGATGACACTAAGACTTTG",
+       "library_sequence": "TAAGATGACACTAAGACTTTGG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Manihot_esculenta-miR172c-5p",
+       "strand": "+",
+       "window": "CAC-TTAGAACTACCACGATG",
+       "library_sequence": "ACAC-TTAGAACTACCACGATG",
+       "window_offset": 1
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "tca-miR-100-3p",
+       "strand": "+",
+       "window": "AAGTTCTTGTTTATGGGTACC",
+       "library_sequence": "CAAGTTCTTGTTTATGGGTACC",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR35",
+   "viral_rna": "RNA3",
+   "position": 35,
+   "guide": "ACACACACACGCACACACACA",
+   "guide_rna": "ACACACACACGCACACACACA",
+   "passenger": "TGTGTGTGCGTGTGTGTGTGT",
+   "passenger_rna": "UGUGUGUGCGUGUGUGUGUGU",
+   "ago": "AGO2",
+   "cleavage_pct": 44.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": true,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TGTGTGTGTGCGTGTGTGTGT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 14,
+   "reference_end": 34,
+   "reference_window": [
+    14,
+    34
+   ],
+   "passenger_reference_start": 16,
+   "passenger_reference_end": 36,
+   "target_window": [
+    15,
+    35
+   ],
+   "target_window_seq": "TGTGTGTGTGCGTGTGTGTGT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "bdi-miR7742-3p",
+       "strand": "-",
+       "window": "ACTCATTCACTCGAACACACA",
+       "library_sequence": "TGTGTGTTCGAGTGAATGAGT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Glycine_max-miR9740a-3p",
+       "strand": "+",
+       "window": "TCCCTCACAGGCACCCACATA",
+       "library_sequence": "TCCCTCACAGGCACCCACATA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "ptr-miR-3149",
+       "strand": "-",
+       "window": "ACACACACATATCCATACAAA",
+       "library_sequence": "TTTGTATGGATATGTGTGTGTA",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "bdi-miR7742-3p",
+       "strand": "+",
+       "window": "TGTGTGTTCGAGTGAATGAGT",
+       "library_sequence": "TGTGTGTTCGAGTGAATGAGT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "ptr-miR-3149",
+       "strand": "+",
+       "window": "TTTGTATGGATATGTGTGTGT",
+       "library_sequence": "TTTGTATGGATATGTGTGTGTA",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 3
+   }
+  },
+  {
+   "sirna_id": "siR358",
+   "viral_rna": "RNA3",
+   "position": 358,
+   "guide": "ATTCACCAACATCATATCCAG",
+   "guide_rna": "AUUCACCAACAUCAUAUCCAG",
+   "passenger": "GGATATGATGTTGGTGAATTA",
+   "passenger_rna": "GGAUAUGAUGUUGGUGAAUUA",
+   "ago": "AGO2",
+   "cleavage_pct": 67.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "CTGGATATGATGTTGGTGAAT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 337,
+   "reference_end": 357,
+   "reference_window": [
+    337,
+    357
+   ],
+   "passenger_reference_start": 339,
+   "passenger_reference_end": 359,
+   "target_window": [
+    338,
+    358
+   ],
+   "target_window_seq": "CTGGATATGATGTTGGTGAAT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "ath-miR5658",
+       "strand": "-",
+       "window": "TTTCATCATCATCATCATCAT",
+       "library_sequence": "ATGATGATGATGATGATGAAA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Asparagus_officinalis-miR12150a-3p",
+       "strand": "-",
+       "window": "TATCAACCACATAATATCAAA",
+       "library_sequence": "TCATTTGATATTATGTGGTTGATA",
+       "window_offset": 3
+      },
+      {
+       "mirna_id": "Brachypodium_distachyon-miRN11-3p",
+       "strand": "-",
+       "window": "ATACAATCACATCTCATCCAT",
+       "library_sequence": "ATGGATGAGATGTGATTGTATG",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "aly-miR4233",
+       "strand": "-",
+       "window": "GGAGTTGATGTTGATGATGTG",
+       "library_sequence": "CACATCATCAACATCAACTCC",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR478",
+   "viral_rna": "RNA3",
+   "position": 478,
+   "guide": "ATAACTCCTTGTCGCCCAGAT",
+   "guide_rna": "AUAACUCCUUGUCGCCCAGAU",
+   "passenger": "CTGGGCGACAAGGAGTTATCT",
+   "passenger_rna": "CUGGGCGACAAGGAGUUAUCU",
+   "ago": "AGO2",
+   "cleavage_pct": 63.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "ATCTGGGCGACAAGGAGTTAT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 457,
+   "reference_end": 477,
+   "reference_window": [
+    457,
+    477
+   ],
+   "passenger_reference_start": 459,
+   "passenger_reference_end": 479,
+   "target_window": [
+    458,
+    478
+   ],
+   "target_window_seq": "ATCTGGGCGACAAGGAGTTAT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Antirrhinum_majus-miRN18-3p",
+       "strand": "-",
+       "window": "ATAACACGTTATCAGCACGAT",
+       "library_sequence": "ATCGTGCTGATAACGTGTTATA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "mdo-miR-7398c-3p",
+       "strand": "+",
+       "window": "GTAAATCCTTGTTTCTCACAG",
+       "library_sequence": "GTAAATCCTTGTTTCTCACAGT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "mdo-miR-7398o-3p",
+       "strand": "+",
+       "window": "GTAAATCCTTGCCTCTCACTT",
+       "library_sequence": "GTAAATCCTTGCCTCTCACTTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "ptr-miR-1285",
+       "strand": "+",
+       "window": "CTGGGCAACAAAGTGAGACCT",
+       "library_sequence": "TCTGGGCAACAAAGTGAGACCT",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 4,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR496",
+   "viral_rna": "RNA3",
+   "position": 496,
+   "guide": "ATTGCCCATCTATGGGAGATA",
+   "guide_rna": "AUUGCCCAUCUAUGGGAGAUA",
+   "passenger": "TCTCCCATAGATGGGCAATGC",
+   "passenger_rna": "UCUCCCAUAGAUGGGCAAUGC",
+   "ago": "AGO2",
+   "cleavage_pct": 77.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TATCTCCCATAGATGGGCAAT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 475,
+   "reference_end": 495,
+   "reference_window": [
+    475,
+    495
+   ],
+   "passenger_reference_start": 477,
+   "passenger_reference_end": 497,
+   "target_window": [
+    476,
+    496
+   ],
+   "target_window_seq": "TATCTCCCATAGATGGGCAAT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "age-miR-18",
+       "strand": "+",
+       "window": "AAGGTGCATCTAGTGCAGATA",
+       "library_sequence": "TAAGGTGCATCTAGTGCAGATA",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "ccr-miR-18a",
+       "strand": "+",
+       "window": "AAGGTGCATCTAGTGCAGATA",
+       "library_sequence": "TAAGGTGCATCTAGTGCAGATAG",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Fagopyrum_esculentum-miR828a-3p",
+       "strand": "+",
+       "window": "AATACTCATTTATGCAAGAAA",
+       "library_sequence": "AAATACTCATTTATGCAAGAAA",
+       "window_offset": 1
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "pab-miR3693h",
+       "strand": "-",
+       "window": "ACTCCCATCTATGAGCAATTA",
+       "library_sequence": "TAATTGCTCATAGATGGGAGT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 2,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR592",
+   "viral_rna": "RNA3",
+   "position": 592,
+   "guide": "AACACCGCTTACGATTCCCAA",
+   "guide_rna": "AACACCGCUUACGAUUCCCAA",
+   "passenger": "GGGAATCGTAAGCGGTGTTTT",
+   "passenger_rna": "GGGAAUCGUAAGCGGUGUUUU",
+   "ago": "AGO2",
+   "cleavage_pct": 86.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TTGGGAATCGTAAGCGGTGTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 571,
+   "reference_end": 591,
+   "reference_window": [
+    571,
+    591
+   ],
+   "passenger_reference_start": 573,
+   "passenger_reference_end": 593,
+   "target_window": [
+    572,
+    592
+   ],
+   "target_window_seq": "TTGGGAATCGTAAGCGGTGTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 8,
+     "nearest_examples": [
+      {
+       "mirna_id": "ghr-miR7510a",
+       "strand": "-",
+       "window": "AACGCCGCTAAAGATCATGAC",
+       "library_sequence": "AAGGTCATGATCTTTAGCGGCGTT",
+       "window_offset": 3
+      },
+      {
+       "mirna_id": "mdo-miR-7372-3p",
+       "strand": "+",
+       "window": "ACCACCTCTTGCCTTCCACAG",
+       "library_sequence": "ACCACCTCTTGCCTTCCACAGGC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "mtr-miR5216a",
+       "strand": "-",
+       "window": "TCCACCGTTTTTCACTCCTAA",
+       "library_sequence": "TTAGGAGTGAAAAACGGTGGAA",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Pogostemon_cablin-miR395f-5p_v1",
+       "strand": "+",
+       "window": "GGGGATCTCAAGGGAAGTTGT",
+       "library_sequence": "GGGGATCTCAAGGGAAGTTGT",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR593",
+   "viral_rna": "RNA3",
+   "position": 593,
+   "guide": "AAACACCGCTTACGATTCCCA",
+   "guide_rna": "AAACACCGCUUACGAUUCCCA",
+   "passenger": "GGAATCGTAAGCGGTGTTTTG",
+   "passenger_rna": "GGAAUCGUAAGCGGUGUUUUG",
+   "ago": "AGO2",
+   "cleavage_pct": 90.0,
+   "symptom_free_pct": 33.0,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TGGGAATCGTAAGCGGTGTTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 572,
+   "reference_end": 592,
+   "reference_window": [
+    572,
+    592
+   ],
+   "passenger_reference_start": 574,
+   "passenger_reference_end": 594,
+   "target_window": [
+    573,
+    593
+   ],
+   "target_window_seq": "TGGGAATCGTAAGCGGTGTTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Gossypium_barbadense-miR7492b-5p",
+       "strand": "-",
+       "window": "AAACGCCGCTAAAGATCACGA",
+       "library_sequence": "TCGTGATCTTTAGCGGCGTTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "pab-miR3701b-5p",
+       "strand": "+",
+       "window": "CGAAGGGTAAGCGTTGTTTGG",
+       "library_sequence": "CGAAGGGTAAGCGTTGTTTGGC",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 2,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR733",
+   "viral_rna": "RNA3",
+   "position": 733,
+   "guide": "AAGGCAGTACTAGAGTCTTCC",
+   "guide_rna": "AAGGCAGUACUAGAGUCUUCC",
+   "passenger": "AAGACTCTAGTACTGCCTTTC",
+   "passenger_rna": "AAGACUCUAGUACUGCCUUUC",
+   "ago": "AGO2",
+   "cleavage_pct": 78.0,
+   "symptom_free_pct": null,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "GGAAGACTCTAGTACTGCCTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 712,
+   "reference_end": 732,
+   "reference_window": [
+    712,
+    732
+   ],
+   "passenger_reference_start": 714,
+   "passenger_reference_end": 734,
+   "target_window": [
+    713,
+    733
+   ],
+   "target_window_seq": "GGAAGACTCTAGTACTGCCTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Brachypodium_distachyon-miR7732-5p",
+       "strand": "-",
+       "window": "AAGGAGGTTCTAGAGCCTCTG",
+       "library_sequence": "CTCAGAGGCTCTAGAACCTCCTT",
+       "window_offset": 2
+      },
+      {
+       "mirna_id": "Gossypium_arboreum-miRN50-3p",
+       "strand": "+",
+       "window": "AAGGGAGAGCTAGATTCATAA",
+       "library_sequence": "AAGGGAGAGCTAGATTCATAA",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Gossypium_raimondii-miRN52-3p",
+       "strand": "+",
+       "window": "AAGGGAGACCTAGATTCATAA",
+       "library_sequence": "AAGGGAGACCTAGATTCATAA",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Lactuca_sativa-miR6111-5p_v1",
+       "strand": "+",
+       "window": "CAGTATGTAGCACTGTATTTC",
+       "library_sequence": "CAGTATGTAGCACTGTATTTCT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Oryza_sativa-miR2118i-5p",
+       "strand": "-",
+       "window": "CTTACCCTTGTACCTCCTTTC",
+       "library_sequence": "GAAAGGAGGTACAAGGGTAAGG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "ptr-miR-224",
+       "strand": "+",
+       "window": "AAGTCACTAGTGGTTCCGTTT",
+       "library_sequence": "CAAGTCACTAGTGGTTCCGTTTA",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 5,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR1019",
+   "viral_rna": "RNA3",
+   "position": 1019,
+   "guide": "ATAGATATAGTATTATGTACA",
+   "guide_rna": "AUAGAUAUAGUAUUAUGUACA",
+   "passenger": "TACATAATACTATATCTATAG",
+   "passenger_rna": "UACAUAAUACUAUAUCUAUAG",
+   "ago": "AGO2",
+   "cleavage_pct": 88.0,
+   "symptom_free_pct": 53.0,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TGTACATAATACTATATCTAT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 998,
+   "reference_end": 1018,
+   "reference_window": [
+    998,
+    1018
+   ],
+   "passenger_reference_start": 1000,
+   "passenger_reference_end": 1020,
+   "target_window": [
+    999,
+    1019
+   ],
+   "target_window_seq": "TGTACATAATACTATATCTAT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Triticum_aestivum-miR1122o-5p",
+       "strand": "-",
+       "window": "AAAGATAAATATTTAGGAACA",
+       "library_sequence": "TGTTCCTAAATATTTATCTTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "Lactuca_sativa-miR6111-3p_v1",
+       "strand": "-",
+       "window": "TACGTACCACTATATTTATCG",
+       "library_sequence": "CGATAAATATAGTGGTACGTAC",
+       "window_offset": 0
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 3,
+    "complementary_7mer": 1
+   }
+  },
+  {
+   "sirna_id": "siR1132",
+   "viral_rna": "RNA3",
+   "position": 1132,
+   "guide": "AAGAGGAATTGAACCTCAAAA",
+   "guide_rna": "AAGAGGAAUUGAACCUCAAAA",
+   "passenger": "TTGAGGTTCAATTCCTCTTAC",
+   "passenger_rna": "UUGAGGUUCAAUUCCUCUUAC",
+   "ago": "AGO2",
+   "cleavage_pct": 20.0,
+   "symptom_free_pct": 0.0,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TTTTGAGGTTCAATTCCTCTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1111,
+   "reference_end": 1131,
+   "reference_window": [
+    1111,
+    1131
+   ],
+   "passenger_reference_start": 1113,
+   "passenger_reference_end": 1133,
+   "target_window": [
+    1112,
+    1132
+   ],
+   "target_window_seq": "TTTTGAGGTTCAATTCCTCTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "aly-miR163-3p.1",
+       "strand": "+",
+       "window": "AAGAGGACTTGGAACTCGATC",
+       "library_sequence": "TGAAGAGGACTTGGAACTCGATC",
+       "window_offset": 2
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "aly-miR163-3p.1",
+       "strand": "-",
+       "window": "TCGAGTTCCAAGTCCTCTTCA",
+       "library_sequence": "TGAAGAGGACTTGGAACTCGATC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Daucus_carota-miRN8-5p_v1",
+       "strand": "-",
+       "window": "TCGAGGTACATGTTCTGTTAC",
+       "library_sequence": "TGTAACAGAACATGTACCTCGA",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 5,
+    "complementary_7mer": 18
+   }
+  },
+  {
+   "sirna_id": "siR1394",
+   "viral_rna": "RNA3",
+   "position": 1394,
+   "guide": "AACGTCTTATTAAGTCGCGAA",
+   "guide_rna": "AACGUCUUAUUAAGUCGCGAA",
+   "passenger": "CGCGACTTAATAAGACGTTAG",
+   "passenger_rna": "CGCGACUUAAUAAGACGUUAG",
+   "ago": "AGO2",
+   "cleavage_pct": 24.0,
+   "symptom_free_pct": null,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TTCGCGACTTAATAAGACGTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1373,
+   "reference_end": 1393,
+   "reference_window": [
+    1373,
+    1393
+   ],
+   "passenger_reference_start": 1375,
+   "passenger_reference_end": 1395,
+   "target_window": [
+    1374,
+    1394
+   ],
+   "target_window_seq": "TTCGCGACTTAATAAGACGTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Daucus_carota-miRN7-5p",
+       "strand": "-",
+       "window": "ATTGCTTTAATAAGTCCCGAT",
+       "library_sequence": "ATCGGGACTTATTAAAGCAATC",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "gma-miR4401a",
+       "strand": "+",
+       "window": "AACGTCTTTGAAAGTAGGCAT",
+       "library_sequence": "ACAACGTCTTTGAAAGTAGGCATT",
+       "window_offset": 2
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "Carica_papaya-miR156c-3p_v1",
+       "strand": "-",
+       "window": "CGAGAGATAAGAAGACAGTAG",
+       "library_sequence": "ACTACTGTCTTCTTATCTCTCG",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Ipomoea_batatas-miR156e-3p_v1",
+       "strand": "-",
+       "window": "CGAGAGATAAGAAGACAGTAG",
+       "library_sequence": "CTACTGTCTTCTTATCTCTCG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Medicago_truncatula-miR156j-3p_v1",
+       "strand": "-",
+       "window": "CGAGAAATAAGAAGACAGTAG",
+       "library_sequence": "ACTACTGTCTTCTTATTTCTCG",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 1,
+    "complementary_7mer": 0
+   }
+  },
+  {
+   "sirna_id": "siR1569",
+   "viral_rna": "RNA3",
+   "position": 1569,
+   "guide": "AACAAGCTTCTTATCATATTC",
+   "guide_rna": "AACAAGCUUCUUAUCAUAUUC",
+   "passenger": "ATATGATAAGAAGCTTGTTTC",
+   "passenger_rna": "AUAUGAUAAGAAGCUUGUUUC",
+   "ago": "AGO2",
+   "cleavage_pct": 74.0,
+   "symptom_free_pct": 7.0,
+   "candidate": true,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": false,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "GAATATGATAAGAAGCTTGTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 1548,
+   "reference_end": 1568,
+   "reference_window": [
+    1548,
+    1568
+   ],
+   "passenger_reference_start": 1550,
+   "passenger_reference_end": 1570,
+   "target_window": [
+    1549,
+    1569
+   ],
+   "target_window_seq": "GAATATGATAAGAAGCTTGTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 5,
+     "nearest_examples": [
+      {
+       "mirna_id": "ppe-miR6288a",
+       "strand": "-",
+       "window": "AACTAGCCACTTGTCATTTTC",
+       "library_sequence": "GAAAATGACAAGTGGCTAGTT",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 6,
+     "nearest_examples": [
+      {
+       "mirna_id": "aly-miR852-5p",
+       "strand": "-",
+       "window": "ATAAGATAAGCGCCTTTGTTC",
+       "library_sequence": "AGAACAAAGGCGCTTATCTTAT",
+       "window_offset": 1
+      },
+      {
+       "mirna_id": "Fragaria_ananassa-miRN4-5p",
+       "strand": "+",
+       "window": "TGAGGATAAAGAGCTTGTTTT",
+       "library_sequence": "TGAGGATAAAGAGCTTGTTTTG",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "Arabidopsis_thaliana-miRN4-3p_v1",
+       "strand": "+",
+       "window": "AAATTATT-AAAGTTTGTTTC",
+       "library_sequence": "CAAATTATT-AAAGTTTGTTTC",
+       "window_offset": 1
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 2
+   }
+  },
+  {
+   "sirna_id": "siR2099",
+   "viral_rna": "RNA3",
+   "position": 2099,
+   "guide": "AAGGCGCCTCAGAGATTTGTA",
+   "guide_rna": "AAGGCGCCUCAGAGAUUUGUA",
+   "passenger": "CAAATCTCTGAGGCGCCTTTG",
+   "passenger_rna": "CAAAUCUCUGAGGCGCCUUUG",
+   "ago": "AGO2",
+   "cleavage_pct": 15.0,
+   "symptom_free_pct": null,
+   "candidate": false,
+   "in_edsrna": false,
+   "twenty_two_nt_variant": false,
+   "cleavage_underestimated": true,
+   "reference_acc": "NC_001440.1",
+   "target_site_dna": "TACAAATCTCTGAGGCGCCTT",
+   "guide_ok": true,
+   "passenger_ok": true,
+   "reference_start": 2078,
+   "reference_end": 2098,
+   "reference_window": [
+    2078,
+    2098
+   ],
+   "passenger_reference_start": 2080,
+   "passenger_reference_end": 2100,
+   "target_window": [
+    2079,
+    2099
+   ],
+   "target_window_seq": "TACAAATCTCTGAGGCGCCTT",
+   "reference_offset_nt": -1,
+   "library": {
+    "guide": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Amborella_trichopoda-miR396e-3p",
+       "strand": "-",
+       "window": "AAGGTGCCGAAAGAACTTGTA",
+       "library_sequence": "TACAAGTTCTTTCGGCACCTT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "bdi-miR7717b-5p",
+       "strand": "+",
+       "window": "AAGACGACTGAGAAATAACTA",
+       "library_sequence": "TCTAAGACGACTGAGAAATAACTA",
+       "window_offset": 3
+      },
+      {
+       "mirna_id": "Daucus_carota-miR477c-5p",
+       "strand": "+",
+       "window": "ACTCCCCCTCAAAGACTTCTA",
+       "library_sequence": "ACTCCCCCTCAAAGACTTCTAG",
+       "window_offset": 0
+      }
+     ]
+    },
+    "passenger": {
+     "exact_forward": 0,
+     "exact_reverse_complement": 0,
+     "exact_window_forward": 0,
+     "exact_window_reverse_complement": 0,
+     "nearest_mismatches": 7,
+     "nearest_examples": [
+      {
+       "mirna_id": "Camelina_sativa-miR472b-3p_v1",
+       "strand": "-",
+       "window": "AAAATGGATGAGGCGGGTATG",
+       "library_sequence": "CATACCCGCCTCATCCATTTT",
+       "window_offset": 0
+      },
+      {
+       "mirna_id": "sly-miR7981c",
+       "strand": "+",
+       "window": "GAAATCTCAGAGACACACTTA",
+       "library_sequence": "TCGAAATCTCAGAGACACACTTAT",
+       "window_offset": 2
+      }
+     ]
+    }
+   },
+   "seed_sharing": {
+    "same_orientation_7mer": 0,
+    "complementary_7mer": 4
+   }
+  }
+ ]
+}

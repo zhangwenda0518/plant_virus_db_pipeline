@@ -42,6 +42,10 @@ def ligand_heavy(lig_mol):
              np.array([conf.GetAtomPosition(i).x, conf.GetAtomPosition(i).y, conf.GetAtomPosition(i).z]))
             for i, a in enumerate(lig_mol.GetAtoms())]
 
+CHARGE = {'LYS': {'NZ'}, 'ARG': {'NE', 'NH1', 'NH2'}, 'HIS': {'ND1', 'NE2'},
+          'ASP': {'OD1', 'OD2'}, 'GLU': {'OE1', 'OE2'}}
+
+
 def classify(lig_mol, rec_atoms):
     conf = lig_mol.GetConformer()
     lig = []
@@ -60,6 +64,7 @@ def classify(lig_mol, rec_atoms):
     for key, e in res.items():
         types = set()
         dmin, anchor = 9e9, None
+        charged = CHARGE.get(e['resname'], set())
         for le, li, lp in lig:
             if le == 'H':
                 continue
@@ -69,7 +74,9 @@ def classify(lig_mol, rec_atoms):
                     continue
                 if d < dmin:
                     dmin, anchor = d, li
-                if le in DON and re_ in DON and d <= 3.5:
+                if le in DON and d <= 4.0 and rn in charged:
+                    types.add('ionic')
+                elif le in DON and re_ in DON and d <= 3.5:
                     types.add('hbond')
                 elif le == 'C' and re_ == 'C' and d <= 4.2:
                     types.add('hydrophobic')
@@ -145,13 +152,47 @@ def build(mol, contacts, rec_rings, title, out):
     ax.set_xlim(bc[0] - half, bc[0] + half)
     ax.set_ylim(bc[1] - half, bc[1] + half)
     ax.axis('off')
-    for key, c in contacts.items():
-        if c['anchor'] is None or c['anchor'] >= len(pts):
-            continue
+    # 先按“锚点向外”计算理想位置，再做简单排斥，避免残基气泡互相压字
+    keys = [k for k, c in contacts.items()
+            if c['anchor'] is not None and c['anchor'] < len(pts)]
+    desired = {}
+    for key in keys:
+        c = contacts[key]
         p2d = pts[c['anchor']]
         dv = p2d - bc
         nn = np.linalg.norm(dv) or 1.0
-        bub = p2d + dv / nn * 3.4
+        desired[key] = p2d + dv / nn * 3.4
+    pos = {k: desired[k].copy() for k in keys}
+    min_sep = 3.5
+    for _ in range(80):
+        moved = False
+        for i in range(len(keys)):
+            for j in range(i + 1, len(keys)):
+                a, b = keys[i], keys[j]
+                d = pos[b] - pos[a]
+                L = np.linalg.norm(d)
+                if L < 1e-3:   # 同锚点: 给一个确定方向，强制分开
+                    ang = i * 2.399 + j * 1.618
+                    d = np.array([math.cos(ang), math.sin(ang)])
+                    L = 1.0
+                if L < min_sep:
+                    shift = d / L * (min_sep - L) / 2
+                    pos[a] -= shift
+                    pos[b] += shift
+                    moved = True
+        for k in keys:
+            d = pos[k] - bc
+            L = np.linalg.norm(d) or 1e-6
+            if L < 4.0:
+                pos[k] = bc + d / L * 4.0
+            pos[k] += (desired[k] - pos[k]) * 0.05
+        if not moved:
+            break
+
+    for key in keys:
+        c = contacts[key]
+        p2d = pts[c['anchor']]
+        bub = pos[key]
         col, ls = COLORS[c['dom']]
         ax.plot([p2d[0], bub[0]], [p2d[1], bub[1]], ls=ls, lw=1.6, color=col, zorder=1)
         ax.add_patch(Ellipse((bub[0], bub[1]), width=3.0, height=1.25,

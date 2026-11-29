@@ -12,7 +12,11 @@
 | `webapp/index.html` | **蛋白结构总入口外壳**（2026-10-08 三页整合 → 同日「单页化」后为**两标签** = 结构总览 / 3D 模型浏览）：子页以 iframe 嵌入、逻辑零改动；顶栏只有品牌 + 两个胶囊标签 + 操作区（原先的 chips 与描述行因与子页读数重复已删） |
 | `webapp/rvpsd.html` | **RVPSD Molstar 完整复刻版**（= 原 `index.html` 改名，内容一行未改；与 RVPSD 同款全 UI：序列条/Structure Tools/Quick Styles；全原子走 Molstar cartoon secondary-structure 配色，CA-trace 自动切 3Dmol 骨架） |
 | `webapp/lite.html` | 轻量备用版：3Dmol.js（全原子 pLDDT 四色 cartoon 优先，CA-trace 兜底），低配设备/主页面异常时使用 |
-| `webapp/data/structures_index.json` | **2,603 物种 / 20,950 蛋白索引**（名称、科、pLDDT、宿主、文件映射；2026-10-01 三源合并 RVPSD+vpSAT+AFDB 后的口径） |
+| `webapp/data/structures_index.json` | 原始合并索引（4,252 物种 / 53,240 条模型记录；含 RVPSD/VAD/AF3/ESMFold2/Modeller/AFDB/PDB，重复较多） |
+| `webapp/data/structures_best.json` | **去重后的「每蛋白最优模型」索引（3,831 物种 / 23,119 蛋白 / 50,172 个候选模型）**，页面实际读取此文件 |
+| `webapp/data/best_selection_audit.tsv` | 选优审计表：每个蛋白组的候选数、最优来源、pLDDT、是否全长 |
+| `webapp/data/best_dropped_species.tsv` | 因模型文件缺失未进入 best 索引的 267 个物种（3,057 条 AF3 记录无本地文件） |
+| `scripts/build_best_index.py` | 生成 `structures_best.json` 的脚本（可重跑；pLDDT 解析缓存在 `data/plddt_cache.json`） |
 | `webapp/structures/` | 17,918 个 CA-trace PDB（614 MB，gitignore，不入库） |
 | `webapp/structures_fullatom/` | **14,843 个全原子 PDB（3.87 GB）**，权威植物病毒清单的完整 AlphaFold2 模型 |
 | `webapp/structures_fullatom/pull_manifest_fullatom.tsv` | 下载清单（`accession / file / status / ts`） |
@@ -31,6 +35,50 @@
 | `webapp/vendor/3Dmol-min.js` | 3Dmol.js 2.5.2（BSD，本地化，无外部依赖） |
 
 本地预览：`cd webapp && python -m http.server 8777` → http://127.0.0.1:8777/
+（本地预览需要把 15 模块的 `structures_homology / structures_esmfold2 /
+structures_selffold / structures_alphafold / structures_pdb` 以 junction 挂到
+`webapp/` 下；生产环境由 nginx alias 提供，见 `deploy/nginx_full.conf`。）
+
+## 每蛋白最优模型（2026-11-18 去重）
+
+页面原先直接展示 53,240 条模型记录，同一株系的不同毒株、同一蛋白的多个结构域切片、
+以及同一 CDS 的多个来源（RVPSD/VAD/AF3/ESMFold2/Modeller/AFDB/PDB）全部并列，
+出现「一个物种 331 个蛋白」的假象。`scripts/build_best_index.py` 现按以下规则收敛：
+
+1. 只保留能在本地找到模型文件的记录（50,172 / 53,240；缺 3,057 条 AF3 + 11 条 RVPSD）；
+2. 按 **物种 + 蛋白家族**（CP / RdRp / TGB1-3 / MP / Rep / pN / polyprotein…）分组，
+   毒株差异合并为同一蛋白的变体；泛化名（hypothetical / in-house self-fold）不跨 ORF 合并；
+3. 组内优先全长模型，其次按 `mean pLDDT + 来源可靠度` 选最优；结构域切片只在没有
+   全长模型时作为代表，并在页面标注「结构域片段」；
+4. 同一 accession 的跨来源记录再合并一次，避免同一 CDS 被重复计数。
+
+结果：**4,252 → 3,831 物种，53,240 → 23,118 蛋白**；例如 Foveavirus mali 331 → 8、
+Citrus tristeza virus 256 → 38、Potato virus Y 152 → 15、Turnip mosaic virus → 10。
+页面新增「变体」下拉，可在同一蛋白的最优模型与其它来源/毒株模型之间切换
+（**服务器版已去掉 variants，只保留最优模型**，下拉自动禁用）。
+另有 267 个物种（3,057 条 AF3 记录）因本地没有模型文件而未进入索引，清单见
+`webapp/data/best_dropped_species.tsv`——补回 `../structures_af3/` 后重跑脚本即可恢复。
+剩余 698 个「只有结构域切片」的蛋白组已标注为片段，后续可用同种全长模板做
+「最优部位拼接」。
+
+## 服务器瘦身（2026-11-18）
+
+规则：**每个物种 × 蛋白家族只保留 1 个最优模型，不考虑株系变异**；变体从服务器删除，
+原件全部本地归档。
+
+- 删除 **58,476 个文件 / 6.71 GB**（变体 37,802 + 孤儿/压缩重复 20,674）；
+  服务器磁盘从 787 MB 可用（99%）降到 **6.6 GB 可用（86%）**；
+- 新部署 ESMFold2 最优子集 3,181 个文件（496 MB），nginx 增加
+  `/structures3d/structures_esmfold2/` alias；
+- 线上页面：`3,831 种 / 23,118 个蛋白`，11 类来源（fullatom / VAD / domains /
+  AFDB / Modeller / PDB / AF3 selffold / fullatom_afdb / ESMFold2 / candidates / vp）
+  的最优模型 URL 全部 200；
+- 本地归档：`_archive/structures_variants_20261118/`（硬链接 + manifest + keep/delete 清单）、
+  `_archive/structures_homology_orphans_20261118/`（2,012 个孤儿 Modeller 模型 + tar）；
+- 未动：`structures_af3/`（944 MB，可能覆盖未入索引的物种）、`structures_vad_dimers/`
+  （790 MB，独立二聚体展示）。
+
+完整记录见 [`deploy/STRUCTURES_PRUNE_20261118.md`](../deploy/STRUCTURES_PRUNE_20261118.md)。
 
 ## 全原子版（structures_fullatom/）
 
@@ -140,7 +188,7 @@ hit = 4,424    miss = 0    skip = 0    fail = 0
 
 - **三源合并（2026-10-01 完成）**：结构库现有三个全原子来源——① RVPSD 主批/候选/切片；
   ② **vpSAT**（Nomburg/Doudna, Cell 2024，zenodo.10291581，ESMFold，含 DNA 病毒）2,909 条；
-  ③ **AlphaFold DB**（DeepMind 官方）260 条。合并后索引 **2,603 物种 / 20,950 蛋白**
+  ③ **AlphaFold DB**（DeepMind 官方）260 条。合并后索引 **4,252 物种 / 53,240 蛋白**
   （fullatom_map 25,743 条）。实测：vpSAT 独有的双生病毒蛋白（DNA 病毒）在
   Molstar 中以 secondary-structure 配色正常渲染。
 - **查看器现为双层级**：`data/fullatom_map.json`（**25,743 条** fas→目录索引；2026-10-08 补传新版，旧版 22,574 条不含 vp/afdb）

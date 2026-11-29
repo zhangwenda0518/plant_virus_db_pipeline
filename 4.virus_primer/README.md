@@ -1,6 +1,14 @@
 # 4. Virus Primer — 植物病毒诊断引物数据库与设计平台
 
 > 全自动五阶段引物设计流水线 + Flask Web 服务 + 在线引物设计。当前发布批次 **103,642 对设计引物，覆盖 4,789 个植物病毒物种**（2026-06-30 设计快照含 103,642 对；**2026-10-16 已在本地以修复版 step3 完成全量验证并经 step4 合库上线**：按 (物种, Fwd, Rev) 去重后 **83,830 对 / 4,789 物种 / 50 科**，RECOMMENDED 66,891 / USABLE 15,345 / NOT_RECOMMENDED 1,594，旧线上库已备份为 primer_database.db.bak_premerge_20261016）。
+>
+> **2026-11-24 补 LAMP 类型**：逐物种设计 **21,740 套六引物组 / 5,353 个 ICTV 种**
+> （Ref 口径 4,726 种的 99.8%；服务器 Full 口径 5,406 种的 99.0%），
+> 通过 `species_alias` 让 **6,783 个 NCBI 名**中的 **6,729 个**可检索到同一套设计；
+> RECOMMENDED 7,975 / USABLE 10,221 / NOT_RECOMMENDED 3,544；B3/LF 方向已修正为可订购方向。
+> 已导入线上 `primer_database.db` 并上线首页 LAMP 卡片、`/lamp` 页、
+> 物种页 LAMP 标签（含 GenBank CDS 区间）与 `/api/lamp`。
+> 详见 `LAMP设计评估与全库补充_20261124.md`。
 
 **Live**: http://39.106.101.94/primers/
 
@@ -22,7 +30,7 @@ flowchart TB
         P3["Primer3<br/>PCR/qPCR 核心"]
         VAR["varVAMP<br/>简并引物"]
         OLI["Olivar<br/>平铺扩增"]
-        LAMP["design_lamp.py<br/>LAMP 引物"]
+        LAMP["step2b_design_lamp.py<br/>LAMP 六引物组（修正 B3/LF 方向）"]
     end
 
     subgraph Validate["验证引擎"]
@@ -43,7 +51,7 @@ flowchart TB
         AI["AI 问答助手"]
     end
 
-    REF["参考基因组<br/>Plant_Virus_Ref.fasta<br/>9,022 序列"] --> S1
+    REF["参考基因组<br/>Plant_Virus_Ref.fasta<br/>参考库（见 DATA_VERSION）"] --> S1
     S1 --> S2
     S2 --> Design
     Design --> S2
@@ -67,12 +75,13 @@ flowchart TB
 | 指标 | 数值 |
 |:-----|:----:|
 | 引物对总数 | **103,642** |
-| 覆盖病毒物种 | **4,789** |
+| 覆盖病毒物种 | **4,789**（旧批次）；LAMP 批次后 taxonomy 5,362 ICTV 种 / 6,783 NCBI 名 |
 | PCR 引物 | 18,101 |
 | qPCR 引物 (含探针) | 14,006（其中 9,679 对带探针序列与探针 Tm） |
 | Tiled 平铺扩增 | 68,920 |
 | Degenerate 简并引物 | 2,615 |
-| 设计引擎分布 | Olivar 37,696 / Tiled_Primer3 27,661 / Primer3 18,101 / Primer3_qPCR 14,006 / varVAMP_tiled 3,563 / varVAMP 2,615 |
+| LAMP 六引物组 | 21,740 套 / 5,353 种（2026-11-24 补充；含 Full 补缺 + NCBI 按登录号补序列） |
+| 设计引擎分布 | Olivar 37,696 / Tiled_Primer3 27,661 / Primer3 18,101 / Primer3_qPCR 14,006 / varVAMP_tiled 3,563 / varVAMP 2,615 / LAMP 批量 21,740 |
 
 > **当前线上库（2026-10-16 合库验证后）**：83,830 对去重引物 — TILED 49,165 / PCR 18,089 / qPCR 13,961 / DEGENERATE 2,615；
 > 验证 RECOMMENDED 66,891 / USABLE 15,345 / NOT_RECOMMENDED 1,594。上表为 2026-06-30 设计快照（去重前）。
@@ -98,7 +107,7 @@ flowchart TB
 
 ### Step 1: 解析参考数据库 (`step1_parse_db.py`)
 
-从 `Plant_Virus_Ref.fasta`（当前 9,022 条非冗余基因组，以 `docs/data/DATA_VERSION` 为准）中提取物种信息、构建基因组索引，为后续引物设计准备模板序列。
+从 `Plant_Virus_Ref.fasta`（当前 8,787 条非冗余基因组，以 `docs/data/DATA_VERSION` 为准）中提取物种信息、构建基因组索引，为后续引物设计准备模板序列。
 
 - 输入: `Plant_Virus_Ref.fasta` + `Plant_Virus_Ref.Info.tsv`
 - 输出: 按物种组织的基因组模板目录
@@ -113,11 +122,33 @@ flowchart TB
 | **Primer3** | 标准 PCR / qPCR | 引物对 + 探针 |
 | **varVAMP** | 高变异区简并引物 | 简并引物对 |
 | **Olivar** | 全基因组平铺扩增 | Tiled amplicon |
-| **design_lamp.py** | 环介导等温扩增 | LAMP 6 引物组 |
+| **step2b_design_lamp.py** | 环介导等温扩增 | LAMP 6 引物组（逐物种批量） |
 
 - 并行度: 按物种并发（run_all_steps.sh 默认 60 线程，可配）
 - 内存需求: ≥ 16 GB
 - qPCR 探针: 自动设计 TaqMan 探针（Tm 目标比引物高 5-10°C）
+
+### Step 2b: LAMP 六引物组（`step2b_design_lamp.py` + `lamp_core.py`）
+
+站点原缺 LAMP 类型；2026-11-24 补上逐物种 LAMP 设计：
+
+- 分组：`(Species_ICTV, Segment)`；每组最多 30 条（优先 complete，按长度分层取样）。
+- 对齐：≥2 条且有 MAFFT 时做比对 → 共识 + 逐列保守分；否则取最长序列。
+- 设计：保守窗口（默认 3×400bp）内枚举 F3/F2/F1/B1/B2/B3，可选 LF/LB；
+  Tm 默认用 LAMP 盐条件（50 mM K⁺ / 8 mM Mg²⁺ / 0.8 mM dNTP / 200 nM
+  primer）与 60/62/64°C 目标；AT/GC 极端靶标自动回退到平台口径。
+- 方向修正（平台 1.0.0 的真实缺陷）：B3 与 LF 输出为可订购的反向互补；
+  F1/B2 作为独立引物时同样取反向互补；FIP = F1c+TTTT+F2、BIP = B1+TTTT+B2c。
+- 覆盖度：每套引物在全部分离株上做位点匹配（≤1 错配），输出 `cov_min`/`cov_mean`。
+- 产物：`designed_lamp/lamp_sets.tsv`（每套一行）、`lamp_species_summary.tsv`、
+  `lamp_failures.tsv`、`lamp_summary.json`；`--resume` 可断点续跑。
+- 展示增强：`augment_lamp_display.py` 补 3'DG 与 ±200bp 序列上下文；
+  `/lamp` 为 uni-shine 风格设计卡片，`/lamp/<id>` 为详情页（chips + 引物表 +
+  Sequence View 双链着色）。
+
+数据库侧：`step4_build_database.py` 自动建 `lamp_primers` 表并导入
+`designed_lamp/lamp_sets.tsv`；Web 端新增 `/lamp` 浏览页、物种页 LAMP 标签页、
+`/api/lamp`、`/api/lamp/<id>`、`/api/all_primers?type=LAMP&format=fasta|csv`。
 
 ### Step 3: 引物验证 (`step3_validate_primers.py`)
 
@@ -230,7 +261,7 @@ Flask 全功能 Web 应用，Bootstrap 5 前端。
 | `/api/stats` | GET | API | 数据库统计 |
 | `/api/taxonomy` | GET | API | 分类学树 |
 | `/api/download/<format>` | GET | API | 程序化下载 |
-| `/primers/design` | GET/POST | 在线设计 | 上传 FASTA 或选择物种，实时设计 |
+| `/primers/design` | GET/POST | 在线设计 | PCR / qPCR / LAMP / 简并 / 平铺，上传 FASTA 或选择物种 |
 | `/primers/design/status/<job_id>` | GET | API | 设计任务状态查询 |
 
 ---
@@ -257,11 +288,12 @@ sequenceDiagram
     Web-->>User: 交互式结果表 + 下载
 ```
 
-**支持四种模式**:
+**支持五种模式**:
 | 模式 | 说明 | 产物 |
 |:-----|:-----|:-----|
 | PCR | 标准 PCR 引物对 | 1 对引物，250-1000bp |
 | qPCR | TaqMan 探针法 | 引物对 + 探针，80-200bp |
+| **LAMP** | **六引物组（lamp_core，修正 B3/LF 方向）** | **F3/B3/FIP/BIP + 可选 LF/LB，120-220bp** |
 | Degenerate | 简并引物 (varVAMP) | 多序列比对保守区简并 |
 | Tiled | 全基因组平铺 (Olivar) | 多对重叠扩增子 |
 

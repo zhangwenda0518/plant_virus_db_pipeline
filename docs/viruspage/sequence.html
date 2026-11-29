@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh" data-module="sequence">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="Sequence — Plant Virus DB|序列 — Plant Virus DB">Sequence — Plant Virus DB</title>
+<meta name="description" content="Reference sequences, GenBank CDS/PEP structure, RNA secondary structure, protein structures, GenBank distribution and variation for one plant virus.">
+<link rel="canonical" href="http://39.106.101.94/viruspage/sequence.html">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/viruspage/app.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="Skip to content|跳到正文">Skip to content</a>
+<a class="skip skip-search" href="#q" data-i18n="Skip to search|跳到搜索">Skip to search</a>
+<script src="/lib/site-nav.js?v=7"></script>
+<script src="/i18n.js?v=6"></script>
+
+<div id="loading" class="loading" data-i18n-html="<span class=&quot;spin&quot;></span>Loading virus index…|<span class=&quot;spin&quot;></span>正在加载病毒索引…"><span class="spin"></span>Loading virus index…</div>
+<div id="landing" class="wrap" hidden></div>
+<div id="app" class="wrap" hidden>
+  <section class="hero" aria-labelledby="v-name">
+    <div class="hero-main">
+      <div class="eyebrow" data-i18n="VIRUS PROFILE|病毒全档">VIRUS PROFILE</div>
+      <h1 id="v-name">—</h1>
+      <div id="v-zh" class="zh"></div>
+      <div id="v-sub" class="sub"></div>
+      <div id="v-alias" class="alias"></div>
+      <div class="hero-search">
+        <span class="icon">⌕</span>
+        <input id="q" class="virus-search" type="search" autocomplete="off" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results"
+               placeholder="Search another virus / 检索其他病毒：CTV, TYLCV, 番茄黄化曲叶病毒…" aria-label="Search virus">
+        <div id="search-results" class="search-results" role="listbox" aria-label="Virus search suggestions" hidden></div>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div id="v-actions" class="actions"></div>
+    </div>
+  </section>
+  <nav id="toc" class="toc module-tabs" aria-label="Profile modules"></nav>
+  <div id="section-strip" class="section-strip" aria-label="Sections"></div>
+  <div id="kpis" class="kpis" role="region" aria-label="Key metrics"></div>
+  <div class="layout">
+    <aside id="subnav" class="subnav" aria-label="Section navigation"></aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+</div>
+<div id="error" class="wrap" hidden></div>
+
+<script>window.VIRUSPAGE_MODULE="sequence";</script>
+<script src="/viruspage/app.js"></script>
+</body>
+</html>

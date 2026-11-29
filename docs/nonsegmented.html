@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="lib/jquery.dataTables.min.css?v=20261123">
 <link rel="stylesheet" href="lib/buttons.dataTables.min.css?v=20261123">
 <link rel="stylesheet" href="lib/entity-card.css?v=8">
-<link rel="stylesheet" href="lib/reference-taxonomy.css?v=2">
+<link rel="stylesheet" href="lib/reference-taxonomy.css?v=3">
 <link rel="stylesheet" href="lib/reference-groups.css?v=3">
 <style>
 /* module subnav (2026-10 统一: 全站导航由共享脚本注入) */
@@ -70,7 +70,7 @@ nav.pvdb-subnav a.on,nav.pvdb-subnav a.active{background:#2c6e49;color:#fff}
       <button type="button" class="ref-side-close" id="refTaxClose" aria-label="Close taxonomy">&times;</button>
     </div>
     <div class="ref-side-tools">
-      <input type="search" id="refTaxSearch" placeholder="Search taxon… / 搜索分类…" aria-label="Search taxonomy">
+      <input type="search" id="refTaxSearch" placeholder="Search taxon… / 搜索分类…" data-i18n-ph="Search taxon…|搜索分类…" aria-label="Search taxonomy">
       <button type="button" class="ref-side-mode" id="refTaxMode">Full lineage</button>
     </div>
     <div class="ref-tree" id="refTaxTree"><div class="ref-tree-loading">Loading taxonomy…</div></div>
@@ -109,7 +109,7 @@ nav.pvdb-subnav a.on,nav.pvdb-subnav a.active{background:#2c6e49;color:#fff}
 <script src="lib/papaparse.min.js?v=20261123"></script>
 <script src="lib/entity-card.js?v=9"></script>
 <script src="table.js?v=12"></script>
-<script src="reference-taxonomy.js?v=2"></script>
+<script src="reference-taxonomy.js?v=4"></script>
 <script>
   window.addEventListener('DOMContentLoaded', function() {
     try {

@@ -17,14 +17,21 @@
 | 9. 候选救援 | `rescue_candidates.py` | `docs/data/disease_candidate_rescue.json` | 138 条未入选 candidate 逐条二轮复核：11 rescued / 69 keep_weak / 58 keep_wrong；其中仅 1 条通过 VMR 名称核对并入（其余 10 条为重复对或残缺标签） |
 | 10. 缺口补种 | `gapfill_diseases.py` | `docs/data/disease_gapfill.json`、`GAPFILL.md` | Top30 缺口物种定向检索：4 命中（3 confident / 1 needs_review）；confident 的 3 条并入 |
 | 11. 合并 | `merge_curated_v2.py` | `docs/data/disease_index_curated_v2.json` | 207 base + 4 = **211 链接 / 114 病害 / 121 病毒**；ID 稳定，重复对跳过 |
+| 12. EPPO 俗名并入 | `merge_curated_v3.py` | `docs/data/disease_index_curated_v3.json` | +248 条 EPPO datasheet 官方俗名（同一 datasheet 即病原关联），**459 链接 / 351 病害** |
+| 13. PlantPAD 抓取 | `fetch_plantpad.py` | `data/plantpad/raw/` | 46 条病毒病详情 + 1,459 条图片明细 + 表型标签；缓存可重跑 |
+| 14. PlantPAD 模块化 | `build_plantpad.py` | `docs/data/plantpad_diseases.json`、`data/plantpad_{diseases,modules,images}.tsv` | 18 个内容模块（HTML 清洗、引文分离）、362 条引用；分类分歧与正文一致性审计 |
+| 15. PlantPAD 合并 | `merge_plantpad_v4.py` | `docs/data/disease_index_curated_v4.json` | **379 病害 / 512 链接**：8 条并入现有实体、28 条新建、9 条非病毒隔离、1 条正文错配隔离；详见 `PLANTPAD.md` |
+| 16. PVDCDB 抓取 | `fetch_pvdcdb.py` | `data/pvdcdb/raw/` | 4,831 病害 + 4,870 病害–症状 + 12,937 病毒–病害；必须带浏览器 UA |
+| 17. PVDCDB 症状层 | `build_pvdcdb_symptoms.py` | `docs/data/pvdcdb_symptom_index.json`、`docs/data/disease_index_curated_v5.json` | 15 个标准症状类 + 4,870 条规则映射；91 条精确病名并入 v5；详见 `PVDCDB.md` |
 
 ## 当前发布口径
 
-- **页面/API 默认**：`disease_index_curated_v2.json`（211 链接 / 114 病害 / 121 病毒）。
-- **证据等级**：`curated`（人工复核通过）> `supported`（规则门控）> `candidate`（弱证据）> `rejected`（拒绝，仅审计视图可见）。
+- **页面/API 默认**：`disease_index_curated_v5.json`（v4 + PVDCDB 症状块）。
+- **证据等级**：`curated`（人工复核通过）> `supported`（规则门控）> `plantpad`（PlantPAD 记录正文明确，未人工复核）> `candidate`（弱证据）> `rejected`（拒绝，仅审计视图可见）。
+- **症状口径**：PlantPAD 的 `symptoms`/`signs` 是正文描述；PVDCDB 只有 15 个标准类和 `disease_name_rule_mapping`（不是观察记录），两者分开存放，不混为一谈。
 - **不发布**：10,466 条 rejected 链接；未进入 curated 的候选病名/链接不在默认视图出现。
-- **二轮增量**：4 条（Radish leaf curl×CYVMV、Yellow leaf×Areca palm velarivirus 1、Avocado sunblotch×ASBVd、Cotton leaf curl×CLCuKoV），每条都有显式因果句。
-- **审计透明度**：`/api/v1/diseases/stats` 返回 `audit`（150 条抽样，11.3%）与 `curation_audit`（364 条复核，88.9%）。
+- **PlantPAD 隔离**：9 条被站点标为 virus 但正文写为真菌/细菌的记录放在 `plantpad_offscope`；1 条正文属于其他病害的记录放在 `plantpad_quarantine`；两者都不生成实体。
+- **审计透明度**：`/api/v1/diseases/stats` 返回 `audit`（150 条抽样，11.3%）与 `curation_audit`（364 条复核，88.9%）；PlantPAD 层见 `/api/v1/plantpad/stats`，PVDCDB 层见 `/api/v1/pvdcdb/stats`。
 
 ## 已知局限
 
@@ -44,4 +51,10 @@ python 31.disease_entities/build_diseases_validated.py
 python 31.disease_entities/curate_disease_links.py
 python 31.disease_entities/build_disease_coverage.py
 python 31.disease_entities/audit_disease_links.py
+python 31.disease_entities/merge_curated_v3.py
+python 31.disease_entities/fetch_plantpad.py --type virus --images
+python 31.disease_entities/build_plantpad.py --taxa virus
+python 31.disease_entities/merge_plantpad_v4.py
+python 31.disease_entities/fetch_pvdcdb.py
+python 31.disease_entities/build_pvdcdb_symptoms.py
 ```

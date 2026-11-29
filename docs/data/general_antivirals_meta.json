@@ -1,0 +1,82 @@
+{
+ "generated": "2026-11-28T13:13:30Z",
+ "source": {
+  "name": "General antiviral compound layer (PVDCDB background + avMpNp + AVPCD)",
+  "urls": [
+   "https://dpai.ccnu.edu.cn/PVDCDB/#/small-molecules?type=molecule",
+   "https://avmpnp.luar.dcc.ufmg.br/",
+   "https://avpcd.habdsk.org/plant/"
+  ],
+  "note": "Aggregated general antiviral chemistry. PVDCDB rows are the general_antiviral_background subset (not plant-virus specific). avMpNp contributes 209 InChIKey-unique molecules (217 records). AVPCD contributes name-resolved phytochemicals from 323 plant records, resolved through PubChem. Duplicates are merged by InChIKey / PubChem CID / normalized name and kept as refs."
+ },
+ "stats": {
+  "total": 25054,
+  "by_source": {
+   "pvd": 24595,
+   "avpcd": 418,
+   "avmpnp": 209
+  },
+  "primary_source": {
+   "pvd": 24595,
+   "avmpnp": 156,
+   "avpcd": 303
+  },
+  "with_structure": 24992,
+  "with_pubchem_cid": 303,
+  "with_chembl_id": 24595,
+  "activity_rows_total": 70134,
+  "active_rows_total": 21904,
+  "avmpnp": {
+   "records": 217,
+   "unique": 209,
+   "overlap": 53,
+   "new": 156
+  },
+  "avpcd": {
+   "plant_records": 323,
+   "candidates": 463,
+   "anchor_cid_names": 450,
+   "anchor_matched_candidates": 447,
+   "cid_coverage": 445,
+   "via_avpcd_cid": 457,
+   "via_name_lookup": 1,
+   "resolved": 418,
+   "unresolved_count": 5,
+   "unique_resolved": 418,
+   "overlap": 115,
+   "new": 303
+  },
+  "sources": {
+   "pvd": "PVDCDB general antiviral background (24,595)",
+   "avmpnp": "avMpNp — Antiviral Medicinal Plants and Natural Products DB (UFMG)",
+   "avpcd": "AVPCD — Antiviral Phytochemical Database (name-resolved via PubChem)"
+  }
+ },
+ "fields": [
+  "id",
+  "name",
+  "sources",
+  "formula",
+  "mw",
+  "pubchem_cid",
+  "chembl_id",
+  "virus_count",
+  "activity_rows",
+  "active_rows",
+  "target_count",
+  "has_structure",
+  "ref"
+ ],
+ "codes": {
+  "sources": {
+   "pvd": "PVDCDB general background",
+   "avmpnp": "avMpNp",
+   "avpcd": "AVPCD"
+  }
+ },
+ "detail_layout": {
+  "dir": "general_antiviral_detail",
+  "shards": 32,
+  "key": "compound id numeric suffix % shards"
+ }
+}

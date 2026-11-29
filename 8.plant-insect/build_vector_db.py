@@ -41,6 +41,9 @@ csv.field_size_limit(10_000_000)  # WUR refs 单元格极大
 
 FUZZY_THRESHOLD = 0.90  # 仅用于生成人工 review 建议，不自动合并
 
+# 可选补充层（--supplement）：{species_key: {vectors, hosts, modes, evidence}}
+SUPPLEMENT: dict = {}
+
 # WUR「Modes of transmission」受控传播途径词表(与 VH 的昆虫传毒机制正交)
 ROUTE_VOCAB = [
     "sap transmissible", "not sap transmissible",
@@ -384,17 +387,21 @@ def _clean_values(values) -> list:
 
 def finalize(v: dict) -> dict:
     rels = v["relationships"]
-    has_vh = not v.get("_wur_only", False)
+    has_vh = not v.get("_wur_only", False) and not v.get("_lit_only", False)
     has_wur = "wur" in v
+    lit_slot = v.get("_lit")
+    has_lit = lit_slot is not None
     sources = []
     if has_vh:
         sources.append("VH")
     if has_wur:
         sources.append("WUR")
-    if not sources:
+    if not sources and not has_lit:
         sources = ["VH"]
+    if has_lit:
+        sources.append("LIT")
 
-    return {
+    out = {
         "canonical_name": v["name"],
         "ictv_name": v.get("ictv_name", ""),
         "matched_names": sorted(v["matched_names"]),
@@ -416,44 +423,197 @@ def finalize(v: dict) -> dict:
         "conflict_flags": v.get("conflict_flags", []),
         "conflict_details": v.get("conflict_details", {}),
     }
+    if has_lit:
+        lit_vectors = _clean_values(e["target"] for e in lit_slot["edges"] if e["relation"] == "transmitted_by")
+        lit_hosts = _clean_values(e["target"] for e in lit_slot["edges"] if e["relation"] == "infects_host")
+        out["lit"] = {
+            "n_edges": len(lit_slot["edges"]),
+            "n_papers": len(lit_slot["papers"]),
+            "vectors": lit_vectors,
+            "hosts": lit_hosts,
+            "edges": lit_slot["edges"],
+        }
+        # LIT-only 卡没有 curated relationships → 列值回退到文献 target（这些病毒
+        # 的媒介/宿主唯一信息来源就是文献挖掘）；有 curated 数据的卡不被污染。
+        if not out["vectors"]:
+            out["vectors"] = lit_vectors
+        if not out["hosts"]:
+            out["hosts"] = lit_hosts
+
+    # 补充层（mine_missing_relations.py --stage merge 产物）：只增不删。
+    sup = SUPPLEMENT.get((out["ictv_name"] or out["canonical_name"]).strip().lower())
+    if sup:
+        for field, src in (("vectors", "vectors"), ("hosts", "hosts"),
+                           ("transmission_modes", "modes")):
+            merged = list(out.get(field) or []) + list(sup.get(src) or [])
+            out[field] = _clean_values(merged)
+        if sup.get("evidence"):
+            out["mined_evidence"] = sup["evidence"][:20]
+        out["sources"] = sorted(set(out["sources"]) | {"MINED"})
+    return out
+
+
+def load_lit(path: Path) -> dict:
+    """加载 AI 文献挖掘边 (vector_host_lit.json, build_lit_edges.py 产物)。
+    缺失时返回空文档 —— 折叠步骤整体跳过，merged 退化为 VH+WUR 两源。"""
+    if not path.exists():
+        return {"stats": {}, "edges": []}
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def fold_lit(viruses: dict, lit_doc: dict, canon: dict) -> dict:
+    """把文献边折叠进病毒卡（2026-10-31 新增，/vector/ 四源合一主表用）。
+
+    * 匹配键与 WUR→VH 同口径：edge.virus / edge.virus_ictv（再经 name_mapping
+      归一）→ 病毒索引（canonical/ictv/matched_names 全查）。
+    * 命中：边压缩进病毒卡的 _lit（evidence 截 140 字符，控制 JSON 体积），
+      sources 追加 "LIT"；finalize 把 targets 聚成 lit.vectors/hosts。
+    * 未命中：按病毒聚成 LIT-only 新卡（sources=["LIT"]，无 relationships/wur），
+      vectors/hosts 回退到文献 target —— 这些病毒没有其它来源。
+    * papers 口径：每病毒 = 其各边 doi_all ∪ pmid 的去重数（论文集合取并集）。
+
+    返回 stats dict 供汇总打印。注意 sources 里出现 "LIT" 是**加法变更**：
+    Explorer 的媒介表用 "＋".join(sources) 渲染徽章，多一个 LIT 徽章语义正确。
+    """
+    n_total_edges = len(lit_doc.get("edges", []))
+    if not n_total_edges:
+        return {"lit_edges_total": 0}
+
+    # 病毒索引：归一名 → 病毒键（与 build_vh_index 同构，但此时已含 WUR-only 卡）
+    idx = {}
+    for key, v in viruses.items():
+        for nm in [key, v.get("ictv_name", "")] + list(v.get("matched_names", [])):
+            k = norm(nm)
+            if k and k not in idx:
+                idx[k] = key
+
+    n_matched_edges = 0
+    matched_viruses = set()
+
+    def _locate(edge):
+        """edge → 病毒名归一匹配，找不到返回 None。
+        两级重试：① 直接名/经 name_mapping 归一到 ICTV；② 去掉尾部括号缩写
+        （'Tomato spotted wilt virus (TSWV)' 是文献抽取的高频变体）再试。"""
+        for cand in (edge.get("virus", ""), edge.get("virus_ictv", "")):
+            if not cand:
+                continue
+            for form in (cand, re.sub(r"\s*\([^)]*\)\s*$", "", cand)):
+                k = idx.get(norm(form))
+                if k is None:
+                    ic = ictv_of(form, canon)
+                    if ic:
+                        k = idx.get(norm(ic))
+                if k is not None:
+                    return k
+        return None
+
+    for e in lit_doc["edges"]:
+        key = _locate(e)
+        papers = set()
+        for doi in (e.get("doi_all") or [e.get("doi", "")]):
+            if doi:
+                papers.add(doi)
+        if e.get("pmid"):
+            papers.add("pmid:" + str(e["pmid"]))
+
+        if key is None:
+            # LIT-only：按归一名聚卡；idx 已冻结所以同类边都会落到同一张新卡
+            disp = (e.get("virus_ictv") or e.get("virus") or "").strip()
+            if not disp:
+                continue
+            k2 = norm(disp) or disp
+            v = viruses.get(k2)
+            if v is None or not v.get("_lit_only"):
+                v = viruses[k2] = {
+                    "name": disp,
+                    "ictv_name": (e.get("virus_ictv") or ictv_of(disp, canon) or ""),
+                    "matched_names": {disp},
+                    "taxid": "",
+                    "family": "", "genus": "", "lineage": "",
+                    "relationships": [],
+                    "_rel_by_key": {},
+                    "_lit_only": True,
+                }
+        else:
+            n_matched_edges += 1
+            matched_viruses.add(key)
+            v = viruses[key]
+
+        slot = v.setdefault("_lit", {"edges": [], "papers": set()})
+        slot["edges"].append({
+            "relation": e.get("relation", ""),
+            "target": e.get("target", ""),
+            "evidence": (e.get("evidence", "") or "")[:140],
+            "doi": e.get("doi", "") or "",
+            "pmid": e.get("pmid", "") or "",
+            "year": e.get("year", "") or "",
+            "n_papers": e.get("n_papers", 0) or 0,
+        })
+        slot["papers"] |= papers
+
+    return {
+        "lit_edges_total": n_total_edges,
+        "lit_edges_matched": n_matched_edges,
+        "lit_viruses_matched": len(matched_viruses),
+        "lit_only_viruses_added": sum(1 for v in viruses.values() if v.get("_lit_only")),
+        "lit_papers_total": (lit_doc.get("stats", {}).get("papers", 0) or 0),
+    }
 
 
 def main():
     here = Path(__file__).resolve().parent
-    ap = argparse.ArgumentParser(description="合并 VH + WUR → virus_vector_merged.json")
+    ap = argparse.ArgumentParser(description="合并 VH + WUR + LIT → virus_vector_merged.json")
     ap.add_argument("--vh", default=str(here / "virus_vector_host.tsv"))
     ap.add_argument("--wur", default=str(here / "wur_virus_full.tsv"))
     ap.add_argument("--name-map", default=str(here.parent / "docs" / "data" / "name_mapping.tsv"))
+    ap.add_argument("--lit", default=str(here / "vector_host_lit.json"))
     ap.add_argument("--out", default=str(here / "virus_vector_merged.json"))
     ap.add_argument("--review", default=str(here / "vector_merge_review.tsv"))
+    ap.add_argument("--supplement", default="",
+                    help="补充卡 JSON（mine_missing_relations.py --stage merge）")
     args = ap.parse_args()
+
+    if args.supplement:
+        global SUPPLEMENT
+        with open(args.supplement, encoding="utf-8") as fh:
+            SUPPLEMENT = json.load(fh).get("species") or {}
+        print(f"      → supplement: {len(SUPPLEMENT):,} species")
 
     map_path = Path(args.name_map)
     out_path, review_path = Path(args.out), Path(args.review)
 
-    print(f"[1/5] 加载 name_mapping: {map_path}")
+    print(f"[1/6] 加载 name_mapping: {map_path}")
     canon = load_name_map(map_path)
     print(f"      → {len(canon):,} 个归一化键")
 
-    print(f"[2/5] 加载 VH (主干): {args.vh}")
+    print(f"[2/6] 加载 VH (主干): {args.vh}")
     viruses = load_vh(Path(args.vh), canon)
     n_vh_viruses = len(viruses)
     n_vh_rel = sum(len(v["relationships"]) for v in viruses.values())
     print(f"      → {n_vh_viruses:,} 个病毒, {n_vh_rel:,} 条去重后关系")
 
-    print(f"[3/5] 加载 WUR (补充): {args.wur}")
+    print(f"[3/6] 加载 WUR (补充): {args.wur}")
     wur_rows = load_wur(Path(args.wur))
     print(f"      → {len(wur_rows):,} 条 WUR 记录")
 
-    print("[4/5] 匹配 WUR → VH (精确/mapping 自动，模糊仅建议)")
+    print("[4/6] 匹配 WUR → VH (精确/mapping 自动，模糊仅建议)")
     vh_index = build_vh_index(viruses, canon)
     review = match_wur(wur_rows, viruses, vh_index, canon)
+
+    print(f"[5/6] 折叠 AI 文献边 → 病毒卡: {args.lit}")
+    lit_doc = load_lit(Path(args.lit))
+    lit_stats = fold_lit(viruses, lit_doc, canon)
+    for k, val in lit_stats.items():
+        print(f"      {k:<24} {val:>10,}")
 
     finalized = [finalize(v) for v in viruses.values()]
     finalized.sort(key=lambda x: x["canonical_name"].lower())
     n_both = sum(1 for v in finalized if set(v["sources"]) >= {"VH", "WUR"})
-    n_vh_only = sum(1 for v in finalized if v["sources"] == ["VH"])
+    n_vh_only = sum(1 for v in finalized if "VH" in v["sources"] and "WUR" not in v["sources"])
     n_wur_only = sum(1 for v in finalized if v["sources"] == ["WUR"])
+    n_lit_only = sum(1 for v in finalized if v["sources"] == ["LIT"])
+    n_with_lit = sum(1 for v in finalized if "LIT" in v["sources"])
     n_conflict = sum(1 for v in finalized if v["conflict_flags"])
 
     # 去重时被保住的 DOI：这些关系的同 (vector, host, mode) 行原本被整行丢弃
@@ -473,13 +633,18 @@ def main():
             "source_both": n_both,
             "source_vh_only": n_vh_only,
             "source_wur_only": n_wur_only,
+            "source_lit_only": n_lit_only,
+            "viruses_with_lit": n_with_lit,
+            "lit_edges_total": lit_stats.get("lit_edges_total", 0),
+            "lit_edges_matched": lit_stats.get("lit_edges_matched", 0),
+            "lit_papers_total": lit_stats.get("lit_papers_total", 0),
             "family_conflicts": n_conflict,
             "fuzzy_review_suggestions": len(review),
         },
         "viruses": finalized,
     }
 
-    print(f"[5/5] 写出: {out_path}")
+    print(f"[6/6] 写出: {out_path}")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
 

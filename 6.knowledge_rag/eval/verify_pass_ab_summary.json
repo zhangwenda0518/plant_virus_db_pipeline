@@ -1,0 +1,58 @@
+{
+ "questions": "eval/probe160.jsonl",
+ "n_paired": 160,
+ "verify_off": {
+  "correct_rate": 0.7375,
+  "partial_rate": 0.0625,
+  "wrong_rate": 0.2,
+  "grounded_rate": 0.9563,
+  "hallucination_rate": 0.05,
+  "citation_valid_rate": 1.0,
+  "dist": {
+   "2": 118,
+   "1": 10,
+   "0": 32
+  },
+  "lat_avg": 13791,
+  "lat_p50": 12118
+ },
+ "verify_on": {
+  "correct_rate": 0.7375,
+  "partial_rate": 0.0625,
+  "wrong_rate": 0.2,
+  "grounded_rate": 0.95,
+  "hallucination_rate": 0.0563,
+  "citation_valid_rate": 1.0,
+  "dist": {
+   "2": 118,
+   "1": 10,
+   "0": 32
+  },
+  "lat_avg": 14356,
+  "lat_p50": 13939
+ },
+ "mcnemar_correct2": {
+  "fixed": 17,
+  "broken": 17,
+  "p_two_sided": 1.0
+ },
+ "transition_matrix": {
+  "(2, 2)": 101,
+  "(2, 0)": 15,
+  "(0, 1)": 4,
+  "(1, 2)": 6,
+  "(0, 0)": 17,
+  "(0, 2)": 11,
+  "(2, 1)": 2,
+  "(1, 1)": 4
+ },
+ "latency_delta_mean_ms": 565,
+ "answers_identical": 0,
+ "refusals_off": 0,
+ "refusals_on": 0,
+ "off_vs_off_noise_floor": {
+  "fixed": 17,
+  "broken": 16,
+  "p_two_sided": 1.0
+ }
+}

@@ -28,9 +28,12 @@ Step 5: 植物病毒引物数据库 Web 界面
 
 import argparse
 import os
+import re
 import sys
 import json
 import sqlite3
+import threading
+import time
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
@@ -79,8 +82,32 @@ if _name_map_path:
             }
     print(f"Loaded {len(NAME_MAP)} name mappings into memory")
 
+
+# ── 共享病毒名索引（ICTV / NCBI / 缩写 / 模糊）──
+def _load_virus_names():
+    try:
+        import importlib.util as _ilu
+        from pathlib import Path as _P
+        for _cand in (_P(__file__).resolve().parent.parent / "virus_names.py",
+                      _P("/opt/plant_virus_db/plant_virus_db_pipeline/virus_names.py")):
+            if _cand.exists():
+                _spec = _ilu.spec_from_file_location("pv_virus_names", _cand)
+                _mod = _ilu.module_from_spec(_spec)
+                _spec.loader.exec_module(_mod)
+                return _mod
+    except Exception as _e:  # pragma: no cover - index is optional
+        print("virus name index unavailable:", _e)
+    return None
+
+_VIRUS_NAMES = _load_virus_names()
+
+
 def _expand_search_terms(query):
-    """将搜索词扩展为 [原始词, ICTV名, 通用名, 缩写]"""
+    """将搜索词扩展为 [原始词, ICTV名, NCBI名, 通用名, 缩写]。
+
+    优先走共享别名索引（docs/data/virus_aliases.json）：ICTV 与 NCBI
+    两种命名互查、缩写还原；索引未命中时再补一批模糊近似名（拼写错误）。
+    """
     terms = [query]
     ql = query.lower().strip()
     if ql in NAME_MAP:
@@ -89,6 +116,15 @@ def _expand_search_terms(query):
             v = m.get(k, '').strip()
             if v and v.lower() != ql and v not in terms:
                 terms.append(v)
+    if _VIRUS_NAMES is not None and _VIRUS_NAMES.names.ready:
+        idx = _VIRUS_NAMES.names
+        for t in idx.expand(query, limit=10):
+            if t and t.lower() != ql and t not in terms:
+                terms.append(t)
+        if len(terms) == 1:          # 别名也没命中 → 按拼写接近度兜底
+            for t in idx.close_terms(query, limit=6):
+                if t.lower() != ql and t not in terms:
+                    terms.append(t)
     return terms
 
 
@@ -162,6 +198,10 @@ for _facts_path in (Path("/opt/plant_virus_db/plant_virus_db_pipeline/docs/data/
 
 # 本机知识库 RAG 检索接口（explorer / reference_db 分支接地用，纯检索不花 LLM）
 KB_SEARCH_URL = SERVER_AI_CONFIG.get('KB_SEARCH_URL', 'http://127.0.0.1:5002/search')
+
+# 文献追踪站（:5003）检索接口：给 /api/chat 的"相关文献"卡片取数。
+# 只在本机回环调用，1.5s 超时；取不到就跳过该卡片，不影响回答。
+LIT_SEARCH_URL = SERVER_AI_CONFIG.get('LIT_SEARCH_URL', 'http://127.0.0.1:5003/literature/api/papers/filtered')
 
 # 文献追踪站（7.literature_tracker）实时统计：/api/chat 所有页面 persona 共享的
 # 站级事实，读 tracker 预生成的 stats.json（mtime 缓存，文件不变化就不重读）。
@@ -349,6 +389,594 @@ def _cross_db_info(canons, base, zh=False):
     return head + "\n".join(lines) + "\n"
 
 
+# ── /api/chat 结构化数据块（卡片 / 柱状条 / 表格 / 文献）──
+# 与文本回答并列返回给悬浮窗。全部由库内已查到的数据拼成（不经过 LLM），
+# 前端按 type 渲染；字段缺失就跳过，不补造数字。
+def _block_species(sp, r, primer_pairs, base, zh):
+    from urllib.parse import quote as _q
+    q = _q(sp, safe='')
+    unknown = '未知' if zh else 'n/a'
+    # 库里部分行把缺失值存成字符串 "None"/"nan"，统一当空处理。
+    def clean(v):
+        if v is None:
+            return ''
+        s = str(v).strip()
+        return '' if s.lower() in ('none', 'null', 'nan', 'n/a', '-', '?') else s
+    genus = clean(r.get('genus'))
+    family = clean(r.get('family'))
+    genome = clean(r.get('genome_length'))
+    fields = [
+        {'label': '属' if zh else 'Genus', 'value': genus or unknown},
+        {'label': '科' if zh else 'Family', 'value': family or unknown},
+    ]
+    if genome:
+        fields.append({'label': '基因组' if zh else 'Genome', 'value': f'{genome} nt'})
+    if primer_pairs:
+        fields.append({'label': '引物对' if zh else 'Primer pairs', 'value': f'{primer_pairs:,}'})
+    return {
+        'type': 'species',
+        'title': sp,
+        'subtitle': ' · '.join(x for x in [genus, family] if x),
+        'fields': fields,
+        'links': [
+            {'label': '引物检索' if zh else 'Primers', 'href': f'{base}/primers/search?q={q}'},
+            {'label': '物种页' if zh else 'Species page', 'href': f'{base}/species/{q}'},
+            {'label': '探索器' if zh else 'Explorer', 'href': f'{base}/explorer/?profile={q}'},
+            {'label': '媒介-宿主' if zh else 'Vector-host', 'href': f'{base}/vector/'},
+            {'label': '症状照片' if zh else 'Photos', 'href': f'{base}/photos/'},
+            {'label': '文献' if zh else 'Literature', 'href': f'{base}/literature/'},
+        ],
+    }
+
+
+def _block_bars(title, counts, limit=8):
+    items = []
+    skip = {'', 'none', 'null', 'nan', 'n/a', '-', '?'}
+    try:
+        pairs = sorted((counts or {}).items(), key=lambda kv: (-(kv[1] or 0), str(kv[0])))
+    except Exception:
+        pairs = []
+    for k, v in pairs:
+        label = str(k).strip() if k is not None else ''
+        if label.lower() in skip:
+            continue
+        try:
+            num = int(v)
+        except (TypeError, ValueError):
+            continue
+        items.append({'label': label, 'value': num})
+        if len(items) >= limit:
+            break
+    return {'type': 'bars', 'title': title, 'items': items} if items else None
+
+
+def _block_primer_table(rows, zh):
+    out = []
+    for t in (rows or [])[:5]:
+        parts = []
+        if t.get('fwd_sequence'):
+            parts.append('F ' + str(t['fwd_sequence']))
+        if t.get('rev_sequence'):
+            parts.append('R ' + str(t['rev_sequence']))
+        if t.get('probe_sequence'):
+            parts.append('P ' + str(t['probe_sequence']))
+        score = t.get('overall_score')
+        out.append([
+            t.get('primer_type') or '',
+            '\n'.join(parts),
+            str(t.get('product_size') or '?'),
+            (f"{score} · {t.get('recommendation')}" if score is not None else ''),
+        ])
+    if not out:
+        return None
+    return {
+        'type': 'table',
+        'title': 'Top 引物' if zh else 'Top primers',
+        'columns': ['类型' if zh else 'Type', '序列' if zh else 'Sequence', 'bp',
+                    '评分' if zh else 'Score'],
+        'rows': out,
+        'mono': [1],
+    }
+
+
+def _block_site_stats(ref_species, ref_families, primer_species, primer_pairs, zh):
+    n = lambda v: f'{int(v):,}' if isinstance(v, (int, float)) else str(v)
+    return {
+        'type': 'stats',
+        'title': '站点数据' if zh else 'Site data',
+        'items': [
+            {'label': '参考库物种' if zh else 'Reference species', 'value': n(ref_species)},
+            {'label': '参考库科' if zh else 'Reference families', 'value': n(ref_families)},
+            {'label': '引物覆盖物种' if zh else 'Primer species', 'value': n(primer_species)},
+            {'label': '引物对' if zh else 'Primer pairs', 'value': n(primer_pairs)},
+        ],
+    }
+
+
+def _cross_db_blocks(canons, base, zh=False):
+    """媒介-宿主字段卡 + 症状照片卡（索引已缓存，不重复读盘）。"""
+    vidx = _build_vector_index()
+    _build_media_indexes()
+    out = []
+    for c in canons[:1]:
+        v = vidx.get(c)
+        if v:
+            vectors, modes, hosts = [], [], []
+            for rel in (v.get('relationships') or [])[:10]:
+                for key, bag, cap in (('vector', vectors, 6), ('host', hosts, 5)):
+                    val = (rel.get(key) or '').strip()
+                    if val and val not in bag and len(bag) < cap:
+                        bag.append(val)
+                m = (rel.get('transmission_mode') or rel.get('transmission_category') or '').strip()
+                if m and m not in modes and len(modes) < 3:
+                    modes.append(m)
+            fields = []
+            if vectors:
+                fields.append({'label': '介体' if zh else 'Vectors', 'value': '; '.join(vectors)})
+            if modes:
+                fields.append({'label': '传播方式' if zh else 'Transmission', 'value': '; '.join(modes)})
+            if hosts:
+                fields.append({'label': '宿主' if zh else 'Hosts', 'value': '; '.join(hosts)})
+            if fields:
+                out.append({'type': 'fields', 'title': '媒介与宿主' if zh else 'Vector & host',
+                            'subtitle': c, 'fields': fields})
+        items = []
+        for ph in (_PHOTO_INDEX.get(c) or [])[:3]:
+            thumb = (ph.get('thumb') or '').strip()
+            full = (ph.get('full') or '').strip() or thumb
+            if not thumb:
+                continue
+            if not thumb.startswith('http'):
+                thumb = base + '/' + thumb.lstrip('/')
+            if full and not full.startswith('http'):
+                full = base + '/' + full.lstrip('/')
+            items.append({'thumb': thumb, 'href': full or thumb,
+                          'caption': (ph.get('caption') or '')[:60]})
+        if items:
+            out.append({'type': 'photos', 'title': '症状照片' if zh else 'Symptom photos',
+                        'items': items})
+    return out
+
+
+def _block_papers(species_name, zh, limit=3):
+    """相关文献卡：走文献追踪站本机接口，失败即跳过。"""
+    try:
+        import requests as _rq
+        rr = _rq.get(LIT_SEARCH_URL, params={'search': species_name, 'limit': limit}, timeout=1.5)
+        if rr.status_code != 200:
+            return None
+        papers = (rr.json() or {}).get('papers') or []
+    except Exception:
+        return None
+    items = []
+    for p in papers:
+        title = (p.get('title') or '').strip()
+        if not title:
+            continue
+        doi = (p.get('doi') or '').strip()
+        href = ('https://doi.org/' + doi) if doi else (p.get('url') or '')
+        items.append({
+            'title': title,
+            'year': str(p.get('year') or ''),
+            'journal': (p.get('journal') or '')[:80],
+            'author': (p.get('first_author') or '')[:60],
+            'doi': doi,
+            'href': href,
+        })
+        if len(items) >= limit:
+            break
+    return {'type': 'papers', 'title': '相关文献' if zh else 'Related papers',
+            'items': items, 'badgeUnit': '篇' if zh else 'papers'} if items else None
+
+
+
+# ── 跨模块索引（P0/P1）：结构 / PV-miRNA / 1KP / EVE / 宿主基因 / 系统发育 ──
+# 全部按需加载、按 mtime 缓存；只向提示词输出计数/样例/链接，不塞整表。
+_MODULE_CACHE = {"stamp": {}, "data": {}}
+_MODULE_FILES = {
+    'structures': ('15.uniprot_plant_virus_structures/structures_index.tsv',),
+    'onekp': ('13.onekp_virus/all_viruses.best.summary.tsv',),
+    'pamir': ('/opt/pamirdb/data/predictions_v7_annotated.json',
+              '12.pamirdb/data/predictions_v7_annotated.json'),
+    'eve': ('docs/eve/data/eve_landscape.json',),
+    'phylo': ('docs/phylo/molecular/families/family_index.json',),
+}
+_GENE_FILES = (
+    ('NLR', 'docs/genes/data/NLR_all_genes.tsv'),
+    ('sRNA', 'docs/genes/data/sRNA_all_genes.tsv'),
+    ('UPS', 'docs/genes/data/UPS_all_genes.tsv'),
+    ('miRNA', 'docs/genes/data/miRNA_genes.tsv'),
+)
+# 宿主俗名 → 基因库 Species（只收录基因文件里出现的作物/模式植物）
+_HOST_ALIASES = {
+    'arabidopsis': 'Arabidopsis thaliana', 'thale cress': 'Arabidopsis thaliana', '拟南芥': 'Arabidopsis thaliana',
+    'tomato': 'Solanum lycopersicum', '番茄': 'Solanum lycopersicum', '西红柿': 'Solanum lycopersicum',
+    'pepper': 'Capsicum annuum', '辣椒': 'Capsicum annuum',
+    'cucumber': 'Cucumis sativus', '黄瓜': 'Cucumis sativus',
+    'melon': 'Cucumis melo', '甜瓜': 'Cucumis melo',
+    'watermelon': 'Citrullus lanatus', '西瓜': 'Citrullus lanatus',
+    'tobacco': 'Nicotiana tabacum', '烟草': 'Nicotiana tabacum',
+    'rice': 'Oryza sativa', '水稻': 'Oryza sativa',
+    'maize': 'Zea mays', 'corn': 'Zea mays', '玉米': 'Zea mays',
+    'wheat': 'Triticum aestivum', '小麦': 'Triticum aestivum',
+    'potato': 'Solanum tuberosum', '马铃薯': 'Solanum tuberosum', '土豆': 'Solanum tuberosum',
+    'soybean': 'Glycine max', '大豆': 'Glycine max',
+    'grape': 'Vitis vinifera', '葡萄': 'Vitis vinifera',
+    'citrus': 'Citrus', '柑橘': 'Citrus',
+    'banana': 'Musa', '香蕉': 'Musa',
+    'apple': 'Malus domestica', '苹果': 'Malus domestica',
+    'cotton': 'Gossypium', '棉花': 'Gossypium',
+    'lettuce': 'Lactuca sativa', '莴苣': 'Lactuca sativa',
+    'carrot': 'Daucus carota', '胡萝卜': 'Daucus carota',
+    'strawberry': 'Fragaria', '草莓': 'Fragaria',
+    'barley': 'Hordeum vulgare', '大麦': 'Hordeum vulgare',
+    'sorghum': 'Sorghum bicolor', '高粱': 'Sorghum bicolor',
+}
+
+# 模块使用说明 + 无记录时的引导（P2）：所有 persona 共用，避免模型编造数据。
+MODULE_USAGE_GUIDE = """
+
+[MODULE USAGE & FALLBACK RULES — use for "how do I use it" questions; never invent records]
+- /reference/: search/browse reference genomes, segmented vs non-segmented, download FASTA/TSV.
+- /explorer/: 5D linked filters, world map/timeline, per-virus profiles.
+- /primers/: search by species; validation scores (RECOMMENDED>=80); download/API.
+- /structures3d/: structure atlas + 3D viewer; download PDB/CIF.
+- /pamirdb/: browse PV-miRNA predictions by virus/host; network view.
+- /onekp/: transcriptome dashboard; per-sample virus detections.
+- /eve/: eight EVE views (host/virus matrices).
+- /genes/: NLR/sRNA/UPS/miRNA atlas; browse by host plant.
+- /phylo/: ICTV taxonomy tree + official ML trees by family.
+- /metabuli/: upload contigs, wait for the job, inspect Krona/Sankey; job-based, no per-species records.
+- /literature/: search/filter papers, AI summaries, export.
+- /knowledge/: RAG Q&A over virology documents.
+- /resources.html: 100+ curated external databases/tools grouped by category.
+- /help/: per-module guides, quick start, troubleshooting.
+Answer patterns:
+- "Does virus X have <module> records?" -> use the attached cross-module lines; if a line says no record, say so and link the module.
+- "How many <module> records?" -> quote only attached numbers; otherwise direct the user to the module page for live counts.
+- "How do I ...?" -> one short workflow plus the direct URL.
+- Quote module paths exactly as listed (e.g. /help/, /resources.html); never prepend or invent a domain name.
+- Never fabricate counts, PDB IDs, DOI/titles, or species assignments.
+"""
+
+
+def _module_path(rel):
+    p = Path(rel)
+    if p.is_absolute():
+        return p if p.exists() else None
+    for cand in _pipeline_candidates(rel):
+        if cand.exists():
+            return cand
+    return None
+
+
+def _module_paths(key):
+    rels = [rel for _, rel in _GENE_FILES] if key == 'genes' else (_MODULE_FILES.get(key) or ())
+    out = []
+    for rel in rels:
+        p = _module_path(rel)
+        if p is not None:
+            out.append(p)
+    return out
+
+
+def _cached_module(key, loader):
+    paths = _module_paths(key)
+    if not paths:
+        return None
+    try:
+        stamp = tuple((str(p), p.stat().st_mtime) for p in paths)
+    except OSError:
+        return None
+    if _MODULE_CACHE['stamp'].get(key) == stamp:
+        return _MODULE_CACHE['data'].get(key)
+    try:
+        data = loader(paths)
+    except Exception as e:
+        try:
+            app.logger.warning('[api/chat] module %s load failed: %s', key, e)
+        except Exception:
+            pass
+        return None
+    _MODULE_CACHE['stamp'][key] = stamp
+    _MODULE_CACHE['data'][key] = data
+    return data
+
+
+def _load_structures(paths):
+    import csv
+    import re as _re
+    idx = {}
+    with open(paths[0], encoding='utf-8', errors='ignore') as f:
+        for row in csv.DictReader(f, delimiter='\t'):
+            org = (row.get('organism') or '').strip()
+            if not org:
+                continue
+            # 去掉 (strain ...) / (isolate ...) / (CMV) 等括号后缀，按物种汇总
+            name = _re.sub(r'\([^)]*\)', ' ', org)
+            name = _re.sub(r'\s+', ' ', name).strip(' ,;') or org
+            e = idx.setdefault(name.lower(), {'name': name, 'n': 0, 'pdb_rows': 0, 'pdb': [],
+                                             'afdb': 0, 'rvpsd': 0, 'self': 0, 'bfvd': 0})
+            e['n'] += 1
+            pdb = (row.get('pdb_ids') or '').strip()
+            if pdb:
+                e['pdb_rows'] += 1
+                for tok in _re.split(r'[;,\s]+', pdb):
+                    if tok and tok not in e['pdb']:
+                        e['pdb'].append(tok)
+            if (row.get('afdb_model') or '').strip():
+                e['afdb'] += 1
+            if (row.get('rvpsd_model') or '').strip():
+                e['rvpsd'] += 1
+            if (row.get('selffold_model') or '').strip():
+                e['self'] += 1
+            if (row.get('bfvd_cluster') or '').strip():
+                e['bfvd'] += 1
+    for e in idx.values():
+        e['pdb_sample'] = sorted(e['pdb'])[:3]
+        e.pop('pdb', None)
+    return idx
+
+
+def _load_onekp(paths):
+    import csv
+    by_ictv = {}
+    alias = {}
+    with open(paths[0], encoding='utf-16', errors='ignore') as f:
+        for row in csv.DictReader(f, delimiter='\t'):
+            adjusted = (row.get('Adjusted_Species') or '').strip()
+            ictv = (row.get('Species_ICTV') or '').strip() or adjusted
+            if not ictv:
+                continue
+            sample = (row.get('Sample') or '').strip()
+            e = by_ictv.setdefault(ictv.lower(), {'name': ictv, 'samples': set(), 'max_cov': 0.0})
+            if sample:
+                e['samples'].add(sample)
+            try:
+                e['max_cov'] = max(e['max_cov'], float(row.get('Rep_Coverage(%)') or 0))
+            except (TypeError, ValueError):
+                pass
+            if adjusted:
+                alias[adjusted.lower()] = ictv.lower()
+    for e in by_ictv.values():
+        samples = e.pop('samples')
+        e['n'] = len(samples)
+        e['sample_sample'] = sorted(samples)[:3]
+    idx = dict(by_ictv)
+    for a, c in alias.items():
+        if c in by_ictv:
+            idx.setdefault(a, by_ictv[c])
+    return idx
+
+
+def _load_pamir(paths):
+    import json as _json
+    d = _json.loads(paths[0].read_text(encoding='utf-8'))
+    idx = {}
+    for r in (d.get('results') or []):
+        name = (r.get('target_virus_name') or '').strip()
+        if not name:
+            continue
+        e = idx.setdefault(name.lower(), {'name': name,
+                                          'family': (r.get('target_virus_family') or '').strip(),
+                                          'n': 0, 'top': []})
+        e['n'] += 1
+        if len(e['top']) < 2:
+            e['top'].append({'mirna': (r.get('mirna_id') or '').strip(),
+                             'level': (r.get('consensus_level') or '').strip()})
+    return idx
+
+
+def _load_eve(paths):
+    import json as _json
+    d = _json.loads(paths[0].read_text(encoding='utf-8'))
+    idx = {}
+    for t in (d.get('virus_taxa') or []):
+        name = (t.get('n') or '').strip()
+        if not name:
+            continue
+        idx[name.lower()] = {'name': name, 'loci': t.get('l') or 0,
+                             'host_families': t.get('hf') or 0,
+                             'top': (t.get('top') or [])[:3]}
+    return idx
+
+
+def _load_phylo(paths):
+    import json as _json
+    d = _json.loads(paths[0].read_text(encoding='utf-8'))
+    idx = {}
+    for f in (d.get('families') or []):
+        fam = (f.get('family') or '').strip()
+        if fam:
+            idx[fam.lower()] = {'name': fam, 'nTrees': f.get('nTrees') or 0,
+                                'mslSpecies': f.get('mslSpecies') or 0}
+    return idx
+
+
+def _load_gene_hosts(_paths=None):
+    import csv
+    idx = {}
+    for cat, rel in _GENE_FILES:
+        p = _module_path(rel)
+        if p is None:
+            continue
+        try:
+            with open(p, encoding='utf-8', errors='ignore') as f:
+                for row in csv.DictReader(f, delimiter='\t'):
+                    sp = (row.get('Species') or '').strip()
+                    if not sp:
+                        continue
+                    e = idx.setdefault(sp.lower(), {'name': sp, 'NLR': 0, 'sRNA': 0,
+                                                    'UPS': 0, 'miRNA': 0})
+                    e[cat] += 1
+        except Exception:
+            continue
+    return idx
+
+
+def _detect_hosts(msg):
+    low = (msg or '').lower()
+    found = []
+    for alias, sp in _HOST_ALIASES.items():
+        if any('\u4e00' <= ch <= '\u9fff' for ch in alias):
+            hit = alias in low
+        else:
+            hit = bool(re.search(r'(?<![a-z])' + re.escape(alias) + r'(?![a-z])', low))
+        if hit and sp not in found:
+            found.append(sp)
+    return found
+
+
+def _match_species_entry(idx, sp, aliases):
+    if not idx or not sp:
+        return None
+    low = sp.lower()
+    if low in idx:
+        return idx[low]
+    cands = [low]
+    for a, lst in aliases.items():
+        if sp in lst and len(a) >= 5:
+            cands.append(a)
+    seen = set()
+    uniq = []
+    for c in sorted(cands, key=len, reverse=True):
+        if c not in seen:
+            seen.add(c)
+            uniq.append(c)
+    best = None
+    for c in uniq:
+        if len(c) < 5:
+            continue
+        for k, e in idx.items():
+            short = k.split('(')[0].strip()
+            if c == short or c in short or (len(short) >= 5 and short in c):
+                score = len(c)
+                if best is None or score > best[0]:
+                    best = (score, e)
+    return best[1] if best else None
+
+
+def _match_host_entry(idx, host):
+    if not idx or not host:
+        return None
+    h = host.lower()
+    if h in idx:
+        return idx[h]
+    for k, e in idx.items():
+        if k.startswith(h):
+            return e
+    return None
+
+
+def _module_snapshot(sp, family, user_msg, base, zh=False):
+    """返回 {'text': str, 'blocks': [...]}；sp 为空时只处理宿主基因。"""
+    aliases = _build_species_aliases() if sp else {}
+    fam = (family or '').strip()
+    lines = []
+    fields = []
+    links = []
+
+    def add_link(en, zhl, path):
+        links.append({'label': zhl if zh else en, 'href': base + path})
+
+    if sp:
+        idx = _cached_module('structures', _load_structures)
+        e = _match_species_entry(idx, sp, aliases)
+        if e:
+            fields.append({'label': '3D 结构' if zh else '3D structures',
+                           'value': (f"{e['n']} 条记录" if zh else f"{e['n']} entries")})
+            fields.append({'label': '结构来源' if zh else 'Structure sources',
+                           'value': (f"BFVD={e['bfvd']} · PDB={e['pdb_rows']} · "
+                                     f"AFDB={e['afdb']} · RVPSD={e['rvpsd']}")})
+            line = (f"- 3D structures: {e['n']} entries ({e['name']}; BFVD {e['bfvd']}, "
+                    f"PDB {e['pdb_rows']}, AlphaFoldDB {e['afdb']}, RVPSD {e['rvpsd']})")
+            if e.get('pdb_sample'):
+                line += f"; PDB examples: {', '.join(e['pdb_sample'])}"
+            lines.append(line)
+            add_link('3D structures', '3D 结构', '/structures3d/atlas/')
+        else:
+            lines.append(f"- 3D structures: no record for {sp} (module /structures3d/atlas/)")
+
+        idx = _cached_module('pamir', _load_pamir)
+        e = _match_species_entry(idx, sp, aliases)
+        if e:
+            fields.append({'label': 'PV-miRNA' if zh else 'PV-miRNA',
+                           'value': f"{e['n']} predictions"})
+            tops = ', '.join(f"{t['mirna']} ({t['level']})" for t in e['top'] if t.get('mirna'))
+            lines.append(f"- PV-miRNA: {e['n']} predicted miRNA-virus pair(s)"
+                         + (f"; top: {tops}" if tops else ""))
+            add_link('PV-miRNA', 'PV-miRNA', '/pamirdb/')
+        else:
+            lines.append(f"- PV-miRNA: no prediction for {sp} (module /pamirdb/)")
+
+        idx = _cached_module('onekp', _load_onekp)
+        e = _match_species_entry(idx, sp, aliases)
+        if e:
+            fields.append({'label': '1KP' if zh else '1KP', 'value': f"{e['n']} sample(s)"})
+            line = f"- 1KP virome: detected in {e['n']} transcriptome sample(s)"
+            if e.get('sample_sample'):
+                line += f"; e.g. {', '.join(e['sample_sample'])}"
+            lines.append(line)
+            add_link('1KP virome', '1KP 病毒组', '/onekp/')
+        else:
+            lines.append(f"- 1KP virome: no detection record for {sp} (module /onekp/)")
+
+        if fam:
+            idx = _cached_module('eve', _load_eve)
+            e = (idx or {}).get(fam.lower())
+            if e:
+                fields.append({'label': 'EVE' if zh else 'EVE', 'value': f"{e['loci']:,} loci"})
+                tops = ', '.join(f"{n} {v:,}" for n, v in (e.get('top') or [])[:3])
+                lines.append(f"- Plant EVE: {e['loci']:,} loci in {e['name']} across "
+                             f"{e['host_families']} host families" + (f"; top hosts: {tops}" if tops else ""))
+                add_link('Plant EVE', '植物 EVE', '/eve/')
+
+            idx = _cached_module('phylo', _load_phylo)
+            e = (idx or {}).get(fam.lower())
+            if e:
+                fields.append({'label': 'Phylogeny' if zh else 'Phylogeny',
+                               'value': f"{e['nTrees']} tree(s)"})
+                lines.append(f"- Phylogeny: {e['nTrees']} official ML tree(s) for {e['name']}; "
+                             f"page /phylo/molecular/families/")
+                add_link('Family trees', '科级树', '/phylo/molecular/families/')
+
+    host_msg = user_msg
+    if sp and aliases:
+        # 先清掉已解析病毒的别名，避免 "Cucumber mosaic virus" 里的 cucumber 被当成宿主
+        low = (host_msg or '').lower()
+        for a in sorted((a for a, lst in aliases.items() if sp in lst and len(a) >= 4),
+                        key=len, reverse=True):
+            if a in low:
+                low = low.replace(a, ' ')
+        host_msg = low
+    hosts = _detect_hosts(host_msg)
+    if hosts:
+        idx = _cached_module('genes', _load_gene_hosts)
+        for host in hosts[:1]:
+            e = _match_host_entry(idx, host)
+            if e:
+                fields.append({'label': '宿主基因' if zh else 'Host genes',
+                               'value': f"NLR {e['NLR']:,} · sRNA {e['sRNA']:,} · "
+                                        f"UPS {e['UPS']:,} · miRNA {e['miRNA']:,}"})
+                lines.append(f"- Host genes ({e['name']}): NLR {e['NLR']:,}, sRNA {e['sRNA']:,}, "
+                             f"UPS {e['UPS']:,}, miRNA {e['miRNA']:,}")
+                add_link('Host genes', '宿主基因', '/genes/')
+                break
+
+    if not lines:
+        return None
+    head = ("\n\n[Cross-module records — authoritative; if a module says 'no record', "
+            "answer exactly that and give its page. Copy counts exactly; never recompute or invent counts]:\n") if not zh else (
+        "\n\n【跨模块记录——以下为库内真实结果；标注 no record 的模块请如实说未收录并给出页面，禁止编造数字】:\n")
+    blocks = []
+    if fields:
+        blocks.append({'type': 'fields', 'title': '跨模块记录' if zh else 'Cross-module',
+                       'subtitle': sp or '', 'fields': fields})
+    if links:
+        blocks.append({'type': 'links', 'title': '模块页面' if zh else 'Module pages',
+                       'items': links})
+    return {'text': head + '\n'.join(lines) + '\n', 'blocks': blocks}
+
 
 # Design service imports
 try:
@@ -375,6 +1003,8 @@ BASE_TEMPLATE = '''<!DOCTYPE html>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}植物病毒引物数据库{% endblock %}</title>
+    <meta name="description" content="{{ meta_description|default('植物病毒引物数据库：83,830 对 PCR/qPCR/简并/平铺植物病毒引物，覆盖 4,789 种病毒；Primer3/varVAMP/Olivar 设计，提供 REST API。', true) }}">
+    {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -398,7 +1028,7 @@ BASE_TEMPLATE = '''<!DOCTYPE html>
     </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/site-nav.js?v=7"></script>
     
 
     <div class="container">
@@ -423,7 +1053,7 @@ BASE_TEMPLATE = '''<!DOCTYPE html>
     </script>
     {% block scripts %}{% endblock %}
     <!-- AI Chat -->
-    <script src="/lib/ai-assistant.js?v=2" data-context="primers" defer></script>
+    <script src="/lib/ai-assistant.js?v=11" data-context="primers" defer></script>
     <script src="/reference/i18n.js"></script>
     <script>PVDB_i18n.init({navSelector:'nav.navbar,.navbar'});</script>
 </body>
@@ -487,7 +1117,8 @@ INDEX_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{
                     <a href="/search?type=PCR" class="btn btn-outline-primary btn-sm d-block mb-1">PCR 常规检测</a>
                     <a href="/search?type=qPCR" class="btn btn-outline-info btn-sm d-block mb-1">qPCR 荧光定量</a>
                     <a href="/search?type=DEGENERATE" class="btn btn-outline-warning btn-sm d-block mb-1">简并引物</a>
-                    <a href="/search?type=TILED" class="btn btn-outline-secondary btn-sm d-block">全基因组平铺</a></div>
+                    <a href="/search?type=TILED" class="btn btn-outline-secondary btn-sm d-block mb-1">全基因组平铺</a>
+                    <a href="/lamp" class="btn btn-outline-success btn-sm d-block">LAMP 六引物组 ({{ lamp_count }})</a></div>
                 <div class="col-md-4"><h6>按评分</h6>
                     <a href="/search?recommendation=RECOMMENDED" class="btn btn-outline-success btn-sm d-block mb-1">推荐使用 (>=80分)</a>
                     <a href="/search?recommendation=USABLE" class="btn btn-outline-warning btn-sm d-block">可用 (60-79分)</a></div>
@@ -502,8 +1133,8 @@ INDEX_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{
         <div class="card mb-4">
             <div class="card-header fw-bold"><i class="bi-bar-chart"></i> 引物类型分布</div>
             <div class="card-body">
-                {% set type_counts = {'PCR':0,'qPCR':0,'DEGENERATE':0,'TILED':0} %}
-                {% for p in primers_for_stats %}{% set _ = type_counts.update({p.primer_type: type_counts.get(p.primer_type,0)+1}) %}{% endfor %}
+                {# type_counts 由后端 SELECT primer_type, COUNT(*) ... GROUP BY 预聚合传入，避免每次渲染遍历 8 万行 #}
+                {% set type_counts = type_counts|default({'PCR':0,'qPCR':0,'DEGENERATE':0,'TILED':0}) %}
                 {% set max_count = [type_counts.values()|max, 1]|max %}
                 {% for t in ['PCR','qPCR','DEGENERATE','TILED'] %}
                 {% set c = type_counts.get(t,0) %}
@@ -661,6 +1292,74 @@ function filterMethods(resetVal) {
 {% endblock %}''')
 
 
+LAMP_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{% block content %}
+<div class="row mt-4">
+  <div class="col-12">
+    <div class="p-4 mb-4 bg-success text-white rounded">
+      <h1><i class="bi-thermometer-half"></i> LAMP 六引物组</h1>
+      <p class="lead mb-2">
+        {{ n_sets }} 套六引物组 / {{ n_species }} 种病毒；
+        其中 {{ n_with_lf }} 套带 LF/LB 环引物。
+        设计目标为保守区，坐标为共识序列 1 基起点。
+      </p>
+      <form action="/lamp" method="GET" class="row g-2">
+        <div class="col-md-8">
+          <input type="text" name="q" value="{{ q or '' }}"
+                 class="form-control form-control-lg"
+                 placeholder="按病毒物种名搜索，如 Tobamovirus tabaci">
+        </div>
+        <div class="col-md-4">
+          <button class="btn btn-light btn-lg w-100" type="submit">
+            <i class="bi-search"></i> 搜索 LAMP
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h5 class="mb-0">按物种浏览（{{ species_rows|length }} 种）</h5>
+      <div>
+        <a class="btn btn-sm btn-outline-dark"
+           href="/api/all_primers?type=LAMP&format=fasta">下载全部 LAMP FASTA</a>
+        <a class="btn btn-sm btn-outline-dark"
+           href="/api/all_primers?type=LAMP&format=csv">下载 CSV</a>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead class="table-dark"><tr>
+          <th>物种</th><th>片段</th><th>套数</th><th>最优评分</th>
+          <th>分离株</th><th>最低覆盖</th><th>共识长</th><th></th>
+        </tr></thead><tbody>
+        {% for r in species_rows %}
+        <tr>
+          <td>{{ r.species_name }}</td>
+          <td>{{ r.n_seg or 1 }}</td>
+          <td>{{ r.n_sets }}</td>
+          <td><span class="score-badge recommended">{{ "%.1f"|format(r.best_score or 0) }}</span></td>
+          <td>{{ r.n_isolates or 0 }}</td>
+          <td>{{ "%.0f"|format((r.cov_min or 0)*100) }}%</td>
+          <td>{{ r.consensus_len or 0 }}</td>
+          <td><a href="/species/{{ r.species_name|urlencode }}#lamp"
+                 class="btn btn-sm btn-outline-primary">六引物组 →</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-muted" style="font-size:12px;margin-bottom:0">
+      证据边界：LAMP 设计为计算候选，仅做优先级排序；订购前须按 L1-L5
+      自验（65°C Bst 体系、内外引物浓度比、环引物增益）。
+    </p>
+  </div>
+</div>
+{% endblock %}''')
+
+
 SPECIES_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{% block content %}
 <h2 class="mt-4"><i class="bi-virus"></i> {{ species }}</h2>
 <p class="text-muted">
@@ -758,7 +1457,7 @@ SPECIES_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', ''
     </a>
 </div>
 
-{% if primers %}
+{% if primers or lamp_sets %}
 <style>
 .tab-btn { cursor:pointer; padding:6px 16px; border:1px solid #dee2e6; background:#fff; border-radius:4px 4px 0 0; margin-right:2px; }
 .tab-btn.active { background:#0d6efd; color:#fff; border-color:#0d6efd; }
@@ -775,6 +1474,9 @@ SPECIES_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', ''
   <button class="tab-btn" onclick="switchTab('DEGENERATE')">DEGENERATE ({{deg_list|length}})</button>
   {% set tiled_list = primers|selectattr('primer_type','equalto','TILED')|list %}
   <button class="tab-btn" onclick="switchTab('TILED')">TILED ({{tiled_list|length}})</button>
+  {% if lamp_sets %}
+  <button class="tab-btn" onclick="switchTab('LAMP')">LAMP ({{lamp_sets|length}})</button>
+  {% endif %}
 </div>
 {% for tab_type in ['all','PCR','qPCR','DEGENERATE','TILED'] %}
 <div class="tab-panel {% if tab_type=='all' %}active{% endif %}" id="tab-{{tab_type}}">
@@ -823,6 +1525,77 @@ SPECIES_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', ''
 {% endfor %}
 </tbody></table></div></div>
 {% endfor %}
+
+{% if lamp_sets %}
+<div class="tab-panel" id="tab-LAMP">
+  <div class="card"><div class="card-body">
+    <h5><i class="bi-thermometer-half"></i> LAMP 六引物组（{{ lamp_sets|length }} 套）</h5>
+    <p class="text-muted" style="font-size:13px">
+      每套含 F3/B3/FIP/BIP（必需）与 LF/LB（可选）；坐标为共识序列 1 基起点，
+      <code>cov</code> 为分离株位点覆盖率（0-1，≤1 错配）。
+      证据边界：计算设计仅做候选排序，订购前须按 L1-L5 自验。
+    </p>
+    {% for s in lamp_sets %}
+    <details style="border:1px solid #e9ecef;border-radius:8px;padding:8px 12px;margin-bottom:10px">
+      <summary style="cursor:pointer">
+        <b>{{ s.set_id }}</b>
+        <span class="badge bg-dark">LAMP</span>
+        {% if s.segment %}<span class="badge bg-secondary">{{ s.segment }}</span>{% endif %}
+        · score {{ "%.1f"|format(s.score or 0) }}
+        · 产物 {{ s.product_bp or 0 }} bp
+        · {{ s.n_isolates or 0 }} 株
+        · 覆盖率 {{ "%.0f"|format((s.cov_min or 0)*100) }}%
+      </summary>
+      <div class="table-responsive" style="margin-top:8px">
+        <table class="table table-sm table-bordered" style="font-size:12.5px">
+          <thead class="table-light"><tr>
+            <th>角色</th><th>序列 (5'-3')</th><th>位置</th>
+            <th>Tm</th><th>GC%</th><th>覆盖</th>
+          </tr></thead><tbody>
+          {% for role, label in [('f3','F3'),('f2','F2'),('f1','F1c'),('b1','B1'),
+                                  ('b2','B2c'),('b3','B3'),('lf','LF'),('lb','LB')] %}
+            {% set seq = s[role ~ '_seq'] %}
+            {% if seq %}
+            <tr>
+              <td><b>{{ label }}</b></td>
+              <td style="font-family:Consolas,monospace">
+                <span title="{{ seq }}">{{ seq }}</span>
+                <button class="btn btn-sm btn-link p-0 ms-1"
+                        onclick="copyToClipboard('{{ seq }}')">复制</button>
+              </td>
+              <td>{{ s[role ~ '_pos'] or '-' }}</td>
+              <td>{{ "%.1f"|format(s[role ~ '_tm'] or 0) }}</td>
+              {% if role in ['lf','lb'] %}
+              <td>-</td>
+              {% else %}
+              <td>{{ "%.0f"|format(s[role ~ '_gc'] or 0) }}</td>
+              {% endif %}
+              <td>{% if s[role ~ '_cov'] is not none %}{{ "%.0f"|format((s[role ~ '_cov'] or 0)*100) }}%{% else %}-{% endif %}</td>
+            </tr>
+            {% endif %}
+          {% endfor %}
+          <tr>
+            <td><b>FIP</b></td>
+            <td style="font-family:Consolas,monospace">{{ s.fip_seq }}</td>
+            <td>-</td><td>{{ "%.1f"|format(s.fip_tm or 0) }}</td><td>-</td><td>-</td>
+          </tr>
+          <tr>
+            <td><b>BIP</b></td>
+            <td style="font-family:Consolas,monospace">{{ s.bip_seq }}</td>
+            <td>-</td><td>{{ "%.1f"|format(s.bip_tm or 0) }}</td><td>-</td><td>-</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    {% endfor %}
+    <a class="btn btn-sm btn-outline-dark"
+       href="/api/all_primers?type=LAMP&format=fasta&species={{ species|urlencode }}">
+      下载该物种 LAMP FASTA</a>
+  </div></div>
+</div>
+{% endif %}
+
 <script>
 function switchTab(type) {
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -864,6 +1637,13 @@ function sortColNum(n) {
     return sortDir[n] ? va - vb : vb - va;
   });
   rows.forEach(function(r){ t.appendChild(r); });
+}
+</script>
+<script>
+// 从 /lamp 页跳转过来时直接打开 LAMP 标签
+if (location.hash === '#lamp') {
+  var lb = document.getElementById('tab-LAMP');
+  if (lb) { try { switchTab('LAMP'); } catch (e) {} }
 }
 </script>
 {% else %}
@@ -1090,6 +1870,27 @@ BROWSE_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''
     </tbody>
 </table>
 </div>
+<script src="/lib/virus-search.js?v=1"></script>
+<script>
+// Browse 页的物种过滤：ICTV/NCBI 互查 + 模糊（此前该输入框没有任何处理器）。
+document.addEventListener('DOMContentLoaded', function () {
+  var input = document.getElementById('filterInput');
+  var table = document.getElementById('speciesTable');
+  if (!input || !table) return;
+  if (window.VirusSearch) VirusSearch.load();
+  var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr')).map(function (tr) {
+    return {tr: tr, name: (tr.cells[0] ? tr.cells[0].textContent : '').trim()};
+  });
+  input.addEventListener('input', function () {
+    var q = input.value.trim();
+    rows.forEach(function (r) {
+      var show = !q || (window.VirusSearch ? VirusSearch.matches(q, r.name)
+                                           : r.name.toLowerCase().indexOf(q.toLowerCase()) >= 0);
+      r.tr.style.display = show ? '' : 'none';
+    });
+  });
+});
+</script>
 {% endblock %}''')
 
 DESIGN_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', r'''{% block content %}
@@ -1672,6 +2473,96 @@ def close_db(e=None):
         db.close()
 
 
+# ── 首页统计 TTL 缓存 ──────────────────────────────────────────────
+# 首页统计 (全表 COUNT / GROUP BY / 各类型 TOP5) 在数据库不变时是静态数据。
+# 旧实现每个请求都重扫 primers(8万+)/validation 全表并逐行计数，实测 TTFB 2.46s;
+# 这里用 1h 的进程内 TTL 缓存, 命中时首页只剩一次模板渲染。
+HOME_STATS_TTL = 3600  # 秒；数据月更，首页统计无需每 5 分钟重算一次
+
+_home_stats_cache = {'ts': 0.0, 'data': None}
+_home_stats_lock = threading.Lock()
+
+
+def _compute_home_stats():
+    """全量计算首页统计 (仅在缓存失效时调用)。"""
+    db = sqlite3.connect(str(DB_PATH))
+    try:
+        db.row_factory = sqlite3.Row
+        db.execute('PRAGMA busy_timeout=5000')
+        c = db.cursor()
+
+        species_count = c.execute('SELECT COUNT(*) FROM taxonomy').fetchone()[0]
+        primer_count = c.execute('SELECT COUNT(*) FROM primers').fetchone()[0]
+        recommended_count = c.execute(
+            "SELECT COUNT(*) FROM validation WHERE recommendation IN ('RECOMMENDED','PASS')"
+        ).fetchone()[0]
+        families_count = c.execute(
+            'SELECT COUNT(DISTINCT family) FROM taxonomy WHERE family != ""'
+        ).fetchone()[0]
+
+        # 类型分布: SQL 聚合 (原来是取回 8 万行后在 Jinja 里逐行计时)
+        type_counts = {t: 0 for t in ('PCR', 'qPCR', 'DEGENERATE', 'TILED')}
+        for row in c.execute(
+            'SELECT primer_type, COUNT(*) AS n FROM primers GROUP BY primer_type'
+        ):
+            type_counts[row['primer_type']] = row['n']
+
+        # LAMP（2026-11-24；表不存在时按 0 处理）
+        lamp_count = lamp_species = 0
+        try:
+            row = c.execute('SELECT COUNT(*), COUNT(DISTINCT species_name) '
+                            'FROM lamp_primers').fetchone()
+            lamp_count, lamp_species = row[0], row[1]
+        except sqlite3.OperationalError:
+            pass
+
+        # 每种类型的 TOP5 物种
+        top_by_type = {}
+        for ptype in ('PCR', 'qPCR', 'DEGENERATE', 'TILED'):
+            rows = c.execute('''
+                SELECT t.species_name, COUNT(p.primer_id) as cnt,
+                       ROUND(AVG(v.overall_score),1) as avg_score,
+                       MAX(t.genome_length) as glen
+                FROM primers p
+                JOIN taxonomy t ON p.species_name = t.species_name
+                JOIN validation v ON p.primer_id = v.primer_id
+                WHERE p.primer_type = ?
+                GROUP BY t.species_name
+                ORDER BY avg_score DESC LIMIT 5
+            ''', (ptype,)).fetchall()
+            top_by_type[ptype] = [dict(r) for r in rows]
+
+        return {
+            'species_count': species_count,
+            'primer_count': primer_count,
+            'recommended_count': recommended_count,
+            'families_count': families_count,
+            'type_counts': type_counts,
+            'top_by_type': top_by_type,
+            'lamp_count': lamp_count or 0,
+            'lamp_species': lamp_species or 0,
+        }
+    finally:
+        db.close()
+
+
+def _get_home_stats():
+    """返回首页统计 (300s TTL 缓存, 线程安全)。"""
+    data = _home_stats_cache['data']
+    if data is not None and time.monotonic() - _home_stats_cache['ts'] < HOME_STATS_TTL:
+        return data
+    with _home_stats_lock:
+        # 双重检查: 等锁期间可能已被其他线程刷新
+        data = _home_stats_cache['data']
+        now = time.monotonic()
+        if data is not None and now - _home_stats_cache['ts'] < HOME_STATS_TTL:
+            return data
+        data = _compute_home_stats()
+        _home_stats_cache['data'] = data
+        _home_stats_cache['ts'] = time.monotonic()
+        return data
+
+
 def _dimer_viz_html(seq, label, max_len=12):
     """生成引物二聚体碱基配对可视化 HTML"""
     from Bio.Seq import Seq
@@ -1750,47 +2641,25 @@ def create_app():
     # ========== 首页 ==========
     @app.route('/')
     def index():
-        db = get_db()
-        c = db.cursor()
+        # 统计类查询全部走 300s TTL 缓存 (见 _get_home_stats), 避免每个请求重扫全表
+        stats = _get_home_stats()
 
-        c.execute('SELECT COUNT(*) FROM taxonomy')
-        species_count = c.fetchone()[0]
-
-        c.execute('SELECT COUNT(*) FROM primers')
-        primer_count = c.fetchone()[0]
-
-        c.execute("SELECT COUNT(*) FROM validation WHERE recommendation IN ('RECOMMENDED','PASS')")
-        recommended_count = c.fetchone()[0]
-
-        c.execute('SELECT COUNT(DISTINCT family) FROM taxonomy WHERE family != ""')
-        families_count = c.fetchone()[0]
-
-        # 每种类型的 TOP5 物种
-        top_by_type = {}
-        for ptype in ['PCR','qPCR','DEGENERATE','TILED']:
-            c.execute('''
-                SELECT t.species_name, COUNT(p.primer_id) as cnt,
-                       ROUND(AVG(v.overall_score),1) as avg_score,
-                       MAX(t.genome_length) as glen
-                FROM primers p
-                JOIN taxonomy t ON p.species_name = t.species_name
-                JOIN validation v ON p.primer_id = v.primer_id
-                WHERE p.primer_type = ?
-                GROUP BY t.species_name
-                ORDER BY avg_score DESC LIMIT 5
-            ''', (ptype,))
-            top_by_type[ptype] = [dict(r) for r in c.fetchall()]
-
-        c.execute('SELECT primer_type FROM primers')
-        type_dist = c.fetchall()
+        meta_description = (
+            f"植物病毒引物数据库：{stats['primer_count']:,} 对 PCR/qPCR/简并/平铺引物，"
+            f"覆盖 {stats['species_count']:,} 种植物病毒，Primer3/varVAMP/Olivar 设计，提供 REST API。"
+        )
 
         return render_template_string(INDEX_TEMPLATE,
-            species_count=species_count,
-            primer_count=primer_count,
-            primers_for_stats=[dict(r) for r in type_dist],
-            recommended_count=recommended_count,
-            families_count=families_count,
-            top_by_type=top_by_type,
+            species_count=stats['species_count'],
+            primer_count=stats['primer_count'],
+            type_counts=stats['type_counts'],
+            recommended_count=stats['recommended_count'],
+            families_count=stats['families_count'],
+            top_by_type=stats['top_by_type'],
+            lamp_count=stats.get('lamp_count', 0),
+            lamp_species=stats.get('lamp_species', 0),
+            meta_description=meta_description,
+            canonical_url='http://39.106.101.94/primers/',
             year=datetime.now().year
         )
 
@@ -1906,9 +2775,19 @@ def create_app():
         # 基因组长度估计
         est_genome_len = int(taxonomy.get('genome_length', 0) or 0)
 
+        # LAMP 六引物组（2026-11-24；表不存在时为空）
+        lamp_sets = []
+        try:
+            c.execute('SELECT * FROM lamp_primers WHERE species_name = ? '
+                      'ORDER BY segment, rank', (species,))
+            lamp_sets = [dict(r) for r in c.fetchall()]
+        except sqlite3.OperationalError:
+            pass
+
         return render_template_string(SPECIES_TEMPLATE,
             species=species, taxonomy=taxonomy,
             primers=primers, recommended_count=recommended_count,
+            lamp_sets=lamp_sets,
             est_genome_len=est_genome_len,
             year=datetime.now().year
         )
@@ -2045,6 +2924,45 @@ def create_app():
             species_list=species_list, year=datetime.now().year
         )
 
+    # ========== LAMP 浏览（2026-11-24） ==========
+    @app.route('/lamp')
+    def lamp_browse():
+        q = request.args.get('q', '').strip()
+        db = get_db()
+        c = db.cursor()
+        species_rows = []
+        n_sets = n_species = n_with_lf = 0
+        try:
+            where = ''
+            params = []
+            if q:
+                where = 'WHERE species_name LIKE ?'
+                params = ['%' + q + '%']
+            c.execute('''
+                SELECT species_name, COUNT(*) AS n_sets,
+                       COUNT(DISTINCT segment) AS n_seg,
+                       MAX(score) AS best_score,
+                       MAX(n_isolates) AS n_isolates,
+                       MAX(cov_min) AS cov_min,
+                       MAX(consensus_len) AS consensus_len
+                FROM lamp_primers ''' + where + '''
+                GROUP BY species_name
+                ORDER BY best_score DESC
+                LIMIT 500
+            ''', params)
+            species_rows = [dict(r) for r in c.fetchall()]
+            c.execute('SELECT COUNT(*), COUNT(DISTINCT species_name), '
+                      "SUM(CASE WHEN lf_seq != '' THEN 1 ELSE 0 END) "
+                      'FROM lamp_primers')
+            n_sets, n_species, n_with_lf = c.fetchone()
+            n_with_lf = n_with_lf or 0
+        except sqlite3.OperationalError:
+            pass
+        return render_template_string(
+            LAMP_TEMPLATE, q=q, species_rows=species_rows,
+            n_sets=n_sets or 0, n_species=n_species or 0,
+            n_with_lf=n_with_lf, year=datetime.now().year)
+
     # ========== 下载 ==========
     @app.route('/download')
     def download():
@@ -2073,8 +2991,24 @@ def create_app():
                     <div class="card"><div class="card-body text-center">
                         <i class="bi-database" style="font-size:3em;color:#6f42c1"></i>
                         <h5 class="mt-2">SQLite 数据库</h5>
-                        <p class="text-muted">完整数据库文件</p>
+                        <p class="text-muted">完整数据库文件（含 LAMP 表）</p>
                         <a href="/api/database" class="btn btn-secondary">下载</a>
+                    </div></div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card"><div class="card-body text-center">
+                        <i class="bi-thermometer-half" style="font-size:3em;color:#2b8a3e"></i>
+                        <h5 class="mt-2">LAMP 六引物组 FASTA</h5>
+                        <p class="text-muted">F3/B3/FIP/BIP/LF/LB 可订购序列</p>
+                        <a href="/api/all_primers?type=LAMP&format=fasta" class="btn btn-success">下载</a>
+                    </div></div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card"><div class="card-body text-center">
+                        <i class="bi-filetype-csv" style="font-size:3em;color:#e8590c"></i>
+                        <h5 class="mt-2">LAMP 列表 CSV</h5>
+                        <p class="text-muted">每套一行的六引物组表</p>
+                        <a href="/api/all_primers?type=LAMP&format=csv" class="btn btn-warning">下载</a>
                     </div></div>
                 </div>
             </div>
@@ -2091,7 +3025,9 @@ def create_app():
                 "/api/species/<name>": "按物种获取引物 (支持 ?format=json|fasta|csv)",
                 "/api/primer/<id>": "按 ID 获取引物详情 (支持 ?format=json|fasta)",
                 "/api/search": "搜索引物 (?q=关键词&type=PCR&recommendation=RECOMMENDED)",
-                "/api/all_primers": "获取全部引物 (?format=csv|fasta&recommendation=RECOMMENDED)",
+                "/api/lamp": "LAMP 六引物组 (?species=&q=&limit=)",
+                "/api/lamp/<id>": "LAMP 六引物组详情",
+                "/api/all_primers": "获取全部引物 (?format=csv|fasta&recommendation=RECOMMENDED&type=LAMP)",
                 "/api/stats": "获取数据库统计信息",
                 "/api/database": "下载 SQLite 数据库文件",
                 "/api/taxonomy/<name>": "获取分类学信息"
@@ -2189,6 +3125,21 @@ def create_app():
 
         db = get_db()
         c = db.cursor()
+
+        # LAMP 分表检索（type=LAMP）
+        if ptype.upper() == 'LAMP':
+            try:
+                lw, lp = ['1=1'], []
+                if query:
+                    lw.append('species_name LIKE ?')
+                    lp.append('%' + query + '%')
+                c.execute('SELECT * FROM lamp_primers WHERE ' +
+                          ' AND '.join(lw) + ' ORDER BY score DESC LIMIT ?',
+                          lp + [limit])
+                return jsonify([dict(r) for r in c.fetchall()])
+            except sqlite3.OperationalError:
+                return jsonify([])
+
         where = ['1=1']
         params = []
 
@@ -2213,13 +3164,96 @@ def create_app():
 
         return jsonify([dict(r) for r in c.fetchall()])
 
+    @app.route('/api/lamp')
+    def api_lamp():
+        """LAMP 六引物组查询（?species=&q=&limit=）。"""
+        species = request.args.get('species', '').strip()
+        q = request.args.get('q', '').strip()
+        limit = min(int(request.args.get('limit', 200)), 2000)
+        db = get_db()
+        c = db.cursor()
+        try:
+            where, params = ['1=1'], []
+            if species:
+                where.append('species_name = ?')
+                params.append(species)
+            if q:
+                where.append('(species_name LIKE ? OR set_id LIKE ?)')
+                params.extend(['%' + q + '%', '%' + q + '%'])
+            c.execute(
+                'SELECT * FROM lamp_primers WHERE ' + ' AND '.join(where) +
+                ' ORDER BY species_name, rank LIMIT ?', params + [limit])
+            return jsonify([dict(r) for r in c.fetchall()])
+        except sqlite3.OperationalError:
+            return jsonify([])
+
+    @app.route('/api/lamp/<int:lamp_id>')
+    def api_lamp_one(lamp_id):
+        db = get_db()
+        c = db.cursor()
+        try:
+            c.execute('SELECT * FROM lamp_primers WHERE lamp_id = ?',
+                      (lamp_id,))
+            row = c.fetchone()
+        except sqlite3.OperationalError:
+            row = None
+        if not row:
+            return jsonify({"error": "Not found"}), 404
+        return jsonify(dict(row))
+
     @app.route('/api/all_primers')
     def api_all_primers():
         fmt = request.args.get('format', 'json')
         recommendation = request.args.get('recommendation', '').strip()
+        ptype = request.args.get('type', '').strip()
 
         db = get_db()
         c = db.cursor()
+
+        # LAMP 分表导出（2026-11-24）
+        if ptype.upper() == 'LAMP':
+            lamp_sp = request.args.get('species', '').strip()
+            try:
+                if lamp_sp:
+                    c.execute('SELECT * FROM lamp_primers '
+                              'WHERE species_name = ? '
+                              'ORDER BY segment, rank', (lamp_sp,))
+                else:
+                    c.execute('SELECT * FROM lamp_primers '
+                              'ORDER BY species_name, rank')
+                rows = [dict(r) for r in c.fetchall()]
+            except sqlite3.OperationalError:
+                rows = []
+            if fmt == 'fasta':
+                lines = []
+                for r in rows:
+                    for role in ('f3', 'b3', 'fip', 'bip', 'lf', 'lb'):
+                        seq = r.get(role + '_seq') or ''
+                        if seq:
+                            lines.append('>%s|LAMP|%s|%s' % (
+                                r['species_name'], r['set_id'],
+                                role.upper()))
+                            lines.append(seq)
+                return '\n'.join(lines), 200, {
+                    'Content-Type': 'text/plain; charset=utf-8',
+                    'Content-Disposition':
+                        'attachment; filename=plant_virus_lamp.fasta'}
+            if fmt == 'csv':
+                import io
+                out = io.StringIO()
+                cols = ['species_name', 'segment', 'set_id', 'rank',
+                        'score', 'product_bp', 'n_isolates',
+                        'f3_seq', 'b3_seq', 'fip_seq', 'bip_seq',
+                        'lf_seq', 'lb_seq', 'cov_min']
+                out.write('\t'.join(cols) + '\n')
+                for r in rows:
+                    out.write('\t'.join(str(r.get(k, '')) for k in cols)
+                              + '\n')
+                return out.getvalue(), 200, {
+                    'Content-Type': 'text/csv; charset=utf-8',
+                    'Content-Disposition':
+                        'attachment; filename=plant_virus_lamp.csv'}
+            return jsonify(rows[:500])
 
         if recommendation:
             c.execute('''
@@ -2290,10 +3324,25 @@ def create_app():
         c.execute('SELECT COUNT(DISTINCT family) FROM taxonomy WHERE family != ""')
         family_count = c.fetchone()[0]
 
+        # LAMP（2026-11-24）：单独计数，不改既有 by_type 口径
+        lamp_count = lamp_species = 0
+        try:
+            lamp_count = c.execute(
+                'SELECT COUNT(*) FROM lamp_primers').fetchone()[0]
+            lamp_species = c.execute(
+                'SELECT COUNT(DISTINCT species_name) '
+                'FROM lamp_primers').fetchone()[0]
+            type_counts.append({'primer_type': 'LAMP',
+                                'count': lamp_count})
+        except sqlite3.OperationalError:
+            pass
+
         return jsonify({
             "total_species": species_count,
             "total_primers": primer_count,
             "total_families": family_count,
+            "total_lamp_sets": lamp_count,
+            "total_lamp_species": lamp_species,
             "by_type": type_counts,
             "by_recommendation": rec_counts
         })
@@ -2368,6 +3417,11 @@ def create_app():
         # 静默降级成"无库数据"模式。
         extra_info = ""
         canon_list = []
+        # 结构化卡片跟随回答一起返回：中文提问用中文标签（与站点双语一致）。
+        zh = bool(re.search(r'[\u4e00-\u9fff]', user_msg))
+        base = request.host_url.rstrip('/')
+        blocks = []
+        module_done = []
         try:
             for canon, matched in _extract_species_from_message(user_msg):
                 canon_list.append(canon)
@@ -2398,20 +3452,58 @@ def create_app():
                                     v.overall_score, v.recommendation
                              FROM primers p JOIN validation v USING(primer_id)
                              WHERE p.species_name=? ORDER BY v.overall_score DESC LIMIT 5''', (sp,))
-                for t in [dict(x) for x in c.fetchall()]:
+                top_rows = [dict(x) for x in c.fetchall()]
+                for t in top_rows:
                     extra_info += f"    [{t['primer_type']}] Fwd={t['fwd_sequence']} Rev={t['rev_sequence']}"
                     if t.get('probe_sequence'): extra_info += f" Probe={t['probe_sequence']}"
                     extra_info += f" | {t['product_size']}bp | GC={t.get('gc_fwd','')}/{t.get('gc_rev','')} | 评分={t['overall_score']} {t['recommendation']}\n"
+                # 同一批查询结果直接拼成 UI 卡片（物种信息 / 引物类型 / 评分分布 / Top 引物）
+                if len(blocks) < 10:
+                    try:
+                        blocks.append(_block_species(sp, r, sum(pt.values()) if pt else 0, base, zh))
+                        b = _block_bars('引物类型分布' if zh else 'Primers by type', pt)
+                        if b: blocks.append(b)
+                        b = _block_bars('验证评分分布' if zh else 'Validation scores', rt)
+                        if b: blocks.append(b)
+                        b = _block_primer_table(top_rows, zh)
+                        if b: blocks.append(b)
+                    except Exception as be:
+                        app.logger.warning("[api/chat] block build failed: %s", be)
+                if not module_done:
+                    try:
+                        _snap = _module_snapshot(sp, r.get('family'), user_msg, base, zh)
+                        if _snap:
+                            extra_info += _snap['text']
+                            blocks.extend(_snap['blocks'])
+                            module_done.append(sp)
+                    except Exception as me:
+                        app.logger.warning("[api/chat] module snapshot failed: %s", me)
         except Exception as e:
             app.logger.warning("[api/chat] species lookup failed: %s", e)
+
+        # 宿主基因：没有解析到病毒、但消息里出现宿主植物时也补一张基因卡
+        if not module_done:
+            try:
+                _snap = _module_snapshot(None, None, user_msg, base, zh)
+                if _snap:
+                    extra_info += _snap['text']
+                    blocks.extend(_snap['blocks'])
+            except Exception as me:
+                app.logger.warning("[api/chat] host gene snapshot failed: %s", me)
 
         # 跨库取数：媒介-宿主 + 症状照片 + 站内深链（解析到物种时附加）
         xlib_info = ""
         if canon_list:
             try:
-                xlib_info = _cross_db_info(canon_list, request.host_url.rstrip('/'), zh=True)
+                xlib_info = _cross_db_info(canon_list, base, zh=zh)
             except Exception as e:
                 app.logger.warning("[api/chat] cross-db lookup failed: %s", e)
+            try:
+                blocks.extend(_cross_db_blocks(canon_list, base, zh))
+                pb = _block_papers(canon_list[0], zh)
+                if pb: blocks.append(pb)
+            except Exception as e:
+                app.logger.warning("[api/chat] cross-db blocks failed: %s", e)
 
         # 知识库接地（所有页面 persona 通用）：只调本机 RAG 服务的纯检索接口，
         # 不多花一次 LLM 调用，RAG 不可用时静默跳过。2026-10-12 升级：
@@ -2615,6 +3707,26 @@ def create_app():
                            f"{lit['ai_pct']}% 已有 AI 摘要，覆盖 {lit['n_cat']} 个类别，最后更新 {lit['last_updated']}。"
                            f"周报月报与手动 PubMed 检索见 /literature/。")
 
+        # 没有解析到具体物种、但明显在问"站里有什么/多少"时，补一张站点数据卡。
+        if not canon_list and re.search(r'(?i)(data|database|site|offer|provide|stat|统计|数据|资源|数据库|覆盖|收录|网站|站里|站内)', user_msg):
+            try:
+                ref_kpis = ((SITE_FACTS.get('ref') or {}).get('kpis') or {}) if SITE_FACTS else {}
+                blocks.append(_block_site_stats(
+                    ref_kpis.get('species') or total_tax_species,
+                    ref_kpis.get('families') or total_tax_families,
+                    total_species, total_primers, zh))
+                b = _block_bars('引物类型分布' if zh else 'Primers by type', type_stats)
+                if b:
+                    blocks.append(b)
+                c.execute("SELECT family, COUNT(*) FROM taxonomy WHERE family IS NOT NULL AND family != '' GROUP BY family ORDER BY COUNT(*) DESC LIMIT 8")
+                fb = _block_bars('引物物种的科分布' if zh else 'Primer species by family', dict(c.fetchall()))
+                if fb:
+                    blocks.append(fb)
+            except Exception as e:
+                app.logger.warning("[api/chat] site stats block failed: %s", e)
+
+        db_context += MODULE_USAGE_GUIDE
+
         messages = [
             {"role": "system", "content": db_context},
         ]
@@ -2622,6 +3734,7 @@ def create_app():
             messages.append(item)
         messages.append({"role": "user", "content": user_msg + extra_info + xlib_info + kb_info})
 
+        ok = False
         try:
             resp = requests.post(api_url, json={
                 "model": model, "messages": messages,
@@ -2632,12 +3745,14 @@ def create_app():
             }, timeout=30)
             if resp.status_code == 200:
                 reply = resp.json()['choices'][0]['message']['content']
+                ok = True
             else:
                 reply = f"API 错误 ({resp.status_code}): {resp.text[:200]}"
         except Exception as e:
             reply = f"连接失败: {str(e)[:200]}"
 
-        return jsonify({"reply": reply})
+        # 只有模型正常作答时才附卡片，避免报错页旁边挂着看似成功的数据。
+        return jsonify({"reply": reply, "blocks": blocks if ok else []})
 
     return app
 

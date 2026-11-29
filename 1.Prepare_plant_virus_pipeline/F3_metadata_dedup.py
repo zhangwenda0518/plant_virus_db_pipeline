@@ -112,15 +112,38 @@ def main():
         
         # 核心逻辑：剔除已经在高优先级中被收录过的 TaxID
         valid_df = cat_df.filter(~pl.col("Taxid").is_in(list(ns_seen_taxids)))
-        
-        # Complete 层级: 每 TaxID 只保留一条, 优先级 RefSeq/ICTV > RefSeq > GenBank/ICTV > GenBank
-        if cat == "NonSegmented_Complete":
+
+        # 每 TaxID 只保留一条（2026-11-12 修复）
+        # 原实现只对 NonSegmented_Complete 做去重，其余类别（Partial_Genome /
+        # CDS_Fragment / Partial_taxid / Other_Partial）原样全收 —— 实测精选库中
+        # 因此积压 312 条同 taxid 冗余片段（如 Panicum virus 11 条 212–493 nt 片段）。
+        # 非分段病毒的语义是「一个 taxid = 一个基因组」，片段只是它的局部，
+        # 保留最长/质量最高的一条即可。
+        # 排序键：质量等级 → 长度降序 → 新发布优先。
+        _rank_cols = []
+        if "Sequence_Type" in valid_df.columns:
             valid_df = valid_df.with_columns(
                 pl.when(pl.col("Sequence_Type").str.contains("RefSeq")).then(pl.lit(0)).otherwise(pl.lit(2)).alias("_refseq_rank"),
                 pl.when(pl.col("Sequence_Type").str.contains("ICTV")).then(pl.lit(0)).otherwise(pl.lit(1)).alias("_ictv_rank"),
             ).with_columns(
                 (pl.col("_refseq_rank") + pl.col("_ictv_rank")).alias("_sort_rank")
-            ).sort("_sort_rank").unique(subset=["Taxid"], keep="first").drop(["_sort_rank", "_refseq_rank", "_ictv_rank"])
+            )
+            _rank_cols = ["_sort_rank", "_refseq_rank", "_ictv_rank"]
+        if "Length" in valid_df.columns:
+            valid_df = valid_df.with_columns(
+                pl.col("Length").cast(pl.Float64, strict=False).fill_null(0).alias("_len_num"))
+            _rank_cols.append("_len_num")
+            if cat == "NonSegmented_Complete":
+                # 完整基因组：质量优先（RefSeq 经过校对），长度作次序
+                valid_df = valid_df.sort(_rank_cols, descending=[False] * (len(_rank_cols) - 1) + [True])
+            else:
+                # 片段：长度优先（覆盖更多基因组），质量作次序
+                _len_first = ["_len_num"] + [c for c in _rank_cols if c != "_len_num"]
+                valid_df = valid_df.sort(_len_first, descending=[True] + [False] * (len(_len_first) - 1))
+        elif _rank_cols:
+            valid_df = valid_df.sort(_rank_cols)
+        valid_df = valid_df.unique(subset=["Taxid"], keep="first").drop(
+            [c for c in _rank_cols if c in valid_df.columns])
 
         kept_in_cat = valid_df.height
         
@@ -156,32 +179,29 @@ def main():
             rank = quality_rank(row.get("Sequence_Type", ""))
             taxid_records[tax].append((acc, raw_seg, rank, tier_idx))
 
-    # 第二遍: 每 TaxID 找最佳 rank, 保留该 rank 的所有记录
+    # 第二遍: 每 (TaxID, 段) 找最佳 rank
+    # 2026-11-12 修复: 原实现先取「该 taxid 全局最佳 rank」，再在最佳 rank 内按段去重 ——
+    # 若某段只有 GenBank 记录、另一段有 RefSeq，低质量段的记录会被整体丢弃。
+    # 夹具实测：L=RefSeq + M/S=GenBank 的三种段病毒，去重后只剩 L 段。
+    # 现改为按段各自取最优，保证每段都保留。
     seg_keep_accs = set()
     seg_stats_cat = {cat: {"total": 0, "kept": 0, "new_taxids": 0} for cat in seg_prio}
 
     for tax, records in taxid_records.items():
-        best_rank = min(r[2] for r in records)
-        best_records = [r for r in records if r[2] == best_rank]
-
-        # 在同最佳 rank 内, 段名去重 (保留 tier_idx 最小的, 即最高优先级的)
-        seen_segs = {}
-        has_labeled = False
-        for acc, seg, rank, tier_idx in sorted(best_records, key=lambda x: x[3]):
-            if seg != "":
-                has_labeled = True
-                if seg not in seen_segs:
-                    seen_segs[seg] = acc
-                    seg_keep_accs.add(acc)
-                    cat = seg_prio[tier_idx]
-                    seg_stats_cat[cat]["kept"] += 1
-            elif not has_labeled:
-                # 无段名: 只在没有带段名记录时保留第一条
-                if "unlabeled" not in seen_segs:
-                    seen_segs["unlabeled"] = acc
-                    seg_keep_accs.add(acc)
-                    cat = seg_prio[tier_idx]
-                    seg_stats_cat[cat]["kept"] += 1
+        per_seg = {}
+        for acc, seg, rank, tier_idx in sorted(records, key=lambda x: x[3]):
+            key = seg if seg != "" else "(unlabeled)"
+            best = per_seg.get(key)
+            if best is None or (rank, tier_idx) < (best[2], best[3]):
+                per_seg[key] = (acc, seg, rank, tier_idx)
+        # 无段名的记录：若该 taxid 已有带段名记录，则不保留无段名者
+        has_labeled = any(k != "(unlabeled)" for k in per_seg)
+        for key, (acc, seg, rank, tier_idx) in per_seg.items():
+            if key == "(unlabeled)" and has_labeled:
+                continue
+            seg_keep_accs.add(acc)
+            cat = seg_prio[tier_idx]
+            seg_stats_cat[cat]["kept"] += 1
 
     # 统计
     seg_stats = []

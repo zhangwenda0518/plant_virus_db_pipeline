@@ -41,46 +41,73 @@ def clean(text: str) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-chars", type=int, default=60000)
+    ap.add_argument("--manifest", default=str(MANIFEST))
+    ap.add_argument("--mirror", default=str(MIRROR))
+    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--existing-dir", default=str(OUT),
+                    help="skip source_urls already present in this corpus dir")
+    ap.add_argument("--min-chars", type=int, default=200)
     args = ap.parse_args()
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
 
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
     docs = [d for d in manifest["documents"] if d["status"] == "ok"]
-    OUT.mkdir(parents=True, exist_ok=True)
+    mirror = Path(args.mirror)
+    out = Path(args.out)
+    existing = set()
+    exdir = Path(args.existing_dir)
+    if exdir.exists():
+        for f in exdir.glob("*.md"):
+            head = f.read_text(encoding="utf-8", errors="replace")[:1200]
+            m = re.search(r"Source URL:\s*(\S+)", head)
+            if m:
+                existing.add(m.group(1))
+    out.mkdir(parents=True, exist_ok=True)
 
     written = skipped = 0
     total_chars = 0
     for d in docs:
-        src = MIRROR / d["local_path"]
+        src = mirror / d["local_path"]
         if not src.exists():
             skipped += 1
             continue
+        if d.get("source_url") in existing:
+            skipped += 1
+            continue
         text = clean(read_text(src))[: args.max_chars]
-        if len(text) < 200:
+        if len(text) < args.min_chars:
+            ocr = Path(str(src) + ".ocr.txt")
+            if ocr.exists():
+                text = clean(ocr.read_text(encoding="utf-8", errors="replace"))[: args.max_chars]
+        if len(text) < args.min_chars:
             skipped += 1
             continue
         stem = Path(d["local_path"]).stem
-        name = "%s__%s.md" % (slug(d["country"]), slug(stem))
+        digest = (d.get("sha256") or "")[:8] or str(abs(hash(d.get("source_url") or stem)))[:8]
+        name = "%s__%s__%s.md" % (slug(d["country"]), slug(stem), digest)
         header = (
             "# %s — %s\n\n"
             "- Country/Region: %s\n"
             "- Document kind: %s\n"
             "- Source URL: %s\n"
-            "- Mirrored file: %s\n\n"
+            "- Mirrored file: %s\n"
+            "- Virus: %s\n"
+            "- Date: %s\n\n"
             "---\n\n" % (d["country"], d.get("title") or stem, d["country"],
-                          d["kind"], d["source_url"], d["local_path"])
+                          d["kind"], d["source_url"], d["local_path"],
+                          d.get("virus") or "", d.get("date") or "")
         )
-        (OUT / name).write_text(header + text + "\n", encoding="utf-8")
+        (out / name).write_text(header + text + "\n", encoding="utf-8")
         written += 1
         total_chars += len(text)
         if written % 50 == 0:
             print("written", written, flush=True)
 
     print("country_regs_md: written", written, "skipped", skipped,
-          "chars", total_chars, "dir", OUT, flush=True)
+          "chars", total_chars, "dir", out, flush=True)
     return 0
 
 

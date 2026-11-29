@@ -17,6 +17,8 @@ THREADS=${THREADS:-60}
 
 SPLIT=~/split_species_new
 DESIGN=~/designed_primers_new
+# LAMP 六引物组设计产物（step2b；step4 自动导入 lamp_sets.tsv）
+LAMP_DIR=${LAMP_DIR:-$DESIGN/lamp}
 
 # ── step2 物种数上限 ──
 # 旧版用 `ls ... | head -7000` 硬编码静默截断 (按文件名字母序, 还会丢掉长名物种);
@@ -59,6 +61,17 @@ python $BIN/step2_design_primers.py \
 
 echo ""
 echo "================================================================"
+echo "  Step 2b: LAMP 六引物组设计 (逐物种, 修正 B3/LF 方向)"
+echo "================================================================"
+python $BIN/step2b_design_lamp.py \
+  --species-index "$SPLIT/species_index.tsv" \
+  --species-dir "$SPLIT/species" \
+  --out "$LAMP_DIR" \
+  --workers "${LAMP_WORKERS:-8}" \
+  --top-n "${LAMP_TOP_N:-3}"
+
+echo ""
+echo "================================================================"
 echo "  Step 3: 引物验证 (二聚体 + GC/Tm + BLAST 病毒/植物双库)"
 echo "================================================================"
 
@@ -95,6 +108,7 @@ echo "  Step 4: 构建 SQLite 数据库"
 echo "================================================================"
 python $BIN/step4_build_database.py \
   --primers "$DESIGN/all_primers_validated.tsv" \
+  --lamp "$LAMP_DIR/lamp_sets.tsv" \
   --species-index "$SPLIT/species_index.tsv" \
   --db ~/primer_database_new.db
 

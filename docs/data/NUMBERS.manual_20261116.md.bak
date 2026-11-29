@@ -1,0 +1,31 @@
+# 数字口径冻结表（2026-11-12 快照，2026-11-16 实测核对）
+
+> 论文/门户/API 唯一数字来源。任何对外文案引用前先查本表；口径变更须改这里并留 CHANGELOG。
+
+| 指标 | 冻结值 | 口径说明 |
+|---|---:|---|
+| 参考序列 | **8,787** | `docs/data/Plant_Virus_Ref.Info.tsv` / `Plant_Virus_Ref.fasta`，集合一致；2026-11-12 审计终态（清 13 条污染，pytest 17 passed） |
+| 全量序列 | **213,112** | `Plant_Virus_Full.Info.tsv`（FASTA 残留 1 条 S68164 已被 Ref 过滤，下次全量重建自然消失） |
+| 参考 Taxid | **6,698** | Ref.Info `Taxid` 去重 |
+| 参考 Species_ICTV 标签 | **5,232** | 其中 MSL41 正式物种 2,616，MSL41 外工作名 2,616 |
+| ICTV MSL41 | 17,554 / 植物宿主 **2,782** | `docs/data/VMR_MSL41.txt` |
+| 严格植物覆盖 | **2,612 / 2,782 = 93.9%** | Ref 标签 ∩ MSL41 植物宿主种（实测 2026-11-16） |
+| 3D 结构 | 4,252 种 / 53,240 蛋白 | `14.rvpsd_structures/webapp/data/structures_index.json` |
+| 症状照片 | 3,183 | `docs/data/unified_gallery.json` |
+| 病害实体 v5 | 512 链接 / 379 病害 / 180 病毒 | `docs/data/disease_index_curated_v5.json`（base 211 人工 + EPPO 248 + PlantPAD/PVDCDB 合并） |
+| 文献 | 33,325 | `7.literature_tracker/data/papers.json` |
+| 文献挖掘 | 866 / 600 / 165 / **1,225** | vector/host/impact/resistance 层 stats.hits（`*_literature.json`）；抗性层审计精度 90% |
+| 媒介三元组 | 2,092 | `docs/network/network.json` meta.vh_triplets（VH 实验验证三元组） |
+| API 数据集 | 66 | `19.api_gateway/registry.py` DATASETS |
+| 引物 | 83,830 去重 / 103,642 设计 | designs ≠ dedup，表述必须注明 |
+| 化合物活性 | **1,041** 行（76 curated + 965 全文，含 32 百分比区间行） | 全部 unverified、literature-only；另有 **449** 条定性主张独立层（compound_activity_qualitative.json），不计入活性行 |
+| miRNA 预测 | 11,006 边 | 预测≠验证；方法=自研 SW-DP + 启发式（非三算法共识） |
+
+## 口径红线（表述规范）
+
+- **designs vs dedup**：引物写「83,830 对去重（103,642 对设计）」，不得只写 103,642。
+- **records vs species**：序列写「8,787 条参考 / 213,112 条全量记录」，不得写成「8,787 物种」。
+- **labels vs species**：5,232 是参考层标签数，不得写成「ICTV 物种数」。
+- **predictions vs validated**：miRNA/引物/活性均为预测或文献句级数据，不得称「实验验证」。
+- **loci vs viruses**：EVE 150,136 是整合位点，不是病毒数。
+- **merged entries vs triplets**：媒介层 3,789 合并条目 / 2,092 验证三元组 / 9,958 文献边，三者不可混写。

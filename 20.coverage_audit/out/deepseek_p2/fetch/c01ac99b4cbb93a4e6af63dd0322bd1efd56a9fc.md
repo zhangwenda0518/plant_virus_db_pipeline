@@ -1,0 +1,5 @@
+<!-- source: https://pmc.ncbi.nlm.nih.gov/articles/PMC10034316/figure/f6/
+     engine: deepseek
+     fetched: 2026-11-18T05:59:40+00:00 -->
+
+Conventional PCR (A) and RPA assay (B) to detect GGVA in different field samples using DNA (A) and crude plant extract lysed in 0.5 M NaOH (B) as template employing primer pair GGVA-212RPA-Fp/Rp. Lane M, 100-bp DNA ladder; Lane 1, Bharat Early (BE); 2, Beauty Seedless (BS1); 3, Beauty Seedless (BS2); 4, Borqui Abyad (BA); 5, Pusa Swarnika (PS1); 6, 1103P; 7, Pusa Navrang (PN1); 8, Pusa Trishar (PT1); 9, Pusa Aditi (PA1); 10, Pusa Aditi (PA2); 11, Pusa Swarnika (PS2); 12, Pusa Swarnika (PS3); 13, Pusa Trishar (PT2); 14, S04; 15, Dogridge (D1); 16, Dogridge (D2); 17, Pusa Trishar (PT3); P, positive control; H, healthy control. PCR reaction was performed at an initial denaturation at 94°C for 5 min followed by 35 cycles of denaturation at 94°C for 30 s, annealing at 56°C for 40 s, extension at 72°C for 35 s, and a final extension at 72°C for 10 min. RPA assays were performed at 38°C for 30 min followed by heat inactivation at 65°C for 10 min. GGVA, grapevine geminivirus A; RPA, recombinase polymerase amplification.

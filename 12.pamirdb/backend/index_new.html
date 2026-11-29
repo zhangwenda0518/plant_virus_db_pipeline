@@ -154,13 +154,13 @@ textarea{font-family:Consolas,monospace;resize:vertical;min-height:46px}
 .tab-pane.on{display:block}
 
 /* ALIGNMENT */
-.aln-wrap{background:#0d1117;color:#c9d1d9;font-family:Consolas,monospace;font-size:13px;line-height:2;padding:16px 20px;border-radius:var(--r);overflow-x:auto;white-space:pre;letter-spacing:1.5px}
-.a-wc{color:#56d364;font-weight:700}
-.a-wo{color:#e3b341;font-weight:700}
-.a-mm{color:#f85149;font-weight:700}
+.aln-wrap{background:#fafbfc;border:1px solid var(--border);color:#24292f;font-family:Consolas,monospace;font-size:13px;line-height:2;padding:16px 20px;border-radius:var(--r);overflow-x:auto;white-space:pre;letter-spacing:1.5px}
+.a-wc{color:#1a7f37;font-weight:700}
+.a-wo{color:#9a6700;font-weight:700}
+.a-mm{color:#cf222e;font-weight:700}
 .a-gp{color:#8b949e}
-.a-seed{text-decoration:underline;text-decoration-color:#f1c40f;text-underline-offset:3px}
-.pos-label{color:#6e7681;font-size:11px;letter-spacing:0}
+.a-seed{text-decoration:underline;text-decoration-color:#bf8700;text-underline-offset:3px}
+.pos-label{color:#57606a;font-size:11px;letter-spacing:0}
 
 /* ALGO TABLE */
 .algo-tbl{width:100%;border-collapse:collapse;font-size:11px}
@@ -174,10 +174,10 @@ textarea{font-family:Consolas,monospace;resize:vertical;min-height:46px}
 .pos-map h4{font-size:11px;font-weight:700;margin-bottom:10px;color:#555}
 
 /* DUPLEX STRUCTURE */
-.duplex-wrap{background:#0d1117;border-radius:var(--r);padding:14px 16px;overflow-x:auto;margin-bottom:10px}
-.duplex-wrap h4{font-size:10px;font-weight:700;color:#8b949e;letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+.duplex-wrap{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;overflow-x:auto;margin-bottom:10px}
+.duplex-wrap h4{font-size:10px;font-weight:700;color:#57606a;letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
 .duplex-legend{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
-.duplex-legend span{font-size:9px;color:#8b949e;display:flex;align-items:center;gap:4px}
+.duplex-legend span{font-size:9px;color:#57606a;display:flex;align-items:center;gap:4px}
 
 /* EXPORT */
 .export-row{display:flex;gap:8px;margin-top:10px}
@@ -448,7 +448,7 @@ textarea{font-family:Consolas,monospace;resize:vertical;min-height:46px}
       <div class="ex-sub">miR156,miR399,miR398 · pospiviroidae</div>
     </div>
   </div>
-  <p style="font-size:10px;margin-top:14px;color:#aaa">11,006 pre-computed predictions (v7) · 自研比对 + 启发式复核（非外部工具） · host-filtered</p>
+  <p style="font-size:10px;margin-top:14px;color:#aaa">218,466 pre-computed predictions (v7, orientation-fixed 2026-11-17) · 自研比对 + 启发式复核（非外部工具） · host-filtered</p>
 </div>
 
 <!-- Progress -->
@@ -1858,8 +1858,8 @@ function renderDuplexSVG(aln){
 
   // Seed highlight band
   if(seedX1>=0 && seedX2>seedX1){
-    bg = '<rect x="'+seedX1+'" y="4" width="'+(seedX2-seedX1)+'" height="72" fill="rgba(241,196,15,0.08)" rx="3"/>'
-       + '<rect x="'+seedX1+'" y="4" width="'+(seedX2-seedX1)+'" height="72" fill="none" stroke="rgba(241,196,15,0.35)" stroke-width="1" rx="3" stroke-dasharray="3,2"/>';
+    bg = '<rect x="'+seedX1+'" y="4" width="'+(seedX2-seedX1)+'" height="72" fill="rgba(241,196,15,0.16)" rx="3"/>'
+       + '<rect x="'+seedX1+'" y="4" width="'+(seedX2-seedX1)+'" height="72" fill="none" stroke="rgba(191,135,0,0.6)" stroke-width="1" rx="3" stroke-dasharray="3,2"/>';
   }
 
   mPos = 0;
@@ -1905,15 +1905,15 @@ function renderDuplexSVG(aln){
   }
 
   // Axis labels
-  var labels = '<text x="2" y="18" font-size="9" fill="#8b949e" font-family="monospace">5\'</text>'
-             + '<text x="'+(W-10)+'" y="18" text-anchor="end" font-size="9" fill="#8b949e" font-family="monospace">3\'</text>'
-             + '<text x="2" y="38" font-size="8" fill="#6e7681">miRNA</text>'
-             + '<text x="2" y="52" font-size="8" fill="#6e7681">target</text>'
-             + '<text x="2" y="68" font-size="9" fill="#8b949e" font-family="monospace">3\'</text>'
-             + '<text x="'+(W-10)+'" y="68" text-anchor="end" font-size="9" fill="#8b949e" font-family="monospace">5\'</text>';
+  var labels = '<text x="2" y="18" font-size="9" fill="#57606a" font-family="monospace">5\'</text>'
+             + '<text x="'+(W-10)+'" y="18" text-anchor="end" font-size="9" fill="#57606a" font-family="monospace">3\'</text>'
+             + '<text x="2" y="38" font-size="8" fill="#57606a">miRNA</text>'
+             + '<text x="2" y="52" font-size="8" fill="#57606a">target</text>'
+             + '<text x="2" y="68" font-size="9" fill="#57606a" font-family="monospace">3\'</text>'
+             + '<text x="'+(W-10)+'" y="68" text-anchor="end" font-size="9" fill="#57606a" font-family="monospace">5\'</text>';
 
   var svg = '<svg width="'+W+'" height="'+H+'" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;display:block">'
-    + '<rect width="'+W+'" height="'+H+'" fill="#0d1117"/>'
+    + '<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>'
     + bg + connectors + circles + labels + posNums
     + '</svg>';
 
@@ -2085,17 +2085,17 @@ function rendermiRNAStructSVG(seq, mirna_id){
     circles+='<circle cx="'+cx+'" cy="'+seqY+'" r="9" fill="'+col+'" opacity="'+(isPaired?'1':'0.55')+'"/>';
     circles+='<text x="'+cx+'" y="'+(seqY+4)+'" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">'+base+'</text>';
     if(i===0||(i+1)%5===0||i===n-1){
-      posNums+='<text x="'+cx+'" y="'+(seqY+22)+'" text-anchor="middle" font-size="8" fill="#aaa">'+(i+1)+'</text>';
+      posNums+='<text x="'+cx+'" y="'+(seqY+22)+'" text-anchor="middle" font-size="8" fill="#8b949e">'+(i+1)+'</text>';
     }
   }
 
   // 5′ 3′ labels
-  var ends='<text x="'+(PAD_L-6)+'" y="'+(seqY+4)+'" text-anchor="end" font-size="9" fill="#aaa" font-style="italic">5\'</text>'
-          +'<text x="'+(PAD_L+n*CELL+6)+'" y="'+(seqY+4)+'" text-anchor="start" font-size="9" fill="#aaa" font-style="italic">3\'</text>';
+  var ends='<text x="'+(PAD_L-6)+'" y="'+(seqY+4)+'" text-anchor="end" font-size="9" fill="#8b949e" font-style="italic">5\'</text>'
+          +'<text x="'+(PAD_L+n*CELL+6)+'" y="'+(seqY+4)+'" text-anchor="start" font-size="9" fill="#8b949e" font-style="italic">3\'</text>';
 
   // Title line
   var gcN=(seq.match(/[GC]/g)||[]).length;
-  var info='<text x="'+PAD_L+'" y="14" font-size="9" fill="#8b949e">'+seq.length+' nt &nbsp;&middot;&nbsp; GC: '+(gcN/n*100).toFixed(0)+'% &nbsp;&middot;&nbsp; '+numPairs+' base pairs (Nussinov MBP)</text>';
+  var info='<text x="'+PAD_L+'" y="14" font-size="9" fill="#57606a">'+seq.length+' nt &nbsp;&middot;&nbsp; GC: '+(gcN/n*100).toFixed(0)+'% &nbsp;&middot;&nbsp; '+numPairs+' base pairs (Nussinov MBP)</text>';
 
   var svg='<svg width="'+W+'" height="'+H+'" xmlns="http://www.w3.org/2000/svg" style="font-family:sans-serif;max-width:100%;display:block">'
     +info+arcs+circles+posNums+ends+'</svg>';
@@ -2104,20 +2104,20 @@ function rendermiRNAStructSVG(seq, mirna_id){
   var db='';
   for(var i=0;i<n;i++) db+=(pairs[i]===undefined?'.':(i<pairs[i]?'(':')'));
 
-  return '<div style="background:#0d1117;border-radius:var(--r);padding:14px 16px;overflow-x:auto">'
-    +'<div style="font-size:10px;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">'
+  return '<div style="background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;overflow-x:auto">'
+    +'<div style="font-size:10px;font-weight:700;color:#57606a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">'
     +(mirna_id||'miRNA')+' &mdash; Secondary Structure Arc Diagram</div>'
     +'<div style="overflow-x:auto">'+svg+'</div>'
     +'<div style="margin-top:10px;font-family:Consolas,monospace;font-size:11px;white-space:nowrap;overflow-x:auto">'
-    +'<span style="color:#e67e22">5\'</span><span style="color:#58a6ff"> '+seq+' </span><span style="color:#e67e22">3\'</span><br>'
-    +'<span style="color:#555">   </span><span style="color:#7ee787"> '+db+'</span>'
+    +'<span style="color:#bb6a1c">5\'</span><span style="color:#0969da"> '+seq+' </span><span style="color:#bb6a1c">3\'</span><br>'
+    +'<span style="color:#57606a">   </span><span style="color:#1a7f37"> '+db+'</span>'
     +'</div>'
     +'<div style="margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">'
-    +'<span style="font-size:9px;color:#8b949e"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#e74c3c;vertical-align:middle;margin-right:3px"></span>A</span>'
-    +'<span style="font-size:9px;color:#8b949e"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#3498db;vertical-align:middle;margin-right:3px"></span>U</span>'
-    +'<span style="font-size:9px;color:#8b949e"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#27ae60;vertical-align:middle;margin-right:3px"></span>G</span>'
-    +'<span style="font-size:9px;color:#8b949e"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#e67e22;vertical-align:middle;margin-right:3px"></span>C</span>'
-    +'<span style="font-size:9px;color:#555;margin-left:8px">Bright = paired &nbsp; Faint = unpaired &nbsp;&middot;&nbsp; Arcs = predicted base pairs</span>'
+    +'<span style="font-size:9px;color:#57606a"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#e74c3c;vertical-align:middle;margin-right:3px"></span>A</span>'
+    +'<span style="font-size:9px;color:#57606a"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#3498db;vertical-align:middle;margin-right:3px"></span>U</span>'
+    +'<span style="font-size:9px;color:#57606a"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#27ae60;vertical-align:middle;margin-right:3px"></span>G</span>'
+    +'<span style="font-size:9px;color:#57606a"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#e67e22;vertical-align:middle;margin-right:3px"></span>C</span>'
+    +'<span style="font-size:9px;color:#57606a;margin-left:8px">Bright = paired &nbsp; Faint = unpaired &nbsp;&middot;&nbsp; Arcs = predicted base pairs</span>'
     +'</div>'
     +'</div>';
 }

@@ -15,6 +15,7 @@ from neblab_rag.eval.judge import CitationJudge
 from neblab_rag.eval.runner import EvalReport, build_report, run_eval
 from neblab_rag.providers.factory import build_llm_provider
 from plant_virus_rag.rag.pipeline import build_pv_pipeline
+from plant_virus_rag.rag.task_classifier import classify
 
 
 def _print_summary(report_path: Path, report: EvalReport) -> None:
@@ -35,6 +36,19 @@ def _print_summary(report_path: Path, report: EvalReport) -> None:
         print(f"  citation_supported_rate:  {m.citation_supported_rate:.1%}")
         print(f"  citation_partial_rate:    {m.citation_partial_rate:.1%}")
         print(f"  citation_not_supported:   {m.citation_not_supported_rate:.1%}")
+    # "not measured" must never look like a genuine 0% score.
+    if m.n_routed:
+        print(f"\n  --- routing ({m.n_routed} labelled) ---")
+        print(f"  route_accuracy:           {m.route_accuracy:.1%}")
+    else:
+        print("\n  --- routing: not measured (no expected_task_type labels) ---")
+    if m.n_retrieval_labelled:
+        print(f"\n  --- retrieval ({m.n_retrieval_labelled} labelled, k=10) ---")
+        print(f"  recall@10:                {m.recall_at_k:.1%}")
+        print(f"  mrr:                      {m.mrr:.3f}")
+        print(f"  ndcg@10:                  {m.ndcg_at_k:.3f}")
+    else:
+        print("  --- retrieval: not measured (no relevant_doc_ids labels) ---")
     print(f"\nFull report -> {report_path}\n")
 
 
@@ -44,6 +58,7 @@ async def _run(args: argparse.Namespace) -> int:
         with_rewriter=not args.no_rewriter,
         with_bm25=not args.no_bm25,
         hierarchical=args.hierarchical,
+        with_evidence_loop=args.evidence_loop,
     )
     judge = CitationJudge(llm=build_llm_provider()) if args.judge else None
 
@@ -52,10 +67,17 @@ async def _run(args: argparse.Namespace) -> int:
         f"(judge={'on' if judge else 'off'}, "
         f"rewriter={'off' if args.no_rewriter else 'on'}, "
         f"bm25={'off' if args.no_bm25 else 'on'}, "
+        f"evidence_loop={'on' if args.evidence_loop else 'off'}, "
         f"retriever={'hierarchical' if args.hierarchical else 'flat'}) ..."
     )
     results = await run_eval(
-        eval_set.cases, pipeline=pipeline, top_k=args.top_k, judge=judge
+        eval_set.cases,
+        pipeline=pipeline,
+        top_k=args.top_k,
+        judge=judge,
+        # Route accuracy is computed from the classifier alone; it does not
+        # require META cases to actually execute, so it is always measured.
+        route_fn=lambda q: classify(q).value,
     )
 
     timestamp = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -107,6 +129,14 @@ def main(argv: list[str] | None = None) -> int:
         "--hierarchical",
         action="store_true",
         help="Use HierarchicalRetriever instead of HybridRetriever",
+    )
+    parser.add_argument(
+        "--evidence-loop",
+        action="store_true",
+        help=(
+            "Grade evidence before generation and allow ONE step_back/HyDE "
+            "retrieval retry (adds 1-2 LLM calls per case; replaces multi-hop)"
+        ),
     )
     args = parser.parse_args(argv)
     return asyncio.run(_run(args))

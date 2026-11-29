@@ -18,6 +18,7 @@ Step 4: 构建引物数据库 + 搜索 API
 """
 
 import argparse
+import csv
 import os
 import re
 import sys
@@ -144,6 +145,72 @@ def create_database(db_path: Path):
             c.execute(stmt)
         except sqlite3.OperationalError:
             pass  # 列已存在, 忽略
+
+    # LAMP 六引物组表（2026-11-24）：与 primers 分表，避免破坏既有
+    # CHECK(primer_type) 约束与 8 万对 PCR/qPCR 记录；一套 LAMP = 一行。
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS lamp_primers (
+            lamp_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            species_name TEXT NOT NULL,
+            segment TEXT DEFAULT '',
+            accession TEXT DEFAULT '',
+            set_id TEXT NOT NULL,
+            rank INTEGER DEFAULT 0,
+            score REAL DEFAULT 0,
+            recommendation TEXT DEFAULT 'UNVALIDATED',
+            product_bp INTEGER DEFAULT 0,
+            n_isolates INTEGER DEFAULT 0,
+            consensus_len INTEGER DEFAULT 0,
+            method TEXT DEFAULT '',
+            family TEXT DEFAULT '',
+            genus TEXT DEFAULT '',
+            f3_seq TEXT DEFAULT '', f3_pos INTEGER DEFAULT 0,
+            f3_tm REAL DEFAULT 0, f3_gc REAL DEFAULT 0, f3_cov REAL DEFAULT 0,
+            f2_seq TEXT DEFAULT '', f2_pos INTEGER DEFAULT 0,
+            f2_tm REAL DEFAULT 0, f2_gc REAL DEFAULT 0, f2_cov REAL DEFAULT 0,
+            f1_seq TEXT DEFAULT '', f1_pos INTEGER DEFAULT 0,
+            f1_tm REAL DEFAULT 0, f1_gc REAL DEFAULT 0, f1_cov REAL DEFAULT 0,
+            b1_seq TEXT DEFAULT '', b1_pos INTEGER DEFAULT 0,
+            b1_tm REAL DEFAULT 0, b1_gc REAL DEFAULT 0, b1_cov REAL DEFAULT 0,
+            b2_seq TEXT DEFAULT '', b2_pos INTEGER DEFAULT 0,
+            b2_tm REAL DEFAULT 0, b2_gc REAL DEFAULT 0, b2_cov REAL DEFAULT 0,
+            b3_seq TEXT DEFAULT '', b3_pos INTEGER DEFAULT 0,
+            b3_tm REAL DEFAULT 0, b3_gc REAL DEFAULT 0, b3_cov REAL DEFAULT 0,
+            fip_seq TEXT DEFAULT '', fip_tm REAL DEFAULT 0,
+            bip_seq TEXT DEFAULT '', bip_tm REAL DEFAULT 0,
+            lf_seq TEXT DEFAULT '', lf_pos INTEGER DEFAULT 0,
+            lf_tm REAL DEFAULT 0, lf_cov REAL DEFAULT 0,
+            lb_seq TEXT DEFAULT '', lb_pos INTEGER DEFAULT 0,
+            lb_tm REAL DEFAULT 0, lb_cov REAL DEFAULT 0,
+            cov_min REAL DEFAULT 0, cov_mean REAL DEFAULT 0,
+            max_cross_pct REAL DEFAULT 0, max_self_pct REAL DEFAULT 0,
+            f3_dg REAL DEFAULT 0, f2_dg REAL DEFAULT 0, f1_dg REAL DEFAULT 0,
+            b1_dg REAL DEFAULT 0, b2_dg REAL DEFAULT 0, b3_dg REAL DEFAULT 0,
+            lf_dg REAL DEFAULT 0, lb_dg REAL DEFAULT 0,
+            context_start INTEGER DEFAULT 0, context_seq TEXT DEFAULT '',
+            notes TEXT DEFAULT '',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (species_name) REFERENCES taxonomy(species_name)
+        )
+    ''')
+    # 旧 LAMP 表补 accession 列（2026-11-24）
+    for _col, _typ in [
+            ('accession', "TEXT DEFAULT ''"),
+            ('f3_dg', 'REAL DEFAULT 0'), ('f2_dg', 'REAL DEFAULT 0'),
+            ('f1_dg', 'REAL DEFAULT 0'), ('b1_dg', 'REAL DEFAULT 0'),
+            ('b2_dg', 'REAL DEFAULT 0'), ('b3_dg', 'REAL DEFAULT 0'),
+            ('lf_dg', 'REAL DEFAULT 0'), ('lb_dg', 'REAL DEFAULT 0'),
+            ('context_start', 'INTEGER DEFAULT 0'),
+            ('context_seq', "TEXT DEFAULT ''")]:
+        try:
+            c.execute('ALTER TABLE lamp_primers ADD COLUMN %s %s'
+                      % (_col, _typ))
+        except sqlite3.OperationalError:
+            pass
+    c.execute('CREATE INDEX IF NOT EXISTS idx_lamp_species '
+              'ON lamp_primers(species_name)')
+    c.execute('CREATE INDEX IF NOT EXISTS idx_lamp_score '
+              'ON lamp_primers(score)')
 
     # 索引
     c.execute('CREATE INDEX IF NOT EXISTS idx_species ON primers(species_name)')
@@ -359,6 +426,142 @@ def import_primers(db_path: Path, primer_file: Path):
     print(f"  验证: {imported_validation} 条已导入")
 
 
+def import_lamp_primers(db_path: Path, lamp_file: Path, replace=True):
+    """导入 step2b 的 LAMP 设计（designed_lamp/lamp_sets.tsv）。
+
+    一套六引物组 = 一行；与 primers 分表，不动既有 CHECK 约束。
+    物种不在 taxonomy 时补一条（family/genus/分离株数/共识长）。
+    """
+    if not lamp_file.exists():
+        print(f"  ⚠ LAMP 设计文件不存在: {lamp_file}（跳过）")
+        return
+    conn = sqlite3.connect(str(db_path))
+    c = conn.cursor()
+    if replace:
+        c.execute('DELETE FROM lamp_primers')
+    n = 0
+    with open(lamp_file, encoding='utf-8', errors='replace',
+              newline='') as f:
+        rd = csv.DictReader(f, delimiter='\t')
+        for row in rd:
+            sp = (row.get('species') or '').strip()
+            if not sp:
+                continue
+            seg = (row.get('segment') or '').strip()
+            rank = _to_int(row.get('rank'), 0)
+            # 物种兜底（LAMP-only 物种也要能进分类浏览/搜索）
+            c.execute(
+                'INSERT OR IGNORE INTO taxonomy (species_name, family, '
+                'genus, num_sequences, genome_length) VALUES (?,?,?,?,?)',
+                (sp, (row.get('family') or '').strip(),
+                 (row.get('genus') or '').strip(),
+                 _to_int(row.get('n_isolates'), 0),
+                 _to_int(row.get('consensus_len'), 0)))
+            set_id = (row.get('set_id') or '').strip()
+            if not set_id:
+                import hashlib
+                h = hashlib.md5(
+                    (sp + '|' + seg + '|' + str(rank)).encode('utf-8')
+                ).hexdigest()[:6].upper()
+                set_id = 'LM%02d-%s' % (rank, h)
+            rec = (row.get('recommendation') or '').strip().upper()
+            if rec not in ('RECOMMENDED', 'USABLE', 'NOT_RECOMMENDED'):
+                # 旧 TSV 无 recommendation 列：按同一口径现算
+                sc = _to_float(row.get('score'), 0)
+                cov = _to_float(row.get('cov_min'), 0)
+                cross = _to_float(row.get('max_cross_pct'), 0)
+                selfp = _to_float(row.get('max_self_pct'), 0)
+                if sc >= 80 and cov >= 0.9 and cross < 60 and selfp < 60:
+                    rec = 'RECOMMENDED'
+                elif sc >= 60 and cov >= 0.8:
+                    rec = 'USABLE'
+                else:
+                    rec = 'NOT_RECOMMENDED'
+            vals = []
+            for role in ('f3', 'f2', 'f1', 'b1', 'b2', 'b3'):
+                vals.extend([
+                    (row.get('%s_seq' % role) or '').strip(),
+                    _to_int(row.get('%s_pos' % role), 0),
+                    _to_float(row.get('%s_tm' % role), 0),
+                    _to_float(row.get('%s_gc' % role), 0),
+                    _to_float(row.get('%s_cov' % role), 0),
+                ])
+            c.execute('''
+                INSERT INTO lamp_primers (
+                    species_name, segment, accession, set_id, rank, score,
+                    recommendation, product_bp,
+                    n_isolates, consensus_len, method, family, genus,
+                    f3_seq, f3_pos, f3_tm, f3_gc, f3_cov,
+                    f2_seq, f2_pos, f2_tm, f2_gc, f2_cov,
+                    f1_seq, f1_pos, f1_tm, f1_gc, f1_cov,
+                    b1_seq, b1_pos, b1_tm, b1_gc, b1_cov,
+                    b2_seq, b2_pos, b2_tm, b2_gc, b2_cov,
+                    b3_seq, b3_pos, b3_tm, b3_gc, b3_cov,
+                    fip_seq, fip_tm, bip_seq, bip_tm,
+                    lf_seq, lf_pos, lf_tm, lf_cov,
+                    lb_seq, lb_pos, lb_tm, lb_cov,
+                    cov_min, cov_mean, max_cross_pct, max_self_pct, notes
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,
+                          ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?,
+                          ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?,
+                          ?,?,?,?, ?,?,?,?, ?,?,?,?, ?,?,?,?,?)
+            ''', (
+                sp, seg, (row.get('accession') or '').strip(),
+                set_id, rank,
+                _to_float(row.get('score'), 0),
+                rec,
+                _to_int(row.get('product_bp'), 0),
+                _to_int(row.get('n_isolates'), 0),
+                _to_int(row.get('consensus_len'), 0),
+                (row.get('method') or '').strip(),
+                (row.get('family') or '').strip(),
+                (row.get('genus') or '').strip(),
+            ) + tuple(vals) + (
+                (row.get('fip_seq') or '').strip(),
+                _to_float(row.get('fip_tm'), 0),
+                (row.get('bip_seq') or '').strip(),
+                _to_float(row.get('bip_tm'), 0),
+                (row.get('lf_seq') or '').strip(),
+                _to_int(row.get('lf_pos'), 0),
+                _to_float(row.get('lf_tm'), 0),
+                _to_float(row.get('lf_cov'), 0),
+                (row.get('lb_seq') or '').strip(),
+                _to_int(row.get('lb_pos'), 0),
+                _to_float(row.get('lb_tm'), 0),
+                _to_float(row.get('lb_cov'), 0),
+                _to_float(row.get('cov_min'), 0),
+                _to_float(row.get('cov_mean'), 0),
+                _to_float(row.get('max_cross_pct'), 0),
+                _to_float(row.get('max_self_pct'), 0),
+                (row.get('notes') or '').strip(),
+            ))
+            # 展示列（3'DG/上下文）由 augment_lamp_display.py 补；
+            # 用 UPDATE 写入，避免再改一套 70 列的 INSERT。
+            c.execute('''
+                UPDATE lamp_primers SET
+                    f3_dg=?, f2_dg=?, f1_dg=?, b1_dg=?,
+                    b2_dg=?, b3_dg=?, lf_dg=?, lb_dg=?,
+                    context_start=?, context_seq=?
+                WHERE set_id=?
+            ''', (
+                _to_float(row.get('f3_dg'), 0),
+                _to_float(row.get('f2_dg'), 0),
+                _to_float(row.get('f1_dg'), 0),
+                _to_float(row.get('b1_dg'), 0),
+                _to_float(row.get('b2_dg'), 0),
+                _to_float(row.get('b3_dg'), 0),
+                _to_float(row.get('lf_dg'), 0),
+                _to_float(row.get('lb_dg'), 0),
+                _to_int(row.get('context_start'), 0),
+                (row.get('context_seq') or '').strip(),
+                set_id,
+            ))
+            n += 1
+    conn.commit()
+    conn.close()
+    print(f"  LAMP: {n} 套六引物组已导入")
+
+
 def _to_float(val, default=0.0):
     """安全转为浮点数，处理简并引物的范围字符串 (如 '55.0-63.0')"""
     try:
@@ -429,6 +632,23 @@ def print_statistics(db_path: Path):
     c.execute('SELECT recommendation, COUNT(*) FROM validation GROUP BY recommendation ORDER BY COUNT(*) DESC')
     for row in c.fetchall():
         print(f"    {row[0]}: {row[1]} 条")
+
+    # LAMP（2026-11-24 新增）
+    try:
+        c.execute('SELECT COUNT(*) FROM lamp_primers')
+        n_lamp = c.fetchone()[0]
+        c.execute('SELECT COUNT(DISTINCT species_name) FROM lamp_primers')
+        n_lamp_sp = c.fetchone()[0]
+        c.execute('SELECT COUNT(DISTINCT species_name) FROM taxonomy')
+        n_all_sp = c.fetchone()[0]
+        print(f"  LAMP 六引物组: {n_lamp} 套 / {n_lamp_sp} 种"
+              f"（物种覆盖 {n_lamp_sp}/{n_all_sp}）")
+        c.execute('SELECT method, COUNT(*) FROM lamp_primers '
+                  "GROUP BY method ORDER BY COUNT(*) DESC LIMIT 8")
+        for row in c.fetchall():
+            print(f"    {row[0] or '(none)'}: {row[1]} 套")
+    except sqlite3.OperationalError:
+        pass
 
     # 得分分布
     c.execute('''
@@ -501,6 +721,9 @@ def build_search_api_examples(db_path: Path):
 def main():
     parser = argparse.ArgumentParser(description="构建引物数据库")
     parser.add_argument("--primers", default=str(VALIDATED_PRIMERS))
+    parser.add_argument("--lamp",
+                       default=str(_BASE / "designed_lamp" / "lamp_sets.tsv"),
+                       help="step2b 输出的 LAMP 设计 TSV")
     parser.add_argument("--species-index", default=str(DEFAULT_SPECIES_INDEX),
                        help="step1 输出的 species_index.tsv")
     parser.add_argument("--db", default=str(DB_PATH))
@@ -513,14 +736,14 @@ def main():
         db_path.unlink()
         print(f"已删除旧数据库: {db_path}")
 
-    # 创建数据库
-    if not db_path.exists():
-        create_database(db_path)
+    # 创建/升级数据库（CREATE IF NOT EXISTS + 补列；旧库也会补上 LAMP 表）
+    create_database(db_path)
 
     # 导入数据
     print("\n→ 导入数据...")
     import_taxonomy(db_path, Path(args.species_index))
     import_primers(db_path, Path(args.primers))
+    import_lamp_primers(db_path, Path(args.lamp))
 
     print("  基因组长度: 从 species_index.tsv 直接读取 (跳过 FASTA 解析)", flush=True)
 

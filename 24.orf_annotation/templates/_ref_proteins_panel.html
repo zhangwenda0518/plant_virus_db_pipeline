@@ -65,8 +65,25 @@
 {% set rp_sep = '&' if qs else '' %}
 <div class="ref-layout">
   <aside class="ref-filters card">
+    <h3>分类树 <span class="tiny muted">Taxonomy</span></h3>
+    <div class="tax-panel">
+      <input type="search" id="protTaxSearch" autocomplete="off"
+             placeholder="搜索科 / 属 / 种…">
+      <div class="ref-tree" id="protTaxTree"
+           data-url="{{ tax_url }}"
+           data-active-family="{{ flt.family or '' }}"
+           data-active-genus="{{ flt.genus or '' }}"
+           data-active-species="{{ flt.species or '' }}">
+        <div class="ref-tree-loading">加载分类树…</div>
+      </div>
+      <p class="tiny muted tax-hint">点击科 / 属 / 种筛选下表；计数为蛋白条数。</p>
+    </div>
+
     <h3>筛选</h3>
     <form method="get" action="{{ ref_form_url or u('reference_page') }}" id="refform">
+      {% if flt.species %}
+      <input type="hidden" name="species" id="protSpeciesInput" value="{{ flt.species }}">
+      {% endif %}
       <label>搜索
         <input type="search" name="q" value="{{ flt.q or '' }}"
                placeholder="物种 / 基因组 / 功能名">

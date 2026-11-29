@@ -118,7 +118,7 @@ nav.pvdb-subnav a.on,nav.pvdb-subnav a.active{background:#2c6e49;color:#fff}
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/site-nav.js?v=7"></script>
 <nav class="pvdb-subnav">
   <a href="index.html" class="on">Dashboard</a>
   <a href="gene_browser.html#nlr">NLR</a>

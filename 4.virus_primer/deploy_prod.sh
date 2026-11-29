@@ -12,12 +12,20 @@ SRV=${SRV:-root@39.106.101.94}
 REMOTE_DIR=/opt/plant_virus_db/primer_design_server
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC="$HERE/step5_web_server.py"
+TS=$(date +%Y%m%d_%H%M%S)
 
 echo "[1/4] 本地编译检查"
-python -m py_compile "$SRC"
+python -m py_compile "$SRC" \
+  "$HERE/primer_design_service.py" \
+  "$HERE/design_web_routes.py" \
+  "$HERE/lamp_core.py"
 
 echo "[2/4] 上传并转换"
+# 设计模块（PCR/qPCR/LAMP）与主服务一起部署；先备份线上旧文件
+ssh "$SRV" "cd '$REMOTE_DIR' && for f in step5_web_server.py primer_design_service.py design_web_routes.py lamp_core.py; do if [ -f \"\$f\" ]; then cp -a \"\$f\" \"\$f.bak_deploy_$TS\"; fi; done; true"
 scp -q "$SRC" "$SRV:/tmp/step5_new.py"
+scp -q "$HERE/primer_design_service.py" "$HERE/design_web_routes.py" \
+       "$HERE/lamp_core.py" "$SRV:$REMOTE_DIR/"
 
 echo "[3/4] 服务器端转换 + 备份 + 落位"
 ssh "$SRV" REMOTE_DIR="$REMOTE_DIR" python3 - <<'PY'
@@ -32,8 +40,9 @@ subs = [
     ('https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js', '/lib/bootstrap.bundle.min.js'),
 ]
 for a, b in subs:
-    assert a in t, 'repo file missing CDN link: ' + a
-    t = t.replace(a, b)
+    # 本地文件可能已改成 /lib/ 自托管；有 CDN 链接才替换，不强制
+    if a in t:
+        t = t.replace(a, b)
 anchor = 'bootstrap-icons.css" rel="stylesheet">\n    <style>\n'
 assert anchor in t, 'style anchor missing'
 t = t.replace(anchor,

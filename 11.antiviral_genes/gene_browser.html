@@ -57,7 +57,8 @@ a{color:#1a3a5c;text-decoration:none}a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/virus-search.js?v=1"></script>
 <nav class="pvdb-subnav">
   <a href="/genes/">Dashboard</a>
   <a href="#nlr" onclick="showPanel('nlr')" id="navNLR">NLR</a>
@@ -133,7 +134,7 @@ a{color:#1a3a5c;text-decoration:none}a:hover{text-decoration:underline}
 <div class="filt-row">
 <select id="avNlrPlant" onchange="renderAntiviralNLR()"><option value="">All Plants</option></select>
 <select id="avNlrVirus" onchange="renderAntiviralNLR()"><option value="">All Viruses</option></select>
-<input id="avNlrQ" placeholder="Search gene..." oninput="renderAntiviralNLR()" style="width:160px">
+<input id="avNlrQ" placeholder="Search gene / virus..." oninput="renderAntiviralNLR()" style="width:160px">
 <span class="count-info" id="avNlrCount"></span>
 </div>
 <div style="max-height:50vh;overflow:auto">
@@ -566,7 +567,7 @@ a{color:#1a3a5c;text-decoration:none}a:hover{text-decoration:underline}
 <div class="filt-row">
 <select id="vsirSp" onchange="renderVsiRNA()"><option value="">All species</option></select>
 <select id="vsirVirus" onchange="renderVsiRNA()"><option value="">All viruses</option></select>
-<input id="vsirQ" placeholder="Search sequence..." oninput="renderVsiRNA()" style="width:180px">
+<input id="vsirQ" placeholder="Search virus / sequence..." oninput="renderVsiRNA()" style="width:180px">
 <span class="count-info" id="vsirCount"></span></div>
 <div style="max-height:45vh;overflow:auto"><table><thead><tr><th>PVsiRNA ID</th><th>Plant</th><th>Virus</th><th>Sequence</th><th>Tissue</th><th>PMID</th></tr></thead>
 <tbody id="vsirBody"></tbody></table></div>
@@ -800,11 +801,25 @@ function renderUPS(pg){
 
 // ---- plantrg miRNA Table ----
 function renderVsiRNA(){
-  var sp = $('vsirSp').value, virus = $('vsirVirus').value, q = ($('vsirQ').value||'').toLowerCase();
+  var sp = $('vsirSp').value, virus = $('vsirVirus').value, q = ($('vsirQ').value||'').trim();
+  // 病毒下拉按规范名比较：ICTV / NCBI / 缩写视为同一种
+  var vsSel = virus && window.VirusSearch && VirusSearch.isLoaded() ? VirusSearch.canonicalOf(virus) : null;
+  var ql = q.toLowerCase();
   var rows = (typeof VSIRNA_DATA !== 'undefined' ? VSIRNA_DATA.rows : []).filter(function(r){
     if(sp && r.plant !== sp) return false;
-    if(virus && r.virus !== virus) return false;
-    if(q && r.seq.toLowerCase().indexOf(q) < 0) return false;
+    if(virus){
+      var hitV = r.virus === virus;
+      if(!hitV && vsSel && vsSel.length){
+        var rc = VirusSearch.canonicalOf(r.virus);
+        hitV = rc.some(function(c){ return vsSel.indexOf(c) >= 0; });
+      }
+      if(!hitV) return false;
+    }
+    if(q){
+      // 序列用字面子串（小写）；其余字段走别名 + 模糊
+      if(r.seq.toLowerCase().indexOf(ql) >= 0) return true;
+      if(!VirusSearch.matches(q, [r.id, r.plant, r.virus, r.tissue])) return false;
+    }
     return true;
   });
   $('vsirBody').innerHTML = rows.slice(0, 500).map(function(r){
@@ -822,11 +837,19 @@ function renderVsiRNA(){
 // ---- Antiviral NLR Table ----
 function renderAntiviralNLR(pg){
   var plant=$('avNlrPlant').value, virus=$('avNlrVirus').value;
-  var q=($('avNlrQ').value||'').toLowerCase();
+  var q=($('avNlrQ').value||'').trim();
+  var vsSel = virus && window.VirusSearch && VirusSearch.isLoaded() ? VirusSearch.canonicalOf(virus) : null;
   avNlrRows=(typeof ANTIVIRAL_NLR_DATA!=='undefined'?ANTIVIRAL_NLR_DATA:[]).filter(function(g){
     if(plant && g.plant!==plant)return false;
-    if(virus && g.virus!==virus)return false;
-    if(q && (g.gene+' '+g.plant+' '+g.virus+' '+g.nlr_type).toLowerCase().indexOf(q)<0)return false;
+    if(virus){
+      var hitV = g.virus===virus;
+      if(!hitV && vsSel && vsSel.length){
+        var rc = VirusSearch.canonicalOf(g.virus);
+        hitV = rc.some(function(c){ return vsSel.indexOf(c)>=0; });
+      }
+      if(!hitV)return false;
+    }
+    if(q && !VirusSearch.matches(q,[g.gene,g.plant,g.virus,g.nlr_type]))return false;
     return true;
   });
   if(pg) avNlrPage=pg; else avNlrPage=1;
@@ -876,6 +899,14 @@ function renderAntiviralNLR(pg){
     renderAntiviralNLR();
   }
 })();
+
+if(window.VirusSearch){VirusSearch.load().then(function(){
+  try{
+    if(typeof renderVsiRNA==='function')renderVsiRNA();
+    if(typeof renderAntiviralNLR==='function')renderAntiviralNLR();
+    if(typeof renderAVC==='function')renderAVC();
+  }catch(e){}
+});}
 </script>
 
 

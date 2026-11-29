@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% from "_genome_block.html" import tier_badge, class_dot with context %}
+{% block title %}{{ orf.row.orf_id }}{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <p class="crumbs">
+      <a href="{{ u('genome_page', key=(gset.key if gset.origin == 'job' else genome.id)) }}">
+        ← {{ genome.id }}</a>
+      · {{ gset.title|shorten(50) }}
+    </p>
+    <h1 class="mono orf-title">{{ orf.row.orf_id }}</h1>
+    <p class="muted">
+      {{ orf.row.start|fmt_int }}–{{ orf.row.end|fmt_int }} nt · {{ orf.row.strand }} strand
+      · frame {{ orf.row.frame or '?' }} · {{ orf.row.aa_len|fmt_int }} aa
+      {% if orf.row.nt_len %}· {{ orf.row.nt_len|fmt_int }} nt{% endif %}
+      {% if orf.row.start_codon %}· start {{ orf.row.start_codon }}{% endif %}
+      {% if orf.row.stop_codon %}· stop {{ orf.row.stop_codon }}{% endif %}
+      {% if orf.row.complete is defined and orf.row.complete != '' %}
+        · {{ 'complete' if orf.row.complete|string in ['1','True','true'] else 'partial' }}
+      {% endif %}
+    </p>
+  </div>
+  <div class="head-tools">
+    <a class="btn small" href="{{ u('api_orf', orf_id=orf.row.orf_id) }}">JSON</a>
+  </div>
+</div>
+
+<section class="card locus-card">
+  {{ orf.locus_svg|safe }}
+  <p class="tiny muted">Locus view generated server-side as SVG; neighbouring ORFs of the
+    same genome are grey, this ORF is coloured by function class.</p>
+</section>
+
+<div class="two-col wide-left">
+  <section class="card">
+    <h2>Evidence / 证据</h2>
+    <table class="data compact kv">
+      <tbody>
+      {% for label, value in orf.evidence %}
+        <tr><th>{{ label }}</th><td class="mono break">{{ value }}</td></tr>
+      {% else %}
+        <tr><td class="muted">No evidence columns are populated for this ORF.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if orf.links %}
+    <h3>External / 外部链接</h3>
+    <ul class="link-list">
+      {% for l in orf.links %}
+        <li><a href="{{ l.href }}" target="_blank" rel="noopener">{{ l.label }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+
+  <aside class="col">
+    <section class="card">
+      <h2>Protein record / 蛋白记录</h2>
+      {# PhageScope 风格字段：ORF 来源 / 功能来源 / 功能分类 / 产物 /
+         起点 / 终点 / 链 / 操作 #}
+      <table class="data compact kv">
+        <tbody>
+          <tr><th>Protein Product<br><span class="tiny muted">产物</span></th>
+              <td>{% if orf.row.canonical_function %}<b>{{ orf.row.canonical_function }}</b>{% else %}<span class="muted">—</span>{% endif %}
+                  {% if orf.row.verbatim and orf.row.verbatim != orf.row.canonical_function %}
+                    <div class="tiny muted">verbatim: {{ orf.row.verbatim }}</div>
+                  {% endif %}</td></tr>
+          <tr><th>Function Classification<br><span class="tiny muted">功能分类</span></th>
+              <td>{{ class_dot(orf.row.function_class) }} {{ orf.row.function_class }}</td></tr>
+          <tr><th>Orf Prediction Source<br><span class="tiny muted">ORF 来源</span></th>
+              <td>{{ (orf.row.extra_cols or {}).get('orf_source') or 'GenBank CDS' }}
+                  {% if (orf.row.extra_cols or {}).get('frame') %}
+                    <span class="tiny muted">frame {{ (orf.row.extra_cols or {}).get('frame') }}</span>
+                  {% endif %}</td></tr>
+          {%- set _meta = (gset.extra or {}).get('meta') or {} -%}
+          {%- if _meta.get('table') is not none and _meta.get('table') != '' %}
+          <tr><th>Genetic code<br><span class="tiny muted">遗传密码</span></th>
+              <td class="mono">table {{ _meta.get('table') }}
+                  {%- if _meta.get('format') == 'genbank' %}
+                    <span class="tiny muted">（GenBank 参考注释，未参与预测）</span>
+                  {%- endif %}</td></tr>
+          {%- endif %}
+          <tr><th>Function Prediction Source<br><span class="tiny muted">功能来源</span></th>
+              <td>{{ orf.row.function_source or '—' }}
+                  {% if orf.row.function_confidence %}
+                    <span class="tiny muted">（{{ orf.row.function_confidence }}）</span>
+                  {% endif %}</td></tr>
+          <tr><th>Start Point<br><span class="tiny muted">起点</span></th>
+              <td class="mono">{{ orf.row.start|fmt_int }}
+                  {% if orf.row.corrected_start %}
+                    <span class="tag fix" title="同源证据纠正">↺ {{ orf.row.corrected_start }}</span>
+                  {% endif %}</td></tr>
+          <tr><th>End Point<br><span class="tiny muted">终点</span></th>
+              <td class="mono">{{ orf.row.end|fmt_int }}</td></tr>
+          <tr><th>Strand<br><span class="tiny muted">链</span></th>
+              <td class="mono">{{ orf.row.strand }}</td></tr>
+          {% if orf.row.segments %}
+          <tr><th>Segments<br><span class="tiny muted">分段</span></th>
+              <td class="mono break">{{ orf.row.segments }}
+                {% if orf.row.seg_method %}
+                  <div class="tiny muted">method: <code>{{ orf.row.seg_method }}</code>
+                    {% if orf.row.cs_support %} · cut support {{ orf.row.cs_support }}{% endif %}
+                    {% if orf.row.cs_conf %} · min identity {{ orf.row.cs_conf }}%{% endif %}
+                  </div>
+                {% endif %}</td></tr>
+          {% endif %}
+          <tr><th>Action<br><span class="tiny muted">操作</span></th>
+              <td class="tiny">
+                <a href="{{ u('reference_genome', key=genome.id) }}">所在基因组</a>
+                {% if orf.row.protein_id %} · <a target="_blank" rel="noopener"
+                   href="https://www.ncbi.nlm.nih.gov/protein/{{ orf.row.protein_id }}">NCBI Protein</a>{% endif %}
+                {% if orf.uniprot %} ·
+                  {% for acc, name in orf.uniprot[:3] %}<a target="_blank" rel="noopener"
+                     href="https://www.uniprot.org/uniprotkb/{{ acc }}"
+                     title="UniProtKB {{ name }}">UniProt {{ acc }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+                  {% if orf.uniprot|length > 3 %}<span class="muted">+{{ orf.uniprot|length - 3 }}</span>{% endif %}
+                {% endif %}
+                {% if orf.row.protein %} · <a href="#seq">蛋白序列</a>{% endif %}
+              </td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Function / 功能与证据</h2>
+      {% if orf.row.canonical_function %}
+        <p class="big-fn"><span class="dot" style="background:{{ class_colors.get(orf.row.function_class, '#bdbdbd') }}"></span>
+          {{ orf.row.canonical_function }}</p>
+      {% else %}
+        <p class="muted">Unannotated — no reference hit passed the identity/coverage gate.</p>
+      {% endif %}
+      <table class="data compact kv">
+        <tbody>
+          <tr><th>Tier</th><td><code>{{ orf.row.tier or '—' }}</code></td></tr>
+          <tr><th>Gene call</th>
+              <td>{{ 'yes' if orf.row.is_gene_call else 'no' }}
+                  <span class="tiny muted">({{ 'is_gene_call column' if 'is_gene_call' in (orf.row.extra_cols or {}) else 'derived from tier' }})</span></td></tr>
+          <tr><th>Source</th><td>{{ orf.row.function_source or '—' }}</td></tr>
+          <tr><th>Confidence</th><td>{{ orf.row.function_confidence or '—' }}</td></tr>
+          <tr><th>Identity</th><td>{{ orf.row.diamond_pid or '—' }} {% if orf.row.diamond_eval %}<span class="tiny muted">E {{ orf.row.diamond_eval }}</span>{% endif %}</td></tr>
+          <tr><th>Reference</th><td class="break">{{ orf.row.diamond_ref|hit_link(orf.row.diamond_desc) if orf.row.diamond_ref else '—' }}</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Genome / 基因组</h2>
+      <table class="data compact kv">
+        <tbody>
+          <tr><th>ID</th><td class="mono">{{ genome.id }}</td></tr>
+          <tr><th>Length</th><td>{{ genome.length|fmt_int }} bp</td></tr>
+          <tr><th>ORFs</th><td>{{ genome.rows|length|fmt_int }}</td></tr>
+        </tbody>
+      </table>
+      <p class="tiny"><a href="{{ u('genome_page', key=(gset.key if gset.origin == 'job' else genome.id)) }}">Open the genome map →</a></p>
+    </section>
+  </aside>
+</div>
+
+<section class="card">
+  <h2>Domain architecture / 结构域
+    <span class="tiny muted">({{ orf.n_domains }} segment{{ '' if orf.n_domains == 1 else 's' }})</span></h2>
+  {% if orf.domains %}
+    <div class="domain-panel">
+      <div id="domain-track" class="dom-track" aria-label="domain architecture track"></div>
+      <div class="dom-axis"><span>N-terminus</span><span>transferred architecture · 示意</span><span>C-terminus</span></div>
+      <div id="domain-legend" class="dom-legend"></div>
+    </div>
+    <p class="tiny muted">
+      Segments are drawn equal-width: the annotation table carries domain names, not
+      coordinates. Domain labels come from the reference protein that produced the call.
+    </p>
+    <script type="application/json" id="domain-data">{{ orf.domains|tojson }}</script>
+    <table class="data compact">
+      <thead><tr><th>签名</th><th>名称</th><th>外链</th></tr></thead>
+      <tbody>
+      {% for d in orf.domains %}
+        <tr>
+          <td class="mono">{{ d.sig }}</td>
+          <td>{{ d.name }}</td>
+          <td class="tiny">
+            {% set href = domain_href(d.sig) %}
+            {% set up = d.name|uniprot_acc %}
+            {% if href %}<a href="{{ href }}" target="_blank" rel="noopener">打开条目</a>{% endif %}
+            {% if up %}{% if href %} · {% endif %}<a href="https://www.uniprot.org/uniprotkb/{{ up }}" target="_blank" rel="noopener">UniProt {{ up }}</a>{% endif %}
+            {% if not href and not up %}<span class="muted">—</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="dom-empty muted">No domain architecture recorded for this ORF.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>ViralMap / 残基级特征
+    {% if orf.row.vm_profile %}<span class="tiny muted">ESM-2 · 10 类</span>{% endif %}</h2>
+  {% if orf.row.vm_profile %}
+  <table class="data compact">
+    <thead><tr><th>特征</th><th class="num">残基数</th><th>解读</th></tr></thead>
+    <tbody>
+      {% for key, label, note in [
+          ('vm_sp','信号肽 SP','分泌途径信号'),
+          ('vm_tm','跨膜 TM','穿膜段'),
+          ('vm_cc','卷曲螺旋 CC','coiled-coil'),
+          ('vm_dr','无序区 DR','固有无序'),
+          ('vm_ng','N-糖基化 NG','糖基化位点'),
+          ('vm_db','二硫键 DB','二硫键')] %}
+        {% set v = orf.row[key] or '0' %}
+        {% if v not in ('0','') %}
+        <tr><td>{{ label }}</td><td class="num">{{ v }}</td><td class="tiny muted">{{ note }}</td></tr>
+        {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="tiny muted">
+    原始 profile：<code>{{ orf.row.vm_profile }}</code><br>
+    注：<code>chain_cleave</code>（链切割）在 233 条暗物质里 224 条恒为 2，属模型输出基线，
+    不作为证据使用；SP/TM/DR 分布稀疏、有区分度，可参考。
+  </p>
+  {% else %}
+  <p class="muted tiny">该蛋白未跑 ViralMap（本库共 492 条有结果，优先覆盖暗物质子集）。</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Structure / 结构</h2>
+  {% set ex = orf.row.extra_cols or {} %}
+  {% if ex.get('plddt') or ex.get('tm_score') or ex.get('fold_class') %}
+  <table class="kv">
+    {% if ex.get('plddt') %}<tr><th>pLDDT 折叠置信度</th><td class="mono">{{ ex.get('plddt') }}</td></tr>{% endif %}
+    {% if ex.get('tm_score') %}<tr><th>TM-score（结构比对）</th><td class="mono">{{ ex.get('tm_score') }}</td></tr>{% endif %}
+    {% if ex.get('fold_class') %}<tr><th>折叠类别</th><td>{{ ex.get('fold_class') }}</td></tr>{% endif %}
+    {% if ex.get('structure_orphan') %}<tr><th>结构孤儿</th><td>{{ ex.get('structure_orphan') }}</td></tr>{% endif %}
+  </table>
+  {% else %}
+  <p class="muted tiny">本库未对该蛋白做结构预测或结构比对。可用下方外部链接检索既有 3D 模型。</p>
+  {% endif %}
+  {% if orf.links %}
+  <p class="tiny">结构入口：
+    {% for l in orf.links if 'AlphaFold' in l.label or 'PDB' in l.label %}
+      <a href="{{ l.href }}" target="_blank" rel="noopener">{{ l.label }}</a>{% if not loop.last %} · {% endif %}
+    {% endfor %}
+  </p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Protein sequence / 蛋白序列
+    <span class="tiny muted">{{ orf.protein|length }} aa</span></h2>
+  {% if orf.protein %}
+    <pre class="seq">{{ orf.protein }}</pre>
+  {% else %}
+    <p class="muted">No protein sequence stored for this ORF (e.g. a reference CDS without a
+      <code>translation</code> qualifier and no genome sequence).</p>
+  {% endif %}
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var dataEl = document.getElementById('domain-data');
+  var track = document.getElementById('domain-track');
+  var legend = document.getElementById('domain-legend');
+  if (!dataEl || !track) return;
+  var segs;
+  try { segs = JSON.parse(dataEl.textContent || '[]'); } catch (e) { segs = []; }
+  if (!segs.length) return;
+  function colorFor(sig) {
+    var s = (sig || '').toUpperCase();
+    if (s.indexOf('PF') === 0) return '#1f78b4';
+    if (s.indexOf('VFAM') === 0) return '#ff7f00';
+    if (s.indexOf('VOG') === 0) return '#33a02c';
+    if (s.indexOf('FAM') === 0) return '#6a3d9a';
+    if (s.indexOf('CD') === 0) return '#a6611a';
+    return '#9c755f';
+  }
+  track.innerHTML = '';
+  var gap = segs.length > 1 ? 1.0 : 0;
+  var width = (100 - gap * (segs.length - 1)) / segs.length;
+  segs.forEach(function (s, i) {
+    var d = document.createElement('div');
+    d.className = 'dom-seg';
+    d.style.left = (i * (width + gap)) + '%';
+    d.style.width = width + '%';
+    d.style.background = colorFor(s.sig);
+    var label = document.createElement('span');
+    label.textContent = s.name || s.sig;
+    d.appendChild(label);
+    d.title = s.sig + ' · ' + (s.name || '');
+    track.appendChild(d);
+  });
+  if (legend) {
+    var seen = {};
+    segs.forEach(function (s) {
+      var key = s.sig;
+      if (seen[key]) return;
+      seen[key] = true;
+      var item = document.createElement('span');
+      item.className = 'item';
+      var dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = colorFor(s.sig);
+      item.appendChild(dot);
+      item.appendChild(document.createTextNode(s.sig + (s.name && s.name !== s.sig ? ' · ' + s.name : '')));
+      legend.appendChild(item);
+    });
+  }
+})();
+</script>
+{% endblock %}

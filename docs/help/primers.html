@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title data-i18n="Primer Database Help — Plant Virus DB|引物数据库帮助 — 植物病毒数据库">Primer Database Help — Plant Virus DB</title>
@@ -46,7 +46,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 <meta name="theme-color" content="#1a5276">
 <!--#[/site-meta]-->
 </head><body>
-<script src="/lib/site-nav.js?v=3"></script>
+<script src="/lib/site-nav.js?v=9"></script>
 <div class="hero">
   <h1>Primer Database</h1>
   <p>Comprehensive PCR / qPCR primer collection for plant virus detection — 83,830 unique pairs across 4,789 species.</p>
@@ -68,11 +68,12 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 <div class="wrap">
   <div class="sec">Overview</div>
   <div class="card">
-    <p>Primer Database contains <strong>83,830</strong> plant virus detection primer pairs (deduplicated from 103,642 designs) covering <strong>4,789</strong> virus species (50 families). Primer types include PCR, qPCR, degenerate primers, and whole-genome tiling amplicons. Primers are designed with Primer3, varVAMP and Olivar, with standardized sequence and parameter annotations. All pairs carry BLAST-specificity and dimer validation: <strong>66,891</strong> RECOMMENDED / <strong>15,345</strong> USABLE / <strong>1,594</strong> NOT_RECOMMENDED.</p>
+    <p>Primer Database contains <strong>83,830</strong> plant virus detection primer pairs (deduplicated from 103,642 designs) covering <strong>4,789</strong> virus species (50 families), plus <strong>21,740</strong> LAMP six-primer sets covering <strong>5,353</strong> virus species. Primer types include PCR, qPCR, degenerate primers, LAMP six-primer sets, and whole-genome tiling amplicons. Primers are designed with Primer3, varVAMP, Olivar and LAMP-Forge, with standardized sequence and parameter annotations. All PCR/qPCR pairs carry BLAST-specificity and dimer validation: <strong>66,891</strong> RECOMMENDED / <strong>15,345</strong> USABLE / <strong>1,594</strong> NOT_RECOMMENDED.</p>
     <div class="stats-row">
       <div class="stat-item"><b>83,830</b><span>Primer Pairs</span></div>
       <div class="stat-item"><b>4,789</b><span>Virus Species</span></div>
-      <div class="stat-item"><b>4</b><span>Primer Types</span></div>
+      <div class="stat-item"><b>5</b><span>Primer Types</span></div>
+      <div class="stat-item"><b>21,740</b><span>LAMP Sets</span></div>
       <div class="stat-item"><b>66,891</b><span>Rated RECOMMENDED</span></div>
     </div>
   </div>
@@ -83,6 +84,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
       <li><strong>PCR Primers</strong>: Standard PCR amplification primer pairs for routine virus detection and identification.</li>
       <li><strong>qPCR Primers</strong>: Real-time quantitative PCR primers for viral load quantification and sensitive detection.</li>
       <li><strong>Degenerate Primers</strong>: Primers with degenerate bases, designed for highly variable virus populations to cover more variant strains.</li>
+      <li><strong>LAMP Six-Primer Sets</strong>: Loop-mediated isothermal amplification sets (F3/B3/FIP/BIP/LF/LB) for field and point-of-care detection; browse them at <a href="/primers/lamp" style="color:#2c6e49">/primers/lamp</a>.</li>
       <li><strong>Tiled Amplicons</strong>: Overlapping primer sets covering the full viral genome, suitable for whole-genome amplification and sequencing.</li>
     </ul>
   </div>
@@ -103,7 +105,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
       <li>Enter a target virus name in the <a href="/primers/" style="color:#2c6e49">Primer Database</a> search box (e.g. <code>Tomato brown rugose fruit virus</code>); the system automatically matches relevant primers.</li>
       <li>Browse the returned primer list; each row shows primer name, score tier, product length, and target gene region.</li>
       <li>Click any primer entry to enter the detail page and view full information: forward and reverse sequences, Tm, GC%, and product length. (BLAST validation and specificity fields are reserved but not populated in the current release.)</li>
-      <li>Filter by primer type (PCR / qPCR / degenerate / tiled) and design method to narrow down candidates; select final primers based on product size and Tm fit for your assay.</li>
+      <li>Filter by primer type (PCR / qPCR / degenerate / tiled / LAMP) and design method to narrow down candidates; select final primers based on product size and Tm fit for your assay.</li>
     </ol>
   </div>
 
@@ -111,7 +113,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
   <div class="card">
     <h3>Primer Detail Fields</h3>
     <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px">
-    <thead><tr style="background:#f8fafb"><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5">Field</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5">Description</th></tr></thead>
+    <thead><tr style="background:#f8fafb"><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5">Field</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5" data-i18n="Description|说明">Description</th></tr></thead>
     <tbody>
     <tr><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">Forward / Reverse Sequence</td><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">5' to 3' primer sequence</td></tr>
     <tr><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">Tm (°C)</td><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">Primer melting temperature; recommended pair difference &le; 2&deg;C</td></tr>
@@ -135,6 +137,6 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
   <div class="tip-box"><strong>Batch Export</strong>: To integrate large amounts of primer data into local experimental designs, directly obtain the complete dataset via the API endpoint <code>/api/all_primers?format=csv</code>.</div>
 </div>
 <footer data-i18n="Plant Virus Database Platform|植物病毒数据库平台">Plant Virus Database Platform · Primer Database Help</footer>
-<script src="/i18n.js"></script>
-<script src="/lib/ai-assistant.js?v=2" data-context="hub" defer></script>
+<script src="/i18n.js?v=5"></script>
+<script src="/lib/ai-assistant.js?v=13" data-context="hub" defer></script>
 </body></html>

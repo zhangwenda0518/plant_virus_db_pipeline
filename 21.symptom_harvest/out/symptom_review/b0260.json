@@ -1,0 +1,100 @@
+{
+ "batch": 260,
+ "input_sha1": "fd1147491dd6f0bc9138737f6c1e09e5089530a2",
+ "prompt_sha1": "6d3ba650d2bc4867db846f6c33709e3dd0c7ac26",
+ "ids": [
+  2081,
+  2082,
+  2083,
+  2084,
+  2085,
+  2086,
+  2087,
+  2088
+ ],
+ "model_requested": "deepseek-chat",
+ "model_returned": "deepseek-flash",
+ "batches_ok": true,
+ "error": "",
+ "usage": {
+  "prompt_tokens": 1731,
+  "completion_tokens": 435,
+  "prompt_cache_hit_tokens": 256,
+  "prompt_cache_miss_tokens": 1475
+ },
+ "verdicts": [
+  {
+   "id": 2081,
+   "accept": true,
+   "species_supported": true,
+   "symptom_supported": true,
+   "negation": false,
+   "wrong_virus": false,
+   "reason": "标题含缩写且引文述叶脉黄化"
+  },
+  {
+   "id": 2082,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": false,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "引文为PMMoV非该病毒"
+  },
+  {
+   "id": 2083,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": false,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "未提该病毒且症状属他病毒"
+  },
+  {
+   "id": 2084,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": true,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "症状属CarVY非该病毒"
+  },
+  {
+   "id": 2085,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": false,
+   "negation": true,
+   "wrong_virus": false,
+   "reason": "无症状且未提该病毒"
+  },
+  {
+   "id": 2086,
+   "accept": false,
+   "species_supported": true,
+   "symptom_supported": false,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "仅检测阳性未描述症状"
+  },
+  {
+   "id": 2087,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": false,
+   "negation": true,
+   "wrong_virus": false,
+   "reason": "未提病毒且称无斑点"
+  },
+  {
+   "id": 2088,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": true,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "症状属乌头病毒非该病毒"
+  }
+ ],
+ "reviewed_at": "2026-11-18T15:24:51"
+}

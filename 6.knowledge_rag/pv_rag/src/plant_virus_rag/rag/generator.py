@@ -4,8 +4,14 @@ Inherits from neblab_rag.rag.generator.AnswerGenerator; differs only in system
 prompt selection (QA vs PLANNING), language detection, and domain vocabulary.
 """
 
-from neblab_rag.providers.llm.base import ChatMessage
-from neblab_rag.rag.generator import AnswerGenerator, _format_chunks
+from neblab_rag.providers.llm.base import ChatMessage, ChatRequest
+from neblab_rag.rag.generator import (
+    EMPTY_CONTEXT_REPLY,
+    GENERATOR_TEMPERATURE,
+    AnswerGenerator,
+    GeneratedAnswer,
+    _format_chunks,
+)
 from neblab_rag.rag.retriever import RetrievedChunk
 from plant_virus_rag.rag.conversation import ConvMessage
 from plant_virus_rag.rag.task_classifier import TaskType
@@ -261,46 +267,51 @@ class PvAnswerGenerator(AnswerGenerator):
         self._current_task_type: TaskType = TaskType.QA
         self._current_history: list[ConvMessage] | None = None
 
+    def set_context(
+        self,
+        task_type: TaskType,
+        history: list[ConvMessage] | None = None,
+    ) -> None:
+        """Set the task type (and optional multi-turn history) for one request.
+
+        Public entry point for the router/API.  The previous code assigned
+        ``_current_task_type`` / ``_current_history`` from outside the class,
+        which pyright flags and which made the request state look immutable.
+        """
+        self._current_task_type = task_type
+        self._current_history = history
+
     async def generate(
         self,
         *,
-        query,
-        chunks,
-        task_type=TaskType.QA,
+        query: str,
+        chunks: list[RetrievedChunk],
+        task_type: TaskType = TaskType.QA,
         history: list[ConvMessage] | None = None,
-    ):
+    ) -> GeneratedAnswer:
         """2-pass generation: think (analyze+plan) then answer."""
         self._current_task_type = task_type
         self._current_history = history or None
 
         if not chunks:
-            from neblab_rag.rag.generator import EMPTY_CONTEXT_REPLY, GeneratedAnswer
             return GeneratedAnswer(content=EMPTY_CONTEXT_REPLY, citations=[])
 
         # ── Pass 1: THINK (internal analysis, not shown to user) ──
         analysis = await self._think(query, chunks)
 
         # ── Pass 2: ANSWER with analysis injected as hidden context ──
-        from neblab_rag.rag.generator import GeneratedAnswer
-
         messages = self._build_messages(query, chunks, think_analysis=analysis)
-        from neblab_rag.providers.llm.base import ChatRequest
-        from neblab_rag.rag.generator import GENERATOR_TEMPERATURE
-
         resp = await self._llm.chat(
             ChatRequest(messages=messages, temperature=GENERATOR_TEMPERATURE)
         )
         return GeneratedAnswer(content=resp.content, citations=self._citations(chunks))
 
-    async def _think(self, query: str, chunks) -> str:
+    async def _think(self, query: str, chunks: list[RetrievedChunk]) -> str:
         """Internal reasoning pass — analyze fragments and plan structure."""
         is_zh = any(0x4E00 <= ord(c) <= 0x9FFF for c in query)
         think_prompt = THINK_SYSTEM_PROMPT_ZH if is_zh else THINK_SYSTEM_PROMPT
         fragments_label = "数据片段" if is_zh else "Data fragments"
         question_label = "问题" if is_zh else "Question"
-
-        from neblab_rag.providers.llm.base import ChatMessage, ChatRequest
-        from neblab_rag.rag.generator import _format_chunks
 
         try:
             resp = await self._llm.chat(

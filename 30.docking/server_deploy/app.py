@@ -4,8 +4,10 @@
 部署: /opt/docking/app.py
 运行: /opt/miniconda3/envs/dock/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8700
 """
+import csv
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -26,6 +28,11 @@ BABEL_DATA = '/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/s
 MAX_BYTES = 20 * 1024 * 1024
 JOB_TIMEOUT = 900
 MAX_KEEP = 30
+# 同源建模: MODELLER 子进程与其超时
+MODELLER_PY = '/opt/miniconda3/envs/modeller/bin/python'
+HOMOLOGY_MODEL = str(ROOT / 'homology_model.py')
+HOMOLOGY_TIMEOUT = 1800
+MAX_TEMPLATE_BYTES = 80 * 1024 * 1024
 
 app = FastAPI(title='Plant Virus DB - Online Docking')
 
@@ -318,6 +325,130 @@ def _dock(job):
     step('完成: top1 = %.2f kcal/mol' % scores[0]['affinity'])
     return scores
 
+_AA = set('ACDEFGHIKLMNPQRSTVWY')
+_DNA = set('ACGTUN')
+
+
+def _clean_sequence(raw):
+    """任意粘贴文本 -> 大写无空白 AA 串; 含 FASTA 头行也兼容."""
+    s = ''.join((raw or '').split())
+    s = re.sub(r'[^A-Za-z]', '', s)
+    return s.upper()
+
+
+def _rcsb_search(seq):
+    """RCSB 序列搜索 -> [{pdb, entity, identity, evalue}]; 30% 一致性无命中则放宽到 20%."""
+    import urllib.request
+
+    def _query(cut):
+        body = {
+            'query': {'type': 'terminal', 'service': 'sequence', 'parameters': {
+                'evalue_cutoff': 0.1, 'identity_cutoff': cut,
+                'sequence_type': 'protein', 'value': seq}},
+            'request_options': {'paginate': {'start': 0, 'rows': 10},
+                                'results_content_type': ['experimental'],
+                                'scoring_strategy': 'sequence',
+                                'results_verbosity': 'verbose'},
+            'return_type': 'polymer_entity',
+        }
+        req = urllib.request.Request(
+            'https://search.rcsb.org/rcsbsearch/v2/query',
+            data=json.dumps(body).encode('utf-8'),
+            headers={'Content-Type': 'application/json'})
+        with urllib.request.urlopen(req, timeout=45) as r:
+            return json.load(r)
+
+    try:
+        d = _query(0.3)
+    except Exception:
+        d = _query(0.2)
+    hits = []
+    for h in d.get('result_set', []):
+        ident = None
+        for s in h.get('services', []) or []:
+            for n in s.get('nodes', []) or []:
+                for mc in n.get('match_context', []) or []:
+                    v = mc.get('sequence_identity')
+                    if v is not None and (ident is None or v > ident):
+                        ident = v
+        pdb, _, ent = h['identifier'].partition('_')
+        hits.append(dict(pdb=pdb.upper(), entity=ent or '1',
+                         identity=ident, evalue=None))
+    return hits
+
+
+def _homology(job):
+    d = JOBS / job['id']
+    seq = open(d / 'seq.fa', encoding='utf-8').read().split('\n', 1)[1].replace('\n', '')
+
+    def step(msg):
+        job['steps'].append('%s  %s' % (_now(), msg))
+
+    # 1. RCSB 找模板
+    step('RCSB 序列搜索模板 (%d aa)' % len(seq))
+    try:
+        hits = _rcsb_search(seq)
+    except Exception as e:
+        raise RuntimeError('RCSB 检索失败: %s' % str(e)[:200])
+    if not hits:
+        raise RuntimeError('PDB 中未找到一致性 >= 20%% 的同源模板')
+    step('命中 %d 个候选，逐个尝试' % len(hits))
+
+    # 2. 逐个候选: 下载 cif -> MODELLER 建模; 失败换下一个
+    ok = False
+    errs = []
+    for h in hits[:3]:
+        pdb_id, entity = h['pdb'], h['entity']
+        step('下载模板 %s (entity %s)' % (pdb_id, entity))
+        cif = d / 'template.cif'
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                'https://files.rcsb.org/download/%s.cif' % pdb_id,
+                headers={'User-Agent': 'pvdb-docking/1.0'})
+            with urllib.request.urlopen(req, timeout=120) as r, open(cif, 'wb') as f:
+                clen = int(r.headers.get('Content-Length') or 0)
+                if clen > MAX_TEMPLATE_BYTES:
+                    raise RuntimeError('模板文件过大 (%.0f MB)' % (clen / 1e6))
+                f.write(r.read())
+        except Exception as e:
+            errs.append('%s: %s' % (pdb_id, str(e)[:120]))
+            continue
+        step('MODELLER 建模 (模板 %s)' % pdb_id)
+        try:
+            r = subprocess.run(
+                [MODELLER_PY, HOMOLOGY_MODEL, str(d), entity],
+                capture_output=True, text=True, errors='replace',
+                timeout=HOMOLOGY_TIMEOUT, env=_env())
+            log = (r.stdout or '') + (r.stderr or '')
+            (d / 'homology.log').write_text(log[-60000:], encoding='utf-8', errors='replace')
+            if r.returncode != 0 or not (d / 'model.pdb').exists():
+                raise RuntimeError(log[-400:])
+        except subprocess.TimeoutExpired:
+            errs.append('%s: 建模超时' % pdb_id)
+            continue
+        except Exception as e:
+            errs.append('%s: %s' % (pdb_id, str(e)[:200]))
+            continue
+        job['homology'] = dict(
+            template=pdb_id, entity=entity, identity=h.get('identity'),
+            dope=float(open(d / 'dope.txt').read().strip()),
+            chain=open(d / 'template.info').read().strip())
+        ok = True
+        break
+    if not ok:
+        raise RuntimeError('建模失败: ' + ' | '.join(errs)[:500])
+
+    job['files'] = dict(model_pdb='model.pdb', template_pdb='template.pdb',
+                        alignment='seq.ali', log='homology.log')
+    step('完成: 模板 %s_%s 链%s 一致性 %s%%, DOPE %.0f' % (
+        job['homology']['template'], job['homology']['entity'],
+        job['homology']['chain'],
+        ('%.1f' % (job['homology']['identity'] * 100)) if job['homology']['identity'] else '?',
+        job['homology']['dope']))
+    return job['homology']
+
+
 def _worker():
     while True:
         jid = None
@@ -332,11 +463,15 @@ def _worker():
             continue
         job = _jobs[jid]
         try:
-            _dock(job)
+            if job.get('kind') == 'homology':
+                _homology(job)
+            else:
+                _dock(job)
             job['status'] = 'done'
         except subprocess.TimeoutExpired:
             job['status'] = 'failed'
-            job['error'] = '对接超时(>%ds)' % JOB_TIMEOUT
+            job['error'] = ('建模超时(>%ds)' % HOMOLOGY_TIMEOUT
+                            if job.get('kind') == 'homology' else '对接超时(>%ds)' % JOB_TIMEOUT)
         except Exception as e:
             job['status'] = 'failed'
             job['error'] = str(e)[:600]
@@ -376,7 +511,7 @@ async def dock(receptor: UploadFile = File(...), ligand: UploadFile = File(...))
     lpath, err = _norm_ligand(ldata, ligand.filename or 'ligand.sdf', d, 'ligand')
     if lpath is None:
         return JSONResponse({'error': err}, status_code=400)
-    job = dict(id=jid, status='queued', created=time.time(), steps=[],
+    job = dict(id=jid, kind='dock', status='queued', created=time.time(), steps=[],
                scores=[], files={}, box=None, error='',
                receptor=receptor.filename, ligand=ligand.filename)
     with _lock:
@@ -396,11 +531,12 @@ async def job_status(jid: str):
     j = _jobs.get(jid)
     if not j:
         return JSONResponse({'error': 'job not found'}, status_code=404)
-    return dict(id=j['id'], status=j['status'], steps=j['steps'], scores=j['scores'],
-                box=j['box'], files=j['files'], error=j['error'],
+    return dict(id=j['id'], kind=j.get('kind', 'dock'), status=j['status'], steps=j['steps'],
+                scores=j['scores'], box=j['box'], files=j['files'], error=j['error'],
                 queue_position=_pos(jid),
                 elapsed=round((j.get('finished') or time.time()) - j.get('started', j['created']), 1),
-                receptor=j.get('receptor'), ligand=j.get('ligand'))
+                receptor=j.get('receptor'), ligand=j.get('ligand'),
+                homology=j.get('homology'))
 
 def _ensure_complex(jid):
     """后处理: 受体 + Top pose 合成复合物 PDB(配体为 HETATM/LIG), 缓存."""
@@ -458,6 +594,159 @@ def _ensure_diagram(jid):
         return None, '2D 图生成失败: ' + (r.stderr or r.stdout)[-400:]
     return out, None
 
+_INTER_CACHE = {}
+_ARO_RING_ATOMS = {
+    'PHE': ('CG', 'CD1', 'CD2', 'CE1', 'CE2', 'CZ'),
+    'TYR': ('CG', 'CD1', 'CD2', 'CE1', 'CE2', 'CZ'),
+    'TRP': ('CD2', 'CE3', 'CZ2', 'CH2', 'CZ3', 'NE1'),
+    'HIS': ('CG', 'ND1', 'CD2', 'CE1', 'NE2'),
+}
+_POS_ATOMS = {'LYS': ('NZ',), 'ARG': ('NE', 'NH1', 'NH2'), 'HIS': ('ND1', 'NE2')}
+_NEG_ATOMS = {'ASP': ('OD1', 'OD2'), 'GLU': ('OE1', 'OE2')}
+_DONORS = {'N', 'O', 'S'}
+_TYPE_ORDER = ('ionic', 'hbond', 'pi', 'hydrophobic')
+
+
+def _read_pdb_atoms(path):
+    atoms = []
+    for ln in open(path, encoding='utf-8', errors='replace'):
+        if not ln.startswith(('ATOM  ', 'HETATM')):
+            continue
+        try:
+            xyz = (float(ln[30:38]), float(ln[38:46]), float(ln[46:54]))
+        except ValueError:
+            continue
+        elem = ln[76:78].strip().upper() or ln[12:16].strip()[:1].upper()
+        atoms.append(dict(elem=elem, name=ln[12:16].strip(), resname=ln[17:20].strip(),
+                          chain=(ln[21].strip() or 'A'), resid=ln[22:26].strip(), xyz=xyz))
+    return atoms
+
+
+def _centroid(pts):
+    n = len(pts) or 1
+    return (sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n, sum(p[2] for p in pts) / n)
+
+
+def _dist(a, b):
+    return math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2)
+
+
+def _interactions_for_pose(jid, pose=0):
+    """受体–配体残基互作: 氢键/疏水/π堆积/离子, 供 3D 虚线与残基表使用."""
+    from rdkit import Chem
+    d = JOBS / jid
+    mols = [m for m in Chem.SDMolSupplier(str(d / 'poses.sdf'), removeHs=False, sanitize=False)
+            if m is not None]
+    if not mols:
+        raise ValueError('无法读取对接构象')
+    pose = max(0, min(int(pose), len(mols) - 1))
+    mol = mols[pose]
+    try:
+        Chem.SanitizeMol(mol, catchErrors=True)
+        mol = Chem.RemoveHs(mol, sanitize=False)
+        Chem.SanitizeMol(mol, catchErrors=True)
+    except Exception:
+        pass
+    conf = mol.GetConformer()
+    lig = []
+    for i in range(mol.GetNumAtoms()):
+        a = mol.GetAtomWithIdx(i)
+        if a.GetSymbol().upper() == 'H':
+            continue
+        p = conf.GetAtomPosition(i)
+        lig.append((a.GetSymbol().upper(), i, (p.x, p.y, p.z)))
+    if not lig:
+        raise ValueError('配体没有重原子')
+    lig_center = _centroid([x[2] for x in lig])
+    lig_rings = []
+    try:
+        for ring in mol.GetRingInfo().AtomRings():
+            if len(ring) >= 5 and all(mol.GetAtomWithIdx(i).GetIsAromatic() for i in ring):
+                pts = [conf.GetAtomPosition(i) for i in ring]
+                lig_rings.append(_centroid([(p.x, p.y, p.z) for p in pts]))
+    except Exception:
+        lig_rings = []
+    STD_AA = {'ALA', 'ARG', 'ASN', 'ASP', 'CYS', 'GLN', 'GLU', 'GLY', 'HIS', 'ILE',
+              'LEU', 'LYS', 'MET', 'PHE', 'PRO', 'SER', 'THR', 'TRP', 'TYR', 'VAL'}
+    rec = [a for a in _read_pdb_atoms(d / 'receptor.pdb')
+           if a['resname'].upper() in STD_AA and a['elem'] != 'H']
+    if not rec:
+        raise ValueError('受体没有标准氨基酸原子')
+    residues = {}
+    for a in rec:
+        key = (a['chain'], a['resid'], a['resname'])
+        e = residues.setdefault(key, dict(atoms=[], byname={}))
+        e['atoms'].append(a)
+        e['byname'].setdefault(a['name'], a['xyz'])
+    rec_rings = {}
+    for key, e in residues.items():
+        names = _ARO_RING_ATOMS.get(key[2])
+        if names and all(n in e['byname'] for n in names):
+            rec_rings[key] = _centroid([e['byname'][n] for n in names])
+    ca = {k: (e['byname'].get('CA') or e['atoms'][0]['xyz']) for k, e in residues.items()}
+    contacts = []
+    for key, e in residues.items():
+        chain, resid, resname = key
+        best = {}
+        charged = _POS_ATOMS.get(resname, ()) + _NEG_ATOMS.get(resname, ())
+        for le, li, lp in lig:
+            for ra in e['atoms']:
+                dd = _dist(lp, ra['xyz'])
+                if dd > 4.6:
+                    continue
+                typ = None
+                if le in _DONORS and dd <= 4.0 and ra['name'] in charged:
+                    typ = 'ionic'
+                elif le in _DONORS and ra['elem'] in _DONORS and dd <= 3.5:
+                    typ = 'hbond'
+                elif le == 'C' and ra['elem'] == 'C' and dd <= 4.2:
+                    typ = 'hydrophobic'
+                if typ and (typ not in best or dd < best[typ][0]):
+                    best[typ] = (dd, ra['name'], li, lp, ra['xyz'])
+        if key in rec_rings:
+            for lr in lig_rings:
+                dd = _dist(rec_rings[key], lr)
+                if dd <= 5.5 and ('pi' not in best or dd < best['pi'][0]):
+                    best['pi'] = (dd, 'ring', -1, lr, rec_rings[key])
+        for typ, (dd, an, li, lp, rp) in best.items():
+            contacts.append(dict(resname=resname, chain=chain, resid=resid, type=typ,
+                                 distance=round(dd, 2), rec_atom=an, lig_atom=li,
+                                 rec_xyz=[round(v, 2) for v in rp],
+                                 lig_xyz=[round(v, 2) for v in lp],
+                                 ca_xyz=[round(v, 2) for v in ca[key]]))
+    order = {t: i for i, t in enumerate(_TYPE_ORDER)}
+    grouped = {}
+    for c in contacts:
+        grouped.setdefault((c['chain'], c['resid'], c['resname']), []).append(c)
+    res_out = []
+    for key, cs in grouped.items():
+        res_out.append(dict(resname=key[2], chain=key[0], resid=key[1],
+                            types=sorted({c['type'] for c in cs}, key=order.get),
+                            min_distance=min(c['distance'] for c in cs),
+                            ca_xyz=[round(v, 2) for v in ca[key]]))
+    res_out.sort(key=lambda r: r['min_distance'])
+    counts = {t: sum(1 for c in contacts if c['type'] == t) for t in _TYPE_ORDER}
+    return dict(pose_index=pose, ligand_center=[round(v, 2) for v in lig_center],
+                contacts=contacts, residues=res_out, counts=counts,
+                n_residues=len(res_out))
+
+
+@app.get('/api/job/{jid}/interactions')
+async def job_interactions(jid: str, pose: int = 0):
+    if not (JOBS / jid / 'poses.sdf').exists():
+        return JSONResponse({'error': 'job 尚未完成或结果已清理'}, status_code=404)
+    key = (jid, int(pose))
+    if key not in _INTER_CACHE:
+        try:
+            _INTER_CACHE[key] = _interactions_for_pose(jid, pose)
+        except Exception as e:
+            return JSONResponse({'error': '互作计算失败: %s' % str(e)[:300]}, status_code=500)
+        if len(_INTER_CACHE) > 240:
+            for k in list(_INTER_CACHE)[:60]:
+                _INTER_CACHE.pop(k, None)
+    return _INTER_CACHE[key]
+
+
 @app.get('/api/job/{jid}/{fname}')
 async def job_file(jid: str, fname: str):
     if fname == 'diagram2d':
@@ -470,7 +759,8 @@ async def job_file(jid: str, fname: str):
         if err:
             return JSONResponse({'error': err}, status_code=404 if '尚未完成' in err else 500)
         return FileResponse(str(out), media_type='chemical/x-pdb', filename='complex.pdb')
-    allowed = {'poses.sdf', 'receptor.pdb', 'vina.log', 'ligand.sdf', 'poses.pdbqt'}
+    allowed = {'poses.sdf', 'receptor.pdb', 'vina.log', 'ligand.sdf', 'poses.pdbqt',
+               'model.pdb', 'template.pdb', 'seq.ali', 'homology.log'}
     if fname not in allowed:
         return JSONResponse({'error': 'not allowed'}, status_code=403)
     p = JOBS / jid / fname
@@ -517,7 +807,7 @@ async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile]
         d.mkdir(parents=True, exist_ok=True)
         (d / 'receptor.pdb').write_bytes(rec_pdb)
         (d / 'ligand.sdf').write_bytes(ldata)
-        job = dict(id=jid, status='queued', created=time.time(), steps=[],
+        job = dict(id=jid, kind='dock', status='queued', created=time.time(), steps=[],
                    scores=[], files={}, box=None, error='',
                    receptor=receptor.filename, ligand=label + '.sdf')
         with _lock:
@@ -529,53 +819,314 @@ async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile]
     return {'count': len(jobs), 'jobs': jobs}
 
 
+@app.post('/api/homology')
+async def homology_submit(body: dict):
+    """序列同源建模: 清洗校验 -> 排队 -> RCSB 找模板 -> MODELLER -> model.pdb."""
+    name = (body.get('name') or '').strip()[:40] or 'target'
+    seq = _clean_sequence(body.get('sequence') or '')
+    if len(seq) < 30:
+        return JSONResponse({'error': '序列太短(清洗后 %d aa, 需 >= 30 aa)。'
+                             '请粘贴氨基酸序列(FASTA 或纯序列均可)' % len(seq)}, status_code=400)
+    if len(seq) > 3000:
+        return JSONResponse({'error': '序列太长(%d aa, 上限 3000)' % len(seq)}, status_code=400)
+    if set(seq) <= _DNA and not (set(seq) - _DNA):
+        return JSONResponse({'error': '看起来是核酸序列(仅 ACGTUN)——同源建模需要氨基酸序列'}, status_code=400)
+    if set(seq) - _AA:
+        bad = sorted(set(seq) - _AA)[:8]
+        return JSONResponse({'error': '含非标准氨基酸字符: %s' % ' '.join(bad)}, status_code=400)
+    jid = uuid.uuid4().hex[:10]
+    d = JOBS / jid
+    d.mkdir(parents=True, exist_ok=True)
+    (d / 'seq.fa').write_text('>seq\n' + seq + '\n', encoding='utf-8')
+    (d / 'target.json').write_text(json.dumps(
+        dict(name=name, length=len(seq)), ensure_ascii=False), encoding='utf-8')
+    job = dict(id=jid, kind='homology', status='queued', created=time.time(), steps=[],
+               scores=[], files={}, box=None, error='',
+               receptor=name + ' (同源建模)', ligand='')
+    with _lock:
+        _jobs[jid] = job
+        _pending.append(jid)
+    _wake.set()
+    return {'job_id': jid, 'queue_position': _pos(jid), 'length': len(seq)}
+
+
+@app.post('/api/depict')
+async def depict(body: dict):
+    """SMILES -> 2D 结构 SVG + 分子式/分子量(校验 SMILES 合法性)."""
+    smi = (body.get('smiles') or '').strip()
+    name = (body.get('name') or '').strip()[:40] or 'ligand'
+    if not smi or len(smi) > 2000:
+        return JSONResponse({'error': 'SMILES 为空或过长'}, status_code=400)
+    tmp = JOBS / ('_depict_' + uuid.uuid4().hex[:8])
+    tmp.mkdir(parents=True, exist_ok=True)
+    try:
+        (tmp / 'lig.smi').write_text('%s\t%s\n' % (smi, name), encoding='utf-8')
+        rc, log = _run([OBABEL, '-ismi', str(tmp / 'lig.smi'), '-O', str(tmp / 'lig.svg'),
+                        '--gen2d'], tmp, 60)
+        svg = ''
+        if (tmp / 'lig.svg').exists():
+            svg = (tmp / 'lig.svg').read_text(encoding='utf-8', errors='replace')
+        rc2, log2 = _run([OBABEL, '-ismi', str(tmp / 'lig.smi'), '-osmi',
+                          '--append', 'formula MW'], tmp, 60)
+        parts = ''
+        for ln in (log2 or '').splitlines():
+            if '\t' in ln:
+                parts = ln
+                break
+        if not parts:
+            return JSONResponse({'error': 'SMILES 无法解析: ' + (log or log2)[-300:]}, status_code=400)
+        cols = parts.split('\t')
+        canon = cols[0].strip()
+        desc = (cols[1] if len(cols) > 1 else '').split()
+        # 输出形如 "SMILES\t<title> <formula> <MW>"，固定取最后两个 token
+        mw = desc[-1] if len(desc) >= 2 else ''
+        formula = desc[-2] if len(desc) >= 2 else ''
+        return dict(ok=True, smiles=canon, formula=formula, mw=mw, svg=svg)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 REPO_DIR = Path('/opt/plant_virus_db/plant_virus_db_pipeline')
 STRUCT_DIR = REPO_DIR / '15.uniprot_plant_virus_structures'
 CHEM_JSON = REPO_DIR / 'docs' / 'data' / 'compound_chem.json'
+BEST_JSON = REPO_DIR / '14.rvpsd_structures' / 'webapp' / 'data' / 'structures_best.json'
+SPECIES_JSON = REPO_DIR / '14.rvpsd_structures' / 'webapp' / 'data' / 'structures_index.json'
+PROTEIN_NAMES = STRUCT_DIR / 'protein_names.tsv'
 
 _catalog_cache = {'receptors': None, 'ligands': None}
+_best_cache = {'map': None}
+_species_cache = {'map': None}
+_index_cache = {'maps': None}
+_protname_cache = {'map': None}
+_struct_meta_cache = {}
+
+
+def _best_labels():
+    """structures_best.json: 文件名 -> (病毒种, 产物名). 覆盖全部最优模型."""
+    if _best_cache['map'] is None:
+        m = {}
+        try:
+            data = json.load(open(BEST_JSON, encoding='utf-8'))
+            for sp in data.get('species', []):
+                name = (sp.get('name') or '').strip()
+                if name.endswith(')') and name.count(')') > name.count('('):
+                    name = name[:-1].strip()
+                for p in sp.get('proteins', []):
+                    prod = (p.get('product') or '').strip()
+                    for v in (p.get('variants') or [p]):
+                        url = v.get('url') or p.get('url') or ''
+                        if url:
+                            m.setdefault(Path(url).name, (name, prod))
+        except Exception:
+            pass
+        _best_cache['map'] = m
+    return _best_cache['map']
+
+
+def _species_labels():
+    """structures_index.json: fas(模型文件名) -> (病毒种, 产物名).
+
+    覆盖 RVPSD/Modeller 同源模型; 与 structures_index.tsv 互补, 特别是
+    index 换成新格式后 pdb_ids/protein_ids 列留空的旧条目.
+    """
+    if _species_cache['map'] is None:
+        m = {}
+        try:
+            data = json.load(open(SPECIES_JSON, encoding='utf-8'))
+            for sp in data.get('species', []):
+                name = (sp.get('name') or '').strip()
+                for p in sp.get('proteins', []):
+                    fas = (p.get('fas') or '').strip()
+                    if fas:
+                        m.setdefault(fas, (name, (p.get('product') or '').strip()))
+        except Exception:
+            pass
+        _species_cache['map'] = m
+    return _species_cache['map']
+
+
+def _index_maps():
+    """读 structures_index*.tsv(当前表 + 旧备份/新表) 建立四类映射.
+
+    2026-11 结构目录把 structures_index.tsv 换成了按蛋白一行的新格式:
+    pdb_ids / protein_ids 两列留空, 只剩 accession 与各 *_model 文件名列;
+    只有旧备份保留了 PDB -> UniProt -> organism 的映射. 两代一起读,
+    当前表优先, 备份/新表只补空缺.
+    """
+    if _index_cache['maps'] is not None:
+        return _index_cache['maps']
+    by_pdb, by_acc, by_prot, by_stem = {}, {}, {}, {}
+    paths = sorted(STRUCT_DIR.glob('structures_index*.tsv*'))
+    paths.sort(key=lambda p: (p.name != 'structures_index.tsv', p.name))
+    for path in paths:
+        try:
+            fh = open(path, encoding='utf-8')
+        except OSError:
+            continue
+        with fh:
+            for r in csv.DictReader(fh, delimiter='\t'):
+                entry = (r.get('entry') or '').strip()
+                org = (r.get('organism') or '').strip()
+                if not org:
+                    continue
+                for pid in re.split(r'[;,]', r.get('pdb_ids') or ''):
+                    pid = pid.strip().upper()
+                    if pid:
+                        by_pdb.setdefault(pid, (entry, org))
+                acc = (r.get('accession') or '').strip()
+                if acc:
+                    by_acc.setdefault(acc, (entry, org))
+                for pid in re.split(r'[;,]', r.get('protein_ids') or ''):
+                    pid = pid.strip()
+                    if pid:
+                        by_prot.setdefault(pid, (entry, org))
+                for col in ('afdb_model', 'rvpsd_model', 'selffold_model', 'af3_model'):
+                    fn = (r.get(col) or '').strip()
+                    if not fn:
+                        continue
+                    base = Path(fn).name
+                    for key in (fn, base, Path(base).stem):
+                        by_stem.setdefault(key, (entry, org))
+    _index_cache['maps'] = (by_pdb, by_acc, by_prot, by_stem)
+    return _index_cache['maps']
+
+
+def _protein_names():
+    """protein_names.tsv: PDB / UniProt -> 通俗蛋白名(如 Capsid protein)."""
+    if _protname_cache['map'] is None:
+        by_pdb, by_acc = {}, {}
+        try:
+            for r in csv.DictReader(open(PROTEIN_NAMES, encoding='utf-8'), delimiter='\t'):
+                name = (r.get('protein_name') or '').strip()
+                if not name:
+                    continue
+                pid = (r.get('pdb_id') or '').strip().upper()
+                if pid:
+                    by_pdb.setdefault(pid, name)
+                acc = (r.get('uniprot') or '').strip()
+                if acc:
+                    by_acc.setdefault(acc, name)
+        except OSError:
+            pass
+        _protname_cache['map'] = (by_pdb, by_acc)
+    return _protname_cache['map']
+
+
+_ORG_RE = re.compile(
+    r"_(?:entity_src_gen\.pdbx_gene_src_scientific_name"
+    r"|entity_src_nat\.pdbx_organism_scientific"
+    r"|ma_target_ref_db_details\.organism_scientific)\s+'?([^'\r\n]+)")
+_DESC_RE = re.compile(r"_entity\.pdbx_description\s+'?([^'\r\n]+)")
+
+
+def _structure_meta(path):
+    """从 mmCIF 头部取 (物种名, 蛋白描述); 实验 PDB / AlphaFold 的兜底."""
+    key = str(path)
+    if key in _struct_meta_cache:
+        return _struct_meta_cache[key]
+    org, desc = '', ''
+    try:
+        with open(path, encoding='utf-8', errors='ignore') as fh:
+            head = fh.read(300000)
+        m = _ORG_RE.search(head)
+        if m:
+            org = m.group(1).strip().strip("'").strip()
+        m = _DESC_RE.search(head)
+        if m:
+            desc = m.group(1).strip().strip("'").strip()
+    except OSError:
+        pass
+    _struct_meta_cache[key] = (org, desc)
+    return _struct_meta_cache[key]
+
+
+def _clean_desc(desc, organism):
+    """mmCIF 蛋白描述清洗: 去 ECO 标签/下划线, 去开头的病毒名."""
+    s = re.sub(r'\{ECO:[^}]*\}', '', desc or '').replace('_', ' ').strip(' ,;')
+    low = s.lower()
+    if not s or low in ('?', 'null', 'n/a') or 'formula weight' in low or low.startswith('entity.'):
+        return ''
+    base = re.split(r'[\(\[]', organism or '')[0].strip()
+    if base and s.lower().startswith(base.lower()):
+        s = s[len(base):].strip(' -,;')
+    return s[:160]
+
+
+def _clean_product(prod, ident):
+    p = (prod or '').strip()
+    if p.lower().startswith('pdb '):
+        return ''
+    if p and p.split('_')[0].upper() == (ident or '').upper():
+        return ''
+    p = re.sub(r'\s*\[Cleaved.*$', '', p).strip()
+    if len(p) > 120:
+        p = p[:117].rstrip() + '…'
+    return p
 
 
 def _build_receptor_catalog():
-    """扫描三个结构目录 + structures_index.tsv, 生成可选受体目录."""
-    import csv as _csv
-    idx_path = STRUCT_DIR / 'structures_index.tsv'
-    by_pdb, by_acc, by_prot = {}, {}, {}
-    if idx_path.exists():
-        for r in _csv.DictReader(open(idx_path, encoding='utf-8'), delimiter='	'):
-            org = (r.get('organism') or '').strip()
-            entry = (r.get('entry') or '').strip()
-            for p in [x.strip() for x in (r.get('pdb_ids') or '').split(',') if x.strip()]:
-                by_pdb[p.upper()] = (entry, org)
-            acc = (r.get('accession') or '').strip()
-            if acc:
-                by_acc[acc] = (entry, org)
-            for pid in [x.strip() for x in (r.get('protein_ids') or '').split(',') if x.strip()]:
-                by_prot[pid] = (entry, org)
+    """扫描三个结构目录, 合并 index / 物种表 / CIF 头部标注受体."""
+    by_pdb, by_acc, by_prot, by_stem = _index_maps()
+    pdb_name, acc_name = _protein_names()
+    best = _best_labels()
+    species = _species_labels()
     out = []
     pdb_dir = STRUCT_DIR / 'structures_pdb'
     if pdb_dir.exists():
         for f in sorted(pdb_dir.glob('*.cif')) + sorted(pdb_dir.glob('*.pdb')):
             pid = f.stem.upper()
-            entry, org = by_pdb.get(pid, ('', ''))
-            out.append(dict(id=pid, source='pdb', file=f.name,
-                            label=(org or 'unannotated') + ' · ' + pid,
+            entry, idx_org = by_pdb.get(pid, ('', ''))
+            org, prod = best.get(f.name, ('', ''))
+            if not org:
+                org, prod = species.get(f.name, ('', ''))
+            org = org or idx_org
+            prod = prod or pdb_name.get(pid, '')
+            if not org or not prod:
+                cif_org, cif_desc = _structure_meta(f)
+                org = org or cif_org
+                prod = prod or _clean_desc(cif_desc, org)
+            out.append(dict(id=pid, source='pdb', file=f.name, display_id=pid,
+                            product=_clean_product(prod, pid),
+                            label=(org or '未注释') + ' · ' + pid,
                             organism=org, entry=entry))
     af_dir = STRUCT_DIR / 'structures_alphafold'
     if af_dir.exists():
         for f in sorted(af_dir.glob('*.cif')):
             acc = f.name.replace('AF-', '').split('-')[0]
-            entry, org = by_acc.get(acc, ('', ''))
-            out.append(dict(id=acc, source='afdb', file=f.name,
-                            label=(org or 'unannotated') + ' · AFDB ' + acc,
+            entry, idx_org = by_acc.get(acc, ('', ''))
+            org, prod = best.get(f.name, ('', ''))
+            if not org:
+                org, prod = species.get(f.name, ('', ''))
+            org = org or idx_org
+            prod = prod or acc_name.get(acc, '')
+            if not org or not prod:
+                cif_org, cif_desc = _structure_meta(f)
+                org = org or cif_org
+                prod = prod or _clean_desc(cif_desc, org)
+            out.append(dict(id=acc, source='afdb', file=f.name, display_id=acc,
+                            product=_clean_product(prod, acc),
+                            label=(org or '未注释') + ' · AFDB ' + acc,
                             organism=org, entry=entry))
     hom_dir = STRUCT_DIR / 'structures_homology'
     if hom_dir.exists():
         for f in sorted(hom_dir.glob('*.pdb')):
-            pid = f.name.split('_1.')[0]
-            entry, org = by_prot.get(pid, ('', ''))
-            out.append(dict(id=pid, source='homology', file=f.name,
-                            label=(org or 'unannotated') + ' · 同源模型',
+            mt = re.match(r'^.+?_prot_([^_]+)_\d+\.pdb$', f.name)
+            disp = mt.group(1) if mt else f.stem
+            org, prod = best.get(f.name, ('', ''))
+            if not org:
+                org, prod = species.get(f.stem, ('', ''))
+            if not org:
+                org, prod = species.get(f.name, ('', ''))
+            entry = ''
+            if not org:
+                entry, org = by_stem.get(f.name, ('', ''))
+            if not org:
+                entry, org = by_stem.get(f.stem, ('', ''))
+            if not org:
+                entry, org = by_prot.get(disp, ('', ''))
+            out.append(dict(id=f.stem, source='homology', file=f.name, display_id=disp,
+                            product=_clean_product(prod, disp),
+                            label=(org or '未注释') + ' · 同源模型 ' + disp,
                             organism=org, entry=entry))
     return out
 
@@ -610,7 +1161,9 @@ async def catalog_receptors(q: str = '', source: str = '', limit: int = 40):
         items = [x for x in items if x['source'] == source]
     if q:
         items = [x for x in items
-                 if q in x['id'].lower() or q in x['organism'].lower() or q in x['entry'].lower()]
+                 if q in x['id'].lower() or q in x.get('display_id', '').lower()
+                 or q in x['organism'].lower() or q in x['entry'].lower()
+                 or q in x.get('product', '').lower()]
     return dict(total=len(items), items=items[:max(1, min(limit, 100))])
 
 
@@ -690,6 +1243,7 @@ def _load_history():
             sj = d / 'steps.json'
             j['steps'] = json.loads(sj.read_text(encoding='utf-8')) if sj.exists() else []
             j.setdefault('id', d.name)
+            j.setdefault('kind', 'dock')
             if j.get('status') not in ('done', 'failed', 'cancelled'):
                 j['status'] = 'done'
             _jobs[d.name] = j

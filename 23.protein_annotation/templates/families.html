@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Families{% endblock %}
+{% block content %}
+<div class="crumbs">
+  <a href="{{ u('overview') }}">Overview / 总览</a> ›
+  {% if family %}
+    <a href="{{ u('families') }}">Families / 家族</a> › {{ family }}
+  {% else %}
+    Families / 家族
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>{% if family %}Genus → cluster families / 属 → 聚类家族{% else %}42-family baseline / 科级浏览{% endif %}</h2>
+  {% if not family %}
+    <p class="small muted">
+      Browse the 42-baseline viral families, then drill down to genus and cluster family.
+      先选择病毒科，再按属与聚类家族浏览。Rows carry cluster size, species count and consensus function.
+    </p>
+    <div class="table-wrap">
+      <table class="data sortable">
+        <thead><tr>
+          <th data-sort="text">Viral family / 病毒科</th>
+          <th data-sort="num">CDS</th>
+          <th data-sort="num">Species</th>
+          <th data-sort="num">Genera</th>
+          <th data-sort="num">Cluster families</th>
+        </tr></thead>
+        <tbody>
+          {% for v in viral %}
+            <tr>
+              <td><a href="{{ u('families', family=v.family) }}">{{ v.family }}</a></td>
+              <td class="num-cell" data-val="{{ v.n_cds }}">{{ v.n_cds|fmt_int }}</td>
+              <td class="num-cell" data-val="{{ v.n_species }}">{{ v.n_species|fmt_int }}</td>
+              <td class="num-cell" data-val="{{ v.n_genera }}">{{ v.n_genera|fmt_int }}</td>
+              <td class="num-cell" data-val="{{ v.n_clusters }}">{{ v.n_clusters|fmt_int }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="muted">No viral-family assignments in this dataset.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="small muted">
+      <b>{{ family }}</b> — {{ total }} cluster families.
+      {% if genus %}Genus filter: <b>{{ genus }}</b>.{% endif %}
+      Click a family ID to list its proteins; click the exemplar to open a Protein Card.
+    </p>
+    <div class="chips" style="margin-bottom:14px">
+      <a class="chip" href="{{ u('families', family=family) }}">All genera / 全部属</a>
+      {% for g in genera %}
+        <a class="chip" href="{{ u('families', family=family, genus=g.genus) }}"
+           {% if g.genus == genus %}style="border-color:#24506b;background:#eaf2f6"{% endif %}>
+          {{ g.genus }} <span class="n">{{ g.n }}</span>
+        </a>
+      {% endfor %}
+    </div>
+
+    {% for grp in groups %}
+      <div class="genus-block">
+        <h3>
+          <span class="badge">{{ 'Genus' if grp.genus != 'Unassigned / 未定属' else 'Unassigned' }}</span>
+          <span class="species">{{ grp.genus }}</span>
+          <span class="count">{{ grp.rows|length }} cluster famil{{ 'y' if grp.rows|length == 1 else 'ies' }}</span>
+        </h3>
+        <div class="table-wrap">
+          <table class="data sortable">
+            <thead><tr>
+              <th data-sort="text">Family ID</th>
+              <th data-sort="num">Size</th>
+              <th data-sort="num">Species</th>
+              <th data-sort="num">Members (table)</th>
+              <th data-sort="text">Consensus function / 共识功能</th>
+              <th data-sort="text">Top domains</th>
+              <th data-sort="text">Exemplar</th>
+            </tr></thead>
+            <tbody>
+              {% for f in grp.rows %}
+                <tr>
+                  <td><a href="{{ u('proteins', family_id=f.family_id) }}"><code>{{ f.family_id }}</code></a></td>
+                  <td class="num-cell" data-val="{{ f.family_size }}">{{ f.family_size|fmt_int }}</td>
+                  <td class="num-cell" data-val="{{ f.n_species }}">{{ f.n_species|fmt_int }}</td>
+                  <td class="num-cell" data-val="{{ f.n_members }}">{{ f.n_members|fmt_int }}</td>
+                  <td>{{ f.consensus_function or '—' }}</td>
+                  <td class="tiny muted">{{ f.top_domains or '—' }}</td>
+                  <td>
+                    {% if f.exemplar_key %}
+                      <a href="{{ u('protein_detail', key=f.exemplar_key) }}"><code>{{ f.exemplar_key }}</code></a>
+                      <div class="tiny muted species">{{ f.exemplar_species }}</div>
+                    {% else %}—{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <p class="muted small">No cluster families matched this filter.</p>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

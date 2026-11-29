@@ -41,7 +41,15 @@ U1: PlantVirusDB 增量更新引擎 (v2)
     docs/data/incremental_failed_<date>.tsv; 本轮 errors != 0 时绝不推进
     last_sync_date 并以非零退出码退出, 避免"网络抖动丢一批且窗口永不重扫"。
   - --dry-run 零副作用: 不写 state / 不写 DATA_VERSION / 不写失败清单。
+
+Python 3.8 兼容 (2026-11-21):
+  生产机 python3.8 对 `list[dict]` 等 PEP 585 内建泛型在运行期求值会抛
+  TypeError ('type' object is not subscriptable)。本文件所有类型注解均为
+  PEP 585 写法，故必须启用 postponed evaluation；否则 2026-11-01 的 cron
+  在 import 阶段即失败（且被 tee 吞掉退出码，继续拿旧数据 merge）。
 """
+
+from __future__ import annotations
 
 import os
 import sys
@@ -203,6 +211,19 @@ def write_failed_accessions(sync_date: str) -> str:
 # ═══════════════════════════════════════════════════════════
 #  Phase 0: NCBI Taxonomy 同步
 # ═══════════════════════════════════════════════════════════
+
+def _atomic_write_csv(df, path: str):
+    """原子写 CSV：先写临时文件再 os.replace。
+
+    2026-11-12 修复: 原实现直接 write_csv 到 full_info，而同一进程刚刚用
+    pl.read_csv 读过该文件（polars 以 mmap 打开）→ Windows 抛
+    OSError 1224 (ERROR_USER_MAPPED_FILE)「请求的操作无法在使用用户映射区域打开的文件上执行」，
+    导致 1,734 条新增记录已追加进 FASTA、却没能写进 Info，两者失配。
+    改为写临时文件后替换，绕开同名映射冲突，同时保证要么全写成功要么原文件不动。
+    """
+    tmp = path + ".tmp"
+    df.write_csv(tmp, separator='	')
+    os.replace(tmp, path)
 
 def download_taxdump() -> str:
     """下载 taxdump.tar.gz 到本地 taxonomy 目录, 返回路径"""
@@ -396,7 +417,20 @@ def _ncbi_request(endpoint: str, params: dict, api_key: str = "",
             req = Request(url)
             with urlopen(req, timeout=60) as resp:
                 text = resp.read().decode('utf-8')
-            return ET.fromstring(text) if expect_xml else text
+            if expect_xml:
+                root = ET.fromstring(text)
+                # 2026-11-23 审查修复：NCBI 限流/参数错误会返回 HTTP 200 + <ERROR>，
+                # 此前被解析成 0 条 → 整段窗口被记为空并推进 last_sync，数据永久漏扫。
+                err = root if root.tag == "ERROR" else root.find(".//ERROR")
+                if err is not None:
+                    msg = " ".join((err.text or "").split())[:200]
+                    if attempt < MAX_RETRIES - 1:
+                        time.sleep(2 ** attempt)
+                        continue
+                    raise RuntimeError(
+                        "NCBI <ERROR> for %s: %s" % (endpoint, msg))
+                return root
+            return text
         except (HTTPError, URLError, IncompleteRead) as e:
             if attempt < MAX_RETRIES - 1:
                 time.sleep(2 ** attempt)
@@ -410,7 +444,10 @@ def esearch_count(query: str, api_key: str = "") -> int:
         "db": "nucleotide", "term": query, "retmax": 0, "usehistory": "n"
     }, api_key, expect_xml=True)
     el = xml.find(".//Count")
-    return int(el.text) if el is not None and el.text else 0
+    # 2026-11-23 审查修复：Count 缺失视为请求失败（重试/失败清单），不再静默当 0 条
+    if el is None or not (el.text or "").strip():
+        raise RuntimeError("esearch response missing <Count> — treated as failure")
+    return int(el.text)
 
 
 def esearch_with_history(query: str, api_key: str = "") -> tuple[str, str, int]:
@@ -418,10 +455,13 @@ def esearch_with_history(query: str, api_key: str = "") -> tuple[str, str, int]:
     xml = _ncbi_request("esearch.fcgi", {
         "db": "nucleotide", "term": query, "usehistory": "y", "retmax": 0
     }, api_key, expect_xml=True)
-    webenv = xml.find(".//WebEnv").text
-    qkey = xml.find(".//QueryKey").text
-    count = int(xml.find(".//Count").text or "0")
-    return webenv, qkey, count
+    webenv_el = xml.find(".//WebEnv")
+    qkey_el = xml.find(".//QueryKey")
+    count_el = xml.find(".//Count")
+    if webenv_el is None or qkey_el is None or count_el is None:
+        raise RuntimeError("esearch history response incomplete"
+                           " (missing WebEnv/QueryKey/Count)")
+    return webenv_el.text, qkey_el.text, int(count_el.text or "0")
 
 
 def efetch_acc_list(webenv: str, qkey: str, count: int,
@@ -1561,7 +1601,8 @@ def database_merge(plant_records: list[dict], api_key: str,
         # 2026-10-03: DataFrame.filter(Series) 只做行掩码, 不会把 "keep" 物化成列,
         # 旧代码 .drop("keep") 在任何有新序列的轮次都会 ColumnNotFoundError 崩溃
         combined = pl.concat([existing_df, new_df], how="diagonal")
-        combined.write_csv(full_info, separator='\t')
+        _atomic_write_csv(combined, full_info)
+
         print(f"   ✅ FASTA +{appended} 条, TSV +{len(new_accs)} 条")
     else:
         print(f"   所有记录已存在, 无新增")
@@ -1585,7 +1626,7 @@ def database_merge(plant_records: list[dict], api_key: str,
             merged_updates = sum(1 for a, b in zip(old_col, new_col) if a != b)
             if merged_updates:
                 fdf = fdf.with_columns(pl.Series("Taxid", new_col))
-                fdf.write_csv(full_info, separator='\t')
+                _atomic_write_csv(fdf, full_info)
             result["merged_updated"] = merged_updates
             print(f"   🔄 Taxid 合并重映射: {merged_updates} 行 (主表 Taxid 列)")
         else:
@@ -1857,6 +1898,7 @@ def main():
     print(f"   数据库总量:      {new_total:,}")
     print(f"   耗时:           {elapsed:.0f}s")
     print(f"\n💡 增量完成。触发去冗余: cd 1.Prepare_plant_virus_pipeline && bash run_all.sh --from F1   # 需在仓库内执行(该参数会强制重跑 F1 及其后步骤)")
+    print("💡 触发物种级代表与QC: python S1_species_rep_qc.py --info <Ref.Info.tsv> --faa <proteins.faa> --outdir <docs/data>   # 下游结构预测目标集请用 Plant_Virus_proteins_rep.faa")
 
 
 if __name__ == "__main__":

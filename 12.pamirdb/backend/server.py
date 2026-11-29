@@ -4,7 +4,7 @@ Pure Python stdlib. Based on Satish et al. (2019) Sci Rep 9:4627.
 """
 import json, sqlite3, sys, os, io, math
 from pathlib import Path
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
 DATA_DIR = Path(__file__).parent.parent / "data"
@@ -107,7 +107,9 @@ def build_accession_virus_index(db):
 
 
 def init_db():
-    db = sqlite3.connect(str(DB_PATH))
+    # 2026-11-23 perf fix: ThreadingHTTPServer 为每请求开线程，SQLite 连接必须
+    # 允许跨线程创建/使用；并发写仅有月更重建路径，读多写少，WAL 已足够。
+    db = sqlite3.connect(str(DB_PATH), check_same_thread=False)
     db.execute("PRAGMA journal_mode=WAL")
     db.executescript("""
         CREATE TABLE IF NOT EXISTS mirnas (
@@ -568,6 +570,40 @@ def get_stats(db):
             "protein_distribution":proteins,"matching_status":match_status}
 
 
+
+# ── 共享病毒名索引（ICTV / NCBI / 缩写 / 模糊）──
+def _load_virus_names():
+    try:
+        import importlib.util as _ilu
+        for _cand in (Path(__file__).resolve().parent.parent.parent / "virus_names.py",
+                      Path("/opt/plant_virus_db/plant_virus_db_pipeline/virus_names.py")):
+            if _cand.exists():
+                _spec = _ilu.spec_from_file_location("pv_virus_names", _cand)
+                _mod = _ilu.module_from_spec(_spec)
+                _spec.loader.exec_module(_mod)
+                return _mod
+    except Exception as _e:  # pragma: no cover
+        print("virus name index unavailable:", _e)
+    return None
+
+_VIRUS_NAMES = _load_virus_names()
+
+
+def _virus_search_terms(search):
+    """检索词扩展：ICTV/NCBI/缩写互查，未命中时补模糊近似名。"""
+    terms = [search]
+    if _VIRUS_NAMES is not None and _VIRUS_NAMES.names.ready:
+        idx = _VIRUS_NAMES.names
+        for t in idx.expand(search, limit=10):
+            if t and t not in terms:
+                terms.append(t)
+        if len(terms) == 1:
+            for t in idx.close_terms(search, limit=6):
+                if t not in terms:
+                    terms.append(t)
+    return terms[:10]
+
+
 def get_mirnas(db, species=None):
     sql = "SELECT mirna_id,sequence,species_code,species_name,length FROM mirnas"
     params = []
@@ -586,9 +622,13 @@ def get_viruses(db, family=None, genus=None, search=None, limit=100, offset=0):
         sql += " AND genus=?"
         params.append(genus)
     if search:
-        sql += " AND (name LIKE ? OR accession LIKE ? OR virus_id LIKE ?)"
-        kw = f"%{search}%"
-        params.extend([kw, kw, kw])
+        # 每个扩展词都同时匹配名称/登录号/ID：ICTV 名可搜到 NCBI 命名的记录，反之亦然
+        clauses = []
+        for term in _virus_search_terms(search):
+            clauses.append("(name LIKE ? OR accession LIKE ? OR virus_id LIKE ?)")
+            kw = f"%{term}%"
+            params.extend([kw, kw, kw])
+        sql += " AND (" + " OR ".join(clauses) + ")"
     sql += " ORDER BY name"
     count_sql = sql.replace("SELECT virus_id,accession,name,family,genus,genome_length", "SELECT COUNT(*)")
     total = db.execute(count_sql, params).fetchone()[0]
@@ -893,6 +933,12 @@ class PAmiRDBHandler(BaseHTTPRequestHandler):
         if path.startswith('/pamirdb/'):
             path = path[len('/pamirdb'):]
         length = int(self.headers.get('Content-Length', 0))
+        # 2026-11-23 review fix: cap the POST body (a slow/huge POST on the
+        # single-threaded server blocked the whole site) — 10MB is far above
+        # any legitimate batch payload.
+        if length > 10 * 1024 * 1024:
+            self.send_error(413)
+            return
         body = json.loads(self.rfile.read(length).decode('utf-8')) if length > 0 else {}
 
         if path == '/api/predict':
@@ -1188,7 +1234,13 @@ def main(port=8000):
     print(f"  miRNAs: {stats['total_mirnas']}  Viruses: {stats['total_viruses']}  Predictions: {stats['total_predictions']}")
     print(f"  Open: http://localhost:{port}")
     print("="*60)
-    HTTPServer(('0.0.0.0', port), PAmiRDBHandler).serve_forever()
+    # 2026-11-23 review fix: bind loopback only — nginx on the same host
+    # proxies /pamirdb/ to this port 8000; a 0.0.0.0 bind exposed the raw,
+    # rate-limit-free server to direct external connections.
+    bind_host = os.environ.get("PAMIRDB_BIND", "127.0.0.1")
+    # 2026-11-23 perf fix: ThreadingHTTPServer — the single-threaded HTTPServer
+    # let one slow /api/predict_batch block every other /pamirdb/ request.
+    ThreadingHTTPServer((bind_host, port), PAmiRDBHandler).serve_forever()
 
 
 if __name__ == '__main__':

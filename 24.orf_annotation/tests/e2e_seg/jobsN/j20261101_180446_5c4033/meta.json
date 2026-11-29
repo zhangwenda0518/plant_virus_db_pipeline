@@ -1,0 +1,68 @@
+{
+  "job": "j20261101_180446_5c4033",
+  "title": "Upload · pasted sequence",
+  "origin": "upload",
+  "created": "2026-11-01 18:04:49",
+  "ip": "2.2.2.2",
+  "format": "fasta",
+  "mode": "fast",
+  "table": 11,
+  "min_aa": 100,
+  "starts": "ATG",
+  "genomes": [
+    {
+      "id": "testB",
+      "length": 3000,
+      "desc": ""
+    }
+  ],
+  "n_orfs": 5,
+  "n_gene_calls": 2,
+  "annotation": {
+    "mode": "lite",
+    "backend": "blastp-db",
+    "n_annotated": 2,
+    "seconds": 2.7,
+    "n_refs": 15000,
+    "thresholds": {
+      "evalue": 0.001,
+      "min_pident": 30.0,
+      "min_qcov": 60.0
+    }
+  },
+  "lite_ref": {
+    "backend": "blastp-db",
+    "n_refs": 15000,
+    "available": true
+  },
+  "elapsed_s": 3.0,
+  "notes": [
+    "ORF prediction: orf_finder, translation table 11, starts ATG, min 100 aa, both strands, every qualifying start reported.",
+    "Prediction ran offline in 0.3 s (stdlib, no external tool).",
+    "Local annotation: BLASTP (blastp-db) against 15,000 proteins (our own CDS subsample), E<=0.001, >=30% identity, >=60% query coverage; 2.7 s."
+  ],
+  "columns": [
+    "orf_id",
+    "genome",
+    "strand",
+    "start",
+    "end",
+    "length",
+    "verbatim",
+    "canonical_function",
+    "function_source",
+    "function_confidence",
+    "domains",
+    "diamond_ref",
+    "diamond_pid",
+    "diamond_eval",
+    "tier",
+    "diamond_desc",
+    "naming_ref",
+    "is_gene_call",
+    "call_reason",
+    "segments",
+    "corrected_start",
+    "corrected_end"
+  ]
+}

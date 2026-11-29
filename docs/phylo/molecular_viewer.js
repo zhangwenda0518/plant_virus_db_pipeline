@@ -13,7 +13,8 @@
 'use strict';
 
 var DATA = null, CHART = null, HIT = null;
-var state = {fam:'', treeId:'', mode:'phylo', support:0, useBL:true, showSup:true, showTip:true, colorGenus:true, q:''};
+var DATA_ICTV = null, DATA_OWN = null, OWN_P = null, SRC = 'ictv';
+var state = {source:'ictv', fam:'', treeId:'', mode:'phylo', support:0, useBL:true, showSup:true, showTip:true, colorGenus:true, q:''};
 
 var SUP_COLOR = function (s) {
   if (s == null) return '#7c8b9a';
@@ -234,14 +235,16 @@ function markHits(node, q) {
     node.hit = n > 0;
     node.hitN = n;
   } else {
-    node.hit = q && String(node.n || '').toLowerCase().indexOf(q) >= 0;
+    // ICTV / NCBI 互查 + 模糊：树梢常只标注登录号或另一种命名
+    node.hit = !!q && (String(node.n || '').toLowerCase().indexOf(q) >= 0 ||
+      (window.VirusSearch && VirusSearch.isLoaded() && VirusSearch.matches(q, node.n)));
     node.hitN = node.hit ? 1 : 0;
     n = node.hitN;
   }
   return n;
 }
 
-function leafGap(n) { return n > 400 ? 11 : (n > 220 ? 12 : (n > 120 ? 13 : 15)); }
+function leafGap(n) { return n > 400 ? 12 : (n > 220 ? 13 : (n > 120 ? 14 : 15)); }
 
 function autoHeight(leafCount, radial) {
   var el = $('chart');
@@ -267,7 +270,10 @@ function render() {
   PAL = (state.colorGenus && GEN) ? buildPalette() : {};
   LAST.t = t; LAST.root = root;
 
-  $('chartTitle').textContent = t.id + (t.fig ? ' · Figure ' + t.fig : '');
+  var famNow = currentFamily();
+  $('chartTitle').textContent = t.own
+    ? ((famNow ? famNow.family + ' · ' : '') + (t.label || t.id))
+    : (t.id + (t.fig ? ' · Figure ' + t.fig : ''));
   autoHeight(leafN, state.mode === 'radial');
   if (state.mode === 'radial') drawRadial(root, leafN, t);
   else drawPhylogram(root, leafN, t);
@@ -369,7 +375,9 @@ function drawPhylogram(root, leafN, t) {
         color: '#7d3c98', fontWeight: 'bold',
         formatter: '[' + n.collapsed + ' sequences]'
       };
-    } else if (state.showSup && n.s != null) {
+    } else if (state.showSup && n.s != null && leafN <= 300) {
+      // 大树上每个内部节点都写支持度会把叶标签糊死（684 taxa 实测）；
+      // 先用支持度过滤合并分支，末端降到 300 以下再显示。
       supData.push({
         value: [n._x, n._y - 5],
         label: {
@@ -562,8 +570,8 @@ function updateDetail(t, root, leafN) {
   var s = t.stats;
   var fam = currentFamily();
   var html = '';
-  html += '<div class="dt">' + esc(t.id) + '</div>';
-  html += '<div class="sub">' + esc(t.file) + '</div>';
+  html += '<div class="dt">' + esc(t.own ? (t.label || t.id) : t.id) + '</div>';
+  html += '<div class="sub">' + esc(t.own ? ('自建树 · ' + t.file) : t.file) + '</div>';
   html += '<div class="kv">';
   html += kv('TIPS', leafN);
   html += kv('INTERNAL', s.internals);
@@ -573,9 +581,15 @@ function updateDetail(t, root, leafN) {
   html += kv('MAX BRANCH', s.blMax == null ? '—' : s.blMax.toFixed(3));
   html += '</div>';
   html += '<div class="note" style="margin-bottom:10px">'
-    + '<b>' + esc(fam ? fam.family : '') + '</b><br>'
-    + 'source file: <a href="' + esc(t.url) + '" target="_blank" rel="noopener">ICTV</a>'
-    + '</div>';
+    + '<b>' + esc(fam ? fam.family : '') + '</b><br>';
+  if (t.own) {
+    html += esc(t.notes || '自建树') + '<br>'
+      + '自建 · MAFFT → trimAl → IQ-TREE（UFBoot 1000）<br>'
+      + 'Newick: <a href="' + esc(t.url) + '" download>下载 / download</a>';
+  } else {
+    html += 'source file: <a href="' + esc(t.url) + '" target="_blank" rel="noopener">ICTV</a>';
+  }
+  html += '</div>';
 
   if (state.q && root.hitN) {
     var leaves = [];
@@ -623,16 +637,112 @@ function fillTreeSelect() {
   f.trees.forEach(function (t) {
     var o = document.createElement('option');
     o.value = t.id;
-    var parts = [];
-    if (t.fig) parts.push('Fig ' + t.fig);
-    parts.push(t.stats.leaves + ' tips');
-    o.textContent = parts.join(' · ') + ' — ' + t.file;
+    if (t.own) {
+      o.textContent = t.label + ' · ' + t.stats.leaves + ' tips';
+    } else {
+      var parts = [];
+      if (t.fig) parts.push('Fig ' + t.fig);
+      parts.push(t.stats.leaves + ' tips');
+      o.textContent = parts.join(' · ') + ' — ' + t.file;
+    }
     sel.appendChild(o);
   });
   sel.value = state.treeId;
 }
 
-function prepare() {
+/* ---- 数据源：ICTV 官方插图树 / 本项目自建树 -------------------------------
+   ICTV 版从 molecular_trees.json 读（38 棵，带属映射）；自建版从
+   molecular_own_trees.json 读（85 棵 / 33 科，见 build_own_trees_json.py）。
+   两套 JSON 的结构完全一致，切换时只换 DATA 再走同一套 prepare/render。
+   自建树的叶名已经带种名，但没有 genus_map 的 treeId 键，因此关闭按属着色。 */
+var NOTICE_ICTV = null;
+
+function ownNoticeHtml() {
+  return '<div class="in"><div class="mk">i</div><div class="tx">'
+    + T('<b>Self-built trees</b> — 85 trees / 33 families / 6,205 tips built by this project: '
+      + 'single-gene, full-genome and multi-gene supermatrix trees (MAFFT → trimAl → IQ-TREE, UFBoot 1000). '
+      + 'Different markers in the same family can give different topologies (e.g. Secoviridae Pro-Pol vs RdRp); '
+      + 'check the marker in the tree name and prefer the supermatrix when available. '
+      + 'Full report: <a href="molecular/own/RESULTS.md" target="_blank" rel="noopener">RESULTS.md</a>.',
+      '<b>自建树 Self-built</b> —— 本项目自己跑的科级树：<b>85 棵 / 33 科 / 6,205 个末端</b>。'
+      + '单基因、全长与多基因串联超矩阵（MAFFT → trimAl → IQ-TREE，UFBoot 1000）。'
+      + '同一科不同标记的树拓扑可能不同（如 Secoviridae 的 Pro-Pol 与 RdRp 结论相反），'
+      + '读图请先看树名里的标记；有超矩阵的科优先看超矩阵。'
+      + '原始报告：<a href="molecular/own/RESULTS.md" target="_blank" rel="noopener">RESULTS.md</a>。')
+    + '</div></div>';
+}
+
+function setSourceNotice(src) {
+  var box = document.getElementById('molNotice');
+  if (!box) return;
+  if (!NOTICE_ICTV) NOTICE_ICTV = box.innerHTML;
+  box.innerHTML = (src === 'own') ? ownNoticeHtml() : NOTICE_ICTV;
+  var about = document.getElementById('maboutNote');
+  if (about) {
+    about.textContent = (src === 'own')
+      ? T('Self-built trees: GenBank records → CDS/marker extraction → MAFFT → trimAl → IQ-TREE (UFBoot 1000). Branch lengths are substitutions per site; node labels are UFBoot support. Different markers in the same family can give different topologies — check the marker on the tree name; prefer the supermatrix when available.',
+          '本项目自建树：GenBank 记录 → CDS/标记基因 → MAFFT → trimAl → IQ-TREE（UFBoot 1000）。枝长=替换/位点，节点数字=UFBoot 支持度。同一科不同标记的树拓扑可能不同，读图先看树名里的标记；有超矩阵的科优先看超矩阵。')
+      : T('These are official molecular phylogenies (maximum-likelihood trees) released by ICTV Report chapters — branch lengths are substitutions per site, and node labels are support values. This is a different thing from the taxonomy tree: here every node is a real split inferred from sequences.',
+          '本页是 ICTV 报告章节官方发布的分子系统发育树（最大似然树）——枝长为每位点替换数，节点标注为支持度。它与分类学树不是一回事：这里的每个节点都是由序列推断出的真实分化事件。');
+  }
+}
+
+function loadOwn() {
+  if (DATA_OWN) return Promise.resolve(DATA_OWN);
+  if (!OWN_P) OWN_P = fetch('molecular_own_trees.json').then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  });
+  return OWN_P;
+}
+
+function applySource(src, initial) {
+  SRC = state.source = (src === 'own') ? 'own' : 'ictv';
+  DATA = (SRC === 'own') ? DATA_OWN : DATA_ICTV;
+  if (!DATA || !DATA.families || !DATA.families.length) return;
+  // 自建树没有 ICTV 的 genus_map 键 → 关掉按属着色，避免整棵树变灰
+  state.colorGenus = (SRC === 'own') ? false : !!GEN;
+  var wrap = $('colorGenusWrap');
+  if (wrap) wrap.style.display = (SRC === 'ictv' && GEN) ? '' : 'none';
+  var cb = $('colorGenus');
+  if (cb) cb.checked = state.colorGenus;
+  var ss = $('sourceSel');
+  if (ss) ss.value = SRC;
+  var all = $('allFams');
+  if (all) all.style.display = (SRC === 'own') ? 'none' : '';
+  var hint = $('datasetHint');
+  if (hint) hint.style.display = (SRC === 'own') ? 'none' : '';
+  setSourceNotice(SRC);
+  if (!initial) {
+    state.fam = ''; state.treeId = ''; state.q = '';
+    var se = $('search'); if (se) se.value = '';
+    var p = new URLSearchParams(location.search);
+    if (SRC === 'own') p.set('source', 'own'); else p.delete('source');
+    p.delete('family'); p.delete('tree'); p.delete('q');
+    history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p.toString() : '') + location.hash);
+  }
+  prepare(!initial ? false : true);
+  if (CHART) { CHART.clear(); render(); }
+  else if (PV.molWanted) startChart();
+}
+
+function switchSource(src) {
+  if (src === SRC) return;
+  if (src === 'own') {
+    loadOwn().then(function (d) {
+      DATA_OWN = d;
+      applySource('own', false);
+      setTimeout(fixPlaceholders, 50);
+    }).catch(function (e) {
+      $('loading').style.display = 'block';
+      $('loading').innerHTML = '<div class="emptyhint">Failed to load molecular_own_trees.json<br>' + esc(e) + '</div>';
+    });
+  } else {
+    applySource('ictv', false);
+  }
+}
+
+function prepare(useUrl) {
   var fams = DATA.families;
   var totalTrees = 0, totalLeaves = 0, binary = 0;
   fams.forEach(function (f) {
@@ -647,13 +757,18 @@ function prepare() {
   $('s-leaf').textContent = totalLeaves.toLocaleString();
   $('s-bin').textContent = binary + '/' + totalTrees;
 
-  var q = new URLSearchParams(location.search);
-  var wantFam = q.get('family');
-  var wantTree = q.get('tree');
-  state.mode = q.get('mode') === 'radial' ? 'radial' : 'phylo';
-  if (q.get('sup')) state.support = Math.max(0, Math.min(100, parseInt(q.get('sup'), 10) || 0));
-  if (q.get('bl') === '0') state.useBL = false;
-  state.q = (q.get('q') || '').toLowerCase();
+  var wantFam = null, wantTree = null;
+  if (useUrl !== false) {
+    var q = new URLSearchParams(location.search);
+    wantFam = q.get('family');
+    wantTree = q.get('tree');
+    state.mode = q.get('mode') === 'radial' ? 'radial' : 'phylo';
+    if (q.get('sup')) state.support = Math.max(0, Math.min(100, parseInt(q.get('sup'), 10) || 0));
+    if (q.get('bl') === '0') state.useBL = false;
+    state.q = (q.get('q') || '').toLowerCase();
+  } else {
+    state.q = '';
+  }
 
   fillFamilySelect();
   var f0 = null;
@@ -713,6 +828,7 @@ function startChart() {
 }
 
 function bindUI() {
+  $('sourceSel').addEventListener('change', function () { switchSource(this.value); });
   $('famSel').addEventListener('change', function () {
     state.fam = this.value;
     var f = currentFamily();
@@ -752,7 +868,7 @@ function bindUI() {
   });
   $('btnReset').addEventListener('click', function () {
     state.support = 0; state.useBL = true; state.showSup = true; state.showTip = true;
-    state.colorGenus = !!(GEN); state.q = '';
+    state.colorGenus = (SRC === 'own') ? false : !!(GEN); state.q = '';
     $('supRange').value = 0; $('supVal').textContent = 0; $('search').value = '';
     $('useBL').checked = true; $('showSup').checked = true; $('showTip').checked = true;
     $('colorGenus').checked = state.colorGenus;
@@ -786,7 +902,8 @@ document.addEventListener('click', function (e) {
   var id = (e.target && e.target.id) || '';
   if (id === 'pvdb-lang-btn' || id === 'pvdb-i18n-btn') setTimeout(function () {
     fixPlaceholders();
-    renderGenusLegend(LAST.t, LAST.root);   // 图例是动态生成的，i18n.js 管不到
+    setSourceNotice(SRC);                    // 数据源说明是动态生成的，i18n.js 管不到
+    renderGenusLegend(LAST.t, LAST.root);    // 图例同理
   }, 0);
 }, true);
 
@@ -809,7 +926,8 @@ Promise.all([
     .catch(function () { return null; })
 ])
   .then(function (res) {
-    DATA = res[0];
+    DATA_ICTV = res[0];
+    DATA = DATA_ICTV;
     GEN = res[1];
     if (!GEN) {
       state.colorGenus = false;
@@ -821,9 +939,21 @@ Promise.all([
       return;
     }
     bindUI();
-    prepare();
-    if (PV.molWanted) startChart();
-    setTimeout(fixPlaceholders, 60);
+    var wantOwn = new URLSearchParams(location.search).get('source') === 'own';
+    if (wantOwn) {
+      loadOwn().then(function (d) {
+        DATA_OWN = d;
+        applySource('own', true);
+        setTimeout(fixPlaceholders, 60);
+      }).catch(function () {
+        // 自建 JSON 取不到时退回 ICTV，页面不能空着
+        applySource('ictv', true);
+        setTimeout(fixPlaceholders, 60);
+      });
+    } else {
+      applySource('ictv', true);
+      setTimeout(fixPlaceholders, 60);
+    }
   })
   .catch(function (e) {
     $('loading').innerHTML = '<div class="emptyhint">Failed to load molecular_trees.json<br>' + esc(e) + '</div>';

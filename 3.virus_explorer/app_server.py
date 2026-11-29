@@ -450,7 +450,7 @@ app.index_string = '''<!DOCTYPE html>
 .preset-q:hover{background:#667eea;color:#fff;border-color:#667eea}
 </style>
 </head>
-<body><script src="/lib/site-nav.js?v=2"></script>{%app_entry%}<footer>{%config%}{%scripts%}{%renderer%}</footer>
+<body><script src="/lib/site-nav.js?v=7"></script>{%app_entry%}<footer>{%config%}{%scripts%}{%renderer%}</footer>
 <button id="ai-chat-btn" onclick="toggleChat()" title="AI助手">?</button>
 <div id="ai-chat-panel">
 <div class="chat-header"><span>Explorer AI助手</span><div><button onclick="toggleSettings()" style="background:none;border:none;color:#fff;font-size:14px;cursor:pointer;margin-right:8px" title="设置">⚙</button><button onclick="toggleChat()">×</button></div></div>

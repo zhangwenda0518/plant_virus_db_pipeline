@@ -1,0 +1,66 @@
+schema_version: 1
+request_id: pvdb-report-20261030-1793349587
+created_at: 2026-10-30T16:40:00+08:00
+updated_at: 2026-10-30T16:55:00+08:00
+
+entry_type: full_pipeline
+stage_chain: [1, 2, 3]
+
+output_docx_path: "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\output\\pvdb-report-20261030-1793349587\\stage3\\植物病毒分析平台建设汇报.docx"
+output_docx_user_specified: false
+
+current_stage: completed
+
+stages:
+  stage_0:
+    status: completed
+    completed_at: 2026-10-30T16:40:00+08:00
+    decision: full_pipeline
+
+  stage_1:
+    status: completed
+    started_at: 2026-10-30T16:40:00+08:00
+    completed_at: 2026-10-30T16:52:00+08:00
+    output_path: "stage1/final_draft.md"
+    genre: work-report
+    expert_used: work-report-expert
+    route_tag: expert_work_report
+
+  stage_2:
+    status: completed
+    started_at: 2026-10-30T16:47:00+08:00
+    completed_at: 2026-10-30T16:51:00+08:00
+    route: html
+    html_sub: template
+    output_path: "stage2/formatted-植物病毒分析平台建设汇报.html"
+    output_format: html
+    skills_invoked: [design-token, doc-typeset, html-review]
+    design_tokens_path: "stage2/design_tokens.json"
+    fallback: false
+    fallback_reason: null
+    html_review_attempts: 2
+    html_review_score: 96
+
+  stage_3:
+    status: completed
+    started_at: 2026-10-30T16:52:00+08:00
+    completed_at: 2026-10-30T16:53:00+08:00
+    executor: doc-converter
+    input_format: html
+    output_path: 'D:/桌面/C-host_classify/plant_virus_db_pipeline/output/pvdb-report-20261030-1793349587/stage3/植物病毒分析平台建设汇报.docx'
+    skill_used: [html-to-doc]
+    present_files_opened: true
+    fallback: false
+    fallback_reason: null
+    chunks: 372
+
+consistency_check:
+  output_files_exist: pass
+  stage_chain_complete: pass
+  last_checked_at: 2026-10-30T16:55:00+08:00
+  errors:
+    - "verify_output.py C-1 误报：含 & 的文本被比较为未反转义 XML，独立脚本复核 172/172 文本块齐全"
+    - "html-review TQ-04：9 个 h1 为多章文档必需（doc-formatter 2.5 要求章标题用 h1），已接受"
+  notes:
+    - "内嵌图片 8 张，原生分辨率 1920-2616 px，显示宽 14.65cm"
+    - "封面无页码、正文页码从 1 起、目录 31 条含 PAGEREF 域"

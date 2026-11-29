@@ -1,3 +1,1585 @@
+## [2026-11-29] — Explorer Quick view 回归序列信息 + 基因组图接 gbdraw 离线 SVG
+
+**需求**
+- Quick view 自 10-03 生产同步混入 overview/TOC/coverage/symptoms/quarantine/outbreak/
+  submitters 等疾病/检疫卡片后，序列信息被埋掉；本次回归 ref 序列信息展示。
+- 基因组图由 plotly 现画换成 41.genome_maps 的 gbdraw 离线 SVG（11-27 整理的规则：
+  拓扑按 LOCUS 圈/线不混、节段各一张、多节段 panel 合图）。
+
+**改动**
+- `3.virus_explorer/app.py` `_build_profile_uncached`：摘除 overview/TOC/description/
+  Data Coverage/symptom/disease layers/evidence/quarantine/outbreak/submission sources/
+  litmin 共 11 类非序列卡片；资源链接 15→4（+引物）；tab 说明改为
+  Reference-sequence quick view。
+- 基因组图 gbdraw 优先：新增 `_genome_maps_lookup()`（首次调用懒加载
+  docs/data/genome_maps/index.json：4,726 物种 slug 键 + 9,530 归一化名键，O(1)），
+  canon（Species_ICTV）优先、NCBI 名兜底；命中渲染 /data/genome_maps/svg/ 下
+  genome.svg / panel.svg（html.Img + 每节段 accession·长度·CDS·拓扑 chip + 徽章 +
+  open SVG 链接）；未命中回落原 plotly 现画。
+- 覆盖率（Plant_Virus_Ref.Info.tsv 全量核对）：Species_ICTV 命中 88.1%、
+  canon+NCBI 组合 88.9%（有 .gb 注释的 4,726 物种内 98.4%）；未命中走 plotly 回落。
+- 验证：py_compile 通过；本机真实 import app（全量数据加载）+
+  build_profile 实测 PSTVd（环形 genome.svg）与 CMV（3 节段 panel.svg）渲染产物。
+
+## [2026-11-29] — 全站检索支持启发式补全 /api/v1/suggest
+
+**需求**
+- 全站检索（REST、MCP、前端）此前只有“搜完才纠错”，缺边打字边联想。
+  底层零件（virus_names.py 别名/模糊索引 + global_search_index.json 候选池）
+  已齐备，补一个 suggest 端点即可支持启发式补全。
+
+**改动**
+- API 网关新增 `GET /api/v1/suggest?q=&type=&limit=`（19.api_gateway/app.py）：
+  候选池与 /api/v1/search 同源（global_search_index.json，36,549 条），
+  六层启发式打分：精确 100 > 别名 88 > 前缀 85 > 词首 75 > 子串 60 >
+  上下文（sublabel，寄主/科等）50 > 模糊纠错 30（virus_names.close_terms，
+  含数字的访问号查询不纠错）；热度（各模块计数之和封顶 50）与类型顺序做
+  次级排序，混合补全菜单时每类型配额 max(2, limit//3) 防刷屏。
+  首次调用建池约 140ms，之后单次 24-40ms。
+- MCP server 新增 `suggest` REST 同源端点（19.api_gateway/mcp_server.py），
+  供智能体边解析名称边补全。
+- registry.py CUSTOM_ROUTES 登记（目录 /api/v1 与 openapi.json 自动收录），
+  openapi.py 补 suggest 的 q/type/limit 参数文档；顺带把 search 描述里过期的
+  "31,568 records" 更新为 36,549。
+- 验证（Flask test client，本机）：
+  "tomato spot" → Tomato spotted wilt virus（前缀层，病毒置顶，structure
+  记录按类型配额限 2 条）；"CTV" → Citrus tristeza virus（缩写别名层）；
+  "tomato spoted wilt" → Tomato spotted wilt virus（模糊纠错 via=fuzzy）；
+  "poty" → Potyvirus spp. + Potyviridae；"NC_001" → 结构/蛋白 ID 命中且
+  不误触发模糊纠错；"misshapen fruit" → 诚实返回空。
+- 前端 Explorer 主搜索框接线（3.virus_explorer/app.py）：
+  - `global-q` 输入框 `debounce=True` → `debounce=350`：打字停顿 350ms 后
+    联想回调 `_suggest_local` 实时给出候选词（本地池 10,774 实体 + 12,854
+    别名，来自库内 Organism/Host/Country/Family + virus_names 别名表），
+    候选词为可点击 Badge（`?q=<词>&view=results` 深链，点击即检索）。
+  - 提交语义与改造前一致：新增 `global-q-committed` Store 作为"已提交检索词"
+    的单一触发源 —— Enter/失焦（n_submit/n_blur）经提交桥回调写入；深链
+    `?q=` 与 Reset 由 parse_url_params/reset_filters 同步写入。重算 pipeline、
+    chips、URL 同步、'Updating…' 四个重回调全部改听 Store，打字过程不再
+    触发重算；4 处 `State("global-q","value")`（导出/趋势等）同步改为读
+    Store，保持"提交后才可见"的旧口径。
+  - 验证（本机起服务 8899 端口实测）：启动干净（Suggest pool ready:
+    10,774 entities + 12,854 aliases）；联想回调 POST "tomato spo" →
+    "Orthotospovirus tomatomaculae (aka tomato spotted wilt virus)"、"toma"
+    → 8 条 Tomato * 病毒、"CTV" → Closterovirus tristezae；深链
+    `?q=tomato%20spot&view=results` POST parse_url_params → Store 写入
+    "tomato spot" 且 virus-filter 清空；pipeline POST 同一 q → 2,560 条
+    序列 / 1 个物种（正名 Orthotospovirus tomatomaculae），搜索语义不变。
+  - 失焦仍会提交检索（n_blur），与旧 debounce=True 行为一致。
+
+**口径**
+- suggest 只做实体名补全（label/别名/sublabel），不等价于全文检索；
+  无命中时诚实返回空列表，不叠加全文兜底。
+- suggest 不改变 /api/v1/search 行为；两者共用候选池与 virus_names 索引。
+
+## [2026-11-28] — /genes/chem/ 重构为三类化合物；通用层并入 avMpNp 与 AVPCD
+
+**需求**
+- 用户要求不要单独出现 PVDCDB 标签（显得直接照搬他人结果），改为按
+  **抗植物病毒化合物 / 通用抗病毒化合物 / 免疫诱导剂** 三类组织；
+  并把 avMpNp（UFMG）与 AVPCD 的化合物补充到通用抗病毒层，检查重复。
+
+**改动**
+- 新增 `29.chemistry/build_general_antivirals.py`
+  - avMpNp：官网上架 CSV `/downloads/avmpnp-db.csv`，217 条记录；
+    按 RDKit 重算 InChIKey 去重为 **209** 个分子（全部有 SMILES）。
+  - AVPCD：抓取 5 个疾病类别 + Others，共 **323** 条植物记录；
+    官网详情页点击化合物会实时调用 PubChem PUG-REST 显示 2D/3D 结构与
+    SMILES/InChI（AVPCD 自身不存 SDF/SMILES，只存 PubChem CID；锚点
+    `data-cname`/`data-cid`，检索链接也带 CID）。
+    清洗掉类别词/碎片名后得到 463 个候选名；植物详情页的化合物锚点
+    （`data-cname`/`data-cid`）给出 **450** 个名称的 CID，按 CID 取 PubChem
+    结构后得到 **418** 个唯一分子；仅 5 个碎片名无法核验，写入
+    `avpcd_unresolved.tsv`。
+  - 合并去重：InChIKey → PubChem CID → 标准化名称（仅无 InChIKey 时才回退名称）。
+    与既有 PVDCDB 通用背景重复：avMpNp 53 条、AVPCD 115 条；
+    新增 avMpNp 156 + AVPCD 303 = **459** 条。
+  - 输出 `docs/data/general_antivirals.json`（**25,054** 条）、
+    `general_antivirals_meta.json`、`general_antiviral_detail/NN.json`（32 分片）；
+    重复审计 `29.chemistry/data/general_antiviral_overlap.tsv`。
+- `docs/genes/chem/index.html` 导航从 4 个减为 **3 个主分类**：
+  - 抗植物病毒化合物（原“化合物总表”；“抗病毒物质”改为其内部
+    “化合物 / 证据对”子视图）；
+  - 通用抗病毒化合物（原 PVDCDB tab，改为三源合并层；按来源筛选：
+    通用背景 24,595 / avMpNp 209 / AVPCD 418；详情抽屉显示 avMpNp 的
+    植物·病毒·靶标·结合能、AVPCD 的植物·科·疾病类别等来源记录）；
+  - 免疫诱导剂（不变）。
+  旧链接 `#pvdcdb`、`#antivirals` 分别兼容到通用层与证据对视图。
+- API 新增 `/api/v1/chem/general-antiviral-stats`、
+  `/api/v1/chem/general-antivirals`、`/api/v1/chem/general-antivirals/{id}`；
+  旧 `pvdcdb-*` 路由保留兼容并在 registry 标注 legacy。
+
+**口径**
+- 通用层不是植物病毒专属证据；PVDCDB 的 70,134 条活性行仍只镜像计数，
+  逐条数值/文献以原库为准。
+- avMpNp / AVPCD 提供的植物、病毒、疾病、体外活性写入详情 `refs`，
+  是来源记录，不等同于本库复核结论；数据版权归各来源库。
+- 页面不再以 PVDCDB 命名任何标签页；PVDCDB 仅作为来源之一在数据说明与
+  重复条目详情中标注。
+
+## [2026-11-27] — 基因组圈图/线图：gbdraw 批量 SVG（4,726 物种 / 6,293 节段）
+
+**需求**
+- 用 gbdraw 给每个有 GenBank 注释的病毒画圈图/线图，拓扑不能混，节段病毒逐节段，
+  导出可交换 SVG，供其他模块的基因组可视化引用。
+
+**旧做法**
+- `3.virus_explorer/app_server.py:590` 的 `_run_gbdraw_svg()` 在打开页面时临时调用，
+  命令写死 `gbdraw circular`：线性病毒被硬画成圈，节段病毒只取一条记录，每次访问重跑。
+  `3.virus_explorer/archive/patches/` 下的 `integrate_gbdraw.py`、`gbdraw_svg_embed.py`、
+  `fix_gbdraw_*.py` 是同一思路的 5 次补丁。
+
+**改动**
+- 新增 `41.genome_maps/build_genome_maps.py`
+  - 输入 `genome_annotations/` 4,726 物种目录 / 8,465 个 `.gb`；
+  - 每个代表记录按自己的 `LOCUS ... circular|linear` 选择 `gbdraw circular` 或
+    `gbdraw linear`，不是全部画圈；
+  - 节段按 `Segment_std` 分组，RefSeq 优先；同节段多分离物按
+    Category 完整度 > 有 CDS > 拓扑匹配 > RefSeq > CDS 数 > 长度 选代表；
+  - 同一多节段病毒的完整节段 LOCUS 冲突时（begomovirus DNA-A/B 常见），
+    按物种多数拓扑统一并标 `topology_override`；
+  - 输出 SVG 内嵌 `<title>` / `<desc>`（物种、节段、拓扑、长度、CDS 数、accession），
+    单独拖进 Illustrator / Inkscape 可编辑；
+  - 多节段额外生成 `panel.svg`（线图原生堆叠；环形面板自动给每个圈注入节段名）。
+- 新增 `41.genome_maps/lookup.py`（按物种名 / slug / accession 查图）、
+  `validate_genome_maps.py`（路径、模式、catalog、孤儿文件自检）、
+  `qualifier_priority.tsv`、`README.md`。
+- `config.py` 增加 `GENOME_MAPS_DIR` / `GENOME_MAPS_INDEX`；`.gitignore` 忽略
+  `docs/data/genome_maps/`；`tests/test_genome_maps.py` 24 个回归用例；
+  `40.virus_profiles/README.md` 指向本模块。
+
+**口径与结果**
+- 输出 6,293 张单图（circular 1,510 / linear 4,783）+ 914 个多节段 panel；
+  1,298 个节段病毒物种（383 个当前只拿到 1 个节段）；243 个无 CDS 物种只画骨架。
+- 127 个物种存在记录级拓扑冲突（大量是 partial 片段），选中代表与 Ref.Info
+  元数据 0 处冲突；10 张图按物种多数拓扑覆盖绘制，catalog 的
+  `topology_override` / `metadata_topology` / `topology_match` 可逐条审计。
+- 校验：7,207 个 SVG，0 missing / 0 error / 0 orphan。
+- 线上 `http://39.106.101.94/data/genome_maps/index.json`；
+  本地 `docs/data/genome_maps/`（生成物，git 忽略，脚本可重建）。
+
+## [2026-11-27] — /genes/chem/ 补入 PVDCDB 全量分子层 24,982 条
+
+**问题**
+- 用户对照 PVDCDB 门户 `#/small-molecules?type=molecule`（24,982 条）发现本站
+  `/genes/chem/` 只有几百条。核查：旧 `import_pvdcdb.py` 只导入了
+  `integrated_plant_antiviral_compound_full`（1,251 条植物抗病毒化合物），
+  24,595 条通用抗病毒背景分子只被当作“名称→结构”查表源，未落库；再加上
+  化合物总表默认“仅有结构 + 仅化合物条目”，页面可见数只有数百。
+
+**改动**
+- 新增 `29.chemistry/import_pvdcdb_molecules.py`
+  - 拉取 `integrated_molecule_antiviral_compound_full` 24,982 条
+    （scope：plant_virus_direct 387 / general_antiviral_background 24,595）；
+  - 结构来自 `integrated_general_antiviral_compound_full`（24,595 条列表自带
+    SMILES + RDKit 描述符）与既有植物层缓存（387 条全部命中）；
+  - 实测：24,920 条有 SMILES，62 条 PVDCDB 原站即为空。
+- 输出：
+  - `docs/data/pvdcdb_molecules.json`（2.9 MB 索引，fields 数组 + 行数组）；
+  - `docs/data/pvdcdb_molecules_meta.json`（统计/字段/代码表，首屏小文件）；
+  - `docs/data/pvdcdb_mol_detail/00–31.json`（32 分片，SMILES/InChIKey/CAS/
+    AlogP/TPSA/HBD/HBA/RotB/QED/NP-likeness/Ro5/靶标/宿主）。
+- `docs/genes/chem/index.html` 新增第 4 个标签页 **PVDCDB 分子库**
+  （按需加载 2.9 MB 索引）：全库/植物直接/通用背景筛选、类型筛选、活性与结构
+  开关、名称/分子式/ID/CID/ChEMBL 检索、6 种排序、分页、详情抽屉
+  （结构图、InChIKey、描述符、计数、PVDCDB 原站深链、本库同名条目回链）。
+  化合物总表说明里增加指向该标签页的口径提示。
+- `19.api_gateway` 新增
+  `/api/v1/chem/pvdcdb-stats`、`/api/v1/chem/pvdcdb-molecules`、
+  `/api/v1/chem/pvdcdb-molecules/{id}`（registry + app.py），并写入 OpenAPI 描述。
+
+**口径**
+- 24,595 条 general_antiviral_background **不是植物病毒证据**，独立标签展示，
+  不并入 PVDB-C 化合物总表 KPI；只有 387 条 plant_virus_direct 表示 PVDCDB
+  内有植物病毒活性关联。
+- 71,491 条活性行（21,949 active）仅镜像计数，逐条活性/文献仍以 PVDCDB 原站为准。
+- 结构与数据版权归 PVDCDB（CCNU）。
+
+## [2026-11-27] — /viruspage/ 接入 Genome / CDS / Structures / 全量序列 / Trends / Variation
+
+**需求**
+- 用户要求把 Explorer 里按病毒展示的 Genome、蛋白与蛋白结构、Data、Variation、
+  Trends 做成 viruspage 的完整数据展示，不要求用户去 Explorer 交互；左侧边栏只做
+  **当前顶部组的内容区导航**，不是把 14 个区全列出来。
+
+**改动**
+- 顶部导航从 8 组扩到 **10 组**：新增 `Genome & Proteins`（Genome / CDS & Proteins /
+  Structures）和 `Sequences & Variation`（Sequences / Trends / Variation）。
+- 左侧边栏改为**上下文子导航**：只显示当前组下的 2–3 个内容区；滚动进入其他组时自动切换。
+  顶部组仍可点击跳到该组第一个内容区。
+- 新增 `40.virus_profiles/build_omics.py`
+  - 解析服务器 `genome_annotations/` 4,726 个物种目录 / 41,367 个 GFF/GB；
+  - 读 `structures_index.json` 4,252 物种 / 53,240 个模型；
+  - 读 `Plant_Virus_Full.Info.tsv` 213,112 条记录；
+  - 输出 `docs/data/virus_omics/<slug>.genome.json`（注释、全部 CDS、全部结构、下载链接）
+    和 `<slug>.sequences.json`（全部 accession + 年份/国家/宿主/片段/完整性汇总）。
+  - 实测：18.9 秒，4,966 个 genome bundle、4,966 个 sequence bundle，108 MB。
+- 新增 `40.virus_profiles/build_variation.py`
+  - 每个病毒取最多 20–30 条同片段 complete 序列，以第一条为参考做全局比对；
+  - 输出全部 variable sites（位置、ref、A/T/G/C 频率、变异率）+ hotspots；
+  - 少于 2 条 complete 序列跳过；结果只读静态 JSON，页面不做交互计算。
+  - 首批 `--limit 500 --max-seqs 20` 后台运行。
+- `docs/viruspage/index.html`
+  - 新增 6 个内容区：Genome（SVG map + accession/下载表）、CDS & Proteins（全部 CDS 表）、
+    Protein Structures（全部模型 + 3D viewer 深链）、Sequence Records（全部记录，前端分页/
+    过滤）、Year & Country Trends（年份/国家/宿主/片段/完整性）、Variation（全部变异位点表）。
+  - 页面按 slug 懒加载 `/data/virus_omics/`、`/data/virus_variation/`，主 bundle 不变大。
+  - Sequences/Variation 使用分页表；`pagedFilter`/`pagedPage` 暴露给内联事件。
+  - 修复 `omics-loading` 的 flex 残留导致 genome 表横向错位；修复 `#hash` 非法选择器导致整页空白。
+- `.gitignore` 增加 `docs/data/virus_omics/`、`docs/data/virus_variation/`。
+
+**口径**
+- Genome/CDS 来自本地注释文件，不重算 ORF；Structures 来自本地模型索引；Sequences 是全部
+  GenBank 记录，不是抽样。Variation 只在有 ≥2 条同片段 complete 序列时才有结果。
+- 页面不嵌入 Explorer iframe，也不要求用户做筛选/交互。
+
+## [2026-11-26] — AI Summary 改为预生成静态缓存 + 批量填充
+
+**需求**
+- 用户要求 AI Summary 生成一版后直接复用，不要每次打开都调用/刷新；同时优化生成链路。
+
+**改动**
+- `3.virus_explorer/app.py`
+  - 新增磁盘缓存目录 `docs/data/virus_ai_summaries/<slug>.<lang>.json`；
+    原子写（tmp + `os.replace`），带 `schema` / `prompt_ver` / `data_version` / `generated`。
+  - `/explorer/api/virus-summary` 新流程：先读磁盘缓存 → 命中直接返回（`cached=true, source=disk`）；
+    未命中才生成并写缓存。需同时传 `slug`（防止任意路径写入，并校验 `virus_pages/<slug>.json` 存在）。
+  - 公网生成限流 4 次/分钟；`127.0.0.1` 本地批量请求豁免。
+  - 内存缓存与磁盘缓存共用同一套 prompt/事实注入；`refresh=1` 才覆盖。
+- `docs/viruspage/index.html`
+  - 页面加载先 fetch `/data/virus_ai_summaries/<slug>.<lang>.json`：有缓存直接渲染，
+    状态显示 `Cached · 预生成版本`；没有缓存才显示 Generate。
+  - 只有 `#ai` 深链且无缓存时才自动生成一次；语言切换读对应语言缓存；Regenerate 才覆盖。
+  - 生成/缓存失败只影响 AI 区块，不影响其他分区。
+- 新增 `40.virus_profiles/build_ai_summaries.py`
+  - 按“分区覆盖数 + 记录总数”排序，默认 Top 200，支持 `--all` / `--only` / `--lang` /
+    `--workers` / `--refresh` / `--dry-run`；已有缓存自动跳过，可断点续跑。
+  - 直连 `127.0.0.1:8050`，不占公网限流；进度写 `docs/data/virus_ai_summaries/meta.json`。
+- `docs/data/virus_ai_summaries/` 加入 `.gitignore`（与 `virus_pages/` 同为可再生产物）。
+
+**验证**
+- API：CTV 首次生成 15.5 s / 6 sources；再次请求命中磁盘缓存，0.22 s 返回。
+- 页面：`/viruspage/?v=closterovirus-tristezae#ai` 有缓存时直接显示；
+  无缓存时自动生成一次并写入静态文件。
+- 首批 Top 100（中文）已全部落盘：`ok=100, failed=0`；关键病毒 CTV / TYLCV /
+  CMV / PVY / TMV / PSTVd / Eggplant mottled dwarf virus 均有预生成版本。
+- 余下实体首次访问时生成并落盘；全量可用 `--all` 后台跑。
+
+## [2026-11-26] — AI Summary 迁入 /viruspage/；Explorer 收敛为 Quick view + 分析工作台
+
+**定位**
+- Explorer = 发现 / 筛选 / 比较 / 分析；Virus Profile = 单病毒完整档案 / 引用。
+- Explorer 不再保留第二个「Virus Profile」长页面；只保留与筛选上下文相关的 Quick view。
+
+**改动**
+- `3.virus_explorer/app.py`
+  - 新增 `GET /explorer/api/virus-summary?name=&lang=&refresh=`：复用 `_ai_summary_query`
+    （DB facts 注入 + 知识库 RAG + 24 h 缓存），返回 JSON（answer / sources / route / evidence）；
+    按 IP 4 次/分钟限流，`Cache-Control: no-store`。静态 viruspage 只负责渲染，不持有 LLM key。
+  - 主标签 `AI Summary` 移除；`?ai=<species>` / `?tab=ai` 由 clientside callback 重定向到
+    `/viruspage/?q=<species>#ai`。
+  - `Profile` 标签改名 `Quick view`；标题旁新增 `Open full profile · 病毒全档 ↗`，
+    根据 `profile-select` 当前物种自动拼 `/viruspage/?q=<species>`。
+  - 症状卡片的 `AI summary (knowledge base) →` 改指 `/viruspage/?q=<species>#ai`。
+  - AI 面板组件保留但不再有入口（`keepMounted` 隐藏），后续可单独清理；相关回调仍可用。
+- `docs/viruspage/index.html`
+  - 新增 `AI Summary · 智能综述` 分区（Basic 之后）：中文/English、Regenerate、Generate、
+    Copy、Download .md、Continue in Knowledge RAG。
+  - 新增轻量 Markdown 渲染器（标题/表格/列表/引用/粗斜体/链接/`[n]` 引文锚点），
+    渲染 answer + sources；失败时显示 503/错误原因与知识库入口。
+  - `?ai=` 深链落到 `#ai` 后只需点一次 Generate；服务端 24 h 缓存使重复打开很快。
+- RAG 后端
+  - 线上发现 `/knowledge/` 的 15002 反向隧道为半开状态（请求 120 s 无响应），本地
+    `knowledge-rag.service` 处于停用；在 39 上启动本地 `knowledge-rag:5002`（约 640 MB），
+    nginx `/knowledge/` 由 15002 切回 5002。
+  - 实测：`/knowledge/query` 13 s 正常返回；`/explorer/api/virus-summary?name=Citrus tristeza virus`
+    15.5 s 返回 12 KB、6 条来源的综述。
+- 部署：`3.virus_explorer/app.py` 同时同步到线上实际运行目录
+  `/opt/plant_virus_db/plant_virus_db_pipeline/virus_explorer/app.py`（systemd WorkingDirectory，
+  与 `3.virus_explorer/` 是两份文件），重启 `virus-explorer` 后生效。
+
+**口径**
+- AI Summary 是知识库辅助综述，不是平台事实层；引文需回源核对。
+- 生成逻辑与缓存留在 Explorer 进程；viruspage 静态页只调用 JSON API，RAG 不可用时显示离线错误。
+
+## [2026-11-26] — /viruspage/ 病毒全档：一个病毒一页，聚合全部分层
+
+**需求**
+- 用户反馈 Diseases / Symptom photos / Quarantine & outbreak / Control & detection
+  各自像一个数据库，病毒名点进去只在 Explorer 的档案 Tab 里看到局部，缺少以病毒为核心的
+  详细汇总；要求按「病毒 → 病害 → 宿主 → 部位/症状 → 图片 → 各国规定 → 检疫事件 →
+  防控 → 检测 → DPV/EPPO」做每病毒一页，并吸收各模块表格的可用列。
+
+**改动**
+- 新增 `40.virus_profiles/build_profiles.py`：以 `virus_directory.json` 的 4,966 个物种为
+  实体骨架，合并 `virus_aliases.json` / `name_mapping.tsv` / `virus_entity_lookup.json`
+  做别名归并；逐层聚合病害、宿主、媒介/传播、部位/症状、图片、法规登记 + 各国法规文件
+  提及、检疫事件、防控策略/措施、PCR/qPCR/LAMP/血清学/测序、DPV、EPPO、文献计数。
+  输出 `docs/data/virus_pages/{index,aliases,meta}.json` + 每病毒 `<slug>.json`
+  （约 59 MB JSON，4,966 个 bundle；构建约 15 秒，全部本地文件，不联网）。
+- 新增 `docs/viruspage/index.html`：检索落地页 + 左侧目录 + 14 个分区；KPI 计数、
+  大表过滤、图片按来源筛选、DPV/EPPO 分节折叠、证据等级/来源链接、缺失分区清单；
+  支持 `?q=`（学名/通用名/缩写/中文名）与 `?v=<slug>`，别名按需加载。
+- 新增 `docs/virus/index.html`：`/virus/<name>` 兼容入口，读路径后跳到
+  `/viruspage/?q=<name>`；`/virus/files/...` 仍由 Explorer 提供下载。
+- `3.virus_explorer/app.py`：`/virus/<path:sub>` 由 Explorer 档案 Tab 改为 302 到
+  `/viruspage/?q=<name>`。
+- `deploy/nginx_full.conf`、`deploy/_new_conf_staging.conf`：新增 `/viruspage/`
+  静态路由；`/virus/` 改为静态 fallback 到 `docs/virus/index.html`，`/virus/files/`
+  继续 proxy 8050（不再 301 到 Explorer）。
+- 首页 `docs/index.html` 顶部加「病毒全档 · Virus Profile」核心入口 banner；
+  `docs/control/index.html` 的同层导航加「病毒全档 Profile」。
+- 所有页面里的病毒名深链统一改为 `/viruspage/?q=...`：`alerts`、`compare`、`country`、
+  `coverage`、`evidence`、`relations/explorer`、`relations/hosts`；关系库静态实体页
+  生成器 `build_entity_pages.py` 同步改模板。
+- 新增 `40.virus_profiles/README.md`：数据源/列口径/截断上限/构建命令/nginx 与 Flask
+  部署/验证清单/已知口径。
+
+**口径**
+- KPI 与分区 badge 用截断前真实条数；bundle 只保留每个长表的前 N 行（hosts 90、
+  vectors 60、symptoms 120、photos 36、regulations 300、outbreaks 60 等）。
+- 检疫事件区分 `explicit`（记录明确命名该病毒）与 `text mention`（标题/摘要文本命中）；
+  后者不当作官方疫情结论。
+- 各国法规文件提及是名称命中证据，不是 validated legal status；每行保留 source 链接。
+- 检测引物/LAMP 是 in-silico design 或 curated 条目，除非行内标注 EPPO 诊断规程。
+
+## [2026-11-26] — /metabuli/ 全宽布局 + gz/zst 压缩输入
+
+**需求**
+- 用户反馈 `http://39.106.101.94/metabuli/` 页面内容被 1100px 容器限死、两侧大片空白，
+  要求铺满全页；同时上传只收纯文本 FASTA，希望直接支持 `.gz` / `.zst` 等压缩文件。
+
+**改动**
+- `9.metabuli/metabuli_page.html`
+  - `.main` 去掉 `max-width:1100px` 居中容器，改为 `width:100%;max-width:none;padding:16px 24px`；
+    输入框高度改为 `clamp(280px,46vh,760px)`，宽屏下页面与序列框一起铺满。
+  - 文件选择 `accept` 增加 `.gz/.gzip/.bgz/.bgzf/.zst/.zstd/.bz2/.xz`，下方注明服务端自动解压；
+    选中文件时状态行显示文件名、大小与“compressed”提示。
+- `9.metabuli/metabuli_api.py`
+  - 新增上传解压层：gzip/bgzip、bzip2、xz 走标准库流式读，zstd 依次尝试
+    `python-zstandard` → Python 3.14 `compression.zstd` → `zstd` CLI；按 magic bytes
+    识别（后缀写错也能读），解压后仍强制 100 MB 上限（防压缩炸弹），损坏文件返回
+    400 可读错误。
+  - 六个提交入口统一走 `_read_upload()`：classify / cdd / blastn / blastx /
+    local_blast / primer_design；`local_blast` 的 FASTA 后缀判断支持压缩扩展名。
+  - 新增 413 JSON 错误处理器，框架层 100 MB 拦截不再返回 HTML。
+- 线上已部署并重启 `metabuli-api`，实测（TMV 全长 6,537 bp）：
+  gz → local_blast 23 hits、zst → blastn 23 hits、zst → blastx 20 hits、
+  gz → CDD 6 domains、gz → primer done；`.bz2` → local_blast、`.xz` → CDD 均正常完成；
+  损坏的 `.gz`/`.bz2`/`.xz` 正确返回 400。
+
+## [2026-11-26] — /sra/（SRA STAT）接入 LOGAN 序列下载
+
+**需求**
+- SRA STAT 的 Run 明细与详情页只有 ENA / NCBI 外链；MMPV 的 `logan_download.py`
+  已能直连 logan-pub S3 取预组装产物，本站 Run 也应一键下载到本机。
+
+**改动**
+- `13.sra_surveillance/sra_app.py` 新增 `/sra/logan/<acc>`：HEAD 探测
+  `{acc}.contigs.fa.zst`，缺失自动回退 `{acc}.fa.zst`，302 到 logan-pub S3；
+  文件由浏览器直接下载（服务端不代理流量；探测超时则乐观直连首选类型）。
+  `?kind=contigs|reads` 可指定产物；无产物返回带 ENA/NCBI 兜底的 404 页。
+- Run 详情页「外部资源」改为「外部资源与 LOGAN 下载」：contigs / reads 两个按钮 +
+  zstd 解压提示；明细表 Run 号旁新增 ⬇ 图标（`run_cell` + 两处明细表 JS 渲染器）。
+- Run 详情页补「样本与 NCBI 元数据」与「NCBI 内容」两块：
+  - 元数据 = 本地落库字段（样本类型 / 宿主科属目 / 国家 / 年份 / 序列类型）
+    + NCBI SRA RunInfo（物种/TaxID、Experiment、Study、BioProject、BioSample、
+    文库策略、平台/机型、提交中心、spots/bases/平均读长/数据量、发布日期、原始 `.sra` 直链）；
+    RunInfo 落盘缓存 30 天（`_cache/ncbi_runinfo/`），NCBI 不通时退回旧缓存/仅本地字段。
+  - NCBI Traces Run Browser：`analysis` / `reads` 与 SRA Run 页均为新窗口直跳；
+    本站不内嵌、不镜像 NCBI 页面。
+- `/sra/methods` 补 LOGAN 口径、RunInfo 说明与接口明细；模块 README 同步。
+- 线上 ECS 已部署并重启 `sra-surveillance`：`/sra/logan/SRR1378621` 实测
+  302 → `logan-pub.s3.amazonaws.com/.../SRR1378621.contigs.fa.zst`，
+  回源文件头为 zstd（`28 b5 2f fd`）；`/sra/run/SRR9046728` 已渲染 RunInfo
+  （RNA-Seq / Illumina HiSeq 4000 / JILIN AGRICULTURAL UNIVERSITY / 3.0 GB）、
+  BioProject/BioSample 链接与 NCBI Run Browser 入口，RunInfo 缓存已落盘。
+
+## [2026-11-26] — /control/ 重做为策略优先：12 类防治卡片 + 检测直连引物库
+
+**需求**
+- 旧页是 7,649 行证据表格，用户要先懂 `method_category` 才能查；视觉与 PVDCDB 的
+  12 策略卡片差距明显。要求：检测链到自家引物库，防治参考 PVDCDB。
+
+**改动**
+- 新增 `30.control_detection/build_strategies.py`：把证据行、DPV 正文、媒介库、宿主范围、
+  引物/LAMP 设计聚合成 **12 类策略 / 3,048 条策略–病毒关系 / 1,284 种病毒**，
+  输出 `docs/data/control_strategies.json`（1.4 MB）与 `strategy_audit.tsv`。
+  - 每条关系带证据等级：`official_status` / `eppo_quote` / `dpv_text` / `vector_db` /
+    `assay` / `rule`；`rule` 行写明规则（宿主 ≥10、线虫媒介），不冒充文献。
+  - 土传判定收紧为“病毒本身是主语”的句子 + 线虫媒介记录，剔除了
+    `Onion yellow dwarf virus` 这类被邻近病毒列表带进来的假阳性。
+- 重写 `docs/control/index.html`：防治/检测双视图。
+  - 防治：12 张策略卡（病毒数、占病毒库比例、主要科、最高证据等级）+ 抽屉
+    （策略内搜索、证据筛选、分页、每行引物/EPPO/照片深链）。
+  - 检测：8 类方法卡 + “按病毒查检测能力”5,392 种；每行直链
+    `/primers/search?q=<物种>`，引物计数 PCR/qPCR **32,107** 对、LAMP **7,235** 套。
+- 首页 `/` 的 Control & Detection 卡片数字与描述同步。
+- 旧 `control_index_v2.json` 保留为审计底表，页面不再直接渲染。
+
+## [2026-11-26] — /taxa 补到种级：5,517 个种页 + DPV 本地全文
+
+**需求**
+- `/taxa/` 已有科、属两层，但缺植物病毒**种级**页面；DPVweb 外部站点不稳定，
+  本地已镜像 363 篇描述，种级内容应能离线阅读。
+
+**改动**
+- 新增 `scripts/build_taxa_species.py`：以本地记录物种（5,095 个去重名）∪ ICTV MSL41
+  物种（2,637 种）生成 **5,517** 个 `docs/data/taxa/species/<slug>.json`。
+  - 每页含分类/基因组类型/MSL41 标记、异名与缩写、本地统计、前 12 寄主与国家、
+    站内入口（Virus 360 / 引物 / 照片 / 3D 结构 / 知识库）。
+  - **318 个种页**嵌入 DPV 全文（19–20 个小节、2,321 条图注中可用的本地图、参考文献），
+    DPV 站点不可达时仍可阅读；未收录物种明确提示并回链 DPVweb。
+  - DPV 口径修正：本地镜像 **421 篇** = 404 篇种级 + 17 篇组/科/属级；404 篇中 65 篇是
+    同物种旧版/重复编号；312 篇种级描述匹配到 318 个种页（少数一篇覆盖多个株系页），
+    25 个旧名/拆分名（Tobacco necrosis virus、Pea enation mosaic virus 等）无当前种页，保持未匹配。
+  - DPV 匹配改为**只用页名 / ICTV 双名 / NCBI 名做正名匹配**，不再用宽泛异名；
+    修复了 `Potato virus A → Caulimovirus puerariae`、`Maize mosaic virus → Potyvirus tagetis`、
+    `Hop latent virus → Alphacytorhabdovirus hyptisis` 等跨科/跨属误挂。逐篇
+    `matched / alternate / unmatched / non_species` 见 `docs/data/taxa/dpv_coverage.tsv`。
+  - 新增 `scripts/fetch_dpv_missing.py`：按 DPV 官方 `number-index` 补齐本地缺口，抓取正文、
+    图注、参考文献并转成同结构 Markdown。官方 **422** 个编号中已镜像 **421** 个；
+    58 篇旧版全部补齐（CMV #1、PVY #37、TMV #151 等作为 `alternates` 展示）；
+    仅 **#66 Potato spindle tuber** 仍因 DPV 服务器持续 500 无法获取。
+    清单见 `docs/data/taxa/dpv_official_gap.tsv`。
+  - 新增 `scripts/fetch_eppo_all.py`：从 `gd.eppo.int/taxonomy` 的 Viruses and viroids
+    分支递归导出 **2,151 个节点**（1,878 种 / 170 属 / 41 科 / 其他层级），
+    全部抓取 datasheet HTML 到 `30.control_detection/data/eppo_all_cache/`（断点续跑，0 失败）。
+  - 新增 `scripts/build_eppo_datasheets.py`：把 EPPO datasheet HTML 解析为
+    `docs/data/eppo_datasheets.json`（2,151 个编码；IDENTITY / HOSTS / 分布 / BIOLOGY /
+    检测鉴定 / 传播途径 / 重要性 / 检疫措施）。EPPO 接入 **1,711 个种页**
+    （314 个与 DPV 重叠，1,397 个只有 EPPO）；1,606 个编码匹配成功，
+    545 个为组/科/属页面、未分类病毒或病害综合体，无对应种页。
+    逐编码审计见 `docs/data/taxa/eppo_coverage.tsv`。
+    种页新增 `eppo` 字段与 EPPO 原文链接。
+  - 新增 `scripts/fetch_eppo_extras.py`：对已落种页的 1,606 个 EPPO code 抓取
+    Overview / Distribution / Host plants / Host commodities / Vectors / Categorization /
+    Reporting / Photos / Documents / EPPO links（只抓 Overview 菜单里实际存在的页签）。
+    有内容的 code：Overview 1,606、Distribution 227、Hosts 275、Host commodities 55、
+    Vectors 315、Categorization 414、Reporting 285、Photos 115、Documents 290、EPPO links 374。
+    正文写入 `docs/data/eppo_extras/<CODE>.json`，可用页签审计见
+    `docs/data/taxa/eppo_sections.tsv`；EPPO 页签内按这些页签折叠展示，右侧导航同步。
+  - **ICTV / NCBI 双名**：`names.ictv` / `names.ncbi` / `names.abbr` 写入每页；
+    `name_mapping.tsv` 为主，`species_crosswalk.tsv` / `Plant_Virus_Ref.Info.tsv` 兜底，
+    并按出现次数压过株系/分离物名（如 PVY 选 "Potato virus Y" 而不是 "Spiraea potyvirus"）。
+    4,099 种有 ICTV 双名、4,321 种有 NCBI 名、2,903 种两者齐全。
+  - 生成 `docs/data/taxa/species_index.json`（名称/异名/DPV/记录数，供左侧搜索），
+    并把 5,517 个种级条目追加到 `by_name.json`；科/属同名条目保持科/属优先。
+- `docs/taxa/index.html`：
+  - 详情页顶部改为数据库分页：科/属为 **ICTV Report / ViralZone** 两页，种为 **DPV / EPPO** 两页；
+    右侧导航按当前页签重建，只列当前数据库的小节；本地统计/站内入口在页签下方常驻。
+    种页默认 DPV，无 DPV 时自动落到 EPPO；纯 EPPO 物种也能正常展示。
+  - 新增 `#species/<slug>` 路由与种级详情页；DPV 小节、Figures、References 均为可折叠卡片；
+  - 左侧树支持 **科 → 属 → 种** 逐级展开（属行小三角按需加载种），无可靠属名的俗名/历史名
+    条目归入“属未指定”分组；
+  - 左侧新增名称显示模式：`ICTV + NCBI` / `ICTV 优先` / `NCBI 优先`（localStorage 记忆）；
+    种页、树、搜索命中、科/属物种表都按该模式显示主名 + 副名；
+  - 搜索同时匹配 ICTV 名、NCBI 名、俗名、缩写（如 `PepMV`、`Potato virus Y`），
+    新增“种 species”层级筛选；
+  - 科/属物种表的物种名改为站内种级页，另留 ↗ 直达 Virus 360。
+- `docs/taxa/README.md` 补种级数据契约与构建顺序（先 `build_taxa_kb.py`，再
+  `build_taxa_species.py`）；`tests/test_taxa_species.py` 覆盖种页/DPV/索引一致性。
+
+**验证**
+- `pytest tests/test_taxa.py tests/test_taxa_species.py -q`：26 passed。
+- 本地 Chromium/Edge：`#species/potexvirus-pepini` 渲染 19 个 DPV 小节 + 16 图 + 19 条参考文献；
+  名称块显示 `ICTV: Potexvirus pepini / NCBI: Pepino mosaic virus / 缩写 PepMV`，
+  切到 NCBI 模式后 H2 变为 `Pepino mosaic virus`；搜索 `Potato virus Y` 命中 `Potyvirus yituberosi`；
+  误挂抽查：`Caulimovirus puerariae`、`Coleus blumei viroid 7`、`Beet mild curly top virus`
+  均不再带 DPV；`#species/alphacytorhabdovirus-allii`（MSL41-only）与无 DPV 物种均正常；
+  移动端无横向溢出；科页物种表 → 种页跳转正常，无 404 / JS 报错。
+
+---
+
+## [2026-11-25] — 病毒档案接入 DPVweb 详细描述（363 篇全文 + 自动整理兜底）
+
+**需求**
+- `/explorer/` 每个病毒的档案只有库内统计，缺少 DPVweb 那样成篇的物种描述。
+
+**改动**
+- 新增 `39.virus_descriptions/build_dpv_descriptions.py`：解析
+  `6.knowledge_rag/databases/dpv_md/*.md` → `docs/data/dpv_descriptions.json`
+  （363 条 / 6,026 小节 / 8,609 条参考文献 / 2,321 图注）。
+  - 兼容标题挤在正文中间、参考文献整段挤在标题行、AMV 等多义缩写跨病毒污染别名、
+    文件名带括号（`...(type_strain)_d151f01.jpg`）的图表链接。
+  - 用 name_mapping + species_crosswalk 把 DPV 常用名桥到 ICTV/NCBI 名；库内 733 个物种名可命中 300 篇 DPV。
+- `docs/data/dpv_images/` 由 1,279 张补到 2,797 张（从 `6.knowledge_rag/pv_rag/rag-db/dpv_database/images`
+  同步），2,321 条图注中 2,312 条有本地图；其余 9 条显示占位卡并回链 DPVweb。
+- `3.virus_explorer/app.py`：档案页新增 `#profile-description`「Detailed Description」卡片，
+  本页导航加 Description 入口。版式重做为两栏：
+  - 左侧 sticky 内容导航（Figures / 各小节 / References，锚点跳转），右侧图表与正文；
+  - DPV 图表直接以双列图版展示（点开全尺寸），不再藏在折叠面板里；
+  - 所有 DPV 小节默认展开，配编号标题与分隔线；参考文献独立滚动区；
+  - DPV 命中：展示 DPV 编号/日期/作者、原文链接与引用行；不再并列 DPV 发表时的旧 family/genus，
+    避免与页头现行分类冲突；
+  - 未命中：`_synth_description` 用 GenBank 元数据、症状表、介体库、引物库、文献语料整理
+    同结构说明（9 节），同样全部展开、带左侧导航，缺失维度明确写“无记录”，不做推断。
+
+**验证**
+- 本地/生产 `build_profile` 样本 29/29 通过；生产 `/explorer/?profile=...` 渲染出 DPV 卡片
+  （TSWV = DPV 39，8/8 图全部加载；TMV = DPV 370，12/12 图；Abutilon = DPV 373，8/8 图）
+  与自动整理卡片（Emaravirus sorbi）；左侧导航滚动后固定在 top=74px，锚点可跳转。
+- `tests/test_dpv_descriptions.py` 覆盖小节切分、同行参考文献、别名归一化。
+
+---
+
+## [2026-11-24] — 修悬浮卡爆版：定位、重复文本、标记过多
+
+**问题**
+- `/relations/` 的 CTA 悬浮卡在页面顶部时向上溢出，压住导航栏且内容重复（上一轮"缩短"的正则只追加没替换，
+  留下旧长文 + 新短文和错位的 `</span>`）。
+- 标记是「?」，页面上一眼看过去到处都是。
+
+**修复**
+- 新增 `/lib/ifotip.js`：统一接管 `.ifodot` 的悬浮/聚焦，用 `position:fixed` + 视口钳制定位
+  （默认在标记下方，空间不够翻到上方），`max-height:60vh` 内部滚动；鼠标移进弹层不消失，
+  弹层内滚动不消失。
+- 重写 `/relations/` CTA 与 `/relations/hosts/` 表头两处工具提示，清除重复内容：
+  CTA 216 字符 / 132px 高（原 511 字符）；hosts 124 字符。
+- 标记从「?」改为浅灰小写「i」并调小；`/network/` 与 `/relations/hosts/` 各删掉一个非必要标记：
+  现在网络 1、关系 1、寄主 1，coverage / evidence / control / diseases 各 1。
+
+**验证**
+- 线上 `/relations/?bust=32`：1 个标记，悬浮卡 fixed、top=173 / bottom=305（视口 950 内），216 字符；
+  `/relations/hosts/` 124 字符；`/network/` 242 字符。
+
+---
+
+## [2026-11-24] — 全站长说明改为「?」悬浮卡，压缩页脚/图例占位
+
+**需求**
+- 页脚两段口径说明、构建信息、图例等长文字占用大量纵向空间；应改成鼠标移上去才显示。
+
+**改动（统一 .ifodot / .iftip 组件：hover + focus 触发，不占布局空间）**
+- `/network/`：页脚由两段说明+构建行改为一行 `? 数据口径与构建信息（悬浮查看）`，内容（457 字符）进悬浮卡；
+  病毒树说明也收进标题旁「?」。
+- `/relations/`：CTA 的三层口径长段落（约 300 字符）收进「?」，CTA 只留一行说明。
+- `/relations/hosts/`：hero 长段、HOST TREE 说明、表头「How to read」长段（756 字符）全部收进「?」；
+  删除底部 legend 面板；`How to read` 文案保留在悬浮卡里。
+- `/coverage/`：`How to read this matrix` + 数据口径 + 缺失语义三段落（1,202 字符）收进「?」，只留
+  `口径与图例 Data notes ? · Methods · Evidence · API` 一行。
+- `/evidence/`：Status / Checks / What this page is not 图例（727 字符）收进「?」。
+- `/control/`：层定位 / 数据源 / 证据分级（986 字符）收进「?」。
+- `/diseases/`：抽屉里的 Co-occurrence 说明（约 500 字符）收进「?」。
+
+**注意**
+- 悬浮卡放在 `<p>` 内时不能嵌套 `<p>/<div>`（浏览器会提前闭合外层），已把内部块级标签压平为 `<br>`。
+- 触屏没有 hover：`?` 可 focus（tabindex=0），点一下也能展开。
+
+**验证**
+- 线上批量：7 个页面 `.ifodot` 均存在，`.panel.legend` 数量 0；页脚高度 48–81px。
+- Playwright 实测 `mouse move` 到 `/relations/` 与 `/coverage/` 的「?」→ `.iftip` display:block（318 / 1,202 字符）。
+- 备份：各文件 `*.bak_before_tooltip_20261124`。
+
+---
+
+## [2026-11-24] — /network/ 左侧病毒树拉伸到与表格等高
+
+**需求**
+- 「左侧展开些，和表格高度一致」：树的卡片只有内容高度，下面留一大块空白。
+
+**改动**
+- `aside.controls` 改为 `align-self:stretch; overflow:hidden`（不再 sticky 内容高），
+  内层块 `flex:1; display:flex; flex-direction:column`；
+- `.htree` 改为 `flex:1; min-height:200px; max-height:none`，树自己滚动填满剩余高度；
+- ≤1150px 单列时恢复 `flex:none; max-height:330px`，避免手机上一屏全是树。
+
+**验证**
+- 1600×950 线上：左栏 641px（y=182→823），与表格底边 823 对齐；树框 521px（y=248→769），
+  hint 留在框下方。双列/单列布局均正常。
+
+---
+
+## [2026-11-24] — 关系页表格加宽口径：病毒科/检疫/宿主科/宿主类型 + 双向详情表
+
+**需求**
+- `#graph` 表格太薄（只有病毒/宿主/序列），要补病毒类型（检疫、农业等）；
+- `#graph` 点一个病毒 → 详情应是**宿主表**；`#hosts` 点一个宿主 → 详情应是**病毒表**；
+- 参考 `/explorer` 的 Host Range Analysis（属级分布）。
+
+**数据**
+- 新增 `docs/relations/work/build_virus_profile_compact.py` → `docs/data/virus_profile_compact.json`（0.82 MB）：
+  - virus：`f` 科、`g` 属、`nh` 植物宿主数、`ncu` 栽培宿主数、`cats` 作物类别、`q` 检疫状态
+    （quarantine/regulated/rnqp）、`qj` 辖区数、`v` 是否有媒介；
+  - host：`nv` 病毒数、`nq` 检疫病毒数、`ncu` 作物病毒数、`cats` 作物类别。
+  - 数据源：virus_host_full + host_tree + coverage_matrix + virus_regulatory_status（1,954 条 / 33 辖区）。
+  - 覆盖：4,949 病毒 / 3,260 宿主，其中 427 个病毒有检疫/管制记录。
+
+**界面**
+- `/network/` 表格（Tab 1）列：病毒 · **病毒科** · 宿主 · **宿主科** · **宿主类型（栽培/野生 + 作物类别）** ·
+  **检疫徽标（QUARANTINE · 辖区数）** · 序列数；病毒/宿主名可点。
+- 点病毒 → 右侧浮层：画像 chips（科/属/宿主数/栽培宿主/作物类别/检疫辖区/媒介）+ **宿主属分布条形**
+  + **宿主表**（宿主/科/类型/序列）；点宿主 → 画像 + **病毒表**（病毒/科/检疫/序列）；支持 × 关闭。
+- 详情面板改为浮层（absolute，356px），不再挤占表格宽度。
+- `/relations/hosts/`：展开宿主 = **病毒表**（病毒/科/检疫），病毒数旁加 `Q<数量>` 检疫标记。
+
+**验证**
+- 线上 `/network/?bust=8`：表头 7 列、首行 `Pelamoviroid latenspruni | Avsunviroidae | Prunus persica |
+  Rosaceae | 栽培 · Horticultural crops | QUARANTINE · 10 | 7,197`；点病毒 → 宿主属分布 8 属 + 宿主表 17 行；
+  点宿主 → 病毒表 61 行、画像 `viruses 64 / quarantine 33`。
+- `/relations/hosts/`：番茄展开 485 病毒表、计数旁 `Q87`。
+
+---
+
+## [2026-11-24] — /network/ 布局对齐 /relations/hosts/：左树 + 右列（筛选 → 卡片 → 画布）
+
+**需求**
+- 「#graph 参考 #hosts 的布局」：左边一列树，右边从顶部开始依次是筛选条、卡片、内容，
+  而不是卡片/筛选横跨整页压在树上方。
+
+**改动**
+- DOM：删掉 `.topbar2` 外壳，把筛选条、KPI 卡片、NETWORK LAYOUT 移进 `.layout` 新增的
+  `.maincol`（flex 列），顺序照 hosts：`filterbar → kpis → graphctl → chartcol`；
+  左列 `aside.controls` 加宽到 320px（与 hosts 一致）。
+- 结果：树与筛选条同一顶线（1600×950 实测都在 y=182）；右列 x=350、宽 1234；
+  卡片在筛选条下（y=281），画布/表格再往下（y=351）；表格 362px 内滚，footer 837px 不重叠。
+- `graphctl` 仍只在 Network/Sankey 出现（表格模式 display:none）。
+- ≤1150px 时 `.layout` 仍降为单列：树 → 筛选 → 卡片 → 图表。
+
+**验证**
+- 线上 `?bust=7`：tree y=182 / filter y=182 / kpis y=281 / chart y=351，`graphctl=none`（表格模式）。
+- 备份：`docs/network/index.html.bak_before_hostslayout_20261124`。
+
+---
+
+## [2026-11-24] — /network/ 左侧只留病毒树；图布局控件改为 Network 模式才出现
+
+**需求**
+- 「这个应该在 network 打开显示吧，左侧只保留病毒分类」：左侧栏只保留病毒分类树；
+  最小连线数 / Top-N / 斥力 / 连线长度这些图参数，只在切到 Network（或 Sankey）时展示。
+
+**改动**
+- 左侧栏现在只有一个块：`VIRUS TREE 病毒树`（目 → 科 → 属 → 种）。
+- 顶部 `.filterbar` 收拢为一行：检索框 + 病毒阶元 + 宿主阶元 + 「仅植物宿主」。
+- 新增 `#graphctl`（NETWORK LAYOUT）：最小连线数、Top-N、斥力、连线长度；
+  `setMode()` 时通过 `syncGraphCtl()` 控制显隐——表格模式 `display:none`，Network/Sankey `flex`。
+- `syncControls()` 把 `#f-minw/#f-topn` 渲染到顶部槽位，原有事件绑定不变。
+
+**验证**
+- 1600×950 本地 + 线上：表格模式 `#graphctl` = none、侧栏子节点 = 1（仅病毒树）、顶部 4 张卡 +
+  「仅植物宿主」；点 Network 后 `#graphctl` = flex（Min link weight / Top-N / Repulsion / Edge length），
+  画布 480px。备份：`docs/network/index.html.bak_before_graphctl_20261124`。
+
+---
+
+## [2026-11-24] — /network/ 顶栏改造：病毒侧单树 + hosts 风格筛选条与 KPI 卡片
+
+**需求**
+- `#graph` 左侧只保留**病毒**科属树（宿主树归 `#hosts`）；顶部参照 `#hosts` 做一行筛选检索；
+  再补一排统计卡片。
+
+**改动**
+- 左侧：删除病毒/宿主分段开关，固定为 `Viruses → 目 → 科 → 属 → 种`；宿主谱系树只在 `/relations/hosts/`。
+- 顶部新增 `.topbar2`（max 1760，与全站一致）：
+  - KPI 白卡（Tab 1：213,112 GenBank 序列 / 5,073 病毒种 / 3,156 植物宿主 / 14,559 关联对；
+    Tab 2 自动换成 2,092 三元组 / 682 病毒 / 164 媒介 / 468 宿主）；
+  - 筛选条：全局检索框 + 病毒阶元 + 宿主阶元下拉（从侧栏移出，ID 不变，原有绑定照旧）。
+- 侧栏保留：病毒树、FILTERS（仅植物宿主、最小权重、Top-N、Tab 2 四维筛选）、LAYOUT。
+- 表格改为 flex 滚动容器（`#datatable{flex:1;min-height:240px;overflow:auto}`），
+  修正新顶栏挤压后表格溢出、压在 footer 上的问题；`#chart/#sankey` 的 `100vh-228px` 同步改为 `-350px`。
+
+**验证**
+- 1600×950：topbar2 1585px、卡片 4 张、表格 387px 内滚（scrollHeight 2,953）、footer 与 layout 底边都在 837px，无重叠。
+- 线上提交流程：卡片/Tab 切换/树默认展开正常；`?bust=` 绕过 10 分钟 HTML 缓存后确认新版。
+- 备份：`docs/network/index.html.bak_before_topbar_20261124`。
+
+---
+
+## [2026-11-24] — /network/ 左树支持「病毒 / 宿主」双侧切换（默认病毒侧）
+
+**问题**
+- 用户问「#graph 左侧是不是应该是病毒的科属」：病毒–宿主网络页原来左树只挂宿主谱系，
+  与 #hosts 页的宿主树重复；病毒侧没有可导航的分类层级。
+
+**修复**
+- 左栏改为 `病毒 Virus / 宿主 Host` 分段切换，默认 **病毒侧**：
+  `Viruses → 目 → 科 → 属 → 种`（病毒谱系 `[order, family, genus]`，与宿主 `[kingdom, order, family, genus]`
+  分开取位）；宿主侧保留原 `Plantae → 目 → 科 → 属 → 种`。
+- 点节点按当前侧切换 `vRank` 或 `hRank` 并聚焦（`V:` / `H:`），当前聚焦行高亮；切侧自动清空检索词。
+- Tab 2（媒介–病毒–宿主）同样生效，权重为三元组数，并遵守 4D 筛选与 plantOnly。
+- 修掉首版把病毒谱系当宿主谱系取位（family 被当成 order、权重归零）的错位。
+
+**验证**
+- 线上 Tab 1：`Viruses 210,567 → Martellivirales 37,584 / Patatavirales 35,845 / Geplafuvirales 31,270 / (no order) 28,874`；
+  点 Martellivirales → vRank=0、`Focus: Martellivirales · 1006 linked taxa`；点 Bromoviridae → vRank=1、
+  `Focus: Bromoviridae · 614 linked taxa`；切宿主侧 → `Plantae 210,567 → Solanales 45,621 …`。
+- Tab 2：`Viruses 2,092 → Geplafuvirales 485 / Patatavirales 301 / Martellivirales 246 …`，切宿主侧正常。
+- 备份：`docs/network/index.html.bak_before_vtree_20261124`。
+
+---
+
+## [2026-11-24] — /relations/hosts/ 布局加宽 + 左树默认展开根节点
+
+**问题**
+- 宽屏下页面内容固定在 1180px，两侧大片留白，表格最后一列被挤出视口（用户截图标注）。
+
+**修复**
+- `hero-in / wrap / footer` 宽度上限 1180 → **1760px**（与 `/network/`、`/relations/` 外壳一致），
+  左侧树列 290 → 320px；1920 视口实测 `.wrap` 1760、表格 1346px，列不再被截。
+- 两页的寄主树首次加载自动展开根节点（Plantae / All hosts），进页面即可见目级列表，
+  不再只显示一行 “Plantae” 像没加载。
+- `/relations/hosts/app.js?v=12`。
+
+---
+
+## [2026-11-24] — /relations/hosts/ 左侧也加寄主分类树（目 → 科 → 属 → 种）
+
+**问题**
+- 用户反馈「怎么没有呢」：上一版分类树只加在 `/network/`（病毒–宿主网络），而用户看的是
+  `/relations/hosts/` 寄主植物树页，那里仍然是一张平表，没有左侧树。
+
+**修复**
+- `host_tree.json` 每个 host 增补 `order / family / genus / category`（来自 NCBI 谱系），
+  供前端直接建树，不必再拉 `virus_host_full.json`。
+- `/relations/hosts/` 改为两栏：左侧 `HOST TREE`（Plantae → 目 → 科 → 属 → 种，按链接数降序，
+  带检索框）；点节点筛选右侧表并高亮，侧栏底部 chip 显示当前选择 + 「清除 ×」。
+- 表格原有分面（Cultivated/Wild、作物类别、科）与病毒反查保持不变，两者可叠加。
+
+**验证**
+- 线上：树 4,444 节点，根 `Plantae 15,657`；点 Solanaceae → 151 hosts / 2,314 links、
+  chip `科 Family: Solanaceae`、树内高亮；清除后回到 3,260 hosts / 15,657 links；无 JS 错误。
+- 备份：`docs/relations/hosts/{index.html,app.js}.bak_before_hosttree_20261124`、
+  `docs/data/host_tree.json.bak_before_hosttree_20261124`。
+
+---
+
+## [2026-11-24] — /network/ 左侧寄主分类树（目 → 科 → 属 → 种）
+
+**交互**
+- 左侧栏新增 **HOST TREE 寄主树**：`Plantae / All hosts → 目 → 科 → 属 → 种`（NCBI Taxonomy），
+  每个节点标注该分类单元下的 accession 数（Tab 1）或三元组数（Tab 2），按权重降序；展开状态跨标签页保留。
+- 树顶检索框：输入目/科/属/种任一片段即过滤并自动展开命中分支（4,3xx 节点按需重建）。
+- 点节点 = 切换宿主阶元（order/family/genus/species）+ 聚焦该分类单元，与双击图节点同一条路径；
+  当前聚焦行高亮，详情面板同步。
+- 切换标签页时清空树检索词，避免上一页的物种名把新树滤成一行。
+
+**说明**
+- 这是**分类树**，不是分子系统发育树。本地没有植物 Newick 拓扑：`文章写作/参考文献/千种转录组`
+  里只有 1KP 的 `Atlas_Fig3_matK_circular_tree.jpeg`（图片，无拓扑）和 1KP 论文 PDF（数据指向
+  CyVerse/Zenodo，未下载）；`文章写作/figures/pilot_order_tree` 是**病毒**目级树，不是宿主。
+  要接真·系统树，把 newick 放进 `docs/data/` 即可替换本树的层级来源。
+
+**验证**
+- 本地 Playwright：Tab 1 树 4,345 节点、根 210,567（仅植物）；点 Solanaceae → hRank=1、
+  view "Focus: Solanaceae · 102 linked taxa"、树内高亮；搜索 `lycopersicum` → 逐级展开并点中
+  番茄 → hRank=3、462 linked taxa。Tab 2 树根 1,828 三元组、Solanales→Solanaceae→Solanum→
+  S. lycopersicum 逐级可展开。plantOnly 取消后根节点切换为 "All hosts 211,503"，重建 ~107 ms，无 JS 错误。
+
+---
+
+## [2026-11-24] — /relations/ 宿主层重建：每个病毒的全部宿主、每个宿主的全部病毒
+
+**问题**
+- 用户看到 `/relations/` 的病毒–宿主关系只有 682 病毒 / 470 宿主。默认落地视图 `#vector` 是文献 curated 三元组层（2,092 组），不是 full info 的 GenBank 宿主层；页面没有把三层口径讲清。
+- 真正的宿主层也有四处缺口：① `host_tree.json` 是 2026-10-27 宿主范围表快照，每个宿主的 `examples` 在构建时被截断为前 5 个病毒；② `associations.json` 是 2026-10-16 快照，且 2,655 行无 `Taxid` 的 TSWV 记录被整体跳过（TSWV 在图上少了 60+ 宿主）；③ 宿主名归一后同义名重复计叶；④ `/data/litmin_supplement_host.json` 未部署，宿主页文献列全为「—」。
+
+**修复**
+- 新增 `docs/relations/work/build_virus_host_full.py`：以当前 `Plant_Virus_Full.Info.tsv`（213,112 行）重建完整宿主层——保留无 Taxid 行、host_name_bridge + NCBI names.dmp 逐条归一并取最具体匹配、按 NCBI taxonomy 标 kingdom；再与 `virus_host_range.tsv`（含文献 `infects_host` 补充）做并集，`pairs[*][3]` 标记 `g/b/x` 来源。
+- 产出 `docs/data/virus_host_full.json`：5,406 病毒 / 3,395 宿主 / 15,960 对（植物 3,260 / 15,657）；同时按 associations.json 口径写出 GenBank 子集 14,559 对 / 5,073 病毒 / 3,285 宿主叶（植物 3,156），`/network/` 图与表随之更新。
+- `docs/data/host_tree.json`：3,260 宿主 / 236 科 / 15,657 链接 / 4,949 病毒；每个宿主新增完整 `viruses[]`，`examples` 保留兼容；修复病毒谱系 id 与植物科 id 冲突导致番茄等宿主科/目为空的问题。
+- `/relations/hosts/`：宿主行「展开全部」在限高滚动框里列出全部病毒（不再 3+5 截断）；搜索框支持反向查——输入病毒名/俗名/缩写（TSWV、ToLCNDV…，接 `virus_aliases.json`）列出命中病毒及其宿主数，点卡片即按该病毒筛宿主表。
+- `/relations/` shell：chips 与视图文案改为三层口径（GenBank 宿主层 / 文献三元组 / 文献证据快照），并说明默认视图为何数字小。
+- 部署缺失的 `docs/data/litmin_supplement_host.json`，宿主页 LIT-AUDIT 列恢复。
+
+**验证**
+- 树不变量：`n_hosts` = 唯一叶节点 = 3,260；`n_virus_links` = 行内计数和 = 15,657；`tests/test_relations_assertions.py`、`tests/test_no_silent_truncation.py` 30 passed。
+- 本地 Playwright：番茄 485 病毒可展开（485 链接 / 260px 滚动框）；搜 `tswv` → 1 个病毒命中、117 宿主；搜 `tomato mosaic virus`（俗名）→ Tobamovirus tomatotessellati 等 3 个命中；`/network/` 显示 213,112 序列 / 5,073 病毒 / 14,559 关联。
+
+---
+
+## [2026-11-21] — /reference/ 月更卡片补回 2026-08..11；修复 U1 Python 3.8 注解崩溃
+
+**问题**
+- 页面停在「All 7 months completed」，月卡只剩 2026-01..07。根因三处：① 旧状态逻辑只推进 `last_sync_date`，legacy `run_v3.sh` 写入的 `months` 数组此后冻结；② 2026-11-01 cron 的 U1 在 import 阶段因 `list[dict]`（PEP 585）在 python3.8 抛 `TypeError`，退出码被 `| tee` 吞掉后脚本仍继续 merge；③ 8/9/10 月增量实际已入库，但没有任何代码追加卡片。
+
+**修复**
+- `U1_incremental_update.py`：启用 `from __future__ import annotations` 兼容生产机 python3.8；同时带入 11-12 的 `_atomic_write_csv`（绕开 Windows mmap 冲突）。
+- `monthly_update.sh`：捕获 U1 的 `PIPESTATUS[0]`——失败时仍合并已成功入库行，但不写月卡、不推进 `last_sync`（窗口下轮重扫）；新增 Phase 8a-bis 病害-图层索引重建。
+- 新增 `audit/backfill_incremental_status.py`：按 `since` 幂等回填 Aug / Sep / Oct / Nov(1-12) 四张卡并重算汇总。
+- `docs/data/incremental_status.json`：11 张卡；Aug 942/58,503、Sep 1,405/80,493、Oct 1,537/63,517、Nov(1-12) 393/17,405；合计 125,533 序列 / 620,835 扫描 / 451 分类单元。
+
+**验证**
+- 线上 `/reference/data/incremental_status.json` 已更新；Playwright 实测 11 张卡、最新最左、汇总与 100% 进度正确、无 JS 错误。
+
+---
+
+## [2026-11-19] — /alerts/#regulatory 增加 QPests 风格病毒防疫详情
+
+**交互**
+- 点击法规表中的病毒名或 `Details` 打开全屏详情；左侧 `CONTENTS` 导航 + 右侧 9 个分区，支持平滑滚动、Esc/遮罩关闭、移动端横向导航。
+- 分区：Basic Information / Photos / Morphological Features / Host Plants / Quarantine Status / Distribution / Genomes / Primers / Literature（按用户要求移除 Transcriptomes，DNA Barcodes 改为 Primers）。
+
+**数据**
+- Basic Information：ICTV/raw name、family/genus/order、EPPO code、match status、aliases（`virus_entity_lookup.json`）。
+- Quarantine Status：该病毒在 33 个辖区中的全部法规行，含状态、年份、条款、官方来源。
+- Photos：直接展示本地 gallery 的照片缩略图、caption 与来源（`/api/v1/gallery/photos`）。
+- Host Plants：直接展示完整 host range 列表（`/api/v1/hosts/range`），不再只给 3 个示例。
+- Literature：直接展示文献标题、作者/期刊/年份、摘要片段、PMID/DOI（`/literature/api/papers/filtered`）；主名无结果时自动尝试别名。
+- Distribution / Genomes：本库 GenBank Geo_Location 与参考基因组统计。
+- Primers：本地 primer catalog 的 4 种格式（PCR / qPCR / Degenerate / Tiled）计数与前 8 对（Pair_ID、Fwd/Rev、Product、Tm、Method），可切换格式。
+
+---
+
+## [2026-11-18 追加 3] — 27 个 NPPO 全部进入 entry-level：QPests 索引 + 官方补录
+
+**数据层**
+- 新增 `34.quarantine_registry/harvest_qpests.py`：按国家抓取 QPests `/countries/<id>/regulated-list/?category=Viruses%2FViroids`，保留 `pest / quarantine_status / phylum / class / category / year_added`，原始 TSV 落在 `data/qpests/`。
+- 新增 `34.quarantine_registry/import_qpests.py`：过滤非植物病毒类群、映射 `status_group`、按辖区+病毒去重，生成 `data/statuses_qpests.tsv`；并合并 COL（ICA 184 条）、ZAF（R.110 2025，4 条）、SAU（Decision 25006670，68 条）、PAK（IPPC 2025，8 条）、KEN（1961 Order，2 条）官方补录。
+- `build_registry.py` 现在同时读取 `data/statuses.tsv` 与 `data/statuses_qpests.tsv`；`jurisdictions.tsv` 27 国 coverage 从 `source-linked` 改为 `entry_level_qpests` / `entry_level_official` / `entry_level_legacy`。
+
+**规模**
+- registry：348 条 / 237 个病毒名 / 6 个 entry-level 辖区 → **1,954 条 / 568 个病毒名 / 33 个 entry-level 辖区**；匹配 1,824，raw/unmatched 130。
+- 27 国分国条目：ARG 137、MEX 176、COL 184、PER 109、GBR 113、EGY 100、TUR 94、IND 86、ECU 82、THA 69、SAU 68、MAR 61、MYS 59、ISR 45、IDN 38、UKR 33、BRA 31、RUS 29、CHL 26、PHL 18、AUS 13、NZL 9、PAK 8、BGD 7、VNM 5、ZAF 4、KEN 2。
+
+**审计与页面**
+- `build_registry.py` + `audit_registry.py`：`AUDIT_OK`，0 个 source-linked 辖区、0 个缺失 source/section。
+- `/alerts/#regulatory`、`/methods.html#regulatory`、`/qpd/`、`/country/` coverage 标签、README 与 QPD_COMPARISON 同步到新口径。
+
+---
+
+## [2026-11-18 追加 2] — LIT-AUDIT 接入 /vector/、宿主树、病害档案与基因浏览器
+
+**补充索引**
+- 新增 `scripts/build_litmin_supplement.py` → `docs/data/litmin_supplement_vector.json`、`docs/data/litmin_supplement_host.json`：把 866 条媒介边 / 600 条宿主边与 curated VH/WUR、旧 9,958 条 LIT、GenBank 宿主范围逐对比对，输出 matched / novel 与证据句。
+- 媒介：321 个唯一病毒×媒介对，94 个 species 级重合、27 个 genus 级、166 个 type 级，34 个新对（相对 curated + 旧 LIT）。
+- 宿主：349 个唯一病毒×宿主对，318 个已有（curated 92 / 旧 LIT 282 / 宿主范围 316，集合有重叠），31 个新对。
+
+**页面接入**
+- `/vector/`：LIT-AUDIT 作为**并列批次**接入，不覆盖 curated VH/WUR；Sources 列新增 `LIT-AUDIT·N` badge，Source 筛选新增 `LIT-AUDIT only`，详情抽屉显示 vector / match level / 证据句 / DOI；hero 显示 866 条、321 对、34 个新对。
+- `/relations/hosts/`：新增 “LIT-AUDIT 文献证据” 列，按宿主显示证据条数，深链 `/litmin/?tab=host&host=<Latin>`。
+- `/litmin/`：新增 `?host=` 过滤；宿主树点进来的页面自动落到 host 层。
+- `/diseases/dossier.html`：新增 **Economic impact / 产量损失** 与 **Host resistance / 品种抗性** 两个 tab，按病害的因果病毒过滤 impact/resistance 声明，展示数值/品种/基因/原句/DOI，并深链回 `/litmin/`。
+- `/genes/gene_browser.html`：NLR 面板新增 “Literature-mined R-gene resistance claims” 子表（**54 条有基因名**，懒加载 `/data/resistance_literature.json`，按 gene/virus/host 过滤，深链 `/litmin/?tab=resistance&gene=`）；`build_gene_browser.py` 同步该区块，重建不会丢失。
+
+**口径**
+- LIT-AUDIT 与旧 LIT、curated 三层并列，不互相覆盖；`/litmin/` 仍是四层句级钻取页。
+- 病害档案的 impact/resistance 是按“该病害的因果病毒集合”过滤，同一 claim 可能出现在多个病害下。
+
+---
+
+## [2026-11-18 追加] — 文献挖掘入口收敛：内容下沉实体页，入口并入 Evidence
+
+**定位调整**
+- `/litmin/` 从一级数据模块改为 **Literature Evidence**（句级证据钻取页）：标题、面包屑与 Evidence hub 回链更新，导航一级项移除，Evidence 改为二级（Evidence records / Literature evidence）。
+- 首页移除独立 Literature Mining 卡片；Quality & Coverage 卡片补“Literature evidence”入口与 2,045 条发布声明说明。
+- `/evidence/` 顶部新增“Literature mining layers”面板：四层计数 + 逐层入口，与下方 curated evidence 明确区分。
+
+**数字口径**
+- `/litmin/` 的 KPI 改用实际发布行数，不再用 `stats.hits`：vector 866 / host 600 / impact 167 / resistance 412。
+- resistance 明确标注 **1,225 抽取 → 412 发布**（331 resistant / 66 susceptible / 15 tolerance）；首页总数 2,668 改为 **2,045 发布（2,856 抽取）**；`methods.html` 同步。
+- `/relations/` 媒介视图补充说明：9,958 条 AI 文献边与 litmin 866 条是不同挖掘批次，不是重复计数。
+
+**实体页下沉**
+- 新增 `scripts/build_litmin_index.py` → `docs/data/litmin_entity_index.json`（379 个病毒、2,045 条发布记录、含 supported/candidate 与来源 sha256）。
+- 共享实体卡片（`lib/entity-card.js`）惰性加载该索引：显示 “N literature claims · M supported”，并提供 `/litmin/?virus=` 入口；别名命中的实体使用命中名生成深链，避免 canonical 名无记录时跳到空页。
+- `/diseases/` 关联图层新增 “Literature claims” tile，按该病害的病毒集合以 `?viruses=` 过滤。
+- `/genes/` 新增抗性声明入口（412 published / 1,225 extracted）。
+- Explorer 实体页新增 “Literature evidence” 面板（分层计数 + 深链），并加入页内目录。
+
+**深链**
+- `/litmin/` 支持 `?virus=`（单病毒）、`?viruses=`（用 `|` 分隔的实体上下文）、`?gene=` 与 `?tab=`；筛选条可一键清除，tab 切换同步 URL。
+
+---
+
+## [2026-11-18] — 病毒检索并入 Reference；Explorer 顶栏化；/viruses/ 下线
+
+**Reference（`/reference/segmented.html`、`/reference/nonsegmented.html`）**
+
+- 新增记录级筛选栏：病毒/科/属/寄主文本搜索、Family、Genus、Regulation、Data assets、Sort、Reset；URL 同步 `?q=&family=&genus=&reg=&asset=&sort=`。
+- 物种列改为可点击链接：打开共享「实体卡片」抽屉（`docs/lib/entity-card.js/.css`），显示分类、序列/完整基因组、寄主/国家、资产 chips、法规条目，并直达 Explorer 实体页、覆盖矩阵、证据、寄主树、法规注册表。
+- 新增数据产物：`docs/data/virus_entity_lookup.json`（卡片，惰性加载）、`docs/data/virus_filter_index.json`（筛选索引，首屏加载）与 `docs/data/virus_entity_index.csv`（物种级清单，替代旧 `/viruses/` CSV 导出）；由 `scripts/build_virus_directory.py` 一并生成。
+- 索引带源文件 sha256/mtime（`source` 字段）；新增 `scripts/check_entity_indexes.py` 校验新鲜度、行数、alias/exact 指针与 reference 物种解析率。卡片覆盖按 **plant-scope 口径**统计：4,843/4,843 = 100%；参考库中 506 条非植物范围记录（昆虫/真菌病毒、卫星 RNA 等）明确标为「无需卡片」。
+- `.github/workflows/entity-index-check.yml`：push/PR 自动跑索引一致性、Python/JS 语法；另起 nginx 容器 job 安装 nginx、`nginx -t` 并实测 `/viruses/?q=` 301 保留查询串。
+- 名称归一化改为去变音符号；归一化重名（hyphen 变体）不再互相覆盖，`exact` 表保留两种写法（4966 实体 / 4966 行）。
+- 科/属筛选改用与实体卡片一致的 MSL41 分类，并只列出当前页面实际出现的分类；法规/资产筛选保持物种级语义（命中返回该物种全部记录），筛选栏加口径说明。
+- 文本搜索最少 2 字符；索引加载失败时筛选栏显示明确警告，法规/资产筛选禁用。
+- 性能：按行预计算实体索引（`currentEntityRows`），Full DB 165,970 行实测法规/资产/文本/科筛选单次 draw **46–57 ms**；慢连接（`saveData`/2g）下 0.79 MB 筛选索引推迟到首次交互加载。
+- 表格内建搜索框移除（由顶栏筛选栏接管），导出仍使用原始 TSV 值，不受展示 HTML 影响。
+
+**Explorer（`/explorer/`）**
+
+- 340px 常驻侧栏改为顶部检索栏 + 「More filters」抽屉；控件 ID 全部保留，服务端回调无需改写。
+- 新增全局搜索 `global-q`（物种/科/寄主/国家/登录号/定义；`dcc.Input(debounce=True)`，Enter/失焦触发），并入 `_apply_filters` 与导出语义；最少 2 字符，支持缩写/别名扩展到物种全集。
+- 新增「All species」按钮：一键清空物种筛选，解决「默认 PSTVd + 全局搜索 = 0 条」的交互坑；状态行在 0 结果且物种筛选生效时给出提示。
+- 筛选变化时状态行立即显示 `Updating…`，pipeline 完成后恢复为 `N species · M records`。
+- 新增状态行（`N species · M records`）、已选筛选 chips、URL 同步（`?q=&virus=&host=&country=&family=&category=&completeness=&year_min=&year_max=&year_source=&na=`，保留 profile/tab 等其它参数）。
+- 抽屉内的 MultiSelect 下拉 `comboboxProps.zIndex=2100`，避免被 Drawer 遮挡。
+
+**Alerts（`/alerts/`）**
+
+- 「Jurisdiction coverage / 辖区覆盖」表从 Regulatory 移到 Sources；Sources 改名为「Sources & coverage / 来源与覆盖」，与「Event source status」并列。
+- Regulatory 顶部保留一行摘要：6 个 entry-level 辖区 · 27 个 source-linked，并链接到 `#sources`；`#reg-coverage` 深链也路由到 Sources。
+- 表内新增中英双语定义：entry-level = 已从官方原文逐条解析；source-linked = 仅登记官方来源、尚无条目；缺失 = 尚未整理，不等于非管制。当前 33 个辖区：6 entry-level / 27 source-linked。
+- 核查更正：辖区记录用的是 `official_url`（33/33 已填），`source_url` 不是该表字段；此前「source_url 全空」是查错字段。UI 在缺 URL 时改为纯文本，不再生成 `#` 空链接；`audit_registry.py` 复核 `missing_source=0`、`AUDIT_OK`。
+
+**/viruses/ 下线**
+- 首页卡片、导航菜单、`scripts/site_pages.py` 注册项移除；`docs/viruses/index.html` 改为 noindex 跳转存根；nginx 增加 `/viruses/` → `/reference/` 301，并保留 `?q=` 查询串。
+- `/reference/` 首页读取 `?q=`，给出 Segmented / Non-Segmented 两条带查询词的续搜链接。
+- `/data/virus_directory.json` 与 `/api/v1/viruses/directory` 保留（API 兼容）；物种级 CSV 改由 `/data/virus_entity_index.csv` 提供。
+
+---
+
+## [2026-11-12 追加] — 测试集基线更正：改用 `final.cluster.ref_info.tsv`，新增 893 条
+
+**问题**：先前把「服务器旧参考库」错认为 Nov 1 的 `Plant_Virus_Ref.Info.tsv`（2026-09-27），
+据此算出的「新增 182 条」并非用户所指。用户要的是相较 **`final.cluster.ref_info.tsv`** 的新增。
+
+**三个易混文件已厘清**：
+
+| 文件 | 位置 | 行数 | 最新 Release_Date |
+|---|---|---:|---|
+| `final.cluster.ref_info.tsv` | `3.final-ref-virus.db/` | **8,484** | **2025-12-18**（本次基线）|
+| `Plant_Virus_Ref.Info.tsv` | `3.final-ref-virus.db/` | 9,183（Nov 1 版）| 2026-09-27 |
+| `final.cluster.ref_info.tsv` | `plant_virus_db_pipeline/docs/data/` | 8,465 | 2025-12-18（md5 与上不同）|
+
+**更正后的差集**（本仓库 8,787 行 vs 基线 8,484 行）：
+
+| 指标 | 数量 |
+|---|---:|
+| 新增 accession | **893** |
+| ├ 属于基线未有的物种（真新物种） | 598 条 / **471 个物种** |
+| └ 基线已有同名物种的追加株 | 295 条 |
+| 含完整基因组 | 448 |
+| 晚于 2025-12-18 | 522 |
+| 基线有、本地无 | 590（去重 585 + 清污染 13，扣除新增）|
+
+另有 195 个「物种名新、accession 在基线内」的 ICTV 改名，不计入 893。
+
+**产物重建并覆盖上传**（`3.final-ref-virus.db/holdout_20261112/`，6 个文件 md5 全部一致）：
+
+| 文件 | 条数 |
+|---|---:|
+| `new_virus_records.tsv` | 893 |
+| `new_virus_species.tsv` | 683（其中 471 新物种）|
+| `new_virus.fasta` | 893 |
+| `new_species_complete_records.tsv` | 192 |
+| `new_species_complete.fasta` | 192（**130 个物种**）|
+
+分段病毒新物种 90 个；有完整基因组的新物种 130 个。
+
+## [2026-11-12 追加] — 新病毒测试集上传服务器
+
+**位置**：`success:~/plant_virus_db/3.final-ref-virus.db/holdout_20261112/`（生产库下独立子目录，不与库文件混放）
+
+**文件与校验**（6 个文件 md5 全部一致）：
+
+| 文件 | 大小 | 内容 |
+|---|---:|---|
+| `README.md` | 3,221 B | 口径、基线说明、用法 |
+| `new_virus_records.tsv` | 46,707 B | 182 条（生产库没有的记录） |
+| `new_virus_species.tsv` | 13,012 B | 138 个物种条目 |
+| `new_virus.fasta` | 621,201 B | 182 条序列 |
+| `new_species_complete_records.tsv` | 9,230 B | 36 条（严格子集） |
+| `new_species_complete.fasta` | 113,495 B | 36 条序列 |
+
+服务器端用 `python3` 逐个复核 md5、行数与 FASTA 条目数，全部与本地一致。
+
+**基线口径**：对比对象为生产库 `Plant_Virus_Ref.Info.tsv`（Nov 1，9,183 行，最新 2026-09-27）。
+差集 182 条 = 生产库未收录的 accession，其中 74 个物种名生产库完全没有、124 条含完整基因组。
+
+## [2026-11-12 追加] — 将 Ref.Info / Ref.FASTA 上传至服务器生产库
+
+**目标**：`success:~/plant_virus_db/3.final-ref-virus.db/`（真正的生产库）。
+说明：`~/plant_virus_db/plant_virus_db_pipeline` 是符号链接，指向 `/home/train/database/virus-db/plantvirus-db/`，
+其 `docs/data` 下的 `final.cluster.ref_info.tsv` **不是**生产库，此前据此算的 holdout 基线已作废重做。
+
+**上传前备份**（服务器端，保留 Nov 1 原版）：
+- `Plant_Virus_Ref.Info.tsv.bak.20261112`（3,307,703 B，9,183 行）
+- `Plant_Virus_Ref.fasta.bak.20261112`（41,154,603 B，9,183 条）
+
+**上传并校验**：
+| 文件 | 本地 md5 | 服务器 md5 | 一致 |
+|---|---|---|---|
+| `Plant_Virus_Ref.Info.tsv` | `6b537ca2…` | `6b537ca2…` | ✅ |
+| `Plant_Virus_Ref.fasta` | `ba434ccc…` | `ba434ccc…` | ✅ |
+
+先传 `.uploading` 临时名 → 校验 md5 → `mv` 替换，避免传输中断污染生产文件。
+
+**服务器端最终核验**（用 `python3` 直读，规避 shell 转义）：
+```
+Info 唯一 accession: 8787
+FASTA 条目: 8787 | 唯一: 8787
+Info 有 FASTA 无: 0
+FASTA 有 Info 无: 0
+```
+
+**变更实质**：9,183 行 → 8,787 行（净减 396）。构成：新增 182 条 − 去重 585 条 − 清污染 13 条。
+最新 Release_Date 由 2026-09-27 变为 **2026-11-10**。
+
+**同目录下未动的下游产物（现已相对新 Info 陈旧）**：
+`final.cluster.ref_info.tsv`（Sep 28）、`final.complete_ref_info.tsv`（Jul 7）、
+`blast_hit_kingdom.tsv`、`species_canonical.tsv`、`rt_direction/` 等，需按新 Info 重算才一致。
+
+## [2026-11-12 追加] — Ref 全面审计：清 13 条人畜/媒介病毒，补出口污染过滤
+
+**审计结论**（详见 `docs/data/REF_AUDIT_20261112.md`）：一致性通过、字段自检全 0；
+基线覆盖 2,604/2,637（98.7%）、完整基因组 2,345（88.9%）；**污染已清 13 条**。
+
+### 清出的污染（全部为本次增量新增，经「已有 taxid」分支绕过入口闸门）
+Human astrovirus 1/3/8、Porcine astrovirus 2、Dabieshan tick virus、Qingdao tick uukuvirus、
+Phenuiviridae sp.（蜱）、Amparafaravola / Bouar / Prek Toal phasma-like virus（按蚊/库蚊）、
+Betanodavirus sp.（鱼）、Nodaviridae sp.（牛）。
+明细 `docs/data/ref_contamination_removed_20261112.tsv`，Ref 8,782 → 8,787（含 18 条合法补段）。
+
+### 机制修复
+`merge_to_ref.py` 入口闸门 `plant_gate()` 只对新 taxid 生效，已有 taxid 的新记录不经检查。
+新增**出口过滤**：写盘前对全部 new_rows 检查「宿主命中非植物黑名单 **且** `VMR_Family`
+不在 Ref 已有植物科集合」→ 丢弃；种名含植物属名（solanum/triticum/vitis/…）者豁免。
+实测又拦下 1 条（`Prek Toal phasma-like virus`／库蚊）。对账公式同步扣除被过滤条数。
+
+### 保留的 5 条（植物病毒，宿主仅为分离来源）
+`Tobamovirus sp.`(牛)、`Potexvirus sp.`(牛)、`Begomovirus gossypigeziraense`(人)、
+`Triticum polonicum deltaflexivirus 1`(蜱)、`Solanum melongena bastro-like virus`(蜱)
+—— 均有植物科归属或种名含植物属，判为合法。
+
+### 终态
+Ref.Info 8,787 行 × 29 列；FASTA 8,787 条，集合完全一致；Species_ICTV 空 0；
+自检 Category 空 0 / 分段无标签 0 / 非分段带标签 0；merge 复跑幂等；`pytest` 17 passed。
+
+### 残留风险（未处理）
+- 929 条 `VMR_Family` 为空 = ICTV 未定科（非数据缺失：`VMR_Genus` 亦全空，抽样 grep VMR 零命中）；
+  另 4 条范围外记录待定：Bee Macula-like virus（蜂）、Lecanicillium fungicola partitivirus/chrysovirus（真菌）、Alphaendornavirus vitis（内生真菌）
+- 6 条 `In_strict_baseline=0` 记录，其中 `Alphaendornavirus vitis`（葡萄内生真菌病毒）建议删
+- `Partitiviridae`(311)/`Endornaviridae`(52)/`Botourmiaviridae`(75) 科内植物+真菌混合，未逐条核
+- 33 个零记录物种中 5 个 VMR 有 exemplar 登录号，需改 `D2_download_missing.py` 的 accession 解析
+
+## [2026-11-12 追加] — 导出「新病毒鉴定能力」测试集（对比服务器基线）
+
+**背景**：用户需要一个可用于评估「新病毒鉴定能力」的数据集——即当前 Ref 有、而服务器上旧参考库没有的病毒。
+
+**基线确认**：服务器 `success`(202.119.189.246) 的 `docs/data/final.cluster.ref_info.tsv`
+（8,465 行、Release_Date 最晚 **2025-12-18**，md5 `95bd6103…`）。
+注意本地同名文件 md5 为 `02a2226a…`，**两者不同**，基线一律以服务器那份为准。
+基线已下载到 `docs/data/ref_baseline/server_final.cluster.ref_info.tsv`。
+
+**差集**（当前 Ref 8,782 行 vs 基线 8,465 行）：
+| 指标 | 数量 |
+|---|---:|
+| 差集记录 | 1,841 |
+| 其中属于根基线未有的物种 | 731 |
+| 其中含完整基因组 | 1,092 |
+| 其中 Release_Date 晚于 2025-12-18 | 534 |
+| 差集物种条目 | 1,337 |
+| ├ 真·新物种（ICTV 名不在基线） | 597 |
+| └ 同 accession 仅改名 | 740 |
+
+**产物**（`docs/data/holdout_20261112/`）：
+- `new_virus_records.tsv`（1,841 条，含 `_new_species` / `_has_complete` / `_after_baseline` 三列判定标记）
+- `new_virus_species.tsv`（1,337 行物种汇总：段集合、段数、完整数、最新日期）
+- `new_virus.fasta`（1,841 条 / 12.3 MB）
+- `new_species_complete_records.tsv` + `new_species_complete.fasta`（**严格子集**：新物种 + 完整基因组，258 条 / 189 物种）
+- `README.md`（用法、判定口径、统计快照）
+
+**顺带修的数据问题**：`Segment_std` 有 3 条被写成 accession（`NC_002050/51/52`，属
+`Orthotospovirus tomatomaculae`），已按 `Segment` 字段（L/M/S）纠正；
+并在 `lib/normalize_fields.py` 增加防线——`Segment_std` 呈 accession 样式而 `Segment` 正常时，
+以 `Segment` 重建。复跑后全库 accession 样式段名归零。
+
+## [2026-11-12 追加] — 补跑增量 2026-10-01 → 2026-11-12，Ref 更新至 2026-11-10
+
+### 执行
+1. **重下 taxdump**：`docs/data/taxonomy/taxdump.tar.gz` 是 0 字节残留（上次下载失败留下，脚本见文件存在即跳过下载），
+   换成当月版本（80MB）后 Phase 0 正常：3,035,631 节点、新病毒域 taxid 293,092。
+2. **U1 增量**：`--since 2026-10-01 --until 2026-11-12 --chunk-months 1`，PDAT+MDAT 去重后 78,889 条，
+   五层判定命中 1,905 条植物记录（L1 已知 taxid 为主）。
+3. **并入并收敛**：手工补 1,734 行到 `Full.Info` → `repair_ref_info` 补 `Category` → `merge_to_ref`（+53 新增、+8 补段、
+   6 替换）→ Ref 自检 → 去重（0 条，说明新增路径已干净）→ 派生表重算。
+
+### 修的两个新缺陷
+1. **`U1_incremental_update.py` 写盘崩溃（OSError 1224）**：同进程刚用 `pl.read_csv` 以 mmap 打开
+   `Full.Info`，随后 `write_csv` 回同一路径，Windows 报 `ERROR_USER_MAPPED_FILE`。
+   后果是 **FASTA 已追加 1,733 条、Info 一行没写**，两者失配。新增 `_atomic_write_csv()`（写临时文件再 `os.replace`），
+   两处写盘点（新记录合并、merged taxid 重映射）都改走它。
+2. **字面量 `""` 当空值**：增量数据里 Segment/Segment_std 用 `""`（两个引号）表示空，
+   而自检只认空字符串 → Ref 里 29 条被判「分段无标签」。已在 Ref/Full 两表规范化（96 + 1,820 处），
+   并把 `merge_to_ref` 自检提示里的错误路径（打印成了 FASTA 句柄）修正为 Info 路径。
+
+### 终态
+| 指标 | 增量前 | 增量后 |
+|---|---|---|
+| Ref.Info 行数 | 8,721 | **8,782** |
+| Ref.FASTA 条目 | 8,721 | **8,782**（与 Info 集合一致）|
+| Release_Date 最晚 | 2026-09-27 | **2026-11-10** |
+| 基线覆盖 | 2,345 / 259 / 33 | 2,345 / 259 / 33（不变）|
+| 同段冗余 | 0 | 0 |
+
+`incremental_status.json` 的 `last_sync_date` 由 2026-10-01 更新为 **2026-11-12**，并写入 manual_notes 说明本次为手工补跑。
+
+### 备注
+- 本次未使用 NCBI API key（限 3 req/s），78,889 条约 50 分钟；配 key 可显著提速。
+- `Full.FASTA` 仍残留 1 条 `S68164`（Info 已剔除，Ref FASTA 按 Info 过滤故不受影响），可在下次全量重建时自然消失。
+
+## [2026-11-12 追加] — 清理 585 行同段冗余 + 修 merge「替换变新增」与「属级 taxid 回流」
+
+### 存量清理：Ref 9,288 → 8,721 行
+新增 `audit/dedup_ref_redundancy.py`，口径与修改后的 `F3_metadata_dedup.py` 一致：
+- **节段病毒**：按 `(Taxid, Species_ICTV, Segment_std)` 分组，每组留 1 条；
+- **非节段病毒**：按 `(Taxid, Species_ICTV)` 分组，每组留 1 条；
+- 组内优先级与 `merge_to_ref.rank_record` 同序（完整度 → 长度 → RefSeq → 发布日）。
+
+删除 585 行（节段同段 218 / 非节段同 taxid 367），涉及 258 个 taxid。
+最大几例：`Orthotospovirus tomatomaculae` 46、`Begomovirus manihotiscameroonense` 28、`Fijivirus boryzae` 20。
+
+**首版实现踩的坑**：分组键只用了 `Taxid`，把「同一 taxid 挂着两个物种名」的记录当成重复删掉
+（如 `ON960014.1 Banaphisatellite betamusae` 与 `ON960018.1 Banana bunchy top virus associated
+alphasatellite 5` 同 taxid），一次性丢了 13 个基线物种（覆盖 2604 → 2591）。现已把
+`Species_ICTV` 并入分组键，覆盖率恢复。
+
+### 修的三个 merge 缺陷
+1. **「替换」只增不删**：`:170` append 新行后，`:171-172` 又无条件保留全部旧行，被替换的那条从不移除
+   → 每替换一次净增 1 行。实测「替换 25」却让 8,709 变成 8,734。改为替换时跳过旧行，保证 1 换 1。
+   对账公式同步修正（替换不计入预期增量）。
+2. **属级 taxid 回流**：Full 里 taxid 12234 的 `Species_NCBI`/`Species_ICTV` 都填 `Tobamovirus`，
+   被当成新物种收入 → 人工剔除的 `S68164.1` 又被带回。新增闸门：物种名等于已知属名
+   （取自 Ref 的 `VMR_Genus` 集合）或为空时拒收。
+3. **FASTA 重建丢未带版本号的序列**（上一轮已修，本轮验证有效）：`ref_accs_base` 兜底后
+   FASTA 条目与 Info 完全对齐。
+
+### 终态
+| 指标 | 值 |
+|---|---|
+| Ref.Info 行数 | **8,721**（9,288 − 585 + 18 补段） |
+| Ref.FASTA 条目 | **8,721**，与 Info 集合完全一致 |
+| 同段冗余 | **0** |
+| `Species_ICTV` 为空 | **0** |
+| 基线覆盖 | 有完整 **2,345** / 仅部分 **259** / 无记录 **33** = 2,637 ✓ |
+
+merge 连跑两次均为 0 变更（幂等）；crosswalk 计数、属长汇总已同步重算；
+`pytest` 17 passed, 1 skipped。
+
+### 备份
+`Plant_Virus_Ref.Info.tsv.bak.dedup.20261112_212358`（清理前 9,289 行）、
+`Plant_Virus_Ref.fasta.bak.20261112`；明细 `docs/data/ref_dedup_detail.tsv`。
+
+### 未做
+- 未跑 2026-10-01 之后的增量（需 NCBI API key），内容仍截至 2026-09-27/30。
+
+## [2026-11-12 追加] — 补全：修 32 个 taxid 的分段误判 + 修 FASTA 重建的版本号 bug
+
+**背景**：核查「Ref 是否最全最新」时发现两类问题：(1) FASTA 与 Info 不同步；(2) 部分物种有完整基因组却进不了 Ref。
+
+### 问题一：FASTA 重建时静默丢序列
+`merge_to_ref.py` 重建 Ref.FASTA 用 `acc in ref_accs_new or acc.split(".")[0] in ref_accs_new`，
+右侧仍在**版本化集合**里找无版本名（`AF028004` vs `AF028004.1`），恒为 False。
+Full.FASTA 有 247 条头部不带版本号 → 每次 merge 都会丢，且只在 `Ref FASTA: N records` 里体现。
+修复：另建 `ref_accs_base`（去版本号集合），判断改为 `acc in ref_accs_new or acc.split(".")[0] in ref_accs_base`。
+
+### 问题二：32 个 taxid 的 Category 误判阻塞补全
+属级判定为 `NonSegmented` 的属，其部分 taxid 在 Ref 里所有记录都被标成 `Segmented_*`（如
+`Trichovirus mali` 仅 1 条 649 nt 的 `Segmented_CDS_Fragment`）。`merge_to_ref` 用
+`is_segmented_rec(old_best)` 决定分支，命中节段分支后只会「补缺失段类型」，
+**永远不会用完整基因组替换** → Full 里 125 条 ACLSV 完整基因组一条都进不来。
+
+修复前先做证据约束，避免误改属级表本身有争议的属：
+- 属级 `Segmentation == NonSegmented`；
+- 该 taxid 在 Ref 中**全部**记录为 `Segmented_*`；
+- **且** Full 中该 taxid 的 complete 记录**不带任何段标签**（证明 GenBank 自身按单分子描述）。
+
+满足者 32 个 taxid、54 条记录：`Category` 前缀改 `NonSegmented_`，清空 `Segment`/`Segment_std`。
+25 个 taxid 因 Full 中同时存在带段标签的 complete 记录（卫星/多组分歧义）**排除未改**。
+明细：`docs/data/ref_segfix_detail_20261112.tsv`。
+
+### 结果（Ref 9,182 → 9,289 行）
+| 指标 | 修复前 | 修复后 |
+|---|---:|---:|
+| Ref.Info 行数 | 9,182 | 9,289 |
+| Ref.FASTA 条目 | 9,183（含已删的 S68164） | **9,289（与 Info 集合完全一致）** |
+| 基线内有完整基因组 | 2,330 种 | **2,345 种（+15）** |
+| 基线内只有部分序列 | 274 种 | **259 种** |
+| 完全无记录 | 33 种 | 33 种 |
+
+`Trichovirus mali` 已收入 `NC_001409.1`（ACLSV 完整基因组），并确认已写入 FASTA。
+merge 复跑幂等（Kept 6,623，Replaced/Added/TopUp 均为 0）。
+
+### 验证
+- FASTA 与 Info 的 accession 集合（去版本号）**完全一致**，无单向差集；
+- 自检：Category 空 0、分段无标签 0、非分段带标签 0；
+- `pytest 1.Prepare_plant_virus_pipeline/tests/` 17 passed, 1 skipped；
+- crosswalk 计数、属长汇总已同步重算（`有完整 2,345 / 无完整 259 / 无记录 33`，合计 2,637 ✓）。
+
+### 备份
+`Plant_Virus_Ref.Info.tsv.bak.segfix.20261112`、`Plant_Virus_Ref.fasta.bak.20261112`、
+`merge_to_ref.py`（改动前已在 `.bak.segdedup.20261112` 中留档）
+
+### 未做
+- 未跑 2026-10-01 之后的增量（需 NCBI API key 与网络），Ref 内容仍截至 2026-09-27/30。
+- 现存同段冗余（约 542 行）未清理，清理策略待定。
+
+## [2026-11-12 追加] — 修三处「同段多株」去重缺失（参考库冗余 → 比对拆分 + 长度虚高）
+
+**背景**：追查 Ref 中 542 行同段冗余的来源，确认是流程缺少去重维度，分三层：
+
+| 层 | 位置 | 原行为 | 后果 |
+|---|---|---|---|
+| 采集 | `F3_metadata_dedup.py` 策略 A | 仅 `NonSegmented_Complete` 做 `unique(subset=["Taxid"])`；其余 partial 类别原样全收 | 312 条同 taxid 冗余片段（Panicum virus 11 条 212–493 nt） |
+| 合并 | `merge_to_ref.py` 新 taxid 的节段分支 | `kept_recs` 全量 append，**未按段去重** | `Orthotospovirus tomatomaculae` 一次涌入 46 条（3 段 × 十几株）、`Begomovirus manihotiscameroonense` 28 条 DNA-B |
+| 定量 | `batch_virus_depth.py:561` | `Asm_Length = Length.sum()` | 长度虚高 2–29 倍 → FPKM 同倍低估；非分段多片段相加亦无意义 |
+
+**另一处顺带修出的既有 bug**：`F3` 策略 B 先取「该 taxid 全局最佳质量等级」，再在最佳等级内按段去重 ——
+若某段只有 GenBank、另一段有 RefSeq，**低质量段的记录会被整体丢弃**。夹具实测：L=RefSeq + M/S=GenBank
+的三段病毒，去重后只剩 L 段。
+
+### 修改
+1. `merge_to_ref.py` 新 taxid 节段分支：按 `_seg_key()` 归一段身份，每段保留 `rank_record` 最高的一条；
+   段名缺失者共用 `(unlabeled)` 键。
+2. `F3_metadata_dedup.py`：
+   - 策略 A 全部类别均按 `Taxid` 去重（非分段语义 = 一个 taxid 一个基因组）；
+     排序为「Complete 质量优先、片段长度优先」；
+   - 策略 B 改为**按 (Taxid, 段) 各自取最优**，不再先按全局 rank 过滤。
+3. `batch_virus_depth.py`：`Asm_Length` 改为「同段取最长 → 按 taxid 求和」；
+   分段病毒得到各段长度之和，非分段退化为单条最长（不再把片段相加）。
+
+### 验证
+- 夹具 F3：非分段 3 条 partial（212/300/493）→ 保留 1 条（493）；节段 L(RefSeq)+L(GenBank)+M+S
+  → 保留 3 条（L 取 RefSeq 那条、M、S）。
+- 夹具 merge：Full 4 条（L1/L2/M1/S1）→ 新增 3 条（L1+M+S），L2 被去重。
+- 夹具定量：分段 taxid `Asm_Length` 25,400 → **16,550**（8900+4750+2900）；非分段 1,005 → **493**。
+- 真实 Ref（9,182 行）过 F3：输出 **8,705 行**；核验「非分段仍 >1 条的 taxid = 0」「节段条数≠段数 = 0」。
+- `pytest 1.Prepare_plant_virus_pipeline/tests/` 17 passed, 1 skipped；
+  `pytest virome_analysis_pipeline/tests/` 3 passed。
+
+### 未执行
+- **未清理现存 Ref 的 542 行冗余**（本批修改只防新增，且下次全量重建/F3 才会重排）。
+  其中 197 条 `Segmented_Complete` 为真冗余，312 条 partial 片段属「同 taxid 多片段」，清理需一并决定保留策略。
+- 未重跑全量库；`merge_to_ref` 需 `Category` 列，而 `Full.Info` 无此列（月度 Phase 3.5 的 repair 会补）。
+
+### 备份
+`merge_to_ref.py.bak.segdedup.20261112`、`F3_metadata_dedup.py.bak.segdedup.20261112`、
+`batch_virus_depth.py.bak.asm_len.20261112`
+
+## [2026-11-12 追加] — 字段规范层落库：节段名属内统一 + 非节段表达 + 分子类型归一
+
+**范围**：按用户指定，只做这三项，不触碰 Category 判定、42 科基线、属长口径、merge 闸门等。
+
+### 发现的缺口：规范层从未生效于生产库
+`run_all.sh` 的 `canonicalize_ref()` 只产出旁路文件（`7.canonical/<info>.segnorm.tsv`），
+注释明写「只增列，复核后再替换正式 Info」——即 **`build_segment_canonical.py` 的结果从未回写
+`Plant_Virus_Ref.Info.tsv`**。生产库里的 `Segment_std` 实际来自 F2 的 `normalize_segment_names()`
+（按物种内主导风格），这就是同一属并存两套写法的原因。
+
+### 新增 `1.Prepare_plant_virus_pipeline/lib/normalize_fields.py`
+唯一实现，三项规范，只改 `Segment_std` 与 `Molecule_Type2`（29 列结构不变）：
+
+1. **节段名按属统一**（原实现按物种/Taxid 统一）
+   - 只做「core 可保全」的合并：`NUM#`→属内主导、`RNA#`↔`S#`、裸字母别名
+   - **沿用 `build_segment_canonical` 的不降级原则**：`dsRNA1`→`RNA1`、`DNA-A`→`RNA-A`
+     这类会丢信息的改写一律拒绝（首版实现漏了这条，误改 3 条 dsRNA#）
+   - 裸字母只认已确认别名：`A→DNA-A`、`B→DNA-B`、`I→DNA-A`（I 是 begomovirus 旧写法，
+     同 `merge_to_ref._seg_key` 约定；首版把 I 生成为 `DNA-I`，已纠正）
+   - 跨族映射（`Orthotospovirus RNA1→L`）需要「第几段」语义，**不自动改，只报告**
+
+2. **非节段表达**：规范 = `Category` 为 `NonSegmented_*` 且 `Segment`/`Segment_std` 均空。
+   实测 4,966 条全部满足（0 违例），仅校验不修改。
+
+3. **分子类型归一**：以 `Molecule_type` 为唯一真相重算 `Molecule_Type2`。
+   原实现有两份（`U1._norm_mol_type2` 与 `V1.norm_mol`），且 Type2 会被物种内继承覆写。
+   实测 Ref 中 23 条与原始值冲突（如 `ssRNA(-)` 被标 DNA）；Full 中 3,792 条需纠正
+   （`ssRNA(+):DNA→RNA` 1,798、`DNA:RNA→DNA` 515 等），全部为「原始值正确、派生值错」。
+
+### 接入流程
+- `run_all.sh`：`canonicalize_ref()` 末尾追加 `normalize_fields.py --apply`，让规范真正落库
+- `monthly_update.sh`：Phase 3.5 对 Full、Phase 4.5 对 Ref 各跑一次（幂等）
+
+### 实测效果（Ref 9,182 行）
+| 项目 | 条数 |
+|---|---:|
+| 节段名统一 | 233（`RNA#→S#` 66、裸字母补 DNA- 前缀 158、`NUM#→RNA#` 8、`NUM#→DNA#` 1）|
+| 注释性标签置空（CP/RA11/含 ; 或 (） | 7 |
+| 跨族/无法解析 → 待人工 | 194 |
+| 非节段违例 | 0 |
+| 分子类型重算 | 23 |
+
+按属统计：Begomovirus 159、Fijivirus 48、Phytoreovirus 18、Deltapartitivirus 5、Nepovirus 3、其余各 1。
+属内多风格属 **26 → 8**，剩余 8 个均为需语义判断或合法多组分：
+`Orthotospovirus`(LETTER+RNA#)、`Potyvirus`(RNA#+DNA# 数据错)、`Nanovirus`/`Babuvirus`(DNA-U# 合法组分)、
+`Dichorhavirus`/`Rubodvirus`/`Tobamovirus`(LETTER 待判)、`Deltapartitivirus`(dsRNA# 更具体，按不降级保留)。
+
+### 验证
+- 幂等：复跑各项均为 0
+- 数据完整性：9,182 行 × 29 列不变；Category 空 0、分段无标签 0、非分段带标签 0
+- 属长表重算（依赖 Segment_std）：195 属不变，仅 Begomovirus 的段数比有微调
+- `pytest tests/` 17 passed, 1 skipped；`bash -n` 两个编排脚本通过
+
+### 备份
+`docs/data/Plant_Virus_Ref.Info.tsv.bak.fields.20261112_162204`
+
+## [2026-11-12 追加] — merge_to_ref 新增「新 taxid 植物准入闸门」，阻断人畜病毒入库
+
+**背景**：核查 Ref 是否为最新时发现——Ref 落后于 Full（内容截至 2026-09-27 vs 2026-09-30），
+但**直接重跑 merge 会污染库**：实测 106 条待入记录中仅 4 条在植物基线内，其余含
+SFTSV 16 条（Host=Homo sapiens，专利疫苗序列）、Heartland virus 3、Zika、Mamastrovirus、
+Onega/Mukawa/Sara tick phlebovirus、Bandavirus bhanjanagarense、Betanodavirus epinepheli（鱼）、
+Chlorovirus（藻）、European bat lyssavirus、Varicellovirus suidalpha1、Backyardiganvirus（噬菌体）。
+
+**根因**：`merge_to_ref.py` 对新 taxid **没有任何宿主/分类学校验**（原文件 grep `Host|plant` 零命中），
+Full 里有什么就收什么。而上游 `U1_incremental_update.py` 的 L3 判据按 **科级祖先** 匹配
+`KNOWN_PLANT_VIRUS_FAMILIES`，跨界的科（Phenuiviridae、Rhabdoviridae、Partitiviridae）
+会把动物/真菌成员一并放行；QC 对专利序列的过滤也未覆盖本轮新记录。
+
+**修复**：在 `merge_to_ref.py` 的「新 taxid」入口加闸门 `plant_gate()`，判据分两级：
+1. 物种在 VMR → 看 `Host source`，含 `plants`（含 `plants (S)`）才放行；
+2. 不在 VMR（未分类新病毒）→ 看 GenBank `/host`：任一条命中非植物黑名单即拦；
+   无命中则放行并标记 `host_unverified` 供复核。
+VMR 索引同时按 `Species`（ICTV 双名）与 `Virus name(s)`（俗名，分号分隔）建键——
+只按双名匹配会漏掉 `Heartland virus`（VMR 双名为 `Bandavirus heartlandense`）这类俗名，
+首版实现曾因此放过 3 条 Heartland。
+
+**边界**：闸门只作用于「新 taxid」，既有 Ref 物种行为不变，避免改变已发布数据的构成。
+
+**验证**（隔离目录 `PVDB_DATA_DIR`，连跑验证幂等）：
+- 无闸门：新增 106 条（含 16 条 SFTSV 等）→ 9,288 行
+- 首版闸门（仅双名索引 + 黑名单）：新增 61 条，仍漏 3 条 Heartland + Bunyamwera/Sagiyama
+- 最终版（双名+俗名索引）：**拦截 41 个非植物 taxid，放行 47 条，人畜/藻类病毒 0 条**
+- 放行清单全部为植物相关：Cucumovirus CMV、Begomovirus、两个卫星、
+  Grapevine-associated（7 种）、Rice Tombus-like、Soybean leaf-associated、
+  Sanya/Guiyang plant-associated、Erysiphe necator（小麦白粉病相关）等
+- 产物自检通过；`pytest tests/` 17 passed, 1 skipped
+
+**未执行**：未在真实 `docs/data/` 上跑 merge（会向已发布 Ref 增加 47 条）。需人工确认后执行。
+
+## [2026-11-12] — 修 6 项管道级缺陷：增量路径缺分类/规范层、crosswalk 计数口径、属长完整性判定
+
+**背景**：对 `Plant_Virus_Ref.Info.tsv` 做系统性体检，查出 6 类互相独立的缺陷。逐一溯源后确认**全部由管道流程引起**，而非数据本身问题；若只修数据，下一轮增量会原样复发。本轮同时修数据与修管道。
+
+### 根因：月度增量路径绕开了 F2 分类与规范层
+
+`run_all.sh`（全量重建）有 `F2_classify_segmented.py`（阶段 F）与 `lib/build_segment_canonical.py`（规范层），
+但 `monthly_update.sh` 的流程是 `U1_incremental_update.py → merge_to_ref.py`，**从未调用这两步**。
+`U1_incremental_update.py` 全文不含 `Category` 字样，直接 append 到 `Plant_Virus_Full.Info.tsv`（21 列，本身也没有 Category 列）。
+后果：增量行无 `Category` / `Segment_std`，而 `merge_to_ref.py` 只在「新记录」路径用简化两值规则兜底（`:167-169`/`:187-189`），
+已存在的空值行走 `:171-172` 原样保留 → 缺陷进入 Ref 后永久滞留。
+
+### 数据修复（`docs/data/Plant_Virus_Ref.Info.tsv`，9183 → 9182 行，29 列不变）
+
+新增 `1.Prepare_plant_virus_pipeline/audit/repair_ref_info.py`（幂等；缺列时自动新建 Category/Segment/Segment_std）：
+
+| 缺陷 | 修复条数 | 处理 |
+|---|---:|---|
+| D1 `Category` 为空 | 265 | 按 F2 优先级链重算（标题基因级 > partial genome > 完整 > CDS 词 > 其他） |
+| D2 有 `Segment` 缺 `Segment_std` | 122 | 复用 `lib/build_segment_canonical.py` 的 parse_label/render（不重写规则），风格取 Taxid 内主导 |
+| D3 判分段但无段标签 | 57 | 21 条从 `GenBank_Title` 补段；36 条标 `Segment=unknown` 但**保留原 Category**（改判 Segmented_unknown 会丢掉「该序列自身完整」这一事实，属信息降级） |
+| D4 判非分段却带段标签 | 8 | `Category` 前缀翻为 `Segmented`，保留完整度后缀 |
+| D5 `Species_ICTV` 为空 | 1 | `S68164.1`（Taxid 12234 为 Tobamovirus 属级节点）剔除 |
+
+修复后自检全零：Category 空 265→0、真实段名缺 std 122→0、未标注分段无标签 57→0、非分段带段标签 8→0。
+`Segmented_Complete` 3503 → 3512（未发生信息降级）。
+
+### 管道修复
+
+1. **`monthly_update.sh`**：U1 之后插入「Phase 3.5 分类/规范层回填」（对 Full 层就地补 Category/Segment_std），
+   merge 之后插入「Phase 4.5 Ref 层复核 + 派生表重算」（repair 幂等复核、crosswalk 三计数列重算、属长汇总重算）。
+   把缺陷拦在进入 Ref 之前，而不是事后修。
+2. **`merge_to_ref.py`**：
+   - 新增**产物自检**（fail loud）：发现 Category 空 / Segmented 无段标签 / NonSegmented 带段标签即 `SystemExit(3)`，
+     并打印修复命令。原实现静默放过，缺陷要等人工体检才暴露。
+   - `os.rename` → `os.replace`：目标 `.bak` 已存在时 Windows 抛 `FileExistsError(183)`，月度任务重跑/补跑会崩在写盘前。
+     已用连续两次运行验证幂等（第二次 0 新增、自检通过）。
+3. **`audit/fix_crosswalk_counts.py`（新增）**：重算 `plant_virus_taxonomy_crosswalk.tsv` 的
+   `Ref_records` / `Full_records` / `Complete_records`。原 `Complete_records` 只统计 `NonSegmented_Complete`，
+   整类漏掉 `Segmented_Complete` → 分段病毒物种被误判为「无完整基因组」，覆盖率报告得出 509 个假缺口。
+   重算后对账闭合：**基线 2637 = 有完整 2330 + 有记录无完整 274 + 无记录 33**。
+4. **`oneoff_scripts/genus_length_v3.py`**：`is_complete()` 原只看 `Nuc_Completeness` 字段，与
+   `merge_to_ref.py:15-19` 已修过的同一处 NCBI 误标同源 —— `"coat protein, complete cds"` 类基因级记录被当完整基因组。
+   实例：`Crinivirus` 非节段均值一度被压到 756 nt（实为 `AY422070.1` 外壳蛋白基因）。
+   已对齐 `effective_completeness` 口径（标题基因级优先 + `Category.endswith('_CDS_Fragment')` 直接排除）。
+   重算 32 个属变动，Crinivirus 非节段恢复为空、节段均值 8015、全基因组 16563。
+
+### 核查后确认「不是缺陷」的（避免重复排查）
+
+- **Pseudoviridae 排除正确**：33 种中 22 个标 `plants`，实为 Ta1 / BARE-1 / Tnt1 / Hopscotch / Opie-2 / SIRE1 / ToRTL1 等
+  植物 LTR 逆转录转座子（基因组重复序列，拷贝数上千）。纳入会大量吸附宿主转录本 reads，破坏丰度语义。
+  `Plant_Virus_Full.Info.tsv` 与 Ref 中 `Pseudovirus|Sirevirus|Hemivirus` 命中均为 **0**，从未采集。
+- **913 条 `VMR_Family` 为空是正确表示**：这些物种名在 VMR 全库 17,554 种中零命中，属未分类病毒，不得填 `Unclassified` 之类伪值。
+- **Birfovirus / Weothlivirus 非「纯植物属」**：VMR 标 `plants (S)`（environmental isolation，宿主未确证），
+  且同属物种为 ssRNA phage（Atkinsviridae / Solspiviridae 是 2024 年从 Leviviridae 拆出的噬菌体科）。维持排除。
+- **`plants (S)` vs `plants`**：VMR 全库 68 条 `plants (S)`。基线若用 `Host source == "plants"` 精确匹配会全排除。
+- **属级纯度**（本地 212 属）：PurePlant 182 / Mixed_PlantDominant 7 / Mixed_PlantMajority 11 /
+  Mixed_NonPlantDominant 11 / PureNonPlant 1。属级过滤有效：29 个混合属仅混入 3 个非植物物种
+  （`Alphaendornavirus vitis` 真该删——葡萄内生**真菌**病毒；`Betacytorhabdovirus yerbamate` 与
+  `Laulavirus gammaviticulum` 是 VMR 宿主标错）。属级纯度表见 `docs/data/genus_host_purity_20261112.tsv`（4,149 属）。
+- 唯存疑：`Koshovirus sonchi`（Pestiviridae，宿主苦苣菜，属内 1/1 plants）。动物科里的植物宿主成员，
+  需查 `BK062903` 提交信息与文献，不能按规则推断。
+
+### 验证
+
+- 注入缺陷测试（3 条 Category 空 + 2 条 NonSegmented 带段标签 + 2 条 Segmented 无标签）：自检正确报 3/2/2，
+  repair 扫平后自检 PASS。
+- Full 层（211,379 行 × 21 列）实测：新增 Category 列后全量分类，D1 211,378 / D2 227 / D3 29+31，自检全零。
+- `merge_to_ref.py` 隔离目录端到端：第一次 新增 101 + 补段 3 → 9,288 行，自检通过；第二次幂等 0 变更。
+- `pytest 1.Prepare_plant_virus_pipeline/tests/` → 17 passed, 1 skipped。
+- 报告与明细：`docs/data/ref_info_repair_report.md`、`ref_info_repair_detail.tsv`（逐条前后值 + 依据）、
+  `plant_virus_gap_recount_20261112.tsv`（274 `no_complete` + 33 `no_record`）。
+
+### 生效范围
+
+`1.Prepare_plant_virus_pipeline/merge_to_ref.py`、`monthly_update.sh`、
+`audit/repair_ref_info.py`（新增）、`audit/fix_crosswalk_counts.py`（新增）、`oneoff_scripts/genus_length_v3.py`、
+`docs/data/Plant_Virus_Ref.Info.tsv`、`plant_virus_taxonomy_crosswalk.tsv`、`genus_length_summary.tsv`。
+备份：`*.bak.20261112`。服务器部署与 cron 生效未执行。
+
+### 残留
+
+- 5 张分类快照表（`genus_genome_summary` / `family_segmentation_summary` / `genus_master_summary` /
+  `genus_molecule_summary` / `family_molecule_summary`）**无生成脚本**，全仓库仅 `19.api_gateway/registry.py` 引用。
+  已核实 `SegEvidence` 计数偏旧但**分段结论零翻转**，结论可用、计数器不可当权威。
+- `Family_Molecule_Summary.Conflict` 列同名异义：属级为布尔 0/1，科级为计数（有行值 103）。
+- 33 个零记录物种中 5 个 VMR 明确给了登录号（`Phytoreovirus vulnustumoris` / `Blunervirus paulowniae` /
+  `Tenuivirus echinochloae` / `Tymovirus theobromatis` / `Potyvirus batatamaculae`），为采集漏采，属可修；
+  其余 28 个 VMR 原文写 `No entry in GenBank`。
+
+## [2026-11-11] — 分类学层新增 5 个数据集：节段/拓扑/Baltimore/分子类型/suvtk 对比
+
+**背景**：本轮完成植物病毒科属的节段（segmented）、基因组拓扑（linear/circular）、分子类型与 Baltimore 分类分析，并与 suvtk `genome_types.tsv`、`segmented_viruses.tsv` 逐科逐属对比（suvtk 只作旁证，以本地判定为准）。此前结果只落在 `docs/data/*.tsv`，未进入 API 网关的可查询数据集。
+
+**新增数据集（`19.api_gateway/registry.py`，taxonomy 模块）**
+- `taxonomy.segmentation` — `docs/data/segmentation_suvtk_compare.tsv`，258 行（46 科 + 212 属），本地节段状态 vs suvtk VMR-exemplar 比例；主键 `Taxon_ID`。
+- `taxonomy.genus-master` — `docs/data/genus_master_summary.tsv`，212 属的节段 + 拓扑 + Baltimore + 主要分子类型 + 节段置信度/suvtk 对比；主键 `Genus`。
+- `taxonomy.genus-molecule` — `docs/data/genus_molecule_summary.tsv`，212 属的分子类型/Baltimore 明细与冲突计数。
+- `taxonomy.family-molecule` — `docs/data/family_molecule_summary.tsv`，46 科 + 未定科的分子类型、ICTV Genome、suvtk 预测与冲突计数。
+- `taxonomy.begomovirus-components` — `docs/data/begomovirus_component_evidence.tsv`，466 个 Begomovirus 种的 VMR exemplar DNA-A/DNA-B、本地段记录与证据等级。
+
+**口径**
+- 科级节段：14 Segmented / 24 NonSegmented / 8 Mixed；Geminiviridae 仍为 Mixed（Begomovirus、Oleurovirus 节段，16 个属非节段）。
+- 属级节段：54 Segmented / 158 NonSegmented；Begomovirus 按属级多分体口径记 Segmented，属内单分体物种在 `taxonomy.begomovirus-components` 中逐种说明。
+- suvtk 的 `segmented_fraction` 基于 VMR exemplar accession 冒号数，系统性低估（6 科、15 属），且存在 `Ourmiavirus` 误挂 `Botourmiaviridae` 的父级错误；以本地表为准。
+
+**追加（同日）：属级基因组长度**
+- 新增 `taxonomy.genus-length` — `docs/data/genus_length_summary.tsv`，195 个有 complete 记录的属：非节段口径（whole-genome avg/median/min/max，145 属有数据）+ 节段双口径（段级平均段长 + 物种级求和全基因组 avg/min/max 与段数/物种，53 属有数据）。
+- 段核心归一：RNA1/S1/DSRNA1/BBTV-R/DNA-U1 变体合并；卫星/功能命名（RNA-CP/TGB/rep）/accession 样式段名剔除；L/M/S 与 RNA1/2/3 同物种合并；数字与 DNA-* 双命名并存保留 DNA-* 套（Babuvirus musae）；Begomovirus I/1→A、DNA-U* 剔除。
+- 口径示例：Potyvirus（非节段）9,816 bp；Tobamovirus 6,453；Mastrevirus 2,723；类病毒属 247–422 bp；Begomovirus 双口径（单分体 2,741 / 双分体求和 4,091）；Orthotospovirus 16,144（3 段）；Fijivirus 27,592（9.2 段）；Phytoreovirus 25,276（12 段）。
+- 脚本 `oneoff_scripts/genus_length_v3.py`；报告 `docs/data/genus_length_report.md`；partial 记录与噪声记录已排除/标注。
+- 与 MMPV-RNA 项目 `genus_lens_v2.tsv`（673 属，±15% 判定参考：节段属取最短完整段组 min、非节段取均值）交叉对比：192 个共同属，非节段 138 属中位比 **1.000**、节段 54 属中位比 **0.973**（MMPV=min vs 本表=mean 口径差）；20 属差异>10% 全为口径差，其中 Olpivirus/Mersevirus/Stralarivirus/Oryzavirus 等的 MMPV min 已被其自身 REPORT 标记为不完整段组污染。对比表 `docs/data/genus_length_vs_mmpv_v2.tsv`。
+
+**验证**
+- `DatasetStore` 懒构建 6 个 SQLite 缓存并查询成功：行数 258 / 212 / 212 / 47 / 466 / 195；过滤、数值排序、主键详情均通过。
+- Flask test client：`/api/v1`、`/api/v1/taxonomy/segmentation`、`/api/v1/taxonomy/genus-master?segmentation=Segmented`、`/api/v1/taxonomy/segmentation/Genus:Begomovirus` 均 200；目录页已列出 5 个新端点。
+- `19.api_gateway/README.md` 数据集计数更新为 65（含本次 5 个；原 48 已过期）。
+- 服务器部署与 nginx 缓存刷新未执行。
+
+**生效范围**：`19.api_gateway/registry.py`、`19.api_gateway/README.md`、`docs/data/segmentation_suvtk_compare.tsv`（新增 Taxon_ID / suvtk_Fraction_Num）、`docs/data/segmentation_suvtk_comparison.md`。详见 `docs/data/segmentation_suvtk_comparison.md`。
+
+## [2026-11-09] — PVDCDB 症状层并入：4,831 病害、4,870 条病害–症状映射、15 个标准症状类
+
+**背景**：用户追问 PVDCDB（dpai.ccnu.edu.cn/PVDCDB）的症状描述是否已吸收。核对 `PVDCDB_ABSORPTION_20261103.md`：此前只吸收了设计，数据层明确“不复制”，病害–症状映射仍标 🟡。本次补上。
+
+**关键发现：PVDCDB 没有症状文字描述**
+- `symptom_full/*`、`integrated_symptom/*` 等症状实体接口全部 404；
+- `integrated_disease_full/get_item_show` 只返回名称、图片 URL 与计数，无正文；
+- 实际症状层 = **15 个标准类**（`AVD-S00002`–`S00016`）+ **4,870 条映射**，全部 `disease_name_rule_mapping`（按病名规则推断），其中 1,757 条 `unspecified`（36.08%）。
+- 站点 `entity_counts` 声明 16 类，实际出现在关系中的是 15 类（`AVD-S00001` 无映射），如实记录。
+
+**抓取（`31.disease_entities/fetch_pvdcdb.py`）**
+- 4,831 病害、4,870 病害–症状、12,937 病毒–病害；必须带浏览器 UA/Referer，裸 urllib 会 403；缓存 `data/pvdcdb/raw/`。
+
+**构建（`31.disease_entities/build_pvdcdb_symptoms.py`）**
+- 15 类症状双语标签 + 与本地 76 词症状词表的对应（10 类有对应，束顶/产量损失/未指明留空）；
+- 91 条精确病名匹配并入新发布层 `docs/data/disease_index_curated_v5.json`；7 条同名歧义不合并；4,733 条保持 PVDCDB-only；
+- 未采用病毒名 join（581 条候选）：PVDCDB 病毒名带株系/分离物后缀，会过度关联。
+
+**API / 页面**
+- 新增 `/api/v1/pvdcdb/stats`、`/symptoms`、`/diseases`、`/diseases/{AVD-D id}`。
+- `/api/v1/diseases` 读时优先级 v5 > v4 > v3 > …；`source=PVDCDB` 过滤；`q` 检索覆盖 PVDCDB 症状标签。
+- `/diseases/` 抽屉新增 “PVDCDB standardized symptoms” 区块（症状 chips + 规则推断声明）。
+
+**验证**
+- 15 类/4,870 映射/91 匹配统计与源站 `entity_counts` 对账；API 4 个新端点 200；页面 JS `node --check` 通过；23 个既有测试通过。
+- 服务器部署与 nginx 缓存刷新未执行。
+
+**生效范围**：`31.disease_entities`、`docs/data/pvdcdb_symptom_index.json`、`docs/data/disease_index_curated_v5.json`、`docs/diseases/`、`19.api_gateway`。详见 `31.disease_entities/PVDCDB.md`。
+
+## [2026-11-09] — PlantPAD 病毒病害内容并入病害层：18 个模块、1,459 张症状图、379 病害 / 512 链接
+
+**背景**：原病害层（PVDB-D）只有“病名 + 病毒共现链接 + 出处句”，没有症状、传播、发病环境、越冬、防控、检测等内容字段。PlantPAD（贵州大学，plantpad.samlab.cn）对 46 条病毒病维护了完整正文，需要抓取并入。
+
+**抓取（`31.disease_entities/fetch_plantpad.py`）**
+- 站点为 Vue 渲染，直接调用公开 JSON API：`disease/type`、`disease/findById/{id}`、`disease/image/diseaseId/{id}`、`disease/image/{img_id}`、`config/morphologys.json`。
+- 46 条病毒病记录、1,459 条图片明细（1,459 个唯一 URL）；全部落盘缓存（`data/plantpad/raw/`），支持断点续传与 `--refresh`。本次 1,552 次请求 0 失败。
+- 图片可选本地镜像（`mirror_plantpad_images.py`，`10.virus_photos/data/plantpad_images/`，不入 git）；实测 1,457/1,459 成功（406 MB），2 个 URL 源站 404。COS URL 已做百分号编码，API `local_path` 仅在镜像存在时返回。
+
+**模块化（`31.disease_entities/build_plantpad.py`）**
+- 18 个模块：定义与类型、病原结构与传播、传播途径、发病期与环境、环境条件、病程发展、越冬、症状、病征、抗性、侵染机制、病原/寄主基因、检测、病害类型、化学/物理/生物/农业防治。
+- HTML 去标签、引文编号与 URL 分离、JSON 数组字段展开；362 条去重引用；模块填充 42–46/46。
+- 质量处理：PlantPAD 把 46 条全标为 `virus`，按正文重判为 33 virus / 6 fungus / 4 bacterium / 1 viroid / 2 unknown（11 条分歧逐条留证）；正文与病名一致性校验发现 1 条错配（271 玉米矮花叶病的正文是南瓜白粉病）、1 条正文为空。
+
+**合并（`31.disease_entities/merge_plantpad_v4.py`）**
+- 保守名称匹配（宿主词 + 通用词剥离后核心词集合完全相等且唯一）：8 条并入现有实体（Tomato yellow leaf curl、Tomato mosaic、Tobacco mosaic、Blueberry red ringspot、Wheat mosaic、Soybean mosaic、Leaf roll、Peach latent mosaic）。
+- 28 条新建实体（`confidence=plantpad_record`，链接 `evidence_status=plantpad`）；9 条真菌/细菌记录放入 `plantpad_offscope`；1 条错配放入 `plantpad_quarantine`。
+- 发布层 `docs/data/disease_index_curated_v4.json`：**379 病害 / 512 链接**。
+
+**API / 页面**
+- 新增 `/api/v1/plantpad`、`/api/v1/plantpad/stats`、`/api/v1/plantpad/{id}`、`/api/v1/plantpad/{id}/images`。
+- `/api/v1/diseases` 读时优先级改为 v4 > v3 > v2 > curated > validated > scoped > raw；`evidence=supported` 默认纳入 `plantpad` 层；无病毒链接但有 `plantpad` 块的实体不再被默认视图丢弃。
+- `/diseases/` 抽屉新增 PlantPAD 模块区（18 段正文 + 引文链接 + 图片来源/图注/记录 API），列表新增 `P n` 证据计数与 PlantPAD 来源筛选。
+
+**验证**
+- API 冒烟：4 个新端点 200；`/api/v1/diseases` 默认 356 条（22 条仅 candidate 链接的实体按原规则隐藏）、`source=plantpad` 35 条、`q=aphidtransmitted` 命中 PVY 实体。
+- 页面 JS `node --check` 通过。
+- 服务器级部署与 nginx 缓存刷新未执行。
+
+**生效范围**：`31.disease_entities`、`docs/data/disease_index_curated_v4.json`、`docs/diseases/`、`19.api_gateway`。详见 `31.disease_entities/PLANTPAD.md`。
+
+## [2026-10-30] — 全站搜索中文输入：别名索引接入中文别名（中文 → ICTV/NCBI 自动转换）
+
+**背景**：要求全部模块支持中英文输入，中文自动转为 NCBI/ICTV 名称检索。实测 NCBI Taxonomy esearch 不索引中文（`烟草花叶病毒` 0 命中），转换必须在本地别名层完成；query.wikidata.org 在境内不稳定，故中文数据全部**构建期离线化**，运行时零外网依赖。
+
+**数据（`docs/data/`）**
+- `virus_names_zh.tsv`：中文病毒名 → ICTV 双名（`Zh_Name / English_Key / Kind / Target`）。合并了两批人工词典（104 种 + 23 属 + 12 科schema版，另有 64 行常见种/变体名追加，如 西瓜银斑驳病毒、竹花叶病毒、百合无症病毒 等），备份于 `*.bak_premerge_20261030`。
+- `virus_names_zh_wikidata.tsv`：`scripts/build_virus_zh_names_wikidata.py` 从 Wikidata 按 P225 学名批量收割中文标签/别名（117 物种 + 95 变体，含繁体），WDQS 走 POST 分批（GET 长响应会被网络截断）。
+- `virus_aliases.json` 重建后 12749 别名，其中中文约 287 行（stats `zh_rows`）。
+
+**构建（`scripts/build_virus_alias_index.py`）**
+- 中文段兼容两种列 schema（`zh_name/en_name/zh_alias` 与 `Zh_Name/English_Key/Target`）；每个中文名挂到其英文拼写已拥有的全部 canonical id，与英文查询解析到同一 ICTV/NCBI 对。
+- 属/科级中文名（33 条）暂不挂载：索引为物种级，属→数百种的多目标展开会误导检索，留待属级语义单独设计。
+
+**验证**
+- `tests/test_virus_names.py` 新增中文用例（13 passed）：`烟草花叶病毒→Tobacco mosaic virus`、`番茄斑萎病毒→Orthotospovirus tomatomaculae` 等。
+- `tests/virus_search.test.js` 新增 3 条中文断言（18 passed），前端 trigram/token 索引对中文别名同样生效。
+- `expand("番茄斑萎病毒")` 同时给出 `Orthotospovirus tomatomaculae` 与 `Tomato spotted wilt virus`，SQL LIKE 两种命名体系均可命中。服务器级（各模块起服务实测）未执行。
+
+**生效范围**：所有已接 `virus_names` 的后端（3/4/6/7/12/13/19）与已挂 `virus-search.js` 的前端（7/8/10/11/14/15/docs）自动支持中文；nginx 静态缓存 ≤1h 后全量生效。属级中文（`双生病毒科`）与 `6.knowledge_rag` 内置 `ZH_TERM_MAP` 可在后续迭代中切换到本索引。
+
+## [2026-10-28] — Knowledge RAG：可观测检索链路 + 文献卡片 + SSE + 四工具 Agent
+
+**背景**：用户要求检索像参考 Agent 一样展示思考过程，并把论文结果做成文献卡片，回答排版要美观；随后要求接上病毒档案、引物、结构、文献四个工具。原 `/knowledge/` 只有纯文本答案 + sources 列表，检索过程、证据强度、论文元数据都不可见。
+
+**后端（`6.knowledge_rag/api_server.py`）**
+- `/query` 与新增 `/query/stream` 统一返回 `trace[]`：`received → relevance → retrieval → hits → evidence → generate → reasoning → citations`，每步带 `label / detail / ms`；`generate` 区分同步/流式与成功/失败。
+- 新增 `literature[]`：Papers 片段拆成 `title / abstract / year / journal / doi / pmid / virus / host / ref`，按 DOI/PMID/标题去重；`/search` 的 Papers 结果也带 `paper` 结构。
+- `/query/stream` 用 SSE 输出 `step | delta | reasoning | done | error`；`reasoning_content` 单独走 `reasoning` 事件；生成失败/无 Key/无结果都会先存会话再返回。
+- 引用校验 `citation_valid / invalid_citations` 进入响应；`trace` 里也有一条 citations 步骤。
+
+**前端（`PAGE`）**
+- 左侧检索：Papers 结果显示文献卡片（期刊/年份/病毒/宿主/DOI/PubMed/S2），摘要可展开；结果头加“AI 深度回答”按钮。
+- 右侧 AI：思考过程面板（实时步骤、耗时、证据覆盖率、模型推理折叠）、Markdown 回答（标题/列表/表格/引用芯片）、文献卡片、References 折叠。
+- 引用 `[N]` 可点击跳到对应文献卡片；回答完成后自动定位到消息顶部，避免只看到答案末尾。
+- 桌面单栏 560px 侧栏；≤1120px 改为单列，移动端顺序为“搜索框 → AI 面板 → 结果”，避免要滑过全部结果才能提问。
+
+**结构化工具（2026-10-28 续）**
+- 按问题自动调用 API v1 网关：`search_virus_profile`（`/search?type=virus`）、`search_primers`（`/primers/catalog`）、`search_structures`（RVPSD + UniProt）、`search_literature`（`/literature/curated`，回退 `literature.papers`）。
+- 实体来自 KB 命中的 DPV/ICTV 标题（跳过 `-viridae/-virinae` 科级报告）；KB 未命中时抽 `... virus` 名称或大写缩写。工具名、参数、耗时、命中数全部进入 `trace`（`tool_plan` + `tool_*`，前端用齿轮图标区分）。
+- 新增 `tool_cards`：病毒档案（分类/宿主/各模块计数/深链）、引物（Pair_ID、Fwd/Rev、Tm、GC、产物、方法）、结构（模型、pLDDT、宿主）。文献仍走 `literature[]` 卡片，`[N]` 引用可跳转。
+- 工具片段以 `[N]` 进入同一 prompt；`evidence.tool_fragments` 记录数量，KB weak 且工具片段 ≥2 时提升为 strong（`boosted_by_tools`），避免有引物/结构实证却拒答。
+- 失败降级：首个连接失败即停止后续工具，trace 标 warn，答案继续走 KB；`PVDB_TOOLS_ENABLED=0` 可关闭，`PVDB_API_URL` 默认直连 `127.0.0.1:5010`（不走 nginx 限流），`PVDB_TOOL_TIMEOUT` 默认 3s。
+- 实测 CMV：档案 13 primers / 8 structures / 166 papers；引物 119 对取 5 对（qPCR 81–136 bp）；结构 136 个 RVPSD 模型（top pLDDT 94.4）；文献 6 篇 2025–2026；trace 12 步 / 385 ms / 4 tools。
+
+**首页全局检索（2026-10-28）**
+- 保留即时匹配；结果底栏 `✦ Ask AI` 与 `Ctrl/Cmd+Enter` 改为在首页下拉内原地请求 `/knowledge/query/stream`，不再跳转。
+- 无即时匹配时也保留 `✦ AI 深度回答` 入口；`Back to results` 回到即时结果，`Open in Knowledge` 打开完整页。
+- 共享渲染器 `docs/lib/agent-search.{js,css}`：trace/齿轮工具步骤、Markdown 回答、档案/引物/结构卡、文献卡、References、引用跳转、复制。
+- 面板打开时隐藏右下角浮动 AI 与语言按钮；点击外部/Esc 取消流式请求。
+- nginx 为 `/knowledge/query` 与 `/knowledge/query/stream` 增加精确 `limit_req`（`pvdb_llm` 30 r/min），补上原先只写在注释里的限流。
+- Playwright 实测桌面/移动：首页下拉内 3 工具卡 + 7 文献卡、11–12 步 trace、无横向溢出。
+
+**部署**
+- `plant-virus.conf` 的 `/knowledge/` 增加 `proxy_buffering off / proxy_cache off / HTTP/1.1`，否则 SSE 帧会被 nginx 缓冲到回答结束。
+- 首页全局检索下拉底栏增加 `✦ Ask AI`，深链到 `/knowledge/?aq=<query>`（无 JS 时的回退）。
+- 工具后端依赖 `api-gateway.service` (:5010)；未启动时知识库回答不受影响。
+
+**验证**
+- `6.knowledge_rag/tests`：37 passed（trace 契约、流式契约、Papers 卡片、DOI 去重、工具计划/实体抽取/片段编号/卡片合并、工具失败降级、注入 LLM 的同步与流式生成）。
+- Playwright 实测桌面 1440px / 移动 390px：检索卡片、思考过程、四工具 trace、档案/引物/结构卡片、文献卡片、引用跳转、会话历史均正常。
+- 真实 API 网关联调：CMV 查询返回 3 张工具卡 + 9 张文献卡（3 KB + 6 工具），工具耗时 54–132 ms。
+
 ## [2026-10-27 深夜] — 照片图库第三轮：OA 论文 PDF 通道（3,155 → 3,183 行，覆盖 528 → 554 种）
 
 **背景**：用户要求"剩下 4,570 个缺口病毒里想办法去解决"。本轮把「检索文献 → 定位 OA PDF → 抽图 → 按图注归属」这条链打通，同时系统排除了三条不可用通道。

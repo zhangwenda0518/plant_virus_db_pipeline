@@ -1,0 +1,60 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'row' }}>
+
+    <Box style={{ width: 620, paddingLeft: 80, paddingRight: 48, paddingTop: 96, paddingBottom: 72, flexDirection: 'column', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 6, fontWeight: 'bold' }}>SECTION 01</Text>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16, marginTop: 10 }}>
+            <Text style={{ fontSize: 132, fontWeight: 'bold', color: '#E8EFF8', lineHeight: 1 }}>01</Text>
+            <Text style={{ fontSize: 52, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.15, marginBottom: 12 }}>数据资源</Text>
+        </Box>
+
+        <Box style={{ width: 64, height: 4, background: '#1E4FA8', marginTop: 18 }} />
+
+        <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.9, marginTop: 22 }}>
+            八个模块回答「有什么可查」：从一条参考序列，
+            <br />
+            到它的三维结构、可用引物、宿主与媒介、
+            <br />
+            田间症状照片，以及它在植物基因组里留下的痕迹。
+        </Text>
+
+        <Box style={{ flexDirection: 'row', gap: 28, marginTop: 34 }}>
+            {[
+                ['9,183', '参考序列'],
+                ['53,240', '蛋白结构'],
+                ['83,830', '引物对'],
+            ].map((k, i) => (
+                <Box key={i} style={{ borderTop: '2px solid #1E4FA8', paddingTop: 10, width: 140 }}>
+                    <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.1 }}>{k[0]}</Text>
+                    <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 4 }}>{k[1]}</Text>
+                </Box>
+            ))}
+        </Box>
+    </Box>
+
+    <Box style={{ flex: 1, background: '#F7F9FC', paddingLeft: 56, paddingRight: 56, paddingTop: 96, paddingBottom: 72, flexDirection: 'column', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C', letterSpacing: 2 }}>本章覆盖的 8 个模块</Text>
+        <Box style={{ height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 8 }} />
+
+        <Box style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {[
+                ['01', '参考序列库', '9,183 条 · ICTV MSL41'],
+                ['02', '蛋白结构库', '53,240 个 · 4,252 物种'],
+                ['03', '引物数据库', '83,830 对 · 4,789 物种'],
+                ['04', '症状图像库', '3,183 张 · DOI 关联'],
+                ['05', '病毒—媒介—宿主', '15,197 对 · 2,092 三元组'],
+                ['06', '植物 EVE 景观', '150,136 位点 · 1,527 基因组'],
+                ['07', '抗性基因与 sRNA', '415 NLR · 11,780 sRNA'],
+                ['08', '病毒圈一览', '物种 / 科 / 宿主词云'],
+            ].map((m, i) => (
+                <Box key={i} style={{ width: 262, height: 96, flexDirection: 'row', alignItems: 'flex-start', paddingTop: 14 }}>
+                    <Text style={{ width: 34, fontSize: 15, fontWeight: 'bold', color: '#3D7BD9' }}>{m[0]}</Text>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1A2230', lineHeight: 1.3 }}>{m[1]}</Text>
+                        <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 4 }}>{m[2]}</Text>
+                    </Box>
+                </Box>
+            ))}
+        </Box>
+    </Box>
+</Slide>

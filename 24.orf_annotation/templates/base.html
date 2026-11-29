@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{% block title %}ORF Annotation{% endblock %} · 植物病毒 ORF 预测 / 蛋白注释</title>
+<link rel="stylesheet" href="{{ u('static', filename='style.css') }}">
+<script src="{{ u('static', filename='table.js') }}" defer></script>
+<script src="{{ u('static', filename='orfann.js') }}" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+{# 全站统一导航（/lib/site-nav.js，v4.5 起含本模块）。必须放在 body 开头，
+   越早越好，i18n.js 才能翻译到它。 #}
+<script src="/lib/site-nav.js?v=9"></script>
+{% if sample_mode %}
+<div class="sample-banner">
+  DEMO OUTPUT MISSING · 示例输出缺失 — <code>tests/demo3/run*/orfs_annotated.tsv</code> 不存在，
+  页面仅显示上传功能。运行 <code>bash 24.orf_annotation/run_pipeline.sh --fasta genomes.fna
+  --outdir 24.orf_annotation/tests/demo3</code> 生成真实端到端输出后自动切换为 REAL DATA。
+</div>
+{% endif %}
+{# 单页版（2026-11-01）：/orfann/ 不再有自己的顶栏——品牌名、Annotate 入口、
+   REAL DATA / lite-ref 状态条都去掉，导航交给上面的 site-nav.js。
+   合并挂载 /reference/protein/ 也不再额外出顶栏（原来那条
+   "Reference Proteins / Proteins / Clusters / Annotate" 压在参考库 subnav 上方，
+   层级是反的）。Annotate / ORF 注释 改为并入下面的参考库 subnav，
+   排在 Download 之后。（蛋白聚类面板已于 2026-11-24 从页面移除。） #}
+{% if active == 'reference' %}{% include "_ref_subnav.html" %}{% endif %}
+<main class="wrap">
+{% block content %}{% endblock %}
+</main>
+
+<footer>
+  24.orf_annotation · plant-virus ORF prediction &amp; protein annotation ·
+  ORF engine <code>orf_finder.py</code> (offline) ·
+  evidence <code>annotate_engine.py</code> (build server) ·
+  <a href="/help/orfann.html">帮助与 API 文档</a> ·
+  <a href="{{ u('healthz') }}">/healthz</a>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

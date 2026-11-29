@@ -1,0 +1,295 @@
+{
+ "generated_at": "2026-11-18T15:18:08",
+ "batch": "symptom_harvest_20261118",
+ "gate_rules": {
+  "source_title": "symptoms_final.jsonl evidence.title",
+  "evidence_ok": "virus keyphrase (minus virus/viroid) in quote OR source_title OR URL slug",
+  "high": "must evidence_ok=true, else dropped",
+  "medium_false": "kept in symptom_supplement_needs_review.json, not in main queue",
+  "negative": "quote matching asymptomatic|no symptoms|not symptomatic|symptomless is skipped unless symptoms tags contain latent/潜伏/无症状"
+ },
+ "inputs": {
+  "patch": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\21.symptom_harvest\\out\\sym_merged\\symptom_table_patch.json",
+  "evidence": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\21.symptom_harvest\\out\\sym_merged\\symptoms_final.jsonl",
+  "audit_matrix": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\audit_20261118\\coverage_matrix.tsv",
+  "gapfill_tsv": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\audit_20261118\\gap_fill\\symptom_candidates.tsv",
+  "main_table": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_table.json"
+ },
+ "candidates_before_gate": 3508,
+ "candidates_high": 1166,
+ "candidates_medium": 2342,
+ "main_queue_total": 1125,
+ "main_high": 1124,
+ "main_medium": 1,
+ "plant_scope_total": 1105,
+ "plant_scope_high": 1104,
+ "plant_scope_medium": 1,
+ "needs_review_total": 2341,
+ "dropped_high_evidence_gate": 42,
+ "evidence_ok_before_gate": {
+  "high": {
+   "ok": 1124,
+   "total": 1166,
+   "pct": 96.4
+  },
+  "medium": {
+   "ok": 1,
+   "total": 2342,
+   "pct": 0.04
+  }
+ },
+ "with_url": 1125,
+ "with_url_pct": 100.0,
+ "distinct_species": 1125,
+ "distinct_virus_names": 1125,
+ "by_family_top": [
+  [
+   "Geminiviridae",
+   279
+  ],
+  [
+   "Potyviridae",
+   132
+  ],
+  [
+   "Betaflexiviridae",
+   73
+  ],
+  [
+   "Solemoviridae",
+   66
+  ],
+  [
+   "Caulimoviridae",
+   65
+  ],
+  [
+   "(none)",
+   61
+  ],
+  [
+   "Secoviridae",
+   48
+  ],
+  [
+   "Tombusviridae",
+   47
+  ],
+  [
+   "Tolecusatellitidae",
+   43
+  ],
+  [
+   "Virgaviridae",
+   33
+  ],
+  [
+   "Closteroviridae",
+   32
+  ],
+  [
+   "Alphaflexiviridae",
+   31
+  ],
+  [
+   "Rhabdoviridae",
+   26
+  ],
+  [
+   "Pospiviroidae",
+   24
+  ],
+  [
+   "Alphasatellitidae",
+   24
+  ]
+ ],
+ "ref_records_ge_50": 5,
+ "quality": {
+  "evidence_ok": 1125,
+  "evidence_ok_pct": 100.0,
+  "name_in_quote": 803,
+  "name_in_quote_pct": 71.38,
+  "name_in_quote_by_confidence": {
+   "high": {
+    "hit": 803,
+    "total": 1124,
+    "pct": 71.44
+   },
+   "medium": {
+    "hit": 0,
+    "total": 1,
+    "pct": 0.0
+   }
+  },
+  "distinct_quotes": 1101,
+  "top_repeated_quotes": [
+   {
+    "count": 3,
+    "quote": "Sweet potato leaf curl deltasatellite 1, Sweet potato leaf curl deltasatellite 2, Sweet potato leaf curl deltasatellite "
+   },
+   {
+    "count": 2,
+    "quote": "In 2016, the Rhynchosia golden mosaic Yucatan virus (RhGMYuV) (EU021216) was first identified in commercial soybean plan"
+   },
+   {
+    "count": 2,
+    "quote": "Identification of pea leaf distortion virus and Ludwigia leaf distortion betasatellite associated with yellow leaf curl "
+   },
+   {
+    "count": 2,
+    "quote": "begomovirus 7, Wissadula golden mosaic virus, Wissadula yellow mosaic virus, Alfalfa leaf curl"
+   },
+   {
+    "count": 2,
+    "quote": "stunting, mild chlorosis and reddening, occasional wrinkled, curled, and deformed leaves that may exhibit mottling ... 5"
+   }
+  ]
+ },
+ "mapping": {
+  "patch_rows": 4688,
+  "exact": 4610,
+  "normalized": 0,
+  "unmatched_rows": 78,
+  "unmatched_examples": [
+   "Severe fever with thrombocytopenia syndrome virus",
+   "Brown dog tick phlebovirus 2",
+   "Kabuto mountain virus",
+   "Heartland virus",
+   "Wuxiang virus",
+   "Amparafaravola phasma-like virus",
+   "Astrovirus sp. 25PHBat13",
+   "Astrovirus sp. 25PHBat2",
+   "Astrovirus sp. 25PHBat5-1",
+   "Astrovirus sp. 25PHBat5-2",
+   "Astrovirus sp. 25PHbat3",
+   "Avastrovirus sp.",
+   "Bandavirus bhanjanagarense",
+   "Barstukas virus",
+   "Bat astrovirus",
+   "Bipolaris oryzae hypovirus 1",
+   "Botryotinia fuckeliana partitivirus 1",
+   "Botrytis cinerea partitivirus 3",
+   "Bouar phasma-like virus",
+   "Brevicoryne brassicae virus - UK"
+  ],
+  "evidence_reasons": {
+   "name_in_quote": 803,
+   "name_in_title_or_url": 322,
+   "name_absent": 2383,
+   "negative_only": 7
+  },
+  "negative_sentences_skipped": 1454,
+  "failures": 0,
+  "matrix_species": 5098,
+  "patch_rows_without_evidence": 247,
+  "patch_rows_without_url_evidence": 0,
+  "evidence_items_without_url": 0
+ },
+ "excluded_before_queue": {
+  "confidence_low": 305,
+  "confidence_none": 247,
+  "has_symptom_high": 274,
+  "has_symptom_medium": 186,
+  "negative_only_high": 2,
+  "negative_only_medium": 5,
+  "no_symptoms_high": 40,
+  "no_symptoms_medium": 84,
+  "unmatched_matrix_high": 5,
+  "unmatched_matrix_medium": 32
+ },
+ "excluded_total": 1180,
+ "sample_review": {
+  "high": 20,
+  "medium": 10,
+  "seed": 20261118,
+  "medium_from_needs_review": 9,
+  "path": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_sample_review.md"
+ },
+ "dry_run": {
+  "main_table_rows_before": 4390,
+  "main_table_species_before": 1511,
+  "main_queue_rows": 1125,
+  "would_add": 1111,
+  "skipped_existing_pair": 14,
+  "duplicate_pairs_within_supplement": 0,
+  "main_table_rows_after": 5501,
+  "would_add_high": 1110,
+  "would_add_medium": 1
+ },
+ "reconcile_gapfill": {
+  "gapfill_tsv": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\audit_20261118\\gap_fill\\symptom_candidates.tsv",
+  "gapfill_exists": true,
+  "gapfill_rows": 3515,
+  "candidate_rows_before_gate": 3508,
+  "species_only_in_gapfill": 7,
+  "species_only_in_supplement_candidates": 0,
+  "species_only_in_gapfill_examples": [
+   "Carlavirus latensbrassicae",
+   "Lolavirus sp. 'maydis'",
+   "Saffron dwarf virus",
+   "Sisal-associated Ribovirus A",
+   "Ullucus tymovirus 1",
+   "Ullucus tymovirus 2",
+   "Weeping alkaligrass lolavirus 1"
+  ],
+  "species_overlap": 3508,
+  "confidence_diff": 0,
+  "family_diff": 0,
+  "symptoms_std_diff": 0,
+  "n_sentences_diff": 0,
+  "ref_records_diff": 0,
+  "source_url_diff": 329,
+  "source_url_diff_examples": [
+   "Sambucus betanucleorhabdovirus 3",
+   "Begomovirus abelsmoschusmexicoense",
+   "Sisal-associated betaflexivirus E",
+   "Capulavirus trifolii",
+   "Sisal-associated Betaflexivirus B",
+   "Davidia involucrata marafivirus 2",
+   "Sida yellow vein Madurai virus",
+   "Solendovirus venanicotianae",
+   "Nepovirus anatoliense",
+   "Marafivirus asteroides"
+  ],
+  "quote_diff": 402,
+  "quote_diff_same_url_other_sentence": 73,
+  "quote_diff_examples": [
+   "Chrysanthemum nepovirus",
+   "Sambucus betanucleorhabdovirus 3",
+   "Begomovirus abelsmoschusmexicoense",
+   "Sisal-associated betaflexivirus E",
+   "Grapevine-associated picorna-like virus",
+   "Emaravirus pyri",
+   "Capulavirus trifolii",
+   "Kennedya virus Y",
+   "Sisal-associated Betaflexivirus B",
+   "Davidia involucrata marafivirus 2"
+  ],
+  "source_site_diff": 315,
+  "nonplant_scope_rows": 90,
+  "nonplant_scope_high": 20,
+  "nonplant_scope_medium": 70,
+  "gapfill_rows_missing_url": 0,
+  "notes": [
+   "候选集合口径一致：patch 的 high/medium + symptoms 非空 + has_symptom=0；仅 7 条因只有否定/无症状句被剔除。",
+   "本表按“第一条与症状相关、带 URL”选 evidence（跳过农药用量/管理句和否定句，优先 quote 含病毒名），gapfill 直接取 evidence[0]；本次 329 条改选 URL、73 条同 URL 改选别的症状句。",
+   "gapfill 未区分植物口径；本表保留 plant_scope（闸门前 3,425 行植物口径）。",
+   "两表都没有缺 URL 的行；patch 中 247 条无 evidence 的记录 confidence=none、symptoms 为空，在入队前已排除。"
+  ]
+ },
+ "outputs": {
+  "supplement_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_supplement.json",
+  "needs_review_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_supplement_needs_review.json",
+  "supplement_tsv": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_supplement.tsv",
+  "summary_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_supplement_summary.json",
+  "sample_review": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_sample_review.md"
+ },
+ "notes": [
+  "本表是 staging，不是已验证事实：evidence_status=candidate。",
+  "high 必须 evidence_ok=true；medium 未命中的不并入主队列，单独放 needs_review 文件。",
+  "medium 主队列通常靠 title/URL 佐证；needs_review 的 quote 往往不含病毒全名，人工核对应逐条看 source_url。",
+  "非植物口径的行保留在表内（plant_scope=0），下游可过滤。",
+  "dry_run.skipped_existing_pair 是主表已有同 (virus, ictv) 行的记录；这些物种审计仍记 has_symptom=0，说明审计口径与主表存在滞后，apply 时按去重跳过。"
+ ]
+}

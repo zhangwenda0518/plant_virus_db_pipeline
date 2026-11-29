@@ -56,7 +56,9 @@
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/virus-search.js?v=1"></script>
+<script>window.VirusSearch&&VirusSearch.load();</script>
+<script src="/lib/site-nav.js?v=7"></script>
 <header>
   <h1>VAD 植物病毒蛋白结构补充</h1>
   <span class="stat" id="statLine"></span>
@@ -200,7 +202,7 @@ function renderList(keyword) {
   list.innerHTML = '';
   const kw = (keyword || '').trim().toLowerCase();
   const items = INDEX.species.filter(sp =>
-    !kw || sp.name.toLowerCase().includes(kw) || (sp.host || '').toLowerCase().includes(kw));
+    !kw || VirusSearch.matches(kw, [sp.name]) || (sp.host || '').toLowerCase().includes(kw));
   const frag = document.createDocumentFragment();
   for (const sp of items.slice(0, 400)) {
     const d = document.createElement('div');
@@ -235,6 +237,11 @@ fetch(DATA_URL).then(r => r.json()).then(idx => {
   });
 });
 </script>
-<script src="/lib/ai-assistant.js?v=2" data-context="structures" defer></script>
+<script src="/lib/ai-assistant.js?v=13" data-context="structures" defer>
+if(window.VirusSearch){VirusSearch.load().then(function(){
+  var el=document.getElementById('search')||document.querySelector('input');
+  try{ if(el&&el.value) renderList(el.value); }catch(e){}
+});}
+</script>
 </body>
 </html>

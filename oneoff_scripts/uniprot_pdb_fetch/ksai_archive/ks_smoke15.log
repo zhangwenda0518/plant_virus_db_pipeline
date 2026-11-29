@@ -1,0 +1,40 @@
+I1007 18:28:32.647977 140009889965888 xla_bridge.py:895] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+I1007 18:28:32.650635 140009889965888 xla_bridge.py:895] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+
+Running AlphaFold 3. Please note that standard AlphaFold 3 model parameters are
+only available under terms of use provided at
+https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md.
+If you do not agree to these terms and are using AlphaFold 3 derived model
+parameters, cancel execution of AlphaFold 3 inference with CTRL-C, and do not
+use the model parameters.
+
+Found local devices: [CudaDevice(id=0), CudaDevice(id=1), CudaDevice(id=2), CudaDevice(id=3)], using device 0: cuda:0
+Building model from scratch...
+Checking that model parameters can be loaded...
+Traceback (most recent call last):
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 1156, in <module>
+    app.run(main)
+  File "/opt/conda/lib/python3.12/site-packages/absl/app.py", line 308, in run
+    _run_main(main, args)
+  File "/opt/conda/lib/python3.12/site-packages/absl/app.py", line 254, in _run_main
+    sys.exit(main(argv))
+             ^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 1129, in main
+    _ = model_runner.model_params
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/functools.py", line 993, in __get__
+    val = self.func(instance)
+          ^^^^^^^^^^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 480, in model_params
+    return params.get_model_haiku_params(model_dir=self._model_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/src/alphafold3/model/params.py", line 204, in get_model_haiku_params
+    model_files, is_compressed = select_model_files(model_dir)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/src/alphafold3/model/params.py", line 178, in select_model_files
+    files = [file for file in model_dir.iterdir() if file.is_file()]
+                              ^^^^^^^^^^^^^^^^^^^
+  File "/opt/conda/lib/python3.12/pathlib.py", line 1056, in iterdir
+    for name in os.listdir(self):
+                ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/root/pv/models'

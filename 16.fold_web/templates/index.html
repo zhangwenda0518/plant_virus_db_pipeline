@@ -40,15 +40,22 @@
  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
  .msg{font-size:13px;min-height:18px;margin-top:8px}
  .msg.err{color:var(--err)} .msg.ok{color:var(--ok)}
+ /* Magic UI border-beam (simplified): running job rows get a flowing left edge */
+ tr.run td:first-child{position:relative}
+ tr.run td:first-child::before{content:'';position:absolute;left:-6px;top:20%;bottom:20%;width:3px;border-radius:2px;
+   background:linear-gradient(180deg,transparent,#2c6e49 30%,#7de2a6 50%,#2c6e49 70%,transparent);
+   background-size:100% 200%;animation:pvdbBeam 1.6s linear infinite}
+ @keyframes pvdbBeam{0%{background-position:0 0}100%{background-position:0 -200%}}
  #offline{display:none;background:#fdecea;border:1px solid #f5c6c0;color:#9c1f16;border-radius:8px;
    padding:8px 14px;font-size:13px;margin-bottom:14px}
  /* ---- 统计卡 ---- */
  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
- .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;min-width:0}
- .card b{font-size:23px;display:block;font-variant-numeric:tabular-nums}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;min-width:0;transition:transform .18s,box-shadow .18s,border-color .18s}
+ .card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,60,90,.10);border-color:#c9d6e2}
+ .card b{font-size:23px;display:block;font-variant-numeric:tabular-nums;color:var(--brand);letter-spacing:-0.02em}
  .card span{color:var(--mut);font-size:12px;display:block;overflow-wrap:anywhere}
  .card .track{height:4px;background:#eef1f4;border-radius:2px;margin-top:8px;overflow:hidden}
- .card .fill{height:100%;background:var(--brand2);border-radius:2px;transition:width .6s}
+ .card .fill{height:100%;background:linear-gradient(90deg,var(--brand2),#2c6e49);border-radius:3px;transition:width .6s}
  .card.g b{color:var(--ok)} .card.o b{color:var(--warn)}
  /* ---- 表单 ---- */
  textarea{width:100%;height:110px;font-family:Consolas,Menlo,monospace;font-size:12.5px;border:1px solid #ccd2d9;
@@ -125,7 +132,8 @@
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/toast.js"></script>
 
 <header>
  <h1>植物病毒蛋白结构批量预测平台<small>ColabFold · 收集 → 预测 → 整理 → 入库</small></h1>
@@ -240,6 +248,11 @@ function relTime(iso){
   return Math.floor(s/86400)+' 天前';
 }
 function toast(text, isErr){
+  if (window.PVDB && PVDB.toast) {
+    if (isErr) PVDB.toast.error(text);
+    if (!isErr) PVDB.toast.success(text);
+    return;
+  }
   const t = document.createElement('div');
   t.className = 'toast'+(isErr?' err':''); t.textContent = text;
   $('toasts').appendChild(t);
@@ -328,7 +341,7 @@ function renderJobs(){
     const acts = [`<button class="btn ghost sm" data-act="log" data-id="${j.id}">日志</button>`];
     if(j.status === 'error') acts.push(`<button class="btn ghost sm" data-act="retry" data-id="${j.id}">重试</button>`);
     if(j.status === 'done' || j.status === 'error') acts.push(`<button class="btn danger sm" data-act="del" data-id="${j.id}">删除</button>`);
-    return `<tr><td>#${j.id}</td><td>${esc(j.kind)}</td>`+
+    return `<tr class="${jobGroup(j)==='active' ? 'run' : ''}"><td>#${j.id}</td><td>${esc(j.kind)}</td>`+
       `<td class="st st-${esc(j.status)}"><span class="dot"></span>${esc(j.status)}</td>`+
       `<td>${j.total ? `<span class="pbar"><span class="track"><span class="fill" style="width:${pct.toFixed(0)}%"></span></span><span class="num">${j.progress}/${j.total}</span></span>` : (j.progress||'-')}</td>`+
       `<td style="white-space:normal;min-width:180px;max-width:340px">${esc(j.message||'')}</td>`+
@@ -499,6 +512,6 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && logJobId !=
 /* ---------- 启动 ---------- */
 refresh(); schedule();
 </script>
-<script src="/lib/ai-assistant.js?v=2" data-context="fold" defer></script>
+<script src="/lib/ai-assistant.js?v=11" data-context="fold" defer></script>
 </body>
 </html>

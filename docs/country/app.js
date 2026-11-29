@@ -285,7 +285,7 @@
     $('regcount').textContent = rows.length ? 'Showing ' + num(tableRows.length) + ' of ' + num(rows.length) + ' rows' : '';
     $('statusbody').innerHTML = tableRows.length ? tableRows.map(function (r) {
       var name = r.virus_ictv_name || r.virus_name_raw;
-      var entity = r.virus_ictv_name ? '/virus/' + encodeURIComponent(r.virus_ictv_name) : '';
+      var entity = r.virus_ictv_name ? '/viruspage/?q=' + encodeURIComponent(r.virus_ictv_name) : '';
       return '<tr><td><b>' + (entity ? '<a href="' + entity + '">' + esc(name) + '</a>' : esc(name)) + '</b>'
         + (r.virus_ictv_name && r.virus_ictv_name !== r.virus_name_raw
           ? '<div style="font-size:10.5px;color:#8a99a8">' + esc(r.virus_name_raw) + '</div>' : '') + '</td>'
@@ -308,7 +308,7 @@
 
     var repShown = state.reportedAll ? reported : reported.slice(0, 20);
     $('reported').innerHTML = repShown.length ? repShown.map(function (x) {
-      return '<div class="ev"><a href="/virus/' + encodeURIComponent(x.virus) + '">' + esc(x.virus) + '</a>'
+      return '<div class="ev"><a href="/viruspage/?q=' + encodeURIComponent(x.virus) + '">' + esc(x.virus) + '</a>'
         + ' <span class="s">' + num(x.count) + ' records</span></div>';
     }).join('') + (reported.length > 20 ? '<button id="reported-toggle" style="margin-top:8px;border:1px solid #cfdae4;border-radius:8px;padding:5px 9px;background:#fff;cursor:pointer;font-size:11.5px">'
       + (state.reportedAll ? 'Show top 20' : 'Show all ' + reported.length) + '</button>' : '')

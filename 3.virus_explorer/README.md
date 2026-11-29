@@ -1,6 +1,6 @@
 # 3. Virus Explorer — 植物病毒数据交互式浏览器
 
-> Dash + Plotly 交互式数据浏览器。时空演变、全基因组变异、媒介传播网络、病毒档案，七个可视化面板 + 内嵌 AI 助手。
+> Dash + Plotly 交互式数据浏览器。时空演变、全基因组变异、媒介传播网络、病毒档案、蛋白 3D 结构，八个可视化面板 + 内嵌 AI 助手。
 
 **Live**: http://39.106.101.94/explorer/
 
@@ -11,13 +11,14 @@
 ```mermaid
 flowchart TB
     subgraph Data["数据加载层"]
-        FULL["Full.Info.tsv<br/>199K 记录"]
+        FULL["Full.Info.tsv<br/>213K 记录"]
         FASTA["Full.fasta<br/>377 MB"]
         CACHE["explorer_data.pkl<br/>406 MB 预计算缓存"]
         VECTOR["virus_vector_merged.json<br/>1,803 病毒媒介数据"]
         ANNO["genome_annotations/<br/>4,726 物种 GB 注释"]
         PAPERS["papers.json<br/>33,325 文献"]
         MAP["name_mapping.tsv<br/>NCBI↔ICTV"]
+        STRUCT["structures_index.json<br/>14.rvpsd_structures 3D 模型"]
     end
 
     subgraph Dash["Dash 应用 :8050"]
@@ -26,7 +27,7 @@ flowchart TB
         AI["内嵌 AI 助手<br/>DeepSeek API"]
     end
 
-    subgraph Panels["7 个可视化面板"]
+    subgraph Panels["8 个可视化面板"]
         P1["时空演变趋势<br/>年份折线 + 国家条形 + 地理分布"]
         P2["全基因组变异<br/>多序列比对热图 + 变异率"]
         P3["序列数据库<br/>SeqIO 数据表 + CSV 导出"]
@@ -34,6 +35,7 @@ flowchart TB
         P5["宿主范围<br/>属/种分布条形图"]
         P6["媒介传播<br/>Sankey + 关系明细<br/>（README 曾称 8 层，历史口径，未经埋点验证）"]
         P7["病毒档案<br/>基因组图谱 + 蛋白 + 文献下载"]
+        P8["蛋白结构<br/>3D 模型表格 + Molstar 深链"]
     end
 
     Data --> Dash
@@ -63,7 +65,7 @@ flowchart TB
 
 ---
 
-## 七个面板详解
+## 八个面板详解
 
 ### 1. 时空演变趋势图
 
@@ -124,11 +126,21 @@ sankey
 
 ### 7. 病毒档案 (集成 Virus Profile)
 
+- **At a glance 概览**: 分类、序列/引物/结构/照片资产、寄主范围、地理与法规四栏摘要；每个数字带对应数据层入口
+- **页内导航**: Overview / Coverage / Symptoms / Quarantine / Outbreak / Genome / Literature / Resources 按钮，平滑滚动到对应区块
 - **基因组图谱**: CDS 箭头图 (线性) 或环状基因组图
 - **蛋白列表**: 从 `.gb` 文件解析的 CDS 位置 + Product + Protein ID
 - **下载**: 5 格式下载 (genome/cds/protein FASTA + GFF3 + GenBank)
 - **文献**: 从 papers.json 匹配的相关论文
 - **实时联动**: 跟随左侧物种/科/年份筛选
+
+### 8. 蛋白结构 (Protein Structure)
+
+- **数据源**: `../14.rvpsd_structures/webapp/data/structures_index.json`（线上 4,252 种 / 53,240 个模型；AF3 / Modeller / SELF / RVPSD / VAD / PDB / AFDB 合并索引）
+- **物种解析**: Explorer 用 NCBI/ICTV 名（如 `Orthotospovirus tomatomaculae`），结构索引用常用名/毒株名，通过 `name_mapping.tsv` 的 NCBI↔ICTV↔常用名↔缩写做别名匹配；同名毒株条目自动合并
+- **面板内容**: 3D 模型数、pLDDT 高/中/低分布、蛋白表（Accession / Product / pLDDT / Host），每行一键打开 `/structures3d/rvpsd.html?species=…&fas=…` 的 Molstar 全原子查看器
+- **选择器**: 只列确有模型的物种（类病毒/卫星无蛋白模型）；默认优先跟左侧筛选锁定且被结构库覆盖的物种，筛选内无覆盖物种时回落到记录数最多的覆盖物种
+- **无模型物种**: 返回明确提示 + 结构门户 / 3D 浏览器 / 覆盖图集 / Foldify 预测入口
 
 ---
 
@@ -137,7 +149,7 @@ sankey
 ```mermaid
 flowchart LR
     subgraph Cold["冷启动 (首次)"]
-        TSV["读取 Full.Info.tsv<br/>199K 行 × 50 列"]
+        TSV["读取 Full.Info.tsv<br/>213K 行 × 50 列"]
         FA["读取 Full.fasta<br/>377 MB"]
         PROC["预处理: 去重/索引/聚合"]
         PKL["写入 explorer_data.pkl<br/>406 MB"]
@@ -224,3 +236,8 @@ flowchart LR
 | **Nginx** | `/explorer/` → :8050 + `/_dash-*/` WebSocket |
 | **proxy_buffering** | `off` (Dash WebSocket 长连接必须) |
 | **内存** | ~2 GB (全量 DataFrame + 缓存) |
+
+> ⚠ 线上实际运行目录是 `/opt/plant_virus_db/plant_virus_db_pipeline/virus_explorer/`
+> （systemd `WorkingDirectory`），与仓库里的 `3.virus_explorer/` 是**两份文件**。
+> 修改 `app.py` 后必须同步到线上 `virus_explorer/app.py` 再
+> `systemctl restart virus-explorer`，否则改动不会生效（2026-11-26 实测踩过）。

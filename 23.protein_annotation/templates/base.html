@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{% block title %}Protein Annotation{% endblock %} · 植物病毒蛋白功能注释</title>
+<link rel="stylesheet" href="{{ u('static', filename='style.css') }}">
+<script src="{{ u('static', filename='table.js') }}" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+{% if sample_mode %}
+<div class="sample-banner">
+  SAMPLE DATA · 示例数据（非生产） — 真实注释表尚未生成，当前展示由
+  <code>analysis/hyp_protein/F_hyp_annotated.tsv</code> 派生的 200 条示例。
+  运行 <code>23.protein_annotation/gen_sample.py</code> 可重建；Agent B 写入
+  <code>analysis/protein_annotation/</code> 后自动切换为 REAL DATA（重启生效）。
+</div>
+{% endif %}
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="{{ u('overview') }}">Protein Annotation <span>蛋白功能 / 结构域注释</span></a>
+    <nav class="topnav">
+      <a href="{{ u('overview') }}" class="{{ 'on' if active == 'overview' }}">Overview / 总览</a>
+      <a href="{{ u('proteins') }}" class="{{ 'on' if active == 'proteins' }}">Proteins / 蛋白列表</a>
+      <a href="{{ u('families') }}" class="{{ 'on' if active == 'families' }}">Families / 家族</a>
+      <a href="{{ u('heatmap_page') }}" class="{{ 'on' if active == 'heatmap' }}">Heatmap / 热图</a>
+    </nav>
+    <span class="mode">
+      {% if sample_mode %}<span class="pill sample">SAMPLE DATA</span>{% else %}<span class="pill">REAL DATA</span>{% endif %}
+      · {{ n_cds|fmt_int }} CDS · {{ n_families|fmt_int }} families
+    </span>
+  </div>
+</header>
+
+<main class="wrap">
+{% block content %}{% endblock %}
+</main>
+
+<footer>
+  23.protein_annotation · Plant-virus protein function &amp; domain annotation ·
+  data mode: <b>{{ data_mode }}</b> ·
+  <a href="{{ u('healthz') }}">/healthz</a> ·
+  <a href="{{ u('api_families') }}">/api/families</a> ·
+  <a href="{{ u('api_heatmap') }}">/api/heatmap</a>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

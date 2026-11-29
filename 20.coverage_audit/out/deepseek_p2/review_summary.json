@@ -1,0 +1,180 @@
+{
+  "generated_at": "2026-11-18T07:36:42+00:00",
+  "model": "deepseek-chat",
+  "prompt_version": "a9-review-v1",
+  "input": {
+    "needs_review": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\needs_review.tsv",
+    "rows": 260,
+    "by_dimension": {
+      "detection": 60,
+      "genotype": 184,
+      "vector": 15,
+      "management": 1
+    },
+    "by_fact_type": {
+      "assay": 60,
+      "genotype": 184,
+      "vector_taxon": 12,
+      "transmission": 3,
+      "management": 1
+    }
+  },
+  "accepted": 54,
+  "rejected": 206,
+  "by_dimension": {
+    "detection": {
+      "total": 60,
+      "accepted": 6,
+      "rejected": 54
+    },
+    "genotype": {
+      "total": 184,
+      "accepted": 47,
+      "rejected": 137
+    },
+    "management": {
+      "total": 1,
+      "accepted": 0,
+      "rejected": 1
+    },
+    "vector": {
+      "total": 15,
+      "accepted": 1,
+      "rejected": 14
+    }
+  },
+  "by_fact_type": {
+    "assay": {
+      "total": 60,
+      "accepted": 6,
+      "rejected": 54
+    },
+    "genotype": {
+      "total": 184,
+      "accepted": 47,
+      "rejected": 137
+    },
+    "management": {
+      "total": 1,
+      "accepted": 0,
+      "rejected": 1
+    },
+    "transmission": {
+      "total": 3,
+      "accepted": 1,
+      "rejected": 2
+    },
+    "vector_taxon": {
+      "total": 12,
+      "accepted": 0,
+      "rejected": 12
+    }
+  },
+  "by_reason": {
+    "species_not_in_quote": 163,
+    "llm_reject": 13,
+    "accession_not_in_quote": 8,
+    "isolate_not_in_quote": 6,
+    "assay_not_in_quote": 6,
+    "no_accession_or_strain": 4,
+    "vector_not_in_quote": 3,
+    "llm_accept_failed_number_gate": 1,
+    "url_unresolved": 1,
+    "no_vector_taxon": 1
+  },
+  "by_accept_reason": {
+    "rule_accept": 29,
+    "llm_accept": 21,
+    "llm_override_inconsistent_reject": 3,
+    "llm_override_species_alias": 1
+  },
+  "rule_vs_llm": {
+    "rule_accept": 29,
+    "rule_reject": 192,
+    "llm_queued": 39,
+    "llm_accept": 25,
+    "llm_reject": 13,
+    "llm_error": 0,
+    "llm_skipped": 0,
+    "llm_override_accept": 4,
+    "llm_batches": 12,
+    "llm_items": 59,
+    "cache_hits": 12,
+    "api_errors": 0
+  },
+  "spot_check": {
+    "audit_only": true,
+    "seed": 20261118,
+    "checked": 20,
+    "agree": 15,
+    "disagree": 5,
+    "errors": 0,
+    "note": "抽检只做质量信号，不改变最终判定。disagree 多数是审计模型愿意接受 quote 未点名物种/未写 assay 名的行；最终仍按保守规则拒绝。",
+    "details": [
+      {
+        "id": "r192",
+        "species": "Fabavirus vitis",
+        "expected": false,
+        "llm_accept": true,
+        "review_reason": "species_not_in_quote",
+        "llm_reason": "Quote explicitly describes broad-spectrum RT-PCR assay detecting all known variants; species from title context."
+      },
+      {
+        "id": "r024",
+        "species": "Betasatellite solanichinaense",
+        "expected": false,
+        "llm_accept": true,
+        "review_reason": "isolate_not_in_quote:yn 6212",
+        "llm_reason": "Quote names Tomato leaf curl China betasatellite and classification; isolate YN6212 clone 7 in title."
+      },
+      {
+        "id": "r211",
+        "species": "Potyvirus batatalatentis",
+        "expected": false,
+        "llm_accept": true,
+        "review_reason": "assay_not_in_quote:value=PCR,RT-PCR",
+        "llm_reason": "Quote names SPLV with primer sequences and 184 nt product; matches value."
+      },
+      {
+        "id": "r219",
+        "species": "Polerovirus WYDVGPV",
+        "expected": false,
+        "llm_accept": true,
+        "review_reason": "species_not_in_quote",
+        "llm_reason": "Accession NC_012931.1 explicitly in quote; genotype dimension satisfied."
+      },
+      {
+        "id": "r168",
+        "species": "Allexivirus alphallii",
+        "expected": false,
+        "llm_accept": true,
+        "review_reason": "assay_not_in_quote:value=PCR,RT-PCR",
+        "llm_reason": "Quote names Garlic virus A, Replicase, 482 bp; RT-PCR assay acceptable."
+      }
+    ]
+  },
+  "merge_facts_structured_reviewed": {
+    "source": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\facts_structured.tsv",
+    "written": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\facts_structured_reviewed.tsv",
+    "source_rows": 631,
+    "updated": 49,
+    "added": 5,
+    "total_rows": 636
+  },
+  "consistency": {
+    "accepted_plus_rejected": 260,
+    "input_rows": 260,
+    "ok": true,
+    "accepted_has_quote": true,
+    "rejected_has_reason": true
+  },
+  "failures": [],
+  "paths": {
+    "reviewed_facts": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\reviewed_facts.tsv",
+    "reviewed_rejected": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\reviewed_rejected.tsv",
+    "review_summary": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\review_summary.json",
+    "review_sample": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\review_sample.md",
+    "facts_structured_reviewed": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\facts_structured_reviewed.tsv",
+    "cache_dir": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\deepseek_p2\\review_cache"
+  }
+}

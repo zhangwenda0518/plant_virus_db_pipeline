@@ -18,6 +18,7 @@ import os
 import re
 import json
 import math
+import threading
 from pathlib import Path
 from typing import Optional
 from collections import Counter, defaultdict
@@ -371,7 +372,10 @@ class PlantVirusKnowledgeBase:
             text = f.read_text(encoding="utf-8", errors="replace")
             self._docs.append({
                 "source": "DPV", "path": str(f),
-                "title": f.stem.replace("_", " "),
+                # 新批次文件带 _DPV<编号> 后缀（同一物种的原始/修订记录）。
+                # 标题去掉编号，否则同一物种会以 “Alfalfa mosaic virus DPV46”
+                # 的形式进入引用/实体识别，和旧记录对不上。
+                "title": re.sub(r"_DPV\d+$", "", f.stem).replace("_", " "),
                 # 同 ICTV：截断会系统性丢失 DPV 长描述的后半部分；
                 # 上限由 KB_DOC_MAX_CHARS 控制（默认 60000）。
                 "summary": "", "text": text[:KB_DOC_MAX_CHARS], "type": "plant_virus",
@@ -583,6 +587,12 @@ class PlantVirusKnowledgeBase:
         # passages
         for doc_id, doc in enumerate(self._docs):
             for p in _split_passages_with_sections(doc["text"]):
+                # DPV references/figure-caption/TOC sections are term-rich but
+                # content-free; they otherwise hijack the top retrieval slots.
+                if doc["source"] == "DPV" and (
+                        p["section"].startswith("References list")
+                        or p["section"].strip() in ("Figures", "Contents")):
+                    continue
                 self._passages.append({
                     "doc_id": doc_id, "title": doc["title"],
                     "source": doc["source"], "text": p["text"],
@@ -592,12 +602,32 @@ class PlantVirusKnowledgeBase:
         # BM25 statistics
         self._tf = [Counter(_tokens(p["text"])) for p in self._passages]
         self._dl = [sum(tf.values()) or 1 for tf in self._tf]
+        # per-doc passage order: lets hybrid.expand_struct() pull the sections
+        # neighbouring a hit (DPV/ICTV entries have ~30-70 sections each, so a
+        # 2-passage cap otherwise hides the section that carries the answer).
+        self._doc_passage_idx = {}
+        for pid, p in enumerate(self._passages):
+            self._doc_passage_idx.setdefault(p["doc_id"], []).append(pid)
+        # hot-loop helpers: avoid per-passage dict lookups in search()
+        self._doc_of_passage = [p["doc_id"] for p in self._passages]
+        self._dl_avg = (sum(self._dl) / len(self._dl)) if self._dl else 1.0
         df = Counter()
         for tf in self._tf:
             df.update(tf.keys())
         n = len(self._passages)
         self._idf = {t: math.log(1.0 + (n - d + 0.5) / (d + 0.5)) for t, d in df.items()}
         self._avgdl = (sum(self._dl) / n) if n else 1.0
+        # OOV morphology bridge: "Nicaraguan" -> "Nicaragua", "Jordanian" ->
+        # "Jordan". Without it the BM25 leg (and the BM25 fallback used when the
+        # box is loaded) scores 0 for demonyms/plurals that differ from the
+        # corpus form, so a country's own documents never surface.
+        self._prefix6 = {}
+        for t in self._idf:
+            if len(t) >= 6:
+                p = t[:6]
+                cur = self._prefix6.get(p)
+                if cur is None or len(t) < len(cur):
+                    self._prefix6[p] = t
 
         # acronym -> species title
         for doc_id, fields in enumerate(self._fields):
@@ -656,28 +686,41 @@ class PlantVirusKnowledgeBase:
                     title_hit.add(i)
 
         k1, b = 1.5, 0.75
+        idf_get = self._idf.get
+        tf_list = self._tf
+        dl_list = self._dl
+        doc_of = self._doc_of_passage
+        titles = self._titles
+        nt = len(q_tokens) or 1
+        inv_avgdl = 1.0 / (self._avgdl or 1.0)
+        # bridge OOV morphology for the lexical leg (coverage keeps the original
+        # term count, only scoring sees the expanded set)
+        for t in tuple(q_tokens):
+            if idf_get(t) is None and len(t) >= 6:
+                cand = self._prefix6.get(t[:6])
+                if cand:
+                    q_tokens.add(cand)
         scores = defaultdict(float)
         coverage: dict[int, float] = {}
-        for pid, tf in enumerate(self._tf):
-            dl = self._dl[pid]
-            doc_id = self._passages[pid]["doc_id"]
+        for pid, tf in enumerate(tf_list):
             s = 0.0
             hits = 0
             for term in q_tokens:
                 f = tf.get(term)
                 if f:
                     hits += 1
-                    s += self._idf.get(term, 0.0) * f * (k1 + 1) / (f + k1 * (1 - b + b * dl / self._avgdl))
+                    s += idf_get(term, 0.0) * f * (k1 + 1) / (f + k1 * (1 - b + b * dl_list[pid] * inv_avgdl))
             # 实体命中加成：精确物种名 >> 缩写展开 >> 普通 BM25
+            doc_id = doc_of[pid]
             if doc_id in title_hit:
                 s += 25.0
-            if self._titles[doc_id] in boosted_titles:
+            if titles[doc_id] in boosted_titles:
                 s += 10.0
             if s > 0:
                 scores[pid] = s
                 # Query-term coverage: the evidence gate uses this to tell
                 # "answered the question" from "matched one keyword".
-                coverage[pid] = hits / len(q_tokens) if q_tokens else 0.0
+                coverage[pid] = hits / nt
 
         ranked = sorted(scores.items(), key=lambda x: -x[1])
 
@@ -697,6 +740,7 @@ class PlantVirusKnowledgeBase:
                 "score": round(score, 2),
                 "coverage": round(coverage.get(pid, 0.0), 3),
                 "doc_id": p["doc_id"],
+                "pid": pid,
             }
             for extra in ("doi", "pmid", "year"):
                 if doc.get(extra):
@@ -729,9 +773,19 @@ class PlantVirusKnowledgeBase:
 _kb: Optional[PlantVirusKnowledgeBase] = None
 
 
+_get_kb_lock = threading.Lock()
+
+
 def get_kb(base_dir: Optional[str] = None) -> PlantVirusKnowledgeBase:
+    """Process-wide singleton. Locked: api_server, hybrid and the research
+    routes can all ask for it at boot; without the lock two 132k-passage
+    indexes are built (double RAM, double load time)."""
     global _kb
-    if _kb is None:
-        _kb = PlantVirusKnowledgeBase()
-        _kb.load_all(base_dir)
-    return _kb
+    if _kb is not None:
+        return _kb
+    with _get_kb_lock:
+        if _kb is None:
+            kb = PlantVirusKnowledgeBase()
+            kb.load_all(base_dir)
+            _kb = kb
+        return _kb

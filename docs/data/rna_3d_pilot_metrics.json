@@ -1,0 +1,136 @@
+{
+ "generated": "2026-11-18",
+ "purpose": "Pilot comparison of NuFold vs Zfold on PSTVd full-length RNA; contact-map metrics are predictions vs RNAfold, not experimental truth.",
+ "reference": {
+  "source": "RNAfold MFE dot-bracket (PSTVd_full, 361 nt)",
+  "pairs": 131,
+  "contact_threshold_A": 10.5,
+  "min_separation": 4
+ },
+ "models": [
+  {
+   "id": "nufold",
+   "name": "NuFold (Nat Commun 2025)",
+   "target": "PSTVd_full",
+   "length": 361,
+   "pdb": "data/nufold_pstvd_fullatom.pdb",
+   "plddt_mean": 76.3,
+   "rg_A": 80.0,
+   "aspect": 6.63,
+   "bp_strict": 5,
+   "bp_tol1": 51,
+   "ref_pairs": 131,
+   "contact_corr": 0.026,
+   "msa_rows": 186,
+   "ss_input": "RNAfold MFE",
+   "runtime_s": 150,
+   "gpu": "RTX 4090 24GB"
+  },
+  {
+   "id": "zfold",
+   "name": "Zfold (trRosettaRNA-derived)",
+   "target": "PSTVd_full",
+   "length": 361,
+   "pdb": "data/zfold_pstvd_fullatom.pdb",
+   "plddt_mean": null,
+   "rg_A": 79.1,
+   "aspect": 4.27,
+   "bp_strict": 8,
+   "bp_tol1": 52,
+   "ref_pairs": 131,
+   "contact_corr": 0.048,
+   "msa_rows": 2,
+   "ss_input": null,
+   "ermsd": 49.09
+  }
+ ],
+ "control": {
+  "target": "2DER_C",
+  "length": 76,
+  "native_chain": "C",
+  "common_residues": 73,
+  "tm_score": 0.4867,
+  "rmsd_A": 4.33,
+  "plddt_mean": 91.0,
+  "note": "pre-2023 PDB, possible training overlap; pipeline sanity check only"
+ },
+ "benchmark_context": {
+  "source": "RNAGym, bioRxiv 2025.06.16.660049",
+  "structures": 215,
+  "nufold_monomer_TM": 0.393,
+  "alphafold3_complex_TM": 0.38,
+  "note": "zero-shot, 2023+ PDB",
+  "nufold_paper": {
+   "doi": "10.1038/s41467-025-56261-7",
+   "pmcid": "PMC11751094",
+   "template_free": true,
+   "inputs": [
+    "sequence",
+    "MSA (rMSA)",
+    "secondary structure (IPknot/MXfold2/SPOT-RNA)"
+   ],
+   "mean_rmsd_baseline": 6.98,
+   "mean_rmsd_plus_metagenome": 6.68,
+   "mean_rmsd_plus_recycles_metagenome": 6.67,
+   "gdt_ts_baseline": 0.443,
+   "gdt_ts_full": 0.456,
+   "all_targets_under_50nt_below_6A": true,
+   "validation_low_msa_targets_over_6A_fraction": 0.452,
+   "longest_under_6A_example_nt": 168,
+   "training_length_range_nt": [
+    10,
+    1500
+   ]
+  }
+ },
+ "nuflod_db": {
+  "release": "9-14-2026",
+  "entries": 514124,
+  "organisms": 48,
+  "length_range_nt": [
+   0,
+   400
+  ],
+  "api": {
+   "entry": "https://nufold.kiharalab.org/api/rna/{URS_ID}",
+   "pdb": "https://nufold.kiharalab.org/api/rna/{URS_ID}/pdb?rank=N",
+   "msa": "https://nufold.kiharalab.org/api/rna/{URS_ID}/msa",
+   "rate_limit": "20 req/s"
+  },
+  "virus_coverage": {
+   "queries": [
+    "Potato spindle tuber viroid",
+    "viroid",
+    "Tobacco mosaic virus",
+    "PSTVd"
+   ],
+   "hits": 0,
+   "note": "DB taxonomy covers 48 cellular organisms only; no viral taxids, so it cannot supply plant-virus 3D models."
+  },
+  "msa_depth_examples": [
+   {
+    "urs": "URS0000000081_3702",
+    "desc": "Arabidopsis thaliana AGO4 fragment",
+    "len": 24,
+    "msa_depth": 1,
+    "plddt": 63.16
+   },
+   {
+    "urs": "URS00003516B6_9606",
+    "desc": "Homo sapiens tRNA",
+    "len": 73,
+    "msa_depth": 5589,
+    "plddt": 90.56,
+    "secF1_r2dt_vs_mc": 0.9048
+   },
+   {
+    "urs": "URS000000044D_6183",
+    "desc": "Schistosoma mansoni tRNA",
+    "len": 73,
+    "msa_depth": 11695,
+    "plddt": 74.39
+   }
+  ],
+  "implication": "MSA depth (rMSA metagenome) is the decisive factor; our PSTVd pilot used 186 rows, far below DB entries."
+ }
+}

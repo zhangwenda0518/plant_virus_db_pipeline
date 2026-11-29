@@ -61,7 +61,7 @@ flowchart TB
 | 病毒-媒介-宿主三元组 | 1,375 |
 | VH 病毒种 | 447 |
 | VH 媒介种 | 100 |
-| VH 宿主种 | 380 |
+| VH 宿主种 | 380（原始唯一值 381，含 120 行为 `NA` 的"未鉴定宿主"；剔除后 380） |
 
 > 注：WUR 原始 1,654 行含 21 组重名（1,633 个唯一名）；重名条目全部保留并打 `duplicated=1`
 > 标记列（见 `scrape_wur.py`），矛盾条目待人工复核，不自动合并。
@@ -100,7 +100,11 @@ flowchart LR
 3. 标注 `sources`: `['VH']` | `['WUR']` | `['VH','WUR']`；WUR-only 条目无 TaxID、无关系记录，属"待匹配补充"
 4. 标注 `match_confidence`: `high`（两级自动匹配均为高置信）| `mixed`（同名多条 WUR 合并）
 5. 标注 `conflict_flags` 与 `conflict_details["family_mismatch"]` 明细（WUR family ≠ 主记录 family 时保留首次 family，不静默覆盖）
-6. 衍生 `Vector or means of transmission` → 媒介拉丁名 + 传播方式拆分
+6. 受控词表派生（**不是**从原始字符串现拆）：
+   - `transmission_categories` — 由 VH 的 `Virus Transmission Mode` 归一到 6 桶（Non-/Semi-/Persistent-Propagative / Persistent Non-Propagative / Persistent(circulative) / NA），原始字符串保留不动，仅用于画图
+   - `transmission_routes` — 由 WUR 的 `Modes of transmission` 经 `ROUTE_VOCAB` + `parse_routes()` 归一（sap / seed / soil / water / graft / mechanical / pollen / dodder / vegetative），供前端 facet
+   - `vector_categories` — 由 WUR 的 `Vector organisms` 归一
+   > 旧版本此处写"衍生 `Vector or means of transmission` → 媒介拉丁名 + 传播方式拆分"，但代码中**并无该字段**，已更正。目前 1,803 条里 1,186 条带 `transmission_routes`、617 条为空（WUR-only 且原文未记途径）；空值是事实，不做填充。
 
 ---
 
@@ -129,6 +133,21 @@ flowchart LR
 - 来源环图 / 媒介类别 / 传播途径 / 热力图
 - 紧凑分页
 
+### Literature 标签页
+
+| 组件 | 说明 |
+|:-----|:-----|
+| 数据源 | `vector_host_lit.json`（由 `build_lit_edges.py` 生成，**必须先生成**，否则该标签恒为 0） |
+| 基线 | `_live_lit_ref.json` —— 线上 39.106.101.94 那份 10,187 条边的快照（`generated: 2026-09-13`）。线上用了比本地大得多的语料 + 独立抽取器，本地 33,325 篇摘要全量只能抽出数百条，**故以线上产物为基线，不另造一套口径**（`--from-scratch` 可强制忽略） |
+| 两类关系 | `transmitted_by`（媒介）与 `infects_host`（寄主），与前端 `#lrel` 下拉一致；说不出具体种时显式写 `Aphids (unspecified)` 而不是硬猜某个种 |
+| **病毒名归一** | 新增 `virus_ictv` 字段：`TYLCV`→`Begomovirus coheni`、`SRBSDV`→`Fijivirus boryzae` 等，经 `name_mapping.tsv` 归一。**合并键仍用原始名**——`Tomato yellow leaf curl virus` 与 `Tomato yellow leaf curl virus (TYLCV)` 各带独立证据句，用规范名当键会塌成一条（实测 10,187→9,232） |
+| 重复三元组 | 基线内原本就有 229 组同 (virus,relation,target) 不同证据/DOI 的记录，合并后主句取首条，其余收进 `evidence_all` / `doi_all`，**证据零丢失**（已逐条校验 10,187/10,187） |
+| `known` 标记 | target 是否落在 VH 100 媒介种 / 380 宿主名录内。**false 不代表错**（`tomato`、`Polymyxa graminis` 等本就不在名录），仅供筛选与抽查 |
+| 可选增量 | `--with-wur` 并入 WUR refs 的 `means`（带 DOI 的原始记录）；`--with-papers` 从本地摘要抽边。两者只新增，不删改基线证据 |
+
+当前产物 **9,958 条边**：`transmitted_by` 1,551 + `infects_host` 8,407；3,527 个病毒、4,687 篇文献；
+**5,952 条能 join 上 curated 名录（基线自报 3,658，+63%）**，6,991 条带 ICTV 规范名。
+
 ---
 
 ## 文件结构
@@ -136,14 +155,16 @@ flowchart LR
 ```
 8.plant-insect/
 ├── api_server.py              # Flask Web 服务 (:5005, /vector/)
-├── vector_page.html           # 前端 SPA (三标签页 + Plotly 图表)
+├── vector_page.html           # 前端 SPA (四标签页 + Plotly 图表)
 ├── build_vector_db.py         # 合并管线 (VH + WUR → virus_vector_merged.json)
+├── build_lit_edges.py         # 文献证据边 (WUR refs → vector_host_lit.json)
 ├── scrape_wur.py              # WUR 网页爬虫 (结构化提取)
 ├── visualize_all.py           # 全量可视化脚本
 ├── virus_vector_host.tsv      # VH 数据 (15 列, 实验验证)
 ├── wur_virus_full.tsv         # WUR 数据 (gitignore)
 ├── wur_virus_data.tsv         # WUR 中间数据 (gitignore)
 ├── virus_vector_merged.json   # 合并产物 (gitignore)
+├── vector_host_lit.json       # 文献证据边产物 (gitignore)
 ├── vector-host.service        # systemd 服务配置
 ├── Fig1_overview.png          # 概览图
 ├── Fig2_heatmap.png           # 热力图
@@ -161,6 +182,9 @@ python scrape_wur.py
 
 # 重建合并
 python build_vector_db.py
+
+# 生成文献证据边（否则 Literature 标签为空）
+python build_lit_edges.py
 
 # 启动 Web 服务
 python api_server.py           # :5005, 访问 /vector/

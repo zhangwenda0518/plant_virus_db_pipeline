@@ -13,9 +13,12 @@ app = Flask(__name__, static_folder=str(BASE / "web"), static_url_path="/literat
 from summarize_papers import SYSTEM_PROMPT, DIGEST_PROMPT, _llm_call, _parse_json_lenient, summarize_digest
 
 # ── Security / limits (audit S3 + D4, 2026-10-03) ──
-# Optional shared-secret auth for the LLM endpoints. When empty the endpoints are
-# open — acceptable only for local development, never for the public deployment.
+# Shared-secret auth for the LLM endpoints. 2026-11-23 review fix: when the
+# token is unset the endpoints now fail CLOSED (503); the previous silent
+# open mode spent this server's LLM key anonymously.  Local development can
+# opt in explicitly with LITERATURE_API_ALLOW_OPEN=1.
 LITERATURE_API_TOKEN = os.environ.get("LITERATURE_API_TOKEN", "")
+LITERATURE_API_ALLOW_OPEN = os.environ.get("LITERATURE_API_ALLOW_OPEN", "") == "1"
 # SSRF guard: the server key may only ever be sent to this fixed provider.
 ALLOWED_LLM_BASE_URLS = ("https://api.deepseek.com",)
 # Request-body / list caps (DoS guard: no unbounded client input).
@@ -28,17 +31,32 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 
 if not LITERATURE_API_TOKEN:
     print("=" * 78, file=sys.stderr)
-    print("WARNING: LITERATURE_API_TOKEN is not set — /literature/api/summarize/*", file=sys.stderr)
-    print("         accepts ANONYMOUS requests and will spend this server's LLM key.", file=sys.stderr)
-    print("         Set LITERATURE_API_TOKEN in the service environment (see service file).", file=sys.stderr)
+    if LITERATURE_API_ALLOW_OPEN:
+        print("WARNING: LITERATURE_API_TOKEN unset AND LITERATURE_API_ALLOW_OPEN=1 —"
+              " /literature/api/summarize/*", file=sys.stderr)
+        print("         accept ANONYMOUS requests and will spend this server's"
+              " LLM key (explicit opt-in).", file=sys.stderr)
+    else:
+        print("NOTICE: LITERATURE_API_TOKEN is not set — /literature/api/summarize/*"
+              " return 503 (fail closed).", file=sys.stderr)
+        print("        Set LITERATURE_API_TOKEN in the service environment,"
+              " or LITERATURE_API_ALLOW_OPEN=1 for local dev.", file=sys.stderr)
     print("=" * 78, file=sys.stderr)
 
 
 def require_api_token(fn):
-    """403 unless X-API-Token matches LITERATURE_API_TOKEN (no-op when unset)."""
+    """403 unless X-API-Token matches LITERATURE_API_TOKEN.
+
+    2026-11-23 review fix: when the token is unset the endpoints fail closed
+    (503) unless LITERATURE_API_ALLOW_OPEN=1 is set explicitly.
+    """
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
         token = LITERATURE_API_TOKEN
+        if not token and not LITERATURE_API_ALLOW_OPEN:
+            return jsonify({"error":
+                            "LLM endpoints disabled: LITERATURE_API_TOKEN is not set"
+                            }), 503
         if token:
             supplied = request.headers.get("X-API-Token", "") or ""
             if not hmac.compare_digest(str(supplied), str(token)):
@@ -113,6 +131,8 @@ def load_papers():
 
 PAGE = r'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Plant Virus Literature</title>
+<meta name="description" content="Weekly tracking of plant virology literature from PubMed, bioRxiv, Crossref and OpenAlex: 33,325 papers with journal ranking, abstracts and weekly AI-generated summaries.">
+<link rel="canonical" href="http://39.106.101.94/literature/">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
 <link href="https://unpkg.com/bootstrap-table@1.22.1/dist/bootstrap-table.min.css" rel="stylesheet">
@@ -137,7 +157,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 footer{background:#1a5276;color:rgba(255,255,255,.7);text-align:center;padding:14px;margin-top:40px;font-size:12px}
 footer a{color:rgba(255,255,255,.9)}
 </style></head><body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/site-nav.js?v=7"></script>
 
 <div class="hero"><h1>Plant Virus Literature Tracker</h1><p>Auto-tracking recent plant virus papers from PubMed &middot; Updated daily</p></div>
 <div class="main">
@@ -240,6 +260,44 @@ def index_v2():
     return app.send_static_file("index.html")
 
 
+
+# ── 共享病毒名索引（ICTV / NCBI / 缩写 / 模糊）──
+def _load_virus_names():
+    try:
+        import importlib.util as _ilu
+        from pathlib import Path as _P
+        for _cand in (_P(__file__).resolve().parent.parent / "virus_names.py",
+                      _P("/opt/plant_virus_db/plant_virus_db_pipeline/virus_names.py")):
+            if _cand.exists():
+                _spec = _ilu.spec_from_file_location("pv_virus_names", _cand)
+                _mod = _ilu.module_from_spec(_spec)
+                _spec.loader.exec_module(_mod)
+                return _mod
+    except Exception as _e:  # pragma: no cover
+        print("virus name index unavailable:", _e)
+    return None
+
+
+_VIRUS_NAMES = _load_virus_names()
+
+
+def _paper_matches(paper, search):
+    """标题/摘要/病毒名/宿主名检索；病毒名支持 ICTV↔NCBI 与模糊。"""
+    hay = ' '.join(str(paper.get(k) or '') for k in
+                   ('title', 'abstract', 'virus_name', 'host_plant', 'journal',
+                    'first_author')).lower()
+    if search in hay:
+        return True
+    if _VIRUS_NAMES is None or not _VIRUS_NAMES.names.ready:
+        return False
+    idx = _VIRUS_NAMES.names
+    for k in ('virus_name', 'host_plant'):
+        v = paper.get(k)
+        if v and idx.matches(search, v):
+            return True
+    return False
+
+
 @app.route("/literature/v2/<path:filename>")
 def static_v2(filename):
     """Serve static assets (data files, JS, CSS) for the v2 web app."""
@@ -267,7 +325,7 @@ def api_papers_filtered():
     if year:
         papers = [p for p in papers if str(p.get("year")) == year]
     if search:
-        papers = [p for p in papers if search in (p.get("title", "") + p.get("abstract", "")).lower()]
+        papers = [p for p in papers if _paper_matches(p, search)]
 
     return jsonify({"papers": papers[:limit], "total": len(papers)})
 

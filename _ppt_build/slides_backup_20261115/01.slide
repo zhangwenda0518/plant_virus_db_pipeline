@@ -1,0 +1,120 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ flexDirection: 'row', flex: 1, width: 1280 }}>
+
+        {/* 左：论文式标题区 */}
+        <Box style={{ width: 720, paddingLeft: 80, paddingRight: 56, flexDirection: 'column', justifyContent: 'center' }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Box style={{ width: 34, height: 3, background: '#1E4FA8' }} />
+                <Text style={{ fontSize: 17, color: '#3D7BD9', letterSpacing: 3, fontWeight: 'bold' }}>
+                    植物病毒学 · 数据平台建设
+                </Text>
+            </Box>
+
+            <Text style={{ fontSize: 66, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.2, marginTop: 22 }}>
+                植物病毒数据库
+                <br />
+                与智能分析平台
+            </Text>
+
+            <Box style={{ width: 72, height: 4, background: '#1E4FA8', marginTop: 26 }} />
+
+            <Text style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 25, color: '#4A5568', lineHeight: 1.45, marginTop: 24 }}>
+                Plant Virus Database Platform
+                <br />
+                One-stop data &amp; AI infrastructure for plant virology
+            </Text>
+
+            <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.75, marginTop: 22 }}>
+                四大板块 · 二十个功能模块 · 本地全流程分析
+                <br />
+                AI 智能问答 · 任务驱动 · 结果自动总结
+            </Text>
+
+            <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 30 }}>
+                <Box style={{ paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 3 }}>
+                    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>9,183 参考序列</Text>
+                </Box>
+                <Box style={{ paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 3 }}>
+                    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>53,240 蛋白结构</Text>
+                </Box>
+                <Box style={{ paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 3 }}>
+                    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>83,830 引物对</Text>
+                </Box>
+                <Box style={{ paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 3 }}>
+                    <Text style={{ fontSize: 15, color: '#1E4FA8' }}>3,183 症状图像</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        {/* 右：线上实况深蓝面板 */}
+        <Box style={{ flex: 1, background: '#0E3F8C', paddingLeft: 48, paddingRight: 48, paddingTop: 46, paddingBottom: 40, flexDirection: 'column', justifyContent: 'center' }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Box style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 3, paddingBottom: 3, borderRadius: 3, background: '#FFC107' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#0E3F8C', letterSpacing: 1 }}>ONLINE</Text>
+                </Box>
+                <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>线上实况 · v2026-10-27</Text>
+            </Box>
+
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#FFFFFF', marginTop: 20, letterSpacing: 0.5 }}>
+                http://39.106.101.94/
+            </Text>
+
+            <Box style={{ height: 1, background: 'rgba(255,255,255,0.22)', marginTop: 24 }} />
+
+            <Box style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 24 }}>
+                <Box style={{ width: 232, marginBottom: 20 }}>
+                    <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.1 }}>9,183</Text>
+                    <Text style={{ fontSize: 14, color: '#A8C4E8', marginTop: 5 }}>参考序列</Text>
+                </Box>
+                <Box style={{ width: 232, marginBottom: 20 }}>
+                    <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.1 }}>211,378</Text>
+                    <Text style={{ fontSize: 14, color: '#A8C4E8', marginTop: 5 }}>GenBank 记录</Text>
+                </Box>
+                <Box style={{ width: 232 }}>
+                    <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.1 }}>53,240</Text>
+                    <Text style={{ fontSize: 14, color: '#A8C4E8', marginTop: 5 }}>蛋白结构</Text>
+                </Box>
+                <Box style={{ width: 232 }}>
+                    <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.1 }}>83,830</Text>
+                    <Text style={{ fontSize: 14, color: '#A8C4E8', marginTop: 5 }}>引物对</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ marginTop: 24, flexDirection: 'column', gap: 8 }}>
+                {[
+                    ['01', '数据资源', '8 个模块'],
+                    ['02', '分析工具', '4 个模块'],
+                    ['03', '数据质量', '4 个模块'],
+                    ['04', '知识文献', '4 个模块'],
+                ].map((row, i) => (
+                    <Box key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 6, paddingBottom: 6, borderBottom: '1px solid rgba(255,255,255,0.12)' }}>
+                        <Text style={{ width: 36, fontSize: 15, fontWeight: 'bold', color: '#FFC107' }}>{row[0]}</Text>
+                        <Text style={{ flex: 1, fontSize: 17, color: '#FFFFFF' }}>{row[1]}</Text>
+                        <Text style={{ fontSize: 14, color: '#A8C4E8' }}>{row[2]}</Text>
+                    </Box>
+                ))}
+            </Box>
+
+            <Text style={{ fontSize: 14, color: '#A8C4E8', marginTop: 20 }}>
+                每周增量更新 · 开放 REST API · MIT License
+            </Text>
+        </Box>
+    </Box>
+
+    {/* 底部机构条 */}
+    <Box style={{ height: 78, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: 80, paddingRight: 56, borderTop: '1px solid #E5E7EB', background: '#F7F9FC' }}>
+        <Box>
+            <Text style={{ fontSize: 14, color: '#4A5568' }}>
+                中国医学科学院北京协和医学院药用植物研究所 · 中国农业大学植物保护学院
+            </Text>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 3 }}>
+                北京市设施蔬菜创新团队 · 道地药材品质保障与资源持续利用全国重点实验室
+            </Text>
+        </Box>
+        <Box style={{ alignItems: 'flex-end' }}>
+            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C' }}>平台建设团队</Text>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 3 }}>2026 年 10 月</Text>
+        </Box>
+    </Box>
+</Slide>

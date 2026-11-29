@@ -6,10 +6,15 @@ Batches embedding calls across multiple documents/records for throughput.
 from sqlalchemy.orm import Session
 
 from neblab_rag.providers.embedding.base import EmbeddingProvider
-from neblab_rag.rag.chunker import chunk_text
+from neblab_rag.rag.chunker import ChunkTree, chunk_hierarchy, chunk_text
 from neblab_rag.vector import QdrantRepo, VectorPoint
 from plant_virus_rag.db.models import PvDocument, PvIndexStatus, PvRecord
-from plant_virus_rag.db.repositories import PvChunkRepository, PvDocumentRepository, PvRecordRepository
+from plant_virus_rag.db.repositories import (
+    PvChunkParentRepository,
+    PvChunkRepository,
+    PvDocumentRepository,
+    PvRecordRepository,
+)
 from plant_virus_rag.logging_config import get_logger
 
 log = get_logger(__name__)
@@ -28,15 +33,26 @@ class PvChunkIndexer:
         *,
         chunk_size: int = 1500,
         overlap: int = 300,
+        hierarchical: bool = False,
+        parent_size: int = 2400,
+        parent_overlap: int = 400,
     ):
         self._session = session
         self._records = PvRecordRepository(session)
         self._docs = PvDocumentRepository(session)
         self._chunks = PvChunkRepository(session)
+        self._parents = PvChunkParentRepository(session)
         self._embedder = embedder
         self._qdrant = qdrant
         self._chunk_size = chunk_size
         self._overlap = overlap
+        # Hierarchical (L1/L2) indexing: create pv_chunk_parents rows and point
+        # each chunk at one. Requires alembic revision 0002. Off by default so
+        # the existing Qdrant collection stays consistent until a deliberate
+        # re-index.
+        self._hierarchical = hierarchical
+        self._parent_size = parent_size
+        self._parent_overlap = parent_overlap
 
     # ── batched core ───────────────────────────────────────────────
 
@@ -90,7 +106,20 @@ class PvChunkIndexer:
                 else:
                     source_text = item.description or item.virus_name
 
-                texts = chunk_text(source_text, chunk_size=self._chunk_size, overlap=self._overlap)
+                tree = None
+                if self._hierarchical:
+                    tree = chunk_hierarchy(
+                        source_text,
+                        child_size=self._chunk_size,
+                        child_overlap=self._overlap,
+                        parent_size=self._parent_size,
+                        parent_overlap=self._parent_overlap,
+                    )
+                    texts = tree.children
+                else:
+                    texts = chunk_text(
+                        source_text, chunk_size=self._chunk_size, overlap=self._overlap
+                    )
                 if not texts:
                     item.status = PvIndexStatus.FAILED
                     self._session.flush()
@@ -102,24 +131,43 @@ class PvChunkIndexer:
                     old_chunks = self._session.query(PvChunkModel.id).where(
                         PvChunkModel.document_id == item.id
                     ).all()
-                    old_ids = [c[0] for c in old_chunks]
-                    new_rows = self._chunks.replace_for_document(item.id, item.source_type, texts)
                 else:
                     old_chunks = self._session.query(PvChunkModel.id).where(
                         PvChunkModel.record_id == item.id
                     ).all()
-                    old_ids = [c[0] for c in old_chunks]
-                    new_rows = self._chunks.replace_for_record(item.id, item.source_type, texts)
+                old_ids = [c[0] for c in old_chunks]
+
+                # Parents must exist before the chunks that point at them.
+                # In flat mode any parents left by a previous hierarchical run
+                # are dropped, so switching modes is not a one-way door.
+                parent_ids = self._replace_parents(label, item, tree)
+
+                if label == "doc":
+                    new_rows = self._chunks.replace_for_document(
+                        item.id, item.source_type, texts, parent_ids=parent_ids
+                    )
+                else:
+                    new_rows = self._chunks.replace_for_record(
+                        item.id, item.source_type, texts, parent_ids=parent_ids
+                    )
                 # Delete stale Qdrant points
                 if old_ids:
                     self._qdrant.delete_points(old_ids)
 
-                for row in new_rows:
+                sections = [c.section for c in texts] if tree is not None else None
+                for idx, row in enumerate(new_rows):
                     pending_texts.append(row.text)
+                    section = sections[idx] if sections else ""
                     payload = (
-                        self._document_payload(item, row.id, row.chunk_index, row.text)
+                        self._document_payload(
+                            item, row.id, row.chunk_index, row.text,
+                            parent_id=row.parent_id, section=section,
+                        )
                         if label == "doc"
-                        else self._record_payload(item, row.id, row.chunk_index, row.text)
+                        else self._record_payload(
+                            item, row.id, row.chunk_index, row.text,
+                            parent_id=row.parent_id, section=section,
+                        )
                     )
                     pending_points.append(VectorPoint(id=row.id, vector=[], payload=payload))
 
@@ -150,6 +198,26 @@ class PvChunkIndexer:
 
         log.info(f"pv_index_{label}s_done", total=total)
         return total
+
+    def _replace_parents(
+        self, label: str, item: PvRecord | PvDocument, tree: ChunkTree | None
+    ) -> list[int | None] | None:
+        """Write the item's parents (hierarchical) or clear stale ones (flat)."""
+        if tree is None:
+            if label == "doc":
+                self._parents.delete_for_document(item.id)
+            else:
+                self._parents.delete_for_record(item.id)
+            return None
+        if label == "doc":
+            rows = self._parents.replace_for_document(
+                item.id, item.source_type, tree.parents
+            )
+        else:
+            rows = self._parents.replace_for_record(
+                item.id, item.source_type, tree.parents
+            )
+        return [rows[c.parent_index].id for c in tree.children]
 
     async def _flush_batch(self, texts: list[str], points: list[VectorPoint], n: int) -> None:
         batch_texts = texts[:n]
@@ -185,7 +253,15 @@ class PvChunkIndexer:
     # ── payload builders ──────────────────────────────────────────
 
     @staticmethod
-    def _record_payload(record: PvRecord, chunk_row_id: int, chunk_index: int, text: str) -> dict:
+    def _record_payload(
+        record: PvRecord,
+        chunk_row_id: int,
+        chunk_index: int,
+        text: str,
+        *,
+        parent_id: int | None = None,
+        section: str = "",
+    ) -> dict:
         return {
             "chunk_id": chunk_row_id,
             "record_id": record.id,
@@ -196,11 +272,21 @@ class PvChunkIndexer:
             "genome_type": record.genome_type,
             "symptoms": record.symptoms,
             "taxonomy": record.taxonomy,
+            "parent_id": parent_id,
+            "section": section,
             "text": text,
         }
 
     @staticmethod
-    def _document_payload(doc: PvDocument, chunk_row_id: int, chunk_index: int, text: str) -> dict:
+    def _document_payload(
+        doc: PvDocument,
+        chunk_row_id: int,
+        chunk_index: int,
+        text: str,
+        *,
+        parent_id: int | None = None,
+        section: str = "",
+    ) -> dict:
         return {
             "chunk_id": chunk_row_id,
             "doc_id": doc.id,
@@ -212,6 +298,8 @@ class PvChunkIndexer:
             "year": doc.year,
             "doi": doc.doi,
             "virus_names": doc.virus_names,
+            "parent_id": parent_id,
+            "section": section,
             "text": text,
             "language": doc.language,
         }

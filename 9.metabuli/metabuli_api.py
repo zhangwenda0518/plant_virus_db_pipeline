@@ -2,7 +2,12 @@
 """Metabuli Contig Classification API."""
 
 import os, json, uuid, time, subprocess, threading, shutil, re, urllib.request, urllib.parse, urllib.error, base64
+import bz2
+import csv
+import gzip
 import io
+import lzma
+import tempfile
 import queue as _queue
 from pathlib import Path
 from datetime import datetime
@@ -17,8 +22,147 @@ KUNPENG_BIN = "/opt/kunpeng/kp_centos7"
 KUNPENG_DB = "/opt/kunpeng/kp_db"
 JOBS_DIR = Path("/opt/plant_virus_db/metabuli_jobs")
 MAX_SIZE = 100 * 1024 * 1024
+# 2026-11-23 review fix: enforce the 100MB cap at the framework level so
+# oversized uploads are rejected (413) BEFORE any handler reads them into
+# memory — previously /cdd and /primer_design read the whole body first.
+app.config["MAX_CONTENT_LENGTH"] = MAX_SIZE
 os.makedirs(JOBS_DIR, exist_ok=True)
 jobs = {}
+
+
+@app.errorhandler(413)
+def _too_large(_e):
+    """框架层 100MB 限制也返回 JSON，否则前端拿到 HTML 只会显示 “Error”。"""
+    return jsonify({"error": "Upload >100MB (compressed size limit). Split the file and retry."}), 413
+
+
+# ── Upload decompression (gzip / bgzip / zstd / bzip2 / xz) ──
+# 前端允许直接选 .gz/.bgz/.zst/.bz2/.xz；这里按 magic bytes 识别并流式解压，
+# 解压后仍强制 100MB 上限（防压缩炸弹），失败时返回可读错误而不是 500。
+_FASTA_EXTS = (".fasta", ".fa", ".fna", ".faa", ".fas", ".ffn", ".txt")
+_COMPRESS_EXTS = (".gz", ".gzip", ".bgz", ".bgzf", ".zst", ".zstd", ".bz2", ".xz")
+_GZIP_MAGIC = b"\x1f\x8b"
+_ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
+_BZ2_MAGIC = b"BZh"
+_XZ_MAGIC = b"\xfd7zXZ\x00"
+
+
+def _strip_compress_ext(name):
+    low = (name or "").lower()
+    for ext in _COMPRESS_EXTS:
+        if low.endswith(ext):
+            return low[:-len(ext)]
+    return low
+
+
+def _is_fasta_name(name):
+    """FASTA 文件名判断；允许外面再套一层 .gz/.bgz/.zst/.zstd。"""
+    return _strip_compress_ext(name).endswith(_FASTA_EXTS)
+
+
+def _read_capped(stream, cap=MAX_SIZE):
+    buf, total = io.BytesIO(), 0
+    while True:
+        chunk = stream.read(1 << 20)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > cap:
+            raise ValueError("Decompressed input >100MB — please split the file")
+        buf.write(chunk)
+    return buf.getvalue()
+
+
+def _zstd_decompress(data):
+    try:
+        import zstandard
+        with zstandard.ZstdDecompressor().stream_reader(io.BytesIO(data)) as r:
+            return _read_capped(r)
+    except ImportError:
+        pass
+    try:  # Python 3.14+ stdlib
+        from compression import zstd as _zstd
+        return _read_capped(io.BytesIO(_zstd.decompress(data)))
+    except ImportError:
+        pass
+    for _bin in ("unzstd", "zstd", "pzstd"):
+        exe = shutil.which(_bin)
+        if not exe:
+            continue
+        proc = subprocess.Popen([exe, "-dc"], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        def _feed():
+            try:
+                proc.stdin.write(data)
+                proc.stdin.close()
+            except Exception:
+                pass
+        threading.Thread(target=_feed, daemon=True).start()
+        out = bytearray()
+        try:
+            while True:
+                chunk = proc.stdout.read(1 << 20)
+                if not chunk:
+                    break
+                out += chunk
+                if len(out) > MAX_SIZE:
+                    proc.kill()
+                    raise ValueError("Decompressed input >100MB — please split the file")
+            proc.wait(timeout=300)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+        if proc.returncode not in (0, None) and not out:
+            raise ValueError("zstd 解压失败")
+        return bytes(out)
+    raise ValueError("服务器未安装 zstd 支持（python-zstandard / zstd CLI）")
+
+
+def _decompress_bytes(data, filename=""):
+    """gzip/bgzip/zstd/bzip2/xz → 原始 FASTA 字节；普通文件原样返回。
+
+    magic bytes 优先（后缀写错的压缩文件也能读），后缀只用于在
+    “后缀说是压缩、内容其实不是”时给出明确错误。
+    """
+    if data[:2] == _GZIP_MAGIC:
+        try:
+            return _read_capped(gzip.GzipFile(fileobj=io.BytesIO(data)))
+        except (OSError, EOFError) as e:
+            raise ValueError("gzip 解压失败（文件可能损坏）: %s" % e)
+    if data[:4] == _ZSTD_MAGIC:
+        try:
+            return _zstd_decompress(data)
+        except ValueError:
+            raise
+        except Exception as e:
+            raise ValueError("zstd 解压失败（文件可能损坏）: %s" % e)
+    if data[:3] == _BZ2_MAGIC:
+        try:
+            return _read_capped(bz2.BZ2File(io.BytesIO(data)))
+        except (OSError, EOFError) as e:
+            raise ValueError("bzip2 解压失败（文件可能损坏）: %s" % e)
+    if data[:6] == _XZ_MAGIC:
+        try:
+            return _read_capped(lzma.LZMAFile(io.BytesIO(data)))
+        except (lzma.LZMAError, EOFError) as e:
+            raise ValueError("xz 解压失败（文件可能损坏）: %s" % e)
+    low = (filename or "").lower()
+    if low.endswith((".gz", ".gzip", ".bgz", ".bgzf")):
+        raise ValueError("文件后缀是 .gz 但内容不是 gzip 格式")
+    if low.endswith((".zst", ".zstd")):
+        raise ValueError("文件后缀是 .zst 但内容不是 zstd 格式")
+    if low.endswith(".bz2"):
+        raise ValueError("文件后缀是 .bz2 但内容不是 bzip2 格式")
+    if low.endswith(".xz"):
+        raise ValueError("文件后缀是 .xz 但内容不是 xz 格式")
+    return data
+
+
+def _read_upload(f):
+    """request.files['file'] → (解压后字节, 原始文件名, 上传字节数)。"""
+    raw = f.read()
+    return _decompress_bytes(raw, f.filename), (f.filename or ""), len(raw)
+
 
 # ── Task queue & history (task center) ──
 # Metabuli classification is CPU/RAM heavy → strictly one at a time, rest queue up.
@@ -376,7 +520,7 @@ _CODON = {
 def _translate_dna(dna):
     """6-frame translation → list of (frame_label, protein_seq)."""
     dna = dna.upper().replace("U", "T")
-    rc = {"A":"T","T":"A","C":"G","G":"G","R":"Y","Y":"R","S":"S","W":"W","K":"M",
+    rc = {"A":"T","T":"A","C":"G","G":"C","R":"Y","Y":"R","S":"S","W":"W","K":"M",
           "M":"K","B":"V","V":"B","D":"H","H":"D","N":"N"}
     def _rc(s):
         return "".join(rc.get(c, "N") for c in reversed(s))
@@ -557,7 +701,13 @@ def _submit_cdd(query_fasta):
     cdsid = _read_cdd_tag(text, "cdsid")
     status = _read_cdd_tag(text, "status")
     if not cdsid:
-        raise RuntimeError(f"CDD did not return Search ID:\n{text[:500]}")
+        low = text.lower()
+        if "recaptcha" in low or "checking your browser" in low:
+            raise RuntimeError(
+                "NCBI Batch CD-Search 已启用 reCAPTCHA 人机验证，服务器端无法自动提交"
+                "（bwrpsb.cgi 返回验证页，没有 cdsid）。"
+                "请安装本地 CDD 库后用 RPS-BLAST 本地检索：bash setup_local_cdd.sh")
+        raise RuntimeError(f"CDD did not return Search ID: {text[:200]}")
     return cdsid, (status or "3")
 
 
@@ -647,6 +797,123 @@ def _parse_cdd_hits(text):
             "query_to": row.get("To", ""),
             "superfamily": row.get("Superfamily", ""),
         })
+    return hits
+
+
+# ── Local RPS-BLAST fallback (NCBI CDD PSSM database) ──
+# 2026-11: NCBI Batch CD-Search 的 CGI 接口（Structure/bwrpsb、Structure/cdd/wrpsb）
+# 已被 Google reCAPTCHA 人机验证拦截，服务器端 POST 只能拿到验证页、拿不到 cdsid。
+# 因此优先用本地 CDD 库跑 rpsblast；未安装本地库时才回退 NCBI（并给出可操作的报错）。
+RPSBLAST_BIN = os.environ.get("RPSBLAST_BIN") or next(
+    (p for p in ("/opt/miniconda3/bin/rpsblast", "/usr/local/bin/rpsblast", "/usr/bin/rpsblast")
+     if os.path.exists(p)), "rpsblast")
+CDD_DB = os.environ.get("CDD_DB", "/opt/plant_virus_db/blast_db/cdd/Cdd")
+CDD_ID_TBL = os.environ.get("CDD_ID_TBL", "/opt/plant_virus_db/blast_db/cdd/cddid.tbl")
+_CDD_ANNOT = None
+
+
+def _cdd_db_path():
+    """返回 -db 参数应传的路径：优先裸库名，其次 .pal/.nal 别名文件。"""
+    if os.path.exists(CDD_DB + ".psq") or os.path.exists(CDD_DB + ".pin"):
+        return CDD_DB
+    for alias in (CDD_DB + ".pal", CDD_DB + ".nal"):
+        if os.path.exists(alias):
+            return alias
+    if CDD_DB.endswith((".pal", ".nal")) and os.path.exists(CDD_DB):
+        return CDD_DB
+    return CDD_DB
+
+
+def _cdd_local_ready():
+    """本地 CDD 库是否可用（库文件存在且 rpsblast 可执行）。"""
+    db = _cdd_db_path()
+    present = os.path.exists(db + ".psq") or os.path.exists(db + ".pin") \
+        or (db.endswith((".pal", ".nal")) and os.path.exists(db))
+    return present and (shutil.which(RPSBLAST_BIN) is not None)
+
+
+def _cdd_annotations():
+    """PSSM-ID → (accession, short_name, description)，来自 cddid.tbl。"""
+    global _CDD_ANNOT
+    if _CDD_ANNOT is not None:
+        return _CDD_ANNOT
+    ann = {}
+    try:
+        with open(CDD_ID_TBL, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.startswith("#"):
+                    continue
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) >= 4:
+                    ann[parts[0].strip()] = (parts[1].strip(), parts[2].strip(), parts[3].strip())
+    except OSError:
+        pass
+    _CDD_ANNOT = ann
+    return ann
+
+
+def _local_cdd_search(query_fasta, evalue=0.01):
+    """本地 rpsblast 检索 CDD，返回与 NCBI 版一致的 hits 结构。"""
+    with tempfile.TemporaryDirectory(prefix="cdd_") as td:
+        qf = Path(td) / "query.faa"
+        qf.write_text(query_fasta, encoding="utf-8")
+        base = [RPSBLAST_BIN, "-query", str(qf), "-db", _cdd_db_path(),
+                "-evalue", str(evalue), "-seg", "no", "-comp_based_stats", "1",
+                "-max_target_seqs", "500", "-num_threads", "2"]
+        cols = "qseqid sseqid pssmid evalue bitscore qstart qend qlen"
+        proc = subprocess.run(base + ["-outfmt", "6 " + cols],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=1800, text=True)
+        if proc.returncode != 0 and re.search(r"format|specifier", proc.stderr or "", re.I):
+            # 旧版 BLAST+ 不一定支持 pssmid 字段，去掉后从 sseqid 里取数字
+            cols = "qseqid sseqid evalue bitscore qstart qend qlen"
+            proc = subprocess.run(base + ["-outfmt", "6 " + cols],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  timeout=1800, text=True)
+        if proc.returncode != 0:
+            raise RuntimeError("rpsblast 本地检索失败："
+                               + (proc.stderr or proc.stdout or "")[:300])
+        text = proc.stdout
+
+    ann = _cdd_annotations()
+    hits = []
+    for line in text.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 8:      # 带 pssmid 列
+            qseqid, sseqid, pssmid, ev, bits, qs, qe, qlen = parts[:8]
+        elif len(parts) >= 7:    # 旧版 BLAST+ 回退格式（无 pssmid）
+            qseqid, sseqid, ev, bits, qs, qe, qlen = parts[:7]
+            pssmid = ""
+        else:
+            continue
+        if not pssmid or pssmid == "N/A":
+            m = re.search(r"(\d+)\s*$", sseqid)
+            pssmid = m.group(1) if m else ""
+        acc, short, desc = ann.get(pssmid, ("", "", ""))
+        if not acc:
+            acc = sseqid.split("|")[-1]
+        if not short:
+            short = acc or ("PSSM " + pssmid)
+        hits.append({
+            "query": qseqid,
+            "hit_type": "specific",
+            "pssm_id": pssmid,
+            "accession": acc,
+            "short_name": short,
+            "description": desc,
+            "incomplete": "",
+            "evalue": ev,
+            "bit_score": bits,
+            "query_from": qs,
+            "query_to": qe,
+            "superfamily": "",
+        })
+    def _e(h):
+        try:
+            return float(h["evalue"])
+        except (TypeError, ValueError):
+            return 1e9
+    hits.sort(key=_e)
     return hits
 
 
@@ -961,8 +1228,12 @@ def _blast_worker(job_id, query_text, program, database):
 
 
 # ── CDD worker ──
-def _cdd_worker(job_id, query_text):
-    """Submit to NCBI Batch CD-Search. Nucleotide input → 6-frame translation."""
+def _cdd_worker(job_id, query_text, mode="auto"):
+    """Conserved-domain search. Nucleotide input → 6-frame translation.
+
+    mode=local：只用本地 RPS-BLAST；mode=ncbi：只走 NCBI；auto（默认）：
+    本地库可用就本地，否则 NCBI。NCBI 的 CGI 现已启用 reCAPTCHA。
+    """
     job = jobs.get(job_id)
     if not job:
         return
@@ -981,10 +1252,26 @@ def _cdd_worker(job_id, query_text):
                     cdd_queries.append(f">{header}|{label}\n{prot}")
         query_text = "\n".join(cdd_queries) + "\n"
 
-        cdsid, _ = _submit_cdd(query_text)
-        job["cdsid"] = cdsid
-        job["status"] = "running"
-        hits, _ = _poll_cdd(cdsid)
+        local_rps = _cdd_local_ready()
+        local_hom = bool(_blastx_engine())
+        if mode == "local" and not (local_rps or local_hom):
+            raise RuntimeError("本地 CDD 库与蛋白参考库都不可用：请先运行 setup_local_cdd.sh / setup_local_protein.sh")
+        if local_rps and mode != "ncbi":
+            job["cdd_backend"] = "local-rpsblast"
+            job["mode"] = "local"
+            hits = _local_cdd_search(query_text)
+        elif local_hom and mode != "ncbi":
+            # 没装 CDD PSSM 库时的降级：同源转移自有 CDS 的 domain_architecture
+            job["cdd_backend"] = "local-homology"
+            job["mode"] = "local"
+            hits = _cdd_homology_from_proteins(query_text)
+        else:
+            job["cdd_backend"] = "ncbi"
+            job["mode"] = "ncbi"
+            cdsid, _ = _submit_cdd(query_text)
+            job["cdsid"] = cdsid
+            job["status"] = "running"
+            hits, _ = _poll_cdd(cdsid)
         job["status"] = "done"
         job["finished"] = datetime.now().isoformat(timespec="seconds")
         job["hits"] = hits
@@ -1097,16 +1384,330 @@ def _local_blast(job_id, fasta_path):
         _cleanup_job_after(job_id)
 
 
+# ── Local protein reference (refprot) — BLASTX against our viral protein DB ──
+# 复用 24.orf_annotation 的参考蛋白集（712,070 条：RefSeq viral / Swiss-Prot / RVDB / 自有 CDS），
+# 用 DIAMOND（有 .dmnd 时）或 BLAST+ blastx（有预建蛋白库时）本地比对，并用
+# refprot.desc.tsv / refprot.source.tsv / cds_annot.tsv 直接给出描述、来源和功能注释。
+DIAMOND_BIN = next((p for p in ("/opt/miniconda3/bin/diamond", "/usr/local/bin/diamond", "/usr/bin/diamond")
+                    if os.path.exists(p)), "diamond")
+BLASTX_BIN = next((p for p in ("/opt/miniconda3/bin/blastx", "/usr/local/bin/blastx")
+                   if os.path.exists(p)), "blastx")
+BLASTP_BIN = next((p for p in ("/opt/miniconda3/bin/blastp", "/usr/local/bin/blastp")
+                   if os.path.exists(p)), "blastp")
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _pick_path(env_name, *candidates):
+    v = os.environ.get(env_name)
+    if v:
+        return Path(v)
+    for c in candidates:
+        if c and Path(c).exists():
+            return Path(c)
+    return Path(candidates[-1]) if candidates else Path("")
+
+
+REF_DIR = Path(os.environ.get("REF_PROT_DIR") or next(
+    (str(p) for p in (Path.home() / "orfann" / "A-refset",
+                      Path("/root/orfann/A-refset"),
+                      Path("/opt/plant_virus_db/A-refset")) if p.is_dir()),
+    str(Path.home() / "orfann" / "A-refset")))
+REF_DMND = Path(os.environ.get("REF_PROT_DMND") or REF_DIR / "refprot.dmnd")
+REF_FAA = Path(os.environ.get("REF_PROT_FAA") or REF_DIR / "refprot.faa")
+REF_DESC = _pick_path("REF_PROT_DESC",
+                      REF_DIR / "refprot.desc.tsv",
+                      _REPO_ROOT / "24.orf_annotation" / "refdata" / "refprot.desc.tsv",
+                      Path("/opt/plant_virus_db/plant_virus_db_pipeline/24.orf_annotation/refdata/refprot.desc.tsv"))
+REF_SOURCE = _pick_path("REF_PROT_SOURCE",
+                        REF_DIR / "refprot.source.tsv",
+                        _REPO_ROOT / "24.orf_annotation" / "refdata" / "refprot.source.tsv",
+                        Path("/opt/plant_virus_db/plant_virus_db_pipeline/24.orf_annotation/refdata/refprot.source.tsv"))
+REF_BLAST_DB = Path(os.environ.get("REF_PROT_BLAST_DB", "/opt/plant_virus_db/blast_db/refprot/refprot"))
+CDS_ANNOT_TSV = _pick_path("CDS_ANNOT_TSV",
+                           _REPO_ROOT / "analysis" / "protein_annotation" / "cds_annot.tsv",
+                           Path("/opt/plant_virus_db/plant_virus_db_pipeline/analysis/protein_annotation/cds_annot.tsv"))
+
+_REF_PROT_META = None
+_CDS_ANNOT_MAP = None
+
+
+def _read_id_map(path):
+    m = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                p = line.rstrip("\n").split("\t", 1)
+                if len(p) == 2 and p[0]:
+                    m[p[0]] = p[1].strip()
+    except OSError:
+        pass
+    return m
+
+
+def _lookup_id(mapping, sid):
+    """按原始 id、去版本号、取管道末段等几种写法查表。"""
+    if not mapping or not sid:
+        return None
+    parts = sid.split("|")
+    cands = [sid, parts[-1], sid.split(".")[0], parts[-1].split(".")[0]]
+    if len(parts) > 1:
+        cands.append(parts[1])
+    # pv_all_cds 的 FASTA 头：lcl|ACC_prot_PROTID_N → 试 protein_id 和 ACC|PROTID
+    m = re.match(r"^(?:lcl\|)?(.+?)_prot_(.+)_(\d+)$", sid)
+    if m:
+        acc, pid = m.group(1), m.group(2)
+        cands.extend([pid, pid.split(".")[0], acc + "|" + pid])
+    for k in cands:
+        if k and k in mapping:
+            return mapping[k]
+    return None
+
+
+def _ref_prot_meta():
+    global _REF_PROT_META
+    if _REF_PROT_META is None:
+        _REF_PROT_META = (_read_id_map(REF_DESC), _read_id_map(REF_SOURCE))
+    return _REF_PROT_META
+
+
+def _cds_annot_map():
+    """protein_id / accession → 自有 CDS 的功能注释（canonical function、domain、EC）。"""
+    global _CDS_ANNOT_MAP
+    if _CDS_ANNOT_MAP is not None:
+        return _CDS_ANNOT_MAP
+    ann = {}
+    try:
+        with open(CDS_ANNOT_TSV, encoding="utf-8", errors="replace", newline="") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                rec = {
+                    "function": (row.get("canonical_function") or row.get("verbatim_function") or "").strip(),
+                    "domain": (row.get("domain_architecture") or "").strip(),
+                    "ec": (row.get("ec") or "").strip(),
+                    "family_id": (row.get("family_id") or "").strip(),
+                    "tier": (row.get("evidence_tier") or "").strip(),
+                }
+                for key in (row.get("protein_id"), row.get("accession"), row.get("key")):
+                    if key and key.strip():
+                        ann.setdefault(key.strip(), rec)
+    except (OSError, csv.Error):
+        pass
+    _CDS_ANNOT_MAP = ann
+    return ann
+
+
+def _blastx_engine():
+    """本地蛋白比对引擎：diamond（优先）/ blastx；不可用返回 None。"""
+    if REF_DMND.exists() and shutil.which(DIAMOND_BIN):
+        return "diamond"
+    for ext in (".pin", ".psq", ".pal"):
+        if Path(str(REF_BLAST_DB) + ext).exists() and shutil.which(BLASTX_BIN):
+            return "blastx"
+    return None
+
+
+def _run_protein_search(fasta_path, out_tsv, program="blastx"):
+    """对本地蛋白参考库跑 DIAMOND / BLAST+（program=blastx|blastp），返回引擎名。"""
+    engine = _blastx_engine()
+    if not engine:
+        raise RuntimeError("Local protein reference is not available")
+    if engine == "diamond":
+        sub = "blastp" if program == "blastp" else "blastx"
+        cmd = [DIAMOND_BIN, sub, "-d", str(REF_DMND), "-q", str(fasta_path),
+               "-o", str(out_tsv), "-f", "6",
+               "qseqid", "sseqid", "pident", "length", "mismatch", "gapopen",
+               "qstart", "qend", "sstart", "send", "evalue", "bitscore", "qlen", "slen",
+               "--evalue", "1e-5", "-k", "20", "--threads", "2", "--quiet"]
+    else:
+        bin_ = BLASTP_BIN if program == "blastp" else BLASTX_BIN
+        cmd = [bin_, "-query", str(fasta_path), "-db", str(REF_BLAST_DB),
+               "-out", str(out_tsv),
+               "-outfmt", "6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore qlen slen",
+               "-evalue", "1e-5", "-max_target_seqs", "20", "-num_threads", "2"]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1200)
+    if proc.returncode != 0 and not out_tsv.exists():
+        raise RuntimeError((proc.stderr or proc.stdout or "local protein search failed")[:300])
+    return engine
+
+
+def _parse_protein_hits(out_tsv):
+    """解析 DIAMOND/BLAST 6 列输出，并用 refprot 元数据/自有 CDS 注释增强。"""
+    desc_map, src_map = _ref_prot_meta()
+    annot = _cds_annot_map()
+    hits = []
+    if not out_tsv.exists():
+        return hits
+    with open(out_tsv, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            p = line.rstrip("\n").split("\t")
+            if len(p) < 14:
+                continue
+            sid = p[1]
+            desc = _lookup_id(desc_map, sid) or ""
+            source = _lookup_id(src_map, sid) or ""
+            rec = _lookup_id(annot, sid)
+            qcov = 0
+            try:
+                qcov = round((int(p[7]) - int(p[6]) + 1) / int(p[12]) * 100)
+            except (ValueError, ZeroDivisionError):
+                pass
+            hits.append({
+                "query": p[0], "subject_id": sid,
+                "accession": sid.split("|")[-1],
+                "title": desc,
+                "source": source,
+                "identity": float(p[2]) if p[2] else 0,
+                "align_len": int(p[3]) if p[3] else 0,
+                "evalue": p[10],
+                "bit_score": float(p[11]) if p[11] else 0,
+                "query_from": p[6], "query_to": p[7],
+                "hit_from": p[8], "hit_to": p[9],
+                "query_cov": qcov, "subject_len": p[13],
+                "function": (rec or {}).get("function", ""),
+                "domain": (rec or {}).get("domain", ""),
+                "ec": (rec or {}).get("ec", ""),
+                "family_id": (rec or {}).get("family_id", ""),
+            })
+    hits.sort(key=lambda h: (-h["bit_score"], float(h["evalue"] or 1)))
+    return hits
+
+
+def _trim_domain(s, n=5):
+    parts = [p for p in (s or "").split(";") if p.strip()]
+    return ";".join(parts[:n]) + ("…" if len(parts) > n else "")
+
+
+def _cdd_homology_from_proteins(protein_fasta):
+    """无本地 CDD 库时的降级：把最相近自有 CDS 的 domain_architecture 转移到查询上。
+
+    明确不是 de novo CDD 检索——结果里的 accession/名称来自参考 CDS 的注释，
+    坐标用 BLASTP 比对区间，evalue/bit score 沿用该命中。
+    """
+    with tempfile.TemporaryDirectory(prefix="cddhom_") as td:
+        qf = Path(td) / "q.faa"
+        qf.write_text(protein_fasta, encoding="utf-8")
+        out_tsv = Path(td) / "hits.tsv"
+        _run_protein_search(qf, out_tsv, program="blastp")
+        rows = _parse_protein_hits(out_tsv)
+
+    best = {}
+    keep_prefix = ("PF", "CD", "SM", "PS", "PR", "SSF", "G3D", "TIGR", "NCBIfam")
+    for h in rows:
+        arch = h.get("domain") or ""
+        if not arch:
+            continue
+        for item in arch.split(";"):
+            item = item.strip()
+            if not item:
+                continue
+            seg = item.split(":")
+            acc = seg[0].strip()
+            name = seg[1].strip() if len(seg) > 1 else acc
+            if not acc or not acc.startswith(keep_prefix):
+                continue
+            prev = best.get(acc)
+            if prev and prev["_bits"] >= h["bit_score"]:
+                continue
+            # 有坐标就按 BLASTP 比对区间线性映射到 query；没有就用整段比对区间
+            q0, q1 = int(h["query_from"]), int(h["query_to"])
+            qf, qt = q0, q1
+            try:
+                if len(seg) > 2 and "-" in seg[2]:
+                    d_from, d_to = (int(x) for x in seg[2].split("-")[:2])
+                    s0, s1 = int(h["hit_from"]), int(h["hit_to"])
+                    if s1 != s0:
+                        qf = round(q0 + (d_from - s0) * (q1 - q0) / (s1 - s0))
+                        qt = round(q0 + (d_to - s0) * (q1 - q0) / (s1 - s0))
+                        qf = max(q0, min(q1, qf))
+                        qt = max(qf + 1, min(q1, qt))
+            except (ValueError, ZeroDivisionError):
+                qf, qt = q0, q1
+            best[acc] = {
+                "_bits": h["bit_score"],
+                "query": h["query"], "hit_type": "transferred", "pssm_id": "",
+                "accession": acc, "short_name": name,
+                "description": "transferred from %s (%s, %.1f%% id)"
+                               % (h["accession"], h["title"] or h["source"] or "local hit", h["identity"]),
+                "incomplete": "", "evalue": h["evalue"],
+                "bit_score": "%.1f" % h["bit_score"],
+                "query_from": qf, "query_to": qt,
+                "superfamily": "",
+            }
+    hits = sorted(best.values(), key=lambda x: -x["_bits"])[:50]
+    for h in hits:
+        h.pop("_bits", None)
+    return hits
+
+
+def _local_blastx(job_id, fasta_path):
+    """对自建病毒蛋白参考集跑 DIAMOND blastx / BLASTX（本地，无 NCBI 队列）。"""
+    job = jobs.get(job_id)
+    if not job:
+        return
+    outdir = JOBS_DIR / job_id
+    out_tsv = outdir / f"{job_id}_local_blastx.tsv"
+    engine = _blastx_engine()
+    try:
+        job["mode"] = "local"
+        job["engine"] = engine or ""
+        job["database"] = str(REF_DMND) if engine == "diamond" else str(REF_BLAST_DB)
+        job["status"] = "running"
+        _run_protein_search(fasta_path, out_tsv, program="blastx")
+        hits = _parse_protein_hits(out_tsv)
+        for h in hits:
+            h["domain"] = _trim_domain(h.get("domain", ""))
+        job["hits"] = hits[:1000]
+        job["hit_count"] = len(hits)
+        job["files"]["local_blastx_tsv"] = str(out_tsv)
+        job["status"] = "done"
+        job["finished"] = datetime.now().isoformat(timespec="seconds")
+    except subprocess.TimeoutExpired:
+        job["status"] = "timeout"
+        job["finished"] = datetime.now().isoformat(timespec="seconds")
+    except Exception as e:
+        job["status"] = "failed"
+        job["error"] = str(e)
+        job["finished"] = datetime.now().isoformat(timespec="seconds")
+    finally:
+        if fasta_path.exists():
+            fasta_path.unlink()
+        _cleanup_job_after(job_id)
+
+
+@app.route("/metabuli/capabilities")
+def capabilities():
+    """前端用它判断每个工具是否有本地库，决定 Local/NCBI 默认值。"""
+    engine = _blastx_engine()
+    cdd_rps = _cdd_local_ready()
+    return jsonify({
+        "cdd": {"local": cdd_rps or bool(engine), "ncbi": True,
+                "engine": "rpsblast" if cdd_rps else ("homology-transfer" if engine else "")},
+        "blastn": {"local": os.path.exists(BLAST_DB + ".nhr"), "ncbi": True},
+        "blastx": {"local": bool(engine), "ncbi": True, "engine": engine or ""},
+        "protein_db": {
+            "dir": str(REF_DIR),
+            "dmnd": REF_DMND.exists(),
+            "faa": REF_FAA.exists(),
+            "desc": REF_DESC.exists(),
+            "source": REF_SOURCE.exists(),
+            "annot": CDS_ANNOT_TSV.exists(),
+        },
+    })
+
+
 @app.route("/metabuli/local_blast", methods=["POST"])
 def local_blast():
     if not os.path.exists(BLAST_DB + ".nhr"):
         return jsonify({"error": "Local BLAST database is not built yet"}), 503
     f = request.files.get("file")
-    if f and f.filename and f.filename.lower().endswith((".fasta", ".fa", ".fna", ".faa", ".txt")):
-        c = f.read()
+    if f and f.filename and _is_fasta_name(f.filename):
+        try:
+            c, fname, raw_n = _read_upload(f)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
         if len(c) > MAX_SIZE:
             return jsonify({"error": "File >100MB"}), 400
     else:
+        fname, raw_n = None, 0
         data = request.get_json(silent=True) or {}
         seq = data.get("sequence", "").strip()
         if not seq:
@@ -1122,8 +1723,8 @@ def local_blast():
     fp = jd / "input.fasta"
     fp.write_bytes(c)
     jobs[jid] = {"id": jid, "status": "queued", "created": datetime.now().isoformat(timespec="seconds"),
-                 "filename": (f.filename if f and f.filename else "pasted.fasta"),
-                 "size": len(c), "files": {}, "tool": "local_blast"}
+                 "filename": (fname or "pasted.fasta"),
+                 "size": len(c), "upload_size": raw_n, "files": {}, "tool": "local_blast"}
     _hist_record(jobs[jid], "submit")
     CLASSIFY_QUEUE.put({"jid": jid, "fp": fp, "kind": "local_blast"})
     return jsonify({"job_id": jid, "status": "queued", "tool": "local_blast"})
@@ -1131,8 +1732,11 @@ def local_blast():
 @app.route("/metabuli/classify", methods=["POST"])
 def classify():
     f = request.files.get("file")
-    if f and f.filename and f.filename.lower().endswith((".fasta",".fa",".fna",".faa")):
-        c = f.read()
+    if f and f.filename and _is_fasta_name(f.filename):
+        try:
+            c = _read_upload(f)[0]
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
         if len(c) > MAX_SIZE: return jsonify({"error":"File >100MB"}), 400
         return _start(c, f.filename)
     data = request.get_json(silent=True) or {}
@@ -1256,26 +1860,33 @@ def download(job_id, ftype):
 # ── CDD Domain Search ──
 @app.route("/metabuli/cdd", methods=["POST"])
 def cdd_search():
-    """Submit protein (or nucleotide → auto-translated) for NCBI CD-Search."""
+    """Conserved-domain search: local RPS-BLAST (default) or NCBI Batch CD-Search."""
+    payload = request.get_json(silent=True) or {}
+    mode = (request.form.get("mode") or payload.get("mode") or "auto").strip().lower()
+    if mode == "local" and not (_cdd_local_ready() or _blastx_engine()):
+        return jsonify({"error": "Local CDD database is not installed and the protein reference DB is unavailable. "
+                                 "Run setup_local_cdd.sh or setup_local_protein.sh first."}), 503
     jid = uuid.uuid4().hex[:12]
     jobs[jid] = {"id": jid, "status": "queued", "created": datetime.now().isoformat(timespec="seconds"),
-                  "tool": "cdd"}
+                  "tool": "cdd", "mode": mode}
     _hist_record(jobs[jid], "submit")
     query_text = ""
     f = request.files.get("file")
     if f and f.filename:
-        query_text = f.read().decode("utf-8", errors="replace")
+        try:
+            query_text = _read_upload(f)[0].decode("utf-8", errors="replace")
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
     else:
-        data = request.get_json(silent=True) or {}
-        query_text = data.get("sequence", "").strip()
+        query_text = payload.get("sequence", "").strip()
         if not query_text:
             return jsonify({"error": "No sequence provided"}), 400
     if not query_text.startswith(">"):
         query_text = ">query\n" + query_text
     if len(query_text) > MAX_SIZE:
         return jsonify({"error": "Input >100MB"}), 400
-    threading.Thread(target=_cdd_worker, args=(jid, query_text), daemon=True).start()
-    return jsonify({"job_id": jid, "status": "queued", "tool": "cdd"})
+    threading.Thread(target=_cdd_worker, args=(jid, query_text, mode), daemon=True).start()
+    return jsonify({"job_id": jid, "status": "queued", "tool": "cdd", "mode": mode})
 
 
 @app.route("/metabuli/cdd_status/<job_id>")
@@ -1287,51 +1898,107 @@ def cdd_status(job_id):
 # ── BLASTN ──
 @app.route("/metabuli/blastn", methods=["POST"])
 def blastn_search():
-    """Submit nucleotide query for NCBI BLASTN (nt database)."""
-    jid = uuid.uuid4().hex[:12]
-    jobs[jid] = {"id": jid, "status": "queued", "created": datetime.now().isoformat(timespec="seconds"),
-                  "tool": "blastn", "program": "blastn", "database": "core_nt"}
-    _hist_record(jobs[jid], "submit")
-    query_text = ""
+    """Nucleotide search: local curated plant-virus DB or NCBI core_nt.
+
+    mode=local|ncbi（缺省：本地库存在则 local，否则 ncbi）。
+    """
+    payload = request.get_json(silent=True) or {}
+    mode = (request.form.get("mode") or payload.get("mode") or "").strip().lower()
+    local_ok = os.path.exists(BLAST_DB + ".nhr")
+    if not mode:
+        mode = "local" if local_ok else "ncbi"
+    if mode == "local" and not local_ok:
+        return jsonify({"error": "Local BLASTN database is not built yet"}), 503
+
     f = request.files.get("file")
     if f and f.filename:
-        query_text = f.read().decode("utf-8", errors="replace")
+        try:
+            content = _read_upload(f)[0]
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+        if len(content) > MAX_SIZE:
+            return jsonify({"error": "File >100MB"}), 400
+        query_text = content.decode("utf-8", errors="replace")
+        filename = f.filename
     else:
-        data = request.get_json(silent=True) or {}
-        query_text = data.get("sequence", "").strip()
+        query_text = payload.get("sequence", "").strip()
         if not query_text:
             return jsonify({"error": "No sequence provided"}), 400
+        if len(query_text) > MAX_SIZE:
+            return jsonify({"error": "Input >100MB"}), 400
+        content = query_text.encode()
+        filename = "pasted.fasta"
     if not query_text.startswith(">"):
         query_text = ">query\n" + query_text
-    if len(query_text) > MAX_SIZE:
-        return jsonify({"error": "Input >100MB"}), 400
-    threading.Thread(target=_blast_worker, args=(jid, query_text, "blastn", "core_nt"), daemon=True).start()
-    return jsonify({"job_id": jid, "status": "queued", "tool": "blastn"})
+        content = query_text.encode()
+
+    jid = uuid.uuid4().hex[:12]
+    jobs[jid] = {"id": jid, "status": "queued", "created": datetime.now().isoformat(timespec="seconds"),
+                 "filename": filename, "size": len(content), "files": {},
+                 "tool": "blastn", "program": "blastn", "mode": mode,
+                 "database": "plant_virus_ref" if mode == "local" else "core_nt"}
+    _hist_record(jobs[jid], "submit")
+    if mode == "local":
+        fp = JOBS_DIR / jid / "input.fasta"
+        os.makedirs(fp.parent, exist_ok=True)
+        fp.write_bytes(content)
+        CLASSIFY_QUEUE.put({"jid": jid, "fp": fp, "kind": "local_blast"})
+    else:
+        threading.Thread(target=_blast_worker, args=(jid, query_text, "blastn", "core_nt"), daemon=True).start()
+    return jsonify({"job_id": jid, "status": "queued", "tool": "blastn", "mode": mode})
 
 
 # ── BLASTX ──
 @app.route("/metabuli/blastx", methods=["POST"])
 def blastx_search():
-    """Submit nucleotide query for NCBI BLASTX (nr protein database)."""
-    jid = uuid.uuid4().hex[:12]
-    jobs[jid] = {"id": jid, "status": "queued", "created": datetime.now().isoformat(timespec="seconds"),
-                  "tool": "blastx", "program": "blastx", "database": "nr_cluster_seq"}
-    _hist_record(jobs[jid], "submit")
-    query_text = ""
+    """Translated nucleotide search: local refprot protein DB or NCBI nr.
+
+    mode=local|ncbi（缺省：本地蛋白库可用则 local，否则 ncbi）。
+    """
+    payload = request.get_json(silent=True) or {}
+    mode = (request.form.get("mode") or payload.get("mode") or "").strip().lower()
+    engine = _blastx_engine()
+    if not mode:
+        mode = "local" if engine else "ncbi"
+    if mode == "local" and not engine:
+        return jsonify({"error": "Local protein reference (refprot.dmnd / refprot BLAST DB) is not available"}), 503
+
     f = request.files.get("file")
     if f and f.filename:
-        query_text = f.read().decode("utf-8", errors="replace")
+        try:
+            content = _read_upload(f)[0]
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+        if len(content) > MAX_SIZE:
+            return jsonify({"error": "File >100MB"}), 400
+        query_text = content.decode("utf-8", errors="replace")
+        filename = f.filename
     else:
-        data = request.get_json(silent=True) or {}
-        query_text = data.get("sequence", "").strip()
+        query_text = payload.get("sequence", "").strip()
         if not query_text:
             return jsonify({"error": "No sequence provided"}), 400
+        if len(query_text) > MAX_SIZE:
+            return jsonify({"error": "Input >100MB"}), 400
+        content = query_text.encode()
+        filename = "pasted.fasta"
     if not query_text.startswith(">"):
         query_text = ">query\n" + query_text
-    if len(query_text) > MAX_SIZE:
-        return jsonify({"error": "Input >100MB"}), 400
-    threading.Thread(target=_blast_worker, args=(jid, query_text, "blastx", "nr_cluster_seq"), daemon=True).start()
-    return jsonify({"job_id": jid, "status": "queued", "tool": "blastx"})
+        content = query_text.encode()
+
+    jid = uuid.uuid4().hex[:12]
+    jobs[jid] = {"id": jid, "status": "queued", "created": datetime.now().isoformat(timespec="seconds"),
+                 "filename": filename, "size": len(content), "files": {},
+                 "tool": "blastx", "program": "blastx", "mode": mode,
+                 "engine": engine or "", "database": "refprot" if mode == "local" else "nr_cluster_seq"}
+    _hist_record(jobs[jid], "submit")
+    if mode == "local":
+        fp = JOBS_DIR / jid / "input.fasta"
+        os.makedirs(fp.parent, exist_ok=True)
+        fp.write_bytes(content)
+        threading.Thread(target=_local_blastx, args=(jid, fp), daemon=True).start()
+    else:
+        threading.Thread(target=_blast_worker, args=(jid, query_text, "blastx", "nr_cluster_seq"), daemon=True).start()
+    return jsonify({"job_id": jid, "status": "queued", "tool": "blastx", "mode": mode})
 
 
 @app.route("/metabuli/blast_status/<job_id>")
@@ -1442,7 +2109,10 @@ def primer_design():
                 "DEGENERATE": "DEGENERATE", "TILED": "TILED"}.get(mode.upper(), "PCR")
         if "file" in request.files:
             f = request.files["file"]
-            raw = f.read().decode("utf-8", errors="replace")
+            try:
+                raw = _read_upload(f)[0].decode("utf-8", errors="replace")
+            except ValueError as e:
+                return jsonify({"error": str(e)}), 400
             from Bio import SeqIO
             seqs = [str(r.seq).upper().replace("U", "T") for r in SeqIO.parse(io.StringIO(raw), "fasta")]
         elif request.form.get("sequence"):
@@ -1505,6 +2175,45 @@ def primer_results(job_id):
         return Response("\n".join(lines), mimetype="text/plain; charset=utf-8")
     return jsonify({"results": results, "species_name": s.get("species_name",""),
                      "design_mode": s.get("design_mode","")})
+
+@app.route("/metabuli/primer_ref/<job_id>")
+def primer_ref(job_id):
+    """引物 job 用的参考 accession（供前端 GenBank CDS 轨道定标与落点判断）。
+    species_name → split_species/species/<物种>.fasta 第一条 header（known_species
+    模式设计用的就是这条序列，header 即 GenBank accession）。上传序列无参考，
+    如实返回 404，前端维持原状。"""
+    import re as _re
+    s = _primer_mgr.status(job_id)
+    if not s:
+        return jsonify({"error": "job not found"}), 404
+    sp = (s.get("species_name") or "").strip()
+    if not sp or sp == "custom_input":
+        return jsonify({"error": "uploaded sequence has no reference accession"}), 404
+    bases = [
+        Path("/opt/plant_virus_db/primer_design_server/split_species/species"),
+        Path(__file__).resolve().parent / "split_species" / "species",
+        Path("split_species/species"),
+    ]
+    seen = set()
+    for base in bases:
+        p = base / (sp + ".fasta")
+        rp = p.resolve()
+        if rp in seen or not p.exists():
+            seen.add(rp)
+            continue
+        seen.add(rp)
+        with open(p, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if line.startswith(">"):
+                    head = line[1:].strip().split()[0] if line[1:].strip() else ""
+                    # 排除 seq_0 等合成 id，粗判 GenBank accession
+                    if (head and len(head) >= 6 and len(head) <= 32
+                            and _re.match(r"^[A-Za-z0-9_.]+$", head)
+                            and any(c.isdigit() for c in head)
+                            and not head.lower().startswith(("seq_", "query", "upload"))):
+                        return jsonify({"accession": head, "species_name": sp})
+                    break
+    return jsonify({"error": "reference fasta not found for species"}), 404
 
 # Add io import for SeqIO
 

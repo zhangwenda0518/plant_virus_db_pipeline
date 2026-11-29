@@ -2,8 +2,13 @@
  * /reference/nonsegmented.html.
  *
  * Default view mirrors the ZOVER-style "realm -> family" compact tree; the
- * Full lineage toggle exposes kingdom/phylum/class/order/genus. Clicking a
- * node filters the existing DataTable through window.setRefTaxonFilter().
+ * Full lineage toggle exposes kingdom/phylum/class/order. From a family the
+ * tree drills down to its genera and from a genus to its species, so the
+ * sidebar reads family -> genus -> species on both pages. Species rows are
+ * rendered lazily (only when their parent is expanded) because the JSON holds
+ * ~5,100 species and eagerly building every row would stall the sidebar.
+ * Clicking a node filters the existing DataTable through
+ * window.setRefTaxonFilter().
  *
  * Page scoping (2026-11-24): the JSON stores plant-scope counts for the whole
  * database (5,095 species). The segmented page only carries ~1.5k of them and
@@ -22,8 +27,8 @@
   var DATA_URL = '/data/reference_taxonomy.json';
   var RANK_LABEL = {
     realm: 'realm', kingdom: 'kingdom', phylum: 'phylum', class: 'class',
-    order: 'order', family: 'family', genus: 'genus', unassigned: 'unassigned',
-    unplaced: 'unplaced'
+    order: 'order', family: 'family', genus: 'genus', species: 'species',
+    unassigned: 'unassigned', unplaced: 'unplaced'
   };
 
   var state = {
@@ -111,6 +116,10 @@
     } else if (node.rank === 'realm' || node.rank === 'unassigned') {
       var families = compactFamilies(node);
       kids = families.length ? families : (node.children || []);
+    } else if (node.rank === 'family') {
+      /* Compact mode skips kingdom/phylum/class/order but a family still
+       * drills down to its genera (and a genus to its species). */
+      kids = node.children || [];
     } else {
       kids = [];
     }
@@ -120,19 +129,74 @@
     return kids;
   }
 
+  /* Species that belong to this node itself, not to its subtree. Genus nodes
+   * carry a `species` array; the synthetic "Not in taxonomy tree" node (rank
+   * unplaced) keeps its names in _scopeSpecies because it is built at render
+   * time. Other nodes' _scopeSpecies is the subtree aggregate and must not be
+   * mistaken for direct children. */
+  function ownSpecies(node) {
+    if (node.rank === 'unplaced' && node._scopeSpecies && !(node.species && node.species.length)) {
+      return node._scopeSpecies;
+    }
+    var list = node.species || [];
+    if (!state.scope) return list;
+    var set = state.scope.species;
+    return list.filter(function (name) { return set.has(norm(name)); });
+  }
+
+  function speciesEntry(parent, name) {
+    return {
+      rank: 'species',
+      name: name,
+      count: 1,
+      _scopeCount: 1,
+      _key: parent._key + '/species:' + name,
+      _species: [name]
+    };
+  }
+
+  /* Taxonomy children plus the leaf species array rendered as child rows. */
+  function childEntries(node) {
+    var entries = visibleChildren(node).slice();
+    ownSpecies(node).forEach(function (name) {
+      entries.push(speciesEntry(node, name));
+    });
+    return entries;
+  }
+
+  function nameMatches(node, query) {
+    if (!query) return false;
+    return norm(node.name + ' ' + (node.label_en || '') + ' ' + (node.label_zh || ''))
+      .indexOf(query) !== -1;
+  }
+
   function nodeMatches(node, query) {
     if (state.scope && nodeCount(node) === 0) return false;
     if (!query) return true;
-    var haystack = norm(node.name + ' ' + (node.label_en || '') + ' ' + (node.label_zh || ''));
-    if (haystack.indexOf(query) !== -1) return true;
+    if (nameMatches(node, query)) return true;
+    if (ownSpecies(node).some(function (name) {
+      return norm(name).indexOf(query) !== -1;
+    })) return true;
     return (node.children || []).some(function (child) {
       return nodeMatches(child, query);
     });
   }
 
-  function renderNode(node, depth, force) {
-    var children = visibleChildren(node);
-    var isLeaf = !children.length;
+  /* Fill a node's .rt-children box on demand. Eagerly walking the whole tree
+   * would build ~5,100 species rows plus their highlights during first paint,
+   * so children are only created when a node is expanded or a search needs to
+   * reveal a matching descendant. */
+  function fillChildren(node, box, depth) {
+    var query = norm(state.query);
+    var showAll = nameMatches(node, query);
+    childEntries(node).forEach(function (entry) {
+      if (query && !showAll && !nodeMatches(entry, query)) return;
+      box.appendChild(renderNode(entry, depth + 1));
+    });
+  }
+
+  function renderNode(node, depth) {
+    var isLeaf = !childEntries(node).length;
     var div = document.createElement('div');
     div.className = 'rt-node' + (isLeaf ? ' leaf' : '') +
       (state.open[node._key] ? ' open' : '');
@@ -140,16 +204,19 @@
     div.dataset.rank = node.rank;
 
     var count = nodeCount(node);
+    var isSpecies = node.rank === 'species';
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'rt-row' + (state.activeKey === node._key ? ' active' : '');
-    button.title = (node.note ? node.note + ' · ' : '') +
-      count.toLocaleString() + T(' species', ' 个物种');
+    button.title = isSpecies
+      ? T('Filter table to this species', '筛选到该物种')
+      : (node.note ? node.note + ' · ' : '') +
+        count.toLocaleString() + T(' species', ' 个物种');
     button.innerHTML =
       '<span class="rt-chev">&#9656;</span>' +
       '<span class="rt-rank">' + esc(RANK_LABEL[node.rank] || node.rank) + '</span>' +
       '<span class="rt-name">' + esc(displayName(node)) + '</span>' +
-      '<span class="rt-count">' + count.toLocaleString() + '</span>';
+      (isSpecies ? '' : '<span class="rt-count">' + count.toLocaleString() + '</span>');
 
     if (node.rank === 'family' || node.rank === 'genus') {
       var taxa = document.createElement('span');
@@ -171,12 +238,20 @@
       button.insertBefore(taxa, countEl || null);
     }
 
+    var box = null;
+    var ensureChildren = function () {
+      if (!box || box.childElementCount) return;
+      fillChildren(node, box, depth);
+    };
+
     button.addEventListener('click', function (event) {
       if (event.target && event.target.classList &&
           event.target.classList.contains('rt-chev')) {
         if (!isLeaf) {
-          state.open[node._key] = !state.open[node._key];
-          div.classList.toggle('open');
+          var open = !div.classList.contains('open');
+          div.classList.toggle('open', open);
+          state.open[node._key] = open;
+          if (open) ensureChildren();
         }
         return;
       }
@@ -184,19 +259,20 @@
       if (!isLeaf) {
         state.open[node._key] = true;
         div.classList.add('open');
+        ensureChildren();
       }
     });
     div.appendChild(button);
 
     if (!isLeaf) {
-      var box = document.createElement('div');
+      box = document.createElement('div');
       box.className = 'rt-children';
-      var childForce = force || (state.query && norm(node.name).indexOf(state.query) !== -1);
-      children.forEach(function (child) {
-        if (!childForce && !nodeMatches(child, state.query)) return;
-        box.appendChild(renderNode(child, depth + 1, childForce));
-      });
       div.appendChild(box);
+      /* A search opens the path down to every match so hits are visible. */
+      if (!div.classList.contains('open') && state.query && nodeMatches(node, norm(state.query))) {
+        div.classList.add('open');
+      }
+      if (div.classList.contains('open')) ensureChildren();
     }
     return div;
   }
@@ -365,13 +441,12 @@
     }
 
     roots.forEach(function (root) {
-      var rootForce = query && norm(root.name).indexOf(query) !== -1;
-      host.appendChild(renderNode(root, 0, rootForce));
+      host.appendChild(renderNode(root, 0));
     });
 
     if (state.unmatchedNode) {
       if (!query || nodeMatches(state.unmatchedNode, query)) {
-        host.appendChild(renderNode(state.unmatchedNode, 0, false));
+        host.appendChild(renderNode(state.unmatchedNode, 0));
       }
     }
   }
@@ -438,7 +513,12 @@
         state.data = data;
         prepare(data.roots, '', []);
         (data.roots || []).forEach(function (root) {
-          state.open[root._key] = true;
+          /* Open taxon roots so families are visible at a glance, but keep
+           * species-list roots (e.g. "No family", hundreds of names) closed
+           * so the first paint stays short. Use the structural children here,
+           * not visibleChildren(): table.js may call setScope() before this
+           * fetch resolves, and scope counts are still 0 at that point. */
+          if ((root.children || []).length) state.open[root._key] = true;
         });
         applyScope();
       })

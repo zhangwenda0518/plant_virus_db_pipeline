@@ -1,0 +1,64 @@
+I1008 19:07:30.380198 140135674578752 xla_bridge.py:895] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+I1008 19:07:30.382054 140135674578752 xla_bridge.py:895] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+I1008 19:07:39.484710 140135674578752 pipeline.py:173] processing BK014328.1_prot_DAF42394.1_1, random_seed=1
+I1008 19:07:39.533164 140135674578752 pipeline.py:266] Calculating bucket size for input with 931 tokens.
+I1008 19:07:39.533270 140135674578752 pipeline.py:272] Got bucket size 1024 for input with 931 tokens, resulting in 93 padded tokens.
+
+Running AlphaFold 3. Please note that standard AlphaFold 3 model parameters are
+only available under terms of use provided at
+https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md.
+If you do not agree to these terms and are using AlphaFold 3 derived model
+parameters, cancel execution of AlphaFold 3 inference with CTRL-C, and do not
+use the model parameters.
+
+Found local devices: [CudaDevice(id=0)], using device 0: cuda:0
+Building model from scratch...
+Checking that model parameters can be loaded...
+
+Running fold job BK014328.1_prot_DAF42394.1_1...
+Output will be written in /root/pv/ks_results/BK014328.1_prot_DAF42394.1_1
+Skipping data pipeline...
+Loading model parameters (no pipeline to wait for)...
+Writing model input JSON to /root/pv/ks_results/BK014328.1_prot_DAF42394.1_1/BK014328.1_prot_DAF42394.1_1_data.json
+Predicting 3D structure for BK014328.1_prot_DAF42394.1_1 with 1 seed(s)...
+Featurising data with 1 seed(s)...
+Featurising data with seed 1.
+Featurising data with seed 1 took 9.52 seconds.
+Featurising data with 1 seed(s) took 16.14 seconds.
+Running model inference and extracting output structure samples with 1 seed(s)...
+Running model inference with seed 1...
+Running model inference with seed 1 took 424.63 seconds.
+Extracting inference results with seed 1...
+Extracting 5 inference samples with seed 1 took 1.26 seconds.
+Running model inference and extracting output structures with 1 seed(s) took 425.89 seconds.
+Writing outputs with 1 seed(s)...
+Fold job BK014328.1_prot_DAF42394.1_1 done, output written to /root/pv/ks_results/BK014328.1_prot_DAF42394.1_1
+
+Done running 1 fold jobs.
+
+Featurising data with seed 1 took 9.31 seconds.
+Featurising data with 1 seed(s) took 14.82 seconds.
+Running model inference and extracting output structure samples with 1 seed(s)...
+Running model inference with seed 1...
+Traceback (most recent call last):
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 1156, in <module>
+    app.run(main)
+  File "/opt/conda/lib/python3.12/site-packages/absl/app.py", line 308, in run
+    _run_main(main, args)
+  File "/opt/conda/lib/python3.12/site-packages/absl/app.py", line 254, in _run_main
+    sys.exit(main(argv))
+             ^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 1138, in main
+    process_fold_input(
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 939, in process_fold_input
+    all_inference_results = predict_structure(
+                            ^^^^^^^^^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 612, in predict_structure
+    result = model_runner.run_inference(example, rng_key)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 507, in run_inference
+    result = self._model(rng_key, featurised_example)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jaxlib.xla_extension.XlaRuntimeError: RESOURCE_EXHAUSTED: Out of memory while trying to allocate 6205232896 bytes.
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.

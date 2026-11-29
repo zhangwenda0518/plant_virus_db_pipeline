@@ -32,9 +32,12 @@ MIRNA_PATH = ROOT / "12.pamirdb" / "data" / "mirna" / "plant_mirnas_full.json"
 ASSOC_PATH = ROOT / "docs" / "association" / "associations.json"
 NET_PATH = ROOT / "docs" / "network" / "network.json"
 UPSTREAM_INDEX_PATH = ROOT / "docs" / "data" / "mirna_target_index.json"
+CORE_INDEX_PATH = ROOT / "docs" / "data" / "mirna_target_index_core.json"
 
 OUT_PATH = ROOT / "docs" / "data" / "mirna_host_chain.json"
 COPY_PATH = ROOT / "33.mirna_targets" / "data" / "mirna_host_chain.json"
+CORE_OUT_PATH = ROOT / "docs" / "data" / "mirna_host_chain_core.json"
+CORE_COPY_PATH = ROOT / "33.mirna_targets" / "data" / "mirna_host_chain_core.json"
 
 STRONG_LEVELS = frozenset({"MEDIUM", "HIGH"})
 TOP_MIRNAS = 5
@@ -65,17 +68,17 @@ def atomic_write_json(path: Path, payload) -> None:
     os.replace(tmp, path)
 
 
-def load_upstream_host_map():
+def load_upstream_host_map(path: Path = UPSTREAM_INDEX_PATH):
     """Return (mirna_id -> host_species, source_path_or_None).
 
     The upstream index is produced by a sibling agent and may not exist yet.
     Its schema is only assumed to contain a list of edge dicts carrying
     ``mirna_id`` and ``host_species``; the first matching list wins.
     """
-    if not UPSTREAM_INDEX_PATH.exists():
+    if not path.exists():
         return {}, None
     try:
-        data = load_json(UPSTREAM_INDEX_PATH)
+        data = load_json(path)
     except (OSError, ValueError) as exc:  # pragma: no cover - defensive
         print(f"[warn] upstream index unreadable, ignoring: {exc}", file=sys.stderr)
         return {}, None
@@ -98,7 +101,7 @@ def load_upstream_host_map():
         host = row.get("host_species")
         if mid and host:
             mapping[mid] = norm_species(host)
-    return mapping, str(UPSTREAM_INDEX_PATH)
+    return mapping, str(path)
 
 
 def build_virus_resolver(assoc, network):
@@ -141,7 +144,7 @@ def build_virus_resolver(assoc, network):
 # --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
-def main() -> int:
+def main(core: bool = False) -> int:
     print("[1/5] loading inputs ...")
     pred_data = load_json(PRED_PATH)
     preds = pred_data["results"]
@@ -149,7 +152,24 @@ def main() -> int:
     assoc = load_json(ASSOC_PATH)
     network = load_json(NET_PATH)
 
-    upstream_map, upstream_src = load_upstream_host_map()
+    upstream_path = CORE_INDEX_PATH if core else UPSTREAM_INDEX_PATH
+    out_path = CORE_OUT_PATH if core else OUT_PATH
+    copy_path = CORE_COPY_PATH if core else COPY_PATH
+    if core:
+        core_doc = load_json(CORE_INDEX_PATH)
+        name_by_id = {
+            m.get("mirna_id"): m.get("name")
+            for m in (core_doc.get("mirnas") or []) if isinstance(m, dict)
+        }
+        core_pairs = {
+            (name_by_id.get(e.get("mirna_id"), e.get("mirna_id")), e.get("virus_acc"))
+            for e in (core_doc.get("edges") or []) if isinstance(e, dict)
+        }
+        preds = [p for p in preds
+                 if (p.get("mirna_id"), p.get("target_virus_id")) in core_pairs]
+        print(f"      core filter: {len(preds):,} prediction rows")
+
+    upstream_map, upstream_src = load_upstream_host_map(upstream_path)
     print(f"      predictions={len(preds)}  catalog={len(catalog)}  "
           f"assoc_pairs={len(assoc['pairs'])}  upstream_index="
           f"{'yes' if upstream_src else 'no'}")
@@ -400,17 +420,17 @@ def main() -> int:
 
     # ---- write -----------------------------------------------------------
     print("[4/5] writing outputs ...")
-    atomic_write_json(OUT_PATH, payload)
-    COPY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp_copy = COPY_PATH.with_name(COPY_PATH.name + ".tmp")
-    shutil.copyfile(OUT_PATH, tmp_copy)
-    os.replace(tmp_copy, COPY_PATH)
+    atomic_write_json(out_path, payload)
+    copy_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_copy = copy_path.with_name(copy_path.name + ".tmp")
+    shutil.copyfile(out_path, tmp_copy)
+    os.replace(tmp_copy, copy_path)
 
     # ---- report ----------------------------------------------------------
     print("[5/5] done")
     print(json.dumps(stats, ensure_ascii=False, indent=2))
-    print(f"wrote {OUT_PATH} ({OUT_PATH.stat().st_size} bytes)")
-    print(f"wrote {COPY_PATH} ({COPY_PATH.stat().st_size} bytes)")
+    print(f"wrote {out_path} ({out_path.stat().st_size} bytes)")
+    print(f"wrote {copy_path} ({copy_path.stat().st_size} bytes)")
     print("top 5 self-targeting loops:")
     for row in loops[:5]:
         print(f"  {row['host']} -> {row['virus']}  edges={row['n_edges']} mirnas={row['n_mirna']}")
@@ -421,4 +441,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--core", action="store_true",
+                    help="build the 14,314-edge core high-confidence chain")
+    args = ap.parse_args()
+    raise SystemExit(main(core=args.core))

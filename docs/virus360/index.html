@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="Virus 360|病毒全景 · Virus 360">Virus 360</title>
+<style>
+body{font-family:'Segoe UI',system-ui,'Microsoft YaHei',sans-serif;margin:0;background:#f2f5f8;color:#22344a}
+.hero{background:linear-gradient(120deg,#143d59,#1f6fa9);color:#fff;padding:22px 30px}
+.hero h1{margin:0;font-size:22px}
+.hero .sub{opacity:.85;font-size:12.5px;margin-top:4px}
+.searchbar{margin:16px 30px;display:flex;gap:10px}
+.searchbar input{flex:1;max-width:520px;padding:10px 14px;border:1px solid #cfdae3;border-radius:8px;font-size:14px}
+.searchbar button{padding:10px 22px;background:#1f6fa9;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer}
+.wrap{margin:0 30px 40px}
+.meta{font-size:12px;color:#5b7186;margin:10px 0}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.card{background:#fff;border-radius:10px;padding:12px 16px;box-shadow:0 2px 8px rgba(20,61,89,.08);min-width:150px}
+.card .n{font-size:22px;font-weight:700;color:#c0392b}
+.card .l{font-size:11px;color:#5b7186}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.panel{background:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 2px 8px rgba(20,61,89,.08)}
+.panel h3{margin:2px 0 10px;font-size:14.5px;color:#143d59;border-bottom:2px solid #e6eef4;padding-bottom:6px}
+.row{padding:4px 0;font-size:12.5px;line-height:1.6;border-bottom:1px dashed #eef3f7}
+.row:last-child{border-bottom:none}
+.tag{display:inline-block;background:#eef4fb;color:#1f5a96;border-radius:5px;padding:1px 8px;font-size:11px;margin:1px 3px 1px 0}
+.kv b{color:#1f5a96}
+.ans{font-size:12.5px;line-height:1.75;white-space:pre-wrap}
+.src{color:#5b7186;font-size:11px}
+a{color:#1f6fa9;text-decoration:none}
+.hidden{display:none}
+#status{margin:8px 30px;font-size:13px;color:#5b7186}
+</style></head><body>
+<div class="hero"><h1 data-i18n="Virus 360|病毒全景">Virus 360</h1>
+<div class="sub" data-i18n="Virus-centred hub aggregating every platform module: taxonomy · sequences · hosts · vectors · primers · structures · compounds · siRNA · symptoms · gallery · literature · knowledge-base Q&A|以病毒为核心，聚合全平台模块：分类 · 序列 · 寄主 · 介体 · 引物 · 结构 · 化合物 · siRNA · 症状 · 图库 · 文献 · 知识库问答">Virus-centred hub aggregating every platform module: taxonomy · sequences · hosts · vectors · primers · structures · compounds · siRNA · symptoms · gallery · literature · knowledge-base Q&A</div></div>
+<div class="searchbar">
+  <input id="q" placeholder="输入病毒名（支持俗名/缩写/变体）：如 Tomato yellow leaf curl virus、CMV、TYLCV…" data-i18n-ph="Enter a virus name (common names / abbreviations / variants supported), e.g. Tomato yellow leaf curl virus, CMV, TYLCV…|输入病毒名（支持俗名/缩写/变体）：如 Tomato yellow leaf curl virus、CMV、TYLCV…" list="dl">
+  <datalist id="dl"></datalist>
+  <button onclick="go()" data-i18n="Full search|全景检索">Full search</button>
+</div>
+<div id="status"></div>
+<div class="wrap"><div id="out"></div></div>
+<script>
+var EX = ['Tomato yellow leaf curl virus','Cucumber mosaic virus','Rice stripe virus',
+          'Potato virus Y','Tomato spotted wilt virus','Turnip mosaic virus'];
+var dl = document.getElementById('dl');
+EX.forEach(function(n){var o=document.createElement('option');o.value=n;dl.appendChild(o)});
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function go(push){var q=document.getElementById('q').value.trim();if(!q)return;
+  try{var u=new URL(location);u.searchParams.set('q',q);history.replaceState(null,'',u)}catch(e){}
+  document.getElementById('status').textContent='聚合中…（含知识库问答，约 20-30 秒）';
+  document.getElementById('out').innerHTML='';
+  fetch('/api/v1/virus360/'+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(d){render(d)}).catch(function(e){
+    document.getElementById('status').textContent='失败：'+e.message})}
+function panel(h, body){return '<div class="panel"><h3>'+h+'</h3>'+body+'</div>'}
+function rows(arr, fmt){return arr.map(function(x){return '<div class="row">'+fmt(x)+'</div>'}).join('')}
+function kv(o, keys){return keys.filter(function(k){return o[k]!=null&&o[k]!==''})
+  .map(function(k){return '<span class="kv"><b>'+k+'</b>: '+esc(o[k])+'</span>'}).join(' &nbsp; ')}
+function render(d){
+  if(!d.ok){document.getElementById('status').textContent='无法识别该病毒名：'+(d.error||d.query||'');return}
+  document.getElementById('status').textContent='';
+  var S=d.sections||{}; var C=d.coverage||{};
+  var h='<div class="meta">查询: '+esc(d.query)+' · 规范名: '+esc(d.canonical)+
+    (d.acronym?' · 缩写: '+esc(d.acronym):'')+' · 覆盖模块: <b>'+d.modules_covered+'</b></div>';
+  // summary cards
+  var cards=[['寄主数',(S.hosts||{}).num_hosts],['关联对',(S.associations||{}).pairs],
+    ['引物对',S.primers&&S.primers.pairs!==undefined?(S.primers.pairs||S.primers.family_pairs):null],
+    ['结构',(S.structures||{}).records],['化合物',(S.compounds||{}).hits],
+    ['vsiRNA',(S.vsirna||{}).records],['症状记录',(S.symptoms||{}).records],
+    ['照片',(S.photos||{}).records],['文献',(S.papers||{}).records],['媒介三元组',(S.vectors||{}).triplets]];
+  h+='<div class="cards">'+cards.map(function(c){
+    return '<div class="card"><div class="n">'+(c[1]!=null?esc(c[1]):'—')+'</div><div class="l">'+c[0]+'</div></div>'}).join('')+'</div>';
+  var out=[];
+  if(S.taxonomy) out.push(panel('ICTV 分类（VMR MSL-41）', '<div class="row">'+kv(S.taxonomy.row,['Realm','Kingdom','Order','Family','Genus','Species','Genome','Host source'])+'</div>'));
+  if(S.hosts) out.push(panel('寄主范围（curated）', '<div class="row">'+kv(S.hosts,['family','num_hosts','evidence'])+'</div><div class="row">'+esc(S.hosts.host_list||'')+'</div>'));
+  if(S.associations) out.push(panel('宿主-病毒关联对（'+S.associations.pairs+'）', rows(S.associations.top_hosts,function(x){return esc(x.host)+' <b>'+esc(x.count)+'</b>'})));
+  if(S.vectors) out.push(panel('介体三元组（'+S.vectors.triplets+'）', rows(S.vectors.samples,function(x){return esc(x.vector)+' → '+esc(x.host)+' <span class="src">('+esc(x.mode)+')</span>'})));
+  if(S.primers) out.push(panel(S.primers.pairs?('检测引物 '+S.primers.pairs+' 对'):(('科级回退 '+S.primers.family_fallback+'：')+S.primers.family_pairs+' 对可用'),
+    rows(S.primers.samples||[],function(x){return kv(x,['Pair_ID','Type','Segment','Num_Seqs'])}) +
+    '<div class="row"><a href="'+S.primers.link+'" target="_blank">→ 打开引物库</a></div>'));
+  if(S.structures) out.push(panel('结构模型（'+S.structures.records+'）', rows(S.structures.samples,function(x){return kv(x,['source','accession','entry','name','n_proteins','length'])})));
+  if(S.vsirna) out.push(panel('病毒源 siRNA（'+S.vsirna.records+'）', rows(S.vsirna.samples,function(x){return kv(x,['PVsiRNA_ID','Plant_Scientific','Virus_Abbr'])})));
+  if(S.symptoms) out.push(panel('症状记录（'+S.symptoms.records+'）', rows(S.symptoms.samples,function(x){return esc(x.host)+'：'+esc(x.symptoms)})));
+  if(S.photos) out.push(panel('症状照片（'+S.photos.records+'）', rows(S.photos.samples,function(x){return esc(x.code)+' / '+esc(x.photo_id)})));
+  if(S.compounds) out.push(panel('抗病毒化合物（'+S.compounds.hits+'）', rows(S.compounds.samples,function(x){return esc(x.name)+' <b>'+esc(x.n_pairs)+'</b> 对证据'})));
+  if(S.papers) out.push(panel('文献提及（'+S.papers.mentions+'）', rows((S.papers.titles||[]).slice(0,8),function(t){return esc(t)})));
+  if(S.related_species) out.push(panel('同名前缀姊妹种（已从上述计数排除）',
+    rows(S.related_species.mentions||[],function(x){return esc(x[0])+' — '+x[1]+' 次提及'}) +
+    '<div class="row src">'+esc(S.related_species.note)+'</div>'));
+  if(d.satellites_excluded&&d.satellites_excluded.length) out.push(panel('卫星分子（单独归类）',
+    '<div class="row src">'+d.satellites_excluded.map(esc).join(' · ')+'</div>'));
+  if(d.provenance) out.push(panel('数据溯源',
+    '<div class="row src">匹配规则: '+esc(d.provenance.match_rule)+'</div>'+
+    '<div class="row src">生成时间: '+esc(d.provenance.generated)+'</div>'+
+    rows(Object.keys(d.provenance.datasets||{}),function(k){return '<span class="src">'+esc(k)+' → '+esc(d.provenance.datasets[k])+'</span>'})));
+  if(S.knowledge && !S.knowledge.error) out.push(panel('知识库 RAG 问答（引用 '+ (S.knowledge.n_sources||0) +' 个来源）',
+    '<div class="ans">'+esc(S.knowledge.answer)+'</div>' +
+    '<div class="row src">'+ (S.knowledge.sources||[]).map(function(s){return '['+esc(s.source)+'] '+esc(s.title)}).join('<br>') +'</div>' +
+    '<div class="row"><a href="'+S.knowledge.link+'" target="_blank">→ 打开完整引用问答</a></div>'));
+  if(S.knowledge && S.knowledge.error) out.push(panel('知识库 RAG 问答','<div class="row src">不可用：'+esc(S.knowledge.error)+'</div>'));
+  // sections with no data
+  var all=['taxonomy','hosts','associations','vectors','primers','vsirna','symptoms','photos','structures','compounds','papers','knowledge'];
+  var missing=all.filter(function(k){return !S[k]});
+  if(missing.length) out.push(panel('暂无数据的模块',
+    '<div class="row src">'+missing.map(esc).join(' · ')+'</div><div class="row src">这些模块的公开数据集中暂无该病毒的记录。</div>'));
+  document.getElementById('out').innerHTML='<div class="grid">'+out.join('')+'</div>';
+}
+document.getElementById('q').addEventListener('keydown',function(e){if(e.key==='Enter')go()});
+(function(){try{var q=new URLSearchParams(location.search).get('q');if(q){document.getElementById('q').value=q;go(false)}}catch(e){}})();
+</script><script src="/i18n.js?v=6"></script>
+</body></html>

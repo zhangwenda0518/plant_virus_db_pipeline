@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Plant Virus Knowledge Base</title>
+<meta name="description" content="Retrieval-augmented Q&amp;A over ICTV taxonomy reports, DPV descriptions, ViroidDB and plant virology literature, with inline citations and DeepSeek reasoning.">
+<link rel="canonical" href="http://39.106.101.94/knowledge/">
+<link href="/lib/bootstrap.min.css" rel="stylesheet"><style>
+:root{--ink:#1a5276;--ink2:#2c3e50;--muted:#5d6b7a;--line:#e3ebf1;--blue:#1f6fa9;--teal:#0f766e;--mint:#f0faf7;--amber:#b45309}
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:var(--ink2);margin:0}
+.hero{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#1f6fa9 100%);color:#fff;padding:30px 24px 26px}
+.hero .in{max-width:1380px;margin:0 auto}
+.hero h1{margin:0;font-size:22px;letter-spacing:.2px}
+.hero p{margin:7px 0 0;opacity:.86;font-size:13px;max-width:860px;line-height:1.6}
+.hero .pill{display:inline-flex;align-items:center;gap:5px;margin-top:10px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);color:#eaf6ff;border-radius:20px;padding:3px 10px;font-size:11px;letter-spacing:.2px}
+.main{max-width:1380px;margin:0 auto;padding:18px 16px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:#fff;padding:13px 14px;border-radius:10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.04);border:1px solid #eef3f7}
+.stat .val{font-size:21px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat .lbl{font-size:11px;color:#8a99a8;margin-top:2px}
+.sbar{display:flex;gap:10px;margin-bottom:12px}
+.sbar input{flex:1;padding:12px 18px;border:2px solid #e0e0e0;border-radius:10px;font-size:15px;outline:none;transition:.2s;background:#fff}
+.sbar input:focus{border-color:#2e86c1;box-shadow:0 0 0 3px rgba(46,134,193,.12)}
+.sbar button{padding:12px 26px;background:var(--ink);color:#fff;border:none;border-radius:10px;font-size:14px;cursor:pointer;font-weight:600}
+.sbar button:hover{background:#2e86c1}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.examples a{font-size:12px;color:#5d6b7a;text-decoration:none;background:#fff;padding:5px 12px;border-radius:14px;border:1px solid #e0e6eb;transition:.2s}
+.examples a:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:20px;align-items:start;margin-bottom:24px}
+.search-col{min-width:0}
+@media(max-width:1120px){.grid{grid-template-columns:1fr}}
+.res-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:13px;color:#5d6b7a}
+.res-head b{color:var(--ink);font-size:15px}
+.res-head .muted{color:#98a6b3;font-size:11.5px}
+.ask-ai{border:1px solid #bfe3d9;background:#f0faf7;color:#0f766e;border-radius:18px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ask-ai:hover{background:#0f766e;color:#fff;border-color:#0f766e}
+.r-card{background:#fff;border-radius:10px;padding:15px 17px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.04);border:1px solid #eef3f7;border-left:3px solid #2e86c1;transition:.2s}
+.r-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.07);border-color:#dce8f0}
+.r-card.paper{border-left-color:#2f8f6b;background:#fcfefd}
+.r-title{font-size:14.5px;font-weight:600;color:var(--ink);margin:0 0 6px;line-height:1.45}
+.r-meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.r-meta span{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500}
+.t-ictv{background:#e3f2fd;color:#1565c0}.t-dpv{background:#e8f5e9;color:#2e7d32}.t-vdb{background:#fce4ec;color:#c62828}.t-pap{background:#fff8e1;color:#b26a00}
+.t-fam{background:#f3e5f5;color:#6a1b9a}.t-gen{background:#e0f2f1;color:#00695c}.t-acr{background:#fff3e0;color:#e65100}
+.t-virus{background:#e3f2fd;color:#1565c0}.t-primer{background:#fff3e0;color:#b45309}.t-struct{background:#e0f2f1;color:#00695c}.t-lit{background:#f3e5f5;color:#6a1b9a}
+.r-text{font-size:12.8px;color:#5b6b7a;line-height:1.65;max-height:96px;overflow:hidden}
+.r-text.exp{max-height:none}
+.r-tog{font-size:11.5px;color:var(--blue);cursor:pointer;margin-top:5px;user-select:none;display:inline-block}
+.r-src{font-size:11px;color:#8a99a8;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.r-src .badge-src{padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.3px}
+.paper-abs{font-size:12.8px;color:#4f6272;line-height:1.65;margin:0}
+.paper-abs .full{display:none}
+.paper-abs.open .short{display:none}
+.paper-abs.open .full{display:inline}
+.paper-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#8a99a8;margin-top:7px}
+.paper-foot .tag{background:#eef7f3;color:#2f6f63;border-radius:4px;padding:1px 6px}
+.paper-foot a{color:var(--blue);text-decoration:none}
+.paper-foot a:hover{text-decoration:underline}
+.ai-panel{position:sticky;top:14px}
+.ai-card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06);border:1px solid #eef3f7;display:flex;flex-direction:column;max-height:calc(100vh - 330px)}
+.ai-card h3{font-size:15px;color:var(--ink);margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #eef3f7;display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto}
+.ai-card h3 .sub{font-size:10.5px;color:#8a99a8;font-weight:400;letter-spacing:.2px}
+.ai-out{font-size:13px;line-height:1.7;color:#3f4f5d;min-height:0;flex:1;overflow-y:auto;padding:2px 2px 4px}
+.ai-out .empty{color:#98a6b3;font-size:12.5px;line-height:1.8;padding:6px 2px}
+.ai-inp{display:flex;gap:6px;padding-top:10px;border-top:1px solid #eef3f7;margin-top:8px;flex:0 0 auto}
+.ai-inp input{flex:1;padding:9px 12px;border:1px solid #dce5ec;border-radius:8px;font-size:13px;outline:none}
+.ai-inp input:focus{border-color:#2e86c1;box-shadow:0 0 0 3px rgba(46,134,193,.1)}
+.ai-inp button{padding:8px 16px;background:linear-gradient(135deg,#0f766e,#1f6fa9);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;white-space:nowrap}
+.ai-inp button:disabled{opacity:.55;cursor:default}
+.convlist{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;font-size:11px;flex:0 0 auto;min-height:24px}
+.conv-chip{flex:0 0 auto;background:#eef5fb;border:1px solid #d7e7f4;border-radius:12px;padding:3px 10px;cursor:pointer;color:var(--ink);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-chip:hover{background:#d7e7f4}
+.conv-chip b{color:#c62828;cursor:pointer;margin-left:4px}
+.newchat{font-size:11px;padding:3px 12px;border-radius:12px;border:1px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap;font-weight:500}
+.newchat:hover{background:#eaf2f8}
+#AO .m-user{background:var(--ink);color:#fff;margin-left:auto;padding:8px 12px;border-radius:12px 12px 3px 12px;font-size:13px;line-height:1.55;max-width:88%;margin:6px 0 10px;word-break:break-word;white-space:pre-wrap}
+#AO .m-ai{background:#fff}
+.agent-head{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#71828f;margin:2px 0 7px}
+.agent-head .agent-dot{width:7px;height:7px;border-radius:50%;background:#2f8f6b;box-shadow:0 0 0 3px rgba(47,143,107,.12)}
+.agent-head b{color:#2f6f63;font-weight:700;letter-spacing:.2px}
+.agent-head .agent-time{margin-left:auto;color:#9aa8b4;font-variant-numeric:tabular-nums}
+.trace{background:linear-gradient(180deg,#f2fbf8,#f8fdfb);border:1px solid #d8eee7;border-radius:12px;padding:9px 11px;margin:0 0 10px}
+.trace.running{border-color:#bfe3d9;box-shadow:inset 0 0 0 1px rgba(15,118,110,.04)}
+.trace-head{display:flex;align-items:center;gap:7px;font-size:12px;color:#2f6f63;font-weight:700;cursor:pointer;user-select:none}
+.trace-head .chev{margin-left:auto;color:#7ba79c;font-size:11px;transition:transform .15s}
+.trace.closed .chev{transform:rotate(-90deg)}
+.trace-head .state{font-weight:400;color:#7d968f;font-size:11px}
+.trace-body{margin-top:7px;max-height:320px;overflow-y:auto;padding-right:2px}
+.trace.closed .trace-body{display:none}
+.trace-step{display:grid;grid-template-columns:17px minmax(0,1fr) auto;gap:8px;align-items:start;padding:5px 0;border-top:1px dashed #dcefe9}
+.trace-step:first-child{border-top:0}
+.trace-step .ic{width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;margin-top:1px}
+.trace-step .ic.done{background:#d7f0e6;color:#0f766e}
+.trace-step .ic.warn{background:#fdeccf;color:#b45309}
+.trace-step .ic.run{background:#e3f0f9;color:#1f6fa9}
+.trace-step .ic.tool{background:#e8f0fe;color:#1a73e8;font-size:10px}
+.trace-step .ic.run .sp{width:8px;height:8px;border:2px solid #9cc8e6;border-top-color:#1f6fa9;border-radius:50%;animation:spin .8s linear infinite}
+.trace-step .lbl{font-size:12.3px;font-weight:600;color:#24554c;line-height:1.35}
+.trace-step .det{font-size:11.5px;color:#6b807a;line-height:1.45;margin-top:1px;word-break:break-word}
+.trace-step code{background:#e8f3ef;border-radius:4px;padding:1px 5px;font-size:10.5px;color:#2f6f63;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.trace-step .ms{font-size:10.5px;color:#8aa19a;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
+.thinking-line{display:flex;align-items:center;gap:7px;font-size:12px;color:#2f6f63;padding:1px 0 5px}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:5px;height:5px;background:#63b3a1;border-radius:50%;animation:pulse 1.3s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+@keyframes pulse{0%,80%,100%{transform:scale(.45);opacity:.45}40%{transform:scale(1);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reasoning{margin-top:6px;border:1px solid #e2efeb;border-radius:8px;background:#fff;overflow:hidden}
+.reasoning summary{cursor:pointer;font-size:11px;color:#7d968f;padding:5px 8px;user-select:none}
+.reasoning pre{margin:0;padding:0 8px 8px;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:11.5px;line-height:1.55;color:#5d6b7a;max-height:180px;overflow:auto}
+.answer{font-size:13.4px;line-height:1.78;color:#2c3e50;word-break:break-word}
+.answer h1,.answer h2,.answer h3,.answer h4{color:var(--ink);line-height:1.4;margin:14px 0 6px;font-weight:700}
+.answer h1{font-size:17px}.answer h2{font-size:15.5px}.answer h3{font-size:14.2px}.answer h4{font-size:13.6px}
+.answer p{margin:7px 0}
+.answer ul,.answer ol{margin:6px 0 10px;padding-left:21px}
+.answer li{margin:3px 0}
+.answer strong{color:#143d59}
+.answer em{color:#3f586b}
+.answer code{background:#f1f6fa;border:1px solid #e3edf3;border-radius:4px;padding:1px 5px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.answer pre{background:#f7fafc;border:1px solid #e6eef4;border-radius:8px;padding:9px 11px;overflow:auto}
+.answer pre code{border:0;background:none;padding:0}
+.answer blockquote{margin:9px 0;border-left:3px solid #bcd8e8;background:#f7fbfd;padding:7px 11px;color:#4f6272;border-radius:0 6px 6px 0}
+.answer table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px}
+.answer th,.answer td{border:1px solid #e3ebf1;padding:6px 8px;text-align:left;vertical-align:top}
+.answer th{background:#f2f7fb;color:#24506f;font-weight:600}
+.answer hr{border:0;border-top:1px solid #e8eef3;margin:12px 0}
+.answer a{color:var(--blue);text-decoration:none}
+.answer a:hover{text-decoration:underline}
+.cit{display:inline-block;font-size:9.5px;line-height:1;vertical-align:super;background:#e3f0f9;color:#1f6fa9;border-radius:4px;padding:2px 4px;cursor:pointer;font-weight:700;text-decoration:none;margin:0 1px;transition:.15s}
+.cit:hover{background:#1f6fa9;color:#fff}
+.answer-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px solid #eef3f7;font-size:10.5px;color:#8a99a8}
+.answer-tools .badge{display:inline-flex;align-items:center;gap:4px;border-radius:10px;padding:2px 8px;font-weight:600}
+.badge.good{background:#e8f6f0;color:#0f766e}
+.badge.warn{background:#fdf0dc;color:#b45309}
+.badge.neutral{background:#eef5fb;color:#3d6d91}
+.answer-tools button{border:1px solid #dce5ec;background:#fff;color:#5d6b7a;border-radius:12px;padding:2px 9px;font-size:10.5px;cursor:pointer}
+.answer-tools button:hover{border-color:#1f6fa9;color:#1f6fa9}
+.lit-sec{margin-top:12px;border-top:1px solid #eef3f7;padding-top:10px}
+.lit-sec-h{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:7px}
+.lit-sec-h .q{font-weight:400;color:#8a99a8;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}
+.lit-count{margin-left:auto;font-size:10.5px;color:#8a99a8;font-weight:400;white-space:nowrap}
+.lit-card{position:relative;border-left:3px solid #2f8f6b;background:#fbfefc;border:1px solid #e6f2ed;border-left-width:3px;border-radius:0 10px 10px 0;padding:9px 11px;margin:8px 0;transition:.2s}
+.lit-card:hover{box-shadow:0 3px 12px rgba(15,118,110,.09);border-color:#cfe8df}
+.lit-card.flash{animation:flash 1.5s ease}
+@keyframes flash{0%,100%{background:#fbfefc}30%{background:#e8f7f1;box-shadow:0 0 0 3px rgba(47,143,107,.16)}}
+.lit-top{display:flex;gap:6px;align-items:baseline}
+.lit-ref{font-size:10.5px;color:#2f8f6b;font-weight:700;flex:0 0 auto}
+.lit-title{font-size:13.2px;line-height:1.45;color:#17435f;font-weight:600;margin:0}
+.lit-abs{font-size:11.8px;line-height:1.6;color:#5b6b7a;margin:5px 0 6px}
+.lit-abs .full{display:none}
+.lit-abs.open .short{display:none}
+.lit-abs.open .full{display:inline}
+.lit-more{font-size:10.5px;color:#2f8f6b;cursor:pointer;user-select:none}
+.lit-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:#7f8f9e;line-height:1.5}
+.lit-meta .tag{background:#eef7f3;color:#2f6f63;border-radius:4px;padding:1px 6px}
+.lit-meta a{color:var(--blue);text-decoration:none}
+.lit-meta a:hover{text-decoration:underline}
+.lit-meta .s2{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:#e8f0fe;color:#1a73e8;font-size:8px;font-weight:800;text-decoration:none}
+.lit-more-all{display:inline-block;margin-top:7px;font-size:11px;color:#2f8f6b;text-decoration:none;font-weight:600}
+.lit-more-all:hover{text-decoration:underline}
+/* ---- structured tool cards (virus profile / primers / structures) ---- */
+.tool-card{border:1px solid #e3edf3;border-radius:12px;padding:10px 12px;margin:10px 0;background:#fbfdff}
+.tool-card.profile{border-left:3px solid #1f6fa9}
+.tool-card.primers{border-left:3px solid #b45309;background:#fffdf8}
+.tool-card.structures{border-left:3px solid #0f766e;background:#fbfefc}
+.tc-head{display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap}
+.tc-badge{font-size:9px;font-weight:800;letter-spacing:.5px;padding:2px 6px;border-radius:4px;background:#eaf2f8;color:#1f6fa9}
+.tool-card.primers .tc-badge{background:#fdf0dc;color:#b45309}
+.tool-card.structures .tc-badge{background:#e8f6f0;color:#0f766e}
+.tc-title{font-size:12.5px;font-weight:700;color:#1a5276;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool-card.profile .tc-title{white-space:normal}
+.tc-sub{font-size:11.5px;color:#5d6b7a;line-height:1.5;word-break:break-word}
+.tc-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;font-size:10.5px;color:#4f6272}
+.tc-chips span{background:#eef5fb;border-radius:4px;padding:1px 6px}
+.tc-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:10.5px}
+.tc-links a,.tc-more{color:#1f6fa9;text-decoration:none;font-weight:600}
+.tc-links a:hover,.tc-more:hover{text-decoration:underline}
+.pr-item{padding:6px 0;border-top:1px dashed #eef3f7}
+.pr-item:first-of-type{border-top:0}
+.pr-top{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#4f6272}
+.pr-top b{color:#17435f;font-size:11.5px}
+.pr-top .tag{background:#fdf0dc;color:#b45309;border-radius:4px;padding:1px 5px;font-size:9.5px;font-weight:700}
+.pr-item .seq{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:9.8px;line-height:1.5;color:#3f586b;word-break:break-all;margin-top:2px}
+.pr-meta{font-size:10px;color:#8a99a8;margin-top:2px}
+.tc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#4f6272;padding:4px 0;border-bottom:1px dashed #eef3f7}
+.tc-row:last-of-type{border-bottom:0}
+.tc-row b{color:#17435f;font-weight:600}
+.tc-row .plddt{color:#0f766e;font-weight:700}
+.tc-row .host{color:#8a99a8;font-size:10px}
+.tc-note{font-size:10px;color:#8a99a8;margin-top:4px}
+.tc-more{display:inline-block;margin-top:6px;font-size:10.5px}
+.refs{margin-top:9px;font-size:11px;color:#6b7b8a}
+.refs summary{cursor:pointer;color:#5d6b7a;font-weight:600;user-select:none;padding:3px 0}
+.ref-row{display:grid;grid-template-columns:30px 42px minmax(0,1fr);gap:6px;align-items:start;padding:5px 0;border-bottom:1px dashed #eef3f7}
+.ref-row:last-child{border-bottom:0}
+.ref-row .n{color:#8a99a8;font-variant-numeric:tabular-nums}
+.ref-row .badge-src{font-size:9.5px;padding:1px 5px;border-radius:3px;font-weight:700;text-align:center;height:17px;line-height:15px}
+.ref-row .t{color:#4f6272;line-height:1.45}
+.ref-row .sec{color:#9aa8b4;font-size:10.5px}
+.ref-row a{color:var(--blue);text-decoration:none}
+.emp{text-align:center;padding:52px 20px;color:#98a6b3;font-size:13px}
+.emp .ic{font-size:42px;margin-bottom:10px}
+footer{background:var(--ink);color:rgba(255,255,255,.7);text-align:center;padding:14px;margin-top:32px;font-size:12px}
+footer a{color:rgba(255,255,255,.9)}
+@media(max-width:1120px){
+  .grid{display:flex;flex-direction:column;gap:16px}
+  .search-col{display:contents}
+  .sbar{order:1}.examples{order:2}.ai-panel{order:3;position:static;margin-bottom:6px}
+  #R{order:4}
+  .ai-card{max-height:none}
+  .ai-out{max-height:58vh}
+}
+@media(max-width:640px){.hero{padding:22px 16px}.hero h1{font-size:19px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{display:none}.sbar{flex-direction:column}.sbar button{width:100%}.main{padding:14px 12px 0}.res-head{flex-wrap:wrap}.lit-sec-h .q{max-width:130px}.answer{font-size:13px}}
+</style></head><body>
+<script src="/lib/site-nav.js?v=3"></script>
+
+<div class="hero"><div class="in">
+<h1>Plant Virus Knowledge Base</h1>
+<p>ICTV (192) + DPV (363) + ViroidDB (9,691) + Literature (36813 papers w/ abstracts) &mdash; knowledge retrieval and AI-powered Q&amp;A for plant virology research</p>
+<span class="pill">&#10022; Agentic RAG &middot; visible retrieval trace &middot; literature cards</span>
+</div></div>
+<div class="main">
+<div class="stats"><div class="stat"><div class="val">48729</div><div class="lbl">Documents</div></div><div class="stat"><div class="val">36813</div><div class="lbl">Research Papers</div></div><div class="stat"><div class="val">ICTV+DPV</div><div class="lbl">Taxonomy &amp; Descriptions</div></div></div>
+<div class="grid">
+<div class="search-col">
+<div class="sbar"><input id="q" placeholder="Search: Tobacco mosaic virus, Potyvirus, viroid, transmission..." onkeydown="if(event.key==='Enter')S()"><button onclick="S()">Search</button></div>
+<div class="examples"><a href="javascript:Q('Tobacco mosaic virus transmission')">TMV transmission</a><a href="javascript:Q('Potyvirus host range and vector')">Potyvirus host &amp; vector</a><a href="javascript:Q('viroid replication mechanism')">Viroid replication</a><a href="javascript:Q('Geminiviridae whitefly transmission')">Geminiviridae vector</a><a href="javascript:Q('RT-RPA detection rice virus')">RT-RPA rice virus detection</a><a href="javascript:Q('recombinase polymerase assay plant virus')">RPA assays</a><a href="/knowledge/research">Research report &rarr;</a></div>
+<div id="R"><div class="emp" id="E"><div class="ic">&#128269;</div>Search the knowledge base above</div></div>
+</div>
+<div class="ai-panel">
+<div class="ai-card"><h3><span>AI Q&amp;A <span class="sub">trace + citations</span></span><button class="newchat" onclick="newChat()">+ New chat</button></h3><div class="convlist" id="convList"><span style="color:#aaa">Loading history...</span></div><div id="AO" class="ai-out"><div class="empty">Ask about any plant virus &mdash; taxonomy, host range, transmission, symptoms, genome structure... The retrieval steps, evidence check, literature cards and citations will be shown with the answer.</div></div><div class="ai-inp"><input id="AQ" placeholder="Ask a question..." onkeydown="if(event.key==='Enter')A()"><button id="ASKBTN" onclick="A()">Ask</button></div></div>
+</div></div></div>
+<footer>Plant Virus Knowledge Base | ICTV + DPV + ViroidDB | <a href="/reference/">Reference DB</a> &middot; <a href="/primers/">Primers</a> &middot; <a href="/explorer/">Explorer</a></footer>
+<script>
+var BUSY=false, CONV_ID=null, MSGS=[], LAST_Q='', RAF=null, STICK=true;
+var AO=document.getElementById('AO');
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function escBr(t){return esc(t).replace(/\n/g,'<br>')}
+function isZh(q){return /[\u4e00-\u9fff]/.test(String(q||''))}
+function pageZh(){try{var v=localStorage.getItem('pvdb_lang');if(v)return v==='zh';}catch(e){}return (navigator.language||'').toLowerCase().indexOf('zh')===0}
+function T(zh,en,cn){return zh?cn:en}
+function fmtMs(ms){if(ms==null)return '';if(ms<1000)return Math.round(ms)+' ms';return (ms/1000).toFixed(ms<10000?1:0)+' s'}
+function fmtNum(v){if(v==null||v==='')return '';if(isNaN(v))return String(v);return Number(v).toLocaleString()}
+function scrollBottom(){AO.scrollTop=AO.scrollHeight}
+AO.addEventListener('scroll',function(){STICK=(AO.scrollHeight-AO.scrollTop-AO.clientHeight)<80});
+
+/* ---------- search results ---------- */
+function srcClass(s){return s==='ICTV'?'t-ictv':s==='DPV'?'t-dpv':s==='Papers'?'t-pap':s==='Virus Profile'?'t-virus':s==='Primers'?'t-primer':s==='Structure'?'t-struct':s==='Literature'?'t-lit':'t-vdb'}
+function fieldChips(r){var m='';if(r.fields){if(r.fields.Family)m+='<span class="t-fam">'+esc(r.fields.Family)+'</span>';if(r.fields.Genus)m+='<span class="t-gen">'+esc(r.fields.Genus)+'</span>';if(r.fields.Acronym)m+='<span class="t-acr">'+esc(r.fields.Acronym)+'</span>'}return m}
+function paperFoot(p,extra){var h='';if(p.year)h+='<span class="tag">'+esc(p.year)+'</span>';if(p.journal)h+='<span>'+esc(p.journal)+'</span>';if(p.virus)h+='<span class="tag">'+esc(p.virus)+'</span>';if(p.host)h+='<span class="tag">'+esc(p.host)+'</span>';if(p.doi)h+='<a href="https://doi.org/'+esc(p.doi)+'" target="_blank" rel="noopener">DOI '+esc(p.doi)+'</a>';if(p.pmid)h+='<a href="https://pubmed.ncbi.nlm.nih.gov/'+esc(p.pmid)+'/" target="_blank" rel="noopener">PubMed</a>';if(extra)h+=extra;return h}
+function paperResult(r,i){
+  var p=r.paper||{};var abs=p.abstract||r.text||'';var cut=abs.length>280;var short=cut?abs.slice(0,280)+'…':abs;
+  var h='<div class="r-card paper"><div class="r-src"><span class="badge-src t-pap">PAPER</span></div>';
+  h+='<div class="r-title" style="margin-top:4px">'+esc(p.title||r.title)+'</div>';
+  h+='<p class="paper-abs" id="pa'+i+'"><span class="short">'+esc(short)+'</span><span class="full">'+esc(abs)+'</span></p>';
+  if(cut)h+='<a class="lit-more" onclick="toggleAbs(\'pa'+i+'\',this)">'+T(pageZh(),'Show abstract','展开摘要')+'</a>';
+  h+='<div class="paper-foot">'+paperFoot(p)+'</div></div>';
+  return h;
+}
+function genericResult(r,i){
+  var s=(r.text||'').substring(0,220);var more=(r.text||'').length>220;
+  var h='<div class="r-card"><div class="r-src"><span class="badge-src '+srcClass(r.source)+'">'+esc(r.source)+'</span>'+(r.section?'<span>'+esc(r.section)+'</span>':'')+'</div>';
+  h+='<div class="r-title">'+esc(r.title)+'</div>';
+  var m=fieldChips(r);if(m)h+='<div class="r-meta">'+m+'</div>';
+  h+='<div class="r-text" id="t'+i+'">'+escBr(s)+'</div>';
+  if(more)h+='<a class="r-tog" onclick="toggleText(\'t'+i+'\',\'f'+i+'\',this)">'+T(pageZh(),'Show more','展开')+'</a><div style="display:none" id="f'+i+'">'+escBr((r.text||'').substring(220))+'</div>';
+  h+='</div>';
+  return h;
+}
+function toggleText(id,fid,el){var e=document.getElementById(id),f=document.getElementById(fid);if(!e)return;var open=e.classList.toggle('exp');e.style.maxHeight=open?'none':'96px';if(f)f.style.display=open?'block':'none';el.textContent=open?T(pageZh(),'Show less','收起'):T(pageZh(),'Show more','展开')}
+function toggleAbs(id,el){var e=document.getElementById(id);if(!e)return;var open=e.classList.toggle('open');el.textContent=open?T(pageZh(),'Show less','收起'):T(pageZh(),'Show abstract','展开摘要')}
+async function S(qOverride){
+  var q=(qOverride!=null?qOverride:document.getElementById('q').value).trim();if(!q)return;
+  LAST_Q=q;var E=document.getElementById('E');if(E)E.style.display='none';
+  document.getElementById('R').innerHTML='<div class="emp"><div class="spinner-border text-primary mb-2"></div><div>Searching...</div></div>';
+  try{
+    var r=await fetch('/knowledge/search?q='+encodeURIComponent(q)+'&limit=10');
+    var d=await r.json();var ms=d.elapsed_ms||d.search_ms||0;
+    if(!d.results||!d.results.length){document.getElementById('R').innerHTML='<div class="emp"><div class="ic">&#128533;</div><div>No results for "'+esc(q)+'"</div></div>';return}
+    var zh=isZh(q);
+    var h='<div class="res-head"><div><b>'+d.count+'</b> '+T(zh,'results','条结果')+' <span class="muted">&middot; '+fmtMs(ms)+' &middot; BM25</span></div><button class="ask-ai" onclick="askAI()">&#10022; '+T(zh,'AI deep answer','AI 深度回答')+'</button></div>';
+    d.results.forEach(function(x,i){h+=x.source==='Papers'?paperResult(x,i):genericResult(x,i)});
+    document.getElementById('R').innerHTML=h;
+  }catch(e){document.getElementById('R').innerHTML='<div class="emp"><div>Error: '+esc(e.message)+'</div></div>'}
+}
+function Q(q){document.getElementById('q').value=q;S()}
+function askAI(){if(!LAST_Q){LAST_Q=document.getElementById('q').value.trim()}if(!LAST_Q)return;A(LAST_Q);try{document.querySelector('.ai-panel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}}
+
+/* ---------- markdown ---------- */
+function inlineMd(s){
+  s=esc(s);
+  s=s.replace(/`([^`]+)`/g,'<code>$1</code>');
+  s=s.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');
+  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s=s.replace(/\[(\d+)\]/g,'<span class="cit" data-ref="$1">[$1]</span>');
+  return s;
+}
+function splitRow(line){return line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(function(x){return x.trim()})}
+function isBlockStart(line){return /^\s*$/.test(line)||/^#{1,6}\s+/.test(line)||/^\s*[-*]\s+/.test(line)||/^\s*\d+\.\s+/.test(line)||/^>\s?/.test(line)||/^```/.test(line)||/^---+$/.test(line.trim())||/^\s*\|.*\|\s*$/.test(line)}
+function mdRender(text){
+  var lines=String(text||'').replace(/\r\n/g,'\n').split('\n'),out=[],i=0;
+  while(i<lines.length){
+    var line=lines[i];
+    if(/^\s*$/.test(line)){i++;continue}
+    var m;
+    if((m=line.match(/^(#{1,6})\s+(.*)$/))){var lv=Math.min(4,m[1].length);out.push('<h'+lv+'>'+inlineMd(m[2])+'</h'+lv+'>');i++;continue}
+    if(/^```/.test(line)){var code=[];i++;while(i<lines.length&&!/^```/.test(lines[i])){code.push(lines[i]);i++}i++;out.push('<pre><code>'+esc(code.join('\n'))+'</code></pre>');continue}
+    if(/^---+$/.test(line.trim())){out.push('<hr>');i++;continue}
+    if(/^>\s?/.test(line)){var q=[];while(i<lines.length&&/^>\s?/.test(lines[i])){q.push(lines[i].replace(/^>\s?/,''));i++}out.push('<blockquote>'+inlineMd(q.join(' '))+'</blockquote>');continue}
+    if(/^\s*[-*]\s+/.test(line)){out.push('<ul>');while(i<lines.length&&/^\s*[-*]\s+/.test(lines[i])){out.push('<li>'+inlineMd(lines[i].replace(/^\s*[-*]\s+/,''))+'</li>');i++}out.push('</ul>');continue}
+    if(/^\s*\d+\.\s+/.test(line)){out.push('<ol>');while(i<lines.length&&/^\s*\d+\.\s+/.test(lines[i])){out.push('<li>'+inlineMd(lines[i].replace(/^\s*\d+\.\s+/,''))+'</li>');i++}out.push('</ol>');continue}
+    if(/^\s*\|.*\|\s*$/.test(line)&&i+1<lines.length&&/^\s*\|[\s:|-]+\|\s*$/.test(lines[i+1])){
+      var head=splitRow(line);i+=2;out.push('<table><thead><tr>'+head.map(function(c){return '<th>'+inlineMd(c)+'</th>'}).join('')+'</tr></thead><tbody>');
+      while(i<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])){var cells=splitRow(lines[i]);out.push('<tr>'+cells.map(function(c){return '<td>'+inlineMd(c)+'</td>'}).join('')+'</tr>');i++}
+      out.push('</tbody></table>');continue;
+    }
+    var para=[line];i++;
+    while(i<lines.length&&!isBlockStart(lines[i])){para.push(lines[i]);i++}
+    out.push('<p>'+para.map(inlineMd).join('<br>')+'</p>');
+  }
+  return out.join('');
+}
+
+/* ---------- trace / answer ---------- */
+function stepIcon(s){if(s.status==='running')return '<span class="ic run"><span class="sp"></span></span>';if(s.status==='warn')return '<span class="ic warn">!</span>';if(s.step&&s.step.indexOf('tool_')===0)return '<span class="ic tool">&#9881;</span>';return '<span class="ic done">&#10003;</span>'}
+function renderTrace(m,i){
+  var open=m.traceOpen!==false;var running=!!m.streaming;
+  var zh=m.zh;var steps=m.trace||[];
+  var toolCount=steps.filter(function(s){return s.step&&s.step.indexOf('tool_')===0&&s.step!=='tool_plan'}).length;
+  var h='<div class="trace '+(running?'running ':'')+(open?'':'closed')+'">';
+  h+='<div class="trace-head" onclick="toggleTrace('+i+')"><span class="chev">&#9660;</span><span>'+(running?T(zh,'Thinking','思考中'):T(zh,'Thinking complete','思考完成'))+'</span><span class="state">'+(running?T(zh,'live pipeline','实时链路'):(steps.length+' '+T(zh,'steps','步')+' &middot; '+fmtMs(m.elapsed)+(toolCount?' &middot; '+toolCount+' '+T(zh,'tools','个工具'):'')))+'</span></div>';
+  h+='<div class="trace-body">';
+  if(running&&!m.content)h+='<div class="thinking-line"><span class="dots"><i></i><i></i><i></i></span>'+T(zh,'Retrieving and checking evidence...','正在检索并核对证据...')+'</div>';
+  steps.forEach(function(s){
+    h+='<div class="trace-step">'+stepIcon(s)+'<div><div class="lbl">'+esc(s.label||'')+'</div>'+(s.detail?'<div class="det">'+esc(s.detail)+'</div>':'')+(s.code?' <code>'+esc(s.code)+'</code>':'')+'</div><div class="ms">'+(s.ms!=null?fmtMs(s.ms):'')+'</div></div>';
+  });
+  if(m.reasoning)h+='<details class="reasoning" open><summary>'+T(zh,'Model reasoning','模型推理')+'</summary><pre>'+esc(m.reasoning)+'</pre></details>';
+  h+='</div></div>';
+  return h;
+}
+function renderTools(m,i){
+  var ev=m.evidence||{};var cov=ev.coverage;var h='<div class="answer-tools">';
+  var hasAnswer=!!m.content&&m.content.indexOf('API key not configured.')!==0&&m.content.indexOf('AI generation failed:')!==0&&m.content.indexOf('No relevant information found')!==0;
+  var evLabel=ev.weak?T(m.zh,'weak','弱'):(ev.boosted_by_tools?T(m.zh,'strong · tools','强 · 工具补强'):T(m.zh,'strong','强'));
+  if(cov!=null)h+='<span class="badge '+(ev.weak?'warn':'good')+'">'+T(m.zh,'Evidence','证据')+': '+evLabel+' ('+Number(cov).toFixed(2)+')</span>';
+  if(ev.tool_fragments)h+='<span class="badge neutral">'+ev.tool_fragments+' '+T(m.zh,'tool fragments','工具片段')+'</span>';
+  if(m.citationValid!=null&&hasAnswer)h+='<span class="badge '+(m.citationValid?'good':'warn')+'">'+T(m.zh,'Citations','引用')+': '+(m.citationValid?T(m.zh,'valid','有效'):T(m.zh,'check','需复核'))+'</span>';
+  if(m.sources&&m.sources.length)h+='<span class="badge neutral">'+m.sources.length+' '+T(m.zh,'sources','个来源')+'</span>';
+  h+='<button onclick="copyAnswer('+i+')">'+T(m.zh,'Copy','复制')+'</button>';
+  h+='</div>';return h;
+}
+function profileCard(d,zh,ref){
+  var c=d.counts||{};var chips=[];
+  [['primers','primers','引物'],['structures','structures','结构'],['papers','papers','文献'],['photos','photos','照片']].forEach(function(x){
+    if(c[x[0]])chips.push('<span>'+fmtNum(c[x[0]])+' '+T(zh,x[1],x[2])+'</span>');
+  });
+  var links=d.links||{};var lh='';
+  if(d.url)lh+='<a href="'+esc(d.url)+'">Explorer</a>';
+  if(links.primers)lh+='<a href="'+esc(links.primers)+'">'+T(zh,'Primers','引物')+'</a>';
+  if(links.phylo)lh+='<a href="'+esc(links.phylo)+'">'+T(zh,'Phylogeny','进化')+'</a>';
+  return '<div class="tool-card profile" data-ref="'+esc(ref||'')+'"><div class="tc-head"><span class="tc-badge">VIRUS PROFILE</span><span class="tc-title">'+esc(d.name||'')+'</span></div><div class="tc-sub">'+esc(d.summary||'')+'</div>'+(chips.length?'<div class="tc-chips">'+chips.join('')+'</div>':'')+(lh?'<div class="tc-links">'+lh+'</div>':'')+'</div>';
+}
+function primerCard(d,zh,ref){
+  var items=(d.items||[]).slice(0,4);var h='<div class="tool-card primers" data-ref="'+esc(ref||'')+'"><div class="tc-head"><span class="tc-badge">PRIMERS</span><span class="tc-title">'+items.length+' / '+fmtNum(d.total)+' '+T(zh,'pairs','对')+'</span></div>';
+  items.forEach(function(p){
+    h+='<div class="pr-item"><div class="pr-top"><b>'+esc(p.Pair_ID||'')+'</b><span class="tag">'+esc(p.Type||'')+'</span><span>'+fmtNum(p.Product)+' bp</span></div>';
+    h+='<div class="seq">F '+esc(p.Fwd_Seq||'')+'</div><div class="seq">R '+esc(p.Rev_Seq||'')+'</div>';
+    h+='<div class="pr-meta">Tm '+esc(p.Fwd_Tm)+' / '+esc(p.Rev_Tm)+' &middot; GC '+esc(p.GC_Fwd)+' / '+esc(p.GC_Rev)+(p.Species?' &middot; '+esc(p.Species):'')+'</div></div>';
+  });
+  h+='<a class="tc-more" href="'+esc(d.url||'/primers/')+'" target="_blank" rel="noopener">'+T(zh,'Open primer database','打开引物库')+' &rarr;</a></div>';
+  return h;
+}
+function structureCard(d,zh,ref){
+  var items=(d.items||[]).slice(0,4);var h='<div class="tool-card structures" data-ref="'+esc(ref||'')+'"><div class="tc-head"><span class="tc-badge">STRUCTURES</span><span class="tc-title">'+fmtNum(d.total)+' '+T(zh,'RVPSD models','RVPSD 模型')+'</span></div>';
+  items.forEach(function(p){
+    h+='<div class="tc-row"><b>'+esc(p.product||'protein')+'</b><span>'+esc(p.acc||'')+'</span><span class="plddt">pLDDT '+esc(p.plddt)+'</span>'+(p.host?'<span class="host">'+esc(p.host)+'</span>':'')+'</div>';
+  });
+  if(d.uniprot_total)h+='<div class="tc-note">+ '+fmtNum(d.uniprot_total)+' UniProt '+T(zh,'proteins','蛋白')+'</div>';
+  h+='<a class="tc-more" href="'+esc(d.url||'/structures3d/')+'" target="_blank" rel="noopener">'+T(zh,'Open 3D atlas','打开 3D 结构库')+' &rarr;</a></div>';
+  return h;
+}
+function renderToolCards(m){
+  var cards=m.toolCards||[];if(!cards.length)return '';
+  function srcRef(src){var s=(m.sources||[]).find(function(x){return x.source===src});return s?s.ref:''}
+  var h='';
+  cards.forEach(function(c){
+    if(c.kind==='profile')h+=profileCard(c.data||{},m.zh,srcRef('Virus Profile'));
+    else if(c.kind==='primers')h+=primerCard(c.data||{},m.zh,srcRef('Primers'));
+    else if(c.kind==='structures')h+=structureCard(c.data||{},m.zh,srcRef('Structure'));
+  });
+  return h;
+}
+function renderLiterature(m,i){
+  var lit=m.literature||[];if(!lit.length)return '';
+  var zh=m.zh;var h='<div class="lit-sec"><div class="lit-sec-h"><span>&#128218;</span><span>'+T(zh,'Literature','文献')+'</span><span class="q">&middot; '+esc(m.query||'')+'</span><span class="lit-count">'+lit.length+' '+T(zh,'papers','篇')+'</span></div>';
+  lit.forEach(function(p,k){
+    var abs=p.abstract||'';var cut=abs.length>320;var short=cut?abs.slice(0,320)+'…':abs;var id='lit'+i+'_'+k;
+    h+='<article class="lit-card" data-ref="'+esc(p.ref)+'" id="'+id+'">';
+    h+='<div class="lit-top"><span class="lit-ref">['+esc(p.ref)+']</span><h4 class="lit-title">'+esc(p.title)+'</h4></div>';
+    h+='<p class="lit-abs" id="'+id+'a"><span class="short">'+esc(short)+'</span><span class="full">'+esc(abs)+'</span></p>';
+    if(cut)h+='<span class="lit-more" onclick="toggleAbs(\''+id+'a\',this)">'+T(zh,'Show abstract','展开摘要')+'</span>';
+    h+='<div class="lit-meta">'+paperFoot(p,'<a class="s2" href="https://www.semanticscholar.org/search?q='+encodeURIComponent(p.title)+'" target="_blank" rel="noopener" title="Semantic Scholar">S2</a>')+'</div>';
+    h+='</article>';
+  });
+  h+='<a class="lit-more-all" href="/literature/?search='+encodeURIComponent(m.query||'')+'" target="_blank">'+T(zh,'Browse literature','浏览文献')+' &rarr;</a></div>';
+  return h;
+}
+function renderRefs(m){
+  var s=m.sources||[];if(!s.length)return '';
+  var h='<details class="refs"><summary>'+T(m.zh,'References','参考来源')+' &middot; '+s.length+'</summary>';
+  s.forEach(function(x){
+    h+='<div class="ref-row" data-ref="'+esc(x.ref)+'"><span class="n">['+esc(x.ref)+']</span><span class="badge-src '+srcClass(x.source)+'">'+esc(x.source)+'</span><span class="t">'+esc(x.title)+(x.section?' <span class="sec">&middot; '+esc(x.section)+'</span>':'')+(x.url?' <a href="'+esc(x.url)+'" target="_blank" rel="noopener">link</a>':'')+'</span></div>';
+  });
+  return h+'</details>';
+}
+function renderAssistant(m,i){
+  var h='<div class="m-ai">';
+  h+='<div class="agent-head"><span class="agent-dot"></span><b>Plant Virus Agent</b><span class="agent-time">'+(m.streaming?T(m.zh,'thinking','思考中'):fmtMs(m.elapsed))+'</span></div>';
+  if((m.trace&&m.trace.length)||m.streaming||m.reasoning)h+=renderTrace(m,i);
+  if(m.content)h+='<div class="answer">'+mdRender(m.content)+'</div>';
+  if(m.done)h+=renderTools(m,i);
+  if(m.done)h+=renderToolCards(m);
+  if(m.done)h+=renderLiterature(m,i);
+  if(m.done)h+=renderRefs(m);
+  h+='</div>';return h;
+}
+function renderThread(forceBottom){
+  if(!MSGS.length){AO.innerHTML='<div class="empty">Ask about any plant virus &mdash; taxonomy, host range, transmission, symptoms, genome structure... The retrieval steps, evidence check, literature cards and citations will be shown with the answer.</div>';return}
+  var h='';
+  MSGS.forEach(function(m,i){h+=m.role==='user'?'<div class="m-user">'+esc(m.content)+'</div>':renderAssistant(m,i)});
+  var st=AO.scrollTop;AO.innerHTML=h;
+  if(forceBottom||STICK)AO.scrollTop=AO.scrollHeight;else AO.scrollTop=st;
+}
+function scheduleRender(){if(RAF)return;RAF=requestAnimationFrame(function(){RAF=null;renderThread()})}
+function toggleTrace(i){var m=MSGS[i];if(!m)return;m.traceOpen=m.traceOpen===false?true:false;renderThread()}
+function copyAnswer(i){var m=MSGS[i];if(!m||!m.content)return;try{navigator.clipboard.writeText(m.content);var b=event&&event.target;if(b){var o=b.textContent;b.textContent=T(m.zh,'Copied','已复制');setTimeout(function(){b.textContent=o},1200)}}catch(e){}}
+
+/* ---------- streaming ---------- */
+function applyDone(m,d){
+  m.content=d.answer||m.content;
+  m.trace=(d.trace&&d.trace.length)?d.trace:m.trace;
+  m.sources=d.sources||[];m.literature=d.literature||[];
+  m.toolCards=d.tool_cards||[];
+  m.evidence=d.evidence||null;m.citationValid=d.citation_valid;
+  m.invalidCitations=d.invalid_citations||[];
+  if(d.reasoning)m.reasoning=d.reasoning;
+  m.elapsed=d.elapsed_ms||(Date.now()-m.started);
+  m.streaming=false;m.done=true;
+  if(d.conversation_id)CONV_ID=d.conversation_id;
+  renderThread(true);
+  requestAnimationFrame(function(){requestAnimationFrame(scrollLastAssistant)});
+}
+function scrollLastAssistant(){
+  var els=AO.querySelectorAll('.m-ai');var el=els[els.length-1];if(!el)return;
+  var top=el.getBoundingClientRect().top-AO.getBoundingClientRect().top+AO.scrollTop-6;
+  AO.scrollTop=Math.max(0,top);
+}
+function handleSSE(block,m){
+  var ev='message',data='';
+  block.split(/\r?\n/).forEach(function(line){
+    if(line.indexOf('event:')===0)ev=line.slice(6).trim();
+    else if(line.indexOf('data:')===0)data+=line.slice(5).trim();
+  });
+  if(!data)return;var d;try{d=JSON.parse(data)}catch(e){return}
+  if(ev==='step'){
+    var idx=(m.trace||[]).findIndex(function(s){return s.step===d.step});
+    if(idx>=0)m.trace[idx]=d;else (m.trace=m.trace||[]).push(d);
+    renderThread();
+  }else if(ev==='delta'){
+    m.content+=(d.text||'');m.streaming=true;scheduleRender();
+  }else if(ev==='reasoning'){
+    m.reasoning=(m.reasoning||'')+(d.text||'');scheduleRender();
+  }else if(ev==='done'){
+    applyDone(m,d);
+  }else if(ev==='error'){
+    m.content+=(d.error||'Error');m.streaming=false;m.done=true;renderThread(true);
+  }
+}
+async function streamAnswer(q,m){
+  var resp=await fetch('/knowledge/query/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,conversation_id:CONV_ID})});
+  if(!resp.ok||!resp.body)throw new Error('HTTP '+resp.status);
+  var reader=resp.body.getReader(),dec=new TextDecoder(),buf='';
+  while(true){
+    var _a=await reader.read(),done=_a.done,value=_a.value;
+    if(done)break;
+    buf+=dec.decode(value,{stream:true});
+    var idx;
+    while((idx=buf.indexOf('\n\n'))>=0){var block=buf.slice(0,idx);buf=buf.slice(idx+2);handleSSE(block,m)}
+  }
+  if(buf.trim())handleSSE(buf,m);
+  if(!m.done){m.streaming=false;m.done=true;m.elapsed=m.elapsed||(Date.now()-m.started);renderThread(true)}
+}
+async function A(qOverride){
+  var q=(qOverride!=null?qOverride:document.getElementById('AQ').value).trim();if(!q||BUSY)return;
+  BUSY=true;var btn=document.getElementById('ASKBTN');if(btn)btn.disabled=true;
+  document.getElementById('AQ').value='';
+  var started=Date.now();
+  MSGS.push({role:'user',content:q});
+  var m={role:'assistant',content:'',trace:[],literature:[],sources:[],evidence:null,citationValid:null,reasoning:'',streaming:true,done:false,traceOpen:true,started:started,elapsed:0,zh:isZh(q),query:q};
+  MSGS.push(m);renderThread(true);scrollBottom();
+  try{
+    await streamAnswer(q,m);
+  }catch(e){
+    try{
+      var r=await fetch('/knowledge/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,conversation_id:CONV_ID})});
+      var d=await r.json();if(d.error)throw new Error(d.error);applyDone(m,d);
+    }catch(e2){
+      m.streaming=false;m.done=true;m.content='Error: '+e2.message;renderThread(true);
+    }
+  }
+  BUSY=false;if(btn)btn.disabled=false;refreshConvs();
+}
+
+/* ---------- history ---------- */
+function refreshConvs(){fetch('/knowledge/conversations').then(function(r){return r.json()}).then(function(d){var list=d.conversations||[];document.getElementById('convList').innerHTML=list.length?list.map(function(c){return '<span class="conv-chip" onclick="loadConv(\''+c.id+'\')" title="'+esc(c.title)+'">'+esc(c.title.length>18?c.title.slice(0,18)+'…':c.title)+'<b onclick="event.stopPropagation();delConv(\''+c.id+'\')">&times;</b></span>'}).join(''):'<span style="color:#aaa">No history yet</span>'}).catch(function(){})}
+function newChat(){CONV_ID=null;MSGS=[];renderThread()}
+function loadConv(id){fetch('/knowledge/conversations/'+id).then(function(r){return r.json()}).then(function(d){if(d.error)return;CONV_ID=id;MSGS=(d.messages||[]).map(function(m){if(m.role==='user')return {role:'user',content:m.content};return {role:'assistant',content:m.content,sources:m.sources||[],trace:[],literature:[],done:true,streaming:false,elapsed:0,zh:isZh(m.content),query:''}});renderThread(true)}).catch(function(){})}
+function delConv(id){fetch('/knowledge/conversations/'+id,{method:'DELETE'}).then(function(){refreshConvs();if(CONV_ID===id){CONV_ID=null;MSGS=[];renderThread()}}).catch(function(){})}
+refreshConvs();
+
+/* citation click -> jump to the matching card */
+AO.addEventListener('click',function(e){
+  var c=e.target.closest?e.target.closest('.cit'):null;
+  if(c){var ref=c.getAttribute('data-ref');var refs=AO.querySelector('.refs');if(refs)refs.open=true;var el=document.querySelector('.tool-card[data-ref="'+ref+'"]')||document.querySelector('.lit-card[data-ref="'+ref+'"]')||document.querySelector('.ref-row[data-ref="'+ref+'"]');if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(function(){el.classList.remove('flash')},1600)}}
+});
+/* deep links: ?q= search, ?aq= ask */
+try{var _p=new URLSearchParams(location.search);var _q=_p.get('q');if(_q){document.getElementById('q').value=_q;S()}var _aq=_p.get('aq');if(_aq){document.getElementById('AQ').value=_aq;A()}}catch(e){}
+</script></body></html>

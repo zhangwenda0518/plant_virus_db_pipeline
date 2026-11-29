@@ -1,0 +1,116 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    {/* 页眉 */}
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>抗病毒化合物：从分子到活性的化学层</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>数据资源 · 11 月新增层</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>02 数据资源</Text>
+    </Box>
+
+    {/* 内容区 */}
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 22, paddingBottom: 20, flexDirection: 'column' }}>
+
+        {/* 顶部 KPI 带：4 卡横排 */}
+        <Box style={{ flexDirection: 'row', gap: 18 }}>
+            {[
+                ['1,697', '化合物', '1,670 文献 curated + 27 诱导剂导入'],
+                ['411', '关联病毒', '411 个病毒物种挂接化合物'],
+                ['1,010', '显式活性行', '带剂量 · 抑制率 · 测试体系'],
+                ['5,655', '化合物–靶标关系', 'ChEMBL 导入，病毒靶标 160'],
+            ].map((k, i) => (
+                <Box key={i} style={{ flex: 1, borderTop: '2px solid #1E4FA8', paddingTop: 10 }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.05 }}>{k[0]}</Text>
+                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A2230', marginTop: 2 }}>{k[1]}</Text>
+                    <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 3, lineHeight: 1.5 }}>{k[2]}</Text>
+                </Box>
+            ))}
+        </Box>
+
+        {/* 中排两卡 */}
+        <Box style={{ flex: 1, flexDirection: 'row', gap: 24, marginTop: 18 }}>
+
+            {/* 左：Morgan 相似性搜索 */}
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderLeft: '3px solid #1E4FA8', borderRadius: 3, padding: 20, flexDirection: 'column', justifyContent: 'space-between' }}>
+                <Box>
+                    <Box style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>Morgan 相似性搜索</Text>
+                        <Text style={{ fontSize: 13, color: '#8B97A8' }}>Morgan fingerprint · Tanimoto</Text>
+                    </Box>
+                    <Box style={{ height: 1, background: '#E5E7EB', marginTop: 12, marginBottom: 4 }} />
+                    {[
+                        'Morgan 分子指纹 + Tanimoto 精细化学结构相似性',
+                        '输入 SMILES 查找结构类似物，可直接跳转 PubChem/ChEMBL（PubChem 392 · ChEMBL 267）',
+                    ].map((t, j) => (
+                        <Box key={j} style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                            <Box style={{ width: 5, height: 5, borderRadius: 3, background: '#3D7BD9', marginTop: 8 }} />
+                            <Text style={{ flex: 1, fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>{t}</Text>
+                        </Box>
+                    ))}
+                </Box>
+                <Box style={{ flexDirection: 'row', alignItems: 'center', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 3, paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8 }}>
+                    {['SMILES 输入', 'Morgan 指纹', 'Tanimoto 排序'].map((s, j) => (
+                        <Box key={j} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <Text style={{ fontSize: 13, color: '#0E3F8C', fontWeight: 'bold' }}>{s}</Text>
+                            {j < 2 && <Text style={{ fontSize: 13, color: '#3D7BD9', marginLeft: 10, marginRight: 10 }}>→</Text>}
+                        </Box>
+                    ))}
+                </Box>
+            </Box>
+
+            {/* 右：免疫诱导剂 */}
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderLeft: '3px solid #1E4FA8', borderRadius: 3, padding: 20, flexDirection: 'column', justifyContent: 'space-between' }}>
+                <Box>
+                    <Box style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>免疫诱导剂</Text>
+                        <Text style={{ fontSize: 13, color: '#8B97A8' }}>Immunity inducers</Text>
+                    </Box>
+                    <Box style={{ height: 1, background: '#E5E7EB', marginTop: 12, marginBottom: 4 }} />
+                    {[
+                        '50 实体 / 79 记录，由 99 行免疫诱导剂 Excel 清洗合并',
+                        '剂量 · 抑制率 · 机制标签结构化，误译已修正',
+                    ].map((t, j) => (
+                        <Box key={j} style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                            <Box style={{ width: 5, height: 5, borderRadius: 3, background: '#3D7BD9', marginTop: 8 }} />
+                            <Text style={{ flex: 1, fontSize: 14, color: '#4A5568', lineHeight: 1.6 }}>{t}</Text>
+                        </Box>
+                    ))}
+                </Box>
+                <Text style={{ fontSize: 13, color: '#8B97A8' }}>22 个挂接化合物层</Text>
+            </Box>
+        </Box>
+
+        {/* 底部文献共现 stat 条 */}
+        <Box style={{ marginTop: 14, height: 64, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 4, paddingLeft: 20, paddingRight: 20, flexDirection: 'row', alignItems: 'center' }}>
+            <Box style={{ width: 176 }}>
+                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C' }}>化合物 × 病毒文献共现</Text>
+            </Box>
+            {[
+                ['33,325', '篇全语料扫描'],
+                ['1,199', '篇共现论文'],
+                ['986', 'compound×virus 对'],
+                ['336', '摘要级活性命中'],
+            ].map((s, i) => (
+                <Box key={i} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderLeft: '1px solid #D6DCE5', paddingLeft: 16 }}>
+                    <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8' }}>{s[0]}</Text>
+                    <Text style={{ fontSize: 12, color: '#8B97A8', marginLeft: 8 }}>{s[1]}</Text>
+                </Box>
+            ))}
+        </Box>
+
+        {/* 金句条 */}
+        <Box style={{ marginTop: 14, height: 52, flexDirection: 'row', alignItems: 'center', background: '#F0F5FC', borderLeft: '4px solid #1E4FA8', paddingLeft: 16, paddingRight: 16 }}>
+            <Text style={{ fontSize: 16, color: '#1A2230' }}>
+                显式活性 1,010 行都带剂量、抑制率与测试体系，能直接回答「这个药对某病毒效果如何」。
+            </Text>
+        </Box>
+    </Box>
+
+    {/* 页脚 */}
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>10 / 25</Text>
+    </Box>
+</Slide>

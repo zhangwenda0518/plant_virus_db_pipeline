@@ -73,6 +73,25 @@ def test_classify_empty_returns_qa() -> None:
     assert classify("") == TaskType.QA
 
 
+@pytest.mark.parametrize(
+    "query",
+    [
+        "which viruses infect tomato",
+        "哪些病毒感染番茄",
+        "TMV 基因组有多少个 ORF",
+        "Is Geminiviridae a family of plant viruses?",
+    ],
+)
+def test_content_questions_are_not_meta(query: str) -> None:
+    """Regression: generic 'which/what viruses' and bare '多少个' used to be META.
+
+    That sent content questions to the canned system-info answer and blocked
+    the structured-field route ("which viruses infect tomato" is a host lookup,
+    not a corpus statistic).
+    """
+    assert classify(query) != TaskType.META
+
+
 def test_classify_qa_override_wins_over_planning() -> None:
     """什么是 + 方案 → QA override wins."""
     assert classify("什么是番茄黄化曲叶病毒的防治方案") == TaskType.QA

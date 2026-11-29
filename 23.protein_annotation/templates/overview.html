@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="hero">
+  <h1>Protein Function &amp; Domain Annotation <small>蛋白功能 / 结构域注释</small></h1>
+  <p>
+    Per-CDS evidence for plant-virus proteins: verbatim GenBank product vs canonical propagated
+    function, Pfam/CDD/VOG domain architecture, VM feature profile, evidence tier, family context
+    and structure links. 每条 CDS 同时展示原注释与归一功能，并给出证据来源、结构域、家族与结构入口。
+  </p>
+</div>
+
+<div class="cards">
+  <div class="stat-card"><div class="num">{{ stats.n_cds|fmt_int }}</div><div class="lbl">CDS records / CDS 记录</div></div>
+  <div class="stat-card"><div class="num">{{ stats.n_families|fmt_int }}</div><div class="lbl">Cluster families / 聚类家族</div></div>
+  <div class="stat-card"><div class="num">{{ stats.canonical_coverage|pct }}</div><div class="lbl">Canonical coverage / 归一功能覆盖</div><div class="sub">{{ stats.n_canonical|fmt_int }} with canonical function</div></div>
+  <div class="stat-card"><div class="num">{{ stats.n_species|fmt_int }}</div><div class="lbl">Virus species / 病毒种</div></div>
+  <div class="stat-card"><div class="num">{{ stats.n_genera|fmt_int }}</div><div class="lbl">Genera / 属</div></div>
+  <div class="stat-card"><div class="num">{{ stats.n_viral_families|fmt_int }}</div><div class="lbl">Viral families / 病毒科</div></div>
+</div>
+
+<div class="panel">
+  <h2>Search / 搜索</h2>
+  <form class="searchbar" method="get" action="{{ u('overview') }}">
+    <input type="text" name="q" value="{{ q }}" placeholder="accession · protein_id · species · function keyword / 登录号 · 蛋白号 · 物种 · 功能关键词" autofocus>
+    <button type="submit">Search / 搜索</button>
+    <span class="hint">e.g. <code>AC5</code> · <code>movement protein</code> · <code>NC_</code> · <code>Geminiviridae</code></span>
+  </form>
+  {% if results %}
+    <p class="small muted" style="margin:12px 0 6px">
+      {{ results.count }} match(es) for “{{ results.q }}” (showing up to {{ results.results|length }})
+    </p>
+    {% if results.results %}
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr>
+          <th>Key / 键</th><th>Accession</th><th>Protein</th><th>Species / 物种</th>
+          <th>Canonical function / 归一功能</th><th>Verbatim / 原注释</th><th>Tier</th>
+        </tr></thead>
+        <tbody>
+        {% for r in results.results %}
+          <tr>
+            <td><a href="{{ u('protein_detail', key=r.key) }}"><code>{{ r.key }}</code></a></td>
+            <td>{{ r.accession }}</td>
+            <td>{{ r.protein_id }}</td>
+            <td class="species">{{ r.species }}</td>
+            <td>{{ r.canonical_function or '—' }}</td>
+            <td class="muted">{{ r.verbatim_function or '—' }}</td>
+            <td>{% if r.evidence_tier %}<span class="badge tier-{{ r.evidence_tier[:2] }}">{{ r.evidence_tier }}</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="muted small">No records matched. Try a shorter keyword. 没有匹配记录，请尝试更短的关键词。</p>
+    {% endif %}
+  {% endif %}
+</div>
+
+<div class="grid2">
+  <div class="panel">
+    <h2>Top canonical functions / 主要归一功能</h2>
+    {% set topn = stats.top_functions[0].n if stats.top_functions else 1 %}
+    {% for f in stats.top_functions %}
+      <div class="bar-row">
+        <span class="label" title="{{ f.function }}">{{ f.function }}</span>
+        <span class="bar" style="width:{{ (100 * f.n / topn)|round(1) }}%"></span>
+        <span class="n">{{ f.n|fmt_int }}</span>
+      </div>
+    {% else %}
+      <p class="muted small">No canonical functions in this dataset.</p>
+    {% endfor %}
+  </div>
+
+  <div class="panel">
+    <h2>Evidence tiers / 证据层级</h2>
+    {% set tiern = stats.tiers[0].n if stats.tiers else 1 %}
+    {% for t in stats.tiers %}
+      <div class="bar-row">
+        <span class="label"><span class="badge tier-{{ t.tier[:2] }}">{{ t.tier }}</span></span>
+        <span class="bar" style="width:{{ (100 * t.n / tiern)|round(1) }}%"></span>
+        <span class="n">{{ t.n|fmt_int }}</span>
+      </div>
+    {% else %}
+      <p class="muted small">No evidence tiers in this dataset.</p>
+    {% endfor %}
+    <p class="tiny muted" style="margin-top:12px">
+      E1 cluster propagation · E2 species sibling · E3 Swiss-Prot · E4 NR/RVDB homology ·
+      E6 domain/HMM · E0 unannotated. Higher tiers are stronger evidence.
+    </p>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Explore / 浏览</h2>
+  <p class="small">
+    <a href="{{ u('families') }}">Families / 家族浏览器</a> — group by 42-baseline viral family → genus → cluster family,
+    with size, species count and consensus function.
+  </p>
+  <p class="small">
+    <a href="{{ u('heatmap_page') }}">Heatmap / 功能-家族热图</a> — function-word distribution across the top 30 cluster families.
+  </p>
+  <p class="tiny muted">
+    Data mode: <b>{{ data_mode }}</b>.
+    {% if sample_mode %}
+      Sample tables live in <code>23.protein_annotation/sample_data/</code> and are generated from the older
+      hyp_protein annotation tables. When <code>analysis/protein_annotation/cds_annot.tsv</code> exists the loader
+      prefers it automatically (restart the app).
+    {% else %}
+      Real annotation tables from <code>analysis/protein_annotation/</code> are in use.
+    {% endif %}
+  </p>
+</div>
+{% endblock %}

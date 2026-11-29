@@ -7,11 +7,13 @@
 访问: http://localhost:8051/onekp/
 """
 
-import os, sys, pickle
+import os, sys, pickle, re
+from urllib.parse import quote
+from flask import Response
 import pandas as pd
 import numpy as np
 import dash
-from dash import dcc, html, Input, Output, callback, dash_table
+from dash import dcc, html, Input, Output, State, callback, dash_table
 import dash_mantine_components as dmc
 import plotly.express as px
 import plotly.graph_objects as go
@@ -135,9 +137,162 @@ def _load_data():
 ALL_DATA, HC_DATA, DISCARDED, SUMMARY, HOST_SUMMARY = _load_data()
 HAS_HOST = bool(HOST_SUMMARY)
 
+# ═══════════════════════════════════════════════════════════
+# 病毒–宿主关联层（manuscript association layer）
+# ═══════════════════════════════════════════════════════════
+# 118 条高置信病毒–宿主记录。优先读 results/，兼容早期放在 app 同目录的布局。
+ASSOC_FILENAME = "virus_host_full_analysis.csv"
+ASSOC_CANDIDATES = [
+    os.path.join(BASE_DIR, "results", ASSOC_FILENAME),
+    os.path.join(BASE_DIR, ASSOC_FILENAME),
+]
+ASSOC_SOURCE_COLUMNS = [
+    "virus", "host_species", "host_genus", "host_family", "host_clade",
+    "host_order", "category", "detail", "db_matched_name", "known_hosts_sample",
+    "coverage", "depth", "reads", "tpm",
+]
+ASSOC_EXPORT_COLUMNS = [
+    "virus", "host_species", "host_family", "host_clade", "category",
+    "coverage", "depth", "reads", "db_matched_name",
+]
+# Explorer 深链只支持 ?profile=<ICTV/NCBI 名>（大小写不敏感，未命中时静默忽略）；
+# ?virus=<name> 在 3.virus_explorer/app.py 中无解析逻辑，因此不使用。
+ASSOC_PROFILE_URL = "/explorer/?profile="
+
+
+def _load_associations():
+    """读取 association CSV；缺失/损坏/空表时退化为空表 + 警告，绝不抛异常。"""
+    warnings = []
+    for path in ASSOC_CANDIDATES:
+        if not os.path.exists(path):
+            continue
+        df, err = None, None
+        for enc in ("utf-8-sig", "utf-8", "latin-1"):
+            try:
+                df = pd.read_csv(path, encoding=enc, low_memory=False)
+                break
+            except UnicodeDecodeError as exc:
+                err = exc
+            except Exception as exc:  # 文件损坏/权限错误
+                err = exc
+                break
+        if df is None:
+            warnings.append(f"Could not read {os.path.basename(path)}: {err}")
+            continue
+
+        missing = [c for c in ASSOC_SOURCE_COLUMNS if c not in df.columns]
+        if missing:
+            warnings.append(
+                f"{os.path.basename(path)} is missing columns: {', '.join(missing)}"
+            )
+            for col in missing:
+                df[col] = pd.NA
+        df = df[ASSOC_SOURCE_COLUMNS].copy()
+
+        text_cols = ("virus", "host_species", "host_genus", "host_family",
+                     "host_clade", "host_order", "category", "detail",
+                     "db_matched_name", "known_hosts_sample")
+        for col in text_cols:
+            df[col] = df[col].fillna("").astype(str).str.strip()
+        for col in ("coverage", "depth", "reads", "tpm"):
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+
+        if df.empty:
+            warnings.append(f"{os.path.basename(path)} contains no rows")
+        else:
+            print(f"Loaded {len(df)} virus-host association records from {path}")
+        return df, warnings, os.path.basename(path)
+
+    labels = []
+    for p in ASSOC_CANDIDATES:
+        try:
+            labels.append(os.path.relpath(p, BASE_DIR))
+        except ValueError:  # Windows: 跨盘符无法计算相对路径
+            labels.append(p)
+    warnings.append(
+        "Association layer not found (looked for "
+        + " and ".join(labels)
+        + "). The Associations tab will be empty."
+    )
+    return pd.DataFrame(columns=ASSOC_SOURCE_COLUMNS), warnings, ""
+
+
+ASSOC_DF, ASSOC_WARNINGS, ASSOC_SOURCE = _load_associations()
+ASSOC_AVAILABLE = not ASSOC_DF.empty
+ASSOC_TOTAL = int(len(ASSOC_DF))
+_ASSOC_CAT = ASSOC_DF["category"].astype(str)
+ASSOC_NOVEL = int((_ASSOC_CAT == "Novel association").sum())
+ASSOC_KNOWN = int((_ASSOC_CAT == "Known (host match)").sum())
+ASSOC_EXTENDED = int(_ASSOC_CAT.str.startswith("Extended").sum())
+ASSOC_CATEGORY_OPTIONS = [
+    {"value": c, "label": c}
+    for c in sorted(ASSOC_DF["category"].dropna().unique().tolist())
+]
+ASSOC_FAMILY_OPTIONS = [
+    {"value": f, "label": f}
+    for f in sorted(ASSOC_DF["host_family"].dropna().unique().tolist())
+]
+
 # ── 预计算 ────────────────────────────────────────────
+
+# ── 共享病毒名索引（ICTV / NCBI / 缩写 / 模糊）──
+def _load_virus_names():
+    try:
+        import importlib.util as _ilu
+        from pathlib import Path as _P
+        for _cand in (_P(__file__).resolve().parent.parent / "virus_names.py",
+                      _P("/opt/plant_virus_db/plant_virus_db_pipeline/virus_names.py")):
+            if _cand.exists():
+                _spec = _ilu.spec_from_file_location("pv_virus_names", _cand)
+                _mod = _ilu.module_from_spec(_spec)
+                _spec.loader.exec_module(_mod)
+                return _mod
+    except Exception as _e:  # pragma: no cover
+        print("virus name index unavailable:", _e)
+    return None
+
+
+_VIRUS_NAMES = _load_virus_names()
+_ALIAS_BY_ID = None
+
+
+def _alias_reverse():
+    global _ALIAS_BY_ID
+    if _ALIAS_BY_ID is None:
+        rev = {}
+        if _VIRUS_NAMES is not None and _VIRUS_NAMES.names.ready:
+            for k, ids in _VIRUS_NAMES.names.alias.items():
+                for i in ids:
+                    rev.setdefault(i, []).append(k)
+        _ALIAS_BY_ID = rev
+    return _ALIAS_BY_ID
+
+
+def _virus_label(name):
+    """下拉标签：物种名后附另一套学名与缩写，使 ICTV/NCBI 两种写法都能搜到。"""
+    extra = []
+    if _VIRUS_NAMES is not None and _VIRUS_NAMES.names.ready:
+        idx = _VIRUS_NAMES.names
+        ids = set(idx.ids(name)) or set(idx.resolve(name)[0])
+        # 1) 同一物种的另一套学名（ICTV <-> NCBI）
+        for i in sorted(ids):
+            if 0 <= i < len(idx.canon) and idx.canon[i] != name:
+                extra.append(idx.canon[i])
+                break
+        # 2) 缩写（短、无空格）
+        rev = _alias_reverse() if '_alias_reverse' in globals() else _build_alias_reverse()
+        abbr = set()
+        for i in ids:
+            for k in rev.get(i, ()):
+                if ' ' not in k and 3 <= len(k) <= 12:
+                    abbr.add(k.upper())
+        extra.extend(sorted(abbr)[:1])
+    label = name + (' · ' + ' · '.join(extra) if extra else '')
+    return label
+
+
 VIRUS_LIST = sorted(ALL_DATA["Adjusted_Species"].dropna().unique().tolist())
-VIRUS_OPTIONS = [{"value": v, "label": v} for v in VIRUS_LIST]
+VIRUS_OPTIONS = [{"value": v, "label": _virus_label(v)} for v in VIRUS_LIST]
 
 MOL_TYPES = sorted(ALL_DATA["Molecule_type"].dropna().unique().tolist())
 MOL_OPTIONS = [{"value": m, "label": m} for m in MOL_TYPES]
@@ -157,25 +312,40 @@ app = dash.Dash(
 )
 # 全站统一 AI 悬浮窗（/api/chat 由 nginx 路由到引物服务后端）
 app.index_string = '''<!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
         {%metas%}
+        <meta name="description" content="OneKP virome dashboard: 1,341 plant transcriptomes, 96 virus species, 118 high-confidence virus–host records (76 novel associations).">
+        <link rel="canonical" href="http://39.106.101.94/onekp/">
         <title>{%title%}</title>
         {%favicon%}
         {%css%}
     </head>
     <body>
-        <script src="/lib/site-nav.js?v=2"></script>
+        <script>if(!/[?&]embed=1/.test(location.search))document.write('<script src="/lib/site-nav.js?v=7"><\\/script>');</script>
+        <script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add('pvdb-embed');</script>
+        <style>html.pvdb-embed #kp-badges,html.pvdb-embed #kp-hero{display:none!important}</style>
         {%app_entry%}
         <footer>
             {%config%}
             {%scripts%}
             {%renderer%}
         </footer>
-        <script src="/lib/ai-assistant.js?v=2" data-context="onekp" defer></script>
+        <script>if(!/[?&]embed=1/.test(location.search))document.write('<script src="/lib/ai-assistant.js?v=11" data-context="onekp" defer><\\/script>');</script>
     </body>
 </html>'''
 server = app.server
+
+
+@server.route("/onekp/associations.csv")
+def _onekp_assoc_csv():
+    """下载完整 118 条 OneKP 病毒—寄主关联表（表格内的筛选在浏览器端完成）。"""
+    return Response(
+        ASSOC_DF.to_csv(index=False),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=onekp_virus_host_associations.csv"},
+    )
+
 
 # ═══════════════════════════════════════════════════════════
 # 布局
@@ -192,6 +362,245 @@ def make_kpi_card(label, value, color="#2e86c1", subtitle=""):
         ],
     )
 
+
+# ── Associations 标签页构件 ──────────────────────────────
+
+def _assoc_md_cell(name):
+    """Virus 单元格 → Markdown 链接到 Explorer 的 Virus Profile 深链。"""
+    label = str(name).replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+    return f"[{label}]({ASSOC_PROFILE_URL}{quote(str(name))})"
+
+
+def _assoc_num(value, ndigits):
+    """NaN/None → None（表格留空），否则保留 ndigits 位小数。"""
+    if value is None or pd.isna(value):
+        return None
+    try:
+        return round(float(value), ndigits)
+    except (TypeError, ValueError):
+        return None
+
+
+def _assoc_int(value):
+    """NaN/None → None，否则取整（reads 计数用）。"""
+    if value is None or pd.isna(value):
+        return None
+    try:
+        return int(round(float(value)))
+    except (TypeError, ValueError):
+        return None
+
+
+def _filter_assoc(categories=None, families=None, search=None):
+    """按标签页筛选器过滤 association 表。"""
+    df = ASSOC_DF
+    if categories:
+        df = df[df["category"].isin(categories)]
+    if families:
+        df = df[df["host_family"].isin(families)]
+    if search and str(search).strip():
+        q = str(search).strip()
+        ql = q.lower()
+        match = (
+            df["virus"].astype(str).str.lower().str.contains(ql, regex=False)
+            | df["db_matched_name"].astype(str).str.lower().str.contains(ql, regex=False)
+        )
+        # ICTV / NCBI / 缩写互查 + 拼写容错：先把查询解析到规范物种，
+        # 再按同一物种匹配行；仍未命中时对唯一病毒名做模糊匹配。
+        if _VIRUS_NAMES is not None and _VIRUS_NAMES.names.ready:
+            idx = _VIRUS_NAMES.names
+            want = set(idx.resolve(q)[0])
+            if want:
+                match = match | df["virus"].astype(str).map(
+                    lambda v: bool(want.intersection(idx.ids(v))))
+            if not match.any():
+                uniq = df["virus"].dropna().astype(str).unique()
+                hit = [v for v in uniq if idx.matches(q, v)][:200]
+                if hit:
+                    match = match | df["virus"].isin(hit)
+        df = df[match]
+    return df
+
+
+def _assoc_table(df):
+    """构造 association DataTable（原生排序 + 列筛选）。"""
+    rows = []
+    for _, r in df.iterrows():
+        rows.append({
+            "virus": _assoc_md_cell(r["virus"]),
+            "host_species": r["host_species"],
+            "host_family": r["host_family"],
+            "host_clade": r["host_clade"],
+            "category": r["category"],
+            "coverage": _assoc_num(r["coverage"], 2),
+            "depth": _assoc_num(r["depth"], 2),
+            "reads": _assoc_int(r["reads"]),
+            "db_matched_name": r["db_matched_name"],
+        })
+
+    columns = [
+        {"name": "Virus", "id": "virus", "presentation": "markdown"},
+        {"name": "Host species", "id": "host_species"},
+        {"name": "Host family", "id": "host_family"},
+        {"name": "Host clade", "id": "host_clade"},
+        {"name": "Category", "id": "category"},
+        {"name": "Coverage %", "id": "coverage", "type": "numeric"},
+        {"name": "Depth", "id": "depth", "type": "numeric"},
+        {"name": "Reads", "id": "reads", "type": "numeric"},
+        {"name": "DB matched name", "id": "db_matched_name"},
+    ]
+
+    return dash_table.DataTable(
+        id="assoc-table",
+        data=rows,
+        columns=columns,
+        page_size=25,
+        page_action="native",
+        sort_action="native",
+        filter_action="native",
+        style_table={"overflowX": "auto", "minWidth": "100%"},
+        style_cell={
+            "fontSize": "12px", "padding": "6px 8px", "textAlign": "left",
+            "fontFamily": "Inter, sans-serif", "minWidth": "90px",
+            "maxWidth": "320px", "overflow": "hidden", "textOverflow": "ellipsis",
+        },
+        style_header={"backgroundColor": "#f1f3f5", "fontWeight": "bold", "fontSize": "12px"},
+        style_data_conditional=[
+            {
+                "if": {"filter_query": '{category} = "Novel association"', "column_id": "category"},
+                "backgroundColor": "rgba(231,76,60,0.10)", "color": "#c0392b", "fontWeight": 600,
+            },
+            {
+                "if": {"filter_query": '{category} = "Known (host match)"', "column_id": "category"},
+                "backgroundColor": "rgba(39,174,96,0.12)", "color": "#1e8449", "fontWeight": 600,
+            },
+            {
+                "if": {"filter_query": '{category} contains "Extended"', "column_id": "category"},
+                "backgroundColor": "rgba(243,156,18,0.14)", "color": "#b9770e", "fontWeight": 600,
+            },
+        ],
+    )
+
+
+def build_associations_tab():
+    """Associations 标签页：KPI + 筛选器 + 可排序表 + CSV 下载。"""
+    notices = []
+    if ASSOC_WARNINGS:
+        notices.append(
+            dmc.Alert(
+                children=" ".join(ASSOC_WARNINGS),
+                title="Association data degraded",
+                color="yellow", radius="md", mb="md",
+            )
+        )
+    if ASSOC_AVAILABLE:
+        notices.append(
+            dmc.Text(
+                (
+                    f"Manuscript association layer: {ASSOC_TOTAL} high-confidence virus–host records "
+                    f"({ASSOC_NOVEL} novel, {ASSOC_KNOWN} known, {ASSOC_EXTENDED} extended). "
+                    "Click a virus name to open its Explorer profile (deep link ?profile=<name>)."
+                ),
+                size="xs", c="dimmed", mb="sm",
+            )
+        )
+
+    return [
+        *notices,
+
+        # ── KPI 行 ──
+        dmc.SimpleGrid(
+            cols={"base": 2, "sm": 4},
+            spacing="md",
+            mb="md",
+            children=[
+                make_kpi_card("Association records", f"{ASSOC_TOTAL:,}", "#2e86c1", "virus–host pairs"),
+                make_kpi_card("Novel", f"{ASSOC_NOVEL:,}", "#e74c3c", "host outside known range"),
+                make_kpi_card("Known", f"{ASSOC_KNOWN:,}", "#27ae60", "host matches DB record"),
+                make_kpi_card("Extended", f"{ASSOC_EXTENDED:,}", "#f39c12", "same genus / family"),
+            ],
+        ),
+
+        # ── 筛选器 + 下载 ──
+        dmc.Paper(
+            withBorder=True, shadow="xs", p="sm", radius="md", mb="md",
+            children=dmc.Group(
+                gap="md", align="flex-end", wrap="wrap",
+                children=[
+                    dmc.MultiSelect(
+                        id="assoc-category",
+                        label="Category",
+                        data=ASSOC_CATEGORY_OPTIONS,
+                        placeholder="All categories",
+                        searchable=True, clearable=True,
+                        style={"minWidth": 260},
+                        nothingFoundMessage="No matching category",
+                    ),
+                    dmc.MultiSelect(
+                        id="assoc-family",
+                        label="Host family",
+                        data=ASSOC_FAMILY_OPTIONS,
+                        placeholder="All families",
+                        searchable=True, clearable=True,
+                        style={"minWidth": 260},
+                        nothingFoundMessage="No matching family",
+                    ),
+                    dmc.TextInput(
+                        id="assoc-virus-search",
+                        label="Virus search",
+                        placeholder="e.g. cucumber mosaic",
+                        style={"minWidth": 260},
+                    ),
+                    html.A(
+                        "⬇ Download CSV",
+                        href="/onekp/associations.csv",
+                        download="onekp_virus_host_associations.csv",
+                        style={
+                            "display": "inline-flex", "alignItems": "center",
+                            "padding": "7px 16px", "borderRadius": "6px",
+                            "background": "#228be6", "color": "#fff",
+                            "fontSize": "13px", "fontWeight": 600,
+                            "textDecoration": "none", "whiteSpace": "nowrap",
+                        },
+                    ),
+                ],
+            ),
+        ),
+
+        # ── 关联表 ──
+        dmc.Paper(
+            withBorder=True, shadow="xs", p="md", radius="md", mb="md",
+            children=[
+                dmc.Group(
+                    justify="space-between", align="center", mb="sm",
+                    children=[
+                        dmc.Title("Virus–Host Associations", order=5),
+                        dmc.Text(
+                            id="assoc-result-count",
+                            children=f"{ASSOC_TOTAL} of {ASSOC_TOTAL} records",
+                            size="xs", c="dimmed",
+                        ),
+                    ],
+                ),
+                dmc.Text(
+                    "Sortable, filterable table of the manuscript association layer "
+                    "(coverage ≥50%, depth ≥5x). Category reflects host-range evidence: "
+                    "Novel = host outside the known host range; Known = host matches the DB record; "
+                    "Extended = same host genus or family.",
+                    size="xs", c="dimmed", mb="sm",
+                ),
+                dcc.Loading(
+                    type="cube", color="#2e86c1",
+                    children=html.Div(
+                        id="assoc-table-container",
+                        children=_assoc_table(ASSOC_DF),
+                        style={"overflowX": "auto"},
+                    ),
+                ),
+            ],
+        ),
+    ]
+
 app.layout = dmc.MantineProvider(
     theme={"fontFamily": "Inter, -apple-system, sans-serif", "primaryColor": "blue"},
     children=[
@@ -202,7 +611,8 @@ app.layout = dmc.MantineProvider(
             padding="md",
             children=[
                 html.Div(
-                    dmc.Group(
+                    id="kp-badges",
+                    children=dmc.Group(
                         justify="flex-end", gap="xs",
                         children=[
                             dmc.Badge("1,341 samples", color="gray", variant="filled"),
@@ -214,12 +624,14 @@ app.layout = dmc.MantineProvider(
                 ),
                 dmc.AppShellMain(children=[
 
-                    # ── Hero 区 ──
+                    # ── Hero 区（?embed=1 嵌入态下隐藏，见 index_string 内 CSS）──
                     dmc.Paper(
+                        id="kp-hero",
                         withBorder=True, shadow="sm", p="lg", radius="md", mb="md",
                         style={"background": f"linear-gradient(135deg, {NAV_BG}, #2e86c1)"},
                         children=[
-                            dmc.Title("1KP Transcriptome — Plant Virome Survey", order=2, c="white", mb="xs"),
+                            # 唯一 H1（size="h2" 保持原视觉字号不变）
+                            dmc.Title("1KP Transcriptome — Plant Virome Survey", order=1, size="h2", c="white", mb="xs"),
                             dmc.Text(
                                 "Virus detection across 1,341 plant transcriptomes from the One Thousand Plant Transcriptomes (1KP) Initiative. "
                                 "Powered by MMPV-RNA pipeline: Salmon pseudoalignment → species-level virus identification → high-confidence filtering.",
@@ -261,6 +673,21 @@ app.layout = dmc.MantineProvider(
                             make_kpi_card("Host Clades", str(HOST_SUMMARY.get("total_host_clades", "—")), "#8e44ad"),
                         ],
                     ) if HAS_HOST else None,
+
+                    # ── 主标签页：Overview / Associations ──
+                    dmc.Tabs(
+                        id="main-tabs",
+                        value="overview",
+                        color="blue",
+                        keepMounted=True,
+                        children=[
+                            dmc.TabsList([
+                                dmc.TabsTab("Overview", value="overview"),
+                                dmc.TabsTab("Virus–Host Associations", value="assoc"),
+                            ]),
+                            dmc.TabsPanel(
+                                value="overview", keepMounted=True,
+                                children=[
 
                     # ── 置信度切换 + 病毒筛选 ──
                     dmc.Paper(
@@ -479,6 +906,15 @@ app.layout = dmc.MantineProvider(
                             ),
                         ],
                     ),
+
+                                ],  # end Overview panel children
+                            ),      # end Overview TabsPanel
+                            dmc.TabsPanel(
+                                value="assoc", keepMounted=True,
+                                children=build_associations_tab(),
+                            ),
+                        ],  # end Tabs children
+                    ),      # end Tabs
 
                     # ── Footer ──
                     dmc.Center(
@@ -850,6 +1286,49 @@ def update_tissue_dist(conf_mode, virus_filter):
         plot_bgcolor="white", bargap=0.3,
     )
     return fig
+
+
+# ═══════════════════════════════════════════════════════════
+# Associations 回调（ID 统一 assoc- 前缀，独立于置信度模式）
+# ═══════════════════════════════════════════════════════════
+
+@callback(
+    Output("assoc-table-container", "children"),
+    Output("assoc-result-count", "children"),
+    Input("assoc-category", "value"),
+    Input("assoc-family", "value"),
+    Input("assoc-virus-search", "value"),
+)
+def update_assoc_table(categories, families, search):
+    df = _filter_assoc(categories, families, search)
+    return _assoc_table(df), f"{len(df)} of {ASSOC_TOTAL} records"
+
+
+_MD_LINK_RE = re.compile(r"^\[(.*)\]\((.*)\)$")
+
+
+def _strip_md_link(value):
+    """把表格里的 Markdown 链接还原为纯文本，供 CSV 导出。"""
+    s = str(value)
+    m = _MD_LINK_RE.match(s)
+    if not m:
+        return s
+    return m.group(1).replace("\\[", "[").replace("\\]", "]").replace("\\\\", "\\")
+
+
+def _assoc_export_df(categories, families, search, virtual_data):
+    """导出当前可见表（含列内原生筛选）；无可见数据时回退到筛选器结果。"""
+    if virtual_data:
+        df = pd.DataFrame(virtual_data)
+        for col in ASSOC_EXPORT_COLUMNS:
+            if col not in df.columns:
+                df[col] = None
+        df = df[ASSOC_EXPORT_COLUMNS].copy()
+        df["virus"] = df["virus"].map(_strip_md_link)
+    else:
+        df = _filter_assoc(categories, families, search)[ASSOC_EXPORT_COLUMNS].copy()
+    df["reads"] = df["reads"].map(_assoc_int)
+    return df
 
 
 # ═══════════════════════════════════════════════════════════

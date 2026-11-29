@@ -1133,6 +1133,44 @@ def _loose_hits(sent: str) -> list[dict]:
             "match_rule": "loose_percent",
             "_pos": m.start("val"),
         })
+
+    return out
+
+
+def _resc_range_hits(sent):
+    """Percent ranges with an inhibition/reduction anchor before or after;
+    conservative lower bound kept as value, full span in value_low/high."""
+    out = []
+    rng = re.compile(r"(?P<lo>[0-9]+(?:\.[0-9]+)?)\s*(?:-|–|—|to|~)\s*(?P<hi>[0-9]+(?:\.[0-9]+)?)\s*[%％]")
+    red_anchor = re.compile(
+        r"(?i)(?:\b(?:inhibit|protect|curativ|inactivat|efficac|reduct|decreas|drop|decline|suppress|control|activity|antiviral))")
+    for m in rng.finditer(sent):
+        lo = float(m.group("lo")); hi = float(m.group("hi"))
+        if not (0.0 <= lo < hi <= 100.0):
+            continue
+        window = sent[max(0, m.start() - 30):m.end() + 12]
+        if re.search(r"(?i)(?:(?:fold|times|dpi|dps|hpi|kDa|kbp)|°C)", window):
+            continue
+        before = sent[max(0, m.start() - 250):m.start()]
+        after = sent[m.end():m.end() + 60]
+        if not (red_anchor.search(before) or red_anchor.search(after)):
+            continue
+        if red_anchor.search(after) and re.search(r"(?i)\s*(?:fold|times)", after[:12]):
+            continue
+        if re.search(r"(?i)(?:at|concentration(?:s)?\s+of|dosage|dose)\s*$", before[-22:]):
+            continue
+        if re.search(r"(?i)(?:than|compared|versus)\s*$", before[-45:]):
+            continue
+        out.append({
+            "endpoint": "inhibition_rate",
+            "value": lo,
+            "value_low": lo, "value_high": hi, "unit": "%",
+            "unit_missing": False, "value_qualifier": "range",
+            "activity_type": "inhibition",
+            "anchor": (red_anchor.search(before) or red_anchor.search(after)).group(0)[:30],
+            "match_rule": "rescue_percent_range",
+            "_pos": m.start("lo"),
+        })
     return out
 
 
@@ -1202,6 +1240,11 @@ def _activity_rows_for_sentence(sent: str, ch: list[dict], vh: list[dict],
         if key4 in strict_keys:
             continue
         merged[(key4, h["_pos"] // 4)] = h
+    for h in _resc_range_hits(sent):
+        k4 = (h["endpoint"], h["value"], h["unit"], h["activity_type"])
+        if k4 in strict_keys:
+            continue
+        merged[(k4, h["_pos"] // 4)] = h
     hits = list(merged.values())
     if not hits:
         masked_sent = sent

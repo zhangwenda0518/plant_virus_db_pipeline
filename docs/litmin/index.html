@@ -64,11 +64,12 @@ footer.evfoot{max-width:1400px;margin:0 auto;padding:0 22px 34px;font-size:11.5p
 </head>
 <body>
 <script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
 <div class="top"><div class="wrap">
   <div>
     <div class="crumb"><a href="/evidence/">Evidence</a> / Literature evidence</div>
-    <h1>Literature Evidence <span style="font-weight:400;opacity:.75">· 文献证据</span></h1>
-    <p>Four rule-extracted, manually audited layers over the 33,325-paper tracked corpus — every record quotes its source sentence with DOI/PMID. Counts on this page are <b>published rows</b> after each layer's gating; raw extraction counts are stated per tab. Co-occurrence ≠ causation; all rows are unverified by manual curation.</p>
+    <h1 data-i18n-html="Literature Evidence|Literature Evidence <span style=&quot;font-weight:400;opacity:.75&quot;>· 文献证据</span>">Literature Evidence <span style="font-weight:400;opacity:.75" data-i18n="· Literature evidence|· 文献证据">· Literature evidence</span></h1>
+    <p>Four rule-extracted, manually audited layers over the 33,325-paper tracked corpus — every record quotes its source sentence with DOI/PMID. Counts on this page are <b data-i18n="published rows|已发布行">published rows</b> after each layer's gating; raw extraction counts are stated per tab. Co-occurrence ≠ causation; all rows are unverified by manual curation.</p>
   </div>
   <div class="links">
     <a class="back" href="/evidence/">← Evidence hub</a>
@@ -79,14 +80,14 @@ footer.evfoot{max-width:1400px;margin:0 auto;padding:0 22px 34px;font-size:11.5p
 <main>
   <div class="filterbar" id="filterbar" hidden>
     <span id="filter-label"></span>
-    <button type="button" id="filter-clear">Clear filter × 清除筛选</button>
+    <button type="button" id="filter-clear" data-i18n="Clear filter|Clear filter × 清除筛选">Clear filter</button>
   </div>
 
   <div class="tabs">
-    <button class="tabbtn on" data-tab="vector">Vector transmission · 媒介传播<span class="cnt" id="cnt-vector"></span></button>
-    <button class="tabbtn" data-tab="host">Host associations · 宿主关联<span class="cnt" id="cnt-host"></span></button>
-    <button class="tabbtn" data-tab="impact">Yield loss · 产量损失<span class="cnt" id="cnt-impact"></span></button>
-    <button class="tabbtn" data-tab="resistance">Resistance · 品种抗性<span class="cnt" id="cnt-resistance"></span></button>
+    <button class="tabbtn on" data-tab="vector"><span data-i18n="Vector transmission|媒介传播">Vector transmission</span><span class="cnt" id="cnt-vector"></span></button>
+    <button class="tabbtn" data-tab="host"><span data-i18n="Host associations|宿主关联">Host associations</span><span class="cnt" id="cnt-host"></span></button>
+    <button class="tabbtn" data-tab="impact"><span data-i18n="Yield loss|产量损失">Yield loss</span><span class="cnt" id="cnt-impact"></span></button>
+    <button class="tabbtn" data-tab="resistance"><span data-i18n="Resistance|品种抗性">Resistance</span><span class="cnt" id="cnt-resistance"></span></button>
   </div>
 
   <section id="tab-vector">
@@ -96,7 +97,7 @@ footer.evfoot{max-width:1400px;margin:0 auto;padding:0 22px 34px;font-size:11.5p
       <select id="ev-vector"><option value="">All evidence</option><option value="supported">Supported</option><option value="candidate">Candidate</option></select>
     </div>
     <p class="note">Sentence-level virus×vector evidence. <b>transmission_stated</b> = the sentence explicitly states transmission; <b>detection_only</b> = virus found in a (putative) vector — explicitly <b>not</b> a transmission claim. 866 published edges; audited 90% strict-true (40-row sample, <code>literature_mining_audit.json</code>).</p>
-    <div class="tablewrap"><table><thead><tr><th>Virus</th><th>Vector</th><th>Type</th><th>Evidence</th><th>Sentence</th></tr></thead><tbody id="rows-vector"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Virus</th><th>Vector</th><th data-i18n="Type|类型">Type</th><th>Evidence</th><th>Sentence</th></tr></thead><tbody id="rows-vector"></tbody></table></div>
     <div class="pager"><span id="p-vector"></span><span><button id="prev-vector">Prev</button> <button id="next-vector">Next</button></span></div>
   </section>
 
@@ -104,7 +105,7 @@ footer.evfoot{max-width:1400px;margin:0 auto;padding:0 22px 34px;font-size:11.5p
     <div class="kpis" id="k-host"></div>
     <div class="toolbar">
       <input id="q-host" type="search" placeholder="Search virus / host / sentence…">
-      <select id="cls-host"><option value="">All classes</option><option value="natural_infection">Natural infection</option><option value="experimental_inoculation">Experimental</option><option value="detection_only">Detection only</option></select>
+      <select id="cls-host"><option value="" data-i18n="All classes|全部分类">All classes</option><option value="natural_infection">Natural infection</option><option value="experimental_inoculation">Experimental</option><option value="detection_only">Detection only</option></select>
       <select id="ev-host"><option value="">All evidence</option><option value="supported">Supported</option><option value="candidate">Candidate</option></select>
     </div>
     <p class="note">Virus×host edges in three tiers: <b>natural_infection</b> / <b>experimental_inoculation</b> / <b>detection_only</b>. List-sentence, weed-context and insect-population rows are demoted to candidate (tightening rules R1–R3). 600 published edges; audited 82.5% pre-tighten, <b>30/30 after tightening</b> (seed 20261104).</p>
@@ -116,10 +117,10 @@ footer.evfoot{max-width:1400px;margin:0 auto;padding:0 22px 34px;font-size:11.5p
     <div class="kpis" id="k-impact"></div>
     <div class="toolbar">
       <input id="q-impact" type="search" placeholder="Search virus / crop / sentence…">
-      <select id="ty-impact"><option value="">All types</option><option value="percent">Percent</option><option value="currency">Currency</option><option value="qualitative">Qualitative</option></select>
+      <select id="ty-impact"><option value="" data-i18n="All types|全部类型">All types</option><option value="percent">Percent</option><option value="currency">Currency</option><option value="qualitative">Qualitative</option></select>
     </div>
     <p class="note">Quantified yield-loss / economic-impact claims (percent / currency / qualitative). 167 published rows; values are quoted verbatim from the sentence, with no unit conversion. Audited 92.5%.</p>
-    <div class="tablewrap"><table><thead><tr><th>Virus</th><th>Crop</th><th>Value</th><th>Type</th><th>Evidence</th><th>Sentence</th></tr></thead><tbody id="rows-impact"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Virus</th><th>Crop</th><th>Value</th><th data-i18n="Type|类型">Type</th><th>Evidence</th><th>Sentence</th></tr></thead><tbody id="rows-impact"></tbody></table></div>
     <div class="pager"><span id="p-impact"></span><span><button id="prev-impact">Prev</button> <button id="next-impact">Next</button></span></div>
   </section>
 

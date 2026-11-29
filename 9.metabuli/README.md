@@ -11,7 +11,7 @@
 ```mermaid
 flowchart TB
     subgraph Input["输入"]
-        UPLOAD["上传 FASTA<br/>或粘贴序列<br/>≤ 100 MB"]
+        UPLOAD["上传 FASTA / .gz / .zst<br/>或粘贴序列<br/>≤ 100 MB（解压后）"]
         EXAMPLES["快速填充示例<br/>TMV/PVY/CMV/PSTVd/Mix<br/>全长基因组 JSON"]
     end
 
@@ -42,6 +42,10 @@ flowchart TB
 ## 五大分析标签详解
 
 ### ① Metabuli — k-mer 分类
+
+> 输入文件支持纯 FASTA，也支持 gzip（`.gz`/`.gzip`/`.bgz`）、zstd（`.zst`/`.zstd`）、
+> bzip2（`.bz2`）与 xz（`.xz`）压缩，服务端按 magic bytes 自动解压；解压后上限仍是 100 MB。
+> 六个提交入口（classify / cdd / blastn / blastx / local_blast / primer_design）一致适用。
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -251,6 +255,41 @@ python metabuli_api.py         # :5004
 > 以服务器名义向 NCBI 提交任务、以及 Job 目录被反复写入的滥用面。
 > **必须依赖 nginx 层限流（`limit_req` / `limit_conn`）、来源 IP 白名单或网络隔离**，
 > 不要把 :5004 直接暴露到公网；`NCBI_EMAIL` 需设为真实可联系邮箱（NCBI 政策要求）。
+
+## 本地库 / NCBI 双模式（2026-11）
+
+CDD、BLASTN、BLASTX 三个标签页都支持 `Local DB` 与 `NCBI online` 两种模式，默认 Local；
+页面上方的 `Database` 选择器可切换。前端通过 `GET /metabuli/capabilities` 判断本地库是否可用，
+不可用时自动回落到 NCBI 并给出提示。
+
+| 工具 | Local 后端 | NCBI 后端 | 说明 |
+|:-----|:-----------|:----------|:-----|
+| CDD | `rpsblast` + NCBI CDD PSSM 库 | Batch CD-Search CGI | 该 CGI 现已启用 reCAPTCHA，服务器端自动提交会失败，Local 是唯一可靠方式 |
+| BLASTN | `/opt/plant_virus_db/blast_db/plant_virus_ref`（12,184 条植物病毒基因组） | `core_nt` | 本地结果直接带 ICTV 物种 / 科属 / 宿主 |
+| BLASTX | `refprot.dmnd`（DIAMOND，712,070 条病毒代表蛋白）或预建 `refprot` BLAST 库 | `nr_cluster_seq` | 本地结果附带 `refprot.desc.tsv` 描述、`refprot.source.tsv` 来源，以及 `analysis/protein_annotation/cds_annot.tsv` 中的功能 / 结构域 / EC |
+
+本地 BLASTX 的参考蛋白集来自 `24.orf_annotation` 的 A-refset（RefSeq viral 283,734 /
+RVDB 423,856 / Swiss-Prot 1,639 / 自有 CDS 2,841 条代表序列），合并 mmseqs 90% 聚类后
+712,070 条。`Local DB` 命中 `our_cds` 代表序列时，`Function (our CDS)` 列直接显示
+canonical function、domain architecture 与 EC 号。
+
+初始化脚本：
+
+```bash
+# CDD PSSM 库（~1.8 GB 下载，装到 /opt/plant_virus_db/blast_db/cdd）
+sudo bash setup_local_cdd.sh
+
+# 蛋白参考库（有 diamond 就建 refprot.dmnd；否则用 makeblastdb 建 BLAST 蛋白库）
+bash setup_local_protein.sh
+```
+
+路径可用环境变量覆盖：`REF_PROT_DIR`、`REF_PROT_DMND`、`REF_PROT_FAA`、`REF_PROT_DESC`、
+`REF_PROT_SOURCE`、`REF_PROT_BLAST_DB`、`CDS_ANNOT_TSV`、`CDD_DB`、`CDD_ID_TBL`、
+`RPSBLAST_BIN`、`DIAMOND_BIN`。改完重启 `metabuli-api`。
+
+前端行为：在 Metabuli 结果表点某个 contig 的 `CDD/BLASTN/BLASTX` 按钮，会跳到对应标签页并把
+该 contig 序列填入输入框，**不会自动提交**；先选 Local/NCBI，再点运行。输入框下方新增
+`📋 Copy sequence` 按钮，一键复制当前序列（HTTP 下自动回退到 `execCommand`）。
 
 ## 最近修复 (2026-07-23)
 

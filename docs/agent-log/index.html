@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Agent Trace — Plant Virus DB|智能体轨迹 — 植物病毒数据库">Agent Trace — Plant Virus DB</title>
+<meta name="description" content="Redacted audit trail of the Plant Virus DB agent: every plan, tool run and research step with timing, status and prompt hash.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="http://39.106.101.94/agent-log/">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Agent Trace">
+<meta property="og:description" content="Redacted audit trail of agent plans, tool runs and research steps.">
+<meta property="og:url" content="http://39.106.101.94/agent-log/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#1a5276">
+<style>
+:root{
+  --bg:#f4f6f8;--card:#fff;--line:#e2eaf1;--line-soft:#eef3f7;
+  --ink:#2c3e50;--ink-soft:#53697c;--muted:#8495a5;
+  --brand:#1a5276;--brand-2:#2c6e49;--accent:#2e86c1;--accent-soft:#eaf3fa;
+  --ok:#2e7d32;--ok-soft:#e8f5e9;--bad:#c62828;--bad-soft:#ffebee;
+  --warn:#8a5a00;--warn-soft:#fff8e1;--plan:#1565c0;--plan-soft:#e3f2fd;
+  --research:#6a4c93;--research-soft:#f1ebfa;
+  --radius:11px;--shadow:0 1px 6px rgba(20,60,90,.06);
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+  --mono:'SF Mono',Consolas,'Liberation Mono',Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6;font-size:14px}
+.hero{background:linear-gradient(135deg,#134e6f,#2c6e49);color:#fff;padding:30px 0 26px}
+.hero-inner{max-width:1180px;margin:0 auto;padding:0 20px}
+.hero h1{font-size:26px;line-height:1.25;margin:0 0 7px;letter-spacing:.2px}
+.hero .sub{font-size:13.5px;line-height:1.75;opacity:.92;margin:0;max-width:940px}
+.hero .paths{margin-top:8px;font-family:var(--mono);font-size:11.5px;color:rgba(255,255,255,.72)}
+main{max-width:1180px;margin:0 auto;padding:20px 20px 44px}
+.redaction{background:#eef7fd;border-left:3px solid var(--accent);color:#134b6e;border-radius:0 8px 8px 0;padding:10px 14px;font-size:12.5px;margin:0 0 16px}
+.redaction b{font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;box-shadow:var(--shadow);min-width:0}
+.card .k{font-size:10.5px;letter-spacing:.55px;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .v{font-size:22px;font-weight:700;color:var(--brand);line-height:1.3;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .v.sm{font-size:13px;font-weight:650;color:var(--ink-soft);padding-top:5px}
+.card .v.bad{color:var(--bad)}
+.controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);margin:0 0 12px}
+.field{min-width:0}
+.field label{display:block;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field select,.field input{width:100%;padding:7px 9px;border:1px solid #cfdae3;border-radius:7px;background:#fff;color:var(--ink);font:inherit;font-size:13px;line-height:1.5}
+.field select:focus,.field input:focus,.btn:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,134,193,.16)}
+.btn{width:100%;padding:8px 12px;border:1px solid #c9d8e3;border-radius:7px;background:var(--brand);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+.btn:hover{background:#23688f}
+.btn:disabled{background:#c3ced7;border-color:#c3ced7;cursor:not-allowed}
+.statusline{font-size:12px;color:var(--muted);margin:0 0 12px;min-height:18px;word-break:break-word}
+.statusline.error{color:var(--bad)}
+.statusline .mono{font-family:var(--mono);font-size:11.5px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.runs{display:flex;flex-direction:column;gap:12px}
+.run{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.run-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#f8fbfd;border-bottom:1px solid var(--line-soft)}
+.run-head .left{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.run-id{font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--brand);word-break:break-all}
+.run-head time{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.chip{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:#1b5a80;font-size:11px;line-height:1.7;white-space:nowrap}
+.chip.gray{background:#eef2f5;color:var(--ink-soft)}
+.chip.green{background:var(--ok-soft);color:var(--ok)}
+.chip.red{background:var(--bad-soft);color:var(--bad)}
+.timeline{list-style:none;margin:0;padding:6px 14px 10px 32px;position:relative}
+.timeline:before{content:"";position:absolute;left:20px;top:12px;bottom:14px;width:2px;background:#e4edf3}
+.ev{position:relative;padding:11px 0 3px 8px}
+.ev:before{content:"";position:absolute;left:-16px;top:17px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+.ev.ev-plan:before{border-color:var(--plan)}
+.ev.ev-run:before{border-color:var(--brand-2)}
+.ev.ev-research:before{border-color:var(--research)}
+.ev-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px}
+.badge{display:inline-block;padding:1px 8px;border-radius:5px;font-size:11px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.badge.ev-plan{background:var(--plan-soft);color:var(--plan)}
+.badge.ev-run{background:var(--ok-soft);color:var(--ok)}
+.badge.ev-research{background:var(--research-soft);color:var(--research)}
+.badge.ev-other{background:#eef2f5;color:var(--ink-soft)}
+.status{display:inline-block;padding:1px 8px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap}
+.status.ok{background:var(--ok-soft);color:var(--ok)}
+.status.bad{background:var(--bad-soft);color:var(--bad)}
+.status.planned{background:var(--plan-soft);color:var(--plan)}
+.status.other{background:#eef2f5;color:var(--ink-soft)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:11.5px}
+.dur{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);white-space:nowrap}
+.summary{margin-top:4px;font-size:12.5px;color:var(--ink-soft);word-break:break-word}
+.err{margin-top:4px;font-size:12.5px;color:var(--bad);word-break:break-word}
+.meta{margin-top:5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.meta .lbl{font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
+.raw{margin-top:6px}
+.raw summary{cursor:pointer;font-size:11.5px;color:var(--accent);user-select:none}
+.raw summary:hover{text-decoration:underline}
+.raw pre{margin:6px 0 0;padding:10px 12px;background:#f7fafc;border:1px solid var(--line-soft);border-radius:8px;font-family:var(--mono);font-size:11.5px;line-height:1.55;color:#395064;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto}
+.empty{background:var(--card);border:1px dashed #cfdae3;border-radius:var(--radius);padding:28px 18px;text-align:center;color:var(--ink-soft);font-size:13.5px}
+.empty .sub{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.empty.bad{border-color:#efc4c4;color:var(--bad)}
+footer.page-foot{text-align:center;color:var(--muted);font-size:11.5px;padding:8px 0 0}
+noscript .note{background:var(--warn-soft);border-left:3px solid #f9a825;color:var(--warn);padding:9px 13px;border-radius:0 8px 8px 0;font-size:12.5px;margin:0 0 14px}
+@media (max-width:980px){
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:580px){
+  .hero{padding:22px 0}
+  .hero-inner{padding:0 12px}
+  .hero h1{font-size:22px}
+  main{padding:16px 12px 36px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .timeline{padding-left:26px}
+  .timeline:before{left:14px}
+  .ev:before{left:-16px}
+}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+
+<header class="hero">
+  <div class="hero-inner">
+    <h1 data-i18n="Agent Trace|智能体轨迹">Agent Trace</h1>
+    <p class="sub" data-i18n="Every planning call, tool run and research step of the Plant Virus DB agent is written to an append-only JSONL audit log. This page renders that log newest-first, grouped into runs, so a result can be traced back to the plan, tool, timing and prompt hash that produced it.|植物病毒数据库智能体的每一次规划、工具运行与研究步骤都会写入只追加的 JSONL 审计日志。本页按运行分组、从新到旧呈现该日志，使每个结果都能追溯到对应的规划、工具、耗时与提示词哈希。">Every planning call, tool run and research step of the Plant Virus DB agent is written to an append-only JSONL audit log. This page renders that log newest-first, grouped into runs, so a result can be traced back to the plan, tool, timing and prompt hash that produced it.</p>
+    <p class="paths">GET /api/agent/log?limit=N &nbsp;·&nbsp; ai_log.jsonl</p>
+  </div>
+</header>
+
+<main>
+  <noscript>
+    <div class="note" data-i18n="This page loads the audit log with JavaScript. The raw endpoint is /api/agent/log?limit=50.|本页使用 JavaScript 加载审计日志；原始接口为 /api/agent/log?limit=50。">This page loads the audit log with JavaScript. The raw endpoint is /api/agent/log?limit=50.</div>
+  </noscript>
+
+  <div class="redaction">
+    <b data-i18n="Redacted by design.|按设计脱敏。">Redacted by design.</b>
+    <span data-i18n="This view is redacted: FASTA, sequences, page text, and secrets are never written to ai_log.jsonl.|本视图已脱敏：FASTA、序列、页面正文与密钥从不写入 ai_log.jsonl。">This view is redacted: FASTA, sequences, page text, and secrets are never written to ai_log.jsonl.</span>
+  </div>
+
+  <section class="cards" aria-label="Summary">
+    <div class="card"><div class="k" data-i18n="Runs|运行数">Runs</div><div class="v" id="sum-runs">—</div></div>
+    <div class="card"><div class="k" data-i18n="OK entries|成功条目">OK entries</div><div class="v" id="sum-ok">—</div></div>
+    <div class="card"><div class="k" data-i18n="Errors|错误条目">Errors</div><div class="v" id="sum-errors">—</div></div>
+    <div class="card"><div class="k" data-i18n="p50 duration|p50 耗时">p50 duration</div><div class="v sm" id="sum-p50">—</div></div>
+    <div class="card"><div class="k" data-i18n="p95 duration|p95 耗时">p95 duration</div><div class="v sm" id="sum-p95">—</div></div>
+    <div class="card"><div class="k" data-i18n="Last updated|最近更新">Last updated</div><div class="v sm" id="sum-updated">—</div></div>
+  </section>
+
+  <div class="controls" role="search" aria-label="Filter the audit log">
+    <div class="field">
+      <label for="f-event" data-i18n="Event|事件">Event</label>
+      <select id="f-event">
+        <option value="all" data-i18n="All events|全部事件">All events</option>
+        <option value="plan" data-i18n="plan|规划">plan</option>
+        <option value="run" data-i18n="run|运行">run</option>
+        <option value="research_step" data-i18n="research_step|研究步骤">research_step</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-status" data-i18n="Status|状态">Status</label>
+      <select id="f-status">
+        <option value="all" data-i18n="All statuses|全部状态">All statuses</option>
+        <option value="ok" data-i18n="ok|成功">ok</option>
+        <option value="error" data-i18n="error|错误">error</option>
+        <option value="rejected" data-i18n="rejected|拒绝">rejected</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-task" data-i18n="Task type|任务类型">Task type</label>
+      <select id="f-task"><option value="all" data-i18n="All task types|全部任务类型">All task types</option></select>
+    </div>
+    <div class="field">
+      <label for="f-q" data-i18n="Search|搜索">Search</label>
+      <input type="search" id="f-q" autocomplete="off" spellcheck="false" placeholder="summary, tool, id…" data-i18n-ph="summary, tool, id…|摘要、工具、ID…">
+    </div>
+    <div class="field">
+      <label for="f-limit" data-i18n="Entries to load|加载条数">Entries to load</label>
+      <select id="f-limit">
+        <option value="50">50</option>
+        <option value="100">100</option>
+        <option value="200" selected>200</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="btn-refresh" class="sr-only" data-i18n="Refresh|刷新">Refresh</label>
+      <button type="button" class="btn" id="btn-refresh" data-i18n="Refresh|刷新">Refresh</button>
+    </div>
+  </div>
+
+  <p class="statusline" id="statusline" role="status" aria-live="polite"></p>
+
+  <h2 class="sr-only" data-i18n="Runs|运行记录">Runs</h2>
+  <div class="runs" id="runs"></div>
+
+  <footer class="page-foot" data-i18n="Diagnostic page — not part of the public catalogue and excluded from search engines.|诊断页面：不属于公开目录，已被搜索引擎排除。">Diagnostic page — not part of the public catalogue and excluded from search engines.</footer>
+</main>
+
+<script src="/agent-log/agent-log.js"></script>
+</body>
+</html>

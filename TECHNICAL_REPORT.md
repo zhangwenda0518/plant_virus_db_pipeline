@@ -40,12 +40,12 @@
 
 | 指标 | 数值 |
 |:-----|:----:|
-| 参考基因组 (非冗余) | 9,022 |
-| 病毒物种 | 5,147 |
-| 病毒-媒介-宿主三元组 | 1,375 |
+| 参考基因组 (非冗余) | 8,787 |
+| 病毒物种 | 5,232 |
+| 病毒-媒介-宿主三元组 | 2,092 |
 | PCR/qPCR 引物对 | 83,830（去重后，RECOMMENDED 66,891） |
 | 精选文献 | 6,525（master 全库 33,325） |
-| 论文全文 (RAG) | 193,000+ |
+| RAG 知识库向量 | 193,277（向量数，非论文全文数）|
 | miRNA | 83,166 |
 | NLR 免疫受体 | 415 |
 
@@ -94,10 +94,10 @@
 
 | 键 | 文件 | 内容 |
 |:---|:-----|:-----|
-| `cluster_fasta` | Plant_Virus_Ref.fasta | 最终聚类参考序列 (9,022 条) |
+| `cluster_fasta` | Plant_Virus_Ref.fasta | 最终聚类参考序列 (当前 8,787 条，见 DATA_VERSION) |
 | `cluster_info` | Plant_Virus_Ref.Info.tsv | 聚类参考元数据 |
-| `full_tsv` | Plant_Virus_Full.Info.tsv | 全量元数据 (~199K 条) |
-| `full_fasta` | Plant_Virus_Full.fasta | 全量序列 (~199K, 377MB) |
+| `full_tsv` | Plant_Virus_Full.Info.tsv | 全量元数据 (当前 213,112 条) |
+| `full_fasta` | Plant_Virus_Full.fasta | 全量序列 (当前 213,112 条) |
 | `complete_fasta` | Plant_Virus.complete_ref.fasta | 完整参考序列 |
 | `complete_info` | Plant_Virus.complete_ref_info.tsv | 完整参考元数据 |
 | `gene_cov` | virus_genes_cov.tsv | 基因覆盖度表 |
@@ -207,12 +207,12 @@ Nginx 主配置文件，定义 13 条 location 规则，将不同路由反向代
 
 ### 3.4 run_all.sh
 
-总入口脚本 (29,417 行)，自动执行 A→G 全部阶段，含错误处理、日志记录和断点续传。
+总入口脚本 (755 行)，自动执行 A→G 全部阶段，含错误处理、日志记录和断点续传。
 
 ### 3.5 注意事项
 
 1. **运行顺序**: 必须按 A→B→C→D→E→F→G 顺序执行，后一阶段依赖前一阶段输出
-2. **数据量**: 全量运行时处理 ~199K 条序列 (377MB FASTA)，建议至少 32GB 内存
+2. **数据量**: 全量运行时处理 213K 条序列，建议至少 32GB 内存
 3. **NCBI API 限速**: D 阶段需要大量 NCBI e-utilities 请求，需配置 API key (每秒 10 次无 key 时 3 次)
 4. **VClust**: G2 聚类阈值 98% 序列一致性，可调整参数
 5. **断点续传**: run_all.sh 支持从失败步骤恢复
@@ -223,11 +223,11 @@ Nginx 主配置文件，定义 13 条 location 规则，将不同路由反向代
 
 ### 4.1 概述
 
-将 Module 1 产出的非冗余参考序列一次性构建为 17 种下游分类/比对工具的本地数据库。
+将 Module 1 产出的非冗余参考序列一次性构建为 18 种下游分类/比对工具的本地数据库。
 
 ### 4.2 核心脚本
 
-**build_virus_db.py** (40,464 行): 统一的 CLI 工具，模块化架构。
+**build_virus_db.py** (824 行): 统一的 CLI 工具，模块化架构。
 
 ### 4.3 构建流程
 
@@ -241,7 +241,7 @@ Nginx 主配置文件，定义 13 条 location 规则，将不同路由反向代
     └── 5. 报告生成 → 统计耗时/磁盘/成功状态
 ```
 
-### 4.4 支持的 17 种数据库
+### 4.4 支持的 18 种数据库
 
 | 类别 | 工具 | 类型 | 耗时 | 磁盘 |
 |:-----|:-----|:-----|:----:|:----:|
@@ -296,7 +296,7 @@ python build_virus_db.py \
 
 ### 5.2 核心文件
 
-- **app.py** (110,106 行): 主应用代码，包含所有回调函数和布局
+- **app.py** (3,932 行): 主应用代码，包含所有回调函数和布局
 - **app_server.py** (114,889 行): 生产环境服务器版本
 - **deploy.sh** (4,560 行): 部署脚本
 
@@ -326,7 +326,7 @@ python build_virus_db.py \
 
 ### 5.5 使用注意
 
-1. **数据量**: 加载 199K 条记录的 TSV，预计算 stats JSON 缓存
+1. **数据量**: 加载 213K 条记录的 TSV，预计算 stats JSON 缓存
 2. **Dash 特性**: WebSocket 长连接，Nginx 需配置 proxy_buffering off
 3. **内存**: 约需 2GB 加载全量数据到 pandas DataFrame
 
@@ -611,7 +611,7 @@ AI 驱动的植物病毒学知识库问答系统。基于 193,000+ 论文全文 
 
 - 1,803 个病毒条目有媒介-宿主关系
 - 1,654 条 WUR 病毒传播记录
-- 1,375 对病毒-媒介-宿主三元组
+- 2,092 对病毒-媒介-宿主三元组
 
 ### 10.4 Web UI 三大标签
 
@@ -686,7 +686,7 @@ Metabuli 宏基因组分类器 Web 界面，支持 contig 上传/粘贴，返回
 
 ### 12.1 概述
 
-植物病毒病害症状照片图库，整合 EPPO、DPV、书籍、文献 PDF、Open-i 五来源共 2,975 张照片。在线地址: `/photos/`
+植物病毒病害症状照片图库，整合 EPPO、DPV、书籍、文献 PDF、Open-i 五来源共 3,183 条图库记录。在线地址: `/photos/`
 
 ### 12.2 目录结构
 
@@ -782,16 +782,14 @@ Metabuli 宏基因组分类器 Web 界面，支持 contig 上传/粘贴，返回
 └── scripts/deploy/        # 部署脚本
 ```
 
-### 14.3 预测方法
+### 14.3 预测方法（2026-10-03 修订口径）
 
-三算法共识:
-1. **miRanda**: 基于序列互补 + 自由能的 miRNA 靶标预测
-2. **psRNATarget**: 植物 sRNA 靶标分析专用工具
-3. **RNAhybrid**: RNA-RNA 杂交预测
+全部预测由单一自研引擎产生：Smith-Waterman 式 DP 比对（scripts/alignment.py，consensus_detail 记为 custom SW-DP）+ 本地启发式复核层（local heuristic recheck / local MFE heuristic）。不调用 miRanda / psRNATarget / RNAhybrid / RNA22 / TAPIR / psRobot；miranda_*/psrna_*/rnahybrid_* 为历史字段名（引擎评分档位），非三个独立工具。
+
 
 ### 14.4 数据规模
 
-- 11,006 条预计算预测（799 植物物种 × 40 病毒科；自研 SW 引擎 + 启发式复核，非外部三工具）
+- 14,314 条核心高置信预测（全量 218,466；391 植物物种 × 44 病毒科；自研 SW 引擎 + 启发式复核，非外部三工具；2026-11-17 方向修复后重跑）
 - 三算法取交集作为高置信度预测
 
 ---
@@ -840,7 +838,7 @@ docs/
 
 ### 16.3 参考数据库交互
 
-- 双模式切换: Full DB (199K) ↔ Ref DB (8.5K)
+- 双模式切换: Full DB (213K) ↔ Ref DB (8.8K)
 - Chart.js 图表: 序列类型/长度/宿主/病毒科/年份/基因组属性
 - 内嵌 AI 助手 (DeepSeek API)
 

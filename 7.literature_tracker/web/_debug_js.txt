@@ -1,0 +1,371 @@
+
+// ── State ──
+let papers=[], stats={}, cat='', page=1, PAGE=25;
+let searchResults=[], searchSummary='';
+
+// ── Init ──
+(async function(){
+  try{
+    let sr=await fetch('data/stats.json');stats=await sr.json();
+    document.getElementById('mTotal').textContent=stats.total?.toLocaleString()||'0';
+    document.getElementById('mAI').textContent=stats.ai_summarized?.toLocaleString()||'0';
+    document.getElementById('mCats').textContent=stats.by_category?Object.keys(stats.by_category).length:'-';
+    document.getElementById('mUpdate').textContent=(stats.last_updated||'').substring(0,10);
+    let yr=await fetch('data/index.json');let yi=await yr.json();
+    document.getElementById('mYear').textContent=yi.length?yi[0].year+'-'+yi[yi.length-1].year:'-';
+    let sf=document.getElementById('sYear');
+    yi.forEach(y=>{let o=document.createElement('option');o.value=y.year;o.textContent=y.year+' ('+y.count+')';sf.appendChild(o)});
+    for(let y of yi.slice(0,3)){
+      try{let r=await fetch('data/'+y.year+'.json');papers=papers.concat(await r.json())}
+      catch(e){console.warn('Year',y.year,'not available')}
+    }
+    let seen=new Set();papers=papers.filter(p=>{let k=p.pmid||p.doi||(p.title||'').substring(0,80);if(seen.has(k))return false;seen.add(k);return true});
+    renderChips();renderTrack();renderCharts();
+  }catch(e){document.getElementById('paperList').innerHTML='<div class=empty>No data. Run <code>python pipeline.py auto --days 7</code> first.</div>'}
+})();
+
+function renderChips(){
+  let cc={};papers.forEach(p=>{(p.categories||[]).forEach(c=>cc[c]=(cc[c]||0)+1)});
+  let h='<span class="chip on" onclick="cat=\'\';renderTrack()">All ('+papers.length+')</span>';
+  for(let c of Object.keys(cc).sort())h+='<span class="chip'+(cat===c?' on':'')+'" onclick="cat=cat===c?\'\':c;renderTrack()">'+c+' ('+cc[c]+')</span>';
+  document.getElementById('catChips').innerHTML=h;
+}
+
+function renderTrack(){
+  let f=[...papers];
+  if(cat)f=f.filter(p=>(p.categories||[]).includes(cat));
+  let s=document.getElementById('sSearch').value.toLowerCase();
+  if(s)f=f.filter(p=>(p.title+' '+p.authors+' '+p.journal+' '+(p.keyword_hits||[]).join(' ')).toLowerCase().includes(s));
+  let y=document.getElementById('sYear').value;if(y)f=f.filter(p=>String(p.year)===y);
+  let src=document.getElementById('sSrc').value;if(src)f=f.filter(p=>p.source===src);
+  document.getElementById('resultCount').textContent=f.length+' papers';
+  document.getElementById('catChips').querySelectorAll('.chip').forEach(el=>{
+    let c=el.textContent.split(' (')[0];el.classList.toggle('on',cat===c||(!cat&&c==='All'));
+  });
+  if(!f.length){document.getElementById('paperList').innerHTML='<div class=empty>No papers match.</div>';document.getElementById('pagination').innerHTML='';return}
+  let tp=Math.ceil(f.length/PAGE),st=(page-1)*PAGE,pg=f.slice(st,st+PAGE);
+  let pgH='';for(let i=1;i<=Math.min(tp,10);i++)pgH+='<button class="'+(i===page?'on':'')+'" onclick="page='+i+';renderTrack();window.scrollTo(0,300)">'+i+'</button>';
+  document.getElementById('pagination').innerHTML=pgH;
+  let h='';
+  pg.forEach(p=>{
+    let cats=(p.categories||[]).slice(0,3).map(c=>'<span style="display:inline-block;padding:1px 6px;border-radius:10px;font-size:9px;background:var(--blue4);color:var(--blue2);margin:2px">'+c+'</span>').join(' ');
+    let jq=p.journal_quality||'lo',jb=jq==='high'?'jb-hi':jq==='medium'?'jb-md':'jb-lo';
+    let aid='abs_'+p.pmid;
+    h+='<tr><td style="width:80px"><span class="journal-badge '+jb+'">'+(p.journal||'?').substring(0,25)+'</span><br><span style="font-size:10px;color:var(--ink3)">'+p.year+'</span></td>';
+    h+='<td><a class="paper-title" href="https://pubmed.ncbi.nlm.nih.gov/'+(p.pmid||'')+'" target="_blank">'+esc(p.title||'')+'</a><br><span style="font-size:10px;color:var(--ink3)">'+esc((p.first_author||'')+' '+(p.authors||'').substring(0,60))+'</span><br>'+cats;
+    if(p.ai_done&&p.summary_zh&&p.summary_zh!=='未提及')h+='<div class="ai-card"><div class="ai-row"><span class="ai-label">Summary</span><span>'+esc(p.summary_zh)+'</span></div>'+(p.innovation&&p.innovation!=='未提及'?'<div class="ai-row"><span class="ai-label">Innovation</span><span>'+esc(p.innovation)+'</span></div>':'')+(p.disease&&p.disease!=='未提及'?'<div class="ai-row"><span class="ai-label">Disease</span><span>'+esc(p.disease)+'</span></div>':'')+'</div>';
+    if(p.abstract)h+='<div class="abs-pv" id="'+aid+'">'+esc(p.abstract)+'</div><span class="abs-tg" onclick="toggleAbs(\''+aid+'\')">Show abstract</span>';
+    h+='</td></tr>';
+  });
+  document.getElementById('paperList').innerHTML='<table><thead><tr><th>Journal / Year</th><th>Title &amp; Info</th></tr></thead><tbody>'+h+'</tbody></table>';
+}
+
+
+function toggleAbs(id){let el=document.getElementById(id);if(!el)return;el.classList.toggle('open');let tg=el.nextElementSibling;if(tg)tg.textContent=el.classList.contains('open')?'Hide abstract':'Show abstract'}
+
+function renderCharts(){
+  if(!stats.by_year)return;
+  let ys=Object.keys(stats.by_year).sort();
+  new Chart(document.getElementById('chartYear'),{type:'bar',data:{labels:ys,datasets:[{label:'Papers',data:ys.map(y=>stats.by_year[y]),backgroundColor:getComputedStyle(document.body).getPropertyValue('--blue2').trim(),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},maxTicksLimit:15}}}}});
+  let ce=Object.entries(stats.by_category||{}).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  let cls=['#1a3a5c','#2f6848','#a07828','#2a5485','#6b4c8c','#c44e52','#5c8a4c','#8c5c22','#2f6848','#1a3a5c','#a07828','#2a5485'];
+  new Chart(document.getElementById('chartCat'),{type:'bar',data:{labels:ce.map(e=>e[0]),datasets:[{label:'Papers',data:ce.map(e=>e[1]),backgroundColor:ce.map((_,i)=>cls[i%cls.length]),borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}}}}}});
+}
+
+// ── Manual Search ──
+function updateSourceChips(){}
+function updateAIModels(){
+  let p=document.getElementById('aiProvider').value, m=document.getElementById('aiModel');
+  let models={deepseek:['deepseek-chat','deepseek-reasoner'],openai:['gpt-4o-mini','gpt-4o','gpt-4-turbo'],zhipu:['glm-4-flash','glm-4'],qwen:['qwen-turbo','qwen-max']};
+  m.innerHTML=models[p].map(v=>'<option>'+v+'</option>').join('');
+}
+function copyPlantVirusQuery(){
+  document.getElementById('mq').value='("plant virus"[Title/Abstract] OR "phytovirus"[Title/Abstract] OR "Geminiviridae"[Title/Abstract] OR "Potyviridae"[Title/Abstract] OR "tospovirus"[Title/Abstract])';
+}
+async function testAI(){
+  let key=document.getElementById('aiKey').value.trim();
+  if(!key){document.getElementById('aiStatus').textContent='Enter API key';return}
+  document.getElementById('aiStatus').innerHTML='<span class=spinner></span>Testing...';
+  try{
+    let r=await fetch('https://api.deepseek.com/v1/models',{headers:{'Authorization':'Bearer '+key}});
+    document.getElementById('aiStatus').innerHTML='<span style=color:var(--good)>OK ('+(r.ok?'connected':'error '+r.status)+')</span>';
+  }catch(e){document.getElementById('aiStatus').innerHTML='<span style=color:#8c3030>Error: '+e.message+'</span>'}
+}
+async function doSearch(){
+  let q=document.getElementById('mq').value.trim(),df=document.getElementById('mdFrom').value,dt=document.getElementById('mdTo').value,mx=parseInt(document.getElementById('mMax').value);
+  let src=[];document.getElementById('mSources').querySelectorAll('input:checked').forEach(c=>src.push(c.value));
+  if(!q){alert('Enter keywords');return}
+  let log=document.getElementById('log');log.innerHTML='<span class=log-info>Searching: '+q+'</span>\n<span class=log-info>Sources: '+src.join(', ')+'</span>\n';
+  searchResults=[];
+  for(let s of src){
+    log.innerHTML+='\n<span class=log-info>  Querying '+s+'...</span>';
+    try{
+      let papers=[];
+      if(s==='pubmed')papers=await searchPubMed(q,df,dt,mx);
+      else if(s==='biorxiv')papers=await searchBioRxiv(q,df,dt,mx);
+      else if(s==='crossref')papers=await searchCrossref(q,df,dt,mx);
+      else if(s==='openalex')papers=await searchOpenAlex(q,df,dt,mx);
+      searchResults=searchResults.concat(papers);
+      log.innerHTML+='<span class=log-ok>  '+s+': '+papers.length+' found</span>\n';
+    }catch(e){log.innerHTML+='<span class=log-err>  '+s+': '+e.message+'</span>\n'}
+  }
+  // Dedup across sources: DOI > PMID > normalized title
+  let seen={},merged=[];
+  for(let p of searchResults){
+    let k=(p.doi?'doi:'+p.doi.toLowerCase():p.pmid?'pmid:'+p.pmid:'title:'+(p.title||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80));
+    if(seen[k]){if((p.abstract||'').length>(seen[k].abstract||'').length)seen[k].abstract=p.abstract}
+    else{seen[k]=p;merged.push(p)}
+  }
+  // Relevance scoring by keyword hits
+  let qterms=q.toLowerCase().replace(/\[[^\]]*\]/g,' ').replace(/\b(and|or|not)\b/g,' ').split(/\s+/).filter(w=>w.length>3);
+  merged.forEach(p=>{let txt=(p.title+' '+(p.abstract||'')).toLowerCase();p._score=qterms.filter(t=>txt.includes(t)).length});
+  merged.sort((a,b)=>b._score-a._score);
+  searchResults=merged;
+  log.innerHTML+='\n<span class=log-info>Total: '+searchResults.length+' unique papers after dedup</span>\n';
+  if(searchResults.length){
+    document.getElementById('searchResults').style.display='block';
+    document.getElementById('searchStats').innerHTML='<span style="font-family:var(--mono);font-size:14px;color:var(--blue)">'+searchResults.length+' unique papers</span> <button class="btn sm gold" onclick="downloadSearchJSON()" style="margin-left:12px">Download JSON (for pipeline)</button> <button class="btn sm outline" onclick="exportSearchExcel()">Export XLSX</button>';
+    renderSearchTable(searchResults.slice(0,100));
+  }
+}
+async function searchPubMed(q,df,dt,mx){
+  let base='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/',papers=[];
+  let searchUrl=base+'esearch.fcgi?db=pubmed&term='+encodeURIComponent(q)+'&retmax='+mx+'&retmode=json&sort=date';
+  if(df)searchUrl+='&mindate='+df.replace(/-/g,'/');if(dt)searchUrl+='&maxdate='+dt.replace(/-/g,'/');
+  let sr=await fetch(searchUrl);let sd=await sr.json();
+  let ids=sd.esearchresult.idlist||[];if(!ids.length)return[];
+  let fr=await fetch(base+'efetch.fcgi?db=pubmed&id='+ids.join(',')+'&retmode=xml&rettype=abstract');
+  let xml=await fr.text();let parser=new DOMParser();let doc=parser.parseFromString(xml,'text/xml');
+  doc.querySelectorAll('PubmedArticle').forEach(a=>{
+    papers.push({pmid:a.querySelector('PMID')?.textContent||'',title:a.querySelector('ArticleTitle')?.textContent||'',abstract:a.querySelector('AbstractText')?.textContent||'',journal:a.querySelector('Journal>Title')?.textContent||'',year:a.querySelector('PubDate>Year')?.textContent||'',first_author:a.querySelector('Author>LastName')?.textContent||'',source:'pubmed'});
+  });
+  return papers;
+}
+async function searchBioRxiv(q,df,dt,mx){
+  let r=await fetch('https://api.biorxiv.org/details/biorxiv/'+(df||'2020-01-01')+'/'+(dt||new Date().toISOString().slice(0,10))+'/0');
+  let d=await r.json(),papers=[],text=q.toLowerCase().replace(/\band\b/g,' ').split(/\s+/).filter(w=>w.length>2);
+  (d.collection||[]).slice(0,mx).forEach(i=>{
+    let txt=(i.title+' '+i.abstract).toLowerCase();
+    if(text.some(w=>txt.includes(w)))papers.push({biorxiv_doi:i.doi,doi:i.doi,title:i.title,abstract:i.abstract,journal:'bioRxiv preprint',year:i.date?.substring(0,4),source:'biorxiv'});
+  });
+  return papers;
+}
+async function searchCrossref(q,df,dt,mx){
+  let url='https://api.crossref.org/works?query='+encodeURIComponent(q)+'&rows='+mx+'&filter=type:journal-article';
+  if(df)url+='&filter=from-pub-date:'+df;if(dt)url+='&filter=until-pub-date:'+dt;
+  let r=await fetch(url);let d=await r.json();
+  return (d.message?.items||[]).map(i=>({doi:i.DOI,title:(i.title||[])[0]||'',abstract:i.abstract||'',journal:(i['container-title']||[])[0]||'',year:i['published-print']?.['date-parts']?.[0]?.[0]||'',source:'crossref'}));
+}
+async function searchOpenAlex(q,df,dt,mx){
+  let url='https://api.openalex.org/works?search='+encodeURIComponent(q)+'&per-page='+Math.min(mx,50);
+  let flt=[];if(df)flt.push('from_publication_date:'+df);if(dt)flt.push('to_publication_date:'+dt);
+  if(flt.length)url+='&filter='+flt.join(',');
+  let r=await fetch(url);let d=await r.json();
+  return (d.results||[]).map(i=>{
+    // Reconstruct abstract from inverted index
+    let abs='';if(i.abstract_inverted_index){let words=[];for(let w in i.abstract_inverted_index)i.abstract_inverted_index[w].forEach(pos=>words[pos]=w);abs=words.join(' ')}
+    return{doi:(i.doi||'').replace('https://doi.org/',''),title:i.title||i.display_name||'',abstract:abs,journal:i.host_venue?.display_name||i.primary_location?.source?.display_name||'',year:i.publication_year||'',source:'openalex'};
+  });
+}
+function downloadSearchJSON(){
+  // Shape as daily-file array for pipeline ingestion
+  let today=new Date().toISOString().slice(0,10);
+  let arr=searchResults.map(p=>({pmid:p.pmid||'',doi:p.doi||'',title:p.title||'',abstract:p.abstract||'',journal:p.journal||'',year:parseInt(p.year)||0,pub_date:(p.year?p.year+'-01-01':''),first_author:p.first_author||'',authors:p.authors||'',source:p.source||'manual',source_strategy:'manual_search',categories:['General'],added_date:today,ai_done:false}));
+  let blob=new Blob([JSON.stringify(arr,null,2)],{type:'application/json'});
+  let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='manual_search_'+today+'.json';a.click();
+}
+function exportSearchExcel(){
+  let data=searchResults.map(p=>({DOI:p.doi||'',PMID:p.pmid||'',Title:p.title||'',Journal:p.journal||'',Year:p.year||'',Source:p.source||'',Score:p._score||0,Abstract:(p.abstract||'').substring(0,300)}));
+  let wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(data);XLSX.utils.book_append_sheet(wb,ws,'Search');XLSX.writeFile(wb,'manual_search.xlsx');
+}
+function renderSearchTable(results){
+  let h='<table><thead><tr><th>Title</th><th>Source</th><th>Year</th><th>Rel</th><th>Journal</th></tr></thead><tbody>';
+  results.forEach(p=>{
+    let sc=p._score||0,scb=sc>=3?'jb-hi':sc>=1?'jb-md':'jb-lo';
+    h+='<tr><td><a class="paper-title" href="'+(p.doi?'https://doi.org/'+p.doi:'https://pubmed.ncbi.nlm.nih.gov/'+p.pmid)+'" target="_blank">'+esc(p.title||'').substring(0,120)+'</a></td><td><span style="font-size:10px;font-family:var(--mono);color:var(--blue2)">'+p.source+'</span></td><td>'+p.year+'</td><td><span class="journal-badge '+scb+'">'+sc+'</span></td><td><span style="font-size:10px;color:var(--ink3)">'+(p.journal||'').substring(0,40)+'</span></td></tr>';
+  });
+  h+='</tbody></table>';document.getElementById('searchTable').innerHTML=h;
+}
+
+// ── Export ──
+function exportExcel(){
+  let data=papers.map(p=>({PMID:p.pmid||'',DOI:p.doi||'',Title:p.title||'',Journal:p.journal||'',Year:p.year||'',Authors:(p.authors||'').substring(0,100),Categories:(p.categories||[]).join('; '),Summary:p.summary_zh||'',Innovation:p.innovation||'',Disease:p.disease||'',Abstract:(p.abstract||'').substring(0,300)}));
+  let wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(data);
+  XLSX.utils.book_append_sheet(wb,ws,'Papers');XLSX.writeFile(wb,'plant_virus_papers.xlsx');
+}
+
+// ── Tabs ──
+let _loaded={weekly:false,monthly:false,historical:false};
+let _loaded={weekly:false,monthly:false,historical:false,weekly_track:false,analysis:false};
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(el=>{el.classList.toggle('active',el.textContent.trim().toLowerCase().includes(t.replace('_',' ')))});
+  ['track','weekly_track','search','analysis','weekly','monthly','historical'].forEach(n=>{let el=document.getElementById('tab-'+n);if(el)el.style.display=n===t?'block':'none'});
+  if(t==='weekly_track'&&!_loaded.weekly_track){_loaded.weekly_track=true;renderChipsWT();renderTrackWT();}
+  if(t==='weekly'&&!_loaded.weekly){_loaded.weekly=true;loadWeekly()}
+  if(t==='monthly'&&!_loaded.monthly){_loaded.monthly=true;loadMonthly()}
+  if(t==='historical'&&!_loaded.historical){_loaded.historical=true;loadHistorical()}
+  if(t==='analysis'&&!_loaded.analysis){_loaded.analysis=true;renderCharts();loadTrendAnalysis()}
+}
+
+let _wtCat='',_wtPage=1;
+function renderChipsWT(){
+  let cc={};papers.forEach(p=>{(p.categories||[]).forEach(c=>cc[c]=(cc[c]||0)+1)});
+  let h='<span class="chip on" onclick="_wtCat=\'\';renderTrackWT()">All ('+papers.length+')</span>';
+  for(let c of Object.keys(cc).sort((a,b)=>cc[b]-cc[a]))h+='<span class="chip" onclick="_wtCat=_wtCat===c?\'\':c;renderTrackWT()">'+c+' ('+cc[c]+')</span>';
+  document.getElementById('catChipsWT').innerHTML=h;
+  let years={};papers.forEach(p=>{let y=p.year;if(y)years[y]=(years[y]||0)+1});
+  document.getElementById('sYearWT').innerHTML='<option value="">All</option>'+Object.keys(years).sort().reverse().map(y=>'<option value="'+y+'">'+y+' ('+years[y]+')</option>').join('');
+}
+function renderTrackWT(){
+  let f=[...papers].filter(p=>p.title&&p.title.trim());
+  var at=document.getElementById('allTime');
+  if(!at||!at.checked){f=f.filter(p=>p.pub_date>='2026-06-01'||(p.year&&p.year>=2026))}
+  if(_wtCat)f=f.filter(p=>(p.categories||[]).includes(_wtCat));
+  let s=document.getElementById('sSearchWT').value.toLowerCase();
+  if(s)f=f.filter(p=>(p.title+' '+p.authors+' '+p.journal+' '+(p.keyword_hits||[]).join(' ')).toLowerCase().includes(s));
+  let y=document.getElementById('sYearWT').value;if(y)f=f.filter(p=>String(p.year)===y);
+  document.getElementById('resultCountWT').textContent=f.length+' papers';
+  document.querySelectorAll('#catChipsWT .chip').forEach(el=>{let c=el.textContent.split(' (')[0];el.classList.toggle('on',_wtCat===c||(!_wtCat&&c==='All'))});
+  if(!f.length){document.getElementById('paperListWT').innerHTML='<div class=empty>No papers.</div>';document.getElementById('paginationWT').innerHTML='';return}
+  let tp=Math.ceil(f.length/PAGE),st=(_wtPage-1)*PAGE,pg=f.slice(st,st+PAGE);
+  let pgH='';for(let i=1;i<=Math.min(tp,10);i++)pgH+='<button class="'+(i===_wtPage?'on':'')+'" onclick="_wtPage='+i+';renderTrackWT();window.scrollTo(0,300)">'+i+'</button>';
+  document.getElementById('paginationWT').innerHTML=pgH;
+  let h='<table><thead><tr><th style=width:70px>Journal/Year</th><th>Title & AI Extraction</th></tr></thead><tbody>';
+  pg.forEach(p=>{
+    let cats=(p.categories||[]).slice(0,3).map(c=>'<span style=\"display:inline-block;padding:1px 6px;border-radius:10px;font-size:9px;background:var(--blue4);color:var(--blue2);margin:2px\">'+c+'</span>').join(' ');
+    let jq=p.journal_quality||'lo',jb=jq=='high'?'jb-hi':jq=='medium'?'jb-md':'jb-lo';
+    let aid='wtabs_'+p.pmid;
+    h+='<tr><td><span class=\"journal-badge '+jb+'\">'+(p.journal||'?').substring(0,22)+'</span><br><span style=\"font-size:10px;color:var(--ink3)\">'+p.year+'</span></td>';
+    h+='<td><a class=\"paper-title\" href=\"https://pubmed.ncbi.nlm.nih.gov/'+(p.pmid||'')+'\" target=\"_blank\">'+esc(p.title||'')+'</a><br><span style=\"font-size:10px;color:var(--ink3)\">'+esc((p.first_author||'')+' '+(p.authors||'').substring(0,50))+'</span><br>'+cats;
+    if(p.ai_done||p.virus_name)h+=aiCard(p);
+    if(p.abstract)h+='<div class=\"abs-pv\" id=\"'+aid+'\">'+esc(p.abstract)+'</div><span class=\"abs-tg\" onclick=\"toggleAbs(\\''+aid+'\\')\">Show abstract</span>';
+    h+='</td></tr>';
+  });
+  h+='</tbody></table>';
+  document.getElementById('paperListWT').innerHTML=h;
+}
+
+// ── Weekly Digest ──
+async function loadWeekly(){
+  let c=document.getElementById('weeklyContent');
+  try{
+    let idx=await(await fetch('data/weekly/index.json')).json();
+    if(!idx.length){c.innerHTML='<div class=empty>No weekly digests yet. Run <code>python pipeline.py digest-weekly</code></div>';return}
+    let h='<div style="font-size:12px;color:var(--ink3);margin-bottom:12px">Weekly digests cover 2024 onwards. For earlier literature see the Monthly Archive.</div>';
+    // Year filter buttons
+    let wkYears=[...new Set(idx.map(w=>w.week.substring(0,4)))].sort().reverse();
+    h+='<div style="margin-bottom:14px">';
+    wkYears.forEach(y=>h+='<span class="chip" onclick="filterWeekYear(\''+y+'\')">'+y+'</span>');
+    h+='<span class="chip on" onclick="filterWeekYear(\'\')">All</span></div><div id="weeklyCards">';
+    for(let w of idx){
+      let d=await(await fetch('data/weekly/'+w.file)).json();
+      let cats=Object.entries(d.by_category||{}).map(([k,v])=>'<span style="display:inline-block;padding:2px 8px;margin:2px;border-radius:10px;font-size:10px;background:var(--blue4);color:var(--blue2)">'+k+' '+v+'</span>').join('');
+      let tops=(d.top_papers||[]).slice(0,5).map(p=>'<li style="margin:4px 0"><a href="https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'" target=_blank>'+esc(p.title||'').substring(0,90)+'</a></li>').join('');
+      h+='<div class="wk-card" data-year="'+d.week.substring(0,4)+'" style="border:1px solid var(--rule);border-radius:var(--r2);padding:16px;margin-bottom:14px">';
+      h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="color:var(--blue)">Week '+d.week+'</strong><span style="font-size:11px;color:var(--ink3)">'+d.start+' ~ '+d.end+' · '+d.total_new+' papers</span></div>';
+      if(d.ai_summary)h+='<div class="ai-card"><div class="ai-row"><span class="ai-label">AI 综述</span><span>'+esc(d.ai_summary)+'</span></div></div>';
+      h+='<div style="margin:8px 0">'+cats+'</div>';
+      if(tops)h+='<ul style="font-size:12px;padding-left:18px;margin:6px 0">'+tops+'</ul>';
+      h+='</div>';
+    }
+    h+='</div>';
+    c.innerHTML=h;
+  }catch(e){c.innerHTML='<div class=empty>No weekly digests available.</div>'}
+}
+function filterWeekYear(y){
+  document.querySelectorAll('#weeklyContent .chip').forEach(el=>el.classList.toggle('on',(y===''&&el.textContent==='All')||el.textContent===y));
+  document.querySelectorAll('.wk-card').forEach(el=>{el.style.display=(!y||el.getAttribute('data-year')===y)?'block':'none'});
+}
+
+// ── Monthly Archive ──
+let _monthIndex={};
+async function loadMonthly(){
+  try{
+    let idx=await(await fetch('data/monthly/index.json')).json();
+    idx.forEach(m=>_monthIndex[m.month]=m);
+    // Show full 2020..current year range (even years without data)
+    let curY=new Date().getFullYear();
+    let years=[];for(let y=curY;y>=2020;y--)years.push(String(y));
+    let ys=document.getElementById('monthYear');
+    if(!years.length){document.getElementById('monthGrid').innerHTML='<div class=empty style="grid-column:1/-1">No monthly digests. Run <code>python pipeline.py digest-monthly</code></div>';return}
+    ys.innerHTML=years.map(y=>'<option>'+y+'</option>').join('');
+    renderMonthGrid();
+  }catch(e){document.getElementById('monthGrid').innerHTML='<div class=empty style="grid-column:1/-1">No monthly data.</div>'}
+}
+function renderMonthGrid(){
+  let y=document.getElementById('monthYear').value,g=document.getElementById('monthGrid'),h='';
+  for(let m=1;m<=12;m++){
+    let mk=y+'-'+String(m).padStart(2,'0'),info=_monthIndex[mk];
+    let mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1];
+    if(info)h+='<div class="chip on" style="text-align:center;padding:10px;cursor:pointer" onclick="loadMonth(\''+mk+'\')">'+mn+'<br><span style="font-size:10px">'+info.count+'</span></div>';
+    else h+='<div style="text-align:center;padding:10px;border:1px dashed var(--rule);border-radius:14px;color:var(--ink3);font-size:11px;opacity:.4">'+mn+'</div>';
+  }
+  g.innerHTML=h;
+}
+async function loadMonth(mk){
+  let info=_monthIndex[mk];if(!info)return;
+  let d=await(await fetch('data/monthly/'+info.file)).json();
+  document.getElementById('monthDigestCard').style.display='block';
+  document.getElementById('monthDigestTitle').innerHTML='<span class="section-num">'+mk.substring(5)+'</span>'+mk+' · '+d.total+' papers';
+  let cats=Object.entries(d.by_category||{}).map(([k,v])=>'<span style="display:inline-block;padding:2px 8px;margin:2px;border-radius:10px;font-size:10px;background:var(--blue4);color:var(--blue2)">'+k+' '+v+'</span>').join('');
+  let tops=(d.top_papers||[]).map(p=>'<li style="margin:4px 0"><a href="https://pubmed.ncbi.nlm.nih.gov/'+p.pmid+'" target=_blank>'+esc(p.title||'').substring(0,100)+'</a> <span style="font-size:10px;color:var(--ink3)">'+(p.journal||'')+'</span></li>').join('');
+  let h='';
+  if(d.ai_summary)h+='<div class="ai-card"><div class="ai-row"><span class="ai-label">AI 月度综述</span><span>'+esc(d.ai_summary)+'</span></div></div>';
+  h+='<div style="margin:10px 0">'+cats+'</div>';
+  if(tops)h+='<ul style="font-size:12px;padding-left:18px">'+tops+'</ul>';
+  document.getElementById('monthDigestContent').innerHTML=h;
+  document.getElementById('monthDigestCard').scrollIntoView({behavior:'smooth'});
+}
+
+// ── Historical Timeline ──
+async function loadHistorical(){
+  let c=document.getElementById('historicalContent');
+  try{
+    let ms=await(await fetch('data/trend_milestones.json')).json();
+    if(!ms.length){c.innerHTML='<div class=empty>No milestones detected yet.</div>';return}
+    // Group by year
+    let byYear={};ms.forEach(m=>{let y=m.year||'?';(byYear[y]=byYear[y]||[]).push(m)});
+    let h='<div style="position:relative;padding-left:20px;border-left:2px solid var(--blue3)">';
+    for(let y of Object.keys(byYear).sort().reverse()){
+      h+='<div style="margin-bottom:18px"><div style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--blue);margin-bottom:8px;margin-left:-8px">● '+y+' <span style="font-size:11px;color:var(--ink3);font-weight:400">('+byYear[y].length+' discoveries)</span></div>';
+      byYear[y].slice(0,15).forEach(m=>{
+        let badge=m.type==='new_virus'?'<span class="journal-badge jb-hi">NEW VIRUS</span>':'<span class="journal-badge jb-md">MILESTONE</span>';
+        h+='<div style="margin:6px 0 6px 8px;font-size:12px">'+badge+' <a href="https://pubmed.ncbi.nlm.nih.gov/'+m.pmid+'" target=_blank>'+esc(m.title||'').substring(0,95)+'</a>';
+        if(m.note)h+='<div style="font-size:11px;color:var(--ink2);margin-top:2px">'+esc(m.note)+'</div>';
+        h+='</div>';
+      });
+      h+='</div>';
+    }
+    h+='</div>';
+    c.innerHTML=h;
+  }catch(e){c.innerHTML='<div class=empty>No milestone data available.</div>'}
+}
+
+// ── Helpers ──
+let _trendChart=null;
+async function loadTrendAnalysis(){
+  try{
+    let s=await(await fetch('data/stats.json')).json();
+    let yrs=Object.keys(s.by_year||{}).sort(),vals=yrs.map(y=>s.by_year[y]);
+    if(_trendChart)_trendChart.destroy();
+    _trendChart=new Chart(document.getElementById('chartTrend'),{type:'line',data:{labels:yrs,datasets:[{label:'Papers',data:vals,borderColor:'#2e86c1',backgroundColor:'rgba(46,134,193,.1)',fill:true,tension:.3,pointRadius:5,pointBackgroundColor:'#1a5276'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:11}}},y:{beginAtZero:true}}});
+    // Top journals
+    let journals=s.top_journals||[];
+    let jh='<table style=\"margin-top:8px\"><thead><tr><th>Rank</th><th>Journal</th><th>Papers</th></tr></thead><tbody>';
+    journals.slice(0,25).forEach(([name,cnt],i)=>{jh+='<tr><td>'+(i+1)+'</td><td>'+esc(name)+'</td><td style=\"text-align:right;font-weight:700\">'+cnt+'</td></tr>'});
+    jh+='</tbody></table>';document.getElementById('topJournals').innerHTML=jh;
+    if(_trendChart)_trendChart.resize();
+  }catch(e){console.error('Trend error',e)}
+}
+const AI_FIELDS=[['virus_name','病毒'],['overview','概要'],['host_plant','宿主'],['symptoms','症状'],['vector','媒介'],['location','地点'],['methods','方法'],['results','结果'],['discussion','讨论'],['is_review','类型']];
+function aiCard(p){
+  let rows='';
+  for(let [k,label] of AI_FIELDS){
+    let v=p[k];if(v&&v!=='未提及')rows+='<div class="ai-row"><span class="ai-label">'+label+'</span><span>'+esc(v)+'</span></div>';
+  }
+  return rows?'<div class="ai-card">'+rows+'</div>':'';
+}
+function esc(s){if(!s)return'';let d=document.createElement('div');d.textContent=String(s);return d.innerHTML}
+
+// Init Excel book
+window.book=XLSX.utils.book_new();

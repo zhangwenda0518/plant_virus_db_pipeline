@@ -127,10 +127,19 @@ def align_mirna_to_target(
     check_au_positions: list = None,  # positions that MUST be A or U
     max_gaps: int = MAX_GAPS,         # total gap columns cap for tier filters
 ) -> Optional[AlignmentResult]:
-    """Run miRanda-style alignment with optional position constraints."""
+    """Run miRanda-style alignment with optional position constraints.
+
+    ``target_seq`` is the target RNA in the standard 5'→3' orientation.  The
+    DP works on the reverse string (the 3'→5' orientation used in the output
+    alignment), so a canonical antiparallel miRNA–target duplex is found.
+    ``target_start`` is 0-based and ``target_end`` is 1-based (half-open span),
+    matching the historical consumers of this function.
+    """
     mirna = mirna_seq.upper().replace('T','U')
-    target = target_seq.upper().replace('T','U')
-    m, n = len(mirna), len(target)
+    target_5p3 = target_seq.upper().replace('T','U')
+    target = target_5p3[::-1]  # DP aligns the miRNA 5'→3' to target 3'→5'
+    n = len(target)
+    m = len(mirna)
 
     # DP forward
     H = [[0.0]*(n+1) for _ in range(m+1)]
@@ -164,7 +173,11 @@ def align_mirna_to_target(
             aln_a.append('-'); aln_b.append(target[j-1]); pipes.append(' '); gaps+=1; j-=1
 
     aln_a.reverse(); aln_b.reverse(); pipes.reverse()
-    t_start=j; t_end=best_pos[1]
+    # Map the reversed-target span back to 5'→3' coordinates:
+    # j is the 0-based start and best_pos[1] the 1-based end in the reversed
+    # string; the original span is [n - end, n - start) in 0-based terms.
+    t_start = n - best_pos[1]   # 0-based start on the 5'→3' target
+    t_end = n - j               # 1-based end (half-open with t_start)
 
     # Position binding map
     pos_binding = _get_position_binding(aln_a, aln_b, pipes)
@@ -253,10 +266,17 @@ def align_mirna_to_target(
 
 
 def _estimate_energy(aln_a: list, aln_b: list) -> float:
+    """Estimate duplex MFE from an alignment.
+
+    ``aln_a`` is the miRNA in 5'→3'; ``aln_b`` is the target in 3'→5'
+    (the alignment display order).  ViennaRNA expects both strands in 5'→3',
+    so ``aln_b`` is reversed before folding.  The nearest-neighbour fallback
+    sums the pairs directly (orientation-independent).
+    """
     try:
         import RNA
         seq_a=''.join(c for c in aln_a if c!='-')
-        seq_b=''.join(c for c in aln_b if c!='-')
+        seq_b=''.join(c for c in aln_b[::-1] if c!='-')
         if seq_a and seq_b:
             fc=RNA.fold_compound(seq_a+'&'+seq_b)
             return fc.mfe()[1]

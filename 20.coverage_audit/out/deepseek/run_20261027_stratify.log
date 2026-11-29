@@ -1,0 +1,68 @@
+[stratify] dim=vector     eligible= 3797 quota= 100 selected= 100 quartiles={0: 25, 1: 25, 2: 25, 3: 25}
+[stratify] dim=host       eligible=  137 quota= 100 selected= 100 quartiles={0: 25, 1: 25, 2: 25, 3: 25}
+[stratify] dim=detection  eligible=  391 quota=  50 selected=  50 quartiles={0: 13, 1: 13, 2: 12, 3: 12}
+[stratify] dim=management eligible= 3986 quota=  30 selected=  30 quartiles={0: 8, 1: 8, 2: 7, 3: 7}
+[stratify] cells=280 species=270 per_dim={'vector': 100, 'host': 100, 'detection': 50, 'management': 30} seed=20261027
+[stratify] plan -> D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out\deepseek\stratify_plan.tsv
+[resume] 394 existing rows, 188 cells done
+[jobs] species=270 dimensions=4 searches=437 fetches<=874 est_cost=0 CNY (free window)
+[1/437] Betasatellite solanibangladeshense / vector
+[51/437] Guiyang botourmia-like virus 3 / vector
+[101/437] Begomovirus cucumisflavi / vector
+[151/437] Begomovirus moralesi / host
+[201/437] Begomovirus sidaureilaraense / host
+[251/437] Ilarvirus TAMV / host
+[301/437] Wenzhou channeled applesnail virus 3 / host
+[351/437] Pteromalus puparum dicistrovirus / detection
+[401/437] Pelarspovirus chloropelargonii / management
+[437/437] Solanum macrocarpon tymovirus 1 / management
+{
+  "started_at": "2026-10-27T08:23:44+00:00",
+  "jobs": 437,
+  "search_calls": 428,
+  "search_cached": 9,
+  "fetch_calls": 26,
+  "fetch_cached": 17,
+  "fetch_skipped": 5,
+  "fetch_failed": 52,
+  "fetch_direct": 0,
+  "rows_below_rerank": 3082,
+  "errors": 0,
+  "dimensions": [
+    "detection",
+    "host",
+    "management",
+    "vector"
+  ],
+  "dim_jobs": {
+    "vector": 144,
+    "host": 184,
+    "detection": 51,
+    "management": 58
+  },
+  "min_rerank": 1.0,
+  "gap_driven": true,
+  "stratified": true,
+  "stratify_seed": 20261027,
+  "quota": {
+    "vector": 100,
+    "host": 100,
+    "detection": 50,
+    "management": 30
+  },
+  "fetch_policy": {
+    "fetch_top": 2,
+    "fetch_retries": 0,
+    "antibot_direct": false,
+    "direct_fallback": false
+  },
+  "finished_at": "2026-10-27T08:25:37+00:00",
+  "result_rows": 159,
+  "total_rows": 553,
+  "rows_per_job": 0.36,
+  "billable_requests": 0,
+  "cost_estimate_rmb": 0.0,
+  "free_until": "2026-11-01T00:00:00+08:00",
+  "free_window": true
+}
+[write] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out\deepseek\search_results.tsv (553 rows)

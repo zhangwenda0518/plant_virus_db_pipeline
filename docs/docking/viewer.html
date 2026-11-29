@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <title>Docking viewer</title>
-<script src="https://3dmol.org/build/3Dmol-min.js"></script>
+<script src="/lib/3dmol/3Dmol-min.js"></script>
 <style>
   body { font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; height: 100vh; }
   #viewer { flex: 1; position: relative; }
@@ -20,12 +20,12 @@
   <div><b>F27 (CID44472893)</b></div>
   <div class="info">Vina score: <b>-7.45</b> kcal/mol</div>
   <div style="margin-top:12px">
-    <button class="btn" id="b-surf">Surface</button>
-    <button class="btn" id="b-spin">Spin</button>
-    <button id="b-reset" class="btn">Reset</button>
+    <button class="btn" id="b-surf" data-i18n="Surface|表面">Surface</button>
+    <button class="btn" id="b-spin" data-i18n="Spin|旋转">Spin</button>
+    <button id="b-reset" class="btn" data-i18n="Reset|重置">Reset</button>
   </div>
   <div style="margin-top:12px">Pose: <select id="pose-sel"></select> <span id="pose-info"></span></div>
-  <div class="info">交互: 左键旋转 · 滚轮缩放 · 右键平移。<br>Surface=分子表面 · Spin=自动旋转 · Pose 下拉切换构象。</div>
+  <div class="info" data-i18n-html="Controls: left-drag to rotate · scroll to zoom · right-drag to pan.<br>Surface = molecular surface · Spin = auto-rotate · Pose dropdown switches conformations.|交互: 左键旋转 · 滚轮缩放 · 右键平移。<br>Surface=分子表面 · Spin=自动旋转 · Pose 下拉切换构象。">Controls: left-drag to rotate · scroll to zoom · right-drag to pan.<br>Surface = molecular surface · Spin = auto-rotate · Pose dropdown switches conformations.</div>
   <div class="info" id="pocket-info"></div>
 </div>
 <script>
@@ -131,4 +131,5 @@ for (const k of Object.keys(POSES)) {
 }
 loadPose(0);
 </script>
+<script src="/i18n.js?v=6"></script>
 </body></html>

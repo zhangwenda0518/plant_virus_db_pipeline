@@ -13,11 +13,10 @@
 | `/photos/` | `photos.html` | 症状图库 (Gallery/Dashboard/Table 三视图) |
 | `/genes/` | `genes/index.html` | 基因图谱仪表盘 (hero + 5 张大卡)；浏览器在 `genes/gene_browser.html`（NLR/sRNA/UPS/miRNA/Antivirals/Downloads 六面板），统计在 `genes/data/` |
 | `/network/` | `network/index.html` | 互作网络图谱 (病毒-宿主力导向网络 + 媒介-病毒-宿主三元组网络, 自我网络下钻) |
-| `/association/` | `association/index.html` | 宿主-病毒关联桑基图 (病毒×宿主双谱系, 层层下钻) |
 | `/phylo/` | `phylo/index.html` | 植物病毒进化关系**单页双视图**（2026-10-11 合并）：标签页① 分类树 (ICTV MSL41, 42 科/200 属/2,637 种)，标签② 分子树 (`?view=molecular` 直达) |
 | `/phylo/molecular/` | `phylo/molecular/index.html` | → 跳转 `/phylo/?view=molecular`（带原查询参数；分子树视图已并入 `/phylo/` 单页，脚本在 `phylo/molecular_viewer.js`） |
 | `/phylo/molecular/families/` | `phylo/molecular/families/index.html` | 分子树按科索引画廊 (25 张卡片, 含口径标注与数据质量标记) |
-| `/structures3d/` | `alias` → `14.rvpsd_structures/webapp/` | **蛋白结构统一入口**（2026-10-08 三页整合 → 同日「单页化」后为外壳 + **两标签**）：`index.html` 为外壳，`rvpsd.html` = 原 RVPSD Molstar 查看器（RVPSD+vpSAT+AFDB 全原子, 2,603 种/20,950 蛋白）（非 `docs/` 下文件） |
+| `/structures3d/` | `alias` → `14.rvpsd_structures/webapp/` | **蛋白结构统一入口**（2026-10-08 三页整合 → 同日「单页化」后为外壳 + **两标签**）：`index.html` 为外壳，`rvpsd.html` = 原 RVPSD Molstar 查看器（RVPSD+vpSAT+AFDB 全原子, 4,252 种/53,240 蛋白）（非 `docs/` 下文件） |
 | `/structures3d/atlas/` | `alias` → `15.uniprot_plant_virus_structures/webapp/` | UniProt 结构对账仪表盘（直挂模块 15 的 webapp，不复制文件；= 上页「结构总览」标签，覆盖对账 / 完整率 / 缺口分层 / 管线台账同页，页内锚点条定位） |
 | `/structures3d/atlas/stats.html` | → 301 `/structures3d/atlas/` | 旧「统计面板」页（2026-10-08 单页化：与「结构总览」指标卡 8 张里 7 张相同，四节并入 `atlas/index.html`，旧 URL 301；旧深链 `#stats` 由外壳回落 atlas 并滚到「缺口与完整率」） |
 | `/structures3d/structures_pdb/` `/structures3d/structures_alphafold/` `/structures3d/structures_selffold/` | `alias` → `15…/structures_*/` | Atlas 查看器按相对路径 `../structures_*` 读结构文件，故挂在 `/structures3d/` 一级（`expires 10m`） |
@@ -100,19 +99,18 @@ docs/
 │
 ├── network/                    # 互作网络图谱 (/network/)
 │   ├── index.html              # 力导向网络交互页 (双标签: 病毒-宿主 / 媒介-病毒-宿主)
-│   ├── network.json            # VIP-DB 三元组数据 (~0.64 MB, 1,375 条)
+│   ├── network.json            # VIP-DB 三元组数据 (~0.64 MB, 2,092 条)
 │   ├── build_network.py        # 数据构建脚本 (associations.json + virus_vector_host.tsv)
 │   ├── echarts.min.js          # 本地 ECharts (无 CDN 依赖)
 │   └── README.md               # 数据口径 / 交互设计 / 部署
 │
-├── association/                # 宿主-病毒关联 (/association/)
-│   ├── index.html              # 双层桑基图交互页
-│   ├── associations.json       # 关联数据 (~1.3 MB)
+├── association/                # 关联数据目录 (原桑基图页已下线 2026-11-17, 数据供 /network/ 使用)
+│   ├── associations.json       # 关联数据 (~1.3 MB, /network/ Tab 1 的数据源)
 │   ├── build_associations.py   # 数据构建脚本
 │   └── echarts.min.js          # 本地 ECharts (无 CDN 依赖)
 │
 ├── relations/                  # 病毒-媒介-宿主关系汇总 (/relations/, 2026-09-22 新增)
-│   └── index.html              # 四视图入口页 (关联桑基 + 双网络 + 媒介-宿主表, 卡片跳 /association/ /network/ /vector/)
+│   └── index.html              # 三视图入口页 (双网络 + 媒介-宿主表, 卡片跳 /network/ /vector/)
 │
 ├── phylo/                      # 植物病毒进化关系 (/phylo/)
 │   ├── index.html              # 分类学树交互页 (矩形/圆形双布局)
@@ -178,9 +176,9 @@ docs/
 | config.py 键 | 文件 | 用途 | 大小 |
 |:---|:-----|:-----|:----:|
 | `full_fasta` | `Plant_Virus_Full.fasta` | 全量植物病毒序列 | 377 MB |
-| `full_tsv` | `Plant_Virus_Full.Info.tsv` | 全量元数据 (~199K 条) | — |
+| `full_tsv` | `Plant_Virus_Full.Info.tsv` | 全量元数据 (~213K 条) | — |
 | `cluster_fasta` | `Plant_Virus_Ref.fasta` | 非冗余参考序列 | 31 MB |
-| `cluster_info` | `Plant_Virus_Ref.Info.tsv` | 参考元数据 (9,183 条) | — |
+| `cluster_info` | `Plant_Virus_Ref.Info.tsv` | 参考元数据 (8,787 条) | — |
 | `complete_fasta` | `Plant_Virus.complete_ref.fasta` | 完整参考序列 | — |
 | `complete_info` | `Plant_Virus.complete_ref_info.tsv` | 完整参考元数据 | — |
 | `gene_cov` | `virus_genes_cov.tsv` | 基因覆盖度 | — |
@@ -189,7 +187,11 @@ docs/
 
 | 文件 | 功能 |
 |:-----|:-----|
-| `table.js` | 通用 DataTables 交互表格, 支持排序/搜索/分页/CSV 导出 |
+| `table.js` | 通用 DataTables 交互表格, 支持排序/搜索/分页/CSV 导出；reference 两页的病毒筛选栏（科/属/法规/资产/排序、URL 同步）与物种列实体卡片入口 |
+| `lib/entity-card.js` + `lib/entity-card.css` | 共享实体卡片抽屉：惰性加载 `/data/virus_entity_lookup.json` 与 `/data/litmin_entity_index.json`，显示分类/序列/寄主/国家/资产/法规/文献证据计数，并跳转 Explorer/覆盖/证据/文献证据/寄主/法规 |
+| `scripts/build_litmin_index.py` | 由四个 `*_literature.json` 生成 `litmin_entity_index.json`（病毒→四层发布计数 + supported/candidate + 源 sha256），供实体卡片、疾病抽屉与 Explorer 实体页使用 |
+| `scripts/build_litmin_supplement.py` | 把 866 媒介边 / 600 宿主边与 curated VH/WUR、旧 9,958 条 LIT、GenBank 宿主范围比对，生成 `litmin_supplement_vector.json` / `litmin_supplement_host.json`（matched + novel + 证据句），供 `/vector/` 与宿主树接入 LIT-AUDIT 层 |
+| `scripts/check_entity_indexes.py` | 校验 `virus_entity_lookup.json` / `virus_filter_index.json` / `virus_entity_index.csv` 的源哈希、行数、alias/exact 指针与 reference 物种解析率（<90% 警告） |
 | `i18n.js` | 中英双语切换 (PVDB_i18n), 版本 `?v=3` 缓存破坏 |
 
 ## 部署
@@ -198,6 +200,8 @@ docs/
 - **Nginx**: 主配置 `plant-virus.conf`, 各路由见上表
 - **数据路径**: 由 `config.py` 统一管理, 可通过环境变量 `PVDB_*` 覆盖
 - **缓存策略**: `/reference/data/` → `expires 1h, Cache-Control: public, immutable`
+- **索引校验**: 部署后跑 `python scripts/check_entity_indexes.py`，必须输出 `OK`（源哈希/行数/alias/exact/plant-scope 卡片覆盖）
+- **CI**: `.github/workflows/entity-index-check.yml` 自动跑索引一致性、Python/JS 语法，并用 nginx 实测 `/viruses/?q=` 301 保留查询串
 
 ## 站点工程化（2026-10-17 起）
 

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh" data-module="overview">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virus Profile · 病毒全档 | Plant Virus DB</title>
+<meta name="description" content="Five independent modules per plant virus: overview, sequence, dossier, regulation and control.">
+<link rel="canonical" href="http://39.106.101.94/viruspage/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/viruspage/app.css">
+</head>
+<body>
+<script src="/lib/site-nav.js?v=7"></script>
+
+<div id="loading" class="loading"><span class="spin"></span>Loading virus index… 正在加载病毒索引…</div>
+<div id="landing" class="wrap" hidden></div>
+<div id="app" class="wrap" hidden>
+  <section class="hero" aria-labelledby="v-name">
+    <div class="hero-main">
+      <div class="eyebrow">VIRUS PROFILE · 病毒全档</div>
+      <h1 id="v-name">—</h1>
+      <div id="v-zh" class="zh"></div>
+      <div id="v-sub" class="sub"></div>
+      <div id="v-alias" class="alias"></div>
+      <div class="hero-search">
+        <span class="icon">⌕</span>
+        <input id="q" class="virus-search" type="search" autocomplete="off" spellcheck="false"
+               placeholder="Search another virus / 检索其他病毒：CTV, TYLCV, 番茄黄化曲叶病毒…" aria-label="Search virus">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div id="v-actions" class="actions"></div>
+    </div>
+  </section>
+  <nav id="toc" class="toc module-tabs" aria-label="Profile modules"></nav>
+  <div id="kpis" class="kpis"></div>
+  <div class="layout">
+    <aside id="subnav" class="subnav" aria-label="Section navigation"></aside>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="error" class="wrap" hidden></div>
+
+<script>window.VIRUSPAGE_MODULE="overview";</script>
+<script src="/viruspage/app.js"></script>
+</body>
+</html>

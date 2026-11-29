@@ -1,0 +1,972 @@
+{
+ "meta": {
+  "generated_at": "2026-11-22T17:05:27",
+  "n_questions_retrieval": 596,
+  "k": 10,
+  "bootstrap": {
+   "method": "paired percentile bootstrap over questions",
+   "n_resamples": 10000,
+   "seed": 20261122,
+   "ci_level": 95.0,
+   "p_rule": "two-sided 2*min(P(delta*<=0), P(delta*>=0)) with +1 correction"
+  },
+  "inputs": {
+   "retrieval_hybrid": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\retrieval_hybrid_k10.json",
+   "retrieval_union": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\retrieval_hybrid_union_k10.json",
+   "anchors": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\eval_dataset_v1.jsonl",
+   "e2e_baseline": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\e2e_rag_v1.jsonl",
+   "e2e_hybrid_120": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\e2e_rag__local_hybrid.jsonl",
+   "e2e_hybrid_full_594": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\e2e_rag_v1_hybrid_full_594.jsonl",
+   "multihop_bm25": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\retrieval_multihop_bm25_k10.json",
+   "multihop_sag2_quota": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\retrieval_multihop_sag2_quota_k10.json"
+  },
+  "notes": [
+   "Retrieval benchmark n=596 (eval_dataset_v1.jsonl); end-to-end baseline n=594 (eval_dataset_v1_clean.jsonl), so retrieval and e2e question sets differ.",
+   "The 120-row hybrid e2e file on disk is e2e_rag__local_hybrid.jsonl; the name e2e_rag_v1__local_hybrid.jsonl from the task brief does not exist.",
+   "Hit = any anchor (source,title,section) in top-10; '-' -> ''.",
+   "Binary metrics: percentile-bootstrap p is supplemented by exact McNemar because it is anti-conservative with sparse discordance.",
+   "MRR: Wilcoxon signed-rank supplement.",
+   "Rates: percentile bootstrap plus Wilson interval (boundary-safe).",
+   "Full-594 hybrid file is used only when >=95% of baseline rows are present; the file is written by a separate job.",
+   "The 120-question hybrid e2e subset is 100% Papers-anchored (the easiest source: baseline Papers accuracy 0.9429 vs CountryRegs 0.5191), so its paired McNemar is not representative of the full 594-question benchmark."
+  ],
+  "holm_adjusted": {
+   "e2e_full_mcnemar": 4.48318878471726e-14,
+   "retrieval_recall_bm25_vs_rerank": 0.0011998800119988001,
+   "retrieval_recall_bm25_vs_union": 0.0011998800119988001,
+   "multihop_all_hops_bm25_vs_sag2": 0.0011998800119988001,
+   "retrieval_mrr_bm25_vs_rerank": 0.016798320167983202,
+   "retrieval_mrr_bm25_vs_union": 0.0207979202079792,
+   "e2e_common_mcnemar": 0.125
+  }
+ },
+ "retrieval": {
+  "systems": {
+   "bm25_raw_identical_across_files": true,
+   "hybrid_file_systems": [
+    "bm25_raw",
+    "bm25+rerank",
+    "dense_raw",
+    "rrf",
+    "rrf+rerank",
+    "wsum",
+    "wsum+rerank"
+   ],
+   "union_file_systems": [
+    "bm25_raw",
+    "bm25+rerank",
+    "dense_raw",
+    "rrf",
+    "rrf+rerank",
+    "wsum",
+    "wsum+rerank",
+    "bm25+union+rerank"
+   ]
+  },
+  "comparisons": {
+   "bm25_raw_vs_bm25+rerank": {
+    "system_a": "bm25_raw",
+    "system_b": "bm25+rerank",
+    "n": 596,
+    "recall@10": {
+     "n_pairs": 596,
+     "mean_a": 0.8473,
+     "mean_b": 0.906,
+     "diff": 0.0587,
+     "ci95_low": 0.0352,
+     "ci95_high": 0.0839,
+     "p_two_sided": 0.00019998000199980003,
+     "n_boot": 10000,
+     "supplementary_mcnemar_exact": {
+      "baseline_only": 10,
+      "system_only": 45,
+      "discordant": 55,
+      "p_exact": 2.0572645155203517e-06,
+      "odds_ratio_system_vs_baseline": 4.5
+     }
+    },
+    "mrr": {
+     "n_pairs": 596,
+     "mean_a": 0.7382,
+     "mean_b": 0.7788,
+     "diff": 0.0406,
+     "ci95_low": 0.0136,
+     "ci95_high": 0.0685,
+     "p_two_sided": 0.005599440055994401,
+     "n_boot": 10000,
+     "supplementary_wilcoxon": {
+      "statistic": 6374.5,
+      "p_exact": 0.005844762675880281
+     }
+    }
+   },
+   "bm25_raw_vs_bm25+union+rerank": {
+    "system_a": "bm25_raw",
+    "system_b": "bm25+union+rerank",
+    "n": 596,
+    "recall@10": {
+     "n_pairs": 596,
+     "mean_a": 0.8473,
+     "mean_b": 0.901,
+     "diff": 0.0537,
+     "ci95_low": 0.0302,
+     "ci95_high": 0.0789,
+     "p_two_sided": 0.00019998000199980003,
+     "n_boot": 10000,
+     "supplementary_mcnemar_exact": {
+      "baseline_only": 14,
+      "system_only": 46,
+      "discordant": 60,
+      "p_exact": 4.223704562267977e-05,
+      "odds_ratio_system_vs_baseline": 3.2857
+     }
+    },
+    "mrr": {
+     "n_pairs": 596,
+     "mean_a": 0.7382,
+     "mean_b": 0.7741,
+     "diff": 0.036,
+     "ci95_low": 0.0081,
+     "ci95_high": 0.0637,
+     "p_two_sided": 0.0103989601039896,
+     "n_boot": 10000,
+     "supplementary_wilcoxon": {
+      "statistic": 6776.0,
+      "p_exact": 0.016043455155625823
+     }
+    }
+   }
+  }
+ },
+ "multihop": {
+  "system_a": "bm25",
+  "system_b": "sag2_quota",
+  "n": 68,
+  "matching": "document-level (source, title) groups stored in each details item",
+  "all_hops_recall@10": {
+   "n_pairs": 68,
+   "mean_a": 0.1324,
+   "mean_b": 0.5,
+   "diff": 0.3676,
+   "ci95_low": 0.2206,
+   "ci95_high": 0.5147,
+   "p_two_sided": 0.00019998000199980003,
+   "n_boot": 10000,
+   "supplementary_mcnemar_exact": {
+    "baseline_only": 5,
+    "system_only": 30,
+    "discordant": 35,
+    "p_exact": 2.2361520677804947e-05,
+    "odds_ratio_system_vs_baseline": 6.0
+   }
+  },
+  "any_hop_recall@10_supplementary": {
+   "n_pairs": 68,
+   "mean_a": 0.5441,
+   "mean_b": 0.8676,
+   "diff": 0.3235,
+   "ci95_low": 0.2059,
+   "ci95_high": 0.4412,
+   "p_two_sided": 0.00019998000199980003,
+   "n_boot": 10000
+  },
+  "per_type": {
+   "compound_dpv": {
+    "n": 3,
+    "bm25_all_hops_recall": 0.0,
+    "sag2_quota_all_hops_recall": 0.0,
+    "bm25_any_hop_recall": 1.0,
+    "sag2_quota_any_hop_recall": 1.0
+   },
+   "country_dpv": {
+    "n": 55,
+    "bm25_all_hops_recall": 0.1091,
+    "sag2_quota_all_hops_recall": 0.5818,
+    "bm25_any_hop_recall": 0.4364,
+    "sag2_quota_any_hop_recall": 0.8545
+   },
+   "resistance_dpv": {
+    "n": 10,
+    "bm25_all_hops_recall": 0.3,
+    "sag2_quota_all_hops_recall": 0.2,
+    "bm25_any_hop_recall": 1.0,
+    "sag2_quota_any_hop_recall": 0.9
+   }
+  }
+ },
+ "e2e": {
+  "baseline": {
+   "n": 594,
+   "correctness>=2": {
+    "rate": 0.7054,
+    "bootstrap_ci95": [
+     0.6684,
+     0.7407
+    ],
+    "wilson_ci95": [
+     0.6675,
+     0.7406
+    ],
+    "successes": 419,
+    "n": 594
+   },
+   "grounded==1": {
+    "rate": 0.8232,
+    "bootstrap_ci95": [
+     0.7912,
+     0.8535
+    ],
+    "wilson_ci95": [
+     0.7905,
+     0.8518
+    ],
+    "successes": 489,
+    "n": 594
+   },
+   "hallucination==1": {
+    "rate": 0.0438,
+    "bootstrap_ci95": [
+     0.0286,
+     0.0606
+    ],
+    "wilson_ci95": [
+     0.03,
+     0.0634
+    ],
+    "successes": 26,
+    "n": 594
+   },
+   "correctness_dist": {
+    "0": 155,
+    "1": 20,
+    "2": 419
+   }
+  },
+  "hybrid_120": {
+   "n": 120,
+   "correctness>=2": {
+    "rate": 0.9833,
+    "bootstrap_ci95": [
+     0.9583,
+     1.0
+    ],
+    "wilson_ci95": [
+     0.9413,
+     0.9954
+    ],
+    "successes": 118,
+    "n": 120
+   },
+   "grounded==1": {
+    "rate": 1.0,
+    "bootstrap_ci95": [
+     1.0,
+     1.0
+    ],
+    "wilson_ci95": [
+     0.969,
+     1.0
+    ],
+    "successes": 120,
+    "n": 120
+   },
+   "hallucination==1": {
+    "rate": 0.0,
+    "bootstrap_ci95": [
+     0.0,
+     0.0
+    ],
+    "wilson_ci95": [
+     0.0,
+     0.031
+    ],
+    "successes": 0,
+    "n": 120
+   },
+   "correctness_dist": {
+    "0": 0,
+    "1": 2,
+    "2": 118
+   }
+  },
+  "paired_common": {
+   "label": "120 common questions",
+   "n_pairs": 120,
+   "metric": "correctness>=2",
+   "baseline_rate": 0.95,
+   "hybrid_rate": 0.9833,
+   "diff_hybrid_minus_baseline": 0.0333,
+   "paired_bootstrap_ci95_descriptive": [
+    0.0083,
+    0.0667
+   ],
+   "paired_bootstrap_ci95_note": "Percentile bootstrap of a paired binary difference is anti-conservative when discordant pairs are sparse; the exact McNemar p is the inferential result and the bootstrap interval is descriptive only.",
+   "mcnemar_exact": {
+    "baseline_only": 0,
+    "system_only": 4,
+    "discordant": 4,
+    "p_exact": 0.125,
+    "odds_ratio_system_vs_baseline": null
+   },
+   "contingency": {
+    "both_correct": 114,
+    "both_wrong": 2,
+    "baseline_only_correct": 0,
+    "hybrid_only_correct": 4
+   }
+  },
+  "composition": {
+   "baseline_by_source": {
+    "CountryRegs": {
+     "n": 183,
+     "correct": 95,
+     "correct_rate": 0.5191
+    },
+    "DPV": {
+     "n": 127,
+     "correct": 92,
+     "correct_rate": 0.7244
+    },
+    "ICTV": {
+     "n": 144,
+     "correct": 100,
+     "correct_rate": 0.6944
+    },
+    "Papers": {
+     "n": 140,
+     "correct": 132,
+     "correct_rate": 0.9429
+    }
+   },
+   "hybrid_120_by_source": {
+    "Papers": {
+     "n": 120,
+     "correct": 118,
+     "correct_rate": 0.9833
+    }
+   },
+   "hybrid_120_coverage_of_baseline_source": {
+    "CountryRegs": 0.0,
+    "DPV": 0.0,
+    "ICTV": 0.0,
+    "Papers": 0.8571
+   }
+  },
+  "hybrid_full": {
+   "n": 594,
+   "correctness>=2": {
+    "rate": 0.8367,
+    "bootstrap_ci95": [
+     0.8064,
+     0.8653
+    ],
+    "wilson_ci95": [
+     0.8048,
+     0.8642
+    ],
+    "successes": 497,
+    "n": 594
+   },
+   "grounded==1": {
+    "rate": 0.9495,
+    "bootstrap_ci95": [
+     0.931,
+     0.9663
+    ],
+    "wilson_ci95": [
+     0.9288,
+     0.9644
+    ],
+    "successes": 564,
+    "n": 594
+   },
+   "hallucination==1": {
+    "rate": 0.0438,
+    "bootstrap_ci95": [
+     0.0286,
+     0.0606
+    ],
+    "wilson_ci95": [
+     0.03,
+     0.0634
+    ],
+    "successes": 26,
+    "n": 594
+   },
+   "correctness_dist": {
+    "0": 73,
+    "1": 24,
+    "2": 497
+   }
+  },
+  "paired_full_vs_baseline": {
+   "label": "full hybrid run (all ids shared with baseline)",
+   "n_pairs": 594,
+   "metric": "correctness>=2",
+   "baseline_rate": 0.7054,
+   "hybrid_rate": 0.8367,
+   "diff_hybrid_minus_baseline": 0.1313,
+   "paired_bootstrap_ci95_descriptive": [
+    0.0993,
+    0.165
+   ],
+   "paired_bootstrap_ci95_note": "Percentile bootstrap of a paired binary difference is anti-conservative when discordant pairs are sparse; the exact McNemar p is the inferential result and the bootstrap interval is descriptive only.",
+   "mcnemar_exact": {
+    "baseline_only": 15,
+    "system_only": 93,
+    "discordant": 108,
+    "p_exact": 6.404555406738943e-15,
+    "odds_ratio_system_vs_baseline": 6.2
+   },
+   "contingency": {
+    "both_correct": 404,
+    "both_wrong": 82,
+    "baseline_only_correct": 15,
+    "hybrid_only_correct": 93
+   }
+  },
+  "hybrid_full_status": {
+   "path": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\6.knowledge_rag\\eval\\e2e_rag_v1_hybrid_full_594.jsonl",
+   "file_exists": true,
+   "valid_rows": 594,
+   "shared_ids_with_baseline": 594,
+   "malformed_lines": 0,
+   "baseline_rows": 594,
+   "min_rows_required": 564,
+   "included": true,
+   "paired_n": 594
+  }
+ },
+ "error_analysis": {
+  "overview": {
+   "n_questions": 596,
+   "n_hit": 540,
+   "n_miss": 56,
+   "recall@10": 0.906,
+   "bm25_raw_recall@10": 0.8473,
+   "task_stated_miss_count": 55,
+   "note": "Recomputation on the stored details gives 56 misses, not 55."
+  },
+  "by_primary_anchor_source": {
+   "CountryRegs": {
+    "n": 184,
+    "hit": 148,
+    "miss": 36,
+    "recall@10": 0.8043,
+    "share_of_all_misses": 0.6429
+   },
+   "DPV": {
+    "n": 128,
+    "hit": 116,
+    "miss": 12,
+    "recall@10": 0.9062,
+    "share_of_all_misses": 0.2143
+   },
+   "ICTV": {
+    "n": 144,
+    "hit": 138,
+    "miss": 6,
+    "recall@10": 0.9583,
+    "share_of_all_misses": 0.1071
+   },
+   "Papers": {
+    "n": 140,
+    "hit": 138,
+    "miss": 2,
+    "recall@10": 0.9857,
+    "share_of_all_misses": 0.0357
+   }
+  },
+  "source_heterogeneity_chi2": {
+   "chi2": 37.4164,
+   "dof": 3,
+   "p_exact": 3.7564886792225736e-08
+  },
+  "section_vs_document": {
+   "n_miss": 56,
+   "doc_title_present_in_top10": 10,
+   "doc_title_present_share": 0.1786,
+   "doc_title_present_by_source": {
+    "ICTV": 4,
+    "DPV": 6
+   },
+   "misses_with_ge3_chunks_same_doc": 14,
+   "misses_all_top10_same_doc": 3,
+   "mean_unique_docs_in_top10": 8.2143,
+   "max_chunks_same_doc_distribution": {
+    "1": 36,
+    "2": 6,
+    "3": 1,
+    "4": 1,
+    "5": 2,
+    "6": 2,
+    "7": 2,
+    "8": 2,
+    "9": 1,
+    "10": 3
+   }
+  },
+  "question_length": {
+   "bins": [
+    {
+     "bin": "1-10",
+     "n": 41,
+     "hit": 37,
+     "recall@10": 0.9024
+    },
+    {
+     "bin": "11-15",
+     "n": 179,
+     "hit": 157,
+     "recall@10": 0.8771
+    },
+    {
+     "bin": "16-20",
+     "n": 246,
+     "hit": 223,
+     "recall@10": 0.9065
+    },
+    {
+     "bin": "21-30",
+     "n": 129,
+     "hit": 122,
+     "recall@10": 0.9457
+    },
+    {
+     "bin": "31-999",
+     "n": 1,
+     "hit": 1,
+     "recall@10": 1.0
+    }
+   ],
+   "mean_words_hit": 17.2481,
+   "mean_words_miss": 16.0,
+   "min_words": 6,
+   "max_words": 33,
+   "point_biserial_r": 0.0795,
+   "point_biserial_p_exact": 0.0523931717012892
+  },
+  "question_types": {
+   "multilabel": {
+    "abbreviation": {
+     "n": 116,
+     "hit": 113,
+     "miss": 3,
+     "recall@10": 0.9741
+    },
+    "binomial": {
+     "n": 35,
+     "hit": 33,
+     "miss": 2,
+     "recall@10": 0.9429
+    },
+    "country": {
+     "n": 123,
+     "hit": 102,
+     "miss": 21,
+     "recall@10": 0.8293
+    }
+   },
+   "mutually_exclusive_priority_country_binomial_abbreviation_other": {
+    "country": {
+     "n": 123,
+     "hit": 102,
+     "recall@10": 0.8293
+    },
+    "binomial": {
+     "n": 29,
+     "hit": 27,
+     "recall@10": 0.931
+    },
+    "abbreviation": {
+     "n": 93,
+     "hit": 92,
+     "recall@10": 0.9892
+    },
+    "other": {
+     "n": 351,
+     "hit": 319,
+     "recall@10": 0.9088
+    }
+   },
+   "questions_with_multiple_labels": 28,
+   "fisher_exact_vs_rest": {
+    "abbreviation_vs_rest": {
+     "p_exact": 0.003892663526524155
+    },
+    "binomial_vs_rest": {
+     "p_exact": 0.762797485882003
+    },
+    "country_vs_rest": {
+     "p_exact": 0.002649177756244152
+    }
+   },
+   "rules": {
+    "abbreviation": "all-caps token of 2-10 chars; slash-separated regulation codes ignored",
+    "binomial": "Capitalised genus + lowercase epithet with Latin suffix, English stop-words excluded",
+    "country": "word-boundary match against a 190-country list + aliases"
+   }
+  },
+  "failure_cases": [
+   {
+    "id": "ICEpNcXu4uAx",
+    "question": "What additional declaration must accompany the phytosanitary certificate for seeds under China's notification G/SPS/N/CHN/1223 regarding ToBRFV?",
+    "primary_source": "CountryRegs",
+    "anchors": [
+     [
+      "CountryRegs",
+      "Costa Rica  G SPS N CRI 210",
+      "Costa Rica — G/SPS/N/CRI/210"
+     ],
+     [
+      "CountryRegs",
+      "Paraguay  G SPS N PRY 38",
+      "Paraguay — G/SPS/N/PRY/38"
+     ],
+     [
+      "CountryRegs",
+      "China  G SPS N CHN 1223",
+      "China — G/SPS/N/CHN/1223"
+     ]
+    ],
+    "bm25_rank": 5,
+    "bm25_rerank_rank": null,
+    "bm25_rank_display": "5",
+    "bm25_rerank_rank_display": ">10",
+    "failure_category": "rerank_damage",
+    "anchor_doc_present_in_bm25_top10": true,
+    "anchor_doc_present_in_rerank_top10": false,
+    "bm25_top5": [
+     "CountryRegs | China  G SPS N CHN 1223 Add.1 | China — G/SPS/N/CHN/1223/Add.1",
+     "CountryRegs | China  G SPS N CHN 1223 Add.2 | China — G/SPS/N/CHN/1223/Add.2",
+     "CountryRegs | China  G SPS N CHN 1223 Add.2 | China — G/SPS/N/CHN/1223/Add.2",
+     "CountryRegs | China  G SPS N CHN 1223 Add.1 | China — G/SPS/N/CHN/1223/Add.1",
+     "CountryRegs | China  G SPS N CHN 1223 | China — G/SPS/N/CHN/1223"
+    ],
+    "bm25_rerank_top5": [
+     "CountryRegs | China  G SPS N CHN 1223 Add.1 | China — G/SPS/N/CHN/1223/Add.1",
+     "CountryRegs | China  G SPS N CHN 1223 Add.2 | China — G/SPS/N/CHN/1223/Add.2",
+     "CountryRegs | China  G SPS N CHN 1223 Add.1 | China — G/SPS/N/CHN/1223/Add.1",
+     "CountryRegs | Japan  G SPS N JPN 1376 | Japan — G/SPS/N/JPN/1376",
+     "CountryRegs | Japan  G SPS N JPN 1386 | Japan — G/SPS/N/JPN/1386"
+    ],
+    "hypothesis": "同一通知的 Add.1/Add.2 补充件与正件高度同质，重排器把补充件排在正件之前，top-10 被同族变体占满而正件跌出；同时 gold 锚点混入了 Costa Rica、Paraguay 等无关文档，属标注噪声。"
+   },
+   {
+    "id": "FduJRv9G3dXG",
+    "question": "Which pest is described as a major vector of hoja blanca virus in the Papua New Guinea list?",
+    "primary_source": "CountryRegs",
+    "anchors": [
+     [
+      "CountryRegs",
+      "Papua New Guinea  Papua New Guinea ZDpBFe9",
+      "Papua New Guinea — Papua_New_Guinea_ZDpBFe9.docx"
+     ],
+     [
+      "CountryRegs",
+      "Russian Federation  Russia Hqd6YSv",
+      "Russian Federation — Russia_Hqd6YSv.pdf"
+     ],
+     [
+      "CountryRegs",
+      "Armenia  List of Regulated Pests",
+      "Armenia — List_of_Regulated_Pests.pdf"
+     ]
+    ],
+    "bm25_rank": 1,
+    "bm25_rerank_rank": null,
+    "bm25_rank_display": "1",
+    "bm25_rerank_rank_display": ">10",
+    "failure_category": "rerank_damage",
+    "anchor_doc_present_in_bm25_top10": true,
+    "anchor_doc_present_in_rerank_top10": false,
+    "bm25_top5": [
+     "CountryRegs | Papua New Guinea  Papua New Guinea ZDpBFe9 | Papua New Guinea — Papua_New_Guinea_ZDpBFe9.docx",
+     "DPV | Rice hoja blanca virus | Notes",
+     "DPV | Rice hoja blanca virus | References list for DPV: Rice hoja blanca virus (299)",
+     "Papers | Phylogenetic placement of a novel tenuivirus from the grass Urochloa plantaginea. | ",
+     "Papers | The NS3 protein of Rice hoja blanca tenuivirus suppresses RNA silencing in plant and insect hosts by efficiently binding both siRNAs and miR | "
+    ],
+    "bm25_rerank_top5": [
+     "DPV | Maize stripe virus | Introduction",
+     "DPV | Rice hoja blanca virus | Host Range and Symptomatology",
+     "DPV | Rice hoja blanca virus | Strains",
+     "DPV | Rice hoja blanca virus | Notes",
+     "DPV | Rice hoja blanca virus | Relationships"
+    ],
+    "hypothesis": "查询同时包含实体（hoja blanca virus）与地理约束（Papua New Guinea），重排器被病毒主题吸引，把 8/10 个名额给了 DPV/Papers 的病毒页面，唯一包含国家名录的文档（BM25 第 1 名）被挤出，属地理约束丢失。"
+   },
+   {
+    "id": "ZU28xLXSN3oT",
+    "question": "What is the morphology of the Pyrstoviridae virion?",
+    "primary_source": "ICTV",
+    "anchors": [
+     [
+      "ICTV",
+      "Pyrstoviridae (Interim Report)",
+      "Summary"
+     ]
+    ],
+    "bm25_rank": 1,
+    "bm25_rerank_rank": null,
+    "bm25_rank_display": "1",
+    "bm25_rerank_rank_display": ">10",
+    "failure_category": "rerank_damage",
+    "anchor_doc_present_in_bm25_top10": true,
+    "anchor_doc_present_in_rerank_top10": false,
+    "bm25_top5": [
+     "ICTV | Pyrstoviridae (Interim Report) | Summary",
+     "ICTV | Pyrstoviridae (Interim Report) | Summary",
+     "ICTV | Phenuiviridae | Morphology",
+     "ICTV | Retroviridae | Morphology",
+     "ICTV | Adnaviria | Derivation of names"
+    ],
+    "bm25_rerank_top5": [
+     "ICTV | Ampullaviridae | Morphology",
+     "ICTV | Thaspiviridae | Morphology",
+     "ICTV | Phenuiviridae | Morphology",
+     "ICTV | Retroviridae | Virion",
+     "ICTV | Pleolipoviridae | Morphology"
+    ],
+    "hypothesis": "BM25 第 1、2 名就是正确的 Pyrstoviridae Summary，但重排器被通用的 \"morphology of virion\" 模板匹配带偏，用常见科的 Morphology 章节替换了稀有科名文档，说明重排器对低频实体名缺乏权重。"
+   },
+   {
+    "id": "ueG6NzaPjw9d",
+    "question": "What protein coats the dsRNAs of viruses in the family Polymycoviridae and what are its characteristics?",
+    "primary_source": "ICTV",
+    "anchors": [
+     [
+      "ICTV",
+      "Caliciviridae",
+      "Summary"
+     ],
+     [
+      "ICTV",
+      "Adenoviridae",
+      "Derivation of names"
+     ],
+     [
+      "ICTV",
+      "Polymycoviridae",
+      "Proteins"
+     ],
+     [
+      "ICTV",
+      "Potyviridae",
+      "Derivation of names"
+     ]
+    ],
+    "bm25_rank": null,
+    "bm25_rerank_rank": null,
+    "bm25_rank_display": ">10",
+    "bm25_rerank_rank_display": ">10",
+    "failure_category": "both_miss",
+    "anchor_doc_present_in_bm25_top10": true,
+    "anchor_doc_present_in_rerank_top10": true,
+    "bm25_top5": [
+     "ICTV | Polymycoviridae | Summary",
+     "ICTV | Polymycoviridae | Genome organization and replication",
+     "Papers | A novel hexasegmented virus isolated from the phytopathogenic fungus Verticillium nonalfalfae. | ",
+     "ICTV | Hadakaviridae | Summary",
+     "Papers | Phylogenetic analysis of some large double-stranded RNA replicons from plants suggests they evolved from a defective single-stranded RNA vir | "
+    ],
+    "bm25_rerank_top5": [
+     "ICTV | Polymycoviridae | Genome organization and replication",
+     "ICTV | Polymycoviridae | Morphology",
+     "ICTV | Polymycoviridae | Summary",
+     "ICTV | Polymycoviridae | Genome organization and replication",
+     "ICTV | Polymycoviridae | Relationships with other taxa"
+    ],
+    "hypothesis": "重排后 top-10 全部是 Polymycoviridae 的不同章节，却恰好没有 gold 要求的 Proteins 节：重排配置未做同文档配额（doc cap），单文档挤占全部名额，造成\"文档命中、章节未命中\"。"
+   },
+   {
+    "id": "gul5E2nan8sd",
+    "question": "What is the natural host range of Satsuma dwarf virus, and to how many plant families can it be transmitted mechanically?",
+    "primary_source": "DPV",
+    "anchors": [
+     [
+      "DPV",
+      "Potyviridae family",
+      "Genome Properties"
+     ],
+     [
+      "DPV",
+      "Saguaro cactus virus",
+      "Figures"
+     ],
+     [
+      "DPV",
+      "Satsuma dwarf virus",
+      "Host Range and Symptomatology"
+     ]
+    ],
+    "bm25_rank": 1,
+    "bm25_rerank_rank": null,
+    "bm25_rank_display": "1",
+    "bm25_rerank_rank_display": ">10",
+    "failure_category": "rerank_damage",
+    "anchor_doc_present_in_bm25_top10": true,
+    "anchor_doc_present_in_rerank_top10": false,
+    "bm25_top5": [
+     "DPV | Satsuma dwarf virus | Host Range and Symptomatology",
+     "DPV | Satsuma dwarf virus | Figures",
+     "DPV | Cassava Ivorian bacilliform virus | Host Range and Symptomatology",
+     "DPV | Rubus yellow net virus | Host Range and Symptomatology",
+     "DPV | Cassava common mosaic virus | Host Range and Symptomatology"
+    ],
+    "bm25_rerank_top5": [
+     "DPV | Apple mosaic virus | Host Range and Symptomatology",
+     "ICTV | Potyviridae | Host range",
+     "DPV | Cassava Ivorian bacilliform virus | Host Range and Symptomatology",
+     "DPV | Cassava common mosaic virus | Host Range and Symptomatology",
+     "DPV | Strawberry latent ringspot virus | Host Range and Symptomatology"
+    ],
+    "hypothesis": "BM25 第 1 名即正确的 Satsuma dwarf virus 宿主范围章节；查询是包含两个子问题的长句，重排器将其泛化成 \"host range\" 模板，丢失主体病毒名，被 Apple mosaic 等同类章节挤出。"
+   },
+   {
+    "id": "YJZ3VydthuuD",
+    "question": "Which nematode species is associated with the type strain of Arabis mosaic virus?",
+    "primary_source": "DPV",
+    "anchors": [
+     [
+      "DPV",
+      "Nepovirus group",
+      "Members"
+     ],
+     [
+      "DPV",
+      "Cereal chlorotic mottle virus",
+      "Host Range and Symptomatology"
+     ],
+     [
+      "DPV",
+      "Clitoria yellow vein virus",
+      "Purification"
+     ],
+     [
+      "DPV",
+      "Tobacco mosaic virus",
+      "Strains"
+     ]
+    ],
+    "bm25_rank": null,
+    "bm25_rerank_rank": null,
+    "bm25_rank_display": ">10",
+    "bm25_rerank_rank_display": ">10",
+    "failure_category": "both_miss",
+    "anchor_doc_present_in_bm25_top10": true,
+    "anchor_doc_present_in_rerank_top10": false,
+    "bm25_top5": [
+     "DPV | Arabis mosaic virus | Species: Arabis mosaic virus | Acronym: ArMV",
+     "DPV | Arabis mosaic virus | Figures",
+     "ViroidDB | Arabis mosaic virus small satellite RNA | ",
+     "DPV | Strawberry latent ringspot virus | Notes",
+     "Papers | A Survey on Plant Viruses in Natural Brassicaceae Communities Using RNA-Seq. | "
+    ],
+    "bm25_rerank_top5": [
+     "DPV | Arabis mosaic virus | Transmission by Vectors",
+     "DPV | Arabis mosaic virus | Relationships",
+     "ViroidDB | Arabis mosaic virus small satellite RNA | ",
+     "DPV | Arabis mosaic virus | Relationships",
+     "DPV | Arabis mosaic virus | Species: Arabis mosaic virus | Acronym: ArMV"
+    ],
+    "hypothesis": "gold 指向 Nepovirus group 的 Members 节（属级分类证据），而查询实体 Arabis mosaic virus 使 BM25 与重排都集中在 ArMV 自身页面，跨文档的属级证据无法召回；锚点集合还混入 3 篇无关文档。"
+   },
+   {
+    "id": "os68Shjg5Y0D",
+    "question": "Which pests are listed as quarantine pests absent from Argentina under the ACARINA category?",
+    "primary_source": "CountryRegs",
+    "anchors": [
+     [
+      "CountryRegs",
+      "Malaysia  Malaysia zEu4l6U",
+      "Malaysia — Malaysia_zEu4l6U.pdf"
+     ],
+     [
+      "CountryRegs",
+      "Argentina  LISTADO DE PLAGAS REGLAMENTADAS PARA ARGENTINA",
+      "Argentina — LISTADO_DE_PLAGAS_REGLAMENTADAS_PARA_ARGENTINA.pdf"
+     ],
+     [
+      "CountryRegs",
+      "Panama  G SPS N PAN 106",
+      "Panama — G/SPS/N/PAN/106"
+     ]
+    ],
+    "bm25_rank": null,
+    "bm25_rerank_rank": null,
+    "bm25_rank_display": ">10",
+    "bm25_rerank_rank_display": ">10",
+    "failure_category": "both_miss",
+    "anchor_doc_present_in_bm25_top10": false,
+    "anchor_doc_present_in_rerank_top10": false,
+    "bm25_top5": [
+     "CountryRegs | Cook Islands  tahitian-limes-final-report | Cook Islands — This table identifies the pests that have the potential to be present on fresh Tahitian lime fruit grown in the Cook Islands, Ni...",
+     "CountryRegs | Austria  List of Regulated PestsAustria | Austria — List_of_Regulated_PestsAustria.pdf",
+     "CountryRegs | Denmark  List of Regulated PestsDenmark | Denmark — List_of_Regulated_PestsDenmark.pdf",
+     "CountryRegs | Estonia  List of Regulated PestsEstonia | Estonia — List_of_Regulated_PestsEstonia.pdf",
+     "CountryRegs | European Union  Europe Union | European Union — Europe_Union.pdf"
+    ],
+    "bm25_rerank_top5": [
+     "CountryRegs | Luxembourg  document 2 | Luxembourg — Country Detail",
+     "CountryRegs | Morocco  Morocco oviWcvN | Morocco — Morocco_oviWcvN.pdf",
+     "CountryRegs | Botswana  botswana-citrus-pra | Botswana — USDA",
+     "CountryRegs | Nepal  Nepal PWVEbaf | Nepal — Nepal_PWVEbaf.docx",
+     "Papers | Pest categorisation of | "
+    ],
+    "hypothesis": "目标文档标题与正文为西班牙语（LISTADO DE PLAGAS...），与英文模板查询存在词面/语种错配；各国名录模板又高度同质，仅靠国家名无法区分，BM25 与重排都退化为随机国家列表。"
+   },
+   {
+    "id": "v03KXemJBMck",
+    "question": "How does RNA silencing function as an antiviral defense in plants, and what counter-strategy do many plant viruses employ against it?",
+    "primary_source": "Papers",
+    "anchors": [
+     [
+      "Papers",
+      "Identification of PVY-N on potato and tobacco in Tehran and Mazandaran provinces.",
+      ""
+     ],
+     [
+      "Papers",
+      "The structures of a naturally empty cowpea mosaic virus particle and its genome-containing counterpart by cryo-electron microscopy.",
+      ""
+     ],
+     [
+      "Papers",
+      "Complete genome sequence of a tentative new caulimovirus from the medicinal plant Atractylodes macrocephala.",
+      ""
+     ],
+     [
+      "Papers",
+      "RNA silencing in plants--defense and counterdefense.",
+      ""
+     ]
+    ],
+    "bm25_rank": null,
+    "bm25_rerank_rank": null,
+    "bm25_rank_display": ">10",
+    "bm25_rerank_rank_display": ">10",
+    "failure_category": "both_miss",
+    "anchor_doc_present_in_bm25_top10": false,
+    "anchor_doc_present_in_rerank_top10": false,
+    "bm25_top5": [
+     "Papers | RNA-Targeted Antiviral Immunity: More Than Just RNA Silencing. | ",
+     "Papers | Silencing | ",
+     "Papers | Viral suppression of RNA silencing. | ",
+     "Papers | Multiple domains of the tobacco mosaic virus p126 protein can independently suppress local and systemic RNA silencing. | ",
+     "Papers | RNA silencing and plant viral diseases. | "
+    ],
+    "bm25_rerank_top5": [
+     "Papers | RNA silencing and plant viral diseases. | ",
+     "Papers | RNA-Targeted Antiviral Immunity: More Than Just RNA Silencing. | ",
+     "Papers | The Polerovirus F box protein P0 targets ARGONAUTE1 to suppress RNA silencing. | ",
+     "Papers | RNA silencing and its suppression: novel insights from in planta analyses. | ",
+     "Papers | Multiple domains of the tobacco mosaic virus p126 protein can independently suppress local and systemic RNA silencing. | "
+    ],
+    "hypothesis": "检索到的 10 篇均为 RNA silencing 主题的正确综述，但 gold 的 4 个锚点中 3 篇与问题无关且遗漏了最相关综述，说明该题的失败主要来自锚点标注噪声，而非检索能力不足。"
+   }
+  ]
+ },
+ "summary_for_paper": "bm25+rerank 相对 bm25_raw 的 Recall@10 提升 0.0587（95% CI [0.0352, 0.0839]，bootstrap p=0.0002，McNemar p<0.0001）显著；MRR 提升 0.0406（95% CI [0.0136, 0.0685]，p=0.0056）显著；bm25+union+rerank 的 Recall@10 提升 0.0537（95% CI [0.0302, 0.0789]，p=0.0002）显著；多跳 all-hops recall 提升 0.3676（95% CI [0.2206, 0.5147]，p=0.0002）显著；端到端 120 道共同题上 correctness≥2 的 McNemar 精确检验不显著（基线 0.9500 → hybrid 0.9833，Δ=0.0333，不一致对 0/4，p=0.1250）；全集 594 题配对 McNemar p<0.0001（n=594），显著。Holm 校正后上述显著结论保持不变。",
+ "elapsed_seconds": 1.3574
+}

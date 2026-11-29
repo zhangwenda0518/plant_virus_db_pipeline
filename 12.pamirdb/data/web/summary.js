@@ -1,0 +1,1 @@
+window.PAMIRDB_SUMMARY={"total_pairs": 5970432, "total_predictions": 11006, "runtime_minutes": 348.9, "n_mirna_species": 218, "n_virus_families": 40, "n_matched_species": 218, "targeting_stats": {"within_cds": 4393, "intergenic": 2135, "overlap_cds": 93, "within_ncr": 199, "overlap_ncr": 21, "no_annotation": 4165}};

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
@@ -45,7 +45,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 <!--#[/site-meta]-->
 </head>
 <body>
-<script src="/lib/site-nav.js?v=3"></script>
+<script src="/lib/site-nav.js?v=9"></script>
 
 <div class="hero">
   <h1>Reference DB</h1>
@@ -77,10 +77,10 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 
   <div class="sec">Overview</div>
   <div class="card">
-    <p>Reference DB is the core reference sequence database of this platform, integrating all plant virus-related sequences from NCBI GenBank and cross-validated against the authoritative ICTV VMR MSL41 taxonomy. After the seven-step QC pipeline (Host Classify, ICTV Validate, Segmented Detect, Taxonomy Dedup, SeqKit rmdup, MMseqs2 0.98 clustering, vclust Cluster), it produces <strong>9,183</strong> non-redundant sequences covering <strong>5,131</strong> plant virus species (6,631 TaxIDs), including viruses, viroids, satellite nucleic acids, and unclassified plant-associated sequences.</p>
+    <p>Reference DB is the core reference sequence database of this platform, integrating all plant virus-related sequences from NCBI GenBank and cross-validated against the authoritative ICTV VMR MSL41 taxonomy. After the seven-step QC pipeline (Host Classify, ICTV Validate, Segmented Detect, Taxonomy Dedup, SeqKit rmdup, MMseqs2 0.98 clustering, vclust Cluster), it produces <strong>8,787</strong> non-redundant sequences covering <strong>5,232</strong> ICTV species (5,115 canonical search axes; 6,631 TaxIDs), including viruses, viroids, satellite nucleic acids, and unclassified plant-associated sequences.</p>
     <div class="stats-row">
-      <div class="stat-item"><b>9,183</b><span>Reference Sequences</span></div>
-      <div class="stat-item"><b>5,131</b><span>Virus Species (ICTV)</span></div>
+      <div class="stat-item"><b>8,787</b><span>Reference Sequences</span></div>
+      <div class="stat-item"><b>5,232</b><span>Virus Species (ICTV)</span></div>
       <div class="stat-item"><b>7-step</b><span>QC Pipeline</span></div>
       <div class="stat-item"><b>MSL41</b><span>ICTV Taxonomy</span></div>
     </div>
@@ -133,7 +133,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
   <div class="card">
     <h3>QC Pipeline</h3>
     <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px">
-    <thead><tr style="background:#f8fafb"><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5">Step</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5">Tool/Method</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5">Description</th></tr></thead>
+    <thead><tr style="background:#f8fafb"><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5">Step</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5">Tool/Method</th><th style="padding:8px 12px;text-align:left;border-bottom:1px solid #eef2f5" data-i18n="Description|说明">Description</th></tr></thead>
     <tbody>
     <tr><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">1. Host Classify</td><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">Custom NLP + lexicon</td><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">Parse NCBI host field; classify to plant species</td></tr>
     <tr><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">2. ICTV Validate</td><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">VMR MSL41 mapping</td><td style="padding:8px 12px;border-bottom:1px solid #eef2f5">Cross-validate species names against ICTV official taxonomy</td></tr>
@@ -166,7 +166,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 </div>
 
 <footer data-i18n="Plant Virus Database Platform|植物病毒数据库平台">Plant Virus Database Platform · Reference DB Help</footer>
-<script src="/i18n.js"></script>
-<script src="/lib/ai-assistant.js?v=2" data-context="hub" defer></script>
+<script src="/i18n.js?v=5"></script>
+<script src="/lib/ai-assistant.js?v=13" data-context="hub" defer></script>
 </body>
 </html>

@@ -205,6 +205,14 @@ class PvChunk(PvBase):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     start_offset: Mapped[int] = mapped_column(Integer, nullable=False)
     end_offset: Mapped[int] = mapped_column(Integer, nullable=False)
+    # L1 parent (section-bounded context window). Nullable because flat
+    # indexing (the default) does not create parents. When several children of
+    # one parent are retrieved, the retriever swaps them for the parent text.
+    parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("pv_chunk_parents.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     record: Mapped[PvRecord | None] = relationship(
@@ -213,3 +221,43 @@ class PvChunk(PvBase):
     document: Mapped[PvDocument | None] = relationship(
         back_populates="chunks", foreign_keys=[document_id]
     )
+    parent: Mapped["PvChunkParent | None"] = relationship(back_populates="chunks")
+
+
+# ── TABLE 6: pv_chunk_parents — L1 context windows for auto-merging ──
+
+class PvChunkParent(PvBase):
+    """Section-bounded parent window for hierarchical (L1/L2) indexing.
+
+    One row per parent window of a document/record; ``PvChunk.parent_id``
+    points here. Parents are never embedded or searched — they exist so the
+    retriever can replace N sibling hits with one coherent passage instead of
+    sending the LLM several overlapping fragments of the same section.
+    """
+
+    __tablename__ = "pv_chunk_parents"
+    __table_args__ = (
+        UniqueConstraint("record_id", "parent_index", name="uq_pv_chunk_parents_record_idx"),
+        UniqueConstraint("document_id", "parent_index", name="uq_pv_chunk_parents_doc_idx"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_type: Mapped[SourceType] = mapped_column(
+        String(20), nullable=False, index=True
+    )
+    record_id: Mapped[int | None] = mapped_column(
+        ForeignKey("pv_records.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("pv_documents.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    parent_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    # 1 = whole markdown section, 2 = continuation window of a long section.
+    level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    section: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    start_offset: Mapped[int] = mapped_column(Integer, nullable=False)
+    end_offset: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    chunks: Mapped[list[PvChunk]] = relationship(back_populates="parent")

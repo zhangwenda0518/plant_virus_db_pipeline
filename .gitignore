@@ -267,3 +267,24 @@ docs/data/thumbs/
 docs/data/genome_maps/
 docs/data/virus_modules_meta.json
 docs/virus/
+
+# ── 2026-11-29 提交治理：>100MB 单文件 / 第三方嵌套仓库 / 本地临时文件 ──
+# GitHub 单文件硬限 100MB，入库即永久堵死推送（需 rewrite history 才能恢复）；
+# 4.virus_primer/lamp_tools/* 为外部 clone 的独立 git 仓库，无 .gitmodules，
+# 以 gitlink 入库会变成推不出去的残缺 submodule。
+17.genome_proteome/failed_jsons.tar.gz
+36.rna_structure/data/zfold_transfer/
+36.rna_structure/data/zfold_msa/PSTVd_full_msa.npz
+36.rna_structure/data/full/bp/bpfold_full.jsonl
+36.rna_structure/data/full/srfm_embeddings.jsonl
+6.knowledge_rag/sft/adapter/adapter_model.safetensors
+7.literature_tracker/ref_lit_batch/out/abstracts.tsv
+7.literature_tracker/ref_lit_batch/out2/abstracts.tsv
+7.literature_tracker/ref_lit_batch/out2/ref_virus_literature.tsv
+docs/data/taxonomy/names.dmp
+oneoff_scripts/uniprot_pdb_fetch/_work_mmseqs/
+4.virus_primer/lamp_tools/
+
+# 本地临时文件（scratch；`...` 非法文件名在 Windows 上无法被 git 读取）
+/_m_tokens.txt
+/3.virus_explorer/...

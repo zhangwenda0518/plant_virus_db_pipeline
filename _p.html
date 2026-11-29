@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plant Virus Primer Database</title>
+    <meta name="description" content="Plant virus primer database: 83,830 unique PCR/qPCR primer pairs across 5,362 virus species, with Primer3/varVAMP/Olivar design and a REST API.">
+    <link rel="canonical" href="http://39.106.101.94/primers/">
+    <link href="/lib/bootstrap.min.css" rel="stylesheet">
+    <link href="/lib/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .navbar-nav .nav-link { white-space: nowrap; }
+        .navbar { flex-wrap: nowrap; }
+        body { background-color: #f8f9fa; }
+        .primer-seq { font-family: 'Courier New', monospace; font-size: 14px;
+                      background: #e9ecef; padding: 4px 8px; border-radius: 4px;
+                      word-break: break-all; }
+        .score-badge { font-weight: bold; }
+        .card-stat { text-align: center; padding: 20px; }
+        .card-stat .number { font-size: 2.5em; font-weight: bold; }
+        .recommended { color: #198754; }
+        .usable { color: #ffc107; }
+        .caution { color: #fd7e14; }
+        .not-recommended { color: #dc3545; }
+        .search-highlight { background-color: #fff3cd; }
+        .table-primer td { vertical-align: middle; }
+        .copy-btn { cursor: pointer; font-size: 12px; }
+        .probe-seq { font-family: 'Courier New', monospace; font-size: 13px;
+                     background: #d1ecf1; padding: 3px 6px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=7"></script>
+    
+
+    <div class="container">
+        
+<style>
+@media (min-width: 1600px) { .container { max-width: 1560px; } }
+</style>
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="p-5 mb-4 bg-success text-white rounded">
+            <h1><i class="bi-virus2"></i> Plant Virus Primer Database</h1>
+            <p class="lead">
+                83830 PCR/qPCR primer pairs designed for 5362 plant virus species,
+                Covering major plant virus families; supports conserved-region detection, degenerate primers, and tiled amplicon design.
+            </p>
+            <form action="search" method="GET" class="row g-2">
+                <div class="col-md-8">
+                    <input type="text" name="q" class="form-control form-control-lg"
+                           placeholder="Search by virus name... (e.g. Tobacco Mosaic Virus, Potyvirus)">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-light btn-lg w-100">
+                        <i class="bi-search"></i> Search Primers
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-3">
+    <div class="col-md-3"><div class="card card-stat bg-white">
+            <div class="number text-warning">91</div>
+            <div class="text-muted">Virus Families</div>
+        </div>
+    </div>
+    <div class="col-md-3"><div class="card card-stat bg-white">
+            <div class="number text-primary">6783</div>
+            <div class="text-muted">Virus Names (NCBI)</div>
+            <div class="small text-muted">5362 ICTV species</div>
+        </div>
+    </div>
+    <div class="col-md-3"><div class="card card-stat bg-white">
+            <div class="number text-success">83830</div>
+            <div class="text-muted">Primer Pairs</div>
+            <div class="small text-muted">PCR/qPCR</div>
+        </div>
+    </div>
+    <div class="col-md-3"><div class="card card-stat bg-white">
+            <div class="number text-info">66891</div>
+            <div class="text-muted">Recommended Primers</div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header fw-bold"><i class="bi-lightning"></i> Quick Access</div>
+            <div class="card-body">
+                <div class="row">
+                <div class="col-md-3"><h6>By Primer Type</h6>
+                    <a href="search?type=PCR" class="btn btn-outline-primary btn-sm d-block mb-1">PCR Detection</a>
+                    <a href="search?type=qPCR" class="btn btn-outline-info btn-sm d-block mb-1">qPCR Real-time</a>
+                    <a href="search?type=DEGENERATE" class="btn btn-outline-warning btn-sm d-block mb-1">Degenerate Primers</a>
+                    <a href="search?type=TILED" class="btn btn-outline-secondary btn-sm d-block mb-1">Tiled Amplicons</a>
+                    <a href="search?type=LAMP" class="btn btn-outline-success btn-sm d-block">LAMP Six-Primer Sets (21740)</a></div>
+                <div class="col-md-3"><h6>Design &amp; Tools</h6>
+                    <a href="design" class="btn btn-outline-dark btn-sm d-block mb-1">在线设计 PCR / qPCR / LAMP</a>
+                    <a href="lamp" class="btn btn-outline-success btn-sm d-block mb-1">LAMP 设计卡 (21740)</a>
+                    <a href="browse" class="btn btn-outline-secondary btn-sm d-block mb-1">按物种浏览</a>
+                    <a href="api/" class="btn btn-outline-dark btn-sm d-block">REST API 文档</a></div>
+                <div class="col-md-3"><h6>By Score</h6>
+                    <a href="search?recommendation=RECOMMENDED" class="btn btn-outline-success btn-sm d-block mb-1">RECOMMENDED (≥80)</a>
+                    <a href="search?recommendation=USABLE" class="btn btn-outline-warning btn-sm d-block mb-1">USABLE (60–79)</a>
+                    <a href="search?recommendation=NOT_RECOMMENDED" class="btn btn-outline-secondary btn-sm d-block">NOT_RECOMMENDED</a></div>
+                <div class="col-md-3"><h6>Data Download</h6>
+                    <a href="download" class="btn btn-outline-dark btn-sm d-block mb-1">Download Page</a>
+                    <a href="api/all_primers?format=csv" class="btn btn-outline-dark btn-sm d-block mb-1">Export All CSV</a>
+                    <a href="api/all_primers?type=LAMP&amp;format=csv" class="btn btn-outline-success btn-sm d-block mb-1">LAMP CSV</a>
+                    <a href="api/all_primers?type=LAMP&amp;format=fasta" class="btn btn-outline-success btn-sm d-block">LAMP FASTA</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header fw-bold"><i class="bi-bar-chart"></i> Primer Type Distribution</div>
+            <div class="card-body">
+                
+                
+                
+                
+                
+                <div style="display:flex;align-items:center;margin:6px 0">
+                  <span style="width:85px;font-size:11px">PCR</span>
+                  <div style="flex:1;height:18px;background:#e9ecef;border-radius:3px;overflow:hidden">
+                    <div style="height:100%;width:36%;min-width:8px;background:#2b8a3e;border-radius:3px;display:flex;align-items:center;padding-left:4px;font-size:10px;color:white">18089</div>
+                  </div>
+                  <span style="width:35px;text-align:right;font-size:11px;margin-left:4px">18089</span>
+                </div>
+                
+                
+                <div style="display:flex;align-items:center;margin:6px 0">
+                  <span style="width:85px;font-size:11px">qPCR</span>
+                  <div style="flex:1;height:18px;background:#e9ecef;border-radius:3px;overflow:hidden">
+                    <div style="height:100%;width:28%;min-width:8px;background:#1971c2;border-radius:3px;display:flex;align-items:center;padding-left:4px;font-size:10px;color:white">13961</div>
+                  </div>
+                  <span style="width:35px;text-align:right;font-size:11px;margin-left:4px">13961</span>
+                </div>
+                
+                
+                <div style="display:flex;align-items:center;margin:6px 0">
+                  <span style="width:85px;font-size:11px">DEGENERATE</span>
+                  <div style="flex:1;height:18px;background:#e9ecef;border-radius:3px;overflow:hidden">
+                    <div style="height:100%;width:5%;min-width:8px;background:#e8590c;border-radius:3px;display:flex;align-items:center;padding-left:4px;font-size:10px;color:white">2615</div>
+                  </div>
+                  <span style="width:35px;text-align:right;font-size:11px;margin-left:4px">2615</span>
+                </div>
+                
+                
+                <div style="display:flex;align-items:center;margin:6px 0">
+                  <span style="width:85px;font-size:11px">TILED</span>
+                  <div style="flex:1;height:18px;background:#e9ecef;border-radius:3px;overflow:hidden">
+                    <div style="height:100%;width:100%;min-width:8px;background:#6741d9;border-radius:3px;display:flex;align-items:center;padding-left:4px;font-size:10px;color:white">49165</div>
+                  </div>
+                  <span style="width:35px;text-align:right;font-size:11px;margin-left:4px">49165</span>
+                </div>
+                
+                
+                <div style="display:flex;align-items:center;margin:6px 0">
+                  <span style="width:85px;font-size:11px">LAMP</span>
+                  <div style="flex:1;height:18px;background:#e9ecef;border-radius:3px;overflow:hidden">
+                    <div style="height:100%;width:44%;min-width:8px;background:#0b7285;border-radius:3px;display:flex;align-items:center;padding-left:4px;font-size:10px;color:white">21740</div>
+                  </div>
+                  <span style="width:35px;text-align:right;font-size:11px;margin-left:4px">21740</span>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header fw-bold"><i class="bi-diagram-2"></i> Top Virus Families</div>
+      <div class="card-body">
+        
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Geminiviridae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Geminiviridae">Geminiviridae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:100%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">873</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Potyviridae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Potyviridae">Potyviridae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:53%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">471</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Betaflexiviridae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Betaflexiviridae">Betaflexiviridae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:35%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">310</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Secoviridae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Secoviridae">Secoviridae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:29%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">258</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Tolecusatellitidae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Tolecusatellitidae">Tolecusatellitidae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:26%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">230</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Tombusviridae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Tombusviridae">Tombusviridae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:24%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">217</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Rhabdoviridae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Rhabdoviridae">Rhabdoviridae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:24%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">213</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Solemoviridae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Solemoviridae">Solemoviridae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:24%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">213</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Caulimoviridae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Caulimoviridae">Caulimoviridae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:21%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">188</span>
+        </div>
+        
+        <div style="display:flex;align-items:center;margin:5px 0;font-size:12px">
+          <a href="search?family=Alphasatellitidae"
+             style="width:135px;overflow:hidden;text-overflow:ellipsis;
+                    white-space:nowrap;text-decoration:none"
+             title="Alphasatellitidae">Alphasatellitidae</a>
+          <div style="flex:1;height:14px;background:#e9ecef;border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:20%;
+                        background:#2b8a3e;border-radius:3px"></div>
+          </div>
+          <span style="width:38px;text-align:right;color:#495057">180</span>
+        </div>
+        
+        <div class="text-muted mt-2" style="font-size:11px">
+          按物种数排序；点击科名查看该科引物。
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header fw-bold"><i class="bi-code-slash"></i> API Quick Start</div>
+      <div class="card-body" style="font-size:12px">
+        <div class="mb-2 text-muted">JSON / FASTA / CSV，无需登录：</div>
+        <div class="mb-1"><code>GET /api/search?q=Tobamovirus</code></div>
+        <div class="mb-1"><code>GET /api/species/&lt;name&gt;</code></div>
+        <div class="mb-1"><code>GET /api/lamp?species=&lt;name&gt;</code></div>
+        <div class="mb-2"><code>GET /api/all_primers?type=LAMP&amp;format=csv</code></div>
+        <a href="api/" class="btn btn-sm btn-outline-dark">API 文档 →</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-header fw-bold"><i class="bi-info-circle"></i> Database Notes</div>
+      <div class="card-body" style="font-size:12px">
+        <div class="d-flex justify-content-between"><span>PCR/qPCR pairs</span><b>83830</b></div>
+        <div class="d-flex justify-content-between"><span>LAMP sets</span><b>21740</b></div>
+        <div class="d-flex justify-content-between"><span>LAMP ICTV species</span><b>5353</b></div>
+        <div class="d-flex justify-content-between"><span>NCBI names</span><b>6783</b></div>
+        <div class="d-flex justify-content-between"><span>Virus families</span><b>91</b></div>
+        <hr class="my-2">
+        <p class="text-muted mb-0">
+          LAMP B3/LF 方向已修正；推荐级别为计算排序，订购前须按 L1-L5 实验验证。
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4 mt-3">
+    <div class="card-header fw-bold"><i class="bi-trophy"></i> Top 5 Species by Type &amp; Score</div>
+    <div class="card-body">
+        <div class="row">
+        
+        
+        
+        <div class="col mb-3">
+            <div style="border-left:3px solid #2b8a3e;padding-left:8px">
+                <h6 style="color:#2b8a3e">PCR Detection</h6>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Apscaviroid%20etacitri" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Apscaviroid etacitri">Apscaviroid etacitri</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">2</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Banana%20streak%20Uganda%20virus%20C" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Banana streak Uganda virus C">Banana streak Uganda virus C</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">1</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Betasatellite%20emiliafujianense" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Betasatellite emiliafujianense">Betasatellite emiliafujianense</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">1</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Betasatellite%20momordicae" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Betasatellite momordicae">Betasatellite momordicae</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">1</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Bhindi%20yellow%20vein%20alphasatellite" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Bhindi yellow vein alphasatellite">Bhindi yellow vein alphasatellite</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">1</small></span>
+                </div>
+                
+            </div>
+        </div>
+        
+        <div class="col mb-3">
+            <div style="border-left:3px solid #1971c2;padding-left:8px">
+                <h6 style="color:#1971c2">qPCR Real-time</h6>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Alphaendornavirus%20fuphaseoli" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Alphaendornavirus fuphaseoli">Alphaendornavirus fuphaseoli</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">3</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Betanucleorhabdovirus%20paridis" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Betanucleorhabdovirus paridis">Betanucleorhabdovirus paridis</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">3</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Carrot%20mottle%20virus%20satellite%20RNA" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Carrot mottle virus satellite RNA">Carrot mottle virus satellite RNA</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">3</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Ipomovirus%20lenisbatatae" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Ipomovirus lenisbatatae">Ipomovirus lenisbatatae</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">3</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Justicia%20leaf%20curl%20virus" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Justicia leaf curl virus">Justicia leaf curl virus</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">100</span> <small class="text-muted">1</small></span>
+                </div>
+                
+            </div>
+        </div>
+        
+        <div class="col mb-3">
+            <div style="border-left:3px solid #e8590c;padding-left:8px">
+                <h6 style="color:#e8590c">Degenerate Primers</h6>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Betasatellite%20linderniae" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Betasatellite linderniae">Betasatellite linderniae</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">90</span> <small class="text-muted">1</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Black%20medic%20leafroll%20alphasatellite%201" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Black medic leafroll alphasatellite 1">Black medic leafroll alphasatellite 1</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">90</span> <small class="text-muted">1</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Emaravirus%20vitis" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Emaravirus vitis">Emaravirus vitis</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">90</span> <small class="text-muted">1</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Pea%20necrotic%20yellow%20dwarf%20alphasatellite%206" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Pea necrotic yellow dwarf alphasatellite 6">Pea necrotic yellow dwarf alphasatellite 6</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">90</span> <small class="text-muted">1</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/TYLCCNV-%5BY322%5D%20satellite%20DNA%20beta" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="TYLCCNV-[Y322] satellite DNA beta">TYLCCNV-[Y322] satellite DNA beta</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">90</span> <small class="text-muted">1</small></span>
+                </div>
+                
+            </div>
+        </div>
+        
+        <div class="col mb-3">
+            <div style="border-left:3px solid #6741d9;padding-left:8px">
+                <h6 style="color:#6741d9">Tiled Amplicons</h6>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Grapevine-associated%20tombus-like%20virus%202" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Grapevine-associated tombus-like virus 2">Grapevine-associated tombus-like virus 2</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">96</span> <small class="text-muted">79</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Watermelon%20botourmiavirus%201" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Watermelon botourmiavirus 1">Watermelon botourmiavirus 1</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">96</span> <small class="text-muted">59</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Carrot%20carlavirus%20WM-2008" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Carrot carlavirus WM-2008">Carrot carlavirus WM-2008</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">95</span> <small class="text-muted">74</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Mercurialis%20latent%20virus" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Mercurialis latent virus">Mercurialis latent virus</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">95</span> <small class="text-muted">80</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Podocarpus%20celatus%20blunervirus%201" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Podocarpus celatus blunervirus 1">Podocarpus celatus blunervirus 1</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">95</span> <small class="text-muted">79</small></span>
+                </div>
+                
+            </div>
+        </div>
+        
+        <div class="col mb-3">
+            <div style="border-left:3px solid #0b7285;padding-left:8px">
+                <h6 style="color:#0b7285">LAMP Six-Primer Sets</h6>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Pepper%20yellow%20leaf%20curl%20satellite%20DNA%20beta" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Pepper yellow leaf curl satellite DNA beta">Pepper yellow leaf curl satellite DNA beta</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">98</span> <small class="text-muted">3</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Cistanche%20deserticola%20virus%202" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Cistanche deserticola virus 2">Cistanche deserticola virus 2</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">98</span> <small class="text-muted">3</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Cymbidium%20chlorotic%20mosaic-like%20virus" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Cymbidium chlorotic mosaic-like virus">Cymbidium chlorotic mosaic-like virus</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">97</span> <small class="text-muted">3</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Pyricularia%20oryzae%20botourmiavirus%2016" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Pyricularia oryzae botourmiavirus 16">Pyricularia oryzae botourmiavirus 16</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">97</span> <small class="text-muted">3</small></span>
+                </div>
+                
+                <div style="font-size:12px;margin:3px 0;display:flex;justify-content:space-between">
+                    <a href="species/Chlorovirus%20solusgardense" style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block" title="Chlorovirus solusgardense">Chlorovirus solusgardense</a>
+                    <span style="min-width:55px;text-align:right"><span style="font-weight:600;color:#2b8a3e">97</span> <small class="text-muted">3</small></span>
+                </div>
+                
+            </div>
+        </div>
+        
+        </div>
+    </div>
+</div>
+
+    </div>
+
+    <footer class="bg-dark text-white mt-5 py-3">
+        <div class="container text-center">
+            <small>Plant Virus Primer Database &copy; 2026
+            &nbsp;|&nbsp; Powered by AutoPVPrimer + Primer3 + varVAMP
+            &nbsp;|&nbsp; <a href="/api/" class="text-white-50">API</a></small>
+        </div>
+    </footer>
+
+    <script src="/lib/bootstrap.bundle.min.js"></script>
+    <script>
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                alert('Copied!');
+            });
+        }
+    </script>
+    
+    <!-- AI Chat -->
+    <script src="/lib/ai-assistant.js?v=11" data-context="primers" defer></script>
+</body>
+</html>

@@ -23,7 +23,12 @@ from collections.abc import Sequence
 
 from pydantic import BaseModel
 
+from neblab_rag.eval.retrieval_metrics import retrieval_summary, route_accuracy
 from neblab_rag.rag.generator import EMPTY_CONTEXT_REPLY
+
+# Recall/nDCG cutoff for retrieval labels.  Evaluated against whatever the
+# runner actually returned, so a smaller --top-k simply scores a shorter list.
+RETRIEVAL_K = 10
 
 
 class CaseResult(BaseModel):
@@ -41,6 +46,15 @@ class CaseResult(BaseModel):
     # Optional — populated only when --judge ran. Keep on the case so the
     # JSON report shows per-claim verdicts inline with the question.
     judgments: list[dict[str, object]] = []
+    # ── routing / retrieval labels (2026-10-24) ──
+    # Echoed from the EvalCase so the report is self-describing.
+    expected_route: str | None = None
+    relevant_doc_ids: list[int] = []
+    # Predicted route (only when the runner was given a route_fn).
+    route: str | None = None
+    # Retrieved doc ids in ranking order — doc_id for papers, -record_id for
+    # structured records (see retriever._group_key).
+    retrieved_doc_ids: list[int] = []
 
 
 class AggregateMetrics(BaseModel):
@@ -59,6 +73,14 @@ class AggregateMetrics(BaseModel):
     citation_supported_rate: float = 0.0
     citation_partial_rate: float = 0.0
     citation_not_supported_rate: float = 0.0
+    # Routing / retrieval metrics: 0.0 *and* n_labelled == 0 means "not
+    # measured", which is different from a genuine 0% score.
+    n_routed: int = 0
+    route_accuracy: float = 0.0
+    n_retrieval_labelled: int = 0
+    recall_at_k: float = 0.0
+    mrr: float = 0.0
+    ndcg_at_k: float = 0.0
 
 
 # The LLM phrases refusals many ways; we match the structural pattern of
@@ -142,6 +164,16 @@ def aggregate(results: Sequence[CaseResult]) -> AggregateMetrics:
     judged = [j for j in all_judgments if j.get("verdict") != "judge_error"]
     n_judged = len(judged)
 
+    route_acc, n_routed = route_accuracy(
+        [r.expected_route for r in ok],
+        [r.route for r in ok],
+    )
+    retrieval = retrieval_summary(
+        [r.retrieved_doc_ids for r in ok],
+        [r.relevant_doc_ids for r in ok],
+        k=RETRIEVAL_K,
+    )
+
     return AggregateMetrics(
         n_cases=n_total,
         n_errors=len(errors),
@@ -163,6 +195,12 @@ def aggregate(results: Sequence[CaseResult]) -> AggregateMetrics:
         citation_not_supported_rate=_rate(
             sum(1 for j in judged if j.get("verdict") == "not_supported"), n_judged
         ),
+        n_routed=n_routed,
+        route_accuracy=route_acc,
+        n_retrieval_labelled=int(retrieval["n_labelled"]),
+        recall_at_k=float(retrieval["recall_at_k"]),
+        mrr=float(retrieval["mrr"]),
+        ndcg_at_k=float(retrieval["ndcg_at_k"]),
     )
 
 

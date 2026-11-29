@@ -14,9 +14,10 @@ in the user's language). When absent, behavior is identical to Sprint 0.
 from pydantic import BaseModel
 
 from neblab_rag.rag.answer_validator import AnswerValidation, validate_answer_content
-from neblab_rag.rag.multi_hop import MultiHopResult, detect_and_retrieve
 from neblab_rag.rag.citation import CitationValidation, validate_citations
+from neblab_rag.rag.correction import EvidenceLoop, EvidenceTrace
 from neblab_rag.rag.generator import AnswerGenerator, GeneratedAnswer
+from neblab_rag.rag.multi_hop import MultiHopResult, detect_and_retrieve
 from neblab_rag.rag.query_rewriter import QueryRewriter, RewrittenQuery
 from neblab_rag.rag.retriever import RetrievedChunk, Retriever
 
@@ -32,6 +33,9 @@ class RAGResult(BaseModel):
     multi_hop: MultiHopResult | None = None
     # Optional — only set when QueryRewriter actually changed the query
     rewritten_query: str | None = None
+    # Evidence grading + bounded correction trace (2026-10-24, opt-in).
+    # Set only when the pipeline was built with an EvidenceLoop.
+    evidence_trace: EvidenceTrace | None = None
 
 
 class RAGPipeline:
@@ -41,10 +45,12 @@ class RAGPipeline:
         generator: AnswerGenerator,
         *,
         query_rewriter: QueryRewriter | None = None,
+        evidence_loop: EvidenceLoop | None = None,
     ):
         self._retriever = retriever
         self._generator = generator
         self._rewriter = query_rewriter
+        self._evidence_loop = evidence_loop
 
     @property
     def retriever(self) -> Retriever:
@@ -54,14 +60,39 @@ class RAGPipeline:
     def generator(self) -> AnswerGenerator:
         return self._generator
 
+    @property
+    def evidence_loop(self) -> EvidenceLoop | None:
+        return self._evidence_loop
+
     async def answer(self, *, query: str, top_k: int = 12) -> RAGResult:
         rewritten = await self._maybe_rewrite(query)
-        chunks = await self._retriever.retrieve(query=rewritten.rewritten, top_k=top_k)
+
+        # ── Evidence grading + bounded correction (opt-in) ──
+        # When enabled this replaces the post-hoc multi-hop path: grade the
+        # retrieved evidence first, at most one rewrite, and refuse
+        # structurally (empty chunks → generator's refusal template).
+        evidence_trace: EvidenceTrace | None = None
+        if self._evidence_loop is not None:
+            chunks, evidence_trace = await self._evidence_loop.run(
+                query=rewritten.original,
+                retrieval_query=rewritten.rewritten,
+                retriever=self._retriever,
+                llm=self._generator._llm,  # type: ignore[attr-defined]
+                top_k=top_k,
+            )
+            mh_result = None
+        else:
+            chunks = await self._retriever.retrieve(
+                query=rewritten.rewritten, top_k=top_k
+            )
+            mh_result = None
+
         answer = await self._generator.generate(query=rewritten.original, chunks=chunks)
 
         # ── Multi-hop: detect gaps → optional second retrieval ──
-        mh_result = None
-        if hasattr(self._generator, '_llm'):
+        # Only in the legacy path — the evidence loop is the bounded
+        # replacement and running both would allow two corrective rounds.
+        if evidence_trace is None and hasattr(self._generator, '_llm'):
             mh_result = await detect_and_retrieve(
                 query=rewritten.original,
                 first_answer=answer.content,
@@ -100,6 +131,7 @@ class RAGPipeline:
             citation_validation=validation,
             answer_validation=answer_val,
             multi_hop=mh_result,
+            evidence_trace=evidence_trace,
         )
 
     async def _maybe_rewrite(self, query: str) -> RewrittenQuery:

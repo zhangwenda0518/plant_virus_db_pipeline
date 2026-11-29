@@ -1,6 +1,6 @@
 # 10. Virus Photos — 植物病毒症状图库与电镜照片
 
-> 多源采集（5 类来源：EPPO / DPV / 专著 / 文献 PDF / Open-i）、双分类器过滤、**2,975 条**精选病毒病害图库记录（统计日期 2026-10-03，实测自 `docs/data/unified_gallery.json`）。Gallery / Dashboard / Data Table 三视图 Web 界面。
+> 多源采集（5 类来源：EPPO / DPV / 专著 / 文献 PDF / Open-i）、双分类器过滤、**3,076 条**图库记录（实测自 `docs/data/unified_gallery.json`，2026-11-16 冻结）。Gallery / Dashboard / Data Table 三视图 Web 界面。
 
 **Live**: http://39.106.101.94/photos/
 
@@ -14,7 +14,7 @@ flowchart TB
         EPPO["EPPO Global Database<br/>scrape_eppo.js/ps<br/>925 条 · 31.1%"]
         DPV["DPV 经典图版<br/>extract_dpv.py<br/>1,230 条 · 41.3%"]
         PDF["文献 PDF 提取<br/>extract_all_4086.py<br/>4,086 篇 PDF → PyMuPDF<br/>360 条 · 12.1%"]
-        BOOK["专著扫描<br/>extract_book.py<br/>432 条 · 14.5%"]
+        BOOK["专著扫描<br/>extract_book.py<br/>414 条 · 13.1%"]
         OPENI["Open-i PMC 附图<br/>scrape_openi.py<br/>28 条 · 0.9%"]
     end
 
@@ -26,7 +26,7 @@ flowchart TB
     end
 
     subgraph Output["输出"]
-        JSON["unified_gallery.json<br/>2,975 条统一元数据"]
+        JSON["unified_gallery.json<br/>3,076 条统一元数据"]
         WEB["photos.html<br/>三视图 Web"]
     end
 
@@ -115,7 +115,7 @@ normalize_taxonomy.py
 ┌──────────────────────────────────────────────────────────┐
 │  KPI 统计卡片（数值为 2026-10-03 实测）                    │
 │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐       │
-│  │ 2,975   │ │ 5 类    │ │ 29.2%   │ │ 33.6%   │       │
+│  │ 3,076   │ │ 6 类    │       │
 │  │ 图库条目 │ │ 来源    │ │ 花叶型  │ │ 叶部    │       │
 │  └─────────┘ └─────────┘ └─────────┘ └─────────┘       │
 │  ┌──────────────────────┐ ┌──────────────────────────┐  │
@@ -146,21 +146,83 @@ normalize_taxonomy.py
 
 ## 数据量统计
 
-> **实测日期 2026-10-03**，直接统计 `docs/data/unified_gallery.json`（每行一条图库记录）。
-> 旧版 README 的 "925 张 / 四来源 / 42%-18%-29%-11%" 与实测不符（925 实际是 EPPO 单源条数），已按实测口径重写。
+> **实测日期 2026-11-26**，直接统计 `docs/data/unified_gallery.json`（每行一条图库记录）。
+> 六个来源标签归一后合计与总数一致；前端 SOURCE 徽标按分组计数（`PDF` 组 = PDF+Web+Open-i），
+> 徽标数字与点击后实际显示的卡片数相同。
 
 | 来源（source 标签） | 条数 | 占比 | 特点 |
 |:-----|:----:|:----:|:-----|
-| DPV 经典图版 | 1,230 | 41.3% | 含电镜照片，历史图版 |
-| EPPO Global Database | 925 | 31.1% | 标准病害照片，经济重要病害 |
-| 专著扫描 (`Book`) | 432 | 14.5% | 系统教材图片 |
-| 文献 PDF 提取 | 360 | 12.1% | 最新发表论文附图；由 `'PDF'` 13 条 + `'pdf'` 347 条合并（历史标签不统一，本次已把 `build_lit_gallery.py` 统一为 `'PDF'`） |
+| DPV 经典图版 | 1,230 | 40.0% | 含电镜照片，历史图版 |
+| EPPO Global Database | 925 | 30.1% | 标准病害照片，经济重要病害 |
+| 专著扫描 (`Book`) | 325 | 10.6% | 系统教材图片；2026-11-26 感知哈希重配后仅保留 325 张症状图版（封面/页码装饰卡片已从图库移除） |
+| 文献 PDF 提取 (`PDF`) | 512 | 16.6% | 论文附图；归并 `pdf` 347 + `PDF` 13 + `pdf_sym` 124 + `oa_pdf` 28 |
+| 开放获取网页照片 (`Web`) | 56 | 1.8% | `oa_photo` 45 + `web_photo` 11，开放获取文章/网页配图 |
 | Open-i (PMC 附图) | 28 | 0.9% | NIH Open-i 检索的论文附图 |
-| **合计** | **2,975** | **100%** | 5 类来源（JSON 中因历史遗留存在 6 个 source 标签） |
+| **合计** | **3,076** | **100%** | 多源图库（含 21 模块症状回填标签） |
 
-> ⚠️ **版权/许可提示（2026-10-03 审计）**：`unified_gallery.json` 的全部 2,975 条**均无
+> ⚠️ **版权/许可提示（2026-10-03 审计）**：`unified_gallery.json` 的全部 3,076 条**均无
 > license/rights 字段**，DPV 图版版权属 BSA，EPPO/专著/文献 PDF 各有其条款；对外公开发布或
 > 再分发这批图片前须逐源取得许可或改为外链。本 README 只修正计数口径，未改动任何图片与数据文件。
+
+## 病毒名口径（ICTV + NCBI，2026-11-26）
+
+`build_virus_canon.py`（在 `build_unified_gallery.py` 之后、部署之前运行）把每条记录的
+病毒名归一到种级，产出以下字段：
+
+| 字段 | 含义 |
+|:-----|:-----|
+| `virus_canon` | 规范种键：ICTV 种名（crosswalk/别名索引未收录时退回 NCBI species 名，`""` = 未解析） |
+| `virus_latin` | ICTV 种名（卡片主行，斜体显示） |
+| `virus_ictv` | ICTV 种名（与 `virus_latin` 一致，供 API/表格消费） |
+| `virus` | NCBI/通用显示名（卡片副行；同种优先选用图库内出现频次最高的通用名） |
+| `strain` | 株系/分离物限定词，如 `Mild`、`Severe`、`A`（已从种名剥离，卡片以 strain 标签展示） |
+| `virus_raw` | 原始标签（首轮写入，保证脚本可重复运行/可回溯） |
+
+解析顺序：`species_crosswalk.tsv`（ICTV↔NCBI 同义词 + taxid）→ `virus_aliases.json`
+（缩写/同义名；只有全部目标指向同一种才采纳，`AMV` 这类歧义缩写弃权不猜）→
+`photos_virus_ncbi.tsv`（NCBI Taxonomy 兜底缓存，由 `fetch_ncbi_virus_names.py` 生成，rank=species 才收录）。
+株系拆分仅在“拆出的基名仍能解析”时生效，因此 `Potato virus A` 这类真名不会被误拆。
+`docs/data/photos_virus_meta.json` 按种记录 ICTV 名、通用名、taxid、照片数、株系与来源分布，
+前端侧栏 chip、卡片 strain 标签与弹窗（含 NCBI Taxonomy 链接）均读取该文件。
+
+**缩写政策（2026-11-26）**：缩写只用于检索输入与溯源（`virus_raw`），不作为显示名或种键。
+
+- chip 标签与卡片主行优先展开名；ICTV 名是 `属名+缩写` 时（如 *Cucumovirus CMV*），
+  卡片主行改用通用名，ICTV 缩写留在副行/悬浮提示/弹窗；
+- 纯缩写标签的展开途径（按优先级）：① 别名索引唯一目标；② `photos_virus_abbrev.tsv`
+  人工审核表（仅收文献中无歧义的缩写，如 BCTV→Beet curly top virus）；③ NCBI All Names
+  唯一命中；④ `photos_virus_doc_hints.tsv` 逐条记录的论文元数据线索（photo_id 键控，
+  由 `fetch_title_hints.py` 生成：Crossref 标题 + PubMed 摘要；仅当论文明确写出
+  `"全名" (缩写)` 且缩写与标签一致，或论文提出的唯一研究对象病毒可解析时采纳）；
+  ⑤ **标签/图注内嵌名**：按 ICTV MSL41 范例名 + 跨库名索引做最长词边界匹配
+  （`tobacco mosaic virus symptoms` → TMV；PDF/Open-i 直接用 caption；Book 仅当图注只提到
+  一个病毒名时采用）；⑥ `photos_virus_legacy.tsv` 人工审核的 DPV/EPPO 历史名
+  （无基因组序列、不在 MSL41/NCBI 的早期描述病毒，如 Beet leaf curl virus；经典
+  TNV→Alphanecrovirus nicotianae、PEMV→Enamovirus PEMV 两个明确归属也在此表）；
+- 多义缩写（AMV、CYMV、BPMV 类冲突）未获上游证据时一律不猜；
+- 纯抓取噪声（`ICTV`、`UNIV`、`| Acronym:` 等）不再显示为病毒名，只保留在 `virus_raw`；
+- 2026-11-26 复核结果：24 条 PDF 缩写记录中 **12 条定案**（1 条摘要明确写出
+  `"Catharanthus yellow mosaic virus" (CYMV)`；6 条按论文提出的研究对象病毒归因：
+  AYMV→Croton yellow vein mosaic virus、AYVCNV→Pouzolzia golden mosaic virus、
+  BCTIV→mulberry crinkle leaf virus / sesame curly top virus、ACSV→maize streak dwarfing virus、
+  BGGYV→Tomato leaf curl New Delhi virus；其余 5 条为 title 唯一命中/缩写首字母校验）；
+  **7 条仍无法定案**，弹窗标注「未展开缩写」、不参与 chip 聚合：
+  AVYCNV（论文暂定名 HUYMV 未入任何权威表）、AYVCV（论文未命名）、CVMV（水稻东格鲁为
+  RTBV+RTSV 复合体，标签不匹配）、COMAV（Capsicum 多病毒抗性研究）、CYVMV（秋葵多病毒
+  betasatellite 研究）、BBWV×2（Broad bean wilt virus 1/2 二义，逐条无证据）。
+- 全库解析率（2026-11-26 终版）：**2669/3076 = 86.8%**（611 个种/病毒 chip）。
+  剩余 210 条带标签无法解析：EPPO 非病毒因子（Citrus blight agent 等 32 条）、
+  PDF 句子碎片（154 条，无完整病毒名）、DPV `| Acronym:` 垃圾（9 条）、Open-i 泛化描述
+  （10 条）；另有 Book 图注未点名病毒的多病毒页（见下条）。
+- **Book 图文配对修复（2026-11-26）**：旧 `rebuild_book.py` 用"最近图注"在混用的段落索引
+  空间里配图，导致封面/页码图进入 BOOK001、后续条目整体错位。`fix_book_mapping.py` 按
+  DOCX 文档顺序重配：100 个条目、436 个图片关系 → 27 张封面 + 80 张页码装饰（标
+  `BOOK000`/`book_frontmatter`）+ 328 张症状图版；宿主/图注/编号全部重写，症状由正确
+  图注重新抽取。多病毒页不猜单一病毒，把条目内病毒列表写入 `suspect_viruses`（前端弹窗
+  显示「疑似病毒」，搜索可命中）；仅当条目只提一种病毒或图注病害名唯一对应病毒时才定种
+  （如 鳢肠黄脉病 → Eclipta yellow vein virus）。Book 内容口径（2026-11-26 核对）：100 个宿主条目（与书名"100 种"一致，全部有图版）；
+  条目正文点名 198 个不同病毒名（168 个可映射权威物种）；325 张图版中 50 张定到具体
+  病毒、206 张带疑似列表。
 
 症状分布（多标签占比，同一张图可有多个症状；另有 832 条（28.0%）无症状标注）:
 | 类型 | 占比 |

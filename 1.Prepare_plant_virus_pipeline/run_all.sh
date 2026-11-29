@@ -277,6 +277,17 @@ canonicalize_ref(){
     else
         _audit_msg "⚠ 节段名规范层失败(不影响主流程)，详见 $out/canonical.log"
     fi
+
+    # ── 字段规范落库 (2026-11-12) ────────────────────────────────────
+    # 上面两步只产旁路文件（.canon.tsv / .segnorm.tsv），**从不回写正式 Info**，
+    # 因此节段名的「属内统一」与分子类型归一从未真正生效于生产库。
+    # 这里用 lib/normalize_fields.py 就地规范三项（Segment_std / 非节段 / Molecule_Type2），
+    # 只改这两列，不碰 Category 与基线；原文件先留 .bak.fields.<stamp>。
+    if python "$BIN_DIR/lib/normalize_fields.py" --info "$info" --out-dir "$out" --apply >>"$out/canonical.log" 2>&1; then
+        _audit_msg "✓ 字段规范已落库（节段名属内统一 + 分子类型归一）→ $out/field_normalize_report.md"
+    else
+        _audit_msg "⚠ 字段规范层失败(不影响主流程)，详见 $out/canonical.log"
+    fi
     return 0
 }
 
@@ -653,6 +664,17 @@ for fa in "$GENE_DIR/virus.gene_pep.fasta" "$GENE_DIR/virus.gene_nuc.fasta"; do
         log "✓ $(basename "$fa") 清理完成 ($(grep -c '>' "$fa") 条)"
     fi
 done
+
+# S1: 物种级代表记录与蛋白冗余 QC（下游结构预测等任务的推荐目标集）
+S1_OUT="$PLANT_DIR/S-species_qc"
+mkdir -p "$S1_OUT"
+NODES_ARG=""
+if [ -s "$WORK_DIR/0.raw_data/taxonomy/nodes.dmp" ]; then
+    NODES_ARG="$WORK_DIR/0.raw_data/taxonomy/nodes.dmp"
+elif [ -s "docs/data/taxonomy/nodes.dmp" ]; then
+    NODES_ARG="docs/data/taxonomy/nodes.dmp"
+fi
+run "S1-物种级代表与冗余QC" "$S1_OUT/species_rep_map.tsv"     python "$BIN_DIR/S1_species_rep_qc.py"         --info "$PLANT_DIR/G-cluster/Plant_Virus_Ref.Info.tsv"         --faa "$GENE_DIR/virus.gene_pep.fasta"         --nodes "$NODES_ARG"         --outdir "$S1_OUT"
 
 # ============================================================
 # 最终产物归档 → 3.final-ref-virus.db/

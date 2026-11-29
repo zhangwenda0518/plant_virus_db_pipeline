@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Submissions{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>AUTO-INGEST · 新蛋白收录</h1>
+    <p class="muted">
+      Quarantine table for predicted proteins from uploaded jobs ·
+      上传作业的预测蛋白隔离区（<code>{{ submissions_path|default('analysis/protein_annotation/submissions.tsv', true) }}</code>）
+      · {{ total|fmt_int }} row(s) matched
+    </p>
+  </div>
+  <div class="head-tools">
+    <a class="btn small" href="{{ u('api_submissions') }}?limit=50">JSON</a>
+    <a class="btn small" href="{{ u('submissions_page') }}?status=all">All statuses / 全部</a>
+  </div>
+</div>
+
+{% if msg %}<div class="notice"><strong>{{ msg }}</strong></div>{% endif %}
+{% if error %}<div class="notice"><strong>Error:</strong> {{ error }}</div>{% endif %}
+
+<div class="notice">
+  <strong>Nothing here is in the canonical DB yet. / 这里不等于正式库。</strong>
+  Rows arrive as <code>pending</code>; <code>auto_triage</code> only accepts a protein when it is
+  <em>novel</em> against both our 29,038 CDS and the 712k refprot, carries a
+  <code>high</code>-confidence call from <code>homology</code>/<code>domain</code>/<code>consensus_cluster</code>,
+  is ≥100 aa and trips no artefact guard. Promotion writes
+  <code>{{ promoted_path|default('analysis/protein_annotation/submissions_promoted.tsv', true) }}</code>
+  only — the monthly H4 rebuild owns <code>cds_annot.tsv</code>.
+</div>
+
+<div class="stat-strip">
+  <div class="stat"><span class="n">{{ summary.status.get('pending', 0)|fmt_int }}</span><span class="l">pending / 待审</span></div>
+  <div class="stat"><span class="n">{{ summary.status.get('accepted', 0)|fmt_int }}</span><span class="l">accepted / 自动通过</span></div>
+  <div class="stat"><span class="n">{{ summary.status.get('rejected', 0)|fmt_int }}</span><span class="l">rejected / 已拒</span></div>
+  <div class="stat"><span class="n">{{ summary.status.get('promoted', 0)|fmt_int }}</span><span class="l">promoted / 已收录</span></div>
+  <div class="stat"><span class="n">{{ summary.total|fmt_int }}</span><span class="l">total rows / 总行数</span></div>
+</div>
+
+<section class="card">
+  <form class="filters" method="get" action="{{ u('submissions_page') }}">
+    <label>Status
+      <select name="status">
+        {% for opt in ['pending', 'accepted', 'rejected', 'promoted', 'all'] %}
+        <option value="{{ opt }}" {{ 'selected' if status == opt }}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Novelty
+      <select name="novelty">
+        {% for opt in ['', 'novel', 'divergent', 'unknown', 'known'] %}
+        <option value="{{ opt }}" {{ 'selected' if novelty == opt }}>{{ opt or 'any' }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="btn small" type="submit">Filter</button>
+    <span class="muted">novelty counts:
+      {% for k, v in summary.novelty.items() %}{{ k }}={{ v }}{{ ', ' if not loop.last }}{% endfor %}
+    </span>
+  </form>
+</section>
+
+<form method="post" action="{{ u('api_submissions_promote_bulk') }}" id="bulk-form">
+  <input type="hidden" name="confirm" value="yes">
+  <div class="toolbar">
+    <button class="btn small primary" type="submit">Promote selected / 收录选中</button>
+    <button class="btn small" type="submit"
+            formaction="{{ u('api_submissions_reject_bulk') }}">Reject selected / 拒绝选中</button>
+    <input type="search" name="reason" placeholder="reject reason (optional) / 拒绝理由">
+    <span class="muted">promotion requires this explicit POST; nothing is merged automatically.</span>
+  </div>
+
+  <section class="card">
+    <table class="data compact s">
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="check-all" title="select all"></th>
+          <th>submission_id</th>
+          <th>status</th>
+          <th>novelty</th>
+          <th>aa</th>
+          <th>job / genome</th>
+          <th>orf_id</th>
+          <th>canonical function</th>
+          <th>source / conf</th>
+          <th>refprot</th>
+          <th>evidence</th>
+          <th>submitted</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td><input type="checkbox" name="ids" value="{{ r.submission_id }}"></td>
+          <td class="mono">{{ r.submission_id }}</td>
+          <td><span class="pill {{ 'ok' if r.status in ['accepted', 'promoted'] else ('warn' if r.status == 'rejected' else '') }}">{{ r.status }}</span></td>
+          <td><span class="novelty nv-{{ r.novelty }}">{{ r.novelty }}</span></td>
+          <td data-val="{{ r.aa_len }}">{{ r.aa_len }}</td>
+          <td class="mono">
+            {% if r.job_id %}<a href="{{ u('genome_page', key=r.job_id) }}">{{ r.job_id }}</a>{% endif %}
+            <br><span class="muted">{{ r.genome }}</span>
+          </td>
+          <td class="mono">{{ r.orf_id }}</td>
+          <td>{{ r.canonical_function|shorten(34) }}</td>
+          <td>{{ r.function_source }}{% if r.function_confidence %} / {{ r.function_confidence }}{% endif %}</td>
+          <td class="mono">{{ r.diamond_ref|shorten(22) }}{% if r.diamond_pid %} · {{ r.diamond_pid }}{% endif %}</td>
+          <td title="{{ r.evidence_note }}">{{ r.evidence_note|shorten(90) }}</td>
+          <td class="muted">{{ r.submitted_at }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="12" class="muted">No submissions match this filter. Upload a genome and press
+          “Collect proteins → 收录” on its genome page. / 无符合条件的记录。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</form>
+
+<script>
+(function () {
+  var all = document.getElementById('check-all');
+  if (!all) return;
+  all.addEventListener('change', function () {
+    document.querySelectorAll('input[name="ids"]').forEach(function (cb) {
+      cb.checked = all.checked;
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,7 @@
+# Minimal tool config (2026-11-23 review).
+# The project is not packaged (no [project]/[build-system] here) — this file
+# only pins pytest discovery so a bare `pytest` from the repo root always
+# targets tests/ regardless of CWD.  Dependency management stays in
+# pixi.toml / requirements.txt.
+[tool.pytest.ini_options]
+testpaths = ["tests"]

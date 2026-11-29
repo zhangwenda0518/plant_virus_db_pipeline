@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Regulated List of Ukraine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="/static/css/fontsface.css">
+    <style>
+    :root {
+        /* 确保 base.html 中使用的 CSS 变量在使用前已定义 */
+        --color-primary: #9f1239;
+        --color-secondary: #991b1b;
+        --color-brown: #92400e;
+        --color-yellow: #ca8a04;
+    }
+
+    /* 导航栏容器 */
+    .nav-bar {
+        background: white;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+        border-bottom: 3px solid var(--color-primary);
+    }
+
+    .nav-container {
+        width: 100%;
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 0 40px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        height: 80px;
+    }
+
+    /* 内容容器 - 响应式最大宽度 */
+    .content-container {
+        width: 100%;
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+
+    @media (min-width: 768px) {
+        .content-container {
+            padding: 0 30px;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .content-container {
+            padding: 0 40px;
+        }
+    }
+
+    @media (min-width: 1536px) {
+        .content-container {
+            padding: 0 60px;
+        }
+    }
+
+    @media (min-width: 1920px) {
+        .content-container {
+            max-width: 1800px;
+        }
+    }
+
+    /* Logo区域 */
+    .nav-logo {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        text-decoration: none;
+        flex-shrink: 0;
+        margin-right: 60px;
+    }
+
+    .nav-logo-img {
+        width: 50px;
+        height: 50px;
+        object-fit: contain;
+    }
+
+    .nav-logo-text {
+        color: var(--color-primary);
+        font-size: 18px;
+        font-weight: bold;
+        letter-spacing: 0.5px;
+        line-height: 1.3;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .logo-line1 {
+        font-weight: bold;
+    }
+
+    .logo-line2 {
+        font-weight: normal;
+        text-align: center;
+        font-size: 0.7em;
+    }
+
+    /* 导航菜单 */
+    .nav-menu {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow: visible;
+    }
+
+    .nav-item {
+        text-decoration: none;
+        color: #374151;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: 8px;
+        position: relative;
+        white-space: nowrap;
+        flex-shrink: 1;
+    }
+
+    .nav-item.active {
+        color: var(--color-primary);
+        background: rgba(159, 18, 57, 0.08);
+    }
+
+    /* 下拉菜单 */
+    .nav-dropdown {
+        position: relative;
+    }
+
+    .nav-dropdown-content {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background: white;
+        min-width: 180px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        border-radius: 8px;
+        z-index: 1000;
+        overflow: hidden;
+    }
+
+    .nav-dropdown:hover .nav-dropdown-content {
+        display: block;
+    }
+
+    .nav-dropdown-item {
+        display: block;
+        padding: 12px 20px;
+        color: #374151;
+        text-decoration: none;
+        font-size: 15px;
+        transition: background 0.2s;
+    }
+
+    .nav-dropdown-item:hover {
+        background: rgba(159, 18, 57, 0.08);
+        color: var(--color-primary);
+    }
+
+    .nav-dropdown-item i {
+        margin-right: 10px;
+        width: 16px;
+    }
+
+    /* 多级下拉菜单 */
+    .nav-dropdown-submenu {
+        position: relative;
+    }
+
+    .nav-dropdown-submenu > .nav-dropdown-content {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 100%;
+        background: white;
+        min-width: 180px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        border-radius: 8px;
+        z-index: 1001;
+        overflow: hidden;
+    }
+
+    .nav-dropdown-submenu:hover > .nav-dropdown-content {
+        display: block;
+    }
+
+    .nav-dropdown-submenu > .nav-dropdown-item::after {
+        content: ' \25B6';
+        font-size: 10px;
+        margin-left: auto;
+    }
+
+    /* 搜索框 */
+    .nav-search {
+        flex: 0 0 auto;
+        min-width: 200px;
+        max-width: 300px;
+        margin-left: auto;
+    }
+
+    .search-form {
+        width: 100%;
+    }
+
+    .search-input-wrapper {
+        position: relative;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        background: #f3f4f6;
+        border-radius: 50px;
+        padding: 8px 20px;
+        border: 2px solid #e5e7eb;
+    }
+
+    .search-input-wrapper:focus-within {
+        border-color: var(--color-primary);
+        background: white;
+    }
+
+    .search-icon {
+        color: #6b7280;
+        font-size: 16px;
+        position: absolute;
+        left: 20px;
+    }
+
+    .search-input {
+        width: 100%;
+        background: transparent;
+        border: none;
+        outline: none;
+        font-size: 14px;
+        padding-left: 36px;
+        color: #1f2937;
+        font-weight: 400;
+    }
+
+    .search-input::placeholder {
+        color: #9ca3af;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 1024px) {
+        .nav-container {
+            padding: 0 20px;
+            height: 70px;
+        }
+
+        .nav-logo {
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+
+        .nav-logo-img {
+            width: 40px;
+            height: 40px;
+        }
+
+        .nav-logo-text {
+            font-size: 16px;
+        }
+
+        .nav-item {
+            font-size: 13px;
+            padding: 5px 10px;
+        }
+
+        .nav-menu {
+            gap: 6px;
+        }
+
+        .nav-search {
+            min-width: 150px;
+            max-width: 200px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .nav-container {
+            padding: 0 12px;
+            height: 60px;
+            gap: 10px;
+        }
+
+        .nav-logo {
+            gap: 8px;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .nav-logo-img {
+            width: 35px;
+            height: 35px;
+        }
+
+        .nav-logo-text {
+            font-size: 14px;
+        }
+
+        .nav-search {
+            min-width: 120px;
+            max-width: 150px;
+            flex-shrink: 0;
+        }
+
+        .nav-item {
+            font-size: 12px;
+            padding: 5px 10px;
+        }
+
+        .nav-menu {
+            gap: 4px;
+        }
+
+        .search-input::placeholder {
+            font-size: 11px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .nav-container {
+            padding: 0 8px;
+            height: 55px;
+            gap: 8px;
+        }
+
+        .nav-logo {
+            margin-right: 10px;
+        }
+
+        .nav-logo-text {
+            font-size: 12px;
+        }
+
+        .nav-search {
+            min-width: 100px;
+            max-width: 120px;
+        }
+
+        .nav-item {
+            font-size: 11px;
+            padding: 4px 8px;
+        }
+
+        .search-input-wrapper {
+            padding: 6px 12px;
+        }
+
+        .search-icon {
+            left: 12px;
+        }
+    }
+    </style>
+    
+</head>
+<body class="bg-gray-50">
+    <!-- Menu -->
+    
+    <nav class="nav-bar">
+        <div class="nav-container">
+            <!-- Logo - 最左侧 -->
+            <a href="/" class="nav-logo">
+                <img src="/static/images/logo.png" alt="Logo" class="nav-logo-img">
+                <span class="nav-logo-text">
+                    <span class="logo-line1">Quarantine Pest</span>
+                    <span class="logo-line2">Database</span>
+                </span>
+            </a>
+
+            <!-- 菜单项 - 左侧偏中 -->
+	    <div class="nav-menu">
+    	        <a href="/" class="nav-item ">
+                    <i class="fas fa-home mr-2"></i>Home
+    		</a>
+                <div class="nav-dropdown">
+                    <a href="#" class="nav-item">
+                        <i class="fas fa-bug mr-2"></i>Pests
+                        <i class="fas fa-chevron-down ml-2" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="nav-dropdown-content">
+                        <a href="/pests/categories/" class="nav-dropdown-item ">
+                            <i class="fas fa-list"></i>Organisms
+                        </a>
+                        <a href="/genomes/" class="nav-dropdown-item ">
+                            <i class="fas fa-dna"></i>Genomes
+                        </a>
+                        <a href="/transcriptomes/" class="nav-dropdown-item ">
+                            <i class="fas fa-code"></i>Transcriptomes
+                        </a>
+                        <a href="/dna-barcodes/" class="nav-dropdown-item ">
+                            <i class="fas fa-barcode"></i>DNA Barcodes
+                        </a>
+                    </div>
+                </div>
+		<div class="nav-dropdown">
+                    <a href="#" class="nav-item">
+                        <i class="fas fa-compass mr-2"></i>Countries
+                        <i class="fas fa-chevron-down ml-2" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="nav-dropdown-content">
+                        <a href="/countries/overview/" class="nav-dropdown-item ">
+                            <i class="fas fa-globe"></i>Overview
+                        </a>
+                        <a href="/notifications/" class="nav-dropdown-item ">
+                            <i class="fas fa-bell"></i>Notifications
+                        </a>
+                    </div>
+                </div>
+		<div class="nav-dropdown">
+                    <a href="#" class="nav-item">
+                        <i class="fas fa-leaf mr-2"></i>Host Plants
+                        <i class="fas fa-chevron-down ml-2" style="font-size: 12px;"></i>
+                    </a>
+                    <div class="nav-dropdown-content">
+                        <a href="/hostplants/categories/" class="nav-dropdown-item ">
+                            <i class="fas fa-leaf"></i>Overview
+                        </a>
+                        <a href="/hostplants/tree/" class="nav-dropdown-item ">
+                            <i class="fas fa-tree"></i>Taxonomy Tree
+                        </a>
+                    </div>
+                </div>
+    		<div class="nav-dropdown">
+        	    <a href="#" class="nav-item">
+            		<i class="fas fa-tools mr-2"></i>Tools
+            		<i class="fas fa-chevron-down ml-2" style="font-size: 12px;"></i>
+        	    </a>
+                    <div class="nav-dropdown-content">
+            		<a href="/blast/" class="nav-dropdown-item ">
+                	    DNA Barcodes Blast
+            		</a>
+            		<a href="/projection-maps/" class="nav-dropdown-item ">
+               	            Future Habitat Tracker
+            		</a>
+        	    </div>
+    		</div>
+		<a href="/static/documents/quarantine_pest_base_help_page.pdf" target="_blank" class="nav-item">
+                    <i class="fas fa-question-circle mr-2"></i>Help
+    		</a>
+	    </div>
+            <!-- 搜索框 - 右侧 -->
+            <div class="nav-search">
+                <form action="/search/" method="get" class="search-form" id="globalSearchForm">
+                    <div class="search-input-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input
+                            type="text"
+                            name="q"
+                            id="searchInput"
+                            class="search-input"
+                            placeholder="Search pests, countries, host plants..."
+                            autocomplete="off"
+                        >
+                    </div>
+                </form>
+            </div>
+        </div>
+    </nav>
+    
+
+    <!-- 消息提示 -->
+    
+
+    <!-- 主要内容 -->
+    
+    <main class="content-container mt-8">
+        
+<div class="container mx-auto p-4">
+    <!-- Breadcrumb -->
+    <div class="mb-4">
+        <a href="/countries/115/"
+           class="inline-flex items-center text-rose-600 hover:text-rose-800 text-sm">
+            <i class="fas fa-arrow-left mr-2"></i>
+            Back to Ukraine
+        </a>
+    </div>
+
+    <!-- Page Title -->
+    <h1 class="text-3xl font-bold text-gray-800 mb-6">
+        Regulated List of Ukraine
+    </h1>
+
+    <!-- Search & Filters -->
+    <div class="bg-white rounded-lg shadow-lg p-4 mb-6">
+        <form method="get" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Keywords -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Keywords:</label>
+                    <input type="text" name="q" value="" placeholder="Scientific Name, TaxID..."
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-rose-800 focus:border-rose-800 text-sm">
+                </div>
+
+                <!-- Category -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Category:</label>
+                    <select name="category" class="w-full border border-gray-300 rounded-md focus:ring-2 focus:ring-rose-800 text-sm">
+                        <option value="">All Categories</option>
+                        
+                        <option value="Arthropods" >Arthropods</option>
+                        
+                        <option value="Fungal organisms" >Fungal organisms</option>
+                        
+                        <option value="Nematodes" >Nematodes</option>
+                        
+                        <option value="Prokaryotes" >Prokaryotes</option>
+                        
+                        <option value="Viruses/Viroids" >Viruses/Viroids</option>
+                        
+                        <option value="Weeds" >Weeds</option>
+                        
+                    </select>
+                </div>
+
+                <!-- Quarantine Status -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Quarantine Status:</label>
+                    <select name="status" class="w-full border border-gray-300 rounded-md focus:ring-2 focus:ring-rose-800 text-sm">
+                        <option value="">All Status</option>
+                        
+                        <option value="A1 list" >A1 list</option>
+                        
+                        <option value="A2 list" >A2 list</option>
+                        
+                        <option value="Absent" >Absent</option>
+                        
+                        <option value="Present" >Present</option>
+                        
+                        <option value="Regulated non-quarantine pest" >Regulated non-quarantine pest</option>
+                        
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex gap-6">
+                <label class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" name="has_dna_barcoding" value="yes"
+                           
+                           class="w-4 h-4 text-amber-800 border-gray-300 rounded focus:ring-2 focus:ring-rose-800">
+                    <span class="text-sm text-gray-700">DNA Barcoding</span>
+                </label>
+                <label class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" name="has_transcriptome" value="yes"
+                           
+                           class="w-4 h-4 text-amber-800 border-gray-300 rounded focus:ring-2 focus:ring-rose-800">
+                    <span class="text-sm text-gray-700">Transcriptome</span>
+                </label>
+                <label class="flex items-center space-x-2 cursor-pointer">
+                    <input type="checkbox" name="has_genome" value="yes"
+                           
+                           class="w-4 h-4 text-amber-800 border-gray-300 rounded focus:ring-2 focus:ring-rose-800">
+                    <span class="text-sm text-gray-700">Genome</span>
+                </label>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="submit"
+                        class="px-4 py-2 bg-amber-800 text-white rounded hover:bg-pink-800 text-sm">
+                    <i class="fas fa-search mr-1"></i>Search
+                </button>
+                <a href="/countries/115/regulated-list/"
+                   class="px-4 py-2 border border-gray-300 rounded text-gray-600 hover:bg-gray-100 text-sm">
+                    <i class="fas fa-undo mr-1"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-lg shadow-lg p-6">
+        <div class="flex justify-between items-center mb-4">
+            <p class="text-sm text-gray-500">
+                Total: <span class="font-semibold">227</span> records
+            </p>
+        </div>
+
+        
+        <div class="overflow-x-auto">
+            <table class="min-w-full border border-rose-800 rounded-lg">
+                <thead class="bg-gradient-to-r from-amber-950 to-orange-950">
+                    <tr>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-amber-100 uppercase tracking-wider">
+                            <a href="?sort=species_name__scientific_name&order=desc&q=&category=&status=&has_dna_barcoding=&has_transcriptome=&has_genome="
+                               class="inline-flex items-center gap-1 hover:text-yellow-200">
+                                Pest
+                                
+                                    <i class="fas fa-sort-up"></i>
+                                
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-amber-100 uppercase tracking-wider">
+                            <a href="?sort=quarantine_status&order=asc&q=&category=&status=&has_dna_barcoding=&has_transcriptome=&has_genome="
+                               class="inline-flex items-center gap-1 hover:text-yellow-200">
+                                Quarantine Status
+                                
+                                    <i class="fas fa-sort opacity-50"></i>
+                                
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-amber-100 uppercase tracking-wider">
+                            <a href="?sort=species_name__Phylum&order=asc&q=&category=&status=&has_dna_barcoding=&has_transcriptome=&has_genome="
+                               class="inline-flex items-center gap-1 hover:text-yellow-200">
+                                Phylum
+                                
+                                    <i class="fas fa-sort opacity-50"></i>
+                                
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-amber-100 uppercase tracking-wider">
+                            <a href="?sort=species_name__Class&order=asc&q=&category=&status=&has_dna_barcoding=&has_transcriptome=&has_genome="
+                               class="inline-flex items-center gap-1 hover:text-yellow-200">
+                                Class
+                                
+                                    <i class="fas fa-sort opacity-50"></i>
+                                
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-amber-100 uppercase tracking-wider">
+                            <a href="?sort=species_name__category&order=asc&q=&category=&status=&has_dna_barcoding=&has_transcriptome=&has_genome="
+                               class="inline-flex items-center gap-1 hover:text-yellow-200">
+                                Category
+                                
+                                    <i class="fas fa-sort opacity-50"></i>
+                                
+                            </a>
+                        </th>
+                        <th class="px-4 py-2 text-left text-sm font-semibold text-amber-100 uppercase tracking-wider">
+                            <a href="?sort=add_year&order=asc&q=&category=&status=&has_dna_barcoding=&has_transcriptome=&has_genome="
+                               class="inline-flex items-center gap-1 hover:text-yellow-200">
+                                Year Added
+                                
+                                    <i class="fas fa-sort opacity-50"></i>
+                                
+                            </a>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_184be8568634a9ca655fb2ba586279f2/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Acleris gloverana</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_29e681f7f1fbe3381985010ef639b8c7/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Acleris variana</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_0790a0b9f3abc4e66770c2bf9b191136/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Acrobasis pirivorella</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                A1 list
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_55b038300bfe9aadf52a4968615c38a8/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Aculops fuchsiae</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arachnida
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_bd7af9fb7e0f32893c7708b3da49f705/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Aeolesthes sarta</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_4b3505865056036db1d5dbd0339f2aa4/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Agrilus anxius</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_6df0bbef87dc6e564c5dd0cff02f7820/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Agrilus planipennis</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_7c5c69deaae128beb9058921aefa146e/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Aleurocanthus spiniferus</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_d6bdbfabdf918ef72e410ead4211dbf9/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Aleurocanthus woglumi</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/P808280/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Alphanucleorhabdovirus tuberosum
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                A1 list
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Negarnaviricota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Monjiviricetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Viruses/Viroids
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_7a4ced33b63f32cc5027e84ffb79f81a/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Ambrosia artemisiifolia</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Present
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Streptophyta
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Magnoliopsida
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Weeds
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_0796f05ce607adf3eef3b10a6beb37cb/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Ambrosia psilostachya</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Streptophyta
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Magnoliopsida
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Weeds
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_9ac700b32b60d7c6c02c315b47d535d2/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Ambrosia trifida</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Streptophyta
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Magnoliopsida
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Weeds
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_f05e5c813b881bc00d72b941fc78aa6f/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Andean potato mottle virus
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Unclassified
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Unclassified
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Viruses/Viroids
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_d3ee5b25cceb568c3e8983cfbdd341b7/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Anoplophora chinensis</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_9a2ad430478b61848fdfa6f518bea67b/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Anoplophora glabripennis</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_226809cf3ae80e61167bc5e56b7cccc0/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Anthonomus signatus</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_392022b4ffa0b5c73e8855c61ed68c9d/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Aphelenchoides besseyi</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Nematoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Chromadorea
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-yellow-100 text-yellow-800
+                                    ">
+                                    Nematodes
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_dade597a1fe9c5b0a71f0473d6f2804d/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Aphis citricidus</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                A1 list
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_c4f352e58237c8b2f53cfc0a96151032/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Apiosporina morbosa</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Ascomycota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Dothideomycetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Fungal organisms
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_d9e874f2310b9cff3307f4200744a44a/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Bactrocera dorsalis</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                A1 list
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/P397988/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Bactrocera dorsalis complex
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_45301378415808ab57e61b37c9dfd960/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Bactrocera zonata</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_0aa116041268484ec4f438638cb0f776/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Beet necrotic yellow vein virus
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Present
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Kitrinoviricota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Alsuviricetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Viruses/Viroids
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_635c5a96bcb1fb42bf05659569297455/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Bemisia tabaci</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/P985708/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Benyvirus necrobetae
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                A2 list
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Kitrinoviricota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Alsuviricetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Viruses/Viroids
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_2d4c5067342f596fd947282d46ad126c/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Bidens bipinnata</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Streptophyta
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Magnoliopsida
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Weeds
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_8dde857e860288e26163feb3ff5c7998/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Bidens pilosa</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Streptophyta
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Magnoliopsida
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Weeds
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_ca055b3d9f832f7e85beb29acfbdbed9/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Bretziella fagacearum</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Ascomycota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Sordariomycetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Fungal organisms
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_24f244331d8d23161901e63e1a5d66e8/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Bursaphelenchus xylophilus</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Nematoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Chromadorea
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-yellow-100 text-yellow-800
+                                    ">
+                                    Nematodes
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_76bb5e0ab8df7a7b744a019477a381d9/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Cacoecimorpha pronubana</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_b42d6580e13299bcd69039cd91ddbe92/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Callosobruchus chinensis</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_aa2be5ccc0b5bb336e7534d0f3b8e1b3/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Callosobruchus maculatus</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_b6f3d9976bf258754365bee96340b0ed/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Carposina sasakii</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_b3a6ec0929927495b4e03c78bb33ff40/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Caryedon gonagra</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_93922d25548c90a53c81c79f7ce3d5b1/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Cenchrus longispinus</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Present
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Streptophyta
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Magnoliopsida
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Weeds
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_02089bbe219f3f8cf2a7bb3de5368451/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Ceratitis capitata</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_b219a9b5ac3b531464e22eb03d60b655/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Ceratitis cosyra</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_9bf0b8087a94248a70cd09065f4d913c/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Ceratitis rosa</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_f03ad9efb23b39202a2a83bf16765066/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Ceratocystis fimbriata</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                A1 list
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Ascomycota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Sordariomycetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Fungal organisms
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/P976960/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Cheravirus avii
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                A1 list
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Pisuviricota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Pisoniviricetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Viruses/Viroids
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_ad6a445043edbbf6a73bfad9108c3266/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Cherry rasp leaf virus
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Pisuviricota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Pisoniviricetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Viruses/Viroids
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_9cd1e09c3b94ab9c58eeb613fe8839ad/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Choristoneura conflictana</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_9f9ab7880d390720404eaad6bf062abb/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Choristoneura fumiferana</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_79839fb4066bd41d2c6a5db31822cf57/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Choristoneura occidentalis</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/P866985/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Choristoneura occidentalis occidentalis</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                A1 list
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_1654df46667d336cd67a64019f01fd30/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Choristoneura rosaceana</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Arthropoda
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Insecta
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-red-100 text-red-800
+                                    ">
+                                    Arthropods
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/P162277/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Chrysanthemum stem necrosis virus
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Negarnaviricota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Bunyaviricetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Viruses/Viroids
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_ab42e90e06d7c4a78546a26504b17f9f/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                Chrysanthemum stunt viroid
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            unclassified
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            unclassified
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Viruses/Viroids
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            —
+                        </td>
+                    </tr>
+                    
+                    <tr class="hover:bg-red-50/50 transition-colors duration-150">
+                        <td class="px-4 py-2 text-sm text-gray-800 font-medium">
+                            <a href="/pests/temp_a9447150315c8da1a3e156dd8330290f/"
+                               class="text-rose-800 hover:text-yellow-800 hover:underline font-semibold">
+                                <span class="italic font-medium">Chrysomyxa arctostaphyli</span>
+                            </a>
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            <span class="px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800">
+                                Absent
+                            </span>
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Basidiomycota
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            Pucciniomycetes
+                        </td>
+                        <td class="px-4 py-2 text-sm">
+                            
+                                <span class="px-2 py-1 rounded text-xs font-medium
+                                    bg-gray-100 text-gray-700">
+                                    Fungal organisms
+                                </span>
+                            
+                        </td>
+                        <td class="px-4 py-2 text-sm text-gray-700">
+                            2019
+                        </td>
+                    </tr>
+                    
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        
+        <div class="mt-4 flex justify-center items-center space-x-2">
+            
+            <span class="px-3 py-1 border rounded text-gray-400">
+                <i class="fas fa-chevron-left mr-1"></i>Previous
+            </span>
+            
+
+            
+                
+                <span class="px-3 py-1 border border-rose-800 bg-rose-50 text-amber-800 rounded font-medium">1</span>
+                
+            
+                
+                <a href="?page=2&q=&category=&status=&sort=species_name__scientific_name&order=asc&has_dna_barcoding=&has_transcriptome=&has_genome="
+                   class="px-3 py-1 border rounded text-gray-600 hover:bg-gray-100 transition-colors">2</a>
+                
+            
+                
+                <a href="?page=3&q=&category=&status=&sort=species_name__scientific_name&order=asc&has_dna_barcoding=&has_transcriptome=&has_genome="
+                   class="px-3 py-1 border rounded text-gray-600 hover:bg-gray-100 transition-colors">3</a>
+                
+            
+                
+            
+                
+                <a href="?page=5&q=&category=&status=&sort=species_name__scientific_name&order=asc&has_dna_barcoding=&has_transcriptome=&has_genome="
+                   class="px-3 py-1 border rounded text-gray-600 hover:bg-gray-100 transition-colors">5</a>
+                
+            
+
+            
+            <a href="?page=2&q=&category=&status=&sort=species_name__scientific_name&order=asc&has_dna_barcoding=&has_transcriptome=&has_genome="
+               class="px-3 py-1 border rounded text-gray-600 hover:bg-gray-100 transition-colors">
+                Next<i class="fas fa-chevron-right ml-1"></i>
+            </a>
+            
+        </div>
+
+        <div class="mt-2 text-center text-sm text-gray-500">
+            Showing 1 to 50 of 227 records
+        </div>
+        
+
+        
+    </div>
+</div>
+
+    </main>
+    
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t mt-12">
+        <div class="content-container py-6">
+            <div class="text-center text-gray-500 text-sm">
+                <p>&copy; 2026 Quarantine Pest Database.</p>
+                <p>浙ICP备18011188号</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 通用JavaScript函数
+        function confirmDelete(message) {
+            return confirm(message || 'Are you sure you want to delete this record？');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function showNotification(message, type = 'info') {
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 p-4 rounded-md shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-100 border-green-400 text-green-700' :
+                type === 'error' ? 'bg-red-100 border-red-400 text-red-700' :
+                type === 'warning' ? 'bg-yellow-100 border-yellow-400 text-yellow-700' :
+                'bg-blue-100 border-blue-400 text-blue-700'
+            }`;
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-4">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+
+            document.body.appendChild(notification);
+
+            // 3秒后自动移除
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 3000);
+        }
+
+        // 自动隐藏消息
+        document.addEventListener('DOMContentLoaded', function() {
+            const messages = document.querySelectorAll('[id^="message-"]');
+            messages.forEach(message => {
+                setTimeout(() => {
+                    message.style.display = 'none';
+                }, 5000);
+            });
+        });
+    </script>
+
+    
+
+<!-- 浮动返回按钮 -->
+<style>
+/* 浮动按钮容器 */
+.floating-buttons {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 9999;
+}
+
+/* 单个浮动按钮 */
+.floating-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+/* 返回顶部按钮 */
+.floating-btn-top {
+    background: linear-gradient(135deg, var(--color-primary), #8B4513);
+    color: white;
+}
+
+.floating-btn-top:hover {
+    background: var(--color-primary);
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(159, 18, 67, 0.3);
+}
+
+/* 返回首页按钮 */
+.floating-btn-home {
+    background: linear-gradient(135deg, var(--color-primary), #8B4513);
+    color: white;
+}
+
+.floating-btn-home:hover {
+    background: var(--color-primary);
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(159, 18, 67, 0.3);
+}
+
+/* 隐藏按钮时的样式 */
+.floating-btn.hidden {
+    display: none;
+}
+
+/* 响应式 - 移动端调整位置 */
+@media (max-width: 768px) {
+    .floating-buttons {
+        right: 15px;
+        bottom: 15px;
+    }
+
+    .floating-btn {
+        width: 42px;
+        height: 42px;
+        font-size: 16px;
+    }
+}
+</style>
+
+<!-- 浮动按钮组 -->
+<div class="floating-buttons" id="floatingButtons">
+    
+    <a href="/" class="floating-btn floating-btn-home" title="返回首页">
+        <i class="fas fa-home"></i>
+    </a>
+    
+    <button class="floating-btn floating-btn-top" id="backToTopBtn" title="返回顶部" onclick="scrollToTop()">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+</div>
+
+<script>
+function scrollToTop() {
+    window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+    });
+}
+
+// 监听滚动事件，显示/隐藏返回顶部按钮
+window.addEventListener('scroll', function() {
+    var backToTopBtn = document.getElementById('backToTopBtn');
+    if (backToTopBtn) {
+        if (window.scrollY > 300) {
+            backToTopBtn.style.display = 'flex';
+        } else {
+            backToTopBtn.style.display = 'none';
+        }
+    }
+});
+
+// 页面加载时初始化按钮状态
+document.addEventListener('DOMContentLoaded', function() {
+    var backToTopBtn = document.getElementById('backToTopBtn');
+    if (backToTopBtn && window.scrollY <= 300) {
+        backToTopBtn.style.display = 'none';
+    }
+});
+</script>
+
+<script>
+    // Search - only submit on Enter key
+    document.addEventListener('DOMContentLoaded', function() {
+        const searchInput = document.getElementById('searchInput');
+        const searchForm = document.getElementById('globalSearchForm');
+
+        if (searchInput && searchForm) {
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    const query = searchInput.value.trim();
+                    if (query.length > 0) {
+                        searchForm.submit();
+                    }
+                    e.preventDefault();
+                }
+            });
+        }
+    });
+</script>
+<script src="/i18n.js?v=6"></script>
+</body>
+</html>

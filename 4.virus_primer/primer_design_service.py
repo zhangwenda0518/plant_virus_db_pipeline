@@ -95,6 +95,92 @@ def _import_step2():
     return s2
 
 
+_LAMP_ROLE_ORDER = [
+    ('f3', 'F3'), ('f2', 'F2'), ('f1', 'F1c'), ('lf', 'Floop'),
+    ('b1', 'B1c'), ('lb', 'Bloop'), ('b2', 'B2'), ('b3', 'B3'),
+]
+
+
+def _lamp_3dg(seq: str) -> float:
+    """3' 端稳定性 ΔG（kcal/mol），primer3 不可用时返回 0。"""
+    try:
+        import primer3
+        return round(float(primer3.bindings.calc_end_stability(
+            seq, seq).dg) / 1000.0, 2)
+    except Exception:
+        return 0.0
+
+
+def _design_lamp_sets(sequences: List[str], num_sets: int = 5) -> List[Dict]:
+    """LAMP 六引物组设计，返回与 PCR 结果同构的 list[dict]。
+
+    结果里既保留 uni-shine 风格字段（F3/F2/F1c/Floop/B1c/Bloop/B2/B3/
+    FIP/BIP/LF/LB + Tm/GC/DG），也提供 Fwd_Seq/Rev_Seq（=FIP/BIP），
+    让设计页的通用表格/TSV 导出仍可用。
+    """
+    try:
+        import lamp_core as lc
+    except Exception:
+        return []
+    prepared = lc.prepare_species(sequences, lc.find_mafft())
+    if not prepared:
+        return []
+    params = {
+        'top_n': max(1, min(20, int(num_sets or 5))),
+        'product_min': 120, 'product_max': 220,
+    }
+    sets = lc.design_prepared(prepared, params)
+    out = []
+    for i, s in enumerate(sets, 1):
+        primers = []
+        for role, label in _LAMP_ROLE_ORDER:
+            d = s.get(role)
+            if not d:
+                continue
+            primers.append({
+                'role': role, 'label': label, 'seq': d['seq'],
+                'pos': d['start'], 'len': d['len'], 'tm': d['tm'],
+                'gc': d['gc'], 'dg': _lamp_3dg(d['seq']),
+            })
+        warn = len(s.get('notes') or [])
+        try:
+            if float(s.get('qc', {}).get('max_cross_pct') or 0) >= 70:
+                warn += 1
+            if float(s.get('qc', {}).get('max_self_pct') or 0) >= 70:
+                warn += 1
+        except (TypeError, ValueError):
+            pass
+        r = {
+            'Set_ID': 'LAMP_%02d' % i,
+            'Score': s['score'],
+            'Penalty': round(max(0.0, 100.0 - float(s['score'])), 2),
+            'Warnings': warn,
+            'Product': s['product_bp'],
+            'Method': 'LAMP', 'Type': 'LAMP',
+            'Consensus_Len': len(prepared['consensus']),
+            'Primers': primers,
+            'FIP': s['fip'], 'FIP_Tm': s['fip_tm'],
+            'BIP': s['bip'], 'BIP_Tm': s['bip_tm'],
+            'LF': (s.get('lf') or {}).get('seq', ''),
+            'LB': (s.get('lb') or {}).get('seq', ''),
+            # 通用字段（表格/TSV 导出兼容）
+            'Fwd_Seq': s['fip'], 'Rev_Seq': s['bip'],
+            'Fwd_Tm': s['fip_tm'], 'Rev_Tm': s['bip_tm'],
+            'Fwd_Start': s['f3']['start'], 'Rev_Start': s['b3']['start'],
+            'GC_Fwd': s['f3']['gc'], 'GC_Rev': s['b3']['gc'],
+            'Probe_Seq': '', 'Probe_Tm': 0, 'Tile_ID': 0,
+        }
+        for role, label in _LAMP_ROLE_ORDER:
+            d = s.get(role)
+            if d:
+                r[label] = d['seq']
+                r[label + '_Tm'] = d['tm']
+                r[label + '_GC'] = d['gc']
+                r[label + '_Pos'] = d['start']
+        out.append(r)
+    return out
+
+
 def design_from_sequences(
     sequences: List[str],
     mode: str = "PCR",
@@ -116,6 +202,11 @@ def design_from_sequences(
     clean_seqs = [s.strip().upper().replace('U', 'T') for s in sequences if s.strip()]
     if not clean_seqs:
         return []
+
+    # LAMP 六引物组：独立内核（lamp_core，含方向修正），不走 step2 的
+    # PCR/qPCR 分支，也不需要 primer3 的 designPrimers 编排器。
+    if mode.upper() == 'LAMP':
+        return _design_lamp_sets(clean_seqs, num_pairs)
 
     # Try step2 (primer3-based) first; fall back to pure Python
     try:
@@ -141,6 +232,8 @@ def design_from_sequences(
             results = _design_degenerate_external(clean_seqs, num_pairs)
         elif mode == "TILED":
             results = _design_tiled_external(clean_seqs, num_pairs)
+        elif mode == "LAMP":
+            results = _design_lamp_sets(clean_seqs, num_pairs)
         else:
             raise ValueError(f"Unknown design mode: {mode}")
     else:
@@ -526,6 +619,14 @@ class DesignJobManager:
         elif species_name and self.species_dir.exists():
             # Look for species FASTA
             candidate = self.species_dir / f"{species_name}.fasta"
+            # containment check (2026-11-23 review): unquoted URL fragments may
+            # carry ../ or absolute paths — resolve and require it to stay
+            # inside the reference FASTA directory.
+            try:
+                candidate.resolve().relative_to(self.species_dir.resolve())
+            except (ValueError, OSError):
+                raise FileNotFoundError(
+                    "invalid species reference: %r" % species_name)
             if not candidate.exists():
                 # Try to match by partial name
                 matches = sorted(self.species_dir.glob(f"*{species_name[:30]}*.fasta"))

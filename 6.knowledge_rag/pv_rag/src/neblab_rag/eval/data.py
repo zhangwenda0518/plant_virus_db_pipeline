@@ -27,6 +27,7 @@ Language = Literal["en", "zh"]
 Difficulty = Literal["easy", "medium", "hard"]
 Source = Literal["handwritten", "ai_generated", "reviewed"]
 CorpusCoverage = Literal["yes", "partial", "no"]
+TaskType = Literal["qa", "planning", "meta"]
 
 
 class EvalCase(BaseModel):
@@ -37,6 +38,15 @@ class EvalCase(BaseModel):
     source: Source
     corpus_coverage_expected: CorpusCoverage
     notes: str = ""
+
+    # ── optional labels (2026-10-24) ─────────────────────────────────
+    # Doc-level relevance labels: pv_documents.id (positive) or
+    # -pv_records.id (structured records).  Enables Recall@K / MRR / nDCG.
+    # Empty = this case is not labelled for retrieval scoring.
+    relevant_doc_ids: list[int] = []
+    # Which route should handle this question.  Enables route accuracy,
+    # the metric the Agentic-RAG reference reports first.
+    expected_task_type: TaskType | None = None
 
 
 class EvalSet(BaseModel):

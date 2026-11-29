@@ -6,9 +6,11 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from neblab_rag.rag.chunker import Chunk as ChunkText
+from neblab_rag.rag.chunker import HierarchicalChunk, ParentChunk
 from plant_virus_rag.db.models import (
     PvAbstract,
     PvChunk,
+    PvChunkParent,
     PvDocument,
     PvFullText,
     PvIndexStatus,
@@ -244,7 +246,12 @@ class PvChunkRepository:
         self._session = session
 
     def replace_for_record(
-        self, record_id: int, source_type: SourceType, chunks: list[ChunkText]
+        self,
+        record_id: int,
+        source_type: SourceType,
+        chunks: list[ChunkText | HierarchicalChunk],
+        *,
+        parent_ids: list[int | None] | None = None,
     ) -> list[PvChunk]:
         self._session.execute(
             delete(PvChunk).where(PvChunk.record_id == record_id)
@@ -257,6 +264,7 @@ class PvChunkRepository:
                 text=c.text,
                 start_offset=c.start,
                 end_offset=c.end,
+                parent_id=parent_ids[i] if parent_ids else None,
             )
             for i, c in enumerate(chunks)
         ]
@@ -265,7 +273,12 @@ class PvChunkRepository:
         return rows
 
     def replace_for_document(
-        self, document_id: int, source_type: SourceType, chunks: list[ChunkText]
+        self,
+        document_id: int,
+        source_type: SourceType,
+        chunks: list[ChunkText | HierarchicalChunk],
+        *,
+        parent_ids: list[int | None] | None = None,
     ) -> list[PvChunk]:
         self._session.execute(
             delete(PvChunk).where(PvChunk.document_id == document_id)
@@ -278,9 +291,86 @@ class PvChunkRepository:
                 text=c.text,
                 start_offset=c.start,
                 end_offset=c.end,
+                parent_id=parent_ids[i] if parent_ids else None,
             )
             for i, c in enumerate(chunks)
         ]
         self._session.add_all(rows)
         self._session.flush()
         return rows
+
+
+class PvChunkParentRepository:
+    """Persists L1 parent windows used by the retriever's auto-merging step."""
+
+    def __init__(self, session: Session):
+        self._session = session
+
+    def replace_for_record(
+        self, record_id: int, source_type: SourceType, parents: list[ParentChunk]
+    ) -> list[PvChunkParent]:
+        self._session.execute(
+            delete(PvChunkParent).where(PvChunkParent.record_id == record_id)
+        )
+        rows = [
+            PvChunkParent(
+                source_type=source_type,
+                record_id=record_id,
+                parent_index=i,
+                level=p.level,
+                section=p.section,
+                text=p.text,
+                start_offset=p.start,
+                end_offset=p.end,
+            )
+            for i, p in enumerate(parents)
+        ]
+        self._session.add_all(rows)
+        self._session.flush()
+        return rows
+
+    def replace_for_document(
+        self, document_id: int, source_type: SourceType, parents: list[ParentChunk]
+    ) -> list[PvChunkParent]:
+        self._session.execute(
+            delete(PvChunkParent).where(PvChunkParent.document_id == document_id)
+        )
+        rows = [
+            PvChunkParent(
+                source_type=source_type,
+                document_id=document_id,
+                parent_index=i,
+                level=p.level,
+                section=p.section,
+                text=p.text,
+                start_offset=p.start,
+                end_offset=p.end,
+            )
+            for i, p in enumerate(parents)
+        ]
+        self._session.add_all(rows)
+        self._session.flush()
+        return rows
+
+    def get_texts(self, parent_ids: Sequence[int]) -> dict[int, tuple[str, str]]:
+        """``{parent_id: (text, section)}`` for the retriever's merge step."""
+        ids = list({int(i) for i in parent_ids})
+        if not ids:
+            return {}
+        stmt = select(
+            PvChunkParent.id, PvChunkParent.text, PvChunkParent.section
+        ).where(PvChunkParent.id.in_(ids))
+        return {
+            int(row[0]): (str(row[1]), str(row[2] or ""))
+            for row in self._session.execute(stmt)
+        }
+
+    def delete_for_record(self, record_id: int) -> None:
+        self._session.execute(
+            delete(PvChunkParent).where(PvChunkParent.record_id == record_id)
+        )
+
+    def delete_for_document(self, document_id: int) -> None:
+        self._session.execute(
+            delete(PvChunkParent).where(PvChunkParent.document_id == document_id)
+        )

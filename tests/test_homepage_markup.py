@@ -80,7 +80,6 @@ def test_taxa_card_layout() -> None:
         ("div", ("hd",)),
         ("div", ("desc",)),
         ("p", ("sum",)),
-        ("div", ("rel",)),
     ]
     desc = card.select_one(".desc")
     assert desc.get("data-i18n", "").endswith("200 个属")

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -86,8 +86,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
     "en",
     "zh-CN"
    ],
-   "identifier": "pvdb-2026-11-16",
-   "dateModified": "2026-11-16"
+   "identifier": "pvdb-2026-11-29",
+   "dateModified": "2026-11-29"
   }
  ]
 }
@@ -96,10 +96,11 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
 </head>
 <body>
 <script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
 
 <header class="hero">
   <div class="hero-in">
-    <h1>Country View <span style="font-size:15px;opacity:.8">/ 国家视图</span></h1>
+    <h1 data-i18n="Country View|国家视图">Country View</h1>
     <p>Official virus quarantine status, curated from legal/program texts, plus recent outbreak-context reports for one country. Regulatory status and outbreak reports are separate layers.</p>
   </div>
 </header>
@@ -108,7 +109,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
   <div id="err" class="err" hidden></div>
   <section class="panel">
     <div class="controls">
-      <span style="font-size:12.5px;color:#41576b;font-weight:600">Country / 国家</span>
+      <span style="font-size:12.5px;color:#41576b;font-weight:600" data-i18n="Country|国家">Country</span>
       <select id="iso3"></select>
       <a id="sourceLink" href="#" target="_blank" rel="noopener" style="font-size:12px">Official source ↗</a>
       <a href="/alerts/#regulatory" style="font-size:12px;margin-left:auto">← Virus regulatory registry</a>
@@ -120,61 +121,61 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
 
   <div class="country-grid">
   <section class="panel">
-    <h2>Virus quarantine status / 病毒检疫状态</h2>
+    <h2 data-i18n="Virus quarantine status|病毒检疫状态">Virus quarantine status</h2>
     <div class="controls" style="margin-bottom:8px">
       <input id="regq" type="search" placeholder="Filter virus / 过滤病毒" autocomplete="off">
       <select id="regstatus">
-        <option value="">All statuses / 全部状态</option>
-        <option value="quarantine">Quarantine / 检疫</option>
+        <option value="" data-i18n="All statuses|全部状态">All statuses</option>
+        <option value="quarantine" data-i18n="Quarantine|检疫">Quarantine</option>
         <option value="rnqp">RNQP</option>
-        <option value="regulated">Regulated / 管制</option>
-        <option value="official_control">Official control / 官方控制</option>
-        <option value="eradicated">Eradicated / 已根除</option>
+        <option value="regulated" data-i18n="Regulated|管制">Regulated</option>
+        <option value="official_control" data-i18n="Official control|官方控制">Official control</option>
+        <option value="eradicated" data-i18n="Eradicated|已根除">Eradicated</option>
       </select>
       <span id="regcount" class="mini"></span>
     </div>
-    <div style="overflow:auto"><table class="tbl"><thead><tr><th>Virus</th><th>Jurisdiction</th><th>Status</th><th>Year</th><th>Section</th><th>Source</th><th>Links</th></tr></thead><tbody id="statusbody"></tbody></table></div>
+    <div style="overflow:auto"><table class="tbl"><thead><tr><th>Virus</th><th>Jurisdiction</th><th data-i18n="Status|状态">Status</th><th>Year</th><th>Section</th><th data-i18n="Source|来源">Source</th><th data-i18n="Links|链接">Links</th></tr></thead><tbody id="statusbody"></tbody></table></div>
   </section>
 
   <section class="panel">
-    <h2>Reported in our sequence data / 本库序列记录</h2>
+    <h2 data-i18n="Reported in our sequence data|本库序列记录">Reported in our sequence data</h2>
     <div id="reported"></div>
   </section>
 
   <section class="panel">
-    <div class="panel-head"><h2>Recent outbreak context / 近期疫情上下文</h2><a id="alertsLink" class="mini" href="/alerts/">All reports →</a></div>
+    <div class="panel-head"><h2 data-i18n="Recent outbreak context|近期疫情上下文">Recent outbreak context</h2><a id="alertsLink" class="mini" href="/alerts/">All reports →</a></div>
     <div id="events"></div>
   </section>
 
   <section class="panel">
-    <div class="panel-head"><h2>WTO SPS documents / WTO 检疫文件</h2><a id="spsLink" class="mini" href="/alerts/" hidden>Open document list →</a></div>
+    <div class="panel-head"><h2 data-i18n="WTO SPS documents|WTO SPS documents / WTO 检疫文件">WTO SPS documents</h2><a id="spsLink" class="mini" href="/alerts/" hidden>Open document list →</a></div>
     <div id="spsinfo" class="mini">—</div>
   </section>
 
   <section class="panel">
-    <div class="panel-head"><h2>National regulation file / 国家检疫法规文件</h2><a id="regFileQpd" class="mini" href="#" target="_blank" rel="noopener" hidden>QPD country page ↗</a></div>
+    <div class="panel-head"><h2 data-i18n="National regulation file|国家检疫法规文件">National regulation file</h2><a id="regFileQpd" class="mini" href="#" target="_blank" rel="noopener" hidden>QPD country page ↗</a></div>
     <div id="regfileinfo" class="mini">—</div>
   </section>
   </div>
 
   <section class="panel" id="coverage">
     <div class="panel-head">
-      <h2>All jurisdictions / 全部辖区</h2>
+      <h2 data-i18n="All jurisdictions|全部辖区">All jurisdictions</h2>
       <div class="controls">
         <input id="covq" type="search" placeholder="Search country, authority, list… / 搜索国家、机构、名单" autocomplete="off">
         <select id="covfilter">
-          <option value="">All coverage / 全部覆盖</option>
-          <option value="entry">Entry-level only / 有条目</option>
-          <option value="source">Source-linked only / 仅来源</option>
+          <option value="" data-i18n="All coverage|全部覆盖">All coverage</option>
+          <option value="entry" data-i18n="Entry-level only|有条目">Entry-level only</option>
+          <option value="source" data-i18n="Source-linked only|仅来源">Source-linked only</option>
         </select>
-        <button id="covcsv" type="button">CSV / 导出</button>
+        <button id="covcsv" type="button" data-i18n="CSV|导出">CSV</button>
       </div>
     </div>
     <div class="mini" style="margin-bottom:8px">33 registered jurisdictions. “Own entries” counts that jurisdiction’s own curated rows; EU-level rules are not duplicated into member-state rows here. Click a row to open the country view. Coverage ≠ global regulatory status; a missing row means not yet curated, not “non-regulated”.</div>
     <div id="covkpis" class="kpis"></div>
     <div style="overflow:auto">
       <table class="tbl cov-table">
-        <thead><tr><th>Jurisdiction</th><th>ISO3</th><th>Region</th><th>Coverage</th><th class="num">Own entries</th><th class="num">Viruses</th><th class="num">Reported</th><th class="num">Events</th><th>Last checked</th><th>Official source</th></tr></thead>
+        <thead><tr><th>Jurisdiction</th><th>ISO3</th><th>Region</th><th>Coverage</th><th class="num">Own entries</th><th class="num" data-i18n="Viruses|病毒">Viruses</th><th class="num">Reported</th><th class="num">Events</th><th>Last checked</th><th>Official source</th></tr></thead>
         <tbody id="covbody"></tbody>
       </table>
     </div>

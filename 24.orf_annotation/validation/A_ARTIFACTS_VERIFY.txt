@@ -1,0 +1,60 @@
+# Agent A artifact verification
+# 2026-10-31T15:41:27Z  host: localhost.localdomain
+
+## files
+refprot.faa                         257829112 bytes  2026-10-31 23:31:47
+refprot.dmnd                        269272648 bytes  2026-10-31 23:25:56
+our_cds_accessions.txt                 358994 bytes  2026-10-31 23:31:51
+our_cds_exact_in_ref.tsv              1468156 bytes  2026-10-31 23:29:56
+refprot.faa.cluster.tsv              40739165 bytes  2026-10-31 23:31:47
+refprot.faa.outlist                   9359419 bytes  2026-10-31 23:31:50
+stats.tsv                                 376 bytes  2026-10-31 23:32:03
+build_refset.sh                          7641 bytes  2026-10-31 23:31:35
+
+## counts
+refprot.faa sequences        : 715214
+keep-out ids (unique)        : 29027
+our_cds_exact_in_ref rows    : 17877
+cluster.tsv rows             : 1540875
+
+## md5
+  c82bfc19b02d76adac5ac91dfe4a9407  refprot.faa
+  8e6250e7fad3e9ae654279b8db7d3d47  refprot.dmnd
+
+## stats.tsv
+  metric	value
+  input_sequences	1540875
+  refseq_viral	722738
+  swissprot_viruses	17478
+  rvdb_v31_exacc	771606
+  our_cds	29053
+  clusters	715214
+  representatives	715214
+  dedup_rate	0.5358
+  our_cds_exact_in_ref	17878
+  our_cds_exact_frac	0.6154
+  our_cds_exact_in_other_source	11789
+  our_cds_exact_other_frac	0.4058
+  refprot_faa_bytes	257829112
+  refprot_dmnd_bytes	269272648
+  refprot_desc_ids	715214
+
+## check 1: does refprot.faa contain our own CDS?
+  sampled keep-out ids         : 300
+  present in refprot.faa       : 102  (34.0%)
+
+## check 2: 100%-identity subjects OUTSIDE the blacklist
+  exact-match rows                    : 17877
+  distinct subject ids                : 16861
+  subject ids not in the keep-out     : 6616
+  exact-match ROWS outside blacklist  : 6837 of 17877 (38.2%)
+
+## check 3: does refprot.dmnd hold exactly the sequences in refprot.faa?
+  refprot.faa sequences               : 715214
+  refprot.dmnd sequences              : 715214
+  -> consistent
+
+## check 4: is one of our CDS actually searchable inside refprot.dmnd?
+  probe sequence AAA03169.1 not found as a subject in refprot.faa (it was clustered
+  behind another representative) - which is exactly the blacklist gap in check 2
+

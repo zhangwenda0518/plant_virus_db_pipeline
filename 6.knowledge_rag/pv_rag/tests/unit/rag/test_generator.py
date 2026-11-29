@@ -85,7 +85,10 @@ async def test_generate_passes_system_and_user_messages_to_llm() -> None:
     request = llm.chat.call_args.args[0]
     assert request.messages[0].role == "system"
     assert request.messages[1].role == "user"
-    assert "[1] t" in request.messages[1].content
+    # _format_chunks emits a labelled block per fragment (source badge,
+    # content-type, title) rather than the old "[N] title" one-liner.
+    assert "Fragment [1]" in request.messages[1].content
+    assert "Title: t" in request.messages[1].content
     assert "Q?" in request.messages[1].content
 
 

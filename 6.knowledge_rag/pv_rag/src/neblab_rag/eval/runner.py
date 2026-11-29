@@ -14,7 +14,7 @@ citations after retrieval+generation. Adds ~5-15 LLM calls per case.
 """
 
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel
 
@@ -41,13 +41,20 @@ async def run_eval(
     *,
     top_k: int = 12,
     judge: CitationJudge | None = None,
+    route_fn: Callable[[str], str] | None = None,
 ) -> list[CaseResult]:
     """Run each case through the pipeline. Failures are caught per-case so
-    one broken question doesn't abort the whole eval."""
+    one broken question doesn't abort the whole eval.
+
+    ``route_fn`` (optional) is applied to the question to record the predicted
+    route — pass ``lambda q: classify(q).value`` for the plant-virus router.
+    Without it, route accuracy stays "not measured" (n_routed == 0).
+    """
     results: list[CaseResult] = []
     for case in cases:
         log.info("eval_case_start", case_id=case.id)
         t0 = time.perf_counter()
+        predicted_route = route_fn(case.text) if route_fn else None
         try:
             rag_result = await pipeline.answer(query=case.text, top_k=top_k)
             elapsed = time.perf_counter() - t0
@@ -70,6 +77,10 @@ async def run_eval(
                     latency_seconds=elapsed,
                     expected_coverage=case.corpus_coverage_expected,
                     judgments=judgments_raw,
+                    expected_route=case.expected_task_type,
+                    relevant_doc_ids=list(case.relevant_doc_ids),
+                    route=predicted_route,
+                    retrieved_doc_ids=_ranked_doc_ids(rag_result.chunks),
                 )
             )
             log.info(
@@ -92,10 +103,30 @@ async def run_eval(
                     latency_seconds=elapsed,
                     expected_coverage=case.corpus_coverage_expected,
                     error=f"{type(exc).__name__}: {exc}",
+                    expected_route=case.expected_task_type,
+                    relevant_doc_ids=list(case.relevant_doc_ids),
+                    route=predicted_route,
                 )
             )
             log.warning("eval_case_error", case_id=case.id, error=str(exc))
     return results
+
+
+def _ranked_doc_ids(chunks: Sequence[object]) -> list[int]:
+    """Unique doc ids in retrieval order (papers: doc_id, records: -record_id).
+
+    Deduplicated because several chunks of the same document would otherwise
+    inflate MRR/nDCG for a single hit.
+    """
+    seen: set[int] = set()
+    out: list[int] = []
+    for c in chunks:
+        doc_id = getattr(c, "doc_id", None)
+        if doc_id is None or doc_id in seen:
+            continue
+        seen.add(doc_id)
+        out.append(int(doc_id))
+    return out
 
 
 def build_report(

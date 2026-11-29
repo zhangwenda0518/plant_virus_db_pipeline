@@ -19,20 +19,27 @@ class TaskType(StrEnum):
 
 # Patterns indicating a meta query — about the SYSTEM (corpus size, coverage,
 # identity) rather than about plant virus content.  Checked first.
+#
+# 2026-10-24: the "which/what viruses" and bare "多少个" patterns were removed.
+# They classified content questions ("which viruses infect tomato",
+# "TMV 基因组有多少个 ORF") as META, which sent them to the canned
+# system-info answer (and, after the router was wired in, blocked the
+# structured-field route).  A stats query must name the corpus/system or a
+# countable corpus noun.
 _META_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
     re.compile(p, re.IGNORECASE)
     for p in (
         # corpus stats / coverage
-        r"多少(个|条|篇|种)",
-        r"一共.*?(个|条|篇|种)",
-        r"总共.*?(个|条|篇|种)",
+        r"多少(个|条|篇|种)(病毒|文献|论文|记录|条目|物种|数据)",
+        r"(收录|一共有|总共|共收录).{0,10}(多少|几)(个|条|篇|种)",
         r"收录.*?(多少|哪些|什么)",
-        r"(数据库|知识库|系统|语料库).*?(多少|有什么|包含|覆盖|哪些|规模|状态|信息)",
-        r"(覆盖|包含|涵盖).*?(多少|哪些)(主题|病毒|种类|来源)",
-        r"哪些(主题|病毒|种类|来源|宿主|数据)",
-        r"\bhow many (?:viruses?|species|records?|papers?|documents?)\b",
+        r"(数据库|知识库|系统|语料库|平台).*?(多少|有什么|包含|覆盖|哪些|规模|状态|信息)",
+        r"(覆盖|包含|涵盖).{0,8}(哪些)(主题|病毒种类|数据来源)",
+        r"(数据库|知识库|语料库|系统|平台).{0,12}(有哪些|哪些)(主题|病毒|种类|来源|宿主|数据)",
+        r"\bhow many (?:plant )?(?:viruses|virus species|species|records?|papers?|documents?)\b",
         r"\b(?:virus )?(?:database|corpus) (?:size|coverage|stats?|info)\b",
-        r"\b(?:what (?:viruses?|species)|which (?:viruses?|hosts?))\b",
+        r"\bwhat (?:viruses?|species) (?:does|do) (?:the )?(?:database|corpus) (?:contain|include)\b",
+        r"\bwhich (?:viruses?|species|hosts?) (?:are|is) (?:in|included|covered|available) (?:in )?(?:the )?(?:database|corpus|knowledge base)\b",
         r"\b(?:about|describe) (?:this|the) (?:database|system|corpus)\b",
         # identity / model base
         r"你是谁",

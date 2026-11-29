@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>植物病毒蛋白结构模块 · 覆盖对账</title>
+<meta name="description" content="53,240 个植物病毒蛋白结构模型（RVPSD AF2、PDB/AFDB、AF3、同源与自折叠），覆盖 4,252 个病毒物种；含覆盖对账、缺口与 3D 查看器。">
+<link rel="canonical" href="http://39.106.101.94/structures3d/">
 <style>
  html{scroll-behavior:smooth}
  body{font-family:"Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#222}
@@ -53,7 +55,9 @@
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/virus-search.js?v=1"></script>
+<script>window.VirusSearch&&VirusSearch.load();</script>
+<script src="/lib/site-nav.js?v=7"></script>
 <header>
  <div class="hrow">
   <h1>植物病毒蛋白结构模块</h1>
@@ -183,8 +187,13 @@ async function init(){
   // 蛋白检索 + 病毒级覆盖
   document.getElementById('vcn').textContent = COV.length;
   renderViruses(COV);
-  document.getElementById('q').addEventListener('input', e=>renderProteins(e.target.value.trim().toLowerCase()));
-  renderProteins('');
+  // 支持从参考蛋白库跳转：/structures3d/?species=<物种名> 或 ?acc=<UniProt>
+  const qEl = document.getElementById('q');
+  const _sp = new URLSearchParams(location.search);
+  const _q0 = (_sp.get('species') || _sp.get('acc') || '').trim();
+  if (_q0) qEl.value = _q0;
+  qEl.addEventListener('input', e=>renderProteins(e.target.value.trim().toLowerCase()));
+  renderProteins(_q0.toLowerCase());
 
   // 物种级完整率甜甜圈
   const tot = STATS.species;
@@ -225,10 +234,15 @@ function renderViruses(data){
     <th>自身覆盖</th><th>任一来源</th><th>零覆盖</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function renderProteins(q){
+  // 物种名同时认 ICTV 与 NCBI 写法，并容忍拼写错误
   const hit = !q ? PROT.slice(0,120) :
-    PROT.filter(r=>r.a.toLowerCase().includes(q)||r.o.toLowerCase().includes(q)||r.e.toLowerCase().includes(q)).slice(0,120);
+    (window.VirusSearch
+      ? VirusSearch.filter(PROT, q, r=>[r.a, r.o, r.e])
+      : PROT.filter(r=>r.a.toLowerCase().includes(q)||r.o.toLowerCase().includes(q)||r.e.toLowerCase().includes(q))
+    ).slice(0,120);
   document.getElementById('ptable').innerHTML =
-   (q?`<div style="font-size:12px;color:#888;margin-bottom:4px">命中 ${hit.length}（最多显示 120，请细化关键词）</div>`:'')+
+   (q?`<div style="font-size:12px;color:#888;margin-bottom:4px">命中 ${hit.length}（最多显示 120，请细化关键词）
+      · <a href="/reference/protein/reference?scope=all&q=${encodeURIComponent(q)}">在参考蛋白库查看「${esc(q)}」→</a></div>`:'')+
    `<table><thead><tr><th>Accession</th><th>Entry</th><th>物种</th><th>长度</th><th>来源</th><th>BFVD簇</th></tr></thead><tbody>`+
    hit.map(r=>`<tr tabindex="0" data-acc="${r.a}" style="cursor:pointer"><td><b>${r.a}</b></td><td>${esc(r.e)}</td>
     <td>${esc(r.o.slice(0,45))}</td><td>${r.L}</td><td>${r.s.map(badge).join('')||'<i style="color:#a33">无</i>'}</td>
@@ -273,6 +287,11 @@ document.addEventListener('keydown', e=>{
   if(e.key==='Escape'){ document.getElementById('detail').style.display='none'; }
 });
 </script>
-<script src="/lib/ai-assistant.js?v=2" data-context="structures" defer></script>
+<script src="/lib/ai-assistant.js?v=13" data-context="structures" defer>
+if(window.VirusSearch){VirusSearch.load().then(function(){
+  var q=document.getElementById('q');
+  if(q&&q.value)renderProteins(q.value.trim().toLowerCase());
+});}
+</script>
 </body>
 </html>

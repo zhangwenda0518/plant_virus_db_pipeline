@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>miRNA Targets · miRNA 靶标 · Plant Virus DB</title>
+<title data-i18n="miRNA Targets — Plant Virus DB|miRNA 靶标 — Plant Virus DB">miRNA Targets — Plant Virus DB</title>
 <style>
 :root{--ink:#1a2b3c;--muted:#5d6b7a;--line:#e2eaf1;--blue:#1f6fa9;--teal:#0f766e;--bg:#f4f6f8;--card:#fff;--amber:#b45309;--gray:#94a3b8;--green:#15803d}
 *{box-sizing:border-box}
@@ -102,26 +102,24 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 </head>
 <body>
 <div class="top" id="pageTop"><div class="wrap">
-  <div><h1>miRNA Targets <span style="font-weight:400;opacity:.78">· miRNA 靶标</span></h1>
-  <p>Host miRNA → viral genome/transcript predicted targets from PAmiRDB (custom Smith-Waterman engine + heuristic recheck). · 宿主 miRNA 靶向病毒基因组/转录本的预测层（PAmiRDB 自研 SW-DP 引擎 + 启发式复核，非多工具共识）。</p></div>
+  <div><h1 data-i18n="miRNA Targets|miRNA 靶标">miRNA Targets</h1>
+  <p data-i18n-html="Host miRNA → viral genome/transcript predicted targets from PAmiRDB (custom Smith-Waterman engine + heuristic recheck).|宿主 miRNA 靶向病毒基因组/转录本的预测层（PAmiRDB 自研 SW-DP 引擎 + 启发式复核，非多工具共识）。">Host miRNA → viral genome/transcript predicted targets from PAmiRDB (custom Smith-Waterman engine + heuristic recheck).</p></div>
   <a class="back" href="/">← Platform home</a>
 </div></div>
 
 <main>
   <div class="intro" id="intro">
-    <div><b>Layer positioning · 层定位：</b>this layer lists <b>predicted</b> host miRNA binding sites on plant-virus genomes/transcripts. Each edge is scored by a <b>custom Smith-Waterman DP alignment engine with a local heuristic recheck</b> (PAmiRDB); <code>num_algorithms</code>/<code>consensus_level</code> are legacy field names for engine-score tiers. <b>Prediction ≠ experimental validation</b>: no reporter assay, degradome or 5′-RACE evidence is implied. · 本层为宿主 miRNA 对植物病毒基因组/转录本的<b>预测</b>结合位点；每条边由自研 Smith-Waterman DP 引擎 + 本地启发式复核评分（PAmiRDB）；num_algorithms/consensus_level 为引擎评分档位的遗留字段名，<b>预测不等于实验验证</b>（不含报告基因、降解组或 5′-RACE 证据）。</div>
-    <div class="zh"><b>Core view · 核心视图：</b>the page defaults to the <b>core high-confidence layer</b> (14,314 of 218,466 edges: MEDIUM, 7/7 WC seed, ≤1 mismatch, identity ≥80%, MFE ≤−25, gaps ≤4, cover ≥90). The full set is available through <code>/api/v1/mirna/edges</code>. · 页面默认展示核心高置信层（14,314 / 218,466 条）；全量通过 API 获取。</div>
-    <div class="zh"><b>PVDB-T attachment · PVDB-T 挂接：</b>the <span class="pill pv">PVDB-T</span> badge is a <b>name-based inference</b> linking the predicted target gene to the target atlas; it is <b>not</b> experimental evidence. · PVDB-T 徽标是按基因名称推断挂接到靶标图谱，<b>不是实验证据</b>。</div>
-    <div class="legend"><b>Consensus legend · 共识分级：</b>
-      <span class="pill g">HIGH</span><span class="pill a">MEDIUM</span><span class="pill n">LOW</span>
-      — <code>consensus_level</code> is an engine-score tier (legacy field names <code>num_algorithms</code>); <code>best_energy</code> is an MFE approximation (environment-dependent, see 12.pamirdb README); <code>seed_perfect</code> marks a canonical seed match. · consensus_level 为引擎评分档位（遗留字段名）；best_energy 为 MFE 近似值（依赖运行环境）；seed_perfect 表示经典 seed 配对。</div>
+    <div data-i18n-html="&lt;b&gt;Layer positioning&lt;/b&gt; this layer lists &lt;b&gt;predicted&lt;/b&gt; host miRNA binding sites on plant-virus genomes/transcripts. Each edge is scored by a &lt;b&gt;custom Smith-Waterman DP alignment engine with a local heuristic recheck&lt;/b&gt; (PAmiRDB); &lt;code&gt;num_algorithms&lt;/code&gt;/&lt;code&gt;consensus_level&lt;/code&gt; are legacy field names for engine-score tiers. &lt;b&gt;Prediction ≠ experimental validation&lt;/b&gt;: no reporter assay, degradome or 5′-RACE evidence is implied.|&lt;b&gt;层定位：&lt;/b&gt;本层为宿主 miRNA 对植物病毒基因组/转录本的&lt;b&gt;预测&lt;/b&gt;结合位点；每条边由自研 Smith-Waterman DP 引擎 + 本地启发式复核评分（PAmiRDB）；num_algorithms/consensus_level 为引擎评分档位的遗留字段名，&lt;b&gt;预测不等于实验验证&lt;/b&gt;（不含报告基因、降解组或 5′-RACE 证据）。"><b>Layer positioning</b> this layer lists <b>predicted</b> host miRNA binding sites on plant-virus genomes/transcripts. Each edge is scored by a <b>custom Smith-Waterman DP alignment engine with a local heuristic recheck</b> (PAmiRDB); <code>num_algorithms</code>/<code>consensus_level</code> are legacy field names for engine-score tiers. <b>Prediction ≠ experimental validation</b>: no reporter assay, degradome or 5′-RACE evidence is implied.</div>
+    <div class="zh" data-i18n-html="&lt;b&gt;Core view&lt;/b&gt; the page defaults to the &lt;b&gt;core high-confidence layer&lt;/b&gt; (14,314 of 218,466 edges: MEDIUM, 7/7 WC seed, ≤1 mismatch, identity ≥80%, MFE ≤−25, gaps ≤4, cover ≥90). The full set is available through &lt;code&gt;/api/v1/mirna/edges&lt;/code&gt;.|&lt;b&gt;核心视图：&lt;/b&gt;页面默认展示核心高置信层（14,314 / 218,466 条）；全量通过 API 获取。"><b>Core view</b> the page defaults to the <b>core high-confidence layer</b> (14,314 of 218,466 edges: MEDIUM, 7/7 WC seed, ≤1 mismatch, identity ≥80%, MFE ≤−25, gaps ≤4, cover ≥90). The full set is available through <code>/api/v1/mirna/edges</code>.</div>
+    <div class="zh" data-i18n-html="&lt;b&gt;PVDB-T attachment&lt;/b&gt;: the &lt;span class=&quot;pill pv&quot;&gt;PVDB-T&lt;/span&gt; badge is a &lt;b&gt;name-based inference&lt;/b&gt; linking the predicted target gene to the target atlas; it is &lt;b&gt;not&lt;/b&gt; experimental evidence.|&lt;b&gt;PVDB-T 挂接：&lt;/b&gt;&lt;span class=&quot;pill pv&quot;&gt;PVDB-T&lt;/span&gt; 徽标是按基因名称推断挂接到靶标图谱，&lt;b&gt;不是实验证据&lt;/b&gt;。"><b>PVDB-T attachment</b>: the <span class="pill pv">PVDB-T</span> badge is a <b>name-based inference</b> linking the predicted target gene to the target atlas; it is <b>not</b> experimental evidence.</div>
+    <div class="legend" data-i18n-html="&lt;b&gt;Consensus legend&lt;/b&gt; &lt;span class=&quot;pill g&quot;&gt;HIGH&lt;/span&gt;&lt;span class=&quot;pill a&quot;&gt;MEDIUM&lt;/span&gt;&lt;span class=&quot;pill n&quot;&gt;LOW&lt;/span&gt; — &lt;code&gt;consensus_level&lt;/code&gt; is an engine-score tier (legacy field name &lt;code&gt;num_algorithms&lt;/code&gt;); &lt;code&gt;best_energy&lt;/code&gt; is an MFE approximation (environment-dependent, see 12.pamirdb README); &lt;code&gt;seed_perfect&lt;/code&gt; marks a canonical seed match.|&lt;b&gt;共识分级：&lt;/b&gt;&lt;span class=&quot;pill g&quot;&gt;HIGH&lt;/span&gt;&lt;span class=&quot;pill a&quot;&gt;MEDIUM&lt;/span&gt;&lt;span class=&quot;pill n&quot;&gt;LOW&lt;/span&gt; — consensus_level 为引擎评分档位（遗留字段名）；best_energy 为 MFE 近似值（依赖运行环境）；seed_perfect 表示经典 seed 配对。"><b>Consensus legend</b> <span class="pill g">HIGH</span><span class="pill a">MEDIUM</span><span class="pill n">LOW</span> — <code>consensus_level</code> is an engine-score tier (legacy field name <code>num_algorithms</code>); <code>best_energy</code> is an MFE approximation (environment-dependent, see 12.pamirdb README); <code>seed_perfect</code> marks a canonical seed match.</div>
   </div>
 
   <div class="tabs" role="tablist">
-    <button class="tabbtn on" id="tabbtn-targets" data-tab="targets" role="tab" aria-selected="true">Targets · 靶标</button>
-    <button class="tabbtn" id="tabbtn-chain" data-tab="chain" role="tab" aria-selected="false">Host chain · 宿主链</button>
-    <button class="tabbtn" id="tabbtn-antiviral" data-tab="antiviral" role="tab" aria-selected="false">Antiviral sRNA · 抗病毒 siRNA</button>
-    <button class="tabbtn" id="tabbtn-sirna" data-tab="sirna" role="tab" aria-selected="false">siRNA×virus · 文献关联</button>
+    <button class="tabbtn on" id="tabbtn-targets" data-tab="targets" role="tab" aria-selected="true" data-i18n="Targets|靶标">Targets</button>
+    <button class="tabbtn" id="tabbtn-chain" data-tab="chain" role="tab" aria-selected="false" data-i18n="Host chain|宿主链">Host chain</button>
+    <button class="tabbtn" id="tabbtn-antiviral" data-tab="antiviral" role="tab" aria-selected="false" data-i18n="Antiviral sRNA|Antiviral sRNA · 抗病毒 siRNA">Antiviral sRNA</button>
+    <button class="tabbtn" id="tabbtn-sirna" data-tab="sirna" role="tab" aria-selected="false" data-i18n="siRNA×virus|文献关联">siRNA×virus</button>
   </div>
 
   <section id="tab-targets" role="tabpanel">
@@ -132,7 +130,7 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
       <select id="status" disabled><option value="">All status</option></select>
       <select id="seed" disabled><option value="">All seed</option></select>
       <select id="host" disabled><option value="">All host species</option></select>
-      <button class="reset" id="reset" type="button">Reset</button>
+      <button class="reset" id="reset" type="button" data-i18n="Reset|重置">Reset</button>
     </div>
     <p class="note" id="note">Loading miRNA target index…</p>
     <div class="tablewrap">
@@ -148,7 +146,7 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
           <th>Seed</th>
           <th>PVDB-T</th>
         </tr></thead>
-        <tbody id="rows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+        <tbody id="rows"><tr><td colspan="9" class="empty" data-i18n="Loading…|正在载入…">Loading…</td></tr></tbody>
       </table>
     </div>
     <div class="pager"><span id="pinfo"></span><span><button id="prev" type="button">Prev</button> <button id="next" type="button">Next</button></span></div>
@@ -156,10 +154,10 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 
   <section id="tab-chain" role="tabpanel" hidden>
     <div class="kpis" id="ckpis"></div>
-    <div class="loopbox zero" id="loopbox"><b>—</b><span>Self-loop chains · 自环链</span></div>
+    <div class="loopbox zero" id="loopbox"><b>—</b><span data-i18n="Self-loop chains|自环链">Self-loop chains</span></div>
     <div class="toolbar">
       <input id="cq" type="search" placeholder="Search host / virus / gene…">
-      <button class="reset" id="creset" type="button">Reset</button>
+      <button class="reset" id="creset" type="button" data-i18n="Reset|重置">Reset</button>
     </div>
     <p class="note" id="cnote">Loading host-chain index…</p>
     <div class="tablewrap">
@@ -172,18 +170,18 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
           <th>Strong edges</th>
           <th>Genes targeted</th>
         </tr></thead>
-        <tbody id="crows"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        <tbody id="crows"><tr><td colspan="6" class="empty" data-i18n="Loading…|正在载入…">Loading…</td></tr></tbody>
       </table>
     </div>
     <div class="pager"><span id="cpinfo"></span><span><button id="cprev" type="button">Prev</button> <button id="cnext" type="button">Next</button></span></div>
-    <h3 class="sec">Gene distribution · 基因分布 Top 30</h3>
+    <h3 class="sec" data-i18n="Gene distribution · Top 30|Gene distribution · 基因分布 Top 30">Gene distribution · Top 30</h3>
     <div class="bars" id="bars"><div class="empty">No gene distribution available.</div></div>
   </section>
 
   <section id="tab-antiviral" role="tabpanel" hidden>
     <div class="intro">
-      <div><b>Worked example · 示例分析：</b>46 experimentally screened CMV-derived <b>esiRNAs</b> from Knoblich et al., <i>Nucleic Acids Research</i> 53(5):gkaf136 (2025), Tables 1–2 (<a href="https://doi.org/10.1093/nar/gkaf136" target="_blank" rel="noopener">DOI</a>). These are <b>virus-derived siRNAs</b>, not host miRNAs — they are curated as a separate antiviral-sRNA layer, not merged into the plant miRNA library. · 本页用该论文的 46 条 CMV 来源 <b>esiRNA</b> 作为分析示例；它们是<b>病毒来源 siRNA</b>，不是宿主 miRNA，因此单独收录，不混入植物 miRNA 库。</div>
-      <div class="zh"><b>Library check · 本地库比对：</b>all 46 guide/passenger strands were searched against 80,783 plant miRNAs (29,057 unique sequences); <b>exact matches: 0</b>. Coordinates were re-derived and validated against CMV Fny RNA2/RNA3 (NC_002035.1 / NC_001440.1); reference windows carry a constant −1-nt offset vs the paper's numbering, and passenger strands are shifted +2 nt (2-nt 3′ overhang). · 46 条向导链/过客链已比对本地 80,783 条植物 miRNA（29,057 条唯一序列），<b>精确匹配 0 条</b>；坐标已在 CMV Fny RNA2/RNA3 上复核。</div>
+      <div data-i18n-html="&lt;b&gt;Worked example&lt;/b&gt; 46 experimentally screened CMV-derived &lt;b&gt;esiRNAs&lt;/b&gt; from Knoblich et al., &lt;i&gt;Nucleic Acids Research&lt;/i&gt; 53(5):gkaf136 (2025), Tables 1–2 (&lt;a href=&quot;https://doi.org/10.1093/nar/gkaf136&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;DOI&lt;/a&gt;). These are &lt;b&gt;virus-derived siRNAs&lt;/b&gt;, not host miRNAs — they are curated as a separate antiviral-sRNA layer, not merged into the plant miRNA library.|&lt;b&gt;示例分析&lt;/b&gt;本页用该论文的 46 条 CMV 来源 &lt;b&gt;esiRNA&lt;/b&gt; 作为分析示例；它们是&lt;b&gt;siRNA&lt;/b&gt;，不是宿主 miRNA，因此单独收录，不混入植物 miRNA 库。"><b>Worked example</b> 46 experimentally screened CMV-derived <b>esiRNAs</b> from Knoblich et al., <i>Nucleic Acids Research</i> 53(5):gkaf136 (2025), Tables 1–2 (<a href="https://doi.org/10.1093/nar/gkaf136" target="_blank" rel="noopener">DOI</a>). These are <b>virus-derived siRNAs</b>, not host miRNAs — they are curated as a separate antiviral-sRNA layer, not merged into the plant miRNA library.</div>
+      <div class="zh" data-i18n-html="&lt;b&gt;Library check&lt;/b&gt; all 46 guide/passenger strands were searched against 80,783 plant miRNAs (29,057 unique sequences); &lt;b&gt;exact matches: 0&lt;/b&gt;. Coordinates were re-derived and validated against CMV Fny RNA2/RNA3 (NC_002035.1 / NC_001440.1); reference windows carry a constant −1-nt offset vs the paper's numbering, and passenger strands are shifted +2 nt (2-nt 3′ overhang).|&lt;b&gt;本地库比对：&lt;/b&gt;46 条向导链/过客链已比对本地 80,783 条植物 miRNA（29,057 条唯一序列），&lt;b&gt;精确匹配 0 条&lt;/b&gt;；坐标已在 CMV Fny RNA2/RNA3 上复核。"><b>Library check</b> all 46 guide/passenger strands were searched against 80,783 plant miRNAs (29,057 unique sequences); <b>exact matches: 0</b>. Coordinates were re-derived and validated against CMV Fny RNA2/RNA3 (NC_002035.1 / NC_001440.1); reference windows carry a constant −1-nt offset vs the paper's numbering, and passenger strands are shifted +2 nt (2-nt 3′ overhang).</div>
     </div>
     <div class="kpis" id="akpis"></div>
     <div class="toolbar">
@@ -191,7 +189,7 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
       <select id="aago" disabled><option value="">All AGO</option></select>
       <select id="arna" disabled><option value="">All RNA</option></select>
       <select id="acand" disabled><option value="">All records</option></select>
-      <button class="reset" id="areset" type="button">Reset</button>
+      <button class="reset" id="areset" type="button" data-i18n="Reset|重置">Reset</button>
     </div>
     <p class="note" id="anote">Loading antiviral-sRNA example…</p>
     <div class="tablewrap">
@@ -205,9 +203,9 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
           <th>Cleavage</th>
           <th>Symptom-free</th>
           <th>edsRNA</th>
-          <th>Library · 本地库</th>
+          <th data-i18n="Library|本地库">Library</th>
         </tr></thead>
-        <tbody id="arows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+        <tbody id="arows"><tr><td colspan="9" class="empty" data-i18n="Loading…|正在载入…">Loading…</td></tr></tbody>
       </table>
     </div>
     <div class="pager"><span id="apinfo"></span><span><button id="aprev" type="button">Prev</button> <button id="anext" type="button">Next</button></span></div>
@@ -215,17 +213,17 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 
   <section id="tab-sirna" role="tabpanel" hidden>
     <div class="intro">
-      <div><b>Association layer · 关联层：</b>this tab connects <b>siRNA / RNA-silencing evidence</b> to <b>plant virus species</b>, from three sources: literature edges mined from Europe PMC + the local corpus (title/abstract, with a verbatim sentence), <b>PVsiRNAdb</b> sequenced vsiRNA reads, and DCL/AGO/RDR/HEN1/SGS3 pathway-gene mentions. The <b>usable</b> count is not the recall count — only edges whose quoted sentence names the virus <i>and</i> carries an RNAi/silencing term, at experimental/mechanistic/profiling tier and high confidence, are quotable on their own. · 本页把 <b>siRNA / RNA 沉默证据</b>与<b>植物病毒物种</b>关联起来：文献边（Europe PMC + 本地语料，逐句取证）、PVsiRNAdb 实测 vsiRNA reads、sRNA 通路基因提及。<b>可用数不等于召回数</b>——只有引句同时出现病毒名与 RNAi/沉默术语、且处于实验/机制/谱型层级的边才可单独引用。</div>
-      <div class="zh"><b>Not miRNA · 与 miRNA 层的区别：</b>these are virus-derived or exogenously supplied siRNAs and their viral suppressors — <b>not</b> host miRNAs and <b>not</b> PAmiRDB target predictions. They are kept as a separate layer so the two kinds of evidence are never mixed. · 这些是病毒来源或外源供给的 siRNA 及病毒沉默抑制子，<b>不是</b>宿主 miRNA、<b>不是</b> PAmiRDB 预测边；单独成层，避免两类证据混用。</div>
+      <div data-i18n-html="&lt;b&gt;Association layer&lt;/b&gt; this tab connects &lt;b&gt;siRNA / RNA-silencing evidence&lt;/b&gt; to &lt;b&gt;plant virus species&lt;/b&gt;, from three sources: literature edges mined from Europe PMC + the local corpus (title/abstract, with a verbatim sentence), &lt;b&gt;PVsiRNAdb&lt;/b&gt; sequenced vsiRNA reads, and DCL/AGO/RDR/HEN1/SGS3 pathway-gene mentions. The &lt;b&gt;usable&lt;/b&gt; count is not the recall count — only edges whose quoted sentence names the virus &lt;i&gt;and&lt;/i&gt; carries an RNAi/silencing term, at experimental/mechanistic/profiling tier and high confidence, are quotable on their own.|&lt;b&gt;关联层：&lt;/b&gt;本页把 &lt;b&gt;siRNA / RNA 沉默证据&lt;/b&gt;与&lt;b&gt;植物病毒物种&lt;/b&gt;关联起来：文献边（Europe PMC + 本地语料，逐句取证）、PVsiRNAdb 实测 vsiRNA reads、sRNA 通路基因提及。&lt;b&gt;可用数不等于召回数&lt;/b&gt;——只有引句同时出现病毒名与 RNAi/沉默术语、且处于实验/机制/谱型层级的边才可单独引用。"><b>Association layer</b> this tab connects <b>siRNA / RNA-silencing evidence</b> to <b>plant virus species</b>, from three sources: literature edges mined from Europe PMC + the local corpus (title/abstract, with a verbatim sentence), <b>PVsiRNAdb</b> sequenced vsiRNA reads, and DCL/AGO/RDR/HEN1/SGS3 pathway-gene mentions. The <b>usable</b> count is not the recall count — only edges whose quoted sentence names the virus <i>and</i> carries an RNAi/silencing term, at experimental/mechanistic/profiling tier and high confidence, are quotable on their own.</div>
+      <div class="zh" data-i18n-html="&lt;b&gt;Not miRNA&lt;/b&gt;: these are virus-derived or exogenously supplied siRNAs and their viral suppressors — &lt;b&gt;not&lt;/b&gt; host miRNAs and &lt;b&gt;not&lt;/b&gt; PAmiRDB target predictions. They are kept as a separate layer so the two kinds of evidence are never mixed.|&lt;b&gt;与 miRNA 层的区别：&lt;/b&gt;这些是病毒来源或外源供给的 siRNA 及病毒沉默抑制子，&lt;b&gt;不是&lt;/b&gt;宿主 miRNA、&lt;b&gt;不是&lt;/b&gt; PAmiRDB 预测边；单独成层，避免两类证据混用。"><b>Not miRNA</b>: these are virus-derived or exogenously supplied siRNAs and their viral suppressors — <b>not</b> host miRNAs and <b>not</b> PAmiRDB target predictions. They are kept as a separate layer so the two kinds of evidence are never mixed.</div>
     </div>
     <div class="kpis" id="skpis"></div>
     <div class="bars" id="sladder" style="margin-bottom:12px"></div>
     <div class="toolbar">
       <input id="sq" type="search" placeholder="Search virus / family / genus / host / gene…">
-      <select id="squal"><option value="core">Core set only · 仅可引用</option><option value="">All viruses · 全部病毒</option></select>
-      <select id="saxis"><option value="">All axes · 全部轴</option></select>
-      <select id="sdual"><option value="">All viruses · 全部</option><option value="1">Dual evidence · 仅双证据</option></select>
-      <button class="reset" id="sreset" type="button">Reset</button>
+      <select id="squal"><option value="core" data-i18n="Core set only|仅可引用">Core set only</option><option value="" data-i18n="All viruses|全部病毒">All viruses</option></select>
+      <select id="saxis"><option value="" data-i18n="All axes|全部轴">All axes</option></select>
+      <select id="sdual"><option value="" data-i18n="All viruses|全部">All viruses</option><option value="1" data-i18n="Dual evidence|仅双证据">Dual evidence</option></select>
+      <button class="reset" id="sreset" type="button" data-i18n="Reset|重置">Reset</button>
     </div>
     <p class="note" id="snote">Loading siRNA–virus associations…</p>
     <div class="tablewrap">
@@ -235,13 +233,13 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
           <th>Family</th>
           <th>Usable / edges</th>
           <th>Papers</th>
-          <th>Tier mix · 层级</th>
-          <th>Evidence axes · 证据轴</th>
-          <th>Hosts</th>
+          <th data-i18n="Tier mix|层级">Tier mix</th>
+          <th data-i18n="Evidence axes|证据轴">Evidence axes</th>
+          <th data-i18n="Hosts|宿主">Hosts</th>
           <th>vsiRNA reads</th>
           <th>sRNA genes</th>
         </tr></thead>
-        <tbody id="srows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody>
+        <tbody id="srows"><tr><td colspan="9" class="empty" data-i18n="Loading…|正在载入…">Loading…</td></tr></tbody>
       </table>
     </div>
     <div class="pager"><span id="spinfo"></span><span><button id="sprev" type="button">Prev</button> <button id="snext" type="button">Next</button></span></div>
@@ -1321,5 +1319,6 @@ function bind(){
   });
 })();
 </script>
+<script src="/i18n.js?v=6"></script>
 </body>
 </html>

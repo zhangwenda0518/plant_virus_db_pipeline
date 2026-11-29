@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Reference proteins · 参考蛋白{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/lib/reference-taxonomy.css?v=3">
+<script src="{{ u('static', filename='protein-tax.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+
+{# /reference/protein/ 页面：参考蛋白全库浏览。
+   筛选 / 分页都提交回当前 URL。 #}
+{% include "_ref_proteins_panel.html" %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* 用户在表单里改了科/属，就不要再把树里选的种带进提交，否则容易 0 结果。 */
+document.addEventListener('DOMContentLoaded', function () {
+  var sp = document.getElementById('protSpeciesInput');
+  if (!sp) return;
+  ['family', 'genus'].forEach(function (name) {
+    var el = document.querySelector('#refform [name="' + name + '"]');
+    if (el) el.addEventListener('change', function () { sp.disabled = true; });
+  });
+});
+</script>
+{% endblock %}

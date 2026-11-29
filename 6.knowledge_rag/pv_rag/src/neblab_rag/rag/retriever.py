@@ -28,14 +28,18 @@ requires hand-tuning weights; rank fusion is parameter-free except the
 constant ``k`` (default 60 from the original RRF paper).
 """
 
+from collections.abc import Callable
 from typing import Protocol
 
 from pydantic import BaseModel
 
+from neblab_rag.logging_config import get_logger
 from neblab_rag.providers.embedding.base import EmbeddingProvider
 from neblab_rag.providers.reranker.base import RerankerProvider
 from neblab_rag.rag.bm25_index import BM25Index
 from neblab_rag.vector import QdrantRepo, SearchHit
+
+log = get_logger(__name__)
 
 
 class RetrievedChunk(BaseModel):
@@ -47,19 +51,57 @@ class RetrievedChunk(BaseModel):
     text: str
     score: float
     search_source: str = ""
+    # Set only for structured records (ICTV / ViralZone / NCBI / plant_insect).
+    # Such rows live in pv_records, not pv_documents, so they have no doc_id —
+    # ``doc_id`` is the negative namespace ``-record_id`` (see ``_group_key``).
+    record_id: int | None = None
+    # L1 parent (present only for hierarchical indexes) and the markdown
+    # section the chunk came from. ``merged_children`` > 0 means this text is
+    # the parent window that replaced N sibling hits.
+    parent_id: int | None = None
+    section: str = ""
+    merged_children: int = 0
+
+
+def _group_key(payload: dict[str, object]) -> int:
+    """Per-source-entity grouping key used by the candidate-pruning strategies.
+
+    ``pv_documents`` payloads carry a positive ``doc_id``; ``pv_records``
+    payloads carry only ``record_id``.  Before this helper every structured
+    record fell through to the default ``-1``, so all ~2.9K records shared one
+    group: ``_cap_per_doc`` kept at most 3 record chunks for the whole corpus
+    and ``_enrich_citations`` collapsed them into a single citation.
+
+    Records get ``-record_id`` (pv_documents ids are positive, so the two
+    spaces never collide).  Anything with neither id is grouped by chunk id —
+    an unknown payload must not drag unrelated chunks into one group.
+    """
+    doc_id = payload.get("doc_id")
+    if doc_id is not None:
+        return int(doc_id)  # type: ignore[arg-type]
+    record_id = payload.get("record_id")
+    if record_id is not None:
+        return -int(record_id)  # type: ignore[arg-type]
+    chunk_id = payload.get("chunk_id")
+    if chunk_id is not None:
+        return -1_000_000 - int(chunk_id)  # type: ignore[arg-type]
+    return -1
 
 
 def _rerank_doc(payload: dict[str, object]) -> str:
-    """Reranker sees source-annotated title + chunk text.
+    """Reranker sees source-annotated title + section + chunk text.
 
     Prefixing source_type (ictv, openalex, pubmed, etc.) gives the
-    cross-encoder a provenance signal it can use to weight results.
+    cross-encoder a provenance signal it can use to weight results; the
+    section title does the same for "this sentence is about transmission".
     """
     source = str(payload.get("source_type") or "")
-    title = str(payload.get("title") or "")
+    title = str(payload.get("title") or payload.get("virus_name") or "")
+    section = str(payload.get("section") or "")
     text = str(payload.get("text") or "")
     prefix = f"[{source}] " if source else ""
-    return f"{prefix}{title}\n\n{text}" if text else f"{prefix}{title}"
+    heading = f"{prefix}{title}" + (f" — {section}" if section else "")
+    return f"{heading}\n\n{text}" if text else heading
 
 
 RRF_K = 60  # reciprocal-rank-fusion constant from the original paper
@@ -88,19 +130,21 @@ DEFAULT_CHUNKS_PER_DOC = 3
 
 
 def _cap_per_doc(candidates: list[SearchHit], max_per_doc: int) -> list[SearchHit]:
-    """Drop chunks beyond ``max_per_doc`` for each doc_id, preserving rank order.
+    """Drop chunks beyond ``max_per_doc`` for each source entity, preserving rank order.
 
     Operates on the post-RRF candidate list so the cap respects whichever
-    chunks scored highest under the combined dense+sparse ranking.
+    chunks scored highest under the combined dense+sparse ranking.  Grouping
+    goes through ``_group_key`` so a structured record (``record_id``) is
+    capped on its own, not merged with every other record.
     """
     counts: dict[int, int] = {}
     out: list[SearchHit] = []
     for c in candidates:
-        doc_id = int(c.payload.get("doc_id", -1))
-        if counts.get(doc_id, 0) >= max_per_doc:
+        key = _group_key(c.payload)
+        if counts.get(key, 0) >= max_per_doc:
             continue
         out.append(c)
-        counts[doc_id] = counts.get(doc_id, 0) + 1
+        counts[key] = counts.get(key, 0) + 1
     return out
 
 
@@ -123,8 +167,7 @@ def _hierarchical_select(
     """
     by_doc: dict[int, list[SearchHit]] = {}
     for c in candidates:
-        doc_id = int(c.payload.get("doc_id", -1))
-        by_doc.setdefault(doc_id, []).append(c)
+        by_doc.setdefault(_group_key(c.payload), []).append(c)
 
     # Stage 1: doc score = max chunk score within that doc
     doc_best: list[tuple[int, float]] = sorted(
@@ -199,15 +242,32 @@ async def _generate_candidates(
 
 
 def _to_retrieved_chunk(hit: SearchHit, score: float) -> RetrievedChunk:
+    payload = hit.payload
+    record_id = payload.get("record_id")
+    doc_id = payload.get("doc_id")
+    if doc_id is None and record_id is not None:
+        # Structured record: expose it through the negative id namespace so
+        # per-doc pruning and citation dedup treat each record separately.
+        doc_id = -int(record_id)  # type: ignore[arg-type]
+    # Records carry ``virus_name`` instead of a paper ``title``; without the
+    # fallback every structured citation rendered with an empty title.
+    title = payload.get("title") or payload.get("virus_name") or ""
     return RetrievedChunk(
-        chunk_id=hit.payload.get("chunk_id", -1),
-        doc_id=hit.payload.get("doc_id", -1),
-        chunk_index=hit.payload.get("chunk_index", 0),
-        openalex_id=hit.payload.get("openalex_id"),
-        title=hit.payload.get("title", ""),
-        text=hit.payload.get("text") or hit.payload.get("title", ""),
+        chunk_id=payload.get("chunk_id", -1),
+        doc_id=int(doc_id) if doc_id is not None else -1,  # type: ignore[arg-type]
+        chunk_index=payload.get("chunk_index", 0),
+        openalex_id=payload.get("openalex_id"),
+        title=str(title),
+        text=payload.get("text") or str(title),
         score=score,
-        search_source=str(hit.payload.get("source_type", "")),
+        search_source=str(payload.get("source_type", "")),
+        record_id=int(record_id) if record_id is not None else None,  # type: ignore[arg-type]
+        parent_id=(
+            int(payload["parent_id"])  # type: ignore[arg-type]
+            if payload.get("parent_id") is not None
+            else None
+        ),
+        section=str(payload.get("section") or ""),
     )
 
 
@@ -223,6 +283,84 @@ async def _rerank_to_chunks(
     candidate_texts = [_rerank_doc(h.payload) for h in candidates]
     rerank_results = await reranker.rerank(query=query, documents=candidate_texts, top_k=top_k)
     return [_to_retrieved_chunk(candidates[r.index], r.score) for r in rerank_results]
+
+
+# ``parent_id -> (text, section)``.  Injected by the domain layer so this
+# module stays free of Postgres/pv_* imports.
+ParentLoader = Callable[[list[int]], dict[int, tuple[str, str]]]
+
+
+def _auto_merge(
+    chunks: list[RetrievedChunk],
+    parent_loader: ParentLoader | None,
+    min_children: int,
+) -> list[RetrievedChunk]:
+    """Replace N sibling hits with their shared L1 parent.
+
+    Agentic-RAG's "auto-merging": if three chunks of the same section were
+    retrieved, the LLM does not benefit from reading three overlapping
+    windows — it benefits from the coherent section.  The first hit keeps its
+    identity (chunk_id/doc_id/score) for citations and is filled with the
+    parent text; the siblings are dropped.  ``merged_children`` records how
+    many were folded in.
+
+    Any failure (no loader, DB error, missing parent row) degrades to the
+    original chunk list — merging is an optimisation, never a hard dependency.
+    """
+    if parent_loader is None or min_children <= 1:
+        return chunks
+
+    groups: dict[int, list[int]] = {}
+    for i, c in enumerate(chunks):
+        if c.parent_id is not None:
+            groups.setdefault(c.parent_id, []).append(i)
+    mergeable = {pid: idxs for pid, idxs in groups.items() if len(idxs) >= min_children}
+    if not mergeable:
+        return chunks
+
+    try:
+        parent_texts = parent_loader(sorted(mergeable))
+    except Exception as exc:
+        log.warning("parent_lookup_failed", error=str(exc))
+        return chunks
+
+    replaced: dict[int, tuple[str, str, int]] = {}
+    dropped: set[int] = set()
+    for pid, idxs in mergeable.items():
+        found = parent_texts.get(pid)
+        if not found:
+            continue
+        text, section = found
+        replaced[idxs[0]] = (text, section, len(idxs))
+        dropped.update(idxs[1:])
+
+    if not replaced:
+        return chunks
+
+    out: list[RetrievedChunk] = []
+    for i, c in enumerate(chunks):
+        if i in dropped:
+            continue
+        if i in replaced:
+            text, section, n = replaced[i]
+            out.append(
+                c.model_copy(
+                    update={
+                        "text": text,
+                        "section": section or c.section,
+                        "merged_children": n,
+                    }
+                )
+            )
+        else:
+            out.append(c)
+    log.info(
+        "parent_auto_merged",
+        groups=len(replaced),
+        dropped=len(dropped),
+        kept=len(out),
+    )
+    return out
 
 
 class Retriever(Protocol):
@@ -247,12 +385,16 @@ class HybridRetriever:
         *,
         bm25: BM25Index | None = None,
         max_chunks_per_doc: int = DEFAULT_MAX_CHUNKS_PER_DOC,
+        parent_loader: ParentLoader | None = None,
+        merge_min_children: int = 2,
     ):
         self._embedder = embedder
         self._qdrant = qdrant
         self._reranker = reranker
         self._bm25 = bm25
         self._max_chunks_per_doc = max_chunks_per_doc
+        self._parent_loader = parent_loader
+        self._merge_min_children = merge_min_children
 
     async def retrieve(
         self, *, query: str, top_k: int = 12, candidate_k: int = 30
@@ -269,9 +411,10 @@ class HybridRetriever:
             oversample=oversample,
         )
         candidates = _cap_per_doc(candidates, self._max_chunks_per_doc)[:candidate_k]
-        return await _rerank_to_chunks(
+        chunks = await _rerank_to_chunks(
             query=query, candidates=candidates, reranker=self._reranker, top_k=top_k
         )
+        return _auto_merge(chunks, self._parent_loader, self._merge_min_children)
 
 
 class HierarchicalRetriever:
@@ -307,6 +450,8 @@ class HierarchicalRetriever:
         top_docs: int = DEFAULT_TOP_DOCS,
         chunks_per_doc: int = DEFAULT_CHUNKS_PER_DOC,
         oversample_factor: int = 6,
+        parent_loader: ParentLoader | None = None,
+        merge_min_children: int = 2,
     ):
         self._embedder = embedder
         self._qdrant = qdrant
@@ -315,6 +460,8 @@ class HierarchicalRetriever:
         self._top_docs = top_docs
         self._chunks_per_doc = chunks_per_doc
         self._oversample_factor = oversample_factor
+        self._parent_loader = parent_loader
+        self._merge_min_children = merge_min_children
 
     async def retrieve(
         self, *, query: str, top_k: int = 12, candidate_k: int = 30
@@ -337,6 +484,7 @@ class HierarchicalRetriever:
             top_docs=self._top_docs,
             chunks_per_doc=self._chunks_per_doc,
         )
-        return await _rerank_to_chunks(
+        chunks = await _rerank_to_chunks(
             query=query, candidates=candidates, reranker=self._reranker, top_k=top_k
         )
+        return _auto_merge(chunks, self._parent_loader, self._merge_min_children)

@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="MMPV Analysis Workflow — Plant Virus DB|MMPV 分析流程 — 植物病毒数据库">MMPV Analysis Workflow — Plant Virus DB</title>
+<meta name="description" content="MMPV analysis workflow: the 13-stage, two-track plant virus discovery pipeline with browser entry points for Metabuli contig classification, primer design, and a Linux read-based discovery template.">
+<link rel="canonical" href="http://39.106.101.94/workflow/">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MMPV Analysis Workflow">
+<meta property="og:description" content="The 13-stage, two-track plant virus discovery pipeline, with browser entry points for contig classification and primer design.">
+<meta property="og:url" content="http://39.106.101.94/workflow/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="MMPV Analysis Workflow">
+<meta name="twitter:description" content="The 13-stage, two-track plant virus discovery pipeline, with browser entry points for contig classification and primer design.">
+<meta name="theme-color" content="#1a5276">
+<link rel="stylesheet" href="/workflow/workflow.css">
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+
+<header class="hero">
+  <h1 data-i18n="MMPV Analysis Workflow|MMPV 分析流程">MMPV Analysis Workflow</h1>
+  <p class="sub" data-i18n="One manuscript pipeline, two tracks: a fast path for known viruses and a discovery path for unknown ones — from public data acquisition to host prediction.|一条手稿流程，两条路线：已知病毒的快速通道与未知病毒的发现路径 —— 从公共数据获取到宿主预测。">One manuscript pipeline, two tracks: a fast path for known viruses and a discovery path for unknown ones — from public data acquisition to host prediction.</p>
+  <div class="chips">
+    <span class="chip" data-i18n="13 stages|13 个阶段">13 stages</span>
+    <span class="chip" data-i18n="2 tracks|2 条路线">2 tracks</span>
+    <span class="chip" data-i18n="3 evidence tiers|3 级证据">3 evidence tiers</span>
+  </div>
+  <div class="actions">
+    <a class="btn-solid" href="#run" data-i18n="Run an analysis|运行分析">Run an analysis</a>
+    <a class="btn-ghost" href="#stages" data-i18n="See the pipeline|查看流程">See the pipeline</a>
+    <a class="btn-ghost" href="/metabuli/" data-i18n="Open Virus-Identify|打开病毒鉴定">Open Virus-Identify</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <noscript>
+    <div class="note warn"><p data-i18n="Job submission needs JavaScript. The pipeline description below works without it.|提交任务需要 JavaScript；下方的流程说明无需 JavaScript 即可阅读。">Job submission needs JavaScript. The pipeline description below works without it.</p></div>
+  </noscript>
+
+  <!-- ===================== 13 stages ===================== -->
+  <section class="section" id="stages">
+    <h2 data-i18n="The 13-stage pipeline|13 个分析阶段">The 13-stage pipeline</h2>
+    <p class="lead" data-i18n="The manuscript describes 13 stages. Stage 6 carries two alternative assembly lanes (6a reference-guided, 6b de novo); every stage is labelled below.|手稿将流程划分为 13 个阶段。第 6 阶段包含两条可选的组装路线（6a 参考引导组装、6b 从头组装）；下方逐一标注。">The manuscript describes 13 stages. Stage 6 carries two alternative assembly lanes (6a reference-guided, 6b de novo); every stage is labelled below.</p>
+
+    <div class="flow-wrap">
+      <ol class="flow" aria-label="Pipeline overview">
+        <li><span class="n">1</span><span data-i18n="Public data|公共数据">Public data</span></li>
+        <li><span class="n">2</span><span data-i18n="QC / preprocessing|质控与预处理">QC / preprocessing</span></li>
+        <li><span class="n">3</span><span data-i18n="Host removal|宿主去除">Host removal</span></li>
+        <li><span class="n">4</span><span data-i18n="Known-virus detection|已知病毒检测">Known-virus detection</span></li>
+        <li><span class="n">5</span><span data-i18n="Quantification|定量">Quantification</span></li>
+        <li class="lane6"><span class="n">6</span><span data-i18n="Assembly 6a / 6b|组装 6a / 6b">Assembly 6a / 6b</span></li>
+        <li><span class="n">7</span><span data-i18n="Candidate ID|候选鉴定">Candidate ID</span></li>
+        <li><span class="n">8</span><span data-i18n="Protein filtering|蛋白过滤">Protein filtering</span></li>
+        <li><span class="n">9</span><span data-i18n="Completeness|完整度">Completeness</span></li>
+        <li><span class="n">10</span><span data-i18n="Contig extension|重叠群延伸">Contig extension</span></li>
+        <li><span class="n">11</span><span data-i18n="Deduplication|去冗余">Deduplication</span></li>
+        <li><span class="n">12</span><span data-i18n="Taxonomy|分类注释">Taxonomy</span></li>
+        <li><span class="n">13</span><span data-i18n="Host prediction|宿主预测">Host prediction</span></li>
+      </ol>
+    </div>
+    <p class="flow-note" data-i18n="Stages 4–5 form the known-virus fast path; stages 3 and 6–13 form the unknown-virus discovery path. Stage 6 runs one lane or both.|第 4–5 阶段构成已知病毒快速通道；第 3 与第 6–13 阶段构成未知病毒发现路径。第 6 阶段可只跑一条或同时跑两条路线。">Stages 4–5 form the known-virus fast path; stages 3 and 6–13 form the unknown-virus discovery path. Stage 6 runs one lane or both.</p>
+
+    <div class="stages">
+      <article class="stage">
+        <span class="num">01</span>
+        <h3 data-i18n="Public data acquisition|公共数据获取">Public data acquisition</h3>
+        <p data-i18n="Download or receive reads, contigs or assemblies (SRA/ENA, OneKP, in-house); record host species, tissue and library metadata.|下载或接收 reads、contigs 或组装结果（SRA/ENA、OneKP、自测数据），并记录宿主物种、组织与文库元数据。">Download or receive reads, contigs or assemblies (SRA/ENA, OneKP, in-house); record host species, tissue and library metadata.</p>
+        <span class="tag">SRA · ENA · OneKP</span>
+      </article>
+      <article class="stage">
+        <span class="num">02</span>
+        <h3 data-i18n="QC / preprocessing|质控与预处理">QC / preprocessing</h3>
+        <p data-i18n="Adapter trimming, quality filtering and length cut-offs; keep read pairs in sync for assembly.|去除接头、质量过滤与长度截断；保持双端 reads 同步以便组装。">Adapter trimming, quality filtering and length cut-offs; keep read pairs in sync for assembly.</p>
+        <span class="tag">fastp · Trimmomatic</span>
+      </article>
+      <article class="stage">
+        <span class="num">03</span>
+        <h3 data-i18n="Host removal|宿主去除">Host removal</h3>
+        <p data-i18n="Map reads to the host plant genome and keep unmapped reads for virus detection.|将 reads 比对到宿主植物基因组，保留未比对上的 reads 用于病毒检测。">Map reads to the host plant genome and keep unmapped reads for virus detection.</p>
+        <span class="tag">Bowtie2 · Hisat2</span>
+      </article>
+      <article class="stage">
+        <span class="num">04</span>
+        <h3 data-i18n="Known-virus detection|已知病毒检测">Known-virus detection</h3>
+        <p data-i18n="Map reads or contigs to the curated reference set (9,183 sequences, ICTV MSL41), or classify contigs with Metabuli.|将 reads 或 contigs 比对到精修参考集（9,183 条序列，ICTV MSL41），或用 Metabuli 对 contigs 分类。">Map reads or contigs to the curated reference set (9,183 sequences, ICTV MSL41), or classify contigs with Metabuli.</p>
+        <span class="tag">/metabuli/ · /reference/</span>
+      </article>
+      <article class="stage">
+        <span class="num">05</span>
+        <h3 data-i18n="Quantification|定量">Quantification</h3>
+        <p data-i18n="Read counts, coverage and RPKM per virus; abundance thresholds decide which candidates move to validation.|统计每个病毒的 reads 数、覆盖度与 RPKM；丰度阈值决定哪些候选进入验证。">Read counts, coverage and RPKM per virus; abundance thresholds decide which candidates move to validation.</p>
+        <span class="tag">samtools · featureCounts</span>
+      </article>
+      <article class="stage lane6">
+        <span class="num">06</span>
+        <h3 data-i18n="Assembly: reference-guided and de novo|组装：参考引导与从头组装">Assembly: reference-guided and de novo</h3>
+        <p data-i18n="Two alternative lanes run in parallel or independently.|两条可选路线可并行或独立运行。">Two alternative lanes run in parallel or independently.</p>
+        <div class="sub-lane">
+          <b data-i18n="6a Reference-guided assembly|6a 参考引导组装">6a Reference-guided assembly</b>
+          <span data-i18n="Reference-assisted extension and scaffolding of known viral contigs.|以参考序列辅助延伸与定向已知病毒 contigs。">Reference-assisted extension and scaffolding of known viral contigs.</span>
+        </div>
+        <div class="sub-lane">
+          <b data-i18n="6b De novo assembly|6b 从头组装">6b De novo assembly</b>
+          <span data-i18n="MEGAHIT for metagenomes, rnaviralSPAdes for viromes; contigs ≥ 500 bp are kept.|宏基因组用 MEGAHIT，病毒组用 rnaviralSPAdes；保留 ≥ 500 bp 的 contigs。">MEGAHIT for metagenomes, rnaviralSPAdes for viromes; contigs ≥ 500 bp are kept.</span>
+        </div>
+      </article>
+      <article class="stage">
+        <span class="num">07</span>
+        <h3 data-i18n="Candidate virus identification|候选病毒鉴定">Candidate virus identification</h3>
+        <p data-i18n="Predict ORFs and search viral proteins; contigs with viral-like coding content become candidates.|预测 ORF 并检索病毒蛋白；具有病毒样编码内容的 contigs 进入候选集。">Predict ORFs and search viral proteins; contigs with viral-like coding content become candidates.</p>
+        <span class="tag">Prodigal · BLASTX · DIAMOND</span>
+      </article>
+      <article class="stage">
+        <span class="num">08</span>
+        <h3 data-i18n="Protein filtering|蛋白过滤">Protein filtering</h3>
+        <p data-i18n="Drop host-like, bacterial and low-complexity ORFs; require viral hallmark domains (RdRp, CP, MP, etc.).|剔除宿主样、细菌来源与低复杂度 ORF；要求存在病毒标志结构域（RdRp、CP、MP 等）。">Drop host-like, bacterial and low-complexity ORFs; require viral hallmark domains (RdRp, CP, MP, etc.).</p>
+        <span class="tag">HMMER · Pfam</span>
+      </article>
+      <article class="stage">
+        <span class="num">09</span>
+        <h3 data-i18n="Completeness / contamination|完整度与污染">Completeness / contamination</h3>
+        <p data-i18n="Estimate genome completeness and contamination; keep contigs above the manuscript threshold.|评估基因组完整度与污染水平；保留高于手稿阈值的 contigs。">Estimate genome completeness and contamination; keep contigs above the manuscript threshold.</p>
+        <span class="tag">CheckV · COBRA</span>
+      </article>
+      <article class="stage">
+        <span class="num">10</span>
+        <h3 data-i18n="Contig extension|重叠群延伸">Contig extension</h3>
+        <p data-i18n="Extend contig ends by read re-mapping or targeted assembly to recover missing segments.|通过 reads 回贴或靶向组装延伸 contig 末端，补回缺失区段。">Extend contig ends by read re-mapping or targeted assembly to recover missing segments.</p>
+        <span class="tag">samtools · SPAdes</span>
+      </article>
+      <article class="stage">
+        <span class="num">11</span>
+        <h3 data-i18n="Deduplication|去冗余">Deduplication</h3>
+        <p data-i18n="Cluster at 95% nucleotide identity and keep one representative per virus; removes assembly duplicates and cross-sample repeats.|按 95% 核苷酸一致性聚类，每个病毒保留一个代表序列，去除组装重复与跨样本冗余。">Cluster at 95% nucleotide identity and keep one representative per virus; removes assembly duplicates and cross-sample repeats.</p>
+        <span class="tag">CD-HIT · MMseqs2</span>
+      </article>
+      <article class="stage">
+        <span class="num">12</span>
+        <h3 data-i18n="Taxonomic annotation|分类注释">Taxonomic annotation</h3>
+        <p data-i18n="Assign species or genus with Metabuli and BLASTX against the reference DB; flag divergent hits as novel taxa.|用 Metabuli 与 BLASTX 对照参考库指定种或属；将分歧较大的命中标记为潜在新分类群。">Assign species or genus with Metabuli and BLASTX against the reference DB; flag divergent hits as novel taxa.</p>
+        <span class="tag">/metabuli/ · ICTV MSL41</span>
+      </article>
+      <article class="stage">
+        <span class="num">13</span>
+        <h3 data-i18n="Host prediction|宿主预测">Host prediction</h3>
+        <p data-i18n="Combine sequence similarity, codon usage and plant-association evidence; report a confidence for each host call.|综合序列相似性、密码子用法与植物关联证据，为每个宿主判断给出置信度。">Combine sequence similarity, codon usage and plant-association evidence; report a confidence for each host call.</p>
+        <span class="tag">/relations/ · /explorer/</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===================== Two tracks + tiers ===================== -->
+  <section class="section" id="tracks">
+    <h2 data-i18n="Two tracks, three evidence tiers|两条路线，三级证据">Two tracks, three evidence tiers</h2>
+    <p class="lead" data-i18n="The same 13 stages split into a fast path for known viruses and a discovery path for unknown ones. Evidence tier is tracked separately from stage.|同样的 13 个阶段分为已知病毒快速通道与未知病毒发现路径；证据级别与阶段分开记录。">The same 13 stages split into a fast path for known viruses and a discovery path for unknown ones. Evidence tier is tracked separately from stage.</p>
+
+    <div class="tracks">
+      <article class="track known">
+        <h3 data-i18n="Known-virus fast path|已知病毒快速通道">Known-virus fast path</h3>
+        <p class="track-sub" data-i18n="Reference-driven; hours per sample.|以参考序列驱动，单个样本数小时。">Reference-driven; hours per sample.</p>
+        <div class="chain">
+          <div class="step"><b data-i18n="Input|输入">Input</b> — <span data-i18n="contigs or reads|contigs 或 reads">contigs or reads</span></div>
+          <div class="step"><b data-i18n="Reference mapping / Metabuli|参考比对 / Metabuli">Reference mapping / Metabuli</b> — <span data-i18n="stage 4|第 4 阶段">stage 4</span></div>
+          <div class="step"><b data-i18n="Quantification|定量">Quantification</b> — <span data-i18n="stage 5|第 5 阶段">stage 5</span></div>
+          <div class="step"><b data-i18n="Primer design & PCR validation|引物设计与 PCR 验证">Primer design &amp; PCR validation</b> — <span data-i18n="tier 2 to tier 3|二级到三级证据">tier 2 to tier 3</span></div>
+        </div>
+      </article>
+
+      <article class="track unknown">
+        <h3 data-i18n="Unknown-virus discovery path|未知病毒发现路径">Unknown-virus discovery path</h3>
+        <p class="track-sub" data-i18n="Assembly-first; days per sample. Each call needs tier 2 evidence before it is reported.|以组装为先，单个样本数天；每次判定需达到二级证据才能报告。">Assembly-first; days per sample. Each call needs tier 2 evidence before it is reported.</p>
+        <div class="chain">
+          <div class="step"><b data-i18n="Host removal|宿主去除">Host removal</b> — <span data-i18n="stage 3|第 3 阶段">stage 3</span></div>
+          <div class="step"><b data-i18n="de novo assembly|从头组装">de novo assembly</b> — <span data-i18n="stage 6b|第 6b 阶段">stage 6b</span></div>
+          <div class="step"><b data-i18n="Protein filtering|蛋白过滤">Protein filtering</b> — <span data-i18n="stages 7–8|第 7–8 阶段">stages 7–8</span></div>
+          <div class="step"><b data-i18n="CheckV / COBRA|CheckV / COBRA">CheckV / COBRA</b> — <span data-i18n="stage 9|第 9 阶段">stage 9</span></div>
+          <div class="step"><b data-i18n="Dedup + taxonomy|去冗余与分类">Dedup + taxonomy</b> — <span data-i18n="stages 10–12|第 10–12 阶段">stages 10–12</span></div>
+          <div class="step"><b data-i18n="Host prediction|宿主预测">Host prediction</b> — <span data-i18n="stage 13|第 13 阶段">stage 13</span></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="tier-row">
+      <article class="tier t1">
+        <div class="tier-head"><span class="dot"></span><b data-i18n="Tier 1 — Raw hit|一级 — 原始命中">Tier 1 — Raw hit</b></div>
+        <p data-i18n="Any k-mer or similarity hit. Used for screening only; never reported as a detection on its own.|任意 k-mer 或相似性命中。仅用于筛选，不单独作为检出结论。">Any k-mer or similarity hit. Used for screening only; never reported as a detection on its own.</p>
+      </article>
+      <article class="tier t2">
+        <div class="tier-head"><span class="dot"></span><b data-i18n="Tier 2 — High-confidence|二级 — 高置信">Tier 2 — High-confidence</b></div>
+        <p data-i18n="Curated thresholds met and recorded: contig length, identity, completeness and consistent taxonomy.|满足并记录精选阈值：contig 长度、一致性、完整度与分类一致性。">Curated thresholds met and recorded: contig length, identity, completeness and consistent taxonomy.</p>
+      </article>
+      <article class="tier t3">
+        <div class="tier-head"><span class="dot"></span><b data-i18n="Tier 3 — Experimentally validated|三级 — 实验验证">Tier 3 — Experimentally validated</b></div>
+        <p data-i18n="PCR/Sanger, RT-qPCR or isolate sequencing confirms the call; required for new host or new virus reports.|PCR/Sanger、RT-qPCR 或分离物测序确认；新宿主或新病毒报道必须达到此级。">PCR/Sanger, RT-qPCR or isolate sequencing confirms the call; required for new host or new virus reports.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===================== Run a job ===================== -->
+  <section class="section" id="run">
+    <h2 data-i18n="Run an analysis|运行分析">Run an analysis</h2>
+    <p class="lead" data-i18n="Two jobs run directly on this server. The read-based discovery path is documented in the third tab and runs on the Linux deployment.|两个任务可直接在本服务器运行；基于 reads 的发现流程见第三个标签页，需在 Linux 部署上执行。">Two jobs run directly on this server. The read-based discovery path is documented in the third tab and runs on the Linux deployment.</p>
+
+    <div class="tabs">
+      <div class="tablist" role="tablist" aria-label="Workflow actions">
+        <button id="tab-known" role="tab" aria-selected="true" aria-controls="panel-known" tabindex="0">
+          <span data-i18n="Known virus (contig FASTA)|已知病毒（contig FASTA）">Known virus (contig FASTA)</span>
+        </button>
+        <button id="tab-primer" role="tab" aria-selected="false" aria-controls="panel-primer" tabindex="-1">
+          <span data-i18n="Primer design|引物设计">Primer design</span>
+        </button>
+        <button id="tab-reads" role="tab" aria-selected="false" aria-controls="panel-reads" tabindex="-1">
+          <span data-i18n="Unknown virus (reads)|未知病毒（reads）">Unknown virus (reads)</span>
+        </button>
+      </div>
+
+      <!-- Tab 1 -->
+      <section class="tabpanel" id="panel-known" role="tabpanel" aria-labelledby="tab-known" tabindex="0">
+        <div class="note warn">
+          <p data-i18n="Contigs only — FASTA nucleotide sequences. Raw FASTQ reads cannot be classified here; use the read-based pipeline in the third tab.|仅支持 contigs —— FASTA 核苷酸序列。原始 FASTQ reads 无法在此分类，请使用第三个标签页的 reads 流程。">Contigs only — FASTA nucleotide sequences. Raw FASTQ reads cannot be classified here; use the read-based pipeline in the third tab.</p>
+        </div>
+
+        <div class="field">
+          <span class="lbl" id="mb-mode-lbl" data-i18n="Input|输入">Input</span>
+          <div class="switch" role="radiogroup" aria-labelledby="mb-mode-lbl">
+            <label><input type="radio" name="mb-mode" value="file" checked><span data-i18n="Upload FASTA|上传 FASTA">Upload FASTA</span></label>
+            <label><input type="radio" name="mb-mode" value="paste"><span data-i18n="Paste FASTA|粘贴 FASTA">Paste FASTA</span></label>
+          </div>
+        </div>
+
+        <div class="field" id="mb-file-box">
+          <label for="mb-file" data-i18n="FASTA file|FASTA 文件">FASTA file</label>
+          <input type="file" id="mb-file" accept=".fasta,.fa,.fna,.faa">
+          <div class="hint" data-i18n="Accepted: .fasta .fa .fna .faa — max 100 MB.|支持 .fasta .fa .fna .faa，最大 100 MB。">Accepted: .fasta .fa .fna .faa — max 100 MB.</div>
+        </div>
+
+        <div class="field" id="mb-paste-box" hidden>
+          <label for="mb-paste" data-i18n="FASTA sequence|FASTA 序列">FASTA sequence</label>
+          <textarea id="mb-paste" spellcheck="false" placeholder=">contig_1&#10;ATGCGTACGTTAGCGTACGTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAG"></textarea>
+          <div class="hint" data-i18n="If the pasted text has no FASTA header, >query_1 is added automatically.|若粘贴内容没有 FASTA 头，将自动添加 >query_1。">If the pasted text has no FASTA header, &gt;query_1 is added automatically.</div>
+        </div>
+
+        <div class="field">
+          <button type="button" class="btn" id="mb-submit"><span id="mb-submit-label" data-i18n="Classify contigs|分类 contigs">Classify contigs</span></button>
+        </div>
+        <div class="hint" data-i18n="The job runs in a server-side queue and results are kept for about 2 hours.|任务在服务器队列中运行，结果保留约 2 小时。">The job runs in a server-side queue and results are kept for about 2 hours.</div>
+
+        <div id="mb-status" aria-live="polite"></div>
+        <div id="mb-results" class="results"></div>
+      </section>
+
+      <!-- Tab 2 -->
+      <section class="tabpanel" id="panel-primer" role="tabpanel" aria-labelledby="tab-primer" tabindex="0" hidden>
+        <div class="note">
+          <p><span data-i18n="Designs new primers from your sequence. To search the 83,830 curated pairs instead, open|从你的序列设计新引物；若要检索 83,830 对精选引物，请打开">Designs new primers from your sequence. To search the 83,830 curated pairs instead, open</span> <a href="/primers/">/primers/</a>.</p>
+        </div>
+
+        <div class="note warn" id="pr-unavailable" hidden>
+          <p><span data-i18n="The primer-design API (/api/design/*) is not available on this deployment right now. Search the curated pairs at|当前部署暂未提供引物设计 API（/api/design/*）。可在">The primer-design API (/api/design/*) is not available on this deployment right now. Search the curated pairs at</span> <a href="/primers/">/primers/</a> <span data-i18n="or run the design service locally and reload this page.|检索精选引物，或在本地运行设计服务后刷新本页。">or run the design service locally and reload this page.</span></p>
+        </div>
+
+        <div class="field">
+          <span class="lbl" id="pr-mode-lbl" data-i18n="Input|输入">Input</span>
+          <div class="switch" role="radiogroup" aria-labelledby="pr-mode-lbl">
+            <label><input type="radio" name="pr-mode" value="file" checked><span data-i18n="Upload FASTA|上传 FASTA">Upload FASTA</span></label>
+            <label><input type="radio" name="pr-mode" value="paste"><span data-i18n="Paste FASTA|粘贴 FASTA">Paste FASTA</span></label>
+          </div>
+        </div>
+
+        <div class="field" id="pr-file-box">
+          <label for="pr-file" data-i18n="FASTA file|FASTA 文件">FASTA file</label>
+          <input type="file" id="pr-file" accept=".fasta,.fa,.fna,.faa,.txt">
+        </div>
+
+        <div class="field" id="pr-paste-box" hidden>
+          <label for="pr-paste" data-i18n="FASTA sequence|FASTA 序列">FASTA sequence</label>
+          <textarea id="pr-paste" spellcheck="false" placeholder=">tomato_mosaic_virus&#10;ATGTCTTACGAATCCGACTCTTCATCTTCTTCATCTTCATCTTCTTCATCTTCATCTTCT"></textarea>
+          <div class="hint" data-i18n="If the pasted text has no FASTA header, >seq1 is added automatically.|若粘贴内容没有 FASTA 头，将自动添加 >seq1。">If the pasted text has no FASTA header, &gt;seq1 is added automatically.</div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="pr-species" data-i18n="Species name (optional)|物种名（可选）">Species name (optional)</label>
+            <input type="text" id="pr-species" maxlength="80" placeholder="Tomato mosaic virus" data-i18n-ph="Tomato mosaic virus|番茄花叶病毒">
+          </div>
+          <div class="field">
+            <label for="pr-mode" data-i18n="Mode|模式">Mode</label>
+            <select id="pr-mode">
+              <option value="PCR" data-i18n="PCR — standard detection|PCR — 常规检测">PCR — standard detection</option>
+              <option value="qPCR" data-i18n="qPCR — with probe|qPCR — 含探针">qPCR — with probe</option>
+              <option value="DEGENERATE" data-i18n="DEGENERATE — degenerate primers|DEGENERATE — 简并引物">DEGENERATE — degenerate primers</option>
+              <option value="TILED" data-i18n="TILED — tiled amplicons|TILED — 平铺扩增子">TILED — tiled amplicons</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="field">
+            <label for="pr-pairs" data-i18n="Primer pairs|引物对数">Primer pairs</label>
+            <input type="number" id="pr-pairs" min="1" max="50" step="1" value="5">
+          </div>
+          <div class="field">
+            <label for="pr-min" data-i18n="Min product (bp)|最小产物 (bp)">Min product (bp)</label>
+            <input type="number" id="pr-min" min="50" max="20000" step="10" value="250">
+          </div>
+          <div class="field">
+            <label for="pr-max" data-i18n="Max product (bp)|最大产物 (bp)">Max product (bp)</label>
+            <input type="number" id="pr-max" min="60" max="30000" step="10" value="1000">
+          </div>
+        </div>
+
+        <div class="field">
+          <button type="button" class="btn" id="pr-submit"><span id="pr-submit-label" data-i18n="Design primers|设计引物">Design primers</span></button>
+        </div>
+        <div class="hint" data-i18n="Results are available as JSON, FASTA, TSV and an HTML page; download what you need.|结果提供 JSON、FASTA、TSV 与 HTML 页面；请按需下载。">Results are available as JSON, FASTA, TSV and an HTML page; download what you need.</div>
+
+        <div id="pr-status" aria-live="polite"></div>
+        <div id="pr-results" class="results"></div>
+      </section>
+
+      <!-- Tab 3 -->
+      <section class="tabpanel" id="panel-reads" role="tabpanel" aria-labelledby="tab-reads" tabindex="0" hidden>
+        <h3 data-i18n="Read-based discovery runs on the Linux deployment|基于 reads 的发现流程在 Linux 部署上运行">Read-based discovery runs on the Linux deployment</h3>
+        <p class="panel-intro" data-i18n="Host removal, assembly and completeness checks are compute-heavy and are not executed in this browser. Run the template below on the Linux deployment, then send the assembled contigs to the first tab.|宿主去除、组装与完整度评估计算量大，不在浏览器中执行。请在 Linux 部署上运行下面的模板，再把组装好的 contigs 送到第一个标签页。">Host removal, assembly and completeness checks are compute-heavy and are not executed in this browser. Run the template below on the Linux deployment, then send the assembled contigs to the first tab.</p>
+
+        <ol class="data-list" style="margin-top:10px">
+          <li data-i18n="Host removal: map reads to the host genome and keep unmapped reads.|宿主去除：将 reads 比对到宿主基因组，保留未比对上的 reads。">Host removal: map reads to the host genome and keep unmapped reads.</li>
+          <li data-i18n="Assembly: MEGAHIT for metagenomes, rnaviralSPAdes for viromes.|组装：宏基因组用 MEGAHIT，病毒组用 rnaviralSPAdes。">Assembly: MEGAHIT for metagenomes, rnaviralSPAdes for viromes.</li>
+          <li data-i18n="Candidate filtering: ORF prediction, viral-domain search, CheckV/COBRA completeness.|候选过滤：ORF 预测、病毒结构域检索、CheckV/COBRA 完整度评估。">Candidate filtering: ORF prediction, viral-domain search, CheckV/COBRA completeness.</li>
+          <li data-i18n="Annotation: Metabuli classification (or upload to the first tab) and host prediction.|注释：Metabuli 分类（或上传到第一个标签页）与宿主预测。">Annotation: Metabuli classification (or upload to the first tab) and host prediction.</li>
+        </ol>
+
+        <div class="cmd">
+          <button type="button" class="copy" id="cmd-copy" data-i18n="Copy|复制">Copy</button>
+          <pre id="cmd-template"><code># MMPV read-based discovery template (Linux / bash)
+# Adjust paths and thread count before running.
+
+SAMPLE=my_sample
+THREADS=16
+HOST_IDX=/opt/plant_virus_db/host/plant_hosts   # Bowtie2 index of your host genome
+OUT=results/${SAMPLE}
+mkdir -p "${OUT}"
+
+# Stage 3 — host removal (keep unmapped read pairs)
+bowtie2 -p "${THREADS}" -x "${HOST_IDX}" \
+  -1 ${SAMPLE}_R1.fq.gz -2 ${SAMPLE}_R2.fq.gz \
+  --un-conc-gz "${OUT}/${SAMPLE}_host_removed_R%.fq.gz" \
+  -S /dev/null 2&gt; "${OUT}/bowtie2.log"
+
+# Stage 6b — de novo assembly (metagenome)
+megahit -1 "${OUT}/${SAMPLE}_host_removed_R1.fq.gz" \
+        -2 "${OUT}/${SAMPLE}_host_removed_R2.fq.gz" \
+        -o "${OUT}/megahit" --min-contig-len 500 -t "${THREADS}"
+
+# RNA virome alternative: rnaviralSPAdes
+# rnaviralSPAdes -1 "${OUT}/${SAMPLE}_host_removed_R1.fq.gz" \
+#                -2 "${OUT}/${SAMPLE}_host_removed_R2.fq.gz" \
+#                -o "${OUT}/rnaviral" -t "${THREADS}"
+
+# Stages 7–8 — ORFs and viral-domain filtering
+prodigal -i "${OUT}/megahit/final.contigs.fa" -a "${OUT}/${SAMPLE}.faa" -p meta -q
+hmmsearch --domtblout "${OUT}/${SAMPLE}.domtbl" \
+  /opt/plant_virus_db/pfam/RdRp.hmm "${OUT}/${SAMPLE}.faa" &gt; /dev/null
+
+# Stage 9 — completeness / contamination
+checkv end_to_end "${OUT}/megahit/final.contigs.fa" "${OUT}/checkv" -t "${THREADS}"
+
+# Stage 11 — deduplicate candidates at 95% identity
+cd-hit-est -i "${OUT}/candidates.fa" -o "${OUT}/candidates_nr.fa" \
+  -c 0.95 -n 8 -T "${THREADS}"
+
+# Stage 12 — classify on this platform, then poll the job
+JOB=$(curl -sS -F "file=@${OUT}/candidates_nr.fa" \
+  http://39.106.101.94/metabuli/classify \
+  | sed -n 's/.*"job_id":"\([^"]*\)".*/\1/p')
+echo "Metabuli job: ${JOB}"
+curl -sS "http://39.106.101.94/metabuli/status/${JOB}"
+curl -sS "http://39.106.101.94/metabuli/virus_contigs/${JOB}"
+
+# Next: take candidates_nr.fa to Workflow → Tab 1 for the summary,
+# report and virus-contig downloads, or to /primers/ for assay design.</code></pre>
+        </div>
+        <p class="cmd-caption" data-i18n="Commands are a template for the Linux deployment, not executed by this page. Tool availability and reference paths differ per installation.|命令是 Linux 部署的模板，本页面不会执行。工具可用性与参考路径因安装而异。">Commands are a template for the Linux deployment, not executed by this page. Tool availability and reference paths differ per installation.</p>
+
+        <div class="note">
+          <p><span data-i18n="Example data product: the 1KP virome re-analysis in|示例数据产品：1KP 病毒组重分析位于">Example data product: the 1KP virome re-analysis in</span> <a href="/onekp/">/onekp/</a> <span data-i18n="(1,341 transcriptomes, 96 virus species). General help is in|（1,341 个转录组，96 种病毒）。通用帮助见">(1,341 transcriptomes, 96 virus species). General help is in</span> <a href="/help/">/help/</a>.</p>
+        </div>
+
+        <div class="links">
+          <a class="chip-link" href="/onekp/" data-i18n="OneKP virome|1KP 病毒组">OneKP virome</a>
+          <a class="chip-link" href="/help/" data-i18n="Help &amp; documentation|帮助与文档">Help &amp; documentation</a>
+          <a class="chip-link" href="/metabuli/" data-i18n="Virus-Identify module|病毒鉴定模块">Virus-Identify module</a>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===================== Data handling ===================== -->
+  <section class="section" id="data">
+    <h2 data-i18n="What happens to my data|我的数据如何处理">What happens to my data</h2>
+    <ul class="data-list">
+      <li data-i18n="Jobs run on the server, not in your browser. Submitting a sequence uploads it to this host.|任务在服务器上运行，而非浏览器。提交序列即上传到本主机。">Jobs run on the server, not in your browser. Submitting a sequence uploads it to this host.</li>
+      <li data-i18n="No account is required. The job ID is the only handle; anyone holding the ID can view that job while it exists.|无需账号。任务 ID 是唯一凭据；在结果保留期内，任何持有 ID 的人都能查看该任务。">No account is required. The job ID is the only handle; anyone holding the ID can view that job while it exists.</li>
+      <li data-i18n="Metabuli jobs and their outputs are kept for about 2 hours, then cleaned up. Download what you need.|Metabuli 任务及其输出保留约 2 小时，随后清理。请及时下载所需结果。">Metabuli jobs and their outputs are kept for about 2 hours, then cleaned up. Download what you need.</li>
+      <li data-i18n="Results are downloadable as JSON, TSV or FASTA from the result panel.|结果可在结果面板中下载为 JSON、TSV 或 FASTA。">Results are downloadable as JSON, TSV or FASTA from the result panel.</li>
+      <li data-i18n="Do not submit confidential data or unpublished human-associated sequence data.|请勿提交机密数据或未发表的涉人序列数据。">Do not submit confidential data or unpublished human-associated sequence data.</li>
+    </ul>
+    <p class="hint trace-link"><a href="/agent-log/" data-i18n="View agent trace →|查看智能体轨迹 →">View agent trace →</a> <span data-i18n="— redacted audit trail of agent plans and tool runs.|— 智能体规划与工具运行的脱敏审计轨迹。">— redacted audit trail of agent plans and tool runs.</span></p>
+  </section>
+
+  <!-- ===================== Modules ===================== -->
+  <section class="section" id="modules">
+    <h2 data-i18n="Explore the modules|浏览相关模块">Explore the modules</h2>
+    <div class="modules">
+      <a class="module" href="/metabuli/">
+        <span class="path">/metabuli/</span>
+        <h3 data-i18n="Virus-Identify|病毒鉴定">Virus-Identify</h3>
+        <p data-i18n="Contig classification with Metabuli, BLASTN/BLASTX and CDD validation.|使用 Metabuli 的 contig 分类，附 BLASTN/BLASTX 与 CDD 验证。">Contig classification with Metabuli, BLASTN/BLASTX and CDD validation.</p>
+      </a>
+      <a class="module" href="/primers/">
+        <span class="path">/primers/</span>
+        <h3 data-i18n="Primer database|引物数据库">Primer database</h3>
+        <p data-i18n="Search 83,830 curated PCR/qPCR pairs, or design new ones in the tab above.|检索 83,830 对精选 PCR/qPCR 引物，或在上方标签页设计新引物。">Search 83,830 curated PCR/qPCR pairs, or design new ones in the tab above.</p>
+      </a>
+      <a class="module" href="/explorer/">
+        <span class="path">/explorer/</span>
+        <h3 data-i18n="Virus Explorer|病毒浏览器">Virus Explorer</h3>
+        <p data-i18n="Timeline, map, genome viewer and taxonomy for classified viruses.|已分类病毒的时间线、地图、基因组浏览与分类树。">Timeline, map, genome viewer and taxonomy for classified viruses.</p>
+      </a>
+      <a class="module" href="/onekp/">
+        <span class="path">/onekp/</span>
+        <h3 data-i18n="OneKP virome|1KP 病毒组">OneKP virome</h3>
+        <p data-i18n="Virus detection across 1,341 plant transcriptomes — an example discovery output.|跨 1,341 个植物转录组的病毒检测 —— 发现路径的示例产出。">Virus detection across 1,341 plant transcriptomes — an example discovery output.</p>
+      </a>
+      <a class="module" href="/knowledge/">
+        <span class="path">/knowledge/</span>
+        <h3 data-i18n="Knowledge base|知识库">Knowledge base</h3>
+        <p data-i18n="Ask questions over the curated plant virus literature and database records.|基于精选植物病毒文献与数据库记录进行问答。">Ask questions over the curated plant virus literature and database records.</p>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<script src="/workflow/workflow.js"></script>
+</body>
+</html>

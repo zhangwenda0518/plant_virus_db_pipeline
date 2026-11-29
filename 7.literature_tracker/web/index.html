@@ -5,6 +5,8 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Plant Virus Literature Hub · Search &amp; Track</title>
+<meta name="description" content="Weekly tracking of plant virology literature from PubMed, bioRxiv, Crossref and OpenAlex: 33,479 papers with journal ranking, abstracts and weekly AI-generated summaries.">
+<link rel="canonical" href="http://39.106.101.94/literature/">
 <script src="/lib/chart.umd.min.js"></script>
 <script src="/lib/xlsx.full.min.js"></script>
 <style>
@@ -24,7 +26,7 @@ html{font-size:15px;scroll-behavior:smooth}
 body{background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.6}
 a{color:var(--blue2);text-decoration:none}a:hover{text-decoration:underline}
 
-.wrap{max-width:1400px;margin:0 auto;padding:0 20px 50px}
+.wrap{max-width:1760px;margin:0 auto;padding:0 20px 50px}
 
 .hero{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;padding:36px 32px 30px;border-radius:0 0 12px 12px;margin-bottom:22px}
 .hero .eyebrow{font-size:12px;letter-spacing:.05em;opacity:.75;margin-bottom:6px}
@@ -32,7 +34,7 @@ a{color:var(--blue2);text-decoration:none}a:hover{text-decoration:underline}
 .hero h1 span.gold{color:#ffd98a}
 .hero p{margin:0;opacity:.9;font-size:14px;line-height:1.6;max-width:900px}
 
-.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
 .met{background:#fff;border:1px solid var(--rule);padding:18px 12px;text-align:center;border-radius:var(--r2);box-shadow:var(--shadow);transition:.15s}
 .met:hover{box-shadow:var(--shadow2)}
 .met .val{font-size:26px;font-weight:700;color:var(--blue)}
@@ -101,12 +103,14 @@ table tr:hover td{background:var(--bg2)}
 footer{text-align:center;padding:20px;color:var(--ink3);font-size:12px;border-top:1px solid var(--rule);margin-top:40px}
 footer a{color:var(--blue2)}
 
-@media(max-width:768px){.row2,.row21{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}}
+@media(max-width:1400px){.metrics{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:768px){.row2,.row21{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
 
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/virus-search.js?v=1"></script>
 
 
 <div class="hero">
@@ -181,7 +185,7 @@ footer a{color:var(--blue2)}
     <strong style="color:var(--blue)">AI Knowledge Assistant</strong> — RAG-powered Q&amp;A over the curated plant virus knowledge base
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px">
       <div style="text-align:center;background:rgba(255,255,255,.6);padding:10px;border-radius:var(--r)">
-        <div style="font-size:20px;font-weight:700;color:var(--blue)">33,325</div>
+        <div style="font-size:20px;font-weight:700;color:var(--blue)">33,479</div>
         <div style="font-size:10px;color:var(--ink3)">Papers Indexed (master)</div>
       </div>
       <div style="text-align:center;background:rgba(255,255,255,.6);padding:10px;border-radius:var(--r)">
@@ -189,8 +193,8 @@ footer a{color:var(--blue2)}
         <div style="font-size:10px;color:var(--ink3)">Curated Papers (AI Verified)</div>
       </div>
       <div style="text-align:center;background:rgba(255,255,255,.6);padding:10px;border-radius:var(--r)">
-        <div style="font-size:20px;font-weight:700;color:var(--blue)">193,277</div>
-        <div style="font-size:10px;color:var(--ink3)">Qdrant Vectors</div>
+        <div style="font-size:20px;font-weight:700;color:var(--blue)">129,401</div>
+        <div style="font-size:10px;color:var(--ink3)">KB Passages</div>
       </div>
     </div>
   </div>
@@ -334,8 +338,16 @@ function renderChips(){
 function renderTrack(){
   let f=[...papers];
   if(cat)f=f.filter(p=>(p.categories||[]).includes(cat));
-  let s=document.getElementById('sSearch').value.toLowerCase();
-  if(s)f=f.filter(p=>(p.title+' '+p.authors+' '+p.journal+' '+(p.keyword_hits||[]).join(' ')).toLowerCase().includes(s));
+  let sq=document.getElementById('sSearch').value.trim();
+  let s=sq.toLowerCase();
+  if(s)f=f.filter(p=>{
+    let hay=(p.title+' '+p.authors+' '+p.journal+' '+(p.keyword_hits||[]).join(' ')).toLowerCase();
+    if(hay.includes(s))return true;
+    // 病毒名/宿主名走共享别名索引：ICTV、NCBI、缩写、拼写错误都能命中
+    return !!(window.VirusSearch &&
+      ((p.virus_name && VirusSearch.matches(sq,p.virus_name)) ||
+       (p.host_plant && VirusSearch.matches(sq,p.host_plant))));
+  });
   let y=document.getElementById('sYear').value;if(y)f=f.filter(p=>String(p.year)===y);
   let src=document.getElementById('sSrc').value;if(src)f=f.filter(p=>p.source===src);
   document.getElementById('resultCount').textContent=f.length+' papers';
@@ -509,8 +521,65 @@ function switchTab(t){
   if(t==='analysis'&&!_loaded.analysis){_loaded.analysis=true;renderCharts();loadTrendAnalysis()}
 }
 
-function renderChipsWT(){
-  // Build weekly cards with collapsible paper tables
+let _wtData=null;
+async function renderChipsWT(){
+  let box=document.getElementById('wtUpdateInfo');
+  if(_wtData){renderWTWeeks();return}
+  box.innerHTML='<div class="empty"><span class="spinner"></span>Loading weekly papers...</div>';
+  try{
+    let r=await fetch('data/weekly_track.json?v='+Date.now());
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    _wtData=await r.json();
+    renderWTWeeks();
+  }catch(e){
+    // Older deployments only have the AI-verified yearly files.
+    console.warn('weekly_track.json unavailable, using yearly files:',e);
+    renderChipsWTLegacy();
+  }
+}
+function renderWTWeeks(){
+  let weeks=(_wtData&&_wtData.weeks)||[];
+  let all='';
+  weeks.forEach((w,idx)=>{
+    let cid='wtcard_'+idx,pid='wtpapers_'+idx;
+    let chips=Object.entries(w.by_category||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<span style="display:inline-block;padding:1px 6px;margin:1px;border-radius:8px;font-size:9px;background:var(--blue4);color:var(--blue2)">'+esc(k)+' '+esc(v)+'</span>').join('');
+    all+='<div class="card" id="'+cid+'" style="margin-bottom:12px">';
+    all+='<h3 data-wt-toggle="'+esc(pid)+'" style="cursor:pointer;user-select:none"><span id="'+esc(pid)+'_icon" style="font-size:11px;margin-right:4px">&#9654;</span>'+esc(w.start)+' ~ '+esc(w.end)+' <span style="font-weight:400;color:var(--ink3);font-size:13px">'+w.count+' papers</span>'+(w.partial?'<span style="font-weight:400;color:var(--gold);font-size:11px;margin-left:8px">in progress</span>':'');
+    if(w.count)all+='<button class="ai-digest-btn" data-digest-wtweek="'+idx+'" data-target="d_'+idx+'">AI Digest</button>';
+    all+='</h3>';
+    if(chips)all+='<div style="margin-bottom:4px;line-height:1.6">'+chips+'</div>';
+    all+='<div id="d_'+idx+'" style="margin-bottom:4px"></div>';
+    if(!w.count){
+      all+='<div style="font-size:12px;color:var(--ink3);padding:2px 0 4px">No new papers matched this week（该周检索无新增）.</div>';
+    }else{
+      all+='<div id="'+pid+'" style="display:none">';
+      all+='<table><thead><tr><th style=width:70px>Journal/Year</th><th>Title & AI Extraction</th></tr></thead><tbody>';
+      (w.papers||[]).forEach((p,i)=>{
+        let cats=(p.categories||[]).slice(0,3).map(c=>'<span style="display:inline-block;padding:1px 6px;border-radius:10px;font-size:9px;background:var(--blue4);color:var(--blue2);margin:2px">'+esc(c)+'</span>').join(' ');
+        let jq=p.journal_quality||'lo',jb=jq=='high'?'jb-hi':jq=='medium'?'jb-md':'jb-lo';
+        let aid='wtabs_'+idx+'_'+i;
+        let url=p.pmid?('https://pubmed.ncbi.nlm.nih.gov/'+encodeURIComponent(p.pmid)+'/'):(p.doi?('https://doi.org/'+encodeURIComponent(p.doi)):'');
+        let titleHtml=url?('<a class="paper-title" href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(p.title||'')+'</a>'):('<span class="paper-title">'+esc(p.title||'')+'</span>');
+        all+='<tr><td><span class="journal-badge '+jb+'">'+esc((p.journal||'?')).substring(0,22)+'</span><br><span style="font-size:10px;color:var(--ink3)">'+esc(p.year)+'</span></td>';
+        all+='<td>'+titleHtml+(p.pmid?' <button class="btn ai sm" data-sum-paper="'+esc(p.pmid)+'">AI</button>':'')+'<br><span style="font-size:10px;color:var(--ink3)">'+esc((p.first_author||'')+' '+(p.authors||'').substring(0,50))+'</span><br>'+cats;
+        if(p.ai_done||p.virus_name)all+=aiCard(p);
+        if(p.abstract)all+='<div class="abs-pv" id="'+esc(aid)+'">'+esc(p.abstract)+'</div><span class="abs-tg" data-abs-toggle="'+esc(aid)+'">Show abstract</span>';
+        all+='</td></tr>';
+      });
+      all+='</tbody></table></div>';
+    }
+    all+='</div>';
+  });
+  if(!weeks.length){document.getElementById('wtUpdateInfo').innerHTML='<div class=empty>No weekly data yet.</div>';return}
+  document.getElementById('wtUpdateInfo').innerHTML=all;
+}
+function summarizeWTWeek(idx,did){
+  let w=(_wtData&&_wtData.weeks||[])[idx];
+  if(!w)return;
+  summarizeDigest('周',(w.papers||[]).slice(0,60),did);
+}
+function renderChipsWTLegacy(){
+  // Fallback: build weekly cards from the AI-verified yearly files
   let now=new Date();
   let all='';
   let idx=0;
@@ -898,6 +967,9 @@ function esc(s){if(s===undefined||s===null)return'';return String(s).replace(/&/
 // here, so attacker-controlled text never lands inside inline JS.
 document.addEventListener('click',function(ev){
   let t=ev.target;if(!t||!t.closest)return;let el;
+  if((el=t.closest('[data-digest-wtweek]'))){ // before wt-toggle: button lives inside its header
+    summarizeWTWeek(parseInt(el.getAttribute('data-digest-wtweek'),10),el.getAttribute('data-target')||'');return;
+  }
   if((el=t.closest('[data-digest-wtd]'))){ // before wt-toggle: button lives inside its header
     let p=(el.getAttribute('data-digest-wtd')||'|').split('|');
     summarizeWTD(el.getAttribute('data-target')||'',p[0],p[1]);return;
@@ -917,9 +989,10 @@ document.addEventListener('click',function(ev){
 
 // Init Excel book
 window.book=XLSX.utils.book_new();
+if(window.VirusSearch)VirusSearch.load();
 </script>
 <script src="/reference/i18n.js"></script>
 <script>PVDB_i18n.init({navSelector:'nav'});</script>
-<script src="/lib/ai-assistant.js?v=2" data-context="literature" defer></script>
+<script src="/lib/ai-assistant.js?v=11" data-context="literature" defer></script>
 </body>
 </html>

@@ -67,6 +67,22 @@ def html_text(path: Path) -> str:
     return html.unescape(re.sub(r"<[^>]+>", " ", s))
 
 
+def doc_text(path: Path) -> str:
+    """Binary Word 97 (.doc) via antiword; some WTO docs are served as .doc
+    even when the requested URL ended in .docx, and land with an .asp suffix."""
+    try:
+        out = subprocess.run(["antiword", str(path)], capture_output=True, timeout=120)
+        if out.returncode == 0 and out.stdout.strip():
+            return out.stdout.decode("utf-8", "replace")
+    except Exception:
+        pass
+    try:
+        raw = path.read_bytes().decode("latin-1", "ignore")
+        return " ".join(re.findall(r"[ -~]{6,}", raw))
+    except Exception:
+        return ""
+
+
 def read_text(path: Path) -> str:
     ext = path.suffix.lower()
     if ext == ".pdf":
@@ -76,7 +92,14 @@ def read_text(path: Path) -> str:
     if ext in (".html", ".htm"):
         return html_text(path)
     if ext == ".doc":
-        return pdf_text(path)  # pdftotext fails on doc but harmless
+        return doc_text(path)
+    if ext in (".asp", ".aspx"):
+        try:
+            if path.read_bytes()[:4] == b"\xd0\xcf\x11\xe0":
+                return doc_text(path)
+        except Exception:
+            pass
+        return html_text(path)
     return ""
 
 

@@ -1,0 +1,15 @@
+# Abbreviation expansions for photo-gallery labels that neither the species
+# crosswalk nor the alias index can resolve on its own.
+#
+# Policy (2026-11-26):
+#   * one row per abbreviation, only when the expansion is unambiguous in
+#     plant virology and verified against NCBI Taxonomy All Names
+#     (single exact hit, rank species/isolate);
+#   * abbreviations with genuine literature collisions are NOT listed
+#     (CYMV = Clover / Citrus / Cacao / Cotton yellow mosaic virus, etc.);
+#   * build_virus_canon.py uses this file as its fourth authority, keyed by
+#     the normalised abbreviation only.
+abbr	expansion	taxid	note
+BCTV	Beet curly top virus	10840	NCBI All Names: single hit
+BPMV	Bean pod mottle virus	12260	NCBI All Names: single hit; collides with "bell pepper mottle" only as a different name
+CPMV	Cowpea mosaic virus	12264	NCBI All Names: single hit

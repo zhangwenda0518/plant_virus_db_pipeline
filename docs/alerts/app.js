@@ -19,9 +19,9 @@
   var state = {
     rows: [], summary: {}, sources: [],
     q: '', tier: '', source: '', status: '', etype: '', country: '',
-    officialOnly: false, virusOnly: true, pv: '', member: '', from: '', to: '', page: 1, view: [],
+    officialOnly: false, virusOnly: true, pv: '', symbol: '', stype: '', member: '', from: '', to: '', page: 1, view: [],
     virusRe: null, plantSet: null,
-    regRows: [], regJurs: [], regSummary: {},
+    regRows: [], regJurs: [], regSummary: {}, regDocs: {},
     regQ: '', regJur: '', regStatus: '', regCountry: '', regPage: 1, regView: [],
     // Same-entity context (?disease=/?virus=/?symptom=, served by /lib/disease-lens.js).
     // contextKeys is a Set of canonical keys; an empty set means "no context filter".
@@ -112,15 +112,34 @@
     return qs ? '?' + qs : '';
   }
 
+  // 2026-11-24: index.html 的 <head> 里已经把首屏 JSON 的请求发出来了
+  // （window.__PVDB_PREFETCH），这里直接接住那个 promise，省掉「等 app.js 下载
+  // + 解析完才发请求」的空档；没有预取（或预取失败）时退回现场 fetch。
+  function bootFetch(u) {
+    var q = window.__PVDB_PREFETCH;
+    if (q && q[u]) { var p = q[u]; delete q[u]; return p; }
+    return fetch(u, { cache: 'no-cache' });
+  }
+
+  // 2026-11-24: 链路上偶发 502/连接中断（实测本地透明代理会插一脚，nginx 日志里
+  // 没有对应记录）。原来任一请求失败整页只剩一行错误；这里失败 600ms 后重试一次。
+  function fetchJSON(u, retried) {
+    return bootFetch(u).then(function (r) {
+      if (!r.ok) throw new Error(u + ' → HTTP ' + r.status);
+      return r.json();
+    }).catch(function (err) {
+      if (retried) throw err;
+      return new Promise(function (res) { setTimeout(res, 600); })
+        .then(function () { return fetchJSON(u, true); });
+    });
+  }
+
   function load() {
     var urls = ['/data/outbreak_context.json', '/data/outbreak_sources.json', '/data/outbreak_summary.json',
       '/data/virus_regulatory_status.json', '/data/virus_regulatory_jurisdictions.json',
       '/data/virus_regulatory_summary.json'];
     Promise.all(urls.map(function (u) {
-      return fetch(u, { cache: 'no-cache' }).then(function (r) {
-        if (!r.ok) throw new Error(u + ' → HTTP ' + r.status);
-        return r.json();
-      });
+      return fetchJSON(u);
     })).then(function (out) {
       state.rows = out[0] || [];
       state.sources = out[1] || [];
@@ -128,6 +147,15 @@
       state.regRows = out[3] || [];
       state.regJurs = out[4] || [];
       state.regSummary = out[5] || {};
+      // Optional: local mirror manifest. A failure here must not blank the page.
+      return fetchJSON('/data/virus_regulatory_docs.json').catch(function () {
+        return { documents: [] };
+      });
+    }).then(function (docs) {
+      state.regDocs = {};
+      (docs.documents || []).forEach(function (d) {
+        if (d && d.status === 'ok' && d.local_url) state.regDocs[d.source_url] = d;
+      });
       init();
     }).catch(function (err) {
       $('err').hidden = false;
@@ -161,8 +189,10 @@
     state.status = (p.get('status') || '').trim();
     state.country = (p.get('country') || '').trim();
     state.pv = (p.get('pv') || '').trim();
+    state.symbol = (p.get('symbol') || '').trim();
+    state.stype = (p.get('stype') || '').trim();
     state.member = (p.get('member') || '').trim();
-    if (state.member) state.virusOnly = false;
+    if (state.member || state.symbol || state.stype) state.virusOnly = false;
     state.qDirty = false;
     $('q').value = state.q;
     $('tier').value = state.tier;
@@ -170,6 +200,19 @@
     $('source').value = state.source;
     $('country').value = state.country;
     if ($('pv')) $('pv').value = state.pv;
+    if ($('symbol')) $('symbol').value = state.symbol;
+    if ($('stype')) $('stype').value = state.stype;
+    if ($('member')) {
+      var hasMember = Array.prototype.some.call($('member').options, function (o) { return o.value === state.member; });
+      if (state.member && !hasMember) {
+        var opt = document.createElement('option');
+        opt.value = state.member;
+        opt.textContent = state.member + ' (0)';
+        $('member').appendChild(opt);
+      }
+      $('member').value = state.member;
+    }
+    if ($('virus-only')) $('virus-only').checked = state.virusOnly;
     state.regQ = state.q;
     state.regQDirty = false;
     $('rq').value = state.regQ;
@@ -183,6 +226,8 @@
     if (state.status) p.set('status', state.status);
     if (state.country) p.set('country', state.country);
     if (state.pv) p.set('pv', state.pv);
+    if (state.symbol) p.set('symbol', state.symbol);
+    if (state.stype) p.set('stype', state.stype);
     if (state.member) p.set('member', state.member);
     // Keep the same-entity deep link alive while the tables are filtered.
     if (state.disease) p.set('disease', state.disease);
@@ -300,9 +345,10 @@
   }
 
   function initInner() {
+    prepareRows();
     buildVirusOptions();
     var s = state.summary;
-    var countries = new Set(state.rows.map(function (r) { return r.country_iso3; }).filter(Boolean));
+    var countries = new Set(state.rows.map(function (r) { return r._country; }).filter(Boolean));
     var dates = state.rows.map(function (r) { return r.date; }).filter(Boolean).sort();
     var virusEvents = state.rows.filter(isVirusEvent).length;
     $('meta').textContent = 'Snapshot: ' + (s.generated_at || 'unknown')
@@ -318,23 +364,9 @@
     buildRegulatory();
     bind();
     bindRegulatory();
-    bindNotifications();
     bindRegDetail();
     bindTabs();
     readUrl();
-    if (state.member) {
-      notif.country = state.member;
-      notif.plantOnly = false;
-      var nc = $('ncountry');
-      if (nc) nc.value = state.member;
-      var np = $('nplant');
-      if (np) np.checked = false;
-      var sb = document.getElementById('spsblock');
-      if (sb) sb.open = true;
-      var vo = $('virus-only');
-      if (vo) vo.checked = false;
-      renderNotifications();
-    }
     apply();
     applyReg();
     resolveContext();
@@ -345,6 +377,7 @@
     var items = [
       ['Events', s.total || state.rows.length],
       ['Virus-linked', virusEvents],
+      ['SPS notifications', state.rows.filter(isSps).length],
       ['Official', s.official],
       ['Signals', s.signal],
       ['Countries', countries.size],
@@ -361,13 +394,24 @@
     $('source').innerHTML = '<option value="">All sources / 全部来源</option>' + sources.map(function (s) {
       return '<option value="' + esc(s.source_id) + '">' + esc(s.name) + ' (' + num(s.n_events) + ')</option>';
     }).join('');
+    var spsRows = state.rows.filter(isSps);
+    var stypes = uniq(spsRows.map(function (r) { return r._spsType; })).sort();
+    if ($('stype')) $('stype').innerHTML = '<option value="">All types / 全部类型</option>' + stypes.map(function (t) {
+      return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+    }).join('');
+    var members = {};
+    spsRows.forEach(function (r) { if (r._member) members[r._member] = (members[r._member] || 0) + 1; });
+    if ($('member')) $('member').innerHTML = '<option value="">All members / 全部成员</option>'
+      + Object.keys(members).sort().map(function (m) {
+        return '<option value="' + esc(m) + '">' + esc(m) + ' (' + num(members[m]) + ')</option>';
+      }).join('');
     var types = uniq(state.rows.map(function (r) { return r.event_type; })).sort();
     $('etype').innerHTML = '<option value="">All event types / 全部类型</option>' + types.map(function (t) {
       return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
     }).join('');
-    var countries = uniq(state.rows.map(function (r) { return r.country_iso3; })).sort();
+    var countries = uniq(state.rows.map(function (r) { return r._country; })).sort();
     $('country').innerHTML = '<option value="">All countries / 全部国家</option>' + countries.map(function (c) {
-      return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+      return '<option value="' + esc(c) + '">' + esc(c) + ' · ' + esc(countryLabel(c)) + '</option>';
     }).join('');
     $('source').value = state.source;
     $('country').value = state.country;
@@ -443,7 +487,21 @@
   function bind() {
     $('q').addEventListener('input', function (e) { state.q = e.target.value.trim(); state.qDirty = true; state.page = 1; apply(); writeUrl(); });
     ['tier', 'source', 'status', 'etype', 'country'].forEach(function (id) {
-      $(id).addEventListener('change', function (e) { state[id === 'etype' ? 'etype' : id] = e.target.value; state.page = 1; apply(); writeUrl(); });
+      $(id).addEventListener('change', function (e) { state[id] = e.target.value; state.page = 1; apply(); writeUrl(); });
+    });
+    if ($('symbol')) $('symbol').addEventListener('input', function (e) {
+      state.symbol = e.target.value.trim();
+      if (state.symbol) { state.virusOnly = false; if ($('virus-only')) $('virus-only').checked = false; }
+      state.page = 1; apply(); writeUrl();
+    });
+    ['stype', 'member'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('change', function (e) {
+        state[id] = e.target.value;
+        if (state[id]) { state.virusOnly = false; if ($('virus-only')) $('virus-only').checked = false; }
+        state.page = 1; apply(); writeUrl();
+      });
     });
     $('official-only').addEventListener('change', function (e) { state.officialOnly = e.target.checked; state.page = 1; apply(); });
     $('virus-only').addEventListener('change', function (e) { state.virusOnly = e.target.checked; state.page = 1; apply(); });
@@ -455,17 +513,26 @@
     $('reset').addEventListener('click', function () {
       var seededRegQ = !state.regQDirty;   // reg search was only carrying the URL query
       state.q = state.tier = state.source = state.status = state.etype = state.country = state.pv = '';
+      state.symbol = state.stype = state.member = '';
       state.officialOnly = false; state.virusOnly = true; state.from = state.to = ''; state.page = 1;
       state.qDirty = false;
       // Drop the same-entity predicate together with its URL params, so the
       // history entry written below no longer carries disease/symptom.
       state.disease = state.symptom = state.virus = '';
       state.contextKeys = null; state.contextInfo = null; state.contextMode = ''; state.contextError = '';
-      ['q', 'tier', 'source', 'status', 'etype', 'country', 'pv'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+      ['q', 'tier', 'source', 'status', 'etype', 'country', 'pv', 'symbol', 'stype', 'member'].forEach(function (id) { if ($(id)) $(id).value = ''; });
       $('official-only').checked = false; $('virus-only').checked = true; $('from').value = ''; $('to').value = '';
       if (seededRegQ) { state.regQ = ''; state.regQDirty = false; $('rq').value = ''; state.regPage = 1; }
       syncLensBar();
       apply(); applyReg(); writeUrl();
+    });
+    $('list').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.summary-toggle') : null;
+      if (!btn) return;
+      var p = btn.parentNode.querySelector('.summary');
+      if (!p) return;
+      var collapsed = p.classList.toggle('clamp');
+      btn.textContent = collapsed ? '展开 / More' : '收起 / Less';
     });
     $('csv').addEventListener('click', exportCsv);
     $('prev').addEventListener('click', function () { if (state.page > 1) { state.page--; render(); } });
@@ -493,8 +560,10 @@
       if (state.source && r.source_id !== state.source) return false;
       if (state.status && r.status !== state.status) return false;
       if (state.etype && r.event_type !== state.etype) return false;
-      if (state.country && r.country_iso3 !== state.country) return false;
-      if (state.member && (r.country_raw || '') !== state.member) return false;
+      if (state.country && (r._country || '') !== state.country) return false;
+      if (state.symbol && (!isSps(r) || (r._symbol || '').toLowerCase().indexOf(state.symbol.toLowerCase()) < 0)) return false;
+      if (state.stype && (!isSps(r) || r._spsType !== state.stype)) return false;
+      if (state.member && (!isSps(r) || (r._member || '') !== state.member)) return false;
       if (state.virusOnly && !isVirusEvent(r)) return false;
       if (state.pv) {
         var hitPv = (r.virus_ictv_name && VS.matches(state.pv, [r.virus_ictv_name]))
@@ -505,7 +574,7 @@
       if (state.from && (r.date || '') < state.from) return false;
       if (state.to && (r.date || '') > state.to) return false;
       var qMatch = !q || VS.matches(q, [r.title, r.summary, r.pest_name_raw, r.virus_ictv_name,
-        r.country_raw, r.country_iso3, r.source_name]);
+        r.country_raw, r.country_iso3, r._country, r.source_name, r._symbol, r._spsType]);
       if (ctx) {
         var hit = matchesContext(r, EVENT_CTX_FIELDS);
         if (state.contextMode === 'disease') {
@@ -524,6 +593,9 @@
   }
 
   function render() {
+    var lc = $('listcount'), lt = $('listtotal');
+    if (lc) lc.textContent = num(state.view.length);
+    if (lt) lt.textContent = num(state.rows.length);
     var clusters = {};
     state.view.forEach(function (r) {
       if (!r.cluster_key) return;
@@ -533,27 +605,48 @@
     var slice = state.view.slice(start, start + PAGE_SIZE);
     $('list').innerHTML = slice.length ? slice.map(function (r) {
       var also = uniq((clusters[r.cluster_key] || []).filter(function (x) { return x !== r.source_name; }));
+      var sps = isSps(r);
+      var sp = sps ? spsParse(r) : null;
+      var title = sp ? (sp.title || r.title) : r.title;
       var virus = r.virus_ictv_name
-        ? ' · <a href="/virus/' + encodeURIComponent(r.virus_ictv_name) + '">' + esc(r.virus_ictv_name) + '</a>'
+        ? ' · <a href="/viruspage/?q=' + encodeURIComponent(r.virus_ictv_name) + '">' + esc(r.virus_ictv_name) + '</a>'
         : '';
+      var headPills;
+      if (sps) {
+        headPills = '<span class="pill t-' + esc(r.tier) + '">' + esc(TIER_LABEL[r.tier] || r.tier) + '</span>'
+          + (sp.symbol
+            ? '<span class="sym">' + (r.source_url
+              ? '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">' + esc(sp.symbol) + '</a>'
+              : esc(sp.symbol)) + '</span>'
+            : '')
+          + (sp.type ? '<span class="pill et">' + esc(sp.type) + '</span>' : '')
+          + (r.country_raw ? '<span class="pill et">' + esc(r.country_raw) + '</span>' : '');
+      } else {
+        headPills = '<span class="pill t-' + esc(r.tier) + '">' + esc(TIER_LABEL[r.tier] || r.tier) + '</span>'
+          + '<span class="pill s-' + esc(r.status) + '">' + esc(r.status) + '</span>'
+          + '<span class="pill et">' + esc(r.event_type) + '</span>'
+          + (r._country ? '<span class="pill et">' + esc(r._country) + '</span>' : '');
+      }
       return '<article class="card">'
         + '<div class="card-head">'
         + '<span class="date">' + esc(r.date || 'date unknown') + '</span>'
-        + '<span class="pill t-' + esc(r.tier) + '">' + esc(TIER_LABEL[r.tier] || r.tier) + '</span>'
-        + '<span class="pill s-' + esc(r.status) + '">' + esc(r.status) + '</span>'
-        + '<span class="pill et">' + esc(r.event_type) + '</span>'
-        + (r.country_iso3 ? '<span class="pill et">' + esc(r.country_iso3) + '</span>' : '')
-        + '<h3><a href="' + esc(r.source_url || r.homepage || '#') + '" target="_blank" rel="noopener">' + esc(r.title) + '</a></h3>'
+        + headPills
+        + '<h3><a href="' + esc(r.source_url || r.homepage || '#') + '" target="_blank" rel="noopener">' + esc(title) + '</a></h3>'
         + '</div>'
         + '<div class="meta"><span>source: <b>' + esc(r.source_name) + '</b></span>'
-        + (r.pest_name_raw ? '<span>pest: <b>' + esc(r.pest_name_raw) + '</b></span>' : '')
-        + (r.host_name_raw ? '<span>host: <b>' + esc(r.host_name_raw) + '</b></span>' : '')
+        + (!sps && r.pest_name_raw ? '<span>pest: <b>' + esc(r.pest_name_raw) + '</b></span>' : '')
+        + (!sps && r.host_name_raw ? '<span>host: <b>' + esc(r.host_name_raw) + '</b></span>' : '')
         + (virus ? '<span>virus:' + virus + '</span>' : '')
         + '<span>revision: ' + num(r.revision) + '</span></div>'
-        + (r.summary && r.summary !== r.title ? '<p class="summary">' + esc(r.summary) + '</p>' : '')
+        + (r.summary && r.summary !== r.title && r.summary !== title
+          ? '<p class="summary clamp">' + esc(r.summary) + '</p>'
+            + '<button type="button" class="summary-toggle" hidden>展开 / More</button>'
+          : '')
         + (also.length ? '<div class="cluster">Also reported by: ' + esc(also.join(' · ')) + '</div>' : '')
         + '</article>';
     }).join('') : '<div class="panel" style="color:#8a99a8">No events match these filters.</div>';
+
+    clampSummaries();
 
     var end = Math.min(start + PAGE_SIZE, state.view.length);
     $('pginfo').textContent = state.view.length
@@ -563,14 +656,27 @@
     $('next').disabled = end >= state.view.length;
   }
 
+  // Collapse summaries longer than 3 lines; measurement happens after layout.
+  function clampSummaries() {
+    Array.prototype.forEach.call($('list').querySelectorAll('.summary'), function (p) {
+      var btn = p.parentNode.querySelector('.summary-toggle');
+      if (btn && p.scrollHeight > p.clientHeight + 1) btn.hidden = false;
+    });
+  }
+
   function exportCsv() {
-    var cols = ['event_id', 'date', 'tier', 'source_id', 'source_name', 'title', 'pest_name_raw',
-      'virus_ictv_name', 'host_name_raw', 'country_iso3', 'event_type', 'status', 'official',
-      'source_url', 'summary', 'revision'];
+    var cols = ['event_id', 'date', 'tier', 'source_id', 'source_name', 'symbol', 'notification_type',
+      'notifying_member', 'title', 'pest_name_raw', 'virus_ictv_name', 'host_name_raw', 'country_iso3',
+      'event_type', 'status', 'official', 'source_url', 'summary', 'revision'];
     var lines = [cols.join(',')];
     state.view.forEach(function (r) {
+      var sp = isSps(r) ? spsParse(r) : null;
       lines.push(cols.map(function (c) {
-        var v = r[c] == null ? '' : String(r[c]);
+        var v;
+        if (c === 'symbol') v = sp ? sp.symbol : '';
+        else if (c === 'notification_type') v = sp ? sp.type : '';
+        else if (c === 'notifying_member') v = sp ? (r.country_raw || '') : '';
+        else v = r[c] == null ? '' : String(r[c]);
         return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
       }).join(','));
     });
@@ -582,15 +688,81 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
-  /* ---------- SPS notifications (WTO ePing layer) ---------- */
-  var NPAGE_SIZE = 25;
-  var notif = { q: '', type: '', country: '', pv: '', from: '', to: '', plantOnly: true, page: 1, view: [], open: -1 };
+  /* ---------- WTO ePing SPS rows (virus-linked only, merged into Events) ---------- */
+  function isSps(r) { return !!r && r.category === 'eping_sps'; }
 
-  function notifRows() {
-    return state.rows.filter(function (r) { return r.category === 'eping_sps'; });
+  function isSpsVirus(r) {
+    if (!isSps(r)) return false;
+    var v = (r.virus_ictv_name || '').trim();
+    if (!v) return false;
+    return !state.plantSet || state.plantSet.has(v);
   }
 
-  function notifParse(r) {
+  // WTO ePing notifies by member name; the country facet uses ISO3 codes.
+  // Keep the 30 plant-virus-linked members explicit so SPS rows join the same
+  // country filter as every other event.
+  var SPS_MEMBER_ISO3 = {
+    'Argentina': 'ARG', 'Armenia': 'ARM', 'Australia': 'AUS', 'Brazil': 'BRA',
+    'Canada': 'CAN', 'Chile': 'CHL', 'China': 'CHN', 'Chinese Taipei': 'TWN',
+    'Colombia': 'COL', 'Costa Rica': 'CRI', 'European Union': 'EU',
+    'Japan': 'JPN', 'Jordan': 'JOR', 'Kazakhstan': 'KAZ', 'Kenya': 'KEN',
+    'Korea, Republic of': 'KOR', 'Kyrgyz Republic': 'KGZ', 'New Zealand': 'NZL',
+    'Nicaragua': 'NIC', 'Norway': 'NOR', 'Peru': 'PER',
+    'Russian Federation': 'RUS', 'Seychelles': 'SYC', 'Slovenia': 'SVN',
+    'South Africa': 'ZAF', 'Switzerland': 'CHE', 'Thailand': 'THA',
+    'Türkiye': 'TUR', 'United Kingdom': 'GBR', 'United States of America': 'USA'
+  };
+  var COUNTRY_EXTRA = { EU: 'European Union', NIC: 'Nicaragua', JOR: 'Jordan', KGZ: 'Kyrgyz Republic', SYC: 'Seychelles' };
+
+  // 2026-11-26: 洲归属（ISO3），取自 /data/qpd_countries.json 的 region 字段；
+  // 州 → 国家/地区 → 主管机构 三级树与「国家/地区」下拉的 optgroup 共用这一份。
+  var REGION_OF = {
+    ARG: 'South America', AUS: 'Oceania', AUT: 'Europe', BEL: 'Europe', BGD: 'Asia',
+    BGR: 'Europe', BRA: 'South America', CAN: 'North America', CHL: 'South America',
+    CHN: 'Asia', COL: 'South America', CYP: 'Europe', CZE: 'Europe', DEU: 'Europe',
+    DNK: 'Europe', ECU: 'South America', EGY: 'Africa', ESP: 'Europe', EST: 'Europe',
+    EU: 'Europe', FIN: 'Europe', FRA: 'Europe', GBR: 'Europe', GRC: 'Europe',
+    HRV: 'Europe', HUN: 'Europe', IDN: 'Asia', IND: 'Asia', IRL: 'Europe',
+    ISR: 'Asia', ITA: 'Europe', JPN: 'Asia', KEN: 'Africa', KOR: 'Asia',
+    LTU: 'Europe', LUX: 'Europe', LVA: 'Europe', MAR: 'Africa', MEX: 'North America',
+    MLT: 'Europe', MYS: 'Asia', NLD: 'Europe', NZL: 'Oceania', PAK: 'Asia',
+    PER: 'South America', PHL: 'Asia', POL: 'Europe', PRT: 'Europe', ROU: 'Europe',
+    RUS: 'Europe', SAU: 'Asia', SVK: 'Europe', SVN: 'Europe', SWE: 'Europe',
+    THA: 'Asia', TUR: 'Europe', UKR: 'Europe', USA: 'North America', VNM: 'Asia',
+    ZAF: 'Africa'
+  };
+  var REGION_ORDER = ['Africa', 'Asia', 'Europe', 'North America', 'Oceania', 'South America', 'Other'];
+  var REGION_ZH = {
+    Africa: '非洲', Asia: '亚洲', Europe: '欧洲', 'North America': '北美洲',
+    Oceania: '大洋洲', 'South America': '南美洲', Other: '其他'
+  };
+  var COVERAGE_LABEL = {
+    entry_level_qpests: 'Entry-level quarantine pest list',
+    entry_level_official: 'Entry-level official list',
+    entry_level_legacy: 'Entry-level list (legacy import)',
+    complete_regulated_list: 'Complete regulated pest list',
+    complete_quarantine_list: 'Complete quarantine list',
+    complete_annex_ii_iv: 'EU Annex II–IV',
+    complete_2007_plus_amendments: '2007 list + amendments',
+    partial_prohibited_list: 'Partial prohibited list',
+    seed: 'Seed import requirements'
+  };
+
+  function regionOf(iso) { return REGION_OF[iso] || 'Other'; }
+
+  function regionTitle(region) {
+    return REGION_ZH[region] ? REGION_ZH[region] + ' ' + region : region;
+  }
+
+  function spsMemberIso3(name) {
+    return SPS_MEMBER_ISO3[String(name || '').trim()] || '';
+  }
+
+  function countryLabel(iso) {
+    return COUNTRY_EXTRA[iso] || ISO3_NAME[iso] || iso;
+  }
+
+  function spsParse(r) {
     var parts = String(r.title || '').split(' · ');
     return {
       symbol: (parts[0] || '').trim(),
@@ -599,218 +771,86 @@
     };
   }
 
-  function buildNotifications() {
-    var all = notifRows();
-    var types = uniq(all.map(function (r) { return notifParse(r).type; })).filter(Boolean).sort();
-    var members = uniq(all.map(function (r) { return r.country_raw; })).filter(Boolean).sort();
-    if ($('ntype')) $('ntype').innerHTML = '<option value="">All types / 全部类型</option>' + types.map(function (t) {
-      return '<option value="' + esc(t) + '">' + esc(t) + '</option>';
-    }).join('');
-    if ($('ncountry')) $('ncountry').innerHTML = '<option value="">All members / 全部通报成员</option>' + members.map(function (c) {
-      return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
-    }).join('');
-    renderNotifications();
+  // Keep only SPS notifications tied to a named plant virus; the other 5,854
+  // commodity/trade measures are out of scope for this virus database. Facets
+  // are attached once here so filtering stays cheap.
+  function prepareRows() {
+    var kept = [];
+    state.rows.forEach(function (r) {
+      if (isSps(r) && !isSpsVirus(r)) return;
+      if (isSps(r)) {
+        var p = spsParse(r);
+        r._symbol = p.symbol;
+        r._spsType = p.type;
+        r._spsTitle = p.title;
+        r._member = r.country_raw || '';
+        // SPS country = notifying member, not the origin country in the text.
+        r._country = spsMemberIso3(r.country_raw) || r.country_iso3 || '';
+      } else {
+        r._country = r.country_iso3 || '';
+      }
+      kept.push(r);
+    });
+    var dropped = state.rows.length - kept.length;
+    state.rows = kept;
+    if (!dropped) return;
+    var byTier = {}, bySource = {};
+    state.rows.forEach(function (r) {
+      byTier[r.tier] = (byTier[r.tier] || 0) + 1;
+      bySource[r.source_id] = (bySource[r.source_id] || 0) + 1;
+    });
+    state.summary = Object.assign({}, state.summary, {
+      total: state.rows.length,
+      official: state.rows.filter(function (r) { return !!r.official; }).length,
+      signal: byTier.signal || 0,
+      regulatory: byTier.regulatory || 0,
+      by_tier: byTier,
+      by_source: bySource
+    });
+    state.sources = state.sources.map(function (s) {
+      if (s.source_id !== 'eping') return s;
+      var copy = Object.assign({}, s);
+      copy.n_events = bySource.eping || 0;
+      copy.update_note = (s.update_note || '') + ' Page keeps only plant-virus-linked SPS notifications.';
+      return copy;
+    });
   }
 
-  function notifMatchesPlant(r) {
-    if (r.virus_ictv_name) return !state.plantSet || state.plantSet.has(r.virus_ictv_name);
-    var text = (r.title || '') + ' ' + (r.summary || '');
-    if (state.virusRe && state.virusRe.test(text)) return true;
-    return /plant|phytosanitary|seed|nursery|tomato|potato|fruit|vegetable/i.test(text);
-  }
-
-  function renderNotifications() {
-    var rows = notifRows().filter(function (r) {
-      var p = notifParse(r);
-      if (notif.plantOnly && !notifMatchesPlant(r)) return false;
-      if (notif.type && p.type !== notif.type) return false;
-      if (notif.country && r.country_raw !== notif.country) return false;
-      if (notif.pv) {
-        var hitPv = (r.virus_ictv_name && VS.matches(notif.pv, [r.virus_ictv_name]))
-          || VS.matches(notif.pv, [r.title, r.summary]);
-        if (!hitPv) return false;
-      }
-      if (notif.q) {
-        var hay = [r.title, r.summary, r.pest_name_raw, r.country_raw].join(' ');
-        if (hay.toLowerCase().indexOf(notif.q.toLowerCase()) < 0) return false;
-      }
-      if (notif.from && (r.date || '') < notif.from) return false;
-      if (notif.to && (r.date || '') > notif.to) return false;
-      return true;
-    }).sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
-
-    notif.view = rows;
-    renderNotifAnalysis(rows);
-    var start = (notif.page - 1) * NPAGE_SIZE;
-    var slice = rows.slice(start, start + NPAGE_SIZE);
-    $('nbody').innerHTML = slice.length ? slice.map(function (r, i) {
-      var p = notifParse(r);
-      var idx = start + i;
-      var virus = r.virus_ictv_name
-        ? '<a href="/virus/' + encodeURIComponent(r.virus_ictv_name) + '">' + esc(r.virus_ictv_name) + '</a>'
-        : '—';
-      var link = r.source_url
-        ? '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">official ↗</a>'
-        : '—';
-      var member = r.country_raw
-        ? '<a href="#" data-nmember="' + esc(r.country_raw) + '">' + esc(r.country_raw) + '</a>'
-        : '—';
-      var main = '<tr class="nrow" data-nidx="' + idx + '"><td style="white-space:nowrap;font-family:monospace;font-size:11px">'
-        + (r.source_url ? '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">' + esc(p.symbol) + '</a>' : esc(p.symbol)) + '</td>'
-        + '<td style="max-width:520px"><a href="#" data-nopen="' + idx + '">' + esc(p.title) + '</a></td>'
-        + '<td>' + member + '</td>'
-        + '<td style="font-size:11px">' + esc(p.type || '—') + '</td>'
-        + '<td style="white-space:nowrap">' + esc(r.date || '—') + '</td>'
-        + '<td>' + virus + '</td><td>' + link + '</td></tr>';
-      if (notif.open === idx) {
-        var ctx = r.virus_ictv_name
-          ? '<a href="/alerts/?pv=' + encodeURIComponent(r.virus_ictv_name) + '">all events for this virus ↗</a>'
-            + ' · <a href="/control/?virus=' + encodeURIComponent(r.virus_ictv_name) + '">control &amp; detection ↗</a>'
-          : '';
-        main += '<tr class="ndetail"><td colspan="7" style="background:#f6fafc;border-left:4px solid #2e86c1">'
-          + '<div style="font-size:12px;line-height:1.7">'
-          + '<div><b>Symbol:</b> ' + esc(p.symbol) + ' · <b>Type:</b> ' + esc(p.type || '—')
-          + ' · <b>Member:</b> ' + esc(r.country_raw || '—') + ' · <b>Date:</b> ' + esc(r.date || '—') + '</div>'
-          + '<div style="margin-top:6px"><b>Description:</b> ' + esc(r.summary || p.title) + '</div>'
-          + (ctx ? '<div style="margin-top:6px">' + ctx + '</div>' : '')
-          + '<div style="margin-top:6px"><a href="' + esc(r.source_url || '#') + '" target="_blank" rel="noopener">WTO document ↗</a>'
-          + ' · <a href="#" data-nclose="1">close</a></div>'
-          + '</div></td></tr>';
-      }
-      return main;
-    }).join('') : '<tr><td colspan="7" style="color:#8a99a8;padding:14px">No notifications match these filters.</td></tr>';
-
-    var end = Math.min(start + NPAGE_SIZE, rows.length);
-    $('ninfo').textContent = rows.length ? ('Showing ' + (start + 1) + '–' + end + ' of ' + rows.length.toLocaleString()) : 'No rows';
-    $('nprev').disabled = notif.page <= 1;
-    $('nnext').disabled = end >= rows.length;
-
-    var all = notifRows();
-    var plantN = 0, members = {};
-    all.forEach(function (r) {
-      if (r.virus_ictv_name && (!state.plantSet || state.plantSet.has(r.virus_ictv_name))) plantN++;
-      if (r.country_raw) members[r.country_raw] = 1;
+  // 2026-11-26: 辖区树 —— 洲(可折叠) → 国家/地区(点击筛选) → 主管机构+清单类型(说明行)。
+  function buildJurTree() {
+    var host = $('rjurtree');
+    if (!host) return;
+    var jurs = state.regJurs.filter(function (j) { return (j.n_entries || 0) > 0; });
+    var groups = {};
+    jurs.forEach(function (j) {
+      var rg = regionOf(j.jurisdiction_id);
+      (groups[rg] = groups[rg] || []).push(j);
     });
-    var dates = all.map(function (r) { return r.date; }).filter(Boolean).sort();
-    $('nkpis').innerHTML = [
-      ['SPS notifications', all.length],
-      ['Plant-virus linked', plantN],
-      ['Notifying members', Object.keys(members).length],
-      ['Latest', dates.length ? dates[dates.length - 1] : '—']
-    ].map(function (it) {
-      return '<div class="kpi"><b>' + esc(String(it[1])) + '</b><span>' + esc(it[0]) + '</span></div>';
-    }).join('');
-  }
-
-  function barRows(items, opts) {
-    opts = opts || {};
-    if (!items.length) return '<div style="font-size:11px;color:#8a99a8">No data</div>';
-    var max = items[0][1] || 1;
-    return items.map(function (it) {
-      var label = opts.link
-        ? '<a href="#" ' + opts.link + '="' + esc(it[0]) + '">' + esc(it[0]) + '</a>'
-        : esc(it[0]);
-      return '<div class="bar-row"><span class="lbl" title="' + esc(it[0]) + '">' + label + '</span>'
-        + '<span class="track"><span class="fill" style="width:' + Math.max(2, Math.round(it[1] / max * 100)) + '%"></span></span>'
-        + '<span class="val">' + num(it[1]) + '</span></div>';
-    }).join('');
-  }
-
-  function renderNotifAnalysis(rows) {
-    var years = {}, members = {}, viruses = {}, types = {};
-    rows.forEach(function (r) {
-      var y = (r.date || '').slice(0, 4);
-      if (y) years[y] = (years[y] || 0) + 1;
-      if (r.country_raw) members[r.country_raw] = (members[r.country_raw] || 0) + 1;
-      var pp = notifParse(r);
-      if (pp.type) types[pp.type] = (types[pp.type] || 0) + 1;
-      if (r.virus_ictv_name && (!state.plantSet || state.plantSet.has(r.virus_ictv_name))) {
-        viruses[r.virus_ictv_name] = (viruses[r.virus_ictv_name] || 0) + 1;
-      }
+    var total = jurs.reduce(function (acc, j) { return acc + (j.n_entries || 0); }, 0);
+    var html = '<button type="button" class="jroot' + (state.regJur ? '' : ' on') + '" data-jur="">'
+      + '<span class="jn"><span>All jurisdictions / 全部辖区</span>'
+      + '<span class="jc">' + num(total) + '</span></span></button>';
+    REGION_ORDER.forEach(function (rg) {
+      var list = groups[rg];
+      if (!list) return;
+      list.sort(function (a, b) { return countryLabel(a.jurisdiction_id).localeCompare(countryLabel(b.jurisdiction_id)); });
+      var n = list.reduce(function (acc, j) { return acc + (j.n_entries || 0); }, 0);
+      var hasActive = list.some(function (j) { return j.jurisdiction_id === state.regJur; });
+      html += '<details class="jgrp"' + (hasActive ? ' open' : '') + '>'
+        + '<summary>' + esc(regionTitle(rg)) + '<span class="jgc">' + list.length + ' · ' + num(n) + '</span></summary>'
+        + '<div class="jbody">' + list.map(function (j) {
+          var id = j.jurisdiction_id;
+          var name = countryLabel(id) || j.jurisdiction_name || id;
+          var meta = [j.authority || '', id === 'EU' ? 'EU-27' : ''].filter(Boolean).join(' · ');
+          var tip = (j.jurisdiction_name || name) + (j.coverage ? ' · ' + (COVERAGE_LABEL[j.coverage] || j.coverage) : '');
+          return '<button type="button" class="jnode' + (state.regJur === id ? ' on' : '') + '"'
+            + ' data-jur="' + esc(id) + '" title="' + esc(tip) + '">'
+            + '<span class="jn"><span>' + esc(name) + '</span><span class="jc">' + num(j.n_entries) + '</span></span>'
+            + (meta ? '<span class="ja">' + esc(meta) + '</span>' : '')
+            + '</button>';
+        }).join('') + '</div></details>';
     });
-    var ykeys = Object.keys(years).sort();
-    if (ykeys.length > 16) ykeys = ykeys.slice(-16);
-    $('nyears').innerHTML = barRows(ykeys.map(function (y) { return [y, years[y]]; }));
-    $('nmembers').innerHTML = barRows(Object.keys(members).map(function (k) { return [k, members[k]]; })
-      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10), { link: 'data-nmember' });
-    $('nviruses').innerHTML = barRows(Object.keys(viruses).map(function (k) { return [k, viruses[k]]; })
-      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 10), { link: 'data-npv' });
-    $('ntypes').innerHTML = barRows(Object.keys(types).map(function (k) { return [k, types[k]]; })
-      .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8));
-  }
-
-  function bindNotifications() {
-    if (!$('nq')) return;
-    $('nq').addEventListener('input', function (e) { notif.q = e.target.value.trim(); notif.page = 1; renderNotifications(); });
-    ['ntype', 'ncountry'].forEach(function (id) {
-      $(id).addEventListener('change', function (e) { notif[id === 'ntype' ? 'type' : 'country'] = e.target.value; notif.page = 1; renderNotifications(); });
-    });
-    $('npv').addEventListener('input', function (e) { notif.pv = e.target.value.trim(); notif.page = 1; renderNotifications(); });
-    $('nfrom').addEventListener('change', function (e) { notif.from = e.target.value; notif.page = 1; renderNotifications(); });
-    $('nto').addEventListener('change', function (e) { notif.to = e.target.value; notif.page = 1; renderNotifications(); });
-    $('nplant').addEventListener('change', function (e) { notif.plantOnly = e.target.checked; notif.page = 1; renderNotifications(); });
-    $('nreset').addEventListener('click', function () {
-      notif = { q: '', type: '', country: '', pv: '', from: '', to: '', plantOnly: true, page: 1, view: [] };
-      $('nq').value = ''; $('ntype').value = ''; $('ncountry').value = ''; $('npv').value = '';
-      $('nfrom').value = ''; $('nto').value = ''; $('nplant').checked = true;
-      renderNotifications();
-    });
-    $('nanalysis').addEventListener('click', function (e) {
-      var t = e.target;
-      if (!t || !t.getAttribute) return;
-      if (t.getAttribute('data-nmember')) {
-        e.preventDefault();
-        notif.country = t.getAttribute('data-nmember');
-        if ($('ncountry')) $('ncountry').value = notif.country;
-        notif.page = 1; renderNotifications();
-      } else if (t.getAttribute('data-npv')) {
-        e.preventDefault();
-        notif.pv = t.getAttribute('data-npv');
-        if ($('npv')) $('npv').value = notif.pv;
-        notif.page = 1; renderNotifications();
-      }
-    });
-    $('nbody').addEventListener('click', function (e) {
-      var t = e.target;
-      if (t && t.getAttribute) {
-        if (t.getAttribute('data-nopen') !== null) {
-          e.preventDefault();
-          var i = parseInt(t.getAttribute('data-nopen'), 10);
-          notif.open = (notif.open === i ? -1 : i);
-          renderNotifications();
-          return;
-        }
-        if (t.getAttribute('data-nmember')) {
-          e.preventDefault();
-          notif.country = t.getAttribute('data-nmember');
-          if ($('ncountry')) $('ncountry').value = notif.country;
-          notif.page = 1; renderNotifications();
-          return;
-        }
-        if (t.getAttribute('data-nclose')) { e.preventDefault(); notif.open = -1; renderNotifications(); }
-      }
-    });
-    if ($('ncsv')) $('ncsv').addEventListener('click', function () {
-      var cols = ['date', 'title', 'country_raw', 'source_url', 'summary', 'virus_ictv_name'];
-      var lines = [cols.join(',')];
-      notif.view.forEach(function (r) {
-        lines.push(cols.map(function (c) {
-          var v = r[c] == null ? '' : String(r[c]);
-          var nl = String.fromCharCode(10);
-          var needsQuote = v.indexOf('"') >= 0 || v.indexOf(',') >= 0 || v.indexOf(nl) >= 0;
-          return needsQuote ? '"' + v.split('"').join('""') + '"' : v;
-        }).join(','));
-      });
-      var blob = new Blob([lines.join(String.fromCharCode(10))], { type: 'text/csv;charset=utf-8' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'sps_notifications_' + new Date().toISOString().slice(0, 10) + '.csv';
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    });
-    $('nprev').addEventListener('click', function () { if (notif.page > 1) { notif.page--; renderNotifications(); } });
-    $('nnext').addEventListener('click', function () { if (notif.page * NPAGE_SIZE < notif.view.length) { notif.page++; renderNotifications(); } });
-    buildNotifications();
+    host.innerHTML = html;
   }
 
   function buildRegulatory() {
@@ -831,16 +871,28 @@
       return '<div class="kpi"><b>' + num(it[1]) + '</b><span>' + esc(it[0]) + '</span></div>';
     }).join('');
 
-    var jurs = state.regJurs.filter(function (j) { return (j.n_entries || 0) > 0; });
-    $('rjur').innerHTML = '<option value="">All jurisdictions / 全部辖区</option>' + jurs.map(function (j) {
-      return '<option value="' + esc(j.jurisdiction_id) + '">' + esc(j.jurisdiction_name)
-        + ' (' + num(j.n_entries) + ')</option>';
-    }).join('');
+    // 2026-11-26: 辖区改由左侧三级树承载（buildJurTree）。
+    buildJurTree();
 
-    var countryList = uniq(Array.from(countries)).sort();
-    $('rcountry').innerHTML = '<option value="">All countries / 全部国家</option>'
-      + '<option value="EU">EU-27 (EU regulation)</option>'
-      + countryList.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+    // 2026-11-26: 国家/地区按洲 optgroup 分组，显示全称；value 仍是 ISO3。
+    var countryList = uniq(Array.from(countries)).filter(function (c) { return c !== 'EU'; })
+      .sort(function (a, b) { return countryLabel(a).localeCompare(countryLabel(b)); });
+    var cgroups = {};
+    countryList.forEach(function (c) {
+      var rg = regionOf(c);
+      (cgroups[rg] = cgroups[rg] || []).push(c);
+    });
+    var copts = '<option value="">All countries / 全部国家</option>';
+    REGION_ORDER.forEach(function (rg) {
+      var list = cgroups[rg];
+      if (!list) return;
+      copts += '<optgroup label="' + esc(regionTitle(rg)) + '">';
+      if (rg === 'Europe') copts += '<option value="EU">European Union (EU-27)</option>';
+      copts += list.map(function (c) {
+        return '<option value="' + esc(c) + '">' + esc(countryLabel(c)) + '</option>';
+      }).join('') + '</optgroup>';
+    });
+    $('rcountry').innerHTML = copts;
 
     $('regsrcbody').innerHTML = state.regJurs.map(function (j) {
       var url = (j.official_url || '').trim();
@@ -871,6 +923,8 @@
 
   function showTab(name, setHash) {
     if (name !== 'regulatory' && $('regdetail') && !$('regdetail').hidden) closeRegDetail();
+    // 2026-11-24: 左侧筛选栏按 tab 切换（CSS: .mrail-group[data-mrailtab]）
+    document.body.dataset.tab = name;
     document.querySelectorAll('.tabs .tab').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-tab') === name);
     });
@@ -878,6 +932,7 @@
       var el = $('tab-' + n);
       if (el) el.hidden = n !== name;
     });
+    if (name === 'events') clampSummaries();
     if (setHash) {
       try { history.replaceState(null, '', location.pathname + location.search + (name === 'events' ? '' : '#' + name)); } catch (e) { /* noop */ }
     }
@@ -886,13 +941,23 @@
 
   function bindRegulatory() {
     $('rq').addEventListener('input', function (e) { state.regQ = e.target.value.trim(); state.regQDirty = true; state.regPage = 1; applyReg(); });
-    $('rjur').addEventListener('change', function (e) { state.regJur = e.target.value; state.regPage = 1; applyReg(); });
+    if ($('rjurtree')) $('rjurtree').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.jroot,.jnode') : null;
+      if (!btn) return;
+      state.regJur = btn.getAttribute('data-jur') || '';
+      state.regPage = 1;
+      Array.prototype.forEach.call($('rjurtree').querySelectorAll('.jroot,.jnode'), function (b) {
+        b.classList.toggle('on', b === btn);
+      });
+      applyReg();
+    });
     $('rstatus').addEventListener('change', function (e) { state.regStatus = e.target.value; state.regPage = 1; applyReg(); });
     $('rcountry').addEventListener('change', function (e) { state.regCountry = e.target.value; state.regPage = 1; applyReg(); });
     $('rreset').addEventListener('click', function () {
       state.regQ = state.regJur = state.regStatus = state.regCountry = ''; state.regPage = 1;
       state.regQDirty = false;
-      ['rq', 'rjur', 'rstatus', 'rcountry'].forEach(function (id) { $(id).value = ''; });
+      ['rq', 'rstatus', 'rcountry'].forEach(function (id) { $(id).value = ''; });
+      buildJurTree();
       applyReg();
     });
     $('rcsv').addEventListener('click', exportRegCsv);
@@ -933,12 +998,86 @@
     renderContextNotice();
   }
 
+  // Status column: show what the raw label legally means, not the bare code.
+  // Short text may be ellipsised by CSS; the full sentence is the hover title.
+  var STATUS_GROUP_LABEL = {
+    quarantine: '检疫性 (quarantine)',
+    rnqp: '非检疫性管制 (RNQP)',
+    official_control: '官方控制 (official control)',
+    eradicated: '已根除 (eradicated)',
+    regulated: '管制 (regulated)',
+    non_quarantine_regulated: '非检疫性管制 (non-quarantine regulated)',
+    other: '其他/未注明 (other)'
+  };
+  var STATUS_MEANING = {
+    'quarantine pests': ['检疫性有害生物', '检疫性有害生物；来源名单未再细分“未发生 / 已发生”'],
+    'quarantine pest': ['检疫性有害生物', '检疫性有害生物；来源名单未再细分“未发生 / 已发生”'],
+    'absent': ['检疫性·未发生', '该辖区将其列为“未发生的检疫性有害生物”，目的是防止传入（A1 型）'],
+    'abesent': ['检疫性·未发生', '该辖区将其列为“未发生的检疫性有害生物”，目的是防止传入（A1 型；QPests 原文拼写 Abesent）'],
+    'a1 list': ['A1 名单·未发生', 'A1 检疫名单：本辖区未发生，作为检疫性有害生物防止传入'],
+    'a2 list': ['A2 名单·已发生', 'A2 检疫名单：本辖区已发生，作为检疫性有害生物实施官方控制'],
+    'present': ['已发生·官方控制', '本辖区已发生，处于官方控制下的检疫性有害生物（A2 型）'],
+    'quarantine pest absent (plagas cuarentenarias ausentes)': ['检疫性·未发生', '哥伦比亚 ICA“plagas cuarentenarias ausentes”：未发生的检疫性有害生物，防止传入'],
+    'quarantine pest present under official control (plagas cuarentenarias presentes)': ['已发生·官方控制', '哥伦比亚 ICA“plagas cuarentenarias presentes”：已发生并在官方控制下的检疫性有害生物'],
+    'quarantine pest (japan)': ['日本·检疫性有害生物', '日本《植物防疫法》检疫性有害生物名单'],
+    'rnqp (annex iv)': ['RNQP·非检疫性管制', '欧盟 2019/2072 Annex IV 非检疫性管制有害生物（RNQP），不属于检疫性有害生物'],
+    'regulated non-quarantine pest': ['非检疫性管制有害生物', '非检疫性管制有害生物（RNQP），不属于检疫性有害生物'],
+    'unknow': ['来源未注明', '来源名单未给出状态（QPests 原文拼写 Unknow）'],
+    'regulated pest (canada)': ['加拿大·管制有害生物', '加拿大 CFIA 管制有害生物名单；不等同于“检疫性有害生物”'],
+    'quarantine pest (import list, 2007)': ['检疫性·2007 进口名录', '中国 2007 年进口植物检疫性有害生物名录（农业部公告第 862 号）'],
+    'quarantine pest (import list, 2021 amendment)': ['检疫性·2021 增补', '中国 2021 年增补的进口植物检疫性有害生物'],
+    'quarantine pest (import list, 2024 amendment)': ['检疫性·2024 增补', '中国 2024 年增补的进口植物检疫性有害生物（公告第 845 号）'],
+    'union quarantine pest (annex ii part a)': ['欧盟检疫性·Annex II A', '欧盟 2019/2072 Annex II Part A 联盟检疫性有害生物'],
+    'union quarantine pest (annex ii part b)': ['欧盟检疫性·Annex II B', '欧盟 2019/2072 Annex II Part B 联盟检疫性有害生物'],
+    'union quarantine pest (non-european isolates, annex ii part a)': ['欧盟检疫性·非欧洲分离株', '仅非欧洲分离株被列入 Annex II Part A 联盟检疫性有害生物'],
+    'union quarantine pest (group)': ['欧盟检疫性·类群', '以类群（group）列入欧盟联盟检疫性有害生物'],
+    'regulated pest under official control': ['官方控制下的管制有害生物', '受官方控制的管制有害生物'],
+    'official_control': ['官方控制', '来源仅标注“官方控制”，未给出更细分类'],
+    'prohibited pathogen (korea)': ['韩国·禁止病原', '韩国 APQA 禁止病原（植物检疫）名单；覆盖不完整'],
+    'declared disease (first schedule)': ['法定病害·First Schedule', '肯尼亚 1961 年植物保护令 First Schedule 法定病害'],
+    'eradicated': ['已根除', '该辖区将该有害生物列为已根除'],
+    'non_quarantine_regulated': ['非检疫性管制', '非检疫性管制有害生物（来源仅给出分组标签）']
+  };
+  function statusText(r) {
+    var raw = String(r.status_raw == null ? '' : r.status_raw).trim();
+    var hit = STATUS_MEANING[raw.toLowerCase()];
+    if (!hit) {
+      if (/^union quarantine pest/i.test(raw)) {
+        hit = ['欧盟检疫性有害生物', '欧盟联盟检疫性有害生物（来源限定：' + raw + '）'];
+      } else if (/^quarantine pest/i.test(raw)) {
+        hit = ['检疫性有害生物', '检疫性有害生物（来源限定：' + raw + '）'];
+      } else {
+        hit = [raw || '来源未注明', raw || '来源未给出状态'];
+      }
+    }
+    var group = STATUS_GROUP_LABEL[r.status_group] || r.status_group || '未注明';
+    return {
+      short: hit[0],
+      meaning: hit[1],
+      full: hit[1] + '。原文：' + (raw || '—') + '；归一化分组：' + group
+    };
+  }
+  function statusBadge(r) {
+    var t = statusText(r);
+    return '<span class="st st-' + esc(r.status_group) + '" title="' + esc(t.full)
+      + '" aria-label="' + esc(t.full) + '">' + esc(t.short) + '</span>';
+  }
+
+  // Original source + our archived copy (docs/downloads/regulatory/).
+  function regSourceLinks(r) {
+    var doc = state.regDocs && state.regDocs[r.source_url];
+    return '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener"'
+      + ' title="Original source document (external)">official ↗</a>'
+      + (doc ? ' · <a href="' + esc(doc.local_url) + '" target="_blank" rel="noopener"'
+        + ' title="Archived copy on this server">mirror ↗</a>' : '');
+  }
+
   function renderReg() {
     var start = (state.regPage - 1) * PAGE_SIZE;
     var slice = state.regView.slice(start, start + PAGE_SIZE);
     $('regtbody').innerHTML = slice.length ? slice.map(function (r) {
       var name = r.virus_ictv_name || r.virus_name_raw;
-      var entity = r.virus_ictv_name ? '/virus/' + encodeURIComponent(r.virus_ictv_name) : '';
+      var entity = r.virus_ictv_name ? '/viruspage/?q=' + encodeURIComponent(r.virus_ictv_name) : '';
       var country = (r.applies_to || []).length === 1 ? r.applies_to[0] : 'EU';
       var countryLink = '/country/?iso3=' + encodeURIComponent(country);
       var enrich = [r.family, (r.host_count ? r.host_count + ' hosts' : ''),
@@ -950,10 +1089,10 @@
         + (enrich ? '<div class="reg-src">' + esc(enrich) + '</div>' : '') + '</td>'
         + '<td>' + esc(r.jurisdiction_name) + '<div class="reg-src">'
         + esc((r.applies_to || []).length > 1 ? 'EU-27' : (r.applies_to || [])[0] || '') + '</div></td>'
-        + '<td><span class="st st-' + esc(r.status_group) + '">' + esc(r.status_raw) + '</span></td>'
+        + '<td>' + statusBadge(r) + '</td>'
         + '<td>' + (r.year_added || '—') + '<div class="st f-' + esc(r.freshness) + '">' + esc(r.freshness) + '</div></td>'
         + '<td title="' + esc(r.section) + '">' + esc((r.section || '').slice(0, 40)) + '</td>'
-        + '<td><a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">official ↗</a></td>'
+        + '<td>' + regSourceLinks(r) + '</td>'
         + '<td><a href="#regulatory" data-regdetail="' + esc(r.status_id) + '" title="QPests-style detail: Basic Information → Literature">Details</a>'
         + (entity ? ' · <a href="' + entity + '">Entity</a>' : '')
         + ' · <a href="' + countryLink + '">Country</a></td></tr>';
@@ -1053,7 +1192,7 @@
     return '<span class="rd-chip">' + body + '</span>';
   }
 
-  var ISO3_NAME = {"USA":"United States","CAN":"Canada","MEX":"Mexico","GBR":"United Kingdom","FRA":"France","DEU":"Germany","ITA":"Italy","ESP":"Spain","NLD":"Netherlands","BEL":"Belgium","CHE":"Switzerland","AUT":"Austria","POL":"Poland","PRT":"Portugal","GRC":"Greece","TUR":"Turkey","RUS":"Russia","UKR":"Ukraine","CHN":"China","JPN":"Japan","KOR":"South Korea","IND":"India","AUS":"Australia","NZL":"New Zealand","BRA":"Brazil","ARG":"Argentina","CHL":"Chile","ZAF":"South Africa","KEN":"Kenya","EGY":"Egypt","MAR":"Morocco","ISR":"Israel","SAU":"Saudi Arabia","IRN":"Iran","PAK":"Pakistan","BGD":"Bangladesh","VNM":"Vietnam","THA":"Thailand","IDN":"Indonesia","MYS":"Malaysia","PHL":"Philippines","COL":"Colombia","PER":"Peru","ECU":"Ecuador","URY":"Uruguay","PRY":"Paraguay","BOL":"Bolivia","CRI":"Costa Rica","GTM":"Guatemala","HND":"Honduras","CUB":"Cuba","DOM":"Dominican Republic","CZE":"Czech Republic","SVK":"Slovakia","HUN":"Hungary","ROU":"Romania","BGR":"Bulgaria","HRV":"Croatia","SRB":"Serbia","SVN":"Slovenia","DNK":"Denmark","SWE":"Sweden","NOR":"Norway","FIN":"Finland","IRL":"Ireland","EST":"Estonia","LVA":"Latvia","LTU":"Lithuania","BLR":"Belarus","KAZ":"Kazakhstan","UZB":"Uzbekistan","GEO":"Georgia","ARM":"Armenia","AZE":"Azerbaijan","TUN":"Tunisia","DZA":"Algeria","LBY":"Libya","ETH":"Ethiopia","NGA":"Nigeria","GHA":"Ghana","UGA":"Uganda","TZA":"Tanzania","ZMB":"Zambia","ZWE":"Zimbabwe","MOZ":"Mozambique","MDG":"Madagascar","LKA":"Sri Lanka","NPL":"Nepal","MMR":"Myanmar","KHM":"Cambodia","LAO":"Laos","SGP":"Singapore","TWN":"Taiwan","HKG":"Hong Kong"};
+  var ISO3_NAME = {"USA":"United States","CAN":"Canada","MEX":"Mexico","GBR":"United Kingdom","FRA":"France","DEU":"Germany","ITA":"Italy","ESP":"Spain","NLD":"Netherlands","BEL":"Belgium","CHE":"Switzerland","AUT":"Austria","POL":"Poland","PRT":"Portugal","GRC":"Greece","CYP":"Cyprus","TUR":"Turkey","RUS":"Russia","UKR":"Ukraine","CHN":"China","JPN":"Japan","KOR":"South Korea","IND":"India","AUS":"Australia","NZL":"New Zealand","BRA":"Brazil","ARG":"Argentina","CHL":"Chile","ZAF":"South Africa","KEN":"Kenya","EGY":"Egypt","MAR":"Morocco","ISR":"Israel","SAU":"Saudi Arabia","IRN":"Iran","PAK":"Pakistan","BGD":"Bangladesh","VNM":"Vietnam","THA":"Thailand","IDN":"Indonesia","MYS":"Malaysia","PHL":"Philippines","COL":"Colombia","PER":"Peru","ECU":"Ecuador","URY":"Uruguay","PRY":"Paraguay","BOL":"Bolivia","CRI":"Costa Rica","GTM":"Guatemala","HND":"Honduras","CUB":"Cuba","DOM":"Dominican Republic","CZE":"Czech Republic","SVK":"Slovakia","HUN":"Hungary","ROU":"Romania","BGR":"Bulgaria","HRV":"Croatia","SRB":"Serbia","SVN":"Slovenia","DNK":"Denmark","SWE":"Sweden","NOR":"Norway","FIN":"Finland","IRL":"Ireland","EST":"Estonia","LVA":"Latvia","LTU":"Lithuania","LUX":"Luxembourg","MLT":"Malta","BLR":"Belarus","KAZ":"Kazakhstan","UZB":"Uzbekistan","GEO":"Georgia","ARM":"Armenia","AZE":"Azerbaijan","TUN":"Tunisia","DZA":"Algeria","LBY":"Libya","ETH":"Ethiopia","NGA":"Nigeria","GHA":"Ghana","UGA":"Uganda","TZA":"Tanzania","ZMB":"Zambia","ZWE":"Zimbabwe","MOZ":"Mozambique","MDG":"Madagascar","LKA":"Sri Lanka","NPL":"Nepal","MMR":"Myanmar","KHM":"Cambodia","LAO":"Laos","SGP":"Singapore","TWN":"Taiwan","HKG":"Hong Kong"};
 
   function isoName(iso) {
     return ISO3_NAME[iso] || iso;
@@ -1099,7 +1238,7 @@
     $('rd-sub').textContent = sub;
     if (ent && ent.u) {
       $('rd-entity').hidden = false;
-      $('rd-entity').href = ent.u;
+      $('rd-entity').href = String(ent.u).replace(/^\/virus\//, '/viruspage/?q=');
     } else {
       $('rd-entity').hidden = true;
     }
@@ -1195,10 +1334,10 @@
           + '<div class="reg-src">' + esc(r.jurisdiction_id) + (country ? ' · ' + esc(country) : '')
           + ' · ' + esc(r.coverage || '') + '</div>';
         return '<tr><td>' + jur + '</td>'
-          + '<td><span class="st st-' + esc(r.status_group) + '">' + esc(r.status_raw) + '</span></td>'
+          + '<td>' + statusBadge(r) + '</td>'
           + '<td>' + (r.year_added || '—') + '</td>'
           + '<td>' + esc(r.section || '—') + '</td>'
-          + '<td><a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">official ↗</a></td></tr>';
+          + '<td>' + regSourceLinks(r) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     return summary + table;
   }
@@ -1590,11 +1729,15 @@
   function exportRegCsv() {
     var cols = ['status_id', 'jurisdiction_id', 'jurisdiction_name', 'virus_name_raw', 'virus_ictv_name',
       'family', 'host_count', 'report_country_count', 'freshness',
-      'status_raw', 'status_group', 'year_added', 'section', 'source_url', 'applies_to'];
+      'status_raw', 'status_meaning', 'status_explanation', 'status_group', 'year_added', 'section', 'source_url', 'applies_to'];
     var lines = [cols.join(',')];
     state.regView.forEach(function (r) {
+      var st = statusText(r);
       lines.push(cols.map(function (c) {
-        var v = r[c] == null ? '' : (Array.isArray(r[c]) ? r[c].join('|') : String(r[c]));
+        var v;
+        if (c === 'status_meaning') v = st.short;
+        else if (c === 'status_explanation') v = st.meaning;
+        else v = r[c] == null ? '' : (Array.isArray(r[c]) ? r[c].join('|') : String(r[c]));
         return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
       }).join(','));
     });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
 <title data-i18n="Interaction Networks|互作网络图谱">Interaction Networks</title>
 
 <style>
@@ -37,17 +37,18 @@ nav.topbar .chip b{font-weight:700}
 .tabs button:hover:not(.on){background:#e4ebf1}
 
 /* ── layout ── */
-.layout{display:flex;gap:14px;padding:0 16px 14px;align-items:stretch;max-width:1760px;margin:0 auto;flex:1 1 auto;min-height:0}
+.layout{display:flex;gap:14px;padding:0 16px 14px;align-items:stretch;max-width:1760px;margin:0 auto;flex:1 1 auto;min-height:0;position:relative}
 .panel{background:#fff;border:1px solid #eef2f5;border-radius:14px;box-shadow:0 2px 10px rgba(20,60,90,.06)}
 /* 侧栏自己滚(画布要占满高度)。滚动条必须看得见: 看不见滚动条时, 卡片底边把一个控件切成
    半截, 看起来像渲染坏了而不是"下面还有"。 */
-aside.controls{width:288px;flex-shrink:0;padding:14px;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow-y:auto;position:sticky;top:14px;scrollbar-width:thin;scrollbar-color:#c9d6e2 transparent}
+aside.controls{width:320px;flex-shrink:0;padding:14px;display:flex;flex-direction:column;gap:12px;align-self:stretch;min-height:0;overflow:hidden;position:relative}
+aside.controls > div{flex:1;min-height:0;display:flex;flex-direction:column}
 aside.controls::-webkit-scrollbar{width:8px}
 aside.controls::-webkit-scrollbar-thumb{background:#c9d6e2;border-radius:4px}
 aside.controls::-webkit-scrollbar-thumb:hover{background:#aebdd0}
 aside.controls::-webkit-scrollbar-track{background:transparent}
 section.chartcol{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;border-radius:0 14px 14px 14px}
-aside.detail{width:336px;flex-shrink:0;padding:14px;max-height:100%;overflow-y:auto;position:sticky;top:14px;display:none}
+aside.detail{width:356px;flex-shrink:0;padding:14px;max-height:100%;overflow-y:auto;position:absolute;right:16px;top:0;z-index:40;display:none;box-shadow:0 12px 34px rgba(20,60,90,.18)}
 aside.detail.open{display:block}
 /* ≤1150px 时布局变成一列(控件在上、画布在下)。这时必须把 body 的 height:100vh 撤掉:
    控件一栏实测 604px(768 宽)/771px(390 宽), 画布 min-height 又要 480px, 加起来超过 body
@@ -55,7 +56,7 @@ aside.detail.open{display:block}
    y=1184, 灰色脚注整段压在图上, 页面上既像渲染坏了一样。改成 auto+min-height 后整页按内容
    增高、靠页滚到达, 和下面 @media(max-height:910px) 是同一个取舍。窄屏本来已经
    max-height:none, 侧栏不靠 body 的确定高度, 撤掉没有副作用。 */
-@media(max-width:1150px){body{height:auto;min-height:100vh}aside.detail{position:static;max-height:none;width:100%}.layout{flex-direction:column}aside.controls{position:static;max-height:none;width:100%}}
+@media(max-width:1150px){body{height:auto;min-height:100vh}aside.detail{position:static;max-height:none;width:100%;box-shadow:none}.layout{flex-direction:column}aside.controls{position:static;max-height:none;width:100%;overflow:visible}aside.controls > div{flex:none}.htree{flex:none;max-height:330px}}
 /* 视口矮的时候(1366×768 一类)tab2 的侧栏要 640px, 而可给它的只剩 ~505px: 硬锁在一屏内,
    最后那个控件就会被卡片底边切成半截。阈值 910 是实测溢出的临界点(client ≈ 视口高 - 263,
    tab2 需 640) —— 低于它整页改为滚动, 控件靠页滚到达, 不存在被裁的可能。 */
@@ -77,6 +78,49 @@ aside.detail.open{display:block}
 .badge.v{background:#fdecea;color:#b03a2e}.badge.h{background:#e9f7ef;color:#1e8449}.badge.e{background:#eceffc;color:#4a5bb5}
 .sitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hint{font-size:11px;color:#95a5b5;line-height:1.6}
+/* ── host taxonomy tree (目 → 科 → 属 → 种) ── */
+#htree-q{width:100%;padding:5px 8px;border:1px solid #d5dde5;border-radius:7px;font-size:11.5px;outline:none}
+#htree-q:focus{border-color:#2e86c1}
+/* 树占满左栏剩余高度，和右侧表格/画布等高；树自己滚动 */
+.htree{flex:1;min-height:200px;max-height:none;overflow:auto;border:1px solid #eef2f5;border-radius:8px;padding:5px 4px;font-size:11.5px;background:#fbfdfe;scrollbar-width:thin;scrollbar-color:#c9d6e2 transparent}
+.htree::-webkit-scrollbar{width:7px}.htree::-webkit-scrollbar-thumb{background:#c9d6e2;border-radius:4px}
+.htree .row{display:flex;align-items:center;gap:3px;padding:1.5px 3px;border-radius:5px;cursor:pointer;white-space:nowrap;color:#3c4b5b}
+.htree .row:hover{background:#eef5fa}
+.htree .row.sel{background:#e3f0fa;color:#134e6f;font-weight:600}
+.htree .row .tw{flex:0 0 11px;text-align:center;color:#8a99a8;font-size:9px}
+.htree .row.leaf .tw{visibility:hidden}
+.htree .row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.htree .row .cd{margin-left:auto;padding-left:6px;color:#8a99a8;font-size:10px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.htree .row.r0{font-weight:600;color:#173e5c}
+.htree .row.r2 .nm{font-style:italic}
+.htree .kids{display:none;margin-left:11px;border-left:1px dotted #d3e2ee;padding-left:3px}
+.htree .kids.open{display:block}
+.htree .hint{padding:4px 3px}
+/* ── top bar：KPI 卡片 + 检索/阶元筛选（参照 /relations/hosts/ 的样式）── */
+.topbar2{display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+.kpi{background:#fff;border:1px solid #eef2f5;border-radius:12px;padding:10px 12px;text-align:center;box-shadow:0 2px 10px rgba(20,60,90,.05)}
+.kpi b{display:block;font-size:20px;color:#1a5276;font-variant-numeric:tabular-nums;line-height:1.25}
+.kpi span{display:block;font-size:10.5px;color:#8a99a8;margin-top:1px;letter-spacing:.3px}
+.maincol{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.maincol > .chartcol{flex:1;min-height:0}
+.filterbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px}
+.filterbar .searchwrap{flex:1 1 300px;min-width:200px}
+.filterbar #filter-box{display:flex;gap:12px;align-items:center;flex:3 1 560px;flex-wrap:wrap}
+.filterbar #filter-box > .tvhq{flex:1 1 320px;grid-template-columns:repeat(4,minmax(90px,1fr))}
+.filterbar #filter-box > .modegrid{flex:1 1 420px;grid-template-columns:repeat(4,minmax(120px,1fr))}
+.graphctl{display:none;align-items:center;gap:14px;padding:8px 12px;flex-wrap:wrap}
+.graphctl .gctlrow{display:flex;gap:14px;align-items:flex-end;flex:1;flex-wrap:wrap}
+.graphctl .gc{flex:1 1 160px;min-width:130px}
+.graphctl input[type=range]{width:100%}
+#rank-rows{display:flex;gap:10px;flex-wrap:wrap;flex:2 1 560px;align-items:center}
+#rank-rows > div[style]{display:none}
+#rank-rows .rankrow{flex:1 1 240px;min-width:190px}
+#rank-rows .rankrow .k{font-size:11px;color:#8a99a8;white-space:nowrap;flex-shrink:0}
+.seg{display:flex;gap:4px;margin:0 0 2px}
+.seg button{flex:1;border:1px solid #d5dde5;background:#fff;color:#5d6d7e;border-radius:7px;font-size:11.5px;padding:3px 6px;cursor:pointer;font-family:inherit;transition:.15s}
+.seg button:hover{border-color:#2e86c1;color:#1a5276}
+.seg button.on{background:#1a5276;border-color:#1a5276;color:#fff}
 select{width:100%;padding:6px 8px;border:1px solid #d5dde5;border-radius:8px;font-size:12.5px;background:#fff;color:#2c3e50;outline:none}
 select:focus{border-color:#2e86c1}
 label.tgl{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#3c4b5b;cursor:pointer;padding:3px 0;user-select:none}
@@ -91,6 +135,10 @@ input[type=range]{width:100%;accent-color:#2e86c1}
 .modechk{display:flex;align-items:flex-start;gap:5px;font-size:11.5px;color:#3c4b5b;cursor:pointer;padding:2px 0;line-height:1.45;min-width:0}
 .modechk input{accent-color:#5c6bc0;margin-top:2px;flex-shrink:0}
 .modechk span{min-width:0}
+/* 2026-11-18: tvh 四维筛选（病毒/媒介/宿主/传播方式），与 /vector/ 的查询口径一致 */
+.tvhq{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:7px}
+.tvhq input{width:100%;padding:4px 7px;border:1px solid #d5dde5;border-radius:5px;font-size:11px;outline:none;font-family:inherit}
+.tvhq input:focus{border-color:#5c6bc0;box-shadow:0 0 0 2px rgba(92,107,192,.12)}
 /* 阶元行: 标题和下拉同一行。竖着放(hint 占一整行)时 tab2 三行要 165px, 侧栏矮一屏就溢出。 */
 .rankrow{display:flex;align-items:center;gap:8px}
 .rankrow .k{font-size:11px;color:#8a99a8;white-space:nowrap;flex-shrink:0}
@@ -132,11 +180,56 @@ input[type=range]{width:100%;accent-color:#2e86c1}
 /* 画布下限必须跟着视口收。写死 min-height:480 时窗口一矮(实测 1440x620)画布被顶着不缩,
    底部多出 27px 压到页脚上, 还顶出整页滚动。改成按剩余高度给下限: 空间够就 480,
    不够就 calc(100vh - 228px) —— 画布永远吃不掉页脚, 也不会把图切掉。 */
-#chart{width:100%;flex:1 1 auto;min-height:clamp(0px,calc(100vh - 228px),480px);height:auto}
+#chart{width:100%;flex:1 1 auto;min-height:clamp(0px,calc(100vh - 350px),480px);height:auto}
 #empty{display:none;padding:60px 20px;text-align:center;color:#95a5b5;font-size:14px}
 .loading{padding:80px 20px;text-align:center;color:#7b8a99;font-size:14px}
 .spinner{width:34px;height:34px;border:3px solid #e3ecf3;border-top-color:#2e86c1;border-radius:50%;margin:0 auto 14px;animation:spin 0.9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── 数据表视图（默认）与图表模式切换 ──
+   2026-11-17: 页面改为「先表后图」——加载数据后默认呈现当前筛选下的关联明细表，
+   网络图要点右上「Network|网络图」才画（力导向模拟是主线程重活，不再自动跑）。
+   表与图共用同一套筛选状态（阶元/权重/TopN/聚焦/搜索），切模式不丢状态。 */
+.chart-head .headact button.act.on{background:#1a5276;border-color:#1a5276;color:#fff}
+.chart-head .headact button.act:disabled{opacity:.45;cursor:not-allowed}
+#datatable{display:none;width:100%;flex:1 1 auto;min-height:240px;overflow:auto}
+/* 桑基容器与画布同一套尺寸规则（flex:1 吃满剩余高度 + 视口矮时收缩） */
+#sankey{display:none;width:100%;flex:1 1 auto;min-height:clamp(0px,calc(100vh - 350px),480px)}
+#datatable table.dt{width:100%;border-collapse:collapse;font-size:12px}
+#datatable table.dt th{position:sticky;top:0;background:#f7fafc;color:#5d6d7e;font-size:11px;font-weight:700;letter-spacing:.4px;text-align:left;padding:8px 10px;border-bottom:1px solid #e6ecf1;white-space:nowrap}
+#datatable table.dt td{padding:6px 10px;border-bottom:1px solid #f1f5f8;color:#2c3e50;white-space:nowrap}
+#datatable table.dt tbody tr:hover{background:#eef5fa;cursor:default}
+#datatable table.dt td.num{text-align:right;color:#5d6d7e;font-variant-numeric:tabular-nums}
+#datatable table.dt td.dash, #datatable table.dt td .dash{color:#b2bec3}
+#datatable .dtbar{display:flex;align-items:center;gap:10px;padding:8px 10px 0;font-size:11.5px;color:#8a99a8;flex-wrap:wrap}
+#datatable .dtbar button{border:1px solid #d5dde5;background:#fff;color:#3c4b5b;border-radius:8px;padding:3px 10px;font-size:11.5px;cursor:pointer}
+#datatable .dtbar button:disabled{opacity:.4;cursor:not-allowed}
+#datatable .dtbar .pg{margin-left:auto;display:flex;align-items:center;gap:8px}
+#datatable .dt-empty{padding:60px 20px;text-align:center;color:#95a5b5;font-size:14px}
+#datatable td.dim{color:#6b7c8c;font-size:11.5px}
+a.dlink{color:#1f6fa9;text-decoration:none}
+a.dlink:hover{text-decoration:underline}
+.qbadge{display:inline-block;border-radius:6px;padding:0 5px;font-size:10.5px;font-weight:600;background:#fdecea;color:#b03a2e;white-space:nowrap}
+.qbadge.q-rnqp{background:#fff4e5;color:#b26a00}
+.prof{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 3px}
+.prof span{background:#eef5fa;border:1px solid #dbe8f2;border-radius:6px;padding:1px 6px;font-size:10.5px;color:#33566e}
+.dclose{position:absolute;top:6px;right:8px;border:none;background:transparent;color:#8a99a8;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px}
+.dclose:hover{color:#b03a2e}
+.gbars{display:flex;flex-direction:column;gap:2px;margin:2px 0 4px}
+.gbar{display:flex;align-items:center;gap:6px;font-size:10.5px}
+.gbar .gn{width:92px;flex:0 0 92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#33566e}
+.gbar .gb{flex:1;height:8px;background:#eef2f5;border-radius:4px;overflow:hidden}
+.gbar .gb i{display:block;height:100%;background:#5b8fc9;border-radius:4px}
+.gbar .gv{width:22px;text-align:right;color:#5d6d7e;font-variant-numeric:tabular-nums}
+.dtablewrap{max-height:280px;overflow:auto;border:1px solid #eef2f5;border-radius:8px;margin-top:2px}
+.dtable{width:100%;border-collapse:collapse;font-size:11.5px}
+.dtable th{position:sticky;top:0;background:#f7fafc;color:#5d6d7e;font-size:10.5px;text-align:left;padding:5px 7px;border-bottom:1px solid #e6ecf1;white-space:nowrap}
+.dtable td{padding:4px 7px;border-bottom:1px solid #f4f7fa;white-space:nowrap}
+.dtable td.num{text-align:right;color:#5d6d7e;font-variant-numeric:tabular-nums}
+a.dlink2{color:#1f6fa9;text-decoration:none}
+a.dlink2:hover{text-decoration:underline}
+/* 聚焦(自我网络)态下表格首行是中心节点: 给个底色提示 */
+#datatable table.dt tr.center td{background:#fdf3f2}
 
 /* ── detail panel ── */
 #detail .dt{font-size:14px;font-weight:700;color:#1a5276;line-height:1.5;word-break:break-word}
@@ -164,18 +257,27 @@ input[type=range]{width:100%;accent-color:#2e86c1}
 /* ── footer ── */
 /* 左边 76px 是给左下角那颗浮动语言按钮留的位置，按钮已收进顶栏，不再需要 */
 footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;color:#95a5b5;line-height:1.8;flex-shrink:0}
+.ifwrap{position:relative;display:inline-block;vertical-align:1px}
+.ifodot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #b9c9d6;color:#5d6d7e;font-size:10px;font-weight:700;cursor:help;line-height:1;background:#fff}
+.ifodot:hover,.ifodot:focus{border-color:#2e86c1;color:#1a5276;outline:none}
+.iftip{display:none;position:absolute;z-index:9999;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(720px,92vw);background:#fff;border:1px solid #dfe7ee;border-radius:10px;box-shadow:0 12px 30px rgba(20,60,90,.18);padding:10px 12px;font-size:11.5px;line-height:1.65;color:#3c4b5b;text-align:left;white-space:normal}
+.ifwrap:hover .iftip,.ifodot:focus + .iftip{display:block}
+.iftip b{color:#1a5276}
+.iftip .muted{color:#8a99a8}
 </style>
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
 <link rel="canonical" href="http://39.106.101.94/network/">
-<meta name="description" content="Interaction networks of plant viruses: virus-host force-directed networks and vector-virus-host tripartite networks with ego-network drill-down.">
+<meta name="description" content="Interaction networks of plant viruses: data table, force-directed network and Sankey flow views of virus-host associations, plus vector-virus-host triplet networks with ego-network drill-down.">
 <meta property="og:site_name" content="Plant Virus Database Platform">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Interaction Networks">
-<meta property="og:description" content="Interaction networks of plant viruses: virus-host force-directed networks and vector-virus-host tripartite networks with ego-network drill-down.">
+<meta property="og:description" content="Interaction networks of plant viruses: data table, force-directed network and Sankey flow views of virus-host associations, plus vector-virus-host triplet networks with ego-network drill-down.">
 <meta property="og:url" content="http://39.106.101.94/network/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Interaction Networks">
-<meta name="twitter:description" content="Interaction networks of plant viruses: virus-host force-directed networks and vector-virus-host tripartite networks with ego-network drill-down.">
+<meta name="twitter:description" content="Interaction networks of plant viruses: data table, force-directed network and Sankey flow views of virus-host associations, plus vector-virus-host triplet networks with ego-network drill-down.">
 <meta name="theme-color" content="#1a5276">
 <script type="application/ld+json">
 {
@@ -185,7 +287,7 @@ footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;col
    "@type": "Dataset",
    "name": "Interaction Networks",
    "url": "http://39.106.101.94/network/",
-   "description": "Interaction networks of plant viruses: virus-host force-directed networks and vector-virus-host tripartite networks with ego-network drill-down.",
+   "description": "Interaction networks of plant viruses: data table, force-directed network and Sankey flow views of virus-host associations, plus vector-virus-host triplet networks with ego-network drill-down.",
    "isAccessibleForFree": true,
    "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
    "creator": {
@@ -197,8 +299,8 @@ footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;col
     "en",
     "zh-CN"
    ],
-   "identifier": "pvdb-2026-10-03",
-   "dateModified": "2026-10-03"
+   "identifier": "pvdb-2026-11-29",
+   "dateModified": "2026-11-29"
   }
  ]
 }
@@ -206,14 +308,16 @@ footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;col
 <!--#[/site-meta]-->
 </head>
 <body>
-<script src="/lib/site-nav.js?v=3"></script>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/lib/virus-search.js?v=1"></script>
+<script>window.VirusSearch&&VirusSearch.load();</script>
 
 <nav class="topbar">  <div class="subtitle" data-i18n="Interaction Networks|互作网络图谱">Interaction Networks</div>
   <div class="stats"><span id="statbar"></span></div>
 </nav>
 
 <div class="tabs">
-  <button id="tab-vh" class="on"><span data-i18n="Virus – Host Network|病毒–宿主网络">Virus – Host Network</span><small data-i18n="211,378 GenBank accessions · all plant viruses|211,378 条 GenBank 序列 · 全部植物病毒">211,378 GenBank accessions · all plant viruses</small></button>
+  <button id="tab-vh" class="on"><span data-i18n="Virus – Host Network|病毒–宿主网络">Virus – Host Network</span><small data-i18n="213,112 GenBank accessions · all plant viruses|213,112 条 GenBank 序列 · 全部植物病毒">213,112 GenBank accessions · all plant viruses</small></button>
   <button id="tab-evh"><span data-i18n="Vector – Virus – Host Network|媒介–病毒–宿主网络">Vector – Virus – Host Network</span><small data-i18n="2,092 literature-validated triplets|2,092 条文献验证三元组">2,092 literature-validated triplets</small></button>
 </div>
 
@@ -221,36 +325,36 @@ footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;col
 
   <aside class="controls panel">
     <div>
-      <div class="ctl-title" data-i18n="SEARCH|检索">SEARCH</div>
+      <div class="ctl-title" id="htree-title" style="display:flex;align-items:center;gap:6px" data-i18n="VIRUS TREE|VIRUS TREE 病毒树">VIRUS TREE</div>
+      <input id="htree-q" autocomplete="off" placeholder="目 / 科 / 属 / 种… / order, family, genus, species" data-i18n-ph="order, family, genus, species|目 / 科 / 属 / 种…">
+      <div class="htree" id="htree"><div class="hint" style="padding:6px 4px" data-i18n="Loading…|加载中…">Loading…</div></div>
+    </div>
+
+  </aside>
+
+  <div class="maincol">
+    <section class="panel filterbar">
       <div class="searchwrap">
         <input id="search" autocomplete="off" placeholder="">
         <div id="searchdrop"></div>
       </div>
-      <div class="hint" style="margin-top:5px" data-i18n="Any taxon of the active tab; abbreviations (TSWV, CMV…) and ICTV names are accepted.|当前标签页任意分类单元；支持缩写（TSWV、CMV）与 ICTV 学名。">
-        Any taxon of the active tab; abbreviations (TSWV, CMV…) and ICTV names accepted.
-      </div>
-    </div>
-
-    <div>
-      <div class="ctl-title" data-i18n="TAXONOMY RANKS|分类阶元">TAXONOMY RANKS</div>
       <div id="rank-rows"></div>
-    </div>
-
-    <div>
-      <div class="ctl-title" data-i18n="FILTERS|筛选">FILTERS</div>
       <div id="filter-box"></div>
-    </div>
-
-    <div>
-      <div class="ctl-title" data-i18n="LAYOUT|布局">LAYOUT</div>
-      <div class="frow2">
-        <div class="c w"><div class="hint" style="margin:0 0 2px" data-i18n="Repulsion|斥力">Repulsion</div>
+    </section>
+    <section class="kpis" id="netkpis"></section>
+    <section class="panel graphctl" id="graphctl">
+      <div class="ctl-title" style="margin:0" data-i18n="NETWORK LAYOUT|网络布局">NETWORK LAYOUT</div>
+      <div class="gctlrow">
+        <div class="gc"><div class="hint" style="margin:0 0 2px" data-i18n="Min link weight|最小连线数">Min link weight</div>
+          <div id="minw-slot"></div></div>
+        <div class="gc"><div class="hint" style="margin:0 0 2px" data-i18n="Top-N per side|每侧 Top-N">Top-N per side</div>
+          <div id="topn-slot"></div></div>
+        <div class="gc"><div class="hint" style="margin:0 0 2px" data-i18n="Repulsion|斥力">Repulsion</div>
           <input type="range" id="ly-rep" min="20" max="400" step="10" value="120"></div>
-        <div class="c"><div class="hint" style="margin:0 0 2px" data-i18n="Edge length|连线长度">Edge length</div>
+        <div class="gc"><div class="hint" style="margin:0 0 2px" data-i18n="Edge length|连线长度">Edge length</div>
           <input type="range" id="ly-edge" min="30" max="300" step="10" value="110"></div>
       </div>
-    </div>
-  </aside>
+    </section>
 
   <section class="chartcol panel">
     <div class="chart-head">
@@ -258,6 +362,9 @@ footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;col
       <div class="tip" id="view-tip"></div>
       <div class="lblctl" id="labelctl"></div>
       <div class="headact">
+        <button class="act on" id="btn-mode-table">▦ <span data-i18n="Table|数据表">Table</span></button>
+        <button class="act" id="btn-mode-graph">✳ <span data-i18n="Network|网络图">Network</span></button>
+        <button class="act" id="btn-mode-sankey">▤ <span data-i18n="Sankey|桑基图">Sankey</span></button>
         <button class="act" id="btn-png">PNG</button>
         <button class="act" id="btn-csv">CSV</button>
         <button class="act" id="btn-reset">↺ <span data-i18n="Reset|重置">Reset</span></button>
@@ -266,8 +373,11 @@ footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;col
     <div class="focusbar" id="focusbar-top" style="display:none"></div>
     <div class="legendbar" id="legend-top"></div>
     <div id="chart"><div class="loading"><div class="spinner"></div><span data-i18n="Loading network data…|正在加载网络数据…">Loading network data…</span></div></div>
+    <div id="datatable"></div>
+    <div id="sankey"></div>
     <div id="empty"></div>
   </section>
+  </div>
 
   <aside class="detail panel" id="detail"></aside>
 
@@ -277,14 +387,14 @@ footer{max-width:1760px;margin:0 auto;padding:8px 20px 16px;font-size:11.5px;col
   <span id="ft-text"></span>
   <div id="ft-meta"></div>
   <div style="margin-top:6px">
-    <a href="/association/" style="color:#2e86c1;text-decoration:none" data-i18n="→ Host–virus association Sankey (drill order → species)|→ 宿主–病毒关联桑基图（目→种层层下钻）">→ Host–Virus association Sankey</a>
+    <a href="/relations/" style="color:#2e86c1;text-decoration:none" data-i18n="→ Virus–Vector–Host Relations hub|→ 病毒–媒介–宿主关系总览">→ Relations hub</a>
     &nbsp;·&nbsp;
     <a href="/vector/" style="color:#2e86c1;text-decoration:none" data-i18n="→ Vector–host association database (faceted search)|→ 媒介–宿主关联数据库（分面检索）">→ Vector–Host association database</a>
   </div>
 </footer>
 
 <script src="echarts.min.js"></script>
-<script src="/i18n.js"></script>
+<script src="/i18n.js?v=5"></script>
 <script>
 /* i18n.js 的 injectToggle() 把语言按钮做成左下角 position:fixed 的 44px 圆圈。
    在本页 768px 下压住画布 44×44px（力图画布满宽，加 padding 只会把按钮推进图形中间）。
@@ -346,12 +456,41 @@ const SIDE_CLS = {v: 'v', h: 'h', e: 'e'};
 const SIDE_ICON = {v: '🦠', h: '🌿', e: '🦟'};
 
 let A = null, N = null;        // associations.json / network.json
+let VP = null;                // virus_profile_compact.json（科属/检疫/作物宿主）
+let EV = null;                // relation_evidence.json（文献证据覆盖层，带 DOI）
 let chart = null;
 let V1 = null, H1 = null;      // tab1 search indexes
 let VLINK = null, ELINK = null; // explorer deep-link name sets
 let ALIAS1 = null, ALIAS2 = null;
+/* 宿主别名桥（懒加载）：tomato → Solanum lycopersicum，供 tvh 四维筛选使用 */
+let HOSTMAP = null, HOSTMAP_REQ = null;
+function loadHostMap() {
+  if (HOSTMAP) return Promise.resolve(HOSTMAP);
+  if (HOSTMAP_REQ) return HOSTMAP_REQ;
+  HOSTMAP_REQ = fetch('../data/host_analysis/host_name_bridge.tsv', {credentials: 'same-origin'})
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(txt => {
+      const map = {}, lines = String(txt || '').split(/\r?\n/);
+      const head = (lines[0] || '').split('\t');
+      const iR = head.indexOf('target_raw'), iV = head.indexOf('resolved_host');
+      if (iR >= 0 && iV >= 0) {
+        for (let i = 1; i < lines.length; i++) {
+          if (!lines[i]) continue;
+          const c = lines[i].split('\t');
+          const raw = (c[iR] || '').trim().toLowerCase();
+          const res = (c[iV] || '').trim();
+          if (raw && res) map[raw] = res;
+        }
+      }
+      HOSTMAP = map;
+      return map;
+    })
+    .catch(e => { console.warn('[network] host bridge unavailable:', e && e.message); return null; });
+  return HOSTMAP_REQ;
+}
 let VGEN = null, EGEN = null;  // tab2 属级回退索引（v2/ve 以种名为键）
 let RIDX = null;               // tab2 目/科级索引：聚合视图默认显示属，但目/科节点同样要可搜索、可回退
+let VICTV = null;              // tab2 ICTV 种名 → N.v2 键（NCBI 俗名），搜索框两套名字都能命中
 
 /* ── i18n ── */
 function lang() { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? 'zh' : 'en'; }
@@ -403,6 +542,9 @@ const L = {
   hostGen:      {en: 'host genus', zh: '宿主属'}, hostSp:      {en: 'host species', zh: '宿主种'},
   vecOrd:       {en: 'vector order', zh: '媒介目'}, vecFam: {en: 'vector family', zh: '媒介科'},
   vecGen:       {en: 'vector genus', zh: '媒介属'},
+  tblRows:      {en: 'rows', zh: '行'},
+  tblPrev:      {en: '‹ Prev', zh: '‹ 上一页'},
+  tblNext:      {en: 'Next ›', zh: '下一页 ›'},
 };
 function t(key) { const o = L[key]; return o ? o[lang()] : key; }
 function kLabel(k) { return t({Plant: 'plant', Algae: 'algae', Fungi: 'fungi', Animal: 'animal'}[k] || 'otherKingdom'); }
@@ -420,17 +562,22 @@ function unit(st) { return st.kind === 'vh' ? t('sequences') : t('triplets'); }
 function freshTab(kind) {
   return {
     kind,
-    vRank: 2,                        // index into V_LEVELS → virus genus
-    hRank: kind === 'vh' ? 1 : 2,    // tab1: host family · tab2: host genus
+    /* 2026-11-17: 默认阶元改为最细粒度 —— 表格默认就是物种级明细
+       （用户反馈「只显示病毒属，病毒种呢」；图模式有 Top-N 合并兜底，不影响可读性） */
+    vRank: 3,                        // index into V_LEVELS → virus species
+    hRank: 3,                        // tab1: host species · tab2: host species
     eRank: 2,                        // index into E_LEVELS → vector genus
     minW: 1, topN: 500, labels: 'top',
     plantOnly: true,
     modeFilter: null,                // null = all transmission modes
+    /* 2026-11-18: tvh 四维筛选（与 /vector/ 多维检索同口径；格内逗号 = OR） */
+    qVirus: '', qHost: '', qVector: '', qTrans: '',
     focus: [],                       // [{id,label,side,raw}]
     sel: null,
     full: null,                      // {vN,hN,eN,links}
     rep: 120, edge: 110,
     hidden: {},
+    tblPage: 1,
     view: null
   };
 }
@@ -504,6 +651,16 @@ function buildRankIndex() {
   }
 }
 
+/* tab2 的 v2 键是 NCBI 俗名，第 4 槽是 ICTV 学名。搜索框必须两套名字都认：
+   输入 "Cucumovirus CMV" 时命中键 "Cucumber mosaic virus"。 */
+function buildIctvIndex() {
+  VICTV = new Map();
+  for (const sp in N.v2) {
+    const r = N.v2[sp], ictv = r[3];
+    if (ictv && ictv !== sp && !VICTV.has(ictv)) VICTV.set(ictv, sp);
+  }
+}
+
 /* 由同形数组反推这个名字本身的阶元；种名不在前三槽内，返回 null 交给调用方判定 */
 function rankFromEntry(side, e, name) {
   if (side === 'h') {
@@ -513,6 +670,149 @@ function rankFromEntry(side, e, name) {
   const lv = side === 'v' ? V_LEVELS : E_LEVELS;
   for (let i = 0; i < 3; i++) if (e[i] === name) return lv[i];
   return null;
+}
+
+/* ── taxonomy tree (目 → 科 → 属 → 种) ───────────────────────────────
+   左栏分类树，可在「病毒 Virus / 宿主 Host」两侧切换：
+     · 病毒侧：order → family → genus → species（病毒种名）
+     · 宿主侧：order → family → genus → species（宿主种/属名）
+   权重 = 该分类单元下的 accession 数（tab1）或三元组数（tab2）。
+   点节点 = 切换该侧阶元 + 聚焦该分类单元，与双击图节点走同一条路径。
+   注：这是分类树（taxonomy），不是分子系统发育树；本地没有可用的植物
+   newick 拓扑（文章写作里只有 1KP matK 树的 JPEG 图）。 */
+const HTREE = { root: null, sig: '', open: new Set(), side: 'v', inited: {} };
+
+function htreeSig(st) {
+  return [st.kind, HTREE.side, st.plantOnly ? 1 : 0, st.qVirus || '', st.qHost || '',
+          st.qVector || '', st.qTrans || '',
+          st.modeFilter ? [...st.modeFilter].sort().join(',') : ''].join('|');
+}
+
+function buildTaxonTreeData(st) {
+  const isVH = st.kind === 'vh';
+  const side = HTREE.side;
+  const isPlant = t => !!t && (t[0] === 'Plant' || t[0] === 'Algae');
+  const rootName = side === 'v' ? 'Viruses' : (st.plantOnly ? 'Plantae' : 'All hosts');
+  const root = { name: rootName, rank: -1, w: 0, kids: new Map() };
+  const push = (name, tax, w) => {
+    if (!tax) return;
+    root.w += w;
+    /* 宿主谱系是 [kingdom, order, family, genus]，病毒谱系是 [order, family, genus] */
+    const names = side === 'v'
+      ? [tax[0] || NO_RANK[0], tax[1] || NO_RANK[1], tax[2] || NO_RANK[2], name]
+      : [tax[1] || NO_RANK[0], tax[2] || NO_RANK[1], tax[3] || NO_RANK[2], name];
+    let n = root;
+    for (let i = 0; i < names.length; i++) {
+      /* 名字本身只到属时种层与属层同名，不再重复挂一层 */
+      if (i === 3 && names[3] === names[2]) break;
+      let c = n.kids.get(names[i]);
+      if (!c) { c = { name: names[i], rank: i, w: 0, kids: new Map() }; n.kids.set(names[i], c); }
+      c.w += w;
+      n = c;
+    }
+  };
+  if (isVH) {
+    for (const p of A.pairs) {
+      const ht = A.htax[p[1]];
+      if (st.plantOnly && !isPlant(ht)) continue;
+      if (side === 'v') push(p[0], A.vtax[p[0]], p[2]);
+      else push(p[1], ht, p[2]);
+    }
+  } else {
+    for (const tr of N.vh) {
+      if (st.modeFilter && !st.modeFilter.has(N.modes[tr[3]])) continue;
+      if (!tvhMatch(st, tr)) continue;
+      if (side === 'v') push(tr[0], N.v2[tr[0]], 1);
+      else if (tr[2]) {
+        const ht = N.h2[tr[2]];
+        if (st.plantOnly && !isPlant(ht)) continue;
+        push(tr[2], ht, 1);
+      }
+    }
+  }
+  if (!HTREE.inited[side]) { HTREE.open.add(rootName); HTREE.inited[side] = true; }
+  return root;
+}
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function htreeFilter(n, q) {
+  if (!q) return n;
+  const kids = [];
+  for (const c of n.kids.values()) { const f = htreeFilter(c, q); if (f) kids.push(f); }
+  const hit = n.name.toLowerCase().indexOf(q) >= 0;
+  if (!hit && !kids.length) return null;
+  const copy = { name: n.name, rank: n.rank, w: n.w, kids: new Map() };
+  kids.forEach(c => copy.kids.set(c.name, c));
+  return copy;
+}
+
+function htreeHtml(n, path, searching) {
+  const kids = [...n.kids.values()].sort((a, b) => b.w - a.w);
+  const p = path ? path + '/' + n.name : n.name;
+  const leaf = !kids.length;
+  const open = searching || HTREE.open.has(p);
+  let html = '<div class="row r' + n.rank + (leaf ? ' leaf' : '') + (open ? ' open' : '') + '"'
+    + ' data-path="' + escHtml(p) + '" data-rank="' + n.rank + '" data-name="' + escHtml(n.name) + '"'
+    + ' title="' + escHtml(n.name) + '">'
+    + '<span class="tw">' + (leaf ? '' : open ? '▾' : '▸') + '</span>'
+    + '<span class="nm">' + escHtml(n.name) + '</span>'
+    + '<span class="cd">' + n.w.toLocaleString() + '</span></div>';
+  if (!leaf) {
+    html += '<div class="kids' + (open ? ' open' : '') + '" data-path="' + escHtml(p) + '">'
+      + kids.map(c => htreeHtml(c, p, searching)).join('') + '</div>';
+  }
+  return html;
+}
+
+function renderHostTree() {
+  const box = document.getElementById('htree');
+  if (!box) return;
+  if (!HTREE.root) { box.innerHTML = '<div class="hint">—</div>'; return; }
+  const q = (document.getElementById('htree-q').value || '').trim().toLowerCase();
+  const tree = htreeFilter(HTREE.root, q);
+  if (!tree) {
+    box.innerHTML = '<div class="hint">' +
+      (lang() === 'zh' ? '没有匹配的分类单元' : 'No taxon matches') + '</div>';
+    return;
+  }
+  box.innerHTML = htreeHtml(tree, '', !!q);
+  applyHostTreeSel();
+}
+
+/* 聚焦行高亮要在每次 render 后刷新：点击树节点只改 st.focus，
+   树的 sig 没变、不会重建，所以高亮不能只写在 renderHostTree 里。 */
+function applyHostTreeSel() {
+  const box = document.getElementById('htree');
+  if (!box) return;
+  box.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
+  const st = tab();
+  const f = st && st.focus.length ? st.focus[st.focus.length - 1] : null;
+  if (!f || f.side !== HTREE.side) return;
+  box.querySelectorAll('.row').forEach(r => {
+    if (r.dataset.name === f.raw) r.classList.add('sel');
+  });
+}
+
+function syncHostTree(st) {
+  const sig = htreeSig(st);
+  if (sig !== HTREE.sig) {
+    HTREE.sig = sig;
+    HTREE.root = buildTaxonTreeData(st);
+    renderHostTree();
+  }
+}
+
+function htreeFocus(rank, name) {
+  const st = tab();
+  if (HTREE.side === 'v') st.vRank = rank; else st.hRank = rank;
+  aggregate(st);
+  syncControls(st);
+  render();
+  focusNode(st, (HTREE.side === 'v' ? 'V:' : 'H:') + name);
 }
 
 /* ── aggregation (independent of minW — minW only hides links) ── */
@@ -533,6 +833,54 @@ function aggVH(st) {
   }
   return {vN, hN, eN: null, links};
 }
+/* ── tvh 四维筛选 ─────────────────────────────────────────────
+ * 与 /vector/ 的多维检索同一套语义：格内逗号/分号/竖线 = OR，
+ * 四个维度之间 = AND。匹配是包含匹配，落在种名 + 阶元 +
+ * 传播方式（含持久性/机制归一标签）上。 */
+function tqTerms(s) {
+  return String(s || '').split(/[,;|]/).map(x => x.trim().toLowerCase()).filter(Boolean);
+}
+function tqHas(hay, terms) {
+  if (!terms.length) return true;
+  const h = String(hay || '').toLowerCase();
+  return terms.some(t => h.indexOf(t) >= 0);
+}
+function txLabels(m) {
+  const t = String(m || '').toLowerCase(), out = [];
+  if (/non[- ]?persistent/.test(t)) out.push('non-persistent');
+  else if (/semi[- ]?persistent|semipersistent/.test(t)) out.push('semi-persistent');
+  else if (/persistent|circulative/.test(t)) out.push('persistent');
+  if (/non[- ]?circulative/.test(t)) out.push('non-circulative');
+  else if (/circulative/.test(t)) out.push('circulative');
+  if (/non[- ]?propagative/.test(t)) out.push('non-propagative');
+  else if (/propagative/.test(t)) out.push('propagative');
+  return out.join(' ');
+}
+function tqExpandVirus(terms) {
+  const out = terms.slice();
+  terms.forEach(t => {
+    const a = ALIAS2 && ALIAS2.get(t);
+    if (a) out.push(String(a).toLowerCase());
+  });
+  return out;
+}
+function tqExpandHost(terms) {
+  const out = terms.slice();
+  terms.forEach(t => {
+    const a = HOSTMAP && HOSTMAP[t];
+    if (a) out.push(String(a).toLowerCase());
+  });
+  return out;
+}
+function tvhMatch(st, tr) {
+  const v = tr[0], e = tr[1], h = tr[2], m = N.modes[tr[3]] || '';
+  if (!tqHas([v].concat(N.v2[v] || []).join(' '), tqExpandVirus(tqTerms(st.qVirus)))) return false;
+  if (!tqHas([e].concat(N.ve[e] || []).join(' '), tqTerms(st.qVector))) return false;
+  if (st.qHost && !h) return false;
+  if (!tqHas([h || ''].concat(h ? (N.h2[h] || []) : []).join(' '), tqExpandHost(tqTerms(st.qHost)))) return false;
+  if (!tqHas(m + ' ' + txLabels(m), tqTerms(st.qTrans))) return false;
+  return true;
+}
 function aggEVH(st) {
   const vN = new Map(), eN = new Map(), hN = new Map(), links = new Map();
   const lv = st.vRank, le = st.eRank, lh = st.hRank;
@@ -540,6 +888,7 @@ function aggEVH(st) {
   for (const tr of N.vh) {
     const v = tr[0], e = tr[1], h = tr[2];
     if (modes && !modes.has(N.modes[tr[3]])) continue;
+    if (!tvhMatch(st, tr)) continue;
     const v2 = N.v2[v], ve = N.ve[e];
     const vv = lv >= 3 ? v : (v2[lv] || '(unclassified)');
     const ee = ve[le] || '(no rank)';
@@ -729,6 +1078,11 @@ function syncChartSize() {
    在 0 宽的画布上算出来的布局是退化的(节点挤成一根竖线), 之后再怎么 fit 也救不回来。
    其余尺寸变化(侧栏折叠、详情面板打开)只重新 fit 就够了, 位置还在, 不用重算布局。 */
 function onHostResized() {
+  /* 桑基容器尺寸兜底：窗口/侧栏变化时让桑基跟着铺满（echarts 不自动感知容器变化） */
+  if (MODE === 'sankey' && skChart) {
+    const sk = document.getElementById('sankey');
+    if (sk && sk.clientWidth && Math.abs(sk.clientWidth - (skChart.getWidth() || 0)) > 8) skChart.resize();
+  }
   if (!chart) return;
   const host = document.getElementById('chart');
   if (!host) return;
@@ -1134,21 +1488,39 @@ function capturePositions() {
 function render() {
   const st = tab();
   if (!st.full) aggregate(st);
+  syncHostTree(st);
+  applyHostTreeSel();
   const view = st.focus.length ? buildFocusView(st) : buildView(st);
   st.view = view;
-  // 只有换了阶元 / 标签页 / 聚焦层级才算"新视图", 才重新自适应; 拉动筛选、改标签
-  // 显示数量这些不该把用户已经调好的视角弹回去。
-  const fk = st.kind + '|' + st.vRank + '|' + st.eRank + '|' + st.hRank + '|' + st.focus.length;
-  if (fk !== lastFitKey) { lastFitKey = fk; userRoamed = false; }
   drawFocusBar(st);
   drawDetail(st);
 
   const chartEl = document.getElementById('chart');
   const emptyEl = document.getElementById('empty');
   document.getElementById('view-title').textContent = viewTitle(st, view);
-  document.getElementById('view-tip').textContent = st.focus.length
-    ? (lang() === 'zh' ? '点击任意节点沿网络再走一步，点路径标签回退' : 'click any node to walk further · click a path chip to go back')
-    : (lang() === 'zh' ? '双击节点聚焦自我网络；单击查看详情' : 'double-click a node to focus its ego-network · click for details');
+  document.getElementById('view-tip').textContent =
+    MODE === 'table'
+      ? (lang() === 'zh' ? '筛选与阶元同时作用于表和图；表格为全量明细（Top-N 合并只作用于图与桑基）；点右上按钮切换展示' : 'filters and ranks apply to all views; the table is full detail (Top-N merging affects the graph and sankey only); switch views with the buttons above')
+      : MODE === 'sankey'
+        ? (lang() === 'zh' ? '同一份数据的流式视图：连线宽度 = 关联强度；左列病毒、右列宿主，阶元阶梯决定两侧层级' : 'flow view of the same data: ribbon width = association strength; viruses left, hosts right; the rank ladders set both levels')
+        : (st.focus.length
+          ? (lang() === 'zh' ? '点击任意节点沿网络再走一步，点路径标签回退' : 'click any node to walk further · click a path chip to go back')
+          : (lang() === 'zh' ? '双击节点聚焦自我网络；单击查看详情' : 'double-click a node to focus its ego-network · click for details'));
+
+  /* 2026-11-17: 先表后图 —— 默认表格，网络图由用户点「网络图」按钮后手动渲染。
+     力导向布局模拟是主线程重活，不自动跑；表格复用同一套 buildView 结果，
+     列语义与 CSV 导出一致，筛选/聚焦状态两模式共享。 */
+  if (MODE === 'table') { renderTable(st, view); return; }
+  if (MODE === 'sankey') { renderSankey(st, view); return; }
+
+  /* 图模式：先把表格收掉，否则上一次表格模式留下的 DOM 会和画布叠着 */
+  document.getElementById('datatable').style.display = 'none';
+  document.getElementById('sankey').style.display = 'none';
+
+  // 只有换了阶元 / 标签页 / 聚焦层级才算"新视图", 才重新自适应; 拉动筛选、改标签
+  // 显示数量这些不该把用户已经调好的视角弹回去。
+  const fk = st.kind + '|' + st.vRank + '|' + st.eRank + '|' + st.hRank + '|' + st.focus.length;
+  if (fk !== lastFitKey) { lastFitKey = fk; userRoamed = false; }
 
   if (!view.links.length) {
     chartEl.style.display = 'none';
@@ -1159,6 +1531,7 @@ function render() {
   }
   chartEl.style.display = 'block';
   emptyEl.style.display = 'none';
+  document.getElementById('btn-png').disabled = false;
 
   const hidden = st.hidden;
   const catNames = st.kind === 'vh' ? [t('virusSide'), t('hostSide')] : [t('virusSide'), t('hostSide'), t('vecSide')];
@@ -1252,6 +1625,228 @@ function render() {
   polishLabels();
 }
 
+/* ── 数据表视图（默认）：同一套筛选状态下的关联明细 ──
+   2026-11-17: 页面改「先表后图」——数据加载后默认呈现表格，网络图由右上「网络图」
+   按钮点击后才渲染（力导向模拟是主线程重活，不再自动跑）。
+   列语义与 CSV 导出完全一致：vh → virus_<rank> / host_<rank> / accessions；
+   evh → virus / vector / host / triplets（病毒–媒介边宿主列为 —，对应 CSV 空列）。
+   MODE 是全局的显示模式（table|graph），两模式共享全部筛选与聚焦状态。 */
+const TBL_PAGE = 100;
+let MODE = 'table';
+
+function tblPgText(p, n) {
+  return lang() === 'zh' ? '第 ' + p + ' / ' + n + ' 页' : 'Page ' + p + ' / ' + n;
+}
+
+/* ── 全量明细行（表格与 CSV 的数据源）──
+   2026-11-17: 表格不再复用 buildView 的 Top-N 合并视图 —— Top-N 是画图/桑基的
+   性能优化，不是数据的边界。表格按"先有表"原则展示当前筛选下的**全部**明细行
+   （只受最小连线权重约束）：物种级 14,559 对关联一行不少，Top 500 以外的
+   病毒种不再被并进 "Other (merged)"。聚焦态本身就是全邻居（无合并），直接用。 */
+function detailRows(st) {
+  if (st.focus.length) return st.view && st.view.links ? st.view.links : buildFocusView(st).links;
+  const out = [];
+  for (const [k, w] of st.full.links) {
+    if (w < st.minW) continue;
+    const i = k.indexOf(DELIM);
+    out.push({source: k.slice(0, i), target: k.slice(i + 1), value: w});
+  }
+  out.sort((a, b) => b.value - a.value);
+  return out;
+}
+
+function renderTable(st, view) {
+  const chartEl = document.getElementById('chart');
+  const emptyEl = document.getElementById('empty');
+  const host = document.getElementById('datatable');
+  chartEl.style.display = 'none';
+  emptyEl.style.display = 'none';
+  document.getElementById('sankey').style.display = 'none';
+  host.style.display = 'block';
+  document.getElementById('btn-png').disabled = true;
+
+  const rows = st.focus.length ? view.links.slice().sort((a, b) => b.value - a.value) : detailRows(st);
+  const total = rows.length;
+  if (!total) {
+    host.innerHTML = '<div class="dt-empty">🕸️ ' + t('noData') + '</div>';
+    return;
+  }
+  const pages = Math.max(1, Math.ceil(total / TBL_PAGE));
+  if (st.tblPage > pages) st.tblPage = pages;
+  if (st.tblPage < 1) st.tblPage = 1;
+  const start = (st.tblPage - 1) * TBL_PAGE;
+  const slice = rows.slice(start, start + TBL_PAGE);
+  const nm = id => displayName(id.slice(2));
+  const sideOf = id => id[0] === 'V' ? 'v' : id[0] === 'H' ? 'h' : 'e';
+  const centerId = st.focus.length ? st.focus[st.focus.length - 1].id : null;
+
+  const zh = lang() === 'zh';
+  const heads = st.kind === 'vh'
+    ? [SIDE_ICON.v + ' ' + rankLabelOf('v', V_LEVELS[st.vRank]),
+       zh ? '病毒科 Family' : 'Virus family',
+       SIDE_ICON.h + ' ' + rankLabelOf('h', H_LEVELS[st.hRank]),
+       zh ? '宿主科 Family' : 'Host family',
+       zh ? '宿主类型 Type' : 'Host type',
+       zh ? '检疫 Regulatory' : 'Regulatory',
+       t('sequences')]
+    : [SIDE_ICON.v + ' ' + t('virusSide'), SIDE_ICON.e + ' ' + t('vecSide'), SIDE_ICON.h + ' ' + t('hostSide'), t('triplets')];
+
+  let body = '';
+  for (const l of slice) {
+    const aId = l.source, bId = l.target;
+    const aS = sideOf(aId), bS = sideOf(bId);
+    const vId = aS === 'v' ? aId : bId, oId = aS === 'v' ? bId : aId;
+    const isVec = aS === 'e' || bS === 'e';
+    const isCenter = centerId && (aId === centerId || bId === centerId);
+    if (st.kind === 'vh') {
+      const hId = aS === 'h' ? aId : bId;
+      const vRaw = vId.slice(2), hRaw = hId.slice(2);
+      const vp = (VP && VP.v && VP.v[vRaw]) || {};
+      const hp = (VP && VP.h && VP.h[hRaw]) || {};
+      const vFam = vp.f || ((A.vtax[vRaw] || [])[1] || '—');
+      const hTax = A.htax[hRaw] || [];
+      const hFam = hTax[2] || '—';
+      const hType = (hp.cats && hp.cats.length)
+        ? (zh ? '栽培 · ' : 'Cultivated · ') + hp.cats[0]
+        : (hTax[0] === 'Plant' ? (zh ? '野生/其他' : 'Wild/other') : (hTax[0] || '—'));
+      const q = vp.q
+        ? '<span class="qbadge q-' + escQ(vp.q) + '">' + vp.q.toUpperCase() + (vp.qj ? ' · ' + vp.qj : '') + '</span>'
+        : '<span class="dash">—</span>';
+      body += '<tr' + (isCenter ? ' class="center"' : '') + '>' +
+              '<td><a class="dlink" data-id="' + vId + '">' + nm(vId) + '</a></td>' +
+              '<td class="dim">' + escQ(vFam) + '</td>' +
+              '<td><a class="dlink" data-id="' + hId + '">' + nm(hId) + '</a></td>' +
+              '<td class="dim">' + escQ(hFam) + '</td>' +
+              '<td class="dim">' + escQ(hType) + '</td>' +
+              '<td>' + q + '</td>' +
+              '<td class="num">' + l.value.toLocaleString() + '</td></tr>';
+    } else {
+      body += '<tr' + (isCenter ? ' class="center"' : '') + '>' +
+              '<td>' + nm(vId) + '</td>' +
+              '<td>' + (isVec ? nm(oId) : '<span class="dash">—</span>') + '</td>' +
+              '<td>' + (isVec ? '<span class="dash">—</span>' : nm(oId)) + '</td>' +
+              '<td class="num">' + l.value.toLocaleString() + '</td></tr>';
+    }
+  }
+
+  const pgl = lang() === 'zh';
+  const pgbar = pages > 1
+    ? '<div class="pg">' +
+        '<button class="pgbtn" data-pg="' + (st.tblPage - 1) + '"' + (st.tblPage <= 1 ? ' disabled' : '') + '>' + t('tblPrev') + '</button>' +
+        '<span>' + tblPgText(st.tblPage, pages) + '</span>' +
+        '<button class="pgbtn" data-pg="' + (st.tblPage + 1) + '"' + (st.tblPage >= pages ? ' disabled' : '') + '>' + t('tblNext') + '</button>' +
+      '</div>'
+    : '';
+  host.innerHTML =
+    '<div class="dtbar"><span>' + (pgl ? '全量明细 · 按关联权重降序' : 'full detail · sorted by weight') +
+      ' · ' + total.toLocaleString() + ' ' + t('tblRows') +
+      (st.focus.length ? (pgl ? ' · 聚焦态' : ' · focus view') : '') + '</span>' +
+      pgbar + '</div>' +
+    '<table class="dt"><thead><tr>' + heads.map(h => '<th>' + h + '</th>').join('') +
+    '</tr></thead><tbody>' + body + '</tbody></table>';
+  /* 表格里的病毒/宿主名点一下就在右侧打开详情（病毒 → 宿主表；宿主 → 病毒表） */
+  host.querySelectorAll('a.dlink').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      selectNode(st, a.dataset.id);
+      drawDetail(st);
+    });
+  });
+}
+
+/* ── 桑基视图（vh 标签页专属）：同一份 buildView 聚合结果的流式画法 ──
+   2026-11-17: 「关联流」独立页下线后，桑基改为 /network/ vh 标签页的第三种展示
+   模式（表 / 网络图 / 桑基图），数据、筛选、CSV 导出与表格完全同口径：
+   左列 = 病毒@vRank，右列 = 宿主@hRank，连线宽度 = 关联权重（accession 条数）。
+   evh 三元组不成链（V–E、V–H 两条星形边），不开桑基。 */
+let skChart = null;
+
+function renderSankey(st, view) {
+  const chartEl = document.getElementById('chart');
+  const emptyEl = document.getElementById('empty');
+  const tblEl = document.getElementById('datatable');
+  const host = document.getElementById('sankey');
+  chartEl.style.display = 'none';
+  emptyEl.style.display = 'none';
+  tblEl.style.display = 'none';
+  host.style.display = 'block';
+  document.getElementById('btn-png').disabled = false;
+
+  if (!skChart) { host.innerHTML = ''; skChart = echarts.init(host, null, {renderer: 'canvas'}); }
+  // echarts 桑基以节点 name 为唯一键，两侧 "Other (merged)" 会撞名 → 内部名带侧别前缀
+  const nm = id => displayName(id.slice(2));
+  const nodes = [], nodeSet = new Set(), sum = new Map();
+  const links = [];
+  for (const l of view.links) {
+    if (!nodeSet.has(l.source)) { nodeSet.add(l.source); nodes.push(l.source); sum.set(l.source, 0); }
+    if (!nodeSet.has(l.target)) { nodeSet.add(l.target); nodes.push(l.target); sum.set(l.target, 0); }
+    sum.set(l.source, sum.get(l.source) + l.value);
+    sum.set(l.target, sum.get(l.target) + l.value);
+    links.push({source: l.source, target: l.target, value: l.value});
+  }
+  if (!links.length) {
+    /* 空结果：实例先销毁再写提示 DOM，避免孤儿 echarts 实例和残留画布叠高 */
+    if (skChart) { skChart.dispose(); skChart = null; }
+    host.innerHTML = '<div class="dt-empty">🕸️ ' + t('noData') + '</div>';
+    return;
+  }
+  skChart.setOption({
+    tooltip: {
+      trigger: 'item', confine: true,
+      backgroundColor: 'rgba(255,255,255,.97)', borderColor: '#d5e6f2',
+      textStyle: {color: '#2c3e50', fontSize: 12},
+      extraCssText: 'box-shadow:0 6px 20px rgba(20,60,90,.15);max-width:340px;',
+      formatter: p => p.dataType === 'edge'
+        ? nm(p.data.source) + '  ↔  ' + nm(p.data.target) + '<br><b>' + p.data.value.toLocaleString() + '</b> ' + unit(st)
+        : nm(p.name) + '<br><b>' + (sum.get(p.name) || 0).toLocaleString() + '</b> ' + unit(st)
+    },
+    series: [{
+      type: 'sankey',
+      left: 8, top: 8, right: 130, bottom: 12,
+      nodeWidth: 10, nodeGap: 6, nodeAlign: 'justify',
+      draggable: false,
+      emphasis: {focus: 'adjacency'},
+      label: {color: '#2c3e50', fontSize: 10, position: 'right', width: 120, overflow: 'truncate',
+              /* 节点内部名带 V:/H: 侧别前缀（两侧 Other 撞名问题），展示时剥掉 */
+              formatter: p => nm(p.name)},
+      labelLayout: {hideOverlap: true},
+      lineStyle: {color: 'gradient', opacity: 0.35, curveness: 0.5},
+      data: nodes.map(id => {
+        const side = id[0] === 'V' ? 'v' : id[0] === 'H' ? 'h' : 'e';
+        const raw = id.slice(2);
+        return {
+          name: id,
+          value: sum.get(id),
+          itemStyle: {color: raw === OTHER ? '#b2bec3' : sideColor(side, raw)}
+        };
+      }),
+      links
+    }]
+  }, true);
+}
+
+/* 表/图/桑基模式切换：同步三颗按钮的高亮，然后走统一的 render() 分发 */
+function syncModeButtons() {
+  ['table', 'graph', 'sankey'].forEach(m => {
+    document.getElementById('btn-mode-' + m).classList.toggle('on', MODE === m);
+  });
+}
+function setMode(m) {
+  /* 桑基只在病毒–宿主标签页支持（三元组数据不成链） */
+  if (m === 'sankey' && currentTab !== 'vh') m = 'table';
+  MODE = m;
+  syncModeButtons();
+  syncGraphCtl();
+  render();
+}
+
+/* NETWORK LAYOUT 条（最小连线数 / Top-N / 斥力 / 连线长度）只在图与桑基模式出现：
+   表格是"全量明细"，这几个参数对表格无效，留在左侧会被误读成筛选条件。 */
+function syncGraphCtl() {
+  const el = document.getElementById('graphctl');
+  if (el) el.style.display = (MODE === 'table') ? 'none' : 'flex';
+}
+
 function viewTitle(st, view) {
   if (st.focus.length) {
     const c = st.focus[st.focus.length - 1];
@@ -1295,6 +1890,7 @@ function modesOfEdge(st, m) {
   if (!vName || !eName) return [];
   const cnt = {};
   for (const tr of N.vh) {
+    if (!tvhMatch(st, tr)) continue;
     const vv = st.vRank >= 3 ? tr[0] : (N.v2[tr[0]][st.vRank] || '(unclassified)');
     const ee = N.ve[tr[1]][st.eRank] || '(no rank)';
     if (vv === vName && ee === eName) { const md = N.modes[tr[3]]; cnt[md] = (cnt[md] || 0) + 1; }
@@ -1307,6 +1903,7 @@ function doisOfEdge(st, sel) {
   if (!vName || !eName) return [];
   const out = new Set();
   for (const tr of N.vh) {
+    if (!tvhMatch(st, tr)) continue;
     const vv = st.vRank >= 3 ? tr[0] : (N.v2[tr[0]][st.vRank] || '(unclassified)');
     const ee = N.ve[tr[1]][st.eRank] || '(no rank)';
     if (vv === vName && ee === eName && tr[4] && tr[4].length) {
@@ -1318,6 +1915,7 @@ function doisOfEdge(st, sel) {
 function modesOfVirus(st, raw) {
   const cnt = {};
   for (const tr of N.vh) {
+    if (!tvhMatch(st, tr)) continue;
     const vv = st.vRank >= 3 ? tr[0] : (N.v2[tr[0]][st.vRank] || '(unclassified)');
     if (vv !== raw) continue;
     const md = N.modes[tr[3]];
@@ -1386,13 +1984,125 @@ function rowsHtmlOf(rows, maxNb) {
 function doiUrl(d) { return /^https?:\/\//.test(d) ? d : 'https://doi.org/' + d; }
 function doiLabel(d) { return d.replace(/^https?:\/\/doi\.org\//, ''); }
 
+/* 2026-11-24: 节点详情的文献证据块（宿主级/病毒级，带 DOI）。
+   GenBank 网络本身没有 DOI；这里挂的是 Explorer 那份审计证据池的聚合，
+   两边数字不相等是口径不同（来源、单位、命名粒度），不做减法。 */
+function evidenceSummary(m) {
+  if (!EV) return '';
+  const zh = lang() === 'zh';
+  let ev = null, href = '';
+  if (m.side === 'h') {
+    ev = (EV.hosts || {})[m.raw];
+    href = '/relations/?anchor=host&host=' + encodeURIComponent(m.raw) + '&view=table#explorer';
+  } else if (m.side === 'v') {
+    ev = (EV.viruses || {})[m.raw];
+    href = '/relations/?anchor=virus&virus=' + encodeURIComponent(m.raw) + '&view=table#explorer';
+  }
+  if (!ev) return '';
+  const dois = [];
+  (ev.items || []).forEach(it => (it.dois || []).forEach(d => { if (d && dois.indexOf(d) < 0) dois.push(d); }));
+  const shown = dois.slice(0, 5);
+  return '<h4>' + (zh ? '文献证据 ' : 'Literature evidence ') + ev.n + (zh ? ' 条' : ' records') +
+    ' · ' + (m.side === 'h' ? (ev.nv || 0) + (zh ? ' 病毒' : ' viruses') : (ev.nh || 0) + (zh ? ' 宿主' : ' hosts')) +
+    ' · ' + (ev.nvec || 0) + (zh ? ' 媒介' : ' vectors') + '</h4>' +
+    shown.map(d => '<div class="doiline">· <a href="' + doiUrl(d) + '" target="_blank" rel="noopener">' + escHtml(doiLabel(d)) + '</a></div>').join('') +
+    (dois.length > shown.length
+      ? '<div class="doiline">… ' + (dois.length - shown.length) + (zh ? ' 个 DOI 未列出' : ' more DOIs') + '</div>' : '') +
+    '<div class="ext"><a class="backlink" href="' + href + '" target="_top">' +
+    (zh ? '在证据检索中查看全部 →' : 'Open all in Explorer →') + '</a></div>';
+}
+
+/* 病毒/宿主的画像条（科属、宿主数、作物类别、检疫）+ 全量伙伴表 */
+function profileSummary(st, m) {
+  if (!VP) return '';
+  const zh = lang() === 'zh';
+  const bits = [];
+  if (m.side === 'v') {
+    const p = VP.v[m.raw] || {};
+    if (p.f) bits.push((zh ? '科 ' : 'family ') + p.f);
+    if (p.g) bits.push((zh ? '属 ' : 'genus ') + p.g);
+    if (p.nh) bits.push((zh ? '宿主 ' : 'hosts ') + p.nh);
+    if (p.ncu) bits.push((zh ? '栽培宿主 ' : 'cultivated ') + p.ncu);
+    if (p.cats && p.cats.length) bits.push(p.cats.join(' / '));
+    if (p.q) bits.push((zh ? '检疫 ' : 'regulatory ') + p.q + ' · ' + p.qj + (zh ? ' 辖区' : ' jur.'));
+    if (p.v) bits.push(zh ? '已知媒介' : 'vector known');
+  } else {
+    const p = VP.h[m.raw] || {};
+    if (p.nv) bits.push((zh ? '病毒 ' : 'viruses ') + p.nv);
+    if (p.nq) bits.push((zh ? '其中检疫 ' : 'quarantine ') + p.nq);
+    if (p.ncu) bits.push((zh ? '作物病毒 ' : 'crop viruses ') + p.ncu);
+    if (p.cats && p.cats.length) bits.push(p.cats.join(' / '));
+  }
+  if (!bits.length) return '';
+  return '<div class="prof">' + bits.map(b => '<span>' + escQ(b) + '</span>').join('') + '</div>';
+}
+
+function detailPartnerTable(st, m) {
+  if (!m.all || !m.all.length) return '';
+  const zh = lang() === 'zh';
+  const want = m.side === 'v' ? 'h' : 'v';
+  const rows = m.all.filter(([id]) => (id[0] === 'H' ? 'h' : id[0] === 'V' ? 'v' : 'e') === want);
+  if (!rows.length) return '';
+  const head = m.side === 'v'
+    ? [zh ? '宿主 Host' : 'Host', zh ? '科 Family' : 'Family', zh ? '类型 Type' : 'Type', zh ? '序列 Seqs' : 'Seqs']
+    : [zh ? '病毒 Virus' : 'Virus', zh ? '科 Family' : 'Family', zh ? '检疫 Regulatory' : 'Regulatory', zh ? '序列 Seqs' : 'Seqs'];
+  let html = '';
+  /* 病毒侧：先给一张「宿主属分布」条形（Explorer 的 Host Genus Distribution 简化版） */
+  if (m.side === 'v') {
+    const g = {};
+    rows.forEach(([id]) => {
+      const raw = id.slice(2);
+      const tax = A.htax[raw] || [];
+      const gen = tax[3] || raw.split(' ')[0] || '(unknown)';
+      g[gen] = (g[gen] || 0) + 1;
+    });
+    const top = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    if (top.length) {
+      const max = top[0][1] || 1;
+      html += '<h4>' + (zh ? '宿主属分布 · ' : 'Host genera · ') + Object.keys(g).length +
+        (zh ? ' 属' : ' genera') + '</h4><div class="gbars">' +
+        top.map(([k, v]) => '<div class="gbar"><span class="gn">' + escQ(k) + '</span>' +
+          '<span class="gb"><i style="width:' + Math.round(100 * v / max) + '%"></i></span>' +
+          '<span class="gv">' + v + '</span></div>').join('') + '</div>';
+    }
+  }
+  html += '<h4>' + (m.side === 'v'
+      ? (zh ? '宿主表 · ' : 'Host table · ')
+      : (zh ? '病毒表 · ' : 'Virus table · ')) + rows.length + '</h4>' +
+    '<div class="dtablewrap"><table class="dtable"><thead><tr>' +
+    head.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>';
+  html += rows.map(([id, w]) => {
+    const raw = id.slice(2);
+    let c2, c3;
+    if (m.side === 'v') {
+      const hp = (VP && VP.h && VP.h[raw]) || {};
+      const tax = A.htax[raw] || [];
+      c2 = tax[2] || '—';
+      c3 = (hp.cats && hp.cats.length)
+        ? hp.cats[0]
+        : (tax[0] === 'Plant' ? (zh ? '野生' : 'Wild') : (tax[0] || '—'));
+    } else {
+      const vp = (VP && VP.v && VP.v[raw]) || {};
+      const tax = A.vtax[raw] || [];
+      c2 = vp.f || tax[1] || '—';
+      c3 = vp.q
+        ? '<span class="qbadge q-' + escQ(vp.q) + '">' + vp.q.toUpperCase() + (vp.qj ? ' · ' + vp.qj : '') + '</span>'
+        : '<span class="dash">—</span>';
+    }
+    return '<tr><td><a class="dlink2" data-id="' + id + '">' + raw + '</a></td>' +
+      '<td class="dim">' + escQ(c2) + '</td><td class="dim">' + c3 + '</td>' +
+      '<td class="num">' + w.toLocaleString() + '</td></tr>';
+  }).join('');
+  return html + '</tbody></table></div>';
+}
+
 function drawDetail(st) {
   const el = document.getElementById('detail');
   const sel = st.sel;
   if (!sel) { el.classList.remove('open'); el.innerHTML = ''; return; }
   el.classList.add('open');
   if (sel.kind === 'edge') {
-    let html = '<div class="dt">' + displayName(sel.aRaw, sel.aSide) + '  ↔  ' + displayName(sel.bRaw, sel.bSide) + '</div>' +
+    let html = '<button class="dclose" title="关闭 Close">×</button><div class="dt">' + displayName(sel.aRaw, sel.aSide) + '  ↔  ' + displayName(sel.bRaw, sel.bSide) + '</div>' +
                '<div class="sub">' + rankLabelOf(sel.aSide, sel.aRank) + ' ↔ ' + rankLabelOf(sel.bSide, sel.bRank) + '</div>' +
                '<div class="kv">' + kvCard(sel.value.toLocaleString(), unit(st)) + '</div>';
     if (st.kind === 'evh' && (sel.aSide === 'e' || sel.bSide === 'e')) {
@@ -1412,6 +2122,8 @@ function drawDetail(st) {
             '<a class="backlink" onclick="__focusSide(\'' + sel.aSide + '\',\'' + escQ(sel.aRaw) + '\')">⌖ ' + t('focusOn') + ' ' + displayName(sel.aRaw, sel.aSide) + '</a><br>' +
             '<a class="backlink" onclick="__focusSide(\'' + sel.bSide + '\',\'' + escQ(sel.bRaw) + '\')">⌖ ' + t('focusOn') + ' ' + displayName(sel.bRaw, sel.bSide) + '</a></div>';
     el.innerHTML = html;
+    const cb = el.querySelector('.dclose');
+    if (cb) cb.addEventListener('click', () => { st.sel = null; drawDetail(st); });
     return;
   }
   const m = sel;
@@ -1424,24 +2136,39 @@ function drawDetail(st) {
     shareCard = kvCard((100 * m.value / st.view.sum[m.side]).toFixed(1) + '%', t('share'));
   }
   const isCenter = st.focus.length && st.focus[st.focus.length - 1].id === m.id;
-  let html = '<div class="dt">' + displayName(m.raw, m.side) + '</div>' +
+  let html = '<button class="dclose" title="关闭 Close">×</button><div class="dt">' + displayName(m.raw, m.side) + '</div>' +
              '<div class="sub">' + SIDE_NAME[m.side] + ' · ' + rankLabelOf(m.side, m.rank) + (isCenter ? ' · ' + t('focusOn') : '') + '</div>' +
              '<div class="kv">' + kvCard(m.value.toLocaleString(), unit(st)) +
              shareCard + kvCard(m.partners, t('partners')) + '</div>';
   const taxpath = taxpathHtml(m.taxsegs);
   if (taxpath) html += '<div class="taxpath">' + taxpath + '</div>';
+  html += profileSummary(st, m);
+  html += evidenceSummary(m);
   if (m.acc) html += '<div class="kv" style="margin-top:-4px">' + kvCard(m.acc.toLocaleString(), 'GenBank ' + t('sequences')) + '</div>';
   if (st.kind === 'evh' && m.side === 'v') {
     const modes = modesOfVirus(st, m.raw);
     if (modes.length) html += '<h4>' + t('modes') + '</h4><div>' + modes.map(x => '<span class="modetag">' + x[0] + ' ×' + x[1] + '</span>').join('') + '</div>';
   }
-  html += '<h4>' + t('topPartners') + '</h4><div>' + rowsHtmlOf(m.rows) + '</div>';
+  if (st.kind === 'vh' && (m.side === 'v' || m.side === 'h')) {
+    html += detailPartnerTable(st, m);
+  } else {
+    html += '<h4>' + t('topPartners') + '</h4><div>' + rowsHtmlOf(m.rows) + '</div>';
+  }
   html += '<div class="ext"><a class="backlink" onclick="__focusNode(\'' + m.id + '\')">' + t('focusBtn') + '</a>';
   if (m.explorer) html += '<br><a href="/explorer/?profile=' + encodeURIComponent(m.explorer) + '" target="_blank" rel="noopener">' + t('openExplorer') + '</a>';
   html += '</div>';
   el.innerHTML = html;
   el.querySelectorAll('.linkrow').forEach(row => {
     row.addEventListener('click', () => focusNode(st, row.dataset.id));
+  });
+  const _cb = el.querySelector('.dclose');
+  if (_cb) _cb.addEventListener('click', () => { st.sel = null; drawDetail(st); });
+  el.querySelectorAll('a.dlink2').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      selectNode(st, a.dataset.id);
+      drawDetail(st);
+    });
   });
 }
 function escQ(s) { return String(s).replace(/'/g, "\\'"); }
@@ -1460,7 +2187,8 @@ function selectNode(st, id, valueOverride) {
     if (a === id) nb.set(b, (nb.get(b) || 0) + w);
     else if (b === id) nb.set(a, (nb.get(a) || 0) + w);
   }
-  const rows = [...nb.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14);
+  const allSorted = [...nb.entries()].sort((a, b) => b[1] - a[1]);
+  const rows = allSorted.slice(0, 14);
   // rows/taxsegs 只存"跟语言无关"的原始数据, HTML 留到 drawDetail 现算:
   // kLabel()/displayName() 都过 t(), 一旦在这里就把中文串烤进 st.sel, 切英文后面包屑
   // 还写着"植物 › …"(界面其余部分已经是英文), 实测复现过。
@@ -1496,7 +2224,8 @@ function selectNode(st, id, valueOverride) {
       }
     }
   }
-  st.sel = {kind: 'node', id, side, raw, value, partners: nb.size, rows, taxsegs, explorer, acc, rank};
+  st.sel = {kind: 'node', id, side, raw, value, partners: nb.size, rows,
+            all: allSorted.slice(0, 800), taxsegs, explorer, acc, rank};
 }
 function selectEdge(st, lm) {
   st.sel = {
@@ -1620,6 +2349,15 @@ function runSearch(q) {
       }
     }
     scan(Object.keys(N.v2), 'v');
+    /* ICTV 种名 → v2 键：搜索框同时认 NCBI 俗名和 ICTV 学名 */
+    if (VICTV) {
+      for (const [ictv, target] of VICTV) {
+        const nl = ictv.toLowerCase();
+        let hit = null;
+        if (nl === q) hit = 0; else if (nl.startsWith(q)) hit = 1; else if (nl.includes(q)) hit = 2;
+        if (hit !== null) push(target, 'v', 'species', hit, ictv);
+      }
+    }
     scan(Object.keys(N.ve), 'e');
     scan(Object.keys(N.h2), 'h');
     // 聚合视图的节点是目/科/属名，必须一并进索引，否则屏上可见的节点搜不到
@@ -1627,8 +2365,42 @@ function runSearch(q) {
     if (EGEN) scan(EGEN.keys(), 'e');
     if (RIDX) { scan(RIDX.v.keys(), 'v'); scan(RIDX.e.keys(), 'e'); scan(RIDX.h.keys(), 'h'); }
   }
-  results.sort((a, b) => (a.pri - b.pri) || a.name.length - b.name.length);
-  showDrop(results.slice(0, 24));
+  // 模糊兜底：字面/别名都没命中时，放宽到拼写与词序（走后端同一份别名索引）
+  if (results.length < 6 && q.length >= 4 && window.VirusSearch && VirusSearch.isLoaded()) {
+    const seen = new Set(results.map(r => r.name));
+    const fuzzy = (obj, side) => {
+      for (const name of obj) {
+        if (seen.has(name)) continue;
+        if (VirusSearch.matches(q, name)) { seen.add(name); push(name, side, null, 9, null); }
+      }
+    };
+    if (st.kind === 'vh') { fuzzy(V1.keys(), 'v'); fuzzy(H1.keys(), 'h'); }
+    else {
+      fuzzy(Object.keys(N.v2), 'v'); fuzzy(Object.keys(N.ve), 'e'); fuzzy(Object.keys(N.h2), 'h');
+      if (VICTV) {
+        for (const [ictv, target] of VICTV) {
+          if (seen.has(target)) continue;
+          if (VirusSearch.matches(q, ictv)) {
+            seen.add(target);
+            push(target, 'v', 'species', 9, ictv);
+          }
+        }
+      }
+      if (VGEN) fuzzy(VGEN.keys(), 'v');
+      if (EGEN) fuzzy(EGEN.keys(), 'e');
+      if (RIDX) { fuzzy(RIDX.v.keys(), 'v'); fuzzy(RIDX.e.keys(), 'e'); fuzzy(RIDX.h.keys(), 'h'); }
+    }
+  }
+  /* 同一节点可能同时被 NCBI 名、ICTV 名、别名命中，去重后再排序 */
+  const seenRes = new Set();
+  const uniq = results.filter(r => {
+    const key = r.side + '\u0001' + r.name;
+    if (seenRes.has(key)) return false;
+    seenRes.add(key);
+    return true;
+  });
+  uniq.sort((a, b) => (a.pri - b.pri) || a.name.length - b.name.length);
+  showDrop(uniq.slice(0, 24));
 }
 /* 下拉挂在 position:fixed 上: 侧栏自己会滚动(overflow-y:auto), 下拉留在里面会被
    滚动容器切掉一截 —— 视口越矮切得越多(实测 620px 高的窗口下 24 条结果少了 38px,
@@ -1735,26 +2507,30 @@ function jumpTo(item) {
 
 /* ── exports ── */
 function exportPNG() {
-  if (!chart) return;
+  if (MODE === 'table') return;
+  /* 桑基模式导出桑基实例，网络模式导出力导向实例 */
+  const c = MODE === 'sankey' ? skChart : chart;
+  if (!c) return;
   const a = document.createElement('a');
-  a.href = chart.getDataURL({pixelRatio: 2.5, backgroundColor: '#fff'});
-  a.download = (currentTab === 'vh' ? 'virus_host_network' : 'vector_virus_host_network') + '.png';
+  a.href = c.getDataURL({pixelRatio: 2.5, backgroundColor: '#fff'});
+  a.download = (currentTab === 'vh'
+    ? (MODE === 'sankey' ? 'virus_host_sankey' : 'virus_host_network')
+    : 'vector_virus_host_network') + '.png';
   a.click();
 }
 function exportCSV() {
   const st = tab();
   if (!st.full) aggregate(st);
-  const view = st.focus.length ? buildFocusView(st) : buildView(st);
-  // 导出的名字走 displayName，合并节点显示为 OTHER 而不是内部哨兵字符
+  /* CSV 与数据表同口径：全量明细（不吃 Top-N 合并；聚焦态为全邻居） */
+  const rows = [];
   const nm = (id) => id.slice(2) === OTHER ? 'OTHER (merged)'
     : displayName(id.slice(2), id[0] === 'V' ? 'v' : id[0] === 'H' ? 'h' : 'e');
-  const rows = [];
   if (st.kind === 'vh') {
     rows.push('virus_' + V_LEVELS[st.vRank] + '\thost_' + H_LEVELS[st.hRank] + '\taccessions');
-    for (const l of view.links) rows.push(nm(l.source) + '\t' + nm(l.target) + '\t' + l.value);
+    for (const l of detailRows(st)) rows.push(nm(l.source) + '\t' + nm(l.target) + '\t' + l.value);
   } else {
     rows.push('virus\tvector\thost\ttriplets');
-    for (const l of view.links) {
+    for (const l of detailRows(st)) {
       const isVec = l.source[0] === 'E' || l.target[0] === 'E';
       const v = l.source[0] === 'V' ? nm(l.source) : nm(l.target);
       const o = l.source[0] === 'V' ? nm(l.target) : nm(l.source);
@@ -1766,6 +2542,31 @@ function exportCSV() {
   a.href = URL.createObjectURL(blob);
   a.download = (currentTab === 'vh' ? 'virus_host_network' : 'vector_virus_host_network') + '_view.csv';
   a.click();
+}
+
+/* 四维筛选同步到地址栏：/network/?virus=TSWV&host=tomato#tvh 可分享 */
+function applyTvhParams(st) {
+  const qs = new URLSearchParams(location.search);
+  st.qVirus = (qs.get('virus') || '').trim();
+  st.qVector = (qs.get('vector') || '').trim();
+  st.qHost = (qs.get('host') || '').trim();
+  st.qTrans = (qs.get('transmission') || qs.get('mode') || '').trim();
+}
+function syncTvhURL(st) {
+  if (currentTab !== 'evh') return;
+  try {
+    const p = new URLSearchParams(location.search);
+    [['virus', st.qVirus], ['vector', st.qVector],
+     ['host', st.qHost], ['transmission', st.qTrans]].forEach(([k, v]) => {
+      if (v) p.set(k, v); else p.delete(k);
+    });
+    const qs = p.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#tvh');
+    /* 外壳（/relations/#tvh）里地址栏归外层管，回传同源参数让外层 URL 可分享 */
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({type: 'pvdb-tvh-query', search: qs}, location.origin);
+    }
+  } catch (e) { /* noop */ }
 }
 
 /* ── controls ── */
@@ -1790,6 +2591,15 @@ function syncControls(st) {
   if (st.kind === 'vh') {
     fh += '<label class="tgl"><input type="checkbox" id="f-plantonly"' + (st.plantOnly ? ' checked' : '') + '><span>' + t('plantOnly') + '</span></label>';
   } else {
+    /* 四维筛选：与 /vector/ 顶部多维检索同口径（格内逗号 = OR，维度间 AND） */
+    fh += '<div class="hint" style="margin-bottom:3px">' +
+          (lang() === 'zh' ? '四维筛选 / Multi-field query' : 'Multi-field query') + '</div>' +
+          '<div class="tvhq">' +
+          '<input id="f-qv" autocomplete="off" placeholder="Virus 病毒">' +
+          '<input id="f-qe" autocomplete="off" placeholder="Vector 媒介">' +
+          '<input id="f-qh" autocomplete="off" placeholder="Host 宿主">' +
+          '<input id="f-qt" autocomplete="off" placeholder="Transmission 传播方式">' +
+          '</div>';
     const counts = {};
     for (const tr of N.vh) { const m = N.modes[tr[3]]; counts[m] = (counts[m] || 0) + 1; }
     fh += '<div class="hint" style="margin-bottom:3px">' + t('modesFilter') + '</div>';
@@ -1798,14 +2608,40 @@ function syncControls(st) {
       (st.modeFilter === null || st.modeFilter.has(m) ? ' checked' : '') + '><span>' + m + ' · ' + (counts[m] || 0) + '</span></label>'
     ).join('') + '</div>';
   }
-  fh += '<div class="frow2">' +
-        '<div class="c w"><div class="hint" style="margin:0 0 2px">' + t('minW') + '</div>' +
-        '<input type="range" id="f-minw" min="1" max="' + (st.kind === 'vh' ? 30 : 12) + '" step="1" value="' + st.minW + '"></div>' +
-        '<div class="c"><div class="hint" style="margin:0 0 2px">' + t('topN') + '</div>' +
-        '<select id="f-topn">' + [100, 200, 300, 500, 0].map(v =>
-          '<option value="' + v + '"' + (v === st.topN ? ' selected' : '') + '>' +
-          (v === 0 ? t('all') : t('topNth').replace('{n}', v)) + '</option>').join('') + '</select></div></div>';
   fb.innerHTML = fh;
+
+  /* 图/桑基专用控件（最小连线数、Top-N）挪到顶部 NETWORK LAYOUT 条：
+     表格模式下这些参数不生效，所以整条只在 Network/Sankey 打开时显示。 */
+  const minwSlot = document.getElementById('minw-slot');
+  if (minwSlot) {
+    minwSlot.innerHTML = '<input type="range" id="f-minw" min="1" max="' +
+      (st.kind === 'vh' ? 30 : 12) + '" step="1" value="' + st.minW + '">';
+  }
+  const topnSlot = document.getElementById('topn-slot');
+  if (topnSlot) {
+    topnSlot.innerHTML = '<select id="f-topn">' + [100, 200, 300, 500, 0].map(v =>
+      '<option value="' + v + '"' + (v === st.topN ? ' selected' : '') + '>' +
+      (v === 0 ? t('all') : t('topNth').replace('{n}', v)) + '</option>').join('') + '</select>';
+  }
+
+  /* tvh 四维输入：值回填 + 180ms 防抖；改完重算聚合（aggregate 会清掉 focus） */
+  if (st.kind === 'evh') {
+    let qdeb = null;
+    const bindQ = (id, key) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = st[key] || '';
+      el.addEventListener('input', () => {
+        st[key] = el.value.trim();
+        clearTimeout(qdeb);
+        qdeb = setTimeout(() => { aggregate(st); render(); syncTvhURL(st); }, 180);
+      });
+    };
+    bindQ('f-qv', 'qVirus');
+    bindQ('f-qe', 'qVector');
+    bindQ('f-qh', 'qHost');
+    bindQ('f-qt', 'qTrans');
+  }
 
   /* 标签档位在 syncControls 里重建: 换语言时整个控件要被重画一遍, 所以 target 也在这里定死 */
   document.getElementById('labelctl').innerHTML =
@@ -1867,6 +2703,30 @@ function drawLegend(st) {
 }
 
 /* ── stats / footer ── */
+/* KPI 卡片（参照 /relations/hosts/ 顶部的白卡）：按当前标签页切换口径 */
+function fillCards() {
+  const box = document.getElementById('netkpis');
+  if (!box) return;
+  let items;
+  if (currentTab === 'vh') {
+    const s = A.meta.stats;
+    items = [[s.sequences, 'GenBank 序列', 'accessions'],
+             [s.virus_species, '病毒种', 'virus species'],
+             [s.plant_host_leaves, '植物宿主', 'plant hosts'],
+             [s.pairs, '关联对', 'associations']];
+  } else {
+    const s = N.meta.stats;
+    items = [[s.vh_triplets, '验证三元组', 'triplets'],
+             [s.vh_viruses, '病毒种', 'viruses'],
+             [s.vh_vectors, '媒介', 'vectors'],
+             [s.vh_hosts, '宿主', 'hosts']];
+  }
+  box.innerHTML = items.map(function (it) {
+    return '<div class="kpi"><b>' + Number(it[0] || 0).toLocaleString() + '</b><span>'
+      + it[1] + ' · ' + it[2] + '</span></div>';
+  }).join('');
+}
+
 function fillStats() {
   const bar = document.getElementById('statbar');
   if (currentTab === 'vh') {
@@ -1884,13 +2744,32 @@ function fillStats() {
       '<span class="chip"><b>' + s.vh_vectors.toLocaleString() + '</b> ' + t('vectorChip') + '</span>' +
       '<span class="chip"><b>' + s.vh_hosts.toLocaleString() + '</b> ' + t('hostChip') + '</span>';
   }
+  fillCards();
 }
+function escH(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+/* 页脚不再铺两段口径说明：默认一行，详细内容挂到「?」悬浮卡里。
+   悬浮卡同时包含 Tab 1 / Tab 2 口径与构建信息，页脚只留数据笔记 + 两个入口链接。 */
 function fillFooter() {
-  document.getElementById('ft-text').textContent = lang() === 'zh'
-    ? 'Tab 1：Plant_Virus_Full 数据库中 211,378 条 GenBank 序列的病毒–宿主共现网络，宿主谱系经 NCBI Taxonomy 解析；计数为序列条数，不等同于文献证实的宿主范围。Tab 2：VIP-DB 实验验证的病毒–媒介–宿主三元组（含传毒机制与 DOI），宿主谱系经 NCBI taxdump 解析；其中 256 条仅验证病毒–媒介关系。'
-    : 'Tab 1: virus–host co-occurrence network over 211,378 GenBank accessions of the Plant_Virus_Full database; host lineages resolved via NCBI Taxonomy — counts are sequence numbers, not literature-confirmed host ranges. Tab 2: VIP-DB experimentally validated virus–vector–host triplets with transmission modes and DOIs (host lineages via NCBI taxdump); 256 of them are virus-vector relationships only.';
-  document.getElementById('ft-meta').textContent = 'build ' +
-    (currentTab === 'vh' ? A.meta.generated : N.meta.generated) + ' · ' + N.meta.sources;
+  const zh = lang() === 'zh';
+  const tab1 = zh
+    ? 'Tab 1：Plant_Virus_Full 数据库中 213,112 条 GenBank 序列的病毒–宿主共现网络，宿主谱系经 NCBI Taxonomy 解析；计数为序列条数，不等同于文献证实的宿主范围。'
+    : 'Tab 1: virus–host co-occurrence network over 213,112 GenBank accessions of the Plant_Virus_Full database; host lineages resolved via NCBI Taxonomy — counts are sequence numbers, not literature-confirmed host ranges.';
+  const tab2 = zh
+    ? 'Tab 2：VIP-DB 实验验证的病毒–媒介–宿主三元组（含传毒机制与 DOI），宿主谱系经 NCBI taxdump 解析；其中 256 条仅验证病毒–媒介关系。'
+    : 'Tab 2: VIP-DB experimentally validated virus–vector–host triplets with transmission modes and DOIs (host lineages via NCBI taxdump); 256 of them are virus-vector relationships only.';
+  const build = 'build ' + (currentTab === 'vh' ? A.meta.generated : N.meta.generated) +
+    ' · ' + (currentTab === 'vh' ? 'associations.json' : 'network.json');
+  const tip = '<b>' + (zh ? '数据口径' : 'Data notes') + '</b><br>' + escH(tab1) + '<br>' + escH(tab2) +
+    '<br><span class="muted">' + escH(build) + '</span>';
+  document.getElementById('ft-text').innerHTML =
+    '<span class="ifwrap"><span class="ifodot" tabindex="0" role="button" aria-label="' +
+    (zh ? '数据口径' : 'Data notes') + '">i</span><span class="iftip">' + tip + '</span></span> ' +
+    (zh ? '数据口径与构建信息（悬浮查看）' : 'Data notes & build info (hover)');
+  document.getElementById('ft-meta').textContent = '';
 }
 
 /* ── tab switching ── */
@@ -1898,8 +2777,15 @@ function switchTab(kind) {
   currentTab = kind;
   document.getElementById('tab-vh').classList.toggle('on', kind === 'vh');
   document.getElementById('tab-evh').classList.toggle('on', kind === 'evh');
+  /* 桑基只在病毒–宿主标签页支持：切到三元组标签页时回退表格模式（按钮状态同步） */
+  if (kind !== 'vh' && MODE === 'sankey') { MODE = 'table'; syncModeButtons(); }
+  document.getElementById('btn-mode-sankey').disabled = (kind !== 'vh');
   const st = tab();
   if (!st.full) aggregate(st);
+  /* 寄主树检索词按标签页各管各的：从 tab1 带来的物种名会把 tab2 的树滤成一行，
+     看起来像"树坏了"。切换即清空输入与过滤。 */
+  const hq = document.getElementById('htree-q');
+  if (hq && hq.value) { hq.value = ''; }
   syncControls(st);
   fillStats();
   fillFooter();
@@ -1929,14 +2815,77 @@ function initUI() {
 
   document.getElementById('btn-png').addEventListener('click', exportPNG);
   document.getElementById('btn-csv').addEventListener('click', exportCSV);
+  /* 2026-11-17: 表/图模式切换 —— 默认表格；「网络图」点击后才跑力导向渲染。
+     模式是全局的（MODE），切标签页不重置；重置按钮恢复当前标签页的筛选，模式不变。 */
+  syncGraphCtl();
+  document.getElementById('btn-mode-table').addEventListener('click', () => setMode('table'));
+  document.getElementById('btn-mode-graph').addEventListener('click', () => setMode('graph'));
+  document.getElementById('btn-mode-sankey').addEventListener('click', () => setMode('sankey'));
+  /* 数据表分页：事件委托到 #datatable，翻页直接用已构建的 st.view，不重算视图 */
+  document.getElementById('datatable').addEventListener('click', (e) => {
+    const b = e.target.closest('button.pgbtn');
+    if (!b || b.disabled) return;
+    tab().tblPage = parseInt(b.dataset.pg, 10);
+    renderTable(tab(), tab().view);
+  });
   document.getElementById('btn-reset').addEventListener('click', () => {
     const kind = currentTab;
     TABS[kind] = freshTab(kind);
     syncControls(TABS[kind]);
     render();
+    if (kind === 'evh') syncTvhURL(TABS[kind]);
   });
   document.getElementById('tab-vh').addEventListener('click', () => switchTab('vh'));
   document.getElementById('tab-evh').addEventListener('click', () => switchTab('evh'));
+
+  /* 左侧分类树：病毒 / 宿主 两侧切换 */
+  const htreeSeg = document.getElementById('htree-seg');
+  if (htreeSeg) {
+    const setTreeSide = (side) => {
+      if (HTREE.side === side) return;
+      HTREE.side = side;
+      Array.prototype.forEach.call(htreeSeg.querySelectorAll('button'), b => {
+        b.classList.toggle('on', b.dataset.side === side);
+      });
+      const title = document.getElementById('htree-title');
+      if (title) title.textContent = side === 'v' ? 'VIRUS TREE 病毒树' : 'HOST TREE 寄主树';
+      const q = document.getElementById('htree-q');
+      if (q) q.value = '';
+      syncHostTree(tab());
+      applyHostTreeSel();
+    };
+    Array.prototype.forEach.call(htreeSeg.querySelectorAll('button'), b => {
+      b.addEventListener('click', () => setTreeSide(b.dataset.side));
+    });
+  }
+
+  /* 左侧分类树：点击行 = 展开/收起 + 把该侧阶元与聚焦切到该分类单元 */
+  const htreeBox = document.getElementById('htree');
+  if (htreeBox) {
+    htreeBox.addEventListener('click', (e) => {
+      const row = e.target.closest('.row');
+      if (!row) return;
+      const path = row.dataset.path;
+      if (HTREE.open.has(path)) HTREE.open.delete(path); else HTREE.open.add(path);
+      row.classList.toggle('open');
+      const kids = row.nextElementSibling;
+      if (kids && kids.classList.contains('kids')) kids.classList.toggle('open');
+      const tw = row.querySelector('.tw');
+      if (tw && !row.classList.contains('leaf')) {
+        tw.textContent = row.classList.contains('open') ? '▾' : '▸';
+      }
+      const rank = parseInt(row.dataset.rank, 10);
+      if (rank >= 0) htreeFocus(rank, row.dataset.name);
+    });
+  }
+  const htreeQ = document.getElementById('htree-q');
+  if (htreeQ) {
+    let hdeb = null;
+    htreeQ.addEventListener('input', () => {
+      clearTimeout(hdeb);
+      hdeb = setTimeout(renderHostTree, 160);
+    });
+  }
 
   const inp = document.getElementById('search');
   const drop = document.getElementById('searchdrop');
@@ -1953,7 +2902,11 @@ function initUI() {
   // 但嵌入式 webview 里它的回调可能始终不触发, 所以再用一个低频轮询兜底: 只要容器尺寸
   // 变了就同步画布, 宽高比变了不少且用户没手动拖过视图时重新自适应一次。
   const chartHost = document.getElementById('chart');
-  window.addEventListener('resize', () => { syncChartSize(); chart && chart.resize(); });
+  window.addEventListener('resize', () => {
+    syncChartSize(); chart && chart.resize();
+    /* 桑基是独立 echarts 实例，窗口变化时也要跟着铺满 */
+    if (skChart && MODE === 'sankey') skChart.resize();
+  });
   if (window.ResizeObserver && chartHost) {
     new ResizeObserver(() => onHostResized()).observe(chartHost);
   }
@@ -1988,9 +2941,12 @@ function initUI() {
 /* ── 启动 ── */
 Promise.all([
   fetch('../association/associations.json').then(r => { if (!r.ok) throw new Error('associations.json ' + r.status); return r.json(); }),
-  fetch('network.json').then(r => { if (!r.ok) throw new Error('network.json ' + r.status); return r.json(); })
-]).then(([a, n]) => {
-  A = a; N = n;
+  fetch('network.json').then(r => { if (!r.ok) throw new Error('network.json ' + r.status); return r.json(); }),
+  fetch('/data/virus_profile_compact.json').then(r => r.ok ? r.json() : null).catch(() => null),
+  /* 文献证据覆盖层（带 DOI）；可选，缺文件时详情面板自动不出这块 */
+  fetch('/data/relation_evidence.json').then(r => r.ok ? r.json() : null).catch(() => null)
+]).then(([a, n, vp, ev]) => {
+  A = a; N = n; VP = vp || {v:{}, h:{}}; EV = ev || {hosts:{}, viruses:{}};
   buildIndexes1();
   VLINK = new Set(n.vlink);
   ELINK = new Set(n.elink || []);
@@ -1999,19 +2955,35 @@ Promise.all([
   ALIAS2 = new Map(Object.entries(n.alias2 || {}));
   buildGenusIndex();
   buildRankIndex();
+  buildIctvIndex();
   initUI();
   fillStats();
   fillFooter();
-  // 带 #tvh 进来的（书签、外壳 iframe）落在第二个标签页，其余不变
-  switchTab(location.hash === '#tvh' ? 'evh' : 'vh');
+  // 带 #tvh 进来的（书签、外壳 iframe）落在第二个标签页，其余不变。
+  // 2026-11-18: ?virus=&vector=&host=&transmission= 预填 tvh 的四维筛选。
+  const _bootQS = new URLSearchParams(location.search);
+  const _hasTvhQ = ['virus', 'vector', 'host', 'transmission', 'mode']
+    .some(k => _bootQS.get(k));
+  if (_hasTvhQ) { applyTvhParams(TABS.evh); switchTab('evh'); }
+  else switchTab(location.hash === '#tvh' ? 'evh' : 'vh');
+  /* 宿主桥到了以后，如果当前正在按宿主筛，用归一后的名字重算一次
+     （tomato 与 Solanum lycopersicum 在 N.h2 里是同一个宿主）。 */
+  loadHostMap().then(() => {
+    const st = TABS.evh;
+    if (currentTab === 'evh' && st.qHost) { aggregate(st); render(); }
+  });
   // hash 是 switchTab 自己写的，后退/前进到另一个 hash 时也得跟上，
   // 否则同文档跳转（不重载）只会换地址栏、标签页不动
-  window.addEventListener('hashchange', () => switchTab(location.hash === '#tvh' ? 'evh' : 'vh'));
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#tvh') { applyTvhParams(TABS.evh); switchTab('evh'); }
+    else switchTab('vh');
+  });
 }).catch(err => {
   document.getElementById('chart').innerHTML =
     '<div class="loading" style="color:#c0392b">Failed to load data — ' + err.message + '</div>';
 });
 </script>
-<script src="/lib/ai-assistant.js?v=2" data-context="vector" defer></script>
+<script src="/lib/ai-assistant.js?v=13" data-context="vector" defer></script>
+<script src="/lib/ifotip.js?v=1" defer></script>
 </body>
 </html>

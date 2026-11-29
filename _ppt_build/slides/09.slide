@@ -1,0 +1,69 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    {/* 页眉 */}
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>防控与检测：把「怎么防」变成可检索的记录</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>数据资源 · 11 月新增层</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>02 数据资源</Text>
+    </Box>
+
+    {/* 内容区 */}
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 24, paddingBottom: 22, flexDirection: 'column' }}>
+
+        <Box style={{ flex: 1, flexDirection: 'row', gap: 28 }}>
+
+            {/* 左：三张竖排 KPI 卡 */}
+            <Box style={{ width: 340, flexDirection: 'column', gap: 16 }}>
+                {[
+                    ['7,649', '防控·检测记录', '12/12 类全覆盖，官方 datasheet 与文献挖掘双来源'],
+                    ['5,900', '检测引物记录', '最强防控资产：物种级检测引物直接可合成'],
+                    ['340', 'datasheet 原文引用', '另附 official_status 121 条官方口径标记'],
+                ].map((k, i) => (
+                    <Box key={i} style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderLeft: '3px solid #1E4FA8', borderRadius: 3, padding: 16, flexDirection: 'column', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.05 }}>{k[0]}</Text>
+                        <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A2230' }}>{k[1]}</Text>
+                        <Text style={{ fontSize: 13, color: '#8B97A8', lineHeight: 1.5 }}>{k[2]}</Text>
+                    </Box>
+                ))}
+            </Box>
+
+            {/* 右：EPPO datasheet 补齐的 7 类官方记录 */}
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderLeft: '3px solid #1E4FA8', borderRadius: 3, padding: 20, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>EPPO datasheet 补齐的 7 类官方记录</Text>
+                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 4 }}>此前 7 个空类全部补齐，12/12 类无缺口</Text>
+                <Box style={{ height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 4 }} />
+                {[
+                    ['检疫（quarantine）', '154', '官方检疫名单与处理要求'],
+                    ['传入途径（pathway）', '128', '寄主植物调运等传入风险通道'],
+                    ['认证（certification）', '65', '种苗认证体系要求'],
+                    ['巡查（inspection）', '52', '官方监测与巡查制度'],
+                    ['目测（visual）', '29', '田间/产地目测识别要点'],
+                    ['取样（sampling）', '23', '取样与送检规程'],
+                    ['诊断（diagnostic）', '10', '官方诊断协议要点'],
+                ].map((r, i) => (
+                    <Box key={i} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', borderBottom: i < 6 ? '1px solid #EEF1F5' : '1px solid transparent' }}>
+                        <Text style={{ width: 250, fontSize: 15, color: '#1A2230' }}>{r[0]}</Text>
+                        <Text style={{ width: 50, fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>{r[1]}</Text>
+                        <Text style={{ flex: 1, fontSize: 13, color: '#8B97A8' }}>{r[2]}</Text>
+                    </Box>
+                ))}
+            </Box>
+        </Box>
+
+        {/* 金句条 */}
+        <Box style={{ marginTop: 14, height: 52, flexDirection: 'row', alignItems: 'center', background: '#F0F5FC', borderLeft: '4px solid #1E4FA8', paddingLeft: 16, paddingRight: 16 }}>
+            <Text style={{ fontSize: 16, color: '#1A2230' }}>
+                检测引物是最强资产（5,900）；检疫·认证·巡查类官方记录补齐了「怎么防」的另一半，每条可回溯 EPPO 原文。
+            </Text>
+        </Box>
+    </Box>
+
+    {/* 页脚 */}
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>09 / 25</Text>
+    </Box>
+</Slide>

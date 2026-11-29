@@ -1,0 +1,92 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>覆盖度矩阵：把「缺什么」变成可派活的清单</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>Coverage Matrix</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>03 数据质量</Text>
+    </Box>
+
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 28, paddingBottom: 24, flexDirection: 'row', gap: 26 }}>
+
+        {/* 左：10 个维度 */}
+        <Box style={{ width: 660, flexDirection: 'column', justifyContent: 'space-between' }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C', letterSpacing: 1 }}>矩阵的 10 个维度</Text>
+                <Text style={{ fontSize: 14, color: '#8B97A8' }}>5,098 条记录 × 10 维</Text>
+            </Box>
+            <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10, marginBottom: 6 }} />
+
+            <Box style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {[
+                    ['01', '序列', '有无可用的核酸序列'],
+                    ['02', '完整基因组', '是否具备全长基因组'],
+                    ['03', '宿主', '宿主物种是否明确'],
+                    ['04', '媒介', '传播媒介是否记录'],
+                    ['05', '引物', '是否有可用检测引物'],
+                    ['06', '蛋白结构', '是否有实验或预测结构'],
+                    ['07', '症状照片', '是否有可核对的图像'],
+                    ['08', '症状描述', '是否有文字症状条目'],
+                    ['09', 'DPV 条目', '是否被 DPV 收录描述'],
+                    ['10', '文献支撑', '是否有可追溯文献'],
+                ].map((d, i) => (
+                    <Box key={i} style={{ width: '50%', flexDirection: 'row', gap: 10, paddingTop: 13, paddingBottom: 13, borderBottom: '1px solid #F0F2F5' }}>
+                        <Text style={{ width: 24, fontSize: 13, fontWeight: 'bold', color: '#3D7BD9', paddingTop: 2 }}>{d[0]}</Text>
+                        <Box style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1A2230' }}>{d[1]}</Text>
+                            <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 2 }}>{d[2]}</Text>
+                        </Box>
+                    </Box>
+                ))}
+            </Box>
+
+            <Box style={{ background: '#F0F5FC', borderLeft: '3px solid #1E4FA8', padding: 14 }}>
+                <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.6 }}>
+                    同一行横着看，就是一条病毒档案的「体检表」——哪一维是空的，一眼可见。
+                </Text>
+            </Box>
+        </Box>
+
+        {/* 右：三个用法 */}
+        <Box style={{ flex: 1, flexDirection: 'column', gap: 14 }}>
+
+            <Box style={{ flex: 1, background: '#0E3F8C', borderRadius: 4, padding: 20, flexDirection: 'column', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 13, color: '#FFC107', letterSpacing: 2, fontWeight: 'bold' }}>规模</Text>
+                <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.05 }}>5,098</Text>
+                    <Text style={{ fontSize: 18, color: '#FFFFFF' }}>条 ×</Text>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.05 }}>10</Text>
+                    <Text style={{ fontSize: 18, color: '#FFFFFF' }}>维</Text>
+                </Box>
+                <Text style={{ fontSize: 14, color: '#A8C4E8', marginTop: 8, lineHeight: 1.6 }}>
+                    逐格标记有无，缺口数直接聚合到科属与维度两个方向。
+                </Text>
+            </Box>
+
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 4, padding: 20, flexDirection: 'column', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C' }}>两个用法</Text>
+                <Box style={{ marginTop: 10, flexDirection: 'column', gap: 10 }}>
+                    {[
+                        ['缺口排序', '按科属、按维度数缺口，决定下一批补哪个科'],
+                        ['覆盖对比', '科 × 维度热图 + A/B 两科对比，给出百分点差值'],
+                    ].map((r, i) => (
+                        <Box key={i} style={{ flexDirection: 'row', gap: 10 }}>
+                            <FAIcon name='check-circle' style={{ fill: '#1E4FA8', width: 17, height: 17 }} />
+                            <Box style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A2230' }}>{r[0]}</Text>
+                                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 2, lineHeight: 1.5 }}>{r[1]}</Text>
+                            </Box>
+                        </Box>
+                    ))}
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>13 / 21</Text>
+    </Box>
+</Slide>

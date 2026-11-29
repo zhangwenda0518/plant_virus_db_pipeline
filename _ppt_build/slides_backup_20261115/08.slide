@@ -1,0 +1,43 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 364, paddingLeft: 80, paddingRight: 80, paddingTop: 74, paddingBottom: 20, flexDirection: 'column', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 6, fontWeight: 'bold' }}>SECTION 02</Text>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 18, marginTop: 8 }}>
+            <Text style={{ fontSize: 118, fontWeight: 'bold', color: '#E8EFF8', lineHeight: 1 }}>02</Text>
+            <Text style={{ fontSize: 52, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.15, marginBottom: 10 }}>分析工具</Text>
+            <Text style={{ fontSize: 18, color: '#8B97A8', marginBottom: 18, marginLeft: 6 }}>
+                从「查得到」到「算得出」
+            </Text>
+        </Box>
+
+        <Box style={{ width: 64, height: 4, background: '#1E4FA8', marginTop: 14 }} />
+
+        <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.85, marginTop: 14 }}>
+            四个模块覆盖科研里最高频的四件事：查一个病毒的全部档案、把一段未知序列鉴定到种、预测植物抗病毒 miRNA、把序列放进系统发育树里看位置。
+        </Text>
+    </Box>
+
+    <Box style={{ flex: 1, background: '#F7F9FC', borderTop: '1px solid #D6DCE5', paddingLeft: 80, paddingRight: 80, paddingTop: 34, paddingBottom: 44, flexDirection: 'row', gap: 22 }}>
+        {[
+            ['01', '病毒详情', 'Virus Explorer', '五维联动筛选，八标签页档案：概览 / 数据 / 趋势 / 变异 / 引物 / 宿主 / 媒介 / 结构', '8', '个标签页档案'],
+            ['02', '病毒鉴定', 'Virus-Identify', 'contig 上传后七标签页：Metabuli 分类 / CDD 结构域 / BLASTN / BLASTX / 库比对 / 引物 / 任务中心', '4', '重交叉验证'],
+            ['03', 'miRNA 预测', 'PAmiRDB', '植物抗病毒 miRNA 预测工作台，覆盖 40 个病毒科，输出结合位点与保守性', '11,006', '条预测'],
+            ['04', '系统发育', 'Virus Phylogeny', 'ICTV 分类树与 ML 分子树双入口，保留真实枝长与支持度', '2', '套树体系'],
+        ].map((m, i) => (
+            <Box key={i} style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 4, padding: 20, flexDirection: 'column', justifyContent: 'space-between' }}>
+                <Box>
+                    <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#3D7BD9', letterSpacing: 1 }}>{m[0]}</Text>
+                    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C', marginTop: 4 }}>{m[1]}</Text>
+                    <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 2 }}>{m[2]}</Text>
+                    <Box style={{ height: 1, background: '#E5E7EB', marginTop: 12, marginBottom: 10 }} />
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.65 }}>{m[3]}</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, marginTop: 12 }}>
+                    <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>{m[4]}</Text>
+                    <Text style={{ fontSize: 13, color: '#8B97A8' }}>{m[5]}</Text>
+                </Box>
+            </Box>
+        ))}
+    </Box>
+</Slide>

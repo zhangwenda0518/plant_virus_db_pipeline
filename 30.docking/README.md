@@ -143,3 +143,25 @@ cp config.example.json config.json   # 填入 api_key(OpenAI 兼容端点, 默�
 - **结构文件** `GET /api/receptor_file?src=&id=`：白名单校验后返回 cif/pdb。
 - 前端：表单上方「或直接从数据库选择」两个按钮 → 弹层搜索选择；受体单选下载即填入，
   化合物可多次「加入」累积为批量（≤10），SMILES 由前端生成 .smi 交给后端 3D 化。
+
+## 手动输入配体 + 序列同源建模（2026-11-26 增）
+
+在线对接页两侧输入框改为标签页：
+
+- **配体侧「手动输入（SMILES / 绘制）」**：
+  - SMILES 文本框每行一个（≤10 个），「校验 / 预览」逐条调 `POST /api/depict`
+    （obabel gen2d SVG + formula/MW）；「使用这些分子作为配体」把每行生成为 .smi 文件，
+    单个走 `/api/dock`、多个走 `/api/dock_batch`；
+  - 「分子编辑器绘制」弹层内嵌 JSME（`docs/lib/jsme/`，来自官方
+    jsme-editor.github.io dist，2.6 MB 自托管），「使用此结构」把 `applet.smiles()`
+    回填文本框。
+- **受体侧「序列同源建模」**：粘贴氨基酸序列（FASTA/纯文本，30–3000 aa）→
+  `POST /api/homology` 排队（复用 dock 任务队列，kind=homology）→ RCSB MMseqs2
+  序列搜索模板（≥30% 一致性，无命中放宽 20%）→ 下载模板 cif（≤80 MB 上限，失败换下一个候选）
+  → `homology_model.py`（modeller conda 环境）gemmi 提取命中 entity 的单链 + MODELLER
+  align2d/automodel → model.pdb + DOPE；完成后前端自动拉取 model.pdb 设为受体，直接对接。
+- 新端点：`POST /api/homology`（body {name, sequence}）、`POST /api/depict`
+  （body {smiles}→svg/formula/mw）、`GET /api/job/{id}` 增 kind/homology 字段、
+  任务文件白名单增 model.pdb / template.pdb / seq.ali / homology.log。
+- 示例站点页（/docking/ 主页）示例结果 / 示例图表 / 3D 查看器 / AI 对话四个面板改为
+  `<details>` 默认折叠，工作流与方法与局限保持展开。

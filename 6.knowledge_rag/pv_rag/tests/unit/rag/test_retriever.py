@@ -128,8 +128,9 @@ async def test_retrieve_with_bm25_promotes_keyword_match_to_reranker():
     chunks = await retriever.retrieve(query="connectivity hypothesis", top_k=1, candidate_k=3)
 
     # Sprint 1 v0.2: retriever oversamples (candidate_k × max_chunks_per_doc)
-    # so per-doc cap doesn't starve the candidate pool. Default cap=3 → 3×3=9.
-    bm25.search.assert_called_once_with("connectivity hypothesis", top_k=9)
+    # so per-doc cap doesn't starve the candidate pool. _oversample_for also
+    # applies a 2x multiplier for the fulltext-heavy corpus, so 3×3×2 = 18.
+    bm25.search.assert_called_once_with("connectivity hypothesis", top_k=18)
     # RRF: 10 gets 1/61, 20 gets 1/62, 30 gets 1/63 + 1/61 ≈ 0.0323 (highest)
     candidate_texts = rr.rerank.call_args.kwargs["documents"]
     assert "C" in candidate_texts[0] and "abs C" in candidate_texts[0]

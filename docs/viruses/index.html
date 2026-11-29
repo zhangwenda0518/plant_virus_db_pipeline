@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Virus Directory merged into Reference — Plant Virus DB|Virus Directory 已并入 Reference — Plant Virus DB">Virus Directory merged into Reference — Plant Virus DB</title>
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="http://39.106.101.94/reference/">
+<meta http-equiv="refresh" id="entity-redirect" content="3;url=/reference/">
+<style>
+body{margin:0;background:#f4f6f8;color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7}
+.box{max-width:620px;margin:12vh auto;background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:28px 30px;box-shadow:0 2px 10px rgba(20,60,90,.06)}
+h1{font-size:20px;color:#1a5276;margin:0 0 8px}
+p{font-size:13.5px;color:#5d6b7a}
+a{color:#1f6fa9;text-decoration:none}a:hover{text-decoration:underline}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.links a{border:1px solid #cfdae4;border-radius:8px;padding:7px 12px;background:#fff}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 data-i18n="Virus Directory has merged into the Reference browser|Virus Directory 已并入 Reference 浏览器">Virus Directory has merged into the Reference browser</h1>
+  <p data-i18n-html="Species search, regulation/asset filters and entity cards now live in the two record tables of the reference library; old entry points redirect automatically to <a href=&quot;/reference/&quot;>Reference</a>.|物种检索、法规/资产筛选与实体卡片现在位于参考库的两个记录表中；旧入口会自动跳转到 <a href=&quot;/reference/&quot;>Reference</a>。">物种检索、法规/资产筛选与实体卡片现在位于参考库的两个记录表中；旧入口会自动跳转到
+  <a href="/reference/" data-i18n="Reference|首页">Reference</a>。</p>
+  <p>Virus entity search and filters now live inside the reference browsers. Choose a genome layout:</p>
+  <div class="links">
+    <a id="entity-seg" href="/reference/segmented.html" data-i18n="Segmented|分节段">Segmented</a>
+    <a id="entity-nonseg" href="/reference/nonsegmented.html" data-i18n="Non-Segmented|非分节段">Non-Segmented</a>
+    <a id="entity-hub" href="/reference/" data-i18n="Reference hub|参考库首页">Reference hub</a>
+  </div>
+</div>
+<script>
+(function () {
+  try {
+    var p = new URLSearchParams(location.search);
+    var q = (p.get('q') || '').trim();
+    if (!q) return;
+    var qs = '?q=' + encodeURIComponent(q);
+    document.getElementById('entity-seg').href = '/reference/segmented.html' + qs;
+    document.getElementById('entity-nonseg').href = '/reference/nonsegmented.html' + qs;
+    document.getElementById('entity-hub').href = '/reference/' + qs;
+    var meta = document.getElementById('entity-redirect');
+    if (meta) meta.content = '3;url=/reference/' + qs;
+  } catch (e) { /* noop */ }
+})();
+</script>
+<script src="/i18n.js?v=6"></script>
+</body>
+</html>

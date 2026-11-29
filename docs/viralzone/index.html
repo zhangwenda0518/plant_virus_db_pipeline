@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ViralZone 植物病毒资料库 · ViralZone Plant Virus Factsheets</title>
+<title data-i18n="ViralZone Plant Virus Factsheets|ViralZone 植物病毒资料库">ViralZone Plant Virus Factsheets</title>
 <style>
   :root {
     --ink: #1f2d3a;
@@ -152,48 +152,36 @@
 </head>
 <body>
 <script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
 <header>
-  <h1>ViralZone 植物病毒资料库 · ViralZone Plant Virus Factsheets</h1>
-  <p class="note">
-    来自 <a href="https://viralzone.expasy.org/231" target="_blank" rel="noopener">ViralZone
-    “Plant viruses” 分类页</a>（SIB 瑞士生物信息研究所）的科 / 属级 factsheet：
-    粒体形态、基因组、基因表达、复制、宿主与生态、UniProt 蛋白条目与物种清单。
-    文本与图片未改写，仅做结构化提取与本地镜像。
-  </p>
-  <div class="stats" id="stats">正在载入…</div>
+  <h1 data-i18n="ViralZone Plant Virus Factsheets|ViralZone 植物病毒资料库">ViralZone Plant Virus Factsheets</h1>
+  <p class="note" data-i18n-html="From the <a href=&quot;https://viralzone.expasy.org/231&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ViralZone “Plant viruses” classification page</a> (SIB Swiss Institute of Bioinformatics), family / genus-level factsheets: virion morphology, genome, gene expression, replication, host and ecology, UniProt protein entries, and species lists. Text and images are unaltered; only structured extraction and local mirroring.|来自 <a href=&quot;https://viralzone.expasy.org/231&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ViralZone “Plant viruses” 分类页</a>（SIB 瑞士生物信息研究所）的科 / 属级 factsheet： 粒体形态、基因组、基因表达、复制、宿主与生态、UniProt 蛋白条目与物种清单。 文本与图片未改写，仅做结构化提取与本地镜像。">From the <a href="https://viralzone.expasy.org/231" target="_blank" rel="noopener">ViralZone “Plant viruses” classification page</a> (SIB Swiss Institute of Bioinformatics), family / genus-level factsheets: virion morphology, genome, gene expression, replication, host and ecology, UniProt protein entries, and species lists. Text and images are unaltered; only structured extraction and local mirroring.</p>
+  <div class="stats" id="stats" data-i18n="Loading…|正在载入…">Loading…</div>
 </header>
 <div class="layout">
   <aside>
-    <input id="q" type="search" placeholder="搜索科 / 属 / 界（拉丁名）" autocomplete="off">
+    <input id="q" type="search" placeholder="搜索科 / 属 / 界（拉丁名）" data-i18n-ph="Search family / genus / realm (Latin names)|搜索科 / 属 / 界（拉丁名）" autocomplete="off">
     <div class="row">
       <select id="rank">
-        <option value="">全部层级</option>
-        <option value="family">科 family</option>
-        <option value="genus">属 genus</option>
-        <option value="realm">界 realm</option>
-        <option value="other">其他</option>
+        <option value="" data-i18n="All tiers|全部层级">All tiers</option>
+        <option value="family" data-i18n="family|科">family</option>
+        <option value="genus" data-i18n="genus|属">genus</option>
+        <option value="realm" data-i18n="realm|界">realm</option>
+        <option value="other" data-i18n="Others|其他">Others</option>
       </select>
     </div>
     <div class="results" id="list"></div>
   </aside>
   <main>
     <section class="panel" id="detail">
-      <h2>选择左侧条目查看 factsheet</h2>
-      <p class="muted">可搜索全部 factsheet；也可用 <code>?id=111</code> 或 <code>#111</code> 深链。</p>
-      <div class="notice">
-        数据与图片版权：ViralZone, SIB Swiss Institute of Bioinformatics，
-        许可 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>；
-        原始条目见每页 “ViralZone 原文” 链接。示意图非比例，也未按粒子真实尺寸绘制。
-      </div>
+      <h2 data-i18n="factsheet|选择左侧条目查看">factsheet</h2>
+      <p class="muted" data-i18n-html="Search all factsheets; you can also use <code>?id=111</code> or <code>#111</code> deep links.|可搜索全部 factsheet；也可用 <code>?id=111</code> 或 <code>#111</code> 深链。">Search all factsheets; you can also use <code>?id=111</code> or <code>#111</code> deep links.</p>
+      <div class="notice" data-i18n-html="Copyright of data and images: ViralZone, SIB Swiss Institute of Bioinformatics, licensed under <a href=&quot;https://creativecommons.org/licenses/by/4.0/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>CC BY 4.0</a>; see the “ViralZone original” link on each page for the source entry. Diagrams are not to scale and are not drawn at true particle size.|数据与图片版权：ViralZone, SIB Swiss Institute of Bioinformatics， 许可 <a href=&quot;https://creativecommons.org/licenses/by/4.0/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>CC BY 4.0</a>； 原始条目见每页 “ViralZone 原文” 链接。示意图非比例，也未按粒子真实尺寸绘制。">Copyright of data and images: ViralZone, SIB Swiss Institute of Bioinformatics, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; see the “ViralZone original” link on each page for the source entry. Diagrams are not to scale and are not drawn at true particle size.</div>
     </section>
   </main>
 </div>
 <footer id="footer">
-  <p>
-    来源：ViralZone (SIB Swiss Institute of Bioinformatics) —
-    <a href="https://viralzone.expasy.org/231" target="_blank" rel="noopener">Plant viruses</a>。
-    文本与图片按 CC BY 4.0 使用并注明出处；本地站点只做结构化提取、镜像与检索，不修改原图。
-  </p>
+  <p data-i18n-html="Source: ViralZone (SIB Swiss Institute of Bioinformatics) — <a href=&quot;https://viralzone.expasy.org/231&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Plant viruses</a>. Text and images are used under CC BY 4.0 with attribution; this local site only performs structured extraction, mirroring, and search, and does not modify the original images.|来源：ViralZone (SIB Swiss Institute of Bioinformatics) — <a href=&quot;https://viralzone.expasy.org/231&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Plant viruses</a>。 文本与图片按 CC BY 4.0 使用并注明出处；本地站点只做结构化提取、镜像与检索，不修改原图。">Source: ViralZone (SIB Swiss Institute of Bioinformatics) — <a href="https://viralzone.expasy.org/231" target="_blank" rel="noopener">Plant viruses</a>. Text and images are used under CC BY 4.0 with attribution; this local site only performs structured extraction, mirroring, and search, and does not modify the original images.</p>
 </footer>
 <script>
 (function () {

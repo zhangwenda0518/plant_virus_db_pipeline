@@ -33,6 +33,69 @@ python 29.chemistry/build_fingerprints.py
 
 `enrich_pubchem.py` 的缓存就是 `compound_chem.json` 本身；中断后重跑会跳过 `status=ok/not_found` 的条目，只补 `pending/error`。
 
+## PVDCDB 全量分子层（24,982 条，2026-11-27 补齐）
+
+此前 `import_pvdcdb.py` 只导入 PVDCDB 的**植物抗病毒化合物层**（`integrated_plant_antiviral_compound_full`，1,251 条），而 PVDCDB 门户 “Small Molecules” 页（`#/small-molecules?type=molecule`）对应的是**分子总库**，造成“PVDCDB 上万条、本站只有几百条”的口径差。现由 `import_pvdcdb_molecules.py` 全量导入：
+
+| PVDCDB API | scope | 条数 |
+|---|---|---:|
+| `integrated_molecule_antiviral_compound_full` | 全部 | **24,982** |
+| └ 同上 | `plant_virus_direct` | 387 |
+| └ 同上 | `general_antiviral_background` | 24,595 |
+| `integrated_general_antiviral_compound_full` | 通用层结构来源（列表即带 SMILES + RDKit 描述符） | 24,595 |
+
+输出：
+
+- `docs/data/pvdcdb_molecules.json`：索引（2.9 MB，`fields` 数组 + 每行数组；名称/分子式/PVDCDB ID/CID/ChEMBL/计数）；
+- `docs/data/pvdcdb_molecules_meta.json`：统计、字段与代码表（页面首屏只拉这个小文件）；
+- `docs/data/pvdcdb_mol_detail/NN.json`：32 个分片（按 `AVD-M` 数字后缀 % 32），每行含 SMILES、InChIKey、CAS、AlogP/TPSA/HBD/HBA/RotB/QED/NP-likeness/Ro5、靶标与宿主/病毒、外链；详情抽屉按需加载单个分片。
+
+口径（必须保留）：
+
+- **24,595 条 `general_antiviral_background` 不是植物病毒证据**（多数为 ChEMBL 通用抗病毒实验背景）；页面上不再单列“PVDCDB”标签，而是并入“通用抗病毒化合物”类别（与 avMpNp、AVPCD 合并去重）；
+- `plant_virus_direct` 387 条才表示 PVDCDB 内有植物病毒活性关联，归入“抗植物病毒化合物”；
+- PVDCDB 的 **71,491 条活性行**（21,949 active）仅以计数镜像，逐条活性（靶标/病毒/数值/文献）以 PVDCDB 原站为准；
+- 24,920 条有 SMILES；62 条无结构（PVDCDB 原站即为空）。
+
+运行：
+
+```bash
+python 29.chemistry/import_pvdcdb_molecules.py            # 用已缓存列表
+python 29.chemistry/import_pvdcdb_molecules.py --refresh  # 重新拉 PVDCDB 列表
+```
+
+API：`/api/v1/chem/pvdcdb-stats`、`/api/v1/chem/pvdcdb-molecules`、`/api/v1/chem/pvdcdb-molecules/{AVD-M…|AVD-G…|AVD-P…|名称}`（旧路由，保留兼容）。
+
+## 通用抗病毒化合物层（25,054 条，2026-11-28 合并）
+
+`/genes/chem/` 现按三个类别组织，不再单列 PVDCDB：
+**抗植物病毒化合物**（本库文献证据 + 外部植物抗病毒层）、**通用抗病毒化合物**（下述合并层）、**免疫诱导剂**。
+
+`build_general_antivirals.py` 把三个来源合并去重：
+
+| 来源 | 原始记录 | 去重后 | 与既有条目重复 | 新增 |
+|---|---:|---:|---:|---:|
+| PVDCDB 通用抗病毒背景 | 24,595 | 24,595 | — | 24,595 |
+| avMpNp（UFMG） | 217 records | 209 molecules | 53 | 156 |
+| AVPCD（植物记录→名称→PubChem CID） | 323 plant records / 463 候选名 | 418 molecules | 115 | 303 |
+| **合计** | | **25,054** | | **459 新增** |
+
+- avMpNp 数据来自官网 `/downloads/avmpnp-db.csv`（217 条记录，全部带 SMILES/InChIKey/描述符/病毒/植物/体外活性）；按 RDKit 重算 InChIKey 去重为 **209** 个分子。
+- AVPCD **有结构展示，但不自存结构**：植物详情页每个化合物锚点带 `data-cid`（`<a class="compound" data-cname="quercetin" data-cid="5280343">`）；点击后前端实时调用 PubChem PUG-REST（`/compound/cid/<cid>/property/...`）拉取分子式、IsomericSMILES、InChI/InChIKey、IUPAC 名，并显示 PubChem 的 2D/3D 结构图，页面本身没有本地 SMILES/SDF 字段。`build_general_antivirals.py` 抓取 5 个疾病类别 + Others（323 条植物记录）并逐条抓详情页锚点，清洗掉类别词/碎片名后 463 个候选名中有 **450** 个拿到 CID；按 CID 取 PubChem 结构后得到 **418** 个唯一分子，剩余仅 5 个碎片/类别名无法核验。CID 映射缓存 `avpcd_cid_map.json`，CID 结构缓存 `avpcd_pubchem_cid_cache.json`。
+- 去重顺序：InChIKey → PubChem CID → 标准化名称（仅对无 InChIKey 的条目回退名称，避免误并立体异构体）。重复条目的植物/病毒/疾病关联写入详情分片 `refs`，不丢信息。
+- 输出：`docs/data/general_antivirals.json`（索引）、`general_antivirals_meta.json`、`general_antiviral_detail/NN.json`（32 分片，SMILES/InChIKey/描述符/refs）。重复审计：`29.chemistry/data/general_antiviral_overlap.tsv`。
+
+口径：通用层**不是植物病毒专属证据**；PVDCDB 活性行（70,134）仍只镜像计数；AVPCD/avMpNp 的植物、病毒、疾病、体外活性作为来源记录保留在详情，不等同于本库复核结论。
+
+运行：
+
+```bash
+python 29.chemistry/build_general_antivirals.py
+python 29.chemistry/build_general_antivirals.py --refresh-avmpnp --refresh-avpcd
+```
+
+API：`/api/v1/chem/general-antiviral-stats`、`/api/v1/chem/general-antivirals`、`/api/v1/chem/general-antivirals/{id|来源记录ID|名称}`。
+
 ## 输出字段
 
 | 字段 | 来源 | 说明 |

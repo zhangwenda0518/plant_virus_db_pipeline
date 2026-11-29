@@ -15,9 +15,8 @@ Commands:
 import click
 
 from neblab_rag.config import get_settings
-from neblab_rag.corpus.fulltext import FullTextFetcher
 from neblab_rag.corpus.openalex_client import OpenAlexClient
-from neblab_rag.db.engine import get_engine, get_session
+from neblab_rag.db.engine import get_session
 from neblab_rag.providers.factory import (
     build_embedding_provider,
     build_qdrant_repo,
@@ -35,7 +34,13 @@ from plant_virus_rag.corpus.search_provider import (
 )
 from plant_virus_rag.corpus.search_service import SearchService
 from plant_virus_rag.corpus.topics import PLANT_VIRUS_TOPICS, TOPIC_BY_ID
-from plant_virus_rag.db.models import PvChunk, SourceType
+from plant_virus_rag.db.models import (
+    PvChunk,
+    PvDocument,
+    PvIndexStatus,
+    PvRecord,
+    SourceType,
+)
 from plant_virus_rag.logging_config import configure_logging
 from plant_virus_rag.rag.indexer import PvChunkIndexer
 
@@ -266,8 +271,8 @@ def multisearch_cmd(
 
 def _ingest_search_results(results: list, settings) -> None:
     """Insert search results into pv_documents with DOI dedup."""
-    from plant_virus_rag.db.repositories import PvDocumentRepository
     from plant_virus_rag.db.models import SourceType as PvSourceType
+    from plant_virus_rag.db.repositories import PvDocumentRepository
 
     source_type_map = {
         "arxiv": PvSourceType.OPENALEX,  # arxiv not in our SourceType enum, use openalex
@@ -283,6 +288,7 @@ def _ingest_search_results(results: list, settings) -> None:
             existing = None
             if r.doi:
                 from sqlalchemy import select
+
                 from plant_virus_rag.db.models import PvDocument
                 existing = session.execute(
                     select(PvDocument).where(PvDocument.doi == r.doi)
@@ -384,7 +390,24 @@ def fulltext_cmd(limit: int, year_from: int | None, year_to: int | None):
 @click.option("--commit-every", default=None, type=int, help="Commit every N docs/records")
 @click.option("--records/--no-records", default=True, help="Index structured records")
 @click.option("--documents/--no-documents", default=True, help="Index academic papers")
-def index_cmd(commit_every: int | None, records: bool, documents: bool):
+@click.option(
+    "--hierarchical/--flat",
+    default=False,
+    help=(
+        "Build L1 parent windows (pv_chunk_parents) so the retriever can "
+        "auto-merge sibling hits. Requires alembic revision 0002."
+    ),
+)
+@click.option("--parent-size", default=2400, type=int, help="Parent window size (chars)")
+@click.option("--parent-overlap", default=400, type=int, help="Parent window overlap (chars)")
+def index_cmd(
+    commit_every: int | None,
+    records: bool,
+    documents: bool,
+    hierarchical: bool,
+    parent_size: int,
+    parent_overlap: int,
+):
     """Index pending records and documents into Qdrant."""
     import asyncio
 
@@ -398,6 +421,9 @@ def index_cmd(commit_every: int | None, records: bool, documents: bool):
                 session=session,
                 embedder=embedder,
                 qdrant=qdrant,
+                hierarchical=hierarchical,
+                parent_size=parent_size,
+                parent_overlap=parent_overlap,
             )
             n_records = 0
             n_docs = 0
@@ -409,6 +435,45 @@ def index_cmd(commit_every: int | None, records: bool, documents: bool):
 
     n_records, n_docs = asyncio.run(_run())
     click.echo(f"Indexed {n_records} records + {n_docs} documents")
+
+
+@cli.command("reset-status")
+@click.option("--records/--no-records", default=True, help="Reset structured records")
+@click.option("--documents/--no-documents", default=True, help="Reset academic papers")
+@click.option(
+    "--yes",
+    is_flag=True,
+    help="Required: marks every row metadata_only so `index` reprocesses it",
+)
+def reset_status_cmd(records: bool, documents: bool, yes: bool):
+    """Re-arm rows for re-indexing (e.g. after switching to --hierarchical).
+
+    ``index`` only processes METADATA_ONLY rows, so a re-index after a
+    migration or a chunking change needs this reset first.  Rows/chunks are not
+    deleted here; the indexer replaces them item by item.
+    """
+    if not yes:
+        raise click.UsageError(
+            "pass --yes to confirm: this makes the next `index` run reprocess every row"
+        )
+    with get_session() as session:
+        n_records = 0
+        n_docs = 0
+        if records:
+            n_records = (
+                session.query(PvRecord)
+                .update({PvRecord.status: PvIndexStatus.METADATA_ONLY})
+            )
+        if documents:
+            n_docs = (
+                session.query(PvDocument)
+                .update({PvDocument.status: PvIndexStatus.METADATA_ONLY})
+            )
+        session.commit()
+    click.echo(
+        f"Reset {n_records} records + {n_docs} documents to metadata_only. "
+        "Next: pv-ingest index [--hierarchical] && pv-ingest bm25-rebuild"
+    )
 
 
 @cli.command("bm25-rebuild")
@@ -439,8 +504,9 @@ def bm25_rebuild_cmd():
 @cli.command("stats")
 def stats_cmd():
     """Show database statistics: paper year distribution, OA ratio, source counts."""
-    from plant_virus_rag.db.models import PvDocument, PvRecord, PvIndexStatus
     from sqlalchemy import func as sa_func
+
+    from plant_virus_rag.db.models import PvDocument, PvRecord
 
     with get_session() as session:
         # ── pv_documents (academic papers) ──

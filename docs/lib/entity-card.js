@@ -536,6 +536,22 @@
 
   document.addEventListener('DOMContentLoaded', prefetch);
 
+  // Language-switch re-render hook (chain-style PVDB_onLangChange)
+  (function () {
+    var prev = window.PVDB_onLangChange;
+    window.PVDB_onLangChange = function (L) {
+      if (typeof prev === 'function') { try { prev(L); } catch (e) {} }
+      try {
+        if (current && drawer) {
+          ensureIndex().then(function () {
+            if (!current) return;
+            render(resolve(current), current);
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    };
+  })();
+
   window.PVDBEntityCard = {
     open: open,
     close: close,

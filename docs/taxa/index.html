@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>植物病毒科属知识库 · Plant Virus Family & Genus Knowledge Base</title>
+<title data-i18n="Plant Virus Family &amp; Genus Knowledge Base|植物病毒科属知识库">Plant Virus Family &amp; Genus Knowledge Base</title>
 <style>
   :root {
     --ink: #1f2d3a;
@@ -31,11 +31,6 @@
   }
   h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: .2px; }
   .note { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; max-width: 1100px; }
-  .stats { margin-top: 8px; color: var(--faint); font-size: 12px; }
-  .counts-help { margin-top: 6px; color: var(--muted); font-size: 12px; }
-  .counts-help summary { cursor: pointer; color: var(--accent); }
-  .counts-help ul { margin: 6px 0 0 18px; padding: 0; }
-  .counts-help li { margin: 2px 0; }
   .layout {
     display: grid; grid-template-columns: 330px minmax(0, 1fr) 210px;
     gap: 18px; padding: 18px 24px 48px; max-width: 1760px;
@@ -76,7 +71,6 @@
   }
   .result .cnt { float: right; color: var(--faint); font-size: 11px; }
   .result .pm { color: var(--warn); font-size: 10px; margin-left: 4px; }
-  .result .msl { color: var(--accent2); font-size: 9.5px; margin-left: 4px; }
   .result .ext { color: var(--faint); font-size: 9.5px; margin-left: 4px; }
   .result.fam-row { font-weight: 600; }
   .result .chev {
@@ -86,6 +80,57 @@
   .result .chev.open { transform: rotate(90deg); }
   .result.genus-row { padding-left: 24px; font-size: 12.2px; }
   .result.genus-row .rank { min-width: 42px; }
+  .result.species-row { padding-left: 34px; font-size: 12.2px; }
+  .result.species-row .rank { min-width: 52px; }
+  .result.tree-species { padding-left: 48px; font-size: 11.9px; }
+  .result .dpvdot { color: var(--accent2); font-size: 10px; margin-left: 5px; }
+  .alt-name {
+    display: block; color: var(--faint); font-size: 10.6px;
+    font-weight: 400; line-height: 1.35; margin-top: 1px;
+  }
+  .result .alt-name { margin-left: 52px; }
+  .name-alt-block {
+    display: flex; flex-wrap: wrap; gap: 6px 18px;
+    margin: -2px 0 12px; color: var(--muted); font-size: 12.5px;
+  }
+  .name-alt-block b { color: var(--ink); }
+  .detail-tabs {
+    display: flex; gap: 4px; margin: 12px 0 14px;
+    border-bottom: 1px solid var(--line); flex-wrap: wrap;
+  }
+  .detail-head {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 2px;
+  }
+  .detail-head h2 { margin: 0; }
+  .detail-head .detail-tabs { margin: 0; border-bottom: 0; }
+  .detail-head .detail-tabs button { padding: 4px 10px; }
+  .detail-tabs button {
+    background: none; border: 0; border-bottom: 2px solid transparent;
+    padding: 7px 12px; cursor: pointer; font: inherit; font-size: 13px;
+    color: var(--muted);
+  }
+  .detail-tabs button.active {
+    color: var(--accent); border-bottom-color: var(--accent); font-weight: 600;
+  }
+  .eppo-md { font-size: 13px; }
+  .eppo-md p { margin: 0 0 8px; }
+  .eppo-md ul, .eppo-md ol { margin: 4px 0 8px 20px; }
+  .eppo-md table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 12.3px; }
+  .eppo-md th, .eppo-md td { border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+  .eppo-md em, .eppo-md i { color: var(--ink); }
+  .eppo-ident { margin: 0 0 10px; font-size: 12.2px; color: var(--muted); }
+  .eppo-ident b { color: var(--ink); }
+  .eppo-photos {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px; margin: 6px 0;
+  }
+  .eppo-photos a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .eppo-photos img { display: block; width: 100%; height: 130px; object-fit: cover; }
+  .eppo-photos .dpv-fig-cap { font-size: 10.5px; padding: 3px 4px; }
+  .eppo-links { margin: 4px 0 8px 20px; font-size: 12.5px; }
+  .eppo-links li { margin: 3px 0; }
+  a.ext-mini { color: var(--faint); font-size: 10.5px; margin-left: 2px; }
   nav.toc {
     position: sticky; top: 12px; background: #fff;
     border: 1px solid var(--line); border-radius: 10px;
@@ -103,8 +148,8 @@
     border-radius: 6px; border-left: 2px solid transparent;
   }
   nav.toc a:hover { background: #f2f7fa; text-decoration: none; }
-  #sec-ictv, #sec-ictv-figs, #sec-vz, #sec-local, #sec-knowledge, #sec-sources,
-  details.ictv-sec, .ictv-fig, #vz-virion, #vz-genome, #vz-gene-expression,
+  #sec-ictv, #sec-ictv-figs, #sec-vz, #sec-dpv, #sec-local, #sec-knowledge, #sec-sources,
+  details.ictv-sec, details.vz-sec, .ictv-fig, #vz-virion, #vz-genome, #vz-gene-expression,
   #vz-enzymes, #vz-replication, #vz-host, #vz-ecology, #vz-host-interaction,
   #vz-uniprot, #vz-species, dt[id^="vz-host-"], dt[id^="vz-ecology-"] {
     scroll-margin-top: 68px;
@@ -134,6 +179,7 @@
     vertical-align: 2px; text-transform: uppercase; letter-spacing: .04em;
   }
   .badge.genus { border-color: var(--accent2); color: var(--accent2); }
+  .badge.species { border-color: var(--accent2); color: var(--accent2); }
   .badge.prov { border-color: var(--warn); color: var(--warn); }
   .taxid { color: var(--faint); font-size: 12px; margin-left: 8px; }
   .crumb { color: var(--muted); font-size: 12.5px; margin: 2px 0 10px; }
@@ -173,28 +219,38 @@
     vertical-align: top;
   }
   .ictv-summary th { width: 150px; color: var(--muted); background: #f8fbfd; font-weight: 600; }
-  details.ictv-sec {
+  details.ictv-sec, details.vz-sec {
     border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
     margin: 8px 0; background: var(--panel);
   }
-  details.ictv-sec > summary {
+  details.ictv-sec > summary, details.vz-sec > summary {
     cursor: pointer; font-weight: 600; color: var(--ink); font-size: 13.5px;
     list-style: none;
   }
-  details.ictv-sec > summary::-webkit-details-marker { display: none; }
-  details.ictv-sec > summary:before { content: "▸ "; color: var(--accent); }
-  details.ictv-sec[open] > summary:before { content: "▾ "; }
-  .ictv-md { font-size: 13px; margin-top: 6px; }
+  details.ictv-sec > summary::-webkit-details-marker,
+  details.vz-sec > summary::-webkit-details-marker { display: none; }
+  details.ictv-sec > summary:before, details.vz-sec > summary:before {
+    content: "▸ "; color: var(--accent);
+  }
+  details.ictv-sec[open] > summary:before,
+  details.vz-sec[open] > summary:before { content: "▾ "; }
+  .ictv-md, .vz-sec-body { font-size: 13px; margin-top: 6px; }
   .ictv-md h3, .ictv-md h4, .ictv-md h5 { font-size: 13px; margin: 10px 0 4px; color: var(--accent); }
   .ictv-md p { margin: 0 0 8px; }
   .ictv-md ul, .ictv-md ol { margin: 4px 0 8px 20px; padding: 0; }
   .ictv-md table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 12.3px; }
   .ictv-md th, .ictv-md td { border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
   .ictv-md a { color: var(--accent); }
-  .vz-text p { margin: 0 0 8px; white-space: pre-line; }
-  .vz-text ol, .vz-text ul { margin: 4px 0 8px 20px; }
-  .vz-species { margin: 10px 0 6px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel); }
-  .vz-species summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+  .vz-sec-body p { margin: 0 0 8px; white-space: pre-line; }
+  .vz-sec-body ol, .vz-sec-body ul { margin: 4px 0 8px 20px; }
+  .vz-sec-body .figs { margin: 2px 0 10px; }
+  .vz-sec-body .figs.single { grid-template-columns: minmax(0, 1fr); }
+  .dpv-text p { margin: 0 0 9px; }
+  .dpv-text em { color: var(--ink); }
+  .dpv-refs { max-height: 320px; overflow: auto; margin: 6px 0 0; padding-left: 22px; font-size: 12.3px; }
+  .dpv-refs li { margin: 3px 0; }
+  .syn-list { margin: 4px 0 10px; }
+  .dpv-fig-cap { font-size: 11px; color: var(--muted); margin-top: 4px; }
   .vz-species-box { max-height: 260px; overflow: auto; columns: 2; column-gap: 20px; font-size: 12.2px; margin-top: 6px; }
   .vz-species-box div { break-inside: avoid; padding: 1px 0; }
   @media (max-width: 900px) { .vz-species-box { columns: 1; } }
@@ -267,71 +323,63 @@
 </head>
 <body>
 <script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
 <header>
-  <h1>植物病毒科属知识库 · Family &amp; Genus Knowledge Base</h1>
-  <p class="note">
-    把 <b>ICTV Report</b>（CC BY 4.0）的科/属描述、<b>ViralZone</b>（CC BY 4.0）的形态与基因组图、
-    本地快照的物种/序列/寄主/国家统计，以及 <b>RAG 知识库</b>（ICTV + DPV + ViroidDB）的检索入口
-    汇到同一页。种级数据仍由物种页与 <a href="/virus360/">Virus 360</a> 提供。
-  </p>
-  <div class="stats" id="stats">正在载入…</div>
-  <details class="counts-help">
-    <summary>数字口径：42 / 81 / 6,000+ / 58 分别是什么</summary>
-    <ul>
-      <li><b>42 科 / 200 属 / 2,637 种</b>：ICTV MSL41 植物病毒分类，<b>本页默认视图</b>，也是 `/reference/` 和 `/phylo/` 的基线。</li>
-      <li><b>81 个科条目 / 215 属 / 5,098 种</b>：本地 plant virus info 记录层，可在“全部/仅本地扩展”筛选查看；81 = 61 个正式科 + 19 个 `unclassified` 标签 + Unassigned；215 属 = 214 个本地有记录属 + Betagymnorhavirus（仅 MSL41，0 条本地记录）。</li>
-      <li><b>61 个正式科 ≠ 61 个植物病毒科</b>：其中 42 个是 MSL41 植物病毒科，13 个是非植物科（噬菌体/动物/真菌/藻类），1 个 Chrysoviridae 含植物，5 个宿主未定（Ambiguiviridae / Atkinsviridae / Duinviridae / Kanorauviridae / Solspiviridae）。19 个额外科共 55 种，其中 36 种按宿主或科的 ICTV 宿主范围可判为非植物。<a href="../data/taxa/extra_family_host_audit.tsv" download>逐种审计 TSV</a></li>
-      <li><b>6,000+</b>：原始 NCBI 物种名称字符串数（Full.Info 6,783；Ref.Info 6,698），含工作名/变体/未去重，<b>不是</b>策展种数。</li>
-      <li><b>58 / 81</b>：有可解析 ICTV Report 章节的科条目数，是覆盖指标，<b>不是科总数</b>。</li>
-    <li><a href="../data/taxa/source_crosswalk.tsv" download>ICTV / ViralZone 来源对照表</a>（每个科属实际使用的页面、ID、own/fallback）</li>
-    </ul>
-  </details>
+  <h1 data-i18n="Family, Genus &amp; Species Knowledge Base|植物病毒科属种知识库">Family, Genus &amp; Species Knowledge Base</h1>
 </header>
 <div class="layout">
   <aside>
-    <input id="q" type="search" placeholder="搜索科 / 属（拉丁名）" autocomplete="off">
+    <input id="q" type="search" placeholder="搜索科 / 属 / 种（ICTV 名、NCBI 名、俗名或缩写）" data-i18n-ph="Search family / genus / species (ICTV name, NCBI name, common name or abbreviation)|搜索科 / 属 / 种（ICTV 名、NCBI 名、俗名或缩写）" autocomplete="off">
     <div class="row">
       <select id="rank">
-        <option value="">全部层级</option>
-        <option value="family">科 family</option>
-        <option value="genus">属 genus</option>
+        <option value="" data-i18n="All tiers|全部层级">All tiers</option>
+        <option value="family" data-i18n="family|科">family</option>
+        <option value="genus" data-i18n="genus|属">genus</option>
+        <option value="species" data-i18n="species|种">species</option>
       </select>
     </div>
-    <select id="scope">
-      <option value="msl41">ICTV MSL41（42 科 / 200 属）</option>
-      <option value="all">全部（含本地扩展）</option>
-      <option value="local">仅本地扩展</option>
+    <select id="namemode" title="物种名称显示方式" data-i18n-title="Species name display mode|物种名称显示方式">
+      <option value="both" data-i18n="Name: ICTV + NCBI|名称：ICTV + NCBI">Name: ICTV + NCBI</option>
+      <option value="ictv" data-i18n="Name: ICTV preferred|名称：ICTV 优先">Name: ICTV preferred</option>
+      <option value="ncbi" data-i18n="Name: NCBI preferred|名称：NCBI 优先">Name: NCBI preferred</option>
     </select>
-    <select id="group"><option value="">全部基因组类型</option></select>
+    <select id="scope">
+      <option value="msl41" data-i18n="ICTV MSL41 (42 families / 200 genera / 2,637 species)|ICTV MSL41（42 科 / 200 属 / 2,637 种）">ICTV MSL41 (42 families / 200 genera / 2,637 species)</option>
+      <option value="all" data-i18n="All (including local extensions)|全部（含本地扩展）">All (including local extensions)</option>
+      <option value="local" data-i18n="Local extensions only|仅本地扩展">Local extensions only</option>
+    </select>
+    <select id="group"><option value="" data-i18n="All genome types|全部基因组类型">All genome types</option></select>
     <div class="results" id="list"></div>
   </aside>
   <main>
     <section class="panel" id="detail">
-      <h2>选择一个科或属查看知识页</h2>
-      <p class="muted">左侧可搜索全部科属；也支持 <code>#family/Geminiviridae</code>、<code>#genus/Begomovirus</code> 深链。</p>
-      <div class="notice">
-        ICTV Report 与 ViralZone 内容按 CC BY 4.0 使用并署名；DPV 仅统计条数并提供检索链接，不转载正文。
-        本地统计是“本地记录数”，缺失表示未策展，不代表自然界不存在。
-      </div>
+      <h2 data-i18n="Select a family, genus, or species to view its knowledge page|选择一个科、属或种查看知识页">Select a family, genus, or species to view its knowledge page</h2>
+      <p class="muted" data-i18n-html="Search all families, genera, and species in the left panel (common names and abbreviations such as “PepMV” and “TYLCV” are supported); deep links such as <code>#family/Geminiviridae</code>, <code>#genus/Begomovirus</code>, and <code>#species/potexvirus-pepini</code> are also supported.|左侧可搜索全部科属种（支持俗名与缩写，如 “PepMV”“TYLCV”）；也支持 <code>#family/Geminiviridae</code>、<code>#genus/Begomovirus</code>、<code>#species/potexvirus-pepini</code> 深链。">Search all families, genera, and species in the left panel (common names and abbreviations such as “PepMV” and “TYLCV” are supported); deep links such as <code>#family/Geminiviridae</code>, <code>#genus/Begomovirus</code>, and <code>#species/potexvirus-pepini</code> are also supported.</p>
+      <div class="notice" data-i18n-html="ICTV Report and ViralZone content is used under CC BY 4.0 with attribution; DPV full texts come from a local mirror (original authors and DPV numbers cited). Local statistics are “local record counts”; missing means not curated, not that the virus is absent in nature.|ICTV Report 与 ViralZone 内容按 CC BY 4.0 使用并署名；DPV 全文来自本地镜像（引用原作者与 DPV 编号）。 本地统计是“本地记录数”，缺失表示未策展，不代表自然界不存在。">ICTV Report and ViralZone content is used under CC BY 4.0 with attribution; DPV full texts come from a local mirror (original authors and DPV numbers cited). Local statistics are “local record counts”; missing means not curated, not that the virus is absent in nature.</div>
     </section>
   </main>
   <nav class="toc" id="toc" aria-label="本页导航"></nav>
 </div>
 <footer>
-  <p>
-    来源：<a href="https://ictv.global/report" target="_blank" rel="noopener">ICTV Report</a>
-    （CC BY 4.0）、<a href="https://viralzone.expasy.org/231" target="_blank" rel="noopener">ViralZone</a>
-    （CC BY 4.0）、本地 Plant Virus DB 快照；DPV 仅计数与检索链接。
-    ICTV 文本为结构化摘录，完整章节请点各节 “ICTV 原文”。
-  </p>
+  <p data-i18n-html="Sources: <a href=&quot;https://ictv.global/report&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ICTV Report</a> (CC BY 4.0), <a href=&quot;https://viralzone.expasy.org/231&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ViralZone</a> (CC BY 4.0), DPVweb local mirror (original authors / DPV numbers cited), and the local Plant Virus DB snapshot. ICTV text is a structured excerpt; for full sections click “ICTV original” in each section.|来源：<a href=&quot;https://ictv.global/report&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ICTV Report</a> （CC BY 4.0）、<a href=&quot;https://viralzone.expasy.org/231&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>ViralZone</a> （CC BY 4.0）、DPVweb 本地镜像（引用原作者/DPV 编号）、本地 Plant Virus DB 快照。 ICTV 文本为结构化摘录，完整章节请点各节 “ICTV 原文”。">Sources: <a href="https://ictv.global/report" target="_blank" rel="noopener">ICTV Report</a> (CC BY 4.0), <a href="https://viralzone.expasy.org/231" target="_blank" rel="noopener">ViralZone</a> (CC BY 4.0), DPVweb local mirror (original authors / DPV numbers cited), and the local Plant Virus DB snapshot. ICTV text is a structured excerpt; for full sections click “ICTV original” in each section.</p>
 </footer>
 <script>
 (function () {
   "use strict";
   var INDEX_URL = "../data/taxa/index.json";
+  var SPECIES_INDEX_URL = "../data/taxa/species_index.json";
   var TAXON_BASE = "../data/taxa/";
   var IMG_BASE = "../data/viralzone/";
-  var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "", scope: "msl41", open: {}, tocObserver: null };
+  var DPV_IMG_BASE = "../data/dpv_images/";
+  var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "",
+    scope: "msl41", open: {}, tocObserver: null, nameMode: "both", lastRecord: null,
+    activeDb: "ictv",
+    speciesIndex: null, speciesMeta: null, speciesLoading: null,
+    speciesByNorm: {}, speciesAlias: {} };
+  // 现行 ICTV Report 没有发布这些科的独立章节；仅 9th Report（2011）留有旧页面。
+  var ICTV_LEGACY = {
+    "tombusviridae": "https://ictv.global/report_9th/RNApos/Tombusviridae"
+  };
   var cache = {};
 
   function el(tag, cls, text) {
@@ -348,8 +396,67 @@
   function num(n) { return (n == null ? 0 : Number(n)).toLocaleString(); }
   function norm(s) {
     return String(s == null ? "" : s).toLowerCase()
+      .replace(/\([^)]*\)/g, " ")
       .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function slugify(s) {
+    return String(s == null ? "" : s).normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "").toLowerCase() || "species";
+  }
+  function mdLite(text) {
+    return String(text == null ? "" : text).split(/\n{2,}/).map(function (para) {
+      return "<p>" + mdInline(para).replace(/\n/g, "<br>") + "</p>";
+    }).join("");
+  }
+  function mdInline(text) {
+    var safe = esc(text);
+    return safe.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+  }
+  function speciesNames(item) {
+    var names = item && item.names;
+    if (names) return names;
+    return {
+      ictv: (item && item.ictv) || "",
+      ncbi: (item && item.ncbi) || "",
+      abbr: (item && item.abbr) || "",
+    };
+  }
+  function primarySpeciesName(item) {
+    var names = speciesNames(item);
+    var current = (item && item.name) || "";
+    if (state.nameMode === "ictv") return names.ictv || current;
+    if (state.nameMode === "ncbi") return names.ncbi || current;
+    return current;
+  }
+  function secondarySpeciesName(item) {
+    var names = speciesNames(item);
+    var primary = primarySpeciesName(item);
+    var other = "";
+    if (norm(primary) === norm(names.ictv)) other = names.ncbi;
+    else if (norm(primary) === norm(names.ncbi)) other = names.ictv;
+    else other = names.ncbi || names.ictv;
+    return other && norm(other) !== norm(primary) ? other : "";
+  }
+  function secondaryNameHtml(item) {
+    var other = secondarySpeciesName(item);
+    return other ? '<span class="alt-name">' + esc(other) + "</span>" : "";
+  }
+  function speciesMetaFor(name) {
+    var key = norm(name);
+    return state.speciesByNorm[key] || state.speciesAlias[key] || null;
+  }
+  function speciesNameLink(name, primary) {
+    if (!name) return "";
+    var meta = speciesMetaFor(name);
+    var inner = esc(name);
+    if (meta) {
+      inner = '<a href="#species/' + meta.slug + '" data-link="species/' +
+        meta.slug + '">' + esc(name) + "</a>";
+    }
+    return norm(name) === norm(primary) ? "<b>" + inner + "</b>" : inner;
   }
   function labelKey(key) {
     return String(key || "").replace(/_/g, " ").replace(/\b\w/g, function (c) {
@@ -510,10 +617,15 @@
       btn("⟲", "复位", center);
       box.appendChild(stage);
       box.appendChild(ctrl);
+      box._recenter = center;
       var hint = document.createElement("div");
       hint.className = "zhint";
       hint.textContent = "滚轮缩放 · 拖动平移";
       box.appendChild(hint);
+      var det = box.closest ? box.closest("details") : null;
+      if (det) det.addEventListener("toggle", function () {
+        if (det.open) requestAnimationFrame(center);
+      });
       stage.addEventListener("wheel", function (ev) {
         ev.preventDefault();
         var rect = stage.getBoundingClientRect();
@@ -579,66 +691,85 @@
       zoomable(IMG_BASE + src, title) +
       '<div class="src">' + esc(caption || "") + "</div></div>";
   }
+  function vzSec(id, title, body, open) {
+    if (!body) return "";
+    return '<details class="vz-sec" id="' + id + '"' + (open ? " open" : "") +
+      "><summary>" + esc(title) + '</summary><div class="vz-sec-body">' + body + "</div></details>";
+  }
   function vzPanel(vz) {
     if (!vz) return '<p class="muted">ViralZone 没有这个分类单元的 factsheet（ViralZone 自 2020 年起基本停更）。</p>';
     var html = '<p class="muted">ViralZone 条目：<a href="' + esc(vz.url) + '" target="_blank" rel="noopener">' +
       esc(vz.name) + " ↗</a> · " + esc(vz.rank) +
       (vz.type_species ? " · 模式种 " + esc(vz.type_species) : "") + "</p>";
-    var figs = figBlock("Virion", vz.virion && vz.virion.images, "ViralZone — CC BY 4.0") +
-      figBlock("Genome", vz.genome && vz.genome.images, "ViralZone — CC BY 4.0");
-    if (figs) html += '<div class="figs">' + figs + "</div>";
-    var text = "";
-    if (vz.virion && vz.virion.text) text += '<h4 id="vz-virion">Virion</h4><p>' + esc(vz.virion.text) + "</p>";
-    if (vz.genome && vz.genome.text) text += '<h4 id="vz-genome">Genome</h4><p>' + esc(vz.genome.text) + "</p>";
-    if (vz.gene_expression) text += '<h4 id="vz-gene-expression">Gene expression</h4><p>' + esc(vz.gene_expression) + "</p>";
+    var virionBody = "";
+    var virionFig = figBlock("Virion", vz.virion && vz.virion.images, "ViralZone — CC BY 4.0");
+    if (virionFig) virionBody += '<div class="figs single">' + virionFig + "</div>";
+    if (vz.virion && vz.virion.text) virionBody += "<p>" + esc(vz.virion.text) + "</p>";
+    html += vzSec("vz-virion", "Virion", virionBody, true);
+
+    var genomeBody = "";
+    var genomeFig = figBlock("Genome", vz.genome && vz.genome.images, "ViralZone — CC BY 4.0");
+    if (genomeFig) genomeBody += '<div class="figs single">' + genomeFig + "</div>";
+    if (vz.genome && vz.genome.text) genomeBody += "<p>" + esc(vz.genome.text) + "</p>";
+    html += vzSec("vz-genome", "Genome", genomeBody);
+
+    if (vz.gene_expression) {
+      html += vzSec("vz-gene-expression", "Gene expression",
+        "<p>" + esc(vz.gene_expression) + "</p>");
+    }
     if (vz.enzymes && vz.enzymes.length) {
-      text += '<h4 id="vz-enzymes">Enzymes</h4><ul>' + vz.enzymes.map(function (enz) {
+      html += vzSec("vz-enzymes", "Enzymes", "<ul>" + vz.enzymes.map(function (enz) {
         return "<li>" + esc(enz) + "</li>";
-      }).join("") + "</ul>";
+      }).join("") + "</ul>");
     }
     if (vz.replication && (vz.replication.compartment || (vz.replication.steps || []).length)) {
-      text += '<h4 id="vz-replication">Replication · ' + esc(vz.replication.compartment || "") + "</h4>";
+      var repBody = "";
       if ((vz.replication.steps || []).length) {
-        text += '<ol class="steps">' + vz.replication.steps.map(function (step) {
+        repBody = '<ol class="steps">' + vz.replication.steps.map(function (step) {
           return "<li>" + esc(step) + "</li>";
         }).join("") + "</ol>";
       }
+      html += vzSec("vz-replication",
+        "Replication" + (vz.replication.compartment ? " · " + vz.replication.compartment : ""),
+        repBody);
     }
-    if (text) html += '<div class="vz-text">' + text + "</div>";
     var hostKeys = Object.keys(vz.host || {});
     if (hostKeys.length) {
-      html += '<h4 id="vz-host">Host</h4><dl class="kv">' + hostKeys.map(function (key) {
+      html += vzSec("vz-host", "Host", '<dl class="kv">' + hostKeys.map(function (key) {
         return '<dt id="vz-host-' + esc(String(key).replace(/_/g, "-")) + '">' + esc(labelKey(key)) + "</dt><dd>" + esc(vz.host[key] || "—") + "</dd>";
-      }).join("") + "</dl>";
+      }).join("") + "</dl>");
     }
     var ecoKeys = Object.keys(vz.ecology || {});
     if (ecoKeys.length) {
-      html += '<h4 id="vz-ecology">Ecology and disease</h4><dl class="kv">' + ecoKeys.map(function (key) {
+      html += vzSec("vz-ecology", "Ecology and disease", '<dl class="kv">' + ecoKeys.map(function (key) {
         return '<dt id="vz-ecology-' + esc(String(key).replace(/_/g, "-")) + '">' + esc(labelKey(key)) + "</dt><dd>" + esc(vz.ecology[key] || "—") + "</dd>";
-      }).join("") + "</dl>";
+      }).join("") + "</dl>");
     }
     if (vz.host_interaction && vz.host_interaction.length) {
-      html += '<h4 id="vz-host-interaction">Host-virus interaction</h4>' + vz.host_interaction.map(function (item) {
-        return '<div class="hvi-item"><h4>' + esc(item.title || "Overview") + "</h4><p>" +
-          esc(item.text) + "</p></div>";
-      }).join("");
+      html += vzSec("vz-host-interaction", "Host-virus interaction",
+        vz.host_interaction.map(function (item) {
+          return '<div class="hvi-item"><h4>' + esc(item.title || "Overview") + "</h4><p>" +
+            esc(item.text) + "</p></div>";
+        }).join(""));
     }
     if (vz.uniprot && vz.uniprot.entries) {
-      html += '<h4 id="vz-uniprot">UniProtKB/Swiss-Prot 匹配（' + num(vz.uniprot.entries) + " 条）</h4>";
       var groups = vz.uniprot.groups || [];
+      var uniBody = '<p class="muted">共 ' + num(vz.uniprot.entries) + " 条匹配，暂无蛋白分组。</p>";
       if (groups.length) {
-        html += '<div class="tbl-wrap"><table class="sp"><thead><tr><th>Protein</th><th>Entries</th></tr></thead><tbody>' +
+        uniBody = '<div class="tbl-wrap"><table class="sp"><thead><tr><th>Protein</th><th>Entries</th></tr></thead><tbody>' +
           groups.map(function (group) {
             return "<tr><td>" + esc(group.protein) + "</td><td class=\"num\">" +
               num(group.entries) + "</td></tr>";
           }).join("") + "</tbody></table></div>";
       }
+      html += vzSec("vz-uniprot",
+        "UniProtKB/Swiss-Prot 匹配（" + num(vz.uniprot.entries) + " 条）", uniBody);
     }
     if (vz.species && vz.species.length) {
-      html += '<details class="vz-species" id="vz-species"><summary>ViralZone 物种清单（' + num(vz.species.length) +
-        "）</summary><div class=\"vz-species-box\">" + vz.species.map(function (name) {
+      html += vzSec("vz-species", "ViralZone 物种清单（" + num(vz.species.length) + "）",
+        '<div class="vz-species-box">' + vz.species.map(function (name) {
           return "<div>" + esc(name) + "</div>";
-        }).join("") + "</div></details>";
+        }).join("") + "</div>");
     }
     var vzLinks = vz.links || {};
     var linkLabels = {ictv_taxon: "ICTV taxon", ictv_report: "ICTV report",
@@ -656,22 +787,36 @@
   function speciesTable(rows, filter) {
     var q = norm(filter || "");
     var out = rows.filter(function (row) {
-      return !q || norm(row.name).indexOf(q) !== -1;
+      if (!q) return true;
+      var meta = speciesMetaFor(row.name);
+      var names = [row.name, meta && meta.ictv, meta && meta.ncbi]
+        .concat((meta && meta.aliases) || []);
+      return names.some(function (name) {
+        return name && norm(name).indexOf(q) !== -1;
+      });
     });
-    if (!out.length) return '<p class="muted">没有匹配的物种。</p>';
+    if (!out.length) return '<p class="muted">没有匹配的物种（ICTV / NCBI 名均可）。</p>';
     var html = '<div class="tbl-wrap"><table class="sp"><thead><tr>' +
-      "<th>物种</th><th>记录</th><th>完整</th><th>寄主</th><th>国家</th>" +
+      "<th>物种（ICTV / NCBI）</th><th>记录</th><th>完整</th><th>寄主</th><th>国家</th>" +
       "<th>引物</th><th>结构</th><th>DPV</th><th>症状</th></tr></thead><tbody>";
     out.forEach(function (row) {
-      html += "<tr><td><a href=\"/virus360/?q=" + encodeURIComponent(row.name) +
-        '" target="_blank" rel="noopener">' + esc(row.name) + "</a></td>" +
+      var slug = slugify(row.name);
+      var meta = speciesMetaFor(row.name);
+      var display = meta ? primarySpeciesName(meta) : row.name;
+      var alt = meta ? secondarySpeciesName(meta) : "";
+      html += '<tr><td><a href="#species/' + slug + '" data-link="species/' + slug + '">' +
+        esc(display) + "</a> " +
+        '<a class="ext-mini" href="/virus360/?q=' + encodeURIComponent(row.name) +
+        '" target="_blank" rel="noopener" title="Virus 360 全景">↗</a>' +
+        (alt ? '<span class="alt-name">' + esc(alt) + "</span>" : "") + "</td>" +
         '<td class="num">' + num(row.records) + "</td>" +
         '<td class="num">' + num(row.complete) + "</td>" +
         '<td class="num">' + num(row.hosts) + "</td>" +
         '<td class="num">' + num(row.countries) + "</td>" +
         '<td class="num">' + num(row.primers) + "</td>" +
         '<td class="num">' + num(row.structures) + "</td>" +
-        "<td>" + (row.dpv ? "✓" : "") + "</td>" +
+        "<td>" + (row.dpv ? '<a href="#species/' + slug + '" data-link="species/' +
+          slug + '" title="本地 DPV 全文">✓</a>' : "") + "</td>" +
         "<td>" + (row.symptom ? "✓" : "") + "</td></tr>";
     });
     html += "</tbody></table></div>";
@@ -707,14 +852,411 @@
     }
     html += '<div class="tools"><input id="spq" type="search" placeholder="筛选物种名…" autocomplete="off"></div>' +
       '<div id="spbox">' + speciesTable(record.species || [], "") + "</div>" +
-      '<p class="muted">共 ' + num((record.species || []).length) + " 个物种。记录数/寄主数等均为本地快照统计。</p>";
+      '<p class="muted">共 ' + num((record.species || []).length) + " 个物种。点击物种名进入种级页（DPV 全文、寄主/国家与站内入口）；↗ 打开 Virus 360。记录数/寄主数等均为本地快照统计。</p>";
     return html;
   }
+  function dpvPanel(dpv) {
+    var covered = (state.speciesMeta && state.speciesMeta.with_dpv) ||
+      ((state.index && (state.index.meta || {}).species_pages_with_dpv) || 0);
+    if (!dpv) {
+      return '<p class="muted">本地 DPV 镜像没有收录该物种的全文（镜像 363 篇，覆盖 ' +
+        num(covered) + " 个种级页面）。" +
+        '可以使用下方本地统计与站内入口，或访问 <a href="https://www.dpvweb.net/" target="_blank" rel="noopener">DPVweb 原站</a>' +
+        "（外部站点可能不可达）。</p>";
+    }
+    var meta = [];
+    if (dpv.dpv_no) meta.push("DPV No. " + esc(dpv.dpv_no));
+    if (dpv.date) meta.push(esc(dpv.date));
+    if (dpv.authors) meta.push("作者 " + esc(dpv.authors));
+    if (dpv.acronym) meta.push("缩写 <b>" + esc(dpv.acronym) + "</b>");
+    if (dpv.url) {
+      meta.push('<a href="' + esc(dpv.url) + '" target="_blank" rel="noopener">' +
+        "DPV 原文 ↗</a>");
+    }
+    meta.push("本地镜像");
+    var html = '<p class="ictv-meta">' + meta.join(" · ") + "</p>";
+    if ((dpv.alternates || []).length) {
+      html += '<p class="muted">同物种另有 DPV 版本：' +
+        dpv.alternates.map(function (alt) {
+          var label = "DPV " + (alt.dpv_no ? "#" + esc(alt.dpv_no) : alt.slug) +
+            (alt.date ? "（" + esc(alt.date) + "）" : "");
+          return alt.url ? '<a href="' + esc(alt.url) + '" target="_blank" rel="noopener">' +
+            label + " ↗</a>" : label;
+        }).join(" · ") + "</p>";
+    }
+
+    var sections = dpv.sections || [];
+    html += sections.map(function (section, i) {
+      return vzSec("dpv-sec-" + i, section.title || ("Section " + (i + 1)),
+        '<div class="dpv-text">' + mdLite(section.text) + "</div>", i === 0);
+    }).join("");
+    if (!sections.length) html += '<p class="muted">该 DPV 条目没有可展示的章节文本。</p>';
+
+    var figures = dpv.figures || [];
+    if (figures.length) {
+      html += '<details class="vz-sec" id="dpv-figures"><summary>Figures（' +
+        num(figures.length) + '）</summary><div class="vz-sec-body"><div class="figs">' +
+        figures.map(function (fig, i) {
+          var caption = fig.caption || "";
+          return '<div class="fig"><h4>Fig. ' + (i + 1) + "</h4>" +
+            zoomable(DPV_IMG_BASE + fig.file, caption.slice(0, 100)) +
+            '<div class="dpv-fig-cap">' + mdInline(caption) + " · DPVweb</div></div>";
+        }).join("") + "</div></div></details>";
+    }
+
+    var refs = dpv.references || [];
+    if (refs.length) {
+      html += '<details class="vz-sec" id="dpv-refs"><summary>References（' +
+        num(refs.length) + '）</summary><div class="vz-sec-body"><ol class="dpv-refs">' +
+        refs.map(function (ref) {
+          return "<li>" + mdInline(ref.replace(/^\s*\d+\.\s*/, "")) + "</li>";
+        }).join("") + "</ol></div></details>";
+    }
+    return html;
+  }
+  function speciesLocalPanel(record) {
+    var c = record.counts || {};
+    var html = '<div class="grid4">' +
+      statBox(c.records, "序列记录") + statBox(c.complete, "完整基因组") +
+      statBox(c.hosts, "寄主（去重）") + statBox(c.countries, "国家/地区（去重）") +
+      statBox(c.primers, "引物") + statBox(c.structures, "结构蛋白") +
+      statBox(c.photos, "症状照片") + statBox(c.papers, "文献") +
+      statBox(c.vectors, "介体关系") + statBox(c.regulation, "法规条目") +
+      statBox(c.outbreaks, "疫情报告") + statBox(c.evidence, "证据条数") + "</div>";
+    if (!c.records) {
+      html += '<p class="muted">本地快照没有该物种的序列记录；分类信息来自 ICTV MSL41，其余字段为空不代表自然界不存在。</p>';
+    }
+    if ((record.top_hosts || []).length) {
+      html += "<h4>主要寄主</h4>" + record.top_hosts.map(function (host) {
+        return host.count ? chip(host.name, num(host.count))
+          : '<span class="chip">' + esc(host.name) + "</span>";
+      }).join("");
+    }
+    if ((record.top_countries || []).length) {
+      html += "<h4>主要国家/地区</h4>" + record.top_countries.map(function (country) {
+        var inner = esc(country.iso3) + (country.count ? " <b>" + num(country.count) + "</b>" : "");
+        return country.count
+          ? '<a class="chip" href="/country/?iso3=' + encodeURIComponent(country.iso3) + '">' + inner + "</a>"
+          : '<span class="chip">' + inner + "</span>";
+      }).join("");
+    }
+    if ((record.synonyms || []).length) {
+      html += '<h4>异名 / 缩写 / 俗名</h4><div class="syn-list">' +
+        record.synonyms.slice(0, 16).map(function (name) {
+          return '<span class="chip">' + esc(name) + "</span>";
+        }).join("") + "</div>";
+    }
+    return html;
+  }
+  function speciesLinksPanel(record) {
+    var links = record.links || {};
+    var labels = {
+      virus360: "Virus 360 全景", primers: "引物库 Primers", photos: "症状照片 Photos",
+      structures: "3D 结构 Structures", knowledge: "RAG 知识库检索", dpv: "DPV 原文（外部站点）",
+    };
+    var html = '<div class="links">';
+    Object.keys(labels).forEach(function (key) {
+      if (!links[key]) return;
+      html += '<a href="' + esc(links[key]) + '" target="_blank" rel="noopener">' +
+        esc(labels[key]) + " ↗</a>";
+    });
+    if (record.family_slug) {
+      html += '<a href="#family/' + record.family_slug + '" data-link="family/' +
+        record.family_slug + '">科：' + esc(record.family) + " →</a>";
+    }
+    if (record.genus_slug) {
+      html += '<a href="#genus/' + record.genus_slug + '" data-link="genus/' +
+        record.genus_slug + '">属：' + esc(record.genus) + " →</a>";
+    }
+    html += "</div>" +
+      '<p class="muted">Virus 360 / 引物 / 照片 / 结构 / 知识库均为站内模块；DPV 原文链接指向 dpvweb.net，' +
+      "该站点不可达时请使用上方本地镜像全文。</p>";
+    return html;
+  }
+  function eppoPanel(eppo, speciesName) {
+    if (!eppo) {
+      var cached = (state.speciesMeta && state.speciesMeta.eppo_codes) || 0;
+      return '<p class="muted">本地 EPPO 镜像没有该物种的 datasheet（当前镜像 ' +
+        num(cached) + " 个 EPPO 病毒编码）。" +
+        '可在 <a href="' + esc("https://gd.eppo.int/search?k=" + encodeURIComponent(speciesName || "")) +
+        '" target="_blank" rel="noopener">EPPO Global Database 检索</a>。</p>';
+    }
+    var meta = ["EPPO Code <b>" + esc(eppo.code) + "</b>"];
+    if (eppo.name) meta.push("首选名 " + esc(eppo.name));
+    if (eppo.url) {
+      meta.push('<a href="' + esc(eppo.url) + '" target="_blank" rel="noopener">EPPO 原文 ↗</a>');
+    }
+    meta.push("本地镜像");
+    var html = '<p class="ictv-meta">' + meta.join(" · ") + "</p>";
+    if (eppo.taxonomic_position) {
+      html += '<p class="eppo-ident"><b>EPPO 分类位置：</b>' +
+        esc(eppo.taxonomic_position) + "</p>";
+    }
+    if ((eppo.other_names || []).length) {
+      html += '<h4>其他名称</h4><div class="syn-list">' +
+        eppo.other_names.slice(0, 16).map(function (name) {
+          return '<span class="chip">' + esc(name) + "</span>";
+        }).join("") + "</div>";
+    }
+    html += (eppo.sections || []).map(function (section, i) {
+      return vzSec("eppo-sec-" + i, labelKey(section.title),
+        '<div class="eppo-md">' + section.html + "</div>", i === 0);
+    }).join("");
+    if (!(eppo.sections || []).length) {
+      html += '<p class="muted">该 EPPO datasheet 只有身份/分布等少量字段，暂无正文小节。</p>';
+    }
+    if (eppo.references_count) {
+      html += '<p class="muted">EPPO 原文含 ' + num(eppo.references_count) +
+        " 条参考文献；完整列表请打开 EPPO 原文。</p>";
+    }
+    if ((eppo.alternates || []).length) {
+      html += '<p class="muted">同物种另有 EPPO 编码：' +
+        eppo.alternates.map(function (alt) {
+          return '<a href="' + esc(alt.url) + '" target="_blank" rel="noopener">' +
+            esc(alt.code) + "（" + esc(alt.name) + "）↗</a>";
+        }).join(" · ") + "</p>";
+    }
+    html += '<div id="eppo-extras-box" data-code="' + esc(eppo.code) +
+      '"><p class="muted">正在载入 EPPO 其他页签…</p></div>';
+    return html;
+  }
+  var eppoExtraCache = {};
+  var eppoExtraPending = {};
+  function eppoTableHtml(payload) {
+    if (!payload) return "";
+    var html = "";
+    (payload.text || []).forEach(function (text) {
+      html += '<p class="muted">' + esc(text) + "</p>";
+    });
+    (payload.tables || []).forEach(function (table) {
+      var headers = table.headers || [];
+      var rows = table.rows || [];
+      if (!headers.length || !rows.length) return;
+      html += '<div class="tbl-wrap"><table class="sp"><thead><tr>' +
+        headers.map(function (header) { return "<th>" + esc(header) + "</th>"; }).join("") +
+        "</tr></thead><tbody>";
+      rows.forEach(function (row) {
+        if (row.length === 1 && headers.length > 1) {
+          html += '<tr><td colspan="' + headers.length + '"><b>' + esc(row[0]) +
+            "</b></td></tr>";
+        } else {
+          html += "<tr>" + row.map(function (cell) {
+            return "<td>" + esc(cell) + "</td>";
+          }).join("") + "</tr>";
+        }
+      });
+      html += "</tbody></table></div>";
+    });
+    return html;
+  }
+  function eppoExtrasHtml(data) {
+    if (!data) return "";
+    var html = "";
+    if (data.overview_html) {
+      html += vzSec("eppo-overview", "Overview",
+        '<div class="eppo-md">' + data.overview_html + "</div>");
+    }
+    var tables = [
+      ["distribution", "Distribution"],
+      ["hosts", "Host plants"],
+      ["pathwayshosts", "Host commodities"],
+      ["vectors", "Vectors"],
+      ["categorization", "Categorization"],
+      ["reporting", "Reporting"],
+      ["documents", "Documents"],
+    ];
+    tables.forEach(function (item) {
+      var body = eppoTableHtml(data[item[0]]);
+      if (body) html += vzSec("eppo-" + item[0], item[1], body);
+    });
+    if ((data.photos || []).length) {
+      var photos = data.photos.map(function (photo) {
+        return '<a href="' + esc(photo.full) + '" target="_blank" rel="noopener">' +
+          '<img src="' + esc(photo.thumb) + '" alt="' + esc(photo.caption || "") +
+          '" loading="lazy"></a>' +
+          '<div class="dpv-fig-cap">' + esc(photo.caption || "") + "</div>";
+      }).join("");
+      html += vzSec("eppo-photos", "Photos（" + num(data.photos.length) + "）",
+        '<div class="eppo-photos">' + photos + "</div>");
+    }
+    if ((data.eppolinks || []).length) {
+      var links = data.eppolinks.map(function (link) {
+        return '<li><a href="' + esc(link.url) + '" target="_blank" rel="noopener">' +
+          esc(link.text) + " ↗</a></li>";
+      }).join("");
+      html += vzSec("eppo-links", "EPPO links", '<ul class="eppo-links">' + links + "</ul>");
+    }
+    return html;
+  }
+  function renderEppoExtras(code, data) {
+    var box = document.getElementById("eppo-extras-box");
+    if (!box || box.getAttribute("data-code") !== code) return;
+    if (!data) {
+      box.innerHTML = '<p class="muted">本地没有缓存该 EPPO 条目的其他页签。</p>';
+      return;
+    }
+    var html = eppoExtrasHtml(data);
+    box.innerHTML = html ||
+      '<p class="muted">该 EPPO 条目没有其他页签数据。</p>';
+    if (state.activeDb === "eppo") renderToc();
+  }
+  function loadEppoExtras(code) {
+    if (!code) return;
+    if (eppoExtraCache[code]) {
+      renderEppoExtras(code, eppoExtraCache[code]);
+      return;
+    }
+    if (eppoExtraPending[code]) return;
+    eppoExtraPending[code] = fetch("../data/eppo_extras/" + code + ".json", { cache: "no-cache" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        eppoExtraCache[code] = data;
+        renderEppoExtras(code, data);
+      })
+      .catch(function () {
+        delete eppoExtraPending[code];
+        renderEppoExtras(code, null);
+      });
+  }
+  function renderSpeciesDetail(record) {
+    state.lastRecord = record;
+    state.activeDb = record.dpv ? "dpv" : (record.eppo ? "eppo" : "dpv");
+    var c = record.counts || {};
+    var names = speciesNames(record);
+    var primary = primarySpeciesName(record);
+    var html = '<div class="detail-head"><h2>' + esc(primary) +
+      '<span class="badge species">species</span></h2>' +
+      detailTabsHtml([{ id: "dpv", label: "DPV" }, { id: "eppo", label: "EPPO" }]) + "</div>";
+    var crumbs = lineageCrumbs(record);
+    if (crumbs) html += '<div class="crumb">' + crumbs + "</div>";
+    var nameBits = [];
+    if (names.ictv) {
+      nameBits.push("<span>ICTV: " + speciesNameLink(names.ictv, primary) + "</span>");
+    }
+    if (names.ncbi) {
+      nameBits.push("<span>NCBI: " + speciesNameLink(names.ncbi, primary) + "</span>");
+    }
+    if (names.abbr) {
+      nameBits.push("<span>缩写: <b>" + esc(names.abbr) + "</b></span>");
+    }
+    if (nameBits.length) {
+      html += '<div class="name-alt-block">' + nameBits.join("") + "</div>";
+    }
+    if (!record.msl41) {
+      html += '<div class="notice">该物种不在 <b>ICTV MSL41 植物病毒 2,637 种</b>名录内，' +
+        "可能是俗名/历史名条目或本地记录扩展；分类归属以科页与 ICTV 为准。</div>";
+    }
+    html += '<div class="facts">' +
+      '<span>科 <b><a href="#family/' + record.family_slug + '" data-link="family/' +
+      record.family_slug + '">' + esc(record.family) + "</a></b></span>" +
+      (record.genus ? "<span>属 <b>" + (record.genus_slug
+        ? '<a href="#genus/' + record.genus_slug + '" data-link="genus/' + record.genus_slug + '">' +
+          esc(record.genus) + "</a>"
+        : esc(record.genus)) + "</b></span>" : "") +
+      (record.genome_group ? "<span>基因组类型 <b>" + esc(record.genome_group) + "</b></span>" : "") +
+      "<span>MSL41 <b>" + (record.msl41 ? "是" : "否") + "</b></span>" +
+      "<span>DPV 全文 <b>" + (record.dpv ? "有（本地镜像）" : "无") + "</b></span>" +
+      "<span>EPPO <b>" + (record.eppo ? "有（本地镜像）" : "无") + "</b></span>" +
+      "<span>序列记录 <b>" + num(c.records) + "</b></span>" +
+      "<span>寄主 <b>" + num(c.hosts) + "</b></span>" +
+      "<span>国家/地区 <b>" + num(c.countries) + "</b></span>" +
+      "<span>引物 <b>" + num(c.primers) + "</b></span>" +
+      "</div>";
+    html += '<div id="panel-dpv" class="tab-panel">' +
+      '<section class="block" id="sec-dpv"><h3>DPV 描述（本地镜像）</h3>' +
+      dpvPanel(record.dpv) + "</section></div>" +
+      '<div id="panel-eppo" class="tab-panel" hidden>' +
+      '<section class="block" id="sec-eppo"><h3>EPPO 描述（本地镜像）</h3>' +
+      eppoPanel(record.eppo, record.name) + "</section></div>";
+
+    html += '<section class="block" id="sec-local"><h3>本地数据</h3>' +
+      speciesLocalPanel(record) + "</section>";
+    html += '<section class="block" id="sec-knowledge"><h3>站内入口</h3>' +
+      speciesLinksPanel(record) + "</section>";
+
+    var sources = record.sources || [];
+    if (sources.length) {
+      html += '<section class="block" id="sec-sources"><h3>来源与许可</h3><div class="links">' +
+        sources.map(function (src) {
+          return src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' +
+            esc(src.name) + " ↗</a>" : '<span class="chip">' + esc(src.name) + "</span>";
+        }).join("") + "</div>" +
+        '<p class="muted">DPV 描述按研究/教学用途引用原作者、DPV 编号与原始 URL；' +
+        "EPPO datasheet 引用 EPPO；ICTV MSL41 分类按 CC BY 4.0 使用。</p></section>";
+    }
+    finishDetail(html);
+  }
+  function bindDataLinks(root) {
+    Array.prototype.forEach.call((root || document).querySelectorAll("[data-link]"), function (node) {
+      if (node.getAttribute("data-bound")) return;
+      node.setAttribute("data-bound", "1");
+      node.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        var parts = node.getAttribute("data-link").split("/");
+        select(parts[0], parts[1]);
+      });
+    });
+  }
+  function detailTabsHtml(tabs) {
+    return '<div class="detail-tabs" id="detail-tabs">' +
+      tabs.map(function (tab) {
+        return '<button type="button" data-tab="' + esc(tab.id) + '">' +
+          esc(tab.label) + "</button>";
+      }).join("") + "</div>";
+  }
+  function recenterZooms(root) {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll(".zoom[data-ready]"), function (box) {
+      if (typeof box._recenter === "function") box._recenter();
+    });
+  }
+  function applyDetailTab() {
+    ["ictv", "vz", "dpv", "eppo"].forEach(function (db) {
+      var panel = document.getElementById("panel-" + db);
+      if (panel) panel.hidden = db !== state.activeDb;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#detail-tabs button"), function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === state.activeDb);
+    });
+    recenterZooms(document.getElementById("panel-" + state.activeDb));
+  }
+  function setDetailTab(db) {
+    state.activeDb = db;
+    applyDetailTab();
+    renderToc();
+  }
+  function finishDetail(html) {
+    document.getElementById("detail").innerHTML = html;
+    bindDataLinks(document);
+    Array.prototype.forEach.call(document.querySelectorAll("#detail-tabs button"), function (btn) {
+      btn.addEventListener("click", function () {
+        setDetailTab(btn.getAttribute("data-tab"));
+      });
+    });
+    var detail = document.getElementById("detail");
+    var eppoBox = document.getElementById("eppo-extras-box");
+    if (eppoBox) loadEppoExtras(eppoBox.getAttribute("data-code"));
+    initZoom(detail);
+    prepareDetailAnchors();
+    applyDetailTab();
+    renderToc();
+  }
   function renderDetail(record) {
+    state.lastRecord = record;
+    if (record.rank === "species") {
+      renderSpeciesDetail(record);
+      return;
+    }
+    state.activeDb = (record.ictv && record.ictv.available) ? "ictv" : "vz";
     var title = record.name + '<span class="badge ' + (record.rank === "genus" ? "genus" : "") + '">' +
       esc(record.rank) + "</span>" +
       (record.provisional ? '<span class="badge prov">provisional</span>' : "");
-    var html = "<h2>" + title + "</h2>";
+    var html = '<div class="detail-head"><h2>' + title + "</h2>" +
+      detailTabsHtml([{ id: "ictv", label: "ICTV Report" },
+                      { id: "vz", label: "ViralZone" }]) + "</div>";
     var crumbs = lineageCrumbs(record);
     if (crumbs) html += '<div class="crumb">' + crumbs + "</div>";
     if (record.provisional) {
@@ -737,9 +1279,10 @@
       "<span>序列记录 <b>" + num(c.records) + "</b></span>" +
       "<span>寄主 <b>" + num(c.hosts_distinct) + "</b></span>" +
       "<span>国家/地区 <b>" + num(c.countries_distinct) + "</b></span>" +
-      "<span>ICTV <b>" + (record.ictv && record.ictv.available ? "有" : "无") + "</b></span>" +
+      "<span>ICTV Report <b>" + (record.ictv && record.ictv.available ? "有章节" : "无章节") + "</b></span>" +
       "<span>ViralZone <b>" + (record.viralzone ? "有" : "无") + "</b></span>" +
       "</div>";
+    html += '<div id="panel-ictv" class="tab-panel">';
 
     html += '<section class="block" id="sec-ictv"><h3>ICTV Report</h3>';
     var ictv = record.ictv || {};
@@ -757,9 +1300,23 @@
       html += ictvSummaryTable(ictv.summary_table);
       html += ictvSections(ictv.sections, ictv.figures);
     } else {
-      html += '<p class="muted">ICTV Report 没有这个分类单元的独立页面；可在 ' +
-        '<a href="https://ictv.global/report/genome" target="_blank" rel="noopener">' +
-        "ICTV Chapters by Genome</a> 查找相关章节。</p>";
+      html += '<p class="muted">现行 <a href="https://ictv.global/report" target="_blank" rel="noopener">' +
+        "ICTV Report</a> 只为部分分类单元发布独立章节，<b>" + esc(record.name) +
+        "</b> 不在其中，因此本页没有可嵌入的 ICTV 正文。</p>";
+      var famRec = state.byName[norm(record.family || record.name)];
+      if (famRec && famRec.msl41) {
+        html += '<div class="notice">这不代表 ICTV 分类里没有该科：<b>' + esc(famRec.name) +
+          "</b> 在 ICTV MSL41 中依然有效" +
+          (famRec.msl41_species ? "，收录 <b>" + num(famRec.msl41_species) + "</b> 个种" : "") +
+          "。缺的只是 Report 章节（种级分类见下方 ViralZone 与本地物种表）。" +
+          "本页属/物种表只收植物病毒口径与本地记录；ICTV 该科若含昆虫、脊椎动物、土壤等非植物宿主属，不会列在这里。</div>";
+      }
+      var legacy = ICTV_LEGACY[record.slug || ""];
+      html += '<p class="muted">可查：<a href="https://ictv.global/report/genome" target="_blank" ' +
+        'rel="noopener">ICTV Chapters by Genome</a> · <a href="https://ictv.global/taxonomy" ' +
+        'target="_blank" rel="noopener">ICTV Taxonomy Browser</a>' +
+        (legacy ? ' · <a href="' + legacy + '" target="_blank" rel="noopener">' +
+          "ICTV 9th Report（2011 历史版，分类已过时）</a>" : "") + "。</p>";
       var family = state.byName[norm(record.family || "")];
       if (ictv.family_fallback && family) {
         html += '<p class="muted">科级报告见 <a href="#family/' + family.slug +
@@ -767,6 +1324,7 @@
       }
     }
     html += "</section>";
+    html += '</div><div id="panel-vz" class="tab-panel" hidden>';
 
     html += '<section class="block" id="sec-vz"><h3>ViralZone</h3>';
     if (record.viralzone_fallback) {
@@ -774,6 +1332,7 @@
         esc(record.viralzone_family || record.family || "") + "</b>。</div>";
     }
     html += vzPanel(record.viralzone) + "</section>";
+    html += "</div>";
     html += '<section class="block" id="sec-local"><h3>本地快照</h3>' + localPanel(record) + "</section>";
 
     var knowledge = record.knowledge || {};
@@ -792,24 +1351,15 @@
         }).join("") + "</div>" +
         '<p class="muted">ICTV Report 与 ViralZone 均按 CC BY 4.0 使用；ICTV 文本为结构化摘录，图未转载。</p></section>';
     }
-    document.getElementById("detail").innerHTML = html;
+    finishDetail(html);
     var spq = document.getElementById("spq");
     if (spq) {
       spq.addEventListener("input", function () {
-        document.getElementById("spbox").innerHTML =
-          speciesTable(record.species || [], spq.value);
+        var box = document.getElementById("spbox");
+        box.innerHTML = speciesTable(record.species || [], spq.value);
+        bindDataLinks(box);
       });
     }
-    Array.prototype.forEach.call(document.querySelectorAll("[data-link]"), function (node) {
-      node.addEventListener("click", function (ev) {
-        ev.preventDefault();
-        var parts = node.getAttribute("data-link").split("/");
-        select(parts[0], parts[1]);
-      });
-    });
-    initZoom(document.getElementById("detail"));
-    prepareDetailAnchors();
-    renderToc();
   }
   function prepareDetailAnchors() {
     Array.prototype.forEach.call(document.querySelectorAll("#sec-ictv details.ictv-sec"), function (det, i) {
@@ -837,51 +1387,78 @@
     var toc = document.getElementById("toc");
     if (!toc) return;
     var parts = [];
+    var panel = document.getElementById("panel-" + state.activeDb);
+    function visible(id) {
+      var el = document.getElementById(id);
+      return !!(el && (!panel || panel.contains(el)));
+    }
     function addSection(id, label, children) {
-      if (!document.getElementById(id)) return;
+      if (!visible(id)) return;
       parts.push(tocLink(id, label, 1));
       (children || []).forEach(function (child) {
-        if (document.getElementById(child.id)) {
+        if (visible(child.id)) {
           parts.push(tocLink(child.id, child.label, child.level || 2));
         }
       });
     }
-    var ictvKids = [];
-    Array.prototype.forEach.call(document.querySelectorAll("#sec-ictv details.ictv-sec"), function (det) {
-      var summary = det.querySelector("summary");
-      ictvKids.push({ id: det.id, label: summary ? summary.textContent.trim() : "Section", level: 2 });
+    if (state.activeDb === "eppo") {
+      var eppoKids = [];
       Array.prototype.forEach.call(
-        det.querySelectorAll(".ictv-md h3, .ictv-md h4, .ictv-md .ictv-fig"),
-        function (node) {
-          if (node.classList.contains("ictv-fig")) {
-            ictvKids.push({ id: node.id,
-              label: node.getAttribute("data-toc-label") || "Figure", level: 3 });
-          } else {
-            ictvKids.push({ id: node.id, label: node.textContent.trim(), level: 3 });
-          }
+        document.querySelectorAll("#sec-eppo details.vz-sec"), function (det) {
+          var summary = det.querySelector("summary");
+          eppoKids.push({ id: det.id,
+            label: summary ? summary.textContent.trim() : "Section", level: 2 });
         });
-    });
-    addSection("sec-ictv", "ICTV Report", ictvKids);
-    var vzKids = [];
-    [["vz-virion", "Virion"], ["vz-genome", "Genome"],
-     ["vz-gene-expression", "Gene expression"], ["vz-enzymes", "Enzymes"],
-     ["vz-replication", "Replication"], ["vz-host", "Host"],
-     ["vz-ecology", "Ecology and disease"], ["vz-host-interaction", "Host-virus interaction"],
-     ["vz-uniprot", "UniProtKB"], ["vz-species", "Species list"]].forEach(function (item) {
-      if (!document.getElementById(item[0])) return;
-      vzKids.push({ id: item[0], label: item[1], level: 2 });
-      if (item[0] === "vz-host" || item[0] === "vz-ecology") {
-        var prefix = item[0] === "vz-host" ? "vz-host-" : "vz-ecology-";
-        Array.prototype.forEach.call(
-          document.querySelectorAll('dt[id^="' + prefix + '"]'), function (dt) {
-            vzKids.push({ id: dt.id, label: dt.textContent.trim(), level: 3 });
-          });
-      }
-    });
-    addSection("sec-vz", "ViralZone", vzKids);
-    addSection("sec-local", "本地数据");
-    addSection("sec-knowledge", "知识库");
-    addSection("sec-sources", "来源");
+      addSection("sec-eppo", "EPPO", eppoKids);
+    } else if (state.activeDb === "dpv") {
+      var dpvKids = [];
+      Array.prototype.forEach.call(
+        document.querySelectorAll("#sec-dpv details.vz-sec"), function (det) {
+          var summary = det.querySelector("summary");
+          dpvKids.push({ id: det.id,
+            label: summary ? summary.textContent.trim() : "Section", level: 2 });
+        });
+      addSection("sec-dpv", "DPV", dpvKids);
+    } else if (state.activeDb === "vz") {
+      var vzKids = [];
+      [["vz-virion", "Virion"], ["vz-genome", "Genome"],
+       ["vz-gene-expression", "Gene expression"], ["vz-enzymes", "Enzymes"],
+       ["vz-replication", "Replication"], ["vz-host", "Host"],
+       ["vz-ecology", "Ecology and disease"], ["vz-host-interaction", "Host-virus interaction"],
+       ["vz-uniprot", "UniProtKB"], ["vz-species", "Species list"]].forEach(function (item) {
+        if (!visible(item[0])) return;
+        vzKids.push({ id: item[0], label: item[1], level: 2 });
+        if (item[0] === "vz-host" || item[0] === "vz-ecology") {
+          var prefix = item[0] === "vz-host" ? "vz-host-" : "vz-ecology-";
+          Array.prototype.forEach.call(
+            document.querySelectorAll('dt[id^="' + prefix + '"]'), function (dt) {
+              if (visible(dt.id)) {
+                vzKids.push({ id: dt.id, label: dt.textContent.trim(), level: 3 });
+              }
+            });
+        }
+      });
+      addSection("sec-vz", "ViralZone", vzKids);
+    } else {
+      var ictvKids = [];
+      Array.prototype.forEach.call(
+        document.querySelectorAll("#sec-ictv details.ictv-sec"), function (det) {
+          var summary = det.querySelector("summary");
+          ictvKids.push({ id: det.id,
+            label: summary ? summary.textContent.trim() : "Section", level: 2 });
+          Array.prototype.forEach.call(
+            det.querySelectorAll(".ictv-md h3, .ictv-md h4, .ictv-md .ictv-fig"),
+            function (node) {
+              if (node.classList.contains("ictv-fig")) {
+                ictvKids.push({ id: node.id,
+                  label: node.getAttribute("data-toc-label") || "Figure", level: 3 });
+              } else {
+                ictvKids.push({ id: node.id, label: node.textContent.trim(), level: 3 });
+              }
+            });
+        });
+      addSection("sec-ictv", "ICTV Report", ictvKids);
+    }
     if (!parts.length) { toc.innerHTML = ""; return; }
     toc.innerHTML = '<div class="toc-title">本页导航</div>' + parts.join("");
     var links = Array.prototype.slice.call(toc.querySelectorAll("a"));
@@ -940,13 +1517,29 @@
     var detail = document.getElementById("detail");
     detail.innerHTML = '<div class="empty">正在载入 ' + esc(slug) + " …</div>";
     loadTaxon(rank, slug).then(function (record) {
-      if (record.msl41 === false && state.scope === "msl41") {
+      if (record.rank === "species" && record.family) {
+        var fam = (state.index ? state.index.taxa : []).find(function (taxon) {
+          return taxon.rank === "family" && taxon.name === record.family;
+        });
+        if (fam) state.open[fam.slug] = true;
+        if (record.genus_slug) {
+          state.open["sp:" + record.genus_slug] = true;
+        } else if (fam) {
+          state.open["sp:__nog__" + fam.slug] = true;
+        }
+        renderList();
+      }
+      if (record.rank !== "species" && record.msl41 === false && state.scope === "msl41") {
         state.scope = "all";
         var scopeSelect = document.getElementById("scope");
         if (scopeSelect) scopeSelect.value = "all";
         renderList();
       }
       renderDetail(record);
+      var activeRow = document.querySelector("#list .result.active");
+      if (activeRow && activeRow.scrollIntoView) {
+        activeRow.scrollIntoView({ block: "nearest" });
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }).catch(function (err) {
       detail.innerHTML = '<div class="empty">载入失败：' + esc(err.message) + "</div>";
@@ -969,10 +1562,138 @@
         scopeOk(taxon) && groupOk(taxon);
     });
   }
+  function speciesForTaxon(familyName, genusName) {
+    if (!state.speciesIndex) return null;
+    return state.speciesIndex.filter(function (item) {
+      if (!speciesScopeOk(item)) return false;
+      if (item.family !== familyName) return false;
+      return genusName ? item.genus === genusName : !item.genus;
+    }).sort(function (a, b) {
+      return (b.records || 0) - (a.records || 0) || a.name.localeCompare(b.name);
+    });
+  }
+  function speciesScopeOk(item) {
+    if (state.scope === "msl41") return !!item.msl41;
+    if (state.scope === "local") return !item.msl41;
+    return true;
+  }
+  function ensureSpecies() {
+    if (state.speciesIndex) return Promise.resolve(state.speciesIndex);
+    if (state.speciesLoading) return state.speciesLoading;
+    state.speciesLoading = fetch(SPECIES_INDEX_URL, { cache: "no-cache" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        var rows = data.species || [];
+        state.speciesIndex = rows;
+        state.speciesMeta = data.meta || {};
+        rows.forEach(function (item) {
+          var key = norm(item.name);
+          [item.name, item.ictv, item.ncbi].forEach(function (name) {
+            var nameKey = norm(name);
+            if (nameKey && !state.speciesByNorm[nameKey]) {
+              state.speciesByNorm[nameKey] = item;
+            }
+          });
+          (item.aliases || []).forEach(function (alias) {
+            var aliasKey = norm(alias);
+            if (aliasKey && !state.speciesAlias[aliasKey]) state.speciesAlias[aliasKey] = item;
+          });
+          state.byName[key] = state.byName[key] ||
+            { rank: "species", slug: item.slug, name: item.name };
+        });
+        updateStats();
+        if (state.index) renderList();
+        // 科/属页的物种表依赖种级索引补第二名称；索引晚到时补渲染一次。
+        if (state.lastRecord && state.lastRecord.rank !== "species") {
+          renderDetail(state.lastRecord);
+        }
+        return rows;
+      })
+      .catch(function (err) {
+        console.warn("species index unavailable:", err && err.message);
+        state.speciesIndex = [];
+        state.speciesMeta = null;
+        return [];
+      });
+    return state.speciesLoading;
+  }
+  function speciesMatches(q) {
+    var out = [];
+    var seen = {};
+    (state.speciesIndex || []).forEach(function (item) {
+      var score = 99;
+      [item.name, item.ictv, item.ncbi].forEach(function (name) {
+        var nameKey = norm(name);
+        if (!nameKey) return;
+        if (nameKey === q) score = 0;
+        else if (score > 1 && nameKey.indexOf(q) === 0) score = 1;
+        else if (score > 2 && nameKey.indexOf(q) !== -1) score = 2;
+      });
+      if (score === 99) {
+        (item.aliases || []).some(function (alias) {
+          var aliasKey = norm(alias);
+          if (aliasKey === q) { score = 1; return true; }
+          if (aliasKey.indexOf(q) !== -1) { score = 3; return false; }
+          return false;
+        });
+      }
+      if (score === 99 || seen[item.slug]) return;
+      seen[item.slug] = 1;
+      out.push({ item: item, score: score });
+    });
+    out.sort(function (a, b) {
+      return a.score - b.score || (b.item.records || 0) - (a.item.records || 0);
+    });
+    return out;
+  }
+  function speciesRow(item, active) {
+    var row = document.createElement("button");
+    row.type = "button";
+    row.className = "result species-row" + (active ? " active" : "");
+    row.innerHTML = '<span class="rank">species</span>' + esc(primarySpeciesName(item)) +
+      (item.dpv ? '<span class="dpvdot" title="有 DPV 本地全文">DPV</span>' : "") +
+      (item.msl41 ? "" : '<span class="ext">扩展</span>') +
+      '<span class="cnt">' + num(item.records) + "</span>" +
+      secondaryNameHtml(item);
+    row.addEventListener("click", function () {
+      select("species", item.slug);
+    });
+    return row;
+  }
+  function renderSpeciesOnly(box, q) {
+    if (!state.speciesIndex) {
+      box.appendChild(el("div", "empty", "正在载入种级索引…"));
+      ensureSpecies().then(function () { renderList(); });
+      return;
+    }
+    var rows = state.speciesIndex.filter(speciesScopeOk);
+    if (q) {
+      rows = speciesMatches(q).map(function (hit) { return hit.item; })
+        .filter(speciesScopeOk);
+    } else {
+      rows = rows.slice().sort(function (a, b) {
+        return (b.records || 0) - (a.records || 0);
+      });
+    }
+    var limit = q ? 200 : 100;
+    box.appendChild(el("div", "group-title", "物种（" + num(rows.length) + "）" +
+      (rows.length > limit ? " · 显示前 " + limit : "")));
+    rows.slice(0, limit).forEach(function (item) {
+      box.appendChild(speciesRow(item, state.selected === "species/" + item.slug));
+    });
+    if (!rows.length) box.appendChild(el("div", "empty", "没有匹配物种"));
+  }
   function renderList() {
     var box = document.getElementById("list");
     box.innerHTML = "";
     var q = norm(state.query);
+    if (state.rank === "species") {
+      renderSpeciesOnly(box, q);
+      return;
+    }
     var families = (state.index ? state.index.taxa : []).filter(function (taxon) {
       return taxon.rank === "family" && scopeOk(taxon);
     });
@@ -1000,7 +1721,7 @@
         (kids.length ? "▸" : "") + "</span>" +
         '<span class="rank">family</span>' + esc(family.name) +
         (family.provisional ? '<span class="pm">prov</span>' : "") +
-        (family.msl41 ? '<span class="msl">MSL41</span>' : '<span class="ext">扩展</span>') +
+        (family.msl41 ? "" : '<span class="ext">扩展</span>') +
         '<span class="cnt">' + num(countFor(family)) + "</span>";
       row.addEventListener("click", function () {
         if (kids.length) state.open[family.slug] = true;
@@ -1019,23 +1740,117 @@
 
       if (!showKids) return;
       visibleKids.forEach(function (genus) {
+        var genusSpecies = state.rank === "genus" ? null
+          : speciesForTaxon(genus.family, genus.name);
+        var speciesKey = "sp:" + genus.slug;
+        var speciesOpen = !!(genusSpecies && genusSpecies.length &&
+          state.open[speciesKey]);
         var child = document.createElement("button");
         child.type = "button";
         child.className = "result genus-row" +
           (state.selected === "genus/" + genus.slug ? " active" : "");
-        child.innerHTML = '<span class="rank">genus</span>' + esc(genus.name) +
-          (genus.msl41 ? '<span class="msl">MSL41</span>' : '<span class="ext">扩展</span>') +
+        child.innerHTML = '<span class="chev' + (speciesOpen ? " open" : "") + '">' +
+          (genusSpecies && genusSpecies.length ? "▸" : "") + "</span>" +
+          '<span class="rank">genus</span>' + esc(genus.name) +
+          (genus.msl41 ? "" : '<span class="ext">扩展</span>') +
           '<span class="cnt">' + num(countFor(genus)) + "</span>";
         child.addEventListener("click", function () {
+          if (genusSpecies && genusSpecies.length) state.open[speciesKey] = true;
           select("genus", genus.slug);
         });
+        var genusChev = child.querySelector(".chev");
+        if (genusSpecies && genusSpecies.length) {
+          genusChev.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            state.open[speciesKey] = !state.open[speciesKey];
+            renderList();
+          });
+        }
         box.appendChild(child);
         rendered += 1;
+        if (speciesOpen) {
+          genusSpecies.forEach(function (item) {
+            var srow = speciesRow(item, state.selected === "species/" + item.slug);
+            srow.className += " tree-species";
+            box.appendChild(srow);
+            rendered += 1;
+          });
+        }
       });
+      // 俗名/历史名条目没有可靠属名：挂在科下的“属未指定”分组里，避免树里丢种。
+      if (state.rank !== "genus") {
+        var orphans = speciesForTaxon(family.name, "");
+        if (orphans && orphans.length) {
+          var orphanKey = "sp:__nog__" + family.slug;
+          var orphanOpen = !!state.open[orphanKey];
+          var orphanRow = document.createElement("button");
+          orphanRow.type = "button";
+          orphanRow.className = "result genus-row";
+          orphanRow.innerHTML = '<span class="chev' + (orphanOpen ? " open" : "") +
+            '">▸</span><span class="rank">genus?</span>属未指定' +
+            '<span class="cnt">' + num(orphans.length) + "</span>";
+          orphanRow.addEventListener("click", function () {
+            state.open[orphanKey] = !state.open[orphanKey];
+            renderList();
+          });
+          box.appendChild(orphanRow);
+          rendered += 1;
+          if (orphanOpen) {
+            orphans.forEach(function (item) {
+              var srow = speciesRow(item, state.selected === "species/" + item.slug);
+              srow.className += " tree-species";
+              box.appendChild(srow);
+              rendered += 1;
+            });
+          }
+        }
+      }
     });
+    if (q.length >= 2 && state.rank !== "family") {
+      if (!state.speciesIndex) {
+        box.appendChild(el("div", "empty", "正在载入种级索引…"));
+        ensureSpecies().then(function () { renderList(); });
+      } else {
+        var hits = speciesMatches(q).map(function (hit) { return hit.item; })
+          .filter(speciesScopeOk).slice(0, 40);
+        if (hits.length) {
+          box.appendChild(el("div", "group-title", "物种（前 " + hits.length + " 个匹配）"));
+          hits.forEach(function (item) {
+            box.appendChild(speciesRow(item, state.selected === "species/" + item.slug));
+          });
+          rendered += hits.length;
+        }
+      }
+    }
     if (!rendered) box.appendChild(el("div", "empty", "没有匹配条目"));
   }
+  function updateStats() {
+    var node = document.getElementById("stats");
+    if (!state.index || !node) return;
+    var counts = (state.index.meta || {}).counts || {};
+    var text = "ICTV MSL41 植物病毒：" + num(counts.msl41_families) + " 科 / " +
+      num(counts.msl41_genera) + " 属 / " + num(counts.msl41_species) + " 种" +
+      " · 本地记录：" + num(counts.plant_families) + " 个科条目 / " +
+      num(counts.genera) + " 属 / " + num(counts.species_family_total) +
+      " 种（" + num(counts.unassigned_species) + " 未归科）" +
+      " · ICTV Report 章节 " + num(counts.families_with_ictv) + "/" + num(counts.families) +
+      " · " + num(counts.genera_with_ictv) + "/" + num(counts.genera);
+    if (state.speciesMeta) {
+      text += " · 种级页 " + num(state.speciesMeta.count) +
+        "（DPV 全文 " + num(state.speciesMeta.with_dpv) + "）";
+    }
+    text += " · 构建于 " + String((state.index.meta || {}).generated_at || "").slice(0, 10);
+    document.getElementById("stats").textContent = text;
+  }
   function boot() {
+    try {
+      var savedMode = localStorage.getItem("pvdb-name-mode");
+      if (savedMode === "both" || savedMode === "ictv" || savedMode === "ncbi") {
+        state.nameMode = savedMode;
+      }
+    } catch (err) { /* localStorage unavailable */ }
+    var nameModeSelect = document.getElementById("namemode");
+    if (nameModeSelect) nameModeSelect.value = state.nameMode;
     fetch(INDEX_URL, { cache: "no-cache" }).then(function (response) {
       if (!response.ok) throw new Error("HTTP " + response.status);
       return response.json();
@@ -1049,16 +1864,7 @@
           (state.scope !== "msl41" || taxon.msl41);
       });
       if (firstFamily) state.open[firstFamily.slug] = true;
-      var counts = (data.meta || {}).counts || {};
-      document.getElementById("stats").textContent =
-        "ICTV MSL41 植物病毒：" + num(counts.msl41_families) + " 科 / " +
-        num(counts.msl41_genera) + " 属 / " + num(counts.msl41_species) + " 种" +
-        " · 本地记录：" + num(counts.plant_families) + " 个科条目 / " +
-        num(counts.genera) + " 属 / " + num(counts.species_family_total) +
-        " 种（" + num(counts.unassigned_species) + " 未归科）" +
-        " · ICTV 页 " + num(counts.families_with_ictv) + "/" + num(counts.families) +
-        " · " + num(counts.genera_with_ictv) + "/" + num(counts.genera) +
-        " · 构建于 " + String((data.meta || {}).generated_at || "").slice(0, 10);
+      updateStats();
       var groups = {};
       (data.taxa || []).forEach(function (taxon) {
         if (taxon.genome_group) groups[taxon.genome_group] = true;
@@ -1070,8 +1876,9 @@
         groupSelect.appendChild(option);
       });
       renderList();
+      ensureSpecies();
       var hash = String(location.hash || "").replace(/^#/, "");
-      if (/^(family|genus)\//.test(hash)) {
+      if (/^(family|genus|species)\//.test(hash)) {
         var parts = hash.split("/");
         select(parts[0], parts[1]);
         return;
@@ -1079,10 +1886,19 @@
       var query = new URLSearchParams(location.search).get("taxon");
       if (query) {
         var hit = state.byName[norm(query)];
-        if (hit) select(hit.rank, hit.slug);
+        if (hit) {
+          select(hit.rank, hit.slug);
+        } else {
+          ensureSpecies().then(function () {
+            var speciesHit = state.speciesByNorm[norm(query)] ||
+              state.speciesAlias[norm(query)];
+            if (speciesHit) select("species", speciesHit.slug);
+          });
+        }
       }
     }).catch(function (err) {
-      document.getElementById("stats").textContent = "载入失败：" + err.message;
+      var detail = document.getElementById("detail");
+      if (detail) detail.innerHTML = '<div class="empty">载入失败：' + esc(err.message) + "</div>";
     });
   }
   document.getElementById("q").addEventListener("input", function (e) {
@@ -1090,6 +1906,12 @@
   });
   document.getElementById("rank").addEventListener("change", function (e) {
     state.rank = e.target.value; renderList();
+  });
+  document.getElementById("namemode").addEventListener("change", function (e) {
+    state.nameMode = e.target.value;
+    try { localStorage.setItem("pvdb-name-mode", state.nameMode); } catch (err) { /* noop */ }
+    renderList();
+    if (state.lastRecord) renderDetail(state.lastRecord);
   });
   document.getElementById("group").addEventListener("change", function (e) {
     state.group = e.target.value; renderList();
@@ -1099,7 +1921,7 @@
   });
   window.addEventListener("hashchange", function () {
     var hash = String(location.hash || "").replace(/^#/, "");
-    if (/^(family|genus)\//.test(hash)) {
+    if (/^(family|genus|species)\//.test(hash)) {
       var parts = hash.split("/");
       select(parts[0], parts[1]);
     }

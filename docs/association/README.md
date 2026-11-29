@@ -1,23 +1,26 @@
-# Host–Virus Association Explorer (`/association/`)
+# `associations.json` 数据目录（原 Host–Virus Association Explorer）
 
-病毒分类阶元（目→科→属→种）× 宿主分类阶元（目→科→属→种）的关联分析交互页。
-双层桑基图支持**点击任意节点向下一层钻取**（层层递进），面包屑回退，双向视角（病毒→宿主 / 宿主→病毒），别名搜索直达，详情面板、PNG/CSV 导出，中英双语。
+## 状态（2026-11-17）
 
-- 纯静态实现（ECharts 本地化于 `echarts.min.js`，无 CDN 依赖），nginx 直接托管。
-- 数据：`associations.json`（~1.3 MB），由 `build_associations.py` 生成。
+桑基图页 `/association/`（原「关联流」）**已下线**：它与 `/network/` 的病毒–宿主网络
+共用同一份数据（`associations.json`，14,559 对关联），仅画法不同，信息冗余。
+`/relations/` 外壳不再提供该视图。
+
+**数据本身保留**：`/network/` 的 Tab 1（病毒–宿主网络）运行时仍
+`fetch('../association/associations.json')`，此目录是它的数据源，不可删除。
 
 ## 数据口径
 
 | 项 | 值 |
 |:---|:---|
-| 序列 | 211,132 条 GenBank accession（Plant_Virus_Full.Info.tsv；2,655 行无合法 Taxid 不计入关联） |
-| 关联对 | 15,197 个（病毒种 × 宿主叶） |
-| 病毒种 | 5,134（Taxid → NCBI Taxonomy 谱系，与 ICTV MSL 同步的拉丁双名） |
-| 宿主叶 | 3,702（Host 文本 → names.dmp → Taxid → 谱系；1,059 行未带宿主文本不计入） |
+| 序列 | 213,112 条 GenBank accession（Plant_Virus_Full.Info.tsv；2,655 行无合法 Taxid 不计入关联） |
+| 关联对 | 14,559 个（病毒种 × 宿主叶；2026-11-24 重建，含此前被丢弃的无 Taxid 行） |
+| 病毒种 | 5,073（Taxid → NCBI Taxonomy 谱系；无 Taxid 的行回退到 Species_ICTV） |
+| 宿主叶 | 3,285（Host 文本 → host_name_bridge/names.dmp → Taxid → 谱系；同义名已合并，1,288 行未带宿主文本不计入） |
 | 计数 | accession（序列）条数，非文献证实的宿主范围 |
 
 默认仅显示植物宿主（Viridiplantae + 藻类）；34,285 条未标注宿主的记录默认隐藏，可用开关显示。
-界（Kingdom）作为筛选器而非桑基层级，两侧列均从「目」开始下钻。
+界（Kingdom)作为筛选器而非层级，两侧列均从「目」开始。
 
 ## 重建数据
 
@@ -26,23 +29,12 @@ cd docs/association
 python build_associations.py          # 依赖 data/external/taxdump（nodes.dmp + names.dmp）
 ```
 
-## 部署
+## 部署（数据文件仍需同步）
 
 ```bash
-scp index.html associations.json echarts.min.js \
-    root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/docs/association/
+scp associations.json root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/docs/association/
 ```
 
-nginx（`plant-virus.conf`）：
-
-```nginx
-location /association/ {
-    alias /opt/plant_virus_db/plant_virus_db_pipeline/docs/association/;
-    index index.html;
-    try_files $uri $uri/ /association/index.html;
-    expires 10m;
-}
-```
-
-别名搜索运行时拉取 `/reference/data/name_mapping.tsv`（常用名/缩写 → ICTV 名），
-仅在首次聚焦搜索框时加载一次。
+服务器上对应目录应只剩 `associations.json`、`build_associations.py`、`README.md`；
+`index.html`、`echarts.min.js` 已下线（nginx 的 `/association/` location 可整个移除，
+或在 server 块加 `location /association/ { return 404; }` 收掉旧链接）。

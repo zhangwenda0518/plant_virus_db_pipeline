@@ -173,21 +173,55 @@ def function_class(text):
 # 每层证据的展示色与可读名（基因组图色块 + 图例 + 表格）
 EV_ORDER = ("seq", "hmm", "cdd", "bfvd")
 EV_COLORS = {"seq": "#2b6cb8", "hmm": "#7a3ff2", "cdd": "#0f9d58",
-             "bfvd": "#e8710a"}
+             "bfvd": "#e8710a", "verbatim": "#2c6e49"}
 EV_LABELS = {"seq": "同源比对 seq", "hmm": "HMM 结构域", "cdd": "CDD 结构域",
-             "bfvd": "蛋白结构 BFVD", "none": "无证据"}
+             "bfvd": "蛋白结构 BFVD", "verbatim": "GenBank 参考注释",
+             "none": "无证据"}
+#: 参考库视图里 E0 的含义是“这条参考蛋白没有功能名”，不是“没有证据分层”。
+REF_LABELS = dict(EV_LABELS, none="无功能注释")
 
 
 def evidence_key(row):
-    """该 ORF 的主证据层：seq > hmm > cdd > bfvd > none。"""
+    """该 ORF 的主证据层：seq > hmm > cdd > bfvd > GenBank 注释 > 无。"""
     for k in EV_ORDER:
         if row.get(k + "_hit"):
             return k
+    # 参考库 / GenBank 输入：tier=verbatim_named 表示名字来自 GenBank CDS，
+    # 不是“无证据”；单列一色，避免全图灰色。
+    if str(row.get("tier") or "").startswith("verbatim"):
+        return "verbatim"
+    return "none"
+
+
+def reference_evidence_key(row):
+    """参考库行没有 *_hit 字段，用 tier 反推主证据层。
+
+    参考库由离线构建产出，证据层级记在 tier 字符串里；直接用 evidence_key()
+    会全部落到 none，整张基因组图变成灰色“无证据”。
+    """
+    for k in EV_ORDER:
+        if row.get(k + "_hit"):
+            return k
+    t = str(row.get("tier") or "")
+    if t.startswith("E6_bfvd"):
+        return "bfvd"
+    if t.startswith("E6_domain_cdd"):
+        return "cdd"
+    if t.startswith("E6"):
+        return "hmm"
+    if t.startswith(("E4", "E3", "E5", "E1", "E2")):
+        return "seq"
+    if t.startswith("verbatim"):
+        return "verbatim"
     return "none"
 
 
 def ev_color(row):
     return EV_COLORS.get(evidence_key(row), "#bdbdbd")
+
+
+def ref_ev_color(row):
+    return EV_COLORS.get(reference_evidence_key(row), "#bdbdbd")
 
 
 def class_color(cls):
@@ -869,7 +903,8 @@ def detect_repeats(seq, max_len=120_000):
 
 
 # ── OGDRAW-style linear map (server-generated SVG) ──────────────────────────
-def build_map_svg(genome, rows, set_name="calls", width=1060, max_lanes=5):
+def build_map_svg(genome, rows, set_name="calls", width=1060, max_lanes=5,
+                  reference=False):
     """Linear genome map: arrows by strand/coords coloured by function class."""
     L = int(genome.get("length") or 0)
     gid = genome.get("id", "genome")
@@ -965,13 +1000,14 @@ def build_map_svg(genome, rows, set_name="calls", width=1060, max_lanes=5):
                 yc = axis_y + 8 + 6 + lane * (lane_h + lane_gap)
             h = 11 if w >= 6 else 7
             cls = r.get("function_class", "unknown")
-            color = ev_color(r)
+            key = reference_evidence_key(r) if reference else evidence_key(r)
+            color = EV_COLORS.get(key, "#bdbdbd")
+            labels = REF_LABELS if reference else EV_LABELS
             opacity = "0.45" if (w < 2.5 and not r.get("is_gene_call")) else "0.95"
             tip = "%s · %s · %s-%s (%s) · %s aa · %s" % (
                 r["orf_id"], r.get("canonical_function") or "unannotated",
                 r["start"], r["end"], r.get("strand"), r.get("aa_len") or "?",
-                "%s(%s)" % (EV_LABELS.get(evidence_key(r), "-"),
-                            r.get("tier") or "-"))
+                "%s(%s)" % (labels.get(key, "-"), r.get("tier") or "-"))
             if w >= 7:
                 head = min(7.0, w * 0.45)
                 if sign < 0:
@@ -1057,7 +1093,8 @@ def _fmt_bp(pos):
     return "%d" % pos
 
 
-def build_locus_svg(genome, row, rows_hint=None, width=1000, flank=2500):
+def build_locus_svg(genome, row, rows_hint=None, width=1000, flank=2500,
+                    reference=False):
     """Small locus view for the ORF card: the ORF plus its neighbours."""
     L = int(genome.get("length") or 0) or (int(row.get("end") or 0) + 1)
     start, end = int(row.get("start") or 1), int(row.get("end") or 1)
@@ -1094,7 +1131,7 @@ def build_locus_svg(genome, row, rows_hint=None, width=1000, flank=2500):
     x1, x2 = x_of(start - 1), x_of(end)
     minus = (row.get("strand") or "+") == "-"
     yc = axis_y + 14 if minus else axis_y - 14
-    color = ev_color(row)
+    color = ref_ev_color(row) if reference else ev_color(row)
     head = min(9.0, max(3.0, (x2 - x1) * 0.35))
     if minus:
         pts = [(x2, yc - 6), (x1 + head, yc - 6), (x1, yc), (x1 + head, yc + 6),
@@ -1940,8 +1977,12 @@ def orf_page(orf_id):
 
 # ── reference filters (PhageScope-style browse) ─────────────────────────────
 REF_PER_PAGE = 50
-REF_FILTERS = ("q", "family", "genus", "cls", "tier", "conf",
+REF_FILTERS = ("q", "family", "genus", "species", "cls", "tier", "conf",
                "fix", "seg", "cfl", "len_min", "len_max")
+#: 分类树里的“未定”桶名，与筛选面板的 (未定科) 保持一致。
+UNASSIGNED_FAMILY = "(未定科)"
+UNASSIGNED_GENUS = "(未定属)"
+UNASSIGNED_SPECIES = "(未定种)"
 
 def _ref_filter_args():
     return {k: (request.args.get(k) or "").strip() for k in REF_FILTERS}
@@ -1958,9 +1999,23 @@ def _ref_filter_rows(rows, f):
                or q in (r.get("canonical_function") or "").lower()
                or q in (r.get("protein_id") or "").lower()]
     if f.get("family"):
-        out = [r for r in out if (r.get("family") or "(未定科)") == f["family"]]
+        fam = f["family"]
+        if fam == UNASSIGNED_FAMILY:
+            out = [r for r in out if not (r.get("family") or "").strip()]
+        else:
+            out = [r for r in out if (r.get("family") or "") == fam]
     if f.get("genus"):
-        out = [r for r in out if (r.get("genus") or "") == f["genus"]]
+        gen = f["genus"]
+        if gen == UNASSIGNED_GENUS:
+            out = [r for r in out if not (r.get("genus") or "").strip()]
+        else:
+            out = [r for r in out if (r.get("genus") or "") == gen]
+    if f.get("species"):
+        sp = f["species"]
+        if sp == UNASSIGNED_SPECIES:
+            out = [r for r in out if not (r.get("species") or "").strip()]
+        else:
+            out = [r for r in out if (r.get("species") or "") == sp]
     if f.get("cls"):
         out = [r for r in out if r.get("function_class") == f["cls"]]
     if f.get("tier"):
@@ -2008,6 +2063,39 @@ def _ref_facets(rows):
     }
 
 
+def _ref_taxonomy(rows):
+    """把参考蛋白行聚成 科 -> 属 -> 种 三级树，计数为蛋白条数。
+
+    没有科/属/种的蛋白分别归入 (未定科)/(未定属)/(未定种)，
+    保证 22,110 条蛋白都能在树里点到。前端按需展开，不一次性塞进 DOM。
+    """
+    tree = {}
+    for r in rows:
+        fam = (r.get("family") or "").strip() or UNASSIGNED_FAMILY
+        gen = (r.get("genus") or "").strip() or UNASSIGNED_GENUS
+        sp = (r.get("species") or "").strip() or UNASSIGNED_SPECIES
+        f = tree.setdefault(fam, {"p": 0, "species": set(), "genera": {}})
+        g = f["genera"].setdefault(gen, {"p": 0, "species": set(), "sp": {}})
+        f["p"] += 1
+        g["p"] += 1
+        f["species"].add(sp)
+        g["species"].add(sp)
+        g["sp"][sp] = g["sp"].get(sp, 0) + 1
+
+    families = []
+    for fam, f in tree.items():
+        genera = []
+        for gen, g in f["genera"].items():
+            sps = [[name, n] for name, n in
+                   sorted(g["sp"].items(), key=lambda kv: (-kv[1], kv[0].lower()))]
+            genera.append({"n": gen, "p": g["p"], "s": len(g["species"]), "sp": sps})
+        genera.sort(key=lambda d: (-d["p"], d["n"].lower()))
+        families.append({"n": fam, "p": f["p"], "s": len(f["species"]),
+                         "g": genera})
+    families.sort(key=lambda d: (-d["p"], d["n"].lower()))
+    return {"total": len(rows), "families": families}
+
+
 def _reference_browse_context():
     """参考蛋白表的渲染上下文（独立页 /orfann/reference 与合并页共用）。"""
     ctx = dict(available=False, meta={}, facets={}, flt={}, page=1, pages=1,
@@ -2039,8 +2127,25 @@ def _reference_browse_context():
         rows=page_rows,
         n_fix=sum(1 for r in all_rows if r.get("corrected_start")),
         n_seg=sum(1 for r in all_rows if ";" in (r.get("segments") or "")),
-        dark=load_dark_matter(), qs=_ref_qs(flt))
+        dark=load_dark_matter(), qs=_ref_qs(flt),
+        tax_url=u("api_taxonomy"))
     return ctx
+
+
+@app.route("/api/taxonomy")
+def api_taxonomy():
+    """参考蛋白分类树（科 -> 属 -> 种，计数为蛋白条数）。
+
+    单独走接口而不是嵌进页面 HTML：5,851 个种一次渲染会让首屏多出
+    几百 KB，前端拿到 JSON 后按展开的节点懒渲染。
+    """
+    if not reference_available():
+        abort(404)
+    rs = load_reference_set()
+    all_rows = [r for g in rs.genomes.values() for r in g["rows"]]
+    resp = jsonify(_ref_taxonomy(all_rows))
+    resp.headers["Cache-Control"] = "public, max-age=600"
+    return resp
 
 
 def _reference_protein_page():
@@ -2131,7 +2236,7 @@ def reference_orf(orf_id):
         abort(404)
     g = rs.genomes[gid]
     return render_template("orf.html", active="reference", gset=rs, genome=g,
-                           orf=_orf_view(row, g), back=gid)
+                           orf=_orf_view(row, g, reference=True), back=gid)
 
 
 @app.route("/api/reference")
@@ -2499,7 +2604,8 @@ def _report_html(s):
     for g in s.genomes.values():
         rows = g["rows"]
         svg, _m = build_map_svg(g, [r for r in rows if r.get("is_gene_call")]
-                                or rows, set_name="all")
+                                or rows, set_name="all",
+                                reference=(getattr(s, "origin", "") == "reference"))
         trs = []
         for r in rows:
             tds = "".join("<td>%s</td>" % esc(str(r.get(c, "") or "—") if str(
@@ -2585,7 +2691,8 @@ def job_download(key, what):
         g = s.genomes[gid]
         svg, _m = build_map_svg(g, [r for r in g["rows"]
                                     if r.get("is_gene_call")] or g["rows"],
-                                set_name="all")
+                                set_name="all",
+                                reference=(getattr(s, "origin", "") == "reference"))
         return app.response_class(svg, mimetype="image/svg+xml")
     if what == "map_circular.svg":
         return app.response_class(_gbdraw_plot_svg(s.key, ring=True),
@@ -2638,7 +2745,8 @@ def _dl_linear_svg_text(s):
     g = s.genomes[gid]
     svg, _m = build_map_svg(g, [r for r in g["rows"]
                                 if r.get("is_gene_call")] or g["rows"],
-                            set_name="all")
+                            set_name="all",
+                            reference=(getattr(s, "origin", "") == "reference"))
     return svg
 
 
@@ -2665,8 +2773,9 @@ def _genome_view(gset, genome):
     rows = genome["rows"]
     calls = [r for r in rows if r.get("is_gene_call")]
     default_set = "calls" if calls else "all"
-    svg, map_meta = build_map_svg(genome, calls if calls else rows,
-                                  set_name=default_set)
+    svg, map_meta = build_map_svg(
+        genome, calls if calls else rows, set_name=default_set,
+        reference=(getattr(gset, "origin", "") == "reference"))
     try:
         gb_url = (_prefix() + url_for("genome_plot_clean",
                                       key=(gset.key or ""))
@@ -2696,7 +2805,7 @@ def _genome_view(gset, genome):
     }
 
 
-def _orf_view(row, genome):
+def _orf_view(row, genome, reference=False):
     domains = [d.strip() for d in (row.get("domains") or "").split(";") if d.strip()]
     segs = []
     for d in domains[:16]:
@@ -2719,8 +2828,10 @@ def _orf_view(row, genome):
         "domains": segs,
         "n_domains": len(segs),
         "links": links,
+        "uniprot": uniprot_entries(row),
         "evidence": _evidence_rows(row),
-        "locus_svg": build_locus_svg(genome, row, genome.get("rows") or []),
+        "locus_svg": build_locus_svg(genome, row, genome.get("rows") or [],
+                                     reference=reference),
     }
 
 
@@ -2774,6 +2885,31 @@ def protein_ann_base():
     return ""
 
 
+#: 参考串里内嵌的 UniProt 登录号：sp|P36279|REP_TLCVA / tr|A0A123|NAME
+_UNIPROT_RE = re.compile(r"\b(?:sp|tr)\|([A-Z0-9]{6,10})\|([A-Za-z0-9_]+)")
+
+
+def uniprot_entries(row):
+    """参考蛋白行里的 UniProt 登录号 -> [(acc, entry_name)]（保序去重）。
+
+    参考库把 Swiss-Prot 命中写在结构域串里（如
+    ``VFAM00357:sp|P36279|REP_TLCVA``），少数行写在 diamond_ref / naming_ref，
+    两处都收，供详情页挂 UniProtKB 外链。
+    """
+    found = OrderedDict()
+    for key in ("diamond_ref", "naming_ref", "domains"):
+        for m in _UNIPROT_RE.finditer(str(row.get(key) or "")):
+            found.setdefault(m.group(1), m.group(2))
+    return list(found.items())
+
+
+@app.template_filter("uniprot_acc")
+def uniprot_acc(text):
+    """从单条结构域/命中描述里取 UniProt 登录号（没有返回空串）。"""
+    m = _UNIPROT_RE.search(str(text or ""))
+    return m.group(1) if m else ""
+
+
 def external_links(row):
     links = []
     acc = (row.get("genome") or "").strip()
@@ -2796,6 +2932,10 @@ def external_links(row):
             links.append({
                 "label": "Protein Card (23.protein_annotation)",
                 "href": "%s/protein/%s" % (base, pid)})
+    for uacc, uname in uniprot_entries(row):
+        links.append({
+            "label": "UniProt %s · %s" % (uacc, uname),
+            "href": "https://www.uniprot.org/uniprotkb/%s" % uacc})
     return links
 
 
@@ -3564,7 +3704,8 @@ def api_genome(key):
             g["id"]: build_map_svg(
                 g, (g["rows"] if set_name == "all"
                     else [r for r in g["rows"] if r.get("is_gene_call")])
-                or g["rows"], set_name=set_name)[0]
+                or g["rows"], set_name=set_name,
+                reference=(getattr(s, "origin", "") == "reference"))[0]
             for g in genomes}
     return jsonify(payload)
 
@@ -3584,7 +3725,9 @@ def api_map(key):
         rows = g["rows"]
         if set_name == "calls":
             rows = [r for r in rows if r.get("is_gene_call")] or rows
-        svg, meta = build_map_svg(g, rows, set_name=set_name)
+        svg, meta = build_map_svg(
+            g, rows, set_name=set_name,
+            reference=(getattr(s, "origin", "") == "reference"))
         out[g["id"]] = {"svg": svg, "meta": meta}
     return jsonify({"key": s.key, "set": set_name, "maps": out})
 
@@ -3594,7 +3737,8 @@ def api_orf(orf_id):
     s, gid, row = find_orf(orf_id)
     if row is None:
         return jsonify({"error": "unknown ORF", "orf_id": orf_id}), 404
-    view = _orf_view(row, s.genomes[gid])
+    view = _orf_view(row, s.genomes[gid],
+                     reference=(getattr(s, "origin", "") == "reference"))
     return jsonify({
         "orf": _row_json(row),
         "set": s.key,

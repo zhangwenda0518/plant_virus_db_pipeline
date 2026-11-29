@@ -32,6 +32,56 @@ from pathlib import Path
 YEAR_RE = re.compile(r"\b(19|20)\d{2}\b")
 ACCESSION_RE = re.compile(r"^[A-Z]{1,3}_?\d+(?:\.\d+)?$")
 
+# ── 基因组类型拼写归一：大小写/连字符/括号/空格变体合并为 ICTV 惯用写法
+#    （ssRNA(+)→ssRNA+、ss-RNA→ssRNA、unknown/空→Unknown …），否则饼图
+#    图例出现重复条目 (2026-10-30)
+MOL_CANON = {
+    "ssrna+": "ssRNA+",
+    "ssrna-": "ssRNA-",
+    "ssrna": "ssRNA",
+    "ssrna+/-": "ssRNA+/-",
+    "ssrna-rt": "ssRNA-RT",
+    "dsrna": "dsRNA",
+    "dsrna-rt": "dsRNA-RT",
+    "ssdna": "ssDNA",
+    "ssdna+": "ssDNA+",
+    "ssdna-": "ssDNA-",
+    "ssdna+/-": "ssDNA+/-",
+    "dsdna": "dsDNA",
+    "dsdna-rt": "dsDNA-RT",
+    "cdna": "cRNA",
+    "dna": "DNA",
+    "rna": "RNA",
+    "mrna": "mRNA",
+}
+
+
+def normalize_molecule(value):
+    v = (value or "").strip().replace("(", "").replace(")", "")
+    v = v.replace("⁺", "+").replace("⁻", "-").replace("＋", "+").replace("－", "-")
+    v = re.sub(r"\s+", "", v)
+    if not v:
+        return "Unknown"
+    k = v.lower()
+    if k in ("unknown", "unknow", "na", "n/a", "notfound", "not_found"):
+        return "Unknown"
+    if k in MOL_CANON:
+        return MOL_CANON[k]
+    # 连字符宽容匹配：ss-rna → ssrna
+    return MOL_CANON.get(k.replace("-", ""), v)
+
+
+def normalize_topology(value):
+    v = (value or "").strip()
+    if not v:
+        return "Not found"
+    k = re.sub(r"[\s_\-]+", "", v).lower()
+    if k == "linear":
+        return "linear"
+    if k == "circular":
+        return "circular"
+    return "Not found"
+
 
 def normalize_family(value):
     """Clean raw GenBank family labels into ICTV-style family names.
@@ -188,13 +238,12 @@ def compute_stats(rows, has_vmr=False, has_category=False, family_col="Family",
         st[v] += 1
     # Top Hosts
     hosts = Counter(r.get("Host", "") for r in rows if r.get("Host", ""))
-    # Molecule (strip parens)
+    # Molecule (strip parens + 拼写归一)
     mol = Counter()
     for r in rows:
-        v = (r.get("Molecule_type", "") or "Unknown").replace("(", "").replace(")", "")
-        mol[v] += 1
-    # Topology
-    topo = Counter(r.get("Topology", "") or "Unknown" for r in rows)
+        mol[normalize_molecule(r.get("Molecule_type"))] += 1
+    # Topology（大小写/下划线变体归一：Linear→linear、Not_Found→Not found）
+    topo = Counter(normalize_topology(r.get("Topology")) for r in rows)
 
     totals = taxonomy_totals or {}
     return {

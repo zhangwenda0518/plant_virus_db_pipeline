@@ -65,7 +65,8 @@
 - **能量字段与 ViennaRNA**：`alignment.py::_estimate_energy` 在检测到 Python `RNA` 模块（ViennaRNA）时用其 MFE，否则退回自建最近邻近似。因此 `energy` / `rnahybrid_mfe` 的绝对数值**依赖运行环境**，且当前不记录 ViennaRNA 版本（也未在任何 manifest 中固定），跨环境比较能量值前请先确认该依赖是否安装及其版本。
 - **预测集过滤**：查询集排除 NCBI `NR_*` 前体记录与 >50 nt 序列；比对结果加总 gap 上限 `MAX_GAPS=10`（超出不入结果，历史数据中的 30-gap"最强互作"属于旧版漏洞产物）；病毒序列超过 `SEQ_MAX_LEN=15000` 时截断并逐条告警、汇总到 `data/truncated_viruses.tsv`（预期 91 条）。
 - **验证集口径**：`validation_amirna.py` 的候选表混合了实验证据与 in-silico 预测；仅 `experimental=True` 的条目会置 `validated=True`（前端显示 "Exp. Validated"），预测类条目标注 `in-silico prediction`，无法溯源的条目（原 `*_2025` 占位 PMID）已移除假 PMID 并标注 `unverified`。
-- **存量数据**：`data/predictions_v7_annotated.json` 与线上 SQLite 中的 11,006 条预测生成于上述修复之前（含前体命中、>10 gap 命中、旧 `miRanda+psRNATarget+RNAhybrid` 字样），**需重跑 v7 管线后才会采用新口径**。
+- **存量数据（2026-11-17 更新）**：方向修复后已在 246 全量重跑 v7（5,370,752 对），当前 `data/predictions_v7_annotated.json` 为 **218,466** 条预测（MEDIUM 153,170 / LOW+ 65,296）；旧 11,006 条已被替换。重跑前数据生成于旧口径，含前体命中、>10 gap 命中和同向平行配对。页面默认展示 **14,314 条核心高置信层**（MEDIUM + 7/7 WC seed + ≤1 mismatch + identity ≥80% + MFE ≤−25 + gaps ≤4 + cover ≥90）；全量经 API/索引保留。
+- **链方向修复（2026-11-17）**：`alignment.py::align_mirna_to_target` 现在按标准 5′→3′ 接收 target，内部转为 3′→5′ 做 DP，并把 `target_start`/`target_end` 回映到正链；`_estimate_energy` 在 ViennaRNA 折叠前把 `aln_b` 转回 5′→3′。回归测试 `scripts/test_alignment_orientation.py` 覆盖完美 21-mer（score 105 / MFE −40.2 / passes_filters）和 poly-A 阴性对照。全量新预测中 218,453/218,466 条 alignment 为反向平行。
 - **病毒 ID 链接**：预测的 `target_virus_id` 为 GenBank accession，服务启动时会从 `viruses_full.json` 建立 accession 补充索引（annotation 表优先，accession 回落），/api/scan 与 family 字段由此修复。
 
 ## 快速开始

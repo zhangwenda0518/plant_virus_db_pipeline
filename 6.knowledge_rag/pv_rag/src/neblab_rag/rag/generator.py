@@ -25,7 +25,11 @@ class Citation(BaseModel):
     chunk_text: str = ""
     # Evidence provenance — which search source this citation came from
     search_source: str = ""  # "openalex", "pubmed", "arxiv", "semantic_scholar", "ictv", etc.
-    source_id: str = ""  # source-specific ID (PMID, arxiv ID, S2 paper ID)
+    source_id: str = ""
+    # Structured records (pv_records) are not papers: they have no doc_id in
+    # pv_documents, so ``doc_id`` is the negative namespace ``-record_id`` and
+    # this field carries the real record id for metadata lookup.
+    record_id: int | None = None
 
 
 class GeneratedAnswer(BaseModel):
@@ -89,7 +93,10 @@ def _format_chunks(chunks: list[RetrievedChunk]) -> str:
         lines.append(
             f"--- Fragment [{i}]{src_badge}{year_hint} {kind} ---\n"
             f"Title: {c.title}\n"
-            f"Content:\n{c.text}\n"
+            + (f"Section: {c.section}\n" if c.section else "")
+            + (f"(parent context merged from {c.merged_children} chunks)\n"
+               if c.merged_children else "")
+            + f"Content:\n{c.text}\n"
         )
     return "\n".join(lines)
 
@@ -117,6 +124,7 @@ class AnswerGenerator:
                 chunk_text=c.text,
                 search_source=c.search_source,
                 source_id=str(c.doc_id),
+                record_id=c.record_id,
             )
             for i, c in enumerate(chunks, 1)
         ]

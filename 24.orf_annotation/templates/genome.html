@@ -6,8 +6,26 @@
 <div class="page-head">
   <div>
     <h1>{{ gset.title }}</h1>
-    <p class="muted">
-      
+    {# 运行参数：遗传密码 / 最短蛋白长度 / 起始密码子。
+       值来自 jobs/<id>/meta.json（gset.extra.meta）；demo 与参考库没有 meta，这一行不渲染。 #}
+    {%- set _meta = (gset.extra or {}).get('meta') or {} -%}
+    {%- set _tbl = _meta.get('table') -%}
+    {%- set _codes = {
+          '1': '标准 / standard',
+          '4': '霉菌、原生动物、腔肠动物线粒体 / mold, protozoan & coelenterate mitochondrial',
+          '11': '细菌、古菌、植物质体 / bacterial, archaeal & plant plastid'} -%}
+    <p class="muted run-params">
+      {%- if _tbl is not none and _tbl != '' -%}
+        遗传密码 <b>table {{ _tbl }}</b>{% if _codes.get(_tbl|string) %}（{{ _codes.get(_tbl|string) }}）{% endif %}
+        {%- if _meta.get('format') == 'genbank' %}
+        <span class="tiny muted">· GenBank 参考注释，未重新预测 ORF，遗传密码不参与</span>
+        {%- else %}
+        · 最短 {{ _meta.get('min_aa') }} aa · 起始 {{ _meta.get('starts') }}
+        {%- endif -%}
+      {%- elif _meta.get('format') == 'genbank' -%}
+        GenBank 参考注释 <span class="tiny muted">（未重新预测 ORF，不使用遗传密码）</span>
+      {%- endif -%}
+    </p>
 
 <div class="stat-strip">
   <div class="stat"><span class="n">{{ summary.n_rows|fmt_int }}</span><span class="l">ORFs emitted / 预测 ORF</span></div>
@@ -16,7 +34,7 @@
   <div class="stat"><span class="n">{{ genomes|length }}</span><span class="l">genome(s) / 基因组数</span></div>
 </div>
 
-{% for g in genomes %}{{ genome_block(g, gset.key, show_header=(genomes|length > 1)) }}{% endfor %}
+{% for g in genomes %}{{ genome_block(g, gset.key, show_header=(genomes|length > 1), reference=(gset.origin == 'reference')) }}{% endfor %}
 
 {% endblock %}
 {% block scripts %}

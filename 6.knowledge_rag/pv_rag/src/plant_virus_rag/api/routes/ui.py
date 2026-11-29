@@ -9,6 +9,8 @@ HTML_PAGE = r"""
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Plant Virus Knowledge Base</title>
+<meta name="description" content="Retrieval-augmented Q&amp;A over ICTV taxonomy reports, DPV descriptions, ViroidDB and plant virology literature, with inline citations and DeepSeek reasoning.">
+<link rel="canonical" href="http://39.106.101.94/knowledge/">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;background:#f5f5f5;color:#333;margin:0}
@@ -35,7 +37,7 @@ HTML_PAGE = r"""
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/site-nav.js?v=7"></script>
 
 <div class="hero"><h1>Plant Virus RAG</h1><p>33K papers (229K chunks) + DPV &amp; ICTV structured records. QA / Planning / Meta routing with DeepSeek V4 Pro reasoning.</p></div>
 <div class="main">

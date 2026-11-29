@@ -238,3 +238,9 @@
 @media (min-width: 901px) {
   .ref-side-close { display: none; }
 }
+
+/* Species leaves under a genus (2026-11-26): one row per species so the
+ * sidebar reads family -> genus -> species. Clicking filters the table. */
+.rt-node[data-rank="species"] > .rt-row { padding: 2px 5px; }
+.rt-node[data-rank="species"] .rt-name { font-size: 12px; }
+.rt-node[data-rank="species"] .rt-rank { color: #b3c0ca; font-size: 8px; }

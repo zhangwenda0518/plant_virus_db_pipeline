@@ -206,7 +206,9 @@ a{color:#1a3a5c;text-decoration:none}a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=2"></script>
+<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/virus-search.js?v=1"></script>
+<script>window.VirusSearch&&VirusSearch.load();</script>
 <nav class="pvdb-subnav">
   <a href="/genes/">Dashboard</a>
   <a href="#nlr" onclick="showPanel('nlr')" id="navNLR">NLR</a>
@@ -342,13 +344,29 @@ H.append('<details style="margin-top:12px"><summary style="cursor:pointer;font-s
 H.append('<div class="filt-row">')
 H.append('<select id="avNlrPlant" onchange="renderAntiviralNLR()"><option value="">All Plants</option></select>')
 H.append('<select id="avNlrVirus" onchange="renderAntiviralNLR()"><option value="">All Viruses</option></select>')
-H.append('<input id="avNlrQ" placeholder="Search gene..." oninput="renderAntiviralNLR()" style="width:160px">')
+H.append('<input id="avNlrQ" placeholder="Search gene / virus..." oninput="renderAntiviralNLR()" style="width:160px">')
 H.append('<span class="count-info" id="avNlrCount"></span>')
 H.append('</div>')
 H.append('<div style="max-height:50vh;overflow:auto">')
 H.append('<table><thead><tr><th>NLR</th><th>Plant</th><th>NLR Type</th><th>Virus</th><th>Effector</th><th>Year</th><th>Reference</th></tr></thead>')
 H.append('<tbody id="avNlrBody"></tbody></table></div>')
 H.append('</details>')
+
+# Literature-mined R-gene resistance claims (LIT-AUDIT, gene-named subset).
+# Lazy: resistance_literature.json is fetched only when the section opens.
+H.append("""<details style="margin-top:12px" id="rgeneDetails">
+<summary style="cursor:pointer;font-size:13px;color:#1a3a5c;font-weight:600">Literature-mined R-gene resistance claims (gene-named subset)</summary>
+<div class="filt-row">
+  <select id="rgeneSel" onchange="renderRGene()"><option value="">All genes</option></select>
+  <input id="rgeneQ" placeholder="Search virus / host / gene / sentence..." oninput="renderRGene()" style="width:260px">
+  <span class="count-info" id="rgeneCount">Open to load…</span>
+</div>
+<div style="max-height:45vh;overflow:auto">
+  <table><thead><tr><th>Gene</th><th>Virus</th><th>Host</th><th>Claim</th><th>Evidence</th><th>Source</th></tr></thead>
+  <tbody id="rgeneBody"><tr><td colspan="6" style="text-align:center;color:#888;padding:16px">Open this section to load the literature-mined resistance claims.</td></tr></tbody></table>
+</div>
+<p style="font-size:10px;color:#888;margin-top:4px">Only claims whose sentence/source note names an R gene or locus. Full 412-claim layer: <a href="/litmin/?tab=resistance" target="_blank">/litmin/?tab=resistance</a>. Rule-extracted, not independently validated.</p>
+</details>""")
 
 
 # Table
@@ -599,7 +617,7 @@ H.append(f'<details open style="margin-bottom:12px"><summary style="cursor:point
 H.append('<div class="filt-row">')
 H.append('<select id="vsirSp" onchange="renderVsiRNA()"><option value="">All species</option></select>')
 H.append('<select id="vsirVirus" onchange="renderVsiRNA()"><option value="">All viruses</option></select>')
-H.append('<input id="vsirQ" placeholder="Search sequence..." oninput="renderVsiRNA()" style="width:180px">')
+H.append('<input id="vsirQ" placeholder="Search virus / sequence..." oninput="renderVsiRNA()" style="width:180px">')
 H.append('<span class="count-info" id="vsirCount"></span></div>')
 H.append('<div style="max-height:45vh;overflow:auto"><table><thead><tr><th>PVsiRNA ID</th><th>Plant</th><th>Virus</th><th>Sequence</th><th>Tissue</th><th>PMID</th></tr></thead>')
 H.append('<tbody id="vsirBody"></tbody></table></div>')
@@ -835,11 +853,23 @@ function renderUPS(pg){
 
 // ---- plantrg miRNA Table ----
 function renderVsiRNA(){
-  var sp = $('vsirSp').value, virus = $('vsirVirus').value, q = ($('vsirQ').value||'').toLowerCase();
+  var sp = $('vsirSp').value, virus = $('vsirVirus').value, q = ($('vsirQ').value||'').trim();
+  var vsSel = virus && window.VirusSearch && VirusSearch.isLoaded() ? VirusSearch.canonicalOf(virus) : null;
+  var ql = q.toLowerCase();
   var rows = (typeof VSIRNA_DATA !== 'undefined' ? VSIRNA_DATA.rows : []).filter(function(r){
     if(sp && r.plant !== sp) return false;
-    if(virus && r.virus !== virus) return false;
-    if(q && r.seq.toLowerCase().indexOf(q) < 0) return false;
+    if(virus){
+      var hitV = r.virus === virus;
+      if(!hitV && vsSel && vsSel.length){
+        var rc = VirusSearch.canonicalOf(r.virus);
+        hitV = rc.some(function(c){ return vsSel.indexOf(c) >= 0; });
+      }
+      if(!hitV) return false;
+    }
+    if(q){
+      if(r.seq.toLowerCase().indexOf(ql) >= 0) return true;
+      if(!VirusSearch.matches(q, [r.id, r.plant, r.virus, r.tissue])) return false;
+    }
     return true;
   });
   $('vsirBody').innerHTML = rows.slice(0, 500).map(function(r){
@@ -857,11 +887,19 @@ function renderVsiRNA(){
 // ---- Antiviral NLR Table ----
 function renderAntiviralNLR(pg){
   var plant=$('avNlrPlant').value, virus=$('avNlrVirus').value;
-  var q=($('avNlrQ').value||'').toLowerCase();
+  var q=($('avNlrQ').value||'').trim();
+  var vsSel = virus && window.VirusSearch && VirusSearch.isLoaded() ? VirusSearch.canonicalOf(virus) : null;
   avNlrRows=(typeof ANTIVIRAL_NLR_DATA!=='undefined'?ANTIVIRAL_NLR_DATA:[]).filter(function(g){
     if(plant && g.plant!==plant)return false;
-    if(virus && g.virus!==virus)return false;
-    if(q && (g.gene+' '+g.plant+' '+g.virus+' '+g.nlr_type).toLowerCase().indexOf(q)<0)return false;
+    if(virus){
+      var hitV = g.virus===virus;
+      if(!hitV && vsSel && vsSel.length){
+        var rc = VirusSearch.canonicalOf(g.virus);
+        hitV = rc.some(function(c){ return vsSel.indexOf(c)>=0; });
+      }
+      if(!hitV)return false;
+    }
+    if(q && !VirusSearch.matches(q,[g.gene,g.plant,g.virus,g.nlr_type]))return false;
     return true;
   });
   if(pg) avNlrPage=pg; else avNlrPage=1;
@@ -910,6 +948,62 @@ function renderAntiviralNLR(pg){
     avViruses.forEach(function(v){$('avNlrVirus').innerHTML+='<option value=\"'+v+'\">'+v+'</option>';});
     renderAntiviralNLR();
   }
+})();
+/* Literature-mined R-gene resistance claims (LIT-AUDIT, gene-named subset). */
+(function () {
+  var RE = /\\b(Sw-?5b?|Tm-?1|Tm-?2|Ty-?1|Ty-?2|Ty-?3|Rx|N|PDIL5-?1|L1|L3|L4|Pvr2|Pvr4|pvr2|pot-1|Cyr1)\\b/i;
+  var ROWS = null, LOADING = false;
+  function resc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function geneOf(r) { var m = ((r.source_note || '') + ' ' + (r.sentence || '')).match(RE); return m ? m[0] : ''; }
+  function rsrc(r) {
+    if (r.doi) return '<a href="https://doi.org/' + encodeURIComponent(r.doi) + '" target="_blank" rel="noopener">DOI</a>';
+    if (r.pmid) return '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(r.pmid) + '/" target="_blank" rel="noopener">PMID</a>';
+    return '—';
+  }
+  function rrender() {
+    var body = document.getElementById('rgeneBody'); if (!body || !ROWS) return;
+    var g = document.getElementById('rgeneSel').value;
+    var q = (document.getElementById('rgeneQ').value || '').trim().toLowerCase();
+    var rows = ROWS.filter(function (x) {
+      if (g && x.gene !== g) return false;
+      if (q) { var hay = [x.r.virus, x.r.host_common, x.r.host_latin, x.r.source_note, x.r.sentence, x.gene].join(' ').toLowerCase(); if (hay.indexOf(q) < 0) return false; }
+      return true;
+    });
+    body.innerHTML = rows.length ? rows.map(function (x) {
+      var r = x.r;
+      return '<tr><td><b><a href="/litmin/?tab=resistance&gene=' + encodeURIComponent(x.gene) + '" target="_blank">' + resc(x.gene) + '</a></b></td>'
+        + '<td>' + resc(r.virus || '') + '</td><td>' + resc(r.host_common || r.host_latin || '—') + '</td>'
+        + '<td>' + resc(String(r.claim_type || '').replace('_claim', '')) + '</td>'
+        + '<td style="max-width:520px;font-size:11px">' + resc(r.sentence || '') + '</td>'
+        + '<td style="white-space:nowrap">' + rsrc(r) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" style="text-align:center;color:#888;padding:16px">No claim matches the filter.</td></tr>';
+    var cnt = document.getElementById('rgeneCount');
+    if (cnt) cnt.textContent = rows.length + ' of ' + ROWS.length + ' gene-named claims (412 published in total)';
+  }
+  function rload() {
+    if (ROWS || LOADING) return;
+    LOADING = true;
+    var cnt = document.getElementById('rgeneCount'); if (cnt) cnt.textContent = 'Loading…';
+    fetch('/data/resistance_literature.json', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+    }).then(function (d) {
+      ROWS = (d.claims || []).map(function (r) { return { r: r, gene: geneOf(r) }; }).filter(function (x) { return x.gene; });
+      var sel = document.getElementById('rgeneSel');
+      Array.from(new Set(ROWS.map(function (x) { return x.gene; }))).sort().forEach(function (g) {
+        var o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o);
+      });
+      LOADING = false; rrender();
+    }).catch(function (e) {
+      LOADING = false;
+      var body = document.getElementById('rgeneBody');
+      if (body) body.innerHTML = '<tr><td colspan="6" style="color:#b71c1c;padding:12px">Failed to load resistance claims: ' + resc(e.message) + '</td></tr>';
+    });
+  }
+  window.renderRGene = rrender;
+  var det = document.getElementById('rgeneDetails');
+  if (det) det.addEventListener('toggle', function () { if (det.open) rload(); });
+  if (det && det.open) rload();
 })();
 </script>
 """)

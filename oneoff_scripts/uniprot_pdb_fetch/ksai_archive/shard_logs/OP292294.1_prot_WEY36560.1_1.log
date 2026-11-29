@@ -1,0 +1,10 @@
+I1008 17:24:38.463702 140534284511040 xla_bridge.py:895] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+I1008 17:24:38.465793 140534284511040 xla_bridge.py:895] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+I1008 17:24:48.202966 140534284511040 pipeline.py:173] processing OP292294.1_prot_WEY36560.1_1, random_seed=1
+I1008 17:24:48.411460 140534284511040 pipeline.py:266] Calculating bucket size for input with 2298 tokens.
+I1008 17:24:48.411676 140534284511040 pipeline.py:272] Got bucket size 2560 for input with 2298 tokens, resulting in 262 padded tokens.
+2026-10-08 17:25:37.369636: W external/xla/xla/tsl/framework/bfc_allocator.cc:497] Allocator (GPU_0_bfc) ran out of memory trying to allocate 1.56GiB (rounded to 1677721600)requested by op 
+2026-10-08 17:25:37.369998: W external/xla/xla/tsl/framework/bfc_allocator.cc:508] ******************************************************************************************__________
+Fatal Python error: Segmentation fault
+
+Current thread 0x00007fd0b01b6740 (most recent call first):

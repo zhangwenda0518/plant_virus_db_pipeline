@@ -1,0 +1,73 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>谁传谁、谁抗谁：关系与抗性资源</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>数据资源 · 后四个模块</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>02 数据资源</Text>
+    </Box>
+
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 26, paddingBottom: 24, flexDirection: 'column' }}>
+
+        <Box style={{ flexDirection: 'row', gap: 28 }}>
+
+            <Box style={{ width: 700 }}>
+                <Image src="assets/shot-relations.png" style={{ width: 700, height: 420, objectFit: 'cover', border: '1px solid #D6DCE5', borderRadius: 3 }} />
+                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 7 }}>
+                    图 4　病毒—媒介—宿主关系：桑基图 / 网络图 / 文献支撑表三种视图切换
+                </Text>
+            </Box>
+
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 14 }}>
+
+                <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 3, padding: 18, flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <Box>
+                        <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>植物 EVE 景观</Text>
+                        <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 4 }}>
+                            病毒序列整合进植物基因组的「化石」位点
+                        </Text>
+                    </Box>
+                    <Box style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                        {[['150,136', '位点'], ['1,527', '植物基因组'], ['284', '宿主科'], ['8', '联动视图']].map((s, i) => (
+                            <Box key={i} style={{ width: '50%', marginTop: 12 }}>
+                                <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1.1 }}>{s[0]}</Text>
+                                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 2 }}>{s[1]}</Text>
+                            </Box>
+                        ))}
+                    </Box>
+                </Box>
+
+                <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 3, padding: 18, flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <Box>
+                        <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>抗性基因与 sRNA</Text>
+                        <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 4 }}>
+                            从 NLR 到小 RNA，植物一侧的防御证据
+                        </Text>
+                    </Box>
+                    <Box style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                        {[['415', 'NLR · 73 物种'], ['11,780', 'sRNA · 215 物种'], ['3,996', 'UPS · 204 物种'], ['83,166', 'miRNA · 799 物种']].map((s, i) => (
+                            <Box key={i} style={{ width: '50%', marginTop: 12 }}>
+                                <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1.1 }}>{s[0]}</Text>
+                                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 2 }}>{s[1]}</Text>
+                            </Box>
+                        ))}
+                    </Box>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ marginTop: 18, height: 52, flexDirection: 'row', alignItems: 'center', background: '#F0F5FC', borderLeft: '4px solid #1E4FA8', paddingLeft: 16, paddingRight: 16, justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 17, color: '#1A2230' }}>
+                关系数据不是「猜」出来的：15,197 对关系里有 9,958 条挂了文献出处，可逐条回溯。
+            </Text>
+            <Text style={{ fontSize: 14, color: '#3D7BD9', fontWeight: 'bold' }}>另有 322,214 条 vsiRNA</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>07 / 25</Text>
+    </Box>
+</Slide>

@@ -675,6 +675,74 @@ pv_rag/
 
 ---
 
+## 优化记录 (2026-10-24)
+
+参考 <https://github.com/Anorlx/Agentic_RAG> 的机制升级（不更换技术栈）。完整差距表、
+未落地项与路线图见 `../AGENTIC_RAG_UPGRADE_20261024.md`。
+
+### 1. 结构化记录身份修复 (P0)
+
+`pv_records` 的 payload 只有 `record_id`，检索器统一读 `payload.get("doc_id", -1)`，
+导致全部结构化记录塌缩成同一个 `doc_id=-1`：候选池最多保留 3 个记录片段、引用富化把
+所有记录合并为 1 条、且 `pv_documents` 查不到标题。改为负数命名空间
+`doc_id = -record_id`，引用富化分别查 `pv_documents` / `pv_records`。
+
+### 2. 路由接入 API
+
+`POST /query` 与 `/query/stream` 改走 `PvRouter.answer_detailed()`：META 零检索零生成，
+PLANNING 使用 planning prompt（改前 generator 的 task type 从未被设置），响应回传
+`route` / `rewritten_query`。
+
+### 3. 证据评分 + 有界纠错（默认关闭）
+
+`neblab_rag/rag/evidence_grader.py` + `correction.py`：retrieve → 结构化评分 →
+（必要时）一次 Step-back/HyDE 重写 → 合并 → 复评 → answer/refuse。最终判定拒答时返回
+空片段，由 generator 的空上下文分支输出拒答模板。开启方式：`PV_EVIDENCE_LOOP=1` 或
+`pv-eval --evidence-loop`。默认关闭是因为每次问答会多 1-2 次 LLM 调用。
+
+### 4. 检索与路由指标
+
+`neblab_rag/eval/retrieval_metrics.py` 提供 `recall_at_k / mrr / ndcg_at_k /
+route_accuracy`。题集可加 `relevant_doc_ids`（记录用 `-record_id`）与
+`expected_task_type`；未标注时报告显示 “not measured”，不记为 0 分。
+
+### 5. L1/L2 父子块 + auto-merging（默认关闭）
+
+`chunk_hierarchy()` 按 markdown 标题切 L1 父块（2400/400），父块内再切 L2 子块
+（1500/300）。子块是检索单元；同一父块命中 ≥`PV_PARENT_MERGE_MIN`（默认 2）个子块时，
+检索器用父块文本替换兄弟片段（保留最佳片段的 id/score，引用不丢）。
+
+启用（会重写全部 chunk，需一次性运维窗口）：
+
+```bash
+alembic -c alembic_pv/alembic.ini upgrade head     # 0002: pv_chunk_parents + parent_id
+pv-ingest reset-status --yes
+pv-ingest index --commit-every 200 --hierarchical
+pv-ingest bm25-rebuild
+```
+
+未执行时 payload 没有 `parent_id`，auto-merging 自动跳过，行为与平铺一致。
+回滚：`pv-ingest reset-status --yes && pv-ingest index --flat && pv-ingest bm25-rebuild`。
+
+### 6. 结构化库工具路由
+
+`structured_router.py` 在 META 之后、向量检索之前识别精确字段查询（宿主 / 介体 /
+科 / 属），直接查 `pv_records`，把记录转成标准 `RetrievedChunk` 交给同一 generator：
+
+- 哪些病毒由烟粉虱传播 → `vector` / `transmission` ILIKE
+- 哪些病毒感染番茄 → `host_species` JSON ILIKE
+- Geminiviridae 科有哪些病毒 → `taxonomy` JSON ILIKE
+
+规则要求列表意图 + 明确字段/分类阶元线索；查空自动回退向量检索。
+顺带收窄了 `task_classifier` 的 META 规则——原先 `哪些病毒…` / `which viruses…`
+会被误判为语料统计问题，既抢答又挡住结构化路由。
+
+### 7. 测试
+
+过期断言已对齐当前实现。`python -m pytest -q` → **245 passed, 2 skipped**。
+
+---
+
 ## 构建总结
 
 | 阶段 | 耗时 | 依赖 |

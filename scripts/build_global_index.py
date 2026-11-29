@@ -576,8 +576,16 @@ class IndexBuilder:
             }
             if aliases:
                 rec["a"] = aliases[:10]
+                rec["aliases_total"] = len(aliases)
             if info["pic_thumb"]:
-                rec["img"] = info["pic_thumb"]
+                thumb = info["pic_thumb"]
+                # The gallery mixes "data/..." and "docs/data/..."; the latter
+                # resolves to /docs/data/... from the hub and 404s.  Normalize
+                # to the relative "data/..." form, which works on both / and
+                # /photos/.
+                if thumb.startswith("docs/data/"):
+                    thumb = thumb[5:]
+                rec["img"] = thumb
             self.records.append(rec)
             # 引物种级详情页（物种轴命中时作为附加深链）
             if info["prm"]:
@@ -741,6 +749,10 @@ class IndexBuilder:
                 except Exception:
                     pass
                 out["species"] = len({v for v in ictv if v})
+                # taxids：Taxid 列去重（与 NUMBERS.md 的 ref_taxids 同口径）。
+                # 2026-10-30 首页统计带 "Virus Species" 芯片改用本口径（6,631）。
+                tx = {(r.get("Taxid") or "").strip() for r in rows}
+                out["taxids"] = len({t for t in tx if t})
         except Exception:
             pass
         try:
@@ -773,10 +785,11 @@ class IndexBuilder:
             pass
         try:
             rows = read_tsv_dicts(ROOT / "docs/data/primers/primer_summary.tsv")
-            for r in rows:
-                if (r.get("Metric") or "").strip() == "Total_Primers":
-                    out["primer_designs"] = int((r.get("Value") or "0").replace(",", "").strip())
-                    break
+            metrics = {(r.get("Metric") or "").strip(): r.get("Value") for r in rows}
+            # 对外口径是 (物种, Fwd, Rev) 去重后的唯一引物对；Total_Primers 是设计快照原始数。
+            value = metrics.get("Unique_Pairs") or metrics.get("Total_Primers")
+            if value:
+                out["primer_designs"] = int(str(value).replace(",", "").strip())
         except Exception:
             pass
         self._core_counts = out
@@ -799,7 +812,7 @@ class IndexBuilder:
         # 兜底：现算没拿到的键才回落到 site_stats.json 的人工快照
         try:
             ss = json.loads((ROOT / "docs/data/site_stats.json").read_text(encoding="utf-8"))
-            for k in ("reference_records", "species", "symptom_photos",
+            for k in ("reference_records", "species", "taxids", "symptom_photos",
                       "papers_tracked", "onekp_samples",
                       "vector_virus_entries", "vector_assoc_viruses", "vector_triplets",
                       "vector_routes_viruses", "vector_lit_links", "vector_lit_papers"):
@@ -841,7 +854,7 @@ class IndexBuilder:
             st["compounds"] = self.compound_total
         if getattr(self, "pamir_predictions", 0):
             st["pv_mirna_predictions"] = self.pamir_predictions
-        # PV-miRNA 预测口径：v7 预计算全量集（11,006）优先，sqlite 仅是本地检索库
+        # PV-miRNA 预测口径：v7 方向修复后的全量集（218,466）优先，sqlite 仅是本地检索库
         try:
             s = (ROOT / "docs/genes/data/pamirdb_v7_data.js").read_text(encoding="utf-8")
             m = re.search(r"=\s*(\{.*\})\s*;?\s*$", s, re.S)

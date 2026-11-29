@@ -189,7 +189,7 @@ ICTV 官方 VMR (MSL41, 2026-03-20) 经 Excel 格式转换后，对 'Host source
 
 对去冗余后的 13,030 个 Accession 通过高性能并行映射引擎 (G1_seqid_to_taxid) 获取标准 TaxID，建立了 seqid2taxid.map 映射表 (共映射 13,030 条)，并追加序列长度信息 (seqid2taxid_len.map)。采用 **vclust** (algorithm=cd-hit, metric=ANI, --ani 0.98, --qcov 0.95) 进行泛基因组 ANI 聚类与 LCA (Lowest Common Ancestor) 诊断 (Roux et al., 2015; Zayed et al., 2022)。在聚类簇内执行 RefSeq 优先机制——带 '_' 前缀的 NCBI RefSeq 序列自动替换软件盲选的普通代表序列，同时检测 Category/Segment 命名冲突并触发节段挽救。
 
-发布口径（2026-10-03 批次，见 `docs/data/DATA_VERSION` 与 `docs/data/NUMBERS.md`）为 **9,022** 条代表性参考基因组序列，覆盖 **6,534** 个 TaxID（数字由 `lib/render_numbers.py` 从产物渲染）。相较原始 218,048 条植物病毒序列，序列数量总体消减 **95.9%**，TaxID 保留率为 **90.9%**（6,534 / 7,187）。G2 现行运行（2026-06-02）的聚类产物为 8,465 条 / 5,817 个 TaxID，与发布库的差额来自后续月度增量合并（`merge_to_ref.py`）。
+发布口径以 `docs/data/DATA_VERSION` 为准（**冻结快照 8,787 条 / 6,698 Taxid，2026-11-12 审计终态**；数字由实测产物核对，2026-11-16）。相较原始 218,048 条植物病毒序列，（历史批次语境）2026-10-03 批次 9,022 条 / 6,534 TaxID；相较原始 218,048 条，该批次序列消减 95.9%、TaxID 保留率 90.9%。当前冻结口径见 DATA_VERSION。G2 现行运行（2026-06-02）的聚类产物为 8,465 条 / 5,817 个 TaxID，与发布库的差额来自后续月度增量合并（`merge_to_ref.py`）。
 
 LCA 诊断发现跨 TaxID 混合聚类簇 **569** 个（现行 G-cluster 批次，2026-06-02，见 `6.logs/G2-vclust聚类.log`），占总聚类簇数的比例反映了序列水平相似性超过物种分类界限的程度。LCA 等级分布以 species (271)、genus (196)、family (39) 等级别为主（图 4-1），说明绝大多数跨 TaxID 聚类发生在属及以下分类层级。同一批次的 RefSeq 优先替换与 Segment 命名冲突计数以该批次 G2 运行日志（`refseq_replacement_log.tsv` 等）为准；历史批次参考值：ncbi-virus3（2026-04-03）替换 483 次、test-db（2026-05-10）Segment 冲突 446 个。
 
@@ -212,7 +212,7 @@ LCA 诊断发现跨 TaxID 混合聚类簇 **569** 个（现行 G-cluster 批次�
 >
 > ⚠️ **图表同批次原则**：正文与表 4-5 统一采用现行 G-cluster 批次（2026-06-02，**569** 簇，出处 `6.logs/G2-vclust聚类.log`）；图 4-1 必须由同批次 `clusters_with_LCA.tsv` 重绘输出，历史批次的成图（ncbi-virus2 2026-03-21/22 = 2,248 簇；ncbi-virus3 2026-04-03 = 791 簇；hgenes 2026-06-01 = 774 簇；test-db 2026-05-10 = 787 簇）仅作留档对照，**不得用于正文配图**。
 >
-> 发布口径说明：最终数据集以 `docs/data/Plant_Virus_Ref.Info.tsv` 为准 = **9,022 条 / 6,534 TaxID**（见 `docs/data/DATA_VERSION` 与 `docs/data/NUMBERS.md`，2026-10-03 批次统一）。G2 各历史批次产物 8,465 / 8,464 / 8,484 条均为聚类阶段中间值，与发布库的差额来自月度增量合并。
+> 发布口径说明：最终数据集以 `docs/data/Plant_Virus_Ref.Info.tsv` 实测为准 = **8,787 条 / 6,698 Taxid**（DATA_VERSION 2026-11-12 冻结；历史批次 9,022/6,534 为 2026-10-03 口径，8,465/8,464/8,484 为 G2 聚类中间值，差额来自月度增量与审计清污）
 
 ### 4.6 基因预测与覆盖度评估
 
@@ -236,7 +236,7 @@ LCA 诊断发现跨 TaxID 混合聚类簇 **569** 个（现行 G-cluster 批次�
 
 ### 4.8 数据可用性
 
-本研究所构建的植物病毒参考基因组数据集及其完整元数据可通过 GitHub 开源获取：https://github.com/zhangwenda0518/plant_virus_db_pipeline。发布口径以 `docs/data/` 为准（2026-10-03 批次，见 `docs/data/DATA_VERSION`），包括：(1) `Plant_Virus_Ref.fasta`——非冗余参考基因组序列 (9,022 条)；(2) `Plant_Virus_Ref.Info.tsv`——完整元数据表，含宿主分类、节段信息、分类学谱系等核心字段；(3) `virus_genes_cov.tsv`——基因覆盖度统计；(4) `Dereplication_Global_Summary.tsv`——各阶段去冗余效果评估。全套 21 个 Python 处理脚本、一键执行脚本 (run_all.sh)、依赖安装指南及详细使用说明均已随仓库开源。中间产物与阶段级运行日志 (4.logs/) 一并保留，确保全过程可追溯。
+本研究所构建的植物病毒参考基因组数据集及其完整元数据可通过 GitHub 开源获取：https://github.com/zhangwenda0518/plant_virus_db_pipeline。发布口径以 `docs/data/` 为准（2026-10-03 批次，见 `docs/data/DATA_VERSION`），包括：(1) `Plant_Virus_Ref.fasta`——非冗余参考基因组序列 (当前 8,787 条，见 DATA_VERSION)；(2) `Plant_Virus_Ref.Info.tsv`——完整元数据表，含宿主分类、节段信息、分类学谱系等核心字段；(3) `virus_genes_cov.tsv`——基因覆盖度统计；(4) `Dereplication_Global_Summary.tsv`——各阶段去冗余效果评估。全套 21 个 Python 处理脚本、一键执行脚本 (run_all.sh)、依赖安装指南及详细使用说明均已随仓库开源。中间产物与阶段级运行日志 (4.logs/) 一并保留，确保全过程可追溯。
 
 ---
 

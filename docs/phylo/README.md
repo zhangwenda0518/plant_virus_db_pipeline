@@ -89,9 +89,9 @@ python export_msl41.py --xlsx "ICTV_Master_Species_List_2025_MSL41.v1.xlsx" \
 | 路径 | 数据源 | 科数 |
 |:---|:---|:---|
 | A（本页采用） | ICTV VMR `Host source` 种级判定 + 科级黑名单 | 42 |
-| B | `docs/data/Plant_Virus_Ref.Info.tsv` 的 `VMR_Family`（NCBI 植物病毒参考序列） | 42（当前数据） |
+| B | `docs/data/Plant_Virus_Ref.Info.tsv` 的 `VMR_Family`（NCBI 植物病毒参考序列） | 原始 46 → 按 A 口径过滤后 42 |
 
-**A 与 B 一致：42 = 42**。基线剔除的 `Metaviridae` / `Pseudoviridae` 本就没有参考序列；`Pestiviridae` 的唯一精选记录 BK062903.1 保留在表中但不再计入科数。当前 Ref 表亦不含 `Anicreviridae`、`Vilyaviridae`（旧版 B 的噪声科）。
+**A 与 B 一致：原始 46 → 过滤后 42 = 42**。Ref 表原始 `VMR_Family` 为 46 科；多出的 4 科是 `Ambiguiviridae`、`Atkinsviridae`、`Pestiviridae`、`Solspiviridae`（前 3 科的植物证据仅为 plants (S) 分离来源；`Pestiviridae` 按科级黑名单剔除，唯一精选记录 BK062903.1 保留在表中但不计入科数）。基线剔除的 `Metaviridae` / `Pseudoviridae` 本就没有参考序列；当前 Ref 表亦不含 `Anicreviridae`、`Vilyaviridae`（旧版 B 的噪声科）。
 
 差异核查（后两行为旧版 B 的噪声科，现表已移除）：
 
@@ -102,7 +102,7 @@ python export_msl41.py --xlsx "ICTV_Master_Species_List_2025_MSL41.v1.xlsx" \
 | `Anicreviridae` | 旧 B | vertebrates 3 / invertebrates 5，**无 plants** | 动物病毒 → 旧 B 误纳，**现数据已移除** |
 | `Vilyaviridae` | 旧 B | vertebrates 9 / protists 18，**无 plants** | 动物/原生生物病毒 → 旧 B 误纳，**现数据已移除** |
 
-> 2026-10-26 复核：两轮口径收紧后 A 与 B 收敛为 **42 = 42**；过程详见根目录 CHANGELOG 2026-10-26 条目。
+> 2026-11-08 复核：`Plant_Virus_Ref.Info.tsv` 原始 `VMR_Family` 为 46 科，按 A 的严格宿主 + 科级黑名单过滤后为 42 科；A 与 B 仍收敛为 **42 = 42**。2026-10-26 首次口径收紧过程详见根目录 CHANGELOG。
 
 ## 5. 剪枝策略
 
@@ -193,6 +193,11 @@ scp molecular/index.html molecular/genus_map.json \
 # families 画廊（链接已指向 /phylo/?view=molecular&…）
 scp molecular/families/index.html \
     root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/docs/phylo/molecular/families/
+# 自建树数据源（SOURCE = Self-built，见 M13）
+scp molecular_own_trees.json build_own_trees_json.py \
+    root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/docs/phylo/
+scp -r molecular/own \
+    root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/docs/phylo/molecular/
 ```
 
 > `/phylo/molecular/genus_map.json` 由现有的 `location /phylo/molecular/`（`root` +
@@ -201,6 +206,52 @@ scp molecular/families/index.html \
 > `molecular/index.html` 现在只是**跳转页**：JS `location.replace('/phylo/?view=molecular' + 原查询参数)`，
 > 另加 `<meta http-equiv="refresh">` 兜底；nginx 配置无需任何变动。
 
+### 7.1 画布尺寸与控件（2026-11-24）
+
+分类树不再把整页撑到 14000px。画布装进 `.chart-scroll` 滚动框：
+
+| 控件 | 作用 |
+|:---|:---|
+| `Zoom`（10–200%） | **全局缩放**：画布宽高、字号、节点符号、边距一起缩放（不是 CSS 位图缩放，放大后文字仍清晰）；缩小到比视口小时自动居中 |
+| `Row spacing`（6–60px） | 每行高度 → 画布总高 = 可见叶数 × 行距 + 90px（上限 20000px） |
+| `Branch span`（20–300%） | 画布宽 = 视口宽 × 百分比；下限随百分比平滑收缩（100% 时仍按可见层级数保证每级 ≥130px，避免长名字互相压住） |
+| `Label size`（8–18px） | 节点/叶标签字号（最终字号 = 该值 × Zoom，最小 6px） |
+| `Standard / Compact / Large / Poster` | 三根滑杆的预设组合 |
+| `Fit` | 行距压到整棵树正好装进视口（总览） |
+| `Reset` | 回到科级、矩形布局、默认尺寸并清空高亮/详情 |
+
+交互（2026-11-24 恢复旧版手势，但不再用 ECharts 的 `roam`）：
+
+- **滚轮 = 以光标为中心缩放**（直接改 Zoom 值，10–200%，和滑杆/URL 同源）；
+- **按住鼠标拖动 = 平移**（滚轮不再负责上下滚动；滚动条仍然可用）；
+- `Shift+滚轮` 保留浏览器原生的左右滚动，`Ctrl/⌘+滚轮` 保留浏览器页面缩放；
+- 拖动后的 350ms 内不触发节点点击，避免“拖一下就打开详情”。
+
+径向布局按「可见叶数 × 行距」定圆直径，并且只标注叶节点。
+**Zoom 是纯前端缩放**：改的是 ECharts 的画布尺寸/字号/符号，不涉及数据，也不会像浏览器
+Ctrl+滚轮那样把整个页面（含侧栏）一起缩小。
+改深度/行距/布局/非植物开关后，视口会自动对准树的中心（种级 20000px 画布的根在竖直正中，
+留在顶部只会看到几行叶子）。
+
+**只看某个科**（2026-11-24 二次修订）：点击左侧「PLANT VIRUS FAMILIES」里的科名，
+现在会直接把该科节点当成渲染根（`VIEW_ROOT`），树上只剩这个科及其全部属/种；`TREE`
+本身不动，所以搜索索引、详情、点击回查仍指向完整树。自动把深度提到科级并展开该科，
+再点一次科名 / 按 Reset / 搜索别的分类单元即恢复全树。旧版只是把别的科变暗，在「目」层时
+这个科甚至还没画出来 —— 与提示语 "Click a family to isolate it" 不符。详情面板里的按钮
+同步改为 `只看该科 Isolate` / `显示全部 Show all`；顶栏 "taxa shown" 也跟着只看视图重算。
+展开某个属后，视口会自动跟到该节点（`revealNode`）。
+
+同时修掉两个旧 bug：
+
+1. **按钮"点了没反应"**：ECharts 5.6 的 tree 增量更新在节点集合变化时会抛
+   `TypeError: Cannot read properties of null (reading '__edge')`，之后的 setOption
+   可能停在旧帧。现在每次 `render()` 都先 `CHART.clear()` 再 `notMerge` 重建。
+2. **展开状态丢失**：旧版把展开/收起交给 ECharts，下一次任何控件重绘都会把展开的科收回去。
+   现在 `expandAndCollapse:false`，展开状态记在节点自己的 `collapsed` 上；点击事件通过
+   `realNode()` 按 `_path` 找回 TREE 真身再翻转（ECharts 传回的 `p.data` 是克隆副本）。
+   顺带修了 `expandTo()` 的同源 bug：`_path` 首元素是根 `Viruses`，从 TREE 出发时跳过了根，
+   导致搜索定位一直静默失败。
+
 ## 8. URL 参数
 
 可直接分享特定视图：
@@ -208,10 +259,15 @@ scp molecular/families/index.html \
 | 参数 | 取值 | 说明 |
 |:---|:---|:---|
 | `view` | `molecular` | 直达「分子树」标签页；省略则落在分类学树。切换标签页时页面用 `history.replaceState` 自动维护该参数 |
+| `source` | `own` | 分子树视图的数据源：`own` = 本项目自建树（省略 = ICTV 官方插图树） |
 | `layout` | `orthogonal` / `radial` | 矩形 / 圆形布局 |
 | `depth` | `5`–`8` | 展开至 目 / 科 / 属 / 种 |
 | `gray` | `1` / `0` | `1` = 显示非植物病毒骨架；`0` = 只显示植物病毒（**默认**，不写该参数也是 0） |
 | `color` | `0` | 关闭按科着色（统一蓝色） |
+| `row` | `6`–`60` | 行距（px/行），决定画布高度 |
+| `span` | `20`–`300` | 横向长度（视口宽的百分比），决定每级枝长 |
+| `font` | `8`–`18` | 标签字号（px） |
+| `zoom` | `10`–`200` | 全局缩放（%），画布/字号/符号一起缩放 |
 | `q` | 分类单元名 | 自动定位并打开详情面板 |
 
 示例：`/phylo/?q=Geminiviridae&depth=7&layout=radial`；分子树 `/phylo/?view=molecular&family=Bromoviridae&mode=radial`（M7 的参数原样可用；两个视图的 `q` 各有含义 —— 分类树=分类单元定位，分子树=末端序列匹配）。
@@ -1023,4 +1079,49 @@ python build_genus_map.py            # -> molecular/genus_map.json
 
 **口径**：这些一律**标灰、不猜**。灰叶数量与原因已写进 `genus_map.json` 的 `unmappedReasons`。
 
+## M13. 自建科级树（`source=own`，2026-11-24 接入）
+
+分子树视图的 **SOURCE** 选择器多了「Self-built (this project)」：
+38 棵 ICTV 插图树之外，把 `17.genome_proteome/phylo_download` 里**本项目自己跑**的
+85 棵树接进来（**33 个科 / 6,205 个末端**）：
+
+| 类型 | 数量 | 说明 |
+|:---|---:|:---|
+| 多基因串联超矩阵 | 13 | 每科 ≥8 条序列的标记基因串联，IQ-TREE `-p` 分区模型；科级物种树首选 |
+| 全长 | 21 | 完整基因组/组分的 nt 比对（含 Geminiviridae DNA-A/DNA-B 等） |
+| 标记基因 | 48 | RdRp / L / CP / Pro-Pol / RT / N / G 等 |
+| 补检索 | 3 | Ourmiaviridae 全科 + Ourmiavirus 属（植物病毒属） |
+
+管线：GenBank 全记录 → CDS 提取 → 标记基因分类/分段推断 → MAFFT → trimAl automated1
+→ IQ-TREE（`-m MFP -B 1000`；Geminiviridae/Rhabdoviridae 超矩阵用固定 `LG+F+R6`）。
+0 负枝长，85/85 有 UFBoot 支持度（少数 `.treefile` 没写支持度时自动改用同树的 `.contree`）。
+
+### 数据与生成
+
+```bash
+cd docs/phylo
+python build_own_trees_json.py        # 读 ../../17.genome_proteome/phylo_download
+# → molecular_own_trees.json（0.7 MB）+ molecular/own/*.nwk（85 个原始 Newick）
+```
+
+- 叶名映射：`docs/data/Plant_Virus_Full.Info.tsv`（89.3% 登录号能映射到
+  `Species_ICTV`/`Species_NCBI`）→ 显示为「登录号 + 种名」，映射不到的保留登录号，不猜；
+- 属名：`data/MSL41_species.tsv` 按种名反查（90.8% 的叶带属名）；但**自建树不复用
+  ICTV 的 `genus_map.json`**（那是按 ICTV treeId + 叶名建的），因此切到自建源时
+  「按属着色」自动关闭并隐藏；
+- 树上支持度是 UFBoot（0–1），枝长是替换/位点；支持度文字在 **>300 个末端**时自动不画
+  （会糊死叶标签），需要看时先用 SUPPORT FILTER 合并分支。
+
+### 读图口径（务必看树名里的标记）
+
+- 同一科不同标记的树**拓扑可以差很多**：Secoviridae 的 Pro-Pol 树单系率 10%、
+  RdRp 树 100%；Closteroviridae 的 CP 20%、RdRp 100%；Tolecusatellitidae 的 0%
+  是卫星 DNA 重组造成的（序列相似性已单独验证，不是建树错误）；
+- 单基因树只代表**该基因的演化史**，不等于物种树；有超矩阵的科优先看超矩阵；
+- 全长 nt 树含 UTR，会稀释属级信号（19 棵里 5 棵属内/属间 gap 为负），
+  适合看科内分化格局，不适合做属级判定；
+- 序列数 <4 的科（Amesuviridae / Atkinsviridae / Fusagraviridae / Mahapunaviridae /
+  Pamosaviridae / Tomosaviridae 等）没有建树，原因见 `RESULTS.md` 第五节。
+
+原始报告与逐树统计：`molecular/own/RESULTS.md`（部署后可直接点页面横幅里的链接）。
 

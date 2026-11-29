@@ -31,6 +31,8 @@ python 34.quarantine_registry/audit_registry.py
 | `data/statuses_qpests.tsv` | 27 个 NPPO 的 entry-level 条目（可重新生成） |
 | `data/qpests/` | QPests 各国 Viruses/Viroids 原始抓取 TSV |
 | `out/qpests/downloads/` | 官方/机构法规文件副本（SHA-256 前缀命名） |
+| `docs/downloads/regulatory/` | 站点自留的每条监管记录来源文件副本（SHA-256 前缀命名，`/downloads/regulatory/` 可直接访问） |
+| `docs/data/virus_regulatory_docs.json` | `source_url` → 本地副本映射（status / bytes / sha256 / content_type / fetched_at） |
 | `out/summary.json` | 构建摘要 |
 | `out/audit.json` | 注册表硬性约束审计（重复 ID、缺失来源/条款、source-linked 越界、host tree 计数） |
 
@@ -38,6 +40,7 @@ python 34.quarantine_registry/audit_registry.py
 API：`/api/v1/regulatory/status`、`/api/v1/regulatory/jurisdictions`、`/api/v1/regulatory/summary`、`/api/v1/regulatory/country-reported`、`/api/v1/hosts/tree`。
 
 审计：`python 34.quarantine_registry/audit_registry.py`（`AUDIT_OK` 才算通过）。
+法规原文镜像：`python 34.quarantine_registry/mirror_regulatory_docs.py`（缺文件时 `--only-missing`；复用 `docs/data/country_files_mirror.json` 与 `out/qpests/downloads/`，APHIS 走 `?print=1`，EUR-Lex 需本机装有 Playwright 以通过 AWS WAF 挑战）。
 寄主树构建：`python 34.quarantine_registry/build_host_tree.py`。
 MaxEnt 预检：`python 34.quarantine_registry/maxent_pilot.py --select-only`（详见 [`MAXENT_PILOT.md`](MAXENT_PILOT.md)）。
 
