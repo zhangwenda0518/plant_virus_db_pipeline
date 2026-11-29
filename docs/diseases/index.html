@@ -4,21 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Viral Diseases (audit in progress) · Plant Virus DB</title>
+<script src="/lib/disease-lens.js?v=1" defer></script>
 <style>
 :root{--ink:#1a2b3c;--muted:#5d6b7a;--line:#e2eaf1;--blue:#1f6fa9;--teal:#0f766e;--bg:#f4f6f8;--card:#fff;--amber:#b45309}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
 a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
 .top{background:linear-gradient(135deg,#134e6f,#1f6fa9);color:#fff;padding:20px 28px}
-.top .wrap{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.top .wrap{max-width:1840px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .top h1{margin:0;font-size:21px;letter-spacing:.3px}
 .top p{margin:3px 0 0;font-size:12.5px;color:rgba(255,255,255,.82)}
 .top .back{margin-left:auto;font-size:12.5px;color:#fff;background:rgba(255,255,255,.16);padding:7px 12px;border-radius:8px}
 .top .back:hover{background:rgba(255,255,255,.26);text-decoration:none}
-main{max-width:1400px;margin:0 auto;padding:18px 22px 60px}
+main{max-width:none;margin:0;padding:0}
 .beta{background:#fff8e1;border:1px solid #f3d48a;border-left:5px solid #d97706;border-radius:10px;padding:11px 14px;margin:0 0 14px;color:#7c4a03;font-size:12.9px;line-height:1.62}
 .beta b{color:#92400e}
-.beta .zh{margin-top:4px;font-size:12.3px;color:#8a5b0a}
+.beta .zh{display:none}
 .beta .state{margin-top:5px;font-size:11.8px;color:#92400e;border-top:1px dashed #e8c784;padding-top:5px}
 .beta code{background:rgba(180,83,9,.12);padding:0 4px;border-radius:4px;font-size:11.8px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -57,6 +58,45 @@ td.wrapcell{white-space:normal;line-height:1.5;min-width:200px;max-width:440px}
 .chip.dpv{background:#e8f3f8;border-color:#cfe6f3;color:#155e75}
 .chip.eppo{background:#e7f6ee;border-color:#cde9da;color:#0f766e}
 .chip.lit{background:#f5f3ff;border-color:#e4defa;color:#5b21b6}
+/* 2026-11-25: 症状/组织 chip 直接是出处链接（不再单独设“参考文献”列） */
+.chip.lnk{text-decoration:none}
+.chip.lnk:hover{background:#e8f3fb;border-color:#8fc3e8}
+.chip.obs{background:#f2f7fb;border-color:#dceaf3;color:#1f6fa9}
+.chip.tis{background:#f7f7f4;border-color:#e6e4da;color:#57534e}
+.chip.pvd{background:#f8fafc;border-color:#dbe3ea;color:#64748b;border-style:dashed}
+.refm{font-size:10px;white-space:nowrap}
+.refm a{color:#1f6fa9;text-decoration:none;margin-right:3px}
+.rtag.rev{background:#fef3c7;color:#92400e}
+/* 2026-11-25: 宿主 + 症状鉴别（原 /differential/ 并入本页） */
+.diffbox{margin:0 0 12px;border:1px solid #d9e6ef;background:#fff;border-radius:10px;overflow:hidden}
+.diffhead{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f4f9fd;cursor:pointer;user-select:none}
+.diffhead b{font-size:13px;color:#134e6f}
+.diffhead .muted{font-size:11.5px}
+.diffbody{padding:10px 12px 12px;border-top:1px solid #e6eff5}
+.diffrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.diffrow label{font-size:11.5px;font-weight:700;color:#48606f}
+#diffHost{flex:1 1 320px;min-width:220px;padding:8px 10px;border:1px solid #c4d6e2;border-radius:8px;font:inherit;font-size:13px;background:#fff;color:#1d2b24}
+#diffHost:focus{outline:none;border-color:#1f6fa9;box-shadow:0 0 0 3px rgba(31,111,169,.12)}
+.dgroup{margin:7px 0}
+.dgroup h4{margin:0 0 4px;font-size:11px;color:#8a99a8;font-weight:700;letter-spacing:.04em}
+.dchip{display:inline-block;font-size:11px;border:1px solid #d5e3ec;background:#fff;color:#48606f;border-radius:999px;padding:2px 9px;margin:0 4px 4px 0;cursor:pointer;font-family:inherit}
+.dchip:hover{border-color:#8fc3e8;color:#1f6fa9}
+.dchip.on{background:#e7f6ee;border-color:#0f766e;color:#0f766e;font-weight:700}
+.dchip .n{color:#9fb3c2;font-size:10px;margin-left:3px}
+.dchip.on .n{color:#0f766e}
+.diffactions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.recbtn.primary{background:#1f6fa9;border-color:#1f6fa9;color:#fff}
+.recbtn.primary:hover{background:#185a8b;border-color:#185a8b;color:#fff}
+.diffsum{font-size:12px;color:#48606f}
+.scorebadge{display:inline-block;font-size:10px;font-weight:700;background:#134e6f;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.hosttag{display:inline-block;font-size:9.5px;padding:0 4px;border-radius:5px;background:#e8f3f8;color:#155e75;margin-left:3px}
+.chip.match{background:#e7f6ee;border-color:#0f766e;color:#0f766e;font-weight:700}
+.chip.infer{background:#fff7ed;border-color:#f6c28b;color:#9a3412;border-style:dashed}
+.rtag.infer{background:#fff1e0;color:#9a3412}
+.chip.rng{background:#f8fafc;border-color:#dbe3ea;color:#64748b;border-style:dashed}
+.hostrange{color:#64748b;border-bottom:1px dashed #cbd5e1}
+.chip.text{background:#eef6ff;border-color:#bfdbfe;color:#1e40af;border-style:dashed}
+.rtag.text{background:#e0efff;color:#1e40af}
 .muted{color:#93a4b3}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;font-size:12.5px;color:var(--muted)}
 .pager button{border:1px solid #cbd8e3;background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer;font-size:12.5px}
@@ -71,6 +111,7 @@ td.wrapcell{white-space:normal;line-height:1.5;min-width:200px;max-width:440px}
 .props{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px}
 .prop{background:#f8fbfd;border:1px solid #eef3f7;border-radius:8px;padding:7px 9px}
 .prop b{display:block;font-size:14px;color:#134e6f;word-break:break-word}.prop span{font-size:10.5px;color:var(--muted)}
+.panel.wide{width:min(1180px,98vw)}
 h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid var(--line);padding-bottom:5px}
 .vgroup{border:1px solid #eef3f7;border-radius:9px;padding:8px 11px;margin:0 0 8px;background:#fcfdfe}
 .vh{font-size:13px;font-weight:600;color:#134e6f;line-height:1.5}
@@ -84,63 +125,135 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 .empty{padding:24px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
 .empty.errtxt{color:#b91c1c}
 @media(max-width:700px){.panel{padding:18px 16px 50px}}
+
+.ifwrap{position:relative;display:inline-block;vertical-align:1px}
+.ifodot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #b9c9d6;color:#5d6d7e;font-size:10px;font-weight:700;cursor:help;line-height:1;background:#fff}
+.ifodot:hover,.ifodot:focus{border-color:#2e86c1;color:#1a5276;outline:none}
+.iftip{display:none;position:absolute;z-index:99999;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(680px,90vw);background:#fff;border:1px solid #dfe7ee;border-radius:10px;box-shadow:0 12px 30px rgba(20,60,90,.18);padding:10px 12px;font-size:11.5px;line-height:1.65;color:#3c4b5b;text-align:left;white-space:normal;font-weight:400}
+.ifwrap:hover .iftip,.ifodot:focus + .iftip{display:block}
+/* 2026-11-24: 侧栏 Top viruses 快速筛选 */
+.rail-vlist .rail-v{display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  padding:5px 7px;border:1px solid #eef3f7;border-radius:7px;background:#fff;cursor:pointer;
+  margin:0 0 3px;font:inherit;color:#134e6f;font-size:11.5px}
+.rail-vlist .rail-v:hover{background:#f6fbff;border-color:#b9d4e6}
+.rail-vlist .rail-v span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail-vlist .cc-n{font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+.rail-vlist .muted{font-size:11px}
+/* 2026-11-25: 病害 + 症状记录 合并表 */
+.listbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.recbartxt{font-size:12px;color:#8a99a8}
+.recbtn{border:1px solid #cbd8e3;background:#fff;border-radius:8px;padding:7px 11px;font-size:12.5px;cursor:pointer;color:#48606f;font-family:inherit}
+.recbtn:hover{border-color:#1f6fa9;color:#1f6fa9}
+.kbadge{display:inline-block;font-size:10px;padding:1px 7px;border-radius:8px;font-weight:600;white-space:nowrap}
+.kbadge.d{background:#e8f3f8;color:#155e75}
+.kbadge.r{background:#eef7ee;color:#166534}
+.rectable.merged td{vertical-align:top}
+.rectable.merged td.dcell{max-width:380px}
+.rectable.merged td.vcell{max-width:300px}
+.rectable.merged a.dlink{color:#1f6fa9}
+.rectable th{position:sticky;top:0;background:#f8fbfd;z-index:1;cursor:pointer;user-select:none}
+.rectable th .dir{color:#9fb3c2;font-size:10px;margin-left:3px}
+.rectable td{white-space:normal;line-height:1.45;max-width:460px;vertical-align:top}
+.rectable td.nw{white-space:nowrap;max-width:none}
+.rectable tbody tr:hover{background:#f7fbfe}
+.rtag{display:inline-block;font-size:9.5px;padding:0 4px;border-radius:5px;background:#fdf1e3;color:#b45309;margin-left:3px;vertical-align:1px}
+.rtag.frag{background:#eef1f4;color:#6b7a88}
+.litbtn{border:1px solid #dbe6ef;background:#f6fbff;color:#1f6fa9;border-radius:7px;padding:1px 7px;font-size:11.5px;cursor:pointer;font-variant-numeric:tabular-nums}
+.litbtn:hover{background:#e8f3fb;border-color:#8fc3e8}
+/* 2026-11-26: Impact / Resistance / Vector 不再各占一列；合成一列，只显示非零项 */
+.litstack{display:inline-flex;flex-direction:column;gap:3px;align-items:flex-start}
+.litbtn.litline{padding:0 6px;font-size:10.5px;line-height:1.7;white-space:nowrap}
+.litbtn .litlab{color:#5d6b7a;font-weight:600;margin-right:3px}
+.panel .rectable td{max-width:520px}
+.rtag.comp{background:#e8f3f8;color:#1f6fa9}
+.recsrc{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#eef2f5;color:#48606f;white-space:nowrap}
+.recgrade{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#e7f6ee;color:#0f766e}
 </style>
+<link rel="stylesheet" href="/lib/module-shell.css?v=1">
+<script src="/lib/module-shell.js?v=1" defer></script>
+<script src="/lib/site-nav.js"></script>
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <div><h1>Viral Diseases <span style="font-weight:400;opacity:.75">· 病毒病害</span> <span style="font-size:11px;background:#fbbf24;color:#3b2401;border-radius:8px;padding:2px 8px;vertical-align:middle">BETA · AUDIT</span></h1>
-  <p>Disease names from DPV, EPPO and the literature, each with its source-linked virus co-occurrence evidence. · 病害名来自 DPV/EPPO/文献，链接为共现证据，不等于因果。</p></div>
+  <div><h1>Viral Diseases <span style="font-size:11px;background:#fbbf24;color:#3b2401;border-radius:8px;padding:2px 8px;vertical-align:middle">BETA · AUDIT</span></h1>
+  <p>One row per virus; aggregated from records, PVDCDB names and curated disease entities.</p></div>
   <a class="back" href="/">← Platform home</a>
 </div></div>
 
-<main>
-  <div class="beta" id="beta">
+<main class="mshell">
+  <aside class="mrail" aria-label="Filters">
+    <div class="mrail-head">
+      <span class="mrail-title" data-i18n="Filters|筛选">Filters</span>
+      <button class="mrail-reset" id="reset" type="button" data-i18n="Reset|重置">Reset</button>
+    </div>
+    <div class="mrail-group">
+      <div class="mrail-t" data-i18n="Search|搜索">Search</div>
+      <input id="q" type="search" placeholder="Disease or virus name" autocomplete="off">
+      <div class="mrail-t" style="display:none">Evidence</div>
+      <select id="evidence" disabled style="display:none">
+        <option value="supported">Curated / supported (default)</option>
+        <option value="candidate">Total evidence pool (no rejected)</option>
+        <option value="all">All (incl. rejected, audit)</option>
+      </select>
+      <div class="muted" id="evnote" style="display:none"></div>
+      <div class="mrail-t" data-i18n="Source|来源">Source</div>
+      <select id="source"><option value="" data-i18n="All sources|全部来源">All sources</option></select>
+      <div class="mrail-t" style="display:none" data-i18n="Confidence|置信度">Confidence</div>
+      <select id="confidence" style="display:none"><option value="">All confidence</option></select>
+      <select id="scope" hidden aria-hidden="true" tabindex="-1"><option value="">All scopes</option></select>
+    </div>
+    <div class="mrail-group" style="border-top:1px solid #eef3f7;padding-top:8px">
+      <div class="mrail-t">Top viruses</div>
+      <div id="railTopViruses" class="rail-vlist"></div>
+    </div>
+    <div class="mrail-group" style="border-top:1px solid #eef3f7;padding-top:8px">
+      <div class="mrail-t">Family</div>
+      <select id="mFamily" aria-label="Record family"><option value="">All families</option></select>
+      <div class="mrail-t">Grade (records)</div>
+      <select id="mGrade" aria-label="Record grade"><option value="">All grades</option></select>
+      <div class="mrail-t">Review layer</div>
+      <select id="mReview" aria-label="Review layer">
+        <option value="">All (incl. review)</option>
+        <option value="0">Curated only</option>
+        <option value="1">Review only</option>
+      </select>
+      <label class="muted" style="font-size:11.5px;display:block;margin-top:8px">
+        <input type="checkbox" id="hideRange" data-i18n="Show original hosts only (hide host range)|只看原始宿主（隐藏寄主范围）">Show original hosts only (hide host range)</label>
+    </div>
+    <div class="mrail-group" style="border-top:1px solid #eef3f7;padding-top:8px">
+      <div class="mrail-t">Related views</div>
+      <a class="mrail-btn" href="/photos/">Symptom photos →</a>
+      <a class="mrail-btn" href="/alerts/" style="margin-top:6px">Quarantine & outbreak →</a>
+      <a class="mrail-btn" href="/control/" style="margin-top:6px">Control & detection →</a>
+    </div>
+  </aside>
+
+  <div class="mmain">
+  <div class="beta" id="beta" style="display:none">
     <div>⚠ Evidence audit completed for the published layer. A <b><span id="beta-n">150</span>-link</b> stratified audit measured <b><span id="beta-pct">11.3%</span> strict precision</b> before gating; after rule gating, <b>all 364 supported/candidate links were manually re-reviewed</b> (supported tier 88.9% true, candidate tier 28.5% true). The default view now shows only the <b>curated</b> links that passed that review; uncurated candidates are available via the evidence filter.</div>
-    <div class="zh">⚠ 证据审计已完成。<span id="beta-n-zh">150</span> 条分层抽样显示门控前严格精度仅 <span id="beta-pct-zh">11.3%</span>；门控后对 supported/candidate 共 364 条逐条人工复核（supported 层真实率 88.9%，candidate 层 28.5%）。默认视图只展示复核通过的 <b>curated</b> 链接，未入选候选可通过证据筛选查看。</div>
-    <div class="state" id="beta-state">Checking the curated layer… · 正在检查 curated 层…</div>
+    <div class="zh" style="display:none"><span id="beta-n-zh">150</span> 条分层抽样显示门控前严格精度仅 <span id="beta-pct-zh">11.3%</span>；门控后对 supported/candidate 共 364 条逐条人工复核（supported 层真实率 88.9%，candidate 层 28.5%）。默认视图只展示复核通过的 <b>curated</b> 链接，未入选候选可通过证据筛选查看。</div>
+    <div class="state" id="beta-state" data-i18n="Checking the curated layer…|正在检查 curated 层…">Checking the curated layer…</div>
   </div>
 
+  <div data-disease-lens></div>
+
+  <!-- 2026-11-25: 病害 + 症状记录合并为一张表（类型列区分，筛选按组生效） -->
   <div class="kpis" id="kpis"></div>
-  <div class="toolbar">
-    <input id="q" type="search" placeholder="Search disease name or virus name…">
-    <select id="evidence" disabled>
-      <option value="supported">Curated / supported (default)</option>
-      <option value="candidate">Total evidence pool (no rejected)</option>
-      <option value="all">All (incl. rejected, audit)</option>
-    </select>
-    <span class="evnote" id="evnote"></span>
-    <select id="source"><option value="">All sources</option></select>
-    <select id="confidence"><option value="">All confidence</option></select>
-    <select id="scope" hidden><option value="">All scopes</option></select>
-    <button class="reset" id="reset" type="button">Reset</button>
+  <p class="note" id="scope-note" style="display:none" data-i18n="Loading disease index…|Loading disease index… · 正在加载病害索引…">Loading disease index…</p>
+  <p class="note" id="table-note"></p>
+  <div class="listbar">
+    <span class="recbartxt" id="listCount"></span>
+    <span class="muted" id="buildTag" style="font-size:10px;margin-left:auto">build 2026-11-26b · virus-rows · lit-merge</span>
+    <button id="csvAll" type="button" class="recbtn">Export CSV</button>
   </div>
-  <p class="note" id="scope-note">Loading disease index…</p>
   <div class="tablewrap">
-    <table>
-      <thead><tr>
-        <th data-k="disease_id" data-dir="">ID</th>
-        <th data-k="name" data-dir="">Disease</th>
-        <th data-k="n_viruses" data-dir="">Viruses</th>
-        <th>Top viruses</th>
-        <th>Evidence</th>
-        <th>Sources</th>
-        <th>Confidence</th>
-      </tr></thead>
-      <tbody id="rows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+    <table class="rectable merged">
+      <thead id="rowsHead"></thead>
+      <tbody id="rows"><tr><td colspan="6" class="empty" data-i18n="Loading…|正在载入…">Loading…</td></tr></tbody>
     </table>
   </div>
   <div class="pager"><span id="pinfo"></span><span><button id="prev" type="button">Prev</button> <button id="next" type="button">Next</button></span></div>
-  <section class="panel" style="margin-top:22px">
-    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-      <h2 style="margin:0;font-size:17px;color:#1a5276">Symptom Photos &middot; 症状照片</h2>
-      <span style="font-size:11.5px;color:#5d6b7a">3,183 张 DOI 溯源症状图（EPPO、DPV、专著与研究文献）&mdash;
-      完整图库见 <a href="/photos/" target="_blank">/photos/</a></span>
-    </div>
-    <div style="border:1px solid #e3e8ee;border-radius:10px;overflow:hidden;margin-top:10px">
-      <iframe src="/photos/?embed=1" title="Symptom photo gallery" loading="lazy"
-              style="width:100%;height:1500px;border:0;display:block"></iframe>
-    </div>
-  </section>
+  </div><!-- /mmain -->
 </main>
 
 <div class="drawer" id="drawer"><div class="panel" id="panel"></div></div>
@@ -160,6 +273,9 @@ const DATA_FILES = [
 let DOC = null, DATA = [], VIEW = [], EPPO = null, AUDIT = null;
 let SOURCE_FILE = '', SOURCE_KIND = '', HAS_EVIDENCE = false, EV_MODE = 'supported';
 let OPEN_ID = null, LAST_HASH = '';
+let CTX = null;        // active ?disease / ?virus / ?symptom context (null = none)
+let LAYERS = null;     // docs/data/disease_layers_index.json (optional shared index)
+let VKEYMAP = null;    // disease_id -> Set(canonical virus keys) for ?virus= filtering
 let page = 1, sortK = 'name', sortDir = 1;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -172,7 +288,13 @@ const SRC_LABEL = {
   EPPO_gallery: 'EPPO gallery',
   literature: 'Literature',
   literature_pvtext: 'Literature (full text)',
-  PlantPAD: 'PlantPAD'
+  PlantPAD: 'PlantPAD',
+  PDF: 'PDF caption',
+  'PDF-2x': 'PDF caption',
+  Book: 'Book',
+  'Open-i': 'Open-i',
+  verified_evidence: 'Web (verified)',
+  deepseek_search: 'Web (DeepSeek)'
 };
 const srcLabel = s => SRC_LABEL[s] || s || '—';
 const srcClass = s => s === 'DPV' ? 'chip dpv' : (s === 'EPPO' || s === 'EPPO_gallery') ? 'chip eppo' : 'chip lit';
@@ -235,6 +357,26 @@ function prepareRows(){
     totalLinks += d._all.length;
   }
   return {totalLinks, uniqueViruses: allViruses.size};
+}
+
+/* 2026-11-24: 左栏 Top viruses —— 按「关联病害数」排前 10，点击即填搜索框筛选。 */
+function buildRailViruses(){
+  const slot = document.getElementById('railTopViruses');
+  if (!slot) return;
+  const m = new Map();
+  for (const d of DATA) for (const v of (d._all || [])) {
+    if (!v || !v.virus) continue;
+    m.set(v.virus, (m.get(v.virus) || 0) + 1);
+  }
+  const top = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  slot.innerHTML = top.length
+    ? top.map(([name, n]) => `<button class="rail-v" type="button" data-v="${esc(name)}" title="${esc(name)} — ${n} diseases">
+        <span>${esc(name)}</span><span class="cc-n">${n}</span></button>`).join('')
+    : '<div class="muted">—</div>';
+  slot.querySelectorAll('.rail-v').forEach(b => b.addEventListener('click', () => {
+    $('#q').value = b.dataset.v;
+    apply();
+  }));
 }
 
 function recalcLinks(){
@@ -305,7 +447,7 @@ function updateBetaState(){
   const el = $('#beta-state');
   if (!el) return;
   if (!HAS_EVIDENCE) {
-    el.textContent = 'Validated layer not built yet · 已验证层尚未生成：all links are shown as unverified. The supported-only default activates when docs/data/disease_index_validated.json lands.';
+    el.textContent = 'Validated layer not built yet: all links are shown as unverified. The supported-only default activates when docs/data/disease_index_validated.json lands.';
     return;
   }
   const c = {
@@ -315,8 +457,8 @@ function updateBetaState(){
     rejected: DATA.reduce((a, d) => a + d._evc.rejected, 0)
   };
   el.textContent = SOURCE_KIND === 'curated'
-    ? `Curated layer active · 人工复核层已就绪: ${fmt(c.supported + c.curated)} manually reviewed links / ${fmt(DATA.length)} diseases; 10,466 rejected links are hidden by default.`
-    : `Validated layer active · 已验证层已就绪: ${fmt(c.supported)} supported / ${fmt(c.candidate)} candidate / ${fmt(c.rejected)} rejected links in the index.`;
+    ? `Curated layer active: ${fmt(c.supported + c.curated)} manually reviewed links / ${fmt(DATA.length)} diseases; 10,466 rejected links are hidden by default.`
+    : `Validated layer active: ${fmt(c.supported)} supported / ${fmt(c.candidate)} candidate / ${fmt(c.rejected)} rejected links in the index.`;
 }
 
 function buildKpis(){
@@ -340,18 +482,18 @@ function buildKpis(){
   }
   const curatedMode = SOURCE_KIND === 'curated';
   const items = curatedMode ? [
-    ['Diseases (curated) · 已复核病害', nDisSup],
-    ['Curated links · 已复核链接', nSup],
-    ['Candidates not curated · 未入选候选', 0],
-    ['Viruses (curated) · 已复核覆盖病毒', nVSup]
+    ['Diseases (curated)', nDisSup],
+    ['Curated links', nSup],
+    ['Candidates not curated', 0],
+    ['Viruses (curated)', nVSup]
   ] : [
-    [HAS_EVIDENCE ? 'Diseases (with supported) · 有 supported 的病害' : 'Disease names · 病害名', HAS_EVIDENCE ? nDisSup : nD],
-    ['Supported links · 已验证链接', nSup],
-    ['Candidate links · 候选链接', nCand],
-    ['Viruses (supported) · supported 覆盖病毒', nVSup]
+    [HAS_EVIDENCE ? 'Diseases (with supported)' : 'Disease names', HAS_EVIDENCE ? nDisSup : nD],
+    ['Supported links', nSup],
+    ['Candidate links', nCand],
+    ['Viruses (supported)', nVSup]
   ];
   let html = items.map(([k, v]) => `<div class="kpi"><b>${fmt(v)}</b><span>${esc(k)}</span></div>`).join('');
-  html += `<div class="kpi"><b class="aud" title="${auditKpiTitle()}">${auditKpiText()}</b><span>Audit status · 审计状态</span></div>`;
+  html += `<div class="kpi"><b class="aud" title="${auditKpiTitle()}">${auditKpiText()}</b><span>Audit status</span></div>`;
   $('#kpis').innerHTML = html;
 
   const by = s.by_source || {};
@@ -421,6 +563,198 @@ function buildFilters(){
   }
 }
 
+/* ---- shared "same entity" context (?disease / ?virus / ?symptom) ---- */
+function getLens(){ return window.DiseaseLens || null; }
+
+function awaitLens(){
+  if (window.DiseaseLens) return Promise.resolve(window.DiseaseLens);
+  if (document.readyState !== 'loading') return Promise.resolve(null);
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      document.removeEventListener('DOMContentLoaded', finish);
+      window.removeEventListener('load', finish);
+      resolve(window.DiseaseLens || null);
+    };
+    document.addEventListener('DOMContentLoaded', finish);
+    window.addEventListener('load', finish);
+    setTimeout(finish, 2500);
+  });
+}
+
+function canonName(name){
+  const s = String(name == null ? '' : name).trim();
+  if (!s) return '';
+  const L = getLens();
+  if (L && typeof L.canon === 'function') {
+    try { return L.canon(s) || ''; } catch (err) { /* fall back to plain normalization */ }
+  }
+  return s.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/* ---- literature-mining counts (same index as the shared entity card) ---- */
+let LITMIN_IDX = null, LITMIN_P = null;
+function litKey(name){
+  return String(name == null ? '' : name).toLowerCase()
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function ensureLitmin(){
+  if (!LITMIN_P) {
+    LITMIN_P = fetch('/data/litmin_entity_index.json', { cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(d => { LITMIN_IDX = (d && d.entities) || {}; return LITMIN_IDX; })
+      .catch(() => { LITMIN_IDX = {}; return LITMIN_IDX; });
+  }
+  return LITMIN_P;
+}
+function litForDisease(dis){
+  if (!LITMIN_IDX) return { n: 0, viruses: [] };
+  const seen = new Set();
+  const viruses = [];
+  let n = 0;
+  for (const v of (dis._all || [])) {
+    const name = v && v.virus;
+    if (!name) continue;
+    const k = litKey(name);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    const row = LITMIN_IDX[k];
+    if (row && row.n > 0 && viruses.length < 40) {
+      n += row.n;
+      viruses.push(name);
+    }
+  }
+  return { n, viruses };
+}
+
+// Replace (never push) the query parameters, preserving virus/symptom context and
+// any non-disease hash. A legacy #disease= hash is dropped once the query carries it.
+function syncUrl(patch){
+  try {
+    const p = new URLSearchParams(location.search);
+    for (const k of Object.keys(patch || {})) {
+      const v = patch[k];
+      if (v == null || v === '') p.delete(k);
+      else p.set(k, v);
+    }
+    const qs = p.toString();
+    const hash = location.hash && !/disease=/.test(location.hash) ? location.hash : '';
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + hash);
+  } catch (err) {
+    console.warn('[diseases] could not sync the URL', err);
+  }
+}
+
+// Empty-state escape hatch: drops the virus/symptom context but keeps ?disease=.
+function ctxClearHref(){
+  const p = new URLSearchParams(location.search);
+  p.delete('virus');
+  p.delete('symptom');
+  const qs = p.toString();
+  return location.pathname + (qs ? '?' + qs : '');
+}
+
+async function initContext(){
+  const p = new URLSearchParams(location.search);
+  const disease = (p.get('disease') || '').trim();
+  const virus = (p.get('virus') || '').trim();
+  const symptom = (p.get('symptom') || '').trim();
+  if (!disease && !virus && !symptom) return;
+  const L = await awaitLens();
+  let info = null;
+  if (L && typeof L.ready === 'function' && typeof L.contextInfo === 'function') {
+    try {
+      LAYERS = await L.ready();
+      info = L.contextInfo();
+    } catch (err) {
+      LAYERS = null;
+      console.warn('[diseases] disease lens index failed; virus matching falls back to name normalization', err);
+    }
+  }
+  if (!LAYERS && L && typeof L.loadIndex === 'function') {
+    try { LAYERS = await L.loadIndex(); } catch (err) { LAYERS = null; }
+  }
+  const keys = new Set();
+  if (info && info.keys) info.keys.forEach(k => { if (k) keys.add(k); });
+  if (virus) { const k = canonName(virus); if (k) keys.add(k); }
+  CTX = {
+    disease, virus, symptom,
+    keys,
+    virusName: (info && info.virusName) || virus,
+    symptomLabel: (info && info.symptomLabel) || ''
+  };
+  VKEYMAP = new Map();
+  for (const d of DATA) {
+    const set = new Set();
+    for (const v of (d._all || [])) {
+      if (!v) continue;
+      if (v.virus) { const k = canonName(v.virus); if (k) set.add(k); }
+      if (v.ictv_species) { const k = canonName(v.ictv_species); if (k) set.add(k); }
+    }
+    const row = LAYERS && LAYERS.diseases && LAYERS.diseases[d.disease_id];
+    if (row) {
+      for (const v of (row.viruses || [])) {
+        for (const k of (v.keys || [])) {
+          const ck = canonName(k);
+          if (ck) set.add(ck);
+        }
+      }
+    }
+    VKEYMAP.set(d.disease_id, set);
+  }
+}
+
+function ctxMatchVirus(d){
+  if (!CTX || !CTX.virus) return true;
+  if (!CTX.keys || !CTX.keys.size) return true;
+  const set = VKEYMAP && VKEYMAP.get(d.disease_id);
+  if (!set) {
+    // Index unavailable: compare the raw edges directly.
+    for (const v of (d._all || [])) {
+      if (!v) continue;
+      if (v.virus && CTX.keys.has(canonName(v.virus))) return true;
+      if (v.ictv_species && CTX.keys.has(canonName(v.ictv_species))) return true;
+    }
+    return false;
+  }
+  for (const k of CTX.keys) if (set.has(k)) return true;
+  return false;
+}
+
+function ctxMatchSymptom(d){
+  if (!CTX || !CTX.symptom) return true;
+  const pv = d.pvdcdb;
+  if (!pv || !Array.isArray(pv.symptoms)) return false;
+  return pv.symptoms.some(s => s && s.key === CTX.symptom);
+}
+
+// True when every disease the context hits is hidden by the supported-only
+// evidence gate (i.e. switching the Evidence filter is the way to see them).
+function ctxOnlyHiddenByEvidence(){
+  if (!CTX || !HAS_EVIDENCE || EV_MODE !== 'supported') return false;
+  let found = false;
+  for (const d of DATA) {
+    if (!ctxMatchVirus(d) || !ctxMatchSymptom(d)) continue;
+    found = true;
+    if (d._n > 0 || d.plantpad || d.pvdcdb) return false;
+  }
+  return found;
+}
+
+// Keep the shared lens bar's links on the disease that is currently open.
+function syncLensContext(id){
+  const L = getLens();
+  if (!L || !L.ctx) return;
+  if ((L.ctx.disease || '') === (id || '')) return;
+  L.ctx.disease = id || '';
+  if (typeof L.mountAll === 'function') {
+    try { L.mountAll(); } catch (err) { console.warn('[diseases] could not re-render the disease lens bar', err); }
+  }
+}
+
 function apply(){
   const q = $('#q').value.trim().toLowerCase();
   const source = $('#source').value;
@@ -433,6 +767,8 @@ function apply(){
     if (confidence && (d.confidence || 'unset') !== confidence) return false;
     if (scope && !d._scopes.includes(scope)) return false;
     if (q && !d._hay.includes(q)) return false;
+    if (!ctxMatchVirus(d)) return false;
+    if (!ctxMatchSymptom(d)) return false;
     return true;
   });
   VIEW.sort((a, b) => {
@@ -452,7 +788,8 @@ function evCell(d){
   if (!HAS_EVIDENCE) return '<span class="pill n">unverified</span>';
   const c = d._evView || d._evc;
   const parts = [];
-  if (c.supported) parts.push(`<span class="pill g">S ${c.supported}</span>`);
+  if (c.curated) parts.push(`<span class="pill g" title="curated / manually reviewed">✓ ${c.curated}</span>`);
+  if (c.supported) parts.push(`<span class="pill g" title="supported">S ${c.supported}</span>`);
   if (c.plantpad) parts.push(`<span class="pill g">P ${c.plantpad}</span>`);
   if (c.candidate) parts.push(`<span class="pill a">C ${c.candidate}</span>`);
   if (c.rejected) parts.push(`<span class="pill n">R ${c.rejected}</span>`);
@@ -480,19 +817,56 @@ function rowHtml(d){
 }
 
 function render(){
+  if (!DATA.length) return;
+  const built = buildItems();
+  const items = built.items;
+  const pages = Math.max(1, Math.ceil(items.length / PAGE));
+  if (page > pages) page = pages;
   const start = (page - 1) * PAGE;
-  const slice = VIEW.slice(start, start + PAGE);
-  let emptyMsg = 'No disease matches the current filters.<br>Try clearing the search or the source / confidence filters.';
-  if (HAS_EVIDENCE && EV_MODE === 'supported') {
-    emptyMsg = 'No disease has a <code>supported</code> link under the current filters.<br>Switch the evidence filter to <b>Supported + candidate</b> or widen the search.';
+  const slice = items.slice(start, start + PAGE);
+  $('#rowsHead').innerHTML = '<tr>' + COLS.map(function (c) {
+    var tip = c[0] === 'lit'
+      ? ' title="LIT-AUDIT 句级证据：Impact 产量损失 / Resistance 品种抗性 / Vector 介体。只有非零项显示，点数字看原句。"'
+      : '';
+    return '<th data-k="' + c[0] + '"' + tip + ' class="' + (mState.sort === c[0] ? 'on' : '') + '" data-dir="' +
+      (mState.sort === c[0] ? (mState.dir > 0 ? ' \u2191' : ' \u2193') : '') + '">' + c[1] + '</th>';
+  }).join('') + '</tr>';
+  if (slice.length) {
+    $('#rows').innerHTML = slice.map(function (it) {
+      return '<tr>' + cellsVirus(it.x) + '</tr>';
+    }).join('');
+  } else {
+    $('#rows').innerHTML = '<tr><td colspan="6" class="empty">No viruses match the current filters.<br>Try clearing the search or the family / grade filters.</td></tr>';
   }
-  $('#rows').innerHTML = slice.length
-    ? slice.map(rowHtml).join('')
-    : `<tr><td colspan="7" class="empty">${emptyMsg}</td></tr>`;
-  const pages = Math.max(1, Math.ceil(VIEW.length / PAGE));
-  $('#pinfo').textContent = VIEW.length
-    ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, VIEW.length))} of ${fmt(VIEW.length)} · page ${page}/${pages}`
-    : `0 of 0 · page 1/1`;
+  $('#listCount').textContent = fmt(items.length) + (items.length === 1 ? ' virus' : ' viruses') + ' · from ' +
+    fmt(REC ? REC.length : 0) + ' records + ' + fmt(PVD ? PVD.length : 0) + ' PVDCDB diseases';
+  if (LIT_ERR) $('#listCount').textContent += ' · 文献计数加载失败 (' + LIT_ERR + ')';
+  var tn = document.getElementById('table-note');
+  if (tn) {
+    tn.innerHTML = 'One row per virus; aggregated from <b>' + fmt(REC ? REC.length : 0) +
+      '</b> records, <b>' + fmt(PVD ? PVD.length : 0) + '</b> PVDCDB diseases and <b>' +
+      fmt(DATA.length) + '</b> curated disease entities.';
+  }
+  var kp = document.getElementById('kpis');
+  if (kp) {
+    var cards = [
+      [fmt(items.length), 'Viruses'],
+      [fmt(REC ? REC.length : 0), 'Virus records'],
+      [fmt(PVD ? PVD.length : 0), 'PVDCDB diseases'],
+      [fmt(DATA.length), 'Curated disease entities'],
+      [fmt(GAP ? Object.keys(GAP).length : 0), 'Supplement profiles']
+    ];
+    kp.innerHTML = cards.map(function (x) {
+      return '<div class="kpi"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></div>';
+    }).join('');
+  }
+  const mk = document.getElementById('mKind');
+  if (mk) mk.disabled = !!built.diff;
+  const mrv2 = document.getElementById('mReview');
+  if (mrv2) mrv2.disabled = !!built.diff;
+  $('#pinfo').textContent = items.length
+    ? fmt(start + 1) + '\u2013' + fmt(Math.min(start + PAGE, items.length)) + ' of ' + fmt(items.length) + ' \u00b7 page ' + page + '/' + pages
+    : '0 of 0 \u00b7 page 1/1';
   $('#prev').disabled = page <= 1;
   $('#next').disabled = page >= pages;
 }
@@ -520,11 +894,61 @@ function linkRow(v){
   return `<div class="ev"><div class="q">${quote ? esc(quote) : '<span class="muted">(no snippet stored)</span>'}</div><div class="src">${bits.join(' · ')}</div>${gateHtml(v)}</div>`;
 }
 
+/* ---- detail drawer: "linked layers" block from the shared layers index ---- */
+function layerLinksHtml(dis, index){
+  const row = index && index.diseases && index.diseases[dis.disease_id];
+  const c = (row && row.counts) || {};
+  const lit = litForDisease(dis);
+  if (!row && !lit.n) return '';
+  const id = encodeURIComponent(dis.disease_id);
+  const n = v => { const x = Number(v); return isNaN(x) ? 0 : x; };
+  const tile = (href, val, en, zh) => {
+    const k = n(val);
+    return `<a class="prop${k ? '' : ' muted'}" href="${esc(href)}" style="text-decoration:none">`
+      + `<b${k ? '' : ' class="muted"'}>${fmt(k)}</b><span>${esc(en)} · ${esc(zh)}</span></a>`;
+  };
+  const litTile = lit.n
+    ? tile('/litmin/?viruses=' + encodeURIComponent(lit.viruses.join('|')), lit.n, 'Literature claims', '文献证据')
+    : '';
+  const chips = ((row && row.symptoms) || []).map(s => {
+    if (!s || !s.key) return '';
+    const key = String(s.key);
+    const label = [s.label_en, s.label_zh].filter(Boolean).join(' · ') || key;
+    return `<a class="chip" href="/photos/?disease=${id}&amp;symptom=${encodeURIComponent(key)}" title="${esc(key)}">${esc(label)}</a>`;
+  }).filter(Boolean).join(' ');
+  return `<h3 class="sec">关联图层 / Linked layers</h3>
+    <div class="props" style="margin-bottom:10px">
+      ${tile(`/photos/?disease=${id}`, c.photos, 'Symptom photos', '症状照片')}
+      ${tile(`/control/?disease=${id}`, c.control, 'Control & detection', '防控与检测')}
+      ${tile(`/alerts/?disease=${id}#regulatory`, c.regulatory, 'Quarantine & outbreak', '检疫与疫情')}
+      ${litTile}
+    </div>
+    ${chips ? `<div style="margin-bottom:8px"><span class="muted" style="font-size:11.5px">症状标签 / Symptom tags:</span> ${chips}</div>` : ''}
+    <div class="first"><a href="/diseases/dossier.html?disease=${id}">完整档案 Dossier →</a></div>`;
+}
+
+function loadLayerLinks(dis){
+  const L = getLens();
+  const slot = $('#layer-links');
+  if (!slot || !L || typeof L.loadIndex !== 'function') return;
+  Promise.all([L.loadIndex(), ensureLitmin()]).then(([index]) => {
+    if (!index || OPEN_ID !== dis.disease_id) return;
+    const el = $('#layer-links');
+    if (!el) return;
+    el.innerHTML = layerLinksHtml(dis, index);
+  }).catch(err => {
+    // Graceful failure: render nothing extra and keep the drawer working.
+    console.warn('[diseases] linked layers unavailable', err);
+  });
+}
+
 function openDetail(id){
+  const _pn = document.getElementById('panel');
+  if (_pn) _pn.classList.remove('wide');
   const d = DATA.find(x => x.disease_id === id);
   if (!d) {
     const byName = DATA.find(x => String(x.name || '').toLowerCase() === String(id || '').toLowerCase());
-    if (!byName) return;
+    if (!byName) { console.warn('[diseases] unknown disease id', id); return; }
     id = byName.disease_id;
   }
   if (OPEN_ID === id && $('#drawer').classList.contains('on')) return;
@@ -591,7 +1015,7 @@ function openDetail(id){
         <div style="font-size:12.5px;line-height:1.55;white-space:pre-wrap">${esc(m.text)}</div>
         ${cites ? `<div class="src" style="margin-top:3px">${cites}</div>` : ''}</div>`;
     }).join('');
-    plantpadHtml = `<h3 class="sec">PlantPAD modules · PlantPAD 病害模块</h3>
+    plantpadHtml = `<h3 class="sec">PlantPAD modules</h3>
       <div class="first">
         <div>Source: <a href="${esc(pp.url)}" target="_blank" rel="noopener">plantpad.samlab.cn ↗</a>
           · host <b>${esc((pp.host || {}).crop || '—')}</b> (${esc((pp.host || {}).crop_type || '—')})</div>
@@ -612,14 +1036,29 @@ function openDetail(id){
     const pv = dis.pvdcdb;
     const chips = (pv.symptoms || []).map(s =>
       `<span class="chip eppo" title="${esc(s.key || '')}">${esc(s.label_en || s.key || '')}${s.label_zh ? ' · ' + esc(s.label_zh) : ''}</span>`).join(' ');
-    pvdcdbHtml = `<h3 class="sec">PVDCDB standardized symptoms · 标准症状类</h3>
+    pvdcdbHtml = `<h3 class="sec">PVDCDB standardized symptoms</h3>
       <div class="first">
         <div>${chips || '<span class="muted">unspecified</span>'}</div>
         <div class="src" style="margin-top:5px">PVDCDB ${esc(pv.public_id || '')} ·
           <a href="${esc(pv.url || '')}" target="_blank" rel="noopener">record ↗</a> ·
           ${fmt(pv.virus_count || 0)} viruses · ${fmt((pv.images || []).length)} images</div>
-        <div class="note" style="margin-top:5px">Symptom classes are assigned by PVDCDB from the disease name by rule, not observed in the field. · 症状类为病名规则推断，非田间观察。</div>
+        <div class="note" style="margin-top:5px">Symptom classes are assigned by PVDCDB from the disease name by rule, not observed in the field.</div>
       </div>`;
+  }
+
+  // 2026-11-25: 记录层的组织/症状（differential 合并层），token 直接带出处链接
+  let recSymHtml = '';
+  if (V2S) {
+    const ag = diseaseAgg(dis);
+    if (ag.sym.length || ag.tis.length) {
+      recSymHtml = `<h3 class="sec">Symptoms &amp; tissue records</h3>
+        <div class="first">
+          ${ag.sym.length ? `<div><b style="font-size:11.5px">Symptoms</b> ${aggCell(ag.sym, 'obs', 12)}</div>` : ''}
+          ${ag.tis.length ? `<div style="margin-top:5px"><b style="font-size:11.5px">Tissue</b> ${aggCell(ag.tis, 'tis', 8)}</div>` : ''}
+          <div class="note" style="margin-top:6px">Merged from virus × host × symptom records; click a token for its source.
+            Records are attached by virus name.</div>
+        </div>`;
+    }
   }
 
   const conf = dis.confidence === 'confident'
@@ -631,12 +1070,12 @@ function openDetail(id){
     ? `${fmt(c.supported)} supported · ${fmt(c.candidate)} candidate · ${fmt(c.rejected)} rejected`
     : 'validated layer not built yet · all links unverified';
   const zeroSup = HAS_EVIDENCE && c.supported === 0
-    ? '<div class="first" style="margin-bottom:10px;border-color:#f3d48a;background:#fff8e1;color:#7c4a03">This entity has no <b>supported</b> link; the drawer lists every candidate/rejected link for audit review. · 本实体暂无 supported 链接，以下列出全部候选/拒绝链接供审计复核。</div>'
+    ? '<div class="first" style="margin-bottom:10px;border-color:#f3d48a;background:#fff8e1;color:#7c4a03">This entity has no <b>supported</b> link; the drawer lists every candidate/rejected link for audit review.</div>'
     : '';
 
   $('#panel').innerHTML = `<button class="close" type="button" onclick="closeDetail()">×</button>
     <h2>${esc(dis.name)}</h2>
-    <div class="caveat">Links are literature co-occurrence evidence, not causal claims. · 链接为文献共现证据，不等于因果。</div>
+    <div class="caveat">Links are literature co-occurrence evidence, not causal claims.</div>
     <div class="sub">${esc(dis.disease_id)} · ${links.length} virus links · ${groups.size} unique viruses ${conf}
       ${dis.eppo_code ? ` · EPPO ${esc(dis.eppo_code)}` : ''}${scopes.length ? ` · scope ${scopes.map(esc).join('/')}` : ''}</div>
     <div class="props">
@@ -653,31 +1092,36 @@ function openDetail(id){
     ${eppoHtml}
     ${plantpadHtml}
     ${pvdcdbHtml}
+    ${recSymHtml}
     <h3 class="sec">Virus links (${fmt(links.length)})</h3>
     ${groupHtml || emptyLinks}
-    <p class="note" style="margin-top:18px">Each link reports that the disease name and the virus name co-occur in the same sentence (<code>match=sentence</code>) or the same document (<code>match=document</code>). Co-occurrence is not a causal or host-range claim. Evidence status is assigned by the link audit; <code>unverified</code> means no validated layer exists yet. <code>plantpad</code> marks explicit virus mentions transcribed from a PlantPAD disease record (not manually reviewed). API: <code>/api/v1/diseases/${esc(dis.disease_id)}</code>.</p>`;
+    <p class="note" style="margin-top:18px"><b>Notes</b>
+      <span class="ifwrap"><span class="ifodot" tabindex="0" role="button" aria-label="Notes">i</span><span class="iftip">Each link reports that the disease name and the virus name co-occur in the same sentence (<code>match=sentence</code>) or the same document (<code>match=document</code>). Co-occurrence is not a causal or host-range claim. Evidence status is assigned by the link audit; <code>unverified</code> means no validated layer exists yet. <code>plantpad</code> marks explicit virus mentions transcribed from a PlantPAD disease record (not manually reviewed). API: <code>/api/v1/diseases/${esc(dis.disease_id)}</code>.</span></span></p>
+    <div id="layer-links"></div>`;
   $('#drawer').classList.add('on');
   OPEN_ID = dis.disease_id;
-  const want = '#disease=' + encodeURIComponent(dis.disease_id);
-  LAST_HASH = want;
-  if (location.hash !== want) location.hash = want;
+  LAST_HASH = '';
+  syncUrl({disease: dis.disease_id});
+  syncLensContext(dis.disease_id);
+  loadLayerLinks(dis);
 }
 
 function closeDetail(){
   $('#drawer').classList.remove('on');
   OPEN_ID = null;
   LAST_HASH = '';
-  history.replaceState(null, '', location.pathname + location.search);
+  syncUrl({disease: ''});
+  syncLensContext('');
 }
 
 function showError(msg){
   $('#kpis').innerHTML = '';
-  $('#rows').innerHTML = `<tr><td colspan="7" class="empty errtxt">Failed to load the disease index.<br>${esc(msg)}<br>
+  $('#rows').innerHTML = `<tr><td colspan="6" class="empty errtxt">Failed to load the disease index.<br>${esc(msg)}<br>
     Expected <code>/data/disease_index_curated_v5.json</code>, <code>/data/disease_index_curated_v4.json</code> or <code>/data/disease_index.json</code> next to this page (serve the <code>docs/</code> folder).</td></tr>`;
   $('#scope-note').textContent = 'Disease data unavailable.';
   $('#pinfo').textContent = '';
   const bs = $('#beta-state');
-  if (bs) bs.textContent = 'Disease data unavailable · 病害数据不可用。';
+  if (bs) bs.textContent = 'Disease data unavailable.';
 }
 
 async function fetchFirst(){
@@ -757,18 +1201,18 @@ document.querySelectorAll('th[data-k]').forEach(th => th.addEventListener('click
   apply();
 }));
 $('#prev').addEventListener('click', () => { if (page > 1) { page--; render(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
-$('#next').addEventListener('click', () => { if (page < Math.ceil(VIEW.length / PAGE)) { page++; render(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
+$('#next').addEventListener('click', () => { const total = buildItems().items.length; if (page < Math.ceil(total / PAGE)) { page++; render(); window.scrollTo({top: 0, behavior: 'smooth'}); } });
 $('#drawer').addEventListener('click', e => { if (e.target.id === 'drawer') closeDetail(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#drawer').classList.contains('on')) { e.preventDefault(); closeDetail(); }
 }, true);
 window.addEventListener('hashchange', () => {
   const h = location.hash;
-  if (h === LAST_HASH) return;   // hash we set ourselves (row click / deep link)
+  if (h === LAST_HASH) return;   // hash we set ourselves
   LAST_HASH = h;
   const m = h.match(/disease=([^&]+)/);
   if (m) openDetail(decodeURIComponent(m[1]));
-  else { $('#drawer').classList.remove('on'); OPEN_ID = null; }
+  else if (OPEN_ID) closeDetail();   // keep ?disease= in step with legacy #disease= links
 });
 
 (async () => {
@@ -794,19 +1238,1996 @@ window.addEventListener('hashchange', () => {
       if (er.ok) EPPO = await er.json();
     } catch (_) { EPPO = null; }
     prepareRows();
+    buildV2D();
     updateBetaState();
     EV_MODE = HAS_EVIDENCE ? 'supported' : 'all';
     recalcLinks();
     setEvidenceControls();
     buildKpis();
+    buildRailViruses();
     buildFilters();
+    fillMergedFilters();
+    try { await initContext(); } catch (err) { CTX = null; VKEYMAP = null; console.warn('[diseases] context init failed; showing unfiltered records', err); }
     apply();
+    const qDeep = (new URLSearchParams(location.search).get('disease') || '').trim();
     const m = location.hash.match(/disease=([^&]+)/);
-    if (m) openDetail(decodeURIComponent(m[1]));
+    const deepId = qDeep || (m ? decodeURIComponent(m[1]) : '');
+    if (deepId) {
+      try { openDetail(deepId); } catch (err) { console.warn('[diseases] could not open the deep-linked disease', err); }
+    }
   } catch (e) {
     showError(e && e.message ? e.message : String(e));
   }
 })();
+
+/* ==========================================================================
+   2026-11-25: 病害 + 症状记录 合并表
+     {k:'d', x: disease}  ← disease_index_curated_v5.json（点行打开证据抽屉）
+     {k:'r', x: record}   ← symptom_records.json（病毒 × 寄主 × 症状观测）
+   合并/清洗规则见 scripts/build_symptom_records.py，这里只负责合成与渲染。
+   ========================================================================== */
+let REC = null, REC_P = null, REC_RAW = 0, V2D = null, D2 = null, PVD = [], PVDH = {}, PVV = {};
+const COLS = [
+  ['virus', 'Virus'],
+  ['disease', 'Disease'],
+  ['hostl', 'Host'],
+  ['symptoms', 'Symptoms'],
+  ['tissue', 'Tissue'],
+  ['lit', 'Literature']
+];
+let mState = { family: '', grade: '', sort: 'virus', dir: 1 };
+let HIDE_RANGE = false;
+
+function normV(s) { return canonName(s) || String(s == null ? '' : s).toLowerCase().trim(); }
+
+/* Keep only the English/Latin part of bilingual tokens: "花叶 mosaic" -> "mosaic". */
+function capName(s) {
+  s = String(s == null ? '' : s);
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+function enOnly(s) {
+  return String(s == null ? '' : s).split(/[;；]/).map(function (x) {
+    return x.replace(/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }).filter(Boolean).join('; ');
+}
+
+/* ==========================================================================
+   2026-11-25: /differential/ 的组织 + 症状并入本表
+   - 每个 symptom / tissue token 直接是出处链接（DPV / EPPO / 网页 / Open-i）
+   - 不新增“参考文献”列：证据挂在 token 上，点一下就跳原文
+   - 病害行按病毒聚合记录层的组织与症状
+   ========================================================================== */
+function enTokens(s) {
+  return String(s == null ? '' : s).split(/[;；]/).map(function (x) {
+    return x.replace(/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }).filter(Boolean);
+}
+
+/* Prefer the standardised English token; fall back to the raw (possibly Chinese) value. */
+function tokensOf(std, raw) {
+  var list = enTokens(std);
+  if (!list.length) list = String(raw == null ? '' : raw).split(/[;；]/)
+    .map(function (x) { return x.trim(); }).filter(Boolean);
+  return list;
+}
+
+/* ==========================================================================
+   2026-11-25: 名称反推（inferred）
+   记录本身和同病毒记录都没有症状/组织时，从病害名或病毒名里的词反推，例如
+   Tomato brown rugose fruit virus -> symptoms: brown, rugose; tissue: fruit.
+   反推结果单独用橙色虚线 chip + I 标记，不冒充田间观测。
+   ========================================================================== */
+const INFER_SYM = {
+  brown: 'brown', browning: 'brown', rugose: 'rugose', rugosity: 'rugose',
+  wrinkled: 'rugose', wrinkling: 'rugose', mosaic: 'mosaic', mottle: 'mottle',
+  mottled: 'mottle', mottling: 'mottle', yellow: 'yellowing', yellowing: 'yellowing',
+  chlorosis: 'chlorosis', chlorotic: 'chlorosis', necrosis: 'necrosis', necrotic: 'necrosis',
+  ringspot: 'ringspot', spot: 'spot', spots: 'spot', spotting: 'spot', blotch: 'blotch',
+  streak: 'streak', stripe: 'stripe', stripes: 'stripe', curl: 'leaf curl',
+  curling: 'leaf curl', roll: 'leaf roll', rolling: 'leaf roll', stunt: 'stunting',
+  stunting: 'stunting', dwarf: 'dwarfing', dwarfing: 'dwarfing', wilt: 'wilting',
+  wilting: 'wilting', rot: 'rot', blister: 'blistering', blistering: 'blistering',
+  puckering: 'puckering', enation: 'enation', shoestring: 'shoestring',
+  malformation: 'malformation', distortion: 'malformation', deformity: 'malformation',
+  decline: 'decline', dieback: 'dieback', bronzing: 'bronzing', reddening: 'reddening',
+  scorch: 'scorch', canker: 'canker', gall: 'gall', etch: 'etch', latent: 'latent',
+  symptomless: 'latent', pitting: 'stem pitting', rugosity: 'rugose'
+};
+const INFER_TIS = {
+  fruit: 'fruit', fruits: 'fruit', berry: 'fruit', leaf: 'leaf', leaves: 'leaf',
+  foliage: 'leaf', foliar: 'leaf', vein: 'leaf', veins: 'leaf', stem: 'stem',
+  stems: 'stem', bark: 'stem', root: 'root', roots: 'root', crown: 'root',
+  corm: 'root', rhizome: 'root', seed: 'seed', seeds: 'seed', kernel: 'seed',
+  flower: 'flower', flowers: 'flower', bud: 'bud', buds: 'bud', tuber: 'tuber',
+  tubers: 'tuber', bulb: 'bulb', shoot: 'shoot', shoots: 'shoot', pod: 'pod',
+  pods: 'pod', grain: 'grain', ear: 'grain', panicle: 'grain', seedling: 'seedling',
+  plant: 'whole plant', plants: 'whole plant'
+};
+const INFER_SYM_PHRASE = {
+  'bunchy top': 'bunchy top', 'big bud': 'big bud', 'vein clearing': 'vein clearing',
+  'vein banding': 'vein banding', 'line pattern': 'line pattern', 'oak leaf': 'oak leaf',
+  'fern leaf': 'fern leaf', 'yellow spot': 'yellow spot',
+  'seed discoloration': 'seed discoloration', 'stem pitting': 'stem pitting',
+  'fruit malformation': 'fruit malformation', 'mosaic mottle': 'mosaic mottle'
+};
+const INFER_TIS_PHRASE = {
+  'whole plant': 'whole plant', 'root system': 'root'
+};
+const INFER_SYM_ZH = {
+  '褐色': 'brown', '褐变': 'brown', '褐': 'brown', '皱缩': 'rugose', '粗糙': 'rugose',
+  '皱': 'rugose', '花叶': 'mosaic', '斑驳': 'mottle', '黄化': 'yellowing',
+  '褪绿': 'chlorosis', '坏死': 'necrosis', '环斑': 'ringspot', '斑点': 'spot',
+  '斑': 'spot', '条斑': 'streak', '条纹': 'stripe', '曲叶': 'leaf curl',
+  '卷叶': 'leaf curl', '卷曲': 'leaf curl', '矮化': 'dwarfing', '矮缩': 'stunting',
+  '萎蔫': 'wilting', '腐烂': 'rot', '疱斑': 'blistering', '明脉': 'vein clearing',
+  '脉带': 'vein banding', '耳突': 'enation', '线叶': 'shoestring', '畸形': 'malformation',
+  '束顶': 'bunchy top', '巨芽': 'big bud', '变叶': 'phyllody', '衰退': 'decline',
+  '回枯': 'dieback', '古铜化': 'bronzing', '红化': 'reddening', '焦枯': 'scorch'
+};
+const INFER_TIS_ZH = {
+  '果实': 'fruit', '果面': 'fruit', '果皮': 'fruit', '浆果': 'fruit', '果': 'fruit',
+  '叶片': 'leaf', '叶面': 'leaf', '叶': 'leaf', '茎': 'stem', '枝条': 'stem',
+  '枝': 'stem', '根部': 'root', '根': 'root', '种子': 'seed', '种': 'seed',
+  '花朵': 'flower', '花': 'flower', '芽': 'bud', '块茎': 'tuber', '鳞茎': 'bulb',
+  '新梢': 'shoot', '梢': 'shoot', '荚': 'pod', '穗': 'grain', '整株': 'whole plant',
+  '全株': 'whole plant', '幼苗': 'seedling', '苗': 'seedling'
+};
+
+function inferName() {
+  var text = Array.prototype.slice.call(arguments).filter(Boolean).join(' ').toLowerCase();
+  var sym = [], tis = [];
+  function push(arr, v) { if (v && arr.indexOf(v) < 0) arr.push(v); }
+  (text.match(/[a-z]+/g) || []).forEach(function (w) {
+    if (INFER_SYM[w]) push(sym, INFER_SYM[w]);
+    if (INFER_TIS[w]) push(tis, INFER_TIS[w]);
+  });
+  Object.keys(INFER_SYM_PHRASE).forEach(function (p) { if (text.indexOf(p) >= 0) push(sym, INFER_SYM_PHRASE[p]); });
+  Object.keys(INFER_TIS_PHRASE).forEach(function (p) { if (text.indexOf(p) >= 0) push(tis, INFER_TIS_PHRASE[p]); });
+  Object.keys(INFER_SYM_ZH).forEach(function (k) { if (text.indexOf(k) >= 0) push(sym, INFER_SYM_ZH[k]); });
+  Object.keys(INFER_TIS_ZH).forEach(function (k) { if (text.indexOf(k) >= 0) push(tis, INFER_TIS_ZH[k]); });
+  return { sym: sym, tis: tis };
+}
+function inferChips(list, cls) {
+  return list.map(function (t) {
+    return '<span class="chip infer ' + (cls || '') + '">' + esc(t) + '</span>';
+  }).join(' ');
+}
+function inferredTag() {
+  return '<span class="rtag infer" title="Inferred from the name (disease / virus), not a field observation">I</span>';
+}
+
+function firstUrl(refs) {
+  var u = (refs || []).filter(function (r) { return r && r.u; });
+  return u[0] || null;
+}
+
+function refTitle(rf) {
+  if (!rf) return '';
+  var bits = [];
+  if (rf.t) bits.push(rf.t);
+  if (rf.s && rf.s !== rf.t) bits.push(rf.s);
+  if (rf.q) bits.push('\u201c' + rf.q + '\u201d');
+  return bits.join(' \u00b7 ');
+}
+
+/* One cell of clickable tokens; extra sources become [2] [3] marks in the same cell. */
+function chipCell(std, raw, refs, cls) {
+  var toks = tokensOf(std, raw);
+  if (!toks.length) return '<span class="muted">\u2014</span>';
+  var primary = firstUrl(refs);
+  var tips = (refs || []).filter(function (r) { return r && (r.u || r.q); });
+  var html = toks.map(function (t) {
+    if (primary) {
+      return '<a class="chip ' + (cls || '') + ' lnk" href="' + esc(primary.u) +
+        '" target="_blank" rel="noopener" title="' + esc(refTitle(primary)) + '">' + esc(t) + ' \u2197</a>';
+    }
+    if (tips.length) {
+      return '<span class="chip ' + (cls || '') + '" title="' + esc(refTitle(tips[0])) + '">' + esc(t) + '</span>';
+    }
+    return '<span class="chip ' + (cls || '') + '">' + esc(t) + '</span>';
+  }).join(' ');
+  var urls = (refs || []).filter(function (r) { return r && r.u; });
+  if (urls.length > 1) {
+    html += ' <span class="refm">' + urls.slice(1).map(function (r, i) {
+      return '<a href="' + esc(r.u) + '" target="_blank" rel="noopener" title="' + esc(refTitle(r)) +
+        '">[' + (i + 2) + ']</a>';
+    }).join('') + '</span>';
+  }
+  return html;
+}
+
+let V2S = null;   // canonical virus -> {sym: {token: {t,n,ref}}, tis: {...}}
+function buildRecAgg() {
+  V2S = new Map();
+  if (REC) {
+    REC.forEach(function (r) {
+      var syms = tokensOf(r.symptoms_std, r.symptoms);
+      var tis = tokensOf(r.parts_std, r.parts);
+      var hosts = hostNames(r);
+      var isRangeHost = r.host_source === 'range';
+      var ref = firstUrl(r.refs);
+      [normV(r.canon || r.virus), normV(r.virus)].forEach(function (k) {
+        if (!k) return;
+        var a = V2S.get(k);
+        if (!a) { a = { sym: {}, tis: {}, host: {} }; V2S.set(k, a); }
+        syms.forEach(function (t) {
+          var e = a.sym[t.toLowerCase()];
+          if (!e) { e = a.sym[t.toLowerCase()] = { t: t, n: 0, ref: ref }; }
+          e.n++;
+        });
+        tis.forEach(function (t) {
+          var e = a.tis[t.toLowerCase()];
+          if (!e) { e = a.tis[t.toLowerCase()] = { t: t, n: 0, ref: ref }; }
+          e.n++;
+        });
+        hosts.forEach(function (t) {
+          var e = a.host[t.toLowerCase()];
+          if (!e) { e = a.host[t.toLowerCase()] = { t: t, n: 0, ref: ref, range: isRangeHost }; }
+          else if (!isRangeHost) e.range = false;
+          e.n++;
+        });
+      });
+    });
+  }
+  DATA.forEach(function (d) { delete d._agg; });
+}
+
+function diseaseAgg(d) {
+  if (d._agg) return d._agg;
+  var keys = [];
+  (d._all || []).forEach(function (v) {
+    if (v.virus) keys.push(normV(v.virus));
+    if (v.ictv_species) keys.push(normV(v.ictv_species));
+  });
+  (d.viruses_curated || []).forEach(function (v) { keys.push(normV(v)); });
+  var sym = {}, tis = {}, host = {}, rangeHost = {};
+  keys.forEach(function (k) {
+    var a = V2S && V2S.get(k);
+    if (!a) return;
+    Object.keys(a.sym).forEach(function (t) {
+      var e = a.sym[t], cur = sym[t];
+      if (!cur) sym[t] = { t: e.t, n: e.n, ref: e.ref };
+      else { cur.n += e.n; if (!cur.ref) cur.ref = e.ref; }
+    });
+    Object.keys(a.tis).forEach(function (t) {
+      var e = a.tis[t], cur = tis[t];
+      if (!cur) tis[t] = { t: e.t, n: e.n, ref: e.ref };
+      else { cur.n += e.n; if (!cur.ref) cur.ref = e.ref; }
+    });
+    Object.keys(a.host || {}).forEach(function (t) {
+      var e = a.host[t], target = e.range ? rangeHost : host, cur = target[t];
+      if (!cur) target[t] = { t: e.t, n: e.n, ref: e.ref };
+      else { cur.n += e.n; if (!cur.ref) cur.ref = e.ref; }
+    });
+  });
+  var rank = function (o) {
+    return Object.keys(o).map(function (k) { return o[k]; })
+      .sort(function (a, b) { return b.n - a.n || a.t.localeCompare(b.t); });
+  };
+  d._agg = { sym: rank(sym), tis: rank(tis), host: rank(host), rangeHost: rank(rangeHost) };
+  return d._agg;
+}
+
+function aggCell(list, cls, max) {
+  if (!list.length) return '<span class="muted">\u2014</span>';
+  var out = list.slice(0, max).map(function (x) {
+    var ref = x.ref;
+    var c2 = (cls || '') + (x.match ? ' match' : '');
+    if (ref && ref.u) {
+      return '<a class="chip ' + c2 + ' lnk" href="' + esc(ref.u) +
+        '" target="_blank" rel="noopener" title="' + esc(refTitle(ref)) + ' \u00b7 ' +
+        x.n + ' record(s)">' + esc(x.t) + ' \u2197</a>';
+    }
+    return '<span class="chip ' + c2 + '">' + esc(x.t) + '</span>';
+  }).join(' ');
+  if (list.length > max) out += ' <span class="muted">+' + (list.length - max) + '</span>';
+  return out;
+}
+
+/* 2026-11-25: host cell. Range-derived hosts are labelled, never presented as
+   the record's own host (the source record had no host field). */
+function hostNames(r) {
+  return String(r.host_latin || r.host_cn || '').split(/\s*;\s*/)
+    .map(function (x) { return x.trim(); }).filter(Boolean);
+}
+function hostCell(r) {
+  var names = hostNames(r);
+  if (!names.length) {
+    var gp = gapProfile(r);
+    if (!gp || !(gp.hosts || []).length) return '<span class="muted">\u2014</span>';
+    if (HIDE_RANGE) return '<span class="muted" title="Only supplemented hosts; hidden">\u2014</span><span class="hosttag">text</span>';
+    var hs = gp.hosts.slice(0, 2).map(esc).join('; ');
+    if (gp.hosts.length > 2) {
+      hs += ' <span class="muted" title="' + esc(gp.hosts.join('; ')) + '">+' + (gp.hosts.length - 2) + '</span>';
+    }
+    return '<span class="hostrange">' + hs + '</span>' +
+      '<span class="hosttag" title="From DPV text / web search, not this record\'s own host">text</span>' + gapTag(gp);
+  }
+  var isRange = r.host_source === 'range';
+  if (isRange && HIDE_RANGE) {
+    return '<span class="muted" title="No original host; host-range list hidden">\u2014</span><span class="hosttag">range</span>';
+  }
+  var cap = isRange ? 2 : 3;
+  var show = names.slice(0, cap).map(esc).join('; ');
+  if (names.length > cap) {
+    show += ' <span class="muted" title="' + esc(names.join('; ')) + '">+' + (names.length - cap) + '</span>';
+  }
+  if (isRange) {
+    return '<span class="hostrange">' + show + '</span>' +
+      '<span class="hosttag" title="This record has no host of its own; hosts are the virus host range (' +
+      (r.host_range_n || names.length) + ' hosts)">寄主范围</span>';
+  }
+  if (r.hx === 'bridge') {
+    show += '<span class="rtag" title="Filled via host name bridge">F</span>';
+  }
+  return show;
+}
+
+/* 2026-11-25: 只有病害名、宿主/症状/组织部位全空的行走不进表。 */
+function diseaseRowHasContent(d) {
+  var ag = diseaseAgg(d);
+  if (ag.host.length || (ag.rangeHost || []).length || ag.sym.length || ag.tis.length) return true;
+  if (d.pvdcdb && (d.pvdcdb.symptoms || []).length) return true;
+  var gp = gapForNames(diseaseVirusNames(d));
+  if (gp && (gp.hosts.length || gp.symptoms.length || gp.parts.length)) return true;
+  var inf = inferName(d.name, (d._top || []).map(function (v) { return v[0]; }).join(' '));
+  return !!(inf.sym.length || inf.tis.length);
+}
+function pvdRowHasContent(p) {
+  if ((p.s || []).length) return true;
+  var hm = PVDH[p.id];
+  if (hm && ((hm._all && hm._all.length) || (hm.v && Object.keys(hm.v).length))) return true;
+  if (p.nh) return true;
+  var pnames = [];
+  (p.v || []).forEach(function (v) {
+    String(v).split(/\s*;\s*/).forEach(function (x) { if (x.trim()) pnames.push(x.trim()); });
+  });
+  var gp = gapForNames(pnames);
+  if (gp && (gp.hosts.length || gp.symptoms.length || gp.parts.length)) return true;
+  var inf = inferName(p.name, (p.v || []).join(' '));
+  return !!(inf.sym.length || inf.tis.length);
+}
+function recordRowHasContent(r) {
+  if (hostNames(r).length) return true;
+  if (tokensOf(r.symptoms_std, r.symptoms).length) return true;
+  if (tokensOf(r.parts_std, r.parts).length) return true;
+  if (virusFallback(r, 'sym') || virusFallback(r, 'tis')) return true;
+  var gp = gapProfile(r);
+  if (gp && (gp.hosts.length || gp.symptoms.length || gp.parts.length)) return true;
+  var inf = inferName(r.display || r.virus, r.canon || '');
+  return !!(inf.sym.length || inf.tis.length);
+}
+
+/* 2026-11-25: a record can be silent on symptom/tissue while other records of
+   the same virus are not. Fill the cell from the virus-level pool and mark it
+   "V" so it is never read as this record's own observation. */
+function virusFallback(r, kind) {
+  if (!V2S) return null;
+  var a = V2S.get(normV(r.canon || r.virus));
+  if (!a) return null;
+  var bucket = a[kind] || {};
+  var list = Object.keys(bucket).map(function (k) { return bucket[k]; })
+    .sort(function (x, y) { return y.n - x.n || x.t.localeCompare(y.t); });
+  return list.length ? list : null;
+}
+function recTokensCell(r, kind, cls) {
+  var std = kind === 'sym' ? r.symptoms_std : r.parts_std;
+  var raw = kind === 'sym' ? r.symptoms : r.parts;
+  if (tokensOf(std, raw).length) return chipCell(std, raw, r.refs, cls);
+  var fb = virusFallback(r, kind);
+  if (fb) {
+    var html = fb.slice(0, 6).map(function (x) {
+      return '<span class="chip ' + cls + '">' + esc(x.t) + '</span>';
+    }).join(' ');
+    return html + '<span class="rtag" title="This record has no ' +
+      (kind === 'sym' ? 'symptom' : 'tissue') +
+      ' entry; tokens come from other records of the same virus">V</span>';
+  }
+  var gp = gapProfile(r);
+  var gl = gp ? (kind === 'sym' ? gp.symptoms : gp.parts) : null;
+  if (gl && gl.length) return textChips(gl.slice(0, 6), cls) + gapTag(gp);
+  var inf = inferName(r.display || r.virus, r.canon || '');
+  var list = kind === 'sym' ? inf.sym : inf.tis;
+  if (list.length) return inferChips(list, cls) + inferredTag();
+  return '<span class="muted">\u2014</span>';
+}
+
+/* ==========================================================================
+   2026-11-25: 宿主 + 症状 鉴别模式（原 /differential/ 并入本页）
+   - 宿主是硬约束；症状至少命中 1 个（多选取并集）
+   - 评分：宿主 3 + 每个命中症状 2 + 证据等级（A +1 / B +0.5）
+   - 结果按病毒聚合，一行一个候选病毒；组织/症状/出处都在同一行内
+   ========================================================================== */
+let LEX = null, LEX_P = null;
+let DIFF = { on: false, hostRaw: '', hostKey: '', hostLabel: '', syms: [], review: false, pool: 0, lastCount: 0 };
+const GRADE_RANK2 = { A: 4, B: 3, C: 2, legacy: 1, '': 0 };
+const DIFF_BONUS = { A: 1, B: 0.5, C: 0, legacy: 0 };
+
+function loadLexicon() {
+  if (LEX) return Promise.resolve(LEX);
+  if (LEX_P) return LEX_P;
+  LEX_P = fetch('/data/differential_lexicon.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { LEX = d; buildDiffUI(); return d; })
+    .catch(function (err) {
+      LEX_P = null;
+      console.warn('[diseases] differential lexicon unavailable:', err);
+      var box = document.getElementById('diffSymGroups');
+      if (box) box.innerHTML = '<span class="muted">症状词典不可用，只可按宿主检索。</span>';
+    });
+  return LEX_P;
+}
+
+function buildDiffUI() {
+  if (!LEX) return;
+  var dl = document.getElementById('diffHostList');
+  if (dl) {
+    dl.innerHTML = (LEX.hosts || []).map(function (h) {
+      return '<option value="' + esc(h.name) + '">' + esc((h.cn || []).slice(0, 3).join('/')) + '</option>';
+    }).join('');
+  }
+  var box = document.getElementById('diffSymGroups');
+  if (!box) return;
+  var byCat = {};
+  (LEX.lexicon || []).forEach(function (t) { (byCat[t.category] = byCat[t.category] || []).push(t); });
+  box.innerHTML = (LEX.categories || []).filter(function (c) { return (byCat[c.key] || []).length; })
+    .map(function (c) {
+      var chips = byCat[c.key].map(function (t) {
+        return '<button type="button" class="dchip" data-k="' + esc(t.key) + '" title="' +
+          esc((t.zh_aliases || []).concat(t.en_aliases || []).slice(0, 8).join(' / ')) + '">' +
+          esc(t.zh) + ' ' + esc(t.en) + '<span class="n">' + fmt(t.count) + '</span></button>';
+      }).join('');
+      return '<div class="dgroup"><h4>' + esc(c.zh) + ' ' + esc(c.en) + '</h4>' + chips + '</div>';
+    }).join('');
+  box.querySelectorAll('.dchip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-k');
+      var i = DIFF.syms.indexOf(k);
+      if (i >= 0) { DIFF.syms.splice(i, 1); b.classList.remove('on'); }
+      else { DIFF.syms.push(k); b.classList.add('on'); }
+    });
+  });
+}
+
+function hostNameByKey(k) {
+  if (!LEX) return '';
+  var hit = (LEX.hosts || []).find(function (h) { return h.key === k; });
+  return hit ? hit.name : '';
+}
+
+/* Host keys keep word boundaries ("solanum lycopersicum"); normV() strips them
+   for virus names, so hosts need their own normaliser. */
+function hostKeyOf(s) {
+  return String(s == null ? '' : s).toLowerCase()
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/* Accept Latin binomial, genus, common name (tomato) or Chinese (番茄). */
+function resolveDiffHost(raw) {
+  var s = String(raw || '').trim();
+  if (!s) return { key: '', label: '' };
+  if (!LEX) return null;
+  var low0 = s.toLowerCase().replace(/\s+/g, ' ');
+  var low = hostKeyOf(s);
+  var alias = (LEX.host_aliases || {})[low0];
+  if (alias === undefined && low) alias = (LEX.host_aliases || {})[low];
+  if (typeof alias === 'string' && alias) {
+    return { key: alias, label: hostNameByKey(alias) || s };
+  }
+  var hosts = LEX.hosts || [];
+  var hit = hosts.find(function (h) {
+    return h.key === low || String(h.name).toLowerCase() === low0;
+  });
+  if (!hit && low) hit = hosts.find(function (h) { return h.key.indexOf(low) === 0; });
+  if (hit) return { key: hit.key, label: hit.name };
+  if (/^[a-z]{4,}$/.test(low)) return { key: low, label: s };  // genus not in top 500
+  return null;
+}
+
+function buildDiffItems() {
+  var hostKey = DIFF.hostKey;
+  var symSel = {};
+  (DIFF.syms || []).forEach(function (s) { symSel[s] = 1; });
+  var q = (document.getElementById('q') || {}).value || '';
+  q = q.trim().toLowerCase();
+  var srcSel = (document.getElementById('source') || {}).value || '';
+  var groups = new Map();
+  var pool = 0;
+
+  (REC || []).forEach(function (r) {
+    if (!DIFF.review && r.review) return;
+    if (mState.family && r.family !== mState.family) return;
+    if (mState.grade && r.evidence_grade !== mState.grade) return;
+    if (srcSel) {
+      var srcs = String(r.sources || r.source || '').split(';').map(function (x) { return x.trim(); });
+      if (srcs.indexOf(srcSel) === -1) return;
+    }
+    var hosts = hostNames(r).map(function (h) { return { t: h, k: hostKeyOf(h) }; });
+    var matchedHost = null;
+    if (hostKey) {
+      for (var i = 0; i < hosts.length; i++) {
+        if (hosts[i].k === hostKey || hosts[i].k.indexOf(hostKey) === 0) { matchedHost = hosts[i].t; break; }
+      }
+      if (!matchedHost) return;
+    }
+    var syms = tokensOf(r.symptoms_std, r.symptoms);
+    var matched = [];
+    if (Object.keys(symSel).length) {
+      syms.forEach(function (t) { if (symSel[t.toLowerCase()]) matched.push(t); });
+      if (!matched.length) return;
+    }
+    var key = normV(r.canon || r.virus);
+    if (!key) return;
+    if (q) {
+      var hay = [r.virus, r.canon, r.family, r.symptoms_std, r.symptoms,
+                 r.parts_std, r.parts, r.host_latin, r.host_cn].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return;
+    }
+    pool++;
+    var a = groups.get(key);
+    if (!a) {
+      a = {
+        key: key, virus: r.virus || r.canon || '', canon: r.canon || '',
+        family: r.family || '', records: 0, score: 0, grade: '',
+        hostMap: {}, symMap: {}, tisMap: {}, matched: {},
+        refs: [], srcSet: {}, recordHost: false
+      };
+      groups.set(key, a);
+    }
+    a.records++;
+    if (!a.family && r.family) a.family = r.family;
+    if (!a.canon && r.canon) a.canon = r.canon;
+    if (r.host_source !== 'range') a.recordHost = true;
+    if (matchedHost) {
+      var hk = matchedHost.toLowerCase();
+      if (!a.hostMap[hk]) a.hostMap[hk] = { t: matchedHost, n: 0, matched: true };
+      a.hostMap[hk].n++;
+    }
+    hosts.forEach(function (h) {
+      var k = h.t.toLowerCase();
+      if (!a.hostMap[k]) a.hostMap[k] = { t: h.t, n: 0, matched: false };
+      a.hostMap[k].n++;
+    });
+    var ref = firstUrl(r.refs);
+    syms.forEach(function (t) {
+      var k = t.toLowerCase();
+      if (!a.symMap[k]) a.symMap[k] = { t: t, n: 0, ref: ref };
+      a.symMap[k].n++;
+      if (symSel[k]) { a.matched[k] = 1; a.symMap[k].match = true; }
+    });
+    tokensOf(r.parts_std, r.parts).forEach(function (t) {
+      var k = t.toLowerCase();
+      if (!a.tisMap[k]) a.tisMap[k] = { t: t, n: 0, ref: ref };
+      a.tisMap[k].n++;
+    });
+    (r.refs || []).forEach(function (rf) {
+      var u = (rf && rf.u) || '', t = (rf && rf.t) || '';
+      if (!u && !t) return;
+      if (a.refs.some(function (x) { return (x.u || '') === u && (x.t || '') === t; })) return;
+      if (a.refs.length < 6) a.refs.push(rf);
+    });
+    if (r.source) a.srcSet[r.source] = 1;
+    var g = r.evidence_grade || '';
+    if ((GRADE_RANK2[g] || 0) > (GRADE_RANK2[a.grade] || 0)) a.grade = g;
+  });
+
+  var out = [];
+  groups.forEach(function (a) {
+    a.matchedN = Object.keys(a.matched).length;
+    a.score = Math.round(((hostKey ? 3 : 0) + 2 * a.matchedN +
+      (DIFF_BONUS[a.grade] || 0)) * 100) / 100;
+    out.push({ k: 'x', x: a });
+  });
+  out.sort(function (p1, p2) {
+    return (p2.x.score - p1.x.score) || (p2.x.records - p1.x.records) ||
+      p1.x.virus.localeCompare(p2.x.virus);
+  });
+  DIFF.pool = pool;
+  return out;
+}
+
+function cellsDiff(a) {
+  var vn = '<b style="color:#134e6f">' + esc(capName(a.virus)) + '</b> ' +
+    '<span class="scorebadge" title="score = 宿主 3 + 每个命中症状 2 + 证据等级（A +1 / B +0.5）">' +
+    a.score + '</span>' +
+    (a.canon && normV(a.canon) !== normV(a.virus)
+      ? '<div class="muted" style="font-size:10.5px">' + esc(a.canon) + '</div>' : '');
+  var ds = recDiseases({ canon: a.canon, virus: a.virus }).slice(0, 2);
+  var dcell = ds.length ? ds.map(function (n) {
+    return '<a class="dlink" href="#" data-open-disease="' + esc(n) + '">' + esc(n) + '</a>';
+  }).join('; ') : '<span class="muted">\u2014</span>';
+  var hosts = Object.keys(a.hostMap).map(function (k) { return a.hostMap[k]; })
+    .sort(function (x, y) { return (y.matched - x.matched) || (y.n - x.n) || x.t.localeCompare(y.t); });
+  var hostHtml = hosts.slice(0, 4).map(function (h) {
+    return '<span class="chip tis' + (h.matched ? ' match' : '') + '">' + esc(h.t) + '</span>';
+  }).join(' ');
+  if (hosts.length > 4) hostHtml += ' <span class="muted">+' + (hosts.length - 4) + '</span>';
+  if (!hostHtml) hostHtml = '<span class="muted">\u2014</span>';
+  if (!a.recordHost && hosts.length) {
+    hostHtml += '<span class="hosttag" title="No record in this group carries its own host; hosts come from the virus host range">host range</span>';
+  }
+  var syms = Object.keys(a.symMap).map(function (k) { return a.symMap[k]; })
+    .sort(function (x, y) {
+      return (!!a.matched[y.t.toLowerCase()] - !!a.matched[x.t.toLowerCase()]) || (y.n - x.n);
+    });
+  var tis = Object.keys(a.tisMap).map(function (k) { return a.tisMap[k]; })
+    .sort(function (x, y) { return y.n - x.n || x.t.localeCompare(y.t); });
+  var grade = a.grade ? '<span class="recgrade">' + esc(a.grade) + '</span>' : '<span class="muted">\u2014</span>';
+  var srcs = Object.keys(a.srcSet).map(function (s) {
+    return '<span class="recsrc">' + esc(s) + '</span>';
+  }).join(' ') || '<span class="muted">\u2014</span>';
+  return [
+    '<td class="vcell">' + vn + '</td>',
+    '<td class="dcell">' + dcell + '</td>',
+    '<td>' + hostHtml + '</td>',
+    '<td>' + aggCell(syms, 'obs', 8) + '</td>',
+    '<td>' + aggCell(tis, 'tis', 6) + '</td>',
+    '<td class="nw"><span class="muted">\u2014</span></td>',
+    '<td class="nw"><span class="muted">\u2014</span></td>',
+    '<td class="nw"><span class="muted">\u2014</span></td>',
+    '<td class="nw">' + grade + ' <span class="muted" style="font-size:10px">\u00d7' + a.records + '</span></td>',
+    '<td>' + srcs + '</td>'
+  ].join('');
+}
+
+function syncDiffUrl() {
+  try {
+    var p = new URLSearchParams(location.search);
+    if (DIFF.on) {
+      p.set('diff', '1');
+      if (DIFF.hostRaw) p.set('host', DIFF.hostRaw); else p.delete('host');
+      if (DIFF.syms.length) p.set('symptoms', DIFF.syms.join(',')); else p.delete('symptoms');
+      if (DIFF.review) p.set('review', '1'); else p.delete('review');
+    } else {
+      p.delete('diff'); p.delete('host'); p.delete('symptoms'); p.delete('review');
+    }
+    var s = p.toString();
+    history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash);
+  } catch (err) { /* URL API unavailable: keep the page usable */ }
+}
+
+function runDiff() {
+  loadLexicon().then(function () {
+    var raw = (document.getElementById('diffHost') || {}).value || '';
+    var res = resolveDiffHost(raw);
+    var sum = document.getElementById('diffSummary');
+    if (res === null) {
+      if (sum) sum.textContent = '未识别宿主：' + raw + '（试试拉丁名 / tomato / 番茄）';
+      return;
+    }
+    DIFF.on = true;
+    DIFF.hostRaw = raw.trim();
+    DIFF.hostKey = res.key;
+    DIFF.hostLabel = res.label;
+    DIFF.review = !!(document.getElementById('diffReview') || {}).checked;
+    page = 1;
+    mState.sort = 'score';
+    mState.dir = -1;
+    render();
+    syncDiffUrl();
+    if (sum) {
+      sum.textContent = '候选 ' + fmt(DIFF.lastCount) + ' 个病毒 · 池内 ' + fmt(DIFF.pool) + ' 条记录' +
+        (DIFF.hostLabel ? ' · 宿主 ' + DIFF.hostLabel : '') +
+        (DIFF.syms.length ? ' · 症状 ' + DIFF.syms.length + ' 项' : '');
+    }
+  });
+}
+
+function clearDiff() {
+  DIFF = { on: false, hostRaw: '', hostKey: '', hostLabel: '', syms: [], review: false, pool: 0, lastCount: 0 };
+  document.querySelectorAll('.dchip.on').forEach(function (b) { b.classList.remove('on'); });
+  var hi = document.getElementById('diffHost');
+  if (hi) hi.value = '';
+  var rv = document.getElementById('diffReview');
+  if (rv) rv.checked = false;
+  var sum = document.getElementById('diffSummary');
+  if (sum) sum.textContent = '';
+  page = 1;
+  mState.sort = 'virus';
+  mState.dir = 1;
+  render();
+  syncDiffUrl();
+}
+
+function initDiffFromUrl() {
+  var p = new URLSearchParams(location.search);
+  if (p.get('diff') !== '1' && !p.get('host')) return;
+  DIFF.hostRaw = p.get('host') || '';
+  DIFF.syms = (p.get('symptoms') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  DIFF.review = p.get('review') === '1';
+  var hi = document.getElementById('diffHost');
+  if (hi) hi.value = DIFF.hostRaw;
+  var rv = document.getElementById('diffReview');
+  if (rv) rv.checked = DIFF.review;
+  var body = document.getElementById('diffBody');
+  if (body) body.hidden = false;
+  loadRecords().then(function () {
+    applyDiffChipState();
+    runDiff();
+  });
+}
+
+function applyDiffChipState() {
+  document.querySelectorAll('.dchip').forEach(function (b) {
+    var k = b.getAttribute('data-k');
+    if (DIFF.syms.indexOf(k) >= 0) b.classList.add('on');
+  });
+}
+
+function buildV2D() {
+  V2D = new Map();
+  D2 = new Map();
+  DATA.forEach(function (d) {
+    D2.set(d.name, d);
+    const names = new Set(d.viruses_curated || []);
+    (d.viruses_supported || []).forEach(function (v) {
+      if (v && v.virus) names.add(v.virus);
+      if (v && v.ictv_species) names.add(v.ictv_species);
+    });
+    names.forEach(function (v) {
+      const k = normV(v);
+      if (!k) return;
+      if (!V2D.has(k)) V2D.set(k, []);
+      const arr = V2D.get(k);
+      if (arr.indexOf(d.name) === -1) arr.push(d.name);
+    });
+  });
+}
+
+function recDiseases(r) {
+  if (!V2D) return [];
+  const k = normV(r.canon || r.virus);
+  return (k && V2D.get(k)) || [];
+}
+
+function loadRecords() {
+  if (REC) return Promise.resolve(REC);
+  if (REC_P) return REC_P;
+  REC_P = fetch('/data/symptom_records.json', { cache: 'no-store' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (d) {
+      REC = d;
+      REC_RAW = d.reduce(function (a, r) { return a + (r.n_entries || 1); }, 0);
+      VROWS = null;
+      buildRecAgg();
+      fillMergedFilters();
+      render();
+      return d;
+    })
+    .catch(function (err) {
+      REC_P = null;
+      console.warn('[diseases] symptom records unavailable:', err);
+      render();
+    });
+  return REC_P;
+}
+
+function fillMergedFilters() {
+  if (!REC) return;
+  const uniq = function (k) {
+    return [...new Set(REC.map(function (r) { return r[k]; }).filter(Boolean))].sort();
+  };
+  const srcSel = document.getElementById('source');
+  if (srcSel) {
+    const have = new Set([...srcSel.options].map(function (o) { return o.value; }));
+    uniq('source').forEach(function (v) {
+      if (!have.has(v)) {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = v + ' (records)';
+        srcSel.appendChild(o);
+      }
+    });
+  }
+  [['mFamily', 'family'], ['mGrade', 'evidence_grade']].forEach(function (p) {
+    const sel = document.getElementById(p[0]);
+    if (!sel || sel.options.length > 1) return;
+    uniq(p[1]).forEach(function (v) {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      sel.appendChild(o);
+    });
+  });
+}
+
+function recMatch(r, q, source) {
+  if (mState.family && r.family !== mState.family) return false;
+  if (mState.grade && r.evidence_grade !== mState.grade) return false;
+  var rv = document.getElementById('mReview');
+  if (rv && rv.value !== '' && String(r.review ? 1 : 0) !== rv.value) return false;
+  if (source) {
+    const srcs = (r.sources || r.source || '').split(';').map(function (s) { return s.trim(); });
+    if (srcs.indexOf(source) === -1) return false;
+  }
+  if (q) {
+    const hay = [r.virus, r.display, r.canon, r.host_cn, r.host_latin, r.family,
+      r.symptoms, r.symptoms_std, r.parts, r.parts_std].join(' ').toLowerCase();
+    if (hay.indexOf(q) === -1) return false;
+  }
+  if (CTX && CTX.virus) {
+    const want = normV(CTX.virus);
+    if (normV(r.canon) !== want && normV(r.virus) !== want) return false;
+  }
+  return true;
+}
+
+function sortVal(it) {
+  const k = mState.sort;
+  if (it.k === 'v') {
+    const v = it.x;
+    if (k === 'virus') return String(v.display || '').toLowerCase();
+    if (k === 'disease') return String(Object.keys(v.diseaseSet)[0] || '').toLowerCase();
+    if (k === 'hostl') {
+      const hs = Object.keys(v.hostMap).map(function (x) { return v.hostMap[x]; })
+        .filter(function (h) { return h.orig || h.pvd; });
+      return hs.length ? String(hs[0].t).toLowerCase() : '';
+    }
+    if (k === 'symptoms') return Object.keys(v.symMap).join(' ').toLowerCase();
+    if (k === 'tissue') return Object.keys(v.tisMap).join(' ').toLowerCase();
+    if (k === 'evidence') return GRADE_RANK2[v.grade] || 0;
+    if (k === 'source') return Object.keys(v.sources).join(',').toLowerCase();
+    if (k === 'lit') {
+      return ['i', 'r', 'v'].reduce(function (a, c) {
+        var h = v.litInfo && v.litInfo[c];
+        return a + (h ? (h.n || 0) : 0);
+      }, 0);
+    }
+    if (k === 'impact') return v.lit ? (v.lit.i || 0) : 0;
+    if (k === 'resistance') return v.lit ? (v.lit.r || 0) : 0;
+    if (k === 'vector') return v.lit ? (v.lit.v || 0) : 0;
+    return '';
+  }
+  if (it.k === 'd') {
+    const d = it.x;
+    if (k === 'disease') return String(d.name || '').toLowerCase();
+    if (k === 'virus') return String((d._top[0] || [''])[0]).toLowerCase();
+    if (k === 'symptoms') return diseaseAgg(d).sym.map(function (x) { return x.t; }).join(' ').toLowerCase();
+    if (k === 'tissue') return diseaseAgg(d).tis.map(function (x) { return x.t; }).join(' ').toLowerCase();
+    if (k === 'evidence') return d._n || 0;
+    if (k === 'impact' || k === 'resistance' || k === 'vector') {
+      const c = LITC && LITC.diseases && LITC.diseases[d.disease_id];
+      return c ? (c[k === 'impact' ? 'i' : k === 'resistance' ? 'r' : 'v'] || 0) : 0;
+    }
+    if (k === 'source') return (d._srcs || []).join(',').toLowerCase();
+    return '';
+  }
+  if (it.k === 'p') {
+    const p = it.x;
+    if (k === 'virus') return String((p.v || [''])[0]).toLowerCase();
+    if (k === 'disease') return String(p.name || '').toLowerCase();
+    if (k === 'symptoms') return String((p.s || []).join(' ')).toLowerCase();
+    if (k === 'hostl') return p.nh ? String(p.nh) : '';
+    if (k === 'impact' || k === 'resistance' || k === 'vector') {
+      const c = LITC && LITC.diseases && LITC.diseases[p.id];
+      return c ? (c[k === 'impact' ? 'i' : k === 'resistance' ? 'r' : 'v'] || 0) : 0;
+    }
+    if (k === 'source') return 'pvdcdb';
+    return '';
+  }
+  if (it.k === 'x') {
+    const a = it.x;
+    if (k === 'virus') return String(a.virus || '').toLowerCase();
+    if (k === 'disease') return String((recDiseases({ canon: a.canon, virus: a.virus })[0] || '')).toLowerCase();
+    if (k === 'hostl') {
+      const hs = Object.keys(a.hostMap).map(function (x) { return a.hostMap[x]; })
+        .sort(function (x, y) { return (y.matched - x.matched) || (y.n - x.n); });
+      return hs.length ? String(hs[0].t).toLowerCase() : '';
+    }
+    if (k === 'symptoms') return Object.keys(a.symMap).join(' ').toLowerCase();
+    if (k === 'tissue') return Object.keys(a.tisMap).join(' ').toLowerCase();
+    if (k === 'evidence') return GRADE_RANK2[a.grade] || 0;
+    if (k === 'source') return Object.keys(a.srcSet).join(',').toLowerCase();
+    return '';
+  }
+  const r = it.x;
+  if (k === 'disease') return String((recDiseases(r)[0] || '')).toLowerCase();
+  if (k === 'virus') return String(r.virus || '').toLowerCase();
+  if (k === 'hostl') return String(r.host_latin || '').toLowerCase();
+  if (k === 'symptoms') return String(enOnly(r.symptoms_std || r.symptoms) || '').toLowerCase();
+  if (k === 'tissue') return String(enOnly(r.parts_std || r.parts) || '').toLowerCase();
+  if (k === 'evidence') return String(r.evidence_grade || '').toLowerCase();
+  if (k === 'impact' || k === 'resistance' || k === 'vector') return '';
+  if (k === 'source') return String(r.source || '').toLowerCase();
+  return '';
+}
+
+function buildItemsLegacy() {
+  if (DIFF.on) {
+    const ditems = buildDiffItems();
+    if (mState.sort && mState.sort !== 'score') ditems.sort(compareItems);
+    DIFF.lastCount = ditems.length;
+    return { items: ditems, nD: 0, nP: 0, nR: ditems.length, diff: true };
+  }
+  const q = ($('#q').value || '').trim().toLowerCase();
+  const source = $('#source').value;
+  const kind = $('#mKind') ? $('#mKind').value : '';
+  let items = [];
+  if (kind === '' || kind === 'd') {
+    VIEW.forEach(function (d) { if (diseaseRowHasContent(d)) items.push({ k: 'd', x: d }); });
+  }
+  const nD = items.length;
+  if ((kind === '' || kind === 'd') && PVD.length) {
+    /* 2026-11-25: PVDCDB 一条病害可能登记多种病毒；按病毒拆成多行，
+       一行 = 一个病毒 × 一个病害，便于按病毒检索/排序。 */
+    PVD.forEach(function (p) {
+      var seen = {};
+      var vs = (p.v || []).filter(function (v) {
+        var k = String(v).toLowerCase();
+        if (seen[k]) return false;
+        seen[k] = 1;
+        return true;
+      });
+      if (vs.length <= 1) {
+        if (pvdMatch(p, q, source) && pvdRowHasContent(p)) items.push({ k: 'p', x: p });
+        return;
+      }
+      vs.forEach(function (v) {
+        var one = {};
+        for (var key in p) one[key] = p[key];
+        one.v = [v];
+        one._splitTotal = vs.length;
+        if (pvdMatch(one, q, source) && pvdRowHasContent(one)) items.push({ k: 'p', x: one });
+      });
+    });
+  }
+  const nP = items.length - nD;
+  if ((kind === '' || kind === 'r') && REC) {
+    /* 2026-11-25: 一行 = 一个病毒。
+       ① virus 字段若仍是 "A; B" 复合串，先拆成多条记录再入表；
+       ② 可见列完全相同的记录合并成一行（×N），避免看起来重复。 */
+    var seenR = {}, dupR = {};
+    function pushRec(r) {
+      if (!recMatch(r, q, source)) return;
+      if (!recordRowHasContent(r)) return;
+      var key = [r.virus, r.host_latin, r.host_cn,
+                 r.symptoms_std || r.symptoms, r.parts_std || r.parts,
+                 recDiseases(r).join('|')].join('\u0001').toLowerCase();
+      if (seenR[key]) {
+        dupR[key] = (dupR[key] || 1) + 1;
+        return;
+      }
+      seenR[key] = r;
+      r._dupCount = 1;
+      items.push({ k: 'r', x: r });
+    }
+    REC.forEach(function (r) {
+      var names = String(r.virus || '').split(/\s*;\s*/).map(function (s) { return s.trim(); })
+        .filter(Boolean);
+      if (names.length > 1) {
+        names.forEach(function (v) {
+          var one = Object.assign({}, r);
+          one.virus = v;
+          one._splitTotal = names.length;
+          pushRec(one);
+        });
+      } else {
+        pushRec(r);
+      }
+    });
+    Object.keys(dupR).forEach(function (k) {
+      if (seenR[k]) seenR[k]._dupCount = dupR[k];
+    });
+  }
+  items.sort(compareItems);
+  return { items: items, nD: nD, nP: nP, nR: items.length - nD - nP };
+}
+
+/* ==========================================================================
+   2026-11-26: 病毒级表。一行一个病毒，病害只作为该病毒的关联字段。
+   - 病毒键：ICTV 双名优先，别名(common/ICT V/curated)统一映射到同一个键
+   - 宿主/症状/组织：记录 + PVDCDB + DPV/RAG/DeepSeek 补充合并
+   ========================================================================== */
+let ALIAS = null, VROWS = null;
+/* 2026-11-26: 站内实体索引（virus_entity_lookup.json）的 exact/alias 表。
+   它是全站统一的病毒实体键（ICTV 双名），把通用名、缩写和旧名都指到同一行，
+   避免同一病毒在 records（canon=双名）与 PVDCDB/精选病害（通用名）下被拆成两行。 */
+let ENT_ALIAS = null, ENT_P = null;
+
+function buildAlias() {
+  ALIAS = new Map();
+  DATA.forEach(function (d) {
+    (d.viruses || []).forEach(function (v) {
+      var common = normV(v.virus || ''), bino = normV(v.ictv_species || '');
+      var key = bino || common;
+      if (!key) return;
+      if (common) ALIAS.set(common, key);
+      if (bino) ALIAS.set(bino, key);
+    });
+    (d.viruses_curated || []).forEach(function (n) {
+      var k = normV(n); if (k && !ALIAS.has(k)) ALIAS.set(k, k);
+    });
+  });
+}
+
+function vkey(name) {
+  var k = normV(name || '');
+  if (!k) return '';
+  if (ENT_ALIAS) {
+    var e = ENT_ALIAS.get(k);
+    if (e) return e;
+  }
+  return (ALIAS && ALIAS.get(k)) || k;
+}
+
+/* 2026-11-26: LIT-AUDIT 的病毒键是「去空格/标点」的紧凑名（tomatoyellowleafcurlvirus），
+   而实体索引把常用名折到 ICTV 双名（begomovirus coheni）。两边直接对键永远对不上，
+   所以这里用紧凑名 + 实体别名做匹配；匹配到的原始键要保留下来，点开证据面板时
+   才能用同一个键去 disease_lit_claims.json 取句子。 */
+let LITV_IDX = null, ENT_REV = null;
+function litCompact(s) {
+  return String(s == null ? '' : s).toLowerCase()
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '');
+}
+function litVirusIndex() {
+  if (LITV_IDX) return LITV_IDX;
+  LITV_IDX = new Map();
+  Object.keys(LITV || {}).forEach(function (k) { LITV_IDX.set(litCompact(k), k); });
+  return LITV_IDX;
+}
+function entityAliases(key) {
+  if (!ENT_ALIAS) return [];
+  if (!ENT_REV) {
+    ENT_REV = new Map();
+    ENT_ALIAS.forEach(function (target, src) {
+      var t = litCompact(target);
+      if (!t) return;
+      if (!ENT_REV.has(t)) ENT_REV.set(t, []);
+      ENT_REV.get(t).push(src);
+    });
+  }
+  return ENT_REV.get(litCompact(key)) || [];
+}
+function litVirusKeyFor(row) {
+  var idx = litVirusIndex();
+  if (!idx.size) return '';
+  var seen = {}, cands = [];
+  function add(x) { var c = litCompact(x); if (c && !seen[c]) { seen[c] = 1; cands.push(c); } }
+  add(row.key); add(row.canon); add(row.display);
+  entityAliases(row.key).forEach(add);
+  if (row.canon) entityAliases(row.canon).forEach(add);
+  for (var i = 0; i < cands.length; i++) {
+    var hit = idx.get(cands[i]);
+    if (hit) return hit;
+  }
+  return '';
+}
+
+function isBinomialName(s) {
+  var t = String(s || '').trim();
+  if (!t || /(virus|viroid)$/i.test(t)) return false;
+  return /^[A-Z][a-z]+virus\s+[a-z]+$/.test(t) || /^[A-Z][a-z]+\s+[a-z]+$/.test(t);
+}
+
+function ensureVRow(map, key, name) {
+  var row = map.get(key);
+  if (!row) {
+    row = { key: key, display: name || key, canon: '', family: '',
+            hostMap: {}, symMap: {}, tisMap: {}, diseaseSet: {},
+            sources: {}, refs: [], grade: '', conf: '',
+            nRecords: 0, reviewN: 0, hasCurated: false, lit: null, gapSource: '' };
+    map.set(key, row);
+  }
+  if (name) {
+    if (isBinomialName(name) && !row.canon) row.canon = name;
+    if (!row.display || (isBinomialName(row.display) && !isBinomialName(name)) ||
+        (row.display === row.canon && !isBinomialName(name))) {
+      row.display = name;
+    }
+  }
+  return row;
+}
+
+function addVTok(row, bucket, t, ref, kind) {
+  var k = String(t || '').toLowerCase();
+  if (!k) return;
+  if (bucket === 'symMap' && k === 'unspecified') return;
+  var e = row[bucket][k];
+  if (!e) e = row[bucket][k] = { t: t, n: 0, ref: ref || null, kind: kind || 'own' };
+  e.n++;
+  var rank = { own: 3, pvd: 2, text: 1 };
+  if ((rank[kind] || 0) > (rank[e.kind] || 0)) e.kind = kind;
+}
+
+function addVHost(row, t, ref, kind) {
+  var k = String(t || '').toLowerCase();
+  if (!k) return;
+  var e = row.hostMap[k];
+  if (!e) e = row.hostMap[k] = { t: t, n: 0, ref: ref || null, orig: false, range: false, text: false, pvd: false };
+  e.n++;
+  if (kind === 'orig') e.orig = true;
+  else if (kind === 'range') e.range = true;
+  else if (kind === 'text') e.text = true;
+  else if (kind === 'pvd') e.pvd = true;
+}
+
+function buildVirusRows() {
+  if (!ALIAS) buildAlias();
+  var V = new Map();
+
+  (REC || []).forEach(function (r) {
+    var key = vkey(r.canon || r.display || r.virus);
+    if (!key) return;
+    var row = ensureVRow(V, key, r.display || r.virus || r.canon);
+    if (!row.family && r.family) row.family = r.family;
+    row.nRecords++;
+    if (r.review) row.reviewN++; else row.hasCurated = true;
+    var ref = firstUrl(r.refs);
+    hostNames(r).forEach(function (h) {
+      addVHost(row, h, ref, r.host_source === 'range' ? 'range' : 'orig');
+    });
+    tokensOf(r.symptoms_std, r.symptoms).forEach(function (t) { addVTok(row, 'symMap', t, ref, 'own'); });
+    tokensOf(r.parts_std, r.parts).forEach(function (t) { addVTok(row, 'tisMap', t, ref, 'own'); });
+    recDiseases(r).forEach(function (n) { row.diseaseSet[n] = 1; });
+    if (r.source) row.sources[r.source] = 1;
+    (r.refs || []).forEach(function (rf) {
+      if (!rf) return;
+      var u = rf.u || '', t = rf.t || '';
+      if ((!u && !t) || row.refs.some(function (x) { return (x.u || '') === u && (x.t || '') === t; })) return;
+      if (row.refs.length < 8) row.refs.push(rf);
+    });
+    var g = r.evidence_grade || '';
+    if ((GRADE_RANK2[g] || 0) > (GRADE_RANK2[row.grade] || 0)) row.grade = g;
+    var c = r.conf || '';
+    if (c && (({ high: 3, medium: 2, low: 1 }[c] || 0) > ({ high: 3, medium: 2, low: 1 }[row.conf] || 0))) row.conf = c;
+  });
+
+  DATA.forEach(function (d) {
+    (d.viruses || []).forEach(function (v) {
+      var key = vkey(v.ictv_species || v.virus);
+      if (!key) return;
+      var row = ensureVRow(V, key, v.virus || v.ictv_species);
+      if (!row.family && v.family) row.family = v.family;
+      row.diseaseSet[d.name] = 1;
+    });
+    (d.viruses_curated || []).forEach(function (n) {
+      var key = vkey(n); if (!key) return;
+      var row = ensureVRow(V, key, n);
+      if (!row.family && d.family) row.family = d.family;
+      row.diseaseSet[d.name] = 1;
+    });
+  });
+
+  (PVD || []).forEach(function (p) {
+    var names = [];
+    (p.v || []).forEach(function (v) {
+      String(v).split(/\s*;\s*/).forEach(function (x) { if (x.trim()) names.push(x.trim()); });
+    });
+    names = names.filter(function (x, i) { return names.indexOf(x) === i; });
+    var hmap = PVDH[p.id] || null;
+    var hl = hmap ? (hmap._all || []) : [];
+    names.forEach(function (n) {
+      var key = vkey(n); if (!key) return;
+      var row = ensureVRow(V, key, n);
+      row.diseaseSet[p.name] = 1;
+      (p.s || []).forEach(function (s) { addVTok(row, 'symMap', s, null, 'pvd'); });
+      hl.forEach(function (h) { addVHost(row, h, null, 'pvd'); });
+      row.sources['PVDCDB'] = 1;
+    });
+  });
+
+  Object.keys(GAP || {}).forEach(function (gk) {
+    var p = GAP[gk];
+    var key = vkey(gk) || vkey(p.display);
+    if (!key) return;
+    var row = ensureVRow(V, key, p.display);
+    var ref = p.url ? { t: p.source === 'DPV_text' ? 'DPV' : (p.source === 'RAG_postgres' ? 'RAG' : 'Web'), u: p.url } : null;
+    (p.symptoms || []).forEach(function (t) { addVTok(row, 'symMap', t, ref, 'text'); });
+    (p.parts || []).forEach(function (t) { addVTok(row, 'tisMap', t, ref, 'text'); });
+    (p.hosts || []).forEach(function (h) { addVHost(row, h, ref, 'text'); });
+    if (!row.gapSource) row.gapSource = p.source;
+  });
+
+  V.forEach(function (row) {
+    row.litInfo = {};
+    var vk = litVirusKeyFor(row);
+    if (vk) {
+      row.lit = LITV[vk];
+      row.litKey = vk;
+      ['i', 'r', 'v'].forEach(function (code) {
+        if (row.lit[code]) row.litInfo[code] = { n: row.lit[code], vk: vk };
+      });
+      return;
+    }
+    if (!LITC || !LITC.diseases) return;
+    var sum = { i: 0, r: 0, v: 0 }, any = false;
+    Object.keys(row.diseaseSet).forEach(function (dn) {
+      var d = D2 && D2.get(dn); if (!d) return;
+      var c = LITC.diseases[d.disease_id]; if (!c) return;
+      ['i', 'r', 'v'].forEach(function (code) {
+        var n = c[code] || 0;
+        if (!n) return;
+        any = true;
+        sum[code] += n;
+        if (!row.litInfo[code] || n > row.litInfo[code].n) {
+          row.litInfo[code] = { n: n, did: d.disease_id };
+        }
+      });
+    });
+    if (any) row.lit = sum;
+  });
+
+  /* 2026-11-26: 实体索引没收录的同名条目（约 50 组）按显示名再并一次。
+     典型情形：Cotton leaf curl Multan virus 同时以通用名和 Begomovirus 双名各占一行。
+     只在显示名完全相同的时候合并，并保留信息量最大的一行作为主行。 */
+  var byDisp = {};
+  V.forEach(function (row) {
+    var d = normV(row.display);
+    if (d) (byDisp[d] = byDisp[d] || []).push(row);
+  });
+  function rowScore(r) {
+    return Object.keys(r.diseaseSet).length * 2 + Object.keys(r.hostMap).length +
+      Object.keys(r.symMap).length + Object.keys(r.tisMap).length + r.nRecords * 3;
+  }
+  Object.keys(byDisp).forEach(function (d) {
+    var list = byDisp[d];
+    if (list.length < 2) return;
+    list.sort(function (a, b) { return rowScore(b) - rowScore(a); });
+    var main = list[0];
+    for (var i = 1; i < list.length; i++) {
+      var r = list[i];
+      if (!r || r === main) continue;
+      Object.keys(r.diseaseSet).forEach(function (n) { main.diseaseSet[n] = 1; });
+      Object.keys(r.hostMap).forEach(function (k) {
+        var h = r.hostMap[k], t = main.hostMap[k];
+        if (!t) { main.hostMap[k] = h; return; }
+        t.n += h.n;
+        t.orig = t.orig || h.orig; t.range = t.range || h.range;
+        t.text = t.text || h.text; t.pvd = t.pvd || h.pvd;
+        if (!t.ref && h.ref) t.ref = h.ref;
+      });
+      ['symMap', 'tisMap'].forEach(function (b) {
+        var rank = { own: 3, pvd: 2, text: 1 };
+        Object.keys(r[b]).forEach(function (k) {
+          var e = r[b][k], t = main[b][k];
+          if (!t) { main[b][k] = e; return; }
+          t.n += e.n;
+          if ((rank[e.kind] || 0) > (rank[t.kind] || 0)) { t.kind = e.kind; t.t = e.t; }
+          if (!t.ref && e.ref) t.ref = e.ref;
+        });
+      });
+      Object.keys(r.sources).forEach(function (s) { main.sources[s] = 1; });
+      (r.refs || []).forEach(function (rf) {
+        if (main.refs.length >= 8) return;
+        if (main.refs.some(function (x) { return (x.u || '') === (rf.u || '') && (x.t || '') === (rf.t || ''); })) return;
+        main.refs.push(rf);
+      });
+      main.nRecords += r.nRecords;
+      main.reviewN += r.reviewN;
+      main.hasCurated = main.hasCurated || r.hasCurated;
+      if (!main.family && r.family) main.family = r.family;
+      if (!main.canon && r.canon) main.canon = r.canon;
+      if (!main.gapSource) main.gapSource = r.gapSource;
+      ['i', 'r', 'v'].forEach(function (code) {
+        var e = r.litInfo && r.litInfo[code];
+        if (e && (!main.litInfo[code] || e.n > main.litInfo[code].n)) main.litInfo[code] = e;
+      });
+      if ((GRADE_RANK2[r.grade] || 0) > (GRADE_RANK2[main.grade] || 0)) main.grade = r.grade;
+      var cf = { high: 3, medium: 2, low: 1 };
+      if ((cf[r.conf] || 0) > (cf[main.conf] || 0)) main.conf = r.conf;
+      V.delete(r.key);
+    }
+  });
+  return V;
+}
+
+function tokChip(e, cls) {
+  var c = 'chip ' + (cls || '') + (e.kind === 'pvd' ? ' pvd' : e.kind === 'text' ? ' text' : '');
+  if (e.ref && e.ref.u) {
+    return '<a class="' + c + ' lnk" href="' + esc(e.ref.u) + '" target="_blank" rel="noopener" title="' +
+      esc(refTitle(e.ref)) + '">' + esc(e.t) + ' \u2197</a>';
+  }
+  return '<span class="' + c + '">' + esc(e.t) + '</span>';
+}
+
+function virusTokenCell(row, bucket, cls, max) {
+  var list = Object.keys(row[bucket]).map(function (k) { return row[bucket][k]; })
+    .sort(function (a, b) {
+      return (b.kind === 'own') - (a.kind === 'own') ||
+             (b.kind === 'pvd') - (a.kind === 'pvd') || b.n - a.n;
+    });
+  if (!list.length) {
+    var inf = inferName(row.display, row.canon);
+    var arr = bucket === 'symMap' ? inf.sym : inf.tis;
+    return arr.length ? inferChips(arr, cls) : '<span class="muted">\u2014</span>';
+  }
+  var own = list.filter(function (x) { return x.kind === 'own'; });
+  var pvd = list.filter(function (x) { return x.kind === 'pvd'; });
+  var text = list.filter(function (x) { return x.kind === 'text'; });
+  var html = '';
+  if (own.length) html += own.slice(0, max).map(function (e) { return tokChip(e, cls); }).join(' ');
+  if (pvd.length) {
+    html += (html ? ' ' : '') + pvd.slice(0, Math.max(2, max - own.length))
+      .map(function (e) { return tokChip(e, cls); }).join(' ');
+  }
+  if (text.length) {
+    html += (html ? ' ' : '') + text.slice(0, Math.max(2, max - own.length - pvd.length))
+      .map(function (e) { return tokChip(e, cls); }).join(' ');
+  }
+  return html;
+}
+
+const LIT_LABEL = { i: 'Impact', r: 'Resistance', v: 'Vector' };
+function virusLitHit(row, code) {
+  if (row.litInfo && row.litInfo[code]) return row.litInfo[code];
+  var n = row.lit ? (row.lit[code] || 0) : 0;
+  return n ? { n: n, vk: row.litKey || '' } : null;
+}
+/* 2026-11-26: 三项合成一列。以前 Impact / Resistance / Vector 各占一列，
+   但全库只有 251 个病毒有句级证据，三列大部分是“—”，所以合并显示；
+   只渲染非零项，点数字仍然打开对应的 LIT-AUDIT 句子表。 */
+function virusLitCell(row) {
+  var parts = [];
+  ['i', 'r', 'v'].forEach(function (code) {
+    var hit = virusLitHit(row, code);
+    if (!hit) return;
+    var attr = hit.vk
+      ? ' data-vk="' + esc(hit.vk) + '"'
+      : (hit.did ? ' data-did="' + esc(hit.did) + '"' : '');
+    parts.push('<button type="button" class="litbtn litline" data-lit="' + code + '"' + attr +
+      ' title="' + LIT_LABEL[code] + ' · ' + hit.n + ' 条句级证据（点击查看）">' +
+      '<span class="litlab">' + LIT_LABEL[code] + '</span>' + fmt(hit.n) + '</button>');
+  });
+  if (!parts.length) return '<td class="nw"><span class="muted" title="LIT-AUDIT 没有该病毒的句级证据">\u2014</span></td>';
+  return '<td class="nw"><span class="litstack">' + parts.join('') + '</span></td>';
+}
+
+/* 2026-11-26: 去掉 Evidence / Source 两列，以及单元格里的 grade / 出处计数 /
+   range / text 小标；病害和宿主直接展开名字（超长时只留一个纯文本 +N，
+   完整清单放在 title 里），省下来的宽度留给 Virus / Disease / Host。 */
+function cellsVirus(v) {
+  var disp = v.display || v.canon || v.key;
+  var vn = '<b style="color:#134e6f">' + esc(capName(disp)) + '</b>' +
+    (v.canon && normV(v.canon) !== normV(disp)
+      ? '<div class="muted" style="font-size:10.5px">' + esc(v.canon) + '</div>' : '');
+  var ds = Object.keys(v.diseaseSet);
+  var dmax = 6;
+  var dcell = ds.length ? '<span title="' + esc(ds.join('; ')) + '">' +
+    ds.slice(0, dmax).map(function (n) {
+      return '<a class="dlink" href="#" data-open-disease="' + esc(n) + '">' + esc(n) + '</a>';
+    }).join('; ') + (ds.length > dmax ? ' <span class="muted">+' + (ds.length - dmax) + '</span>' : '') +
+    '</span>'
+    : '<span class="muted">\u2014</span>';
+  var hs = Object.keys(v.hostMap).map(function (k) { return v.hostMap[k]; });
+  var ordered = hs.filter(function (h) {
+    return (h.orig || h.pvd) || (!HIDE_RANGE && (h.range || h.text));
+  }).sort(function (a, b) {
+    function rk(h) { return (h.orig || h.pvd) ? 0 : (h.range ? 1 : 2); }
+    return rk(a) - rk(b) || b.n - a.n;
+  });
+  var hmax = 6;
+  var hostHtml = ordered.length ? ordered.slice(0, hmax).map(function (h) {
+    var kind = (h.orig || h.pvd) ? 'observed / datasheet host'
+      : (h.range ? 'host range' : 'text supplement');
+    return '<span class="chip tis" title="' + esc(kind) + '">' + esc(h.t) + '</span>';
+  }).join(' ') + (ordered.length > hmax
+    ? ' <span class="muted" title="' + esc(ordered.slice(hmax).map(function (h) { return h.t; }).join('; ')) +
+      '">+' + (ordered.length - hmax) + '</span>'
+    : '')
+    : '<span class="muted">\u2014</span>';
+  return [
+    '<td class="vcell">' + vn + '</td>',
+    '<td class="dcell">' + dcell + '</td>',
+    '<td>' + hostHtml + '</td>',
+    '<td>' + virusTokenCell(v, 'symMap', 'obs', 8) + '</td>',
+    '<td>' + virusTokenCell(v, 'tisMap', 'tis', 6) + '</td>',
+    virusLitCell(v)
+  ].join('');
+}
+
+function buildItems() {
+  if (!VROWS) VROWS = buildVirusRows();
+  var q = ($('#q').value || '').trim().toLowerCase();
+  var source = $('#source').value;
+  var rv = document.getElementById('mReview');
+  var items = [];
+  VROWS.forEach(function (row) {
+    if (mState.family && row.family !== mState.family) return;
+    if (mState.grade && row.grade !== mState.grade) return;
+    if (source && !row.sources[source]) return;
+    if (rv && rv.value !== '') {
+      var isReview = row.nRecords > 0 && !row.hasCurated;
+      if (String(isReview ? 1 : 0) !== rv.value) return;
+    }
+    if (q) {
+      var hay = [row.display, row.canon, row.family,
+        Object.keys(row.diseaseSet).join(' '),
+        Object.keys(row.hostMap).map(function (k) { return row.hostMap[k].t; }).join(' '),
+        Object.keys(row.symMap).join(' '), Object.keys(row.tisMap).join(' '),
+        Object.keys(row.sources).join(' ')].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return;
+    }
+    items.push({ k: 'v', x: row });
+  });
+  items.sort(compareItems);
+  return { items: items, nD: 0, nP: 0, nR: items.length };
+}
+
+function compareItems(a, b) {
+  const va = sortVal(a), vb = sortVal(b);
+  const ea = va === '' || va == null, eb = vb === '' || vb == null;
+  if (ea && !eb) return 1;
+  if (!ea && eb) return -1;
+  if (va < vb) return -mState.dir;
+  if (va > vb) return mState.dir;
+  return 0;
+}
+
+function cellsDisease(d) {
+  const top = d._top.map(function (v) { return esc(capName(v[0])) + ' <span class="muted">(' + v[1] + ')</span>'; }).join('<br>');
+  const more = d._uniq > 3 ? ' <span class="muted">+' + (d._uniq - 3) + ' more</span>' : '';
+  const chips = d._srcs.map(function (s) { return '<span class="' + srcClass(s) + '">' + esc(srcLabel(s)) + '</span>'; }).join('') || '<span class="muted">\u2014</span>';
+  const conf = d.confidence === 'confident'
+    ? '<span class="pill g">confident</span>'
+    : d.confidence ? '<span class="pill r">' + esc(String(d.confidence).replace(/_/g, ' ')) + '</span>' : '<span class="muted">\u2014</span>';
+  const eppo = (d.eppo_code || eppoFor(d)) ? '<span class="pill">EPPO</span>' : '';
+  const scoped = d._scopes.length ? d._scopes.map(function (s) { return '<span class="pill s">' + esc(s) + '</span>'; }).join('') : '';
+  const agg = diseaseAgg(d);
+  const obsSym = agg.sym.length ? aggCell(agg.sym, 'obs', 8) : '';
+  const pvdSym = d.pvdcdb && d.pvdcdb.symptoms
+    ? d.pvdcdb.symptoms.map(function (s) {
+        return '<span class="chip pvd" title="PVDCDB name-rule assignment (not a field observation): ' +
+          esc(s.key || '') + '">' + esc(s.label_en || s.key || '') + '</span>';
+      }).join(' ')
+    : '';
+  const inf = inferName(d.name, (d._top || []).map(function (v) { return v[0]; }).join(' '));
+  const gp = gapForNames(diseaseVirusNames(d));
+  const symBase = obsSym + (pvdSym ? (obsSym ? ' ' : '') + pvdSym : '');
+  const sym = symBase || (gp && gp.symptoms.length
+    ? textChips(gp.symptoms.slice(0, 8), 'obs') + gapTag(gp)
+    : (inf.sym.length ? inferChips(inf.sym, 'obs') + inferredTag() : '<span class="muted">\u2014</span>'));
+  const tis = agg.tis.length
+    ? aggCell(agg.tis, 'tis', 6)
+    : (gp && gp.parts.length
+      ? textChips(gp.parts.slice(0, 6), 'tis') + gapTag(gp)
+      : (inf.tis.length ? inferChips(inf.tis, 'tis') + inferredTag() : '<span class="muted">\u2014</span>'));
+  const origHosts = agg.host || [];
+  const rangeHosts = agg.rangeHost || [];
+  let hostHtml;
+  if (origHosts.length) {
+    hostHtml = aggCell(origHosts, 'tis', 4);
+    if (!HIDE_RANGE && rangeHosts.length) {
+      hostHtml += ' <span class="chip rng" title="寄主范围（非原始记录宿主）：' +
+        esc(rangeHosts.slice(0, 20).map(function (x) { return x.t; }).join('; ')) + '">+' +
+        rangeHosts.length + ' range</span>';
+    }
+  } else if (!HIDE_RANGE && rangeHosts.length) {
+    hostHtml = aggCell(rangeHosts, 'rng', 3) + '<span class="hosttag">寄主范围</span>';
+  } else if (!HIDE_RANGE && gp && gp.hosts.length) {
+    hostHtml = textChips(gp.hosts.slice(0, 3), 'tis') + '<span class="hosttag">text</span>' + gapTag(gp);
+  } else {
+    hostHtml = '<span class="muted">\u2014</span>';
+  }
+  return [
+    '<td class="vcell">' + (top || '<span class="muted">\u2014</span>') + more + '</td>',
+    '<td class="dcell"><b class="dname">' + esc(d.name) + '</b></td>',
+    '<td>' + hostHtml + '</td>',
+    '<td>' + sym + '</td>',
+    '<td>' + tis + '</td>',
+    litCell(d, 'i'),
+    litCell(d, 'r'),
+    litCell(d, 'v'),
+    '<td class="nw">' + evCell(d) + '</td>',
+    '<td class="dcell">' + chips + '</td>'
+  ].join('');
+}
+
+function uniqNames(s) {
+  var seen = {}, out = [];
+  String(s == null ? '' : s).split(/\s*;\s*/).forEach(function (x) {
+    var t = x.trim();
+    if (t && !seen[t.toLowerCase()]) { seen[t.toLowerCase()] = 1; out.push(t); }
+  });
+  return out.join('; ');
+}
+
+function cellsRecord(r) {
+  const disp = r.display || r.virus;
+  const ds = recDiseases(r).slice(0, 2);
+  const dcell = ds.length
+    ? ds.map(function (n) { return '<a class="dlink" href="#" data-open-disease="' + esc(n) + '">' + esc(n) + '</a>'; }).join('; ')
+    : '<span class="muted">\u2014</span>';
+  let vtag = '';
+  if (r.vx === 'cleaned') vtag = '<span class="rtag" title="Cleaned from a sentence fragment; original: ' + esc(r.virus_raw || '') + '">C</span>';
+  else if (r.vx === 'unresolved') vtag = '<span class="rtag frag" title="Sentence fragment; no known virus name matched">?</span>';
+  else if (r.vx === 'composite') vtag = '<span class="rtag comp" title="Composite record; split: ' + esc((r.virus_split || []).join(' | ')) + '">M</span>';
+  else if (r.vx === 'zh-unresolved' || r.vx === 'abbr-unresolved') vtag = '<span class="rtag frag" title="Source name: ' + esc(r.virus_raw || '') + '">?</span>';
+  return [
+    '<td class="vcell"><b style="color:#134e6f">' + esc(capName(disp) || '\u2014') + '</b>' + vtag +
+      (r._dupCount > 1 ? '<span class="rtag" title="' + r._dupCount + ' 条同病毒/宿主/症状记录已合并">\u00d7' + r._dupCount + '</span>' : '') +
+      (r.canon && normV(r.canon) !== normV(disp) ? '<div class="muted" style="font-size:10.5px">' + esc(r.canon) + '</div>' : '') + '</td>',
+    '<td class="dcell">' + dcell + '</td>',
+    '<td>' + hostCell(r) + '</td>',
+    '<td>' + recTokensCell(r, 'sym', 'obs') + '</td>',
+    '<td>' + recTokensCell(r, 'tis', 'tis') + '</td>',
+    recLitCell(r, 'i'),
+    recLitCell(r, 'r'),
+    recLitCell(r, 'v'),
+    '<td class="nw">' + recordEvidenceCell(r) + '</td>',
+    '<td class="nw"><span class="recsrc">' + esc(r.source || '\u2014') + '</span>' +
+      (r.n_entries > 1 ? '<span class="rtag" title="Merged ' + r.n_entries + ' source rows' + (r.sources ? ': ' + esc(r.sources) : '') + '">\u00d7' + r.n_entries + '</span>' : '') + '</td>'
+  ].join('');
+}
+
+/* ===== 2026-11-25: LIT-AUDIT 文献层（影响 / 抗性 / 媒介）=====
+   counts 7KB 随表加载；claims 579KB 首次点开弹窗才拉取。 */
+let LITC = null, LIT_P = null, LITV = null, LIT_ERR = '';
+let GAP = null;   // docs/data/gap_supplement.json: DPV text / web-search profiles
+
+function loadPvdVariants() {
+  return fetch('/data/pvdcdb_variants.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { PVV = d || {}; render(); return PVV; })
+    .catch(function (err) { console.warn('[diseases] variant map unavailable:', err); });
+}
+
+function loadPvd() {
+  return fetch('/data/pvdcdb_diseases.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { PVD = d || []; VROWS = null; render(); return PVD; })
+    .catch(function (err) { console.warn('[diseases] PVDCDB names unavailable:', err); });
+}
+
+/* 2026-11-25: PVDCDB 宿主名（disease → virus → host，来自
+   integrated_virus_disease_relations；原站点只给了 host_count）。 */
+function loadPvdHosts() {
+  return fetch('/data/pvdcdb_disease_hosts.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { PVDH = d || {}; render(); return PVDH; })
+    .catch(function (err) { console.warn('[diseases] PVDCDB host index unavailable:', err); });
+}
+
+function pvdMatch(p, q, source) {
+  if (source && source !== 'PVDCDB') return false;
+  if (!q) return true;
+  var hay = [p.name, p.id, (p.v || []).join(' '), (p.s || []).join(' ')].join(' ').toLowerCase();
+  return hay.indexOf(q) !== -1;
+}
+
+function cellsPvd(p) {
+  /* 防御性拆分：即使上游把多个病毒塞进一个字符串（"A; B; C"），也一行一个，
+     不再用分号连成一坨。正常路径已由 buildItems 拆成独立行。 */
+  var names = [];
+  (p.v || []).forEach(function (v) {
+    String(v).split(/\s*;\s*/).forEach(function (x) {
+      x = x.trim();
+      if (x && names.indexOf(x) < 0) names.push(x);
+    });
+  });
+  var vs = names.map(function (n) { return '<div>' + esc(capName(n)) + '</div>'; }).join('') ||
+    '<span class="muted">\u2014</span>';
+  var inf = inferName(p.name, names.join(' '));
+  var gp = gapForNames(names);
+  var gsym = gp ? (gp.symptoms || []) : [];
+  var gtis = gp ? (gp.parts || []) : [];
+  var have = (p.s || []).map(function (x) { return String(x).toLowerCase(); });
+  var extra = inf.sym.filter(function (t) { return have.indexOf(t.toLowerCase()) < 0; });
+  var syms = (p.s || []).map(function (x) { return '<span class="chip eppo">' + esc(x) + '</span>'; }).join(' ');
+  if (extra.length) {
+    syms += (syms ? ' ' : '') + inferChips(extra, '') + inferredTag();
+  } else if (!syms) {
+    syms = gsym.length ? textChips(gsym.slice(0, 6)) + gapTag(gp)
+      : (inf.sym.length ? inferChips(inf.sym, '') + inferredTag() : '');
+  }
+  var tis = gtis.length ? textChips(gtis.slice(0, 6), 'tis') + gapTag(gp)
+    : (inf.tis.length ? inferChips(inf.tis, 'tis') + inferredTag() : '<span class="muted">\u2014</span>');
+  /* 宿主名：优先取该病害 × 该病毒的 PVDCDB 病毒–宿主关系；没有则退回病害级合集，
+     再没有才显示 host_count。 */
+  var hmap = PVDH[p.id] || null;
+  var hl = [];
+  if (hmap) {
+    if (names.length === 1 && hmap.v && hmap.v[names[0]]) hl = hmap.v[names[0]];
+    else if (hmap._all) hl = hmap._all;
+  }
+  hl = hl.filter(function (x, i) { return hl.indexOf(x) === i; });
+  var host;
+  if (hl.length) {
+    host = hl.slice(0, 3).map(esc).join('; ') +
+      (hl.length > 3 ? ' <span class="muted" title="' + esc(hl.join('; ')) + '">+' + (hl.length - 3) + '</span>' : '');
+  } else if (p.nh) {
+    host = '<a class="muted" href="https://dpai.ccnu.edu.cn/PVDCDB/detail.html?type=disease&id=' +
+      encodeURIComponent(p.id) + '" target="_blank" rel="noopener" title="本地索引没有该病害的宿主名；PVDCDB 详情页可查">'
+      + fmt(p.nh) + ' hosts ↗</a>';
+  } else if (gp && gp.hosts.length) {
+    host = '<span class="hostrange">' + gp.hosts.slice(0, 3).map(esc).join('; ') +
+      (gp.hosts.length > 3 ? ' <span class="muted" title="' + esc(gp.hosts.join('; ')) + '">+' + (gp.hosts.length - 3) + '</span>' : '') +
+      '</span><span class="hosttag">text</span>' + gapTag(gp);
+  } else {
+    host = '<span class="muted">\u2014</span>';
+  }
+  return [
+    '<td class="vcell">' + vs + '</td>',
+    '<td class="dcell"><b class="dname">' + esc(p.name) + '</b></td>',
+    '<td>' + host + '</td>',
+    '<td>' + (syms || '<span class="muted">\u2014</span>') + '</td>',
+    '<td>' + tis + '</td>',
+    pvdLitCell(p, 'i'),
+    pvdLitCell(p, 'r'),
+    pvdLitCell(p, 'v'),
+    '<td class="nw"><span class="pill n" title="Imported name; no curated evidence audit">no audit</span></td>',
+    '<td class="nw"><span class="recsrc">PVDCDB</span></td>'
+  ].join('');
+}
+
+function loadLitCounts() {
+  return fetch('/data/disease_lit_counts.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { LITC = d; VROWS = null; render(); return d; })
+    .catch(function (err) { LIT_ERR = 'disease counts'; console.warn('[diseases] literature counts unavailable:', err); render(); });
+}
+
+function loadLitClaims() {
+  if (LIT_P) return LIT_P;
+  LIT_P = fetch('/data/disease_lit_claims.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { return d.claims || {}; });
+  return LIT_P;
+}
+
+function litCell(d, code) {
+  const c = LITC && LITC.diseases && LITC.diseases[d.disease_id];
+  const n = c ? (c[code] || 0) : 0;
+  if (!n) return '<td class="nw"><span class="muted">\u2014</span></td>';
+  return '<td class="nw"><button type="button" class="litbtn" data-lit="' + code +
+    '" data-did="' + esc(d.disease_id) + '" title="点击查看 ' + n + ' 条句级证据">' + fmt(n) + '</button></td>';
+}
+
+/* 2026-11-25: record rows are virus-level; LIT-AUDIT claims are keyed by virus
+   (251 viruses) with a disease-level fallback, so Impact / Resistance / Vector
+   are no longer hard-coded to "—". */
+function loadLitVirusCounts() {
+  return fetch('/data/lit_virus_counts.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) { LITV = (d && d.viruses) || {}; VROWS = null; render(); return LITV; })
+    .catch(function (err) { LIT_ERR = 'virus counts'; console.warn('[diseases] virus-level literature counts unavailable:', err); render(); });
+}
+
+/* 2026-11-25: gap supplement from local DPV text + DeepSeek search. */
+function loadGapSupplement() {
+  return fetch('/data/gap_supplement.json', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) {
+      GAP = (d && d.viruses) || {};
+      VROWS = null;
+      DATA.forEach(function (x) { delete x._agg; });
+      render();
+      return GAP;
+    })
+    .catch(function (err) { console.warn('[diseases] gap supplement unavailable:', err); });
+}
+
+/* 2026-11-26: 载入全站实体索引，给 vkey() 提供 canonical 别名表；到货后重建行。 */
+function loadEntityLookup() {
+  if (ENT_P) return ENT_P;
+  ENT_P = fetch('/data/virus_entity_lookup.json', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (d) {
+      var m = new Map();
+      function put(name, key) {
+        var a = normV(name), b = normV(key);
+        if (a && b) m.set(a, b);
+      }
+      Object.keys((d && d.exact) || {}).forEach(function (k) { put(k, d.exact[k]); });
+      Object.keys((d && d.alias) || {}).forEach(function (k) { put(k, d.alias[k]); });
+      ENT_ALIAS = m;
+      VROWS = null;
+      render();
+      return m;
+    })
+    .catch(function (err) {
+      ENT_P = null;
+      console.warn('[diseases] entity lookup unavailable:', err);
+    });
+  return ENT_P;
+}
+
+function gapProfile(r) {
+  if (!GAP) return null;
+  var keys = [hostKeyOf(r.canon || ''), hostKeyOf(r.virus || ''), hostKeyOf(r.display || '')];
+  for (var i = 0; i < keys.length; i++) {
+    if (keys[i] && GAP[keys[i]]) return GAP[keys[i]];
+  }
+  return null;
+}
+
+function gapForNames(names) {
+  if (!GAP) return null;
+  var out = { hosts: [], symptoms: [], parts: [], source: '', url: '' };
+  var found = false;
+  (names || []).forEach(function (n) {
+    var p = GAP[hostKeyOf(n || '')];
+    if (!p) return;
+    found = true;
+    ['hosts', 'symptoms', 'parts'].forEach(function (k) {
+      (p[k] || []).forEach(function (x) { if (out[k].indexOf(x) < 0) out[k].push(x); });
+    });
+    if (!out.source) { out.source = p.source || ''; out.url = p.url || ''; }
+  });
+  return found ? out : null;
+}
+
+function gapTag(p) {
+  if (!p || !p.source) return '';
+  var t = p.source === 'DPV_text' ? 'T' : (p.source === 'RAG_postgres' ? 'R' : 'S');
+  var label = p.source === 'DPV_text' ? 'DPV datasheet text'
+    : (p.source === 'RAG_postgres' ? 'local RAG (Postgres corpus)' : 'web search');
+  return '<span class="rtag text" title="Supplemented from ' + esc(label) +
+    (p.url ? ': ' + esc(p.url) : '') + '">' + t + '</span>';
+}
+
+function textChips(list, cls) {
+  return (list || []).map(function (t) {
+    return '<span class="chip text ' + (cls || '') + '">' + esc(t) + '</span>';
+  }).join(' ');
+}
+
+function diseaseVirusNames(d) {
+  var out = [];
+  (d._all || []).forEach(function (v) {
+    if (v.virus) out.push(v.virus);
+    if (v.ictv_species) out.push(v.ictv_species);
+  });
+  (d.viruses_curated || []).forEach(function (v) { out.push(v); });
+  return out;
+}
+
+function recLitCount(r, code) {
+  var vk = normV(r.canon || r.virus);
+  if (vk && LITV && LITV[vk] && LITV[vk][code]) {
+    return { n: LITV[vk][code], vk: vk };
+  }
+  var names = recDiseases(r);
+  var total = 0, top = null, topN = -1;
+  names.forEach(function (nm) {
+    var d = D2 && D2.get(nm);
+    if (!d || !LITC || !LITC.diseases) return;
+    var c = LITC.diseases[d.disease_id];
+    var n = c ? (c[code] || 0) : 0;
+    total += n;
+    if (n > topN) { topN = n; top = d; }
+  });
+  if (!total || !top) return null;
+  return { n: total, did: top.disease_id, dname: top.name };
+}
+
+function recLitCell(r, code) {
+  var hit = recLitCount(r, code);
+  if (!hit) return '<td class="nw"><span class="muted" title="LIT-AUDIT 没有该病毒/病害的句级证据">\u2014</span></td>';
+  var attrs = hit.vk
+    ? ' data-vk="' + esc(hit.vk) + '" title="该病毒关联 ' + hit.n + ' 条句级证据"'
+    : ' data-did="' + esc(hit.did) + '" title="' + esc(hit.dname || '') + '：' + hit.n + ' 条句级证据"';
+  return '<td class="nw"><button type="button" class="litbtn" data-lit="' + code + '"' +
+    attrs + '>' + fmt(hit.n) + '</button></td>';
+}
+
+/* PVDCDB rows carry virus names, not LIT-AUDIT disease ids; try the virus-level
+   counts before falling back to a dash. */
+function pvdLitCell(p, code) {
+  var names = [];
+  (p.v || []).forEach(function (v) {
+    String(v).split(/\s*;\s*/).forEach(function (x) { if (x.trim()) names.push(x.trim()); });
+  });
+  for (var i = 0; i < names.length; i++) {
+    var vk = normV(names[i]);
+    if (vk && LITV && LITV[vk] && LITV[vk][code]) {
+      return '<td class="nw"><button type="button" class="litbtn" data-lit="' + code +
+        '" data-vk="' + esc(vk) + '" title="' + esc(names[i]) + '：' +
+        LITV[vk][code] + ' 条句级证据">' + fmt(LITV[vk][code]) + '</button></td>';
+    }
+  }
+  return '<td class="nw"><span class="muted" title="LIT-AUDIT 没有该病毒的句级证据">\u2014</span></td>';
+}
+
+function recordEvidenceCell(r) {
+  var ev = '';
+  if (r.evidence_grade) ev = '<span class="recgrade">' + esc(r.evidence_grade) + '</span>';
+  else if (r.conf) ev = '<span class="recgrade" title="Web evidence confidence">web ' + esc(r.conf) + '</span>';
+  if (r.refs && r.refs.length) {
+    ev += '<span class="rtag" title="' + r.refs.length + ' 条出处链接（症状/组织 token 可点）">' + r.refs.length + '\u2197</span>';
+  }
+  if (!ev) ev = '<span class="muted">\u2014</span>';
+  if (r.review) ev += '<span class="rtag rev" title="All merged rows of this record come from the review layer">review</span>';
+  return ev;
+}
+
+function openLitVirusPanel(vk, code) {
+  var rec = (REC || []).find(function (r) { return normV(r.canon || r.virus) === vk; });
+  var label = rec ? (rec.canon || rec.virus) : vk;
+  $('#panel').classList.add('wide');
+  $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
+    + '<h2>' + LIT_TITLE[code] + ' \u00b7 ' + esc(label) + '</h2>'
+    + '<div class="sub">正在加载句级证据…</div>';
+  $('#drawer').classList.add('on');
+  loadLitClaims().then(function (claims) {
+    var bucket = claims[vk];
+    if (!bucket) {
+      var ck = litCompact(vk);
+      var alt = Object.keys(claims).find(function (k) { return litCompact(k) === ck; });
+      if (alt) bucket = claims[alt];
+    }
+    var rows = (bucket && bucket[code]) || [];
+    if (!rows.length) {
+      $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
+        + '<h2>' + LIT_TITLE[code] + ' \u00b7 ' + esc(label) + '</h2>'
+        + '<div class="sub">该病毒暂无此类句级证据。</div>';
+      return;
+    }
+    var head = LIT_HEAD[code].map(function (h) { return '<th>' + h + '</th>'; }).join('');
+    var body = rows.map(function (c) {
+      return '<tr>' + litRow(code, c).map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
+      + '<h2>' + LIT_TITLE[code] + ' \u00b7 ' + esc(label) + '</h2>'
+      + '<div class="sub"><b>' + rows.length + '</b> 条句级证据 · LIT-AUDIT 文献层（带 DOI）</div>'
+      + '<div class="tablewrap" style="box-shadow:none"><table class="rectable" style="min-width:960px"><thead><tr>'
+      + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }).catch(function (err) {
+    $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
+      + '<h2>' + LIT_TITLE[code] + '</h2><div class="sub">加载失败：' + esc(err.message) + '</div>';
+  });
+}
+
+const LIT_TITLE = { i: '\u7ecf\u6d4e\u5f71\u54cd\u8bc1\u636e', r: '\u6297\u6027\u8bc1\u636e', v: '\u5a92\u4ecb\u8bc1\u636e' };
+const LIT_HEAD = {
+  i: ['Virus', 'Crop', 'Value', 'Type', 'Evidence', 'Sentence', 'DOI'],
+  r: ['Virus', 'Host', 'Claim', 'Source note', 'Evidence', 'Sentence', 'DOI'],
+  v: ['Virus', 'Vector', 'Type', 'Evidence', 'Sentence', 'DOI']
+};
+
+function litRef(c) {
+  if (c.doi) return '<a href="https://doi.org/' + encodeURIComponent(c.doi) + '" target="_blank" rel="noopener">' + esc(c.doi) + '</a>';
+  if (c.pmid) return '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(c.pmid) + '/" target="_blank" rel="noopener">PMID ' + esc(c.pmid) + '</a>';
+  return '<span class="muted">\u2014</span>';
+}
+
+function litRow(code, c) {
+  if (code === 'i') return [esc(c.virus || ''), esc(c.crop || ''), esc(c.value_raw || ''), esc(c.value_type || ''), esc(c.evidence_status || ''), esc(c.sentence || ''), litRef(c)];
+  if (code === 'r') return [esc(c.virus || ''), esc(c.host_latin || c.host_common || ''), esc(c.claim_type || ''), esc(c.source_note || ''), esc(c.evidence_status || ''), esc(c.sentence || ''), litRef(c)];
+  return [esc(c.virus || ''), esc(c.vector_term || c.vector_genus || ''), esc(c.vector_type || ''), esc(c.evidence_status || ''), esc(c.sentence || ''), litRef(c)];
+}
+
+function openLitPanel(did, code) {
+  const d = DATA.find(function (x) { return x.disease_id === did; });
+  if (!d) return;
+  const c = LITC && LITC.diseases && LITC.diseases[did];
+  const keys = (c && c.k) || [];
+  $('#panel').classList.add('wide');
+  $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
+    + '<h2>' + LIT_TITLE[code] + ' \u00b7 ' + esc(d.name) + '</h2>'
+    + '<div class="sub">\u6b63\u5728\u52a0\u8f7d\u53e5\u7ea7\u8bc1\u636e\u2026</div>';
+  $('#drawer').classList.add('on');
+  loadLitClaims().then(function (claims) {
+    var rows = [];
+    keys.forEach(function (k) {
+      ((claims[k] || {})[code] || []).forEach(function (x) { rows.push(x); });
+    });
+    if (!rows.length) {
+      $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
+        + '<h2>' + LIT_TITLE[code] + ' \u00b7 ' + esc(d.name) + '</h2>'
+        + '<div class="sub">\u8be5\u75c5\u5bb3\u5173\u8054\u75c5\u6bd2\u6682\u65e0\u6b64\u7c7b\u53e5\u7ea7\u8bc1\u636e\u3002</div>';
+      return;
+    }
+    var head = LIT_HEAD[code].map(function (h) { return '<th>' + h + '</th>'; }).join('');
+    var body = rows.map(function (c) {
+      return '<tr>' + litRow(code, c).map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
+      + '<h2>' + LIT_TITLE[code] + ' \u00b7 ' + esc(d.name) + '</h2>'
+      + '<div class="sub"><b>' + rows.length + '</b> \u6761 \u53e5\u7ea7\u8bc1\u636e \u00b7 \u6765\u81ea LIT-AUDIT \u6587\u732e\u5c42\uff08\u5e26 DOI\uff09\u3002\u4e0e\u4e0a\u65b9\u75c5\u5bb3\u8bc1\u636e\u94fe\u63a5\u53e3\u5f84\u4e0d\u540c\uff1a\u8fd9\u91cc\u662f\u53e5\u5b50\u7ea7\u4e8b\u5b9e\u9648\u8ff0\u3002</div>'
+      + '<div class="tablewrap" style="box-shadow:none"><table class="rectable" style="min-width:960px"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }).catch(function (err) {
+    $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
+      + '<h2>' + LIT_TITLE[code] + '</h2><div class="sub">\u52a0\u8f7d\u5931\u8d25\uff1a' + esc(err.message) + '</div>';
+  });
+}
+
+function csvAll() {
+  const built = buildItems();
+  const q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  /* 页面上三项合成一列；CSV 仍拆成三个数值列，方便下游直接算/过滤。 */
+  const lines = [['Virus', 'Disease', 'Host', 'Symptoms', 'Tissue', 'Impact', 'Resistance', 'Vector']
+    .map(q).join(',')];
+  built.items.forEach(function (it) {
+    const v = it.x;
+    const hosts = Object.keys(v.hostMap).map(function (k) { return v.hostMap[k].t; }).join('; ');
+    const litN = function (code) {
+      const h = v.litInfo && v.litInfo[code];
+      return h ? (h.n || 0) : (v.lit ? (v.lit[code] || 0) : 0);
+    };
+    lines.push([
+      v.display || '', Object.keys(v.diseaseSet).join('; '), hosts,
+      Object.keys(v.symMap).join('; '), Object.keys(v.tisMap).join('; '),
+      litN('i'), litN('r'), litN('v')
+    ].map(q).join(','));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'virus_rows_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+
+(function bindMerged() {
+  var mkEl = $('#mKind');
+  if (mkEl) mkEl.addEventListener('change', function (e) { page = 1; render(); });
+  $('#mFamily').addEventListener('change', function (e) { mState.family = e.target.value; page = 1; render(); });
+  $('#mGrade').addEventListener('change', function (e) { mState.grade = e.target.value; page = 1; render(); });
+  var mr = document.getElementById('mReview');
+  if (mr) mr.addEventListener('change', function () { page = 1; render(); });
+  var hr = document.getElementById('hideRange');
+  if (hr) hr.addEventListener('change', function () { HIDE_RANGE = hr.checked; page = 1; render(); });
+  $('#rowsHead').addEventListener('click', function (e) {
+    const th = e.target.closest('th[data-k]');
+    if (!th) return;
+    const k = th.dataset.k;
+    if (mState.sort === k) mState.dir *= -1;
+    else { mState.sort = k; mState.dir = (k === 'evidence' || k === 'lit' || k === 'impact' || k === 'resistance' || k === 'vector') ? -1 : 1; }
+    page = 1;
+    render();
+  });
+  document.addEventListener('click', function (e) {
+    const lb = e.target.closest('.litbtn');
+    if (lb) {
+      e.preventDefault();
+      const vk = lb.getAttribute('data-vk');
+      if (vk) { openLitVirusPanel(vk, lb.getAttribute('data-lit')); return; }
+      openLitPanel(lb.getAttribute('data-did'), lb.getAttribute('data-lit'));
+      return;
+    }
+    const a = e.target.closest('[data-open-disease]');
+    if (!a) return;
+    e.preventDefault();
+    const name = a.getAttribute('data-open-disease');
+    const d = DATA.find(function (x) { return x.name === name; });
+    if (d) openDetail(d.disease_id);
+  });
+  $('#csvAll').addEventListener('click', csvAll);
+})();
+
+/* 2026-11-25: 宿主 + 症状鉴别面板事件 + URL 深链 */
+(function bindDiff() {
+  var head = document.getElementById('diffHead');
+  var body = document.getElementById('diffBody');
+  if (head && body) {
+    var toggle = function () {
+      body.hidden = !body.hidden;
+      head.setAttribute('aria-expanded', body.hidden ? 'false' : 'true');
+    };
+    head.addEventListener('click', toggle);
+    head.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
+  }
+  var run = document.getElementById('diffRun');
+  if (run) run.addEventListener('click', runDiff);
+  var clr = document.getElementById('diffClear');
+  if (clr) clr.addEventListener('click', clearDiff);
+  var hi = document.getElementById('diffHost');
+  if (hi) hi.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); runDiff(); }
+  });
+  var rv = document.getElementById('diffReview');
+  if (rv) rv.addEventListener('change', function () { if (DIFF.on) runDiff(); });
+})();
+
+loadEntityLookup();
+loadRecords();
+loadLitCounts();
+loadLitVirusCounts();
+loadGapSupplement();
+loadPvd();
+loadPvdHosts();
+loadPvdVariants();
 </script>
+<script src="/lib/ifotip.js?v=1" defer></script>
+<script src="/i18n.js?v=6"></script>
+<footer style="max-width:1100px;margin:2.5rem auto 1rem;padding:0 1rem;color:#5f7080;font-size:.82rem">Plant Virus Database Platform (IMPLAD, CAMS) &middot; snapshot 2026-11-29 &middot; <a href="/numbers.html">Numbers</a> &middot; <a href="/license.html">License</a> &middot; <a href="/">Home</a> &middot; 本模块处于审计期 (audit in progress)：条目为 beta，请以 DPV/EPPO 原文为准。</footer>
 </body>
 </html>

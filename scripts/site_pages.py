@@ -9,6 +9,8 @@
 改站点结构（新增页面 / 换域名 / 改描述）只改这一个文件，然后重跑
 `python scripts/build_site_meta.py`，最后 `python scripts/check_site_quality.py` 验收。
 """
+import io
+import json
 import os
 import re
 
@@ -46,10 +48,10 @@ PAGES = [
 
     dict(file="reference_index.html", url="/reference/", kind="dataset", priority="0.9", changefreq="monthly",
          title_en="Plant Virus Reference Database", title_zh="植物病毒参考数据库",
-         desc_en="Curated plant virus reference database: 9,182 representative sequences curated from 211,378 "
+         desc_en="Curated plant virus reference database: 8,787 representative sequences curated from 213,112 "
                  "GenBank records, cross-referenced with ICTV MSL41; dashboard, segmented and non-segmented "
                  "browsers, submission and download.",
-         desc_zh="植物病毒参考数据库：从 211,132 条 GenBank 记录精修出 9,182 条代表序列，对照 ICTV MSL41；"
+         desc_zh="植物病毒参考数据库：从 213,112 条 GenBank 记录精修出 8,787 条代表序列，对照 ICTV MSL41；"
                  "含仪表盘、分节段/非分节段浏览、提交与下载。"),
 
     dict(file="segmented.html", url="/reference/segmented.html", kind="page", priority="0.6", changefreq="monthly",
@@ -72,33 +74,27 @@ PAGES = [
 
     dict(file="download.html", url="/reference/download.html", kind="page", priority="0.7", changefreq="monthly",
          title_en="Download — Plant Virus DB", title_zh="下载 — 植物病毒库",
-         desc_en="Download plant virus reference datasets: clustered representative FASTA (9,182 records) and "
-                 "full pre-deduplication set (211,132 records), each with complete metadata TSV.",
-         desc_zh="植物病毒参考数据下载：聚类代表序列 FASTA（9,182 条）与去重前全量集（211,378 条），均附完整元数据 TSV。"),
+         desc_en="Download plant virus reference datasets: clustered representative FASTA (8,787 records) and "
+                 "full pre-deduplication set (213,112 records), each with complete metadata TSV.",
+         desc_zh="植物病毒参考数据下载：聚类代表序列 FASTA（8,787 条）与去重前全量集（213,112 条），均附完整元数据 TSV。"),
 
     dict(file="photos.html", url="/photos/", kind="dataset", priority="0.8", changefreq="monthly",
          title_en="Plant Virus Symptom Photos", title_zh="植物病毒症状照片库",
-         desc_en="Curated plant virus symptom photo gallery: 2,975 DOI-linked photos curated from EPPO, DPV, "
+         desc_en="Curated plant virus symptom photo gallery: 3,183 DOI-linked photos curated from EPPO, DPV, "
                  "books and research literature, filterable by host, symptom and photo position.",
-         desc_zh="植物病毒症状照片库：从 EPPO、DPV、专著与文献精修的 2,975 张带 DOI 照片，可按寄主、症状与部位筛选。"),
+         desc_zh="植物病毒症状照片库：从 EPPO、DPV、专著与文献精修的 3,183 张带 DOI 照片，可按寄主、症状与部位筛选。"),
 
     dict(file="relations/index.html", url="/relations/", kind="dataset", priority="0.8", changefreq="monthly",
          title_en="Virus-Vector-Host Relations", title_zh="病毒-媒介-宿主关系",
-         desc_en="Virus-vector-host relations: literature-backed vector-host tables, Sankey and network views "
-                 "built from 15,197 virus-host pairs across 211,132 GenBank accessions.",
-         desc_zh="病毒-媒介-宿主关系：基于文献背书的媒介-宿主表、桑基图与网络视图，覆盖 15,197 对病毒-宿主关系。"),
-
-    dict(file="association/index.html", url="/association/", kind="dataset", priority="0.7", changefreq="monthly",
-         title_en="Host-Virus Associations", title_zh="宿主-病毒关联",
-         desc_en="Host-virus association Sankey: virus-by-host double-lineage exploration with drill-down, "
-                 "built from 208,477 mapped sequences.",
-         desc_zh="宿主-病毒关联桑基图：病毒×宿主双谱系逐层下钻，基于 208,477 条可映射序列。"),
+         desc_en="Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, "
+                 "and a host-plant tree, built from 15,197 virus-host pairs across 213,112 GenBank accessions.",
+         desc_zh="病毒-媒介-宿主关系：文献背书的媒介-宿主表、网络/桑基视图与寄主植物树，覆盖 15,197 对病毒-宿主关系。"),
 
     dict(file="network/index.html", url="/network/", kind="dataset", priority="0.7", changefreq="monthly",
          title_en="Interaction Networks", title_zh="互作网络",
-         desc_en="Interaction networks of plant viruses: virus-host force-directed networks and "
-                 "vector-virus-host tripartite networks with ego-network drill-down.",
-         desc_zh="植物病毒互作网络：病毒-宿主力导向网络与媒介-病毒-宿主三元网络，支持自我网络下钻。"),
+         desc_en="Interaction networks of plant viruses: data table, force-directed network and Sankey flow "
+                 "views of virus-host associations, plus vector-virus-host triplet networks with ego-network drill-down.",
+         desc_zh="植物病毒互作网络：病毒-宿主关联的数据表 / 力导向网络 / 桑基流三视图，及媒介-病毒-宿主三元网络，支持自我网络下钻。"),
 
     dict(file="eve/index.html", url="/eve/", kind="dataset", priority="0.8", changefreq="monthly",
          title_en="Plant EVE Landscape", title_zh="植物 EVE 全景",
@@ -143,6 +139,55 @@ PAGES = [
          title_en="Redirecting to Molecular Trees", title_zh="正在跳转至分子树",
          desc_en=None, desc_zh=None),
 
+    dict(file="qpd/index.html", url="/qpd/", kind="dataset", priority="0.7", changefreq="monthly",
+         title_en="QPD Benchmark — Quarantine Pest Database Comparison", title_zh="QPD 对照 — 检疫害虫数据库基准",
+         desc_en="QPD-derived benchmark: 808 Viruses/Viroids taxa, 231 country/region source index, "
+                 "84 countries with regulation files, QPD methodology and known official-text links.",
+         desc_zh="QPD 对照层：808 个 Viruses/Viroids 分类单元、231 个国家/地区来源索引、84 个有法规文件国家、QPD 方法学与原文入口。"),
+
+    dict(file="country/index.html", url="/country/", kind="dataset", priority="0.6", changefreq="monthly",
+         title_en="Country View — Virus Regulations & Reports", title_zh="国家视图 — 病毒法规与报告",
+         desc_en="Country-level view of official plant-virus quarantine status, reported viruses and recent "
+                 "outbreak-context reports, plus a coverage matrix of all 33 registered jurisdictions.",
+         desc_zh="国家维度的植物病毒检疫状态、本库报告病毒与近期疫情上下文报告，并附 33 个注册辖区的覆盖矩阵。"),
+
+    dict(file="alerts/index.html", url="/alerts/", kind="dataset", priority="0.8", changefreq="daily",
+         title_en="Outbreak Context — Reports, Alerts and Virus Regulations", title_zh="疫情上下文 — 报告、警报与病毒法规",
+         desc_en="Outbreak context layer: official pest reports (IPPC/NAPPO), curated alerts (EPPO), EFSA horizon "
+                 "scanning, fast signals (ProMED), plus a curated plant-virus regulatory registry (1954 entries from "
+                 "EU 2019/2072, China's 2007+2021+2024 lists, Japan's quarantine list, Korea's prohibited list, Canada's CFIA list, selected APHIS pages and 27 NPPO lists). No risk scoring.",
+         desc_zh="疫情上下文层：官方害虫报告（IPPC/NAPPO）、官方警报（EPPO）、EFSA horizon scanning、快速信号"
+                 "（ProMED），并新增植物病毒检疫法规注册表（EU 2019/2072、中国 2007+2021+2024 名录、日本检疫名单、韩国 APQA 禁止病原名单、加拿大 CFIA、美国 APHIS，以及 27 个 NPPO 名录，共 1954 条）；"
+                 "不做风险评分。"),
+
+    dict(file="compare/index.html", url="/compare/", kind="dataset", priority="0.7", changefreq="monthly",
+         title_en="Coverage Comparison", title_zh="覆盖比较",
+         desc_en="Compare coverage profiles between two virus groups: family-by-dimension presence heatmap, "
+                 "group A/B comparison table and top gap species with links to entity pages.",
+         desc_zh="病毒类群覆盖比较：科×维度存在率热图、A/B 两组对比表，以及按优先级排序的缺口物种与实体页链接。"),
+
+    dict(file="coverage/index.html", url="/coverage/", kind="dataset", priority="0.8", changefreq="monthly",
+         title_en="Data Coverage Matrix", title_zh="数据覆盖矩阵",
+         desc_en="Per-species coverage matrix for 5,098 plant viruses across ten dimensions (sequence, complete "
+                 "genome, host, vector, primer, structure, photo, symptom, DPV, literature), with gap counts "
+                 "and priority triage.",
+         desc_zh="5,098 个植物病毒物种 × 十个数据维度（序列、完整基因组、宿主、介体、引物、结构、照片、症状、"
+                 "DPV、文献）的覆盖矩阵，含缺口统计与补数据优先级。"),
+
+    dict(file="evidence/index.html", url="/evidence/", kind="dataset", priority="0.8", changefreq="weekly",
+         title_en="Evidence Beta — Source-Linked Candidate Records", title_zh="证据库（测试版）— 来源可溯源的候选记录",
+         desc_en="Beta evidence browser: source-linked candidate records extracted from literature and datasheets "
+                 "with supporting quotes, automated consistency checks, curation states and audit flags.",
+         desc_zh="证据库测试版：从文献与 datasheet 抽取的来源可溯源候选记录，保留支持引文、自动一致性检查、"
+                 "策展状态与审计标记。"),
+
+    dict(file="methods.html", url="/methods.html", kind="page", priority="0.5", changefreq="monthly",
+         title_en="Methods, Limitations & Citation", title_zh="方法、局限与引用",
+         desc_en="Methods and limitations for the Plant Virus Database Platform: data sources, pipeline and "
+                 "versioning, coverage definitions, evidence-beta ontology and states, citation and API access.",
+         desc_zh="植物病毒数据库平台的方法与局限：数据来源、流水线与版本、覆盖口径、证据 beta 本体与状态、"
+                 "引用格式与 API 访问。"),
+
     dict(file="resources.html", url="/resources.html", kind="page", priority="0.6", changefreq="monthly",
          title_en="Supplementary Resources", title_zh="补充资源",
          desc_en="Curated supplementary resources for plant virology: 100+ public databases and tools covering "
@@ -168,7 +213,7 @@ PAGES = [
 
     dict(file="help/relations.html", url="/help/relations.html", kind="help", priority="0.4", changefreq="monthly",
          title_en="Relations Help", title_zh="关系库帮助",
-         desc_en="Virus-vector-host relations help: table evidence columns, Sankey and network reading guide.",
+         desc_en="Virus-vector-host relations help: table evidence columns and network reading guide.",
          desc_zh="病毒-媒介-宿主关系帮助：证据列解读、桑基图与网络视图阅读指南。"),
 
     dict(file="help/eve.html", url="/help/eve.html", kind="help", priority="0.4", changefreq="monthly",
@@ -249,6 +294,49 @@ PAGES = [
 ]
 
 PAGES_BY_FILE = {p["file"]: p for p in PAGES}
+
+# ---------------------------------------------------------------------------
+# sitemap-only 页面：nginx 反代/alias 挂载的模块应用入口。
+#
+# 这些路由在线上是真实公开页面（plant-virus.conf 的 location 段），但 HTML 由
+# 各模块目录独立部署，不在 docs/ 下，因此：
+#   · 不参与 build_site_meta.py 的 head 注入（没有可写的文件）；
+#   · 不参与 check_site_quality.py 的 A 项页面体检（同理）。
+# 它们只进 docs/sitemap.xml。新增动态模块入口时在这里登记一条。
+# lastmod 用登记日期（这些模块的发版节奏与 DATA_VERSION 不同步）。
+# ---------------------------------------------------------------------------
+SITEMAP_ONLY_PAGES = [
+    dict(url="/explorer/", priority="0.9", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/primers/", priority="0.9", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/knowledge/", priority="0.8", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/knowledge/research", priority="0.6", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/literature/", priority="0.8", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/metabuli/", priority="0.8", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/onekp/", priority="0.8", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/structures3d/", priority="0.8", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/vector/", priority="0.8", changefreq="monthly", lastmod="2026-10-28"),
+    dict(url="/workflow/", priority="0.7", changefreq="monthly", lastmod="2026-10-28"),
+]
+
+
+def sitemap_entries():
+    """sitemap 全量条目 = 有 canonical url 的注册页面 + sitemap-only 动态入口
+    + 每病毒静态实体页 /virus/<slug>/（2026-11-29 可发现性修复）。"""
+    entries = [dict(p) for p in PAGES if p["url"]]
+    entries += [dict(p) for p in SITEMAP_ONLY_PAGES]
+    try:
+        import json as _json, os as _os
+        idx = _os.path.join(DOCS_ROOT, "data", "virus_pages", "index.json")
+        with io.open(idx, encoding="utf-8") as _fh:
+            _ents = _json.load(_fh).get("entities") or []
+        for _e in _ents:
+            _slug = _e.get("s") or ""
+            if _slug:
+                entries.append({"url": "/virus/%s/" % _slug, "priority": "0.6",
+                                "changefreq": "monthly", "sitemap_only": True})
+    except Exception:
+        pass
+    return entries
 
 
 def canonical_url(url_path):

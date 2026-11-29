@@ -201,6 +201,161 @@ def global_search():
                   'data': hits})
 
 
+# ---- 启发式补全（as-you-type suggest）---------------------------------------
+# 候选池与 /api/v1/search 同源（global_search_index.json），复用 virus_names
+# 的别名与模糊索引。分级打分：精确 > 前缀 > 词首 > 子串 > 别名 > 模糊纠错；
+# 热度（各模块计数之和，封顶 50）与类型顺序做次级排序。只读、单次 O(N) 扫描，
+# 3.7 万条记录毫秒级，供前端防抖后边打字边提示。
+
+_SUGGEST_TYPE_ORDER = {
+    'virus': 0, 'family': 1, 'host': 2, 'compound': 3, 'structure': 4,
+    'gene': 5, 'pamir': 6, 'primer': 7, 'photo': 8, 'paper': 9, 'module': 10,
+}
+_SUGGEST_POP_CAP = 50.0
+_SUGGEST_POOL = {'doc': None, 'items': [], 'by_label': {}}
+
+
+def _suggest_pool():
+    """候选池 + 预归一化 label/alias；随 load_json 的 mtime 缓存自动重建。"""
+    doc = load_json('docs/data/global_search_index.json')
+    if _SUGGEST_POOL.get('doc') is doc:
+        return _SUGGEST_POOL['items'], _SUGGEST_POOL['by_label']
+    items, by_label = [], {}
+    for rec in doc.get('records', []):
+        n = str(rec.get('n') or '').strip()
+        if not n:
+            continue
+        lab = n.lower()
+        aliases = []
+        for a in (rec.get('a') or []):
+            ad = str(a).strip()
+            if ad:
+                al = ad.lower()
+                aliases.append((al, al.replace(' ', ''), ad))
+        it = {'rec': rec, 'lab': lab, 'nospace': lab.replace(' ', ''),
+              'toks': tuple(lab.split()), 'aliases': aliases,
+              'sub': str(rec.get('s') or '').lower()}
+        items.append(it)
+        by_label.setdefault(lab, []).append(it)
+    _SUGGEST_POOL['doc'] = doc
+    _SUGGEST_POOL['items'] = items
+    _SUGGEST_POOL['by_label'] = by_label
+    return items, by_label
+
+
+def _suggest_hits(pool, qlow, qns, dtype):
+    """主扫描：exact > prefix > word-start > substring > alias 五层启发式。"""
+    hits = []
+    for it in pool:
+        rec = it['rec']
+        if dtype and (rec.get('t') or '') != dtype:
+            continue
+        lab, ns, toks = it['lab'], it['nospace'], it['toks']
+        score, via, alias = 0, None, None
+        if lab == qlow:
+            score, via = 100, 'label'
+        elif lab.startswith(qlow):
+            score, via = 85, 'label'
+        elif any(tok.startswith(qlow) for tok in toks):
+            score, via = 75, 'word'
+        elif qns in ns:
+            score, via = 60, 'label'
+        if not score and len(qlow) >= 2:
+            for al, ans, ad in it['aliases']:
+                if al == qlow:
+                    score, via, alias = 88, 'alias', ad
+                    break
+                if al.startswith(qlow):
+                    score, via, alias = 70, 'alias', ad
+                    break
+                if qns in ans:
+                    score, via, alias = 55, 'alias', ad
+                    break
+        if not score and len(qlow) >= 3 and qlow in it['sub']:
+            score, via = 50, 'context'
+        if score:
+            pop = 0.0
+            for v in (rec.get('c') or {}).values():
+                if isinstance(v, (int, float)):
+                    pop += v
+            hits.append((-(score + min(pop, _SUGGEST_POP_CAP) * 0.1),
+                         _SUGGEST_TYPE_ORDER.get(rec.get('t'), 10), lab,
+                         score, via, alias, it))
+    return hits
+
+
+@app.route('/api/v1/suggest')
+def suggest():
+    q = (request.args.get('q') or '').strip()
+    if not q:
+        return _err(400, 'missing required param: q')
+    dtype = request.args.get('type') or None
+    try:
+        limit = min(30, max(1, int(request.args.get('limit', 10))))
+    except ValueError:
+        return _err(400, 'limit must be an integer')
+    t0 = time.time()
+    pool, by_label = _suggest_pool()
+    qlow = q.lower()
+    qns = qlow.replace(' ', '')
+    seen = set()
+    out = []
+
+    def emit(item, score, via, alias=None):
+        key = (item['rec'].get('t') or '', item['lab'])
+        if key in seen:
+            return
+        seen.add(key)
+        rec = item['rec']
+        entry = {'label': rec.get('n'), 'type': rec.get('t'),
+                 'sublabel': rec.get('s'), 'url': rec.get('u'),
+                 'counts': rec.get('c'), 'img': rec.get('img'),
+                 'matched_via': via, 'score': round(score, 1)}
+        if alias:
+            entry['alias'] = alias
+        out.append(entry)
+
+    # 类型配额：混合补全时每类型至多 max(2, limit//3) 条，防止单一内容型类型
+    # （structure/gene/paper 记录数大）刷屏；显式 type= 过滤时不限。
+    type_cap = limit if dtype else max(2, limit // 3)
+    type_counts = {}
+    for it in sorted(_suggest_hits(pool, qlow, qns, dtype)):
+        if len(out) >= limit:
+            break
+        t = it[6]['rec'].get('t') or ''
+        if type_counts.get(t, 0) >= type_cap:
+            continue
+        emit(it[6], it[3], it[4], it[5])
+        type_counts[t] = type_counts.get(t, 0) + 1
+
+    # 拼写容错兜底：主扫描不足时用 virus_names 模糊索引纠错（"tomato spoted
+    # wilt" -> "Tomato spotted wilt virus"）；访问号等含数字查询不纠错。
+    idx = getattr(_VIRUS_NAMES, 'names', None) if _VIRUS_NAMES is not None else None
+    if len(out) < limit and idx is not None and idx.ready:
+        for name in idx.close_terms(q, limit=10):
+            if len(out) >= limit:
+                break
+            for it in by_label.get(name.lower(), ()):
+                emit(it, 30, 'fuzzy')
+    return _json({'meta': {'q': q, 'returned': len(out),
+                           'total_index': load_json('docs/data/global_search_index.json').get('meta', {}).get('total'),
+                           'took_ms': round((time.time() - t0) * 1000, 1)},
+                  'data': out})
+@app.route('/api/v1/virus360/<name>')
+def virus360_profile(name):
+    try:
+        import virus360
+    except Exception as e:
+        return _err(500, 'virus360 module unavailable: %s' % str(e)[:80])
+    prof = virus360.build_profile(
+        name, ROOT, getattr(_VIRUS_NAMES, 'names', None),
+        knowledge_url=os.environ.get('KNOWLEDGE360_URL',
+                                     'http://127.0.0.1:15002/query'))
+    if not prof.get('ok'):
+        return _err(404, prof.get('error', 'cannot resolve virus name'))
+    return _json(prof)
+
+
 @app.route('/api/v1/compounds')
 def compounds_list():
     doc = load_json('docs/data/antivirals.json')
@@ -307,10 +462,10 @@ def _dataset_or_404(module, name):
 def dataset_or_doc(module, name):
     ds, pt = _dataset_or_404(module, name)
     if ds is None and pt is None:
-        known = sorted({i.split('.', 1) for i in list(_DS_INDEX) + list(_PT_INDEX)
-                        if i.split('.', 1)[0] == module and '.' in i}, key=lambda t: t[1])
+        known = sorted({i for i in list(_DS_INDEX) + list(_PT_INDEX)
+                        if i.split('.', 1)[0] == module and '.' in i}, key=lambda t: t.split('.', 1)[1])
         return _err(404, 'unknown endpoint: /api/v1/%s/%s' % (module, name),
-                    module_endpoints=[n for _m, n in known] or None)
+                    module_endpoints=[t.split('.', 1)[1] for t in known] or None)
     if ds is not None:
         args = {canon(k): v for k, v in request.args.lists()}
         try:
@@ -561,6 +716,244 @@ def chem_literature():
                  headers={'X-Total-Count': str(total)})
 
 
+# ---------------------------------------------------------------------------
+# 化学层：PVDCDB 全量分子层（24,982；29.chemistry/import_pvdcdb_molecules.py）
+# ---------------------------------------------------------------------------
+
+_PVD_FIELDS = ['id', 'name', 'scope', 'molecule_type', 'formula', 'mw',
+               'pubchem_cid', 'chembl_id', 'virus_count', 'activity_rows',
+               'active_rows', 'target_count', 'has_structure', 'pvdcdb_public_id']
+_PVD_SCOPE_ALIAS = {'p': 'P', 'plant': 'P', 'plant_virus_direct': 'P',
+                    'g': 'G', 'general': 'G',
+                    'general_antiviral_background': 'G'}
+_PVD_SORT = {'name', 'mw', 'virus_count', 'activity_rows', 'active_rows', 'target_count'}
+
+
+def _pvd_doc():
+    return load_json('docs/data/pvdcdb_molecules.json')
+
+
+def _pvd_row(row):
+    return dict(zip(_PVD_FIELDS, row))
+
+
+@app.route('/api/v1/chem/pvdcdb-stats')
+def chem_pvdcdb_stats():
+    """PVDCDB molecule-layer stats (24,982 molecules; 24,595 general background)."""
+    doc = _pvd_doc()
+    return _json({'meta': {'generated': doc.get('generated'),
+                           'source': doc.get('source'),
+                           'fields': doc.get('fields'),
+                           'codes': doc.get('codes'),
+                           'detail_layout': doc.get('detail_layout')},
+                  'data': doc.get('stats') or {}})
+
+
+@app.route('/api/v1/chem/pvdcdb-molecules')
+def chem_pvdcdb_molecules():
+    """PVDCDB molecule layer, one row per molecule (search/filter/sort/paginate)."""
+    doc = _pvd_doc()
+    rows = [_pvd_row(r) for r in doc.get('molecules') or []]
+    q = (request.args.get('q') or '').strip().lower()
+    scope = (request.args.get('scope') or '').strip().lower()
+    mtype = (request.args.get('type') or '').strip().upper()
+    if scope:
+        code = _PVD_SCOPE_ALIAS.get(scope, scope.upper())
+        rows = [r for r in rows if r['scope'] == code]
+    if mtype:
+        rows = [r for r in rows if (r['molecule_type'] or '').upper() == mtype]
+    if request.args.get('has_activity', '').lower() in ('1', 'true', 'yes'):
+        rows = [r for r in rows if r['activity_rows']]
+    if request.args.get('has_structure', '').lower() in ('1', 'true', 'yes'):
+        rows = [r for r in rows if r['has_structure']]
+    if q:
+        rows = [r for r in rows if q in ' '.join(
+            str(r.get(k) or '') for k in
+            ('id', 'name', 'formula', 'pubchem_cid', 'chembl_id', 'pvdcdb_public_id')).lower()]
+    sort = (request.args.get('sort') or 'name').strip().lower()
+    if sort not in _PVD_SORT:
+        return _err(400, 'sort must be one of: %s' % ', '.join(sorted(_PVD_SORT)))
+    order = (request.args.get('order') or '').strip().lower()
+    reverse = order == 'desc' if order else sort != 'name'
+    key = (lambda r: str(r.get('name') or '').lower()) if sort == 'name' \
+        else (lambda r: r.get(sort) or 0)
+    rows.sort(key=key, reverse=reverse)
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = min(500, max(1, int(request.args.get('page_size', 50))))
+    except ValueError:
+        return _err(400, 'page/page_size must be integers')
+    total = len(rows)
+    start = (page - 1) * page_size
+    return _json({'meta': {'module': 'chem', 'dataset': 'pvdcdb-molecules',
+                           'total': total, 'page': page, 'page_size': page_size,
+                           'pages': max(1, -(-total // page_size)),
+                           'generated': doc.get('generated'),
+                           'stats': doc.get('stats'),
+                           'codes': doc.get('codes'),
+                           'note': ('Full PVDCDB molecule layer. scope=G rows are '
+                                    'general antiviral background, not plant-virus '
+                                    'specific evidence.')},
+                  'data': rows[start:start + page_size]},
+                 headers={'X-Total-Count': str(total)})
+
+
+_pvd_lookup = {'stamp': None, 'by_id': {}, 'by_name': {}}
+
+
+def _pvd_lookup_tables(doc):
+    """id / PVDCDB public id / exact-name lookup, rebuilt only when the JSON changes."""
+    path = os.path.join(ROOT, 'docs/data/pvdcdb_molecules.json')
+    stamp = os.path.getmtime(path)
+    if _pvd_lookup['stamp'] != stamp:
+        by_id, by_name = {}, {}
+        for r in doc.get('molecules') or []:
+            o = _pvd_row(r)
+            by_id[str(o['id']).lower()] = o
+            pid = str(o['pvdcdb_public_id'] or '').lower()
+            if pid:
+                by_id[pid] = o
+            for extra in ('chembl_id', 'pubchem_cid'):
+                val = str(o.get(extra) or '').lower()
+                if val:
+                    by_id.setdefault(val, o)
+            by_name.setdefault(str(o['name'] or '').lower(), o)
+        _pvd_lookup.update(stamp=stamp, by_id=by_id, by_name=by_name)
+    return _pvd_lookup
+
+
+@app.route('/api/v1/chem/pvdcdb-molecules/<path:key>')
+def chem_pvdcdb_molecule(key):
+    """One PVDCDB molecule by AVD-M / AVD-G / AVD-P public id or exact name."""
+    doc = _pvd_doc()
+    low = key.strip().lower()
+    tables = _pvd_lookup_tables(doc)
+    match = tables['by_id'].get(low) or tables['by_name'].get(low)
+    if match is None:
+        return _err(404, 'PVDCDB molecule not found: %s' % key)
+    shards = int((doc.get('detail_layout') or {}).get('shards') or 32)
+    digits = ''.join(ch for ch in str(match['id']) if ch.isdigit())
+    shard = int(digits or 0) % shards
+    detail = load_json('docs/data/pvdcdb_mol_detail/%02d.json' % shard)
+    out = dict(match)
+    out['detail'] = detail.get(match['id'])
+    return _json({'meta': {'generated': doc.get('generated'),
+                           'source': doc.get('source')},
+                  'data': out})
+
+
+# ---------------------------------------------------------------------------
+# 化学层：通用抗病毒化合物（PVDCDB 通用背景 + avMpNp + AVPCD，去重合并）
+# ---------------------------------------------------------------------------
+
+_GEN_FIELDS = ['id', 'name', 'sources', 'formula', 'mw', 'pubchem_cid', 'chembl_id',
+               'virus_count', 'activity_rows', 'active_rows', 'target_count',
+               'has_structure', 'ref']
+_GEN_SORT = {'name', 'mw', 'virus_count', 'activity_rows', 'active_rows', 'target_count'}
+_gen_lookup = {'stamp': None, 'by_id': {}, 'by_name': {}}
+
+
+def _gen_doc():
+    return load_json('docs/data/general_antivirals.json')
+
+
+def _gen_row(row):
+    return dict(zip(_GEN_FIELDS, row))
+
+
+def _gen_lookup_tables(doc):
+    path = os.path.join(ROOT, 'docs/data/general_antivirals.json')
+    stamp = os.path.getmtime(path)
+    if _gen_lookup['stamp'] != stamp:
+        by_id, by_name = {}, {}
+        for r in doc.get('compounds') or []:
+            o = _gen_row(r)
+            by_id[str(o['id']).lower()] = o
+            if o.get('ref'):
+                by_id.setdefault(str(o['ref']).lower(), o)
+            by_name.setdefault(str(o['name'] or '').lower(), o)
+        _gen_lookup.update(stamp=stamp, by_id=by_id, by_name=by_name)
+    return _gen_lookup
+
+
+@app.route('/api/v1/chem/general-antiviral-stats')
+def chem_general_antiviral_stats():
+    """Merged general antiviral layer stats (PVDCDB background + avMpNp + AVPCD)."""
+    doc = _gen_doc()
+    return _json({'meta': {'generated': doc.get('generated'),
+                           'source': doc.get('source'),
+                           'fields': doc.get('fields'),
+                           'codes': doc.get('codes'),
+                           'detail_layout': doc.get('detail_layout')},
+                  'data': doc.get('stats') or {}})
+
+
+@app.route('/api/v1/chem/general-antivirals')
+def chem_general_antivirals():
+    """General antiviral compounds, one row per deduplicated molecule."""
+    doc = _gen_doc()
+    rows = [_gen_row(r) for r in doc.get('compounds') or []]
+    q = (request.args.get('q') or '').strip().lower()
+    source = (request.args.get('source') or '').strip().lower()
+    if source:
+        wanted = {s.strip() for s in source.split(',') if s.strip()}
+        rows = [r for r in rows if wanted & set(str(r['sources'] or '').split(','))]
+    if request.args.get('has_activity', '').lower() in ('1', 'true', 'yes'):
+        rows = [r for r in rows if r['activity_rows']]
+    if request.args.get('has_structure', '').lower() in ('1', 'true', 'yes'):
+        rows = [r for r in rows if r['has_structure']]
+    if q:
+        rows = [r for r in rows if q in ' '.join(
+            str(r.get(k) or '') for k in
+            ('id', 'name', 'formula', 'pubchem_cid', 'chembl_id', 'ref')).lower()]
+    sort = (request.args.get('sort') or 'name').strip().lower()
+    if sort not in _GEN_SORT:
+        return _err(400, 'sort must be one of: %s' % ', '.join(sorted(_GEN_SORT)))
+    order = (request.args.get('order') or '').strip().lower()
+    reverse = order == 'desc' if order else sort != 'name'
+    key = (lambda r: str(r.get('name') or '').lower()) if sort == 'name' \
+        else (lambda r: r.get(sort) or 0)
+    rows.sort(key=key, reverse=reverse)
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = min(500, max(1, int(request.args.get('page_size', 50))))
+    except ValueError:
+        return _err(400, 'page/page_size must be integers')
+    total = len(rows)
+    start = (page - 1) * page_size
+    return _json({'meta': {'module': 'chem', 'dataset': 'general-antivirals',
+                           'total': total, 'page': page, 'page_size': page_size,
+                           'pages': max(1, -(-total // page_size)),
+                           'generated': doc.get('generated'),
+                           'stats': doc.get('stats'),
+                           'codes': doc.get('codes'),
+                           'note': ('General antiviral layer (PVDCDB background + '
+                                    'avMpNp + AVPCD), deduplicated by InChIKey / CID / '
+                                    'name. Not plant-virus-specific evidence.')},
+                  'data': rows[start:start + page_size]},
+                 headers={'X-Total-Count': str(total)})
+
+
+@app.route('/api/v1/chem/general-antivirals/<path:key>')
+def chem_general_antiviral(key):
+    """One general antiviral compound by id / source record id / exact name."""
+    doc = _gen_doc()
+    low = key.strip().lower()
+    tables = _gen_lookup_tables(doc)
+    match = tables['by_id'].get(low) or tables['by_name'].get(low)
+    if match is None:
+        return _err(404, 'general antiviral compound not found: %s' % key)
+    shards = int((doc.get('detail_layout') or {}).get('shards') or 32)
+    digits = ''.join(ch for ch in str(match['id']) if ch.isdigit())
+    shard = int(digits or 0) % shards
+    detail = load_json('docs/data/general_antiviral_detail/%02d.json' % shard)
+    out = dict(match)
+    out['detail'] = detail.get(match['id'])
+    return _json({'meta': {'generated': doc.get('generated'),
+                           'source': doc.get('source')},
+                  'data': out})
+
+
 @app.route('/api/v1/chem/compound-targets')
 def chem_compound_targets():
     """ChEMBL-imported compound-target relations (plant-virus subset filterable)."""
@@ -604,8 +997,12 @@ def chem_compound_targets():
 @app.route('/api/v1/chem/similar', methods=['GET', 'POST'])
 def chem_similar():
     """Tanimoto search over the pre-computed Morgan fingerprints."""
-    from rdkit import Chem, DataStructs
-    from rdkit.Chem import AllChem
+    try:
+        from rdkit import Chem, DataStructs
+        from rdkit.Chem import AllChem
+    except ImportError:
+        return _err(503, 'RDKit not installed on this server; '
+                         '/api/v1/chem/similar requires rdkit')
 
     body = request.get_json(silent=True) or {}
     smiles = (body.get('smiles') if isinstance(body, dict) else None) or request.args.get('smiles')
@@ -654,6 +1051,8 @@ def chem_similar():
 # ---------------------------------------------------------------------------
 
 _DISEASE_DATA_FILES = (
+    ('docs/data/disease_index_curated_v5.json', 'disease_index_curated_v5.json'),
+    ('docs/data/disease_index_curated_v4.json', 'disease_index_curated_v4.json'),
     ('docs/data/disease_index_curated_v3.json', 'disease_index_curated_v3.json'),
     ('docs/data/disease_index_curated_v2.json', 'disease_index_curated_v2.json'),
     ('docs/data/disease_index_curated.json', 'disease_index_curated.json'),
@@ -663,10 +1062,15 @@ _DISEASE_DATA_FILES = (
 )
 _DISEASE_AUDIT_FILE = 'docs/data/disease_audit.json'
 _CURATION_AUDIT_FILE = 'docs/data/disease_curation_audit.json'
+_PLANTPAD_FILE = 'docs/data/plantpad_diseases.json'
+_PLANTPAD_MIRROR = 'docs/data/plantpad_image_mirror.json'
+_PVDCDB_FILE = 'docs/data/pvdcdb_symptom_index.json'
 _EVIDENCE_MODES = {
-    'supported': ('supported', 'curated'),
-    'candidate': ('supported', 'curated', 'candidate'),   # full reviewed pool
-    'all': None,                                          # no link-level filtering
+    # 'plantpad' links are transcribed by the PlantPAD record itself, not
+    # manually curated, but they are explicit, so they stay in the default view.
+    'supported': ('supported', 'curated', 'plantpad'),
+    'candidate': ('supported', 'curated', 'candidate', 'plantpad'),   # full reviewed pool
+    'all': None,                                                      # no link-level filtering
 }
 
 
@@ -679,7 +1083,9 @@ def _disease_doc():
                 for d in doc.get('diseases') or []:
                     for v in d.get('viruses') or []:
                         if isinstance(v, dict):
-                            v['evidence_status'] = 'curated'
+                            # keep the PlantPAD tier; curated files carry no
+                            # evidence_status of their own
+                            v.setdefault('evidence_status', 'curated')
             return doc, rel, label
     raise FileNotFoundError('disease index not built yet: docs/data/disease_index.json')
 
@@ -695,7 +1101,8 @@ def _disease_has_evidence(doc):
 
 def _evidence_counts(doc):
     """Whole-index link counts by evidence_status."""
-    counts = {'supported': 0, 'curated': 0, 'candidate': 0, 'rejected': 0, 'unverified': 0}
+    counts = {'supported': 0, 'curated': 0, 'candidate': 0, 'rejected': 0,
+              'plantpad': 0, 'unverified': 0}
     for d in doc.get('diseases') or []:
         for v in d.get('viruses') or []:
             st = str((v or {}).get('evidence_status') or 'unverified').lower()
@@ -783,7 +1190,31 @@ def _disease_sources(d):
         out.append(fs)
     if d.get('eppo_code') and 'EPPO' not in out:
         out.append('EPPO')
+    if d.get('plantpad') and 'PlantPAD' not in out:
+        out.append('PlantPAD')
+    if d.get('pvdcdb') and 'PVDCDB' not in out:
+        out.append('PVDCDB')
     return out
+
+
+def _pvdcdb_haystack(d):
+    """Searchable text from a PVDCDB block (name + symptom labels)."""
+    block = d.get('pvdcdb') or {}
+    parts = [block.get('name'), block.get('public_id')]
+    for s in block.get('symptoms') or []:
+        parts.extend([s.get('label_en'), s.get('label_zh'), s.get('key')])
+        parts.extend(s.get('std_terms') or [])
+    return ' '.join(str(x or '') for x in parts).lower()
+
+
+def _plantpad_haystack(d):
+    """Searchable text from a PlantPAD block (name, host, module bodies)."""
+    block = d.get('plantpad') or {}
+    parts = [block.get('name'), block.get('slug')]
+    parts.append((block.get('host') or {}).get('crop'))
+    for m in (block.get('modules') or {}).values():
+        parts.append((m or {}).get('text'))
+    return ' '.join(str(x or '') for x in parts).lower()
 
 
 def _disease_matches(d, q, virus, source, confidence, scope):
@@ -802,7 +1233,12 @@ def _disease_matches(d, q, virus, source, confidence, scope):
     if q:
         hay = [d.get('name'), d.get('disease_id')]
         hay.extend(v.get('virus') for v in links)
-        if q not in ' '.join(str(x or '') for x in hay).lower():
+        hit = q in ' '.join(str(x or '') for x in hay).lower()
+        if not hit and d.get('plantpad'):
+            hit = q in _plantpad_haystack(d)
+        if not hit and d.get('pvdcdb'):
+            hit = q in _pvdcdb_haystack(d)
+        if not hit:
             return False
     return True
 
@@ -836,7 +1272,7 @@ def diseases_list():
         for r in rows:
             links = [v for v in (r.get('viruses') or [])
                      if str(v.get('evidence_status') or '').lower() in allowed]
-            if links:
+            if links or r.get('plantpad') or r.get('pvdcdb'):
                 row = dict(r)
                 row['viruses'] = links
                 kept.append(row)
@@ -938,6 +1374,326 @@ def disease_detail(disease_id):
                                    'evidence_available': has_evidence},
                           'data': row})
     return _err(404, 'disease not found: %s' % disease_id)
+
+
+# ---------------------------------------------------------------------------
+# PlantPAD 模块层：病害内容（18 个模块 + 图像 + 文献）
+# 源：https://plantpad.samlab.cn 公开 JSON API，经 fetch_plantpad.py 抓取、
+# build_plantpad.py 清洗（HTML 去标签、引文分离、JSON 数组展开）。
+# 46 条记录：8 条并入 PVDB-D 已有实体（v4 索引 plantpad 块），27 条新建实体，
+# 11 条 PlantPAD 标为 virus 但正文写明真菌/细菌的记录单独放 plantpad_offscope。
+# ---------------------------------------------------------------------------
+
+def _plantpad_doc():
+    if not os.path.exists(os.path.join(ROOT, _PLANTPAD_FILE)):
+        raise FileNotFoundError(
+            'PlantPAD layer not built: docs/data/plantpad_diseases.json '
+            '(run 31.disease_entities/fetch_plantpad.py then build_plantpad.py)')
+    return load_json(_PLANTPAD_FILE)
+
+
+def _plantpad_summary(r):
+    """List row: identity + module coverage, without the full module bodies."""
+    mods = r.get('modules') or {}
+    return {
+        'plantpad_id': r.get('plantpad_id'),
+        'slug': r.get('slug'),
+        'name': r.get('name'),
+        'plantpad_type': r.get('plantpad_type'),
+        'resolved_taxon': (r.get('taxon') or {}).get('resolved'),
+        'taxon_confidence': (r.get('taxon') or {}).get('confidence'),
+        'host': r.get('host'),
+        'disease_type': r.get('disease_type'),
+        'module_chars': {k: (m or {}).get('n_chars', 0) for k, m in mods.items()},
+        'modules_filled': sum(1 for m in mods.values() if (m or {}).get('text')),
+        'image_count': len(r.get('images') or []),
+        'reference_count': len(r.get('references') or []),
+        'url': (r.get('source') or {}).get('url'),
+    }
+
+
+@app.route('/api/v1/plantpad/stats')
+def plantpad_stats():
+    """PlantPAD layer counts: records, module fill, images, references, taxon split."""
+    try:
+        doc = _plantpad_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    return _json({'meta': {'module': 'diseases', 'dataset': 'plantpad_stats',
+                           'data_source': _PLANTPAD_FILE,
+                           'generated': doc.get('generated'),
+                           'sources': doc.get('sources')},
+                  'data': doc.get('stats')})
+
+
+@app.route('/api/v1/plantpad')
+def plantpad_list():
+    """PlantPAD records (46): module coverage per disease.
+
+    Params: q (name/slug/host), host (exact crop), taxon (resolved group),
+    module (only records where that module key has text),
+    page, page_size (default 50, max 200). Full module bodies live in
+    /api/v1/plantpad/{id} and /api/v1/diseases/{id}.
+    """
+    try:
+        doc = _plantpad_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    rows = list(doc.get('diseases') or [])
+    q = (request.args.get('q') or '').strip().lower()
+    host = (request.args.get('host') or '').strip().lower()
+    taxon = (request.args.get('taxon') or '').strip().lower()
+    module = (request.args.get('module') or '').strip()
+    if q:
+        rows = [r for r in rows
+                if q in ' '.join(str(r.get(k) or '') for k in
+                                 ('name', 'slug', 'disease_type')).lower()
+                or q in str((r.get('host') or {}).get('crop') or '').lower()]
+    if host:
+        rows = [r for r in rows
+                if str((r.get('host') or {}).get('crop') or '').lower() == host]
+    if taxon:
+        rows = [r for r in rows
+                if str((r.get('taxon') or {}).get('resolved') or '').lower() == taxon]
+    if module:
+        rows = [r for r in rows if (r.get('modules') or {}).get(module, {}).get('text')]
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = min(200, max(1, int(request.args.get('page_size', 50))))
+    except ValueError:
+        return _err(400, 'page/page_size must be integers')
+    total = len(rows)
+    start = (page - 1) * page_size
+    return _json({'meta': {'module': 'diseases', 'dataset': 'plantpad',
+                           'data_source': _PLANTPAD_FILE,
+                           'total': total, 'page': page, 'page_size': page_size,
+                           'pages': max(1, -(-total // page_size)),
+                           'generated': doc.get('generated'),
+                           'sources': doc.get('sources'),
+                           'stats': doc.get('stats')},
+                  'data': [_plantpad_summary(r) for r in rows[start:start + page_size]]},
+                 headers={'X-Total-Count': str(total)})
+
+
+@app.route('/api/v1/plantpad/modules/<module_key>')
+def plantpad_module_rows(module_key):
+    """Every record's body for one module key (18 keys), e.g. chemical_control.
+
+    This is the flat view used to feed the control/detection pages without
+    changing the 12-category control vocabulary (which is quarantine/detection
+    oriented and intentionally does not contain chemical/physical/cultural
+    control).  Params: taxon, host, page, page_size.
+    """
+    try:
+        doc = _plantpad_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    keys = [m.get('key') for m in (doc.get('modules') or [])]
+    if module_key not in keys:
+        return _err(400, 'module must be one of: %s' % ', '.join(keys))
+    taxon = (request.args.get('taxon') or '').strip().lower()
+    host = (request.args.get('host') or '').strip().lower()
+    rows = []
+    for r in doc.get('diseases') or []:
+        m = (r.get('modules') or {}).get(module_key) or {}
+        if not m.get('text'):
+            continue
+        if taxon and str((r.get('taxon') or {}).get('resolved') or '').lower() != taxon:
+            continue
+        if host and str((r.get('host') or {}).get('crop') or '').lower() != host:
+            continue
+        rows.append({
+            'plantpad_id': r.get('plantpad_id'),
+            'slug': r.get('slug'),
+            'name': r.get('name'),
+            'host': r.get('host'),
+            'resolved_taxon': (r.get('taxon') or {}).get('resolved'),
+            'module_key': module_key,
+            'label_en': m.get('label_en'),
+            'label_zh': m.get('label_zh'),
+            'text': m.get('text'),
+            'n_chars': m.get('n_chars'),
+            'citations': m.get('citations') or [],
+            'source_url': (r.get('source') or {}).get('url'),
+        })
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = min(200, max(1, int(request.args.get('page_size', 50))))
+    except ValueError:
+        return _err(400, 'page/page_size must be integers')
+    total = len(rows)
+    start = (page - 1) * page_size
+    return _json({'meta': {'module': 'diseases', 'dataset': 'plantpad_module',
+                           'data_source': _PLANTPAD_FILE,
+                           'module_key': module_key,
+                           'total': total, 'page': page, 'page_size': page_size,
+                           'pages': max(1, -(-total // page_size)),
+                           'generated': doc.get('generated')},
+                  'data': rows[start:start + page_size]},
+                 headers={'X-Total-Count': str(total)})
+
+
+@app.route('/api/v1/plantpad/<int:plantpad_id>')
+def plantpad_detail(plantpad_id):
+    """One PlantPAD record with all 18 module bodies, references and phenotype."""
+    try:
+        doc = _plantpad_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    for r in doc.get('diseases') or []:
+        if int(r.get('plantpad_id') or -1) == plantpad_id:
+            return _json({'meta': {'module': 'diseases', 'dataset': 'plantpad',
+                                   'data_source': _PLANTPAD_FILE,
+                                   'generated': doc.get('generated'),
+                                   'sources': doc.get('sources')},
+                          'data': r})
+    return _err(404, 'plantpad record not found: %s' % plantpad_id)
+
+
+@app.route('/api/v1/plantpad/<int:plantpad_id>/images')
+def plantpad_images(plantpad_id):
+    """Symptom images of one PlantPAD record with phenotype labels and captions.
+
+    ``local_path`` appears when the optional local mirror exists
+    (31.disease_entities/mirror_plantpad_images.py); files stay out of git.
+    """
+    try:
+        doc = _plantpad_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    mirror = {}
+    if os.path.exists(os.path.join(ROOT, _PLANTPAD_MIRROR)):
+        try:
+            mirror = load_json(_PLANTPAD_MIRROR).get('images') or {}
+        except (OSError, ValueError):
+            mirror = {}
+    for r in doc.get('diseases') or []:
+        if int(r.get('plantpad_id') or -1) == plantpad_id:
+            images = []
+            for im in r.get('images') or []:
+                row = dict(im)
+                hit = mirror.get(im.get('url') or '')
+                if hit:
+                    row['local_path'] = hit.get('local_path')
+                images.append(row)
+            return _json({'meta': {'module': 'diseases', 'dataset': 'plantpad_images',
+                                   'data_source': _PLANTPAD_FILE,
+                                   'plantpad_id': plantpad_id,
+                                   'total': len(images),
+                                   'mirror': _PLANTPAD_MIRROR if mirror else None,
+                                   'image_base': 'https://plant-1302037000.cos.na-siliconvalley.myqcloud.com/data/'},
+                          'data': images})
+    return _err(404, 'plantpad record not found: %s' % plantpad_id)
+
+
+# ---------------------------------------------------------------------------
+# PVDCDB 症状层：15 个标准症状类 + 4,870 条病害-症状映射
+# 源：https://dpai.ccnu.edu.cn/PVDCDB 公开 JSON API（fetch_pvdcdb.py 抓取）。
+# 重要口径：PVDCDB **没有**症状实体接口、也没有症状文字描述；全部 4,870 条映射
+# 的 assignment_method 均为 disease_name_rule_mapping（按病名规则推断，非田间观察），
+# 其中 1,757 条为 unspecified。API 原样保留方法标签与未指明比例。
+# 91 条病名精确匹配已并入 v5 的 pvdcdb 块；其余保持 PVDCDB-only。
+# ---------------------------------------------------------------------------
+
+def _pvdcdb_doc():
+    if not os.path.exists(os.path.join(ROOT, _PVDCDB_FILE)):
+        raise FileNotFoundError(
+            'PVDCDB layer not built: docs/data/pvdcdb_symptom_index.json '
+            '(run 31.disease_entities/fetch_pvdcdb.py then build_pvdcdb_symptoms.py)')
+    return load_json(_PVDCDB_FILE)
+
+
+@app.route('/api/v1/pvdcdb/stats')
+def pvdcdb_stats():
+    """PVDCDB symptom-layer counts and the assignment-method caveat."""
+    try:
+        doc = _pvdcdb_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    return _json({'meta': {'module': 'diseases', 'dataset': 'pvdcdb_stats',
+                           'data_source': _PVDCDB_FILE,
+                           'generated': doc.get('generated'),
+                           'sources': doc.get('sources'),
+                           'quality': doc.get('quality')},
+                  'data': doc.get('stats')})
+
+
+@app.route('/api/v1/pvdcdb/symptoms')
+def pvdcdb_symptoms():
+    """The 15 standardized symptom classes with counts and ZH/std mappings."""
+    try:
+        doc = _pvdcdb_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    return _json({'meta': {'module': 'diseases', 'dataset': 'pvdcdb_symptoms',
+                           'data_source': _PVDCDB_FILE,
+                           'total': len(doc.get('symptoms') or []),
+                           'declared_by_source': (doc.get('stats') or {})
+                           .get('pvdcdb_declared_symptom_classes'),
+                           'note': (doc.get('stats') or {})
+                           .get('pvdcdb_symptom_class_note')},
+                  'data': doc.get('symptoms') or []})
+
+
+@app.route('/api/v1/pvdcdb/diseases')
+def pvdcdb_diseases():
+    """PVDCDB disease records with their rule-assigned symptom classes.
+
+    Params: q (name/symptom), symptom (symptom key, e.g. symptom_mosaic),
+    page, page_size (default 50, max 500). Source has no prose symptom text.
+    """
+    try:
+        doc = _pvdcdb_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    rows = list(doc.get('diseases') or [])
+    q = (request.args.get('q') or '').strip().lower()
+    symptom = (request.args.get('symptom') or '').strip()
+    if q:
+        def hit(r):
+            if q in str(r.get('name') or '').lower() or q in str(r.get('public_id') or '').lower():
+                return True
+            return any(q in ' '.join(str(x or '') for x in
+                                     (s.get('key'), s.get('label_en'), s.get('label_zh'))
+                                     + tuple(s.get('std_terms') or [])).lower()
+                       for s in r.get('symptoms') or [])
+        rows = [r for r in rows if hit(r)]
+    if symptom:
+        rows = [r for r in rows
+                if any(s.get('key') == symptom for s in r.get('symptoms') or [])]
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = min(500, max(1, int(request.args.get('page_size', 50))))
+    except ValueError:
+        return _err(400, 'page/page_size must be integers')
+    total = len(rows)
+    start = (page - 1) * page_size
+    return _json({'meta': {'module': 'diseases', 'dataset': 'pvdcdb_diseases',
+                           'data_source': _PVDCDB_FILE,
+                           'total': total, 'page': page, 'page_size': page_size,
+                           'pages': max(1, -(-total // page_size)),
+                           'generated': doc.get('generated'),
+                           'quality': doc.get('quality')},
+                  'data': rows[start:start + page_size]},
+                 headers={'X-Total-Count': str(total)})
+
+
+@app.route('/api/v1/pvdcdb/diseases/<public_id>')
+def pvdcdb_disease(public_id):
+    """One PVDCDB disease by AVD-D id (e.g. AVD-D04430)."""
+    try:
+        doc = _pvdcdb_doc()
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    pid = public_id.strip().upper()
+    for r in doc.get('diseases') or []:
+        if str(r.get('public_id') or '').upper() == pid:
+            return _json({'meta': {'module': 'diseases', 'dataset': 'pvdcdb_disease',
+                                   'data_source': _PVDCDB_FILE,
+                                   'generated': doc.get('generated'),
+                                   'quality': doc.get('quality')},
+                          'data': r})
+    return _err(404, 'PVDCDB disease not found: %s' % public_id)
 
 
 # ---------------------------------------------------------------------------
@@ -1217,14 +1973,16 @@ def control_categories():
 # miRNA 靶标层（33.mirna_targets）：宿主 miRNA → 病毒基因组/转录本预测
 # 数据源：docs/data/mirna_target_index.json（边 + 统计）、
 #         docs/data/mirna_host_chain.json（宿主-病毒链聚合）。
-# 定位：PAmiRDB 三算法共识（miRanda + psRNATarget + RNAhybrid）的计算预测，
+# 定位：PAmiRDB 计算预测（自研 Smith-Waterman 式 DP 比对引擎 + 启发式复核；非多工具共识），
 # 不是实验验证；PVDB-T 挂接按基因名称推断，也不是实验证据。
 # 文件缺失时返回 404 + "layer building, check 33.mirna_targets" 提示；
 # meta.data_source 如实给出实际读取的文件。
 # ---------------------------------------------------------------------------
 
 _MIRNA_TARGET_FILE = 'docs/data/mirna_target_index.json'
+_MIRNA_CORE_FILE = 'docs/data/mirna_target_index_core.json'
 _MIRNA_CHAIN_FILE = 'docs/data/mirna_host_chain.json'
+_MIRNA_CORE_CHAIN_FILE = 'docs/data/mirna_host_chain_core.json'
 _MIRNA_MISSING_HINT = 'layer building, check 33.mirna_targets'
 
 
@@ -1298,6 +2056,9 @@ def _mirna_target_stats(doc):
             'mirnas': n_mirnas,
             'viruses': n_viruses,
             'edges': n_edges,
+            'core_edges': _mirna_num(stats.get('core_edges')),
+            'quality_tiers': stats.get('quality_tiers') or {},
+            'core_definition': stats.get('core_definition') or {},
             'by_consensus': consensus,
             'by_status': status,
             'linked_pvdb_targets': n_pvdb,
@@ -1314,8 +2075,8 @@ def _mirna_positioning():
     return {
         'layer': 'mirna_targets',
         'direction': 'host miRNA -> viral genome/transcript',
-        'consensus': 'PAmiRDB three-algorithm consensus',
-        'algorithms': ['miRanda', 'psRNATarget', 'RNAhybrid'],
+        'consensus': 'PAmiRDB custom SW-DP engine + heuristic recheck (not a multi-tool consensus)',
+        'algorithms': ['custom SW-DP', 'local heuristic recheck', 'local MFE heuristic'],
         'evidence_level': 'computational prediction',
         'not': 'experimental validation',
         'pvdb_target_link': 'name-based inference, not experimental evidence',
@@ -1376,6 +2137,8 @@ def mirna_edges():
       host          exact host_species (case-insensitive)
       virus         case-insensitive substring of virus name or accession
       gene          case-insensitive substring of the target gene
+      tier          all|core|medium|low (core = the 14,314-edge high-confidence
+                    subset; medium = remaining MEDIUM; low = LOW+)
       page, page_size (default 50, max 500)
     Rows are predictions, not experimental validation.
     """
@@ -1404,10 +2167,29 @@ def mirna_edges():
     host = (request.args.get('host') or '').strip().lower()
     virus = (request.args.get('virus') or '').strip().lower()
     gene = (request.args.get('gene') or '').strip().lower()
+    tier = (request.args.get('tier') or '').strip().lower()
+    if tier and tier not in ('all', 'core', 'medium', 'low'):
+        return _err(400, 'tier must be one of: all, core, medium, low')
 
     mir_by_id = {m.get('mirna_id'): m
                  for m in (doc.get('mirnas') or []) if isinstance(m, dict)}
     rows = list(doc.get('edges') or [])
+
+    core_ids = set()
+    if tier in ('core', 'medium') and os.path.exists(
+            os.path.join(ROOT, _MIRNA_CORE_FILE)):
+        core_doc = load_json(_MIRNA_CORE_FILE)
+        core_ids = {e.get('edge_id') for e in (core_doc.get('edges') or [])
+                    if isinstance(e, dict)}
+    if tier == 'core':
+        rows = [e for e in rows if e.get('edge_id') in core_ids]
+    elif tier == 'medium':
+        rows = [e for e in rows
+                if str(e.get('consensus_level') or '').upper() == 'MEDIUM'
+                and e.get('edge_id') not in core_ids]
+    elif tier == 'low':
+        rows = [e for e in rows
+                if str(e.get('consensus_level') or '').upper() == 'LOW+']
 
     def hay(e):
         m = mir_by_id.get(e.get('mirna_id')) or {}
@@ -1457,6 +2239,7 @@ def mirna_edges():
                                'host': host or None,
                                'virus': virus or None,
                                'gene': gene or None,
+                               'tier': tier or None,
                            },
                            'layer': 'mirna_targets',
                            'evidence_level': 'computational prediction',
@@ -1466,19 +2249,242 @@ def mirna_edges():
                  headers={'X-Total-Count': str(total)})
 
 
+@app.route('/api/v1/mirna/antiviral')
+def mirna_antiviral():
+    """CMV esiRNA worked example (NAR 2025, gkaf136).
+
+    Data: ``antiviral_sirnas`` in docs/data/mirna_target_index.json, built by
+    33.mirna_targets/ingest_cmv_esirna.py.  These are virus-derived functional
+    siRNAs from the paper's in vitro screen, **not** host miRNAs and **not**
+    PAmiRDB predictions.  Params: q (siRNA/guide/passenger), rna (RNA2|RNA3),
+    ago (AGO1|AGO2), candidate (true|false|1|0|yes|no), edsrna (same),
+    page, page_size (default 50, max 500).
+    """
+    if not os.path.exists(os.path.join(ROOT, _MIRNA_TARGET_FILE)):
+        return _mirna_missing(_MIRNA_TARGET_FILE, 'target index')
+    doc = load_json(_MIRNA_TARGET_FILE)
+    av = doc.get('antiviral_sirnas') or {}
+    rows = list(av.get('records') or [])
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = min(500, max(1, int(request.args.get('page_size', 50))))
+    except (TypeError, ValueError):
+        return _err(400, 'page/page_size must be integers')
+
+    def bool_arg(name):
+        raw = (request.args.get(name) or '').strip().lower()
+        if not raw:
+            return None
+        if raw in ('true', '1', 'yes', 'y'):
+            return True
+        if raw in ('false', '0', 'no', 'n'):
+            return False
+        return 'invalid'
+
+    candidate = bool_arg('candidate')
+    edsrna = bool_arg('edsrna')
+    for name, val in (('candidate', candidate), ('edsrna', edsrna)):
+        if val == 'invalid':
+            return _err(400, name + ' must be one of: true, false, 1, 0, yes, no')
+
+    q = (request.args.get('q') or '').strip().lower()
+    rna = (request.args.get('rna') or '').strip().upper()
+    ago = (request.args.get('ago') or '').strip().upper()
+
+    if q:
+        rows = [r for r in rows if q in ' '.join(str(x or '') for x in (
+            r.get('sirna_id'), r.get('guide_rna'), r.get('passenger_rna'),
+            r.get('guide'), r.get('passenger'), r.get('viral_rna'),
+            r.get('ago'))).lower()]
+    if rna:
+        rows = [r for r in rows if str(r.get('viral_rna') or '').upper() == rna]
+    if ago:
+        rows = [r for r in rows if str(r.get('ago') or '').upper() == ago]
+    if candidate is not None:
+        rows = [r for r in rows if bool(r.get('candidate')) == candidate]
+    if edsrna is not None:
+        rows = [r for r in rows if bool(r.get('in_edsrna')) == edsrna]
+
+    total = len(rows)
+    start = (page - 1) * page_size
+    page_rows = rows[start:start + page_size]
+    return _json({'meta': {
+        'module': 'mirna', 'dataset': 'antiviral_sirnas',
+        'data_source': _MIRNA_TARGET_FILE,
+        'data_source_kind': 'mirna_target_index.json#antiviral_sirnas',
+        'generated': (av.get('generated') or doc.get('generated')),
+        'total': total, 'page': page, 'page_size': page_size,
+        'pages': max(1, -(-total // page_size)),
+        'filters': {'q': q or None, 'rna': rna or None, 'ago': ago or None,
+                    'candidate': candidate, 'edsrna': edsrna},
+        'source': av.get('source'),
+        'stats': av.get('stats'),
+        'position_convention': av.get('position_convention'),
+        'scope': av.get('scope'),
+        'evidence_level': 'experimental (paper slicer assay / plant protection)',
+        'not': 'host miRNA; not a PAmiRDB target prediction',
+    }, 'data': page_rows},
+        headers={'X-Total-Count': str(total)})
+
+
+@app.route('/api/v1/mirna/sirna-virus')
+def mirna_sirna_virus():
+    """siRNA x plant-virus association layer (module 37.sirna_antiviral).
+
+    Data: ``sirna_virus`` block of docs/data/mirna_target_index.json, built by
+    37.sirna_antiviral/build_web_dataset.py and attached by
+    33.mirna_targets/build_mirna_targets.py.  One row per virus species.
+
+    Params: q (virus/family/genus/host/gene substring), family, genus,
+    axis (VSR_counter_defence|engineered_siRNA|exogenous_dsRNA_SIGS|
+    natural_vsiRNA_biogenesis|general_RNAi), tier (experimental_intervention|
+    mechanistic|profiling|mention|review), host, dual (true|false, require
+    measured vsiRNA reads),
+    core=true (default, only quotable edge counts) | core=false,
+    sort (usable|papers|vsirna|name), virus (exact species -> single record),
+    page, page_size (default 50, max 500).
+    """
+    if not os.path.exists(os.path.join(ROOT, _MIRNA_TARGET_FILE)):
+        return _mirna_missing(_MIRNA_TARGET_FILE, 'target index')
+    doc = load_json(_MIRNA_TARGET_FILE)
+    sv = doc.get('sirna_virus') or {}
+    if not sv.get('viruses'):
+        return _mirna_missing(_MIRNA_TARGET_FILE + '#sirna_virus', 'sirna-virus')
+    rows = list(sv.get('viruses') or [])
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+        page_size = min(500, max(1, int(request.args.get('page_size', 50))))
+    except (TypeError, ValueError):
+        return _err(400, 'page/page_size must be integers')
+
+    def bool_arg(name):
+        raw = (request.args.get(name) or '').strip().lower()
+        if not raw:
+            return None
+        if raw in ('true', '1', 'yes', 'y'):
+            return True
+        if raw in ('false', '0', 'no', 'n'):
+            return False
+        return 'invalid'
+
+    dual = bool_arg('dual')
+    core = bool_arg('core')
+    for name, val in (('dual', dual), ('core', core)):
+        if val == 'invalid':
+            return _err(400, name + ' must be one of: true, false, 1, 0, yes, no')
+    core = True if core is None else core
+
+    q = (request.args.get('q') or '').strip().lower()
+    family = (request.args.get('family') or '').strip().lower()
+    genus = (request.args.get('genus') or '').strip().lower()
+    axis = (request.args.get('axis') or '').strip()
+    tier = (request.args.get('tier') or '').strip()
+    host = (request.args.get('host') or '').strip().lower()
+    virus = (request.args.get('virus') or '').strip()
+    sort = (request.args.get('sort') or 'usable').strip().lower()
+
+    def field(r, name):
+        """usable_* when core=true (default), otherwise the raw recall count."""
+        return r.get('usable_' + name) if core else r.get(name)
+
+    axis_keys = {a.get('axis') for a in (sv.get('axes') or []) if a.get('axis')}
+    tier_keys = {t.get('tier') for t in (sv.get('tiers') or []) if t.get('tier')}
+    if axis and axis not in axis_keys:
+        return _err(400, 'axis must be one of: ' + ', '.join(sorted(axis_keys)))
+    if tier and tier not in tier_keys:
+        return _err(400, 'tier must be one of: ' + ', '.join(sorted(tier_keys)))
+
+    if virus:
+        rows = [r for r in rows
+                if str(r.get('virus_species') or '').lower() == virus.lower()]
+    if q:
+        rows = [r for r in rows if q in ' '.join(str(x or '') for x in (
+            r.get('virus_species'), r.get('virus_common'),
+            r.get('virus_abbrev'), r.get('virus_family'),
+            r.get('virus_genus'), ' '.join(r.get('hosts') or []),
+            ' '.join(r.get('pathway_genes') or []))).lower()]
+    if family:
+        rows = [r for r in rows
+                if str(r.get('virus_family') or '').lower() == family]
+    if genus:
+        rows = [r for r in rows
+                if str(r.get('virus_genus') or '').lower() == genus]
+    if axis:
+        rows = [r for r in rows
+                if axis in (r.get('axes') or {}) and (r['axes'][axis] or 0) > 0]
+    if tier:
+        rows = [r for r in rows
+                if tier in (r.get('tiers') or {}) and (r['tiers'][tier] or 0) > 0]
+    if host:
+        rows = [r for r in rows
+                if any(host in str(h or '').lower() for h in (r.get('hosts') or []))]
+    if dual is True:
+        rows = [r for r in rows if (r.get('vsirna_records') or 0) > 0]
+    if dual is False:
+        rows = [r for r in rows if not (r.get('vsirna_records') or 0)]
+    if core:
+        rows = [r for r in rows if (r.get('usable_edges') or 0) > 0]
+
+    keys = {'usable': lambda r: (field(r, 'edges') or 0, field(r, 'papers') or 0),
+            'papers': lambda r: (field(r, 'papers') or 0, field(r, 'edges') or 0),
+            'vsirna': lambda r: (r.get('vsirna_records') or 0,
+                                 field(r, 'edges') or 0),
+            'name': None}
+    if sort not in keys:
+        return _err(400, 'sort must be one of: usable, papers, vsirna, name')
+    if keys[sort] is None:
+        rows.sort(key=lambda r: str(r.get('virus_species') or '').lower())
+    else:
+        rows.sort(key=keys[sort], reverse=True)
+
+    total = len(rows)
+    start = (page - 1) * page_size
+    page_rows = rows[start:start + page_size]
+    stats = sv.get('stats') or {}
+    meta_stats = dict(stats)
+    meta_stats['rows_matching'] = total
+    meta_stats['edge_basis'] = 'usable (quotable) edges' if core else 'all recall edges'
+    return _json({'meta': {
+        'module': 'sirna',
+        'dataset': 'sirna_virus',
+        'data_source': _MIRNA_TARGET_FILE,
+        'data_source_kind': 'mirna_target_index.json#sirna_virus',
+        'generated': sv.get('generated') or doc.get('generated'),
+        'total': total, 'page': page, 'page_size': page_size,
+        'pages': max(1, -(-total // page_size)),
+        'filters': {'q': q or None, 'family': family or None,
+                    'genus': genus or None, 'axis': axis or None,
+                    'tier': tier or None, 'host': host or None,
+                    'dual': dual, 'core': core, 'sort': sort,
+                    'virus': virus or None},
+        'stats': meta_stats,
+        'ladder': sv.get('ladder'),
+        'axes': sv.get('axes'),
+        'tiers': sv.get('tiers'),
+        'caveats': sv.get('caveats'),
+        'evidence_level': 'literature-mined; sentence-scoped for quotable edges',
+        'not': 'not a miRNA target prediction; not validated in planta for every edge',
+    }, 'data': page_rows}, headers={'X-Total-Count': str(total)})
+
+
 @app.route('/api/v1/mirna/chain')
 def mirna_chain():
     """Host–virus miRNA chain aggregates from docs/data/mirna_host_chain.json.
 
     Params: host (exact host_species, case-insensitive), virus (case-insensitive
-    substring of virus name/accession), page, page_size (default 50, max 500).
+    substring of virus name/accession), tier (all|core; core uses the 14,314-edge
+    high-confidence chain), page, page_size (default 50, max 500).
     ``stats`` and ``loops`` are returned alongside the paginated ``data`` pairs;
     ``meta.data_source`` names the file actually read. Pairs are aggregated
     predictions, not validated host–virus interactions.
     """
-    if not os.path.exists(os.path.join(ROOT, _MIRNA_CHAIN_FILE)):
-        return _mirna_missing(_MIRNA_CHAIN_FILE, 'host chain')
-    doc = load_json(_MIRNA_CHAIN_FILE)
+    tier = (request.args.get('tier') or '').strip().lower()
+    if tier and tier not in ('all', 'core'):
+        return _err(400, 'tier must be one of: all, core')
+    chain_file = _MIRNA_CORE_CHAIN_FILE if tier == 'core' else _MIRNA_CHAIN_FILE
+    if not os.path.exists(os.path.join(ROOT, chain_file)):
+        return _mirna_missing(chain_file, 'host chain')
+    doc = load_json(chain_file)
     try:
         page = max(1, int(request.args.get('page', 1)))
         page_size = min(500, max(1, int(request.args.get('page_size', 50))))
@@ -1504,14 +2510,15 @@ def mirna_chain():
     include_loops = (request.args.get('include_loops') or '').strip().lower() in (
         '1', 'true', 'yes')
     payload = {'meta': {'module': 'mirna', 'dataset': 'chain',
-                        'data_source': _MIRNA_CHAIN_FILE,
-                        'data_source_kind': 'mirna_host_chain.json',
+                        'data_source': chain_file,
+                        'data_source_kind': os.path.basename(chain_file),
                         'generated': doc.get('generated'),
                         'total': total, 'page': page,
                         'page_size': page_size,
                         'pages': max(1, -(-total // page_size)),
                         'filters': {'host': host or None,
-                                    'virus': virus or None},
+                                    'virus': virus or None,
+                                    'tier': tier or 'all'},
                         'loops_total': len(loops),
                         'hosts_with_self_loop': stats.get('hosts_with_self_loop'),
                         'include_loops': include_loops,
@@ -1608,6 +2615,113 @@ def litmin_impact():
 @app.route('/api/v1/litmin/resistance')
 def litmin_resistance():
     return _litmin_list('resistance')
+
+
+# ---------------------------------------------------------------------------
+# 宿主 + 症状 病毒鉴别（38.symptom_differential，只读）
+# ---------------------------------------------------------------------------
+
+_DIFFERENTIAL_MOD = None
+
+
+def _differential_payload():
+    """懒加载鉴别索引；缺失/损坏返回 None（端点回 503）。"""
+    try:
+        return load_json('docs/data/symptom_differential.json')
+    except (OSError, ValueError):
+        return None
+
+
+def _differential_module():
+    global _DIFFERENTIAL_MOD
+    if _DIFFERENTIAL_MOD is None:
+        import importlib.util
+        path = os.path.join(ROOT, '38.symptom_differential', 'build_index.py')
+        if not os.path.exists(path):
+            raise FileNotFoundError(path)
+        spec = importlib.util.spec_from_file_location('pvdb_symptom_differential', path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _DIFFERENTIAL_MOD = mod
+    return _DIFFERENTIAL_MOD
+
+
+def _split_symptom_param(raw):
+    raw = raw or ''
+    for sep in ('，', '；', ';', '、'):
+        raw = raw.replace(sep, ',')
+    return [x.strip() for x in raw.split(',') if x.strip()]
+
+
+@app.route('/api/v1/differential/lexicon')
+def differential_lexicon():
+    payload = _differential_payload()
+    if payload is None:
+        return _err(503, 'symptom differential index not built; '
+                         'run python 38.symptom_differential/build_index.py')
+    meta = payload.get('meta') or {}
+    hosts = payload.get('hosts') or []
+    return _json({
+        'meta': {
+            'scope': meta.get('scope'),
+            'generated_at': meta.get('generated_at'),
+            'records': meta.get('records'),
+            'species_with_record': meta.get('species_with_record'),
+            'hosts': len(hosts),
+            'symptoms': meta.get('symptoms'),
+            'unmatched': meta.get('unmatched'),
+        },
+        'data': {
+            'lexicon': payload.get('lexicon') or [],
+            'hosts': hosts[:500],
+            'categories': {
+                'leaf': '叶部', 'stem': '茎/枝条', 'fruit': '果实/种子',
+                'whole_plant': '整株', 'latent': '潜伏/无症状',
+            },
+        },
+    })
+
+
+@app.route('/api/v1/differential/search')
+def differential_search():
+    payload = _differential_payload()
+    if payload is None:
+        return _err(503, 'symptom differential index not built; '
+                         'run python 38.symptom_differential/build_index.py')
+    host = (request.args.get('host') or '').strip()
+    raw_symptoms = request.args.get('symptoms') or request.args.get('symptom') or ''
+    symptoms = _split_symptom_param(raw_symptoms)
+    if not host and not symptoms:
+        return _err(400, 'missing required param: host or symptoms')
+    try:
+        limit = int(request.args.get('limit', 50))
+    except ValueError:
+        return _err(400, 'limit must be an integer')
+    limit = min(200, max(1, limit))
+    include_review = (request.args.get('include_review', '0') or '').strip().lower() in (
+        '1', 'true', 'yes', 'on')
+    try:
+        mod = _differential_module()
+        results, qmeta = mod.rank_payload(payload, host, symptoms, include_review, limit)
+    except FileNotFoundError:
+        return _err(503, 'differential query module missing; '
+                         'expected 38.symptom_differential/build_index.py')
+    return _json({
+        'meta': {
+            'query': {'host': host, 'symptoms': symptoms,
+                      'include_review': include_review},
+            'total': qmeta.get('total', 0),
+            'returned': len(results),
+            'limit': limit,
+            'host_key': qmeta.get('host_key', ''),
+            'host_match_type': qmeta.get('host_match_type', 'none'),
+            'resolved_symptoms': qmeta.get('symptoms', []),
+            'unresolved_symptoms': qmeta.get('unresolved_symptoms', []),
+            'pool_records': qmeta.get('pool_records', 0),
+            'skipped_review': qmeta.get('skipped_review', 0),
+        },
+        'data': results,
+    })
 
 
 # ---------------------------------------------------------------------------

@@ -45,6 +45,20 @@
  * v4.18（2026-11-25）: Data Resources 新增 Families & Genera（/taxa/）——
  *     ICTV Report 科/属章节 + ViralZone + 本地物种/寄主/国家统计的科属知识页，
  *     补上站内长期缺失的“科/属”层（此前只有物种页与分类树）。
+ * v4.21（2026-11-26）: Relations（/relations/ 病毒–媒介–宿主）卡片与菜单项从
+ *     Data Resources 移入 Disease & Resistance 组末——宿主范围/媒介传播本质上是
+ *     病害与抗性证据层，与 Compare/Evidence/Control 同组更顺。
+ * v4.22（2026-11-27）: Data Resources 新增 Sequence Features & RNA（/features/）——
+ *     残基级蛋白特征轨道 + 全长 RNA 二级结构（RNAfold，2,147 条基因组）。
+ *     该页此前线上可访问但全站零入口（无导航、无首页卡、无帮助页），是孤岛。
+ * v4.20（2026-11-26）: 首页与导航同步换位——Explorer（/explorer/）卡片/菜单项
+ *     从 Data Resources 移入 Analysis Tools 且置顶；Families & Genera（/taxa/）与
+ *     SRA Monitor（/sra/）回到 Data Resources（SRA 恢复显示，含 1KP 子项）。
+ *     口径：Explorer 是交互式分析入口；科属页与 SRA 监测是被浏览的数据层。
+ * v4.22（2026-11-27）: 顶栏新增全站搜索胶囊（Search / Ctrl+K）——点击或快捷键
+ *     惰性加载 /lib/command-palette.js（cmdk 概念的原生 JS 复刻：本地模块索引
+ *     + /api/v1/search 全库检索，键盘导航、焦点还原）。同时向 palette 暴露
+ *     PVDB_nav.GROUPS / FLAT 作为模块数据源。
  * v4.19（2026-11-25）: 移除 Schematic Atlas（/figures/）——形态已由 ViralZone /
  *     科属页覆盖，基因组由 Explorer/Reference 提供；旧链接 301 → /viralzone/。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
@@ -124,7 +138,12 @@
     '#pvdb-nav .has-sub.sub-open>.sub{display:flex}',
     '#pvdb-nav .spacer{flex:1}',
     '#pvdb-nav .badge{background:rgba(255,255,255,.15);color:#fff;font-size:11px;padding:3px 9px;border-radius:999px;flex-shrink:0}',
-    '#pvdb-nav #pvdb-lang-slot{position:sticky;right:0;display:flex;align-items:center;margin-left:auto;padding-left:12px;background:#245c4c;z-index:3;box-shadow:-8px 0 10px rgba(0,0,0,.14)}',
+        /* v4.22 search pill */
+    '#pvdb-nav .pvdb-search{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.85);border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit;transition:.15s;flex-shrink:0}',
+    '#pvdb-nav .pvdb-search:hover,#pvdb-nav .pvdb-search:focus-visible{background:rgba(255,255,255,.22);color:#fff}',
+    '#pvdb-nav .pvdb-search kbd{font-family:inherit;font-size:10px;color:rgba(255,255,255,.85);background:rgba(255,255,255,.16);border:0;border-radius:4px;padding:1px 5px}',
+    '#pvdb-nav .pvdb-search svg{display:block}',
+'#pvdb-nav #pvdb-lang-slot{position:sticky;right:0;display:flex;align-items:center;margin-left:auto;padding-left:12px;background:#245c4c;z-index:3;box-shadow:-8px 0 10px rgba(0,0,0,.14)}',
     '#pvdb-nav #pvdb-lang-btn{border-radius:999px}',
     '#pvdb-nav #pvdb-lang-btn:hover{background:rgba(255,255,255,.28)}',
     /* v4.1 窄屏：品牌独占一行，子菜单改手风琴（贴左缩进、去阴影） */
@@ -155,20 +174,19 @@
         { t: 'VAD Supplement', h: '/structures3d/vad.html', i: 'VAD Supplement|VAD 结构补充' },
         { t: 'Lite Subset Viewer', h: '/structures3d/lite.html', i: 'Lite Subset Viewer|轻量子集查看' }
       ]},
+      { t: 'Sequence Features & RNA', h: '/features/', i: 'Sequence Features & RNA|序列特征与 RNA 二级结构' },
       { t: 'Primers', h: '/primers/', i: 'Primers|引物' },
-      /* 2026-11-24: Relations 收成一个入口 —— 三份数据（GenBank 宿主层 / 文献三元组
-         / 审计证据池）现在是 /relations/ 页内的三个标签，不再各占一个菜单项。
-         原来的 5 条子项里，① Virus–Host Pairs 与 ② Vector–Host Table 落到同一屏，
-         #graph/#tvh/#hosts 三个视图在导航里根本不存在。旧 URL（/network/、
-         /relations/explorer/、/relations/mode/）全部保留可访问。 */
-      { t: 'Relations', h: '/relations/', i: 'Relations|病毒-媒介-宿主' },
       { t: 'EVE Landscape', h: '/eve/', i: 'EVE Landscape|EVE 全景' },
       { t: 'Phylogeny', h: '/phylo/', i: 'Phylogeny|进化树', sub: [
         { t: 'Taxonomy + Molecular Trees', h: '/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
         { t: 'Family-level Trees', h: '/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' }
       ]},
-      { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' },
       { t: 'Families & Genera', h: '/taxa/', i: 'Families & Genera|科属知识库' },
+      { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
+        { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
+        { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
+        { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
+      ]},
     ]},
     { t: 'Disease & Resistance', i: 'Disease & Resistance|病害与抗性', items: [
       { t: 'Diseases & Symptoms', h: '/diseases/', i: 'Diseases & Symptoms|病害与症状', sub: [
@@ -181,11 +199,6 @@
         { t: 'miRNA Targets Browser', h: '/genes/gene_browser.html#mirna', i: 'miRNA Targets Browser|miRNA 靶标浏览' },
         { t: 'Antiviral Chemistry', h: '/genes/chem/', i: 'Antiviral Chemistry|抗病毒化合物' }
       ]},
-/* 暂不显示(2026-11-17):       { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
-        { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
-        { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
-        { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
-      ]}, */
       { t: 'Compare', h: '/compare/', i: 'Compare|覆盖比较' },
       { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库', sub: [
         { t: 'Evidence records', h: '/evidence/', i: 'Evidence records|证据记录' },
@@ -196,8 +209,15 @@
         { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' }
       ]},
       { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' },
+      /* 2026-11-24: Relations 收成一个入口 —— 三份数据（GenBank 宿主层 / 文献三元组
+         / 审计证据池）现在是 /relations/ 页内的三个标签，不再各占一个菜单项。
+         原来的 5 条子项里，① Virus–Host Pairs 与 ② Vector–Host Table 落到同一屏，
+         #graph/#tvh/#hosts 三个视图在导航里根本不存在。旧 URL（/network/、
+         /relations/explorer/、/relations/mode/）全部保留可访问。 */
+      { t: 'Relations', h: '/relations/', i: 'Relations|病毒-媒介-宿主' },
     ]},
     { t: 'Analysis Tools', i: 'Analysis Tools|分析工具', items: [
+      { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' },
       { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
       { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接' },
       { t: 'Workflow', h: '/workflow/', i: 'Workflow|分析流程' },
@@ -261,7 +281,7 @@
 
   function linkHtml(it, activeOverride, withSub) {
     var on = activeOverride ? (it.h === activeOverride) : isActive(it.h);
-    var cls = on ? (withSub ? ' class="mi-sub-link on"' : ' class="on"')
+    var cls = on ? (withSub ? ' class="mi-sub-link on" aria-current="page"' : ' class="on" aria-current="page"')
                  : (withSub ? ' class="mi-sub-link"' : '');
     return '<a href="' + it.h + '"' + cls +
       (it.i ? ' data-i18n="' + esc(it.i) + '"' : '') + '>' + esc(it.t) + '</a>';
@@ -296,6 +316,12 @@
     for (var f = 0; f < FLAT.length; f++) {
       out.push(linkHtml(FLAT[f], activeOverride));
     }
+    /* v4.22 search pill (Ctrl+K) */
+    var isMac = /Mac/i.test(navigator.platform || '');
+    out.push('<button type="button" id="pvdb-search-trigger" class="pvdb-search" aria-label="Search (Ctrl+K)">' +
+      '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>' +
+      '<span data-i18n="Search|搜索">Search</span>' +
+      '<kbd>' + (isMac ? '⌘K' : 'Ctrl+K') + '</kbd></button>');
     out.push('<span class="spacer"></span>');
     out.push('<span id="pvdb-lang-slot"></span>');
     out.push('<span class="badge" id="pvdb-nav-badge" style="display:none"></span>');
@@ -473,6 +499,16 @@
     bindMenus(nav);
 
     if (badgeTxt) setBadge(badgeTxt);
+    bindPalette();
+    ensureToast();
+  }
+
+  /* v4.22: stacked toasts site-wide (lazy script tag, non-blocking) */
+  function ensureToast() {
+    if (window.PVDB && window.PVDB.toast) return;
+    var s = document.createElement('script');
+    s.src = '/lib/toast.js';
+    document.head.appendChild(s);
   }
 
   function setBadge(txt) {
@@ -523,7 +559,35 @@
     document.head.appendChild(s);
   }
 
-  window.PVDB_nav = { setBadge: setBadge };
+  window.PVDB_nav = { setBadge: setBadge, GROUPS: GROUPS, FLAT: FLAT };
+
+  /* ---- v4.22: command palette loader (lazy, one script tag) ---- */
+  function ensurePalette() {
+    if (window.PVDB_palette) return Promise.resolve(window.PVDB_palette);
+    return new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = '/lib/command-palette.js';
+      s.onload = function () { resolve(window.PVDB_palette); };
+      s.onerror = function () { resolve(null); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function bindPalette() {
+    var btn = document.getElementById('pvdb-search-trigger');
+    if (btn) btn.addEventListener('click', function () {
+      ensurePalette().then(function (p) { if (p) p.open(); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        /* palette.js has its own listener once loaded; avoid double-toggle */
+        if (!window.PVDB_palette) {
+          e.preventDefault();
+          ensurePalette().then(function (p) { if (p) p.open(); });
+        }
+      }
+    });
+  }
 
   // i18n 缺位时自动补载：导航双语 + 全站中英浮钮
   function ensureI18n() {

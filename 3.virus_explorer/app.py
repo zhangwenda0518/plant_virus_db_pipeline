@@ -1,4 +1,6 @@
 import os
+import re
+import json
 import gc
 import threading
 import time
@@ -534,6 +536,137 @@ except Exception as _e:
     print("Global search index failed (%s); falling back to Organism only" % _e)
     df_global["_search_blob"] = df_global["Organism"].fillna("").astype(str).str.lower()
 
+# ── 启发式补全池（边打字边联想）──────────────────────────────────────────────
+# 候选 = 库内实体值（物种/寄主/国家/科，热度 = 序列记录数）+ virus_names 别名表
+# （缩写/异名 → 正名）。打分与网关 /api/v1/suggest 同一套分层：精确 > 别名 >
+# 前缀 > 词首 > 子串 > 模糊纠错（close_terms；访问号等含数字查询不纠错）。
+_SUG_ITEMS = []          # [(label, type, pop), ...]
+_SUG_BY_LABEL = {}       # label.lower() -> [(label, type, pop), ...]
+_SUG_ALIAS = {}          # 别名小写 -> [正名 label, ...]（virus_names 别名表）
+try:
+    for _v, _c in df_global['Organism'].value_counts().items():
+        _SUG_ITEMS.append((str(_v), 'virus', int(_c)))
+    for _v, _c in df_global['Host_Name'].value_counts().items():
+        if str(_v) != 'Unknown':
+            _SUG_ITEMS.append((str(_v), 'host', int(_c)))
+    for _v, _c in _country_counts.items():
+        _SUG_ITEMS.append((str(_v), 'country', int(_c)))
+    for _v, _c in df_global['Family'].value_counts().items():
+        if str(_v) != 'Unknown':
+            _SUG_ITEMS.append((str(_v), 'family', int(_c)))
+    for _it in _SUG_ITEMS:
+        _SUG_BY_LABEL.setdefault(_it[0].lower(), []).append(_it)
+    if _VIRUS_NAMES is not None and getattr(_VIRUS_NAMES, 'names', None) is not None \
+            and _VIRUS_NAMES.names.ready:
+        _vn_idx = _VIRUS_NAMES.names
+        for _k, _ids in _vn_idx.alias.items():
+            _names = sorted({_vn_idx.canon[_i] for _i in _ids if 0 <= _i < len(_vn_idx.canon)})
+            if _names:
+                _SUG_ALIAS[_k] = _names
+    print(f"Suggest pool ready: {len(_SUG_ITEMS):,} entities + {len(_SUG_ALIAS):,} aliases")
+except Exception as _e:
+    _SUG_ITEMS, _SUG_BY_LABEL, _SUG_ALIAS = [], {}, {}
+    print("Suggest pool build failed (%s); suggest disabled" % _e)
+
+_SUG_TYPE_ORDER = {'virus': 0, 'family': 1, 'host': 2, 'country': 3}
+
+
+def _suggest_local(q, limit=8):
+    """实体 + 别名 + 模糊三层联想，返回 [(label, type, score, via, alias), ...]。"""
+    qlow = str(q or '').strip().lower()
+    if not qlow or not _SUG_ITEMS:
+        return []
+    qns = qlow.replace(' ', '')
+    scored, seen = [], set()
+
+    def add(lab, typ, pop, score, via, alias=None):
+        key = (typ, lab.lower())
+        if key in seen:
+            return
+        seen.add(key)
+        scored.append((-(score + min(pop, 50) * 0.1), _SUG_TYPE_ORDER.get(typ, 9),
+                       lab, score, via, alias, typ))
+
+    # 1) 实体层：精确 100 > 前缀 85 > 词首 75 > 去空格子串 60
+    for lab, typ, pop in _SUG_ITEMS:
+        ll = lab.lower()
+        if ll == qlow:
+            add(lab, typ, pop, 100, 'label')
+        elif ll.startswith(qlow):
+            add(lab, typ, pop, 85, 'label')
+        elif any(t.startswith(qlow) for t in ll.split()):
+            add(lab, typ, pop, 75, 'word')
+        elif qns in ll.replace(' ', ''):
+            add(lab, typ, pop, 60, 'label')
+
+    # 2) 别名层：缩写/别名 → 正名（"CTV" → Citrus tristeza virus）
+    for al, names in _SUG_ALIAS.items():
+        if al == qlow:
+            sc = 88
+        elif al.startswith(qlow):
+            sc = 70
+        elif len(qlow) >= 3 and qns in al.replace(' ', ''):
+            sc = 55
+        else:
+            continue
+        for name in names:
+            for lab, typ, pop in _SUG_BY_LABEL.get(name.lower(), ()):
+                add(lab, typ, pop, sc, 'alias', al)
+
+    # 3) 模糊层：结果不足时用 close_terms 纠错（close_keys 的 likely_name 守卫：
+    #    访问号等含数字/过短查询词不纠错）。命中正名 → 回填库内实体热度。
+    if len(scored) < limit and _VIRUS_NAMES is not None \
+            and getattr(_VIRUS_NAMES, 'names', None) is not None and _VIRUS_NAMES.names.ready:
+        for name in _VIRUS_NAMES.names.close_terms(qlow, limit=6):
+            for lab, typ, pop in _SUG_BY_LABEL.get(name.lower(), ()):
+                add(lab, typ, pop, 30, 'fuzzy')
+
+    scored.sort(key=lambda t: (t[0], t[1], t[2]))
+    return [(s[2], s[6], s[3], s[4], s[5]) for s in scored[:limit]]
+
+
+# 联想补全回调：打字停顿（debounce=350ms）后给出候选词；点击候选 = ?q= 深链检索
+@callback(
+    Output("global-q-suggest", "children"),
+    Input("global-q", "value"),
+    prevent_initial_call=True,
+)
+def _render_global_q_suggest(q):
+    try:
+        if not q or not str(q).strip():
+            return ''
+        hits = _suggest_local(str(q), limit=8)
+        if not hits:
+            return ''
+        _type_color = {'virus': 'blue', 'host': 'teal', 'country': 'cyan', 'family': 'indigo'}
+        out = [dmc.Text("联想：", size="xs", c="dimmed", style={"flexShrink": 0})]
+        for lab, typ, score, via, alias in hits:
+            disp = lab if not alias else '%s (aka %s)' % (lab, alias)
+            out.append(html.A(
+                dmc.Badge(disp, variant="light", color=_type_color.get(typ, 'gray'),
+                          radius="sm", size="sm"),
+                href="?q=" + _urlq(lab) + "&view=results",
+                target="_self",
+                style={"textDecoration": "none"},
+            ))
+        return out
+    except Exception:
+        return ''
+
+
+# Enter/失焦提交桥：把输入框当前文本写入 global-q-committed Store（重算回调、
+# chips、URL 同步的触发源）；打字过程不触发重算，深链 ?q= 由 parse_url_params 写入。
+@callback(
+    Output("global-q-committed", "data", allow_duplicate=True),
+    Input("global-q", "n_submit"),
+    Input("global-q", "n_blur"),
+    State("global-q", "value"),
+    prevent_initial_call=True,
+)
+def _commit_global_q(_n_submit, _n_blur, q):
+    return str(q or '').strip()
+
+
 # 宿主筛选器选项：每个宿主标注「不同病毒种数 · 序列记录数」
 # 说明：节段病毒的一个 isolate 有多个节段记录 → n_seq 会偏大，故同时给出 n_vir（去重后的病毒种数）。
 try:
@@ -687,7 +820,145 @@ _AI_SUMMARY_CACHE = {}
 _AI_SUMMARY_CACHE_MAX = 96
 _AI_SUMMARY_TTL = 24 * 3600
 # prompt/事实注入逻辑版本：升级即作废旧缓存，避免用户拿到旧版生成的摘要
-_AI_SUMMARY_CACHE_VER = 4
+_AI_SUMMARY_CACHE_VER = 5
+# /explorer/api/virus-summary 的轻量限流（单 worker + 4 threads，内存字典足够）
+_AI_API_HITS = {}
+# 预生成摘要的磁盘缓存：docs/data/virus_ai_summaries/<slug>.<lang>.json
+# viruspage 直接读这些静态文件；只有缺失时才回落到 API 生成。
+_AI_SUMMARY_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "docs", "data", "virus_ai_summaries",
+)
+_AI_SUMMARY_SCHEMA = "pvdb-virus-ai-summary/1"
+
+
+def _ai_summary_model():
+    """摘要生成实际使用的 LLM 标识（知识库服务 /query 读取 .env 的 AI_MODEL）。
+    显式环境变量优先；否则读知识库的 .env；都拿不到时写 unknown，保证缓存可溯源。"""
+    for var in ("PVDB_AI_SUMMARY_MODEL", "AI_MODEL"):
+        val = (os.environ.get(var) or "").strip()
+        if val:
+            return val
+    try:
+        with open("/opt/plant_virus_db/.env", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if line.startswith("AI_MODEL="):
+                    val = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if val:
+                        return val
+    except Exception:
+        pass
+    return "unknown"
+
+
+AI_SUMMARY_MODEL = _ai_summary_model()
+
+
+def _ai_slug_ok(slug):
+    return bool(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,120}", slug or ""))
+
+
+def _ai_cache_path(slug, lang):
+    return os.path.join(_AI_SUMMARY_DIR, "%s.%s.json" % (slug, lang))
+
+
+def _ai_data_version():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                               "docs", "data", "DATA_VERSION"), encoding="utf-8") as fh:
+            text = fh.read(2000)
+        m = re.search(r"^VERSION\s*=\s*([^\n\r]+)", text, re.M)
+        if m:
+            return m.group(1).strip()[:120]
+        for line in text.splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                return line[:120]
+        return ""
+    except Exception:
+        return ""
+
+
+def _ai_read_cache(slug, lang):
+    if not _ai_slug_ok(slug):
+        return None
+    path = _ai_cache_path(slug, lang)
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if data.get("schema") != _AI_SUMMARY_SCHEMA:
+            return None
+        if int(data.get("prompt_ver") or 0) != _AI_SUMMARY_CACHE_VER:
+            return None
+        if not (data.get("answer") or "").strip():
+            return None
+        return data
+    except Exception:
+        return None
+
+
+def _ai_db_counts(slug):
+    """Authoritative counts for the payload (sequences/hosts/countries/hosts_curated)."""
+    out = {}
+    try:
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        seq_p = os.path.join(base, "docs", "data", "virus_omics", slug + ".sequences.json")
+        if os.path.exists(seq_p):
+            with open(seq_p, encoding="utf-8") as fh:
+                out["sequences"] = int(json.load(fh).get("total") or 0)
+        prof_p = os.path.join(base, "docs", "data", "virus_pages", slug + ".json")
+        if os.path.exists(prof_p):
+            with open(prof_p, encoding="utf-8") as fh:
+                c = (json.load(fh).get("counts") or {})
+            out["hosts"] = int(c.get("hosts") or 0)
+            out["countries"] = int(c.get("countries") or 0)
+            out["primers"] = int(c.get("primers") or 0)
+    except Exception:
+        pass
+    return out
+
+
+def _ai_write_cache(slug, lang, name, ictv, data):
+    if not _ai_slug_ok(slug):
+        return None
+    try:
+        os.makedirs(_AI_SUMMARY_DIR, exist_ok=True)
+        db_counts = _ai_db_counts(slug)
+        answer = data.get("answer") or ""
+        ai_nums = sorted({int(x.replace(",", "")) for x in
+                          re.findall(r"(\d[\d,]{2,})\s*(?:条序列|条 accession|sequence records|sequences)", answer)})
+        mism = [n for n in ai_nums if db_counts and n not in
+                {db_counts.get("sequences"), db_counts.get("hosts"), db_counts.get("countries")}]
+        payload = {
+            "schema": _AI_SUMMARY_SCHEMA,
+            "db_counts": db_counts,
+            "number_qc": ("numbers_in_text_differ_from_db" if mism else "ok"),
+            "ai_numbers_seen": ai_nums,
+            "slug": slug,
+            "name": name or "",
+            "ictv": ictv or "",
+            "lang": lang,
+            "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "prompt_ver": _AI_SUMMARY_CACHE_VER,
+            "data_version": _ai_data_version(),
+            "model": AI_SUMMARY_MODEL,
+            "route": data.get("route") or "",
+            "answer": data.get("answer") or "",
+            "sources": (data.get("sources") or [])[:40],
+            "evidence": data.get("evidence") or {},
+        }
+        path = _ai_cache_path(slug, lang)
+        tmp = "%s.tmp.%d" % (path, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, path)
+        return payload
+    except Exception as exc:
+        print("[ai-summary] cache write failed for %s/%s: %s" % (slug, lang, exc), flush=True)
+        return None
 
 
 def _ai_db_facts(sp):
@@ -814,7 +1085,7 @@ def _ai_summary_prompt(sp, lang, facts=""):
             "Write 700–1000 words in flowing academic prose; short Markdown lists and the one table are allowed. "
             "Use only knowledge-base fragments, database records and the DATABASE FACTS below; cite every key "
             "claim drawn from the knowledge base as [n], and write \"knowledge base has no entry\" only for "
-            "fields where neither source has information. Do not invent facts.%s"
+            "fields where neither source has information. Do not invent facts. NUMERIC RULE: never generate any count yourself; any number of sequences/hosts/countries/primers/papers must be copied verbatim from DATABASE FACTS, and if a count is absent from the facts omit the number entirely.%s"
         ) % (sp, fact_block)
     return (
         "请基于知识库为植物病毒「%s」撰写一份详尽的结构化档案。先写两段「概览」（它是什么、为何重要），"
@@ -827,7 +1098,7 @@ def _ai_summary_prompt(sp, lang, facts=""):
         "全文 1000–1500 字，学术散文体，可穿插简短列表与上面唯一一张表格。"
         "速览表各行优先采用下方「平台数据库权威事实」，知识库用于补充叙述；"
         "只有两类来源都没有的字段才标注“知识库暂无”。"
-        "只使用知识库片段、库内数据和下方事实，来自知识库的关键结论一律用 [n] 标注；不要编造。%s"
+        "只使用知识库片段、库内数据和下方事实，来自知识库的关键结论一律用 [n] 标注；不要编造。数字纪律：不要自行生成任何计数，序列/寄主/国家/引物/文献等数量必须逐字采用下方「平台数据库权威事实」，事实中没有的计数一律不写数字。%s"
     ) % (sp, fact_block)
 
 
@@ -854,6 +1125,98 @@ def _ai_summary_query(sp, lang, refresh=False):
         _AI_SUMMARY_CACHE.pop(next(iter(_AI_SUMMARY_CACHE)), None)
     _AI_SUMMARY_CACHE[key] = (now, data)
     return data, None
+
+
+@server.route("/explorer/api/virus-summary")
+def _api_virus_summary():
+    """JSON endpoint used by the static /viruspage/ dossier.
+
+    Flow:
+      1. /viruspage/ reads docs/data/virus_ai_summaries/<slug>.<lang>.json
+         directly — a pre-generated summary never touches this endpoint.
+      2. If that file is missing (or refresh=1), this endpoint generates once,
+         writes the file atomically, and returns it.
+      3. Non-local callers are limited to 4 generations/minute; local batch
+         jobs (127.0.0.1) are exempt.
+    """
+    from flask import jsonify, request
+
+    name = (request.args.get("name") or "").strip()
+    ictv = (request.args.get("ictv") or "").strip()[:200]
+    slug = (request.args.get("slug") or "").strip().lower()
+    lang = "en" if (request.args.get("lang") or "").lower() == "en" else "zh"
+    refresh = (request.args.get("refresh") or "").lower() in ("1", "true", "yes")
+    if not _ai_slug_ok(slug):
+        return jsonify({"ok": False, "error": "valid slug is required"}), 400
+    bundle_path = os.path.join(os.path.dirname(_AI_SUMMARY_DIR), "virus_pages", slug + ".json")
+    if not os.path.exists(bundle_path):
+        return jsonify({"ok": False, "error": "unknown virus slug: %s" % slug}), 404
+
+    # 1) disk cache (pre-generated or an earlier on-demand run)
+    if not refresh:
+        cached = _ai_read_cache(slug, lang)
+        if cached:
+            resp = jsonify({
+                "ok": True,
+                "cached": True,
+                "source": "disk",
+                "slug": slug,
+                "name": cached.get("name") or name,
+                "ictv": cached.get("ictv") or ictv,
+                "lang": lang,
+                "generated": cached.get("generated") or "",
+                "prompt_ver": cached.get("prompt_ver"),
+                "data_version": cached.get("data_version") or "",
+                "model": cached.get("model") or AI_SUMMARY_MODEL,
+                "answer": cached.get("answer") or "",
+                "sources": cached.get("sources") or [],
+                "route": cached.get("route") or "",
+                "evidence": cached.get("evidence") or {},
+            })
+            resp.headers["Cache-Control"] = "no-store"
+            return resp
+
+    # name 只在需要现场生成时必填；命中磁盘缓存时可直接用缓存里的 name。
+    if not name or len(name) > 200:
+        return jsonify({"ok": False, "error": "name is required (max 200 chars)"}), 400
+
+    # 2) generation (rate-limited for non-local callers)
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+    if ip not in ("127.0.0.1", "::1", "localhost"):
+        now = time.time()
+        hits = [t for t in _AI_API_HITS.get(ip, []) if now - t < 60]
+        if len(hits) >= 4:
+            resp = jsonify({"ok": False, "error": "rate limit: 4 summary generations per minute"})
+            resp.headers["Cache-Control"] = "no-store"
+            return resp, 429
+        hits.append(now)
+        _AI_API_HITS[ip] = hits
+
+    data, err = _ai_summary_query(name, lang, refresh)
+    if err:
+        resp = jsonify({"ok": False, "error": err, "name": name, "lang": lang, "slug": slug})
+        resp.headers["Cache-Control"] = "no-store"
+        return resp, 503
+    payload = _ai_write_cache(slug, lang, name, ictv, data) or {}
+    resp = jsonify({
+        "ok": True,
+        "cached": False,
+        "source": "generated",
+        "slug": slug,
+        "name": name,
+        "ictv": ictv,
+        "lang": lang,
+        "generated": payload.get("generated") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "prompt_ver": _AI_SUMMARY_CACHE_VER,
+        "data_version": payload.get("data_version") or _ai_data_version(),
+        "model": payload.get("model") or AI_SUMMARY_MODEL,
+        "answer": data.get("answer") or "",
+        "sources": (data.get("sources") or [])[:40],
+        "route": data.get("route") or "",
+        "evidence": data.get("evidence") or {},
+    })
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 def _ai_summary_markdown(sp, lang, data):
@@ -1152,7 +1515,7 @@ document.addEventListener('click', function(e){
 
 # Load name mapping into memory (shared cache)
 import csv
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, OrderedDict
 NAME_MAP_CACHE = {}
 _map_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "data", "name_mapping.tsv")
 if os.path.exists(_map_path):
@@ -1305,6 +1668,74 @@ _GENOME_DIR = os.path.join(_PROFILE_BASE, "genome_annotations")
 _PAPERS_JSON = os.path.join(_PROFILE_BASE, "7.literature_tracker", "papers.json")
 _PRIMER_TSV = getattr(_cfgmod, "PRIMER_OUTPUTS", {}).get("reference_tsv", "")
 
+
+# ── gbdraw 离线 genome map（41.genome_maps 批量产物）──────────────────────────
+# index.json 键为 ICTV 物种名；Explorer 的 Organism 是 NCBI 名 → build_profile 用
+# canon（Species_ICTV）优先、NCBI 名兜底双查。SVG 由 nginx 在 /data/genome_maps/ 静态提供。
+_GM_INDEX_PATH = os.path.join(_PROFILE_BASE, "docs", "data", "genome_maps", "index.json")
+_GM_BASE_URL = "/data/genome_maps/"
+_GM_INDEX = None
+_GM_INDEX_LOCK = threading.Lock()
+_GM_BY_NAME = {}
+
+
+def _gm_norm(s):
+    """名称归一化（与 41.genome_maps/lookup.py 同一套）。"""
+    s = (s or "").lower().replace("_", " ")
+    s = re.sub(r"[^a-z0-9\[\]().,\s-]+", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _gm_base(s):
+    """剥掉括号注 / strain|isolate|variant 后缀的基名。"""
+    s = _gm_norm(s)
+    for _ in range(4):
+        before = s
+        s = re.sub(r"\s*\[[^\]]*\]\s*$", "", s)
+        s = re.sub(r"\s*\([^)]*\)\s*$", "", s)
+        s = re.sub(r"\s+-\s*[a-z0-9].*$", "", s)
+        s = re.sub(r"\s+(?:strain|isolate|variant)\s+.*$", "", s)
+        s = s.strip(" ,;:")
+        if s == before:
+            break
+    return s
+
+
+def _genome_maps_lookup(name):
+    """物种名（ICTV 名 / NCBI 名 / slug）→ genome_maps index 条目；未命中 None。
+    index 的 species 键是 slug，首次加载时另建 归一化名→条目 字典，查询 O(1)。"""
+    global _GM_INDEX
+    if _GM_INDEX is None:
+        with _GM_INDEX_LOCK:
+            if _GM_INDEX is None:
+                try:
+                    with open(_GM_INDEX_PATH, encoding="utf-8") as _f:
+                        _GM_INDEX = _pj.load(_f)
+                    _sp0 = _GM_INDEX.get("species") or {}
+                    for _v in _sp0.values():
+                        for _nm in (_v.get("name"), _v.get("display"), _v.get("virus_page")):
+                            _nk = _gm_norm(_nm)
+                            if _nk and _nk not in _GM_BY_NAME:
+                                _GM_BY_NAME[_nk] = _v
+                    print("genome_maps index: %d species, %d name keys" % (len(_sp0), len(_GM_BY_NAME)))
+                except Exception as _e:
+                    print("genome_maps index load failed (%s); gbdraw maps off" % _e)
+                    _GM_INDEX = {}
+    sp = (_GM_INDEX or {}).get("species") or {}
+    q = (name or "").strip()
+    if not sp or not q:
+        return None
+    if q in sp:
+        return sp[q]
+    nk = _gm_norm(q)
+    hit = _GM_BY_NAME.get(nk)
+    if hit:
+        return hit
+    bq = _gm_base(q)
+    if bq and bq != nk:
+        return _GM_BY_NAME.get(bq)
+    return None
+    return None
 # ── /virus/* 兼容路由（8.virus_profile 独立应用已并入 explorer，不再单独部署）──
 # 下载路由：build_profile 的注释文件链接仍指向 /virus/files/，由本进程直接服务
 @server.route("/virus/files/<path:filepath>")
@@ -1316,7 +1747,7 @@ def _vp_files(filepath):
     # （服务以 root 运行，/etc/shadow、.env 均在射程内）。safe_join 对 ../ 直接抛 NotFound → 404。
     return flask.send_from_directory(_GENOME_DIR, filepath)
 
-# 深链兼容：/virus/<物种> → 跳到 explorer 的 Virus Profile 标签并选中该物种
+# 深链兼容：/virus/<物种> → 统一病毒全档页（/viruspage/）
 @server.route("/virus/", defaults={"sub": ""})
 @server.route("/virus/<path:sub>")
 def _vp_redirect(sub):
@@ -1324,7 +1755,7 @@ def _vp_redirect(sub):
     from urllib.parse import quote
     if sub.startswith("files/"):
         return flask.redirect("/explorer/")
-    target = "/explorer/?profile=" + quote(sub) if sub else "/explorer/"
+    target = "/viruspage/?q=" + quote(sub) if sub else "/viruspage/"
     return flask.redirect(target)
 
 def _profile_species_list():
@@ -1643,7 +2074,7 @@ def _symptom_card(name, disp):
                 dmc.Anchor("Symptom table →", href=table_href, target="_blank", size="sm", c="blue"),
                 dmc.Anchor("Host tree →", href="/relations/?q=" + _urlq(link_name) + "#hosts", target="_blank", size="sm", c="blue"),
                 dmc.Anchor("AI summary (knowledge base) →",
-                           href="/explorer/?ai=" + _urlq(disp), size="sm", c="blue"),
+                           href="/viruspage/?q=" + _urlq(disp) + "#ai", size="sm", c="blue"),
             ]),
         ])
 
@@ -2904,158 +3335,6 @@ def _build_profile_uncached(name):
         dmc.Text(meta, size="sm", c="dimmed", mt=4),
     ])]
 
-    # ── Entity-page context: coverage flags + candidate evidence (beta) ──
-    cov = _coverage_for(name) or _coverage_for(canon)
-    ev = _evidence_for(name) or _evidence_for(canon)
-    reg = _regulatory_for(name) or _regulatory_for(canon)
-    ctx = _context_for(name) or _context_for(canon)
-    # 症状表是独立数据源：覆盖率矩阵可能落后于它，命中症状行就以实际数据为准补上徽章
-    sym_recs = _symptom_rows(name) or _symptom_rows(canon)
-    # QPD-inspired at-a-glance summary + in-page navigation (all links stay on this profile)
-    out.append(_overview_card(info, cov, reg, ctx, pc, disp))
-    out.append(_profile_toc(bool(reg), bool(ctx), bool(accs or segments), bool(papers), bool(lit)))
-    # DPV 原文优先；无 DPV 收录时从本库序列/宿主/介体/文献层自动整理同结构说明
-    out.append(_description_card(name, disp, info, cov, sym_recs, segments, proteins, papers, pc))
-    if cov:
-        present = set(cov.get("dims_present") or [])
-        if sym_recs:
-            present.add("symptom")
-        chips = []
-        for dim_key, dim_label in _COVERAGE_DIM_LABELS:
-            has = dim_key in present
-            chips.append(dmc.Badge(
-                ("✓ " if has else "✗ ") + dim_label,
-                color="green" if has else "gray", variant="light", size="sm",
-            ))
-        n_cov = len(present)
-        out.append(dmc.Paper(id="profile-coverage", withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Group(justify="space-between", align="center", children=[
-                dmc.Title("Data Coverage", order=5),
-                dmc.Text("%d/10 dimensions · priority %s" % (
-                    n_cov, cov.get("priority_score") or "–"), size="xs", c="dimmed"),
-            ]),
-            dmc.Group(gap=5, mt="xs", style={"flexWrap": "wrap", "rowGap": "5px"}, children=chips),
-            dmc.Group(gap="md", mt="sm", style={"flexWrap": "wrap"}, children=[
-                dmc.Anchor("Open coverage matrix →", href="/coverage/?q=" + _urlq(disp), size="sm", c="blue"),
-                dmc.Anchor("Evidence beta (%d) →" % len(ev) if ev else "Evidence beta →",
-                           href="/evidence/?q=" + _urlq(disp), size="sm", c="blue"),
-            ]),
-        ]))
-
-    out.append(_symptom_card(name, disp))
-
-    _disease_layers_card = _disease_layer_card(disp, name, info)
-    if _disease_layers_card is not None:
-        out.append(_disease_layers_card)
-
-    if ev:
-        ev_rows = []
-        _ev_colors = {"applied": "green", "pending": "yellow", "needs_review": "red",
-                      "reconciled": "blue", "extracted": "gray"}
-        for rec in ev[:3]:
-            quote = (rec.get("quote") or "").strip()
-            if len(quote) > 260:
-                quote = quote[:259].rstrip() + "…"
-            src = (rec.get("source_url") or "").strip()
-            ev_rows.append(html.Div(style={"padding": "6px 0", "borderBottom": "1px solid #f0f0f0"}, children=[
-                dmc.Group(gap=6, align="center", style={"flexWrap": "wrap"}, children=[
-                    dmc.Badge(rec.get("status") or "extracted", size="sm", variant="light",
-                              color=_ev_colors.get(rec.get("status"), "gray")),
-                    dmc.Text(rec.get("value") or "(no value)", size="sm", fw=600),
-                    html.A("source ↗", href=src, target="_blank", rel="noopener noreferrer",
-                           style={"fontSize": "11px", "color": "#1f6fa9"}) if src else None,
-                ]),
-                dmc.Text(quote or "No supporting quote stored.", size="xs", c="dimmed", mt=2),
-            ]))
-        out.append(dmc.Paper(withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Group(justify="space-between", align="center", children=[
-                dmc.Title("Candidate Evidence (beta, %d)" % len(ev), order=5),
-                dmc.Text("LLM-extracted; verify quote & source", size="xs", c="dimmed"),
-            ]),
-            *ev_rows,
-            dmc.Anchor("Open evidence beta →", href="/evidence/?q=" + _urlq(disp), size="sm", c="blue", mt="xs"),
-        ]))
-
-    if reg:
-        reg_rows = []
-        _reg_color = {"quarantine": "red", "rnqp": "yellow", "official_control": "blue",
-                      "eradicated": "green", "regulated": "blue",
-                      "non_quarantine_regulated": "grape",
-                      "excepted": "gray", "other": "gray"}
-        grouped = {}
-        for rec in reg:
-            key = rec.get("jurisdiction_id") or rec.get("jurisdiction_name") or "?"
-            grouped.setdefault(key, []).append(rec)
-        for _jid, items in grouped.items():
-            first = items[0]
-            statuses = list(dict.fromkeys([i.get("status_raw") or i.get("status_group") for i in items]))
-            reg_rows.append(html.Div(style={"padding": "6px 0", "borderBottom": "1px solid #f0f0f0"}, children=[
-                dmc.Group(gap=6, align="center", style={"flexWrap": "wrap"}, children=[
-                    dmc.Badge(first.get("jurisdiction_name") or first.get("jurisdiction_id") or "",
-                              size="sm", variant="light", color="blue"),
-                    *[dmc.Badge(s, size="sm", variant="light",
-                                color=_reg_color.get(first.get("status_group"), "gray"))
-                      for s in statuses[:2]],
-                    dmc.Text("%d entr%s" % (len(items), "y" if len(items) == 1 else "ies"),
-                             size="xs", c="dimmed"),
-                    dmc.Text(str(first.get("year_added") or ""), size="xs", c="dimmed"),
-                ]),
-                dmc.Text(first.get("section") or "", size="xs", c="dimmed"),
-                html.A("official source ↗", href=first.get("source_url") or "#",
-                       target="_blank", rel="noopener noreferrer",
-                       style={"fontSize": "11px", "color": "#1f6fa9"}),
-            ]))
-        out.append(dmc.Paper(id="profile-regulatory", withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Group(justify="space-between", align="center", children=[
-                dmc.Title("Quarantine Status (%d)" % len(reg), order=5),
-                dmc.Text("official regulations; not an outbreak report", size="xs", c="dimmed"),
-            ]),
-            *reg_rows,
-            dmc.Anchor("Open virus regulatory registry →",
-                       href="/alerts/?virus=" + _urlq(disp) + "#regulatory", size="sm", c="blue", mt="xs"),
-        ]))
-
-    if ctx:
-        ctx_rows = []
-        _tier_color = {"official_report": "blue", "official_alert": "green",
-                       "signal": "yellow", "regulatory": "grape", "reference": "gray"}
-        _status_color = {"confirmed": "green", "suspected": "yellow", "unknown": "gray"}
-        for rec in ctx[:4]:
-            ctx_rows.append(html.Div(style={"padding": "6px 0", "borderBottom": "1px solid #f0f0f0"}, children=[
-                dmc.Group(gap=6, align="center", style={"flexWrap": "wrap"}, children=[
-                    dmc.Badge(rec.get("tier") or "report", size="sm", variant="light",
-                              color=_tier_color.get(rec.get("tier"), "gray")),
-                    dmc.Badge(rec.get("status") or "unknown", size="sm", variant="light",
-                              color=_status_color.get(rec.get("status"), "gray")),
-                    dmc.Text(rec.get("date") or "date unknown", size="xs", c="dimmed"),
-                    dmc.Text(rec.get("country_iso3") or "", size="xs", c="dimmed"),
-                ]),
-                html.A(rec.get("title") or "", href=rec.get("source_url") or "/alerts/",
-                       target="_blank", rel="noopener noreferrer",
-                       style={"fontSize": "12.5px", "color": "#173e5c", "fontWeight": 600}),
-                dmc.Text(rec.get("source_name") or "", size="xs", c="dimmed"),
-            ]))
-        out.append(dmc.Paper(id="profile-outbreak", withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Group(justify="space-between", align="center", children=[
-                dmc.Title("Outbreak Context (%d)" % len(ctx), order=5),
-                dmc.Text("official reports + signals; not evidence", size="xs", c="dimmed"),
-            ]),
-            *ctx_rows,
-            dmc.Anchor("Open outbreak context →", href="/alerts/?q=" + _urlq(disp), size="sm", c="blue", mt="xs"),
-        ]))
-
-    # Submission Sources：提交单位（紧跟头部卡片展示；vp 深链页共用本函数）
-    if submitters:
-        top = sorted(submitters.items(), key=lambda kv: -kv[1])[:5]
-        rows = [dmc.Text("%s%s" % (inst, ("  ·  %d records" % n) if n > 1 else ""), size="sm", mb=2)
-                for inst, n in top]
-        if len(submitters) > 5:
-            rows.append(dmc.Text("…and %d more institutions" % (len(submitters) - 5),
-                                 size="xs", c="dimmed"))
-        out.insert(1, dmc.Paper(withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Title("Submission Sources (%d unique)" % len(submitters), order=5, mb="xs"),
-            *rows]))
-
     if accs:
         rows = []
         # 下载按钮：每种文件给一个可辨识的颜色（旧版 gff3/gb 用 gray，看起来像禁用）。
@@ -3086,40 +3365,91 @@ def _build_profile_uncached(name):
             dmc.Title("Genome Annotation Downloads (%d)" % len(accs), order=5, mb="sm"),
             *rows]))
 
-    # Genome Map: one per distinct structure (segment), deduplicated by isolate. Viroids (no CDS) show genome backbone only.
-    seg_with_feats = segments
-    has_any_cds = any(s["feats"] for s in segments)
-    if segments:
-        graphs = []
-        for s in segments:
-            seglab = (" · " + s["seg_label"]) if s["seg_label"] else ""
-            iso = (" · %d isolates" % s["n"]) if s["n"] > 1 else ""
-            graphs.append(dmc.Text("%s%s · %s bp · %d CDS%s" % (s["rep"], seglab, s["glen"] or "?", len(s["feats"]), iso),
-                                   size="xs", fw=600, mt="xs"))
-            if s["feats"]:
-                graphs.append(dcc.Graph(responsive=True, figure=_genome_map_fig(s["feats"], s["glen"]),
-                                        config={"displayModeBar": False, "responsive": True}, style={"height": "180px"}))
-            else:
-                # No CDS (viroid etc.): circular map
-                import math
-                n = min(s["glen"] or 1, 2000)  # sampling for smooth circle
-                r = 1
-                theta = [2 * math.pi * i / n for i in range(n + 1)]
-                cx, cy = [r * math.cos(t) for t in theta], [r * math.sin(t) for t in theta]
-                fig = go.Figure()
-                fig.add_trace(go.Scatter(x=cx, y=cy, mode="lines", line=dict(color="#adb5bd", width=3),
-                    hovertext="%s bp circular" % (s["glen"] or "?"), hoverinfo="text", showlegend=False))
-                fig.add_annotation(x=0, y=0, text="Circular · %s bp<br>No CDS (viroid/non-coding)" % (s["glen"] or "?"),
-                    showarrow=False, font=dict(size=9, color="#888"))
-                fig.update_layout(height=220, margin=dict(l=8, r=8, t=4, b=4), plot_bgcolor="white",
-                    xaxis=dict(visible=False, scaleanchor="y", scaleratio=1, fixedrange=True),
-                    yaxis=dict(visible=False, fixedrange=True))
-                graphs.append(dcc.Graph(responsive=True, figure=fig, config={"displayModeBar": False, "responsive": True}, style={"height": "240px"}))
-        gtitle = "Genome Map (%d segments/sequences)" % len(segments) if len(segments) > 1 else "Genome Map"
-        tip = "Colored arrows = CDS, top row = plus strand / bottom row = minus strand. Hover for product and position. Multiple isolates of the same segment merged." if has_any_cds else "Viroid — no CDS features; genome backbone only."
+    # Genome Map: gbdraw 离线 SVG 优先（41.genome_maps 批量产物，nginx /data/genome_maps/ 提供）。
+    # 拓扑按 GenBank LOCUS 圈/线不混；节段各一张 SVG；多节段物种另有 panel 合图。
+    # index 键为 ICTV 名而 Explorer 传 NCBI 名 → canon（Species_ICTV）优先、name 兜底；
+    # 两查都未命中才回落到下面的 plotly 现画。
+    _gm = _genome_maps_lookup(canon) or _genome_maps_lookup(name)
+    _segs = (_gm.get("segments") or []) if _gm else []
+    _gm_main = (_gm.get("panel") or (_segs[0].get("svg") if _segs else "")) if _gm else ""
+    if _gm_main:
+        _segs = _gm.get("segments") or []
+        _chips = []
+        for _s in _segs:
+            if not _s.get("svg"):
+                continue
+            _cap = "%s · %s · %s bp · %d CDS · %s" % (
+                _s.get("segment") or "genome",
+                _s.get("accession") or "?",
+                "{:,}".format(_s["length"]) if _s.get("length") else "?",
+                _s.get("n_cds") or 0,
+                _s.get("mode") or _s.get("topology") or "?")
+            if _s.get("topology_override"):
+                _cap += " (majority)"
+            _chips.append(html.A(_cap, href=_GM_BASE_URL + _s["svg"], target="_blank",
+                                 style={"display": "inline-flex", "padding": "2px 8px",
+                                        "borderRadius": "4px", "fontSize": "11px", "fontWeight": 600,
+                                        "color": "#5f3dc4", "background": "#f0ebfa",
+                                        "border": "1px solid #d5c9f0", "textDecoration": "none"}))
+        _badges = [
+            dmc.Badge("gbdraw", color="grape", variant="light", size="sm"),
+            dmc.Badge("Circular" if _gm.get("topology") == "circular" else "Linear",
+                      color="blue", variant="light", size="sm"),
+        ]
+        if _gm.get("segmented"):
+            _badges.append(dmc.Badge("%d segments" % len(_segs), color="teal", variant="light", size="sm"))
+        if _gm.get("topology_conflict"):
+            _badges.append(dmc.Badge("topology unified", color="orange", variant="light", size="sm"))
+        _tip = ("Topology follows each GenBank LOCUS — circular/linear never forced. Click a chip to open the full-size SVG."
+                if _gm.get("segmented") else
+                "Topology follows the GenBank LOCUS — circular and linear are never forced.")
         out.append(dmc.Paper(id="profile-genome", withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Title(gtitle, order=5, mb="xs"),
-            dmc.Text(tip, size="xs", c="dimmed", mb="xs"),
+            dmc.Group(justify="space-between", align="center", style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+                dmc.Group(gap="xs", align="center", children=[dmc.Title("Genome Map", order=5), *_badges]),
+                html.A("open SVG ↗", href=_GM_BASE_URL + _gm_main, target="_blank",
+                       style={"fontSize": "12px", "color": "#1f6fa9"}),
+            ]),
+            dmc.Text(_tip, size="xs", c="dimmed", mb="xs"),
+            html.Img(src=_GM_BASE_URL + _gm_main, alt="gbdraw genome map",
+                     style={"maxWidth": "min(680px, 100%)", "width": "100%", "height": "auto",
+                            "display": "block", "margin": "6px auto 10px"}),
+            dmc.Group(gap=5, style={"flexWrap": "wrap", "rowGap": "5px"}, children=_chips),
+        ]))
+    else:
+        # Genome Map: one per distinct structure (segment), deduplicated by isolate. Viroids (no CDS) show genome backbone only.
+        seg_with_feats = segments
+        has_any_cds = any(s["feats"] for s in segments)
+        if segments:
+            graphs = []
+            for s in segments:
+                seglab = (" · " + s["seg_label"]) if s["seg_label"] else ""
+                iso = (" · %d isolates" % s["n"]) if s["n"] > 1 else ""
+                graphs.append(dmc.Text("%s%s · %s bp · %d CDS%s" % (s["rep"], seglab, s["glen"] or "?", len(s["feats"]), iso),
+                                       size="xs", fw=600, mt="xs"))
+                if s["feats"]:
+                    graphs.append(dcc.Graph(responsive=True, figure=_genome_map_fig(s["feats"], s["glen"]),
+                                            config={"displayModeBar": False, "responsive": True}, style={"height": "180px"}))
+                else:
+                    # No CDS (viroid etc.): circular map
+                    import math
+                    n = min(s["glen"] or 1, 2000)  # sampling for smooth circle
+                    r = 1
+                    theta = [2 * math.pi * i / n for i in range(n + 1)]
+                    cx, cy = [r * math.cos(t) for t in theta], [r * math.sin(t) for t in theta]
+                    fig = go.Figure()
+                    fig.add_trace(go.Scatter(x=cx, y=cy, mode="lines", line=dict(color="#adb5bd", width=3),
+                        hovertext="%s bp circular" % (s["glen"] or "?"), hoverinfo="text", showlegend=False))
+                    fig.add_annotation(x=0, y=0, text="Circular · %s bp<br>No CDS (viroid/non-coding)" % (s["glen"] or "?"),
+                        showarrow=False, font=dict(size=9, color="#888"))
+                    fig.update_layout(height=220, margin=dict(l=8, r=8, t=4, b=4), plot_bgcolor="white",
+                        xaxis=dict(visible=False, scaleanchor="y", scaleratio=1, fixedrange=True),
+                        yaxis=dict(visible=False, fixedrange=True))
+                    graphs.append(dcc.Graph(responsive=True, figure=fig, config={"displayModeBar": False, "responsive": True}, style={"height": "240px"}))
+            gtitle = "Genome Map (%d segments/sequences)" % len(segments) if len(segments) > 1 else "Genome Map"
+            tip = "Colored arrows = CDS, top row = plus strand / bottom row = minus strand. Hover for product and position. Multiple isolates of the same segment merged." if has_any_cds else "Viroid — no CDS features; genome backbone only."
+            out.append(dmc.Paper(id="profile-genome", withBorder=True, p="md", radius="md", mb="md", children=[
+                dmc.Title(gtitle, order=5, mb="xs"),
+                dmc.Text(tip, size="xs", c="dimmed", mb="xs"),
             *graphs]))
 
     if proteins:
@@ -3147,53 +3477,13 @@ def _build_profile_uncached(name):
         out.append(dmc.Paper(id="profile-literature", withBorder=True, p="md", radius="md", mb="md", children=[
             dmc.Title("Related Literature (%d)" % len(papers), order=5, mb="sm"), *items]))
 
-    if lit and lit.get("n"):
-        _lit_n = int(lit.get("n") or 0)
-        _lit_s = int(lit.get("s") or 0)
-        _lit_bits = []
-        for _key, _label in (("vector", "Vector transmission"), ("host", "Host association"),
-                             ("impact", "Yield loss"), ("resistance", "Resistance")):
-            _cnt = int(lit.get(_key) or 0)
-            if _cnt:
-                _lit_bits.append(dmc.Badge("%s %d" % (_label, _cnt),
-                                           color="gray", variant="light", size="sm"))
-        out.append(dmc.Paper(id="profile-litmin", withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Title("Literature evidence (%d claims)" % _lit_n, order=5, mb="xs"),
-            dmc.Text("Sentence-level claims rule-mined from the 33,325-paper corpus; "
-                     "%d supported / %d candidate. Each row quotes its source sentence — "
-                     "unverified by manual curation." % (_lit_s, _lit_n - _lit_s),
-                     size="xs", c="dimmed", mb="xs"),
-            dmc.Group(_lit_bits, gap="xs", mb="xs"),
-            dmc.Anchor("Open the sentence-level browser →",
-                       href="/litmin/?virus=" + _urlq(disp), target="_blank", size="sm", c="blue"),
-        ]))
-
     from urllib.parse import quote as _q
     links = [
         dmc.Anchor("Vector-Host Relations (/vector/) →",
                    href="/vector/?virus=" + _q(disp), target="_blank", size="sm", c="blue"),
         dmc.Anchor("3D structures (/structures3d/) →",
                    href="/structures3d/rvpsd.html?species=" + _q(disp), target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Symptom photos (/photos/) →",
-                   href="/photos/?virus=" + _q(disp), target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Knowledge RAG (/knowledge/) →",
-                   href="/knowledge/?q=" + _q(disp), target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Coverage matrix →",
-                   href="/coverage/?q=" + _q(disp), target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Evidence beta →",
-                   href="/evidence/?q=" + _q(disp), target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Quarantine status →",
-                   href="/alerts/?virus=" + _q(disp) + "#regulatory", target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Outbreak context →",
-                   href="/alerts/?q=" + _q(disp), target="_blank", size="sm", c="blue"),
-        dmc.Anchor("1KP virome (/onekp/) →", href="/onekp/", target="_blank", size="sm", c="blue"),
-        dmc.Anchor("EVE landscape (/eve/) →", href="/eve/", target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Plant immune genes (/genes/) →", href="/genes/gene_browser.html",
-                   target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Virus-Identify (/metabuli/) →", href="/metabuli/", target="_blank", size="sm", c="blue"),
         dmc.Anchor("Reference entry (/reference/) →", href="/reference/", target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Methods & limitations (/methods.html) →", href="/methods.html",
-                   target="_blank", size="sm", c="blue"),
         dmc.Anchor("REST API (/api/v1/search) →",
                    href="/api/v1/search?q=" + _q(disp), target="_blank", size="sm", c="blue"),
     ]
@@ -3205,20 +3495,23 @@ def _build_profile_uncached(name):
         dmc.Group(gap="md", style={"flexWrap": "wrap", "rowGap": "6px"}, children=links)]))
     return out
 
+_LAYOUT_DEFAULT_VIRUS = "Potato spindle tuber viroid"
+
 app.layout = dmc.MantineProvider(
     theme={
         "fontFamily": "Inter, sans-serif",
         "primaryColor": "blue",
     },
+
     children=dmc.AppShell(
         padding="md",
         children=[
             dcc.Location(id="url", refresh=False),
-            # 全量筛选结果（不受 DataTable 5000 行截断影响），供各分析面板使用：
+            # 全量筛选结果（不受 DataTable 截断影响），供各分析面板使用：
             #   filtered-virus-counts = [[物种, 记录数], ...]（按记录数降序）
-            #   filtered-trends-agg   = {物种: {"y": {年: 数}, "c": {国家: 数}}}
+            #   Trends 的物种×年×国聚合（旧 filtered-trends-agg store 已迁出：
+            #   打开 Trends 页时按当前筛选现算，按签名缓存于 _TRENDS_AGG_CACHE）
             dcc.Store(id="filtered-virus-counts"),
-            dcc.Store(id="filtered-trends-agg"),
             # 本次重算实际使用的筛选条件指纹：用于丢弃乱序到达的旧回调响应
             dcc.Store(id="filter-signature"),
             # 侧边栏收起状态（纯前端切换，页面内导航不丢；刷新回到展开）
@@ -3300,17 +3593,23 @@ app.layout = dmc.MantineProvider(
                                                 ]
                                             ),
                                             dmc.Text("—", id="filter-status", size="xs", c="dimmed", mb="xs"),
-                                            # 全局搜索：Enter/失焦触发（debounce=True），跨物种/寄主/国家/登录号/定义
+                                            # 全局搜索：Enter/失焦提交检索（提交值经 global-q-committed Store 驱动重回调）；
+                                            # 打字过程 debounce=350ms 防抖后实时供联想补全回调（global-q-suggest）。
                                             dcc.Input(
                                                 id="global-q",
                                                 type="search",
-                                                debounce=True,
-                                                placeholder="Search virus / host / country / accession… (Enter)",
+                                                debounce=350,
+                                                placeholder="Search virus / host / country / accession… (Enter 或选下方联想词)",
                                                 style={"width": "100%", "padding": "6px 10px",
                                                        "border": "1px solid #cfdae4", "borderRadius": "6px",
                                                        "fontSize": "13px", "fontFamily": "inherit",
                                                        "marginBottom": "8px"},
                                             ),
+                                            # 启发式补全：打字停顿 350ms 后出现候选词（点击 = 以该词检索，走 ?q= 深链）
+                                            html.Div(id="global-q-suggest",
+                                                     style={"display": "flex", "flexWrap": "wrap", "gap": "4px",
+                                                            "marginBottom": "8px", "alignItems": "center"}),
+                                            dcc.Store(id="global-q-committed"),
                                             html.Div(
                                                 id="active-filter-chips",
                                                 style={"display": "flex", "flexWrap": "wrap",
@@ -3321,8 +3620,8 @@ app.layout = dmc.MantineProvider(
                                                 id="virus-filter",
                                                 label="Target Virus Species",
                                                 placeholder="Search species to add…",
-                                                data=[{"value": "Potato spindle tuber viroid", "label": "Potato spindle tuber viroid (PSTVd)"}],
-                                                value=["Potato spindle tuber viroid"],
+                                                data=[{"value": "Potato spindle tuber viroid", "label": "Potato spindle tuber viroid (PSTVd)"}],  # noqa: 与 _LAYOUT_DEFAULT_VIRUS 一致
+                                                value=[_LAYOUT_DEFAULT_VIRUS],
                                                 searchable=True,
                                                 clearSearchOnChange=False,
                                                 clearable=True,
@@ -3489,8 +3788,9 @@ app.layout = dmc.MantineProvider(
                                                 mb="md",
                                                 children=[
                                                     # 标签用短名，完整语义保留在各面板标题里
-                                                    dmc.TabsTab("AI Summary", value="ai", leftSection="✨"),
-                                                    dmc.TabsTab("Profile", value="profile", leftSection="🦠"),
+                                                    # AI Summary 已迁到 /viruspage/（单病毒档案），
+                                                    # Explorer 不再占用一个主标签；?ai= 深链会重定向。
+                                                    dmc.TabsTab("Quick view", value="profile", leftSection="🦠"),
                                                     dmc.TabsTab("Data", value="table", leftSection="📋"),
                                                     dmc.TabsTab("Trends", value="trends", leftSection="📊"),
                                                     dmc.TabsTab("Variation", value="mutation", leftSection="🧬"),
@@ -3962,9 +4262,27 @@ app.layout = dmc.MantineProvider(
                                             dmc.TabsPanel(
                                                 value="profile",
                                                 children=[
-                                                    dmc.Title("Virus Profile", order=3, mb="xs"),
-                                                    dmc.Text("At a glance first, then full sections. Defaults to the most abundant species in the current filter (and follows the filter when it narrows to exactly one). Pick one or more to stack profiles; use the in-page navigation to jump to coverage, symptoms, quarantine, outbreak, genome, literature, or resources.",
+                                                    dmc.Group(
+                                                        justify="space-between", align="center",
+                                                        mb="xs", style={"flexWrap": "wrap", "rowGap": "6px"},
+                                                        children=[
+                                                            dmc.Group(gap="xs", align="center", children=[
+                                                                dmc.Title("Quick view", order=3),
+                                                                dmc.Badge("Explorer context", color="blue", variant="light", size="sm"),
+                                                            ]),
+                                                            dmc.Anchor(
+                                                                "Open full profile · 病毒全档 ↗",
+                                                                id="profile-open-full",
+                                                                href="/viruspage/",
+                                                                target="_blank",
+                                                                size="sm",
+                                                                c="blue",
+                                                            ),
+                                                        ],
+                                                    ),
+                                                    dmc.Text("Reference-sequence quick view: genome annotation downloads, genome map, CDS/protein table, related literature and resources. Pick one or more species to stack summaries. For the complete cited dossier (diseases, symptoms, photos, regulations, outbreak, DPV/EPPO), open the full profile.",
                                                              size="sm", c="dimmed", mb="md"),
+                                                    html.Div(id="ai-redirect-dummy", style={"display": "none"}),
                                                     dmc.MultiSelect(
                                                         id="profile-select",
                                                         label="Display virus species (defaults to the most abundant; pick one or more to compare)",
@@ -4016,7 +4334,8 @@ def _safe_int(value, default):
      Output("year-slider", "value"),
      Output("year-source", "value"),
      Output("filter-na", "checked"),
-     Output("global-q", "value")],
+     Output("global-q", "value"),
+     Output("global-q-committed", "data")],
     Input("url", "search")
 )
 def parse_url_params(search):
@@ -4028,7 +4347,7 @@ def parse_url_params(search):
     无参数（检索页）→ 全部 no_update：不动当前筛选，保留「修改检索条件」的已填条件。"""
     from urllib.parse import parse_qs, unquote as _unq
     if not search:
-        return tuple(no_update for _ in range(10))
+        return tuple(no_update for _ in range(11))
     params = parse_qs(search.lstrip("?"))
     show_results = _url_shows_results(search)
     # 物种：?virus= 优先，其次 ?ai= / ?profile=（历史深链）；结果页无物种参数 = 全部物种
@@ -4063,7 +4382,8 @@ def parse_url_params(search):
     filter_na = na_p not in ("0", "false")
     q_val = (params.get("q", [""])[0] or "").strip()
     return (sel, host, country_vals or None, cat_vals, fam, comp_vals,
-            [ymin, ymax], year_src, filter_na, q_val)
+            [ymin, ymax], year_src, filter_na, q_val,
+            q_val)  # global-q-committed Store：深链 ?q= 直接驱动重回调
 
 # ── URL 深链 → 筛选控件 ─────────────────────────────────────────────────────
 #   ?virus=a||b / ?ai= / ?profile= / ?tab=ai / ?view=results（历史检索页深链）
@@ -4079,6 +4399,40 @@ def _url_shows_results(search):
     return bool(params.get("ai", [""])[0]
                 or params.get("profile", [""])[0]
                 or params.get("tab", [""])[0] == "ai")
+
+
+# ?tab= 深链：值 = 上方 dmc.TabsTab 的 value；兼容常见别名与大小写。
+_TAB_VALUES = ("profile", "table", "trends", "mutation", "primers",
+               "host", "vector", "structure")
+_TAB_ALIASES = {
+    "profile": "profile", "quickview": "profile", "quick-view": "profile",
+    "ai": "profile",
+    "table": "table", "data": "table", "records": "table",
+    "trends": "trends", "trend": "trends", "spatiotemporal": "trends",
+    "mutation": "mutation", "mutations": "mutation", "variation": "mutation",
+    "variants": "mutation",
+    "primers": "primers", "primer": "primers",
+    "host": "host", "hosts": "host",
+    "vector": "vector", "vectors": "vector",
+    "structure": "structure", "protein": "structure",
+    "protein-structure": "structure", "protein_structure": "structure",
+}
+
+
+@app.callback(Output("main-tabs", "value"), Input("url", "search"))
+def route_tab_param(search):
+    """?tab=trends|mutation|... → 打开对应主标签；未知值保持默认 Quick view。
+
+    无 ?tab= 时返回 no_update，避免劫持用户在页面内的标签切换。
+    """
+    params = parse_qs((search or "").lstrip("?"))
+    raw = (params.get("tab", [""])[0] or "").strip().lower()
+    if not raw:
+        return no_update
+    val = _TAB_ALIASES.get(raw, raw)
+    if val not in _TAB_VALUES:
+        return no_update
+    return val
 
 
 def _resolve_organism(name):
@@ -4106,6 +4460,12 @@ def _resolve_organism(name):
     return name
 
 
+# 物种候选列表按 (科, 结构) 组合缓存：同一组合只做一次 value_counts + 全量 label 构建
+# （6.5k 物种 × label ≈ 0.5-1s/次，首载必跑一次，改科后每次也都要重跑）。
+_VIRUS_OPTIONS_CACHE = OrderedDict()
+_VIRUS_OPTIONS_CACHE_MAX = 8
+
+
 @callback(
     [Output("virus-filter", "data"),
      Output("virus-filter", "value", allow_duplicate=True)],
@@ -4123,25 +4483,31 @@ def update_virus_options(selected_families, selected_categories, current_viruses
     # 两者竞争导致重置后物种可能又被打回原值。
     narrowed = bool(fams) or (bool(selected_categories) and len(selected_categories) < 2)
 
-    df = df_global
-    if 'Category_Type' in df.columns and selected_categories:
-        df = df[df['Category_Type'].isin(selected_categories)]
-    if 'Family' in df.columns and fams:
-        df = df[df['Family'].isin(fams)]
-
-    counts = df['Organism'].value_counts()
-    virus_list = sorted(counts.index)
-    options = [{"value": v, "label": _virus_label(v, counts[v])} for v in virus_list]
+    key = (tuple(fams), tuple(sorted(selected_categories or [])))
+    options = _VIRUS_OPTIONS_CACHE.get(key)
+    if options is None:
+        df = df_global
+        if 'Category_Type' in df.columns and selected_categories:
+            df = df[df['Category_Type'].isin(selected_categories)]
+        if 'Family' in df.columns and fams:
+            df = df[df['Family'].isin(fams)]
+        counts = df['Organism'].value_counts()
+        virus_list = sorted(counts.index)
+        options = [{"value": v, "label": _virus_label(v, counts[v])} for v in virus_list]
+        _VIRUS_OPTIONS_CACHE[key] = options
+        while len(_VIRUS_OPTIONS_CACHE) > _VIRUS_OPTIONS_CACHE_MAX:
+            _VIRUS_OPTIONS_CACHE.pop(next(iter(_VIRUS_OPTIONS_CACHE))) if False else _VIRUS_OPTIONS_CACHE.pop(next(iter(_VIRUS_OPTIONS_CACHE)))
 
     if not narrowed:
         return options, no_update
 
     # 换科时优先保留仍在新候选里的已选物种（不粗暴重置成 PSTVd）
-    keep = [v for v in (current_viruses or []) if v in virus_list]
+    virus_set = {o["value"] for o in options}
+    keep = [v for v in (current_viruses or []) if v in virus_set]
     if keep:
         return options, keep
     # 新科里没有原物种 → 回落到 PSTVd（不存在则留空）
-    default_val = ["Potato spindle tuber viroid"] if "Potato spindle tuber viroid" in virus_list else []
+    default_val = ["Potato spindle tuber viroid"] if "Potato spindle tuber viroid" in virus_set else []
     return options, default_val
 
 
@@ -4216,7 +4582,8 @@ _YEAR_HI = int(df_global['Year'].max())
      Output("year-slider", "value", allow_duplicate=True),
      Output("year-source", "value", allow_duplicate=True),
      Output("filter-na", "checked", allow_duplicate=True),
-     Output("global-q", "value", allow_duplicate=True)],
+     Output("global-q", "value", allow_duplicate=True),
+     Output("global-q-committed", "data", allow_duplicate=True)],
     Input("reset-btn", "n_clicks"),
     prevent_initial_call=True,
 )
@@ -4230,7 +4597,8 @@ def reset_filters(n_clicks):
             [_YEAR_LO, _YEAR_HI],               # Year range
             "auto",                             # Year source
             True,                               # Exclude NA collection date
-            "")                                 # Global search
+            "",                                 # Global search
+            "")                                 # global-q-committed Store 同步清空
 
 
 # ── 顶栏状态行：物种数 · 记录数（复用 pipeline 已有输出，零额外重算）──
@@ -4268,7 +4636,7 @@ def _clear_species_filter(n_clicks):
     Input("family-filter", "value"),
     Input("completeness-filter", "value"),
     Input("category-filter", "value"),
-    Input("global-q", "value"),
+    Input("global-q-committed", "data"),
 )
 def _render_active_filter_chips(viruses, hosts, countries, family,
                                 completeness, categories, q):
@@ -4304,7 +4672,7 @@ def _render_active_filter_chips(viruses, hosts, countries, family,
 app.clientside_callback(
     "function(){ return 'Updating…'; }",
     Output("filter-status", "children", allow_duplicate=True),
-    Input("global-q", "value"),
+    Input("global-q-committed", "data"),
     Input("virus-filter", "value"),
     Input("host-filter", "value"),
     Input("country-select", "value"),
@@ -4322,10 +4690,10 @@ app.clientside_callback(
 # ── URL 同步：只写 history.replaceState，保留 profile/tab 等其它参数 ──
 app.clientside_callback(
     """
-    function(q, viruses, hosts, countries, family, categories, completeness, years, src, na) {
+    function(q, viruses, hosts, countries, family, categories, completeness, years, src, na, tab) {
         const p = new URLSearchParams(location.search);
         ['q','virus','host','country','family','category','completeness',
-         'year_min','year_max','year_source','na'].forEach(k => p.delete(k));
+         'year_min','year_max','year_source','na','tab'].forEach(k => p.delete(k));
         if (q) p.set('q', q);
         if (viruses && viruses.length) p.set('virus', viruses.join('||'));
         if (hosts && hosts.length === 1) p.set('host', hosts[0]);
@@ -4343,6 +4711,7 @@ app.clientside_callback(
         }
         if (src && src !== 'auto') p.set('year_source', src);
         if (na === false) p.set('na', '0');
+        if (tab && tab !== 'profile') p.set('tab', tab);
         const qs = p.toString();
         const next = qs ? location.pathname + '?' + qs : location.pathname;
         if (next !== location.pathname + location.search) {
@@ -4352,7 +4721,7 @@ app.clientside_callback(
     }
     """,
     Output("url-sync-store", "data"),
-    Input("global-q", "value"),
+    Input("global-q-committed", "data"),
     Input("virus-filter", "value"),
     Input("host-filter", "value"),
     Input("country-select", "value"),
@@ -4362,6 +4731,7 @@ app.clientside_callback(
     Input("year-slider", "value"),
     Input("year-source", "value"),
     Input("filter-na", "checked"),
+    Input("main-tabs", "value"),
     prevent_initial_call=True,
 )
 
@@ -4402,6 +4772,13 @@ _PIPELINE_LOCK = threading.Lock()
 _SEQ_LOCK = threading.Lock()
 _PIPE_STATE = {"seq": 0}
 
+# 内容级缓存（16GB 机器）：主回调按筛选签名缓存整份结果，Trends 聚合按签名独立缓存。
+# 命中即近似零耗时（A→B→A 快速切换物种）；容量上限控制常驻内存。
+_PIPE_CACHE = OrderedDict()
+_PIPE_CACHE_MAX = 24               # 单份 ~1-3MB（表格 + 选择器候选）
+_TRENDS_AGG_CACHE = OrderedDict()  # sig → {物种: {"y","c","yc"}}，全库份 ~1.1MB
+_TRENDS_AGG_CACHE_MAX = 8
+
 
 @callback(
     Output("query-btn", "loading"),
@@ -4422,7 +4799,6 @@ def _query_btn_loading_on(n):
      Output("stat-common-virus", "children"),
      Output("stat-top-country", "children"),
      Output("filtered-virus-counts", "data"),
-     Output("filtered-trends-agg", "data"),
      Output("filter-signature", "data"),
      # 重算结束后释放 Apply 按钮的 loading 态（点击时由小回调置 True）
      Output("query-btn", "loading", allow_duplicate=True)],
@@ -4439,8 +4815,9 @@ def _query_btn_loading_on(n):
      Input("year-slider", "value"),
      Input("year-source", "value"),
      Input("filter-na", "checked"),
-     # 全局搜索：dcc.Input(debounce=True) 只在 Enter/失焦时发值
-     Input("global-q", "value"),
+     # 全局搜索：提交值经 global-q-committed Store（Enter/失焦/深链 ?q= 时写入），
+     # 打字过程（debounce=350ms）只喂联想回调，不触发重算
+     Input("global-q-committed", "data"),
      # 手动应用按钮：即时筛选偶发不触发（慢回调/网络）时的兜底
      Input("query-btn", "n_clicks")],
     [State("host-filter", "value"),
@@ -4467,13 +4844,13 @@ def update_data_pipeline(pathname,
     #
     # 排队合并（卡顿优化）：锁上可能已经压了多个更早的请求。入队时领号，
     # 拿到锁后发现号不最新 → 说明有更新的筛选在排队，本次直接跳过不跑，
-    # 只让最后一次跑（否则快速连点 3 次就是 3 次全量重算排队 3×5-25s）。
+    # 只让最后一次跑（快速连点 N 次只算最后一次；命中 _PIPE_CACHE 的更是零耗时）。
     with _SEQ_LOCK:
         _PIPE_STATE["seq"] += 1
         my_seq = _PIPE_STATE["seq"]
     with _PIPELINE_LOCK:
         if my_seq != _PIPE_STATE["seq"]:
-            return tuple(no_update for _ in range(11))
+            return tuple(no_update for _ in range(10))
         return _update_data_pipeline_impl(
             pathname,
             _host_in, _country_in, _cat_in, _fam_in, _virus_in,
@@ -4537,19 +4914,22 @@ def _update_data_pipeline_impl(pathname,
                                _comp_in, _year_in, _src_in, _na_in, _gq_in, _q_in,
                                host, selected_countries, selected_categories, selected_families, selected_viruses, selected_completeness, year_range, year_source, filter_na):
     global_q = _gq_in
-    # 筛选语义抽到 _apply_filters（导出回调共用，防两处逻辑漂移）；
-    # 本函数只负责把筛选结果转成组件数据。不做整表 copy()：布尔掩码链式
-    # 过滤只复制命中的行（3.5GB 机器上整表 copy 是几秒级的页表开销）。
+    # 筛选语义抽到 _apply_filters（导出回调共用，防两处逻辑漂移）；不做整表 copy()，
+    # 布尔掩码链式过滤只复制命中的行。
     fams = [selected_families] if isinstance(selected_families, str) else (selected_families or [])
     sig = _filter_signature(host, selected_countries, selected_categories, fams,
                             selected_viruses, selected_completeness,
                             year_range, year_source, filter_na, global_q)
+    # 签名命中 → 直接复用上次的完整结果（表格/统计/选择器选择器候选全部复用）：
+    # 快速 A→B→A 切换物种不再重复 groupby + 表格序列化，回调近似零耗时。
+    _hit = _PIPE_CACHE.get(sig)
+    if _hit is not None:
+        return _hit
     df_filtered = _apply_filters(host, selected_countries, selected_categories, fams,
                                  selected_viruses, selected_completeness,
                                  year_range, year_source, filter_na, q=global_q)
-
     if df_filtered.empty:
-        return [], [], "", "0", "0", "No valid records", "None", [], {}, sig, False
+        return [], [], "", "0", "0", "No valid records", "None", [], sig, False
 
     total_seqs = f"{len(df_filtered):,}"
     n_species = f"{df_filtered['Organism'].nunique():,}"
@@ -4560,29 +4940,25 @@ def _update_data_pipeline_impl(pathname,
     # 默认物种 = 最丰富（记录数最多）的一个，而非 df 顺序里的第一个
     default_virus = df_filtered['Organism'].value_counts().index[0] if len(virus_options) > 0 else ""
 
-    # ── 全量筛选结果的两种轻量视图（不受 DataTable 5000 行截断影响）──
-    # ① [[物种, 记录数], ...] 按记录数降序 → 各展示选择器的候选与「最丰富」默认值
+    # ── 全量筛选结果的轻量视图：[[物种, 记录数], ...] 按记录数降序
+    #    → 各展示选择器的候选与「最丰富」默认值（不受 DataTable 截断影响）。
     _vc = df_filtered['Organism'].value_counts()
     virus_counts = [[str(_k), int(_v)]
                     for _k, _v in sorted(_vc.items(), key=lambda kv: (-kv[1], str(kv[0])))]
-    # ② {物种: {"y": {年: 数}, "c": {国家: 数}, "yc": {年: {国家: 数}}}}
-    #    → Spatiotemporal 三张图直接由它构建。
-    #    yc 供 Temporal 的 hover 展示该点背后的国家分布，以及地图圆圈的年份着色；
-    #    全库粒度约 3.4 万个 (物种,年,国家) 组合，实测 JSON 0.8MB → 1.1MB，可接受。
-    trends_agg = {}
-    for (_org, _y), _n in df_filtered.groupby(['Organism', 'Year'], sort=False).size().items():
-        trends_agg.setdefault(str(_org), {"y": {}, "c": {}, "yc": {}})["y"][str(int(_y))] = int(_n)
-    for (_org, _c), _n in df_filtered.groupby(['Organism', 'Country'], sort=False).size().items():
-        trends_agg.setdefault(str(_org), {"y": {}, "c": {}, "yc": {}})["c"][str(_c)] = int(_n)
-    for (_org, _y, _c), _n in df_filtered.groupby(['Organism', 'Year', 'Country'], sort=False).size().items():
-        trends_agg.setdefault(str(_org), {"y": {}, "c": {}, "yc": {}})["yc"] \
-            .setdefault(str(int(_y)), {})[str(_c)] = int(_n)
 
-    # 先截断再转 dict：to_dict('records') 会对整个筛选结果逐行建 dict，未筛选时是 14.8 万行
-    # → 实测 2.6s，而这些行随后就被切到 TABLE_MAX_ROWS 扔掉。先 head() 只付 5000 行的代价。
-    table_data = (df_filtered.drop(columns=['Sequence', '_search_blob'], errors='ignore')
-                  .head(TABLE_MAX_ROWS)
-                  .to_dict('records'))
+    # trends_agg（物种×年×国家聚合）已迁出主回调：只在打开 Trends 页时由
+    # render_spatiotemporal_chart 按当前筛选现算并按签名缓存（见 _TRENDS_AGG_CACHE）。
+    # 主回调每次切换物种不再白算 3 次 groupby + 1.1MB 的序列化传输。
+
+    # 先截断再转 JSON：to_json(orient='records') 走 C 级序列化，把 numpy 标量一次性
+    # 转成 python 原生类型；直接 to_dict('records') 会留下 np.int64 等标量，Dash 的
+    # PlotlyJSONEncoder 对 numpy 栍量逐个特判，1000 行 × 十几列 ≈ 0.5-1s 的固定开销。
+    # NaN → null，与最终 JSON 线上格式一致，DataTable/MSA 回调直接可用。
+    _td = (df_filtered.drop(columns=['Sequence', '_search_blob'], errors='ignore')
+           .head(TABLE_MAX_ROWS)
+           .to_json(orient='records', force_ascii=False))
+    table_data = json.loads(_td)
+    del _td
     # NCBI 跳转：Accession_md 渲染列（表格内 markdown 链接）；纯文本 Accession
     # 保留给 MSA/导出等回调使用，避免 markdown 串污染下游。旧数据缺节段列补空。
     for r in table_data:
@@ -4591,27 +4967,63 @@ def _update_data_pipeline_impl(pathname,
         seg = r.get('Segment_Info', '')
         r['Segment'] = '' if seg in ('', 'N/A', None) else seg
         r['Segment_std'] = r.get('Segment_std', '') or ''
-    # 3.5GB 小机器：每次重算产生的临时 df/dict 及时回收，避免碎片化触发 swap 卡顿
-    gc.collect()
-    return (table_data, virus_options, default_virus, total_seqs, n_species, common_virus, top_country,
-            virus_counts, trends_agg, sig, False)
+    # 16GB 机器不再每次重算后 gc.collect()（全堆 GC 单次 0.3-1s，纯拖慢切换）；
+    # 内容级缓存见 _PIPE_CACHE，临时对象交给 Python 常规分代回收。
+    result = (table_data, virus_options, default_virus, total_seqs, n_species, common_virus, top_country,
+              virus_counts, sig, False)
+    _PIPE_CACHE[sig] = result
+    while len(_PIPE_CACHE) > _PIPE_CACHE_MAX:
+        _PIPE_CACHE.pop(next(iter(_PIPE_CACHE)))
+    return result
+
+
 @callback(
     [Output("chart-time-stacked", "figure"),
      Output("chart-country-stacked", "figure"),
      Output("geo-map", "figure"),
      Output("geo-top10", "figure")],
-    [Input("filtered-trends-agg", "data"),
+    [Input("filter-signature", "data"),
      Input("trends-virus-select", "value"),
-     Input("main-tabs", "value")]
+     Input("main-tabs", "value")],
+    [State("host-filter", "value"),
+     State("country-select", "value"),
+     State("category-filter", "value"),
+     State("family-filter", "value"),
+     State("virus-filter", "value"),
+     State("completeness-filter", "value"),
+     State("year-slider", "value"),
+     State("year-source", "value"),
+     State("filter-na", "checked"),
+     State("global-q-committed", "data")],
 )
-def render_spatiotemporal_chart(trends_agg, selected_viruses, tab_value):
+def render_spatiotemporal_chart(sig, selected_viruses, tab_value,
+                                host, countries, categories, families, viruses,
+                                completeness, year_range, year_source, filter_na, global_q):
     # 懒加载守卫：不在 Trends 页时不重算三张图 —— 否则每次切换病毒，隐藏 Tab 的面板回调
     # 全部在后台并发白算（MSA 比对 / .gb 解析 / TSV 重读），3.5GB 机器上 GIL+内存压力叠加，
     # 一次切换要排队 1-3s。打开 Trends 时 tab_value 变化会触发本回调，打开即按需构建。
     if tab_value != "trends":
         return no_update, no_update, no_update, no_update
-    if not trends_agg:
-        return go.Figure(), go.Figure(), go.Figure(), go.Figure()
+
+    # 打开 Trends 页才按当前筛选现算聚合（与主回调同一套 _apply_filters 语义，口径一致），
+    # 按签名缓存；同签名内换 species 选择器只重建图形，不重算聚合。
+    _fams = [families] if isinstance(families, str) else (families or [])
+    trends_agg = _TRENDS_AGG_CACHE.get(sig)
+    if trends_agg is None:
+        df_agg = _apply_filters(host, countries, categories, _fams, viruses,
+                                completeness, year_range, year_source, filter_na, q=global_q)
+        trends_agg = {}
+        for (_org, _y, _c), _n in df_agg.groupby(['Organism', 'Year', 'Country'], sort=False).size().items():
+            _d = trends_agg.setdefault(str(_org), {"y": {}, "c": {}, "yc": {}})
+            _ys = str(int(_y))
+            _cs = str(_c)
+            _d["y"][_ys] = _d["y"].get(_ys, 0) + int(_n)
+            _d["c"][_cs] = _d["c"].get(_cs, 0) + int(_n)
+            _yrow = _d["yc"].setdefault(_ys, {})
+            _yrow[_cs] = _yrow.get(_cs, 0) + int(_n)
+        _TRENDS_AGG_CACHE[sig] = trends_agg
+        while len(_TRENDS_AGG_CACHE) > _TRENDS_AGG_CACHE_MAX:
+            _TRENDS_AGG_CACHE.pop(next(iter(_TRENDS_AGG_CACHE)))
 
     # 只画被选中的物种（多选）。空选 = 不过滤（展示全部），避免清空后图表变空白。
     if selected_viruses:
@@ -5283,7 +5695,7 @@ def render_genomic_plots(table_data, selected_virus, tab_value):
     State("year-slider", "value"),
     State("year-source", "value"),
     State("filter-na", "checked"),
-    State("global-q", "value"),
+    State("global-q-committed", "data"),
     State("export-mode", "value"),
     prevent_initial_call=True
 )
@@ -5328,7 +5740,7 @@ def export_table_csv(_n, host, countries, categories, families, viruses,
     State("year-slider", "value"),
     State("year-source", "value"),
     State("filter-na", "checked"),
-    State("global-q", "value"),
+    State("global-q-committed", "data"),
     State("export-mode", "value"),
     prevent_initial_call=True
 )
@@ -6063,7 +6475,7 @@ def _pick_display_default(ordered, current=None, valid=None):
     State("year-slider", "value"),
     State("year-source", "value"),
     State("filter-na", "checked"),
-    State("global-q", "value"),
+    State("global-q-committed", "data"),
     State("filter-signature", "data"),
     prevent_initial_call=True,
 )
@@ -6307,21 +6719,34 @@ def ai_download_summary(_n, sp, lang):
     return dcc.send_string(md, filename="ai_summary_%s.md" % sp.replace(" ", "_"), mime_type="text/markdown")
 
 
-@callback(
-    Output("main-tabs", "value"),
+app.clientside_callback(
+    """
+    function(search) {
+        if (!search) return window.dash_clientside.no_update;
+        const p = new URLSearchParams(search.replace(/^\\?/, ''));
+        const ai = p.get('ai');
+        if (ai || p.get('tab') === 'ai') {
+            const q = ai ? ('?q=' + encodeURIComponent(ai)) : '';
+            window.location.replace('/viruspage/' + q + '#ai');
+        }
+        return window.dash_clientside.no_update;
+    }
+    """,
+    Output("ai-redirect-dummy", "children"),
     Input("url", "search"),
 )
-def ai_deeplink_open_tab(search):
-    """?ai=<物种> 或 ?tab=ai 深链直达 AI Summary Tab（物种选择由 sync 回调完成）。
-    首载也要触发（不设 prevent_initial_call），否则刷新带 ?ai= 的链接不会切 Tab；
-    无深链参数时一律 no_update，不干扰默认 Profile Tab。"""
-    from urllib.parse import parse_qs
-    if not search:
-        return no_update
-    params = parse_qs(search.lstrip("?"))
-    if params.get("ai", [None])[0] or params.get("tab", [""])[0] == "ai":
-        return "ai"
-    return no_update
+
+
+app.clientside_callback(
+    """
+    function(v) {
+        const s = Array.isArray(v) && v.length ? v[0] : '';
+        return '/viruspage/' + (s ? '?q=' + encodeURIComponent(s) : '');
+    }
+    """,
+    Output("profile-open-full", "href"),
+    Input("profile-select", "value"),
+)
 
 
 app.clientside_callback(
@@ -6498,3 +6923,46 @@ app.clientside_callback(
 if __name__ == '__main__':
     port = int(os.environ.get("PORT", 8888))
     app.run(debug=False, host="127.0.0.1", port=port, dev_tools_ui=False)
+
+
+# ── 启动预热 ────────────────────────────────────────────────────────────────
+# 目标：消除「重启/部署后第一个访客挨冷启动」——主回调结果与热门物种 Profile
+# 各按最常见的两种筛选组合预跑一遍，写进 _PIPE_CACHE / _PROFILE_CACHE。
+# --preload 部署下：master 在 fork worker 之前同步跑完预热，fork 出的 worker
+# 经写时复制直接继承热缓存（只读命中不触发复制）。开发直跑同样受益。
+# 设 EXPLORER_SKIP_WARMUP=1 可跳过（调试/本地改代码时用）。
+def _warm_caches():
+    try:
+        _warm_base = dict(
+            pathname="/explorer/",
+            _host_in=None, _country_in=None,
+            _cat_in=["Segmented", "NonSegmented"], _fam_in=None, _virus_in=[],
+            _comp_in=["complete", "partial"], _year_in=None, _src_in="auto",
+            _na_in=True, _gq_in="", _q_in=0,
+            host=None, selected_countries=None,
+            selected_categories=["Segmented", "NonSegmented"],
+            selected_families=None, selected_completeness=["complete", "partial"],
+            year_range=[_YEAR_LO, _YEAR_HI], year_source="auto", filter_na=True,
+        )
+        for _sel in ([_LAYOUT_DEFAULT_VIRUS], []):  # 布局默认物种 + 全库两种常见入口
+            _update_data_pipeline_impl(**{**_warm_base,
+                                          "_virus_in": _sel, "selected_viruses": _sel})
+        _n_prof = 0
+        for _org, _ in df_global['Organism'].value_counts().items():
+            if _n_prof >= 12:
+                break
+            if _has_profile(_org):
+                build_profile(_org)
+                _n_prof += 1
+        # 首屏默认物种（布局初始值）的 Profile 也预热，首访快照立即就绪
+        build_profile(_LAYOUT_DEFAULT_VIRUS)
+        # 首屏物种候选列表（update_virus_options 的未收窄分支）预热
+        update_virus_options(None, ["Segmented", "NonSegmented"], None)
+        print("Warm caches ready: pipe=%d profiles=%d" % (len(_PIPE_CACHE), _n_prof),
+              flush=True)
+    except Exception as _e:
+        print("Warm caches failed: %s" % _e, flush=True)
+
+
+if os.environ.get("EXPLORER_SKIP_WARMUP") != "1":
+    _warm_caches()

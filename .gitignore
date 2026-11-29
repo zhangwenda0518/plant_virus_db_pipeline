@@ -17,6 +17,7 @@ docs/data/Plant_Virus.complete_ref.fasta
 $null
 3.virus_explorer/.cache/
 .cache/
+13.sra_surveillance/_cache/
 
 # 体检修复的本地备份（不入库）
 *.bak.2026*
@@ -150,7 +151,11 @@ oneoff_scripts/vad_fetch/local_fulllength_seqs.json
 /uploads/
 /runs/
 /results/
-/data/
+/data/*
+# 人工修正层必须入库，否则重建/部署后丢失（2026-11-22）
+!/data/overrides.json
+# 病毒形态策展层（WS5 示意图 spec）必须入库，build_virion_svg.py 依赖它
+!/data/virion_specs.json
 /analysis/*
 !/analysis/audit_20261027/
 /dsRNAmax/
@@ -231,6 +236,7 @@ docs/litmin/page_test.png
 12.pamirdb/data/predictions_v7_annotated.json
 _backup/
 _remote246/
+_server_backups/
 
 # 30.docking: 本地虚拟环境与运行产物（可重建，不入库）
 30.docking/venv/
@@ -247,3 +253,17 @@ _archive/
 
 # mirrored country regulation archives (deployed, not tracked)
 docs/downloads/*.zip
+
+# 40.virus_profiles: generated per-virus bundles (rebuild: python 40.virus_profiles/build_profiles.py)
+docs/data/virus_pages/
+docs/data/virus_ai_summaries/
+docs/data/virus_omics/
+docs/data/virus_variation/
+docs/data/virus_rna/
+docs/data/virus_control/
+docs/data/thumbs/
+
+# 41.genome_maps: generated gbdraw SVG maps (rebuild: python 41.genome_maps/build_genome_maps.py)
+docs/data/genome_maps/
+docs/data/virus_modules_meta.json
+docs/virus/

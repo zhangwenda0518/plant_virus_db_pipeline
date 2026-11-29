@@ -30,6 +30,14 @@ th{background:#f2f7fb;color:#34495e;font-size:12px}
 code{background:#f1f5f8;border-radius:4px;padding:1px 5px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
 footer{max-width:980px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:#8a99a8;text-align:center}
 @media(max-width:640px){.hero h1{font-size:21px}h2{font-size:16px}}
+.kbfig{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+.kbfig img{width:100%;height:auto;display:block}
+.kbfig figcaption{font-size:12px;color:#4f6272;line-height:1.65;margin-top:10px}
+.kbfig .fig-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:11.5px}
+.kbfig .fig-actions a{font-weight:600}
+.kbfig .fig-source{font-size:11px;color:#8a99a8;margin-top:5px;line-height:1.6}
+@media(min-width:1200px){.kbfig{width:1120px;max-width:none;margin-left:50%;transform:translateX(-50%)}}
+@media(max-width:640px){.kbfig{overflow-x:auto}.kbfig img{min-width:760px}}
 </style>
 
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -49,18 +57,19 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:
 </head>
 <body>
 <script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
 
 <header class="hero">
   <div class="hero-in">
-    <h1>Methods, Limitations &amp; Citation</h1>
-    <p>How the Plant Virus Database Platform is built, what its counts mean, and what it deliberately does not claim. This page is the reference for the coverage matrix and the evidence beta.</p>
+    <h1 data-i18n="Methods, Limitations &amp; Citation|方法、边界与引用">Methods, Limitations &amp; Citation</h1>
+    <p data-i18n="How the Plant Virus Database Platform is built, what its counts mean, and what it deliberately does not claim. This page is the reference for the coverage matrix and the evidence beta.|本页说明植物病毒数据库平台的构建方式、各计数的口径与明确不做的事，是覆盖矩阵与证据测试版的统一参考。">How the Plant Virus Database Platform is built, what its counts mean, and what it deliberately does not claim. This page is the reference for the coverage matrix and the evidence beta.</p>
   </div>
 </header>
 
 <main class="wrap">
   <div class="toc">
     <a href="#scope">Scope</a><a href="#sources">Data sources</a><a href="#version">Versioning</a>
-    <a href="#coverage">Coverage matrix</a><a href="#evidence">Evidence beta</a><a href="#chem">Chemistry</a>
+    <a href="#kb-eval">Knowledge RAG</a><a href="#coverage">Coverage matrix</a><a href="#evidence">Evidence beta</a><a href="#chem">Chemistry</a>
     <a href="#outbreak">Outbreak context</a><a href="#regulatory">Virus regulatory</a>
     <a href="#limitations">Limitations</a><a href="#citation">Citation</a><a href="#api">API</a>
   </div>
@@ -84,21 +93,43 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:
   <p>Sequence curation runs as a seven-stage pipeline (download, clean, cluster, classify, annotate, cross-reference, publish). Reference genomes are clustered at 98% ANI; the current snapshot contains <b>213,112</b> plant-virus sequence records and <b>8,787</b> non-redundant reference sequences. Species accounting, stated precisely: ICTV MSL41 lists <b>17,554</b> species, of which <b>2,782</b> have plants in their Host source (the strict plant-virus universe). The snapshot’s Species_ICTV column carries <b>5,232</b> distinct labels, of which <b>2,616</b> are official MSL41 species (<b>2,612</b> plant-host, i.e. <b>93.9%</b> of the strict universe) and 2,616 are working/NCBI names outside MSL41. The coverage matrix exposes 5,098 searchable species entries (4,966 plant-scope); DATA_VERSION SPECIES_COUNT=5,232 is the reference-layer label count and must not be read as "ICTV species". Seventeen downstream tool databases are rebuilt from the same snapshot.</p>
   <p>Every published page shows the data version in the footer. The authoritative machine-readable version is <a href="/data/DATA_VERSION">/data/DATA_VERSION</a>. Counts in text may lag the current snapshot; the coverage and evidence pages read the generated JSON directly and are the live numbers.</p>
 
+  <h2 id="kb-eval">3.1 Knowledge retrieval and evaluation</h2>
+  <p>The knowledge service is a retrieval-augmented question-answering layer over the same data snapshot. It is evaluated as a retrieval problem first: an answer is generated only after evidence passages are selected, so <b>R@10</b> (any gold passage in the top-10) is the primary retrieval metric; generation quality is reported separately and is not used to tune retrieval on the benchmark.</p>
+  <figure class="kbfig">
+    <img src="/lib/kb_methods_figure.svg" alt="Figure 1. Corpus composition, retrieval protocol and R@10 by source for the Plant Virus Knowledge Base.">
+    <figcaption><b>Figure 1. Corpus composition, retrieval protocol and retrieval quality.</b> (A) Documents by source (log scale); the current snapshot contains <b>49,713 documents / 137,227 passages</b>, of which CountryRegs contributes <b>926 documents from 149 countries/regions</b>. (B) Production retrieval: BM25 top-50 and bge-m3 dense top-25 are fused with reciprocal rank fusion (k=60), capped at two passages per document, then structurally expanded and evidence-checked before generation. (C) R@10 on the 596-question benchmark: production BM25+bge-m3 RRF <b>0.9362</b> (MRR 0.5273); per-source CountryRegs 0.9511 (n=184), DPV 0.8984 (n=128), ICTV 0.9236 (n=144), Papers 0.9643 (n=140). Reference baselines were measured on the pre-expansion corpus and are not directly comparable.</figcaption>
+    <div class="fig-actions"><a href="/lib/kb_methods_figure.png" target="_blank" rel="noopener">PNG · 300 dpi</a><a href="/lib/kb_methods_figure.svg" target="_blank" rel="noopener">SVG</a><a href="/knowledge/">Open the knowledge service →</a></div>
+    <div class="fig-source">Data: <code>/knowledge/stats</code> and the 2026-11-29 596-question run; production hardware 4 vCPU / 16 GiB; retrieval latency 0.96 s/query. Reproduce the figure with <code>python 6.knowledge_rag/make_methods_figure.py</code>; source numbers are frozen in <code>6.knowledge_rag/eval/kb_eval_20261129.json</code>.</div>
+  </figure>
+  <table>
+    <thead><tr><th>System / slice</th><th>n</th><th>R@10</th><th>MRR</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>BM25 reference</td><td>596</td><td>0.8473</td><td>0.7382</td><td>pre-expansion corpus</td></tr>
+      <tr><td>BM25 + ONNX MiniLM reranker</td><td>596</td><td>0.9060</td><td>0.7788</td><td>pre-expansion corpus</td></tr>
+      <tr><td><b>Production: BM25 + bge-m3 dense RRF</b></td><td>596</td><td><b>0.9362</b></td><td>0.5273</td><td>current corpus; no cross-encoder</td></tr>
+      <tr><td>CountryRegs</td><td>184</td><td>0.9511</td><td>—</td><td>current corpus</td></tr>
+      <tr><td>DPV</td><td>128</td><td>0.8984</td><td>—</td><td>current corpus</td></tr>
+      <tr><td>ICTV</td><td>144</td><td>0.9236</td><td>—</td><td>current corpus</td></tr>
+      <tr><td>Papers</td><td>140</td><td>0.9643</td><td>—</td><td>current corpus</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>Metric definition.</b> A question is a hit if any gold (source, title, section) triple appears in the top-10 retrieved passages; MRR is the reciprocal rank of the first hit. The 596-question set contains 184 CountryRegs / 128 DPV / 144 ICTV / 140 Papers questions. Gold anchors are tied to the corpus snapshot and were not re-annotated after corpus expansion; R@10 is therefore a retrieval-robustness check, not an answer-correctness score.</div>
+
   <h2 id="coverage">4. Coverage matrix — definitions</h2>
   <p>For each species the matrix records whether at least one record exists in each of ten dimensions. “Present” is a presence flag, not a quality grade. “Missing” means not found in this snapshot, not proof that the data does not exist elsewhere.</p>
   <table>
-    <thead><tr><th>Dimension</th><th>What counts as present</th><th>Typical source</th></tr></thead>
+    <thead><tr><th data-i18n="Dimension|维度">Dimension</th><th>What counts as present</th><th>Typical source</th></tr></thead>
     <tbody>
       <tr><td>Sequence</td><td>At least one GenBank nucleotide record mapped to the species</td><td>NCBI</td></tr>
       <tr><td>Complete genome</td><td>At least one record marked complete for its genome segment</td><td>NCBI / curation</td></tr>
       <tr><td>Host range</td><td>At least one curated or metadata-derived host association</td><td>GenBank / literature / DPV</td></tr>
       <tr><td>Vector</td><td>At least one vector or transmission record</td><td>VH / WUR / EPPO</td></tr>
       <tr><td>Primer</td><td>At least one PCR/qPCR primer pair</td><td>Primer pipeline</td></tr>
-      <tr><td>Structure</td><td>At least one protein structure or model</td><td>PDB / AFDB / RVPSD / in-house</td></tr>
+      <tr><td data-i18n="Structure|结构">Structure</td><td>At least one protein structure or model</td><td>PDB / AFDB / RVPSD / in-house</td></tr>
       <tr><td>Photo</td><td>At least one symptom photo</td><td>EPPO / DPV / papers</td></tr>
       <tr><td>Symptom text</td><td>At least one symptom description</td><td>DPV / papers / EPPO</td></tr>
       <tr><td>DPV entry</td><td>A linked DPV datasheet</td><td>DPV</td></tr>
-      <tr><td>Literature</td><td>At least one linked paper</td><td>PubMed / Crossref</td></tr>
+      <tr><td data-i18n="Literature|文献">Literature</td><td>At least one linked paper</td><td>PubMed / Crossref</td></tr>
     </tbody>
   </table>
   <p><b>Priority</b> combines the number of missing dimensions with the amount of existing evidence; it is a triage aid for data completion, not a scientific ranking. <b>Geography</b> and <b>metadata</b> gaps are reported separately because they are properties of sequence records rather than species-level resources.</p>
@@ -106,7 +137,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:
   <p>The <a href="/relations/#hosts">Host Plant Tree</a> groups host names from the curated host-range table into Cultivated / Wild, four crop categories (Food, Cash, Forage &amp; green manure, Horticultural), plant families and host species. Plant families/orders come from the local NCBI taxdump after host_name_bridge normalization. Crop categories are curated rules for navigation, not an official crop classification; “Wild / Other” means no crop rule matched. The tree is a host-range browsing aid, not a quarantine or host-status determination. A “Top host families” panel ranks families by host–virus links, and <code>?q=</code> deep links (for example from a virus entity page) pre-fill the search.</p>
 
   <h3>Virus entity cards &amp; filters</h3>
-  <p>Entity-level context is now embedded in the reference browsers (<a href="/reference/segmented.html">Segmented</a> and <a href="/reference/nonsegmented.html">Non-Segmented</a>). Each record table carries a filter bar for virus/family/genus/host text search, family, genus, regulatory status and data assets; clicking a species name opens an entity card with taxonomy, sequence/complete-genome counts, host and country counts, data-availability chips, and official regulatory rows. Cards link straight to the Explorer profile, coverage matrix, evidence layer, host tree and regulatory registry. The card and filter data come from the coverage matrix, MSL41 taxonomy, host-range table, regulatory registry, outbreak context and evidence index (<b>4,966 plant-scope virus entities</b>; local snapshot counts, not global distributions). Rebuild with <code>python scripts/build_virus_directory.py</code>; outputs are <code>docs/data/virus_entity_lookup.json</code> and <code>docs/data/virus_filter_index.json</code> (the older <code>/viruses/</code> page now redirects to the reference hub).</p>
+  <p>Entity-level context is now embedded in the reference browsers (<a href="/reference/segmented.html">Segmented</a> and <a href="/reference/nonsegmented.html">Non-Segmented</a>). Each record table carries a filter bar for virus/family/genus/host text search, family, genus, regulatory status and data assets; clicking a species name opens an entity card with taxonomy, sequence/complete-genome counts, host and country counts, data-availability chips, and official regulatory rows. Cards link straight to the Explorer profile, coverage matrix, evidence layer, host tree and regulatory registry. The card and filter data come from the coverage matrix, MSL41 taxonomy, host-range table, regulatory registry, outbreak context and evidence index (<b>4,966 plant-scope virus entities</b>; local snapshot counts, not global distributions). Rebuild with <code>python scripts/build_virus_directory.py</code>; outputs are <code>docs/data/virus_entity_lookup.json</code> and <code>docs/data/virus_filter_index.json</code> (the older <code>/viruses/</code> page now redirects to the reference hub). The reference pages also carry an <b>ICTV MSL41 taxonomy sidebar</b>: a compact Realm→Family view by default, with a Full lineage toggle (Kingdom/Phylum/Class/Order/Genus), search and click-to-filter. It is taxonomy, not a phylogeny; node counts are plant-scope species counts. Three non-plant sequence contaminants (one fish ranavirus, two phages) are excluded from the tree and listed in <code>docs/data/reference_taxonomy.json</code>. Rebuild with <code>python scripts/build_reference_taxonomy.py</code>.</p>
 
   <h2 id="evidence">5. Evidence beta — ontology, states and checks</h2>
   <div class="note">The evidence layer is a <b>preview (beta)</b>. Records are extracted from abstracts, datasheets and full text by an LLM, then passed through rule checks. A curator flag may be present but most records have not been manually re-read. Inclusion means the quoted text supports the extracted claim; it does <b>not</b> mean the claim was independently reproduced.</div>
@@ -136,7 +167,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:
   <div class="note">The <a href="/alerts/">outbreak-context layer</a> is an audit surface, not an evidence layer and not a risk assessment. It answers “what was reported, by whom, when”. A source may be official while a single item is preliminary; a signal may be fast while unconfirmed. The two are never merged into a single truth.</div>
   <h3>Four layers</h3>
   <table>
-    <thead><tr><th>Tier</th><th>Examples</th><th>How to read it</th></tr></thead>
+    <thead><tr><th data-i18n="Tier|层级">Tier</th><th>Examples</th><th>How to read it</th></tr></thead>
     <tbody>
       <tr><td>Official report</td><td>IPPC country pest reports, NAPPO Official Pest Reports</td><td>Submitted by an NPPO; still check whether the item is a detection, a quarantine measure, or an update.</td></tr>
       <tr><td>Official alert</td><td>EPPO Reporting Service, EPPO Alert List, EFSA horizon scanning</td><td>Curated/early-warning material; useful for triage, not a confirmation of outbreak scale.</td></tr>
@@ -162,11 +193,11 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:
   <div class="note">The <a href="/alerts/#regulatory">Virus regulatory</a> tab and <a href="/country/">country view</a> use a <b>curated registry of plant-virus quarantine/regulatory status</b>. The six core jurisdictions are parsed from official legal/program texts. The 27 formerly source-linked NPPOs now use the <b>QPests regulated-list index</b> (category Viruses/Viroids, with the regulation file recorded where available) plus official national supplements for Colombia, South Africa, Saudi Arabia, Pakistan and Kenya. QPests is treated as an index, not as a substitute for the legal text.</div>
   <h3>Current entry-level coverage</h3>
   <table>
-    <thead><tr><th>Jurisdiction</th><th>Source text</th><th>Entries</th><th>Status</th></tr></thead>
+    <thead><tr><th>Jurisdiction</th><th>Source text</th><th>Entries</th><th data-i18n="Status|状态">Status</th></tr></thead>
     <tbody>
       <tr><td>EU-27</td><td>Commission Implementing Regulation (EU) 2019/2072, Annex II Part A/B F and Annex IV Parts A–L</td><td>104</td><td>Annex II union quarantine pests; Annex IV RNQPs; applies to all EU member states</td></tr>
-      <tr><td>China</td><td>2007 list (MOA Announcement 862) + 2021 (Announcement 413) + 2024 (Announcement 845) amendments</td><td>46</td><td>39 virus/viroid entries from 2007; 2 from 2021 (ToBRFV, MDMV); 5 from 2024 (CLVd, HPWMoV, PCFVd, TCDVd, ToLCNDV)</td></tr>
-      <tr><td>Japan</td><td>植物防疫法施行規則 別表一（検疫有害動植物）</td><td>130</td><td>Quarantine pest list; latest amendment 2026-06-17 (令和08年告示768)</td></tr>
+      <tr><td data-i18n="China|中国">China</td><td>2007 list (MOA Announcement 862) + 2021 (Announcement 413) + 2024 (Announcement 845) amendments</td><td>46</td><td>39 virus/viroid entries from 2007; 2 from 2021 (ToBRFV, MDMV); 5 from 2024 (CLVd, HPWMoV, PCFVd, TCDVd, ToLCNDV)</td></tr>
+      <tr><td>Japan</td><td data-i18n="Plant Protection Act Enforcement Regulations Appendix 1 (quarantine pests)|植物防疫法施行規則 別表一（検疫有害動植物）">Plant Protection Act Enforcement Regulations Appendix 1 (quarantine pests)</td><td>130</td><td data-i18n="Quarantine pest list; latest amendment 2026-06-17 (Reiwa 08 Notification 768)|Quarantine pest list; latest amendment 2026-06-17 (令和08年告示768)">Quarantine pest list; latest amendment 2026-06-17 (Reiwa 08 Notification 768)</td></tr>
       <tr><td>Korea</td><td>APQA 금지병 list (Plant Protection Act)</td><td>2</td><td>Prohibited-pathogen list parsed (13 entries, 2 viruses/viroids); managed/RNQP lists not consolidated — partial coverage</td></tr>
       <tr><td>United States</td><td>APHIS plant pest and disease program pages (seed)</td><td>3</td><td>CGMMV under official control; plum pox eradicated; PVY nonquarantine regulated</td></tr>
       <tr><td>Canada</td><td>CFIA List of pests regulated by Canada (Plant Protection Act)</td><td>63</td><td>Virus entries from the official regulated pest table; CFIA directives retained in notes</td></tr>
@@ -239,31 +270,31 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:
 
 <footer>Plant Virus Database Platform · methods reviewed 2026-10-29 · see footer for the current data version</footer>
 <hr>
-<h2 id="numbers">数字口径冻结表 · Frozen numbers &amp; counting conventions</h2>
-<p>All public-facing copy must cite the frozen snapshot in <code>docs/data/DATA_VERSION</code> (VERSION=2026-11-12) and <code>docs/data/NUMBERS.md</code>. Counting conventions reviewers will probe:</p>
+<h2 id="numbers" data-i18n="Frozen numbers &amp; counting conventions|数字口径冻结表">Frozen numbers &amp; counting conventions</h2>
+<p>All public-facing copy must cite the frozen snapshot in <code>docs/data/DATA_VERSION</code> (VERSION=2026-11-12) and <code>docs/data/NUMBERS.md</code>. Comparison with DPV / PLVdb / ViralZone / ICTV: <a href="/compare/databases.html">/compare/databases.html</a>. Counting conventions reviewers will probe:</p>
 <table border="1" cellpadding="6" style="border-collapse:collapse;font-size:14px">
-<tr><th>指标</th><th>冻结值</th><th>口径说明</th></tr>
-<tr><td>参考序列</td><td><b>8,787</b></td><td>Ref.Info 与 Ref.FASTA 集合一致（2026-11-12 审计终态，清 13 条污染，pytest 17 passed）</td></tr>
-<tr><td>全量序列</td><td><b>213,112 条记录</b></td><td>Full.Info（FASTA 残留 1 条 S68164，待全量重建消化）</td></tr>
-<tr><td>参考 Taxid</td><td><b>6,698</b></td><td>Ref.Info「Taxid」列去重</td></tr>
-<tr><td>参考层标签</td><td><b>5,232</b></td><td>Species_ICTV 去重；MSL41 正式物种 2,616 + 工作名 2,616</td></tr>
-<tr><td>ICTV MSL41</td><td><b>17,554 / 植物宿主 2,782</b></td><td>VMR_MSL41.txt（2026-03-20）</td></tr>
-<tr><td>严格植物覆盖</td><td><b>2,612 / 2,782 = 93.9%</b></td><td>参考层标签 ∩ MSL41 植物宿主种（2026-11-16 实测）</td></tr>
-<tr><td>3D 结构</td><td><b>4,252 种 / 53,240 蛋白</b></td><td>structures_index.json</td></tr>
-<tr><td>症状照片</td><td><b>3,183</b></td><td>unified_gallery.json（无 license 字段，不可声明可再分发）</td></tr>
-<tr><td>病害实体 v5</td><td><b>512 链接 / 379 病害 / 180 病毒</b></td><td>disease_index_curated_v5.json（211 人工 + 248 EPPO + PlantPAD/PVDCDB 合并）</td></tr>
-<tr><td>文献</td><td><b>33,325</b></td><td>papers.json（AI 精读子集 6,525，两数不可混写）</td></tr>
-<tr><td>文献挖掘</td><td><b>866 / 600 / 167 / 412</b></td><td>vector/host/impact/resistance 层<b>已发布行</b>；resistance 另有 1,225 条抽取候选 → 412 条发布。各层 40 行分层审计 82.5–92.5%（抗性 90%）</td></tr>
-<tr><td>媒介三元组</td><td><b>2,092</b></td><td>network.json vh_triplets（另有 3,789 合并条目 / 9,958 文献边，三者不可混写）</td></tr>
-<tr><td>API 数据集</td><td><b>66</b></td><td>registry.py DATASETS</td></tr>
-<tr><td>引物</td><td><b>83,830 去重（103,642 设计）</b></td><td>designs ≠ dedup，须注明</td></tr>
-<tr><td>miRNA 预测</td><td><b>14,314 核心 / 218,466 全量</b></td><td>预测 ≠ 验证；方法 = 自研 SW-DP + 启发式（非多工具共识）；2026-11-17 方向修复后全量重跑，页面默认核心高置信层</td></tr>
-<tr><td>化合物</td><td><b>1,697（1,670 curated + 27 诱导剂）</b></td><td>activity 1,041 行（76 curated + 965 全文，含 32 区间行）+ 449 条定性主张独立层，全部 unverified、literature-only</td></tr>
-<tr><td>EVE</td><td><b>150,136 位点（1,527 基因组）</b></td><td>整合位点数，不等于病毒种数</td></tr>
-<tr><td>化合物-靶标</td><td><b>5,655 关系（植物病毒 260）</b></td><td>ChEMBL 无植物病毒蛋白级靶标，闭环缺失是数据事实</td></tr>
+<tr><th data-i18n="Metric|指标">Metric</th><th data-i18n="Frozen value|冻结值">Frozen value</th><th data-i18n="Counting convention|口径说明">Counting convention</th></tr>
+<tr><td data-i18n="Reference sequences|参考序列">Reference sequences</td><td><b>8,787</b></td><td data-i18n="Ref.Info and Ref.FASTA sets are identical (2026-11-12 audit final state; 13 contaminated records cleared; pytest 17 passed)|Ref.Info 与 Ref.FASTA 集合一致（2026-11-12 审计终态，清 13 条污染，pytest 17 passed）">Ref.Info and Ref.FASTA sets are identical (2026-11-12 audit final state; 13 contaminated records cleared; pytest 17 passed)</td></tr>
+<tr><td data-i18n="Full sequence set|全量序列">Full sequence set</td><td><b data-i18n="213,112 records|213,112 条记录">213,112 records</b></td><td data-i18n="Full.Info (1 residual FASTA record S68164, to be absorbed by the full rebuild)|Full.Info（FASTA 残留 1 条 S68164，待全量重建消化）">Full.Info (1 residual FASTA record S68164, to be absorbed by the full rebuild)</td></tr>
+<tr><td data-i18n="Reference Taxid|参考 Taxid">Reference Taxid</td><td><b>6,698</b></td><td data-i18n="Ref.Info Taxid column, de-duplicated|Ref.Info「Taxid」列去重">Ref.Info Taxid column, de-duplicated</td></tr>
+<tr><td data-i18n="Reference-layer labels|参考层标签">Reference-layer labels</td><td><b>5,232</b></td><td data-i18n="Species_ICTV de-duplicated; 2,616 official MSL41 species + 2,616 working names|Species_ICTV 去重；MSL41 正式物种 2,616 + 工作名 2,616">Species_ICTV de-duplicated; 2,616 official MSL41 species + 2,616 working names</td></tr>
+<tr><td>ICTV MSL41</td><td><b data-i18n="17,554 / 2,782 plant hosts|17,554 / 植物宿主 2,782">17,554 / 2,782 plant hosts</b></td><td>VMR_MSL41.txt（2026-03-20）</td></tr>
+<tr><td data-i18n="Strict plant coverage|严格植物覆盖">Strict plant coverage</td><td><b>2,612 / 2,782 = 93.9%</b></td><td data-i18n="Reference-layer labels ∩ MSL41 plant-host species (measured 2026-11-16)|参考层标签 ∩ MSL41 植物宿主种（2026-11-16 实测）">Reference-layer labels ∩ MSL41 plant-host species (measured 2026-11-16)</td></tr>
+<tr><td data-i18n="3D structures|3D 结构">3D structures</td><td><b data-i18n="4,252 species / 53,240 proteins|4,252 种 / 53,240 蛋白">4,252 species / 53,240 proteins</b></td><td>structures_index.json</td></tr>
+<tr><td data-i18n="Symptom photos|症状照片">Symptom photos</td><td><b>3,076</b></td><td data-i18n="unified_gallery.json (no license field; redistribution may not be claimed)|unified_gallery.json（无 license 字段，不可声明可再分发）">unified_gallery.json (no license field; redistribution may not be claimed)</td></tr>
+<tr><td data-i18n="Disease entities (v5)|病害实体 v5">Disease entities (v5)</td><td><b data-i18n="512 links / 379 diseases / 180 viruses|512 链接 / 379 病害 / 180 病毒">512 links / 379 diseases / 180 viruses</b></td><td data-i18n="disease_index_curated_v5.json (211 manual + 248 EPPO + PlantPAD/PVDCDB merged)|disease_index_curated_v5.json（211 人工 + 248 EPPO + PlantPAD/PVDCDB 合并）">disease_index_curated_v5.json (211 manual + 248 EPPO + PlantPAD/PVDCDB merged)</td></tr>
+<tr><td data-i18n="Literature|文献">Literature</td><td><b>33,325</b></td><td data-i18n="papers.json (AI close-reading subset 6,525; the two counts must not be conflated)|papers.json（AI 精读子集 6,525，两数不可混写）">papers.json (AI close-reading subset 6,525; the two counts must not be conflated)</td></tr>
+<tr><td data-i18n="Literature mining|文献挖掘">Literature mining</td><td><b>866 / 600 / 167 / 412</b></td><td data-i18n-html="vector/host/impact/resistance &lt;b&gt;published rows&lt;/b&gt;; resistance additionally has 1,225 extracted candidates → 412 published. The per-layer 40-row stratified audit: 82.5–92.5% (resistance 90%).|vector/host/impact/resistance&lt;b&gt;已发布行&lt;/b&gt;；resistance 另有 1,225 条抽取候选 → 412 条发布。各层 40 行分层审计 82.5–92.5%（抗性 90%）">vector/host/impact/resistance <b>published rows</b>; resistance additionally has 1,225 extracted candidates → 412 published. The per-layer 40-row stratified audit: 82.5–92.5% (resistance 90%).</td></tr>
+<tr><td data-i18n="Vector triplets|媒介三元组">Vector triplets</td><td><b>2,092</b></td><td data-i18n="network.json vh_triplets (plus 3,789 merged entries / 9,958 literature edges; the three counts must not be conflated)|network.json vh_triplets（另有 3,789 合并条目 / 9,958 文献边，三者不可混写）">network.json vh_triplets (plus 3,789 merged entries / 9,958 literature edges; the three counts must not be conflated)</td></tr>
+<tr><td data-i18n="API datasets|API 数据集">API datasets</td><td><b>66</b></td><td>registry.py DATASETS</td></tr>
+<tr><td data-i18n="Primers|引物">Primers</td><td><b data-i18n="83,830 de-duplicated (103,642 designed)|83,830 去重（103,642 设计）">83,830 de-duplicated (103,642 designed)</b></td><td data-i18n="designs ≠ dedup; this must be stated|designs ≠ dedup，须注明">designs ≠ dedup; this must be stated</td></tr>
+<tr><td data-i18n="miRNA predictions|miRNA 预测">miRNA predictions</td><td><b data-i18n="14,314 core / 218,466 full|14,314 核心 / 218,466 全量">14,314 core / 218,466 full</b></td><td data-i18n="prediction ≠ validation; method = in-house SW-DP + heuristics (not a multi-tool consensus); after the 2026-11-17 orientation fix the full set was re-run, and pages default to the core high-confidence layer|预测 ≠ 验证；方法 = 自研 SW-DP + 启发式（非多工具共识）；2026-11-17 方向修复后全量重跑，页面默认核心高置信层">prediction ≠ validation; method = in-house SW-DP + heuristics (not a multi-tool consensus); after the 2026-11-17 orientation fix the full set was re-run, and pages default to the core high-confidence layer</td></tr>
+<tr><td data-i18n="Compounds|化合物">Compounds</td><td><b data-i18n="1,697 (1,670 curated + 27 inducers)|1,697（1,670 curated + 27 诱导剂）">1,697 (1,670 curated + 27 inducers)</b></td><td data-i18n="activity 1,041 rows (76 curated + 965 full-text, including 32 range rows) + a separate layer of 449 qualitative claims, all unverified, literature-only|activity 1,041 行（76 curated + 965 全文，含 32 区间行）+ 449 条定性主张独立层，全部 unverified、literature-only">activity 1,041 rows (76 curated + 965 full-text, including 32 range rows) + a separate layer of 449 qualitative claims, all unverified, literature-only</td></tr>
+<tr><td>EVE</td><td><b data-i18n="150,136 loci (1,527 genomes)|150,136 位点（1,527 基因组）">150,136 loci (1,527 genomes)</b></td><td data-i18n="integration-site count, not virus species count|整合位点数，不等于病毒种数">integration-site count, not virus species count</td></tr>
+<tr><td data-i18n="Compound–target|化合物-靶标">Compound–target</td><td><b data-i18n="5,655 relations (260 plant viruses)|5,655 关系（植物病毒 260）">5,655 relations (260 plant viruses)</b></td><td data-i18n="ChEMBL compound-target relations|ChEMBL 化合物-靶标关系">ChEMBL compound-target relations</td></tr>
 </table>
-<p><b>口径红线</b>：designs vs dedup · records vs species · labels vs species · predictions vs validated · loci vs viruses · merged entries vs triplets。</p>
-<p><b>数据可用性</b>：站点版本以 <code>docs/data/DATA_VERSION</code> 为唯一版本号；论文引用格式「Plant Virus Database Platform, snapshot 2026-11-12」。批量下载见 /reference/ 下载页。</p>
+<p><b data-i18n="Counting red lines|口径红线">Counting red lines</b>：designs vs dedup · records vs species · labels vs species · predictions vs validated · loci vs viruses · merged entries vs triplets。</p>
+  <p data-i18n-html="&lt;b&gt;Data availability&lt;/b&gt;: the site version uses &lt;code&gt;docs/data/DATA_VERSION&lt;/code&gt; as the sole version number; the paper citation format is “Plant Virus Database Platform, snapshot 2026-11-29”. Bulk downloads are on the /reference/ download page.|&lt;b&gt;数据可用性&lt;/b&gt;：站点版本以 &lt;code&gt;docs/data/DATA_VERSION&lt;/code&gt; 为唯一版本号；论文引用格式「Plant Virus Database Platform, snapshot 2026-11-29」。批量下载见 /reference/ 下载页。"><b>Data availability</b>: the site version uses <code>docs/data/DATA_VERSION</code> as the sole version number; the paper citation format is “Plant Virus Database Platform, snapshot 2026-11-29”. Bulk downloads are on the /reference/ download page.</p>
 
 </body>
 </html>

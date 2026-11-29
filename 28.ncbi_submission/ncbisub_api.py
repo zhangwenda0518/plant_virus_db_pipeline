@@ -621,7 +621,25 @@ def api_pipeline_status(pl_id):
 
 # ---------------------------------------------------------------------------
 # 特性 D：提交台账（/ledger 页面 + JSON 更新 + CSV 导出）
+# 2026-11-29 P0 安全: 台账含服务器路径/BankIt 号且 POST 无鉴权，此前公网可达。
+# 现三层收口: (1) nginx ^~ /ncbisub/ledger → 403; (2) 应用层仅放行回环来源
+# (SSH 隧道 ssh -L 8170:127.0.0.1:8170 root@39.106.101.94 后访问
+# http://127.0.0.1:8170/ledger)；(3) 如配置 NCBISUB_LEDGER_TOKEN 环境变量，
+# 携带 X-Ledger-Token 头亦可访问。
 # ---------------------------------------------------------------------------
+def _ledger_gate():
+    """台账访问门禁: 回环放行，其余需 NCBISUB_LEDGER_TOKEN。返回 None=放行，Response=拒绝。"""
+    real_ip = (request.headers.get("X-Real-IP")
+               or request.remote_addr or "")
+    if real_ip in ("127.0.0.1", "::1", "", "localhost"):
+        return None
+    token = os.environ.get("NCBISUB_LEDGER_TOKEN", "")
+    supplied = request.headers.get("X-Ledger-Token", "")
+    if token and supplied and hmac.compare_digest(token, supplied):
+        return None
+    return jsonify({"error": "ledger is loopback/token-only (see NCBISUB_DEPLOY.md)"}), 403
+
+
 def _ledger_rows() -> list:
     rows = []
     for entry in ledger.sorted_entries():
@@ -638,6 +656,9 @@ def _ledger_rows() -> list:
 
 @app.get("/ledger")
 def ledger_page():
+    _g = _ledger_gate()
+    if _g is not None:
+        return _g
     rows = _ledger_rows()
     error = _clean(request.args.get("error"))
     return render_template(
@@ -648,6 +669,9 @@ def ledger_page():
 
 @app.post("/api/ledger/<pkg_id>")
 def api_ledger_update(pkg_id):
+    _g = _ledger_gate()
+    if _g is not None:
+        return _g
     if not PKG_ID_RE.match(pkg_id or ""):
         return jsonify({"error": "非法 pkg_id: %r" % pkg_id}), 400
     data = _payload()
@@ -668,6 +692,9 @@ def api_ledger_update(pkg_id):
 @app.post("/ledger/<pkg_id>")
 def ledger_update_form(pkg_id):
     """无 JS 兜底：表单提交后重定向回 /ledger。"""
+    _g = _ledger_gate()
+    if _g is not None:
+        return _g
     if not PKG_ID_RE.match(pkg_id or ""):
         abort(404)
     values = dict((k, request.form.get(k)) for k in ledger.UPDATABLE_FIELDS
@@ -684,6 +711,9 @@ def ledger_update_form(pkg_id):
 
 @app.get("/ledger.csv")
 def ledger_csv():
+    _g = _ledger_gate()
+    if _g is not None:
+        return _g
     text = ledger.csv_text(ledger.sorted_entries(),
                            exists_fn=_package_exists)
     data = ("\ufeff" + text).encode("utf-8")
