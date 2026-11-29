@@ -138,7 +138,7 @@
     '#pvdb-nav .has-sub.sub-open>.sub{display:flex}',
     '#pvdb-nav .spacer{flex:1}',
     '#pvdb-nav .badge{background:rgba(255,255,255,.15);color:#fff;font-size:11px;padding:3px 9px;border-radius:999px;flex-shrink:0}',
-    '@media (max-width:860px){#pvdb-nav .badge{display:none}}',
+    '@media (max-width:860px){#pvdb-nav .badge{display:none}#pvdb-nav .pvdb-search{display:none}}',
         /* v4.22 search pill */
     '#pvdb-nav .pvdb-search{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.85);border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit;transition:.15s;flex-shrink:0}',
     '#pvdb-nav .pvdb-search:hover,#pvdb-nav .pvdb-search:focus-visible{background:rgba(255,255,255,.22);color:#fff}',
@@ -515,6 +515,7 @@
       nav.classList.toggle('mopen', open);
       tg.setAttribute('aria-expanded', open ? 'true' : 'false');
       tg.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      tg.innerHTML = '<span aria-hidden="true">' + (open ? '✕' : '☰') + '</span>';
       document.body.classList.toggle('pvdb-nav-open', open);
     }
     tg.addEventListener('click', function () { setOpen(!nav.classList.contains('mopen')); });
@@ -591,6 +592,9 @@
       'th,td{border:1px solid #999!important;padding:3px 6px!important}' +
       'h1{font-size:16pt!important}h2{font-size:13pt!important}h3{font-size:11.5pt!important}' +
       '.card,.panel,.box{box-shadow:none!important;border:1px solid #ccc!important}' +
+      '.hero,.topbar,.subtitle{background:none!important;color:#000!important}' +
+      'td button{display:inline!important}' +
+      'table{min-width:0!important}' +
       '}';
     document.head.appendChild(st);
   }
