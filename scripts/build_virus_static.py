@@ -50,11 +50,11 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{name} ({ictv}) — Plant Virus Database Platform</title>
-<meta name="description" content="{name} ({ictv}){zh_part}: family {family}, genus {genus}. Snapshot {ver} facts and links to genome, primers, structures, coverage and sequences.">
+<title>{name}{ictv_suffix} — Plant Virus Database Platform</title>
+<meta name="description" content="{name}{ictv_suffix}{zh_part}: family {family}, genus {genus_label}. Snapshot {ver} facts and links to genome, primers, structures, coverage and sequences.">
 <link rel="canonical" href="{base}/virus/{slug}/">
 <meta property="og:type" content="article">
-<meta property="og:title" content="{name} ({ictv})">
+<meta property="og:title" content="{name}{ictv_suffix}">
 <meta property="og:description" content="Plant Virus Database entity page: {family} / {genus}; snapshot {ver}.">
 <meta property="og:url" content="{base}/virus/{slug}/">
 <style>
@@ -78,9 +78,9 @@ html[lang="en"] .zh{{display:none}}
 <body>
 <main>
 <h1>{name}<span class="zh">{zh}</span></h1>
-<p class="sub" data-i18n-html="{ictv} &amp;middot; {family} / {genus} &amp;middot; snapshot data <b>{ver}</b>|{ictv} &amp;middot; {family} / {genus} &amp;middot; 数据快照 <b>{ver}</b>">{ictv} &middot; {family} / {genus} &middot; snapshot data <b>{ver}</b></p>
+<p class="sub" data-i18n-html="{family_line} &amp;middot; snapshot data <b>{ver}</b>|{family_line} &amp;middot; 数据快照 <b>{ver}</b>">{family_line} &middot; snapshot data <b>{ver}</b></p>
 <div class="cta">
-<a href="/viruspage/?name={urlname}"><span data-i18n="Open interactive profile &amp;rarr;|打开交互档案 &amp;rarr;">Open interactive profile &rarr;</span></a>
+<a href="/viruspage/?name={urlname}"><span data-i18n="Open interactive profile →|打开交互档案 →">Open interactive profile →</span></a>
 <a class="alt" href="/primers/search?q={urlname}"><span data-i18n="Primers|引物">Primers</span></a>
 <a class="alt" href="/coverage/"><span data-i18n="Coverage|覆盖矩阵">Coverage</span></a>
 <a class="alt" href="/explorer/?profile={slug}"><span data-i18n="Explorer|探索器">Explorer</span></a>
@@ -101,7 +101,7 @@ html[lang="en"] .zh{{display:none}}
 <a href="/api/v1/viruses/directory?q={urlname}">API</a></div>
 <table>
 <tr><th data-i18n="Fact|项目">Fact</th><th data-i18n="Value|值">Value</th></tr>
-<tr><td>Taxonomy</td><td>{family} / {genus} / {ictv}</td></tr>
+<tr><td>Taxonomy</td><td>{family_line} / {ictv}</td></tr>
 <tr><td>Reference/structure counts</td><td>{counts}</td></tr>
 <tr><td>Synonyms / acronyms</td><td>{aliases}</td></tr>
 </table>
@@ -138,9 +138,16 @@ def main():
             "url": "%s/virus/%s/" % (BASE, slug),
             "isPartOf": {"@type": "Dataset", "name": "Plant Virus Database Platform", "version": ver},
         }, ensure_ascii=False)
+        _name = e.get("n") or e.get("i") or ""
+        _ictv = e.get("i") or ""
+        _fam = e.get("f") or ""
+        _gen = e.get("g") or ""
         page = TEMPLATE.format(
-            name=esc(e.get("n")), ictv=esc(e.get("i")), zh=esc(e.get("z")),
-            family=esc(e.get("f")), genus=esc(e.get("g")), slug=esc(slug),
+            name=esc(_name), ictv=esc(_ictv), zh=esc(e.get("z")),
+            ictv_suffix=(" (%s)" % esc(_ictv)) if _ictv and _ictv != _name else "",
+            family_line=esc(" / ".join(x for x in (_fam, _gen) if x) or "taxonomy unassigned"),
+            genus_label=esc(_gen or "unassigned"),
+            family=esc(_fam), genus=esc(_gen), slug=esc(slug),
             urlname=esc(e.get("n")), counts=esc(counts), aliases=esc(aliases),
             ver=esc(ver), base=BASE, jsonld=jsonld,
             zh_part=(" / " + e.get("z")) if e.get("z") else "",
