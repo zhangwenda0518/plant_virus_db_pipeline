@@ -3703,7 +3703,7 @@ app.layout = dmc.MantineProvider(
                                             dmc.Switch(
                                                 id="filter-na",
                                                 label="Exclude Records w/o Collection Date (NA)",
-                                                checked=True,
+                                                checked=False,  # 2026-11-29: 默认关闭 —— 开启时 PSTVd 3,001→367 且与 KPI 数不一致
                                                 mb="md"
                                             ),
                                             dmc.Divider(my="md"),

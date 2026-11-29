@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Data Coverage Matrix — Plant Virus DB|数据覆盖矩阵 — Plant Virus DB">Data Coverage Matrix — Plant Virus DB</title>
+<style>
+:root{--ink:#1a5276;--ink2:#1f6fa9;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:var(--ink2);text-decoration:none}
+a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#2c6e49 100%);color:#fff;padding:34px 24px 28px}
+.hero-in{max-width:1440px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:.3px}
+.hero p{margin:0;max-width:960px;font-size:13.5px;opacity:.9}
+.hero .meta{margin-top:10px;font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
+.wrap{max-width:1440px;margin:0 auto;padding:22px 20px 40px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 10px;text-align:center;cursor:pointer;transition:.15s;font-family:inherit;color:inherit;appearance:none}
+.kpi:hover{border-color:#b9d3e4;box-shadow:0 4px 14px rgba(20,60,90,.09);transform:translateY(-1px)}
+.kpi b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.kpi.on{border-color:var(--green);box-shadow:0 0 0 2px rgba(44,110,73,.14)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.panel h2{margin:0;font-size:15px;color:var(--ink)}
+.panel-head{display:flex;align-items:baseline;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.panel-head .hint{font-size:11.5px;color:var(--muted)}
+.gapbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px 18px}
+.gapbar{display:grid;grid-template-columns:96px 1fr 92px;align-items:center;gap:8px;font-size:12px;cursor:pointer;padding:3px 4px;border-radius:6px}
+.gapbar:hover{background:#f2f7fb}
+.gapbar.on{background:#eef6f0}
+.gapbar .lbl{color:#34495e;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gapbar .track{height:9px;border-radius:6px;background:#eef2f5;overflow:hidden}
+.gapbar .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#2c6e49,#7dcea0)}
+.gapbar .num{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filters input[type=search],.filters select{border:1px solid #cfdae4;border-radius:8px;padding:7px 9px;font-size:12.5px;background:#fff;color:#2c3e50;font-family:inherit}
+.filters input[type=search]{flex:1 1 260px;min-width:180px}
+.filters select{max-width:210px}
+.filters label{font-size:12px;color:#41576b;display:inline-flex;align-items:center;gap:5px;background:#f7fafc;border:1px solid var(--line);padding:5px 8px;border-radius:8px;cursor:pointer}
+.filters button{border:1px solid #cfdae4;background:#fff;border-radius:8px;padding:7px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.filters button:hover{background:#f2f7fb}
+.filters button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.tablewrap{overflow:auto;max-height:calc(100vh - 120px);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px;min-width:1180px}
+thead th{position:sticky;top:0;z-index:2;background:#f2f7fb;color:#34495e;text-align:left;padding:8px 8px;border-bottom:1px solid #dbe6ee;white-space:nowrap;font-size:11.5px;cursor:pointer;user-select:none}
+thead th:hover{background:#e8f1f7}
+thead th.num{text-align:right}
+tbody td{padding:7px 8px;border-bottom:1px solid #f0f4f7;vertical-align:top}
+tbody tr:hover{background:#f8fbfd}
+tbody td.num{text-align:right;font-variant-numeric:tabular-nums;color:#3b5368}
+.vname{font-weight:600;color:#173e5c;min-width:180px}
+.vname a{color:#173e5c}
+.fam{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.dim{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;padding:1px 6px;border-radius:9px;white-space:nowrap}
+.dim.y{background:#e8f6ee;color:#1e6b45}
+.dim.n{background:#f1f3f5;color:#8a99a8}
+.covbadge{display:inline-block;min-width:44px;text-align:center;font-size:11px;font-weight:700;padding:2px 6px;border-radius:8px;background:#eef4f8;color:#2b5b7e}
+.covbadge.low{background:#fdecea;color:#a4302a}
+.covbadge.mid{background:#fff4e0;color:#8a5a00}
+.covbadge.high{background:#e8f6ee;color:#1e6b45}
+.evbadge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:8px;background:#eaf1f8;color:#22577a;margin-left:4px}
+.pager{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.pager button{border:1px solid #cfdae4;background:#fff;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:12px}
+.pager button:disabled{opacity:.45;cursor:default}
+.notes{font-size:12px;color:var(--muted);line-height:1.8}
+.notes b{color:#3d566b}
+.err{background:#fdecea;color:#922;border:1px solid #f5c6c2;border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px}
+footer{max-width:1440px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color:#8a99a8;text-align:center}
+@media(max-width:640px){.hero h1{font-size:21px}.gapbar{grid-template-columns:82px 1fr 74px}.filters select{max-width:none;flex:1 1 140px}}
+
+.ifwrap{position:relative;display:inline-block;vertical-align:1px}
+.ifodot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #b9c9d6;color:#5d6d7e;font-size:10px;font-weight:700;cursor:help;line-height:1;background:#fff}
+.ifodot:hover,.ifodot:focus{border-color:#2e86c1;color:#1a5276;outline:none}
+.iftip{display:none;position:absolute;z-index:9999;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(760px,92vw);background:#fff;border:1px solid #dfe7ee;border-radius:10px;box-shadow:0 12px 30px rgba(20,60,90,.18);padding:10px 12px;font-size:11.5px;line-height:1.65;color:#3c4b5b;text-align:left;white-space:normal;font-weight:400}
+.ifwrap:hover .iftip,.ifodot:focus + .iftip{display:block}
+.iftip p{margin:0 0 6px}.iftip p:last-child{margin:0}
+</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="http://39.106.101.94/coverage/">
+<meta name="description" content="Per-species coverage matrix for 5,098 plant viruses across ten dimensions (sequence, complete genome, host, vector, primer, structure, photo, symptom, DPV, literature), with gap counts and priority triage.">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Data Coverage Matrix">
+<meta property="og:description" content="Per-species coverage matrix for 5,098 plant viruses across ten dimensions (sequence, complete genome, host, vector, primer, structure, photo, symptom, DPV, literature), with gap counts and priority triage.">
+<meta property="og:url" content="http://39.106.101.94/coverage/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Data Coverage Matrix">
+<meta name="twitter:description" content="Per-species coverage matrix for 5,098 plant viruses across ten dimensions (sequence, complete genome, host, vector, primer, structure, photo, symptom, DPV, literature), with gap counts and priority triage.">
+<meta name="theme-color" content="#1a5276">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Dataset",
+   "name": "Data Coverage Matrix",
+   "url": "http://39.106.101.94/coverage/",
+   "description": "Per-species coverage matrix for 5,098 plant viruses across ten dimensions (sequence, complete genome, host, vector, primer, structure, photo, symptom, DPV, literature), with gap counts and priority triage.",
+   "isAccessibleForFree": true,
+   "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
+   "creator": {
+    "@type": "Organization",
+    "name": "Plant Virus Database Platform",
+    "url": "https://github.com/zhangwenda0518/plant_virus_db_pipeline"
+   },
+   "inLanguage": [
+    "en",
+    "zh-CN"
+   ],
+   "identifier": "pvdb-2026-11-29",
+   "dateModified": "2026-11-29"
+  }
+ ]
+}
+</script>
+<!--#[/site-meta]-->
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+
+<header class="hero">
+  <div class="hero-in">
+    <h1 data-i18n="Data Coverage Matrix|数据覆盖矩阵">Data Coverage Matrix</h1>
+    <p>5,098 virus species entries (4,966 plant-scope) × 10 data dimensions. Use this page to see what exists, what is missing, and where to start filling gaps. A missing dimension means “not found in the current snapshot”, not “does not exist”.</p>
+    <p style="margin-top:8px;font-size:12.5px;opacity:.9">2026-11-18 semantics: <b>Vector</b> counts only a real vector taxon (empty library placeholders excluded); <b data-i18n="Structure|结构">Structure</b> excludes viroids/satellites; <b>Symptom candidate</b> is harvested evidence, separate from curated symptom text and not additive. 2026-11-22 adds gap semantics v3: <b>not_curated</b> (our gap) / <b>not_characterised</b> (source explicitly unknown) / <b>not_applicable</b> (biologically N/A) — see the notes below.</p>
+    <div class="meta" id="meta">Loading snapshot…</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="err" class="err" hidden></div>
+  <section class="kpis" id="kpis" aria-label="Coverage summary"></section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 data-i18n="Gap by dimension|各维度缺口">Gap by dimension</h2>
+      <span class="hint">Click a bar or KPI to filter the table. Percentages are relative to all species in the snapshot.</span>
+    </div>
+    <div class="gapbars" id="gapbars"></div>
+  </section>
+
+  <section class="panel">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search species, family, genus, synonym… / 搜索物种、科、属、异名" autocomplete="off">
+      <select id="family" aria-label="Family"><option value="" data-i18n="All families|全部科">All families</option></select>
+      <select id="gap" aria-label="Missing dimension">
+        <option value="" data-i18n="Any coverage|全部">Any coverage</option>
+        <option value="any" data-i18n="Has any gap|存在缺口">Has any gap</option>
+        <option value="gap_seq" data-i18n="Missing sequence|缺序列">Missing sequence</option>
+        <option value="gap_host" data-i18n="Missing host|缺宿主">Missing host</option>
+        <option value="gap_vector" data-i18n="Missing vector|缺介体">Missing vector</option>
+        <option value="gap_primer" data-i18n="Missing primer|缺引物">Missing primer</option>
+        <option value="gap_structure" data-i18n="Missing structure|缺结构">Missing structure</option>
+        <option value="gap_photo" data-i18n="Missing photo|缺照片">Missing photo</option>
+        <option value="gap_dpv" data-i18n="Missing DPV|缺 DPV">Missing DPV</option>
+        <option value="gap_literature" data-i18n="Missing literature|缺文献">Missing literature</option>
+        <option value="gap_geo" data-i18n="Missing geography|缺地理">Missing geography</option>
+        <option value="gap_meta" data-i18n="Missing metadata|缺元数据">Missing metadata</option>
+      </select>
+      <label><input type="checkbox" id="f-vector"> Vector</label>
+      <label><input type="checkbox" id="f-photo"> Photo</label>
+      <label><input type="checkbox" id="f-symptom"> Symptom</label>
+      <label><input type="checkbox" id="f-dpv"> DPV</label>
+      <label><input type="checkbox" id="f-evidence"> Evidence</label>
+      <button id="reset" data-i18n="Reset|重置">Reset</button>
+      <button id="csv" class="primary">Export CSV</button>
+    </div>
+    <div class="tablewrap">
+      <table id="tbl"><caption class="sr-only">Per-species ten-dimension coverage matrix</caption>
+        <th scope="col"ead>
+          <tr>
+            <th scope="col" data-sort="ictv_name" data-i18n="Virus|病毒">Virus</th>
+            <th scope="col" data-sort="family" data-i18n="Family|科">Family</th>
+            <th scope="col" data-sort="n_full" class="num">Seq</th>
+            <th scope="col" data-sort="n_complete" class="num">Complete</th>
+            <th scope="col" data-sort="n_hosts_curated" class="num" data-i18n="Hosts|宿主">Hosts</th>
+            <th scope="col" data-sort="n_vector_rel" class="num">Vector</th>
+            <th scope="col" data-sort="primers_count" class="num" data-i18n="Primers|引物">Primers</th>
+            <th scope="col" data-sort="structure_proteins" class="num">Structures</th>
+            <th scope="col" data-sort="photos_count" class="num">Photos</th>
+            <th scope="col" data-sort="has_dpv" class="num">DPV</th>
+            <th scope="col" data-sort="n_papers" class="num">Lit</th>
+            <th scope="col" data-sort="n_dims_present">Coverage</th>
+            <th scope="col" data-sort="priority_score" class="num">Priority</th>
+            <th scope="col" data-i18n="Links|链接">Links</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"><tr><td colspan="14" style="padding:30px;text-align:center;color:#8a99a8" data-i18n="Loading…|正在载入…">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span id="pginfo"></span>
+      <button id="prev">← Prev</button>
+      <button id="next">Next →</button>
+    </div>
+  </section>
+
+  <section class="notes">
+    <p><b data-i18n="Data notes|口径与图例">Data notes</b>
+      <span class="ifwrap"><span class="ifodot" tabindex="0" role="button" aria-label="说明">i</span><span class="iftip"><b>How to read this matrix.</b> Each species is scored on ten dimensions: sequence, complete genome, host range, vector, primer, structure, photo, symptom text, DPV entry, and literature. “Present” only means at least one record exists in the current snapshot. Counts are descriptive; they are not a quality score. Priority combines gap count and record availability and is meant for triage, not ranking scientific importance.<br>
+    <b data-i18n="Data conventions.|数据口径.">Data conventions.</b> <span data-i18n-html="Each species is counted across ten dimensions; “present” only means at least one record exists in the current snapshot, not that quality is assured. Priority is used only to order gap-filling. In the 2026-11-22 snapshot, 4,354 taxa lack a real vector taxon (gap_vector_taxon; the old gap_vector column counted only “no entry in the merged library” and underestimates the gap), 4,544 lack a photo, and 4,798 lack a DPV entry — the three largest gap categories this round.<br>
+    <b>Semantics v3</b>
+      Gaps now fall into three classes:
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#f1f3f5;color:#5d6b7a&quot;>not_curated</span>
+      = not in this database (our gap; does not mean science has no answer);
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#fff4e0;color:#8a5a00&quot;>not_characterised</span>
+      = source explicitly uncharacterised (unknown / unresolved / not determined / undetermined / unreported);
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#eef1f5;color:#5d6b7a&quot;>not_applicable</span>
+      = not biologically applicable (currently structure only: viroids/satellites have no protein structure to compare).
+      Blank = this dimension has data. Confidence: established / probable / contested / unknown; Scope: species / genus / family / unknown.
+      Hover the Coverage badge, Host, Vector, or Structures cell to see per-dimension absence/confidence/scope; <span style=&quot;font-size:11px;color:#8a5a00&quot;>?</span> means the source is explicitly uncharacterised, <span style=&quot;font-size:11px;color:#5d6b7a&quot;>∅</span> means biologically not applicable, and <b>n/a</b> in the Structures column means the same.|每个物种按十个维度计数；“有”只表示当前快照中存在至少一条记录，不代表质量。Priority 仅用于补数据排序。按 2026-11-22 快照，缺真实介体分类单元 4,354 个（gap_vector_taxon；旧列 gap_vector 只数“合并库无条目”，会低估）、缺照片 4,544 个、缺 DPV 4,798 个，是本轮最集中的三类缺口。<br>
+    <b>缺失语义.</b>
+      缺口现在分三类：
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#f1f3f5;color:#5d6b7a&quot;>not_curated</span>
+      = 本库未收录（我们的缺口，不代表学界没有结论）；
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#fff4e0;color:#8a5a00&quot;>not_characterised</span>
+      = 源数据明确未表征（unknown / unresolved / not determined / 未确定 / 未知 / 未报道）；
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#eef1f5;color:#5d6b7a&quot;>not_applicable</span>
+      = 生物学上不适用（当前仅结构维度：类病毒/卫星病毒没有蛋白结构可比）。
+      空值 = 该维度有数据。Confidence: established / probable / contested / unknown；Scope: species / genus / family / unknown。
+      悬停 Coverage 徽章、Host、Vector 或 Structures 单元格可看逐维度 absence/confidence/scope；<span style=&quot;font-size:11px;color:#8a5a00&quot;>?</span> 表示源明确未表征，<span style=&quot;font-size:11px;color:#5d6b7a&quot;>∅</span> 表示生物学上不适用，Structures 列的 <b>n/a</b> 同理。">Each species is counted across ten dimensions; “present” only means at least one record exists in the current snapshot, not that quality is assured. Priority is used only to order gap-filling. In the 2026-11-22 snapshot, 4,354 taxa lack a real vector taxon (gap_vector_taxon; the old gap_vector column counted only “no entry in the merged library” and underestimates the gap), 4,544 lack a photo, and 4,798 lack a DPV entry — the three largest gap categories this round.<br>
+    <b>Semantics v3</b>
+      Gaps now fall into three classes:
+      <span style="display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#f1f3f5;color:#5d6b7a">not_curated</span>
+      = not in this database (our gap; does not mean science has no answer);
+      <span style="display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#fff4e0;color:#8a5a00">not_characterised</span>
+      = source explicitly uncharacterised (unknown / unresolved / not determined / undetermined / unreported);
+      <span style="display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#eef1f5;color:#5d6b7a">not_applicable</span>
+      = not biologically applicable (currently structure only: viroids/satellites have no protein structure to compare).
+      Blank = this dimension has data. Confidence: established / probable / contested / unknown; Scope: species / genus / family / unknown.
+      Hover the Coverage badge, Host, Vector, or Structures cell to see per-dimension absence/confidence/scope; <span style="font-size:11px;color:#8a5a00">?</span> means the source is explicitly uncharacterised, <span style="font-size:11px;color:#5d6b7a">∅</span> means biologically not applicable, and <b>n/a</b> in the Structures column means the same.</span><br>
+    Methods and limitations: <a href="/methods.html">/methods.html</a> · Evidence beta: <a href="/evidence/">/evidence/</a> · API: <a href="/api/v1/coverage/matrix">/api/v1/coverage/matrix</a><br></span></span>
+      · <a href="/methods.html">Methods &amp; limits</a> · <a href="/evidence/">Evidence</a> · <a href="/api/v1/coverage/matrix">API</a></p>
+  </section>
+</main>
+
+<footer>Data coverage is computed from the 20.coverage_audit snapshot; see the footer for the current data version.</footer>
+<script src="/lib/virus-search.js?v=1"></script>
+<script src="/coverage/app.js?v=3"></script>
+<script src="/lib/ifotip.js?v=1" defer></script>
+</body>
+</html>

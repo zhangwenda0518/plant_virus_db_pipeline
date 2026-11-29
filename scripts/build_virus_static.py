@@ -64,34 +64,53 @@ h1{{font-size:1.5rem;margin:.2rem 0 .3rem;color:#12324a}}
 .sub{{color:#4a5b68;font-size:.95rem;margin-bottom:1.2rem}}
 .cta a{{display:inline-block;margin:.2rem .5rem .2rem 0;padding:.45rem .9rem;background:#1a5276;color:#fff;border-radius:6px;text-decoration:none;font-size:.92rem}}
 .cta a.alt{{background:#2c6e49}}
+.cta2{{font-size:.9rem;margin:.4rem 0 1rem;color:#4a5b68}}
+.cta2 a{{color:#1a5276}}
 table{{border-collapse:collapse;width:100%;margin:1.2rem 0;font-size:.92rem}}
 th,td{{border:1px solid #c9d6de;padding:.45rem .6rem;text-align:left}}
 th{{background:#eef4f7}}
 .note{{background:#fff8e1;border-left:4px solid #f0b429;padding:.6rem .9rem;font-size:.88rem}}
 footer{{color:#5d6b7a;font-size:.82rem;margin-top:2.5rem}}
+html[lang="en"] .zh{{display:none}}
 </style>
 <script type="application/ld+json">{jsonld}</script>
 </head>
 <body>
 <main>
 <h1>{name}<span class="zh">{zh}</span></h1>
-<p class="sub">{ictv} &middot; {family} / {genus} &middot; 数据快照 snapshot <b>{ver}</b></p>
+<p class="sub" data-i18n-html="{ictv} &amp;middot; {family} / {genus} &amp;middot; snapshot data <b>{ver}</b>|{ictv} &amp;middot; {family} / {genus} &amp;middot; 数据快照 <b>{ver}</b>">{ictv} &middot; {family} / {genus} &middot; snapshot data <b>{ver}</b></p>
 <div class="cta">
-<a href="/viruspage/?name={urlname}">Open interactive profile 打开交互档案 &rarr;</a>
-<a class="alt" href="/primers/?q={urlname}">Primers 引物</a>
-<a class="alt" href="/coverage/">Coverage 覆盖矩阵</a>
-<a class="alt" href="/explorer/?v={slug}">Explorer 探索器</a>
+<a href="/viruspage/?name={urlname}"><span data-i18n="Open interactive profile &amp;rarr;|打开交互档案 &amp;rarr;">Open interactive profile &rarr;</span></a>
+<a class="alt" href="/primers/search?q={urlname}"><span data-i18n="Primers|引物">Primers</span></a>
+<a class="alt" href="/coverage/"><span data-i18n="Coverage|覆盖矩阵">Coverage</span></a>
+<a class="alt" href="/explorer/?profile={slug}"><span data-i18n="Explorer|探索器">Explorer</span></a>
+<a class="alt" href="/structures3d/rvpsd.html?species={urlname}"><span data-i18n="Structures|结构">Structures</span></a>
+<a class="alt" href="/phylo/?q={urlname}"><span data-i18n="Phylogeny|进化树">Phylogeny</span></a>
+<a class="alt" href="/control/?virus={urlname}"><span data-i18n="Control|防控">Control</span></a>
+<a class="alt" href="/taxa/#species/{slug}"><span data-i18n="Taxonomy|分类">Taxonomy</span></a>
 </div>
+<div class="cta2"><span data-i18n="More:|更多：">More:</span>
+<a href="/genes/">Genes &amp; sRNAs</a> &middot;
+<a href="/eve/">EVE</a> &middot;
+<a href="/sra/">SRA surveillance</a> &middot;
+<a href="/reference/?q={urlname}">Reference genomes</a> &middot;
+<a href="/literature/">Literature</a> &middot;
+<a href="/diseases/?virus={urlname}">Diseases</a> &middot;
+<a href="/photos/?q={urlname}">Photos</a> &middot;
+<a href="/knowledge/?aq={urlname}">Ask KB</a> &middot;
+<a href="/api/v1/viruses/directory?q={urlname}">API</a></div>
 <table>
-<tr><th>Fact</th><th>Value</th></tr>
+<tr><th data-i18n="Fact|项目">Fact</th><th data-i18n="Value|值">Value</th></tr>
 <tr><td>Taxonomy</td><td>{family} / {genus} / {ictv}</td></tr>
 <tr><td>Reference/structure counts</td><td>{counts}</td></tr>
 <tr><td>Synonyms / acronyms</td><td>{aliases}</td></tr>
 </table>
-<p class="note">This is the static entity page (stable URL, citable). The interactive dossier with genome viewer, sequences, photos and AI summary opens from the first button. Counts come from the {ver} snapshot; see <a href="/numbers.html">/numbers.html</a> for definitions.</p>
+<p class="note" data-i18n-html="This is the static entity page (stable URL, citable). The interactive dossier with genome viewer, sequences, photos and AI summary opens from the first button. Counts come from the {ver} snapshot; see &lt;a href=&quot;/numbers.html&quot;&gt;/numbers.html&lt;/a&gt; for definitions.|本页为静态实体页（稳定 URL，可引用）。交互式档案（基因组浏览器、序列、照片与 AI 摘要）从第一个按钮进入。计数来自 {ver} 快照；口径定义见 &lt;a href=&quot;/numbers.html&quot;&gt;/numbers.html&lt;/a&gt;。">This is the static entity page (stable URL, citable). The interactive dossier with genome viewer, sequences, photos and AI summary opens from the first button. Counts come from the {ver} snapshot; see <a href="/numbers.html">/numbers.html</a> for definitions.</p>
 <p>API: <a href="/api/v1/viruses/directory?q={urlname}">/api/v1/viruses/directory?q=</a> &middot; Dataset entity: <a href="{base}/data/virus_pages/{slug}.json">{base}/data/virus_pages/{slug}.json</a></p>
-<footer>Plant Virus Database Platform (IMPLAD, CAMS) &middot; snapshot {ver} &middot; <a href="/license.html">License</a> &middot; <a href="/">Home</a></footer>
+<footer data-i18n-html="Plant Virus Database Platform (IMPLAD, CAMS) &amp;middot; snapshot {ver} &amp;middot; &lt;a href=&quot;/license.html&quot;&gt;License&lt;/a&gt; &amp;middot; &lt;a href=&quot;/&quot;&gt;Home&lt;/a&gt;|Plant Virus Database Platform（中国医学科学院药用植物研究所）&amp;middot; 快照 {ver} &amp;middot; &lt;a href=&quot;/license.html&quot;&gt;许可&lt;/a&gt; &amp;middot; &lt;a href=&quot;/&quot;&gt;首页&lt;/a&gt;">Plant Virus Database Platform (IMPLAD, CAMS) &middot; snapshot {ver} &middot; <a href="/about.html">About</a> &middot; <a href="/numbers.html">Numbers</a> &middot; <a href="/compare/databases.html">Comparison</a> &middot; <a href="/license.html">License</a> &middot; <a href="/">Home</a> &middot; <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">京ICP备2023015306号-6</a></footer>
 </main>
+<script src="/lib/site-nav.js?v=10"></script>
+<script src="/i18n.js?v=6"></script>
 </body>
 </html>
 """

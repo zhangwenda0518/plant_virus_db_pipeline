@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="Disease Dossier — Plant Virus DB|病害档案 — Plant Virus DB">Disease Dossier — Plant Virus DB</title>
+<meta name="description" content="Single-disease dossier for one PVDB disease entity: causal viruses, symptom photos, quarantine status, control measures and source-linked evidence.">
+<style>
+:root{--ink:#1a2b3c;--muted:#5d6b7a;--line:#e2eaf1;--blue:#1f6fa9;--teal:#0f766e;--bg:#f4f6f8;--card:#fff;--amber:#b45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+.top{background:linear-gradient(135deg,#134e6f,#1f6fa9);color:#fff;padding:20px 28px}
+.top .wrap{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.top h1{margin:0;font-size:21px;letter-spacing:.3px}
+.top h1 .h1zh{font-weight:400;opacity:.78}
+.top p{margin:3px 0 0;font-size:12.5px;color:rgba(255,255,255,.84)}
+.top p b{color:#fff}
+.top code{background:rgba(255,255,255,.16);padding:1px 5px;border-radius:4px;font-size:11.5px}
+.top .back{margin-left:auto;font-size:12.5px;color:#fff;background:rgba(255,255,255,.16);padding:7px 12px;border-radius:8px;white-space:nowrap}
+.top .back:hover{background:rgba(255,255,255,.26);text-decoration:none}
+main{max-width:1400px;margin:0 auto;padding:18px 22px 60px}
+h3.sec{font-size:14px;margin:18px 0 8px;color:#134e6f;border-bottom:1px solid var(--line);padding-bottom:5px}
+.panel-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px;margin:0 0 10px}
+.panel-h h3.sec{margin:0;border:0;padding:0}
+.panel-h .sub{margin-left:auto}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.hero-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero-h h2{margin:0;font-size:24px;color:#134e6f;line-height:1.25}
+.hero-sub{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.7}
+.hero-sub code{background:#f1f7fb;padding:1px 5px;border-radius:4px;color:#31576f}
+.hero-sub .dot{color:#b6c6d2;margin:0 2px}
+.hero-links{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin:0 0 4px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.kpi b{display:block;font-size:22px;color:#134e6f;line-height:1.15}
+.kpi span{font-size:11.5px;color:var(--muted);line-height:1.45;display:block}
+.kpi.kpi-btn{text-align:left;font:inherit;cursor:pointer}
+.kpi.kpi-btn:hover{border-color:#b9d4e6;box-shadow:0 4px 12px rgba(16,40,60,.08)}
+.tabbar{display:flex;gap:4px;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 6px;margin:0 0 14px}
+.tabbtn{border:0;background:transparent;border-radius:8px;padding:9px 12px;font-size:13px;font-weight:600;color:#48606f;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:baseline;gap:6px;font-family:inherit}
+.tabbtn small{font-weight:500;font-size:11px;color:#8b9aa8}
+.tabbtn:hover{background:#f1f7fb}
+.tabbtn[aria-selected="true"]{background:#1f6fa9;color:#fff}
+.tabbtn[aria-selected="true"] small{color:rgba(255,255,255,.82)}
+.tabbtn:focus-visible{outline:2px solid #1f6fa9;outline-offset:2px}
+.tabbtn .n{font-size:10.5px;background:rgba(0,0,0,.09);border-radius:999px;padding:1px 6px}
+.tabbtn[aria-selected="true"] .n{background:rgba(255,255,255,.22)}
+.tabpanel[hidden]{display:none}
+.tabpanel:focus{outline:0}
+.tablewrap{background:var(--card);border:1px solid #eef3f7;border-radius:9px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12.6px}
+th,td{padding:8px 10px;border-bottom:1px solid #eef3f7;text-align:left;vertical-align:top}
+th{background:#f8fbfd;color:#48606f;font-weight:600;position:sticky;top:0;z-index:1;white-space:nowrap;font-size:11.8px}
+td{line-height:1.5}
+td.name{font-weight:600;color:#134e6f}
+.wrapcell{white-space:normal;min-width:170px}
+.nowrap{white-space:nowrap}
+.sub{font-size:11px;color:var(--muted);line-height:1.5}
+.note{font-size:11.5px;color:var(--muted);margin:0 0 10px;line-height:1.65}
+.note b{color:#3d4f5c}
+.caveat{background:#fff8e1;border:1px solid #f3d48a;border-left:4px solid #d97706;color:#7c4a03;border-radius:8px;padding:8px 11px;font-size:12px;line-height:1.6;margin:0 0 12px}
+.caveat b{color:#92400e}
+.pill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:9px;background:#e8f3f8;color:#1f6fa9;white-space:nowrap;line-height:1.7}
+.pill.g{background:#e7f6ee;color:#0f766e}
+.pill.a{background:#fdf1e3;color:#b45309}
+.pill.r{background:#fde8e8;color:#b91c1c}
+.pill.s{background:#eef2ff;color:#4338ca}
+.pill.n{background:#eef1f4;color:#6b7a88}
+.chip{display:inline-block;font:inherit;font-size:11px;background:#f2f7fb;border:1px solid #dceaf3;color:#1f6fa9;border-radius:999px;padding:2px 9px;margin:2px 4px 2px 0;white-space:nowrap;line-height:1.55}
+a.chip:hover{background:#e3eef7;text-decoration:none}
+button.chip{cursor:pointer}
+.chip.sym{background:#eefaf7;border-color:#cdeee4;color:#0f766e}
+.chip.on{background:#1f6fa9;border-color:#1f6fa9;color:#fff}
+.chip.on.sym{background:#0f766e;border-color:#0f766e;color:#fff}
+.symptomrow{margin:0 0 6px;line-height:1.95}
+.chip.dpv{background:#e8f3f8;border-color:#cfe6f3;color:#155e75}
+.chip.eppo{background:#e7f6ee;border-color:#cde9da;color:#0f766e}
+.chip.lit{background:#f5f3ff;border-color:#e4defa;color:#5b21b6}
+.chip.srcidx{background:#eef1f4;border-color:#dfe6ec;color:#5d6b7a}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:7px;margin:0 0 12px}
+.prop{background:#f8fbfd;border:1px solid #eef3f7;border-radius:8px;padding:7px 9px}
+.prop b{display:block;font-size:15px;color:#134e6f;word-break:break-word}
+.prop span{font-size:10.5px;color:var(--muted);line-height:1.4;display:block}
+.prop .pill{display:inline-block;font-size:10.5px;line-height:1.7}
+.vgroup{border:1px solid #eef3f7;border-radius:9px;padding:9px 11px;margin:0 0 9px;background:#fcfdfe}
+.vh{font-size:13px;font-weight:600;color:#134e6f;line-height:1.5}
+.vh .meta{font-weight:400;font-size:10.9px;color:var(--muted);margin-left:5px}
+.ev{font-size:12.2px;line-height:1.55;padding:8px 0;border-bottom:1px dashed #e8eef3}
+.ev:last-child{border-bottom:0;padding-bottom:2px}
+.ev .q{color:#3d4f5c;margin:2px 0 4px}
+.ev .src{font-size:10.9px;color:var(--muted);line-height:1.8}
+.ev .gate{font-size:10.8px;color:#9a6b1f;margin-top:3px}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:11px}
+.ph{margin:0;border:1px solid #e8eff5;border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.phimg{display:block;background:#eef3f7;aspect-ratio:4/3;overflow:hidden}
+.phimg img{width:100%;height:100%;object-fit:cover;display:block}
+.ph figcaption{padding:8px 10px;font-size:11.5px;line-height:1.5}
+.ph .phv{font-weight:600;color:#134e6f;font-size:11.8px;word-break:break-word}
+.ph .phc{color:#3d4f5c;margin-top:2px}
+.ph .phmeta{color:var(--muted);margin-top:3px;font-size:10.6px;word-break:break-word}
+.ph .phfull{display:inline-block;margin-top:4px;font-size:10.6px}
+.grprow th{background:#f1f8fc;color:#134e6f;font-size:12.2px;border-top:2px solid #e2eef6}
+.grprow th span{font-weight:400;color:var(--muted);font-size:10.8px;margin-left:6px}
+.empty{padding:22px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.7}
+.empty b{color:#134e6f}
+.empty.errtxt{color:#b91c1c}
+.empty.errtxt b{color:#b91c1c}
+.spinner{width:26px;height:26px;border:3px solid #dce8f1;border-top-color:#1f6fa9;border-radius:50%;margin:0 auto 10px;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+.retry{border:1px solid #cbd8e3;background:#fff;border-radius:8px;padding:7px 12px;font-size:12.5px;color:#31576f;cursor:pointer;font-family:inherit;margin-top:10px}
+.retry:hover{border-color:var(--blue);color:var(--blue)}
+.retry:disabled{opacity:.45;cursor:default}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px 0;font-size:12px;color:var(--muted)}
+.pksearch{width:100%;border:1px solid #cbd8e3;border-radius:8px;padding:10px 12px;font-size:14px;outline:none;font-family:inherit;margin:2px 0 10px}
+.pksearch:focus{border-color:var(--blue)}
+.pklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.pkitem{display:block;border:1px solid #eef3f7;border-radius:9px;padding:9px 11px;background:#fcfdfe}
+.pkitem:hover{border-color:#b9d4e6;background:#f6fbff;text-decoration:none}
+.pkname{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pkname b{color:#134e6f;font-size:13px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.muted{color:#93a4b3}
+@media(max-width:700px){
+  .top{padding:16px 16px}
+  main{padding:14px 12px 50px}
+  .hero h2{font-size:20px}
+  .tabbtn{padding:8px 10px}
+  .phgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div>
+    <h1>Disease Dossier <span class="h1zh" data-i18n="· Disease Dossier|· 病害档案">· Disease Dossier</span></h1>
+    <p id="topSub" data-i18n="Loading disease context…|正在加载病害上下文…">Loading disease context…</p>
+  </div>
+  <a class="back" href="/diseases/">← <span lang="zh-Hans" data-i18n="Back to disease list|返回病害列表">Back to disease list</span> Back to diseases</a>
+</div></div>
+
+<main>
+  <div data-disease-lens></div>
+  <div id="content">
+    <div class="panel"><div class="empty"><div class="spinner"></div>Loading disease index… · 正在加载病害索引…</div></div>
+  </div>
+  <div id="srStatus" class="sr-only" role="status" aria-live="polite"></div>
+</main>
+
+<noscript><div style="margin:18px;padding:14px;background:#fff8e1;border:1px solid #f3d48a;border-radius:10px;color:#7c4a03" data-i18n="This dossier needs JavaScript for its tabbed layers.|This dossier needs JavaScript for its tabbed layers. · 本档案页需要 JavaScript 才能加载分层数据。">This dossier needs JavaScript for its tabbed layers.</div></noscript>
+
+<script src="/lib/disease-lens.js?v=1" defer></script>
+<script>
+(function () {
+  'use strict';
+
+  var INDEX_URL = '/data/disease_layers_index.json';
+  var GALLERY_URL = '/data/unified_gallery.json';
+  var REG_URL = '/data/virus_regulatory_status.json';
+  var CONTROL_URL = '/data/control_index_v2.json';
+  var DETAIL_FILES = [
+    '/data/disease_index_curated_v5.json',
+    '/data/disease_index_curated_v4.json',
+    '/data/disease_index_curated_v3.json',
+    '/data/disease_index_curated_v2.json',
+    '/data/disease_index_curated.json',
+    '/data/disease_index_validated.json',
+    '/data/disease_index_scoped.json',
+    '/data/disease_index.json'
+  ];
+  var TABS = [
+    { key: 'overview', en: 'Overview', zh: '概览' },
+    { key: 'symptoms', en: 'Symptoms & photos', zh: '症状与图片' },
+    { key: 'impact', en: 'Economic impact', zh: '产量损失' },
+    { key: 'resistance', en: 'Host resistance', zh: '品种抗性' },
+    { key: 'quarantine', en: 'Quarantine & outbreak', zh: '检疫与疫情' },
+    { key: 'control', en: 'Control & detection', zh: '防控与检测' },
+    { key: 'evidence', en: 'Evidence', zh: '证据文献' }
+  ];
+  var PATHS = {
+    diseases: '/diseases/',
+    dossier: '/diseases/dossier.html',
+    photos: '/photos/',
+    alerts: '/alerts/',
+    control: '/control/'
+  };
+  var CAT_ORDER = ['pcr_rt_pcr', 'sequencing', 'elisa', 'serology', 'diagnostic_protocol', 'inspection', 'visual_inspection', 'sampling', 'certification', 'quarantine', 'pathway_risk_control', 'vector_control'];
+  var CAT_LABEL = {
+    pcr_rt_pcr: ['PCR / RT-PCR', '核酸检测'],
+    sequencing: ['Sequencing', '测序'],
+    elisa: ['ELISA', '酶联免疫'],
+    serology: ['Serology', '血清学'],
+    vector_control: ['Vector control', '介体防控'],
+    certification: ['Certification', '认证种苗'],
+    pathway_risk_control: ['Pathway risk control', '途径风险控制'],
+    quarantine: ['Quarantine', '检疫'],
+    inspection: ['Inspection', '检验'],
+    visual_inspection: ['Visual inspection', '目视检查'],
+    sampling: ['Sampling', '取样'],
+    diagnostic_protocol: ['Diagnostic protocol', '诊断规程']
+  };
+  var STATUS_ORDER = ['quarantine', 'regulated', 'rnqp', 'non_quarantine_regulated', 'official_control', 'eradicated'];
+  var STATUS_ZH = {
+    quarantine: '检疫',
+    regulated: '管制',
+    rnqp: '非检疫管制 RNQP',
+    non_quarantine_regulated: '非检疫管制',
+    official_control: '官方防控',
+    eradicated: '已根除'
+  };
+  var SRC_LABEL = {
+    DPV: 'DPV',
+    EPPO: 'EPPO',
+    EPPO_gallery: 'EPPO gallery',
+    PlantPAD: 'PlantPAD',
+    literature: 'Literature',
+    literature_pvtext: 'Literature (full text)',
+    index: 'Layer index'
+  };
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(n) { return (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US'); }
+  function enc(value) { return encodeURIComponent(String(value == null ? '' : value)); }
+  function norm(value) { return String(value == null ? '' : value).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function rootUrl(value) {
+    var p = String(value == null ? '' : value);
+    if (!p) return '';
+    if (p.charAt(0) === '/' || /^(https?:)?\/\//i.test(p)) return p;
+    return '/' + p;
+  }
+  function srcLabel(s) { return SRC_LABEL[s] || s || '—'; }
+  function srcClass(s) {
+    if (s === 'DPV') return 'dpv';
+    if (s === 'EPPO' || s === 'EPPO_gallery') return 'eppo';
+    if (s === 'index') return 'srcidx';
+    return 'lit';
+  }
+  function evOf(edge) { return String((edge && edge.evidence_status) || 'unverified').toLowerCase(); }
+  function statusPill(status) {
+    var s = String(status || 'unverified').toLowerCase();
+    var cls = (s === 'supported' || s === 'curated' || s === 'plantpad') ? 'g'
+      : s === 'candidate' ? 'a'
+      : s === 'rejected' ? 'r'
+      : 'n';
+    var label = s === 'curated' ? 'curated · 已复核' : s;
+    return '<span class="pill ' + cls + '">' + esc(label) + '</span>';
+  }
+  function confPill(conf) {
+    if (!conf) return '<span class="pill n">confidence —</span>';
+    if (conf === 'confident') return '<span class="pill g">confident · 已确认</span>';
+    if (conf === 'plantpad_record') return '<span class="pill s">plantpad record · PlantPAD 记录</span>';
+    return '<span class="pill a">' + esc(String(conf).replace(/_/g, ' ')) + ' · 待复核</span>';
+  }
+  function announce(msg) {
+    var el = document.getElementById('srStatus');
+    if (el) el.textContent = msg;
+  }
+
+  var LENS = null;
+  var indexPromise = null;
+
+  var ST = {
+    index: null,
+    nameMap: null,
+    id: '',
+    virus: '',
+    symptom: '',
+    entry: null,
+    tab: 'overview',
+    ovDone: false,
+    gallery: null,
+    galleryDone: false,
+    galleryLoading: false,
+    galleryErr: null,
+    photoAll: [],
+    photoList: [],
+    photoShown: 0,
+    photosRendered: false,
+    symFilter: false,
+    regAll: [],
+    regDone: false,
+    regLoading: false,
+    regErr: null,
+    regShown: 0,
+    regGroup: '',
+    regRendered: false,
+    ctlAll: [],
+    ctlDone: false,
+    ctlLoading: false,
+    ctlErr: null,
+    ctlShown: 0,
+    ctlCat: '',
+    ctlLastCat: '',
+    ctlRendered: false,
+    detail: null,
+    detailSource: '',
+    detailGenerated: '',
+    detailPromise: null,
+    evDone: false,
+    evLoading: false,
+    evErr: null,
+    eppoCodes: new Set(),
+    pickIds: null,
+    pickQuery: '',
+    pickShown: 40
+  };
+
+  /* ---------- shared-library adapter ---------- */
+
+  function whenLens() {
+    return new Promise(function (resolve) {
+      if (window.DiseaseLens) { resolve(window.DiseaseLens); return; }
+      var done = false;
+      var tries = 0;
+      function finish(value) {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        document.removeEventListener('DOMContentLoaded', onReady);
+        window.removeEventListener('load', onReady);
+        resolve(value);
+      }
+      function check() {
+        if (window.DiseaseLens) { finish(window.DiseaseLens); return true; }
+        return false;
+      }
+      function onReady() { check(); }
+      var timer = setInterval(function () {
+        if (!check() && ++tries > 150) finish(null);
+      }, 20);
+      document.addEventListener('DOMContentLoaded', onReady);
+      window.addEventListener('load', onReady);
+      check();
+    });
+  }
+
+  function getJSON(url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (res) {
+      if (!res.ok) throw new Error(url + ' → HTTP ' + res.status);
+      return res.json();
+    });
+  }
+
+  function loadIndex() {
+    if (indexPromise) return indexPromise;
+    var p = (LENS && typeof LENS.loadIndex === 'function') ? LENS.loadIndex() : getJSON(INDEX_URL);
+    indexPromise = p.then(function (data) {
+      ST.index = data;
+      ST.nameMap = data.name_map || {};
+      return data;
+    });
+    indexPromise.catch(function () { indexPromise = null; });
+    return indexPromise;
+  }
+
+  function canon(name) {
+    if (LENS && typeof LENS.canon === 'function') return LENS.canon(name);
+    var key = norm(name);
+    if (!key) return '';
+    return (ST.nameMap && ST.nameMap[key]) || key;
+  }
+
+  function siteUrl(page, extra) {
+    if (LENS && typeof LENS.url === 'function') return LENS.url(page, extra);
+    var out = new URLSearchParams();
+    if (ST.id) out.set('disease', ST.id);
+    if (ST.virus) out.set('virus', ST.virus);
+    if (ST.symptom) out.set('symptom', ST.symptom);
+    if (extra) {
+      Object.keys(extra).forEach(function (k) {
+        if (extra[k] == null || extra[k] === '') out.delete(k);
+        else out.set(k, extra[k]);
+      });
+    }
+    var base = PATHS[page] || page;
+    var qs = out.toString();
+    return qs ? base + (base.indexOf('?') >= 0 ? '&' : '?') + qs : base;
+  }
+
+  /* ---------- disease model helpers ---------- */
+
+  function uniqueVirusesOf(entry) {
+    var seen = {};
+    var out = [];
+    var list = (entry && entry.viruses) || [];
+    list.forEach(function (v) {
+      var key = canon(v.ictv || v.name || v.key || '') || String(v.name || '').toLowerCase();
+      if (!key) key = '(unknown)';
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push(v);
+    });
+    return out;
+  }
+  function uniqueViruses() { return uniqueVirusesOf(ST.entry); }
+
+  function virusKeysOf(entry) {
+    var keys = new Set();
+    uniqueVirusesOf(entry).forEach(function (v) {
+      (v.keys || []).forEach(function (k) { if (k) keys.add(k); });
+      if (v.ictv) keys.add(canon(v.ictv));
+      if (v.name) keys.add(canon(v.name));
+    });
+    keys.delete('');
+    return keys;
+  }
+  function virusKeys() { return virusKeysOf(ST.entry); }
+
+  function symptomLabel() {
+    var labels = (ST.index && ST.index.symptom_labels) || {};
+    var lab = labels[ST.symptom];
+    if (lab) return (lab.en || '') + (lab.zh ? ' / ' + lab.zh : '');
+    return ST.symptom;
+  }
+
+  function symptomTokens() {
+    if (!ST.symptom) return [];
+    var toks = [];
+    if (LENS && typeof LENS.symptomTokensFor === 'function') toks = LENS.symptomTokensFor(ST.symptom) || [];
+    if (!toks.length) {
+      var labels = (ST.index && ST.index.symptom_labels) || {};
+      var lab = labels[ST.symptom];
+      if (lab && lab.en) toks = [String(lab.en).toLowerCase()];
+    }
+    return toks;
+  }
+
+  function photoHasTokens(photo, toks) {
+    if (!toks.length) return true;
+    var bag = ((photo.symptoms_std || []).concat(photo.symptoms || [])).join(' ').toLowerCase();
+    for (var i = 0; i < toks.length; i++) {
+      if (bag.indexOf(String(toks[i]).toLowerCase()) >= 0) return true;
+    }
+    return false;
+  }
+
+  function regMatch(row, keys) {
+    if (row.virus_ictv_name && keys.has(canon(row.virus_ictv_name))) return true;
+    if (row.virus_name_raw && keys.has(canon(row.virus_name_raw))) return true;
+    if (row.eppo_code && ST.eppoCodes.size && ST.eppoCodes.has(String(row.eppo_code).toUpperCase())) return true;
+    return false;
+  }
+
+  function ctlMatch(row, keys) {
+    if (row.virus && keys.has(canon(row.virus))) return true;
+    if (row.eppo_code && ST.eppoCodes.size && ST.eppoCodes.has(String(row.eppo_code).toUpperCase())) return true;
+    return false;
+  }
+
+  function collectEppoFromPhotos(rows) {
+    rows.forEach(function (p) { if (p.code) ST.eppoCodes.add(String(p.code).toUpperCase()); });
+  }
+  function collectEppoFromControl(rows, keys) {
+    rows.forEach(function (r) {
+      if (r.eppo_code && r.virus && keys.has(canon(r.virus))) ST.eppoCodes.add(String(r.eppo_code).toUpperCase());
+    });
+  }
+
+  /* ---------- shell / tabs ---------- */
+
+  function loadingHtml(en, zh, sub) {
+    return '<div class="panel"><div class="empty"><div class="spinner"></div><b>' + esc(en) + '</b>' +
+      '<div>' + esc(zh) + '</div>' +
+      (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div></div>';
+  }
+  function errorHtml(en, zh, err, retryKey) {
+    return '<div class="panel"><div class="empty errtxt"><b>' + esc(en) + '</b>' +
+      '<div>' + esc(zh) + '</div>' +
+      '<div class="sub">' + esc((err && (err.message || err)) || '') + '</div>' +
+      '<button class="retry" type="button" data-retry="' + esc(retryKey) + '">重试 Retry</button>' +
+      '<div class="sub" style="margin-top:8px"><a href="/diseases/">← 返回病害列表 Back to diseases</a></div></div></div>';
+  }
+
+  function setContent(html) {
+    var el = document.getElementById('content');
+    if (el) el.innerHTML = html;
+  }
+
+  function setPanel(key, html) {
+    var el = document.getElementById('panel-' + key);
+    if (el) el.innerHTML = html;
+  }
+
+  function updateTop() {
+    var el = document.getElementById('topSub');
+    if (!el) return;
+    if (!ST.entry) {
+      el.textContent = '请选择病害 · Choose a disease';
+      return;
+    }
+    var n = uniqueViruses().length;
+    el.innerHTML = '<b>' + esc(ST.entry.name) + '</b> · <code>' + esc(ST.id) + '</code> · ' +
+      confPill(ST.entry.confidence) + ' · ' + fmt(n) + ' virus species';
+    document.title = ST.entry.name + ' · Disease Dossier · 病害档案';
+  }
+
+  function updateTabCount(key, n) {
+    var el = document.getElementById('cnt-' + key);
+    if (!el) return;
+    if (n == null || isNaN(n)) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.textContent = fmt(n);
+  }
+
+  function heroHtml() {
+    var u = uniqueViruses();
+    var syms = ST.entry.symptoms || [];
+    var contextBits = '';
+    if (ST.virus) contextBits += ' <span class="pill s">virus context · 病毒 ' + esc(ST.virus) + '</span>';
+    if (ST.symptom) contextBits += ' <span class="pill s">symptom context · 症状 ' + esc(symptomLabel()) + '</span>';
+    return '<div class="hero">' +
+      '<div class="hero-h"><h2>' + esc(ST.entry.name) + '</h2>' + confPill(ST.entry.confidence) + contextBits + '</div>' +
+      '<div class="hero-sub"><code>' + esc(ST.id) + '</code>' +
+        ' <span class="dot">·</span> ' + fmt(u.length) + ' causal virus species · 因果病毒' +
+        ' <span class="dot">·</span> ' + fmt(syms.length) + ' symptom classes · 症状类' +
+      '</div>' +
+      '<div class="hero-links">' +
+        '<a class="chip" href="' + esc(siteUrl('photos')) + '">全部图片 All photos →</a>' +
+        '<a class="chip" href="' + esc(siteUrl('control')) + '">防控 Control →</a>' +
+        '<a class="chip" href="' + esc(siteUrl('alerts')) + '">检疫 Alerts →</a>' +
+        '<button class="chip" type="button" data-tab="evidence">证据 Evidence →</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function tabbarHtml() {
+    return '<div class="tabbar" role="tablist" aria-label="Dossier sections / 档案分区">' +
+      TABS.map(function (t) {
+        return '<button class="tabbtn" type="button" role="tab" id="tab-' + t.key + '"' +
+          ' aria-controls="panel-' + t.key + '" aria-selected="false" tabindex="-1" data-tab="' + t.key + '">' +
+          '<span class="en">' + t.en + '</span><small lang="zh-Hans">' + t.zh + '</small>' +
+          '<span class="n" id="cnt-' + t.key + '" hidden></span></button>';
+      }).join('') + '</div>';
+  }
+
+  function panelsHtml() {
+    return TABS.map(function (t) {
+      return '<section class="tabpanel" id="panel-' + t.key + '" role="tabpanel"' +
+        ' aria-labelledby="tab-' + t.key + '" tabindex="0" hidden></section>';
+    }).join('');
+  }
+
+  function renderShell() {
+    updateTop();
+    setContent(heroHtml() + tabbarHtml() + panelsHtml());
+  }
+
+  function initialTab() {
+    var fromHash = String(location.hash || '').replace(/^#/, '').toLowerCase();
+    var fromQuery = String(new URLSearchParams(location.search).get('tab') || '').toLowerCase();
+    var key = fromHash || fromQuery;
+    if (TABS.some(function (t) { return t.key === key; })) return key;
+    return 'overview';
+  }
+
+  function writeHash(key) {
+    history.replaceState(null, '', location.pathname + location.search + '#' + key);
+  }
+
+  function setTab(key, write) {
+    if (!TABS.some(function (t) { return t.key === key; })) key = 'overview';
+    ST.tab = key;
+    var buttons = document.querySelectorAll('.tabbtn');
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute('data-tab') === key;
+      buttons[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      buttons[i].setAttribute('tabindex', on ? '0' : '-1');
+    }
+    TABS.forEach(function (t) {
+      var panel = document.getElementById('panel-' + t.key);
+      if (panel) panel.hidden = t.key !== key;
+    });
+    if (write !== false) writeHash(key);
+    ensureTab(key);
+    announce('Section ' + key + ' · ' + key);
+  }
+
+  function ensureTab(key) {
+    if (!ST.entry) return;
+    if (key === 'overview') renderOverview();
+    else if (key === 'symptoms') ensureGallery();
+    else if (key === 'impact') ensureLitmin().then(function () { if (ST.tab === 'impact') renderImpact(); });
+    else if (key === 'resistance') ensureLitmin().then(function () { if (ST.tab === 'resistance') renderResistance(); });
+    else if (key === 'quarantine') ensureRegulatory();
+    else if (key === 'control') ensureControl();
+    else if (key === 'evidence') ensureEvidence();
+  }
+
+  /* ---------- overview ---------- */
+
+  function renderOverview() {
+    if (!ST.entry || ST.ovDone) return;
+    var u = uniqueViruses();
+    var syms = ST.entry.symptoms || [];
+    var counts = ST.entry.counts || {};
+
+    var rows = u.map(function (v) {
+      var name = v.name || v.ictv || v.key || '—';
+      var fam = [v.family, v.genus].filter(Boolean).join(' · ') || '—';
+      var query = enc(v.ictv || v.name || v.key || '');
+      return '<tr>' +
+        '<td class="name wrapcell">' + esc(name) + '</td>' +
+        '<td class="wrapcell">' + esc(v.ictv || '—') + '</td>' +
+        '<td class="wrapcell">' + esc(fam) + '</td>' +
+        '<td>' + statusPill(v.evidence_status) + '</td>' +
+        '<td class="nowrap">' +
+          '<a class="chip" href="/control/?virus=' + query + '">防控 Control →</a>' +
+          '<a class="chip" href="/alerts/?virus=' + query + '">检疫 Alerts →</a>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+    if (!rows) {
+      rows = '<tr><td colspan="5" class="empty">该病害未记录病毒链接 · No virus link recorded (name-only entity).</td></tr>';
+    }
+
+    var symptomChips = syms.map(function (s) {
+      return '<a class="chip sym" href="/photos/?disease=' + enc(ST.id) + '&symptom=' + enc(s.key) + '">' +
+        esc(s.label_en || s.key) + (s.label_zh ? ' · ' + esc(s.label_zh) : '') + ' →</a>';
+    }).join('');
+    if (!symptomChips) symptomChips = '<span class="muted">未分配标准症状类 · No PVDCDB symptom class assigned.</span>';
+
+    var html = '';
+    html += '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">因果病毒 Causal viruses</h3>' +
+        '<span class="sub">' + fmt(u.length) + ' species · ' + fmt((ST.entry.viruses || []).length) + ' stored edges</span></div>' +
+      '<p class="note">Virus–disease links are <b>literature co-occurrence evidence</b>, not causal claims. · 病毒–病害链接为文献共现证据，<b>不等于因果</b>。</p>' +
+      '<div class="tablewrap"><table>' +
+        '<thead><tr>' +
+          '<th scope="col">Virus · 病毒</th>' +
+          '<th scope="col">ICTV species · ICTV 种</th>' +
+          '<th scope="col">Family / genus · 科/属</th>' +
+          '<th scope="col">Evidence · 证据</th>' +
+          '<th scope="col">Cross-links · 关联页</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '</div>';
+
+    html += '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">症状 Symptoms</h3>' +
+        '<span class="sub">' + fmt(syms.length) + ' classes</span></div>' +
+      '<p class="note">Each chip opens the photo gallery filtered by this disease and symptom class. · 点击症状标签进入按病害与症状筛选的图片库。</p>' +
+      '<div>' + symptomChips + '</div>' +
+    '</div>';
+
+    html += '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">分层统计 Layer counts</h3>' +
+        '<span class="sub">disease_layers_index.json</span></div>' +
+      '<div class="kpis">' +
+        '<button type="button" class="kpi kpi-btn" data-tab="symptoms"><b>' + fmt(counts.photos || 0) + '</b><span>Photos · 图片</span></button>' +
+        '<div class="kpi"><b>' + fmt(counts.symptoms || 0) + '</b><span>Symptom classes · 症状类</span></div>' +
+        '<button type="button" class="kpi kpi-btn" data-tab="control"><b>' + fmt(counts.control || 0) + '</b><span>Control records · 防控记录</span></button>' +
+        '<button type="button" class="kpi kpi-btn" data-tab="quarantine"><b>' + fmt(counts.regulatory || 0) + '</b><span>Regulatory rows · 检疫记录</span></button>' +
+        '<button type="button" class="kpi kpi-btn" data-tab="evidence"><b>' + fmt(u.length) + '</b><span>Virus species · 病毒种</span></button>' +
+      '</div>' +
+      '<p class="note" style="margin:10px 0 0">These counts are <b>link rows</b> in the shared disease layer, not unique source records; the tabs re-filter the source files and may show slightly different totals (for example when an EPPO code covers a virus complex). · 上述为索引层链接行数，标签页会重新过滤源文件，总数可能略有差异。</p>' +
+    '</div>';
+
+    setPanel('overview', html);
+    ST.ovDone = true;
+  }
+
+  /* ---------- economic impact & host resistance (LIT-AUDIT) ---------- */
+
+  function ensureLitmin() {
+    if (ST.litminPromise) return ST.litminPromise;
+    ST.litminPromise = Promise.all([
+      getJSON('/data/impact_literature.json').catch(function () { return { claims: [] }; }),
+      getJSON('/data/resistance_literature.json').catch(function () { return { claims: [] }; })
+    ]).then(function (res) {
+      ST.litmin = { impact: res[0].claims || [], resistance: res[1].claims || [] };
+      return ST.litmin;
+    });
+    return ST.litminPromise;
+  }
+
+  function litminFor(layer) {
+    if (!ST.litmin) return [];
+    var keys = virusKeys();
+    return (ST.litmin[layer] || []).filter(function (r) {
+      return keys.has(canon(r.virus)) || keys.has(canon(r.virus_ictv)) || keys.has(canon(r.virus_latin));
+    });
+  }
+
+  function litminLink(layer) {
+    var names = uniqueViruses().map(function (v) { return v.name || v.ictv || ''; })
+      .filter(Boolean).slice(0, 40);
+    return '/litmin/?viruses=' + encodeURIComponent(names.join('|')) + '&tab=' + layer;
+  }
+
+  function litminSource(r) {
+    if (r.doi) return '<a href="https://doi.org/' + encodeURIComponent(r.doi) + '" target="_blank" rel="noopener">DOI ' + esc(r.doi) + '</a>';
+    if (r.pmid) return '<a href="https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(r.pmid) + '/" target="_blank" rel="noopener">PMID ' + esc(r.pmid) + '</a>';
+    return '<span class="muted">—</span>';
+  }
+
+  function renderImpact() {
+    var rows = litminFor('impact');
+    updateTabCount('impact', rows.length);
+    var html = '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">产量损失 Economic impact</h3>' +
+        '<span class="sub">' + fmt(rows.length) + ' claims · LIT-AUDIT</span></div>' +
+      '<p class="note">Quantified yield-loss / economic-impact claims for this disease\'s causal viruses, quoted verbatim from the source sentence (percent / currency / qualitative; no unit conversion). Rule-extracted and manually sampled, not independently validated. · 按病害的因果病毒过滤；数值为原句直引，未做单位换算。</p>';
+    if (!rows.length) {
+      html += '<div class="empty">该病害暂无产量损失声明 · No yield-loss claim for this disease</div></div>';
+      setPanel('impact', html);
+      return;
+    }
+    html += '<div class="tablewrap"><table><thead><tr>' +
+        '<th>Virus · 病毒</th><th>Crop · 作物</th><th>Value · 数值</th><th>Type · 类型</th>' +
+        '<th>Evidence · 原句</th><th>Source · 来源</th></tr></thead><tbody>' +
+      rows.slice(0, 200).map(function (r) {
+        return '<tr><td>' + esc(r.virus) + '</td><td>' + esc(r.crop || '—') + '</td>' +
+          '<td><b>' + esc(r.value_raw || '—') + '</b></td><td>' + esc(r.value_type || '') + '</td>' +
+          '<td class="wrapcell">' + esc(r.sentence || '') + '</td><td>' + litminSource(r) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (rows.length > 200 ? '<p class="note">Showing first 200 of ' + fmt(rows.length) + ' rows.</p>' : '') +
+      '<div style="margin-top:10px"><a class="chip" href="' + esc(litminLink('impact')) + '" target="_blank">在文献证据页打开全部 →</a></div>' +
+    '</div>';
+    setPanel('impact', html);
+  }
+
+  function renderResistance() {
+    var rows = litminFor('resistance');
+    updateTabCount('resistance', rows.length);
+    var html = '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">品种抗性 Host resistance</h3>' +
+        '<span class="sub">' + fmt(rows.length) + ' claims · LIT-AUDIT</span></div>' +
+      '<p class="note">Host resistance / susceptibility / tolerance claims for this disease\'s causal viruses, with cultivar and R-gene notes kept verbatim. 1,225 candidates were extracted corpus-wide; 412 passed the directional gate. Rule-extracted, not independently validated. · 按病害的因果病毒过滤；保留品种与 R 基因原文。</p>';
+    if (!rows.length) {
+      html += '<div class="empty">该病害暂无抗性声明 · No resistance claim for this disease</div></div>';
+      setPanel('resistance', html);
+      return;
+    }
+    html += '<div class="tablewrap"><table><thead><tr>' +
+        '<th>Virus · 病毒</th><th>Host · 寄主</th><th>Claim · 声明</th><th>Gene / note · 基因/备注</th>' +
+        '<th>Evidence · 原句</th><th>Source · 来源</th></tr></thead><tbody>' +
+      rows.slice(0, 200).map(function (r) {
+        return '<tr><td>' + esc(r.virus) + '</td><td>' + esc(r.host_common || r.host_latin || '—') + '</td>' +
+          '<td>' + esc(String(r.claim_type || '').replace('_claim', '')) + '</td>' +
+          '<td class="wrapcell">' + esc(r.source_note || '—') + '</td>' +
+          '<td class="wrapcell">' + esc(r.sentence || '') + '</td><td>' + litminSource(r) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (rows.length > 200 ? '<p class="note">Showing first 200 of ' + fmt(rows.length) + ' rows.</p>' : '') +
+      '<div style="margin-top:10px"><a class="chip" href="' + esc(litminLink('resistance')) + '" target="_blank">在文献证据页打开全部 →</a></div>' +
+    '</div>';
+    setPanel('resistance', html);
+  }
+
+  /* ---------- symptoms & photos ---------- */
+
+  function recomputePhotos() {
+    var keys = virusKeys();
+    var all = [];
+    (ST.gallery || []).forEach(function (p) {
+      if (keys.has(canon(p.virus)) || keys.has(canon(p.virus_ictv)) || keys.has(canon(p.virus_latin))) {
+        all.push(p);
+      }
+    });
+    var seen = {};
+    var deduped = [];
+    all.forEach(function (p) {
+      var k = (p.source || '') + '|' + (p.photo_id || '') + '|' + (p.full || p.thumb || '');
+      if (seen[k]) return;
+      seen[k] = 1;
+      deduped.push(p);
+    });
+    ST.photoAll = deduped;
+    collectEppoFromPhotos(deduped);
+    var toks = symptomTokens();
+    ST.photoList = (ST.symFilter && toks.length)
+      ? deduped.filter(function (p) { return photoHasTokens(p, toks); })
+      : deduped.slice();
+  }
+
+  function ensureGallery() {
+    if (ST.galleryErr) {
+      setPanel('symptoms', errorHtml('图片库加载失败 · Failed to load the photo gallery',
+        '未能读取 /data/unified_gallery.json。', ST.galleryErr, 'gallery'));
+      return;
+    }
+    if (ST.galleryDone) { if (!ST.photosRendered) renderPhotos(); return; }
+    if (ST.galleryLoading) return;
+    ST.galleryLoading = true;
+    setPanel('symptoms', loadingHtml('加载症状图片 · Loading symptom photos',
+      '按病害病毒键过滤图库（3,076 条记录）。', 'unified_gallery.json'));
+    getJSON(GALLERY_URL).then(function (data) {
+      ST.gallery = Array.isArray(data) ? data : ((data.records || data.photos || data.items || []));
+      ST.galleryLoading = false;
+      ST.galleryDone = true;
+      recomputePhotos();
+      renderPhotos();
+      updateTabCount('symptoms', ST.photoAll.length);
+      announce(fmt(ST.photoAll.length) + ' photos loaded');
+    }).catch(function (err) {
+      ST.galleryLoading = false;
+      ST.galleryErr = err;
+      setPanel('symptoms', errorHtml('图片库加载失败 · Failed to load the photo gallery',
+        '未能读取 /data/unified_gallery.json。', err, 'gallery'));
+    });
+  }
+
+  function photoCard(p) {
+    var thumb = rootUrl(p.thumb);
+    var full = rootUrl(p.full || p.thumb);
+    var altBits = [];
+    if (p.virus) altBits.push(p.virus);
+    if (p.caption) altBits.push(p.caption);
+    var alt = altBits.join(' — ') || 'Symptom photo · 症状图片';
+    var host = '';
+    if (p.hosts_cn && p.hosts_cn.length) host = p.hosts_cn.slice(0, 2).join(' / ');
+    else if (p.hosts && p.hosts.length) host = p.hosts.slice(0, 2).join(' / ');
+    var latin = (p.hosts && p.hosts.length) ? p.hosts.slice(0, 2).join(' / ') : '';
+    var meta = [host, p.source].filter(Boolean).join(' · ');
+    return '<figure class="ph">' +
+      '<a class="phimg" href="' + esc(full) + '" target="_blank" rel="noopener">' +
+        '<img src="' + esc(thumb) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async">' +
+      '</a>' +
+      '<figcaption>' +
+        '<div class="phv">' + esc(p.virus || '—') + '</div>' +
+        (p.caption ? '<div class="phc">' + esc(p.caption) + '</div>' : '') +
+        '<div class="phmeta">' + esc(meta) + (latin && latin !== host ? ' · ' + esc(latin) : '') + '</div>' +
+        '<a class="phfull" href="' + esc(full) + '" target="_blank" rel="noopener">原图 Full ↗</a>' +
+      '</figcaption>' +
+    '</figure>';
+  }
+
+  function renderPhotos() {
+    if (!ST.galleryDone) return;
+    var toks = symptomTokens();
+    var filtered = ST.symFilter && toks.length;
+    var list = ST.photoList;
+    var syms = ST.entry.symptoms || [];
+    var symChips = syms.map(function (s) {
+      return '<a class="chip sym" href="/photos/?disease=' + enc(ST.id) + '&symptom=' + enc(s.key) + '">' +
+        esc(s.label_en || s.key) + (s.label_zh ? ' · ' + esc(s.label_zh) : '') + '</a>';
+    }).join('');
+    var head = '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">症状与图片 Symptoms &amp; photos</h3>' +
+        '<span class="sub">' + fmt(list.length) + (filtered ? ' / ' + fmt(ST.photoAll.length) : '') + ' photos</span></div>' +
+      '<p class="note">Photos are matched to this disease through its causal-virus keys in the shared layer ' +
+        '(<code>DiseaseLens.canon()</code> over <code>virus</code> / <code>virus_ictv</code> / <code>virus_latin</code>). ' +
+        '· 通过病害病毒键匹配图库记录。</p>' +
+      '<div class="symptomrow"><span class="sub" style="margin-right:6px">PVDCDB 症状类 · symptom classes:</span>' +
+        (symChips || '<span class="muted">未分配 · none assigned</span>') + '</div>' +
+      (toks.length
+        ? '<div style="margin:0 0 8px"><button type="button" class="chip sym' + (ST.symFilter ? ' on' : '') + '" data-act="sym-toggle" aria-pressed="' + (ST.symFilter ? 'true' : 'false') + '">' +
+          '症状筛选 Symptom filter: ' + esc(symptomLabel()) + ' ' + (ST.symFilter ? '×' : '+') + '</button></div>'
+        : '');
+
+    if (!list.length) {
+      head += '<div class="empty">' +
+        '<b>' + (filtered ? '该症状下没有匹配图片 · No photo matches this symptom filter' : '该病害暂无匹配图片 · No matched photo for this disease') + '</b>' +
+        '<div class="sub" style="margin-top:6px">The gallery may still hold photos for related virus names. · 图库中可能有相关病毒名的图片。</div>' +
+        '<div style="margin-top:10px">' +
+          (filtered ? '<button class="retry" type="button" data-act="sym-toggle">显示全部 Show all photos</button> ' : '') +
+          '<a class="chip" href="' + esc(siteUrl('photos')) + '">打开图片库 /photos/ →</a>' +
+        '</div></div></div>';
+      setPanel('symptoms', head);
+      ST.photosRendered = true;
+      return;
+    }
+
+    head += '<div class="phgrid" id="phGrid"></div>' +
+      '<div class="pager"><span id="phInfo"></span>' +
+        '<button class="retry" type="button" data-act="more-photos" id="phMore" style="margin-top:0">加载更多 Load more</button>' +
+      '</div>' +
+      '<p class="note" style="margin-top:10px">Sources: EPPO Global Database, DPV and literature; images remain the property of their original source. · 图片来源见每张卡片标注。</p>' +
+    '</div>';
+
+    setPanel('symptoms', head);
+    ST.photosRendered = true;
+    ST.photoShown = 0;
+    appendPhotos();
+  }
+
+  function appendPhotos() {
+    var grid = document.getElementById('phGrid');
+    if (!grid) return;
+    var next = ST.photoList.slice(ST.photoShown, ST.photoShown + 60);
+    grid.insertAdjacentHTML('beforeend', next.map(photoCard).join(''));
+    ST.photoShown += next.length;
+    var info = document.getElementById('phInfo');
+    if (info) info.textContent = fmt(ST.photoShown) + ' / ' + fmt(ST.photoList.length) + ' shown · 已显示';
+    var btn = document.getElementById('phMore');
+    if (btn) {
+      btn.disabled = ST.photoShown >= ST.photoList.length;
+      btn.textContent = btn.disabled ? '已全部显示 All shown' : '加载更多 Load more (' + fmt(Math.min(60, ST.photoList.length - ST.photoShown)) + ')';
+    }
+  }
+
+  /* ---------- quarantine & outbreak ---------- */
+
+  function regSort(a, b) {
+    var ia = STATUS_ORDER.indexOf(a.status_group);
+    var ib = STATUS_ORDER.indexOf(b.status_group);
+    if (ia < 0) ia = 99;
+    if (ib < 0) ib = 99;
+    if (ia !== ib) return ia - ib;
+    var ja = a.jurisdiction_name || '';
+    var jb = b.jurisdiction_name || '';
+    if (ja !== jb) return ja.localeCompare(jb);
+    var va = a.virus_ictv_name || a.virus_name_raw || '';
+    var vb = b.virus_ictv_name || b.virus_name_raw || '';
+    return va.localeCompare(vb);
+  }
+
+  function ensureRegulatory() {
+    if (ST.regErr) {
+      setPanel('quarantine', errorHtml('检疫层加载失败 · Failed to load the regulatory layer',
+        '未能读取 /data/virus_regulatory_status.json。', ST.regErr, 'reg'));
+      return;
+    }
+    if (ST.regDone) { if (!ST.regRendered) renderRegulatory(); return; }
+    if (ST.regLoading) return;
+    ST.regLoading = true;
+    setPanel('quarantine', loadingHtml('加载检疫与疫情层 · Loading quarantine layer',
+      '按病毒名与 EPPO 代码过滤官方管制记录。', 'virus_regulatory_status.json'));
+    getJSON(REG_URL).then(function (data) {
+      var rows = Array.isArray(data) ? data : (data.records || data.rows || data.data || []);
+      var keys = virusKeys();
+      ST.regAll = rows.filter(function (r) { return regMatch(r, keys); }).sort(regSort);
+      ST.regLoading = false;
+      ST.regDone = true;
+      renderRegulatory();
+      updateTabCount('quarantine', ST.regAll.length);
+      announce(fmt(ST.regAll.length) + ' regulatory rows loaded');
+    }).catch(function (err) {
+      ST.regLoading = false;
+      ST.regErr = err;
+      setPanel('quarantine', errorHtml('检疫层加载失败 · Failed to load the regulatory layer',
+        '未能读取 /data/virus_regulatory_status.json。', err, 'reg'));
+    });
+  }
+
+  function regVisible() {
+    if (!ST.regGroup) return ST.regAll;
+    return ST.regAll.filter(function (r) { return r.status_group === ST.regGroup; });
+  }
+
+  function statusGroupChip(group, n, active) {
+    var zh = STATUS_ZH[group] || '';
+    return '<button type="button" class="chip' + (active ? ' on' : '') + '" data-act="reg-status" data-val="' + esc(group) + '"' +
+      ' aria-pressed="' + (active ? 'true' : 'false') + '">' +
+      esc(String(group).replace(/_/g, ' ')) + (zh ? ' · ' + esc(zh) : '') + ' <b>' + fmt(n) + '</b></button>';
+  }
+
+  function regRow(r) {
+    var virus = r.virus_ictv_name || r.virus_name_raw || '—';
+    var virusSub = [];
+    if (r.virus_ictv_name && r.virus_name_raw && r.virus_name_raw !== r.virus_ictv_name) virusSub.push(r.virus_name_raw);
+    if (r.eppo_code) virusSub.push('EPPO ' + r.eppo_code);
+    var statusClass = r.status_group === 'quarantine' ? 'r'
+      : r.status_group === 'regulated' ? 'a'
+      : r.status_group === 'rnqp' ? 's'
+      : r.status_group === 'official_control' ? 'g' : 'n';
+    var year = r.year_added ? String(r.year_added) : '';
+    var eff = r.effective_date ? String(r.effective_date) : '';
+    var yearCell = (year || eff) ? (year || eff.slice(0, 4)) : '—';
+    var yearSub = (eff && eff !== year) ? eff : (r.year_added ? 'year added' : '');
+    var section = r.section || r.notes || '';
+    return '<tr>' +
+      '<td class="wrapcell"><b>' + esc(r.jurisdiction_name || '—') + '</b>' +
+        '<div class="sub">' + esc([r.region, r.authority].filter(Boolean).join(' · ')) + '</div></td>' +
+      '<td class="wrapcell"><b><a href="/viruspage/?name=' + encodeURIComponent(virus) + '" target="_blank" rel="noopener">' + esc(virus) + '</a></b>' +
+        (virusSub.length ? '<div class="sub">' + esc(virusSub.join(' · ')) + '</div>' : '') + '</td>' +
+      '<td class="wrapcell"><span class="pill ' + statusClass + '">' +
+        esc(String(r.status_group || 'status').replace(/_/g, ' ')) + '</span>' +
+        '<div class="sub">' + esc(r.status_raw || '') + '</div></td>' +
+      '<td class="nowrap">' + esc(yearCell) + '<div class="sub">' + esc(yearSub) + '</div></td>' +
+      '<td class="wrapcell"><div class="sub" style="font-size:11.5px">' + esc(section) +
+        (r.plant_material ? '<br>植物材料 / material: ' + esc(r.plant_material) : '') + '</div></td>' +
+      '<td class="nowrap">' + (r.source_url
+        ? '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">官方来源 Source ↗</a>'
+        : '<span class="muted">—</span>') +
+        '<div class="sub">' + esc([r.source_tier, r.official ? 'official' : ''].filter(Boolean).join(' · ')) + '</div></td>' +
+    '</tr>';
+  }
+
+  function renderRegulatory() {
+    if (!ST.regDone) return;
+    var groups = {};
+    ST.regAll.forEach(function (r) {
+      var g = r.status_group || 'unknown';
+      groups[g] = (groups[g] || 0) + 1;
+    });
+    var jurisdictions = new Set();
+    ST.regAll.forEach(function (r) { if (r.jurisdiction_name) jurisdictions.add(r.jurisdiction_name); });
+
+    var chips = '<button type="button" class="chip' + (!ST.regGroup ? ' on' : '') + '" data-act="reg-status" data-val=""' +
+      ' aria-pressed="' + (!ST.regGroup ? 'true' : 'false') + '">全部 All <b>' + fmt(ST.regAll.length) + '</b></button>';
+    STATUS_ORDER.forEach(function (g) {
+      if (groups[g]) chips += statusGroupChip(g, groups[g], ST.regGroup === g);
+    });
+    Object.keys(groups).forEach(function (g) {
+      if (STATUS_ORDER.indexOf(g) < 0) chips += statusGroupChip(g, groups[g], ST.regGroup === g);
+    });
+
+    var html = '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">检疫与疫情 Quarantine &amp; outbreak</h3>' +
+        '<span class="sub">' + fmt(ST.regAll.length) + ' records · ' + fmt(jurisdictions.size) + ' jurisdictions</span></div>' +
+      '<p class="note">Rows come from <code>virus_regulatory_status.json</code> and are filtered by virus name ' +
+        '(<code>virus_ictv_name</code>, <code>virus_name_raw</code>) and EPPO code where a code is known for this disease. ' +
+        'All rows in this file are official sources. · 按病毒名与 EPPO 代码过滤官方管制记录。</p>' +
+      '<div style="margin:0 0 8px">' + chips + '</div>';
+
+    if (!ST.regAll.length) {
+      html += '<div class="empty"><b>该病害暂无管制记录 · No regulatory row for this disease</b>' +
+        '<div class="sub" style="margin-top:6px">Absence of a record is not evidence of absence of regulation. · 无记录不代表未受管制。</div>' +
+        '<div style="margin-top:10px"><a class="chip" href="/alerts/?disease=' + enc(ST.id) + '#regulatory">疫情与管制总览 Alerts →</a></div></div>';
+      html += '</div>';
+      setPanel('quarantine', html);
+      ST.regRendered = true;
+      return;
+    }
+
+    html += '<div class="tablewrap"><table>' +
+      '<thead><tr>' +
+        '<th scope="col">Jurisdiction · 辖区</th>' +
+        '<th scope="col">Virus · 病毒</th>' +
+        '<th scope="col">Status · 状态</th>' +
+        '<th scope="col">Year / effective · 年份</th>' +
+        '<th scope="col">Section / material · 条目</th>' +
+        '<th scope="col">Source · 来源</th>' +
+      '</tr></thead><tbody id="regBody"></tbody></table></div>' +
+      '<div class="pager"><span id="regInfo"></span>' +
+        '<button class="retry" type="button" data-act="more-reg" id="regMore" style="margin-top:0">加载更多 Load more</button>' +
+      '</div>' +
+      '<p class="note" style="margin-top:10px">Always verify against the current official text before regulatory action; this page is an index, not legal advice. ' +
+        '· 采取管制行动前请核对官方原文。此页为索引，不构成法律意见。 ' +
+        '<a href="/alerts/?disease=' + enc(ST.id) + '#regulatory">在疫情页查看 /alerts/ →</a></p>' +
+    '</div>';
+
+    setPanel('quarantine', html);
+    ST.regRendered = true;
+    ST.regShown = 0;
+    appendReg();
+  }
+
+  function appendReg() {
+    var body = document.getElementById('regBody');
+    if (!body) return;
+    var rows = regVisible().slice(ST.regShown, ST.regShown + 80);
+    body.insertAdjacentHTML('beforeend', rows.map(regRow).join(''));
+    ST.regShown += rows.length;
+    var total = regVisible().length;
+    var info = document.getElementById('regInfo');
+    if (info) info.textContent = fmt(ST.regShown) + ' / ' + fmt(total) + ' rows · 行';
+    var btn = document.getElementById('regMore');
+    if (btn) {
+      btn.disabled = ST.regShown >= total;
+      btn.textContent = btn.disabled ? '已全部显示 All shown' : '加载更多 Load more (' + fmt(Math.min(80, total - ST.regShown)) + ')';
+    }
+  }
+
+  /* ---------- control & detection ---------- */
+
+  function catLabel(cat) {
+    var pair = CAT_LABEL[cat];
+    if (pair) return pair[0] + ' · ' + pair[1];
+    return String(cat || 'other').replace(/_/g, ' ');
+  }
+
+  function ctlSort(a, b) {
+    var ia = CAT_ORDER.indexOf(a.method_category);
+    var ib = CAT_ORDER.indexOf(b.method_category);
+    if (ia < 0) ia = 99;
+    if (ib < 0) ib = 99;
+    if (ia !== ib) return ia - ib;
+    var la = String(a.method_label || '');
+    var lb = String(b.method_label || '');
+    if (la !== lb) return la.localeCompare(lb);
+    var va = String(a.virus || '');
+    var vb = String(b.virus || '');
+    if (va !== vb) return va.localeCompare(vb);
+    return String(a.action_text || '').localeCompare(String(b.action_text || ''));
+  }
+
+  function ensureControl() {
+    if (ST.ctlErr) {
+      setPanel('control', errorHtml('防控层加载失败 · Failed to load the control layer',
+        '未能读取 /data/control_index_v2.json（约 4.8 MB）。', ST.ctlErr, 'control'));
+      return;
+    }
+    if (ST.ctlDone) { if (!ST.ctlRendered) renderControl(); return; }
+    if (ST.ctlLoading) return;
+    ST.ctlLoading = true;
+    setPanel('control', loadingHtml('加载防控与检测层 · Loading control layer',
+      '首次打开时按病毒键过滤 7,649 条防控记录，文件较大请稍候。', 'control_index_v2.json'));
+    getJSON(CONTROL_URL).then(function (data) {
+      var rows = Array.isArray(data) ? data : (data.records || data.rows || data.data || []);
+      var keys = virusKeys();
+      ST.ctlAll = rows.filter(function (r) { return ctlMatch(r, keys); }).sort(ctlSort);
+      collectEppoFromControl(rows, keys);
+      ST.ctlLoading = false;
+      ST.ctlDone = true;
+      renderControl();
+      updateTabCount('control', ST.ctlAll.length);
+      announce(fmt(ST.ctlAll.length) + ' control records loaded');
+    }).catch(function (err) {
+      ST.ctlLoading = false;
+      ST.ctlErr = err;
+      setPanel('control', errorHtml('防控层加载失败 · Failed to load the control layer',
+        '未能读取 /data/control_index_v2.json（约 4.8 MB）。', err, 'control'));
+    });
+  }
+
+  function ctlVisible() {
+    if (!ST.ctlCat) return ST.ctlAll;
+    return ST.ctlAll.filter(function (r) { return r.method_category === ST.ctlCat; });
+  }
+
+  function ctlCatChip(cat, n, active) {
+    return '<button type="button" class="chip' + (active ? ' on' : '') + '" data-act="ctl-cat" data-val="' + esc(cat) + '"' +
+      ' aria-pressed="' + (active ? 'true' : 'false') + '">' + esc(catLabel(cat)) + ' <b>' + fmt(n) + '</b></button>';
+  }
+
+  function ctlEvidencePill(cls) {
+    var c = String(cls || '');
+    var kind = c === 'datasheet_quote' ? 'g'
+      : c === 'in_silico_design' ? 'n'
+      : c === 'review_text_keyword' ? 's'
+      : 'a';
+    return '<span class="pill ' + kind + '">' + esc(c || '—') + '</span>';
+  }
+
+  function ctlRef(r) {
+    var ref = String(r.reference || '');
+    if (r.url) {
+      var label = /pubmed/i.test(r.url) ? 'PubMed ↗' : '链接 Link ↗';
+      return '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + label + '</a>' +
+        (ref ? '<div class="sub">ref ' + esc(ref) + '</div>' : '');
+    }
+    if (/^\d+$/.test(ref)) {
+      return '<a href="https://pubmed.ncbi.nlm.nih.gov/' + enc(ref) + '/" target="_blank" rel="noopener">PMID ' + esc(ref) + ' ↗</a>';
+    }
+    if (/^docs\//.test(ref)) {
+      return '<a href="' + esc('/' + ref.slice(5)) + '" target="_blank" rel="noopener">' + esc(ref) + ' ↗</a>';
+    }
+    return ref ? esc(ref) : '<span class="muted">—</span>';
+  }
+
+  function ctlRow(r) {
+    return '<tr>' +
+      '<td class="wrapcell"><b>' + esc(r.method_label || catLabel(r.method_category)) + '</b>' +
+        '<div class="sub">' + esc(r.method_category || '') + '</div></td>' +
+      '<td class="wrapcell" style="min-width:260px">' + esc(r.action_text || '') +
+        (r.evidence_note ? '<div class="sub" style="margin-top:3px">' + esc(r.evidence_note) + '</div>' : '') + '</td>' +
+      '<td class="wrapcell">' + ctlEvidencePill(r.evidence_class) +
+        '<div class="sub">' + esc([r.confidence, r.n_evidence ? 'n=' + r.n_evidence : ''].filter(Boolean).join(' · ')) + '</div></td>' +
+      '<td class="wrapcell">' + ctlRef(r) + '</td>' +
+    '</tr>';
+  }
+
+  function renderControl() {
+    if (!ST.ctlDone) return;
+    var cats = {};
+    ST.ctlAll.forEach(function (r) {
+      var c = r.method_category || 'other';
+      cats[c] = (cats[c] || 0) + 1;
+    });
+    var order = CAT_ORDER.filter(function (c) { return cats[c]; });
+    Object.keys(cats).forEach(function (c) { if (order.indexOf(c) < 0) order.push(c); });
+
+    var chips = '<button type="button" class="chip' + (!ST.ctlCat ? ' on' : '') + '" data-act="ctl-cat" data-val=""' +
+      ' aria-pressed="' + (!ST.ctlCat ? 'true' : 'false') + '">全部 All <b>' + fmt(ST.ctlAll.length) + '</b></button>';
+    order.forEach(function (c) { chips += ctlCatChip(c, cats[c], ST.ctlCat === c); });
+
+    var html = '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">防控与检测 Control &amp; detection</h3>' +
+        '<span class="sub">' + fmt(ST.ctlAll.length) + ' records · ' + fmt(order.length) + ' method groups</span></div>' +
+      '<p class="note">Records come from <code>control_index_v2.json</code> and are grouped by method category and label. ' +
+        'Evidence classes mix in-silico primer design, literature keywords and datasheet quotes — read the evidence column before treating a row as a validated protocol. ' +
+        '· 证据等级包含引物设计、文献关键词与资料摘录，不等同于已验证检测规程。</p>' +
+      '<div style="margin:0 0 8px">' + chips + '</div>';
+
+    if (!ST.ctlAll.length) {
+      html += '<div class="empty"><b>该病害暂无防控记录 · No control record for this disease</b>' +
+        '<div class="sub" style="margin-top:6px">Filtered by virus name and EPPO code against 7,649 control rows. · 已按病毒名与 EPPO 代码过滤。</div>' +
+        '<div style="margin-top:10px"><a class="chip" href="' + esc(siteUrl('control')) + '">打开防控页 /control/ →</a></div></div>' +
+      '</div>';
+      setPanel('control', html);
+      ST.ctlRendered = true;
+      return;
+    }
+
+    html += '<div class="tablewrap"><table>' +
+      '<thead><tr>' +
+        '<th scope="col">Method · 方法</th>' +
+        '<th scope="col">Action · 措施</th>' +
+        '<th scope="col">Evidence · 证据</th>' +
+        '<th scope="col">Reference · 来源</th>' +
+      '</tr></thead><tbody id="ctlBody"></tbody></table></div>' +
+      '<div class="pager"><span id="ctlInfo"></span>' +
+        '<button class="retry" type="button" data-act="more-ctl" id="ctlMore" style="margin-top:0">加载更多 Load more</button>' +
+      '</div>' +
+      '<p class="note" style="margin-top:10px">Progressive rendering: 40 rows per batch. · 分批渲染，每批 40 行。</p>' +
+    '</div>';
+
+    setPanel('control', html);
+    ST.ctlRendered = true;
+    ST.ctlShown = 0;
+    ST.ctlLastCat = '';
+    ST.ctlCatCounts = cats;
+    appendCtl();
+  }
+
+  function appendCtl() {
+    var body = document.getElementById('ctlBody');
+    if (!body) return;
+    var all = ctlVisible();
+    var rows = all.slice(ST.ctlShown, ST.ctlShown + 40);
+    var counts = ST.ctlCatCounts || {};
+    var last = ST.ctlLastCat || '';
+    var html = '';
+    rows.forEach(function (r) {
+      var cat = r.method_category || 'other';
+      if (cat !== last) {
+        html += '<tr class="grprow"><th scope="colgroup" colspan="4">' + esc(catLabel(cat)) +
+          '<span>' + fmt(counts[cat] || 0) + ' records · ' + esc(cat) + '</span></th></tr>';
+        last = cat;
+      }
+      html += ctlRow(r);
+    });
+    ST.ctlLastCat = last;
+    body.insertAdjacentHTML('beforeend', html);
+    ST.ctlShown += rows.length;
+    var info = document.getElementById('ctlInfo');
+    if (info) info.textContent = fmt(ST.ctlShown) + ' / ' + fmt(all.length) + ' rows · 行';
+    var btn = document.getElementById('ctlMore');
+    if (btn) {
+      btn.disabled = ST.ctlShown >= all.length;
+      btn.textContent = btn.disabled ? '已全部显示 All shown' : '加载更多 Load more (' + fmt(Math.min(40, all.length - ST.ctlShown)) + ')';
+    }
+  }
+
+  /* ---------- evidence ---------- */
+
+  function loadDetail() {
+    if (ST.detailPromise) return ST.detailPromise;
+    var idx = 0;
+    function next() {
+      if (idx >= DETAIL_FILES.length) {
+        return Promise.reject(new Error('No disease detail file contained ' + ST.id + ' (tried ' + DETAIL_FILES.length + ' files)'));
+      }
+      var path = DETAIL_FILES[idx++];
+      return getJSON(path).then(function (doc) {
+        var list = Array.isArray(doc.diseases) ? doc.diseases : [];
+        var rec = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].disease_id === ST.id) { rec = list[i]; break; }
+        }
+        if (!rec && ST.entry && ST.entry.name) {
+          var wanted = String(ST.entry.name).toLowerCase();
+          for (var j = 0; j < list.length; j++) {
+            if (list[j] && String(list[j].name || '').toLowerCase() === wanted) { rec = list[j]; break; }
+          }
+        }
+        if (!rec) return next();
+        ST.detail = rec;
+        ST.detailSource = path;
+        ST.detailGenerated = doc.generated || '';
+        return rec;
+      }, function () { return next(); });
+    }
+    ST.detailPromise = next();
+    ST.detailPromise.catch(function () { /* handled by callers */ });
+    return ST.detailPromise;
+  }
+
+  function ensureEvidence() {
+    if (ST.evErr) {
+      renderEvidence();
+      return;
+    }
+    if (ST.detail) {
+      ST.evDone = true;
+      ST.evLoading = false;
+      renderEvidence();
+      return;
+    }
+    if (ST.evDone) { renderEvidence(); return; }
+    if (ST.evLoading) return;
+    ST.evLoading = true;
+    setPanel('evidence', loadingHtml('加载证据层 · Loading evidence layer',
+      '读取疾病明细（v5 → v4 → v3 → v2 → curated 回退链）。', 'disease_index_curated_v5.json'));
+    loadDetail().then(function () {
+      ST.evLoading = false;
+      ST.evDone = true;
+      renderEvidence();
+    }).catch(function (err) {
+      ST.evLoading = false;
+      ST.evErr = err;
+      renderEvidence();
+    });
+  }
+
+  function buildEdges() {
+    var raw = (ST.detail && Array.isArray(ST.detail.viruses)) ? ST.detail.viruses : null;
+    var fromIndex = false;
+    if (!raw || !raw.length) {
+      fromIndex = true;
+      raw = uniqueViruses().map(function (v) {
+        return {
+          virus: v.name,
+          ictv_species: v.ictv,
+          family: v.family,
+          genus: v.genus,
+          source: 'index',
+          evidence_status: v.evidence_status,
+          _fromIndex: true
+        };
+      });
+    }
+    var seen = {};
+    var edges = [];
+    var dup = 0;
+    raw.forEach(function (e) {
+      var sig = [e.virus, e.ictv_species, e.source, e.ref, e.doi, e.pmid,
+        String(e.evidence_sentence || e.snippet || '').slice(0, 160)].join('|');
+      if (seen[sig]) { dup++; return; }
+      seen[sig] = 1;
+      edges.push(e);
+    });
+    return { edges: edges, dup: dup, fromIndex: fromIndex, rawCount: raw.length };
+  }
+
+  function edgeHtml(e) {
+    var bits = [];
+    bits.push('<span class="chip ' + srcClass(e.source) + '">' + esc(srcLabel(e.source)) + '</span>');
+    bits.push(statusPill(e.evidence_status));
+    if (e.doi) bits.push('DOI <a href="https://doi.org/' + enc(e.doi) + '" target="_blank" rel="noopener">' + esc(e.doi) + '</a>');
+    if (e.pmid) bits.push('<a href="https://pubmed.ncbi.nlm.nih.gov/' + enc(e.pmid) + '/" target="_blank" rel="noopener">PMID ' + esc(e.pmid) + '</a>');
+    if (!e.doi && !e.pmid && e.ref) bits.push('<span class="muted">ref ' + esc(e.ref) + '</span>');
+    if (e.match) bits.push('<span class="muted">match=' + esc(e.match) + '</span>');
+    if (e.name_match) bits.push('<span class="muted">name_match=' + esc(e.name_match) + '</span>');
+    if (e.virus_scope) bits.push('<span class="pill s">' + esc(e.virus_scope) + '</span>');
+    var quote = e.evidence_sentence || e.snippet || '';
+    var gate = '';
+    if (e.gate_reasons && (Array.isArray(e.gate_reasons) ? e.gate_reasons.length : e.gate_reasons)) {
+      var g = Array.isArray(e.gate_reasons) ? e.gate_reasons : [e.gate_reasons];
+      gate = '<div class="gate">gate_reasons: ' + esc(g.map(function (x) {
+        return typeof x === 'string' ? x : JSON.stringify(x);
+      }).join(' · ')) + '</div>';
+    }
+    return '<div class="ev">' +
+      '<div class="q">' + (quote ? esc(quote) : '<span class="muted">(no snippet stored · 未存摘录)</span>') + '</div>' +
+      '<div class="src">' + bits.join(' · ') + '</div>' + gate +
+    '</div>';
+  }
+
+  function renderEvidence() {
+    var built = buildEdges();
+    var edges = built.edges;
+
+    if (ST.evErr) {
+      var warn = '<div class="panel"><div class="caveat">' +
+        '<b>明细文件不可用 · Disease detail file unavailable.</b> ' +
+        esc(ST.evErr.message || String(ST.evErr)) + '. ' +
+        'Below is the index-layer fallback (virus species and evidence status only). ' +
+        '<button class="retry" type="button" data-retry="evidence" style="margin-top:6px">重试 Retry</button>' +
+      '</div></div>';
+      setPanel('evidence', warn + evidenceBodyHtml(built, true));
+      return;
+    }
+    setPanel('evidence', evidenceBodyHtml(built, false));
+    updateTabCount('evidence', edges.length);
+  }
+
+  function evidenceBodyHtml(built, fromError) {
+    var edges = built.edges;
+    var counts = {};
+    edges.forEach(function (e) {
+      var s = evOf(e);
+      counts[s] = (counts[s] || 0) + 1;
+    });
+    var statusOrder = ['curated', 'supported', 'plantpad', 'candidate', 'rejected', 'unverified'];
+    var props = '';
+    statusOrder.forEach(function (s) {
+      if (!counts[s]) return;
+      props += '<div class="prop"><b>' + fmt(counts[s]) + '</b><span>' + statusPill(s) + '</span></div>';
+    });
+    Object.keys(counts).forEach(function (s) {
+      if (statusOrder.indexOf(s) >= 0) return;
+      props += '<div class="prop"><b>' + fmt(counts[s]) + '</b><span>' + statusPill(s) + '</span></div>';
+    });
+    if (!props) props = '<div class="prop"><b>0</b><span>evidence edges · 证据边</span></div>';
+
+    var srcCounts = {};
+    edges.forEach(function (e) {
+      var s = e.source || 'unknown';
+      srcCounts[s] = (srcCounts[s] || 0) + 1;
+    });
+    var srcChips = Object.keys(srcCounts).sort().map(function (s) {
+      return '<span class="chip ' + srcClass(s) + '">' + esc(srcLabel(s)) + ' <b>' + fmt(srcCounts[s]) + '</b></span>';
+    }).join('');
+
+    var groups = {};
+    var order = [];
+    edges.forEach(function (e) {
+      var key = e.virus || e.ictv_species || '—';
+      if (!groups[key]) { groups[key] = { meta: e, items: [] }; order.push(key); }
+      groups[key].items.push(e);
+    });
+    order.sort(function (a, b) {
+      return groups[b].items.length - groups[a].items.length || a.localeCompare(b);
+    });
+
+    var groupsHtml = order.map(function (key) {
+      var g = groups[key];
+      var meta = [];
+      if (g.meta.ictv_species) meta.push('ICTV ' + g.meta.ictv_species);
+      if (g.meta.family) meta.push(g.meta.family);
+      if (g.meta.genus) meta.push(g.meta.genus);
+      return '<div class="vgroup"><div class="vh">' + esc(key) +
+        ' <span class="meta">' + esc(meta.join(' · ')) + ' · ' + fmt(g.items.length) + ' edge(s)</span></div>' +
+        g.items.map(edgeHtml).join('') + '</div>';
+    }).join('');
+
+    if (!groupsHtml) {
+      groupsHtml = '<div class="empty"><b>暂无证据边 · No evidence edge recorded</b>' +
+        '<div class="sub" style="margin-top:6px">This entity may be name-only in the curated layer.</div></div>';
+    }
+
+    var sourceLine = ST.detailSource
+      ? '<code>' + esc(ST.detailSource.replace(/^\//, 'docs/')) + '</code>'
+      : 'not loaded';
+    var genLine = ST.detailGenerated ? ' · generated <code>' + esc(ST.detailGenerated) + '</code>' : '';
+
+    var html = '<div class="panel">' +
+      '<div class="panel-h"><h3 class="sec">证据文献 Evidence</h3>' +
+        '<span class="sub">' + fmt(edges.length) + ' unique edges' +
+          (built.dup ? ' · ' + fmt(built.dup) + ' duplicate(s) collapsed' : '') + '</span></div>' +
+      '<p class="note">Every edge reports that the disease name and the virus name co-occur in the same sentence ' +
+        '(<code>match=sentence</code>) or document (<code>match=document</code>). ' +
+        'Co-occurrence is <b>not</b> a causal or host-range claim; evidence status is assigned by the link audit. ' +
+        '· 共现证据不等于因果或寄主范围结论。</p>' +
+      '<div class="props">' + props + '</div>' +
+      '<div style="margin:0 0 10px">' + (srcChips || '<span class="muted">no source</span>') + '</div>' +
+      '<p class="note">Detail file: ' + sourceLine + genLine + '. ' +
+        (built.fromIndex
+          ? 'The detail file did not provide virus edges for this entity, so the index layer is shown. · 明细文件无病毒边，显示索引层。'
+          : 'Edges are de-duplicated on virus, source, reference, DOI/PMID and snippet. · 按病毒/来源/文献/摘录去重。') +
+      '</p>' +
+    '</div>';
+
+    html += '<div class="panel">' + groupsHtml + '</div>';
+
+    if (!fromError && ST.evErr) html = '<div class="panel"><div class="caveat">' + esc(ST.evErr.message || '') + '</div></div>' + html;
+
+    return html;
+  }
+
+  /* ---------- picker / resolution ---------- */
+
+  function pickerHref(id) {
+    var href = '/diseases/dossier.html?disease=' + enc(id);
+    if (ST.virus) href += '&virus=' + enc(ST.virus);
+    if (ST.symptom) href += '&symptom=' + enc(ST.symptom);
+    return href;
+  }
+
+  function pkItem(id) {
+    var d = ST.index.diseases[id];
+    var c = d.counts || {};
+    var nv = uniqueVirusesOf(d).length;
+    return '<a class="pkitem" href="' + esc(pickerHref(id)) + '">' +
+      '<div class="pkname"><b>' + esc(d.name || id) + '</b>' + confPill(d.confidence) + '</div>' +
+      '<div class="sub"><code>' + esc(id) + '</code> · ' + fmt(nv) + ' viruses · 图片 ' + fmt(c.photos || 0) +
+        ' · 防控 ' + fmt(c.control || 0) + ' · 检疫 ' + fmt(c.regulatory || 0) + '</div>' +
+    '</a>';
+  }
+
+  function renderPickList() {
+    var listEl = document.getElementById('pkList');
+    if (!listEl || !ST.index) return;
+    var ids = ST.pickIds ? ST.pickIds.slice() : Object.keys(ST.index.diseases);
+    if (ST.pickQuery) {
+      ids = ids.filter(function (id) {
+        var name = (ST.index.diseases[id] && ST.index.diseases[id].name) || '';
+        return (name + ' ' + id).toLowerCase().indexOf(ST.pickQuery) >= 0;
+      });
+    }
+    ids.sort(function (a, b) {
+      var na = ((ST.index.diseases[a] && ST.index.diseases[a].name) || '').toLowerCase();
+      var nb = ((ST.index.diseases[b] && ST.index.diseases[b].name) || '').toLowerCase();
+      return na.localeCompare(nb);
+    });
+    var slice = ids.slice(0, ST.pickShown);
+    listEl.innerHTML = slice.length
+      ? slice.map(pkItem).join('')
+      : '<div class="empty">没有匹配的病害 · No disease matches the search.</div>';
+    var info = document.getElementById('pkInfo');
+    if (info) info.textContent = fmt(slice.length) + ' / ' + fmt(ids.length) + ' 病害';
+    var more = document.getElementById('pkMore');
+    if (more) {
+      more.disabled = slice.length >= ids.length;
+      more.textContent = more.disabled ? '已全部显示 All shown' : '加载更多 Load more (40)';
+    }
+  }
+
+  function renderPicker(note, restrictIds) {
+    if (!ST.index || !ST.index.diseases) {
+      renderIndexError(new Error('Disease index not loaded'));
+      return;
+    }
+    ST.pickIds = restrictIds || null;
+    ST.pickShown = 40;
+    ST.pickQuery = '';
+    var top = document.getElementById('topSub');
+    if (top) top.innerHTML = '请选择病害 · Choose a disease <span class="muted">· ' + fmt(Object.keys(ST.index.diseases).length) + ' entities</span>';
+    var html = '<div class="panel">' +
+      '<h3 class="sec" style="margin-top:0">选择病害 · Choose a disease</h3>' +
+      (note ? '<div class="caveat">' + esc(note) + '</div>' : '') +
+      '<p class="note">Every disease entity in the curated layer has a dossier with five layers: overview, symptoms and photos, ' +
+        'quarantine, control and evidence. · 每个病害实体都有五层档案。</p>' +
+      '<input id="pkQ" class="pksearch" type="search" placeholder="搜索病害名或 ID / Search disease name or ID…" aria-label="Search disease name or ID">' +
+      '<div id="pkList" class="pklist"></div>' +
+      '<div class="pager"><span id="pkInfo"></span>' +
+        '<button class="retry" type="button" data-act="pick-more" id="pkMore" style="margin-top:0">加载更多 Load more</button>' +
+      '</div>' +
+      '<p class="note" style="margin-top:10px"><a href="/diseases/">← 返回病害列表 Back to the disease list</a></p>' +
+    '</div>';
+    setContent(html);
+    var q = document.getElementById('pkQ');
+    if (q) {
+      q.addEventListener('input', function () {
+        ST.pickQuery = q.value.trim().toLowerCase();
+        ST.pickShown = 40;
+        renderPickList();
+      });
+    }
+    renderPickList();
+    announce('Disease picker · 选择病害');
+  }
+
+  function diseasesForVirus(vkey) {
+    var hits = [];
+    var diseases = (ST.index && ST.index.diseases) || {};
+    Object.keys(diseases).forEach(function (id) {
+      var list = diseases[id].viruses || [];
+      for (var i = 0; i < list.length; i++) {
+        var v = list[i];
+        if ((v.keys || []).indexOf(vkey) >= 0) { hits.push(id); return; }
+        if (v.ictv && canon(v.ictv) === vkey) { hits.push(id); return; }
+        if (v.name && canon(v.name) === vkey) { hits.push(id); return; }
+      }
+    });
+    return hits;
+  }
+
+  function openResolved(id, replace) {
+    ST.id = id;
+    ST.entry = ST.index.diseases[id] || null;
+    if (!ST.entry) { renderPicker('未找到病害 · Unknown disease ID: ' + id); return; }
+    if (LENS && LENS.ctx) {
+      try {
+        LENS.ctx.disease = id;
+        LENS.ctx.virus = ST.virus || '';
+        LENS.ctx.symptom = ST.symptom || '';
+        if (typeof LENS.mountAll === 'function') LENS.mountAll();
+      } catch (e) { /* keep the page usable if the shared library changes */ }
+    }
+    if (replace) {
+      var qs = new URLSearchParams(location.search);
+      qs.set('disease', id);
+      history.replaceState(null, '', location.pathname + '?' + qs.toString() + (location.hash || ''));
+    }
+    renderShell();
+    setTab(initialTab(), false);
+    schedulePrefetch();
+  }
+
+  function resolveVirusOrPicker() {
+    if (!ST.virus) { renderPicker(''); return; }
+    var vkey = canon(ST.virus);
+    var hits = diseasesForVirus(vkey);
+    if (hits.length === 1) {
+      openResolved(hits[0], true);
+      return;
+    }
+    var note = '病毒 “' + ST.virus + '” 关联 ' + fmt(hits.length) + ' 个病害 · ' + fmt(hits.length) + ' diseases carry this virus';
+    renderPicker(note, hits.length ? hits : null);
+  }
+
+  /* ---------- error / retry ---------- */
+
+  function renderIndexError(err) {
+    var top = document.getElementById('topSub');
+    if (top) top.textContent = '病害索引加载失败 · Disease index unavailable';
+    setContent('<div class="panel"><div class="empty errtxt">' +
+      '<b>无法加载病害索引 · Failed to load the disease index</b>' +
+      '<div class="sub">' + esc((err && (err.message || err)) || '') + '</div>' +
+      '<div class="sub">Expected <code>/data/disease_layers_index.json</code> next to the site root (serve the <code>docs/</code> folder).</div>' +
+      '<button class="retry" type="button" data-retry="index">重试 Retry</button>' +
+      '<div class="sub" style="margin-top:8px"><a href="/diseases/">← 返回病害列表 Back to diseases</a></div>' +
+    '</div></div>');
+  }
+
+  function retry(key) {
+    if (key === 'index') {
+      indexPromise = null;
+      start();
+      return;
+    }
+    if (key === 'gallery') {
+      ST.galleryErr = null;
+      ST.galleryLoading = false;
+      ensureGallery();
+      return;
+    }
+    if (key === 'reg') {
+      ST.regErr = null;
+      ST.regLoading = false;
+      ensureRegulatory();
+      return;
+    }
+    if (key === 'control') {
+      ST.ctlErr = null;
+      ST.ctlLoading = false;
+      ensureControl();
+      return;
+    }
+    if (key === 'evidence') {
+      ST.detailPromise = null;
+      ST.detail = null;
+      ST.detailSource = '';
+      ST.detailGenerated = '';
+      ST.evErr = null;
+      ST.evDone = false;
+      ST.evLoading = false;
+      ensureEvidence();
+    }
+  }
+
+  function schedulePrefetch() {
+    function run() {
+      if (!ST.detailPromise) loadDetail().catch(function () { /* evidence tab shows fallback */ });
+    }
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(run, { timeout: 3000 });
+    } else {
+      setTimeout(run, 1400);
+    }
+  }
+
+  /* ---------- boot ---------- */
+
+  function start() {
+    loadIndex().then(function () {
+      if (ST.id) {
+        var entry = ST.index.diseases[ST.id];
+        if (!entry) {
+          renderPicker('未找到该病害 · Unknown disease ID: ' + ST.id);
+          return;
+        }
+        ST.entry = entry;
+        renderShell();
+        setTab(initialTab(), false);
+        schedulePrefetch();
+      } else {
+        resolveVirusOrPicker();
+      }
+    }).catch(renderIndexError);
+  }
+
+  function wireEvents() {
+    document.addEventListener('click', function (e) {
+      var target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      var el = target.closest('[data-tab],[data-act],[data-retry]');
+      if (!el) return;
+      if (el.hasAttribute('data-tab')) {
+        e.preventDefault();
+        setTab(el.getAttribute('data-tab'), true);
+        return;
+      }
+      if (el.hasAttribute('data-retry')) {
+        retry(el.getAttribute('data-retry'));
+        return;
+      }
+      var act = el.getAttribute('data-act');
+      if (act === 'more-photos') appendPhotos();
+      else if (act === 'more-reg') appendReg();
+      else if (act === 'more-ctl') appendCtl();
+      else if (act === 'pick-more') { ST.pickShown += 40; renderPickList(); }
+      else if (act === 'sym-toggle') {
+        ST.symFilter = !ST.symFilter;
+        recomputePhotos();
+        renderPhotos();
+      } else if (act === 'reg-status') {
+        ST.regGroup = el.getAttribute('data-val') || '';
+        renderRegulatory();
+      } else if (act === 'ctl-cat') {
+        ST.ctlCat = el.getAttribute('data-val') || '';
+        renderControl();
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      var target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      var btn = target.closest('.tabbtn');
+      if (!btn) return;
+      var keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+      if (keys.indexOf(e.key) < 0) return;
+      e.preventDefault();
+      var buttons = Array.prototype.slice.call(document.querySelectorAll('.tabbtn'));
+      var i = buttons.indexOf(btn);
+      if (e.key === 'ArrowRight') i = (i + 1) % buttons.length;
+      else if (e.key === 'ArrowLeft') i = (i - 1 + buttons.length) % buttons.length;
+      else if (e.key === 'Home') i = 0;
+      else i = buttons.length - 1;
+      buttons[i].focus();
+      buttons[i].click();
+    });
+
+    window.addEventListener('hashchange', function () {
+      if (!ST.entry) return;
+      var key = String(location.hash || '').replace(/^#/, '').toLowerCase();
+      if (TABS.some(function (t) { return t.key === key; }) && key !== ST.tab) setTab(key, false);
+    });
+  }
+
+  function init() {
+    var params = new URLSearchParams(location.search);
+    ST.id = (params.get('disease') || '').trim();
+    ST.virus = (params.get('virus') || '').trim();
+    ST.symptom = (params.get('symptom') || '').trim();
+    ST.symFilter = !!ST.symptom;
+    wireEvents();
+    whenLens().then(function (lens) {
+      LENS = lens;
+      start();
+    });
+  }
+
+  init();
+})();
+</script>
+<script src="/i18n.js?v=6"></script>
+</body>
+</html>

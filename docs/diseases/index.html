@@ -168,6 +168,7 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 .rtag.comp{background:#e8f3f8;color:#1f6fa9}
 .recsrc{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#eef2f5;color:#48606f;white-space:nowrap}
 .recgrade{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#e7f6ee;color:#0f766e}
+td.wrapcell{max-height:5.4em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 </style>
 <link rel="stylesheet" href="/lib/module-shell.css?v=1">
 <script src="/lib/module-shell.js?v=1" defer></script>
@@ -247,8 +248,8 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
     <button id="csvAll" type="button" class="recbtn">Export CSV</button>
   </div>
   <div class="tablewrap">
-    <table class="rectable merged">
-      <thead id="rowsHead"></thead>
+    <table class="rectable merged"><caption class="sr-only">Curated virus-disease records</caption>
+      <th scope="col"ead id="rowsHead"></thead>
       <tbody id="rows"><tr><td colspan="6" class="empty" data-i18n="Loading…|正在载入…">Loading…</td></tr></tbody>
     </table>
   </div>
@@ -828,7 +829,7 @@ function render(){
     var tip = c[0] === 'lit'
       ? ' title="LIT-AUDIT 句级证据：Impact 产量损失 / Resistance 品种抗性 / Vector 介体。只有非零项显示，点数字看原句。"'
       : '';
-    return '<th data-k="' + c[0] + '"' + tip + ' class="' + (mState.sort === c[0] ? 'on' : '') + '" data-dir="' +
+    return '<th scope="col" data-k="' + c[0] + '"' + tip + ' class="' + (mState.sort === c[0] ? 'on' : '') + '" data-dir="' +
       (mState.sort === c[0] ? (mState.dir > 0 ? ' \u2191' : ' \u2193') : '') + '">' + c[1] + '</th>';
   }).join('') + '</tr>';
   if (slice.length) {
@@ -2028,7 +2029,7 @@ function fillMergedFilters() {
   [['mFamily', 'family'], ['mGrade', 'evidence_grade']].forEach(function (p) {
     const sel = document.getElementById(p[0]);
     if (!sel || sel.options.length > 1) return;
-    uniq(p[1]).forEach(function (v) {
+    uniq(p[1]).filter(function (v) { return !(p[0] === 'mFamily' && /aceae$/i.test(v)); }).forEach(function (v) {
       const o = document.createElement('option');
       o.value = v; o.textContent = v;
       sel.appendChild(o);
@@ -3058,14 +3059,14 @@ function openLitVirusPanel(vk, code) {
         + '<div class="sub">该病毒暂无此类句级证据。</div>';
       return;
     }
-    var head = LIT_HEAD[code].map(function (h) { return '<th>' + h + '</th>'; }).join('');
+    var head = LIT_HEAD[code].map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('');
     var body = rows.map(function (c) {
       return '<tr>' + litRow(code, c).map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
     }).join('');
     $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
       + '<h2>' + LIT_TITLE[code] + ' \u00b7 ' + esc(label) + '</h2>'
       + '<div class="sub"><b>' + rows.length + '</b> 条句级证据 · LIT-AUDIT 文献层（带 DOI）</div>'
-      + '<div class="tablewrap" style="box-shadow:none"><table class="rectable" style="min-width:960px"><thead><tr>'
+      + '<div class="tablewrap" style="box-shadow:none"><table class="rectable" style="min-width:960px"><th scope="col"ead><tr>'
       + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   }).catch(function (err) {
     $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
@@ -3113,14 +3114,14 @@ function openLitPanel(did, code) {
         + '<div class="sub">\u8be5\u75c5\u5bb3\u5173\u8054\u75c5\u6bd2\u6682\u65e0\u6b64\u7c7b\u53e5\u7ea7\u8bc1\u636e\u3002</div>';
       return;
     }
-    var head = LIT_HEAD[code].map(function (h) { return '<th>' + h + '</th>'; }).join('');
+    var head = LIT_HEAD[code].map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('');
     var body = rows.map(function (c) {
       return '<tr>' + litRow(code, c).map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
     }).join('');
     $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
       + '<h2>' + LIT_TITLE[code] + ' \u00b7 ' + esc(d.name) + '</h2>'
       + '<div class="sub"><b>' + rows.length + '</b> \u6761 \u53e5\u7ea7\u8bc1\u636e \u00b7 \u6765\u81ea LIT-AUDIT \u6587\u732e\u5c42\uff08\u5e26 DOI\uff09\u3002\u4e0e\u4e0a\u65b9\u75c5\u5bb3\u8bc1\u636e\u94fe\u63a5\u53e3\u5f84\u4e0d\u540c\uff1a\u8fd9\u91cc\u662f\u53e5\u5b50\u7ea7\u4e8b\u5b9e\u9648\u8ff0\u3002</div>'
-      + '<div class="tablewrap" style="box-shadow:none"><table class="rectable" style="min-width:960px"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+      + '<div class="tablewrap" style="box-shadow:none"><table class="rectable" style="min-width:960px"><th scope="col"ead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   }).catch(function (err) {
     $('#panel').innerHTML = '<button class="close" type="button" onclick="closeDetail()">\u00d7</button>'
       + '<h2>' + LIT_TITLE[code] + '</h2><div class="sub">\u52a0\u8f7d\u5931\u8d25\uff1a' + esc(err.message) + '</div>';

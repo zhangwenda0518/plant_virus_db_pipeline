@@ -35,7 +35,8 @@
   #main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   #toolbar { background: var(--panel); border-bottom: 1px solid var(--line); padding: 6px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   #toolbar label { font-size: 12px; color: var(--muted); }
-  #protSel { max-width: 460px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12.5px; background: #fff; }
+  #protSel, #varSel { max-width: 460px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12.5px; background: #fff; }
+  #varSel { max-width: 330px; }
   #infoLine { font-size: 12px; color: var(--muted); }
   #infoLine b { color: var(--ink); }
   .plddt-hi { color: #157a3a; font-weight: 600; }
@@ -50,7 +51,9 @@
 <body>
 <!-- data-footer="off"：2026-10-27 与外壳同批——100vh 布局里注入页脚白吃查看器高度，
      数据/查看器署名 header 里已全（RVPSD doi · CC-BY 4.0 · Molstar · VAD） -->
-<script src="/lib/site-nav.js?v=2" data-footer="off"></script>
+<script src="/lib/virus-search.js?v=1"></script>
+<script>window.VirusSearch&&VirusSearch.load();</script>
+<script src="/lib/site-nav.js?v=7" data-footer="off"></script>
 <header>
   <h1>植物病毒蛋白 3D 结构 · Molstar 完整版</h1>
   <span class="stat" id="statLine"></span>
@@ -66,6 +69,8 @@
     <div id="toolbar">
       <label>蛋白：</label>
       <select id="protSel" disabled><option>请先选择物种</option></select>
+      <label>变体：</label>
+      <select id="varSel" disabled><option>—</option></select>
       <span id="infoLine">左侧选择一个物种开始浏览（建议 Chrome/Edge 并开启硬件加速）</span>
     </div>
     <div id="viewer"><div class="placeholder" id="ph">未加载结构</div></div>
@@ -78,13 +83,19 @@
 <script src="./vendor/3Dmol-min.js"></script>
 <script src="./vendor/pdbe-molstar-plugin-3.11.0.js"></script>
 <script>
-const DATA_URL = './data/structures_index.json';
+const DATA_URL = './data/structures_best.json';
 const PDB_FA_BASE = './structures_fullatom/';
 const PDB_CA_BASE = './structures/';
-let INDEX = null, viewerInstance = null, glviewer = null, current = null, FA_MAP = null;
+let INDEX = null, viewerInstance = null, glviewer = null, current = null,
+    currentProtein = null, FA_MAP = null;
 
 const $ = (s) => document.querySelector(s);
 const plddtCls = (v) => v == null ? '' : (v >= 85 ? 'plddt-hi' : v >= 70 ? 'plddt-mid' : 'plddt-lo');
+// 本地预览时 /lib/virus-search.js 可能不在；搜索退化为简单子串匹配
+const vsMatches = (kw, fields) => {
+  if (window.VirusSearch && VirusSearch.matches) return VirusSearch.matches(kw, fields);
+  return fields.filter(Boolean).join(' ').toLowerCase().includes(kw);
+};
 
 // ---------- PDBe Molstar 流程（1:1 复刻 RVPSD Virus 组件） ----------
 function waitPlugin(instance, timeoutMs = 10000) {
@@ -98,7 +109,7 @@ function waitPlugin(instance, timeoutMs = 10000) {
   });
 }
 
-async function initMolstar(container, pdbUrl) {
+async function initMolstar(container, modelUrl, fmt = 'pdb') {
   // 与 RVPSD 相同的 render 选项（ alphafoldView / 白底 / 左面板 / 关闭对称注释 ）
   viewerInstance = new PDBeMolstarPlugin();
   viewerInstance.render(container, {
@@ -114,9 +125,10 @@ async function initMolstar(container, pdbUrl) {
     hideControls: false
   });
   const ctx = await waitPlugin(viewerInstance);
-  // 与 RVPSD 相同的手动加载链：download → parseTrajectory('pdb') → createModel → createStructure → cartoon/secondary-structure
-  const data = await ctx.builders.data.download({ url: pdbUrl, isBinary: false });
-  const traj = await ctx.builders.structure.parseTrajectory(data, 'pdb');
+  // 与 RVPSD 相同的手动加载链：download → parseTrajectory → createModel → createStructure → cartoon
+  // fmt: 'cif' (AF3/AFDB/PDB) / 'pdb' (RVPSD/VAD/Modeller/ESMFold2)
+  const data = await ctx.builders.data.download({ url: modelUrl, isBinary: false });
+  const traj = await ctx.builders.structure.parseTrajectory(data, fmt === 'cif' ? 'mmcif' : 'pdb');
   const model = await ctx.builders.structure.createModel(traj);
   const struct = await ctx.builders.structure.createStructure(model, {});
   await ctx.builders.structure.representation.addRepresentation(struct,
@@ -147,18 +159,27 @@ async function init3Dmol(container, pdbUrl) {
 
 async function initViewer(container, p) {
   container.innerHTML = '<div class="placeholder">结构加载中…</div>';
-  // 统一索引里 VAD 补充批次以 `vad_<acc>` 标记，文件实际在 structures_vad/<acc>.pdb
-  const isVad = (p.fas || '').startsWith('vad_');
-  const fas = encodeURIComponent(isVad ? p.fas.slice(4) : p.fas) + '.pdb';
-  if (FA_MAP === null) {
-    try { FA_MAP = await (await fetch('./data/fullatom_map.json')).json(); }
-    catch (e) { FA_MAP = {}; }
-  }
   try {
-    if (isVad) return await initMolstar(container, './structures_vad/' + fas);
+    // 新索引：每个蛋白已解析出最优模型的确切 URL（RVPSD/VAD/AF3/ESMFold2/Modeller/AFDB/PDB）
+    if (p && p.url) {
+      const fmt = p.fmt || (p.url.endsWith('.cif') ? 'cif' : 'pdb');
+      // CA-trace 目录（structures/）只有主链，Molstar cartoon 效果差，继续走 3Dmol
+      if (p.url.startsWith('structures/') && !p.url.startsWith('structures_')) {
+        return await init3Dmol(container, p.url);
+      }
+      return await initMolstar(container, p.url, fmt);
+    }
+    // 旧索引兜底：VAD 以 `vad_<acc>` 标记
+    const isVad = (p.fas || '').startsWith('vad_');
+    const fas = encodeURIComponent(isVad ? p.fas.slice(4) : p.fas) + '.pdb';
+    if (FA_MAP === null) {
+      try { FA_MAP = await (await fetch('./data/fullatom_map.json')).json(); }
+      catch (e) { FA_MAP = {}; }
+    }
+    if (isVad) return await initMolstar(container, './structures_vad/' + fas, 'pdb');
     const faDir = FA_MAP[p.fas];
     if (faDir) {
-      return await initMolstar(container, './' + faDir + '/' + fas);
+      return await initMolstar(container, './' + faDir + '/' + fas, 'pdb');
     }
     const r = await fetch(PDB_CA_BASE + fas, { method: 'HEAD' });
     if (r.ok) {
@@ -185,12 +206,12 @@ function selectSpecies(sp, initial) {
   const sorted = [...sp.proteins].sort((a, b) => (b.plddt ?? -1) - (a.plddt ?? -1));
   for (const p of sorted) {
     const o = document.createElement('option');
-    o.value = p.fas;
-    o.textContent = `${p.acc} · ${p.product} · pLDDT ${p.plddt ?? '—'}`;
+    o.value = p.fas || p.acc;
+    o.textContent = `${p.acc} · ${p.product || '—'} · ${p.src || ''} · pLDDT ${p.plddt ?? '—'}`;
     sel.appendChild(o);
   }
   sel.disabled = false;
-  if (initial) sel.value = initial.fas;
+  if (initial) sel.value = initial.fas || initial.acc;
   loadProtein(initial || sorted[0]);
 }
 
@@ -201,20 +222,38 @@ function findSpecies(q) {
   if (!kw) return null;
   const lc = kw.toLowerCase();
   const norm = s => (s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-  return INDEX.species.find(s => s.name.toLowerCase() === lc)
+  const direct = INDEX.species.find(s => s.name.toLowerCase() === lc)
       || INDEX.species.find(s => norm(s.name) === norm(kw))
       || INDEX.species.find(s => (s.abbrev || '').toLowerCase() === lc)
       || INDEX.species.find(s => s.name.toLowerCase().includes(lc));
+  if (direct) return direct;
+  // ICTV / NCBI 互查 + 模糊匹配（深链常带另一种命名）
+  if (window.VirusSearch && VirusSearch.isLoaded()) {
+    const want = VirusSearch.canonicalOf(kw);
+    if (want.length) {
+      const byAlias = INDEX.species.find(s => {
+        const have = VirusSearch.canonicalOf(s.name);
+        return have.some(c => want.indexOf(c) >= 0);
+      });
+      if (byAlias) return byAlias;
+    }
+    const fuzzy = VirusSearch.filter(INDEX.species, kw, s => [s.name, s.abbrev || '', s.family || ''])[0];
+    if (fuzzy) return fuzzy;
+  }
+  return null;
 }
 
-async function loadProtein(p) {
+async function showModel(p) {
   if (!p) return;
   const cls = plddtCls(p.plddt);
   const ncbi = p.acc ? ` · <a href="https://www.ncbi.nlm.nih.gov/protein/${p.acc}" target="_blank">NCBI ${p.acc}</a>` : '';
+  const src = p.src ? ` · 来源 <b>${p.src}</b>` : '';
+  const part = p.full === false ? ' · 结构域片段' : '';
+  const vars = p.n_variants ? ` · ${p.n_variants} 个变体` : '';
   $('#infoLine').innerHTML =
-    `<b>${current.name}</b> — ${p.product}${ncbi} · ` +
+    `<b>${current.name}</b> · <a href="/viruspage/?name=" + encodeURIComponent(current.name) + `" target="_blank" rel="noopener">病毒档案 Virus profile →</a> — ${p.product || '—'}${ncbi}${src}${part} · ` +
     `平均 pLDDT: <span class="${cls}">${p.plddt ?? '无记录'}</span>` +
-    (p.host ? ` · 宿主: ${p.host.replace(/_/g, ' ')}` : '') +
+    (p.host ? ` · 宿主: ${p.host.replace(/_/g, ' ')}` : '') + vars +
     ' · <span id="modeLine">加载中…</span>';
   const engine = await initViewer($('#viewer'), p);
   const ml = document.getElementById('modeLine');
@@ -222,13 +261,35 @@ async function loadProtein(p) {
                            engine === '3dmol' ? 'CA-trace 骨架' : '';
 }
 
+function loadProtein(p) {
+  if (!p) return;
+  currentProtein = p;
+  const sel = $('#varSel');
+  sel.innerHTML = '';
+  const vs = p.variants || [];
+  if (vs.length) {
+    vs.forEach((v, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = `${v.src} · ${v.acc} · pLDDT ${v.plddt ?? '—'}${v.full === false ? ' · 片段' : ''}`;
+      sel.appendChild(o);
+    });
+    const bi = vs.findIndex(v => v.url === p.url && v.acc === p.acc);
+    sel.value = String(bi >= 0 ? bi : 0);
+    sel.disabled = false;
+  } else {
+    sel.innerHTML = '<option>—</option>';
+    sel.disabled = true;
+  }
+  showModel(p);
+}
+
 function renderList(keyword) {
   const list = $('#spList');
   list.innerHTML = '';
   const kw = (keyword || '').trim().toLowerCase();
   const items = INDEX.species.filter(sp =>
-    !kw || sp.name.toLowerCase().includes(kw) || sp.family.toLowerCase().includes(kw) ||
-    (sp.abbrev || '').toLowerCase().includes(kw));
+    !kw || vsMatches(kw, [sp.name, sp.family, sp.abbrev]));
   const frag = document.createDocumentFragment();
   for (const sp of items.slice(0, 400)) {
     const d = document.createElement('div');
@@ -245,12 +306,19 @@ function renderList(keyword) {
 
 fetch(DATA_URL).then(r => r.json()).then(idx => {
   INDEX = idx;
-  $('#statLine').textContent = `${idx.count_species} 个植物病毒种 · ${idx.count_proteins} 个蛋白结构`;
+  const nModels = idx.count_models || idx.count_entries || '';
+  $('#statLine').textContent = `${idx.count_species} 个植物病毒种 · ${idx.count_proteins} 个蛋白` +
+    (nModels ? `（${nModels} 个结构模型，已按蛋白选最优）` : '');
   renderList('');
   $('#search').addEventListener('input', (e) => renderList(e.target.value));
   $('#protSel').addEventListener('change', (e) => {
-    const p = current.proteins.find(x => x.fas === e.target.value);
+    const p = current.proteins.find(x => (x.fas || x.acc) === e.target.value);
     loadProtein(p);
+  });
+  $('#varSel').addEventListener('change', (e) => {
+    if (!currentProtein) return;
+    const v = (currentProtein.variants || [])[Number(e.target.value)];
+    if (v) showModel({ ...currentProtein, ...v, n_variants: null });
   });
 
   // 深链：/structures3d/rvpsd.html?species=<name>&fas=<fas>[&acc=<acc>]
@@ -263,7 +331,8 @@ fetch(DATA_URL).then(r => r.json()).then(idx => {
       const wantAcc = qp.get('acc');
       const want = wantFas
         ? hit.proteins.find(p => p.fas === wantFas)
-        : (wantAcc ? hit.proteins.find(p => p.acc === wantAcc) : null);
+        : (wantAcc ? (hit.proteins.find(p => p.acc === wantAcc)
+            || hit.proteins.find(p => (p.variants || []).some(v => v.acc === wantAcc))) : null);
       $('#search').value = wantSp;
       renderList(wantSp);
       selectSpecies(hit, want);
@@ -274,6 +343,11 @@ fetch(DATA_URL).then(r => r.json()).then(idx => {
   }
 });
 </script>
-<script src="/lib/ai-assistant.js?v=2" data-context="structures" defer></script>
+<script src="/lib/ai-assistant.js?v=13" data-context="structures" defer>
+if(window.VirusSearch){VirusSearch.load().then(function(){
+  var el=document.getElementById('search')||document.querySelector('input');
+  try{ if(el&&el.value) renderList(el.value); }catch(e){}
+});}
+</script>
 </body>
 </html>

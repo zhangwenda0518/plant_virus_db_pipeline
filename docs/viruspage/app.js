@@ -634,6 +634,19 @@ function renderHero(b){
    ['ncbi_taxonomy','NCBI Taxonomy'],['eppo','EPPO record'],['dpv','DPV record']].forEach(function(pair){
     if(links[pair[0]]) acts.push(link(links[pair[0]],esc(pair[1])));
   });
+  // 2026-11-29: 平台模块出口 —— 按本档案的数据条件显示，形成「档案 -> 分析模块」闭环。
+  // 只保留有数据的模块（避免把用户送进空页），全部实测深链参数见 /compare/databases.html。
+  (function(){
+    var c=b.counts||{}, enc=encodeURIComponent, nm=b.name||b.ictv||'';
+    var q=function(path){ return path+'?q='+enc(nm); };
+    if(c.primers||c.lamp) acts.push(link('/primers/search?q='+encodeURIComponent(nm),'Primers · '+fmt((c.primers||0)+(c.lamp||0))));
+    if(c.structures) acts.push(link('/structures3d/rvpsd.html?species='+enc(nm),'Structures · '+fmt(c.structures)));
+    if(c.photos) acts.push(link(q('/photos/'),'Photos · '+fmt(c.photos)));
+    if(c.papers) acts.push(link(q('/literature/'),'Literature'));
+    acts.push(link('/phylo/?q='+enc(nm),'Phylogeny'));
+    acts.push(link('/control/?virus='+enc(nm),'Control'));
+    acts.push(link('/coverage/','Coverage'));
+  })();
   acts.push('<button type="button" class="act-btn" id="cite-btn" aria-haspopup="dialog" aria-controls="cite-modal">Cite / 引用</button>');
   acts.push('<button type="button" class="act-btn" id="gloss-btn" aria-haspopup="dialog" aria-controls="gloss-modal">Glossary / 术语</button>');
   document.getElementById('v-actions').innerHTML=acts.join('');

@@ -306,6 +306,7 @@ PAGES_BY_FILE = {p["file"]: p for p in PAGES}
 # lastmod 用登记日期（这些模块的发版节奏与 DATA_VERSION 不同步）。
 # ---------------------------------------------------------------------------
 SITEMAP_ONLY_PAGES = [
+    dict(url="/citation.html", priority="0.6", changefreq="yearly", lastmod="2026-11-29"),
     dict(url="/numbers.html", priority="0.7", changefreq="monthly", lastmod="2026-11-29"),
     dict(url="/license.html", priority="0.5", changefreq="yearly", lastmod="2026-11-29"),
     dict(url="/about.html", priority="0.5", changefreq="yearly", lastmod="2026-11-29"),

@@ -138,6 +138,7 @@
     '#pvdb-nav .has-sub.sub-open>.sub{display:flex}',
     '#pvdb-nav .spacer{flex:1}',
     '#pvdb-nav .badge{background:rgba(255,255,255,.15);color:#fff;font-size:11px;padding:3px 9px;border-radius:999px;flex-shrink:0}',
+    '@media (max-width:860px){#pvdb-nav .badge{display:none}}',
         /* v4.22 search pill */
     '#pvdb-nav .pvdb-search{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.85);border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit;transition:.15s;flex-shrink:0}',
     '#pvdb-nav .pvdb-search:hover,#pvdb-nav .pvdb-search:focus-visible{background:rgba(255,255,255,.22);color:#fff}',
@@ -146,16 +147,35 @@
 '#pvdb-nav #pvdb-lang-slot{position:sticky;right:0;display:flex;align-items:center;margin-left:auto;padding-left:12px;background:#245c4c;z-index:3;box-shadow:-8px 0 10px rgba(0,0,0,.14)}',
     '#pvdb-nav #pvdb-lang-btn{border-radius:999px}',
     '#pvdb-nav #pvdb-lang-btn:hover{background:rgba(255,255,255,.28)}',
-    /* v4.1 窄屏：品牌独占一行，子菜单改手风琴（贴左缩进、去阴影） */
-    '@media (max-width:860px){#pvdb-nav{padding:6px 12px;row-gap:4px}#pvdb-nav .brand{width:100%;margin:0 0 2px}',
-    '#pvdb-nav .sub{position:static;box-shadow:none;background:#f3f8f5;margin:2px 0 4px 10px;border-radius:12px;max-height:none;overflow:visible}',
-    '#pvdb-nav .has-sub>.sub{display:none}#pvdb-nav .has-sub.sub-open>.sub{display:flex}',
-    '#pvdb-nav .has-sub.sub-open>a.mi-sub-link::after{transform:rotate(90deg)}}',
+    /* 2026-11-29 移动端：单行 56px + 汉堡抽屉（此前 860px 平铺高 180px 遮挡正文） */
+    '#pvdb-nav .nav-toggle{display:none;background:rgba(255,255,255,.14);border:0;color:#fff;font-size:20px;line-height:1;padding:0;width:44px;height:44px;border-radius:10px;cursor:pointer;margin-left:8px;flex-shrink:0}',
+    '#pvdb-nav .nav-toggle:focus-visible{outline:2px solid #fff;outline-offset:2px}',
+    '@media (max-width:860px){#pvdb-nav{min-height:56px;padding:0 10px;flex-wrap:nowrap}#pvdb-nav .brand{width:auto;margin:0;font-size:14px;white-space:nowrap}',
+    '#pvdb-nav .nav-toggle{display:inline-flex;align-items:center;justify-content:center}',
+    '#pvdb-nav .grp,#pvdb-nav>a{display:none}',
+    '#pvdb-nav.mopen{position:fixed;inset:0;height:100vh;overflow:auto;flex-wrap:wrap;align-content:flex-start;padding:12px 14px 60px;background:linear-gradient(160deg,#16344f,#245c4c)}',
+    '#pvdb-nav.mopen .brand{width:100%;margin-bottom:8px;font-size:16px}',
+    '#pvdb-nav.mopen .nav-toggle{position:absolute;top:10px;right:12px}',
+    '#pvdb-nav.mopen .grp,#pvdb-nav.mopen>a{display:block;width:100%;margin:3px 0}',
+    '#pvdb-nav.mopen .grp-btn{width:100%;justify-content:space-between;min-height:46px;font-size:15px;border-radius:12px;padding:0 16px}',
+    '#pvdb-nav.mopen>a{min-height:46px;font-size:15px;border-radius:12px;padding:12px 16px}',
+    '#pvdb-nav.mopen .menu{position:static;display:none;box-shadow:none;background:rgba(255,255,255,.10);border-radius:12px;margin:4px 0 8px;max-height:none;overflow:visible}',
+    '#pvdb-nav.mopen .grp.open>.menu{display:flex}',
+    '#pvdb-nav.mopen .menu a{min-height:44px;background:#fff;font-size:14px}',
+    '#pvdb-nav.mopen .sub{position:static;box-shadow:none;background:#f3f8f5;margin:2px 0 4px 10px;border-radius:12px;max-height:none;overflow:visible}',
+    '#pvdb-nav.mopen .has-sub>.sub{display:none}#pvdb-nav.mopen .has-sub.sub-open>.sub{display:flex}',
+    '#pvdb-nav.mopen #pvdb-lang-slot{position:static;margin:10px 0;background:transparent;box-shadow:none;justify-content:flex-start}',
+    'body.pvdb-nav-open{overflow:hidden}}',
+    'html{scroll-padding-top:64px}',
     /* v3 学术页脚：数据版本 + 许可 + GitHub + 引用格式（页面已有页脚时自动跳过） */
     '.pvdb-site-footer{margin-top:28px;padding:16px 20px 20px;text-align:center;font-size:12px;color:#5d6b7a;border-top:1px solid #e8eef3;line-height:1.9}',
     '.pvdb-site-footer a{color:#1f6fa9;text-decoration:none}',
     '.pvdb-site-footer a:hover{text-decoration:underline}',
-    '.pvdb-site-footer .cite{color:#5d6b7a;font-size:11px}'
+    '.pvdb-site-footer .cite{color:#5d6b7a;font-size:11px}',
+'.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}',
+'.pvdb-skip{position:absolute;left:-9999px;top:0;background:#fff;color:#12324a;padding:8px 14px;z-index:100000;border-radius:0 0 8px 0}',
+'.pvdb-skip:focus{left:0}',
+'@media print{table,tr,td,th{break-inside:avoid}}',
   ].join('');
 
   /* v4.1 分组：与首页四大分区同名同口径；sub = 三级飞出（URL 均为线上实际路由） */
@@ -482,6 +502,31 @@
     });
   }
 
+  /* 2026-11-29: 移动端汉堡抽屉 —— <=860px 单行 56px 导航，点击展开全屏菜单 */
+  function installMobileToggle(nav) {
+    var tg = document.createElement('button');
+    tg.className = 'nav-toggle';
+    tg.type = 'button';
+    tg.setAttribute('aria-label', 'Open menu');
+    tg.setAttribute('aria-expanded', 'false');
+    tg.innerHTML = '<span aria-hidden="true">☰</span>';
+    nav.appendChild(tg);
+    function setOpen(open) {
+      nav.classList.toggle('mopen', open);
+      tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tg.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      document.body.classList.toggle('pvdb-nav-open', open);
+    }
+    tg.addEventListener('click', function () { setOpen(!nav.classList.contains('mopen')); });
+    nav.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('a') : null;
+      if (a && nav.classList.contains('mopen')) setOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('mopen')) setOpen(false);
+    });
+  }
+
   function inject() {
     if (document.getElementById('pvdb-nav')) return;
     var override = ME && ME.getAttribute('data-active');
@@ -496,7 +541,15 @@
     holder.innerHTML = buildHtml(override || detectActive());
     var nav = holder.firstChild;
     document.body.insertBefore(nav, document.body.firstChild);
+    injectPrintCSS();
     bindMenus(nav);
+    installMobileToggle(nav);
+    if (!document.querySelector('.pvdb-skip')) {
+      var sk = document.createElement('a');
+      sk.className = 'pvdb-skip'; sk.href = '#main';
+      sk.textContent = 'Skip to content · 跳到主内容';
+      document.body.insertBefore(sk, document.body.firstChild);
+    }
 
     if (badgeTxt) setBadge(badgeTxt);
     bindPalette();
@@ -523,6 +576,25 @@
      内容：平台名 · 数据版本（来自 /lib/site-version.js，build_site_meta.py 生成）
            · MIT 许可 · GitHub · 推荐引用格式（含访问日期）
      关闭方式：<script src="/lib/site-nav.js" data-footer="off">                 */
+  /* ---- 2026-11-29: 全站打印样式（审稿人/论文截图场景）---- */
+  function injectPrintCSS() {
+    if (document.getElementById('pvdb-print-css')) return;
+    var st = document.createElement('style');
+    st.id = 'pvdb-print-css';
+    st.textContent = '@media print{' +
+      'body{background:#fff!important;color:#000!important;font-size:11pt}' +
+      'nav,.site-nav,#site-nav,.mrail,.mrail-fab,.actions,.cta,.cta2,' +
+      'button,.act-btn,.no-print,.pvdb-site-footer,footer{display:none!important}' +
+      'main,.mshell,.mmain{max-width:100%!important;width:100%!important;margin:0!important;padding:0!important;display:block!important}' +
+      'a{color:#000!important;text-decoration:none}' +
+      'table{border-collapse:collapse!important;width:100%!important;font-size:9.5pt!important}' +
+      'th,td{border:1px solid #999!important;padding:3px 6px!important}' +
+      'h1{font-size:16pt!important}h2{font-size:13pt!important}h3{font-size:11.5pt!important}' +
+      '.card,.panel,.box{box-shadow:none!important;border:1px solid #ccc!important}' +
+      '}';
+    document.head.appendChild(st);
+  }
+
   function injectFooter() {
     // 页面任何层级已有自己的页脚（<footer> / .footer）则不重复注入
     if (document.querySelector('.pvdb-site-footer, footer, .footer')) return;
@@ -540,7 +612,11 @@
     f.className = 'pvdb-site-footer';
     var l1 = 'Plant Virus Database Platform'
       + (v ? ' · <span data-i18n="Data version|数据版本">Data version</span> v' + esc(v) : '')
-      + ' · <span data-i18n="Open source under the MIT License|MIT 许可证开源">Open source under the MIT License</span>'
+      + ' · <a href="/license.html" data-i18n="Code MIT · Data CC BY 4.0|代码 MIT · 数据 CC BY 4.0">Code MIT · Data CC BY 4.0</a>'
+      + ' · <a href="/numbers.html" data-i18n="Numbers|数字口径">Numbers</a>'
+      + ' · <a href="/compare/databases.html" data-i18n="Comparison|对比">Comparison</a>'
+      + ' · <a href="/citation.html" data-i18n="Cite|引用">Cite</a>'
+      + ' · <a href="/about.html" data-i18n="About|关于">About</a>'
       + ' · <a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline" target="_blank" rel="noopener">GitHub</a>';
     var cite = 'Cite as: Plant Virus Database Platform'
       + (v ? ' (data v' + esc(v) + ')' : '')
