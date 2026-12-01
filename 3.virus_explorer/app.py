@@ -1,9 +1,11 @@
 import os
 import re
 import json
+import gzip
 import gc
 import threading
 import time
+from functools import lru_cache
 import dash
 from dash import dcc, html, Input, Output, State, dash_table, callback, no_update, ALL
 import dash_mantine_components as dmc
@@ -820,7 +822,7 @@ _AI_SUMMARY_CACHE = {}
 _AI_SUMMARY_CACHE_MAX = 96
 _AI_SUMMARY_TTL = 24 * 3600
 # prompt/事实注入逻辑版本：升级即作废旧缓存，避免用户拿到旧版生成的摘要
-_AI_SUMMARY_CACHE_VER = 6
+_AI_SUMMARY_CACHE_VER = 7
 # /explorer/api/virus-summary 的轻量限流（单 worker + 4 threads，内存字典足够）
 _AI_API_HITS = {}
 # 预生成摘要的磁盘缓存：docs/data/virus_ai_summaries/<slug>.<lang>.json
@@ -861,6 +863,361 @@ def _ai_slug_ok(slug):
 
 def _ai_cache_path(slug, lang):
     return os.path.join(_AI_SUMMARY_DIR, "%s.%s.json" % (slug, lang))
+
+
+# ── Evidence packs (full corpus: data/virus_evidence/*.json.gz; pilot fallback:
+#    docs/data/virus_evidence/*.json). Loaded lazily and cached in memory. ──
+_EVIDENCE_FULL_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "data", "virus_evidence",
+)
+_EVIDENCE_PILOT_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "docs", "data", "virus_evidence",
+)
+_EVIDENCE_SCHEMA = "pvdb-virus-evidence/1"
+_EVIDENCE_PROMPT_TEXT_LIMIT = 600
+_EVIDENCE_NAME_INDEX = None
+_EVIDENCE_NAME_LOCK = threading.Lock()
+
+
+def _evidence_norm(value):
+    return " ".join(str(value or "").strip().lower().split()).strip(".,;")
+
+
+def _evidence_name_index():
+    """name/ICTV/alias -> slug, built once from the virus page index."""
+    global _EVIDENCE_NAME_INDEX
+    if _EVIDENCE_NAME_INDEX is not None:
+        return _EVIDENCE_NAME_INDEX
+    with _EVIDENCE_NAME_LOCK:
+        if _EVIDENCE_NAME_INDEX is not None:
+            return _EVIDENCE_NAME_INDEX
+        index = {}
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "docs", "data", "virus_pages", "index.json")
+        try:
+            with open(path, encoding="utf-8") as fh:
+                entities = (json.load(fh) or {}).get("entities") or []
+        except Exception:
+            entities = []
+        # Primary names win over aliases when several slugs share a string.
+        for entity in entities:
+            if not isinstance(entity, dict):
+                continue
+            slug = str(entity.get("s") or "").strip().lower()
+            if not slug:
+                continue
+            for name in (entity.get("n"), entity.get("i")):
+                key = _evidence_norm(name)
+                if key:
+                    index.setdefault(key, slug)
+        for entity in entities:
+            if not isinstance(entity, dict):
+                continue
+            slug = str(entity.get("s") or "").strip().lower()
+            if not slug:
+                continue
+            for name in entity.get("a") or []:
+                key = _evidence_norm(name)
+                if key:
+                    index.setdefault(key, slug)
+        _EVIDENCE_NAME_INDEX = index
+        print("Evidence name index: %d keys" % len(index), flush=True)
+        return index
+
+
+def _evidence_slug_for(sp, slug=""):
+    slug = str(slug or "").strip().lower()
+    if slug and _ai_slug_ok(slug):
+        return slug
+    index = _evidence_name_index()
+    slug = index.get(_evidence_norm(sp))
+    if slug:
+        return slug
+    # Fallback through the Explorer name-mapping table (NCBI/common/ICTV/abbr).
+    row = (globals().get("NAME_MAP_CACHE") or {}).get((sp or "").strip().lower()) or {}
+    for key in ("ICTV_Name", "Common_Name", "Abbreviation"):
+        slug = index.get(_evidence_norm(row.get(key)))
+        if slug:
+            return slug
+    return None
+
+
+@lru_cache(maxsize=256)
+def _evidence_load(slug, lang):
+    """Load one evidence pack; full gzip first, then docs pilot fallback."""
+    if not slug or not lang:
+        return None
+    candidates = [
+        os.path.join(_EVIDENCE_FULL_DIR, "%s.%s.json.gz" % (slug, lang)),
+        os.path.join(_EVIDENCE_FULL_DIR, "%s.%s.json" % (slug, lang)),
+        os.path.join(_EVIDENCE_PILOT_DIR, "%s.%s.json" % (slug, lang)),
+        os.path.join(_EVIDENCE_PILOT_DIR, "%s.%s.json.gz" % (slug, lang)),
+    ]
+    for path in candidates:
+        if not os.path.exists(path):
+            continue
+        try:
+            if path.endswith(".gz"):
+                with gzip.open(path, "rt", encoding="utf-8") as fh:
+                    data = json.load(fh)
+            else:
+                with open(path, encoding="utf-8") as fh:
+                    data = json.load(fh)
+            if not isinstance(data, dict) or data.get("schema") != _EVIDENCE_SCHEMA:
+                continue
+            if str(data.get("slug") or "") != slug:
+                continue
+            return data
+        except Exception as exc:
+            print("[evidence] load failed %s: %s" % (path, exc), flush=True)
+    return None
+
+
+def _evidence_pack_for(sp, lang, slug=""):
+    slug = _evidence_slug_for(sp, slug)
+    if not slug:
+        return None
+    return _evidence_load(slug, lang)
+
+
+def _evidence_clip(value, limit=_EVIDENCE_PROMPT_TEXT_LIMIT):
+    text = " ".join(str(value or "").replace("\u00a0", " ").split())
+    if len(text) <= limit:
+        return text
+    cut = text[:max(1, limit - 1)]
+    space = cut.rfind(" ")
+    if space > int(limit * 0.55):
+        cut = cut[:space]
+    return cut.rstrip(" ,;:.-") + "…"
+
+
+def _evidence_source_ref(src):
+    ref = str((src or {}).get("id") or (src or {}).get("ref") or "").strip()
+    return ref if re.fullmatch(r"E\d{1,4}", ref) else ""
+
+
+_EVIDENCE_SECTION_PREFS = {
+    "ictv": (1, ("vrm", "taxonomy", "species record")),
+    "viralzone": (3, ("virion", "genome", "replication", "host", "ecology")),
+    "dpv": (3, ("introduction", "host range", "transmission", "geographical", "main diseases", "genome")),
+    "eppo": (3, ("identity", "hosts", "geographical", "biology", "detection", "pathways")),
+    "wikipedia": (2, ("summary", "host", "symptom", "transmission", "genome", "management", "importance")),
+}
+
+
+def _evidence_pick_sources(pack):
+    """Bounded source excerpts: 1 ICTV, 3 VZ, 3 DPV, 3 EPPO, 2 Wikipedia."""
+    sources = [s for s in (pack.get("sources") or []) if isinstance(s, dict) and s.get("text")]
+    picked = []
+    used = set()
+    for source_type, (max_n, prefs) in _EVIDENCE_SECTION_PREFS.items():
+        pool = [s for s in sources if s.get("type") == source_type]
+        chosen = 0
+        for token in prefs:
+            if chosen >= max_n:
+                break
+            for src in pool:
+                sid = str(src.get("id") or "")
+                if not sid or sid in used:
+                    continue
+                hay = ("%s %s" % (src.get("section") or "", src.get("title") or "")).lower()
+                if token in hay:
+                    used.add(sid)
+                    picked.append(src)
+                    chosen += 1
+                    break
+        for src in pool:
+            if chosen >= max_n:
+                break
+            sid = str(src.get("id") or "")
+            if not sid or sid in used:
+                continue
+            used.add(sid)
+            picked.append(src)
+            chosen += 1
+    return picked
+
+
+def _evidence_claim_label(kind, claim):
+    if kind == "host":
+        host = (claim.get("host") or {})
+        extra = host.get("latin") or host.get("common") or ""
+    elif kind == "vector":
+        vector = (claim.get("vector") or {})
+        extra = vector.get("term") or vector.get("type") or ""
+    elif kind == "impact":
+        impact = (claim.get("impact") or {})
+        extra = impact.get("crop") or impact.get("value_raw") or ""
+    else:
+        extra = ""
+    return (" · " + extra) if extra else ""
+
+
+def _evidence_select_claims(pack, per_kind=None):
+    """Group host/vector/impact claims by source_id; bounded per kind."""
+    per_kind = per_kind or {"host": 4, "vector": 4, "impact": 3}
+    src_by_id = {
+        str(s.get("id")): s
+        for s in (pack.get("sources") or [])
+        if isinstance(s, dict) and s.get("id")
+    }
+    groups = {}
+    order = []
+    for kind in ("host", "vector", "impact"):
+        for claim in pack.get("claims") or []:
+            if not isinstance(claim, dict) or claim.get("kind") != kind:
+                continue
+            sid = str(claim.get("source_id") or "")
+            if not sid or sid not in src_by_id:
+                continue
+            key = (kind, sid)
+            if key not in groups:
+                groups[key] = {"kind": kind, "source_id": sid, "source": src_by_id[sid], "claims": []}
+                order.append(key)
+            groups[key]["claims"].append(claim)
+    selected = []
+    counts = {kind: 0 for kind in per_kind}
+    for key in order:
+        group = groups[key]
+        kind = group["kind"]
+        if counts.get(kind, 0) >= per_kind.get(kind, 0):
+            continue
+        counts[kind] += 1
+        selected.append(group)
+    return selected
+
+
+def _evidence_excerpts(pack):
+    """Return bounded prompt/source entries in stable pack order."""
+    entries = []
+    for src in _evidence_pick_sources(pack):
+        sid = str(src.get("id") or "")
+        if not sid:
+            continue
+        source_type = str(src.get("type") or "").lower()
+        label = "%s · %s" % (source_type.upper(), src.get("section") or src.get("title") or "")
+        entries.append({
+            "id": sid,
+            "source_type": source_type,
+            "label": label.strip(" ·"),
+            "title": src.get("title") or "",
+            "section": src.get("section") or "",
+            "text": _evidence_clip(src.get("text")),
+            "url": src.get("url") or "",
+            "doi": src.get("doi") or "",
+            "pmid": src.get("pmid") or "",
+            "source_label": "Evidence pack · %s" % source_type.upper(),
+        })
+    for group in _evidence_select_claims(pack):
+        src = group["source"]
+        kind = group["kind"]
+        lines = []
+        for claim in group["claims"][:3]:
+            sentence = _evidence_clip(claim.get("sentence"), 420)
+            if not sentence:
+                continue
+            status = str(claim.get("evidence_status") or "")
+            tag = ("[%s] " % status) if status and status != "supported" else ""
+            lines.append("%s%s: %s" % (tag, _evidence_claim_label(kind, claim).lstrip(" ·") or kind, sentence))
+        if not lines:
+            continue
+        sid = group["source_id"]
+        if any(e["id"] == sid for e in entries):
+            continue
+        entries.append({
+            "id": sid,
+            "source_type": "literature",
+            "label": "LITERATURE · %s" % kind,
+            "title": src.get("title") or "",
+            "section": "%s literature" % kind,
+            "text": _evidence_clip(" | ".join(lines)),
+            "url": src.get("url") or "",
+            "doi": src.get("doi") or "",
+            "pmid": src.get("pmid") or "",
+            "source_label": "Evidence pack · Literature (%s)" % kind,
+        })
+    return entries
+
+
+def _evidence_prompt_and_sources(pack, lang):
+    """Build the EVIDENCE PACK prompt block and public source entries."""
+    if not pack:
+        return "", []
+    entries = _evidence_excerpts(pack)
+    if not entries:
+        return "", []
+    zh = (lang != "en")
+    codes = {
+        str(note.get("code") or "")
+        for note in ((pack.get("quality") or {}).get("notes") or [])
+        if isinstance(note, dict)
+    }
+    if zh:
+        header = (
+            "\nEVIDENCE PACK（平台离线证据包；以下摘录已附来源。优先采用这些摘录，"
+            "每条据此写出的事实用 [E1]、[E2] … 标注，编号必须与下方摘录一致。"
+            "原有知识库片段的 [n] 引用继续保持独立，不得把 [E#] 与 [n] 混用或重新编号。）：\n"
+        )
+        rules = [
+            "只用摘录确实支持的内容；摘录没有的数字/结论不要补写。",
+            "计数只能来自「平台数据库权威事实」，不得自行生成或换算。",
+            "若两类来源冲突，并列说明并分别标注，不要静默取舍。",
+        ]
+        if any(e["source_type"] == "viralzone" for e in entries):
+            rules.append("ViralZone 摘录是属/科级资料，不是该物种的特异证据，不能把属级描述写成种级事实。")
+        if "eppo_identity_only" in codes:
+            rules.append("EPPO 本地快照只有 IDENTITY（身份/命名）内容，不能当作寄主、分布或生物学证据。")
+        if "wikipedia_shared_page" in codes:
+            rules.append("Wikipedia 页面被多个分类单元共用，引用时注意它可能描述的是近缘种。")
+        if "ictv_name_is_species_complex" in codes:
+            rules.append("该名称在 ICTV 中对应多个近缘种（复合群），不要把某个 strain 的结论写成整个复合群。")
+    else:
+        header = (
+            "\nEVIDENCE PACK (offline, attributed excerpts from this platform's evidence pack. "
+            "Prefer these excerpts; cite each fact drawn from them as [E1], [E2], ... exactly matching "
+            "the ids below. Keep existing knowledge-base [n] citations separate; never merge or renumber "
+            "the two systems.):\n"
+        )
+        rules = [
+            "Use only what an excerpt actually supports; do not fill missing numbers or conclusions.",
+            "Counts must come from DATABASE FACTS, never from your own arithmetic.",
+            "If two sources conflict, report both with their citations instead of silently choosing one.",
+        ]
+        if any(e["source_type"] == "viralzone" for e in entries):
+            rules.append("ViralZone excerpts are genus/family-level, not species-specific; do not turn genus-level statements into species facts.")
+        if "eppo_identity_only" in codes:
+            rules.append("The local EPPO snapshot is identity-only; do not use it as host/distribution/biology evidence.")
+        if "wikipedia_shared_page" in codes:
+            rules.append("The Wikipedia page is shared by multiple taxa and may describe a close relative.")
+        if "ictv_name_is_species_complex" in codes:
+            rules.append("This name covers multiple ICTV species (species complex); do not assign a strain-specific claim to the whole complex.")
+    lines = [header.rstrip()]
+    for entry in entries:
+        lines.append("[%s] %s: %s" % (entry["id"], entry["label"], entry["text"]))
+    lines.append(("EVIDENCE RULES: " if not zh else "EVIDENCE 规则：") + " ".join(rules))
+    public = [{
+        "id": entry["id"],
+        "ref": entry["id"],
+        "source": entry["source_label"],
+        "title": entry["title"],
+        "section": entry["section"],
+        "text": entry["text"],
+        "url": entry["url"],
+        "doi": entry["doi"],
+        "pmid": entry["pmid"],
+        "evidence_type": entry["source_type"],
+    } for entry in entries]
+    return "\n".join(lines) + "\n", public
+
+
+def _ai_public_sources(data):
+    """Regular RAG sources first (max 40), then all evidence sources."""
+    sources = [s for s in (data.get("sources") or []) if isinstance(s, dict)]
+    regular = [s for s in sources if not _evidence_source_ref(s)]
+    evidence = [s for s in sources if _evidence_source_ref(s)]
+    return regular[:40] + evidence
 
 
 def _ai_data_version():
@@ -947,8 +1304,9 @@ def _ai_write_cache(slug, lang, name, ictv, data):
             "model": AI_SUMMARY_MODEL,
             "route": data.get("route") or "",
             "answer": data.get("answer") or "",
-            "sources": (data.get("sources") or [])[:40],
+            "sources": _ai_public_sources(data),
             "evidence": data.get("evidence") or {},
+            "evidence_pack": data.get("evidence_pack") or {},
         }
         path = _ai_cache_path(slug, lang)
         tmp = "%s.tmp.%d" % (path, os.getpid())
@@ -1055,7 +1413,7 @@ def _ai_db_facts(sp):
         return ""  # 事实聚合失败不阻塞生成，退回纯知识库模式
 
 
-def _ai_summary_prompt(sp, lang, facts=""):
+def _ai_summary_prompt(sp, lang, facts="", evidence_block=""):
     fact_block = ""
     if facts:
         if lang == "en":
@@ -1069,6 +1427,21 @@ def _ai_summary_prompt(sp, lang, facts=""):
                 "\n平台数据库权威事实（已核实记录；凡下面给出的字段必须直接采用，不得写“知识库暂无”；"
                 "知识库只用于补充这些事实之外的作用机制与背景）：\n%s\n" % facts
             )
+    evidence_block = evidence_block or ""
+    evidence_hint_en = " and the EVIDENCE PACK" if evidence_block else ""
+    evidence_hint_zh = "和 EVIDENCE PACK" if evidence_block else ""
+    if evidence_block:
+        citation_en = (
+            "cite every key claim drawn from the knowledge base as [n], and cite evidence-pack excerpts "
+            "exactly as [E1], [E2], ... (keep the two numbering systems separate, never merge or renumber them). "
+        )
+        citation_zh = (
+            "来自知识库的关键结论一律用 [n] 标注，来自证据包的摘录必须按原文编号用 [E1]、[E2] … 标注，"
+            "两套编号保持独立，不得混用或重新编号；不要编造。"
+        )
+    else:
+        citation_en = "cite every key claim drawn from the knowledge base as [n]. "
+        citation_zh = "来自知识库的关键结论一律用 [n] 标注；不要编造。"
     if lang == "en":
         return (
             "Use the knowledge base to write a detailed, structured dossier of the plant virus \"%s\". "
@@ -1086,10 +1459,12 @@ def _ai_summary_prompt(sp, lang, facts=""):
             "600–1,200 when records are sparse. There is no fixed upper limit; do not pad, and every "
             "paragraph must add evidence. If output limits are reached, keep all eight section headings "
             "and compress each section rather than deleting sections. "
-            "Use only knowledge-base fragments, database records and the DATABASE FACTS below; cite every key "
-            "claim drawn from the knowledge base as [n], and write \"knowledge base has no entry\" only for "
-            "fields where neither source has information. Do not invent facts. NUMERIC RULE: never generate any count yourself; any number of sequences/hosts/countries/primers/papers must be copied verbatim from DATABASE FACTS, and if a count is absent from the facts omit the number entirely.%s"
-        ) % (sp, fact_block)
+            "Use only knowledge-base fragments, database records, the DATABASE FACTS%s below; %s"
+            "Write \"knowledge base has no entry\" only for fields where neither source has information. "
+            "Do not invent facts. NUMERIC RULE: never generate any count yourself; any number of "
+            "sequences/hosts/countries/primers/papers must be copied verbatim from DATABASE FACTS, and if a "
+            "count is absent from the facts omit the number entirely.%s%s"
+        ) % (sp, evidence_hint_en, citation_en, fact_block, evidence_block)
     return (
         "请基于知识库为植物病毒「%s」撰写一份详尽的结构化档案。先写两段「概览」（它是什么、为何重要），"
         "再输出一张「速览表」（Markdown 表格，行：科 | 属 | 基因组 | 病毒粒子 | 寄主范围 | 症状 | 介体 | 地理分布）。"
@@ -1102,11 +1477,13 @@ def _ai_summary_prompt(sp, lang, facts=""):
         "不凑字数，每一段都必须有证据。若输出长度受限，保留全部 8 个小标题并压缩各节，不得删节。"
         "速览表各行优先采用下方「平台数据库权威事实」，知识库用于补充叙述；"
         "只有两类来源都没有的字段才标注“知识库暂无”。"
-        "只使用知识库片段、库内数据和下方事实，来自知识库的关键结论一律用 [n] 标注；不要编造。数字纪律：不要自行生成任何计数，序列/寄主/国家/引物/文献等数量必须逐字采用下方「平台数据库权威事实」，事实中没有的计数一律不写数字。%s"
-    ) % (sp, fact_block)
+        "只使用知识库片段、库内数据和下方事实%s；%s"
+        "数字纪律：不要自行生成任何计数，序列/寄主/国家/引物/文献等数量必须逐字采用下方「平台数据库权威事实」，"
+        "事实中没有的计数一律不写数字。%s%s"
+    ) % (sp, evidence_hint_zh, citation_zh, fact_block, evidence_block)
 
 
-def _ai_summary_query(sp, lang, refresh=False):
+def _ai_summary_query(sp, lang, refresh=False, slug=""):
     """Return (payload, error). Cached for 24 h unless refresh is set.
     缓存键带版本号：prompt/事实注入逻辑升级后旧缓存自然失效。"""
     key = ((sp or "").strip().lower(), lang, _AI_SUMMARY_CACHE_VER)
@@ -1115,9 +1492,12 @@ def _ai_summary_query(sp, lang, refresh=False):
         hit = _AI_SUMMARY_CACHE.get(key)
         if hit and now - hit[0] < _AI_SUMMARY_TTL:
             return hit[1], None
+    evidence_pack = _evidence_pack_for(sp, lang, slug)
+    evidence_block, evidence_sources = _evidence_prompt_and_sources(evidence_pack, lang)
     try:
         import requests
-        resp = requests.post(_KB_QUERY_URL, json={"query": _ai_summary_prompt(sp, lang, _ai_db_facts(sp))}, timeout=150)
+        prompt = _ai_summary_prompt(sp, lang, _ai_db_facts(sp), evidence_block)
+        resp = requests.post(_KB_QUERY_URL, json={"query": prompt}, timeout=150)
         if resp.status_code != 200:
             return None, "knowledge base returned HTTP %s" % resp.status_code
         data = resp.json()
@@ -1125,6 +1505,15 @@ def _ai_summary_query(sp, lang, refresh=False):
         return None, "knowledge base is unavailable: %s" % exc
     if not isinstance(data, dict) or not (data.get("answer") or "").strip():
         return None, "knowledge base returned no answer"
+    if evidence_sources:
+        data = dict(data)
+        regular = [s for s in (data.get("sources") or []) if isinstance(s, dict) and not _evidence_source_ref(s)]
+        data["sources"] = regular + evidence_sources
+        data["evidence_pack"] = {
+            "slug": evidence_pack.get("slug") or "",
+            "built": evidence_pack.get("built") or "",
+            "source_count": len(evidence_sources),
+        }
     if len(_AI_SUMMARY_CACHE) >= _AI_SUMMARY_CACHE_MAX:
         _AI_SUMMARY_CACHE.pop(next(iter(_AI_SUMMARY_CACHE)), None)
     _AI_SUMMARY_CACHE[key] = (now, data)
@@ -1176,6 +1565,7 @@ def _api_virus_summary():
                 "sources": cached.get("sources") or [],
                 "route": cached.get("route") or "",
                 "evidence": cached.get("evidence") or {},
+                "evidence_pack": cached.get("evidence_pack") or {},
             })
             resp.headers["Cache-Control"] = "no-store"
             return resp
@@ -1196,7 +1586,7 @@ def _api_virus_summary():
         hits.append(now)
         _AI_API_HITS[ip] = hits
 
-    data, err = _ai_summary_query(name, lang, refresh)
+    data, err = _ai_summary_query(name, lang, refresh, slug)
     if err:
         resp = jsonify({"ok": False, "error": err, "name": name, "lang": lang, "slug": slug})
         resp.headers["Cache-Control"] = "no-store"
@@ -1215,9 +1605,10 @@ def _api_virus_summary():
         "data_version": payload.get("data_version") or _ai_data_version(),
         "model": payload.get("model") or AI_SUMMARY_MODEL,
         "answer": data.get("answer") or "",
-        "sources": (data.get("sources") or [])[:40],
+        "sources": _ai_public_sources(data),
         "route": data.get("route") or "",
         "evidence": data.get("evidence") or {},
+        "evidence_pack": data.get("evidence_pack") or {},
     })
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -1239,7 +1630,9 @@ def _ai_summary_markdown(sp, lang, data):
         title = (src.get("title") or "").strip()
         if not title:
             continue
-        dedupe = (src.get("source"), title)
+        ev_ref = _evidence_source_ref(src)
+        label_id = ev_ref or str(i)
+        dedupe = (src.get("source"), title, label_id)
         if dedupe in seen:
             continue
         seen.add(dedupe)
@@ -1249,7 +1642,8 @@ def _ai_summary_markdown(sp, lang, data):
         if not url and src.get("pmid"):
             url = "https://pubmed.ncbi.nlm.nih.gov/%s/" % src["pmid"]
         label = ((src.get("source") or "") + " · " + title) if src.get("source") else title
-        lines.append("%d. [%s](%s)" % (i, label.replace("[", ""), url) if url else "%d. %s" % (i, label))
+        lines.append("[%s] [%s](%s)" % (label_id, label.replace("[", ""), url)
+                     if url else "[%s] %s" % (label_id, label))
     return "\n".join(ln for ln in lines if ln is not None) + "\n"
 
 
@@ -1308,11 +1702,14 @@ def _ai_summary_view(sp, data, lang):
     zh = (lang != "en")
     import re
     answer = data.get("answer") or ""
-    sources = data.get("sources") or []
-    # 引用标记 [n] → 页内锚点，点击跳到下方对应来源行（Markdown 表格里不动）。
+    sources = [s for s in (data.get("sources") or []) if isinstance(s, dict)]
+    regular_sources = [s for s in sources if not _evidence_source_ref(s)]
+    evidence_sources = [s for s in sources if _evidence_source_ref(s)]
+    # 引用标记 [n] 与证据包 [E1] → 页内锚点，点击跳到下方对应来源行（Markdown 表格里不动）。
     def _cite(m):
         n = m.group(1)
         return "[[%s]](#src-%s)" % (n, n)
+    answer = re.sub(r"\[(E\d{1,4})\](?!\()", _cite, answer)
     answer = re.sub(r"\[(\d{1,3})\](?!\()", _cite, answer)
     # 注意：不给 dcc.Markdown 传 link_target="_blank" —— 那是全局的，会把 [n] 的
     # 页内锚点(#src-n)也改成新标签页打开，引用跳转直接失效。外部链接的新窗口
@@ -1334,8 +1731,10 @@ def _ai_summary_view(sp, data, lang):
         title = (src.get("title") or "").strip()
         if not title:
             return None
+        ev_ref = _evidence_source_ref(src)
+        label_id = ev_ref or str(i)
         label = ((src.get("source") or "") + " · " + title) if src.get("source") else title
-        dedupe = (src.get("source"), title)
+        dedupe = (src.get("source"), title, label_id)
         if dedupe in _src_row_seen:
             return None
         _src_row_seen.add(dedupe)
@@ -1346,17 +1745,17 @@ def _ai_summary_view(sp, data, lang):
             url = "https://doi.org/" + str(src["doi"])
         if not url and src.get("pmid"):
             url = "https://pubmed.ncbi.nlm.nih.gov/%s/" % src["pmid"]
-        head = html.Span("[%d] " % i,
+        head = html.Span("[%s] " % label_id,
                          style={"color": "#1f6fa9", "fontWeight": 600, "marginRight": "4px"})
         if url:
             link = dmc.Anchor(label, href=url, target="_blank", size="xs", c="blue")
         else:
             link = dmc.Text(label, size="xs", c="dimmed", style={"display": "inline"})
-        return html.Div([head, link], id="src-%d" % i,
+        return html.Div([head, link], id="src-%s" % label_id,
                         style={"scrollMarginTop": "12px"})
     _src_row_seen = set()
     rows, extra_rows = [], []
-    for i, src in enumerate(sources, start=1):
+    for i, src in enumerate(regular_sources, start=1):
         row = _src_row(i, src)
         if row is None:
             continue
@@ -1377,6 +1776,16 @@ def _ai_summary_view(sp, data, lang):
                         "display": "flex", "flexDirection": "column", "gap": "2px"})),
                 ]),
             ], style={"marginTop": "2px"}))
+    evidence_rows = []
+    for src in evidence_sources:
+        row = _src_row(0, src)
+        if row is not None:
+            evidence_rows.append(row)
+    if evidence_rows:
+        out.append(html.Hr(style={"margin": "8px 0", "borderColor": "#e6eef5"}))
+        out.append(dmc.Text("Evidence sources" if not zh else "证据包来源", size="xs", fw=600))
+        out.append(html.Div(evidence_rows, style={
+            "display": "flex", "flexDirection": "column", "gap": "2px"}))
     out.append(dmc.Group(gap="md", mt="xs", style={"flexWrap": "wrap"}, children=[
         dmc.Anchor("Continue in Knowledge RAG →" if not zh else "在知识库中继续提问 →",
                    href="/knowledge/?aq=" + _urlq(sp), target="_blank", size="xs", c="blue"),

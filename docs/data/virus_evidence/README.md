@@ -1,13 +1,15 @@
 # Virus evidence packs
 
-`docs/data/virus_evidence/<slug>.<lang>.json` is a per-virus, offline evidence
-bundle assembled from the local database. It is the input layer for
-regenerating an AI summary: facts, attributed source excerpts, structured
-literature claims, coverage, gaps, and quality warnings.
+`docs/data/virus_evidence/<slug>.<lang>.json` is the committed 10-slug pilot;
+the full corpus lives outside `docs/` as
+`data/virus_evidence/<slug>.<lang>.json.gz`. A pack is a per-virus, offline
+evidence bundle assembled from the local database: facts, attributed source
+excerpts, structured literature claims, coverage, gaps, and quality warnings.
 
 The builder makes **no network calls and no LLM calls**. It reads only files
-under `docs/data/` and writes JSON. The current pilot contains 10 slugs; the
-full 4,969-virus corpus has not been generated.
+under `docs/data/` and writes JSON or gzip JSON. The full corpus contains
+4,966 slugs from `docs/data/virus_pages/index.json`; the 10 pilot files remain
+in `docs/data/virus_evidence/` and are left untouched by full builds.
 
 ## Build
 
@@ -31,10 +33,27 @@ Options:
 | `--slug` | Slug or comma-separated slugs; repeatable. |
 | `--slugs` | One or more slugs as separate arguments. |
 | `--pilot` | The 10 pilot slugs listed below. |
+| `--all` | Every slug in `docs/data/virus_pages/index.json` (4,966 at the time of writing). |
 | `--lang` | Filename language suffix only (`zh`, `en`, ...). Evidence text stays in the source language (English for all current sources). |
 | `--limit-text` | Maximum characters per source/claim excerpt. Default `1500`. |
-| `--out-dir` | Output directory. Default `docs/data/virus_evidence`. |
+| `--out-dir` | Output directory. Default `data/virus_evidence` with `--all`, otherwise `docs/data/virus_evidence`. |
+| `--gzip` | Write `<slug>.<lang>.json.gz`. |
 | `--quiet` | Print only failures. |
+
+### Full corpus
+
+The full corpus is deliberately kept outside `docs/` and compressed:
+
+```bash
+mkdir -p /c/Users/17711/AppData/Local/Temp/pvdb_services
+python -I -u scripts/build_virus_evidence.py \
+  --all --gzip --out-dir data/virus_evidence --lang zh \
+  > /c/Users/17711/AppData/Local/Temp/pvdb_services/evidence_all.log 2>&1
+```
+
+The 10 committed pilot files in `docs/data/virus_evidence/` are left untouched.
+`--all` without `--out-dir` defaults to `data/virus_evidence`; `--gzip` writes
+`<slug>.<lang>.json.gz`. The full build does not write into `docs/`.
 
 Pilot slugs:
 
@@ -398,8 +417,9 @@ provenance in prose, but a section with external assertions needs `[E...]`.
 
 ## Known limitations
 
-- **Pilot only.** Ten slugs are generated. The builder is generic but the
-  full corpus has not been run.
+- **Full corpus is gzip-only and outside `docs/`.** The committed pilot stays
+  in `docs/data/virus_evidence/`; `--all` writes `data/virus_evidence/*.json.gz`.
+  It is generated but intentionally not committed (see `.gitignore`).
 - **Exact/unique name matching only.** Strain names, unlisted synonyms, and
   acronyms that collide across pages are intentionally not matched. This
   trades recall for precision. Missing claims are visible in `coverage` and
@@ -442,3 +462,19 @@ PY
 
 `built` is the only field expected to change on a clean rerun with the same
 inputs and options.
+
+Full-corpus verification (gzip):
+
+```bash
+python -I - <<'PY'
+import gzip, glob, json
+for path in sorted(glob.glob("data/virus_evidence/*.zh.json.gz")):
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        pack = json.load(fh)
+    ids = [s["id"] for s in pack["sources"]]
+    assert ids == [f"E{i}" for i in range(1, len(ids) + 1)]
+    assert all(c["source_id"] in set(ids) for c in pack["claims"])
+    assert all(len(s["text"]) <= pack["quality"]["text_limit_chars"] for s in pack["sources"])
+print("ok", len(glob.glob("data/virus_evidence/*.zh.json.gz")))
+PY
+```

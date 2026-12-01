@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import html
 import json
 import os
@@ -103,6 +104,22 @@ def write_json_atomic(path: Path, obj: Any) -> None:
     with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(obj, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
+    os.replace(tmp, path)
+
+
+def write_json_gz_atomic(path: Path, obj: Any) -> None:
+    """Write a gzip-compressed JSON payload atomically.
+
+    ``mtime=0`` keeps the gzip header deterministic so a rerun only changes the
+    payload's ``built`` field, not the container timestamp.
+    """
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    raw = json.dumps(obj, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
+    with open(tmp, "wb") as fh:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=fh, mtime=0) as gz:
+            gz.write(raw)
     os.replace(tmp, path)
 
 
@@ -1928,6 +1945,21 @@ def build_evidence_pack(ctx: Context, slug: str, lang: str) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def load_index_slugs(index_path: Path) -> List[str]:
+    """Return slugs from docs/data/virus_pages/index.json, in index order."""
+
+    if not index_path.exists():
+        raise FileNotFoundError(f"virus page index not found: {index_path}")
+    payload = read_json(index_path)
+    entities = payload.get("entities") if isinstance(payload, dict) else None
+    if not isinstance(entities, list) or not entities:
+        raise ValueError(f"virus page index has no entities: {index_path}")
+    slugs = unique_preserve((entity or {}).get("s") for entity in entities if isinstance(entity, dict))
+    if not slugs:
+        raise ValueError(f"virus page index has no slugs: {index_path}")
+    return slugs
+
+
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Build per-virus evidence packs from local data (no network, no LLM).",
@@ -1935,15 +1967,31 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--slug", action="append", default=None, help="virus page slug; repeatable or comma-separated")
     parser.add_argument("--slugs", nargs="+", default=None, help="one or more virus page slugs")
     parser.add_argument("--pilot", action="store_true", help="build the 10 pilot slugs")
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="build every slug in docs/data/virus_pages/index.json",
+    )
     parser.add_argument("--lang", default="zh", help="language code for the output filename (default: zh)")
     parser.add_argument("--limit-text", type=int, default=TEXT_LIMIT_DEFAULT, help="max characters per evidence text")
-    parser.add_argument("--out-dir", default=None, help="output directory (default: docs/data/virus_evidence)")
+    parser.add_argument(
+        "--out-dir",
+        default=None,
+        help="output directory (default: data/virus_evidence with --all, else docs/data/virus_evidence)",
+    )
+    parser.add_argument(
+        "--gzip",
+        action="store_true",
+        help="write <slug>.<lang>.json.gz instead of plain JSON",
+    )
     parser.add_argument("--quiet", action="store_true", help="only print errors")
     return parser.parse_args(argv)
 
 
-def collect_slugs(args: argparse.Namespace) -> List[str]:
+def collect_slugs(args: argparse.Namespace, index_path: Path) -> List[str]:
     slugs: List[str] = []
+    if args.all:
+        slugs.extend(load_index_slugs(index_path))
     if args.pilot:
         slugs.extend(PILOT_SLUGS)
     if args.slugs:
@@ -1956,9 +2004,16 @@ def collect_slugs(args: argparse.Namespace) -> List[str]:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parse_args(argv)
-    slugs = collect_slugs(args)
+    repo_root = Path(__file__).resolve().parents[1]
+    data_dir = repo_root / "docs" / "data"
+    index_path = data_dir / "virus_pages" / "index.json"
+    try:
+        slugs = collect_slugs(args, index_path)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     if not slugs:
-        print("error: pass --slug, --slugs or --pilot", file=sys.stderr)
+        print("error: pass --all, --slug, --slugs or --pilot", file=sys.stderr)
         return 2
     if args.limit_text < 200:
         print("error: --limit-text must be at least 200", file=sys.stderr)
@@ -1972,16 +2027,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(f"error: invalid slug: {slug!r}", file=sys.stderr)
             return 2
 
-    repo_root = Path(__file__).resolve().parents[1]
-    data_dir = repo_root / "docs" / "data"
     if args.out_dir:
-        out_dir = Path(args.out_dir).resolve()
+        out_dir = Path(args.out_dir)
+        if not out_dir.is_absolute():
+            out_dir = repo_root / out_dir
+        out_dir = out_dir.resolve()
+    elif args.all:
+        out_dir = (repo_root / "data" / "virus_evidence").resolve()
     else:
-        out_dir = data_dir / "virus_evidence"
+        out_dir = (data_dir / "virus_evidence").resolve()
     ctx = Context(data_dir, args.limit_text)
     ctx.out_dir = out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    suffix = ".json.gz" if args.gzip else ".json"
     failures = 0
     for slug in slugs:
         try:
@@ -1990,17 +2049,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             failures += 1
             print(f"FAIL {slug}: {type(exc).__name__}: {exc}", file=sys.stderr)
             continue
-        path = out_dir / f"{slug}.{lang}.json"
-        write_json_atomic(path, pack)
+        path = out_dir / f"{slug}.{lang}{suffix}"
+        if args.gzip:
+            write_json_gz_atomic(path, pack)
+        else:
+            write_json_atomic(path, pack)
         if not args.quiet:
             counts = pack["coverage"]["counts_by_source_type"]
             print(
-                f"OK {slug}.{lang}.json  sources={len(pack['sources'])} "
+                f"OK {path.name}  sources={len(pack['sources'])} "
                 f"(ictv={counts.get('ictv', 0)}, vz={counts.get('viralzone', 0)}, "
                 f"dpv={counts.get('dpv', 0)}, eppo={counts.get('eppo', 0)}, "
                 f"wiki={counts.get('wikipedia', 0)}, lit={counts.get('literature', 0)}) "
-                f"claims={len(pack['claims'])} missing={len(pack['coverage']['missing'])}"
+                f"claims={len(pack['claims'])} missing={len(pack['coverage']['missing'])}",
+                flush=True,
             )
+    if failures:
+        print(f"finished with {failures} failure(s) out of {len(slugs)}", file=sys.stderr, flush=True)
     return 1 if failures else 0
 
 
