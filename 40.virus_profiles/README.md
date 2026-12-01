@@ -174,7 +174,7 @@ python 40.virus_profiles/build_ai_summaries.py --only CTV,TYLCV --refresh
 # 全量（很慢，建议 tmux/nohup；约 4,966 条）
 python 40.virus_profiles/build_ai_summaries.py --all --workers 1
 
-# 英文版
+# 英文版（不推荐：英文 guide 现在由中文摘要翻译，见下节）
 python 40.virus_profiles/build_ai_summaries.py --limit 200 --lang en
 ```
 
@@ -182,7 +182,23 @@ python 40.virus_profiles/build_ai_summaries.py --limit 200 --lang en
 > 本机实测 `--workers 1` 稳定。脚本对 429/5xx 自带 3 次重试，单条失败不会中断整批。
 
 前提：Explorer 服务（:8050）与本地 `knowledge-rag`（:5002）在运行。批量脚本直连
-`127.0.0.1:8050`，不受公网 4 次/分钟限制；API 仍会做磁盘缓存与原子写。
+`127.0.0.1:8050`；生产 `/knowledge/query` 的 nginx 限流为 30 r/min、burst 5。
+
+### 中文 → 英文翻译（推荐）
+
+英文 guide 不重新检索，而是把中文 v7 摘要逐篇翻译，保留标题、表格、`[n]`、`[E#]`。
+脚本直连生产同款 OpenAI-compatible 端点，密钥只从 env 文件读取：
+
+```bash
+python 40.virus_profiles/translate_ai_summaries.py --all --workers 10 \
+  --input /opt/plant_virus_db/ai_translate/zh \
+  --output /opt/plant_virus_db/ai_translate/en \
+  --env-file /opt/plant_virus_db/.env
+```
+
+- 输出 `<slug>.en.json`，`translation.source_sha256` 支持增量：源摘要不变就跳过。
+- `translation.qa` 记录标题/引文/证据标记数，`finish_reason=length` 会自动二分重译。
+- 本机无密钥时不要跑；密钥不要写进仓库或命令行。
 
 进度写入 `docs/data/virus_ai_summaries/meta.json`；单条失败不会中断整批，最后返回非 0
 并列出最近错误。优先级按分区覆盖数 + 记录总数排序。

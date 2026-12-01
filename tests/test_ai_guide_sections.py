@@ -48,6 +48,12 @@ def test_english_taxonomic_position_variant():
     assert parsed == {"taxonomy": "Position text."}
 
 
+def test_english_economic_significance_maps_research():
+    parsed = guide.parse_ai_sections(
+        "## Economic significance\n\nImpact text.\n", "en")
+    assert parsed == {"research": "Impact text."}
+
+
 def test_chinese_sections_unchanged():
     parsed = guide.parse_ai_sections(
         "## 概览\n\n概览正文。\n\n## 1) 分类地位\n\n分类正文。\n", "zh")

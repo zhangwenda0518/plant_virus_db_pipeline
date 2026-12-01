@@ -45,8 +45,9 @@ SECTION_TITLES = {
         ("transmission", "Transmission and vectors", ("transmission", "vector")),
         ("epidemiology", "Epidemiology and distribution", ("epidemiolog", "distribution")),
         ("detection", "Detection and diagnosis", ("detection", "diagnos", "primer")),
-        ("control", "Management and control", ("control", "management")),
-        ("research", "Research and economic importance", ("research", "importance")),
+        ("control", "Management and control", ("control", "management", "prevention")),
+        ("research", "Research and economic importance",
+         ("research", "importance", "significance", "economic")),
     ],
 }
 
@@ -136,6 +137,7 @@ def parse_ai_sections(answer, lang="zh"):
             target = last_target
         else:
             target = "overview"
+            last_target = "overview"
         text = "\n".join(block["lines"]).strip()
         if not text:
             continue

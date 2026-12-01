@@ -8,16 +8,17 @@
 
 ```text
 docs/data/virus_ai_guides/
-  index.json                 4,969 个 slug 的 zh/en 状态（审计/统计；前端直接按 slug 取 guide）
+  index.json                 4,966 个 slug 的 zh/en 状态（审计/统计；前端直接按 slug 取 guide）
   <slug>.zh.json             中文导读（cached 或 template）
-  <slug>.en.json             英文导读（当前全部 template）
+  <slug>.en.json             英文导读（由中文 v7 摘要翻译，cached 或 template）
 ```
 
 单个 guide 的结构：
 
 - `status`：`cached`（来自预生成 AI Summary）或 `template`（数据驱动模板）
 - `data_version`：数据版本
-- `ai`：原 AI Summary 的 model / generated / prompt_ver / quality / sources
+- `ai`：原 AI Summary 的 model / generated / prompt_ver / quality / sources；
+  英文 guide 另有 `translated_from` / `translation_engine`
 - `key_facts`：科、属、基因组、寄主、国家、介体、DPV/EPPO
 - `modules`：Overview / Sequence / Dossier / Regulation / Control 的可用性与计数、深链
 - `sections`：9 个小节（概览、分类、基因组、寄主/症状、传播/介体、流行/分布、
@@ -26,14 +27,17 @@ docs/data/virus_ai_guides/
 
 ## 当前覆盖
 
-- **4,969 个 virus entity** 都有中文 guide 和英文 guide。
-- 中文：**329 个 cached**（来自已有 AI Summary）+ **4,640 个 template**。
-- 英文：**4,969 个 template**（英文 AI Summary 目前为 0，因此没有 cached）。
-- 数据体积约 85 MB。
+- **4,966 个 virus entity** 都有中文 guide 和英文 guide。
+- 中文：**4,962 个 cached**（v7 AI Summary）+ **4 个 template**。
+- 英文：**4,962 个 cached**（中文 v7 摘要经生产 DeepSeek 翻译）+ **4 个 template**。
+- 4 个 template 都是检索证据与目标病毒无关的冷门实体，AI 回答没有 Markdown 小节标题，
+  因此保留数据驱动导读；不是生成失败。
+- 数据体积约 247 MB（中英合计，英文译文更长）。
 
 cached 和 template 的区别：
 
-- `cached`：正文来自预生成 AI Summary，有引用编号和 Sources；质量审计结果会显示在标题旁。
+- `cached`：正文来自预生成 AI Summary（英文为中文摘要的逐篇翻译），有引用编号和
+  Sources；质量审计结果会显示在标题旁。
 - `template`：只写库内事实（分类、基因组、寄主、国家、介体、检测、防控、文献计数），
   没有 AI 生成的因果解释；用于覆盖 AI Summary 尚未生成的病毒。
 
@@ -44,12 +48,31 @@ cached 和 template 的区别：
 python scripts/build_virus_ai_guide.py \
   --slugs begomovirus-coheni,tobamovirus-tabaci,potyvirus-yituberosi
 
-# 全库 4,969 个实体：中文模板（已有 AI Summary 的自动变 cached）
+# 全库 4,966 个实体：中文（已有 AI Summary 的自动变 cached）
 python scripts/build_virus_ai_guide.py --all --lang zh
 
-# 全库英文模板
+# 全库英文：读取 <slug>.en.json（不存在时回退 template）
 python scripts/build_virus_ai_guide.py --all --lang en
 ```
+
+### 中文 → 英文翻译
+
+英文 guide 不重复跑 RAG，而是把中文 v7 摘要逐篇翻译，保留标题、表格、`[n]` 与 `[E#]`：
+
+```bash
+# 在 RAG 服务器上运行（密钥只从 env 文件读取，不写仓库）
+python 40.virus_profiles/translate_ai_summaries.py --all --workers 10 \
+  --input /opt/plant_virus_db/ai_translate/zh \
+  --output /opt/plant_virus_db/ai_translate/en \
+  --env-file /opt/plant_virus_db/.env
+```
+
+- 输出 `<slug>.en.json`，`translation.source_sha256` 记录中文源哈希；重复运行只翻新增/变更。
+- 原始英文摘要保存在生成机的 `docs/data/virus_ai_summaries/`（gitignored）；仓库提交的是
+  guide 与来源。若要让页面下方 AI Summary 详情也显示英文，需要把该目录同步到部署机。
+- `translation.qa` 记录源/译文的标题数、引文数、证据标记数，便于批量审计。
+- `finish_reason=length` 时自动二分重译，避免长摘要被输出上限截断。
+- 生产 RAG 的 `/query` 会把长文压缩成 4 节，**不能**当逐字翻译器；这里直连同一模型端点。
 
 ## 前端
 
@@ -77,12 +100,16 @@ python scripts/build_virus_ai_guide.py --all --lang en
 
 - Explorer 的 prompt 已升级为 **证据驱动长度**：不设硬上限；证据充分的病毒通常
   2,000–4,000 中文字，证据少则 600–1,200 字；禁止凑字数，必须覆盖 8 节。
-- 该改动只影响**未来重生成**；现有 329 个 cached 摘要大部分仍是旧 prompt 生成的。
-- 本机 Explorer（8050）与 RAG（5002）已可启动；RAG 为 BM25-only，缺少本地 LLM key，
+- 全库 4,966 篇中文摘要已按 v7 prompt 重新生成；英文由这些中文摘要逐篇翻译，
+  不再单独跑英文 RAG。
+- 下一轮基线建议改为**英文先生成、再翻译中文**：源数据库与证据以英文为主，英文直出
+  可减少一次转译；本轮为不重跑 4,966 篇，保留中文 v7 + 英文翻译。
+- 本机 Explorer（8050）与 RAG（5002）可启动；本地 RAG 为 BM25-only 且无 LLM key，
   Explorer 通过 `PVDB_KB_QUERY_URL` 委托生产 RAG 生成。
 - 生产 `/explorer/api/virus-summary` 被 nginx 的 `location ~ ^/explorer/(?!...)`
   规则返回 404；生成必须通过本地 `127.0.0.1:8050`。
-- 生产 RAG 有 4 次/分钟限流；批量重生成建议 `--workers 1`，并保留 429 重试。
+- 生产 `/knowledge/query` 的 nginx 限流为 **30 r/min，burst 5**；批量生成保留 429 重试，
+  不要用高并发硬顶。
 
 ## 边界
 
@@ -90,7 +117,8 @@ python scripts/build_virus_ai_guide.py --all --lang en
   （如 `5 dangling / relevance poor`），不隐藏问题。
 - `template` guide 只写库内事实，没有 AI 生成的因果解释；适合 AI Summary 未覆盖的病毒。
 - guide 不替代 Sequence / Dossier / Regulation / Control 的结构化表格、序列、图片和法规原文。
-- 全库已经有 `template` guide；若要全部升级为 `cached`，需要先批量生成 AI Summary。
-  当前已启动 297 个引文审计失败摘要的后台重生成（PID/日志见运行记录），完成后重建 guide。
-- 英文 `cached` guide 需要英文 AI Summary；当前为 0，英文 guide 全部是数据模板。
-  英文摘要批处理受 4 次/分钟限流，需要单独排期。
+- 全库已有 4,962 个 `cached` guide；剩余 4 个 `template` 是证据不足的冷门实体，
+  重新生成也不会产生可用小节，保留数据模板更诚实。
+- 英文 `cached` guide 来自中文 v7 摘要的逐篇翻译，不是独立英文 RAG；翻译来源和
+  QA 计数写在 `translation` 字段，便于追溯和增量重译。
+- 英文为机器翻译，保留源摘要的引文与数字；正式发表级英文仍建议人工抽检专名与术语。

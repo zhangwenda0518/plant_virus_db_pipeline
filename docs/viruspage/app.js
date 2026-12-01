@@ -1446,9 +1446,11 @@ function toggleAcc(btn,open){
 function renderLiterature(l){
   if(!l) return '';
   var m=l.litmin||{};
+  var cn=l.cnki||{};
   var cards='<div class="mini-cards">'+
     mini('Papers 文献',fmt(l.papers))+
     mini('Europe PMC',fmt(l.epmc))+
+    (cn.count?mini('CNKI 中文',fmt(cn.count)):'')+
     mini('Lit. mentions 提及',fmt(m.mentions))+
     mini('Supported 有证据',fmt(m.supported))+
     mini('Vector 媒介',fmt(m.vector))+
@@ -1459,9 +1461,11 @@ function renderLiterature(l){
   var links=[];
   if(l.top_doi) links.push(link('https://doi.org/'+l.top_doi,'Top DOI ↗'));
   if(l.top_pmid) links.push(link('https://pubmed.ncbi.nlm.nih.gov/'+l.top_pmid,'Top PMID ↗'));
+  if(cn.top_doi) links.push(link('https://doi.org/'+cn.top_doi,'CNKI DOI ↗'));
+  if(cn.top_url) links.push(link(cn.top_url,'CNKI ↗'));
   if(CURRENT&&CURRENT.links&&CURRENT.links.literature) links.push(link(CURRENT.links.literature,'Literature tracker ↗'));
   return cards+(links.length?'<div class="chips">'+links.join('')+'</div>':'')+
-    '<p class="note">Counts merge the local literature index with Europe PMC links. They indicate how much evidence exists, not that every paper is about this exact taxon; open the tracker for titles and claims.</p>';
+    '<p class="note">Counts merge the local literature index with Europe PMC and CNKI links. They indicate how much evidence exists, not that every paper is about this exact taxon; open the tracker for titles and claims.</p>';
 }
 
 /* ── AI Summary (knowledge RAG, on demand) ───────────────────────────── */
@@ -1564,7 +1568,7 @@ function renderAIGuideHtml(d){
     status=en?(reviewed?'Community revision (reviewed)':'Community revision (pending review)'):
       (reviewed?'社区修订（已审核）':'社区修订（待审核）');
   }
-  else if(d.status==='cached') status=en?'Pre-generated AI summary':'预生成 AI 综述';
+  else if(d.status==='cached') status=en?(d.ai&&d.ai.translated_from?'Translated AI guide':'Pre-generated AI summary'):'预生成 AI 综述';
   else status=en?'Data template (no AI summary)':'数据模板（未生成 AI 综述）';
   var community='';
   if(d.community){
@@ -1893,7 +1897,7 @@ function loadAICached(lang, autoGenerate){
     if(status) status.textContent='Not generated · 尚未预生成';
     out.innerHTML='<p class="note">这个病毒还没有预生成版本。点 <b>Generate summary</b> 生成一次；生成后会写入静态缓存，之后访问直接读取，不会重复调用模型。'+
       (auto?' 正在自动生成…':'')+
-      ' Pre-generated coverage is partial (~330 of 4,966 viruses, zh+en); use Generate, or batch-run build_ai_summaries.py.</p>';
+      ' Pre-generated summaries cover the full library (4,966 zh + 4,966 en); if this page is missing, use Generate or batch-run build_ai_summaries.py.</p>';
     if(auto) runAISummary(false);
   }
   attempt(0);
