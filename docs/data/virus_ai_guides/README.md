@@ -77,9 +77,12 @@ python scripts/build_virus_ai_guide.py --all --lang en
 
 - Explorer 的 prompt 已升级为 **证据驱动长度**：不设硬上限；证据充分的病毒通常
   2,000–4,000 中文字，证据少则 600–1,200 字；禁止凑字数，必须覆盖 8 节。
-- 该改动只影响**未来重生成**；现有 329 个 cached 摘要仍是旧 prompt 生成的。
-- 因为本机 Explorer/RAG（8050/5002）未运行、生产生成端点 404，248 个引文失败摘要
-  与英文 AI Summary 暂不能重生成。
+- 该改动只影响**未来重生成**；现有 329 个 cached 摘要大部分仍是旧 prompt 生成的。
+- 本机 Explorer（8050）与 RAG（5002）已可启动；RAG 为 BM25-only，缺少本地 LLM key，
+  Explorer 通过 `PVDB_KB_QUERY_URL` 委托生产 RAG 生成。
+- 生产 `/explorer/api/virus-summary` 被 nginx 的 `location ~ ^/explorer/(?!...)`
+  规则返回 404；生成必须通过本地 `127.0.0.1:8050`。
+- 生产 RAG 有 4 次/分钟限流；批量重生成建议 `--workers 1`，并保留 429 重试。
 
 ## 边界
 
@@ -88,6 +91,6 @@ python scripts/build_virus_ai_guide.py --all --lang en
 - `template` guide 只写库内事实，没有 AI 生成的因果解释；适合 AI Summary 未覆盖的病毒。
 - guide 不替代 Sequence / Dossier / Regulation / Control 的结构化表格、序列、图片和法规原文。
 - 全库已经有 `template` guide；若要全部升级为 `cached`，需要先批量生成 AI Summary。
-  本机 Explorer/RAG 服务（8050/5002）未运行，生产 `/explorer/api/virus-summary` 当前 404，
-  所以 248 个引文审计失败的 cached 摘要暂时不能重生成。
+  当前已启动 297 个引文审计失败摘要的后台重生成（PID/日志见运行记录），完成后重建 guide。
 - 英文 `cached` guide 需要英文 AI Summary；当前为 0，英文 guide 全部是数据模板。
+  英文摘要批处理受 4 次/分钟限流，需要单独排期。

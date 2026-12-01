@@ -1227,9 +1227,11 @@ def add_compound_claims(
     papers_without_hits = 0
     multi_virus_skipped = 0
     target_terms = unique_preserve(
-        [target.get("primary", [""])[0] if target.get("primary") else ""]
+        (target.get("primary") or [])
         + (target.get("acronyms") or [])
+        + (target.get("vmr_names") or [])
         + (target.get("vmr_abbreviations") or [])
+        + ([target.get("dpv_species")] if target.get("dpv_species") else [])
     )
 
     def mentions_target(text: Any) -> bool:
@@ -1587,8 +1589,10 @@ def build_quality_notes(
                 f"Wikipedia page \u201c{title}\u201d is mapped to {len(wiki_shared)} taxa keys: {', '.join(wiki_shared)}. Statements may describe more than one species.",
             )
         match = clean_text(wiki_target.get("match"))
-        if match in {"redirect", "synonym"}:
-            add("wikipedia_alias_match", "info", f"Wikipedia page was matched through a {match}, not an exact title.")
+        if match == "redirect":
+            add("wikipedia_redirect_match", "info", "Wikipedia page was reached through a redirect, not an exact title.")
+        elif match == "synonym":
+            add("wikipedia_alias_match", "info", "Wikipedia page was matched through a synonym, not an exact title.")
         kind = clean_text(wiki_page.get("page_kind") or wiki_target.get("page_kind"))
         if kind and kind != "species":
             add("wikipedia_page_kind_not_species", "info", f"Wikipedia page kind is \u201c{kind}\u201d, not \u201cspecies\u201d.")
