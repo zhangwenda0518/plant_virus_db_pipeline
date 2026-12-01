@@ -319,6 +319,79 @@
     aside { position: static; max-height: 380px; }
     .figs { grid-template-columns: 1fr; }
   }
+  /* ── Wikipedia tab ───────────────────────────────────────────── */
+  #panel-wiki .wiki-head { margin: 4px 0 12px; }
+  #panel-wiki .wiki-head h2 { margin: 0 0 4px; font-size: 20px; }
+  #panel-wiki .wiki-meta { font-size: 12px; color: var(--muted); line-height: 1.7; }
+  #panel-wiki .wiki-badge {
+    display: inline-block; margin-right: 8px; padding: 1px 7px; border-radius: 999px;
+    background: #eef6fb; color: #235b7a; font-size: 11px; font-weight: 600;
+  }
+  #panel-wiki .wiki-badge.warn { background: #fff1e0; color: #8a5a12; }
+  #panel-wiki .wiki-summary {
+    margin: 10px 0 16px; padding: 12px 14px; border-left: 3px solid #2f7d4f;
+    background: #f7fbf8; color: var(--ink); font-size: 13.5px; line-height: 1.75;
+  }
+  #panel-wiki .wiki-summary p { margin: 0 0 8px; }
+  #panel-wiki .wiki-layout {
+    display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start;
+  }
+  #panel-wiki .wiki-body { min-width: 0; font-size: 13.5px; line-height: 1.75; }
+  #panel-wiki .wiki-body h2 { font-size: 17px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  #panel-wiki .wiki-body h3 { font-size: 14.5px; margin: 16px 0 6px; }
+  #panel-wiki .wiki-body h4 { font-size: 13.5px; margin: 12px 0 4px; }
+  #panel-wiki .wiki-body p { margin: 0 0 9px; }
+  #panel-wiki .wiki-body ul, #panel-wiki .wiki-body ol { margin: 0 0 10px; padding-left: 22px; }
+  #panel-wiki .wiki-body img { max-width: 100%; height: auto; border-radius: 6px; }
+  #panel-wiki .wiki-body figure, #panel-wiki .wiki-body .thumb {
+    margin: 10px 0; padding: 6px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fbfcfd; max-width: 100%;
+  }
+  #panel-wiki .wiki-body figure img, #panel-wiki .wiki-body .thumb img { display: block; margin: 0 auto; }
+  #panel-wiki .wiki-body figcaption, #panel-wiki .wiki-body .thumbcaption {
+    font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 5px;
+  }
+  #panel-wiki .wiki-body table {
+    width: 100%; max-width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 12px;
+    display: block; overflow-x: auto;
+  }
+  #panel-wiki .wiki-body table th,
+  #panel-wiki .wiki-body table td {
+    border: 1px solid var(--line); padding: 4px 7px; text-align: left; vertical-align: top;
+  }
+  #panel-wiki .wiki-body table th { background: #f4f8fb; color: var(--muted); }
+  #panel-wiki .wiki-body sup.reference { font-size: 9px; line-height: 0; }
+  #panel-wiki .wiki-body ol.references { font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+  #panel-wiki .wiki-body .reflist { font-size: 11.5px; }
+  #panel-wiki .wiki-infobox { min-width: 0; }
+  #panel-wiki .wiki-infobox table.infobox {
+    width: 100%; border-collapse: collapse; font-size: 11.5px; line-height: 1.5;
+    border: 1px solid var(--line); background: #fbfcfd;
+  }
+  #panel-wiki .wiki-infobox table.infobox th,
+  #panel-wiki .wiki-infobox table.infobox td { border: 1px solid var(--line); padding: 3px 5px; vertical-align: top; }
+  #panel-wiki .wiki-infobox table.infobox th { background: #f4f8fb; text-align: left; }
+  #panel-wiki .wiki-infobox img { max-width: 100%; height: auto; border-radius: 5px; }
+  #panel-wiki .wiki-note {
+    margin: 8px 0 12px; padding: 8px 10px; border: 1px solid #f0d9a8; border-radius: 7px;
+    background: #fffaf0; color: #7a5a1e; font-size: 12px; line-height: 1.6;
+  }
+  #panel-wiki .wiki-attrib {
+    margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--line);
+    font-size: 11.5px; color: var(--faint); line-height: 1.6;
+  }
+  @media (max-width: 1500px) {
+    #panel-wiki .wiki-layout { display: block; }
+    #panel-wiki .wiki-infobox {
+      float: right; width: 300px; max-width: 44%; margin: 0 0 12px 16px;
+    }
+    #panel-wiki .wiki-body table { clear: both; }
+  }
+  @media (max-width: 700px) {
+    #panel-wiki .wiki-infobox {
+      float: none; width: auto; max-width: none; margin: 0 0 12px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -368,12 +441,15 @@
   "use strict";
   var INDEX_URL = "../data/taxa/index.json";
   var SPECIES_INDEX_URL = "../data/taxa/species_index.json";
+  var WIKI_INDEX_URL = "../data/taxa/wiki/index.json";
+  var WIKI_PAGE_BASE = "../data/taxa/wiki/";
   var TAXON_BASE = "../data/taxa/";
   var IMG_BASE = "../data/viralzone/";
   var DPV_IMG_BASE = "../data/dpv_images/";
   var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "",
     scope: "msl41", open: {}, tocObserver: null, nameMode: "both", lastRecord: null,
     activeDb: "ictv",
+    wikiIndex: null, wikiPending: {},
     speciesIndex: null, speciesMeta: null, speciesLoading: null,
     speciesByNorm: {}, speciesAlias: {} };
   // 现行 ICTV Report 没有发布这些科的独立章节；仅 9th Report（2011）留有旧页面。
@@ -394,6 +470,25 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   function num(n) { return (n == null ? 0 : Number(n)).toLocaleString(); }
+  function wikiEntry(rank, slug) {
+    if (!state.wikiIndex || !state.wikiIndex.taxa) return null;
+    return state.wikiIndex.taxa[rank + "/" + slug] || null;
+  }
+  function wikiSharedNames(entry, selfKey) {
+    if (!state.wikiIndex || !state.wikiIndex.taxa) return [];
+    var names = [];
+    Object.keys(state.wikiIndex.taxa).forEach(function (key) {
+      var item = state.wikiIndex.taxa[key];
+      if (key === selfKey) return;
+      if (String(item.pageid) === String(entry.pageid)) {
+        var label = item.name || item.title;
+        if (label && String(label).toLowerCase() !== String(entry.title || "").toLowerCase()) {
+          names.push(label);
+        }
+      }
+    });
+    return names;
+  }
   function norm(s) {
     return String(s == null ? "" : s).toLowerCase()
       .replace(/\([^)]*\)/g, " ")
@@ -667,6 +762,13 @@
           }
           Array.prototype.forEach.call(doc.querySelectorAll("script,foreignObject"),
             function (node) { node.remove(); });
+          // Some ViralZone SVGs embed raster previews by bare filename; those
+          // rasters were never mirrored, and once the SVG is inlined the browser
+          // resolves them against /taxa/ (404).  Drop only relative <image> refs.
+          Array.prototype.forEach.call(doc.querySelectorAll("image"), function (node) {
+            var href = node.getAttribute("xlink:href") || node.getAttribute("href") || "";
+            if (href && !/^(https?:|\/|data:|#)/i.test(href)) node.remove();
+          });
           Array.prototype.forEach.call(doc.querySelectorAll("*"), function (node) {
             Array.prototype.slice.call(node.attributes || []).forEach(function (attr) {
               if (/^on/i.test(attr.name)) node.removeAttribute(attr.name);
@@ -1123,13 +1225,16 @@
   }
   function renderSpeciesDetail(record) {
     state.lastRecord = record;
-    state.activeDb = record.dpv ? "dpv" : (record.eppo ? "eppo" : "dpv");
+    var wiki = wikiEntry(record.rank, record.slug);
+    state.activeDb = record.dpv ? "dpv" : (record.eppo ? "eppo" : (wiki ? "wiki" : "dpv"));
     var c = record.counts || {};
     var names = speciesNames(record);
     var primary = primarySpeciesName(record);
+    var tabs = [{ id: "dpv", label: "DPV" }, { id: "eppo", label: "EPPO" }];
+    if (wiki) tabs.push({ id: "wiki", label: "Wikipedia" });
     var html = '<div class="detail-head"><h2>' + esc(primary) +
       '<span class="badge species">species</span></h2>' +
-      detailTabsHtml([{ id: "dpv", label: "DPV" }, { id: "eppo", label: "EPPO" }]) + "</div>";
+      detailTabsHtml(tabs) + "</div>";
     var crumbs = lineageCrumbs(record);
     if (crumbs) html += '<div class="crumb">' + crumbs + "</div>";
     var nameBits = [];
@@ -1170,7 +1275,12 @@
       dpvPanel(record.dpv) + "</section></div>" +
       '<div id="panel-eppo" class="tab-panel" hidden>' +
       '<section class="block" id="sec-eppo"><h3>EPPO 描述（本地镜像）</h3>' +
-      eppoPanel(record.eppo, record.name) + "</section></div>";
+      eppoPanel(record.eppo, record.name) + "</section></div>" +
+      (wiki ? '<div id="panel-wiki" class="tab-panel" hidden>' +
+        '<section class="block" id="sec-wiki"><h3>Wikipedia</h3>' +
+        '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
+        '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
+        "</section></div>" : "");
 
     html += '<section class="block" id="sec-local"><h3>本地数据</h3>' +
       speciesLocalPanel(record) + "</section>";
@@ -1200,6 +1310,131 @@
       });
     });
   }
+  function wikiPageHtml(entry, page, selfKey) {
+    var shared = wikiSharedNames(entry, selfKey);
+    var notes = [];
+    var kindLabels = { family: "科", genus: "属", species: "种" };
+    var taxonRank = String(selfKey || "").split("/")[0];
+    if (entry.match === "redirect") {
+      notes.push("该标题是 Wikipedia 重定向页，已解析到当前词条。");
+    }
+    if (entry.page_kind && kindLabels[entry.page_kind] && entry.page_kind !== taxonRank) {
+      notes.push("该 Wikipedia 词条是" + kindLabels[entry.page_kind] + "级页面（" +
+        (page.title || entry.title) + "），不是当前" + (kindLabels[taxonRank] || "分类单元") +
+        "专条；内容可能只覆盖代表分类单元。");
+    }
+    if (taxonRank === "species" && !entry.page_kind && page.title &&
+        !/virus|viroid/i.test(page.title)) {
+      notes.push("该词条标题不是病毒学名，可能是病害/俗名条目；请结合 DPV / EPPO 阅读。");
+    }
+    if (entry.match === "abbr") {
+      notes.push("该词条通过缩写匹配，请核对是否同一病毒。");
+    }
+    if (shared.length) {
+      notes.push("该 Wikipedia 词条同时覆盖：" + shared.join("、") + "。");
+    }
+    if ((page.sections || []).length <= 1) {
+      notes.push("该 Wikipedia 词条较短，建议结合 ICTV / ViralZone 原文阅读。");
+    }
+    if (!page.references) {
+      notes.push("该词条没有参考文献，引用前请核对原始来源。");
+    }
+    var summary = String(page.summary || "").trim();
+    var summaryHtml = summary
+      ? '<div class="wiki-summary">' + summary.split(/\n{2,}/).map(function (para) {
+          return "<p>" + esc(para) + "</p>";
+        }).join("") + "</div>"
+      : "";
+    var infobox = page.infobox_html
+      ? '<aside class="wiki-infobox">' + page.infobox_html + "</aside>" : "";
+    var fetched = page.fetched_at ? String(page.fetched_at).slice(0, 10) : "";
+    var matchLabels = {
+      name: "ICTV 名", ictv: "ICTV 名", ictv_all: "ICTV 名",
+      ncbi: "NCBI 名", ncbi_all: "NCBI 变体",
+      synonym: "异名/俗名", base: "去株系后缀", abbr: "缩写",
+      exact: "精确标题", normalized: "标题规范化", redirect: "重定向"
+    };
+    var metaParts = ["Wikipedia", page.license || "CC BY-SA 4.0", fetched];
+    if (entry.match) {
+      metaParts.push("匹配：" + (matchLabels[entry.match] || entry.match));
+    }
+    var meta = metaParts.filter(Boolean).join(" · ");
+    var sameTitle = entry.name && page.title &&
+      String(entry.name).toLowerCase() === String(page.title).toLowerCase();
+    var shortEntry = (page.sections || []).length <= 1;
+    var head = '<div class="wiki-head"><span class="wiki-badge">Wikipedia · CC BY-SA 4.0</span>' +
+      (shortEntry ? '<span class="wiki-badge warn">短条目</span>' : "") +
+      (sameTitle ? "" : "<h2>" + esc(page.title || entry.title) + "</h2>") +
+      '<div class="wiki-meta">' + esc(meta) +
+      (page.revid ? " · revid " + esc(page.revid) : "") +
+      ' · <a href="' + esc(page.url || entry.url) + '" target="_blank" rel="noopener">Wikipedia 原文 ↗</a>' +
+      "</div></div>";
+    var note = notes.length
+      ? '<div class="wiki-note">' + notes.map(esc).join("<br>") + "</div>" : "";
+    var bodyHtml = page.html || "";
+    // The API extract and the article lead are usually the same paragraph.
+    // Drop the duplicate lead from the body so the page reads summary -> rest.
+    if (summary && bodyHtml) {
+      try {
+        var tmp = document.createElement("div");
+        tmp.innerHTML = bodyHtml;
+        var first = tmp.querySelector("p");
+        if (first) {
+          var a = first.textContent.replace(/\s+/g, " ").trim().toLowerCase();
+          var b = summary.replace(/\s+/g, " ").trim().toLowerCase();
+          if (a && b && (a.indexOf(b.slice(0, 120)) === 0 || b.indexOf(a.slice(0, 120)) === 0)) {
+            first.remove();
+          }
+        }
+        bodyHtml = tmp.innerHTML;
+      } catch (err) { /* keep the original body */ }
+    }
+    var layout = '<div class="wiki-layout">' + infobox +
+      '<div class="wiki-body">' + bodyHtml + "</div></div>";
+    var attrib = '<div class="wiki-attrib">来源：Wikipedia contributors, “' +
+      esc(page.title || entry.title) + "”, Wikipedia, The Free Encyclopedia, CC BY-SA 4.0" +
+      (fetched ? "，抓取于 " + esc(fetched) : "") +
+      "。本站对页面进行了删减、排版与图片本地化；原始修订：" +
+      '<a href="' + esc(page.url || entry.url) + '" target="_blank" rel="noopener">' +
+      esc(page.url || entry.url) + "</a>。维基内容为社区编辑，分类以 ICTV 为准。</div>";
+    return head + summaryHtml + note + layout + attrib;
+  }
+  function loadWikiPanel() {
+    var box = document.getElementById("wiki-content");
+    if (!box || box.getAttribute("data-loaded") === "1") return;
+    var taxonKey = box.getAttribute("data-taxon");
+    var entry = state.wikiIndex && state.wikiIndex.taxa
+      ? state.wikiIndex.taxa[taxonKey] : null;
+    if (!entry) {
+      box.innerHTML = '<p class="muted">没有 Wikipedia 数据。</p>';
+      return;
+    }
+    var pageid = String(entry.pageid);
+    var cacheKey = "wiki:" + pageid;
+    if (cache[cacheKey]) {
+      box.innerHTML = wikiPageHtml(entry, cache[cacheKey], taxonKey);
+      box.setAttribute("data-loaded", "1");
+      renderToc();
+      return;
+    }
+    if (state.wikiPending[pageid]) return;
+    box.innerHTML = '<p class="muted">正在载入 Wikipedia 词条…</p>';
+    state.wikiPending[pageid] = fetch(
+      WIKI_PAGE_BASE + "pages/" + pageid + ".json", { cache: "no-cache" }
+    ).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    }).then(function (page) {
+      cache[cacheKey] = page;
+      delete state.wikiPending[pageid];
+      box.innerHTML = wikiPageHtml(entry, page, taxonKey);
+      box.setAttribute("data-loaded", "1");
+      renderToc();
+    }).catch(function (err) {
+      delete state.wikiPending[pageid];
+      box.innerHTML = '<p class="muted">Wikipedia 词条载入失败：' + esc(err.message) + "</p>";
+    });
+  }
   function detailTabsHtml(tabs) {
     return '<div class="detail-tabs" id="detail-tabs">' +
       tabs.map(function (tab) {
@@ -1214,7 +1449,7 @@
     });
   }
   function applyDetailTab() {
-    ["ictv", "vz", "dpv", "eppo"].forEach(function (db) {
+    ["ictv", "vz", "dpv", "eppo", "wiki"].forEach(function (db) {
       var panel = document.getElementById("panel-" + db);
       if (panel) panel.hidden = db !== state.activeDb;
     });
@@ -1225,6 +1460,7 @@
   }
   function setDetailTab(db) {
     state.activeDb = db;
+    if (db === "wiki") loadWikiPanel();
     applyDetailTab();
     renderToc();
   }
@@ -1242,6 +1478,7 @@
     initZoom(detail);
     prepareDetailAnchors();
     applyDetailTab();
+    if (state.activeDb === "wiki") loadWikiPanel();
     renderToc();
   }
   function renderDetail(record) {
@@ -1250,13 +1487,16 @@
       renderSpeciesDetail(record);
       return;
     }
-    state.activeDb = (record.ictv && record.ictv.available) ? "ictv" : "vz";
+    var wiki = wikiEntry(record.rank, record.slug);
+    state.activeDb = (record.ictv && record.ictv.available) ? "ictv"
+      : (record.viralzone ? "vz" : (wiki ? "wiki" : "ictv"));
     var title = record.name + '<span class="badge ' + (record.rank === "genus" ? "genus" : "") + '">' +
       esc(record.rank) + "</span>" +
       (record.provisional ? '<span class="badge prov">provisional</span>' : "");
+    var tabs = [{ id: "ictv", label: "ICTV Report" }, { id: "vz", label: "ViralZone" }];
+    if (wiki) tabs.push({ id: "wiki", label: "Wikipedia" });
     var html = '<div class="detail-head"><h2>' + title + "</h2>" +
-      detailTabsHtml([{ id: "ictv", label: "ICTV Report" },
-                      { id: "vz", label: "ViralZone" }]) + "</div>";
+      detailTabsHtml(tabs) + "</div>";
     var crumbs = lineageCrumbs(record);
     if (crumbs) html += '<div class="crumb">' + crumbs + "</div>";
     if (record.provisional) {
@@ -1333,6 +1573,13 @@
     }
     html += vzPanel(record.viralzone) + "</section>";
     html += "</div>";
+    if (wiki) {
+      html += '<div id="panel-wiki" class="tab-panel" hidden>' +
+        '<section class="block" id="sec-wiki"><h3>Wikipedia</h3>' +
+        '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
+        '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
+        "</section></div>";
+    }
     html += '<section class="block" id="sec-local"><h3>本地快照</h3>' + localPanel(record) + "</section>";
 
     var knowledge = record.knowledge || {};
@@ -1439,6 +1686,19 @@
         }
       });
       addSection("sec-vz", "ViralZone", vzKids);
+    } else if (state.activeDb === "wiki") {
+      var wikiKids = [];
+      Array.prototype.forEach.call(
+        document.querySelectorAll("#sec-wiki h2, #sec-wiki h3, #sec-wiki h4"),
+        function (heading) {
+          if (!heading.id) return;
+          wikiKids.push({
+            id: heading.id,
+            label: heading.textContent.trim(),
+            level: parseInt(heading.tagName.slice(1), 10) || 2
+          });
+        });
+      addSection("sec-wiki", "Wikipedia", wikiKids);
     } else {
       var ictvKids = [];
       Array.prototype.forEach.call(
@@ -1488,6 +1748,23 @@
         if (el) state.tocObserver.observe(el);
       });
     }
+  }
+  function loadWikiIndex() {
+    if (state.wikiIndex) return Promise.resolve(state.wikiIndex);
+    return fetch(WIKI_INDEX_URL, { cache: "no-cache" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        state.wikiIndex = data;
+        if (state.lastRecord) renderDetail(state.lastRecord);
+        return data;
+      })
+      .catch(function () {
+        state.wikiIndex = { taxa: {}, pages: {} };
+        return state.wikiIndex;
+      });
   }
   function loadTaxon(rank, slug) {
     var key = rank + "/" + slug;
@@ -1851,6 +2128,7 @@
     } catch (err) { /* localStorage unavailable */ }
     var nameModeSelect = document.getElementById("namemode");
     if (nameModeSelect) nameModeSelect.value = state.nameMode;
+    loadWikiIndex();
     fetch(INDEX_URL, { cache: "no-cache" }).then(function (response) {
       if (!response.ok) throw new Error("HTTP " + response.status);
       return response.json();
