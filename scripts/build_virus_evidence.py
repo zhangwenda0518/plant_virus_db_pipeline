@@ -7,7 +7,8 @@ to that virus across the local virus-page corpus.  Ambiguous names are omitted
 and reported as a gap instead of being guessed.
 
 No network access and no LLM calls are performed.  Everything is read from
-docs/data/** and written to docs/data/virus_evidence/.
+docs/data/**; pilot output goes to docs/data/virus_evidence/, while full-corpus
+output goes to data/virus_evidence/ (gzip recommended).
 """
 
 from __future__ import annotations
