@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>社区修订历史 · Content History</title>
+<style>
+  :root{--navy:#143d59;--blue:#1f6fa9;--ink:#22344a;--muted:#5b7186;--line:#dfe8ef;--bg:#f5f8fa;--panel:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif}
+  header{background:var(--navy);color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:18px}
+  header p{margin:4px 0 0;color:#c9dbe7;font-size:12px}
+  .wrap{max-width:1280px;margin:18px auto;padding:0 18px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card h2{font-size:14px;color:var(--navy);margin:0 0 8px}
+  .page-item{display:block;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;border:1px solid transparent}
+  .page-item:hover{background:#eef6fb}
+  .page-item.active{background:#e8f3fa;border-color:#cfe3ef}
+  .page-item b{display:block;font-size:12.5px;color:var(--navy)}
+  .page-item small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin-bottom:10px}
+  .badge{display:inline-block;padding:1px 7px;border-radius:999px;background:#eef6fb;color:#235b7a;font-size:11px}
+  .revs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+  .revs .rev-item{display:inline-flex;align-items:center;gap:4px}
+  .revs .rev-view{font-size:10.5px;color:var(--blue);white-space:nowrap}
+  .revs button{border:1px solid #d6e1ea;background:#fff;color:var(--navy);border-radius:7px;padding:4px 8px;font-size:11.5px;cursor:pointer}
+  .revs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  pre{background:#f8fbfd;border:1px solid #e3ecf3;border-radius:8px;padding:10px;overflow:auto;font-size:11.5px;line-height:1.5;max-height:520px;white-space:pre-wrap}
+  .tabs{display:flex;gap:8px;margin:8px 0}
+  .tabs button{border:1px solid #d6e1ea;background:#fff;border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer;color:var(--navy)}
+  .tabs button.active{background:#eef6fb;border-color:#bcd6e6}
+  .note{font-size:11.5px;color:var(--muted);background:#f8fbfd;border:1px solid #e7eef4;border-radius:8px;padding:7px 10px;margin:8px 0}
+  a{color:var(--blue)}
+  .empty{color:var(--muted);padding:20px 0}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>社区修订历史 · Content History</h1>
+  <p>Git commit 即版本；旧版本快照、diff、作者与提交说明可追溯。Community overlays under <code>content/overlays/</code>.</p>
+</header>
+<div class="wrap">
+  <aside class="card">
+    <h2>页面 / Pages</h2>
+    <div id="pages"><p class="empty">Loading…</p></div>
+    <p class="note">提交方式：Fork/分支 → 修改 <code>content/overlays/&lt;slug&gt;.&lt;lang&gt;.json</code> → PR → 审核合并。详见 <a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/content/overlays/README.md" target="_blank" rel="noopener">content/overlays/README.md ↗</a></p>
+  </aside>
+  <main class="card">
+    <div id="detail"><p class="empty">选择左侧页面查看历史。</p></div>
+  </main>
+</div>
+<script>
+(function(){
+  "use strict";
+  var BASE = "../data/content_history/";
+  var REPO = "https://github.com/zhangwenda0518/plant_virus_db_pipeline";
+  var index = null, current = null, revision = 0, mode = "diff";
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  function q(name){return new URLSearchParams(location.search).get(name);}
+  function load(path){return fetch(path,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});}
+  function renderPages(){
+    var box=document.getElementById("pages");
+    if(!index||!index.pages||!index.pages.length){
+      box.innerHTML='<p class="empty">暂无已合并的社区修订。<br>No merged overlays yet.</p>';return;
+    }
+    box.innerHTML=index.pages.map(function(p){
+      var active=current&&current.slug===p.slug&&current.lang===p.lang;
+      return '<a class="page-item'+(active?' active':'')+'" href="?page='+encodeURIComponent(p.slug)+'">'+
+        '<b>'+esc(p.slug)+'</b><small>'+esc(p.lang)+' · '+p.revisions+' rev · '+esc(p.latest_author||"")+'</small></a>';
+    }).join("");
+  }
+  function renderDetail(){
+    var box=document.getElementById("detail");
+    if(!current){box.innerHTML='<p class="empty">选择左侧页面查看历史。</p>';return;}
+    var rev=current.revisions[revision]||current.revisions[0];
+    var buttons=current.revisions.map(function(r,i){
+      var revSha=r.sha||"worktree";
+      var viewHref="/viruspage/?v="+encodeURIComponent(current.slug)+"&amp;rev="+encodeURIComponent(revSha);
+      return '<span class="rev-item"><button data-rev="'+i+'" class="'+(i===revision?'active':'')+'">'+esc(r.short)+' · '+esc(String(r.date||'').slice(0,16))+'</button>'+
+        '<a class="rev-view" href="'+viewHref+'" target="_blank" rel="noopener" title="查看该版本的渲染页面 / View this revision rendered">'+esc("查看该版本 / View this revision")+' ↗</a></span>';
+    }).join("");
+    var tabs='<div class="tabs"><button data-mode="diff" class="'+(mode==='diff'?'active':'')+'">Diff</button>'+
+      '<button data-mode="snapshot" class="'+(mode==='snapshot'?'active':'')+'">旧版快照 / Snapshot</button></div>';
+    box.innerHTML='<h2>'+esc(current.slug)+' · '+esc(current.lang)+'</h2>'+
+      '<div class="meta"><span class="badge">'+current.revisions.length+' revisions</span>'+
+      '<span>文件：<a href="'+REPO+'/blob/main/'+esc(current.file)+'" target="_blank" rel="noopener">'+esc(current.file)+' ↗</a></span>'+
+      '<span><a href="/viruspage/?v='+encodeURIComponent(current.slug)+'" target="_blank" rel="noopener">打开页面 ↗</a></span></div>'+
+      '<div class="revs">'+buttons+'</div>'+
+      '<div class="meta"><b>'+esc(rev.author||'')+'</b><span>'+esc(rev.date||'')+'</span>'+
+      (rev.github?'<a href="'+esc(rev.github)+'" target="_blank" rel="noopener">Git commit ↗</a>':'')+'</div>'+
+      '<p class="note">'+esc(rev.message||'')+'</p>'+tabs+
+      '<pre>'+esc(mode==='diff'?(rev.diff||'（首个版本，无 diff / first revision)'):(rev.pretty||JSON.stringify(rev.snapshot||{},null,1)))+'</pre>';
+    Array.prototype.forEach.call(box.querySelectorAll("[data-rev]"),function(btn){
+      btn.onclick=function(){revision=Number(btn.getAttribute("data-rev"));renderDetail();};
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-mode]"),function(btn){
+      btn.onclick=function(){mode=btn.getAttribute("data-mode");renderDetail();};
+    });
+  }
+  function select(slug){
+    if(!index||!index.pages) return;
+    var items=index.pages.filter(function(p){return p.slug===slug;});
+    if(!items.length){current=null;renderPages();renderDetail();return;}
+    var pick=items.find(function(p){return p.lang==='zh';})||items[0];
+    load(BASE+pick.data).then(function(d){current=d;revision=0;renderPages();renderDetail();})
+      .catch(function(err){document.getElementById("detail").innerHTML='<p class="empty">历史读取失败：'+esc(err.message)+'</p>';});
+  }
+  load(BASE+"index.json").then(function(d){index=d;renderPages();select(q("page")||((d.pages||[])[0]&&d.pages[0].slug));})
+    .catch(function(){index={pages:[]};renderPages();document.getElementById("detail").innerHTML='<p class="empty">暂无历史索引；合并社区修订后运行 python scripts/build_content_history.py。</p>';});
+})();
+</script>
+</body>
+</html>

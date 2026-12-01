@@ -1468,14 +1468,238 @@ function renderLiterature(l){
 var AI_LAST=null;
 /* ── AI Summary (pre-generated static cache + on-demand fallback) ─────── */
 var AI_CACHE_BASE='/data/virus_ai_summaries/';
+/* ── Historical revision view: active guide (?rev=<full|short sha>) ───── */
+function aiGuideRevParam(){
+  try{return new URLSearchParams(location.search).get('rev')||'';}catch(err){return '';}
+}
+function aiGuideMatchRevision(revs,rev){
+  if(!revs||!revs.length) return null;
+  var want=String(rev||'').trim().toLowerCase();
+  if(!want) return null;
+  var i,r,sha,short;
+  for(i=0;i<revs.length;i++){
+    r=revs[i]||{};
+    sha=String(r.sha||'').toLowerCase();
+    short=String(r.short||'').toLowerCase();
+    if((sha&&sha===want)||(short&&short===want)) return r;
+  }
+  /* prefixes shorter than the stored short sha are common in links */
+  if(want.length>=4){
+    for(i=0;i<revs.length;i++){
+      sha=String((revs[i]||{}).sha||'').toLowerCase();
+      if(sha&&sha.indexOf(want)===0) return revs[i];
+    }
+  }
+  return null;
+}
+/* Deep-merge an overlay snapshot (revision.snapshot) into a guide object.
+   Mirrors scripts/build_virus_ai_guide.py:apply_overlay so an old revision
+   renders exactly like the merged page did at that commit. */
+function applyGuideOverlay(d,ov,meta){
+  if(!d||!ov) return d;
+  var md,sections=ov.sections||{};
+  var byId={};
+  (d.sections||[]).forEach(function(s){ if(s&&s.id) byId[s.id]=s; });
+  Object.keys(sections).forEach(function(id){
+    md=sections[id];
+    if(byId[id]&&typeof md==='string'){
+      byId[id].markdown=md;
+      byId[id].has_ai=false;
+    }
+  });
+  var facts=ov.key_facts||[];
+  if(facts.length){
+    var list=d.key_facts||[],pos={};
+    list.forEach(function(f,idx){ if(f&&f.label) pos[f.label]=idx; });
+    facts.forEach(function(f){
+      if(!f||!f.label||f.value==null) return;
+      var item={label:f.label,value:String(f.value)};
+      if(pos[f.label]!=null) list[pos[f.label]]=item;
+      else { pos[f.label]=list.length; list.push(item); }
+    });
+    d.key_facts=list;
+  }
+  (ov.gaps||[]).forEach(function(g){
+    if(typeof g!=='string') return;
+    d.gaps=d.gaps||[];
+    if(d.gaps.indexOf(g)<0) d.gaps.push(g);
+  });
+  d.status='community';
+  d.community={
+    editor:ov.editor||'',
+    updated_at:ov.updated_at||'',
+    summary:ov.summary||'',
+    sources:ov.sources||[],
+    base_version:ov.base_version||'',
+    reviewed_by:ov.reviewed_by||[],
+    reviewed:!!(ov.reviewed_by&&ov.reviewed_by.length),
+    file:'content/overlays/'+(d.slug||'')+'.'+(d.lang||'')+'.json'
+  };
+  if(meta) d.history=meta;
+  return d;
+}
+function renderAIGuideHtml(d){
+  var en=d.lang==='en';
+  var facts=(d.key_facts||[]).map(function(x){
+    return '<div class="guide-fact"><span>'+esc(x.label)+'</span><b>'+esc(x.value||'—')+'</b></div>';
+  }).join('');
+  var modules=(d.modules||[]).map(function(m){
+    return '<a class="guide-module'+(m.available?'':' off')+'" href="'+esc(m.href)+'">'+
+      '<b>'+esc(m.label)+'</b><span>'+esc(m.zh||'')+'</span>'+
+      '<i>'+fmt(m.count||0)+'</i></a>';
+  }).join('');
+  var sections=(d.sections||[]).filter(function(s){return s.markdown;}).map(function(s){
+    var links=(s.links||[]).map(function(l){
+      return '<a href="'+esc(l.href)+'">'+esc(l.label)+' ↗</a>';
+    }).join('');
+    return '<div class="guide-section"><h3>'+esc(s.title)+'</h3>'+
+      mdRender(s.markdown)+
+      (links?'<div class="guide-links">'+links+'</div>':'')+'</div>';
+  }).join('');
+  var gaps=(d.gaps||[]).length?'<div class="guide-gaps"><b>'+esc(en?'Data gaps':'数据缺口 / gaps')+'：</b>'+
+    d.gaps.map(esc).join(' · ')+'</div>':'';
+  var status;
+  if(d.status==='community'){
+    var reviewed=d.community&&d.community.reviewed;
+    status=en?(reviewed?'Community revision (reviewed)':'Community revision (pending review)'):
+      (reviewed?'社区修订（已审核）':'社区修订（待审核）');
+  }
+  else if(d.status==='cached') status=en?'Pre-generated AI summary':'预生成 AI 综述';
+  else status=en?'Data template (no AI summary)':'数据模板（未生成 AI 综述）';
+  var community='';
+  if(d.community){
+    var cs=(d.community.sources||[]).map(function(s){
+      var url=s.url||(s.doi?'https://doi.org/'+s.doi:'')||(s.pmid?'https://pubmed.ncbi.nlm.nih.gov/'+s.pmid+'/':'');
+      return url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(s.title||url)+'</a>':esc(s.title||'');
+    }).filter(Boolean).join(' · ');
+    community='<div class="guide-community"><b>'+esc(en?'Community revision':'社区修订')+'</b> '+
+      esc(d.community.editor||'')+(d.community.updated_at?' · '+esc(String(d.community.updated_at).slice(0,10)):'')+
+      (d.community.summary?' · '+esc(d.community.summary):'')+
+      (cs?'<div class="guide-links">'+cs+'</div>':'')+
+      '<div class="guide-links"><a href="/history/?page='+encodeURIComponent(d.slug)+'">'+esc(en?'Version history':'查看历史版本')+' ↗</a></div></div>';
+  }
+  var quality=d.ai&&d.ai.quality?d.ai.quality:null;
+  var audit=quality?aiAuditLabel(quality):'';
+  var title=en?'AI full-page guide':'AI 全页导读';
+  var sub=en?'Organised around Overview / Sequence / Dossier / Regulation / Control; module and section links open the source views.':
+    '按 Overview / Sequence / Dossier / Regulation / Control 五个模块组织；点击模块或小节链接进入原始数据。';
+  var note=en?'The AI guide is grounded in database facts and the pre-generated summary; citation numbers [n] map to the AI Summary sources below. It does not replace tables, sequences, regulations or photos — use the module pages for source data.':
+    'AI 导读基于库内事实与预生成综述；引用编号 [n] 对应下方 AI Summary 来源。导读不替代原始表格、序列、法规或图片，请以模块页为准。';
+  var gh='https://github.com/zhangwenda0518/plant_virus_db_pipeline';
+  var slug=d.slug||'';
+  var issue=gh+'/issues/new?title='+encodeURIComponent('[Content] '+slug)+
+    '&body='+encodeURIComponent('页面 / Page: '+slug+'\n\n修改小节 / Section:\n\n建议内容 / Suggested text:\n\n依据 / Sources (DOI/PMID/URL/DPV/EPPO):\n');
+  var hist=d.history||null;
+  var histBanner='';
+  var actions;
+  if(hist){
+    var hshort=esc(hist.short||String(hist.sha||'').slice(0,8)||'——');
+    var hdate=esc(String(hist.date||'—').slice(0,10));
+    var hauthor=esc(hist.author||'');
+    var currentHref='/viruspage/?v='+encodeURIComponent(slug);
+    histBanner='<div class="guide-history" role="note">'+
+      '<b>'+esc(en?'Historical version':'历史版本')+' '+hshort+'</b>'+
+      ' · <span>'+hdate+'</span>'+
+      (hauthor?' · <span>'+hauthor+'</span>':'')+
+      (hist.message?' · <span class="guide-history-msg">'+esc(hist.message)+'</span>':'')+
+      '<div class="guide-links">'+
+        '<a href="'+currentHref+'">'+esc(en?'Back to current version':'返回当前版本')+'</a>'+
+        '<a href="/history/?page='+encodeURIComponent(slug)+'">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
+        (hist.sha&&hist.sha!=='worktree'?'<a href="'+gh+'/commit/'+encodeURIComponent(hist.sha)+'" target="_blank" rel="noopener">Git commit ↗</a>':'')+
+      '</div></div>';
+    actions='<div class="guide-links guide-actions">'+
+      '<a href="'+currentHref+'">'+esc(en?'Back to current version':'返回当前版本')+'</a>'+
+      '<a href="/history/?page='+encodeURIComponent(slug)+'">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
+      '</div>';
+  }else{
+    actions='<div class="guide-links guide-actions">'+
+      '<a href="/history/?page='+encodeURIComponent(slug)+'">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
+      '<a href="'+issue+'" target="_blank" rel="noopener">'+esc(en?'Suggest edit':'建议修改')+' ↗</a>'+
+      '<a href="'+gh+'/blob/main/content/overlays/README.md" target="_blank" rel="noopener">'+esc(en?'How to edit / PR':'如何修订 / PR')+' ↗</a>'+
+      '</div>';
+  }
+  return histBanner+'<div class="guide-head"><div><b>'+esc(title)+'</b> <span class="guide-badge">'+esc(status)+'</span>'+
+    (audit?' <span class="guide-badge">'+esc(en?'citation audit: ':'引文审计：')+esc(audit)+'</span>':'')+'</div>'+
+    '<div class="guide-sub">'+esc(sub)+'</div>'+actions+'</div>'+
+    '<div class="guide-facts">'+facts+'</div>'+
+    '<div class="guide-modules">'+modules+'</div>'+
+    community+sections+gaps+
+    '<p class="note">'+esc(note)+'</p>';
+}
+function loadAIGuide(b){
+  var el=document.getElementById('ai-guide');
+  if(!el||!b||!b.slug) return;
+  function openDetail(){
+    var det=document.getElementById('ai-detail');
+    if(det) det.open=true;
+  }
+  var sel=document.getElementById('ai-lang');
+  var lang=(sel&&sel.value)||((window.PVDB_i18n&&typeof window.PVDB_i18n.lang==='function')?window.PVDB_i18n.lang():'zh');
+  var langs=(lang==='zh')?['zh']:[lang,'zh'];
+  var rev=aiGuideRevParam();
+  el.innerHTML='';
+  function showGuide(d){
+    el.innerHTML=renderAIGuideHtml(d);
+    var det=document.getElementById('ai-detail');
+    if(det) det.open=false;
+    Array.prototype.forEach.call(el.querySelectorAll('.cite a'),function(a){
+      a.addEventListener('click',openDetail);
+    });
+  }
+  function loadWithRev(d,guideLang){
+    if(!rev){ showGuide(d); return; }
+    fetch('/data/content_history/'+encodeURIComponent(b.slug)+'.'+guideLang+'.json',{cache:'no-store'})
+      .then(function(r){
+        if(r.status===404) return null;
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        return r.json();
+      })
+      .then(function(h){
+        var one=h?aiGuideMatchRevision(h.revisions,rev):null;
+        if(one){
+          applyGuideOverlay(d,one.snapshot||{},{
+            sha:one.sha||'',short:one.short||'',author:one.author||'',
+            date:one.date||'',message:one.message||''
+          });
+        }else{
+          try{console.info('[ai-guide] revision not found: '+rev);}catch(err){}
+        }
+        showGuide(d);
+      })
+      .catch(function(){
+        try{console.info('[ai-guide] history fetch failed; showing current version');}catch(err){}
+        showGuide(d);
+      });
+  }
+  function attempt(i){
+    if(i>=langs.length) return;
+    var guideLang=langs[i];
+    fetch('/data/virus_ai_guides/'+encodeURIComponent(b.slug)+'.'+guideLang+'.json',{cache:'no-store'})
+      .then(function(r){
+        if(r.status===404) return null;
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        return r.json();
+      })
+      .then(function(d){
+        if(!d){ attempt(i+1); return; }
+        loadWithRev(d,guideLang);
+      })
+      .catch(function(){ attempt(i+1); });
+  }
+  attempt(0);
+}
 function renderAISection(b){
-  return '<div class="ai-toolbar">'+
+  return '<div id="ai-guide" class="ai-guide"></div>'+
+    '<div class="ai-toolbar">'+
     '<button class="primary" id="ai-run" onclick="runAISummary(false)">Generate summary · 生成综述</button>'+
     '<select id="ai-lang" aria-label="Summary language"><option value="zh">中文</option><option value="en">English</option></select>'+
     '<label><input type="checkbox" id="ai-refresh"> Regenerate / 重新生成</label>'+
     '<span id="ai-status" class="ai-status" role="status" aria-live="polite">Checking cached summary… 检查预生成版本…</span>'+
   '</div>'+
-  '<div id="ai-out" class="ai-out"><p class="note">优先读取预生成版本，不会每次访问都调用模型；没有预生成时才生成一次并写入静态缓存。生成内容为知识库辅助综述，引用前请回到下方来源核对。</p></div>';
+  '<details id="ai-detail" class="acc ai-detail" open>'+
+    '<summary>查看完整 AI 综述 · Show full AI summary</summary>'+
+    '<div id="ai-out" class="ai-out"><p class="note">优先读取预生成版本，不会每次访问都调用模型；没有预生成时才生成一次并写入静态缓存。生成内容为知识库辅助综述，引用前请回到下方来源核对。</p></div>'+
+  '</details>';
 }
 var MD_DANGLING=null;
 function mdInline(s){
@@ -1681,14 +1905,15 @@ function initAISection(b){
     sel.value=def;
     sel.onchange=function(){
       AI_LAST=null;
-      if(CURRENT) loadAICached(sel.value,false);
+      if(CURRENT){ loadAICached(sel.value,false); loadAIGuide(CURRENT); }
     };
   }
+  loadAIGuide(b);
   window.PVDB_onLangChange=function(L){
     var s=document.getElementById('ai-lang');
     if(s&&s.value!==L) s.value=L;
     AI_LAST=null;
-    if(CURRENT&&MODULE==='overview') loadAICached(L,false);
+    if(CURRENT&&MODULE==='overview'){ loadAICached(L,false); loadAIGuide(CURRENT); }
   };
   loadAICached(sel?sel.value:def, location.hash==='#ai');
 }
@@ -2076,16 +2301,29 @@ function renderOmicsGenome(g){
     else{
       var stCols=[
         {en:'Protein / product',zh:'蛋白/产物',fmt:function(p){return esc(p.product||'—');}},
-        {en:'Accession',zh:'编号',fmt:function(p){return esc(p.acc||'—');}},
-        {en:'pLDDT',zh:'pLDDT',cls:'num',fmt:function(p){return p.plddt==null?'—':Number(p.plddt).toFixed(1);}},
-        {en:'Host',zh:'宿主',fmt:function(p){return p.host?esc(p.host):'—';}},
+        {en:'Accession',zh:'编号',fmt:function(p){return p.acc?link('https://www.ncbi.nlm.nih.gov/protein/'+encodeURIComponent(p.acc),esc(p.acc)):'—';}},
+        {en:'pLDDT',zh:'pLDDT',cls:'num',fmt:function(p){
+          if(p.plddt==null) return '—';
+          var v=Number(p.plddt),cls=v>=70?'green':(v>=50?'amber':'red');
+          return chip(v.toFixed(1),cls);
+        }},
+        {en:'Source',zh:'来源',fmt:function(p){return p.src?chip(p.src):'—';}},
+        {en:'Variants',zh:'变体',cls:'num',fmt:function(p){return p.n_variants?fmt(p.n_variants):'—';}},
         {en:'3D',zh:'3D',fmt:function(p){
-          return link('/structures3d/rvpsd.html?species='+encodeURIComponent(p.viewer_species||'')+'&fas='+encodeURIComponent(p.fas||''),'Open ↗');
+          if(!p.fas) return '—';
+          return link('/structures3d/rvpsd.html?species='+encodeURIComponent(p.viewer_species||'')+'&fas='+encodeURIComponent(p.fas),'Open ↗');
         }}
       ];
-      stEl.innerHTML='<div class="statline"><span class="stat"><b>'+fmt(g.structures.length)+'</b>models</span></div>'+
-        table('struct-table',stCols,g.structures,{max:520})+
-        '<p class="omics-note">Models from the local structure index. 模型来自本地结构索引。 '+(g.structure_source?('Source: '+esc(g.structure_source)+'.'):'')+'</p>';
+      if(!g.structures.length){
+        stEl.innerHTML='<p class="omics-note">'+(g.structure_note?esc(g.structure_note)+'.':'No reference-sequence protein structure in the current best-model index.')+
+          (g.structure_other_strains?' '+fmt(g.structure_other_strains)+' models exist for other strains/segments but are not shown (reference-only policy).':'')+
+          ' <a href="/structures3d/rvpsd.html" target="_blank" rel="noopener">Browse the full structure atlas ↗</a></p>';
+      }else{
+        stEl.innerHTML='<div class="statline"><span class="stat"><b>'+fmt(g.structures.length)+'</b>reference-protein models</span>'+
+          (g.structure_other_strains?'<span class="stat"><b>'+fmt(g.structure_other_strains)+'</b>other-strain models not shown</span>':'')+'</div>'+
+          table('struct-table',stCols,g.structures,{max:520,caption:'Reference-sequence protein structures'})+
+          '<p class="omics-note">Reference-sequence protein structures only (protein accessions matched to CDS of RefSeq/reference nucleotide records). '+(g.structure_source?('Source: '+esc(g.structure_source)+'.'):'')+' pLDDT bins: ≥90 very high, 70–90 confident, 50–70 low, &lt;50 very low.</p>';
+      }
     }
   }
 }
@@ -2395,7 +2633,8 @@ function plotGeoMap(countriesList,totalRecords,mappedRecords){
        z:rows.map(function(x){return x.count;}),
        colorscale:PLOTLY_BLUES,showscale:false,
        marker:{line:{color:'#ffffff',width:.5}},
-       hovertemplate:'%{location}<br><b>%{z}</b> records<extra></extra>'},
+       customdata:rows.map(function(x){return x.count;}),
+       hovertemplate:'%{location}<br><b>%{customdata}</b> records<extra></extra>'},
       {type:'scattergeo',locationmode:'country names',
        locations:rows.map(function(x){return x.name;}),
        mode:'markers',
@@ -2403,7 +2642,8 @@ function plotGeoMap(countriesList,totalRecords,mappedRecords){
          colorscale:PLOTLY_BLUES,showscale:true,
          colorbar:{title:{text:'Sequences',font:{size:10.5}},thickness:11,len:.68,outlinewidth:0},
          line:{color:'#fff',width:1.2}},
-       hovertemplate:'%{location}<br><b>%{z}</b> records<extra></extra>'}
+       customdata:rows.map(function(x){return x.count;}),
+       hovertemplate:'%{location}<br><b>%{customdata}</b> records<extra></extra>'}
     ],chartLayout({
       margin:{l:0,r:0,t:0,b:0},
       geo:{scope:'world',projection:{type:'natural earth'},
@@ -2705,96 +2945,174 @@ function dbnPairs(dbn){
   }
   return ps;
 }
-function rnaArcSvg(rec){
-  var dbn=rec.dbn||'';
-  var L=Math.max(rec.length||0,dbn.length||1);
-  var pairs=dbnPairs(dbn);
-  if(!pairs.length) return '';
-  var W=1120,H=220,padL=42,padR=18,base=176,plotW=W-padL-padR;
-  function x(i){return padL+i*(plotW/Math.max(L-1,1));}
-  var step=Math.max(10,Math.ceil(L/10/10)*10);
-  var parts=['<svg class="rna-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="RNA secondary structure arc plot">'];
-  for(var t=0;t<L;t+=step){
-    parts.push('<line x1="'+x(t).toFixed(1)+'" y1="'+base+'" x2="'+x(t).toFixed(1)+'" y2="'+(base+6)+'" stroke="#d6e1ea"/>');
-    parts.push('<text x="'+x(t).toFixed(1)+'" y="'+(base+20)+'" font-size="9" fill="#6b7f92" text-anchor="middle">'+(t+1)+'</text>');
-  }
-  parts.push('<line x1="'+padL+'" y1="'+base+'" x2="'+(W-padR)+'" y2="'+base+'" stroke="#3d4f45" stroke-width="1.4"/>');
-  var maxPairs=1200;
-  pairs.slice(0,maxPairs).forEach(function(p){
-    var span=p[1]-p[0];
-    var h=Math.min(138,10+span/Math.max(1,L)*165);
-    var x1=x(p[0]),x2=x(p[1]),cx=(x1+x2)/2,cy=base-h*2;
-    var color=span<25?'#1f6fa9':(span<90?'#2d7a6f':'#b23a48');
-    parts.push('<path d="M '+x1.toFixed(1)+' '+base+' Q '+cx.toFixed(1)+' '+cy.toFixed(1)+' '+x2.toFixed(1)+' '+base+'" stroke="'+color+'" stroke-width="1.1" fill="none" opacity=".58"/>');
-  });
-  parts.push('<text x="4" y="'+(base+4)+'" font-size="11" fill="#3d4f45">5′</text>');
-  parts.push('<text x="'+(W-12)+'" y="'+(base+4)+'" font-size="11" fill="#3d4f45">3′</text>');
-  if(pairs.length>maxPairs) parts.push('<text x="'+(W-padR)+'" y="14" font-size="10" fill="#6b7f92" text-anchor="end">first '+maxPairs+' of '+pairs.length+' pairs</text>');
-  parts.push('</svg>');
-  return '<div class="rna-figure"><div class="rna-fig-h">Arc plot · 弧形图 <span>'+pairs.length+' base pairs</span></div>'+parts.join('')+'</div>';
+/* ---- RNA figures ---------------------------------------------------------
+ * Delegates geometry to /lib/rna-figure.js so this module and /features/ cannot
+ * drift apart. The previous local implementation placed each arc with radius
+ * span/2 in pixels inside a fixed 220 px viewBox, so long-range pairs were
+ * clipped above the top edge; RNAFigure derives the viewBox height from the
+ * tallest arc and caps the height with a sqrt() mapping instead.
+ * ------------------------------------------------------------------------*/
+var RNASON_BOX = { stack: [], idx: 0 };
+var RNA_WINDOW_DBN = null;       // lazily fetched /data/rna_window_dbn.json
+var RNA_WINDOW_DBN_STATE = 0;    // 0 idle, 1 loading, 2 ready, 3 failed
+
+function rnaPairsToArc(pairs) {
+  return pairs.map(function (p) { return { i: p[0], j: p[1], c: "rf" }; });
 }
-function rnaMountainSvg(rec){
-  var dbn=rec.dbn||'';
-  var L=dbn.length;
-  if(!L) return '';
-  var depth=0,arr=[],maxD=1;
-  for(var i=0;i<L;i++){
-    var c=dbn.charAt(i);
-    if(c==='(') depth++;
-    arr.push(depth);
-    if(c===')') depth=Math.max(0,depth-1);
-    if(depth>maxD) maxD=depth;
+function rnaArcSvg(rec, width, label) {
+  var dbn = rec.dbn || "";
+  var pairs = dbnPairs(dbn);
+  if (!pairs.length) return "";
+  var svg;
+  if (window.RNAFigure) {
+    svg = RNAFigure.arcSvg({
+      len: Math.max(dbn.length, 1),
+      pairs: rnaPairsToArc(pairs),
+      width: width || 1160,
+      ariaLabel: "RNA secondary structure arc plot"
+    });
+  } else {
+    svg = "";
   }
-  var W=1120,H=120,padL=42,padR=18,base=96,plotW=W-padL-padR;
-  var pts=[];
-  for(var j=0;j<L;j++){
-    var x=padL+j*(plotW/Math.max(L-1,1));
-    var y=base-(arr[j]/maxD)*(base-14);
-    pts.push(x.toFixed(1)+','+y.toFixed(1));
-  }
-  return '<div class="rna-figure"><div class="rna-fig-h">Mountain plot · 配对深度 <span>max depth '+maxD+'</span></div>'+
-    '<svg class="rna-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="RNA pairing depth mountain plot">'+
-    '<polyline points="'+pts.join(' ')+'" fill="none" stroke="#4b5fa8" stroke-width="1.2"/>'+
-    '<line x1="'+padL+'" y1="'+base+'" x2="'+(W-padR)+'" y2="'+base+'" stroke="#c9d8e4"/>'+
-    '</svg></div>';
+  return '<div class="rna-figure"><div class="rna-fig-h">' + (label || "Arc plot · 弧形图") +
+    ' <span>' + pairs.length + ' base pairs · 滚轮缩放 / 拖动平移</span></div>' + svg + '</div>';
 }
-function rnaDetailHtml(rec){
-  var out='';
-  if(rec.svg) out+='<div class="rna-figure"><div class="rna-fig-h">Pre-rendered full 2D · '+(rec.svg_kind||'SVG')+' <span>'+link(rec.svg,'open ↗')+'</span></div><div class="rna-svg-embed" data-svg="'+esc(rec.svg)+'"><span class="muted small">Loading SVG…</span></div></div>';
-  if(rec.dbn){
-    out+=rnaArcSvg(rec)+rnaMountainSvg(rec);
-    out+='<details class="acc"><summary>Dot-bracket · 点括号结构（'+fmt(rec.dbn.length)+' nt）</summary><pre class="dbn">'+esc(rec.dbn)+'</pre></details>';
-    out+=seqBlock(rec.sequence,'RNA sequence',((rec.accession||'rna')+'.fasta'));
-  }else{
-    out+='<div class="statline">'+
-      '<span class="stat"><b>'+(rec.mfe_5!=null?rec.mfe_5:'—')+'</b>5′ MFE kcal/mol</span>'+
-      '<span class="stat"><b>'+(rec.mfe_3!=null?rec.mfe_3:'—')+'</b>3′ MFE kcal/mol</span>'+
-      '<span class="stat"><b>'+fmt(rec.bp_mean_pairs)+'</b>BPfold mean pairs</span>'+
-      '<span class="stat"><b>'+fmt(rec.bp_windows)+'</b>windows</span></div>'+
-      '<p class="omics-note">This segment is longer than 1,500 nt, so the full-length dot-bracket layer does not cover it. The 5′/3′ terminal-window RNAfold and BPfold statistics are shown above; the cross-virus RNA structure explorer is at <a href="/features/">/features/</a>.</p>';
+function rnaMountainSvg(rec, width) {
+  var dbn = rec.dbn || "";
+  var pairs = dbnPairs(dbn);
+  if (!dbn.length) return "";
+  var svg = window.RNAFigure
+    ? RNAFigure.mountainSvg({ len: dbn.length, pairs: rnaPairsToArc(pairs), width: width || 1160 })
+    : "";
+  return '<div class="rna-figure"><div class="rna-fig-h">Mountain plot · 配对深度 <span>纵轴 = 嵌套深度</span></div>' + svg + '</div>';
+}
+
+/* Attach pan/zoom to every figure that was just injected into `root`. */
+function rnaZoomAll(root) {
+  if (!root || !window.SVGZoom) return;
+  var svgs = root.querySelectorAll(".rna-figure svg");
+  for (var i = 0; i < svgs.length; i++) {
+    var sv = svgs[i];
+    var host = sv.parentElement;
+    if (!host || host.__svgZoom) continue;
+    if (host.style.position === "" || host.style.position === "static") host.style.position = "relative";
+    SVGZoom.attach(host, sv, {});
+  }
+}
+
+function rnaSummary(rec) {
+  return '<div class="statline">' +
+    '<span class="stat"><b>' + (rec.mfe_5 != null ? rec.mfe_5 : "\u2014") + '</b>5\u2032 MFE kcal/mol</span>' +
+    '<span class="stat"><b>' + (rec.mfe_3 != null ? rec.mfe_3 : "\u2014") + '</b>3\u2032 MFE kcal/mol</span>' +
+    '<span class="stat"><b>' + fmt(rec.bp_mean_pairs) + '</b>BPfold mean pairs</span>' +
+    '<span class="stat"><b>' + fmt(rec.bp_windows) + '</b>windows</span></div>';
+}
+
+/* For records longer than 1,500 nt the local per-virus file carries no
+ * dot-bracket, but the 5'/3' terminal-window dot-brackets do exist library-wide.
+ * Fetch that index once on demand and render real arc plots instead of a note. */
+function rnaWindowFigures(rec, box) {
+  function paint() {
+    var row = RNA_WINDOW_DBN && RNA_WINDOW_DBN.records && RNA_WINDOW_DBN.records[rec.accession];
+    if (!row) {
+      box.innerHTML = rnaSummary(rec) +
+        '<p class="omics-note">This segment is longer than 1,500 nt, so the full-length dot-bracket layer does not cover it, ' +
+        'and no 5\u2032/3\u2032 terminal-window dot-bracket is archived for this accession either. ' +
+        'The RNAfold/BPfold statistics above are still available; the cross-virus explorer is at <a href="/features/?acc=' +
+        encodeURIComponent(rec.accession) + '">/features/</a>.</p>';
+      return;
+    }
+    var html = rnaSummary(rec);
+    var w5 = row.w && row.w.w5, w3 = row.w && row.w.w3;
+    if (w5) html += rnaArcSvg({ dbn: w5.d }, 620, '5\u2032 \u672b\u7aef Arc plot');
+    if (w3) html += rnaArcSvg({ dbn: w3.d }, 620, '3\u2032 \u672b\u7aef Arc plot');
+    var d = (w5 && w3 && w5.mfe != null && w3.mfe != null) ? (w3.mfe - w5.mfe) : null;
+    html += '<p class="omics-note">' +
+      (d == null ? '' : '\u0394MFE(3\u2032\u22125\u2032) = <b>' + d.toFixed(1) + '</b> kcal/mol' +
+        (d < 0 ? '\uff08 3\u2032 \u66f4\u7a33\u5b9a\uff09' : d > 0 ? '\uff08 5\u2032 \u66f4\u7a33\u5b9a\uff09' : '\uff08\u4e24\u7aef\u76f8\u5f53\uff09') + '\u3002') +
+      '5\u2032/3\u2032 \u672b\u7aef 500 nt \u7a97\u53e3\u7684 RNAfold \u70b9\u62ec\u53f7\uff1bBPfold \u6ed1\u7a97\u53ea\u4fdd\u7559\u7edf\u8ba1\u3002' +
+      ' \u8ba1\u7b97\u9884\u6d4b\uff0c\u975e\u5b9e\u9a8c\u9a8c\u8bc1\u3002</p>';
+    box.innerHTML = html;
+    rnaZoomAll(box);
+  }
+
+  if (RNA_WINDOW_DBN_STATE === 2) return paint();
+  if (RNA_WINDOW_DBN_STATE === 3) {
+    box.innerHTML = rnaSummary(rec) +
+      '<p class="omics-note">The 5\u2032/3\u2032 terminal-window dot-bracket index could not be loaded. ' +
+      'See <a href="/features/?acc=' + encodeURIComponent(rec.accession) + '">/features/</a>.</p>';
+    return;
+  }
+  box.innerHTML = rnaSummary(rec) + '<p class="omics-note">\u6b63\u5728\u8f7d\u5165 5\u2032/3\u2032 \u672b\u7aef\u7ed3\u6784\u56fe\u2026</p>';
+  RNA_WINDOW_DBN_STATE = 1;
+  RNASON_BOX.stack.push(paint);
+  if (RNASON_BOX.stack.length > 1) return;
+  fetch("/data/rna_window_dbn.json", { cache: "force-cache" })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (d) { RNA_WINDOW_DBN = d; RNA_WINDOW_DBN_STATE = 2; flushRnaWindowQueue(); })
+    .catch(function () { RNA_WINDOW_DBN_STATE = 3; flushRnaWindowQueue(); });
+}
+function flushRnaWindowQueue() {
+  var q = RNASON_BOX.stack.slice();
+  RNASON_BOX.stack.length = 0;
+  q.forEach(function (fn) { try { fn(); } catch (e) {} });
+}
+
+function rnaDetailHtml(rec) {
+  var out = "";
+  if (rec.svg) {
+    out += '<div class="rna-figure"><div class="rna-fig-h">Pre-rendered full 2D · ' + (rec.svg_kind || "SVG") +
+      ' <span>' + link(rec.svg, 'open \u2197') + '</span></div><div class="rna-svg-embed" data-svg="' +
+      esc(rec.svg) + '"><span class="muted small">Loading SVG\u2026</span></div></div>';
+  }
+  if (rec.dbn) {
+    out += rnaArcSvg(rec) + rnaMountainSvg(rec);
+    out += '<details class="acc"><summary>Dot-bracket · 点括号结构（' + fmt(rec.dbn.length) + ' nt）</summary>' +
+      '<pre class="dbn">' + esc(rec.dbn) + '</pre></details>';
+    out += seqBlock(rec.sequence, 'RNA sequence', ((rec.accession || 'rna') + '.fasta'));
+  } else {
+    out += '<div data-rna-windows="1"></div>';
   }
   return out;
 }
-function renderRnaDetail(el){
-  var box=el.querySelector?el.querySelector('.rna-detail'):null;
-  if(!box||box.getAttribute('data-rendered')==='1') return;
-  var i=parseInt(el.getAttribute('data-idx'),10);
-  if(!RNA_DATA||!RNA_DATA.records||!RNA_DATA.records[i]) return;
-  box.innerHTML=rnaDetailHtml(RNA_DATA.records[i]);
-  box.setAttribute('data-rendered','1');
-  var holder=box.querySelector('.rna-svg-embed');
-  if(holder){
-    fetch(holder.getAttribute('data-svg'),{cache:'force-cache'}).then(function(r){return r.text();}).then(function(t){
-      t=t.replace(/<\?xml[^>]*>/,'').replace(/<!DOCTYPE[^>]*>/,'');
-      holder.innerHTML=t;
-      var svg=holder.querySelector('svg');
-      if(svg){
-        try{var bb=svg.getBBox();if(bb&&bb.width&&bb.height)svg.setAttribute('viewBox',[bb.x,bb.y,bb.width,bb.height].join(' '));}catch(e){}
-        svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('preserveAspectRatio','xMidYMid meet');
-      }
-    }).catch(function(e){holder.innerHTML='<span class="muted small">SVG unavailable: '+esc(e&&e.message?e.message:String(e))+'</span>';});
+function renderRnaDetail(el) {
+  var box = el.querySelector ? el.querySelector('.rna-detail') : null;
+  if (!box || box.getAttribute('data-rendered') === '1') return;
+  var i = parseInt(el.getAttribute('data-idx'), 10);
+  if (!RNA_DATA || !RNA_DATA.records || !RNA_DATA.records[i]) return;
+  var rec = RNA_DATA.records[i];
+  box.innerHTML = rnaDetailHtml(rec);
+  box.setAttribute('data-rendered', '1');
+  rnaZoomAll(box);
+  var win = box.querySelector('[data-rna-windows]');
+  if (win) rnaWindowFigures(rec, win);
+  var holder = box.querySelector('.rna-svg-embed');
+  if (holder) {
+    var url = holder.getAttribute('data-svg');
+    if (window.SVGZoom) {
+      holder.style.position = 'relative';
+      SVGZoom.inlineSvg(holder, url).then(function (svg) {
+        SVGZoom.attach(holder, svg, { maxHeight: 560 });
+      }).catch(function (e) {
+        holder.innerHTML = '<span class="muted small">SVG unavailable: ' + esc(e && e.message ? e.message : String(e)) +
+          ' · ' + link(url, 'open ↗') + '</span>';
+      });
+    } else {
+      fetch(url, { cache: 'force-cache' }).then(function (r) { return r.text(); }).then(function (t) {
+        t = t.replace(/<\?xml[^>]*>/, '').replace(/<!DOCTYPE[^>]*>/, '').replace(/<script[\s\S]*?<\/script>/gi, '');
+        holder.innerHTML = t;
+        var svg = holder.querySelector('svg');
+        if (svg) {
+          try { var bb = svg.getBBox(); if (bb && bb.width && bb.height) svg.setAttribute('viewBox', [bb.x, bb.y, bb.width, bb.height].join(' ')); } catch (e2) {}
+          svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+        }
+      }).catch(function (e3) {
+        holder.innerHTML = '<span class="muted small">SVG unavailable: ' + esc(e3 && e3.message ? e3.message : String(e3)) + '</span>';
+      });
+    }
   }
 }
+
 function renderRna(d){
   var el=document.getElementById('rna-content');
   if(!el||el.dataset.rendered==='1') return;
@@ -2817,7 +3135,7 @@ function renderRna(d){
     '<span class="stat"><b>'+fmt(s.with_svg||0)+'</b>pre-rendered SVG</span>'+
     '<span class="stat"><b>'+fmt((s.segments||[]).length)+'</b>segments 片段</span>'+
     '<span class="stat"><b>'+fmt(s.bp_windows||0)+'</b>BPfold windows</span></div>';
-  if(!s.full_length_2d) head+='<p class="omics-note">This virus has no full-length RNAfold dot-bracket record in the ≤1,500 nt layer; the cards below show the 5′/3′ terminal-window RNAfold/BPfold statistics. The cross-virus RNA structure explorer is at <a href="/features/">/features/</a>.</p>';
+  if(!s.full_length_2d) head+='<p class="omics-note">This virus has no full-length RNAfold dot-bracket record in the ≤1,500 nt layer (all its segments are &gt;1,500 nt). Each card below carries the 5′/3′ terminal-window RNAfold/BPfold statistics and, on expand, the 5′ and 3′ dot-bracket arc plots. Cross-virus explorer: <a href="/features/">/features/</a>.</p>';
   var cards=d.records.map(function(r,i){
     var meta=[];
     if(r.length) meta.push(fmt(r.length)+' nt');
@@ -2828,10 +3146,15 @@ function renderRna(d){
       '<div class="rna-card-h"><b>'+esc(r.accession||'—')+'</b>'+
         (r.segment?chip(r.segment):'')+
         (r.mode?chip(r.mode,r.mode==='full_length_2d'?'green':'ghost'):'')+
-        (r.accession?link(r.dbn?'/features/?acc='+encodeURIComponent(r.accession):'/features/?q='+encodeURIComponent((CURRENT&&(CURRENT.name||CURRENT.ictv))||''),'Features ↗'):'')+
+        (r.accession?link('/features/?acc='+encodeURIComponent(r.accession),'Features ↗'):'')+
+        (r.accession?link('/features/?sfacc='+encodeURIComponent(r.accession),'ScanFold ↗'):'')+
         (r.svg?link(r.svg,'SVG ↗'):'')+'</div>'+
       '<div class="rna-meta">'+esc(meta.join(' · '))+'</div>'+
-      '<details class="acc rna-details" data-idx="'+i+'" ontoggle="renderRnaDetail(this)"><summary>Arc plot / mountain plot / dot-bracket / sequence</summary><div class="rna-detail"></div></details>'+
+      '<details class="acc rna-details" data-idx="'+i+'" ontoggle="renderRnaDetail(this)"><summary>'+
+        (r.dbn
+          ? 'Arc plot / mountain plot / dot-bracket / sequence · 弧形图 / 点括号'
+          : '5′/3′ terminal-window arc plots · 末端窗口弧形图')+
+        '</summary><div class="rna-detail"></div></details>'+
     '</div>';
   }).join('');
   var viroidNote=isViroid(CURRENT)&&(d.records||[]).some(function(r){return r.dbn;})

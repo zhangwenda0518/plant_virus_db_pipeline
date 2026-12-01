@@ -820,7 +820,7 @@ _AI_SUMMARY_CACHE = {}
 _AI_SUMMARY_CACHE_MAX = 96
 _AI_SUMMARY_TTL = 24 * 3600
 # prompt/事实注入逻辑版本：升级即作废旧缓存，避免用户拿到旧版生成的摘要
-_AI_SUMMARY_CACHE_VER = 5
+_AI_SUMMARY_CACHE_VER = 6
 # /explorer/api/virus-summary 的轻量限流（单 worker + 4 threads，内存字典足够）
 _AI_API_HITS = {}
 # 预生成摘要的磁盘缓存：docs/data/virus_ai_summaries/<slug>.<lang>.json
@@ -1082,7 +1082,10 @@ def _ai_summary_prompt(sp, lang, facts=""):
             "5) Epidemiology and geographic distribution; "
             "6) Detection and primers (assay types, target genes, primer/co-probe availability); "
             "7) Management and control; 8) Research and economic importance. "
-            "Write 700–1000 words in flowing academic prose; short Markdown lists and the one table are allowed. "
+            "Length is evidence-driven: typically 1,200–2,500 words for evidence-rich viruses and "
+            "600–1,200 when records are sparse. There is no fixed upper limit; do not pad, and every "
+            "paragraph must add evidence. If output limits are reached, keep all eight section headings "
+            "and compress each section rather than deleting sections. "
             "Use only knowledge-base fragments, database records and the DATABASE FACTS below; cite every key "
             "claim drawn from the knowledge base as [n], and write \"knowledge base has no entry\" only for "
             "fields where neither source has information. Do not invent facts. NUMERIC RULE: never generate any count yourself; any number of sequences/hosts/countries/primers/papers must be copied verbatim from DATABASE FACTS, and if a count is absent from the facts omit the number entirely.%s"
@@ -1095,7 +1098,8 @@ def _ai_summary_prompt(sp, lang, facts=""):
         "1) 分类地位；2) 基因组与蛋白（大小、分节、ORF 数量、关键蛋白及其功能）；"
         "3) 寄主范围与症状（症状必须具体展开：部位、类型、严重度）；4) 传播与介体；5) 流行与地理分布；"
         "6) 检测与引物（检测方法、靶基因、引物/探针可得性）；7) 防控与管理；8) 研究与经济意义。"
-        "全文 1000–1500 字，学术散文体，可穿插简短列表与上面唯一一张表格。"
+        "篇幅由证据量决定：证据充分的病毒通常 2,000–4,000 字，证据少的 600–1,200 字；不设硬上限，"
+        "不凑字数，每一段都必须有证据。若输出长度受限，保留全部 8 个小标题并压缩各节，不得删节。"
         "速览表各行优先采用下方「平台数据库权威事实」，知识库用于补充叙述；"
         "只有两类来源都没有的字段才标注“知识库暂无”。"
         "只使用知识库片段、库内数据和下方事实，来自知识库的关键结论一律用 [n] 标注；不要编造。数字纪律：不要自行生成任何计数，序列/寄主/国家/引物/文献等数量必须逐字采用下方「平台数据库权威事实」，事实中没有的计数一律不写数字。%s"
