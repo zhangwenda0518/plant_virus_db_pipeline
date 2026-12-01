@@ -404,7 +404,12 @@ def main():
     if args.slugs:
         slugs = [x.strip() for x in args.slugs.split(",") if x.strip()]
     elif args.all:
-        slugs = [p.stem for p in sorted(PAGES.glob("*.json"))]
+        # Only real entities from the manifest.  Do not glob *.json: that
+        # would treat virus_pages/index.json as a virus and generate a bogus
+        # guide called "index".
+        manifest = json.load(open(PAGES / "index.json", encoding="utf-8"))
+        slugs = [row.get("s") for row in manifest.get("entities", [])
+                 if isinstance(row, dict) and row.get("s")]
     else:
         slugs = [p.stem for p in sorted(SUMMARIES.glob("*." + args.lang + ".json"))]
     if args.limit:
@@ -435,6 +440,9 @@ def main():
         built += 1
         if built % 250 == 0:
             print("built", built, "/", len(slugs), flush=True)
+    if args.all:
+        # Drop stale manifest entries (e.g. the old bogus "index" slug).
+        by_slug = {key: by_slug[key] for key in slugs if key in by_slug}
     guides = [by_slug[key] for key in sorted(by_slug)]
     index_path.write_text(
         json.dumps({"schema": "pvdb-virus-ai-guide-index/1",
