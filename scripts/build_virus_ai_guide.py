@@ -38,8 +38,8 @@ SECTION_TITLES = {
         ("research", "研究与经济意义", ("研究", "经济", "research", "importance")),
     ],
     "en": [
-        ("overview", "Overview and key facts", ("overview",)),
-        ("taxonomy", "Taxonomy", ("taxonomy",)),
+        ("overview", "Overview and key facts", ("overview", "quick")),
+        ("taxonomy", "Taxonomy", ("taxonom", "classif")),
         ("genome", "Genome and proteins", ("genome", "protein")),
         ("hosts_symptoms", "Hosts and symptoms", ("host", "symptom")),
         ("transmission", "Transmission and vectors", ("transmission", "vector")),
@@ -107,26 +107,34 @@ def section_links(section_id, slug, name):
     return [("Overview", base + "?v=" + slug)]
 
 
-def parse_ai_sections(answer):
+def parse_ai_sections(answer, lang="zh"):
     blocks = []
     current = None
     for line in (answer or "").splitlines():
         match = re.match(r"^(#{2,4})\s+(.*\S)\s*$", line)
         if match:
-            current = {"heading": match.group(2), "lines": []}
+            current = {"level": len(match.group(1)),
+                       "heading": match.group(2), "lines": []}
             blocks.append(current)
             continue
         if current is not None:
             current["lines"].append(line)
     sections = {}
+    last_target = None
     for block in blocks:
         heading = block["heading"].lower()
         target = None
-        for sid, _title, keys in SECTION_TITLES["zh"]:
+        for sid, _title, keys in SECTION_TITLES[lang]:
             if any(key.lower() in heading for key in keys):
                 target = sid
                 break
-        if not target:
+        if target:
+            last_target = target
+        elif block["level"] > 2 and last_target:
+            # A subsection such as "### Mechanisms" belongs to the preceding
+            # numbered section; do not dump it into the overview.
+            target = last_target
+        else:
             target = "overview"
         text = "\n".join(block["lines"]).strip()
         if not text:
@@ -279,7 +287,7 @@ def build(slug, lang):
     ai_path = SUMMARIES / (slug + "." + lang + ".json")
     ai = json.load(open(ai_path, encoding="utf-8")) if ai_path.exists() else None
     answer = (ai or {}).get("answer") or ""
-    parsed = parse_ai_sections(answer)
+    parsed = parse_ai_sections(answer, lang)
     fallback = fallback_sections(b, lang)
     status = "cached" if parsed else "template"
     c = b.get("counts") or {}
@@ -380,6 +388,8 @@ def build(slug, lang):
             "generated": (ai or {}).get("generated"),
             "prompt_ver": (ai or {}).get("prompt_ver"),
             "quality": (ai or {}).get("quality"),
+            "translated_from": (ai or {}).get("translated_from") or "",
+            "translation_engine": ((ai or {}).get("translation") or {}).get("engine") or "",
             "sources": (ai or {}).get("sources") or [],
         },
         "key_facts": key_facts,
