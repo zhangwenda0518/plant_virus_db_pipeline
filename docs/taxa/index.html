@@ -2110,12 +2110,10 @@
       " · 本地记录：" + num(counts.plant_families) + " 个科条目 / " +
       num(counts.genera) + " 属 / " + num(counts.species_family_total) +
       " 种（" + num(counts.unassigned_species) + " 未归科）" +
+      " · 物种页：" + num((state.index.meta || {}).species_pages) +
+      (state.speciesMeta ? "（DPV 全文 " + num(state.speciesMeta.with_dpv) + "）" : "") +
       " · ICTV Report 章节 " + num(counts.families_with_ictv) + "/" + num(counts.families) +
       " · " + num(counts.genera_with_ictv) + "/" + num(counts.genera);
-    if (state.speciesMeta) {
-      text += " · 种级页 " + num(state.speciesMeta.count) +
-        "（DPV 全文 " + num(state.speciesMeta.with_dpv) + "）";
-    }
     text += " · 构建于 " + String((state.index.meta || {}).generated_at || "").slice(0, 10);
     document.getElementById("stats").textContent = text;
   }
