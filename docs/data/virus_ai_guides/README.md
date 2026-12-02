@@ -28,13 +28,17 @@ docs/data/virus_ai_guides/
 ## 当前覆盖
 
 - **5,512 个实际物种**都有中文 guide 和英文 guide（页面索引已从 4,966 扩到 5,512）。
-- 中文：**4,956 个 cached**（v7 AI Summary）+ **556 个 template**。
-- 英文：**4,956 个 cached**（中文 v7 摘要经生产 DeepSeek 翻译）+ **556 个 template**。
-- 552 个新增物种中：375 个有可匹配数据，正在生成 AI Summary；177 个零记录物种
-  只有 taxonomy 页面，保留数据模板，不编造综述。另有 4 个旧库冷门实体也是 template。
+- 中文：**5,131 个 cached**（v7 AI Summary）+ **381 个 template**。
+- 英文：**5,131 个 cached**（中文 v7 摘要经生产 DeepSeek 翻译）+ **381 个 template**。
+- 552 个新增物种中：**175 个已生成 AI Summary 并翻译**；剩余 377 个新增物种保留
+  结构化/分类模板——其中 177 个零记录物种本来就没有可综述证据，另有 200 个数据页
+  尚未排队生成。另有 4 个旧库冷门实体也是 template。
 - 6 个非物种旧页（3 个高等级误记录 + 3 个序列衍生重复 slug）保留页面文件兼容旧 URL，
   但已从物种索引、guide 索引和搜索别名中移除。
-- 数据体积约 257 MB（中英 guide 合计；不含 `virus_pages` 镜像）。
+- 页面 bundle 在 `docs/data/virus_pages/`（gitignored 镜像；本机指向
+  `/c/pvdb_mirror/virus_pages`），仓库提交的是 guide 与 `virus_directory.json`；
+  部署时需同步该镜像目录。
+- 数据体积约 262 MB（中英 guide 合计）；`virus_pages` 镜像另约 73 MB。
 
 cached 和 template 的区别：
 
@@ -103,8 +107,8 @@ python 40.virus_profiles/translate_ai_summaries.py --all --workers 10 \
 - Explorer 的 prompt 已升级为 **证据驱动长度**：不设硬上限；证据充分的病毒通常
   2,000–4,000 中文字，证据少则 600–1,200 字；禁止凑字数，必须覆盖 8 节。
 - 旧库 4,966 篇中文摘要已按 v7 prompt 重新生成；英文由这些中文摘要逐篇翻译，
-  不再单独跑英文 RAG。新增 552 个物种中，375 个有数据实体继续生成 v7 摘要并翻译；
-  177 个零记录物种只做 taxonomy 模板。
+  不再单独跑英文 RAG。新增 552 个物种中，175 个有序列/强数据证据的实体继续生成 v7
+  摘要并翻译；其余零记录或未排队实体只做 taxonomy/结构化模板。
 - 下一轮基线建议改为**英文先生成、再翻译中文**：源数据库与证据以英文为主，英文直出
   可减少一次转译；本轮旧库保留中文 v7 + 英文翻译，新增物种按同一管线补齐。
 - 本机 Explorer（8050）与 RAG（5002）可启动；本地 RAG 为 BM25-only 且无 LLM key，
@@ -120,8 +124,8 @@ python 40.virus_profiles/translate_ai_summaries.py --all --workers 10 \
   （如 `5 dangling / relevance poor`），不隐藏问题。
 - `template` guide 只写库内事实，没有 AI 生成的因果解释；适合 AI Summary 未覆盖的病毒。
 - guide 不替代 Sequence / Dossier / Regulation / Control 的结构化表格、序列、图片和法规原文。
-- 全库已有 4,956 个 `cached` guide；其余 `template` 主要是 177 个零记录物种
-  （只有分类事实，生成不出可用综述）和 4 个旧库冷门实体。
+- 全库已有 5,131 个 `cached` guide；其余 381 个 `template` 主要是 177 个零记录物种
+  （只有分类事实，生成不出可用综述）、200 个未排队数据页和 4 个旧库冷门实体。
 - 英文 `cached` guide 来自中文 v7 摘要的逐篇翻译，不是独立英文 RAG；翻译来源和
   QA 计数写在 `translation` 字段，便于追溯和增量重译。
 - 英文为机器翻译，保留源摘要的引文与数字；正式发表级英文仍建议人工抽检专名与术语。

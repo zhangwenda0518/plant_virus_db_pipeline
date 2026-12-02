@@ -405,6 +405,8 @@ def build(slug, lang):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slugs", default="", help="comma-separated slugs")
+    ap.add_argument("--slugs-file", default="",
+                    help="newline-separated slugs")
     ap.add_argument("--all", action="store_true",
                     help="every virus_pages entity (template fallback allowed)")
     ap.add_argument("--limit", type=int, default=0)
@@ -413,6 +415,11 @@ def main():
     args = ap.parse_args()
     outdir = Path(args.out)
     outdir.mkdir(parents=True, exist_ok=True)
+    if args.slugs_file:
+        with open(args.slugs_file, encoding="utf-8") as fh:
+            extra = [line.strip() for line in fh
+                     if line.strip() and not line.lstrip().startswith("#")]
+        args.slugs = ",".join([x for x in (args.slugs, ",".join(extra)) if x])
     if args.slugs:
         slugs = [x.strip() for x in args.slugs.split(",") if x.strip()]
     elif args.all:
