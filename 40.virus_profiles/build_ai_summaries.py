@@ -141,6 +141,8 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=200, help="top N by coverage (default 200)")
     ap.add_argument("--all", action="store_true", help="all entities (overrides --limit)")
     ap.add_argument("--only", default="", help="comma-separated slug/name/ICTV subset")
+    ap.add_argument("--only-file", default="",
+                    help="newline-separated slug/name/ICTV subset")
     ap.add_argument("--lang", default="zh", choices=("zh", "en"))
     ap.add_argument("--workers", type=int, default=2, help="parallel API calls (default 2)")
     ap.add_argument("--retries", type=int, default=3, help="retries per item on 429/5xx (default 3)")
@@ -149,6 +151,11 @@ def main(argv=None):
     ap.add_argument("--base-url", default=DEFAULT_API)
     ap.add_argument("--timeout", type=int, default=240)
     args = ap.parse_args(argv)
+    if args.only_file:
+        with open(args.only_file, encoding="utf-8") as fh:
+            extra = [line.strip() for line in fh
+                     if line.strip() and not line.lstrip().startswith("#")]
+        args.only = ",".join([x for x in (args.only, ",".join(extra)) if x])
 
     if not INDEX.exists():
         log("missing %s — run build_profiles.py first" % INDEX)

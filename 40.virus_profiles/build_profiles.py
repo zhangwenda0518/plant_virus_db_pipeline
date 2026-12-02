@@ -2492,11 +2492,18 @@ def main(argv=None):
         help="output dir (default: docs/data/virus_pages); required with --only/--limit",
     )
     ap.add_argument("--only", default="", help="comma-separated names/slugs to build")
+    ap.add_argument("--only-file", default="",
+                    help="newline-separated names/slugs to build")
     ap.add_argument("--limit", type=int, default=0, help="build only the first N entities")
     ap.add_argument("--no-outbreak-text", action="store_true")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
 
+    if args.only_file:
+        with open(args.only_file, encoding="utf-8") as fh:
+            extra = [line.strip() for line in fh
+                     if line.strip() and not line.lstrip().startswith("#")]
+        args.only = ",".join([x for x in (args.only, ",".join(extra)) if x])
     if (args.only or args.limit) and not (args.out or "").strip():
         ap.error(
             "--only/--limit need an explicit --out DIR; refusing to overwrite "
@@ -2546,6 +2553,26 @@ def main(argv=None):
 
     log("finalizing bundles …")
     bundles = builder.finalize()
+
+    # Optional literature backfill produced by
+    # scripts/build_literature_backfill.py.  It only fills bundles that have no
+    # literature block at all, so locally mined counts always win.
+    backfill_path = DATA / "literature_backfill" / "bundle_literature_patch.json"
+    if backfill_path.exists():
+        try:
+            backfill = load_json(backfill_path)
+        except Exception as exc:  # noqa: BLE001
+            log(f"literature backfill skipped: {exc}")
+            backfill = {}
+        filled = 0
+        for bundle in bundles.values():
+            slug = bundle.get("slug")
+            if not bundle.get("literature") and slug in backfill:
+                bundle["literature"] = backfill[slug]
+                filled += 1
+        if filled:
+            log(f"applied literature backfill to {filled} bundles")
+
     if args.only:
         wanted = [x.strip() for x in args.only.split(",") if x.strip()]
         keep = {}

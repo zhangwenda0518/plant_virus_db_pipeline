@@ -171,7 +171,7 @@ python 40.virus_profiles/build_ai_summaries.py --limit 200 --workers 1
 # 指定几个病毒
 python 40.virus_profiles/build_ai_summaries.py --only CTV,TYLCV --refresh
 
-# 全量（很慢，建议 tmux/nohup；约 4,966 条）
+# 全量（很慢，建议 tmux/nohup；约 5,512 条）
 python 40.virus_profiles/build_ai_summaries.py --all --workers 1
 
 # 英文版（不推荐：英文 guide 现在由中文摘要翻译，见下节）
@@ -205,7 +205,7 @@ python 40.virus_profiles/translate_ai_summaries.py --all --workers 10 \
 
 ## 实体归并规则
 
-1. 以 `virus_directory.json` 的 4,966 个物种名（ICTV/参考库名）为实体骨架。
+1. 以 `virus_directory.json` 的 5,512 个物种名（ICTV/参考库名）为实体骨架。
 2. 用 `name_mapping.tsv`、`virus_aliases.json`、`virus_entity_lookup.json`、EPPO
    `other_names`、DPV `species/acronym`、关系库 `canonical_name/ictv_name` 等补别名。
 3. 同一条记录如果同时命中多个实体（例如 Cucumber mosaic virus 与它的 RNA1/RNA2/RNA3
