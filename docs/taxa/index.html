@@ -395,7 +395,7 @@
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=10"></script>
+<script src="/lib/site-nav.js?v=11"></script>
 <script src="/i18n.js?v=6"></script>
 <header>
   <h1 data-i18n="Virus Taxonomy: Families, Genera &amp; Species|植物病毒分类：科·属·种">Virus Taxonomy: Families, Genera &amp; Species</h1>
@@ -417,8 +417,8 @@
       <option value="ncbi" data-i18n="Name: NCBI preferred|名称：NCBI 优先">Name: NCBI preferred</option>
     </select>
     <select id="scope">
-      <option value="msl41" data-i18n="ICTV MSL41 (42 families / 200 genera / 2,637 species)|ICTV MSL41（42 科 / 200 属 / 2,637 种）">ICTV MSL41 (42 families / 200 genera / 2,637 species)</option>
-      <option value="all" data-i18n="All (including local extensions)|全部（含本地扩展）">All (including local extensions)</option>
+      <option value="all" selected data-i18n="All families / genera / species (5,512 species)|全部科属种（5,512 种）">All families / genera / species (5,512 species)</option>
+      <option value="msl41" data-i18n="ICTV MSL41 only (42 families / 200 genera / 2,637 species)|仅 ICTV MSL41（42 科 / 200 属 / 2,637 种）">ICTV MSL41 only (42 families / 200 genera / 2,637 species)</option>
       <option value="local" data-i18n="Local extensions only|仅本地扩展">Local extensions only</option>
     </select>
     <select id="group"><option value="" data-i18n="All genome types|全部基因组类型">All genome types</option></select>
@@ -447,7 +447,7 @@
   var IMG_BASE = "../data/viralzone/";
   var DPV_IMG_BASE = "../data/dpv_images/";
   var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "",
-    scope: "msl41", open: {}, tocObserver: null, nameMode: "both", lastRecord: null,
+    scope: "all", open: {}, tocObserver: null, nameMode: "both", lastRecord: null,
     activeDb: "ictv",
     wikiIndex: null, wikiPending: {},
     speciesIndex: null, speciesMeta: null, speciesLoading: null,

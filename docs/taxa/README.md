@@ -121,11 +121,11 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
 
 **主干 = 本地 plant virus info**（`scripts/plant_scope.py`，`docs/data/species_crosswalk.tsv`）：
 
-- **81 个科条目 / 215 个属 / 5,098 个物种**（215 = 214 个本地有记录属 + Betagymnorhavirus，仅 MSL41）
+- **81 个科条目 / 215 个属 / 5,512 个物种**（215 = 214 个本地有记录属 + Betagymnorhavirus，仅 MSL41）
 - 81 个科条目 = 61 个正式科 + 19 个 `unclassified X` 标签 + 1 个 `Unassigned` 桶
 - `Unassigned` 共 **561 种** = 559 个 `taxonomy_missing` 物种 + 2 个 `Family=None` 记录
 - 属：214 个；本地物种里有属名的种按 `plant_scope` 的 `Family|Genus` 归属
-- **默认视图 = ICTV MSL41（42 科 / 200 属 / 2,637 种）**；本地 81 个科条目 / 214 属 / 5,098 种通过“全部/仅本地扩展”查看
+- **默认视图 = 全部科属种（81 科 / 215 属 / 5,512 种）**；ICTV MSL41 子集（42 科 / 200 属 / 2,637 种）可在 scope 下拉中单独查看
 - ICTV：**58/81** 个条目有可解析章节；属级 **117/214**（在线 genus 页 + 本地 ICTV 语料 `6.knowledge_rag/databases/ictv_md` 回退）
 - **ICTV Report 本身只发布部分科的章节**（2026-11 实测约 195 章）：42 个 MSL41 植物病毒科里有 7 个查不到章节——
   Tombusviridae、Ourmiaviridae、Alphasatellitidae、Tolecusatellitidae、Fusagraviridae、Geplanaviridae、Mahapunaviridae
