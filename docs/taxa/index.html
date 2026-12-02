@@ -45,7 +45,7 @@
   input, select {
     font: inherit; color: var(--ink); background: #fff;
     border: 1px solid var(--line); border-radius: 7px;
-    padding: 7px 9px; width: 100%;
+    padding: 7px 9px; width: 100%; min-width: 0; max-width: 100%;
   }
   input:focus, select:focus { outline: 2px solid #cfe0ee; border-color: var(--accent); }
   .row { display: flex; gap: 8px; }
@@ -417,8 +417,8 @@
       <option value="ncbi" data-i18n="Name: NCBI preferred|名称：NCBI 优先">Name: NCBI preferred</option>
     </select>
     <select id="scope">
-      <option value="all" selected data-i18n="All families / genera / species (5,512 species)|全部科属种（5,512 种）">All families / genera / species (5,512 species)</option>
-      <option value="msl41" data-i18n="ICTV MSL41 only (42 families / 200 genera / 2,637 species)|仅 ICTV MSL41（42 科 / 200 属 / 2,637 种）">ICTV MSL41 only (42 families / 200 genera / 2,637 species)</option>
+      <option value="all" selected data-i18n="All species (5,512)|全部物种（5,512）">All species (5,512)</option>
+      <option value="msl41" data-i18n="ICTV MSL41 only (2,637)|仅 ICTV MSL41（2,637）">ICTV MSL41 only (2,637)</option>
       <option value="local" data-i18n="Local extensions only|仅本地扩展">Local extensions only</option>
     </select>
     <select id="group"><option value="" data-i18n="All genome types|全部基因组类型">All genome types</option></select>
