@@ -59,6 +59,22 @@
  *     惰性加载 /lib/command-palette.js（cmdk 概念的原生 JS 复刻：本地模块索引
  *     + /api/v1/search 全库检索，键盘导航、焦点还原）。同时向 palette 暴露
  *     PVDB_nav.GROUPS / FLAT 作为模块数据源。
+ * v4.26（2026-12-01）: Analysis Tools 新增 Genome Browser（/tools/vgv/）——
+ *     VGV（作者授权）植物病毒适配版：序列 / CDS / 蛋白 / Pfam / GC 轨道，站内唯一基因组浏览器；
+ *     原 igv.js 页面（/tools/genome/）已重定向下线。
+ * v4.25（2026-12-01）: Analysis Tools 新增 Comparative & Evo（/tools/analyze/）——
+ *     Rust/WASM 本地工作台：SDT identity 矩阵 / GC3 / RSCU/ENC / Ka-Ks / π/θ/
+ *     Tajima/Fu / mismatch / NJ 树 / RTT / Fitch 迁移；与 MMPV-RNA 的
+ *     popgen_analysis.py、utils/dnasp.py 口径逐项对齐，序列不上传。
+ * v4.24（2026-12-01）: Analysis Tools 新增 Browser Workbench（/tools/walrus/）——
+ *     HyPhy 3 WALRUS 的本地 WASM 镜像：密码子比对 + MG94 进化树 + 重组 ΔBIC
+ *     扫描 + 选择压力检验全部在浏览器内完成，序列不上传；仅接受单 CDS。
+ * v4.23（2026-11-29）: 双模式（用户 / 开发者）。顶栏注入模式胶囊，开发者模式
+ *     才追加 Developer 分组（控制台 / 任务中心 / 服务健康 / 审计入口）。
+ *     模式与 UI 由 /lib/mode.js 统一管理；本文件只保证：
+ *       ① 同步期先落 html[data-pvdb-mode]，避免开发者区块闪现；
+ *       ② 开发者分组始终带 .dev-only，用户模式下 CSS 直接隐藏；
+ *       ③ 加载 mode.js（页面已加载则复用）。
  * v4.19（2026-11-25）: 移除 Schematic Atlas（/figures/）——形态已由 ViralZone /
  *     科属页覆盖，基因组由 Explorer/Reference 提供；旧链接 301 → /viralzone/。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
@@ -106,6 +122,38 @@
   // data-active / data-badge / data-footer 会静默失效 —— v3 修复）
   var ME = (typeof document.currentScript === 'object' && document.currentScript) || null;
 
+  /* v4.23 双模式：导航注入前先落 html[data-pvdb-mode]，避免开发者分组闪现。
+     完整状态管理（写回 / 切换 / 事件）在 /lib/mode.js，这里只做同步预置。 */
+  (function earlyMode() {
+    var m = null;
+    try {
+      var hit = /[?&]mode=([^&]+)/.exec(window.location.search || '');
+      if (hit) {
+        var v = decodeURIComponent(hit[1]).toLowerCase();
+        if (v === 'dev' || v === 'developer' || v === 'admin' || v === '1') m = 'dev';
+        else if (v === 'user' || v === 'public' || v === '0') m = 'user';
+      }
+    } catch (e) {}
+    if (!m) {
+      try {
+        var saved = window.localStorage.getItem('pvdb_mode');
+        if (saved === 'dev' || saved === 'user') m = saved;
+      } catch (e) {}
+    }
+    /* 2026-12-01 页面密码：会话里没有 token + 解锁标记时，dev 一律按 user 渲染，
+       mode.js 载入后会弹密码框；避免 nav 先落 dev 造成内部入口闪现。 */
+    if (m === 'dev') {
+      var ok = false;
+      try {
+        ok = window.sessionStorage.getItem('pvdb_dev_unlocked') === '1' &&
+             !!window.sessionStorage.getItem('pvdb_admin_token');
+      } catch (e) {}
+      if (!ok) m = 'user';
+    }
+    m = m || 'user';
+    try { document.documentElement.setAttribute('data-pvdb-mode', m); } catch (e) {}
+  })();
+
   var CSS = [
     '#pvdb-nav{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#0f766e);color:#fff;',
     'min-height:50px;display:flex;align-items:center;flex-wrap:wrap;padding:0 18px;gap:8px;',
@@ -137,6 +185,13 @@
     '#pvdb-nav .sub a{font-size:13px;padding:8px 14px}',
     '#pvdb-nav .has-sub.sub-open>.sub{display:flex}',
     '#pvdb-nav .spacer{flex:1}',
+    /* v4.23 双模式：默认隐藏 .dev-only（脚本未加载/JS 失败也不会漏出内部入口） */
+    'html:not([data-pvdb-mode="dev"]) .dev-only{display:none!important}',
+    'html[data-pvdb-mode="dev"] .user-only{display:none!important}',
+    '#pvdb-nav .grp.dev-grp>.grp-btn{background:rgba(180,83,9,.86);border:1px solid rgba(253,230,138,.45)}',
+    '#pvdb-nav .grp.dev-grp>.grp-btn:hover,#pvdb-nav .grp.dev-grp.open>.grp-btn{background:#b45309}',
+    '#pvdb-nav .grp.dev-grp>.grp-btn .car{color:#fde68a}',
+    '#pvdb-nav .dev-dot{width:7px;height:7px;border-radius:50%;background:#fde68a;display:inline-block;flex-shrink:0}',
     '#pvdb-nav .badge{background:rgba(255,255,255,.15);color:#fff;font-size:11px;padding:3px 9px;border-radius:999px;flex-shrink:0}',
     '@media (max-width:860px){#pvdb-nav .badge{display:none}#pvdb-nav .pvdb-search{display:none}}',
         /* v4.22 search pill */
@@ -180,113 +235,140 @@
 
   /* v4.1 分组：与首页四大分区同名同口径；sub = 三级飞出（URL 均为线上实际路由） */
   var GROUPS = [
-    { t: 'Data Resources', i: 'Data Resources|数据资源', items: [
+    { t: 'Sequences & Structures', i: 'Sequences & Structures|序列与结构', items: [
       { t: 'Reference', h: '/reference/', i: 'Reference|参考数据库', sub: [
         { t: 'Reference Home', h: '/reference/', i: 'Reference Home|参考库首页' },
         { t: 'Segmented Genomes', h: '/reference/segmented.html', i: 'Segmented Genomes|分节基因组浏览器' },
         { t: 'Non-segmented Genomes', h: '/reference/nonsegmented.html', i: 'Non-segmented Genomes|无分节基因组浏览器' },
+        { t: 'Reference Proteins', h: '/reference/protein/', i: 'Reference Proteins|参考蛋白' },
         { t: 'Download Data', h: '/reference/download.html', i: 'Download Data|数据下载' },
         { t: 'Submit Sequences', h: '/reference/submit.html', i: 'Submit Sequences|序列提交' }
       ]},
+      { t: 'Sequence Features & RNA', h: '/features/', i: 'Sequence Features & RNA|序列特征与 RNA 二级结构' },
       { t: 'Structures', h: '/structures3d/', i: 'Structures|蛋白结构', sub: [
         { t: 'RVPSD · AF2 Library', h: '/structures3d/', i: 'RVPSD · AF2 Library|RVPSD · AF2 结构库' },
         { t: 'Structure Atlas (reconciled)', h: '/structures3d/atlas/', i: 'Structure Atlas (reconciled)|结构总览（覆盖对账）' },
         { t: 'VAD Supplement', h: '/structures3d/vad.html', i: 'VAD Supplement|VAD 结构补充' },
         { t: 'Lite Subset Viewer', h: '/structures3d/lite.html', i: 'Lite Subset Viewer|轻量子集查看' }
       ]},
-      { t: 'Sequence Features & RNA', h: '/features/', i: 'Sequence Features & RNA|序列特征与 RNA 二级结构' },
-      { t: 'Primers', h: '/primers/', i: 'Primers|引物' },
-      { t: 'EVE Landscape', h: '/eve/', i: 'EVE Landscape|EVE 全景' },
+      { t: 'ScanFold RNA Structure', h: '/scanfold/', i: 'ScanFold RNA Structure|ScanFold RNA 结构扫描' },
+      { t: 'Browser Workbench', h: '/tools/walrus/', i: 'Browser Workbench|浏览器本地分析', sub: [
+        { t: 'HyPhy / WALRUS (WASM)', h: '/tools/walrus/', i: 'HyPhy / WALRUS (WASM)|HyPhy 本地分析' },
+        { t: 'Cross-species Gene Catalog', h: '/tools/walrus/genes/', i: 'PlantVirusDB Gene Catalog|PlantVirusDB 基因目录' },
+        { t: 'Intraspecific Species Cohorts', h: '/tools/walrus/species/', i: 'Species Cohorts (intraspecific)|种内 cohort' },
+        { t: 'Genome → CDS (cawlign Extract)', h: '/tools/walrus/extract/', i: 'cawlign Extract (genome→CDS)|cawlign 参考提取 CDS' },
+        { t: 'Comparative & Evo (WASM)', h: '/tools/analyze/', i: 'Comparative & Evo (WASM)|比较基因组与进化动力学' },
+        { t: 'Genome Browser (VGV)', h: '/tools/vgv/', i: 'Genome Browser (VGV)|基因组浏览器' }
+      ]},
       { t: 'Phylogeny', h: '/phylo/', i: 'Phylogeny|进化树', sub: [
         { t: 'Taxonomy + Molecular Trees', h: '/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
         { t: 'Family-level Trees', h: '/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' }
       ]},
-      { t: 'Families & Genera', h: '/taxa/', i: 'Families & Genera|科属知识库' },
-      { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
-        { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
-        { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
-        { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
-      ]},
+      { t: 'EVE Landscape', h: '/eve/', i: 'EVE Landscape|EVE 全景' },
+      { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' },
     ]},
-    { t: 'Disease & Resistance', i: 'Disease & Resistance|病害与抗性', items: [
+    { t: 'Virus Profiles', i: 'Virus Profiles|病毒档案', items: [
+      { t: 'Virus Profiles', h: '/viruspage/', i: 'Virus Profiles|病毒全档' },
       { t: 'Diseases & Symptoms', h: '/diseases/', i: 'Diseases & Symptoms|病害与症状', sub: [
         { t: 'Viral Diseases', h: '/diseases/', i: 'Viral Diseases|病毒病害' },
+        { t: 'Symptom Differential', h: '/differential/', i: 'Symptom Differential|症状鉴别' },
         { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' }
       ]},
+      { t: 'Relations', h: '/relations/', i: 'Relations|病毒-媒介-宿主', sub: [
+        { t: 'Hosts', h: '/relations/host/', i: 'Hosts|宿主' },
+        { t: 'Vectors', h: '/relations/vector/', i: 'Vectors|媒介' },
+        { t: 'Transmission modes', h: '/relations/mode/', i: 'Transmission modes|传播方式' },
+        { t: 'All triplets', h: '/relations/', i: 'All triplets|全部三元组' }
+      ]},
+      { t: 'Virus Taxonomy', h: '/taxa/', i: 'Virus Taxonomy|病毒分类（科·属·种）' },
+      { t: 'ViralZone', h: '/viralzone/', i: 'ViralZone|病毒百科' },
+    ]},
+    { t: 'Control & Regulation', i: 'Control & Regulation|防治监管', items: [
+      { t: 'Quarantine & Outbreak', h: '/alerts/', i: 'Quarantine & Outbreak|检疫与疫情', sub: [
+        { t: 'Outbreak Context', h: '/alerts/', i: 'Outbreak Context|疫情上下文' },
+        { t: 'Country Regulations', h: '/alerts/#regulatory', i: 'Country Regulations|各国监管' },
+        { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' }
+      ]},
+      { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' },
       { t: 'Genes & sRNAs', h: '/genes/', i: 'Genes & sRNAs|抗性基因', sub: [
         { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
         { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' },
         { t: 'miRNA Targets Browser', h: '/genes/gene_browser.html#mirna', i: 'miRNA Targets Browser|miRNA 靶标浏览' },
         { t: 'Antiviral Chemistry', h: '/genes/chem/', i: 'Antiviral Chemistry|抗病毒化合物' }
       ]},
-      { t: 'Compare', h: '/compare/', i: 'Compare|覆盖比较' },
-      { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库', sub: [
-        { t: 'Evidence records', h: '/evidence/', i: 'Evidence records|证据记录' },
-        { t: 'Literature evidence', h: '/litmin/', i: 'Literature evidence|文献证据' }
+      { t: 'Primers', h: '/primers/', i: 'Primers|引物' },
+      { t: 'PV-miRNA', h: '/pamirdb/', i: 'PV-miRNA|PV-miRNA 预测', sub: [
+        { t: 'Prediction Workspace', h: '/pamirdb/', i: 'Prediction Workspace|预测工作台' },
+        { t: 'miRNA–Protein Network', h: '/pamirdb/network.html', i: 'miRNA–Protein Network|miRNA-蛋白互作网络' }
       ]},
-      { t: 'Quarantine & Outbreak', h: '/alerts/', i: 'Quarantine & Outbreak|检疫与疫情', sub: [
-        { t: 'Outbreak Context', h: '/alerts/', i: 'Outbreak Context|疫情上下文' },
-        { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' }
-      ]},
-      { t: 'Control & Detection', h: '/control/', i: 'Control & Detection|防控与检测' },
-      /* 2026-11-24: Relations 收成一个入口 —— 三份数据（GenBank 宿主层 / 文献三元组
-         / 审计证据池）现在是 /relations/ 页内的三个标签，不再各占一个菜单项。
-         原来的 5 条子项里，① Virus–Host Pairs 与 ② Vector–Host Table 落到同一屏，
-         #graph/#tvh/#hosts 三个视图在导航里根本不存在。旧 URL（/network/、
-         /relations/explorer/、/relations/mode/）全部保留可访问。 */
-      { t: 'Relations', h: '/relations/', i: 'Relations|病毒-媒介-宿主' },
-    ]},
-    { t: 'Analysis Tools', i: 'Analysis Tools|分析工具', items: [
-      { t: 'Explorer', h: '/explorer/', i: 'Explorer|病毒浏览器' },
-      { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
       { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接' },
+    ]},
+    { t: 'Identification & Annotation', i: 'Identification & Annotation|鉴定与注释', items: [
+      { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
+      { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
+        { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
+        { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
+        { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
+      ]},
+      { t: 'Serratus Discovery', h: '/serratus/', i: 'Serratus Discovery|Serratus 病毒发现' },
       { t: 'Workflow', h: '/workflow/', i: 'Workflow|分析流程' },
       { t: 'ORF & Protein Annotation', h: '/orfann/', i: 'ORF & Protein Annotation|ORF 与蛋白注释', sub: [
         { t: 'Annotate a genome', h: '/orfann/', i: 'Annotate a genome|注释序列' },
         { t: 'Reference Proteins', h: '/reference/protein/', i: 'Reference Proteins|参考蛋白' },
         { t: 'Protein Clusters', h: '/reference/protein/reference/cluster', i: 'Protein Clusters|蛋白聚类' }
       ]},
-      { t: 'ViralZone', h: '/viralzone/', i: 'ViralZone|病毒百科' },
-      { t: 'NCBI Submission', h: '/ncbisub/', i: 'NCBI Submission|NCBI 提交' },
       { t: 'Protein Annotation DB', h: '/protein_annotation/', i: 'Protein Annotation DB|蛋白注释库' },
-      { t: 'PV-miRNA', h: '/pamirdb/', i: 'PV-miRNA|PV-miRNA 预测', sub: [
-        { t: 'Prediction Workspace', h: '/pamirdb/', i: 'Prediction Workspace|预测工作台' },
-        { t: 'miRNA–Protein Network', h: '/pamirdb/network.html', i: 'miRNA–Protein Network|miRNA-蛋白互作网络' }
-      ]},
+      { t: 'NCBI Submission', h: '/ncbisub/', i: 'NCBI Submission|NCBI 提交' },
     ]},
     { t: 'Knowledge & Support', i: 'Knowledge & Support|知识与支持', items: [
       { t: 'Literature', h: '/literature/', i: 'Literature|文献追踪' },
       { t: 'Knowledge RAG', h: '/knowledge/', i: 'Knowledge RAG|知识库问答' },
-      { t: 'Coverage Matrix', h: '/coverage/', i: 'Coverage Matrix|数据覆盖' },
-      { t: 'Resources', h: '/resources.html', i: 'Resources|资源' }
+      { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库', sub: [
+        { t: 'Evidence records', h: '/evidence/', i: 'Evidence records|证据记录' },
+        { t: 'Literature evidence', h: '/litmin/', i: 'Literature evidence|文献证据' }
+      ]},
+      { t: 'Resources', h: '/resources.html', i: 'Resources|资源' },
+      { t: 'Help & Docs', h: '/help/', i: 'Help & Docs|帮助文档', sub: [
+        { t: 'Help Center', h: '/help/', i: 'Help Center|帮助中心' },
+        { t: 'Reference Guide', h: '/help/reference.html', i: 'Reference Guide|参考库指南' },
+        { t: 'Primers Guide', h: '/help/primers.html', i: 'Primers Guide|引物库指南' },
+        { t: 'Explorer Guide', h: '/help/explorer.html', i: 'Explorer Guide|病毒浏览器指南' },
+        { t: 'Structures Guide', h: '/help/uniprot3d.html', i: 'Structures Guide|蛋白结构指南' },
+        { t: 'Fold Web Guide', h: '/help/fold.html', i: 'Fold Web Guide|自折叠服务指南' },
+        { t: 'Relations Guide', h: '/help/relations.html', i: 'Relations Guide|关系库指南' },
+        { t: 'Vector Guide', h: '/help/vector.html', i: 'Vector Guide|媒介数据指南' },
+        { t: 'Photos Guide', h: '/help/photos.html', i: 'Photos Guide|症状照片指南' },
+        { t: 'EVE Guide', h: '/help/eve.html', i: 'EVE Guide|EVE 全景指南' },
+        { t: 'Genes Guide', h: '/help/genes.html', i: 'Genes Guide|抗性基因指南' },
+        { t: '1KP Guide', h: '/help/onekp.html', i: '1KP Guide|1KP 病毒组指南' },
+        { t: 'Phylogeny Guide', h: '/help/phylo.html', i: 'Phylogeny Guide|进化树指南' },
+        { t: 'Virus-Identify Guide', h: '/help/metabuli.html', i: 'Virus-Identify Guide|病毒鉴定指南' },
+        { t: 'PV-miRNA Guide', h: '/help/pamirdb.html', i: 'PV-miRNA Guide|PV-miRNA 指南' },
+        { t: 'Literature Guide', h: '/help/literature.html', i: 'Literature Guide|文献追踪指南' },
+        { t: 'Knowledge Guide', h: '/help/knowledge.html', i: 'Knowledge Guide|知识库指南' },
+        { t: 'Resources Guide', h: '/help/resources.html', i: 'Resources Guide|资源页指南' },
+        { t: 'API Guide', h: '/help/api.html', i: 'API Guide|API 文档' }
+      ]},
     ]},
-    { t: 'Help & Docs', i: 'Help & Docs|帮助文档', items: [
-      { t: 'Help Center', h: '/help/', i: 'Help Center|帮助中心' },
-      { t: 'Reference Guide', h: '/help/reference.html', i: 'Reference Guide|参考库指南' },
-      { t: 'Primers Guide', h: '/help/primers.html', i: 'Primers Guide|引物库指南' },
-      { t: 'Explorer Guide', h: '/help/explorer.html', i: 'Explorer Guide|病毒浏览器指南' },
-      { t: 'Structures Guide', h: '/help/uniprot3d.html', i: 'Structures Guide|蛋白结构指南' },
-      { t: 'Fold Web Guide', h: '/help/fold.html', i: 'Fold Web Guide|自折叠服务指南' },
-      { t: 'Relations Guide', h: '/help/relations.html', i: 'Relations Guide|关系库指南' },
-      { t: 'Vector Guide', h: '/help/vector.html', i: 'Vector Guide|媒介数据指南' },
-      { t: 'Photos Guide', h: '/help/photos.html', i: 'Photos Guide|症状照片指南' },
-      { t: 'EVE Guide', h: '/help/eve.html', i: 'EVE Guide|EVE 全景指南' },
-      { t: 'Genes Guide', h: '/help/genes.html', i: 'Genes Guide|抗性基因指南' },
-      { t: '1KP Guide', h: '/help/onekp.html', i: '1KP Guide|1KP 病毒组指南' },
-      { t: 'Phylogeny Guide', h: '/help/phylo.html', i: 'Phylogeny Guide|进化树指南' },
-      { t: 'Virus-Identify Guide', h: '/help/metabuli.html', i: 'Virus-Identify Guide|病毒鉴定指南' },
-      { t: 'PV-miRNA Guide', h: '/help/pamirdb.html', i: 'PV-miRNA Guide|PV-miRNA 指南' },
-      { t: 'Literature Guide', h: '/help/literature.html', i: 'Literature Guide|文献追踪指南' },
-      { t: 'Knowledge Guide', h: '/help/knowledge.html', i: 'Knowledge Guide|知识库指南' },
-      { t: 'Resources Guide', h: '/help/resources.html', i: 'Resources Guide|资源页指南' },
-      { t: 'API Guide', h: '/help/api.html', i: 'API Guide|API 文档' }
-    ]}
   ];
 
   /* 不入组的直链 */
   var FLAT = [
     { t: 'Methods', h: '/methods.html', i: 'Methods|方法与局限' }
   ];
+
+  /* v4.23 开发者分组：只在开发者模式渲染可见（CSS 由 .dev-only 兜底）。
+     不并入 GROUPS，避免命令面板 / 站点地图在用户模式下暴露内部入口。 */
+  var DEV_GROUP = {
+    t: 'Developer', i: 'Developer|开发者', dev: true, items: [
+      { t: 'Dev Console', h: '/dev/', i: 'Dev Console|开发者控制台' },
+      { t: 'Task Center', h: '/metabuli/?tab=tasks', i: 'Task Center|任务中心' },
+      { t: 'Service Health', h: '/dev/#health', i: 'Service Health|服务健康' },
+      { t: 'API Catalog', h: '/api/v1', i: 'API Catalog|API 目录' },
+      { t: 'Coverage Audit', h: '/coverage/', i: 'Coverage Audit|覆盖审计' },
+      { t: 'Numbers Ledger', h: '/numbers.html', i: 'Numbers Ledger|数字口径' }
+    ]
+  };
 
   function esc(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -317,22 +399,31 @@
     return linkHtml(it, activeOverride);
   }
 
+  function groupHtml(grp, activeOverride) {
+    var grpOn = false, links = [];
+    for (var k = 0; k < grp.items.length; k++) {
+      var a = itemHtml(grp.items[k], activeOverride);
+      if (a.indexOf('class="on"') !== -1 || a.indexOf('mi-sub-link on') !== -1) grpOn = true;
+      links.push(a);
+    }
+    var cls = 'grp' + (grpOn ? ' on' : '') + (grp.dev ? ' dev-grp dev-only' : '');
+    var dot = grp.dev ? '<span class="dev-dot" aria-hidden="true"></span>' : '';
+    // 可翻译文案放在内层 span：i18n.js 直接覆写 textContent，不能吃掉箭头
+    return '<div class="' + cls + '">' +
+      '<button type="button" class="grp-btn" aria-haspopup="true" aria-expanded="false">' +
+      dot + '<span' + (grp.i ? ' data-i18n="' + esc(grp.i) + '"' : '') + '>' + esc(grp.t) + '</span>' +
+      '<span class="car" aria-hidden="true">&#9662;</span></button>' +
+      '<div class="menu">' + links.join('') + '</div></div>';
+  }
+
   function buildHtml(activeOverride) {
     var out = ['<nav id="pvdb-nav" aria-label="Primary"><a class="brand" href="/">Plant Virus DB</a>'];
     for (var g = 0; g < GROUPS.length; g++) {
-      var grp = GROUPS[g], grpOn = false, links = [];
-      for (var k = 0; k < grp.items.length; k++) {
-        var a = itemHtml(grp.items[k], activeOverride);
-        if (a.indexOf('class="on"') !== -1 || a.indexOf('mi-sub-link on') !== -1) grpOn = true;
-        links.push(a);
-      }
-      // 可翻译文案放在内层 span：i18n.js 直接覆写 textContent，不能吃掉箭头
-      out.push('<div class="grp' + (grpOn ? ' on' : '') + '">' +
-        '<button type="button" class="grp-btn" aria-haspopup="true" aria-expanded="false">' +
-        '<span' + (grp.i ? ' data-i18n="' + esc(grp.i) + '"' : '') + '>' + esc(grp.t) + '</span>' +
-        '<span class="car" aria-hidden="true">&#9662;</span></button>' +
-        '<div class="menu">' + links.join('') + '</div></div>');
+      out.push(groupHtml(GROUPS[g], activeOverride));
     }
+    /* v4.23：Developer 分组始终渲染，但带 .dev-only —— 用户模式由 CSS 隐藏，
+       切到开发者模式后无需重载页面即可出现。 */
+    out.push(groupHtml(DEV_GROUP, activeOverride));
     for (var f = 0; f < FLAT.length; f++) {
       out.push(linkHtml(FLAT[f], activeOverride));
     }
@@ -343,6 +434,7 @@
       '<span data-i18n="Search|搜索">Search</span>' +
       '<kbd>' + (isMac ? '⌘K' : 'Ctrl+K') + '</kbd></button>');
     out.push('<span class="spacer"></span>');
+    out.push('<span id="pvdb-mode-slot"></span>');
     out.push('<span id="pvdb-lang-slot"></span>');
     out.push('<span class="badge" id="pvdb-nav-badge" style="display:none"></span>');
     out.push('</nav>');
@@ -561,6 +653,7 @@
     if (badgeTxt) setBadge(badgeTxt);
     bindPalette();
     ensureToast();
+    ensureMode();
   }
 
   /* v4.22: stacked toasts site-wide (lazy script tag, non-blocking) */
@@ -645,7 +738,16 @@
     document.head.appendChild(s);
   }
 
-  window.PVDB_nav = { setBadge: setBadge, GROUPS: GROUPS, FLAT: FLAT };
+  window.PVDB_nav = { setBadge: setBadge, GROUPS: GROUPS, FLAT: FLAT, DEV_GROUP: DEV_GROUP };
+
+  /* v4.23: 加载双模式控制器（页面已自带则直接复用） */
+  function ensureMode() {
+    if (window.PVDB_mode) return;
+    var s = document.createElement('script');
+    s.src = '/lib/mode.js?v=2';
+    s.async = true;
+    document.head.appendChild(s);
+  }
 
   /* ---- v4.22: command palette loader (lazy, one script tag) ---- */
   function ensurePalette() {
