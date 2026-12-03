@@ -1442,6 +1442,37 @@
       box.innerHTML = '<p class="muted">Wikipedia 词条载入失败：' + esc(err.message) + "</p>";
     });
   }
+  function loadTaxonAIPanel() {
+    var box = document.getElementById("taxon-ai-content");
+    if (!box || box.getAttribute("data-loaded") === "1") return;
+    var rank = box.getAttribute("data-rank");
+    var slug = box.getAttribute("data-slug");
+    var lang = (window.PVDB_i18n && typeof window.PVDB_i18n.lang === "function")
+      ? window.PVDB_i18n.lang() : "zh";
+    if (lang !== "en") lang = "zh";
+    box.innerHTML = '<p class="muted">正在载入 AI Summary…</p>';
+    fetch("../data/taxa/ai_summaries/" + encodeURIComponent(rank) + "/" +
+      encodeURIComponent(slug) + ".json", { cache: "no-cache" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        var sections = data[lang] || data.zh || [];
+        var html = sections.map(function (section) {
+          return "<h3>" + esc(section.title || "") + "</h3>" +
+            "<p>" + esc(section.body || "") + "</p>";
+        }).join("");
+        html += '<div class="wiki-attrib">AI Summary（' + esc(data.model || "AI") +
+          "）依据 ICTV Report、ViralZone、Wikipedia 与本地统计生成；" +
+          "未提供的字段不应视为自然界不存在。</div>";
+        box.innerHTML = html;
+        box.setAttribute("data-loaded", "1");
+      })
+      .catch(function (err) {
+        box.innerHTML = '<p class="muted">AI Summary 载入失败：' + esc(err.message) + "</p>";
+      });
+  }
   function detailTabsHtml(tabs) {
     return '<div class="detail-tabs" id="detail-tabs">' +
       tabs.map(function (tab) {
@@ -1456,7 +1487,7 @@
     });
   }
   function applyDetailTab() {
-    ["ictv", "vz", "dpv", "eppo", "wiki"].forEach(function (db) {
+    ["ictv", "vz", "dpv", "eppo", "wiki", "ai"].forEach(function (db) {
       var panel = document.getElementById("panel-" + db);
       if (panel) panel.hidden = db !== state.activeDb;
     });
@@ -1468,6 +1499,7 @@
   function setDetailTab(db) {
     state.activeDb = db;
     if (db === "wiki") loadWikiPanel();
+    if (db === "ai") loadTaxonAIPanel();
     applyDetailTab();
     renderToc();
   }
@@ -1486,6 +1518,7 @@
     prepareDetailAnchors();
     applyDetailTab();
     if (state.activeDb === "wiki") loadWikiPanel();
+    if (state.activeDb === "ai") loadTaxonAIPanel();
     renderToc();
   }
   function renderDetail(record) {
@@ -1502,6 +1535,7 @@
       (record.provisional ? '<span class="badge prov">provisional</span>' : "");
     var tabs = [{ id: "ictv", label: "ICTV Report" }, { id: "vz", label: "ViralZone" }];
     if (wiki) tabs.push({ id: "wiki", label: "Wikipedia" });
+    tabs.push({ id: "ai", label: "AI Summary" });
     var html = '<div class="detail-head"><h2>' + title + "</h2>" +
       detailTabsHtml(tabs) + "</div>";
     var crumbs = lineageCrumbs(record);
@@ -1587,6 +1621,11 @@
         '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
         "</section></div>";
     }
+    html += '<div id="panel-ai" class="tab-panel" hidden>' +
+      '<section class="block" id="sec-ai"><h3>AI Summary</h3>' +
+      '<div id="taxon-ai-content" data-rank="' + esc(record.rank) + '" data-slug="' +
+      esc(record.slug) + '"><p class="muted">正在载入 AI Summary…</p></div>' +
+      "</section></div>";
     html += '<section class="block" id="sec-local"><h3>本地快照</h3>' + localPanel(record) + "</section>";
 
     var knowledge = record.knowledge || {};
