@@ -191,6 +191,10 @@
     padding: 9px 0; margin: 10px 0 14px; font-size: 12.5px; color: var(--muted);
   }
   .facts b { color: var(--ink); }
+  .overview-sub {
+    margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line);
+  }
+  .overview-sub h4 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
   .chip {
     display: inline-block; border: 1px solid var(--line); border-radius: 999px;
     padding: 2px 9px; margin: 0 6px 6px 0; font-size: 12px; background: #f8fbfd;
@@ -957,6 +961,32 @@
       '<p class="muted">共 ' + num((record.species || []).length) + " 个物种。点击物种名进入种级页（DPV 全文、寄主/国家与站内入口）；↗ 打开 Virus 360。记录数/寄主数等均为本地统计。</p>";
     return html;
   }
+  function overviewExtras(record) {
+    var knowledge = record.knowledge || {};
+    var html = '<div class="overview-sub"><h4>知识库</h4>';
+    if (record.rank === "species") {
+      html += speciesLinksPanel(record);
+    } else {
+      html += '<div class="links"><a href="' +
+        esc(knowledge.rag_query || "/knowledge/") + '" target="_blank" rel="noopener">' +
+        "在 RAG 知识库检索 " + esc(record.name) + " ↗</a>" +
+        (knowledge.dpv_species ? '<span class="chip">DPV 描述物种 <b>' +
+          num(knowledge.dpv_species) + "</b></span>" : "") + "</div>";
+    }
+    html += '<p class="muted">检索语料由 ICTV、DPV、ViroidDB 等本地文档构成；' +
+      "缺失只表示未策展，不代表自然界不存在。</p></div>";
+    var sources = record.sources || [];
+    if (sources.length) {
+      html += '<div class="overview-sub"><h4>来源与许可</h4><div class="links">' +
+        sources.map(function (src) {
+          return src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' +
+            esc(src.name) + " ↗</a>" : '<span class="chip">' + esc(src.name) + "</span>";
+        }).join("") + "</div>" +
+        '<p class="muted">ICTV Report 按 CC BY 4.0；ViralZone 按 CC BY 4.0；' +
+        "DPV/EPPO 正文版权归原作者与出版方，本页只统计并链接。</p></div>";
+    }
+    return html;
+  }
   function dpvPanel(dpv) {
     var covered = (state.speciesMeta && state.speciesMeta.with_dpv) ||
       ((state.index && (state.index.meta || {}).species_pages_with_dpv) || 0);
@@ -1269,7 +1299,7 @@
       "<span>寄主 <b>" + num(c.hosts) + "</b></span>" +
       "<span>国家/地区 <b>" + num(c.countries) + "</b></span>" +
       "<span>引物 <b>" + num(c.primers) + "</b></span>" +
-      "</div>" + speciesLocalPanel(record) + "</section>";
+      "</div>" + speciesLocalPanel(record) + overviewExtras(record) + "</section>";
     html += '<div id="panel-dpv" class="tab-panel">' +
       '<section class="block" id="sec-dpv"><h3>DPV 描述（本地镜像）</h3>' +
       dpvPanel(record.dpv) + "</section></div>" +
@@ -1288,19 +1318,6 @@
         '#ai-guide" target="_blank" rel="noopener">打开该病毒的 AI 全页导读 ↗</a></p>' +
         "</section></div>";
 
-    html += '<section class="block" id="sec-knowledge"><h3>站内入口</h3>' +
-      speciesLinksPanel(record) + "</section>";
-
-    var sources = record.sources || [];
-    if (sources.length) {
-      html += '<section class="block" id="sec-sources"><h3>来源与许可</h3><div class="links">' +
-        sources.map(function (src) {
-          return src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' +
-            esc(src.name) + " ↗</a>" : '<span class="chip">' + esc(src.name) + "</span>";
-        }).join("") + "</div>" +
-        '<p class="muted">DPV 描述按研究/教学用途引用原作者、DPV 编号与原始 URL；' +
-        "EPPO datasheet 引用 EPPO；ICTV MSL41 分类按 CC BY 4.0 使用。</p></section>";
-    }
     finishDetail(html);
   }
   function bindDataLinks(root) {
@@ -1567,7 +1584,7 @@
       "<span>国家/地区 <b>" + num(c.countries_distinct) + "</b></span>" +
       "<span>ICTV Report <b>" + (record.ictv && record.ictv.available ? "有章节" : "无章节") + "</b></span>" +
       "<span>ViralZone <b>" + (record.viralzone ? "有" : "无") + "</b></span>" +
-      "</div>" + localPanel(record) + "</section>";
+      "</div>" + localPanel(record) + overviewExtras(record) + "</section>";
     html += '<div id="panel-ictv" class="tab-panel">';
 
     html += '<section class="block" id="sec-ictv"><h3>ICTV Report</h3>';
@@ -1631,22 +1648,6 @@
       '<div id="taxon-ai-content" data-rank="' + esc(record.rank) + '" data-slug="' +
       esc(record.slug) + '"><p class="muted">正在载入 AI Summary…</p></div>' +
       "</section></div>";
-    var knowledge = record.knowledge || {};
-    html += '<section class="block" id="sec-knowledge"><h3>知识库</h3><div class="links">' +
-      '<a href="' + esc(knowledge.rag_query || "/knowledge/") + '" target="_blank" rel="noopener">' +
-      "在 RAG 知识库检索 " + esc(record.name) + " ↗</a>" +
-      (knowledge.dpv_species ? '<span class="chip">DPV 描述物种 <b>' + num(knowledge.dpv_species) + "</b></span>" : "") +
-      "</div><p class=\"muted\">RAG 语料由 ICTV、DPV、ViroidDB 等本地文档构成；DPV 正文版权归原作者/出版方，本页只统计条数并提供检索。</p></section>";
-
-    var sources = record.sources || [];
-    if (sources.length) {
-      html += '<section class="block" id="sec-sources"><h3>来源与许可</h3><div class="links">' +
-        sources.map(function (src) {
-          return src.url ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' +
-            esc(src.name) + " ↗</a>" : '<span class="chip">' + esc(src.name) + "</span>";
-        }).join("") + "</div>" +
-        '<p class="muted">ICTV Report 与 ViralZone 均按 CC BY 4.0 使用；ICTV 文本为结构化摘录，图未转载。</p></section>';
-    }
     finishDetail(html);
     var spq = document.getElementById("spq");
     if (spq) {
