@@ -86,8 +86,8 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
     "en",
     "zh-CN"
    ],
-   "identifier": "pvdb-2026-11-29",
-   "dateModified": "2026-11-29"
+   "identifier": "pvdb-2026-12-02",
+   "dateModified": "2026-12-02"
   }
  ]
 }
@@ -95,7 +95,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
 <!--#[/site-meta]-->
 </head>
 <body>
-<script src="/lib/site-nav.js?v=9"></script>
+<script src="/lib/site-nav.js?v=10"></script>
 <script src="/i18n.js?v=6"></script>
 
 <header class="hero">
@@ -112,7 +112,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
       <span style="font-size:12.5px;color:#41576b;font-weight:600" data-i18n="Country|国家">Country</span>
       <select id="iso3"></select>
       <a id="sourceLink" href="#" target="_blank" rel="noopener" style="font-size:12px">Official source ↗</a>
-      <a href="/alerts/#regulatory" style="font-size:12px;margin-left:auto">← Virus regulatory registry</a>
+      <a href="/regulatory/" style="font-size:12px;margin-left:auto">← Quarantine status</a>
     </div>
   </section>
 
@@ -175,7 +175,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
     <div id="covkpis" class="kpis"></div>
     <div style="overflow:auto">
       <table class="tbl cov-table">
-        <thead><tr><th>Jurisdiction</th><th>ISO3</th><th>Region</th><th>Coverage</th><th class="num">Own entries</th><th class="num" data-i18n="Viruses|病毒">Viruses</th><th class="num">Reported</th><th class="num">Events</th><th>Last checked</th><th>Official source</th></tr></thead>
+        <thead><tr><th>Jurisdiction</th><th>Region</th><th>Coverage</th><th class="num">Own entries</th><th class="num" data-i18n="Viruses|病毒">Viruses</th><th class="num">Reported</th><th class="num">Events</th><th>Last checked</th><th>Official source</th></tr></thead>
         <tbody id="covbody"></tbody>
       </table>
     </div>
@@ -183,6 +183,6 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
 </main>
 
 <footer>Regulatory rows are curated from official sources; a missing row means not yet curated, not “non-regulated”. See /methods.html#regulatory.</footer>
-<script src="/country/app.js?v=4"></script>
+<script src="/country/app.js?v=5"></script>
 </body>
 </html>

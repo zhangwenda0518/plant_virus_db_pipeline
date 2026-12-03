@@ -2,7 +2,8 @@
 (function () {
   'use strict';
   var state = {
-    status: [], jurs: [], events: [], reported: {}, memberIndex: null, qpdFiles: null, iso3: 'CHN',
+    status: [], jurs: [], events: [], reported: {}, memberIndex: null, qpdFiles: null,
+    countryNames: {}, iso3: 'CHN',
     covq: '', covfilter: '', regq: '', regstatus: '', reportedAll: false, eventsAll: false
   };
   function $(id) { return document.getElementById(id); }
@@ -12,9 +13,14 @@
     });
   }
   function num(v) { return Number(v || 0).toLocaleString('en-US'); }
+  function nameFor(iso) {
+    if (!iso) return '';
+    return state.countryNames[String(iso).toUpperCase()] || iso;
+  }
   function load() {
     var urls = ['/data/virus_regulatory_status.json', '/data/virus_regulatory_jurisdictions.json',
-      '/data/outbreak_context.json', '/data/virus_country_reported.json', '/data/wto_member_index.json', '/data/qpd_country_files.json'];
+      '/data/outbreak_context.json', '/data/virus_country_reported.json', '/data/wto_member_index.json',
+      '/data/qpd_country_files.json', '/data/country_names.json'];
     Promise.all(urls.map(function (u) {
       return fetch(u, { cache: 'no-cache' }).then(function (r) {
         if (!r.ok) throw new Error(u + ' → HTTP ' + r.status);
@@ -27,6 +33,7 @@
       state.reported = out[3] || {};
       state.memberIndex = out[4] || {};
       state.qpdFiles = out[5] || {};
+      state.countryNames = (out[6] || {}).names || {};
       init();
     }).catch(function (err) {
       $('err').hidden = false;
@@ -45,8 +52,8 @@
     if (list.indexOf(state.iso3) === -1) state.iso3 = 'CHN';
     $('iso3').innerHTML = list.map(function (c) {
       var j = sourceFor(c);
-      var label = j ? (j.jurisdiction_name || c) : c;
-      return '<option value="' + esc(c) + '">' + esc(c) + ' · ' + esc(label) + '</option>';
+      var label = nameFor(c) || (j ? (j.jurisdiction_name || c) : c);
+      return '<option value="' + esc(c) + '">' + esc(label) + '</option>';
     }).join('');
     $('iso3').value = state.iso3;
     $('iso3').addEventListener('change', function (e) {
@@ -167,7 +174,6 @@
       return '<tr data-iso="' + esc(iso) + '">'
         + '<td><b>' + esc(j.jurisdiction_name || j.jurisdiction_id) + '</b>'
         + (j.list_name ? '<div style="font-size:10.5px;color:#8a99a8">' + esc(j.list_name) + '</div>' : '') + '</td>'
-        + '<td>' + esc(j.jurisdiction_id === 'EU' ? 'EU' : (j.iso3 || '—')) + '</td>'
         + '<td>' + esc(j.region || '—') + '</td>'
         + '<td>' + coverageTag(j) + '</td>'
         + '<td class="num">' + num(j.n_entries) + '</td>'
@@ -176,7 +182,7 @@
         + '<td class="num">' + num(ev) + '</td>'
         + '<td>' + esc(j.last_checked || '—') + '</td>'
         + '<td>' + href + '</td></tr>';
-    }).join('') || '<tr><td colspan="10" class="empty">No jurisdiction matches this filter.</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="empty">No jurisdiction matches this filter.</td></tr>';
     Array.prototype.forEach.call($('covbody').querySelectorAll('tr[data-iso]'), function (tr) {
       tr.addEventListener('click', function () {
         var iso = tr.getAttribute('data-iso');
@@ -254,13 +260,13 @@
     }
 
     $('banner').innerHTML = rows.length
-      ? '<b>' + esc(iso) + ':</b> ' + num(rows.length) + ' official regulatory rows from '
+      ? '<b>' + esc(nameFor(iso)) + ':</b> ' + num(rows.length) + ' official regulatory rows from '
         + esc(src ? (src.list_name || src.authority) : 'official sources') + '. '
         + (iso !== 'EU' && (src && src.jurisdiction_id === 'EU')
           ? 'These are EU-level rules; national additions are not yet curated. ' : '')
         + (src && src.last_checked ? 'Last checked ' + esc(src.last_checked) + '. ' : '')
         + 'Regulatory status is not an outbreak report.'
-      : '<b>' + esc(iso) + ':</b> no entry-level regulatory rows curated yet. '
+      : '<b>' + esc(nameFor(iso)) + ':</b> no entry-level regulatory rows curated yet. '
         + (src ? 'Official source registered: ' + esc(src.authority || '') + '. ' : 'No official source registered yet. ')
         + (src && src.last_checked ? 'Last checked ' + esc(src.last_checked) + '. ' : '')
         + 'A missing row means not yet curated, not “non-regulated”.';

@@ -463,11 +463,12 @@
   var WIKI_INDEX_URL = "../data/taxa/wiki/index.json";
   var WIKI_PAGE_BASE = "../data/taxa/wiki/";
   var TAXON_BASE = "../data/taxa/";
+  var COUNTRY_NAMES_URL = "../data/country_names.json";
   var IMG_BASE = "../data/viralzone/";
   var DPV_IMG_BASE = "../data/dpv_images/";
   var state = { index: null, byName: {}, selected: null, query: "", rank: "", group: "",
     scope: "all", open: {}, tocObserver: null, nameMode: "both", lastRecord: null,
-    activeDb: "ictv",
+    activeDb: "overview", countryNames: {},
     wikiIndex: null, wikiPending: {},
     speciesIndex: null, speciesMeta: null, speciesLoading: null,
     speciesByNorm: {}, speciesAlias: {} };
@@ -518,6 +519,21 @@
     return String(s == null ? "" : s).normalize("NFKD")
       .replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "").toLowerCase() || "species";
+  }
+  function countryName(iso) {
+    if (!iso) return "";
+    return (state.countryNames && state.countryNames[String(iso).toUpperCase()]) || iso;
+  }
+  function loadCountryNames() {
+    fetch(COUNTRY_NAMES_URL, { cache: "no-cache" }).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    }).then(function (data) {
+      state.countryNames = data.names || {};
+      Array.prototype.forEach.call(document.querySelectorAll("[data-country-name]"), function (el) {
+        el.textContent = countryName(el.getAttribute("data-country-name"));
+      });
+    }).catch(function () { /* keep ISO3 fallback */ });
   }
   function mdLite(text) {
     return String(text == null ? "" : text).split(/\n{2,}/).map(function (para) {
@@ -962,7 +978,8 @@
     if ((record.top_countries || []).length) {
       html += "<h4>主要国家/地区</h4>" + record.top_countries.map(function (country) {
         return '<a class="chip" href="/country/?iso3=' + encodeURIComponent(country.iso3) +
-          '">' + esc(country.iso3) + " <b>" + num(country.count) + "</b></a>";
+          '"><span data-country-name="' + esc(country.iso3) + '">' +
+          esc(countryName(country.iso3)) + "</span> <b>" + num(country.count) + "</b></a>";
       }).join("");
     }
     if ((record.genera || []).length) {
@@ -1081,7 +1098,9 @@
     }
     if ((record.top_countries || []).length) {
       html += "<h4>主要国家/地区</h4>" + record.top_countries.map(function (country) {
-        var inner = esc(country.iso3) + (country.count ? " <b>" + num(country.count) + "</b>" : "");
+        var inner = '<span data-country-name="' + esc(country.iso3) + '">' +
+          esc(countryName(country.iso3)) + "</span>" +
+          (country.count ? " <b>" + num(country.count) + "</b>" : "");
         return country.count
           ? '<a class="chip" href="/country/?iso3=' + encodeURIComponent(country.iso3) + '">' + inner + "</a>"
           : '<span class="chip">' + inner + "</span>";
@@ -2312,6 +2331,7 @@
     } catch (err) { /* localStorage unavailable */ }
     var nameModeSelect = document.getElementById("namemode");
     if (nameModeSelect) nameModeSelect.value = state.nameMode;
+    loadCountryNames();
     loadWikiIndex();
     fetch(INDEX_URL, { cache: "no-cache" }).then(function (response) {
       if (!response.ok) throw new Error("HTTP " + response.status);
