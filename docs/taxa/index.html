@@ -148,7 +148,7 @@
     border-radius: 6px; border-left: 2px solid transparent;
   }
   nav.toc a:hover { background: #f2f7fa; text-decoration: none; }
-  #sec-ictv, #sec-ictv-figs, #sec-vz, #sec-dpv, #sec-local, #sec-knowledge, #sec-sources,
+  #sec-overview, #sec-ictv, #sec-ictv-figs, #sec-vz, #sec-dpv, #sec-knowledge, #sec-sources,
   details.ictv-sec, details.vz-sec, .ictv-fig, #vz-virion, #vz-genome, #vz-gene-expression,
   #vz-enzymes, #vz-replication, #vz-host, #vz-ecology, #vz-host-interaction,
   #vz-uniprot, #vz-species, dt[id^="vz-host-"], dt[id^="vz-ecology-"] {
@@ -954,7 +954,7 @@
     }
     html += '<div class="tools"><input id="spq" type="search" placeholder="筛选物种名…" autocomplete="off"></div>' +
       '<div id="spbox">' + speciesTable(record.species || [], "") + "</div>" +
-      '<p class="muted">共 ' + num((record.species || []).length) + " 个物种。点击物种名进入种级页（DPV 全文、寄主/国家与站内入口）；↗ 打开 Virus 360。记录数/寄主数等均为本地快照统计。</p>";
+      '<p class="muted">共 ' + num((record.species || []).length) + " 个物种。点击物种名进入种级页（DPV 全文、寄主/国家与站内入口）；↗ 打开 Virus 360。记录数/寄主数等均为本地统计。</p>";
     return html;
   }
   function dpvPanel(dpv) {
@@ -1026,7 +1026,7 @@
       statBox(c.vectors, "介体关系") + statBox(c.regulation, "法规条目") +
       statBox(c.outbreaks, "疫情报告") + statBox(c.evidence, "证据条数") + "</div>";
     if (!c.records) {
-      html += '<p class="muted">本地快照没有该物种的序列记录；分类信息来自 ICTV MSL41，其余字段为空不代表自然界不存在。</p>';
+      html += '<p class="muted">本地记录没有该物种的序列记录；分类信息来自 ICTV MSL41，其余字段为空不代表自然界不存在。</p>';
     }
     if ((record.top_hosts || []).length) {
       html += "<h4>主要寄主</h4>" + record.top_hosts.map(function (host) {
@@ -1254,7 +1254,7 @@
       html += '<div class="notice">该物种不在 <b>ICTV MSL41 植物病毒 2,637 种</b>名录内，' +
         "可能是俗名/历史名条目或本地记录扩展；分类归属以科页与 ICTV 为准。</div>";
     }
-    html += '<div class="facts">' +
+    html += '<section class="block" id="sec-overview"><h3>Overview</h3><div class="facts">' +
       '<span>科 <b><a href="#family/' + record.family_slug + '" data-link="family/' +
       record.family_slug + '">' + esc(record.family) + "</a></b></span>" +
       (record.genus ? "<span>属 <b>" + (record.genus_slug
@@ -1269,7 +1269,7 @@
       "<span>寄主 <b>" + num(c.hosts) + "</b></span>" +
       "<span>国家/地区 <b>" + num(c.countries) + "</b></span>" +
       "<span>引物 <b>" + num(c.primers) + "</b></span>" +
-      "</div>";
+      "</div>" + speciesLocalPanel(record) + "</section>";
     html += '<div id="panel-dpv" class="tab-panel">' +
       '<section class="block" id="sec-dpv"><h3>DPV 描述（本地镜像）</h3>' +
       dpvPanel(record.dpv) + "</section></div>" +
@@ -1288,8 +1288,6 @@
         '#ai-guide" target="_blank" rel="noopener">打开该病毒的 AI 全页导读 ↗</a></p>' +
         "</section></div>";
 
-    html += '<section class="block" id="sec-local"><h3>本地数据</h3>' +
-      speciesLocalPanel(record) + "</section>";
     html += '<section class="block" id="sec-knowledge"><h3>站内入口</h3>' +
       speciesLinksPanel(record) + "</section>";
 
@@ -1558,7 +1556,7 @@
         "严格植物病毒口径请以 42 科为准。</div>";
     }
     var c = record.counts || {};
-    html += '<div class="facts">' +
+    html += '<section class="block" id="sec-overview"><h3>Overview</h3><div class="facts">' +
       (record.genome_group ? "<span>基因组类型 <b>" + esc(record.genome_group) + "</b></span>" : "") +
       "<span>MSL41 <b>" + (record.msl41 ? "是" : "否") + "</b></span>" +
       (record.msl41 ? "<span>MSL41 种 <b>" + num(record.msl41_species) + "</b></span>" : "") +
@@ -1569,7 +1567,7 @@
       "<span>国家/地区 <b>" + num(c.countries_distinct) + "</b></span>" +
       "<span>ICTV Report <b>" + (record.ictv && record.ictv.available ? "有章节" : "无章节") + "</b></span>" +
       "<span>ViralZone <b>" + (record.viralzone ? "有" : "无") + "</b></span>" +
-      "</div>";
+      "</div>" + localPanel(record) + "</section>";
     html += '<div id="panel-ictv" class="tab-panel">';
 
     html += '<section class="block" id="sec-ictv"><h3>ICTV Report</h3>';
@@ -1633,8 +1631,6 @@
       '<div id="taxon-ai-content" data-rank="' + esc(record.rank) + '" data-slug="' +
       esc(record.slug) + '"><p class="muted">正在载入 AI Summary…</p></div>' +
       "</section></div>";
-    html += '<section class="block" id="sec-local"><h3>本地快照</h3>' + localPanel(record) + "</section>";
-
     var knowledge = record.knowledge || {};
     html += '<section class="block" id="sec-knowledge"><h3>知识库</h3><div class="links">' +
       '<a href="' + esc(knowledge.rag_query || "/knowledge/") + '" target="_blank" rel="noopener">' +
