@@ -1473,8 +1473,8 @@
       })
       .then(function (data) {
         var sections = data[lang] || data.zh || [];
-        var html = sections.map(function (section) {
-          return "<h3>" + esc(section.title || "") + "</h3>" +
+        var html = sections.map(function (section, i) {
+          return '<h3 id="ai-sec-' + i + '">' + esc(section.title || "") + "</h3>" +
             "<p>" + esc(section.body || "") + "</p>";
         }).join("");
         html += '<div class="wiki-attrib">AI Summary（' + esc(data.model || "AI") +
@@ -1482,6 +1482,7 @@
           "未提供的字段不应视为自然界不存在。</div>";
         box.innerHTML = html;
         box.setAttribute("data-loaded", "1");
+        renderToc();
       })
       .catch(function (err) {
         box.innerHTML = '<p class="muted">AI Summary 载入失败：' + esc(err.message) + "</p>";
@@ -1747,6 +1748,15 @@
           });
         });
       addSection("sec-wiki", "Wikipedia", wikiKids);
+    } else if (state.activeDb === "ai") {
+      var aiKids = [];
+      Array.prototype.forEach.call(
+        document.querySelectorAll("#sec-ai h3[id]"), function (heading) {
+          aiKids.push({ id: heading.id, label: heading.textContent.trim(), level: 2 });
+        });
+      addSection("sec-ai", "AI Summary", aiKids);
+    } else if (state.activeDb === "overview") {
+      addSection("sec-overview", "Overview", []);
     } else {
       var ictvKids = [];
       Array.prototype.forEach.call(
