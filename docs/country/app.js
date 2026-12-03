@@ -46,6 +46,8 @@
       if (j.iso3) countries.add(j.iso3);
       (j.applies_to || []).forEach(function (c) { if (c) countries.add(c); });
     });
+    Object.keys(state.reported || {}).forEach(function (c) { if (c) countries.add(c); });
+    state.events.forEach(function (e) { if (e.country_iso3) countries.add(e.country_iso3); });
     var list = Array.from(countries).sort();
     var p = new URLSearchParams(location.search);
     state.iso3 = (p.get('iso3') || 'CHN').toUpperCase();
