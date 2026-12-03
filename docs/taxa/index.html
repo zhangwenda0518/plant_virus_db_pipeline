@@ -195,6 +195,21 @@
     margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line);
   }
   .overview-sub h4 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+  #panel-ai .ai-body { font-size: 13.5px; line-height: 1.75; }
+  #panel-ai .ai-body h4 { margin: 14px 0 6px; font-size: 14px; }
+  #panel-ai .ai-body table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12.5px; }
+  #panel-ai .ai-body th, #panel-ai .ai-body td {
+    border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; text-align: left;
+  }
+  #panel-ai .ai-body th { background: #f4f8fb; color: var(--muted); }
+  #panel-ai .ai-body ul { margin: 6px 0 10px; padding-left: 22px; }
+  #panel-ai .ai-body pre {
+    white-space: pre-wrap; background: #f7fafc; border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px; font-size: 12px;
+  }
+  #panel-ai .ai-sources { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+  #panel-ai .ai-sources ol { padding-left: 22px; }
+  #panel-ai .ai-sources li { margin: 4px 0; }
   .chip {
     display: inline-block; border: 1px solid var(--line); border-radius: 999px;
     padding: 2px 9px; margin: 0 6px 6px 0; font-size: 12px; background: #f8fbfd;
@@ -1313,9 +1328,8 @@
         "</section></div>" +
       '<div id="panel-ai" class="tab-panel" hidden>' +
         '<section class="block" id="sec-ai"><h3>AI Summary</h3>' +
-        '<p class="muted">AI Summary 按病毒实体生成，包含 9 节全页导读、引用与来源。</p>' +
-        '<p><a href="/viruspage/?v=' + encodeURIComponent(record.slug) +
-        '#ai-guide" target="_blank" rel="noopener">打开该病毒的 AI 全页导读 ↗</a></p>' +
+        '<div id="species-ai-content" data-slug="' + esc(record.slug) +
+        '"><p class="muted">正在载入 AI Summary…</p></div>' +
         "</section></div>";
 
     finishDetail(html);
@@ -1488,6 +1502,117 @@
         box.innerHTML = '<p class="muted">AI Summary 载入失败：' + esc(err.message) + "</p>";
       });
   }
+  function mdGuide(text) {
+    var lines = String(text == null ? "" : text).split(/\r?\n/);
+    var out = [];
+    var i = 0;
+    function inline(s) { return mdInline(s); }
+    function cells(row) {
+      return row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) {
+        return c.trim();
+      });
+    }
+    function isSep(row) {
+      return /^\s*\|?[\s:|-]+\|?\s*$/.test(row) && row.indexOf("-") >= 0;
+    }
+    while (i < lines.length) {
+      var line = lines[i];
+      if (/^\s*```/.test(line)) {
+        var code = [];
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) {
+          code.push(lines[i]); i++;
+        }
+        if (i < lines.length) i++;
+        out.push('<pre class="ai-code">' + esc(code.join("\n")) + "</pre>");
+        continue;
+      }
+      if (/^\s*\|/.test(line)) {
+        var rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) {
+          rows.push(lines[i]); i++;
+        }
+        if (rows.length) {
+          var head = cells(rows[0]);
+          var body = rows.slice(1).filter(function (row) { return !isSep(row); });
+          out.push("<table><thead><tr>" + head.map(function (c) {
+            return "<th>" + inline(c) + "</th>";
+          }).join("") + "</tr></thead><tbody>" + body.map(function (row) {
+            return "<tr>" + cells(row).map(function (c) {
+              return "<td>" + inline(c) + "</td>";
+            }).join("") + "</tr>";
+          }).join("") + "</tbody></table>");
+        }
+        continue;
+      }
+      if (/^\s*[-*]\s+/.test(line)) {
+        var items = [];
+        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+          items.push(lines[i].replace(/^\s*[-*]\s+/, "")); i++;
+        }
+        out.push("<ul>" + items.map(function (item) {
+          return "<li>" + inline(item) + "</li>";
+        }).join("") + "</ul>");
+        continue;
+      }
+      if (/^\s*#{3,6}\s+/.test(line)) {
+        var level = Math.min(6, line.match(/^\s*(#+)/)[1].length);
+        out.push("<h" + level + ">" + inline(line.replace(/^\s*#+\s+/, "")) + "</h" + level + ">");
+        i++;
+        continue;
+      }
+      if (!line.trim()) { i++; continue; }
+      var para = [];
+      while (i < lines.length && lines[i].trim() &&
+             !/^\s*(```|\||[-*]\s+|#{3,6}\s+)/.test(lines[i])) {
+        para.push(lines[i]); i++;
+      }
+      out.push("<p>" + inline(para.join(" ")) + "</p>");
+    }
+    return out.join("");
+  }
+  function loadSpeciesAIPanel() {
+    var box = document.getElementById("species-ai-content");
+    if (!box || box.getAttribute("data-loaded") === "1") return;
+    var slug = box.getAttribute("data-slug");
+    var lang = (window.PVDB_i18n && typeof window.PVDB_i18n.lang === "function")
+      ? window.PVDB_i18n.lang() : "zh";
+    if (lang !== "en") lang = "zh";
+    box.innerHTML = '<p class="muted">正在载入 AI Summary…</p>';
+    fetch("../data/virus_ai_guides/" + encodeURIComponent(slug) + "." + lang + ".json",
+          { cache: "no-cache" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (guide) {
+        var sections = guide.sections || [];
+        var html = sections.filter(function (section) {
+          return section && section.markdown;
+        }).map(function (section, i) {
+          return '<h3 id="ai-sec-' + i + '">' + esc(section.title || "") + "</h3>" +
+            '<div class="ai-body">' + mdGuide(section.markdown) + "</div>";
+        }).join("");
+        var sources = (guide.ai && guide.ai.sources) || [];
+        if (sources.length) {
+          html += '<details class="ai-sources"><summary>Sources（' + sources.length + "）</summary><ol>" +
+            sources.map(function (src) {
+              var url = src.url || (src.doi ? "https://doi.org/" + src.doi : "");
+              var text = src.title || src.source || src.doi || "";
+              return "<li>" + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' +
+                esc(text) + " ↗</a>" : esc(text)) + "</li>";
+            }).join("") + "</ol></details>";
+        }
+        html += '<div class="wiki-attrib">AI Summary 依据平台数据库、ICTV/DPV/EPPO 与知识库证据生成；' +
+          "引用编号对应下方来源。</div>";
+        box.innerHTML = html;
+        box.setAttribute("data-loaded", "1");
+        renderToc();
+      })
+      .catch(function (err) {
+        box.innerHTML = '<p class="muted">AI Summary 载入失败：' + esc(err.message) + "</p>";
+      });
+  }
   function detailTabsHtml(tabs) {
     return '<div class="detail-tabs" id="detail-tabs">' +
       tabs.map(function (tab) {
@@ -1523,7 +1648,7 @@
   function setDetailTab(db) {
     state.activeDb = db;
     if (db === "wiki") loadWikiPanel();
-    if (db === "ai") loadTaxonAIPanel();
+    if (db === "ai") { loadTaxonAIPanel(); loadSpeciesAIPanel(); }
     applyDetailTab();
     renderToc();
   }
@@ -1542,7 +1667,10 @@
     prepareDetailAnchors();
     applyDetailTab();
     if (state.activeDb === "wiki") loadWikiPanel();
-    if (state.activeDb === "ai") loadTaxonAIPanel();
+    if (state.activeDb === "ai") {
+      loadTaxonAIPanel();
+      loadSpeciesAIPanel();
+    }
     renderToc();
   }
   function renderDetail(record) {
