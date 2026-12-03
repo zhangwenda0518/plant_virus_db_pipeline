@@ -1230,8 +1230,9 @@
     var c = record.counts || {};
     var names = speciesNames(record);
     var primary = primarySpeciesName(record);
-    var tabs = [{ id: "dpv", label: "DPV" }, { id: "eppo", label: "EPPO" },
-      { id: "wiki", label: "Wikipedia" }, { id: "ai", label: "AI Summary" }];
+    var tabs = [{ id: "dpv", label: "DPV" }, { id: "eppo", label: "EPPO" }];
+    if (wiki) tabs.push({ id: "wiki", label: "Wikipedia" });
+    tabs.push({ id: "ai", label: "AI Summary" });
     var html = '<div class="detail-head"><h2>' + esc(primary) +
       '<span class="badge species">species</span></h2>' +
       detailTabsHtml(tabs) + "</div>";
@@ -1276,14 +1277,11 @@
       '<div id="panel-eppo" class="tab-panel" hidden>' +
       '<section class="block" id="sec-eppo"><h3>EPPO 描述（本地镜像）</h3>' +
       eppoPanel(record.eppo, record.name) + "</section></div>" +
-      '<div id="panel-wiki" class="tab-panel" hidden>' +
+      (wiki ? '<div id="panel-wiki" class="tab-panel" hidden>' +
         '<section class="block" id="sec-wiki"><h3>Wikipedia</h3>' +
-        (wiki ? '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
-          '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' :
-          '<p class="muted">Wikipedia 没有该物种的独立词条。可在 Wikipedia 搜索：' +
-          '<a href="https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(record.name) +
-          '" target="_blank" rel="noopener">' + esc(record.name) + " ↗</a></p>") +
-        "</section></div>" +
+        '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
+        '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
+        "</section></div>" : "") +
       '<div id="panel-ai" class="tab-panel" hidden>' +
         '<section class="block" id="sec-ai"><h3>AI Summary</h3>' +
         '<p class="muted">AI Summary 按病毒实体生成，包含 9 节全页导读、引用与来源。</p>' +
@@ -1502,8 +1500,8 @@
     var title = record.name + '<span class="badge ' + (record.rank === "genus" ? "genus" : "") + '">' +
       esc(record.rank) + "</span>" +
       (record.provisional ? '<span class="badge prov">provisional</span>' : "");
-    var tabs = [{ id: "ictv", label: "ICTV Report" }, { id: "vz", label: "ViralZone" },
-      { id: "wiki", label: "Wikipedia" }, { id: "ai", label: "AI Summary" }];
+    var tabs = [{ id: "ictv", label: "ICTV Report" }, { id: "vz", label: "ViralZone" }];
+    if (wiki) tabs.push({ id: "wiki", label: "Wikipedia" });
     var html = '<div class="detail-head"><h2>' + title + "</h2>" +
       detailTabsHtml(tabs) + "</div>";
     var crumbs = lineageCrumbs(record);
@@ -1582,20 +1580,13 @@
     }
     html += vzPanel(record.viralzone) + "</section>";
     html += "</div>";
-    html += '<div id="panel-wiki" class="tab-panel" hidden>' +
-      '<section class="block" id="sec-wiki"><h3>Wikipedia</h3>' +
-      (wiki ? '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
-        '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' :
-        '<p class="muted">Wikipedia 没有该分类单元的独立词条。可在 Wikipedia 搜索：' +
-        '<a href="https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(record.name) +
-        '" target="_blank" rel="noopener">' + esc(record.name) + " ↗</a></p>") +
-      "</section></div>" +
-      '<div id="panel-ai" class="tab-panel" hidden>' +
-      '<section class="block" id="sec-ai"><h3>AI Summary</h3>' +
-      '<p class="muted">AI Summary 目前按病毒种生成；科/属页提供 ICTV Report、ViralZone 与 Wikipedia 资料。' +
-      '请在左侧选择具体物种，打开对应物种的 AI 全页导读。</p>' +
-      '<p><a href="/viruspage/" target="_blank" rel="noopener">打开 Virus Profiles / AI 全页导读 ↗</a></p>' +
-      "</section></div>";
+    if (wiki) {
+      html += '<div id="panel-wiki" class="tab-panel" hidden>' +
+        '<section class="block" id="sec-wiki"><h3>Wikipedia</h3>' +
+        '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
+        '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
+        "</section></div>";
+    }
     html += '<section class="block" id="sec-local"><h3>本地快照</h3>' + localPanel(record) + "</section>";
 
     var knowledge = record.knowledge || {};
