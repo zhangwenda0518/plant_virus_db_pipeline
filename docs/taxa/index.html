@@ -1256,15 +1256,15 @@
   function renderSpeciesDetail(record) {
     state.lastRecord = record;
     var wiki = wikiEntry(record.rank, record.slug);
-    state.activeDb = record.dpv ? "dpv" : (record.eppo ? "eppo" : (wiki ? "wiki" : "dpv"));
+    state.activeDb = "overview";
     var c = record.counts || {};
     var names = speciesNames(record);
     var primary = primarySpeciesName(record);
-    var tabs = [{ id: "dpv", label: "DPV" }, { id: "eppo", label: "EPPO" }];
-    if (wiki) tabs.push({ id: "wiki", label: "Wikipedia" });
-    tabs.push({ id: "ai", label: "AI Summary" });
+    var tabs = [{ id: "overview", label: "Overview" }, { id: "dpv", label: "DPV" },
+      { id: "eppo", label: "EPPO" }, { id: "wiki", label: "Wikipedia" },
+      { id: "ai", label: "AI Summary" }];
     var html = '<div class="detail-head"><h2>' + esc(primary) +
-      '<span class="badge species">species</span></h2></div>';
+      '<span class="badge species">species</span></h2>' + detailTabsHtml(tabs) + '</div>';
     var crumbs = lineageCrumbs(record);
     if (crumbs) html += '<div class="crumb">' + crumbs + "</div>";
     var nameBits = [];
@@ -1284,7 +1284,7 @@
       html += '<div class="notice">该物种不在 <b>ICTV MSL41 植物病毒 2,637 种</b>名录内，' +
         "可能是俗名/历史名条目或本地记录扩展；分类归属以科页与 ICTV 为准。</div>";
     }
-    html += '<section class="block" id="sec-overview"><h3>Overview</h3><div class="facts">' +
+    html += '<div id="panel-overview" class="tab-panel"><section class="block" id="sec-overview"><h3>Overview</h3><div class="facts">' +
       '<span>科 <b><a href="#family/' + record.family_slug + '" data-link="family/' +
       record.family_slug + '">' + esc(record.family) + "</a></b></span>" +
       (record.genus ? "<span>属 <b>" + (record.genus_slug
@@ -1299,19 +1299,19 @@
       "<span>寄主 <b>" + num(c.hosts) + "</b></span>" +
       "<span>国家/地区 <b>" + num(c.countries) + "</b></span>" +
       "<span>引物 <b>" + num(c.primers) + "</b></span>" +
-      "</div>" + speciesLocalPanel(record) + overviewExtras(record) + "</section>";
-    html += '<div id="panel-dpv" class="tab-panel">' +
+      "</div>" + speciesLocalPanel(record) + overviewExtras(record) + "</section></div>";
+    html += '<div id="panel-dpv" class="tab-panel" hidden>' +
       '<section class="block" id="sec-dpv"><h3>DPV 描述（本地镜像）</h3>' +
       dpvPanel(record.dpv) + "</section></div>" +
-      '<div id="panel-eppo" class="tab-panel">' +
+      '<div id="panel-eppo" class="tab-panel" hidden>' +
       '<section class="block" id="sec-eppo"><h3>EPPO 描述（本地镜像）</h3>' +
       eppoPanel(record.eppo, record.name) + "</section></div>" +
-      (wiki ? '<div id="panel-wiki" class="tab-panel">' +
+      '<div id="panel-wiki" class="tab-panel" hidden>' +
         '<section class="block" id="sec-wiki"><h3>Wikipedia</h3>' +
         '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
-        '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
-        "</section></div>" : "") +
-      '<div id="panel-ai" class="tab-panel">' +
+        '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
+        "</section></div>" +
+      '<div id="panel-ai" class="tab-panel" hidden>' +
         '<section class="block" id="sec-ai"><h3>AI Summary</h3>' +
         '<p class="muted">AI Summary 按病毒实体生成，包含 9 节全页导读、引用与来源。</p>' +
         '<p><a href="/viruspage/?v=' + encodeURIComponent(record.slug) +
@@ -1503,14 +1503,14 @@
   function applyDetailTab() {
     var buttons = document.querySelectorAll("#detail-tabs button");
     if (!buttons.length) {
-      ["ictv", "vz", "dpv", "eppo", "wiki", "ai"].forEach(function (db) {
+      ["overview", "ictv", "vz", "dpv", "eppo", "wiki", "ai"].forEach(function (db) {
         var panel = document.getElementById("panel-" + db);
         if (panel) panel.hidden = false;
       });
       recenterZooms(document.getElementById("detail"));
       return;
     }
-    ["ictv", "vz", "dpv", "eppo", "wiki", "ai"].forEach(function (db) {
+    ["overview", "ictv", "vz", "dpv", "eppo", "wiki", "ai"].forEach(function (db) {
       var panel = document.getElementById("panel-" + db);
       if (panel) panel.hidden = db !== state.activeDb;
     });
@@ -1540,8 +1540,8 @@
     initZoom(detail);
     prepareDetailAnchors();
     applyDetailTab();
-    if (document.getElementById("wiki-content")) loadWikiPanel();
-    if (document.getElementById("taxon-ai-content")) loadTaxonAIPanel();
+    if (state.activeDb === "wiki") loadWikiPanel();
+    if (state.activeDb === "ai") loadTaxonAIPanel();
     renderToc();
   }
   function renderDetail(record) {
@@ -1551,15 +1551,15 @@
       return;
     }
     var wiki = wikiEntry(record.rank, record.slug);
-    state.activeDb = (record.ictv && record.ictv.available) ? "ictv"
-      : (record.viralzone ? "vz" : (wiki ? "wiki" : "ictv"));
+    state.activeDb = "overview";
     var title = record.name + '<span class="badge ' + (record.rank === "genus" ? "genus" : "") + '">' +
       esc(record.rank) + "</span>" +
       (record.provisional ? '<span class="badge prov">provisional</span>' : "");
-    var tabs = [{ id: "ictv", label: "ICTV Report" }, { id: "vz", label: "ViralZone" }];
-    if (wiki) tabs.push({ id: "wiki", label: "Wikipedia" });
-    tabs.push({ id: "ai", label: "AI Summary" });
-    var html = '<div class="detail-head"><h2>' + title + "</h2></div>";
+    var tabs = [{ id: "overview", label: "Overview" },
+      { id: "ictv", label: "ICTV Report" }, { id: "vz", label: "ViralZone" },
+      { id: "wiki", label: "Wikipedia" }, { id: "ai", label: "AI Summary" }];
+    var html = '<div class="detail-head"><h2>' + title + "</h2>" +
+      detailTabsHtml(tabs) + "</div>";
     var crumbs = lineageCrumbs(record);
     if (crumbs) html += '<div class="crumb">' + crumbs + "</div>";
     if (record.provisional) {
@@ -1573,7 +1573,7 @@
         "严格植物病毒口径请以 42 科为准。</div>";
     }
     var c = record.counts || {};
-    html += '<section class="block" id="sec-overview"><h3>Overview</h3><div class="facts">' +
+    html += '<div id="panel-overview" class="tab-panel"><section class="block" id="sec-overview"><h3>Overview</h3><div class="facts">' +
       (record.genome_group ? "<span>基因组类型 <b>" + esc(record.genome_group) + "</b></span>" : "") +
       "<span>MSL41 <b>" + (record.msl41 ? "是" : "否") + "</b></span>" +
       (record.msl41 ? "<span>MSL41 种 <b>" + num(record.msl41_species) + "</b></span>" : "") +
@@ -1584,8 +1584,8 @@
       "<span>国家/地区 <b>" + num(c.countries_distinct) + "</b></span>" +
       "<span>ICTV Report <b>" + (record.ictv && record.ictv.available ? "有章节" : "无章节") + "</b></span>" +
       "<span>ViralZone <b>" + (record.viralzone ? "有" : "无") + "</b></span>" +
-      "</div>" + localPanel(record) + overviewExtras(record) + "</section>";
-    html += '<div id="panel-ictv" class="tab-panel">';
+      "</div>" + localPanel(record) + overviewExtras(record) + "</section></div>";
+    html += '<div id="panel-ictv" class="tab-panel" hidden>';
 
     html += '<section class="block" id="sec-ictv"><h3>ICTV Report</h3>';
     var ictv = record.ictv || {};
@@ -1627,7 +1627,7 @@
       }
     }
     html += "</section>";
-    html += '</div><div id="panel-vz" class="tab-panel">';
+    html += '</div><div id="panel-vz" class="tab-panel" hidden>';
 
     html += '<section class="block" id="sec-vz"><h3>ViralZone</h3>';
     if (record.viralzone_fallback) {
@@ -1636,14 +1636,12 @@
     }
     html += vzPanel(record.viralzone) + "</section>";
     html += "</div>";
-    if (wiki) {
-      html += '<div id="panel-wiki" class="tab-panel">' +
-        '<section class="block" id="sec-wiki"><h3>Wikipedia</h3>' +
-        '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
-        '" data-pageid="' + esc(wiki.pageid) + '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
-        "</section></div>";
-    }
-    html += '<div id="panel-ai" class="tab-panel">' +
+    html += '<div id="panel-wiki" class="tab-panel" hidden>' +
+      '<section class="block" id="sec-wiki"><h3>Wikipedia</h3>' +
+      '<div id="wiki-content" data-taxon="' + esc(record.rank + "/" + record.slug) +
+      '"><p class="muted">正在载入 Wikipedia 词条…</p></div>' +
+      "</section></div>";
+    html += '<div id="panel-ai" class="tab-panel" hidden>' +
       '<section class="block" id="sec-ai"><h3>AI Summary</h3>' +
       '<div id="taxon-ai-content" data-rank="' + esc(record.rank) + '" data-slug="' +
       esc(record.slug) + '"><p class="muted">正在载入 AI Summary…</p></div>' +
