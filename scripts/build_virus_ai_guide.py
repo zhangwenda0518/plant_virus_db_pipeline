@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import gzip
 import json
 import re
 from pathlib import Path
@@ -24,6 +25,7 @@ PAGES = DATA / "virus_pages"
 SUMMARIES = DATA / "virus_ai_summaries"
 OUT = DATA / "virus_ai_guides"
 OVERLAYS = ROOT / "content" / "overlays"
+EVIDENCE_DIRS = (ROOT / "data" / "virus_evidence", DATA / "virus_evidence")
 
 SECTION_TITLES = {
     "zh": [
@@ -281,6 +283,39 @@ def apply_overlay(out, slug, lang):
     return out
 
 
+def load_evidence(slug):
+    """Load the compact evidence source list used by [E#] citations."""
+    for directory in EVIDENCE_DIRS:
+        for suffix in (".zh.json.gz", ".zh.json", ".json.gz", ".json"):
+            path = directory / (slug + suffix)
+            if not path.exists():
+                continue
+            try:
+                if path.suffix == ".gz":
+                    with gzip.open(path, "rt", encoding="utf-8") as fh:
+                        pack = json.load(fh)
+                else:
+                    pack = json.load(open(path, encoding="utf-8"))
+            except Exception:
+                continue
+            rows = []
+            for source in pack.get("sources") or []:
+                rows.append({
+                    "id": source.get("id") or "",
+                    "type": source.get("type") or "",
+                    "subtype": source.get("subtype") or "",
+                    "title": source.get("title") or "",
+                    "section": source.get("section") or "",
+                    "text": (source.get("text") or "")[:600],
+                    "url": source.get("url") or "",
+                    "doi": source.get("doi") or "",
+                    "pmid": source.get("pmid") or "",
+                    "license": source.get("license") or "",
+                })
+            return rows
+    return []
+
+
 def build(slug, lang):
     bundle_path = PAGES / (slug + ".json")
     if not bundle_path.exists():
@@ -397,6 +432,7 @@ def build(slug, lang):
         "key_facts": key_facts,
         "modules": modules,
         "sections": sections,
+        "evidence": load_evidence(slug),
         "gaps": gaps,
     }
     return apply_overlay(out, slug, lang)
