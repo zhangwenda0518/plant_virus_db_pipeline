@@ -1631,7 +1631,7 @@
       if (!line.trim()) { i++; continue; }
       var para = [];
       while (i < lines.length && lines[i].trim() &&
-             !/^\s*(```|\||[-*]\s+|#{3,6}\s+)/.test(lines[i])) {
+             !/^\s*(```|\||[-*]\s+|#{3,6}\s+|::)/.test(lines[i])) {
         para.push(lines[i]); i++;
       }
       out.push("<p>" + inline(para.join(" ")) + "</p>");
@@ -1692,11 +1692,12 @@
           html += '<details class="ai-sources" id="ai-sources"><summary>Sources & evidence（' +
             (sources.length + evidence.length) + "）</summary>";
           if (sources.length) {
-            html += '<h4>文献来源 [n]</h4><ol>' + sources.map(function (src) {
+            html += '<h4>文献来源 [n]</h4><ol>' + sources.map(function (src, idx) {
               var url = src.url || (src.doi ? "https://doi.org/" + src.doi : "");
               var text = src.title || src.source || src.doi || "";
-              return '<li id="ai-source-' + esc(src.ref) + '">' +
-                (src.ref ? "[" + esc(src.ref) + "] " : "") +
+              var ref = src.ref || (idx + 1);
+              return '<li id="ai-source-' + esc(ref) + '">' +
+                "[" + esc(ref) + "] " +
                 (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' +
                   esc(text) + " ↗</a>" : esc(text)) + "</li>";
             }).join("") + "</ol>";
