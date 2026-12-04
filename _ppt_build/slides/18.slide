@@ -1,0 +1,44 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'row' }}>
+
+    <Box style={{ width: 470, paddingLeft: 80, paddingRight: 40, paddingTop: 88, paddingBottom: 64, flexDirection: 'column', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 6, fontWeight: 'bold' }}>SECTION 05</Text>
+
+        <Text style={{ fontSize: 96, fontWeight: 'bold', color: '#E8EFF8', lineHeight: 1 }}>05</Text>
+
+        <Text style={{ fontSize: 50, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.2, marginTop: 12 }}>
+            知识文献
+        </Text>
+
+        <Box style={{ width: 64, height: 4, background: '#1E4FA8', marginTop: 16 }} />
+
+        <Text style={{ fontSize: 17, color: '#4A5568', lineHeight: 1.85, marginTop: 20 }}>
+            论文读不完、方法记不住、工具不知道用哪个 —— 这一章把三件事分别做成了一个模块，再加一份使用文档。
+        </Text>
+
+        <Box style={{ marginTop: 30, borderTop: '2px solid #1E4FA8', paddingTop: 12 }}>
+            <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.05 }}>193,277</Text>
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 4 }}>条知识向量支撑问答检索</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flex: 1, paddingRight: 80, paddingTop: 88, paddingBottom: 64, flexDirection: 'column', justifyContent: 'center' }}>
+        {[
+            ['01', '文献追踪', 'Literature Tracker', '33,325 篇文献分 9 大类，每周自动生成 AI 摘要推送，不必逐篇刷', '33,325 篇'],
+            ['02', '知识库问答', 'Knowledge RAG', 'Qdrant 检索 + 大模型生成，答案引用 DPV / ICTV / ViroidDB 原文段落', '193,277 向量'],
+            ['03', '工具推荐', 'Supplementary Resources', '100+ 个外部数据库与分析工具，按用途分类，附一句话适用场景', '100+ 个'],
+            ['04', '帮助文档', 'Help & Documentation', '每个模块都配操作指引与数据口径说明，降低上手门槛', '全模块覆盖'],
+        ].map((m, i) => (
+            <Box key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 20, paddingBottom: 20, borderBottom: '1px solid #E5E7EB' }}>
+                <Text style={{ width: 44, fontSize: 15, fontWeight: 'bold', color: '#3D7BD9' }}>{m[0]}</Text>
+                <Box style={{ flex: 1, paddingRight: 20 }}>
+                    <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                        <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C' }}>{m[1]}</Text>
+                        <Text style={{ fontSize: 13, color: '#8B97A8' }}>{m[2]}</Text>
+                    </Box>
+                    <Text style={{ fontSize: 14, color: '#4A5568', marginTop: 6, lineHeight: 1.6 }}>{m[3]}</Text>
+                </Box>
+                <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#1E4FA8' }}>{m[4]}</Text>
+            </Box>
+        ))}
+    </Box>
+</Slide>

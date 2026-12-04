@@ -1,0 +1,93 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>本地全流程：从原始测序到进化动力学</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>九个环节 · 一条命令链</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>05 本地与实证</Text>
+    </Box>
+
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 30, paddingBottom: 24, flexDirection: 'column' }}>
+
+        <Box style={{ position: 'relative', height: 142 }}>
+            <Box style={{ position: 'absolute', top: 21, left: 40, right: 40, height: 2, background: '#D6DCE5' }} />
+            <Box style={{ position: 'relative', zIndex: 1, flexDirection: 'row' }}>
+                {[
+                    ['1', '原始测序', 'FASTQ'],
+                    ['2', '质控去宿主', 'Clean reads'],
+                    ['3', '组装', 'de novo / 引导'],
+                    ['4', '病毒鉴定', '分类归属'],
+                    ['5', '全长获取', '完整基因组'],
+                    ['6', '基因组注释', 'ORF / 结构域'],
+                    ['7', '比较基因组', '共线性 / SNV'],
+                    ['8', '进化动力学', '树 / 选择压'],
+                    ['9', '结果总结', '报告与图表'],
+                ].map((s, i) => (
+                    <Box key={i} style={{ flex: 1, alignItems: 'center' }}>
+                        <Box style={{ width: 44, height: 44, borderRadius: 22, background: i < 3 ? '#1E4FA8' : i < 6 ? '#3D7BD9' : '#0E3F8C', alignItems: 'center', justifyContent: 'center' }}>
+                            <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#FFFFFF' }}>{s[0]}</Text>
+                        </Box>
+                        <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#1A2230', marginTop: 8, textAlign: 'center' }}>{s[1]}</Text>
+                        <Text style={{ fontSize: 12, color: '#8B97A8', marginTop: 3, textAlign: 'center' }}>{s[2]}</Text>
+                    </Box>
+                ))}
+            </Box>
+        </Box>
+
+        <Box style={{ flexDirection: 'row', gap: 18, marginTop: 20, flex: 1 }}>
+            {[
+                ['上游 · 数据准备', '01—03', '#1E4FA8', [
+                    '质控去掉低质量碱基与接头，并按宿主基因组剔除植物 reads',
+                    '组装同时支持 de novo 与参考引导两种策略，按数据量自动选',
+                    '每一步的中间文件都保留，失败可只重跑出错环节',
+                    '样本表与元数据一并记录，结果可回溯到具体批次',
+                ], '输入　FASTQ + 样本表', '输出　clean reads + contig'],
+                ['中游 · 鉴定与组装', '04—06', '#3D7BD9', [
+                    '鉴定沿用线上同一套 Metabuli 库，结果与网页端可比',
+                    '全长获取针对分段病毒做节段拼接与末端校验',
+                    '注释输出 ORF、保守结构域与基因组结构图',
+                    '每个判定都给出置信度与备选物种，不隐藏不确定性',
+                ], '输入　contig / reads', '输出　全长基因组 + 注释'],
+                ['下游 · 比较与进化', '07—09', '#0E3F8C', [
+                    '比较基因组给共线性、SNV 密度与重组信号',
+                    '进化动力学输出系统发育树、分歧时间与选择压',
+                    '最后自动汇总为带图表的结果报告，可直接进组会',
+                    '所有参数写入运行记录，换人也能复现同一条结果',
+                ], '输入　全长基因组集', '输出　树文件 + 结果报告'],
+            ].map((c, i) => (
+                <Box key={i} style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderTop: '3px solid ' + c[2], borderRadius: 3, padding: 16, flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <Box>
+                        <Box style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                            <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#0E3F8C' }}>{c[0]}</Text>
+                            <Text style={{ fontSize: 13, color: '#8B97A8' }}>{c[1]}</Text>
+                        </Box>
+                        {c[3].map((t, j) => (
+                            <Box key={j} style={{ flexDirection: 'row', gap: 8, marginTop: 9 }}>
+                                <Box style={{ width: 4, height: 4, borderRadius: 2, background: c[2], marginTop: 8 }} />
+                                <Text style={{ flex: 1, fontSize: 13, color: '#4A5568', lineHeight: 1.6 }}>{t}</Text>
+                            </Box>
+                        ))}
+                    </Box>
+                    <Box style={{ borderTop: '1px solid #D6DCE5', paddingTop: 10, marginTop: 10 }}>
+                        <Text style={{ fontSize: 13, color: '#1A2230', fontWeight: 'bold' }}>{c[4]}</Text>
+                        <Text style={{ fontSize: 13, color: '#3D7BD9', fontWeight: 'bold', marginTop: 3 }}>{c[5]}</Text>
+                    </Box>
+                </Box>
+            ))}
+        </Box>
+
+        <Box style={{ marginTop: 18, height: 52, flexDirection: 'row', alignItems: 'center', background: '#F0F5FC', borderLeft: '4px solid #1E4FA8', paddingLeft: 16, justifyContent: 'space-between', paddingRight: 16 }}>
+            <Text style={{ fontSize: 16, color: '#1A2230' }}>
+                同一份数据既能在网页端点着看，也能在本地脚本里批量跑 —— 结论口径一致，便于复核。
+            </Text>
+            <Text style={{ fontSize: 14, color: '#3D7BD9', fontWeight: 'bold' }}>支持 AI 问答与结果总结</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>18 / 21</Text>
+    </Box>
+</Slide>

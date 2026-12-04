@@ -1,0 +1,43 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 276, paddingTop: 62, flexDirection: 'column', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 6, fontWeight: 'bold' }}>SECTION 03</Text>
+
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16, marginTop: 8 }}>
+            <Text style={{ fontSize: 96, fontWeight: 'bold', color: '#E8EFF8', lineHeight: 1 }}>03</Text>
+            <Text style={{ fontSize: 50, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.15, marginBottom: 6 }}>数据质量</Text>
+        </Box>
+
+        <Box style={{ width: 56, height: 4, background: '#1E4FA8', marginTop: 12 }} />
+
+        <Text style={{ fontSize: 17, color: '#4A5568', lineHeight: 1.8, marginTop: 14, textAlign: 'center' }}>
+            这一章回答的不是「有多少」，而是「敢不敢用」：缺什么、缺多少、会不会漏、消息可不可靠。
+        </Text>
+    </Box>
+
+    <Box style={{ flex: 1, background: '#F7F9FC', borderTop: '1px solid #D6DCE5', paddingLeft: 40, paddingRight: 40, paddingTop: 34, paddingBottom: 34 }}>
+        <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
+            {[
+                ['01', '覆盖够不够？', '覆盖度矩阵', '5,098 条记录 × 10 个维度逐格盘点，缺口直接变成待办清单', '5,098 × 10'],
+                ['02', '缺的怎么排？', '缺口与优先级', '按科属、按维度统计缺口数，给出补数据的优先顺序', '10 个维度'],
+                ['03', '会不会漏？', 'SRA 动态监测', '用 NCBI SRA 的 run 量反推哪些物种、哪些地区正在被大量测序', '3.95M runs'],
+                ['04', '消息可不可靠？', '证据分级 + 疫情背景', '候选记录逐条挂原文引文；疫情报道只作背景，不当作证据', '131 条候选'],
+            ].map((c, i) => (
+                <Box key={i} style={{ width: 588, height: 164, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 4, padding: 18, flexDirection: 'row', gap: 16 }}>
+                    <Box style={{ width: 4, background: '#1E4FA8', borderRadius: 2 }} />
+                    <Box style={{ flex: 1, flexDirection: 'column', justifyContent: 'space-between' }}>
+                        <Box>
+                            <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                                <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#3D7BD9' }}>{c[0]}</Text>
+                                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#0E3F8C' }}>{c[1]}</Text>
+                                <Text style={{ fontSize: 13, color: '#8B97A8' }}>{c[2]}</Text>
+                            </Box>
+                            <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.65, marginTop: 8 }}>{c[3]}</Text>
+                        </Box>
+                        <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1E4FA8' }}>{c[4]}</Text>
+                    </Box>
+                </Box>
+            ))}
+        </Box>
+    </Box>
+</Slide>

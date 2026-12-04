@@ -1,0 +1,81 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>病害与症状：从病名到防治知识</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>数据资源 · 11 月新增层</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>02 数据资源</Text>
+    </Box>
+
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 26, paddingBottom: 24, flexDirection: 'column' }}>
+
+        <Box style={{ flexDirection: 'row', gap: 28, flex: 1 }}>
+
+            {/* 左：2×2 数字卡 */}
+            <Box style={{ width: 700, flexDirection: 'row', flexWrap: 'wrap' }}>
+                {[
+                    ['379', 'curated 病害实体', '512 条病害互链；复核通过的病名才进 curated 层'],
+                    ['4,870', 'PVDCDB 症状映射', '4,831 个病害，15 个标准症状类全部规则对齐'],
+                    ['46', 'PlantPAD 防治记录', '18 个知识模块，覆盖传播/越冬/防治'],
+                    ['91', 'PVDCDB 精确病名并入', '精确病名匹配的症状正文，来源单独标注'],
+                ].map((k, i) => (
+                    <Box key={i} style={{ width: 336, height: 224, marginRight: i % 2 === 0 ? 28 : 0, marginBottom: i < 2 ? 18 : 0, background: '#F7F9FC', border: '1px solid #D6DCE5', borderLeft: '3px solid #1E4FA8', borderRadius: 3, padding: 18, flexDirection: 'column', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.05 }}>{k[0]}</Text>
+                        <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#1A2230' }}>{k[1]}</Text>
+                        <Text style={{ fontSize: 13, color: '#8B97A8', lineHeight: 1.55 }}>{k[2]}</Text>
+                    </Box>
+                ))}
+            </Box>
+
+            {/* 右：curated 层构建链路 */}
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 3, padding: 20, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>curated 层怎么建出来的</Text>
+                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 4 }}>复核不过关的病名进不了正式层</Text>
+                <Box style={{ height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 10 }} />
+                {[
+                    ['候选病名 469 个', '来自 DPV · EPPO · 文献，携带 10,830 条候选链接'],
+                    ['逐条复核 211 条', '88.9% 落在支持层，证据不足的留在候选池'],
+                    ['EPPO 官方俗名并入 248 条', 'datasheet 权威俗名直接并入正式层'],
+                    ['PlantPAD 46 条', '含定义/传播/症状/抗性/防治等模块'],
+                    ['PVDCDB 91 条并入', '精确病名匹配后挂接症状正文'],
+                ].map((s, i) => (
+                    <Box key={i} style={{ marginTop: i === 0 ? 0 : 14, flexDirection: 'row', gap: 10 }}>
+                        <Box style={{ width: 22, height: 22, borderRadius: 11, background: '#1E4FA8', alignItems: 'center', justifyContent: 'center' }}>
+                            <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#FFFFFF' }}>{i + 1}</Text>
+                        </Box>
+                        <Box style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A2230' }}>{s[0]}</Text>
+                            <Text style={{ fontSize: 12.5, color: '#8B97A8', lineHeight: 1.5, marginTop: 2 }}>{s[1]}</Text>
+                        </Box>
+                    </Box>
+                ))}
+
+                <Box style={{ marginTop: 16, borderTop: '1px solid #D6DCE5', paddingTop: 14, flexDirection: 'row', gap: 24 }}>
+                    {[
+                        ['379', '正式病害实体'],
+                        ['512', '病害互链'],
+                        ['88.9%', '复核支持率'],
+                    ].map((t, i) => (
+                        <Box key={i} style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8' }}>{t[0]}</Text>
+                            <Text style={{ fontSize: 12, color: '#8B97A8', marginTop: 2 }}>{t[1]}</Text>
+                        </Box>
+                    ))}
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ marginTop: 16, height: 52, flexDirection: 'row', alignItems: 'center', background: '#F0F5FC', borderLeft: '4px solid #1E4FA8', paddingLeft: 16 }}>
+            <Text style={{ fontSize: 16, color: '#1A2230' }}>
+                病名不是「同义词堆」：469 个候选里只有复核通过的进 curated 层，其余全部留在候选池、可逐条溯源。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>08 / 25</Text>
+    </Box>
+</Slide>

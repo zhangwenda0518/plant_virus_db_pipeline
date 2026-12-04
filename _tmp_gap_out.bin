@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="REST API — Plant Virus DB|REST API — 植物病毒数据库">REST API — Plant Virus DB</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.7}
+.hero{background:linear-gradient(135deg,#134e6f,#2c6e49);color:#fff;padding:40px 24px 32px;text-align:center}
+.hero h1{font-size:28px;margin-bottom:6px}
+.hero p{font-size:14px;opacity:.85;max-width:700px;margin:0 auto}
+.wrap{max-width:900px;margin:0 auto;padding:24px 20px}
+.sec{margin:32px 0 14px;font-size:15px;color:#8a99a8;font-weight:600;letter-spacing:.5px;border-left:3px solid #2c6e49;padding-left:10px}
+.card{background:#fff;border-radius:12px;padding:24px 26px;box-shadow:0 1px 6px rgba(20,60,90,.06);border:1px solid #eef2f5;margin-bottom:18px}
+.card h3{font-size:17px;color:#1a5276;margin-bottom:12px}
+.card p{font-size:14px;color:#5a6b7b;margin-bottom:8px}
+.card ul,.card ol{margin:6px 0 6px 20px;font-size:14px;color:#5a6b7b}
+.card ul li,.card ol li{margin-bottom:6px}
+.card code{background:#eaf2f8;color:#1a5276;padding:1px 6px;border-radius:3px;font-size:13px;font-family:'SF Mono',Consolas,monospace}
+.stats-row{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}
+.stat-item{flex:1;min-width:130px;background:linear-gradient(135deg,#f0f6fb,#e8f4ea);border-radius:10px;padding:16px;text-align:center}
+.stat-item b{display:block;font-size:22px;color:#1a5276}
+.stat-item span{font-size:11px;color:#888}
+.step-list{counter-reset:step}
+.step-list li{counter-increment:step;list-style:none;margin-bottom:12px;padding:10px 14px;background:#f8fafb;border-radius:8px;border-left:3px solid #2c6e49}
+.step-list li::before{content:"Step "counter(step);display:block;font-size:11px;color:#2c6e49;font-weight:700;margin-bottom:4px}
+.tip-box{background:#fff8e1;border-left:3px solid #f9a825;padding:12px 16px;border-radius:6px;margin:12px 0;font-size:13px;color:#795548}
+.note-box{background:#e3f2fd;border-left:3px solid #1565c0;padding:12px 16px;border-radius:6px;margin:12px 0;font-size:13px;color:#0d47a1}
+footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=8"></script>
+
+<div class="hero">
+  <h1 data-i18n="REST API v1|REST API v1">REST API v1</h1>
+  <p data-i18n="Programmatic read-only access to every dataset of the platform — reference sequences, taxonomy, primers, genes, EVE, associations, vectors, structures, literature and more.|平台全部数据集的程序化只读访问——参考序列、分类、引物、基因、EVE、关联、媒介、结构、文献等。">
+    Programmatic read-only access to every dataset of the platform — reference sequences, taxonomy, primers, genes, EVE, associations, vectors, structures, literature and more.</p>
+  <p style="margin-top:10px"><code>Base URL: /api/v1/</code> &nbsp; <code>GET /api/v1 → full catalog</code> &nbsp; <code>/api/v1/openapi.json</code></p>
+</div>
+
+<div class="wrap">
+
+  <h2 class="sec" data-i18n="Quick Start|快速上手">Quick Start</h2>
+  <div class="grid2">
+<pre># 1) Everything the API exposes (endpoint catalog with counts &amp; columns)
+curl http://&lt;host&gt;/api/v1
+
+# 2) Paginated, filtered query: reference sequences of one family
+curl "http://&lt;host&gt;/api/v1/reference/sequences?Family=Potyviridae&amp;page_size=50"
+
+# 3) One record by accession (version included, e.g. NC_001926.1)
+curl http://&lt;host&gt;/api/v1/reference/refseqs/NC_001926.1
+
+# 4) Cross-module global search
+curl "http://&lt;host&gt;/api/v1/search?q=tylcv&amp;limit=10"</pre>
+<pre><span class="c"># Python</span>
+import requests
+BASE = "http://&lt;host&gt;/api/v1"
+
+r = requests.get(f"{BASE}/reference/refseqs",
+                 params={"VMR_Family": "Potyviridae",
+                         "Nuc_Completeness": "complete",
+                         "page_size": 100}).json()
+print(r["meta"]["total"], "records")
+for row in r["data"]:
+    print(row["Accession"], row["Species_NCBI"])</pre>
+<pre><span class="c"># R</span>
+library(httr)
+BASE &lt;- "http://&lt;host&gt;/api/v1"
+
+r &lt;- GET(paste0(BASE, "/associations/pairs"),
+         query = list(host_family = "Poaceae",
+                      page_size = 100))
+pairs &lt;- content(r)$data
+head(do.call(rbind, lapply(pairs, as.data.frame)))</pre>
+<pre><span class="c">// JavaScript / web app — CORS is open to all origins</span>
+const BASE = "http://&lt;host&gt;/api/v1";
+
+const resp = await fetch(`${BASE}/associations/pairs?` +
+  new URLSearchParams({host_family: "Poaceae", sort: "pairs",
+                       order: "desc", page_size: 100}));
+const {meta, data} = await resp.json();
+console.log(meta.total, "pairs;", data[0].virus, "→", data[0].host);</pre>
+  </div>
+
+  <h2 class="sec">Conventions</h2>
+  <div class="card">
+    <table>
+      <tr><th style="width:120px">Feature</th><th>How it works</th></tr>
+      <tr><td>Envelope</td><td><code>{"meta": {total, page, page_size, pages}, "data": [...]}</code>; list endpoints also send <code>X-Total-Count</code>.</td></tr>
+      <tr><td>Pagination</td><td><code>?page=</code> (1-based) + <code>?page_size=</code> (default 50, max 1000).</td></tr>
+      <tr><td>Filtering</td><td>Exact match: <code>?Family=Potyviridae</code> — use the canonical (lowercased, underscored) column name, e.g. <code>?virus_family=</code> for <code>Virus Family</code>. Repeat a param for OR: <code>?Host=A&amp;Host=B</code>. <code>true/false</code> works for flag columns.</td></tr>
+      <tr><td>Search</td><td><code>?q=</code> fuzzy substring over the dataset's search columns (see catalog).</td></tr>
+      <tr><td>Sorting</td><td><code>?sort=Length&amp;order=desc</code>.</td></tr>
+      <tr><td>Fields</td><td><code>?fields=Accession,Species_NCBI</code> subsets; <code>?exclude=abstract</code> drops heavy columns (some are excluded by default, re-include via <code>fields=</code> on list endpoints; detail endpoints always return everything).</td></tr>
+      <tr><td>CORS</td><td><code>Access-Control-Allow-Origin: *</code> on all GET endpoints — call it from any web app.</td></tr>
+      <tr><td>Caching</td><td>Document endpoints send <code>ETag</code> (revalidation via <code>If-None-Match</code> → 304); responses carry <code>Cache-Control</code>.</td></tr>
+      <tr><td>Rate limit</td><td>120 requests/min per IP (HTTP 429 beyond) — batch with pagination instead of hammering.</td></tr>
+      <tr><td>Stability</td><td>All endpoints are read-only GET under <code>/api/v1/</code>; the catalog is the machine-readable contract (<code>/api/v1/openapi.json</code> for OpenAPI 3).</td></tr>
+    </table>
+    <div class="note">物种命名：多数表用 ICTV MSL41 规范种名（如 <code>Pospiviroid impedichrysanthemi</code>），通用名（Tomato yellow leaf curl virus）请先用
+      <span class="ep"><a href="/api/v1/reference/names?q=Tomato%20yellow">/api/v1/reference/names?q=</a></span> 映射，或直接用 <code>?q=</code> 模糊搜索。
+      accession 均带版本号（<code>NC_001926.1</code>）。大文件（FASTA/TSV 全量）不走 API，直接下载：
+      <span class="ep"><a href="/data/">/data/…</a></span>（如 <code>/data/Plant_Virus_Ref.fasta</code>）。</div>
+  </div>
+
+  <h2 class="sec" data-i18n="Typical Workflows|典型调用流程">Typical Workflows</h2>
+
+  <div class="card">
+    <h4 data-i18n="① Common name → ICTV name → sequence records|① 通用名 → ICTV 规范名 → 序列记录">① Common name → ICTV name → sequence records</h4>
+    <p>Most tables store the ICTV canonical species name (e.g. <code>Begomovirus coheni</code>), not the common name. Resolve first, then query:</p>
+<pre><span class="c"># Step 1 — resolve the common name (hits ICTV_Name / Common_Name / Abbreviation)</span>
+curl "http://&lt;host&gt;/api/v1/reference/names?q=Tomato%20yellow%20leaf%20curl&amp;fields=Lookup_Key,ICTV_Name,Common_Name"
+<span class="c">#    → data[0].ICTV_Name = "Begomovirus coheni"</span>
+
+<span class="c"># Step 2 — query sequences with the canonical name</span>
+curl "http://&lt;host&gt;/api/v1/reference/sequences?Species_ICTV=Begomovirus%20coheni&amp;fields=Accession,Length,Host,GenBank_Title&amp;page_size=100"
+
+<span class="c"># Bulk FASTA never goes through the API — download it directly:</span>
+curl -O "http://&lt;host&gt;/data/Plant_Virus_Ref.fasta"</pre>
+    <div class="note">If you are not sure which name variant a table uses, skip resolution and fuzzy-search it directly:
+      <code>?q=Tomato%20yellow</code> works on every dataset's search columns.</div>
+  </div>
+
+  <div class="card">
+    <h4 data-i18n="② Assemble a one-virus mini report|② 组装单病毒迷你报告">② Assemble a one-virus mini report</h4>
+    <p>Taxonomy, reference records, primers, curated literature — four calls, one virus:</p>
+<pre>V="Begomovirus%20coheni"                     <span class="c"># ICTV canonical name (taxonomy / sequences / primers)</span>
+C="Tomato%20yellow%20leaf%20curl%20virus"    <span class="c"># common name (literature &amp; free-text tables)</span>
+curl ".../api/v1/taxonomy/vmr?q=$V&amp;fields=Realm,Family,Genus,Host_source"
+curl ".../api/v1/reference/refseqs?Species_ICTV=$V&amp;fields=Accession,Length,Nuc_Completeness"
+curl ".../api/v1/primers/catalog?q=$V&amp;fields=Pair_ID,Species,Fwd_Seq,Rev_Seq,Product,Method"
+curl ".../api/v1/literature/curated?q=$C&amp;fields=pmid,title,journal,year"</pre>
+  </div>
+
+  <div class="card">
+    <h4 data-i18n="③ Host-range exploration|③ 宿主范围探索">③ Host-range exploration</h4>
+<pre><span class="c"># Which potyviruses infect potato, strongest evidence first?</span>
+curl ".../api/v1/associations/pairs?host=Solanum%20tuberosum&amp;virus_family=Potyviridae&amp;sort=pairs&amp;order=desc"
+
+<span class="c"># All viruses whose host list contains tomato, with host counts</span>
+curl ".../api/v1/hosts/range?q=Solanum%20lycopersicum&amp;fields=Species,Family,Num_Hosts,Host_List"
+
+<span class="c"># Vector-confirmed transmissions, non-persistent only</span>
+curl ".../api/v1/vectors/triplets?virus_transmission_mode=Non-Persistent%20Transmission"</pre>
+  </div>
+
+  <div class="card">
+    <h4 data-i18n="④ Fetching whole tables (pagination walk)|④ 拉取整表（分页遍历）">④ Fetching whole tables (pagination walk)</h4>
+    <p>One page returns at most 1000 rows. To download a full table, walk <code>meta.pages</code>:</p>
+<pre><span class="c"># Python</span>
+import requests, time
+BASE = "http://&lt;host&gt;/api/v1"
+
+def fetch_all(dataset, **params):
+    page, rows = 1, []
+    while True:
+        r = requests.get(f"{BASE}/{dataset}", params={**params, "page": page,
+                                                      "page_size": 1000}).json()
+        rows += r["data"]
+        if page >= r["meta"]["pages"]:
+            return rows
+        page += 1
+        time.sleep(0.1)        <span class="c"># far below the 120 req/min limit</span>
+
+vsirna = fetch_all("genes/vsirna", virus_abbr="PVY")   <span class="c"># → 46,435 records</span>
+print(len(vsirna), "records")</pre>
+    <div class="note">整表批量分析建议直接下载原始文件（<code>/data/…</code>、<code>/genes/data/…</code>，同月更管线产物），
+      API 更适合按条件取子集与跨模块关联。</div>
+  </div>
+
+  <div class="card">
+    <h4 data-i18n="⑤ Error & rate-limit handling|⑤ 错误与限流处理">⑤ Error & rate-limit handling</h4>
+<pre><span class="c"># Behavior contract:</span>
+<span class="c">#   unknown endpoint        → 404 {"error": {...}, hints}</span>
+<span class="c">#   unrecognized filter     → NOT an error — ignored, reported in meta.notes</span>
+<span class="c">#   too many requests       → 429 (nginx limit: 120 req/min/IP)</span>
+
+<span class="c"># Recommended client: auto-retry 429/502/503 honoring Retry-After</span>
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
+
+session = requests.Session()
+session.mount("http://", HTTPAdapter(max_retries=Retry(
+    total=5, backoff_factor=1, status_forcelist=[429, 502, 503])))
+
+r = session.get("http://&lt;host&gt;/api/v1/reference/sequences",
+                params={"Family": "Potyviridae", "Typo_Column": "x"})
+print(r.json()["meta"].get("notes"))   <span class="c"># → ["ignored unknown filter: typo_column"]</span></pre>
+  </div>
+
+  <h2 class="sec" data-i18n="How It Works|实现原理">How It Works</h2>
+
+  <div class="card">
+    <h4>Architecture</h4>
+<pre>browser / script / R pipeline
+   │  GET /api/v1/&lt;module&gt;/&lt;dataset&gt;?filter=value&amp;q=…&amp;page=…
+   ▼
+nginx :80        rate limit 120 req/min/IP → 429, gzip, /api/v1/ longest-prefix match
+   ▼
+gunicorn :5010   2 workers × 4 threads      (systemd: api-gateway.service)
+   ▼
+Flask gateway, 19.api_gateway/
+   ├─ registry.py   declarative dataset registry — the single source of truth
+   ├─ store.py      lazy SQLite builder + generic query engine (filter / q / sort / paging)
+   └─ openapi.py    OpenAPI 3 spec generated from the registry
+   ▼
+repository data files (docs/data/, docs/eve/, docs/genes/, 7.literature_tracker/, …)
+   └─ cache/ds_&lt;id&gt;.db   SQLite table built on first request, auto-invalidated by mtime</pre>
+  </div>
+
+  <div class="card">
+    <h4 data-i18n="Request lifecycle|请求生命周期">Request lifecycle</h4>
+    <table>
+      <tr><th style="width:200px">When</th><th>What happens</th></tr>
+      <tr><td>first request for a dataset</td><td>The source file (TSV / CSV / JSON) is imported into <code>cache/ds_&lt;id&gt;.db</code> through a temp file + atomic rename (safe with concurrent gunicorn workers). Seconds for the largest tables — 211k sequence rows, 77 MB literature JSON, 322k vsiRNAs.</td></tr>
+      <tr><td>every request</td><td>A SQL <code>SELECT</code> with <code>WHERE</code> / <code>LIKE</code> / <code>ORDER BY</code> / <code>LIMIT-OFFSET</code> against that table, wrapped in the JSON envelope. Warm latency: 5–11 ms.</td></tr>
+      <tr><td>monthly data update</td><td>The pipeline rewrites the source files → source <code>mtime</code> changes → the next request rebuilds that table automatically. <b>No manual cache clearing, ever.</b></td></tr>
+      <tr><td>document endpoints</td><td>The raw JSON file is streamed with an md5 <code>ETag</code>; <code>If-None-Match</code> gets a bodyless 304. <code>?pretty</code> pretty-prints.</td></tr>
+      <tr><td>consistency</td><td>The API reads exactly the files the website serves (both are the pipeline's outputs), so API responses and web pages never disagree.</td></tr>
+      <tr><td>write operations</td><td>None — the API is strictly read-only <code>GET</code>. Job submission stays in the module services (<code>/api/design/*</code>, <code>/api/chat</code>, <code>/metabuli/*</code>).</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h4 data-i18n="Adding or changing a dataset|新增 / 修改数据集">Adding or changing a dataset</h4>
+    <p>Everything is registry-driven. To expose a new table, add one dict to <code>19.api_gateway/registry.py</code>:</p>
+<pre>dict(id='mymodule.mytable',                 <span class="c"># id decides URL: /api/v1/mymodule/mytable</span>
+     path='docs/data/my_new_table.tsv',     <span class="c"># relative to the repo root</span>
+     format='tsv',                          <span class="c"># tsv | csv | json_list | custom(records=fn)</span>
+     pk='ID', filter=['Family'], search=['Name'], numeric=['Score'],
+     description='…')</pre>
+    <p>Complex tables (joins, flattened JSON trees) register a <code>records=</code> generator instead of a path.
+      The catalog (<code>GET /api/v1</code>), the OpenAPI spec and this page all render from the registry —
+      they update themselves. See <code>19.api_gateway/README.md</code> for the full guide and
+      <code>19.api_gateway/smoke_test.py</code> for the endpoint test harness.</p>
+  </div>
+
+  <div class="card">
+    <h4 data-i18n="Deployment recap|部署要点">Deployment recap</h4>
+<pre><span class="c"># on the ECS server, after syncing the repo:</span>
+cp 19.api_gateway/api-gateway.service /etc/systemd/system/ &amp;&amp; systemctl daemon-reload &amp;&amp; systemctl enable --now api-gateway
+cp plant-virus.conf /etc/nginx/conf.d/plant-virus.conf &amp;&amp; nginx -t &amp;&amp; systemctl reload nginx
+python 19.api_gateway/smoke_test.py http://127.0.0.1:5010    <span class="c"># verify + pre-warm all caches</span></pre>
+    <p>Environment: <code>PVDB_ROOT</code> (repo root, defaults to the parent directory) and
+      <code>PVDB_API_CACHE</code> (SQLite cache dir, defaults to <code>19.api_gateway/cache/</code>,
+      git-ignored, ≈390 MB when all datasets are warm).</p>
+  </div>
+
+  <h2 class="sec" data-i18n="Endpoint Catalog|端点目录">Endpoint Catalog</h2>
+  <p id="status">loading catalog from /api/v1 …</p>
+  <div id="catalog"></div>
+
+  <h2 class="sec">Machine-readable</h2>
+  <div class="card">
+    <ul style="padding-left:18px">
+      <li>Endpoint catalog (JSON, self-describing): <span class="ep"><a href="/api/v1">GET /api/v1</a></span></li>
+      <li>OpenAPI 3.0 spec (import into Swagger/Postman/Insomnia): <span class="ep"><a href="/api/v1/openapi.json">GET /api/v1/openapi.json</a></span></li>
+      <li>Liveness: <span class="ep"><a href="/api/v1/health">GET /api/v1/health</a></span></li>
+      <li>Raw bulk files: <span class="ep"><a href="/data/">/data/</a></span>, <span class="ep"><a href="/genes/data/">/genes/data/</a></span>, <span class="ep"><a href="/reference/data/">/reference/data/</a></span></li>
+    </ul>
+    <h4 data-i18n="Use from AI assistants (MCP)|AI 助手接入（MCP）">Use from AI assistants (MCP)</h4>
+    <p>Claude Desktop / ZCode / Cursor and other MCP clients can query the whole database
+      through the bundled MCP server (tools: <code>api_catalog</code>, <code>dataset_query</code>,
+      <code>get_record</code>, <code>fetch_document</code>, <code>global_search</code>,
+      <code>resolve_virus_name</code>). Requirements on the client machine: Python 3.10+ and
+      <code>pip install mcp requests</code>. Add to your MCP client config:</p>
+<pre>{
+  "mcpServers": {
+    "plant-virus-db": {
+      "command": "python",
+      "args": ["&lt;path-to&gt;/19.api_gateway/mcp_server.py"],
+      "env": { "PVDB_API_URL": "http://&lt;host&gt;/api/v1" }
+    }
+  }
+}</pre>
+    <p style="font-size:13px;color:#5f6563">Server code: <code>19.api_gateway/mcp_server.py</code> in the repository
+      (<a href="https://github.com/" style="color:#30a46c">GitHub</a>). The server only calls the public REST API —
+      no local database copy needed. Remote hosting:
+      <code>PVDB_MCP_TRANSPORT=streamable-http PVDB_MCP_PORT=5020 python mcp_server.py</code>.</p>
+  </div>
+
+</div>
+<footer>Plant Virus Database Platform, REST API v1, MIT</footer>
+
+<script>
+(function () {
+  var ICONS = {reference:'🧬',taxonomy:'🌳',hosts:'🌱',primers:'🧪',gallery:'🖼️',compounds:'💊',
+  search:'🔎',stats:'📊',geo:'🗺️',eve:'⛰️',genes:'🛡️',associations:'🔗',network:'🕸️',
+  vectors:'🐜',pamir:'🌾',literature:'📚',phylo:'🌲',structures:'🧊',proteomes:'📦',
+  coverage:'📊',evidence:'🧾',context:'🚨'};
+  fetch('/api/v1').then(function (r) { return r.json(); }).then(function (cat) {
+    var root = document.getElementById('catalog');
+    document.getElementById('status').textContent = '';
+    Object.keys(cat.modules).sort().forEach(function (m) {
+      var mod = cat.modules[m];
+      var d = document.createElement('details');
+      if (m === 'reference') d.open = true;
+      var sum = document.createElement('summary');
+      sum.innerHTML = (ICONS[m] || '📁') + ' <span style="font-family:monospace">' + m + '</span>' +
+        ' <span style="font-weight:400;color:#868e8b;font-size:13px">' + mod.label + '</span>' +
+        ' <span class="n">' + mod.datasets.length + ' endpoints</span>';
+      d.appendChild(sum);
+      var tbl = document.createElement('table');
+      tbl.innerHTML = '<tr><th style="width:44%">Endpoint</th><th>Description</th><th style="width:110px">Rows</th></tr>';
+      mod.datasets.forEach(function (ds) {
+        var tr = document.createElement('tr');
+        var ep = '<span class="ep"><a href="' + ds.endpoint + '" target="_blank" rel="noopener">GET ' + ds.endpoint + '</a></span>';
+        if (ds.detail) ep += '<br><span class="ep"><a href="' + ds.endpoint + '" target="_blank" rel="noopener">GET ' + ds.detail + '</a></span>';
+        var extra = [];
+        if (ds.filter && ds.filter.length) extra.push('filter: ' + ds.filter.length + ' cols');
+        if (ds.search && ds.search.length) extra.push('q-search');
+        tr.innerHTML = '<td>' + ep + '</td><td>' + (ds.description || '') +
+          (extra.length ? '<div style="font-size:13px;color:#889">' + extra.join(', ') + '</div>' : '') +
+          '</td><td>' + (ds.count != null ? ds.count.toLocaleString() : (ds.type === 'document' ? 'doc' : '—')) + '</td>';
+        tbl.appendChild(tr);
+      });
+      d.appendChild(tbl);
+      root.appendChild(d);
+    });
+    var cust = document.createElement('details'); cust.open = true;
+    cust.innerHTML = '<summary>⭐ Core endpoints <span class="n">' + cat.custom_endpoints.length + '</span></summary>' +
+      '<table><tr><th style="width:44%">Endpoint</th><th>Description</th></tr>' +
+      cat.custom_endpoints.map(function (r) {
+        var link = r.endpoint.replace(/\{[^}]+\}/g, '');
+        return '<tr><td><span class="ep"><a href="' + link + '" target="_blank" rel="noopener">' + r.method + ' ' + r.endpoint + '</a></span></td><td>' + r.description + '</td></tr>';
+      }).join('') + '</table>';
+    document.getElementById('catalog').appendChild(cust);
+  }).catch(function () {
+    document.getElementById('status').textContent = 'catalog unavailable — is the API gateway running?';
+  });
+})();
+</script>
+</body>
+</html>

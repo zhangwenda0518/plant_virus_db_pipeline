@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提交台账 · ncbisub ledger</title>
+<link rel="stylesheet" href="{{ u('ncbisub_css') }}">
+</head>
+<body class="ns-body">
+<script src="/lib/site-nav.js?v=9"></script>
+
+<header class="ns-header">
+  <div class="ns-header-inner">
+    <div>
+      <span class="ns-eyebrow">submission ledger</span>
+      <h1>提交台账 · Submission ledger</h1>
+      <p class="ns-sub">脱离 {{ ttl_label }} 小时包 TTL 的长期记录：每次 build/rebuild 自动 upsert；
+        提交后补写 BankIt 编号 / 状态 / 备注</p>
+    </div>
+    <nav class="ns-nav" aria-label="快捷入口">
+      <a class="ns-navlink" href="{{ u('ledger_csv') }}">导出 CSV</a>
+      <a class="ns-navlink" href="{{ u('index') }}">← 构建页</a>
+    </nav>
+  </div>
+</header>
+
+<div class="ns-wrap ns-wide">
+
+  <ol class="ns-stepper" aria-label="提交流程">
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+  </ol>
+
+  {% if error %}
+  <div class="ns-banner fail">
+    <span class="ns-banner-ico">✕</span>
+    <div class="ns-banner-body"><b>更新失败 · Update failed</b><br>{{ error }}</div>
+  </div>
+  {% endif %}
+
+  <div class="ns-card">
+    <h2>台账 · {{ rows | length }} 条 <span class="ns-en">/ ledger entries</span></h2>
+    <p class="ns-lead">
+      存储：<span class="ns-mono">{{ ledger_dir }}/ledger.jsonl</span>（不在
+      <code class="ns-mono">packages/</code> 下，TTL 清理不会删除）。包本身保留
+      {{ ttl_label }} 小时，过期后本页仍保留记录，链接置灰标注“包已过期”。
+    </p>
+    <div class="ns-btnrow" style="margin-bottom:12px">
+      <a class="ns-btn ns-btn-primary" href="{{ u('ledger_csv') }}">⬇ 导出 CSV · Export</a>
+      <a class="ns-btn ns-btn-ghost" href="{{ u('index') }}">← 返回构建页</a>
+      <span class="ns-spacer"></span>
+      <span class="ns-muted" style="font-size:12px">draft 灰 · submitted 蓝 · accepted 绿 · rejected 红</span>
+    </div>
+
+    {% if rows %}
+    <div class="ns-filter">
+      <input type="search" id="ledger-search" placeholder="搜索 pkg_id / 项目 / organism / BankIt 编号 / 备注…"
+             aria-label="搜索台账">
+      <select id="ledger-status" aria-label="按状态筛选">
+        <option value="">全部状态 / all statuses</option>
+        {% for s in statuses %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+      </select>
+      <span class="ns-filter-count" id="ledger-count">显示 {{ rows | length }} / {{ rows | length }}</span>
+    </div>
+
+    <div class="ns-table-wrap">
+      <table class="ns-table ns-compact" id="ledger-table">
+        <thead>
+          <tr>
+            <th style="width:9%">时间 / updated</th>
+            <th style="width:10%">pkg_id</th>
+            <th style="width:10%">项目 / project</th>
+            <th style="width:5%">kind</th>
+            <th style="width:6%">engine</th>
+            <th style="width:4%">seq</th>
+            <th style="width:11%">organisms</th>
+            <th style="width:5%">val ERR</th>
+            <th style="width:4%">rev</th>
+            <th style="width:6%">状态</th>
+            <th style="width:14%">BankIt / status / notes</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for r in rows %}
+        {% set e = r.entry %}
+        <tr class="{% if not r.package_exists %}is-expired{% endif %}"
+            data-status="{{ r.status }}"
+            data-search="{{ (e.pkg_id ~ ' ' ~ (e.project_name or '') ~ ' ' ~ ((e.organisms or []) | join(' ')) ~ ' ' ~ (e.bankit_submission_id or '') ~ ' ' ~ (e.notes or '') ~ ' ' ~ r.status) | e }}">
+          <td class="ns-mono">{{ e.updated or e.created }}<br>
+              <span class="ns-muted" style="font-size:11px">created {{ e.created }}</span></td>
+          <td>
+            {% if r.package_exists %}
+            <a class="mono" href="{{ r.package_url }}">{{ e.pkg_id }}</a>
+            {% else %}
+            <span class="mono expired">{{ e.pkg_id }}</span><br>
+            <span class="ns-badge muted">包已过期</span>
+            {% endif %}
+          </td>
+          <td>{{ e.project_name or '—' }}</td>
+          <td class="ns-mono">{{ e.source_kind or '—' }}</td>
+          <td class="ns-mono">{{ e.engine or '—' }}</td>
+          <td class="ns-mono">{{ e.n_sequences }}</td>
+          <td style="font-size:11.5px">
+            {% if e.organisms %}
+            <ul class="ns-tight" style="margin-left:14px">{% for o in e.organisms %}<li>{{ o }}</li>{% endfor %}</ul>
+            {% else %}<span class="ns-muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if e.val_errors %}
+            <span class="ns-badge fail">{{ e.val_errors }}</span>
+            {% else %}<span class="ns-badge ok">0</span>{% endif %}
+          </td>
+          <td class="ns-mono">{{ e.revisions }}</td>
+          <td>
+            {% if r.status == 'accepted' %}<span class="ns-badge accepted">accepted</span>
+            {% elif r.status == 'rejected' %}<span class="ns-badge rejected">rejected</span>
+            {% elif r.status == 'submitted' %}<span class="ns-badge submitted">submitted</span>
+            {% else %}<span class="ns-badge draft">draft</span>{% endif %}
+          </td>
+          <td class="ns-cell-form">
+            <form method="post"
+                  action="{{ u('ledger_update_form', pkg_id=e.pkg_id) }}">
+              <div>
+                <input type="text" name="bankit_submission_id"
+                       value="{{ e.bankit_submission_id or '' }}"
+                       placeholder="BankIt submission id">
+                <select name="status">
+                  {% for s in statuses %}
+                  <option value="{{ s }}" {% if r.status == s %}selected{% endif %}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+                <textarea name="notes" placeholder="备注 / notes">{{ e.notes or '' }}</textarea>
+                <button class="ns-btn ns-btn-primary ns-btn-sm" type="submit">保存</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="ns-filter-count" id="ledger-empty" style="display:none;margin:10px 0 0">
+      没有匹配的记录，清空搜索条件试试。
+    </p>
+    {% else %}
+    <div class="ns-empty"><span class="ns-empty-ico">📒</span>还没有台账记录。构建一个提交包后会自动出现。</div>
+    {% endif %}
+  </div>
+
+  <div class="ns-toolrow">
+    <a href="{{ u('ledger_csv') }}">⬇ 导出 CSV</a>
+    <a href="{{ u('index') }}">← 构建页</a>
+  </div>
+
+  <p class="ns-foot">28.ncbi_submission · 台账文件 {{ ledger_dir }}/ledger.jsonl · 包 TTL {{ ttl_label }} 小时</p>
+</div>
+
+{% if rows %}
+<script>
+/* 客户端筛选：搜索 + 状态过滤（不影响服务端数据）。 */
+(function () {
+  var table = document.getElementById('ledger-table');
+  if (!table) return;
+  var input = document.getElementById('ledger-search');
+  var select = document.getElementById('ledger-status');
+  var count = document.getElementById('ledger-count');
+  var empty = document.getElementById('ledger-empty');
+  var rows = Array.prototype.slice.call(
+    table.querySelectorAll('tbody tr[data-status]'));
+
+  function apply() {
+    var q = (input && input.value ? input.value : '').trim().toLowerCase();
+    var st = select ? select.value : '';
+    var shown = 0;
+    rows.forEach(function (tr) {
+      var hay = (tr.getAttribute('data-search') || '').toLowerCase();
+      var ok = (!q || hay.indexOf(q) >= 0) &&
+               (!st || tr.getAttribute('data-status') === st);
+      tr.classList.toggle('is-hidden', !ok);
+      if (ok) shown += 1;
+    });
+    if (count) count.textContent = '显示 ' + shown + ' / ' + rows.length;
+    if (empty) empty.style.display = shown ? 'none' : 'block';
+  }
+
+  if (input) input.addEventListener('input', apply);
+  if (select) select.addEventListener('change', apply);
+  apply();
+})();
+</script>
+{% endif %}
+</body>
+</html>

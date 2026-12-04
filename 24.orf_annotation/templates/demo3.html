@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_genome_block.html" import genome_block with context %}
+{% block title %}Demo3{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Demo run · real end-to-end output <span class="tiny muted">真实端到端结果</span></h1>
+    <p class="muted">
+      {% if gset %}
+        Loaded automatically from <code>{{ gset.extra.annotated_table }}</code>
+        ({{ gset.created }}).
+      {% else %}
+        No demo output found under <code>tests/demo3/run*/</code>.
+      {% endif %}
+    </p>
+  </div>
+  <div class="head-tools">
+    <a class="btn small" href="{{ u('api_demo3') }}?set=all">JSON</a>
+    <a class="btn small" href="{{ u('bench_page') }}">Benchmarks</a>
+  </div>
+</div>
+
+{% if gset %}
+<p class="lead">
+  Three complete plant-virus genomes predicted by <code>orf_finder.py</code>, annotated by
+  <code>annotate_engine.py</code> with DIAMOND <code>--very-sensitive</code> against the
+  715,214-representative viral reference set plus hmmscan (Pfam-A 35, VOG+VFAM, RVDB v31
+  families) on the build server. This is the same table the benchmark scripts read.
+</p>
+
+<div class="stat-strip">
+  <div class="stat"><span class="n">{{ genomes|length }}</span><span class="l">genomes</span></div>
+  <div class="stat"><span class="n">{{ summary.n_rows|fmt_int }}</span><span class="l">ORFs emitted</span></div>
+  <div class="stat"><span class="n">{{ summary.n_calls|fmt_int }}</span><span class="l">gene calls</span></div>
+  <div class="stat"><span class="n">{{ summary.n_annotated|fmt_int }}</span><span class="l">annotated</span></div>
+</div>
+
+{% for g in genomes %}{{ genome_block(g, gset.key) }}{% endfor %}
+
+<section class="card notes">
+  <h2>Provenance / 数据来源</h2>
+  <ul class="notes-list">
+    {% for n in gset.notes %}<li>{{ n }}</li>{% endfor %}
+    <li>Columns: <code>{{ gset.extra.columns|join(' · ') }}</code></li>
+  </ul>
+</section>
+{% else %}
+<div class="empty-state">
+  <p>The demo table is missing. Generate it on the build server and copy the run back:</p>
+  <pre><code>bash 24.orf_annotation/run_pipeline.sh \
+    --fasta 24.orf_annotation/tests/demo3/genomes.fna \
+    --outdir 24.orf_annotation/tests/demo3</code></pre>
+</div>
+{% endif %}
+{% endblock %}

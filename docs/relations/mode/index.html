@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Transmission modes — Plant Virus DB</title>
+<meta name="description" content="Canonical persistence, mechanism and route labels for plant-virus transmission, with virus/vector/host counts and evidence.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="http://39.106.101.94/relations/mode/">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Transmission modes — Plant Virus DB">
+<meta property="og:description" content="Canonical persistence, mechanism and route labels for plant-virus transmission, with virus/vector/host counts and evidence.">
+<meta property="og:url" content="http://39.106.101.94/relations/mode/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f8;color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:#1f6fa9;text-decoration:none}a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#2c6e49);color:#fff;padding:28px 24px 24px}
+.hero-in{max-width:1560px;margin:0 auto}
+.crumb{font-size:12px;opacity:.85;margin-bottom:6px}
+.crumb a{color:#d6ecfa}
+.hero h1{margin:0 0 4px;font-size:30px;word-break:break-word}
+.hero .kind{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:2px 10px;margin-bottom:10px}
+.hero p{margin:0;font-size:14px;opacity:.94;max-width:1400px}
+.wrap{max-width:1560px;margin:0 auto;padding:18px 18px 38px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid #e3e8ee;border-radius:9px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px;color:#1a5276;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:11.5px;color:#5d6b7a;margin-top:1px}
+.panel{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.panel h2{margin:0 0 10px;font-size:15px;color:#1a5276}
+.panel h3{margin:12px 0 6px;font-size:12px;color:#5d6b7a;text-transform:uppercase;letter-spacing:.3px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts a{border:1px solid #cfdae4;border-radius:8px;padding:6px 11px;font-size:12px;background:#fff;color:#2c3e50}
+.acts a:hover{border-color:#2e86c1;color:#1a5276;text-decoration:none}
+.def{background:#f8fbfd;border:1px solid #e3e8ee;border-radius:10px;padding:12px 14px;font-size:13px;color:#2c3e50}
+.def .zh{color:#5d6b7a;font-size:12.5px;margin-top:4px}
+.def .meta{font-size:11px;color:#8a99a8;margin-top:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid3 .box{border:1px solid #edf2f6;border-radius:10px;padding:10px 12px;background:#fcfdff}
+.grid3 .box h3{margin:0 0 7px}
+.tag{display:inline-block;background:#eef5fa;color:#1a5276;border-radius:10px;padding:2px 9px;font-size:11.5px;margin:2px 3px 2px 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.tag b{font-weight:700}
+.tag.host{background:#e8f5e9;color:#2e7d32}
+.tag.vec{background:#fce4ec;color:#c62828}
+.tag.p{background:#e8f1fb;color:#1565c0}
+.tag.m{background:#f2e9fa;color:#6a1b9a}
+.tag.r{background:#e8f5e9;color:#2e7d32}
+.tag.src{background:#f1f4f7;color:#5d6b7a;font-size:9.5px}
+.tag.other{background:#fff7e6;color:#8a5a00}
+.muted{color:#8a99a8;font-size:12px}
+.why{margin-top:6px;font-size:11.5px;color:#8a99a8;line-height:1.55}
+.table-wrap{overflow-x:auto;border:1px solid #e3e8ee;border-radius:10px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:#f7fafc;color:#5d6b7a;font-size:11.5px;letter-spacing:.3px;text-align:left;padding:8px 9px;border-bottom:1px solid #e3e8ee;white-space:nowrap}
+tbody td{padding:6px 9px;border-bottom:1px solid #f1f5f8;vertical-align:top}
+tbody tr:hover{background:#eef5fa}
+td.num{text-align:right;font-variant-numeric:tabular-nums;color:#1e6b45;font-weight:700;white-space:nowrap}
+.doi{font-size:10.5px;word-break:break-all}
+.quote{color:#8a99a8;font-size:10.5px;max-width:420px}
+.legend{font-size:11.5px;color:#5d6b7a;line-height:1.8}
+footer{max-width:1560px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color:#8a99a8;text-align:center}
+@media(max-width:760px){.grid3{grid-template-columns:1fr}.hero{padding:18px 14px}.wrap{padding:12px}.hero h1{font-size:22px}}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=10"></script>
+<script src="/i18n.js?v=6"></script>
+
+<header class="hero"><div class="hero-in">
+  <div class="crumb"><a href="/">Plant Virus DB</a> › <a href="/relations/">Relations</a></div>
+  <span class="kind">↗ <span data-i18n="Transmission modes|传播方式">Transmission modes</span></span>
+  <h1 data-i18n="Transmission modes|传播方式目录">Transmission modes</h1>
+  <p data-i18n-html="Canonical persistence / mechanism / route labels used by the relations layer. The three layers are orthogonal and are never collapsed into one “transmission” field: persistence says how long, mechanism says how the virus interacts with the vector, route says how it moves between plants.|关系层使用的持久性/机制/途径规范标签。三层相互正交、从不合并为单一「传播」字段：持久性回答多久，机制回答病毒与媒介如何相互作用，途径回答病毒如何在植物间移动。">Canonical persistence / mechanism / route labels used by the relations layer. The three layers are orthogonal and are never collapsed into one “transmission” field: persistence says how long, mechanism says how the virus interacts with the vector, route says how it moves between plants.</p>
+</div></header>
+<main class="wrap">
+  <section class="panel" style="border-color:#cfe3f2;background:#f5fbff">
+    <span data-i18n-html="This directory has been merged into the four-axis evidence search. Definitions, counts and filters now live in the <a href=&quot;/relations/#explorer&quot;>Explorer 'Transmission modes' block</a>; this page remains an index of 15 entries, each linking to entity pages with definition, virus/vector/host distribution and evidence DOIs.|本页已并入四维证据检索。三层的定义、计数与筛选现在都在 <a href=&quot;/relations/#explorer&quot;>Explorer 的「三层传播方式」区块</a>；本页保留为 15 个词条的索引，每个词条仍可点进实体页看定义、病毒/媒介/宿主分布与证据 DOI。">This directory has been merged into the four-axis evidence search. Definitions, counts and filters now live in the <a href="/relations/#explorer">Explorer 'Transmission modes' block</a>; this page remains an index of 15 entries, each linking to entity pages with definition, virus/vector/host distribution and evidence DOIs.</span>
+
+
+  </section>
+  <section class="panel"><div class="acts">
+    <a href="/relations/#explorer"><span data-i18n="4-axis evidence search (by mode) →|四维证据检索（按传播方式）">4-axis evidence search (by mode) →</span></a>
+    <a href="/relations/#vector"><span data-i18n="Relations table →|关系主表 →">Relations table →</span></a>
+    <a href="/relations/#tvh"><span data-i18n="Triplet network →|三元组网络 →">Triplet network →</span></a>
+  </div>
+  <p class="legend" style="margin:10px 0 0" data-i18n-html="Click any label to open its mode page: definition, virus/vector/host distribution, co-occurring modes and evidence DOIs.|点击任一标签进入该传播方式的实体页：定义、病毒/媒介/宿主分布、共现标签与证据 DOI。">Click any label to open its mode page: definition, virus/vector/host distribution, co-occurring modes and evidence DOIs.</p></section>
+  
+<section class="panel">
+  <h2>◐ Persistence</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th data-i18n="Mode|传播方式">Mode</th><th data-i18n="Records|记录">Records</th><th data-i18n="Viruses|病毒">Viruses</th><th data-i18n="Vectors|媒介">Vectors</th><th data-i18n="Hosts|宿主">Hosts</th></tr></thead>
+    <tbody><tr><td><a href="/relations/mode/persistent/">Persistent</a></td><td class="num">913</td><td class="num">370</td><td class="num">79</td><td class="num">276</td></tr><tr><td><a href="/relations/mode/non-persistent/">Non-persistent</a></td><td class="num">284</td><td class="num">55</td><td class="num">27</td><td class="num">85</td></tr><tr><td><a href="/relations/mode/semi-persistent/">Semi-persistent</a></td><td class="num">198</td><td class="num">36</td><td class="num">30</td><td class="num">97</td></tr></tbody>
+  </table></div>
+</section>
+<section class="panel">
+  <h2>⚙ Mechanism</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th data-i18n="Mode|传播方式">Mode</th><th data-i18n="Records|记录">Records</th><th data-i18n="Viruses|病毒">Viruses</th><th data-i18n="Vectors|媒介">Vectors</th><th data-i18n="Hosts|宿主">Hosts</th></tr></thead>
+    <tbody><tr><td><a href="/relations/mode/circulative/">Circulative</a></td><td class="num">914</td><td class="num">371</td><td class="num">79</td><td class="num">276</td></tr><tr><td><a href="/relations/mode/non-propagative/">Non-propagative</a></td><td class="num">605</td><td class="num">291</td><td class="num">34</td><td class="num">224</td></tr><tr><td><a href="/relations/mode/propagative/">Propagative</a></td><td class="num">286</td><td class="num">68</td><td class="num">45</td><td class="num">79</td></tr><tr><td><a href="/relations/mode/non-circulative/">Non-circulative</a></td><td class="num">193</td><td class="num">33</td><td class="num">26</td><td class="num">97</td></tr></tbody>
+  </table></div>
+</section>
+<section class="panel">
+  <h2>↗ Route</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th data-i18n="Mode|传播方式">Mode</th><th data-i18n="Records|记录">Records</th><th data-i18n="Viruses|病毒">Viruses</th><th data-i18n="Vectors|媒介">Vectors</th><th data-i18n="Hosts|宿主">Hosts</th></tr></thead>
+    <tbody><tr><td><a href="/relations/mode/vegetative-propagation/">Vegetative propagation</a></td><td class="num">796</td><td class="num">796</td><td class="num">20</td><td class="num">0</td></tr><tr><td><a href="/relations/mode/sap-transmissible/">Sap-transmissible</a></td><td class="num">687</td><td class="num">687</td><td class="num">26</td><td class="num">0</td></tr><tr><td><a href="/relations/mode/seed-borne/">Seed-borne</a></td><td class="num">204</td><td class="num">204</td><td class="num">25</td><td class="num">0</td></tr><tr><td><a href="/relations/mode/graft/">Graft</a></td><td class="num">157</td><td class="num">157</td><td class="num">9</td><td class="num">0</td></tr><tr><td><a href="/relations/mode/soil-borne/">Soil-borne</a></td><td class="num">73</td><td class="num">73</td><td class="num">12</td><td class="num">0</td></tr><tr><td><a href="/relations/mode/pollen/">Pollen</a></td><td class="num">49</td><td class="num">49</td><td class="num">12</td><td class="num">0</td></tr><tr><td><a href="/relations/mode/water-borne/">Water-borne</a></td><td class="num">34</td><td class="num">34</td><td class="num">7</td><td class="num">0</td></tr><tr><td><a href="/relations/mode/dodder/">Dodder</a></td><td class="num">12</td><td class="num">12</td><td class="num">7</td><td class="num">0</td></tr></tbody>
+  </table></div>
+</section>
+  <section class="panel legend">
+    <span data-i18n-html="<b>Normalisation note.</b> Labels come from <code>query_api.classification_labels</code>, which maps raw source strings (“Circulative, Persistent-Propagative Transmission”, “not seed borne; sap transmissible”…) to this fixed vocabulary. A record can carry several labels; a row with two mechanisms appears under both mechanism pages.|<b>归一化说明。</b> 标签来自 <code>query_api.classification_labels</code>，它把原始来源字符串（如 “Circulative, Persistent-Propagative Transmission”、“not seed borne; sap transmissible”…）映射到这套固定词汇。一条记录可携带多个标签；带两种机制的行会同时出现在两个机制页。"><b>Normalisation note.</b> Labels come from <code>query_api.classification_labels</code>, which maps raw source strings (“Circulative, Persistent-Propagative Transmission”, “not seed borne; sap transmissible”…) to this fixed vocabulary. A record can carry several labels; a row with two mechanisms appears under both mechanism pages.</span>
+
+
+  </section>
+</main>
+
+<footer>Generated from the same assertion table as the Relations Explorer. Counts are evidence records, not GenBank accessions. · <a href="/relations/">Relations hub</a> · <a href="/relations/explorer/">Four-axis Explorer</a> · <a href="/methods.html">Methods &amp; limits</a></footer>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if state.status in ('queued', 'running') %}<meta http-equiv="refresh" content="3">{% endif %}
+<title>{{ pl_id }} · 一键全链</title>
+<link rel="stylesheet" href="{{ u('ncbisub_css') }}">
+</head>
+<body class="ns-body">
+<script src="/lib/site-nav.js?v=9"></script>
+
+<header class="ns-header">
+  <div class="ns-header-inner">
+    <div>
+      <span class="ns-eyebrow">one-click pipeline</span>
+      <h1>一键全链 · {{ pl_id }}</h1>
+      <p class="ns-sub">{{ state.project_name or '—' }} · {{ state.filename or '—' }} · {{ state.created }}
+        {% if state.status in ('queued', 'running') %}· 页面每 3 秒自动刷新{% endif %}</p>
+    </div>
+    <nav class="ns-nav" aria-label="快捷入口">
+      <a class="ns-navlink" href="{{ u('index') }}">← 返回构建页</a>
+      <a class="ns-navlink" href="{{ u('ledger_page') }}">提交台账</a>
+      <a class="ns-navlink" href="{{ state.api_url }}">JSON API</a>
+    </nav>
+  </div>
+</header>
+
+<div class="ns-wrap">
+
+  {% if state.status == 'done' %}
+  <div class="ns-banner ok" id="done-banner"
+       data-package-url="{{ state.package_url }}" data-countdown="5">
+    <span class="ns-banner-ico">✅</span>
+    <div class="ns-banner-body">
+      <b>完成 · Pipeline finished</b>
+      {% if state.package_id %}
+      · 提交包 <a class="ns-mono" href="{{ state.package_url }}">{{ state.package_id }}</a>
+      {% endif %}
+      <div style="margin-top:6px">
+        <span id="countdown-note">5 秒后自动跳转到提交包页面…</span>
+      </div>
+      <div class="ns-btnrow" style="margin-top:9px">
+        {% if state.package_id %}
+        <a class="ns-btn ns-btn-primary ns-btn-sm" href="{{ state.package_url }}">立即前往提交包 →</a>
+        {% endif %}
+        <button type="button" class="ns-btn ns-btn-ghost ns-btn-sm" id="stay-here">取消跳转，留在本页</button>
+      </div>
+    </div>
+  </div>
+  {% elif state.status == 'failed' %}
+  <div class="ns-banner fail">
+    <span class="ns-banner-ico">✕</span>
+    <div class="ns-banner-body">
+      <b>失败 · Pipeline failed</b>
+      <div style="margin-top:6px">上游错误原文：</div>
+      <div class="ns-alert fail" style="margin-top:4px"><span class="ns-mono">{{ state.error or '未知错误' }}</span></div>
+      <div class="ns-muted" style="margin-top:6px;font-size:12px">总耗时 {{ state.elapsed_s }} s ·
+        orfann job <span class="ns-mono">{{ state.orfann_job or '—' }}</span></div>
+    </div>
+  </div>
+  {% else %}
+  <div class="ns-banner warn">
+    <span class="ns-banner-ico">⏳</span>
+    <div class="ns-banner-body">
+      <b>{{ '排队中 / Queued' if state.status == 'queued' else '执行中 / Running' }}</b>
+      · 当前步骤进行中，页面每 3 秒自动刷新；关闭浏览器不影响后台执行。
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="ns-grid ns-grid-4" style="margin-bottom:16px">
+    <div class="ns-stat"><b>{{ state.elapsed_s }} s</b><span>总耗时 / elapsed</span></div>
+    <div class="ns-stat"><b class="ns-mono" style="font-size:14px">{{ state.orfann_job or '—' }}</b><span>orfann job</span></div>
+    <div class="ns-stat"><b class="ns-mono" style="font-size:14px">{{ state.metabuli_job or '—' }}</b><span>metabuli job</span></div>
+    <div class="ns-stat">
+      <b>
+        {% if state.status == 'done' %}<span class="ns-badge ok">done</span>
+        {% elif state.status == 'failed' %}<span class="ns-badge fail">failed</span>
+        {% elif state.status == 'running' %}<span class="ns-badge warn">running</span>
+        {% else %}<span class="ns-badge muted">{{ state.status }}</span>{% endif %}
+      </b>
+      <span>状态 / status</span>
+    </div>
+  </div>
+
+  <div class="ns-card">
+    <h2>步骤 · Steps <span class="ns-en">/ 4 stages</span></h2>
+    <div class="ns-flow">
+      {% for name in steps %}
+      {% set st = state.steps[name] %}
+      {% set cls = 'is-pending' %}
+      {% set ico = '○' %}
+      {% if st.status == 'done' %}{% set cls = 'is-done' %}{% set ico = '✓' %}
+      {% elif st.status == 'failed' %}{% set cls = 'is-fail' %}{% set ico = '✕' %}
+      {% elif st.status == 'degraded' %}{% set cls = 'is-warn' %}{% set ico = '!' %}
+      {% elif st.status == 'running' %}{% set cls = 'is-running' %}{% set ico = '◐' %}
+      {% elif st.status == 'skipped' %}{% set cls = 'is-pending' %}{% set ico = '–' %}
+      {% endif %}
+      <div class="ns-flow-step {{ cls }}">
+        <div class="ns-flow-ico" aria-hidden="true">
+          {% if name == 'orfann_submit' %}🧬{% elif name == 'metabuli_classify' %}🔬{% elif name == 'merge' %}🔀{% else %}📦{% endif %}
+        </div>
+        <div>
+          <div class="ns-flow-head">
+            <div class="ns-flow-name">{{ loop.index }}. {{ name }}
+              <span class="ns-muted" style="font-weight:400;font-size:12px">— {{ step_labels[name] }}</span>
+            </div>
+            <div>
+              {% if st.status == 'done' %}<span class="ns-badge ok">done</span>
+              {% elif st.status == 'failed' %}<span class="ns-badge fail">failed</span>
+              {% elif st.status == 'degraded' %}<span class="ns-badge warn">degraded</span>
+              {% elif st.status == 'running' %}<span class="ns-badge warn">running</span>
+              {% else %}<span class="ns-badge muted">{{ st.status }}</span>{% endif %}
+            </div>
+          </div>
+          <div class="ns-flow-meta">
+            <span>耗时 <b class="ns-mono" style="font-size:12px">{{ st.elapsed_s }} s</b></span>
+            {% if st.job_id %}<span>job <span class="ns-mono">{{ st.job_id }}</span></span>{% endif %}
+            <span>开始 <span class="ns-mono">{{ st.started or '—' }}</span></span>
+            <span>结束 <span class="ns-mono">{{ st.finished or '—' }}</span></span>
+          </div>
+          <div class="ns-flow-detail">
+            {% if st.package_id %}package=<span class="ns-mono">{{ st.package_id }}</span>{% endif %}
+            {% if st.n_orfs %} · n_orfs=<b>{{ st.n_orfs }}</b>{% endif %}
+            {% if st.sequences is defined %} · sequences=<b>{{ st.sequences }}</b>{% endif %}
+            {% if name == 'metabuli_classify' and st.metabuli_status %} · status=<span class="ns-mono">{{ st.metabuli_status }}</span>{% endif %}
+          </div>
+          {% if st.error %}<div class="ns-flow-err">上游错误：<span class="ns-mono">{{ st.error }}</span></div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="ns-card">
+    <h2>管道信息 · Pipeline</h2>
+    <div class="ns-table-wrap">
+      <table class="ns-table ns-compact">
+        <tbody>
+          <tr><th class="ns-kv" style="width:24%">管道 / Pipeline</th><td class="ns-mono">{{ pl_id }}</td></tr>
+          <tr><th class="ns-kv">状态 / status</th><td>
+            {% if state.status == 'done' %}<span class="ns-badge ok">done</span>
+            {% elif state.status == 'failed' %}<span class="ns-badge fail">failed</span>
+            {% elif state.status == 'running' %}<span class="ns-badge warn">running</span>
+            {% else %}<span class="ns-badge muted">{{ state.status }}</span>{% endif %}
+            <span class="ns-muted">（wait_timeout={{ state.wait_timeout | int }}s）</span>
+          </td></tr>
+          <tr><th class="ns-kv">提交包 / package</th><td>
+            {% if state.package_id %}<a class="ns-mono" href="{{ state.package_url }}">{{ state.package_id }}</a>
+            {% else %}<span class="ns-muted">尚未生成</span>{% endif %}
+          </td></tr>
+          <tr><th class="ns-kv">更新 / updated</th><td class="ns-mono">{{ state.updated }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if state.warnings %}
+  <div class="ns-card">
+    <h2>Warnings · 警告 <span class="ns-badge warn">{{ state.warnings | length }}</span></h2>
+    <div class="ns-alert warn">
+      <ul class="ns-tight">{% for w in state.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="ns-card">
+    <h2>流程说明 <span class="ns-en">/ how it runs</span></h2>
+    <p class="ns-hint" style="margin-bottom:0">
+      流程：FASTA → orfann <code class="ns-mono">/api/submit</code>（同步 201）→ metabuli
+      <code class="ns-mono">classify → status → submission_export</code> → 合并 organism/metadata
+      → <code class="ns-mono">build_package</code> → packages/&lt;pkg_id&gt;。
+      metabuli 不可达/超时/no_result 时自动降级为占位 organism（
+      <code class="ns-mono">{genus} sp. ctXXXX</code> / <code class="ns-mono">unclassified virus</code>），
+      提交前必须替换；orfann 失败则管道 fail 并保留上游错误原文。
+      包保留 {{ ttl_label }} 小时；台账（/ledger）不受 TTL 影响。
+    </p>
+  </div>
+
+  <div class="ns-toolrow">
+    {% if state.package_id %}
+    <a href="{{ state.package_url }}">📦 查看提交包</a>
+    <a href="{{ u('package_zip', pkg_id=state.package_id) }}">⬇ 下载 ZIP</a>
+    {% endif %}
+    <a href="{{ u('index') }}">← 返回构建页</a>
+    <a href="{{ u('ledger_page') }}">📒 提交台账</a>
+    <a href="{{ state.api_url }}">{} JSON API</a>
+  </div>
+</div>
+
+{% if state.status == 'done' and state.package_url %}
+<script>
+/* 完成态：5 秒倒计时跳转到提交包页面（可取消）。 */
+(function () {
+  var banner = document.getElementById('done-banner');
+  if (!banner) return;
+  var url = banner.getAttribute('data-package-url') || '';
+  if (!url) return;
+  var secs = parseInt(banner.getAttribute('data-countdown') || '5', 10);
+  if (isNaN(secs) || secs <= 0) secs = 5;
+  var note = document.getElementById('countdown-note');
+  var stay = document.getElementById('stay-here');
+  var left = secs;
+  var timer = setInterval(function () {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(timer);
+      window.location.href = url;
+      return;
+    }
+    if (note) note.textContent = left + ' 秒后自动跳转到提交包页面…';
+  }, 1000);
+  if (stay) {
+    stay.addEventListener('click', function () {
+      clearInterval(timer);
+      banner.className = 'ns-banner info';
+      if (note) note.textContent = '已取消自动跳转，可随时点击“立即前往提交包”。';
+      stay.disabled = true;
+    });
+  }
+})();
+</script>
+{% endif %}
+</body>
+</html>

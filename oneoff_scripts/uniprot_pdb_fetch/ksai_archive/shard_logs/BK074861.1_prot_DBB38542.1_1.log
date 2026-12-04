@@ -1,0 +1,18 @@
+I1009 13:50:13.790325 140228374157120 xla_bridge.py:895] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+I1009 13:50:13.792314 140228374157120 xla_bridge.py:895] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+I1009 13:50:23.949584 140228374157120 pipeline.py:173] processing BK074861.1_prot_DBB38542.1_1, random_seed=1
+I1009 13:50:24.378970 140228374157120 pipeline.py:266] Calculating bucket size for input with 3886 tokens.
+I1009 13:50:24.379175 140228374157120 pipeline.py:272] Got bucket size 4096 for input with 3886 tokens, resulting in 210 padded tokens.
+2026-10-09 13:51:06.772367: W external/xla/xla/service/hlo_rematerialization.cc:3005] Can't reduce memory use below 6.47GiB (6949820170 bytes) by rematerialization; only reduced to 12.00GiB (12889096208 bytes), down from 12.00GiB (12889096208 bytes) originally
+2026-10-09 13:51:06.786405: W external/xla/xla/service/hlo_rematerialization.cc:3005] Can't reduce memory use below 10.21GiB (10966285680 bytes) by rematerialization; only reduced to 16.00GiB (17184063504 bytes), down from 16.00GiB (17184063504 bytes) originally
+2026-10-09 13:51:08.220541: W external/xla/xla/service/hlo_rematerialization.cc:3005] Can't reduce memory use below 6.47GiB (6949820170 bytes) by rematerialization; only reduced to 12.00GiB (12889096208 bytes), down from 12.00GiB (12889096208 bytes) originally
+2026-10-09 13:51:10.567764: W external/xla/xla/service/hlo_rematerialization.cc:3005] Can't reduce memory use below 10.24GiB (10998162390 bytes) by rematerialization; only reduced to 16.00GiB (17184063504 bytes), down from 16.00GiB (17184063504 bytes) originally
+2026-10-09 13:51:10.830456: W external/xla/xla/service/hlo_rematerialization.cc:3005] Can't reduce memory use below 10.21GiB (10966285680 bytes) by rematerialization; only reduced to 16.00GiB (17184063504 bytes), down from 16.00GiB (17184063504 bytes) originally
+2026-10-09 13:51:12.663912: W external/xla/xla/service/hlo_rematerialization.cc:3005] Can't reduce memory use below 10.27GiB (11030007971 bytes) by rematerialization; only reduced to 12.00GiB (12889096208 bytes), down from 12.00GiB (12889096208 bytes) originally
+2026-10-09 13:51:13.136443: W external/xla/xla/service/hlo_rematerialization.cc:3005] Can't reduce memory use below 6.47GiB (6949820170 bytes) by rematerialization; only reduced to 12.00GiB (12889096208 bytes), down from 12.00GiB (12889096208 bytes) originally
+2026-10-09 13:51:13.366424: W external/xla/xla/service/hlo_rematerialization.cc:3005] Can't reduce memory use below 6.47GiB (6949820170 bytes) by rematerialization; only reduced to 12.00GiB (12889096208 bytes), down from 12.00GiB (12889096208 bytes) originally
+2026-10-09 13:51:28.082933: W external/xla/xla/tsl/framework/bfc_allocator.cc:497] Allocator (GPU_0_bfc) ran out of memory trying to allocate 8.00GiB (rounded to 8594129152)requested by op 
+2026-10-09 13:51:28.083771: W external/xla/xla/tsl/framework/bfc_allocator.cc:508] *****************************************************************************_______________________
+Fatal Python error: Segmentation fault
+
+Current thread 0x00007f89766dd740 (most recent call first):

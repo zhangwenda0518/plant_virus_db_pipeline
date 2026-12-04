@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从零开始：植物病毒数据库中文教程 — Plant Virus Database Platform</title>
+<meta name="description" content="植物病毒数据库中文快速上手：30 分钟完成序列鉴定、病毒档案查询、引物查找、鉴定比对与 GenBank 提交准备；附术语表与常见问题。">
+<link rel="canonical" href="http://39.106.101.94/help/tutorial-zh.html">
+<script src="/lib/site-nav.js"></script>
+<script src="/i18n.js?v=6"></script>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;margin:0;background:#f7fafc;color:#1c2b36;line-height:1.75}
+main{max-width:900px;margin:0 auto;padding:2rem 1.25rem}
+h1{font-size:1.55rem;color:#12324a;margin:.2rem 0 .6rem}
+h2{font-size:1.15rem;color:#1a5276;margin-top:2.2rem;border-left:4px solid #1a5276;padding-left:.6rem}
+h3{font-size:1rem;color:#2c3e50;margin-top:1.4rem}
+code{background:#eef2f5;padding:.1rem .3rem;border-radius:3px}
+.note{background:#fff8e1;border-left:4px solid #f0b429;padding:.7rem 1rem;margin:1rem 0;font-size:.92rem}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem}
+th,td{border:1px solid #c9d6de;padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:#eef4f7}
+ol li{margin:.35rem 0}
+.term{font-weight:600;color:#1a5276}
+</style>
+</head>
+<body>
+<main>
+<h1>从零开始：植物病毒数据库中文教程</h1>
+<p>这份教程面向第一次使用本站的研究生与实验人员。全部操作都在浏览器完成，不需要安装软件。预计 30 分钟读完，建议对着一个自己关心的病毒边读边做。</p>
+
+<h2>一、先了解这个站有什么</h2>
+<p>本站是植物病毒“一站式”平台：参考基因组与分类（<a href="/reference/">Reference</a>、<a href="/taxa/">Taxonomy</a>）、病毒档案（<a href="/viruspage/" data-i18n="Virus profiles|病毒全档">Virus profiles</a>）、引物库（<a href="/primers/" data-i18n="Primers|引物">Primers</a>）、序列鉴定（<a href="/metabuli/">Virus-Identify</a>）、进化树（<a href="/phylo/">Phylogeny</a>）、3D 结构（<a href="/structures3d/">Structures</a>）、防控与检疫（<a href="/control/">Control</a>）、文献（<a href="/literature/" data-i18n="Literature|文献">Literature</a>）、NCBI 提交包生成（<a href="/ncbisub/">NCBI submission</a>）。所有数字的定义见 <a href="/numbers.html" data-i18n="Numbers|口径页">Numbers</a>。</p>
+
+<h2>二、30 秒找到任何一个病毒</h2>
+<ol>
+<li>在首页顶部搜索框输入病毒名/缩写（如 <code>TMV</code>、<code>TSWV</code>、<code>黄瓜花叶病毒</code>），回车；</li>
+<li>结果每行右侧的彩色小标签表示该病毒在哪些子库里有记录（序列/引物/结构/照片/文献）；</li>
+<li>点进任意一条，左侧“概览”页就是它的档案：分类地位、基因组、寄主、传播、防控、文献。</li>
+</ol>
+<p>如果只想看分类树，用 <a href="/taxa/">Taxonomy</a>：可按 ICTV MSL41 科/属浏览，点物种名进入档案。注意：分类浏览器收录的是“数据库里的种名集合”，与 ICTV 官方物种数是两个口径，见 Numbers 页红线说明。</p>
+
+<h2>三、拿到一段未知序列怎么办</h2>
+<ol>
+<li>打开 <a href="/metabuli/">Virus-Identify</a>（首页 Analysis Tools 第二张卡片）；</li>
+<li>把 FASTA 粘贴进输入框（或点上传），提交；</li>
+<li>一般 30 秒内出结果：每条 contig 给出最可能的物种、完整度比例与建议的提交路线；</li>
+<li>需要更细的相似性比对时，同页下方有本地 BLAST（选数据库、粘贴序列即可，免排队）。</li>
+</ol>
+<div class="note">鉴定结果是“最可能”而不是“确诊”。检疫与诊断结论必须结合症状、寄主与官方方法（EPPO/国家标准）复核。</div>
+
+<h2>四、找检测引物</h2>
+<ol>
+<li>打开 <a href="/primers/" data-i18n="Primers|引物">Primers</a>，输入病毒名（英文名或缩写均可，常用名会自动映射到 ICTV 名）；</li>
+<li>结果按靶标与评分排序，点进详情页可看 Tm、GC、产物大小、CDS 坐标、二聚体检查与 BLAST 特异性；</li>
+<li>没有现成 PCR 引物时，试试同页 LAMP 标签页，或用“在线设计”上传靶序列现场设计。</li>
+</ol>
+<div class="note">“Validation”字段目前表示 in silico 批量检查的时间戳，不代表湿实验验证；用于正式检测前请在实验室验证。</div>
+
+<h2>五、看基因组结构与蛋白</h2>
+<p>病毒档案页的“基因组”标签页提供 CDS 表与基因组示意（分节段病毒按段展示）。图上标注的 <span class="term">p183 / mv / cp</span> 等为原 GenBank 注释的蛋白名：p183≈复制酶，mv≈运动蛋白，cp≈外壳蛋白。需要序列文件时点 Copy FASTA 或下载 GFF3。</p>
+
+<h2>六、准备 GenBank 提交</h2>
+<ol>
+<li>打开 <a href="/ncbisub/">NCBI submission</a>，按向导填物种、序列、分段信息；</li>
+<li>系统会调用 table2asn 生成 <code>.sqn / .tbl / .val</code> 等 BankIt 可用文件，并给出校验报告；</li>
+<li>校验通过后下载 ZIP，按 NCBI 指南在 BankIt 中提交。</li>
+</ol>
+<div class="note">自动注释可能包含 hypothetical protein 与重叠 ORF，正式提交前请人工精简注释并补齐 /host、/country、/isolate 等元数据。台账页（/ncbisub/ledger）仅限内网/隧道访问。</div>
+
+<h2>七、术语表</h2>
+<table>
+<tr><th>术语</th><th>解释</th></tr>
+<tr><td>ICTV / MSL</td><td>国际病毒分类委员会及其“病毒分类名录”（Master Species List）。本站分类基线为 MSL41（2026-03-20）。</td></tr>
+<tr><td data-i18n="RefSeq（NC_|开头）">RefSeq（NC_</td><td>NCBI 的参考序列，每个物种通常只有一条，质量最高；本站基因组注释优先采用 RefSeq。</td></tr>
+<tr><td>ORF / CDS</td><td>开放阅读框 / 编码序列；CDS 是 ORF 中经注释确认编码蛋白的部分。</td></tr>
+<tr><td>EVE</td><td>内源病毒元件：整合进宿主基因组的病毒序列片段。</td></tr>
+<tr><td>Metabuli</td><td>基于 k-mer 与氨基酸比对的快速分类器，本站用于未知序列的物种级鉴定。</td></tr>
+<tr><td>LAMP</td><td>环介导等温扩增，适合田间快速检测。</td></tr>
+<tr><td>DPV / EPPO</td><td>植物病毒描述库（Descriptions of Plant Viruses）/ 欧洲地中海植物保护组织数据库，本站防控证据的来源。</td></tr>
+<tr><td>pLDDT</td><td>AlphaFold 模型置信度（0–100），>70 通常认为可靠。</td></tr>
+</table>
+
+<h2>八、常见问题</h2>
+<h3>Q1：为什么同一个病毒有多个名字？</h3>
+<p>ICTV 2023 起种名改为“属名+种加词”的双名制（如 <i>Tobamovirus tabaci</i>），旧名（Tobacco mosaic virus）仍广泛使用。本站档案页同时给出 ICTV 名、常用名与缩写，搜索三者都能命中。</p>
+<h3>Q2：Numbers 页的 5,232 种和 ICTV 的 2,616 种为什么不一样？</h3>
+<p>5,232 是“参考层物种标签数”（含 NCBI 工作名），2,616 是“官方 MSL41 植物病毒种数”。两者口径不同，Numbers 页有逐条定义与红线说明，写论文引用时请注明口径。</p>
+<h3>Q3：照片可以直接用在论文/课件里吗？</h3>
+<p>3,076 张照片中仅 347 张带 DOI、45 张带明确许可字段；DPV/EPPO 图片版权归原机构。教学使用请保留来源页链接，正式发表请向原出版方取得授权，详见 <a href="/license.html" data-i18n="License|页">License</a>。</p>
+<h3 data-i18n="Q4：AI|综述可以引用吗？">Q4：AI</h3>
+<p>AI 综述用于快速了解背景，正文会标注 [n] 引文编号并列出来源；涉及具体数字请以档案页数据与 Numbers 页为准。AI 生成内容不作为权威结论引用。</p>
+
+<h2>九、遇到问题</h2>
+<p>网站问题请联系 <a href="mailto:implad@implad.ac.cn">implad@implad.ac.cn</a>；数据问题请附上病毒名与页面 URL，便于定位。<a href="/help/">返回帮助中心</a>。</p>
+</main>
+</body>
+</html>

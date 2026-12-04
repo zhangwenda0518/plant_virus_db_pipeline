@@ -1,0 +1,1 @@
+本目录保存原始快照、分类查询响应和来源证据。最终统计、判读和逐条处置见上一级README.md及all31_bridges_corrected_decisions.tsv；原始源表中的类别不是已确认感染结论。

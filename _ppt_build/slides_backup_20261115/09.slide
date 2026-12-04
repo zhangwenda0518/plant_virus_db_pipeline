@@ -1,0 +1,61 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>病毒详情：一份档案回答八个问题</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>Virus Explorer</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>02 分析工具</Text>
+    </Box>
+
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 26, paddingBottom: 24, flexDirection: 'row', gap: 26 }}>
+
+        {/* 左：截图 */}
+        <Box style={{ width: 760, flexDirection: 'column' }}>
+            <Image src="assets/shot-explorer.png" style={{ width: 760, height: 452, objectFit: 'cover', border: '1px solid #D6DCE5', borderRadius: 3 }} />
+            <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 7 }}>
+                图 5　Virus Explorer：左侧五维筛选，右侧实时联动的时间轴、地理分布与命中列表
+            </Text>
+        </Box>
+
+        {/* 右：三块说明 */}
+        <Box style={{ flex: 1, flexDirection: 'column', justifyContent: 'space-between' }}>
+
+            <Box>
+                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C', letterSpacing: 1 }}>五维联动筛选</Text>
+                <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                    {['宿主', '媒介', '科属', '地理', '时间'].map((t, i) => (
+                        <Box key={i} style={{ paddingLeft: 12, paddingRight: 12, paddingTop: 5, paddingBottom: 5, background: '#E8EFF8', borderRadius: 3 }}>
+                            <Text style={{ fontSize: 14, color: '#1E4FA8' }}>{t}</Text>
+                        </Box>
+                    ))}
+                </Box>
+            </Box>
+
+            <Box>
+                <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C', letterSpacing: 1 }}>档案的八个标签页</Text>
+                <Box style={{ height: 1, background: '#E5E7EB', marginTop: 8, marginBottom: 4 }} />
+                <Box style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {['概览 Profile', '数据 Data', '趋势 Trends', '变异 Variation', '引物 Primers', '宿主 Hosts', '媒介 Vectors', '蛋白结构'].map((t, i) => (
+                        <Box key={i} style={{ width: '50%', paddingTop: 7, paddingBottom: 7, borderBottom: '1px solid #F0F2F5' }}>
+                            <Text style={{ fontSize: 15, color: '#1A2230' }}>{t}</Text>
+                        </Box>
+                    ))}
+                </Box>
+            </Box>
+
+            <Box style={{ background: '#F0F5FC', borderLeft: '3px solid #1E4FA8', padding: 16 }}>
+                <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#3D7BD9', letterSpacing: 2 }}>KNOWLEDGE BASE · ON DEMAND</Text>
+                <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.65, marginTop: 8 }}>
+                    右侧 AI 摘要面板可按需生成中文 / English 概述，结论直接引用库内 DPV、ICTV 与文献原文。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>09 / 21</Text>
+    </Box>
+</Slide>

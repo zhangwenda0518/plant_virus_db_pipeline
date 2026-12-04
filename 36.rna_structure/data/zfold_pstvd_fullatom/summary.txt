@@ -1,0 +1,198 @@
+Zfold 全原子 Rosetta 折叠阶段 — success 复现报告
+================================================
+日期       : 2026-11-17
+目标机器   : success (zhangwenda@202.119.189.246, 256 核 EPYC 7742 / 629 GB / /home 15 TB,
+             CentOS 8.4 + glibc 2.28)
+源机器     : AutoDL connect.nmb2.seetacloud.com:21785 (root), 128 核
+共享机负载 : load average 320-410 (256 核) — 全程并发控制在 10-15 进程
+
+结论
+----
+canonical 折叠在 success 上完整跑通, 产出全原子 PDB: 11550 ATOM / 361 残基, eRMSD = 58.34。
+fast / ultra / refine 三个变体同机复现 (eRMSD 48.00 / 52.99 / 49.09)。AutoDL 上
+"只出距离几何嵌入草稿"的原因是 fold 之后的 eRMSD 质检步硬编码 5 个 decoy, 而当时只用
+-nm 1 生成 1 个 -> 崩在 best_pose.dump_pdb(args.OUT) 之前, 所以从未写出 PSTVd_full.pdb。
+改用 -nm 5 即通。
+
+
+1. 用的确切 fold 命令
+----------------------
+工作目录: ~/zfold_work/Zfold/src/Zfold   (AutoDL 原始代码, 未改动)
+
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+  nohup ~/zfold_env/bin/python fold.py \
+    -npz /home/zhangwenda/zfold_work/data/PSTVd_full.npz \
+    -fa  /home/zhangwenda/zfold_work/data/PSTVd_full.fa \
+    -out /home/zhangwenda/zfold_work/out/PSTVd_full.pdb \
+    -nm 5 -tmp /home/zhangwenda/zfold_work/tmp/temp_fold --CPU 5 \
+    > /home/zhangwenda/zfold_work/fold_canonical_success.log 2>&1 &
+
+与 AutoDL 原命令的差异: 只有 -nm 1 -> -nm 5 (其余参数照抄
+/root/autodl-tmp/zfold_pstvd/run_fold_watch.sh), 另把相对路径 ../../../ 换成绝对路径。
+
+[坑] 从 cwd=Zfold/src/Zfold 到工作根是 ../../../ 三级; 我最初写 ../../data 导致
+     FileNotFoundError: '../../data/PSTVd_full.npz' (指向不存在的 Zfold/data)。
+     脚本里请用绝对路径。
+
+[坑] eRMSD 硬编码: utils_ros.py:429 `def eRMSD(npz, data_dir)` ->
+       for i in range(1, 6): for j in range(i, 6):
+         get_atom_positions_pdb(f'{data_dir}/model_{i}.pdb')
+     需要 model_1..model_5; 而 fold_from_cst 只 dump args.nmodels 个模型。
+     -nm 1 -> 找 model_2.pdb 时 FileNotFoundError (AutoDL fold2/fold_fast/fold_ultra 三个日志的
+     共同结尾)。-nm 5 修复。
+
+
+2. PyRosetta 安装方式
+---------------------
+实测结果: 方式 (c) conda-pack。方式 (a)(b) 均失败, 原因是 success **完全无外网出口**:
+  curl 到 conda.anaconda.org / conda.rosettacommons.org / pypi.org /
+  mirrors.tuna.tsinghua.edu.cn 全部 HTTP 000 (15 s connect timeout)。
+
+(a) ~/mambaforge/bin/conda create -y -p ~/zfold_env -c https://conda.rosettacommons.org pyrosetta
+    -> FAILED
+       CondaHTTPError: HTTP 000 CONNECTION FAILED for url
+       <https://conda.rosettacommons.org/linux-64/current_repodata.json>
+(b) -c conda-forge -c rosettacommons pyrosetta
+    -> 未再尝试在线, 同上无外网必失败 (已用 curl 验证 conda-forge 与 pypi 均 000)
+(c) conda-pack 搬运 (AutoDL 侧执行, success 侧解压)  -> WORKED
+    # AutoDL (有外网):
+    conda-pack -p /root/miniconda3/envs/zfold -o /root/autodl-tmp/zfold_env.tar.gz
+    #   1,916,278,586 bytes
+    # 本地中转 (AutoDL -> Windows -> success):
+    #   ~/zfold_work/zfold_env.tar.gz  (1.9 GB, 已在 success 上)
+    # success:
+    mkdir -p ~/zfold_env && tar xzf ~/zfold_env.tar.gz -C ~/zfold_env   # 36 s
+    ~/zfold_env/bin/python ~/zfold_env/bin/conda-unpack                  # ok
+    ~/zfold_env/bin/python -c "import pyrosetta,numpy,sys; print(...)"
+    # => python 3.12.16 / numpy 2.5.5 / pyrosetta ok
+    # PyRosetta4.conda.ubuntu.cxx11thread.serialization.Ubuntu.python312.Release 2026.39
+    # 兼容性: rosetta.so 最高只依赖 GLIBC_2.27, python3.12 依赖 GLIBC_2.28, success 是 2.28 -> 可跑
+
+
+3. 运行结果
+-----------
+变体        | PDB 路径 (success)                          | ATOM  | 残基 | eRMSD | 耗时
+-----------|---------------------------------------------|-------|------|-------|------
+canonical  | ~/zfold_work/out/PSTVd_full.pdb            | 11550 | 361  | 58.34 | ~9 min
+fast       | ~/zfold_work/out/PSTVd_full_fast.pdb       | 11550 | 361  | 48.00 | ~9 min
+ultra      | ~/zfold_work/out/PSTVd_full_ultra.pdb      | 11550 | 361  | 52.99 | ~6 min
+refine     | ~/zfold_work/out/PSTVd_full_refine.pdb     | 11550 | 361  | 49.09 | ~8 min
+
+时间线 (CST): canonical 01:28 启动 -> 01:38 出 PDB; fast 01:38 -> 01:47;
+ultra 01:39 -> 01:45; refine 01:43 -> 01:51。四个变体全部成功。
+npz2cst (128 MB npz -> 9.6 MB cst) 约 1.5 min, 之后 5 个 decoy 并行 ~7 min。
+
+canonical 日志尾部:
+  done: /home/zhangwenda/zfold_work/out/PSTVd_full.pdb
+  eRMSD = 58.34
+PDB 首行 (eRMSD 被追加到 HEADER):
+  HEADER                                            17-NOV-26   XXXX  eRMSD = 58.34
+单链 (chain 空白, 残基 1..361, 无 HETATM, 无断号)。
+
+注: fast / ultra 在 AutoDL 上的日志与 canonical **内容完全相同**, 仅 -tmp 目录不同;
+代码里 "# FASTFOLD_PATCH"/"# ULTRA_PATCH" 是历史标记, 当前 utils_ros.py 三者共用一份
+(diff 一致)。因此这里如实按"同参、不同输出目录/不同随机种子"复现, eRMSD 差异来自
+decoy 随机性而非参数差异。
+
+
+4. 键长 / 几何合理性
+--------------------
+指标 (本地 .zfold_scripts/geom_check.py 对回传 PDB 计算):
+  canonical  P-P 连续距离 mean=5.86 sd=0.23 (min 4.93 max 7.20)  严重冲突(<1.0Å)=0
+  fast       P-P 连续距离 mean=5.86 sd=0.24 (min 5.29 max 7.24)  严重冲突=54
+  ultra      P-P 连续距离 mean=5.85 sd=0.20 (min 5.15 max 7.21)  严重冲突=0
+  refine     P-P 连续距离 mean=6.26 sd=0.48 (min 5.36 max 8.74)  严重冲突=0
+  糖环共价键 (canonical/ultra, n=361, sd~0.001): C1'-C2' 1.530 / C2'-C3' 1.523 /
+    C3'-C4' 1.521 / C4'-C5' 1.509 / C4'-O4' 1.452 / C3'-O3' 1.417 / C1'-N9 1.475
+  refine 的同组键 sd 升到 0.007-0.012 (min/max 1.41-1.62) —— 价键范围仍全部合法,
+    是笛卡尔最小化后的正常抖动, 不是缺陷。
+  说明: 表中 C5'-P 2.62 与 C1'-N1 3.19 是我检查脚本的配对错误, 不是结构缺陷 ——
+    Rosetta 的 P 与 C5' 之间隔着 O5' (非直接成键); C1'-N1 只对嘧啶成立, 嘌呤走 N9
+    (n=170, 1.475), 所以 3.19 是混入了嘌呤的非键距离。
+
+[质量caveat — 需读] eRMSD 是 Zfold 的**质量估计**, 越高越差; 48-58 属于很差的范围
+  (近天然模型通常在个位数~十几)。同时 bbox 很铺展:
+    canonical 441x208x404 Å / fast 241x394x171 Å / ultra 349x297x249 Å / refine 84x230x230 Å
+  361 nt 的紧凑 RNA 应只有 ~100 Å 量级; 只有 refine 变体接近合理尺度。
+  即: 折叠链路是通的、键长化学上成立、无链断裂, 但**构象本身可信度低**, 是"约束最小化
+  能给出全原子模型"意义上成功, 不是"拿到了准确 PSTVd 结构"。
+  根因: run_refine (IdealizeMover + ref2015_cart 笛卡尔最小化) 在发布代码里被
+  `pass  # ULTRA_PATCH: skip run_refine` 关掉, canonical/fast/ultra 没做理想化/全原子精修
+  (见 §6)。上游可信度还取决于 npz 预测本身 (predict.log: 361 nt, 单一序列, MSA 只有 2 行)。
+
+
+5. 最小输入集 (fold 阶段)
+-------------------------
+需要:
+  Zfold/src/Zfold/fold.py                 入口
+  Zfold/src/Zfold/util/utils_cst.py       npz -> Rosetta CST (纯 numpy)
+  Zfold/src/Zfold/util/utils_ros.py       PyRosetta 折叠 + eRMSD (numpy + pyrosetta)
+  Zfold/src/Zfold/util/__init__.py
+  data/PSTVd_full.npz                     128,848,745 B (distance 361x361x38 + contact)
+  data/PSTVd_full.fa                      374 B (361 nt)
+不需要:
+  model.pt (449 MB)  — fold 链路无 torch.load / checkpoint 引用, 只有 predict 阶段用
+  *.a3m / *.db       — 只服务 predict.py 的 MSA / 二级结构
+  RNAeval/, network/, training/ 目录
+
+打包: tar czf zfold_transfer.tar.gz zfold_work reference
+      md5 dcb732e6ef963b567f97b4f6be22e0cb, 130,178,561 B
+      (在 success 上 md5 校验一致)
+
+
+6. refine 变体 (补做)
+---------------------
+动机: 发布代码 utils_ros.py:142 `pass  # ULTRA_PATCH: skip run_refine` 跳过了
+      run_refine = IdealizeMover + create_score_function('ref2015_cart') +
+      MinMover(cartesian=True, max_iter=200)。这才是真正的"全原子精修"一步。
+做法: 不动原代码, 复制一份到 ~/zfold_work/code_refine/, 把第 142 行的 pass
+      换成 run_refine(pose), 其余命令与 canonical 完全一致, 输出 PSTVd_full_refine.pdb。
+结果: 成功。~/zfold_work/out/PSTVd_full_refine.pdb
+      11550 ATOM / 361 残基 / eRMSD = 49.09 / 严重冲突 0 / bbox 84x230x230 Å / ~8 min
+      bbox 从 canonical 的 441 Å 量级收到 84-230 Å, 是四个变体里尺度最接近真实
+      361 nt RNA 的一个, eRMSD 也低于 canonical (58.34) 与 ultra (52.99)。
+      命令 (与 canonical 唯一不同是代码目录与输出名):
+        cd ~/zfold_work/code_refine/Zfold/src/Zfold
+        export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+        nohup ~/zfold_env/bin/python fold.py \
+          -npz ~/zfold_work/data/PSTVd_full.npz -fa ~/zfold_work/data/PSTVd_full.fa \
+          -out ~/zfold_work/out/PSTVd_full_refine.pdb \
+          -nm 5 -tmp ~/zfold_work/tmp/temp_fold_refine --CPU 5 \
+          > ~/zfold_work/fold_refine_success.log 2>&1 &
+
+**推荐作为交付结构**: PSTVd_full_refine.pdb (全原子精修, 无冲突, 尺度合理)。
+
+
+7. 回传清单 (本地)
+------------------
+D:\桌面\C-host_classify\plant_virus_db_pipeline\36.rna_structure\data\zfold_pstvd_fullatom\
+  PSTVd_full.pdb                 981,842 B  canonical
+  PSTVd_full_fast.pdb            981,848 B  fast
+  PSTVd_full_ultra.pdb           981,821 B  ultra
+  PSTVd_full_refine.pdb          983,072 B  refine  <-- 推荐
+  fold_canonical_success.log       3,037 B
+  fold_fast_success.log            3,072 B
+  fold_ultra_success.log           3,079 B
+  fold_refine_success.log          3,228 B
+  summary.txt                     本文件
+
+中转包 (可复现传输):
+  ...\36.rna_structure\data\zfold_transfer\zfold_transfer.tar.gz   130,178,561 B
+  md5 dcb732e6ef963b567f97b4f6be22e0cb
+
+
+8. 剩余卡点与退路
+-----------------
+1) success 无外网 -> 以后任何 conda/pip 新依赖都必须走 conda-pack 中转。
+   现成的 ~/zfold_env 已可用, 不要再尝试在线装。
+2) eRMSD 48-58 + 构象铺展: 瓶颈不在算力而在输入约束质量与 fold 后处理。
+   若要更可信的结构, 按性价比排序:
+   a. 用 refine 变体 (已做, 最优) 并把 -nm 提到 20-40 取 eRMSD 最低的 decoy;
+   b. 修 predict 端: MSA 只有 2 行 (PSTVd_full.a3m), 单序列预测本身置信度低 ->
+      扩 MSA (RNAcentral/Rfam Rfam:Viroids) 重跑 predict.py 再 fold;
+   c. 拿同源实验结构做约束/模板 (PSTVd 有大量近同源类病毒晶体/冷冻电镜结构);
+   d. 用 Rosetta 的 rna_denovo / FARFAR2 独立交叉验证。
+3) AutoDL 侧 16 核跑确认可行但慢: 单 decoy 在 --CPU 8 上约 12-20 min, -nm 5 串行
+   约 1-1.5 h; success 5 进程并行 ~7 min。算力不是瓶颈。
+4) 不要在生产里用 -nm 1 (必崩 eRMSD), 也别在共享机上把 --CPU 开到 >8。
+

@@ -1,0 +1,83 @@
+name: entity-index-check
+
+on:
+  push:
+    paths:
+      - 'scripts/build_virus_directory.py'
+      - 'scripts/check_entity_indexes.py'
+      - 'docs/data/virus_entity_lookup.json'
+      - 'docs/data/virus_filter_index.json'
+      - 'docs/data/virus_entity_index.csv'
+      - 'docs/data/virus_directory.json'
+      - 'docs/table.js'
+      - 'docs/lib/entity-card.js'
+      - '20.coverage_audit/out/coverage_matrix.tsv'
+      - '.github/workflows/entity-index-check.yml'
+  pull_request:
+    paths:
+      - 'scripts/build_virus_directory.py'
+      - 'scripts/check_entity_indexes.py'
+      - 'docs/data/virus_entity_lookup.json'
+      - 'docs/data/virus_filter_index.json'
+      - 'docs/data/virus_entity_index.csv'
+      - 'docs/data/virus_directory.json'
+      - 'docs/table.js'
+      - 'docs/lib/entity-card.js'
+      - '20.coverage_audit/out/coverage_matrix.tsv'
+      - '.github/workflows/entity-index-check.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Entity index consistency
+        run: python scripts/check_entity_indexes.py
+
+      - name: Python syntax
+        run: |
+          python -m py_compile scripts/build_virus_directory.py
+          python -m py_compile scripts/check_entity_indexes.py
+          python -m py_compile 3.virus_explorer/app.py
+
+      - name: JS syntax
+        run: |
+          node --check docs/table.js
+          node --check docs/lib/entity-card.js
+          node --check docs/lib/site-nav.js
+
+  nginx-redirect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install nginx
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nginx
+
+      - name: Validate /viruses/ 301 keeps query string
+        run: |
+          cat > /tmp/nginx-test.conf <<'EOF'
+          worker_processes 1;
+          pid /tmp/nginx-test.pid;
+          error_log /tmp/nginx-test-error.log;
+          events { worker_connections 64; }
+          http {
+            access_log off;
+            server {
+              listen 127.0.0.1:8897;
+              location = /viruses { return 301 /reference/$is_args$args; }
+              location /viruses/ { return 301 /reference/$is_args$args; }
+              location / { return 200 "ok"; }
+            }
+          }
+          EOF
+          sudo nginx -t -c /tmp/nginx-test.conf
+          sudo nginx -c /tmp/nginx-test.conf
+          sleep 1
+          loc=$(curl -s -o /dev/null -D - "http://127.0.0.1:8897/viruses/?q=TOBRFV" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')
+          echo "Location: $loc"
+          test "$loc" = "http://127.0.0.1:8897/reference/?q=TOBRFV"
+          sudo nginx -s stop -c /tmp/nginx-test.conf

@@ -1,0 +1,413 @@
+{
+  "generated_at": "2026-11-22T01:56:42",
+  "species_total": 5098,
+  "has_ref_sequence": 5089,
+  "has_full_sequence": 5090,
+  "has_complete_genome": 3423,
+  "has_host_metadata": 4962,
+  "has_host_curated": 4752,
+  "has_any_host": 4979,
+  "has_vector": 1920,
+  "has_primer": 4779,
+  "has_structure": 3662,
+  "has_photo": 554,
+  "has_symptom": 2030,
+  "has_dpv": 300,
+  "has_literature": 1193,
+  "has_epmc": 2655,
+  "epmc_with_hits": 2655,
+  "epmc_zero_hits": 2443,
+  "in_pamirdb": 4663,
+  "full_sequence_buckets": {
+    "1-2": 2449,
+    "3-10": 1358,
+    "11-50": 742,
+    "51-200": 347,
+    "200+": 194,
+    "0": 8
+  },
+  "host_metadata_buckets": {
+    "1": 3338,
+    "2-5": 1094,
+    "6-20": 415,
+    "0": 136,
+    "20+": 115
+  },
+  "missing_dims_distribution": {
+    "7": 33,
+    "4": 1616,
+    "5": 1337,
+    "6": 272,
+    "2": 640,
+    "3": 734,
+    "0": 174,
+    "1": 274,
+    "8": 18
+  },
+  "gap_counts": {
+    "gap_seq": 8,
+    "gap_host": 119,
+    "gap_vector": 3178,
+    "gap_primer": 319,
+    "gap_structure": 1436,
+    "gap_photo": 4544,
+    "gap_dpv": 4798,
+    "gap_literature": 3905,
+    "gap_geo": 613,
+    "gap_meta": 1451
+  },
+  "gap_counts_v2": {
+    "gap_vector_taxon": 4354,
+    "gap_structure_applicable": 1161,
+    "gap_symptom_candidate": 87,
+    "no_symptom_candidate": 1633
+  },
+  "vector_status_counts": {
+    "absent": 3178,
+    "placeholder": 1176,
+    "vector_taxon": 744
+  },
+  "structure_applicable_species": 4644,
+  "symptom_candidate_counts": {
+    "candidate": 1125,
+    "by_confidence": {
+      "high": 1124,
+      "medium": 1
+    },
+    "candidate_n_total": 7946,
+    "needs_review": 2341,
+    "needs_review_n_total": 16720,
+    "source": "docs/data/symptom_supplement.json"
+  },
+  "semantics": {
+    "version": "20261118",
+    "purpose": "区分「数据库里有条目」和「条目里真的有数据」；旧列保留原义，新列用于缺口统计，二者不可混用。",
+    "legacy_columns": {
+      "has_vector": "1 = 病毒-介体合并库(name 映射后)有该物种条目，含空占位；原义不变。",
+      "gap_vector": "1 = 合并库中没有该物种条目；原义不变（= vector_status=absent）。",
+      "has_symptom": "1 = docs/data/symptom_table.json 有策展条目或 crosswalk 标记；原义不变。",
+      "gap_structure": "1 = 没有任何蛋白结构记录；原义不变（含类病毒/卫星病毒）。"
+    },
+    "new_columns": {
+      "vector_status": "vector_taxon = vectors 或 relationships 至少一个非空；placeholder = 有合并库条目但两者都空；absent = 不在合并库。",
+      "has_vector_taxon": "1 = vector_status=vector_taxon。",
+      "gap_vector_taxon": "1 = 没有真实介体分类单元（placeholder 或 absent）。",
+      "structure_applicable": "0 = Pospiviroidae / Avsunviroidae / Tolecusatellitidae / Alphasatellitidae（无蛋白结构可比）；其余 1。family 为空时回退 DPV 的 family。",
+      "gap_structure_applicable": "1 = gap_structure=1 且 structure_applicable=1。",
+      "symptom_candidate": "1 = A2 质检后的 docs/data/symptom_supplement.json 中该物种至少一条 confidence=high/medium 且 symptoms 非空、evidence_ok=true 的记录。",
+      "symptom_candidate_confidence": "主候选记录的最高置信度(high/medium)；空=无主候选。",
+      "symptom_candidate_n": "主候选记录 n_sentences 之和（有 evidence 数组时按数组长度）。",
+      "symptom_candidate_needs_review": "1 = docs/data/symptom_supplement_needs_review.json 中该物种有 medium、evidence_ok=false 的待复核候选。",
+      "symptom_candidate_needs_review_n": "待复核候选记录的 n_sentences 之和。"
+    },
+    "count_interpretation": {
+      "vector": "对外报介体缺口请用 has_vector_taxon / gap_vector_taxon；has_vector 会低估缺口。",
+      "structure": "对外报结构缺口请用 gap_structure_applicable。",
+      "symptom": "has_symptom 是策展覆盖，symptom_candidate 是 A2 已质检候选，symptom_candidate_needs_review 是待复核候选；三者来源不同，不可相加。"
+    },
+    "symptom_sources": {
+      "primary": "docs/data/symptom_supplement.json（A2 质检通过；1,125 行，evidence_ok 全 true）",
+      "needs_review": "docs/data/symptom_supplement_needs_review.json（2,341 行，medium 且 evidence_ok=false）",
+      "fallback": "21.symptom_harvest/out/sym_merged/symptom_table_patch.json（主候选缺失时使用）",
+      "used": "docs/data/symptom_supplement.json"
+    },
+    "gap_counts_v2_definition": {
+      "gap_vector_taxon": "vector_status != vector_taxon（placeholder 或 absent）。",
+      "gap_structure_applicable": "gap_structure=1 且 structure_applicable=1。",
+      "gap_symptom_candidate": "has_symptom=0 且 symptom_candidate=1（有质检通过的候选但无策展文案，补全文案的优先队列）。",
+      "no_symptom_candidate": "symptom_candidate=0 且 symptom_candidate_needs_review=0（主候选与待复核候选都没有）。"
+    },
+    "scope": "新列不参与 missing_dims / priority_score，旧排序保持可比。"
+  },
+  "source_mapping": {
+    "dpv_unmatched": 54,
+    "host_unmatched": 3,
+    "primer_unmatched": 165,
+    "vector_unmatched": 1787,
+    "structure_unmatched": 199,
+    "literature_unmatched_names": 1826,
+    "global_search_unmatched": 176,
+    "pamirdb_unmatched": 3,
+    "full_unmatched_taxids": 297,
+    "symptom_candidate_source": "docs/data/symptom_supplement.json",
+    "symptom_candidate_rows": 1125,
+    "symptom_candidate_mapped": 1125,
+    "symptom_candidate_unmatched": 0,
+    "symptom_review_rows": 2341,
+    "symptom_review_mapped": 2341,
+    "symptom_review_unmatched": 0,
+    "symptom_patch_mapped": 1125,
+    "symptom_patch_unmatched": 0
+  },
+  "absence_kind_counts": {
+    "host": {
+      "": 4979,
+      "not_curated": 119,
+      "not_characterised": 0,
+      "not_applicable": 0
+    },
+    "vector": {
+      "": 1319,
+      "not_curated": 3779,
+      "not_characterised": 0,
+      "not_applicable": 0
+    },
+    "symptom": {
+      "": 4361,
+      "not_curated": 737,
+      "not_characterised": 0,
+      "not_applicable": 0
+    },
+    "structure": {
+      "": 3483,
+      "not_curated": 1161,
+      "not_characterised": 0,
+      "not_applicable": 454
+    }
+  },
+  "confidence_counts": {
+    "host": {
+      "established": 4764,
+      "probable": 215,
+      "contested": 0,
+      "unknown": 119
+    },
+    "vector": {
+      "established": 744,
+      "probable": 575,
+      "contested": 0,
+      "unknown": 3779
+    },
+    "symptom": {
+      "established": 1124,
+      "probable": 993,
+      "contested": 2244,
+      "unknown": 737
+    },
+    "structure": {
+      "established": 3483,
+      "probable": 0,
+      "contested": 0,
+      "unknown": 1615
+    }
+  },
+  "scope_counts": {
+    "host": {
+      "species": 4979,
+      "genus": 0,
+      "family": 0,
+      "unknown": 119
+    },
+    "vector": {
+      "species": 1319,
+      "genus": 0,
+      "family": 0,
+      "unknown": 3779
+    },
+    "symptom": {
+      "species": 4361,
+      "genus": 0,
+      "family": 0,
+      "unknown": 737
+    },
+    "structure": {
+      "species": 3483,
+      "genus": 0,
+      "family": 454,
+      "unknown": 1161
+    }
+  },
+  "semantics_v3": {
+    "version": "20261122",
+    "purpose": "把三件事分开：我们库里没收录（not_curated）、源数据明确未表征（not_characterised）、生物学上不适用（not_applicable）；并用 confidence/scope 标注结论强度与适用范围。",
+    "columns": {
+      "naming": "<dimension>_absence / <dimension>_confidence / <dimension>_scope",
+      "dimensions": [
+        "host",
+        "vector",
+        "symptom",
+        "structure"
+      ],
+      "total_new_columns": 12,
+      "append_only": true
+    },
+    "values": {
+      "absence_kind": {
+        "": "该维度有数据，absence 不适用。",
+        "not_curated": "本库没有记录（我们的缺口，不代表学界没有结论）。默认值，最保守。",
+        "not_characterised": "源数据明确写 unknown / unresolved / not determined / not known / not reported / 未确定 / 未知 / 未报道 / 未报告；自由文本、推断、字段缺失都不算。",
+        "not_applicable": "生物学上不适用；本期仅用于 structure 的 Pospiviroidae / Avsunviroidae / Tolecusatellitidae / Alphasatellitidae。"
+      },
+      "confidence": {
+        "established": "物种级策展或直接记录（curated host / vector_taxon / symptom high / protein structure）。",
+        "probable": "只有 GenBank 元数据、仅文献介体证据、symptom medium 或仅有策展症状文本。",
+        "contested": "只有待复核候选（symptom_candidate_needs_review=1）或源间冲突。",
+        "unknown": "无数据，或只有字面 unknown。"
+      },
+      "scope": {
+        "species": "有该物种直接记录。",
+        "genus": "属级转移/属内其他种；现有字段不能可靠判读，本期未产生。",
+        "family": "科级判定（当前仅 structure 的 not_applicable）。",
+        "unknown": "无法判断。"
+      }
+    },
+    "dimensions": {
+      "host": {
+        "columns": [
+          "host_absence",
+          "host_confidence",
+          "host_scope"
+        ],
+        "definitions": {
+          "absence": "absence='' = 有宿主记录；not_curated = 本库无宿主记录；not_characterised 仅在源宿主字段整体为字面 unknown 时使用。",
+          "confidence": "curated > animal 已表征 > GenBank metadata > unknown；animal 特例不产生植物宿主缺口。",
+          "scope": "当前宿主记录均为物种级；无法判读属级转移，故不产生 genus。"
+        },
+        "decision_order": [
+          "n_hosts_curated > 0 -> absence='' / confidence=established / scope=species",
+          "host_domain=animal 且无植物宿主 -> absence='' / confidence=established / scope=species（有宿主记录）或 unknown（仅按已知动物病毒名单判定）；不硬算植物宿主缺口",
+          "n_hosts_metadata > 0 且不是字面 unknown -> absence='' / confidence=probable / scope=species（GenBank 元数据）",
+          "源字段整体为 unknown/unresolved/not determined/未确定/未知/未报道 -> absence=not_characterised / confidence=unknown / scope=species",
+          "其余 -> absence=not_curated / confidence=unknown / scope=unknown"
+        ],
+        "conservative_default": "not_curated + unknown + unknown",
+        "legacy_relation": "旧列 n_hosts_curated / n_hosts_metadata / has_any_host / gap_host / host_domain 原义不变。"
+      },
+      "vector": {
+        "columns": [
+          "vector_absence",
+          "vector_confidence",
+          "vector_scope"
+        ],
+        "definitions": {
+          "absence": "absence='' = 有真实介体分类单元或仅文献证据；placeholder 不算覆盖，not_curated = 本库没有可用介体记录。",
+          "confidence": "vector_taxon > literature-only > unknown；本期没有 genus/family 级介体汇总。",
+          "scope": "介体关系按物种记录，scope 为 species；无数据时 unknown。"
+        },
+        "decision_order": [
+          "vector_status=vector_taxon 且 vector 名称不是字面 unknown -> absence='' / confidence=established / scope=species",
+          "n_papers_vector > 0 -> absence='' / confidence=probable / scope=species（literature-only）",
+          "vector 名称整体为字面 unknown -> absence=not_characterised / confidence=unknown / scope=species",
+          "vector_status=placeholder / absent -> absence=not_curated / confidence=unknown / scope=unknown"
+        ],
+        "conservative_default": "not_curated + unknown + unknown",
+        "legacy_relation": "旧列 has_vector / gap_vector / vector_status / has_vector_taxon / gap_vector_taxon 原义不变。"
+      },
+      "symptom": {
+        "columns": [
+          "symptom_absence",
+          "symptom_confidence",
+          "symptom_scope"
+        ],
+        "definitions": {
+          "absence": "absence='' = 有主候选、策展症状或待复核候选；not_curated = 三类都没有；contested 只用于「只有待复核候选」。",
+          "confidence": "A2 主候选 high > medium > 策展文本 > 待复核候选 > unknown。",
+          "scope": "症状记录均按物种；无数据时 unknown。"
+        },
+        "decision_order": [
+          "symptom_candidate=1 且 confidence=high -> absence='' / confidence=established / scope=species",
+          "symptom_candidate=1 且 confidence=medium -> absence='' / confidence=probable / scope=species",
+          "has_symptom=1 且无主候选 -> absence='' / confidence=probable / scope=species",
+          "symptom_candidate_needs_review=1 且无主候选/策展 -> absence='' / confidence=contested / scope=species",
+          "源字段整体为 unknown/unresolved/not determined/未确定/未知/未报道 -> absence=not_characterised / confidence=unknown / scope=species",
+          "其余 -> absence=not_curated / confidence=unknown / scope=unknown"
+        ],
+        "conservative_default": "not_curated + unknown + unknown",
+        "legacy_relation": "旧列 has_symptom / symptom_candidate / symptom_candidate_confidence / symptom_candidate_needs_review 原义不变。"
+      },
+      "structure": {
+        "columns": [
+          "structure_absence",
+          "structure_confidence",
+          "structure_scope"
+        ],
+        "definitions": {
+          "absence": "absence='' = 有蛋白结构记录；not_applicable = 类病毒/卫星病毒没有蛋白结构可比；not_curated = 适用但本库无结构记录。",
+          "confidence": "not_applicable 优先于 structure_proteins（即使索引里有少量蛋白记录）；否则有记录即 established。",
+          "scope": "物种级结构索引 -> species；不适用判定来自科 -> family。"
+        },
+        "decision_order": [
+          "family（为空时回退 DPV family）属于 NON_STRUCTURE_FAMILIES -> absence=not_applicable / confidence=unknown / scope=family",
+          "structure_proteins > 0 -> absence='' / confidence=established / scope=species",
+          "其余 -> absence=not_curated / confidence=unknown / scope=unknown"
+        ],
+        "conservative_default": "not_curated + unknown + unknown",
+        "legacy_relation": "旧列 structure_proteins / gap_structure / structure_applicable / gap_structure_applicable 原义不变。"
+      }
+    },
+    "precedence": [
+      "1. 生物学不适用（structure 的 NON_STRUCTURE_FAMILIES）优先于数据判定。",
+      "2. 物种级直接记录优先；只有元数据/文献/中置信候选时降为 probable。",
+      "3. not_characterised 只在结构化源字段整体为字面 unknown/unresolved/not determined/未知/未确定/未报道时使用；不从自由文本猜测。",
+      "4. 其余无数据一律 not_curated + unknown + scope=unknown（最保守默认）。"
+    ],
+    "scope_note": "not_curated 是我们的缺口（库里没收录，不代表学界没有结论）；not_characterised 是源明确未表征（unknown/unresolved/not determined/未确定/未知/未报道）；not_applicable 是生物学上不适用。空字符串表示该维度有数据，absence 不适用。",
+    "count_note": "absence_kind_counts / confidence_counts / scope_counts 按原始取值计数；absence_kind_counts 的空字符串键 '' 表示该维度有数据。每个维度的计数之和 = species_total。",
+    "relationship_to_legacy": "12 个新列追加在 coverage_matrix.tsv 末尾；旧列顺序与判定式不变，新列不参与 missing_dims / priority_score，也不改变 gap_priority.tsv 排序。"
+  },
+  "domain_scope": {
+    "definition": "host_domain=plant/animal/mixed/microbe/unknown 由 NCBI Host 字段多数判定；vector_domain=arthropod/nematode/fungus/plant/none/unknown 由 vector_categories 推导；plant_scope=1 表示 host_domain in (plant,mixed)。三者均为新增口径列，不参与 has_*/gap_* 判定。",
+    "host_domain_counts": {
+      "plant": 4951,
+      "unknown": 120,
+      "animal": 12,
+      "mixed": 15
+    },
+    "vector_domain_counts": {
+      "unknown": 4466,
+      "arthropod": 545,
+      "none": 36,
+      "fungus": 33,
+      "nematode": 18
+    },
+    "plant_scope_species": 4966,
+    "non_plant_species": 132,
+    "animal_virus_species": [
+      "Cymbidium chlorotic mosaic-like virus",
+      "Cynosurus mottle-like virus",
+      "Hainan closterovirus 2",
+      "Nepovirus vaccinii",
+      "Northern California potexvirus 1",
+      "Potexvirus sp.",
+      "Red clover powdery mildew-associated totivirus 4",
+      "Sandfly Tombusvirus",
+      "Solanum melongena bastro-like virus",
+      "Soybean leaf-associated negative-stranded RNA virus 4",
+      "Tobamovirus sp.",
+      "Triticum polonicum deltaflexivirus 1"
+    ],
+    "mixed_animal_virus_species": [],
+    "known_animal_virus_total": 12,
+    "plant_scope_species_excl_animal": 4966,
+    "plant_scope_metrics": {
+      "has_ref_sequence": 4957,
+      "has_full_sequence": 4965,
+      "has_complete_genome": 3340,
+      "has_any_host": 4966,
+      "has_vector": 1878,
+      "has_primer": 4690,
+      "has_structure": 3593,
+      "has_photo": 546,
+      "has_symptom": 1995,
+      "has_dpv": 294,
+      "has_literature": 1187,
+      "has_epmc": 2607,
+      "in_pamirdb": 4662
+    },
+    "plant_scope_metrics_excl_animal": {
+      "has_ref_sequence": 4957,
+      "has_full_sequence": 4965,
+      "has_complete_genome": 3340,
+      "has_any_host": 4966,
+      "has_vector": 1878,
+      "has_primer": 4690,
+      "has_structure": 3593,
+      "has_photo": 546,
+      "has_symptom": 1995,
+      "has_dpv": 294,
+      "has_literature": 1187,
+      "has_epmc": 2607,
+      "in_pamirdb": 4662
+    }
+  }
+}

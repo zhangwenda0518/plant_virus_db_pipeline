@@ -1,0 +1,77 @@
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+CMake Warning (deprecated) at /root/pv/fc/pybind11/CMakeLists.txt:13 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- pybind11 v2.12.1 
+CMake Warning (deprecated) at /root/pv/fc/pybind11/tools/FindPythonLibsNew.cmake:110 (cmake_policy):
+  The OLD behavior for policy CMP0148 will be removed from a future version
+  of CMake.
+
+  The cmake-policies(7) manual explains that the OLD behaviors of all
+  policies are deprecated and that a policy should be set to OLD only under
+  specific short-term circumstances.  Projects should be ported to the NEW
+  behavior and not rely on setting a policy to OLD.
+Call Stack (most recent call first):
+  /root/pv/fc/pybind11/tools/pybind11Tools.cmake:50 (find_package)
+  /root/pv/fc/pybind11/tools/pybind11Common.cmake:192 (include)
+  /root/pv/fc/pybind11/CMakeLists.txt:248 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Found PythonInterp: /opt/conda/bin/python3 (found suitable version "3.12.7", minimum required is "3.6")
+-- Found PythonLibs: /opt/conda/lib/libpython3.12.so
+-- Performing Test HAS_FLTO
+-- Performing Test HAS_FLTO - Success
+-- Performing Test ABSL_INTERNAL_AT_LEAST_CXX17
+-- Performing Test ABSL_INTERNAL_AT_LEAST_CXX17 - Success
+-- Performing Test ABSL_INTERNAL_AT_LEAST_CXX20
+-- Performing Test ABSL_INTERNAL_AT_LEAST_CXX20 - Success
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Performing Test GXX_LIBSTDCPP
+-- Performing Test GXX_LIBSTDCPP - Success
+-- Testing for known regex bug, since you're using GNU libstdc++
+-- Found ZLIB: /opt/conda/lib/libz.so (found version "1.2.13")
+CMake Warning (author) at /opt/conda/lib/python3.12/site-packages/cmake/data/share/cmake-4.4/Modules/FetchContent.cmake:1968 (message):
+  Calling FetchContent_Populate(my-eigen3) is deprecated, call
+  FetchContent_MakeAvailable(my-eigen3) instead.  Policy CMP0169 can be set
+  to OLD to allow FetchContent_Populate(my-eigen3) to be called directly for
+  now, but the ability to call it with declared details will be removed
+  completely in a future version.
+Call Stack (most recent call first):
+  /root/pv/fc/libcifpp/CMakeLists.txt:244 (FetchContent_Populate)
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+-- Looking for C++ include filesystem
+-- Looking for C++ include filesystem - found
+-- Performing Test CXX_FILESYSTEM_NO_LINK_NEEDED
+-- Performing Test CXX_FILESYSTEM_NO_LINK_NEEDED - Success
+-- Looking for C++ include atomic
+-- Looking for C++ include atomic - found
+-- Performing Test _CXX_ATOMIC_BUILTIN
+-- Performing Test _CXX_ATOMIC_BUILTIN - Success
+-- Git hash not found
+-- Performing Test COMPILER_HAS_HIDDEN_VISIBILITY
+-- Performing Test COMPILER_HAS_HIDDEN_VISIBILITY - Success
+-- Performing Test COMPILER_HAS_HIDDEN_INLINE_VISIBILITY
+-- Performing Test COMPILER_HAS_HIDDEN_INLINE_VISIBILITY - Success
+-- Performing Test COMPILER_HAS_DEPRECATED_ATTR
+-- Performing Test COMPILER_HAS_DEPRECATED_ATTR - Success
+CMake Error at /root/pv/fc/libcifpp/CMakeLists.txt:425 (message):
+  Error trying to download CCD file: "Timeout was reached"
+
+
+-- Configuring incomplete, errors occurred!

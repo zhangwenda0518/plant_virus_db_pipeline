@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Heatmap{% endblock %}
+{% block content %}
+<div class="crumbs">
+  <a href="{{ u('overview') }}">Overview / 总览</a> › Heatmap / 功能-家族热图
+</div>
+
+<div class="panel">
+  <h2>Function-word × cluster family / 功能词 × 聚类家族</h2>
+  <p class="small muted">
+    Top 30 families from <code>heatmap.tsv</code> (fallback: cluster families), rows are the
+    top 25 function words. Cell values count canonical-function word occurrences (weighted by
+    record counts). Use the bar chart to compare overall word frequencies. Hover a cell for
+    exact counts. 展示 heatmap.tsv 中记录最多的 30 个家族与最常见的 25 个功能词；单元格为加权词频。
+  </p>
+  <p class="small muted" id="heatmap-meta">Loading / 加载中…</p>
+  <div id="heatmap-div" class="plot-box"><div class="plot-fallback">Loading heatmap…</div></div>
+</div>
+
+<div class="panel">
+  <h2>Function-word distribution / 功能词分布</h2>
+  <div id="bar-div" class="plot-box"><div class="plot-fallback">Loading distribution…</div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ u('plotly_js') }}"></script>
+<script>
+(async function () {
+  var meta = document.getElementById('heatmap-meta');
+  var plotCfg = {responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d']};
+  try {
+    var resp = await fetch("{{ u('api_heatmap') }}", {cache: 'no-store'});
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    var d = await resp.json();
+    if (!d.families || !d.families.length || !d.words || !d.words.length) {
+      document.getElementById('heatmap-div').innerHTML =
+        '<div class="plot-fallback">No heatmap cells available in this dataset.</div>';
+      document.getElementById('bar-div').innerHTML =
+        '<div class="plot-fallback">No function words available.</div>';
+      meta.textContent = 'No data / 无数据';
+      return;
+    }
+    meta.textContent = d.families.length + ' families × ' + d.words.length +
+      ' words · ' + d.n_cells + ' weighted records · source: ' + d.source;
+    Plotly.newPlot('heatmap-div', [{
+      type: 'heatmap',
+      x: d.families,
+      y: d.words,
+      z: d.z,
+      colorscale: 'YlGnBu',
+      colorbar: {title: 'count'},
+      hovertemplate: 'family %{x}<br>word %{y}<br>count %{z}<extra></extra>'
+    }], {
+      margin: {l: 150, r: 20, t: 20, b: 160},
+      xaxis: {tickangle: -45, automargin: true, title: 'family'},
+      yaxis: {automargin: true, title: 'function word'},
+      paper_bgcolor: '#ffffff',
+      plot_bgcolor: '#ffffff'
+    }, plotCfg);
+
+    Plotly.newPlot('bar-div', [{
+      type: 'bar',
+      orientation: 'h',
+      x: d.bar.map(function (b) { return b.n; }),
+      y: d.bar.map(function (b) { return b.word; }),
+      marker: {color: '#4e79a7'},
+      hovertemplate: '%{y}: %{x}<extra></extra>'
+    }], {
+      margin: {l: 150, r: 20, t: 20, b: 50},
+      xaxis: {title: 'weighted records', automargin: true},
+      yaxis: {automargin: true, autorange: 'reversed'},
+      paper_bgcolor: '#ffffff',
+      plot_bgcolor: '#ffffff',
+      height: 560
+    }, plotCfg);
+  } catch (err) {
+    meta.textContent = 'Heatmap failed / 加载失败: ' + err.message;
+    document.getElementById('heatmap-div').innerHTML =
+      '<div class="plot-fallback">Heatmap failed: ' + String(err.message) + '</div>';
+  }
+})();
+</script>
+{% endblock %}

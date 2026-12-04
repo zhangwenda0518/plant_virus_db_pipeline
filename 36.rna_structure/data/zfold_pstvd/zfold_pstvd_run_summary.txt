@@ -1,0 +1,87 @@
+Zfold / PSTVd 361nt — 运行日志摘要
+=====================================
+日期: 2026-11-16  服务器: AutoDL RTX 4090 24GB (connect.nmb2.seetacloud.com:21785)
+
+1. 方案选择
+-----------
+Zfold 不是独立 repo，位于 structRFM 的 tasks/Zfold（master 分支，作者 heqin-zhu）：
+  https://github.com/heqin-zhu/structRFM/tree/master/tasks/Zfold
+Zfold 由 trRosettaRNA 派生：输入 MSA(rMSA)+structRFM 矩阵特征，输出距离/接触约束，
+再用 PyRosetta 做全原子折叠。repo + 权重均可用，故未启用 DRfold2。
+
+代码 (codeload zip, 禁止 git clone):
+  https://codeload.github.com/heqin-zhu/structRFM/zip/refs/heads/master
+权重 (GitHub release v0.0.8, 6 段共 5.58GB):
+  https://github.com/heqin-zhu/structRFM/releases/download/v0.0.8/checkpoints.tar.gz.part-000 .. part-005
+  解压后: ckpt/checkpoints/Zfold/model.pt (449 MB)
+          ckpt/checkpoints/structRFM_checkpoint/model.safetensors (344 MB)
+备用: structRFM_checkpoint.tar.gz (319 MB), tasks_data.tar.gz.part-000..003
+
+2. 依赖处理
+-----------
+base (/root/miniconda3/bin/python 3.12.16):
+  torch 2.8.0+cu128, structRFM 0.0.9, BPfold 0.3.1, numpy 2.3.2,
+  biopython 1.88, pandas 3.1.1, transformers 5.23.0, huggingface_hub 2.4.0 (未升级)
+zfold env (/root/miniconda3/envs/zfold/bin/python 3.12):
+  PyRosetta4 2026.39 (conda -c https://conda.rosettacommons.org)，无 torch（fold 不需要）
+关键修复 (predict.py, 已写入 run_zfold.sh):
+  transformers>=5 默认 sdpa -> structRFM_infer.extract_feature 里 outputs.attentions 为空,
+  torch.cat([]) 崩溃。Zfold 只用 mat_feat = hidden @ hidden.T，故注入 NOATTN 补丁，
+  跳过 attention，仅用最后一层 hidden_states 计算 mat_feat。无需降级 transformers。
+
+3. 输入
+-------
+/root/autodl-tmp/rna_out/rnafold/PSTVd_full.fa 第 2 行，361 nt。
+  a3m = query-only 单序列（未跑 rMSA，属降级输入）
+  db  = BPfold 预测 dot-bracket（PSTVd_full.fold.txt 最后一行）
+  论文设置要求 rMSA；本次未生成，结构质量会低于论文水平。
+
+4. predict 结果 (Zfold 核心输出)
+--------------------------------
+命令: python Zfold/src/Zfold/predict.py -i run/PSTVd_full.a3m -o run/PSTVd_full.npz \
+        -ss run/PSTVd_full.db -ss_fmt dot_bracket -gpu 0 --cpu 16 \
+        --para_dir ckpt/checkpoints --LM_para_name structRFM_checkpoint \
+        --Zfold_para_name Zfold --window 100 --stru_feat_type LM --LM_name structRFM
+开始 16:58:01，npz 写完 17:06:52（含 ~5 min 模型加载），随后解释器 teardown 段错误 RC=139
+（npz 已完整写出，属 torch+OpenBLAS 已知问题，不影响结果）。
+  run/PSTVd_full.npz  128,848,745 B
+  contact (361,361) float32；distance dict keys: P, C1', C3', C4, N1, CiNj, PiNj，
+  每个 (361,361,38)，bin 3.5..39.5 A。
+  GPU 峰值约 2,316 MiB（24GB 卡，未影响同卡其他进程）。
+
+5. 3D 结构
+----------
+官方 fold.py (PyRosetta 全原子) 已启动 3 个变体，但服务器 load average 44/16 核，
+Rosetta 单进程只拿到 ~3-10% 单核，25+ 分钟仍未产出 PDB：
+  canonical: max_iter 10000 x Repeat5        PID 78599  (17:08 起)
+  fast:      max_iter 2000  x Repeat2 dcut0.6 PID 120855 (17:13 起)
+  ultra:     max_iter 500   x Repeat1 dcut0.8, 跳过 refine  PID 121665 (17:19 起)
+  → 结论: PyRosetta 折叠在当前 CPU 超售条件下不可行（不是显存/OOM 问题，predict 只用 2.3GB）。
+
+为拿到第一个可用的 3D 文件，另做 GPU 距离几何嵌入（同一批 Zfold 距离约束）:
+  tools/embed_zfold.py：MDS 初始化 5 类原子 (P,C1',C3',C4,N1) + 400 步 Adam 联合精修
+  （同原子对距离约束 + 残基内键长 + 链相邻 P-P/C1'-C1'/C3'-C3' 约束）
+  开始 17:30，17:31 完成，loss 1572 -> 188.5
+  run/PSTVd_full_embed.pdb  144,478 B, 1,805 atoms (361 res x 5 atoms)
+  md5 01db953741d7f5f0e7f094930b25919f
+  校验: 361 res, 坐标全 finite, 相邻 P-P 平均 6.05 A (4.02-8.68), bbox 51x50x36 A
+  注意: 这是“Zfold 约束一致的粗模型”，不是官方 Rosetta 全原子精修结果；
+        仅 5 原子/残基，且长程约束被 40A bin 截断，整体尺寸偏紧凑，不可直接当高质量模型。
+        Rosetta 三进程仍在后台跑，完成后应优先使用其 *.pdb。
+
+6. 本地回传
+-----------
+D:\桌面\C-host_classify\plant_virus_db_pipeline\36.rna_structure\data\zfold_pstvd\
+  PSTVd_full_embed.pdb        144,478 B  (1805 ATOM)
+  PSTVd_full_contact.npy      260,770 B  (361x361 float16 contact)
+  PSTVd_full_expdist.npz    2,226,873 B  (5 类原子期望距离, 361x361 float32)
+  PSTVd_full.fa / .a3m / .db
+  predict.log, fold_canonical.log, fold_fast.log, fold_ultra.log, embed.log
+复现脚本: D:\桌面\C-host_classify\plant_virus_db_pipeline\36.rna_structure\run_zfold.sh
+
+7. 服务器路径
+-------------
+/root/autodl-tmp/zfold_pstvd/Zfold            Zfold 代码
+/root/autodl-tmp/zfold_pstvd/ckpt/checkpoints 权重 (Zfold, structRFM_checkpoint, ...)
+/root/autodl-tmp/zfold_pstvd/run/             输入/输出/日志
+/root/autodl-tmp/zfold_pstvd/run/temp_fold*   Rosetta CST/spline 中间文件

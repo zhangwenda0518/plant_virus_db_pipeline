@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ batch_id }} · 批量提交包</title>
+<link rel="stylesheet" href="{{ u('ncbisub_css') }}">
+</head>
+<body class="ns-body">
+<script src="/lib/site-nav.js?v=9"></script>
+
+{% set n_pkg = packages | length %}
+{% set n_fail = packages | selectattr('val_errors') | list | length %}
+{% set n_missing = packages | rejectattr('exists') | list | length %}
+
+<header class="ns-header">
+  <div class="ns-header-inner">
+    <div>
+      <span class="ns-eyebrow">batch submission</span>
+      <h1>Batch {{ batch_id }} · 批量提交包</h1>
+      <p class="ns-sub">按 metadata 分组：isolate → organism → unbatched；每组一个独立提交包
+        · {{ record.created or '—' }}</p>
+    </div>
+    <nav class="ns-nav" aria-label="快捷入口">
+      <a class="ns-navlink" href="{{ zip_url }}">下载批次 ZIP</a>
+      <a class="ns-navlink" href="{{ u('ledger_page') }}">提交台账</a>
+      <a class="ns-navlink" href="{{ u('index') }}">← 构建页</a>
+    </nav>
+  </div>
+</header>
+
+<div class="ns-wrap">
+
+  <ol class="ns-stepper" aria-label="提交流程">
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+  </ol>
+
+  <div class="ns-sumbar">
+    <span><b>{{ n_pkg }}</b> 个子包 / packages</span>
+    <span class="ns-sumbar-sep"></span>
+    <span><b>{{ skipped | length }}</b> 跳过分组 / skipped</span>
+    <span class="ns-sumbar-sep"></span>
+    <span>{% if n_fail %}<span class="ns-badge fail">{{ n_fail }} 组 val ERROR</span>{% else %}<span class="ns-badge ok">val 0 ERROR</span>{% endif %}</span>
+    <span class="ns-sumbar-sep"></span>
+    <span><b>{{ warnings | length }}</b> 警告 / warnings</span>
+    {% if n_missing %}
+    <span class="ns-sumbar-sep"></span>
+    <span><span class="ns-badge muted">{{ n_missing }} 个子包已过期</span></span>
+    {% endif %}
+    <span class="ns-spacer" style="flex:1 1 auto"></span>
+    <span class="ns-mono">{{ batch_id }}</span>
+  </div>
+
+  {% if not packages %}
+  <div class="ns-banner fail">
+    <span class="ns-banner-ico">✕</span>
+    <div class="ns-banner-body">
+      <b>没有子包 · No packages</b>
+      · 本批次所有分组都失败或被跳过，见下方 skipped / warnings。
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="ns-card ns-accent">
+    <h2>批次下载 · Batch download <span class="ns-en">/ zip-of-zips</span></h2>
+    <p class="ns-lead">
+      zip 内含每个子包的 zip + <code class="ns-mono">batch_bankit_metadata.tsv</code> +
+      <code class="ns-mono">README.txt</code>。包目录保留 {{ ttl_label }} 小时；
+      台账（含 batch_id / group_key）不受 TTL 影响。
+    </p>
+    <div class="ns-btnrow">
+      <a class="ns-btn ns-btn-primary ns-btn-lg" href="{{ zip_url }}">⬇ 下载批次 ZIP · zip-of-zips</a>
+      <a class="ns-btn ns-btn-ghost" href="{{ u('index') }}">← 返回构建页</a>
+      <a class="ns-btn ns-btn-ghost" href="{{ u('ledger_page') }}">📒 提交台账</a>
+    </div>
+    <div class="ns-alert warn" style="margin-top:10px">
+      ⏳ 包保留 <b>{{ ttl_label }}</b> 小时，到期自动删除；需要长期保存请先下载 ZIP。
+    </div>
+  </div>
+
+  <div class="ns-card">
+    <h2>子包 · Packages <span class="ns-en">/ {{ n_pkg }} groups</span></h2>
+    {% if packages %}
+    <div class="ns-cardgrid">
+      {% for p in packages %}
+      <div class="ns-pkgcard{% if not p.exists %} is-missing{% endif %}">
+        <div class="ns-pkgcard-head">
+          <span class="ns-pkgcard-key ns-mono">{{ p.group_key }}</span>
+          {% if p.exists %}<span class="ns-badge ok">present</span>
+          {% else %}<span class="ns-badge warn">expired</span>{% endif %}
+        </div>
+        <div>
+          {% if p.exists %}
+          <a class="ns-mono" href="{{ p.package_url }}">{{ p.pkg_id }}</a>
+          {% else %}
+          <span class="mono expired">{{ p.pkg_id }}</span>
+          <div class="ns-muted" style="font-size:11.5px;margin-top:2px">包已过期（目录已清理）</div>
+          {% endif %}
+        </div>
+        <div class="ns-pkgcard-meta">
+          <span>{{ p.n_sequences }} seq</span>
+          <span>
+            {% if p.val_errors %}<span class="ns-badge fail">{{ p.val_errors }} val ERROR</span>
+            {% else %}<span class="ns-badge ok">0 val ERROR</span>{% endif %}
+          </span>
+        </div>
+        <div class="ns-pkgcard-act">
+          {% if p.exists %}
+          <a class="ns-btn ns-btn-ghost ns-btn-sm" href="{{ p.package_url }}">打开包 →</a>
+          {% else %}
+          <span class="ns-btn ns-btn-ghost ns-btn-sm" style="opacity:.55;cursor:not-allowed">包已过期</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="ns-empty"><span class="ns-empty-ico">📦</span>没有子包。</div>
+    {% endif %}
+  </div>
+
+  {% if skipped %}
+  <div class="ns-card">
+    <h2>跳过的分组 · Skipped groups <span class="ns-badge warn">{{ skipped | length }}</span></h2>
+    <div class="ns-alert warn">
+      <ul class="ns-tight" style="margin-left:16px">
+        {% for item in skipped %}
+        <li><span class="ns-mono">{{ item.group_key }}</span> — {{ item.reason }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if warnings %}
+  <div class="ns-card">
+    <h2>警告 · Warnings <span class="ns-badge warn">{{ warnings | length }}</span></h2>
+    <div class="ns-alert warn">
+      <ul class="ns-tight" style="margin-left:16px">
+        {% for w in warnings %}<li>{{ w }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if bankit_text %}
+  <div class="ns-card">
+    <h2>合并 BankIt 表 · batch_bankit_metadata.tsv</h2>
+    <details class="ns-details">
+      <summary>展开 / 收起（唯一表头 + 全部数据行）</summary>
+      <pre class="ns-pre">{{ bankit_text }}</pre>
+    </details>
+  </div>
+  {% endif %}
+
+  <div class="ns-toolrow">
+    <a href="{{ zip_url }}">⬇ 批次 ZIP</a>
+    <a href="{{ u('index') }}">← 构建页</a>
+    <a href="{{ u('ledger_page') }}">📒 提交台账</a>
+  </div>
+
+  <p class="ns-foot">28.ncbi_submission · batch {{ batch_id }} · 分组规则 isolate → organism → unbatched</p>
+</div>
+</body>
+</html>

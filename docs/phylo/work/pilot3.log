@@ -1,0 +1,10 @@
+[2026-09-22 01:19:37] 第三次：FFT-NS-2 + 6mer，**不用 ulimit -v**
+  原因：ulimit -v 限的是虚拟地址空间，多线程 glibc 会预留大量未触碰空间，
+  上次在 RSS 仅 1.70GB 时报 Allocation error(21210 int vec) —— 是被护栏误杀，不是内存不够。
+  本机可用 2.8GB，1.7GB 峰值装得下。
+[2026-09-22 01:19:37] 护栏改为常驻内存看门狗：>2.4GB 即杀（保护线上站点）
+[2026-09-22 01:28:06] MAFFT rc=1
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:29.31
+	Maximum resident set size (kbytes): 2934720
+	Exit status: 1
+[2026-09-22 01:28:06] 比对失败，放弃建树

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Reference · 参考库{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="/lib/reference-taxonomy.css?v=3">
+<script src="{{ u('static', filename='protein-tax.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+{% include "_ref_proteins_panel.html" %}
+{% endblock %}

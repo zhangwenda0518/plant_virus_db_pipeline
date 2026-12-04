@@ -1,0 +1,43 @@
+{
+  "generated_utc": "2026-11-16T14:21:00+00:00",
+  "queries": {
+    "A_vsirna_core": "(vsiRNA OR \"viral small interfering RNA\" OR \"viral siRNA\" OR \"virus-derived small interfering RNA\" OR \"virus-derived siRNA\" OR \"virus-derived small RNA\") AND (plant OR Arabidopsis OR Nicotiana OR tomato OR rice OR cucumber OR tobacco OR \"host plant\")",
+    "A_vsirna_deepseq": "(\"small RNA sequencing\" OR \"small RNA deep sequencing\" OR \"small RNA profile\" OR \"small RNA profiling\") AND (plant virus OR phytovirus OR \"virus-infected\" AND plant)",
+    "A_dcl_ago_rdr": "(\"Dicer-like\" OR DCL2 OR DCL4 OR ARGONAUTE1 OR AGO1 OR AGO2 OR \"RNA-dependent RNA polymerase 6\" OR RDR6 OR RDR1 OR HEN1 OR SGS3 OR HST) AND (\"plant virus\" OR vsiRNA OR \"antiviral RNAi\")",
+    "B_vsr": "(\"suppressor of RNA silencing\" OR \"RNA silencing suppressor\" OR \"silencing suppressor\" OR VSR) AND (plant virus OR potyvirus OR cucumovirus OR tobamovirus OR geminivirus OR polerovirus OR tombusvirus)",
+    "B_vsr_mechanism": "(\"HC-Pro\" OR \"P19\" OR \"protein 2b\" OR \"P0\" OR \"P38\" OR \"gamma-b\" OR \"2b protein\") AND (\"RNA silencing\" OR \"small RNA\" OR \"antiviral\") AND plant",
+    "C_hpRNA_transgenic": "(\"hairpin RNA\" OR hpRNA OR ihpRNA OR \"intron-hairpin\" OR \"inverted repeat\") AND (resistance OR resistant OR transgenic) AND (\"plant virus\" OR virus) AND plant",
+    "C_amiRNA": "(\"artificial microRNA\" OR amiRNA OR \"artificial miRNA\" OR \"synthetic microRNA\") AND (plant virus OR virus resistance OR antiviral) AND plant",
+    "C_sirna_transgenic": "(siRNA OR \"small interfering RNA\") AND (transgenic OR \"transient expression\" OR agroinfiltration) AND (resistance OR resistant OR immunity) AND (\"plant virus\" OR virus) AND plant",
+    "C_rnai_resistance": "(\"RNA interference\" OR RNAi OR \"RNA silencing\") AND (\"plant virus\" OR virus) AND (resistance OR resistant) AND (transgenic OR engineered) AND plant",
+    "D_sigs_spray": "(\"spray-induced gene silencing\" OR SIGS OR \"dsRNA spray\" OR \"RNA spray\" OR \"topical application\" OR \"exogenous dsRNA\" OR \"exogenous siRNA\") AND (plant virus OR virus) AND (plant OR crop)",
+    "D_nanocarrier": "(dsRNA OR siRNA) AND (nanocarrier OR nanoparticle OR \"clay nanosheet\" OR \"carbon dot\" OR liposome) AND (plant virus OR virus) AND (plant OR crop)",
+    "E_rna_silencing_antiviral": "(\"RNA silencing\" OR \"RNA interference\" OR RNAi) AND (\"antiviral\" OR \"antiviral defence\" OR \"antiviral defense\") AND (\"plant virus\" OR plant)",
+    "E_review_sirna_virus": "(review OR \"this review\" OR perspective) AND (\"small interfering RNA\" OR siRNA OR vsiRNA OR \"RNA silencing\") AND (\"plant virus\" OR plant antiviral)",
+    "E_srna_seq_survey": "(\"small RNA\" OR sRNA) AND (virus OR viroid) AND (plant OR crop) AND (sequencing OR \"high-throughput\" OR survey OR landscape)"
+  },
+  "per_query_raw": {
+    "A_vsirna_core": 851,
+    "A_vsirna_deepseq": 261,
+    "A_dcl_ago_rdr": 1200,
+    "B_vsr": 1200,
+    "B_vsr_mechanism": 1200,
+    "C_hpRNA_transgenic": 1200,
+    "C_amiRNA": 1200,
+    "C_sirna_transgenic": 1200,
+    "C_rnai_resistance": 1200,
+    "D_sigs_spray": 1200,
+    "D_nanocarrier": 1200,
+    "E_rna_silencing_antiviral": 1200,
+    "E_review_sirna_virus": 1200,
+    "E_srna_seq_survey": 1200
+  },
+  "europepmc_unique": 9640,
+  "local_corpus_total": 33325,
+  "local_corpus_kept": 2429,
+  "merged_unique": 11177,
+  "files": {
+    "europepmc": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\37.sirna_antiviral\\data\\raw\\europepmc_20261116.jsonl",
+    "merged": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\37.sirna_antiviral\\data\\raw\\corpus_merged_20261116.jsonl"
+  }
+}

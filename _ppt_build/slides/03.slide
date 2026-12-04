@@ -1,0 +1,63 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    {/* A3 页眉 */}
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>平台已建成什么：六组真实规模</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>全部取自 2026-10-27 线上实况</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>01 平台总览</Text>
+    </Box>
+
+    {/* 内容区 */}
+    <Box style={{ flex: 1, flexDirection: 'row', paddingLeft: 40, paddingRight: 40, paddingTop: 34, paddingBottom: 30, gap: 40 }}>
+
+        {/* 左：KPI 3×2 */}
+        <Box style={{ width: 700, flexDirection: 'column', justifyContent: 'space-between' }}>
+            <Box style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {[
+                    ['9,183', '参考序列', 'ICTV MSL41 交叉对账，七步质控后入库'],
+                    ['2,637', '病毒物种', 'ICTV MSL41 分类树：42 科 / 200 属 / 2,637 种'],
+                    ['53,240', '蛋白结构', '4,252 个物种；AF2 / PDB / AFDB / AF3 / 同源与自折叠'],
+                    ['83,830', '引物对', '4,789 个物种，66,891 对标记 RECOMMENDED'],
+                    ['15,197', '病毒—宿主对', '2,092 条验证三元组、9,958 条文献链接'],
+                    ['33,325', '篇文献', '9 大类别，每周 AI 摘要推送'],
+                ].map((k, i) => (
+                    <Box key={i} style={{ width: 350, height: 168, paddingRight: 20, borderTop: '2px solid #1E4FA8', paddingTop: 12 }}>
+                        <Text style={{ fontSize: 50, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.05 }}>{k[0]}</Text>
+                        <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1A2230', marginTop: 4 }}>{k[1]}</Text>
+                        <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 4, lineHeight: 1.5 }}>{k[2]}</Text>
+                    </Box>
+                ))}
+            </Box>
+        </Box>
+
+        {/* 右：首页缩略 + 金句 */}
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Image src="assets/platform_overview.png" style={{ width: 460, height: 259, objectFit: 'cover', border: '1px solid #D6DCE5', borderRadius: 4 }} />
+            <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 8 }}>
+                图 1　平台概括：四类资源卡片 + 底层数据来源带
+            </Text>
+
+            <Box style={{ marginTop: 22, background: '#0E3F8C', padding: 20, borderRadius: 4 }}>
+                <Text style={{ fontSize: 14, color: '#FFC107', letterSpacing: 2, fontWeight: 'bold' }}>核心主张</Text>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.5, marginTop: 8 }}>
+                    一个入口查全，
+                    <br />
+                    一条流水线跑完。
+                </Text>
+                <Box style={{ height: 1, background: 'rgba(255,255,255,0.22)', marginTop: 14, marginBottom: 12 }} />
+                <Text style={{ fontSize: 15, color: '#A8C4E8', lineHeight: 1.6 }}>
+                    25+ 个在线模块 · 9 段本地流水线 · 1 套 AI 问答
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    {/* 页脚 */}
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>03 / 25</Text>
+    </Box>
+</Slide>

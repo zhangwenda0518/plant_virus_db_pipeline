@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Run DRR000349 · SRA 植物病毒监测</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="/lib/echarts.min.js"></script>
+<script src="/sra/static/sra_table.js"></script>
+<script src="/sra/static/sra_charts.js"></script>
+<style>
+:root{--ink:#1a2b3c;--mut:#5d6b7a;--line:#e3ebf2;--blue:#1f6fa9;--bg:#f6f9fb;
+      --green:#1f8a5f;--amber:#b8860b;--red:#b0413e;--violet:#6b4f9e}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;
+     color:var(--ink);background:var(--bg)}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:none;margin:0 auto;padding:0 24px 40px}
+header.top{background:linear-gradient(135deg,#12324a,#1f6fa9);color:#fff;padding:22px 0 18px;margin-bottom:22px}
+header.top .wrap{padding-bottom:0}
+header.top h1{margin:0;font-size:22px;font-weight:650;letter-spacing:.3px}
+header.top p{margin:6px 0 0;font-size:13px;color:rgba(255,255,255,.82)}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+nav.tabs a{color:rgba(255,255,255,.78);padding:6px 13px;border-radius:6px;font-size:13px;
+           background:rgba(255,255,255,.1);text-decoration:none;transition:.15s}
+nav.tabs a:hover{background:rgba(255,255,255,.2);color:#fff}
+nav.tabs a.on{background:#fff;color:#12324a;font-weight:600}
+nav.tabs a.has-pop:hover{text-decoration:none}
+.nav-pop{display:none;position:fixed;z-index:500;width:min(720px,calc(100vw - 32px));
+  max-height:72vh;overflow:auto;background:#fff;color:var(--ink);border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 18px 44px rgba(8,40,70,.28);padding:14px 16px 12px;
+  font-size:12.5px;line-height:1.6;text-align:left;text-decoration:none;cursor:default}
+nav.tabs a.pop-open .nav-pop{display:block}
+.nav-pop .pop-title{font-size:14.5px;font-weight:650;color:#12324a;margin-bottom:10px;
+  display:flex;align-items:center;gap:8px}
+.nav-pop .pop-n{background:#eef5fa;color:var(--blue);font-size:11px;padding:2px 8px;
+  border-radius:10px;font-weight:600}
+.nav-pop .pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.nav-pop .pop-k{font-size:12px;color:var(--mut);margin-bottom:6px}
+.nav-pop .pop-t{table-layout:fixed;width:100%;font-size:12px}
+.nav-pop .pop-t th,.nav-pop .pop-t td{white-space:normal;padding:5px 6px;font-size:12px}
+.nav-pop .pop-note{margin-top:10px;padding:8px 11px;background:#f8fbfd;border-left:3px solid var(--blue);
+  border-radius:0 6px 6px 0;font-size:11.5px;color:#42586a}
+@media(max-width:760px){.nav-pop .pop-grid{grid-template-columns:1fr}}
+.grid{display:grid;gap:14px;min-width:0}
+.grid>*{min-width:0}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+      box-shadow:0 1px 4px rgba(20,50,74,.04);min-width:0}
+.card h2{margin:0 0 12px;font-size:15px;font-weight:650;color:#12324a;
+         display:flex;align-items:center;gap:8px}
+.card h2 .n{background:#eef5fa;color:var(--blue);font-size:11px;padding:2px 8px;
+            border-radius:10px;font-weight:600}
+.page-split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.page-main{min-width:0}
+.side-pane{position:sticky;top:56px;max-height:calc(100vh - 72px)}
+.tree-card{padding:14px 14px 12px}
+.tree-card h2{margin-bottom:9px}
+.tree-q{width:100%;margin-bottom:8px;padding:6px 9px;border:1px solid #cfdde8;border-radius:7px;
+  font:inherit;font-size:12.5px;background:#fff;color:var(--ink)}
+.ttree{max-height:calc(100vh - 230px);overflow:auto;font-size:12.5px;line-height:1.5;
+  scrollbar-width:thin;scrollbar-color:#c9d6e2 transparent}
+.ttree::-webkit-scrollbar{width:7px}
+.ttree::-webkit-scrollbar-thumb{background:#c9d6e2;border-radius:4px}
+.trow{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:6px;
+  color:var(--ink);text-decoration:none;white-space:nowrap}
+.trow:hover{background:#eef5fa;text-decoration:none}
+.trow.sel{background:#e3f0fa;color:#12324a;font-weight:600}
+.trow .tn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.trow .tc{margin-left:auto;padding-left:6px;color:var(--mut);font-size:10.5px;
+  font-variant-numeric:tabular-nums;flex:0 0 auto}
+.trow.lv2{padding-left:19px}
+.trow.lv3{padding-left:33px}
+.tkids{border-left:1px dotted #d3e2ee;margin-left:9px;padding-left:3px}
+.tree-note{font-size:11px;color:var(--mut);margin-top:7px;line-height:1.55}
+@media(max-width:1100px){
+  .page-split{grid-template-columns:1fr}
+  .side-pane{position:static;max-height:none}
+  .ttree{max-height:340px}
+}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat .k{font-size:11.5px;color:var(--mut);letter-spacing:.4px;text-transform:uppercase}
+.stat .v{font-size:23px;font-weight:680;color:#12324a;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:11.5px;color:var(--mut);margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid #eef3f7;white-space:nowrap}
+th{background:#f8fbfd;font-weight:600;color:#3d5163;font-size:11.5px;
+   text-transform:uppercase;letter-spacing:.3px;position:sticky;top:0;z-index:1}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#fafcfe}
+table.ov{table-layout:fixed}
+table.ov th,table.ov td{white-space:normal;overflow-wrap:anywhere}
+.scroll{max-height:620px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600}
+.tA{background:#e6f5ec;color:#1f8a5f}
+.tB{background:#e8f1fb;color:#1f6fa9}
+.tC{background:#fdf3e2;color:#a9761a}
+.tD{background:#f0edf8;color:#6b4f9e}
+.tE{background:#f2f4f6;color:#6b7c8c}
+.bar{height:5px;border-radius:3px;background:#e8eef3;overflow:hidden;margin-top:5px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#4a9fd4,#1f6fa9)}
+form.f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input[type=text],input[type=search],select{padding:7px 11px;border:1px solid #cfdde8;
+  border-radius:7px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
+input[type=search]{min-width:240px}
+button{padding:7px 15px;border:0;border-radius:7px;background:var(--blue);color:#fff;
+  font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+button.gh{background:#eef5fa;color:var(--blue)}
+button:hover{opacity:.9}
+.note{background:#f8fbfd;border-left:3px solid var(--blue);padding:10px 14px;
+      border-radius:0 7px 7px 0;font-size:12.5px;color:#42586a;margin:12px 0}
+.warn{background:#fdf8ee;border-left:3px solid var(--amber);padding:10px 14px;
+      border-radius:0 7px 7px 0;font-size:12.5px;color:#7a5c14;margin:12px 0}
+.pg{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12.5px;color:var(--mut)}
+.pg a{padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.mono{font-family:'SF Mono',Consolas,monospace;font-size:12px}
+.ext{font-size:11px;color:var(--mut)}
+a.dlico{display:inline-block;margin-left:3px;font-size:13px;line-height:1;
+  color:var(--blue);text-decoration:none;vertical-align:-1px}
+a.dlico:hover{color:#0f4f7d}
+.loganbtn{display:inline-block;padding:5px 11px;margin:2px 6px 2px 0;border-radius:7px;
+  background:#eef5fa;border:1px solid #d5e5f1;color:var(--blue);text-decoration:none;
+  font-size:12.5px;font-weight:600;white-space:nowrap}
+.loganbtn:hover{background:#e2eefa}
+footer{margin-top:30px;padding:18px 0 0;border-top:1px solid var(--line);
+       font-size:12px;color:var(--mut);text-align:center;line-height:1.9}
+.dt-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.dt-bar input[type=search]{min-width:220px}
+.dt-bar .dt-count{font-size:12.5px;color:var(--mut);margin-left:auto}
+.dt-sort{cursor:pointer;user-select:none;white-space:nowrap}
+.dt-sort:hover{background:#eef5fa;color:var(--blue)}
+.dt-arrow{font-size:10px;color:var(--blue)}
+.dt-pg{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12.5px;color:var(--mut)}
+.dt-pg button{padding:4px 10px;font-size:12.5px}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
+.chart-box{height:300px;border:1px solid var(--line);border-radius:8px;background:#fff}
+@media(max-width:900px){.chart-grid{grid-template-columns:1fr}}
+@media(max-width:640px){
+  .wrap{padding:0 12px 30px}
+  header.top h1{font-size:18px}
+  th,td{padding:6px 7px;font-size:12px}
+  .dt-bar .dt-count{margin-left:0}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>SRA 植物病毒监测</h1>
+  <p>单个测序 Run 的植物病毒检出明细</p>
+  <nav class="tabs">
+    <a href="/sra/" class="">概览</a><a href="/sra/virus" class="">病毒 → 宿主域</a><a href="/sra/plant" class="">植物 → 病毒</a><a href="/sra/insect" class="">昆虫 → 病毒</a><a href="/sra/triple" class="">三方共现</a><a href="/sra/candidates" class="has-pop">潜在样本<div class="nav-pop" role="tooltip"><div class="pop-title">潜在样本候选 <span class="pop-n">A–E 分级</span></div><div class="pop-grid"><div class="pop-col"><div class="pop-k">植物样本</div><table class="pop-t"><colgroup><col style="width:16%"><col style="width:54%"><col style="width:30%"></colgroup><thead><tr><th>等级</th><th>含义</th><th class="num">样本数</th></tr></thead><tbody><tr><td><span class="tag tA">A</span></td><td>科/属级强信号，无标准种级命中</td><td class="num">2,717</td></tr><tr><td><span class="tag tB">B</span></td><td>多种弱种级信号互证</td><td class="num">36,816</td></tr><tr><td><span class="tag tC">C</span></td><td>两种弱种级信号互证</td><td class="num">94,020</td></tr><tr><td><span class="tag tD">D</span></td><td>科/属级中等信号</td><td class="num">10,238</td></tr><tr><td><span class="tag tE">E</span></td><td>弱信号</td><td class="num">44,116</td></tr></tbody></table></div><div class="pop-col"><div class="pop-k">昆虫样本</div><table class="pop-t"><colgroup><col style="width:16%"><col style="width:54%"><col style="width:30%"></colgroup><thead><tr><th>等级</th><th>含义</th><th class="num">样本数</th></tr></thead><tbody><tr><td><span class="tag tA">A</span></td><td>科/属级强信号，无标准种级命中</td><td class="num">1,751</td></tr><tr><td><span class="tag tB">B</span></td><td>多种弱种级信号互证</td><td class="num">5,000</td></tr><tr><td><span class="tag tC">C</span></td><td>两种弱种级信号互证</td><td class="num">13,294</td></tr><tr><td><span class="tag tD">D</span></td><td>科/属级中等信号</td><td class="num">6,419</td></tr><tr><td><span class="tag tE">E</span></td><td>弱信号</td><td class="num">7,803</td></tr></tbody></table></div></div><div class="pop-note">潜在样本 = 有病毒信号但未达到标准种级证据的 Run。A 级为科/属级信号强（spots ≥ 100），B–C 级为多个弱种级信号互相支持，D 级为科/属级中等信号。分级仅用于排序优先级，不代表确诊。</div></div></a><a href="/sra/onekp" class="">1KP 病毒组</a><a href="/sra/methods" class="">方法与口径</a>
+  </nav>
+</div></header>
+<div class="wrap">
+
+
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="stat"><div class="k">Run</div><div class="v" style="font-size:16px">DRR000349</div>
+    <div class="s">植物样本</div></div>
+  <div class="stat"><div class="k">宿主</div><div class="v" style="font-size:15px">Oryza sativa Japonica Group</div>
+    <div class="s">Poaceae · Oryza</div></div>
+  <div class="stat"><div class="k">植物病毒种数</div><div class="v">0</div>
+    <div class="s">标准 0 · 严格 0</div></div>
+  <div class="stat"><div class="k">病毒 spots 合计</div><div class="v">0</div>
+    <div class="s">未标注国家 · 2010</div></div>
+</div>
+
+<div class="card"><h2>检出的植物病毒 <span class="n">0 种</span></h2>
+<div class="scroll"><table>
+<thead><tr><th>病毒种</th><th>科</th><th>属</th><th class="num">spots</th><th>证据档</th></tr></thead>
+<tbody><tr><td colspan="5" style="text-align:center;color:#8a97a4;padding:26px">无检出</td></tr></tbody>
+</table></div>
+<div class="note">spots 为 SRA STAT 的 k-mer 命中数。<b>严格</b> ≥ 100，<b>标准</b> ≥ 10。
+低于 10 的弱信号不在此列出（与全站口径一致）。低 spots 可能来自环境背景或参考库交叉映射，需实验验证。</div>
+</div>
+
+<div id="ncbi-meta-card"><div class="card" style="margin-top:14px"><h2>样本与 NCBI 元数据</h2><table><thead><tr><th style="width:160px">字段</th><th>值</th></tr></thead><tbody><tr><td>样本类型</td><td>植物样本</td></tr><tr><td>宿主</td><td>Oryza sativa Japonica Group <span class="ext">（Poaceae · Oryza · Poales）</span></td></tr><tr><td>国家 / 年份</td><td>未标注国家 · 2010</td></tr><tr><td>序列类型</td><td>RNA</td></tr><tr><td>NCBI 物种</td><td>Oryza sativa Japonica Group <span class="ext">TaxID 39947</span></td></tr><tr><td>Experiment / Study</td><td><a href="https://www.ncbi.nlm.nih.gov/sra/?term=DRX000193" target="_blank" rel="noopener">DRX000193</a> · <a href="https://www.ncbi.nlm.nih.gov/sra/?term=DRP000159" target="_blank" rel="noopener">DRP000159</a></td></tr><tr><td>BioProject / BioSample</td><td><a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJDA46487" target="_blank" rel="noopener">PRJDA46487</a> · <a href="https://www.ncbi.nlm.nih.gov/biosample/SAMD00016460" target="_blank" rel="noopener">SAMD00016460</a> · <span class="ext">Sample DRS000200</span></td></tr><tr><td>文库</td><td>OTHER · unspecified · TRANSCRIPTOMIC · SINGLE</td></tr><tr><td>平台 / 机型</td><td>ILLUMINA · Illumina Genome Analyzer II</td></tr><tr><td>提交中心</td><td>NIAS</td></tr><tr><td>数据量</td><td>34,802,460 spots · 1,252,888,560 bases · 平均读长 36 bp · 0.9 GB</td></tr><tr><td>发布日期</td><td>2010-12-01</td></tr><tr><td>原始文件</td><td><a href="https://sra-downloadb.be-md.ncbi.nlm.nih.gov/sos12/sra-pub-zq-1211/DRR000/000/DRR000349/DRR000349.sralite.1" target="_blank" rel="noopener">DRR000349.sralite.1</a> <span class="ext">.sra（NCBI 直下）</span></td></tr></tbody></table><div class="note">宿主/国家/年份/序列类型来自本地 SRA 元数据落库；文库、平台、中心、数据量为 NCBI SRA RunInfo（缓存 30 天）。</div></div></div>
+
+<script>
+(function(){
+  var acc = decodeURIComponent(location.pathname.split('/').pop() || '');
+  if (!acc) return;
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', '/sra/api/ncbi_meta/' + encodeURIComponent(acc));
+  xhr.onload = function(){
+    var w = document.getElementById('ncbi-meta-card');
+    if (w && xhr.status === 200) w.innerHTML = xhr.responseText;
+  };
+  xhr.send();
+})();
+</script>
+
+
+<div class="card" style="margin-top:14px"><h2>NCBI 内容</h2>
+<p style="font-size:13px;line-height:2.2">
+<a class="loganbtn" href="https://www.ncbi.nlm.nih.gov/Traces/?view=run_browser&acc=DRR000349&amp;display=analysis" target="_blank" rel="noopener">&#8599; NCBI Run Browser · analysis</a>
+<a class="loganbtn" href="https://www.ncbi.nlm.nih.gov/Traces/?view=run_browser&acc=DRR000349&amp;display=reads" target="_blank" rel="noopener">&#8599; NCBI Run Browser · reads</a>
+<a class="loganbtn" href="https://www.ncbi.nlm.nih.gov/sra/?term=DRR000349" target="_blank" rel="noopener">&#8599; SRA Run 页面</a>
+</p>
+<p class="ext" style="margin-top:6px">点击直接跳转 NCBI（新窗口）；本站不内嵌、不镜像 NCBI 页面。</p>
+</div>
+
+
+<div class="card" style="margin-top:14px"><h2>外部资源与 LOGAN 下载</h2>
+<p style="font-size:13px;line-height:2">
+<a href="https://www.ebi.ac.uk/ena/browser/view/DRR000349" target="_blank" rel="noopener">ENA Browser</a> ·
+<a href="https://www.ncbi.nlm.nih.gov/sra/?term=DRR000349" target="_blank" rel="noopener">NCBI SRA</a>
+</p>
+<p style="font-size:13px;line-height:2.2;margin-top:2px">
+<a class="loganbtn" href="/sra/logan/DRR000349">&#11015; LOGAN contigs（.fa.zst）</a>
+<a class="loganbtn" href="/sra/logan/DRR000349?kind=reads">&#11015; LOGAN reads（.fa.zst）</a>
+</p>
+<div class="note" style="margin:8px 0 0">
+LOGAN（logan-pub）对全量 SRA 提供预组装产物，直连 S3 下载到本机：<b>contigs</b> 省去本地组装；
+无 contigs 时「contigs」按钮自动回退 <b>reads</b>（免去 .sra 解码）。文件为 zstd 压缩 FASTA，
+下载后 <code class="mono">zstd -d</code> 解压。两者都没有说明该 Run 不在 LOGAN 产物范围内。
+</div>
+</div>
+
+
+<footer>
+  数据源 NCBI SRA STAT + 元数据 ·
+  植物声明 Run 3,110,873 · 昆虫声明 Run 839,628 ·
+  构建 2026-10-18 23:17:26<br>
+  <span class="ext">标准档：种级 spots ≥ 10 · 严格档 ≥ 100 · 材料侧 ≥ 1000</span>
+</footer>
+</div>
+<script>
+(function(){
+  var q = document.getElementById('ttree-q');
+  if (!q) return;
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#ttree .trow'));
+  q.addEventListener('input', function(){
+    var v = this.value.trim().toLowerCase();
+    rows.forEach(function(a){
+      a.style.display = (!v || a.textContent.toLowerCase().indexOf(v) >= 0) ? '' : 'none';
+    });
+  });
+})();
+</script>
+<script>
+(function(){
+  var a = document.querySelector('nav.tabs a.has-pop');
+  if (!a) return;
+  var p = a.querySelector('.nav-pop');
+  if (!p) return;
+  var timer = null;
+  function place(){
+    if (!a.classList.contains('pop-open')) return;
+    var r = a.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var left = Math.min(Math.max(8, r.left), Math.max(8, vw - w - 8));
+    var top = r.bottom + 8;
+    if (top + h > vh - 8) top = Math.max(8, r.top - h - 8);
+    p.style.left = left + 'px';
+    p.style.top = top + 'px';
+  }
+  function show(){
+    clearTimeout(timer);
+    a.classList.add('pop-open');
+    place();
+  }
+  function hide(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){ a.classList.remove('pop-open'); }, 160);
+  }
+  a.addEventListener('mouseenter', show);
+  a.addEventListener('mouseleave', hide);
+  a.addEventListener('focusin', show);
+  a.addEventListener('focusout', hide);
+  p.addEventListener('mouseenter', function(){ clearTimeout(timer); });
+  p.addEventListener('mouseleave', hide);
+  p.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); });
+  window.addEventListener('resize', place);
+  window.addEventListener('scroll', place, {passive: true});
+})();
+</script>
+<script src="/lib/site-nav.js?v=7"></script>
+</body>
+</html>

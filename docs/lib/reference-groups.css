@@ -1,0 +1,203 @@
+/* Virus-level grouping for /reference/segmented.html (2026-11-24).
+ * One row per virus; expanding it reveals the per-segment records.
+ * Shared by segmented.html and nonsegmented.html because table.js is shared,
+ * but the toggle only appears on the segmented page. */
+
+.pvdb-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #4a5b6c;
+  cursor: pointer;
+  user-select: none;
+  padding: 5px 10px;
+  border: 1px solid #cfdae4;
+  border-radius: 8px;
+  background: #fff;
+  white-space: nowrap;
+}
+.pvdb-group-toggle:hover { border-color: #2c6e49; color: #2c6e49; }
+.pvdb-group-toggle input { accent-color: #2c6e49; margin: 0; }
+
+/* Caret in front of the species name */
+.pvdb-grp-caret {
+  border: 0;
+  background: transparent;
+  color: #2c6e49;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 5px;
+  margin-left: 2px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: transform .15s ease;
+  display: inline-block;
+}
+.pvdb-grp-caret:hover { color: #1f5c3a; background: #e6f2ea; }
+#table tbody td:first-child { white-space: nowrap; }
+tr.pvdb-grp-open > td .pvdb-grp-caret { transform: rotate(90deg); }
+
+/* "2 seg" pill next to the species name */
+.pvdb-grp-species { display: inline-block; min-width: 170px; }
+.pvdb-grp-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #e6f2ea;
+  color: #1f5c3a;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  vertical-align: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "+3" / "×2" hint for fields with several distinct values */
+.pvdb-grp-more {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 7px;
+  background: #eef2f5;
+  color: #5d6f7e;
+  font-size: 9.5px;
+  line-height: 14px;
+  vertical-align: 1px;
+  cursor: help;
+}
+
+/* Segment chips inside the Segment column */
+.pvdb-seg-chip {
+  display: inline-block;
+  margin: 1px 3px 1px 0;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: #eef4f0;
+  border: 1px solid #d8e7dd;
+  color: #2c6e49;
+  font-size: 10px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+/* Expanded child row */
+tr.pvdb-seg-child > td {
+  padding: 0 !important;
+  background: #f7faf8;
+  border-top: 0 !important;
+}
+tr.pvdb-seg-child:hover > td { background: #f7faf8; }
+
+.pvdb-seg-detail { padding: 8px 14px 12px 34px; }
+
+.pvdb-seg-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-style: italic;
+  color: #1f2d3a;
+  margin-bottom: 6px;
+}
+.pvdb-seg-detail-n {
+  font-style: normal;
+  font-weight: 400;
+  color: #8a9aa8;
+  font-size: 11px;
+}
+.pvdb-seg-collapse {
+  margin-left: auto;
+  border: 1px solid #d9e2e9;
+  background: #fff;
+  color: #4a5b6c;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.pvdb-seg-collapse:hover { border-color: #2c6e49; color: #2c6e49; }
+
+table.pvdb-seg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  background: #fff;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  overflow: hidden;
+}
+table.pvdb-seg-table th {
+  text-align: left;
+  font-weight: 600;
+  color: #4a5b6c;
+  background: #f2f6f3;
+  padding: 5px 9px;
+  border-bottom: 1px solid #e3e8ee;
+  white-space: nowrap;
+}
+table.pvdb-seg-table td {
+  padding: 5px 9px;
+  border-bottom: 1px solid #f0f4f6;
+  color: #2c3e50;
+  vertical-align: top;
+}
+table.pvdb-seg-table tbody tr:last-child td { border-bottom: 0; }
+table.pvdb-seg-table tbody tr:hover { background: #f7faf8; }
+table.pvdb-seg-table td:first-child {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  color: #1f5c3a;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .pvdb-group-toggle span { display: none; }
+  .pvdb-seg-detail { padding-left: 10px; }
+}
+
+/* ── per-column filter row under the header (2026-11-24) ─────────────── */
+table.dataTable thead tr.pvdb-colfilter > th {
+  padding: 3px 4px;
+  background: #fbfcfd;
+  border-bottom: 1px solid #e3e8ee;
+  font-weight: 400;
+  vertical-align: middle;
+}
+tr.pvdb-colfilter .pvdb-cf-select {
+  width: 100%;
+  max-width: 132px;
+  border: 1px solid #d9e2e9;
+  border-radius: 5px;
+  background: #fff;
+  color: #2c3e50;
+  font-size: 10.5px;
+  padding: 2px 3px;
+  font-family: inherit;
+}
+tr.pvdb-colfilter .pvdb-cf-select:focus { border-color: #2c6e49; outline: none; }
+tr.pvdb-colfilter .pvdb-cf-range { display: flex; gap: 3px; }
+tr.pvdb-colfilter .pvdb-cf-range input {
+  width: 54px;
+  min-width: 0;
+  border: 1px solid #d9e2e9;
+  border-radius: 5px;
+  background: #fff;
+  color: #2c3e50;
+  font-size: 10.5px;
+  padding: 2px 3px;
+  font-family: inherit;
+}
+tr.pvdb-colfilter .pvdb-cf-range input:focus { border-color: #2c6e49; outline: none; }
+
+/* per-segment protein count (filled lazily from /reference/protein/) */
+.pvdb-seg-prot a {
+  color: #2c6e49;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pvdb-seg-prot a:hover { text-decoration: underline; }
+.pvdb-seg-detail { overflow-x: auto; }

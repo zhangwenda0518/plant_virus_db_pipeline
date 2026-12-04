@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ pkg_id }} · NCBI 提交包</title>
+<link rel="stylesheet" href="{{ u('ncbisub_css') }}">
+</head>
+<body class="ns-body">
+<script src="/lib/site-nav.js?v=9"></script>
+
+{% set val = manifest.get('val') or {} %}
+{% set val_errors = val.get('errors') or [] %}
+{% set val_warnings = val.get('warnings') or [] %}
+{% set sub = manifest.get('submission_fields') or {} %}
+{% set pub = sub.get('pub_status') or manifest.get('pub_status') or 'unpublished' %}
+{% set n_ok = checklist | selectattr('status', 'equalto', 'ok') | list | length %}
+{% set n_warn = checklist | selectattr('status', 'equalto', 'warn') | list | length %}
+{% set n_fail = checklist | selectattr('status', 'equalto', 'fail') | list | length %}
+
+<header class="ns-header">
+  <div class="ns-header-inner">
+    <div>
+      <span class="ns-eyebrow">submission package</span>
+      <h1>NCBI 提交包 · {{ pkg_id }}</h1>
+      <p class="ns-sub">{{ manifest['project_name'] or '—' }} · {{ manifest['created'] }}
+        · input={{ manifest['input_mode'] }} · {{ manifest['genome_type'] }}
+        · 包保留 {{ ttl_label }} 小时</p>
+    </div>
+    <nav class="ns-nav" aria-label="快捷入口">
+      <a class="ns-navlink" href="{{ u('package_edit', pkg_id=pkg_id) }}">编辑元数据 · Edit</a>
+      <a class="ns-navlink" href="{{ u('ledger_page') }}">提交台账 · Ledger</a>
+      <a class="ns-navlink" href="{{ u('index') }}">← 构建页</a>
+    </nav>
+  </div>
+</header>
+
+<div class="ns-wrap">
+
+  <ol class="ns-stepper" aria-label="提交流程">
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+  </ol>
+
+  {% if rebuild %}
+  <div class="ns-banner ok">
+    <span class="ns-banner-ico">✅</span>
+    <div class="ns-banner-body">
+      <b>重建完成 · Rebuild #{{ rebuild.revisions }}</b>
+      · 引擎 <b>{{ rebuild.engine }}</b>
+      · table2asn <b>{{ rebuild.table2asn }}</b>
+      · val {{ rebuild.val.errors | length }} ERROR / {{ rebuild.val.warnings | length }} warning
+      · 分级 <b>{{ rebuild.grade }}</b>
+      · 更新 {{ rebuild.revision.at }}（mode={{ rebuild.revision.mode }}，changed rows={{ rebuild.revision.changed_rows }}）
+    </div>
+  </div>
+  {% endif %}
+
+  {#- 顶部状态横幅：val 0 ERROR -> 绿；有 error -> 红并列出 -#}
+  {% if val_errors %}
+  <div class="ns-banner fail" id="val-banner">
+    <span class="ns-banner-ico">✕</span>
+    <div class="ns-banner-body">
+      <b>校验未通过 · Validation failed</b>
+      · {{ val_errors | length }} 条 ERROR（{{ val_warnings | length }} warning），修正后再提交。
+      <div class="ns-alert fail" style="margin-top:8px">
+        <ul class="ns-tight" style="margin-left:16px">
+          {% for e in val_errors %}<li class="ns-mono">{{ e }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% set ns_ae = namespace(author_err=false) %}
+      {% for e in val_errors %}{% if 'BadSubmissionAuthorName' in e %}
+      {% set ns_ae.author_err = true %}
+      {% endif %}{% endfor %}
+      {% if ns_ae.author_err %}
+      <div class="ns-alert warn" style="margin-top:8px">
+        ⚠ 作者占位错误：点上方「✎ 编辑元数据 · Edit」→ 第 ④ 组「项目与作者联系人」填真实姓名/邮箱/单位 → 「保存并重建」，即可清零。
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="ns-banner ok" id="val-banner">
+    <span class="ns-banner-ico">✅</span>
+    <div class="ns-banner-body">
+      <b>校验通过 · Validation passed</b>
+      · val 0 ERROR（{{ val_warnings | length }} warning）
+      {% if manifest['table2asn'] == 'not_configured' %}
+      · <span class="ns-muted">table2asn 未配置，未生成 .val（仅生成 fsa/tbl/sbt/cmt）</span>
+      {% endif %}
+      <div class="ns-muted" style="margin-top:4px;font-size:12px">
+        引擎 <span class="ns-mono">{{ manifest.get('engine', 'table2asn') }}</span>
+        · suvtk <span class="ns-mono">{{ manifest.get('suvtk_status', 'not_configured') }}</span>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="ns-grid ns-grid-4" style="margin-bottom:16px">
+    <div class="ns-stat"><b>{{ manifest['counts']['sequences'] }}</b><span>sequences / 序列</span></div>
+    <div class="ns-stat"><b>{{ manifest['counts']['cds'] }}</b><span>CDS features</span></div>
+    <div class="ns-stat"><b>{{ manifest['counts']['cds_bases'] }}</b><span>CDS bases</span></div>
+    <div class="ns-stat">
+      <b>
+        {% if manifest['table2asn'] == 'ok' %}<span class="ns-badge ok">ok</span>
+        {% elif manifest['table2asn'] == 'not_configured' %}<span class="ns-badge warn">skipped</span>
+        {% else %}<span class="ns-badge fail">{{ manifest['table2asn'] }}</span>{% endif %}
+      </b>
+      <span>table2asn / .sqn · engine={{ manifest.get('engine', 'table2asn') }}</span>
+    </div>
+  </div>
+
+  {#- 下载区：主按钮行（ZIP + 去 NCBI 提交），编辑入口显著 -#}
+  <div class="ns-card ns-accent">
+    <h2>下一步 · Next step <span class="ns-en">/ download &amp; submit</span></h2>
+    <p class="ns-lead">
+      整包下载后先看 <code class="ns-mono">README.txt</code> 与
+      <code class="ns-mono">package.json</code> 的 warnings；BankIt 上传
+      <code class="ns-mono">sequences.fsa</code> + <code class="ns-mono">featuretable.tbl</code>，
+      元数据对照 <code class="ns-mono">bankit_metadata.tsv</code> 粘贴。
+    </p>
+    <div class="ns-btnrow" style="margin-bottom:10px">
+      <a class="ns-btn ns-btn-primary ns-btn-lg" href="{{ u('package_zip', pkg_id=pkg_id) }}">⬇ 下载整包 ZIP · Download all</a>
+      <a class="ns-btn ns-btn-primary ns-btn-lg" href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">去 NCBI 提交 · Submit ↗</a>
+      <span class="ns-spacer"></span>
+      <a class="ns-btn ns-btn-ghost ns-btn-lg" href="{{ u('package_edit', pkg_id=pkg_id) }}">✎ 编辑元数据 · Edit</a>
+      <a class="ns-btn ns-btn-ghost ns-btn-lg" href="{{ u('index') }}">← 返回构建页</a>
+    </div>
+    <div class="ns-alert warn">
+      ⏳ 包保留 <b>{{ ttl_label }}</b> 小时，到期自动删除，需要长期保存请下载 ZIP
+      （提交台账 <a href="{{ u('ledger_page') }}">/ledger</a> 不受 TTL 影响）。
+      {% if manifest.get('revisions') %}<br>已重建 {{ manifest.get('revisions') }} 次（最近 {{ manifest.get('updated', '') }}）。{% endif %}
+    </div>
+    <h3 style="margin-top:14px">单文件下载 <span class="ns-en">/ individual files</span></h3>
+    <div class="ns-table-wrap">
+      <table class="ns-table ns-compact">
+        <thead>
+          <tr><th>文件 / File</th><th>大小 / Size</th><th>SHA-256（前 16）</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for f in files %}
+          <tr>
+            <td class="ns-mono">{{ f.name }}</td>
+            <td>{{ f.size }} B</td>
+            <td class="ns-mono ns-muted">{{ (manifest['files'] | selectattr('name','equalto',f.name) | map(attribute='sha256') | first or '')[:16] }}</td>
+            <td><a href="{{ u('package_download', pkg_id=pkg_id, fname=f.name) }}">下载</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {#- 核对清单：紧凑徽标行（chips），保留 status class 与 detail 悬停 -#}
+  <div class="ns-card">
+    <h2>提交前核对 · Pre-submit checklist
+      <span class="ns-badge ok">{{ n_ok }} ok</span>
+      {% if n_warn %}<span class="ns-badge warn">{{ n_warn }} warn</span>{% endif %}
+      {% if n_fail %}<span class="ns-badge fail">{{ n_fail }} fail</span>{% endif %}
+    </h2>
+    <p class="ns-lead">悬停徽标查看说明（Hover a chip for details）。</p>
+    <ul class="ns-chips">
+      {% for item in checklist %}
+      {% if item.status == 'ok' %}{% set ico = '✓' %}
+      {% elif item.status == 'warn' %}{% set ico = '!' %}
+      {% else %}{% set ico = '✕' %}{% endif %}
+      <li class="ns-chip {{ item.status }}" data-detail="{{ item.detail }}"
+          title="{{ item.detail }}">
+        <span class="ns-chip-ico" aria-hidden="true">{{ ico }}</span>{{ item.item }}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="ns-card">
+    <h2>Reference &amp; Release · 发表与公开</h2>
+    <div class="ns-table-wrap">
+      <table class="ns-table">
+        <tbody>
+          <tr>
+            <th class="ns-kv" style="width:22%">发表状态 / pub_status</th>
+            <td>
+              {% if pub == 'published' %}<span class="ns-badge ok">Published</span>
+              {% elif pub == 'in_press' %}<span class="ns-badge warn">In press</span>
+              {% else %}<span class="ns-badge warn">Unpublished</span>{% endif %}
+              <span class="ns-mono ns-muted">（{{ pub }}）</span>
+            </td>
+          </tr>
+          <tr><th class="ns-kv">引用 / Citation</th><td>{{ manifest.get('citation_line') or sub.get('citation_line') or '—' }}</td></tr>
+          <tr><th class="ns-kv">标题 / ref_title</th><td>{{ sub.get('ref_title') or '—' }}</td></tr>
+          <tr><th class="ns-kv">期刊 / ref_journal</th><td>{{ sub.get('ref_journal') or '—' }}</td></tr>
+          <tr><th class="ns-kv">年份 / ref_year</th><td>{{ sub.get('ref_year') or '—' }}</td></tr>
+          <tr><th class="ns-kv">DOI</th><td class="ns-mono">{{ sub.get('doi') or '—' }}</td></tr>
+          <tr>
+            <th class="ns-kv">公开时间 / release</th>
+            <td>
+              {% if sub.get('hold_until') or manifest.get('hold_until') %}
+              <span class="ns-badge warn">hold 到 {{ sub.get('hold_until') or manifest.get('hold_until') }}</span>
+              <span class="ns-muted">（延迟公开；NCBI 上限为提交日起 4 年）</span>
+              {% else %}
+              <span class="ns-badge ok">立即公开</span>
+              <span class="ns-muted">（未设置 hold_until；提交后即进入公开流程）</span>
+              {% endif %}
+            </td>
+          </tr>
+          <tr><th class="ns-kv">提交人电话 / phone</th><td class="ns-mono">{{ sub.get('submitter_phone') or '—' }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="ns-card">
+    <h2>提交台账 · Ledger</h2>
+    {% if ledger_entry %}
+    <div class="ns-table-wrap">
+      <table class="ns-table ns-compact">
+        <tbody>
+          <tr>
+            <th class="ns-kv" style="width:24%">提交状态 / status</th>
+            <td>
+              {% if ledger_entry.status == 'accepted' %}<span class="ns-badge accepted">accepted</span>
+              {% elif ledger_entry.status == 'rejected' %}<span class="ns-badge rejected">rejected</span>
+              {% elif ledger_entry.status == 'submitted' %}<span class="ns-badge submitted">submitted</span>
+              {% else %}<span class="ns-badge draft">draft</span>{% endif %}
+            </td>
+          </tr>
+          <tr><th class="ns-kv">BankIt submission id</th><td class="ns-mono">{{ ledger_entry.bankit_submission_id or '—' }}</td></tr>
+          <tr><th class="ns-kv">备注 / notes</th><td>{{ ledger_entry.notes or '—' }}</td></tr>
+          <tr><th class="ns-kv">台账更新 / updated</th><td class="ns-mono">{{ ledger_entry.updated }}</td></tr>
+          <tr><th class="ns-kv">台账 revision</th><td class="ns-mono">{{ ledger_entry.revisions }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="ns-hint" style="margin:10px 0 0">
+      <a href="{{ u('ledger_page') }}">在提交台账中编辑编号/状态/备注 →</a>
+      （台账不受 TTL 影响，包过期后记录仍在）
+    </p>
+    {% else %}
+    <p class="ns-empty" style="margin:0">本包还没有台账记录（构建成功后自动写入；旧包需重新 build）。</p>
+    {% endif %}
+  </div>
+
+  {% if manifest['warnings'] %}
+  {#- 信息分级：自动处理记录（已并入/partial 标注）≠ 需人工替换的占位提醒 -#}
+  {% set ns_w = namespace(info=[], act=[]) %}
+  {% for w in manifest['warnings'] %}
+    {% if '已并入' in w or 'partial CDS 标注' in w %}
+      {% set _ = ns_w.info.append(w) %}
+    {% else %}
+      {% set _ = ns_w.act.append(w) %}
+    {% endif %}
+  {% endfor %}
+  <div class="ns-card">
+    {% if ns_w.act %}
+    <h2>提交前需替换 · Fill before submit <span class="ns-badge warn">{{ ns_w.act | length }}</span></h2>
+    <div class="ns-alert warn">
+      <ul class="ns-tight" style="margin-left:16px">
+        {% for w in ns_w.act %}<li>{{ w }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    {% if ns_w.info %}
+    <details class="ns-details" {% if not ns_w.act %}open{% endif %}>
+      <summary>自动处理记录 · Processing notes（{{ ns_w.info | length }} 条，非问题：CDS 坐标口径修正的日志）</summary>
+      <ul class="ns-tight" style="margin-left:16px">
+        {% for w in ns_w.info %}<li class="ns-mono">{{ w }}</li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="ns-card">
+    <h2>table2asn validation · 校验
+      {% if val_errors %}<span class="ns-badge fail">{{ val_errors | length }} ERROR</span>
+      {% else %}<span class="ns-badge ok">0 ERROR</span>{% endif %}
+    </h2>
+    <p class="ns-hint" style="margin-bottom:8px">
+      引擎: <span class="ns-mono">{{ manifest.get('engine', 'table2asn') }}</span>
+      · suvtk: <span class="ns-mono">{{ manifest.get('suvtk_status', 'not_configured') }}</span>
+    </p>
+    {% if val_errors %}
+    <div class="ns-alert fail">
+      <b>ERRORS ({{ val_errors | length }})</b>
+      <ul class="ns-tight" style="margin-left:16px">
+        {% for e in val_errors %}<li class="ns-mono">{{ e }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <p class="ns-hint" style="margin-bottom:0">没有 ERROR 行{% if manifest['table2asn'] == 'not_configured' %}（table2asn 未配置，未生成 .val）{% endif %}。</p>
+    {% endif %}
+    {% if val_warnings %}
+    <details class="ns-details">
+      <summary>WARNINGS ({{ val_warnings | length }})</summary>
+      <ul class="ns-tight" style="margin-left:16px">
+        {% for w in val_warnings %}<li class="ns-mono">{{ w }}</li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+    {% if manifest['table2asn_output_tail'] %}
+    <details class="ns-details">
+      <summary>table2asn output tail · 原始输出尾部</summary>
+      <pre class="ns-pre">{{ manifest['table2asn_output_tail'] }}</pre>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="ns-card">
+    <h2>Metadata · 元数据</h2>
+    <div class="ns-table-wrap">
+      <table class="ns-table">
+        <thead>
+          <tr><th>Sequence ID</th><th>Organism</th><th>Mol type</th><th>Host</th><th>Collection date</th><th>Country</th><th>Note</th></tr>
+        </thead>
+        <tbody>
+          {% for m in manifest['metadata'] %}
+          <tr>
+            <td class="ns-mono">{{ m['seqid'] }}</td>
+            <td>{{ m['organism'] }}</td>
+            <td>{{ m['mol_type'] }}</td>
+            <td>{{ m['host'] }}</td>
+            <td>{{ m['collection_date'] }}</td>
+            <td>{{ m['country'] }}</td>
+            <td class="ns-muted">{{ m['note'] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="ns-hint" style="margin-top:10px;margin-bottom:0">
+      comments.cmt 类型:
+      {% if manifest.get('source_kind', 'isolate') == 'isolate' %}
+      <span class="ns-badge ok">{{ manifest.get('cmt_type', 'Genome-Assembly-Data') }}</span>
+      {% else %}
+      <span class="ns-badge warn">{{ manifest.get('cmt_type', manifest.get('miuvig_package')) }}</span>
+      {% endif %}
+      · <span class="ns-mono">source_kind={{ manifest.get('source_kind', 'isolate') }}</span>
+      · <span class="ns-mono">transl_table={{ manifest.get('transl_table', 11) }}</span>（defline [gcode=N]）
+      {% if manifest.get('source_kind', 'isolate') == 'metagenome' %}
+      · MIUVIG 包名: <span class="ns-mono">{{ manifest['miuvig_package'] }}</span>
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="ns-card">
+    <h2>快速编辑 · Quick edit</h2>
+    <p class="ns-lead">只重写元数据相关文件（tbl 不动），并重跑 vendor_suvtk / table2asn 生成新的
+      .sqn/.val。也可打开
+      <a href="{{ u('package_edit', pkg_id=pkg_id) }}">独立编辑页 →</a>。</p>
+    <details class="ns-details">
+      <summary>展开快速编辑表单（文件级 + 逐序列）</summary>
+      <div style="margin-top:12px">
+        {% include "_edit_form.html" %}
+      </div>
+    </details>
+  </div>
+
+  <div class="ns-card ns-accent">
+    <h2>BankIt 提交指引 · Submission guide</h2>
+    <ul class="ns-tight" style="margin-left:16px">
+      <li>提交入口：<a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">NCBI Submission Portal</a>
+        （登录后选 GenBank ▸ BankIt / SP-GenBank：上传 <code class="ns-mono">sequences.fsa</code> +
+        <code class="ns-mono">featuretable.tbl</code>，对照 <code class="ns-mono">bankit_metadata.tsv</code> 粘贴）</li>
+      <li>病毒基因组必须走 SP-GenBank/BankIt；Genome (WGS) 工具明确不收病毒：
+        <a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener">about/genome 原文</a></li>
+      <li>.sqn 也可邮件提交：
+        <a href="mailto:gb-sub@ncbi.nlm.nih.gov?subject=GenBank%20direct%20submission%20{{ pkg_id }}">gb-sub@ncbi.nlm.nih.gov</a>
+        （附 <code class="ns-mono">{{ pkg_id }}.sqn</code>）</li>
+      <li>提交前必须替换 <code class="ns-mono">template.sbt</code> 里的占位姓名/邮箱/单位。</li>
+    </ul>
+  </div>
+
+  <div class="ns-toolrow">
+    <a href="{{ u('package_edit', pkg_id=pkg_id) }}">✎ 编辑元数据</a>
+    <a href="{{ u('package_zip', pkg_id=pkg_id) }}">⬇ 下载 ZIP</a>
+    <a href="{{ u('ledger_page') }}">📒 提交台账</a>
+    <a href="{{ u('index') }}">← 返回构建页</a>
+    <a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">↗ NCBI Submission Portal</a>
+  </div>
+
+  <p class="ns-foot">28.ncbi_submission · {{ pkg_id }} · 输出 packages/&lt;pkg_id&gt;/ · 包保留 {{ ttl_label }} 小时</p>
+</div>
+</body>
+</html>

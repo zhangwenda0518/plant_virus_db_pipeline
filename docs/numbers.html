@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers &amp; Versioning — Plant Virus Database Platform</title>
+<meta name="description" content="Single source of truth for every headline number on this site: value, definition, source file and snapshot date.">
+<link rel="canonical" href="http://39.106.101.94/numbers.html">
+<script src="/lib/site-nav.js"></script>
+<script src="/i18n.js?v=6"></script>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;margin:0;padding:0 0 4rem;color:#1c2b36;background:#f7fafc;line-height:1.6}
+main{max-width:1000px;margin:0 auto;padding:2rem 1.25rem}
+h1{font-size:1.6rem;margin:.2rem 0 .8rem;color:#12324a}
+h2{font-size:1.15rem;color:#1a5276;margin-top:2rem}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem}
+th,td{border:1px solid #c9d6de;padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:#eef4f7}
+code{background:#eef2f5;padding:.1rem .3rem;border-radius:3px}
+.note{background:#fff8e1;border-left:4px solid #f0b429;padding:.7rem 1rem;margin:1rem 0;font-size:.92rem}
+.red{background:#fdf2f2;border-left:4px solid #c0392b;padding:.7rem 1rem;margin:1rem 0;font-size:.92rem}
+</style>
+</head>
+<body>
+<main>
+<h1 data-i18n="Numbers &amp; Versioning|数字口径与版本">Numbers &amp; Versioning</h1>
+<p data-i18n="Every headline number on this site is defined here once. If a page shows a number, it must match this table or declare its own scope. | 本站所有对外数字以本页为唯一口径；任何页面展示的数字必须与本表一致，或自行声明口径。">Every headline number on this site is defined here once. If a page shows a number, it must match this table or declare its own scope.</p>
+<p>Version: <b>2026-11-29</b> &middot; source snapshot: NCBI 2026-11-10 &middot; last incremental: 2026-11-12 &middot; taxonomy: ICTV MSL41 (2026-03-20) &middot; machine-readable: <a href="/data/DATA_VERSION">/data/DATA_VERSION</a></p>
+
+<h2>Reference layer (the "8,787" universe)</h2>
+<table><caption class="sr-only">Frozen numbers and counting conventions</caption>
+<tr><th scope="col" data-i18n="Metric|指标">Metric</th><th scope="col">Value</th><th scope="col">Definition &amp; source</th></tr>
+<tr><td data-i18n="Reference sequences|参考序列">Reference sequences</td><td><b>8,787</b></td><td>Non-redundant reference sequence records after 98% ANI clustering; rows in <code>Plant_Virus_Ref.Info.tsv</code> = FASTA headers.</td></tr>
+<tr><td>Reference species labels (SPECIES_COUNT)</td><td><b>5,232</b></td><td>Distinct Species_ICTV labels in the reference layer. <span class="red-inline">Must not be read as "ICTV species".</span></td></tr>
+<tr><td>Reference canonical species</td><td><b>5,107</b></td><td>Distinct canonical names after alias collapse (NUMBERS.md).</td></tr>
+<tr><td>Full sequence records</td><td><b>213,112</b></td><td>Rows in <code>Plant_Virus_Full.Info.tsv</code>.</td></tr>
+<tr><td>Reference taxids</td><td><b>6,698</b></td><td>Distinct NCBI taxids in reference layer.</td></tr>
+</table>
+
+<h2>ICTV taxonomy (MSL41)</h2>
+<table>
+<tr><th scope="col" data-i18n="Metric|指标">Metric</th><th scope="col">Value</th><th scope="col">Definition &amp; source</th></tr>
+<tr><td>MSL41 species (all kingdoms)</td><td><b>17,554</b></td><td>ICTV MSL41 official release (2026-03-20), ictv.global.</td></tr>
+<tr><td>Official MSL41 plant-virus species</td><td><b>2,616</b></td><td>MSL41 species with official label in the reference layer, 2,612 of which have plant hosts (93.9% of the strict plant universe 2,782).</td></tr>
+<tr><td>Taxa browser species entries</td><td><b>5,098</b></td><td>Taxa index entries (includes working/NCBI names outside official MSL41 labels). The browser is a discovery layer, not the official MSL list.</td></tr>
+</table>
+
+<h2>Module numbers</h2>
+<table>
+<tr><th scope="col">Module</th><th scope="col">Value</th><th scope="col">Definition &amp; source</th></tr>
+<tr><td>PCR/qPCR primer pairs</td><td><b>83,830</b></td><td>Rows in the primer database (primer_database.db, primers table), 4,789 distinct species, 21,740 LAMP sets. Covers PCR/qPCR; TILED and degenerate primers are included in the pair count.</td></tr>
+<tr><td data-i18n="Symptom photos|症状照片">Symptom photos</td><td><b>3,076</b></td><td>Entries in <code>unified_gallery.json</code>: EPPO 925, DPV plates 1,230, monographs 325, paper PDFs 512, Open-i 28, web 56 (6 sources). <span class="red-inline">347 carry a DOI; only 45 carry an explicit license field.</span></td></tr>
+<tr><td>Literature records</td><td><b>33,325</b></td><td>stats.platform papers_tracked (2026-11-16 frozen); literature module cross-indexes PubMed/bioRxiv/Crossref/OpenAlex weekly.</td></tr>
+<tr><td>Antiviral compounds</td><td><b>1,697</b></td><td>PVDCDB molecule layer (methods §numbers).</td></tr>
+<tr><td>EVE loci</td><td><b>150,136</b></td><td>stats.platform eve_loci (frozen 2026-11-16).</td></tr>
+<tr><td>Structure layers (3 scopes)</td><td><b>RVPSD 53,240 / 4,252 species</b> &middot; <b>AF2+Modeller 20,950 / 2,603 species</b> &middot; <b>Atlas reconciled 16,869 proteins / 4,475 species / 47,545 structures</b></td><td>structure layers are not interchangeable: RVPSD = predicted model library (structures_index.json); AF2/Modeller = complementary models; Atlas = reconciled per-protein view (atlas.html). Quote the layer name with the number.</td></tr>
+<tr><td>Protein models (legacy row)</td><td><b>53,240 RVPSD</b> + 20,950 AF2/Modeller (see structure layers row above)</td><td>structures module metadata; per-species JSON is the live count.</td></tr>
+</table>
+
+<h2>Red lines (reviewer checks)</h2>
+<div class="red" data-i18n="1) SPECIES_COUNT=5,232 is a reference-layer label count, not ICTV species. 2) Photo DOI coverage is 347/3,076 (11.3%) — do not write "DOI-linked photos" without the number. 3) Primer species (4,789) counts the primer database species; the taxa browser (5,098) counts the taxa index; both are scoped, neither equals ICTV species. | 红线：1) SPECIES_COUNT=5,232 是参考层标签数，不是 ICTV 物种数；2) 照片 DOI 覆盖 347/3,076（11.3%），不得无数量地写“DOI 溯源照片”；3) 引物种数（4,789）是引物库口径，taxa 浏览器（5,098）是 taxa 索引口径，两者都不是 ICTV 物种数。">1) SPECIES_COUNT=5,232 is a reference-layer label count, not ICTV species. 2) Photo DOI coverage is 347/3,076 (11.3%) — do not write "DOI-linked photos" without the number. 3) Primer species (4,789) counts the primer database species; the taxa browser (5,098) counts the taxa index; both are scoped, neither equals ICTV species.</div>
+<div class="note" data-i18n="Snapshot coverage: counts describe this snapshot (VERSION=2026-11-29). Missing does not mean absent in nature or in other databases. | 快照口径：所有数字描述本快照（VERSION=2026-11-29）；缺失不等于自然界或其他数据库中没有。">Snapshot coverage: counts describe this snapshot (VERSION=2026-11-29). Missing does not mean absent in nature or in other databases.</div>
+
+<h2>Citation</h2>
+<p>Plant Virus Database Platform (IMPLAD, CAMS), snapshot <b>2026-11-29</b>, <a href="http://39.106.101.94/">http://39.106.101.94/</a>. A versioned Zenodo DOI will be minted per release; until then cite the snapshot date.</p>
+<p style="color:#5d6b7a;font-size:.85rem">Maintained as generated content; regenerate via <code>scripts/build_site_meta.py</code> + this page. Last updated 2026-11-29.</p>
+</main>
+<script src="/lib/site-version.js"></script>
+</body>
+</html>

@@ -1,0 +1,888 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+20.coverage_audit/audit_coverage.py
+
+全库覆盖审计：以 ICTV 物种为行，统计每个物种在现有数据资产中的覆盖情况。
+
+数据源（全部为仓库内现有文件，不访问网络）：
+  docs/data/species_crosswalk.tsv                 物种基表 + 引物/介体/图像/症状标志
+  docs/data/Plant_Virus_Ref.Info.tsv              参考序列（分类、完整度、宿主、地理）
+  docs/data/Plant_Virus_Full.Info.tsv             全量序列（211K 条，聚合到物种）
+  docs/data/host_analysis/virus_host_range.tsv    宿主范围（metadata 口径）
+  docs/data/primers/primer_reference.tsv          引物
+  8.plant-insect/virus_vector_merged.json         病毒-媒介-宿主
+  15.uniprot_plant_virus_structures/webapp/data/structures_index_merged.json
+                                                  蛋白结构
+  6.knowledge_rag/databases/dpv_md/*.md           DPV 条目
+  7.literature_tracker/web/data/data.json         AI 结构化文献（6,525 篇）
+  12.pamirdb/data/virus_genomes/viruses_full.json miRNA 靶标基因组
+  docs/data/global_search_index.json              全局检索（照片/论文计数）
+  docs/data/symptom_table.json                    症状表
+
+输出（out/）：
+  coverage_matrix.tsv      每个物种一行，约 35 列
+  coverage_summary.json    全库聚合
+  gap_priority.tsv         按缺口优先级排序的 Top 300
+  unmatched_sources.tsv    未能映射到物种的来源名称（用于改进映射）
+  audit.log                运行日志
+
+用法：
+  python 20.coverage_audit/audit_coverage.py
+  python 20.coverage_audit/audit_coverage.py --root . --out 20.coverage_audit/out
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+YEAR_RE = re.compile(r"\b(19|20)\d{2}\b")
+PAREN_RE = re.compile(r"\([^)]*\)|\[[^\]]*\]")
+
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+
+def norm_name(s: str) -> str:
+    """Normalize a virus name for alias lookup."""
+    s = (s or "").strip()
+    s = PAREN_RE.sub(" ", s)
+    s = s.replace("’", "'").replace("–", "-").replace("—", "-")
+    s = re.sub(r"\s+", " ", s)
+    return s.strip().lower()
+
+
+def split_multi(s: str) -> list[str]:
+    """Split semicolon/comma/、/和/and-separated name lists."""
+    out = []
+    for part in re.split(r"[;；,，、/|]", s or ""):
+        for token in re.split(r"\s+(?:and|&)\s+|和", part):
+            token = token.strip()
+            if token:
+                out.append(token)
+    return out
+
+
+def year_of(s: str):
+    m = YEAR_RE.search(s or "")
+    return int(m.group(0)) if m else None
+
+
+def country_of(geo: str) -> str:
+    if not geo:
+        return ""
+    return re.split(r"[:;,]", geo.strip())[0].strip()
+
+
+def read_tsv(path: Path) -> list[dict]:
+    with open(path, encoding="utf-8", errors="replace", newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+# ---------------------------------------------------------------------------
+# host / vector domain (plant-scope) heuristics
+# ---------------------------------------------------------------------------
+# 目的：把「植物病毒库」和混进来的动物病毒（Zika/Heartland/SFTSV 等）分开统计。
+# 只做口径标注（新增列 + 汇总），不参与 has_* / gap_* / priority 的判定，
+# 以免破坏正在进行的基线对比。
+#
+# 判定依据是 NCBI Host 字段的宿主词表：一个病毒的全部宿主记录里，
+# 动物宿主占多数 -> animal；植物与动物都有且动物占多数 -> mixed；其余 -> plant。
+# 词表是人工整理的常见宿主类群（人/灵长类、啮齿、家畜、蝙蝠、鸟、虫媒节肢动物、
+# 非宿主杂项），不是完整分类学注释；未知一律记为 unknown 而不是默认植物。
+ANIMAL_TOKENS = {
+    # 人 / 灵长类
+    "homo", "human", "humans", "sapiens", "pan", "gorilla", "macaca", "chlorocebus",
+    "aotus", "saimiri", "callithrix", "pongo", "papio", "patient", "patients",
+    # 啮齿 / 兔 / 家畜 / 宠物
+    "mus", "mouse", "mice", "rattus", "rat", "rats", "cricetulus", "mesocricetus",
+    "oryctolagus", "rabbit", "rabbits", "sylvilagus", "cavia", "guinea", "bos",
+    "cattle", "cow", "cows", "sus", "pig", "pigs", "swine", "ovis", "sheep", "goat",
+    "capra", "equus", "horse", "felis", "cat", "cats", "canis", "dog", "dogs",
+    "mustela", "mink", "neovison", "vulpes", "procyon", "mephitis", "odocoileus",
+    "cervus", "bison", "bubalus", "camelus", "llama", "alpaca", "macropus",
+    # 蝙蝠
+    "pteropus", "rousettus", "eidolon", "artibeus", "myotis", "rhinolophus",
+    "hipposideros", "desmodus", "molossus", "carollia", "phyllostomus", "bat", "bats",
+    # 鸟
+    "gallus", "chicken", "chickens", "anas", "duck", "ducks", "meleagris", "turkey",
+    "columba", "pigeon", "coturnix", "quail", "passer", "corvus", "taeniopygia",
+    "goose", "geese", "swan", "ostrich", "struthio",
+    # 节肢动物（虫媒 / 实验宿主）
+    "aedes", "culex", "anopheles", "mosquito", "mosquitoes", "culicoides", "midge",
+    "phlebotomus", "sandfly", "ixodes", "rhipicephalus", "dermacentor", "amblyomma",
+    "haemaphysalis", "hyalomma", "tick", "ticks", "ornithodoros", "leptotrombidium",
+    "chigger", "drosophila", "apis", "bombus", "bee", "bees", "solenopsis", "ant",
+    "ants", "spodoptera", "helicoverpa", "bombyx", "silkworm", "armyworm",
+    "lepidoptera", "bemisia", "whitefly", "aphis", "myzus", "aphid", "aphids",
+    "thrips", "thrip", "bactrocera", "ceratitis", "dacus", "psyllid", "psyllids",
+    "nephotettix", "laodelphax", "nilaparvata", "planthopper", "leafhopper",
+    "trialeurodes", "tetranychus", "mite", "mites", "anthonomus", "diabrotica",
+    "leptinotarsa", "trichoplusia", "maconellicoccus", "mealybug", "shrimp",
+    "penaeus", "crustacean", "fish", "salmon", "danio", "zebrafish",
+    # 非宿主 / 环境 / 杂项（既不是植物也不是动物宿主，记为未知）
+    "bacterium", "bacteria", "escherichia", "pseudomonas", "fungus", "fungi",
+    "saccharomyces", "yeast", "synthetic", "construct", "uncultured", "unknown",
+    "environment", "soil", "water", "air", "sediment", "invertebrate",
+    "vertebrate", "mammal", "mammals", "bird", "birds", "amphibian", "reptile",
+}
+# 微藻/真菌等非植物真核宿主：病毒本身也不在植物口径内，但也不是动物病毒
+MICROBE_TOKENS = {
+    "chlorella", "trichoderma", "plasmopara", "erysiphe", "alga", "algae",
+    "microalga", "diatom", "phytoplankton", "oomycete", "ascomycota",
+    "basidiomycota", "sclerotinia", "botrytis", "aspergillus", "penicillium",
+    "rhizoctonia", "fusarium", "alternaria", "colletotrichum", "magnaporthe",
+}
+# 常见的作物俗名 / 属名（非双名宿主串也按植物算）
+PLANT_HINTS = {
+    "cotton", "tomato", "potato", "tobacco", "cucumber", "cucurbit", "squash",
+    "pepper", "pepino", "rice", "maize", "corn", "wheat", "barley", "oat", "oats",
+    "soybean", "cowpea", "mungbean", "bean", "pea", "beet", "sugarcane", "banana",
+    "plantain", "apple", "pear", "peach", "plum", "cherry", "grape", "citrus",
+    "lemon", "orange", "melon", "watermelon", "papaya", "cassava", "lettuce",
+    "onion", "garlic", "carrot", "cabbage", "cauliflower", "broccoli", "strawberry",
+    "raspberry", "blackberry", "blueberry", "carnation", "chrysanthemum", "dahlia",
+    "petunia", "vanilla", "cacao", "coffee", "tea", "ginger", "taro", "yam",
+    "sorghum", "millet", "eucalyptus", "pine", "oak", "willow", "poplar", "spruce",
+    "hackberry", "croton", "firespike", "elderberry", "goji", "chilli", "weed",
+    "weeds", "plant", "plants", "seedling", "horticultural", "crop", "cactus",
+    "epiphyllum", "orchid", "cattleya", "dendrobium", "alpinia", "musa", "citrus",
+}
+# 已知的动物病毒：宿主字段缺失时也要单独统计（审计 §5 点名 Zika/Heartland/SFTSV）
+KNOWN_ANIMAL_VIRUS_RE = re.compile(
+    r"(zika\s+virus|heartland\s+virus|sfts\s*virus|"
+    r"severe\s+fever\s+with\s+thrombocytopenia|"
+    r"dabie\s+bandavirus|bandavirus\s+dabieense)", re.I)
+BINOMIAL_HEAD_RE = re.compile(
+    r"^([A-Z][a-z]{2,})\s+(?:x\s+)?([a-z][a-z\-]{2,}|sp\.|spp\.|aff\.|cf\.|subgen\.)")
+
+
+def _host_tokens(host: str) -> list[str]:
+    h = (host or "").split(";")[0]
+    h = PAREN_RE.sub(" ", h).replace("_", " ").replace(".", " ")
+    return [t.lower() for t in re.findall(r"[A-Za-z]+", h)]
+
+
+def classify_host(host: str) -> str:
+    """把单条 Host 字符串粗分成 plant / animal / microbe / unknown。"""
+    raw = (host or "").strip()
+    if not raw:
+        return "unknown"
+    toks = _host_tokens(raw)
+    if not toks:
+        return "unknown"
+    if any(t in ANIMAL_TOKENS for t in toks):
+        return "animal"
+    if any(t in MICROBE_TOKENS for t in toks):
+        return "microbe"
+    if any(t in PLANT_HINTS for t in toks):
+        return "plant"
+    if BINOMIAL_HEAD_RE.match(raw):
+        return "plant"
+    # 单属名（以大写开头且不是词表里的动物/微生物）按植物属处理
+    if re.match(r"^[A-Z][a-z]{2,}$", raw) and toks[0] not in ANIMAL_TOKENS:
+        return "plant"
+    return "unknown"
+
+
+def host_domain_of(hosts: set[str]) -> tuple[str, dict]:
+    """按宿主记录数做多数判定，返回 (domain, 明细)。
+
+    五类：plant / animal / mixed / microbe / unknown。mixed 只在动物宿主占多数
+    但仍有植物宿主时出现；microbe 只在宿主全是藻类/真菌等非植物真核时出现
+    （这类"病毒"同样不属于植物口径，plant_scope=0）。
+    """
+    counts = {"plant": 0, "animal": 0, "microbe": 0, "unknown": 0}
+    for h in hosts:
+        counts[classify_host(h)] += 1
+    denom = counts["plant"] + counts["animal"]
+    if denom == 0:
+        domain = "microbe" if counts["microbe"] else "unknown"
+    else:
+        share = counts["animal"] / denom
+        if share >= 0.5:
+            domain = "animal" if counts["plant"] == 0 else "mixed"
+        else:
+            domain = "plant"
+    return domain, counts
+
+
+# 介体类目 -> 口径。arthropod=虫媒（蚜虫/粉虱/叶蝉/蓟马/螨/甲虫…），
+# nematode/fungus/plant 分别对应线虫、真菌、寄生植物（菟丝子）；none=明确报道无介体。
+VECTOR_CATEGORY_DOMAIN = {
+    "aphid": "arthropod", "whitefly": "arthropod", "leafhopper": "arthropod",
+    "mite": "arthropod", "beetle": "arthropod", "thrips": "arthropod",
+    "mealybug": "arthropod", "planthopper": "arthropod", "bumblebee": "arthropod",
+    "grasshopper": "arthropod", "mirid": "arthropod", "leaf bug": "arthropod",
+    "weevil": "arthropod", "nematode": "nematode",
+    "plasmodiophorida": "fungus", "olpidiaceae": "fungus", "fungus": "fungus",
+    "synchytriaceae": "fungus", "cuscuta": "plant",
+}
+VECTOR_DOMAIN_ORDER = ["arthropod", "nematode", "fungus", "plant", "none"]
+
+
+def vector_domain_of(categories) -> str:
+    """vector_categories -> 介体口径；优先虫媒，其次线虫/真菌/植物。"""
+    if not categories:
+        return "unknown"
+    cats = [str(c).strip().lower() for c in categories if str(c).strip()]
+    if not cats:
+        return "unknown"
+    found = set()
+    for c in cats:
+        if "no vector" in c or c in ("none", "unknown"):
+            found.add("none")
+            continue
+        found.add(VECTOR_CATEGORY_DOMAIN.get(c, "unknown"))
+    for dom in VECTOR_DOMAIN_ORDER:
+        if dom in found:
+            return dom
+    return "unknown"
+
+
+def log(msg: str, fh=None):
+    print(msg)
+    if fh:
+        fh.write(msg + "\n")
+
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=None, help="repo root (default: parent of this script)")
+    ap.add_argument("--out", default=None, help="output dir (default: <repo>/20.coverage_audit/out)")
+    args = ap.parse_args()
+
+    root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[1]
+    data = root / "docs" / "data"
+    out_dir = Path(args.out).resolve() if args.out else root / "20.coverage_audit" / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    logfh = open(out_dir / "audit.log", "w", encoding="utf-8")
+
+    log(f"[root] {root}", logfh)
+    log(f"[out ] {out_dir}", logfh)
+
+    # ---- 1. species base -------------------------------------------------
+    crosswalk_path = data / "species_crosswalk.tsv"
+    crosswalk = read_tsv(crosswalk_path)
+    species: dict[str, dict] = {}
+    for row in crosswalk:
+        sp = (row.get("ictv_name") or "").strip()
+        if not sp:
+            continue
+        species.setdefault(sp, {
+            "ictv_name": sp,
+            "taxids": set(),
+            "ncbi_names": set(),
+            "ref_records": 0,
+            "ref_complete": 0,
+            "in_primer_taxonomy": int(float(row.get("in_primer_taxonomy") or 0)),
+            "crosswalk_primers": int(float(row.get("primers_count") or 0)),
+            "in_vector_db": int(float(row.get("in_vector_db") or 0)),
+            "in_photo_db": int(float(row.get("in_photo_db") or 0)),
+            "in_symptom_db": int(float(row.get("in_symptom_db") or 0)),
+            "origin": (row.get("origin") or "").strip(),
+        })
+        d = species[sp]
+        for t in split_multi(row.get("taxids", "")):
+            if t:
+                d["taxids"].add(t)
+        for n in split_multi(row.get("ncbi_names", "")):
+            if n:
+                d["ncbi_names"].add(n)
+        d["ref_records"] = max(d["ref_records"], int(float(row.get("ref_records") or 0)))
+        d["ref_complete"] = max(d["ref_complete"], int(float(row.get("ref_complete") or 0)))
+
+    base_names = set(species)
+    log(f"[base] species={len(base_names)}", logfh)
+
+    # ---- 2. alias map ----------------------------------------------------
+    alias: dict[str, str] = {}
+
+    def add_alias(name: str, ictv: str):
+        n = norm_name(name)
+        if n and ictv in base_names:
+            alias.setdefault(n, ictv)
+
+    for sp, d in species.items():
+        add_alias(sp, sp)
+        for n in d["ncbi_names"]:
+            add_alias(n, sp)
+
+    # name_mapping.tsv: Lookup_Key / ICTV_Name / Common_Name / Abbreviation
+    nm_path = data / "name_mapping.tsv"
+    nm_rows = read_tsv(nm_path) if nm_path.exists() else []
+    for row in nm_rows:
+        ictv = (row.get("ICTV_Name") or "").strip()
+        if ictv not in base_names:
+            continue
+        for key in ("Lookup_Key", "Common_Name", "Abbreviation"):
+            add_alias(row.get(key, ""), ictv)
+    log(f"[alias] after name_mapping={len(alias)}", logfh)
+
+    # taxid -> species
+    taxid_to_species: dict[str, str] = {}
+    for sp, d in species.items():
+        for t in d["taxids"]:
+            taxid_to_species.setdefault(t, sp)
+
+    # accession -> species (Ref.Info)
+    ref_rows = read_tsv(data / "Plant_Virus_Ref.Info.tsv")
+    accession_to_species: dict[str, str] = {}
+    family_genus: dict[str, tuple[str, str]] = {}
+    for row in ref_rows:
+        sp = (row.get("Species_ICTV") or "").strip()
+        if sp not in base_names:
+            sp = (row.get("Species_Canonical") or "").strip()
+        if sp not in base_names:
+            sp = alias.get(norm_name(row.get("Species_NCBI", "")), "")
+        acc = (row.get("Accession") or "").split(".")[0]
+        if acc and sp:
+            accession_to_species.setdefault(acc, sp)
+        if sp:
+            fam = (row.get("VMR_Family") or row.get("Family") or "").strip()
+            gen = (row.get("VMR_Genus") or "").strip()
+            if fam or gen:
+                old = family_genus.get(sp, ("", ""))
+                family_genus[sp] = (old[0] or fam, old[1] or gen)
+
+    # ---- 3. DPV metadata (also feeds alias map) --------------------------
+    dpv_dir = root / "6.knowledge_rag" / "databases" / "dpv_md"
+    dpv_meta: dict[str, dict] = {}
+    dpv_unmatched = []
+    if dpv_dir.is_dir():
+        for path in sorted(dpv_dir.glob("*.md")):
+            try:
+                head = path.read_text(encoding="utf-8", errors="replace")[:12000]
+            except OSError:
+                continue
+            m_species = re.search(r"Species:\s*([^|\n]+)", head)
+            m_acronym = re.search(r"Acronym:\s*([^\n|]+)", head)
+            m_family = re.search(r"Family:\s*([^\n]+)", head)
+            m_genus = re.search(r"Genus:\s*([^\n]+)", head)
+            common = (m_species.group(1).strip() if m_species else path.stem.replace("_", " "))
+            acronym = (m_acronym.group(1).strip() if m_acronym else "")
+            sp = alias.get(norm_name(common), "")
+            if not sp and acronym:
+                sp = alias.get(norm_name(acronym), "")
+            if not sp:
+                dpv_unmatched.append(common)
+                continue
+            add_alias(common, sp)
+            if acronym:
+                add_alias(acronym, sp)
+            dpv_meta[sp] = {
+                "file": path.name,
+                "common": common,
+                "acronym": acronym,
+                "family": (m_family.group(1).strip() if m_family else ""),
+                "genus": (m_genus.group(1).strip() if m_genus else ""),
+            }
+    log(f"[dpv] mapped={len(dpv_meta)} unmatched={len(dpv_unmatched)}", logfh)
+
+    # ---- 4. full sequence aggregation -----------------------------------
+    full = defaultdict(lambda: {
+        "n_full": 0, "n_complete": 0, "n_partial": 0, "n_refseq": 0,
+        "n_unknown_segment": 0, "segments": Counter(),
+        "hosts": set(), "countries": set(), "years": [],
+        "missing_host": 0, "missing_geo": 0, "missing_date": 0,
+        "taxids": set(), "families": Counter(),
+    })
+    full_unmatched_taxids = Counter()
+    full_rows = read_tsv(data / "Plant_Virus_Full.Info.tsv")
+    for row in full_rows:
+        sp = taxid_to_species.get((row.get("Taxid") or "").strip())
+        if not sp:
+            sp = (row.get("Species_ICTV") or "").strip()
+            if sp not in base_names:
+                sp = alias.get(norm_name(row.get("Species_NCBI", "")), "")
+        if not sp:
+            full_unmatched_taxids[(row.get("Taxid") or "").strip()] += 1
+            continue
+        d = full[sp]
+        d["n_full"] += 1
+        d["taxids"].add((row.get("Taxid") or "").strip())
+        comp = (row.get("Nuc_Completeness") or "").strip().lower()
+        if comp == "complete":
+            d["n_complete"] += 1
+        elif comp == "partial":
+            d["n_partial"] += 1
+        if (row.get("Sequence_Type") or "").strip() == "RefSeq":
+            d["n_refseq"] += 1
+        fam = (row.get("Family") or "").strip()
+        if fam:
+            d["families"][fam] += 1
+        seg = (row.get("Segment_std") or row.get("Segment") or "").strip()
+        if not seg:
+            d["n_unknown_segment"] += 1
+        else:
+            d["segments"][seg] += 1
+        host = (row.get("Host") or "").strip()
+        if host:
+            d["hosts"].add(host)
+        else:
+            d["missing_host"] += 1
+        geo = (row.get("Geo_Location") or "").strip()
+        if geo:
+            c = country_of(geo)
+            if c:
+                d["countries"].add(c)
+        else:
+            d["missing_geo"] += 1
+        yr = year_of(row.get("Collection_Date", ""))
+        if yr:
+            d["years"].append(yr)
+        else:
+            d["missing_date"] += 1
+    log(f"[full] rows={len(full_rows)} matched_species={len(full)} unmatched_taxids={len(full_unmatched_taxids)}", logfh)
+
+    # Fill missing family labels from the full-table Family column.
+    for sp, d in full.items():
+        old_fam, old_gen = family_genus.get(sp, ("", ""))
+        if not old_fam and d["families"]:
+            family_genus[sp] = (d["families"].most_common(1)[0][0], old_gen)
+
+    # ---- 5. host range (curated metadata table) --------------------------
+    host_rows = read_tsv(data / "host_analysis" / "virus_host_range.tsv")
+    hosts_curated: dict[str, dict] = {}
+    host_unmatched = []
+    for row in host_rows:
+        sp = (row.get("Species") or "").strip()
+        if sp not in base_names:
+            sp = alias.get(norm_name(sp), "")
+        if not sp:
+            host_unmatched.append(row.get("Species", ""))
+            continue
+        # NOTE: the table's header is shifted.  In the current file the real
+        # numeric count is in ``Host_Range``; both ``Num_Hosts`` and
+        # ``Host_List`` contain the comma-separated host list.
+        try:
+            num = int(float(row.get("Host_Range") or 0))
+        except ValueError:
+            num = 0
+        hosts_curated[sp] = {
+            "num_hosts": num,
+            "hosts": (row.get("Host_List") or row.get("Num_Hosts") or "").strip(),
+        }
+    log(f"[host] rows={len(host_rows)} mapped={len(hosts_curated)} unmatched={len(host_unmatched)}", logfh)
+
+    # ---- 6. primers ------------------------------------------------------
+    primer_rows = read_tsv(data / "primers" / "primer_reference.tsv")
+    primers = defaultdict(lambda: {"n": 0, "types": Counter()})
+    primer_unmatched = []
+    for row in primer_rows:
+        sp = (row.get("Species") or "").strip()
+        if sp not in base_names:
+            sp = alias.get(norm_name(sp), "")
+        if not sp:
+            primer_unmatched.append(row.get("Species", ""))
+            continue
+        primers[sp]["n"] += 1
+        primers[sp]["types"][(row.get("Type") or "unknown").strip()] += 1
+    log(f"[primers] rows={len(primer_rows)} mapped={len(primers)} unmatched={len(primer_unmatched)}", logfh)
+
+    # ---- 7. vectors ------------------------------------------------------
+    vector_path = root / "8.plant-insect" / "virus_vector_merged.json"
+    vectors: dict[str, dict] = {}
+    vector_unmatched = []
+    if vector_path.exists():
+        vdoc = json.loads(vector_path.read_text(encoding="utf-8"))
+        for v in vdoc.get("viruses", []):
+            sp = alias.get(norm_name(v.get("ictv_name", "")), "")
+            if not sp:
+                sp = alias.get(norm_name(v.get("canonical_name", "")), "")
+            if not sp and v.get("taxid"):
+                sp = taxid_to_species.get(str(v.get("taxid")), "")
+            if not sp:
+                vector_unmatched.append(v.get("canonical_name") or v.get("ictv_name") or "")
+                continue
+            rels = v.get("relationships") or []
+            hosts = v.get("hosts") or []
+            vectors[sp] = {
+                "n_rel": len(rels),
+                "n_hosts": len(hosts),
+                "sources": set(v.get("sources") or []),
+                "has_wur": bool(v.get("wur")),
+                "vector_categories": set(v.get("vector_categories") or []),
+            }
+    log(f"[vector] mapped={len(vectors)} unmatched={len(vector_unmatched)}", logfh)
+
+    # ---- 8. structures ---------------------------------------------------
+    struct_path = root / "15.uniprot_plant_virus_structures" / "webapp" / "data" / "structures_index_merged.json"
+    structures: dict[str, dict] = {}
+    struct_unmatched = []
+    if struct_path.exists():
+        sdoc = json.loads(struct_path.read_text(encoding="utf-8"))
+        for sp_entry in sdoc.get("species", []):
+            name = sp_entry.get("name", "")
+            sp = alias.get(norm_name(name), "")
+            if not sp:
+                sp = alias.get(norm_name(sp_entry.get("abbrev", "")), "")
+            if not sp:
+                struct_unmatched.append(name)
+                continue
+            proteins = sp_entry.get("proteins") or []
+            src = Counter()
+            plddt = []
+            for p in proteins:
+                s = (p.get("src") or "").strip()
+                if s:
+                    src[s] += 1
+                if isinstance(p.get("plddt"), (int, float)):
+                    plddt.append(float(p["plddt"]))
+            structures[sp] = {
+                "n_proteins": len(proteins),
+                "sources": src,
+                "plddt_min": min(plddt) if plddt else None,
+                "plddt_max": max(plddt) if plddt else None,
+            }
+    log(f"[structure] mapped={len(structures)} unmatched={len(struct_unmatched)}", logfh)
+
+    # ---- 9. literature (AI structured papers) ----------------------------
+    lit_path = root / "7.literature_tracker" / "web" / "data" / "data.json"
+    literature = defaultdict(lambda: {
+        "pmids": set(), "n_vector": 0, "n_resistance": 0,
+        "n_control": 0, "n_host": 0,
+    })
+    lit_unmatched = Counter()
+    papers = []
+    if lit_path.exists():
+        papers = json.loads(lit_path.read_text(encoding="utf-8"))
+        for p in papers:
+            if not isinstance(p, dict):
+                continue
+            raw = p.get("virus_name") or ""
+            matched = set()
+            for token in split_multi(raw):
+                sp = alias.get(norm_name(token), "")
+                if sp:
+                    matched.add(sp)
+            if not matched:
+                sp = alias.get(norm_name(raw), "")
+                if sp:
+                    matched.add(sp)
+            if not matched:
+                if raw:
+                    lit_unmatched[raw] += 1
+                continue
+            pmid = str(p.get("pmid") or p.get("doi") or id(p))
+            for sp in matched:
+                d = literature[sp]
+                d["pmids"].add(pmid)
+                if str(p.get("vector") or "").strip():
+                    d["n_vector"] += 1
+                if str(p.get("resistance_gene") or "").strip():
+                    d["n_resistance"] += 1
+                if str(p.get("control_strategy") or "").strip():
+                    d["n_control"] += 1
+                if str(p.get("host_plant") or "").strip():
+                    d["n_host"] += 1
+    log(f"[literature] papers={len(papers)} matched_species={len(literature)} unmatched_names={len(lit_unmatched)}", logfh)
+
+    # ---- 10. pamirdb genomes --------------------------------------------
+    pamir_path = root / "12.pamirdb" / "data" / "virus_genomes" / "viruses_full.json"
+    in_pamir: set[str] = set()
+    pamir_unmatched = []
+    if pamir_path.exists():
+        pdoc = json.loads(pamir_path.read_text(encoding="utf-8"))
+        for acc, v in pdoc.items():
+            sp = accession_to_species.get(str(acc).split(".")[0], "")
+            if not sp:
+                sp = alias.get(norm_name((v or {}).get("name", "")), "")
+            if sp:
+                in_pamir.add(sp)
+            else:
+                pamir_unmatched.append((v or {}).get("name", ""))
+    log(f"[pamirdb] genomes={len(pdoc) if pamir_path.exists() else 0} mapped_species={len(in_pamir)} unmatched={len(pamir_unmatched)}", logfh)
+
+    # ---- 11. global search: photos/papers -------------------------------
+    gs_path = data / "global_search_index.json"
+    photos_count: dict[str, int] = {}
+    gs_papers: dict[str, int] = {}
+    gs_unmatched = []
+    if gs_path.exists():
+        gdoc = json.loads(gs_path.read_text(encoding="utf-8"))
+        for r in gdoc.get("records", []):
+            if r.get("t") != "virus":
+                continue
+            sp = alias.get(norm_name(r.get("n", "")), "")
+            if not sp:
+                gs_unmatched.append(r.get("n", ""))
+                continue
+            c = r.get("c") or {}
+            photos_count[sp] = max(photos_count.get(sp, 0), int(c.get("photos") or 0))
+            gs_papers[sp] = max(gs_papers.get(sp, 0), int(c.get("papers") or 0))
+    log(f"[global_search] virus_records_mapped={len(photos_count)} unmatched={len(gs_unmatched)}", logfh)
+
+    # ---- 12. symptom table ----------------------------------------------
+    symptom_count: dict[str, int] = {}
+    sym_path = data / "symptom_table.json"
+    if sym_path.exists():
+        srows = json.loads(sym_path.read_text(encoding="utf-8"))
+        for r in srows:
+            sp = alias.get(norm_name(r.get("virus", "")), "")
+            if sp:
+                symptom_count[sp] = symptom_count.get(sp, 0) + 1
+
+    # ---- 13. assemble rows ----------------------------------------------
+    rows_out = []
+    for sp, d in species.items():
+        f = full.get(sp, {})
+        hc = hosts_curated.get(sp, {})
+        pr = primers.get(sp, {"n": 0, "types": Counter()})
+        ve = vectors.get(sp, {})
+        st = structures.get(sp, {})
+        li = literature.get(sp, {"pmids": set()})
+        dpv = dpv_meta.get(sp, {})
+        fam, gen = family_genus.get(sp, ("", ""))
+
+
+        n_full = int(f.get("n_full", 0))
+        n_complete = int(f.get("n_complete", 0))
+        n_partial = int(f.get("n_partial", 0))
+        n_refseq = int(f.get("n_refseq", 0))
+        n_unknown_seg = int(f.get("n_unknown_segment", 0))
+        hosts_meta = f.get("hosts", set())
+        countries = f.get("countries", set())
+        years = f.get("years", [])
+        n_hosts_meta = len(hosts_meta)
+        n_hosts_cur = int(hc.get("num_hosts", 0))
+        n_countries = len(countries)
+        year_min = min(years) if years else ""
+        year_max = max(years) if years else ""
+        n_papers = len(li.get("pmids", set()))
+        n_papers_vector = int(li.get("n_vector", 0))
+        n_papers_resistance = int(li.get("n_resistance", 0))
+        n_papers_control = int(li.get("n_control", 0))
+        n_papers_host = int(li.get("n_host", 0))
+        n_primers = int(pr.get("n", 0))
+        n_struct_prot = int(st.get("n_proteins", 0))
+        n_photos = max(int(d.get("in_photo_db") or 0) and 1 or 0,
+                       int(photos_count.get(sp, 0)))
+        has_photo = bool(n_photos) or bool(d.get("in_photo_db"))
+        has_symptom = bool(d.get("in_symptom_db")) or bool(symptom_count.get(sp))
+
+        gap_seq = 1 if n_full == 0 else 0
+        gap_host = 1 if (n_hosts_meta == 0 and n_hosts_cur == 0) else 0
+        gap_vector = 1 if not ve else 0
+        gap_primer = 1 if n_primers == 0 else 0
+        gap_structure = 1 if n_struct_prot == 0 else 0
+        gap_photo = 1 if not has_photo else 0
+        gap_dpv = 1 if not dpv else 0
+        gap_literature = 1 if n_papers == 0 else 0
+        gap_geo = 1 if n_countries == 0 else 0
+        gap_meta = 1 if (f.get("missing_host", 0) + f.get("missing_geo", 0) + f.get("missing_date", 0)) > max(1, n_full // 2) else 0
+
+        missing_dims = sum([gap_host, gap_vector, gap_primer, gap_structure,
+                            gap_photo, gap_dpv, gap_literature, gap_geo])
+        importance = (3 * math.log1p(n_full) + 4 * math.log1p(d["ref_records"])
+                      + 2 * math.log1p(n_papers) + 1 * math.log1p(n_primers) + 1)
+        priority = importance * (1 + missing_dims)
+
+        rows_out.append({
+            "ictv_name": sp,
+            "family": fam,
+            "genus": gen,
+            "taxids": ";".join(sorted(d["taxids"])),
+            "ncbi_names": ";".join(sorted(d["ncbi_names"])),
+            "ref_records": d["ref_records"],
+            "ref_complete": d["ref_complete"],
+            "n_full": n_full,
+            "n_complete": n_complete,
+            "n_partial": n_partial,
+            "n_refseq": n_refseq,
+            "n_unknown_segment": n_unknown_seg,
+            "n_full_taxids": len(f.get("taxids", set())),
+            "n_hosts_metadata": n_hosts_meta,
+            "n_hosts_curated": n_hosts_cur,
+            "n_countries": n_countries,
+            "year_min": year_min,
+            "year_max": year_max,
+            "missing_host": f.get("missing_host", 0),
+            "missing_geo": f.get("missing_geo", 0),
+            "missing_date": f.get("missing_date", 0),
+            "has_vector": 1 if ve else 0,
+            "n_vector_rel": ve.get("n_rel", 0),
+            "n_vector_hosts": ve.get("n_hosts", 0),
+            "vector_sources": ";".join(sorted(ve.get("sources", set()))),
+            "primers_count": n_primers,
+            "crosswalk_primers": d["crosswalk_primers"],
+            "primer_types": ";".join(f"{k}:{v}" for k, v in pr.get("types", Counter()).most_common()),
+            "structure_proteins": n_struct_prot,
+            "structure_sources": ";".join(f"{k}:{v}" for k, v in st.get("sources", Counter()).most_common()),
+            "photos_count": n_photos,
+            "has_photo": 1 if has_photo else 0,
+            "has_symptom": 1 if has_symptom else 0,
+            "has_dpv": 1 if dpv else 0,
+            "dpv_file": dpv.get("file", ""),
+            "dpv_family": dpv.get("family", ""),
+            "n_papers": n_papers,
+            "n_papers_vector": n_papers_vector,
+            "n_papers_resistance": n_papers_resistance,
+            "n_papers_control": n_papers_control,
+            "n_papers_host": n_papers_host,
+            "in_pamirdb": 1 if sp in in_pamir else 0,
+            "gap_seq": gap_seq,
+            "gap_host": gap_host,
+            "gap_vector": gap_vector,
+            "gap_primer": gap_primer,
+            "gap_structure": gap_structure,
+            "gap_photo": gap_photo,
+            "gap_dpv": gap_dpv,
+            "gap_literature": gap_literature,
+            "gap_geo": gap_geo,
+            "gap_meta": gap_meta,
+            "missing_dims": missing_dims,
+            "priority_score": round(priority, 3),
+        })
+
+    # ---- 14. write matrix ------------------------------------------------
+    matrix_path = out_dir / "coverage_matrix.tsv"
+    cols = list(rows_out[0].keys())
+    with open(matrix_path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols, delimiter="\t")
+        w.writeheader()
+        w.writerows(rows_out)
+    log(f"[write] {matrix_path} ({len(rows_out)} rows)", logfh)
+
+    # ---- 15. summary -----------------------------------------------------
+    n = len(rows_out)
+    def count(col, pred=lambda v: bool(v)):
+        return sum(1 for r in rows_out if pred(r[col]))
+
+    def dist(col, buckets):
+        out = Counter()
+        for r in rows_out:
+            v = r[col]
+            for label, lo, hi in buckets:
+                if lo <= v <= hi:
+                    out[label] += 1
+                    break
+        return dict(out)
+
+    summary = {
+        "generated_at": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
+        "species_total": n,
+        "has_ref_sequence": count("ref_records"),
+        "has_full_sequence": count("n_full"),
+        "has_complete_genome": count("n_complete"),
+        "has_host_metadata": count("n_hosts_metadata"),
+        "has_host_curated": count("n_hosts_curated"),
+        "has_any_host": sum(1 for r in rows_out if r["n_hosts_metadata"] or r["n_hosts_curated"]),
+        "has_vector": count("has_vector"),
+        "has_primer": count("primers_count"),
+        "has_structure": count("structure_proteins"),
+        "has_photo": count("has_photo"),
+        "has_symptom": count("has_symptom"),
+        "has_dpv": count("has_dpv"),
+        "has_literature": count("n_papers"),
+        "in_pamirdb": count("in_pamirdb"),
+        "full_sequence_buckets": dist("n_full", [
+            ("0", 0, 0), ("1-2", 1, 2), ("3-10", 3, 10),
+            ("11-50", 11, 50), ("51-200", 51, 200), ("200+", 201, 10**9),
+        ]),
+        "host_metadata_buckets": dist("n_hosts_metadata", [
+            ("0", 0, 0), ("1", 1, 1), ("2-5", 2, 5), ("6-20", 6, 20), ("20+", 21, 10**9),
+        ]),
+        "missing_dims_distribution": dict(Counter(r["missing_dims"] for r in rows_out)),
+        "gap_counts": {
+            k: count(k) for k in [
+                "gap_seq", "gap_host", "gap_vector", "gap_primer",
+                "gap_structure", "gap_photo", "gap_dpv", "gap_literature",
+                "gap_geo", "gap_meta",
+            ]
+        },
+        "source_mapping": {
+            "dpv_unmatched": len(dpv_unmatched),
+            "host_unmatched": len(host_unmatched),
+            "primer_unmatched": len(primer_unmatched),
+            "vector_unmatched": len(vector_unmatched),
+            "structure_unmatched": len(struct_unmatched),
+            "literature_unmatched_names": len(lit_unmatched),
+            "global_search_unmatched": len(gs_unmatched),
+            "pamirdb_unmatched": len(pamir_unmatched),
+            "full_unmatched_taxids": len(full_unmatched_taxids),
+        },
+    }
+
+    (out_dir / "coverage_summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # ---- 16. gap priority ------------------------------------------------
+    ranked = sorted(rows_out, key=lambda r: r["priority_score"], reverse=True)
+    priority_cols = [
+        "ictv_name", "family", "genus", "n_full", "n_complete", "ref_records",
+        "n_hosts_metadata", "n_hosts_curated", "has_vector", "primers_count",
+        "structure_proteins", "photos_count", "has_dpv", "n_papers",
+        "missing_dims", "priority_score",
+        "gap_host", "gap_vector", "gap_primer", "gap_structure",
+        "gap_photo", "gap_dpv", "gap_literature", "gap_geo", "gap_meta",
+    ]
+    with open(out_dir / "gap_priority.tsv", "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=priority_cols, delimiter="\t",
+                           extrasaction="ignore")
+        w.writeheader()
+        w.writerows(ranked[:300])
+    log(f"[write] gap_priority.tsv (top 300)", logfh)
+
+    # ---- 17. unmatched sources ------------------------------------------
+    with open(out_dir / "unmatched_sources.tsv", "w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["source", "name", "count"])
+        for name, c in lit_unmatched.most_common(300):
+            w.writerow(["literature", name, c])
+        for name in dpv_unmatched[:300]:
+            w.writerow(["dpv", name, 1])
+        for name in host_unmatched[:300]:
+            w.writerow(["host_range", name, 1])
+        for name in primer_unmatched[:300]:
+            w.writerow(["primers", name, 1])
+        for name in vector_unmatched[:300]:
+            w.writerow(["vector", name, 1])
+        for name in struct_unmatched[:300]:
+            w.writerow(["structures", name, 1])
+        for name in gs_unmatched[:300]:
+            w.writerow(["global_search", name, 1])
+        for name in pamir_unmatched[:300]:
+            w.writerow(["pamirdb", name, 1])
+        for tid, c in full_unmatched_taxids.most_common(300):
+            w.writerow(["full_taxid", tid, c])
+
+    # ---- 18. console summary --------------------------------------------
+    log("", logfh)
+    log("=== coverage summary ===", logfh)
+    for k in ["species_total", "has_ref_sequence", "has_full_sequence",
+              "has_complete_genome", "has_any_host", "has_vector", "has_primer",
+              "has_structure", "has_photo", "has_symptom", "has_dpv",
+              "has_literature", "in_pamirdb"]:
+        log(f"{k:24s} {summary[k]}", logfh)
+    log(f"{'full_sequence_buckets':24s} {summary['full_sequence_buckets']}", logfh)
+    log(f"{'missing_dims_distribution':24s} {summary['missing_dims_distribution']}", logfh)
+    log(f"{'gap_counts':24s} {summary['gap_counts']}", logfh)
+    log(f"{'source_mapping':24s} {summary['source_mapping']}", logfh)
+    log("Top 20 priority gaps:", logfh)
+    for r in ranked[:20]:
+        log(f"  {r['priority_score']:8.2f}  {r['ictv_name'][:48]:48s} "
+            f"full={r['n_full']:5d} host={r['n_hosts_metadata']:3d} "
+            f"vec={r['has_vector']} pri={r['primers_count']:3d} "
+            f"str={r['structure_proteins']:3d} dpv={r['has_dpv']} "
+            f"lit={r['n_papers']:3d} miss={r['missing_dims']}", logfh)
+
+    logfh.close()
+    print(f"\nDone. Outputs in {out_dir}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

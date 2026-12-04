@@ -1,0 +1,52 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>从参考序列到三维结构</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>数据资源 · 四个主力模块</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>02 数据资源</Text>
+    </Box>
+
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 26, paddingBottom: 24, flexDirection: 'column' }}>
+
+        {/* 上：两张真实截图 */}
+        <Box style={{ flexDirection: 'row', gap: 24 }}>
+            <Box style={{ width: 588 }}>
+                <Image src="assets/shot-reference.png" style={{ width: 588, height: 330, objectFit: 'cover', border: '1px solid #D6DCE5', borderRadius: 3 }} />
+                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 6 }}>图 2　参考序列库：按科属浏览 + 七步质控标记 + 序列详情</Text>
+            </Box>
+            <Box style={{ width: 588 }}>
+                <Image src="assets/shot-structures.png" style={{ width: 588, height: 330, objectFit: 'cover', border: '1px solid #D6DCE5', borderRadius: 3 }} />
+                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 6 }}>图 3　蛋白结构库：来源分布 + 覆盖缺口 + 三维查看</Text>
+            </Box>
+        </Box>
+
+        {/* 下：四个模块数字卡 */}
+        <Box style={{ flexDirection: 'row', gap: 16, marginTop: 22 }}>
+            {[
+                ['参考序列库', '9,183', '条', 'ICTV MSL41 收录，211,378 条 GenBank 记录七步质控'],
+                ['蛋白结构库', '53,240', '个', '4,252 个物种；AF2 / PDB / AFDB / AF3 / 同源建模'],
+                ['引物数据库', '83,830', '对', '4,789 个物种，66,891 对标记 RECOMMENDED'],
+                ['症状图像库', '3,183', '张', 'DOI 关联 EPPO / DPV / 书与论文，AI 初筛'],
+            ].map((c, i) => (
+                <Box key={i} style={{ width: 288, height: 118, background: '#F7F9FC', border: '1px solid #D6DCE5', borderLeft: '3px solid #1E4FA8', borderRadius: 3, padding: 14, flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <Box style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#0E3F8C' }}>{c[0]}</Text>
+                        <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
+                            <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>{c[1]}</Text>
+                            <Text style={{ fontSize: 13, color: '#8B97A8' }}>{c[2]}</Text>
+                        </Box>
+                    </Box>
+                    <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.5 }}>{c[3]}</Text>
+                </Box>
+            ))}
+        </Box>
+    </Box>
+
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>06 / 25</Text>
+    </Box>
+</Slide>

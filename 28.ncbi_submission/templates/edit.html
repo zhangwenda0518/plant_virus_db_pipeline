@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ pkg_id }} · 编辑元数据</title>
+<link rel="stylesheet" href="{{ u('ncbisub_css') }}">
+</head>
+<body class="ns-body">
+<script src="/lib/site-nav.js?v=9"></script>
+
+{% set counts = manifest.get('counts') or {} %}
+
+<header class="ns-header">
+  <div class="ns-header-inner">
+    <div>
+      <span class="ns-eyebrow">edit metadata</span>
+      <h1>编辑元数据 · {{ pkg_id }}</h1>
+      <p class="ns-sub">{{ manifest['project_name'] or '—' }} · {{ manifest['created'] }}
+        · revisions={{ manifest.get('revisions', 0) }} · 包保留 {{ ttl_label }} 小时</p>
+    </div>
+    <nav class="ns-nav" aria-label="快捷入口">
+      <a class="ns-navlink" href="{{ u('package_page', pkg_id=pkg_id) }}">← 返回包页面</a>
+      <a class="ns-navlink" href="{{ u('ledger_page') }}">提交台账</a>
+      <a class="ns-navlink" href="{{ u('index') }}">构建页</a>
+    </nav>
+  </div>
+</header>
+
+<div class="ns-wrap">
+
+  <ol class="ns-stepper" aria-label="提交流程">
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+  </ol>
+
+  <div class="ns-grid ns-grid-4" style="margin-bottom:16px">
+    <div class="ns-stat"><b>{{ counts.get('sequences', '—') }}</b><span>sequences / 序列</span></div>
+    <div class="ns-stat"><b>{{ counts.get('cds', '—') }}</b><span>CDS features</span></div>
+    <div class="ns-stat"><b>{{ manifest.get('revisions', 0) }}</b><span>revisions / 重建次数</span></div>
+    <div class="ns-stat"><b class="ns-mono" style="font-size:14px">{{ manifest.get('updated', '—') }}</b><span>最近更新 / updated</span></div>
+  </div>
+
+  <div class="ns-card">
+    <h2>元数据编辑 · Metadata edit <span class="ns-en">/ 4 groups</span></h2>
+    <p class="ns-lead">
+      改完点底部“保存并重建”：只重写元数据相关文件（<code class="ns-mono">featuretable.tbl</code> 不动），
+      并重跑 vendor_suvtk / table2asn 生成新的 .sqn/.val。
+      sequence_name 不允许增删/改名；逐序列字段可用表格逐格修改或整表上传替换。
+    </p>
+    {% include "_edit_form.html" %}
+  </div>
+
+  <p class="ns-foot">28.ncbi_submission · {{ pkg_id }} · 包保留 {{ ttl_label }} 小时；
+    提交台账与包 TTL 无关，重建记录会持续保留。</p>
+</div>
+</body>
+</html>

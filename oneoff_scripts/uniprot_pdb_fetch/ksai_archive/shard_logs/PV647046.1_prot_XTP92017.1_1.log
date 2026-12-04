@@ -1,0 +1,54 @@
+I1010 12:09:53.942745 139696785725248 xla_bridge.py:895] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+I1010 12:09:53.944142 139696785725248 xla_bridge.py:895] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+I1010 12:10:02.397325 139696785725248 pipeline.py:173] processing PV647046.1_prot_XTP92017.1_1, random_seed=1
+I1010 12:10:02.488797 139696785725248 pipeline.py:266] Calculating bucket size for input with 1888 tokens.
+I1010 12:10:02.488920 139696785725248 pipeline.py:272] Got bucket size 2048 for input with 1888 tokens, resulting in 160 padded tokens.
+2026-10-10 12:10:37.956844: W external/xla/xla/tsl/framework/bfc_allocator.cc:497] Allocator (GPU_0_bfc) ran out of memory trying to allocate 19.09GiB (rounded to 20500027648)requested by op 
+2026-10-10 12:10:37.957479: W external/xla/xla/tsl/framework/bfc_allocator.cc:508] *********___________________________________________________________________________________________
+E1010 04:10:37.957583 3455389 pjrt_stream_executor_client.cc:3084] Execution of replica 0 failed: RESOURCE_EXHAUSTED: Out of memory while trying to allocate 20500027648 bytes.
+
+Running AlphaFold 3. Please note that standard AlphaFold 3 model parameters are
+only available under terms of use provided at
+https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md.
+If you do not agree to these terms and are using AlphaFold 3 derived model
+parameters, cancel execution of AlphaFold 3 inference with CTRL-C, and do not
+use the model parameters.
+
+Found local devices: [CudaDevice(id=0)], using device 0: cuda:0
+Building model from scratch...
+Checking that model parameters can be loaded...
+
+Running fold job PV647046.1_prot_XTP92017.1_1...
+Output will be written in /root/pv/ks_results/PV647046.1_prot_XTP92017.1_1
+Skipping data pipeline...
+Loading model parameters (no pipeline to wait for)...
+Writing model input JSON to /root/pv/ks_results/PV647046.1_prot_XTP92017.1_1/PV647046.1_prot_XTP92017.1_1_data.json
+Predicting 3D structure for PV647046.1_prot_XTP92017.1_1 with 1 seed(s)...
+Featurising data with 1 seed(s)...
+Featurising data with seed 1.
+Featurising data with seed 1 took 18.19 seconds.
+Featurising data with 1 seed(s) took 23.15 seconds.
+Running model inference and extracting output structure samples with 1 seed(s)...
+Running model inference with seed 1...
+Traceback (most recent call last):
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 1156, in <module>
+    app.run(main)
+  File "/opt/conda/lib/python3.12/site-packages/absl/app.py", line 308, in run
+    _run_main(main, args)
+  File "/opt/conda/lib/python3.12/site-packages/absl/app.py", line 254, in _run_main
+    sys.exit(main(argv))
+             ^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 1138, in main
+    process_fold_input(
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 939, in process_fold_input
+    all_inference_results = predict_structure(
+                            ^^^^^^^^^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 612, in predict_structure
+    result = model_runner.run_inference(example, rng_key)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/private_data/apprepo/model/20261006171803/alphafold3/alphafold3/run_alphafold.py", line 507, in run_inference
+    result = self._model(rng_key, featurised_example)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jaxlib.xla_extension.XlaRuntimeError: RESOURCE_EXHAUSTED: Out of memory while trying to allocate 20500027648 bytes.
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.

@@ -1,0 +1,245 @@
+{
+ "generated_at": "2026-11-18T15:25:03",
+ "batch": "symptom_harvest_20261118",
+ "model": "deepseek-chat",
+ "model_returned_seen": [
+  "deepseek-flash"
+ ],
+ "rules": {
+  "a_name": "virus name or clear synonym/abbreviation in source_title/quote/URL slug",
+  "b_symptom": "quote itself describes plant symptoms, not detection/taxonomy/yield/epidemiology",
+  "c_no_negation": "asymptomatic|no symptoms|not symptomatic|symptomless|without symptoms|free of symptoms",
+  "d_same_virus": "passage must not attribute symptoms to another virus",
+  "enforcement": "accept requires model accept=true AND all four flags clean; conflicts -> reject; local negation regex -> reject; parse/API failure -> needs_manual (never accept)"
+ },
+ "inputs": {
+  "needs_review": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_supplement_needs_review.json",
+  "main_queue": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_supplement.json"
+ },
+ "total_input": 2341,
+ "batches_total": 293,
+ "batches_done": 293,
+ "batches_failed": 0,
+ "batches_reused_from_cache": 2,
+ "failure_rate_pct": 0.0,
+ "accepted": 99,
+ "rejected": 2242,
+ "needs_manual": 0,
+ "accept_rate_pct": 4.23,
+ "by_reason": {
+  "species_not_supported": 2188,
+  "ok": 99,
+  "symptom_not_supported": 46,
+  "wrong_virus": 7,
+  "negation_quote_local": 1
+ },
+ "by_family_top": [
+  [
+   "Potyviridae",
+   19
+  ],
+  [
+   "Geminiviridae",
+   17
+  ],
+  [
+   "Rhabdoviridae",
+   9
+  ],
+  [
+   "Betaflexiviridae",
+   7
+  ],
+  [
+   "(none)",
+   5
+  ],
+  [
+   "Closteroviridae",
+   5
+  ],
+  [
+   "Secoviridae",
+   4
+  ],
+  [
+   "Virgaviridae",
+   4
+  ],
+  [
+   "Tombusviridae",
+   4
+  ],
+  [
+   "Tolecusatellitidae",
+   3
+  ],
+  [
+   "Fimoviridae",
+   3
+  ],
+  [
+   "Phenuiviridae",
+   3
+  ],
+  [
+   "Tymoviridae",
+   3
+  ],
+  [
+   "Caulimoviridae",
+   3
+  ],
+  [
+   "Partitiviridae",
+   2
+  ]
+ ],
+ "by_source_site_top": [
+  [
+   "assets-eu.researchsquare.com",
+   8
+  ],
+  [
+   "agris.fao.org",
+   7
+  ],
+  [
+   "apsjournals.apsnet.org",
+   6
+  ],
+  [
+   "pmc.ncbi.nlm.nih.gov",
+   6
+  ],
+  [
+   "sciencedirect.com",
+   4
+  ],
+  [
+   "pubmed.ncbi.nlm.nih.gov",
+   3
+  ],
+  [
+   "agronom.info",
+   3
+  ],
+  [
+   "caas.agriir.cn",
+   3
+  ],
+  [
+   "ouci.dntb.gov.ua",
+   2
+  ],
+  [
+   "eppo.int",
+   2
+  ],
+  [
+   "hal.inrae.fr",
+   2
+  ],
+  [
+   "link.springer.com",
+   2
+  ],
+  [
+   "bsppjournals.onlinelibrary.wiley.com",
+   2
+  ],
+  [
+   "shodhganga.inflibnet.ac.in",
+   2
+  ],
+  [
+   "agri.nais.net.cn",
+   2
+  ]
+ ],
+ "coverage": {
+  "accepted_with_url": 99,
+  "accepted_with_url_pct": 100.0,
+  "accepted_with_quote": 99,
+  "accepted_with_quote_pct": 100.0,
+  "accepted_quote_len_avg": 174.7
+ },
+ "overlap_with_main_queue": {
+  "main_queue_total": 1125,
+  "accepted_exact_quote_in_main": 1,
+  "accepted_virus_ictv_pair_in_main": 0,
+  "accepted_virus_name_in_main": 0,
+  "examples": [
+   {
+    "virus": "Deltapartitivirus sp. 'yunanense'",
+    "quote": "1570 bp (dsRNA1) and 1522 bp (dsRNA2), were obtained from P. yunnanensis leaves exhibiting mild mott"
+   }
+  ],
+  "expected": "0 or very few"
+ },
+ "token_usage": {
+  "prompt_tokens": 566518,
+  "completion_tokens": 125581,
+  "prompt_cache_hit_tokens": 74496,
+  "prompt_cache_miss_tokens": 492022
+ },
+ "cost_estimate": {
+  "assumed_usd_per_1m": {
+   "input_cache_miss": 0.27,
+   "input_cache_hit": 0.07,
+   "output": 1.1
+  },
+  "usd": 0.2762
+ },
+ "failures": [],
+ "sample": {
+  "accepted_sample_ids": [
+   2166,
+   468,
+   1129,
+   112,
+   65,
+   2309,
+   44,
+   509,
+   1417,
+   871,
+   1756,
+   2242,
+   1537,
+   2224,
+   401,
+   495,
+   2211,
+   8,
+   511,
+   1853
+  ],
+  "rejected_sample_ids": [
+   235,
+   1571,
+   27,
+   895,
+   1173,
+   1508,
+   421,
+   2209,
+   1658,
+   628
+  ],
+  "accepted_sample": 20,
+  "rejected_sample": 10
+ },
+ "outputs": {
+  "reviewed_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_supplement_reviewed.json",
+  "rejected_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_supplement_review_rejected.json",
+  "summary_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_review_summary.json",
+  "sample_md": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_review_sample.md",
+  "raw_dir": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\21.symptom_harvest\\out\\symptom_review\\raw"
+ },
+ "notes": [
+  "reviewed 只含 accepted；rejected 文件同时含 rejected 和 needs_manual（review_status 可区分）。",
+  "needs_manual 是模型/接口失败行，不默认 accept，合并脚本会跳过。",
+  "accept_rate 的分母是本次输入行数。"
+ ]
+}

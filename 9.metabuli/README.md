@@ -11,7 +11,7 @@
 ```mermaid
 flowchart TB
     subgraph Input["输入"]
-        UPLOAD["上传 FASTA<br/>或粘贴序列<br/>≤ 100 MB"]
+        UPLOAD["上传 FASTA / .gz / .zst<br/>或粘贴序列<br/>≤ 100 MB（解压后）"]
         EXAMPLES["快速填充示例<br/>TMV/PVY/CMV/PSTVd/Mix<br/>全长基因组 JSON"]
     end
 
@@ -23,8 +23,8 @@ flowchart TB
     subgraph Verify["五大分析标签"]
         METABULI_TAB["① Metabuli<br/>k-mer 8 级分类<br/>Sankey + Krona + VSC 表"]
         CDD_TAB["② CDD<br/>NCBI Conserved Domain<br/>6-frame 翻译<br/>蛋白域架构"]
-        BLASTN_TAB["③ BLASTN<br/>NCBI nt 核酸比对<br/>Virus-restricted"]
-        BLASTX_TAB["④ BLASTX<br/>NCBI nr 蛋白比对<br/>远缘病毒检测"]
+        BLASTN_TAB["③ BLASTN<br/>NCBI core_nt 核酸比对<br/>完整 nt 库（无病毒限定）"]
+        BLASTX_TAB["④ BLASTX<br/>NCBI nr 蛋白比对<br/>完整 nr 库<br/>远缘病毒检测"]
         PRIMER_TAB["⑤ Primer<br/>Primer3 + varVAMP<br/>一键引物设计<br/>+ GenBank 基因可视化"]
     end
 
@@ -42,6 +42,10 @@ flowchart TB
 ## 五大分析标签详解
 
 ### ① Metabuli — k-mer 分类
+
+> 输入文件支持纯 FASTA，也支持 gzip（`.gz`/`.gzip`/`.bgz`）、zstd（`.zst`/`.zstd`）、
+> bzip2（`.bz2`）与 xz（`.xz`）压缩，服务端按 magic bytes 自动解压；解压后上限仍是 100 MB。
+> 六个提交入口（classify / cdd / blastn / blastx / local_blast / primer_design）一致适用。
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -81,13 +85,14 @@ flowchart TB
 ### ③ BLASTN — 核酸比对
 
 - 对选中的 contig 提交 NCBI BLASTN
-- 数据库: NCBI nt (Virus-restricted)
+- 数据库: NCBI **完整 nt 库**（`core_nt`）——**未加病毒 Entrez 限定**（代码 `BLAST_ENTREZ=""`，`metabuli_api.py`），结果可能命中非病毒序列，需自行判读
 - Top 50 hits, 含 accession/description/identity/coverage/e-value
+- 提交携带 `tool=PVDB-metabuli`；联系邮箱取自环境变量 `NCBI_EMAIL`（未设置时只带 tool 并打警告日志）
 
 ### ④ BLASTX — 翻译蛋白比对
 
 - 6-frame 翻译后对 NCBI nr 进行 BLASTX
-- 数据库: NCBI nr (Virus-restricted)
+- 数据库: NCBI **完整 nr 库**（`nr_cluster_seq`），同样**未加病毒限定**（`BLAST_ENTREZ=""`）
 - 远缘病毒检测: 蛋白比对灵敏度优于核酸
 
 ### ⑤ Primer — 引物设计 ✨ NEW (2026-07-23)
@@ -204,8 +209,8 @@ sequenceDiagram
 | 最大输入 | 100 MB | 可配置 `MAX_SIZE` |
 | 分类耗时 | 3-5 分钟 | 典型输入大小 |
 | 数据库 taxid | 22,190 | 覆盖 ICTV 全部病毒分类单元 |
-| Job 保留时间 | 2 小时 | 自动清理 |
-| BLAST/CDD 等待 | ≤ 5 分钟 | 轮询间隔 5s |
+| Job 保留时间 | 2 小时 | 自动清理（成功/失败/超时一致） |
+| BLAST/CDD 等待 | ≤ 50 分钟 | 轮询间隔 10s（`BLAST_TIMEOUT=CDD_TIMEOUT=3000s`） |
 | GenBank 缓存 | 持久化 | 按 accession 存储 .gb 文件 |
 
 ---
@@ -243,6 +248,48 @@ python metabuli_api.py         # :5004
 | **内存** | ~500 MB (分类进程 + taxlin 缓存) |
 | **磁盘** | 910 MB (Metabuli DB) + ~50 MB (Job 临时文件) |
 | **Python** | 3.10+, sys.path 需含 `/opt/plant_virus_db/primer_design_server` |
+| **环境变量** | `NCBI_EMAIL`（NCBI 提交/Entrez 联系邮箱，政策要求真实可联系；未设置时请求只带 `tool=PVDB-metabuli` 并打警告日志） |
+
+> ⚠️ **安全边界（重要）**：本服务自身**无任何鉴权**——classify / blastn / blastx / cdd /
+> primer_design 等 POST 接口对可达网络开放（:5004，`host="0.0.0.0"`），存在算力白嫖、
+> 以服务器名义向 NCBI 提交任务、以及 Job 目录被反复写入的滥用面。
+> **必须依赖 nginx 层限流（`limit_req` / `limit_conn`）、来源 IP 白名单或网络隔离**，
+> 不要把 :5004 直接暴露到公网；`NCBI_EMAIL` 需设为真实可联系邮箱（NCBI 政策要求）。
+
+## 本地库 / NCBI 双模式（2026-11）
+
+CDD、BLASTN、BLASTX 三个标签页都支持 `Local DB` 与 `NCBI online` 两种模式，默认 Local；
+页面上方的 `Database` 选择器可切换。前端通过 `GET /metabuli/capabilities` 判断本地库是否可用，
+不可用时自动回落到 NCBI 并给出提示。
+
+| 工具 | Local 后端 | NCBI 后端 | 说明 |
+|:-----|:-----------|:----------|:-----|
+| CDD | `rpsblast` + NCBI CDD PSSM 库 | Batch CD-Search CGI | 该 CGI 现已启用 reCAPTCHA，服务器端自动提交会失败，Local 是唯一可靠方式 |
+| BLASTN | `/opt/plant_virus_db/blast_db/plant_virus_ref`（12,184 条植物病毒基因组） | `core_nt` | 本地结果直接带 ICTV 物种 / 科属 / 宿主 |
+| BLASTX | `refprot.dmnd`（DIAMOND，712,070 条病毒代表蛋白）或预建 `refprot` BLAST 库 | `nr_cluster_seq` | 本地结果附带 `refprot.desc.tsv` 描述、`refprot.source.tsv` 来源，以及 `analysis/protein_annotation/cds_annot.tsv` 中的功能 / 结构域 / EC |
+
+本地 BLASTX 的参考蛋白集来自 `24.orf_annotation` 的 A-refset（RefSeq viral 283,734 /
+RVDB 423,856 / Swiss-Prot 1,639 / 自有 CDS 2,841 条代表序列），合并 mmseqs 90% 聚类后
+712,070 条。`Local DB` 命中 `our_cds` 代表序列时，`Function (our CDS)` 列直接显示
+canonical function、domain architecture 与 EC 号。
+
+初始化脚本：
+
+```bash
+# CDD PSSM 库（~1.8 GB 下载，装到 /opt/plant_virus_db/blast_db/cdd）
+sudo bash setup_local_cdd.sh
+
+# 蛋白参考库（有 diamond 就建 refprot.dmnd；否则用 makeblastdb 建 BLAST 蛋白库）
+bash setup_local_protein.sh
+```
+
+路径可用环境变量覆盖：`REF_PROT_DIR`、`REF_PROT_DMND`、`REF_PROT_FAA`、`REF_PROT_DESC`、
+`REF_PROT_SOURCE`、`REF_PROT_BLAST_DB`、`CDS_ANNOT_TSV`、`CDD_DB`、`CDD_ID_TBL`、
+`RPSBLAST_BIN`、`DIAMOND_BIN`。改完重启 `metabuli-api`。
+
+前端行为：在 Metabuli 结果表点某个 contig 的 `CDD/BLASTN/BLASTX` 按钮，会跳到对应标签页并把
+该 contig 序列填入输入框，**不会自动提交**；先选 Local/NCBI，再点运行。输入框下方新增
+`📋 Copy sequence` 按钮，一键复制当前序列（HTTP 下自动回退到 `execCommand`）。
 
 ## 最近修复 (2026-07-23)
 
@@ -253,3 +300,29 @@ python metabuli_api.py         # :5004
 | Primer Score 全零 | `round(penalty,2)` → `round(penalty,4)` |
 | Primer Results 不显示 | `primer_status` 无 results → 自动 fetch `/primer_results` |
 | 服务器磁盘满 (100%) | 清理 3.4G i18n 备份 + 240MB tar.gz |
+
+## NCBI 提交导出
+
+`_extract_virus` 生成的 `{job_id}_virus_classification.tsv` 在原有列（`contig … genus_avg_len`）之后追加 4 列，
+旧列名与列序不变：
+
+| 列 | 含义 |
+|:---|:-----|
+| `organism_proposed` | 拟定物种名，取现有 `ncbi_name` 值 |
+| `completeness_ratio` | `length / genus_avg_len`，保留 2 位小数；`genus_avg_len` 无效或为 0 时为空串 |
+| `submission_route` | `completeness_ratio` ≥ 0.9 → `genbank_direct`；0.5 ≤ ratio < 0.9 → `review_partial`；< 0.5 或无参考长度 → `sra_review` |
+| `needs_new_species` | taxid 无效（空/0）或 `ncbi_name` 为空 → `true`，否则 `false` |
+
+同一组字段也写入 `job["virus_contigs"]`，可通过端点导出 JSON：
+
+```
+GET /metabuli/submission_export/<job_id>
+→ {"summary": {"total": n, "genbank_direct": n, "review_partial": n,
+               "sra_count": n, "needs_new_species": n},
+   "contigs": [ ...病毒 contig 行（含上述 4 列）... ]}
+```
+
+- job 不存在 → HTTP 404；job 存在但无病毒 contig → `summary` 全 0、`contigs` 为空数组。
+- 前端病毒 contig 结果区提供「NCBI 提交包 →」按钮，新标签页打开
+  `/ncbisub/?metabuli_job=<job_id>`，由提交包页面消费该导出。
+

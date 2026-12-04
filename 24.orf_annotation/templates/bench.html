@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Benchmarks{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1>Benchmarks <span class="tiny muted">验证基准</span></h1>
+    <p class="muted">
+      Rendered from <code>{{ bench.path }}</code>{% if bench.mtime %} ({{ bench.mtime }}){% endif %}.
+      Every number below is read from a file in <code>24.orf_annotation/validation/</code>;
+      the app does not recompute or round them.
+    </p>
+  </div>
+  <div class="head-tools">
+    <a class="btn small" href="{{ u('api_bench') }}">JSON</a>
+  </div>
+</div>
+
+{% if not bench.present %}
+<div class="empty-state">
+  <p><code>validation/BENCHMARKS.md</code> is not present. Regenerate it with</p>
+  <pre><code>python -I 24.orf_annotation/validation/09_benchmarks_report.py</code></pre>
+</div>
+{% else %}
+
+{% set h = bench.headlines %}
+<div class="headline-grid">
+  <div class="hl">
+    <span class="hl-n">{{ h.recovery_100aa or '—' }}<small>%</small></span>
+    <span class="hl-l">CDS sensitivity at ≥100 aa<br>
+      <span class="tiny muted">{{ (h.recovery_100aa_n|join('/')) if h.recovery_100aa_n else '' }} CDS recovered</span></span>
+  </div>
+  <div class="hl">
+    <span class="hl-n">{{ h.recovery_clean or '—' }}<small>%</small></span>
+    <span class="hl-l">recovery on the clean subset<br>
+      <span class="tiny muted">≥100 aa, single segment, no internal stop</span></span>
+  </div>
+  <div class="hl warn">
+    <span class="hl-n">{{ h.fp_rate or '—' }}<small>%</small></span>
+    <span class="hl-l">false-positive ORF rate<br>
+      <span class="tiny muted">{{ (h.fp_rate_n|join(' of ')) if h.fp_rate_n else '' }} emitted ORFs are not CDS</span></span>
+  </div>
+  <div class="hl">
+    <span class="hl-n">{{ h.func_precision or '—' }}<small>%</small></span>
+    <span class="hl-l">function-transfer precision<br>
+      <span class="tiny muted">excluding unverifiable calls · strict
+        {% if h.func_strict %}{{ h.func_strict|join(' / ') }}{% endif %}</span></span>
+  </div>
+  <div class="hl">
+    <span class="hl-n">{{ h.diamond_hit or '—' }}<small>%</small></span>
+    <span class="hl-l">DIAMOND hit rate (plant-virus queries)<br>
+      <span class="tiny muted">{{ h.diamond_prec or '—' }} % name precision</span></span>
+  </div>
+  <div class="hl warn">
+    <span class="hl-n">{{ h.contam_ppn or h.contam_rvdb or '—' }}<small>%</small></span>
+    <span class="hl-l">non-viral proteins hitting the virus-only set<br>
+      <span class="tiny muted">before the identity/coverage gate</span></span>
+  </div>
+</div>
+
+<div class="notice">
+  <strong>Read the FP rate with the recall number.</strong> The ORF finder emits every
+  qualifying start ({{ h.fp_rate or '94.7' }} % of emitted ORFs are not annotated CDS) so that
+  nested ORFs inside a polyprotein are never dropped. That is a candidate policy, not an
+  annotation policy — the ORF table's <em>gene calls</em> filter is the selection step.
+</div>
+
+<div class="doc-links">
+  {% for d in bench.docs %}
+    <span class="doc-chip" title="validation/{{ d.name }}">{{ d.title }}</span>
+  {% endfor %}
+</div>
+
+<article class="card markdown-body">
+  {{ bench.body_html|safe }}
+</article>
+{% endif %}
+{% endblock %}

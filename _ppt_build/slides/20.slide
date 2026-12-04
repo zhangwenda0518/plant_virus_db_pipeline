@@ -1,0 +1,79 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    {/* 页眉 */}
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>从句子里挖关系：文献挖掘层</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>知识文献 · 11 月新增</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>05 知识文献</Text>
+    </Box>
+
+    {/* 内容区 */}
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 24, paddingBottom: 22, flexDirection: 'column' }}>
+
+        {/* 顶部 intro 条 */}
+        <Box style={{ height: 54, background: '#F0F5FC', borderLeft: '4px solid #1E4FA8', paddingLeft: 16, paddingRight: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C' }}>33,325 篇全语料句级抽取</Text>
+            <Text style={{ fontSize: 14, color: '#4A5568' }}>四类关系独立成层，每层附自审计</Text>
+        </Box>
+
+        {/* 2×2 大数字卡 */}
+        <Box style={{ flex: 1, flexDirection: 'column', gap: 16, marginTop: 16 }}>
+            <Box style={{ flex: 1, flexDirection: 'row', gap: 16 }}>
+                {[
+                    ['866', '媒介传播边（706 supported）', '自审计 90%', 'transmission≠detection 分层，「检测到」单独标注'],
+                    ['600', '宿主关联边', '自审计 82.5%', '自然寄主 334 / 实验 106 / 检测 160 三级口径'],
+                ].map((c, i) => (
+                    <Box key={i} style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderLeft: '3px solid #1E4FA8', borderRadius: 3, padding: 20, flexDirection: 'column', justifyContent: 'space-between' }}>
+                        <Box>
+                            <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                                    <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.05 }}>{c[0]}</Text>
+                                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1A2230' }}>{c[1]}</Text>
+                                </Box>
+                                <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#3D7BD9' }}>{c[2]}</Text>
+                            </Box>
+                            <Box style={{ height: 1, background: '#E5E7EB', marginTop: 12 }} />
+                        </Box>
+                        <Text style={{ fontSize: 13, color: '#8B97A8', lineHeight: 1.6 }}>{c[3]}</Text>
+                    </Box>
+                ))}
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'row', gap: 16 }}>
+                {[
+                    ['165', '产量损失声明', '自审计 92.5%', '百分比 / 货币 / 定性三类口径；81 病毒 × 31 作物'],
+                    ['412', '品种抗性声明', '自审计 90%', '抗 331 / 感 66 / 耐 15；Sw-5 · Tm-1 · Ty2 · Rx · N 基因名保留'],
+                ].map((c, i) => (
+                    <Box key={i} style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderLeft: '3px solid #1E4FA8', borderRadius: 3, padding: 20, flexDirection: 'column', justifyContent: 'space-between' }}>
+                        <Box>
+                            <Box style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                                    <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.05 }}>{c[0]}</Text>
+                                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1A2230' }}>{c[1]}</Text>
+                                </Box>
+                                <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#3D7BD9' }}>{c[2]}</Text>
+                            </Box>
+                            <Box style={{ height: 1, background: '#E5E7EB', marginTop: 12 }} />
+                        </Box>
+                        <Text style={{ fontSize: 13, color: '#8B97A8', lineHeight: 1.6 }}>{c[3]}</Text>
+                    </Box>
+                ))}
+            </Box>
+        </Box>
+
+        {/* 金句条 */}
+        <Box style={{ marginTop: 16, height: 52, flexDirection: 'row', alignItems: 'center', background: '#F0F5FC', borderLeft: '4px solid #1E4FA8', paddingLeft: 16, paddingRight: 16 }}>
+            <Text style={{ fontSize: 16, color: '#1A2230' }}>
+                自审计 82.5–92.5%（含人工逐句校验），「检测到」≠「能传播」，分错层的关系单独标注。
+            </Text>
+        </Box>
+    </Box>
+
+    {/* 页脚 */}
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>20 / 25</Text>
+    </Box>
+</Slide>

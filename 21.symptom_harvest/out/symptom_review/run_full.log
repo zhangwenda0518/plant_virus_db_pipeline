@@ -1,0 +1,76 @@
+[start] rows=2341 batch=8 concurrency=6 model=deepseek-chat key_source=file:harvest_symptoms.py:DEFAULT_KEY
+[progress] 10/293 batches, failed=0, reused=2, 5s
+[progress] 20/293 batches, failed=0, reused=2, 10s
+[progress] 30/293 batches, failed=0, reused=2, 13s
+[progress] 40/293 batches, failed=0, reused=2, 18s
+[progress] 50/293 batches, failed=0, reused=2, 23s
+[progress] 60/293 batches, failed=0, reused=2, 26s
+[progress] 70/293 batches, failed=0, reused=2, 31s
+[progress] 80/293 batches, failed=0, reused=2, 35s
+[progress] 90/293 batches, failed=0, reused=2, 38s
+[progress] 100/293 batches, failed=0, reused=2, 43s
+[progress] 110/293 batches, failed=0, reused=2, 48s
+[progress] 120/293 batches, failed=0, reused=2, 50s
+[progress] 130/293 batches, failed=0, reused=2, 56s
+[progress] 140/293 batches, failed=0, reused=2, 61s
+[progress] 150/293 batches, failed=0, reused=2, 66s
+[progress] 160/293 batches, failed=0, reused=2, 70s
+[progress] 170/293 batches, failed=0, reused=2, 75s
+[progress] 180/293 batches, failed=0, reused=2, 79s
+[progress] 190/293 batches, failed=0, reused=2, 85s
+[progress] 200/293 batches, failed=0, reused=2, 90s
+[progress] 210/293 batches, failed=0, reused=2, 93s
+[progress] 220/293 batches, failed=0, reused=2, 98s
+[progress] 230/293 batches, failed=0, reused=2, 103s
+[progress] 240/293 batches, failed=0, reused=2, 106s
+[progress] 250/293 batches, failed=0, reused=2, 111s
+[progress] 260/293 batches, failed=0, reused=2, 116s
+[progress] 270/293 batches, failed=0, reused=2, 119s
+[progress] 280/293 batches, failed=0, reused=2, 123s
+[progress] 290/293 batches, failed=0, reused=2, 128s
+[progress] 293/293 batches, failed=0, reused=2, 129s
+{
+ "status": "ok",
+ "input": 2341,
+ "accepted": 99,
+ "rejected": 2242,
+ "needs_manual": 0,
+ "accept_rate": 4.23,
+ "would_add": null,
+ "by_reason": {
+  "species_not_supported": 2188,
+  "ok": 99,
+  "symptom_not_supported": 46,
+  "wrong_virus": 7,
+  "negation_quote_local": 1
+ },
+ "sample": {
+  "md": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_review_sample.md",
+  "accepted_sample": 20,
+  "rejected_sample": 10
+ },
+ "failures": {
+  "batches_failed": 0,
+  "failure_rate_pct": 0.0,
+  "detail": []
+ },
+ "cost_estimate": {
+  "assumed_usd_per_1m": {
+   "input_cache_miss": 0.27,
+   "input_cache_hit": 0.07,
+   "output": 1.1
+  },
+  "usd": 0.2762
+ },
+ "reuse": {
+  "batches_reused_from_cache": 2
+ },
+ "outputs": {
+  "reviewed_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_supplement_reviewed.json",
+  "rejected_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\docs\\data\\symptom_supplement_review_rejected.json",
+  "summary_json": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_review_summary.json",
+  "sample_md": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out\\supplement\\symptom_review_sample.md",
+  "raw_dir": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\21.symptom_harvest\\out\\symptom_review\\raw"
+ },
+ "runtime_s": 128.7
+}

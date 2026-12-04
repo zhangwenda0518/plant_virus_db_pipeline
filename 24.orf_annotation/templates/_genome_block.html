@@ -1,0 +1,231 @@
+{% macro tier_badge(tier, reference=False) -%}
+  {%- set t = (tier or '')|string -%}
+  {%- if 'E4' in t %}{% set lbl, cls = '同源比对 homology', 'e4' -%}
+  {%- elif 'E6_bfvd' in t %}{% set lbl, cls = '蛋白结构 BFVD', 'e6' -%}
+  {%- elif 'E6_domain_cdd' in t %}{% set lbl, cls = 'CDD 结构域', 'e6' -%}
+  {%- elif 'E6' in t %}{% set lbl, cls = 'HMM 结构域', 'e6' -%}
+  {%- elif 'E1' in t %}{% set lbl, cls = '同源簇传播', 'e1' -%}
+  {%- elif 'E2' in t %}{% set lbl, cls = '近缘种推断', 'e1' -%}
+  {%- elif 'E3' in t or 'E5' in t %}{% set lbl, cls = '外部库同源', 'e4' -%}
+  {%- elif 'E0' in t %}{% set lbl, cls = ('无功能注释' if reference else '无证据'), 'e0' -%}
+  {%- elif 'verbatim' in t %}{% set lbl, cls = 'GenBank 参考注释', 'ref' -%}
+  {%- else %}{% set lbl, cls = (t or '—'), 'e0' %}{% endif -%}
+  <span class="tier {{ cls }}" title="{{ t or 'unannotated' }}">{{ lbl }}</span>
+{%- endmacro %}
+
+{% macro evidence_links(cell, base) -%}
+  {%- set v = (cell or '')|string -%}
+  {%- if not v -%}<span class="muted">—</span>
+  {%- else -%}
+    {%- set parts = v.split('@', 1) -%}
+    {%- set acc = parts[0] -%}
+    {%- set rest = parts[1] if parts|length > 1 else '' -%}
+    {%- if base == 'seq' -%}
+      {%- if acc|acc_linkable -%}
+      <a href="https://www.ncbi.nlm.nih.gov/protein/{{ acc }}" target="_blank" rel="noopener"
+         title="NCBI protein · {{ v }}">{{ acc }}</a>
+      {%- else -%}<span title="参考蛋白 {{ v }}">{{ acc }}</span>{%- endif -%}
+      {%- if rest %} <span class="tiny muted">@{{ rest }}</span>{% endif -%}
+    {%- elif base == 'bfvd' -%}
+      {%- set prodtail = ' ' ~ rest.split(' ', 1)[1] if rest.split(' ', 1)|length > 1 else '' -%}
+      <a href="https://www.uniprot.org/uniprotkb/{{ acc }}" target="_blank" rel="noopener"
+         title="BFVD / AlphaFold · {{ v }}">{{ acc }}</a>{{ prodtail }}
+    {%- elif base == 'hmm' -%}
+      {%- if acc[:2]|lower == 'pf' and acc|length >= 7 -%}
+        <a href="https://www.ebi.ac.uk/interpro/entry/pfam/{{ acc[:7]|upper }}" target="_blank" rel="noopener" title="Pfam · {{ v }}">{{ acc }}</a>
+      {%- else -%}
+        <a href="https://vogdb.org/search?query={{ acc }}" target="_blank" rel="noopener" title="VOG/VFAM · {{ v }}">{{ acc }}</a>
+      {%- endif -%}
+      {%- if rest %} <span class="tiny muted">@{{ rest }}</span>{% endif -%}
+    {%- else -%}
+      <a href="https://www.ncbi.nlm.nih.gov/Structure/cdd/cddsrv.cgi?uid={{ acc }}" target="_blank" rel="noopener" title="NCBI CDD · {{ v }}">{{ acc }}</a>
+      {%- if rest %} <span class="tiny muted">@{{ rest }}</span>{% endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro evidence_legend(reference=False) %}
+  <div class="map-legend">
+    {% if reference %}
+    <span class="item"><span class="dot" style="background:#2c6e49"></span>GenBank 参考注释</span>
+    <span class="item"><span class="dot" style="background:#2b6cb8"></span>同源比对 seq</span>
+    <span class="item"><span class="dot" style="background:#7a3ff2"></span>HMM 结构域</span>
+    <span class="item"><span class="dot" style="background:#0f9d58"></span>CDD 结构域</span>
+    <span class="item"><span class="dot" style="background:#bdbdbd"></span>无功能注释</span>
+    <span class="item tiny muted">参考库不做 BFVD 结构域证据层</span>
+    {% else %}
+    <span class="item"><span class="dot" style="background:#2b6cb8"></span>同源比对 seq</span>
+    <span class="item"><span class="dot" style="background:#7a3ff2"></span>HMM 结构域</span>
+    <span class="item"><span class="dot" style="background:#0f9d58"></span>CDD 结构域</span>
+    <span class="item"><span class="dot" style="background:#e8710a"></span>蛋白结构 BFVD</span>
+    <span class="item"><span class="dot" style="background:#2c6e49"></span>GenBank 参考注释</span>
+    <span class="item"><span class="dot" style="background:#bdbdbd"></span>无证据</span>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro class_dot(cls) -%}
+  <span class="dot" style="background:{{ class_colors.get(cls, '#bdbdbd') }}"></span>
+{%- endmacro %}
+
+{% macro legend(reference=False) %}{{ evidence_legend(reference) }}{% endmacro %}
+
+{% macro genome_block(g, set_key, show_header=True, reference=False) %}
+<section class="card genome-block" data-genome="{{ g.id }}" data-set="{{ set_key }}">
+  {% if show_header or g.dl_base %}
+  <header class="card-head">
+    <div>
+      <h2>{{ g.id }}
+        <span class="tiny muted">{{ g.desc|shorten(70) }}</span></h2>
+      <p class="tiny muted">
+        {{ g.length|fmt_int }} bp ·
+        {{ g.n_rows|fmt_int }} ORFs emitted ·
+        {{ g.n_calls|fmt_int }} gene calls ·
+        {{ g.summary.n_annotated|fmt_int }} with a canonical function
+        {% if g.source %} · sequence from <code>{{ g.source }}</code>{% endif %}
+      </p>
+    </div>
+    <div class="head-tools">
+      {% if g.dl_base %}
+      <a class="btn small" href="{{ g.dl_base }}/genome.fna">genome.fna</a>
+      <a class="btn small" href="{{ g.dl_base }}/cds.ffn">CDS.ffn</a>
+      <a class="btn small" href="{{ g.dl_base }}/pep.faa">PEP.faa</a>
+      <a class="btn small" href="{{ g.dl_base }}/orfs.gff3">GFF3</a>
+      <a class="btn small" href="{{ g.dl_base }}/genomes.gbk">GenBank</a>
+      <a class="btn small" href="{{ g.dl_base }}/orfs.tsv">TSV</a>
+      <a class="btn small" href="{{ g.dl_base }}/map_linear.svg"
+         target="_blank" rel="noopener">线图SVG</a>
+      <a class="btn small" href="{{ g.dl_base }}/map_circular.svg"
+         target="_blank" rel="noopener">圈图SVG</a>
+      <a class="btn small ghost" href="{{ g.dl_base }}/report.html">HTML 报告</a>
+      <a class="btn small ghost" href="{{ g.dl_base }}/bundle.zip"><b>打包 ZIP</b></a>
+      {% else %}
+      <a class="btn small" href="{{ u('genome_plot_clean', key=(set_key if set_key != 'demo3' else g.id)) }}"
+         target="_blank" rel="noopener">线性图 SVG</a>
+      <a class="btn small ghost" href="{{ u('genome_plot_clean', key=(set_key if set_key != 'demo3' else g.id)) }}?type=circular"
+         target="_blank" rel="noopener">圈图 SVG</a>
+      <a class="btn small" href="{{ u('api_genome', key=(set_key if set_key != 'demo3' else g.id)) }}?set=all">JSON</a>
+      {% endif %}
+    </div>
+  </header>
+  {% endif %}
+
+  <div class="map-toolbar">
+    <div class="chips" data-role="map-chips" data-key="{{ set_key }}" data-genome="{{ g.id }}">
+      <button type="button" class="chip{{ ' on' if g.default_set == 'calls' }}"
+              data-set="calls" {{ 'disabled' if not g.n_calls }}>Gene calls only / 仅基因 ({{ g.n_calls }})</button>
+      <button type="button" class="chip{{ ' on' if g.default_set == 'all' }}"
+              data-set="all">All ORFs / 全部 ({{ g.n_rows }})</button>
+    </div>
+    {{ legend(reference) }}
+    {% if g.gb_url %}
+    <span class="chips" data-role="map-view" data-genome="{{ g.id }}">
+      <button type="button" class="chip on" data-view="linear">线性 / linear</button>
+      <button type="button" class="chip" data-view="circular">圈图 / circular</button>
+    </span>
+    {% endif %}
+  </div>
+
+  <div class="map-wrap" data-role="map" data-genome="{{ g.id }}">
+    <div data-view-pane="linear">{{ g.svg|safe }}</div>
+    {% if g.gb_url %}
+    <div data-view-pane="circular" style="display:none;text-align:center">
+      <img src="{{ g.gb_url }}" alt="gbdraw circular map"
+           style="max-width:100%;height:auto">
+    </div>
+    {% endif %}
+  </div>
+  <p class="map-caption tiny muted">
+    OGDRAW-style linear map, generated server-side as SVG: arrows are predicted ORFs
+    positioned by coordinates, drawn above the axis on the + strand and below on the − strand,
+    coloured by function class{% if g.has_reference %}; the bottom track is the reference CDS
+    annotation parsed from the GenBank input{% endif %}.
+    {% if g.repeats %}Repeat ticks: {{ g.repeats|length }} terminal/heuristic mark(s) —
+    {{ g.repeats[0].label }}{% endif %}
+    Click an ORF for its detail card.
+  </p>
+
+  <div class="table-tools">
+    <input type="search" class="filter-input" placeholder="Filter rows: id, function, tier, domain…"
+           data-role="row-filter" data-genome="{{ g.id }}">
+    <label class="inline-check"><input type="checkbox" data-role="calls-only" data-genome="{{ g.id }}"
+      {{ 'checked' if g.default_set == 'calls' }}> gene calls only</label>
+    <span class="tiny muted">Sortable: click a column header.</span>
+  </div>
+
+  <div class="table-scroll">
+  <table class="data sortable orf-table" data-genome="{{ g.id }}">
+    <thead>
+      <tr>
+        <th data-sort="text">ORF / 编号</th>
+        <th data-sort="text">Strand</th>
+        <th data-sort="num">Start</th>
+        <th data-sort="num">End</th>
+        <th data-sort="num">aa</th>
+        <th data-sort="text">Canonical function / 归一功能</th>
+        <th data-sort="text">Tier / 证据</th>
+        <th data-sort="num" title="DIAMOND / BLASTP identity to the reference hit">% id</th>
+        <th data-sort="text" title="序列同源（diamond/blastp 参考蛋白）">seq</th>
+        <th data-sort="text" title="HMM 结构域（pyhmmer：Pfam/VOG/VFAM）">hmm</th>
+        <th data-sort="text" title="CDD 结构域（MMseqs2 profile）">cdd</th>
+        <th data-sort="text" title="BFVD 蛋白结构域（AlphaFold 模型，UniProt 链接）">bfvd</th>
+        <th data-sort="text" title="按同源证据矫正：起点回退 / 成分段分解">矫正</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in g.rows %}
+      <tr data-call="{{ 1 if r.is_gene_call else 0 }}" data-class="{{ r.function_class }}">
+        <td><a href="{{ u('orf_page', orf_id=r.orf_id) }}">{{ r.orf_id }}</a></td>
+        <td class="mono">{{ r.strand }}{{ r.frame or '' }}</td>
+        <td data-val="{{ r.start }}">{{ r.start|fmt_int }}</td>
+        <td data-val="{{ r.end }}">{{ r.end|fmt_int }}</td>
+        <td data-val="{{ r.aa_len or 0 }}">{{ r.aa_len|fmt_int }}</td>
+        <td>
+          {% if r.canonical_function %}
+            {{ class_dot(r.function_class) }}<span class="fn">{{ r.canonical_function|shorten(70) }}</span>
+            {% if r.verbatim and r.verbatim != r.canonical_function %}
+              <span class="tiny muted" title="verbatim: {{ r.verbatim }}">(verb. {{ r.verbatim|shorten(28) }})</span>
+            {% endif %}
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+        <td>{{ tier_badge(r.tier, reference) }}</td>
+        <td data-val="{{ r.diamond_pid or '' }}" class="mono">
+          {{ (r.diamond_pid ~ '') if r.diamond_pid else '—' }}{% if r.diamond_eval %}
+          <span class="tiny muted" title="E-value {{ r.diamond_eval }}">E{{ r.diamond_eval }}</span>{% endif %}
+        </td>
+        <td class="mono">{{ evidence_links(r.seq_hit, 'seq') }}</td>
+        <td class="mono">{{ evidence_links(r.hmm_hit, 'hmm') }}</td>
+        <td class="mono">{{ evidence_links(r.cdd_hit, 'cdd') }}</td>
+        <td class="mono">{{ evidence_links(r.bfvd_hit, 'bfvd') }}</td>
+        <td class="fix-cell">
+          {% if r.corrected_start %}
+            <span class="tag fix" title="原 ORF {{ r.start }}-{{ r.end }}，按同源证据起点回退到 {{ r.corrected_start }}">
+              ↺{{ r.corrected_start }}</span>
+          {% endif %}
+          {% set segs = (r.segments or '').split(';') | reject('equalto', '') | list %}
+          {% if segs | length >= 2 %}
+            <span class="tag seg"
+                  title="{{ r.segments }}{% if r.seg_method %} · 来源 {{ r.seg_method }}{% endif %}{% if r.cs_support %} · 切点支撑 {{ r.cs_support }}{% endif %}">分段 {{ segs | length }}{% if r.seg_method %} · {{ r.seg_method }}{% endif %}</span>
+            <div class="tiny muted" style="line-height:1.5">
+            {%- for sg in segs[:4] %}<span class="mono">{{ sg }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}
+            {%- if segs | length > 4 %}<br>+{{ segs | length - 4 }} 段…{% endif %}
+            </div>
+          {% endif %}
+          {% if r.extra_cols and r.extra_cols.get('conflict') == '1' %}
+            <span class="tag warn" title="GenBank 原文与结构域证据矛盾">冲突</span>
+          {% endif %}
+          {% if not r.corrected_start and not r.segments
+                and not (r.extra_cols and r.extra_cols.get('conflict') == '1') %}—{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="tiny muted rows-summary" data-role="rows-summary" data-genome="{{ g.id }}">
+    {{ g.n_rows }} rows in the table · {{ g.n_calls }} gene calls
+    (a gene call is <code>is_gene_call</code> when Agent E's column is present, otherwise
+    “tier is not the unannotated tier”).
+  </p>
+</section>
+{% endmacro %}

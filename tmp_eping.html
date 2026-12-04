@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta http-equiv=Cache-Control content="no-cache, no-store, must-revalidate">
+	<meta http-equiv=Pragma content=no-cache>
+	<meta http-equiv=Expires content=0>
+	<title>Search notifications - ePing SPS&TBT platform</title>
+	<link rel="stylesheet" href="/dist/style.min.css?v=X_i2jTrKIcSpiR-93lrGjq2kojXnrY0lNa8kzbo7Ow0" />
+	<link rel="stylesheet" href="/css/site.css?v=diExl58Kdvb3jWjLrSAAy3PjtFTcVJ6UhUrYCyBc4-U" />
+	<link rel="stylesheet" href="/css/vue-treeselect.css" />
+	<link rel="stylesheet" href="/css/vue-tour.css" />
+	<link rel="stylesheet" href="/css/vue-trix.css" />
+	<link rel="stylesheet" href="/css/vue-slider/default.css" />
+	<link rel="stylesheet" href="/css/vue-slider/default.css.map" />
+	<link rel="stylesheet" href="/css/vue-it-bigger.min.css" />
+	<link rel="stylesheet" href="/css/trade-concern-details.css?v=tUsrp3fX3zxTzSLusOmkVyBArNuJGNSrdcZ-KiqHdTY" />
+	<script src="https://kit.fontawesome.com/8809f31b4f.js" crossorigin="anonymous"></script>
+	<script async charset="utf-8" src="//cdn.embedly.com/widgets/platform.js"></script>
+	<script src="https://www.google.com/recaptcha/api.js?onload=vueRecaptchaApiLoaded&render=explicit" async defer></script>
+	<script src="/js/gt.js"></script>
+
+					<script defer data-domain="epingalert.org" src="https://plausible.io/js/plausible.js"></script>
+					<script>window.plausible = window.plausible || function() { (window.plausible.q = window.plausible.q || []).push(arguments) }</script>
+				
+	<script>
+		window.currentLanguageInt = 1;
+		window.currentOfficialLanguageInt = 1;
+		window.currentLanguage = "en";
+		window.currentLanguageEnum = "English";
+        window.apiUrl = "https://epingalert.org/api";
+		window.tradeConcernApiUrl = "https://tradeconcerns.wto.org/api/specificTradeConcerns";
+		window.tradeConcernCommonApiUrl = "https://tradeconcerns.wto.org/api/common";
+		window.dolLinkUrl = "/en/DOL/GetDocument";
+		window.relatedTradeConcernLink = "/en/TradeConcerns/Details";
+		window.userDomains = "";
+		window.logoutLink = "/en/Account/Logout";
+		window.registrationLink = "/en/Account/Registration";
+		window.loginLink = "/en/Account/Login";
+		window.unofficialTranslationMaintenance = false;
+		window.userNEPCountryId = "";
+
+		window.userHasCountryGroup =  false;
+
+		// Sends a Plausible "Search" event (work item 2775). filtersHtml is the server's searched-filters summary.
+		// The same search twice in a row (paging, sorting) is sent once; a search with no text and no filters is not sent.
+		window.trackSearch = function (page, query, filtersHtml) {
+			if (!window.plausible) return;
+			const filters = new DOMParser().parseFromString(filtersHtml || '', 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+			query = (query || '').trim();
+			const key = page + '|' + query + '|' + filters;
+			if ((!query && !filters) || key === window.trackSearch.last) return;
+			window.trackSearch.last = key;
+			// Plausible keeps at most 2000 characters per property value.
+			window.plausible('Search', { props: { page: page, query: query.substring(0, 2000), filters: filters.substring(0, 2000) } });
+		};
+        window.labels = {
+			closeText: 'Close',
+			processing: 'Processing',
+			requestForUnofficialTranslation: 'Request for unofficial translation',
+			logout: 'Logout',
+			register: 'Register',
+			submitText: 'Submit',
+			completeText: 'Complete',
+			relatedNotifications: 'Related notifications',
+			relatedTradeConcerns: 'Related trade concerns',
+			relatedSpecificTradeConcerns: 'Related trade concern(s)',
+			loading: 'Loading',
+			additionalInformation: 'Additional information',
+			forum: 'Forum',
+			linkToForum: 'Link to forum',
+			nationalSettingsTitle: 'National settings',
+			activateNationalForum: 'Activate national forum',
+			forumSettingsYes: 'Yes',
+			forumSettingsNo: 'No',
+			sendingComplete: 'Sending complete',
+			notificationSharedSuccessfully: 'Notification shared successfully!',
+			noData: 'This information does not match contacts or groups',
+			selectSymbol: 'Select symbol(s)',
+			selectEmails: 'Select email',
+			thereAreNoItems: 'This information is not valid',
+			noAvailableData: 'No available data',
+			allItemsSelected: 'All items are currently selected',
+			noMatchingItems: 'No matching items',
+			searching: 'Searching',
+			crnAttachments: 'CRN attachments',
+			noItemFound: 'Invalid entry',
+			english: 'English',
+			french: 'French',
+			spanish: 'Spanish',
+			originalLanguage: 'Original language',
+			unauthorizedNotificationViewing: 'You are not authorized to view this chat',
+			saveChangesTitle: 'Save changes',
+			no: 'No',
+			yes: 'Yes',
+			addNew: 'Add new',
+			numberOfPagesAndLanguages: 'Number of pages and languages',
+			language: 'Language',
+			numberOfPages: 'Number of pages',
+			icsCode: 'ICS code(s)',
+			icsCodes: 'ICS code(s)',
+			hsCode: 'HS code(s)',
+			hsCodes: 'HS code(s)',
+			confirmReviewTitle: 'Back to author',
+			alertPreferenceSuccessMessage: 'Alert Preferences successfully saved.',
+			userProfileSuccessMessage: 'User profile successfully updated',
+			domainPlaceHolder: 'Select SPS and/or TBT',
+			notificationDialogErrorTitle: 'Validation error',
+			invalidFileFormatDialogTitle: 'Invalid file format',
+			uploadErrorDialogTitle: 'Error',
+			ok: 'Ok',
+			submissionFailedTitle: 'Submission failed',
+			completeNotificationTitle: 'Complete notification',
+			submitNotificationTitle: 'Submit notification',
+			upload: 'Upload file',
+			uploading: 'Uploading',
+			fullTextLink: 'Full text link',
+			userUnregisteredMessage: 'Your WTO account is not yet linked to the ePing SPS&TBT Platform. To do so, please click on the register button and fill out the registration form using your WTO account email address and password.',
+			userUnregisteredTitle: 'Account checking',
+			emailSend: 'Email sent successfully!',
+			cancelNotificationTitle: 'Cancel notification',
+			cancelNotificationMessage: 'Do you want to cancel #Symbol#?',
+			draftNotificationTitle: 'Draft notification',
+			draftNotificationMessage: 'Do you want to set as draft #Symbol#?',
+			deleteNotificationTitle: 'Delete notification',
+			deleteNotificationMessage: 'Do you want to delete #Symbol#?',
+			withEPingAdmin: 'Outreach admin registered from {0}',
+			withoutEPingAdmin: 'No outreach admin registered from {0}',
+			from: 'from',
+			favoriteAdd: 'add to favourites?',
+			favoriteRemove: 'delete from favourites?',
+			favoriteMessage: 'Favourite Notification',
+			tbt: 'TBT',
+			sps: 'SPS',
+			product: 'Product',
+			version: 'Version',
+			coveredProduct: 'Products covered',
+			interpreted: 'Interpreted',
+			fromParent: 'From parent',
+			hasRelevantDocuments: 'Has a relevant documents.',
+			referencedNotifications: 'Relevant Notification(s)',
+						
+			addNotificationDraftingRights: 'Are you sure you want to add notification drafting right?',
+			removeNotificationDraftingRights: 'Are you sure you want to remove notification drafting right?',
+			addSubmissionRights: 'Are you sure you want to add notification submission right?',
+			removeSubmissionRights: 'Are you sure you want to remove notification submission right?',
+			
+			tbtEnquiryPoints: 'TBT enquiry points',
+			spsNNAsNEPs: 'SPS NNAs_NEPs',
+			tbtNNAsNEPs: 'TBT NNAs_NEPs',
+			
+			Article152V2EnquiryPoint: '(i) Enquiry Point(s)',
+			Article152V2NotificationAuthority: '(ii) Notification Authority',
+			Article152V2NotificationAuthoritySameAsTbtEnquiryPointErrorTitle: 'No notifying member selected!',
+			Article152V2NotificationAuthoritySameAsTbtEnquiryPointErrorMessage: 'Please select notifying member before retrieving equiry point.',
+
+			savingTemplate: 'Save Template',
+	        savingTemplateMessage: 'In saving a template, attachments will be delete. Templates are reusable and shouldn\'t have attachments.',
+
+	        delete: 'Delete',
+	        edit: 'Edit',
+	        sameAsNNA: 'Same as NNA',
+	        unofficialTranslationLoginRequired: 'Please register or log in to use this function.',
+	        loginRequiredSentence: 'Please {0} or {1} to use this function.',
+	        loginRequiredRegister: 'register',
+	        loginRequiredLogin: 'log in',
+	        shareNotificationTooltip: 'Send comments/questions to your Enquiry Point and/or share the notification.',
+		};
+
+		window.messages = {
+			forumActivatedSuccessfully: 'forum activated successfully ',
+			forumDisabledSuccessfully: 'forum disabled',
+			confirmCompleteNotification: 'Draft saved. Do you want to complete this notification?',
+			confirmDelete: 'Are you sure you want to delete the selected item?',
+			confirmSubmitNotification: 'Notification completed. Do you want to submit this notification?',
+			notificationProceedNextStepTitle: 'Proceed to next step?',
+			notificationReadyForCompletionText: 'This notification is now ready for completion',
+			notificationReadyForSubmissionText: 'This notification is now ready for submission',
+			addFavorite: 'add to favourites?',
+			editOrRemoveFavorite: 'Edit or delete favourite',
+			saveChanges:'Do you want to save your changes?',
+			treeSelectMinlengthError: 'Please enter at least ##error## characters.',
+			reviewMessage: 'Are you sure you want to send this notification back to the author?',
+			notificationSavingSuccessful: 'Notification saved successfully',
+			notificationCompletedSuccessfully: 'Notification completed successfully',
+			notificationDialogErrorMessage: 'Error(s) were found. Please check all required fields.',
+			invalidFileFormatDialogMessage: 'Only files in pdf format are permitted',
+			uploadNotLoggedInMessage: 'You are currently not logged in. Please refresh your browser.',
+			uploadFailedMessage: 'The file could not be uploaded. Please try again.',
+			attachmentTooLargeMessage: 'Attachments must be 10 MB or smaller.',
+			noRetrievedCRNApiIdMessage: 'No CRN Id retrieved',
+			completeNotificationMessage: 'Are you sure you want to complete this notification?',
+			submitNotificationMessage: 'Are you sure you want to submit this notification?',
+			acceptedFileFormatMessage: 'Only PDF file(s)',
+			submittedToCRNSuccessMessage: 'This notification has been successfully submitted to the WTO Central Registry of Notifications.',
+			systemError: 'An error occurred please contact your system administrator.',			
+			countryChanged: 'The System detects changes in country/territory. Please re-login to refresh your user details on the website.',
+		};
+
+		window.countryGroup = {
+			wtoMembers: 'A900',
+			world: 'A000'
+		};
+		
+		window.countryGroupType = {
+				'Geographic': 1,
+				'DevelopmentStatus': 2,
+				'RegionalEconomic': 3,
+				'WTOMembers': 4,
+				'World': 5,
+				'EPingCountries': 6,
+				'WTOObservers': 7,
+				'EuropeanUnion': 8,
+		};
+
+		window.tableSettings = {
+			pageSize: '20',
+			itemsPerPage: '20,50,100',
+		};
+
+		window.domains = {
+				'TBT': 1,
+				'SPS': 2,
+		};
+
+		window.multiSelectDomains = [{"value":1,"text":"TBT"},{"value":2,"text":"SPS"}];
+
+		window.contactTypes = {
+				'NEP': 1,
+				'NNA': 2,
+		};
+
+		window.forumTypes = {
+						'International': 1,
+						'National': 2,
+		};
+		
+		window.otherDocumentStatus = [
+			{ value: '7', text: 'Derestricted' },
+			{ value: '8', text: 'Restricted' },
+			{ value: '9', text: 'Unrestricted' },
+		];
+
+		window.urls = {
+			tradeConcernsDetails: 'https://tradeconcerns.wto.org/en/stcs/details?',
+			wtoDocsLink: 'https://docs.wto.org/imrd/directdoc.asp?DDFDocuments/'
+		};
+
+		window.userFilterType = {
+			custom: 5,
+			favorites: 4,
+		}
+
+		window.notificationSaving = {
+			complete: '2',
+			submitted: '3',
+			draft: '1',
+			template: '9',
+			inProgress: '6',
+		}
+
+		window.notificationStatusId = {
+			issued: "5",
+			inProgress: "4",
+			draft: "1",
+			completed: "6"
+		}
+
+		window.notificationFormat = {
+			tbtAddendum: 15,
+			tbtCorrigendum:  13,
+			tbtRegular: 10,
+			tbtRevision: 10,
+			tbtArticle107: 20,
+			spsAddendum: 17,
+			spsCorrigendum: 17,
+			spsRegular: 1,
+			spsEmergency: 6,
+			spsRecognitionOfEquivalence: 19,
+		}
+
+		window.languages = {
+				'English': 1,
+				'French': 2,
+				'Spanish': 3,
+				'Portuguese': 4,
+				'Vietnamese': 5,
+				'Chinese': 6,
+		}
+
+		window.languageEnumToString = 'English';
+
+		window.policies = {
+			isePingAdminSPS: false,
+			isePingAdminTBT: false,
+			isSuperUserSPS: false,
+			isSuperUserTBT: false,
+			canSubmitNotificationSPS: false,
+			canSubmitNotificationTBT: false,
+			isAdminTBT: false,
+			userCountryId: ''
+		}
+		
+		window.canSubmitDomainNotification = function (domain) {
+			return (domain === 2 && window.policies.canSubmitNotificationSPS)
+				|| (domain === 1 && window.policies.canSubmitNotificationTBT);
+		}
+
+
+		
+	</script>
+<script type="text/javascript">!function(T,l,y){var S=T.location,k="script",D="instrumentationKey",C="ingestionendpoint",I="disableExceptionTracking",E="ai.device.",b="toLowerCase",w="crossOrigin",N="POST",e="appInsightsSDK",t=y.name||"appInsights";(y.name||T[e])&&(T[e]=t);var n=T[t]||function(d){var g=!1,f=!1,m={initialize:!0,queue:[],sv:"5",version:2,config:d};function v(e,t){var n={},a="Browser";return n[E+"id"]=a[b](),n[E+"type"]=a,n["ai.operation.name"]=S&&S.pathname||"_unknown_",n["ai.internal.sdkVersion"]="javascript:snippet_"+(m.sv||m.version),{time:function(){var e=new Date;function t(e){var t=""+e;return 1===t.length&&(t="0"+t),t}return e.getUTCFullYear()+"-"+t(1+e.getUTCMonth())+"-"+t(e.getUTCDate())+"T"+t(e.getUTCHours())+":"+t(e.getUTCMinutes())+":"+t(e.getUTCSeconds())+"."+((e.getUTCMilliseconds()/1e3).toFixed(3)+"").slice(2,5)+"Z"}(),iKey:e,name:"Microsoft.ApplicationInsights."+e.replace(/-/g,"")+"."+t,sampleRate:100,tags:n,data:{baseData:{ver:2}}}}var h=d.url||y.src;if(h){function a(e){var t,n,a,i,r,o,s,c,u,p,l;g=!0,m.queue=[],f||(f=!0,t=h,s=function(){var e={},t=d.connectionString;if(t)for(var n=t.split(";"),a=0;a<n.length;a++){var i=n[a].split("=");2===i.length&&(e[i[0][b]()]=i[1])}if(!e[C]){var r=e.endpointsuffix,o=r?e.location:null;e[C]="https://"+(o?o+".":"")+"dc."+(r||"services.visualstudio.com")}return e}(),c=s[D]||d[D]||"",u=s[C],p=u?u+"/v2/track":d.endpointUrl,(l=[]).push((n="SDK LOAD Failure: Failed to load Application Insights SDK script (See stack for details)",a=t,i=p,(o=(r=v(c,"Exception")).data).baseType="ExceptionData",o.baseData.exceptions=[{typeName:"SDKLoadFailed",message:n.replace(/\./g,"-"),hasFullStack:!1,stack:n+"\nSnippet failed to load ["+a+"] -- Telemetry is disabled\nHelp Link: https://go.microsoft.com/fwlink/?linkid=2128109\nHost: "+(S&&S.pathname||"_unknown_")+"\nEndpoint: "+i,parsedStack:[]}],r)),l.push(function(e,t,n,a){var i=v(c,"Message"),r=i.data;r.baseType="MessageData";var o=r.baseData;return o.message='AI (Internal): 99 message:"'+("SDK LOAD Failure: Failed to load Application Insights SDK script (See stack for details) ("+n+")").replace(/\"/g,"")+'"',o.properties={endpoint:a},i}(0,0,t,p)),function(e,t){if(JSON){var n=T.fetch;if(n&&!y.useXhr)n(t,{method:N,body:JSON.stringify(e),mode:"cors"});else if(XMLHttpRequest){var a=new XMLHttpRequest;a.open(N,t),a.setRequestHeader("Content-type","application/json"),a.send(JSON.stringify(e))}}}(l,p))}function i(e,t){f||setTimeout(function(){!t&&m.core||a()},500)}var e=function(){var n=l.createElement(k);n.src=h;var e=y[w];return!e&&""!==e||"undefined"==n[w]||(n[w]=e),n.onload=i,n.onerror=a,n.onreadystatechange=function(e,t){"loaded"!==n.readyState&&"complete"!==n.readyState||i(0,t)},n}();y.ld<0?l.getElementsByTagName("head")[0].appendChild(e):setTimeout(function(){l.getElementsByTagName(k)[0].parentNode.appendChild(e)},y.ld||0)}try{m.cookie=l.cookie}catch(p){}function t(e){for(;e.length;)!function(t){m[t]=function(){var e=arguments;g||m.queue.push(function(){m[t].apply(m,e)})}}(e.pop())}var n="track",r="TrackPage",o="TrackEvent";t([n+"Event",n+"PageView",n+"Exception",n+"Trace",n+"DependencyData",n+"Metric",n+"PageViewPerformance","start"+r,"stop"+r,"start"+o,"stop"+o,"addTelemetryInitializer","setAuthenticatedUserContext","clearAuthenticatedUserContext","flush"]),m.SeverityLevel={Verbose:0,Information:1,Warning:2,Error:3,Critical:4};var s=(d.extensionConfig||{}).ApplicationInsightsAnalytics||{};if(!0!==d[I]&&!0!==s[I]){var c="onerror";t(["_"+c]);var u=T[c];T[c]=function(e,t,n,a,i){var r=u&&u(e,t,n,a,i);return!0!==r&&m["_"+c]({message:e,url:t,lineNumber:n,columnNumber:a,error:i}),r},d.autoExceptionInstrumented=!0}return m}(y.cfg);function a(){y.onInit&&y.onInit(n)}(T[t]=n).queue&&0===n.queue.length?(n.queue.push(a),n.trackPageView({})):a()}(window,document,{
+src: "https://js.monitor.azure.com/scripts/b/ai.2.min.js", // The SDK URL Source
+crossOrigin: "anonymous", 
+cfg: { // Application Insights Configuration
+    connectionString: 'InstrumentationKey=dad1f6e4-7031-4865-9c7d-7f14f6c55426;IngestionEndpoint=https://westeurope-5.in.applicationinsights.azure.com/'
+}});</script>
+	
+</head>
+<body>
+<div class="wrapper" id="app">
+	
+<header class='header'>
+    <b-navbar class="is-top">
+    <template slot="brand">
+        <b-navbar-item class="navbar-text-300 pr-1 pl-2 language english active" href="/en/Search">EN</b-navbar-item><span class="language-line-right">&#124;</span>
+        <b-navbar-item class="navbar-text-300 pr-2 pl-2 language french " href="/fr/Search">FR</b-navbar-item><span class="language-line-right">&#124;</span>
+        <b-navbar-item class="navbar-text-300 pr-2 pl-2 language spanish " href="/es/Search">ES</b-navbar-item><span class="language-line-right">&#124;</span>
+        <b-navbar-item class="navbar-text-300 pr-2 pl-1 language other " href="/en/Home/OtherLanguages">Other languages</b-navbar-item>
+    </template>
+
+    <template slot="end">
+        <div class="navbar-brand end-login-menu">
+                <b-navbar-item class="login-first pl-2" href="/en/Account/Login">
+                    <div class="navbar-text-300 navbar-login">
+                        <i class="fal fa-user"></i>
+                        <span>Login</span>
+                    </div>
+                </b-navbar-item>
+                <b-navbar-item class="pl-2" href="/en/Account/Registration">
+                    <div class="navbar-text-300 navbar-register">
+                        <i class="fal fa-user-plus" title="Login"></i>
+                        <span>Register</span>
+                    </div>
+                </b-navbar-item>
+                <b-navbar-item class=" pl-2" href="https://accman.wto.org/public/ForgotPassword?ClientId=14ace6e62cd64ed19ab86e379b8c167f&language=1">
+                    <div class="navbar-text-300 navbar-password">
+                        <i class="fal fa-lock-alt"></i>
+                        <span>Forgot your password?</span>
+                    </div>
+                </b-navbar-item>
+                <b-navbar-item class="navbar-text-300 pr-2" href="/en/ContactUs">
+                    <div class="navbar-contact"><i class="fal fa-envelope"></i><span>Contact us</span></div>
+                </b-navbar-item>
+        </div>
+    </template>
+</b-navbar>
+    <div class="container is-fluid">
+        <b-navbar class='main-nav'>
+            <template slot="brand">
+                <b-navbar-item class="logo" href="/">
+                            <img src="/images/logo-eping.svg" alt="WTO eAgenda">
+                </b-navbar-item>
+            </template>
+            <template slot="start">
+
+                <b-navbar-item href="/">
+                    Home
+                </b-navbar-item>
+
+                <b-navbar-dropdown class="is-menu-dropdown-active" label="Search">
+                    <b-navbar-item class="is-active" href="/en/Search">
+                        Notifications
+                    </b-navbar-item>
+                    <b-navbar-item href="/en/Search/TradeConcerns">
+                        Trade concerns
+                    </b-navbar-item>
+                    <b-navbar-item href="/en/EnquiryPoint">Enquiry points/Notification authorities</b-navbar-item>
+                    <b-navbar-item href="/en/OtherDocuments/Search">
+                        Other documents
+                    </b-navbar-item>
+                </b-navbar-dropdown>
+
+                <b-navbar-dropdown label="Facts &amp; figures">
+                    <b-navbar-item href="/en/MemberProfiles">
+                        Member profiles
+                    </b-navbar-item>
+                    <b-navbar-item href="/en/FactsAndFigures/Notifications">
+                        Notifications
+                    </b-navbar-item>
+                    <b-tooltip class="search-product-free-text" label="You will be redirected to the Trade Concerns Database" size="is-large" type="is-primary is-light" position="is-bottom" size="is-small" multilined>
+                        <b-navbar-item href="https://tradeconcerns.wto.org/en" target="_blank" class="eagenda-link">
+                            Trade concerns
+                            <i class="ml-2 fal fa-sign-in"></i>
+                        </b-navbar-item>
+                    </b-tooltip>
+                </b-navbar-dropdown>
+
+                <b-navbar-dropdown label="Resources">
+                    <b-navbar-item href="/en/Resources?info=materials">
+                        <static-content code="resources-materials-title" :language="1"></static-content>
+                    </b-navbar-item>
+                    <b-navbar-item href="/en/Resources?info=links">
+                        <static-content code="resources-link-title" :language="1"></static-content>
+                    </b-navbar-item>
+                    <b-navbar-item href="/en/Resources?info=faq">
+                        <static-content code="resources-faq-title" :language="1"></static-content>
+                    </b-navbar-item>
+                    <b-navbar-item href="/en/Announcements">
+                        Announcements
+                    </b-navbar-item>
+                </b-navbar-dropdown>
+
+
+            </template>
+            <template slot="end">
+                <div class="wto-logos">
+                    <b-navbar-item href="http://www.intracen.org/" target="_blank">
+                        <img src="/images/itc-logo.svg" alt="ITC">
+                    </b-navbar-item>
+                    <b-navbar-item href="https://www.un.org/en/desa" target="_blank">
+                        <img src="/images/un-logo.png" alt="UN">
+                    </b-navbar-item>
+                    <b-navbar-item href="https://www.wto.org/" target="_blank">
+                        <img src="/images/wto-logo_about.svg" alt="WTO">
+                    </b-navbar-item>
+                </div>
+            </template>
+        </b-navbar>
+    </div>
+</header>		
+	<section id="content">
+		<div class="container is-12-desktop">
+			
+
+<nav class="breadcrumb p-3 mb-0" aria-label="breadcrumbs">
+    <ul>
+        <li><a href="/">Home</a></li>
+                    <li class="is-active"><a href="#">Search Notifications</a></li>
+    </ul>
+</nav>
+
+
+
+<main class='mt-0'>
+	<b-sidebar type="is-light" :fullheight="true" :right="true" v-model="sideBarOpen" class="search-sidebar">
+    <div class="p-0">
+        <section class="card">
+            <header class="card-header pt-5">
+                <h3 class="card-header-title">Filters</h3>
+                <div>
+                    <b-button title="Close" type="is-light" @click="sideBarOpen = false" pack="far" icon-left="times" />
+                </div>
+            </header>
+            <div class="card-content">
+                <div class="content">
+                    <div class="columns">
+                        <div class="column is-12" style="position: relative">
+                            <wto-multi-select @on-data-change="searchByFilter" ref="refNotificationType" :label-position="'on-border'" :label="'Notification type'" :placeholder="'Select notification type(s)'"
+                                              :on-border="true" :items="notificationTypes" :ids.sync="tableFilterModel.notificationTypes">
+                            </wto-multi-select>
+                            <a class="filter-anchor clear" href="javascript:void(0)" @click="clearFilter('notificationType')">x</a>
+                        </div>
+                    </div>
+                    <div class="columns">
+                        <div class="column is-12" style="position: relative">
+                            <hs-product-filter ref="refHsCodes" @on-data-change="onHSProductChange" label="HS code(s)" placeholder="Select HS code(s)" :ids.sync="tableFilterModel.hsCodes" @show-help="showHSICSHelp" :show-help-icon="true" help-icon-title="How to use the HS Code Filter" :show-disclaimer-icon="true" disclaimer-tooltip="• Members may submit notifications using any HS version (e.g., HS 2022, HS 2017, HS 2012). ePing searches use HS 2022. If a Member uses an older HS version, ePing maps it to identify the correct match.
+• The HS and ICS columns include codes taken from the notification and/or assigned by the WTO Secretariat to improve search results. HS Codes applied by the Secretariat will be in HS 2022 and ICS Codes in Version 2.
+• The Keywords column includes terms that the WTO Secretariat may assign to facilitate searches.
+• If HS and/or ICS codes are not provided in the notification and none is assigned by the Secretariat, these columns will be empty in the export. In these cases, users may refer to product descriptions, descriptions of content and/or keywords."></hs-product-filter>
+                            <a href="javascript:void(0)" @click="clearFilter('hsCode')" class="filter-anchor">x</a>
+                        </div>
+                    </div>
+                    <div class="columns">
+                        <div class="column is-12" style="position: relative">
+                            <ics-product-filter ref="refIcsCodes" @on-data-change="onICSProductChange" label="ICS code(s)" placeholder="Select ICS code(s)" :ids.sync="tableFilterModel.icsCodes" @show-help="showHSICSHelp" :show-help-icon="true" help-icon-title="How to use the ICS Code Filter" :show-disclaimer-icon="true" disclaimer-tooltip="• Members may submit notifications using any HS version (e.g., HS 2022, HS 2017, HS 2012). ePing searches use HS 2022. If a Member uses an older HS version, ePing maps it to identify the correct match.
+• The HS and ICS columns include codes taken from the notification and/or assigned by the WTO Secretariat to improve search results. HS Codes applied by the Secretariat will be in HS 2022 and ICS Codes in Version 2.
+• The Keywords column includes terms that the WTO Secretariat may assign to facilitate searches.
+• If HS and/or ICS codes are not provided in the notification and none is assigned by the Secretariat, these columns will be empty in the export. In these cases, users may refer to product descriptions, descriptions of content and/or keywords."></ics-product-filter>
+                            <a href="javascript:void(0)" @click="clearFilter('icsCode')" class="filter-anchor">x</a>
+                        </div>
+                    </div>
+                    <div class="columns">
+                        <div class="column is-12" style="position: relative">
+                            <wto-multi-select @on-data-change="searchByFilter" ref="objectiveTagInput" :label-position="'on-border'" :label="'Objectives'" :placeholder="'Select objective(s)'" :on-border="true" :items="objectiveItems" :ids.sync="tableFilterModel.objectiveIds"></wto-multi-select>
+                            <a class="filter-anchor" href="javascript:void(0)" @click="clearFilter('objectives')">x</a>
+                        </div>
+                    </div>
+                    <div class="columns">
+                        <div class="column is-12" style="position: relative">
+                            <wto-multi-select @on-data-change="searchByFilter"
+                                              ref="refCountryGroups"
+                                              :label-position="'on-border'"
+                                              :label="'Geographic/economic groups'"
+                                              :placeholder="'Select group(s)'"
+                                              :on-border="true" :items="countryGroupItems"
+                                              :ids.sync="tableFilterModel.countryGroups"
+                                              :show-help-icon="true"
+                                              :url-redirection="'/en/MemberGroups/MemberGroupsDefinition'"
+                                              help-icon-title="Click here for more information on the groups&#x27; composition">
+                            </wto-multi-select>
+                            <a class="filter-anchor clear" href="javascript:void(0)" @click="clearFilter('countryGroups')">x</a>
+                        </div>
+                    </div>
+                    <div class="columns">
+                        <div class="column is-12 pb-0" style="position: relative">
+                            <b-checkbox @input="selectCheckCommentDeadline" v-model="tableFilterModel.checkCommentDeadline">
+                                Comment period open
+                            </b-checkbox>
+                        </div>
+                    </div>
+                    <div class="columns">
+                        <div class="column is-12 pt-1 pb-0" style="position: relative">
+                            <b-checkbox @input="selectCheckInformationAdded" v-model="tableFilterModel.checkInformationAdded">
+                                Information added to international forum
+                            </b-checkbox>
+                        </div>
+                    </div>
+                    <div class="columns pl-5 pt-0" v-if="tableFilterModel.checkInformationAdded">
+                        <div class="column is-12" style="position: relative">
+                            <wto-multi-select @on-data-change="searchByFilter" ref="forumMemberTagInput" :label-position="'on-border'" :label="'Member Posting on Forum'" :placeholder="'Select Member(s)'" :on-border="true" :items="forumMembers" :ids.sync="tableFilterModel.forumMemberIds"></wto-multi-select>
+                            <a class="filter-anchor" href="javascript:void(0)" @click="clearFilter('forumMember')">x</a>
+                        </div>
+                    </div>
+                    <div class="columns pl-5" v-if="tableFilterModel.checkInformationAdded">
+                        <div class="column is-12 pt-0">
+                            <b-field class="mb-0" label-position="on-border" label="Date posted" grouped>
+                                <div class="control-container control is-expanded">
+                                    <a href="javascript:void(0)" @click="clearFilter('forumDatePostedFrom')" class="clear">x</a>
+                                    <wto-datepicker :value.sync="tableFilterModel.forumDatePostedFrom"
+                                                    placeholder="From"
+                                                    :today-text="'Today'"
+                                                    @on-data-change="searchByFilter"
+                                                    :min-date="new Date(1995, 0, 1)"
+                                                    :max-date="getLastDayOfNextYear"
+                                                    :clear-text="'Clear'"
+                                                    locale="en-GB">
+                                        :datetime-formatter="(time) => new Intl.DateTimeFormat('en-GB', { timezone: 'UTC' }).format(time)"
+                                    </wto-datepicker>
+                                </div>
+                                <div class="control-container control is-expanded">
+                                    <a href="javascript:void(0)" @click="clearFilter('forumDatePostedTo')" class="clear">x</a>
+                                    <wto-datepicker :value.sync="tableFilterModel.forumDatePostedTo"
+                                                    placeholder="To"
+                                                    :today-text="'Today'"
+                                                    :clear-text="'Clear'"
+                                                    @on-data-change="searchByFilter"
+                                                    :min-date="new Date(1995, 0, 1)"
+                                                    :max-date="getLastDayOfNextYear"
+                                                    :position="'is-bottom-left'"
+                                                    locale="en-GB">
+                                        :datetime-formatter="(time) => new Intl.DateTimeFormat('en-GB', { timezone: 'UTC' }).format(time)"
+                                    </wto-datepicker>
+                                </div>
+                            </b-field>
+                        </div>
+                    </div>
+                    <div class="columns pl-5" v-if="tableFilterModel.checkInformationAdded">
+                        <div class="column is-12 pt-0">
+                            <b-field class="mb-0" label-position="on-border" label="Type of Post">
+                                <div style="display: flex; flex-direction: column;">
+                                    <b-checkbox class="pb-1" @input="selectIsOfficialForum" v-model="tableFilterModel.isOfficialForum">
+                                        Official comments and replies that have been submitted
+                                    </b-checkbox>
+                                    <b-checkbox class="pb-1" @input="selectIsUnofficialTranslationForum" v-model="tableFilterModel.isUnofficialTranslationForum">
+                                        Unofficial translation(s)
+                                    </b-checkbox>
+                                    <b-checkbox class="pb-1" @input="selectisOtherForum" v-model="tableFilterModel.isOtherForum">
+                                        Other 
+                                    </b-checkbox>
+                                </div>
+                            </b-field>
+                        </div>
+                    </div>
+                    <div class="columns">
+                        <div class="column is-12 pt-1" style="position: relative">
+                            <b-checkbox @input="selectCheckRelatedSpecificTradeConcern" v-model="tableFilterModel.checkRelatedSpecificTradeConcern">
+                                Related to a trade concern
+                            </b-checkbox>
+                        </div>
+                    </div>
+                    <div class="columns mb-0" v-show="isSPSFilter || hasNoDomain">
+                        <div class="column is-4">
+                            <b-button label="SPS only" class="is-full-mobile" type="is-success" @click="spsOpen = !spsOpen" :icon-left="!spsOpen ? 'plus' : 'minus'" aria-controls="spsOnlyAria" />
+                        </div>
+                    </div>
+                    <div v-show="isSPSFilter || hasNoDomain">
+                        <b-collapse aria-id="spsOnlyAria" class="panel mb-0" animation="slide" v-model="spsOpen">
+                            <div class="columns mb-0">
+                                <div class="column is-12" style="position: relative">
+                                    <wto-multi-select @on-data-change="searchByFilter" ref="keywordTagInput" :label-position="'on-border'" :label="'Keywords'" :placeholder="'Select keyword(s)'" :on-border="true" :items="keywordItems" :ids.sync="tableFilterModel.keywordIds" :show-disclaimer-icon="true" disclaimer-tooltip="• Members may submit notifications using any HS version (e.g., HS 2022, HS 2017, HS 2012). ePing searches use HS 2022. If a Member uses an older HS version, ePing maps it to identify the correct match.
+• The HS and ICS columns include codes taken from the notification and/or assigned by the WTO Secretariat to improve search results. HS Codes applied by the Secretariat will be in HS 2022 and ICS Codes in Version 2.
+• The Keywords column includes terms that the WTO Secretariat may assign to facilitate searches.
+• If HS and/or ICS codes are not provided in the notification and none is assigned by the Secretariat, these columns will be empty in the export. In these cases, users may refer to product descriptions, descriptions of content and/or keywords."></wto-multi-select>
+                                    <a class="filter-anchor" href="javascript:void(0)" @click="clearFilter('keywords')">x</a>
+                                </div>
+                            </div>
+                            <div class="columns mb-0">
+                                <div class="column" style="position: relative">
+                                    <b-field class="mb-0" label-position="on-border" label="Regions or countries likely to be affected">
+                                        <b-select @input="searchByFilter" v-model="tableFilterModel.regionsOrCountriesLikelyToBeAffected" expanded>
+                                            <option v-for="option in regionOrCountriesLikelyToBeAffected" :value="option.value" :key="option.value">
+                                                {{ option.text }}
+                                            </option>
+                                        </b-select>
+                                    </b-field>
+                                    <a href="javascript:void(0)" style="position: absolute;right: 45px; top: 45px;font-weight: bold;" @click="clearFilter('regionsOrCountriesLikelyToBeAffected')" class="clear">x</a>
+                                </div>
+                            </div>
+                            <div class="columns mb-0" v-show="showSpecificCountryAffected">
+                                <div class="column is-12" style="position: relative">
+                                    <wto-multi-select @on-data-change="searchByFilter" ref="refSpecificCountriesToBeAffected" :label-position="'on-border'" :label="'Specific regions or countries likely to be affected'" :placeholder="'Select Country'"
+                                                      :on-border="true" :items="countries" :ids.sync="tableFilterModel.specificCountriesToBeAffected">
+                                    </wto-multi-select>
+                                    <a class="filter-anchor clear" href="javascript:void(0)" @click="clearFilter('specificCountriesToBeAffected')">x</a>
+                                </div>
+                            </div>
+                            <div class="columns mb-0">
+                                <div class="column is-12" style="position: relative">
+                                    <wto-multi-select @on-data-change="searchByFilter" ref="refInternationStandards" :label-position="'on-border'" :label="'International standard, guideline or recommendation'" :placeholder="'Select Standard(s)'"
+                                                      :on-border="true" :items="internationStandards" :ids.sync="tableFilterModel.internationStandards">
+                                    </wto-multi-select>
+                                    <a class="filter-anchor clear" href="javascript:void(0)" @click="clearFilter('internationStandards')">x</a>
+                                </div>
+                            </div>
+                            <div class="columns mb-0">
+                                <div class="column" style="position: relative">
+                                    <b-field class="mb-0" label-position="on-border" label="Conformity with International Standard">
+                                        <b-select @input="searchByFilter" v-model="tableFilterModel.conformityWithInternationalStandard" expanded>
+                                            <option v-for="option in conformityWithInternationalStandard" :value="option.value" :key="option.value">
+                                                {{ option.text }}
+                                            </option>
+                                        </b-select>
+                                    </b-field>
+                                    <a href="javascript:void(0)" style="position: absolute;right: 45px; top: 45px;font-weight: bold;" @click="clearFilter('conformityWithInternationalStandard')" class="clear">x</a>
+                                </div>
+                            </div>
+                            <div class="columns mb-0">
+                                <div class="column" style="position: relative">
+                                    <b-field class="mb-0" label-position="on-border" label="Trade Facilitating Measure">
+                                        <b-select @input="searchByFilter" v-model="tableFilterModel.tradeFacilitatingMeasures" expanded>
+                                            <option v-for="option in tradeFacilitatingMeasure" :value="option.value" :key="option.value">
+                                                {{ option.text }}
+                                            </option>
+                                        </b-select>
+                                    </b-field>
+                                    <a href="javascript:void(0)" style="position: absolute;right: 45px; top: 45px;font-weight: bold;" @click="clearFilter('tradeFacilitatingMeasures')" class="clear">x</a>
+                                </div>
+                            </div>
+                            <div class="columns mb-0">
+                                <div class="column is-12" style="position: relative">
+                                    <wto-multi-select @on-data-change="searchByFilter" ref="refSpsReasonForAddendum" :label-position="'on-border'" :label="'Reason for addendum'" :placeholder="'Reason for addendum'" :on-border="true" :items="azureSpsReasonForAddendum" :ids.sync="tableFilterModel.spsReasonForAddendum">
+                                    </wto-multi-select>
+                                    <a class="filter-anchor clear" href="javascript:void(0)" @click="clearFilter('spsReasonForAddendum')">x</a>
+                                </div>
+                            </div>
+                        </b-collapse>
+                    </div>
+                    <div class="columns mb-0" v-show="isTBTFilter || hasNoDomain">
+                        <div class="column is-4">
+                            <b-button label="TBT only" class="is-full-mobile" type="is-primary" @click="tbtOpen = !tbtOpen" :icon-left="!tbtOpen ? 'plus' : 'minus'" aria-controls="tbtOnlyAria" />
+                        </div>
+                    </div>
+                    <div v-show="isTBTFilter || hasNoDomain">
+                        <b-collapse aria-id="tbtOnlyAria" class="panel mb-0" animation="slide" v-model="tbtOpen">
+                            <div class="columns mb-0">
+                                <div class="column is-12" style="position: relative">
+                                    <wto-multi-select @on-data-change="searchByFilter" ref="refTypeOfMeasure" :label-position="'on-border'" :label="'Type of Measure'" :placeholder="'Select type of measure(s)'"
+                                                      :on-border="true" :items="typeOfMeasures" :ids.sync="tableFilterModel.typeOfMeasures">
+                                    </wto-multi-select>
+                                    <a class="filter-anchor clear" href="javascript:void(0)" @click="clearFilter('typeOfMeasures')">x</a>
+                                </div>
+                            </div>
+                            <div class="columns mb-0">
+                                <div class="column is-12" style="position: relative">
+                                    <wto-multi-select @on-data-change="searchByFilter" ref="refTbtReasonForAddendum" :label-position="'on-border'" :label="'Reason for addendum'" :placeholder="'Reason for addendum'" :on-border="true" :items="azureTbtReasonForAddendum" :ids.sync="tableFilterModel.tbtReasonForAddendum">
+                                    </wto-multi-select>
+                                    <a class="filter-anchor clear" href="javascript:void(0)" @click="clearFilter('tbtReasonForAddendum')">x</a>
+                                </div>
+                            </div>
+                        </b-collapse>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" v-if="notifyingMemberFacets && notifyingMemberFacets.length > 0">
+            <header class="card-header pt-5">
+                <h1 class="card-header-title">Top 10 notifying Members</h1>
+            </header>
+            <div class="card-content pt-3">
+                <div class="content">
+                    <ul class="list-group">
+                        <li v-for="item in notifyingMemberFacets" :key="item.name" class="list-group-item align-items-center pb-0">
+                            <b-field>
+                                <b-checkbox @input="selectNotificationMember" v-model="selectedNotifyingMemberFacets" :native-value="item.name">
+                                    {{ item.displayName }}
+                                    <template v-if="item.count > 0">
+                                        ({{ item.count }})
+                                    </template>
+                                </b-checkbox>
+                            </b-field>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+        <section class="card" v-if="objectiveFacets && objectiveFacets.length > 0">
+            <header class="card-header pt-5">
+                <h1 class="card-header-title">Top 10 objectives</h1>
+            </header>
+            <div class="card-content pt-3">
+                <div class="content">
+                    <ul class="list-group">
+                        <li v-for="item in objectiveFacets" :key="item.name" class="list-group-item align-items-center pb-0">
+                            <b-field>
+                                <b-checkbox @input="selectObjective" v-model="selectedObjectiveFacets" :native-value="item.name">
+                                    {{ item.displayName }}
+                                    <template v-if="item.count > 0">
+                                        ({{ item.count }})
+                                    </template>
+                                </b-checkbox>
+                            </b-field>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+        <section class="card" v-if="keywordFacets && keywordFacets.length > 0">
+            <header class="card-header pt-5">
+                <h1 class="card-header-title">Top 10 keywords (SPS only)</h1>
+            </header>
+            <div class="card-content pt-3">
+                <div class="content">
+                    <ul class="list-group">
+                        <li v-for="item in keywordFacets" :key="item.name" class="list-group-item align-items-center pb-0">
+                            <b-field>
+                                <b-checkbox @input="selectKeyword" v-model="selectedKeywordFacets" :native-value="item.name">
+                                    {{ item.displayName }}
+                                    <template v-if="item.count > 0">
+                                        ({{ item.count }})
+                                    </template>
+                                </b-checkbox>
+                            </b-field>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </div>
+</b-sidebar>
+	<div class="columns is-reversed-touch">
+		<section class="column is-12-desktop">
+			<section class="card">
+				<div class="columns mb-0 mt-0">
+					<div class="column pb-0">
+						<header class="card-header">
+							<h1 class="card-header-title">
+								Search notifications
+							</h1>
+						</header>
+					</div>
+					<div class="column is-8 pb-0" style="display: flex">
+						<div class="buttons" style="padding: 2rem 2rem 0 2rem;justify-content: flex-end; width: 100%">
+							<button type="button" class="button export-to-excel-color is-full-mobile v-step-1" :disabled="isExporting" @click.prevent="checkExportTotalCount">
+								<span v-if="isExporting"><i class="fas fa-circle-notch fa-spin"></i> Exporting...</span>
+								<span v-else>
+									<i class="fal fa-sign-in fa-rotate-90"></i>
+									Export search results
+									<b-tooltip class="pl-1 search-product-free-text"  label='Download the results of your current search' type="is-primary is-light" position="is-bottom" size="is-small" multilined>
+                                		<b-icon pack="far" icon="info-circle" size="is-small"></b-icon>
+	                                </b-tooltip>
+								</span>
+							</button>
+						</div>
+					</div>
+				</div>
+				<div class="card-content">
+					<div class="content">
+						<div class="notification">
+							<div class="content">
+								<div class="columns">
+										<div class="column is-4 is-offset-8" style="position: relative">
+											<div class="control-container">
+                                                <wto-multi-select ref="domainTagInput" @on-data-change="searchByFilter" :label-position="'on-border'" :label="'Area (SPS, TBT)'" :placeholder="'Select SPS and/or TBT'" :on-border="true" :items="domains" :ids.sync="tableFilterModel.domainIds"> </wto-multi-select>
+											</div>
+											<a href="javascript:void(0)" @click="clearFilter('domain')" class="filter-anchor">x</a>
+										</div>
+								</div>
+								<div class="columns">
+									<div class="column is-8">
+										<div class="field is-floating-label">
+											<label class="label">
+												Free text search
+												<a title="How to use the free text search" style="text-decoration: none" href="javascript:void(0)" @click="showSearchHelpModal = true">
+													<b-icon pack="far" icon="info-circle" size="is-small"></b-icon>
+												</a>
+											</label>
+											<div class="control-container">
+												<a href="javascript:void(0)" @click="clearFilter('freeText')" class="clear">x</a>
+												<b-input @input="onFilterInputChange" v-model="tableFilterModel.freeText"></b-input>
+											</div>
+										</div>
+									</div>
+									<div class="column is-4">
+										<b-field label-position="on-border" label="Notification symbol">
+											<div class="control-container">
+												<a href="javascript:void(0)" @click="clearFilter('symbol')" class="clear">x</a>
+												<b-input @input="onFilterInputChange" v-model="tableFilterModel.documentSymbol"></b-input>
+											</div>
+										</b-field>
+									</div>
+								</div>
+
+								<div class="columns">
+									<div class="column is-4" style="position: relative">
+										<wto-multi-select @on-data-change="searchByFilter" ref="memberTagInput" :label-position="'on-border'" :label="'Notifying Member'" :placeholder="'Select notifying Member(s)'" :on-border="true" :items="countries" :ids.sync="tableFilterModel.countryIds"></wto-multi-select>
+										<a class="filter-anchor" href="javascript:void(0)" @click="clearFilter('country')">x</a>
+									</div>
+									<div class="column is-4">
+										<b-field label-position="on-border" label="Distribution date from">
+											<div class="control-container">
+												<a href="javascript:void(0)" @click="clearFilter('distributionDateFrom')" class="clear">x</a>
+												<wto-datepicker :value.sync="tableFilterModel.distributionDateFrom"
+																:today-text="'Today'"
+																@on-data-change="searchByFilter"
+																:min-date="new Date(1995, 0, 1)"
+																:max-date="getLastDayOfNextYear"
+																:clear-text="'Clear'"
+																locale="en-GB">
+													:datetime-formatter="(time) => new Intl.DateTimeFormat('en-GB', { timezone: 'UTC' }).format(time)"
+												</wto-datepicker>
+											</div>
+										</b-field>
+									</div>
+									<div class="column is-4">
+										<b-field label-position="on-border" label="Distribution date to">
+											<div class="control-container">
+												<a href="javascript:void(0)" @click="clearFilter('distributionDateTo')" class="clear">x</a>
+												<wto-datepicker :value.sync="tableFilterModel.distributionDateTo"
+												                :today-text="'Today'"
+												                :clear-text="'Clear'"
+												                @on-data-change="searchByFilter"
+												                :min-date="new Date(1995, 0, 1)"
+																:max-date="getLastDayOfNextYear"
+												                :position="'is-bottom-left'"
+												                locale="en-GB">
+													:datetime-formatter="(time) => new Intl.DateTimeFormat('en-GB', { timezone: 'UTC' }).format(time)"
+												</wto-datepicker>
+											</div>
+										</b-field>
+									</div>
+								</div>
+								<div class="columns" v-if="searchedFilters || searchedFacets">
+									<div class="column">
+										<span v-if="searchedFilters" v-html="searchedFilters"></span>
+										<span v-if="searchedFacets" v-html="searchedFacets"></span>
+									</div>
+								</div>
+								<div class="columns">
+									<div class="column is-4">
+										<b-button label="Search more fields" class="is-full-mobile is-fullwidth" type="is-primary" @click="sideBarOpen = !sideBarOpen" :icon-right="!sideBarOpen ? 'plus' : 'minus'"/>
+									</div>
+									<div class="column is-4">
+									</div>
+									<div class="column is-4">										
+										<b-button label="Clear filter(s)" class="is-full-mobile is-fullwidth"
+										          type="is-danger"
+										          icon-right="filter"
+										          @click="clearFilters">
+										</b-button>
+									</div>
+								</div>
+							</div>
+						</div>
+						<b-notification v-if="!loading && isServiceBusy" type="is-warning" :closable="false" role="alert">
+							Search is temporarily unavailable. Please try again in a minute.
+						</b-notification>
+						<div v-if="loading">
+							<loading loading-text="Loading..."></loading>
+
+
+						</div>
+						<div v-else style="position: relative">
+							<div style="position: absolute; top: 5px; left: 5px">Showing {{ startRow }} - {{ endRow }} of {{ totalTableItems }} </div>
+<b-table ref="notificationTable"
+         :striped="true"
+         :hoverable="true"
+         :narrowed="true"
+         :data="items"
+         paginated
+         backend-pagination
+         :per-page="tablePageSize"
+         :total="totalTableItems"
+         @page-change="onPageChange"
+         :current-page.sync="currentPage"
+         :pagination-simple="false"
+         pagination-position="both"
+         backend-sorting
+         default-sort-direction="desc"
+         :default-sort="[notificationSortField, notificationSortOrder]"
+         @sort="onSort"
+         sort-icon="caret-up"
+         sort-icon-size="is-small"
+         detail-key="id"
+         :opened-detailed="defaultOpenedDetails"
+         :show-detail-icon="showDetailIcon"
+         class="notification-table">
+
+    <b-table-column field="notifyingMemberCode" sortable label="Notifying Member" width="15%" v-slot="props">
+        <span v-if="props.row.isParent" style="font-weight:bold">{{ props.row.notifyingMember }}</span>
+        <span v-else>{{ props.row.notifyingMember }}</span>
+        <related-trade-concerns @view-notification="showRelatedTradeConcernDetails" :document-symbol="props.row.documentSymbol" :notification-id="props.row.id" :is-reference="true"></related-trade-concerns>
+    </b-table-column>
+
+    <b-table-column field="documentSymbol" sortable v-slot="props" width="35%" label="Symbol and title ">
+        <div class="search-text-overflow" style="min-height: 80px;">
+            <a :href="viewUrl(props.row.documentSymbol)" onclick="return false;" @click="showDataDetails(props.row.documentSymbol)">{{ props.row.documentSymbol }}</a>
+            <a class="search-product-free-text" title="Download Document" style="text-decoration: none; color: #363636" @click.prevent="downloadDocument(props.row.id)">
+                <b-icon pack="fas" icon="file-word" type="is-primary" size="is-small"></b-icon>
+            </a>
+            <span :title="removeTags(props.row.title)">{{ removeTags(props.row.title) }}</span>
+        </div>
+        <div v-if="hasRelevanceDetails">
+            <a onclick="return false;" @click="showRelevantDetails(props.row.documentSymbol, props.row.searchRelevances)">Relevant Details</a>
+        </div>
+        <div style="display:flex; flex-direction: row; justify-content: start; align-items: center; gap: 10px;">
+            <unofficial-translation :notification-id="props.row.id" :symbol="props.row.documentSymbol" :is-authenticated="false"></unofficial-translation>
+            <crn-attachment-links :notification-id="props.row.id"></crn-attachment-links>
+        </div>
+    </b-table-column>
+
+    <b-table-column field="distributionDate" sortable label="Distribution/Comments" width="20%">
+        <template v-slot:header="{ column }">
+            {{ column.label }}
+            <b-tooltip class="search-product-free-text" label="The (first) date listed in this column indicates when the notification was circulated to WTO Members, the hourglass and second date identify notifications for which the comment period is currently open and indicates until when." type="is-primary is-light" position="is-bottom" size="is-small" multilined>
+                <b-icon pack="far" icon="info-circle" size="is-small"></b-icon>
+            </b-tooltip>
+        </template>
+        <template v-slot="props">
+            {{ props.row.distributionDate | dateFilter }}
+            <div v-if="compareDate(props.row.commentDeadlineDate)" style="padding-top: 5px">
+                <i class="fal fa-hourglass-start"></i>
+                {{ props.row.commentDeadlineDate | dateFilter }}
+            </div>
+        </template>
+    </b-table-column>
+
+    <b-table-column field="productsFreeText" width="20%" label="Products covered">
+        <template v-slot:header="{ column }">
+            {{ column.label }}
+            <b-tooltip class="search-product-free-text" :label='removeTags(searchProductHelpContent)' type="is-primary is-light" position="is-bottom" size="is-small" multilined>
+                <b-icon pack="far" icon="info-circle" size="is-small"></b-icon>
+            </b-tooltip>
+        </template>
+        <template v-slot="props">
+            <div class="truncate-overflow-3" :title="removeTags(props.row.productsFreeText)">{{ removeTags(props.row.productsFreeText) }}</div>
+        </template>
+    </b-table-column>
+
+    <b-table-column width="5%" v-slot="props">
+            <div class="favorite-notification">
+                <b-tooltip label="add to favourites?" type="is-primary is-light" position="is-bottom" size="is-small" multilined>
+                    <b-button type="is-text" @click="showLoginRequired(loginRequiredTitles.favorite)"><b-icon size="is-medium" pack="far" icon="star" type="is-dark"></b-icon></b-button>
+                </b-tooltip>
+            </div>
+            <notification-forum :country-id="props.row.countryId" :domain="props.row.domainId" :show-forum.sync="showForum" :has-national-forum.sync="hasNationalForum" :notification-id="props.row.id" :selected-notification-id.sync="forumViewModel.notificationId" is-show-as-icon="true"></notification-forum>
+            <div v-if="!nonShareableNotificationTypes.includes(props.row.notificationType)" class="favorite-notification">
+                <b-tooltip label="Send comments/questions to your Enquiry Point and/or share the notification." type="is-primary is-light" position="is-bottom" size="is-small" multilined>
+                    <b-button class="email" @click="showLoginRequired(loginRequiredTitles.share)"><b-icon icon="envelope" size="is-medium" type="is-primary"></b-icon></b-button>
+                </b-tooltip>
+            </div>
+    </b-table-column>
+</b-table>
+<div style="position: absolute; bottom: 0; left: 5px">Showing {{ startRow }} - {{ endRow }} of {{ totalTableItems }} </div>
+						</div>
+					</div>
+				</div>
+				<v-tour name="shareNotificationTour" :steps="shareNotificationTourSteps" :callbacks="shareNotificationTourCallbacks" :options="shareNotificationTourOptions"></v-tour>
+			</section>
+		</section>
+	</div>
+</main>
+
+<b-modal v-model="showDetails" #default="props">
+	<div class="modal-card" style="width: 100% !important; height: 100% !important">
+		<header class="modal-card-head">
+			<p class="modal-card-title truncate-overflow-1" :title="viewModel.symbol">{{ viewModel.symbol }}</p>
+		</header>
+		<section class="modal-card-body">
+			<div class="columns" style="height: 100%; display: flex; flex-direction: column;">
+				<related-notifications :document-symbol="viewModel.symbol" :search-url="searchUrl"></related-notifications>
+				<tbt-regular-referenced-notifications :document-symbol="viewModel.symbol" :search-url="searchUrl"></tbt-regular-referenced-notifications>
+				<div style="position: relative">
+					<notification-forum v-if="isShowLinkToForum" :country-id="viewModel.countryId" :domain="viewModel.domain" :notification-id="viewModel.id" :is-open-through-link.sync="isOpenThroughLink" :show-forum.sync="showForum" :search-url="searchUrl"></notification-forum>
+					<div v-else class="column is-full pt-0 pb-1 pl-0">&nbsp;</div>
+					<notification-download-document :notification-id="viewModel.id"></notification-download-document>
+				</div>
+				<div class="column is-full m-0 p-0" style="flex: 1;" v-if="viewModel.dolLink">
+					<iframe :src="viewModel.dolLink" style="height: 100%; width: 100%"></iframe>
+				</div>
+			</div>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<b-button label="Close" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+<b-modal v-model="showUserFilters" #default="props">
+	<div class="modal-card" style="width: 100% !important">
+		<header class="modal-card-head">
+			<p class="modal-card-title">Saved filters &amp; favourite notifications</p>
+		</header>
+		<section class="modal-card-body">
+
+			<div class="columns">
+				<div class="column">
+					<b-field label="Name" :type="userFilterViewModel.errors.Name ? 'is-danger' : ''" :message="userFilterViewModel.errors.Name">
+						<b-input v-model="userFilterViewModel.name"></b-input>
+					</b-field>
+				</div>
+			</div>
+
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<button type="button" class="button is-primary" :disabled="isSaving" @click.prevent="saveUserFilter">
+				<span v-if="isSaving"><i class="fas fa-circle-notch fa-spin"></i> Saving...</span>
+				<span v-else>Save</span>
+			</button>
+			<b-button label="Cancel" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+<b-modal v-model="showForum" #default="props">
+	<div class="modal-card" style="width: 100% !important">
+		<header class="modal-card-head">
+			<p class="modal-card-title">Follow-up on notifications</p>
+		</header>
+		<section class="modal-card-body">
+			<b-tabs class="forum-tab" v-model="forumTabSelected" @input="forumTabChange" expanded type="is-toggle">
+				<b-tab-item label="International forum">
+					
+<div v-if="isForumDetailsLoading">
+    <loading loading-text="Loading..."></loading>
+
+
+</div>
+<div v-else>
+
+    <div class="columns">
+        <div class="column pr-0">
+            <div class="forum-title">
+                <div class="truncate-overflow-1" style="max-width: 70%" :title="forumViewModel.documentSymbol">
+                    <a href="javascript:void(0)" @click="showDataDetails(forumViewModel.documentSymbol, 'forum')">{{ forumViewModel.documentSymbol }}</a>
+                </div>
+                <country-eping-administrator v-if="forumViewModel.forumType == 1" :notification-id="forumViewModel.notificationId"></country-eping-administrator>
+                <div class="columns mb-0">
+                    <div class="column">
+                        <span class="has-text-weight-bold" style="color: #730c1c !important;">{{ forumViewModel.title | stripHtml }}</span>
+                        <span class="has-text-weight-bold" style="color: #730c1c !important;"> {{ forumViewModel.distributionDate | dateMonthNameFilter }}</span>
+                    </div>
+                </div>
+                <div class="columns">
+                    <div class="column pt-0 pb-0">
+                        <div>
+                            <span v-html="internationalForumContentSplice"></span>
+                            <a v-if="!readMoreActivated" @click="readMoreActivated = !readMoreActivated" href="javascript:void(0)">Read More...</a>
+                            <a v-if="readMoreActivated" @click="readMoreActivated = !readMoreActivated" href="javascript:void(0)">Read Less..</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <related-trade-concerns :document-symbol="forumViewModel.documentSymbol"></related-trade-concerns>
+        </div>
+    </div>
+
+    
+<div class="columns mb-0">
+    <div class="column">
+        <div v-if="isMessageThreadLoading">
+            <loading loading-text="Loading..."></loading>
+
+
+        </div>
+        <div v-else class="forum-message-container">
+            <div :class="item.isOwnMessage ? `columns mb-0 mr-0 is-justify-content-end` : `columns mb-0`" v-for="(item, index) in forumViewModel.forumThreads" v-bind:key="index">
+                <div class="column is-11">
+                    <div class="text-end" v-if="item.isOwnMessage">
+                        <span class="has-text-dark has-text-weight-bold" style="font-size: xx-small !important;">{{ item.datePosted | chatDateTimeFilter }} <span v-if="item.lastDateEdited">| Last edited: {{ item.lastDateEdited | dateTimeFilter }}</span> </span>
+                        <span class="has-text-dark has-text-weight-bold" style="font-size: small !important;">{{ item.user }}</span>
+                    </div>
+                    <div v-else>
+                        <span class="has-text-dark has-text-weight-bold" style="font-size: small !important;">{{ item.user }}</span>
+                        <span class="has-text-dark has-text-weight-bold pr-3" style="font-size: xx-small !important;">{{ item.datePosted | chatDateTimeFilter }} <span v-if="item.lastDateEdited">| Last edited: {{ item.lastDateEdited | dateTimeFilter }}</span></span>
+                    </div>
+                    <b-field :class="item.isOwnMessage ? 'chat-message right' : 'chat-message left'">
+                        <b-message :class="item.isOwnMessage ? 'forum-user-own-message' : ''" size="is-small">
+                            <div class="columns" v-if="item.quoteMessage" style="padding-right: 50px">
+                                <div class="column" style="padding-top: 20px">
+                                    <b-message type="is-dark" style="border-left: 2px solid grey;">
+                                        <div class="chat-message-body">
+                                            <div class="columns">
+                                                <div class="column pt-1 pb-1">
+                                                    <span class="has-text-grey has-text-weight-bold" style="font-size: small !important;">{{ item.quoteMessage.user }}</span>
+                                                    <span class="has-text-grey has-text-weight-bold pr-3" style="font-size: xx-small !important;">{{ item.quoteMessage.datePosted | chatDateTimeFilter }}</span>
+                                                    <div v-html="item.quoteMessage.text" class="has-text-grey quoted-message"></div>
+                                                </div>
+                                            </div>
+                                            <div v-if="item.quoteMessage.attachments && item.quoteMessage.attachments.length > 0" class="columns pt-1 pb-1">
+                                                <div class="column pt-1 pb-1">
+                                                    <b-icon pack="far" icon="download" size="is-small" type="is-primary"></b-icon>
+                                                    <span v-for="(attachment, index) in item.quoteMessage.attachments" v-bind:key="attachment.id">
+                                                        <a style="color: #0092cc" @click="downloadFile(attachment.id, attachment.guid, attachment.fileName)">{{ attachment.fileName }}</a>
+                                                        <span class="has-text-dark" v-if="item.quoteMessage.attachments.length > 1 && item.quoteMessage.attachments.length -1 !== index"> , </span>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </b-message>
+                                </div>
+                            </div>
+                            <div class="columns">
+                                <div v-if="item.isOfficial" class="column pt-0 pb-1" style="padding-right: 50px">
+                                    <span class="has-text-dark is-uppercase has-text-weight-bold is-italic">
+                                        <i class="fas fa-check has-text-success"></i> Official comments and replies that have been submitted
+                                    </span>
+                                </div>
+                                <div v-if="item.isUnofficialTranslation" class="column pt-0 pb-1" style="padding-right: 50px">
+                                    <span class="has-text-dark is-uppercase has-text-weight-bold is-italic">
+                                        Unofficial translation(s)<template v-if="item.isVerifiedTranslation"> - Verified</template>
+                                    </span>
+                                    <b-tooltip v-if="item.isVerifiedTranslation" class="forum-verified-tooltip" type="is-primary" position="is-right" size="is-large" multilined append-to-body>
+                                        <b-icon pack="far" icon="info-circle" size="is-small" type="is-info"></b-icon>
+                                        <template v-slot:content>
+                                            <static-content :code="'notification-forum-verified-translation-tooltip'" :language="1"></static-content>
+                                        </template>
+                                    </b-tooltip>
+                                </div>
+                                <div v-if="item.isOther" class="column pt-0 pb-1" style="padding-right: 50px">
+                                    <span class="has-text-dark is-uppercase has-text-weight-bold is-italic">
+                                        Other 
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="columns">
+                                <div class="column pt-1 pb-1" style="padding-right: 50px">
+                                    <div v-html="item.text" class="has-text-dark quoted-message"></div>
+                                </div>
+                            </div>
+                            <div v-if="item.attachments && item.attachments.length > 0" class="columns pt-1 pb-1">
+                                <div class="column pt-1 pb-1">
+                                    <b-icon pack="far" icon="download" size="is-small" type="is-primary"></b-icon>
+                                    <span v-for="(attachment, index) in item.attachments" v-bind:key="attachment.id">
+                                        <a style="color: #0092cc" @click="downloadFile(attachment.id, attachment.guid, attachment.fileName)">{{ attachment.fileName }}</a>
+                                        <span class="has-text-dark" v-if="item.attachments.length > 1 && item.attachments.length -1 !== index"> , </span>
+                                    </span>
+                                </div>
+                            </div>
+                        </b-message>
+                    </b-field>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+</div>
+				</b-tab-item>
+				<b-tab-item v-if="hasNationalForum" label="National forum">
+					<div v-if="isNationalForumDetailsLoading">
+	<loading loading-text="Loading..."></loading>
+
+
+</div>
+<div v-else>
+	
+	<div class="columns">
+		<div class="column pr-0">
+			<div class="forum-title">
+				<div class="truncate-overflow-1" style="max-width: 70%" :title="forumViewModel.documentSymbol">
+					<a href="javascript:void(0)" @click="showDataDetails(forumViewModel.documentSymbol, 'forum')">{{ forumViewModel.documentSymbol }}</a>
+				</div>
+				<country-eping-administrator v-if="forumViewModel.forumType == 1" :notification-id="forumViewModel.notificationId"></country-eping-administrator>
+				<div class="columns mb-0">
+					<div class="column">
+						<span class="has-text-weight-bold" style="color: #730c1c !important;">{{ forumViewModel.title | stripHtml }}</span>
+						<span class="has-text-weight-bold" style="color: #730c1c !important;"> {{ forumViewModel.distributionDate | dateMonthNameFilter }}</span>
+					</div>
+				</div>
+				<div class="columns">
+                	<div class="column pt-0 pb-0">
+                		 <div>
+							<static-content :code="'notification-forum-national-instruction'" :language="1"></static-content>
+                        </div>
+                	</div>
+                </div>
+			</div>
+			<related-trade-concerns :document-symbol="forumViewModel.documentSymbol"></related-trade-concerns>
+		</div>
+	</div>
+	
+	
+	
+	
+<div class="columns mb-0">
+    <div class="column">
+        <div v-if="isMessageThreadLoading">
+            <loading loading-text="Loading..."></loading>
+
+
+        </div>
+        <div v-else class="forum-message-container">
+            <div :class="item.isOwnMessage ? `columns mb-0 mr-0 is-justify-content-end` : `columns mb-0`" v-for="(item, index) in forumViewModel.forumThreads" v-bind:key="index">
+                <div class="column is-11">
+                    <div class="text-end" v-if="item.isOwnMessage">
+                        <span class="has-text-dark has-text-weight-bold" style="font-size: xx-small !important;">{{ item.datePosted | chatDateTimeFilter }} <span v-if="item.lastDateEdited">| Last edited: {{ item.lastDateEdited | dateTimeFilter }}</span> </span>
+                        <span class="has-text-dark has-text-weight-bold" style="font-size: small !important;">{{ item.user }}</span>
+                    </div>
+                    <div v-else>
+                        <span class="has-text-dark has-text-weight-bold" style="font-size: small !important;">{{ item.user }}</span>
+                        <span class="has-text-dark has-text-weight-bold pr-3" style="font-size: xx-small !important;">{{ item.datePosted | chatDateTimeFilter }} <span v-if="item.lastDateEdited">| Last edited: {{ item.lastDateEdited | dateTimeFilter }}</span></span>
+                    </div>
+                    <b-field :class="item.isOwnMessage ? 'chat-message right' : 'chat-message left'">
+                        <b-message :class="item.isOwnMessage ? 'forum-user-own-message' : ''" size="is-small">
+                            <div class="columns" v-if="item.quoteMessage" style="padding-right: 50px">
+                                <div class="column" style="padding-top: 20px">
+                                    <b-message type="is-dark" style="border-left: 2px solid grey;">
+                                        <div class="chat-message-body">
+                                            <div class="columns">
+                                                <div class="column pt-1 pb-1">
+                                                    <span class="has-text-grey has-text-weight-bold" style="font-size: small !important;">{{ item.quoteMessage.user }}</span>
+                                                    <span class="has-text-grey has-text-weight-bold pr-3" style="font-size: xx-small !important;">{{ item.quoteMessage.datePosted | chatDateTimeFilter }}</span>
+                                                    <div v-html="item.quoteMessage.text" class="has-text-grey quoted-message"></div>
+                                                </div>
+                                            </div>
+                                            <div v-if="item.quoteMessage.attachments && item.quoteMessage.attachments.length > 0" class="columns pt-1 pb-1">
+                                                <div class="column pt-1 pb-1">
+                                                    <b-icon pack="far" icon="download" size="is-small" type="is-primary"></b-icon>
+                                                    <span v-for="(attachment, index) in item.quoteMessage.attachments" v-bind:key="attachment.id">
+                                                        <a style="color: #0092cc" @click="downloadFile(attachment.id, attachment.guid, attachment.fileName)">{{ attachment.fileName }}</a>
+                                                        <span class="has-text-dark" v-if="item.quoteMessage.attachments.length > 1 && item.quoteMessage.attachments.length -1 !== index"> , </span>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </b-message>
+                                </div>
+                            </div>
+                            <div class="columns">
+                                <div v-if="item.isOfficial" class="column pt-0 pb-1" style="padding-right: 50px">
+                                    <span class="has-text-dark is-uppercase has-text-weight-bold is-italic">
+                                        <i class="fas fa-check has-text-success"></i> Official comments and replies that have been submitted
+                                    </span>
+                                </div>
+                                <div v-if="item.isUnofficialTranslation" class="column pt-0 pb-1" style="padding-right: 50px">
+                                    <span class="has-text-dark is-uppercase has-text-weight-bold is-italic">
+                                        Unofficial translation(s)<template v-if="item.isVerifiedTranslation"> - Verified</template>
+                                    </span>
+                                    <b-tooltip v-if="item.isVerifiedTranslation" class="forum-verified-tooltip" type="is-primary" position="is-right" size="is-large" multilined append-to-body>
+                                        <b-icon pack="far" icon="info-circle" size="is-small" type="is-info"></b-icon>
+                                        <template v-slot:content>
+                                            <static-content :code="'notification-forum-verified-translation-tooltip'" :language="1"></static-content>
+                                        </template>
+                                    </b-tooltip>
+                                </div>
+                                <div v-if="item.isOther" class="column pt-0 pb-1" style="padding-right: 50px">
+                                    <span class="has-text-dark is-uppercase has-text-weight-bold is-italic">
+                                        Other 
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="columns">
+                                <div class="column pt-1 pb-1" style="padding-right: 50px">
+                                    <div v-html="item.text" class="has-text-dark quoted-message"></div>
+                                </div>
+                            </div>
+                            <div v-if="item.attachments && item.attachments.length > 0" class="columns pt-1 pb-1">
+                                <div class="column pt-1 pb-1">
+                                    <b-icon pack="far" icon="download" size="is-small" type="is-primary"></b-icon>
+                                    <span v-for="(attachment, index) in item.attachments" v-bind:key="attachment.id">
+                                        <a style="color: #0092cc" @click="downloadFile(attachment.id, attachment.guid, attachment.fileName)">{{ attachment.fileName }}</a>
+                                        <span class="has-text-dark" v-if="item.attachments.length > 1 && item.attachments.length -1 !== index"> , </span>
+                                    </span>
+                                </div>
+                            </div>
+                        </b-message>
+                    </b-field>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+	
+	<b-collapse class="pb-2" v-model="nationalForumViewModel.isPostMessage" aria-id="nationalForumPostMessage">
+		<template #trigger>
+			<b-button label="Post a message"
+			          type="is-primary"
+			          aria-controls="nationalForumPostMessage"/>
+		</template>
+		<div class="notification">
+			<div class="columns" v-if="nationalForumViewModel.quoteMessage">
+                <div class="column pt-0 pb-0">
+                	<b-message class="quoted-message-container" type="is-light" :closable="false" style="border-left: 2px solid grey;">
+                		<template #header>
+                			<span class="has-text-dark has-text-weight-bold" style="font-size: small !important;">{{ nationalForumViewModel.quoteMessage.user }}</span>
+                			<span class="has-text-dark has-text-weight-bold pr-3" style="font-size: xx-small !important;">{{ nationalForumViewModel.quoteMessage.datePosted | chatDateTimeFilter }}</span>
+                			<div style="position: absolute;right: 0;top: 0;">
+                				<b-button class="is-pulled-right" @click="handleRemoveQuoteMessage">
+                					<b-icon pack="far" icon="times" type="is-danger"></b-icon>
+                				</b-button>
+                			</div>
+                		</template>
+                		<div class="chat-message-body">
+                			<div class="columns">
+                				<div class="column pt-1 pb-1">
+                					<div v-html="nationalForumViewModel.quoteMessage.text" class="has-text-dark quoted-message"></div>
+                				</div>
+                			</div>
+                			<div v-if="nationalForumViewModel.quoteMessage.attachments && nationalForumViewModel.quoteMessage.attachments.length > 0" class="columns pt-1 pb-1">
+                				<div class="column pt-1 pb-1">
+                					<b-icon pack="far" icon="download" size="is-small" type="is-primary"></b-icon>
+                					<span v-for="(attachment, index) in nationalForumViewModel.quoteMessage.attachments" v-bind:key="attachment.id">
+		                                <a style="color: #0092cc"  @click="downloadFile(attachment.id, attachment.guid, attachment.fileName)">{{ attachment.fileName }}</a>
+		                                <span class="has-text-dark" v-if="nationalForumViewModel.quoteMessage.attachments.length > 1 && nationalForumViewModel.quoteMessage.attachments.length -1 !== index"> , </span>
+	                                </span>
+                                </div>
+                			</div>
+                		</div>
+                	</b-message>
+                </div>
+            </div>
+			<div class="content">
+				<div class="columns">
+					<div class="column">
+						<b-field label="Message" :type="nationalForumViewModel.errors.Text ? 'is-danger' : ''" :message="nationalForumViewModel.errors.Text">
+							<wto-ck-editor :view-model-data.sync="nationalForumViewModel.text"></wto-ck-editor>
+						</b-field>
+					</div>
+				</div>
+				<div class="columns">
+					<div class="column pt-0 is-6">
+						<div class="columns">
+							<div class="column" style="display:inline-flex !important;">
+								<b-field class="file is-danger">
+									<file-upload-button :accepted-files="acceptedFiles" :multiple="true" :attachments.sync="files" @input="uploadFileAttachment"></file-upload-button>
+								</b-field>
+							</div>
+						</div>
+					</div>
+					<div class="column pt-0 is-6">
+						<button type="button" class="button is-primary is-pulled-right" :disabled="isPosting" @click.prevent="postForumMessage">
+							<span v-if="isPosting"><i class="fas fa-circle-notch fa-spin"></i> Posting...</span>
+							<span v-else>Post</span>
+						</button>
+					</div>
+				</div>
+
+				<div v-if="isUploading">
+					<div class="columns">
+						<div class="column">
+							<b-progress type="is-success" size="is-medium" show-value>
+								<span style="color: black">Uploading...</span>
+							</b-progress>
+						</div>
+					</div>
+				</div>
+
+				<b-field v-if="nationalForumViewModel.attachments && nationalForumViewModel.attachments.length > 0">
+					<b-table :striped="true"
+					         :narrowed="true"
+					         :hoverable="true"
+					         :data="nationalForumViewModel.attachments"
+					         :show-detail-icon="false"
+					         ref="tableref"
+					         detailed
+					         detail-key="id">
+
+						<b-table-column field="fileName" label="Attachments" width="90%" v-slot="props">
+							{{ props.row.fileName }}
+						</b-table-column>
+
+						<b-table-column field="" label="" width="10%" v-slot="props">
+							<a @click="downloadFile(props.row.id, props.row.guid, props.row.fileName)">
+								<i class="fas fa-download has-text-primary"></i>
+							</a>
+							<a @click="removeAttachment(props.row.guid)">
+								<i class="fas fa-trash-alt has-text-danger"></i>
+							</a>
+						</b-table-column>
+					</b-table>
+				</b-field>
+
+			</div>
+		</div>
+	</b-collapse>
+
+
+</div>
+				</b-tab-item>
+			</b-tabs>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<b-button label="Close" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+<b-modal v-model="sendEmailModel.showDetails" #default="props" class="has-overflow send-email-modal">
+	<div class="modal-card send-email-modal-card" style="width: 100%">
+		<header class="modal-card-head-notification email-notification">
+			<h3 class="title-notification">{{ viewModel.symbol }}</h3>
+			<h6 class="subtitle-notification" v-html="viewModel.title"></h6>
+		</header>
+		<section class="modal-card-body">
+			<b-field v-if="sendEmailModel.nepContacts.items.length > 0" class="mb-3">
+				<template #label>
+					<span id="tour-share-notification-step-nep-header" style="display: inline-block;">Send comments/questions to your Enquiry Point and/or share the notification.</span>
+				</template>
+				<wto-tag-input-ids ref="nepContactsTagInput"
+				                   :placeholder="'Select Enquiry Point'"
+				                   :error-message.sync="viewModel.errors.ContactIds"
+				                   :detailed-empty-states="true"
+				                   :items="sendEmailModel.nepContacts.items"
+				                   :ids.sync="viewModel.contactIds"></wto-tag-input-ids>
+			</b-field>
+			<b-field v-else class="mb-3">
+				<template #label>
+					<span id="tour-share-notification-step-nep-header" style="display: inline-block;">Send comments/questions to your Enquiry Point and/or share the notification.</span>
+				</template>
+				<p class="pl-2">Your country currently does not have a designated National Enquiry Point (NEP)</p>
+			</b-field>
+			<label class="label"><span id="tour-share-notification-step-other-recipients" style="display: inline-block;">Send to</span></label>
+			<div class="columns mb-0">
+				<div class="column">
+					<b-field :type="viewModel.errors.OtherRecipients ? 'is-danger' : ''" :message="viewModel.errors.OtherRecipients">
+						<b-input v-model="viewModel.otherRecipients" placeholder="Other email addresses (separated by comma)"></b-input>
+					</b-field>
+				</div>
+			</div>
+			<div class="columns mb-0">
+				<div class="column">
+					<b-field :type="viewModel.errors.EmailSubject ? 'is-danger' : ''" :message="viewModel.errors.EmailSubject">
+							<template #label>
+								<span id="tour-share-notification-step-email-subject" style="display: inline-block;">Subject</span>
+							</template>
+							<b-input v-model="viewModel.emailSubject" v-if="!isReadOnly" expanded></b-input>
+							<div v-else class="input" v-html="viewModel.emailSubject"></div>
+						</b-field>
+				</div>
+			</div>
+			<div class="columns">
+				<div class="column">
+					<b-field :type="viewModel.errors.Message ? 'is-danger' : ''" :message="viewModel.errors.Message">
+							<template #label>
+								<span id="tour-share-notification-step-message" style="display: inline-block;">Message</span>
+							</template>
+							<div v-if="isReadOnly" class="input" v-html="viewModel.message"></div>
+							<wto-ck-editor v-if="!isReadOnly" :view-model-data.sync="viewModel.message"></wto-ck-editor>
+						</b-field>
+				</div>
+			</div>
+
+			<div class="columns mb-0">
+				<div class="column">
+					<file-upload-button :accepted-files="sendEmailModel.acceptedFiles"
+					                    :multiple="true"
+					                    :attachments.sync="sendEmailModel.attachmentFiles"
+					                    :label="'Attach file'"
+					                    @input="onAttachmentSelected"></file-upload-button>
+				</div>
+			</div>
+
+			<b-field v-if="sendEmailModel.attachments && sendEmailModel.attachments.length > 0">
+				<b-table :striped="true"
+				         :narrowed="true"
+				         :hoverable="true"
+				         :data="sendEmailModel.attachments">
+					<b-table-column field="fileName" label="Attachments" width="90%" v-slot="props">
+						{{ props.row.fileName }}
+					</b-table-column>
+					<b-table-column field="" label="" width="10%" v-slot="props">
+						<a @click="removeAttachment(props.row.key)">
+							<i class="fas fa-trash-alt has-text-danger"></i>
+						</a>
+					</b-table-column>
+				</b-table>
+			</b-field>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<button id="tour-share-notification-step-send" type="button" class="button is-primary" :disabled="sendEmailModel.isSending" @click.prevent="sendEmail">
+				<span v-if="sendEmailModel.isSending"><i class="fas fa-circle-notch fa-spin"></i>Sending...</span>
+				<span v-else>Send</span>
+			</button>
+			<b-button label="Cancel" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+<b-modal v-model="groupSendEmailModel.showDetails" #default="props" class="has-overflow">
+	<div class="modal-card" style="width: 100% !important; border-radius:8px !important;overflow: hidden !important;">
+		<header class="modal-card-head-notification email-notification">
+			<div class="modal-card-title">Email Search Results</div>
+		</header>
+		<section class="modal-card-body">
+			<div class="columns mb-0">
+				<div class="column">
+					<b-field :type="viewModel.errors.OtherRecipients ? 'is-danger' : ''" :message="viewModel.errors.OtherRecipients">
+						<b-input v-model="viewModel.otherRecipients" placeholder="Other email addresses (separated by comma)"></b-input>
+					</b-field>
+				</div>
+			</div>
+			<div class="columns mb-0">
+				<div class="column">
+					
+<b-field class="required-field" label-position="" :type="viewModel.errors.EmailSubject ? 'is-danger' : ''" :message="viewModel.errors.EmailSubject">
+    <template #label>
+Subject    </template>
+    <b-input v-model="viewModel.emailSubject" v-if="!isReadOnly" placeholder="" expanded></b-input>
+    <div v-else class="input" v-html="viewModel.emailSubject"></div>
+</b-field>
+
+
+
+				</div>
+			</div>
+			<div class="columns">
+				<div class="column">
+					
+<b-field class="required-field" label="Message" :type="viewModel.errors.Message ? 'is-danger' : ''" :message="viewModel.errors.Message">
+	<div v-if="isReadOnly" class="input" v-html="viewModel.message"></div>
+	<wto-ck-editor v-if="!isReadOnly" :view-model-data.sync="viewModel.message"></wto-ck-editor>
+</b-field>
+				</div>
+			</div>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<button type="button" class="button is-primary" :disabled="groupSendEmailModel.isSending" @click.prevent="groupSendEmail">
+				<span v-if="groupSendEmailModel.isSending"><i class="fas fa-circle-notch fa-spin"></i>Sending...</span>
+				<span v-else>Send</span>
+			</button>
+			<b-button label="Cancel" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+<b-modal v-model="loginRequiredModel.show" :can-cancel="true" #default="props">
+	<div class="modal-card" style="width: 100% !important">
+		<header class="modal-card-head">
+			<div class="modal-card-title">{{ loginRequiredModel.title }}</div>
+		</header>
+		<section class="modal-card-body">
+			<p v-html="loginRequiredHtml"></p>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<b-button label="Close" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+
+<b-modal v-model="favoriteModel.showDetails" #default="props" class="has-overflow">
+	<div class="modal-card" style="width: 100% !important">
+		<header class="modal-card-head email-notification">
+			<p class="modal-card-title" v-html="viewModel.title"></p>
+			<h4 class="title">{{ viewModel.symbol }}</h4>
+		</header>
+		<section class="modal-card-body">
+			<div class="columns mb-0">
+				<div class="column is-6">
+					<b-field class="" label-position="" :type="viewModel.errors.ReminderDate ? 'is-danger' : ''" 
+	:message="viewModel.errors.ReminderDate">
+	<template #label>
+		<div style="display: inline-flex">
+			<span>Send me a reminder</span>
+		</div>
+	</template>
+	<wto-datepicker v-if="!isReadOnly"
+					:value.sync="viewModel.reminderDate"
+					:today-text="'Today'"
+					:clear-text="'Clear'"
+					
+					:placeholder="''" 
+					locale="en-GB" extended>
+		:datetime-formatter="(time) => new Intl.DateTimeFormat('en-GB', { timezone: 'UTC' }).format(time)"
+	</wto-datepicker>
+	<div v-else class="input" v-html="formatDate(viewModel.reminderDate)"></div>
+</b-field>
+
+
+				</div>
+			</div>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<button type="button" class="button is-primary" :disabled="favoriteModel.isSaving" @click.prevent="saveFavorite(true)">
+				<span v-if="favoriteModel.isSaving"><i class="fas fa-circle-notch fa-spin"></i>Saving...</span>
+				<span v-else>Save</span>
+			</button>
+			<button v-if="!favoriteModel.isAdding" type="button" class="button is-danger" :disabled="favoriteModel.isSaving" @click.prevent="saveFavorite(false)">
+				<span v-if="favoriteModel.isSaving"><i class="fas fa-circle-notch fa-spin"></i>Deleting...</span>
+				<span v-else>Delete</span>
+			</button>
+			<b-button label="Cancel" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+
+<b-modal v-model="showSearchHelpModal" :can-cancel="true" #default="props">
+	<div class="modal-card" style="width: 100% !important">
+		<header class="modal-card-head">
+			How to use the free text search
+		</header>
+		<section class="static modal-card-body">
+			<static-content :code="'search-help'" :language="1"></static-content>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<b-button label="Cancel" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+
+<b-modal v-model="showSearchFreeTextHelpModal" :can-cancel="true" #default="props">
+	<div class="modal-card" style="width: 100% !important">
+		<header class="modal-card-head">
+			Free text search
+		</header>
+		<section class="static modal-card-body">
+			<static-content :code="'search-help-free-text'" :language="1"></static-content>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<b-button label="Cancel" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+
+<b-modal v-model="showSearchHelpHSICSModal" :can-cancel="true" #default="props">
+	<div class="modal-card" style="width: 100% !important">
+		<header class="modal-card-head">
+			How to use the HS and ICS Code filter
+		</header>
+		<section class="static modal-card-body">
+			<static-content :code="'hs-ics-help'" :language="1"></static-content>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<b-button label="Cancel" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+<b-modal v-model="showTradeConcernDetails" #default="props" class="related-trade-concern-modal">
+	<div class="modal-card" style="width: 100% !important;">
+		<header class="modal-card-head">
+			<p class="modal-card-title truncate-overflow-1" :title="tradeConcernViewModel.symbol">{{ tradeConcernViewModel.symbol }}</p>
+		</header>
+		<section class="modal-card-body">
+			<div class="columns" style="display: flex; flex-direction: column;">
+				<related-trade-concerns :document-symbol="tradeConcernViewModel.symbol" :notification-id="tradeConcernViewModel.notificationId"></related-trade-concerns>
+			</div>
+		</section>
+		<footer class="modal-card-foot buttons is-right">
+			<b-button label="Close" @click="props.close"></b-button>
+		</footer>
+	</div>
+</b-modal>
+
+
+		</div>
+	</section>
+	<footer class="footer mt-6">
+	<div class="container py-5">
+		<div class="content has-text-centered">
+			<a href="/en/CopyrightsAndDisclaimer">Terms and conditions of use, disclaimer and copyright</a>, <a href="/en/About">about us</a>
+		</div>
+	</div>
+</footer>
+
+
+
+</div>
+
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://d3js.org/d3.v6.min.js"></script>
+
+<script src="/js/stc-bubble-chart.js"></script>
+<script src="/dist/vendor.min.js?v=Nt-uVG2-pWVpoSLBRPj0usPT9k4BuoU-_pMzsqpglQ4"></script>
+<script src="/dist/master.min.js?v=_OTs1VADxEqkOLLJojdDpImf5sLo9whMeLZJhVBrSto"></script>
+
+	<script src="/js/UserFiltersSearchNotificationsMixin.js?v=UCHsM6-L1S8en7GtkNsOdIRxTDZxIzUJDYC77Acjirc"></script>
+	<script src="/js/ViewNotificationMixin.js?v=4cdF3916-pGKQIZ1Kjlbv5hDzcCvGGR3zAdacQrTPm8"></script>
+	<script src="/js/ForumMixin.js?v=fybv1XYNS3TbYBYnNaTsy7OtESZk5OgTnuT0GlWn5Ks"></script>
+	<script src="/js/FavoriteMixin.js?v=-YQ4b5Qw-MaTDVJFaXNvolQOChobMklWjdCjekOGsvw"></script>
+	<script src="/js/GroupNotificationSendEmailMixin.js?v=b5HdJ0piiucVbH9Gx-1E1uIv6VZnjD4xIPhRNRgnBHY"></script>
+	<script src="/js/VueTourMixin.js?v=SH2-KF-uzf3SkGoSUmQISNQyHS1LMwl5CJUmAbDXT9g"></script>
+	<script src="/js/NotificationSendEmailMixin.js?v=R7-m2jyINeCId4HH5ICfXr-ADY0xrG9RyPwHJs-xEJg"></script>
+	<script src="/js/CommonMethodMixin.js?v=7NWAw94nZDGchTshS_EUGiUVSA4NmtAzKAr3t_w3-WM"></script>
+	<script src="/js/LoginRequiredMixin.js?v=xDHQ4xZRu95fjjx-eka99T769p2FN0dRACFERhPwcJE"></script>
+
+	<script type="text/javascript">
+		new Vue({
+			el: '#app',
+			mixins: [viewNotificationMixin, userFiltersSearchNotificationMixin, forumMixin, favoriteMixin, groupNotificationSendEmailMixin, vueTourMixin, notificationSendEmailMixin, commonMethodMixin, loginRequiredMixin],
+			data() {
+				return {
+                    hasRelevanceDetails: false,
+
+					areaCollapse: false,
+					notificationTypeCollapse: false,
+					notifyingMemberCollapse: false,
+					keywordCollapse: false,
+					objectiveCollapse: false,
+
+					sideBarOpen: false,
+					spsOpen: false,
+					tbtOpen: false,
+					viewModel: this.newViewModel(),
+					showAdvancedSearch: false,
+
+					isReadOnly: false,	
+					keywords: [],
+					objectives: [],
+					countries: [],
+					forumMembers: [],
+					isUserAuthenticated: 'False' == 'True' ? true : false,
+					isExporting: false,
+					isDownloading: false,
+					loading: false,
+					isSaving: false,
+					
+					getAllFunc: this.$services.AzureSearches.getAll,
+					items: [],
+					currentPage: 1,
+					tableFilterModel: this.newTableFilterModel(),
+					userFilterViewModel: this.newUserFilterModel(),
+					notificationSortField: 'distributionDate',
+					notificationSortOrder: 'desc',
+					startRow: 0,
+					endRow: 0,
+					isServiceBusy: false,
+					totalTableItems: 20,
+					tablePageSize: 20,
+					itemsPerPage: [20, 50, 100],
+					defaultOpenedDetails: [1],
+					showDetailIcon: true,
+					
+					timeoutId: '',
+					nationalOpen: false,
+					internationalOpen: false,
+
+					areaFacets: [],
+					selectedAreaFacets: [],
+					notifyingMemberFacets: [],
+					selectedNotifyingMemberFacets: [],
+					keywordFacets: [],
+					selectedKeywordFacets: [],
+					objectiveFacets: [],
+					selectedObjectiveFacets: [],
+					checkCommentDeadline: false,
+					checkInformationAdded: false,
+					isOfficialForum: false,
+					isUnofficialTranslationForum: false,
+					isVerifiedTranslationForum: false,
+					isOtherForum: false,
+					checkRelatedSpecificTradeConcern: false,
+
+					showSearchHelpModal: false,
+					showSearchProductHelpModal: false,
+					showSearchDistributionHelpModal: false,
+					showSearchFreeTextHelpModal: false,
+					showSearchHelpHSICSModal: false,
+					searchHelpLoading: false,
+					searchHelpContent: '',
+					searchProductHelpContent: '',
+					searchedFilters: '',
+					searchedFacets: '',
+					
+					notificationType: {},
+						
+					keywordItems: [],
+					tbtKeywordItems: [],
+					objectiveItems: [],
+					countryGroupItems: [],				
+					domains: [{"value":"1","text":"TBT"},{"value":"2","text":"SPS"}],
+					conformityWithInternationalStandard: [{"value":"Not applicable","text":"Not applicable"},{"value":"No","text":"No"},{"value":"Yes","text":"Yes"}],
+					tradeFacilitatingMeasure: [{"value":"Not applicable","text":"Not applicable"},{"value":"No","text":"No"},{"value":"Yes","text":"Yes"}],
+					notificationTypes: [{"value":"Regular notification","text":"Regular notifications"},{"value":"Revision to Regular Notification","text":"Revisions to regular notifications"},{"value":"Addendum to Regular Notification,Addendum (SPS)","text":"Addenda to regular notifications"},{"value":"Corrigendum to Regular Notification","text":"Corrigenda to regular notifications"},{"value":"Emergency notifications (SPS)","text":"Emergency notifications (SPS)"},{"value":"Revision to Emergency Notification (SPS)","text":"Revisions to emergency notifications (SPS)"},{"value":"Addendum to Emergency Notification (SPS)","text":"Addenda to emergency notifications"},{"value":"Corrigendum to Emergency Notification (SPS)","text":"Corrigenda to emergency notifications"},{"value":"Supplement (SPS)","text":"Translation supplements (SPS)"},{"value":"Supplement (TBT)","text":"Translation supplements (TBT)"},{"value":"Recognition of equivalence (SPS)","text":"Recognition of equivalence (SPS)"},{"value":"Article 15.2 (TBT)","text":"Statements of implementation (Art. 15.2) (TBT)"},{"value":"Article 10.7 (TBT)","text":"Agreements between Members (Art. 10.7)  (TBT)"},{"value":"Code of good practice (TBT)","text":"Acceptance of Code of Good Practice"}],
+					nonShareableNotificationTypes: ["Article 10.7 (TBT)","Article 15.2 (TBT)","Code of good practice (TBT)","Supplement (TBT)","Recognition of equivalence (SPS)","Supplement (SPS)"],
+					internationStandards: [{"value":"Codex Alimentarius Commission","text":"Codex Alimentarius Commission"},{"value":"OIE","text":"OIE"},{"value":"IPPC","text":"IPPC"},{"value":"None","text":"None"}],
+					regionOrCountriesLikelyToBeAffected: [{"value":"Specific regions or countries","text":"Specific regions or countries"},{"value":"All trading partners","text":"All trading partners"}],
+					typeOfMeasures: [{"value":"Technical Regulation (Article 2.9.2)","text":"Technical Regulation (Article 2.9.2)"},{"value":"Technical Regulation - Urgent (Article 2.10.1)","text":"Technical Regulation - Urgent (Article 2.10.1)"},{"value":"Conformity Assessment Procedure (Article 5.6.2)","text":"Conformity Assessment Procedure (Article 5.6.2)"},{"value":"Conformity Assessment Procedure - Urgent  (Article 5.7.1)","text":"Conformity Assessment Procedure - Urgent  (Article 5.7.1)"},{"value":"Technical Regulation - Local Government (Article 3.2)","text":"Technical Regulation - Local Government (Article 3.2)"},{"value":"Conformity Assessment Procedure - Local Government (Article 7.2)","text":"Conformity Assessment Procedure - Local Government (Article 7.2)"},{"value":"Others","text":"Others"}],
+					azureTbtReasonForAddendum: [{"value":"0","text":"The comment period has been changed (e.g. extended or re-opened)"},{"value":"1","text":"The notified measure is adopted"},{"value":"2","text":"The notified measure is published"},{"value":"3","text":"The notified measure entered/will enter into force"},{"value":"4","text":"The text of the final measure is available from"},{"value":"5","text":"The notified measure is withdrawn or revoked"},{"value":"6","text":"The content or scope of the notified measure has changed and the text is available from"},{"value":"7","text":"Interpretive guidance has been issued and the text available from"},{"value":"8","text":"Other"}],
+					azureSpsReasonForAddendum: [{"value":"0","text":"Modification of final date for comments"},{"value":"1","text":"Notification of adoption, publication, or entry into force of regulation"},{"value":"2","text":"Modification of content and/or scope of previously notified draft regulation"},{"value":"3","text":"Withdrawal of proposed regulation"},{"value":"4","text":"Change in proposed date of adoption, publication, or date of entry into force"},{"value":"5","text":"Change in period of application of measure"},{"value":"6","text":"Other: provide brief description"}],
+
+					showTradeConcernDetails: false,
+					tradeConcernViewModel: {
+						symbol: '',
+						notificationId: 0
+					},
+					hasFilters: false,					
+				}
+			},
+			computed: {
+				searchUrl() {
+					return "/en/Search";
+				},
+				showSpecificCountryAffected(){
+					let returnValue = false;
+					
+					if (this.tableFilterModel.regionsOrCountriesLikelyToBeAffected == 'Specific regions or countries'){
+						returnValue = true;
+					}
+					
+					return returnValue;
+				},
+				hasNoDomain(){
+					if (this.tableFilterModel.domainIds && this.tableFilterModel.domainIds.length == 0){
+						return true;
+					}					
+					return false;	
+				},
+				isSPSFilter(){
+					if (this.tableFilterModel.domainIds && (this.tableFilterModel.domainIds.includes("2") || this.tableFilterModel.domainIds.includes(2))) {
+						return true;
+					}					
+					return false;	
+				},
+				isTBTFilter(){
+					if (this.tableFilterModel.domainIds && (this.tableFilterModel.domainIds.includes("1") || this.tableFilterModel.domainIds.includes(1))) {
+						return true;
+					}					
+					return false;				
+				},
+				getLastDayOfYear() {					
+					const currentYear = new Date().getFullYear();
+					return new Date(currentYear, 11, 31);
+				},
+				getLastDayOfNextYear() {
+					const currentYear = new Date().getFullYear() + 1;
+					return new Date(currentYear, 11, 31);
+				}
+			},
+			methods: {
+				newViewModel: function() {
+					return {
+						id: 0,
+						userId: 0,
+						notificationId: 0,
+						reminderDate: undefined,
+						recipients: [],
+						tags: '',
+						symbol: '',
+						title: '',
+						domainId: null,
+						otherRecipients: '',
+						errors: {}
+					}
+				},
+				newTableFilterModel: function() {
+					return {
+						domainIds: [],
+						countryIds: [],
+						objectiveIds: [],
+						keywordIds: [],
+						tbtKeywordIds: [],
+						areas: [],
+						notifyingMembers: [],
+						notificationTypes: [],
+						countryGroups: [],
+						typeOfMeasures: [],
+						internationStandards: [],
+						specificCountriesToBeAffected: [],
+						keywords: [],
+						objectives: [],
+						tbtReasonForAddendum: [],
+						spsReasonForAddendum: [],
+						regionsOrCountriesLikelyToBeAffected: null,
+						conformityWithInternationalStandard: null,
+						tradeFacilitatingMeasures: null,
+						documentSymbol: '',
+						freeText: '',
+						distributionDateFrom: undefined,
+						distributionDateTo: undefined,
+						forumDatePostedFrom: undefined,
+						forumDatePostedTo: undefined,
+						commentDeadline: undefined,
+						productFreeText: '',
+						hsCodes: [],
+						icsCodes: [],
+						searchOnFacet: false,
+						checkCommentDeadline: false,
+						checkInformationAdded: false,
+						forumMemberIds: [],
+						isOfficialForum: false,
+						isUnofficialTranslationForum: false,
+						isVerifiedTranslationForum: false,
+						isOtherForum: false,
+						checkRelatedSpecificTradeConcern: false,
+						language: "1"
+					}
+				},
+                newUserFilterModel: function() {
+					return {
+						name: '',
+						freeText: '',
+						productFreeText: '',
+						domainIds: [],
+						countryIds: [],
+						forumMemberIds: [],
+						keywordIds: [],
+						objectiveIds: [],
+						distributionDateFrom: undefined,
+						distributionDateTo: undefined,
+						commentDeadline: undefined,
+						hsCodes: [],
+						icsCodes: [],
+						
+						notificationTypes: [],
+						countryGroups: [],
+						typeOfMeasures: [],
+						internationStandards: [],
+						specificCountriesToBeAffected: [],
+						tbtReasonForAddendum: [],
+						spsReasonForAddendum: [],
+						regionsOrCountriesLikelyToBeAffected: null,
+						conformityWithInternationalStandard: null,
+						tradeFacilitatingMeasures: null,
+						documentSymbol: '',
+						errors: {}
+					}
+				},	
+				checkExportTotalCount: function() {
+					this.currentPage = 1;
+					let filter = this.tableFilterModel;
+
+					let tableParameters = {
+						page: this.currentPage,
+						pageSize: this.tablePageSize,
+						sortBy: this.notificationSortField,
+						sortDirection: this.notificationSortOrder
+					};
+
+					for (const [key, value] of Object.entries(filter)) {
+						if (key === 'objectiveIds' && (value === null || value === undefined)) {
+							tableParameters[key] = [];
+						} else {
+							tableParameters[key] = value;
+						}
+					}
+
+					this.$services.AzureSearches.checkTotalCount(tableParameters)
+						.then((data) => {
+							if(data.isCountExceeded){
+								this.$buefy.dialog.alert({
+									message: 'Too many results to export. You can export up to 5,000 notifications at a time. Please narrow your search.',
+									title: 'Error',
+									type: 'is-danger',
+									size: 'is-small'
+								});
+							}else{
+								this.exportToExcel();
+							}
+						});
+				},						
+				exportToExcel: function() {
+					this.isExporting = true;
+					this.currentPage = 1;
+					let filter = this.tableFilterModel;
+
+					let tableParameters = {
+						page: this.currentPage,
+						pageSize: this.tablePageSize,
+						sortBy: this.notificationSortField,
+						sortDirection: this.notificationSortOrder
+					};
+
+					for (const [key, value] of Object.entries(filter)) {
+						if (key === 'objectiveIds' && (value === null || value === undefined)) {
+							tableParameters[key] = [];
+						} else {
+							tableParameters[key] = value;
+						}
+					}
+
+					this.$services.AzureSearches.exportToExcel(tableParameters)
+						.then((data) => {
+							this.isExporting = false;
+							if (!data || !data.success) {
+								this.$buefy.toast.open({
+									duration: 5000,
+									message: window.messages.systemError,
+									position: "is-top",
+									type: "is-danger"
+								});
+							}
+						});
+				},		
+				downloadDocument: function(notificationId) {
+					this.isDownloading = true;		
+					this.$services.AzureSearches.getDolLink({
+						notificationId: notificationId,
+						language: window.currentOfficialLanguageInt
+					})
+						.then((data) => {
+							window.open(data,"_self")
+							this.isDownloading = false;
+						});
+				},	
+				getCountriesForDropdown: function () {
+					this.$services.countries.getWtoMembersForDropdown({
+							language: "1"
+						})
+						.then((data) => {
+							this.countries = data.items;
+							this.getForumMembersForDropdown();
+						});
+				},	
+				getForumMembersForDropdown: function () {
+					this.$services.countries.getEpingCountriesForDropdown({
+							language: "1"
+						})
+						.then((data) => {
+							this.forumMembers = data.items;
+							this.getObjectivesForDropdown();
+						});
+				},	
+				getKeywordsForDropdown: function () {
+					this.$services.keywords.getForSearchDropdown({
+							language: '1'
+						})
+						.then((data) => {
+							this.keywordItems = data.items;	
+							this.getGeographicEconomicGroup();					
+						});
+				},
+				getTBTKeywordsForDropdown: function () {
+					this.$services.keywords.getForTBTSearchDropdown({
+							language: '1'
+						})
+						.then((data) => {
+							this.tbtKeywordItems = data.items;					
+						});
+				},
+				getObjectivesForDropdown: function () {
+					this.$services.objectives.getForDropdown({
+							language: '1'
+						})
+						.then((data) => {
+							this.objectiveItems = data.items;
+							this.getKeywordsForDropdown();
+							this.getTBTKeywordsForDropdown();
+						});
+				},
+				getGeographicEconomicGroup: function () {
+					this.$services.countryGroups.getGeographicEconomicGroup({
+						language: '1'
+						})
+						.then((data) => {
+							this.countryGroupItems = data;
+							if (this.isUserAuthenticated) {
+								this.loading = true;
+								// the recipient picker (and the contact groups API behind it) is only for admins, NEP admins and super users
+								if (false) {
+									this.sendEmailDropdown();
+									this.groupSendEmailDropdown();
+								}
+								this.getTagsForDropdown();
+
+								this.getUserFilters(this.searchQueryString);
+
+							} else {
+								this.searchQueryString();
+								this.refreshList();
+							}
+						});
+				},										
+				searchByFilter: function() {
+					this.currentPage = 1;
+					
+					if (this.tableFilterModel.regionsOrCountriesLikelyToBeAffected != 'Specific regions or countries'){
+						this.tableFilterModel.specificCountriesToBeAffected = [];
+					}
+					
+					if (this.tableFilterModel.domainIds && this.tableFilterModel.domainIds.length > 0){
+						if (this.tableFilterModel.domainIds.includes(2) && !this.tableFilterModel.domainIds.includes(1)){
+							this.tableFilterModel.typeOfMeasures = [];
+							this.tableFilterModel.tbtReasonForAddendum = [];
+						}
+						if (this.tableFilterModel.domainIds.includes(1) && !this.tableFilterModel.domainIds.includes(2)){
+							this.tableFilterModel.keywordIds = [];
+							this.tableFilterModel.internationStandards = [];
+							this.tableFilterModel.specificCountriesToBeAffected = [];
+							this.tableFilterModel.spsReasonForAddendum = [];
+							this.tableFilterModel.regionsOrCountriesLikelyToBeAffected = null;
+							this.tableFilterModel.conformityWithInternationalStandard = null;
+							this.tableFilterModel.tradeFacilitatingMeasures = null;
+						}
+					}
+						
+					const filter = this.tableFilterModel;					
+					this.setOtherFilters(filter);
+
+					this.setUrl(filter);
+					this.refreshList();
+				},
+				setOtherFilters: function(filter) {
+					const url = new URL(window.location.href);
+					const viewData = url.searchParams.get("viewData");
+					if (viewData) {
+						filter.viewData = viewData;
+					};
+
+					const openForum = url.searchParams.get("openForum");
+					if (openForum) {
+						filter.openForum = openForum;
+					};
+
+					const notificationId = url.searchParams.get("notificationId");
+					if (notificationId) {
+						filter.notificationId = notificationId;
+					};
+				},
+				clearFilters: function() {
+					this.clearFacets();
+					this.notificationSortField = "distributionDate";
+					this.notificationSortOrder = 'desc';
+					this.notificationType = {};
+					this.tableFilterModel = this.newTableFilterModel();
+					if (this.userFilters.length > 0) {
+						this.userFilter = this.userFilters[0].value;
+					} else {
+						this.userFilter = '';
+					}
+					this.setUserFilterCookie(this.userFilter);
+					const url = window.location.pathname;
+					window.history.pushState({}, '', url);
+					
+					if (this.isUserAuthenticated) {
+						if (this.newUserFilters.length > 0) {
+							this.newUserFilter = this.newUserFilters[0];
+						} else {
+							this.newUserFilter = { id: null };
+						}
+					}
+					
+					if(this.$refs.domainTagInput) this.$refs.domainTagInput.getTextValue();
+					if(this.$refs.memberTagInput) this.$refs.memberTagInput.getTextValue();
+					if(this.$refs.refNotificationType) this.$refs.refNotificationType.getTextValue();
+					if(this.$refs.refHsCodes) this.$refs.refHsCodes.getTextValue();
+					if(this.$refs.refIcsCodes) this.$refs.refIcsCodes.getTextValue();
+					if(this.$refs.objectiveTagInput) this.$refs.objectiveTagInput.getTextValue();
+					if(this.$refs.refCountryGroups) this.$refs.refCountryGroups.getTextValue();
+					if(this.$refs.keywordTagInput) this.$refs.keywordTagInput.getTextValue();
+					if(this.$refs.refInternationStandards) this.$refs.refInternationStandards.getTextValue();
+					if(this.$refs.refTypeOfMeasure) this.$refs.refTypeOfMeasure.getTextValue();
+					
+					this.refreshList();
+				},
+				onPageChange: function(page) {
+					this.currentPage = page;
+					this.refreshList();
+				},
+				onSort(field, order) {
+					this.notificationSortField = field;
+					this.notificationSortOrder = order;
+					this.refreshList();
+				},
+				refreshList: function() {
+					let filter = this.tableFilterModel;
+					this.loading = true;
+
+					let tableParameters = {
+						page: this.currentPage,
+						pageSize: this.tablePageSize,
+						sortBy: this.notificationSortField,
+						sortDirection: this.notificationSortOrder
+					};
+
+					for (const [key, value] of Object.entries(filter)) {
+						if (key === 'objectiveIds' && (value === null || value === undefined)) {
+							tableParameters[key] = [];
+						} else {
+							tableParameters[key] = value;
+						}
+					}
+
+					this.getAllFunc(tableParameters)
+						.then((data) => {
+							if (data.searchedFilters && !data.searchedFacets) data.searchedFilters = data.searchedFilters.substr(0, data.searchedFilters.length - 2);
+							this.searchedFilters = data.searchedFilters;
+							if (data.searchedFacets) data.searchedFacets = data.searchedFacets.substr(0, data.searchedFacets.length - 2);
+							this.searchedFacets = data.searchedFacets;
+							window.trackSearch('notifications', filter.freeText, (data.searchedFilters || '') + ' ' + (data.searchedFacets || ''));
+
+							this.areaFacets = this.updateFacets(data.searchOnAreaFacet, this.selectedAreaFacets, data.areas, this.areaFacets);
+							this.notifyingMemberFacets = this.updateFacets(data.searchOnNotifyingMemberFacet, this.selectedNotifyingMemberFacets, data.notifyingMembers, this.notifyingMemberFacets);
+							this.keywordFacets = this.updateFacets(data.searchOnKeywordFacet, this.selectedKeywordFacets, data.keywords, this.keywordFacets);
+							this.objectiveFacets = this.updateFacets(data.searchOnObjectiveFacet, this.selectedObjectiveFacets, data.objectives, this.objectiveFacets);
+							
+							this.isServiceBusy = !!data.isServiceBusy;
+							this.totalTableItems = data.totalCount;
+							this.startRow = data.startRow;
+							this.endRow = data.endRow;
+							this.items = data.items;
+							this.loading = false;		
+						});
+				},
+				setUrl: function(searchParameters) {
+					const url = window.location.pathname;
+					let qs = '';
+					this.hasFilters = false;
+					if (searchParameters && searchParameters.domainIds && searchParameters.domainIds.length > 0) {
+						qs += `domainIds=${encodeURIComponent(searchParameters.domainIds.join(','))}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.keywordIds && searchParameters.keywordIds.length > 0) {
+						if (qs) qs += '&';
+						qs += `keywordIds=${encodeURIComponent(searchParameters.keywordIds.join(','))}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.objectiveIds && searchParameters.objectiveIds.length > 0) {
+						if (qs) qs += '&';
+						qs += `objectiveIds=${encodeURIComponent(searchParameters.objectiveIds.join(','))}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.hsCodes && searchParameters.hsCodes.length > 0) {
+						if (qs) qs += '&';
+						qs += `hsCodes=${encodeURIComponent(searchParameters.hsCodes.join(','))}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.icsCodes && searchParameters.icsCodes.length > 0) {
+						if (qs) qs += '&';
+						qs += `icsCodes=${encodeURIComponent(searchParameters.icsCodes.join(','))}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.countryIds && searchParameters.countryIds.length > 0) {
+						if (qs) qs += '&';
+						qs += `countryIds=${encodeURIComponent(searchParameters.countryIds.join(','))}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.forumMemberIds && searchParameters.forumMemberIds.length > 0) {
+						if (qs) qs += '&';
+						qs += `forumMemberIds=${encodeURIComponent(searchParameters.forumMemberIds.join(','))}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.documentSymbol) {
+						if (qs) qs += '&';
+						qs += `documentSymbol=${encodeURIComponent(searchParameters.documentSymbol)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.freeText) {
+						if (qs) qs += '&';
+						qs += `freeText=${encodeURIComponent(searchParameters.freeText)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.distributionDateFrom) {
+						if (qs) qs += '&';
+						qs += `distributionDateFrom=${encodeURIComponent(searchParameters.distributionDateFrom)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.distributionDateTo) {
+						if (qs) qs += '&';
+						qs += `distributionDateTo=${encodeURIComponent(searchParameters.distributionDateTo)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.forumDatePostedFrom) {
+						if (qs) qs += '&';
+						qs += `forumDatePostedFrom=${encodeURIComponent(searchParameters.forumDatePostedFrom)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.forumDatePostedTo) {
+						if (qs) qs += '&';
+						qs += `forumDatePostedTo=${encodeURIComponent(searchParameters.forumDatePostedTo)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.commentDeadline) {
+						if (qs) qs += '&';
+						qs += `commentDeadline=${encodeURIComponent(searchParameters.commentDeadline)}`;
+						this.hasFilters = true;
+					}
+					
+					
+					if (searchParameters && searchParameters.notificationTypes  && searchParameters.notificationTypes.length > 0) {
+						if (qs) qs += '&';
+						qs += `notificationTypes=${encodeURIComponent(searchParameters.notificationTypes)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.countryGroups && searchParameters.countryGroups.length > 0) {
+						if (qs) qs += '&';
+						qs += `countryGroups=${encodeURIComponent(searchParameters.countryGroups)}`;
+						this.hasFilters = true;
+					}					
+					if (searchParameters && searchParameters.regionsOrCountriesLikelyToBeAffected) {
+						if (qs) qs += '&';
+						qs += `regionsOrCountriesLikelyToBeAffected=${encodeURIComponent(searchParameters.regionsOrCountriesLikelyToBeAffected)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.specificCountriesToBeAffected && searchParameters.specificCountriesToBeAffected.length > 0) {
+						if (qs) qs += '&';
+						qs += `specificCountriesToBeAffected=${encodeURIComponent(searchParameters.specificCountriesToBeAffected)}`;
+						this.hasFilters = true;
+					}					
+					if (searchParameters && searchParameters.internationStandards && searchParameters.internationStandards.length > 0) {
+						if (qs) qs += '&';
+						qs += `internationStandards=${encodeURIComponent(searchParameters.internationStandards)}`;
+						this.hasFilters = true;
+					}				
+					if (searchParameters && searchParameters.conformityWithInternationalStandard) {
+						if (qs) qs += '&';
+						qs += `conformityWithInternationalStandard=${encodeURIComponent(searchParameters.conformityWithInternationalStandard)}`;
+						this.hasFilters = true;
+					}			
+					if (searchParameters && searchParameters.tradeFacilitatingMeasures) {
+						if (qs) qs += '&';
+						qs += `tradeFacilitatingMeasures=${encodeURIComponent(searchParameters.tradeFacilitatingMeasures)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.tbtReasonForAddendum && searchParameters.tbtReasonForAddendum.length > 0) {
+						if (qs) qs += '&';
+						qs += `tbtReasonForAddendum=${encodeURIComponent(searchParameters.tbtReasonForAddendum)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.spsReasonForAddendum && searchParameters.spsReasonForAddendum.length > 0) {
+						if (qs) qs += '&';
+						qs += `spsReasonForAddendum=${encodeURIComponent(searchParameters.spsReasonForAddendum)}`;
+						this.hasFilters = true;
+					}				
+					if (searchParameters && searchParameters.typeOfMeasures && searchParameters.typeOfMeasures.length > 0) {
+						if (qs) qs += '&';
+						qs += `typeOfMeasures=${encodeURIComponent(searchParameters.typeOfMeasures)}`;
+						this.hasFilters = true;
+					}
+										
+					if (searchParameters && searchParameters.viewData) {
+						if (qs) qs += '&';
+						qs += `viewData=${encodeURIComponent(searchParameters.viewData)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.openForum) {
+						if (qs) qs += '&';
+						qs += `openForum=${encodeURIComponent(searchParameters.openForum)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.notificationId) {
+						if (qs) qs += '&';
+						qs += `notificationId=${encodeURIComponent(searchParameters.notificationId)}`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.checkCommentDeadline) {
+						if (qs) qs += '&';
+						qs += `checkCommentDeadline=true`;
+						this.hasFilters = true;
+					}
+					if (searchParameters && searchParameters.checkInformationAdded) {
+						if (qs) qs += '&';
+						qs += `checkInformationAdded=true`;
+						this.hasFilters = true;
+					}
+
+					if (searchParameters && searchParameters.isOfficialForum) {
+						if (qs) qs += '&';
+						qs += `isOfficialForum=true`;
+						this.hasFilters = true;
+					}
+
+					if (searchParameters && searchParameters.isUnofficialTranslationForum) {
+						if (qs) qs += '&';
+						qs += `isUnofficialTranslationForum=true`;
+						this.hasFilters = true;
+					}
+
+					if (searchParameters && searchParameters.isVerifiedTranslationForum) {
+						if (qs) qs += '&';
+						qs += `isVerifiedTranslationForum=true`;
+						this.hasFilters = true;
+					}
+
+					if (searchParameters && searchParameters.isOtherForum) {
+						if (qs) qs += '&';
+						qs += `isOtherForum=true`;
+						this.hasFilters = true;
+					}
+
+					if (searchParameters && searchParameters.checkRelatedSpecificTradeConcern) {
+						if (qs) qs += '&';
+						qs += `checkRelatedSpecificTradeConcern=true`;
+						this.hasFilters = true;
+					}
+
+					if (qs) {
+						window.history.pushState({}, '', url + '?' + qs);
+					} else {
+						window.history.pushState({}, '', url);
+					}
+				},
+				searchQueryString: function (){
+					const url = new URL(window.location.href);
+					const domainIds = url.searchParams.get("domainIds");
+					if (domainIds) {
+						const domains = [];
+						domainIds.split(',').forEach(function(domain) {
+							domains.push(parseInt(domain));
+						});
+						this.tableFilterModel.domainIds = domains;
+					}
+					const keywordIds = url.searchParams.get("keywordIds");
+					if (keywordIds) {
+						const keywords = [];
+						keywordIds.split(',').forEach(function (keyword) {
+							keywords.push(parseInt(keyword));
+						});
+						this.tableFilterModel.keywordIds = keywords;
+						if(this.$refs.keywordTagInput) this.$refs.keywordTagInput.getTextValue();						
+					}
+					const objectiveIds = url.searchParams.get("objectiveIds");
+					if (objectiveIds) {
+						const objectives = [];
+						objectiveIds.split(',').forEach(function (objective) {
+							objectives.push(parseInt(objective));
+						});
+						this.tableFilterModel.objectiveIds = objectives;
+						if(this.$refs.objectiveTagInput) this.$refs.objectiveTagInput.getTextValue();						
+					}
+					const hsCodes = url.searchParams.get("hsCodes");
+					if (hsCodes) {
+						const hsProductIds = [];
+						hsCodes.split(',').forEach(function (hsCode) {
+							hsProductIds.push(parseInt(hsCode));
+						});
+						this.tableFilterModel.hsCodes = hsProductIds;						
+					}
+					const icsCodes = url.searchParams.get("icsCodes");
+					if (icsCodes) {
+						const icsProductIds = [];
+						icsCodes.split(',').forEach(function (icsCode) {
+							icsProductIds.push(parseInt(icsCode));
+						});
+						this.tableFilterModel.icsCodes = icsProductIds;
+						if(this.$refs.domainTagInput) this.$refs.domainTagInput.getTextValue();
+					}
+					const countryIds = url.searchParams.get("countryIds");
+					if (countryIds) {
+						const countries = countryIds.split(',');
+						this.tableFilterModel.countryIds = countries;
+						if(this.$refs.memberTagInput) this.$refs.memberTagInput.getTextValue();
+					}
+					const forumMemberIds = url.searchParams.get("forumMemberIds");
+					if (forumMemberIds) {
+						const forumMembers = forumMemberIds.split(',');
+						this.tableFilterModel.forumMemberIds = forumMembers;
+						if (this.$refs.forumMemberTagInput) this.$refs.forumMemberTagInput.getTextValue();
+					}
+					const freeText = url.searchParams.get("freeText");
+					if (freeText) {
+						this.tableFilterModel.freeText = freeText;
+					}
+					const documentSymbol = url.searchParams.get("documentSymbol");
+					if (documentSymbol) {
+						this.tableFilterModel.documentSymbol = documentSymbol;
+					}
+					const distributionDateFrom = this.urlDateParam(url.searchParams.get("distributionDateFrom"));
+					if (distributionDateFrom) {
+						this.tableFilterModel.distributionDateFrom = distributionDateFrom;
+					}
+					const distributionDateTo = this.urlDateParam(url.searchParams.get("distributionDateTo"));
+					if (distributionDateTo) {
+						this.tableFilterModel.distributionDateTo = distributionDateTo;
+					}
+					const forumDatePostedFrom = this.urlDateParam(url.searchParams.get("forumDatePostedFrom"));
+					if (forumDatePostedFrom) {
+						this.tableFilterModel.forumDatePostedFrom = forumDatePostedFrom;
+					}
+					const forumDatePostedTo = this.urlDateParam(url.searchParams.get("forumDatePostedTo"));
+					if (forumDatePostedTo) {
+						this.tableFilterModel.forumDatePostedTo = forumDatePostedTo;
+					}
+					const commentDeadline = this.urlDateParam(url.searchParams.get("commentDeadline"));
+					if (commentDeadline) {
+						this.tableFilterModel.commentDeadline = commentDeadline;
+					}
+					
+					const notificationTypesInQuery = url.searchParams.get("notificationTypes");
+					if (notificationTypesInQuery) {
+						const notificationTypes = [];
+						notificationTypesInQuery.split(',').forEach(function (notificationType) {
+							notificationTypes.push(notificationType);
+						});
+						this.tableFilterModel.notificationTypes = notificationTypes;
+						if(this.$refs.refNotificationType) this.$refs.refNotificationType.getTextValue();						
+					}
+						
+					const countryGroupsInQuery = url.searchParams.get("countryGroups");
+					if (countryGroupsInQuery) {
+						const countryGroups = [];
+						countryGroupsInQuery.split(',').forEach(function (countryGroup) {
+							countryGroups.push(countryGroup);
+						});
+						this.tableFilterModel.countryGroups = countryGroups;
+						if(this.$refs.refCountryGroups) this.$refs.refCountryGroups.getTextValue();						
+					}
+					
+					const regionsOrCountriesLikelyToBeAffectedInQuery = url.searchParams.get("regionsOrCountriesLikelyToBeAffected");
+					if (regionsOrCountriesLikelyToBeAffectedInQuery) {
+						this.tableFilterModel.regionsOrCountriesLikelyToBeAffected = regionsOrCountriesLikelyToBeAffectedInQuery;
+					}	
+					
+					const specificCountriesToBeAffectedInQuery = url.searchParams.get("specificCountriesToBeAffected");
+					if (specificCountriesToBeAffectedInQuery) {
+						const specificCountriesToBeAffected = [];
+						specificCountriesToBeAffectedInQuery.split(',').forEach(function (country) {
+							specificCountriesToBeAffected.push(country);
+						});
+						this.tableFilterModel.specificCountriesToBeAffected = specificCountriesToBeAffected;
+						if(this.$refs.refSpecificCountriesToBeAffected) this.$refs.refSpecificCountriesToBeAffected.getTextValue();					
+					}
+
+					const tbtReasonForAddendumInQuery = url.searchParams.get("tbtReasonForAddendum");
+					if (tbtReasonForAddendumInQuery) {
+						const tbtReasonForAddendum = [];
+						tbtReasonForAddendumInQuery.split(',').forEach(function (reason) {
+							tbtReasonForAddendum.push(reason);
+						});
+						this.tableFilterModel.tbtReasonForAddendum = tbtReasonForAddendum;
+						if (this.$refs.tbtReasonForAddendum) this.$refs.tbtReasonForAddendum.getTextValue();
+					}
+
+					const spsReasonForAddendumInQuery = url.searchParams.get("spsReasonForAddendum");
+					if (spsReasonForAddendumInQuery) {
+						const spsReasonForAddendum = [];
+						spsReasonForAddendumInQuery.split(',').forEach(function (reason) {
+							spsReasonForAddendum.push(reason);
+						});
+						this.tableFilterModel.spsReasonForAddendum = spsReasonForAddendum;
+						if (this.$refs.spsReasonForAddendum) this.$refs.spsReasonForAddendum.getTextValue();
+					}
+
+					const internationStandardsInQuery = url.searchParams.get("internationStandards");
+					if (internationStandardsInQuery) {
+						const internationStandards = [];
+						internationStandardsInQuery.split(',').forEach(function (internationStandard) {
+							internationStandards.push(internationStandard);
+						});
+						this.tableFilterModel.internationStandards = internationStandards;
+						if(this.$refs.refInternationStandards) this.$refs.refInternationStandards.getTextValue();						
+					}
+					
+					const conformityWithInternationalStandardInQuery = url.searchParams.get("conformityWithInternationalStandard");
+					if (conformityWithInternationalStandardInQuery) {
+						this.tableFilterModel.conformityWithInternationalStandard = conformityWithInternationalStandardInQuery;
+					}	
+					
+					const tradeFacilitatingMeasuresInQuery = url.searchParams.get("tradeFacilitatingMeasures");
+					if (tradeFacilitatingMeasuresInQuery) {
+						this.tableFilterModel.tradeFacilitatingMeasures = tradeFacilitatingMeasuresInQuery;
+					}
+					
+					const typeOfMeasuresInQuery = url.searchParams.get("typeOfMeasures");
+					if (typeOfMeasuresInQuery) {
+						const typeOfMeasures = [];
+						typeOfMeasuresInQuery.split(',').forEach(function (typeOfMeasure) {
+							typeOfMeasures.push(typeOfMeasure);
+						});
+						this.tableFilterModel.typeOfMeasures = typeOfMeasures;
+						if(this.$refs.refTypeOfMeasure) this.$refs.refTypeOfMeasure.getTextValue();						
+					}
+					
+					const checkCommentDeadline = url.searchParams.get("checkCommentDeadline");
+					if(checkCommentDeadline){
+						this.checkCommentDeadline = true;
+						this.tableFilterModel.checkCommentDeadline = true;
+					}
+
+					const checkInformationAdded = url.searchParams.get("checkInformationAdded");
+					if(checkInformationAdded){
+						this.checkInformationAdded = true;
+						this.tableFilterModel.checkInformationAdded = true;
+					}
+
+					const isOfficialForum = url.searchParams.get("isOfficialForum");
+					if (isOfficialForum) {
+						this.isOfficialForum = true;
+						this.tableFilterModel.isOfficialForum = true;
+					}
+
+					const isUnofficialTranslationForum = url.searchParams.get("isUnofficialTranslationForum");
+					if (isUnofficialTranslationForum) {
+						this.isUnofficialTranslationForum = true;
+						this.tableFilterModel.isUnofficialTranslationForum = true;
+					}
+
+					const isVerifiedTranslationForum = url.searchParams.get("isVerifiedTranslationForum");
+					if (isVerifiedTranslationForum) {
+						this.isVerifiedTranslationForum = true;
+						this.tableFilterModel.isVerifiedTranslationForum = true;
+					}
+
+					const isOtherForum = url.searchParams.get("isOtherForum");
+					if (isOtherForum) {
+						this.isOtherForum = true;
+						this.tableFilterModel.isOtherForum = true;
+					}
+
+					const checkRelatedSpecificTradeConcern = url.searchParams.get("checkRelatedSpecificTradeConcern");
+					if (checkRelatedSpecificTradeConcern) {
+						this.checkRelatedSpecificTradeConcern = true;
+						this.tableFilterModel.checkRelatedSpecificTradeConcern = true;
+					}					
+				},
+				loadPage: function() {
+					this.loading = true;			
+					this.showDetailHasQuery();
+					this.isToOpenForum();
+					this.getInternationalStaticContent();
+					this.getSearchProductHelpContent();
+					
+					this.getCountriesForDropdown();			
+				},
+				clearFilter: function(name) {
+					switch (name) {
+						case 'domain':
+							if (this.tableFilterModel.domainIds && this.tableFilterModel.domainIds.length > 0) this.tableFilterModel.domainIds = [];
+							if(this.$refs.domainTagInput) this.$refs.domainTagInput.getTextValue();		
+							break;
+						case 'country':
+							if (this.tableFilterModel.countryIds && this.tableFilterModel.countryIds.length > 0) this.tableFilterModel.countryIds = [];	
+							if(this.$refs.memberTagInput) this.$refs.memberTagInput.getTextValue();		
+							break;
+						case 'forumMember':
+							if (this.tableFilterModel.forumMemberIds && this.tableFilterModel.forumMemberIds.length > 0) this.tableFilterModel.forumMemberIds = [];
+							if (this.$refs.forumMemberTagInput) this.$refs.forumMemberTagInput.getTextValue();
+							break;
+						case 'hsCode':
+							if (this.tableFilterModel.hsCodes && this.tableFilterModel.hsCodes.length > 0) this.tableFilterModel.hsCodes = [];
+							if(this.$refs.refHsCodes) this.$refs.refHsCodes.getTextValue();							
+							break;
+						case 'icsCode':
+							if (this.tableFilterModel.icsCodes && this.tableFilterModel.icsCodes.length > 0) this.tableFilterModel.icsCodes = [];							
+							if(this.$refs.refIcsCodes) this.$refs.refIcsCodes.getTextValue();
+							break;
+						case 'symbol':
+							if (this.tableFilterModel.documentSymbol) this.tableFilterModel.documentSymbol = '';
+							break;
+						case 'freeText':
+							if (this.tableFilterModel.freeText) this.tableFilterModel.freeText = '';
+							break;
+						case 'distributionDateFrom':
+							if (this.tableFilterModel.distributionDateFrom) this.tableFilterModel.distributionDateFrom = undefined;
+							break;
+						case 'distributionDateTo':
+							if (this.tableFilterModel.distributionDateTo) this.tableFilterModel.distributionDateTo = undefined;
+							break;
+						case 'forumDatePostedFrom':
+							if (this.tableFilterModel.forumDatePostedFrom) this.tableFilterModel.forumDatePostedFrom = undefined;
+							break;
+						case 'forumDatePostedTo':
+							if (this.tableFilterModel.forumDatePostedTo) this.tableFilterModel.forumDatePostedTo = undefined;
+							break;
+						case 'commentDeadline':
+							if (this.tableFilterModel.commentDeadline) this.tableFilterModel.commentDeadline = undefined;
+							break;
+						case 'notificationType':
+							if (this.tableFilterModel.notificationTypes && this.tableFilterModel.notificationTypes.length > 0) this.tableFilterModel.notificationTypes = [];
+							if(this.$refs.refNotificationType) this.$refs.refNotificationType.getTextValue();	
+							break;
+						case 'keywords':
+							if (this.tableFilterModel.keywordIds && this.tableFilterModel.keywordIds.length > 0) this.tableFilterModel.keywordIds = [];
+							if(this.$refs.keywordTagInput) this.$refs.keywordTagInput.getTextValue();
+							break;						
+						case 'tbtKeywords':
+							if (this.tableFilterModel.tbtKeywordIds && this.tableFilterModel.tbtKeywordIds.length > 0) this.tableFilterModel.tbtKeywordIds = [];
+							if(this.$refs.tbtKeywordTagInput) this.$refs.tbtKeywordTagInput.getTextValue();
+							break;
+						case 'objectives':
+							if (this.tableFilterModel.objectiveIds && this.tableFilterModel.objectiveIds.length > 0) this.tableFilterModel.objectiveIds = [];
+							if(this.$refs.objectiveTagInput) this.$refs.objectiveTagInput.getTextValue();
+							break;
+						case 'countryGroups':
+							if (this.tableFilterModel.countryGroups && this.tableFilterModel.countryGroups.length > 0) this.tableFilterModel.countryGroups = [];
+							if(this.$refs.refCountryGroups) this.$refs.refCountryGroups.getTextValue();
+							break;
+						case 'typeOfMeasures':
+							if (this.tableFilterModel.typeOfMeasures && this.tableFilterModel.typeOfMeasures.length > 0) this.tableFilterModel.typeOfMeasures = [];
+							if(this.$refs.refTypeOfMeasure) this.$refs.refTypeOfMeasure.getTextValue();
+							break;
+						case 'internationStandards':
+							if (this.tableFilterModel.internationStandards && this.tableFilterModel.internationStandards.length > 0) this.tableFilterModel.internationStandards = [];
+							if(this.$refs.refInternationStandards) this.$refs.refInternationStandards.getTextValue();
+							break;
+						case 'specificCountriesToBeAffected':
+							if (this.tableFilterModel.specificCountriesToBeAffected && this.tableFilterModel.specificCountriesToBeAffected.length > 0) this.tableFilterModel.specificCountriesToBeAffected = [];
+							if(this.$refs.refSpecificCountriesToBeAffected) this.$refs.refSpecificCountriesToBeAffected.getTextValue();
+							break;
+						case 'regionsOrCountriesLikelyToBeAffected':
+							if (this.tableFilterModel.regionsOrCountriesLikelyToBeAffected) this.tableFilterModel.regionsOrCountriesLikelyToBeAffected = null;
+							break;
+						case 'conformityWithInternationalStandard':
+							if (this.tableFilterModel.conformityWithInternationalStandard) this.tableFilterModel.conformityWithInternationalStandard = null;
+							break;
+						case 'tradeFacilitatingMeasures':
+							if (this.tableFilterModel.tradeFacilitatingMeasures) this.tableFilterModel.tradeFacilitatingMeasures = null;
+							break;
+						case 'tbtReasonForAddendum':
+							if (this.tableFilterModel.tbtReasonForAddendum && this.tableFilterModel.tbtReasonForAddendum.length > 0) this.tableFilterModel.tbtReasonForAddendum = [];
+							if (this.$refs.refTbtReasonForAddendum) this.$refs.refTbtReasonForAddendum.getTextValue();
+							break;
+						case 'spsReasonForAddendum':
+							if (this.tableFilterModel.spsReasonForAddendum && this.tableFilterModel.spsReasonForAddendum.length > 0) this.tableFilterModel.spsReasonForAddendum = [];
+							if (this.$refs.refSpsReasonForAddendum) this.$refs.refSpsReasonForAddendum.getTextValue();
+							break;
+					}
+					this.searchByFilter();
+				},
+				selectCheckCommentDeadline: function () {
+					this.searchByFilter();
+				},
+				selectCheckInformationAdded: function() {
+					if(this.tableFilterModel.checkInformationAdded == false){
+						if (this.tableFilterModel.forumMemberIds && this.tableFilterModel.forumMemberIds.length > 0) this.tableFilterModel.forumMemberIds = [];
+						if (this.$refs.forumMemberTagInput) this.$refs.forumMemberTagInput.getTextValue();
+						this.tableFilterModel.isOfficialForum = false;
+						this.tableFilterModel.isUnofficialTranslationForum = false;
+						this.tableFilterModel.isVerifiedTranslationForum = false;
+						this.tableFilterModel.isOtherForum = false;
+						this.tableFilterModel.forumDatePostedFrom = undefined;
+						this.tableFilterModel.forumDatePostedTo = undefined;
+					}
+					this.searchByFilter();
+				},
+				selectIsOfficialForum: function () {
+					this.searchByFilter();
+				},
+				selectIsUnofficialTranslationForum: function () {
+					this.searchByFilter();
+				},
+				selectIsVerifiedTranslationForum: function () {
+					this.searchByFilter();
+				},
+				selectisOtherForum: function () {
+					this.searchByFilter();
+				},
+				selectCheckRelatedSpecificTradeConcern: function () {
+					this.searchByFilter();
+				},
+				selectNotificationMember: function() {
+					this.tableFilterModel.notifyingMembers = this.selectedNotifyingMemberFacets;
+					this.tableFilterModel.searchOnNotifyingMemberFacet = true;
+					this.searchByFilter();
+				},
+				selectKeyword: function() {
+					this.tableFilterModel.keywords = this.selectedKeywordFacets;
+					this.tableFilterModel.searchOnKeywordFacet = true;
+					this.searchByFilter();
+				},
+				selectObjective: function() {
+					this.tableFilterModel.objectives = this.selectedObjectiveFacets;
+					this.tableFilterModel.searchOnObjectiveFacet = true;
+					this.searchByFilter();
+				},
+				clearFacets: function() {					
+					this.notifyingMemberFacets = [];
+					this.selectedNotifyingMemberFacets = [];
+					this.tableFilterModel.notifyingMembers = [];
+					this.tableFilterModel.searchOnNotifyingMemberFacet = false;
+
+					this.keywordFacets = [];
+					this.selectedKeywordFacets = [];
+					this.tableFilterModel.keywords = [];
+					this.tableFilterModel.searchOnKeywordFacet = false;
+
+					this.objectiveFacets = [];
+					this.selectedObjectiveFacets = [];
+					this.tableFilterModel.objectives = [];
+					this.tableFilterModel.searchOnObjectiveFacet = false;
+					
+					this.spsOpen = false;
+					this.tbtOpen = false;
+				},									
+				onFilterInputChange: function (){
+					if (this.timeoutId) clearTimeout(this.timeoutId);
+					this.timeoutId = setTimeout(() => {
+						this.notificationSortField = "";
+						if(this.tableFilterModel.freeText) {
+							if (this.tableFilterModel.freeText.toUpperCase().startsWith('G/SPS/N') || this.tableFilterModel.freeText.toUpperCase().startsWith('G/TBT/N')){
+								this.showSearchFreeTextHelpModal = true;
+							} else {
+								this.searchByFilter();							
+							}
+						}
+						else {
+							this.searchByFilter();							
+						}
+					}, 500);
+				},			
+				onHSProductChange: function (value){	
+					this.tableFilterModel.hsCodes = value;
+					this.searchByFilter();
+				},		
+				onICSProductChange: function (value){	
+					this.tableFilterModel.icsCodes = value;
+					this.searchByFilter();
+				},
+				getSearchProductHelpContent: function() {
+					this.$services.staticContents.getContent({
+							code: 'search-help-product',
+							language: window.currentLanguageInt
+						})
+						.then((data) => {
+							this.searchProductHelpContent = htmlEntity.decode(data.content);
+						});
+				},				
+				showHSICSHelp: function () {
+					this.showSearchHelpHSICSModal = true;
+				},
+				showRelatedTradeConcernDetails: function(data){
+					this.tradeConcernViewModel.symbol = data.documentSymbol;
+					this.tradeConcernViewModel.notificationId = data.notificationId;
+					this.showTradeConcernDetails = true;
+				}
+			},
+			mounted() {
+				let self = this;
+				self.loadPage();
+
+				window.addEventListener('popstate',
+					function(event) {
+						this.filterChanged = true;
+						self.loadPage();
+					});
+
+				// Auto-start tour for first-time users. Wait for the initial
+				// search load to finish so the toolbar layout (including the
+				// conditional Email Search Results button) has settled before
+				// Popper measures #tour-dropdown — otherwise the tooltip ends
+				// up aligned to a stale position.
+			}
+		});
+	</script>
+
+
+<script src="/js/NationalSettingsModal.js?v=iFqY02l8IZsNGLjMxPhdst6fL-pJgDd2tbUS-IkVDOY"></script>
+<script>
+		var globalSearch = document.getElementById('GlobalSearchInput');
+
+		if (globalSearch) {
+			globalSearch.addEventListener("keyup", function (event) {
+				if (event.code === 'Enter') {
+					window.location.href = '/en/Search/AllInformation?freeText=' + escape(globalSearch.value);
+				}
+			});
+		}
+		
+		function showNationalSettings() {
+			var props = {
+				component: nationalSettingsModal,
+				hasModalCard: true,
+				trapFocus: true
+			}
+			Modal.open(props)
+		}	
+
+	</script>
+<script src="/js/CheckAuthenticatedUserModal.js?v=fIIo4SXK_xWyFbwJc2EEqaccCEmPvclEq0l7A2F0bes"></script>
+<script src="/js/CheckInactiveUserModal.js?v=q6FFE8v9AxlRu7SReLZnzr_GH6Xfin79sYQJ6tsvr2k"></script>
+<script type="module">    
+	</script>
+</body>
+</html>

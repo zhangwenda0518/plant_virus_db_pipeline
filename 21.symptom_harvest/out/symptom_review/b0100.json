@@ -1,0 +1,100 @@
+{
+ "batch": 100,
+ "input_sha1": "867bb32bdf0dfa7dfad66a610ea711320a4c6381",
+ "prompt_sha1": "6d3ba650d2bc4867db846f6c33709e3dd0c7ac26",
+ "ids": [
+  801,
+  802,
+  803,
+  804,
+  805,
+  806,
+  807,
+  808
+ ],
+ "model_requested": "deepseek-chat",
+ "model_returned": "deepseek-flash",
+ "batches_ok": true,
+ "error": "",
+ "usage": {
+  "prompt_tokens": 2128,
+  "completion_tokens": 433,
+  "prompt_cache_hit_tokens": 256,
+  "prompt_cache_miss_tokens": 1872
+ },
+ "verdicts": [
+  {
+   "id": 801,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": true,
+   "negation": true,
+   "wrong_virus": false,
+   "reason": "标题无病毒名且含无症状表述"
+  },
+  {
+   "id": 802,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": false,
+   "negation": false,
+   "wrong_virus": false,
+   "reason": "标题引文均无病毒名且非症状"
+  },
+  {
+   "id": 803,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": true,
+   "negation": true,
+   "wrong_virus": true,
+   "reason": "症状归CMV且含无症状"
+  },
+  {
+   "id": 804,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": true,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "标题为番茄不孕病毒非该种"
+  },
+  {
+   "id": 805,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": false,
+   "negation": false,
+   "wrong_virus": false,
+   "reason": "仅标题提PaMMV且无具体症状"
+  },
+  {
+   "id": 806,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": true,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "未提该病毒且症状归其他病"
+  },
+  {
+   "id": 807,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": true,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "引文为海滩病毒非桦木病毒"
+  },
+  {
+   "id": 808,
+   "accept": false,
+   "species_supported": false,
+   "symptom_supported": true,
+   "negation": false,
+   "wrong_virus": true,
+   "reason": "标题为黄瓜脉黄化非脉明病毒"
+  }
+ ],
+ "reviewed_at": "2026-11-18T15:23:37"
+}

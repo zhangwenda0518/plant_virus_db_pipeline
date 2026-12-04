@@ -1,0 +1,93 @@
+{
+  "generated_from": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\20.coverage_audit\\out",
+  "species_total": 5098,
+  "plant_scope": 4966,
+  "queues": {
+    "symptom_candidates": 1125,
+    "symptom_high": 1124,
+    "symptom_medium": 1,
+    "photo_candidates": 4420,
+    "photo_with_authority_url": 4077,
+    "vector_candidates": 0,
+    "vector_lit_only": 0,
+    "vector_actual_species": 744,
+    "vector_placeholder_species": 1175,
+    "vector_backlog": 1146,
+    "vector_backlog_by_action": {
+      "not_applicable_satellite_helper_dependent": 11,
+      "not_applicable_viroid": 36,
+      "review_transmission_fungus_or_plant": 56,
+      "search_eppo_wur_literature": 1043
+    },
+    "dpv_candidates": 21,
+    "high_value_species": 148
+  },
+  "by_family_top": [
+    [
+      "Geminiviridae",
+      44
+    ],
+    [
+      "Tolecusatellitidae",
+      12
+    ],
+    [
+      "(none)",
+      11
+    ],
+    [
+      "Alphasatellitidae",
+      10
+    ],
+    [
+      "Closteroviridae",
+      9
+    ],
+    [
+      "Potyviridae",
+      9
+    ],
+    [
+      "Caulimoviridae",
+      8
+    ],
+    [
+      "Secoviridae",
+      5
+    ],
+    [
+      "Pospiviroidae",
+      5
+    ],
+    [
+      "Fimoviridae",
+      4
+    ],
+    [
+      "Alphaflexiviridae",
+      4
+    ],
+    [
+      "Betaflexiviridae",
+      4
+    ],
+    [
+      "Phenuiviridae",
+      3
+    ],
+    [
+      "Tombusviridae",
+      3
+    ],
+    [
+      "Avsunviroidae",
+      3
+    ]
+  ],
+  "notes": [
+    "symptom_candidates 只收 high/medium，且要求 symptoms 非空；low 不入队。",
+    "photo_candidates 的 URL 是候选页面，不等于已授权/已验证图片；需走 harvest_web_photos.py 的图注+质量闸门。",
+    "vector_candidates 只收合并库里有真实 vector/relationship 的条目；vector_backlog 收“审计算有介体、实际 vectors/relationships 为空”的占位物种，按 next_action 分流。",
+    "dpv_candidates 仅覆盖 DPV 363 条中能映射到当前物种的 300 余条，不能把 DPV 当全覆盖指标。"
+  ]
+}

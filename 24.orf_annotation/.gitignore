@@ -1,0 +1,26 @@
+# module 24.orf_annotation -- local artifacts only
+# (the reference set itself lives on the build server: ~/orfann/A-refset/)
+
+# cached from the server by run_pipeline.sh
+refdata/refprot.source.tsv
+refdata/refprot.desc.tsv
+
+# per-run evidence (reproducible via run_pipeline.sh)
+tests/**/work/
+tests/**/run*/
+tests/smoke/
+
+# transient ORF predictions in tests
+tests/*.faa
+tests/*.tsv
+tests/*.fna
+tests/demo3/orfs*.faa
+tests/demo3/orfs*.tsv
+tests/demo3/run*/
+
+__pycache__/
+*.pyc
+
+# web app (24.orf_annotation/app.py)
+jobs/                      # uploaded jobs (regenerable; newest 60 kept)
+static_data/lite_blast.p*  # BLAST db, built on demand by lite_annotate.ensure_db

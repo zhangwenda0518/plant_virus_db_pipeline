@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Host Plant Tree — Plant Virus DB</title>
+<style>
+:root{--ink:#1a5276;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:#1f6fa9;text-decoration:none}a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#2c6e49);color:#fff;padding:30px 24px 24px}
+.hero-in{max-width:1760px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:24px}
+.hero p{margin:0;font-size:13.5px;opacity:.92;max-width:960px}
+.wrap{max-width:1760px;margin:0 auto;padding:20px 22px 40px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.controls input{flex:1 1 300px;min-width:180px;border:1px solid #cfdae4;border-radius:8px;padding:7px 9px;font-size:12.5px;font-family:inherit}
+.controls select,.controls a{border:1px solid #cfdae4;border-radius:8px;padding:7px 9px;font-size:12.5px;background:#fff;color:#2c3e50;font-family:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+/* ── 主表（参考 /vector/ 整理格式）── */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.table-wrap table{width:100%;border-collapse:collapse;font-size:12.5px}
+.table-wrap thead th{position:sticky;top:0;background:#f7fafc;color:var(--muted);font-size:11px;letter-spacing:.4px;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.table-wrap tbody td{padding:7px 10px;border-bottom:1px solid #f1f5f8;white-space:nowrap;vertical-align:top}
+.table-wrap tbody tr:hover{background:#eef5fa}
+.table-wrap td.idx{color:#8a99a8;font-variant-numeric:tabular-nums;width:44px}
+.table-wrap td.hn a{font-weight:600;color:#173e5c}
+.table-wrap td.hn a.cam{font-weight:400;font-size:11px;color:#8a99a8;margin-left:2px}
+.table-wrap td.hn a.cam:hover{color:#2e86c1;text-decoration:none}
+.table-wrap td.vc{font-weight:700;color:#1e6b45;font-variant-numeric:tabular-nums;text-align:right}
+.table-wrap td.vc a{color:inherit;border-bottom:1px dotted #9fd0b0}
+.table-wrap td.vc a:hover{color:#2c6e49;border-bottom-style:solid;text-decoration:none}
+/* 2026-11-24: 病毒数 = GenBank + 文献补充，点击弹窗（不再跳转） */
+.table-wrap td.vc .vcount{border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1e6b45;
+  cursor:pointer;font-variant-numeric:tabular-nums;border-bottom:1px dotted #9fd0b0}
+.table-wrap td.vc .vcount:hover{color:#2c6e49;border-bottom-style:solid}
+.vplus{display:inline-block;margin-left:4px;font-size:9.5px;color:#8a5a00;background:#fff4e5;
+  border:1px solid #f3dcb8;border-radius:5px;padding:0 4px;vertical-align:1px;font-weight:600}
+.table-wrap td.lita{font-weight:700;color:#1f6fa9;font-variant-numeric:tabular-nums;text-align:right}
+.table-wrap td.lita a{color:inherit;border-bottom:1px dotted #9bc3dc}
+.table-wrap td.lita a:hover{color:#134e6f;border-bottom-style:solid;text-decoration:none}/* 2026-11-24: 文献 DOI 列 + 点击弹窗（不再展开行 / 单独证据块） */
+td.evc{text-align:right;font-variant-numeric:tabular-nums}
+td.evc .evbtn{border:1px solid #cfe0ee;background:#f3f9ff;color:#1f6fa9;border-radius:6px;
+  padding:0 6px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.75}
+td.evc .evbtn:hover{border-color:#1f6fa9;background:#e8f3fc}
+button.vlink{border:0;background:none;padding:0;color:#1f6fa9;font:inherit;cursor:pointer;text-align:left;
+  border-bottom:1px dotted #9bc3dc}
+button.vlink:hover{color:#134e6f;border-bottom-style:solid}
+/* 弹窗 */
+.hmodal[hidden]{display:none}
+.hmodal{position:fixed;inset:0;z-index:10050}
+.hmodal-veil{position:absolute;inset:0;background:rgba(10,30,50,.42)}
+.hmodal-box{position:relative;margin:5vh auto 0;width:min(980px,94vw);max-height:90vh;background:#fff;
+  border-radius:14px;box-shadow:0 24px 60px rgba(10,30,50,.35);display:flex;flex-direction:column;overflow:hidden}
+.hmodal-x{position:absolute;right:8px;top:4px;border:0;background:none;font-size:25px;line-height:1;
+  color:#7b8a99;cursor:pointer;z-index:2}
+.hmodal-x:hover{color:#1a5276}
+.hmodal-body{padding:16px 18px 14px;overflow:auto}
+.mh{font-size:17px;font-weight:700;color:#1a5276;padding-right:28px}
+.msub{font-size:12px;color:#5d6b7a;margin:3px 0 10px}
+.mgrid{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#3c4b5b;margin-bottom:8px}
+.mgrid b{color:#8a99a8;font-weight:600;margin-right:6px}
+.mscroll{max-height:58vh;overflow:auto;border:1px solid #e6eef5;border-radius:9px}
+.mtab{width:100%;border-collapse:collapse;font-size:12px}
+.mtab th{position:sticky;top:0;background:#f7fafc;color:#5d6b7a;font-size:10.5px;text-align:left;
+  padding:7px 9px;border-bottom:1px solid #e3e8ee;white-space:nowrap}
+.mtab td{padding:6px 9px;border-bottom:1px solid #f1f5f8;vertical-align:top}
+.mtab tr.extrarow{background:#fffdf5}
+.msec td{background:#f7fafc;color:#8a5a00;font-size:10.5px;font-weight:700;letter-spacing:.3px}
+.src{display:inline-block;border-radius:5px;padding:0 5px;font-size:9.5px;font-weight:700;white-space:nowrap}
+.src.gb{background:#e9f6ea;color:#256a29}
+.src.lit{background:#fff4e5;color:#8a5a00}
+.srclit{font-size:9.5px;color:#1f6fa9;white-space:nowrap}
+.mnote{font-size:11.5px;color:#5d6b7a;margin:6px 0}
+.mdl{font-size:11.5px;line-height:1.7;word-break:break-all}
+.mdl a{color:#2e86c1;text-decoration:none}
+.mdl a:hover{text-decoration:underline}
+.msec{margin:14px 0 6px;font-size:12.5px;font-weight:700;color:#1a5276}
+.litbadge{display:inline-block;margin-left:5px;font-size:9.5px;background:#eef2ff;color:#4338ca;border-radius:7px;padding:0 5px;vertical-align:1px}
+.macts{margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
+.macts a{color:#1f6fa9;text-decoration:none;font-weight:600}
+.macts a:hover{text-decoration:underline}
+.mback{border:1px solid #cfdae4;background:#f7fafc;color:#1f6fa9;border-radius:6px;padding:2px 8px;
+  font-size:11px;cursor:pointer;margin-bottom:8px;font-family:inherit}
+.hmodal h4{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:#8a99a8;margin:10px 0 4px}
+.qbadge{display:inline-block;border-radius:5px;padding:0 4px;font-size:10px;font-weight:600;background:#fdecea;color:#b03a2e;white-space:nowrap}
+.qbadge.q-rnqp{background:#fff4e5;color:#b26a00}
+.qmini{display:inline-block;margin-left:4px;font-size:9.5px;color:#b26a00;background:#fff4e5;border:1px solid #f3dcb8;border-radius:5px;padding:0 4px;vertical-align:1px}
+.ifwrap{position:relative;display:inline-block;vertical-align:1px}
+.ifodot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #b9c9d6;color:#5d6d7e;font-size:10px;font-weight:700;cursor:help;line-height:1;background:#fff}
+.ifodot:hover,.ifodot:focus{border-color:#2c6e49;color:#2c6e49;outline:none}
+.iftip{display:none;position:absolute;z-index:9999;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(680px,92vw);background:#fff;border:1px solid #dfe7ee;border-radius:10px;box-shadow:0 12px 30px rgba(20,60,90,.18);padding:10px 12px;font-size:11.5px;line-height:1.65;color:#3c4b5b;text-align:left;white-space:normal}
+.ifwrap:hover .iftip,.ifodot:focus + .iftip{display:block}
+.iftip b{color:#173e5c}
+.dash{color:#b2bec3}
+/* 2026-11-24: 「Viruses（全部）」列已移除——病毒数按钮打开同一份清单弹窗。 */
+.vfilter{color:#1e6b45;margin-left:6px}
+.vfilter button{border:1px solid #cfdae4;background:#fff;border-radius:6px;padding:0 6px;font-size:11px;cursor:pointer;color:#5d6b7a;font-family:inherit;margin-left:4px}
+.vh-head{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.vh{display:inline-block;border:1px solid #cfe0ec;background:#f6fafd;color:#173e5c;border-radius:7px;padding:4px 8px;margin:0 6px 6px 0;font-size:12px;cursor:pointer;font-family:inherit;text-align:left}
+.vh:hover{border-color:#2c6e49;background:#eef7f1}
+.vh span{color:#1e6b45;font-variant-numeric:tabular-nums;margin-left:4px}
+.vh-more{font-size:11px;color:#8a99a8}
+/* ── 左侧寄主分类树（目 → 科 → 属 → 种）── */
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.treecol{padding:12px 12px 10px;display:flex;flex-direction:column;gap:7px;position:sticky;top:10px;max-height:calc(100vh - 20px)}
+@media(max-width:980px){.treecol{position:static;max-height:none}}
+.treecol .th{font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:.4px}
+.treecol .th small{font-weight:400;color:var(--muted);font-size:10.5px;margin-left:4px}
+#tq{width:100%;border:1px solid #cfdae4;border-radius:7px;padding:5px 8px;font-size:11.5px;font-family:inherit;outline:none}
+#tq:focus{border-color:#2c6e49}
+.htree{overflow:auto;max-height:calc(100vh - 210px);border:1px solid #eef2f5;border-radius:8px;padding:5px 4px;font-size:11.5px;background:#fbfdfe;scrollbar-width:thin;scrollbar-color:#c9d6e2 transparent}
+.htree::-webkit-scrollbar{width:7px}.htree::-webkit-scrollbar-thumb{background:#c9d6e2;border-radius:4px}
+@media(max-width:980px){.htree{max-height:330px}}
+.htree .row{display:flex;align-items:center;gap:3px;padding:1.5px 3px;border-radius:5px;cursor:pointer;white-space:nowrap;color:#3c4b5b}
+.htree .row:hover{background:#eef5fa}
+.htree .row.sel{background:#e3f0fa;color:#134e6f;font-weight:600}
+.htree .row .tw{flex:0 0 11px;text-align:center;color:#8a99a8;font-size:9px}
+.htree .row.leaf .tw{visibility:hidden}
+.htree .row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.htree .row .cd{margin-left:auto;padding-left:6px;color:#8a99a8;font-size:10px;font-variant-numeric:tabular-nums}
+.htree .row.r0{font-weight:600;color:#173e5c}
+.htree .row.r2 .nm{font-style:italic}
+.htree .kids{display:none;margin-left:11px;border-left:1px dotted #d3e2ee;padding-left:3px}
+.htree .kids.open{display:block}
+.tchip{display:none;align-items:center;gap:6px;font-size:11.5px;color:#1e6b45;background:#eef7f1;border:1px solid #cfe6d8;border-radius:7px;padding:4px 8px}
+.tchip.on{display:flex}
+.tchip b{font-weight:600}
+.tchip button{margin-left:auto;border:1px solid #bfd8c8;background:#fff;border-radius:6px;padding:0 6px;font-size:11px;color:#2c6e49;cursor:pointer;font-family:inherit}
+.table-wrap td.grp{font-size:11px;color:#5d6b7a}
+.count-line{font-size:12px;color:var(--muted);margin:10px 2px 8px}
+.count-line b{color:#173e5c}
+.pagination{display:flex;align-items:center;gap:12px;justify-content:center;margin:12px 0 2px;font-size:12px;color:var(--muted)}
+.pagination button{border:1px solid #cfdae4;background:#fff;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;color:#2c3e50}
+.pagination button:hover:enabled{border-color:#2c6e49;color:#2c6e49}
+.pagination button:disabled{opacity:.4;cursor:not-allowed}
+details.topfam summary{cursor:pointer;font-weight:700;color:var(--ink);font-size:13.5px;list-style:none}
+details.topfam summary::before{content:'▸ ';color:#8a99a8}
+details.topfam[open] summary::before{content:'▾ '}
+.legend{font-size:11.5px;color:var(--muted);line-height:1.8}
+.fams{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}
+.fams .fam{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid #eef2f5;border-radius:7px;font-size:12px;background:#fbfdfe}
+.fams .fam span{color:#8a99a8;font-size:10.5px;white-space:nowrap}
+.err{background:#fdecea;color:#922;border:1px solid #f5c6c2;border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px}
+footer{max-width:1760px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color:#8a99a8;text-align:center}
+@media(max-width:640px){.hero h1{font-size:21px}.host .ex{display:none}.host .nm{min-width:0}}
+</style>
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="http://39.106.101.94/relations/hosts/">
+<meta name="robots" content="noindex">
+<meta name="description" content="Host-plant taxonomy tree: Cultivated/Wild, crop categories, top families and host species linked to the viruses recorded in the platform host-range table; shareable ?q= search.">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Host Plant Tree">
+<meta property="og:description" content="Host-plant taxonomy tree: Cultivated/Wild, crop categories, top families and host species linked to the viruses recorded in the platform host-range table; shareable ?q= search.">
+<meta property="og:url" content="http://39.106.101.94/hosts/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Host Plant Tree">
+<meta name="twitter:description" content="Host-plant taxonomy tree: Cultivated/Wild, crop categories, top families and host species linked to the viruses recorded in the platform host-range table; shareable ?q= search.">
+<meta name="theme-color" content="#1a5276">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Dataset",
+   "name": "Host Plant Tree",
+   "url": "http://39.106.101.94/hosts/",
+   "description": "Host-plant taxonomy tree: Cultivated/Wild, crop categories, top families and host species linked to the viruses recorded in the platform host-range table; shareable ?q= search.",
+   "isAccessibleForFree": true,
+   "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
+   "creator": {
+    "@type": "Organization",
+    "name": "Plant Virus Database Platform",
+    "url": "https://github.com/zhangwenda0518/plant_virus_db_pipeline"
+   },
+   "inLanguage": [
+    "en",
+    "zh-CN"
+   ],
+   "identifier": "pvdb-2026-11-16",
+   "dateModified": "2026-11-16"
+  }
+ ]
+}
+</script>
+<!--#[/site-meta]-->
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+
+<header class="hero">
+  <div class="hero-in">
+    <h1>Host Plant Tree <span style="font-size:15px;opacity:.8" data-i18n="/ Host-plant taxonomy tree|/ 寄主植物分类树">/ Host-plant taxonomy tree</span></h1>
+    <p data-i18n="3,260 plant hosts × 4,949 viruses · full virus list · taxonomy tree on the left|3,260 植物宿主 × 4,949 病毒 · 完整病毒列表 · 左侧分类树">3,260 plant hosts × 4,949 viruses · full virus list · taxonomy tree on the left</p>
+    <p style="font-size:11.5px;opacity:.85;margin-top:6px" data-i18n-html="GenBank: the host layer records host annotations from sequence records (including experimental inoculation) and excludes vectors and transmission modes. Literature-confirmed vector/transmission evidence is in &lt;a href=&quot;/relations/#explorer&quot; target=&quot;_top&quot; style=&quot;color:#d6ecfa;text-decoration:underline&quot;&gt;③ Evidence search&lt;/a&gt;; the two counts differ because they use different definitions.|GenBank 宿主层：收录序列记录里的宿主注释（含实验接种），不含媒介与传播方式。文献证实的媒介/传毒证据在 &lt;a href=&quot;/relations/#explorer&quot; target=&quot;_top&quot; style=&quot;color:#d6ecfa;text-decoration:underline&quot;&gt;③ 证据检索&lt;/a&gt;；两处数字不相等是口径不同。">GenBank: the host layer records host annotations from sequence records (including experimental inoculation) and excludes vectors and transmission modes. Literature-confirmed vector/transmission evidence is in <a href="/relations/#explorer" target="_top" style="color:#d6ecfa;text-decoration:underline">③ Evidence search</a>; the two counts differ because they use different definitions.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="err" class="err" hidden></div>
+  <div class="grid">
+    <aside class="treecol panel">
+      <div class="th" style="display:flex;align-items:center;gap:6px"><span data-i18n="HOST TREE|寄主树">HOST TREE</span> <small data-i18n="Order → Family → Genus → Species|目 → 科 → 属 → 种">Order → Family → Genus → Species</small></div>
+      <input id="tq" autocomplete="off" placeholder="目 / 科 / 属 / 种…" data-i18n-ph="Order / Family / Genus / Species…|目 / 科 / 属 / 种…">
+      <div class="htree" id="htree"><div class="hint" style="padding:6px 4px" data-i18n="Loading…|正在载入…">Loading…</div></div>
+      <div class="tchip" id="tchip"></div>
+    </aside>
+
+    <div class="maincol">
+      <div class="panel">
+        <div class="controls">
+          <input id="q" type="search" placeholder="Search host, family, virus… / 搜索寄主、科、病毒" data-i18n-ph="Search host, family, virus…|搜索寄主、科、病毒" autocomplete="off">
+          <select id="group"><option value="" data-i18n="All groups|全部分组">All groups</option><option value="Cultivated" data-i18n="Cultivated|栽培">Cultivated</option><option value="Wild / Other" data-i18n="Wild / Other|Wild / Other / 野生或其他">Wild / Other</option></select>
+          <select id="cat"></select>
+          <select id="fam"></select>
+          <select id="ps"><option value="50" data-i18n="50 / page|50 / 页">50 / page</option><option value="20" data-i18n="20 / page|20 / 页">20 / page</option><option value="100" data-i18n="100 / page|100 / 页">100 / page</option></select>
+          <a href="/relations/host/" data-i18n="Host entity pages ↗|宿主实体页 ↗">Host entity pages ↗</a>
+          <a href="/data/host_tree.json" target="_blank" rel="noopener">JSON ↗</a>
+          <a href="/data/virus_host_full.json" target="_blank" rel="noopener" data-i18n="Full layer JSON ↗|全量宿主层 JSON ↗">Full layer JSON ↗</a>
+          <a href="/methods.html#regulatory" data-i18n="Method &amp; limits →|方法与口径 →">Method &amp; limits →</a>
+        </div>
+      </div>
+
+      <section class="kpis" id="kpis"></section>
+
+      <section class="panel" id="vhits" hidden></section>
+
+      <section class="panel">
+        <details class="topfam">
+          <summary data-i18n="Top host families|关联最多的寄主科">Top host families</summary>
+          <div id="topfams" class="fams" style="margin-top:10px"></div>
+        </details>
+      </section>
+
+      <section class="panel">
+        <div class="count-line"><span id="cnt" data-i18n="Loading…|正在载入…">Loading…</span>
+          <span class="ifwrap" style="margin-left:6px"><span class="ifodot" tabindex="0" role="button" aria-label="How to read / 读法">i</span><span class="iftip" data-i18n-html="&lt;b&gt;How to read:&lt;/b&gt; each row is one host; the left tree filters by order → family → genus → species; the &lt;b&gt;Viruses&lt;/b&gt; column is the total virus count (GenBank + literature supplements; `+N` means N of them are literature-only). Click a number for the full list (literature supplements first, GenBank after; click a virus name for details). The &lt;b&gt;Literature&lt;/b&gt; column is LIT-AUDIT sentence-level evidence plus the literature DOI record pool (4,283 records, same source as Explorer); click to see both evidence types. It covers literature only, so a count smaller than the GenBank virus count is normal.&lt;br&gt;Search works both ways: a host name filters rows, a virus name lists matching viruses that can be pinned.&lt;br&gt;Crop category is a navigation rule; &quot;Wild / Other&quot; only means no crop rule matched.|&lt;b&gt;怎么读：&lt;/b&gt;每行一个寄主，左侧树按 目→科→属→种 筛选；&lt;b&gt;Viruses&lt;/b&gt; 列是病毒总数（GenBank + 文献补充，`+N` 表示其中 N 种仅来自文献），点数字弹窗看完整清单（文献补充置顶、GenBank 在后，点病毒名看详情）。&lt;b&gt;文献证据&lt;/b&gt; 列是 LIT-AUDIT 句级证据 + 文献 DOI 记录池（4,283 条，与 Explorer 同源），点击弹窗看两类证据；它只覆盖文献，数字小于 GenBank 病毒数属正常。&lt;br&gt;搜索框双向：宿主名筛行，病毒名列出匹配病毒并可锁定。&lt;br&gt;作物类别是导航规则；「Wild / Other」只表示没有匹配到作物规则。"><b>How to read:</b> each row is one host; the left tree filters by order → family → genus → species; the <b data-i18n="Viruses|病毒">Viruses</b> column is the total virus count (GenBank + literature supplements; `+N` means N of them are literature-only). Click a number for the full list (literature supplements first, GenBank after; click a virus name for details). The <b data-i18n="Literature|文献">Literature</b> column is LIT-AUDIT sentence-level evidence plus the literature DOI record pool (4,283 records, same source as Explorer); click to see both evidence types. It covers literature only, so a count smaller than the GenBank virus count is normal.<br>Search works both ways: a host name filters rows, a virus name lists matching viruses that can be pinned.<br>Crop category is a navigation rule; "Wild / Other" only means no crop rule matched.</span></span>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr>
+            <th>#</th><th data-i18n="Host|寄主">Host</th><th data-i18n="Family|科">Family</th><th data-i18n="Group · Category|Group · Category 组别 · 类别">Group · Category</th><th title="GenBank virus count + literature supplements (ICTV names not in GenBank) = total. Click the number for the full list: literature supplements first, GenBank after; click any virus name for details." data-i18n-title="GenBank virus count + literature supplements (ICTV names not in GenBank) = total. Click the number for the full list: literature supplements first, GenBank after; click any virus name for details.|GenBank 病毒数 + 文献补充（GenBank 未收录的 ICTV 名）= 合计。点击数字弹窗看完整清单：文献补充置顶、GenBank 在后，点任一病毒名看详情。" data-i18n="Viruses|病毒数">Viruses</th><th title="LIT-AUDIT sentence-level evidence (33,325-document corpus) + literature DOI record pool (4,283 audited records): click for a modal with both evidence types (no page jump)." data-i18n-title="LIT-AUDIT sentence-level evidence (33,325-document corpus) + literature DOI record pool (4,283 audited records): click for a modal with both evidence types (no page jump).|LIT-AUDIT 句级证据（33,325 篇语料）+ 文献 DOI 记录池（4,283 条审计证据）：点击弹窗查看两类证据，不再跳转页面。" data-i18n="Literature|文献证据">Literature</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table></div>
+        <div class="pagination" id="pager"></div>
+      </section>
+
+    </div>
+  </div>
+</main>
+
+<footer data-i18n="Host tree is built from local host-range data + NCBI taxdump; see the footer for the current data version.|宿主树由本地宿主范围数据 + NCBI taxdump 构建；当前数据版本见页脚。">Host tree is built from local host-range data + NCBI taxdump; see the footer for the current data version.</footer>
+<script src="app.js?v=15"></script>
+<script src="/lib/ifotip.js?v=1" defer></script>
+</body>
+</html>

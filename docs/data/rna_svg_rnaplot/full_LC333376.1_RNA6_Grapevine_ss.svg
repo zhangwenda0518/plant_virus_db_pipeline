@@ -1,0 +1,1621 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<svg xmlns="http://www.w3.org/2000/svg" height="452" width="452">
+  <script type="text/ecmascript">
+    <![CDATA[
+      var shown = 1;
+      function click() {
+        var seq = document.getElementById("seq");
+        if (shown==1) {
+          seq.setAttribute("style", "visibility: hidden");
+          shown = 0;
+        } else {
+          seq.setAttribute("style", "visibility: visible");
+          shown = 1;
+        }
+      }
+    ]]>
+  </script>
+  <style type="text/css">
+    <![CDATA[
+      .nucleotide {
+        font-family: SansSerif;
+      }
+      .backbone {
+        stroke: grey;
+        fill:   none;
+        stroke-width: 1.5;
+      }
+      .basepairs {
+        stroke: red;
+        fill:   none;
+        stroke-width: 2.5;
+      }
+    ]]>
+  </style>
+
+  <rect style="stroke: white; fill: white" height="452" x="0" y="0" width="452" onclick="click(evt)" />
+  <g transform="scale(0.370492,0.370492) translate(565.000000,597.500000)">
+    <polyline class="backbone" id="outline" points="
+      148.326,-406.837
+      146.583,-421.736
+      144.839,-436.634
+      143.096,-451.532
+      141.352,-466.431
+      139.609,-481.329
+      142.555,-496.037
+      129.477,-503.383
+      118.449,-493.215
+      124.711,-479.586
+      126.454,-464.687
+      128.197,-449.789
+      129.941,-434.891
+      131.684,-419.992
+      133.428,-405.094
+      135.171,-390.196
+      136.914,-375.297
+      129.465,-374.426
+      122.537,-387.730
+      115.610,-401.035
+      108.682,-414.339
+      101.755,-427.643
+      94.874,-440.972
+      88.041,-454.325
+      81.207,-467.678
+      74.374,-481.031
+      67.541,-494.385
+      60.707,-507.738
+      53.874,-521.091
+      61.014,-534.867
+      58.659,-550.205
+      47.715,-561.205
+      32.390,-563.639
+      18.577,-556.570
+      11.587,-542.716
+      14.108,-527.406
+      25.170,-516.524
+      40.521,-514.257
+      47.354,-500.904
+      54.188,-487.551
+      61.021,-474.198
+      67.854,-460.845
+      74.688,-447.492
+      81.521,-434.139
+      81.770,-426.817
+      88.450,-420.716
+      95.378,-407.411
+      102.305,-394.107
+      109.233,-380.802
+      116.161,-367.498
+      119.572,-352.891
+      119.254,-337.894
+      118.937,-322.898
+      118.566,-307.902
+      118.143,-292.908
+      117.719,-277.914
+      117.296,-262.920
+      116.872,-247.926
+      93.593,-226.917
+      93.587,-198.307
+      112.817,-181.010
+      109.975,-166.282
+      107.133,-151.554
+      104.291,-136.826
+      101.449,-122.097
+      76.187,-119.069
+      54.741,-102.700
+      43.981,-76.291
+      48.307,-46.550
+      68.056,-21.890
+      53.114,-23.212
+      38.172,-24.534
+      23.231,-25.856
+      8.289,-27.178
+      -6.653,-28.500
+      -21.594,-29.822
+      -36.536,-31.144
+      -22.790,-37.147
+      -8.175,-40.525
+      4.379,-48.734
+      13.334,-60.768
+      17.591,-75.151
+      16.629,-90.120
+      10.566,-103.840
+      0.144,-114.629
+      -13.358,-121.163
+      -28.284,-122.642
+      -42.806,-118.885
+      -55.143,-110.352
+      -63.781,-98.089
+      -67.663,-83.596
+      -55.363,-75.010
+      -70.273,-76.648
+      -85.184,-78.286
+      -100.094,-79.924
+      -108.200,-83.942
+      -115.115,-81.521
+      -130.037,-83.054
+      -144.958,-84.587
+      -159.880,-86.120
+      -174.801,-87.652
+      -186.001,-99.139
+      -201.950,-97.401
+      -210.412,-83.771
+      -204.897,-68.706
+      -189.635,-63.761
+      -176.334,-72.731
+      -161.412,-71.198
+      -146.491,-69.665
+      -131.569,-68.132
+      -116.648,-66.600
+      -101.732,-65.014
+      -86.822,-63.376
+      -71.911,-61.738
+      -57.001,-60.100
+      -56.684,-52.606
+      -56.048,-37.620
+      -55.731,-30.127
+      -70.449,-27.233
+      -85.167,-24.339
+      -99.885,-21.445
+      -114.604,-18.551
+      -128.671,-26.264
+      -143.416,-19.941
+      -147.527,-4.434
+      -137.851,8.362
+      -121.810,8.632
+      -111.710,-3.833
+      -96.991,-6.727
+      -82.273,-9.621
+      -67.555,-12.515
+      -52.837,-15.408
+      -37.858,-16.202
+      -22.916,-14.880
+      -7.975,-13.558
+      6.967,-12.236
+      21.909,-10.914
+      36.850,-9.592
+      51.792,-8.270
+      66.734,-6.948
+      69.127,0.160
+      54.911,4.946
+      40.695,9.732
+      25.695,9.891
+      21.212,24.205
+      33.440,32.892
+      45.481,23.948
+      59.697,19.162
+      73.913,14.376
+      76.306,21.484
+      65.206,31.573
+      54.106,41.662
+      43.006,51.751
+      30.116,43.877
+      15.528,39.955
+      0.427,40.302
+      -13.965,44.892
+      -26.480,53.351
+      -36.103,64.994
+      -42.055,78.878
+      -43.853,93.876
+      -41.352,108.773
+      -34.754,122.361
+      -24.593,133.539
+      -11.695,141.400
+      2.897,145.308
+      17.998,144.945
+      32.385,140.341
+      44.891,131.869
+      54.503,120.217
+      60.441,106.327
+      62.224,91.327
+      59.708,76.433
+      53.096,62.851
+      64.195,52.762
+      75.295,42.673
+      86.395,32.583
+      93.667,34.418
+      88.763,48.593
+      83.859,62.769
+      74.893,74.795
+      79.917,88.928
+      94.461,92.597
+      105.588,82.538
+      103.399,67.698
+      105.805,52.892
+      108.212,38.086
+      115.484,39.921
+      120.470,54.068
+      125.456,68.215
+      120.245,77.639
+      121.016,88.161
+      127.281,96.377
+      136.813,99.759
+      141.999,113.834
+      147.184,127.909
+      152.370,141.985
+      157.555,156.060
+      162.741,170.135
+      167.926,184.210
+      173.112,198.285
+      161.813,188.419
+      149.075,180.498
+      134.240,178.283
+      119.744,182.138
+      107.969,191.431
+      100.849,204.633
+      99.554,219.577
+      104.298,233.808
+      114.299,244.986
+      127.916,251.277
+      142.912,251.646
+      146.254,237.023
+      150.331,251.458
+      154.409,265.893
+      150.715,281.277
+      161.621,291.422
+      165.699,305.857
+      169.777,320.292
+      162.320,333.967
+      166.661,348.549
+      179.745,355.574
+      183.823,370.009
+      187.901,384.444
+      191.979,398.879
+      196.057,413.314
+      200.135,427.749
+      204.213,442.184
+      208.291,456.619
+      198.863,468.802
+      198.421,484.022
+      206.926,496.437
+      220.943,501.404
+      225.021,515.839
+      229.098,530.274
+      228.418,539.295
+      233.257,544.796
+      237.436,559.202
+      241.616,573.608
+      245.796,588.014
+      241.355,603.801
+      252.999,615.349
+      268.748,610.779
+      272.402,594.792
+      260.202,583.834
+      256.022,569.428
+      251.842,555.023
+      247.662,540.617
+      243.534,526.196
+      239.456,511.761
+      235.378,497.326
+      244.723,485.759
+      245.475,470.729
+      237.135,457.990
+      222.726,452.541
+      218.648,438.106
+      214.570,423.671
+      210.492,409.236
+      206.414,394.801
+      202.336,380.366
+      198.258,365.931
+      194.180,351.496
+      201.653,338.663
+      197.723,323.966
+      184.212,316.214
+      180.134,301.779
+      176.056,287.344
+      180.042,272.992
+      168.845,261.815
+      164.767,247.380
+      160.689,232.945
+      167.010,228.909
+      179.652,220.836
+      185.973,216.799
+      197.353,226.571
+      208.733,236.343
+      220.114,246.115
+      231.494,255.887
+      242.874,265.659
+      241.482,281.113
+      249.468,294.417
+      263.762,300.455
+      278.867,296.906
+      288.976,285.133
+      290.201,269.664
+      282.071,256.448
+      267.712,250.565
+      252.646,254.278
+      241.266,244.506
+      229.886,234.735
+      218.505,224.963
+      207.125,215.191
+      195.745,205.419
+      187.187,193.100
+      182.001,179.024
+      176.816,164.949
+      171.630,150.874
+      166.445,136.799
+      161.259,122.724
+      156.074,108.649
+      150.888,94.574
+      155.479,75.740
+      139.603,63.229
+      134.617,49.082
+      129.631,34.935
+      139.914,24.015
+      154.335,28.143
+      168.756,32.272
+      183.176,36.401
+      187.524,51.203
+      199.198,61.288
+      214.475,63.437
+      228.480,56.965
+      236.742,43.937
+      236.627,28.510
+      228.170,15.607
+      214.071,9.345
+      198.828,11.723
+      187.305,21.981
+      172.884,17.852
+      158.464,13.723
+      144.043,9.594
+      144.994,2.154
+      147.845,-20.164
+      162.841,-20.535
+      177.836,-20.905
+      192.832,-21.276
+      207.827,-21.646
+      222.822,-22.017
+      237.818,-22.388
+      252.813,-22.758
+      262.134,-10.353
+      276.977,-5.827
+      291.633,-10.921
+      300.469,-23.677
+      300.085,-39.190
+      290.631,-51.494
+      275.740,-55.858
+      261.139,-50.605
+      252.443,-37.754
+      237.447,-37.383
+      222.452,-37.013
+      207.456,-36.642
+      192.461,-36.271
+      177.466,-35.901
+      162.470,-35.530
+      147.475,-35.160
+      155.291,-53.017
+      156.926,-71.656
+      152.700,-89.080
+      143.533,-103.573
+      130.807,-113.868
+      116.178,-119.255
+      119.020,-133.984
+      121.862,-148.712
+      124.703,-163.440
+      127.545,-178.169
+      134.498,-178.068
+      141.566,-179.608
+      148.356,-182.829
+      154.463,-187.677
+      159.493,-193.999
+      163.092,-201.545
+      164.963,-209.983
+      164.888,-218.908
+      177.966,-226.255
+      191.044,-233.602
+      206.816,-230.669
+      218.848,-241.281
+      217.910,-257.297
+      204.720,-266.430
+      189.398,-261.675
+      183.697,-246.679
+      170.619,-239.333
+      157.542,-231.986
+      151.123,-235.865
+      159.077,-248.582
+      170.291,-258.545
+      164.403,-272.342
+      149.451,-271.138
+      145.845,-256.579
+      138.285,-243.624
+      131.866,-247.503
+      132.290,-262.497
+      132.713,-277.491
+      133.137,-292.485
+      133.560,-307.479
+      136.907,-315.884
+      133.933,-322.580
+      134.251,-337.577
+      134.569,-352.573
+      141.480,-339.260
+      141.187,-324.263
+      144.881,-309.725
+      152.297,-296.687
+      162.904,-286.080
+      175.943,-278.666
+      190.482,-274.973
+      205.479,-275.267
+      219.862,-279.527
+      232.600,-287.446
+      242.784,-298.460
+      249.683,-311.779
+      252.804,-326.451
+      251.925,-341.425
+      247.106,-355.630
+      238.695,-368.050
+      227.292,-377.795
+      213.713,-384.168
+      198.931,-386.714
+      183.999,-385.248
+      173.806,-374.243
+      177.475,-388.788
+      181.144,-403.332
+      184.812,-417.877
+      188.481,-432.421
+      192.150,-446.966
+      197.242,-454.444
+      195.793,-461.626
+      199.359,-476.196
+      202.925,-490.766
+      206.491,-505.335
+      210.057,-519.905
+      213.623,-534.475
+      217.189,-549.045
+      220.755,-563.615
+      230.393,-577.563
+      219.659,-590.686
+      204.078,-584.004
+      206.185,-567.181
+      202.619,-552.611
+      199.053,-538.041
+      195.487,-523.471
+      191.921,-508.901
+      188.355,-494.331
+      184.789,-479.762
+      181.223,-465.192
+      177.606,-450.634
+      173.937,-436.090
+      170.268,-421.545
+      166.599,-407.001
+      162.930,-392.457
+      159.262,-377.912
+      151.813,-377.041
+    " />
+    <g id="pairs">
+      <line class="basepairs" id="18,50" x1="129.46503" y1="-374.42554" x2="116.16054" y2="-367.49802" />
+      <line class="basepairs" id="19,49" x1="122.53749" y1="-387.73001" x2="109.23301" y2="-380.80249" />
+      <line class="basepairs" id="20,48" x1="115.60995" y1="-401.03452" x2="102.30547" y2="-394.10696" />
+      <line class="basepairs" id="21,47" x1="108.68243" y1="-414.33899" x2="95.37794" y2="-407.41144" />
+      <line class="basepairs" id="22,46" x1="101.75489" y1="-427.64346" x2="88.45041" y2="-420.71594" />
+      <line class="basepairs" id="23,44" x1="94.87436" y1="-440.97232" x2="81.52130" y2="-434.13889" />
+      <line class="basepairs" id="24,43" x1="88.04092" y1="-454.32538" x2="74.68787" y2="-447.49194" />
+      <line class="basepairs" id="25,42" x1="81.20749" y1="-467.67844" x2="67.85443" y2="-460.84500" />
+      <line class="basepairs" id="26,41" x1="74.37405" y1="-481.03149" x2="61.02100" y2="-474.19806" />
+      <line class="basepairs" id="27,40" x1="67.54062" y1="-494.38458" x2="54.18756" y2="-487.55115" />
+      <line class="basepairs" id="28,39" x1="60.70718" y1="-507.73761" x2="47.35413" y2="-500.90417" />
+      <line class="basepairs" id="29,38" x1="53.87375" y1="-521.09070" x2="40.52069" y2="-514.25726" />
+      <line class="basepairs" id="51,391" x1="119.57205" y1="-352.89111" x2="134.56870" y2="-352.57343" />
+      <line class="basepairs" id="52,390" x1="119.25439" y1="-337.89447" x2="134.25102" y2="-337.57681" />
+      <line class="basepairs" id="53,389" x1="118.93672" y1="-322.89783" x2="133.93336" y2="-322.58017" />
+      <line class="basepairs" id="54,387" x1="118.56612" y1="-307.90240" x2="133.56015" y2="-307.47888" />
+      <line class="basepairs" id="55,386" x1="118.14259" y1="-292.90839" x2="133.13661" y2="-292.48486" />
+      <line class="basepairs" id="56,385" x1="117.71907" y1="-277.91437" x2="132.71309" y2="-277.49084" />
+      <line class="basepairs" id="57,384" x1="117.29554" y1="-262.92035" x2="132.28955" y2="-262.49683" />
+      <line class="basepairs" id="58,383" x1="116.87201" y1="-247.92633" x2="131.86603" y2="-247.50281" />
+      <line class="basepairs" id="61,357" x1="112.81702" y1="-181.01047" x2="127.54534" y2="-178.16855" />
+      <line class="basepairs" id="62,356" x1="109.97510" y1="-166.28214" x2="124.70342" y2="-163.44022" />
+      <line class="basepairs" id="63,355" x1="107.13318" y1="-151.55382" x2="121.86150" y2="-148.71190" />
+      <line class="basepairs" id="64,354" x1="104.29126" y1="-136.82550" x2="119.01958" y2="-133.98358" />
+      <line class="basepairs" id="65,353" x1="101.44934" y1="-122.09717" x2="116.17767" y2="-119.25525" />
+      <line class="basepairs" id="70,140" x1="68.05554" y1="-21.89003" x2="66.73355" y2="-6.94840" />
+      <line class="basepairs" id="71,139" x1="53.11391" y1="-23.21202" x2="51.79192" y2="-8.27039" />
+      <line class="basepairs" id="72,138" x1="38.17228" y1="-24.53401" x2="36.85029" y2="-9.59238" />
+      <line class="basepairs" id="73,137" x1="23.23065" y1="-25.85600" x2="21.90866" y2="-10.91436" />
+      <line class="basepairs" id="74,136" x1="8.28901" y1="-27.17798" x2="6.96703" y2="-12.23635" />
+      <line class="basepairs" id="75,135" x1="-6.65262" y1="-28.49997" x2="-7.97460" y2="-13.55834" />
+      <line class="basepairs" id="76,134" x1="-21.59425" y1="-29.82196" x2="-22.91623" y2="-14.88033" />
+      <line class="basepairs" id="77,133" x1="-36.53588" y1="-31.14394" x2="-37.85787" y2="-16.20231" />
+      <line class="basepairs" id="92,115" x1="-55.36300" y1="-75.01003" x2="-57.00111" y2="-60.09975" />
+      <line class="basepairs" id="93,114" x1="-70.27328" y1="-76.64816" x2="-71.91140" y2="-61.73787" />
+      <line class="basepairs" id="94,113" x1="-85.18356" y1="-78.28628" x2="-86.82168" y2="-63.37599" />
+      <line class="basepairs" id="95,112" x1="-100.09384" y1="-79.92439" x2="-101.73196" y2="-65.01411" />
+      <line class="basepairs" id="97,111" x1="-115.11512" y1="-81.52106" x2="-116.64794" y2="-66.59959" />
+      <line class="basepairs" id="98,110" x1="-130.03659" y1="-83.05389" x2="-131.56941" y2="-68.13241" />
+      <line class="basepairs" id="99,109" x1="-144.95807" y1="-84.58670" x2="-146.49089" y2="-69.66522" />
+      <line class="basepairs" id="100,108" x1="-159.87955" y1="-86.11952" x2="-161.41237" y2="-71.19804" />
+      <line class="basepairs" id="101,107" x1="-174.80103" y1="-87.65234" x2="-176.33385" y2="-72.73086" />
+      <line class="basepairs" id="118,132" x1="-55.73074" y1="-30.12666" x2="-52.83685" y2="-15.40846" />
+      <line class="basepairs" id="119,131" x1="-70.44894" y1="-27.23277" x2="-67.55505" y2="-12.51457" />
+      <line class="basepairs" id="120,130" x1="-85.16714" y1="-24.33888" x2="-82.27325" y2="-9.62068" />
+      <line class="basepairs" id="121,129" x1="-99.88534" y1="-21.44499" x2="-96.99145" y2="-6.72679" />
+      <line class="basepairs" id="122,128" x1="-114.60353" y1="-18.55110" x2="-111.70964" y2="-3.83290" />
+      <line class="basepairs" id="150,177" x1="76.30568" y1="21.48352" x2="86.39499" y2="32.58334" />
+      <line class="basepairs" id="151,176" x1="65.20586" y1="31.57284" x2="75.29518" y2="42.67265" />
+      <line class="basepairs" id="152,175" x1="54.10606" y1="41.66215" x2="64.19537" y2="52.76196" />
+      <line class="basepairs" id="153,174" x1="43.00625" y1="51.75146" x2="53.09556" y2="62.85127" />
+      <line class="basepairs" id="188,305" x1="115.48383" y1="39.92088" x2="129.63080" y2="34.93458" />
+      <line class="basepairs" id="189,304" x1="120.47012" y1="54.06785" x2="134.61710" y2="49.08155" />
+      <line class="basepairs" id="190,303" x1="125.45643" y1="68.21483" x2="139.60339" y2="63.22852" />
+      <line class="basepairs" id="194,301" x1="136.81300" y1="99.75905" x2="150.88815" y2="94.57350" />
+      <line class="basepairs" id="195,300" x1="141.99855" y1="113.83421" x2="156.07370" y2="108.64866" />
+      <line class="basepairs" id="196,299" x1="147.18408" y1="127.90936" x2="161.25925" y2="122.72382" />
+      <line class="basepairs" id="197,298" x1="152.36963" y1="141.98453" x2="166.44479" y2="136.79898" />
+      <line class="basepairs" id="198,297" x1="157.55518" y1="156.05969" x2="171.63034" y2="150.87415" />
+      <line class="basepairs" id="199,296" x1="162.74072" y1="170.13484" x2="176.81589" y2="164.94930" />
+      <line class="basepairs" id="200,295" x1="167.92627" y1="184.21001" x2="182.00143" y2="179.02446" />
+      <line class="basepairs" id="201,294" x1="173.11182" y1="198.28516" x2="187.18698" y2="193.09962" />
+      <line class="basepairs" id="213,271" x1="146.25352" y1="237.02338" x2="160.68855" y2="232.94540" />
+      <line class="basepairs" id="214,270" x1="150.33150" y1="251.45840" x2="164.76653" y2="247.38043" />
+      <line class="basepairs" id="215,269" x1="154.40948" y1="265.89343" x2="168.84451" y2="261.81546" />
+      <line class="basepairs" id="217,267" x1="161.62137" y1="291.42172" x2="176.05640" y2="287.34375" />
+      <line class="basepairs" id="218,266" x1="165.69934" y1="305.85675" x2="180.13437" y2="301.77878" />
+      <line class="basepairs" id="219,265" x1="169.77731" y1="320.29181" x2="184.21234" y2="316.21381" />
+      <line class="basepairs" id="222,262" x1="179.74469" y1="355.57385" x2="194.17972" y2="351.49585" />
+      <line class="basepairs" id="223,261" x1="183.82266" y1="370.00888" x2="198.25769" y2="365.93088" />
+      <line class="basepairs" id="224,260" x1="187.90065" y1="384.44391" x2="202.33568" y2="380.36594" />
+      <line class="basepairs" id="225,259" x1="191.97862" y1="398.87894" x2="206.41365" y2="394.80096" />
+      <line class="basepairs" id="226,258" x1="196.05659" y1="413.31396" x2="210.49162" y2="409.23599" />
+      <line class="basepairs" id="227,257" x1="200.13457" y1="427.74899" x2="214.56961" y2="423.67102" />
+      <line class="basepairs" id="228,256" x1="204.21255" y1="442.18402" x2="218.64758" y2="438.10605" />
+      <line class="basepairs" id="229,255" x1="208.29053" y1="456.61905" x2="222.72556" y2="452.54108" />
+      <line class="basepairs" id="233,251" x1="220.94252" y1="501.40402" x2="235.37756" y2="497.32605" />
+      <line class="basepairs" id="234,250" x1="225.02051" y1="515.83905" x2="239.45554" y2="511.76108" />
+      <line class="basepairs" id="235,249" x1="229.09848" y1="530.27405" x2="243.53351" y2="526.19611" />
+      <line class="basepairs" id="237,248" x1="233.25653" y1="544.79645" x2="247.66241" y2="540.61664" />
+      <line class="basepairs" id="238,247" x1="237.43631" y1="559.20233" x2="251.84219" y2="555.02252" />
+      <line class="basepairs" id="239,246" x1="241.61609" y1="573.60822" x2="256.02197" y2="569.42841" />
+      <line class="basepairs" id="240,245" x1="245.79588" y1="588.01410" x2="260.20175" y2="583.83429" />
+      <line class="basepairs" id="274,293" x1="185.97290" y1="216.79913" x2="195.74478" y2="205.41887" />
+      <line class="basepairs" id="275,292" x1="197.35316" y1="226.57101" x2="207.12505" y2="215.19075" />
+      <line class="basepairs" id="276,291" x1="208.73341" y1="236.34290" x2="218.50529" y2="224.96263" />
+      <line class="basepairs" id="277,290" x1="220.11368" y1="246.11478" x2="229.88556" y2="234.73451" />
+      <line class="basepairs" id="278,289" x1="231.49394" y1="255.88666" x2="241.26582" y2="244.50641" />
+      <line class="basepairs" id="279,288" x1="242.87419" y1="265.65854" x2="252.64607" y2="254.27829" />
+      <line class="basepairs" id="306,322" x1="139.91443" y1="24.01456" x2="144.04333" y2="9.59401" />
+      <line class="basepairs" id="307,321" x1="154.33498" y1="28.14346" x2="158.46388" y2="13.72292" />
+      <line class="basepairs" id="308,320" x1="168.75552" y1="32.27237" x2="172.88443" y2="17.85182" />
+      <line class="basepairs" id="309,319" x1="183.17607" y1="36.40128" x2="187.30498" y2="21.98073" />
+      <line class="basepairs" id="324,347" x1="147.84535" y1="-20.16409" x2="147.47476" y2="-35.15951" />
+      <line class="basepairs" id="325,346" x1="162.84077" y1="-20.53469" x2="162.47018" y2="-35.53011" />
+      <line class="basepairs" id="326,345" x1="177.83620" y1="-20.90529" x2="177.46559" y2="-35.90071" />
+      <line class="basepairs" id="327,344" x1="192.83162" y1="-21.27589" x2="192.46101" y2="-36.27131" />
+      <line class="basepairs" id="328,343" x1="207.82704" y1="-21.64649" x2="207.45644" y2="-36.64191" />
+      <line class="basepairs" id="329,342" x1="222.82246" y1="-22.01709" x2="222.45186" y2="-37.01251" />
+      <line class="basepairs" id="330,341" x1="237.81789" y1="-22.38769" x2="237.44728" y2="-37.38311" />
+      <line class="basepairs" id="331,340" x1="252.81331" y1="-22.75829" x2="252.44270" y2="-37.75371" />
+      <line class="basepairs" id="365,375" x1="164.88821" y1="-218.90843" x2="157.54158" y2="-231.98615" />
+      <line class="basepairs" id="366,374" x1="177.96594" y1="-226.25507" x2="170.61929" y2="-239.33279" />
+      <line class="basepairs" id="367,373" x1="191.04366" y1="-233.60168" x2="183.69702" y2="-246.67941" />
+      <line class="basepairs" id="412,443" x1="173.80614" y1="-374.24344" x2="159.26172" y2="-377.91223" />
+      <line class="basepairs" id="413,442" x1="177.47491" y1="-388.78787" x2="162.93050" y2="-392.45663" />
+      <line class="basepairs" id="414,441" x1="181.14368" y1="-403.33228" x2="166.59926" y2="-407.00107" />
+      <line class="basepairs" id="415,440" x1="184.81245" y1="-417.87671" x2="170.26804" y2="-421.54547" />
+      <line class="basepairs" id="416,439" x1="188.48123" y1="-432.42111" x2="173.93681" y2="-436.08990" />
+      <line class="basepairs" id="417,438" x1="192.15001" y1="-446.96555" x2="177.60559" y2="-450.63431" />
+      <line class="basepairs" id="419,437" x1="195.79295" y1="-461.62558" x2="181.22299" y2="-465.19159" />
+      <line class="basepairs" id="420,436" x1="199.35896" y1="-476.19556" x2="184.78900" y2="-479.76154" />
+      <line class="basepairs" id="421,435" x1="202.92496" y1="-490.76550" x2="188.35500" y2="-494.33148" />
+      <line class="basepairs" id="422,434" x1="206.49097" y1="-505.33545" x2="191.92101" y2="-508.90143" />
+      <line class="basepairs" id="423,433" x1="210.05696" y1="-519.90540" x2="195.48701" y2="-523.47144" />
+      <line class="basepairs" id="424,432" x1="213.62297" y1="-534.47534" x2="199.05301" y2="-538.04138" />
+      <line class="basepairs" id="425,431" x1="217.18896" y1="-549.04535" x2="202.61902" y2="-552.61133" />
+      <line class="basepairs" id="426,430" x1="220.75497" y1="-563.61530" x2="206.18501" y2="-567.18127" />
+    </g>
+    <g transform="translate(-4.6, 4)" id="seq">
+      <text class="nucleotide" x="148.326" y="-406.837">C</text>
+      <text class="nucleotide" x="146.583" y="-421.736">T</text>
+      <text class="nucleotide" x="144.839" y="-436.634">C</text>
+      <text class="nucleotide" x="143.096" y="-451.532">T</text>
+      <text class="nucleotide" x="141.352" y="-466.431">C</text>
+      <text class="nucleotide" x="139.609" y="-481.329">T</text>
+      <text class="nucleotide" x="142.555" y="-496.037">A</text>
+      <text class="nucleotide" x="129.477" y="-503.383">T</text>
+      <text class="nucleotide" x="118.449" y="-493.215">C</text>
+      <text class="nucleotide" x="124.711" y="-479.586">C</text>
+      <text class="nucleotide" x="126.454" y="-464.687">C</text>
+      <text class="nucleotide" x="128.197" y="-449.789">C</text>
+      <text class="nucleotide" x="129.941" y="-434.891">T</text>
+      <text class="nucleotide" x="131.684" y="-419.992">T</text>
+      <text class="nucleotide" x="133.428" y="-405.094">C</text>
+      <text class="nucleotide" x="135.171" y="-390.196">C</text>
+      <text class="nucleotide" x="136.914" y="-375.297">A</text>
+      <text class="nucleotide" x="129.465" y="-374.426">G</text>
+      <text class="nucleotide" x="122.537" y="-387.730">T</text>
+      <text class="nucleotide" x="115.610" y="-401.035">G</text>
+      <text class="nucleotide" x="108.682" y="-414.339">G</text>
+      <text class="nucleotide" x="101.755" y="-427.643">G</text>
+      <text class="nucleotide" x="94.874" y="-440.972">T</text>
+      <text class="nucleotide" x="88.041" y="-454.325">T</text>
+      <text class="nucleotide" x="81.207" y="-467.678">G</text>
+      <text class="nucleotide" x="74.374" y="-481.031">C</text>
+      <text class="nucleotide" x="67.541" y="-494.385">T</text>
+      <text class="nucleotide" x="60.707" y="-507.738">C</text>
+      <text class="nucleotide" x="53.874" y="-521.091">T</text>
+      <text class="nucleotide" x="61.014" y="-534.867">C</text>
+      <text class="nucleotide" x="58.659" y="-550.205">A</text>
+      <text class="nucleotide" x="47.715" y="-561.205">T</text>
+      <text class="nucleotide" x="32.390" y="-563.639">A</text>
+      <text class="nucleotide" x="18.577" y="-556.570">A</text>
+      <text class="nucleotide" x="11.587" y="-542.716">T</text>
+      <text class="nucleotide" x="14.108" y="-527.406">C</text>
+      <text class="nucleotide" x="25.170" y="-516.524">A</text>
+      <text class="nucleotide" x="40.521" y="-514.257">A</text>
+      <text class="nucleotide" x="47.354" y="-500.904">G</text>
+      <text class="nucleotide" x="54.188" y="-487.551">A</text>
+      <text class="nucleotide" x="61.021" y="-474.198">G</text>
+      <text class="nucleotide" x="67.854" y="-460.845">C</text>
+      <text class="nucleotide" x="74.688" y="-447.492">G</text>
+      <text class="nucleotide" x="81.521" y="-434.139">A</text>
+      <text class="nucleotide" x="81.770" y="-426.817">T</text>
+      <text class="nucleotide" x="88.450" y="-420.716">C</text>
+      <text class="nucleotide" x="95.378" y="-407.411">C</text>
+      <text class="nucleotide" x="102.305" y="-394.107">C</text>
+      <text class="nucleotide" x="109.233" y="-380.802">G</text>
+      <text class="nucleotide" x="116.161" y="-367.498">C</text>
+      <text class="nucleotide" x="119.572" y="-352.891">C</text>
+      <text class="nucleotide" x="119.254" y="-337.894">G</text>
+      <text class="nucleotide" x="118.937" y="-322.898">C</text>
+      <text class="nucleotide" x="118.566" y="-307.902">C</text>
+      <text class="nucleotide" x="118.143" y="-292.908">T</text>
+      <text class="nucleotide" x="117.719" y="-277.914">T</text>
+      <text class="nucleotide" x="117.296" y="-262.920">C</text>
+      <text class="nucleotide" x="116.872" y="-247.926">A</text>
+      <text class="nucleotide" x="93.593" y="-226.917">C</text>
+      <text class="nucleotide" x="93.587" y="-198.307">C</text>
+      <text class="nucleotide" x="112.817" y="-181.010">G</text>
+      <text class="nucleotide" x="109.975" y="-166.282">T</text>
+      <text class="nucleotide" x="107.133" y="-151.554">C</text>
+      <text class="nucleotide" x="104.291" y="-136.826">G</text>
+      <text class="nucleotide" x="101.449" y="-122.097">A</text>
+      <text class="nucleotide" x="76.187" y="-119.069">T</text>
+      <text class="nucleotide" x="54.741" y="-102.700">C</text>
+      <text class="nucleotide" x="43.981" y="-76.291">T</text>
+      <text class="nucleotide" x="48.307" y="-46.550">A</text>
+      <text class="nucleotide" x="68.056" y="-21.890">G</text>
+      <text class="nucleotide" x="53.114" y="-23.212">C</text>
+      <text class="nucleotide" x="38.172" y="-24.534">C</text>
+      <text class="nucleotide" x="23.231" y="-25.856">G</text>
+      <text class="nucleotide" x="8.289" y="-27.178">C</text>
+      <text class="nucleotide" x="-6.653" y="-28.500">C</text>
+      <text class="nucleotide" x="-21.594" y="-29.822">T</text>
+      <text class="nucleotide" x="-36.536" y="-31.144">C</text>
+      <text class="nucleotide" x="-22.790" y="-37.147">C</text>
+      <text class="nucleotide" x="-8.175" y="-40.525">A</text>
+      <text class="nucleotide" x="4.379" y="-48.734">C</text>
+      <text class="nucleotide" x="13.334" y="-60.768">C</text>
+      <text class="nucleotide" x="17.591" y="-75.151">A</text>
+      <text class="nucleotide" x="16.629" y="-90.120">C</text>
+      <text class="nucleotide" x="10.566" y="-103.840">T</text>
+      <text class="nucleotide" x="0.144" y="-114.629">C</text>
+      <text class="nucleotide" x="-13.358" y="-121.163">T</text>
+      <text class="nucleotide" x="-28.284" y="-122.642">G</text>
+      <text class="nucleotide" x="-42.806" y="-118.885">A</text>
+      <text class="nucleotide" x="-55.143" y="-110.352">A</text>
+      <text class="nucleotide" x="-63.781" y="-98.089">A</text>
+      <text class="nucleotide" x="-67.663" y="-83.596">A</text>
+      <text class="nucleotide" x="-55.363" y="-75.010">A</text>
+      <text class="nucleotide" x="-70.273" y="-76.648">G</text>
+      <text class="nucleotide" x="-85.184" y="-78.286">C</text>
+      <text class="nucleotide" x="-100.094" y="-79.924">T</text>
+      <text class="nucleotide" x="-108.200" y="-83.942">C</text>
+      <text class="nucleotide" x="-115.115" y="-81.521">A</text>
+      <text class="nucleotide" x="-130.037" y="-83.054">C</text>
+      <text class="nucleotide" x="-144.958" y="-84.587">G</text>
+      <text class="nucleotide" x="-159.880" y="-86.120">G</text>
+      <text class="nucleotide" x="-174.801" y="-87.652">A</text>
+      <text class="nucleotide" x="-186.001" y="-99.139">C</text>
+      <text class="nucleotide" x="-201.950" y="-97.401">C</text>
+      <text class="nucleotide" x="-210.412" y="-83.771">C</text>
+      <text class="nucleotide" x="-204.897" y="-68.706">C</text>
+      <text class="nucleotide" x="-189.635" y="-63.761">T</text>
+      <text class="nucleotide" x="-176.334" y="-72.731">T</text>
+      <text class="nucleotide" x="-161.412" y="-71.198">C</text>
+      <text class="nucleotide" x="-146.491" y="-69.665">C</text>
+      <text class="nucleotide" x="-131.569" y="-68.132">G</text>
+      <text class="nucleotide" x="-116.648" y="-66.600">T</text>
+      <text class="nucleotide" x="-101.732" y="-65.014">A</text>
+      <text class="nucleotide" x="-86.822" y="-63.376">G</text>
+      <text class="nucleotide" x="-71.911" y="-61.738">C</text>
+      <text class="nucleotide" x="-57.001" y="-60.100">T</text>
+      <text class="nucleotide" x="-56.684" y="-52.606">G</text>
+      <text class="nucleotide" x="-56.048" y="-37.620">C</text>
+      <text class="nucleotide" x="-55.731" y="-30.127">G</text>
+      <text class="nucleotide" x="-70.449" y="-27.233">A</text>
+      <text class="nucleotide" x="-85.167" y="-24.339">G</text>
+      <text class="nucleotide" x="-99.885" y="-21.445">A</text>
+      <text class="nucleotide" x="-114.604" y="-18.551">T</text>
+      <text class="nucleotide" x="-128.671" y="-26.264">C</text>
+      <text class="nucleotide" x="-143.416" y="-19.941">A</text>
+      <text class="nucleotide" x="-147.527" y="-4.434">C</text>
+      <text class="nucleotide" x="-137.851" y="8.362">C</text>
+      <text class="nucleotide" x="-121.810" y="8.632">C</text>
+      <text class="nucleotide" x="-111.710" y="-3.833">A</text>
+      <text class="nucleotide" x="-96.991" y="-6.727">T</text>
+      <text class="nucleotide" x="-82.273" y="-9.621">C</text>
+      <text class="nucleotide" x="-67.555" y="-12.515">T</text>
+      <text class="nucleotide" x="-52.837" y="-15.408">C</text>
+      <text class="nucleotide" x="-37.858" y="-16.202">G</text>
+      <text class="nucleotide" x="-22.916" y="-14.880">A</text>
+      <text class="nucleotide" x="-7.975" y="-13.558">G</text>
+      <text class="nucleotide" x="6.967" y="-12.236">G</text>
+      <text class="nucleotide" x="21.909" y="-10.914">T</text>
+      <text class="nucleotide" x="36.850" y="-9.592">G</text>
+      <text class="nucleotide" x="51.792" y="-8.270">G</text>
+      <text class="nucleotide" x="66.734" y="-6.948">T</text>
+      <text class="nucleotide" x="69.127" y="0.160">C</text>
+      <text class="nucleotide" x="54.911" y="4.946">C</text>
+      <text class="nucleotide" x="40.695" y="9.732">T</text>
+      <text class="nucleotide" x="25.695" y="9.891">C</text>
+      <text class="nucleotide" x="21.212" y="24.205">A</text>
+      <text class="nucleotide" x="33.440" y="32.892">T</text>
+      <text class="nucleotide" x="45.481" y="23.948">G</text>
+      <text class="nucleotide" x="59.697" y="19.162">C</text>
+      <text class="nucleotide" x="73.913" y="14.376">C</text>
+      <text class="nucleotide" x="76.306" y="21.484">G</text>
+      <text class="nucleotide" x="65.206" y="31.573">A</text>
+      <text class="nucleotide" x="54.106" y="41.662">C</text>
+      <text class="nucleotide" x="43.006" y="51.751">C</text>
+      <text class="nucleotide" x="30.116" y="43.877">C</text>
+      <text class="nucleotide" x="15.528" y="39.955">T</text>
+      <text class="nucleotide" x="0.427" y="40.302">C</text>
+      <text class="nucleotide" x="-13.965" y="44.892">A</text>
+      <text class="nucleotide" x="-26.480" y="53.351">A</text>
+      <text class="nucleotide" x="-36.103" y="64.994">T</text>
+      <text class="nucleotide" x="-42.055" y="78.878">G</text>
+      <text class="nucleotide" x="-43.853" y="93.876">C</text>
+      <text class="nucleotide" x="-41.352" y="108.773">C</text>
+      <text class="nucleotide" x="-34.754" y="122.361">T</text>
+      <text class="nucleotide" x="-24.593" y="133.539">T</text>
+      <text class="nucleotide" x="-11.695" y="141.400">C</text>
+      <text class="nucleotide" x="2.897" y="145.308">A</text>
+      <text class="nucleotide" x="17.998" y="144.945">A</text>
+      <text class="nucleotide" x="32.385" y="140.341">C</text>
+      <text class="nucleotide" x="44.891" y="131.869">A</text>
+      <text class="nucleotide" x="54.503" y="120.217">A</text>
+      <text class="nucleotide" x="60.441" y="106.327">C</text>
+      <text class="nucleotide" x="62.224" y="91.327">C</text>
+      <text class="nucleotide" x="59.708" y="76.433">C</text>
+      <text class="nucleotide" x="53.096" y="62.851">G</text>
+      <text class="nucleotide" x="64.195" y="52.762">G</text>
+      <text class="nucleotide" x="75.295" y="42.673">T</text>
+      <text class="nucleotide" x="86.395" y="32.583">C</text>
+      <text class="nucleotide" x="93.667" y="34.418">A</text>
+      <text class="nucleotide" x="88.763" y="48.593">C</text>
+      <text class="nucleotide" x="83.859" y="62.769">T</text>
+      <text class="nucleotide" x="74.893" y="74.795">C</text>
+      <text class="nucleotide" x="79.917" y="88.928">T</text>
+      <text class="nucleotide" x="94.461" y="92.597">C</text>
+      <text class="nucleotide" x="105.588" y="82.538">C</text>
+      <text class="nucleotide" x="103.399" y="67.698">A</text>
+      <text class="nucleotide" x="105.805" y="52.892">C</text>
+      <text class="nucleotide" x="108.212" y="38.086">T</text>
+      <text class="nucleotide" x="115.484" y="39.921">G</text>
+      <text class="nucleotide" x="120.470" y="54.068">C</text>
+      <text class="nucleotide" x="125.456" y="68.215">G</text>
+      <text class="nucleotide" x="120.245" y="77.639">T</text>
+      <text class="nucleotide" x="121.016" y="88.161">C</text>
+      <text class="nucleotide" x="127.281" y="96.377">T</text>
+      <text class="nucleotide" x="136.813" y="99.759">G</text>
+      <text class="nucleotide" x="141.999" y="113.834">G</text>
+      <text class="nucleotide" x="147.184" y="127.909">A</text>
+      <text class="nucleotide" x="152.370" y="141.985">C</text>
+      <text class="nucleotide" x="157.555" y="156.060">G</text>
+      <text class="nucleotide" x="162.741" y="170.135">G</text>
+      <text class="nucleotide" x="167.926" y="184.210">T</text>
+      <text class="nucleotide" x="173.112" y="198.285">C</text>
+      <text class="nucleotide" x="161.813" y="188.419">A</text>
+      <text class="nucleotide" x="149.075" y="180.498">A</text>
+      <text class="nucleotide" x="134.240" y="178.283">C</text>
+      <text class="nucleotide" x="119.744" y="182.138">T</text>
+      <text class="nucleotide" x="107.969" y="191.431">C</text>
+      <text class="nucleotide" x="100.849" y="204.633">A</text>
+      <text class="nucleotide" x="99.554" y="219.577">A</text>
+      <text class="nucleotide" x="104.298" y="233.808">T</text>
+      <text class="nucleotide" x="114.299" y="244.986">C</text>
+      <text class="nucleotide" x="127.916" y="251.277">C</text>
+      <text class="nucleotide" x="142.912" y="251.646">A</text>
+      <text class="nucleotide" x="146.254" y="237.023">G</text>
+      <text class="nucleotide" x="150.331" y="251.458">C</text>
+      <text class="nucleotide" x="154.409" y="265.893">C</text>
+      <text class="nucleotide" x="150.715" y="281.277">A</text>
+      <text class="nucleotide" x="161.621" y="291.422">G</text>
+      <text class="nucleotide" x="165.699" y="305.857">C</text>
+      <text class="nucleotide" x="169.777" y="320.292">C</text>
+      <text class="nucleotide" x="162.320" y="333.967">T</text>
+      <text class="nucleotide" x="166.661" y="348.549">C</text>
+      <text class="nucleotide" x="179.745" y="355.574">C</text>
+      <text class="nucleotide" x="183.823" y="370.009">G</text>
+      <text class="nucleotide" x="187.901" y="384.444">G</text>
+      <text class="nucleotide" x="191.979" y="398.879">T</text>
+      <text class="nucleotide" x="196.057" y="413.314">G</text>
+      <text class="nucleotide" x="200.135" y="427.749">A</text>
+      <text class="nucleotide" x="204.213" y="442.184">T</text>
+      <text class="nucleotide" x="208.291" y="456.619">G</text>
+      <text class="nucleotide" x="198.863" y="468.802">A</text>
+      <text class="nucleotide" x="198.421" y="484.022">A</text>
+      <text class="nucleotide" x="206.926" y="496.437">C</text>
+      <text class="nucleotide" x="220.943" y="501.404">T</text>
+      <text class="nucleotide" x="225.021" y="515.839">G</text>
+      <text class="nucleotide" x="229.098" y="530.274">C</text>
+      <text class="nucleotide" x="228.418" y="539.295">T</text>
+      <text class="nucleotide" x="233.257" y="544.796">C</text>
+      <text class="nucleotide" x="237.436" y="559.202">T</text>
+      <text class="nucleotide" x="241.616" y="573.608">A</text>
+      <text class="nucleotide" x="245.796" y="588.014">C</text>
+      <text class="nucleotide" x="241.355" y="603.801">T</text>
+      <text class="nucleotide" x="252.999" y="615.349">A</text>
+      <text class="nucleotide" x="268.748" y="610.779">C</text>
+      <text class="nucleotide" x="272.402" y="594.792">G</text>
+      <text class="nucleotide" x="260.202" y="583.834">G</text>
+      <text class="nucleotide" x="256.022" y="569.428">T</text>
+      <text class="nucleotide" x="251.842" y="555.023">G</text>
+      <text class="nucleotide" x="247.662" y="540.617">G</text>
+      <text class="nucleotide" x="243.534" y="526.196">G</text>
+      <text class="nucleotide" x="239.456" y="511.761">C</text>
+      <text class="nucleotide" x="235.378" y="497.326">A</text>
+      <text class="nucleotide" x="244.723" y="485.759">A</text>
+      <text class="nucleotide" x="245.475" y="470.729">G</text>
+      <text class="nucleotide" x="237.135" y="457.990">C</text>
+      <text class="nucleotide" x="222.726" y="452.541">C</text>
+      <text class="nucleotide" x="218.648" y="438.106">A</text>
+      <text class="nucleotide" x="214.570" y="423.671">T</text>
+      <text class="nucleotide" x="210.492" y="409.236">T</text>
+      <text class="nucleotide" x="206.414" y="394.801">A</text>
+      <text class="nucleotide" x="202.336" y="380.366">C</text>
+      <text class="nucleotide" x="198.258" y="365.931">C</text>
+      <text class="nucleotide" x="194.180" y="351.496">G</text>
+      <text class="nucleotide" x="201.653" y="338.663">C</text>
+      <text class="nucleotide" x="197.723" y="323.966">C</text>
+      <text class="nucleotide" x="184.212" y="316.214">G</text>
+      <text class="nucleotide" x="180.134" y="301.779">G</text>
+      <text class="nucleotide" x="176.056" y="287.344">C</text>
+      <text class="nucleotide" x="180.042" y="272.992">G</text>
+      <text class="nucleotide" x="168.845" y="261.815">G</text>
+      <text class="nucleotide" x="164.767" y="247.380">G</text>
+      <text class="nucleotide" x="160.689" y="232.945">C</text>
+      <text class="nucleotide" x="167.010" y="228.909">C</text>
+      <text class="nucleotide" x="179.652" y="220.836">C</text>
+      <text class="nucleotide" x="185.973" y="216.799">G</text>
+      <text class="nucleotide" x="197.353" y="226.571">T</text>
+      <text class="nucleotide" x="208.733" y="236.343">G</text>
+      <text class="nucleotide" x="220.114" y="246.115">A</text>
+      <text class="nucleotide" x="231.494" y="255.887">G</text>
+      <text class="nucleotide" x="242.874" y="265.659">C</text>
+      <text class="nucleotide" x="241.482" y="281.113">A</text>
+      <text class="nucleotide" x="249.468" y="294.417">T</text>
+      <text class="nucleotide" x="263.762" y="300.455">G</text>
+      <text class="nucleotide" x="278.867" y="296.906">A</text>
+      <text class="nucleotide" x="288.976" y="285.133">A</text>
+      <text class="nucleotide" x="290.201" y="269.664">C</text>
+      <text class="nucleotide" x="282.071" y="256.448">G</text>
+      <text class="nucleotide" x="267.712" y="250.565">C</text>
+      <text class="nucleotide" x="252.646" y="254.278">G</text>
+      <text class="nucleotide" x="241.266" y="244.506">C</text>
+      <text class="nucleotide" x="229.886" y="234.735">T</text>
+      <text class="nucleotide" x="218.505" y="224.963">T</text>
+      <text class="nucleotide" x="207.125" y="215.191">G</text>
+      <text class="nucleotide" x="195.745" y="205.419">C</text>
+      <text class="nucleotide" x="187.187" y="193.100">G</text>
+      <text class="nucleotide" x="182.001" y="179.024">A</text>
+      <text class="nucleotide" x="176.816" y="164.949">C</text>
+      <text class="nucleotide" x="171.630" y="150.874">T</text>
+      <text class="nucleotide" x="166.445" y="136.799">G</text>
+      <text class="nucleotide" x="161.259" y="122.724">T</text>
+      <text class="nucleotide" x="156.074" y="108.649">C</text>
+      <text class="nucleotide" x="150.888" y="94.574">C</text>
+      <text class="nucleotide" x="155.479" y="75.740">C</text>
+      <text class="nucleotide" x="139.603" y="63.229">C</text>
+      <text class="nucleotide" x="134.617" y="49.082">G</text>
+      <text class="nucleotide" x="129.631" y="34.935">C</text>
+      <text class="nucleotide" x="139.914" y="24.015">T</text>
+      <text class="nucleotide" x="154.335" y="28.143">G</text>
+      <text class="nucleotide" x="168.756" y="32.272">A</text>
+      <text class="nucleotide" x="183.176" y="36.401">T</text>
+      <text class="nucleotide" x="187.524" y="51.203">C</text>
+      <text class="nucleotide" x="199.198" y="61.288">T</text>
+      <text class="nucleotide" x="214.475" y="63.437">C</text>
+      <text class="nucleotide" x="228.480" y="56.965">T</text>
+      <text class="nucleotide" x="236.742" y="43.937">C</text>
+      <text class="nucleotide" x="236.627" y="28.510">C</text>
+      <text class="nucleotide" x="228.170" y="15.607">C</text>
+      <text class="nucleotide" x="214.071" y="9.345">G</text>
+      <text class="nucleotide" x="198.828" y="11.723">C</text>
+      <text class="nucleotide" x="187.305" y="21.981">A</text>
+      <text class="nucleotide" x="172.884" y="17.852">T</text>
+      <text class="nucleotide" x="158.464" y="13.723">C</text>
+      <text class="nucleotide" x="144.043" y="9.594">A</text>
+      <text class="nucleotide" x="144.994" y="2.154">A</text>
+      <text class="nucleotide" x="147.845" y="-20.164">C</text>
+      <text class="nucleotide" x="162.841" y="-20.535">C</text>
+      <text class="nucleotide" x="177.836" y="-20.905">C</text>
+      <text class="nucleotide" x="192.832" y="-21.276">G</text>
+      <text class="nucleotide" x="207.827" y="-21.646">C</text>
+      <text class="nucleotide" x="222.822" y="-22.017">G</text>
+      <text class="nucleotide" x="237.818" y="-22.388">G</text>
+      <text class="nucleotide" x="252.813" y="-22.758">A</text>
+      <text class="nucleotide" x="262.134" y="-10.353">T</text>
+      <text class="nucleotide" x="276.977" y="-5.827">C</text>
+      <text class="nucleotide" x="291.633" y="-10.921">A</text>
+      <text class="nucleotide" x="300.469" y="-23.677">A</text>
+      <text class="nucleotide" x="300.085" y="-39.190">A</text>
+      <text class="nucleotide" x="290.631" y="-51.494">T</text>
+      <text class="nucleotide" x="275.740" y="-55.858">C</text>
+      <text class="nucleotide" x="261.139" y="-50.605">C</text>
+      <text class="nucleotide" x="252.443" y="-37.754">T</text>
+      <text class="nucleotide" x="237.447" y="-37.383">C</text>
+      <text class="nucleotide" x="222.452" y="-37.013">C</text>
+      <text class="nucleotide" x="207.456" y="-36.642">G</text>
+      <text class="nucleotide" x="192.461" y="-36.271">T</text>
+      <text class="nucleotide" x="177.466" y="-35.901">G</text>
+      <text class="nucleotide" x="162.470" y="-35.530">G</text>
+      <text class="nucleotide" x="147.475" y="-35.160">G</text>
+      <text class="nucleotide" x="155.291" y="-53.017">G</text>
+      <text class="nucleotide" x="156.926" y="-71.656">T</text>
+      <text class="nucleotide" x="152.700" y="-89.080">A</text>
+      <text class="nucleotide" x="143.533" y="-103.573">C</text>
+      <text class="nucleotide" x="130.807" y="-113.868">C</text>
+      <text class="nucleotide" x="116.178" y="-119.255">T</text>
+      <text class="nucleotide" x="119.020" y="-133.984">C</text>
+      <text class="nucleotide" x="121.862" y="-148.712">G</text>
+      <text class="nucleotide" x="124.703" y="-163.440">A</text>
+      <text class="nucleotide" x="127.545" y="-178.169">C</text>
+      <text class="nucleotide" x="134.498" y="-178.068">A</text>
+      <text class="nucleotide" x="141.566" y="-179.608">C</text>
+      <text class="nucleotide" x="148.356" y="-182.829">T</text>
+      <text class="nucleotide" x="154.463" y="-187.677">C</text>
+      <text class="nucleotide" x="159.493" y="-193.999">C</text>
+      <text class="nucleotide" x="163.092" y="-201.545">A</text>
+      <text class="nucleotide" x="164.963" y="-209.983">C</text>
+      <text class="nucleotide" x="164.888" y="-218.908">G</text>
+      <text class="nucleotide" x="177.966" y="-226.255">C</text>
+      <text class="nucleotide" x="191.044" y="-233.602">C</text>
+      <text class="nucleotide" x="206.816" y="-230.669">T</text>
+      <text class="nucleotide" x="218.848" y="-241.281">C</text>
+      <text class="nucleotide" x="217.910" y="-257.297">A</text>
+      <text class="nucleotide" x="204.720" y="-266.430">C</text>
+      <text class="nucleotide" x="189.398" y="-261.675">T</text>
+      <text class="nucleotide" x="183.697" y="-246.679">G</text>
+      <text class="nucleotide" x="170.619" y="-239.333">G</text>
+      <text class="nucleotide" x="157.542" y="-231.986">C</text>
+      <text class="nucleotide" x="151.123" y="-235.865">A</text>
+      <text class="nucleotide" x="159.077" y="-248.582">C</text>
+      <text class="nucleotide" x="170.291" y="-258.545">C</text>
+      <text class="nucleotide" x="164.403" y="-272.342">A</text>
+      <text class="nucleotide" x="149.451" y="-271.138">C</text>
+      <text class="nucleotide" x="145.845" y="-256.579">C</text>
+      <text class="nucleotide" x="138.285" y="-243.624">A</text>
+      <text class="nucleotide" x="131.866" y="-247.503">T</text>
+      <text class="nucleotide" x="132.290" y="-262.497">G</text>
+      <text class="nucleotide" x="132.713" y="-277.491">A</text>
+      <text class="nucleotide" x="133.137" y="-292.485">A</text>
+      <text class="nucleotide" x="133.560" y="-307.479">G</text>
+      <text class="nucleotide" x="136.907" y="-315.884">T</text>
+      <text class="nucleotide" x="133.933" y="-322.580">G</text>
+      <text class="nucleotide" x="134.251" y="-337.577">C</text>
+      <text class="nucleotide" x="134.569" y="-352.573">G</text>
+      <text class="nucleotide" x="141.480" y="-339.260">C</text>
+      <text class="nucleotide" x="141.187" y="-324.263">A</text>
+      <text class="nucleotide" x="144.881" y="-309.725">A</text>
+      <text class="nucleotide" x="152.297" y="-296.687">C</text>
+      <text class="nucleotide" x="162.904" y="-286.080">C</text>
+      <text class="nucleotide" x="175.943" y="-278.666">G</text>
+      <text class="nucleotide" x="190.482" y="-274.973">C</text>
+      <text class="nucleotide" x="205.479" y="-275.267">A</text>
+      <text class="nucleotide" x="219.862" y="-279.527">C</text>
+      <text class="nucleotide" x="232.600" y="-287.446">A</text>
+      <text class="nucleotide" x="242.784" y="-298.460">A</text>
+      <text class="nucleotide" x="249.683" y="-311.779">A</text>
+      <text class="nucleotide" x="252.804" y="-326.451">C</text>
+      <text class="nucleotide" x="251.925" y="-341.425">C</text>
+      <text class="nucleotide" x="247.106" y="-355.630">C</text>
+      <text class="nucleotide" x="238.695" y="-368.050">T</text>
+      <text class="nucleotide" x="227.292" y="-377.795">C</text>
+      <text class="nucleotide" x="213.713" y="-384.168">C</text>
+      <text class="nucleotide" x="198.931" y="-386.714">C</text>
+      <text class="nucleotide" x="183.999" y="-385.248">C</text>
+      <text class="nucleotide" x="173.806" y="-374.243">C</text>
+      <text class="nucleotide" x="177.475" y="-388.788">T</text>
+      <text class="nucleotide" x="181.144" y="-403.332">G</text>
+      <text class="nucleotide" x="184.812" y="-417.877">G</text>
+      <text class="nucleotide" x="188.481" y="-432.421">C</text>
+      <text class="nucleotide" x="192.150" y="-446.966">C</text>
+      <text class="nucleotide" x="197.242" y="-454.444">T</text>
+      <text class="nucleotide" x="195.793" y="-461.626">A</text>
+      <text class="nucleotide" x="199.359" y="-476.196">T</text>
+      <text class="nucleotide" x="202.925" y="-490.766">G</text>
+      <text class="nucleotide" x="206.491" y="-505.335">T</text>
+      <text class="nucleotide" x="210.057" y="-519.905">C</text>
+      <text class="nucleotide" x="213.623" y="-534.475">A</text>
+      <text class="nucleotide" x="217.189" y="-549.045">T</text>
+      <text class="nucleotide" x="220.755" y="-563.615">G</text>
+      <text class="nucleotide" x="230.393" y="-577.563">A</text>
+      <text class="nucleotide" x="219.659" y="-590.686">T</text>
+      <text class="nucleotide" x="204.078" y="-584.004">T</text>
+      <text class="nucleotide" x="206.185" y="-567.181">C</text>
+      <text class="nucleotide" x="202.619" y="-552.611">G</text>
+      <text class="nucleotide" x="199.053" y="-538.041">T</text>
+      <text class="nucleotide" x="195.487" y="-523.471">G</text>
+      <text class="nucleotide" x="191.921" y="-508.901">G</text>
+      <text class="nucleotide" x="188.355" y="-494.331">C</text>
+      <text class="nucleotide" x="184.789" y="-479.762">A</text>
+      <text class="nucleotide" x="181.223" y="-465.192">T</text>
+      <text class="nucleotide" x="177.606" y="-450.634">G</text>
+      <text class="nucleotide" x="173.937" y="-436.090">G</text>
+      <text class="nucleotide" x="170.268" y="-421.545">T</text>
+      <text class="nucleotide" x="166.599" y="-407.001">C</text>
+      <text class="nucleotide" x="162.930" y="-392.457">A</text>
+      <text class="nucleotide" x="159.262" y="-377.912">G</text>
+      <text class="nucleotide" x="151.813" y="-377.041">C</text>
+    </g>
+  </g>
+<script type="text/ecmascript">
+<![CDATA[
+  let sequence = "CTCTCTATCCCCTTCCAGTGGGTTGCTCTCATAATCAAGAGCGATCCCGCCGCCTTCACCGTCGATCTAGCCGCCTCCACCACTCTGAAAAAGCTCACGGACCCCTTCCGTAGCTGCGAGATCACCCATCTCGAGGTGGTCCTCATGCCGACCCTCAATGCCTTCAACAACCCGGTCACTCTCCACTGCGTCTGGACGGTCAACTCAATCCAGCCAGCCTCCGGTGATGAACTGCTCTACTACGGTGGGCAAGCCATTACCGCCGGCGGGCCCGTGAGCATGAACGCGCTTGCGACTGTCCCCGCTGATCTCTCCCGCATCAACCCGCGGATCAAATCCTCCGTGGGGTACCTCGACACTCCACGCCTCACTGGCACCACCATGAAGTGCGCAACCGCACAAACCCTCCCCCTGGCCTATGTCATGATTCGTGGCATGGTCAGC";
+  let structure = ".................((((((((((((........))))))).)))))((((((((..(((((....((((((((..............((((.(((((.....)))))))))..(((((.....))))))))))))).........((((....................))))..........(((...((((((((...........(((.(((..((((((((...(((.((((....)))))))...))))))))..))).)))..((((((........)))))))))))))).)))((((.........)))).((((((((........)))))))).....))))).......(((.....))).......))))).)))....................((((((.((((((((...)))))))))))))).";
+  const basepairs = [
+    { i: 18, j: 50, type: "cWW" },
+    { i: 19, j: 49, type: "cWW" },
+    { i: 20, j: 48, type: "cWW" },
+    { i: 21, j: 47, type: "cWW" },
+    { i: 22, j: 46, type: "cWW" },
+    { i: 23, j: 44, type: "cWW" },
+    { i: 24, j: 43, type: "cWW" },
+    { i: 25, j: 42, type: "cWW" },
+    { i: 26, j: 41, type: "cWW" },
+    { i: 27, j: 40, type: "cWW" },
+    { i: 28, j: 39, type: "cWW" },
+    { i: 29, j: 38, type: "cWW" },
+    { i: 51, j: 391, type: "cWW" },
+    { i: 52, j: 390, type: "cWW" },
+    { i: 53, j: 389, type: "cWW" },
+    { i: 54, j: 387, type: "cWW" },
+    { i: 55, j: 386, type: "cWW" },
+    { i: 56, j: 385, type: "cWW" },
+    { i: 57, j: 384, type: "cWW" },
+    { i: 58, j: 383, type: "cWW" },
+    { i: 61, j: 357, type: "cWW" },
+    { i: 62, j: 356, type: "cWW" },
+    { i: 63, j: 355, type: "cWW" },
+    { i: 64, j: 354, type: "cWW" },
+    { i: 65, j: 353, type: "cWW" },
+    { i: 70, j: 140, type: "cWW" },
+    { i: 71, j: 139, type: "cWW" },
+    { i: 72, j: 138, type: "cWW" },
+    { i: 73, j: 137, type: "cWW" },
+    { i: 74, j: 136, type: "cWW" },
+    { i: 75, j: 135, type: "cWW" },
+    { i: 76, j: 134, type: "cWW" },
+    { i: 77, j: 133, type: "cWW" },
+    { i: 92, j: 115, type: "cWW" },
+    { i: 93, j: 114, type: "cWW" },
+    { i: 94, j: 113, type: "cWW" },
+    { i: 95, j: 112, type: "cWW" },
+    { i: 97, j: 111, type: "cWW" },
+    { i: 98, j: 110, type: "cWW" },
+    { i: 99, j: 109, type: "cWW" },
+    { i: 100, j: 108, type: "cWW" },
+    { i: 101, j: 107, type: "cWW" },
+    { i: 118, j: 132, type: "cWW" },
+    { i: 119, j: 131, type: "cWW" },
+    { i: 120, j: 130, type: "cWW" },
+    { i: 121, j: 129, type: "cWW" },
+    { i: 122, j: 128, type: "cWW" },
+    { i: 150, j: 177, type: "cWW" },
+    { i: 151, j: 176, type: "cWW" },
+    { i: 152, j: 175, type: "cWW" },
+    { i: 153, j: 174, type: "cWW" },
+    { i: 188, j: 305, type: "cWW" },
+    { i: 189, j: 304, type: "cWW" },
+    { i: 190, j: 303, type: "cWW" },
+    { i: 194, j: 301, type: "cWW" },
+    { i: 195, j: 300, type: "cWW" },
+    { i: 196, j: 299, type: "cWW" },
+    { i: 197, j: 298, type: "cWW" },
+    { i: 198, j: 297, type: "cWW" },
+    { i: 199, j: 296, type: "cWW" },
+    { i: 200, j: 295, type: "cWW" },
+    { i: 201, j: 294, type: "cWW" },
+    { i: 213, j: 271, type: "cWW" },
+    { i: 214, j: 270, type: "cWW" },
+    { i: 215, j: 269, type: "cWW" },
+    { i: 217, j: 267, type: "cWW" },
+    { i: 218, j: 266, type: "cWW" },
+    { i: 219, j: 265, type: "cWW" },
+    { i: 222, j: 262, type: "cWW" },
+    { i: 223, j: 261, type: "cWW" },
+    { i: 224, j: 260, type: "cWW" },
+    { i: 225, j: 259, type: "cWW" },
+    { i: 226, j: 258, type: "cWW" },
+    { i: 227, j: 257, type: "cWW" },
+    { i: 228, j: 256, type: "cWW" },
+    { i: 229, j: 255, type: "cWW" },
+    { i: 233, j: 251, type: "cWW" },
+    { i: 234, j: 250, type: "cWW" },
+    { i: 235, j: 249, type: "cWW" },
+    { i: 237, j: 248, type: "cWW" },
+    { i: 238, j: 247, type: "cWW" },
+    { i: 239, j: 246, type: "cWW" },
+    { i: 240, j: 245, type: "cWW" },
+    { i: 274, j: 293, type: "cWW" },
+    { i: 275, j: 292, type: "cWW" },
+    { i: 276, j: 291, type: "cWW" },
+    { i: 277, j: 290, type: "cWW" },
+    { i: 278, j: 289, type: "cWW" },
+    { i: 279, j: 288, type: "cWW" },
+    { i: 306, j: 322, type: "cWW" },
+    { i: 307, j: 321, type: "cWW" },
+    { i: 308, j: 320, type: "cWW" },
+    { i: 309, j: 319, type: "cWW" },
+    { i: 324, j: 347, type: "cWW" },
+    { i: 325, j: 346, type: "cWW" },
+    { i: 326, j: 345, type: "cWW" },
+    { i: 327, j: 344, type: "cWW" },
+    { i: 328, j: 343, type: "cWW" },
+    { i: 329, j: 342, type: "cWW" },
+    { i: 330, j: 341, type: "cWW" },
+    { i: 331, j: 340, type: "cWW" },
+    { i: 365, j: 375, type: "cWW" },
+    { i: 366, j: 374, type: "cWW" },
+    { i: 367, j: 373, type: "cWW" },
+    { i: 412, j: 443, type: "cWW" },
+    { i: 413, j: 442, type: "cWW" },
+    { i: 414, j: 441, type: "cWW" },
+    { i: 415, j: 440, type: "cWW" },
+    { i: 416, j: 439, type: "cWW" },
+    { i: 417, j: 438, type: "cWW" },
+    { i: 419, j: 437, type: "cWW" },
+    { i: 420, j: 436, type: "cWW" },
+    { i: 421, j: 435, type: "cWW" },
+    { i: 422, j: 434, type: "cWW" },
+    { i: 423, j: 433, type: "cWW" },
+    { i: 424, j: 432, type: "cWW" },
+    { i: 425, j: 431, type: "cWW" },
+    { i: 426, j: 430, type: "cWW" }];
+  const coords = [
+    { x: 148.326, y: -406.837 },
+    { x: 146.583, y: -421.736 },
+    { x: 144.839, y: -436.634 },
+    { x: 143.096, y: -451.532 },
+    { x: 141.352, y: -466.431 },
+    { x: 139.609, y: -481.329 },
+    { x: 142.555, y: -496.037 },
+    { x: 129.477, y: -503.383 },
+    { x: 118.449, y: -493.215 },
+    { x: 124.711, y: -479.586 },
+    { x: 126.454, y: -464.687 },
+    { x: 128.197, y: -449.789 },
+    { x: 129.941, y: -434.891 },
+    { x: 131.684, y: -419.992 },
+    { x: 133.428, y: -405.094 },
+    { x: 135.171, y: -390.196 },
+    { x: 136.914, y: -375.297 },
+    { x: 129.465, y: -374.426 },
+    { x: 122.537, y: -387.730 },
+    { x: 115.610, y: -401.035 },
+    { x: 108.682, y: -414.339 },
+    { x: 101.755, y: -427.643 },
+    { x: 94.874, y: -440.972 },
+    { x: 88.041, y: -454.325 },
+    { x: 81.207, y: -467.678 },
+    { x: 74.374, y: -481.031 },
+    { x: 67.541, y: -494.385 },
+    { x: 60.707, y: -507.738 },
+    { x: 53.874, y: -521.091 },
+    { x: 61.014, y: -534.867 },
+    { x: 58.659, y: -550.205 },
+    { x: 47.715, y: -561.205 },
+    { x: 32.390, y: -563.639 },
+    { x: 18.577, y: -556.570 },
+    { x: 11.587, y: -542.716 },
+    { x: 14.108, y: -527.406 },
+    { x: 25.170, y: -516.524 },
+    { x: 40.521, y: -514.257 },
+    { x: 47.354, y: -500.904 },
+    { x: 54.188, y: -487.551 },
+    { x: 61.021, y: -474.198 },
+    { x: 67.854, y: -460.845 },
+    { x: 74.688, y: -447.492 },
+    { x: 81.521, y: -434.139 },
+    { x: 81.770, y: -426.817 },
+    { x: 88.450, y: -420.716 },
+    { x: 95.378, y: -407.411 },
+    { x: 102.305, y: -394.107 },
+    { x: 109.233, y: -380.802 },
+    { x: 116.161, y: -367.498 },
+    { x: 119.572, y: -352.891 },
+    { x: 119.254, y: -337.894 },
+    { x: 118.937, y: -322.898 },
+    { x: 118.566, y: -307.902 },
+    { x: 118.143, y: -292.908 },
+    { x: 117.719, y: -277.914 },
+    { x: 117.296, y: -262.920 },
+    { x: 116.872, y: -247.926 },
+    { x: 93.593, y: -226.917 },
+    { x: 93.587, y: -198.307 },
+    { x: 112.817, y: -181.010 },
+    { x: 109.975, y: -166.282 },
+    { x: 107.133, y: -151.554 },
+    { x: 104.291, y: -136.826 },
+    { x: 101.449, y: -122.097 },
+    { x: 76.187, y: -119.069 },
+    { x: 54.741, y: -102.700 },
+    { x: 43.981, y: -76.291 },
+    { x: 48.307, y: -46.550 },
+    { x: 68.056, y: -21.890 },
+    { x: 53.114, y: -23.212 },
+    { x: 38.172, y: -24.534 },
+    { x: 23.231, y: -25.856 },
+    { x:  8.289, y: -27.178 },
+    { x: -6.653, y: -28.500 },
+    { x: -21.594, y: -29.822 },
+    { x: -36.536, y: -31.144 },
+    { x: -22.790, y: -37.147 },
+    { x: -8.175, y: -40.525 },
+    { x:  4.379, y: -48.734 },
+    { x: 13.334, y: -60.768 },
+    { x: 17.591, y: -75.151 },
+    { x: 16.629, y: -90.120 },
+    { x: 10.566, y: -103.840 },
+    { x:  0.144, y: -114.629 },
+    { x: -13.358, y: -121.163 },
+    { x: -28.284, y: -122.642 },
+    { x: -42.806, y: -118.885 },
+    { x: -55.143, y: -110.352 },
+    { x: -63.781, y: -98.089 },
+    { x: -67.663, y: -83.596 },
+    { x: -55.363, y: -75.010 },
+    { x: -70.273, y: -76.648 },
+    { x: -85.184, y: -78.286 },
+    { x: -100.094, y: -79.924 },
+    { x: -108.200, y: -83.942 },
+    { x: -115.115, y: -81.521 },
+    { x: -130.037, y: -83.054 },
+    { x: -144.958, y: -84.587 },
+    { x: -159.880, y: -86.120 },
+    { x: -174.801, y: -87.652 },
+    { x: -186.001, y: -99.139 },
+    { x: -201.950, y: -97.401 },
+    { x: -210.412, y: -83.771 },
+    { x: -204.897, y: -68.706 },
+    { x: -189.635, y: -63.761 },
+    { x: -176.334, y: -72.731 },
+    { x: -161.412, y: -71.198 },
+    { x: -146.491, y: -69.665 },
+    { x: -131.569, y: -68.132 },
+    { x: -116.648, y: -66.600 },
+    { x: -101.732, y: -65.014 },
+    { x: -86.822, y: -63.376 },
+    { x: -71.911, y: -61.738 },
+    { x: -57.001, y: -60.100 },
+    { x: -56.684, y: -52.606 },
+    { x: -56.048, y: -37.620 },
+    { x: -55.731, y: -30.127 },
+    { x: -70.449, y: -27.233 },
+    { x: -85.167, y: -24.339 },
+    { x: -99.885, y: -21.445 },
+    { x: -114.604, y: -18.551 },
+    { x: -128.671, y: -26.264 },
+    { x: -143.416, y: -19.941 },
+    { x: -147.527, y: -4.434 },
+    { x: -137.851, y:  8.362 },
+    { x: -121.810, y:  8.632 },
+    { x: -111.710, y: -3.833 },
+    { x: -96.991, y: -6.727 },
+    { x: -82.273, y: -9.621 },
+    { x: -67.555, y: -12.515 },
+    { x: -52.837, y: -15.408 },
+    { x: -37.858, y: -16.202 },
+    { x: -22.916, y: -14.880 },
+    { x: -7.975, y: -13.558 },
+    { x:  6.967, y: -12.236 },
+    { x: 21.909, y: -10.914 },
+    { x: 36.850, y: -9.592 },
+    { x: 51.792, y: -8.270 },
+    { x: 66.734, y: -6.948 },
+    { x: 69.127, y:  0.160 },
+    { x: 54.911, y:  4.946 },
+    { x: 40.695, y:  9.732 },
+    { x: 25.695, y:  9.891 },
+    { x: 21.212, y: 24.205 },
+    { x: 33.440, y: 32.892 },
+    { x: 45.481, y: 23.948 },
+    { x: 59.697, y: 19.162 },
+    { x: 73.913, y: 14.376 },
+    { x: 76.306, y: 21.484 },
+    { x: 65.206, y: 31.573 },
+    { x: 54.106, y: 41.662 },
+    { x: 43.006, y: 51.751 },
+    { x: 30.116, y: 43.877 },
+    { x: 15.528, y: 39.955 },
+    { x:  0.427, y: 40.302 },
+    { x: -13.965, y: 44.892 },
+    { x: -26.480, y: 53.351 },
+    { x: -36.103, y: 64.994 },
+    { x: -42.055, y: 78.878 },
+    { x: -43.853, y: 93.876 },
+    { x: -41.352, y: 108.773 },
+    { x: -34.754, y: 122.361 },
+    { x: -24.593, y: 133.539 },
+    { x: -11.695, y: 141.400 },
+    { x:  2.897, y: 145.308 },
+    { x: 17.998, y: 144.945 },
+    { x: 32.385, y: 140.341 },
+    { x: 44.891, y: 131.869 },
+    { x: 54.503, y: 120.217 },
+    { x: 60.441, y: 106.327 },
+    { x: 62.224, y: 91.327 },
+    { x: 59.708, y: 76.433 },
+    { x: 53.096, y: 62.851 },
+    { x: 64.195, y: 52.762 },
+    { x: 75.295, y: 42.673 },
+    { x: 86.395, y: 32.583 },
+    { x: 93.667, y: 34.418 },
+    { x: 88.763, y: 48.593 },
+    { x: 83.859, y: 62.769 },
+    { x: 74.893, y: 74.795 },
+    { x: 79.917, y: 88.928 },
+    { x: 94.461, y: 92.597 },
+    { x: 105.588, y: 82.538 },
+    { x: 103.399, y: 67.698 },
+    { x: 105.805, y: 52.892 },
+    { x: 108.212, y: 38.086 },
+    { x: 115.484, y: 39.921 },
+    { x: 120.470, y: 54.068 },
+    { x: 125.456, y: 68.215 },
+    { x: 120.245, y: 77.639 },
+    { x: 121.016, y: 88.161 },
+    { x: 127.281, y: 96.377 },
+    { x: 136.813, y: 99.759 },
+    { x: 141.999, y: 113.834 },
+    { x: 147.184, y: 127.909 },
+    { x: 152.370, y: 141.985 },
+    { x: 157.555, y: 156.060 },
+    { x: 162.741, y: 170.135 },
+    { x: 167.926, y: 184.210 },
+    { x: 173.112, y: 198.285 },
+    { x: 161.813, y: 188.419 },
+    { x: 149.075, y: 180.498 },
+    { x: 134.240, y: 178.283 },
+    { x: 119.744, y: 182.138 },
+    { x: 107.969, y: 191.431 },
+    { x: 100.849, y: 204.633 },
+    { x: 99.554, y: 219.577 },
+    { x: 104.298, y: 233.808 },
+    { x: 114.299, y: 244.986 },
+    { x: 127.916, y: 251.277 },
+    { x: 142.912, y: 251.646 },
+    { x: 146.254, y: 237.023 },
+    { x: 150.331, y: 251.458 },
+    { x: 154.409, y: 265.893 },
+    { x: 150.715, y: 281.277 },
+    { x: 161.621, y: 291.422 },
+    { x: 165.699, y: 305.857 },
+    { x: 169.777, y: 320.292 },
+    { x: 162.320, y: 333.967 },
+    { x: 166.661, y: 348.549 },
+    { x: 179.745, y: 355.574 },
+    { x: 183.823, y: 370.009 },
+    { x: 187.901, y: 384.444 },
+    { x: 191.979, y: 398.879 },
+    { x: 196.057, y: 413.314 },
+    { x: 200.135, y: 427.749 },
+    { x: 204.213, y: 442.184 },
+    { x: 208.291, y: 456.619 },
+    { x: 198.863, y: 468.802 },
+    { x: 198.421, y: 484.022 },
+    { x: 206.926, y: 496.437 },
+    { x: 220.943, y: 501.404 },
+    { x: 225.021, y: 515.839 },
+    { x: 229.098, y: 530.274 },
+    { x: 228.418, y: 539.295 },
+    { x: 233.257, y: 544.796 },
+    { x: 237.436, y: 559.202 },
+    { x: 241.616, y: 573.608 },
+    { x: 245.796, y: 588.014 },
+    { x: 241.355, y: 603.801 },
+    { x: 252.999, y: 615.349 },
+    { x: 268.748, y: 610.779 },
+    { x: 272.402, y: 594.792 },
+    { x: 260.202, y: 583.834 },
+    { x: 256.022, y: 569.428 },
+    { x: 251.842, y: 555.023 },
+    { x: 247.662, y: 540.617 },
+    { x: 243.534, y: 526.196 },
+    { x: 239.456, y: 511.761 },
+    { x: 235.378, y: 497.326 },
+    { x: 244.723, y: 485.759 },
+    { x: 245.475, y: 470.729 },
+    { x: 237.135, y: 457.990 },
+    { x: 222.726, y: 452.541 },
+    { x: 218.648, y: 438.106 },
+    { x: 214.570, y: 423.671 },
+    { x: 210.492, y: 409.236 },
+    { x: 206.414, y: 394.801 },
+    { x: 202.336, y: 380.366 },
+    { x: 198.258, y: 365.931 },
+    { x: 194.180, y: 351.496 },
+    { x: 201.653, y: 338.663 },
+    { x: 197.723, y: 323.966 },
+    { x: 184.212, y: 316.214 },
+    { x: 180.134, y: 301.779 },
+    { x: 176.056, y: 287.344 },
+    { x: 180.042, y: 272.992 },
+    { x: 168.845, y: 261.815 },
+    { x: 164.767, y: 247.380 },
+    { x: 160.689, y: 232.945 },
+    { x: 167.010, y: 228.909 },
+    { x: 179.652, y: 220.836 },
+    { x: 185.973, y: 216.799 },
+    { x: 197.353, y: 226.571 },
+    { x: 208.733, y: 236.343 },
+    { x: 220.114, y: 246.115 },
+    { x: 231.494, y: 255.887 },
+    { x: 242.874, y: 265.659 },
+    { x: 241.482, y: 281.113 },
+    { x: 249.468, y: 294.417 },
+    { x: 263.762, y: 300.455 },
+    { x: 278.867, y: 296.906 },
+    { x: 288.976, y: 285.133 },
+    { x: 290.201, y: 269.664 },
+    { x: 282.071, y: 256.448 },
+    { x: 267.712, y: 250.565 },
+    { x: 252.646, y: 254.278 },
+    { x: 241.266, y: 244.506 },
+    { x: 229.886, y: 234.735 },
+    { x: 218.505, y: 224.963 },
+    { x: 207.125, y: 215.191 },
+    { x: 195.745, y: 205.419 },
+    { x: 187.187, y: 193.100 },
+    { x: 182.001, y: 179.024 },
+    { x: 176.816, y: 164.949 },
+    { x: 171.630, y: 150.874 },
+    { x: 166.445, y: 136.799 },
+    { x: 161.259, y: 122.724 },
+    { x: 156.074, y: 108.649 },
+    { x: 150.888, y: 94.574 },
+    { x: 155.479, y: 75.740 },
+    { x: 139.603, y: 63.229 },
+    { x: 134.617, y: 49.082 },
+    { x: 129.631, y: 34.935 },
+    { x: 139.914, y: 24.015 },
+    { x: 154.335, y: 28.143 },
+    { x: 168.756, y: 32.272 },
+    { x: 183.176, y: 36.401 },
+    { x: 187.524, y: 51.203 },
+    { x: 199.198, y: 61.288 },
+    { x: 214.475, y: 63.437 },
+    { x: 228.480, y: 56.965 },
+    { x: 236.742, y: 43.937 },
+    { x: 236.627, y: 28.510 },
+    { x: 228.170, y: 15.607 },
+    { x: 214.071, y:  9.345 },
+    { x: 198.828, y: 11.723 },
+    { x: 187.305, y: 21.981 },
+    { x: 172.884, y: 17.852 },
+    { x: 158.464, y: 13.723 },
+    { x: 144.043, y:  9.594 },
+    { x: 144.994, y:  2.154 },
+    { x: 147.845, y: -20.164 },
+    { x: 162.841, y: -20.535 },
+    { x: 177.836, y: -20.905 },
+    { x: 192.832, y: -21.276 },
+    { x: 207.827, y: -21.646 },
+    { x: 222.822, y: -22.017 },
+    { x: 237.818, y: -22.388 },
+    { x: 252.813, y: -22.758 },
+    { x: 262.134, y: -10.353 },
+    { x: 276.977, y: -5.827 },
+    { x: 291.633, y: -10.921 },
+    { x: 300.469, y: -23.677 },
+    { x: 300.085, y: -39.190 },
+    { x: 290.631, y: -51.494 },
+    { x: 275.740, y: -55.858 },
+    { x: 261.139, y: -50.605 },
+    { x: 252.443, y: -37.754 },
+    { x: 237.447, y: -37.383 },
+    { x: 222.452, y: -37.013 },
+    { x: 207.456, y: -36.642 },
+    { x: 192.461, y: -36.271 },
+    { x: 177.466, y: -35.901 },
+    { x: 162.470, y: -35.530 },
+    { x: 147.475, y: -35.160 },
+    { x: 155.291, y: -53.017 },
+    { x: 156.926, y: -71.656 },
+    { x: 152.700, y: -89.080 },
+    { x: 143.533, y: -103.573 },
+    { x: 130.807, y: -113.868 },
+    { x: 116.178, y: -119.255 },
+    { x: 119.020, y: -133.984 },
+    { x: 121.862, y: -148.712 },
+    { x: 124.703, y: -163.440 },
+    { x: 127.545, y: -178.169 },
+    { x: 134.498, y: -178.068 },
+    { x: 141.566, y: -179.608 },
+    { x: 148.356, y: -182.829 },
+    { x: 154.463, y: -187.677 },
+    { x: 159.493, y: -193.999 },
+    { x: 163.092, y: -201.545 },
+    { x: 164.963, y: -209.983 },
+    { x: 164.888, y: -218.908 },
+    { x: 177.966, y: -226.255 },
+    { x: 191.044, y: -233.602 },
+    { x: 206.816, y: -230.669 },
+    { x: 218.848, y: -241.281 },
+    { x: 217.910, y: -257.297 },
+    { x: 204.720, y: -266.430 },
+    { x: 189.398, y: -261.675 },
+    { x: 183.697, y: -246.679 },
+    { x: 170.619, y: -239.333 },
+    { x: 157.542, y: -231.986 },
+    { x: 151.123, y: -235.865 },
+    { x: 159.077, y: -248.582 },
+    { x: 170.291, y: -258.545 },
+    { x: 164.403, y: -272.342 },
+    { x: 149.451, y: -271.138 },
+    { x: 145.845, y: -256.579 },
+    { x: 138.285, y: -243.624 },
+    { x: 131.866, y: -247.503 },
+    { x: 132.290, y: -262.497 },
+    { x: 132.713, y: -277.491 },
+    { x: 133.137, y: -292.485 },
+    { x: 133.560, y: -307.479 },
+    { x: 136.907, y: -315.884 },
+    { x: 133.933, y: -322.580 },
+    { x: 134.251, y: -337.577 },
+    { x: 134.569, y: -352.573 },
+    { x: 141.480, y: -339.260 },
+    { x: 141.187, y: -324.263 },
+    { x: 144.881, y: -309.725 },
+    { x: 152.297, y: -296.687 },
+    { x: 162.904, y: -286.080 },
+    { x: 175.943, y: -278.666 },
+    { x: 190.482, y: -274.973 },
+    { x: 205.479, y: -275.267 },
+    { x: 219.862, y: -279.527 },
+    { x: 232.600, y: -287.446 },
+    { x: 242.784, y: -298.460 },
+    { x: 249.683, y: -311.779 },
+    { x: 252.804, y: -326.451 },
+    { x: 251.925, y: -341.425 },
+    { x: 247.106, y: -355.630 },
+    { x: 238.695, y: -368.050 },
+    { x: 227.292, y: -377.795 },
+    { x: 213.713, y: -384.168 },
+    { x: 198.931, y: -386.714 },
+    { x: 183.999, y: -385.248 },
+    { x: 173.806, y: -374.243 },
+    { x: 177.475, y: -388.788 },
+    { x: 181.144, y: -403.332 },
+    { x: 184.812, y: -417.877 },
+    { x: 188.481, y: -432.421 },
+    { x: 192.150, y: -446.966 },
+    { x: 197.242, y: -454.444 },
+    { x: 195.793, y: -461.626 },
+    { x: 199.359, y: -476.196 },
+    { x: 202.925, y: -490.766 },
+    { x: 206.491, y: -505.335 },
+    { x: 210.057, y: -519.905 },
+    { x: 213.623, y: -534.475 },
+    { x: 217.189, y: -549.045 },
+    { x: 220.755, y: -563.615 },
+    { x: 230.393, y: -577.563 },
+    { x: 219.659, y: -590.686 },
+    { x: 204.078, y: -584.004 },
+    { x: 206.185, y: -567.181 },
+    { x: 202.619, y: -552.611 },
+    { x: 199.053, y: -538.041 },
+    { x: 195.487, y: -523.471 },
+    { x: 191.921, y: -508.901 },
+    { x: 188.355, y: -494.331 },
+    { x: 184.789, y: -479.762 },
+    { x: 181.223, y: -465.192 },
+    { x: 177.606, y: -450.634 },
+    { x: 173.937, y: -436.090 },
+    { x: 170.268, y: -421.545 },
+    { x: 166.599, y: -407.001 },
+    { x: 162.930, y: -392.457 },
+    { x: 159.262, y: -377.912 },
+    { x: 151.813, y: -377.041 }];
+]]>
+</script>
+</svg>

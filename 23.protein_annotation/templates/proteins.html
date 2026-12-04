@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Proteins{% endblock %}
+{% block content %}
+<div class="crumbs">
+  <a href="{{ u('overview') }}">Overview / 总览</a> › Proteins / 蛋白列表
+</div>
+
+<div class="panel">
+  <h2>Filtered protein list / 筛选结果</h2>
+  <form class="searchbar" method="get" action="{{ u('proteins') }}">
+    <input type="text" name="q" value="{{ q }}" placeholder="keyword / 关键词">
+    <select name="family">
+      <option value="">All viral families / 全部科</option>
+      {% for v in viral %}
+        <option value="{{ v.family }}" {% if v.family == family %}selected{% endif %}>{{ v.family }} ({{ v.n_cds }})</option>
+      {% endfor %}
+    </select>
+    <select name="genus">
+      <option value="">All genera / 全部属</option>
+      {% for g in genera %}
+        <option value="{{ g }}" {% if g == genus %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+    {% if family_id %}<input type="hidden" name="family_id" value="{{ family_id }}">{% endif %}
+    <button type="submit">Apply / 筛选</button>
+    <a class="hint" href="{{ u('proteins') }}">reset</a>
+  </form>
+
+  <p class="small muted" style="margin-top:12px">
+    {{ total|fmt_int }} record(s) matched.
+    {% if family_id %}Family: <code>{{ family_id }}</code>.{% endif %}
+    {% if family %}Viral family: <b>{{ family }}</b>.{% endif %}
+    {% if genus %}Genus: <b>{{ genus }}</b>.{% endif %}
+    {% if total > rows|length %}Showing the first {{ rows|length }}; narrow the filter to see others.
+      仅显示前 {{ rows|length }} 条，请缩小筛选范围。{% endif %}
+  </p>
+
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr>
+        <th>Key / 键</th><th>Accession</th><th>Protein</th><th>Species / 物种</th>
+        <th>Genus</th><th>Viral family</th><th>Family ID</th>
+        <th>Canonical function / 归一功能</th><th>Verbatim / 原注释</th><th>Tier</th>
+      </tr></thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td><a href="{{ u('protein_detail', key=r.key) }}"><code>{{ r.key }}</code></a></td>
+            <td>{{ r.accession }}</td>
+            <td>{{ r.protein_id }}</td>
+            <td class="species">{{ r.species }}</td>
+            <td>{{ r.genus or '—' }}</td>
+            <td>{{ r.family or '—' }}</td>
+            <td><a href="{{ u('proteins', family_id=r.family_id) }}"><code>{{ r.family_id }}</code></a></td>
+            <td>{{ r.canonical_function or '—' }}</td>
+            <td class="muted">{{ r.verbatim_function or '—' }}</td>
+            <td>{% if r.evidence_tier %}<span class="badge tier-{{ r.evidence_tier[:2] }}">{{ r.evidence_tier }}</span>{% endif %}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="10" class="muted">No records matched. 没有匹配记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,203 @@
+{% if error %}
+<div class="ns-alert fail" style="margin-bottom:14px">
+  <b>重建失败 · Rebuild failed</b><br><span class="ns-mono">{{ error }}</span>
+</div>
+{% endif %}
+<form class="ns-form" id="edit-form" method="post"
+      action="{{ u('package_rebuild', pkg_id=pkg_id) }}"
+      enctype="multipart/form-data">
+
+  <fieldset class="ns-fieldset">
+    <legend>① 序列与物种 <span class="ns-en">/ sequence &amp; organism</span></legend>
+    <p class="ns-hint">测序/组装/注释与覆盖率；organism 等逐序列字段在 ② 的表格里。</p>
+    <div class="ns-row ns-3">
+      <div class="ns-field">
+        <label class="ns-label" for="ef-seq-meth">测序平台 <span class="ns-en">seq_meth</span></label>
+        <input id="ef-seq-meth" type="text" name="seq_meth"
+               value="{{ file_level.get('seq_meth','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-assembly">组装软件 <span class="ns-en">assembly_software（软件;版本;参数）</span></label>
+        <input id="ef-assembly" type="text" name="assembly_software"
+               value="{{ file_level.get('assembly_software','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-annotation">注释软件 <span class="ns-en">annotation_software（isolate）</span></label>
+        <input id="ef-annotation" type="text" name="annotation_software"
+               value="{{ file_level.get('annotation_software','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-coverage">Genome Coverage <span class="ns-en">genome_coverage（isolate，可选）</span></label>
+        <input id="ef-coverage" type="text" name="genome_coverage"
+               value="{{ file_level.get('genome_coverage','') }}">
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="ns-fieldset">
+    <legend>② 样本与采集 <span class="ns-en">/ sample &amp; collection</span></legend>
+    <p class="ns-hint">逐序列元数据（{{ rows | length }} 条）：
+      organism / isolate / host / collection_date / country / geo_loc_name / lat_lon 等都在这里改；
+      sequence_name 不允许增删/改名（集合必须与现包一致）；也可以上传 CSV/TSV 整表替换。</p>
+    <div class="ns-table-wrap" style="border:0;border-radius:0">
+      <table class="ns-table ns-compact ns-edit-table">
+        <thead>
+          <tr>
+            <th>sequence_name</th><th>organism</th><th>isolate</th>
+            <th>strain</th><th>mol_type</th><th>host</th>
+            <th>collection_date</th><th>country</th><th>geo_loc_name</th>
+            <th>lat_lon</th><th>bio_project</th><th>bio_sample</th>
+            <th>sra</th><th>isolation_source</th><th>topology</th>
+            <th>segment</th><th>metagenomic</th>
+            <th>metagenome_source</th><th>note</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          {% set i = loop.index0 %}
+          <tr>
+            <td><input class="seq mono" type="text" readonly
+                       name="row_{{ i }}_sequence_name"
+                       value="{{ row.get('sequence_name','') }}"></td>
+            {% for field in ['organism','isolate','strain','mol_type','host',
+                             'collection_date','country','geo_loc_name','lat_lon',
+                             'bio_project','bio_sample','sra','isolation_source',
+                             'topology','segment','metagenomic',
+                             'metagenome_source','note'] %}
+            <td><input type="text" name="row_{{ i }}_{{ field }}"
+                       value="{{ row.get(field,'') }}"></td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <input type="hidden" name="row_count" value="{{ rows | length }}">
+
+    <div class="ns-field" style="margin-top:12px">
+      <label class="ns-label" for="ef-metadata-file">或用 CSV/TSV 整表替换
+        <span class="ns-en">（列名同 metadata TSV / BankIt；必须含 sequence_name 或 Sequence ID）</span></label>
+      <input id="ef-metadata-file" type="file" name="metadata_file" accept=".csv,.tsv,.txt">
+      <span class="ns-hint" style="margin:4px 0 0">上传文件后，表格里的逐序列值会被整表替换；文件级字段仍以上面表单为准。</span>
+    </div>
+  </fieldset>
+
+  <fieldset class="ns-fieldset">
+    <legend>③ 发表与公开 <span class="ns-en">/ publication &amp; release</span></legend>
+    <div class="ns-row ns-3">
+      <div class="ns-field">
+        <label class="ns-label" for="ef-pub">发表状态 <span class="ns-en">pub_status</span></label>
+        {% set _ps = file_level.get('pub_status','unpublished') %}
+        <select id="ef-pub" name="pub_status">
+          <option value="unpublished"{% if _ps == 'unpublished' %} selected{% endif %}>Unpublished / 未发表</option>
+          <option value="in_press"{% if _ps == 'in_press' %} selected{% endif %}>In press / 已接收</option>
+          <option value="published"{% if _ps == 'published' %} selected{% endif %}>Published / 已发表</option>
+        </select>
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-ref-title">论文标题 <span class="ns-en">ref_title</span></label>
+        <input id="ef-ref-title" type="text" name="ref_title"
+               value="{{ file_level.get('ref_title','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-ref-journal">期刊 <span class="ns-en">ref_journal</span></label>
+        <input id="ef-ref-journal" type="text" name="ref_journal"
+               value="{{ file_level.get('ref_journal','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-ref-year">年份 <span class="ns-en">ref_year（4 位，如 2025）</span></label>
+        <input id="ef-ref-year" type="text" name="ref_year"
+               value="{{ file_level.get('ref_year','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-doi">DOI <span class="ns-en">doi（不含 doi: 前缀）</span></label>
+        <input id="ef-doi" type="text" name="doi"
+               value="{{ file_level.get('doi','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-hold">延迟公开 <span class="ns-en">hold_until（YYYY-MM-DD，≤ 4 年；留空立即公开）</span></label>
+        <input id="ef-hold" type="text" name="hold_until" placeholder="YYYY-MM-DD"
+               value="{{ file_level.get('hold_until','') }}">
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="ns-fieldset">
+    <legend>④ 项目与作者联系人 <span class="ns-en">/ project, authors &amp; contact</span></legend>
+    <p class="ns-hint">姓名/邮箱/单位/作者会写入 <code class="ns-mono">template.sbt</code>；
+      项目名同时写入 <code class="ns-mono">comments.cmt</code>。</p>
+    <div class="ns-row ns-3">
+      <div class="ns-field">
+        <label class="ns-label" for="ef-project">项目名 <span class="ns-en">project_name</span></label>
+        <input id="ef-project" type="text" name="project_name"
+               value="{{ file_level.get('project_name','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-submitter">提交人 <span class="ns-en">submitter_name</span></label>
+        <input id="ef-submitter" type="text" name="submitter_name"
+               value="{{ file_level.get('submitter_name','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-email">邮箱 <span class="ns-en">submitter_email</span></label>
+        <input id="ef-email" type="text" name="submitter_email"
+               value="{{ file_level.get('submitter_email','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-affiliation">单位 <span class="ns-en">affiliation</span></label>
+        <input id="ef-affiliation" type="text" name="affiliation"
+               value="{{ file_level.get('affiliation','') }}">
+      </div>
+      <div class="ns-field">
+        <label class="ns-label" for="ef-phone">电话 <span class="ns-en">submitter_phone（可选，写入 Contact Phone）</span></label>
+        <input id="ef-phone" type="text" name="submitter_phone"
+               value="{{ file_level.get('submitter_phone','') }}">
+      </div>
+    </div>
+    <div class="ns-field">
+      <label class="ns-label" for="ef-authors">作者 <span class="ns-en">authors（每行一个；Last, First 请用换行分隔）</span></label>
+      <textarea id="ef-authors" name="authors">{% if file_level.get('authors') is string %}{{ file_level.get('authors') }}{% else %}{{ (file_level.get('authors') or []) | join('\n') }}{% endif %}</textarea>
+    </div>
+  </fieldset>
+
+  <div class="ns-savebar" id="edit-savebar">
+    <span class="ns-savebar-hint">
+      <span class="ns-dot" aria-hidden="true"></span>
+      <span id="edit-savebar-text">尚未修改 / no unsaved changes</span>
+    </span>
+    <div class="ns-btnrow">
+      <a class="ns-btn ns-btn-ghost" href="{{ u('package_page', pkg_id=pkg_id) }}">← 返回包页面</a>
+      <button class="ns-btn ns-btn-primary ns-savebar-save" type="submit" id="edit-save">
+        保存并重建 · Save &amp; rebuild
+      </button>
+    </div>
+  </div>
+</form>
+<script>
+/* 未保存改动提示：输入即高亮保存条；离开页面前确认。 */
+(function () {
+  var form = document.getElementById('edit-form');
+  if (!form) return;
+  var bar = document.getElementById('edit-savebar');
+  var text = document.getElementById('edit-savebar-text');
+  var dirty = false;
+
+  function markDirty() {
+    if (dirty) return;
+    dirty = true;
+    if (bar) bar.classList.add('is-dirty');
+    if (text) text.textContent = '有未保存改动 / unsaved changes';
+  }
+
+  form.addEventListener('input', markDirty);
+  form.addEventListener('change', markDirty);
+  form.addEventListener('submit', function () {
+    dirty = false;
+    if (bar) bar.classList.remove('is-dirty');
+  });
+  window.addEventListener('beforeunload', function (ev) {
+    if (!dirty) return;
+    ev.preventDefault();
+    ev.returnValue = '';
+  });
+})();
+</script>

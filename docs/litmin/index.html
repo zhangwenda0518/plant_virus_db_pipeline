@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Literature Evidence · Plant Virus DB</title>
+<meta name="description" content="Sentence-level literature evidence for plant viruses: four rule-extracted, manually audited layers over the 33,325-paper tracked corpus, with source sentence and DOI/PMID.">
+<link rel="stylesheet" href="/lib/entity-card.css?v=8">
+<style>
+:root{--ink:#1a2b3c;--muted:#5d6b7a;--line:#e2eaf1;--blue:#1f6fa9;--bg:#f4f6f8;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.top{background:linear-gradient(135deg,#134e6f,#1f6fa9);color:#fff;padding:20px 28px}
+.top .wrap{max-width:1400px;margin:0 auto;display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap}
+.top h1{margin:0;font-size:21px}
+.top p{margin:5px 0 0;font-size:12.5px;color:rgba(255,255,255,.82);max-width:900px;line-height:1.55}
+.top .crumb{font-size:11.5px;color:rgba(255,255,255,.65);margin-bottom:5px}
+.top .crumb a{color:rgba(255,255,255,.85)}
+.top .links{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top .back{font-size:12.5px;color:#fff;background:rgba(255,255,255,.16);padding:7px 12px;border-radius:8px;white-space:nowrap}
+.top .back:hover{background:rgba(255,255,255,.26);text-decoration:none}
+main{max-width:1400px;margin:0 auto;padding:18px 22px 60px}
+.filterbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff7e6;border:1px solid #f0d49a;color:#6b4a00;border-radius:10px;padding:9px 13px;margin-bottom:12px;font-size:12.5px}
+.filterbar button{border:1px solid #d9b66a;background:#fff;color:#6b4a00;border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12px;font-family:inherit}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabbtn{border:1px solid #cbd8e3;background:#fff;color:#48606f;border-radius:9px;padding:8px 16px;font-size:13px;cursor:pointer;font-weight:600}
+.tabbtn:hover{border-color:var(--blue);color:var(--blue)}
+.tabbtn.on{background:#134e6f;border-color:#134e6f;color:#fff}
+.tabbtn .cnt{display:inline-block;margin-left:5px;font-weight:400;opacity:.72;font-variant-numeric:tabular-nums}
+section[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.kpi b{display:block;font-size:22px;color:#134e6f;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11.5px;color:var(--muted)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.toolbar input[type=search]{flex:1 1 320px;min-width:220px;border:1px solid #cbd8e3;border-radius:8px;padding:9px 11px;font-size:14px;outline:none}
+.toolbar select{border:1px solid #cbd8e3;border-radius:8px;padding:9px 10px;font-size:13px;background:#fff}
+.toolbar button{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px}
+.note{font-size:11.8px;color:var(--muted);margin:0 0 12px;line-height:1.55}
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12.6px}
+th,td{padding:8px 10px;border-bottom:1px solid #eef3f7;text-align:left}
+th{background:#f8fbfd;color:#48606f;font-weight:600;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f2f8fc}
+td.wrap{white-space:normal;line-height:1.5}
+.pill{display:inline-block;font-size:10px;padding:1px 7px;border-radius:9px;margin-right:4px}
+.pill.g{background:#e7f6ee;color:#0f766e}.pill.a{background:#fdf1e3;color:#b45309}.pill.b{background:#e8f3f8;color:#1f6fa9}.pill.n{background:#eef1f4;color:#5d6b7a}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px;font-size:12.5px;color:var(--muted)}
+.pager button{border:1px solid #cbd8e3;background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer}
+.pager button:disabled{opacity:.45;cursor:default}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}
+.drawer{position:fixed;inset:0;background:rgba(10,25,40,.42);display:none;z-index:80}
+.drawer.on{display:block}
+.panel{position:absolute;right:0;top:0;bottom:0;width:min(720px,96vw);background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,.2);overflow:auto;padding:20px 24px 60px}
+.panel h2{margin:0 0 2px;font-size:19px;color:#134e6f;padding-right:32px}
+.panel .sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+.close{position:absolute;right:16px;top:14px;border:0;background:#eef4f8;border-radius:50%;width:30px;height:30px;font-size:17px;cursor:pointer;color:#48606f}
+h3.sec{font-size:14px;margin:18px 0 8px;color:#134e6f;border-bottom:1px solid var(--line);padding-bottom:5px}
+.ev{font-size:12.4px;line-height:1.6;padding:8px 0;border-bottom:1px dashed #e8eef3}
+.badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:#fdf1e3;color:#b45309;margin-left:5px}
+footer.evfoot{max-width:1400px;margin:0 auto;padding:0 22px 34px;font-size:11.5px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+<div class="top"><div class="wrap">
+  <div>
+    <div class="crumb"><a href="/evidence/">Evidence</a> / Literature evidence</div>
+    <h1 data-i18n-html="Literature Evidence|Literature Evidence <span style=&quot;font-weight:400;opacity:.75&quot;>· 文献证据</span>">Literature Evidence <span style="font-weight:400;opacity:.75" data-i18n="· Literature evidence|· 文献证据">· Literature evidence</span></h1>
+    <p>Four rule-extracted, manually audited layers over the 33,325-paper tracked corpus — every record quotes its source sentence with DOI/PMID. Counts on this page are <b data-i18n="published rows|已发布行">published rows</b> after each layer's gating; raw extraction counts are stated per tab. Co-occurrence ≠ causation; all rows are unverified by manual curation.</p>
+  </div>
+  <div class="links">
+    <a class="back" href="/evidence/">← Evidence hub</a>
+    <a class="back" href="/methods.html">Methods</a>
+  </div>
+</div></div>
+
+<main>
+  <div class="filterbar" id="filterbar" hidden>
+    <span id="filter-label"></span>
+    <button type="button" id="filter-clear" data-i18n="Clear filter|Clear filter × 清除筛选">Clear filter</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tabbtn on" data-tab="vector"><span data-i18n="Vector transmission|媒介传播">Vector transmission</span><span class="cnt" id="cnt-vector"></span></button>
+    <button class="tabbtn" data-tab="host"><span data-i18n="Host associations|宿主关联">Host associations</span><span class="cnt" id="cnt-host"></span></button>
+    <button class="tabbtn" data-tab="impact"><span data-i18n="Yield loss|产量损失">Yield loss</span><span class="cnt" id="cnt-impact"></span></button>
+    <button class="tabbtn" data-tab="resistance"><span data-i18n="Resistance|品种抗性">Resistance</span><span class="cnt" id="cnt-resistance"></span></button>
+  </div>
+
+  <section id="tab-vector">
+    <div class="kpis" id="k-vector"></div>
+    <div class="toolbar">
+      <input id="q-vector" type="search" placeholder="Search virus / vector / sentence…">
+      <select id="ev-vector"><option value="">All evidence</option><option value="supported">Supported</option><option value="candidate">Candidate</option></select>
+    </div>
+    <p class="note">Sentence-level virus×vector evidence. <b>transmission_stated</b> = the sentence explicitly states transmission; <b>detection_only</b> = virus found in a (putative) vector — explicitly <b>not</b> a transmission claim. 866 published edges; audited 90% strict-true (40-row sample, <code>literature_mining_audit.json</code>).</p>
+    <div class="tablewrap"><table><thead><tr><th>Virus</th><th>Vector</th><th data-i18n="Type|类型">Type</th><th>Evidence</th><th>Sentence</th></tr></thead><tbody id="rows-vector"></tbody></table></div>
+    <div class="pager"><span id="p-vector"></span><span><button id="prev-vector">Prev</button> <button id="next-vector">Next</button></span></div>
+  </section>
+
+  <section id="tab-host" hidden>
+    <div class="kpis" id="k-host"></div>
+    <div class="toolbar">
+      <input id="q-host" type="search" placeholder="Search virus / host / sentence…">
+      <select id="cls-host"><option value="" data-i18n="All classes|全部分类">All classes</option><option value="natural_infection">Natural infection</option><option value="experimental_inoculation">Experimental</option><option value="detection_only">Detection only</option></select>
+      <select id="ev-host"><option value="">All evidence</option><option value="supported">Supported</option><option value="candidate">Candidate</option></select>
+    </div>
+    <p class="note">Virus×host edges in three tiers: <b>natural_infection</b> / <b>experimental_inoculation</b> / <b>detection_only</b>. List-sentence, weed-context and insect-population rows are demoted to candidate (tightening rules R1–R3). 600 published edges; audited 82.5% pre-tighten, <b>30/30 after tightening</b> (seed 20261104).</p>
+    <div class="tablewrap"><table><thead><tr><th>Virus</th><th>Host</th><th>Class</th><th>Evidence</th><th>Sentence</th></tr></thead><tbody id="rows-host"></tbody></table></div>
+    <div class="pager"><span id="p-host"></span><span><button id="prev-host">Prev</button> <button id="next-host">Next</button></span></div>
+  </section>
+
+  <section id="tab-impact" hidden>
+    <div class="kpis" id="k-impact"></div>
+    <div class="toolbar">
+      <input id="q-impact" type="search" placeholder="Search virus / crop / sentence…">
+      <select id="ty-impact"><option value="" data-i18n="All types|全部类型">All types</option><option value="percent">Percent</option><option value="currency">Currency</option><option value="qualitative">Qualitative</option></select>
+    </div>
+    <p class="note">Quantified yield-loss / economic-impact claims (percent / currency / qualitative). 167 published rows; values are quoted verbatim from the sentence, with no unit conversion. Audited 92.5%.</p>
+    <div class="tablewrap"><table><thead><tr><th>Virus</th><th>Crop</th><th>Value</th><th data-i18n="Type|类型">Type</th><th>Evidence</th><th>Sentence</th></tr></thead><tbody id="rows-impact"></tbody></table></div>
+    <div class="pager"><span id="p-impact"></span><span><button id="prev-impact">Prev</button> <button id="next-impact">Next</button></span></div>
+  </section>
+
+  <section id="tab-resistance" hidden>
+    <div class="kpis" id="k-resistance"></div>
+    <div class="toolbar">
+      <input id="q-resistance" type="search" placeholder="Search virus / host / gene (Sw-5b, Tm-1, Ty2, Rx)…">
+      <select id="ty-resistance"><option value="">All claims</option><option value="resistant_claim">Resistant</option><option value="susceptible_claim">Susceptible</option><option value="tolerance_claim">Tolerant</option></select>
+    </div>
+    <p class="note">Host resistance / susceptibility / tolerance claims with cultivar and R-gene notes kept verbatim (Sw-5b, Tm-1/Tm-2, Ty2, Rx, N, PDIL5-1…). <b>1,225 candidate sentences were extracted; 412 passed the directional gate</b> (331 resistant / 66 susceptible / 15 tolerance) and are published below. Direction errors (resistance-breaking phrased as resistance) are auto-rejected. Audited 90%.</p>
+    <div class="tablewrap"><table><thead><tr><th>Virus</th><th>Host</th><th>Claim</th><th>Source note</th><th>Evidence</th><th>Sentence</th></tr></thead><tbody id="rows-resistance"></tbody></table></div>
+    <div class="pager"><span id="p-resistance"></span><span><button id="prev-resistance">Prev</button> <button id="next-resistance">Next</button></span></div>
+  </section>
+</main>
+
+<footer class="evfoot">
+  Published rows after each layer's gating; raw extraction counts are stated per tab. Source sentences are quoted verbatim and are not manually verified claims.
+  See <a href="/methods.html">Methods &amp; limitations</a> · <a href="/evidence/">Evidence hub</a> · <a href="/relations/">Curated virus–vector–host relations</a>.
+</footer>
+
+<div class="drawer" id="drawer"><div class="panel" id="panel"></div></div>
+
+<script src="/lib/entity-card.js?v=9"></script>
+<script>
+const PAGE=50;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n==null?'—':Number(n).toLocaleString('en-US');
+const norm=s=>String(s??'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const LAYERS={
+  vector:{file:'/data/vector_literature.json',key:'edges'},
+  host:{file:'/data/host_literature.json',key:'edges'},
+  impact:{file:'/data/impact_literature.json',key:'claims'},
+  resistance:{file:'/data/resistance_literature.json',key:'claims'}
+};
+const LAYER_KEYS=Object.keys(LAYERS);
+const D={},V={},page={},qTimers={};
+LAYER_KEYS.forEach(l=>{D[l]=null;V[l]=[];page[l]=1;});
+
+/* Deep-link context (entity card / disease drawer / Explorer profile). */
+const PARAMS=new URLSearchParams(location.search);
+const FILTER_VIRUS=(PARAMS.get('virus')||'').trim();
+const FILTER_VIRUSES=(PARAMS.get('viruses')||'').split('|').map(s=>s.trim()).filter(Boolean);
+const FILTER_GENE=(PARAMS.get('gene')||'').trim();
+const FILTER_HOST=(PARAMS.get('host')||'').trim();
+const FILTER_KEYS=new Set([FILTER_VIRUS,...FILTER_VIRUSES].map(norm).filter(Boolean));
+const HASH_TAB=(location.hash.match(/tab=([^&]+)/)||[])[1];
+const INIT_TAB=LAYERS[PARAMS.get('tab')||HASH_TAB||'vector']?(PARAMS.get('tab')||HASH_TAB||'vector'):'vector';
+
+function setActiveTab(name){
+  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+  LAYER_KEYS.forEach(t=>{$('#tab-'+t).hidden=(t!==name);});
+}
+function updateUrl(name){
+  try{
+    const p=new URLSearchParams(location.search);
+    p.set('tab',name);
+    const qs=p.toString();
+    history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash);
+  }catch(e){}
+}
+function switchTab(name){
+  if(!LAYERS[name]) name='vector';
+  setActiveTab(name); updateUrl(name);
+  load(name).catch(()=>{});
+}
+document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+
+async function load(layer){
+  if(D[layer]) return D[layer];
+  const tb=$(`#rows-${layer}`);
+  tb.innerHTML='<tr><td colspan="6" class="empty">Loading…</td></tr>';
+  try{
+    const d=await fetch(LAYERS[layer].file).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+    D[layer]=d;
+    apply(layer);
+    updateTabCounts();
+    updateFilterBar();
+    return d;
+  }catch(e){
+    tb.innerHTML=`<tr><td colspan="6" class="empty">Failed to load ${LAYERS[layer].file}: ${esc(e.message)}</td></tr>`;
+    throw e;
+  }
+}
+async function loadAll(){
+  await Promise.all(LAYER_KEYS.map(l=>load(l).catch(()=>null)));
+}
+
+function countBy(rows,key,val){ return rows.filter(r=>(r[key]||'')===val).length; }
+function renderK(layer){
+  const rows=V[layer]||[];
+  const s=(D[layer]&&D[layer].stats)||{};
+  const prec=s.self_audit_precision;
+  const audTxt=prec!=null?(prec*100).toFixed(1)+'%':'—';
+  let items;
+  if(layer==='vector') items=[['Edges',rows.length],['Transmission stated',countBy(rows,'evidence_class','transmission_stated')],['Detection only',countBy(rows,'evidence_class','detection_only')],['Viruses',new Set(rows.map(r=>r.virus).filter(Boolean)).size],['Audit',audTxt]];
+  else if(layer==='host') items=[['Edges',rows.length],['Natural',countBy(rows,'evidence_class','natural_infection')],['Experimental',countBy(rows,'evidence_class','experimental_inoculation')],['Detection only',countBy(rows,'evidence_class','detection_only')],['Audit',audTxt]];
+  else if(layer==='impact') items=[['Claims',rows.length],['Percent',countBy(rows,'value_type','percent')],['Currency',countBy(rows,'value_type','currency')],['Qualitative',countBy(rows,'value_type','qualitative')],['Audit',audTxt]];
+  else items=[['Claims',rows.length],['Resistant',countBy(rows,'claim_type','resistant_claim')],['Susceptible',countBy(rows,'claim_type','susceptible_claim')],['Tolerant',countBy(rows,'claim_type','tolerance_claim')],['Audit',audTxt]];
+  $('#k-'+layer).innerHTML=items.map(([k,v])=>`<div class="kpi"><b>${k==='Audit'?v:fmt(v)}</b><span>${esc(k)}</span></div>`).join('');
+}
+
+function rowsFor(layer){
+  let rows=(D[layer]&&D[layer][LAYERS[layer].key])||[];
+  if(FILTER_KEYS.size) rows=rows.filter(r=>FILTER_KEYS.has(norm(r.virus)));
+  if(FILTER_GENE){
+    const g=FILTER_GENE.toLowerCase();
+    rows=rows.filter(r=>((r.gene||'')+' '+(r.source_note||'')).toLowerCase().includes(g));
+  }
+  if(FILTER_HOST){
+    const hk=norm(FILTER_HOST);
+    rows=rows.filter(r=>norm(r.host_latin)===hk||norm(r.host_common)===hk);
+  }
+  const q=$(`#q-${layer}`).value.trim().toLowerCase();
+  const ev=$(`#ev-${layer}`)?$(`#ev-${layer}`).value:'';
+  const cls=$(`#cls-${layer}`)?$(`#cls-${layer}`).value:'';
+  const ty=$(`#ty-${layer}`)?$(`#ty-${layer}`).value:'';
+  if(q) rows=rows.filter(r=>[r.virus,r.vector_term,r.host_common,r.host_latin,r.gene,r.value_raw,r.claim_type,r.source_note,r.sentence].join(' ').toLowerCase().includes(q));
+  if(ev) rows=rows.filter(r=>(r.evidence_status||'')===ev);
+  if(cls) rows=rows.filter(r=>(r.evidence_class||'')===cls);
+  if(ty) rows=rows.filter(r=>(r.claim_type||r.value_type||'')===ty);
+  return rows;
+}
+function apply(layer){
+  V[layer]=rowsFor(layer); page[layer]=1; renderK(layer); render(layer);
+  updateTabCounts(); updateFilterBar();
+}
+function bestTab(){
+  var best=INIT_TAB, max=-1;
+  LAYER_KEYS.forEach(function(l){
+    var n=rowsFor(l).length;
+    if(n>max){max=n;best=l;}
+  });
+  return max>0?best:INIT_TAB;
+}
+function render(layer){
+  const start=(page[layer]-1)*PAGE, sl=V[layer].slice(start,start+PAGE);
+  const tb=$(`#rows-${layer}`);
+  const evPill=r=>{const s=(r.evidence_status||'').slice(0,4);return s?`<span class="pill ${s==='supp'?'g':'a'}">${esc(s)}</span>`:'';};
+  tb.innerHTML=sl.length?sl.map((r,i)=>{
+    const sent=(r.sentence||'').slice(0,160);
+    if(layer==='vector') return `<tr data-l="${layer}" data-i="${start+i}">
+      <td class="wrap">${esc(r.virus)}</td><td><b>${esc(r.vector_term||'—')}</b></td>
+      <td>${r.evidence_class==='transmission_stated'?'<span class="pill g">transmission</span>':'<span class="pill a">detection only</span>'}</td>
+      <td>${evPill(r)}</td><td class="wrap muted">${esc(sent)}…</td></tr>`;
+    if(layer==='host') return `<tr data-l="${layer}" data-i="${start+i}">
+      <td class="wrap">${esc(r.virus)}</td><td><b>${esc(r.host_common||r.host_latin||'—')}</b></td>
+      <td>${esc((r.evidence_class||'').replace('_',' '))}</td><td>${evPill(r)}</td><td class="wrap muted">${esc(sent)}…</td></tr>`;
+    if(layer==='impact') return `<tr data-l="${layer}" data-i="${start+i}">
+      <td class="wrap">${esc(r.virus)}</td><td>${esc(r.crop||'—')}</td><td><b>${esc(r.value_raw||'—')}</b></td>
+      <td>${esc(r.value_type||'')}</td><td>${evPill(r)}</td><td class="wrap muted">${esc(sent)}…</td></tr>`;
+    return `<tr data-l="${layer}" data-i="${start+i}">
+      <td class="wrap">${esc(r.virus)}</td><td><b>${esc(r.host_common||r.host_latin||'—')}</b></td>
+      <td>${esc((r.claim_type||'').replace('_',' '))}</td><td class="wrap">${esc(r.source_note||'—')}</td>
+      <td>${evPill(r)}</td><td class="wrap muted">${esc(sent)}…</td></tr>`;
+  }).join(''):'<tr><td colspan="6" class="empty">No rows match the filters.</td></tr>';
+  const pages=Math.max(1,Math.ceil(V[layer].length/PAGE));
+  $(`#p-${layer}`).textContent=`${start+1}–${Math.min(start+PAGE,V[layer].length)} of ${V[layer].length} · page ${page[layer]}/${pages}`;
+  $(`#prev-${layer}`).disabled=page[layer]<=1; $(`#next-${layer}`).disabled=page[layer]>=pages;
+}
+
+function updateTabCounts(){
+  LAYER_KEYS.forEach(l=>{
+    const el=$('#cnt-'+l);
+    if(el) el.textContent=D[l]?fmt(rowsFor(l).length):'';
+  });
+}
+function updateFilterBar(){
+  const bar=$('#filterbar'), lab=$('#filter-label');
+  if(!bar||!lab) return;
+  if(!FILTER_KEYS.size&&!FILTER_GENE&&!FILTER_HOST){bar.hidden=true;return;}
+  bar.hidden=false;
+  const bits=[];
+  if(FILTER_VIRUS) bits.push('virus <b>'+esc(FILTER_VIRUS)+'</b>');
+  if(FILTER_VIRUSES.length) bits.push('<b>'+FILTER_VIRUSES.length+'</b> viruses (entity context)');
+  if(FILTER_GENE) bits.push('gene <b>'+esc(FILTER_GENE)+'</b>');
+  if(FILTER_HOST) bits.push('host <b>'+esc(FILTER_HOST)+'</b>');
+  const loaded=LAYER_KEYS.every(l=>D[l]);
+  const total=loaded?LAYER_KEYS.reduce((a,l)=>a+rowsFor(l).length,0):null;
+  lab.innerHTML='Filtered to '+bits.join(' + ')+(total!=null?' · <b>'+fmt(total)+'</b> matching rows across four layers':'');
+}
+$('#filter-clear').addEventListener('click',()=>{
+  const p=new URLSearchParams(location.search);
+  p.delete('virus');p.delete('viruses');p.delete('gene');p.delete('host');p.delete('tab');
+  const qs=p.toString();
+  location.href=location.pathname+(qs?'?'+qs:'');
+});
+
+document.querySelectorAll('main').forEach(m=>m.addEventListener('click',e=>{
+  const tr=e.target.closest('tr[data-l]'); if(!tr) return;
+  openDetail(tr.dataset.l, +tr.dataset.i);
+}));
+function openDetail(layer,i){
+  const r=V[layer][i]; if(!r) return;
+  const kv=[['Virus',r.virus],['Vector',r.vector_term],['Host',r.host_common?`${r.host_common} (${r.host_latin||''})`:(r.host_latin||null)],
+    ['Claim type',r.claim_type],['Value',r.value_raw],['Crop',r.crop],['Source note',r.source_note],
+    ['Evidence class',r.evidence_class],['Evidence status',r.evidence_status],['Attribution',r.attribution],
+    ['Gene',r.gene],['Gate reasons',r.gate_reasons]];
+  $('#panel').innerHTML=`<button class="close" onclick="document.getElementById('drawer').classList.remove('on')">×</button>
+    <h2>${esc(r.virus)}</h2><div class="sub">${esc(layer)} layer · evidence quote below is verbatim</div>
+    <h3 class="sec">Source sentence</h3><div class="ev">${esc(r.sentence)}</div>
+    <h3 class="sec">Fields</h3>
+    <div class="ev">${kv.filter(([k,v])=>v).map(([k,v])=>`<b>${esc(k)}:</b> ${esc(v)}`).join('<br>')}</div>
+    ${r.doi?`<h3 class="sec">Source</h3><div class="ev">DOI: <a href="https://doi.org/${esc(r.doi)}" target="_blank" rel="noopener">${esc(r.doi)}</a>${r.pmid?` · PMID ${esc(r.pmid)}`:''}</div>`:''}
+    ${r.virus?'<p class="note" style="margin-top:12px"><a href="#" id="ec-open">Open entity card → 打开实体卡片</a></p>':''}
+    <p class="note" style="margin-top:16px">Rule-extracted from the 33,325-paper tracked corpus; quoted verbatim, unverified by manual curation. Co-occurrence or sentence-level claim — not a causal guarantee.</p>`;
+  const ec=$('#ec-open');
+  if(ec) ec.addEventListener('click',e=>{e.preventDefault();if(window.PVDBEntityCard)window.PVDBEntityCard.open(r.virus);});
+  $('#drawer').classList.add('on');
+}
+$('#drawer').addEventListener('click',e=>{if(e.target.id==='drawer')e.currentTarget.classList.remove('on');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#drawer').classList.remove('on');});
+
+LAYER_KEYS.forEach(l=>{
+  $(`#q-${l}`).addEventListener('input',()=>{clearTimeout(qTimers[l]);qTimers[l]=setTimeout(()=>apply(l),180);});
+  const ev=$(`#ev-${l}`); if(ev) ev.addEventListener('change',()=>apply(l));
+  const cls=$(`#cls-${l}`); if(cls) cls.addEventListener('change',()=>apply(l));
+  const ty=$(`#ty-${l}`); if(ty) ty.addEventListener('change',()=>apply(l));
+  $(`#prev-${l}`).onclick=()=>{if(page[l]>1){page[l]--;render(l);}};
+  $(`#next-${l}`).onclick=()=>{if(page[l]<Math.ceil(V[l].length/PAGE)){page[l]++;render(l);}};
+});
+
+(async function init(){
+  setActiveTab(INIT_TAB);
+  try{
+    if(FILTER_KEYS.size||FILTER_GENE||FILTER_HOST){
+      await loadAll();
+      // Deep links without an explicit tab: land on a layer that actually has
+      // matches, so an entity with 0 vector rows does not look empty.
+      if(!PARAMS.get('tab')&&!HASH_TAB&&rowsFor(INIT_TAB).length===0){
+        var alt=bestTab();
+        if(alt!==INIT_TAB){setActiveTab(alt);updateUrl(alt);}
+      }
+    }else{
+      await load(INIT_TAB);
+    }
+  }catch(e){/* load() already rendered the error row */}
+  updateFilterBar();
+})();
+</script>
+</body>
+</html>

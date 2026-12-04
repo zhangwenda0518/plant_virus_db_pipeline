@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-doc="Control &amp; Detection · Plant Virus DB|防控与检测 · 植物病毒数据库">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Control &amp; Detection · Plant Virus DB</title>
+<meta name="description" content="12 类植物病毒防治策略与检测方法：每条关系带 EPPO datasheet 原文、DPV 原文或媒介库记录；检测层直连引物数据库（PCR/qPCR 32,107 对、LAMP 7,235 套）。">
+<style>
+:root{
+  --ink:#122433;--ink2:#1d3a4f;--muted:#5c7080;--faint:#8fa2b1;
+  --line:#e2eaf1;--line2:#eef3f7;--bg:#f3f6f9;--card:#fff;
+  --blue:#1f6fa9;--blue-dark:#155e75;--teal:#0f766e;--green:#15803d;
+  --violet:#6d28d9;--amber:#b45309;--steel:#48606f;
+  --shadow:0 1px 2px rgba(13,42,66,.05),0 8px 24px -18px rgba(13,42,66,.35);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:14px;line-height:1.5}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:1460px;margin:0 auto;padding:0 26px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* ---------------- hero ---------------- */
+.hero{position:relative;overflow:hidden;color:#fff;
+  background:linear-gradient(128deg,#07263c 0%,#0d3f5c 46%,#11607a 100%)}
+.hero:before{content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(900px 340px at 88% -10%,rgba(56,189,248,.24),transparent 62%),
+    radial-gradient(620px 280px at 4% 118%,rgba(16,185,129,.16),transparent 60%);
+  pointer-events:none}
+.hero-in{position:relative;max-width:1460px;margin:0 auto;padding:26px 26px 22px}
+.crumb{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,.62);margin:0 0 12px}
+.crumb a{color:rgba(255,255,255,.8)}
+.crumb span{opacity:.5}
+.hero h1{margin:0;font-size:27px;line-height:1.2;letter-spacing:.2px;font-weight:700}
+.hero h1 em{font-style:normal;font-weight:400;opacity:.72;font-size:19px;margin-left:10px}
+.hero p.sub{margin:8px 0 0;max-width:920px;font-size:13px;color:rgba(255,255,255,.78)}
+.hero-nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.hero-nav a{font-size:12px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);
+  padding:7px 12px;border-radius:9px;white-space:nowrap}
+.hero-nav a:hover{background:rgba(255,255,255,.2);text-decoration:none}
+.hero-row{display:flex;align-items:flex-start;gap:22px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:18px;border:1px solid rgba(255,255,255,.16);
+  border-radius:12px;background:rgba(7,32,50,.34);backdrop-filter:blur(6px);overflow:hidden}
+.stat{padding:11px 18px;border-right:1px solid rgba(255,255,255,.12)}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-size:20px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:11px;color:rgba(255,255,255,.66);margin-top:2px;letter-spacing:.02em}
+
+/* ---------------- tabs ---------------- */
+.tabbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);
+  border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}
+.tabbar-in{max-width:1460px;margin:0 auto;padding:0 26px;display:flex;align-items:center;gap:6px;height:52px;overflow-x:auto;scrollbar-width:none}
+.tabbar-in::-webkit-scrollbar{display:none}
+.tab{position:relative;border:0;background:none;padding:0 15px;height:52px;cursor:pointer;white-space:nowrap;flex:none;
+  font-size:13.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+.tab:hover{color:var(--ink2)}
+.tab[aria-selected="true"]{color:var(--blue)}
+.tab[aria-selected="true"]:after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2.5px;
+  background:var(--blue);border-radius:2px 2px 0 0}
+.tab .cnt{font-size:11px;font-weight:700;color:var(--faint);background:#eef3f7;border-radius:20px;padding:2px 7px}
+.tab[aria-selected="true"] .cnt{background:#e6f2fa;color:var(--blue)}
+.tab-sp{flex:1}
+.tab-link{font-size:12.5px;color:var(--steel);border:1px solid var(--line);border-radius:8px;
+  padding:6px 11px;background:#fff;white-space:nowrap}
+.tab-link:hover{border-color:#b9d4e6;color:var(--blue);text-decoration:none}
+
+/* ---------------- generic toolbar ---------------- */
+main{max-width:1460px;margin:0 auto;padding:20px 26px 70px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.search{position:relative;flex:1 1 320px;max-width:520px}
+.search input{width:100%;border:1px solid #cfdde8;background:#fff;border-radius:10px;
+  padding:10px 12px 10px 34px;font-size:13px;color:var(--ink);outline:none}
+.search input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,111,169,.12)}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--faint)}
+.select{border:1px solid #cfdde8;background:#fff;border-radius:10px;padding:9px 11px;font-size:12.5px;color:var(--ink2)}
+.chipset{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #d7e3ec;background:#fff;border-radius:20px;padding:6px 11px;font-size:12px;
+  color:#43606f;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:#a9c9de}
+.chip[aria-pressed="true"]{background:#0f4c75;border-color:#0f4c75;color:#fff}
+.chip i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.55;font-style:normal}
+.chip .n{font-size:10.5px;opacity:.7;font-variant-numeric:tabular-nums}
+.count{margin-left:auto;font-size:12px;color:var(--faint);white-space:nowrap}
+.count b{color:var(--ink2);font-variant-numeric:tabular-nums}
+
+/* ---------------- strategy cards ---------------- */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1330px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}}
+
+.scard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 16px 13px;cursor:pointer;box-shadow:var(--shadow);display:flex;flex-direction:column;
+  min-height:236px;transition:transform .14s,border-color .14s,box-shadow .14s;text-align:left}
+.scard:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;border-radius:14px 14px 0 0;background:var(--ac,#cbd8e3)}
+.scard:hover{transform:translateY(-2px);border-color:#c4d9e8;box-shadow:0 2px 4px rgba(13,42,66,.06),0 18px 36px -24px rgba(13,42,66,.5)}
+.scard:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sc-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sid{font-size:10.5px;letter-spacing:.05em;color:#6b8294;background:#f1f5f9;border:1px solid #e3ebf2;
+  border-radius:6px;padding:2px 6px;font-weight:600}
+.sc-icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;margin-left:auto;
+  background:var(--soft,#eef7ff);color:var(--ac,#1f6fa9)}
+.sc-icon svg{width:17px;height:17px}
+.scard h3{margin:0;font-size:16.5px;line-height:1.28;font-weight:700;color:#123b54;letter-spacing:.1px}
+.sc-en{margin:2px 0 0;font-size:11px;color:var(--faint);letter-spacing:.01em;min-height:14px}
+.sc-desc{margin:9px 0 0;font-size:12px;line-height:1.55;color:var(--muted);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:56px}
+.sc-metrics{display:flex;align-items:baseline;gap:7px;margin:10px 0 0}
+.sc-metrics b{font-size:23px;line-height:1;font-variant-numeric:tabular-nums;color:#0f3f5c}
+.sc-metrics span{font-size:11.5px;color:var(--faint)}
+.sc-metrics em{margin-left:auto;font-style:normal;font-size:10.5px;color:#7c93a4}
+.bar{height:4px;border-radius:3px;background:#eef3f7;margin:9px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--ac,#1f6fa9);opacity:.8}
+.sc-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:#7c93a4;margin-top:auto}
+.tier{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 7px;font-size:10px;
+  border:1px solid transparent;font-weight:600}
+.tier i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.t-official{color:#15803d;background:#ecfdf3;border-color:#c7f0d6}
+.t-eppo{color:#0f766e;background:#effcfa;border-color:#c3ece7}
+.t-dpv{color:#0e7490;background:#eff8fb;border-color:#c8e7f1}
+.t-vector_db{color:#1f6fa9;background:#eef6fd;border-color:#cbe3f5}
+.t-assay{color:#6d28d9;background:#f5f0ff;border-color:#e0d3fb}
+.t-rule{color:#b45309;background:#fff8ed;border-color:#f3ddb7}
+.t-design{color:#64748b;background:#f4f6f8;border-color:#e2e8ee}
+
+/* ---------------- evidence legend ---------------- */
+.legend{margin:18px 0 0;background:#fff;border:1px solid var(--line);border-radius:12px;
+  padding:12px 16px;font-size:11.5px;color:var(--muted);line-height:1.8}
+.legend b{color:var(--ink2)}
+.legend .tier{margin-right:4px}
+
+/* ---------------- detection ---------------- */
+.det-cta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:
+  linear-gradient(120deg,#0b3b57,#0f5b74);color:#fff;border-radius:16px;padding:18px 20px;margin:0 0 16px;
+  box-shadow:0 14px 34px -26px rgba(7,38,60,.9)}
+.det-cta .ic{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+.det-cta .ic svg{width:24px;height:24px}
+.det-cta h2{margin:0;font-size:17px;font-weight:700}
+.det-cta p{margin:3px 0 0;font-size:12px;color:rgba(255,255,255,.75)}
+.det-cta .nums{display:flex;gap:20px;margin-left:auto;flex-wrap:wrap}
+.det-cta .nums b{display:block;font-size:19px;font-variant-numeric:tabular-nums;line-height:1.1}
+.det-cta .nums span{font-size:10.5px;color:rgba(255,255,255,.65)}
+.det-cta .go{background:#fff;color:#0b3b57;border-radius:9px;padding:9px 14px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.det-cta .go:hover{text-decoration:none;filter:brightness(.97)}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+@media(max-width:1180px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.mgrid{grid-template-columns:1fr}}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 15px;box-shadow:var(--shadow)}
+.mcard .top{display:flex;align-items:flex-start;gap:8px;min-height:34px}
+.mcard .ic{width:28px;height:28px;border-radius:8px;background:#eef7ff;color:#1f6fa9;display:grid;place-items:center}
+.mcard .ic svg{width:16px;height:16px}
+.mcard h3{margin:0;font-size:13.5px;font-weight:700;color:#123b54}
+.mcard .en{font-size:10.5px;color:var(--faint);margin:1px 0 0}
+.mcard .num{display:flex;align-items:baseline;gap:6px;margin:9px 0 2px}
+.mcard .num b{font-size:21px;line-height:1;font-variant-numeric:tabular-nums;color:#0f3f5c}
+.mcard .num span{font-size:10.5px;color:var(--faint)}
+.mcard p{margin:6px 0 0;font-size:11.5px;line-height:1.55;color:var(--muted);min-height:36px}
+.mcard .lnk{margin-top:8px;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600}
+.section-h{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px}
+.section-h h2{margin:0;font-size:16px;color:#123b54}
+.section-h span{font-size:12px;color:var(--faint)}
+.det-table{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.det-head,.drow{display:grid;grid-template-columns:minmax(0,1fr) 252px 140px 150px;gap:12px;align-items:center;padding:10px 15px}
+.det-head{background:#f7fafc;border-bottom:1px solid var(--line);font-size:10.5px;letter-spacing:.05em;
+  text-transform:uppercase;color:#8298a8;font-weight:700}
+.drow{border-bottom:1px solid var(--line2);font-size:12.5px}
+.drow:last-child{border-bottom:0}
+.drow:hover{background:#fbfdff}
+.drow .nm{min-width:0}
+.drow .nm b{display:block;font-weight:600;color:#16384d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .nm em{font-style:normal;font-size:10.5px;color:var(--faint)}
+.mchips{display:flex;gap:4px;flex-wrap:wrap}
+.mchip{font-size:10px;border-radius:5px;padding:1.5px 6px;background:#f1f5f9;color:#5b7285;border:1px solid #e5ecf2;font-variant-numeric:tabular-nums}
+.mchip.pcr{background:#eef6fd;border-color:#cbe3f5;color:#1f6fa9}
+.mchip.lamp{background:#f3efff;border-color:#ded2fa;color:#6d28d9}
+.mchip.sero{background:#effcfa;border-color:#c3ece7;color:#0f766e}
+.mchip.eppo{background:#ecfdf3;border-color:#c7f0d6;color:#15803d}
+.drow .links{display:flex;gap:8px;flex-wrap:wrap;font-size:11.5px}
+.drow .links a{white-space:nowrap}
+.more{display:flex;justify-content:center;padding:14px}
+.more button{border:1px solid #cfdde8;background:#fff;border-radius:9px;padding:8px 18px;font-size:12.5px;color:#30566c;cursor:pointer}
+.more button:hover{border-color:var(--blue);color:var(--blue)}
+
+/* ---------------- drawer ---------------- */
+.overlay{position:fixed;inset:0;background:rgba(7,26,42,.44);z-index:60;opacity:0;pointer-events:none;transition:opacity .18s}
+.overlay.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(980px,95vw);background:#fff;z-index:70;
+  transform:translateX(102%);transition:transform .22s cubic-bezier(.2,.7,.3,1);display:flex;flex-direction:column;
+  box-shadow:-24px 0 60px -30px rgba(7,30,48,.5)}
+.drawer.on{transform:none}
+.dhead{background:linear-gradient(135deg,#0a334d,#0f5b74);color:#fff;padding:18px 22px 15px;flex:none}
+.dhead .row{display:flex;align-items:flex-start;gap:10px}
+.dhead h2{margin:0;font-size:20px;font-weight:700;line-height:1.25}
+.dhead h2 em{font-style:normal;font-weight:400;font-size:13px;opacity:.7;margin-left:8px}
+.dhead .sub{margin:5px 0 0;font-size:12px;color:rgba(255,255,255,.72);max-width:760px}
+.dclose{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;
+  width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:16px;line-height:1;flex:none}
+.dclose:hover{background:rgba(255,255,255,.24)}
+.dstats{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.dstat b{display:block;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.2}
+.dstat span{font-size:10.5px;color:rgba(255,255,255,.62)}
+.dtoolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:11px 22px;border-bottom:1px solid var(--line);
+  background:#fbfdfe;flex:none}
+.dtoolbar .search{max-width:none;flex:1 1 260px}
+.dtoolbar .search input{padding-top:8px;padding-bottom:8px}
+.dlist{overflow:auto;flex:1;padding:0 22px 22px}
+.vrow{padding:12px 2px;border-bottom:1px solid var(--line2)}
+.vrow:hover{background:#fcfdff}
+.vtop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.vtop b{font-size:13.5px;color:#143c53;font-weight:650}
+.vtop em{font-style:normal;font-size:11px;color:var(--faint)}
+.vtop .fam{font-size:10.5px;color:#6b8294;background:#f2f6f9;border-radius:4px;padding:1px 5px}
+.vchips{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 0}
+.vev{font-size:11.8px;line-height:1.6;color:#4d6474;margin:6px 0 0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vev:before{content:"“";color:#9fb3c1}
+.vev:after{content:"”";color:#9fb3c1}
+.vev .src{color:#8fa2b1;font-size:10.5px;font-style:normal}
+.vfoot{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 0;font-size:11.5px;align-items:center}
+.vfoot .sp{flex:1}
+.vfoot .evsrc{font-size:10.5px;color:#93a4b3}
+.pager{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:12px 0 4px;font-size:12px;color:var(--faint)}
+.pager button{border:1px solid #d5e1ea;background:#fff;border-radius:7px;padding:5px 11px;font-size:12px;color:#3d5f74;cursor:pointer}
+.pager button:disabled{opacity:.45;cursor:default}
+.dguide{padding:9px 22px;background:#f7fafc;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted);flex:none}
+.dguide b{color:var(--ink2)}
+
+/* ---------------- misc ---------------- */
+.note{margin:16px 0 0;font-size:11px;color:var(--faint);line-height:1.7}
+.note code{background:#eef3f7;border-radius:4px;padding:1px 5px;font-size:10.5px;color:#4d6474}
+.empty{padding:40px;text-align:center;color:var(--faint);font-size:13px}
+.err{margin:24px 0;padding:16px 18px;border:1px solid #f3c9c9;background:#fff5f5;border-radius:12px;color:#9b2c2c;font-size:13px}
+footer{border-top:1px solid var(--line);background:#fff;padding:18px 26px;color:var(--faint);font-size:11px}
+footer .in{max-width:1460px;margin:0 auto;display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:#6b8294}
+@media(max-width:980px){
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat:nth-child(3n){border-right:0}
+}
+@media(max-width:760px){
+  .hero h1{font-size:22px}.hero h1 em{display:block;margin:4px 0 0;font-size:15px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat{border-right:1px solid rgba(255,255,255,.1)!important;border-bottom:1px solid rgba(255,255,255,.1)}
+  .stat:nth-child(2n){border-right:0!important}
+  .stat:last-child{grid-column:1/-1;border-right:0!important;border-bottom:0}
+  .tab .cnt{display:none}
+  .tab{padding:0 11px;font-size:12.5px}
+  .det-cta .nums{margin-left:0}
+  .det-head{display:none}
+  .drow{grid-template-columns:1fr;gap:6px}
+  .dhead h2{font-size:17px}
+  main{padding:16px 14px 60px}.wrap,.hero-in,.tabbar-in{padding-left:14px;padding-right:14px}
+}
+</style>
+<script src="/lib/disease-lens.js?v=1" defer></script>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <div class="crumb"><a href="/">Plant Virus DB</a><span>/</span><span>Control &amp; Detection</span></div>
+    <div class="hero-row">
+      <div style="min-width:0;flex:1 1 640px">
+        <h1 data-i18n-html="Control &amp; Detection|防控与检测<em>Control &amp; Detection</em>">Control &amp; Detection</h1>
+        <p class="sub" data-i18n-html="12 control strategy types + 8 detection method types. Every control-side relation carries the EPPO datasheet text, DPV text or vector-database record, with rule-based inferences citing their basis item by item; the detection side links directly to PCR/qPCR and LAMP designs in the primer database.<span style=&quot;opacity:.65&quot;> · Strategy-first, evidence on every relation.</span>|12 类防治策略 + 8 类检测方法。防治侧的每条关系都带 EPPO datasheet 原文、DPV 原文或媒介库记录，规则推断逐条标注依据；检测侧直连引物数据库的 PCR/qPCR 与 LAMP 设计结果。<span style=&quot;opacity:.65&quot;> · Strategy-first, evidence on every relation.</span>">12 control strategy types + 8 detection method types. Every control-side relation carries the EPPO datasheet text, DPV text or vector-database record, with rule-based inferences citing their basis item by item; the detection side links directly to PCR/qPCR and LAMP designs in the primer database.<span style="opacity:.65"> · Strategy-first, evidence on every relation.</span></p>
+      </div>
+      <nav class="hero-nav" aria-label="Same layer">
+        <a href="/viruspage/" data-i18n="Profile|病毒全档">Profile</a>
+        <a href="/diseases/" data-i18n="Diseases|病害">Diseases</a>
+        <a href="/photos/" data-i18n="Photos|症状照片">Photos</a>
+        <a href="/alerts/" data-i18n="Alerts|检疫疫情">Alerts</a>
+        <a href="/primers/" data-i18n="Primers|引物库">Primers</a>
+      </nav>
+    </div>
+    <div class="stats" id="heroStats">
+      <div class="stat"><b>—</b><span data-i18n="Strategies|防治策略">Strategies</span></div>
+      <div class="stat"><b>—</b><span data-i18n="Viruses|覆盖病毒">Viruses</span></div>
+      <div class="stat"><b>—</b><span      data-i18n="Relations|策略–病毒关系">Relations</span></div>
+      <div class="stat"><b>—</b><span data-i18n="Detectable|可检测病毒">Detectable</span></div>
+      <div class="stat"><b>—</b><span data-i18n="PCR/qPCR|引物对">PCR/qPCR</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="tabbar">
+  <div class="tabbar-in">
+    <button class="tab" id="tab-control" role="tab" aria-selected="true" aria-controls="view-control" type="button"><span data-i18n="Control strategies|防治策略">Control strategies</span><span class="cnt" id="tabN1">12</span>
+    </button>
+    <button class="tab" id="tab-detect" role="tab" aria-selected="false" aria-controls="view-detect" type="button"><span data-i18n="Detection methods and primers|检测方法与引物">Detection methods and primers</span><span class="cnt" id="tabN2">—</span>
+    </button>
+    <span class="tab-sp"></span>
+    <a class="tab-link" href="/primers/" target="_blank" rel="noopener" data-i18n="Primer database ↗|引物数据库 ↗">Primer database ↗</a>
+  </div>
+</div>
+
+<main>
+  <div data-disease-lens></div>
+
+  <!-- ================= 防治 ================= -->
+  <section id="view-control" role="tabpanel" aria-labelledby="tab-control">
+    <div class="toolbar">
+      <label class="search" aria-label="搜索策略或病毒">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="qControl" type="search" autocomplete="off" spellcheck="false" placeholder="搜索策略名称、描述或策略内的病毒…">
+      </label>
+      <select class="select" id="sortControl" aria-label="排序">
+        <option value="viruses" data-i18n="Sort by viruses covered|按覆盖病毒数排序">Sort by viruses covered</option>
+        <option value="evidence" data-i18n="Sort by evidence strength|按证据强度排序">Sort by evidence strength</option>
+        <option value="name" data-i18n="Sort by name|按名称排序">Sort by name</option>
+      </select>
+      <div class="chipset" id="evFilter" role="group" aria-label="证据筛选"></div>
+      <div class="count" id="ctrlCount"></div>
+    </div>
+    <div class="grid" id="cards"><div class="empty" data-i18n="Loading control strategies…|加载防治策略…">Loading control strategies…</div></div>
+    <div class="legend" data-i18n-html="<b>Evidence tiers:</b> <span class=&quot;tier t-official&quot;><i></i>Official EPPO status</span> Quarantine list text (A1/A2/EU); <span class=&quot;tier t-eppo&quot;><i></i>EPPO datasheet text</span> measures/inspection paragraphs quoted verbatim; <span class=&quot;tier t-dpv&quot;><i></i>DPV text</span> transmission/control paragraphs in the entry quoted verbatim; <span class=&quot;tier t-vector_db&quot;><i></i>Vector-database record</span> virus–vector relations (VH/WUR/literature edges); <span class=&quot;tier t-assay&quot;><i></i>Detectable in primer database</span> primers exist but no control-measure text; <span class=&quot;tier t-rule&quot;><i></i>Rule-based inference</span> derived from host range/transmission route, with sources labelled item by item in cards and drawer.|<b>证据分级：</b> <span class=&quot;tier t-official&quot;><i></i>EPPO 官方状态</span> 检疫名录原文（A1/A2/EU）；<span class=&quot;tier t-eppo&quot;><i></i>EPPO datasheet 原文</span> 措施/检验段落逐字引用；<span class=&quot;tier t-dpv&quot;><i></i>DPV 原文</span> 条目内传播/防治段落逐字引用；<span class=&quot;tier t-vector_db&quot;><i></i>媒介库记录</span> 病毒–媒介关系（VH/WUR/文献边）；<span class=&quot;tier t-assay&quot;><i></i>引物库可检测</span> 有引物但无管理措施原文；<span class=&quot;tier t-rule&quot;><i></i>规则推断</span> 由宿主范围/传播途径推导，卡片与抽屉里逐条标注来源。"><b>Evidence tiers:</b> <span class="tier t-official"><i></i>Official EPPO status</span> Quarantine list text (A1/A2/EU); <span class="tier t-eppo"><i></i>EPPO datasheet text</span> measures/inspection paragraphs quoted verbatim; <span class="tier t-dpv"><i></i>DPV text</span> transmission/control paragraphs in the entry quoted verbatim; <span class="tier t-vector_db"><i></i>Vector-database record</span> virus–vector relations (VH/WUR/literature edges); <span class="tier t-assay"><i></i>Detectable in primer database</span> primers exist but no control-measure text; <span class="tier t-rule"><i></i>Rule-based inference</span> derived from host range/transmission route, with sources labelled item by item in cards and drawer.</div>
+    <p class="note" id="buildNote" data-i18n-html="Loading <code>/data/control_strategies.json</code> …|正在加载 <code>/data/control_strategies.json</code> …">Loading <code>/data/control_strategies.json</code> …</p>
+  </section>
+
+  <!-- ================= 检测 ================= -->
+  <section id="view-detect" role="tabpanel" aria-labelledby="tab-detect" hidden>
+    <div class="det-cta">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3v6l-5.5 9.5A2 2 0 0 0 5.2 22h13.6a2 2 0 0 0 1.7-3.5L15 9V3"/><path d="M8 3h8M7.5 14h9"/></svg></div>
+      <div>
+        <h2 data-i18n="Detection methods link straight to the primer database|检测方法直接连到引物数据库">Detection methods link straight to the primer database</h2>
+        <p data-i18n-html="Every virus links to <b style=&quot;color:#fff&quot;>/primers/</b> to view species-designed PCR/qPCR primer pairs, LAMP primer sets, BLAST specificity scores and recommendation tiers.|每个病毒都可跳到 <b style=&quot;color:#fff&quot;>/primers/</b> 查看按物种设计的 PCR/qPCR 引物对、LAMP 引物组、BLAST 特异性评分与推荐等级。">Every virus links to <b style="color:#fff">/primers/</b> to view species-designed PCR/qPCR primer pairs, LAMP primer sets, BLAST specificity scores and recommendation tiers.</p>
+      </div>
+      <div class="nums">
+        <div><b id="ctaPairs">—</b><span data-i18n="PCR/qPCR|引物对">PCR/qPCR</span></div>
+        <div><b id="ctaSpecies">—</b><span data-i18n="Species covered|覆盖物种">Species covered</span></div>
+        <div><b id="ctaLamp">—</b><span data-i18n="LAMP|引物组">LAMP</span></div>
+      </div>
+      <a class="go" href="/primers/" target="_blank" rel="noopener" data-i18n="Open primer database →|打开引物库 →">Open primer database →</a>
+    </div>
+
+    <div class="mgrid" id="methods"></div>
+
+    <div class="section-h">
+      <h2 data-i18n="Detection capacity by virus|按病毒查检测能力">Detection capacity by virus</h2>
+      <span id="detHint">—</span>
+    </div>
+    <div class="toolbar">
+      <label class="search" aria-label="搜索病毒">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="qDetect" type="search" autocomplete="off" spellcheck="false" placeholder="搜索病毒名 / ICTV 名 / 科名…">
+      </label>
+      <div class="chipset" id="detFilter" role="group" aria-label="检测能力筛选">
+        <button class="chip" data-f="pcr" aria-pressed="false" type="button" data-i18n-html="<i></i>Has PCR primers|<i></i>有 PCR 引物"><i></i>Has PCR primers</button>
+        <button class="chip" data-f="lamp" aria-pressed="false" type="button" data-i18n-html="<i></i>Has LAMP|<i></i>有 LAMP"><i></i>Has LAMP</button>
+        <button class="chip" data-f="sero" aria-pressed="false" type="button" data-i18n-html="<i></i>Serology records|<i></i>血清学记录"><i></i>Serology records</button>
+        <button class="chip" data-f="eppo" aria-pressed="false" type="button" data-i18n-html="<i></i>EPPO protocol/inspection|<i></i>EPPO 规程/检验"><i></i>EPPO protocol/inspection</button>
+      </div>
+      <div class="count" id="detCount"></div>
+    </div>
+    <div class="det-table">
+      <div class="det-head"><span data-i18n="Virus|病毒">Virus</span><span data-i18n="Assays|检测方法">Assays</span><span data-i18n="Primers|引物">Primers</span><span data-i18n="Links|跳转">Links</span></div>
+      <div id="detRows"><div class="empty" data-i18n="Loading detection index…|加载检测索引…">Loading detection index…</div></div>
+      <div class="more" id="detMore" hidden><button type="button" id="detMoreBtn" data-i18n="Load more|加载更多">Load more</button></div>
+    </div>
+    <p class="note" data-i18n-html="Primer counts are species-deduplicated design rows in <code>docs/data/primers/primer_reference.tsv</code>; LAMP comes from <code>4.virus_primer/designed_lamp/lamp_sets_merged.tsv</code> (one rank-1 set per accession per species). The design layer is not wet-lab validation; the page does not label design output as validated methods.|引物计数为 <code>docs/data/primers/primer_reference.tsv</code> 中按物种去重后的设计行；LAMP 来自 <code>4.virus_primer/designed_lamp/lamp_sets_merged.tsv</code>（每物种每个 accession 取 rank 1 一套）。设计层不等于湿实验验证，页面不把设计输出标成“已验证方法”。">Primer counts are species-deduplicated design rows in <code>docs/data/primers/primer_reference.tsv</code>; LAMP comes from <code>4.virus_primer/designed_lamp/lamp_sets_merged.tsv</code> (one rank-1 set per accession per species). The design layer is not wet-lab validation; the page does not label design output as validated methods.</p>
+  </section>
+</main>
+
+<footer><div class="in">
+  <span data-i18n="Plant Virus DB|防控与检测层">Plant Virus DB</span>
+  <span data-i18n="Data: EPPO Global Database · DPV · virus–vector database · primer design layer|数据：EPPO Global Database · DPV · 病毒–媒介库 · 引物设计层">Data: EPPO Global Database · DPV · virus–vector database · primer design layer</span>
+  <a href="/help/" data-i18n="Conventions and help|口径与帮助">Conventions and help</a>
+  <a href="/methods.html#numbers" data-i18n="Number conventions|数字口径">Number conventions</a>
+</div></footer>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="dhead">
+    <div class="row">
+      <div style="min-width:0">
+        <h2 id="dTitle">—</h2>
+        <p class="sub" id="dSub"></p>
+      </div>
+      <button class="dclose" id="dClose" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="dstats" id="dStats"></div>
+  </div>
+  <div class="dtoolbar">
+    <div class="chipset" id="dFilter"></div>
+    <label class="search" style="margin-left:auto" aria-label="在策略内搜索病毒">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="dSearch" type="search" autocomplete="off" placeholder="在策略内搜索病毒…">
+    </label>
+  </div>
+  <div class="dguide" id="dGuide"></div>
+  <div class="dlist" id="dList"></div>
+</aside>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-US');
+const key = s => String(s == null ? '' : s).toLowerCase();
+
+const TIER = {
+  official_status: {label:'EPPO 官方状态', short:'官方状态', cls:'t-official', color:'#15803d', rank:5},
+  eppo_quote:      {label:'EPPO datasheet 原文', short:'EPPO 原文', cls:'t-eppo', color:'#0f766e', rank:4},
+  dpv_text:        {label:'DPV 原文', short:'DPV 原文', cls:'t-dpv', color:'#0e7490', rank:3},
+  vector_db:       {label:'媒介库记录', short:'媒介库', cls:'t-vector_db', color:'#1f6fa9', rank:2},
+  assay:           {label:'引物库可检测', short:'引物可检测', cls:'t-assay', color:'#6d28d9', rank:2},
+  rule:            {label:'规则推断', short:'规则', cls:'t-rule', color:'#b45309', rank:1},
+  design:          {label:'设计层', short:'设计', cls:'t-design', color:'#64748b', rank:0}
+};
+const TIER_ORDER = ['official_status','eppo_quote','dpv_text','vector_db','assay','rule'];
+
+const ICONS = {
+  vector:'<path d="M8 8h8v7a4 4 0 0 1-8 0Z"/><path d="M9 8a3 3 0 1 1 6 0"/><path d="M4 6l3 3M20 6l-3 3M4 12h3M17 12h3M5 18l3-2M19 18l-3-2M12 19v3"/>',
+  monitor:'<circle cx="12" cy="12" r="2"/><path d="M12 4a8 8 0 0 1 8 8"/><path d="M12 20a8 8 0 0 1-8-8"/><path d="M12 8a4 4 0 0 1 4 4"/><path d="M12 16a4 4 0 0 1-4-4"/>',
+  tool:'<path d="M14.5 6.5a3.5 3.5 0 0 0 4.7 4.7L21 13l-8 8-2-2 7-7"/><path d="M3 21l5.5-5.5"/><path d="M4.5 4.5l4 4"/><path d="M2 8l4-4 2 2-4 4Z"/>',
+  roguing:'<path d="M4 20h16"/><path d="M7 20c0-5 3-8 8-8"/><path d="M15 12c3 0 5 2 5 5"/><path d="M12 4l2 6"/><path d="M8 6l4 4"/>',
+  certified:'<path d="M12 3l7 3v6c0 4.2-2.8 7.4-7 9-4.2-1.6-7-4.8-7-9V6Z"/><path d="m8.5 12 2.3 2.3 4.7-4.8"/>',
+  clean:'<path d="M9 3h6"/><path d="M10 3v5l-4 8a3.5 3.5 0 0 0 3.1 5h5.8a3.5 3.5 0 0 0 3.1-5l-4-8V3"/><path d="M7.5 14h9"/>',
+  seed:'<path d="M12 21c0-5 2-8 7-9-1 6-4 9-7 9Z"/><path d="M12 21c0-5-2-8-7-9 1 6 4 9 7 9Z"/><path d="M12 21V9"/>',
+  soil:'<path d="M3 8h18M3 12h18M3 16h18"/><path d="M7 20c1-3 2-4 5-4s4 1 5 4"/>',
+  reservoir:'<path d="M5 20c0-4 2-7 7-7"/><path d="M19 20c0-6-3-10-8-12"/><path d="M8 13c-2 0-3-1-3-3 2 0 3 1 3 3Z"/><path d="M13 9c0-2 1-3 3-3 0 2-1 3-3 3Z"/>',
+  graft:'<path d="M12 21V9"/><path d="M12 9c0-4-2-6-6-6"/><path d="M12 9c0-4 2-6 6-6"/><path d="M8 15l4-2 4 2"/>',
+  rotation:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
+  diagnostic:'<circle cx="10" cy="10" r="6"/><path d="m14.5 14.5 5 5"/><path d="M8 10h4M10 8v4"/>',
+  pcr:'<path d="M8 3h8"/><path d="M10 3v6l-4 9a2 2 0 0 0 1.8 3h8.4a2 2 0 0 0 1.8-3l-4-9V3"/><path d="M8.5 14h7"/>',
+  qpcr:'<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 16c2-6 4 2 6-4s3 1 5-3"/>',
+  lamp:'<path d="M12 3v3M12 18v3M4.2 12H7M17 12h2.8M6.5 6.5 8.6 8.6M15.4 15.4l2.1 2.1M6.5 17.5l2.1-2.1M15.4 8.6l2.1-2.1"/><circle cx="12" cy="12" r="4"/>',
+  elisa:'<path d="M8 3h8v4H8Z"/><path d="M9 7v5a3 3 0 0 0 3 3 3 3 0 0 0 3-3V7"/><path d="M12 15v6"/>',
+  hybrid:'<path d="M5 5c4 0 4 14 8 14s4-14 8-14"/><path d="M5 19c4 0 4-14 8-14s4 14 8 14" opacity=".45"/>',
+  seq:'<path d="M4 6h16M4 12h10M4 18h16"/><circle cx="17" cy="12" r="2"/>',
+  protocol:'<path d="M6 3h9l4 4v14H6Z"/><path d="M15 3v5h5"/><path d="M9 12h7M9 16h5"/>',
+  visual:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>'
+};
+const icon = (name, size) => `<svg viewBox="0 0 24 24" width="${size||18}" height="${size||18}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||ICONS.diagnostic}</svg>`;
+
+let DATA = null, STRATS = [], DET = null, VIEW = 'control';
+let evFilter = '', detFilters = new Set(), detLimit = 80;
+let drawerKey = '', drawerFilter = '', drawerPage = 1, drawerSort = 'evidence', drawerQuery = '';
+const PAGE = 45;
+let CTX = null;
+
+function strategyTier(s){
+  let best = 'rule';
+  for (const k of Object.keys(s.confidence_counts||{})){
+    if ((TIER[k]?.rank||0) > (TIER[best]?.rank||0)) best = k;
+  }
+  return best;
+}
+function sumConf(s){ return Object.values(s.confidence_counts||{}).reduce((a,b)=>a+b,0) || s.virus_count; }
+
+function modeLabel(m){
+  const x = String(m||'').toLowerCase();
+  if (!x) return '';
+  if (x.includes('propagative') && !x.includes('non-propagative')) return '持久增殖型';
+  if (x.includes('non-propagative')) return '持久非增殖型';
+  if (x.includes('semi-persistent') || x.includes('semipersistent')) return '半持久型';
+  if (x.includes('non-persistent')) return '非持久型';
+  if (x.includes('persistent')) return '持久型';
+  return '传播方式';
+}
+function primerLink(name){ return '/primers/search?q=' + encodeURIComponent(name); }
+function eppoLink(code){ return code ? 'https://gd.eppo.int/taxon/' + encodeURIComponent(code) : ''; }
+function photosLink(name){ return '/photos/?virus=' + encodeURIComponent(name); }
+
+/* ------------------------------------------------------------------ */
+async function load(){
+  const files = ['/data/control_strategies.json'];
+  let lastErr = null;
+  for (const u of files){
+    try {
+      const r = await fetch(u, {cache:'no-store'});
+      if (!r.ok) { lastErr = new Error(u + ' → HTTP ' + r.status); continue; }
+      const d = await r.json();
+      if (!d || !Array.isArray(d.strategies)) { lastErr = new Error(u + ' → bad shape'); continue; }
+      return d;
+    } catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('no data');
+}
+
+function renderHero(){
+  const s = DATA.summary || {};
+  const vals = [s.strategies, s.viruses, s.relations, s.detection_species, s.primer_pairs];
+  $$('#heroStats .stat b').forEach((el,i)=>{ el.textContent = fmt(vals[i]); });
+  $('#tabN1').textContent = s.strategies || 12;
+  $('#tabN2').textContent = fmt(s.detection_species);
+  $('#ctaPairs').textContent = fmt(s.primer_pairs);
+  $('#ctaSpecies').textContent = fmt(s.primer_species);
+  $('#ctaLamp').textContent = fmt(s.lamp_sets);
+  $('#buildNote').innerHTML = `数据源 <code>/data/control_strategies.json</code> · 生成 ${esc(DATA.generated||'—')} · ` +
+    `EPPO 记录 ${fmt((DATA.base||{}).control_records)} 条 · 引物设计行 ${fmt((DATA.base||{}).primer_rows)} · DPV 条目 ${fmt((DATA.base||{}).dpv_entries)} · 媒介库 ${fmt((DATA.base||{}).vector_rows)} 种病毒`;
+}
+
+function cardMatches(s, q){
+  if (!q) return true;
+  if ((s.name_zh+' '+s.name_en+' '+s.desc_zh+' '+s.desc_en).toLowerCase().includes(q)) return true;
+  return (s.viruses||[]).some(v => key(v.n).includes(q) || key(v.i).includes(q));
+}
+function cardPassesFilter(s){
+  if (!evFilter) return true;
+  return (s.viruses||[]).some(v => v.c === evFilter);
+}
+function renderCards(){
+  const q = key($('#qControl').value.trim());
+  const sort = $('#sortControl').value;
+  let list = STRATS.filter(s => cardMatches(s, q) && cardPassesFilter(s));
+  if (sort === 'name') list.sort((a,b)=>a.name_zh.localeCompare(b.name_zh,'zh'));
+  else if (sort === 'evidence') list.sort((a,b)=>((TIER[strategyTier(b)]?.rank||0)-(TIER[strategyTier(a)]?.rank||0)) || (b.virus_count-a.virus_count));
+  else list.sort((a,b)=>b.virus_count-a.virus_count);
+  const max = Math.max(1, ...STRATS.map(s=>s.virus_count));
+  $('#cards').innerHTML = list.length ? list.map(s=>{
+    const tier = strategyTier(s);
+    const t = TIER[tier] || TIER.rule;
+    const fams = (s.top_families||[]).slice(0,3).map(f=>esc(f.name)).join(' · ');
+    const pct = Math.max(4, Math.round(s.virus_count / max * 100));
+    return `<button class="scard" type="button" data-key="${esc(s.key)}" style="--ac:${t.color};--soft:${t.color}14" aria-label="${esc(s.name_zh)}，${fmt(s.virus_count)} 种病毒">
+      <div class="sc-top"><span class="sid">${esc(s.id)}</span><span class="sc-icon">${icon(s.icon,17)}</span></div>
+      <h3>${esc(s.name_zh)}</h3>
+      <p class="sc-en">${esc(s.name_en)}</p>
+      <p class="sc-desc">${esc(s.desc_zh)}</p>
+      <div class="sc-metrics"><b>${fmt(s.virus_count)}</b><span>种病毒</span><em>占病毒库 ${Math.round(s.virus_count / Math.max(1, DATA.summary.viruses) * 100)}%</em></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="sc-foot"><span class="tier ${t.cls}"><i></i>${t.short}</span><span>${fams || '—'}</span></div>
+    </button>`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1">没有匹配的策略，换个关键词或清除证据筛选。</div>`;
+  $('#ctrlCount').innerHTML = `显示 <b>${list.length}</b> / ${STRATS.length} 类策略 · <b>${fmt(list.reduce((a,s)=>a+s.virus_count,0))}</b> 条关系`;
+  $$('#cards .scard').forEach(el=>el.addEventListener('click',()=>openDrawer(el.dataset.key)));
+}
+function renderEvFilter(){
+  const counts = {};
+  STRATS.forEach(s=>{ for (const [k,n] of Object.entries(s.confidence_counts||{})) counts[k]=(counts[k]||0)+n; });
+  const all = `<button class="chip" data-e="" aria-pressed="true" type="button"><i></i>全部证据 <span class="n">${fmt(sumConf({confidence_counts:counts}))}</span></button>`;
+  $('#evFilter').innerHTML = all + TIER_ORDER.filter(k=>counts[k]).map(k=>{
+    const t = TIER[k];
+    return `<button class="chip" data-e="${k}" aria-pressed="false" type="button"><i style="background:${t.color}"></i>${t.short} <span class="n">${fmt(counts[k])}</span></button>`;
+  }).join('');
+  $$('#evFilter .chip').forEach(b=>b.addEventListener('click',()=>{
+    evFilter = b.dataset.e;
+    $$('#evFilter .chip').forEach(x=>x.setAttribute('aria-pressed', x===b ? 'true':'false'));
+    renderCards();
+  }));
+}
+
+/* ---------------- drawer ---------------- */
+function openDrawer(k){
+  const s = STRATS.find(x=>x.key===k);
+  if (!s) return;
+  drawerKey = k; drawerFilter=''; drawerPage=1; drawerQuery='';
+  const tier = strategyTier(s);
+  const t = TIER[tier]||TIER.rule;
+  $('#dTitle').innerHTML = `${esc(s.name_zh)}<em>${esc(s.name_en)}</em>`;
+  $('#dSub').textContent = s.desc_zh;
+  $('#dStats').innerHTML = `
+    <div class="dstat"><b>${fmt(s.virus_count)}</b><span>种病毒 Viruses</span></div>
+    <div class="dstat"><b>${fmt(s.relation_count)}</b><span>条关系 Relations</span></div>
+    <div class="dstat"><b>${esc(TIER[strategyTier(s)].short)}</b><span>最高证据等级</span></div>
+    <div class="dstat"><b>${esc((s.top_families||[])[0]?.name || '—')}</b><span>主要科 Top family</span></div>`;
+  const c = s.confidence_counts||{};
+  $('#dFilter').innerHTML = `<button class="chip" data-e="" aria-pressed="true" type="button">全部 ${fmt(s.virus_count)}</button>` +
+    TIER_ORDER.filter(k=>c[k]).map(k=>`<button class="chip" data-e="${k}" aria-pressed="false" type="button"><i style="background:${TIER[k].color}"></i>${TIER[k].short} ${fmt(c[k])}</button>`).join('');
+  $$('#dFilter .chip').forEach(b=>b.addEventListener('click',()=>{
+    drawerFilter = b.dataset.e; drawerPage = 1;
+    $$('#dFilter .chip').forEach(x=>x.setAttribute('aria-pressed', x===b?'true':'false'));
+    renderDrawerList();
+  }));
+  $('#dSearch').value='';
+  $('#dGuide').innerHTML = `<b>怎么读：</b>每行先给结论（策略归属 + 证据等级），再给证据原句；` +
+    `“引物库”跳到该物种的 PCR/qPCR 与 LAMP 设计结果，“EPPO”跳官方 taxon 页。规则推断行会写明推断依据。`;
+  renderDrawerList();
+  $('#overlay').classList.add('on');
+  $('#drawer').classList.add('on');
+  document.body.style.overflow='hidden';
+  setTimeout(()=>$('#dClose').focus(), 60);
+}
+function closeDrawer(){
+  $('#overlay').classList.remove('on');
+  $('#drawer').classList.remove('on');
+  document.body.style.overflow='';
+}
+function drawerRows(){
+  const s = STRATS.find(x=>x.key===drawerKey);
+  if (!s) return [];
+  let vs = s.viruses || [];
+  if (drawerFilter) vs = vs.filter(v=>v.c===drawerFilter);
+  const q = key(drawerQuery.trim());
+  if (q) vs = vs.filter(v=>key(v.n).includes(q) || key(v.i).includes(q) || key(v.f).includes(q) || key(v.x).includes(q));
+  const arr = vs.slice();
+  if (drawerSort==='name') arr.sort((a,b)=>a.n.localeCompare(b.n));
+  else if (drawerSort==='primers') arr.sort((a,b)=>(b.p+b.l)-(a.p+a.l));
+  else arr.sort((a,b)=>((TIER[b.c]?.rank||0)-(TIER[a.c]?.rank||0)) || ((b.p+b.l)-(a.p+a.l)) || a.n.localeCompare(b.n));
+  return arr;
+}
+function renderDrawerList(){
+  const s = STRATS.find(x=>x.key===drawerKey); if(!s) return;
+  const arr = drawerRows();
+  const pages = Math.max(1, Math.ceil(arr.length/PAGE));
+  drawerPage = Math.min(drawerPage, pages);
+  const slice = arr.slice((drawerPage-1)*PAGE, drawerPage*PAGE);
+  const rows = slice.map(v=>{
+    const t = TIER[v.c]||TIER.rule;
+    const badge = v.e ? `<a class="mchip eppo" href="${eppoLink(v.e)}" target="_blank" rel="noopener">EPPO ${esc(v.e)}</a>` : '';
+    return `<div class="vrow">
+      <div class="vtop"><b>${esc(v.n)}</b>${v.i?`<em>${esc(v.i)}</em>`:''}${v.f?`<span class="fam">${esc(v.f)}</span>`:''}
+        <span class="tier ${t.cls}" style="margin-left:auto"><i></i>${t.short}</span></div>
+      <div class="vchips">${v.p?`<span class="mchip pcr">PCR/qPCR ${fmt(v.p)} 对</span>`:''}${v.l?`<span class="mchip lamp">LAMP ${fmt(v.l)} 套</span>`:''}${v.v?`<span class="mchip">媒介 ${fmt(v.v)}</span>`:''}${v.h?`<span class="mchip">宿主 ${fmt(v.h)}</span>`:''}${v.m?`<span class="mchip">${esc(modeLabel(v.m))}</span>`:''}${badge}</div>
+      <div class="vev">${esc(v.x)}</div>
+      <div class="vfoot"><a href="${primerLink(v.i||v.n)}" target="_blank" rel="noopener">引物库 →</a>${v.e?`<a href="${eppoLink(v.e)}" target="_blank" rel="noopener">EPPO datasheet</a>`:''}<a href="${photosLink(v.n)}">症状照片</a><span class="sp"></span><span class="evsrc">${esc(v.s)}</span></div>
+    </div>`;
+  }).join('');
+  $('#dList').innerHTML = (rows || `<div class="empty">没有匹配的病毒。</div>`) +
+    (arr.length>PAGE?`<div class="pager"><span>第 ${drawerPage} / ${pages} 页 · 共 ${fmt(arr.length)} 条</span>
+      <button type="button" id="dPrev" ${drawerPage<=1?'disabled':''}>上一页</button>
+      <button type="button" id="dNext" ${drawerPage>=pages?'disabled':''}>下一页</button></div>`:'');
+  const p = $('#dPrev'), n = $('#dNext');
+  if (p) p.addEventListener('click',()=>{ drawerPage--; renderDrawerList(); $('#dList').scrollTop=0; });
+  if (n) n.addEventListener('click',()=>{ drawerPage++; renderDrawerList(); $('#dList').scrollTop=0; });
+}
+
+/* ---------------- detection ---------------- */
+function renderMethods(){
+  const ms = (DET&&DET.methods)||[];
+  $('#methods').innerHTML = ms.map(m=>{
+    const unit = m.key === 'lamp' ? '套' : (['pcr','qpcr'].includes(m.key) ? '对' : '条');
+    const en = m.name_en && m.name_en !== m.name_zh ? `<p class="en">${esc(m.name_en)}</p>` : '';
+    return `<div class="mcard">
+      <div class="top"><span class="ic">${icon(m.icon,16)}</span><div><h3>${esc(m.name_zh)}</h3>${en}</div></div>
+      <div class="num"><b>${fmt(m.pairs)}</b><span>${unit} · ${fmt(m.species)} 种</span></div>
+      <p>${esc(m.desc_zh)}</p>
+      <a class="lnk" href="${esc(m.link||'/primers/')}" ${m.link&&m.link.startsWith('http')?'target="_blank" rel="noopener"':''}>${m.key==='pcr'||m.key==='qpcr'||m.key==='lamp'?'去引物库查看 →':'查看来源 →'}</a>
+    </div>`;
+  }).join('');
+}
+function detRowsAll(){
+  let rows = (DET&&DET.viruses)||[];
+  if (CTX && CTX.name){
+    const q = key(CTX.name);
+    rows = rows.filter(v=>key(v.n).includes(q) || key(v.i).includes(q));
+  }
+  const q = key($('#qDetect').value.trim());
+  if (q) rows = rows.filter(v=>key(v.n).includes(q) || key(v.i).includes(q) || key(v.f).includes(q));
+  if (detFilters.has('pcr')) rows = rows.filter(v=>v.p>0);
+  if (detFilters.has('lamp')) rows = rows.filter(v=>v.l>0);
+  if (detFilters.has('sero')) rows = rows.filter(v=>v.s);
+  if (detFilters.has('eppo')) rows = rows.filter(v=>v.g||v.e);
+  return rows;
+}
+function renderDet(){
+  const all = detRowsAll();
+  const slice = all.slice(0, detLimit);
+  $('#detRows').innerHTML = slice.length ? slice.map(v=>{
+    const assays = [];
+    if (v.p) assays.push(`<span class="mchip pcr">PCR ${v.p}</span>`);
+    if (v.l) assays.push(`<span class="mchip lamp">LAMP ${v.l}</span>`);
+    if (v.s) assays.push(`<span class="mchip sero">血清学</span>`);
+    if (v.h) assays.push(`<span class="mchip">杂交</span>`);
+    if (v.g) assays.push(`<span class="mchip eppo">EPPO 规程</span>`);
+    return `<div class="drow">
+      <div class="nm"><b>${esc(v.n)}</b><em>${esc([v.i,v.f].filter(Boolean).join(' · '))}</em></div>
+      <div class="mchips">${assays.join('')||'<span class="mchip">—</span>'}</div>
+      <div class="mchips">${v.p?`<span class="mchip pcr">${v.p} 对</span>`:''}${v.l?`<span class="mchip lamp">${v.l} 套</span>`:''}${(!v.p&&!v.l)?'<span class="mchip">—</span>':''}</div>
+      <div class="links"><a href="${primerLink(v.i||v.n)}" target="_blank" rel="noopener">引物库 →</a>${v.e?`<a href="${eppoLink(v.e)}" target="_blank" rel="noopener">EPPO</a>`:''}</div>
+    </div>`;
+  }).join('') : `<div class="empty">没有匹配的病毒。</div>`;
+  $('#detCount').innerHTML = `显示 <b>${fmt(slice.length)}</b> / ${fmt(all.length)} 种可检测病毒`;
+  $('#detMore').hidden = all.length <= detLimit;
+  $('#detHint').textContent = CTX && CTX.name ? `已按上下文“${CTX.name}”筛选 · 共 ${fmt(all.length)} 种` : `共 ${fmt(all.length)} 种病毒有检测能力（设计层）`;
+}
+
+/* ---------------- tabs / context ---------------- */
+function setView(v){
+  VIEW = v==='detect'?'detect':'control';
+  $('#view-control').hidden = VIEW!=='control';
+  $('#view-detect').hidden = VIEW!=='detect';
+  $('#tab-control').setAttribute('aria-selected', VIEW==='control');
+  $('#tab-detect').setAttribute('aria-selected', VIEW==='detect');
+  history.replaceState(null,'', VIEW==='detect' ? '#detection' : location.pathname + location.search);
+  if (VIEW==='detect') window.scrollTo({top:0,behavior:'smooth'});
+}
+function initContext(){
+  const L = window.DiseaseLens;
+  if (!L || typeof L.contextInfo!=='function' || !L.ctx) return;
+  if (!L.ctx.virus && !L.ctx.disease) return;
+  const info = L.contextInfo();
+  if (info && info.virusName) { CTX = {name: info.virusName}; }
+  if (CTX) { renderDet(); }
+}
+
+async function boot(){
+  try{
+    DATA = await load();
+  }catch(err){
+    $('#cards').innerHTML = `<div class="err">加载 <code>/data/control_strategies.json</code> 失败：${esc(err.message)}。请先运行 <code>python 30.control_detection/build_strategies.py</code> 生成数据。</div>`;
+    $('#buildNote').textContent='';
+    return;
+  }
+  STRATS = DATA.strategies || [];
+  DET = DATA.detection || {methods:[],viruses:[]};
+  renderHero(); renderEvFilter(); renderCards(); renderMethods(); renderDet();
+
+  $$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.id==='tab-detect'?'detect':'control')));
+  $('#qControl').addEventListener('input', renderCards);
+  $('#sortControl').addEventListener('change', renderCards);
+  $('#qDetect').addEventListener('input', ()=>{ detLimit=80; renderDet(); });
+  $('#detMoreBtn').addEventListener('click', ()=>{ detLimit+=120; renderDet(); });
+  $$('#detFilter .chip').forEach(b=>b.addEventListener('click',()=>{
+    const f=b.dataset.f;
+    if (detFilters.has(f)) detFilters.delete(f); else detFilters.add(f);
+    b.setAttribute('aria-pressed', detFilters.has(f)?'true':'false');
+    detLimit=80; renderDet();
+  }));
+  $('#dClose').addEventListener('click', closeDrawer);
+  $('#overlay').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e=>{ if (e.key==='Escape' && $('#drawer').classList.contains('on')) closeDrawer(); });
+  $('#dSearch').addEventListener('input', ()=>{ drawerQuery = $('#dSearch').value; drawerPage=1; renderDrawerList(); });
+
+  const ctx = new URLSearchParams(location.search).get('virus');
+  if (ctx && !CTX) CTX = {name: ctx};
+  initContext();
+  if (location.hash === '#detection') setView('detect');
+}
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+<script src="/site-nav.js"></script>
+<script src="/i18n.js?v=6"></script>
+</body>
+</html>

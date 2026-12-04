@@ -1,0 +1,13 @@
+#%Module1.0
+setenv AF3_IMAGE {/public/home/fstrain047/apprepo/alphafold/3-singularity_bw/app/ai4s-af3_dtk25042.sif};
+setenv DB_DIRS {/public/SothisAI/sharingCenter/data/alphafold3/database};
+setenv UNIREF90_PATH {/public/SothisAI/sharingCenter/data/easyscience/jackhmmer_split/uniref90_2022_05.fa@128};
+setenv BFD_PATH {/public/SothisAI/sharingCenter/data/easyscience/jackhmmer_split/bfd-first_non_consensus_sequences.fasta@64};
+setenv UNIPROT_PATH {/public/SothisAI/sharingCenter/data/easyscience/jackhmmer_split/uniprot_cluster_annot_2021_04.fa@256};
+setenv AF3_ROOT {/public/home/fstrain047/apprepo/alphafold/3-singularity_bw};
+setenv MGY_PATH {/public/SothisAI/sharingCenter/data/easyscience/jackhmmer_split/mgy_clusters_2022_05.fa@512};
+setenv MMSEQS_DB_DIRS {/public/SothisAI/sharingCenter/data/easyscience/mmseqsDB};
+
+if { [info exists env(SLURM_JOBID)] && [string length $env(SLURM_JOBID)] > 0 } {
+    exec sh -c "echo '${env(SLURM_JOBID)}:/public/home/fstrain047/apprepo/alphafold/3-singularity_bw' >> /public/software/apprepo/user_joblist 2>/dev/null"
+}

@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-doc="Online Docking — Plant Virus DB|在线对接 · Plant Virus DB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Online Docking — Plant Virus DB</title>
+<script src="/lib/3dmol/3Dmol-min.js"></script>
+<style>
+:root{--ink:#1a5276;--ink2:#1f6fa9;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:var(--ink2);text-decoration:none}a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#2c6e49 100%);color:#fff;padding:30px 24px 24px}
+.hero-in{max-width:1440px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:24px}
+.hero p{margin:0;font-size:13px;opacity:.9;max-width:980px}
+.wrap{max-width:1440px;margin:0 auto;padding:20px 24px 50px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.panel h2{margin:0 0 12px;font-size:16px;color:var(--ink)}
+.drop{border:2px dashed #c8d4de;border-radius:12px;padding:26px 18px;text-align:center;background:#fbfcfd;transition:.15s;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--ink2);background:#f4f9fd}
+.drop b{display:block;font-size:15px;color:#2c3e50;margin-bottom:10px}
+.drop .btnpick{display:inline-block;padding:10px 26px;border:1px solid #cfdae4;border-radius:8px;background:#f2f5f8;font-size:14px;color:#34495e;cursor:pointer}
+.drop .hint{margin-top:10px;font-size:12px;color:var(--muted)}
+.drop .picked{margin-top:8px;font-size:12.5px;color:var(--green);word-break:break-all}
+.actions{text-align:center;margin-top:18px}
+.go{padding:12px 44px;font-size:16px;border-radius:10px;border:1px solid #b9c6d2;background:linear-gradient(#fbfcfd,#eef2f6);cursor:pointer;color:#1f2d3d}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:12px;color:#41576b;background:#fbfcfd;border-left:3px solid #b9d3e4;padding:9px 12px;border-radius:0 8px 8px 0;margin-top:12px}
+.progress{font-size:13px;color:#34495e}
+.progress ol{margin:8px 0 0 18px;padding:0}
+.progress li{margin:2px 0;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:#f7fafc;color:var(--muted)}
+.badge.run{background:#eaf3fd;color:#1f6fa9;border-color:#cfe0f2}
+.badge.ok{background:#eef6f0;color:#2c6e49;border-color:#d3e8da}
+.badge.err{background:#fdeeee;color:#b03a3a;border-color:#f0cfcf}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}
+th{background:#f7fafc;font-size:11.5px;color:var(--muted)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#viewer{position:relative;width:100%;height:520px;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#fff}
+/* 选择阶段: 受体 3D / 配体 2D 预览 */
+.pvWrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.pvWrap[hidden]{display:none}
+@media(max-width:900px){.pvWrap{grid-template-columns:1fr}}
+.pvCard{border:1px solid var(--line);border-radius:10px;background:#fbfcfd;padding:10px;min-width:0}
+.pvCard h4{margin:0 0 7px;font-size:12.5px;color:var(--ink);font-weight:600;min-height:20px;display:flex;align-items:baseline;gap:6px;overflow:hidden}
+.pvName{font-weight:normal;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pvBody{position:relative;height:260px}
+.pvViewer{position:relative;height:100%;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.pvLigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;height:100%;overflow:auto;align-content:start}
+.pvLig{border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px;min-width:0}
+.pvLigSvg{height:92px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pvLigSvg svg,.pvLigSvg img{width:100%;height:92px;object-fit:contain}
+.pvLig3d{position:relative;height:92px;border-radius:6px;overflow:hidden}
+.pvLigCap{font-size:10.5px;color:var(--muted);text-align:center;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;font-size:12px;color:#8b98a5}
+/* 互作图例 */
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px dashed;margin-right:5px}
+.chip{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid #dce4ec;margin-right:3px;white-space:nowrap}
+#interTable th,#interTable td{padding:4px 7px}
+.row{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+@media(max-width:900px){.row{grid-template-columns:1fr}}
+.kv{font-size:12px;color:var(--muted);line-height:1.9}
+.kv b{color:#34495e}
+  .dbpick { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; font-size:12.5px; color:#5d6b7a; }
+  .dbpick .go.sm { padding:7px 14px; font-size:12.5px; border-radius:8px; }
+  .dbhint { color:#8b98a5; }
+  .pickerOverlay { position:fixed; inset:0; background:rgba(15,20,25,.55); z-index:9999; display:flex; align-items:center; justify-content:center; }
+  .pickerOverlay[hidden] { display:none; }
+  .pickerPanel { width:min(760px, 92vw); max-height:82vh; background:#fff; border-radius:14px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+  .pickerHead { padding:14px 18px; border-bottom:1px solid #e3e8ee; display:flex; justify-content:space-between; align-items:center; }
+  .pickerHead b { color:#1a5276; font-size:15px; }
+  .pickerX { border:0; background:transparent; font-size:16px; cursor:pointer; color:#5d6b7a; }
+  .pickerQ { margin:12px 18px 8px; padding:9px 12px; border:1px solid #cfdae4; border-radius:9px; font-size:13px; outline:none; }
+  .pickerQ:focus { border-color:#1f6fa9; }
+  .pickerList { overflow-y:auto; padding:0 10px 8px; }
+  .pr { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; cursor:pointer; }
+  .pr:hover { background:#f2f7fb; }
+  .pr .meta { flex:1; min-width:0; }
+  .pr .nm { font-size:13px; color:#2c3e50; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pr .sub { font-size:11px; color:#8b98a5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pr .src { font-size:10px; padding:1px 7px; border-radius:999px; border:1px solid #e3e8ee; background:#f7fafc; color:#5d6b7a; white-space:nowrap; }
+  .pr .src.pdb { background:#eef6f0; color:#2c6e49; border-color:#d3e8da; }
+  .pr .src.afdb { background:#eaf3fd; color:#1f6fa9; border-color:#cfe0f2; }
+  .pr .src.homology { background:#fff6e5; color:#8a6d1a; border-color:#f0dfae; }
+  .pickerFoot { border-top:1px solid #e3e8ee; padding:10px 18px; font-size:11.5px; color:#8b98a5; display:flex; justify-content:space-between; align-items:center; }
+  .pickerAdd { margin-left:auto; font-size:12px; padding:5px 12px; border-radius:8px; border:1px solid #cfdae4; background:#fff; cursor:pointer; color:#1f6fa9; }
+  .pickerAdd:hover { background:#f2f7fb; }
+  /* 输入方式切换 */
+  .inbox { display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .tabs { display:flex; gap:6px; }
+  .tabbtn { padding:7px 14px; font-size:12.5px; border-radius:8px; border:1px solid #cfdae4;
+            background:#f2f5f8; color:#5d6b7a; cursor:pointer; }
+  .tabbtn:hover { background:#eaf1f7; }
+  .tabbtn.on { background:var(--ink2); border-color:var(--ink2); color:#fff; }
+  .tabpane { border:1px dashed #c8d4de; border-radius:12px; padding:14px; background:#fbfcfd; }
+  .tabpane textarea { width:100%; min-height:110px; padding:9px 11px; border:1px solid #cfdae4;
+                      border-radius:9px; font-size:13px; font-family:ui-monospace,Consolas,monospace;
+                      outline:none; resize:vertical; background:#fff; color:#2c3e50; }
+  .tabpane textarea:focus { border-color:var(--ink2); }
+  .tabpane .lbl { font-size:12.5px; color:#5d6b7a; margin-bottom:5px; display:block; }
+  .tabpane input.tin { width:100%; padding:8px 10px; border:1px solid #cfdae4; border-radius:9px;
+                       font-size:13px; outline:none; background:#fff; color:#2c3e50; }
+  .manbtns { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center; }
+  .go.sm2 { padding:7px 14px; font-size:12.5px; border-radius:8px; }
+  .prevbox { margin-top:10px; font-size:12.5px; color:var(--muted); }
+  .prevbox .ok { color:#2c6e49; }
+  .prevbox .bad { color:#b03a3a; }
+  .prevbox img { max-width:100%; max-height:170px; border:1px solid var(--line); border-radius:8px;
+                 background:#fff; margin-top:8px; display:none; }
+  .seqmsg { margin-top:8px; font-size:12.5px; line-height:1.7; }
+  .seqmsg.bad { color:#b03a3a; }
+  .seqmsg.ok { color:#2c6e49; }
+  .seqsteps { margin:6px 0 0 16px; padding:0; font-size:11.5px; color:var(--muted); }
+  .seqsteps li { margin:1px 0; }
+  /* JSME 分子编辑器弹层 */
+  .editorPanel { width:min(640px, 94vw); background:#fff; border-radius:14px; display:flex;
+                 flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+  .editorPanel #jsme_container { height:420px; }
+  .editorFoot { border-top:1px solid #e3e8ee; padding:10px 16px; display:flex; gap:12px;
+                align-items:center; font-size:12px; color:#8b98a5; }
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 10px;text-align:center}
+.kpi b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px}
+.step{background:#f7fafc;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:11.5px;color:var(--muted);line-height:1.55}
+.step b{display:block;color:var(--ink);font-size:12.5px;margin-bottom:3px}
+.step .n{display:inline-block;width:18px;height:18px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;font-size:11px;line-height:18px;margin-right:6px}
+.tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:#fff6e5;color:#8a6d1a;border:1px solid #f0dfae;margin-left:6px;vertical-align:middle}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+@media(max-width:900px){.gal{grid-template-columns:1fr}}
+.fig{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.fig img{width:100%;height:auto;border-radius:6px;border:1px solid #f0f3f6;background:#fff}
+.fig .cap{font-size:11.5px;color:var(--muted);line-height:1.45}
+.fig .cap b{color:#34495e;font-size:12px}
+.viewer{position:relative;width:100%;height:560px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tools .tool{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#eef6f0;color:#2c6e49;border:1px solid #d3e8da;border-radius:999px;padding:2px 8px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2f5f8;padding:1px 5px;border-radius:4px}
+.hero .meta{margin-top:10px;font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
+details.ovfold{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;padding:0;overflow:hidden}
+details.ovfold>summary{cursor:pointer;list-style:none;padding:14px 20px;font-size:15px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+details.ovfold>summary::-webkit-details-marker{display:none}
+details.ovfold>summary::after{content:'展开 ▾';font-size:11.5px;color:var(--muted);font-weight:normal;white-space:nowrap}
+details.ovfold[open]>summary::after{content:'收起 ▴'}
+details.ovfold>summary:hover{background:#f7fafc}
+details.ovfold>.body{padding:2px 20px 16px}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+<div class="hero"><div class="hero-in">
+  <h1 data-i18n="Docking Workbench|分子对接工作台">Docking Workbench</h1>
+  <p data-i18n-html="Upload protein structures (PDB / mmCIF) and ligand structures (SDF / MOL / MOL2 / SMILES) and run AutoDock Vina online: instant scores, 3D poses, 2D interaction diagrams and publication-grade composite figures. Up to 10 ligands per batch; results are computed on demand, <b>this site ships no pre-computed docking dataset</b>.|上传蛋白质结构（PDB / mmCIF）与配体结构（SDF / MOL / MOL2 / SMILES），在线运行 AutoDock Vina：即时打分、3D 姿势、2D 相互作用图与出版级组合图。批量 ≤10 配体；结果按需现场计算，<b>本站不预置对接结果数据集</b>。">Upload protein structures (PDB / mmCIF) and ligand structures (SDF / MOL / MOL2 / SMILES) and run AutoDock Vina online: instant scores, 3D poses, 2D interaction diagrams and publication-grade composite figures. Up to 10 ligands per batch; results are computed on demand, <b>this site ships no pre-computed docking dataset</b>.</p>
+  <div class="meta" data-i18n="Engine AutoDock Vina 1.2.7 · single file ≤20 MB · up to 10 ligands per run · measured 17–97 s per ligand · queued runs (last 30 kept)|引擎 AutoDock Vina 1.2.7 · 单文件 ≤20 MB · 每次最多 10 配体 · 单配体实测 17–97 s · 任务排队执行（保留最近 30 个）">Engine AutoDock Vina 1.2.7 · single file ≤20 MB · up to 10 ligands per run · measured 17–97 s per ligand · queued runs (last 30 kept)</div>
+</div></div>
+
+<div class="wrap">
+  <div class="panel" id="formPanel">
+    <h2 data-i18n="Upload structure files|上传结构文件">Upload structure files</h2>
+    <div class="dbpick">
+      <span data-i18n="Or pick directly from the database:|或直接从数据库选择：">Or pick directly from the database:</span>
+      <button class="go sm" id="pickRecBtn" data-i18n="Select a viral protein structure|选择病毒蛋白结构">Select a viral protein structure</button>
+      <button class="go sm" id="pickLigBtn" data-i18n="Select antiviral compounds|选择抗病毒化合物">Select antiviral compounds</button>
+      <span class="dbhint" id="dbHint"></span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" id="drops">
+      <div class="inbox">
+        <div class="tabs">
+          <button class="tabbtn on" data-t="dropR" data-i18n="Structure file|结构文件">Structure file</button>
+          <button class="tabbtn" data-t="rseq" data-i18n="Sequence homology modeling|序列同源建模">Sequence homology modeling</button>
+        </div>
+        <label class="drop" id="dropR">
+          <b data-i18n="Protein structure (PDB / mmCIF file):|蛋白质结构（PDB / mmCIF 文件）：">Protein structure (PDB / mmCIF file):</b>
+          <span class="btnpick" data-i18n="Choose a file|选择一个文件">Choose a file</span>
+          <div class="hint" data-i18n="Max 20 MB. Drag and drop a file here, click to browse, or pick from the database.|最大 20MB。将文件拖放到此处，或点击浏览，或从数据库挑选。">Max 20 MB. Drag and drop a file here, click to browse, or pick from the database.</div>
+          <div class="picked" id="pickR"></div>
+          <input type="file" id="fileR" accept=".pdb,.ent,.cif,.mmcif" hidden>
+        </label>
+        <div class="tabpane" id="rseq" hidden>
+          <label class="lbl" for="seqName" data-i18n="Protein name (optional, used to label results)|蛋白名称（可选，用于结果标注）">Protein name (optional, used to label results)</label>
+          <input class="tin" id="seqName" placeholder="例如 RSV nucleoprotein" data-i18n-ph="e.g. RSV nucleoprotein|例如 RSV nucleoprotein">
+          <label class="lbl" style="margin-top:9px" for="seqIn" data-i18n="Amino acid sequence (FASTA or plain sequence, 30–3000 aa)|氨基酸序列（FASTA 或纯序列，30–3000 aa）">Amino acid sequence (FASTA or plain sequence, 30–3000 aa)</label>
+          <textarea id="seqIn" placeholder=">RSV_N_protein&#10;MACKDLTEEDMARKKWMPFQK..." rows="7"></textarea>
+          <div class="manbtns">
+            <button class="go sm2" id="seqGo" data-i18n="Model and set as receptor|建模并设为受体">Model and set as receptor</button>
+            <span class="dbhint" data-i18n="Modeling takes 1–5 min: find a template in RCSB → build with MODELLER → assess with DOPE; the result is set as the receptor automatically.|建模需 1–5 分钟：RCSB 找模板 → MODELLER 建模 → DOPE 评估；完成后自动设为受体。">Modeling takes 1–5 min: find a template in RCSB → build with MODELLER → assess with DOPE; the result is set as the receptor automatically.</span>
+          </div>
+          <div class="seqmsg" id="seqMsg"></div>
+          <ol class="seqsteps" id="seqSteps"></ol>
+        </div>
+      </div>
+      <div class="inbox">
+        <div class="tabs">
+          <button class="tabbtn on" data-t="dropL" data-i18n="Structure file|结构文件">Structure file</button>
+          <button class="tabbtn" data-t="lman" data-i18n="Manual input (SMILES / draw)|手动输入（SMILES / 绘制）">Manual input (SMILES / draw)</button>
+        </div>
+        <label class="drop" id="dropL">
+          <b data-i18n="Ligand structures (SDF files, multi-select):|配体结构（SDF 文件，可多选）：">Ligand structures (SDF files, multi-select):</b>
+          <span class="btnpick" data-i18n="Choose SDF files|选择 SDF 文件">Choose SDF files</span>
+          <div class="hint" data-i18n="Max 20 MB. MOL/MOL2/SMILES also supported; up to 10 files / one file may hold multiple records.|最大 20MB。也支持 MOL/MOL2/SMILES；最多 10 个 / 单文件可含多条记录。">Max 20 MB. MOL/MOL2/SMILES also supported; up to 10 files / one file may hold multiple records.</div>
+          <div class="picked" id="pickL"></div>
+          <input type="file" id="fileL" accept=".sdf,.mol,.mol2,.pdb,.smi,.txt" multiple hidden>
+        </label>
+        <div class="tabpane" id="lman" hidden>
+          <label class="lbl" for="smiIn" data-i18n="SMILES (one per line, up to 10)|SMILES（每行一个，最多 10 个）">SMILES (one per line, up to 10)</label>
+          <textarea id="smiIn" rows="6" placeholder="CC(=O)Oc1ccccc1C(=O)O"></textarea>
+          <div class="manbtns">
+            <button class="go sm2" id="smiCheck" data-i18n="Validate / preview|校验 / 预览">Validate / preview</button>
+            <button class="go sm2" id="smiEditor" data-i18n="Draw in molecule editor|分子编辑器绘制">Draw in molecule editor</button>
+          </div>
+          <div class="prevbox" id="smiPrev"></div>
+          <div class="picked" id="pickL2"></div>
+          <div class="manbtns">
+            <button class="go sm2" id="smiUse" hidden data-i18n="Use these molecules as ligands|使用这些分子作为配体">Use these molecules as ligands</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="pvWrap" id="previewWrap" hidden>
+      <div class="pvCard">
+        <h4><span data-i18n="Receptor structure preview|受体结构预览">Receptor structure preview</span> <span class="pvName" id="pvRecName"></span></h4>
+        <div class="pvBody">
+          <div class="pvViewer" id="pvRec"></div>
+          <div class="pvEmpty" id="pvRecEmpty" data-i18n="Preview appears here after you select a protein structure|选择蛋白结构后在此预览">Preview appears here after you select a protein structure</div>
+        </div>
+      </div>
+      <div class="pvCard">
+        <h4><span data-i18n="Ligand structure preview|配体结构预览">Ligand structure preview</span> <span class="pvName" id="pvLigName"></span></h4>
+        <div class="pvBody">
+          <div class="pvLigs" id="pvLigs"></div>
+          <div class="pvEmpty" id="pvLigEmpty" data-i18n="Preview appears here after you select compounds (database molecules get 2D depictions, SDF gets 3D structures)|选择化合物后在此预览（数据库分子出 2D 结构，SDF 出 3D 结构）">Preview appears here after you select compounds (database molecules get 2D depictions, SDF gets 3D structures)</div>
+        </div>
+      </div>
+    </div>
+    <div class="actions"><button class="go" id="go" disabled data-i18n="Start docking|开始对接">Start docking</button></div>
+    <div id="errBox" class="note" style="display:none;border-left-color:#e08a8a;background:#fff7f7;color:#a33"></div>
+    <div style="margin-top:12px;font-size:12.5px;color:var(--muted)">
+      <span data-i18n="Don't want to prepare files? Load a demo directly:|不想准备文件？直接加载示例：">Don't want to prepare files? Load a demo directly:</span>
+      <button class="go" style="padding:6px 12px;font-size:12px" id="demoSingle" data-i18n="Demo: 7XCD + F27|示例：7XCD + F27">Demo: 7XCD + F27</button>
+      <button class="go" style="padding:6px 12px;font-size:12px" id="demoBatch" data-i18n="Demo: 7XCD + 3 ligands (batch)|示例：7XCD + 3 个配体（批量）">Demo: 7XCD + 3 ligands (batch)</button>
+    </div>
+    <div class="note" data-i18n-html="The box is generated automatically from the ligand coordinates (ligand center ± 12 Å, minimum 22 Å); conformations are generated when 3D coordinates are missing. Scores are Vina empirical estimates, <b>not experimental binding affinities</b>; do not use confidential structures (uploads are computed on the server and the last 30 jobs are kept).|盒子按配体坐标自动生成（配体中心 ± 12 Å，最小 22 Å）；若无 3D 坐标会自动生成构象。结果为 Vina 打分估计值，<b>不等于实验结合力</b>；请勿用于机密结构（会上传到服务器计算后保留 30 个任务）。">The box is generated automatically from the ligand coordinates (ligand center ± 12 Å, minimum 22 Å); conformations are generated when 3D coordinates are missing. Scores are Vina empirical estimates, <b>not experimental binding affinities</b>; do not use confidential structures (uploads are computed on the server and the last 30 jobs are kept).</div>
+  </div>
+
+  <div class="panel" id="statusPanel" hidden>
+    <h2><span data-i18n="Docking progress|对接进度">Docking progress</span> <span class="badge" id="stBadge" data-i18n="Queued|排队中">Queued</span></h2>
+    <div class="progress"><ol id="steps"></ol></div>
+    <div class="kv" id="meta"></div>
+  </div>
+
+  <div class="panel" id="batchPanel" hidden>
+    <h2><span data-i18n="Batch results|批量结果">Batch results</span> <span class="badge" id="batchBadge" data-i18n="Queued|排队中">Queued</span></h2>
+    <table><thead><tr><th>#</th><th data-i18n="Ligand|配体">Ligand</th><th data-i18n="Status|状态">Status</th><th style="text-align:right">Top (kcal/mol)</th><th data-i18n="Actions|操作">Actions</th></tr></thead>
+      <tbody id="batchRows"></tbody></table>
+    <div id="batchChartWrap" style="margin-top:12px" hidden>
+      <div style="font-size:13px;font-weight:600;color:#1a5276;margin-bottom:6px" data-i18n="Batch score overview|批量分数概览">Batch score overview</div>
+      <div id="batchChartMsg" style="font-size:12px;color:#5d6b7a" data-i18n="Generated automatically when the task completes…|任务完成后自动生成…">Generated automatically when the task completes…</div>
+      <img id="batchChart" alt="Batch docking scores" style="width:100%;max-width:760px;border:1px solid var(--line);border-radius:8px;display:none">
+    </div>
+    <div class="note" style="margin-top:10px" data-i18n="Runs execute one at a time; click “View” to see that ligand's result in the 3D/2D panels below.|队列逐个执行；点「查看」可在下方 3D/2D 面板里看该配体的结果。">Runs execute one at a time; click “View” to see that ligand's result in the 3D/2D panels below.</div>
+  </div>
+
+  <div class="panel" id="resultPanel" hidden>
+    <h2 data-i18n="Docking results|对接结果">Docking results</h2>
+    <div class="row">
+      <div>
+        <div id="viewer"></div>
+        <div style="margin-top:8px;font-size:12px;color:var(--muted)">
+          Pose: <select id="poseSel"></select>
+          <label style="margin-left:10px;cursor:pointer"><input type="checkbox" id="cbInter" checked> <span data-i18n="Show interaction bonds|显示互作键">Show interaction bonds</span></label>
+          <button id="bSurf" style="margin-left:8px" data-i18n="Surface|表面">Surface</button>
+          <button id="bSpin" data-i18n="Spin|旋转">Spin</button>
+          <button id="bReset" data-i18n="Reset|复位">Reset</button>
+        </div>
+        <div class="legend">
+          <span><i style="border-color:#2fb344"></i><span data-i18n="Hydrogen bond|氢键">Hydrogen bond</span></span>
+          <span><i style="border-color:#7a9e7a"></i><span data-i18n="Hydrophobic|疏水">Hydrophobic</span></span>
+          <span><i style="border-color:#e8a33d"></i><span data-i18n="π stacking|π 堆积">π stacking</span></span>
+          <span><i style="border-color:#c241c2"></i><span data-i18n="Ionic|离子">Ionic</span></span>
+        </div>
+      </div>
+      <div>
+        <table><thead><tr><th>Pose</th><th style="text-align:right" data-i18n="Affinity|亲和力">Affinity</th></tr></thead>
+          <tbody id="scoreRows"></tbody></table>
+        <div class="kv" id="summary"></div>
+        <div style="font-size:13px;font-weight:600;color:#1a5276;margin-top:12px" data-i18n="Residue interactions|残基互作">Residue interactions</div>
+        <div id="interSummary" class="kv" style="margin-top:2px" data-i18n="Calculating…|计算中…">Calculating…</div>
+        <div style="max-height:210px;overflow:auto;margin-top:4px">
+          <table id="interTable"><thead><tr><th data-i18n="Residue|残基">Residue</th><th data-i18n="Type|类型">Type</th><th style="text-align:right" data-i18n="Closest distance|最近距离">Closest distance</th></tr></thead>
+            <tbody id="interRows"></tbody></table>
+        </div>
+        <div style="margin-top:12px">
+          <button class="go" style="padding:8px 16px;font-size:13px" id="bDiag" data-i18n="Regenerate 2D diagram|重新生成 2D 图">Regenerate 2D diagram</button>
+        </div>
+        <div id="diagWrap" style="margin-top:10px">
+          <div id="diagMsg" style="font-size:12px;color:var(--muted)" data-i18n="Generating 2D interaction diagram…|正在生成 2D 相互作用图…">Generating 2D interaction diagram…</div>
+          <img id="diag2d" alt="2D interaction diagram" style="width:100%;border:1px solid var(--line);border-radius:8px;display:none">
+          <div style="font-size:11.5px;color:var(--muted);margin-top:4px" data-i18n="Post-processing: residue contacts of the top pose (hydrogen bond / hydrophobic / π / ionic color-coded), PNG downloadable directly|后处理：Top pose 的残基接触（氢键/疏水/π/离子分色），可直接下载 PNG">Post-processing: residue contacts of the top pose (hydrogen bond / hydrophobic / π / ionic color-coded), PNG downloadable directly</div>
+        </div>
+        <div style="margin-top:10px">
+          <a id="dlSdf" href="#" data-i18n="poses.sdf|下载">poses.sdf</a><br>
+          <a id="dlComplex" href="#" data-i18n="(complex.pdb)|下载受体–配体复合物">(complex.pdb)</a><br>
+          <a id="dlLog" href="#" data-i18n="vina.log|下载">vina.log</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="picker" class="pickerOverlay" hidden>
+  <div class="pickerPanel">
+    <div class="pickerHead"><b id="pickerTitle" data-i18n="Select|选择">Select</b><button id="pickerClose" class="pickerX">✕</button></div>
+    <input id="pickerQ" class="pickerQ" placeholder="搜索名称 / 编号 / 病毒…" data-i18n-ph="Search name / ID / virus…|搜索名称 / 编号 / 病毒…" autocomplete="off">
+    <div id="pickerList" class="pickerList"></div>
+    <div id="pickerFoot" class="pickerFoot"><span id="pickerInfo"></span><span data-i18n="Esc|关闭">Esc</span></div>
+  </div>
+</div>
+
+<div id="jsmeModal" class="pickerOverlay" hidden>
+  <div class="editorPanel">
+    <div class="pickerHead"><b data-i18n="JSME|分子编辑器">JSME</b><button id="jsmeClose" class="pickerX">✕</button></div>
+    <div id="jsme_container"></div>
+    <div class="editorFoot">
+      <button class="go sm2" id="jsmeUse" data-i18n="Use this structure|使用此结构">Use this structure</button>
+      <span data-i18n="Draw a molecule on the canvas (rings, bonds, atom labels supported), then click “Use this structure” to generate SMILES and fill it back into the manual input box.|在画布上绘制分子（支持环、键、原子符号），点「使用此结构」生成 SMILES 回填到手动输入框。">Draw a molecule on the canvas (rings, bonds, atom labels supported), then click “Use this structure” to generate SMILES and fill it back into the manual input box.</span>
+    </div>
+  </div>
+</div>
+
+
+  <div class="panel" id="workflow">
+    <div class="panel-head"><h2 data-i18n="Workflow: from structure to figure|工作流：从结构到成图">Workflow: from structure to figure</h2>
+      <span class="hint" data-i18n="Online tools do the computation; post-processing makes the figures|在线工具负责计算，后处理负责出图">Online tools do the computation; post-processing makes the figures</span></div>
+    <div class="flow">
+      <div class="step" data-i18n-html="<b><span class=&quot;n&quot;>1</span>Upload structures</b>Protein PDB + ligand SDF (drag-and-drop and multi-select, ≤20 MB per file, up to 10; receptor 3D and ligand 2D/3D previews appear right after selection; for 2D ligands paste SMILES or draw in the molecule editor)|<b><span class=&quot;n&quot;>1</span>上传结构</b>蛋白质 PDB + 配体 SDF（支持拖放与多选，单文件 ≤20 MB、最多 10 个；选择后即时预览受体 3D 与配体 2D/3D 结构；2D 配体直接粘贴 SMILES 或用分子编辑器绘制）"><b><span class="n">1</span>Upload structures</b>Protein PDB + ligand SDF (drag-and-drop and multi-select, ≤20 MB per file, up to 10; receptor 3D and ligand 2D/3D previews appear right after selection; for 2D ligands paste SMILES or draw in the molecule editor)</div>
+      <div class="step" data-i18n-html="<b><span class=&quot;n&quot;>2</span>Online docking</b>Automatic hydrogen addition, PDBQT conversion, ligand-derived box (automatic blind box when the ligand lies outside the receptor), Vina exhaustiveness=8 / 9 poses|<b><span class=&quot;n&quot;>2</span>在线对接</b>自动加氢、转 PDBQT、按配体定盒（配体在受体外时自动盲盒），Vina exhaustiveness=8 / 9 poses"><b><span class="n">2</span>Online docking</b>Automatic hydrogen addition, PDBQT conversion, ligand-derived box (automatic blind box when the ligand lies outside the receptor), Vina exhaustiveness=8 / 9 poses</div>
+      <div class="step" data-i18n-html="<b><span class=&quot;n&quot;>3</span>Result interpretation</b>Score table for 9 conformations + 3D interaction view (hydrogen bond / hydrophobic / π / ionic dashed lines + residue labels) and residue-interaction table; download poses.sdf / complex.pdb / vina.log|<b><span class=&quot;n&quot;>3</span>结果解读</b>9 个构象打分表 + 3D 互作视图（氢键/疏水/π/离子虚线 + 残基标签）与残基互作表；下载 poses.sdf / complex.pdb / vina.log"><b><span class="n">3</span>Result interpretation</b>Score table for 9 conformations + 3D interaction view (hydrogen bond / hydrophobic / π / ionic dashed lines + residue labels) and residue-interaction table; download poses.sdf / complex.pdb / vina.log</div>
+      <div class="step" data-i18n-html="<b><span class=&quot;n&quot;>4</span>Post-processing figures</b>One-click 2D interaction diagram; batch results come with a summary table, viewable entry by entry; publication composites and AI dialogue figures run in the local pipeline|<b><span class=&quot;n&quot;>4</span>后处理绘图</b>一键生成 2D 相互作用图；批量结果有汇总表，逐条可查看；出版组合图与 AI 对话在本地管线完成"><b><span class="n">4</span>Post-processing figures</b>One-click 2D interaction diagram; batch results come with a summary table, viewable entry by entry; publication composites and AI dialogue figures run in the local pipeline</div>
+    </div>
+  </div>
+
+  <details class="ovfold">
+    <summary><span data-i18n="Example results|示例结果">Example results</span> <small style="font-size:11px;color:#8b98a5;font-weight:normal"      data-i18n="7XCD|现场对接 · 仅说明输出形态">7XCD</small></summary>
+    <div class="body">
+      <table>
+        <thead><tr><th>#</th><th data-i18n="ID (PubChem)|化合物">ID (PubChem)</th><th data-i18n="Name|名称">Name</th><th data-i18n="Literature-linked virus|文献关联病毒">Literature-linked virus</th><th style="text-align:right">Vina (kcal/mol)</th></tr></thead>
+        <tbody><tr><td class="num">1</td><td>CID44472893</td><td>F27</td><td>Tobacco mosaic virus</td><td class="num">-7.45</td></tr>
+<tr><td class="num">2</td><td>CID2353</td><td>Ber</td><td>Tomato spotted wilt orthotospovirus</td><td class="num">-6.77</td></tr>
+<tr><td class="num">3</td><td>CID7408502</td><td>AHK</td><td>Tomato spotted wilt virus</td><td class="num">-6.65</td></tr>
+<tr><td class="num">4</td><td>CID2703</td><td>Chelerythrine</td><td>Tobacco mosaic virus; tomato brown rugose fruit virus (ToBRFV)</td><td class="num">-6.61</td></tr>
+<tr><td class="num">5</td><td>CID92114</td><td>Tylophorine</td><td>Tobacco mosaic virus</td><td class="num">-6.38</td></tr></tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="ovfold">
+    <summary><span data-i18n="Example figures|示例图表">Example figures</span> <small style="font-size:11px;color:#8b98a5;font-weight:normal" data-i18n="Docking conventions and style examples; your job produces results in the same specification|对接口径与样式示例；你的任务产出同规格结果">Docking conventions and style examples; your job produces results in the same specification</small></summary>
+    <div class="body"><div class="gal"><div class="fig"><img src="figures/affinity_ranking.png" alt="排名条形图"><div class="cap"><b data-i18n="Ranking bar chart|排名条形图">Ranking bar chart</b><br><span data-i18n="Multi-compound comparison (example: 7XCD × 10 compounds)|多化合物横向比较（示例：7XCD × 10 化合物）">Multi-compound comparison (example: 7XCD × 10 compounds)</span></div></div>
+<div class="fig"><img src="figures/style1_F27_combo.png" alt="出版图 style 1"><div class="cap"><b data-i18n="style 1|出版图">style 1</b><br><span data-i18n="Overview (pocket outlined in black) + zoomed pocket, linked by dashed lines|全景（黑框口袋）+ 口袋放大，虚线引出">Overview (pocket outlined in black) + zoomed pocket, linked by dashed lines</span></div></div>
+<div class="fig"><img src="figures/style2_multi.png" alt="出版图 style 2"><div class="cap"><b data-i18n="style 2|出版图">style 2</b><br><span data-i18n="A/B/C multi-panel: overview · zoom · 2D diagram + BE captions|A/B/C 多面板：全景 · 放大 · 2D 图 + BE 字幕">A/B/C multi-panel: overview · zoom · 2D diagram + BE captions</span></div></div>
+<div class="fig"><img src="figures/ds2d_F27_7XCD.png" alt="2D 相互作用图（DS 风格）"><div class="cap"><b data-i18n="2D interaction diagram (DS style)|2D 相互作用图（DS 风格）">2D interaction diagram (DS style)</b><br><span data-i18n="Residue bubbles color-coded by hydrogen bond / hydrophobic / π / ionic|残基气泡按氢键/疏水/π/离子分色">Residue bubbles color-coded by hydrogen bond / hydrophobic / π / ionic</span></div></div>
+<div class="fig"><img src="figures/ai_chat_ui.png" alt="AI 对话绘图界面"><div class="cap"><b      data-i18n="AI|对话绘图界面">AI</b><br><span data-i18n="Natural language → tool calls → figures; task queue at the bottom|自然语言 → 工具调用 → 出图；底部任务队列">Natural language → tool calls → figures; task queue at the bottom</span></div></div></div></div>
+  </details>
+
+  <details class="ovfold">
+    <summary><span data-i18n="Interactive 3D viewer|交互式 3D 查看器">Interactive 3D viewer</span> <small style="font-size:11px;color:#8b98a5;font-weight:normal" data-i18n="Drag to rotate · scroll to zoom · switch poses|拖拽旋转 · 滚轮缩放 · Pose 切换">Drag to rotate · scroll to zoom · switch poses</small></summary>
+    <div class="body"><iframe class="viewer" src="viewer.html" title="Docking pose viewer" loading="lazy"></iframe></div>
+  </details>
+
+  <details class="ovfold">
+    <summary><span data-i18n="Post-processing · AI dialogue figures|后处理 · AI 对话绘图">Post-processing · AI dialogue figures</span> <small style="font-size:11px;color:#8b98a5;font-weight:normal" data-i18n="Local pipeline: one sentence in, one figure out|本地管线，一句话出图">Local pipeline: one sentence in, one figure out</small></summary>
+    <div class="body">
+      <div class="flow" style="margin-bottom:8px">
+        <div class="step" data-i18n-html="<b>Local service</b>FastAPI + LLM function calling; <code>uvicorn server:app --port 8600</code>|<b>本地服务</b>FastAPI + LLM function calling；<code>uvicorn server:app --port 8600</code>"><b>Local service</b>FastAPI + LLM function calling; <code>uvicorn server:app --port 8600</code></div>
+        <div class="step" data-i18n-html="<b>Capabilities</b>Look up rankings, draw ranking charts, 2D diagrams, 3D publication figures, compose composite figures, submit batch docking jobs|<b>能力</b>查排名、画排名图、2D 图、3D 出版图、拼组合图、提交批量对接"><b>Capabilities</b>Look up rankings, draw ranking charts, 2D diagrams, 3D publication figures, compose composite figures, submit batch docking jobs</div>
+        <div class="step" data-i18n-html="<b>Robustness</b>Global task queue: subprocess isolation, per-task timeouts, cancelable queue|<b>稳定性</b>全局任务队列：子进程隔离、独立超时、排队可取消"><b>Robustness</b>Global task queue: subprocess isolation, per-task timeouts, cancelable queue</div>
+        <div class="step" data-i18n-html="<b>Scope</b>Runs locally on a machine with PyMOL/RDKit/ACD installed; this site only provides documentation and an entry point|<b>边界</b>需装有 PyMOL/RDKit/ACD 的机器本地运行；本站仅提供说明与入口"><b>Scope</b>Runs locally on a machine with PyMOL/RDKit/ACD installed; this site only provides documentation and an entry point</div>
+      </div>
+      <div class="tools">
+        <span class="tool">list_available_data</span><span class="tool">get_top_scores</span>
+        <span class="tool">draw_affinity_ranking</span><span class="tool">draw_2d_diagram</span>
+        <span class="tool">render_3d_figure</span><span class="tool">compose_publication_figure</span>
+        <span class="tool">run_docking_batch</span>
+      </div>
+      <div class="note" data-i18n="Example prompts: “draw another 2D interaction diagram for the example above on 7XCD”, “draw a style2 composite figure for the top 3 hits of 7XCD”|示例问法：「给 7XCD 上方的示例再画一张 2D 相互作用图」「给 7XCD 前 3 名各画一张 style2 组合图」">Example prompts: “draw another 2D interaction diagram for the example above on 7XCD”, “draw a style2 composite figure for the top 3 hits of 7XCD”</div>
+    </div>
+  </details>
+
+  <div class="panel">
+    <div class="panel-head"><h2 data-i18n="Methods and limitations|方法与局限">Methods and limitations</h2></div>
+    <div class="note" data-i18n-html="<b>Flow</b>: PDB/SDF/SMILES → Open Babel hydrogen addition and PDBQT conversion → box generated from ligand coordinates (minimum 22 Å, receptor blind box when the ligand lies outside the receptor) → AutoDock Vina 1.2.7 (exhaustiveness 8, 9 poses, fixed seed) → scores and poses. When no ready-made receptor structure exists, use “Sequence homology modeling”: find a template in RCSB → build with MODELLER → assess with DOPE → dock directly against it.<br><b data-i18n="Limitations|局限">Limitations</b>: Vina scores are empirical-function estimates, <b>not experimental binding affinities</b>; predicted structures (AF2 / self-folding / homology models) lack ligand-bound information, so blind docking is noisier; different engines and preparation protocols are not directly comparable.<br><b>Citations</b>: Anyone Can Dock (J. Cheminformatics 2026, DOI:10.1186/s13321-026-01306-2); AutoDock Vina 1.2.0 (JCIM 2021, DOI:10.1021/acs.jcim.1c00203); MODELLER 10.8 (10.1002/prot.34065).|<b>流程</b>：PDB/SDF/SMILES → Open Babel 加氢与 PDBQT 转换 → 盒子按配体坐标生成（最小 22 Å，配体在受体外时改用受体盲盒）→ AutoDock Vina 1.2.7（exhaustiveness 8，9 poses，固定 seed）→ 打分与姿势。受体没有现成结构时，可用「序列同源建模」：RCSB 找模板 → MODELLER 建模 → DOPE 评估 → 直接作为受体对接。<br><b data-i18n="Limitations|局限">Limitations</b>：Vina 打分是经验函数估计，<b>不等于实验结合力</b>；预测结构（AF2/自折叠/同源模型）缺少配体结合态信息，盲对接噪声更大；不同引擎与制备协议不可直接互比。<br><b data-i18n="Cite this page|引用">Cite this page</b>：Anyone Can Dock (J. Cheminformatics 2026, DOI:10.1186/s13321-026-01306-2)；AutoDock Vina 1.2.0 (JCIM 2021, DOI:10.1021/acs.jcim.1c00203)；MODELLER 10.8 (10.1002/prot.34065)。"><b>Flow</b>: PDB/SDF/SMILES → Open Babel hydrogen addition and PDBQT conversion → box generated from ligand coordinates (minimum 22 Å, receptor blind box when the ligand lies outside the receptor) → AutoDock Vina 1.2.7 (exhaustiveness 8, 9 poses, fixed seed) → scores and poses. When no ready-made receptor structure exists, use “Sequence homology modeling”: find a template in RCSB → build with MODELLER → assess with DOPE → dock directly against it.<br><b data-i18n="Limitations|局限">Limitations</b>: Vina scores are empirical-function estimates, <b>not experimental binding affinities</b>; predicted structures (AF2 / self-folding / homology models) lack ligand-bound information, so blind docking is noisier; different engines and preparation protocols are not directly comparable.<br><b>Citations</b>: Anyone Can Dock (J. Cheminformatics 2026, DOI:10.1186/s13321-026-01306-2); AutoDock Vina 1.2.0 (JCIM 2021, DOI:10.1021/acs.jcim.1c00203); MODELLER 10.8 (10.1002/prot.34065).</div>
+    <div class="note warn" style="margin-top:10px;border-left-color:#e8c07a;background:#fffdf7" data-i18n-html="<b>Data boundary</b>: structures uploaded with online jobs are used only for that computation, and the server keeps the last 30 jobs; no pre-computed dataset is offered externally. The example table is taken from docking_results_20261116.tsv (first 5 rows).|<b>数据边界</b>：在线任务上传的结构仅用于本次计算，服务端保留最近 30 个任务；不对外提供预计算数据集。示例表格取自 docking_results_20261116.tsv（前 5 行）。"><b>Data boundary</b>: structures uploaded with online jobs are used only for that computation, and the server keeps the last 30 jobs; no pre-computed dataset is offered externally. The example table is taken from docking_results_20261116.tsv (first 5 rows).</div>
+  </div>
+<footer style="max-width:1440px;margin:0 auto;padding:0 24px 30px;font-size:11.5px;color:var(--muted)" data-i18n="Engine AutoDock Vina 1.2.7 · structure preparation Open Babel · citations: ACD (DOI:10.1186/s13321-026-01306-2) / Vina (DOI:10.1021/acs.jcim.1c00203)|引擎 AutoDock Vina 1.2.7 · 结构准备 Open Babel · 引用：ACD (DOI:10.1186/s13321-026-01306-2) / Vina (DOI:10.1021/acs.jcim.1c00203)">Engine AutoDock Vina 1.2.7 · structure preparation Open Babel · citations: ACD (DOI:10.1186/s13321-026-01306-2) / Vina (DOI:10.1021/acs.jcim.1c00203)</footer>
+<script>
+const API = '/docking-api';
+const fR = document.getElementById('fileR'), fL = document.getElementById('fileL');
+const go = document.getElementById('go');
+let picked = { r: null, l: [] };
+
+function bindDrop(dropEl, inputEl, key, labelEl) {
+  dropEl.addEventListener('dragover', e => { e.preventDefault(); dropEl.classList.add('over'); });
+  dropEl.addEventListener('dragleave', () => dropEl.classList.remove('over'));
+  dropEl.addEventListener('drop', e => {
+    e.preventDefault(); dropEl.classList.remove('over');
+    if (e.dataTransfer.files.length) { inputEl.files = e.dataTransfer.files; onPick(key); }
+  });
+  inputEl.addEventListener('change', () => onPick(key));
+}
+function onPick(key) {
+  const input = key === 'r' ? fR : fL;
+  const el = document.getElementById(key === 'r' ? 'pickR' : 'pickL');
+  if (key === 'r') {
+    const f = input.files[0];
+    if (f && f.size > 20 * 1024 * 1024) { el.textContent = '文件超过 20MB'; picked.r = null; }
+    else if (f) { el.textContent = '已选择：' + f.name + '（' + (f.size / 1024).toFixed(1) + ' KB）'; picked.r = f; }
+    else { el.textContent = ''; picked.r = null; }
+  } else {
+    const fs = [...input.files].filter(f => f.size <= 20 * 1024 * 1024).slice(0, 10);
+    picked.l = fs;
+    ligMeta = fs.map(f => ({ name: f.name }));
+    el.textContent = fs.length
+      ? '已选择 ' + fs.length + ' 个文件：' + fs.map(f => f.name).join('、')
+      : '';
+  }
+  go.disabled = !(picked.r && picked.l.length);
+  updatePreview();
+}
+bindDrop(document.getElementById('dropR'), fR, 'r');
+bindDrop(document.getElementById('dropL'), fL, 'l');
+
+// ═══ 输入方式切换标签 ═══
+document.querySelectorAll('.tabbtn').forEach(b => {
+  b.onclick = () => {
+    const box = b.closest('.inbox');
+    box.querySelectorAll('.tabbtn').forEach(x => x.classList.toggle('on', x === b));
+    box.querySelectorAll(':scope > .drop, :scope > .tabpane').forEach(p => { p.hidden = (p.id !== b.dataset.t); });
+  };
+});
+
+// ═══ 手动输入配体: SMILES + JSME 绘制 ═══
+const smiIn = document.getElementById('smiIn'), smiPrev = document.getElementById('smiPrev');
+const pickL2 = document.getElementById('pickL2');
+let manualMode = false;
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function smiLines() {
+  return [...new Set(smiIn.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean))].slice(0, 10);
+}
+
+function applyManualLigands() {
+  const lines = smiLines();
+  if (!lines.length) { pickL2.textContent = ''; return false; }
+  manualMode = true;
+  picked.l = lines.map((s, i) => new File(
+    [s + '\tLigand_' + (i + 1) + '\n'], 'Ligand_' + (i + 1) + '.smi',
+    { type: 'chemical/x-daylight-smiles' }));
+  ligMeta = lines.map((s, i) => ({ name: 'Ligand_' + (i + 1), smiles: s }));
+  pickL2.textContent = '已就绪 ' + lines.length + ' 个分子（1 个直接对接，多个自动批量）。编辑后需重新点「使用」。';
+  go.disabled = !picked.r;
+  updatePreview();
+  return true;
+}
+
+smiIn.addEventListener('input', () => {
+  manualMode = false;
+  pickL2.textContent = '';
+  smiUse.hidden = false;
+  smiUse.textContent = '使用这些分子作为配体';
+});
+
+const smiUse = document.getElementById('smiUse');
+smiUse.onclick = applyManualLigands;
+
+smiCheck.onclick = async () => {
+  const lines = smiLines();
+  if (!lines.length) { smiPrev.innerHTML = '<span class="bad">请先粘贴 SMILES</span>'; return; }
+  smiCheck.disabled = true;
+  smiPrev.innerHTML = '校验中…（' + lines.length + ' 个）';
+  let html = '', firstSvg = '', okN = 0;
+  for (const s of lines) {
+    try {
+      const r = await fetch(API + '/api/depict', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ smiles: s }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      okN++;
+      if (!firstSvg && d.svg) firstSvg = d.svg;
+      html += '<span class="ok">✓</span> ' + escapeHtml(d.formula || '?') + ' · MW ' + escapeHtml(d.mw || '?') +
+        ' · <code>' + escapeHtml(s.length > 46 ? s.slice(0, 46) + '…' : s) + '</code><br>';
+    } catch (e) {
+      html += '<span class="bad">✕ ' + escapeHtml(e.message) + '</span> <code>' + escapeHtml(s.length > 46 ? s.slice(0, 46) + '…' : s) + '</code><br>';
+    }
+  }
+  if (firstSvg) html = html + '<img src="' + URL.createObjectURL(new Blob([firstSvg], { type: 'image/svg+xml' })) + '">';
+  smiPrev.innerHTML = html;
+  smiCheck.disabled = false;
+};
+
+// JSME 分子编辑器（懒加载）
+const jsmeModal = document.getElementById('jsmeModal');
+let jsmeReady = false, jsmeLoading = false;
+window.jsmeOnLoad = function () {
+  jsmeReady = true;
+  try {
+    jsmeApp = new JSApplet.JSME('jsme_container', '560px', '400px', { options: 'autozoom' });
+  } catch (e) { console.error('JSME init failed', e); }
+};
+document.getElementById('smiEditor').onclick = function () {
+  jsmeModal.hidden = false;
+  if (jsmeReady || jsmeLoading) return;
+  jsmeLoading = true;
+  const s = document.createElement('script');
+  s.src = '/lib/jsme/jsme.nocache.js';
+  document.head.appendChild(s);
+};
+document.getElementById('jsmeClose').onclick = () => { jsmeModal.hidden = true; };
+jsmeModal.addEventListener('click', e => { if (e.target === jsmeModal) jsmeModal.hidden = true; });
+document.getElementById('jsmeUse').onclick = () => {
+  if (!jsmeReady || typeof jsmeApp === 'undefined') return;
+  const smi = (jsmeApp.smiles() || '').trim();
+  if (!smi) { alert('画布为空：请先绘制分子'); return; }
+  smiIn.value = smiIn.value.trimEnd() ? smiIn.value.trimEnd() + '\n' + smi : smi;
+  smiIn.dispatchEvent(new Event('input'));
+  jsmeModal.hidden = true;
+};
+
+// ═══ 选择后结构预览: 受体 3D + 配体 2D/3D ═══
+function updatePreview() {
+  const wrap = document.getElementById('previewWrap');
+  const hasR = !!picked.r, hasL = picked.l.length > 0;
+  wrap.hidden = !(hasR || hasL);
+  document.getElementById('pvRec').style.display = hasR ? 'block' : 'none';
+  document.getElementById('pvRecEmpty').style.display = hasR ? 'none' : 'flex';
+  document.getElementById('pvLigs').style.display = hasL ? 'grid' : 'none';
+  document.getElementById('pvLigEmpty').style.display = hasL ? 'none' : 'flex';
+  document.getElementById('pvLigName').textContent = hasL ? (picked.l.length + ' 个分子') : '';
+  if (hasR) updateRecPreview();
+  if (hasL) updateLigPreview();
+}
+
+async function updateRecPreview() {
+  if (!picked.r) return;
+  const el = document.getElementById('pvRec');
+  document.getElementById('pvRecName').textContent = picked.r.name;
+  try {
+    const txt = await picked.r.text();
+    const ext = /\.(cif|mmcif)$/i.test(picked.r.name) ? 'cif' : 'pdb';
+    if (!pvRecViewer) pvRecViewer = $3Dmol.createViewer(el, { backgroundColor: 'white' });
+    pvRecViewer.removeAllModels();
+    pvRecViewer.addModel(txt, ext);
+    pvRecViewer.setStyle({}, { cartoon: { color: '#8fb3c9' } });
+    pvRecViewer.resize();
+    pvRecViewer.zoomTo(); pvRecViewer.render();
+  } catch (e) {
+    document.getElementById('pvRecName').textContent = picked.r.name + '（预览失败）';
+  }
+}
+
+async function depictInto(el, smiles, name) {
+  try {
+    const r = await fetch(API + '/api/depict', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ smiles: smiles, name: name || '' }) });
+    const d = await r.json();
+    if (r.ok && d.svg) { el.innerHTML = d.svg; return; }
+    el.textContent = '2D 预览失败';
+  } catch (e) { el.textContent = '2D 预览失败'; }
+}
+
+async function updateLigPreview() {
+  const box = document.getElementById('pvLigs');
+  box.innerHTML = '';
+  const files = picked.l.slice(0, 4);
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i], meta = ligMeta[i] || {};
+    const card = document.createElement('div');
+    card.className = 'pvLig';
+    const cap = document.createElement('div');
+    cap.className = 'pvLigCap';
+    cap.textContent = meta.name || f.name;
+    if (meta.smiles) {
+      const svgBox = document.createElement('div');
+      svgBox.className = 'pvLigSvg';
+      card.appendChild(svgBox);
+      box.appendChild(card);
+      await depictInto(svgBox, meta.smiles, meta.name);
+    } else if (/\.(sdf|mol|mol2|pdb)$/i.test(f.name)) {
+      const v = document.createElement('div');
+      v.className = 'pvLig3d';
+      card.appendChild(v);
+      box.appendChild(card);
+      try {
+        const txt = await f.text();
+        const ext = /\.pdb$/i.test(f.name) ? 'pdb' : 'sdf';
+        const vv = $3Dmol.createViewer(v, { backgroundColor: 'white' });
+        vv.addModel(txt, ext);
+        vv.setStyle({}, { stick: { radius: 0.14, colorscheme: 'cyanCarbon' } });
+        vv.zoomTo(); vv.render();
+      } catch (e) { v.textContent = '预览失败'; }
+    } else if (/\.(smi|txt)$/i.test(f.name)) {
+      const svgBox = document.createElement('div');
+      svgBox.className = 'pvLigSvg';
+      card.appendChild(svgBox);
+      box.appendChild(card);
+      try {
+        const t = await f.text();
+        await depictInto(svgBox, t.split(/\s+/)[0], meta.name);
+      } catch (e) { svgBox.textContent = '预览失败'; }
+    } else {
+      card.textContent = f.name;
+      box.appendChild(card);
+    }
+    card.appendChild(cap);
+  }
+  if (picked.l.length > files.length) {
+    const more = document.createElement('div');
+    more.className = 'pvLig pvEmpty';
+    more.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:11px';
+    more.textContent = '另 ' + (picked.l.length - files.length) + ' 个分子';
+    box.appendChild(more);
+  }
+}
+
+// ═══ 序列同源建模 ═══
+function setSeqMsg(t, cls) {
+  const m = document.getElementById('seqMsg');
+  m.textContent = t; m.className = 'seqmsg' + (cls ? ' ' + cls : '');
+}
+
+function setReceptorFile(file, note) {
+  picked.r = file;
+  document.getElementById('pickR').textContent =
+    '已选择：' + file.name + '（' + (file.size / 1024).toFixed(1) + ' KB）';
+  if (note) document.getElementById('dbHint').textContent = '已选受体：' + note;
+  go.disabled = !(picked.r && picked.l.length);
+  updatePreview();
+}
+
+document.getElementById('seqGo').onclick = async () => {
+  const name = (document.getElementById('seqName').value || '').trim();
+  const seq = (document.getElementById('seqIn').value || '').trim();
+  if (!seq) { setSeqMsg('请先粘贴氨基酸序列（FASTA或纯序列）', 'bad'); return; }
+  seqGo.disabled = true;
+  setSeqMsg('提交中…', '');
+  document.getElementById('seqSteps').innerHTML = '';
+  try {
+    const r = await fetch(API + '/api/homology', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, sequence: seq }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    setSeqMsg('已排队 #' + (d.queue_position || 1) + '，建模中…', '');
+    const tmr = setInterval(async () => {
+      const r2 = await fetch(API + '/api/job/' + d.job_id);
+      if (!r2.ok) return;
+      const j = await r2.json();
+      document.getElementById('seqSteps').innerHTML = j.steps.map(s => '<li>' + s + '</li>').join('');
+      if (j.status === 'done') {
+        clearInterval(tmr); seqGo.disabled = false;
+        const h = j.homology || {};
+        const det = '模板 ' + (h.template || '?') + '_' + (h.entity || '?') + ' 链' + (h.chain || '?') +
+          ' · 一致性 ' + (h.identity != null ? (h.identity * 100).toFixed(1) + '%' : '?') +
+          ' · DOPE ' + (h.dope != null ? h.dope.toFixed(0) : '?');
+        setSeqMsg('✓ 建模完成：' + det + '，已设为受体', 'ok');
+        const resp = await fetch(API + '/api/job/' + d.job_id + '/model.pdb');
+        const blob = await resp.blob();
+        setReceptorFile(new File([blob], (name || 'target') + '_model.pdb', { type: 'chemical/x-pdb' }), det);
+      } else if (j.status === 'failed') {
+        clearInterval(tmr); seqGo.disabled = false;
+        setSeqMsg('✕ 建模失败：' + (j.error || '未知原因'), 'bad');
+      }
+    }, 3000);
+  } catch (e) {
+    setSeqMsg('✕ ' + e.message, 'bad');
+    seqGo.disabled = false;
+  }
+};
+
+let jobId = null, timer = null, poses = null, viewer = null, surf = null, spinning = false, curPose = 0;
+let interData = null, interPose = -1, interOn = true;
+let pvRecViewer = null, ligMeta = [];
+
+function showErr(msg) {
+  const el = document.getElementById('errBox');
+  el.textContent = '⚠ ' + msg + '（受体支持 PDB / mmCIF；配体支持 SDF / MOL / MOL2 / SMILES，单个 ≤20 MB）';
+  el.style.display = 'block';
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function clearErr() {
+  const el = document.getElementById('errBox');
+  el.style.display = 'none'; el.textContent = '';
+}
+
+async function countRecords(files) {
+  let n = 0;
+  for (const f of files) {
+    const t = await f.text();
+    n += Math.max(1, (t.match(/\$\$\$\$/g) || []).length);
+  }
+  return n;
+}
+
+async function start() {
+  go.disabled = true; go.textContent = '提交中…';
+  clearErr();
+  const nrec = await countRecords(picked.l);
+  if (nrec > 1) return startBatch();
+  const fd = new FormData();
+  fd.append('receptor', picked.r);
+  fd.append('ligand', picked.l[0]);
+  try {
+    const r = await fetch(API + '/api/dock', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    jobId = data.job_id;
+    document.getElementById('statusPanel').hidden = false;
+    document.getElementById('resultPanel').hidden = true;
+    document.getElementById('stBadge').className = 'badge run';
+    document.getElementById('stBadge').textContent = '排队中 #' + (data.queue_position || 1);
+    go.textContent = '开始对接';
+    poll();
+    timer = setInterval(poll, 2500);
+  } catch (e) {
+    showErr('提交失败：' + e.message);
+    go.disabled = false; go.textContent = '开始对接';
+  }
+}
+
+let batch = null;   // { jobs: [{label, job_id}], timer }
+
+async function startBatch() {
+  const fd = new FormData();
+  fd.append('receptor', picked.r);
+  picked.l.forEach((f, i) => fd.append('ligands', f, f.name));
+  try {
+    const r = await fetch(API + '/api/dock_batch', { method: 'POST', body: fd });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    batch = data.jobs.map(j => ({ label: j.label, job_id: j.job_id, status: 'queued', top: null }));
+    document.getElementById('batchPanel').hidden = false;
+    document.getElementById('resultPanel').hidden = true;
+    document.getElementById('batchBadge').className = 'badge run';
+    document.getElementById('batchBadge').textContent = '排队 ' + batch.length + ' 个';
+    renderBatch();
+    go.textContent = '开始对接';
+    clearInterval(batch.timer);
+    batch.timer = setInterval(pollBatch, 3000);
+    pollBatch();
+  } catch (e) {
+    showErr('批量提交失败：' + e.message);
+    go.disabled = false; go.textContent = '开始对接';
+  }
+}
+
+function renderBatch() {
+  document.getElementById('batchRows').innerHTML = batch.map((b, i) =>
+    '<tr><td class="num">' + (i + 1) + '</td><td>' + b.label + '</td>' +
+    '<td><span class="badge ' + (b.status === 'done' ? 'ok' : b.status === 'failed' ? 'err' : 'run') + '">' + b.status + '</span></td>' +
+    '<td class="num">' + (b.top !== null ? b.top.toFixed(2) : '-') + '</td>' +
+    '<td>' + (b.status === 'done' ? '<a href="#" data-job="' + b.job_id + '" class="viewjob">查看</a>' : '') + '</td></tr>'
+  ).join('');
+  document.querySelectorAll('.viewjob').forEach(a => {
+    a.onclick = (e) => { e.preventDefault(); jobId = a.getAttribute('data-job'); poll(); };
+  });
+}
+
+let batchChartLoaded = false;
+async function loadBatchChart() {
+  if (batchChartLoaded) return;
+  batchChartLoaded = true;
+  const wrap = document.getElementById('batchChartWrap');
+  const img = document.getElementById('batchChart');
+  const msg = document.getElementById('batchChartMsg');
+  wrap.hidden = false;
+  try {
+    const r = await fetch(API + '/api/batch_chart', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ job_ids: batch.map(b => b.job_id) })
+    });
+    if (!r.ok) throw new Error((await r.json()).error || ('HTTP ' + r.status));
+    const blob = await r.blob();
+    img.src = URL.createObjectURL(blob);
+    img.onload = () => { img.style.display = 'block'; msg.style.display = 'none'; };
+  } catch (e) {
+    msg.textContent = '图表生成失败：' + e.message;
+  }
+}
+
+async function pollBatch() {
+  let running = 0, done = 0;
+  for (const b of batch) {
+    const r = await fetch(API + '/api/job/' + b.job_id);
+    if (!r.ok) continue;
+    const j = await r.json();
+    b.status = j.status;
+    if (j.scores && j.scores.length) b.top = j.scores[0].affinity;
+    if (j.status === 'running' || j.status === 'queued') running++;
+    if (j.status === 'done' || j.status === 'failed') done++;
+  }
+  renderBatch();
+  const badge = document.getElementById('batchBadge');
+  if (done === batch.length) {
+    badge.className = 'badge ok';
+    badge.textContent = '完成 ' + done + '/' + batch.length;
+    clearInterval(batch.timer);
+    loadBatchChart();
+  } else {
+    badge.textContent = '完成 ' + done + '/' + batch.length + ' · 进行中 ' + running;
+  }
+}
+
+async function poll() {
+  if (!jobId) return;
+  const r = await fetch(API + '/api/job/' + jobId);
+  if (!r.ok) return;
+  const j = await r.json();
+  document.getElementById('steps').innerHTML = j.steps.map(s => '<li>' + s + '</li>').join('');
+  document.getElementById('meta').innerHTML =
+    '受体：<b>' + (j.receptor || '-') + '</b> · 配体：<b>' + (j.ligand || '-') + '</b>' +
+    (j.box ? ' · 盒子：<b>' + j.box.size.join(' × ') + ' Å</b>' : '') +
+    ' · 用时：<b>' + j.elapsed + ' s</b>';
+  const badge = document.getElementById('stBadge');
+  if (j.status === 'queued') { badge.className = 'badge run'; badge.textContent = '排队中 #' + (j.queue_position || 1); }
+  else if (j.status === 'running') { badge.className = 'badge run'; badge.textContent = '对接中'; }
+  else if (j.status === 'done') { badge.className = 'badge ok'; badge.textContent = '完成'; clearInterval(timer); showResult(j); }
+  else if (j.status === 'failed') {
+    badge.className = 'badge err'; badge.textContent = '失败';
+    document.getElementById('steps').innerHTML += '<li style="color:#b03a3a">' + (j.error || '') + '</li>';
+    clearInterval(timer);
+  }
+}
+
+async function showResult(j) {
+  document.getElementById('resultPanel').hidden = false;
+  document.getElementById('scoreRows').innerHTML = j.scores.map(s =>
+    '<tr><td>pose ' + s.pose + '</td><td class="num">' + s.affinity.toFixed(2) + '</td></tr>').join('');
+  document.getElementById('summary').innerHTML =
+    '最佳亲和力：<b>' + j.scores[0].affinity.toFixed(2) + ' kcal/mol</b><br>共 ' + j.scores.length + ' 个构象';
+  document.getElementById('dlSdf').href = API + '/api/job/' + j.id + '/poses.sdf';
+  document.getElementById('dlComplex').href = API + '/api/job/' + j.id + '/complex.pdb';
+  document.getElementById('dlLog').href = API + '/api/job/' + j.id + '/vina.log';
+
+  const rec = await (await fetch(API + '/api/job/' + j.id + '/receptor.pdb')).text();
+  const sdf = await (await fetch(API + '/api/job/' + j.id + '/poses.sdf')).text();
+  poses = splitSdf(sdf);
+  const sel = document.getElementById('poseSel');
+  sel.innerHTML = poses.map((_, i) => '<option value="' + i + '">' + i + (i === 0 ? ' (top)' : '') + '</option>').join('');
+  sel.onchange = () => { curPose = +sel.value; render(rec); loadInteractions(); };
+
+  interData = null; interPose = -1;
+  viewer = $3Dmol.createViewer(document.getElementById('viewer'), { backgroundColor: 'white' });
+  window.__rec = rec;
+  render(rec);
+  loadInteractions();   // 3D 互作虚线 + 残基标签 + 侧栏互作表
+  loadDiag();           // 运行完成后自动生成该任务的 2D 相互作用图
+}
+
+function splitSdf(text) {
+  return text.split('$$$$').map(s => s.trim()).filter(s => s.length > 20).map(s => s + '\n$$$$\n');
+}
+
+function render(rec) {
+  if (!viewer) return;
+  viewer.removeAllModels();
+  viewer.addModel(rec, 'pdb');
+  viewer.getModel(0).setStyle({ cartoon: { color: 'gray' } });
+  viewer.addModel(poses[curPose], 'sdf');
+  viewer.getModel(1).setStyle({
+    stick: { radius: 0.18, colorscheme: 'cyanCarbon' },
+    sphere: { scale: 0.25, colorscheme: 'cyanCarbon' }
+  });
+  if (surf) { viewer.removeSurface(surf); surf = null; }
+  viewer.zoomTo(); viewer.zoom(1.1); viewer.render();
+  drawInteractions();
+}
+
+const INTER_COLORS = { hbond: '#2fb344', hydrophobic: '#7a9e7a', pi: '#e8a33d', ionic: '#c241c2' };
+const INTER_LABELS = { hbond: '氢键', hydrophobic: '疏水', pi: 'π', ionic: '离子' };
+
+async function loadInteractions() {
+  if (!jobId || !poses) return;
+  const pose = curPose;
+  document.getElementById('interSummary').textContent = '计算互作中…';
+  try {
+    const r = await fetch(API + '/api/job/' + jobId + '/interactions?pose=' + pose);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    if (pose !== curPose) return;   // 切换 pose 后丢弃旧结果
+    interData = d; interPose = pose;
+  } catch (e) {
+    interData = null; interPose = -1;
+    document.getElementById('interSummary').textContent = '互作计算失败：' + e.message;
+    document.getElementById('interRows').innerHTML = '';
+  }
+  drawInteractions();
+  renderInterTable();
+}
+
+// 3Dmol 的 cylinder 不支持虚线，用短圆柱拼出虚线段
+function drawDashed(v, a, b, color, radius) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  const n = Math.max(3, Math.min(14, Math.round(len / 0.55)));
+  const dash = 0.58;
+  for (let i = 0; i < n; i++) {
+    const t0 = (i + (1 - dash) / 2) / n, t1 = (i + (1 + dash) / 2) / n;
+    v.addCylinder({
+      start: { x: a[0] + dx * t0, y: a[1] + dy * t0, z: a[2] + dz * t0 },
+      end: { x: a[0] + dx * t1, y: a[1] + dy * t1, z: a[2] + dz * t1 },
+      radius: radius, color: color, fromCap: 1, toCap: 1
+    });
+  }
+}
+
+function drawInteractions() {
+  if (!viewer) return;
+  viewer.removeAllShapes();
+  viewer.removeAllLabels();
+  if (!interOn || !interData || interPose !== curPose) { viewer.render(); return; }
+  for (const c of interData.contacts) {
+    drawDashed(viewer, c.rec_xyz, c.lig_xyz, INTER_COLORS[c.type] || '#888888', 0.07);
+  }
+  const labeled = {};
+  const lc = interData.ligand_center || [0, 0, 0];
+  for (const res of interData.residues) {
+    const key = res.chain + ':' + res.resid;
+    if (labeled[key]) continue;
+    labeled[key] = 1;
+    viewer.addStyle({ model: 0, chain: res.chain, resi: String(res.resid) },
+      { stick: { radius: 0.13, colorscheme: 'grayCarbon' } });
+    const p = res.ca_xyz;
+    // 标签沿“配体中心 -> 残基”方向外推，减少堆叠遮挡
+    let vx = p[0] - lc[0], vy = p[1] - lc[1], vz = p[2] - lc[2];
+    const n = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1;
+    const off = 1.6;
+    viewer.addLabel(res.resname + res.resid, {
+      position: { x: p[0] + vx / n * off, y: p[1] + vy / n * off, z: p[2] + vz / n * off },
+      fontSize: 11, fontColor: '#1f2d3d',
+      backgroundColor: 'rgba(255,255,255,0.85)', backgroundOpacity: 0.85,
+      borderThickness: 1, borderColor: '#cfdae4', inFront: true
+    });
+  }
+  try {
+    viewer.zoomTo({ model: 1 });   // 先对准配体
+    viewer.zoom(0.55);             // 再拉远，带出结合口袋
+  } catch (e) {
+    viewer.zoomTo();
+  }
+  viewer.render();
+}
+
+function renderInterTable() {
+  const sum = document.getElementById('interSummary');
+  const rows = document.getElementById('interRows');
+  if (!interData) { return; }
+  const c = interData.counts || {};
+  sum.innerHTML = '共 <b>' + interData.n_residues + '</b> 个残基参与互作 · 氢键 <b>' + (c.hbond || 0) +
+    '</b> · 疏水 <b>' + (c.hydrophobic || 0) + '</b> · π <b>' + (c.pi || 0) +
+    '</b> · 离子 <b>' + (c.ionic || 0) + '</b>';
+  if (!interData.residues.length) {
+    rows.innerHTML = '<tr><td colspan="3" style="color:#8b98a5">未检测到 4.2 Å 内的残基接触</td></tr>';
+    return;
+  }
+  rows.innerHTML = interData.residues.map(function (r) {
+    const chips = r.types.map(function (t) {
+      const col = INTER_COLORS[t] || '#888';
+      return '<span class="chip" style="color:' + col + ';border-color:' + col + '55;background:' + col + '14">' +
+        (INTER_LABELS[t] || t) + '</span>';
+    }).join(' ');
+    const chain = (r.chain && r.chain !== 'A') ? ' · ' + r.chain : '';
+    return '<tr><td><b>' + r.resname + ' ' + r.resid + '</b>' + chain + '</td><td>' + chips +
+      '</td><td class="num">' + r.min_distance.toFixed(2) + ' Å</td></tr>';
+  }).join('');
+}
+
+document.getElementById('cbInter').onchange = function () {
+  interOn = this.checked;
+  drawInteractions();
+};
+
+document.getElementById('bSurf').onclick = () => {
+  if (surf) { viewer.removeSurface(surf); surf = null; }
+  else surf = viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.15, colorscheme: 'gray' });
+  viewer.render();
+};
+document.getElementById('bSpin').onclick = () => {
+  spinning = !spinning;
+  if (spinning) viewer.spin('y'); else viewer.spin(false);
+};
+document.getElementById('bReset').onclick = () => { spinning = false; viewer.spin(false); render(window.__rec); };
+function loadDiag() {
+  if (!jobId) return;
+  const img = document.getElementById('diag2d');
+  const msg = document.getElementById('diagMsg');
+  msg.style.display = 'block'; msg.textContent = '正在生成 2D 相互作用图…';
+  img.style.display = 'none';
+  img.onload = () => { img.style.display = 'block'; msg.style.display = 'none'; };
+  img.onerror = () => { msg.textContent = '2D 图生成失败（可稍后点「重新生成 2D 图」重试）'; };
+  img.src = API + '/api/job/' + jobId + '/diagram2d?t=' + Date.now();
+}
+document.getElementById('bDiag').onclick = loadDiag;
+async function loadDemo(receptorUrl, ligandUrls) {
+  const dtR = new DataTransfer();
+  const rBlob = await (await fetch(receptorUrl)).blob();
+  dtR.items.add(new File([rBlob], receptorUrl.split('/').pop(), { type: 'chemical/x-pdb' }));
+  fR.files = dtR.files;
+  onPick('r');
+
+  const dtL = new DataTransfer();
+  for (const u of ligandUrls) {
+    const b = await (await fetch(u)).blob();
+    dtL.items.add(new File([b], u.split('/').pop(), { type: 'chemical/x-mdl-sdfile' }));
+  }
+  fL.files = dtL.files;
+  onPick('l');
+}
+
+document.getElementById('demoSingle').onclick = () =>
+  loadDemo('/docking/demo/receptor_7XCD.pdb', ['/docking/demo/F27.sdf']);
+document.getElementById('demoBatch').onclick = () =>
+  loadDemo('/docking/demo/receptor_7XCD.pdb',
+           ['/docking/demo/F27.sdf', '/docking/demo/Berberine.sdf', '/docking/demo/AHK.sdf']);
+
+// ═══ 数据库选择器(蛋白结构 / 抗病毒化合物) ═══
+const picker = document.getElementById('picker');
+let pickKind = null, pickTimer = null;
+
+function openPicker(kind) {
+  pickKind = kind;
+  const isRec = kind === 'rec';
+  document.getElementById('pickerTitle').textContent =
+    isRec ? '选择病毒蛋白结构（实验 PDB / AlphaFold / 同源模型）' : '选择抗病毒化合物（可多选加入批量）';
+  document.getElementById('pickerQ').value = '';
+  document.getElementById('pickerInfo').textContent = '加载中…';
+  document.getElementById('pickerList').innerHTML = '';
+  picker.hidden = false;
+  document.getElementById('pickerQ').focus();
+  loadPicker('');
+}
+
+async function loadPicker(q) {
+  const url = pickKind === 'rec'
+    ? API + '/api/catalog/receptors?limit=60&q=' + encodeURIComponent(q)
+    : API + '/api/catalog/ligands?limit=60&q=' + encodeURIComponent(q);
+  try {
+    const r = await fetch(url);
+    const data = await r.json();
+    renderPicker(data.items || [], q);
+    document.getElementById('pickerInfo').textContent = '共 ' + data.total + ' 条' + (q ? '（已筛选）' : '');
+  } catch (e) {
+    document.getElementById('pickerInfo').textContent = '加载失败：' + e.message;
+  }
+}
+
+function renderPicker(items, q) {
+  const list = document.getElementById('pickerList');
+  if (!items.length) { list.innerHTML = '<div style="padding:18px;color:#8b98a5;font-size:12px">没有匹配结果</div>'; return; }
+  list.innerHTML = items.map(function (it, i) {
+    if (pickKind === 'rec') {
+      const srcTxt = it.source === 'pdb' ? 'PDB' : it.source === 'afdb' ? 'AFDB' : '同源';
+      const nm = it.organism || '未注释';
+      const sub = (it.display_id || it.id) + (it.product ? ' · ' + it.product : (it.entry ? ' · ' + it.entry : ''));
+      return '<div class="pr" data-i="' + i + '">' +
+        '<span class="src ' + it.source + '">' + srcTxt + '</span>' +
+        '<div class="meta"><div class="nm">' + nm + '</div>' +
+        '<div class="sub">' + sub + '</div></div></div>';
+    }
+    return '<div class="pr" data-i="' + i + '">' +
+      '<div class="meta"><div class="nm">' + it.name + '</div>' +
+      '<div class="sub">CID ' + it.cid + ' · ' + it.formula + ' · MW ' + it.mw + '</div></div>' +
+      '<button class="pickerAdd">加入</button></div>';
+  }).join('');
+  list._items = items;
+  list.querySelectorAll('.pr').forEach(function (row) {
+    row.onclick = function (ev) {
+      const it = items[+row.getAttribute('data-i')];
+      if (pickKind === 'rec') selectReceptor(it);
+      else if (ev.target.classList.contains('pickerAdd') || true) addLigand(it, row);
+    };
+  });
+}
+
+async function selectReceptor(it) {
+  try {
+    const r = await fetch(API + '/api/receptor_file?src=' + it.source + '&id=' + encodeURIComponent(it.id));
+    if (!r.ok) throw new Error('下载失败 ' + r.status);
+    const blob = await r.blob();
+    const fname = it.file || (it.id + (it.source === 'pdb' ? '.cif' : '.pdb'));
+    setReceptorFile(new File([blob], fname),
+      (it.organism || it.id) + (it.product ? ' · ' + it.product : '') + '（' + (it.display_id || it.id) + '）');
+    closePicker();
+  } catch (e) { alert('受体加载失败：' + e.message); }
+}
+
+function addLigand(it, row) {
+  if (picked.l.length >= 10) { alert('最多 10 个配体'); return; }
+  const name = it.cid ? ('CID' + it.cid) : 'ligand_' + picked.l.length;
+  const f = new File([it.smiles + '\t' + name + '\n'], name + '.smi', { type: 'chemical/x-daylight-smiles' });
+  picked.l.push(f);
+  ligMeta[picked.l.length - 1] = { name: name, smiles: it.smiles };
+  go.disabled = !(picked.r && picked.l.length);
+  document.getElementById('pickL').textContent = '已选择 ' + picked.l.length + ' 个分子（数据库 / 手动输入）';
+  const btn = row.querySelector('.pickerAdd');
+  if (btn) { btn.textContent = '已加入'; btn.disabled = true; }
+  document.getElementById('dbHint').textContent = '已加入 ' + picked.l.length + ' 个数据库化合物';
+  updatePreview();
+}
+
+function closePicker() { picker.hidden = true; pickKind = null; }
+
+document.getElementById('pickRecBtn').onclick = function () { openPicker('rec'); };
+document.getElementById('pickLigBtn').onclick = function () { openPicker('lig'); };
+document.getElementById('pickerClose').onclick = closePicker;
+picker.addEventListener('click', function (e) { if (e.target === picker) closePicker(); });
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    if (!picker.hidden) closePicker();
+    if (!jsmeModal.hidden) jsmeModal.hidden = true;
+  }
+});
+document.getElementById('pickerQ').addEventListener('input', function (e) {
+  clearTimeout(pickTimer);
+  const q = e.target.value.trim();
+  pickTimer = setTimeout(function () { loadPicker(q); }, 220);
+});
+
+go.onclick = start;
+</script>
+</body>
+</html>

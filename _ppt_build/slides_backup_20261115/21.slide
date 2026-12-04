@@ -1,0 +1,67 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 400, paddingLeft: 80, paddingRight: 80, paddingTop: 60, flexDirection: 'column' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <Box>
+                <Text style={{ fontSize: 14, color: '#3D7BD9', letterSpacing: 6, fontWeight: 'bold' }}>NEXT STEPS</Text>
+                <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#0E3F8C', marginTop: 10 }}>接下来做什么</Text>
+            </Box>
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginBottom: 8 }}>
+                平台已上线可用，下面是继续推进的三件事
+            </Text>
+        </Box>
+
+        <Box style={{ width: 64, height: 4, background: '#1E4FA8', marginTop: 14 }} />
+
+        <Box style={{ flexDirection: 'row', gap: 24, marginTop: 30 }}>
+            {[
+                ['01', '补齐数据', '照着覆盖度矩阵的缺口清单干活：优先补「十维全空」的科属，而不是平均用力'],
+                ['02', '保持同步', '结构库与鉴定库按月增量，线上与本地共用同一套库，避免出现两套结论'],
+                ['03', '沉淀流程', '把 ToBRFV 这种「一条链跑完」的做法做成模板，换一个病毒直接套用'],
+            ].map((c, i) => (
+                <Box key={i} style={{ flex: 1, borderTop: '2px solid #1E4FA8', paddingTop: 14 }}>
+                    <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#3D7BD9' }}>{c[0]}</Text>
+                    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C', marginTop: 6 }}>{c[1]}</Text>
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.65, marginTop: 8 }}>{c[2]}</Text>
+                </Box>
+            ))}
+        </Box>
+
+        <Box style={{ marginTop: 22, height: 44, flexDirection: 'row', alignItems: 'center', background: '#F7F9FC', borderLeft: '4px solid #1E4FA8', paddingLeft: 16 }}>
+            <Text style={{ fontSize: 15, color: '#1A2230' }}>
+                当前状态：线上 20 个模块与本地 9 段流水线均已可用，数据版本 v2026-10-27。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flex: 1, background: '#0E3F8C', paddingLeft: 80, paddingRight: 80, paddingTop: 34, paddingBottom: 30, flexDirection: 'column', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Box>
+                <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>谢谢，请老师批评指正</Text>
+                <Text style={{ fontSize: 16, color: '#A8C4E8', marginTop: 10 }}>
+                    平台地址　http://39.106.101.94/　·　数据版本 v2026-10-27
+                </Text>
+            </Box>
+            <Box style={{ alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>平台建设团队</Text>
+                <Text style={{ fontSize: 14, color: '#A8C4E8', marginTop: 5 }}>2026 年 10 月</Text>
+            </Box>
+        </Box>
+
+        <Box>
+            <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.6 }}>
+                「一个入口查全，一条流水线跑完」—— 这句话现在有 20 个模块和 9 段流程撑着。
+            </Text>
+        </Box>
+
+        <Box style={{ borderTop: '1px solid rgba(255,255,255,0.22)', paddingTop: 16 }}>
+            <Text style={{ fontSize: 14, color: '#A8C4E8', lineHeight: 1.8 }}>
+                中国医学科学院北京协和医学院药用植物研究所　·　中国农业大学植物保护学院
+                <br />
+                北京市设施蔬菜创新团队　·　道地药材品质保障与资源持续利用全国重点实验室
+                <br />
+                北京市海淀区马连洼北路 151 号　·　+86-10-57833028　·　implad@implad.ac.cn
+            </Text>
+        </Box>
+    </Box>
+</Slide>

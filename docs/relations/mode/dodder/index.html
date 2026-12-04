@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Dodder · Route — Plant Virus DB</title>
+<meta name="description" content="Dodder (Route): 12 evidence records, 12 viruses, 7 vectors, 0 hosts.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="http://39.106.101.94/relations/mode/dodder/">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Dodder · Route — Plant Virus DB">
+<meta property="og:description" content="Dodder (Route): 12 evidence records, 12 viruses, 7 vectors, 0 hosts.">
+<meta property="og:url" content="http://39.106.101.94/relations/mode/dodder/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f8;color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:#1f6fa9;text-decoration:none}a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#2c6e49);color:#fff;padding:28px 24px 24px}
+.hero-in{max-width:1560px;margin:0 auto}
+.crumb{font-size:12px;opacity:.85;margin-bottom:6px}
+.crumb a{color:#d6ecfa}
+.hero h1{margin:0 0 4px;font-size:30px;word-break:break-word}
+.hero .kind{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:2px 10px;margin-bottom:10px}
+.hero p{margin:0;font-size:14px;opacity:.94;max-width:1400px}
+.wrap{max-width:1560px;margin:0 auto;padding:18px 18px 38px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid #e3e8ee;border-radius:9px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:22px;color:#1a5276;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:11.5px;color:#5d6b7a;margin-top:1px}
+.panel{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.panel h2{margin:0 0 10px;font-size:15px;color:#1a5276}
+.panel h3{margin:12px 0 6px;font-size:12px;color:#5d6b7a;text-transform:uppercase;letter-spacing:.3px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts a{border:1px solid #cfdae4;border-radius:8px;padding:6px 11px;font-size:12px;background:#fff;color:#2c3e50}
+.acts a:hover{border-color:#2e86c1;color:#1a5276;text-decoration:none}
+.def{background:#f8fbfd;border:1px solid #e3e8ee;border-radius:10px;padding:12px 14px;font-size:13px;color:#2c3e50}
+.def .zh{color:#5d6b7a;font-size:12.5px;margin-top:4px}
+.def .meta{font-size:11px;color:#8a99a8;margin-top:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid3 .box{border:1px solid #edf2f6;border-radius:10px;padding:10px 12px;background:#fcfdff}
+.grid3 .box h3{margin:0 0 7px}
+.tag{display:inline-block;background:#eef5fa;color:#1a5276;border-radius:10px;padding:2px 9px;font-size:11.5px;margin:2px 3px 2px 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+.tag b{font-weight:700}
+.tag.host{background:#e8f5e9;color:#2e7d32}
+.tag.vec{background:#fce4ec;color:#c62828}
+.tag.p{background:#e8f1fb;color:#1565c0}
+.tag.m{background:#f2e9fa;color:#6a1b9a}
+.tag.r{background:#e8f5e9;color:#2e7d32}
+.tag.src{background:#f1f4f7;color:#5d6b7a;font-size:9.5px}
+.tag.other{background:#fff7e6;color:#8a5a00}
+.muted{color:#8a99a8;font-size:12px}
+.why{margin-top:6px;font-size:11.5px;color:#8a99a8;line-height:1.55}
+.table-wrap{overflow-x:auto;border:1px solid #e3e8ee;border-radius:10px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:#f7fafc;color:#5d6b7a;font-size:11.5px;letter-spacing:.3px;text-align:left;padding:8px 9px;border-bottom:1px solid #e3e8ee;white-space:nowrap}
+tbody td{padding:6px 9px;border-bottom:1px solid #f1f5f8;vertical-align:top}
+tbody tr:hover{background:#eef5fa}
+td.num{text-align:right;font-variant-numeric:tabular-nums;color:#1e6b45;font-weight:700;white-space:nowrap}
+.doi{font-size:10.5px;word-break:break-all}
+.quote{color:#8a99a8;font-size:10.5px;max-width:420px}
+.legend{font-size:11.5px;color:#5d6b7a;line-height:1.8}
+footer{max-width:1560px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color:#8a99a8;text-align:center}
+@media(max-width:760px){.grid3{grid-template-columns:1fr}.hero{padding:18px 14px}.wrap{padding:12px}.hero h1{font-size:22px}}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=10"></script>
+<script src="/i18n.js?v=6"></script>
+
+<header class="hero"><div class="hero-in">
+  <div class="crumb"><a href="/">Plant Virus DB</a> › <a href="/relations/">Relations</a> › <a href="/relations/mode/"><span data-i18n="Modes|传播方式">Modes</span></a> › Dodder</div>
+  <span class="kind">↗ <span data-i18n="Route|途径">Route</span></span>
+  <h1>Dodder</h1>
+  <p data-i18n-html="Virus is transmitted by the parasitic plant dodder (Cuscuta spp.).|病毒通过寄生植物菟丝子（Cuscuta spp.）传播。">Virus is transmitted by the parasitic plant dodder (Cuscuta spp.).</p>
+</div></header>
+<main class="wrap">
+  <section class="kpis">
+    <div class="kpi"><b>12</b><span>evidence records</span></div>
+    <div class="kpi"><b>12</b><span>viruses</span></div>
+    <div class="kpi"><b>7</b><span>vectors</span></div>
+    <div class="kpi"><b>0</b><span>hosts</span></div>
+    <div class="kpi"><b>47</b><span>DOIs</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="acts">
+      <a href="/relations/explorer/?anchor=transmission&amp;layer=route&amp;mode=Dodder&amp;view=table"><span data-i18n="Open in Explorer (table) →|在 Explorer 中打开（表格）→">Open in Explorer (table) →</span></a>
+      <a href="/relations/explorer/?anchor=transmission&amp;layer=route&amp;view=network&amp;mode=Dodder"><span data-i18n="Network →|网络 →">Network →</span></a>
+      <a href="/relations/explorer/?anchor=transmission&amp;layer=route&amp;view=sankey&amp;mode=Dodder"><span data-i18n="Sankey →|桑基 →">Sankey →</span></a>
+      <a href="/vector/?full=1&amp;transmission=Dodder"><span data-i18n="Card table →|卡片表 →">Card table →</span></a>
+      <a href="/relations/mode/"><span data-i18n="← All modes|← 全部传播方式">← All modes</span></a>
+    </div>
+    <div class="def" style="margin-top:10px">
+      <b>Dodder</b>
+      <div data-i18n-html="Virus is transmitted by the parasitic plant dodder (Cuscuta spp.).|病毒通过寄生植物菟丝子（Cuscuta spp.）传播。">Virus is transmitted by the parasitic plant dodder (Cuscuta spp.).</div>
+      <div class="meta" data-i18n="Layer: Route · 12 evidence records · 47 DOIs|层：途径 · 12 条证据记录 · 47 个 DOI">Layer: Route · 12 evidence records · 47 DOIs</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="Partners|相关实体">Partners</h2>
+    <div class="grid3">
+      <div class="box"><h3 data-i18n="Viruses|病毒">Viruses</h3><a class="tag" href="/virus/Beet%20curly%20top%20virus">Beet curly top virus <b>1</b></a><a class="tag" href="/virus/Beet%20yellows%20virus">Beet yellows virus <b>1</b></a><a class="tag" href="/virus/Citrus%20tristeza%20virus">Citrus tristeza virus <b>1</b></a><a class="tag" href="/virus/Citrus%20yellow%20mosaic%20virus">Citrus yellow mosaic virus <b>1</b></a><a class="tag" href="/virus/Cucumber%20green%20mottle%20mosaic%20virus">Cucumber green mottle mosaic virus <b>1</b></a><a class="tag" href="/virus/Grapevine%20leafroll%20ass.%20virus%207">Grapevine leafroll ass. virus 7 <b>1</b></a><a class="tag" href="/virus/Grapevine%20virus%20B">Grapevine virus B <b>1</b></a><a class="tag" href="/virus/Ilarvirus%20ApMV">Ilarvirus ApMV <b>1</b></a><a class="tag" href="/virus/Little%20cherry%20virus%202">Little cherry virus 2 <b>1</b></a><a class="tag" href="/virus/Sunflower%20necrosis%20virus">Sunflower necrosis virus <b>1</b></a><span class="tag">+2</span></div>
+      <div class="box"><h3 data-i18n="Vectors|媒介">Vectors</h3><span class="tag vec">Mealybug <b>4</b></span><span class="tag vec">Aphid <b>2</b></span><span class="tag vec">Leafhopper <b>1</b></span><span class="tag vec">Bumblebee; Cuscuta <b>1</b></span><span class="tag vec"><a href="/relations/vector/thrips/">Thrips</a> <b>1</b></span><span class="tag vec">Whitefly <b>1</b></span><span class="tag vec">Nematode <b>1</b></span></div>
+      <div class="box"><h3 data-i18n="Hosts|宿主">Hosts</h3><span class="muted">—</span><div class="why" data-i18n="Not recorded · None of these 12 assertions carries hosts; blank means &quot;not recorded in the literature&quot;, not &quot;absent&quot;.|未记录 · 这 12 条断言均未携带宿主；空白表示「文献未记录」，不是「不存在」。">Not recorded · None of these 12 assertions carries hosts; blank means &quot;not recorded in the literature&quot;, not &quot;absent&quot;.</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="Co-occurring modes|共现标签">Co-occurring modes</h2>
+    <div class="grid3"><div class="box"><h3 data-i18n="Persistence|持久性">Persistence</h3><span class="muted">—</span><div class="why" data-i18n="Not recorded · None of these 12 assertions carries Persistence; blank means &quot;not recorded in the literature&quot;, not &quot;absent&quot;.|未记录 · 这 12 条断言均未携带持久性；空白表示「文献未记录」，不是「不存在」。">Not recorded · None of these 12 assertions carries Persistence; blank means &quot;not recorded in the literature&quot;, not &quot;absent&quot;.</div></div><div class="box"><h3 data-i18n="Mechanism|机制">Mechanism</h3><span class="muted">—</span><div class="why" data-i18n="Not recorded · None of these 12 assertions carries Mechanism; blank means &quot;not recorded in the literature&quot;, not &quot;absent&quot;.|未记录 · 这 12 条断言均未携带机制；空白表示「文献未记录」，不是「不存在」。">Not recorded · None of these 12 assertions carries Mechanism; blank means &quot;not recorded in the literature&quot;, not &quot;absent&quot;.</div></div><div class="box"><h3 data-i18n="Route|途径">Route</h3><a class="tag other" href="/relations/mode/sap-transmissible/">Sap-transmissible 8</a><a class="tag other" href="/relations/mode/vegetative-propagation/">Vegetative propagation 8</a><a class="tag other" href="/relations/mode/seed-borne/">Seed-borne 6</a><a class="tag other" href="/relations/mode/graft/">Graft 3</a><a class="tag other" href="/relations/mode/pollen/">Pollen 2</a><a class="tag other" href="/relations/mode/soil-borne/">Soil-borne 1</a><a class="tag other" href="/relations/mode/water-borne/">Water-borne 1</a></div></div>
+    <p class="legend" style="margin-top:8px" data-i18n-html="Co-occurrence comes from the same assertion row, not causal inference. Persistence, mechanism and route are three orthogonal layers; this page only uses the current label as an entry point.|共现来自同一行断言，不是因果推断。持久性、机制、途径是三层正交标签；本页只把当前标签作为入口。">Co-occurrence comes from the same assertion row, not causal inference. Persistence, mechanism and route are three orthogonal layers; this page only uses the current label as an entry point.</p>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="evidence (12 records, first 12 shown)|证据（12 条，显示前 12 条）">evidence (12 records, first 12 shown)</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th data-i18n="Virus|病毒">Virus</th><th data-i18n="Vector|媒介">Vector</th><th data-i18n="Host|宿主">Host</th><th data-i18n="Persistence|持久性">Persistence</th><th data-i18n="Mechanism|机制">Mechanism</th><th data-i18n="Route|途径">Route</th><th>DOI</th></tr></thead>
+      <tbody><tr><td><a href="/virus/Beet%20curly%20top%20virus">Beet curly top virus</a></td><td>Leafhopper</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Seed-borne <b>1</b></span><span class="tag r">Dodder <b>1</b></span></td><td><a class="doi" href="https://doi.org/10.1094/pdis-11-20-2330-pdn" target="_blank" rel="noopener">10.1094/pdis-11-20-2330-pdn</a><br><a class="doi" href="https://doi.org/10.3390/v9100299" target="_blank" rel="noopener">10.3390/v9100299</a></td></tr><tr><td><a href="/virus/Beet%20yellows%20virus">Beet yellows virus</a></td><td>Aphid</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Seed-borne <b>1</b></span><span class="tag r">Sap-transmissible <b>1</b></span><span class="tag r">Dodder <b>1</b></span></td><td><a class="doi" href="https://doi.org/10.1093/jee/83.6.2448" target="_blank" rel="noopener">10.1093/jee/83.6.2448</a><br><a class="doi" href="https://doi.org/10.1111/j.1744-7348.1964.tb03800.x" target="_blank" rel="noopener">10.1111/j.1744-7348.1964.tb03800.x</a></td></tr><tr><td><a href="/virus/Citrus%20tristeza%20virus">Citrus tristeza virus</a></td><td>Aphid</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Vegetative propagation <b>1</b></span><span class="tag r">Dodder <b>1</b></span></td><td><a class="doi" href="https://doi.org/10.1016/s0232-4393(89)80092-7" target="_blank" rel="noopener">10.1016/s0232-4393(89)80092-7</a><br><a class="doi" href="https://doi.org/10.1094/pdis-05-18-0811-re" target="_blank" rel="noopener">10.1094/pdis-05-18-0811-re</a></td></tr><tr><td><a href="/virus/Citrus%20yellow%20mosaic%20virus">Citrus yellow mosaic virus</a></td><td>Mealybug</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Sap-transmissible <b>1</b></span><span class="tag r">Vegetative propagation <b>1</b></span><span class="tag r">Graft <b>1</b></span><span class="tag">+1</span></td><td><a class="doi" href="https://doi.org/10.1094/pd-80-0590" target="_blank" rel="noopener">10.1094/pd-80-0590</a></td></tr><tr><td><a href="/virus/Cucumber%20green%20mottle%20mosaic%20virus">Cucumber green mottle mosaic virus</a></td><td>Bumblebee; Cuscuta</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Seed-borne <b>1</b></span><span class="tag r">Sap-transmissible <b>1</b></span><span class="tag r">Soil-borne <b>1</b></span><span class="tag">+3</span></td><td><a class="doi" href="https://doi.org/10.1007/bf01981969" target="_blank" rel="noopener">10.1007/bf01981969</a><br><a class="doi" href="https://doi.org/10.1007/bf02979754" target="_blank" rel="noopener">10.1007/bf02979754</a></td></tr><tr><td><a href="/virus/Grapevine%20leafroll%20ass.%20virus%207">Grapevine leafroll ass. virus 7</a></td><td>Mealybug</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Vegetative propagation <b>1</b></span><span class="tag r">Dodder <b>1</b></span></td><td><a class="doi" href="https://doi.org/10.1094/pdis-93-10-0999" target="_blank" rel="noopener">10.1094/pdis-93-10-0999</a><br><a class="doi" href="https://doi.org/10.1094/pdis-94-4-0471" target="_blank" rel="noopener">10.1094/pdis-94-4-0471</a></td></tr><tr><td><a href="/virus/Grapevine%20virus%20B">Grapevine virus B</a></td><td>Mealybug</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Sap-transmissible <b>1</b></span><span class="tag r">Vegetative propagation <b>1</b></span><span class="tag r">Dodder <b>1</b></span></td><td><a class="doi" href="https://doi.org/10.1080/07060661.2012.670138" target="_blank" rel="noopener">10.1080/07060661.2012.670138</a><br><a class="doi" href="https://doi.org/10.1094/phyto-10-11-0289" target="_blank" rel="noopener">10.1094/phyto-10-11-0289</a></td></tr><tr><td><a href="/virus/Ilarvirus%20ApMV">Ilarvirus ApMV</a></td><td>—</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Seed-borne <b>1</b></span><span class="tag r">Sap-transmissible <b>1</b></span><span class="tag r">Vegetative propagation <b>1</b></span><span class="tag">+2</span></td><td><a class="doi" href="https://doi.org/10.1007/s10658-014-0580-9" target="_blank" rel="noopener">10.1007/s10658-014-0580-9</a><br><a class="doi" href="https://doi.org/10.1046/j.1365-3059.2000.00477.x" target="_blank" rel="noopener">10.1046/j.1365-3059.2000.00477.x</a></td></tr><tr><td><a href="/virus/Little%20cherry%20virus%202">Little cherry virus 2</a></td><td>Mealybug</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Vegetative propagation <b>1</b></span><span class="tag r">Dodder <b>1</b></span></td><td><a class="doi" href="https://doi.org/10.1080/07060668609501834" target="_blank" rel="noopener">10.1080/07060668609501834</a><br><a class="doi" href="https://doi.org/10.1094/pdis-06-17-0783-pdn" target="_blank" rel="noopener">10.1094/pdis-06-17-0783-pdn</a></td></tr><tr><td><a href="/virus/Sunflower%20necrosis%20virus">Sunflower necrosis virus</a></td><td>Thrips</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Seed-borne <b>1</b></span><span class="tag r">Sap-transmissible <b>1</b></span><span class="tag r">Pollen <b>1</b></span><span class="tag">+1</span></td><td><a class="doi" href="https://doi.org/10.1094/pd-68-331" target="_blank" rel="noopener">10.1094/pd-68-331</a><br><a class="doi" href="https://doi.org/10.1094/pd-75-0450" target="_blank" rel="noopener">10.1094/pd-75-0450</a></td></tr><tr><td><a href="/virus/Sweet%20potato%20mild%20mottle%20virus">Sweet potato mild mottle virus</a></td><td>Whitefly</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Sap-transmissible <b>1</b></span><span class="tag r">Vegetative propagation <b>1</b></span><span class="tag r">Dodder <b>1</b></span></td><td><a class="doi" href="https://doi.org/10.1016/j.virusres.2003.12.020" target="_blank" rel="noopener">10.1016/j.virusres.2003.12.020</a><br><a class="doi" href="https://doi.org/10.1094/pdis-07-11-0550" target="_blank" rel="noopener">10.1094/pdis-07-11-0550</a></td></tr><tr><td><a href="/virus/Tobacco%20rattle%20virus">Tobacco rattle virus</a></td><td>Nematode</td><td>—</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="tag r">Seed-borne <b>1</b></span><span class="tag r">Sap-transmissible <b>1</b></span><span class="tag r">Vegetative propagation <b>1</b></span><span class="tag">+2</span></td><td><a class="doi" href="https://doi.org/10.1007/978-1-4684-0841-6" target="_blank" rel="noopener">10.1007/978-1-4684-0841-6</a><br><a class="doi" href="https://doi.org/10.1007/bf01977394" target="_blank" rel="noopener">10.1007/bf01977394</a></td></tr></tbody>
+    </table></div>
+    <p class="legend" style="margin-top:8px" data-i18n-html="The full evidence table and TSV export live in the <a href=&quot;/relations/explorer/?anchor=transmission&amp;layer=route&amp;mode=Dodder&amp;view=table&quot;>Explorer</a>; the 12 rows here are a static-page summary. &quot;—&quot; means the field is not recorded for that assertion (blank is not zero); route-only assertions usually come from the literature-description layer and often record only virus + route ± vector group (e.g. Aphid), so host/persistence/mechanism may be blank.|完整证据表与 TSV 导出在 <a href=&quot;/relations/explorer/?anchor=transmission&amp;layer=route&amp;mode=Dodder&amp;view=table&quot;>Explorer</a>；这里的 12 条只是静态页摘要。「—」说明该字段未记录（空白≠为零）；途径类断言多来自文献描述层，常只记到病毒 + 途径 ± 媒介群组（如 Aphid），宿主/持久性/机制可能整列留空。">The full evidence table and TSV export live in the <a href="/relations/explorer/?anchor=transmission&amp;layer=route&amp;mode=Dodder&amp;view=table">Explorer</a>; the 12 rows here are a static-page summary. "—" means the field is not recorded for that assertion (blank is not zero); route-only assertions usually come from the literature-description layer and often record only virus + route ± vector group (e.g. Aphid), so host/persistence/mechanism may be blank.</p>
+  </section>
+
+  <section class="panel legend">
+    <span data-i18n-html="<b>How to read.</b> This page is one canonical label in the <b>Route</b> layer. A single virus–vector record can carry a persistence, a mechanism and a route label at the same time; the three layers are not synonyms and this page does not merge them. Within the mechanism layer, <b>Circulative</b> is a parent of <b>Propagative</b> / <b>Non-propagative</b>; mechanism label counts are therefore not additive. A triplet means the virus was recorded in that vector and host, not that the vector feeds on the host. Counts are evidence records; DOI counts are de-duplicated. Snapshot: 2026-11-21T23:36:11+00:00 · pvdb-rel-20261122-c6f44fb23e.|<b>怎么看这张页。</b> 本页是 <b>途径</b> 层的一个规范标签。同一条病毒–媒介记录可同时携带持久性、机制与途径标签；三层不是同义词，本页不合并它们。机制层内 <b>Circulative</b> 是 <b>Propagative</b> / <b>Non-propagative</b> 的父标签，因此机制标签计数不可加和。三元组表示病毒被记录于该媒介与宿主，不代表媒介取食该宿主。计数为证据记录数；DOI 去重。快照：2026-11-21T23:36:11+00:00 · pvdb-rel-20261122-c6f44fb23e。"><b>How to read.</b> This page is one canonical label in the <b>Route</b> layer. A single virus–vector record can carry a persistence, a mechanism and a route label at the same time; the three layers are not synonyms and this page does not merge them. Within the mechanism layer, <b>Circulative</b> is a parent of <b>Propagative</b> / <b>Non-propagative</b>; mechanism label counts are therefore not additive. A triplet means the virus was recorded in that vector and host, not that the vector feeds on the host. Counts are evidence records; DOI counts are de-duplicated. Snapshot: 2026-11-21T23:36:11+00:00 · pvdb-rel-20261122-c6f44fb23e.</span>
+
+
+
+
+
+
+  </section>
+</main>
+
+<footer>Generated from the same assertion table as the Relations Explorer. Counts are evidence records, not GenBank accessions. · <a href="/relations/">Relations hub</a> · <a href="/relations/explorer/">Four-axis Explorer</a> · <a href="/methods.html">Methods &amp; limits</a></footer>
+</body>
+</html>

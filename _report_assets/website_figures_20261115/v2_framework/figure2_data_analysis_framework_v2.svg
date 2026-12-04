@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024" role="img" aria-labelledby="title description">
+  <title id="title">Figure 2. Data and analysis framework</title>
+  <desc id="description">Plant Virus Database Platform. Independent data integration and user analysis pathways support shared web delivery. Sequence inputs connect to four parallel analysis tools; research questions connect to BM25 retrieval and LLM answers. Only ORF and protein annotation feeds sequence and annotation files into GenBank submission packaging. Data files, dataset SQLite records and API indexes, and knowledge documents with BM25 indexes are distinct storage types.</desc>
+  <defs>
+    <style>
+      text {font-family: 'Segoe UI', 'Helvetica Neue', sans-serif; fill:#263e48;}
+      .title {font-size:34px; font-weight:650; letter-spacing:-0.6px; fill:#236795;}
+      .subtitle {font-size:20px; fill:#526975;}
+      .lane {font-size:25px; font-weight:650;}
+      .heading {font-size:21px; font-weight:650;}
+      .body {font-size:19px;}
+      .small {font-size:16px; fill:#526975;}
+      .tool {font-size:20px; font-weight:650; fill:#236795;}
+      .detail {font-size:17px; fill:#46616e;}
+      .blue {fill:#236795;}
+      .green {fill:#40876a;}
+      .flow {fill:none; stroke:#8296a1; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;}
+      .reference {fill:none; stroke:#7a9d92; stroke-width:1.6; stroke-dasharray:5 5; stroke-linejoin:round;}
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6.2" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L6.2,4 L1,7" fill="none" stroke="#8296a1" stroke-width="1.5"/></marker>
+    <marker id="blue-arrow" markerWidth="8" markerHeight="8" refX="6.2" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L6.2,4 L1,7" fill="none" stroke="#236795" stroke-width="1.5"/></marker>
+    <marker id="green-arrow" markerWidth="8" markerHeight="8" refX="6.2" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L6.2,4 L1,7" fill="none" stroke="#7a9d92" stroke-width="1.5"/></marker>
+  </defs>
+  <rect width="1536" height="1024" fill="#fbfcfd"/>
+  <text class="title" x="56" y="65">Figure 2. Data and analysis framework</text>
+  <text class="subtitle" x="57" y="102">Plant Virus Database Platform</text>
+  <path d="M56 125H1480" stroke="#dce5e9" stroke-width="1"/>
+  <text class="lane blue" x="56" y="162">Data integration pathway</text>
+  <text class="lane blue" x="720" y="162">User analysis pathway</text>
+  <path d="M680 190V797" stroke="#dce5e9" stroke-width="1"/>
+
+  <g id="external-sources" data-bounds="56,190,584,138">
+    <rect x="56" y="190" width="584" height="138" rx="6" fill="#fbfcfd" stroke="#b8cad4" stroke-width="1.4"/>
+    <path d="M56 208V310" stroke="#236795" stroke-width="3"/>
+    <text class="heading" x="78" y="220">External data sources</text>
+    <text class="body" x="78" y="248">NCBI GenBank · ICTV · SRA</text>
+    <text class="body" x="78" y="274">UniProt · PDB · AlphaFold DB</text>
+    <text class="body" x="78" y="300">EPPO · DPV · PubMed · PubChem</text>
+    <text class="small" x="460" y="220">Representative sources</text>
+  </g>
+  <path id="sources-to-curation" class="flow" d="M348 328V350" marker-end="url(#arrow)"/>
+  <g id="curation" data-bounds="56,350,584,116">
+    <rect x="56" y="350" width="584" height="116" rx="6" fill="#fbfcfd" stroke="#b8cad4" stroke-width="1.4"/>
+    <path d="M56 368V448" stroke="#236795" stroke-width="3"/>
+    <text class="heading" x="78" y="381">Curation &amp; integration</text>
+    <text class="body" x="78" y="408">Taxonomy mapping · QC · Deduplication</text>
+    <text class="body" x="78" y="434">Annotation · Source linking</text>
+    <text class="small" x="428" y="447">Python / Shell pipelines</text>
+  </g>
+  <path id="curation-to-indexes" class="flow" d="M348 466V492" marker-end="url(#arrow)"/>
+  <g id="data-indexes" data-bounds="56,492,584,166">
+    <rect x="56" y="492" width="584" height="166" rx="6" fill="#f5f9fa" stroke="#b8cad4" stroke-width="1.4"/>
+    <text class="heading" x="78" y="524">Curated data &amp; indexes</text>
+    <path d="M256 544V642M444 544V642" stroke="#ccdade" stroke-width="1"/>
+    <g id="data-files">
+      <text x="78" y="565" font-size="18" font-weight="650">Data files</text>
+      <text class="detail" x="78" y="591">FASTA · TSV / CSV</text>
+      <text class="detail" x="78" y="614">JSON · Images</text>
+      <text class="detail" x="78" y="637">PDB / CIF</text>
+    </g>
+    <g id="dataset-sqlite-indexes">
+      <text x="276" y="565" font-size="18" font-weight="650">SQLite records</text>
+      <text class="detail" x="276" y="591">&amp; API indexes</text>
+    </g>
+    <g id="knowledge-corpus-index">
+      <text x="464" y="565" font-size="18" font-weight="650">Knowledge</text>
+      <text x="464" y="588" font-size="18" font-weight="650">documents</text>
+      <text class="detail" x="464" y="614">&amp; BM25 index</text>
+    </g>
+  </g>
+  <path id="indexes-to-resource-api" class="flow" d="M348 658V684" marker-end="url(#arrow)"/>
+  <g id="resource-apis" data-bounds="56,684,584,110">
+    <rect x="56" y="684" width="584" height="110" rx="6" fill="#fbfcfd" stroke="#b8cad4" stroke-width="1.4"/>
+    <path d="M56 702V776" stroke="#236795" stroke-width="3"/>
+    <text class="heading" x="78" y="715">Resource APIs &amp; retrieval</text>
+    <text class="body" x="78" y="744">Read-only Flask APIs</text>
+    <text class="body" x="78" y="773">Entity lookup · BM25 passage retrieval</text>
+  </g>
+
+  <text class="small" x="720" y="203" font-weight="650">User inputs</text>
+  <g id="sequence-input" data-bounds="720,218,488,54">
+    <rect x="720" y="218" width="488" height="54" rx="5" fill="#f0f7fa" stroke="#8cb1c6" stroke-width="1.4"/>
+    <path d="M744 233L750 238L744 243L750 248L744 253M758 233L752 238L758 243L752 248L758 253M747 236H755M747 246H755" fill="none" stroke="#236795" stroke-width="1.5"/>
+    <text x="778" y="252" font-size="21" font-weight="650" class="blue">Sequence / contigs</text>
+  </g>
+  <g id="question-input" data-bounds="1240,218,240,54">
+    <rect x="1240" y="218" width="240" height="54" rx="5" fill="#f2f8f4" stroke="#9bbbaf" stroke-width="1.4"/>
+    <text x="1260" y="252" font-size="20" font-weight="650" class="green">Research questions</text>
+  </g>
+  <path id="sequence-to-analysis" class="flow" d="M964 272V300" stroke="#236795" marker-end="url(#blue-arrow)"/>
+  <path id="question-to-knowledge" class="flow" d="M1360 272V300" marker-end="url(#green-arrow)"/>
+
+  <g id="analysis-services" data-bounds="720,300,488,426">
+    <rect x="720" y="300" width="488" height="426" rx="6" fill="#f0f7fa" stroke="#236795" stroke-width="1.8"/>
+    <text x="738" y="333" class="heading blue" font-size="23">Analysis services</text>
+    <path d="M738 344H1186" stroke="#b5ceda" stroke-width="1"/>
+    <g id="virus-identification" data-bounds="738,360,213,104">
+      <rect x="738" y="360" width="213" height="104" rx="4" fill="#fbfcfd" stroke="#aac6d4" stroke-width="1.2"/>
+      <text class="tool" x="753" y="390">Virus identification</text>
+      <text class="detail" x="753" y="420">Metagenomic</text>
+      <text class="detail" x="753" y="443">classification</text>
+    </g>
+    <g id="orf-protein-annotation" data-bounds="971,360,213,104">
+      <rect x="971" y="360" width="213" height="104" rx="4" fill="#fbfcfd" stroke="#aac6d4" stroke-width="1.2"/>
+      <text class="tool" x="986" y="389">ORF &amp; protein</text>
+      <text class="tool" x="986" y="413">annotation</text>
+      <text x="986" y="438" font-size="16" fill="#46616e">Coding regions</text>
+      <text x="986" y="458" font-size="16" fill="#46616e">· Domain evidence</text>
+    </g>
+    <g id="primer-design" data-bounds="738,486,213,104">
+      <rect x="738" y="486" width="213" height="104" rx="4" fill="#fbfcfd" stroke="#aac6d4" stroke-width="1.2"/>
+      <text class="tool" x="753" y="523">Primer design</text>
+      <text class="detail" x="753" y="556">PCR / qPCR</text>
+    </g>
+    <g id="mirna-target-prediction" data-bounds="971,486,213,104">
+      <rect x="971" y="486" width="213" height="104" rx="4" fill="#fbfcfd" stroke="#aac6d4" stroke-width="1.2"/>
+      <text class="tool" x="986" y="516">miRNA target</text>
+      <text class="tool" x="986" y="540">prediction</text>
+      <text class="detail" x="986" y="570">Host-virus candidates</text>
+    </g>
+    <path id="orf-to-submission" data-source="orf-protein-annotation" data-target="submission-packaging" d="M1184 412H1196V612H1056V630" fill="none" stroke="#236795" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#blue-arrow)"/>
+    <g id="submission-packaging" data-bounds="738,630,446,82">
+      <rect x="738" y="630" width="446" height="82" rx="4" fill="#fbfcfd" stroke="#aac6d4" stroke-width="1.2"/>
+      <text x="753" y="655" font-size="20" font-weight="650" class="blue">Submission packaging</text>
+      <text x="753" y="679" font-size="17" fill="#46616e">GenBank sequence &amp; annotation files</text>
+      <text class="small" x="753" y="700">Requires sequence + annotation</text>
+    </g>
+  </g>
+
+  <g id="knowledge-services" data-bounds="1240,300,240,280">
+    <rect x="1240" y="300" width="240" height="280" rx="6" fill="#f2f8f4" stroke="#8db29e" stroke-width="1.5"/>
+    <text x="1256" y="333" font-size="21" font-weight="650" class="green">Knowledge services</text>
+    <path d="M1256 344H1464" stroke="#c1d6c8" stroke-width="1"/>
+    <g id="bm25-llm" data-bounds="1256,360,208,88">
+      <rect x="1256" y="360" width="208" height="88" rx="4" fill="#fbfcfd" stroke="#afcbbb" stroke-width="1.2"/>
+      <text x="1272" y="395" font-size="20" font-weight="650" class="green">BM25 retrieval</text>
+      <text x="1272" y="424" font-size="20" font-weight="650" class="green">+ LLM</text>
+    </g>
+    <path id="retrieval-to-answers" class="flow" d="M1360 448V486" marker-end="url(#green-arrow)"/>
+    <g id="source-cited-answers" data-bounds="1256,486,208,74">
+      <rect x="1256" y="486" width="208" height="74" rx="4" fill="#fbfcfd" stroke="#afcbbb" stroke-width="1.2"/>
+      <text x="1272" y="518" font-size="20" font-weight="650" class="green">Source-cited</text>
+      <text x="1272" y="543" font-size="20" font-weight="650" class="green">answers</text>
+    </g>
+  </g>
+
+  <path id="curated-references-to-analysis" data-source="data-indexes" data-target="analysis-services" class="reference" d="M640 601H720" marker-end="url(#green-arrow)"/>
+  <text x="646" y="571" font-size="13" fill="#5c7d70">Curated</text>
+  <text x="646" y="588" font-size="13" fill="#5c7d70">references</text>
+  <path id="knowledge-index-to-retrieval" data-source="knowledge-corpus-index" data-target="bm25-llm" class="reference" d="M628 630H662V756H956M972 756H1224V405H1256" marker-end="url(#green-arrow)"/>
+  <path d="M956 756Q964 742 972 756" fill="none" stroke="#7a9d92" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <rect x="1092" y="765" width="116" height="23" fill="#fbfcfd"/>
+  <text x="1094" y="782" font-size="14" fill="#5c7d70">Knowledge index</text>
+
+  <path id="resources-to-web" class="flow" d="M348 794V832" marker-end="url(#arrow)"/>
+  <path id="analysis-to-web" class="flow" d="M964 726V832" marker-end="url(#arrow)"/>
+  <path id="knowledge-to-web" class="flow" d="M1360 580V832" marker-end="url(#arrow)"/>
+  <g id="shared-web-delivery" data-bounds="56,832,1424,96">
+    <rect x="56" y="832" width="1424" height="96" rx="6" fill="#edf5f5" stroke="#85b5b1" stroke-width="1.5"/>
+    <text x="78" y="864" font-size="24" font-weight="650" fill="#236795">Web delivery &amp; interactive exploration</text>
+    <text x="78" y="891" font-size="19">Nginx routing · HTML / CSS / JavaScript · Dash / Plotly</text>
+    <text x="872" y="891" font-size="18" fill="#46616e">Global search · Virus explorer · Interactive views</text>
+  </g>
+  <g id="final-outputs">
+    <path d="M412 946V985M768 946V985M1124 946V985" stroke="#d3dee2" stroke-width="1"/>
+    <text x="56" y="962" font-size="18" font-weight="600">Entity records &amp; evidence</text>
+    <text x="434" y="956" font-size="18" font-weight="600">Classification, annotations</text>
+    <text x="434" y="980" font-size="18" font-weight="600">&amp; predictions</text>
+    <text x="790" y="956" font-size="18" font-weight="600">Downloads &amp;</text>
+    <text x="790" y="980" font-size="18" font-weight="600">submission packages</text>
+    <text x="1146" y="962" font-size="18" font-weight="600">Read-only REST API</text>
+  </g>
+  <text x="56" y="1009" font-size="15" fill="#526975">Source provenance retained · Predictions distinguished from experiments</text>
+</svg>

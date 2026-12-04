@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Methods, Data Provenance &amp; Limits — Virus Profile | Plant Virus DB</title>
+<meta name="description" content="How the Virus Profile pages are built: entity model, sequence and RNA layers, variation, host/vector evidence, regulations, control, AI summaries, rights, coverage, reproducibility and limitations. 病毒全档的方法、数据来源与使用边界。">
+<link rel="canonical" href="http://39.106.101.94/viruspage/methods.html">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/viruspage/app.css">
+</head>
+<body>
+<script src="/lib/site-nav.js?v=7"></script>
+<script src="/i18n.js?v=6"></script>
+
+<div class="wrap">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="hero-main">
+      <div class="eyebrow" data-i18n="METHODS · DATA PROVENANCE|方法与数据来源">METHODS · DATA PROVENANCE</div>
+      <h1 id="page-title">Methods, Data Provenance &amp; Limits</h1>
+      <div class="zh" data-i18n="Methods, data provenance and usage boundaries for Virus Profiles|病毒全档的方法、数据来源与使用边界">Methods, data provenance and usage boundaries for Virus Profiles</div>
+      <div class="sub">Public, citable methods page for <code>/viruspage/</code> · Build 2026-11-28 · Site data version 2026-11-29</div>
+      <div class="alias" data-i18n-html="&lt;b&gt;Scope:&lt;/b&gt; this page documents how entity pages, sequence records, RNA predictions, variation, host/vector associations, regulatory mentions, control records and AI summaries are assembled, and what the displayed counts do &lt;i&gt;not&lt;/i&gt; mean.|&lt;b&gt;范围：&lt;/b&gt;本页说明各层数据的来源、归并规则、证据等级与显示上限：实体页、序列记录、RNA 预测、变异、宿主与媒介关联、监管提及、防控记录与 AI 综述如何组装，以及页面所显示计数&lt;i&gt;不&lt;/i&gt;代表什么。"><b>Scope:</b> this page documents how entity pages, sequence records, RNA predictions, variation, host/vector associations, regulatory mentions, control records and AI summaries are assembled, and what the displayed counts do <i>not</i> mean.</div>
+    </div>
+    <div class="hero-side">
+      <div class="actions">
+        <a href="#cite" data-i18n="Cite this page|引用">Cite this page</a>
+        <a href="/viruspage/" data-i18n="Virus profiles|病毒全档">Virus profiles</a>
+        <a href="/help/" data-i18n="Help|帮助">Help</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="kpis" aria-label="At a glance">
+    <div class="kpi"><b>4,966</b><span data-i18n="Virus entities|病毒实体">Virus entities</span></div>
+    <div class="kpi"><b>213,112</b><span data-i18n="GenBank records|GenBank 记录">GenBank records</span></div>
+    <div class="kpi"><b>1,066</b><span data-i18n="Acronyms|缩写">Acronyms</span></div>
+    <div class="kpi"><b>480</b><span data-i18n="Variation bundles|变异预计算">Variation bundles</span></div>
+    <div class="kpi"><b>2026-11-26</b><span data-i18n="Bundle build|构建日期">Bundle build</span></div>
+  </div>
+
+  <nav class="sec" aria-label="Contents" style="padding:12px 16px;margin-bottom:14px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <b style="color:var(--navy)" data-i18n="Contents|目录">Contents</b>
+      <span class="small muted" data-i18n="Jump to a section|跳转到分区">Jump to a section</span>
+    </div>
+    <div class="chips" style="margin-top:8px">
+      <a class="chip" href="#scope" data-i18n="1 Scope|范围">1 Scope</a>
+      <a class="chip" href="#entities" data-i18n="2 Entities|实体">2 Entities</a>
+      <a class="chip" href="#sequences" data-i18n="3 Sequences|序列">3 Sequences</a>
+      <a class="chip" href="#rna" data-i18n="4 RNA|结构">4 RNA</a>
+      <a class="chip" href="#variation" data-i18n="5 Variation|变异">5 Variation</a>
+      <a class="chip" href="#associations" data-i18n="6 Hosts &amp; vectors|宿主与媒介">6 Hosts &amp; vectors</a>
+      <a class="chip" href="#regulation" data-i18n="7 Regulation|监管">7 Regulation</a>
+      <a class="chip" href="#control" data-i18n="8 Control|防控">8 Control</a>
+      <a class="chip" href="#ai" data-i18n="9 AI Summary|智能综述">9 AI Summary</a>
+      <a class="chip" href="#rights" data-i18n="10 Rights|版权">10 Rights</a>
+      <a class="chip" href="#coverage" data-i18n="11 Coverage|覆盖率">11 Coverage</a>
+      <a class="chip" href="#reproducibility" data-i18n="12 Reproducibility|复现">12 Reproducibility</a>
+      <a class="chip" href="#limits" data-i18n="13 Limitations|局限">13 Limitations</a>
+      <a class="chip" href="#cite" data-i18n="14 Cite|引用">14 Cite</a>
+      <a class="chip" href="#report" data-i18n="15 Report|报告">15 Report</a>
+    </div>
+  </nav>
+
+  <div class="layout">
+    <aside class="subnav" aria-label="On this page">
+      <div class="sn-head"><span class="ic">§</span><div data-i18n="Contents|目录">Contents<small data-i18n="On this page|本页目录">On this page</small></div></div>
+      <a class="sn-i" href="#scope">1. Scope<small data-i18n="Scope &amp; audience|范围与读者">Scope &amp; audience</small></a>
+      <a class="sn-i" href="#entities">2. Entity model<small data-i18n="Entity model|实体模型">Entity model</small></a>
+      <a class="sn-i" href="#sequences">3. Sequence layer<small data-i18n="Sequence layer|序列层">Sequence layer</small></a>
+      <a class="sn-i" href="#rna">4. RNA structure<small data-i18n="RNA secondary structure|RNA 二级结构">RNA secondary structure</small></a>
+      <a class="sn-i" href="#variation">5. Variation<small data-i18n="Variation|变异">Variation</small></a>
+      <a class="sn-i" href="#associations">6. Hosts &amp; vectors<small data-i18n="Hosts &amp; vectors|宿主与媒介">Hosts &amp; vectors</small></a>
+      <a class="sn-i" href="#regulation">7. Regulation<small data-i18n="Regulation &amp; outbreaks|监管与疫情">Regulation &amp; outbreaks</small></a>
+      <a class="sn-i" href="#control">8. Control &amp; detection<small data-i18n="Control &amp; detection|防控与检测">Control &amp; detection</small></a>
+      <a class="sn-i" href="#ai">9. AI Summary<small data-i18n="AI Summary|智能综述">AI Summary</small></a>
+      <a class="sn-i" href="#rights">10. Rights<small data-i18n="Rights &amp; licensing|版权与许可">Rights &amp; licensing</small></a>
+      <a class="sn-i" href="#coverage">11. Coverage &amp; caps<small data-i18n="Coverage &amp; caps|覆盖率与上限">Coverage &amp; caps</small></a>
+      <a class="sn-i" href="#reproducibility">12. Reproducibility<small data-i18n="Reproducibility|可复现性">Reproducibility</small></a>
+      <a class="sn-i" href="#limits">13. Limitations<small data-i18n="Limitations|局限">Limitations</small></a>
+      <a class="sn-i" href="#cite">14. How to cite<small data-i18n="How to cite|如何引用">How to cite</small></a>
+      <a class="sn-i" href="#report">15. Report an issue<small data-i18n="Report an issue|报告问题">Report an issue</small></a>
+    </aside>
+
+    <main>
+      <section class="sec" id="scope">
+        <div class="sec-h"><div><h2>1. Scope &amp; audience</h2><div class="zh" data-i18n="Scope &amp; audience|范围与读者">Scope &amp; audience</div></div><div class="right"><span class="chip">Public methods</span></div></div>
+        <p>This is the methods reference for the five Virus Profile pages: <a href="/viruspage/">Overview</a>, <a href="/viruspage/sequence.html">Sequence</a>, <a href="/viruspage/dossier.html">Dossier</a>, <a href="/viruspage/regulation.html">Regulation</a> and <a href="/viruspage/control.html">Control</a>. Each page is a static shell that loads pre-generated JSON for one virus entity; the pages are not a taxonomic authority, a diagnostic service or an epidemiological surveillance system.</p>
+        <p class="small muted" data-i18n="This page is the shared methods reference for the five Virus Profile pages (Overview, Sequence, Dossier, Regulation and Control). The pages themselves are static shells that load pre-generated JSON per entity; they are not a taxonomic authority, a diagnostic service or an epidemiological surveillance system.|本页是 Virus Profile 五个页面（总览、序列、档案、监管、防治）的公共方法说明。页面本身是静态壳，按实体加载预生成 JSON；它不是分类学权威、诊断服务或流行病学监测系统。">This page is the shared methods reference for the five Virus Profile pages (Overview, Sequence, Dossier, Regulation and Control). The pages themselves are static shells that load pre-generated JSON per entity; they are not a taxonomic authority, a diagnostic service or an epidemiological surveillance system.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;Reading rule:&lt;/b&gt; every count is a &lt;b&gt;local database record count&lt;/b&gt;, not an official prevalence, incidence or legal status. When a number is capped, the page says “showing X of Y”; Y is the pre-cap count.|&lt;b&gt;阅读规则：&lt;/b&gt;所有计数都是本库记录数，不是官方流行率、发病率或法律状态；截断时页面显示“showing X of Y”，Y 为截断前真实条数。"><b>Reading rule:</b> every count is a <b>local database record count</b>, not an official prevalence, incidence or legal status. When a number is capped, the page says “showing X of Y”; Y is the pre-cap count.</div>
+      </section>
+
+      <section class="sec" id="entities">
+        <div class="sec-h"><div><h2>2. Entity model &amp; identifiers</h2><div class="zh" data-i18n="Entity model &amp; identifiers|实体模型与标识">Entity model &amp; identifiers</div></div><div class="right"><span class="chip green">4,966 entities</span></div></div>
+        <p>The skeleton is the <b>4,966</b> species-level entities in <code>virus_directory.json</code> (ICTV/working names). One entity normally corresponds to one species; the display title prefers the common name, while the ICTV binomial is kept in the subtitle, Basic Information and search. Aliases are merged from several curated sources and are used for lookup, not as separate entities.</p>
+        <div class="table-wrap" style="max-height:none">
+          <table>
+            <thead><tr><th>Alias source</th><th>What it contributes</th></tr></thead>
+            <tbody>
+              <tr><td><code>name_mapping.tsv</code></td><td>Curated name → species mappings, used first when a record could match several entities.</td></tr>
+              <tr><td><code>virus_aliases.json</code></td><td>Common names, synonyms and acronyms used by the search box and quick alias map.</td></tr>
+              <tr><td>EPPO <code>other_names</code></td><td>EPPO preferred and alternative names; also feeds EPPO-code matching.</td></tr>
+              <tr><td>DPV <code>species</code> / <code>acronym</code></td><td>DPV record names and acronyms; linked to the entity but not merged into its taxonomy.</td></tr>
+              <tr><td>Relations <code>canonical_name</code> / <code>ictv_name</code></td><td>Names used by the vector/transmission literature layer.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px">The current index carries <b>1,066 acronyms</b>; about <b>50</b> are shared by more than one entity. Ambiguity is surfaced instead of silently resolved: a query that matches several entities returns a “<span data-i18n="Multiple matches|多个匹配">Multiple matches</span>” list, and the user chooses the intended virus. Segment records stay segment-level and are not concatenated into a synthetic whole genome; satellite taxa with their own taxon are separate entities.</p>
+        <div class="note" data-i18n-html="Unmatched source rows are not forced into an entity. They are counted by source in &lt;code&gt;meta.json&lt;/code&gt; as &lt;code&gt;host_pairs&lt;/code&gt;, &lt;code&gt;symptom_records&lt;/code&gt;, &lt;code&gt;symptom_table&lt;/code&gt;, &lt;code&gt;symptom_supplement&lt;/code&gt;, &lt;code&gt;regulatory&lt;/code&gt;, &lt;code&gt;country_mentions&lt;/code&gt; and &lt;code&gt;control_records&lt;/code&gt;. These are skipped rows, not error counts.|未匹配记录按来源分桶计数，不硬塞进实体；记录在 &lt;code&gt;meta.json&lt;/code&gt; 的 &lt;code&gt;host_pairs&lt;/code&gt;、&lt;code&gt;symptom_records&lt;/code&gt;、&lt;code&gt;symptom_table&lt;/code&gt;、&lt;code&gt;symptom_supplement&lt;/code&gt;、&lt;code&gt;regulatory&lt;/code&gt;、&lt;code&gt;country_mentions&lt;/code&gt; 与 &lt;code&gt;control_records&lt;/code&gt; 中。这些是跳过的行，不是错误计数。">Unmatched source rows are not forced into an entity. They are counted by source in <code>meta.json</code> as <code>host_pairs</code>, <code>symptom_records</code>, <code>symptom_table</code>, <code>symptom_supplement</code>, <code>regulatory</code>, <code>country_mentions</code> and <code>control_records</code>. These are skipped rows, not error counts.</div>
+      </section>
+
+      <section class="sec" id="sequences">
+        <div class="sec-h"><div><h2>3. Sequence layer &amp; validation</h2><div class="zh" data-i18n="Sequence layer &amp; validation|序列层与校验">Sequence layer &amp; validation</div></div><div class="right"><span class="chip">GenBank 2026-11-10</span></div></div>
+        <p>The sequence layer is built from the <b>2026-11-10 GenBank snapshot</b>: <b>213,112</b> plant-virus records in <code>Plant_Virus_Full.Info.tsv</code>. Reference sequences come from <code>Plant_Virus_Ref.fasta</code>; CDS/PEP rows come from local GFF3/GenBank annotations plus per-accession <code>*_cds.fasta</code> and <code>*_protein.fasta</code> files. A record is attached to an entity through <code>Species_ICTV</code> or <code>Species_NCBI</code>; records that cannot be resolved are not displayed on an entity page. Reference rows are additionally checked against the entity’s name/alias set; <b>553 of 8,320</b> reference rows are flagged <code>species_mismatch</code> and excluded from the default reference table (the excluded accessions and their recorded species are listed on the page).</p>
+        <p>The current build carries <b>23,731 parent CDS rows</b> plus <b>2,533 GenBank <code>mat_peptide</code> rows</b> (mature cleavage products). CDS/PEP rows that fail the span/length/translation invariants are withheld and flagged (<code>sequence_qc</code>: partial_cds / length_mismatch / invalid_sequence) rather than displayed with a wrong sequence; the current full-database audit has <b>0</b> inconsistent rows.</p>
+        <p data-i18n-html="Two counts are deliberately different: &lt;code&gt;n_full&lt;/code&gt; is the number of GenBank records assigned to the entity (a historical field name, not “full genomes”), and &lt;code&gt;n_complete&lt;/code&gt; is the number of records whose &lt;code&gt;Nuc_Completeness&lt;/code&gt; is complete. For a multipartite virus, &lt;code&gt;n_complete&lt;/code&gt; counts &lt;b&gt;complete segment records&lt;/b&gt;, not complete genomes.|有两个计数刻意保持不同：&lt;code&gt;n_full&lt;/code&gt; 是归到该实体的 GenBank 记录数（历史字段名，并非“完整基因组”），&lt;code&gt;n_complete&lt;/code&gt; 是 &lt;code&gt;Nuc_Completeness&lt;/code&gt; 为 complete 的记录数。对多分体病毒，&lt;code&gt;n_complete&lt;/code&gt; 是&lt;b&gt;完整节段记录数&lt;/b&gt;，不是完整基因组数。">Two counts are deliberately different: <code>n_full</code> is the number of GenBank records assigned to the entity (a historical field name, not “full genomes”), and <code>n_complete</code> is the number of records whose <code>Nuc_Completeness</code> is complete. For a multipartite virus, <code>n_complete</code> counts <b>complete segment records</b>, not complete genomes.</p>
+        <div class="table-wrap" style="max-height:none">
+          <table>
+            <thead><tr><th>Validation check</th><th>Rule</th><th>Effect on display</th></tr></thead>
+            <tbody>
+              <tr><td>Nucleotide alphabet</td><td>IUPAC nucleotide symbols <code>ACGTUNRYKMSWBDHV-</code> (case-insensitive)</td><td>Rows containing other characters are rejected.</td></tr>
+              <tr><td>Minimum length</td><td>≥ 30 nt</td><td>Shorter rows are rejected.</td></tr>
+              <tr><td>Conceptual translation</td><td>X fraction &lt; 0.2</td><td>CDS rows whose translation is dominated by X are rejected.</td></tr>
+              <tr><td>Coordinates</td><td>Zero-coordinate CDS rejected</td><td>Features with 0..0 coordinates are not emitted.</td></tr>
+              <tr><td>Presentation</td><td>Rejected rows are hidden rather than shown as sequence</td><td>No placeholder or raw invalid sequence is rendered; the page shows only validated rows.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px">CDS rows show coordinates, product and Protein ID. When the nucleotide length is not divisible by three, the row carries a <code>frame≠3</code> chip; this can reflect ribosomal frameshifting, GenBank <code>join()</code> parsing or annotation boundaries, and the page does not re-predict the ORF. Reference sequences are only those that match <code>Plant_Virus_Ref.fasta</code> by accession, not every GenBank record.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;Accession links:&lt;/b&gt; CDS accessions link to NCBI Nucleotide and Protein IDs to NCBI Protein. A missing CDS/PEP file means coordinates can still be shown, but the sequence viewer is empty.|&lt;b&gt;登录号链接：&lt;/b&gt;CDS 登录号链接到 NCBI Nucleotide，Protein ID 链接到 NCBI Protein。缺少 CDS/PEP 文件时仍显示坐标，但无序列可展开。"><b>Accession links:</b> CDS accessions link to NCBI Nucleotide and Protein IDs to NCBI Protein. A missing CDS/PEP file means coordinates can still be shown, but the sequence viewer is empty.</div>
+      </section>
+
+      <section class="sec" id="rna">
+        <div class="sec-h"><div><h2>4. RNA secondary structure</h2><div class="zh" data-i18n="RNA secondary structure|RNA 二级结构">RNA secondary structure</div></div><div class="right"><span class="chip amber">Prediction only</span></div></div>
+        <p>RNA structure is computed with <b>RNAfold 2.7.2</b>. Full-length dot-bracket structures are produced for records <b>≤ 1,500 nt</b>; longer records get 5′ and 3′ terminal-window folds (500 nt windows) because genome-scale long-range pairing is unreliable beyond about 1.5 kb. <b>BPfold</b> contact maps are used for high-confidence terminal-window pairing (contact probability ≥ 0.8 over 500-nt windows, step 450). Pre-rendered VARNA/RNAplot SVGs are served as static files.</p>
+        <p data-i18n-html="The current RNA summary covers 8,787 reference sequences: 2,147 full-length folds, 6,640 terminal-window records and 84,984 BPfold windows. Entity pages previously matched about &lt;b&gt;4,702&lt;/b&gt; viruses; the layer is now &lt;b&gt;DNA-gated&lt;/b&gt;, so DNA genomes show an explicit “not applicable” state instead of a misleading RNA fold.|当前 RNA 汇总覆盖 8,787 条参考序列：2,147 个全长折叠、6,640 条末端窗口记录与 84,984 个 BPfold 窗口。实体页此前匹配约 &lt;b&gt;4,702&lt;/b&gt; 个病毒；RNA 结构层已对 DNA 基因组显式关闭，DNA 基因组显示明确的“不适用”状态，不再生成或展示预测结构。">The current RNA summary covers 8,787 reference sequences: 2,147 full-length folds, 6,640 terminal-window records and 84,984 BPfold windows. Entity pages previously matched about <b>4,702</b> viruses; the layer is now <b>DNA-gated</b>, so DNA genomes show an explicit “not applicable” state instead of a misleading RNA fold.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;Prediction caveat:&lt;/b&gt; these are thermodynamic and contact-map predictions, &lt;b&gt;not experimentally validated structures&lt;/b&gt;. BPfold is distributed under AGPL-3.0; ViennaRNA/RNAfold is used under its own license terms. Cite the tools and the source accession, not this page alone.|&lt;b&gt;预测口径：&lt;/b&gt;所有结构均为计算预测，未经实验验证。BPfold 以 AGPL-3.0 分发；ViennaRNA/RNAfold 按其自身许可条款使用。请引用工具与来源登录号，不要只引用本页。"><b>Prediction caveat:</b> these are thermodynamic and contact-map predictions, <b>not experimentally validated structures</b>. BPfold is distributed under AGPL-3.0; ViennaRNA/RNAfold is used under its own license terms. Cite the tools and the source accession, not this page alone.</div>
+      </section>
+
+      <section class="sec" id="variation">
+        <div class="sec-h"><div><h2>5. Variation &amp; polymorphism</h2><div class="zh" data-i18n="Variation &amp; polymorphism|变异与多态性">Variation &amp; polymorphism</div></div><div class="right"><span class="chip">480 / 4,966 precomputed</span></div></div>
+        <p data-i18n-html="Variation is precomputed per entity. Records are filtered to complete/full sequences, grouped by segment, and the segment with the most complete records is chosen. Sequences are sorted by length (longest first, accession as tie-breaker); the &lt;b&gt;first&lt;/b&gt; sequence becomes the reference. Each query is aligned to that reference with a &lt;b&gt;pairwise global alignment&lt;/b&gt; (&lt;code&gt;Bio.Align.PairwiseAligner&lt;/code&gt;; match 2, mismatch −1, gap open −3, extend −1). The live snapshot uses &lt;b&gt;up to 20&lt;/b&gt; sequences per entity; the parameter is configurable and the repository README documents a default of 30 (&lt;code&gt;--max-seqs&lt;/code&gt;).|变异按实体预计算。记录先筛选为完整/全长序列，按节段分组，并选出完整记录最多的节段。序列按长度排序（最长优先，登录号作为次级排序）；&lt;b&gt;第一条&lt;/b&gt;序列作为参考。每条查询序列用&lt;b&gt;成对全局比对&lt;/b&gt;与参考比对（&lt;code&gt;Bio.Align.PairwiseAligner&lt;/code&gt;；match 2，mismatch −1，gap open −3，extend −1）。当前线上快照每实体最多 20 条；参数可配置，README 记录默认 30（&lt;code&gt;--max-seqs&lt;/code&gt;）。">Variation is precomputed per entity. Records are filtered to complete/full sequences, grouped by segment, and the segment with the most complete records is chosen. Sequences are sorted by length (longest first, accession as tie-breaker); the <b>first</b> sequence becomes the reference. Each query is aligned to that reference with a <b>pairwise global alignment</b> (<code>Bio.Align.PairwiseAligner</code>; match 2, mismatch −1, gap open −3, extend −1). The live snapshot uses <b>up to 20</b> sequences per entity; the parameter is configurable and the repository README documents a default of 30 (<code>--max-seqs</code>).</p>
+        <p>This is <b>not a multiple sequence alignment</b>. Every query is aligned to the same reference independently, so columns are reference positions. Gaps in the reference are dropped; query gaps and Ns are excluded from the A/T/G/C denominator. The per-site rate is <code>1 − max(A,T,C,G frequency)</code>; the top 50 sites by rate are reported as hotspots.</p>
+        <div class="items">
+          <div class="item"><div class="item-h"><b>Reference-dependent</b></div><div class="item-meta">Changing the reference changes the variable-site set and hotspot order. The JSON records the chosen <code>reference</code> accession; check it before comparing viruses.</div></div>
+          <div class="item"><div class="item-h"><b>Small-n suppression</b></div><div class="item-meta">Fewer than 2 usable complete sequences → no JSON. Fewer than 3 sequences → no alignment matrix or rate curve; the page shows a two-sequence difference summary and NCBI links instead.</div></div>
+          <div class="item"><div class="item-h"><b>Coverage</b></div><div class="item-meta">480 of 4,966 entities have a precomputed bundle in the current live snapshot. Absence means “not precomputed or insufficient data”, not “no variation”.</div></div>
+        </div>
+      </section>
+
+      <section class="sec" id="associations">
+        <div class="sec-h"><div><h2>6. Hosts, vectors, symptoms &amp; photos</h2><div class="zh" data-i18n="Hosts, vectors, symptoms &amp; photos|宿主、媒介、症状与图片">Hosts, vectors, symptoms &amp; photos</div></div><div class="right"><span class="chip">Record layers</span></div></div>
+        <p data-i18n-html="&lt;b&gt;Hosts&lt;/b&gt; are the union of GenBank host metadata and curated host-range records. Rows are record-level and keep mixed taxonomic ranks (family, genus, species); a host appearing on many accessions gets a higher record count but does not become “more preferred”. The host-genus chart separates family-level rows into a separate &lt;code&gt;families&lt;/code&gt; bucket, so genus bars are not a total of all host rows.|宿主层是 GenBank 元数据与 curated 宿主范围的并集，保留混合分类阶元；记录数不等于寄主偏好。&lt;b&gt;宿主&lt;/b&gt;记录为记录级并保留混合分类阶元（科、属、种）；某个宿主出现在很多登录号上只会得到更高的记录数，并不等于“更偏好”。宿主-属图把科级记录拆到单独的 &lt;code&gt;families&lt;/code&gt; 桶，因此属柱状条不是全部宿主记录的总和。"><b data-i18n="Hosts|宿主">Hosts</b> are the union of GenBank host metadata and curated host-range records. Rows are record-level and keep mixed taxonomic ranks (family, genus, species); a host appearing on many accessions gets a higher record count but does not become “more preferred”. The host-genus chart separates family-level rows into a separate <code>families</code> bucket, so genus bars are not a total of all host rows.</p>
+        <p data-i18n-html="&lt;b&gt;Vectors and transmission&lt;/b&gt; come from the relations/literature layer. Each row keeps its evidence status: &lt;code&gt;verified_fulltext&lt;/code&gt; means the full text was read and the sentence supports the record; &lt;code&gt;legacy_unverified&lt;/code&gt; means an early batch that was not re-checked row by row. Other labels that may appear are &lt;code&gt;verified_abstract&lt;/code&gt;, &lt;code&gt;weak&lt;/code&gt; and &lt;code&gt;database_only&lt;/code&gt;. The page does not upgrade evidence. Non-vector host mentions are filtered out of the vector table, and viroids are forced to &lt;b&gt;no arthropod vectors&lt;/b&gt;.|&lt;b&gt;媒介与传播&lt;/b&gt;来自 relations/文献层。每行保留其证据状态：&lt;code&gt;verified_fulltext&lt;/code&gt; 表示已读全文且句子支持该记录；&lt;code&gt;legacy_unverified&lt;/code&gt; 表示早期批次，未逐行复核。其他可能出现的标签有 &lt;code&gt;verified_abstract&lt;/code&gt;、&lt;code&gt;weak&lt;/code&gt; 与 &lt;code&gt;database_only&lt;/code&gt;。非媒介的宿主提及会从媒介表中过滤掉。媒介层保留原始证据等级，不升级；类病毒强制无节肢动物媒介。"><b>Vectors and transmission</b> come from the relations/literature layer. Each row keeps its evidence status: <code>verified_fulltext</code> means the full text was read and the sentence supports the record; <code>legacy_unverified</code> means an early batch that was not re-checked row by row. Other labels that may appear are <code>verified_abstract</code>, <code>weak</code> and <code>database_only</code>. The page does not upgrade evidence. Non-vector host mentions are filtered out of the vector table, and viroids are forced to <b>no arthropod vectors</b>.</p>
+        <p data-i18n-html="&lt;b&gt;Symptoms&lt;/b&gt; are host × plant part × bilingual symptom rows with an evidence grade; &lt;b&gt;photos&lt;/b&gt; keep source attribution and may carry different licenses. &lt;b&gt;Diseases&lt;/b&gt; link virus entities to disease records and keep the source evidence status.|&lt;b&gt;症状&lt;/b&gt;为宿主 × 植物部位 × 双语症状记录，带证据等级；&lt;b&gt;图片&lt;/b&gt;保留来源署名，许可可能不同。&lt;b&gt;病害&lt;/b&gt;把病毒实体链接到病害记录，并保留来源证据状态。症状与图片均保留证据等级和来源；图片许可不统一，重用前请打开来源页。"><b>Symptoms</b> are host × plant part × bilingual symptom rows with an evidence grade; <b>photos</b> keep source attribution and may carry different licenses. <b>Diseases</b> link virus entities to disease records and keep the source evidence status.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;Not a transmission assay:&lt;/b&gt; a host record is not proof of vector transmission, and a vector record is not proof that the vector is competent in every host or region.|&lt;b&gt;非传播实验：&lt;/b&gt;宿主记录不等于传播途径确认，媒介记录也不等于在所有宿主或地区都能传播。"><b>Not a transmission assay:</b> a host record is not proof of vector transmission, and a vector record is not proof that the vector is competent in every host or region.</div>
+      </section>
+
+      <section class="sec" id="regulation">
+        <div class="sec-h"><div><h2>7. Regulations &amp; outbreak reports</h2><div class="zh" data-i18n="Regulations &amp; outbreak reports|监管与疫情事件">Regulations &amp; outbreak reports</div></div><div class="right"><span class="chip ghost">Weak-evidence labels</span></div></div>
+        <p data-i18n-html="&lt;b&gt;Country regulations&lt;/b&gt; combine QPests entry-level records with national regulatory document mentions. QPests rows carry the jurisdiction, competent authority, status text, year and plant material; national document rows are &lt;b&gt;name mentions&lt;/b&gt;, not validated legal status. The page labels these separately and links to the source.|&lt;b&gt;国家规定&lt;/b&gt;来自 QPests 条目级清单与各国法规文件名称命中；文件提及只是弱证据，不等于已验证的法律状态。QPests 行带辖区、主管机构、状态文本、年份与植物材料；国家文件行只是&lt;b&gt;名称提及&lt;/b&gt;。页面将两者分开标注并链接到来源。"><b>Country regulations</b> combine QPests entry-level records with national regulatory document mentions. QPests rows carry the jurisdiction, competent authority, status text, year and plant material; national document rows are <b>name mentions</b>, not validated legal status. The page labels these separately and links to the source.</p>
+        <p data-i18n-html="&lt;b&gt;Quarantine and outbreak reports&lt;/b&gt; come from WTO ePing SPS/TBT notifications, EPPO Reporting Service/alerts, IPPC, NAPPO and EFSA. Each row is labelled &lt;code&gt;explicit&lt;/code&gt; (the record names the virus taxon) or &lt;code&gt;text mention&lt;/code&gt; (the name occurs in the title/summary and the event may concern a different pest). Text mentions are never presented as “this country had an outbreak”.|&lt;b&gt;检疫与疫情报告&lt;/b&gt;来自 WTO ePing SPS/TBT 通报、EPPO Reporting Service/预警、IPPC、NAPPO 与 EFSA。每行标注为 &lt;code&gt;explicit&lt;/code&gt;（记录点名病毒分类单元）或 &lt;code&gt;text mention&lt;/code&gt;（名称出现在标题/摘要中，事件可能涉及其他有害生物）。检疫事件区分明确命名与文本提及；文本共现不作为“该国发生疫情”的结论。"><b>Quarantine and outbreak reports</b> come from WTO ePing SPS/TBT notifications, EPPO Reporting Service/alerts, IPPC, NAPPO and EFSA. Each row is labelled <code>explicit</code> (the record names the virus taxon) or <code>text mention</code> (the name occurs in the title/summary and the event may concern a different pest). Text mentions are never presented as “this country had an outbreak”.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;Legal caveat:&lt;/b&gt; this layer is a research index, not legal advice. Always open the linked official source before citing a quarantine status.|&lt;b&gt;法律口径：&lt;/b&gt;本层是研究索引，不构成法律意见；引用前请打开官方来源。"><b>Legal caveat:</b> this layer is a research index, not legal advice. Always open the linked official source before citing a quarantine status.</div>
+      </section>
+
+      <section class="sec" id="control">
+        <div class="sec-h"><div><h2>8. Control measures &amp; detection</h2><div class="zh" data-i18n="Control measures &amp; detection|防控措施与检测">Control measures &amp; detection</div></div><div class="right"><span class="chip amber">In-silico caveat</span></div></div>
+        <p data-i18n-html="&lt;b&gt;Control&lt;/b&gt; records are organised by strategy category (quarantine, certification, inspection, pathway risk control, diagnostic protocol, vector control, sampling and related classes). Each row keeps its evidence class: an &lt;code&gt;eppo_quote&lt;/code&gt; is a sentence from an EPPO datasheet/DPV record, while &lt;code&gt;rule&lt;/code&gt; and &lt;code&gt;design_only&lt;/code&gt; rows are inferred or rule-generated and are &lt;b&gt;not field-validated&lt;/b&gt;.|防控记录按策略分类，保留证据类别；规则推断与设计条目未做田间验证。记录按策略类别组织（检疫、认证、检验、途径风险控制、诊断规程、媒介控制、采样等相关类别）；每行保留其证据类别：&lt;code&gt;eppo_quote&lt;/code&gt; 是 EPPO datasheet/DPV 记录的原文句子，&lt;code&gt;rule&lt;/code&gt; 与 &lt;code&gt;design_only&lt;/code&gt; 行是推断或规则生成。"><b>Control</b> records are organised by strategy category (quarantine, certification, inspection, pathway risk control, diagnostic protocol, vector control, sampling and related classes). Each row keeps its evidence class: an <code>eppo_quote</code> is a sentence from an EPPO datasheet/DPV record, while <code>rule</code> and <code>design_only</code> rows are inferred or rule-generated and are <b>not field-validated</b>.</p>
+        <p data-i18n-html="&lt;b&gt;Detection&lt;/b&gt; includes PCR/qPCR, degenerate and tiled primers, LAMP sets, serology, sequencing and EPPO diagnostic protocols. Primer and LAMP sequences are &lt;b&gt;in-silico designs or curated entries&lt;/b&gt;, not wet-lab validated assays, unless a row explicitly cites an EPPO diagnostic protocol. The Control page therefore carries a design-only caveat and links every source.|检测包括 PCR/qPCR、简并引物与平铺引物、LAMP 引物组、血清学、测序与 EPPO 诊断规程。引物与 LAMP 为计算机设计或 curated 条目，除非行内明确标注 EPPO 规程，否则不代表湿实验验证；因此 Control 页面带有“仅设计”提示，并链接每个来源。"><b>Detection</b> includes PCR/qPCR, degenerate and tiled primers, LAMP sets, serology, sequencing and EPPO diagnostic protocols. Primer and LAMP sequences are <b>in-silico designs or curated entries</b>, not wet-lab validated assays, unless a row explicitly cites an EPPO diagnostic protocol. The Control page therefore carries a design-only caveat and links every source.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;No treatment advice:&lt;/b&gt; compound and inducer records are literature/evidence entries, not drug or antiviral treatment advice.|&lt;b&gt;非用药建议：&lt;/b&gt;化合物与诱导剂是文献证据条目，不构成用药建议。"><b>No treatment advice:</b> compound and inducer records are literature/evidence entries, not drug or antiviral treatment advice.</div>
+      </section>
+
+      <section class="sec" id="ai">
+        <div class="sec-h"><div><h2>9. AI Summary</h2><div class="zh" data-i18n="AI Summary|智能综述">AI Summary</div></div><div class="right"><span class="chip red">Machine-generated</span></div></div>
+        <p data-i18n-html="The AI Summary is generated by retrieval-augmented generation over the local knowledge base plus structured database facts, using &lt;code&gt;deepseek-chat&lt;/code&gt; and &lt;b&gt;prompt v4&lt;/b&gt;. Results are cached per entity and language; ordinary page views read the cache and do not call the model. Current cache coverage is about &lt;b&gt;6.6%&lt;/b&gt; of entities (&lt;b&gt;329&lt;/b&gt; Chinese summaries; English caches have not been generated, and the page falls back to Chinese when an English cache is missing). When no cache exists, the API can generate one on demand.|AI 综述由本地知识库 RAG + 结构化事实生成，模型为 &lt;code&gt;deepseek-chat&lt;/code&gt;，prompt v4；默认读缓存，覆盖率约 6%。结果按实体和语言缓存，普通页面访问只读缓存、不调用模型。当前缓存覆盖约 &lt;b&gt;6.6%&lt;/b&gt; 的实体（&lt;b&gt;329&lt;/b&gt; 篇中文综述；英文缓存尚未生成，缺少英文缓存时页面回退到中文）。无缓存时，API 可按需生成。">The AI Summary is generated by retrieval-augmented generation over the local knowledge base plus structured database facts, using <code>deepseek-chat</code> and <b>prompt v4</b>. Results are cached per entity and language; ordinary page views read the cache and do not call the model. Current cache coverage is about <b>6.6%</b> of entities (<b>329</b> Chinese summaries; English caches have not been generated, and the page falls back to Chinese when an English cache is missing). When no cache exists, the API can generate one on demand.</p>
+        <p data-i18n-html="Each cache record carries &lt;code&gt;schema&lt;/code&gt;, &lt;code&gt;prompt_ver&lt;/code&gt;, &lt;code&gt;data_version&lt;/code&gt;, &lt;code&gt;model&lt;/code&gt; and &lt;code&gt;generated&lt;/code&gt; fields, and the page footer shows model / prompt / data version when available. Quality flags were added on &lt;b&gt;2026-11-29&lt;/b&gt; to mark summaries that need review. Summaries are machine-generated and citations may be incomplete; always open the cited source or the corresponding structured section.|缓存带 schema、prompt、data version、model、generated 字段；2026-11-29 增加质量标记。页面页脚在可用时显示 model / prompt / data version。质量标记用于标记需要复核的综述。综述为机器生成，引用可能不完整；请始终打开所引来源或对应的结构化分区。">Each cache record carries <code>schema</code>, <code>prompt_ver</code>, <code>data_version</code>, <code>model</code> and <code>generated</code> fields, and the page footer shows model / prompt / data version when available. Quality flags were added on <b>2026-11-29</b> to mark summaries that need review. Summaries are machine-generated and citations may be incomplete; always open the cited source or the corresponding structured section.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;Do not cite the summary as a primary source:&lt;/b&gt; cite the underlying paper, GenBank accession, DPV/EPPO record or the structured table row.|&lt;b&gt;不要把综述当原始文献：&lt;/b&gt;请引用底层论文、登录号、DPV/EPPO 记录或结构化表格行。"><b>Do not cite the summary as a primary source:</b> cite the underlying paper, GenBank accession, DPV/EPPO record or the structured table row.</div>
+      </section>
+
+      <section class="sec" id="rights">
+        <div class="sec-h"><div><h2>10. Rights, licensing &amp; attribution</h2><div class="zh" data-i18n="Rights, licensing &amp; attribution|版权、许可与署名">Rights, licensing &amp; attribution</div></div><div class="right"><span class="chip">Mixed licenses</span></div></div>
+        <p data-i18n-html="&lt;b&gt;DPV and EPPO.&lt;/b&gt; DPV descriptions are subscription-copyrighted and EPPO datasheets are all-rights-reserved. The public Virus Profile pages therefore expose section &lt;b&gt;titles&lt;/b&gt; and link out to the rights holder; section &lt;b&gt;bodies are not redistributed&lt;/b&gt;. Read the full text at DPVweb or EPPO Global Database and follow their citation terms. The underlying full-text source JSON files are also blocked from public HTTP access (&lt;code&gt;/data/dpv_descriptions.json&lt;/code&gt;, &lt;code&gt;/data/eppo_extras/*&lt;/code&gt; return 404), and AI cache source excerpts were stripped/truncated on 2026-11-29.|&lt;b&gt;DPV 与 EPPO。&lt;/b&gt;DPV 描述属订阅版权，EPPO datasheet 保留所有权利。因此公开的 Virus Profile 页面只展示分节&lt;b&gt;标题&lt;/b&gt;并外链到权利方；分节&lt;b&gt;正文不再分发&lt;/b&gt;。请在 DPVweb 或 EPPO Global Database 阅读全文并遵守其引用条款。底层全文源 JSON 文件也已阻止公开 HTTP 访问（&lt;code&gt;/data/dpv_descriptions.json&lt;/code&gt;、&lt;code&gt;/data/eppo_extras/*&lt;/code&gt; 返回 404）。DPV/EPPO 分节正文与全文源文件均不再公开分发，仅保留标题与外链；AI 缓存中的来源摘录已删除/截断。"><b>DPV and EPPO.</b> DPV descriptions are subscription-copyrighted and EPPO datasheets are all-rights-reserved. The public Virus Profile pages therefore expose section <b>titles</b> and link out to the rights holder; section <b>bodies are not redistributed</b>. Read the full text at DPVweb or EPPO Global Database and follow their citation terms. The underlying full-text source JSON files are also blocked from public HTTP access (<code>/data/dpv_descriptions.json</code>, <code>/data/eppo_extras/*</code> return 404), and AI cache source excerpts were stripped/truncated on 2026-11-29.</p>
+        <p data-i18n-html="&lt;b&gt;Photos.&lt;/b&gt; Symptom photos retain their source attribution. Licenses are mixed (EPPO, DPV, books, papers, open repositories); a photo that is free to view is not necessarily free to reuse. Check the source page and license before redistribution.|&lt;b&gt;图片。&lt;/b&gt;图片保留来源署名，许可不统一；可查看不等于可重用（EPPO、DPV、书籍、论文、开放仓库）。再分发前请检查来源页与许可。"><b>Photos.</b> Symptom photos retain their source attribution. Licenses are mixed (EPPO, DPV, books, papers, open repositories); a photo that is free to view is not necessarily free to reuse. Check the source page and license before redistribution.</p>
+        <p data-i18n-html="&lt;b&gt;Code and data.&lt;/b&gt; The platform code is released under the &lt;b&gt;MIT License&lt;/b&gt;. That license does &lt;b&gt;not&lt;/b&gt; automatically cover third-party data, DPV/EPPO text, photos or other rights-holder content; those remain under their own terms. GenBank/NCBI records are public data — cite the original accessions.|&lt;b&gt;代码与数据。&lt;/b&gt;平台代码以 &lt;b&gt;MIT License&lt;/b&gt; 发布。该许可&lt;b&gt;不&lt;/b&gt;自动覆盖第三方数据、DPV/EPPO 文本、图片或其他权利方内容；这些内容仍按其自身条款。GenBank/NCBI 记录为公开数据——请引用原始登录号。代码为 MIT；第三方数据、DPV/EPPO 文本、图片不在 MIT 覆盖范围内。"><b>Code and data.</b> The platform code is released under the <b>MIT License</b>. That license does <b>not</b> automatically cover third-party data, DPV/EPPO text, photos or other rights-holder content; those remain under their own terms. GenBank/NCBI records are public data — cite the original accessions.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;No warranty:&lt;/b&gt; data are provided “as is” for research use. The platform does not grant rights to third-party content and is not responsible for misuse of cached or redistributed material.|&lt;b&gt;无担保：&lt;/b&gt;数据按“现状”提供，平台不授予第三方内容权利，也不对缓存或再分发材料的误用负责。"><b>No warranty:</b> data are provided “as is” for research use. The platform does not grant rights to third-party content and is not responsible for misuse of cached or redistributed material.</div>
+      </section>
+
+      <section class="sec" id="coverage">
+        <div class="sec-h"><div><h2>11. Coverage, match rates &amp; display caps</h2><div class="zh" data-i18n="Coverage, match rates &amp; display caps|覆盖率、匹配率与显示上限">Coverage, match rates &amp; display caps</div></div><div class="right"><span class="chip green">Six computed rates</span></div></div>
+        <p data-i18n-html="The six match rates below are computed during entity resolution. The denominator is the source layer’s rows; the numerator is rows that resolve to exactly one entity. Unmatched rows are skipped and counted in &lt;code&gt;meta.json&lt;/code&gt;, not forced into an entity.|以下六个匹配率在实体归并时计算；分母为来源层记录数，分子为唯一归并到实体的记录数。未匹配行会跳过并在 &lt;code&gt;meta.json&lt;/code&gt; 中计数，不硬塞进实体。">The six match rates below are computed during entity resolution. The denominator is the source layer’s rows; the numerator is rows that resolve to exactly one entity. Unmatched rows are skipped and counted in <code>meta.json</code>, not forced into an entity.</p>
+        <div class="table-wrap" style="max-height:none">
+          <table>
+            <thead><tr><th>Source layer</th><th class="num">Match rate</th><th class="num">Unmatched rows skipped</th></tr></thead>
+            <tbody>
+              <tr><td data-i18n="Host pairs|宿主配对">Host pairs<span class="muted" data-i18n="Host pairs|宿主配对">Host pairs</span></td><td class="num">98.8%</td><td class="num">191</td></tr>
+              <tr><td data-i18n="Symptom records|症状记录">Symptom records<span class="muted" data-i18n="Symptom records|症状记录">Symptom records</span></td><td class="num">89.0%</td><td class="num">678</td></tr>
+              <tr><td data-i18n="Symptom table|症状表">Symptom table<span class="muted" data-i18n="Symptom table|症状表">Symptom table</span></td><td class="num">78.7%</td><td class="num">1,194</td></tr>
+              <tr><td data-i18n="Regulatory rows|法规记录">Regulatory rows<span class="muted" data-i18n="Regulatory rows|法规记录">Regulatory rows</span></td><td class="num">92.3%</td><td class="num">150</td></tr>
+              <tr><td data-i18n="Country document mentions|国家文件提及">Country document mentions<span class="muted" data-i18n="Country document mentions|国家文件提及">Country document mentions</span></td><td class="num">99.4%</td><td class="num">12</td></tr>
+              <tr><td data-i18n="Control records|防治记录">Control records<span class="muted" data-i18n="Control records|防治记录">Control records</span></td><td class="num">98.1%</td><td class="num">146</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px" data-i18n-html="Layer coverage in the current live snapshot is summarised below. “Coverage” means entities with at least one usable record or precomputed bundle; it does not mean every record is complete or every section is populated.|层覆盖表示至少有一条可用记录或预计算 bundle 的实体数，不代表记录完整或每个分区都有内容。当前线上快照的各层覆盖汇总如下。">Layer coverage in the current live snapshot is summarised below. “Coverage” means entities with at least one usable record or precomputed bundle; it does not mean every record is complete or every section is populated.</p>
+        <div class="table-wrap" style="max-height:none">
+          <table>
+            <thead><tr><th>Layer</th><th class="num">Coverage</th><th>Note</th></tr></thead>
+            <tbody>
+              <tr><td>Genome / omics bundles</td><td class="num">4,603 / 4,966</td><td>GFF3/GB annotation plus CDS/PEP and structures.</td></tr>
+              <tr><td>Protein structures</td><td class="num">3,374 / 4,966</td><td>At least one model; models are predictions or experimental entries as labelled.</td></tr>
+              <tr><td data-i18n="RNA secondary structure|RNA 二级结构">RNA secondary structure</td><td class="num">~4,702 matches</td><td>Historical match count; DNA genomes are now gated off.</td></tr>
+              <tr><td>Control / detection</td><td class="num">4,965 / 4,966</td><td>Includes compounds, resistance, primers and LAMP where present.</td></tr>
+              <tr><td data-i18n="Variation bundles|变异预计算">Variation bundles</td><td class="num">480 / 4,966</td><td>Precomputed; the rest are absent or have insufficient sequences.</td></tr>
+              <tr><td>AI Summary cache</td><td class="num">~6% (~300)</td><td>Machine-generated; generated on demand when missing.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:12px" data-i18n-html="Long tables are capped to keep one page usable. KPI and badge counts always use the &lt;b&gt;pre-cap&lt;/b&gt; count, so “showing 90 of 412” is expected.|长表截断只为控制页面体积；KPI 与分区 badge 使用截断前计数，因此出现“showing 90 of 412”是预期行为。">Long tables are capped to keep one page usable. KPI and badge counts always use the <b>pre-cap</b> count, so “showing 90 of 412” is expected.</p>
+        <div class="table-wrap" style="max-height:none">
+          <table>
+            <thead><tr><th>Section</th><th>Display cap</th><th>UI label</th></tr></thead>
+            <tbody>
+              <tr><td data-i18n="Hosts|宿主">Hosts</td><td class="num">90 rows</td><td>showing X of Y</td></tr>
+              <tr><td data-i18n="Vectors|媒介">Vectors</td><td class="num">60 rows</td><td>showing X of Y</td></tr>
+              <tr><td>Diseases</td><td class="num">60 rows</td><td>showing X of Y</td></tr>
+              <tr><td>Symptoms</td><td class="num">120 rows</td><td>showing X of Y</td></tr>
+              <tr><td>Photos</td><td class="num">36 photos</td><td>showing X of Y</td></tr>
+              <tr><td>Regulations</td><td class="num">300 rows</td><td>showing X of Y</td></tr>
+              <tr><td>Outbreaks</td><td class="num">60 rows</td><td>showing X of Y</td></tr>
+              <tr><td data-i18n="Control records|防治记录">Control records</td><td class="num">80 rows</td><td>showing X of Y</td></tr>
+              <tr><td data-i18n="Primers|引物">Primers</td><td class="num">PCR 6, qPCR 6, DEGENERATE 4, TILED 2 per type</td><td>per-type cap</td></tr>
+              <tr><td>LAMP</td><td class="num">3 sets</td><td>showing X of Y</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note" data-i18n-html="Also capped: country-document mentions &lt;b&gt;80&lt;/b&gt; and vector triplets &lt;b&gt;40&lt;/b&gt;. Counts in the bundle’s &lt;code&gt;counts&lt;/code&gt; object are pre-cap; table rows are post-cap.|另：国家文件提及 &lt;b&gt;80&lt;/b&gt; 行、媒介三元组 &lt;b&gt;40&lt;/b&gt; 行。bundle 的 &lt;code&gt;counts&lt;/code&gt; 为截断前数值；表格行为截断后数值。">Also capped: country-document mentions <b>80</b> and vector triplets <b>40</b>. Counts in the bundle’s <code>counts</code> object are pre-cap; table rows are post-cap.</div>
+      </section>
+
+      <section class="sec" id="reproducibility">
+        <div class="sec-h"><div><h2>12. Reproducibility &amp; versioning</h2><div class="zh" data-i18n="Reproducibility &amp; versioning|可复现性与版本">Reproducibility &amp; versioning</div></div><div class="right"><span class="chip">Build 2026-11-28</span></div></div>
+        <p data-i18n-html="The public pages are generated from local data and are not edited by hand. The main bundle is produced by &lt;code&gt;40.virus_profiles/build_profiles.py&lt;/code&gt;; the omics, variation, module and AI layers have separate builders. Generated data directories are listed in &lt;code&gt;.gitignore&lt;/code&gt; and are built on the server rather than committed to git.|公开页面由本地数据生成，不手工编辑。主 bundle 由 &lt;code&gt;40.virus_profiles/build_profiles.py&lt;/code&gt; 生成；组学、变异、模块与 AI 层各有独立构建脚本。页面数据由构建脚本生成，生成目录不入 git；生成目录列在 &lt;code&gt;.gitignore&lt;/code&gt; 中，在服务器上构建而不提交。">The public pages are generated from local data and are not edited by hand. The main bundle is produced by <code>40.virus_profiles/build_profiles.py</code>; the omics, variation, module and AI layers have separate builders. Generated data directories are listed in <code>.gitignore</code> and are built on the server rather than committed to git.</p>
+        <pre class="mono" style="background:#f8fbfd;border:1px solid #e7eef4;border-radius:8px;padding:10px 12px;overflow:auto;font-size:11.5px">python 40.virus_profiles/build_profiles.py
+python 40.virus_profiles/build_omics.py
+python 40.virus_profiles/build_variation.py --limit 500 --max-seqs 30
+python 40.virus_profiles/build_modules.py
+python 40.virus_profiles/build_ai_summaries.py --limit 200 --workers 1</pre>
+        <p style="margin-top:12px" data-i18n-html="The commands above are the documented build commands; parameters are the repository defaults. The live variation snapshot referenced on this page used &lt;b&gt;480 entities&lt;/b&gt; and &lt;b&gt;up to 20&lt;/b&gt; sequences per entity, so the effective parameter can differ from the README default.|以上为仓库文档命令与默认参数；线上变异快照实际为 &lt;b&gt;480 个实体&lt;/b&gt;、每实体最多 &lt;b&gt;20&lt;/b&gt; 条序列，因此实际参数可能与 README 默认值不同。">The commands above are the documented build commands; parameters are the repository defaults. The live variation snapshot referenced on this page used <b>480 entities</b> and <b>up to 20</b> sequences per entity, so the effective parameter can differ from the README default.</p>
+        <p data-i18n-html="&lt;b&gt;Version fields.&lt;/b&gt; &lt;code&gt;docs/data/virus_pages/meta.json&lt;/code&gt; records &lt;code&gt;generated&lt;/code&gt; (2026-11-28T21:23:10Z), &lt;code&gt;entities&lt;/code&gt; (4,966), section counts and caps. The site footer reads &lt;code&gt;docs/data/DATA_VERSION&lt;/code&gt; (currently &lt;b&gt;2026-11-29&lt;/b&gt;); GenBank provenance is recorded as &lt;code&gt;SOURCE_NCBI=2026-11-10&lt;/code&gt;. The left sidebar build stamp shows the bundle date in the form &lt;code&gt;build YYYY-MM-DD&lt;/code&gt;.|&lt;b&gt;版本字段。&lt;/b&gt;&lt;code&gt;docs/data/virus_pages/meta.json&lt;/code&gt; 记录 &lt;code&gt;generated&lt;/code&gt;（2026-11-28T21:23:10Z）、&lt;code&gt;entities&lt;/code&gt;（4,966）、各分区计数与上限。站点页脚读取 &lt;code&gt;docs/data/DATA_VERSION&lt;/code&gt;（当前为 &lt;b&gt;2026-11-29&lt;/b&gt;）；GenBank 来源记录为 &lt;code&gt;SOURCE_NCBI=2026-11-10&lt;/code&gt;。左侧栏构建时间戳以 &lt;code&gt;build YYYY-MM-DD&lt;/code&gt; 形式显示 bundle 日期。版本字段：meta.generated、DATA_VERSION、SOURCE_NCBI；左侧栏显示 build 日期。"><b>Version fields.</b> <code>docs/data/virus_pages/meta.json</code> records <code>generated</code> (2026-11-28T21:23:10Z), <code>entities</code> (4,966), section counts and caps. The site footer reads <code>docs/data/DATA_VERSION</code> (currently <b>2026-11-29</b>); GenBank provenance is recorded as <code>SOURCE_NCBI=2026-11-10</code>. The left sidebar build stamp shows the bundle date in the form <code>build YYYY-MM-DD</code>.</p>
+        <p data-i18n-html="&lt;b&gt;Machine-readable URL list.&lt;/b&gt; &lt;a href=&quot;/viruspage/sitemap.xml&quot;&gt;/viruspage/sitemap.xml&lt;/a&gt; lists the landing page, the four module pages, this methods page and one &lt;code&gt;?v=&amp;lt;slug&amp;gt;&lt;/code&gt; URL per entity, with &lt;code&gt;lastmod&lt;/code&gt; taken from the bundle build date.|&lt;b&gt;机器可读 URL 列表。&lt;/b&gt;&lt;a href=&quot;/viruspage/sitemap.xml&quot;&gt;/viruspage/sitemap.xml&lt;/a&gt; 列出落地页、四个模块页、本方法页与每个实体的一个 &lt;code&gt;?v=&amp;lt;slug&amp;gt;&lt;/code&gt; URL，&lt;code&gt;lastmod&lt;/code&gt; 取自 bundle 构建日期。站点地图列出落地页、四个模块页、本方法页与每个实体的 &lt;code&gt;?v=&amp;lt;slug&amp;gt;&lt;/code&gt; URL。"><b>Machine-readable URL list.</b> <a href="/viruspage/sitemap.xml">/viruspage/sitemap.xml</a> lists the landing page, the four module pages, this methods page and one <code>?v=&lt;slug&gt;</code> URL per entity, with <code>lastmod</code> taken from the bundle build date.</p>
+        <div class="note" data-i18n-html="&lt;b&gt;Stable citation, not a DOI:&lt;/b&gt; there is no DOI yet. Use the URL plus build date and access date. The service is currently served over plain &lt;b&gt;HTTP&lt;/b&gt; at &lt;code&gt;http://39.106.101.94&lt;/code&gt;; HTTPS is not available, so do not treat the transport as archival.|&lt;b&gt;可引用但尚无 DOI：&lt;/b&gt;目前无 DOI。请使用 URL 加构建日期与访问日期。站点目前通过明文 &lt;b&gt;HTTP&lt;/b&gt; 在 &lt;code&gt;http://39.106.101.94&lt;/code&gt; 提供服务；未启用 HTTPS，不要将传输方式视为归档。目前无 DOI，站点为 HTTP，未启用 HTTPS。"><b>Stable citation, not a DOI:</b> there is no DOI yet. Use the URL plus build date and access date. The service is currently served over plain <b>HTTP</b> at <code>http://39.106.101.94</code>; HTTPS is not available, so do not treat the transport as archival.</div>
+      </section>
+
+      <section class="sec" id="limits">
+        <div class="sec-h"><div><h2>13. Limitations</h2><div class="zh" data-i18n="Limitations|局限">Limitations</div></div><div class="right"><span class="chip red">Read before reuse</span></div></div>
+        <ul style="margin:0;padding-left:20px">
+          <li><b>Entity resolution is not perfect.</b> 191 host pairs, 678 symptom records, 1,194 symptom-table rows, 150 regulatory rows, 12 country mentions and 146 control records remain unmatched; these are skipped, not corrected.</li>
+          <li><b>Record counts are not prevalence.</b> GenBank submissions are biased by sampling, sequencing capacity and publication fashion; a high record count does not mean a virus is common in the field.</li>
+          <li><b>Hosts are not transmission proof.</b> The host layer mixes GenBank metadata and curated host range and keeps mixed ranks; it does not establish vector competence or route.</li>
+          <li><b>Vector evidence is heterogeneous.</b> <code>legacy_unverified</code> rows were not re-checked; <code>verified_fulltext</code> means the cited sentence supports the record, not that the association is universal.</li>
+          <li><b>RNA structures are predictions.</b> RNAfold/BPfold output is thermodynamic/contact-map prediction, not an experimentally determined structure; DNA genomes are explicitly gated off.</li>
+          <li><b>Variation is reference-dependent and not an MSA.</b> The first chosen complete sequence defines the coordinate system; gaps are excluded; fewer than 3 sequences are not plotted; 480 of 4,966 entities are precomputed.</li>
+          <li><b>Regulatory and outbreak text mentions are weak evidence.</b> A name in a national document or news item is not a validated legal status or a confirmed outbreak.</li>
+          <li><b>Control and detection records are not field-validated.</b> <code>rule</code>/<code>design_only</code> rows and in-silico primers/LAMP sets require wet-lab confirmation.</li>
+          <li><b>AI summaries are machine-generated.</b> Coverage is about 6%; citations may be incomplete; quality flags are advisory, not a guarantee of correctness.</li>
+          <li><b>Display caps hide rows.</b> A page may show only the first 90 hosts, 60 vectors, 120 symptoms, 36 photos, 300 regulations, 60 outbreaks, 80 control records, per-type primers or 3 LAMP sets; the KPI keeps the full count.</li>
+          <li><b>Rights and transport.</b> DPV/EPPO bodies are not redistributed, photo licenses vary, there is no DOI and the public service is HTTP-only.</li>
+        </ul>
+      </section>
+
+      <section class="sec" id="cite">
+        <div class="sec-h"><div><h2>14. How to cite</h2><div class="zh" data-i18n="How to cite|如何引用">How to cite</div></div><div class="right"><span class="chip">Citable URL</span></div></div>
+        <p data-i18n-html="Cite this methods page when you use the Virus Profile interface, its coverage figures or its evidence labels. For an individual virus, also give the entity name, slug and the build date shown in the sidebar.|引用本页时请同时给出构建日期与访问日期；引用单个病毒时加实体名、slug 和侧栏构建日期。使用 Virus Profile 界面、其覆盖率数字或证据标签时，请引用本方法页。">Cite this methods page when you use the Virus Profile interface, its coverage figures or its evidence labels. For an individual virus, also give the entity name, slug and the build date shown in the sidebar.</p>
+        <div class="item" style="background:#f8fbfd">
+          <div class="item-h"><b data-i18n="Suggested citation|建议引用格式">Suggested citation</b></div>
+          <div class="item-meta" style="font-size:12px;color:var(--ink)">Plant Virus Database Platform. <i>Virus Profile — Methods, Data Provenance &amp; Limits</i>. Build 2026-11-28; site data version 2026-11-29. http://39.106.101.94/viruspage/methods.html (accessed 2026-11-29). DOI: not yet assigned.</div>
+        </div>
+        <pre class="mono" style="background:#f8fbfd;border:1px solid #e7eef4;border-radius:8px;padding:10px 12px;overflow:auto;font-size:11.5px;margin-top:10px">@misc{plantvirusdb_virusprofile_2026,
+  title  = {Plant Virus DB — Virus Profile: Methods, Data Provenance and Limits},
+  author = {{Plant Virus Database Platform}},
+  year   = {2026},
+  note   = {Build 2026-11-28; site data version 2026-11-29; DOI not yet assigned},
+  url    = {http://39.106.101.94/viruspage/methods.html}
+}</pre>
+        <div class="note" data-i18n-html="&lt;b&gt;DOI/version placeholder:&lt;/b&gt; no DOI has been registered. Use the build date and site data version above as the version identifier; replace them with the DOI/version when one is assigned.|&lt;b&gt;DOI 与版本：&lt;/b&gt;尚无 DOI；暂以构建日期与站点数据版本作为版本标识。分配 DOI/版本后请替换。"><b>DOI/version placeholder:</b> no DOI has been registered. Use the build date and site data version above as the version identifier; replace them with the DOI/version when one is assigned.</div>
+      </section>
+
+      <section class="sec" id="report">
+        <div class="sec-h"><div><h2>15. Report an issue</h2><div class="zh" data-i18n="Report an issue|报告问题">Report an issue</div></div><div class="right"><a class="sec-src-link" href="/help/">Help &amp; documentation ↗</a></div></div>
+        <p data-i18n-html="Use the &lt;a href=&quot;/help/&quot;&gt;Help &amp; Documentation&lt;/a&gt; page to report a data error, a broken link or a display problem. Include the page URL, virus name/slug, section anchor, build date and, when possible, the source record (accession, DOI, DPV/EPPO link) and a screenshot.|请通过&lt;a href=&quot;/help/&quot;&gt;帮助页&lt;/a&gt;报告数据错误、失效链接或显示问题；附页面 URL、病毒名/slug、分区锚点、构建日期与来源记录，并在可能时附截图。">Use the <a href="/help/">Help &amp; Documentation</a> page to report a data error, a broken link or a display problem. Include the page URL, virus name/slug, section anchor, build date and, when possible, the source record (accession, DOI, DPV/EPPO link) and a screenshot.</p>
+        <p class="small muted" data-i18n-html="Corrections that depend on a primary source should cite the accession, DOI or official document so the record can be re-checked.|依赖原始来源的更正请附登录号、DOI 或官方文件，以便复核该记录。">Corrections that depend on a primary source should cite the accession, DOI or official document so the record can be re-checked.</p>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

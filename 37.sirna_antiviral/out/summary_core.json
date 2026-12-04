@@ -1,0 +1,33 @@
+{
+  "generated_utc": "2026-11-16T14:32:27+00:00",
+  "source_edges": "data\\sirna_virus_edges.tsv",
+  "total_edges": 2696,
+  "core_edges": 464,
+  "core_distinct_papers": 379,
+  "core_distinct_viruses": 160,
+  "selection_rules": {
+    "evidence_scope": "sentence (quote names the virus and carries an RNAi/silencing term)",
+    "evidence_tier": [
+      "experimental_intervention",
+      "mechanistic",
+      "profiling"
+    ],
+    "confidence": "high (virus full/common name matched, not abbreviation-only)"
+  },
+  "core_by_axis": {
+    "exogenous_dsRNA_SIGS": 26,
+    "engineered_siRNA": 54,
+    "VSR_counter_defence": 212,
+    "natural_vsiRNA_biogenesis": 172
+  },
+  "core_by_tier": {
+    "experimental_intervention": 84,
+    "mechanistic": 297,
+    "profiling": 83
+  },
+  "audit_sample_size": 40,
+  "audit_auto_checks": {
+    "quote_has_sirna_term": 38,
+    "quote_has_effect_term": 35
+  }
+}

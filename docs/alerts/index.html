@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Outbreak Context — Plant Virus DB</title>
+<style>
+:root{--ink:#1a5276;--green:#2c6e49;--amber:#b45309;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65}
+a{color:#1f6fa9;text-decoration:none}a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f,#1a5276 50%,#6b4a00);color:#fff;padding:32px 24px 26px}
+.hero-in{max-width:1840px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:25px}
+.hero p{margin:0;max-width:980px;font-size:13.5px;opacity:.92}
+.hero .meta{margin-top:9px;font-size:12px;opacity:.8}
+main.wrap{max-width:none;margin:0;padding:0}
+/* 2026-11-24: 左栏筛选 —— 每个 tab 只显示自己那组筛选 */
+.mrail-group[data-mrailtab]{display:none}
+body[data-tab="events"] .mrail-group[data-mrailtab="events"],
+body[data-tab="regulatory"] .mrail-group[data-mrailtab="regulatory"],
+body[data-tab="sources"] .mrail-group[data-mrailtab="sources"]{display:block}
+.mrail .mrail-t:first-child{margin-top:2px}
+.mrail .mrail-chk{font-size:11.5px;background:#f7fafc;border:1px solid #eef3f7;border-radius:7px;padding:5px 7px}
+/* 2026-11-26: 辖区按「洲 → 国家 → 主管机构」三级树展示；国家筛选按洲 optgroup 分组 */
+.jtree-note{font-size:10.5px;color:#93a4b3;line-height:1.5;margin:-3px 2px 6px}
+.jtree .jroot,.jtree .jnode{display:block;width:100%;text-align:left;font-family:inherit;font-size:12px;
+  color:#48606f;background:#fff;border:1px solid #e3e8ee;border-radius:7px;padding:5px 8px;margin:0 0 4px;
+  cursor:pointer;line-height:1.35}
+.jtree .jroot{font-weight:700;color:#1a5276;background:#f7fafc}
+.jtree .jroot.on,.jtree .jnode.on{background:#e8f1fb;border-color:#9cc3de;color:#173e5c}
+.jtree .jn{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.jtree .jc{flex:none;font-size:10.5px;color:#8a99a8;font-weight:400;font-variant-numeric:tabular-nums}
+.jtree .ja{display:block;font-size:10px;color:#93a4b3;font-weight:400;line-height:1.35;margin-top:1px}
+.jtree .jgrp{margin:2px 0 4px}
+.jtree .jgrp>summary{list-style:none;display:flex;align-items:baseline;gap:5px;cursor:pointer;
+  font-size:11.5px;font-weight:700;color:#48606f;padding:4px 2px;border-radius:6px}
+.jtree .jgrp>summary::-webkit-details-marker{display:none}
+.jtree .jgrp>summary:before{content:"▸";font-size:10px;color:#93a4b3;transition:transform .15s}
+.jtree .jgrp[open]>summary:before{transform:rotate(90deg)}
+.jtree .jgrp>summary .jgc{margin-left:auto;font-weight:400;font-size:10.5px;color:#93a4b3;font-variant-numeric:tabular-nums}
+.jtree .jbody{padding:2px 0 2px 9px;border-left:1px solid #eef3f7;margin:0 0 2px 4px}
+.notice{background:#fff7e6;border:1px solid #f0d49a;color:#6b4a00;border-radius:10px;padding:11px 14px;font-size:12.5px;margin-bottom:14px}
+.notice b{color:#7a4b12}
+/* 2026-11-25: 事件列表标题；SPS 文号/类型/成员直接并入 Events 卡片与筛选 */
+.listhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 8px}
+.listhead h2{margin:0;font-size:14px;color:#1a5276}
+.listhead .muted{font-size:11.5px;color:#8a99a8;font-weight:400}
+.listhead .muted b{color:#48606f}
+.sym{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;font-weight:700;color:#6b3fa0;background:#f3e8ff;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.sym a{color:#6b3fa0}
+.ctxnotice{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#eef7fb;border:1px solid #cfe4f0;border-left:5px solid var(--green);border-radius:9px;padding:8px 12px;margin:0 0 12px;font-size:12.5px;color:#17405a;line-height:1.5}
+.ctxnotice[hidden]{display:none}
+.ctxnotice b{color:#0f3d5c}
+.ctxnotice .ctxd{font-size:11.5px;color:#3d5b70}
+.ctxnotice .ctxlinks{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ctxnotice a{font-size:12px;white-space:nowrap}
+.ctxnotice a.clear{color:#9a4a4a;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:10.5px;color:var(--muted);margin-top:1px;white-space:nowrap}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.timeline{display:flex;align-items:flex-end;gap:3px;height:70px;margin:8px 0 2px;overflow-x:auto;padding-bottom:2px}
+.timeline .b{flex:0 0 14px;background:linear-gradient(180deg,#2c6e49,#7dcea0);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.timeline .b span{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#1a5276;color:#fff;font-size:10px;padding:1px 5px;border-radius:4px;white-space:nowrap}
+.timeline .b:hover span{display:block}
+.list{margin-top:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 14px;margin-bottom:9px;box-shadow:0 1px 2px rgba(20,60,90,.03)}
+.card-head{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.card-head h3{margin:0;font-size:14px;color:#173e5c;line-height:1.45}
+.card-head h3 a{color:#173e5c}
+.date{font-size:11px;color:#8a99a8;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap;letter-spacing:.2px}
+.t-official_report{background:#e8f1fb;color:#245b8a}
+.t-official_alert{background:#e6f6ec;color:#1e6b45}
+.t-signal{background:#fff4e0;color:#8a5a00}
+.t-regulatory{background:#f3e8ff;color:#6b3fa0}
+.t-reference{background:#f1f3f5;color:#6b7785}
+.s-confirmed{background:#e6f6ec;color:#1e6b45}
+.s-suspected{background:#fff4e0;color:#8a5a00}
+.s-unknown{background:#f1f3f5;color:#6b7785}
+.et{background:#eef4f8;color:#2b5b7e}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--muted)}
+.meta b{color:#3d566b;font-weight:600}
+.summary{margin:5px 0 0;font-size:12px;color:#4b6073;max-width:none}
+.summary.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.summary-toggle{border:0;background:none;color:#1f6fa9;font-size:11px;padding:2px 0 0;cursor:pointer;font-family:inherit}
+.summary-toggle:hover{text-decoration:underline}
+.cluster{margin-top:5px;font-size:10.5px;color:#8a99a8}
+.pager{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:6px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.pager button{border:1px solid #cfdae4;background:#fff;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:12px}
+.pager button:disabled{opacity:.45;cursor:default}
+.src-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.src-table th,.src-table td{border-bottom:1px solid #f0f4f7;padding:5px 7px;text-align:left;vertical-align:top}
+.src-table th{background:#f2f7fb;color:#34495e;font-size:11px}
+.access{font-size:10px;padding:1px 6px;border-radius:8px;background:#eef4f8;color:#2b5b7e}
+.access.link-only,.access.manual{background:#fff4e0;color:#8a5a00}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;padding:9px 14px;font-size:13px;font-weight:600;color:#5d6b7a;cursor:pointer;border-bottom:3px solid transparent;font-family:inherit}
+.tabs button:hover{color:#1a5276;background:#f2f7fb}
+.tabs button.on{color:#1a5276;border-bottom-color:#2c6e49}
+.tabpane[hidden]{display:none}
+.reg-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:900px}
+.reg-table th,.reg-table td{border-bottom:1px solid #f0f4f7;padding:6px 7px;text-align:left;vertical-align:top}
+.reg-table th{background:#f2f7fb;color:#34495e;font-size:11px;white-space:nowrap;position:sticky;top:0}
+.reg-table td.v{font-weight:600;color:#173e5c;min-width:190px}
+.reg-table td.v a{color:#173e5c}
+.reg-table .st,.rd-table .st{font-size:10px;padding:1px 6px;border-radius:8px;white-space:nowrap;display:inline-block;max-width:200px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;cursor:help}
+.reg-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:10.5px;color:#5d6b7a;line-height:1.6}
+.reg-legend .st{font-size:10px;padding:1px 6px;border-radius:8px;cursor:help}
+.st-quarantine{background:#fdecea;color:#a4302a}
+.st-rnqp{background:#fff4e0;color:#8a5a00}
+.st-official_control{background:#e8f1fb;color:#245b8a}
+.st-eradicated{background:#e8f6ee;color:#1e6b45}
+.st-regulated{background:#e8f1fb;color:#245b8a}
+.f-fresh{background:#e6f6ec;color:#1e6b45}.f-regular{background:#fff4e0;color:#8a5a00}
+.f-stable{background:#f1f3f5;color:#6b7785}.f-unknown{background:#f8f9fa;color:#adb5bd}
+.st-non_quarantine_regulated{background:#f3e8ff;color:#6b3fa0}
+.st-other{background:#f1f3f5;color:#6b7785}
+.reg-src{font-size:10.5px;color:#8a99a8}
+.err{background:#fdecea;color:#922;border:1px solid #f5c6c2;border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px}
+/* QPests-style regulatory detail */
+.rd-overlay{position:fixed;inset:0;z-index:10050;background:rgba(14,28,40,.86);display:flex;align-items:stretch;justify-content:center;padding:12px 14px;overflow:auto}
+.rd-overlay[hidden]{display:none}
+.rd-shell{background:#fff;border-radius:16px;width:min(1380px,100%);box-shadow:0 24px 70px rgba(0,0,0,.30);overflow:hidden;margin:auto;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.rd-top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#fbfcfd,#f4f8fa);flex:0 0 auto}
+.rd-kicker{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#9f1239;font-weight:800}
+.rd-top h2{margin:3px 0 4px;font-size:22px;line-height:1.25;color:#173e5c}
+.rd-sub{font-size:12px;color:var(--muted)}
+.rd-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.rd-actions a,.rd-actions button{border:1px solid #cfdae4;background:#fff;border-radius:8px;padding:7px 11px;font-size:12px;color:#1f6fa9;cursor:pointer;font-family:inherit;white-space:nowrap}
+.rd-actions a:hover,.rd-actions button:hover{background:#f2f7fb;text-decoration:none}
+.rd-layout{display:grid;grid-template-columns:250px minmax(0,1fr);flex:1;min-height:0;max-height:none}
+.rd-nav{position:sticky;top:0;align-self:start;padding:18px 14px 22px 18px;border-right:1px solid var(--line);background:#fff;max-height:100%;overflow:auto}
+.rd-nav-title{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8a99a8;font-weight:800;margin:0 0 10px 10px}
+.rd-nav a{display:block;padding:10px 12px;border-radius:9px;color:#4b6073;font-size:13px;line-height:1.35;margin-bottom:2px;border-left:3px solid transparent;text-decoration:none}
+.rd-nav a small{display:block;font-size:10px;color:#9aa8b5;margin-top:1px;font-weight:400}
+.rd-nav a:hover{background:#f7fafc}
+.rd-nav a.on{background:#fdf2f4;color:#9f1239;border-left-color:#9f1239;font-weight:700}
+.rd-nav a.on small{color:#b06a76}
+.rd-content{padding:20px 24px 30px;overflow:auto;min-height:0;max-height:none;scroll-behavior:smooth}
+.rd-section{padding:4px 0 22px;border-bottom:1px solid #f0f4f7;margin-bottom:18px}
+.rd-section:last-child{border-bottom:0;margin-bottom:0}
+.rd-section h3{margin:0 0 4px;font-size:17px;color:#173e5c;scroll-margin-top:12px}
+.rd-section .rd-zh{font-size:11px;color:#8a99a8;margin-bottom:12px}
+.rd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 22px}
+.rd-kv{display:flex;gap:10px;justify-content:flex-start;border-bottom:1px dashed #edf1f4;padding:6px 0;font-size:12.5px;min-width:0}
+.rd-kv span{color:#6b7785;flex:0 0 118px}
+.rd-kv b{color:#2c3e50;font-weight:600;text-align:left;word-break:break-word;min-width:0;flex:1}
+.rd-empty{font-size:12.5px;color:#8a99a8;background:#f8fafb;border:1px dashed #dbe4ea;border-radius:9px;padding:11px 13px}
+.rd-note{font-size:11.5px;color:#8a99a8;margin:8px 0 0}
+.rd-chips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 0}
+.rd-chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#eef4f8;color:#2b5b7e}
+.rd-chip a{color:#2b5b7e}
+.rd-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.rd-table th,.rd-table td{border-bottom:1px solid #f0f4f7;padding:7px;text-align:left;vertical-align:top}
+.rd-table th{background:#f2f7fb;color:#34495e;font-size:11px;position:sticky;top:0}
+.rd-seq{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.35;word-break:break-all;color:#2c3e50}
+.rd-pformats{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.rd-pfmt{border:1px solid #cfdae4;background:#fff;border-radius:999px;padding:4px 10px;font-size:11.5px;color:#2b5b7e;cursor:pointer;font-family:inherit}
+.rd-pfmt b{font-variant-numeric:tabular-nums;margin-left:4px;color:#173e5c}
+.rd-pfmt.on{background:#173e5c;color:#fff;border-color:#173e5c}
+.rd-pfmt.on b{color:#fff}
+.rd-pfmt[disabled]{opacity:.45;cursor:default}
+.rd-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:2px 0 0}
+.rd-photo{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#f8fafb}
+.rd-photo img{width:100%;height:140px;object-fit:cover;display:block;background:#eef2f5}
+.rd-photo figcaption{padding:7px 8px;font-size:11px;color:#4b6073;line-height:1.4}
+.rd-photo .reg-src{display:block;margin-top:2px}
+.rd-lit-list{display:flex;flex-direction:column;gap:10px}
+.rd-lit{background:#f8fafb;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.rd-lit h4{margin:0 0 3px;font-size:13px;line-height:1.45}
+.rd-lit h4 a{color:#173e5c}
+.rd-lit-meta{font-size:11px;color:#6b7785;margin-bottom:4px}
+.rd-lit-abs{font-size:11.5px;color:#4b6073;margin:0;line-height:1.5}
+.rd-summary{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:11.5px;color:#5d6b7a}
+.rd-summary span{background:#f7fafc;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.rd-loading{padding:26px;text-align:center;color:#8a99a8;font-size:13px}
+footer{max-width:1220px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color:#8a99a8;text-align:center}
+details summary{cursor:pointer;font-size:12.5px;color:#34495e;font-weight:600}
+@media(max-width:860px){.rd-overlay{padding:0}.rd-shell{border-radius:0;min-height:100vh;max-height:none}.rd-layout{display:block;overflow:auto}.rd-nav{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px}.rd-nav-title{display:none}.rd-nav a{flex:0 0 auto;margin:0;border-left:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;padding:8px 10px}.rd-nav a.on{border-left:0;border-bottom-color:#9f1239}.rd-content{max-height:none;padding:16px}.rd-top{padding:14px 16px;flex-direction:column}.rd-actions{justify-content:flex-start}.rd-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.hero h1{font-size:21px}}
+</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+<!-- 2026-11-24: 首屏数据预取。app.js 在 </body> 前，要等下面几个脚本下载解析完
+     才会发起数据请求；这里先把最大的那个 JSON（gzip 1.9MB，占首屏字节的 8 成）
+     的请求打出去，让下载和脚本解析并行。只占 1 条连接，剩下的连接留给脚本；
+     其余小 JSON 交给 app.js 在 DOMContentLoaded 后并发拉取。
+     app.js 的 bootFetch() 接住这个 promise，没预取/预取失败时自行重发。 -->
+<script>
+(function () {
+  var u = '/data/outbreak_context.json';
+  var p = fetch(u, { cache: 'no-cache' });
+  p.catch(function () {});
+  window.__PVDB_PREFETCH = {};
+  window.__PVDB_PREFETCH[u] = p;
+})();
+</script>
+<script src="/lib/disease-lens.js?v=1" defer></script>
+<link rel="stylesheet" href="/lib/module-shell.css?v=1">
+<script src="/lib/module-shell.js?v=1" defer></script>
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="http://39.106.101.94/alerts/">
+<meta name="description" content="Outbreak context layer: official pest reports (IPPC/NAPPO), curated alerts (EPPO), EFSA horizon scanning, fast signals (ProMED), plus a curated plant-virus regulatory registry (1954 entries from EU 2019/2072, China's 2007+2021+2024 lists, Japan's quarantine list, Korea's prohibited list, Canada's CFIA list, selected APHIS pages and 27 NPPO lists). No risk scoring.">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Outbreak Context — Reports, Alerts and Virus Regulations">
+<meta property="og:description" content="Outbreak context layer: official pest reports (IPPC/NAPPO), curated alerts (EPPO), EFSA horizon scanning, fast signals (ProMED), plus a curated plant-virus regulatory registry (1954 entries from EU 2019/2072, China's 2007+2021+2024 lists, Japan's quarantine list, Korea's prohibited list, Canada's CFIA list, selected APHIS pages and 27 NPPO lists). No risk scoring.">
+<meta property="og:url" content="http://39.106.101.94/alerts/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Outbreak Context — Reports, Alerts and Virus Regulations">
+<meta name="twitter:description" content="Outbreak context layer: official pest reports (IPPC/NAPPO), curated alerts (EPPO), EFSA horizon scanning, fast signals (ProMED), plus a curated plant-virus regulatory registry (1954 entries from EU 2019/2072, China's 2007+2021+2024 lists, Japan's quarantine list, Korea's prohibited list, Canada's CFIA list, selected APHIS pages and 27 NPPO lists). No risk scoring.">
+<meta name="theme-color" content="#1a5276">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Dataset",
+   "name": "Outbreak Context — Reports, Alerts and Virus Regulations",
+   "url": "http://39.106.101.94/alerts/",
+   "description": "Outbreak context layer: official pest reports (IPPC/NAPPO), curated alerts (EPPO), EFSA horizon scanning, fast signals (ProMED), plus a curated plant-virus regulatory registry (1954 entries from EU 2019/2072, China's 2007+2021+2024 lists, Japan's quarantine list, Korea's prohibited list, Canada's CFIA list, selected APHIS pages and 27 NPPO lists). No risk scoring.",
+   "isAccessibleForFree": true,
+   "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
+   "creator": {
+    "@type": "Organization",
+    "name": "Plant Virus Database Platform",
+    "url": "https://github.com/zhangwenda0518/plant_virus_db_pipeline"
+   },
+   "inLanguage": [
+    "en",
+    "zh-CN"
+   ],
+   "identifier": "pvdb-2026-11-29",
+   "dateModified": "2026-11-29"
+  }
+ ]
+}
+</script>
+<!--#[/site-meta]-->
+</head>
+<body data-tab="events">
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+<script src="/lib/virus-search.js?v=1"></script>
+
+<header class="hero">
+  <div class="hero-in">
+    <h1 data-i18n="Outbreak Context|疫情上下文">Outbreak Context</h1>
+    <p data-i18n-html="Official pest reports, curated alerts, fast signals and plant-virus-linked WTO SPS trade notifications, plus a curated plant-virus regulatory registry from official legal texts. Events shows what was reported or notified; the registry shows what is currently regulated. Neither is a risk score, and neither is independent validation. See &lt;a href=&quot;#regulatory&quot; style=&quot;color:#fff;text-decoration:underline&quot;&gt;Virus regulatory&lt;/a&gt; for national quarantine lists.|官方有害生物报告、精选预警、快速信号与植物病毒相关的 WTO SPS 贸易通报，以及依据官方法律文本整理的植物病毒法规名录。Events 视图显示已报告或已通报的事件，registry 视图显示当前受管制的对象；二者都不是风险评分，也不是独立验证。各国检疫名单见 &lt;a href=&quot;#regulatory&quot; style=&quot;color:#fff;text-decoration:underline&quot;&gt;病毒法规&lt;/a&gt;。">Official pest reports, curated alerts, fast signals and plant-virus-linked WTO SPS trade notifications, plus a curated plant-virus regulatory registry from official legal texts. Events shows what was reported or notified; the registry shows what is currently regulated. Neither is a risk score, and neither is independent validation. See <a href="#regulatory" style="color:#fff;text-decoration:underline">Virus regulatory</a> for national quarantine lists.</p>
+    <div class="meta" id="meta">Loading snapshot…</div>
+  </div>
+</header>
+
+<main class="mshell">
+  <aside class="mrail" aria-label="Filters · 筛选">
+    <div class="mrail-head"><span class="mrail-title" data-i18n="Filters|筛选">Filters</span></div>
+
+    <div class="mrail-group" data-mrailtab="events">
+      <div class="mrail-t" data-i18n="Search|搜索">Search</div>
+      <input id="q" type="search" placeholder="标题 / 病原 / 病毒 / 国家…" data-i18n-ph="Title / pathogen / virus / country…|标题 / 病原 / 病毒 / 国家…" autocomplete="off">
+      <div class="mrail-t" data-i18n="Tier|层级">Tier</div>
+      <select id="tier" aria-label="Tier">
+        <option value="" data-i18n="All tiers|全部层级">All tiers</option>
+        <option value="official_report" data-i18n="Official report|官方报告">Official report</option>
+        <option value="official_alert" data-i18n="Official alert|官方警报">Official alert</option>
+        <option value="regulatory" data-i18n="Regulatory|监管措施">Regulatory</option>
+        <option value="signal" data-i18n="Signal|快速信号">Signal</option>
+        <option value="reference" data-i18n="Reference|参考层">Reference</option>
+      </select>
+      <div class="mrail-t" data-i18n="Source|来源">Source</div>
+      <select id="source" aria-label="Source"><option value="" data-i18n="All sources|全部来源">All sources</option></select>
+      <div class="mrail-t" data-i18n="SPS symbol|SPS 文号 Symbol">SPS symbol</div>
+      <input id="symbol" type="search" placeholder="如 G/SPS/N/NIC/409" data-i18n-ph="e.g. G/SPS/N/NIC/409|如 G/SPS/N/NIC/409" autocomplete="off">
+      <div class="mrail-t" data-i18n="SPS type|SPS 类型 Type">SPS type</div>
+      <select id="stype" aria-label="SPS notification type"><option value="" data-i18n="All types|全部类型">All types</option></select>
+      <div class="mrail-t" data-i18n="SPS member|SPS 成员 Member">SPS member</div>
+      <select id="member" aria-label="SPS notifying member"><option value="" data-i18n="All members|全部成员">All members</option></select>
+      <div class="mrail-t" data-i18n="Status|状态">Status</div>
+      <select id="status" aria-label="Status">
+        <option value="" data-i18n="Any status|全部状态">Any status</option>
+        <option value="confirmed" data-i18n="Confirmed|确认">Confirmed</option>
+        <option value="suspected" data-i18n="Suspected|疑似">Suspected</option>
+        <option value="unknown" data-i18n="Unknown|未说明">Unknown</option>
+      </select>
+      <div class="mrail-t" data-i18n="Event type|事件类型">Event type</div>
+      <select id="etype" aria-label="Event type"><option value="" data-i18n="All event types|全部类型">All event types</option></select>
+      <div class="mrail-t" data-i18n="Country|国家">Country</div>
+      <select id="country" aria-label="Country"><option value="" data-i18n="All countries|全部国家">All countries</option></select>
+      <div class="mrail-t" data-i18n="Virus|病毒">Virus</div>
+      <input id="pv" list="pvlist" placeholder="如 Tomato spotted wilt virus" data-i18n-ph="e.g. Tomato spotted wilt virus|如 Tomato spotted wilt virus" autocomplete="off">
+      <datalist id="pvlist"></datalist>
+      <div class="mrail-t" data-i18n="Date|日期">Date</div>
+      <input id="from" type="date" aria-label="From">
+      <input id="to" type="date" aria-label="To">
+      <label class="mrail-chk"><input type="checkbox" id="official-only" data-i18n="Official only|仅官方">Official only</label>
+      <label class="mrail-chk" title="Only events tied to a named plant virus / 仅显示与已命名植物病毒相关的事件" data-i18n-title="Only events tied to a named plant virus|仅显示与已命名植物病毒相关的事件"><input type="checkbox" id="virus-only" checked data-i18n="Named plant virus only|仅已鉴定病毒">Named plant virus only</label>
+      <button id="reset" class="mrail-btn" type="button" data-i18n="Reset|重置">Reset</button>
+      <button id="csv" class="mrail-btn primary" type="button" data-i18n="Export CSV|导出">Export CSV</button>
+    </div>
+
+    <div class="mrail-group" data-mrailtab="regulatory" hidden>
+      <div class="mrail-t" data-i18n="Search|搜索">Search</div>
+      <input id="rq" type="search" placeholder="病毒名…" data-i18n-ph="Virus name…|病毒名…" autocomplete="off">
+      <div class="mrail-t" data-i18n="Jurisdiction|辖区">Jurisdiction</div>
+      <div class="jtree-note" data-i18n="Official quarantine-list issuing bodies/regions (source side) · continent → country → competent authority|发布官方检疫名录的机构/地区（来源方）· 洲 → 国家 → 主管机构">Official quarantine-list issuing bodies/regions (source side) · continent → country → competent authority</div>
+      <div class="jtree" id="rjurtree" role="group" aria-label="Jurisdiction tree"></div>
+      <div class="mrail-t" data-i18n="Status|状态">Status</div>
+      <select id="rstatus" aria-label="Regulatory status">
+        <option value="" data-i18n="All statuses|全部状态">All statuses</option>
+        <option value="quarantine"      data-i18n="Quarantine|检疫性（含未发生·已发生）">Quarantine</option>
+        <option value="rnqp" data-i18n="RNQP|非检疫性管制">RNQP</option>
+        <option value="official_control" data-i18n="Official control|官方控制">Official control</option>
+        <option value="eradicated" data-i18n="Eradicated|已根除">Eradicated</option>
+        <option value="regulated" data-i18n="Regulated|管制">Regulated</option>
+        <option value="non_quarantine_regulated" data-i18n="Non-quarantine regulated|非检疫管制">Non-quarantine regulated</option>
+        <option value="other" data-i18n="Other / unknown|Other / unknown / 其他/未注明">Other / unknown</option>
+      </select>
+      <div class="mrail-t" data-i18n="Country|国家/地区">Country</div>
+      <div class="jtree-note" data-i18n="Measures apply to these countries/regions (target side) · grouped by continent|措施所适用的国家/地区（对象方）· 按洲分组">Measures apply to these countries/regions (target side) · grouped by continent</div>
+      <select id="rcountry" aria-label="Country"><option value="" data-i18n="All countries|全部国家">All countries</option></select>
+      <button id="rreset" class="mrail-btn" type="button" data-i18n="Reset|重置">Reset</button>
+      <button id="rcsv" class="mrail-btn primary" type="button" data-i18n="Export CSV|导出">Export CSV</button>
+    </div>
+
+    <div class="mrail-group" data-mrailtab="sources" hidden>
+      <div class="muted" data-i18n="This view has no filters; the source list and coverage are described on the right.|该视图没有筛选条件；来源清单与覆盖度见右侧正文。">This view has no filters; the source list and coverage are described on the right.</div>
+      <a class="mrail-btn" href="/methods.html#outbreak" style="margin-top:8px">Method &amp; limits →</a>
+    </div>
+  </aside>
+
+  <div class="mmain">
+  <div id="err" class="err" hidden></div>
+  <div class="notice">
+    <b>Read this first.</b> Official report ≠ independent validation; curated alert ≠ outbreak confirmation; signal ≠ confirmed fact; regulatory notice ≠ outbreak. The same event may be reported differently by different sources — values are kept source-specific and never summed. <b>Absence of a report does not prove absence of disease.</b>
+    <a href="/methods.html#outbreak">Method &amp; limits →</a>
+  </div>
+
+  <div data-disease-lens></div>
+  <div class="ctxnotice" id="ctxnotice" role="status" aria-live="polite" hidden></div>
+
+  <nav class="tabs" aria-label="Outbreak context views">
+    <button class="tab on" data-tab="events" type="button">Events</button>
+    <button class="tab" data-tab="regulatory" type="button" data-i18n="Virus regulatory|各国检疫">Virus regulatory</button>
+    <button class="tab" data-tab="sources" type="button" data-i18n="Sources &amp; coverage|来源与覆盖">Sources &amp; coverage</button>
+  </nav>
+
+  <section class="tabpane" id="tab-events">
+    <section class="kpis" id="kpis"></section>
+
+    <section class="panel">
+      <h2 style="margin:0 0 6px;font-size:14px;color:#1a5276" data-i18n="Reports by month|月度报告量">Reports by month</h2>
+      <div class="timeline" id="timeline"></div>
+      <div style="font-size:10.5px;color:#8a99a8">Hover a bar for the month count. Counts describe reporting activity, not disease incidence.</div>
+    </section>
+
+    <div class="listhead">
+      <h2><span data-i18n="Events|事件列表">Events</span><span class="muted">含 WTO SPS 通报 · 当前 <b id="listcount">0</b> / 共 <b id="listtotal">0</b> 条</span></h2>
+      <span class="muted"     data-i18n="SPS notifications: only plant-virus-linked; filter by symbol / type / member|SPS 仅保留与植物病毒关联的通报；可按文号 / 类型 / 成员筛选">SPS notifications: only plant-virus-linked; filter by symbol / type / member</span>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="pager">
+      <span id="pginfo"></span>
+      <button id="prev">← Prev</button>
+      <button id="next">Next →</button>
+    </div>
+
+  </section>
+
+  <section class="tabpane" id="tab-regulatory" hidden>
+    <div class="notice" data-i18n-html="&lt;b&gt;Virus regulatory registry.&lt;/b&gt; Core jurisdictions curated from official legal/program texts; the 27 NPPO layer uses the QPests regulated-list index plus official supplements, not an unverified scrape. Entry-level coverage: &lt;b&gt;EU-27&lt;/b&gt; (Regulation (EU) 2019/2072 Annex II/IV), &lt;b&gt;China&lt;/b&gt; (2007 import quarantine list), &lt;b&gt;Japan&lt;/b&gt; (Plant Protection Act quarantine list), &lt;b&gt;Korea&lt;/b&gt; (APQA prohibited-pathogen list, partial), &lt;b&gt;USA&lt;/b&gt; (selected APHIS program pages), &lt;b&gt;Canada&lt;/b&gt; (CFIA regulated pest list), plus &lt;b&gt;27 NPPOs&lt;/b&gt; (Argentina, Mexico, Colombia, Peru, UK, Egypt, Türkiye, India, Ecuador, Thailand, Saudi Arabia, Morocco, Malaysia, Israel, Indonesia, Ukraine, Brazil, Russia, Chile, Philippines, Australia, New Zealand, Pakistan, Bangladesh, Viet Nam, South Africa, Kenya). &lt;b&gt;33 entry-level jurisdictions · 0 source-linked · 1,954 entries / 568 virus names&lt;/b&gt; — details in &lt;a href=&quot;#sources&quot;&gt;Sources &amp; coverage →&lt;/a&gt;. &lt;b&gt;A missing row means not yet curated, not “non-regulated”.&lt;/b&gt; &lt;b&gt;Every source file is also mirrored on this site&lt;/b&gt;: the inline &lt;b&gt;official ↗&lt;/b&gt; points to the original source and &lt;b&gt;mirror ↗&lt;/b&gt; points to the local archive under &lt;code&gt;/downloads/regulatory/&lt;/code&gt;; the local copy is for preservation and offline checking only, and the official original remains the citation. &lt;b&gt;Click a virus name or Details to open the QPests-style detail&lt;/b&gt; (Basic Information · Photos · Morphological Features · Host Plants · Quarantine Status · Distribution · Genomes · Transcriptomes · DNA Barcodes · Literature). &lt;a href=&quot;/relations/#hosts&quot;&gt;Host plant tree →&lt;/a&gt; &lt;a href=&quot;/country/#coverage&quot;&gt;Jurisdiction coverage matrix →&lt;/a&gt; &lt;a href=&quot;/methods.html#regulatory&quot;&gt;Method &amp; limits →&lt;/a&gt;|&lt;b&gt;病毒法规名录。&lt;/b&gt;核心辖区依据官方法律/项目原文逐条整理；27 个 NPPO 层使用 QPests 管制清单索引加官方补录，而非未经核实的抓取。逐条覆盖：&lt;b&gt;EU-27&lt;/b&gt;（Regulation (EU) 2019/2072 附件 II/IV）、&lt;b&gt;中国&lt;/b&gt;（2007 年进口检疫名单）、&lt;b&gt;日本&lt;/b&gt;（植物防疫法检疫名单）、&lt;b&gt;韩国&lt;/b&gt;（APQA 禁止病原名单，部分）、&lt;b&gt;美国&lt;/b&gt;（部分 APHIS 项目页面）、&lt;b&gt;加拿大&lt;/b&gt;（CFIA 管制有害生物名单），另有 &lt;b&gt;27 个 NPPO&lt;/b&gt;（阿根廷、墨西哥、哥伦比亚、秘鲁、英国、埃及、土耳其、印度、厄瓜多尔、泰国、沙特阿拉伯、摩洛哥、马来西亚、以色列、印度尼西亚、乌克兰、巴西、俄罗斯、智利、菲律宾、澳大利亚、新西兰、巴基斯坦、孟加拉国、越南、南非、肯尼亚）。&lt;b&gt;33 个逐条辖区 · 0 个仅来源链接 · 1,954 条 / 568 个病毒名&lt;/b&gt; — 详见 &lt;a href=&quot;#sources&quot;&gt;来源与覆盖 →&lt;/a&gt;。&lt;b&gt;缺失条目表示「尚未整理」，不代表「非管制」。&lt;/b&gt;&lt;b&gt;每条来源文件同时镜像在本站&lt;/b&gt;：行内 &lt;b&gt;official ↗&lt;/b&gt; 指向原始出处，&lt;b&gt;mirror ↗&lt;/b&gt; 指向 &lt;code&gt;/downloads/regulatory/&lt;/code&gt; 下的本地存档；本地副本仅用于保存与离线核对，引用仍以 official 原文为准。&lt;b&gt;点击病毒名或 Details 打开 QPests 风格详情&lt;/b&gt;（Basic Information · Photos · Morphological Features · Host Plants · Quarantine Status · Distribution · Genomes · Transcriptomes · DNA Barcodes · Literature）。&lt;a href=&quot;/relations/#hosts&quot;&gt;寄主植物树 →&lt;/a&gt; &lt;a href=&quot;/country/#coverage&quot;&gt;辖区覆盖矩阵 →&lt;/a&gt; &lt;a href=&quot;/methods.html#regulatory&quot;&gt;方法与限制 →&lt;/a&gt;"><b>Virus regulatory registry.</b> Core jurisdictions curated from official legal/program texts; the 27 NPPO layer uses the QPests regulated-list index plus official supplements, not an unverified scrape. Entry-level coverage: <b>EU-27</b> (Regulation (EU) 2019/2072 Annex II/IV), <b data-i18n="China|中国">China</b> (2007 import quarantine list), <b>Japan</b> (Plant Protection Act quarantine list), <b>Korea</b> (APQA prohibited-pathogen list, partial), <b>USA</b> (selected APHIS program pages), <b>Canada</b> (CFIA regulated pest list), plus <b>27 NPPOs</b> (Argentina, Mexico, Colombia, Peru, UK, Egypt, Türkiye, India, Ecuador, Thailand, Saudi Arabia, Morocco, Malaysia, Israel, Indonesia, Ukraine, Brazil, Russia, Chile, Philippines, Australia, New Zealand, Pakistan, Bangladesh, Viet Nam, South Africa, Kenya). <b>33 entry-level jurisdictions · 0 source-linked · 1,954 entries / 568 virus names</b> — details in <a href="#sources">Sources &amp; coverage →</a>. <b>A missing row means not yet curated, not “non-regulated”.</b> <b>Every source file is also mirrored on this site</b>: the inline <b>official ↗</b> points to the original source and <b>mirror ↗</b> points to the local archive under <code>/downloads/regulatory/</code>; the local copy is for preservation and offline checking only, and the official original remains the citation. <b>Click a virus name or Details to open the QPests-style detail</b> (Basic Information · Photos · Morphological Features · Host Plants · Quarantine Status · Distribution · Genomes · Transcriptomes · DNA Barcodes · Literature). <a href="/relations/#hosts">Host plant tree →</a> <a href="/country/#coverage">Jurisdiction coverage matrix →</a> <a href="/methods.html#regulatory">Method &amp; limits →</a></div>
+    <section class="kpis" id="regkpis"></section>
+    <section class="panel">
+      <div style="overflow:auto;margin-top:10px"><table class="reg-table">
+        <thead><tr><th>Virus</th><th>Jurisdiction</th><th title="法定检疫状态的含义；悬停徽章看完整解释" data-i18n-title="Meaning of the regulatory status; hover a badge for the full explanation|法定检疫状态的含义；悬停徽章看完整解释" data-i18n="Status|状态">Status</th><th>Year</th><th>Section</th><th data-i18n="Source|来源">Source</th><th data-i18n="Links|链接">Links</th></tr></thead>
+        <tbody id="regtbody"></tbody>
+      </table></div>
+      <div class="pager">
+        <span id="rpginfo"></span>
+        <button id="rprev">← Prev</button>
+        <button id="rnext">Next →</button>
+      </div>
+      <div class="reg-legend">
+        <span data-i18n-html="&lt;b class=&quot;st st-quarantine&quot;&gt;Quarantine · absent&lt;/b&gt; Absent / A1 list: not present in this jurisdiction; prevent introduction|&lt;b class=&quot;st st-quarantine&quot;&gt;检疫性·未发生&lt;/b&gt; Absent / A1 list：本辖区未发生，防止传入"><b class="st st-quarantine">Quarantine · absent</b> Absent / A1 list: not present in this jurisdiction; prevent introduction</span>
+        <span data-i18n-html="&lt;b class=&quot;st st-quarantine&quot;&gt;Present · official control&lt;/b&gt; Present / A2 list: present in this jurisdiction under official control|&lt;b class=&quot;st st-quarantine&quot;&gt;已发生·官方控制&lt;/b&gt; Present / A2 list：本辖区已发生，官方控制"><b class="st st-quarantine">Present · official control</b> Present / A2 list: present in this jurisdiction under official control</span>
+        <span data-i18n-html="&lt;b class=&quot;st st-quarantine&quot;&gt;Quarantine pest&lt;/b&gt; source does not distinguish absent / present|&lt;b class=&quot;st st-quarantine&quot;&gt;检疫性有害生物&lt;/b&gt; 来源未细分未发生/已发生"><b class="st st-quarantine">Quarantine pest</b> source does not distinguish absent / present</span>
+        <span data-i18n-html="&lt;b class=&quot;st st-rnqp&quot;&gt;RNQP&lt;/b&gt; not a quarantine pest|&lt;b class=&quot;st st-rnqp&quot;&gt;RNQP&lt;/b&gt; 不属于检疫性有害生物"><b class="st st-rnqp">RNQP</b> not a quarantine pest</span>
+        <span data-i18n-html="&lt;b class=&quot;st st-other&quot;&gt;Source not specified&lt;/b&gt; original wording: Unknow / other|&lt;b class=&quot;st st-other&quot;&gt;来源未注明&lt;/b&gt; 原文 Unknow / 其他"><b class="st st-other">Source not specified</b> original wording: Unknow / other</span>
+        <span class="muted" data-i18n="Badges are truncated when too long; hover for the full explanation and original wording.|徽章过长会省略，鼠标悬停看完整解释与原文。">Badges are truncated when too long; hover for the full explanation and original wording.</span>
+      </div>
+    </section>
+    <div class="rd-overlay" id="regdetail" hidden role="dialog" aria-modal="true" aria-labelledby="rd-title">
+      <div class="rd-shell">
+        <div class="rd-top">
+          <div>
+            <div class="rd-kicker">Quarantine detail · QPests format</div>
+            <h2 id="rd-title">—</h2>
+            <div class="rd-sub" id="rd-sub"></div>
+          </div>
+          <div class="rd-actions">
+            <a id="rd-entity" href="#" target="_blank" rel="noopener" hidden>Entity ↗</a>
+            <a id="rd-qpests" href="https://qpests.insect-genome.com/pests/?category=Viruses%2FViroids" target="_blank" rel="noopener">QPests ↗</a>
+            <button type="button" id="rd-close">✕ Close</button>
+          </div>
+        </div>
+        <div class="rd-layout">
+          <aside class="rd-nav" id="rd-nav" aria-label="Contents"></aside>
+          <div class="rd-content" id="rd-content"><div class="rd-loading">Loading detail…</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tabpane" id="tab-sources" hidden>
+    <section class="panel">
+      <details open>
+        <summary data-i18n="Event source status (live vs link-only vs manual)|Event source status / 事件来源状态（live vs link-only vs manual）">Event source status (live vs link-only vs manual)</summary>
+        <div style="overflow:auto;margin-top:8px"><table class="src-table"><thead><tr><th data-i18n="Source|来源">Source</th><th data-i18n="Tier|层级">Tier</th><th>Access</th><th>Events</th><th>Last run</th><th data-i18n="Status|状态">Status</th><th>Note</th></tr></thead><tbody id="srctbody"></tbody></table></div>
+      </details>
+    </section>
+    <section class="panel" id="reg-coverage">
+      <details open>
+        <summary data-i18n="Regulatory jurisdiction coverage (all 33 jurisdictions entry-level)|Regulatory jurisdiction coverage / 法规辖区覆盖（33 个辖区全部 entry-level）">Regulatory jurisdiction coverage (all 33 jurisdictions entry-level)</summary>
+        <p style="font-size:12px;color:#5d6b7a;line-height:1.65;margin:8px 0 0" data-i18n-html="&lt;b&gt;entry-level&lt;/b&gt;: individual virus entries obtained one by one from the official legal/program text, or from the QPests index plus an official supplement; all 33/33 jurisdictions are entry-level now. &lt;b&gt;source-linked&lt;/b&gt;: NPPO authority/source registered, no entry-level rows curated yet; currently 0. A missing row means not yet curated, not “non-regulated”.|&lt;b&gt;entry-level&lt;/b&gt;：已从官方法律/项目原文，或 QPests 条目索引 + 官方补录中，逐条得到病毒条目；当前 33/33 个辖区全部为 entry-level。&lt;b&gt;source-linked&lt;/b&gt;：仅登记官方机构/来源、尚未解析条目；当前为 0。缺失条目表示「尚未整理」，不代表「非管制」。"><b>entry-level</b>: individual virus entries obtained one by one from the official legal/program text, or from the QPests index plus an official supplement; all 33/33 jurisdictions are entry-level now. <b>source-linked</b>: NPPO authority/source registered, no entry-level rows curated yet; currently 0. A missing row means not yet curated, not “non-regulated”.</p>
+        <p style="font-size:12px;color:#5d6b7a;line-height:1.65;margin:4px 0 0">
+          <b>entry-level</b>: individual virus entries obtained from the official legal/program text, or from the QPests index plus an official supplement; all 33/33 jurisdictions are entry-level now.
+          <b>source-linked</b>: NPPO authority/source registered, no entry-level rows curated yet; currently 0.
+          A missing row means not yet curated, not “non-regulated”.
+        </p>
+        <div style="overflow:auto;margin-top:8px"><table class="src-table"><thead><tr><th>Jurisdiction</th><th>Coverage</th><th>Entries</th><th data-i18n="Viruses|病毒">Viruses</th><th>Official source</th><th>Note</th></tr></thead><tbody id="regsrcbody"></tbody></table></div>
+      </details>
+    </section>
+  </section>
+  </div><!-- /mmain -->
+</main>
+
+<footer>Outbreak context is an audit surface assembled from public source pages; see the footer for the current data version.</footer>
+<script src="/alerts/app.js?v=29"></script>
+</body>
+</html>

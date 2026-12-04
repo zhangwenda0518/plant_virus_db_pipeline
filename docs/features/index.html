@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="Sequence Features &amp; RNA Structure|序列特征与 RNA 二级结构">Sequence Features &amp; RNA Structure</title>
+<meta name="description" content="Residue-level protein feature tracks and full-length RNA secondary structure (RNAfold dot-bracket, 2,147 genomes) for plant viruses. 植物病毒残基级蛋白特征轨道与全长 RNA 二级结构（2,147 条基因组）。">
+<style>
+:root{--bg:#F6F8F4;--card:#fff;--ink:#13271D;--body:#3D4F45;--muted:#74837A;--green:#1F6B4A;--line:#DCE4DC}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:26px;margin:0 0 6px}
+.sub{color:var(--body);font-size:13.5px;line-height:1.6;margin:0 0 18px}
+.notice{background:#F8EFE7;border:1px solid #E8D5C5;border-radius:8px;padding:10px 14px;font-size:12.5px;color:#7A4A28;margin:0 0 22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 16px;font-size:13px;cursor:pointer;color:var(--body)}
+.tab.active{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+.meta{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.meta b{color:var(--body)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--body);margin:8px 0 4px}
+.lg{display:flex;align-items:center;gap:5px}
+.sw{width:14px;height:11px;border-radius:3px;display:inline-block}
+svg{display:block;width:100%;height:auto}
+.tip{position:fixed;pointer-events:none;background:#13271D;color:#fff;font-size:12px;border-radius:6px;padding:7px 10px;opacity:0;max-width:340px;z-index:9;line-height:1.5}
+.track-title{font-size:12px;color:var(--muted);margin:14px 0 6px;display:flex;justify-content:space-between}
+.pending{background:#F3F8FA;border:1px dashed #9FC3D4;color:#33697F;border-radius:6px;padding:8px 12px;font-size:12px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+th{background:#EFF3EC}
+/* 全库 RNA 结构层 */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin:6px 0 14px}
+.kpi{background:#F7FAF6;border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-width:0}
+.kpi .v{font-size:24px;font-weight:700;color:var(--green);line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap}
+.kpi .l{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:4px}
+.sec-title{font-size:13.5px;font-weight:700;color:var(--ink);margin:20px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec-title span{font-weight:400;color:var(--muted);font-size:11.5px}
+.note{font-size:11.5px;color:var(--muted);line-height:1.65;margin:6px 0 0}
+.hbar-row{display:flex;align-items:center;gap:10px;font-size:12px;margin:7px 0}
+.hbar-label{width:38px;color:var(--body);text-align:right;white-space:nowrap}
+.hbar-track{flex:1;min-width:0;background:#EEF2ED;border-radius:5px;height:18px;overflow:hidden}
+.hbar-fill{height:18px;border-radius:5px}
+.hbar-val{width:190px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+.search{flex:1;min-width:240px;max-width:520px;border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;font-family:inherit;color:var(--ink);background:#fff}
+.search:focus{outline:2px solid #BBD9C7;outline-offset:0;border-color:#8FBBA3}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#rna-full-table table{font-size:12px;min-width:900px}
+#rna-full-table th{white-space:nowrap}
+#rna-full-table td{padding:5px 9px;vertical-align:top}
+#rna-full-table td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+#rna-full-table td.acc{font-family:Consolas,Menlo,monospace;white-space:nowrap}
+#rna-full-table td.sp{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rna-full-table td.seg{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.pager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted)}
+.pager button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 12px;font-size:12.5px;cursor:pointer;color:var(--body);font-family:inherit}
+.pager button:hover:not(:disabled){border-color:#8FBBA3;color:var(--green)}
+.pager button:disabled{opacity:.38;cursor:default}
+.pager .count{margin-left:auto}
+.prov{font-size:11px;color:var(--muted);line-height:1.7;margin-top:16px;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+.err{background:#FBEDEC;border:1px solid #E7C3BE;color:#8B3A32;border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.6}
+</style>
+<script src="../lib/fornac/jquery.js"></script>
+<script src="../lib/fornac/d3.js"></script>
+<script src="../lib/fornac/fornac.js"></script>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+<div class="wrap">
+<h1 data-i18n="Sequence Features|序列特征层">Sequence Features</h1>
+<p class="sub" data-i18n-html="&lt;strong&gt;Unified residue-level feature layer:&lt;/strong&gt; integrates &lt;strong&gt;protein annotation (UniProt reference + ViralMap prediction)&lt;/strong&gt;, &lt;strong&gt;protein 3D structure&lt;/strong&gt; (14/15 modules) and &lt;strong&gt;RNA&lt;/strong&gt; (34 modules planned) into one schema and one track renderer. Reference layer = UniProtKB reviewed (curated); prediction layer = ViralMap (ESM-2 multi-label, MIT). The prediction layer is a &lt;strong&gt;computational prediction, not experimental validation&lt;/strong&gt;.|统一残基级特征层：把&lt;strong&gt;蛋白注释（UniProt 参考 + ViralMap 预测）&lt;/strong&gt;、&lt;strong&gt;蛋白 3D 结构&lt;/strong&gt;（14/15 模块）与&lt;strong&gt;RNA&lt;/strong&gt;（34 模块规划）整合为同一 schema 与同一轨道渲染器。参考层 = UniProtKB reviewed（curated）；预测层 = ViralMap（ESM-2 多标签，MIT）。预测层为&lt;strong&gt;计算预测，非实验验证&lt;/strong&gt;。"><strong>Unified residue-level feature layer:</strong> integrates <strong>protein annotation (UniProt reference + ViralMap prediction)</strong>, <strong>protein 3D structure</strong> (14/15 modules) and <strong>RNA</strong> (34 modules planned) into one schema and one track renderer. Reference layer = UniProtKB reviewed (curated); prediction layer = ViralMap (ESM-2 multi-label, MIT). The prediction layer is a <strong>computational prediction, not experimental validation</strong>.</p>
+<div class="notice" data-i18n-html="&lt;b&gt;Layer positioning:&lt;/b&gt; reference layer (curated_reference) and prediction layer (vmap_*) are shown on separate tracks and never mixed; the prediction layer carries a pending/ok status and is merged in by &lt;code&gt;35.sequence_features/build_features.py&lt;/code&gt; after GPU inference.|层定位：参考层（curated_reference）与预测层（vmap_*）分轨展示、永不混层；预测层标注 pending/ok 状态，跑完 GPU 推理后由 &lt;code&gt;35.sequence_features/build_features.py&lt;/code&gt; 并入。"><b>Layer positioning:</b> reference layer (curated_reference) and prediction layer (vmap_*) are shown on separate tracks and never mixed; the prediction layer carries a pending/ok status and is merged in by <code>35.sequence_features/build_features.py</code> after GPU inference.</div>
+<div class="card" style="margin-top:16px">
+<div class="meta" style="margin-bottom:8px" data-i18n-html="&lt;b&gt;ViralMap&lt;/b&gt; · 22,100 proteins (66% CDS annotation coverage) · prediction layer (not experimental validation) · see &lt;a href=&quot;/api/v1/features/library&quot;&gt;/api/v1/features/library&lt;/a&gt;|&lt;b&gt;ViralMap&lt;/b&gt; · 22,100 蛋白（66% CDS 注释覆盖）· 预测层（非实验验证）· 详见 &lt;a href=&quot;/api/v1/features/library&quot;&gt;/api/v1/features/library&lt;/a&gt;"><b>ViralMap</b> · 22,100 proteins (66% CDS annotation coverage) · prediction layer (not experimental validation) · see <a href="/api/v1/features/library">/api/v1/features/library</a></div>
+<div id="libbars"></div>
+</div>
+<div id="tabs" class="tabs"></div>
+<div id="panel"></div>
+<div class="card" id="rna-2d-card" style="margin-top:16px">
+<div class="meta" data-i18n-html="&lt;b&gt;Single-record 2D structure&lt;/b&gt; · RNAplot/VARNA structure diagram + forna online rendering + arc plot + mountain plot · search by accession or species name (2,147 full-length folded records; all 296 ≤500 nt records pre-rendered as RNAplot, 80 pre-rendered as VARNA; any ≤500 nt record can be force-directed rendered online) · &lt;span style=&quot;color:#74837A&quot;&gt;computational prediction, not experimental validation&lt;/span&gt;|&lt;b&gt;单记录 2D 结构&lt;/b&gt; · RNAplot/VARNA 结构图 + forna 在线渲染 + 弧形图 + 山地图 · 输入 accession 或物种名检索（2,147 条全长折叠记录；296 条 ≤500nt 全部已预渲染 RNAplot 图、80 条已预渲染 VARNA 图，≤500nt 均可在线力导向渲染） · &lt;span style=&quot;color:#74837A&quot;&gt;计算预测，非实验验证&lt;/span&gt;"><b>Single-record 2D structure</b> · RNAplot/VARNA structure diagram + forna online rendering + arc plot + mountain plot · search by accession or species name (2,147 full-length folded records; all 296 ≤500 nt records pre-rendered as RNAplot, 80 pre-rendered as VARNA; any ≤500 nt record can be force-directed rendered online) · <span style="color:#74837A">computational prediction, not experimental validation</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+  <input id="r2d-q" placeholder="如 NC_001462.1 或 Pospiviroid" data-i18n-ph="e.g. NC_001462.1 or Pospiviroid|如 NC_001462.1 或 Pospiviroid" style="flex:1;min-width:220px;padding:7px 10px;border:1px solid #DCE4DC;border-radius:6px;font-size:13px">
+  <button id="r2d-go" class="tab active" style="border-radius:6px;cursor:pointer" data-i18n="Query|查询">Query</button>
+  <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#3D4F45;cursor:pointer;padding:0 6px">
+    <input type="checkbox" id="r2d-prob" data-i18n="Colour by BPfold probability|按 BPfold 概率着色">Colour by BPfold probability</label>
+</div>
+<div id="r2d-meta" class="meta" style="min-height:20px"></div>
+<div id="r2d-svg" style="display:none;margin:10px 0;padding:8px;background:#fff;border:1px solid #E3E9E2;border-radius:8px;overflow:auto;max-height:620px"></div>
+<div id="r2d-forna-wrap" style="margin:10px 0">
+  <div class="meta" style="margin:0 0 6px" data-i18n-html="Online structure diagram (forna force-directed layout) · &lt;span style=&quot;color:#74837A&quot;&gt;any ≤500 nt record can be rendered in real time; for &gt;500 nt use the arc plot — force-directed layout is too heavy&lt;/span&gt;|在线结构图（forna 力导向布局） · &lt;span style=&quot;color:#74837A&quot;&gt;任何 ≤500nt 记录都可实时渲染；&gt;500nt 请用弧形图，力导向布局过重&lt;/span&gt;">Online structure diagram (forna force-directed layout) · <span style="color:#74837A">any ≤500 nt record can be rendered in real time; for >500 nt use the arc plot — force-directed layout is too heavy</span></div>
+  <div id="r2d-forna" style="width:100%;height:520px;background:#fff;border:1px solid #E3E9E2;border-radius:8px;overflow:hidden"></div>
+</div>
+<div id="r2d-arc"></div>
+<div id="r2d-mtn"></div>
+<div id="r2d-actions" style="margin-top:8px"></div>
+</div>
+<div class="card" style="margin-top:16px" id="rna-card">
+<div class="meta"><b data-i18n="RNA|结构层">RNA</b><span data-i18n=" · 4,936 RNA terminal windows at library level (2,468 segmented-virus records / 854 species) · RNAfold thermodynamics vs BPfold deep pairing-probability plots · | · 库级 4,936 个 RNA 末端窗口（2,468 个节段病毒记录 / 854 物种）· RNAfold 热力学 vs BPfold 深度配对概率图 · "> · 4,936 RNA terminal windows at library level (2,468 segmented-virus records / 854 species) · RNAfold thermodynamics vs BPfold deep pairing-probability plots · </span><span id="rna-lib-stats" style="color:#74837A"></span></div><div class="meta" style="margin-top:-6px" data-i18n-html="&lt;b&gt;Pilot details&lt;/b&gt; · PSTVd whole genome / TMV 3' tRNA-like / segmented RNA termini · &lt;span style=&quot;color:#74837A&quot;&gt;computational prediction, not experimental validation; BPfold weights AGPL-3.0&lt;/span&gt;|&lt;b&gt;试点细节&lt;/b&gt; · PSTVd 全基因组 / TMV 3' tRNA-like / 节段 RNA 末端 · &lt;span style=&quot;color:#74837A&quot;&gt;计算预测，非实验验证；BPfold 权重 AGPL-3.0&lt;/span&gt;"><b>Pilot details</b> · PSTVd whole genome / TMV 3' tRNA-like / segmented RNA termini · <span style="color:#74837A">computational prediction, not experimental validation; BPfold weights AGPL-3.0</span></div>
+<div class="tabs" id="rna-tabs"></div>
+<div id="rna-panel"></div>
+</div>
+<div class="card" id="rna-full-card">
+<div class="meta" data-i18n-html="&lt;b&gt;Full-library RNA structure layer&lt;/b&gt; · 8,787 reference records (2,147 full-length / 6,640 terminal windows) · 84,984 BPfold windows · computational prediction, not experimental validation|&lt;b&gt;全库 RNA 结构层&lt;/b&gt; · 8,787 条参考记录（2,147 全长 / 6,640 末端窗口）· 84,984 个 BPfold 窗口 · 计算预测，非实验验证"><b>Full-library RNA structure layer</b> · 8,787 reference records (2,147 full-length / 6,640 terminal windows) · 84,984 BPfold windows · computational prediction, not experimental validation</div>
+<div id="rna-full-body"><div class="note" data-i18n="Full-library RNA structure data loading…|全库 RNA 结构数据加载中…">Full-library RNA structure data loading…</div></div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+let FNAME = {};
+const FNAME_READY = fetch("../data/friendly_names.json")
+  .then(r => r.json())
+  .then(d => { FNAME = d || {}; })
+  .catch(() => { FNAME = {}; });
+const COLORS = {
+  signal_peptide:"#E67E22", transmembrane:"#8E44AD", topo_domain:"#D7E3F4",
+  cytoplasmic:"#5D6D7E", extracellular:"#48C9B0", chain:"#2980B9",
+  n_glycosylation:"#27AE60", furin_cleavage:"#C0392B", chain_cleavage:"#E74C3C",
+  disulfide:"#C0392B", region:"#95A5A6", comp_bias:"#BDC3C7",
+  disorder:"#7F8C8D", coiled_coil:"#F39C12",
+};
+const TYPE_ZH = {
+  signal_peptide:"信号肽", transmembrane:"跨膜", topo_domain:"拓扑域", cytoplasmic:"胞质",
+  extracellular:"胞外", chain:"链", n_glycosylation:"N-糖基化", furin_cleavage:"弗林切割",
+  chain_cleavage:"链切割", disulfide:"二硫键", region:"区域", comp_bias:"偏性区域",
+  disorder:"无序区", coiled_coil:"卷曲螺旋",
+};
+const TRACK_H=26, GAP=34;
+let DATA=null;
+fetch("../data/sequence_features.json").then(r=>r.json()).then(d=>{DATA=d; renderTabs();});
+fetch("../data/rna_structure_library.json").then(r=>r.json()).then(d=>{
+  const el=document.getElementById("rna-lib-stats");
+  if(el && d.stats){
+    const s0=d.stats;
+    el.textContent = "窗口 "+s0.windows.toLocaleString()+" · 物种 "+s0.species+" · 平均一致率 "
+      + Math.round(s0.mean_agreement*100) + "% · 3′端更稳定 "+s0.twothirds_rule_note;
+  }
+});
+fetch("../data/vmap_library_stats.json").then(r=>r.json()).then(s=>{
+  const el=document.getElementById("libbars");
+  const order=["dr","tm","ex","ch","cc","cy","sp","db","ng","fr"];
+  const max=Object.keys(s.features_by_class).length?Math.max(...order.map(k=>s.features_by_class[k]||0)):1;
+  let h="";
+  order.forEach(k=>{
+    const v=s.features_by_class[k]||0, np=s.proteins_by_class[k]||0;
+    const w=Math.max(2, Math.round(v/max*100));
+    h+='<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0">'+
+       '<span style="width:70px;color:#3D4F45">'+(s.labels[k]||k)+'</span>'+
+       '<div style="flex:1;background:#EEF2ED;border-radius:4px;overflow:hidden"><div style="width:'+w+'%;height:14px;background:'+ (COLORS[k]||"#95A5A6") +';opacity:.75"></div></div>'+
+       '<span style="width:190px;color:#74837A">'+v.toLocaleString()+' 处 / '+np.toLocaleString()+' 蛋白</span></div>';
+  });
+  el.innerHTML=h;
+});
+function renderTabs(){
+  const t=document.getElementById("tabs");
+  DATA.entities.forEach((e,i)=>{
+    const b=document.createElement("button");
+    b.className="tab"+(i===0?" active":"");
+    b.textContent=e.name+" · "+(e.organism||"").replace(/\s*\([^)]*\)/g,"");
+    b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active"); renderEntity(e);};
+    t.appendChild(b);
+  });
+  renderEntity(DATA.entities[0]);
+}
+function lanesFor(tracks){
+  const lanes=[]; const placed=[];
+  const ivs=tracks.filter(t=>t.end>t.start).sort((a,b)=>a.start-b.start);
+  const pts=tracks.filter(t=>t.end===t.start);
+  ivs.forEach(t=>{
+    let lane=0;
+    while(lanes[lane] && lanes[lane].some(x=>x[1]>=t.start)) lane++;
+    if(!lanes[lane]) lanes[lane]=[];
+    lanes[lane].push([t.start,t.end]); placed.push([t,lane]);
+  });
+  pts.forEach((t,i)=>placed.push([t, i%2]));
+  return placed;
+}
+function renderEntity(e){
+  const ref = e.segments.find(s=>s.source_tool==="uniprot");
+  const vm = e.segments.find(s=>s.source_tool==="vmap");
+  const refTracks = ref.tracks, vmTracks = vm.tracks||[];
+  const p=document.getElementById("panel");
+  p.innerHTML="";
+  const card=document.createElement("div"); card.className="card";
+  card.innerHTML='<div class="meta"><span><b>'+e.name+'</b> — '+(e.protein_name||"")+
+    '</span><span>Organism: '+e.organism+'</span><span>Length: '+e.length+' aa</span>'+
+    '<span>VMAP 预测: <b>'+(vm.status||"pending")+'</b></span></div>';
+  p.appendChild(card);
+  const card2=document.createElement("div"); card2.className="card";
+  const w=1160, padL=64, padR=18, plotW=w-padL-padR;
+  const scale=x=>padL+(x-1)*(plotW/Math.max(e.length-1,1));
+  const all=refTracks.concat(vmTracks);
+  const placed=lanesFor(all);
+  const laneCount=Math.max(3, placed.reduce((m,x)=>Math.max(m,x[1]+1),3));
+  const axisH=30, refH=laneCount*TRACK_H, gapH=40, vmH=Math.max(laneCount,3)*TRACK_H;
+  const H=axisH+refH+gapH+vmH+46;
+  let s='<svg viewBox="0 0 '+w+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  const step=Math.max(10, Math.ceil(e.length/9/10)*10);
+  for(let x=1;x<=e.length;x+=step){
+    s+='<line x1="'+scale(x)+'" y1="'+axisH+'" x2="'+scale(x)+'" y2="'+(H-18)+'" stroke="#E3E9E2" stroke-width="1"/>';
+    s+='<text x="'+scale(x)+'" y="18" font-size="11" fill="#74837A" text-anchor="middle">'+x+'</text>';
+  }
+  s+='<text x="6" y="18" font-size="12" fill="#3D4F45" font-weight="bold">aa</text>';
+  s+='<text x="6" y="'+(axisH+2)+'" font-size="12.5" fill="#1F6B4A" font-weight="bold">参考层 · UniProt (curated)</text>';
+  s+='<text x="6" y="'+(axisH+refH+gapH/2-8)+'" font-size="12.5" fill="#1C7293" font-weight="bold">预测层 · VMAP (prediction)</text>';
+  const laneY=lane=>axisH+16+lane*TRACK_H;
+  const vmLaneY=lane=>axisH+refH+gapH+16+lane*TRACK_H;
+  const vmSet=new Set(vmTracks);
+  placed.forEach(([t,lane])=>{
+    const isVM=vmSet.has(t);
+    const y=isVM? vmLaneY(lane): laneY(lane);
+    const x1=scale(t.start), x2=scale(t.end+1);
+    const bw=Math.max(x2-x1,3), h=TRACK_H-10;
+    const fill=COLORS[t.type]||"#95A5A6";
+    const op=isVM?0.92:0.6;
+    const tip=esc('<b>'+(TYPE_ZH[t.type]||t.type)+'</b> '+(t.start===t.end? t.start : t.start+'-'+t.end)+
+      ((t.label&&t.label!==t.type)? '<br>'+t.label:'')+
+      (t.prob!=null? '<br>prob='+t.prob:'')+
+      '<br><span style="opacity:.72">'+(isVM? '预测层 · VMAP ('+t.evidence_class+')':'参考层 · UniProt (curated)')+'</span>');
+    s+='<g class="feat" style="cursor:pointer"><title>'+tip+'</title>';
+    s+='<rect x="'+x1+'" y="'+y+'" width="'+bw+'" height="'+h+'" rx="3" fill="'+fill+'" opacity="'+op+'"/>';
+    if(t.end-t.start>16 && t.end-t.start<90){
+      s+='<text x="'+(x1+bw/2)+'" y="'+(y+15)+'" font-size="10.5" text-anchor="middle" fill="#fff">'+shortLabel(t)+'</text>';
+    }
+    if(t.end===t.start){
+      s+='<text x="'+(x1+1)+'" y="'+(y+15)+'" font-size="10" text-anchor="start" fill="'+fill+'">▼'+t.start+'</text>';
+    }
+    s+='</g>';
+  });
+  s+='</svg>';
+  card2.innerHTML=s;
+  p.appendChild(card2);
+  const pend=document.createElement("div"); pend.className="pending";
+  pend.textContent=(vm.status==="ok")
+    ? "预测层已接入（VMAP GPU 推理产出，经 35.sequence_features/build_features.py 适配并入）。"
+    : "预测层待接入：VMAP 推理在 GPU 主机执行后，产物 *_vmap_preds.csv 放入 35.sequence_features/data/vmap_runs/ 并重跑 build_features.py 即自动并入此轨道。";
+  card2.appendChild(pend);
+  statsTable(refTracks, vmTracks);
+}
+function shortLabel(t){const z=TYPE_ZH[t.type]||t.type; return z.length>6? z.slice(0,6):z;}
+function esc(s){return s.replace(/"/g,"&quot;").replace(/</g,"&lt;");}
+let RDATA=null, RCUR=null;
+FNAME_READY.then(()=>fetch("../data/rna_structure.json")).then(r=>r.json()).then(d=>{RDATA=d; renderRnaTabs();});
+function renderRnaTabs(){
+  const t=document.getElementById("rna-tabs");
+  RDATA.entities.forEach((e,i)=>{
+    const b=document.createElement("button");
+    b.className="tab"+(i===0?" active":"");
+    b.textContent=(FNAME[e.display_name] || e.display_name)+" · "+e.region+" ("+e.length+"nt)";
+    b.onclick=()=>{document.querySelectorAll("#rna-tabs .tab").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active"); renderRna(e);};
+    t.appendChild(b);
+  });
+  renderRna(RDATA.entities[0]);
+}
+function renderRna(e){
+  RCUR=e;
+  const p=document.getElementById("rna-panel");
+  const rf=e.layers.rnafold, sf=e.layers.bpfold, cs=e.layers.consensus;
+  p.innerHTML="";
+  const m=document.createElement("div"); m.className="meta";
+  m.innerHTML='<span><b>'+(FNAME[e.display_name] || e.display_name)+'</b> · '+e.source+'</span>'+
+    '<span>长度 '+e.length+' nt</span>'+
+    '<span>RNAfold MFE <b>'+(rf.mfe!=null? rf.mfe+' kcal/mol':'—')+'</b> · '+rf.n_pairs+' 对</span>'+
+    '<span>BPfold (p≥0.8) <b>'+sf.n_pairs+'</b> 对</span><span>共识 <b>'+cs.n_pairs+'</b> 对</span>';
+  p.appendChild(m);
+  // arc plot SVG
+  const w=1160, padL=46, padR=18, plotW=w-padL-padR;
+  const H=170+Math.min(140, e.length*0.35);
+  const scale=x=>padL+(x-1)*(plotW/Math.max(e.length-1,1));
+  const refSet=new Set((rf.pairs||[]).map(p=>p[0]+":"+p[1]));
+  let s='<svg viewBox="0 0 '+w+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+  const step=Math.max(10, Math.ceil(e.length/9/10)*10);
+  for(let x=1;x<=e.length;x+=step){
+    s+='<line x1="'+scale(x)+'" y1="150" x2="'+scale(x)+'" y2="'+(H-16)+'" stroke="#E3E9E2"/>';
+    s+='<text x="'+scale(x)+'" y="146" font-size="10.5" fill="#74837A" text-anchor="middle">'+x+'</text>';
+  }
+  const both=[], onlyRef=[], onlySrfm=[];
+  const sfSet=new Set((sf.pairs||[]).map(p=>p[0]+":"+p[1]));
+  (rf.pairs||[]).forEach(p=>{const k=p[0]+":"+p[1]; if(sfSet.has(k)) both.push(p); else onlyRef.push(p);});
+  (sf.pairs||[]).forEach(p=>{const k=p[0]+":"+p[1]; if(!refSet.has(k)) onlySrfm.push(p);});
+  const arc=(p,color,op)=>{
+    const x1=scale(p[0]+1), x2=scale(p[1]+1);
+    const r=Math.max(4,(x2-x1)/2);
+    return '<path d="M '+x1+' 158 A '+r+' '+r+' 0 0 1 '+x2+' 158" stroke="'+color+'" stroke-width="1.4" fill="none" opacity="'+op+'"/>';
+  };
+  onlyRef.forEach(p=>s+=arc(p,"#1F6B4A",0.55));
+  onlySrfm.forEach(p=>s+=arc(p,"#C05A2E",0.5));
+  both.forEach(p=>s+=arc(p,"#1C7293",0.9));
+  s+='<line x1="'+padL+'" y1="158" x2="'+(w-padR)+'" y2="158" stroke="#3D4F45" stroke-width="1.5"/>';
+  s+='<text x="6" y="162" font-size="12" fill="#3D4F45">5&#8242;→3&#8242;</text>';
+  s+='</svg>';
+  const c=document.createElement("div"); c.className="card"; c.style.margin="10px 0";
+  c.innerHTML=s+'<div class="legend" style="margin-top:8px">'+
+    '<span class="lg"><span class="sw" style="background:#1F6B4A"></span>仅 RNAfold</span>'+
+    '<span class="lg"><span class="sw" style="background:#1C7293"></span>双工具一致</span>'+
+    '<span class="lg"><span class="sw" style="background:#C05A2E"></span>仅 BPfold</span></div>';
+  p.appendChild(c);
+  // 一致性统计
+  const nRef=(rf.pairs||[]).length, nSf=(sf.pairs||[]).length;
+  const pct = nRef? Math.round(both.length/Math.min(nRef,nSf||1)*100):0;
+  const st=document.createElement("div"); st.className="card"; st.style.margin="10px 0";
+  st.innerHTML='<div class="meta" style="margin:0"><span>共识配对 <b>'+both.length+'</b> 对（参考层的 '+pct+'%）</span>'+
+    '<span>仅 RNAfold '+(nRef-both.length)+' 对 · 仅 structRFM '+(nSf-both.length)+' 对</span>'+
+    '<span style="color:#74837A">BPfold 采用官方 contact_map p≥0.8 高置信对 + 无冲突贪婪（最小环 4nt）</span></div>';
+  p.appendChild(st);
+}
+function statsTable(refTracks, vmTracks){
+  const cnt={};
+  refTracks.concat(vmTracks).forEach(t=>{const k=t.type; cnt[k]=(cnt[k]||0)+1;});
+  const card=document.createElement("div"); card.className="card";
+  let h='<table><tr><th>特征类型</th><th>计数</th><th>图例</th></tr>';
+  Object.keys(cnt).sort().forEach(k=>{
+    h+='<tr><td>'+(TYPE_ZH[k]||k)+' <code>'+k+'</code></td><td>'+cnt[k]+'</td><td><span class="sw" style="background:'+(COLORS[k]||"#95A5A6")+'"></span></td></tr>';
+  });
+  h+='</table>';
+  card.innerHTML=h;
+  document.getElementById("panel").appendChild(card);
+}
+
+/* ===================== 全库 RNA 结构层 ===================== */
+const RF_SRFM_COLORS=["#1F6B4A","#2E86AB","#C05A2E","#8E6CB0","#B8912F","#3C9D7A","#5D6D7E","#B34A6A"];
+const RF_PAGE_SIZE=50;
+let RF_DATA=null, RF_FILTERED=[], RF_PAGE=0;
+
+function rfEsc(s){
+  return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function rfFmt(n,digits){
+  if(n==null || n==="" || isNaN(Number(n))) return "—";
+  return Number(n).toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits}).replace(/^-/,"\u2212");
+}
+function rfInt(n){
+  if(n==null || n==="" || isNaN(Number(n))) return "—";
+  return Number(n).toLocaleString("en-US");
+}
+function rfAvg(n){
+  if(n==null || n==="" || isNaN(Number(n))) return "—";
+  return Number(n).toLocaleString("en-US",{maximumFractionDigits:1});
+}
+function rfRoundLabel(v){
+  return String(Math.round(v)).replace(/^-/,"\u2212");
+}
+
+fetch("../data/rna_structure_full.json")
+  .then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+  .then(d=>{
+    if(!d || !Array.isArray(d.rows) || !d.rows.length) throw new Error("rows 字段缺失或为空");
+    RF_DATA=d; rfRenderAll(d);
+  })
+  .catch(err=>{
+    const box=document.getElementById("rna-full-body");
+    if(box) box.innerHTML='<div class="err"><b>数据加载失败</b> · 无法加载 ../data/rna_structure_full.json'
+      +(err&&err.message?'（'+rfEsc(err.message)+'）':'')+'。请检查 /data/rna_structure_full.json 是否可访问。</div>';
+  });
+
+function rfRenderAll(d){
+  const box=document.getElementById("rna-full-body");
+  if(!box) return;
+  const st=d.stats||{}, rows=d.rows;
+  const records=(st.records!=null)?st.records:rows.length;
+  const fullCount=(st.full_length_records!=null)?st.full_length_records:rows.filter(r=>r.mode==="full_length").length;
+  const twCount=(st.terminal_window_records!=null)?st.terminal_window_records:rows.filter(r=>r.mode==="terminal_windows").length;
+  const bpWin=(st.bp_windows!=null)?st.bp_windows:rows.reduce((a,r)=>a+(Number(r.bp_windows)||0),0);
+
+  // 直方图输入：仅全长记录；剔除 mfe < -2000 的极端值
+  const fullVals=rows.filter(r=>r.mode==="full_length" && r.mfe!=null && !isNaN(Number(r.mfe))).map(r=>Number(r.mfe));
+  const keptVals=fullVals.filter(v=>v>=-2000);
+  const excluded=fullVals.length-keptVals.length;
+  let rfMin=Infinity, rfMax=-Infinity;
+  keptVals.forEach(v=>{ if(v<rfMin) rfMin=v; if(v>rfMax) rfMax=v; });
+
+  const v5=isFinite(Number(st.mean_bp_5prime))?Number(st.mean_bp_5prime):0;
+  const v3=isFinite(Number(st.mean_bp_3prime))?Number(st.mean_bp_3prime):0;
+  const delta=Number(st.delta_3minus5);
+  const barMax=Math.max(1,Math.ceil(Math.max(v5,v3)/20)*20);
+  const pct3=(st.segments_compared?100*st.segments_3prime_more_paired/st.segments_compared:NaN);
+
+  box.innerHTML=
+    '<div class="kpis">'
+    +'<div class="kpi"><div class="v">'+rfInt(records)+'</div><div class="l">参考记录（'+rfInt(fullCount)+' 全长 / '+rfInt(twCount)+' 末端窗口）</div></div>'
+    +'<div class="kpi"><div class="v">'+rfFmt(st.mfe_full_median,1)+' <small>kcal/mol</small></div><div class="l">全长 MFE 中位数（Q1 '+rfFmt(st.mfe_full_q1,1)+' / Q3 '+rfFmt(st.mfe_full_q3,1)+'）</div></div>'
+    +'<div class="kpi"><div class="v">'+rfFmt(st.mean_bp_pairs_per_window,1)+'</div><div class="l">平均每窗口配对碱基（'+rfInt(bpWin)+' 个 BPfold 窗口）</div></div>'
+    +'<div class="kpi"><div class="v">'+rfInt(st.segments_3prime_more_paired)+' / '+rfInt(st.segments_compared)+'</div><div class="l">3′ 端比 5′ 端更配对的末端窗口记录（'+rfFmt(pct3,1)+'%）</div></div>'
+    +'</div>'
+
+    +'<div class="sec-title">MFE 分布（全长序列）<span>n='+rfInt(keptVals.length)+' · 20 个 bin · 范围 '+rfFmt(rfMin,1)+' ~ '+rfFmt(rfMax,1)+' kcal/mol</span></div>'
+    +rfHistSvg(keptVals)
+    +'<div class="note">仅取 mode=full_length 且 MFE 非空的记录，在 min~max 间均分 20 个等宽 bin；柱高为记录数，橙色虚线为样本中位数。剔除 mfe &lt; −2000 的极端值 '+rfInt(excluded)+' 条'
+      +(excluded===0?'（当前数据集无此类值）':'')+'。计算预测，非实验验证。</div>'
+
+    +'<div class="sec-title">3′ vs 5′ 末端配对<span>BPfold contact_map p≥0.8 · 每窗口平均配对碱基</span></div>'
+    +'<div class="hbar-row"><span class="hbar-label">5′ 端</span><div class="hbar-track"><div class="hbar-fill" style="width:'+(v5/barMax*100).toFixed(1)+'%;background:#6B8FA3"></div></div><span class="hbar-val">'+rfFmt(v5,1)+' bp</span></div>'
+    +'<div class="hbar-row"><span class="hbar-label">3′ 端</span><div class="hbar-track"><div class="hbar-fill" style="width:'+(v3/barMax*100).toFixed(1)+'%;background:#1F6B4A"></div></div><span class="hbar-val">'+rfFmt(v3,1)+' bp</span></div>'
+    +'<div class="note"><b>全库 Δ='+rfFmt(delta,2)+'</b>；节段病毒子集为 <b>65%</b> 段 3′ 更配对（试点 2,468 段按 MFE 口径 1,612/2,468；本全库 6,640 段按 BPfold 配对口径 '+rfInt(st.segments_3prime_more_paired)+'/'+rfInt(st.segments_compared)+' = '+rfFmt(pct3,1)+'%）——3′ 末端结构优势主要存在于节段病毒。</div>'
+
+    +'<div class="sec-title">可检索记录<span>最多显示 50 行 / 页 · 按 accession 或 species 过滤（不区分大小写）</span></div>'
+    +'<div class="toolbar"><input id="rf-q" class="search" type="search" autocomplete="off" placeholder="按 accession / species 检索（不区分大小写）"></div>'
+    +'<div class="tablewrap" id="rna-full-table"></div>'
+    +'<div class="pager" id="rf-pager"></div>'
+
+    +'<div class="prov"><b>Provenance（原文）</b> · '+rfEsc(d.provenance||"—")
+      +'<br>generated '+rfEsc(d.generated||"—")+' · scope '+rfEsc(d.scope||"—")+'</div>';
+
+  RF_FILTERED=rows.slice();
+  RF_PAGE=0;
+  const q=document.getElementById("rf-q");
+  if(q){
+    q.addEventListener("input",()=>{
+      const s=q.value.trim().toLowerCase();
+      RF_FILTERED=RF_DATA.rows.filter(r=>(r.accession||"").toLowerCase().includes(s)||(r.species||"").toLowerCase().includes(s));
+      RF_PAGE=0;
+      rfRenderTable();
+    });
+  }
+  rfRenderTable();
+}
+
+function rfHistSvg(vals){
+  const NB=20;
+  if(!vals.length) return '<div class="note">无可用全长 MFE 记录，无法绘制分布。</div>';
+  const sorted=vals.slice().sort((a,b)=>a-b);
+  const min=sorted[0], max=sorted[sorted.length-1], n=sorted.length;
+  if(max===min) return '<div class="note">全部记录 MFE 相同（'+rfFmt(min,1)+' kcal/mol），无法分箱。</div>';
+  const median=(n%2)?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2;
+  const span=max-min;
+  const edges=[];
+  for(let i=0;i<=NB;i++) edges.push(min+span*i/NB);
+  const counts=new Array(NB).fill(0);
+  sorted.forEach(v=>{
+    let idx=Math.floor((v-min)/span*NB);
+    if(idx>=NB) idx=NB-1;
+    if(idx<0) idx=0;
+    counts[idx]++;
+  });
+  const maxCount=Math.max.apply(null,counts);
+  let yStep=50;
+  if(maxCount<=20) yStep=5;
+  else if(maxCount<=50) yStep=10;
+  else if(maxCount<=120) yStep=25;
+  else if(maxCount<=300) yStep=50;
+  else yStep=Math.ceil(maxCount/5/50)*50;
+  const yMax=Math.ceil(maxCount/yStep)*yStep;
+
+  const W=1160,H=330,padL=58,padR=22,padT=30,padB=62;
+  const plotW=W-padL-padR, plotH=H-padT-padB, baseY=padT+plotH;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="全库全长 RNA MFE 分布直方图">';
+
+  for(let y=0;y<=yMax;y+=yStep){
+    const yy=baseY-(y/yMax)*plotH;
+    s+='<line x1="'+padL+'" y1="'+yy+'" x2="'+(W-padR)+'" y2="'+yy+'" stroke="#E3E9E2" stroke-width="1"/>';
+    s+='<text x="'+(padL-8)+'" y="'+(yy+3.5)+'" font-size="10.5" fill="#74837A" text-anchor="end">'+rfInt(y)+'</text>';
+  }
+  [0,4,8,12,16,20].forEach(i=>{
+    const x=padL+plotW*i/NB;
+    s+='<line x1="'+x+'" y1="'+padT+'" x2="'+x+'" y2="'+baseY+'" stroke="#EDF1EB" stroke-width="1"/>';
+    s+='<text x="'+x+'" y="'+(baseY+18)+'" font-size="10.5" fill="#74837A" text-anchor="middle">'+rfRoundLabel(edges[i])+'</text>';
+  });
+  s+='<line x1="'+padL+'" y1="'+baseY+'" x2="'+(W-padR)+'" y2="'+baseY+'" stroke="#9FB2A6" stroke-width="1"/>';
+
+  const binW=plotW/NB, bw=binW*0.8;
+  counts.forEach((c,i)=>{
+    if(!c) return;
+    const h=Math.max(1.5,(c/yMax)*plotH);
+    const x=padL+i*binW+(binW-bw)/2;
+    const y=baseY-h;
+    const tip='MFE '+rfFmt(edges[i],1)+' ~ '+rfFmt(edges[i+1],1)+' kcal/mol：'+rfInt(c)+' 条';
+    s+='<g><title>'+tip+'</title><rect x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" width="'+bw.toFixed(2)+'" height="'+h.toFixed(2)+'" rx="2" fill="#1F6B4A" opacity="0.72"/></g>';
+  });
+
+  const mx=padL+((median-min)/span)*plotW;
+  const anchor=mx<padL+80?"start":(mx>W-padR-80?"end":"middle");
+  s+='<line x1="'+mx.toFixed(2)+'" y1="'+(padT-4)+'" x2="'+mx.toFixed(2)+'" y2="'+baseY+'" stroke="#C05A2E" stroke-width="1.6" stroke-dasharray="6 4"/>';
+  s+='<text x="'+mx.toFixed(2)+'" y="'+(padT-10)+'" font-size="11.5" font-weight="700" fill="#C05A2E" text-anchor="'+anchor+'">中位 '+rfFmt(median,1)+'</text>';
+
+  s+='<text x="'+(padL+plotW/2)+'" y="'+(H-10)+'" font-size="11.5" fill="#3D4F45" text-anchor="middle">MFE（kcal/mol，越负越稳定）</text>';
+  s+='<text x="14" y="'+(padT+plotH/2)+'" transform="rotate(-90 14 '+(padT+plotH/2)+')" font-size="11" fill="#74837A" text-anchor="middle">记录数</text>';
+  s+='</svg>';
+  return s;
+}
+
+function rfRenderTable(){
+  const wrap=document.getElementById("rna-full-table");
+  const pager=document.getElementById("rf-pager");
+  if(!wrap || !pager || !RF_DATA) return;
+  const rows=RF_FILTERED;
+  const pages=Math.max(1,Math.ceil(rows.length/RF_PAGE_SIZE));
+  if(RF_PAGE>=pages) RF_PAGE=pages-1;
+  if(RF_PAGE<0) RF_PAGE=0;
+  const start=RF_PAGE*RF_PAGE_SIZE;
+  const slice=rows.slice(start,start+RF_PAGE_SIZE);
+
+  let h='<table><thead><tr><th>accession</th><th>species</th><th>segment</th><th>len (nt)</th><th>mode</th><th>MFE (kcal/mol)</th><th>BPfold 窗口数</th><th>平均配对</th><th>structRFM 簇</th></tr></thead><tbody>';
+  if(!slice.length){
+    h+='<tr><td colspan="9" style="text-align:center;color:#74837A;padding:18px">无匹配记录</td></tr>';
+  }else{
+    slice.forEach(r=>{
+      const mode=(r.mode==="full_length")?"全长":((r.mode==="terminal_windows")?"末端窗口":rfEsc(r.mode));
+      const mfe=(r.mode==="full_length")
+        ? rfFmt(r.mfe,1)
+        : '5′ '+rfFmt(r.mfe_5prime,1)+' / 3′ '+rfFmt(r.mfe_3prime,1);
+      const cl=Number(r.srfm_cluster);
+      const color=RF_SRFM_COLORS[((cl%8)+8)%8]||"#95A5A6";
+      h+='<tr>'
+        +'<td class="acc">'+rfEsc(r.accession)+'</td>'
+        +'<td class="sp" title="'+rfEsc(r.species)+'">'+rfEsc(r.species)+'</td>'
+        +'<td class="seg" title="'+rfEsc(r.segment)+'">'+(r.segment?rfEsc(r.segment):'<span style="color:#A6B3AA">—</span>')+'</td>'
+        +'<td class="num">'+rfInt(r.len)+'</td>'
+        +'<td>'+mode+'</td>'
+        +'<td class="num">'+mfe+'</td>'
+        +'<td class="num">'+rfInt(r.bp_windows)+'</td>'
+        +'<td class="num">'+rfAvg(r.bp_mean_pairs)+'</td>'
+        +'<td><span class="dot" style="background:'+color+'"></span>C'+rfInt(cl)+'</td>'
+        +'</tr>';
+    });
+  }
+  h+='</tbody></table>';
+  wrap.innerHTML=h;
+
+  const q=(document.getElementById("rf-q")||{}).value||"";
+  const filteredNote=q.trim()?'（筛选自 '+rfInt(RF_DATA.rows.length)+' 条）':'';
+  pager.innerHTML='<button id="rf-prev"'+(RF_PAGE<=0?' disabled':'')+'>上一页</button>'
+    +'<button id="rf-next"'+(RF_PAGE>=pages-1?' disabled':'')+'>下一页</button>'
+    +'<span class="count">第 '+(RF_PAGE+1)+' / '+pages+' 页，共 '+rfInt(rows.length)+' 条'+filteredNote+'</span>';
+  const prev=document.getElementById("rf-prev"), next=document.getElementById("rf-next");
+  if(prev) prev.onclick=()=>{ if(RF_PAGE>0){ RF_PAGE--; rfRenderTable(); } };
+  if(next) next.onclick=()=>{ if(RF_PAGE<pages-1){ RF_PAGE++; rfRenderTable(); } };
+}
+let D2=null, SVGIDX=null, CUR2=null, PAIRPROB=null, PAIRPROB_STATS=null, PP_LOADING=false;
+function r2dSeed(){const p=new URLSearchParams(location.search);return (p.get("acc")||p.get("q")||"").trim();}
+fetch("../data/rna_2d_structures.json").then(r=>r.json()).then(d=>{D2=d;const seed=r2dSeed();if(seed){const q=document.getElementById("r2d-q");if(q)q.value=seed;setTimeout(r2dSearch,0);}});
+let RPIDX={};
+fetch("../data/rna_2d_rnaplot_index.json").then(r=>r.json()).then(d=>{RPIDX=d.index||{};}).catch(()=>{});
+fetch("../data/rna_2d_svg_index.json").then(r=>r.json()).then(d=>{SVGIDX=d.index||{};if(r2dSeed())return;const q=document.getElementById("r2d-q");if(q&&!q.value){q.value="NC_001462.1";}const b=document.getElementById("r2d-go");if(b)setTimeout(()=>b.click(),300);});
+function loadPairProb(cb){if(PAIRPROB){cb();return;}if(PP_LOADING){setTimeout(()=>loadPairProb(cb),150);return;}PP_LOADING=true;fetch("../data/rna_2d_pairprob.json").then(r=>r.json()).then(d=>{PAIRPROB=d.prob||{};PAIRPROB_STATS=d.stats||{};PP_LOADING=false;cb();}).catch(()=>{PAIRPROB={};PP_LOADING=false;cb();});}
+function dbnPairs(dbn){const st=[],ps=[];for(let i=0;i<dbn.length;i++){const c=dbn[i];if(c=="(")st.push(i);else if(c==")"){if(st.length)ps.push([st.pop(),i]);}}return ps;}
+function r2dSearch(){
+  if(!D2){document.getElementById("r2d-meta").textContent="数据加载中…";return;}
+  const q=(document.getElementById("r2d-q").value||"").trim().toLowerCase();
+  if(!q)return;
+  const rows=D2.rows||[];
+  const hit=rows.find(r=>r.acc.toLowerCase()===q)||rows.find(r=>r.acc.toLowerCase().includes(q))||rows.find(r=>(r.species||"").toLowerCase().includes(q));
+  if(!hit){document.getElementById("r2d-meta").textContent="未找到匹配记录（可试用 accession 前缀或物种名）";document.getElementById("r2d-arc").innerHTML="";document.getElementById("r2d-mtn").innerHTML="";document.getElementById("r2d-svg").style.display="none";return;}
+  CUR2=hit; render2D(hit);
+}
+function render2D(hit){
+  const pairs=dbnPairs(hit.dbn);
+  const meta=document.getElementById("r2d-meta");
+  meta.innerHTML="<span><b>"+hit.acc+"</b></span><span>"+(hit.species||"")+"</span><span>"+hit.len+" nt</span><span>"+pairs.length+" 对</span><span>MFE "+(hit.mfe!=null?hit.mfe.toFixed(1)+" kcal/mol":"—")+"</span>";
+  const svgBox=document.getElementById("r2d-svg");
+  const rp=RPIDX&&RPIDX[hit.acc];
+  const sx=SVGIDX&&SVGIDX[hit.acc];
+  if(rp){svgBox.style.display="block";svgBox.innerHTML="<img src=\"../data/rna_svg_rnaplot/"+rp+"\" alt=\""+hit.acc+" secondary structure (RNAplot)\" style=\"max-width:100%;height:auto\"><div class=\"meta\" style=\"margin:6px 0 0;font-size:11px;color:#74837A\">RNAplot / ViennaRNA · naview 布局</div>";}
+  else if(sx){svgBox.style.display="block";svgBox.innerHTML="<img src=\"../data/rna_svg/"+sx.svg+"\" alt=\""+hit.acc+" secondary structure (VARNA)\" style=\"max-width:100%;height:auto\"><div class=\"meta\" style=\"margin:6px 0 0;font-size:11px;color:#74837A\">VARNA · 预渲染</div>";}
+  else{svgBox.style.display="none";svgBox.innerHTML="";}
+  renderArc2D(hit,pairs); renderMtn2D(hit,pairs);
+  renderForna(hit);
+  const act=document.getElementById("r2d-actions");
+  act.innerHTML="";
+  const btn=document.createElement("button"); btn.className="tab"; btn.textContent="下载 dot-bracket";
+  btn.onclick=()=>{const blob=new Blob([">"+hit.acc+String.fromCharCode(10)+hit.dbn+String.fromCharCode(10)],{type:"text/plain"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=hit.acc+".dbn"; a.click();};
+  act.appendChild(btn);
+}
+function renderForna(hit){
+  const box=document.getElementById("r2d-forna");
+  if(!box)return;
+  box.innerHTML="";
+  if(hit.len>500){
+    box.innerHTML="<div style=\"padding:20px;font-size:13px;color:#74837A\">序列长度 "+hit.len+" nt，超过 500nt 力导向布局过重，请使用下方弧形图或 VARNA 图（若有）。</div>";
+    return;
+  }
+  if(typeof FornaContainer==="undefined"||typeof d3==="undefined"){
+    box.innerHTML="<div style=\"padding:20px;font-size:13px;color:#74837A\">forna 库未加载。</div>";
+    return;
+  }
+  try{
+    const fc=new FornaContainer("#r2d-forna",{applyForce:true,initialSize:[900,480],allowPanningAndZooming:true});
+    const seqStr=(hit.sequence||"").replace(/T/g,"U");
+    fc.addRNA(hit.dbn,{sequence:seqStr||undefined});
+  }catch(e){
+    box.innerHTML="<div style=\"padding:20px;font-size:13px;color:#B3402E\">forna 渲染失败: "+(e&&e.message?e.message:e)+"</div>";
+  }
+}
+function renderArc2D(hit,pairs){
+  const L=hit.len; const w=1120,padL=40,padR=14,plotW=w-padL-padR;
+  const scale=x=>padL+(x)*(plotW/Math.max(L-1,1));
+  const H=170; let s="<svg viewBox=\"0 0 "+w+" "+H+"\" style=\"width:100%;height:auto\">";
+  const step=Math.max(10,Math.ceil(L/10/10)*10);
+  for(let x=0;x<L;x+=step){s+="<line x1=\""+scale(x)+"\" y1=\"118\" x2=\""+scale(x)+"\" y2=\""+(H-14)+"\" stroke=\"#E3E9E2\"/>";
+    s+="<text x=\""+scale(x)+"\" y=\"114\" font-size=\"10\" fill=\"#74837A\" text-anchor=\"middle\">"+(x+1)+"</text>";}
+  const probOn=!!(document.getElementById("r2d-prob")||{}).checked;
+  const pmap={};
+  if(probOn&&PAIRPROB&&PAIRPROB[hit.acc]){ (PAIRPROB[hit.acc]||[]).forEach(t=>{pmap[t[0]+":"+t[1]]=t[2];}); }
+  const maxPairs=900; const sel=pairs.slice(0,maxPairs);
+  let nColored=0;
+  sel.forEach(p=>{
+    const x1=scale(p[0]),x2=scale(p[1]);const r=Math.max(3,(x2-x1)/2);
+    let stroke="#1F6B4A",sw=1.1,op=0.65,dash="";
+    if(probOn){
+      const pv=pmap[p[0]+":"+p[1]];
+      if(pv==null){stroke="#CBD5CE";sw=0.8;op=0.55;dash=" stroke-dasharray=\"3 3\"";}
+      else{
+        nColored++;
+        if(pv>=0.9){stroke="#14532D";sw=1.8;op=0.92;}
+        else if(pv>=0.8){stroke="#1F6B4A";sw=1.45;op=0.85;}
+        else if(pv>=0.6){stroke="#1C7293";sw=1.2;op=0.75;}
+        else{stroke="#8A9A93";sw=1.0;op=0.6;}
+      }
+    }
+    s+="<path d=\"M "+x1+" 120 A "+r+" "+r+" 0 0 1 "+x2+" 120\" stroke=\""+stroke+"\" stroke-width=\""+sw+"\" fill=\"none\" opacity=\""+op+"\""+dash+"/>";});
+  s+="<line x1=\""+padL+"\" y1=\"120\" x2=\""+(w-padR)+"\" y2=\"120\" stroke=\"#3D4F45\" stroke-width=\"1.4\"/>";
+  s+="<text x=\"4\" y=\"124\" font-size=\"11\" fill=\"#3D4F45\">5&#8242;</text>";
+  s+="</svg>";
+  let title="弧形图 · "+(pairs.length>maxPairs?"仅显示前 "+maxPairs+" 对（共 "+pairs.length+"）":"全部 "+pairs.length+" 对");
+  if(probOn){
+    title+=" · BPfold 着色 "+nColored+"/"+Math.min(pairs.length,maxPairs)+" 对"+(nColored?"（深绿≥0.9 · 绿0.8-0.9 · 蓝0.6-0.8 · 灰<0.6 · 虚线=无概率）":"（该记录无同窗概率）");
+  }
+  document.getElementById("r2d-arc").innerHTML="<div class=\"card\" style=\"margin:10px 0\"><div class=\"meta\" style=\"margin:0 0 6px\">"+title+"</div>"+s+"</div>";
+}
+function renderMtn2D(hit,pairs){
+  const L=hit.len; const up=new Array(L).fill(0), dn=new Array(L).fill(0);
+  const sorted=pairs.slice().sort((a,b)=>a[0]-b[0]);
+  let d=0; const level=new Array(L).fill(0);
+  const opens=new Map();
+  for(let i=0;i<L;i++){}
+  const ev=[]; pairs.forEach(p=>{ev.push([p[0],1]);ev.push([p[1],-1]);});
+  ev.sort((a,b)=>a[0]-b[0]);
+  let k=0; for(let i=0;i<L;i++){while(k<ev.length&&ev[k][0]===i){d+=ev[k][1];k++;} level[i]=d;}
+  const maxD=Math.max(1,...level);
+  const w=1120,padL=40,padR=14,plotW=w-padL-padR,H=190;
+  const sx=x=>padL+x*(plotW/Math.max(L-1,1));
+  const sy=v=>H-30-(v/maxD)*(H-60);
+  let s="<svg viewBox=\"0 0 "+w+" "+H+"\" style=\"width:100%;height:auto\">";
+  s+="<polyline points=\""+level.map((v,i)=>sx(i)+","+sy(v)).join(" ")+"\" fill=\"none\" stroke=\"#1F6B4A\" stroke-width=\"1.2\"/>";
+  s+="<line x1=\""+padL+"\" y1=\""+(H-30)+"\" x2=\""+(w-padR)+"\" y2=\""+(H-30)+"\" stroke=\"#3D4F45\"/>";
+  s+="<text x=\"4\" y=\""+(H-26)+"\" font-size=\"10\" fill=\"#74837A\">0</text>";
+  s+="<text x=\"4\" y=\""+(sy(maxD)+4)+"\" font-size=\"10\" fill=\"#74837A\">"+maxD+"</text>";
+  s+="<text x=\""+(w/2)+"\" y=\""+(H-8)+"\" font-size=\"10\" fill=\"#74837A\" text-anchor=\"middle\">位置 (nt)</text>";
+  s+="</svg>";
+  document.getElementById("r2d-mtn").innerHTML="<div class=\"card\" style=\"margin:10px 0\"><div class=\"meta\" style=\"margin:0 0 6px\">山地图 · 配对深度剖面（纵轴=嵌套深度）</div>"+s+"</div>";
+}
+const r2dBtn=document.getElementById("r2d-go");
+if(r2dBtn){r2dBtn.onclick=r2dSearch;}
+const r2dInput=document.getElementById("r2d-q");
+if(r2dInput){r2dInput.addEventListener("keydown",e=>{if(e.key==="Enter")r2dSearch();});}
+const r2dProb=document.getElementById("r2d-prob");
+if(r2dProb){r2dProb.onchange=()=>{if(!CUR2)return;if(r2dProb.checked){loadPairProb(()=>renderArc2D(CUR2,dbnPairs(CUR2.dbn)));}else{renderArc2D(CUR2,dbnPairs(CUR2.dbn));}};}
+</script>
+</div>
+</body>
+</html>

@@ -17,6 +17,15 @@ docs/data/Plant_Virus.complete_ref.fasta
 $null
 3.virus_explorer/.cache/
 .cache/
+13.sra_surveillance/_cache/
+
+# 体检修复的本地备份（不入库）
+*.bak.2026*
+# 重建/打补丁时留的临时备份（*.bak_pre_* / *.orig_*）不应入库
+*.bak_pre_*
+*.orig_vmerg_*
+*.orig_pamirdbnav
+*.bak_oldfmt_*
 
 # Office temp lock files
 ~$*
@@ -25,14 +34,28 @@ $null
 6.knowledge_rag/databases/viroiddb.json
 6.knowledge_rag/pv_rag/rag-db/
 
-# Vector DB: WUR scraped data + build_vector_db.py 产物 (synced from server, not in git)
+# Vector DB: WUR scraped data + build_vector_db.py / build_lit_edges.py 产物
+#
+# 这里的每一条都必须与 `git ls-files 8.plant-insect/` 保持一致 —— .gitignore 对**已被
+# tracked** 的文件完全无效，规则写在上面只是自欺：文件照样被改动、照样进 diff。
+# 2026-10-26 修正：原先声明"不入库"却实际已入库的 5 项（virus_vector_host.tsv /
+# wur_virus_data.tsv / Supplementary Table 1.xlsx / Fig*.png）已从忽略列表中移出，
+# 因为它们早已在历史里、合计仅 ~1 MB，而本仓库 pack 已 1.04 GiB —— 为"让 .gitignore
+# 好看"去 git rm --cached 只会新增删除提交、不减少任何体积，得不偿失。
+# 结论：该入库的移出列表并说明；该忽略的从来没被 tracked。
+#
+# 不入库（从未 tracked，纯生成物/大文件，由脚本重建）：
 8.plant-insect/wur_virus_full.tsv
 8.plant-insect/virus_vector_merged.json
 8.plant-insect/vector_merge_review.tsv
-8.plant-insect/virus_vector_host.tsv
-8.plant-insect/wur_virus_data.tsv
-8.plant-insect/Supplementary Table 1.xlsx
-8.plant-insect/Fig*.png
+8.plant-insect/vector_host_lit.json
+8.plant-insect/_live_lit_ref.json
+#
+# 入库（已 tracked，此处刻意不列）：
+#   virus_vector_host.tsv        权威 15 列 VIP-DB 三元组，是全部下游的输入，必须可复现
+#   wur_virus_data.tsv           小体积中间数据，历史已带
+#   Supplementary Table 1.xlsx   上游原始补充表，作为数据溯源凭证保留
+#   Fig1-3 PNG                   报告用图，体积小
 
 # Metabuli: build_taxid_lineage.py 产物 (由 nodes.dmp/names.dmp 生成，server 侧)
 9.metabuli/taxid_lineage.tsv
@@ -62,3 +85,210 @@ get_plant_virus_data_pipeline/
 # 备份/归档目录 (勿入库)
 **/archive/
 **/backup/
+
+# RVPSD plant structure subset (one-off acquisition, 2026-09-28) — large data not in git
+oneoff_scripts/rvpsd_fetch/foldseek_db/
+oneoff_scripts/rvpsd_fetch/structures_plant/
+oneoff_scripts/rvpsd_fetch/artifact_download/
+oneoff_scripts/rvpsd_fetch/*.zip
+oneoff_scripts/rvpsd_fetch/*.sql
+oneoff_scripts/rvpsd_fetch/*.fasta
+oneoff_scripts/rvpsd_fetch/rvpsd_all.tsv
+oneoff_scripts/rvpsd_fetch/rvpsd_clean.tsv
+oneoff_scripts/rvpsd_fetch/plant_subset.tsv
+oneoff_scripts/rvpsd_fetch/plant_subset_probable.tsv
+oneoff_scripts/rvpsd_fetch/smoke_test_trace.png
+
+# 14.rvpsd_structures — CA-trace 结构数据（614MB 不入库，脚本与前端入库）
+14.rvpsd_structures/webapp/structures/
+14.rvpsd_structures/webapp/structures_fullatom/
+14.rvpsd_structures/webapp/structures_fullatom_afdb/
+14.rvpsd_structures/webapp/structures_fullatom_candidates/
+14.rvpsd_structures/webapp/structures_fullatom_domains/
+14.rvpsd_structures/webapp/structures_fullatom_vp/
+
+# 14.rvpsd_structures — VAD 补充批次（Sci Adv 2025, 2,033 单体 + 2,009 二聚体，大文件不入库）
+14.rvpsd_structures/webapp/structures_vad/
+14.rvpsd_structures/webapp/structures_vad_dimers/
+
+# 2026-11-18 本地预览用的 junction（真实目录在 15.uniprot_plant_virus_structures/）
+14.rvpsd_structures/webapp/structures_homology
+14.rvpsd_structures/webapp/structures_esmfold2
+14.rvpsd_structures/webapp/structures_selffold
+14.rvpsd_structures/webapp/structures_alphafold
+14.rvpsd_structures/webapp/structures_pdb
+# pLDDT 解析缓存（可重建）
+14.rvpsd_structures/webapp/data/plddt_cache.json
+
+# oneoff_scripts/vad_fetch — VAD 采集工作区（源数据/缓存不入库，清单与脚本入库）
+oneoff_scripts/vad_fetch/Dataset_s1.xlsx
+oneoff_scripts/vad_fetch/vad_seqs.fasta
+oneoff_scripts/vad_fetch/*.parts/
+oneoff_scripts/vad_fetch/local_fulllength_seqs.json
+
+# 15.uniprot_plant_virus_structures — PDB 实验结构 + AFDB 官方模型（约 1.0GB 不入库；
+# 入库：README、UniProt 全量清单、pdb/afdb 链接表、SIFTS 联表、结构总索引、下载 manifest）
+15.uniprot_plant_virus_structures/structures_pdb/*.cif
+15.uniprot_plant_virus_structures/structures_alphafold/*.cif
+15.uniprot_plant_virus_structures/structures_selffold/
+15.uniprot_plant_virus_structures/colabfold_input/batch_normal/
+15.uniprot_plant_virus_structures/colabfold_input/jobs/
+15.uniprot_plant_virus_structures/colabfold_input/*.db
+15.uniprot_plant_virus_structures/alphafast_input/json/
+15.uniprot_plant_virus_structures/_work*
+15.uniprot_plant_virus_structures/pdb_chain_uniprot.tsv.gz
+
+# ── 安全边界 (2026-10-03 体检后补录)：工具状态目录可能缓存工作区快照（含密钥副本），严禁入库 ──
+.mimosa/
+.claude/
+.wisp/
+.workbuddy-ai/
+.tools/
+.tmp_*/
+.zcode/
+
+# 根目录大体积工作区（锚定根，避免误伤子模块同名目录；pixi.toml/lock 反而应入库）
+/uploads/
+/runs/
+/results/
+/data/*
+# 人工修正层必须入库，否则重建/部署后丢失（2026-11-22）
+!/data/overrides.json
+# 病毒形态策展层（WS5 示意图 spec）必须入库，build_virion_svg.py 依赖它
+!/data/virion_specs.json
+/analysis/*
+!/analysis/audit_20261027/
+/dsRNAmax/
+/rdp_analysis/
+/paper_dl/
+/paper_dl_packed/
+/paper_dl_stage/
+/paper_dl_tmp/
+*.live_*.png
+
+# 14.rvpsd_structures — 95MB 无引用归档（webapp 内无任何 HTML 引用它，禁止入库）
+14.rvpsd_structures/webapp/vp_byacc.tar.gz
+
+# oneoff_scripts：默认忽略，但 15 号模块声明入库的脚本目录除外
+/oneoff_scripts/*
+!/oneoff_scripts/uniprot_pdb_fetch/
+!/oneoff_scripts/_bench_b1_20260919/
+
+# 16.fold_web — AF3/AlphaFast 模型权重（973MB，Google 直链可随时重下，不入库）
+16.fold_web/models/
+
+8.plant-insect/vector_srv.log
+data_backups/
+
+# impeccable: local/ephemeral state (shared config.json stays tracked)
+.impeccable/*
+!.impeccable/config.json
+
+# ── 2026-10-27 三个补收批次的治理规则（症状 21 / 覆盖 20 / 介体 supplement） ──
+# 原则：代码 + README + 小体积台账（TSV/JSON）入库；语料（PDF/图片）、检索缓存、
+# 中间快照、临时备份不入库。三段会话此前 0 文件被 tracked，属治理缺失。
+21.symptom_harvest/out/pdf_all/
+21.symptom_harvest/out/pdf_t1/
+21.symptom_harvest/out/oa/
+21.symptom_harvest/out/pilot/
+21.symptom_harvest/out/epmc_epmc/
+21.symptom_harvest/out/rg_rg*/
+21.symptom_harvest/out/local_sym/
+21.symptom_harvest/out/sym_merged/
+21.symptom_harvest/out/sym_retry/
+21.symptom_harvest/out/sym_full*/
+21.symptom_harvest/out/dpv_text/
+21.symptom_harvest/out/*.png
+20.coverage_audit/out/deepseek/cache/
+20.coverage_audit/out/deepseek/raw/
+20.coverage_audit/out/deepseek/fetch/
+20.coverage_audit/out/deepseek/extract_cache/
+20.coverage_audit/out/deepseek/v1_300sp/
+20.coverage_audit/out/deepseek/smoke_5sp/
+8.plant-insect/supplement/cache/
+8.plant-insect/supplement/hits/
+8.plant-insect/supplement/round1_snapshot/
+8.plant-insect/supplement/hold_round1/
+8.plant-insect/supplement/cards*/
+*.bak_*
+
+# 审计与修复记录要留档（/analysis/ 整体忽略，但审计目录例外）
+!/analysis/audit_20261027/
+
+# PVDCDB absorption round: bulky caches and screenshots stay out of git
+30.control_detection/data/datasheet_cache/
+33.mirna_targets/data/*.png
+29.chemistry/data/*.png
+30.control_detection/data/*.png
+31.disease_entities/data/*.png
+docs/litmin/page_test.png
+
+# PlantPAD 抓取缓存：图片明细 1,459 个小文件（25 MB），可用 fetch_plantpad.py --images 重建
+31.disease_entities/data/plantpad/raw/image_detail/
+
+# PlantPAD 症状图本地镜像（410 MB，未入库；mirror_plantpad_images.py 可重建）
+10.virus_photos/data/plantpad_images/
+31.disease_entities/data/plantpad/*.log
+
+# 2026-11-17 PAmiRDB orientation-fix rerun: large generated predictions and
+# local rollback snapshots stay out of git (regenerate via the v7 pipeline)
+12.pamirdb/data/predictions_v7.json
+12.pamirdb/data/predictions_v7_annotated.json
+_backup/
+_remote246/
+_server_backups/
+
+# 30.docking: 本地虚拟环境与运行产物（可重建，不入库）
+30.docking/venv/
+30.docking/webapp/config.json
+30.docking/webapp/static/figures/
+30.docking/test_*.pdb
+30.docking/_idock_ref/
+
+# 本地归档（结构变体/孤儿模型，硬链接或 tar，不入库）
+_archive/
+
+# 34.quarantine_registry: downloaded official regulation copies (reproducible)
+34.quarantine_registry/out/qpests/downloads/
+
+# mirrored country regulation archives (deployed, not tracked)
+docs/downloads/*.zip
+
+# 40.virus_profiles: generated per-virus bundles (rebuild: python 40.virus_profiles/build_profiles.py)
+docs/data/virus_pages/
+docs/data/virus_ai_summaries/
+docs/data/virus_omics/
+docs/data/virus_variation/
+docs/data/virus_rna/
+docs/data/virus_control/
+docs/data/thumbs/
+
+# 41.genome_maps: generated gbdraw SVG maps (rebuild: python 41.genome_maps/build_genome_maps.py)
+docs/data/genome_maps/
+docs/data/virus_modules_meta.json
+docs/virus/
+
+# ── 2026-11-29 提交治理：>100MB 单文件 / 第三方嵌套仓库 / 本地临时文件 ──
+# GitHub 单文件硬限 100MB，入库即永久堵死推送（需 rewrite history 才能恢复）；
+# 4.virus_primer/lamp_tools/* 为外部 clone 的独立 git 仓库，无 .gitmodules，
+# 以 gitlink 入库会变成推不出去的残缺 submodule。
+17.genome_proteome/failed_jsons.tar.gz
+36.rna_structure/data/zfold_transfer/
+36.rna_structure/data/zfold_msa/PSTVd_full_msa.npz
+36.rna_structure/data/full/bp/bpfold_full.jsonl
+36.rna_structure/data/full/srfm_embeddings.jsonl
+6.knowledge_rag/sft/adapter/adapter_model.safetensors
+7.literature_tracker/ref_lit_batch/out/abstracts.tsv
+7.literature_tracker/ref_lit_batch/out2/abstracts.tsv
+7.literature_tracker/ref_lit_batch/out2/ref_virus_literature.tsv
+docs/data/taxonomy/names.dmp
+oneoff_scripts/uniprot_pdb_fetch/_work_mmseqs/
+4.virus_primer/lamp_tools/
+
+# 本地临时文件（scratch；`...` 非法文件名在 Windows 上无法被 git 读取）
+/_m_tokens.txt
+/3.virus_explorer/...
+
+# Full-corpus evidence packs: generated, gzip, not committed (pilot stays in docs/)
+data/virus_evidence/*.json.gz
+data/virus_evidence/*.tmp

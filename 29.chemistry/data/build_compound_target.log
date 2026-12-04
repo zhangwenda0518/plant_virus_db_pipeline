@@ -1,0 +1,64 @@
+[1/4] activities: 255 unique ChEMBL ids (1670 PVDB-C rows with 267 chembl_id values, 12 duplicate rows)
+  cached: 255, to fetch: 0
+[2/4] cleaning activities and tiering targets
+  raw rows 124995, clean 97398, virus relations 5655, virus targets 160
+[3/4] target details: 160 virus targets
+  cached: 160, to fetch: 0
+[4/4] joining PVDB-T by UniProt accession
+
+=== stats ===
+  molecules_queried: 255
+  molecules_with_activities: 251
+  molecules_without_activities: 4
+  molecules_failed: 0
+  pvdb_compound_rows: 1670
+  pvdb_rows_with_chembl: 267
+  duplicate_chembl_rows: 12
+  activity_rows_raw: 124995
+  activity_rows_clean: 97398
+  activity_rows_dropped_non_numeric: 27597
+  activity_rows_empty_organism: 15896
+  relations_virus_target: 5655
+  unique_targets_virus: 160
+  relations_plant_virus_organism: 260
+  unique_targets_plant_virus: 4
+  plant_virus_organisms: {"Tobacco mosaic virus": 256, "Potato virus X": 2, "Paramecium bursaria Chlorella virus 1": 1, "Tenuivirus oryzaclavatae": 1}
+  targets_linked_pvdb: 0
+  targets_unlinked: 160
+  relations_other_organism: 74768
+  activity_rows_other_organism: 91419
+  assays: 4504
+  documents: 1118
+  target_fetch_failed: 0
+  unlinked_reasons: {"accession_not_in_pvdb": 45, "organism_level_target": 115}
+
+plant-virus relations by organism (top 12):
+   256  Tobacco mosaic virus
+     2  Potato virus X
+     1  Paramecium bursaria Chlorella virus 1
+     1  Tenuivirus oryzaclavatae
+
+unlinked targets by organism (top 12):
+     7  Human immunodeficiency virus 1
+     5  Influenza A virus (A/Puerto Rico/8/1934(H1N1))
+     4  Influenza A virus
+     3  Severe acute respiratory syndrome coronavirus 2
+     3  Severe acute respiratory syndrome-related coronavirus
+     3  Zika virus
+     2  Hepatitis B virus
+     2  Human alphaherpesvirus 1
+     2  Avian myeloblastosis virus
+     2  Dengue virus
+     2  Human papillomavirus 16
+     2  Enterovirus A71
+
+wrote D:\×ÀÃæ\C-host_classify\plant_virus_db_pipeline\docs\data\compound_target.json
+wrote D:\×ÀÃæ\C-host_classify\plant_virus_db_pipeline\29.chemistry\data\compound_target.json
+wrote D:\×ÀÃæ\C-host_classify\plant_virus_db_pipeline\29.chemistry\data\compound_target_review.tsv (200 rows)
+
+sample plant-virus relations (260 total, 0 PVDB-T linked):
+  PVDB-C00444 CHEMBL1261 -> CHEMBL4523368 Paramecium bursaria Chlorella virus 1 | uniprot=Q84406 pvdb=None | IC50=212600.0 nM (pchembl=None)
+  PVDB-C00623 CHEMBL160 -> CHEMBL4513208 Tenuivirus oryzaclavatae | uniprot=None pvdb=None | IC50=8300.0 nM (pchembl=None)
+  PVDB-C01352 CHEMBL1643 -> CHEMBL613818 Tobacco mosaic virus | uniprot=None pvdb=None | Activity=49.0 % (pchembl=None)
+  PVDB-C01352 CHEMBL1643 -> CHEMBL613818 Tobacco mosaic virus | uniprot=None pvdb=None | IC50=2989600.0 nM (pchembl=None)
+  PVDB-C01352 CHEMBL1643 -> CHEMBL613017 Potato virus X | uniprot=None pvdb=None | Inhibition=94.0 % (pchembl=None)

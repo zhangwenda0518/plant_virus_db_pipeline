@@ -1,0 +1,35 @@
+{
+  "generated": "2026-11-29",
+  "benchmark": "eval_dataset_v1 (596 questions)",
+  "corpus": {
+    "documents": 49713,
+    "passages": 137227,
+    "country_regs_countries": 149,
+    "sources": {
+      "Papers": 36813,
+      "ViroidDB": 9691,
+      "Antivirals": 1670,
+      "CountryRegs": 926,
+      "DPV": 421,
+      "ICTV": 192
+    }
+  },
+  "production": {
+    "retrieval": "BM25 top-50 + bge-m3 dense top-25 -> RRF (k=60) -> per-doc cap 2 -> struct lookup/expand",
+    "rerank": false,
+    "hardware": "4 vCPU / 16 GiB",
+    "seconds_per_query": 0.96,
+    "overall": {"r10": 0.9362, "mrr": 0.5273, "n": 596},
+    "per_source": {
+      "CountryRegs": {"n": 184, "r10": 0.9511},
+      "DPV": {"n": 128, "r10": 0.8984},
+      "ICTV": {"n": 144, "r10": 0.9236},
+      "Papers": {"n": 140, "r10": 0.9643}
+    }
+  },
+  "reference_baselines": {
+    "note": "Measured on the pre-expansion corpus snapshot; not directly comparable to the production row.",
+    "BM25": {"r10": 0.8473, "mrr": 0.7382},
+    "BM25 + ONNX MiniLM reranker": {"r10": 0.9060, "mrr": 0.7788}
+  }
+}

@@ -1,0 +1,72 @@
+{
+ "generated": "2026-11-03T16:20:21+00:00",
+ "method": "manual sentence-level review; seed=20261103 stratified sample (supported+candidate) per layer; 40 rows each; auditor=session reviewer",
+ "gate": "publish requires strict-true precision >= 0.80",
+ "layers": {
+  "vector_literature.json": {
+   "precision_strict_true": 0.9,
+   "n": 40,
+   "true": 36,
+   "weak": 1,
+   "wrong": 3,
+   "verdict": "PASS (>=80%)",
+   "wrong_examples": [
+    "Bean yellow disorder virus×aphid — sentence is about BYDV (barley), abbreviation collision",
+    "Melon yellow spot virus×aphid — sentence says MYSV transmitted by thrips; aphid belonged to ZYMV in the list sentence",
+    "Ribgrass mosaic virus×aphid — matched \"RMV\" fragment of BYDV-RMV"
+   ],
+   "weak_examples": [
+    "PVY×Phorodon — sentence states a study goal (\"interested to know if\"), not transmission"
+   ]
+  },
+  "host_literature.json": {
+   "precision_strict_true": 0.825,
+   "n": 40,
+   "true": 33,
+   "weak": 1,
+   "wrong": 6,
+   "verdict": "PASS (>=80%, close to line)",
+   "wrong_examples": [
+    "SqVYV×watermelon — sentence says M. charantia (weed) infected, watermelon only context",
+    "Psyllid picorna-like virus×potato — virus circulates in psyllids (insect), not the plant",
+    "CEVd×citrus — sentence says infecting tomato and eggplant with clones",
+    "PLMVd×pear — list sentence: PLMVd is on peach, PBCVd on pear (cross-attribution)",
+    "CiLV-C×citrus — sentence-level claim is \"naturally infecting Commelina benghalensis\" (biologically true but sentence-grounded host is the weed)",
+    "BYDV×barley — bioassay sentence mentions corn and downy brome, not barley"
+   ],
+   "weak_examples": [
+    "Radish partitivirus JC-2004×radish — attribution not confirmable in truncated sentence"
+   ]
+  },
+  "impact_literature.json": {
+   "precision_strict_true": 0.925,
+   "n": 40,
+   "true": 37,
+   "weak": 0,
+   "wrong": 3,
+   "verdict": "PASS (>=80%)",
+   "wrong_examples": [
+    "Senna vein clearing virus — sentence is about Spring viremia of CARP virus (fish rhabdovirus); abbreviation collision",
+    "CTV×devastating — sentence says \"appear NOT to cause another economically devastating\" (negation slipped)",
+    "Trichosanthes associated rhabdovirus×$1.37B — sentence attributes loss to tar spot disease, not this virus"
+   ],
+   "weak_examples": []
+  },
+  "resistance_literature.json": {
+   "precision_strict_true": 0.9,
+   "n": 40,
+   "true": 36,
+   "weak": 2,
+   "wrong": 2,
+   "verdict": "PASS (>=80%)",
+   "wrong_examples": [
+    "Tobamovirus×pepper L1/L3/L4 — sentence describes resistance BREAKING (70% infection), recorded as resistant claim",
+    "BSMV×wheat — sentence is about BSMV-VIGS affecting FUNGAL susceptibility, not BSMV-wheat"
+   ],
+   "weak_examples": [
+    "GFLV×grapevine — \"will be instrumental to confer resistance\" (future goal, not a claim)",
+    "PRSV×watermelon PI 244019 — resistance exists but sentence says mutations can break it"
+   ]
+  }
+ }
+}

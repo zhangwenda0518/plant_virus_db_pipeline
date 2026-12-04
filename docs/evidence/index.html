@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Evidence Beta — Plant Virus DB|证据库（测试版）— Plant Virus DB">Evidence Beta — Plant Virus DB</title>
+<style>
+:root{--ink:#1a5276;--ink2:#1f6fa9;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65}
+a{color:var(--ink2);text-decoration:none}
+a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f 0%,#1a5276 50%,#7a4b12 100%);color:#fff;padding:32px 24px 26px}
+.hero-in{max-width:1180px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:25px}
+.hero p{margin:0;max-width:940px;font-size:13.5px;opacity:.92}
+.hero .meta{margin-top:9px;font-size:12px;opacity:.8}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 40px}
+.beta{background:#fff7e6;border:1px solid #f0d49a;color:#6b4a00;border-radius:10px;padding:12px 14px;font-size:12.5px;margin-bottom:14px}
+.beta b{color:#7a4b12}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;text-align:center}
+.kpi b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:10.5px;color:var(--muted);margin-top:1px;white-space:nowrap}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters input[type=search],.filters select{border:1px solid #cfdae4;border-radius:8px;padding:7px 9px;font-size:12.5px;background:#fff;font-family:inherit;color:#2c3e50}
+.filters input[type=search]{flex:1 1 300px;min-width:180px}
+.filters select{max-width:190px}
+.filters label{font-size:12px;color:#41576b;display:inline-flex;align-items:center;gap:5px;background:#f7fafc;border:1px solid var(--line);padding:5px 8px;border-radius:8px;cursor:pointer}
+.filters button{border:1px solid #cfdae4;background:#fff;border-radius:8px;padding:7px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.filters button:hover{background:#f2f7fb}
+.filters button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.list{margin-top:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:13px 15px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,60,90,.03)}
+.card-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card-head h3{margin:0;font-size:14.5px;color:#173e5c}
+.card-head .id{font-size:10.5px;color:#8a99a8;font-family:ui-monospace,Consolas,monospace}
+.pill{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:9px;letter-spacing:.2px;white-space:nowrap}
+.st-applied{background:#e6f6ec;color:#1e6b45}
+.st-pending{background:#fff4e0;color:#8a5a00}
+.st-needs_review{background:#fdecea;color:#a4302a}
+.st-reconciled{background:#e8f1fb;color:#245b8a}
+.st-extracted{background:#f1f3f5;color:#6b7785}
+.cat{background:#eef4f8;color:#2b5b7e}
+.nonplant{background:#f3e8ff;color:#6b3fa0}
+.value{margin:7px 0 6px;font-size:13.5px;color:#243b4f;font-weight:600;word-break:break-word}
+.quote{margin:0;padding:9px 11px;background:#f8fbfd;border-left:3px solid #b9d3e4;border-radius:0 7px 7px 0;font-size:12.5px;color:#3b5368;word-break:break-word}
+.quote mark{background:#fff0b3;color:inherit;padding:0 1px;border-radius:2px}
+.meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.meta b{color:#3d566b;font-weight:600}
+.checks{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.chk{font-size:10.5px;padding:1px 6px;border-radius:8px;background:#f1f5f8;color:#5d6b7a;white-space:nowrap}
+.chk.ok{background:#e8f6ee;color:#1e6b45}
+.chk.warn{background:#fff4e0;color:#8a5a00}
+.chk.bad{background:#fdecea;color:#a4302a}
+.reasons{margin-top:7px;font-size:11.5px;color:#a4302a}
+.recon{margin-top:5px;font-size:11.5px;color:#5d6b7a}
+.pager{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding-top:6px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.pager button{border:1px solid #cfdae4;background:#fff;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:12px}
+.pager button:disabled{opacity:.45;cursor:default}
+.err{background:#fdecea;color:#922;border:1px solid #f5c6c2;border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px}
+.legend{font-size:11.5px;color:var(--muted);line-height:1.9}
+.legend b{color:#3d566b}
+footer{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color:#8a99a8;text-align:center}
+@media(max-width:640px){.hero h1{font-size:21px}.filters select{max-width:none;flex:1 1 140px}}
+
+.ifwrap{position:relative;display:inline-block;vertical-align:1px}
+.ifodot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #b9c9d6;color:#5d6d7e;font-size:10px;font-weight:700;cursor:help;line-height:1;background:#fff}
+.ifodot:hover,.ifodot:focus{border-color:#2e86c1;color:#1a5276;outline:none}
+.iftip{display:none;position:absolute;z-index:9999;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(760px,92vw);background:#fff;border:1px solid #dfe7ee;border-radius:10px;box-shadow:0 12px 30px rgba(20,60,90,.18);padding:10px 12px;font-size:11.5px;line-height:1.65;color:#3c4b5b;text-align:left;white-space:normal;font-weight:400}
+.ifwrap:hover .iftip,.ifodot:focus + .iftip{display:block}
+.iftip p{margin:0 0 6px}.iftip p:last-child{margin:0}
+</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="http://39.106.101.94/evidence/">
+<meta name="description" content="Beta evidence browser: source-linked candidate records extracted from literature and datasheets with supporting quotes, automated consistency checks, curation states and audit flags.">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Evidence Beta — Source-Linked Candidate Records">
+<meta property="og:description" content="Beta evidence browser: source-linked candidate records extracted from literature and datasheets with supporting quotes, automated consistency checks, curation states and audit flags.">
+<meta property="og:url" content="http://39.106.101.94/evidence/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Evidence Beta — Source-Linked Candidate Records">
+<meta name="twitter:description" content="Beta evidence browser: source-linked candidate records extracted from literature and datasheets with supporting quotes, automated consistency checks, curation states and audit flags.">
+<meta name="theme-color" content="#1a5276">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Dataset",
+   "name": "Evidence Beta — Source-Linked Candidate Records",
+   "url": "http://39.106.101.94/evidence/",
+   "description": "Beta evidence browser: source-linked candidate records extracted from literature and datasheets with supporting quotes, automated consistency checks, curation states and audit flags.",
+   "isAccessibleForFree": true,
+   "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
+   "creator": {
+    "@type": "Organization",
+    "name": "Plant Virus Database Platform",
+    "url": "https://github.com/zhangwenda0518/plant_virus_db_pipeline"
+   },
+   "inLanguage": [
+    "en",
+    "zh-CN"
+   ],
+   "identifier": "pvdb-2026-11-29",
+   "dateModified": "2026-11-29"
+  }
+ ]
+}
+</script>
+<!--#[/site-meta]-->
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/i18n.js?v=6"></script>
+
+<header class="hero">
+  <div class="hero-in">
+    <h1 data-i18n="Evidence Beta|证据库（测试版）">Evidence Beta</h1>
+    <p>Candidate evidence extracted from literature and datasheets into structured records, each kept with its source quote. This is an audit surface, not a validated fact table. Read the quote and the source before reusing any claim.</p>
+    <div class="meta" id="meta">Loading snapshot…</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="err" class="err" hidden></div>
+  <div class="beta">
+    <b data-i18n="Beta|测试版.">Beta</b> Records are LLM-extracted candidates with automated consistency checks and, where available, curator flags. Inclusion means the quoted source supports the extracted claim; it does <b>not</b> mean the claim was independently reproduced. Records flagged for review or excluded from the applied set are retained here so the audit trail stays visible.
+    <a href="/methods.html#evidence">How records are produced →</a>
+  </div>
+
+  <section class="panel" id="litmin-hub">
+    <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
+      <h2 style="margin:0;font-size:16px;color:#173e5c" data-i18n="Literature mining layers|文献挖掘层">Literature mining layers</h2>
+      <span class="pill cat" data-lit-total style="font-weight:600">—</span>
+    </div>
+    <p style="margin:6px 0 10px;font-size:12.5px;color:#41576b;line-height:1.6">
+      Four rule-extracted, manually audited layers over the 33,325-paper tracked corpus — a
+      separate mining pass from the curated candidate records below. Every row quotes its source
+      sentence with DOI/PMID. <a href="/litmin/">Open the sentence-level browser →</a>
+    </p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="pill cat" style="text-decoration:none;padding:5px 10px;font-size:12px" href="/litmin/?tab=vector">Vector transmission · <b data-lit="vector">—</b></a>
+      <a class="pill cat" style="text-decoration:none;padding:5px 10px;font-size:12px" href="/litmin/?tab=host">Host associations · <b data-lit="host">—</b></a>
+      <a class="pill cat" style="text-decoration:none;padding:5px 10px;font-size:12px" href="/litmin/?tab=impact">Yield loss · <b data-lit="impact">—</b></a>
+      <a class="pill cat" style="text-decoration:none;padding:5px 10px;font-size:12px" href="/litmin/?tab=resistance">Resistance · <b data-lit="resistance">—</b></a>
+    </div>
+  </section>
+  <script>
+  (function () {
+    fetch('/data/litmin_entity_index.json', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      var t = (d && d.totals) || {};
+      document.querySelectorAll('[data-lit]').forEach(function (el) {
+        var k = el.getAttribute('data-lit');
+        var v = k === 'total' ? t.published : (d.layers && d.layers[k] ? d.layers[k].published : null);
+        if (v != null) el.textContent = Number(v).toLocaleString('en-US');
+      });
+      var tot = document.querySelector('[data-lit-total]');
+      if (tot && t.published != null) {
+        tot.textContent = Number(t.published).toLocaleString('en-US') + ' published';
+        if (t.extracted != null) tot.textContent += ' · ' + Number(t.extracted).toLocaleString('en-US') + ' extracted';
+      }
+    }).catch(function () { /* counts are optional */ });
+  })();
+  </script>
+
+  <section class="kpis" id="kpis" aria-label="Evidence summary"></section>
+
+  <section class="panel">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search virus, value, quote, source… / 搜索病毒、取值、引文、来源" autocomplete="off">
+      <select id="status" aria-label="Status">
+        <option value="" data-i18n="All statuses|全部状态">All statuses</option>
+        <option value="applied" data-i18n="Applied to DB|已入库">Applied to DB</option>
+        <option value="pending" data-i18n="Pending|待处理">Pending</option>
+        <option value="needs_review" data-i18n="Needs review|待复核">Needs review</option>
+        <option value="reconciled" data-i18n="Reconciled|已对账">Reconciled</option>
+        <option value="extracted" data-i18n="Extracted|仅抽取">Extracted</option>
+      </select>
+      <select id="dimension" aria-label="Category">
+        <option value="" data-i18n="All categories|全部分类">All categories</option>
+        <option value="vector" data-i18n="Vector|介体">Vector</option>
+        <option value="host" data-i18n="Host|宿主">Host</option>
+        <option value="detection" data-i18n="Detection|检测">Detection</option>
+        <option value="resistance" data-i18n="Resistance|抗性">Resistance</option>
+        <option value="management" data-i18n="Management|防控">Management</option>
+      </select>
+      <select id="confidence" aria-label="Confidence">
+        <option value="" data-i18n="Any confidence|全部置信度">Any confidence</option>
+        <option value="high" data-i18n="High|高">High</option>
+        <option value="medium" data-i18n="Medium|中">Medium</option>
+        <option value="low" data-i18n="Low|低">Low</option>
+        <option value="unknown" data-i18n="Unknown|未知">Unknown</option>
+      </select>
+      <label><input type="checkbox" id="plant-only" checked data-i18n="Plant scope only|仅植物病毒">Plant scope only</label>
+      <label><input type="checkbox" id="flagged-only" data-i18n="Review-flagged only|仅被标记">Review-flagged only</label>
+      <button id="reset" data-i18n="Reset|重置">Reset</button>
+      <button id="csv" class="primary">Export CSV</button>
+    </div>
+  </section>
+
+  <div class="list" id="list"></div>
+  <div class="pager">
+    <span id="pginfo"></span>
+    <button id="prev">← Prev</button>
+    <button id="next">Next →</button>
+  </div>
+
+  <section class="panel legend" style="margin-top:14px">
+    <p><b data-i18n="Legend &amp; status|图例与状态">Legend &amp; status</b>
+      <span class="ifwrap"><span class="ifodot" tabindex="0" role="button" aria-label="说明">i</span><span class="iftip"><b>Status.</b>
+      <span class="pill st-applied">applied</span> written into the vector-host database;
+      <span class="pill st-pending">pending</span> detection facts waiting for schema/helper support;
+      <span class="pill st-needs_review">needs review</span> automated checks flagged ambiguity;
+      <span class="pill st-reconciled">reconciled</span> passed reconciliation but not applied;
+      <span class="pill st-extracted">extracted</span> candidate only.<br>
+    <b>Checks.</b> <span class="chk ok">species ✓</span> the species name appears in the quote; <span class="chk warn">value partial</span> only part of the value is supported; <span class="chk ok">dim ✓</span> the record matches its dimension; <span class="chk ok">struct ✓</span> the value matches the expected structure; <span class="chk">detection=tier</span> detection strength assessed by the extraction pass.<br>
+    <b>What this page is not.</b> Not a prevalence estimate, not a risk score, and not a replacement for the primary source. Counts describe the current extraction snapshot only. See <a href="/methods.html#limitations">limitations</a>.<br></span></span>
+      · <a href="/methods.html#limitations">limitations</a></p>
+  </section>
+</main>
+
+<footer>Evidence records are rebuilt from 20.coverage_audit outputs; see the footer for the current data version.</footer>
+<script src="/lib/virus-search.js?v=1"></script>
+<script src="/evidence/app.js?v=2"></script>
+<script src="/lib/ifotip.js?v=1" defer></script>
+</body>
+</html>

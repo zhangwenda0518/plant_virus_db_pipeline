@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en" data-i18n-doc="Host + symptoms · virus differential · Plant Virus Database|宿主 + 症状 病毒鉴别 · 植物病毒数据库">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host + symptoms · virus differential · Plant Virus Database</title>
+<meta name="description" content="按宿主和田间症状检索候选植物病毒，附科属、证据等级与原文摘录。">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f5f7f4; --panel:#ffffff; --ink:#1d2b24; --muted:#5c6b62;
+  --line:#d9e2da; --brand:#1f6b4a; --brand-2:#2f8f63; --brand-soft:#e8f3ec;
+  --warn:#8a5a00; --warn-bg:#fff4d8; --bad:#8c2f2f; --bad-bg:#fdeaea;
+  --shadow:0 8px 24px rgba(24,52,38,.08); --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+a{color:var(--brand)}
+a:hover{color:var(--brand-2)}
+.topbar{
+  background:#143d2c; color:#eaf4ee; padding:10px 18px;
+  display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+}
+.topbar a{color:#eaf4ee; text-decoration:none; font-weight:600}
+.topbar .brand{font-size:16px; letter-spacing:.02em}
+.topbar nav{display:flex; gap:14px; flex-wrap:wrap; margin-left:auto; font-size:14px; font-weight:400}
+.topbar nav a{opacity:.9}
+.topbar nav a:hover{opacity:1; text-decoration:underline}
+main{max-width:1180px; margin:0 auto; padding:22px 16px 48px}
+.hero{padding:10px 2px 18px}
+.hero h1{margin:0 0 8px; font-size:clamp(24px,3.4vw,34px); line-height:1.25; letter-spacing:-.01em}
+.hero p{margin:0; color:var(--muted); max-width:820px}
+.stats{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+.stat{background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:4px 11px; font-size:13px; color:var(--muted)}
+.stat b{color:var(--ink); font-weight:700}
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:18px}
+.query-panel{display:grid; gap:18px}
+.field label,.symptoms-head span{display:block; font-weight:700; margin-bottom:7px}
+input[type=text]{
+  width:100%; padding:11px 13px; font:inherit; color:var(--ink);
+  border:1px solid #b9c9bd; border-radius:10px; background:#fff; outline:none;
+}
+input[type=text]:focus{border-color:var(--brand); box-shadow:0 0 0 3px rgba(47,143,99,.16)}
+.hint{margin:6px 0 0; font-size:13px; color:var(--muted); min-height:20px}
+.hint.ok{color:var(--brand)}
+.hint.bad{color:var(--bad)}
+.symptoms-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.symptoms-head span{margin:0}
+button{font:inherit; cursor:pointer}
+.link-btn{background:none; border:0; color:var(--brand); padding:2px 0; font-size:13px; text-decoration:underline}
+.symptom-group{margin-top:12px}
+.symptom-group h3{margin:0 0 7px; font-size:13px; color:var(--muted); font-weight:700; letter-spacing:.04em}
+.chips{display:flex; flex-wrap:wrap; gap:7px}
+.chip{
+  border:1px solid #c5d6ca; background:#fbfdfb; color:#274537; border-radius:999px;
+  padding:6px 11px; font-size:13px; display:inline-flex; align-items:baseline; gap:5px;
+}
+.chip .en{font-size:11px; color:var(--muted)}
+.chip .n{font-size:11px; color:#7a8b81}
+.chip:hover{border-color:var(--brand-2); background:var(--brand-soft)}
+.chip[aria-pressed=true]{background:var(--brand); border-color:var(--brand); color:#fff}
+.chip[aria-pressed=true] .en,.chip[aria-pressed=true] .n{color:#d9efe3}
+.actions{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding-top:4px}
+.check{display:flex; align-items:center; gap:7px; color:var(--muted); font-size:14px}
+.check input{width:17px; height:17px; accent-color:var(--brand)}
+.primary{
+  background:var(--brand); color:#fff; border:0; border-radius:10px;
+  padding:11px 22px; font-weight:700; box-shadow:0 4px 12px rgba(31,107,74,.22);
+}
+.primary:hover{background:var(--brand-2)}
+.primary:disabled{opacity:.55; cursor:not-allowed; box-shadow:none}
+.result-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px}
+.result-head h2{margin:0; font-size:20px}
+.result-meta{color:var(--muted); font-size:13px}
+.message{border-radius:10px; padding:12px 14px; margin:6px 0 14px; font-size:14px}
+.message.info{background:var(--brand-soft); color:#20553c; border:1px solid #c6e2d1}
+.message.warn{background:var(--warn-bg); color:var(--warn); border:1px solid #f0d79b}
+.message.bad{background:var(--bad-bg); color:var(--bad); border:1px solid #f2c4c4}
+.table-wrap{overflow-x:auto}
+table{width:100%; border-collapse:collapse; font-size:14px}
+caption{text-align:left; color:var(--muted); font-size:13px; padding-bottom:8px}
+th,td{text-align:left; vertical-align:top; padding:10px 9px; border-bottom:1px solid var(--line)}
+th{font-size:12px; color:var(--muted); letter-spacing:.04em; white-space:nowrap; background:#fafcfa}
+td.rank{font-weight:700; color:var(--muted); width:42px}
+.virus-name{font-weight:700; line-height:1.35}
+.virus-canon{display:block; font-size:12px; color:var(--muted); font-weight:400; margin-top:2px}
+.tax{font-size:13px; line-height:1.4}
+.tax .fam{font-weight:600}
+.tax .gen{color:var(--muted); font-size:12px}
+.tags{display:flex; flex-wrap:wrap; gap:4px}
+.tag{background:#eef4ef; border:1px solid #d7e4da; color:#27503a; border-radius:999px; padding:1px 7px; font-size:12px; white-space:nowrap}
+.tag.sym{background:#eef3fb; border-color:#d4e0f2; color:#274a78}
+.tag.range{background:var(--warn-bg); border-color:#eed59a; color:var(--warn)}
+.conf{display:inline-block; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:700; white-space:nowrap}
+.conf.established{background:#dff2e5; color:#1c5f3c}
+.conf.probable{background:#eef0f7; color:#44506e}
+.conf.contested{background:var(--bad-bg); color:var(--bad)}
+.evidence{font-size:12.5px; color:#3f5147; max-width:360px}
+.evidence .src{font-weight:700; color:var(--muted)}
+.evidence .snippet{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.links{white-space:nowrap; font-size:13px}
+.links a{display:inline-block; margin-bottom:3px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+footer{max-width:1180px; margin:0 auto; padding:0 16px 36px; color:var(--muted); font-size:12.5px; line-height:1.7}
+footer p{margin:4px 0}
+.loading{display:inline-flex; align-items:center; gap:8px}
+.spinner{width:15px; height:15px; border:2px solid #cfe0d5; border-top-color:var(--brand); border-radius:50%; animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:760px){
+  main{padding:16px 10px 36px}
+  .panel{padding:14px; border-radius:12px}
+  .topbar{padding:9px 12px; gap:10px}
+  .topbar nav{gap:10px; font-size:13px}
+  .table-wrap{overflow:visible}
+  table,tbody,tr,td{display:block; width:100%}
+  table{display:block}
+  caption{display:block; width:100%; padding:2px 2px 10px}
+  thead{display:none}
+  td .conf,td .tags,td .tax,td .virus-name{justify-self:start}
+  tr{border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:12px; background:#fff}
+  td{border:0; padding:6px 0; display:grid; grid-template-columns:88px 1fr; gap:8px}
+  td::before{content:attr(data-label); color:var(--muted); font-size:12px; font-weight:700; padding-top:2px}
+  td.rank{width:auto}
+  td.evidence{max-width:none}
+  .evidence{max-width:none}
+  td.links{white-space:normal}
+  .actions{flex-direction:column; align-items:stretch}
+  .primary{width:100%}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../index.html" data-i18n="Plant Virus Database|植物病毒数据库">Plant Virus Database</a>
+  <nav aria-label="站点导航">
+    <a href="../reference_index.html" data-i18n="Reference library|参考库">Reference library</a>
+    <a href="../photos.html" data-i18n="Symptom gallery|症状图库">Symptom gallery</a>
+    <a href="../diseases/" data-i18n="Disease entities|病害实体">Disease entities</a>
+    <a href="../help/api.html">API</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 data-i18n="Host + symptoms → candidate plant viruses|宿主 + 症状 → 候选植物病毒">Host + symptoms → candidate plant viruses</h1>
+    <p data-i18n="Enter a host Latin name, English common name or Chinese name, then tick the symptoms observed in the field. Results are ranked by host match, symptom match and evidence level, and keep the original excerpts and sources. Records pending review are excluded by default.|输入宿主拉丁名、英文俗名或中文名，勾选田间观察到的症状。结果按宿主命中、症状命中与证据等级排序，并保留原文摘录与出处。默认不包含待复核记录。">Enter a host Latin name, English common name or Chinese name, then tick the symptoms observed in the field. Results are ranked by host match, symptom match and evidence level, and keep the original excerpts and sources. Records pending review are excluded by default.</p>
+    <div class="stats" id="stats" aria-live="polite"><span class="stat" data-i18n="Loading data…|数据加载中…">Loading data…</span></div>
+  </section>
+
+  <section class="panel query-panel" aria-label="查询条件">
+    <div class="field">
+      <label for="host-input" data-i18n="Host (Latin name / common name / Chinese name)|宿主（拉丁名 / 常见名 / 中文名）">Host (Latin name / common name / Chinese name)</label>
+      <input id="host-input" type="text" list="host-list" autocomplete="off" spellcheck="false"
+             placeholder="例如 Solanum lycopersicum、tomato、番茄">
+      <datalist id="host-list"></datalist>
+      <p class="hint" id="host-hint" data-i18n="Supports genus names (e.g. Capsicum), common names (e.g. tomato) and Chinese names.|支持属名（如 Capsicum）、常见名（tomato）和中文名（番茄）。">Supports genus names (e.g. Capsicum), common names (e.g. tomato) and Chinese names.</p>
+    </div>
+
+    <div>
+      <div class="symptoms-head">
+        <span data-i18n="Symptoms (multi-select; more matches rank higher)|症状（可多选，命中越多得分越高）">Symptoms (multi-select; more matches rank higher)</span>
+        <button type="button" class="link-btn" id="clear-symptoms" data-i18n="Clear selected symptoms|清空已选症状">Clear selected symptoms</button>
+      </div>
+      <div id="symptom-groups"></div>
+    </div>
+
+    <div class="actions">
+      <label class="check"><input type="checkbox" id="include-review"> <span data-i18n="Include records pending review|包含待复核记录">Include records pending review</span></label>
+      <button type="button" class="primary" id="search-btn" data-i18n="Find candidate viruses|查找候选病毒">Find candidate viruses</button>
+    </div>
+  </section>
+
+  <section class="panel" id="result-section" hidden aria-label="候选病毒结果">
+    <div class="result-head">
+      <h2 data-i18n="Candidate viruses|候选病毒">Candidate viruses</h2>
+      <div class="result-meta" id="result-meta"></div>
+    </div>
+    <div id="message" class="message" hidden></div>
+    <div class="table-wrap" id="table-wrap" hidden>
+      <table id="result-table">
+        <caption id="table-caption"></caption>
+        <thead>
+          <tr>
+            <th scope="col" data-i18n="Rank|排名">Rank</th>
+            <th scope="col" data-i18n="Viruses|病毒">Viruses</th>
+            <th scope="col" data-i18n="Family / genus|科 / 属">Family / genus</th>
+            <th scope="col" data-i18n="Hosts|宿主">Hosts</th>
+            <th scope="col" data-i18n="Matched symptoms|命中症状">Matched symptoms</th>
+            <th scope="col" data-i18n="Confidence|置信度">Confidence</th>
+            <th scope="col" data-i18n="Evidence excerpt|证据摘录">Evidence excerpt</th>
+            <th scope="col" data-i18n="Links|链接">Links</th>
+          </tr>
+        </thead>
+        <tbody id="result-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n-html="<b data-i18n="Data conventions|数据口径">Data conventions</b>: plant viruses only; species names are normalised to 5,098 ICTV species via <code>scripts/plant_scope.py</code>. Symptoms come from DPV / EPPO / literature and figure captions; supplementary-layer records lacking a host are completed from the host range in <code>host_analysis/virus_host_range.tsv</code> and flagged as &quot;host includes host range&quot;.|<b data-i18n="Data conventions|数据口径">Data conventions</b>：仅植物病毒，物种名经 <code>scripts/plant_scope.py</code> 归一到 5,098 个 ICTV 种。症状来自 DPV / EPPO / 文献与图注；补充层记录若缺宿主，会用 <code>host_analysis/virus_host_range.tsv</code> 的寄主范围补齐并标记“宿主含寄主范围”。"><b data-i18n="Data conventions|数据口径">Data conventions</b>: plant viruses only; species names are normalised to 5,098 ICTV species via <code>scripts/plant_scope.py</code>. Symptoms come from DPV / EPPO / literature and figure captions; supplementary-layer records lacking a host are completed from the host range in <code>host_analysis/virus_host_range.tsv</code> and flagged as "host includes host range".</p>
+  <p data-i18n-html="<b>How to use</b>: this page gives differential clues, not a diagnosis. Confidence: established = verifiable from the source text or data table, probable = likely, contested = disputed; records pending review are excluded by default. For Latin names, enter the genus name + species epithet.|<b>使用提示</b>：本页是鉴别线索，不是诊断结论。置信度 established=原文/数据表可核，probable=可能，contested=存疑；待复核记录默认排除。拉丁名请输入属名 + 种加词。"><b>How to use</b>: this page gives differential clues, not a diagnosis. Confidence: established = verifiable from the source text or data table, probable = likely, contested = disputed; records pending review are excluded by default. For Latin names, enter the genus name + species epithet.</p>
+  <p data-i18n-html="Page data: <code>../data/symptom_differential.json</code>; API: <code>/api/v1/differential/search</code>.|页面数据：<code>../data/symptom_differential.json</code>；接口：<code>/api/v1/differential/search</code>。">Page data: <code>../data/symptom_differential.json</code>; API: <code>/api/v1/differential/search</code>.</p>
+</footer>
+
+<script src="app.js"></script>
+<script src="/i18n.js?v=6"></script>
+<script src="/site-nav.js"></script>
+</body>
+</html>

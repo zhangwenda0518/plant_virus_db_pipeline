@@ -1,0 +1,37 @@
+I1009 23:32:51.440167 140649229338432 xla_bridge.py:895] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+I1009 23:32:51.442572 140649229338432 xla_bridge.py:895] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+I1009 23:33:01.022306 140649229338432 pipeline.py:173] processing PQ067560.1_prot_XOK34324.1_349, random_seed=1
+I1009 23:33:01.037431 140649229338432 pipeline.py:266] Calculating bucket size for input with 98 tokens.
+I1009 23:33:01.037578 140649229338432 pipeline.py:272] Got bucket size 256 for input with 98 tokens, resulting in 158 padded tokens.
+
+Running AlphaFold 3. Please note that standard AlphaFold 3 model parameters are
+only available under terms of use provided at
+https://github.com/google-deepmind/alphafold3/blob/main/WEIGHTS_TERMS_OF_USE.md.
+If you do not agree to these terms and are using AlphaFold 3 derived model
+parameters, cancel execution of AlphaFold 3 inference with CTRL-C, and do not
+use the model parameters.
+
+Found local devices: [CudaDevice(id=0)], using device 0: cuda:0
+Building model from scratch...
+Checking that model parameters can be loaded...
+
+Running fold job PQ067560.1_prot_XOK34324.1_349...
+Output will be written in /root/pv/ks_results/PQ067560.1_prot_XOK34324.1_349
+Skipping data pipeline...
+Loading model parameters (no pipeline to wait for)...
+Writing model input JSON to /root/pv/ks_results/PQ067560.1_prot_XOK34324.1_349/PQ067560.1_prot_XOK34324.1_349_data.json
+Predicting 3D structure for PQ067560.1_prot_XOK34324.1_349 with 1 seed(s)...
+Featurising data with 1 seed(s)...
+Featurising data with seed 1.
+Featurising data with seed 1 took 1.02 seconds.
+Featurising data with 1 seed(s) took 6.73 seconds.
+Running model inference and extracting output structure samples with 1 seed(s)...
+Running model inference with seed 1...
+Running model inference with seed 1 took 17.70 seconds.
+Extracting inference results with seed 1...
+Extracting 5 inference samples with seed 1 took 0.12 seconds.
+Running model inference and extracting output structures with 1 seed(s) took 17.82 seconds.
+Writing outputs with 1 seed(s)...
+Fold job PQ067560.1_prot_XOK34324.1_349 done, output written to /root/pv/ks_results/PQ067560.1_prot_XOK34324.1_349
+
+Done running 1 fold jobs.

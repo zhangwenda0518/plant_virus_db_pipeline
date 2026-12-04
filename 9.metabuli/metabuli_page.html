@@ -2,31 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Metabuli — Virus Sequence Analysis</title>
+<meta name="description" content="Upload contig FASTA for 8-rank plant virus classification with Metabuli, validated by BLASTN, BLASTX and CDD domain search, with primer design and Krona/Sankey visualizations.">
+<link rel="canonical" href="http://39.106.101.94/metabuli/">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<link href="/lib/bootstrap.min.css" rel="stylesheet">
+<script src="/lib/plotly.min.js"></script>
 <style>
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f5;margin:0}
-.bar{background:#1a5276;display:flex;align-items:center;padding:0 24px;height:52px}
-.bar a{color:rgba(255,255,255,.8);text-decoration:none;padding:14px 18px;font-size:14px}
-.bar a:hover{background:rgba(255,255,255,.15);color:#fff}
-.bar .brand{font-weight:700;font-size:16px;color:#fff;margin-right:8px;padding:0}
 .hero{background:linear-gradient(135deg,#1a5276,#2e86c1);color:#fff;padding:20px 24px 16px;margin-bottom:0}
 .hero h1{margin:0;font-size:20px}.hero p{margin:4px 0 0;opacity:.85;font-size:13px}
 /* ── Tabs ── */
-.tab-nav{display:flex;background:#fff;border-bottom:2px solid #e0e0e0;padding:0 24px;position:sticky;top:0;z-index:10}
-.tab-nav button{padding:12px 24px;border:none;background:none;font-size:14px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s}
+.tab-nav{display:flex;background:#fff;border-bottom:2px solid #e0e0e0;padding:0 24px;position:sticky;top:0;z-index:10;overflow-x:auto;scrollbar-width:thin}
+.tab-nav button{padding:12px 24px;border:none;background:none;font-size:14px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;white-space:nowrap;flex:0 0 auto}
 .tab-nav button:hover{color:#1a5276;background:#f0f5fa}
 .tab-nav button.active{color:#1a5276;border-bottom-color:#1a5276;font-weight:700}
 .tab-badge{font-size:10px;background:#e8e8e8;color:#888;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle}
-.main{max-width:1100px;margin:0 auto;padding:16px}
+.main{width:100%;max-width:none;margin:0;padding:16px 24px;box-sizing:border-box}
 .c{background:#fff;border-radius:8px;padding:20px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .c h3{font-size:15px;color:#1a5276;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid #e8e8e8}
-textarea{width:100%;height:260px;font-family:monospace;font-size:13px;padding:10px;border:1px solid #ddd;border-radius:6px;resize:vertical;box-sizing:border-box;overflow-x:auto;white-space:pre}
+textarea{width:100%;height:clamp(280px,46vh,760px);font-family:monospace;font-size:13px;padding:10px;border:1px solid #ddd;border-radius:6px;resize:vertical;box-sizing:border-box;overflow-x:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
 .btn-go{background:#1a5276;color:#fff;padding:14px 36px;border:none;border-radius:8px;font-size:16px;cursor:pointer;font-weight:600;width:100%}
 .btn-go:hover{background:#2e86c1}.btn-go:disabled{background:#ccc;cursor:not-allowed}
 .progress{height:20px;border-radius:10px;background:#e0e0e0;overflow:hidden;margin:8px 0}
@@ -36,6 +35,9 @@ textarea{width:100%;height:260px;font-family:monospace;font-size:13px;padding:10
 table.tb{font-size:12px;width:100%}table.tb th{background:#f5f5f5;padding:6px;position:sticky;top:0}table.tb td{padding:6px;border-bottom:1px solid #f0f0f0}
 table.tb tr:hover{background:#f8fbff}
 .ex-btn{font-size:11px;color:#2e86c1;background:none;border:1px solid #ddd;border-radius:4px;cursor:pointer;padding:3px 8px;margin:2px}
+.mode-btn{font-size:12px;color:#555;background:#fff;border:1px solid #cfd8dc;border-radius:16px;padding:4px 12px;cursor:pointer}
+.mode-btn.on{background:#1a5276;color:#fff;border-color:#1a5276;font-weight:600}
+.mode-btn:disabled{opacity:.45;cursor:not-allowed}
 .ex-btn:hover{background:#e3f2fd;border-color:#2e86c1}
 /* CDD domain bar */
 .domain-bar{position:relative;height:28px;border-radius:4px;overflow:hidden;margin:4px 0;background:#eee}
@@ -44,7 +46,7 @@ table.tb tr:hover{background:#f8fbff}
 /* Alignment view */
 .aln-view{font-family:'Courier New',monospace;font-size:13px;line-height:1.5;background:#1a1a2e;color:#e0e0e0;padding:16px;border-radius:6px;max-height:70vh;overflow:auto;white-space:pre;tab-size:4}
 /* Modal */
-.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:10010;display:flex;align-items:center;justify-content:center}
 .modal-box{background:#fff;border-radius:8px;max-width:90vw;max-height:85vh;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,.2)}
 .modal-hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:1}
 .modal-hdr span{font-weight:600;color:#1a5276;font-size:14px}
@@ -52,26 +54,10 @@ table.tb tr:hover{background:#f8fbff}
 .modal-close:hover{color:#333}
 .modal-body{padding:16px}
 
-.bar .sep{color:rgba(255,255,255,0.18);padding:0 2px;user-select:none}
 </style>
 </head>
 <body>
-<div class="bar">
-  <a class="brand" href="/">Plant Virus DB</a>
-  <span class="sep">|</span>
-  <a href="/reference/">Reference</a>
-  <a href="/photos/">Photos</a>
-  <a href="/te/">TE·EVE</a>
-  <a href="/vector/">Vector</a>
-  <span class="sep">|</span>
-  <a href="/explorer/">Explorer</a>
-  <a href="/primers/">Primers</a>
-  <a href="/metabuli/" style="color:#fff;font-weight:600">Metabuli</a>
-  <a href="/pamirdb/">PAmiRDB</a>
-  <span class="sep">|</span>
-  <a href="/literature/">Literature</a>
-  <a href="/knowledge/">Knowledge</a>
-</div>
+<script src="/lib/site-nav.js?v=7"></script>
 
 <div class="hero">
   <h1>Virus Sequence Analysis</h1>
@@ -84,7 +70,9 @@ table.tb tr:hover{background:#f8fbff}
   <button data-tab="cdd" onclick="switchTab('cdd')">CDD <span class="tab-badge">domain</span></button>
   <button data-tab="blastn" onclick="switchTab('blastn')">BLASTN <span class="tab-badge">nt→nt</span></button>
   <button data-tab="blastx" onclick="switchTab('blastx')">BLASTX <span class="tab-badge">nt→aa</span></button>
+  <button data-tab="localblast" onclick="switchTab('localblast')">DB BLAST <span class="tab-badge">local</span></button>
   <button data-tab="primer" onclick="switchTab('primer')">Primer <span class="tab-badge">design</span></button>
+  <button data-tab="tasks" onclick="switchTab('tasks')">Tasks <span class="tab-badge">center</span></button>
 </div>
 
 <div class="main">
@@ -93,9 +81,16 @@ table.tb tr:hover{background:#f8fbff}
 <div class="c" id="inputCard">
   <h3>1. Input Sequence <span style="font-size:11px;color:#888;font-weight:400" id="inputHint"></span></h3>
   <div style="margin-bottom:10px">
-    <input type="file" id="fileInput" accept=".fasta,.fa,.fna,.faa,.txt" style="width:100%;padding:8px" onchange="updateInputStatus()">
+    <input type="file" id="fileInput" accept=".fasta,.fa,.fna,.faa,.fas,.ffn,.txt,.gz,.gzip,.bgz,.bgzf,.zst,.zstd,.bz2,.xz" style="width:100%;padding:8px" onchange="updateInputStatus()">
+    <div style="font-size:11px;color:#888;margin-top:2px">FASTA (plain), or gzip <code>.gz</code>/<code>.bgz</code>, zstd <code>.zst</code>/<code>.zstd</code>, bzip2 <code>.bz2</code> or xz <code>.xz</code> compressed — decompressed automatically on the server.</div>
   </div>
   <textarea id="seqInput" placeholder="Or paste FASTA sequence(s) here..." oninput="updateInputStatus()"></textarea>
+  <div id="modeRow" style="display:none;margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap">
+    <span style="font-size:11px;color:#888">Database:</span>
+    <button class="mode-btn" data-mode="local" onclick="setRunMode('local')">Local DB</button>
+    <button class="mode-btn" data-mode="ncbi" onclick="setRunMode('ncbi')">NCBI online</button>
+    <span id="modeHint" style="font-size:11px;color:#888"></span>
+  </div>
   <div style="margin-top:8px">
     <span style="font-size:11px;color:#888">Quick fill: </span>
     <button class="ex-btn" onclick="loadExample('tmv')">TMV</button>
@@ -104,6 +99,8 @@ table.tb tr:hover{background:#f8fbff}
     <button class="ex-btn" onclick="loadExample('pstvd')">PSTVd</button>
     <button class="ex-btn" onclick="loadExample('mix')" style="background:#e3f2fd;font-weight:600">Mix All</button>
     <button class="ex-btn" onclick="clearInput()" style="color:#dc3545">Clear</button>
+    <button class="ex-btn" onclick="copySequence()" title="Copy the sequence in the box">📋 Copy sequence</button>
+    <span id="copyHint" style="font-size:11px;color:#27ae60;margin-left:4px"></span>
   </div>
   <div style="font-size:11px;color:#888;margin-top:4px" id="inputStatus">No input selected</div>
 </div>
@@ -174,6 +171,16 @@ table.tb tr:hover{background:#f8fbff}
   <div id="blastxResultContent"></div>
 </div>
 
+<div class="c" id="localBlastResultCard" style="display:none">
+  <h3>Local DB BLAST Hits <span id="localBlastJobIdLabel" style="font-size:11px;color:#888"></span></h3>
+  <div id="localBlastResultContent"></div>
+</div>
+
+<div class="c" id="tasksCard" style="display:none">
+  <h3>Task Center <span style="font-size:11px;color:#888;font-weight:400">live queue &middot; last-1-hour history &middot; auto-refresh 5s</span></h3>
+  <div id="tasksContent" style="font-size:13px"><div style="color:#888">Loading&hellip;</div></div>
+</div>
+
 </div>
 
 <script>
@@ -188,14 +195,18 @@ var CURRENT_METABULI_JOB = null;  // 当前 Metabuli 结果 job id（用于一�
 var TAB_INFO = {
   metabuli:  { hero: "Taxonomic classification — k-mer matching against the 910 MB plant virus reference database",
               hint: "FASTA nucleotide sequences (contigs/scaffolds/genomes)", btn: "Classification", route: "/metabuli/classify", poll: "/metabuli/status/", label: "Classify" },
-  cdd:       { hero: "Conserved Domain Database — Batch CD-Search (nucleotide auto-translated 6-frame)",
+  cdd:       { hero: "Conserved Domain Database — local RPS-BLAST (NCBI CDD PSSM), nucleotide auto-translated 6-frame",
               hint: "Protein or nucleotide FASTA (nucleotide → 6-frame protein)", btn: "Domain Search", route: "/metabuli/cdd", poll: "/metabuli/cdd_status/", label: "Search Domains" },
-  blastn:    { hero: "BLASTN — nucleotide-to-nucleotide similarity search against NCBI nt",
+  blastn:    { hero: "BLASTN — local curated plant-virus genomes (12,184) or NCBI core_nt",
               hint: "FASTA nucleotide sequence", btn: "BLASTN Search", route: "/metabuli/blastn", poll: "/metabuli/blast_status/", label: "BLASTN" },
   primer:    { hero: "Primer Design — design PCR/qPCR primers from your sequences using Primer3",
               hint: "FASTA nucleotide sequence(s) for primer design", btn: "Design Primers", route: "/metabuli/primer_design", poll: "/metabuli/primer_status/", label: "Design" },
-  blastx:    { hero: "BLASTX — translated nucleotide-to-protein similarity search against NCBI nr",
-              hint: "FASTA nucleotide sequence", btn: "BLASTX Search", route: "/metabuli/blastx", poll: "/metabuli/blast_status/", label: "BLASTX" }
+  blastx:    { hero: "BLASTX — local refprot viral protein DB (712k, DIAMOND) or NCBI nr",
+              hint: "FASTA nucleotide sequence", btn: "BLASTX Search", route: "/metabuli/blastx", poll: "/metabuli/blast_status/", label: "BLASTX" },
+  localblast: { hero: "DB BLAST — search your sequence against THIS platform's 12,184 curated plant virus reference genomes (local, fast, no queue at NCBI)",
+              hint: "FASTA nucleotide sequence(s)", btn: "Search Local DB", route: "/metabuli/local_blast", poll: "/metabuli/blast_status/", label: "DB BLAST" },
+  tasks:     { hero: "Task Center — current job, queue, and history of the last hour",
+              hint: "", btn: "Run", route: "", poll: "", label: "Run" }
 };
 
 function switchTab(tab) {
@@ -213,12 +224,92 @@ function switchTab(tab) {
   document.getElementById('cddResultCard').style.display = 'none';
   document.getElementById('blastnResultCard').style.display = 'none';
   document.getElementById('blastxResultCard').style.display = 'none';
+  document.getElementById('localBlastResultCard').style.display = 'none';
   document.getElementById('primerResultCard').style.display = 'none';
-  var cardMap = {metabuli:'resultCard', cdd:'cddResultCard', blastn:'blastnResultCard', blastx:'blastxResultCard', primer:'primerResultCard'};
+  document.getElementById('tasksCard').style.display = 'none';
+  document.getElementById('inputCard').style.display = (tab === 'tasks') ? 'none' : 'block';
+  document.getElementById('submitCard').style.display = (tab === 'tasks') ? 'none' : 'block';
+  var cardMap = {metabuli:'resultCard', cdd:'cddResultCard', blastn:'blastnResultCard', blastx:'blastxResultCard', localblast:'localBlastResultCard', primer:'primerResultCard', tasks:'tasksCard'};
   var target = cardMap[tab];
   if (target) document.getElementById(target).style.display = 'block';
   document.getElementById('statusDiv').innerHTML = '';
   document.getElementById('primerParamsCard').style.display = (tab === 'primer') ? 'block' : 'none';
+  if (tab === 'tasks') refreshTasks();
+  syncModeUI();
+}
+
+// ── Local DB vs NCBI online ──
+var RUN_MODE = {cdd: 'local', blastn: 'local', blastx: 'local'};
+var CAPS = null;
+fetch('/metabuli/capabilities').then(function(r){ return r.json(); }).then(function(d){
+  CAPS = d || {};
+  ['cdd', 'blastn', 'blastx'].forEach(function(t){
+    if ((CAPS[t] || {}).local === false) RUN_MODE[t] = 'ncbi';
+  });
+  syncModeUI();
+}).catch(function(){});
+function isModeTab(t) { return t === 'cdd' || t === 'blastn' || t === 'blastx'; }
+function setRunMode(mode) {
+  if (!isModeTab(ACTIVE_TAB)) return;
+  RUN_MODE[ACTIVE_TAB] = mode;
+  syncModeUI();
+}
+function syncModeUI() {
+  var row = document.getElementById('modeRow');
+  if (!row) return;
+  var t = ACTIVE_TAB;
+  if (!isModeTab(t)) { row.style.display = 'none'; return; }
+  row.style.display = 'flex';
+  var c = (CAPS && CAPS[t]) || {};
+  if (c.local === false && RUN_MODE[t] === 'local') RUN_MODE[t] = 'ncbi';
+  document.querySelectorAll('#modeRow .mode-btn').forEach(function(b){
+    var m = b.getAttribute('data-mode');
+    b.classList.toggle('on', RUN_MODE[t] === m);
+    b.disabled = (m === 'local') && (c.local === false);
+  });
+  var hint = '';
+  if (!CAPS) {
+    hint = 'checking local databases…';
+  } else if (t === 'blastx') {
+    hint = c.local
+      ? 'local: refprot 病毒蛋白库（' + (c.engine === 'diamond' ? 'DIAMOND' : 'BLASTX') + '，712k 条代表蛋白）'
+      : 'local 蛋白库未安装，只能用 NCBI';
+  } else if (t === 'blastn') {
+    hint = c.local ? 'local: 平台 12,184 条植物病毒参考基因组' : 'local 库未建立，只能用 NCBI';
+  } else if (t === 'cdd') {
+    hint = c.local
+      ? (c.engine === 'homology-transfer'
+          ? 'local: 同源转移注释（未装 CDD PSSM 库，基于自有 CDS 注释）'
+          : 'local: RPS-BLAST + NCBI CDD PSSM')
+      : 'local CDD 未安装；NCBI 已启用 reCAPTCHA，自动提交会失败';
+    if (c.engine === 'homology-transfer') {
+      document.getElementById('heroDesc').textContent =
+        'Conserved Domain Database — local homology transfer (CDD PSSM not installed; annotations from our CDS)';
+    }
+  }
+  document.getElementById('modeHint').textContent = hint;
+}
+function copySequence() {
+  var ta = document.getElementById('seqInput');
+  var txt = ta ? ta.value : '';
+  var hint = document.getElementById('copyHint');
+  function flash(msg) {
+    if (!hint) return;
+    hint.textContent = msg;
+    setTimeout(function(){ hint.textContent = ''; }, 1800);
+  }
+  if (!txt.trim()) { flash('Nothing to copy'); return; }
+  function fallback() {
+    ta.focus(); ta.select();
+    try { document.execCommand('copy'); flash('Copied ✓'); }
+    catch (e) { flash('Copy failed — press Ctrl+C'); }
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(function(){ flash('Copied ✓'); }).catch(fallback);
+  } else {
+    fallback();
+  }
 }
 
 // ── Helpers ──
@@ -240,18 +331,63 @@ function toggleKrona(id) {
 
 // ── Examples ──
 fetch('/metabuli/examples').then(function(r){return r.json()}).then(function(d){EXAMPLES = d || {}}).catch(function(){});
+// FASTA 源文件按 65 字符硬换行；粘进/填入后合并成整条序列，让文本框按容器宽度自动折行。
+function unwrapFasta(text) {
+  var out = [], cur = '';
+  String(text).split(/\r?\n/).forEach(function(line){
+    if (/^\s*>/.test(line)) {
+      if (cur) { out.push(cur); cur = ''; }
+      out.push(line.replace(/\s+$/, ''));
+    } else if (!line.trim()) {
+      if (cur) { out.push(cur); cur = ''; }
+    } else {
+      cur += line.trim();
+    }
+  });
+  if (cur) out.push(cur);
+  return out.join('\n') + (out.length ? '\n' : '');
+}
 function loadExample(key) {
   var seq = EXAMPLES[key];
-  if (seq) { document.getElementById('seqInput').value = seq; updateInputStatus(); }
+  if (seq) { document.getElementById('seqInput').value = unwrapFasta(seq); updateInputStatus(); }
   else { alert('Examples still loading, please retry'); }
 }
 
+// 粘贴 FASTA 时同样去掉序列内部的硬换行（保留 > 标题行与记录分隔）
+document.addEventListener('DOMContentLoaded', function(){
+  var ta = document.getElementById('seqInput');
+  if (!ta) return;
+  ta.addEventListener('paste', function(e){
+    var txt = (e.clipboardData || window.clipboardData).getData('text');
+    if (!txt || txt.indexOf('>') === -1) return;
+    e.preventDefault();
+    var norm = unwrapFasta(txt);
+    if (norm.slice(-1) === '\n') norm = norm.slice(0, -1);
+    var s = ta.selectionStart, en = ta.selectionEnd;
+    ta.value = ta.value.slice(0, s) + norm + ta.value.slice(en);
+    ta.selectionStart = ta.selectionEnd = s + norm.length;
+    updateInputStatus();
+  });
+});
+
+function _fmtUploadSize(n) {
+  if (n > 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  if (n > 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+function _isCompressedName(name) {
+  return /\.(gz|gzip|bgz|bgzf|zst|zstd|bz2|xz)$/i.test(name || '');
+}
 function updateInputStatus() {
-  var hasFile = !!document.getElementById('fileInput').files[0];
+  var file = document.getElementById('fileInput').files[0];
+  var hasFile = !!file;
   var hasSeq = !!document.getElementById('seqInput').value.trim();
   document.getElementById('goBtn').disabled = !(hasFile || hasSeq);
   var st = document.getElementById('inputStatus');
-  if (hasFile) st.textContent = 'File selected';
+  if (hasFile) {
+    st.textContent = 'File selected: ' + file.name + ' (' + _fmtUploadSize(file.size) + ')'
+      + (_isCompressedName(file.name) ? ' — compressed, decompressed on the server' : '');
+  }
   else if (hasSeq) st.textContent = 'Sequence pasted (' + document.getElementById('seqInput').value.length + ' chars)';
   else st.textContent = 'No input selected';
 }
@@ -282,17 +418,20 @@ async function startJob() {
       resp = await fetch(TAB_INFO[ACTIVE_TAB].route, {method: 'POST', body: _pfd});
     } else if (file) {
       var fd = new FormData(); fd.append('file', file);
+      if (isModeTab(ACTIVE_TAB)) fd.append('mode', RUN_MODE[ACTIVE_TAB]);
       resp = await fetch(TAB_INFO[ACTIVE_TAB].route, {method: 'POST', body: fd});
     } else {
       var seq = document.getElementById('seqInput').value.trim();
+      var payload = {sequence: seq};
+      if (isModeTab(ACTIVE_TAB)) payload.mode = RUN_MODE[ACTIVE_TAB];
       resp = await fetch(TAB_INFO[ACTIVE_TAB].route, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({sequence: seq})
+        body: JSON.stringify(payload)
       });
     }
     var data = await resp.json();
     if (data.error) {
-      status.innerHTML = '<span class="err">' + data.error + '</span>';
+      status.innerHTML = '<span class="err">' + escapeHtml(data.error) + '</span>';
       btn.disabled = false; document.getElementById('btnLabel').textContent = TAB_INFO[ACTIVE_TAB].btn;
       return;
     }
@@ -320,14 +459,24 @@ async function pollJob(jobId) {
       }
       if (data.status === 'failed' || data.status === 'timeout' || data.status === 'no_result') {
         var el = getResultEl();
-        el.innerHTML = '<span class="err">' + data.status + ': ' + (data.error || 'No results') + '</span>';
+        el.innerHTML = '<span class="err">' + escapeHtml(data.status) + ': ' + escapeHtml(data.error || 'No results') + '</span>';
         document.getElementById('goBtn').disabled = false;
         document.getElementById('btnLabel').textContent = TAB_INFO[ACTIVE_TAB].btn;
         return;
       }
       // Progress bar
       var pct = Math.min(90, (data.status === 'submitting' ? 15 : i * 3));
-      var label = data.status === 'submitting' ? 'Submitted to NCBI...' : 'Running...';
+      var label;
+      if (data.status === 'queued') {
+        pct = 8;
+        label = data.queue_pos ? ('Queued — position #' + data.queue_pos) : 'Queued...';
+      } else if (data.status === 'submitting') {
+        label = 'Submitted to NCBI...';
+      } else if (data.status === 'running' && data.progress_msg) {
+        label = data.progress_msg;
+      } else {
+        label = 'Running...';
+      }
       getResultEl().innerHTML = '<div class="progress"><div class="progress-bar" style="width:' + pct + '%">' + label + '</div></div>';
       document.getElementById('goBtn').disabled = false;
       document.getElementById('btnLabel').textContent = TAB_INFO[ACTIVE_TAB].btn;
@@ -342,17 +491,187 @@ function getResultEl() {
     case 'cdd':    document.getElementById('cddResultCard').style.display = 'block'; return document.getElementById('cddResultContent');
     case 'blastn': document.getElementById('blastnResultCard').style.display = 'block'; return document.getElementById('blastnResultContent');
     case 'blastx': document.getElementById('blastxResultCard').style.display = 'block'; return document.getElementById('blastxResultContent');
+    case 'localblast': document.getElementById('localBlastResultCard').style.display = 'block'; return document.getElementById('localBlastResultContent');
     case 'primer': document.getElementById('primerResultCard').style.display = 'block'; return document.getElementById('primerResultContent');
     default:       document.getElementById('resultCard').style.display = 'block'; return document.getElementById('resultContent');
+  }
+}
+
+// ── Task Center ──
+setInterval(function () { if (ACTIVE_TAB === 'tasks') refreshTasks(); }, 5000);
+var _statusBadge = function (s) {
+  var map = {queued:['#fff3e0','#e65100','QUEUED'], running:['#e3f2fd','#1565c0','RUNNING'],
+             submitting:['#e3f2fd','#1565c0','SUBMITTED'], done:['#e8f5e9','#2e7d32','DONE'],
+             no_result:['#eceff1','#546e7a','NO RESULT'], failed:['#ffebee','#c62828','FAILED'],
+             timeout:['#ffebee','#c62828','TIMEOUT']};
+  var m = map[s] || ['#eceff1','#546e7a',(s||'').toUpperCase()];
+  return '<span style="background:' + m[0] + ';color:' + m[1] + ';padding:1px 8px;border-radius:3px;font-size:10px;font-weight:700">' + m[2] + '</span>';
+};
+var _toolBadge = function (t) {
+  var names = {metabuli:'Metabuli', cdd:'CDD', blastn:'BLASTN', blastx:'BLASTX', primer:'Primer', local_blast:'DB BLAST'};
+  return '<b>' + (names[t] || t || 'Job') + '</b>';
+};
+var _fmtSize = function (n) {
+  if (!n) return '';
+  if (n > 1048576) return (n/1048576).toFixed(1) + ' MB';
+  if (n > 1024) return (n/1024).toFixed(1) + ' KB';
+  return n + ' B';
+};
+var _fmtTime = function (iso) { return iso ? String(iso).replace('T', ' ') : ''; };
+
+async function refreshTasks() {
+  var el = document.getElementById('tasksContent');
+  if (!el) return;
+  try {
+    var r = await fetch('/metabuli/tasks');
+    var d = await r.json();
+    var h = '';
+    h += '<h4 style="margin:8px 0 6px;font-size:13px;color:#1a5276">&#9654; Current</h4>';
+    if (d.current) {
+      var c = d.current;
+      h += '<div style="padding:8px 12px;border-left:3px solid #2e86c1;background:#f4f9fd;margin-bottom:10px">'
+         + _toolBadge(c.tool) + ' ' + _statusBadge(c.status) + ' <code>' + escapeHtml(c.id) + '</code> '
+         + escapeHtml(c.filename) + (_fmtSize(c.size) ? ' (' + _fmtSize(c.size) + ')' : '')
+         + '<div style="font-size:11px;color:#888">started ' + _fmtTime(c.started) + '</div></div>';
+    } else {
+      h += '<div style="color:#999;margin-bottom:10px">No job running</div>';
+    }
+    h += '<h4 style="margin:8px 0 6px;font-size:13px;color:#1a5276">&#8987; Queue (' + (d.queue_length || 0) + ')</h4>';
+    if (d.queued && d.queued.length) {
+      h += '<table style="width:100%;border-collapse:collapse;font-size:12px">';
+      d.queued.forEach(function (q, i) {
+        h += '<tr style="border-bottom:1px solid #eee"><td style="padding:4px 8px;width:34px">#' + (i+1) + '</td>'
+           + '<td style="padding:4px 8px">' + _toolBadge(q.tool) + '</td>'
+           + '<td style="padding:4px 8px">' + escapeHtml(q.filename) + '</td>'
+           + '<td style="padding:4px 8px">' + _statusBadge(q.status) + '</td>'
+           + '<td style="padding:4px 8px;color:#888">' + _fmtTime(q.created) + '</td></tr>';
+      });
+      h += '</table>';
+    } else { h += '<div style="color:#999;margin-bottom:10px">Queue is empty</div>'; }
+    h += '<h4 style="margin:12px 0 6px;font-size:13px;color:#1a5276">&#128337; History (last hour)</h4>';
+    if (d.history && d.history.length) {
+      h += '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:#888;text-align:left"><th style="padding:4px 8px">Time</th><th style="padding:4px 8px">Tool</th><th style="padding:4px 8px">Input</th><th style="padding:4px 8px">Status</th><th style="padding:4px 8px">Job ID</th></tr>';
+      d.history.forEach(function (r2) {
+        h += '<tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 8px;white-space:nowrap">' + _fmtTime(r2.ts) + '</td>'
+           + '<td style="padding:4px 8px">' + _toolBadge(r2.tool) + '</td>'
+           + '<td style="padding:4px 8px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(r2.filename) + '</td>'
+           + '<td style="padding:4px 8px">' + _statusBadge(r2.status) + '</td>'
+           + '<td style="padding:4px 8px"><code>' + escapeHtml(r2.id) + '</code></td></tr>';
+      });
+      h += '</table>';
+    } else { h += '<div style="color:#999">No jobs in the last hour</div>'; }
+    el.innerHTML = h;
+  } catch (e) {
+    el.innerHTML = '<div style="color:#c62828">Failed to load tasks: ' + e.message + '</div>';
   }
 }
 
 // ── Result renderers ──
 function renderResult(data, jobId) {
   if (ACTIVE_TAB === 'cdd') return renderCDD(data, jobId);
+  if (ACTIVE_TAB === 'blastn' && data.mode === 'local') {
+    document.getElementById('blastnResultCard').style.display = 'block';
+    return renderLocalBlast(data, jobId, document.getElementById('blastnResultContent'),
+                            document.getElementById('blastnJobIdLabel'));
+  }
+  if (ACTIVE_TAB === 'blastx' && data.mode === 'local') return renderProteinBlast(data, jobId);
   if (ACTIVE_TAB === 'blastn' || ACTIVE_TAB === 'blastx') return renderBLAST(data, jobId);
+  if (ACTIVE_TAB === 'localblast') return renderLocalBlast(data, jobId);
   if (ACTIVE_TAB === 'primer') return renderPrimer(data, jobId);
   return renderMetabuli(data, jobId);
+}
+
+// ── Local DB BLAST renderer (also used by BLASTN local mode) ──
+function renderLocalBlast(data, jobId, elOverride, labelOverride) {
+  var el = elOverride || document.getElementById('localBlastResultContent');
+  var lbl = labelOverride || document.getElementById('localBlastJobIdLabel');
+  if (lbl) lbl.textContent = 'job ' + jobId;
+  if (!data.hits || !data.hits.length) {
+    el.innerHTML = '<span style="color:#999">No hits found (E-value &lt; 1e-5). Your sequence may not be a plant virus, or is too short/divergent.</span>';
+    return;
+  }
+  var h = '<div style="font-size:12px;color:#555;margin-bottom:8px">' + data.hits.length + ' hit(s) against the platform reference database (12,184 genomes). ' +
+          '<a href="/metabuli/download/' + jobId + '/local_blast_tsv" style="color:#2e86c1">Download TSV</a></div>';
+  h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">';
+  h += '<tr style="border-bottom:2px solid #1a5276;text-align:left;color:#1a5276"><th style="padding:6px 8px">Query</th><th style="padding:6px 8px">Accession</th><th style="padding:6px 8px">Species (ICTV)</th><th style="padding:6px 8px">Family / Genus</th><th style="padding:6px 8px">Host</th><th style="padding:6px 8px">Identity</th><th style="padding:6px 8px">Cov%</th><th style="padding:6px 8px">E-value</th><th style="padding:6px 8px">Bits</th></tr>';
+  data.hits.slice(0, 200).forEach(function (hit) {
+    var idCol = hit.identity >= 95 ? '#2e7d32' : (hit.identity >= 80 ? '#e65100' : '#999');
+    h += '<tr style="border-bottom:1px solid #eee">'
+       + '<td style="padding:5px 8px;font-family:monospace">' + escapeHtml(hit.query) + '</td>'
+       + '<td style="padding:5px 8px"><a href="https://www.ncbi.nlm.nih.gov/nuccore/' + encodeURIComponent(hit.accession) + '" target="_blank" style="color:#2e86c1">' + escapeHtml(hit.accession) + '</a></td>'
+       + '<td style="padding:5px 8px"><i>' + escapeHtml(hit.species || hit.species_ncbi || '-') + '</i>' + (hit.segment ? ' <span style="color:#888">(' + escapeHtml(hit.segment) + ')</span>' : '') + '</td>'
+       + '<td style="padding:5px 8px;font-size:11px">' + escapeHtml(hit.family || '-') + '<br><span style="color:#888">' + escapeHtml(hit.genus || '') + '</span></td>'
+       + '<td style="padding:5px 8px;font-size:11px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(hit.host || '') + '">' + escapeHtml(hit.host || '-') + '</td>'
+       + '<td style="padding:5px 8px;font-weight:700;color:' + idCol + '">' + hit.identity.toFixed(1) + '%</td>'
+       + '<td style="padding:5px 8px">' + hit.query_cov + '</td>'
+       + '<td style="padding:5px 8px;font-family:monospace">' + escapeHtml(String(hit.evalue)) + '</td>'
+       + '<td style="padding:5px 8px">' + hit.bit_score.toFixed(0) + '</td></tr>';
+  });
+  h += '</table></div>';
+  if (data.hits.length > 200) h += '<div style="font-size:11px;color:#888;margin-top:6px">Showing top 200 of ' + data.hits.length + ' — download TSV for full results.</div>';
+  el.innerHTML = h;
+  document.getElementById('goBtn').disabled = false;
+  document.getElementById('btnLabel').textContent = TAB_INFO[ACTIVE_TAB].btn;
+}
+
+// ── Local protein BLASTX renderer (refprot) ──
+function renderProteinBlast(data, jobId) {
+  var el = document.getElementById('blastxResultContent');
+  var lbl = document.getElementById('blastxJobIdLabel');
+  if (lbl) lbl.textContent = '#' + jobId;
+  var hits = data.hits || [];
+  var engine = data.engine === 'diamond' ? 'DIAMOND' : 'BLASTX';
+  var srcLabel = {our_cds: '我们的 CDS', refseq: 'RefSeq', swissprot: 'Swiss-Prot', rvdb: 'RVDB'};
+  var srcColor = {our_cds: '#2e7d32', refseq: '#1565c0', swissprot: '#e65100', rvdb: '#6a1b9a'};
+
+  var h = '<div class="ok" style="font-weight:600;margin-bottom:6px">BLASTX (local) complete &middot; ' + hits.length
+        + ' hits &middot; ' + engine + ' vs refprot</div>';
+  h += '<div style="font-size:11px;color:#888;margin-bottom:10px">平台病毒蛋白参考集：712,070 条代表蛋白（RefSeq viral / Swiss-Prot / RVDB / 自有 CDS）'
+     + ' &middot; <a href="/metabuli/download/' + encodeURIComponent(jobId) + '/local_blastx_tsv" style="color:#2e86c1">Download TSV</a></div>';
+
+  if (!hits.length) {
+    h += '<div style="color:#888;padding:16px">No significant protein hits (E &le; 1e-5).</div>';
+    el.innerHTML = h;
+    document.getElementById('goBtn').disabled = false;
+    document.getElementById('btnLabel').textContent = TAB_INFO[ACTIVE_TAB].btn;
+    return;
+  }
+
+  h += '<div style="overflow-x:auto"><table class="tb"><thead><tr>'
+     + '<th>#</th><th>Subject</th><th>Description</th><th>Source</th><th>Function (our CDS)</th>'
+     + '<th>Identity</th><th>Cov%</th><th>Aln</th><th>E-value</th><th>Bits</th></tr></thead><tbody>';
+  hits.slice(0, 300).forEach(function(hit, i) {
+    var acc = hit.accession || hit.subject_id || '';
+    var isNcbi = hit.source === 'refseq' && /^[A-Z]{2,3}_\d/.test(acc);
+    var accCell = isNcbi
+      ? '<a href="https://www.ncbi.nlm.nih.gov/protein/' + encodeURIComponent(acc) + '" target="_blank" style="color:#2e86c1">' + escapeHtml(acc) + '</a>'
+      : escapeHtml(acc);
+    var src = hit.source || '';
+    var fn = hit.function || '';
+    var extra = [];
+    if (hit.ec) extra.push('EC ' + hit.ec);
+    if (hit.domain) extra.push(hit.domain.split(';')[0]);
+    var fnCell = fn
+      ? '<span title="' + escapeHtml(hit.function + (hit.domain ? ' | ' + hit.domain : '')) + '">' + escapeHtml(fn) + '</span>'
+        + (extra.length ? '<div style="font-size:10px;color:#888">' + escapeHtml(extra.join(' · ')) + '</div>' : '')
+      : '<span style="color:#ccc">-</span>';
+    h += '<tr>'
+       + '<td>' + (i + 1) + '</td>'
+       + '<td style="font-family:monospace;font-size:11px">' + accCell + '</td>'
+       + '<td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(hit.title || '') + '">' + escapeHtml(hit.title || '-') + '</td>'
+       + '<td>' + (src ? '<span style="color:' + (srcColor[src] || '#555') + ';font-weight:600;font-size:11px">' + escapeHtml(srcLabel[src] || src) + '</span>' : '-') + '</td>'
+       + '<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + fnCell + '</td>'
+       + '<td style="font-weight:600">' + (Number(hit.identity) || 0).toFixed(1) + '%</td>'
+       + '<td>' + escapeHtml(String(hit.query_cov != null ? hit.query_cov : '-')) + '</td>'
+       + '<td>' + escapeHtml(String(hit.align_len || '-')) + '</td>'
+       + '<td style="font-family:monospace;font-size:11px">' + escapeHtml(String(hit.evalue || '')) + '</td>'
+       + '<td>' + (Number(hit.bit_score) || 0).toFixed(0) + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  if (hits.length > 300) h += '<div style="font-size:11px;color:#888;margin-top:6px">Showing top 300 of ' + hits.length + ' — download TSV for full results.</div>';
+  el.innerHTML = h;
+  document.getElementById('goBtn').disabled = false;
+  document.getElementById('btnLabel').textContent = TAB_INFO[ACTIVE_TAB].btn;
 }
 
 // ── Metabuli renderer (existing logic, adapted) ──
@@ -369,34 +688,6 @@ async function renderMetabuli(data, jobId) {
     if (!Array.isArray(reportData)) reportData = [];
   } catch(e) { console.log('report error:', e); }
 
-  // Sankey
-  if (reportData.length > 1) {
-    SANKEY_DATA[data.id] = reportData;
-    h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">Taxonomy Sankey</h4>';
-    h += '<label style="font-size:12px;color:#555;display:inline-block;margin-bottom:6px;cursor:pointer">'
-       + '<input type="checkbox" id="sk-top5-' + data.id + '" checked onchange="toggleSankey(\'' + data.id + '\')"> Only top 5 species per genus</label>';
-    h += '<div id="sk-' + data.id + '" style="width:100%;height:500px"></div>';
-  }
-
-  // Class table
-  if (reportData && reportData.length) {
-    var STD = {'superkingdom':1,'acellular root':1,'realm':1,'subrealm':1,'kingdom':1,'subkingdom':1,'phylum':1,'subphylum':1,'class':1,'subclass':1,'order':1,'suborder':1,'family':1,'subfamily':1,'genus':1,'subgenus':1,'species':1};
-    h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">Classification Table</h4>';
-    h += '<div style="max-height:440px;overflow:auto;border:1px solid #eee;border-radius:4px">';
-    h += '<table class="tb"><thead><tr><th>Rank</th><th>Taxon</th><th>TaxID</th><th>%</th><th>Reads</th></tr></thead><tbody>';
-    reportData.forEach(function(r) {
-      var nm = r.name || '', trimmed = (nm.trimStart ? nm.trimStart() : nm.replace(/^\s+/, ''));
-      var depth = nm.length - trimmed.length;
-      var isStd = !!STD[r.rank];
-      var rankColor = r.rank === 'no rank' ? '#aaa' : '#1a5276';
-      h += '<tr><td style="color:' + rankColor + ';white-space:nowrap">' + escapeHtml(r.rank) + '</td>'
-         + '<td><span style="padding-left:' + (depth * 8) + 'px' + (isStd ? ';font-weight:600' : '') + '">' + escapeHtml(trimmed) + '</span></td>'
-         + '<td style="color:#888">' + escapeHtml(r.taxid) + '</td>'
-         + '<td>' + escapeHtml(r.proportion) + '</td><td>' + escapeHtml(r.count) + '</td></tr>';
-    });
-    h += '</tbody></table></div>';
-  }
-
   // Virus contigs
   try {
     var vr = await fetch('/metabuli/virus_contigs/' + data.id);
@@ -406,9 +697,11 @@ async function renderMetabuli(data, jobId) {
     h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">Virus Sequence Classification</h4>';
     h += '<div style="font-size:12px;color:#555;margin-bottom:8px">Total <b>' + (vs.total_contigs || 0) + '</b> contigs, <b style="color:#27ae60">' + (vs.virus_contigs || 0) + '</b> classified as Virus</div>';
     if (vc.length) {
+      // NCBI 提交视角：跳到提交包页面（新标签页）
+      h += '<div style="margin-bottom:8px"><a href="/ncbisub/?metabuli_job=' + encodeURIComponent(data.id) + '" target="_blank" rel="noopener" class="ex-btn" style="background:#e8f5e9;font-weight:600;text-decoration:none;display:inline-block">NCBI 提交包 →</a></div>';
       var RK = ['realm','kingdom','phylum','class','order','family','genus','species'];
-      var COL_KEYS = ['contig'].concat(RK).concat(['length','score','e_value','genus_avg_len']);
-      var COL_LABELS = ['Contig','Realm','Kingdom','Phylum','Class','Order','Family','Genus','Species','Length','Score','E-value','Genus Avg Len'];
+      var COL_KEYS = ['contig'].concat(RK).concat(['ncbi_name','length','score','e_value','genus_avg_len']);
+      var COL_LABELS = ['Contig','Realm','Kingdom','Phylum','Class','Order','Family','Genus','Species','NCBI Name','Length','Score','E-value','Genus Avg Len'];
       var NUM_COLS = {length:true, score:true, e_value:true, genus_avg_len:true};
       
       function _nearComplete(len, avg) {
@@ -430,6 +723,8 @@ async function renderMetabuli(data, jobId) {
             var strong = (k === 'genus' || k === 'species') ? ';font-weight:600' : '';
             tbody += '<td style="white-space:nowrap' + strong + '">' + (v ? escapeHtml(v) : '<span style="color:#ccc">-</span>') + '</td>';
           });
+          // NCBI 名（紧跟 Species；Ref 表精选物种名优先，退化到该 taxid 的 NCBI 学名）
+          tbody += '<td style="white-space:nowrap;font-weight:600">' + (r.ncbi_name ? escapeHtml(r.ncbi_name) : '<span style="color:#ccc">-</span>') + '</td>';
           tbody += '<td' + (nc ? ' style="font-weight:700;color:#1b5e20"' : '') + '>' + escapeHtml(r.length) + '</td>';
           // Score: format to 4 decimal places if present
           var sc = r.score;
@@ -484,6 +779,34 @@ async function renderMetabuli(data, jobId) {
       h += '<div style="font-size:12px;color:#888">No contigs classified as Virus.</div>';
     }
   } catch(e) { console.log('virus_contigs error:', e); }
+
+  // Class table
+  if (reportData && reportData.length) {
+    var STD = {'superkingdom':1,'acellular root':1,'realm':1,'subrealm':1,'kingdom':1,'subkingdom':1,'phylum':1,'subphylum':1,'class':1,'subclass':1,'order':1,'suborder':1,'family':1,'subfamily':1,'genus':1,'subgenus':1,'species':1};
+    h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">Classification Table</h4>';
+    h += '<div style="max-height:440px;overflow:auto;border:1px solid #eee;border-radius:4px">';
+    h += '<table class="tb"><thead><tr><th>Rank</th><th>Taxon</th><th>TaxID</th><th>%</th><th>Reads</th></tr></thead><tbody>';
+    reportData.forEach(function(r) {
+      var nm = r.name || '', trimmed = (nm.trimStart ? nm.trimStart() : nm.replace(/^\s+/, ''));
+      var depth = nm.length - trimmed.length;
+      var isStd = !!STD[r.rank];
+      var rankColor = r.rank === 'no rank' ? '#aaa' : '#1a5276';
+      h += '<tr><td style="color:' + rankColor + ';white-space:nowrap">' + escapeHtml(r.rank) + '</td>'
+         + '<td><span style="padding-left:' + (depth * 8) + 'px' + (isStd ? ';font-weight:600' : '') + '">' + escapeHtml(trimmed) + '</span></td>'
+         + '<td style="color:#888">' + escapeHtml(r.taxid) + '</td>'
+         + '<td>' + escapeHtml(r.proportion) + '</td><td>' + escapeHtml(r.count) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+
+  // Sankey
+  if (reportData.length > 1) {
+    SANKEY_DATA[data.id] = reportData;
+    h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">Taxonomy Sankey</h4>';
+    h += '<label style="font-size:12px;color:#555;display:inline-block;margin-bottom:6px;cursor:pointer">'
+       + '<input type="checkbox" id="sk-top5-' + data.id + '" checked onchange="toggleSankey(\'' + data.id + '\')"> Only top 5 species per genus</label>';
+    h += '<div id="sk-' + data.id + '" style="width:100%;height:500px"></div>';
+  }
 
   // Krona
   if (data.files && data.files.krona) {
@@ -679,9 +1002,10 @@ async function analyzeContig(contigName, tool, speciesName) {
     return;
   }
   updateInputStatus();
-  // Auto-submit
-  document.getElementById('statusDiv').innerHTML = '<span class="warn" style="font-size:12px">Analyzing contig <b>' + escapeHtml(contigName) + '</b> with ' + tool.toUpperCase() + '...</span>';
-  setTimeout(function() { startJob(); }, 300);
+  // 只加载序列、不自动提交：让用户先选 Local DB / NCBI online 再点运行
+  if (isModeTab(tool) && ((CAPS || {})[tool] || {}).local !== false) RUN_MODE[tool] = 'local';
+  syncModeUI();
+  document.getElementById('statusDiv').innerHTML = '<span class="warn" style="font-size:12px">Sequence loaded: <b>' + escapeHtml(contigName) + '</b>. Choose <b>Local DB</b> or <b>NCBI online</b>, then click <b>' + TAB_INFO[tool].btn + '</b>.</span>';
 }
 
 // ── Event delegation for analyze buttons ──
@@ -724,6 +1048,16 @@ async function renderPrimer(data, jobId) {
   // Fetch GenBank gene features
   var gbFeatures = null, gbLen = 0;
   var acc = _primerLastAccession;
+  if (!acc || acc.length < 6 || !/\d/.test(acc) || /^seq_/i.test(acc) || !/^[A-Za-z0-9_.]+$/.test(acc)) {
+    // 手动物种设计没有 contig accession：从 job 的 species 解析参考 accession
+    try {
+      var refResp = await fetch('/metabuli/primer_ref/' + jobId);
+      if (refResp.ok) {
+        var refData = await refResp.json();
+        if (refData.accession) acc = refData.accession;
+      }
+    } catch(e) {}
+  }
   if (acc) {
     try {
       var gbResp = await fetch('/metabuli/genbank/' + encodeURIComponent(acc));
@@ -793,9 +1127,11 @@ async function renderPrimer(data, jobId) {
       var rW = Math.max((rLen / genomeLen) * barW, 3);
       var ampLeft = fLeft + fW, ampW = rLeft - ampLeft;
       if (ampW > 0) h += '<rect x="' + ampLeft + '" y="' + (y + 5) + '" width="' + ampW + '" height="3" fill="' + col + '" opacity="0.3" rx="1"/>';
-      h += '<rect x="' + fLeft + '" y="' + y + '" width="' + fW + '" height="8" fill="' + col + '" opacity="0.85" rx="2"/>';
+      h += '<rect x="' + fLeft + '" y="' + y + '" width="' + fW + '" height="8" fill="' + col + '" opacity="0.85" rx="2"/>'
+         + '<title>F' + (i+1) + ' @ ' + fs2 + (gbFeatures ? (' · ' + (featHit(fs2, gbFeatures) || 'intergenic')) : '') + '</title>';
       h += '<text x="' + Math.max(fLeft - 2, padL - 50) + '" y="' + (y + 7) + '" text-anchor="end" fill="' + col + '" font-weight="bold">F' + (i+1) + '</text>';
-      h += '<rect x="' + rLeft + '" y="' + y + '" width="' + rW + '" height="8" fill="' + col + '" opacity="0.55" rx="2"/>';
+      h += '<rect x="' + rLeft + '" y="' + y + '" width="' + rW + '" height="8" fill="' + col + '" opacity="0.55" rx="2"/>'
+         + '<title>R' + (i+1) + ' @ ' + rs2 + (gbFeatures ? (' · ' + (featHit(rs2, gbFeatures) || 'intergenic')) : '') + '</title>';
       h += '<text x="' + (rLeft + rW + 3) + '" y="' + (y + 7) + '" fill="' + col + '" font-size="9">' + fs2 + '..' + (rs2 + rLen) + '</text>';
     }
     // Gene track from GenBank
@@ -818,6 +1154,31 @@ async function renderPrimer(data, jobId) {
           h += '<text x="' + (fStart + 3) + '" y="' + (fY + trackH - 4) + '" fill="#fff" font-size="8" font-weight="600">' + escapeHtml(f.label.substring(0, Math.floor(fW / 5))) + '</text>';
         }
       });
+      // 引物落点汇总（F/R 与 GenBank 特征求交；跨特征/基因间区如实标注）——
+      // div 在 SVG 闭合后输出（SVG 内 div 不渲染）
+      function featHit(pos, feats) {
+        for (var k = 0; k < feats.length; k++) {
+          var f = feats[k];
+          if (pos >= f.start && pos <= f.end) {
+            return f.label && f.label !== 'gene' ? f.label : (f.gene || f.type);
+          }
+        }
+        return null;
+      }
+      var hitRows = [];
+      for (var i2 = 0; i2 < results.length; i2++) {
+        var r2 = results[i2];
+        var f2 = parseInt(r2.Fwd_Start) || 0, r3 = parseInt(r2.Rev_Start) || 0;
+        if (!f2 || !r3) continue;
+        hitRows.push('F' + (i2+1) + ':' + (featHit(f2, gbFeatures) || 'intergenic')
+                   + ' / R' + (i2+1) + ':' + (featHit(r3, gbFeatures) || 'intergenic'));
+      }
+      if (hitRows.length) _primerHitSummary = '引物落点：' + hitRows.join(' · ');
+    }
+    h += '</svg></div>';
+    if (typeof _primerHitSummary !== 'undefined' && _primerHitSummary) {
+      h += '<div style="font-size:12px;color:#495057;margin-top:4px">' + escapeHtml(_primerHitSummary) + '</div>';
+      _primerHitSummary = '';
     }
     h += '</svg></div>';
   }
@@ -875,13 +1236,24 @@ var CDD_COLORS = ['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#
 
 // ── JS self-test ──
 console.log('Metabuli page loaded, tab=' + ACTIVE_TAB);
+// CDD 的 hit.description 现取自 Batch CD-Search 的 Definition 列（长段自由文本），
+// tooltip 里截断显示；Incomplete（N/C/NC）只是残缺命中标记，不再是描述字段。
+function cddShort(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; }
 function renderCDD(data, jobId) {
   var el = document.getElementById('cddResultContent');
   document.getElementById('cddJobIdLabel').textContent = '#' + jobId;
 
   var hits = data.hits || [];
+  var backendLabel = data.cdd_backend === 'local-rpsblast' ? 'local RPS-BLAST'
+    : data.cdd_backend === 'local-homology' ? 'local 同源转移（基于自有 CDS 注释）'
+    : (data.cdd_backend === 'ncbi' ? 'NCBI CD-Search' : '');
+  var title = data.cdd_backend === 'local-homology' ? 'Domain annotation complete' : 'CDD Domain Search complete';
 
-  var h = '<div class="ok" style="font-weight:600;margin-bottom:4px">CDD Domain Search complete &middot; ' + hits.length + ' domains found</div>';
+  var h = '<div class="ok" style="font-weight:600;margin-bottom:4px">' + title + ' &middot; ' + hits.length + ' domains found'
+        + (backendLabel ? ' <span style="font-weight:400;color:#888">(' + backendLabel + ')</span>' : '') + '</div>';
+  if (data.cdd_backend === 'local-homology') {
+    h += '<div style="font-size:11px;color:#888;margin-bottom:8px">未安装本地 CDD PSSM 库：结构域由最相近的自有 CDS 注释转移而来，不是 de novo CDD 检索。</div>';
+  }
 
   if (hits.length === 0) {
     h += '<div style="color:#888;padding:16px">No conserved domains detected.</div>';
@@ -898,7 +1270,7 @@ function renderCDD(data, jobId) {
       var left = (from / qLen * 100).toFixed(1);
       var width = Math.max(2, ((to - from + 1) / qLen * 100)).toFixed(1);
       h += '<div class="domain-seg" style="left:' + left + '%;width:' + width + '%;background:' + CDD_COLORS[i % CDD_COLORS.length]
-         + '" title="' + escapeHtml(hit.short_name) + ': ' + escapeHtml(hit.description) + ' (E=' + escapeHtml(hit.evalue) + ')">'
+         + '" title="' + escapeHtml(hit.short_name) + (hit.description ? (': ' + escapeHtml(cddShort(hit.description, 200))) : '') + ' (E=' + escapeHtml(hit.evalue) + ')' + (hit.incomplete && hit.incomplete !== '-' ? ' [' + escapeHtml(hit.incomplete) + ']' : '') + '">'
          + (parseFloat(width) > 5 ? escapeHtml(hit.short_name) : '') + '</div>';
     });
     h += '</div>';
@@ -1036,6 +1408,8 @@ function sortVirusTable(tid, colIdx) {
       var strong = (k === 'genus' || k === 'species') ? ';font-weight:600' : '';
       tbody += '<td style="white-space:nowrap' + strong + '">' + (v ? escapeHtml(v) : '<span style="color:#ccc">-</span>') + '</td>';
     });
+    // NCBI 名（紧跟 Species；与 _buildVirusTbody 保持同序，否则点表头排序会串列）
+    tbody += '<td style="white-space:nowrap;font-weight:600">' + (r.ncbi_name ? escapeHtml(r.ncbi_name) : '<span style="color:#ccc">-</span>') + '</td>';
     tbody += '<td' + (nc ? ' style="font-weight:700;color:#1b5e20"' : '') + '>' + escapeHtml(r.length) + '</td>';
     // Score
     var sc2 = r.score;
@@ -1072,7 +1446,19 @@ function sortVirusTable(tid, colIdx) {
   });
 }
 </script>
+<script>
+/* 深链 ?tab=<tab>&species=<名>：直达子标签并预填物种框（/primers/species 页 "Design New Primers" 按钮用） */
+(function(){
+  try{
+    var qs=new URLSearchParams(location.search);
+    var tab=qs.get('tab'), sp=qs.get('species');
+    if(sp&&document.getElementById('primerSpeciesName'))document.getElementById('primerSpeciesName').value=sp;
+    if(tab&&document.querySelector('.tab-nav button[data-tab="'+tab+'"]'))switchTab(tab);
+  }catch(e){}
+})();
+</script>
 <script src="/reference/i18n.js?v=3"></script>
 <script>PVDB_i18n.init({navSelector:'.bar'});</script>
+<script src="/lib/ai-assistant.js?v=11" data-context="metabuli" defer></script>
 </body>
 </html>

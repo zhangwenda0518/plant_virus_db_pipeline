@@ -10,6 +10,8 @@
 所有路径均可通过环境变量覆盖，格式: PVDB_<KEY>=<path>
 例如: PVDB_FULL_TSV=/data/custom/full.tsv
 """
+from __future__ import annotations
+
 import os
 
 # ── 项目根目录 ──────────────────────────────────────────
@@ -56,6 +58,30 @@ HOST_OUTPUTS = {
     "family_prob":  os.path.join(HOST_DIR, "family_host_probability.tsv"),
 }
 
+# ── 蛋白功能 / 结构域注释产出 (23.protein_annotation) ───────────
+# 表格由 analysis/protein_annotation/ 生成；文件缺失时模块回退到
+# 23.protein_annotation/sample_data/，页面显示 SAMPLE DATA 横幅。
+PROTEIN_ANN_DIR = _env_or("PROTEIN_ANN_DIR", os.path.join(PROJECT_ROOT, "analysis", "protein_annotation"))
+PROTEIN_ANN_OUTPUTS = {
+    "cds_annot":   _env_or("PROTEIN_ANN_CDS",   os.path.join(PROTEIN_ANN_DIR, "cds_annot.tsv")),
+    "families":    _env_or("PROTEIN_ANN_FAMILIES", os.path.join(PROTEIN_ANN_DIR, "families.tsv")),
+    "heatmap":     _env_or("PROTEIN_ANN_HEATMAP",  os.path.join(PROTEIN_ANN_DIR, "heatmap.tsv")),
+    "synonyms":    _env_or("PROTEIN_ANN_SYNONYMS", os.path.join(PROTEIN_ANN_DIR, "synonyms.tsv")),
+    "conflicts":   _env_or("PROTEIN_ANN_CONFLICTS", os.path.join(PROTEIN_ANN_DIR, "conflicts.tsv")),
+    "sign2func":   _env_or("PROTEIN_ANN_SIGN2FUNC", os.path.join(PROTEIN_ANN_DIR, "sign2func.tsv")),
+    # 结构 / 旧注释回退（只读；23.protein_annotation 的 gen_sample.py 使用）
+    "structures_index": os.path.join(PROJECT_ROOT, "15.uniprot_plant_virus_structures", "structures_index.tsv"),
+    "hyp_annotated":    os.path.join(PROJECT_ROOT, "analysis", "hyp_protein", "F_hyp_annotated.tsv"),
+    "all_cds_annotated": os.path.join(PROJECT_ROOT, "analysis", "hyp_protein", "F_all_cds_annotated.tsv"),
+    "sample_dir":       os.path.join(PROJECT_ROOT, "23.protein_annotation", "sample_data"),
+}
+
+# ── 基因组图谱 (41.genome_maps) ─────────────────────────
+# gbdraw 批量生成的 SVG 圈图/线图；index.json 按物种 slug 索引。
+# 其他模块按 docs/data/genome_maps/index.json 的 segments[].svg 引用。
+GENOME_MAPS_DIR = _env_or("GENOME_MAPS_DIR", os.path.join(DATA_DIR, "genome_maps"))
+GENOME_MAPS_INDEX = os.path.join(GENOME_MAPS_DIR, "index.json")
+
 # ── 数据版本 ──────────────────────────────────────────
 VERSION_FILE = os.path.join(DATA_DIR, "DATA_VERSION")
 
@@ -76,7 +102,14 @@ def get_version_string() -> str:
     v = load_version()
     if not v:
         return "Unknown"
-    return f"{v.get('VERSION', '?')} | {v.get('SOURCE_ICTV', '?')} | {v.get('RECORDS_TOTAL', '?')} records"
+    total = v.get('RECORDS_TOTAL', '?')
+    # 2026-10-03 体检修复：增量引擎空批次曾把 -1 写进版本文件，负值不得对外渲染
+    try:
+        if int(total) < 0:
+            total = "n/a (RECORDS_TOTAL 未统计)"
+    except (TypeError, ValueError):
+        pass
+    return f"{v.get('VERSION', '?')} | {v.get('SOURCE_ICTV', '?')} | {total} records"
 
 
 # ── 辅助: 验证关键文件存在 ──────────────────────────────

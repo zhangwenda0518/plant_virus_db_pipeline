@@ -1,0 +1,77 @@
+{
+  "started_at": "2026-11-18T05:45:33+00:00",
+  "jobs": 1052,
+  "search_calls": 1052,
+  "search_cached": 0,
+  "fetch_calls": 410,
+  "fetch_cached": 92,
+  "fetch_skipped": 12,
+  "fetch_failed": 36,
+  "fetch_direct": 0,
+  "rows_below_rerank": 8246,
+  "errors": 0,
+  "dimensions": [
+    "detection",
+    "genotype",
+    "management",
+    "vector"
+  ],
+  "dim_jobs": {
+    "vector": 263,
+    "management": 263,
+    "detection": 263,
+    "genotype": 263
+  },
+  "min_rerank": 1.0,
+  "gap_driven": false,
+  "stratified": false,
+  "stratify_seed": null,
+  "quota": {},
+  "fetch_policy": {
+    "fetch_top": 2,
+    "fetch_retries": 1,
+    "antibot_direct": false,
+    "direct_fallback": false
+  },
+  "finished_at": "2026-11-18T06:00:00+00:00",
+  "result_rows": 1217,
+  "total_rows": 1217,
+  "rows_per_job": 1.16,
+  "billable_requests": 1462,
+  "cost_estimate_rmb": 7.31,
+  "free_until": "2026-11-01T00:00:00+08:00",
+  "free_window": false,
+  "extraction": {
+    "assertions": 662,
+    "rejected": 38,
+    "auto_ok": 402,
+    "need_review": 260,
+    "by_dimension": {
+      "detection": 102,
+      "genotype": 541,
+      "management": 2,
+      "vector": 17
+    },
+    "by_fact_type": {
+      "assay": 102,
+      "genotype": 541,
+      "management": 2,
+      "transmission": 4,
+      "vector_taxon": 13
+    },
+    "facts_structured": 631,
+    "facts_by_fact_type": {
+      "assay": 80,
+      "genotype": 541,
+      "management": 2,
+      "transmission": 1,
+      "vector_taxon": 7
+    }
+  },
+  "reclassification": {
+    "rule": "fact_type from dimension; management rows whose value/quote match accession|isolate|segment|strain|genotype|lineage|AJ<digits>|NC_/MW_/MN_/KX_/KY_/MT_/OL_/OK_/PP_ -> genotype",
+    "assertions_management_to_genotype": 541,
+    "rejected_management_to_genotype": 14,
+    "facts_management_to_genotype": 541
+  }
+}

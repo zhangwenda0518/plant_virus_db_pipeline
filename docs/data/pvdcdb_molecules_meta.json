@@ -1,0 +1,68 @@
+{
+ "generated": "2026-11-27T04:03:33Z",
+ "source": {
+  "name": "PlantVirDisConDB (PVDCDB) molecule layer",
+  "url": "https://dpai.ccnu.edu.cn/PVDCDB/#/small-molecules?type=molecule",
+  "api": "https://dpai.ccnu.edu.cn/PVDCDB/api/integrated_molecule_antiviral_compound_full",
+  "structures": [
+   "https://dpai.ccnu.edu.cn/PVDCDB/api/integrated_general_antiviral_compound_full",
+   "docs/data/pvdcdb_compounds.json (plant_virus_direct subset)"
+  ],
+  "note": "Full import of the PVDCDB molecule layer: 24,982 molecules. 24,595 are general antiviral assay background (not plant-virus specific); 387 carry scope=plant_virus_direct. Structure detail lives in docs/data/pvdcdb_mol_detail/NN.json shards. Attribution: PVDCDB, CCNU."
+ },
+ "stats": {
+  "total": 24982,
+  "by_scope": {
+   "general_antiviral_background": 24595,
+   "plant_virus_direct": 387
+  },
+  "by_type": {
+   "Small molecule": 18477,
+   "Unknown": 6273,
+   "Oligosaccharide": 7,
+   "Protein": 224,
+   "Oligonucleotide": 1
+  },
+  "with_structure": 24920,
+  "with_pubchem_cid": 387,
+  "with_chembl_id": 24595,
+  "activity_rows_total": 71491,
+  "active_rows_total": 21949,
+  "plant_virus_direct_with_activity": 387
+ },
+ "fields": [
+  "id",
+  "name",
+  "scope",
+  "molecule_type",
+  "formula",
+  "mw",
+  "pubchem_cid",
+  "chembl_id",
+  "virus_count",
+  "activity_rows",
+  "active_rows",
+  "target_count",
+  "has_structure",
+  "pvdcdb_public_id"
+ ],
+ "codes": {
+  "scope": {
+   "P": "plant_virus_direct",
+   "G": "general_antiviral_background",
+   "U": "unknown"
+  },
+  "molecule_type": {
+   "SM": "Small molecule",
+   "PR": "Protein",
+   "OS": "Oligosaccharide",
+   "ON": "Oligonucleotide",
+   "U": "Unknown / not assigned"
+  }
+ },
+ "detail_layout": {
+  "dir": "pvdcdb_mol_detail",
+  "shards": 32,
+  "key": "molecule id (id % shards, numeric suffix)"
+ }
+}

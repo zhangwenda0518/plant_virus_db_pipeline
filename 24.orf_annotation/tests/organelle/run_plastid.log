@@ -1,0 +1,26 @@
+[00:32:58] kind=plastid table=11 starts=ATG min_aa=100
+[00:32:58] 1/5 ORF prediction
+orf_finder: genomes=1 orfs_total=5125 short(<100aa)=4684 wrote=441
+[00:32:58]     ORFs >=100 aa: 441
+[00:32:58] 2/5 ncRNA scan (server-first, mode=plastid)
+[00:33:07]     running on success (nice -n 10, threads=8)
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+[00:34:18]     ncRNA rows: 64
+[SKIP] annotation disabled by --skip-annot
+[SKIP] RNA-editing check not applicable to plastid
+[00:34:18] 5/5 QC gate
+E7_BOUNDS            ERROR          0  coordinates inside the genome
+E8_AMBIG             ERROR          0  no ambiguous codon (X)
+E9_TRANSL            ERROR          0  FASTA protein == genome translation
+W1_NESTED            WARN         380  not contained in a same-frame ORF
+W2_PROTDUP           WARN         132  protein not identical to another ORF
+W3_SHORT             WARN           0  aa_len >= 30 (NCBI short-CDS review trigger)
+
+Cross-check vs pv_cds_meta: not requested (input is not one of our own accessions).
+
+STATUS: PASS
+cds_to_tbl: 441 feature(s) on 1 genome(s) -> D:/×ÀÃæ/C-host_classify/plant_virus_db_pipeline/24.orf_annotation/tests/organelle/run_plastid/qc/tbl2asn/submit.tbl / D:/×ÀÃæ/C-host_classify/plant_virus_db_pipeline/24.orf_annotation/tests/organelle/run_plastid/qc/tbl2asn/submit.fsa
+[qc] 2/2 tbl2asn NOT INSTALLED on this host
+[00:34:19] done: /d/æ¡Œé¢/C-host_classify/plant_virus_db_pipeline/24.orf_annotation/tests/organelle/run_plastid/ORGANELLE_REPORT.md

@@ -1,0 +1,240 @@
+{# 参考蛋白面板 —— 独立页（/orfann/reference）与合并页（/reference/protein/，ref_merged=True）共用。
+   合并页不跳转到其它页面：筛选 / 分页都落在当前 URL。 #}
+{% from "_genome_block.html" import tier_badge, class_dot with context %}
+<div class="ref-block" id="proteins">
+
+{% if not available %}
+<div class="empty-state">
+  <h1>参考库未安装</h1>
+  <p>把 <code>reference_cds.tsv</code> 和 <code>reference_meta.json</code>
+     放进 <code>static_data/</code> 即可（由
+     <code>analysis/protein_annotation/build_reference_web.py</code> 生成）。</p>
+</div>
+{% else %}
+
+<section class="card">
+  {# 覆盖数写在标题上，统计带里不再单开一张「科」卡。
+     分子按语义覆盖算：分母是 42 科基线剔除 2 个类病毒科后的 40 科，
+     缺口（baseline_missing）为 0 时即 40 / 40（Ourmiaviridae 走别名并入
+     Botourmiaviridae，见下方说明）。 #}
+  {% set bp_total = meta.baseline_protein_families or 40 %}
+  {% set bp_cov = bp_total - ((meta.baseline_missing or []) | length) %}
+  <h2>参考库 · {{ "{:,}".format((meta.baseline_cds or 0) + (meta.outscope_cds or 0)) }} 条蛋白
+    <span class="tiny muted">（42 科基线 {{ "{:,}".format(meta.baseline_cds or 0) }} ·
+      覆盖 {{ bp_cov }} / {{ bp_total }} 科 ·
+      另含基线外/未定科 {{ "{:,}".format(meta.outscope_cds or 0) }} 条）</span></h2>
+  <div class="stat-strip">
+    <div class="stat"><span class="n">{{ "{:,}".format((meta.baseline_cds or 0) + (meta.outscope_cds or 0)) }}</span><span class="l">蛋白（全库）</span></div>
+    <div class="stat"><span class="n">{{ "{:,}".format(meta.n_genomes or 0) }}</span><span class="l">基因组</span></div>
+    <div class="stat"><span class="n">{{ "{:,}".format(meta.n_species or 0) }}</span><span class="l">物种</span></div>
+    <div class="stat"><span class="n">{{ n_fix }}</span><span class="l">起点纠正</span></div>
+    <div class="stat"><span class="n">{{ n_seg }}</span><span class="l">成分段</span></div>
+    <div class="stat"><span class="n">{{ "{:,}".format(meta.n_conflict or 0) }}</span><span class="l">命名冲突</span></div>
+    {% if dark %}
+    <div class="stat dm" title="42 科基线内 GenBank 标注为 hypothetical 的 {{ dark.baseline_total }} 条蛋白中，{{ dark.resolved }} 条已获至少一条独立证据（同源簇传播 / 株系同源 / nr / Swiss-Prot / RVDB / Pfam），剩余 {{ dark.remaining }} 条仍为 E0：有比对命中，但命中本身没有功能名（nr 自命中 100%、RVDB 无功能描述、Swiss-Prot 均为 Uncharacterized）。">
+      <span class="n">{{ dark.resolved }} / {{ "{:,}".format(dark.baseline_total or 0) }}</span>
+      <span class="l">暗物质已获证据（{{ dark.resolved_pct }}%）</span></div>
+    {% endif %}
+  </div>
+  {% if meta.baseline_missing %}
+  <p class="tiny muted">
+    42 科基线缺口：<b>{{ meta.baseline_missing|join(', ') }}</b>
+    （类病毒科 Avsunviroidae / Pospiviroidae 不编码蛋白，不计入分母）
+  </p>
+  {% elif meta.baseline_missing_note %}
+  <p class="tiny muted">✅ 42 科基线（可编码蛋白的 {{ meta.baseline_protein_families }} 科）已全覆盖。
+    {{ meta.baseline_missing_note }}
+  </p>
+  {% endif %}
+  {% if meta.outscope_cds %}
+  <p class="tiny muted">
+    其中基线外 {{ "{:,}".format(meta.outscope_cds) }} 条
+    （{{ meta.outscope_families }} 个非基线科
+    {{ "{:,}".format((meta.outscope_cds or 0) - (meta.unclassified_cds or 0)) }} 条
+    + 未定科 {{ "{:,}".format(meta.unclassified_cds or 0) }} 条）一并收录，可用科/属筛选单独查看。
+  </p>
+  {% endif %}
+</section>
+
+{# 暗物质进展只保留统计带里那一张卡（783 / 1,016 已获证据）；
+   按 evidence_tier 的分解、剩余 E0 的命中表、ViralMap 覆盖说明都不再上页，
+   口径留在 static_data/dark_matter.json 与 build_reference_web.py。 #}
+
+{% set rp_base = ref_page_url or u('reference_page') %}
+{% set rp_anchor = '#proteins' if ref_merged else '' %}
+{% set rp_sep = '&' if qs else '' %}
+<div class="ref-layout">
+  <aside class="ref-filters card">
+    <h3>分类树 <span class="tiny muted">Taxonomy</span></h3>
+    <div class="tax-panel">
+      <input type="search" id="protTaxSearch" autocomplete="off"
+             placeholder="搜索科 / 属 / 种…">
+      <div class="ref-tree" id="protTaxTree"
+           data-url="{{ tax_url }}"
+           data-active-family="{{ flt.family or '' }}"
+           data-active-genus="{{ flt.genus or '' }}"
+           data-active-species="{{ flt.species or '' }}">
+        <div class="ref-tree-loading">加载分类树…</div>
+      </div>
+      <p class="tiny muted tax-hint">点击科 / 属 / 种筛选下表；计数为蛋白条数。</p>
+    </div>
+
+    <h3>筛选</h3>
+    <form method="get" action="{{ ref_form_url or u('reference_page') }}" id="refform">
+      {% if flt.species %}
+      <input type="hidden" name="species" id="protSpeciesInput" value="{{ flt.species }}">
+      {% endif %}
+      <label>搜索
+        <input type="search" name="q" value="{{ flt.q or '' }}"
+               placeholder="物种 / 基因组 / 功能名">
+      </label>
+
+      <label>功能类
+        <select name="cls">
+          <option value="">全部</option>
+          {% for f in facets.cls %}
+          <option value="{{ f.v }}" {{ 'selected' if flt.cls == f.v }}>{{ f.v }} ({{ f.n }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>科
+        <select name="family">
+          <option value="">全部</option>
+          {% for f in facets.family %}
+          <option value="{{ f.v }}" {{ 'selected' if flt.family == f.v }}>{{ f.v }} ({{ f.n }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>属
+        <select name="genus">
+          <option value="">全部</option>
+          {% for f in facets.genus %}
+          <option value="{{ f.v }}" {{ 'selected' if flt.genus == f.v }}>{{ f.v }} ({{ f.n }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>证据层级
+        <select name="tier">
+          <option value="">全部</option>
+          {% for f in facets.tier %}
+          <option value="{{ f.v }}" {{ 'selected' if flt.tier == f.v }}>{{ f.v }} ({{ f.n }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>置信度
+        <select name="conf">
+          <option value="">全部</option>
+          {% for f in facets.conf %}
+          <option value="{{ f.v }}" {{ 'selected' if flt.conf == f.v }}>{{ f.v }} ({{ f.n }})</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="chk"><input type="checkbox" name="fix" value="1"
+        {{ 'checked' if flt.fix == '1' }}> 仅起点纠正</label>
+      <label class="chk"><input type="checkbox" name="seg" value="1"
+        {{ 'checked' if flt.seg == '1' }}> 仅成分段</label>
+      <label class="chk"><input type="checkbox" name="cfl" value="1"
+        {{ 'checked' if flt.cfl == '1' }}> 仅命名冲突</label>
+
+      <label class="len">长度 (aa)
+        <span class="lenrow">
+          <input type="number" name="len_min" value="{{ flt.len_min or '' }}" placeholder="min" min="0">
+          <input type="number" name="len_max" value="{{ flt.len_max or '' }}" placeholder="max" min="0">
+        </span>
+      </label>
+
+      <div class="actions">
+        <button type="submit" class="btn">应用</button>
+        <a class="btn ghost" href="{{ rp_base }}{{ rp_anchor }}">重置</a>
+      </div>
+      <p class="tiny muted">共匹配 <b>{{ "{:,}".format(total) }}</b> 条</p>
+    </form>
+  </aside>
+
+  <section class="ref-results">
+    <div class="ref-toolbar">
+      <span class="muted">{{ "{:,}".format(total) }} 条结果 ·
+        第 {{ page }} / {{ pages }} 页</span>
+      <a class="btn ghost" href="{{ u('reference_export') }}{% if qs %}?{{ qs }}{% endif %}">导出 TSV</a>
+    </div>
+
+    <div class="table-scroll">
+    <table class="data orf-table">
+      <thead>
+        <tr>
+          <th>基因组</th>
+          <th>蛋白</th>
+          <th>产物 / Product</th>
+          <th>功能分类</th>
+          <th>功能来源</th>
+          <th>ORF 来源</th>
+          <th class="num">起点</th>
+          <th class="num">终点</th>
+          <th>链</th>
+          <th>结构</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        <tr data-class="{{ r.function_class }}">
+          <td><a href="{{ u('reference_genome', key=r.genome) }}">{{ r.genome }}</a>
+            <div class="muted tiny">{{ r.species|shorten(26) }}</div></td>
+          <td><a href="{{ u('reference_orf', orf_id=r.orf_id) }}">{{ r.protein_id }}</a></td>
+          <td>
+            {% if r.canonical_function %}
+              {{ class_dot(r.function_class) }}<span class="fn">{{ r.canonical_function|shorten(44) }}</span>
+            {% else %}<span class="muted">—</span>{% endif %}
+            {% if r.corrected_start %}<span class="tag fix" title="原 {{ r.start }}-{{ r.end }} → 起点 {{ r.corrected_start }}">↺</span>{% endif %}
+            {% if r.segments and ';' in r.segments %}<span class="tag seg" title="{{ r.segments }}">分段</span>{% endif %}
+            {% if (r.extra_cols or {}).get('conflict') == '1' %}<span class="tag warn" title="GenBank 原文与结构域矛盾">冲突</span>{% endif %}
+          </td>
+          <td class="tiny">{{ r.function_class }}</td>
+          <td class="tiny">{{ r.function_source or '—' }}
+            <div class="muted">{{ r.function_confidence }}</div></td>
+          <td class="tiny muted">{{ r.extra_cols.get('orf_source') or 'GenBank CDS' }}</td>
+          <td class="num mono">{{ r.start|fmt_int }}</td>
+          <td class="num mono">{{ r.end|fmt_int }}</td>
+          <td class="mono">{{ r.strand }}</td>
+          <td class="tiny">
+            {% if r.struct %}
+              <a href="{{ r.struct.href }}" target="_blank" rel="noopener"
+                 title="{% if r.struct.exact %}该蛋白的 RVPSD / AlphaFold2 结构模型{% else %}该物种共 {{ r.struct.n or 0 }} 个结构模型，打开 3D 浏览器选择{% endif %}">{{ r.struct.label }} ↗</a>
+            {% else %}<span class="muted" title="该蛋白与所属物种均无已入库结构模型">—</span>{% endif %}
+          </td>
+          <td class="tiny">
+            <a href="{{ u('reference_orf', orf_id=r.orf_id) }}">详情</a> ·
+            <a href="{{ u('reference_genome', key=r.genome) }}">基因组</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    {% if pages > 1 %}
+    <nav class="pager">
+      {% if page > 1 %}
+        <a class="btn ghost" href="{{ rp_base }}?{{ qs }}{{ rp_sep }}page={{ page - 1 }}{{ rp_anchor }}">← 上一页</a>
+      {% endif %}
+      {% set lo = [1, page - 2]|max %}
+      {% set hi = [pages, page + 2]|min %}
+      {% for p in range(lo, hi + 1) %}
+        <a class="btn {{ 'on' if p == page else 'ghost' }}"
+           href="{{ rp_base }}?{{ qs }}{{ rp_sep }}page={{ p }}{{ rp_anchor }}">{{ p }}</a>
+      {% endfor %}
+      {% if page < pages %}
+        <a class="btn ghost" href="{{ rp_base }}?{{ qs }}{{ rp_sep }}page={{ page + 1 }}{{ rp_anchor }}">下一页 →</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+  </section>
+</div>
+
+{% endif %}
+</div>

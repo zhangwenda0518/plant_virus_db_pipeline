@@ -1,0 +1,81 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, background: '#FFFFFF', flexDirection: 'column' }}>
+
+    <Box style={{ height: 80, background: '#0E3F8C', paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#FFFFFF' }}>SRA 动态监测：从测序量反推「哪里在发生」</Text>
+            <Box style={{ width: 1, height: 26, background: 'rgba(255,255,255,0.35)' }} />
+            <Text style={{ fontSize: 16, color: '#A8C4E8' }}>NCBI SRA STAT</Text>
+        </Box>
+        <Text style={{ fontSize: 15, color: '#A8C4E8', letterSpacing: 2 }}>03 数据质量</Text>
+    </Box>
+
+    <Box style={{ flex: 1, paddingLeft: 40, paddingRight: 40, paddingTop: 28, paddingBottom: 26, flexDirection: 'column' }}>
+
+        {/* 三个巨数字 */}
+        <Box style={{ flexDirection: 'row', gap: 20 }}>
+            {[
+                ['3.11M', '植物测序 run', '按物种、按地区汇总植物来源的 SRA run 量'],
+                ['0.84M', '昆虫测序 run', '媒介昆虫一侧的测序强度，用于判断传毒风险'],
+                ['15,951', '病毒种被覆盖', '这些 run 中能比对上的病毒种数'],
+            ].map((k, i) => (
+                <Box key={i} style={{ flex: 1, height: 142, background: '#F7F9FC', border: '1px solid #D6DCE5', borderTop: '3px solid #1E4FA8', borderRadius: 3, padding: 18, flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                        <Text style={{ fontSize: 54, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1 }}>{k[0]}</Text>
+                        <Text style={{ fontSize: 16, color: '#1A2230', fontWeight: 'bold' }}>{k[1]}</Text>
+                    </Box>
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.55 }}>{k[2]}</Text>
+                </Box>
+            ))}
+        </Box>
+
+        {/* 两栏：产出 + 用法 */}
+        <Box style={{ flexDirection: 'row', gap: 20, marginTop: 20, flex: 1 }}>
+
+            <Box style={{ width: 620, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 4, padding: 18, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C' }}>三类产出</Text>
+                <Box style={{ height: 1, background: '#E5E7EB', marginTop: 10, marginBottom: 4 }} />
+                {[
+                    ['候选样本清单', '把「某物种在某地区被大量测序」筛出来，作为重点监测候选'],
+                    ['物种—地区关联网络', '按共现关系连边，找出测序热点与潜在扩散路径'],
+                    ['桑基图流向', '植物 → 昆虫 → 病毒的层级流向，一图看完整链条'],
+                ].map((r, i) => (
+                    <Box key={i} style={{ flexDirection: 'row', gap: 12, paddingTop: 11, paddingBottom: 11, borderBottom: '1px solid #F0F2F5' }}>
+                        <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#3D7BD9', paddingTop: 2 }}>0{i + 1}</Text>
+                        <Box style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A2230' }}>{r[0]}</Text>
+                            <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 3, lineHeight: 1.5 }}>{r[1]}</Text>
+                        </Box>
+                    </Box>
+                ))}
+            </Box>
+
+            <Box style={{ flex: 1, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 4, padding: 18, flexDirection: 'column', justifyContent: 'space-between' }}>
+                <Box>
+                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C' }}>为什么用测序量当信号</Text>
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.7, marginTop: 8 }}>
+                        疫情报道往往滞后，而测序是「已经在做事」的前置动作。某物种的 run 量突然抬升，通常意味着当地正在集中排查，值得提前看。
+                    </Text>
+                </Box>
+                <Box style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #D6DCE5' }}>
+                    <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#3D7BD9', letterSpacing: 1 }}>另含</Text>
+                    <Text style={{ fontSize: 14, color: '#1A2230', marginTop: 4, lineHeight: 1.6 }}>
+                        1KP 植物病毒组数据已作为独立标签页并入，可与 SRA 结果并排看。
+                    </Text>
+                </Box>
+            </Box>
+        </Box>
+
+        {/* 结论条 */}
+        <Box style={{ marginTop: 18, height: 58, background: '#0E3F8C', borderRadius: 4, paddingLeft: 20, paddingRight: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 17, color: '#FFFFFF' }}>
+                它给的是「线索」不是「结论」—— 所有候选都需回到序列与文献层面确认。
+            </Text>
+            <Text style={{ fontSize: 14, color: '#A8C4E8' }}>监测 · 提示 · 不替代诊断</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 56, paddingLeft: 40, paddingRight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #E5E7EB' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>植物病毒数据库与智能分析平台 · 数据版本 v2026-10-27</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>14 / 21</Text>
+    </Box>
+</Slide>

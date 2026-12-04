@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<!-- title 由底部标签页控制器按当前视图动态设置（分类树 / 分子树各有一个标题），
+     因此这里不带 data-i18n —— 否则 i18n.js 在 DOMContentLoaded 会覆写控制器设好的标题 -->
+<title>Virus Phylogeny</title>
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;overflow-x:hidden}
+
+nav.topbar{background:linear-gradient(135deg,#134e6f 0%,#1a5276 55%,#2e86c1 100%);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 20px;flex-wrap:wrap}
+nav.topbar .brand{font-size:17px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+nav.topbar .brand a{color:#fff;text-decoration:none}
+nav.topbar .sep{opacity:.35}
+nav.topbar .subtitle{font-size:20px;opacity:.92;font-weight:600;white-space:nowrap;margin:0}
+nav.topbar .stats{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+nav.topbar .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:3px 10px;font-size:11.5px;white-space:nowrap}
+nav.topbar .chip b{font-weight:700}
+nav.topbar .xlink{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:3px 11px;font-size:11.5px;color:#fff;text-decoration:none;white-space:nowrap}
+nav.topbar .xlink:hover{background:rgba(255,255,255,.32)}
+
+.layout{display:flex;gap:14px;padding:14px 16px;align-items:stretch;max-width:1760px;margin:0 auto}
+.panel{background:#fff;border:1px solid #eef2f5;border-radius:14px;box-shadow:0 2px 10px rgba(20,60,90,.06)}
+aside.controls{width:286px;flex-shrink:0;padding:14px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 130px);overflow-y:auto;position:sticky;top:14px}
+section.chartcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+aside.detail{width:340px;flex-shrink:0;padding:14px;max-height:calc(100vh - 130px);overflow-y:auto;position:sticky;top:14px;display:none}
+aside.detail.open{display:block}
+.detail-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.detail-close{flex-shrink:0;width:22px;height:22px;border:1px solid #c3ced9;border-radius:6px;background:none;color:#8a99a8;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;font-family:inherit}
+.detail-close:hover{border-color:#2e86c1;color:#2e86c1;background:#eef5fa}
+@media(max-width:1150px){aside.detail{position:static;max-height:none;width:100%}.layout{flex-direction:column}aside.controls{position:static;max-height:none;width:100%}}
+
+.ctl-title{font-size:12px;font-weight:700;color:#8a99a8;letter-spacing:.6px;border-left:3px solid #2e86c1;padding-left:8px;margin:2px 0 8px}
+select{width:100%;padding:6px 8px;border:1px solid #d5dde5;border-radius:8px;font-size:12.5px;background:#fff;color:#2c3e50;outline:none}
+select:focus{border-color:#2e86c1}
+label.tgl{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#3c4b5b;cursor:pointer;padding:3px 0;user-select:none}
+label.tgl input{accent-color:#2e86c1;width:15px;height:15px}
+div.tglrow,div.ctlhead{display:flex;align-items:center;gap:6px}
+div.tglrow label.tgl{flex:0 1 auto;min-width:0}
+div.ctlhead{margin:2px 0 8px}
+div.ctlhead .ctl-title{margin:0;flex:0 1 auto}
+.qmark{flex-shrink:0;width:13px;height:13px;border-radius:50%;border:1px solid #c3ced9;color:#8a99a8;font-size:9px;line-height:1;font-weight:700;display:inline-flex;align-items:center;justify-content:center;cursor:help;user-select:none;font-style:normal}
+.qmark:hover,div.tglrow:hover .qmark,div.ctlhead:hover .qmark{border-color:#2e86c1;color:#2e86c1;background:#eef5fa}
+.hint{font-size:11px;color:#95a5b5;line-height:1.6}
+.searchwrap{position:relative}
+#search{width:100%;padding:8px 10px;border:1px solid #d5dde5;border-radius:8px;font-size:12.5px;outline:none}
+#search:focus{border-color:#2e86c1;box-shadow:0 0 0 3px rgba(46,134,193,.12)}
+#searchdrop{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid #dfe7ee;border-radius:10px;box-shadow:0 10px 30px rgba(20,60,90,.15);z-index:50;max-height:340px;overflow-y:auto;display:none}
+.sitem{padding:7px 10px;font-size:12px;cursor:pointer;display:flex;gap:8px;align-items:center;border-bottom:1px solid #f3f6f9}
+.sitem:last-child{border-bottom:none}
+.sitem:hover{background:#eef5fa}
+.sitem .badge{flex-shrink:0;font-size:10px;border-radius:8px;padding:1px 7px;font-weight:600}
+.badge.r-species{background:#e8f1fb;color:#1f618d}
+.badge.r-genus{background:#eafaf1;color:#1e8449}
+.badge.r-family{background:#f4ecf7;color:#7d3c98}
+.badge.r-order{background:#fdf2e9;color:#b9770e}
+.badge.r-class,.badge.r-phylum,.badge.r-kingdom,.badge.r-realm{background:#eef2f5;color:#5d6d7e}
+.sitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem .ct{font-size:10.5px;color:#a5b1bd;flex-shrink:0}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+button.act{flex:1;min-width:72px;padding:7px 10px;border:1px solid #d5dde5;background:#fff;color:#3c4b5b;border-radius:8px;font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap}
+button.act:hover{border-color:#2e86c1;color:#1a5276;background:#eef5fa}
+button.act.primary{background:#2e86c1;border-color:#2e86c1;color:#fff}
+button.act.primary:hover{background:#1a5276}
+
+#legend{display:flex;flex-direction:column;gap:2px;max-height:232px;overflow-y:auto;padding-right:2px}
+#isoNote{display:none;margin:6px 0 0;padding:6px 9px;border-radius:8px;background:#eef5fa;border:1px solid #d5e6f2;color:#1a5276;font-size:11.5px;font-weight:600;line-height:1.5}
+.lg{display:flex;align-items:center;gap:7px;font-size:11.5px;cursor:pointer;padding:2px 4px;border-radius:6px;transition:.12s}
+.lg:hover{background:#eef5fa}
+.lg.off{opacity:.3}
+.lg .sw{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.lg .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg .ct{color:#a5b1bd;font-size:10.5px;flex-shrink:0}
+
+.chart-head{display:flex;align-items:center;gap:10px;padding:10px 16px 0;flex-wrap:wrap}
+.chart-head .t{font-size:14px;font-weight:700;color:#1a5276}
+.chart-head .mode{margin-left:auto;display:flex;border:1px solid #d5dde5;border-radius:9px;overflow:hidden}
+.chart-head .mode button{border:none;background:#fff;padding:6px 14px;font-size:12px;cursor:pointer;color:#3c4b5b}
+.chart-head .mode button.on{background:#2e86c1;color:#fff}
+#mchart{width:100%;height:calc(100vh - 235px);min-height:520px}
+@media(max-width:1150px){#mchart{height:620px}}
+/* 分类树的画布按「行距 × 可见叶数」定尺寸，装在自己的滚动框里：
+   竖向滚轮 = 上下平移，Shift+滚轮 / 底部滚动条 = 左右平移，
+   行距/宽度滑杆直接改画布尺寸，标签再也不会被压成一条黑线。 */
+.chart-scroll{height:calc(100vh - 235px);min-height:520px;overflow:auto;overscroll-behavior:contain;background:#fff}
+@media(max-width:1150px){.chart-scroll{height:620px}}
+#chart{display:block;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+#chart.dragging{cursor:grabbing}
+#chart canvas{display:block}
+label.sl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:#3c4b5b;margin:6px 0 2px;cursor:pointer;user-select:none}
+label.sl b{font-size:11.5px;color:#1a5276;font-weight:700;font-variant-numeric:tabular-nums}
+.szstat{font-size:11px;color:#95a5b5;line-height:1.55;margin-top:6px;font-variant-numeric:tabular-nums}
+.szstat.warn{color:#b9770e}
+.loading{padding:80px 20px;text-align:center;color:#7b8a99;font-size:14px}
+.spinner{width:34px;height:34px;border:3px solid #e3ecf3;border-top-color:#2e86c1;border-radius:50%;margin:0 auto 14px;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#detail .dt{font-size:15px;font-weight:700;color:#1a5276;line-height:1.45;word-break:break-word;font-style:italic}
+#detail .sub{font-size:11.5px;color:#8a99a8;margin:3px 0 10px}
+#detail .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#detail .kv .c{background:#f7fafc;border:1px solid #eef2f5;border-radius:10px;padding:8px 10px}
+#detail .kv .c .l{font-size:10.5px;color:#95a5b5;letter-spacing:.3px}
+#detail .kv .c .v{font-size:15px;font-weight:700;color:#1a5276;line-height:1.3}
+.pathrow{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.pchip{font-size:11px;background:#eef5fa;border:1px solid #d5e6f2;color:#1a5276;border-radius:10px;padding:2px 8px;cursor:pointer}
+.pchip:hover{background:#1a5276;color:#fff}
+.pchip.cur{background:#2e86c1;color:#fff;border-color:#2e86c1;font-weight:600}
+.tag{display:inline-block;font-size:10.5px;border-radius:9px;padding:2px 8px;margin:0 4px 4px 0;font-weight:600}
+.tag.plant{background:#eafaf1;color:#1e8449}
+.tag.nonplant{background:#f1f3f5;color:#7b8a99}
+.tag.gray{background:#f8f9fa;color:#95a5b5}
+.note{font-size:11.5px;color:#7b8a99;line-height:1.7;background:#f7fafc;border:1px solid #eef2f5;border-radius:10px;padding:9px 11px}
+.emptyhint{font-size:12.5px;color:#a5b1bd;text-align:center;padding:30px 10px;line-height:1.9}
+
+footer{max-width:1760px;margin:0 auto;padding:6px 20px 26px;font-size:11.5px;color:#95a5b5;line-height:1.8}
+footer a{color:#2e86c1;text-decoration:none}
+footer a:hover{text-decoration:underline}
+footer code{background:#eef2f5;border-radius:4px;padding:1px 5px;font-size:11px;color:#5d6d7e}
+
+/* —— 顶栏视图标签页（分类树 / 分子树 合并为单页） —— */
+[hidden]{display:none!important}
+nav.topbar .viewtabs{display:flex;border:1px solid rgba(255,255,255,.32);border-radius:9px;overflow:hidden;flex-shrink:0}
+nav.topbar .viewtabs button{border:none;background:transparent;color:#fff;padding:5px 13px;font-size:12.5px;cursor:pointer;opacity:.72;transition:.15s;white-space:nowrap}
+nav.topbar .viewtabs button:hover{opacity:.95}
+nav.topbar .viewtabs button.on{background:rgba(255,255,255,.93);color:#134e6f;font-weight:700;opacity:1}
+
+/* —— 分子树视图（原 /phylo/molecular/，元素 id 统一加 m 前缀，样式取自原页） —— */
+#viewMol aside.controls{width:292px}
+@media(max-width:1250px){#viewMol aside.detail{position:static;max-height:none;width:100%}}
+#mdetail .dt{font-size:14px}
+#mdetail .kv .c .v{font-size:14px}
+#msearch{width:100%;padding:8px 10px;border:1px solid #d5dde5;border-radius:8px;font-size:12.5px;outline:none}
+#msearch:focus{border-color:#2e86c1;box-shadow:0 0 0 3px rgba(46,134,193,.12)}
+input[type=range]{width:100%;accent-color:#2e86c1}
+.notice{max-width:1760px;margin:12px auto 0;padding:0 16px}
+.notice .in{display:flex;gap:11px;align-items:flex-start;background:#fdf7e6;border:1px solid #f0e2bb;border-left:4px solid #d9a520;border-radius:12px;padding:11px 14px}
+.notice .mk{flex-shrink:0;width:19px;height:19px;border-radius:50%;background:#d9a520;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.notice .tx{font-size:12.5px;line-height:1.75;color:#6d5618}
+.notice .tx b{color:#8a6a12}
+.notice .tx a{color:#1a5276;font-weight:600;text-decoration:none;white-space:nowrap}
+.notice .tx a:hover{text-decoration:underline}
+.ctl-title.row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ctl-title.row a{font-size:11px;font-weight:600;color:#2e86c1;text-decoration:none;letter-spacing:0;white-space:nowrap}
+.ctl-title.row a:hover{text-decoration:underline}
+.memlist{font-size:11.5px;line-height:1.75;max-height:340px;overflow-y:auto;border:1px solid #eef2f5;border-radius:10px;padding:8px 10px;background:#fff}
+.memlist .mi{display:flex;gap:6px;padding:2px 0;border-bottom:1px solid #f6f9fb}
+.memlist .mi:last-child{border-bottom:none}
+.memlist .acc{color:#a5b1bd;font-size:10.5px;flex-shrink:0;font-family:ui-monospace,Menlo,Consolas,monospace}
+.memlist .sp{flex:1;min-width:0;word-break:break-word}
+.gl{display:flex;flex-wrap:wrap;gap:5px 13px;align-items:center;padding:9px 14px;border-bottom:1px solid #eef2f5;background:#fbfdfe;font-size:11.5px;line-height:1.6}
+.gl .gi{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#3c4b5b}
+.gl .sw{width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid rgba(0,0,0,.1)}
+.gl .gi b{font-weight:600;color:#1a5276}
+.gl .gi i{font-style:normal;color:#95a5b5}
+.gl .gsep{flex-basis:100%;height:0;margin:0}
+.gl .gnote{color:#95a5b5;font-size:11px;line-height:1.65}
+
+/* ── keyboard focus ── */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #1f6fa9;outline-offset:2px}
+nav.topbar button:focus-visible,nav.topbar a:focus-visible{outline-color:#fff}
+</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="http://39.106.101.94/phylo/">
+<meta name="description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Virus Phylogeny">
+<meta property="og:description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
+<meta property="og:url" content="http://39.106.101.94/phylo/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Virus Phylogeny">
+<meta name="twitter:description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
+<meta name="theme-color" content="#1a5276">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Dataset",
+   "name": "Virus Phylogeny",
+   "url": "http://39.106.101.94/phylo/",
+   "description": "Plant virus phylogeny: ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) and official maximum-likelihood molecular trees with real branch lengths and support values.",
+   "isAccessibleForFree": true,
+   "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
+   "creator": {
+    "@type": "Organization",
+    "name": "Plant Virus Database Platform",
+    "url": "https://github.com/zhangwenda0518/plant_virus_db_pipeline"
+   },
+   "inLanguage": [
+    "en",
+    "zh-CN"
+   ],
+   "identifier": "pvdb-2026-11-29",
+   "dateModified": "2026-11-29"
+  }
+ ]
+}
+</script>
+<!--#[/site-meta]-->
+</head>
+<body>
+<script src="/lib/site-nav.js?v=9"></script>
+<script src="/lib/virus-search.js?v=1"></script>
+<script>window.VirusSearch&&VirusSearch.load();</script>
+
+<nav class="topbar">  <h1 class="subtitle" data-i18n="Virus Phylogeny|病毒进化关系">Virus Phylogeny</h1>
+  <div class="viewtabs">
+    <button id="tabTax" class="on" data-i18n="Taxonomy tree|分类树">Taxonomy tree</button>
+    <button id="tabMol" data-i18n="Molecular trees|分子树">Molecular trees</button>
+  </div>
+  <div class="stats">
+    <span id="taxStats" style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="chip"><b id="s-fam">–</b> <span data-i18n="plant families|植物病毒科">plant families</span></span>
+      <span class="chip"><b id="s-gen">–</b> <span data-i18n="genera|属">genera</span></span>
+      <span class="chip"><b id="s-sp">–</b> <span data-i18n="species|种">species</span></span>
+      <span class="chip"><b id="s-all">–</b> <span data-i18n="taxa shown|展示分类单元">taxa shown</span></span>
+    </span>
+    <span id="molStats" style="display:none;gap:8px;flex-wrap:wrap">
+      <span class="chip"><b id="ms-fam">–</b> <span data-i18n="families|科">families</span></span>
+      <span class="chip"><b id="ms-tree">–</b> <span data-i18n="trees|棵树">trees</span></span>
+      <span class="chip"><b id="ms-leaf">–</b> <span data-i18n="sequences|序列">sequences</span></span>
+      <span class="chip"><b id="ms-bin">–</b> <span data-i18n="strictly bifurcating|严格二分叉">strictly bifurcating</span></span>
+    </span>
+  </div>
+</nav>
+
+<div id="viewTax">
+<div class="layout">
+
+  <aside class="controls panel">
+    <div>
+      <div class="ctlhead"><div class="ctl-title" data-i18n="SEARCH|搜索">SEARCH</div><span class="qmark" title="支持学名与常用缩写（CMV、TSWV…）。&#10;Scientific names and common abbreviations (CMV, TSWV…).">?</span></div>
+      <div class="searchwrap">
+        <input id="search" type="text" autocomplete="off" placeholder="Family / genus / species…" data-i18n-ph="Family / genus / species…|科 / 属 / 种名…">
+        <div id="searchdrop"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="ctlhead"><div class="ctl-title" data-i18n="EXPAND TO|展开至">EXPAND TO</div><span class="qmark" title="「科」层可看清全树；切到「属/种」后请放大查看细节。&#10;Family level keeps the whole tree readable; switch to Genus/Species and zoom in for detail.">?</span></div>
+      <select id="depth">
+        <option value="5" data-i18n="Order|目">Order</option>
+        <option value="6" selected data-i18n="Family|科">Family</option>
+        <option value="7" data-i18n="Genus|属">Genus</option>
+        <option value="8" data-i18n="Species|种">Species</option>
+      </select>
+    </div>
+
+    <div>
+      <div class="ctl-title" data-i18n="DISPLAY|显示">DISPLAY</div>
+      <div class="tglrow" title="默认只画植物病毒。打开后补上灰色骨架 —— 与植物病毒同层级的域/界/门/纲/目，以及混合属里的非植物种；它们是死端，不能展开。&#10;Off by default: plant viruses only. On: adds the grey backbone (realm→order shared with plant viruses) and non-plant species in mixed genera; dead ends, not expandable."><label class="tgl"><input type="checkbox" id="showGray"><span data-i18n="Non-plant viruses|非植物病毒">Non-plant viruses</span></label><span class="qmark" aria-hidden="true">?</span></div>
+      <label class="tgl"><input type="checkbox" id="showSpLabel"><span data-i18n="Species labels|显示种名标签">Species labels</span></label>
+      <label class="tgl"><input type="checkbox" id="showColor" checked><span data-i18n="Colour by family|按科着色">Colour by family</span></label>
+    </div>
+
+    <div>
+      <div class="ctlhead"><div class="ctl-title" data-i18n="TREE SIZE|树尺寸">TREE SIZE</div><span class="qmark" title="滚轮缩放（以鼠标位置为中心），按住鼠标拖动平移；Shift+滚轮左右平移。&#10;Wheel = zoom around the cursor, drag = pan, Shift+wheel = pan sideways.">?</span></div>
+      <select id="displayPreset" style="margin-bottom:8px" aria-label="Display preset">
+        <option value="standard" selected data-i18n="Standard|标准">Standard</option>
+        <option value="compact" data-i18n="Compact|紧凑">Compact</option>
+        <option value="large" data-i18n="Large|大号">Large</option>
+        <option value="poster" data-i18n="Poster|海报">Poster</option>
+        <option value="custom" data-i18n="Custom|自定义">Custom</option>
+      </select>
+      <label class="sl" for="zoom"><span data-i18n="Zoom|全局缩放">Zoom</span><b><span id="zoomVal">100</span> %</b></label>
+      <input type="range" id="zoom" min="10" max="200" step="5" value="100" aria-label="Global zoom">
+      <label class="sl" for="rowGap"><span data-i18n="Row spacing|上下行距">Row spacing</span><b><span id="rowVal">16</span> px</b></label>
+      <input type="range" id="rowGap" min="6" max="60" step="1" value="16" aria-label="Row spacing in pixels">
+      <label class="sl" for="spanW"><span data-i18n="Branch span|左右长度">Branch span</span><b><span id="spanVal">100</span> %</b></label>
+      <input type="range" id="spanW" min="20" max="300" step="5" value="100" aria-label="Horizontal branch span">
+      <label class="sl" for="fontSize"><span data-i18n="Label size|标签字号">Label size</span><b><span id="fontVal">12</span> px</b></label>
+      <input type="range" id="fontSize" min="8" max="18" step="1" value="12" aria-label="Label font size">
+      <div class="szstat" id="sizeStat"></div>
+    </div>
+
+    <div class="btnrow">
+      <button class="act" id="btnReset" data-i18n="Reset|重置">Reset</button>
+      <button class="act" id="btnFit" data-i18n="Collapse|收起">Collapse</button>
+      <button class="act" id="btnShowAll" data-i18n="Fit|适应">Fit</button>
+      <button class="act primary" id="btnPng" aria-label="Export taxonomy tree as PNG image" data-i18n="PNG|导出PNG">PNG</button>
+    </div>
+
+    <div>
+      <div class="ctl-title" data-i18n="PLANT VIRUS FAMILIES|植物病毒科">PLANT VIRUS FAMILIES</div>
+      <div id="legend"></div>
+      <div id="isoNote"></div>
+      <div class="hint" style="margin-top:6px" data-i18n="Click a family to isolate it; click again to show all.|点击科名可只看该科，再点一次恢复全部。">Click a family to isolate it; click again to show all.</div>
+    </div>
+  </aside>
+
+  <section class="chartcol">
+    <div class="panel" style="overflow:hidden">
+      <div class="chart-head">
+        <div class="t" data-i18n="Plant virus taxonomy tree|植物病毒分类学进化树">Plant virus taxonomy tree</div>
+        <div class="mode">
+          <button id="mOrtho" class="on" data-i18n="Rectangular|矩形">Rectangular</button>
+          <button id="mRadial" data-i18n="Circular|圆形">Circular</button>
+        </div>
+      </div>
+      <div id="loading" class="loading"><div class="spinner"></div><span data-i18n="Loading taxonomy tree…|正在加载分类树…">Loading taxonomy tree…</span></div>
+      <div class="chart-scroll" id="chartScroll" style="display:none"><div id="chart"></div></div>
+    </div>
+  </section>
+
+  <aside class="detail panel" id="detail">
+    <div class="detail-head">
+      <div class="ctl-title" data-i18n="DETAIL|详情">DETAIL</div>
+      <button type="button" class="detail-close" id="detailClose" aria-label="Close detail panel" title="关闭 Close (Esc)">✕</button>
+    </div>
+    <div id="detailBody"></div>
+  </aside>
+
+</div>
+</div>
+
+<div id="viewMol" hidden>
+
+<div class="notice" id="molNotice">
+  <div class="in">
+    <div class="mk">!</div>
+    <div class="tx">
+      <span data-i18n="Important — these trees are the figures published in ICTV Report chapters (Fig1–Fig6), not species-complete family phylogenies. Tip sets are often far smaller than the family's species list, can be gene fragments or protein accessions, and may include sequences from other families used as outgroups. Read the family label as 'which chapter published this figure', not 'all tips belong to this family'.|重要 —— 这些树是 ICTV 报告章节正文的插图（Fig1–Fig6），不是覆盖全科的物种树。叶集合常常远小于该科物种表，可能是基因片段或蛋白登录号，也可能含别的科作为外群的序列。请把「科标签」读作「哪一章发表了这张图」，而不是「所有叶都属于这个科」。">Important — these trees are the figures published in ICTV Report chapters (Fig1–Fig6), not species-complete family phylogenies. Tip sets are often far smaller than the family's species list, can be gene fragments or protein accessions, and may include sequences from other families used as outgroups. Read the family label as 'which chapter published this figure', not 'all tips belong to this family'.</span>
+      <a href="/phylo/molecular/families/" data-i18n="See the per-family index →|查看按科索引 →">See the per-family index →</a>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <aside class="controls panel">
+    <div>
+      <div class="ctl-title row"><span data-i18n="SOURCE|数据来源">SOURCE</span></div>
+      <select id="msourceSel">
+        <option value="ictv" data-i18n="ICTV published figures|ICTV 官方插图树">ICTV published figures</option>
+        <option value="own" data-i18n="Self-built (this project)|本项目自建（MAFFT+IQ-TREE）">Self-built (this project)</option>
+      </select>
+      <div style="height:10px"></div>
+      <div class="ctl-title row"><span data-i18n="DATASET|数据集">DATASET</span><a id="mallFams" href="/phylo/molecular/families/" data-i18n="All families →|全部科 →">All families →</a></div>
+      <select id="mfamSel"></select>
+      <div style="height:8px"></div>
+      <select id="mtreeSel"></select>
+      <div class="hint" id="mdatasetHint" style="margin-top:6px" data-i18n="Each tree is the figure published in the corresponding ICTV Report chapter.|每棵树对应 ICTV 报告章节中的一张插图。">Each tree is the figure published in the corresponding ICTV Report chapter.</div>
+    </div>
+
+    <div>
+      <div class="ctl-title" data-i18n="SUPPORT FILTER|支持度过滤">SUPPORT FILTER</div>
+      <input type="range" id="msupRange" min="0" max="100" step="5" value="0">
+      <div class="hint"><span data-i18n="Collapse clades below|低于此值合并">Collapse clades below</span>: <b id="msupVal">0</b>%</div>
+      <div class="hint" style="margin-top:4px" data-i18n="Nodes without a support value are always kept.|无支持度标注的节点一律保留。">Nodes without a support value are always kept.</div>
+    </div>
+
+    <div>
+      <div class="ctl-title" data-i18n="DISPLAY|显示">DISPLAY</div>
+      <label class="tgl"><input type="checkbox" id="museBL" checked><span data-i18n="Scale by branch length|按枝长比例">Scale by branch length</span></label>
+      <label class="tgl"><input type="checkbox" id="mshowSup" checked><span data-i18n="Support values|显示支持度">Support values</span></label>
+      <label class="tgl"><input type="checkbox" id="mshowTip" checked><span data-i18n="Tip labels|显示末端标签">Tip labels</span></label>
+      <label class="tgl" id="mcolorGenusWrap"><input type="checkbox" id="mcolorGenus" checked><span data-i18n="Colour tips by genus|末端按属着色">Colour tips by genus</span></label>
+    </div>
+
+    <div class="btnrow">
+      <button class="act" id="mbtnFit" data-i18n="Fit width|适应宽度">Fit width</button>
+      <button class="act" id="mbtnReset" data-i18n="Reset|重置">Reset</button>
+      <button class="act primary" id="mbtnPng" aria-label="Export molecular tree as PNG image" data-i18n="PNG|导出PNG">PNG</button>
+    </div>
+
+    <div>
+      <div class="ctl-title" data-i18n="FIND TAXON|查找序列">FIND TAXON</div>
+      <div class="searchwrap">
+        <input id="msearch" type="text" autocomplete="off" placeholder="accession / species…" data-i18n-ph="accession / species…|登录号 / 物种名…">
+      </div>
+      <div class="hint" style="margin-top:6px" data-i18n="Marks every tip whose name matches, and reports the smallest clade containing them all.|标出所有命中的末端，并给出包含它们的最小分支。">Marks every tip whose name matches, and reports the smallest clade containing them all.</div>
+    </div>
+
+    <div>
+      <div class="ctl-title" data-i18n="ABOUT THIS PAGE|关于本页">ABOUT THIS PAGE</div>
+      <div class="note" id="maboutNote">These are official molecular phylogenies (maximum-likelihood trees) released by ICTV Report chapters — branch lengths are substitutions per site, and node labels are support values. This is a different thing from the taxonomy tree: here every node is a real split inferred from sequences.</div>
+    </div>
+  </aside>
+
+  <section class="chartcol">
+    <div class="panel" style="overflow:hidden">
+      <div class="chart-head">
+        <div class="t" id="mchartTitle" data-i18n="Molecular phylogeny|分子系统发育树">Molecular phylogeny</div>
+        <div class="mode">
+          <button id="mModePhylo" class="on" data-i18n="Phylogram|枝长树">Phylogram</button>
+          <button id="mModeRadial" data-i18n="Circular|环形">Circular</button>
+        </div>
+      </div>
+      <div id="mgenusLegend" class="gl" style="display:none"></div>
+      <div id="mloading" class="loading"><div class="spinner"></div><span data-i18n="Loading ICTV trees…|正在加载 ICTV 树文件…">Loading ICTV trees…</span></div>
+      <div id="mchart" style="display:none"></div>
+    </div>
+  </section>
+
+  <aside class="detail panel" id="mdetail">
+    <div class="detail-head">
+      <div class="ctl-title" data-i18n="DETAIL|详情">DETAIL</div>
+      <button type="button" class="detail-close" id="mdetailClose" aria-label="Close detail panel" title="关闭 Close (Esc)">✕</button>
+    </div>
+    <div id="mdetailBody"></div>
+  </aside>
+
+</div>
+</div>
+
+<footer>
+  <div>
+    <span data-i18n="Taxonomy source|分类数据来源">Taxonomy source</span>:
+    <b>ICTV Master Species List 2025 MSL41 v1</b> —
+    17,554 species / 427 families across all realms.
+    <span data-i18n="Plant-virus assignment|植物病毒判定">Plant-virus assignment</span>:
+    <b>ICTV VMR</b> <code>Host source</code>
+    (<span data-i18n="species-level, cleaned by family blacklist|种级判定 + 科级黑名单">species-level, cleaned by family blacklist</span>).
+  </div>
+  <div style="margin-top:5px">
+    <span data-i18n="Molecular trees|分子树">Molecular trees</span>:
+    <b>ICTV Report chapter resources</b> —
+    <a href="https://ictv.global/report" target="_blank" rel="noopener">ictv.global/report</a>.
+    <span data-i18n="Files were scraped from each family's Resources page and parsed locally with a stdlib Newick reader.|文件由各科 Resources 页抓取，本地用标准库 Newick 解析器解析。">Files were scraped from each family's Resources page and parsed locally with a stdlib Newick reader.</span>
+    <span data-i18n="Tip labels are shortened for display (accession and gene/genome boilerplate stripped); hover a tip for the full original name.|末端标签为显示做了精简（去掉登录号与基因/基因组套话），悬停可见原始全名。">Tip labels are shortened for display (accession and gene/genome boilerplate stripped); hover a tip for the full original name.</span>
+    <span data-i18n="Genus|属">Genus</span>:
+    <span data-i18n="mapped from ICTV MSL41 (accession / abbreviation match, constrained to the same family) — the tree files themselves carry no taxonomic ranks. Unmapped tips are greyed out, never guessed.|由 ICTV MSL41 映射得到（按登录号或缩写匹配，并约束在同一科内）—— 树文件本身不含任何分类阶元。未映射的末端显式标灰，不做猜测。">mapped from ICTV MSL41 (accession / abbreviation match, constrained to the same family) — the tree files themselves carry no taxonomic ranks. Unmapped tips are greyed out, never guessed.</span>
+  </div>
+  <div style="margin-top:5px">
+    <span data-i18n="Note: the taxonomy tree is a taxonomic hierarchy, not a molecular phylogeny — its branch lengths carry no evolutionary distance; switch to the Molecular trees tab for real distances.|说明：「分类树」标签页是分类学层级，不是分子系统发育树 —— 分支长度不代表进化距离；需要真实进化距离请切到「分子树」标签页。">Note: the taxonomy tree is a taxonomic hierarchy, not a molecular phylogeny — its branch lengths carry no evolutionary distance; switch to the Molecular trees tab for real distances.</span>
+  </div>
+  <div style="margin-top:5px">
+    <span data-i18n="Rebuild with|重建命令">Rebuild with</span>:
+    <span data-i18n="taxonomy|分类树">taxonomy</span> <code>python build_taxonomy.py</code>
+    &nbsp;·&nbsp;
+    <span data-i18n="molecular|分子树">molecular</span> <code>python fetch_ictv_trees.py --discover &amp;&amp; python fetch_ictv_trees.py --download &amp;&amp; python build_molecular.py &amp;&amp; python build_genus_map.py</code>
+    &nbsp;·&nbsp;
+    <span data-i18n="self-built|自建树">self-built</span> <code>python build_own_trees_json.py</code>
+    &nbsp;·&nbsp;
+    <a href="/phylo/molecular/families/" data-i18n="Per-family index →|按科索引 →">Per-family index →</a>
+  </div>
+</footer>
+
+<script src="echarts.min.js"></script>
+<script src="/i18n.js?v=5"></script>
+<script>
+(function () {
+'use strict';
+
+var RANK_ORDER = {root:0, realm:1, kingdom:2, phylum:3, class:4, order:5, family:6, genus:7, species:8};
+var RANK_CN = {root:'根', realm:'域', kingdom:'界', phylum:'门', class:'纲', order:'目', family:'科', genus:'属', species:'种'};
+var RANK_EN = {root:'root', realm:'realm', kingdom:'kingdom', phylum:'phylum', class:'class', order:'order', family:'family', genus:'genus', species:'species'};
+
+var GREY      = '#c3cbd4';   // 非植物病毒
+var GREY_DIM  = '#e6eaee';   // 高亮时被压暗的其他科
+var BACKBONE  = '#7c8b9a';   // 域/界/门/纲/目 骨架节点
+var MONO      = '#2e86c1';   // 关闭"按科着色"时的统一色
+
+var TREE = null, CHART = null, FAM_COLOR = {}, FAM_LIST = [], INDEX = {}, HIGHLIGHT = null;
+var STASH = [];            // 被隐藏的非植物病毒子树 {parent,index,child}，用于原样放回
+var ISOLATED = null;        // 当前被单独查看的科名（null = 显示全树）
+var VIEW_ROOT = null;       // 实际渲染的根：TREE（全树）或该科子树（只看该科）
+var RESIZE_T = null;       // resize 去抖计时器
+var DRAG_END = 0;          // 拖动结束时间（抑制随后 350ms 内的 click）
+
+// ── 颜色：黄金角 HSL，保证相邻科色相拉开 ──────────────────
+function assignColors(fams) {
+  fams.sort(function (a, b) { return b.count - a.count; });
+  fams.forEach(function (f, i) {
+    var hue = (i * 137.508) % 360;
+    var light = 44 + (i % 3) * 6;              // 44 / 50 / 56
+    f.color = 'hsl(' + hue.toFixed(1) + ',60%,' + light + '%)';
+    FAM_COLOR[f.name] = f.color;
+  });
+  return fams;
+}
+
+// ── JSON -> ECharts 节点（带路径，便于点击回查谱系） ──────
+function toEcharts(node, inherited, path) {
+  var rank = node.r;
+  var isPlant = (node.pc || 0) > 0;
+  var color, c = inherited;
+
+  if (rank === 'family') {
+    c = FAM_COLOR[node.n] || GREY;
+    color = isPlant ? c : GREY;
+  } else if (rank === 'genus') {
+    color = isPlant ? (c || GREY) : GREY;
+  } else if (rank === 'species') {
+    color = node.p ? (c || GREY) : GREY;
+  } else {
+    color = BACKBONE;                           // realm..order
+  }
+
+  var out = {
+    name: node.n,
+    value: node.pc || 0,
+    rank: rank,
+    plant: node.p || 0,
+    genome: node.g || '',
+    ictvId: node.ic || '',
+    plantCount: node.pc || 0,
+    allCount: 0,
+    _path: path,
+    itemStyle: { color: color },
+    children: null
+  };
+  if (node.ch && node.ch.length) {
+    out.children = [];
+    for (var i = 0; i < node.ch.length; i++) {
+      out.children.push(toEcharts(node.ch[i], c, path.concat([node.n])));
+    }
+  } else {
+    delete out.children;
+  }
+  return out;
+}
+
+function countAll(n) {
+  if (n.rank === 'species') { n.allCount = 1; return 1; }
+  var t = 0;
+  if (n.children) for (var i = 0; i < n.children.length; i++) t += countAll(n.children[i]);
+  n.allCount = t;
+  return t;
+}
+
+function buildIndex(n) {
+  var k = n.name.toLowerCase();
+  (INDEX[k] || (INDEX[k] = [])).push(n);
+  if (n.children) for (var i = 0; i < n.children.length; i++) buildIndex(n.children[i]);
+}
+
+// ── 统一着色（所有开关都走这里，避免状态漂移） ─────────────
+function recolor(n, famColor) {
+  var byFam = document.getElementById('showColor').checked;
+  var c = famColor;
+  var rank = n.rank;
+
+  if (rank === 'family') {
+    if (HIGHLIGHT && n.name !== HIGHLIGHT) c = GREY_DIM;
+    else c = byFam ? (FAM_COLOR[n.name] || GREY) : MONO;
+  }
+  if (rank === 'species') {
+    n.itemStyle.color = n.plant ? (c || GREY) : GREY;
+  } else if (rank === 'family' || rank === 'genus') {
+    n.itemStyle.color = n.plantCount > 0 ? c : GREY;
+  } else {
+    n.itemStyle.color = BACKBONE;
+  }
+  if (n.children) for (var i = 0; i < n.children.length; i++) recolor(n.children[i], c);
+}
+
+// ── 展开深度 ───────────────────────────────────────────────
+function applyDepth(n, maxRank) {
+  if (n.children && n.children.length) {
+    n.collapsed = (RANK_ORDER[n.rank] || 0) >= maxRank;
+    for (var i = 0; i < n.children.length; i++) applyDepth(n.children[i], maxRank);
+  }
+}
+
+function expandTo(node) {
+  // 沿 _path 逐级展开
+  var cur = TREE;
+  cur.collapsed = false;
+  var start = (node._path[0] === TREE.name) ? 1 : 0;
+  for (var i = start; i < node._path.length; i++) {
+    if (!cur.children) return;
+    var hit = null;
+    for (var j = 0; j < cur.children.length; j++) {
+      if (cur.children[j].name === node._path[i]) { hit = cur.children[j]; break; }
+    }
+    if (!hit) return;
+    hit.collapsed = false;
+    cur = hit;
+  }
+  if (cur.children) {
+    for (var k = 0; k < cur.children.length; k++) {
+      if (cur.children[k].name === node.name) { cur.children[k].collapsed = false; break; }
+    }
+  }
+}
+
+// ── 非植物病毒分支：就地摘除 / 原样放回 ─────────────────────
+// 口径（2026-09-22 与老师确认）：默认**只显示植物病毒**。
+// 本库里非植物病毒节点分布在两处：
+//   · 域/界/门/纲/目 五级，共 148 个（域 8 / 界 8 / 门 15 / 纲 34 / 目 83）。
+//     它们**全是死端** —— 83 个目没有子节点，所以点了也展不开（构建期在目级停止展开）。
+//   · 混合属里的 232 个非植物种。
+// 科、属两级**不存在** pc==0 的节点：build_taxonomy.py 的 prune() 已把无植物种的科/属剪掉。
+//
+// 为什么用「就地摘除 + STASH 记原位置」而不是「每次渲染克隆一棵裁剪树」：
+//   ① ECharts 的 tree 展开/折叠是**直接改数据对象**上的 collapsed。若传给它的是一棵克隆树，
+//      用户展开的状态会在下一次 render() 时丢掉（旧版 stripGrey 每次 buildOption 都克隆，正是这个毛病）。
+//   ② 就地摘除后 TREE 仍是唯一数据源，recolor / applyDepth / expandTo / INDEX / 详情面板全都不用改。
+// 放回时必须**倒序** splice：同一父节点内是倒着摘的，倒着放回索引才与摘除前一致。
+function setNonPlantVisible(on) {
+  if (!TREE) return;
+  var d = parseInt(document.getElementById('depth').value, 10) || 6;
+  if (on) {
+    for (var i = STASH.length - 1; i >= 0; i--) {
+      var s = STASH[i];
+      if (!s.parent.children) s.parent.children = [];
+      s.parent.children.splice(s.index, 0, s.child);
+      // 摘下来这段时间里深度/配色可能被改过（遍历不到它们），放回时按当前状态补一遍
+      applyDepth(s.child, d);
+      recolor(s.child, null);
+    }
+    STASH = [];
+  } else {
+    (function walk(n) {
+      if (!n.children) return;
+      for (var i = n.children.length - 1; i >= 0; i--) {
+        var c = n.children[i];
+        if (c.plantCount > 0) { walk(c); continue; }
+        STASH.push({ parent: n, index: i, child: c });
+        n.children.splice(i, 1);
+      }
+      if (!n.children.length) delete n.children;   // 与 toEcharts 的写法保持一致
+    })(TREE);
+  }
+}
+
+// 可见节点数 —— 顶栏 "taxa shown" 要跟着开关走，否则会一直显示全量
+function updateStats() {
+  var n = 0;
+  (function walk(x) {
+    n++;
+    if (x.children) for (var i = 0; i < x.children.length; i++) walk(x.children[i]);
+  })(VIEW_ROOT || TREE);
+  document.getElementById('s-all').textContent = n.toLocaleString();
+}
+
+// 开关的统一入口：先改树，再刷统计。必须在下一次 render() 之前调用。
+function applyNonPlant() {
+  setNonPlantVisible(document.getElementById('showGray').checked);
+  updateStats();
+}
+
+// ── 图表配置 ───────────────────────────────────────────────
+function buildOption() {
+  var radial = isRadial();
+  var ctl = sizeCtl();
+  var fs = ctl.font;
+  var z = ctl.zoom;
+  var el = document.getElementById('chart');
+  var cw = (el && el.clientWidth) || 1000;
+  // 非植物病毒分支已由 applyNonPlant() 直接在 TREE 上摘掉/放回，这里不再克隆 ——
+  // 克隆会让展开状态在下一次 render() 时丢失。
+  // 展开状态由本页的 collapsed 标记维护（expandAndCollapse:false），
+  // ECharts 不再自己改数据，所以每次 clear()+setOption 都不会丢。
+  var data = VIEW_ROOT || TREE;
+
+  return {
+    animation: false,
+    tooltip: {
+      trigger: 'item', triggerOn: 'mousemove', confine: true,
+      backgroundColor: 'rgba(255,255,255,.97)', borderColor: '#d5e6f2', borderWidth: 1,
+      padding: [8, 11], textStyle: { color: '#2c3e50', fontSize: 12 },
+      extraCssText: 'box-shadow:0 6px 22px rgba(20,60,90,.16);border-radius:9px;',
+      formatter: function (p) {
+        var d = p.data;
+        var s = '<b style="font-style:italic">' + p.name + '</b>';
+        s += '<br><span style="color:#8a99a8">' + (RANK_CN[d.rank] || d.rank) + ' / ' + (RANK_EN[d.rank] || d.rank) + '</span>';
+        if (d.rank === 'species') {
+          s += '<br>' + (d.plant ? '<span style="color:#1e8449">植物病毒 plant virus</span>' : '<span style="color:#95a5b5">非植物病毒 non-plant</span>');
+        } else {
+          s += '<br>植物病毒种 <b>' + d.plantCount + '</b> / 全部 ' + d.allCount;
+        }
+        if (d.genome) s += '<br>基因组 ' + d.genome;
+        return s;
+      }
+    },
+    series: [{
+      type: 'tree',
+      data: [data],
+      layout: radial ? 'radial' : 'orthogonal',
+      orient: 'LR',
+      top: radial ? Math.max(20, Math.round(130 * z)) : Math.max(8, Math.round(22 * z)),
+      bottom: radial ? Math.max(20, Math.round(130 * z)) : Math.max(8, Math.round(22 * z)),
+      // 正交树把右侧留给叶标签；横向滑杆把画布拉宽后，每级枝长同步变长
+      left: radial ? Math.max(20, Math.round(130 * z))
+        : ((VIEW_ROOT && VIEW_ROOT !== TREE)
+            ? Math.max(40, Math.round(170 * z), Math.round(cw * 0.12))
+            : Math.max(40, Math.round(80 * z), Math.round(cw * 0.05))),
+      right: radial ? Math.max(20, Math.round(130 * z))
+        : Math.max(40, Math.round(220 * z), Math.round(cw * 0.18)),
+      symbol: 'circle',
+      symbolSize: function (v, p) {
+        var r = p.data.rank, base = 8;
+        if (r === 'species') base = 5;
+        else if (r === 'genus') base = 7;
+        else if (r === 'family') base = 13;
+        else if (r === 'order') base = 10;
+        return Math.max(2, base * z);
+      },
+      initialTreeDepth: -1,
+      roam: false,                 // 平移交给外层滚动框，滚轮不再被 ECharts 吃掉
+      expandAndCollapse: false,    // 展开/收起由本页 click 处理器翻转 collapsed，保证状态不丢
+      edgeShape: radial ? 'curve' : 'polyline',
+      edgeForkPosition: '58%',
+      lineStyle: { color: '#ccd8e2', width: Math.max(0.5, Math.min(2.5, z)), curveness: radial ? 0.5 : 0 },
+      itemStyle: { borderColor: '#fff', borderWidth: 1 },
+      label: {
+        // 径向布局里每一级都写名字会挤成毛线团 —— 只给叶标签，内部节点靠 tooltip
+        show: !radial,
+        position: radial ? 'top' : 'left',
+        distance: 5,
+        verticalAlign: 'middle',
+        align: radial ? 'center' : 'right',
+        fontSize: Math.max(6, Math.round((radial ? fs - 1 : fs) * z)),
+        color: '#2c3e50',
+        formatter: nodeLabel
+      },
+      leaves: {
+        label: {
+          show: true,          // 上面 label.show:!radial 会被 leaves 继承，这里显式打开
+          position: radial ? 'top' : 'right',
+          verticalAlign: 'middle',
+          align: radial ? 'center' : 'left',
+          fontSize: Math.max(6, Math.round((radial ? fs - 2 : fs - 1) * z)),
+          color: '#3c4b5b',
+          formatter: nodeLabel
+        }
+      },
+      emphasis: { focus: 'descendant', blurScope: 'coordinateSystem' }
+    }]
+  };
+}
+
+function nodeLabel(p) {
+  if (p.data.rank === 'species' && !document.getElementById('showSpLabel').checked) return '';
+  return p.name;
+}
+
+// 可见叶子数 —— 决定画布需要多高才不会让标签叠在一起。
+// 隐藏时非植物分支已从 TREE 上摘除，这里不必再额外判断。
+function visibleLeaves() {
+  var n = 0;
+  (function walk(x) {
+    if (x.collapsed || !x.children || !x.children.length) { n++; return; }
+    for (var i = 0; i < x.children.length; i++) walk(x.children[i]);
+  })(VIEW_ROOT || TREE);
+  return n;
+}
+
+// ── 画布尺寸：行距 × 可见叶数（上下），视口宽 × 横向倍数（左右） ──
+// 旧版把 #chart 一路撑到 14000px 并把整页拉长，又只给了固定的 15px 行距，
+// 结果是标签互相叠死、页面滚动条失联。现在画布装进 .chart-scroll 的滚动框：
+// 行距/宽度由滑杆直接决定，滚动框负责上下＋左右平移。
+var H_MAX = 20000, W_MAX = 4200;   // 画布上限：再高浏览器 canvas 就开始卡
+
+function sizeCtl() {
+  return {
+    row:  parseInt(document.getElementById('rowGap').value, 10) || 16,
+    span: (parseInt(document.getElementById('spanW').value, 10) || 100) / 100,
+    font: parseInt(document.getElementById('fontSize').value, 10) || 12,
+    zoom: (parseInt(document.getElementById('zoom').value, 10) || 100) / 100
+  };
+}
+
+function isRadial() {
+  return document.getElementById('mRadial').classList.contains('on');
+}
+
+// 当前可见层级数（用于保证每一级至少放得下横向标签，不被压成重叠）
+function visibleDepth() {
+  var max = 1;
+  (function walk(x, d) {
+    if (d > max) max = d;
+    if (x.collapsed || !x.children || !x.children.length) return;
+    for (var i = 0; i < x.children.length; i++) walk(x.children[i], d + 1);
+  })(VIEW_ROOT || TREE, 1);
+  return max;
+}
+
+function applyCanvasSize() {
+  var sc = document.getElementById('chartScroll');
+  var el = document.getElementById('chart');
+  if (!sc || !el || !TREE) return null;
+  var vw = Math.max(520, sc.clientWidth || 0);
+  var vh = Math.max(420, sc.clientHeight || 0);
+  var leaves = visibleLeaves();
+  var s = sizeCtl();
+  // 每一级横向至少 ~130px，否则长分类名会互相压住（详情面板展开、
+  // 窗口变窄时最容易出现）。宁可出横向滚动条也不要把标签叠起来。
+  var z = s.zoom;
+  var minW = 80 + Math.max(0, visibleDepth() - 1) * 130 + 250;
+  // 横向下限随 span 平滑收缩：span=100% 时是完整可读宽度，往下允许一路压到 320px
+  var floorW = Math.min(minW, 320 + (minW - 320) * Math.min(1, s.span));
+  var baseW = Math.max(vw * s.span, floorW);
+  var baseH = Math.max(vh, leaves * s.row + 90);
+  // 全局缩放：画布宽高、字号、符号、边距一起按 z 缩放（不是 CSS 缩放位图，
+  // 所以放大时文字仍然清晰）
+  var w = Math.round(Math.min(W_MAX, Math.max(320, baseW * z)));
+  var h = Math.round(Math.min(H_MAX, Math.max(240, baseH * z)));
+  // 径向布局要正方形，圆才不会偏在角落。直径按「可见叶数 × 行距」估算：
+  // 圆周上每个叶至少分到 s.row 像素，四周再各留 130px 给向外旋转的标签。
+  var radial = isRadial();
+  if (radial) {
+    var side = Math.min(6000,
+      Math.max(vh, (leaves * s.row * 2 / Math.PI + 260) * s.span));
+    w = h = Math.round(Math.min(8000, Math.max(320, side * z)));
+  }
+  var want = s.row * z;
+  var eff = leaves > 0
+    ? (radial ? Math.PI * Math.max(40, w - 260 * z) / leaves : (h - 90 * z) / leaves)
+    : want;
+  var capped = eff < want - 0.5;
+  if (el.style.width !== w + 'px') el.style.width = w + 'px';
+  if (el.style.height !== h + 'px') el.style.height = h + 'px';
+  // 缩小后画布比视口小：居中显示，别缩在左上角
+  var mx = Math.max(0, Math.round((sc.clientWidth - w) / 2));
+  var my = Math.max(0, Math.round((sc.clientHeight - h) / 2));
+  el.style.marginLeft = mx + 'px';
+  el.style.marginTop = my + 'px';
+  var stat = document.getElementById('sizeStat');
+  if (stat) {
+    var txt = leaves.toLocaleString() + ' rows · ' + w + ' × ' + h + ' px · '
+      + Math.round(z * 100) + '%';
+    if (capped) txt += ' · 行距被上限压到 ' + (Math.round(eff * 10) / 10) + 'px';
+    if (document.getElementById('showSpLabel').checked && eff < s.font * z * 1.25) {
+      txt += ' · 种名标签会重叠';
+    }
+    stat.textContent = txt;
+    stat.className = 'szstat' + (capped ? ' warn' : '');
+  }
+  return { w: w, h: h, leaves: leaves, capped: capped };
+}
+
+function scheduleResize() {
+  clearTimeout(RESIZE_T);
+  RESIZE_T = setTimeout(function () {
+    if (!CHART) return;
+    // 只 resize() 不够：series 的 left/right 是 buildOption 按当时宽度算的
+    // 固定像素，宽度变了以后不重算，枝长会被压扁到标签互相重叠。
+    render();
+  }, 120);
+}
+
+// 按 _path + name 在 TREE 上找回节点（ECharts 的 p.data 是克隆副本）
+function realNode(d) {
+  if (!TREE || !d) return null;
+  var cur = TREE, i, j;
+  if (d._path && d._path.length) {
+    // _path 的第一个元素是根（"Viruses"）；从 TREE 出发时要跳过它，
+    // 否则会去找「TREE 的子节点里谁是 Viruses」，永远找不到。
+    var start = (d._path[0] === TREE.name) ? 1 : 0;
+    for (i = start; i < d._path.length; i++) {
+      if (!cur.children) return null;
+      var hit = null;
+      for (j = 0; j < cur.children.length; j++) {
+        if (cur.children[j].name === d._path[i]) { hit = cur.children[j]; break; }
+      }
+      if (!hit) return null;
+      cur = hit;
+    }
+  }
+  if (cur.name === d.name) return cur;
+  if (cur.children) {
+    for (j = 0; j < cur.children.length; j++) {
+      if (cur.children[j].name === d.name) return cur.children[j];
+    }
+  }
+  return null;
+}
+
+// 展开/定位后把目标节点拉回视口：树重排后节点会跑出当前滚动位置
+function revealNode(name) {
+  requestAnimationFrame(function () {
+    if (!CHART || !name) return;
+    var sc = document.getElementById('chartScroll');
+    var list = CHART.getZr().storage.getDisplayList();
+    var b = null;
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.style && el.style.text === name) {
+        b = el.getBoundingRect().clone();
+        if (el.transform) b.applyTransform(el.transform);
+        break;
+      }
+    }
+    if (!b) return;
+    var cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    var w = sc.clientWidth, h = sc.clientHeight;
+    if (cy < sc.scrollTop + 30 || cy > sc.scrollTop + h - 30) {
+      sc.scrollTop = Math.max(0, cy - h * 0.45);
+    }
+    if (cx < sc.scrollLeft + 30 || cx > sc.scrollLeft + w - 30) {
+      sc.scrollLeft = Math.max(0, Math.min(sc.scrollWidth - w, cx - w * 0.5));
+    }
+  });
+}
+
+// 结构性变化后把视口对准树的中心：大画布（种级 20000px）的根在竖直正中，
+// 留在 scrollTop=0 只会看到最上面几行叶子；径向布局的圆心同理。
+function centerView() {
+  requestAnimationFrame(function () {
+    var sc = document.getElementById('chartScroll');
+    var el = document.getElementById('chart');
+    if (!sc || !el) return;
+    sc.scrollLeft = isRadial() ? Math.max(0, (el.offsetWidth - sc.clientWidth) / 2) : 0;
+    sc.scrollTop = Math.max(0, (el.offsetHeight - sc.clientHeight) / 2);
+  });
+}
+
+function render(center) {
+  if (!CHART) return;
+  applyCanvasSize();
+  CHART.resize();
+  // 每次都 clear()。ECharts 5.6 的 tree 增量更新在节点集合变化时会抛
+  //   TypeError: Cannot read properties of null (reading '__edge')
+  // （本页旧版实测复现，2026-11-24）。抛出后画布可能停在旧帧，看起来就是
+  // 「按钮点了没反应」。clear() + notMerge 是唯一可靠的路径 —— 展开状态现在
+  // 由本页自己的 collapsed 标记维护（见 buildOption 的 expandAndCollapse:false），
+  // 所以 clear 不会再丢展开状态。
+  CHART.clear();
+  CHART.setOption(buildOption(), { notMerge: true });
+  if (center) centerView();
+}
+
+// ── 详情面板 ───────────────────────────────────────────────
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+  });
+}
+
+function showDetail(d) {
+  var isPlant = (d.plantCount || 0) > 0;
+  var h = '';
+  h += '<div class="dt">' + esc(d.name) + '</div>';
+  h += '<div class="sub">' + (RANK_CN[d.rank] || d.rank) + ' · ' + (RANK_EN[d.rank] || d.rank) + '</div>';
+
+  h += '<div style="margin-bottom:10px">';
+  if (d.rank === 'species') {
+    h += d.plant ? '<span class="tag plant">植物病毒 Plant virus</span>'
+                 : '<span class="tag nonplant">非植物病毒 Non-plant</span>';
+  } else if (isPlant) {
+    h += '<span class="tag plant">植物病毒分支 Plant branch</span>';
+  } else {
+    h += '<span class="tag gray">非植物病毒骨架 Non-plant backbone</span>';
+  }
+  h += '</div>';
+
+  h += '<div class="kv">';
+  h += '<div class="c"><div class="l">植物病毒种 Plant spp.</div><div class="v">' + (d.plantCount || 0) + '</div></div>';
+  h += '<div class="c"><div class="l">全部种 All spp.</div><div class="v">' + (d.allCount || (d.rank === 'species' ? 1 : 0)) + '</div></div>';
+  if (d.genome) h += '<div class="c" style="grid-column:1/-1"><div class="l">基因组 Genome</div><div class="v" style="font-size:13px">' + esc(d.genome) + '</div></div>';
+  if (d.ictvId) h += '<div class="c" style="grid-column:1/-1"><div class="l">ICTV ID</div><div class="v" style="font-size:12.5px;font-weight:500">' + esc(d.ictvId) + '</div></div>';
+  h += '</div>';
+
+  if (d._path && d._path.length) {
+    h += '<div class="ctl-title" style="margin-top:4px">谱系 Lineage</div><div class="pathrow">';
+    for (var i = 0; i < d._path.length; i++) {
+      h += '<span class="pchip" role="button" tabindex="0" data-locate="' + esc(d._path[i]) + '">' + esc(d._path[i]) + '</span>';
+    }
+    h += '<span class="pchip cur">' + esc(d.name) + '</span></div>';
+  }
+
+  if (d.rank === 'family' && FAM_COLOR[d.name]) {
+    h += '<div class="btnrow" style="margin-bottom:10px"><button class="act" data-hl="' + esc(d.name) + '">' +
+         (ISOLATED === d.name ? '显示全部 Show all' : '只看该科 Isolate') + '</button></div>';
+  }
+
+  if (!isPlant && d.rank !== 'species') {
+    h += '<div class="note">该分支不含植物病毒，在树中仅作灰色骨架展示、不向下展开。<br>' +
+         'This branch contains no plant virus; shown as a grey backbone and not expanded.</div>';
+  }
+
+  document.getElementById('detailBody').innerHTML = h;
+  document.getElementById('detail').classList.add('open');
+  scheduleResize();
+
+  document.getElementById('detailBody').querySelectorAll('[data-locate]').forEach(function (el) {
+    el.addEventListener('click', function () { locate(el.getAttribute('data-locate')); });
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); locate(el.getAttribute('data-locate')); }
+    });
+  });
+  var hb = document.getElementById('detailBody').querySelector('[data-hl]');
+  if (hb) hb.addEventListener('click', function () { toggleFamily(hb.getAttribute('data-hl')); });
+}
+
+function clearDetail() {
+  document.getElementById('detailBody').innerHTML =
+    '<div class="emptyhint">点击树中的任意节点查看详情。<br>Click any node in the tree to inspect it.</div>';
+  document.getElementById('detail').classList.remove('open');
+  scheduleResize();
+}
+
+// ── 高亮某一科 ─────────────────────────────────────────────
+// ── 只看某个科：直接把渲染根换成该科的子树 ──────────────────
+// 口径：点图例里的科 = 只看该科（含其下全部属/种），再点一次恢复全树。
+// 旧版只做了「变暗高亮」，既没隐藏别的科，在 Order 层时甚至连这个科都还没画出来，
+// 于是用户只能看到一张完整的大树 —— 和提示语 "Click a family to isolate it" 不符。
+// 实现：TREE 保持不变（搜索索引/详情/点击回查都还指向完整树），只把 series 的
+// data 换成该科节点；不再需要摘枝/放回，也不存在与非植物开关互相干扰的问题。
+function applyIsolation(fam) {
+  ISOLATED = null;
+  VIEW_ROOT = TREE;
+  if (!fam || !TREE) { updateStats(); return; }
+  var arr = INDEX[fam.toLowerCase()] || [], target = null;
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i].rank === 'family') { target = arr[i]; break; }
+  }
+  if (!target) return;
+  applyDepth(TREE, parseInt(document.getElementById('depth').value, 10) || 6);
+  target.collapsed = false;      // 进来就能看到科下面的属
+  ISOLATED = target.name;
+  VIEW_ROOT = target;
+  updateStats();                 // 顶栏 "taxa shown" 跟着只看视图走
+}
+
+function toggleFamily(fam) {
+  var on = (ISOLATED !== fam);
+  if (on) {
+    // 在目/科层时先展开到科，否则这个科本身都还没画出来
+    var d = parseInt(document.getElementById('depth').value, 10) || 6;
+    if (d < 6) { d = 6; document.getElementById('depth').value = '6'; }
+    HIGHLIGHT = fam;
+  } else {
+    HIGHLIGHT = null;
+  }
+  applyIsolation(on ? fam : null);
+  renderLegend();
+  recolor(TREE, null);
+  render(true);
+  if (!on) { clearDetail(); return; }
+  var arr = INDEX[fam.toLowerCase()] || [];
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i].rank === 'family') {
+      showDetail(arr[i]);
+      // 详情面板落定后如果科还在视口外，只滚到「刚好能看见它」，不从根上砍掉
+      setTimeout(function () { revealNode(fam); }, 320);
+      break;
+    }
+  }
+}
+
+function renderLegend() {
+  var h = '';
+  for (var i = 0; i < FAM_LIST.length; i++) {
+    var f = FAM_LIST[i];
+    var off = ISOLATED && ISOLATED !== f.name;
+    h += '<div class="lg' + (off ? ' off' : '') + '" tabindex="0" role="button" aria-pressed="' +
+         (ISOLATED === f.name ? 'true' : 'false') + '" data-fam="' + esc(f.name) + '">' +
+         '<span class="sw" style="background:' + f.color + '"></span>' +
+         '<span class="nm">' + esc(f.name) + '</span><span class="ct">' + f.count + '</span></div>';
+  }
+  var box = document.getElementById('legend');
+  box.innerHTML = h;
+  var note = document.getElementById('isoNote');
+  if (note) {
+    note.style.display = ISOLATED ? 'block' : 'none';
+    note.textContent = ISOLATED ? ('只看 ' + ISOLATED + ' · 再点一次科名或按 Reset 恢复全部') : '';
+  }
+  box.querySelectorAll('.lg').forEach(function (el) {
+    el.addEventListener('click', function () { toggleFamily(el.getAttribute('data-fam')); });
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggleFamily(el.getAttribute('data-fam')); }
+    });
+  });
+}
+
+// ── 搜索 ───────────────────────────────────────────────────
+var NAME_MAP = null;
+function loadNameMap() {
+  if (NAME_MAP) return Promise.resolve(NAME_MAP);
+  return fetch('/reference/data/name_mapping.tsv')
+    .then(function (r) { return r.ok ? r.text() : ''; })
+    .then(function (t) {
+      var m = {};
+      if (t) {
+        var lines = t.split('\n');
+        for (var i = 1; i < lines.length; i++) {
+          var p = lines[i].split('\t');
+          if (p.length >= 2 && p[0].trim() && p[1].trim()) m[p[0].trim().toLowerCase()] = p[1].trim();
+        }
+      }
+      NAME_MAP = m; return m;
+    })
+    .catch(function () { NAME_MAP = {}; return NAME_MAP; });
+}
+
+function search(q) {
+  q = (q || '').trim().toLowerCase();
+  var drop = document.getElementById('searchdrop');
+  if (!q) { drop.style.display = 'none'; return; }
+
+  var hits = [];
+  for (var k in INDEX) {
+    if (k.indexOf(q) === 0) {
+      var a = INDEX[k];
+      for (var i = 0; i < a.length; i++) if (a[i].rank !== 'species') hits.push(a[i]);
+    }
+    if (hits.length > 50) break;
+  }
+  if (hits.length < 10) {
+    for (var k2 in INDEX) {
+      if (k2.indexOf(q) > 0) {
+        var b = INDEX[k2];
+        for (var j = 0; j < b.length; j++) if (b[j].rank !== 'species') hits.push(b[j]);
+      }
+      if (hits.length > 30) break;
+    }
+  }
+  // 模糊兜底：别名映射与字面匹配都没命中时，按拼写/词序放宽
+  if (!hits.length && q.length >= 4 && window.VirusSearch && VirusSearch.isLoaded()) {
+    for (var k3 in INDEX) {
+      if (!VirusSearch.matches(q, k3)) continue;
+      var c3 = INDEX[k3];
+      for (var i3 = 0; i3 < c3.length; i3++) if (c3[i3].rank !== 'species') hits.push(c3[i3]);
+      if (hits.length > 30) break;
+    }
+  }
+  loadNameMap().then(function (m) {
+    var mapped = m[q];
+    if (mapped && INDEX[mapped.toLowerCase()]) {
+      var c = INDEX[mapped.toLowerCase()];
+      for (var i2 = c.length - 1; i2 >= 0; i2--) hits.unshift(c[i2]);
+    }
+    paintHits(hits);
+  });
+}
+
+function paintHits(hits) {
+  var drop = document.getElementById('searchdrop');
+  var seen = {}, uniq = [];
+  for (var i = 0; i < hits.length; i++) {
+    var k = hits[i].name + '|' + hits[i].rank;
+    if (!seen[k]) { seen[k] = 1; uniq.push(hits[i]); }
+    if (uniq.length >= 40) break;
+  }
+  if (!uniq.length) {
+    drop.innerHTML = '<div class="sitem" style="color:#a5b1bd;cursor:default">无匹配 / no match</div>';
+    drop.style.display = 'block'; return;
+  }
+  uniq.sort(function (a, b) { return (b.plantCount || 0) - (a.plantCount || 0); });
+  var h = '';
+  for (var j = 0; j < uniq.length; j++) {
+    var n = uniq[j];
+    h += '<div class="sitem" data-name="' + esc(n.name) + '">' +
+         '<span class="badge r-' + n.rank + '">' + (RANK_CN[n.rank] || n.rank) + '</span>' +
+         '<span class="nm">' + esc(n.name) + '</span><span class="ct">' + (n.plantCount || 0) + '</span></div>';
+  }
+  drop.innerHTML = h;
+  drop.style.display = 'block';
+  drop.querySelectorAll('.sitem[data-name]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      drop.style.display = 'none';
+      document.getElementById('search').value = el.getAttribute('data-name');
+      locate(el.getAttribute('data-name'));
+    });
+  });
+}
+
+function locate(name) {
+  var arr = INDEX[name.toLowerCase()];
+  if (!arr || !arr.length) return;
+  var best = arr[0];
+  for (var i = 0; i < arr.length; i++) if ((arr[i].plantCount || 0) > 0) { best = arr[i]; break; }
+  // 「只看某科」时树里没有别的分支 —— 先恢复全树，否则搜索另一个科会静默失败
+  if (ISOLATED) { HIGHLIGHT = null; applyIsolation(null); renderLegend(); }
+  // 目标是非植物病毒分支、而该分支当前被隐藏时，先把开关打开再定位 ——
+  // 否则 expandTo() 在树上根本找不到这个节点，用户搜了却什么也没发生。
+  if (!(best.plantCount > 0) && !document.getElementById('showGray').checked) {
+    document.getElementById('showGray').checked = true;
+    applyNonPlant();
+  }
+  expandTo(best);
+  render();
+  showDetail(best);
+  setTimeout(function () { revealNode(best.name); }, 320);
+}
+
+// ── 导出 ───────────────────────────────────────────────────
+function exportPng() {
+  var el = document.getElementById('chart');
+  var area = (el.clientWidth || 1) * (el.clientHeight || 1);
+  // 大画布 2 倍图会超过浏览器 canvas 上限（且几十 MB），按面积降采样
+  var ratio = area > 6e6 ? 1 : 2;
+  var url;
+  try {
+    url = CHART.getDataURL({ type: 'png', pixelRatio: ratio, backgroundColor: '#fff' });
+  } catch (e) {
+    var st = document.getElementById('sizeStat');
+    if (st) { st.textContent = 'PNG 导出失败：画布过大，请先点 Fit 收小画布再导出'; st.className = 'szstat warn'; }
+    return;
+  }
+  var a = document.createElement('a');
+  a.href = url; a.download = 'plant_virus_taxonomy_tree.png';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+// ── URL 参数：?layout=radial&depth=7&gray=0&color=0&q=Geminiviridae ──
+function applyUrlParams() {
+  var p = new URLSearchParams(location.search);
+  var need = false;
+
+  var lay = p.get('layout');
+  if (lay === 'radial' || lay === 'orthogonal') {
+    document.getElementById('mOrtho').classList.toggle('on', lay === 'orthogonal');
+    document.getElementById('mRadial').classList.toggle('on', lay === 'radial');
+    need = true;
+  }
+  var dep = parseInt(p.get('depth') || '', 10);
+  if (dep >= 5 && dep <= 8) {
+    document.getElementById('depth').value = String(dep);
+    applyDepth(TREE, dep);
+    need = true;
+  }
+  if (p.get('gray') === '0' || p.get('gray') === '1') {
+    // gray 默认 0（不显示非植物病毒分支）；1 = 显示，0 = 不显示，两种都接受。
+    // 必须在 render() 之前改树，否则渲染出来的还是旧结构。
+    document.getElementById('showGray').checked = (p.get('gray') === '1');
+    applyNonPlant();
+    need = true;
+  }
+  if (p.get('color') === '0') { document.getElementById('showColor').checked = false; recolor(TREE, null); need = true; }
+
+  // 画布尺寸参数：?row=18&span=120&font=13
+  var rg = parseInt(p.get('row') || '', 10);
+  var sp = parseInt(p.get('span') || '', 10);
+  var fz = parseInt(p.get('font') || '', 10);
+  var zm = parseInt(p.get('zoom') || '', 10);
+  var sizeChanged = false;
+  if (rg >= 6 && rg <= 60) { document.getElementById('rowGap').value = String(rg); sizeChanged = true; }
+  if (sp >= 20 && sp <= 300) { document.getElementById('spanW').value = String(sp); sizeChanged = true; }
+  if (fz >= 8 && fz <= 18) { document.getElementById('fontSize').value = String(fz); sizeChanged = true; }
+  if (zm >= 10 && zm <= 200) { document.getElementById('zoom').value = String(zm); sizeChanged = true; }
+  if (sizeChanged) { syncSizeLabels(); need = true; }
+
+  if (need) render(true);
+
+  var q = p.get('q');
+  if (q) setTimeout(function () { locate(q); }, 150);
+}
+
+// ── 滚轮缩放 + 拖动平移 ────────────────────────────────────
+// 旧版靠 ECharts 的 roam 提供这两个手势；改成画布滚动框以后 roam 关掉了，
+// 这里在滚动框上重新实现：滚轮以鼠标位置为中心缩放（改的是 Zoom 滑杆，
+// 所以和滑杆/URL 参数是同一个状态），按住拖动 = 平移。
+function bindZoomPan() {
+  var sc = document.getElementById('chartScroll');
+  var el = document.getElementById('chart');
+  if (!sc || !el) return;
+
+  var wheelT = null;
+  sc.addEventListener('wheel', function (e) {
+    // 浏览器缩放(Ctrl+滚轮)与左右平移(Shift+滚轮)保持原生行为
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!CHART) return;
+    e.preventDefault();
+
+    var zEl = document.getElementById('zoom');
+    var cur = parseInt(zEl.value, 10) || 100;
+    var next = Math.max(10, Math.min(200, Math.round(cur * (e.deltaY < 0 ? 1.12 : 1 / 1.12))));
+    if (next === cur) return;
+
+    // 记下光标在画布内的相对位置（0–1），重排后把这个点还原到光标下
+    var r0 = el.getBoundingClientRect();
+    var fx = (e.clientX - r0.left) / (r0.width || 1);
+    var fy = (e.clientY - r0.top) / (r0.height || 1);
+    zEl.value = String(next);
+    syncSizeLabels();
+
+    clearTimeout(wheelT);
+    wheelT = setTimeout(function () {
+      render();
+      requestAnimationFrame(function () {
+        var r1 = el.getBoundingClientRect();
+        // 把这个点从当前位置挪回光标下（正负号别写反，否则会被 clamp 在 0）
+        sc.scrollLeft += (r1.left + fx * r1.width) - e.clientX;
+        sc.scrollTop += (r1.top + fy * r1.height) - e.clientY;
+      });
+    }, 60);
+  }, { passive: false });
+
+  var drag = null;
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    drag.moved = true;
+    el.classList.add('dragging');
+    sc.scrollLeft = drag.sl - dx;
+    sc.scrollTop = drag.st - dy;
+  }
+  function onUp(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    var moved = drag.moved;
+    drag = null;
+    el.classList.remove('dragging');
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    if (moved) DRAG_END = Date.now();
+  }
+  el.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    drag = { x: e.clientX, y: e.clientY, sl: sc.scrollLeft, st: sc.scrollTop,
+             id: e.pointerId, moved: false };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+}
+
+// ── 启动 ───────────────────────────────────────────────────
+function boot() {
+  fetch('taxonomy_tree.json')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      TREE = toEcharts(d.tree, null, []);
+      countAll(TREE);
+      buildIndex(TREE);
+
+      var fams = [];
+      (function walk(n) {
+        if (n.rank === 'family' && n.plantCount > 0) fams.push({ name: n.name, count: n.plantCount });
+        if (n.children) for (var i = 0; i < n.children.length; i++) walk(n.children[i]);
+      })(TREE);
+      FAM_LIST = assignColors(fams);
+
+      renderLegend();
+      document.getElementById('s-fam').textContent = d.meta.plant_families;
+      document.getElementById('s-gen').textContent = d.meta.plant_genera;
+      document.getElementById('s-sp').textContent = d.meta.plant_species.toLocaleString();
+      // "taxa shown" 由 updateStats() 维护 —— 它必须跟着「非植物病毒分支」开关走
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('chartScroll').style.display = 'block';
+      var el = document.getElementById('chart');
+      CHART = echarts.init(el, null, { renderer: 'canvas' });
+      // 给顶栏标签页控制器用：分子树标签页激活期间本视图是 display:none，
+      // 切回来时容器尺寸已失效，必须显式重算画布。
+      window.PV = window.PV || {};
+      window.PV.taxChart = CHART;
+      // 从分子树标签页切回来：容器刚从 display:none 恢复，宽高都要重新算，
+      // 且 left/right 边距是按旧宽度写的固定像素 —— 必须整棵重排，不能只 resize()。
+      window.PV.taxShow = function () { render(); };
+      applyDepth(TREE, 6);
+      recolor(TREE, null);
+      applyNonPlant();          // 默认隐藏非植物病毒分支（开关在 HTML 里默认不勾选）
+      render(true);
+      window.addEventListener('resize', scheduleResize);
+
+      CHART.on('click', function (p) {
+        if (Date.now() - DRAG_END < 350) return;   // 拖动平移不算点击
+        if (!p.data || !p.data.rank) return;
+        var d = p.data;
+        // 展开/收起自己维护：翻 collapsed 再整体重绘。
+        // 注意 p.data 是 ECharts 克隆出来的副本，改它不会影响 TREE ——
+        // 必须按 _path + name 找回真身，否则下一次 render() 又从 TREE 生成，
+        // 看起来就是「点了展开又弹回去」。
+        var real = realNode(d);
+        if (real && real.children && real.children.length && real.rank !== 'species') {
+          real.collapsed = !real.collapsed;
+          render();
+          // 详情面板展开会再触发一次重排（scheduleResize 120ms），等它落定后再定位
+          setTimeout(function () { revealNode(real.name); }, 320);
+        }
+        showDetail(d);
+      });
+
+      bindZoomPan();
+
+      clearDetail();
+      applyUrlParams();
+    })
+    .catch(function (e) {
+      document.getElementById('loading').innerHTML =
+        '<div style="color:#c0392b">加载失败 Failed to load taxonomy_tree.json<br><small>' + esc(e.message) + '</small></div>';
+    });
+}
+
+// ── 控件 ───────────────────────────────────────────────────
+function setLayout(v) {
+  document.getElementById('mOrtho').classList.toggle('on', v === 'orthogonal');
+  document.getElementById('mRadial').classList.toggle('on', v === 'radial');
+  if (CHART) render(true);
+}
+
+// 展示方式预设：一键改三根滑杆（行距 / 横向长度 / 字号）
+var PRESETS = {
+  compact:  { row: 8,  span: 80,  font: 10 },
+  standard: { row: 16, span: 100, font: 12 },
+  large:    { row: 30, span: 150, font: 14 },
+  poster:   { row: 46, span: 220, font: 16 }
+};
+
+function syncSizeLabels() {
+  document.getElementById('rowVal').textContent = document.getElementById('rowGap').value;
+  document.getElementById('spanVal').textContent = document.getElementById('spanW').value;
+  document.getElementById('fontVal').textContent = document.getElementById('fontSize').value;
+  document.getElementById('zoomVal').textContent = document.getElementById('zoom').value;
+}
+
+function setSizeCtl(row, span, font) {
+  document.getElementById('rowGap').value = row;
+  document.getElementById('spanW').value = span;
+  document.getElementById('fontSize').value = font;
+  syncSizeLabels();
+}
+
+var SIZE_T = null;
+function renderSoon() {
+  clearTimeout(SIZE_T);
+  SIZE_T = setTimeout(function () { if (CHART) render(); }, 140);
+}
+
+// 缩放时保持视口中心不动：先记相对位置，重排后按新画布尺寸还原
+function renderAtAnchor() {
+  var sc = document.getElementById('chartScroll');
+  var el = document.getElementById('chart');
+  if (!CHART || !sc || !el) return;
+  var ow = el.offsetWidth || 1, oh = el.offsetHeight || 1;
+  var fx = (sc.scrollLeft + sc.clientWidth / 2) / ow;
+  var fy = (sc.scrollTop + sc.clientHeight / 2) / oh;
+  render();
+  requestAnimationFrame(function () {
+    var nw = el.offsetWidth || 1, nh = el.offsetHeight || 1;
+    sc.scrollLeft = Math.max(0, fx * nw - sc.clientWidth / 2);
+    sc.scrollTop = Math.max(0, fy * nh - sc.clientHeight / 2);
+  });
+}
+
+var ZOOM_T = null;
+function zoomSoon() {
+  clearTimeout(ZOOM_T);
+  ZOOM_T = setTimeout(renderAtAnchor, 140);
+}
+
+function wire() {
+  var s = document.getElementById('search'), timer = null;
+  s.addEventListener('input', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () { search(s.value); }, 160);
+  });
+  s.addEventListener('focus', function () { loadNameMap(); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.searchwrap')) document.getElementById('searchdrop').style.display = 'none';
+  });
+
+  document.getElementById('mOrtho').addEventListener('click', function () { setLayout('orthogonal'); });
+  document.getElementById('mRadial').addEventListener('click', function () { setLayout('radial'); });
+
+  document.getElementById('depth').addEventListener('change', function (e) {
+    if (!TREE) return;
+    applyDepth(TREE, parseInt(e.target.value, 10));
+    render(true);
+  });
+
+  document.getElementById('zoom').addEventListener('input', function () {
+    syncSizeLabels();
+    zoomSoon();
+  });
+  document.getElementById('zoom').addEventListener('change', function () {
+    syncSizeLabels();
+    renderAtAnchor();
+  });
+
+  // —— 树尺寸：行距 / 横向长度 / 字号 ——
+  ['rowGap', 'spanW', 'fontSize'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', function () { syncSizeLabels(); renderSoon(); });
+    el.addEventListener('change', function () {
+      syncSizeLabels();
+      document.getElementById('displayPreset').value = 'custom';
+      if (CHART) render(true);
+    });
+  });
+  document.getElementById('displayPreset').addEventListener('change', function (e) {
+    var p = PRESETS[e.target.value];
+    if (!p) return;
+    setSizeCtl(p.row, p.span, p.font);
+    if (CHART) render(true);
+  });
+
+  document.getElementById('showGray').addEventListener('change', function () {
+    if (!CHART) return;
+    applyNonPlant();   // 先在树上摘除/放回，再渲染 —— 顺序反了会渲染出旧结构
+    render(true);
+  });
+  document.getElementById('showSpLabel').addEventListener('change', function () { if (CHART) render(); });
+  document.getElementById('showColor').addEventListener('change', function () {
+    if (!CHART) return;
+    recolor(TREE, null);
+    render();
+  });
+
+  document.getElementById('btnReset').addEventListener('click', function () {
+    if (!TREE) return;
+    HIGHLIGHT = null;
+    applyIsolation(null);      // 先退出「只看某科」，再从完整树重算
+    renderLegend();
+    applyDepth(TREE, 6);
+    document.getElementById('depth').value = '6';
+    document.getElementById('showGray').checked = false;
+    document.getElementById('showSpLabel').checked = false;
+    document.getElementById('showColor').checked = true;
+    document.getElementById('displayPreset').value = 'standard';
+    document.getElementById('zoom').value = '100';
+    setSizeCtl(16, 100, 12);
+    recolor(TREE, null);
+    applyNonPlant();
+    setLayout('orthogonal');
+    requestAnimationFrame(function () {
+      var sc = document.getElementById('chartScroll');
+      sc.scrollTop = 0; sc.scrollLeft = 0;
+    });
+    clearDetail();
+  });
+  document.getElementById('btnFit').addEventListener('click', function () {
+    if (!TREE) return;
+    applyDepth(TREE, 5);
+    document.getElementById('depth').value = '5';
+    render();
+  });
+  // Fit：行距压到刚好整棵树装进视口（总览模式），横向回到 100%
+  document.getElementById('btnShowAll').addEventListener('click', function () {
+    if (!TREE) return;
+    var sc = document.getElementById('chartScroll');
+    var vh = Math.max(420, sc.clientHeight || 0);
+    var leaves = Math.max(1, visibleLeaves());
+    var row = Math.max(6, Math.min(60, Math.floor((vh - 90) / leaves)));
+    document.getElementById('zoom').value = '100';
+    setSizeCtl(row, 100, document.getElementById('fontSize').value);
+    document.getElementById('displayPreset').value = 'custom';
+    render(true);
+    requestAnimationFrame(function () { sc.scrollTop = 0; sc.scrollLeft = 0; });
+  });
+  document.getElementById('btnPng').addEventListener('click', exportPng);
+  syncSizeLabels();
+
+  // 详情面板关闭：× 按钮与 Esc 键。clearDetail() 清空内容并收起面板。
+  document.getElementById('detailClose').addEventListener('click', clearDetail);
+  document.getElementById('mdetailClose').addEventListener('click', function () {
+    document.getElementById('mdetail').classList.remove('open');
+    scheduleResize();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    // 输入框内按 Esc 不拦截（可能用于清词）
+    var t = ev.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+    var closed = false;
+    ['detail', 'mdetail'].forEach(function (id) {
+      var p = document.getElementById(id);
+      if (p.classList.contains('open')) {
+        p.classList.remove('open');
+        closed = true;
+      }
+    });
+    if (closed) {
+      document.getElementById('detailBody').innerHTML =
+        '<div class="emptyhint">点击树中的任意节点查看详情。<br>Click any node in the tree to inspect it.</div>';
+      scheduleResize();
+    }
+  });
+}
+
+// i18n.js 只替换 textContent，placeholder 需要单独处理
+function fixPlaceholders() {
+  var el = document.getElementById('search');
+  var spec = el.getAttribute('data-i18n-ph');
+  if (!spec) return;
+  var lang = (window.PVDB_i18n && window.PVDB_i18n.lang && window.PVDB_i18n.lang()) || 'en';
+  var parts = spec.split('|');
+  el.placeholder = (lang === 'zh' ? parts[1] : parts[0]) || el.placeholder;
+  // 语言按钮的 id 随 i18n.js 版本变动（v3 用 pvdb-i18n-btn，v4 用 pvdb-lang-btn），
+  // 且按钮由 i18n.js 在运行时注入 —— 用文档级委托、两个 id 都认，与注入时机无关。
+  if (!document._phBound) {
+    document._phBound = true;
+    document.addEventListener('click', function (e) {
+      var id = (e.target && e.target.id) || '';
+      if (id === 'pvdb-lang-btn' || id === 'pvdb-i18n-btn') setTimeout(fixPlaceholders, 0);
+    }, true);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  wire();
+  boot();
+  setTimeout(fixPlaceholders, 80);
+});
+})();
+</script>
+
+<!-- 「分子树」视图脚本（原 /phylo/molecular/index.html 内联脚本抽出，见文件头注释） -->
+<script src="molecular_viewer.js"></script>
+
+<!-- 顶栏标签页控制器：分类树 / 分子树 单页切换 -->
+<script>
+(function () {
+'use strict';
+var PV = window.PV = window.PV || {};
+var tabTax = document.getElementById('tabTax');
+var tabMol = document.getElementById('tabMol');
+var viewTax = document.getElementById('viewTax');
+var viewMol = document.getElementById('viewMol');
+var taxStats = document.getElementById('taxStats');
+var molStats = document.getElementById('molStats');
+
+var TITLES = {
+  tax: ['Virus Phylogeny', '病毒进化关系'],
+  mol: ['ICTV Molecular Trees', 'ICTV 分子进化树']
+};
+
+function lang() {
+  return (window.PVDB_i18n && window.PVDB_i18n.lang && window.PVDB_i18n.lang()) || 'en';
+}
+function applyTitle(v) {
+  var t = TITLES[v];
+  document.title = (lang() === 'zh' ? t[1] : t[0]) || t[0];
+}
+function activeView() { return viewMol.hidden ? 'tax' : 'mol'; }
+
+function show(v) {
+  var mol = (v === 'mol');
+  viewTax.hidden = mol;
+  viewMol.hidden = !mol;
+  tabTax.classList.toggle('on', !mol);
+  tabMol.classList.toggle('on', mol);
+  taxStats.style.display = mol ? 'none' : 'flex';
+  molStats.style.display = mol ? 'flex' : 'none';
+  applyTitle(v);
+  // 视图写进 URL（replaceState，不产生历史记录），刷新/分享直达同一视图
+  var p = new URLSearchParams(location.search);
+  if (mol) p.set('view', 'molecular'); else p.delete('view');
+  var qs = p.toString();
+  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  if (mol) {
+    // 数据未就绪时只登记意愿（见 molecular_viewer.js 的 PV.molStart）
+    if (PV.molStart) PV.molStart();
+  } else if (PV.taxShow) {
+    // 分类树容器刚从 display:none 恢复，尺寸已失效，必须 resize
+    PV.taxShow();
+  }
+}
+
+tabTax.addEventListener('click', function () { show('tax'); });
+tabMol.addEventListener('click', function () { show('mol'); });
+
+// 语言切换后标题跟随。优先用 i18n.js 的官方钩子；文档级委托是兜底
+// （i18n.js 按钮由运行时注入，id 随版本变动，与页面其他处的写法一致）。
+window.PVDB_onLangChange = function () { applyTitle(activeView()); };
+document.addEventListener('click', function (e) {
+  var id = (e.target && e.target.id) || '';
+  if (id === 'pvdb-lang-btn' || id === 'pvdb-i18n-btn') {
+    setTimeout(function () { applyTitle(activeView()); }, 0);
+  }
+}, true);
+
+// i18n.js 在 DOMContentLoaded 会先跑 apply()（注册在前、先触发）；
+// 这里后跑一次，保证初始落地视图的标题不被 <title> 的默认文案盖回去。
+document.addEventListener('DOMContentLoaded', function () { applyTitle(activeView()); });
+
+// 直达：?view=molecular（或 #molecular）落到分子树标签页；
+// 旧地址 /phylo/molecular/ 的跳转页也带此参数进来
+var v = new URLSearchParams(location.search).get('view');
+if (v === 'molecular' || location.hash === '#molecular') show('mol');
+})();
+</script>
+<script src="/lib/ai-assistant.js?v=13" data-context="hub" defer></script>
+</body>
+</html>

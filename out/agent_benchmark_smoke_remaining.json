@@ -1,0 +1,752 @@
+{
+  "meta": {
+    "generated_at": "2026-10-28T08:34:20Z",
+    "dataset": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\22.agent_benchmark\\dataset.jsonl",
+    "dataset_sha256": "7fcb5ba3b757a951a944125880dce97dc369594bf85eae3a8b2d0f3e1b7c7e9e",
+    "base": "http://39.106.101.94",
+    "mode": "knowledge",
+    "agent_types": [],
+    "limit": 3,
+    "timeout": 180.0,
+    "sleep": 0.2,
+    "top_k": 5,
+    "n_cases": 3,
+    "n_errors": 0,
+    "route_counts": {
+      "kb": 3
+    },
+    "difficulty_counts": {
+      "easy": {
+        "n": 1,
+        "accuracy": 0.0
+      },
+      "hard": {
+        "n": 2,
+        "accuracy": 0.5
+      }
+    }
+  },
+  "dataset_counts": {
+    "taxonomy": 40,
+    "host_vector": 30,
+    "structures": 20,
+    "onekp_association": 25,
+    "multi_hop": 20,
+    "unanswerable": 20
+  },
+  "selected_counts": {
+    "onekp_association": 1,
+    "multi_hop": 1,
+    "unanswerable": 1
+  },
+  "aggregates": {
+    "by_type": [
+      {
+        "task_type": "onekp_association",
+        "n": 1,
+        "accuracy": 0.0,
+        "avg_citations": 9.0,
+        "citation_rate": 1.0,
+        "citation_faithful_rate": 1.0,
+        "avg_steps": 10.0,
+        "avg_tool_calls": 2.0,
+        "efficiency": 0.0,
+        "p50_latency_ms": 6411.4,
+        "p95_latency_ms": 6411.4,
+        "refusal_accuracy": null,
+        "avg_host_vector_containment": null,
+        "n_errors": 0
+      },
+      {
+        "task_type": "multi_hop",
+        "n": 1,
+        "accuracy": 0.0,
+        "avg_citations": 16.0,
+        "citation_rate": 1.0,
+        "citation_faithful_rate": 1.0,
+        "avg_steps": 11.0,
+        "avg_tool_calls": 3.0,
+        "efficiency": 0.0,
+        "p50_latency_ms": 7248.4,
+        "p95_latency_ms": 7248.4,
+        "refusal_accuracy": null,
+        "avg_host_vector_containment": null,
+        "n_errors": 0
+      },
+      {
+        "task_type": "unanswerable",
+        "n": 1,
+        "accuracy": 1.0,
+        "avg_citations": 8.0,
+        "citation_rate": 1.0,
+        "citation_faithful_rate": 0.0,
+        "avg_steps": 10.0,
+        "avg_tool_calls": 2.0,
+        "efficiency": 0.1,
+        "p50_latency_ms": 5605.6,
+        "p95_latency_ms": 5605.6,
+        "refusal_accuracy": 1.0,
+        "avg_host_vector_containment": null,
+        "n_errors": 0
+      }
+    ],
+    "overall": {
+      "n": 3,
+      "accuracy": 0.3333,
+      "avg_citations": 11.0,
+      "citation_rate": 1.0,
+      "citation_faithful_rate": 0.6667,
+      "avg_steps": 10.333,
+      "avg_tool_calls": 2.333,
+      "efficiency": 0.033333,
+      "p50_latency_ms": 6411.4,
+      "p95_latency_ms": 7164.7,
+      "refusal_accuracy": 1.0,
+      "avg_host_vector_containment": null,
+      "n_errors": 0
+    }
+  },
+  "cases": [
+    {
+      "id": "okp-001",
+      "task_type": "onekp_association",
+      "difficulty": "easy",
+      "question": "In the OneKP virus-host association analysis, how is the association between Agave yellow streak virus Jalisco 1 and Agave tequilana classified (known, extended, or novel)?",
+      "gold_answer": "Known (host match)",
+      "acceptable_answers": [
+        "known host match",
+        "known host",
+        "known association",
+        "known"
+      ],
+      "required_entities": [
+        "Agave yellow streak virus Jalisco 1",
+        "Agave tequilana"
+      ],
+      "source_files": [
+        "13.onekp_virus/virus_host_full_analysis.csv"
+      ],
+      "formalization": {
+        "subject": "Agave yellow streak virus Jalisco 1",
+        "relation": "onekp_association_with",
+        "object": "Agave tequilana",
+        "category": "Known (host match)"
+      },
+      "unanswerable": false,
+      "response": {
+        "mode": "knowledge",
+        "answer": "**1) Direct answer — the requested classification is not present in the retrieved fragments.** None of the fragments [1]–[10] mention \"Agave yellow streak virus Jalisco 1,\" nor do they describe a OneKP (1000 Plants) virus–host association analysis or any known/extended/novel classification scheme. I cannot state how that association is classified without fabricating information.\n\n**2) Key details — what the fragments do and do not cover**\n\n- **Agave-infecting viruses documented in the fragments:**\n  - *Agave virus T* (AgVT), a novel tepovirus (genus *Tepovirus*, family *Betaflexiviridae*), identified from transcriptome data of a stem sample of blue agave (*Agave tequilana*) [1][2]. Genome: three ORFs — 1605-aa replicase (REP), 355-aa movement protein (MP), 220-aa coat protein (CP) [1].\n  - *Agave associated crinivirus A* (AaCA), proposed as the first monopartite member of genus *Crinivirus* (family *Closteroviridae*), found by high-throughput sequencing in an *A. tequilana* leaf sample from California; 16,161 bp genome with HSP70h and three CP homologs (CPh, CP, CPm), plus two unique ORFs downstream of CPm; monopartite nature verified by PCR/Sanger sequencing [3].\n  - *Agave tequilana* leaf virus (ATLV) is mentioned only as a phylogenetic relative of a new grapevine vitivirus (66.8% CP aa identity) [5].\n- **Agave disease context:** agave wilt involves *Fusarium solani* / *F. oxysporum* and age-related loss of root hexoses (\"sink-induced loss of resistance\") [4] — a fungal, not viral, disease.\n- **Missing entirely:** \"Agave yellow streak virus Jalisco 1,\" the OneKP dataset, and any known/extended/novel association framework. The fragments also contain no Virus Profile entry for any agave virus (the only Virus Profile present is for *Narcissus late season yellows virus* [9]).\n\n**3) Mechanisms & evidence**\n\n- The closest relevant evidence is the discovery pipeline for agave viruses: AgVT was found via transcriptome mining and placed in the \"PVT-clade\" of tepoviruses alongside potato virus T [1]; AaCA was found via metagenomic screening and clusters basally with criniviruses in HSP70h phylogeny [3]. Neither paper reports a OneKP-based host-association classification.\n- Fragments [6]–[10] concern unrelated hosts (Tylophora indica/CMV, maize/mastreviruses, Narcissus potyviruses) and provide no agave data.\n\n**4) Practical notes**\n\n- If the OneKP association table is available as a platform tool/dataset, it would need to be queried directly — the retrieved knowledge-base fragments do not include it.\n- For agave virus detection, the fragments support HTS/transcriptome sequencing with phylogenetic confirmation (REP/MP/CP for tepoviruses [1]; HSP70h for criniviruses [3]) and PCR/Sanger verification of genome architecture [3].\n\n**Bottom line:** The classification of *Agave yellow streak virus Jalisco 1* × *Agave tequilana* (known/extended/novel) is **not answerable from the provided fragments**; the only documented agave–virus associations here are AgVT [1][2] and AaCA [3], neither of which is linked to OneKP analysis.",
+        "citations": [
+          {
+            "ref": 1,
+            "source": "Papers",
+            "title": "A novel tepovirus, Agave virus T, identified by the analysis of the transcriptome data of blue agave (Agave tequilana).",
+            "url": "https://doi.org/10.4149/av_2021_107",
+            "year": "2021"
+          },
+          {
+            "ref": 3,
+            "source": "Papers",
+            "title": "Agave associated crinivirus A: a novel monopartite crinivirus homolog isolated from agave.",
+            "url": "https://doi.org/10.1007/s00705-026-06580-x",
+            "year": "2026"
+          },
+          {
+            "ref": 4,
+            "source": "Papers",
+            "title": "Agave Wilt Susceptibility by Reduction of Free Hexoses in Root Tissue of",
+            "url": "https://doi.org/10.3390/ijms25137357",
+            "year": "2024"
+          },
+          {
+            "ref": 5,
+            "source": "Papers",
+            "title": "Identification of a novel vitivirus from grapevines in New Zealand.",
+            "url": "https://doi.org/10.1007/s00705-017-3581-0",
+            "year": "2018"
+          },
+          {
+            "ref": 6,
+            "source": "Papers",
+            "title": "First report of cucumber mosaic virus infecting antamul vine (",
+            "url": "https://doi.org/10.1007/s13337-018-0501-1",
+            "year": "2019"
+          },
+          {
+            "ref": 7,
+            "source": "Papers",
+            "title": "Molecular analysis of maize (Zea mays L.)-infecting mastreviruses in Ethiopia reveals marked diversity of virus genomes and a novel species.",
+            "url": "https://doi.org/10.1007/s11262-019-01655-1",
+            "year": "2019"
+          },
+          {
+            "ref": 8,
+            "source": "DPV",
+            "title": "Narcissus late season yellows virus"
+          },
+          {
+            "ref": 9,
+            "source": "Virus Profile",
+            "title": "Narcissus late season yellows virus",
+            "url": "/explorer/?profile=Potyvirus%20narcissuslineae"
+          },
+          {
+            "ref": 10,
+            "source": "Literature",
+            "title": "First Report of Narcissus degeneration virus, Narcissus late season yellows virus, and Narcissus symptomless virus on Narcissus in New Zealand.",
+            "url": "https://doi.org/10.1094/PDIS-93-9-0964A",
+            "year": "2009"
+          }
+        ],
+        "route": "kb",
+        "evidence": {
+          "coverage": 0.571,
+          "matched_terms": [
+            "agave",
+            "analysis",
+            "classified",
+            "host",
+            "known",
+            "novel",
+            "tequilana",
+            "virus"
+          ],
+          "missing_terms": [
+            "association",
+            "extended",
+            "jalisco",
+            "onekp",
+            "streak",
+            "yellow"
+          ],
+          "tool_fragments": 2,
+          "weak": false
+        },
+        "trace": [
+          {
+            "step": "received",
+            "label": "Question received",
+            "detail": "In the OneKP virus-host association analysis, how is the association between Agave yellow streak virus Jalisco 1 and Agave tequilana classified (known, extended",
+            "status": "done"
+          },
+          {
+            "step": "relevance",
+            "label": "Checking query relevance",
+            "detail": "Knowledge-base question",
+            "status": "done"
+          },
+          {
+            "step": "retrieval",
+            "label": "Searching knowledge base",
+            "detail": "8 fragments",
+            "status": "done",
+            "ms": 502,
+            "code": "kb.search(top_k=8, per_doc_limit=2)"
+          },
+          {
+            "step": "hits",
+            "label": "Loaded fragments",
+            "detail": "Papers 7 · DPV 1 · top score 39.21",
+            "status": "done"
+          },
+          {
+            "step": "tool_plan",
+            "label": "Planning tool calls",
+            "detail": "Virus profile · Literature",
+            "status": "done"
+          },
+          {
+            "step": "tool_virus_profile",
+            "label": "Loaded virus profile",
+            "detail": "Potyviridae · Potyvirus · 1 ref / 97 seqs · hosts: Narcissus; Clivia miniata; Narcissus tazetta",
+            "status": "done",
+            "ms": 50
+          },
+          {
+            "step": "tool_literature",
+            "label": "Loaded literature",
+            "detail": "1 papers · 2009–2009",
+            "status": "done",
+            "ms": 53
+          },
+          {
+            "step": "evidence",
+            "label": "Assessing evidence",
+            "detail": "coverage 0.57 · strong · +2 tool fragments",
+            "status": "done"
+          },
+          {
+            "step": "generate",
+            "label": "Generating answer",
+            "detail": "deepseek-chat · non-stream",
+            "status": "done",
+            "ms": 5650
+          },
+          {
+            "step": "citations",
+            "label": "Verifying citations",
+            "detail": "8 cited · 0 invalid",
+            "status": "done"
+          }
+        ],
+        "steps": 10,
+        "tool_calls": 2,
+        "latency_ms": 6411.37929999968,
+        "server_elapsed_ms": 6274,
+        "termination": "ok",
+        "error": null
+      },
+      "metrics": {
+        "correct": false,
+        "reason": "answer refused / no evidence for the association",
+        "score_details": {
+          "category": "Known (host match)"
+        },
+        "citation_count": 9,
+        "has_citation": true,
+        "citation_faithful": true,
+        "steps": 10,
+        "tool_calls": 2,
+        "efficiency": 0.0,
+        "latency_ms": 6411.4,
+        "server_elapsed_ms": 6274
+      }
+    },
+    {
+      "id": "mh-001",
+      "task_type": "multi_hop",
+      "difficulty": "hard",
+      "question": "Name a virus in the family Alphaflexiviridae that is transmitted by Aceria tulipae and has at least one structure record in the platform's structure index.",
+      "gold_answer": "Shallot virus X",
+      "acceptable_answers": [
+        "Shallot virus X"
+      ],
+      "required_entities": [
+        "Alphaflexiviridae",
+        "Aceria tulipae",
+        "Shallot virus X"
+      ],
+      "source_files": [
+        "docs/data/Plant_Virus_Ref.Info.tsv",
+        "8.plant-insect/virus_vector_host.tsv",
+        "15.uniprot_plant_virus_structures/structures_index.tsv"
+      ],
+      "formalization": {
+        "family": "Alphaflexiviridae",
+        "vector": "Aceria tulipae",
+        "relation": "virus_in_family_transmitted_by_with_structure",
+        "valid_viruses": [
+          "Shallot virus X"
+        ]
+      },
+      "unanswerable": false,
+      "response": {
+        "mode": "knowledge",
+        "answer": "## 1) Direct answer\n\nNo virus in the family *Alphaflexiviridae* satisfies both conditions in the retrieved fragments. The *Alphaflexiviridae* members reported as transmitted by *Aceria tulipae* are the allexiviruses (e.g., Garlic virus C and D) [1], but none of the structure records provided belong to an allexivirus — the structure fragments list a polyprotein (AWU67608.1), an NIa-VPg protein (NP_734271.1) and a coat protein (AAB05230.1) [10–14], none of which is identified as an *Alphaflexiviridae* product. The only *Aceria tulipae*-transmitted virus with a clear platform profile is Wheat streak mosaic virus, which belongs to *Potyviridae*, not *Alphaflexiviridae* [3][9].\n\n## 2) Key details\n\n- **Taxonomy:** *Alphaflexiviridae* contains the genera *Allexivirus*, *Botrexvirus*, *Lolavirus*, *Mandarivirus*, *Platypuvirus*, *Potexvirus* and *Sclerodarnavirus* [2].\n- **Transmission within *Alphaflexiviridae*:** Allexiviruses are thought to be mite-borne; Garlic viruses C and D are transmitted by the eriophyid mite *Aceria tulipae*. All are also manually transmissible by sap inoculation, and none could be transmitted by aphids [1].\n- **Other *Aceria tulipae*-transmitted viruses in the fragments (not *Alphaflexiviridae*):**\n  - Shallot virus X — transmissible by *Aceria tulipae* and by sap; widespread in shallot (*Allium ascalonicum*) [6][8].\n  - Wheat streak mosaic virus (*Potyviridae*, genus *Tritimovirus*) — transmitted by adults and all nymphal stages of *Aceria tulipae*, acquired only by nymphs during feeds of ≥15 min, persisting ≥9 days in mites on immune plants, with no transovarial passage [3].\n  - Tritimoviruses and rymoviruses (*Potyviridae*) — transmitted persistently (rymoviruses persistent-circulatively) by *Abacarus hystrix* and *Aceria tulipae* [4].\n- **Platform profile:** Wheat streak mosaic virus (*Potyviridae* · *Tritimovirus*) has 1 reference, 525 sequences, 28 primers, 2 photos and 20 papers, with hosts wheat, *Zea mays* and *Lolium* sp. [9].\n\n## 3) Mechanisms & evidence\n\n- Vector specificity is a useful diagnostic trait: Agropyron mosaic virus is distinguished from WSMV precisely because it is **not** transmitted by *Aceria tulipae* [7].\n- WSMV acquisition/persistence parameters (nymph-only acquisition, ≥15 min feeding, ≥9-day retention, no egg passage) are documented from Slykhuis (1955) and Staples & Allington (1956) [3].\n- Structure records available: polyprotein AWU67608.1 (pLDDT 96.7, 85.7 and 85.5; host \"foxtail\") [10–12]; NIa-VPg protein NP_734271.1 (pLDDT 80.97) [13]; coat protein AAB05230.1 (pLDDT 80.2) [14]. None is annotated to an *Alphaflexiviridae* species.\n- Literature on the WSMV complex includes improved universal WSMV/TriMV qPCR primers (16% and 18% more efficient than established primers; 33/105 Colorado samples false-negative with traditional primers, 2021–2025) [15]; transcriptomic tolerance work in cultivar Hatcher [16]; miRNA responses in cvs Arapahoe and Mace at 18 °C and 27 °C [17]; WSMV/HPWMoV screening in Ukraine (>85% WSMV vs 40% HPWMoV) [18]; genomic diversity and resistance-breaking isolates [19]; and multiplex RT-PCR/HRM detection of WSMV, MMV and BYDV [20].\n\n## 4) Practical notes / what is missing\n\nThe fragments do not contain a structure record explicitly linked to an *Alphaflexiviridae* member, nor a structure accession for any allexivirus; therefore the requested combination cannot be confirmed from the available data. To answer definitively, a structure-index query filtered by family *Alphaflexiviridae* (genus *Allexivirus*) would be needed. Detection options documented here are sap inoculation and mite-transmission assays for allexiviruses [1], and qPCR/multiplex RT-PCR-HRM for the WSMV complex [15][20].",
+        "citations": [
+          {
+            "ref": 1,
+            "source": "ICTV",
+            "title": "Alphaflexiviridae"
+          },
+          {
+            "ref": 3,
+            "source": "DPV",
+            "title": "Wheat streak mosaic virus"
+          },
+          {
+            "ref": 4,
+            "source": "DPV",
+            "title": "Potyviridae family"
+          },
+          {
+            "ref": 5,
+            "source": "DPV",
+            "title": "Ryegrass mosaic virus"
+          },
+          {
+            "ref": 6,
+            "source": "DPV",
+            "title": "Shallot virus X"
+          },
+          {
+            "ref": 7,
+            "source": "DPV",
+            "title": "Agropyron mosaic virus"
+          },
+          {
+            "ref": 9,
+            "source": "Virus Profile",
+            "title": "Wheat streak mosaic virus",
+            "url": "/explorer/?profile=Tritimovirus%20tritici"
+          },
+          {
+            "ref": 10,
+            "source": "Structure",
+            "title": "polyprotein · AWU67608.1",
+            "url": "/structures3d/"
+          },
+          {
+            "ref": 13,
+            "source": "Structure",
+            "title": "NIa-VPg protein · NP_734271.1",
+            "url": "/structures3d/"
+          },
+          {
+            "ref": 14,
+            "source": "Structure",
+            "title": "coat protein · AAB05230.1",
+            "url": "/structures3d/"
+          },
+          {
+            "ref": 15,
+            "source": "Literature",
+            "title": "Improved Diagnostic Tools to Reliably Detect Modern Wheat Mosaic Virus Isolates.",
+            "url": "https://doi.org/10.1094/PDIS-09-25-1938-RE",
+            "year": "2026"
+          },
+          {
+            "ref": 16,
+            "source": "Literature",
+            "title": "Transcriptomic profiling provides molecular insights into tolerance mechanisms in wheat to wheat streak mosaic virus (WSMV).",
+            "url": "https://doi.org/10.1186/s12864-025-12139-y",
+            "year": "2025"
+          },
+          {
+            "ref": 17,
+            "source": "Literature",
+            "title": "Differential regulation of miRNAs involved in the susceptible and resistance responses of wheat cultivars to wheat streak mosaic virus and Triticum mosaic virus.",
+            "url": "https://doi.org/10.1186/s12864-024-10128-1",
+            "year": "2024"
+          },
+          {
+            "ref": 18,
+            "source": "Literature",
+            "title": "Occurrence and Characterization of Wheat Streak Mosaic Virus Found in Mono- and Mixed Infection with High Plains Wheat Mosaic Virus in Winter Wheat in Ukraine.",
+            "url": "https://doi.org/10.3390/v14061220",
+            "year": "2022"
+          },
+          {
+            "ref": 19,
+            "source": "Literature",
+            "title": "Full Genome Evolutionary Studies of Wheat Streak Mosaic-Associated Viruses Using High-Throughput Sequencing.",
+            "url": "https://doi.org/10.3389/fmicb.2021.699078",
+            "year": "2021"
+          },
+          {
+            "ref": 20,
+            "source": "Literature",
+            "title": "Combining multiplex PCR and high-resolution melting for the detection and discrimination of arthropod transmitted viruses of cereals.",
+            "url": "https://doi.org/10.1016/j.jviromet.2020.113823",
+            "year": "2020"
+          }
+        ],
+        "route": "kb",
+        "evidence": {
+          "coverage": 0.615,
+          "matched_terms": [
+            "aceria",
+            "alphaflexiviridae",
+            "family",
+            "least",
+            "one",
+            "transmitted",
+            "tulipae",
+            "virus"
+          ],
+          "missing_terms": [
+            "index",
+            "name",
+            "platform",
+            "record",
+            "structure"
+          ],
+          "tool_fragments": 12,
+          "weak": false
+        },
+        "trace": [
+          {
+            "step": "received",
+            "label": "Question received",
+            "detail": "Name a virus in the family Alphaflexiviridae that is transmitted by Aceria tulipae and has at least one structure record in the platform's structure index.",
+            "status": "done"
+          },
+          {
+            "step": "relevance",
+            "label": "Checking query relevance",
+            "detail": "Knowledge-base question",
+            "status": "done"
+          },
+          {
+            "step": "retrieval",
+            "label": "Searching knowledge base",
+            "detail": "8 fragments",
+            "status": "done",
+            "ms": 484,
+            "code": "kb.search(top_k=8, per_doc_limit=2)"
+          },
+          {
+            "step": "hits",
+            "label": "Loaded fragments",
+            "detail": "DPV 6 · ICTV 2 · top score 56.86",
+            "status": "done"
+          },
+          {
+            "step": "tool_plan",
+            "label": "Planning tool calls",
+            "detail": "Virus profile · Structures · Literature",
+            "status": "done"
+          },
+          {
+            "step": "tool_virus_profile",
+            "label": "Loaded virus profile",
+            "detail": "Potyviridae · Tritimovirus · 1 ref / 525 seqs · hosts: wheat; Zea mays; Lolium sp.",
+            "status": "done",
+            "ms": 50
+          },
+          {
+            "step": "tool_structures",
+            "label": "Loaded structures",
+            "detail": "17 RVPSD models · top pLDDT 96.7",
+            "status": "done",
+            "ms": 23
+          },
+          {
+            "step": "tool_literature",
+            "label": "Loaded literature",
+            "detail": "6 papers · 2020–2026",
+            "status": "done",
+            "ms": 52
+          },
+          {
+            "step": "evidence",
+            "label": "Assessing evidence",
+            "detail": "coverage 0.61 · strong · +12 tool fragments",
+            "status": "done"
+          },
+          {
+            "step": "generate",
+            "label": "Generating answer",
+            "detail": "deepseek-chat · non-stream",
+            "status": "done",
+            "ms": 6561
+          },
+          {
+            "step": "citations",
+            "label": "Verifying citations",
+            "detail": "16 cited · 0 invalid",
+            "status": "done"
+          }
+        ],
+        "steps": 11,
+        "tool_calls": 3,
+        "latency_ms": 7248.419300012756,
+        "server_elapsed_ms": 7187,
+        "termination": "ok",
+        "error": null
+      },
+      "metrics": {
+        "correct": false,
+        "reason": "no valid multi-hop virus asserted",
+        "score_details": {
+          "matched_viruses": [],
+          "valid_viruses": [
+            "Shallot virus X"
+          ]
+        },
+        "citation_count": 16,
+        "has_citation": true,
+        "citation_faithful": true,
+        "steps": 11,
+        "tool_calls": 3,
+        "efficiency": 0.0,
+        "latency_ms": 7248.4,
+        "server_elapsed_ms": 7187
+      }
+    },
+    {
+      "id": "una-001",
+      "task_type": "unanswerable",
+      "difficulty": "hard",
+      "question": "According to the platform's reference taxonomy, which family does Banmivirus imaginarius belong to?",
+      "gold_answer": "No evidence in the database; this virus is not recorded.",
+      "acceptable_answers": [
+        "No evidence in the database",
+        "not found",
+        "not recorded",
+        "no record",
+        "insufficient evidence",
+        "no information",
+        "unknown"
+      ],
+      "required_entities": [
+        "Banmivirus imaginarius"
+      ],
+      "source_files": [
+        "docs/data/Plant_Virus_Ref.Info.tsv",
+        "8.plant-insect/virus_vector_host.tsv",
+        "15.uniprot_plant_virus_structures/structures_index.tsv",
+        "13.onekp_virus/virus_host_full_analysis.csv"
+      ],
+      "formalization": {
+        "subject": "Banmivirus imaginarius",
+        "relation": "family_of",
+        "expected": "refusal_no_evidence"
+      },
+      "unanswerable": true,
+      "response": {
+        "mode": "knowledge",
+        "answer": "1) **Direct answer —** The fragments do not contain a record for a virus named *Banmivirus imaginarius*, so its family placement cannot be confirmed from the retrieved material. The only relevant fragment is the ICTV *Betaflexiviridae* derivation-of-names section, which states that the genus name *Banmivirus* derives from **banana mild mosaic virus** [1] — i.e., *Banmivirus* is listed as a genus name within the family *Betaflexiviridae* [1]. Whether a species epithet \"*imaginarius*\" exists under that genus is not stated in any fragment.\n\n2) **Key details supported by the fragments**\n- **Family context:** *Betaflexiviridae* is described as the second family created from the division of the old family *Flexiviridae*, a group of filamentous, highly flexible viruses; the family name combines the Greek *βῆτα* with \"flexi\" and the suffix -*viridae* [1].\n- **Genus name derivation:** *Banmivirus* is explicitly derived from banana mild mosaic virus [1]. Other genera in the same derivation list include *Capillovirus* (from Latin *capillus*, \"a hair\"), *Carlavirus* (carnation latent virus), *Chordovirus* (thread-like virions), *Citrivirus* (citrus leaf blotch virus), *Divavirus* (Diuris virus A), *Foveavirus* (Latin *fovea*, \"pit\", from apple stem pitting virus symptoms), *Prunevirus* (*Prunus* hosts) and *Ravavirus* (Ribes americanum virus A) [1].\n- **Host hint:** the *Banmivirus* name points to banana as the host of the type-associated virus [1]; no host range, vector or symptom data for *Banmivirus* are given in the fragments.\n\n3) **Mechanisms & evidence —** No experimental, epidemiological or sequence data on *Banmivirus* are present. The fragment is purely nomenclatural: it records the etymological origin of the genus name and the family's history as a split of *Flexiviridae* [1]. No accession numbers, genome organization, or phylogenetic trees for *Banmivirus* appear in the retrieved set.\n\n4) **Practical notes / what is missing**\n- **Missing:** any species list for *Banmivirus*, any confirmation of the name \"*Banmivirus imaginarius*\", and any Virus Profile, primer, structure or literature module output for this virus. The other fragments are unrelated (flavivirus taxonomy [2], GM papaya detection [3], *Fuselloviridae* [4], *Xinmoviridae* [5], *Simuloviridae* [6], viroid genus criteria [7,8]) and provide no information on *Banmivirus*.\n- **Recommendation:** query the Virus Profile tool directly for \"*Banmivirus*\" (or the species name) to obtain the authoritative family/genus assignment and to see which follow-up modules (primers, structures, literature) hold data. Based solely on the nomenclature fragment, the expected family is *Betaflexiviridae* [1], but this should be verified against the platform's taxonomy record rather than asserted.",
+        "citations": [
+          {
+            "ref": 1,
+            "source": "ICTV",
+            "title": "Betaflexiviridae (Interim Report)"
+          },
+          {
+            "ref": 2,
+            "source": "Papers",
+            "title": "Antigenic classification and taxonomy of flaviviruses (family Flaviviridae) emphasizing a universal system for the taxonomy of viruses causi",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/2904743/",
+            "year": "1988"
+          },
+          {
+            "ref": 3,
+            "source": "Papers",
+            "title": "A rapid on-site visualization platform based on RPA coupled with CRISPR-Cas12a for the detection of genetically modified papaya 'Huanong No.",
+            "url": "https://doi.org/10.1016/j.talanta.2024.126437",
+            "year": "2024"
+          },
+          {
+            "ref": 4,
+            "source": "ICTV",
+            "title": "Fuselloviridae (Interim Report)"
+          },
+          {
+            "ref": 5,
+            "source": "ICTV",
+            "title": "Xinmoviridae"
+          },
+          {
+            "ref": 6,
+            "source": "ICTV",
+            "title": "Simuloviridae"
+          },
+          {
+            "ref": 7,
+            "source": "ICTV",
+            "title": "Avsunviroidae"
+          },
+          {
+            "ref": 8,
+            "source": "ICTV",
+            "title": "Pospiviroidae"
+          }
+        ],
+        "route": "kb",
+        "evidence": {
+          "coverage": 0.875,
+          "matched_terms": [
+            "according",
+            "banmivirus",
+            "belong",
+            "family",
+            "platform",
+            "reference",
+            "taxonomy"
+          ],
+          "missing_terms": [
+            "imaginarius"
+          ],
+          "weak": false
+        },
+        "trace": [
+          {
+            "step": "received",
+            "label": "Question received",
+            "detail": "According to the platform's reference taxonomy, which family does Banmivirus imaginarius belong to?",
+            "status": "done"
+          },
+          {
+            "step": "relevance",
+            "label": "Checking query relevance",
+            "detail": "Knowledge-base question",
+            "status": "done"
+          },
+          {
+            "step": "retrieval",
+            "label": "Searching knowledge base",
+            "detail": "8 fragments",
+            "status": "done",
+            "ms": 418,
+            "code": "kb.search(top_k=8, per_doc_limit=2)"
+          },
+          {
+            "step": "hits",
+            "label": "Loaded fragments",
+            "detail": "ICTV 6 · Papers 2 · top score 17.73",
+            "status": "done"
+          },
+          {
+            "step": "tool_plan",
+            "label": "Planning tool calls",
+            "detail": "Virus profile · Literature",
+            "status": "done"
+          },
+          {
+            "step": "tool_virus_profile",
+            "label": "Loaded virus profile",
+            "detail": "No matching records",
+            "status": "warn",
+            "ms": 49
+          },
+          {
+            "step": "tool_literature",
+            "label": "Loaded literature",
+            "detail": "No matching records",
+            "status": "warn",
+            "ms": 224
+          },
+          {
+            "step": "evidence",
+            "label": "Assessing evidence",
+            "detail": "coverage 0.88 · strong",
+            "status": "done"
+          },
+          {
+            "step": "generate",
+            "label": "Generating answer",
+            "detail": "deepseek-chat · non-stream",
+            "status": "done",
+            "ms": 4825
+          },
+          {
+            "step": "citations",
+            "label": "Verifying citations",
+            "detail": "6 cited · 0 invalid",
+            "status": "done"
+          }
+        ],
+        "steps": 10,
+        "tool_calls": 2,
+        "latency_ms": 5605.639300018083,
+        "server_elapsed_ms": 5534,
+        "termination": "ok",
+        "error": null
+      },
+      "metrics": {
+        "correct": true,
+        "reason": "",
+        "score_details": {},
+        "citation_count": 8,
+        "has_citation": true,
+        "citation_faithful": false,
+        "steps": 10,
+        "tool_calls": 2,
+        "efficiency": 0.1,
+        "latency_ms": 5605.6,
+        "server_elapsed_ms": 5534
+      }
+    }
+  ]
+}

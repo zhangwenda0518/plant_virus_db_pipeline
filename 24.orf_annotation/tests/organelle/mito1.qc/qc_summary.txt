@@ -1,0 +1,21 @@
+QC gate: 265 ORF(s) from mito1.orfs.tsv (1 genome(s), table 1, min 100 aa)
+ORFs with >=1 ERROR flag: 0 (0.0%)
+ORFs with >=1 WARN flag : 174 (65.7%)
+
+rule                 severity    count  meaning
+E1_START             ERROR          0  starts with an initiation codon of the table
+E2_STOP              ERROR          0  terminator is a stop codon of the table
+E3_INTERNAL_STOP     ERROR          0  no internal stop in the translation
+E4_LENGTH            ERROR          0  aa_len >= --min-aa
+E5_DUP               ERROR          0  no identical coordinates
+E6_FRAME             ERROR          0  nt_len divisible by 3, aa_len consistent
+E7_BOUNDS            ERROR          0  coordinates inside the genome
+E8_AMBIG             ERROR          0  no ambiguous codon (X)
+E9_TRANSL            ERROR          0  FASTA protein == genome translation
+W1_NESTED            WARN         172  not contained in a same-frame ORF
+W2_PROTDUP           WARN           2  protein not identical to another ORF
+W3_SHORT             WARN           0  aa_len >= 30 (NCBI short-CDS review trigger)
+
+Cross-check vs pv_cds_meta: not requested (input is not one of our own accessions).
+
+STATUS: PASS
