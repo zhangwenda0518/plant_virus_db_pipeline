@@ -230,9 +230,31 @@
   .ai-bar-track { flex: 1; height: 7px; background: #e8f0f6; border-radius: 999px; overflow: hidden; }
   .ai-bar-track i { display: block; height: 100%; background: #4c8bb8; border-radius: 999px; }
   .ai-bar b { width: 45px; text-align: right; font-weight: 600; font-size: 11px; }
+  .ai-visuals {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px; margin: 8px 0 18px;
+  }
+  .ai-visual-card {
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+    background: #fbfcfd; min-width: 0;
+  }
+  .ai-visual-card.wide { grid-column: 1 / -1; }
+  .ai-visual-card h4 { margin: 0 0 8px; font-size: 13px; }
+  .ai-visual-card img {
+    display: block; max-width: 100%; max-height: 340px; margin: 0 auto;
+    border-radius: 6px; background: #fff;
+  }
+  .ai-photo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ai-photo-grid a { color: var(--muted); font-size: 11px; text-decoration: none; }
+  .ai-photo-grid img {
+    display: block; width: 100%; height: 100px; object-fit: cover;
+    border-radius: 5px; margin-bottom: 3px;
+  }
+  .ai-visual-link { display: inline-block; margin-top: 4px; font-size: 12.5px; }
   @media (max-width: 800px) {
-    .ai-charts { grid-template-columns: 1fr; }
+    .ai-charts, .ai-visuals { grid-template-columns: 1fr; }
     .ai-bar-label { width: 100px; flex-basis: 100px; }
+    .ai-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .chip {
     display: inline-block; border: 1px solid var(--line); border-radius: 999px;
@@ -495,6 +517,7 @@
     activeDb: "overview", countryNames: {},
     wikiIndex: null, wikiPending: {},
     speciesIndex: null, speciesMeta: null, speciesLoading: null,
+    genomeMaps: null, gallery: null, galleryPending: null,
     speciesByNorm: {}, speciesAlias: {} };
   // 现行 ICTV Report 没有发布这些科的独立章节；仅 9th Report（2011）留有旧页面。
   var ICTV_LEGACY = {
@@ -1662,6 +1685,82 @@
     });
     return hosts || countries ? '<div class="ai-charts">' + hosts + countries + "</div>" : "";
   }
+  function loadGuideVisuals(record) {
+    var box = document.getElementById("ai-visuals");
+    if (!box || !record || record.rank !== "species") return;
+    var mapPromise;
+    if (state.genomeMaps) {
+      mapPromise = Promise.resolve(state.genomeMaps);
+    } else {
+      mapPromise = fetch("../data/genome_maps/index.json", { cache: "no-cache" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        }).then(function (data) {
+          state.genomeMaps = data;
+          return data;
+        });
+    }
+    var galleryPromise;
+    if (state.gallery) {
+      galleryPromise = Promise.resolve(state.gallery);
+    } else if (state.galleryPending) {
+      galleryPromise = state.galleryPending;
+    } else {
+      state.galleryPending = fetch("../data/unified_gallery.json", { cache: "no-cache" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        }).then(function (data) {
+          state.gallery = data;
+          return data;
+        });
+      galleryPromise = state.galleryPending;
+    }
+    Promise.all([mapPromise.catch(function () { return {}; }),
+                 galleryPromise.catch(function () { return []; })]).then(function (out) {
+      var maps = out[0] || {};
+      var gallery = out[1] || [];
+      var map = (maps.species || {})[record.slug];
+      var svg = map && map.status === "ok"
+        ? (map.panel || ((map.segments || [])[0] || {}).svg || "") : "";
+      var names = [record.name, record.ictv, (record.names || {}).ictv,
+        (record.names || {}).ncbi].concat(record.synonyms || [])
+        .filter(Boolean).map(norm);
+      var photos = gallery.filter(function (item) {
+        if (!item || !(item.thumb || item.full)) return false;
+        var candidates = [item.virus, item.virus_latin, item.virus_ictv, item.virus_canon]
+          .filter(Boolean).map(norm);
+        return candidates.some(function (key) { return names.indexOf(key) !== -1; });
+      }).slice(0, 4);
+      var html = "";
+      if (svg) {
+        html += '<div class="ai-visual-card wide"><h4>Genome map</h4>' +
+          '<a href="../data/genome_maps/' + esc(svg) + '" target="_blank" rel="noopener">' +
+          '<img loading="lazy" src="../data/genome_maps/' + esc(svg) +
+          '" alt="Genome map for ' + esc(record.name) + '"></a>' +
+          '<p class="muted">由 gbdraw 根据代表性 RefSeq 记录生成；点击查看原图。</p></div>';
+      }
+      if (photos.length) {
+        html += '<div class="ai-visual-card wide"><h4>Symptom photos</h4><div class="ai-photo-grid">' +
+          photos.map(function (photo) {
+            var full = photo.full || photo.thumb;
+            return '<a href="' + esc(full) + '" target="_blank" rel="noopener">' +
+              '<img loading="lazy" src="' + esc(photo.thumb || full) + '" alt="' +
+              esc(photo.caption || record.name) + '"><span>' +
+              esc(photo.caption || photo.source || "photo") + "</span></a>";
+          }).join("") + "</div></div>";
+      }
+      if ((record.counts || {}).structures) {
+        html += '<div class="ai-visual-card"><h4>3D protein structures</h4>' +
+          '<p class="muted">平台有 <b>' + num(record.counts.structures) +
+          '</b> 个最佳蛋白模型。</p><a class="ai-visual-link" href="/structures3d/atlas/?q=' +
+          encodeURIComponent(record.name) + '" target="_blank" rel="noopener">打开 3D 结构图集 ↗</a></div>';
+      }
+      box.innerHTML = html;
+      if (!html) box.remove();
+    });
+  }
   function loadSpeciesAIPanel() {
     var box = document.getElementById("species-ai-content");
     if (!box || box.getAttribute("data-loaded") === "1") return;
@@ -1681,7 +1780,7 @@
         var sources = (guide.ai && guide.ai.sources) || [];
         var evidence = guide.evidence || [];
         var ctx = { sources: sources, evidence: evidence };
-        var html = taxonCharts(state.lastRecord);
+        var html = taxonCharts(state.lastRecord) + '<div id="ai-visuals"></div>';
         html += sections.filter(function (section) {
           return section && section.markdown;
         }).map(function (section, i) {
@@ -1719,6 +1818,7 @@
         box.innerHTML = html;
         box.setAttribute("data-loaded", "1");
         bindCitations(box);
+        loadGuideVisuals(state.lastRecord);
         renderToc();
       })
       .catch(function (err) {
