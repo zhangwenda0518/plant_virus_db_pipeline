@@ -251,6 +251,11 @@
     border-radius: 5px; margin-bottom: 3px;
   }
   .ai-visual-link { display: inline-block; margin-top: 4px; font-size: 12.5px; }
+  .ai-3d-frame {
+    display: block; width: 100%; height: 420px; border: 1px solid var(--line);
+    border-radius: 6px; background: #fff; margin: 6px 0;
+  }
+  .ai-map { display: block; width: 100%; height: auto; background: #f8fbfd; border-radius: 6px; }
   @media (max-width: 800px) {
     .ai-charts, .ai-visuals { grid-template-columns: 1fr; }
     .ai-bar-label { width: 100px; flex-basis: 100px; }
@@ -517,7 +522,7 @@
     activeDb: "overview", countryNames: {},
     wikiIndex: null, wikiPending: {},
     speciesIndex: null, speciesMeta: null, speciesLoading: null,
-    genomeMaps: null, gallery: null, galleryPending: null,
+    genomeMaps: null, gallery: null, galleryPending: null, world: null,
     speciesByNorm: {}, speciesAlias: {} };
   // 现行 ICTV Report 没有发布这些科的独立章节；仅 9th Report（2011）留有旧页面。
   var ICTV_LEGACY = {
@@ -1685,6 +1690,53 @@
     });
     return hosts || countries ? '<div class="ai-charts">' + hosts + countries + "</div>" : "";
   }
+  function countryMapSvg(record, world) {
+    var tops = record.top_countries || [];
+    if (!world || !(world.features || []).length || !tops.length) return "";
+    var aliases = {
+      "united states of america": "united states", "czechia": "czech republic",
+      "russian federation": "russia", "republic of korea": "south korea",
+      "democratic people s republic of korea": "north korea",
+      "iran islamic republic of": "iran", "viet nam": "vietnam",
+      "lao people s democratic republic": "laos", "republic of moldova": "moldova",
+      "united republic of tanzania": "tanzania", "bolivia plurinational state of": "bolivia",
+      "venezuela bolivarian republic of": "venezuela", "syrian arab republic": "syria",
+      "taiwan province of china": "taiwan"
+    };
+    var active = {};
+    tops.forEach(function (row) {
+      var name = norm(countryName(row.iso3));
+      active[name] = row.count;
+      if (aliases[name]) active[aliases[name]] = row.count;
+    });
+    function px(lon) { return (Number(lon) + 180) / 360 * 720; }
+    function py(lat) { return (90 - Number(lat)) / 180 * 360; }
+    function ringPath(ring) {
+      return ring.map(function (pt, i) {
+        return (i ? "L" : "M") + px(pt[0]).toFixed(1) + "," + py(pt[1]).toFixed(1);
+      }).join(" ") + "Z";
+    }
+    var paths = [];
+    (world.features || []).forEach(function (feature) {
+      var props = feature.properties || {};
+      var name = norm(props.name || "");
+      var count = active[name];
+      var geom = feature.geometry || {};
+      var rings = [];
+      if (geom.type === "Polygon") rings = [geom.coordinates];
+      if (geom.type === "MultiPolygon") rings = geom.coordinates;
+      if (!rings.length) return;
+      var d = rings.map(function (poly) {
+        return (poly || []).map(ringPath).join(" ");
+      }).join(" ");
+      paths.push('<path d="' + d + '" fill="' + (count ? "#4c8bb8" : "#e7eef4") +
+        '" stroke="#fff" stroke-width="0.6"><title>' + esc(props.name || "") +
+        (count ? " · " + num(count) : "") + "</title></path>");
+    });
+    if (!paths.length) return "";
+    return '<svg class="ai-map" viewBox="0 0 720 360" role="img" aria-label="Geographic distribution">' +
+      paths.join("") + "</svg>";
+  }
   function loadGuideVisuals(record) {
     var box = document.getElementById("ai-visuals");
     if (!box || !record || record.rank !== "species") return;
@@ -1698,6 +1750,19 @@
           return response.json();
         }).then(function (data) {
           state.genomeMaps = data;
+          return data;
+        });
+    }
+    var worldPromise;
+    if (state.world) {
+      worldPromise = Promise.resolve(state.world);
+    } else {
+      worldPromise = fetch("../data/world.json", { cache: "no-cache" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        }).then(function (data) {
+          state.world = data;
           return data;
         });
     }
@@ -1718,9 +1783,11 @@
       galleryPromise = state.galleryPending;
     }
     Promise.all([mapPromise.catch(function () { return {}; }),
-                 galleryPromise.catch(function () { return []; })]).then(function (out) {
+                 galleryPromise.catch(function () { return []; }),
+                 worldPromise.catch(function () { return null; })]).then(function (out) {
       var maps = out[0] || {};
       var gallery = out[1] || [];
+      var world = out[2];
       var map = (maps.species || {})[record.slug];
       var svg = map && map.status === "ok"
         ? (map.panel || ((map.segments || [])[0] || {}).svg || "") : "";
@@ -1734,6 +1801,11 @@
         return candidates.some(function (key) { return names.indexOf(key) !== -1; });
       }).slice(0, 4);
       var html = "";
+      var mapSvg = countryMapSvg(record, world);
+      if (mapSvg) {
+        html += '<div class="ai-visual-card wide"><h4>Geographic distribution</h4>' +
+          mapSvg + '<p class="muted">按本地记录数高亮主要国家/地区；灰色表示当前记录中没有该国数据。</p></div>';
+      }
       if (svg) {
         html += '<div class="ai-visual-card wide"><h4>Genome map</h4>' +
           '<a href="../data/genome_maps/' + esc(svg) + '" target="_blank" rel="noopener">' +
@@ -1752,10 +1824,13 @@
           }).join("") + "</div></div>";
       }
       if ((record.counts || {}).structures) {
-        html += '<div class="ai-visual-card"><h4>3D protein structures</h4>' +
+        var viewer = "/structures3d/atlas/?q=" + encodeURIComponent(record.name);
+        html += '<div class="ai-visual-card wide"><h4>3D protein structures</h4>' +
           '<p class="muted">平台有 <b>' + num(record.counts.structures) +
-          '</b> 个最佳蛋白模型。</p><a class="ai-visual-link" href="/structures3d/atlas/?q=' +
-          encodeURIComponent(record.name) + '" target="_blank" rel="noopener">打开 3D 结构图集 ↗</a></div>';
+          '</b> 个最佳蛋白模型。</p><iframe class="ai-3d-frame" loading="lazy" src="' +
+          esc(viewer) + '" title="3D protein structures"></iframe>' +
+          '<a class="ai-visual-link" href="' + esc(viewer) +
+          '" target="_blank" rel="noopener">在新窗口打开 3D 结构图集 ↗</a></div>';
       }
       box.innerHTML = html;
       if (!html) box.remove();
