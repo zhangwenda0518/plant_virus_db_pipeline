@@ -2,7 +2,7 @@
 """Tests for the Help four-section restructure, Implementation page and tool help assistant.
 
 Covers:
-* src/web/site/help/index.html — four-section strip/links, preserved anchors, no malformed
+* src/web/site/help/index.html — grouped navigation links, preserved anchors, no malformed
   ``data-i18n`` attributes, no duplicate ids and an unaffected guide-card filter.
 * src/web/site/help/implementation.html — head metadata, single favicon, canonical/OG tags,
   inline accessible architecture SVG, required routes/ports/content, balanced
@@ -39,27 +39,43 @@ def _soup(path: Path) -> BeautifulSoup:
 # Help index: four sections + unchanged existing content
 # ---------------------------------------------------------------------------
 
-def test_help_index_four_sections_and_links() -> None:
+def test_help_index_grouped_navigation_and_links() -> None:
     html = HELP_INDEX.read_text(encoding="utf-8")
     soup = _soup(HELP_INDEX)
 
     section = soup.find(id="help-sections")
     assert section is not None, "missing #help-sections"
-    assert "four-sections" in (section.get("class") or [])
-
-    cards = section.find_all("a", class_="fs-card")
-    assert len(cards) == 4, "expected 4 four-section cards"
-    hrefs = [card.get("href") for card in cards]
-    assert hrefs == [
-        "#quickstart",
-        "/help/parameter-wiki.html",
-        "/help/output-formats.html",
-        "/help/implementation.html",
-    ]
-    # The new cards must not reuse the `.card` class counted by the guide filter.
-    for card in cards:
-        assert "card" not in (card.get("class") or [])
-        assert card.get_text(" ", strip=True), "empty four-section card"
+    # The public edition uses cards; the grouped layout exposes the same
+    # destinations under headings. Enforce each layout's full link contract.
+    if section.name == "section":
+        assert "four-sections" in (section.get("class") or [])
+        cards = section.find_all("a", class_="fs-card")
+        assert [card.get("href") for card in cards] == [
+            "#quickstart", "/help/parameter-wiki.html", "/help/output-formats.html", "/help/implementation.html",
+        ]
+        for card in cards:
+            assert "card" not in (card.get("class") or [])
+            assert card.get_text(" ", strip=True)
+    else:
+        assert section.name == "nav" and section.get("aria-label") == "Help Center"
+        groups = section.find_all("div", recursive=False)
+        expected = {
+            "Learn PVDP": ["#quickstart", "/help/tutorial-zh.html", "#examples", "#faq"],
+            "Tool guides": ["#guide-search", "#module-matrix", "/help/parameter-wiki.html", "/help/output-formats.html"],
+            "Technical reference": ["/help/api.html", "/help/implementation.html", "#methods", "/citation.html"],
+        }
+        assert [group.h2.get_text(strip=True) for group in groups] == list(expected)
+        for group, hrefs in zip(groups, expected.values()):
+            links = group.find_all("a")
+            assert [link.get("href") for link in links] == hrefs
+            for link in links:
+                assert "card" not in (link.get("class") or [])
+                assert link.get_text(" ", strip=True)
+                href = link["href"]
+                if href.startswith("#"):
+                    assert soup.find(id=href[1:]) is not None, href
+                else:
+                    assert (HELP_INDEX.parents[1] / href.lstrip("/")).is_file(), href
 
     # Strip sits after hero and before the quickstart section.
     assert html.index('id="help-sections"') < html.index('id="quickstart"')
@@ -73,7 +89,7 @@ def test_help_index_preserves_existing_anchors_and_filter() -> None:
         assert soup.find(id=anchor) is not None, f"missing anchor #{anchor}"
 
     # Existing guide filter still targets `.wrap > .grid .card` and the count
-    # label remains present; the four-section cards are outside that selector.
+    # label remains present; the navigation groups are outside that selector.
     assert "querySelectorAll('.wrap > .grid .card')" in html
     assert soup.find(id="help-filter") is not None
     assert soup.find(id="help-count") is not None
@@ -89,7 +105,7 @@ def test_help_index_head_and_markup_integrity() -> None:
     duplicates = sorted({i for i in ids if ids.count(i) > 1})
     assert not duplicates, f"duplicate ids: {duplicates}"
     canonical = soup.find("link", rel="canonical")
-    assert canonical and canonical.get("href") == "https://39.106.101.94/help/"
+    assert canonical and canonical.get("href") == "https://plantvirusdb.top/help/"
     icons = soup.find_all("link", rel=lambda v: bool(v) and "icon" in v)
     assert len(icons) == 1 and icons[0].get("href") == "/favicon.svg"
 
@@ -109,11 +125,11 @@ def test_implementation_head_metadata() -> None:
     assert len(icons) == 1, "favicon link must be exactly 1"
     assert '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' in head
 
-    assert '<link rel="canonical" href="https://39.106.101.94/help/implementation.html">' in html
+    assert '<link rel="canonical" href="https://plantvirusdb.top/help/implementation.html">' in html
     assert len(re.findall(r'name="description"', head)) == 1
     for prop in ("og:title", "og:description", "og:url"):
         assert 'property="%s"' % prop in head
-    assert 'property="og:url" content="https://39.106.101.94/help/implementation.html"' in head
+    assert 'property="og:url" content="https://plantvirusdb.top/help/implementation.html"' in head
     assert '<meta name="twitter:card"' in head
 
     assert "Implementation &amp; Architecture — Plant Virus DB" in head

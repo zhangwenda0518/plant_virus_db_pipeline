@@ -245,22 +245,28 @@ def test_citation_page_layers_and_preserved_formats() -> None:
 
     recommended = soup.find(id="cite-recommended").get_text()
     assert "Institute of Medicinal Plant Development" in recommended
-    assert "https://39.106.101.94/" in recommended
-    assert "Accessed 17 December 2026" in recommended
+    assert "https://plantvirusdb.top/" in recommended
+    # Visit dates are user-selected; a fixed access date must not ship in the template.
+    assert "Accessed " not in recommended
+    assert soup.select_one("input#visit-date[required]") is not None
+    assert "dateField.value = dateField.max;" in html
+    assert "var iso = dateField.value;" in html
+    assert "update('cite-recommended'," in html and " + ' Accessed ' + iso + '.'" in html
+    assert "dateField.addEventListener('input', refreshCitations)" in html
 
     apa = soup.find(id="cite-apa").get_text()
-    assert "2026-12-17-rc2" in apa and "https://39.106.101.94/numbers.html" in apa
+    assert "2026-12-17-rc2" in apa and "https://plantvirusdb.top/numbers.html" in apa
 
     gbt = soup.find(id="cite-gbt").get_text()
-    assert "中国医学科学院药用植物研究所" in gbt and "https://39.106.101.94/" in gbt
+    assert "中国医学科学院药用植物研究所" in gbt and "https://plantvirusdb.top/" in gbt
 
     bibtex = soup.find(id="cite-bibtex").get_text()
     assert "@misc{pvdb2026" in bibtex
     assert "Plant Virus Database Platform (inventory 2026-12-17-rc2)" in bibtex
-    assert "\\url{https://39.106.101.94/}" in bibtex
+    assert "\\url{https://plantvirusdb.top/}" in bibtex
 
     ris = soup.find(id="cite-ris").get_text()
-    assert "TY  - ELEC" in ris and "UR  - https://39.106.101.94/" in ris
+    assert "TY  - ELEC" in ris and "UR  - https://plantvirusdb.top/" in ris
 
     # Existing facts and links are preserved; /methods.html is replaced by /help/#methods.
     hrefs = {a.get("href") for a in soup.find_all("a", href=True)}
@@ -307,7 +313,7 @@ def test_citation_copy_buttons_and_head_tags() -> None:
     assert "<title" in head and "</title>" in head
     assert len(re.findall(r'name="description"', head)) == 1
     canonical = soup.find("link", rel="canonical")
-    assert canonical is not None and canonical.get("href") == "https://39.106.101.94/citation.html"
+    assert canonical is not None and canonical.get("href") == "https://plantvirusdb.top/citation.html"
     for prop in ("og:title", "og:description", "og:url"):
         assert len(soup.select(f'meta[property="{prop}"]')) == 1, prop
     assert soup.find("script", src=re.compile(r"/lib/site-nav\.js")) is not None

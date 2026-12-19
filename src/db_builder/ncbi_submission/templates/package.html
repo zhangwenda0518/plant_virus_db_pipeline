@@ -359,7 +359,7 @@
       <span class="ns-badge warn">{{ manifest.get('cmt_type', manifest.get('miuvig_package')) }}</span>
       {% endif %}
       · <span class="ns-mono">source_kind={{ manifest.get('source_kind', 'isolate') }}</span>
-      · <span class="ns-mono">transl_table={{ manifest.get('transl_table', 11) }}</span>（defline [gcode=N]）
+      · <span class="ns-mono">transl_table={{ manifest.get('transl_table', 11) }}</span>（<code>defline [gcode=N]</code>）
       {% if manifest.get('source_kind', 'isolate') == 'metagenome' %}
       · <span data-i18n="MIUVIG package name:|MIUVIG 包名:">MIUVIG 包名:</span> <span class="ns-mono">{{ manifest['miuvig_package'] }}</span>
       {% endif %}
@@ -400,7 +400,7 @@
     <a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">↗ NCBI Submission Portal</a>
   </div>
 
-  <p class="ns-foot">28.ncbi_submission · {{ pkg_id }} · <span data-i18n="output packages/&lt;pkg_id&gt;/|输出 packages/&lt;pkg_id&gt;/">输出 packages/&lt;pkg_id&gt;/</span> · <span data-i18n="package retained for {{ ttl_label }} h|包保留 {{ ttl_label }} 小时">包保留 {{ ttl_label }} 小时</span></p>
+  <p class="ns-foot"><code>28.ncbi_submission</code> · {{ pkg_id }} · <span data-i18n="output packages/&lt;pkg_id&gt;/|输出 packages/&lt;pkg_id&gt;/">输出 packages/&lt;pkg_id&gt;/</span> · <span data-i18n="package retained for {{ ttl_label }} h|包保留 {{ ttl_label }} 小时">包保留 {{ ttl_label }} 小时</span></p>
 </div>
 <script src="/lib/file-input-i18n.js"></script>
 </body>

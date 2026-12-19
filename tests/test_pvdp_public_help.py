@@ -57,7 +57,30 @@ def test_real_example_and_no_broken_preview():
     assert public.select_one('a[href="/examples/manifest.json"]')
     assert public.select_one('a[href="/help/output-formats.html"]')
     assert 'not independent confirmation' in public.get_text(' ',strip=True)
-    assert (DOCS/'help/literature-check.html').read_bytes()==(READY/'literature-check.html').read_bytes()
+
+
+
+def test_frozen_literature_reader_and_public_shell():
+    # Pin the entire historical reader, including its original line endings.
+    # Only the two site icons and a CSP-hashed, offline autofill guard differ.
+    import base64
+    frozen = (READY / 'literature-check.html').read_bytes()
+    assert hashlib.sha256(frozen).hexdigest() in {
+        'c020e500fb1f2847242fbaca734a8c99a3512c342a8495b808843fd4e865feb3',  # Git LF
+        '8b0e2025102fd001d52382ac652db4c99a0859c107748e05fb3e09bc1e4276f2',  # Windows CRLF
+    }
+    original_icon, = (line for line in frozen.splitlines() if line.startswith(b'<link rel="icon" href="data:'))
+    icons = (b'<link rel="icon" type="image/svg+xml" href="/favicon.svg">'
+             b'<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1">')
+    guard = (b"document.getElementById('search').addEventListener('focus',"
+             b"function(){this.readOnly=false;},{once:true});")
+    digest = base64.b64encode(hashlib.sha256(guard).digest())
+    expected = frozen.replace(original_icon, b'', 1).replace(b'</head>', icons + b'</head>', 1)
+    expected = expected.replace(b'script-src ', b"script-src 'sha256-" + digest + b"' ", 1)
+    search = b'<input type="search" id="search"'
+    expected = expected.replace(search, search + b' readonly', 1)
+    expected = expected.replace(b'</body>', b'<script>' + guard + b'</script></body>', 1)
+    assert (DOCS / 'help/literature-check.html').read_bytes() == expected
 
 
 @pytest.mark.parametrize('name',['help/index.html','help/implementation.html','help/api.html','help/mcp.html','examples/index.html','analyze/index.html','privacy.html','terms.html'])
@@ -103,7 +126,7 @@ def test_both_languages_private_and_expiry():
 def test_frozen_package_and_next_release_are_separate():
     sys.path.insert(0,str(ROOT/'scripts'))
     import public_clients as clients
-    data={k:(DOCS/k).read_bytes() for k in clients.PATHS}
+    data=clients.read_local(DOCS)
     actual=clients.analyse(data)
     assert actual==json.loads(text(DOCS/clients.RECEIPT))
     for f in actual['files']:
@@ -119,3 +142,29 @@ def test_declaring_tools_not_permission():
     assert 'not a permission grant' in s.get_text()
     assert s.select_one('a[href="/help/client-manifest.json"]')
     assert s.select_one('a[href="/help/mcp.html"]')
+
+
+def test_external_archive_directory_only_supplies_pinned_bytes(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT/'scripts'))
+    import public_clients as clients
+    site = tmp_path / 'site'
+    (site / 'help').mkdir(parents=True)
+    (site / clients.PATHS[0]).write_bytes(b'checked-out docs')
+    archives = tmp_path / 'archives'
+    archives.mkdir()
+    monkeypatch.setenv('PVDP_CLIENT_ARCHIVE_DIR', str(archives))
+    entries = []
+    for key in clients.PATHS[1:]:
+        payload = key.encode()
+        entries.append(dict(path='/'+key, size_bytes=len(payload), sha256=hashlib.sha256(payload).hexdigest()))
+    (site / clients.RECEIPT).write_text(json.dumps(dict(files=entries)), encoding='utf8')
+    with pytest.raises(ValueError, match='missing.*missing'):
+        clients.read_local(site)
+    for key in clients.PATHS[1:]:
+        (archives / Path(key).name).write_bytes(key.encode())
+    data = clients.read_local(site)
+    assert data[clients.PATHS[0]] == b'checked-out docs'
+    assert all(data[k] == k.encode() for k in clients.PATHS[1:])
+    (archives / Path(key).name).write_bytes(b'x' * len(key))
+    with pytest.raises(ValueError, match='SHA-256'):
+        clients.read_local(site)

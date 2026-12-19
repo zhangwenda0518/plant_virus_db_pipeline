@@ -2,14 +2,15 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const db = window.PVDP_ATLAS;
-if (!db) {
-  $('message').textContent = '图谱文件缺失，请重新构建。 Atlas data missing; run build.py.';
-  return;
-}
 const params = new URLSearchParams(location.search);
 let zh = true;
 try { zh = (localStorage.getItem('pvdb_lang') || (location.protocol==='file:'?'zh':'en'))==='zh'; } catch {}
 const t = (cn,en) => zh ? cn : en;
+if (!db) {
+  $('message').textContent = t('图谱文件缺失。','Atlas data missing.');
+  return;
+}
+$('message').textContent = t('正在载入图谱…', 'Loading atlas…');
 const n = x => x.toLocaleString('en-US');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => s.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,' ').trim();

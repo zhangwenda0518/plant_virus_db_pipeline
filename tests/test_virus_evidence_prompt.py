@@ -9,19 +9,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import os
 import re
 import sys
 from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("EXPLORER_SKIP_WARMUP", "1")
-
 ROOT = Path(__file__).resolve().parents[1]
-# src/tools/virus_explorer/app.py imports pvdb_sso from tools/ (same module the service
-# loads via sys.path insertion at runtime).
-sys.path.insert(0, str(ROOT / "src/web/tools"))
 PILOT_SLUGS = [
     "begomovirus-coheni",
     "tobamovirus-tabaci",
@@ -36,10 +30,22 @@ PILOT_SLUGS = [
 ]
 EVIDENCE_DIR = ROOT / "data" / "site" / "virus_evidence"
 
-_spec = importlib.util.spec_from_file_location("explorer_app_test", ROOT / "src/tools/virus_explorer" / "app.py")
-app = importlib.util.module_from_spec(_spec)
-sys.modules[_spec.name] = app
-_spec.loader.exec_module(app)
+
+@pytest.fixture(scope="module")
+def app():
+    """Keep app startup out of collection; missing inputs still fail dependent tests."""
+    path = ROOT / "src/tools/virus_explorer" / "app.py"
+    spec = importlib.util.spec_from_file_location("explorer_app_test", path)
+    module = importlib.util.module_from_spec(spec)
+    with pytest.MonkeyPatch.context() as changes:
+        changes.setenv("EXPLORER_SKIP_WARMUP", "1")
+        changes.syspath_prepend(str(ROOT / "src/web/tools"))
+        changes.setitem(sys.modules, spec.name, module)
+        try:
+            spec.loader.exec_module(module)
+        except SystemExit as exc:
+            raise ImportError(f"Explorer startup failed (status {exc.code}): {path}") from exc
+        yield module
 
 
 @pytest.fixture(scope="module")
@@ -82,7 +88,7 @@ def test_pilot_pack_schema_ids_and_urls(packs):
             assert len(claim["sentence"]) <= pack["quality"]["text_limit_chars"]
 
 
-def test_evidence_prompt_block_and_citations(packs):
+def test_evidence_prompt_block_and_citations(app, packs):
     pack = packs["begomovirus-coheni"]
     block, sources = app._evidence_prompt_and_sources(pack, "zh")
     assert "EVIDENCE PACK" in block
@@ -98,7 +104,7 @@ def test_evidence_prompt_block_and_citations(packs):
     assert len(prompt) > len(app._ai_summary_prompt(pack["name"], "zh", "- test facts"))
 
 
-def test_evidence_prompt_block_english(packs):
+def test_evidence_prompt_block_english(app, packs):
     pack = packs["tobamovirus-tabaci"]
     block, sources = app._evidence_prompt_and_sources(pack, "en")
     assert "EVIDENCE PACK" in block
@@ -110,7 +116,7 @@ def test_evidence_prompt_block_english(packs):
     assert "DATABASE FACTS" in prompt
 
 
-def test_no_evidence_pack_is_backward_compatible():
+def test_no_evidence_pack_is_backward_compatible(app):
     block, sources = app._evidence_prompt_and_sources(None, "zh")
     assert block == "" and sources == []
     prompt = app._ai_summary_prompt("No Such Virus xyz", "zh", "")
@@ -118,7 +124,7 @@ def test_no_evidence_pack_is_backward_compatible():
     assert "[E1]" not in prompt
 
 
-def test_evidence_sources_resolve_in_view_and_markdown():
+def test_evidence_sources_resolve_in_view_and_markdown(app):
     evidence = {
         "id": "E1",
         "ref": "E1",
@@ -147,7 +153,7 @@ def test_evidence_sources_resolve_in_view_and_markdown():
     assert "[2]" in md
 
 
-def test_evidence_loader_returns_committed_pilot_pack():
+def test_evidence_loader_returns_committed_pilot_pack(app):
     pack = app._evidence_pack_for("Tomato yellow leaf curl virus", "zh")
     assert pack is not None
     assert pack["slug"] == "begomovirus-coheni"

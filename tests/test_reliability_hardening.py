@@ -76,8 +76,12 @@ def test_registry_contract_all_tools(tmp_path):
     reg = build_registry(api=ApiClient("http://127.0.0.1:1/api/v1"),
                          task_store=TaskStore(str(tmp_path / "tasks.db")))
     tools = reg.tools()
-    assert len(tools) == 37
-    assert len(reg.mcp_tools()) == 37 and len(reg.openai_tools()) == 37
+    names = {tool.name for tool in tools}
+    assert len(names) == len(tools) == 47
+    mcp, openai = reg.mcp_tools(), reg.openai_tools()
+    assert len(mcp) == len(openai) == len(tools)
+    assert {tool.name for tool in mcp} == names
+    assert {tool["function"]["name"] for tool in openai} == names
     assert {t.name for t in tools if not t.read_only} == MUTATING
     for t in tools:
         assert t.title and len(t.description) >= 20, t.name

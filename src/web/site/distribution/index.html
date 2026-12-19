@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>植物病毒与寄主图谱 · PVDP</title>
 <link rel="stylesheet" href="atlas.css">
+<script src="/lib/autofill-guard.js?v=4"></script>
 <script defer src="atlas-data.js"></script>
 <script defer src="atlas.js"></script>
 </head>
@@ -25,7 +26,7 @@
  <select id="mode"></select>
  <button id="download"></button>
 </div>
-<div id="message" role="status">正在载入图谱 · Loading atlas…</div>
+<div id="message" role="status" aria-live="polite"></div>
 <div id="content" hidden>
 <section class="heading"><div><div id="family"></div><h1 id="name"></h1><div id="taxon"></div></div><div class="jump"><a href="#quality" id="toQuality"></a><a href="#evidence" id="toTable"></a><a href="#climate" id="toClimate"></a></div></section>
 <div id="summary"></div>

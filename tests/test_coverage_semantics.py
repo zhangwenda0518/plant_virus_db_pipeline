@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "src/tools/coverage_audit" / "out"
+OUT = ROOT / "data/modules/coverage_audit" / "out"
 MATRIX = OUT / "coverage_matrix.tsv"
 SUMMARY = OUT / "coverage_summary.json"
 DOC_MATRIX = ROOT / "data" / "site" / "coverage_matrix.json"
@@ -28,7 +28,8 @@ NEW_COLUMNS = ["%s_%s" % (dim, suffix)
 ABSENCE_VALUES = {"", "not_curated", "not_characterised", "not_applicable"}
 CONFIDENCE_VALUES = {"", "established", "probable", "contested", "unknown"}
 SCOPE_VALUES = {"", "species", "genus", "family", "unknown"}
-EXPECTED_ROWS = 5098
+# Pinned export validated in tests/test_no_silent_truncation.py.
+EXPECTED_ROWS = 5058
 
 pytestmark = pytest.mark.skipif(
     not (MATRIX.exists() and SUMMARY.exists()),
@@ -64,13 +65,13 @@ def test_header_appends_12_new_columns(matrix):
     header, _ = matrix
     for column in NEW_COLUMNS:
         assert column in header, "missing new column: %s" % column
-    assert header[-len(NEW_COLUMNS):] == NEW_COLUMNS, (
-        "the 12 semantics v3 columns must be appended at the end; "
-        "legacy column order must not change"
-    )
+    # v3 is a contiguous extension followed by four later export columns.
+    trailer = ["vector_resolution", "core_completeness", "curation_density", "ictv_status"]
+    assert len(header) == 94 and len(set(header)) == len(header)
+    assert header[78:] == NEW_COLUMNS + trailer
 
 
-def test_row_count_is_5098(matrix):
+def test_row_count_matches_published_edition(matrix):
     _, rows = matrix
     assert len(rows) == EXPECTED_ROWS, "expected %d species rows, got %d" % (
         EXPECTED_ROWS, len(rows))

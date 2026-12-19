@@ -1,18 +1,9 @@
 name: entity-index-check
 
 on:
+  # Every push needs its own result; a previous SHA is not evidence.
   push:
-    paths:
-      - 'scripts/build_virus_directory.py'
-      - 'scripts/check_entity_indexes.py'
-      - 'data/site/virus_entity_lookup.json'
-      - 'data/site/virus_filter_index.json'
-      - 'data/site/virus_entity_index.csv'
-      - 'data/site/virus_directory.json'
-      - 'src/web/site/table.js'
-      - 'src/web/site/lib/entity-card.js'
-      - 'data/modules/coverage_audit/out/coverage_matrix.tsv'
-      - '.github/workflows/entity-index-check.yml'
+  workflow_dispatch:
   pull_request:
     paths:
       - 'scripts/build_virus_directory.py'

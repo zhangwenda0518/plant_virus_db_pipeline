@@ -402,10 +402,10 @@ def test_statistics_page_head_contract():
     assert favicons == ["/favicon.svg"]
     assert "<title" in head and "</title>" in head
     assert 'name="description"' in head
-    assert 'rel="canonical" href="https://39.106.101.94/statistics/"' in head
+    assert 'rel="canonical" href="https://plantvirusdb.top/statistics/"' in head
     for prop in ("og:title", "og:description", "og:url"):
         assert 'property="%s"' % prop in head
-    assert 'property="og:url" content="https://39.106.101.94/statistics/"' in head
+    assert 'property="og:url" content="https://plantvirusdb.top/statistics/"' in head
     assert '<script src="/lib/site-nav.js?v=14"></script>' in head
     assert '<script src="/i18n.js?v=9"></script>' in head
     # no external CDN scripts

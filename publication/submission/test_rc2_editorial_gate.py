@@ -50,6 +50,22 @@ class Tests(unittest.TestCase):
     def test_label_duplicates(self):
         self.a['recorded_holds'].append('mapping')
         self.assertRaises(ValueError,self.verify)
+    def test_empty_scope_cannot_pass(self):
+        self.a['integrity'] = {}
+        self.assertRaises(ValueError, self.verify)
+
+    def test_reduced_scope_in_both_receipts(self):
+        self.a['integrity']['numeric_fields_matched'] = self.r['numeric_fields_matched'] = 28
+        self.assertRaises(ValueError, self.verify)
+
+    def test_both_digest_sets_empty(self):
+        self.a['receipt'] = self.r['receipt_sha256'] = {}
+        self.assertRaises(ValueError, self.verify)
+
+    def test_both_digests_malformed(self):
+        self.a['receipt']['counts.tsv'] = self.r['receipt_sha256']['counts.tsv'] = 'x' * 64
+        self.assertRaises(ValueError, self.verify)
+
     def test_exit_codes(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d,patch.object(gate,'HERE',Path(d)),patch('builtins.print'):

@@ -15,7 +15,7 @@ SOURCES=('src/tools/virus_primer/static/vhir.html','src/knowledge/literature_tra
 
 def inventory():
     raw=subprocess.check_output(['rg','--files','--no-ignore','src/web/site','-g','*.html'],cwd=ROOT).decode().splitlines()
-    names=set((ROOT/f) for f in raw)|set(ROOT.glob('*/templates/**/*.html'))
+    names=set((ROOT/f) for f in raw)|set(ROOT.glob('*/templates/**/*.html'))|set(ROOT.glob('src/*/*/templates/**/*.html'))
     names.update((DOCS/'virus').rglob('*.html'))  # linked public mirror, read only
     names.update(ROOT/f for f in SOURCES if (ROOT/f).is_file())
     for k in ('src/tools/rvpsd_structures/webapp','src/tools/uniprot_structures/webapp'):
@@ -48,8 +48,11 @@ SCAN=r'''rows=>rows.map(([name,text])=>{
   // Each fragment gets a new detached document. Scripts and resources remain inert.
   const doc=new DOMParser().parseFromString(text,'text/html');
   const app=window.makeApp(doc,name);
+  const manual=name.endsWith('/help/review-example.html') ?
+    Array.from(doc.querySelectorAll('[data-zh]'),el=>[el,el.textContent]) : [];
   function sample(lang){
     app.switchLanguage(lang);
+    for(const [el,en] of manual) el.textContent=lang==='zh'?el.dataset.zh:en;
     const seen=new Set(), found=[], counts={nodes:0,opposite:0};
     function check(s,el,attr){
       if(!s || !el || el.closest('code,pre,kbd,samp,textarea,script,style,math,[translate=no],[data-i18n-skip],#pvdb-lang-btn'))return;
@@ -57,10 +60,16 @@ SCAN=r'''rows=>rows.map(([name,text])=>{
       const tag=el.localName;
       let v=s.replace(/\s+/g,' ').trim();
       if(!v || v.length>3000 || !/[A-Za-z\u3400-\u9fff]/.test(v))return;
+      // Jinja comments and control statements do not render in a browser.
+      if(name.includes('/templates/')){
+        const visible=v.replace(/\{(?:%.*?%|#.*?#|\{.*?\})\}/g,'').trim();
+        if(!/[A-Za-z\u3400-\u9fff]/.test(visible) || /^[\W0-9A-Z]+$/.test(visible))return;
+      }
+      if(manual.length && el.id==='lang' && el.lang==='zh-CN' && v==='中文')return;
       counts.nodes++;
       if(lang==='en'?!/[\u3400-\u9fff]/.test(v):(/[\u3400-\u9fff]/.test(v)||!/[a-zA-Z]{2,}/.test(v)))return;
       if(lang==='zh' && (/^(https?:|\/|www\.|\S+@\S+\.|\{\{)/.test(v)||/^[\s\W0-9A-Z]+$/.test(v)))return;
-      if(/^docs\/(i|virus)\//.test(name) && lang==='zh' && !attr){
+      if(/^(?:src\/web\/site|docs)\/(i|virus)\//.test(name) && lang==='zh' && !attr){
         if(el.matches('h1,title') && !/isolate|Plant Virus Database Platform/.test(v))return;
         if(el.matches('p.sub') && /^[a-z]+(?:viridae|viroidae) ·$/i.test(v))return;
         if(el.closest('td') && !el.closest('button') && !/^(sequence-derived|GenBank title|[0-3]\/3 |Taxonomy|Host source|Reference\/structure counts|Synonyms)/.test(v))return;
@@ -90,8 +99,8 @@ def setup(page):
     page.evaluate(r'''([script,main])=>{
       const compile=new Function('document','window','localStorage','location','mainDict',script);
       window.makeApp=(doc,path)=>{let lang='en';const w={};const store={getItem:()=>lang,setItem:(k,v)=>{lang=v}};
-        compile(doc,w,store,{pathname:'/'+path.replace(/^docs\//,'')},main);return w.test;};
-    }''',[script,json.loads((DOCS/'data/i18n_vocab.json').read_bytes())])
+        compile(doc,w,store,{pathname:'/'+path.replace(/^(?:src\/web\/site|docs)\//,'')},main);return w.test;};
+    }''',[script,json.loads((ROOT/'data/site/i18n_vocab.json').read_bytes())])
 
 
 def run(args):

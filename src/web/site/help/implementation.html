@@ -104,7 +104,7 @@ footer a:hover{text-decoration:underline}
 <!--#[/site-meta]-->
 </head>
 <body>
-<script src="/lib/site-nav.js?v=a94d7814c216"></script>
+<script src="/lib/site-nav.js?v=3eafaa12c6e4"></script>
 <script src="/i18n.js?v=9"></script>
 
 <div class="hero">
@@ -189,7 +189,7 @@ footer a:hover{text-decoration:underline}
         <!-- nginx layer -->
         <rect x="20" y="154" width="1060" height="78" rx="10" fill="#134e6f" stroke="#0e3a53" stroke-width="1.4"/>
         <text x="34" y="178" font-size="13.5" font-weight="700" fill="#ffffff">nginx · TLS termination, static root &amp; reverse proxy</text>
-        <text x="34" y="196" font-size="10.7" fill="#e8f4ea">Serves docs/ static root (HTML · TSV · JSON · FASTA · WASM); reverse-proxies /api/v1/, /analyze/api/, /task-center/ and tool routes</text>
+        <text x="34" y="196" font-size="10.7" fill="#e8f4ea">Serves src/web/site/ (HTML · TSV · JSON · FASTA · WASM); reverse-proxies /api/v1/, /analyze/api/, /task-center/ and tool routes</text>
         <text x="34" y="214" font-size="10.7" fill="#e8f4ea">Rate limit zone pvdb_api (120 req/min/IP) · body limits · 429 handling · loopback services are never exposed directly</text>
 
         <!-- nginx -> services arrows -->
@@ -203,8 +203,8 @@ footer a:hover{text-decoration:underline}
 
         <!-- Static files -->
         <rect x="32" y="266" width="246" height="130" rx="9" fill="#ffffff" stroke="#1a5276" stroke-width="1.3"/>
-        <text x="44" y="284" font-size="12.5" font-weight="700" fill="#12324a">Static files · docs/</text>
-        <text x="44" y="300" font-size="10" fill="#5a6b7b">nginx location / → docs/ root</text>
+        <text x="44" y="284" font-size="12.5" font-weight="700" fill="#12324a">Static files · src/web/site/</text>
+        <text x="44" y="300" font-size="10" fill="#5a6b7b">nginx location / → src/web/site/</text>
         <text x="44" y="318" font-size="10.3" fill="#2c3e50">HTML · TSV · JSON · FASTA · WASM bundles</text>
         <text x="44" y="334" font-size="10.3" fill="#2c3e50">/numbers.html · /statistics/coverage/ · /evidence/</text>
         <text x="44" y="350" font-size="10.3" fill="#2c3e50">/analyze/ · /examples/ · /task-center/</text>
@@ -288,7 +288,7 @@ footer a:hover{text-decoration:underline}
         <rect x="20" y="558" width="1060" height="68" rx="10" fill="#eef6fb" stroke="#134e6f" stroke-width="1.4"/>
         <text x="34" y="576" font-size="12.5" font-weight="700" fill="#134e6f">Storage &amp; artifacts</text>
         <text x="34" y="594" font-size="10.3" fill="#2c3e50">SQLite caches / registries: 19.api_gateway/cache/ds_*.db · /opt/plant_virus_db/job_registry/jobs.sqlite (pvdb_jobs) · pamirdb.sqlite</text>
-        <text x="34" y="611" font-size="10.3" fill="#2c3e50">Per-tool job dirs (evolution/jobs · taxablast_data/jobs · identify_jobs · cache/orfann_jobs · analyze jobs) · static docs/data/ · scheduled retention checks</text>
+        <text x="34" y="611" font-size="10.3" fill="#2c3e50">Per-tool job dirs (evolution/jobs · taxablast_data/jobs · identify_jobs · cache/orfann_jobs · analyze jobs) · static data/site/ · scheduled retention checks</text>
       </svg>
       </div>
       <figcaption><b>Figure 1.</b> Request topology of the Plant Virus Database Platform. Solid arrows are HTTPS client requests and nginx reverse-proxy paths; the dashed green path is browser-local WASM execution (no upload, zero server compute). Job metadata is shared through <code>pvdb_jobs</code>, while result files stay in each tool's own directory. New in this release: the analyze service (<code>tools/analyze_jobs</code>, <code>:8073</code>, <code>/analyze/api/</code>) and the static <code>/analyze/</code> wizard plus Job ID lookup inside Task Center.</figcaption>

@@ -197,6 +197,38 @@ def read_tsv_dicts(path, encoding="utf-8"):
         return list(csv.DictReader(fh, delimiter="\t"))
 
 
+def add_directory_links(records, rows):
+    """Make public catalogue labels discoverable without inventing profiles.
+
+    Preserve existing hits. A fallback is a labelled external taxonomy link,
+    never a new PVDP profile, reference record, or inferred alias.
+    """
+    def key(value):
+        return ' '.join((value or '').split()).casefold()
+
+    known = {key(label) for item in records if item['t'] == 'virus'
+             for label in [item['n'], *(item.get('a') or [])]}
+    candidates = []
+    for row in rows:
+        name = row['ictv_name'].strip()
+        labels = [name, *re.split(r'[;|、]', row.get('ncbi_names') or '')]
+        if not name or any(key(v) in known for v in labels if key(v)):
+            continue
+        taxid = row['taxids'].strip()
+        if re.fullmatch(r'[1-9][0-9]*', taxid):
+            candidates.append((name, taxid))
+    names = Counter(key(n) for n, _ in candidates)
+    ids = Counter(tid for _, tid in candidates)
+    for name, taxid in candidates:
+        if names[key(name)] != 1 or ids[taxid] != 1:
+            continue
+        records.append({
+            't': 'virus', 'n': name,
+            's': 'NCBI Taxonomy · TaxID ' + taxid + ' (external)',
+            'u': 'https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=' + taxid,
+        })
+
+
 class IndexBuilder:
     def __init__(self):
         self.records = []
@@ -1324,6 +1356,8 @@ class IndexBuilder:
         self.emit_outbreaks()
         self.emit_regulations()
         self.emit_platform_stats()
+        with (OUT.parent / "species_crosswalk.tsv").open(encoding="utf-8-sig", newline="") as catalog:
+            add_directory_links(self.records, csv.DictReader(catalog, delimiter="\t"))
 
         order = {t: i for i, t in enumerate(TYPE_ORDER)}
 
@@ -1352,6 +1386,11 @@ class IndexBuilder:
             "warning_count": len(self.warnings),
             "schema": schema,
         }
+        external = sum(item["u"].startswith("https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=")
+                       for item in core if item["t"] == "virus")
+        if external:
+            meta["directory_links"] = {"provider": "NCBI Taxonomy", "count": external,
+                                       "scope": "External name lookups only; not PVDP profiles"}
         payload = {"meta": meta, "records": core}
         OUT.parent.mkdir(parents=True, exist_ok=True)
         tmp = OUT.with_suffix(".json.tmp")

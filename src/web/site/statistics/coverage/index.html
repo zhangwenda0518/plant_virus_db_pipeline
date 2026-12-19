@@ -168,7 +168,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color
 
   <section class="panel">
     <div class="filters">
-      <input id="q" type="search" placeholder="Search species, family, genus, synonym… / 搜索物种、科、属、异名" autocomplete="off">
+      <input id="q" type="search" placeholder="Search species, family, genus, synonym…" data-i18n-ph="Search species, family, genus, synonym…|搜索物种、科、属、异名" autocomplete="off">
       <select id="family" aria-label="Family"><option value="" data-i18n="All families|全部科">All families</option></select>
       <select id="hostsrc" aria-label="Host source">
         <option value="" data-i18n="All host sources|全部宿主来源">All host sources</option>
@@ -245,11 +245,11 @@ footer{max-width:1440px;margin:0 auto;padding:0 20px 30px;font-size:11.5px;color
       Hover the Coverage badge, Host, Vector, or Structures cell to see per-dimension absence/confidence/scope; <span style=&quot;font-size:11px;color:#8a5a00&quot;>?</span> means the source is explicitly uncharacterised, <span style=&quot;font-size:11px;color:#5d6b7a&quot;>∅</span> means biologically not applicable, and <b>n/a</b> in the Structures column means the same.|每个物种按十个维度计数；“有”只表示当前快照中存在至少一条记录，不代表质量。Priority 仅用于补数据排序。按 2026-11-22 快照，缺真实介体分类单元 4,354 个（gap_vector_taxon；旧列 gap_vector 只数“合并库无条目”，会低估）、缺照片 4,544 个、缺 DPV 4,798 个，是本轮最集中的三类缺口。<br>
     <b>缺失语义.</b>
       缺口现在分三类：
-      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#f1f3f5;color:#5d6b7a&quot;>not_curated</span>
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#f1f3f5;color:#5d6b7a&quot;>尚未整理（not_curated）</span>
       = 本库未收录（我们的缺口，不代表学界没有结论）；
-      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#fff4e0;color:#8a5a00&quot;>not_characterised</span>
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#fff4e0;color:#8a5a00&quot;>尚未表征（not_characterised）</span>
       = 源数据明确未表征（unknown / unresolved / not determined / 未确定 / 未知 / 未报道）；
-      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#eef1f5;color:#5d6b7a&quot;>not_applicable</span>
+      <span style=&quot;display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#eef1f5;color:#5d6b7a&quot;>不适用（not_applicable）</span>
       = 生物学上不适用（当前仅结构维度：类病毒/卫星病毒没有蛋白结构可比）。
       空值 = 该维度有数据。Confidence: established / probable / contested / unknown；Scope: species / genus / family / unknown。
       悬停 Coverage 徽章、Host、Vector 或 Structures 单元格可看逐维度 absence/confidence/scope；<span style=&quot;font-size:11px;color:#8a5a00&quot;>?</span> 表示源明确未表征，<span style=&quot;font-size:11px;color:#5d6b7a&quot;>∅</span> 表示生物学上不适用，Structures 列的 <b>n/a</b> 同理。">Each species is counted across ten dimensions; “present” only means at least one record exists in the current snapshot, not that quality is assured. Priority is used only to order gap-filling. In the 2026-11-22 snapshot, 4,354 taxa lack a real vector taxon (gap_vector_taxon; the old gap_vector column counted only “no entry in the merged library” and underestimates the gap), 4,544 lack a photo, and 4,798 lack a DPV entry — the three largest gap categories this round.<br>

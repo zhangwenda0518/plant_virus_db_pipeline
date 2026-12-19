@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 from urllib.request import urlopen
@@ -55,6 +56,28 @@ def analyse(data):
                 files=[dict(path='/'+key,size_bytes=len(data[key]),sha256=hashlib.sha256(data[key]).hexdigest()) for key in PATHS[1:]])
 
 
+def read_local(site):
+    """Use PVDP_CLIENT_ARCHIVE_DIR only for ZIPs, never for the pinned receipt."""
+    archives = Path(os.environ.get('PVDP_CLIENT_ARCHIVE_DIR') or site / 'downloads')
+    receipt = json.loads((site / RECEIPT).read_bytes())
+    entries = {entry['path']: entry for entry in receipt['files']}
+    data = {PATHS[0]: (site / PATHS[0]).read_bytes()}
+    errors = []
+    for key in PATHS[1:]:
+        path = archives / Path(key).name
+        entry = entries['/' + key]
+        if not path.is_file():
+            errors.append(f'{path}: missing')
+            continue
+        content = path.read_bytes()
+        if len(content) != entry['size_bytes'] or hashlib.sha256(content).hexdigest() != entry['sha256']:
+            errors.append(f'{path}: expected {entry["size_bytes"]} bytes and SHA-256 {entry["sha256"]}')
+            continue
+        data[key] = content
+    check(not errors, 'Frozen archives (PVDP_CLIENT_ARCHIVE_DIR): ' + '; '.join(errors))
+    return data
+
+
 def read_web(origin,name):
     url=origin+'/'+name
     with urlopen(url,timeout=18) as r:
@@ -87,7 +110,7 @@ def main():
     if args.origin:check(re.fullmatch('https://[a-zA-Z0-9.-]+',args.origin),'HTTPS origin required')
     def get(name):
         return read_web(args.origin,name) if args.origin else (ROOT/'src/web/site'/name).read_bytes()
-    data={key:get(key) for key in PATHS}
+    data={key:get(key) for key in PATHS} if args.origin else read_local(ROOT/'src/web/site')
     actual=analyse(data)
     check(actual==json.loads(get(RECEIPT)), 'Release receipt mismatch')
     if args.origin:

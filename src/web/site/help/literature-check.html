@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-ibBgwnvEXIw1KNu4IPUn1VR3a5AuRn5KnCAWXmA+++g=' 'sha256-GDmMWgNx/qvn78Ke9oVqP/k7uVVIl7jjFl9vTyYk++w='; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-t3fDbJqXn+xSJpfGJ/HTVfatBodq1GgEjnAnY7xOacM=' 'sha256-ibBgwnvEXIw1KNu4IPUn1VR3a5AuRn5KnCAWXmA+++g=' 'sha256-GDmMWgNx/qvn78Ke9oVqP/k7uVVIl7jjFl9vTyYk++w='; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="description" content="Compare catalogue, indexed, online and print years in 200 sampled literature records, or check a local TSV file in your browser.">
 <title>Publication year check · PVDP</title>
 
@@ -69,7 +69,7 @@
     </div>
     <div class="filters">
       <label for="group"><span data-zh="比较类型">Comparison</span><select id="group"></select></label>
-      <label for="search"><span data-zh="行号、PMID、DOI 或年份">Row, PMID, DOI or year</span><input type="search" id="search" autocomplete="off" maxlength="256" placeholder="L094"></label>
+      <label for="search"><span data-zh="行号、PMID、DOI 或年份">Row, PMID, DOI or year</span><input type="search" id="search" readonly autocomplete="off" maxlength="256" placeholder="L094"></label>
       <button type="button" id="clear" class="link" data-zh="重置筛选">Clear filters</button>
     </div>
     <div class="status" role="status" id="count"></div>
@@ -388,4 +388,4 @@ if (typeof module === 'object' && module.exports) module.exports = PVDPCompare;
   language();
 })();
 </script>
-</body></html>
+<script>document.getElementById('search').addEventListener('focus',function(){this.readOnly=false;},{once:true});</script></body></html>

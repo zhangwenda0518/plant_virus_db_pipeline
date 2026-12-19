@@ -63,6 +63,14 @@ def _brotli_decompress(data: bytes) -> Optional[bytes]:
     return None
 
 
+def _asset_path(docs: Path, rel: str) -> Path:
+    # The exported URL stays /data/... even without a Windows junction.
+    if (docs.parts[-3:] == ('src', 'web', 'site') and rel.startswith('data/')
+            and '..' not in Path(rel).parts and not (docs / 'data').exists()):
+        return docs.parents[2] / 'data' / 'site' / Path(*Path(rel).parts[1:])
+    return docs / rel
+
+
 def verify_manifest(docs: Path, manifest_path: Path, *, compressed: bool = True) -> Dict[str, Any]:
     docs = Path(docs).resolve()
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -73,7 +81,7 @@ def verify_manifest(docs: Path, manifest_path: Path, *, compressed: bool = True)
     br_skipped = 0
     for entry in manifest.get("files") or []:
         rel = str(entry.get("path") or "").lstrip("/")
-        path = docs / rel
+        path = _asset_path(docs, rel)
         checked += 1
         if not path.is_file():
             errors.append("missing file: /%s" % rel)
@@ -156,7 +164,8 @@ def _docs_target(docs: Path, page: Path, url: str) -> Optional[Path]:
     try:
         target = target.resolve()
         docs_res = docs.resolve()
-        target.relative_to(docs_res)
+        relative = target.relative_to(docs_res).as_posix()
+        target = _asset_path(docs_res, relative)
     except (ValueError, OSError):
         return target
     return target
