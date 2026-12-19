@@ -30,6 +30,17 @@ $null
 # Office temp lock files
 ~$*
 
+# CloakBrowser CNKI session profile (cookies / localStorage — never commit)
+.cloak_cnki_profile/
+# CNKI exports are user/institution licensed — keep local
+imports/cnki/*
+!imports/cnki/README.md
+
+# Literature backfill HTTP caches / pre-apply backups (regenerable, large)
+docs/data/literature_backfill/cache/
+docs/data/literature_backfill/backfill_backup/
+docs/data/literature_backfill/manifest_before_apply.json
+
 # Large data files (RAG / synced, not in git)
 6.knowledge_rag/databases/viroiddb.json
 6.knowledge_rag/pv_rag/rag-db/
@@ -268,6 +279,9 @@ docs/data/genome_maps/
 docs/data/virus_modules_meta.json
 docs/virus/
 
+# PVDB-I isolate entity pages (11.8k files, ~100MB; rebuild: python scripts/build_isolate_pages.py)
+docs/i/
+
 # ── 2026-11-29 提交治理：>100MB 单文件 / 第三方嵌套仓库 / 本地临时文件 ──
 # GitHub 单文件硬限 100MB，入库即永久堵死推送（需 rewrite history 才能恢复）；
 # 4.virus_primer/lamp_tools/* 为外部 clone 的独立 git 仓库，无 .gitmodules，
@@ -292,3 +306,168 @@ oneoff_scripts/uniprot_pdb_fetch/_work_mmseqs/
 # Full-corpus evidence packs: generated, gzip, not committed (pilot stays in docs/)
 data/virus_evidence/*.json.gz
 data/virus_evidence/*.tmp
+
+# ── 2026-12-06 版权治理：第三方图片/PDF 镜像保留在磁盘供线上展示，但不随 git 再分发 ──
+# 这些目录仍由 nginx 从工作副本提供；git 历史中的旧版本需 filter-repo 清理。
+docs/data/dpv_images/
+docs/data/book_images/
+docs/data/pdf_images/
+docs/data/pdf_symptom/
+21.symptom_harvest/out/oa_gap/pdf/
+10.virus_photos/15587070.pdf
+10.virus_photos/15587070.docx
+_ref_UHVDB/
+_uhvdb_ref/
+
+# ── 2026-12-06 工具模块：源码入库，构建产物/依赖不入库 ──
+42.wasm_consensus/app/node_modules/
+42.wasm_consensus/app/dist/
+42.wasm_consensus/_upstream/
+43.sdt_wasm/node_modules/
+44.phylo_synteny/web/refs/*.fasta
+44.phylo_synteny/web/refs/*.fa
+44.phylo_synteny/web/tmp/
+_audit_tmp/
+
+# ── 2026-12-07 清理：运行期文件 / 本地临时产物 / 旧备份不入库 ──
+# SQLite 运行期日志（随每次开库变化，绝不能跟踪）
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+# Windows 下误把 `2>NUL` 落成普通文件
+NUL
+# 根目录一次性调试/审计/抓取产物
+/live_*
+/taxon2.html
+/_m_*.txt
+/_tmp_*
+/tmp_*
+/_k.html
+/_p.html
+/refpage.html
+/vp.html
+/_vgv_*.json
+/_sf2_*.tsv
+/_sf2_*.py
+/_rfam_*
+/_nufold_*
+/_orig_index.html
+/_scanfold.db.gz
+/orfipy_*.fa_out/
+/.tmp_*/
+/pip-build-tracker-*/
+/pip-ephem-wheel-cache-*/
+/pip-install-*/
+/pip-unpack-*/
+/_audit_live*/
+/_nightfix_*/
+/scanfold_batch/
+# docs 下的备份/临时副本（保留在磁盘供回滚，但不进入版本库）
+docs/**/*.bak
+docs/**/*.bak.*
+docs/**/*.bak_*
+docs/**/*.orig*
+docs/_tmp_*
+docs/_bak_*/
+
+# 2026-12-08: /full/sequences.html 拆分文件 + nginx gzip_static 预压缩产物
+docs/data/Plant_Virus_Full.Segmented.Info.tsv
+docs/data/Plant_Virus_Full.Segmented.Info.tsv.gz
+docs/data/Plant_Virus_Full.NonSegmented.Info.tsv
+docs/data/Plant_Virus_Full.NonSegmented.Info.tsv.gz
+docs/data/Plant_Virus_Full.Info.tsv.gz
+docs/data/Plant_Virus_Ref.nr.Info.tsv.gz
+docs/data/Plant_Virus_Full.Segmented.Info.tsv.br
+docs/data/Plant_Virus_Full.NonSegmented.Info.tsv.br
+docs/data/Plant_Virus_Full.Info.tsv.br
+docs/data/Plant_Virus_Ref.nr.Info.tsv.br
+docs/data/full_sequence_facets.json
+docs/data/full_sequence_facets.json.gz
+docs/data/full_sequence_facets.json.br
+
+# ── 2026-12-19 本地目录整理：本地运行态、抓取语料与临时产物不入库 ──
+# 浏览器 profile（cookies / localStorage）、本地运行缓存
+.cloak_oup_profile/
+.fast/
+.pytest_cache/
+.backups/
+/_upload_20261212/
+/pvdp_overviews/
+/gui-test-screenshots/
+/audit_screenshots/
+/ui-review-evidence/
+/ref_audit/
+/out/example_runs/
+/out/_draw/
+/out/pvdive_review/
+/out/isolate_qc/
+/out/isolate_review/
+# 根目录一次性抓取/审计产物
+/_af_ids.txt
+/_lastui.txt
+/_missing_files.txt
+/_pc.json
+/_ph.json
+/_pr.json
+/_pra.json
+/_ps.json
+/_pvh.json
+/_r2_server.txt
+/_r2_server_ref.txt
+/_r3_server.txt
+/_r3_server_ref.txt
+/_rax.json
+/_rp.html
+/_server_full.tsv
+/_server_ref.tsv
+/_shot*.png
+/_shots*.png
+/_esm_segments.tgz
+/docs_data_update_*.zip
+/esm_segments_manifest.json
+/local_image_opportunity.tsv
+# 47.literature_gapfill：代码与小台账入库，抓取的论文语料和评审媒体留在本地
+47.literature_gapfill/papers/
+47.literature_gapfill/review/assets/
+47.literature_gapfill/review/other/
+47.literature_gapfill/review/thumbs/
+47.literature_gapfill/_probe/
+47.literature_gapfill/_*.log
+47.literature_gapfill/**/*.log
+# 10.virus_photos：抓取的 PDF/HTML/图片缓存不入库（TSV/JSON/脚本入库）
+10.virus_photos/plantwise_harvest/pdf/
+10.virus_photos/plantwise_harvest/html/
+10.virus_photos/plantwise_harvest/images/
+10.virus_photos/plantwise_harvest/external_images/
+10.virus_photos/plantwise_harvest/external_pdf/
+10.virus_photos/pppw_harvest/images/
+10.virus_photos/pests_harvest/pests_images/
+10.virus_photos/_gray_cache/
+10.virus_photos/_gray_review/
+# docs/data 第三方图片/文献镜像与超大数据
+docs/data/bugwood_images/
+docs/data/plantwise_images/
+docs/data/lit_gapfill_images/
+docs/data/lit_gapfill_thumbs/
+docs/data/pvdive_images/
+docs/data/pvdive_thumbs/
+docs/data/mined_images/
+docs/data/cnki_literature/
+docs/data/Plant_Virus_Ref.nr.fasta
+docs/data/Plant_Virus_Ref.nr.Info.tsv
+docs/data/Plant_Virus_Ref.species_rep.fasta
+docs/data/Plant_Virus_Ref.species_rep.Info.tsv
+# 34.quarantine_registry：下载的官方文档副本不入库
+34.quarantine_registry/out/ippc/auto/
+34.quarantine_registry/out/ippc/qpd_files/
+34.quarantine_registry/out/ippc/*.pdf
+34.quarantine_registry/out/ippc/*.doc
+34.quarantine_registry/out/ippc/*.docx
+# 36.rna_structure 临时克隆/工作副本
+36.rna_structure/_tmp_zfold_repo/
+# docs 旧备份、演化工具旧副本
+docs/**/*.bak-*
+docs/tools/evolution/species.bak_*/
+docs/tools/evolution/_orphan_species_*/
+# 44.shim_web 工作区运行副本
+44.shim_web/workspace/
