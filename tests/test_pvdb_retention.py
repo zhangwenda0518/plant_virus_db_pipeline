@@ -8,9 +8,11 @@ import os
 import sqlite3
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'src', 'web', 'tools'))
 
-from tools import pvdb_retention as retention
+import pvdb_retention as retention
 
 
 NOW = 1800000000.0
@@ -325,7 +327,7 @@ def test_retention_config_coerces_days():
 
 def test_registry_cleanup_keeps_active_jobs(tmp_path, monkeypatch):
     import time
-    from tools import pvdb_jobs
+    import pvdb_jobs
 
     path = str(tmp_path / "jobs.sqlite")
     monkeypatch.setenv("PVDB_JOB_REGISTRY", path)

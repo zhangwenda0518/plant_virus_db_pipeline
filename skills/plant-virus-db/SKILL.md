@@ -16,7 +16,7 @@ can settle them.
 | Path | Use when | Entry point |
 |---|---|---|
 | MCP server (preferred) | The client exposes `plant-virus-db` tools | Local stdio connector (21 tools) or the hosted Streamable-HTTP endpoint at `/mcp` (37 tools, personal Bearer token; see `/help/mcp.html`); in-product agent at `POST /api/agent/chat`; catalog first |
-| REST API | Shell, scripts, non-MCP clients | `https://39.106.101.94/api/v1` |
+| REST API | Shell, scripts, non-MCP clients | `https://plantvirusdb.top/api/v1` |
 
 Read-only examples use GET. Check the published contract for each operation. The MCP connector wraps the API
 and adds controlled task tools (`agent_*`).
@@ -32,7 +32,7 @@ Discovery endpoints:
 
 ## Local MCP tools (21)
 
-Local stdio connector (`19.api_gateway/mcp_server.py`). It returns raw API payloads and marks truncated results inline.
+Local stdio connector (`src/web/api_gateway/mcp_server.py`). It returns raw API payloads and marks truncated results inline.
 
 | Tool | Semantics |
 |---|---|
@@ -62,7 +62,7 @@ Local stdio connector (`19.api_gateway/mcp_server.py`). It returns raw API paylo
 ## Hosted MCP & in-product agent tools (36)
 
 The hosted `/mcp` endpoint and `POST /api/agent/chat` share one registry
-(`19.api_gateway/agent_runtime/`). They wrap every result in the reliability
+(`src/web/api_gateway/agent_runtime/`). They wrap every result in the reliability
 envelope described below. Tool names beyond the local connector:
 
 | Tool | Semantics |
@@ -135,7 +135,7 @@ virus="")`, and `dataset_recipe(dataset)`.
   module and dataset with endpoint, primary key, filter columns and search
   columns. Read it when you need a dataset not covered by the recipes below.
 - Regenerate after registry changes:
-  `python scripts/gen_reference.py --base https://39.106.101.94/api/v1`.
+  `python scripts/gen_reference.py --base https://plantvirusdb.top/api/v1`.
 - Standalone CLI (stdlib only, no MCP client needed):
   `python scripts/pvdb.py profile "TYLCV"`,
   `python scripts/pvdb.py query reference.refseqs --filter vmr_family=Potyviridae`,
@@ -148,7 +148,7 @@ virus="")`, and `dataset_recipe(dataset)`.
 ## Query recipes (REST, verified)
 
 ```bash
-BASE=https://39.106.101.94/api/v1
+BASE=https://plantvirusdb.top/api/v1
 
 # Catalog / spec
 curl -sL "$BASE" | head -c 2000

@@ -16,9 +16,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "build_statistics.py"
-PAGE = ROOT / "docs" / "statistics" / "index.html"
-APP_JS = ROOT / "docs" / "statistics" / "app.js"
-SNAPSHOT = ROOT / "docs" / "data" / "statistics.json"
+PAGE = ROOT / "src/web/site" / "statistics" / "index.html"
+APP_JS = ROOT / "src/web/site" / "statistics" / "app.js"
+SNAPSHOT = ROOT / "data" / "site" / "statistics.json"
 
 
 def _load_module():
@@ -63,7 +63,7 @@ def test_parse_numbers_md_basic():
         "# title",
         "| 键 | 值 | 来源 | 产物时间 |",
         "|---|---|---|---|",
-        "| `ref_records` | 8,798 | `docs/data/Plant_Virus_Ref.Info.tsv` | 2026-12-17 |",
+        "| `ref_records` | 8,798 | `data/site/Plant_Virus_Ref.Info.tsv` | 2026-12-17 |",
         "| `ref_nr_records` | 8567 | x | 2026-12-17 |",
         "| `ref_strict_plant_cover_pct` | 96.7% | 2689 / 2782 | 2026-12-17 |",
         "| `not_a_key` |  | x | 2026-12-17 |",
@@ -82,7 +82,7 @@ def test_parse_numbers_md_basic():
 
 
 def test_real_numbers_md_expected_values():
-    text = (ROOT / "docs" / "data" / "NUMBERS.md").read_text(encoding="utf-8")
+    text = (ROOT / "data" / "site" / "NUMBERS.md").read_text(encoding="utf-8")
     numbers = bs.parse_numbers_md(text)
     assert numbers["ref_records"] == 8798
     assert numbers["ref_nr_records"] == 8567
@@ -103,7 +103,7 @@ def test_real_numbers_md_expected_values():
         assert set(item) == {"key", "label", "label_zh", "value",
                              "unit", "source", "page"}
         assert isinstance(item["value"], int)
-        assert item["source"] == "docs/data/NUMBERS.md"
+        assert item["source"] == "data/site/NUMBERS.md"
         assert item["page"].startswith("/")
     # Curated cards never include keys absent from the parsed table.
     assert all(item["key"] in numbers for item in scale)
@@ -122,7 +122,7 @@ def test_parse_data_version_and_candidate():
     assert bs.parse_candidate_edition(bs.parse_data_version("VERSION=2026-12-07\n")) is None
 
     real = bs.parse_data_version(
-        (ROOT / "docs" / "data" / "DATA_VERSION").read_text(encoding="utf-8"))
+        (ROOT / "data" / "site" / "DATA_VERSION").read_text(encoding="utf-8"))
     assert real.get("VERSION")
     assert bs.parse_candidate_edition(real) is not None
 
@@ -256,7 +256,7 @@ def test_collect_visitors_missing_and_present(tmp_path):
     assert missing["available"] is False
     assert "reason" in missing
 
-    data_dir = tmp_path / "docs" / "data"
+    data_dir = tmp_path / "data" / "site"
     data_dir.mkdir(parents=True)
     raw = {
         "generated_at": "2026-12-01 10:00:00 +0800",
@@ -294,14 +294,14 @@ def test_build_document_real_repo_is_consistent_and_serializable():
     assert doc["as_of_date"] == "2026-12-17"
 
     kv = bs.parse_data_version(
-        (ROOT / "docs" / "data" / "DATA_VERSION").read_text(encoding="utf-8"))
+        (ROOT / "data" / "site" / "DATA_VERSION").read_text(encoding="utf-8"))
     cand = bs.parse_candidate_edition(kv)
     expected_version = (cand or {}).get("edition") or kv.get("VERSION")
     assert doc["data_version"] == expected_version
     assert doc["candidate_edition"] == cand
 
     numbers = bs.parse_numbers_md(
-        (ROOT / "docs" / "data" / "NUMBERS.md").read_text(encoding="utf-8"))
+        (ROOT / "data" / "site" / "NUMBERS.md").read_text(encoding="utf-8"))
     scale_by_key = {item["key"]: item for item in doc["data_scale"]}
     assert scale_by_key["ref_records"]["value"] == 8798
     assert scale_by_key["ref_nr_records"]["value"] == 8567
@@ -314,7 +314,7 @@ def test_build_document_real_repo_is_consistent_and_serializable():
     assert doc["usage"]["available"] is False
     assert doc["visitors"]["available"] is True
     visitors_raw = json.loads(
-        (ROOT / "docs" / "data" / "visitor_map.json").read_text(encoding="utf-8"))
+        (ROOT / "data" / "site" / "visitor_map.json").read_text(encoding="utf-8"))
     assert doc["visitors"]["unique_visitors"] == visitors_raw["unique_visitors"]
     assert doc["visitors"]["top"]
 
@@ -324,7 +324,7 @@ def test_build_document_real_repo_is_consistent_and_serializable():
 
 
 def test_build_document_temp_root_with_registry(tmp_path):
-    data_dir = tmp_path / "docs" / "data"
+    data_dir = tmp_path / "data" / "site"
     data_dir.mkdir(parents=True)
     (data_dir / "NUMBERS.md").write_text(
         "| 键 | 值 | 来源 | 产物时间 |\n|---|---|---|---|\n"
@@ -358,7 +358,7 @@ def test_build_document_temp_root_with_registry(tmp_path):
     assert doc["usage"]["totals"]["done"] == 1
     assert doc["usage"]["totals"]["active"] == 1
     assert doc["visitors"] == {
-        "available": True, "source": "docs/data/visitor_map.json",
+        "available": True, "source": "data/site/visitor_map.json",
         "generated_at": "g", "unique_visitors": 3, "countries": 1,
         "top": [{"name": "Chile", "value": 3}],
     }
@@ -417,6 +417,8 @@ def test_statistics_page_i18n_and_placeholders():
     assert not re.findall(r'data-i18n(?:-html|-aria|-title)?="[^"\n]*<', html)
     assert "{{" not in html and "}}" not in html and "${" not in html
     assert 'id="data-scale"' in html
+    assert 'id="coverage"' not in html
+    assert 'id="coverage-stats"' not in html
     assert 'id="service-usage"' in html
     assert 'id="visitors"' in html
     assert 'id="methodology"' in html
@@ -437,9 +439,9 @@ def test_statistics_page_internal_links_resolve():
         if path in dynamic:
             return True
         if path == "/reference/":
-            return (ROOT / "docs" / "reference_index.html").is_file()
+            return (ROOT / "src/web/site" / "reference_index.html").is_file()
         rel = path.lstrip("/")
-        target = ROOT / "docs" / rel
+        target = ROOT / "src/web/site" / rel
         if path.endswith("/"):
             target = target / "index.html"
         return target.is_file()
@@ -452,10 +454,96 @@ def test_statistics_page_internal_links_resolve():
     assert "/numbers.html" in internal
 
 
+def test_statistics_coverage_unified_tabs_and_public_entry():
+    pages = {
+        "statistics/index.html": "/statistics/",
+        "statistics/coverage/index.html": "/statistics/coverage/",
+        "statistics/charts/index.html": "/statistics/charts/",
+        "statistics/overview/index.html": "/statistics/overview/",
+        "statistics/atlas/index.html": "/statistics/atlas/",
+    }
+    expected = [
+        "/statistics/",
+        "/statistics/coverage/",
+        "/statistics/charts/",
+        "/statistics/overview/",
+        "/statistics/atlas/",
+    ]
+    for rel, active in pages.items():
+        html = (ROOT / "src/web/site" / rel).read_text(encoding="utf-8")
+        match = re.search(r'<nav class="subtabs"[^>]*>(.*?)</nav>', html, re.S)
+        assert match, rel
+        nav = match.group(1)
+        hrefs = re.findall(r'<a href="([^"]+)"', nav)
+        assert hrefs == expected, (rel, hrefs)
+        active_re = r'<a href="%s"[^>]*class="on"[^>]*aria-current="page"' % re.escape(active)
+        assert re.search(active_re, nav), (rel, active)
+
+    nav_src = (ROOT / "src/web/site" / "lib" / "site-nav.js").read_text(encoding="utf-8")
+    stats = re.search(r"t: 'Statistics', h: '/statistics/'.*?\]\},", nav_src, re.S)
+    assert stats
+    for route in expected:
+        assert route in stats.group(0), route
+    assert "h: '/coverage/'" not in stats.group(0)
+    admin = re.search(r"var ADMIN_GROUP = \{.*?\n  \};", nav_src, re.S)
+    assert admin and "/coverage/" not in admin.group(0)
+
+    home = (ROOT / "src/web/site" / "index.html").read_text(encoding="utf-8")
+    assert '<a class="card-hit" href="/statistics/"' in home
+    admin_section = re.search(r'id="adminSection".*?</section>', home, re.S)
+    assert admin_section and 'href="/coverage/"' not in admin_section.group(0)
+
+    # Old /coverage/* URLs are redirect stubs only.
+    for old, target in (
+        ("coverage/index.html", "/statistics/coverage/"),
+        ("coverage/charts/index.html", "/statistics/charts/"),
+        ("coverage/overview/index.html", "/statistics/overview/"),
+    ):
+        stub = (ROOT / "src/web/site" / old).read_text(encoding="utf-8")
+        assert 'name="robots" content="noindex, follow"' in stub
+        assert "location.replace('%s'" % target in stub
+        assert 'url=%s' % target in stub
+
+
+def test_suite_pages_have_single_owner_for_each_dataset():
+    """Coverage quality and platform scale must not be repeated across tabs."""
+    charts_html = (ROOT / "src/web/site" / "statistics" / "charts" / "index.html").read_text(encoding="utf-8")
+    for chart_id in ("ch-layers", "ch-missing", "ch-completeness", "ch-curation",
+                     "ch-confidence", "ch-buckets", "ch-scatter"):
+        assert 'id="%s"' % chart_id in charts_html, chart_id
+    assert 'id="ch-coverage"' not in charts_html
+    charts_js = (ROOT / "src/web/site" / "statistics" / "charts" / "app.js").read_text(encoding="utf-8")
+    assert "drawCoverage" not in charts_js
+    assert "core_completeness_distribution" in charts_js
+    assert "curation_density_distribution" in charts_js
+
+    overview = json.loads((ROOT / "data" / "site" / "overview.json").read_text(encoding="utf-8"))
+    assert overview["total"] == len(overview["panels"]) == 42
+    assert len(overview["sections"]) == 7
+    old_ids = {p.get("old_id") for p in overview["panels"]}
+    assert not ({"I", "Y", "Z", "AA", "S"} & old_ids)
+    titles = {p["title"] for p in overview["panels"]}
+    for removed in ("Species resource coverage", "Species missing each dimension",
+                    "Core completeness", "Curation density", "Platform scale"):
+        assert removed not in titles, removed
+
+    atlas = (ROOT / "src/web/site" / "statistics" / "atlas" / "index.html").read_text(encoding="utf-8")
+    atlas_js = (ROOT / "src/web/site" / "statistics" / "atlas" / "app.js").read_text(encoding="utf-8")
+    assert 'id="ch-radar"' not in atlas
+    assert 'id="kpi-strip"' not in atlas
+    assert "radarOption" not in atlas_js
+    assert "renderKpis" not in atlas_js
+
+    coverage = (ROOT / "src/web/site" / "statistics" / "coverage" / "index.html").read_text(encoding="utf-8")
+    assert "Moved to its own tab" not in coverage
+    assert "Open the six interactive plots" not in coverage
+
+
 def test_statistics_app_js_safe_and_uses_snapshot():
     js = APP_JS.read_text(encoding="utf-8")
     assert "innerHTML" not in js
     assert "/data/statistics.json" in js
+    assert "/data/coverage_summary.json" not in js
     assert "/data/visitor_map.json" in js
     assert "/data/visitor_world_paths.json" in js
     assert "textContent" in js
@@ -470,7 +558,7 @@ def test_statistics_app_js_safe_and_uses_snapshot():
 
 def test_committed_snapshot_shape_if_present():
     if not SNAPSHOT.is_file():
-        pytest.skip("docs/data/statistics.json has not been generated")
+        pytest.skip("data/site/statistics.json has not been generated")
     doc = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     assert doc["schema"] == "pvdb-statistics/1.0"
     assert re.match(r"^\d{4}-\d{2}-\d{2}$", doc["as_of_date"])

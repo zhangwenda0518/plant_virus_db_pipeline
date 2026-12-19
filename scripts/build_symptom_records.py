@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Build docs/data/symptom_records.json from symptom_table.json + local lookups.
+"""Build data/site/symptom_records.json from symptom_table.json + local lookups.
 
 Inputs:
-  docs/data/symptom_table.json                     5,598 virus x host x symptom rows
-  docs/data/symptom_supplement.json                1,125 evidence_ok web rows (2026-11-25)
-  docs/data/symptom_supplement_needs_review.json   2,341 review-flagged web rows
-  docs/data/virus_aliases.json                     common name -> canonical ICTV name
-  docs/data/virus_profile_compact.json             family / genus / hosts / vector
-  docs/data/host_analysis/host_name_bridge.tsv     host name -> resolved Latin name
-  docs/data/openi_gallery.json                     Open-i figure URLs (ref join)
+  data/site/symptom_table.json                     5,598 virus x host x symptom rows
+  data/site/symptom_supplement.json                1,125 evidence_ok web rows (2026-11-25)
+  data/site/symptom_supplement_needs_review.json   2,341 review-flagged web rows
+  data/site/virus_aliases.json                     common name -> canonical ICTV name
+  data/site/virus_profile_compact.json             family / genus / hosts / vector
+  data/site/host_analysis/host_name_bridge.tsv     host name -> resolved Latin name
+  data/site/openi_gallery.json                     Open-i figure URLs (ref join)
   scripts/data/pvdcdb_virus_family.json            PVDCDB virus -> family/genus (build-time only)
 
 What it does:
@@ -43,7 +43,7 @@ import sys
 from collections import OrderedDict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 PVD_FAMILY = os.path.join(ROOT, "scripts", "data", "pvdcdb_virus_family.json")
 GRADE_RANK = {"A": 4, "B": 3, "C": 2, "legacy": 1}
 
@@ -216,7 +216,7 @@ def main():
                         break
         if not out:
             # Book / PDF captions have no upstream URL; Book entries can point at
-            # the mirrored plate in docs/data/book_images/.
+            # the mirrored plate in data/site/book_images/.
             lab = {"Book": "Book", "PDF": "PDF caption"}.get(src)
             if not lab and str(src).startswith("PDF"):
                 lab = "PDF caption"

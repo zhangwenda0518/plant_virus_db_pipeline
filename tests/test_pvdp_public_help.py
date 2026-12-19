@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup as Soup
 from jinja2 import Template
 
 ROOT=Path(__file__).resolve().parents[1]
-DOCS=ROOT/'docs'
+DOCS=ROOT/'src/web/site'
 READY=ROOT/'publication/pvdp-readiness-20261218'
 
 
@@ -65,7 +65,7 @@ def test_no_public_admin_links_or_directory_targets(name):
     s=page(name)
     assert len(s.select('link[rel="canonical"]'))==1
     assert len(s.select('meta[property="og:url"]'))<=1
-    internal={'/coverage/','/numbers.html','/api/v1','/api/v1/','/dev/','/help/fold.html','/help/onekp.html'}
+    internal={'/numbers.html','/api/v1','/api/v1/','/dev/','/help/fold.html','/help/onekp.html'}
     for a in links(s):
         url=urlsplit(a['href'])
         if url.netloc or url.scheme:continue
@@ -76,7 +76,7 @@ def test_no_public_admin_links_or_directory_targets(name):
 
 
 def test_described_submission_metadata_not_an_optional_contact():
-    source=text(ROOT/'28.ncbi_submission/templates/index.html')
+    source=text(ROOT/'src/db_builder/ncbi_submission/templates/index.html')
     doc=Soup(Template(source).render(recent=[],u=lambda *args,**kwargs:'#'),'html.parser')
     fields=doc.select('input[type=email][name=submitter_email]')
     assert len(fields)==len({f['id'] for f in fields})==4

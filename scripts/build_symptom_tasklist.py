@@ -25,7 +25,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GAP = ROOT / "47.literature_gapfill"
+GAP = ROOT / "src/knowledge/literature_gapfill"
 OUT = GAP / "symptom_tasklist.json"
 
 
@@ -58,7 +58,7 @@ def main() -> None:
     ap.add_argument("--min-mentions", type=int, default=3)
     args = ap.parse_args()
 
-    matrix = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+    matrix = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
     gap_sym, fam, species = set(), {}, set()
     with matrix.open(encoding="utf-8", errors="replace", newline="") as fh:
         for row in csv.DictReader(fh, delimiter="\t"):

@@ -31,7 +31,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-WORLD_JSON = ROOT / "docs" / "data" / "world.json"
+WORLD_JSON = ROOT / "data" / "site" / "world.json"
 
 VIEW_W = 640
 VIEW_H = 360
@@ -685,7 +685,7 @@ def render_genome(segments, genome_type, title):
     foot = [
         ("示意，非比例 · 长度按 Ref.Info 记录取中位数，仅绘制有记录的分段", 10, MUTED),
         ("5′/3′ 仅示意线性编码方向，未按实际链极性绘制", 9.5, FAINT),
-        ("source: docs/data/Plant_Virus_Ref.Info.tsv (Segment_std / Length)"
+        ("source: data/site/Plant_Virus_Ref.Info.tsv (Segment_std / Length)"
          " · confidence: data-derived", 9, FAINT),
     ]
 
@@ -1122,7 +1122,7 @@ def render_transmission(routes, title):
 # ---------------------------------------------------------------------------
 # distribution: a small map + top-10 bars
 # ---------------------------------------------------------------------------
-# ISO3 -> Natural Earth feature name used by docs/data/world.json.
+# ISO3 -> Natural Earth feature name used by data/site/world.json.
 _ISO_NAME = {
     "ARG": "Argentina", "ARM": "Armenia", "AUS": "Australia",
     "AUT": "Austria", "AZE": "Azerbaijan", "BGD": "Bangladesh",

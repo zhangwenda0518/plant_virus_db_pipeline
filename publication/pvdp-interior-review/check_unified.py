@@ -2,7 +2,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 import json,sys
-S=Path(__file__).resolve().parent;D=S.parents[1]/'docs';F=S/'unified-nav';F.mkdir(exist_ok=True)
+S=Path(__file__).resolve().parent;D=S.parents[1]/'src/web/site';F=S/'unified-nav';F.mkdir(exist_ok=True)
 from check_workspace import Workspace
 role='admin';w=Workspace();errors=[];writes=[];report=[]
 def serve(r):

@@ -35,8 +35,8 @@ SPEC = importlib.util.spec_from_file_location(
 blb = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(blb)
 
-OUT = ROOT / "docs" / "data" / "literature_backfill"
-PAGES = ROOT / "docs" / "data" / "virus_pages"
+OUT = ROOT / "data" / "site" / "literature_backfill"
+PAGES = ROOT / "data" / "site" / "virus_pages"
 EXTRA_CACHE = OUT / "cache" / "pubmed_extra"
 
 

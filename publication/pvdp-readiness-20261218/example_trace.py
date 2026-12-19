@@ -35,7 +35,7 @@ def encode(items):
 
 
 def workspace(receipt):
-    base=HERE.parents[1]/'docs/examples'
+    base=HERE.parents[1]/'src/web/site/examples'
     keys=['manifest.json','output/end_to_end/manifest.json']
     main,out=[(base/p).read_bytes() for p in keys]
     for key,raw,rec in zip(keys,(main,out),receipt['manifests'],strict=True):

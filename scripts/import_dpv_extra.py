@@ -2,7 +2,7 @@
 
 Index the DPV figures that are already on disk but never made it into the gallery.
 
-docs/data/dpv_images holds 3,286 files; the gallery references 1,230 of them. The rest were
+data/site/dpv_images holds 3,286 files; the gallery references 1,230 of them. The rest were
 downloaded, named "<virus>_d373f01.jpg", and then dropped somewhere in the pipeline. Naming is
 the only metadata they carry, so the name is resolved through the same alias table as
 everything else, and a figure whose name does not resolve to a species is left out rather than
@@ -27,10 +27,10 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 IMGS = DATA / "dpv_images"
 GALLERY = DATA / "unified_gallery.json"
-MATRIX = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+MATRIX = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
 BATCH = "dpv_extra_20261212"
 DPV_SUFFIX = re.compile(r"_d\d+f\d+.*$", re.I)
 

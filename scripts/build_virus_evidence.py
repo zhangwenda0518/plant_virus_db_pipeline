@@ -7,7 +7,7 @@ to that virus across the local virus-page corpus.  Ambiguous names are omitted
 and reported as a gap instead of being guessed.
 
 No network access and no LLM calls are performed.  Everything is read from
-docs/data/**; pilot output goes to docs/data/virus_evidence/, while full-corpus
+data/site/**; pilot output goes to data/site/virus_evidence/, while full-corpus
 output goes to data/virus_evidence/ (gzip recommended).
 """
 
@@ -1907,14 +1907,14 @@ def build_evidence_pack(ctx: Context, slug: str, lang: str) -> Dict[str, Any]:
                 "ambiguous_claim_names_skipped": len(ambiguous),
             },
             "matching_policy": {
-                "rule": "Attach a claim only when its virus name equals the target primary name, or an alias unique to this slug across docs/data/virus_pages.",
+                "rule": "Attach a claim only when its virus name equals the target primary name, or an alias unique to this slug across data/site/virus_pages.",
                 "normalization": "Unicode NFKC, lowercase, dash normalization, whitespace collapse.",
                 "ambiguous_names_skipped": ambiguous[:25],
             },
             "text_limit_chars": ctx.text_limit,
         },
         "provenance": {
-            "page": f"docs/data/virus_pages/{slug}.json",
+            "page": f"data/site/virus_pages/{slug}.json",
             "page_generated": page.get("generated") or "",
             "page_builder": (
                 (page.get("provenance") or {}).get("builder")
@@ -1922,17 +1922,17 @@ def build_evidence_pack(ctx: Context, slug: str, lang: str) -> Dict[str, Any]:
                 else ""
             ),
             "inputs": {
-                "ictv": "docs/data/VMR_MSL41.txt",
-                "viralzone": "docs/data/viralzone/plant_factsheets.json",
-                "dpv": "docs/data/dpv_descriptions.json",
-                "eppo": "docs/data/eppo_datasheets.json",
-                "wikipedia": "docs/data/taxa/wiki/index.json + pages/",
+                "ictv": "data/site/VMR_MSL41.txt",
+                "viralzone": "data/site/viralzone/plant_factsheets.json",
+                "dpv": "data/site/dpv_descriptions.json",
+                "eppo": "data/site/eppo_datasheets.json",
+                "wikipedia": "data/site/taxa/wiki/index.json + pages/",
                 "claims": [
-                    "docs/data/host_literature.json",
-                    "docs/data/vector_literature.json",
-                    "docs/data/impact_literature.json",
-                    "docs/data/resistance_literature.json",
-                    "docs/data/compound_literature.json",
+                    "data/site/host_literature.json",
+                    "data/site/vector_literature.json",
+                    "data/site/impact_literature.json",
+                    "data/site/resistance_literature.json",
+                    "data/site/compound_literature.json",
                 ],
             },
             "note": "Facts are copied from the local page bundle. Source excerpts are short, attributed quotations or derived taxonomy records. Claims are matched by exact/unique name only; no claim was inferred.",
@@ -1947,7 +1947,7 @@ def build_evidence_pack(ctx: Context, slug: str, lang: str) -> Dict[str, Any]:
 
 
 def load_index_slugs(index_path: Path) -> List[str]:
-    """Return slugs from docs/data/virus_pages/index.json, in index order."""
+    """Return slugs from data/site/virus_pages/index.json, in index order."""
 
     if not index_path.exists():
         raise FileNotFoundError(f"virus page index not found: {index_path}")
@@ -1971,14 +1971,14 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument(
         "--all",
         action="store_true",
-        help="build every slug in docs/data/virus_pages/index.json",
+        help="build every slug in data/site/virus_pages/index.json",
     )
     parser.add_argument("--lang", default="zh", help="language code for the output filename (default: zh)")
     parser.add_argument("--limit-text", type=int, default=TEXT_LIMIT_DEFAULT, help="max characters per evidence text")
     parser.add_argument(
         "--out-dir",
         default=None,
-        help="output directory (default: data/virus_evidence with --all, else docs/data/virus_evidence)",
+        help="output directory (default: data/virus_evidence with --all, else data/site/virus_evidence)",
     )
     parser.add_argument(
         "--gzip",
@@ -2006,7 +2006,7 @@ def collect_slugs(args: argparse.Namespace, index_path: Path) -> List[str]:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parse_args(argv)
     repo_root = Path(__file__).resolve().parents[1]
-    data_dir = repo_root / "docs" / "data"
+    data_dir = repo_root / "data" / "site"
     index_path = data_dir / "virus_pages" / "index.json"
     try:
         slugs = collect_slugs(args, index_path)

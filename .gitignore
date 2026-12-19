@@ -1,4 +1,6 @@
 __pycache__/
+# 2026-12-19 重组迁移工作区（本地备份/脚本/清单）
+/_local/
 # Node.js 依赖目录不入库（本地保留）
 node_modules/
 *.pyc
@@ -10,16 +12,16 @@ node_modules/
 app.log
 
 # Large data files — FASTA keep gitignored (download links only); small TSV/JSON committed for GitHub Pages
-docs/data/Plant_Virus_Full.fasta
-docs/data/Plant_Virus_Full.Info.tsv
-docs/data/Plant_Virus_Ref.fasta
-docs/data/Plant_Virus.complete_ref.fasta
+data/site/Plant_Virus_Full.fasta
+data/site/Plant_Virus_Full.Info.tsv
+data/site/Plant_Virus_Ref.fasta
+data/site/Plant_Virus.complete_ref.fasta
 
 # PowerShell artifacts
 $null
-3.virus_explorer/.cache/
+src/tools/virus_explorer/.cache/
 .cache/
-50.sra_surveillance/_cache/
+src/tools/sra_surveillance/_cache/
 
 # 体检修复的本地备份（不入库）
 *.bak.2026*
@@ -39,17 +41,17 @@ imports/cnki/*
 !imports/cnki/README.md
 
 # Literature backfill HTTP caches / pre-apply backups (regenerable, large)
-docs/data/literature_backfill/cache/
-docs/data/literature_backfill/backfill_backup/
-docs/data/literature_backfill/manifest_before_apply.json
+data/site/literature_backfill/cache/
+data/site/literature_backfill/backfill_backup/
+data/site/literature_backfill/manifest_before_apply.json
 
 # Large data files (RAG / synced, not in git)
-6.knowledge_rag/databases/viroiddb.json
-6.knowledge_rag/pv_rag/rag-db/
+src/knowledge/rag/databases/viroiddb.json
+src/knowledge/rag/pv_rag/rag-db/
 
 # Vector DB: WUR scraped data + build_vector_db.py / build_lit_edges.py 产物
 #
-# 这里的每一条都必须与 `git ls-files 8.plant-insect/` 保持一致 —— .gitignore 对**已被
+# 这里的每一条都必须与 `git ls-files src/tools/plant_insect/` 保持一致 —— .gitignore 对**已被
 # tracked** 的文件完全无效，规则写在上面只是自欺：文件照样被改动、照样进 diff。
 # 2026-10-26 修正：原先声明"不入库"却实际已入库的 5 项（virus_vector_host.tsv /
 # wur_virus_data.tsv / Supplementary Table 1.xlsx / Fig*.png）已从忽略列表中移出，
@@ -58,11 +60,11 @@ docs/data/literature_backfill/manifest_before_apply.json
 # 结论：该入库的移出列表并说明；该忽略的从来没被 tracked。
 #
 # 不入库（从未 tracked，纯生成物/大文件，由脚本重建）：
-8.plant-insect/wur_virus_full.tsv
-8.plant-insect/virus_vector_merged.json
-8.plant-insect/vector_merge_review.tsv
-8.plant-insect/vector_host_lit.json
-8.plant-insect/_live_lit_ref.json
+src/tools/plant_insect/wur_virus_full.tsv
+src/tools/plant_insect/virus_vector_merged.json
+src/tools/plant_insect/vector_merge_review.tsv
+src/tools/plant_insect/vector_host_lit.json
+src/tools/plant_insect/_live_lit_ref.json
 #
 # 入库（已 tracked，此处刻意不列）：
 #   virus_vector_host.tsv        权威 15 列 VIP-DB 三元组，是全部下游的输入，必须可复现
@@ -74,19 +76,19 @@ docs/data/literature_backfill/manifest_before_apply.json
 9.metabuli/taxid_lineage.tsv
 
 # Literature Tracker: 外部子模块(从 GitHub clone) + 生成数据 + 超大文件
-7.literature_tracker/LitSearch/
-7.literature_tracker/auto-paper-collecter/
-7.literature_tracker/paper-daily/
-7.literature_tracker/meta.seubiomed.com/
-7.literature_tracker/literature-daily-report/
-7.literature_tracker/papers.json
-7.literature_tracker/data/
-7.literature_tracker/pubmed_records/
+src/knowledge/literature_tracker/LitSearch/
+src/knowledge/literature_tracker/auto-paper-collecter/
+src/knowledge/literature_tracker/paper-daily/
+src/knowledge/literature_tracker/meta.seubiomed.com/
+src/knowledge/literature_tracker/literature-daily-report/
+src/knowledge/literature_tracker/papers.json
+src/knowledge/literature_tracker/data/
+src/knowledge/literature_tracker/pubmed_records/
 
 # Photos: 提取产物 + 源 PDF/DOCX (超大)
-10.virus_photos/extracted/
-10.virus_photos/15587070.docx
-10.virus_photos/15587070.pdf
+src/tools/virus_photos/extracted/
+src/tools/virus_photos/15587070.docx
+src/tools/virus_photos/15587070.pdf
 
 # 中间/生成物(勿入库)
 te_stats.json
@@ -112,26 +114,26 @@ oneoff_scripts/rvpsd_fetch/plant_subset.tsv
 oneoff_scripts/rvpsd_fetch/plant_subset_probable.tsv
 oneoff_scripts/rvpsd_fetch/smoke_test_trace.png
 
-# 14.rvpsd_structures — CA-trace 结构数据（614MB 不入库，脚本与前端入库）
-14.rvpsd_structures/webapp/structures/
-14.rvpsd_structures/webapp/structures_fullatom/
-14.rvpsd_structures/webapp/structures_fullatom_afdb/
-14.rvpsd_structures/webapp/structures_fullatom_candidates/
-14.rvpsd_structures/webapp/structures_fullatom_domains/
-14.rvpsd_structures/webapp/structures_fullatom_vp/
+# src/tools/rvpsd_structures — CA-trace 结构数据（614MB 不入库，脚本与前端入库）
+src/tools/rvpsd_structures/webapp/structures/
+src/tools/rvpsd_structures/webapp/structures_fullatom/
+src/tools/rvpsd_structures/webapp/structures_fullatom_afdb/
+src/tools/rvpsd_structures/webapp/structures_fullatom_candidates/
+src/tools/rvpsd_structures/webapp/structures_fullatom_domains/
+src/tools/rvpsd_structures/webapp/structures_fullatom_vp/
 
-# 14.rvpsd_structures — VAD 补充批次（Sci Adv 2025, 2,033 单体 + 2,009 二聚体，大文件不入库）
-14.rvpsd_structures/webapp/structures_vad/
-14.rvpsd_structures/webapp/structures_vad_dimers/
+# src/tools/rvpsd_structures — VAD 补充批次（Sci Adv 2025, 2,033 单体 + 2,009 二聚体，大文件不入库）
+src/tools/rvpsd_structures/webapp/structures_vad/
+src/tools/rvpsd_structures/webapp/structures_vad_dimers/
 
-# 2026-11-18 本地预览用的 junction（真实目录在 15.uniprot_plant_virus_structures/）
-14.rvpsd_structures/webapp/structures_homology
-14.rvpsd_structures/webapp/structures_esmfold2
-14.rvpsd_structures/webapp/structures_selffold
-14.rvpsd_structures/webapp/structures_alphafold
-14.rvpsd_structures/webapp/structures_pdb
+# 2026-11-18 本地预览用的 junction（真实目录在 src/tools/uniprot_structures/）
+src/tools/rvpsd_structures/webapp/structures_homology
+src/tools/rvpsd_structures/webapp/structures_esmfold2
+src/tools/rvpsd_structures/webapp/structures_selffold
+src/tools/rvpsd_structures/webapp/structures_alphafold
+src/tools/rvpsd_structures/webapp/structures_pdb
 # pLDDT 解析缓存（可重建）
-14.rvpsd_structures/webapp/data/plddt_cache.json
+src/tools/rvpsd_structures/webapp/data/plddt_cache.json
 
 # oneoff_scripts/vad_fetch — VAD 采集工作区（源数据/缓存不入库，清单与脚本入库）
 oneoff_scripts/vad_fetch/Dataset_s1.xlsx
@@ -139,17 +141,17 @@ oneoff_scripts/vad_fetch/vad_seqs.fasta
 oneoff_scripts/vad_fetch/*.parts/
 oneoff_scripts/vad_fetch/local_fulllength_seqs.json
 
-# 15.uniprot_plant_virus_structures — PDB 实验结构 + AFDB 官方模型（约 1.0GB 不入库；
+# src/tools/uniprot_structures — PDB 实验结构 + AFDB 官方模型（约 1.0GB 不入库；
 # 入库：README、UniProt 全量清单、pdb/afdb 链接表、SIFTS 联表、结构总索引、下载 manifest）
-15.uniprot_plant_virus_structures/structures_pdb/*.cif
-15.uniprot_plant_virus_structures/structures_alphafold/*.cif
-15.uniprot_plant_virus_structures/structures_selffold/
-15.uniprot_plant_virus_structures/colabfold_input/batch_normal/
-15.uniprot_plant_virus_structures/colabfold_input/jobs/
-15.uniprot_plant_virus_structures/colabfold_input/*.db
-15.uniprot_plant_virus_structures/alphafast_input/json/
-15.uniprot_plant_virus_structures/_work*
-15.uniprot_plant_virus_structures/pdb_chain_uniprot.tsv.gz
+src/tools/uniprot_structures/structures_pdb/*.cif
+src/tools/uniprot_structures/structures_alphafold/*.cif
+src/tools/uniprot_structures/structures_selffold/
+src/tools/uniprot_structures/colabfold_input/batch_normal/
+src/tools/uniprot_structures/colabfold_input/jobs/
+src/tools/uniprot_structures/colabfold_input/*.db
+src/tools/uniprot_structures/alphafast_input/json/
+src/tools/uniprot_structures/_work*
+src/tools/uniprot_structures/pdb_chain_uniprot.tsv.gz
 
 # ── 安全边界 (2026-10-03 体检后补录)：工具状态目录可能缓存工作区快照（含密钥副本），严禁入库 ──
 .mimosa/
@@ -169,11 +171,13 @@ oneoff_scripts/vad_fetch/local_fulllength_seqs.json
 !/data/overrides.json
 # 病毒形态策展层（WS5 示意图 spec）必须入库，build_virion_svg.py 依赖它
 !/data/virion_specs.json
+!/data/README.md
+!/data/link_manifest.json
 !/data/benchmarks/
 /analysis/*
 !/analysis/audit_20261027/
 !/analysis/mpact_plant42/
-/dsRNAmax/
+/src/tools/dsrnamax/
 /rdp_analysis/
 /paper_dl/
 /paper_dl_packed/
@@ -181,18 +185,18 @@ oneoff_scripts/vad_fetch/local_fulllength_seqs.json
 /paper_dl_tmp/
 *.live_*.png
 
-# 14.rvpsd_structures — 95MB 无引用归档（webapp 内无任何 HTML 引用它，禁止入库）
-14.rvpsd_structures/webapp/vp_byacc.tar.gz
+# src/tools/rvpsd_structures — 95MB 无引用归档（webapp 内无任何 HTML 引用它，禁止入库）
+src/tools/rvpsd_structures/webapp/vp_byacc.tar.gz
 
 # oneoff_scripts：默认忽略，但 15 号模块声明入库的脚本目录除外
 /oneoff_scripts/*
 !/oneoff_scripts/uniprot_pdb_fetch/
 !/oneoff_scripts/_bench_b1_20260919/
 
-# 16.fold_web — AF3/AlphaFast 模型权重（973MB，Google 直链可随时重下，不入库）
-16.fold_web/models/
+# src/tools/fold_web — AF3/AlphaFast 模型权重（973MB，Google 直链可随时重下，不入库）
+src/tools/fold_web/models/
 
-8.plant-insect/vector_srv.log
+src/tools/plant_insect/vector_srv.log
 data_backups/
 
 # impeccable: local/ephemeral state (shared config.json stays tracked)
@@ -202,135 +206,135 @@ data_backups/
 # ── 2026-10-27 三个补收批次的治理规则（症状 21 / 覆盖 20 / 介体 supplement） ──
 # 原则：代码 + README + 小体积台账（TSV/JSON）入库；语料（PDF/图片）、检索缓存、
 # 中间快照、临时备份不入库。三段会话此前 0 文件被 tracked，属治理缺失。
-21.symptom_harvest/out/pdf_all/
-21.symptom_harvest/out/pdf_t1/
-21.symptom_harvest/out/oa/
-21.symptom_harvest/out/pilot/
-21.symptom_harvest/out/epmc_epmc/
-21.symptom_harvest/out/rg_rg*/
-21.symptom_harvest/out/local_sym/
-21.symptom_harvest/out/sym_merged/
-21.symptom_harvest/out/sym_retry/
-21.symptom_harvest/out/sym_full*/
-21.symptom_harvest/out/dpv_text/
-21.symptom_harvest/out/*.png
-20.coverage_audit/out/deepseek/cache/
-20.coverage_audit/out/deepseek/raw/
-20.coverage_audit/out/deepseek/fetch/
-20.coverage_audit/out/deepseek/extract_cache/
-20.coverage_audit/out/deepseek/v1_300sp/
-20.coverage_audit/out/deepseek/smoke_5sp/
-8.plant-insect/supplement/cache/
-8.plant-insect/supplement/hits/
-8.plant-insect/supplement/round1_snapshot/
-8.plant-insect/supplement/hold_round1/
-8.plant-insect/supplement/cards*/
+src/knowledge/symptom_harvest/out/pdf_all/
+src/knowledge/symptom_harvest/out/pdf_t1/
+src/knowledge/symptom_harvest/out/oa/
+src/knowledge/symptom_harvest/out/pilot/
+src/knowledge/symptom_harvest/out/epmc_epmc/
+src/knowledge/symptom_harvest/out/rg_rg*/
+src/knowledge/symptom_harvest/out/local_sym/
+src/knowledge/symptom_harvest/out/sym_merged/
+src/knowledge/symptom_harvest/out/sym_retry/
+src/knowledge/symptom_harvest/out/sym_full*/
+src/knowledge/symptom_harvest/out/dpv_text/
+src/knowledge/symptom_harvest/out/*.png
+src/tools/coverage_audit/out/deepseek/cache/
+src/tools/coverage_audit/out/deepseek/raw/
+src/tools/coverage_audit/out/deepseek/fetch/
+src/tools/coverage_audit/out/deepseek/extract_cache/
+src/tools/coverage_audit/out/deepseek/v1_300sp/
+src/tools/coverage_audit/out/deepseek/smoke_5sp/
+src/tools/plant_insect/supplement/cache/
+src/tools/plant_insect/supplement/hits/
+src/tools/plant_insect/supplement/round1_snapshot/
+src/tools/plant_insect/supplement/hold_round1/
+src/tools/plant_insect/supplement/cards*/
 *.bak_*
 
 # 审计与修复记录要留档（/analysis/ 整体忽略，但审计目录例外）
 !/analysis/audit_20261027/
 
 # PVDCDB absorption round: bulky caches and screenshots stay out of git
-52.control_detection/data/datasheet_cache/
-33.mirna_targets/data/*.png
-29.chemistry/data/*.png
-52.control_detection/data/*.png
-31.disease_entities/data/*.png
-docs/litmin/page_test.png
+src/tools/control_detection/data/datasheet_cache/
+src/tools/mirna_targets/data/*.png
+src/tools/chemistry/data/*.png
+src/tools/control_detection/data/*.png
+src/knowledge/disease_entities/data/*.png
+src/web/site/litmin/page_test.png
 
 # PlantPAD 抓取缓存：图片明细 1,459 个小文件（25 MB），可用 fetch_plantpad.py --images 重建
-31.disease_entities/data/plantpad/raw/image_detail/
+src/knowledge/disease_entities/data/plantpad/raw/image_detail/
 
 # PlantPAD 症状图本地镜像（410 MB，未入库；mirror_plantpad_images.py 可重建）
-10.virus_photos/data/plantpad_images/
-31.disease_entities/data/plantpad/*.log
+src/tools/virus_photos/data/plantpad_images/
+src/knowledge/disease_entities/data/plantpad/*.log
 
 # 2026-11-17 PAmiRDB orientation-fix rerun: large generated predictions and
 # local rollback snapshots stay out of git (regenerate via the v7 pipeline)
-12.pamirdb/data/predictions_v7.json
-12.pamirdb/data/predictions_v7_annotated.json
+src/tools/pamirdb/data/predictions_v7.json
+src/tools/pamirdb/data/predictions_v7_annotated.json
 _backup/
 _remote246/
 _server_backups/
 
-# 30.docking: 本地虚拟环境与运行产物（可重建，不入库）
-30.docking/venv/
-30.docking/webapp/config.json
-30.docking/webapp/static/figures/
-30.docking/test_*.pdb
-30.docking/_idock_ref/
+# src/tools/docking: 本地虚拟环境与运行产物（可重建，不入库）
+src/tools/docking/venv/
+src/tools/docking/webapp/config.json
+src/tools/docking/webapp/static/figures/
+src/tools/docking/test_*.pdb
+src/tools/docking/_idock_ref/
 
 # 本地归档（结构变体/孤儿模型，硬链接或 tar，不入库）
 _archive/
 
-# 34.quarantine_registry: downloaded official regulation copies (reproducible)
-34.quarantine_registry/out/qpests/downloads/
+# src/knowledge/quarantine_registry: downloaded official regulation copies (reproducible)
+src/knowledge/quarantine_registry/out/qpests/downloads/
 
 # mirrored country regulation archives (deployed, not tracked)
-docs/downloads/*.zip
+src/web/site/downloads/*.zip
 
-# 40.virus_profiles: generated per-virus bundles (rebuild: python 40.virus_profiles/build_profiles.py)
-docs/data/virus_pages/
-docs/data/virus_ai_summaries/
-docs/data/virus_omics/
-docs/data/virus_variation/
-docs/data/virus_rna/
-docs/data/virus_control/
-docs/data/thumbs/
+# src/knowledge/virus_profiles: generated per-virus bundles (rebuild: python src/knowledge/virus_profiles/build_profiles.py)
+data/site/virus_pages/
+data/site/virus_ai_summaries/
+data/site/virus_omics/
+data/site/virus_variation/
+data/site/virus_rna/
+data/site/virus_control/
+data/site/thumbs/
 
-# 41.genome_maps: generated gbdraw SVG maps (rebuild: python 41.genome_maps/build_genome_maps.py)
-docs/data/genome_maps/
-docs/data/virus_modules_meta.json
-docs/virus/
+# src/tools/genome_maps: generated gbdraw SVG maps (rebuild: python src/tools/genome_maps/build_genome_maps.py)
+data/site/genome_maps/
+data/site/virus_modules_meta.json
+src/web/site/virus/
 
 # PVDB-I isolate entity pages (11.8k files, ~100MB; rebuild: python scripts/build_isolate_pages.py)
-docs/i/
+src/web/site/i/
 
 # ── 2026-11-29 提交治理：>100MB 单文件 / 第三方嵌套仓库 / 本地临时文件 ──
 # GitHub 单文件硬限 100MB，入库即永久堵死推送（需 rewrite history 才能恢复）；
-# 4.virus_primer/lamp_tools/* 为外部 clone 的独立 git 仓库，无 .gitmodules，
+# src/tools/virus_primer/lamp_tools/* 为外部 clone 的独立 git 仓库，无 .gitmodules，
 # 以 gitlink 入库会变成推不出去的残缺 submodule。
-17.genome_proteome/failed_jsons.tar.gz
-36.rna_structure/data/zfold_transfer/
-36.rna_structure/data/zfold_msa/PSTVd_full_msa.npz
-36.rna_structure/data/full/bp/bpfold_full.jsonl
-36.rna_structure/data/full/srfm_embeddings.jsonl
-6.knowledge_rag/sft/adapter/adapter_model.safetensors
-7.literature_tracker/ref_lit_batch/out/abstracts.tsv
-7.literature_tracker/ref_lit_batch/out2/abstracts.tsv
-7.literature_tracker/ref_lit_batch/out2/ref_virus_literature.tsv
-docs/data/taxonomy/names.dmp
+src/db_builder/genome_proteome/failed_jsons.tar.gz
+src/tools/rna_structure/data/zfold_transfer/
+src/tools/rna_structure/data/zfold_msa/PSTVd_full_msa.npz
+src/tools/rna_structure/data/full/bp/bpfold_full.jsonl
+src/tools/rna_structure/data/full/srfm_embeddings.jsonl
+src/knowledge/rag/sft/adapter/adapter_model.safetensors
+src/knowledge/literature_tracker/ref_lit_batch/out/abstracts.tsv
+src/knowledge/literature_tracker/ref_lit_batch/out2/abstracts.tsv
+src/knowledge/literature_tracker/ref_lit_batch/out2/ref_virus_literature.tsv
+data/site/taxonomy/names.dmp
 oneoff_scripts/uniprot_pdb_fetch/_work_mmseqs/
-4.virus_primer/lamp_tools/
+src/tools/virus_primer/lamp_tools/
 
 # 本地临时文件（scratch；`...` 非法文件名在 Windows 上无法被 git 读取）
 /_m_tokens.txt
-/3.virus_explorer/...
+/src/tools/virus_explorer/...
 
-# Full-corpus evidence packs: generated, gzip, not committed (pilot stays in docs/)
+# Full-corpus evidence packs: generated, gzip, not committed (pilot stays in src/web/site/)
 data/virus_evidence/*.json.gz
 data/virus_evidence/*.tmp
 
 # ── 2026-12-06 版权治理：第三方图片/PDF 镜像保留在磁盘供线上展示，但不随 git 再分发 ──
 # 这些目录仍由 nginx 从工作副本提供；git 历史中的旧版本需 filter-repo 清理。
-docs/data/dpv_images/
-docs/data/book_images/
-docs/data/pdf_images/
-docs/data/pdf_symptom/
-21.symptom_harvest/out/oa_gap/pdf/
-10.virus_photos/15587070.pdf
-10.virus_photos/15587070.docx
+data/site/dpv_images/
+data/site/book_images/
+data/site/pdf_images/
+data/site/pdf_symptom/
+src/knowledge/symptom_harvest/out/oa_gap/pdf/
+src/tools/virus_photos/15587070.pdf
+src/tools/virus_photos/15587070.docx
 _ref_UHVDB/
 _uhvdb_ref/
 
 # ── 2026-12-06 工具模块：源码入库，构建产物/依赖不入库 ──
-42.wasm_consensus/app/node_modules/
-42.wasm_consensus/app/dist/
-42.wasm_consensus/_upstream/
-43.sdt_wasm/node_modules/
-44.phylo_synteny/web/refs/*.fasta
-44.phylo_synteny/web/refs/*.fa
-44.phylo_synteny/web/tmp/
+src/tools/wasm_consensus/app/node_modules/
+src/tools/wasm_consensus/app/dist/
+src/tools/wasm_consensus/_upstream/
+src/tools/sdt_wasm/node_modules/
+src/tools/phylo_synteny/web/refs/*.fasta
+src/tools/phylo_synteny/web/refs/*.fa
+src/tools/phylo_synteny/web/tmp/
 _audit_tmp/
 
 # ── 2026-12-07 清理：运行期文件 / 本地临时产物 / 旧备份不入库 ──
@@ -367,27 +371,27 @@ NUL
 /_nightfix_*/
 /scanfold_batch/
 # docs 下的备份/临时副本（保留在磁盘供回滚，但不进入版本库）
-docs/**/*.bak
-docs/**/*.bak.*
-docs/**/*.bak_*
-docs/**/*.orig*
-docs/_tmp_*
-docs/_bak_*/
+src/web/site/**/*.bak
+src/web/site/**/*.bak.*
+src/web/site/**/*.bak_*
+src/web/site/**/*.orig*
+src/web/site/_tmp_*
+src/web/site/_bak_*/
 
 # 2026-12-08: /full/sequences.html 拆分文件 + nginx gzip_static 预压缩产物
-docs/data/Plant_Virus_Full.Segmented.Info.tsv
-docs/data/Plant_Virus_Full.Segmented.Info.tsv.gz
-docs/data/Plant_Virus_Full.NonSegmented.Info.tsv
-docs/data/Plant_Virus_Full.NonSegmented.Info.tsv.gz
-docs/data/Plant_Virus_Full.Info.tsv.gz
-docs/data/Plant_Virus_Ref.nr.Info.tsv.gz
-docs/data/Plant_Virus_Full.Segmented.Info.tsv.br
-docs/data/Plant_Virus_Full.NonSegmented.Info.tsv.br
-docs/data/Plant_Virus_Full.Info.tsv.br
-docs/data/Plant_Virus_Ref.nr.Info.tsv.br
-docs/data/full_sequence_facets.json
-docs/data/full_sequence_facets.json.gz
-docs/data/full_sequence_facets.json.br
+data/site/Plant_Virus_Full.Segmented.Info.tsv
+data/site/Plant_Virus_Full.Segmented.Info.tsv.gz
+data/site/Plant_Virus_Full.NonSegmented.Info.tsv
+data/site/Plant_Virus_Full.NonSegmented.Info.tsv.gz
+data/site/Plant_Virus_Full.Info.tsv.gz
+data/site/Plant_Virus_Ref.nr.Info.tsv.gz
+data/site/Plant_Virus_Full.Segmented.Info.tsv.br
+data/site/Plant_Virus_Full.NonSegmented.Info.tsv.br
+data/site/Plant_Virus_Full.Info.tsv.br
+data/site/Plant_Virus_Ref.nr.Info.tsv.br
+data/site/full_sequence_facets.json
+data/site/full_sequence_facets.json.gz
+data/site/full_sequence_facets.json.br
 
 # ── 2026-12-19 本地目录整理：本地运行态、抓取语料与临时产物不入库 ──
 # 浏览器 profile（cookies / localStorage）、本地运行缓存
@@ -430,49 +434,147 @@ docs/data/full_sequence_facets.json.br
 /docs_data_update_*.zip
 /esm_segments_manifest.json
 /local_image_opportunity.tsv
-# 47.literature_gapfill：代码与小台账入库，抓取的论文语料和评审媒体留在本地
-47.literature_gapfill/papers/
-47.literature_gapfill/review/assets/
-47.literature_gapfill/review/other/
-47.literature_gapfill/review/thumbs/
-47.literature_gapfill/_probe/
-47.literature_gapfill/_*.log
-47.literature_gapfill/**/*.log
-# 10.virus_photos：抓取的 PDF/HTML/图片缓存不入库（TSV/JSON/脚本入库）
-10.virus_photos/plantwise_harvest/pdf/
-10.virus_photos/plantwise_harvest/html/
-10.virus_photos/plantwise_harvest/images/
-10.virus_photos/plantwise_harvest/external_images/
-10.virus_photos/plantwise_harvest/external_pdf/
-10.virus_photos/pppw_harvest/images/
-10.virus_photos/pests_harvest/pests_images/
-10.virus_photos/_gray_cache/
-10.virus_photos/_gray_review/
-# docs/data 第三方图片/文献镜像与超大数据
-docs/data/bugwood_images/
-docs/data/plantwise_images/
-docs/data/lit_gapfill_images/
-docs/data/lit_gapfill_thumbs/
-docs/data/pvdive_images/
-docs/data/pvdive_thumbs/
-docs/data/mined_images/
-docs/data/cnki_literature/
-docs/data/Plant_Virus_Ref.nr.fasta
-docs/data/Plant_Virus_Ref.nr.Info.tsv
-docs/data/Plant_Virus_Ref.species_rep.fasta
-docs/data/Plant_Virus_Ref.species_rep.Info.tsv
-# 34.quarantine_registry：下载的官方文档副本与 OCR 页面图不入库
-34.quarantine_registry/out/ippc/auto/
-34.quarantine_registry/out/ippc/qpd_files/
-34.quarantine_registry/out/ippc/qpd_ocr/**/*.png
-34.quarantine_registry/out/ippc/*.pdf
-34.quarantine_registry/out/ippc/*.doc
-34.quarantine_registry/out/ippc/*.docx
-# 36.rna_structure 临时克隆/工作副本
-36.rna_structure/_tmp_zfold_repo/
+# src/knowledge/literature_gapfill：代码与小台账入库，抓取的论文语料和评审媒体留在本地
+src/knowledge/literature_gapfill/papers/
+src/knowledge/literature_gapfill/review/assets/
+src/knowledge/literature_gapfill/review/other/
+src/knowledge/literature_gapfill/review/thumbs/
+src/knowledge/literature_gapfill/_probe/
+src/knowledge/literature_gapfill/_*.log
+src/knowledge/literature_gapfill/**/*.log
+# src/tools/virus_photos：抓取的 PDF/HTML/图片缓存不入库（TSV/JSON/脚本入库）
+src/tools/virus_photos/plantwise_harvest/pdf/
+src/tools/virus_photos/plantwise_harvest/html/
+src/tools/virus_photos/plantwise_harvest/images/
+src/tools/virus_photos/plantwise_harvest/external_images/
+src/tools/virus_photos/plantwise_harvest/external_pdf/
+src/tools/virus_photos/pppw_harvest/images/
+src/tools/virus_photos/pests_harvest/pests_images/
+src/tools/virus_photos/_gray_cache/
+src/tools/virus_photos/_gray_review/
+# data/site 第三方图片/文献镜像与超大数据
+data/site/bugwood_images/
+data/site/plantwise_images/
+data/site/lit_gapfill_images/
+data/site/lit_gapfill_thumbs/
+data/site/pvdive_images/
+data/site/pvdive_thumbs/
+data/site/mined_images/
+data/site/cnki_literature/
+data/site/Plant_Virus_Ref.nr.fasta
+data/site/Plant_Virus_Ref.nr.Info.tsv
+data/site/Plant_Virus_Ref.species_rep.fasta
+data/site/Plant_Virus_Ref.species_rep.Info.tsv
+# src/knowledge/quarantine_registry：下载的官方文档副本与 OCR 页面图不入库
+src/knowledge/quarantine_registry/out/ippc/auto/
+src/knowledge/quarantine_registry/out/ippc/qpd_files/
+src/knowledge/quarantine_registry/out/ippc/qpd_ocr/**/*.png
+src/knowledge/quarantine_registry/out/ippc/*.pdf
+src/knowledge/quarantine_registry/out/ippc/*.doc
+src/knowledge/quarantine_registry/out/ippc/*.docx
+# src/tools/rna_structure 临时克隆/工作副本
+src/tools/rna_structure/_tmp_zfold_repo/
 # docs 旧备份、演化工具旧副本
-docs/**/*.bak-*
-docs/tools/evolution/species.bak_*/
-docs/tools/evolution/_orphan_species_*/
-# 19.api_gateway/shim_web 工作区运行副本
-19.api_gateway/shim_web/workspace/
+src/web/site/**/*.bak-*
+src/web/site/tools/evolution/species.bak_*/
+src/web/site/tools/evolution/_orphan_species_*/
+# src/web/api_gateway/shim_web 工作区运行副本
+src/web/api_gateway/shim_web/workspace/
+
+# ── 2026-12-19 结构重组：模块内原数据路径的本地链接（junction/symlink，由 scripts/setup_data_links.py 生成）──
+/src/db_builder/prepare/data/
+/src/db_builder/prepare/stage/
+/src/db_builder/prepare/reports/
+/src/db_builder/host_classify/figures/
+/src/db_builder/host_classify/_redraw_check_20261108/
+/src/db_builder/host_classify/network_audit_20261108/
+/src/db_builder/host_classify/network_bridge_audit_20261108/
+/src/db_builder/host_classify/network_corrected_20261108/
+/src/db_builder/host_classify/network_figures_20261108/
+/src/db_builder/host_classify/network_two_level_20261108/
+/src/knowledge/rag/databases/
+/src/knowledge/rag/eval/
+/src/knowledge/rag/sft/
+/src/knowledge/rag/models/
+/src/knowledge/rag/figs/
+/src/knowledge/rag/paper/
+/src/knowledge/rag/pv_rag/rag-db/
+/src/knowledge/literature_tracker/data/
+/src/knowledge/literature_tracker/backup/
+/src/knowledge/literature_tracker/plantvirus_wiki/
+/src/knowledge/literature_tracker/ref_lit_batch/
+/src/knowledge/literature_tracker/web/data/
+/src/tools/plant_insect/data/
+/src/tools/plant_insect/supplement/
+/src/tools/identify/host_prob/
+/src/tools/virus_photos/data/
+/src/tools/virus_photos/_gray_cache/
+/src/tools/virus_photos/_gray_review/
+/src/tools/virus_photos/_canon_backup/
+/src/tools/virus_photos/pests_harvest/
+/src/tools/virus_photos/plantwise_harvest/
+/src/tools/virus_photos/pppw_harvest/
+/src/tools/virus_photos/archive/
+/src/tools/antiviral_genes/data/
+/src/tools/antiviral_genes/archive/
+/src/tools/pamirdb/data/
+/src/tools/pamirdb/figures/
+/src/tools/pamirdb/archive/
+/src/tools/onekp_virus/results/
+/src/tools/onekp_virus/.cache/
+/src/tools/rvpsd_structures/webapp/structures/
+/src/tools/rvpsd_structures/webapp/structures_fullatom/
+/src/tools/rvpsd_structures/webapp/structures_fullatom_afdb/
+/src/tools/rvpsd_structures/webapp/structures_fullatom_candidates/
+/src/tools/rvpsd_structures/webapp/structures_fullatom_domains/
+/src/tools/rvpsd_structures/webapp/structures_fullatom_vp/
+/src/tools/rvpsd_structures/webapp/structures_vad/
+/src/tools/rvpsd_structures/webapp/structures_vad_dimers/
+/src/tools/rvpsd_structures/webapp/data/
+/src/tools/uniprot_structures/alphafast_input/
+/src/tools/uniprot_structures/colabfold_input/
+/src/tools/fold_web/models/
+/src/db_builder/genome_proteome/af3server_failed/
+/src/db_builder/genome_proteome/phylo_download/
+/src/db_builder/genome_proteome/premsa_data/
+/src/web/api_gateway/cache/
+/src/tools/coverage_audit/out/
+/src/knowledge/symptom_harvest/batch/
+/src/knowledge/symptom_harvest/logs/
+/src/db_builder/protein_annotation/.cache/
+/src/db_builder/orf_annotation/refdata/
+/src/db_builder/orf_annotation/static_data/
+/src/db_builder/orf_annotation/validation/
+/src/tools/acvirus_plant/results/
+/src/tools/acvirus_plant/work/
+/src/db_builder/ncbi_submission/batches/
+/src/db_builder/ncbi_submission/ledger/
+/src/db_builder/ncbi_submission/packages/
+/src/tools/chemistry/data/
+/src/tools/docking/results/
+/src/tools/docking/docking_inputs/
+/src/knowledge/disease_entities/data/
+/src/tools/immunity_inducers/data/
+/src/tools/mirna_targets/data/
+/src/knowledge/quarantine_registry/data/
+/src/knowledge/quarantine_registry/out/
+/src/db_builder/sequence_features/data/
+/src/tools/rna_structure/data/
+/src/knowledge/sirna_antiviral/data/
+/src/knowledge/sirna_antiviral/out/
+/src/tools/marker_phylo/data/
+/src/tools/sra_surveillance/_cache/
+/src/knowledge/outbreak_context/data/
+/src/knowledge/outbreak_context/out/
+/src/tools/control_detection/data/
+/src/tools/virus_primer/cds_cache/
+/src/tools/virus_primer/design_jobs/
+/src/tools/virus_primer/designed_lamp/
+/src/tools/virus_primer/designed_lamp_fetched/
+/src/tools/virus_primer/designed_lamp_missing/
+/src/knowledge/literature_gapfill/review/
+/src/knowledge/literature_gapfill/_probe/
+/src/knowledge/literature_gapfill/inventory/
+/src/knowledge/literature_gapfill/papers/
+/docs/PVDP_Methods_20261210.docx
+/src/web/site/data/

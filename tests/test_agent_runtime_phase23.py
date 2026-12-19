@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "19.api_gateway"
+API_DIR = ROOT / "src/web/api_gateway"
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
@@ -134,7 +134,7 @@ def _reg(tmp_path, fake=None, **kwargs):
     fake = fake or FakeApi()
     store = TaskStore(str(tmp_path / "tasks.db"))
     reg = build_registry(api=fake, task_store=store,
-                         schema_path=ROOT / "docs" / "data" / "analysis_tools.json",
+                         schema_path=ROOT / "data" / "site" / "analysis_tools.json",
                          analyze_url="http://analyze.test", taxablast_url="http://taxablast.test",
                          evolution_url="http://evolution.test", fold_url="http://fold.test",
                          **kwargs)
@@ -459,7 +459,7 @@ def test_audit_entry_contains_no_message_text_or_secrets():
 
 def test_agent_chat_endpoint_read_only_and_confirmation(tmp_path, monkeypatch):
     from flask import Flask
-    sys.path.insert(0, str(ROOT / "4.virus_primer"))
+    sys.path.insert(0, str(ROOT / "src/tools/virus_primer"))
     import agent_chat
 
     audit_path = tmp_path / "audit.jsonl"

@@ -25,7 +25,7 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ATTR_RE = re.compile(r"""(?:src|href)\s*=\s*(["\'])(.*?)\1""", re.IGNORECASE | re.DOTALL)
 COMPRESSIBLE_EXT = {".html", ".htm", ".js", ".mjs", ".css", ".json", ".svg", ".xml", ".txt", ".tsv"}
-# Dynamic/server routes that are not static files in docs/.
+# Dynamic/server routes that are not static files in src/web/site/.
 SKIP_PREFIXES = (
     "/api/", "/api", "/task-center", "/account", "/admin", "/whoami", "/login",
     "/logout", "/register", "/metabol", "/orfann", "/primers", "/foldweb",
@@ -224,7 +224,7 @@ def default_pages(docs: Path) -> List[Path]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Verify static manifest, pre-compressed copies, and HTML refs")
-    ap.add_argument("--docs", default=str(ROOT / "docs"))
+    ap.add_argument("--docs", default=str(ROOT / "src/web/site"))
     ap.add_argument("--manifest", default=None)
     ap.add_argument("--compressed", dest="compressed", action="store_true", default=True)
     ap.add_argument("--no-compressed", dest="compressed", action="store_false")
@@ -235,7 +235,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     docs = Path(args.docs).resolve()
     manifest_path = Path(args.manifest).resolve() if args.manifest else docs / "manifest-static.json"
-    report: Dict[str, Any] = {"docs": str(docs), "compressed": args.compressed, "html": args.html}
+    report: Dict[str, Any] = {"src/web/site": str(docs), "compressed": args.compressed, "html": args.html}
     rc = 0
     manifest_doc = None
     if manifest_path.is_file():

@@ -30,7 +30,7 @@ def _free_port() -> int:
 @pytest.fixture()
 def static_server():
     port = _free_port()
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT / "docs"))
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT / "src/web/site"))
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -47,7 +47,7 @@ def test_english_pages_have_no_visible_cjk(static_server):
     except Exception:
         pytest.skip("Playwright is not installed")
     cmd = [
-        sys.executable, str(ROOT / "tools" / "i18n_check.py"),
+        sys.executable, str(ROOT / "src/web/tools" / "i18n_check.py"),
         "--base", "http://127.0.0.1:%d" % static_server,
         "--pages", PAGES,
         "--quick",

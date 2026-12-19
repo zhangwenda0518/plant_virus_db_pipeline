@@ -11,8 +11,8 @@ HERE=Path(__file__).resolve().parent
 PUB=HERE.parent
 ROOT=PUB.parent
 ED='2026-12-17-rc2'
-DATA=ROOT/'docs/data'
-RC=ROOT/'docs/release'/ED
+DATA=ROOT/'data/site'
+RC=ROOT/'src/web/site/release'/ED
 sys.path.insert(0,str(PUB/'pvdp-readiness-20261218'))
 from literature import save
 

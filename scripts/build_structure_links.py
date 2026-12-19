@@ -4,13 +4,13 @@
 
 Input
 -----
-14.rvpsd_structures/webapp/data/structures_best.json
+src/tools/rvpsd_structures/webapp/data/structures_best.json
     RVPSD / AlphaFold2 library, best model per protein (species -> proteins ->
     variants). 53k models over ~3.8k plant-virus species.
 
 Output
 ------
-24.orf_annotation/static_data/structure_links.json
+src/db_builder/orf_annotation/static_data/structure_links.json
     Minimal lookup that the Flask app needs to deep-link a protein row into
     /structures3d/rvpsd.html?species=<name>[&acc=<protein accession>]:
 
@@ -25,7 +25,7 @@ Output
     checkout (it is regenerated on the server).  Prefer building from the copy
     the live /structures3d/ viewer actually loads:
 
-        scp root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/            14.rvpsd_structures/webapp/data/structures_best.json /tmp/
+        scp root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/            src/tools/rvpsd_structures/webapp/data/structures_best.json /tmp/
         python scripts/build_structure_links.py --src /tmp/structures_best.json
 
     With the 2026-11-22 production library: 22,110 reference proteins ->
@@ -46,9 +46,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "14.rvpsd_structures" / "webapp" / "data" / "structures_best.json"
-OUT = ROOT / "24.orf_annotation" / "static_data" / "structure_links.json"
-REF_TSV = ROOT / "24.orf_annotation" / "static_data" / "reference_cds.tsv"
+SRC = ROOT / "src/tools/rvpsd_structures" / "webapp" / "data" / "structures_best.json"
+OUT = ROOT / "src/db_builder/orf_annotation" / "static_data" / "structure_links.json"
+REF_TSV = ROOT / "src/db_builder/orf_annotation" / "static_data" / "reference_cds.tsv"
 
 
 def norm(value: object) -> str:

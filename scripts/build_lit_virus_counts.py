@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build docs/data/lit_virus_counts.json — per-virus literature claim counts.
+"""Build data/site/lit_virus_counts.json — per-virus literature claim counts.
 
 The /diseases/ table shows Impact / Resistance / Vector counts per disease
-(docs/data/disease_lit_counts.json). Record rows are virus-level, so they need
+(data/site/disease_lit_counts.json). Record rows are virus-level, so they need
 the same counts keyed by virus: disease_lit_claims.json is already keyed that
 way (normalised virus key -> {i:[], r:[], v:[]}).
 
@@ -15,7 +15,7 @@ import json
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 SRC = os.path.join(DATA, "disease_lit_claims.json")
 OUT = os.path.join(DATA, "lit_virus_counts.json")
 

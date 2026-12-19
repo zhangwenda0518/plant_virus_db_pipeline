@@ -88,7 +88,7 @@ def main(argv=None):
         print('skipped (exists): %s  (use --force to overwrite)' % ', '.join(skipped))
     if installed:
         print('\nVerify the MCP layer from the repository:')
-        print('  python 19.api_gateway/mcp_test.py https://39.106.101.94/api/v1')
+        print('  python src/web/api_gateway/mcp_test.py https://plantvirusdb.top/api/v1')
     return 0
 
 

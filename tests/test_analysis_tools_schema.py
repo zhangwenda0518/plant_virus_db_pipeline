@@ -3,11 +3,11 @@
 
 These tests cover P0-1/P0-3:
 
-* docs/data/analysis_tools.json is the single source of truth and stays
+* data/site/analysis_tools.json is the single source of truth and stays
   internally consistent (tools, params, submit contracts, outputs, notes);
 * scripts/build_analysis_docs.py deterministically regenerates the three
   help pages and they match the committed HTML (--check);
-* docs/analyze/index.html + app.js + analyze.css carry the required head
+* src/web/site/analyze/index.html + app.js + analyze.css carry the required head
   bits, four-step wizard hooks, bilingual-safe i18n attributes, real
   endpoints, polling and accessible controls;
 * internal links introduced by these pages point at existing help files or
@@ -26,10 +26,10 @@ import pytest
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA_PATH = ROOT / "docs" / "data" / "analysis_tools.json"
+SCHEMA_PATH = ROOT / "data" / "site" / "analysis_tools.json"
 BUILD_SCRIPT = ROOT / "scripts" / "build_analysis_docs.py"
-ANALYZE_DIR = ROOT / "docs" / "analyze"
-HELP_DIR = ROOT / "docs" / "help"
+ANALYZE_DIR = ROOT / "src/web/site" / "analyze"
+HELP_DIR = ROOT / "src/web/site" / "help"
 
 REQUIRED_TOOLS = [
     "end_to_end", "taxablast", "evolution", "identify", "orfann",
@@ -432,7 +432,7 @@ def test_api_tools_content(tools):
         assert tid in ids, tid
     for token in (
         "/analyze/api/jobs", "/taxablast/api/jobs", "/tools/evolution/api/submit",
-        "python scripts/build_analysis_docs.py", "docs/data/analysis_tools.json",
+        "python scripts/build_analysis_docs.py", "data/site/analysis_tools.json",
         "Launch-only", "curl", "FormData", "job.id", "job_id",
         "result_page", "202",
     ):
@@ -461,7 +461,7 @@ def test_generated_pages_have_no_broken_internal_links():
             if href.startswith("/help/"):
                 target = href.split("#", 1)[0]
                 if target.endswith(".html"):
-                    assert (ROOT / "docs" / target.lstrip("/")).is_file(), (meta["path"].name, href)
+                    assert (ROOT / "src/web/site" / target.lstrip("/")).is_file(), (meta["path"].name, href)
         # Internal anchors must resolve to an id in the same document.
         for a in soup.select('a[href^="#"]'):
             anchor = a["href"][1:]

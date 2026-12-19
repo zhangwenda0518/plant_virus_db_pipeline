@@ -22,12 +22,12 @@ import sys
 import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-COVERAGE = os.path.join(ROOT, "20.coverage_audit", "out", "coverage_matrix.tsv")
-REF_TSV = os.path.join(ROOT, "docs", "data", "Plant_Virus_Ref.Info.tsv")
-LOOKUP = os.path.join(ROOT, "docs", "data", "virus_entity_lookup.json")
-FILTER = os.path.join(ROOT, "docs", "data", "virus_filter_index.json")
-DIRECTORY = os.path.join(ROOT, "docs", "data", "virus_directory.json")
-CSV_OUT = os.path.join(ROOT, "docs", "data", "virus_entity_index.csv")
+COVERAGE = os.path.join(ROOT, "src/tools/coverage_audit", "out", "coverage_matrix.tsv")
+REF_TSV = os.path.join(ROOT, "data", "site", "Plant_Virus_Ref.Info.tsv")
+LOOKUP = os.path.join(ROOT, "data", "site", "virus_entity_lookup.json")
+FILTER = os.path.join(ROOT, "data", "site", "virus_filter_index.json")
+DIRECTORY = os.path.join(ROOT, "data", "site", "virus_directory.json")
+CSV_OUT = os.path.join(ROOT, "data", "site", "virus_entity_index.csv")
 
 ERRORS: list[str] = []
 WARNINGS: list[str] = []

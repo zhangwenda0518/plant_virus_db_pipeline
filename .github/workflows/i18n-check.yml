@@ -32,7 +32,7 @@ jobs:
           python -m http.server 8000 --directory docs &
           SERVER_PID=$!
           sleep 1
-          python tools/i18n_check.py \
+          python src/web/tools/i18n_check.py \
             --base http://127.0.0.1:8000 \
             --quick \
             --json i18n-report.json

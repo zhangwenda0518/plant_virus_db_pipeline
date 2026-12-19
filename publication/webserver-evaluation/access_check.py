@@ -8,7 +8,7 @@ import requests
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
-GW=ROOT/'19.api_gateway'
+GW=ROOT/'src/web/api_gateway'
 sys.path.insert(0,str(HERE.parent/'webserver-study'))
 from study import save
 BASE='https://39.106.101.94'

@@ -29,10 +29,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "47.literature_gapfill"))
+sys.path.insert(0, str(ROOT / "src/knowledge/literature_gapfill"))
 import extract_gapfill as EX  # noqa: E402
 
-GAP = ROOT / "47.literature_gapfill"
+GAP = ROOT / "src/knowledge/literature_gapfill"
 OUT = GAP / "symptom_fill.json"
 TSV = GAP / "symptom_fill.tsv"
 
@@ -165,7 +165,7 @@ def main() -> None:
     ap.add_argument("--min-mentions", type=int, default=5)
     args = ap.parse_args()
 
-    matrix = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+    matrix = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
     gap_sym, family, valid = set(), {}, set()
     with matrix.open(encoding="utf-8", errors="replace", newline="") as fh:
         for row in csv.DictReader(fh, delimiter="\t"):

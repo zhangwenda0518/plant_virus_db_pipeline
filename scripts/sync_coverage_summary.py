@@ -1,8 +1,8 @@
 """sync_coverage_summary.py
 
-audit_coverage.py writes to 20.coverage_audit/out/, but the site reads docs/data/. The two
+audit_coverage.py writes to src/tools/coverage_audit/out/, but the site reads data/site/. The two
 files have drifted apart in shape: out/ carries the newer audit keys (gap_reparability,
-layer_metrics …), docs/data/ carries the presentation keys (dimensions, published_at …).
+layer_metrics …), data/site/ carries the presentation keys (dimensions, published_at …).
 Copying one over the other would drop half of each.
 
 This merges them: the freshly audited numbers win, presentation keys are preserved, and the
@@ -22,10 +22,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "20.coverage_audit" / "out" / "coverage_summary.json"
-DST = ROOT / "docs" / "data" / "coverage_summary.json"
-MATRIX_SRC = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
-MATRIX_DST = ROOT / "docs" / "data" / "coverage_matrix.json"
+SRC = ROOT / "src/tools/coverage_audit" / "out" / "coverage_summary.json"
+DST = ROOT / "data" / "site" / "coverage_summary.json"
+MATRIX_SRC = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
+MATRIX_DST = ROOT / "data" / "site" / "coverage_matrix.json"
 
 PHOTO_COLS = ("photos_count", "has_photo", "gap_photo", "has_symptom", "gap_symptom")
 # structure columns are recomputed by the audit from the merged structure index;

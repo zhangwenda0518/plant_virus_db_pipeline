@@ -4,7 +4,7 @@
 
 Each overlay file is a community revision layer for one virus page.  The Git
 history is the source of truth: this script reads commits touching the file,
-stores old snapshots and unified diffs in docs/data/content_history/, and writes
+stores old snapshots and unified diffs in data/site/content_history/, and writes
 an index consumed by /history/.
 
 Usage:
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OVERLAYS = ROOT / "content" / "overlays"
-OUT = ROOT / "docs" / "data" / "content_history"
+OUT = ROOT / "data" / "site" / "content_history"
 REPO = "https://github.com/zhangwenda0518/plant_virus_db_pipeline"
 
 

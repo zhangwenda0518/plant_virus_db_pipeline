@@ -2,13 +2,13 @@
 # -*- coding: utf-8 -*-
 """Build the machine-readable dataset-card manifest for the download centre.
 
-Scans ``docs/download.html`` for ``<article class="card" ...>`` blocks and
-writes ``docs/data/download_manifest.json`` with one entry per card:
+Scans ``src/web/site/download.html`` for ``<article class="card" ...>`` blocks and
+writes ``data/site/download_manifest.json`` with one entry per card:
 
     {title, cat, href, format, size_bytes, sha256, version, license,
      citation, file_count, files: [{href, size_bytes, sha256}, ...]}
 
-Only files that actually exist under ``docs/`` are sized; unresolved routes
+Only files that actually exist under ``src/web/site/`` are sized; unresolved routes
 (remote API endpoints, proxied module data, portal pages) keep
 ``size_bytes: null`` rather than a guessed value.  SHA-256 is computed for
 local files up to ``SHA256_MAX_BYTES`` (80 MiB); larger files record their
@@ -16,7 +16,7 @@ size only and leave ``sha256: null``.
 
 The output is deterministic (card order, no timestamps derived from the
 clock): the ``generated`` field is the date prefix of the candidate edition in
-``docs/data/DATA_VERSION``.  Run with ``--check`` to verify that the committed
+``data/site/DATA_VERSION``.  Run with ``--check`` to verify that the committed
 manifest is up to date without writing anything.
 
 Usage:
@@ -186,7 +186,7 @@ def _infer_format(href: str) -> str:
 
 
 def read_data_version(docs_root: Path) -> Dict[str, Any]:
-    """Parse docs/data/DATA_VERSION into a compact deterministic mapping."""
+    """Parse data/site/DATA_VERSION into a compact deterministic mapping."""
     path = docs_root / "data" / "DATA_VERSION"
     kv: Dict[str, str] = {}
     try:
@@ -213,10 +213,10 @@ def read_data_version(docs_root: Path) -> Dict[str, Any]:
 
 
 def resolve_local(href: Optional[str], docs_root: Path) -> Optional[Path]:
-    """Resolve a site link to a real file under docs/, or return None.
+    """Resolve a site link to a real file under src/web/site/, or return None.
 
     Mirrors the nginx aliases only where the target is a static file inside
-    docs/ (``/reference/...`` is a mirror of docs/).  Dynamic/proxied routes
+    src/web/site/ (``/reference/...`` is a mirror of src/web/site/).  Dynamic/proxied routes
     and remote URLs return None.
     """
     if not href:
@@ -235,7 +235,7 @@ def resolve_local(href: Optional[str], docs_root: Path) -> Optional[Path]:
     if path.startswith("/"):
         candidates.append(docs_root / path.lstrip("/"))
     else:
-        # download.html lives at the site root, so relative links resolve against docs/.
+        # download.html lives at the site root, so relative links resolve against src/web/site/.
         candidates.append(docs_root / path)
     for candidate in candidates:
         try:
@@ -262,7 +262,7 @@ def _sha256_file(path: Path, max_bytes: int = SHA256_MAX_BYTES) -> Optional[str]
 def _license_for(card: Dict[str, Any]) -> str:
     """Return a conservative, per-card licence label.
 
-    ``docs/license.html`` separates MIT (code), CC BY 4.0 (PVDB's original
+    ``src/web/site/license.html`` separates MIT (code), CC BY 4.0 (PVDB's original
     curated contributions) and upstream terms (third-party records, mirrors,
     photos, models).  Cards that mix upstream material point at /license.html
     instead of asserting a blanket licence.
@@ -331,7 +331,7 @@ def _build_resource(card: Dict[str, Any], docs_root: Path, data_version: Dict[st
 
 
 def build_manifest(docs_root: Path, html_path: Optional[Path] = None) -> Dict[str, Any]:
-    """Build the manifest dict from docs/download.html."""
+    """Build the manifest dict from src/web/site/download.html."""
     docs_root = Path(docs_root)
     html_path = Path(html_path) if html_path is not None else docs_root / "download.html"
     html_text = html_path.read_text(encoding="utf-8", errors="replace")
@@ -367,9 +367,9 @@ def render_manifest(manifest: Dict[str, Any]) -> str:
 
 def main(argv: Optional[List[str]] = None) -> int:
     repo_root = Path(__file__).resolve().parents[1]
-    parser = argparse.ArgumentParser(description="Build docs/data/download_manifest.json from docs/download.html")
-    parser.add_argument("--docs-root", default=str(repo_root / "docs"),
-                        help="Path to the docs/ web root (default: repository docs/)")
+    parser = argparse.ArgumentParser(description="Build data/site/download_manifest.json from src/web/site/download.html")
+    parser.add_argument("--docs-root", default=str(repo_root / "src/web/site"),
+                        help="Path to the src/web/site/ web root (default: repository src/web/site/)")
     parser.add_argument("--html", default=None,
                         help="Override the download centre HTML path (default: <docs-root>/download.html)")
     parser.add_argument("--output", default=None,

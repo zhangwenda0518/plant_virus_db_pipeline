@@ -23,7 +23,7 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PATH = ROOT / "docs/data/disease_index_curated_v5.json"
+PATH = ROOT / "data/site/disease_index_curated_v5.json"
 
 
 def layer_for(link: dict) -> str:

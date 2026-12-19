@@ -8,16 +8,15 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs"
+DOCS = ROOT / "src/web/site"
 INTERNAL_ROUTES = {
     "/dev/",
     "/identify/?tab=tasks",
     "/dev/#health",
     "/api/v1",
-    "/coverage/",
     "/numbers.html",
 }
-SEARCH_ONLY_INTERNAL_ROUTES = {"/api/v1", "/coverage/", "/numbers.html"}
+SEARCH_ONLY_INTERNAL_ROUTES = {"/api/v1", "/numbers.html"}
 
 
 def test_admin_cards_require_admin_role() -> None:
@@ -58,7 +57,7 @@ def test_active_ui_uses_admin_terminology() -> None:
     paths = (
         DOCS / "index.html",
         DOCS / "dev" / "index.html",
-        ROOT / "9.identify" / "identify_page.html",
+        ROOT / "src/tools/identify" / "identify_page.html",
         DOCS / "lib" / "site-nav.js",
         DOCS / "lib" / "command-palette.js",
     )

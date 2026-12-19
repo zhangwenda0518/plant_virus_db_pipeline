@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""41.genome_maps 的分组/排序/代表记录回归测试。
+"""src/tools/genome_maps 的分组/排序/代表记录回归测试。
 
 纯逻辑测试不依赖本地数据；带 `real_genome_annotations` 标记的用例在
-`genome_annotations/` 不存在时跳过（服务器构建机上有数据，CI 上通常没有）。
+`data/data/genome_annotations/` 不存在时跳过（服务器构建机上有数据，CI 上通常没有）。
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-MOD = ROOT / "41.genome_maps" / "build_genome_maps.py"
+MOD = ROOT / "src/tools/genome_maps" / "build_genome_maps.py"
 spec = importlib.util.spec_from_file_location("build_genome_maps", MOD)
 B = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = B
@@ -98,7 +98,7 @@ def test_representative_prefers_species_topology():
 
 # ── real annotation set ──────────────────────────────────────────────
 
-ANN = ROOT / "genome_annotations"
+ANN = ROOT / "data/genome_annotations"
 
 
 @pytest.mark.skipif(not (ANN / "Cucumovirus CMV").is_dir(),

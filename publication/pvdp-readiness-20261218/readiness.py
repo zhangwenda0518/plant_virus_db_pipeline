@@ -14,7 +14,7 @@ from literature import save
 HERE=Path(__file__).resolve().parent
 PUB=HERE.parent
 ROOT=PUB.parent
-D=ROOT/'docs'
+D=ROOT/'src/web/site'
 SITE='https://39.106.101.94'
 REPO='zhangwenda0518/plant_virus_db_pipeline'
 ED='2026-12-17-rc2'
@@ -111,7 +111,7 @@ def local():
                  local_download_declarations=packages['tool_count'],
                  packaged_skill_count=len(skills),skill_documents_different_from_worktree=different,
                  scope='Printed package declarations and checksums only; not hosted or authenticated use.')
-    rec,_,_=verify(catalogue=ROOT/'7.literature_tracker/data/papers.json')
+    rec,_,_=verify(catalogue=ROOT/'src/knowledge/literature_tracker/data/papers.json')
     return dict(candidate=candidate,example=example,local_catalogue=summary,download_review=exceptions,
                 clients=clients,study_returns=study_counts(),bibliography=dict(n=rec['n'],source_digest_and_selection_match=True))
 

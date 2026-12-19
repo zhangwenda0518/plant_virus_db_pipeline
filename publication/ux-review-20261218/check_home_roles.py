@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
-DOCS = Path(__file__).resolve().parents[2] / 'docs'
+DOCS = Path(__file__).resolve().parents[2] / 'src/web/site'
 OFFLINE = 'https://ui.invalid'
 LIVE = 'https://39.106.101.94'
 ROLES = {'guest': {'logged_in': False}, 'member': {'logged_in': True, 'is_admin': False},

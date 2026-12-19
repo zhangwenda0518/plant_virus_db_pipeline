@@ -1,0 +1,12 @@
+[Unit]
+Description=PlantVirusDB job-result retention sweeper (3 days)
+After=network.target
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+# Deletes only terminal results older than 3 days; queued/running jobs are kept.
+ExecStart=/usr/bin/python3.8 /opt/plant_virus_db/plant_virus_db_pipeline/src/web/tools/pvdb_retention.py --days 3
+StandardOutput=append:/var/log/pvdb-retention.log
+StandardError=append:/var/log/pvdb-retention.log

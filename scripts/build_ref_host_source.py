@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build the per-reference-sequence host source lookup.
 
-Output: docs/data/ref_host_source.json
+Output: data/site/ref_host_source.json
 
 Rule (3 values, matching the species-level host_source labels):
   ictv  : the reference record has VMR_Species populated, or its species name
@@ -24,9 +24,9 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 OUT = os.path.join(DATA, "ref_host_source.json")
-COVERAGE = os.path.join(ROOT, "20.coverage_audit", "out", "coverage_matrix.tsv")
+COVERAGE = os.path.join(ROOT, "src/tools/coverage_audit", "out", "coverage_matrix.tsv")
 REF_NR = os.path.join(DATA, "Plant_Virus_Ref.nr.Info.tsv")
 REF_INFO = os.path.join(DATA, "Plant_Virus_Ref.Info.tsv")
 NAME_MAP = os.path.join(DATA, "name_mapping.tsv")

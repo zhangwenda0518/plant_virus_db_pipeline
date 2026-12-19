@@ -36,8 +36,10 @@ PVDP 将植物病毒记录、分类信息、研究文献和病害资料汇集到
 <details>
 <summary><strong>仓库结构与部署范围</strong></summary>
 
-- **网站：** [网站目录](docs/) 存放网页与静态资源，[帮助目录](docs/help/) 存放用户指南和开发者文档。
-- **软件：** 各编号目录对应不同模块。[Python 依赖清单](requirements.txt)、[Pixi 环境配置](pixi.toml) 和[版本锁定文件](pixi.lock) 描述软件依赖，不是完整部署包。
+- **源码（`src/`）：** 分为四层 —— [src/db_builder/](src/db_builder/)（植物序列数据库构建）、[src/knowledge/](src/knowledge/)（知识库构建）、[src/tools/](src/tools/)（分析工具）、[src/web/](src/web/)（网站搭建：静态站 `src/web/site/`、REST API 网关、探索枢纽与部署配置）。
+- **数据层（`data/`）：** 参考数据集、站点运行数据（`data/site/`）、基因组注释、结构、文献及各模块数据，详见 [data/README.md](data/README.md)。
+- **说明文档（`docs/`）：** 平台架构、模块索引、迁移说明与技术报告，详见 [docs/README.md](docs/README.md)。
+- **依赖：** [Python 依赖清单](requirements.txt)、[Pixi 环境配置](pixi.toml) 和[版本锁定文件](pixi.lock) 描述软件依赖，不是完整部署包。
 - **运行环境：** 在线服务使用 Linux、Python 3.10–3.12、Flask、Dash、FastAPI、SQLite 和 Qdrant。Nginx 负责 HTTPS，systemd 管理服务。自行部署还需准备数据、服务配置、凭据和相应的第三方授权。
 - **出版材料：** [公开文档目录](publication/pvdp-release/) 提供引用、统计及许可说明。开发目录中的数据不等同于经过审核的正式快照。
 

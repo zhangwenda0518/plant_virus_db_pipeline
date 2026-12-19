@@ -27,8 +27,8 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TSV = ROOT / "8.plant-insect/virus_vector_host.tsv"
-JSON = ROOT / "8.plant-insect/virus_vector_merged.json"
+TSV = ROOT / "src/tools/plant_insect/virus_vector_host.tsv"
+JSON = ROOT / "src/tools/plant_insect/virus_vector_merged.json"
 
 DOI_PREFIX = re.compile(r"^https?://(?:dx\.)?doi\.org/", re.I)
 

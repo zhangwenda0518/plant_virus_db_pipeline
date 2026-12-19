@@ -8,7 +8,7 @@ from werkzeug.serving import make_server
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
-sys.path[:0]=[str(ROOT/f) for f in ('scripts','19.api_gateway','publication/webserver-evaluation','publication/webserver-study')]
+sys.path[:0]=[str(ROOT/f) for f in ('scripts','src/web/api_gateway','publication/webserver-evaluation','publication/webserver-study')]
 import publication_check as pc
 from publication_channels import make_contract,check
 import access_check as access

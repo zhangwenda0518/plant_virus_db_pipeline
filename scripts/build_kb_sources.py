@@ -9,7 +9,7 @@ The ledger carries kb.passages.<source> entries for the sources we know about.
 If a source is missing from a host (CNKI / VirusHostDB on production) or a new
 one is added (an EPPO harvest), the fixed list cannot show it. This dump can.
 
-Output: docs/data/kb_sources.json
+Output: data/site/kb_sources.json
     {"generated": ..., "total": n, "sources": {"Papers": 67074, ...}}
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "docs" / "data" / "kb_sources.json"
+OUT = ROOT / "data" / "site" / "kb_sources.json"
 CANDIDATES = [
     os.environ.get("PVDB_KB_SQLITE"),
     "/opt/plant_virus_db/kb_sag2.sqlite",

@@ -21,7 +21,7 @@ Usage::
 
     python scripts/check_orphans.py
     python scripts/check_orphans.py --strict
-    python scripts/check_orphans.py --matrix 20.coverage_audit/out/coverage_matrix.tsv \
+    python scripts/check_orphans.py --matrix src/tools/coverage_audit/out/coverage_matrix.tsv \
         --overrides data/overrides.json
 """
 from __future__ import annotations

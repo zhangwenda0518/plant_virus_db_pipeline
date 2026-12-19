@@ -3,11 +3,11 @@
 """Build the homepage virome cloud dataset.
 
 Source of truth is the same index that powers the global search box
-(docs/data/global_search_index.json, produced by build_global_index.py).
+(data/site/global_search_index.json, produced by build_global_index.py).
 Keeping one source means a cloud click can hand the same term to the
 existing search without a second name-mapping layer.
 
-Output: docs/data/virome_cloud.json
+Output: data/site/virome_cloud.json
 
   {"t": "virus|family|host", "n": label, "w": weight,
    "s": existing sublabel, "u": primary url, "c": per-module counts}
@@ -30,10 +30,10 @@ import sys
 import urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "docs", "data", "global_search_index.json")
-DST = os.path.join(ROOT, "docs", "data", "virome_cloud.json")
-# 媒介词云：8.plant-insect 的病毒×媒介合并库（实验验证 + WUR 文献补充）
-VEC = os.path.join(ROOT, "8.plant-insect", "virus_vector_merged.json")
+SRC = os.path.join(ROOT, "data", "site", "global_search_index.json")
+DST = os.path.join(ROOT, "data", "site", "virome_cloud.json")
+# 媒介词云：src/tools/plant_insect 的病毒×媒介合并库（实验验证 + WUR 文献补充）
+VEC = os.path.join(ROOT, "src/tools/plant_insect", "virus_vector_merged.json")
 
 _NUM = re.compile(r"([\d,]+)")
 
@@ -121,7 +121,7 @@ def build(top_virus: int = 140, top_host: int = 80, top_vector: int = 40) -> dic
     terms = viruses[:top_virus] + families + hosts[:top_host] + vectors[:top_vector]
     return {
         "generated": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": "docs/data/global_search_index.json + 8.plant-insect/virus_vector_merged.json",
+        "source": "data/site/global_search_index.json + src/tools/plant_insect/virus_vector_merged.json",
         "counts": {
             "virus": len(viruses[:top_virus]),
             "vector": len(vectors[:top_vector]),

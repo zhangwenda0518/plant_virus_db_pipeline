@@ -1,20 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Build front-end data for /coverage/ and /evidence/.
+"""Build front-end data for /statistics/coverage/ and /evidence/.
 
 Inputs (read-only):
-  20.coverage_audit/out/coverage_matrix.tsv
-  20.coverage_audit/out/coverage_summary.json
-  20.coverage_audit/out/deepseek/extracted_assertions.tsv
-  20.coverage_audit/out/deepseek/facts_reconciled.tsv
-  20.coverage_audit/out/deepseek/needs_review.tsv
-  20.coverage_audit/out/facts_applied.tsv
-  20.coverage_audit/out/facts_detection_pending.tsv
+  src/tools/coverage_audit/out/coverage_matrix.tsv
+  src/tools/coverage_audit/out/coverage_summary.json
+  src/tools/coverage_audit/out/deepseek/extracted_assertions.tsv
+  src/tools/coverage_audit/out/deepseek/facts_reconciled.tsv
+  src/tools/coverage_audit/out/deepseek/needs_review.tsv
+  src/tools/coverage_audit/out/facts_applied.tsv
+  src/tools/coverage_audit/out/facts_detection_pending.tsv
 
 Outputs:
-  docs/data/coverage_matrix.json   lean per-species matrix for the browser
-  docs/data/coverage_summary.json  aggregate counts + dimension definitions
-  docs/data/evidence.json          unified candidate-evidence records (beta)
-  docs/data/evidence_summary.json  status/category counts
+  data/site/coverage_matrix.json   lean per-species matrix for the browser
+  data/site/coverage_summary.json  aggregate counts + dimension definitions
+  data/site/evidence.json          unified candidate-evidence records (beta)
+  data/site/evidence_summary.json  status/category counts
 
 The evidence page is deliberately labelled beta: these are LLM-extracted
 candidates with rule checks, not independently validated facts. Excluded or
@@ -32,8 +32,8 @@ from collections import Counter
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "20.coverage_audit", "out")
-DOC_DATA = os.path.join(ROOT, "docs", "data")
+OUT = os.path.join(ROOT, "src/tools/coverage_audit", "out")
+DOC_DATA = os.path.join(ROOT, "data", "site")
 
 COVERAGE_TSV = os.path.join(OUT, "coverage_matrix.tsv")
 COVERAGE_SUMMARY = os.path.join(OUT, "coverage_summary.json")
@@ -74,10 +74,10 @@ DEFAULT_SEMANTICS = {
         "gap_vector_taxon": "1 = 没有真实介体分类单元（placeholder 或 absent）。",
         "structure_applicable": "0 = Pospiviroidae/Avsunviroidae/Tolecusatellitidae/Alphasatellitidae，其余 1。",
         "gap_structure_applicable": "1 = gap_structure=1 且 structure_applicable=1。",
-        "symptom_candidate": "1 = docs/data/symptom_supplement.json 中通过 evidence_ok 质检的候选；原始 harvest patch 仅作 fallback。",
+        "symptom_candidate": "1 = data/site/symptom_supplement.json 中通过 evidence_ok 质检的候选；原始 harvest patch 仅作 fallback。",
         "symptom_candidate_confidence": "候选记录的最高置信度(high/medium)；空=无候选。",
         "symptom_candidate_n": "候选记录 evidence 句子数之和。",
-        "symptom_candidate_needs_review": "1 = docs/data/symptom_supplement_needs_review.json 中 evidence_ok=false 的候选，需人工/LLM 复核。",
+        "symptom_candidate_needs_review": "1 = data/site/symptom_supplement_needs_review.json 中 evidence_ok=false 的候选，需人工/LLM 复核。",
         "symptom_candidate_needs_review_n": "待复核候选 evidence 句子数之和。",
     },
     "count_interpretation": {
@@ -595,7 +595,7 @@ def build_coverage(evidence_rows):
         with open(COVERAGE_SUMMARY, encoding="utf-8") as fh:
             summary = json.load(fh)
     # 审计 summary 已带 semantics / gap_counts_v2 时原样保留；
-    # 旧 summary 或字段缺失时按矩阵补齐，供 /coverage/ 页面直接读取。
+    # 旧 summary 或字段缺失时按矩阵补齐，供 /statistics/coverage/ 页面直接读取。
     if not isinstance(summary.get("semantics"), dict) or not summary["semantics"]:
         summary["semantics"] = DEFAULT_SEMANTICS
     if not isinstance(summary.get("gap_counts_v2"), dict) or not summary["gap_counts_v2"]:

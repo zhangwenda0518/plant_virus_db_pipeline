@@ -2,16 +2,16 @@
 """Build per-disease literature counts + claim lookup for /diseases/.
 
 Sources (published LIT-AUDIT layers):
-  docs/data/impact_literature.json       economic-impact claims (virus x crop x value)
-  docs/data/resistance_literature.json   resistance / susceptibility claims (virus x host)
-  docs/data/vector_literature.json       vector / transmission statements (virus x vector)
+  data/site/impact_literature.json       economic-impact claims (virus x crop x value)
+  data/site/resistance_literature.json   resistance / susceptibility claims (virus x host)
+  data/site/vector_literature.json       vector / transmission statements (virus x vector)
 
 Outputs:
-  docs/data/disease_lit_counts.json   { disease_id: {i,r,v, k:[virus keys]} }   (small, loaded with the table)
-  docs/data/disease_lit_claims.json   { virus_key: {i:[...], r:[...], v:[...]} } (loaded on first popup)
+  data/site/disease_lit_counts.json   { disease_id: {i,r,v, k:[virus keys]} }   (small, loaded with the table)
+  data/site/disease_lit_claims.json   { virus_key: {i:[...], r:[...], v:[...]} } (loaded on first popup)
 
 Matching is done here once: both disease viruses and claim viruses are resolved
-through docs/data/virus_aliases.json to the canonical name and reduced to an
+through data/site/virus_aliases.json to the canonical name and reduced to an
 alphanumeric key. The counts file carries the matched keys so the browser never
 has to re-canonicalize.
 """
@@ -20,7 +20,7 @@ import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 
 
 def norm(s):

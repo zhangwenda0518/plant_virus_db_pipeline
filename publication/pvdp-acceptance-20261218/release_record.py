@@ -14,9 +14,9 @@ from literature import save
 REPO='zhangwenda0518/plant_virus_db_pipeline'
 BRANCH='fix/web-ai-db-connectivity'
 COMP='pvdp-reporting-2026.12.18'
-ANCHORS=['LICENSE','docs/index.html','docs/help/index.html','docs/help/literature-check.html',
-         'docs/privacy.html','docs/terms.html','docs/examples/index.html','docs/analyze/index.html',
-         'docs/release/2026-12-17-rc2/manifest.json','tools/vgv_jobs/job_privacy.py','tests/test_publication_privacy.py']
+ANCHORS=['LICENSE','src/web/site/index.html','src/web/site/help/index.html','src/web/site/help/literature-check.html',
+         'src/web/site/privacy.html','src/web/site/terms.html','src/web/site/examples/index.html','src/web/site/analyze/index.html',
+         'src/web/site/release/2026-12-17-rc2/manifest.json','tools/vgv_jobs/job_privacy.py','tests/test_publication_privacy.py']
 
 
 def utc():return datetime.now(timezone.utc).isoformat(timespec='seconds')

@@ -16,11 +16,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "20.coverage_audit" / "out"
+OUT = ROOT / "src/tools/coverage_audit" / "out"
 MATRIX = OUT / "coverage_matrix.tsv"
 SUMMARY = OUT / "coverage_summary.json"
-DOC_MATRIX = ROOT / "docs" / "data" / "coverage_matrix.json"
-DOC_SUMMARY = ROOT / "docs" / "data" / "coverage_summary.json"
+DOC_MATRIX = ROOT / "data" / "site" / "coverage_matrix.json"
+DOC_SUMMARY = ROOT / "data" / "site" / "coverage_summary.json"
 
 DIMS = ("host", "vector", "symptom", "structure")
 NEW_COLUMNS = ["%s_%s" % (dim, suffix)
@@ -32,7 +32,7 @@ EXPECTED_ROWS = 5098
 
 pytestmark = pytest.mark.skipif(
     not (MATRIX.exists() and SUMMARY.exists()),
-    reason="coverage audit outputs missing; run python 20.coverage_audit/audit_coverage.py",
+    reason="coverage audit outputs missing; run python src/tools/coverage_audit/audit_coverage.py",
 )
 
 
@@ -52,7 +52,7 @@ def summary():
 
 
 def _audit_module():
-    path = ROOT / "20.coverage_audit" / "audit_coverage.py"
+    path = ROOT / "src/tools/coverage_audit" / "audit_coverage.py"
     spec = importlib.util.spec_from_file_location("audit_coverage_under_test", str(path))
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -171,7 +171,7 @@ def test_summary_has_semantics_v3_contract(summary):
 
 def test_docs_data_matrix_exposes_new_string_fields():
     if not DOC_MATRIX.exists():
-        pytest.skip("docs/data/coverage_matrix.json not built")
+        pytest.skip("data/site/coverage_matrix.json not built")
     with open(DOC_MATRIX, encoding="utf-8") as fh:
         rows = json.load(fh)
     assert len(rows) == EXPECTED_ROWS
@@ -184,7 +184,7 @@ def test_docs_data_matrix_exposes_new_string_fields():
 
 def test_docs_data_summary_passes_semantics_through():
     if not DOC_SUMMARY.exists():
-        pytest.skip("docs/data/coverage_summary.json not built")
+        pytest.skip("data/site/coverage_summary.json not built")
     with open(DOC_SUMMARY, encoding="utf-8") as fh:
         payload = json.load(fh)
     for key in ("absence_kind_counts", "confidence_counts", "semantics_v3"):

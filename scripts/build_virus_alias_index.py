@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Build the shared virus-name alias index used by every search box.
 
-Output: docs/data/virus_aliases.json
+Output: data/site/virus_aliases.json
 
 Shape (kept deliberately flat so browsers can load it in one request):
 
@@ -17,7 +17,7 @@ Shape (kept deliberately flat so browsers can load it in one request):
 `alias` maps a normalised spelling (any of: ICTV name, NCBI/common name,
 abbreviation, isolate tag) to one or more indices into `canon`.
 
-Normalisation is duplicated in docs/lib/virus-search.js and in
+Normalisation is duplicated in src/web/site/lib/virus-search.js and in
 virus_names.py — keep the three implementations in sync.
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ import unicodedata
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 OUT = os.path.join(DATA, "virus_aliases.json")
 
 # Splitting rules for multi-value cells. Commas are NOT separators: they
@@ -286,8 +286,8 @@ def main():
             add_ids(abbr, {i}, is_abbr=True)
 
     # ----------------------------------------------- Chinese (zh) aliases
-    # Curated table docs/data/virus_names_zh.tsv plus the harvested
-    # docs/data/virus_names_zh_wikidata.tsv
+    # Curated table data/site/virus_names_zh.tsv plus the harvested
+    # data/site/virus_names_zh_wikidata.tsv
     # (scripts/build_virus_zh_names_wikidata.py). Each zh name is attached to
     # every canonical id its English spelling already owns, so the resulting
     # alias resolves to the same ICTV/NCBI pair as the English query.

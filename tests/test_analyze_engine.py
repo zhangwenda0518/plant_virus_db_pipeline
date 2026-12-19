@@ -22,7 +22,7 @@ import zipfile
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-ENGINE_DIR = ROOT / "tools" / "analyze_jobs"
+ENGINE_DIR = ROOT / "src/web/tools" / "analyze_jobs"
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 
@@ -37,7 +37,7 @@ FIXED_TS = "2026-12-17T00:00:00Z"
 
 @pytest.fixture(scope="module")
 def tmv_fasta() -> str:
-    fasta_path = ROOT / "docs" / "data" / "Plant_Virus_Ref.fasta"
+    fasta_path = ROOT / "data" / "site" / "Plant_Virus_Ref.fasta"
     assert fasta_path.is_file(), "reference FASTA missing: %s" % fasta_path
     seq = engine.fetch_fasta_sequence(fasta_path, "NC_001367.1")
     assert len(seq) == 6395, "TMV NC_001367.1 length changed: %d" % len(seq)

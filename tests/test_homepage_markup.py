@@ -22,8 +22,8 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
-HOME = ROOT / "docs" / "index.html"
-DOCS = ROOT / "docs"
+HOME = ROOT / "src/web/site" / "index.html"
+DOCS = ROOT / "src/web/site"
 
 UNCLOSED_I18N = re.compile(r'data-i18n="[^"\n]*<')
 

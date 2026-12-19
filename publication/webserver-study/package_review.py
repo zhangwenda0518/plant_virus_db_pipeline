@@ -10,7 +10,7 @@ ALLOWED = ('README.md','Coordinator.md','Study_protocol.md','Participant_informa
 
 def bundle():
     contents={name:(HERE/name).read_bytes() for name in ALLOWED}
-    contents['review-example.html']=(ROOT/'docs/help/review-example.html').read_bytes()
+    contents['review-example.html']=(ROOT/'src/web/site/help/review-example.html').read_bytes()
     contents['SHA256SUMS.txt']=''.join(
         f'{sha256(data).hexdigest()}  {name}\n' for name,data in contents.items()).encode()
     buffer=BytesIO()

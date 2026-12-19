@@ -31,7 +31,7 @@ def _write(path: Path, data: str | bytes) -> Path:
 
 
 def test_manifest_build_check_increment_and_tamper(tmp_path):
-    docs = tmp_path / "docs"
+    docs = tmp_path / "src/web/site"
     _write(docs / "lib" / "app.js", "console.log('hi');\n")
     _write(docs / "analyze" / "index.html", "<html>ok</html>\n")
     _write(docs / "help" / "index.html", "<html>help</html>\n")
@@ -70,7 +70,7 @@ def test_manifest_build_check_increment_and_tamper(tmp_path):
 
 
 def test_compressed_consistency_gzip_and_stale_detection(tmp_path):
-    docs = tmp_path / "docs"
+    docs = tmp_path / "src/web/site"
     src = _write(docs / "lib" / "main.js", "export const x = 1;\n")
     _write(docs / "index.html", "<html></html>\n")
     out = docs / "manifest-static.json"
@@ -100,7 +100,7 @@ def test_compressed_consistency_gzip_and_stale_detection(tmp_path):
 
 
 def test_html_ref_checker_and_version_assets(tmp_path):
-    docs = tmp_path / "docs"
+    docs = tmp_path / "src/web/site"
     _write(docs / "lib" / "tasks.js", "console.log('tasks');\n")
     _write(docs / "analyze" / "app.js", "console.log('app');\n")
     page = _write(docs / "analyze" / "index.html",
@@ -137,7 +137,7 @@ def test_html_ref_checker_and_version_assets(tmp_path):
 
 
 def test_repository_static_manifest_is_current():
-    docs = ROOT / "docs"
+    docs = ROOT / "src/web/site"
     manifest = docs / "manifest-static.json"
     assert manifest.is_file(), "run scripts/build_static_manifest.py"
     rc = bsm.main(["--docs", str(docs), "--out", str(manifest), "--check"])
@@ -146,7 +146,7 @@ def test_repository_static_manifest_is_current():
     assert va.main(["--docs", str(docs), "--manifest", str(manifest), "--check"]) == 0
 
 def test_repository_html_refs_and_deploy_precompress_enforcement():
-    docs = ROOT / "docs"
+    docs = ROOT / "src/web/site"
     manifest = json.loads((docs / "manifest-static.json").read_text(encoding="utf-8"))
     hres = vsa.check_html_refs(docs, vsa.default_pages(docs), manifest)
     assert hres["errors"] == [], hres["errors"][:10]
@@ -176,10 +176,10 @@ def test_explicit_release_manifest_export_and_check(tmp_path):
     assert doc["schema"] == "pvdb-release-manifest/1"
     paths = {f["path"] for f in doc["files"]}
     for required in (
-        "docs/manifest-static.json", "docs/lib/ai-assistant.js",
-        "docs/lib/local-workbench.js", "docs/data/browser_tools.json",
-        "4.virus_primer/agent_chat.py", "19.api_gateway/agent_runtime/skills.py",
-        "19.api_gateway/agent_runtime/context.py", "scripts/deploy_site.sh",
+        "src/web/site/manifest-static.json", "src/web/site/lib/ai-assistant.js",
+        "src/web/site/lib/local-workbench.js", "data/site/browser_tools.json",
+        "src/tools/virus_primer/agent_chat.py", "src/web/api_gateway/agent_runtime/skills.py",
+        "src/web/api_gateway/agent_runtime/context.py", "scripts/deploy_site.sh",
     ):
         assert required in paths, required
     assert not any(p.endswith((".bak", ".gz", ".br", ".tmp")) for p in paths)

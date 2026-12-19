@@ -1,6 +1,6 @@
 """update_photo_index.py
 
-Add newly gallery-indexed viruses to docs/data/photo_index.json without disturbing the keys
+Add newly gallery-indexed viruses to data/site/photo_index.json without disturbing the keys
 that are already there.
 
 The existing index mixes standard species names with abbreviations and caption fragments, and
@@ -22,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 GALLERY = DATA / "unified_gallery.json"
 INDEX = DATA / "photo_index.json"
 

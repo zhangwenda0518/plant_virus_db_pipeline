@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "vgv_jobs"))
+sys.path.insert(0, str(ROOT / "src/web/tools" / "vgv_jobs"))
 
 import sequence_index  # noqa: E402
 

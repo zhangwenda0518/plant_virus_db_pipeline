@@ -15,10 +15,10 @@ import os
 import re
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOCS_ROOT = os.path.join(REPO_ROOT, "docs")
+DOCS_ROOT = os.path.join(REPO_ROOT, "src/web/site")
 
 # 部署源（当前为服务器 IP；申请域名后只改这一行并重跑 build_site_meta.py）
-SITE_BASE = "https://39.106.101.94"
+SITE_BASE = "https://plantvirusdb.top"
 SITE_NAME = "Plant Virus Database Platform"
 SITE_NAME_ZH = "植物病毒数据库平台"
 GITHUB_URL = "https://github.com/zhangwenda0518/plant_virus_db_pipeline"
@@ -27,7 +27,7 @@ DATA_VERSION_FILE = os.path.join(DOCS_ROOT, "data", "DATA_VERSION")
 
 
 def data_version():
-    """从 docs/data/DATA_VERSION 取 VERSION= 值（如 2026-10-03），失败返回 None。"""
+    """从 data/site/DATA_VERSION 取 VERSION= 值（如 2026-10-03），失败返回 None。"""
     try:
         with open(DATA_VERSION_FILE, encoding="utf-8") as f:
             m = re.search(r"^VERSION=(\S+)", f.read(), re.M)
@@ -219,7 +219,7 @@ PAGES = [
                  "group A/B comparison table and top gap species with links to entity pages.",
          desc_zh="病毒类群覆盖比较：科×维度存在率热图、A/B 两组对比表，以及按优先级排序的缺口物种与实体页链接。"),
 
-    dict(file="coverage/index.html", url="/coverage/", kind="dataset", priority="0.8", changefreq="monthly",
+    dict(file="statistics/coverage/index.html", url="/statistics/coverage/", kind="dataset", priority="0.8", changefreq="monthly",
          title_en="Data Coverage Matrix", title_zh="数据覆盖矩阵",
          desc_en="Per-species coverage matrix for plant virus entries across ten dimensions (sequence, complete "
                  "genome, host, vector, primer, structure, photo, symptom, DPV, literature), with gap counts "
@@ -353,8 +353,8 @@ PAGES = [
 
     dict(file="help/parameter-wiki.html", url="/help/parameter-wiki.html", kind="help", priority="0.4", changefreq="monthly",
          title_en="Parameter Wiki — Plant Virus DB", title_zh="参数 Wiki — 植物病毒数据库",
-         desc_en="Parameter reference generated from docs/data/analysis_tools.json: defaults, ranges, options, help text and advanced flags for every analysis tool and the end_to_end workflow.",
-         desc_zh="由 docs/data/analysis_tools.json 生成的参数参考：每个分析工具与 end_to_end 流程的默认值、范围、选项、帮助说明与高级参数标记。"),
+         desc_en="Parameter reference generated from data/site/analysis_tools.json: defaults, ranges, options, help text and advanced flags for every analysis tool and the end_to_end workflow.",
+         desc_zh="由 data/site/analysis_tools.json 生成的参数参考：每个分析工具与 end_to_end 流程的默认值、范围、选项、帮助说明与高级参数标记。"),
 
     dict(file="help/output-formats.html", url="/help/output-formats.html", kind="help", priority="0.4", changefreq="monthly",
          title_en="Output Formats — Plant Virus DB", title_zh="输出格式 — 植物病毒数据库",
@@ -363,8 +363,8 @@ PAGES = [
 
     dict(file="help/api-tools.html", url="/help/api-tools.html", kind="help", priority="0.4", changefreq="monthly",
          title_en="Tool API Reference — Plant Virus DB", title_zh="分析工具 API 参考 — 植物病毒数据库",
-         desc_en="Generated reference and curl examples for analysis tool endpoints and submit modes, derived from docs/data/analysis_tools.json.",
-         desc_zh="由 docs/data/analysis_tools.json 生成的分析工具端点与提交方式参考及 curl 示例。"),
+         desc_en="Generated reference and curl examples for analysis tool endpoints and submit modes, derived from data/site/analysis_tools.json.",
+         desc_zh="由 data/site/analysis_tools.json 生成的分析工具端点与提交方式参考及 curl 示例。"),
 
     dict(file="help/implementation.html", url="/help/implementation.html", kind="help", priority="0.5", changefreq="monthly",
          title_en="Implementation & Architecture — Plant Virus DB", title_zh="实现与架构 — 植物病毒数据库",
@@ -384,10 +384,10 @@ PAGES_BY_FILE = {p["file"]: p for p in PAGES}
 # sitemap-only 页面：nginx 反代/alias 挂载的模块应用入口。
 #
 # 这些路由在线上是真实公开页面（plant-virus.conf 的 location 段），但 HTML 由
-# 各模块目录独立部署，不在 docs/ 下，因此：
+# 各模块目录独立部署，不在 src/web/site/ 下，因此：
 #   · 不参与 build_site_meta.py 的 head 注入（没有可写的文件）；
 #   · 不参与 check_site_quality.py 的 A 项页面体检（同理）。
-# 它们只进 docs/sitemap.xml。新增动态模块入口时在这里登记一条。
+# 它们只进 src/web/site/sitemap.xml。新增动态模块入口时在这里登记一条。
 # lastmod 用登记日期（这些模块的发版节奏与 DATA_VERSION 不同步）。
 # ---------------------------------------------------------------------------
 SITEMAP_ONLY_PAGES = [

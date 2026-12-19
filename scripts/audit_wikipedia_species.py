@@ -20,7 +20,7 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TAXA = ROOT / "docs" / "data" / "taxa"
+TAXA = ROOT / "data" / "site" / "taxa"
 WIKI = TAXA / "wiki"
 
 DISEASE_WORDS = (

@@ -33,8 +33,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "docs" / "data"
-OUT = ROOT / "20.coverage_audit" / "out"
+D = ROOT / "data" / "site"
+OUT = ROOT / "src/tools/coverage_audit" / "out"
 LATEST = OUT / "fingerprint_latest.json"
 BASE = OUT / "fingerprint_baseline.json"
 

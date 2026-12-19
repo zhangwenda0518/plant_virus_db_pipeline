@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-ibBgwnvEXIw1KNu4IPUn1VR3a5AuRn5KnCAWXmA+++g=' 'sha256-GDmMWgNx/qvn78Ke9oVqP/k7uVVIl7jjFl9vTyYk++w='; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Compare catalogue, indexed, online and print years in 200 sampled literature records, or check a local TSV file in your browser.">
+<title>Publication year check · PVDP</title>
+
+<style>:root{color-scheme:light;--ink:#132f46;--sub:#466276;--rule:#d9e3e8;--teal:#096963;--pale:#eaf6f3;--gold:#a14a13;--good:#16837d;--diff:#d27a35;--na:#ced9df;font:16px/1.52 system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;color:var(--ink);background:#f4f7f8}
+*{box-sizing:border-box}body,h1,h2,h3,p,ul,dl,dd{margin:0}[hidden]{display:none!important}html{scroll-padding-top:16px}a,button,input,select,summary{touch-action:manipulation}a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:.18em}button,select,input{font:inherit;color:inherit}button,summary,select{cursor:pointer}button,input,select{border-radius:7px;background:#fff;border:1px solid #b5c8d1;padding:9px 14px;line-height:1.35;min-height:42px}button{font-weight:630;font-size:.9rem;display:inline-flex;gap:7px;align-items:center;justify-content:center}button:disabled{color:#647986;background:#f4f7f8;border-color:#d9e3e8;cursor:default}button:enabled:hover,summary:hover{background:#f1f8f7;color:#065650}button:active:enabled{transform:translateY(1px)}:focus-visible{outline:3px solid #226dc1;outline-offset:3px}button.link{background:none;padding:3px 1px;border:none;min-height:32px;color:var(--teal);text-decoration:underline;text-underline-offset:3px}button.link:hover{color:#04423d;text-decoration-thickness:2px}.skip{position:absolute;top:-90px;left:12px;background:#fff;padding:10px}.skip:focus{top:12px}.wrap{width:min(calc(100% - 96px),1360px);margin-inline:auto}.bar,header,.logo,.topline,.legend,.controls,.filters,.buttons,.intro,.pager,footer{display:flex;align-items:center}.bar,.logo,.topline,.legend,.controls,.filters,.buttons,.intro,.pager,footer{gap:16px}.bar{height:66px}header{background:white;border-bottom:1px solid var(--rule)}.logo,.trail{text-decoration:none}.logo{font-size:1.3rem;letter-spacing:.03em;font-weight:780;gap:10px}.divider{color:#98afbb}.trail{color:var(--sub);font-size:.93rem}.bar button{margin-left:auto;min-height:36px;padding:5px 14px}a:hover{text-decoration:underline}.intro{justify-content:space-between;align-items:flex-end;margin:34px 0 12px}.intro>div:first-child{max-width:890px}.kicker{color:var(--teal);font-size:.75rem;font-weight:750;letter-spacing:.1em}h1{line-height:1.18;font-size:clamp(2rem,3vw,2.7rem);letter-spacing:-.033em;margin:6px 0 8px;font-weight:730}h2{font-size:1.22rem;line-height:1.4;letter-spacing:-.015em;font-weight:715}h3{font-size:1rem;margin-top:20px}.sub,.content p{color:var(--sub);line-height:1.6}.file-actions{display:grid;flex:none;gap:4px}.primary{background:var(--teal);color:#fff;border-color:var(--teal);padding:11px 22px;font-size:.96rem}.primary:enabled:hover{color:#fff;background:#074f4c}.privacy,.fine,.stamp,.status,.pager,footer,.fields{font-size:.86rem;color:var(--sub)}.privacy{margin:0 0 18px}.sheet{background:#fff;border:1px solid var(--rule);border-radius:12px;overflow:clip;margin:16px 0}.error{color:#923913;background:#fff3e9;border:1px solid #f6bd96;padding:12px 18px;border-radius:8px;margin:12px 0}.sheet>summary{padding:13px 23px;font-size:.94rem;color:#255369;font-weight:670}.sheet[open]>summary{border-bottom:1px solid var(--rule)}.content{padding:6px 23px 22px;max-width:104ch}.content p,.fields{margin-top:10px}.fields{display:block;font-family:ui-monospace,Consolas,monospace;color:#26495a;overflow-wrap:anywhere}.buttons{flex-wrap:wrap;gap:10px;margin-top:16px}.topline,.controls{justify-content:space-between;flex-wrap:wrap;padding:18px 24px;gap:8px}.topline{border-bottom:1px solid var(--rule)}.topline h2{margin-right:auto}.plot{display:grid;grid-template-columns:minmax(0,1fr) minmax(315px,33%)}.chart{padding:20px 26px 18px}.legend{font-size:.86rem;color:var(--sub);flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:7px}.legend span:before{content:"";height:11px;width:11px;border-radius:3px}.legend .same:before,.seg-same{background:var(--good)}.legend .different:before,.seg-different{background:var(--diff)}.legend .unavailable:before,.seg-unavailable{background:var(--na)}.barrow{margin:15px 0 0}.barheading,.barvalues{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.barheading{font-size:.95rem;font-weight:640}.barheading b{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--teal);font-size:1.04rem}.barvalues{font-size:.84rem;color:var(--sub);margin-top:3px;justify-content:start;flex-wrap:wrap;gap:3px 16px}.barvalues span:nth-child(2){color:var(--gold)}.track{display:flex;overflow:hidden;border-radius:4px;margin:5px 0 3px;height:10px;background:#edf2f4}.track i{display:block}.fine{margin-top:14px;font-size:.81rem}.interpret{padding:26px;background:#eef7f5;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;border-left:1px solid #dbece7}.interpret p{margin:6px 0 9px;font-size:.96rem}.ratio{font-size:2.4rem;line-height:1.25;letter-spacing:-.03em;display:block;color:var(--teal);margin-top:10px;font-variant-numeric:tabular-nums}.interpret p.more{color:#3f625f;font-size:.9rem}.interpret .link{margin-top:4px;text-align:left}#guide{padding:11px 24px;background:#fafcfc;border-top:1px solid var(--rule);font-size:.91rem;color:var(--sub)}#guide .link{margin-left:4px}.controls{padding-bottom:6px}.filters{padding:10px 24px 13px;align-items:end;gap:18px}.filters label{display:grid;gap:5px;min-width:0;flex:0 1 32%;color:var(--sub);font-size:.85rem;font-weight:620}.filters input,.filters select{font-size:.96rem;font-weight:400;color:var(--ink);width:100%;min-width:0}.filters button{margin-bottom:5px}.status{padding:3px 24px 13px;min-height:34px}table{border-collapse:collapse;width:100%;font-size:.93rem;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:11px 10px;border-block:1px solid var(--rule);vertical-align:middle;overflow-wrap:anywhere}th{color:#415f73;background:#f2f6f8;font-size:.85rem}th:first-child,td:first-child{padding-left:24px}td:last-child,th:last-child{padding-right:24px}tr.detail-row td{background:#f4faf9}td:first-child button{font-size:.9rem;font-variant-numeric:tabular-nums}td .pmid{font-size:.8rem;color:var(--sub);margin-left:9px}td.same{color:var(--teal)}td.different,td.attn{color:var(--gold);font-weight:690}td.unavailable{color:#536c7a}td:first-child button[aria-expanded=true]{text-underline-offset:5px}td:first-child button:before{content:'+';text-decoration:none}td:first-child button[aria-expanded=true]:before{content:'−'}.detail-row h3{margin:2px 0 8px}.detail-row dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 22px}.detail-row dt{font-weight:630;font-size:.86rem;color:var(--sub)}.detail-row dd{overflow-wrap:anywhere}.detail-row p{margin:10px 0 5px;font-size:.92rem}#empty{margin:20px 24px}.pager{justify-content:flex-end;padding:16px 24px}.pager span{font-variant-numeric:tabular-nums}.pager button{min-height:38px}footer.wrap{padding:8px 0 35px;flex-wrap:wrap}footer span{margin-right:auto}html[lang^=zh] h1{letter-spacing:.01em}html[lang^=zh] .kicker{letter-spacing:.05em}
+@media (min-width:1800px){.wrap{width:min(80%,1560px)}:root{font-size:17px}.plot{grid-template-columns:minmax(0,1fr) minmax(390px,37%)}}
+@media (max-width:1100px){.wrap{width:calc(100% - 54px)}.plot{grid-template-columns:minmax(0,1fr) 34%}.intro{align-items:center}.chart,.interpret{padding:18px}.filters label{flex-basis:39%}td .pmid{display:block;margin:0}}
+@media(max-width:860px){.wrap{width:calc(100% - 36px)}.plot{grid-template-columns:1fr}.interpret{border-left:0;border-top:1px solid #dbece7}.intro{display:block;margin-top:22px}.file-actions{display:flex;flex-wrap:wrap;margin-top:15px;gap:6px 16px}.barheading{font-size:.92rem}.filters{flex-wrap:wrap;gap:8px 13px}.filters label{flex:1 1 250px}th,td{padding:10px 5px}th:first-child,td:first-child{padding-left:14px}th:last-child,td:last-child{padding-right:14px}th{font-size:.8rem}td{font-size:.87rem}}
+@media(max-width:700px){.bar{gap:9px;height:56px}.logo{font-size:1.07rem;gap:6px}.logo svg{width:24px}.bar button{padding:6px 10px}.trail{font-size:.82rem}.wrap{width:calc(100% - 28px)}h1{font-size:1.84rem}.kicker{font-size:.72rem}.sub,.content p{font-size:.94rem}.privacy{font-size:.82rem}.file-actions button{font-size:.89rem}.sheet{border-radius:10px}.sheet>summary,.controls,.topline,.filters,.chart,.interpret,#guide,.pager{padding:14px 16px}.content{padding-inline:16px}.topline{display:block}.topline .stamp{display:block;margin-top:4px}.legend{gap:6px 10px;font-size:.78rem}.legend span{gap:5px}.barheading{font-size:.87rem}.barheading b{font-size:.95rem}.barvalues{font-size:.77rem;gap:2px 8px}.ratio{font-size:2rem}.status{padding:0 16px 12px}#guide .link{margin-left:0}.controls{padding-bottom:2px}.filters{display:grid;grid-template-columns:minmax(0,1fr)}.filters button{justify-self:start;margin:0}.filters input,.filters select{font-size:1rem}.pager{justify-content:space-between;gap:5px}.pager button{min-height:42px;padding-inline:10px}table,tbody{display:block;width:100%}thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 5px;padding:12px 16px;border-block-start:1px solid var(--rule)}td,td:first-child,td:last-child{padding:0;border:0;font-size:.92rem}td:first-child,td:nth-child(2){grid-column:span 2;align-self:center}td:nth-child(2){text-align:right}td[data-label]:before{display:block;font-size:.76rem;color:var(--sub);content:attr(data-label);font-weight:500}td .pmid{display:inline-block;margin:0 0 0 5px;font-size:.74rem}td:last-child{grid-column:1/-1;font-size:.86rem}.detail-row{background:#f4faf9}.detail-row dl{display:block}.detail-row dt{margin-top:8px;font-size:.78rem}.detail-row dd{font-size:.9rem}.pager{border-top:1px solid var(--rule)}footer.wrap{gap:8px 16px;font-size:.8rem}footer span{flex-basis:100%}}
+@media(max-width:380px){.trail{font-size:.75rem}.file-actions button.primary{width:100%}.intro{margin-top:17px}.file-actions .link{min-height:32px}#export{font-size:.83rem}.pager{font-size:.8rem}.barvalues span{font-size:.75rem}.barheading{font-size:.82rem}.legend{font-size:.75rem}.bar{gap:5px}.legend span{gap:4px}}
+@media print{body{background:white}.wrap{width:100%}.file-actions,.filters,.buttons,button:not(.link),.pager,.skip,.privacy{display:none!important}.sheet{break-inside:avoid}a,button{color:#000}.track{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"></head>
+<body>
+<a href="#records" class="skip" data-zh="跳转至记录">Skip to records</a>
+<header><div class="wrap bar">
+  <a class="logo" href="https://39.106.101.94/" aria-label="PVDP"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><path stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M8 24C9 14 13 8 24 7c0 12-6 16-14 15m0-1 9-9"/></svg>PVDP</a>
+  <span class="divider" aria-hidden="true">/</span><a class="trail" href="https://39.106.101.94/help/#examples" data-zh="帮助与示例">Help &amp; examples</a>
+  <button type="button" id="lang" lang="zh-Hans" data-zh="English">中文</button>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><p class="kicker" data-zh="文献核对">LITERATURE TRACKER</p>
+      <h1 data-zh="核对文献发表年份">Publication year check</h1>
+      <p class="sub" data-zh="同一篇论文可能有不同的年份。先核对 DOI，再分别比较索引年、在线发表年和印刷年。">One article can have several dates. Check the DOI first, then compare the indexed, online and print years.</p>
+    </div>
+    <div class="file-actions"><button type="button" class="primary" id="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" width="18" height="18" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg><span data-zh="选择本地 TSV">Open local TSV</span></button>
+      <input type="file" id="file" accept=".tsv,.txt,text/tab-separated-values" hidden>
+      <button type="button" class="link" id="format-open" aria-controls="format" data-zh="格式和样例文件">Format &amp; sample files</button>
+    </div>
+  </div>
+  <p class="privacy" data-zh="文件仅在当前页面内存中处理，不上传、不自动检索，也不保存。刷新或切换回示例即可清除已导入的记录。">Files stay in this tab. Nothing is uploaded, looked up or saved automatically. Reload or switch back to the example to clear imported records.</p>
+  <div id="alert" class="error" role="alert" hidden></div>
+  <details id="format" class="sheet">
+    <summary data-zh="输入说明与文件下载">Input guide and files</summary>
+    <div class="content">
+      <p data-zh="请使用 UTF-8 编码的制表符分隔文件（1 至 1,000 行，至多 2 MiB）。每行须有唯一的 PMID。保留表头顺序，用空单元格表示缺失值。年份须为四位数，DOI 可使用标识符或 doi.org 链接。">Use a UTF-8 tab-separated file (1–1,000 rows, up to 2 MiB). Use one unique PMID per row and keep the header order. Leave missing cells empty. Use four-digit years and either plain DOIs or doi.org links.</p>
+      <p data-zh="可选择 8 列简表或 11 列完整样例。简表由你提供两方的书目信息，页面不会向外查询。填入在线年或印刷年时，三处 DOI 必须一致，否则系统无法确认是同一篇论文。若只比较本地和索引信息，留空最后三列。">Use the eight-column template or the complete eleven-column example. Supply the comparison fields yourself; this page does not query a service. For online or print dates, all three DOIs must agree. To compare only catalogue and index values, leave the last three columns blank.</p>
+      <code class="fields">pmid · doi · local_year · med_doi · med_year · crossref_doi · online_year · print_year</code>
+      <p data-zh="在完整样例中，row 是唯一行号；med_status 和 crossref_status 为各自的查询状态。ok 标明该来源返回了记录，并不意味着所有字段齐全。not_compared 表示未核对。导出结果会新增四列比较标签，不作为输入文件。">In the full sample, row is a unique row label. med_status and crossref_status record the outcome for each provider. ‘ok’ means a record was returned, not that every field is present. ‘not_compared’ means no comparison was made. Result exports add four labels and are not input files.</p>
+      <div class="buttons"><button type="button" id="template" data-zh="8 列模板 · 含一行示例">8-column template · 1 example row</button><button type="button" id="example-file" data-zh="原始示例 · 200 行 TSV">Example input · 200 rows</button><button type="button" id="receipt" data-zh="示例来源与校验值 · JSON">Example metadata · JSON</button></div>
+    </div>
+  </details>
+  <noscript>Enable JavaScript to compare records. The archived sample has 200 records. DOI values match in 193 of 193 comparable pairs. Of 16 differences from the online year, 14 match the print year. The remaining two lack a print year.</noscript>
+  <section class="sheet presentation" aria-labelledby="data-label">
+    <div class="topline"><h2 id="data-label"></h2><button id="restore" class="link" type="button" hidden data-zh="恢复 200 条示例">Restore 200-row example</button><span class="stamp" id="asof" data-zh="外部核对 · 2026 年 12 月 18 日 UTC">Compared 18 Dec 2026 UTC</span></div>
+    <div class="plot">
+      <div class="chart">
+        <div class="legend"><span class="same" data-zh="一致">Match</span><span class="different" data-zh="不同">Different</span><span class="unavailable" data-zh="无法比较">Unavailable</span></div>
+        <div id="bars"></div>
+        <p class="fine" id="denominator"></p>
+      </div>
+      <aside class="interpret"><div id="finding-label" class="kicker" data-zh="如何解读年份差异">READING THE DIFFERENCE</div><div id="finding" aria-live="polite"></div>
+        <button type="button" class="link" id="review" data-zh="查看年份差异 →">Review different years →</button>
+      </aside>
+    </div>
+    <div id="guide"><span data-zh="示例 L094：索引年与印刷年均为 2023，在线发表年为 2022。三个 DOI 一致。">Example L094: the index and print years are 2023, while the online year is 2022. All three DOIs agree.</span> <button type="button" class="link" id="inspect" data-zh="打开记录 L094">See record L094</button></div>
+  </section>
+  <section class="sheet" id="records" aria-labelledby="record-title">
+    <div class="controls"><h2 id="record-title" tabindex="-1" data-zh="逐条核对">Inspect records</h2>
+      <button type="button" id="export"><span data-zh="导出筛选结果">Export filtered TSV</span> <span id="export-count"></span></button>
+    </div>
+    <div class="filters">
+      <label for="group"><span data-zh="比较类型">Comparison</span><select id="group"></select></label>
+      <label for="search"><span data-zh="行号、PMID、DOI 或年份">Row, PMID, DOI or year</span><input type="search" id="search" autocomplete="off" maxlength="256" placeholder="L094"></label>
+      <button type="button" id="clear" class="link" data-zh="重置筛选">Clear filters</button>
+    </div>
+    <div class="status" role="status" id="count"></div>
+    <table aria-labelledby="record-title" id="table">
+      <thead><tr><th scope="col" data-zh="记录 / PMID">Record / PMID</th><th scope="col" data-zh="DOI 核对">DOI check</th><th scope="col" data-zh="本地年">Local</th><th scope="col" data-zh="索引年">Index</th><th scope="col" data-zh="在线年">Online</th><th scope="col" data-zh="印刷年">Print</th><th scope="col" data-zh="本地年与出版年">Local vs. publication dates</th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    <p id="empty" hidden data-zh="没有符合条件的记录。可清除筛选或更改检索词。">No matching records. Clear the filters or change your search.</p>
+    <nav class="pager" aria-label="Records"><button id="prev" type="button" data-zh="上一页">Previous</button><span id="page"></span><button id="next" type="button" data-zh="下一页">Next</button></nav>
+  </section>
+  <details class="sheet" id="provenance">
+    <summary data-zh="资料来源、统计规则与局限">Sources, definitions and limits</summary>
+    <div class="content">
+      <h3 data-zh="存档示例">Archived example</h3>
+      <p data-zh="从本地文献追踪文件的 33,325 个唯一 PMID 中，按固定散列顺序选出 200 个，不按年份或主题筛选，不替换缺失项。文件标记为 2026-10-16 14:24:16（时区未注明），不是当前在线文献总量、筛选后的专题集、问答语料或整个平台的论文快照。">We selected 200 of 33,325 unique PMIDs from a local literature tracker file by a fixed hash order, with no topic or year filters or replacements. Its timestamp was 2026-10-16 14:24:16 (zone unspecified). It is not the live literature total, a curated subset, the Q&amp;A corpus or the entire platform snapshot.</p>
+      <p data-zh="索引信息取自 Europe PMC 的 MED 记录。仅在本地和索引 DOI 一致时按该 DOI 核对 Crossref 登记信息；在线年和印刷年仅来自 published-online 与 published-print。本例核对于 2026-12-18 02:28 UTC，外部记录后来可能变化。">Index values come from MED records in Europe PMC. Crossref records were checked by DOI only where catalogue and index DOIs matched. Online and print years use published-online and published-print only. These fields were retrieved on 18 December 2026 at 02:28 UTC; providers may update records later.</p>
+      <h3 data-zh="如何解释结果">Interpreting the output</h3>
+      <p data-zh="匹配比例的分母仅含两侧有值的记录。灰色表示缺失，不计作不一致。仅当三个年份都有值时才判定匹配哪一种出版年。在线年不同但印刷年吻合，可能源自日期口径，而不是论文不一致。需回到原始出处核实，页面不会改写记录。">Ratios use only pairs with both values. Grey means unavailable, not a disagreement. The last column requires all three years. A different online year and matching print year can reflect date conventions rather than different articles. Review the original source; no record is corrected automatically.</p>
+      <p data-zh="两个来源可能共享上游数据，字段一致并非独立专家验证。这项核对不衡量全文质量、专题相关性或任何生物学结论。自带数据的统计来自你填写的字段，不是在线检索结果。">Sources can share upstream metadata. Agreement does not constitute independent expert validation. This check does not assess article quality, topical relevance or any biological claim. An imported table is compared as supplied, not checked against live services.</p>
+      <p><a href="https://europepmc.org/RestfulWebService" target="_blank" rel="noopener noreferrer">Europe PMC REST</a> · <a href="https://www.crossref.org/documentation/retrieve-metadata/rest-api/" target="_blank" rel="noopener noreferrer">Crossref REST</a></p>
+    </div>
+  </details>
+</main>
+<footer class="wrap"><span>Plant Virus Database Platform</span><a href="https://39.106.101.94/help/#examples" data-zh="更多示例">More examples</a><a href="https://39.106.101.94/privacy.html" data-zh="隐私说明">Privacy</a></footer>
+<script id="archive" type="application/json">{"tsv":"row\tpmid\tdoi\tlocal_year\tmed_status\tmed_doi\tmed_year\tcrossref_status\tcrossref_doi\tonline_year\tprint_year\nL001\t24853471\t10.1016/j.tplants.2014.04.010\t2014\tok\t10.1016/j.tplants.2014.04.010\t2014\tok\t10.1016/j.tplants.2014.04.010\t\t2014\nL002\t41103244\t10.1111/ppl.70590\t2025\tok\t10.1111/ppl.70590\t2025\tok\t10.1111/ppl.70590\t2025\t2025\nL003\t30856889\t10.1094/pdis.1998.82.4.407\t1998\tok\t10.1094/pdis.1998.82.4.407\t1998\tok\t10.1094/pdis.1998.82.4.407\t\t1998\nL004\t36827679\t10.1182/bloodadvances.2021006638\t2023\tok\t10.1182/bloodadvances.2021006638\t2023\tok\t10.1182/bloodadvances.2021006638\t2023\t2023\nL005\t36864774\t10.1002/ps.7433\t2023\tok\t10.1002/ps.7433\t2023\tok\t10.1002/ps.7433\t2023\t2023\nL006\t37495619\t10.1038/s41467-023-40184-2\t2023\tok\t10.1038/s41467-023-40184-2\t2023\tok\t10.1038/s41467-023-40184-2\t2023\t\nL007\t27080941\t10.1142/s0192415x16500166\t2016\tok\t10.1142/s0192415x16500166\t2016\tok\t10.1142/s0192415x16500166\t2016\t2016\nL008\t42137217\t10.3389/fpls.2026.1832555\t2026\tok\t10.3389/fpls.2026.1832555\t2026\tok\t10.3389/fpls.2026.1832555\t2026\t\nL009\t21515577\t10.1534/genetics.111.127688\t2011\tok\t10.1534/genetics.111.127688\t2011\tok\t10.1534/genetics.111.127688\t2011\t2011\nL010\t33988025\t10.1021/acs.jafc.0c07199\t2021\tok\t10.1021/acs.jafc.0c07199\t2021\tok\t10.1021/acs.jafc.0c07199\t2021\t2021\nL011\t39339858\t10.3390/v16091382\t2024\tok\t10.3390/v16091382\t2024\tok\t10.3390/v16091382\t2024\t\nL012\t40943233\t10.3390/ijms26178313\t2025\tok\t10.3390/ijms26178313\t2025\tok\t10.3390/ijms26178313\t2025\t\nL013\t31716107\t10.11646/zootaxa.4590.1.9\t2019\tok\t10.11646/zootaxa.4590.1.9\t2019\tok\t10.11646/zootaxa.4590.1.9\t2019\t\nL014\t41386304\t10.1016/j.plantsci.2025.112935\t2026\tok\t10.1016/j.plantsci.2025.112935\t2026\tok\t10.1016/j.plantsci.2025.112935\t\t2026\nL015\t42056922\t10.1080/15548627.2026.2667721\t2026\tok\t10.1080/15548627.2026.2667721\t2026\tok\t10.1080/15548627.2026.2667721\t2026\t2026\nL016\t23195948\t10.1016/s0944-7113(11)80074-7\t1994\tok\t10.1016/s0944-7113(11)80074-7\t1994\tok\t10.1016/s0944-7113(11)80074-7\t\t1994\nL017\t17503581\t10.1890/05-1606\t2007\tok\t10.1890/05-1606\t2007\tok\t10.1890/05-1606\t\t2007\nL018\t29979927\t10.1146/annurev-phyto-080417-050044\t2018\tok\t10.1146/annurev-phyto-080417-050044\t2018\tok\t10.1146/annurev-phyto-080417-050044\t\t2018\nL019\t34838702\t10.1016/j.fsi.2021.11.028\t2022\tok\t10.1016/j.fsi.2021.11.028\t2022\tok\t10.1016/j.fsi.2021.11.028\t\t2022\nL020\t26463079\t10.3390/insects6010279\t2015\tok\t10.3390/insects6010279\t2015\tok\t10.3390/insects6010279\t2015\t\nL021\t10939646\t10.1099/00207713-50-4-1425\t2000\tok\t10.1099/00207713-50-4-1425\t2000\tok\t10.1099/00207713-50-4-1425\t\t2000\nL022\t40326279\t10.1002/ps.8872\t2025\tok\t10.1002/ps.8872\t2025\tok\t10.1002/ps.8872\t2025\t2025\nL023\t39280974\t10.1016/j.pld.2024.04.007\t2024\tok\t10.1016/j.pld.2024.04.007\t2024\tok\t10.1016/j.pld.2024.04.007\t\t2024\nL024\t11314006\t10.1038/sj.onc.1204147\t2001\tok\t10.1038/sj.onc.1204147\t2001\tok\t10.1038/sj.onc.1204147\t2001\t2001\nL025\t29844713\t10.3897/zookeys.758.23019\t2018\tok\t10.3897/zookeys.758.23019\t2018\tok\t10.3897/zookeys.758.23019\t2018\t\nL026\t1571153\t\t1992\tok\t\t1992\tnot_compared\t\t\t\nL027\t22942769\t10.3390/ijms13079343\t2012\tok\t10.3390/ijms13079343\t2012\tok\t10.3390/ijms13079343\t2012\t\nL028\t39915883\t10.1186/s40793-025-00679-5\t2025\tok\t10.1186/s40793-025-00679-5\t2025\tok\t10.1186/s40793-025-00679-5\t2025\t\nL029\t25119677\t10.1007/s00705-014-2202-4\t2014\tok\t10.1007/s00705-014-2202-4\t2014\tok\t10.1007/s00705-014-2202-4\t2014\t2014\nL030\t37385991\t10.1038/s41467-023-39426-0\t2023\tok\t10.1038/s41467-023-39426-0\t2023\tok\t10.1038/s41467-023-39426-0\t2023\t\nL031\t36039924\t10.1097/mco.0000000000000872\t2022\tok\t10.1097/mco.0000000000000872\t2022\tok\t10.1097/mco.0000000000000872\t2022\t2022\nL032\t35567246\t10.3390/plants11091244\t2022\tok\t10.3390/plants11091244\t2022\tok\t10.3390/plants11091244\t2022\t\nL033\t41244845\t10.3897/phytokeys.266.168208\t2025\tok\t10.3897/phytokeys.266.168208\t2025\tok\t10.3897/phytokeys.266.168208\t2025\t\nL034\t12892123\t10.1099/ijs.0.02393-0\t2003\tok\t10.1099/ijs.0.02393-0\t2003\tok\t10.1099/ijs.0.02393-0\t\t2003\nL035\t9707531\t10.1105/tpc.10.8.1307\t1998\tok\t10.1105/tpc.10.8.1307\t1998\tok\t10.1105/tpc.10.8.1307\t1998\t1998\nL036\t16936848\t10.1139/g06-009\t2006\tok\t10.1139/g06-009\t2006\tok\t10.1139/g06-009\t\t2006\nL037\t33481316\t10.1002/ps.6288\t2021\tok\t10.1002/ps.6288\t2021\tok\t10.1002/ps.6288\t2021\t2021\nL038\t38673996\t10.3390/ijms25084412\t2024\tok\t10.3390/ijms25084412\t2024\tok\t10.3390/ijms25084412\t2024\t\nL039\t31716993\t10.11646/zootaxa.4647.1.25\t2019\tok\t10.11646/zootaxa.4647.1.25\t2019\tok\t10.11646/zootaxa.4647.1.25\t2019\t\nL040\t23725342\t10.1089/ars.2013.5429\t2013\tok\t10.1089/ars.2013.5429\t2013\tok\t10.1089/ars.2013.5429\t\t2013\nL041\t19011003\t10.1104/pp.108.128348\t2009\tok\t10.1104/pp.108.128348\t2009\tok\t10.1104/pp.108.128348\t2008\t2009\nL042\t36558951\t10.3390/ph15121500\t2022\tok\t10.3390/ph15121500\t2022\tok\t10.3390/ph15121500\t2022\t\nL043\t31869440\t10.1111/nph.16391\t2020\tok\t10.1111/nph.16391\t2020\tok\t10.1111/nph.16391\t2020\t2020\nL044\t37251150\t10.1021/acsomega.3c02091\t2023\tok\t10.1021/acsomega.3c02091\t2023\tok\t10.1021/acsomega.3c02091\t2023\t2023\nL045\t27023208\t10.1007/s13744-013-0151-3\t2013\tok\t10.1007/s13744-013-0151-3\t2013\tok\t10.1007/s13744-013-0151-3\t2013\t2013\nL046\t32831009\t10.1186/s12864-020-06985-1\t2020\tok\t10.1186/s12864-020-06985-1\t2020\tok\t10.1186/s12864-020-06985-1\t2020\t2020\nL047\t26715989\t10.1038/hortres.2015.59\t2015\tok\t10.1038/hortres.2015.59\t2015\tok\t10.1038/hortres.2015.59\t2015\t2015\nL048\t15891912\t10.1007/s00438-004-1103-8\t2005\tok\t10.1007/s00438-004-1103-8\t2005\tok\t10.1007/s00438-004-1103-8\t2005\t2005\nL049\t35812918\t10.3389/fpls.2022.904933\t2022\tok\t10.3389/fpls.2022.904933\t2022\tok\t10.3389/fpls.2022.904933\t2022\t\nL050\t20167053\t10.1186/1471-2164-11-117\t2010\tok\t10.1186/1471-2164-11-117\t2010\tok\t10.1186/1471-2164-11-117\t2010\t2010\nL051\t37112944\t10.3390/v15040964\t2023\tok\t10.3390/v15040964\t2023\tok\t10.3390/v15040964\t2023\t\nL052\t12236596\t10.1094/mpmi.2002.15.9.894\t2002\tok\t10.1094/mpmi.2002.15.9.894\t2002\tok\t10.1094/mpmi.2002.15.9.894\t\t2002\nL053\t39236030\t10.1093/jee/toae191\t2024\tok\t10.1093/jee/toae191\t2024\tok\t10.1093/jee/toae191\t2024\t2024\nL054\t30081310\t10.1016/j.virol.2018.07.022\t2018\tok\t10.1016/j.virol.2018.07.022\t2018\tok\t10.1016/j.virol.2018.07.022\t\t2018\nL055\t19062635\t\t2008\tok\t\t2008\tnot_compared\t\t\t\nL056\t32112568\t10.1111/nph.16505\t2020\tok\t10.1111/nph.16505\t2020\tok\t10.1111/nph.16505\t2020\t2020\nL057\t14523247\t10.1105/tpc.013474\t2003\tok\t10.1105/tpc.013474\t2003\tok\t10.1105/tpc.013474\t\t2003\nL058\t35857645\t10.1126/science.abq3297\t2022\tok\t10.1126/science.abq3297\t2022\tok\t10.1126/science.abq3297\t\t2022\nL059\t40559001\t10.3390/insects16060571\t2025\tok\t10.3390/insects16060571\t2025\tok\t10.3390/insects16060571\t2025\t\nL060\t34768188\t10.1016/j.phytochem.2021.112987\t2022\tok\t10.1016/j.phytochem.2021.112987\t2022\tok\t10.1016/j.phytochem.2021.112987\t\t2022\nL061\t25628632\t10.3389/fpls.2014.00777\t2014\tok\t10.3389/fpls.2014.00777\t2014\tok\t10.3389/fpls.2014.00777\t2015\t\nL062\t34691130\t10.3389/fpls.2021.753426\t2021\tok\t10.3389/fpls.2021.753426\t2021\tok\t10.3389/fpls.2021.753426\t2021\t\nL063\t42184996\t10.1094/pdis-07-25-1361-sr\t2026\tok\t10.1094/pdis-07-25-1361-sr\t2026\tok\t10.1094/pdis-07-25-1361-sr\t\t2026\nL064\t19682297\t10.1111/j.1365-313x.2009.03995.x\t2009\tok\t10.1111/j.1365-313x.2009.03995.x\t2009\tok\t10.1111/j.1365-313x.2009.03995.x\t2009\t2009\nL065\t36466226\t10.3389/fpls.2022.1026575\t2022\tok\t10.3389/fpls.2022.1026575\t2022\tok\t10.3389/fpls.2022.1026575\t2022\t\nL066\t30270751\t10.1094/pdis-05-18-0762-fe\t2018\tok\t10.1094/pdis-05-18-0762-fe\t2018\tok\t10.1094/pdis-05-18-0762-fe\t\t2018\nL067\t35712572\t10.3389/fpls.2022.914206\t2022\tok\t10.3389/fpls.2022.914206\t2022\tok\t10.3389/fpls.2022.914206\t2022\t\nL068\t35009078\t10.3390/plants11010074\t2021\tok\t10.3390/plants11010074\t2021\tok\t10.3390/plants11010074\t2021\t\nL069\t35144138\t10.1016/j.phymed.2022.153970\t2022\tok\t10.1016/j.phymed.2022.153970\t2022\tok\t10.1016/j.phymed.2022.153970\t\t2022\nL070\t30998129\t10.1094/phyto-02-19-0051-rvw\t2019\tok\t10.1094/phyto-02-19-0051-rvw\t2019\tok\t10.1094/phyto-02-19-0051-rvw\t\t2019\nL071\t20373142\t10.1007/s10482-010-9433-5\t2010\tok\t10.1007/s10482-010-9433-5\t2010\tok\t10.1007/s10482-010-9433-5\t2010\t2010\nL072\t25993114\t10.1038/srep09682\t2015\tok\t10.1038/srep09682\t2015\tok\t10.1038/srep09682\t2015\t\nL073\t38172610\t10.1038/s41598-023-50271-5\t2024\tok\t10.1038/s41598-023-50271-5\t2024\tok\t10.1038/s41598-023-50271-5\t2024\t\nL074\t38627534\t10.1038/s42003-024-06170-0\t2024\tok\t10.1038/s42003-024-06170-0\t2024\tok\t10.1038/s42003-024-06170-0\t2024\t\nL075\t33044139\t10.1094/pdis-07-20-1621-re\t2021\tok\t10.1094/pdis-07-20-1621-re\t2021\tok\t10.1094/pdis-07-20-1621-re\t\t2021\nL076\t17284777\t10.1385/mb:34:3:293\t2006\tok\t10.1385/mb:34:3:293\t2006\tok\t10.1385/mb:34:3:293\t2006\t\nL077\t30631439\t10.12688/f1000research.15606.1\t2018\tok\t10.12688/f1000research.15606.1\t2018\tok\t10.12688/f1000research.15606.1\t2018\t\nL078\t33976152\t10.1038/s41467-021-22858-x\t2021\tok\t10.1038/s41467-021-22858-x\t2021\tok\t10.1038/s41467-021-22858-x\t2021\t\nL079\t32723477\t10.7554/elife.59007\t2020\tok\t10.7554/elife.59007\t2020\tok\t10.7554/elife.59007\t2020\t\nL080\t41667744\t10.1186/s40643-026-01008-5\t2026\tok\t10.1186/s40643-026-01008-5\t2026\tok\t10.1186/s40643-026-01008-5\t2026\t\nL081\t25076104\t10.1016/j.virusres.2014.07.018\t2014\tok\t10.1016/j.virusres.2014.07.018\t2014\tok\t10.1016/j.virusres.2014.07.018\t\t2014\nL082\t32633698\t10.1094/phyto-12-19-0475-r\t2020\tok\t10.1094/phyto-12-19-0475-r\t2020\tok\t10.1094/phyto-12-19-0475-r\t\t2020\nL083\t40003760\t10.3390/insects16020130\t2025\tok\t10.3390/insects16020130\t2025\tok\t10.3390/insects16020130\t2025\t\nL084\t40641588\t10.3897/mycokeys.119.151751\t2025\tok\t10.3897/mycokeys.119.151751\t2025\tok\t10.3897/mycokeys.119.151751\t2025\t\nL085\t39392286\t10.1111/1758-2229.70020\t2024\tok\t10.1111/1758-2229.70020\t2024\tok\t10.1111/1758-2229.70020\t2024\t2024\nL086\t33056013\t10.11646/zootaxa.4803.3.11\t2020\tok\t10.11646/zootaxa.4803.3.11\t2020\tok\t10.11646/zootaxa.4803.3.11\t2020\t\nL087\t30795267\t10.1094/pdis.2004.88.10.1162b\t2004\tok\t10.1094/pdis.2004.88.10.1162b\t2004\tok\t10.1094/pdis.2004.88.10.1162b\t\t2004\nL088\t37957171\t10.1038/s41598-023-46249-y\t2023\tok\t10.1038/s41598-023-46249-y\t2023\tok\t10.1038/s41598-023-46249-y\t2023\t\nL089\t30484616\t\t2017\tok\t10.3103/s0095452717020037\t2017\tnot_compared\t\t\t\nL090\t22330956\t10.4161/hv.18757\t2012\tok\t10.4161/hv.18757\t2012\tok\t10.4161/hv.18757\t2014\t2012\nL091\t37110875\t10.3390/molecules28083641\t2023\tok\t10.3390/molecules28083641\t2023\tok\t10.3390/molecules28083641\t2023\t\nL092\t33013728\t10.3389/fmicb.2020.01903\t2020\tok\t10.3389/fmicb.2020.01903\t2020\tok\t10.3389/fmicb.2020.01903\t2020\t\nL093\t41910822\t10.1007/s11274-026-04896-z\t2026\tok\t10.1007/s11274-026-04896-z\t2026\tok\t10.1007/s11274-026-04896-z\t2026\t\nL094\t36243973\t10.1093/nar/gkac872\t2023\tok\t10.1093/nar/gkac872\t2023\tok\t10.1093/nar/gkac872\t2022\t2023\nL095\t28669710\t10.1016/j.jip.2017.06.013\t2017\tok\t10.1016/j.jip.2017.06.013\t2017\tok\t10.1016/j.jip.2017.06.013\t\t2017\nL096\t41973252\t10.1007/s00705-026-06626-0\t2026\tok\t10.1007/s00705-026-06626-0\t2026\tok\t10.1007/s00705-026-06626-0\t2026\t2026\nL097\t31947808\t10.3390/microorganisms8010076\t2020\tok\t10.3390/microorganisms8010076\t2020\tok\t10.3390/microorganisms8010076\t2020\t\nL098\t12569400\t10.1007/s00425-002-0918-y\t2003\tok\t10.1007/s00425-002-0918-y\t2003\tok\t10.1007/s00425-002-0918-y\t2002\t2003\nL099\t42072726\t10.3390/biom16040605\t2026\tok\t10.3390/biom16040605\t2026\tok\t10.3390/biom16040605\t2026\t\nL100\t28913769\t10.1007/s10482-017-0943-2\t2018\tok\t10.1007/s10482-017-0943-2\t2018\tok\t10.1007/s10482-017-0943-2\t2017\t2018\nL101\t36094103\t10.1128/spectrum.01975-22\t2022\tok\t10.1128/spectrum.01975-22\t2022\tok\t10.1128/spectrum.01975-22\t\t2022\nL102\t37367539\t10.3390/jof9060603\t2023\tok\t10.3390/jof9060603\t2023\tok\t10.3390/jof9060603\t2023\t\nL103\t41754427\t10.3390/pathogens15020175\t2026\tok\t10.3390/pathogens15020175\t2026\tok\t10.3390/pathogens15020175\t2026\t\nL104\t30647663\t10.1016/j.jgeb.2017.01.001\t2017\tok\t10.1016/j.jgeb.2017.01.001\t2017\tok\t10.1016/j.jgeb.2017.01.001\t\t2017\nL105\t30718421\t10.1073/pnas.1818504116\t2019\tok\t10.1073/pnas.1818504116\t2019\tok\t10.1073/pnas.1818504116\t2019\t2019\nL106\t30812443\t10.1094/pdis.2004.88.2.223c\t2004\tok\t10.1094/pdis.2004.88.2.223c\t2004\tok\t10.1094/pdis.2004.88.2.223c\t\t2004\nL107\t38550705\t10.1039/d3sc06122a\t2024\tok\t10.1039/d3sc06122a\t2024\tok\t10.1039/d3sc06122a\t2024\t\nL108\t27821740\t10.1073/pnas.1610150113\t2016\tok\t10.1073/pnas.1610150113\t2016\tok\t10.1073/pnas.1610150113\t2016\t2016\nL109\t22994632\t10.1111/pce.12014\t2013\tok\t10.1111/pce.12014\t2013\tok\t10.1111/pce.12014\t2012\t2013\nL110\t22899085\t10.4161/psb.21013\t2012\tok\t10.4161/psb.21013\t2012\tok\t10.4161/psb.21013\t2014\t2012\nL111\t35498691\t10.3389/fpls.2022.862649\t2022\tok\t10.3389/fpls.2022.862649\t2022\tok\t10.3389/fpls.2022.862649\t2022\t\nL112\t30649686\t10.1007/s13258-019-00782-1\t2019\tok\t10.1007/s13258-019-00782-1\t2019\tok\t10.1007/s13258-019-00782-1\t2019\t2019\nL113\t39524558\t10.3389/fpls.2024.1449889\t2024\tok\t10.3389/fpls.2024.1449889\t2024\tok\t10.3389/fpls.2024.1449889\t2024\t\nL114\t38698332\t10.1186/s12864-024-10315-0\t2024\tok\t10.1186/s12864-024-10315-0\t2024\tok\t10.1186/s12864-024-10315-0\t2024\t\nL115\t36691526\t10.1016/j.heliyon.2022.e12775\t2023\tok\t10.1016/j.heliyon.2022.e12775\t2023\tok\t10.1016/j.heliyon.2022.e12775\t\t2023\nL116\t30824063\t10.1016/j.plantsci.2019.01.012\t2019\tok\t10.1016/j.plantsci.2019.01.012\t2019\tok\t10.1016/j.plantsci.2019.01.012\t\t2019\nL117\t36352857\t10.3389/fpls.2022.1007913\t2022\tok\t10.3389/fpls.2022.1007913\t2022\tok\t10.3389/fpls.2022.1007913\t2022\t\nL118\t33201551\t10.1002/ps.6177\t2021\tok\t10.1002/ps.6177\t2021\tok\t10.1002/ps.6177\t2020\t2021\nL119\t11752632\t10.1126/stke.2001.113.re22\t2001\tok\t10.1126/stke.2001.113.re22\t2001\tok\t10.1126/stke.2001.113.re22\t\t2001\nL120\t29534165\t10.1093/ee/nvy028\t2018\tok\t10.1093/ee/nvy028\t2018\tok\t10.1093/ee/nvy028\t2018\t2018\nL121\t19440257\t\t2008\tok\t\t2008\tnot_compared\t\t\t\nL122\t22650989\t10.1186/1758-907x-3-5\t2012\tok\t10.1186/1758-907x-3-5\t2012\tok\t10.1186/1758-907x-3-5\t2012\t2012\nL123\t37945257\t10.1016/j.pestbp.2023.105621\t2023\tok\t10.1016/j.pestbp.2023.105621\t2023\tok\t10.1016/j.pestbp.2023.105621\t\t2023\nL124\t17618584\t\t2007\tok\t\t2007\tnot_compared\t\t\t\nL125\t34225565\t10.1080/07391102.2021.1947384\t2022\tok\t10.1080/07391102.2021.1947384\t2022\tok\t10.1080/07391102.2021.1947384\t2021\t2022\nL126\t30535834\t10.1007/s00284-018-1612-z\t2019\tok\t10.1007/s00284-018-1612-z\t2019\tok\t10.1007/s00284-018-1612-z\t2018\t2019\nL127\t40927984\t10.1111/1758-2229.70186\t2025\tok\t10.1111/1758-2229.70186\t2025\tok\t10.1111/1758-2229.70186\t2025\t2025\nL128\t41461945\t10.1038/s42003-025-09434-5\t2025\tok\t10.1038/s42003-025-09434-5\t2025\tok\t10.1038/s42003-025-09434-5\t2025\t\nL129\t42309469\t10.1016/j.actatropica.2026.108190\t2026\tok\t10.1016/j.actatropica.2026.108190\t2026\tok\t10.1016/j.actatropica.2026.108190\t\t2026\nL130\t10850495\t10.1016/s0092-8674(00)80863-6\t2000\tok\t10.1016/s0092-8674(00)80863-6\t2000\tok\t10.1016/s0092-8674(00)80863-6\t\t2000\nL131\t32392723\t10.3390/genes11050517\t2020\tok\t10.3390/genes11050517\t2020\tok\t10.3390/genes11050517\t2020\t\nL132\t23765743\t10.1111/j.1758-2229.2009.00017.x\t2009\tok\t10.1111/j.1758-2229.2009.00017.x\t2009\tok\t10.1111/j.1758-2229.2009.00017.x\t2009\t2009\nL133\t21956832\t10.1007/s00705-011-1124-7\t2011\tok\t10.1007/s00705-011-1124-7\t2011\tok\t10.1007/s00705-011-1124-7\t2011\t2011\nL134\t28684155\t10.1016/j.virusres.2017.07.003\t2017\tok\t10.1016/j.virusres.2017.07.003\t2017\tok\t10.1016/j.virusres.2017.07.003\t\t2017\nL135\t26826600\t10.1016/j.virusres.2016.01.014\t2016\tok\t10.1016/j.virusres.2016.01.014\t2016\tok\t10.1016/j.virusres.2016.01.014\t\t2016\nL136\t30313880\t10.11646/zootaxa.4446.3.2\t2018\tok\t10.11646/zootaxa.4446.3.2\t2018\tok\t10.11646/zootaxa.4446.3.2\t2018\t\nL137\t35887440\t10.3390/jof8070683\t2022\tok\t10.3390/jof8070683\t2022\tok\t10.3390/jof8070683\t2022\t\nL138\t37956635\t10.1016/j.phymed.2023.155195\t2024\tok\t10.1016/j.phymed.2023.155195\t2024\tok\t10.1016/j.phymed.2023.155195\t\t2024\nL139\t16549428\t10.1074/jbc.m512403200\t2006\tok\t10.1074/jbc.m512403200\t2006\tok\t10.1074/jbc.m512403200\t\t2006\nL140\t37783874\t10.1186/s13568-023-01607-x\t2023\tok\t10.1186/s13568-023-01607-x\t2023\tok\t10.1186/s13568-023-01607-x\t2023\t\nL141\t31287366\t10.1094/phyto-11-18-0425-r\t2019\tok\t10.1094/phyto-11-18-0425-r\t2019\tok\t10.1094/phyto-11-18-0425-r\t\t2019\nL142\t30651507\t10.11646/zootaxa.4526.4.9\t2018\tok\t10.11646/zootaxa.4526.4.9\t2018\tok\t10.11646/zootaxa.4526.4.9\t2018\t\nL143\t32329419\t10.1080/07391102.2020.1760136\t2021\tok\t10.1080/07391102.2020.1760136\t2021\tok\t10.1080/07391102.2020.1760136\t2020\t\nL144\t24563836\t10.5598/imafungus.2013.04.02.09\t2013\tok\t10.5598/imafungus.2013.04.02.09\t2013\tok\t10.5598/imafungus.2013.04.02.09\t2013\t2013\nL145\t30136367\t10.1002/jssc.201800553\t2018\tok\t10.1002/jssc.201800553\t2018\tok\t10.1002/jssc.201800553\t2018\t2018\nL146\t23372672\t10.1371/journal.pone.0053825\t2013\tok\t10.1371/journal.pone.0053825\t2013\tok\t10.1371/journal.pone.0053825\t2013\t\nL147\t11816979\t10.1023/a:1012097023978\t2001\tok\t10.1023/a:1012097023978\t2001\tok\t10.1023/a:1012097023978\t\t2001\nL148\t41203276\t10.13345/j.cjb.250539\t2025\tok\t10.13345/j.cjb.250539\t2025\tnot_indexed\t\t\t\nL149\t34283576\t10.1021/acsami.1c09887\t2021\tok\t10.1021/acsami.1c09887\t2021\tok\t10.1021/acsami.1c09887\t2021\t2021\nL150\t19569083\t10.1002/ps.1791\t2009\tok\t10.1002/ps.1791\t2009\tok\t10.1002/ps.1791\t2009\t2009\nL151\t28581033\t10.1111/nph.14619\t2018\tok\t10.1111/nph.14619\t2018\tok\t10.1111/nph.14619\t2017\t2018\nL152\t41173802\t10.1002/advs.202515869\t2026\tok\t10.1002/advs.202515869\t2026\tok\t10.1002/advs.202515869\t2025\t2026\nL153\t14760538\t10.1007/s10142-003-0099-1\t2004\tok\t10.1007/s10142-003-0099-1\t2004\tok\t10.1007/s10142-003-0099-1\t2004\t2004\nL154\t35658211\t10.1016/j.biopha.2022.113041\t2022\tok\t10.1016/j.biopha.2022.113041\t2022\tok\t10.1016/j.biopha.2022.113041\t\t2022\nL155\t28188333\t10.1007/s00122-017-2857-9\t2017\tok\t10.1007/s00122-017-2857-9\t2017\tok\t10.1007/s00122-017-2857-9\t2017\t2017\nL156\t38202418\t10.3390/plants13010110\t2023\tok\t10.3390/plants13010110\t2023\tok\t10.3390/plants13010110\t2023\t\nL157\t37504635\t10.3390/insects14070629\t2023\tok\t10.3390/insects14070629\t2023\tok\t10.3390/insects14070629\t2023\t\nL158\t42144981\t10.1093/jee/toag123\t2026\tok\t10.1093/jee/toag123\t2026\tok\t10.1093/jee/toag123\t2026\t2026\nL159\t28286508\t10.3389/fpls.2017.00235\t2017\tok\t10.3389/fpls.2017.00235\t2017\tok\t10.3389/fpls.2017.00235\t2017\t\nL160\t5444277\t10.1016/0042-6822(70)90055-3\t1970\tok\t10.1016/0042-6822(70)90055-3\t1970\tok\t10.1016/0042-6822(70)90055-3\t\t1970\nL161\t23737503\t10.1073/pnas.1301838110\t2013\tok\t10.1073/pnas.1301838110\t2013\tok\t10.1073/pnas.1301838110\t2013\t2013\nL162\t24845576\t10.1016/j.pbi.2014.04.002\t2014\tok\t10.1016/j.pbi.2014.04.002\t2014\tok\t10.1016/j.pbi.2014.04.002\t\t2014\nL163\t22678587\t10.1007/978-1-61779-882-5_19\t2012\tok\t10.1007/978-1-61779-882-5_19\t2012\tok\t10.1007/978-1-61779-882-5_19\t2012\t2012\nL164\t28596756\t10.3389/fmicb.2017.00860\t2017\tok\t10.3389/fmicb.2017.00860\t2017\tok\t10.3389/fmicb.2017.00860\t2017\t\nL165\t34810440\t10.11646/zootaxa.5016.3.6\t2021\tok\t10.11646/zootaxa.5016.3.6\t2021\tok\t10.11646/zootaxa.5016.3.6\t2021\t\nL166\t38648074\t10.1094/phyto-08-23-0284-kc\t2024\tok\t10.1094/phyto-08-23-0284-kc\t2024\tok\t10.1094/phyto-08-23-0284-kc\t\t2024\nL167\t35684217\t10.3390/plants11111445\t2022\tok\t10.3390/plants11111445\t2022\tok\t10.3390/plants11111445\t2022\t\nL168\t25301586\t10.1007/s00253-014-6119-3\t2014\tok\t10.1007/s00253-014-6119-3\t2014\tok\t10.1007/s00253-014-6119-3\t2014\t2014\nL169\t12271055\t10.1105/tpc.5.12.1749\t1993\tok\t10.1105/tpc.5.12.1749\t1993\tok\t10.1105/tpc.5.12.1749\t1993\t\nL170\t41558443\t10.1016/j.virol.2026.110793\t2026\tok\t10.1016/j.virol.2026.110793\t2026\tok\t10.1016/j.virol.2026.110793\t\t2026\nL171\t32925907\t10.1371/journal.pbio.3000783\t2020\tok\t10.1371/journal.pbio.3000783\t2020\tok\t10.1371/journal.pbio.3000783\t2020\t\nL172\t34671372\t10.3389/fpls.2021.723363\t2021\tok\t10.3389/fpls.2021.723363\t2021\tok\t10.3389/fpls.2021.723363\t2021\t\nL173\t33671278\t10.3390/biomedicines9020200\t2021\tok\t10.3390/biomedicines9020200\t2021\tok\t10.3390/biomedicines9020200\t2021\t\nL174\t41529618\t10.1016/j.watres.2026.125328\t2026\tok\t10.1016/j.watres.2026.125328\t2026\tok\t10.1016/j.watres.2026.125328\t\t2026\nL175\t33061781\t10.3897/mycokeys.73.53028\t2020\tok\t10.3897/mycokeys.73.53028\t2020\tok\t10.3897/mycokeys.73.53028\t2020\t\nL176\t33328691\t10.1002/csc2.20317\t2020\tok\t10.1002/csc2.20317\t2020\tok\t10.1002/csc2.20317\t2020\t2020\nL177\t40647161\t10.3390/nu17132056\t2025\tok\t10.3390/nu17132056\t2025\tok\t10.3390/nu17132056\t2025\t\nL178\t37314352\t10.1097/01.nep.0000000000001151\t2023\tok\t10.1097/01.nep.0000000000001151\t2025\tok\t10.1097/01.nep.0000000000001151\t2023\t2025\nL179\t19120461\t10.1111/j.1574-6941.2008.00590.x\t2009\tok\t10.1111/j.1574-6941.2008.00590.x\t2009\tok\t10.1111/j.1574-6941.2008.00590.x\t\t2009\nL180\t27041865\t10.4103/0973-1296.176125\t2016\tok\t10.4103/0973-1296.176125\t2016\tok\t10.4103/0973-1296.176125\t\t2016\nL181\t18615098\t10.1038/emboj.2008.129\t2008\tok\t10.1038/emboj.2008.129\t2008\tok\t10.1038/emboj.2008.129\t2008\t2008\nL182\t20965075\t10.1016/s0065-3527(10)76006-1\t2010\tok\t10.1016/s0065-3527(10)76006-1\t2010\tok\t10.1016/s0065-3527(10)76006-1\t\t2010\nL183\t35456444\t10.3390/genes13040638\t2022\tok\t10.3390/genes13040638\t2022\tok\t10.3390/genes13040638\t2022\t\nL184\t41095221\t10.3390/plants14193080\t2025\tok\t10.3390/plants14193080\t2025\tok\t10.3390/plants14193080\t2025\t\nL185\t38685958\t10.3389/fpls.2024.1357153\t2024\tok\t10.3389/fpls.2024.1357153\t2024\tok\t10.3389/fpls.2024.1357153\t2024\t\nL186\t29794167\t10.1534/g3.118.200273\t2018\tok\t10.1534/g3.118.200273\t2018\tok\t10.1534/g3.118.200273\t2018\t2018\nL187\t30062751\t10.1002/ps.5156\t2019\tok\t10.1002/ps.5156\t2019\tok\t10.1002/ps.5156\t2018\t2019\nL188\t18944619\t10.1094/phyto.2000.90.3.269\t2000\tok\t10.1094/phyto.2000.90.3.269\t2000\tok\t10.1094/phyto.2000.90.3.269\t\t2000\nL189\t40004129\t10.3390/ijms26041667\t2025\tok\t10.3390/ijms26041667\t2025\tok\t10.3390/ijms26041667\t2025\t\nL190\t34684260\t10.3390/pathogens10101311\t2021\tok\t10.3390/pathogens10101311\t2021\tok\t10.3390/pathogens10101311\t2021\t\nL191\t6531411\t\t1984\tok\t\t1984\tnot_compared\t\t\t\nL192\t18366746\t10.1186/1471-2229-8-30\t2008\tok\t10.1186/1471-2229-8-30\t2008\tok\t10.1186/1471-2229-8-30\t2008\t2008\nL193\t42015478\t10.1111/jipb.70270\t2026\tok\t10.1111/jipb.70270\t2026\tok\t10.1111/jipb.70270\t2026\t2026\nL194\t36472617\t10.1093/jxb/erac477\t2023\tok\t10.1093/jxb/erac477\t2023\tok\t10.1093/jxb/erac477\t2022\t2023\nL195\t31231165\t10.3897/mycokeys.54.34571\t2019\tok\t10.3897/mycokeys.54.34571\t2019\tok\t10.3897/mycokeys.54.34571\t2019\t\nL196\t17313169\t10.1094/mpmi-20-2-0178\t2007\tok\t10.1094/mpmi-20-2-0178\t2007\tok\t10.1094/mpmi-20-2-0178\t\t2007\nL197\t37920320\t\t2023\tok\t\t2023\tnot_compared\t\t\t\nL198\t41563639\t10.1007/s11250-026-04878-1\t2026\tok\t10.1007/s11250-026-04878-1\t2026\tok\t10.1007/s11250-026-04878-1\t2026\t2026\nL199\t40900194\t10.1007/s00122-025-05031-6\t2025\tok\t10.1007/s00122-025-05031-6\t2025\tok\t10.1007/s00122-025-05031-6\t2025\t2025\nL200\t34664985\t10.1094/pdis-05-21-1065-pdn\t2022\tok\t10.1094/pdis-05-21-1065-pdn\t2022\tok\t10.1094/pdis-05-21-1065-pdn\t\t2022\n","receipt":"{\n  \"schema\": \"pvdp-literature-metadata-v1\",\n  \"source_sha256\": \"9ab41c19a9b6cb644ea96915aca30ada444d01512224bb69bee3814a5375de93\",\n  \"source_updated_as_written\": \"2026-10-16 14:24:16\",\n  \"protocol_sha256\": \"f981b342bc15892710bca220abc6980cebd805f2191a069bc53f3cbd69932123\",\n  \"population\": 33325,\n  \"eligible\": 33325,\n  \"n\": 200,\n  \"first_lookup_utc\": \"2026-12-18T02:28:04+00:00\",\n  \"last_lookup_utc\": \"2026-12-18T02:28:51+00:00\",\n  \"providers\": {\n    \"med\": \"https://www.ebi.ac.uk/europepmc/webservices/rest/search\",\n    \"crossref\": \"https://api.crossref.org/works\"\n  },\n  \"aggregate\": {\n    \"n\": 200,\n    \"med_returned\": 200,\n    \"crossref_returned\": 192,\n    \"identity\": {\n      \"same\": 193,\n      \"different\": 0,\n      \"unavailable\": 7\n    },\n    \"med_year_relation\": {\n      \"same\": 199,\n      \"different\": 1,\n      \"unavailable\": 0\n    },\n    \"online_relation\": {\n      \"same\": 123,\n      \"different\": 16,\n      \"unavailable\": 61\n    },\n    \"year_interpretation\": {\n      \"both\": 51,\n      \"online_only\": 1,\n      \"print_only\": 14,\n      \"neither\": 0,\n      \"neither_same_dates\": 0,\n      \"incomplete\": 134\n    },\n    \"two_dates_differ\": 15,\n    \"two_dates_present\": 66,\n    \"online_disagreement_matches_print\": 14\n  },\n  \"tsv_sha256\": \"9a3faf09c0985023f078bfbe2bc740275a434c9855aed9f9c0dd3ef978fb6adf\",\n  \"result_sha256\": \"add06f19a0db35232a37d014ac37ac61e90706283f632592c815b1e9bab47486\"\n}\n"}</script>
+<script>/* Offline bibliography comparison. No I/O or browser dependencies. */
+'use strict';
+const PVDPCompare = (() => {
+  const columns = ['row','pmid','doi','local_year','med_status','med_doi','med_year',
+    'crossref_status','crossref_doi','online_year','print_year'];
+  const compact = columns.filter(k => k !== 'row' && !k.endsWith('_status'));
+  const outcomes = ['identity','med_year_relation','online_relation','year_interpretation'];
+  const states = new Set(['ok','not_indexed','request_failed','not_returned','ambiguous',
+    'invalid_response','http_error','not_compared']);
+  const relation = (x, y) => !x || !y ? 'unavailable' : x === y ? 'same' : 'different';
+
+  function classify(r) {
+    const a = r.local_year, b = r.online_year, c = r.print_year;
+    let outcome = 'incomplete';
+    if (a && b && c) {
+      if (b === c) outcome = a === b ? 'both' : 'neither_same_dates';
+      else if (a === b) outcome = 'online_only';
+      else if (a === c) outcome = 'print_only';
+      else outcome = 'neither';
+    }
+    return {...r, identity: relation(r.doi,r.med_doi), med_year_relation: relation(a,r.med_year),
+      online_relation: relation(a,b), year_interpretation: outcome};
+  }
+
+  function parse(text) {
+    function fail(code, line=0) {
+      throw Object.assign(new Error(code), {code, line});
+    }
+    if (typeof text !== 'string' || text.length > 2*1024*1024) fail('size');
+    const lines = text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n+$/,'').split('\n');
+    if (lines.length < 2 || lines.length > 1001) fail('size');
+    const header = lines.shift();
+    const format = header === compact.join('\t') ? compact : columns;
+    if (header !== format.join('\t')) fail('header',1);
+    const pmids = new Set(), ids = new Set();
+    return lines.map((line, index) => {
+      const n = index+2, cells = line.split('\t');
+      if (cells.length !== format.length) fail('columns',n);
+      const r = Object.fromEntries(format.map((key,j)=>[key,cells[j].trim()]));
+      if (format === compact) {
+        r.row = 'L' + String(index+1).padStart(3,'0');
+        r.med_status = (r.med_doi || r.med_year) ? 'ok' : 'not_compared';
+        r.crossref_status = (r.crossref_doi || r.online_year || r.print_year) ? 'ok' : 'not_compared';
+      }
+      if (!/^L[0-9]{3,4}$/.test(r.row) || !/^[1-9][0-9]{0,8}$/.test(r.pmid)) fail('id',n);
+      if (pmids.has(r.pmid) || ids.has(r.row)) fail('repeat',n);
+      pmids.add(r.pmid); ids.add(r.row);
+      for (const key of ['local_year','med_year','print_year','online_year']) {
+        if (r[key] && !/^[1-9][0-9]{3}$/.test(r[key])) fail('year',n);
+      }
+      for (const key of ['doi','med_doi','crossref_doi']) {
+        const v = r[key].replace(/^(?:doi:\s*|https?:\/\/(?:dx\.)?doi\.org\/)/i,'').toLowerCase();
+        if ((r[key] && !/^10\.[0-9]{4,9}\/[!-~]+$/.test(v)) || v.length>256) fail('doi',n);
+        r[key] = v;
+      }
+      if (!states.has(r.med_status) || !states.has(r.crossref_status) ||
+          (r.med_status !== 'ok' && (r.med_doi || r.med_year)) ||
+          (r.crossref_status !== 'ok' && (r.crossref_doi || r.online_year || r.print_year))) fail('status',n);
+      if (r.crossref_status === 'ok' && (!r.doi || r.doi !== r.med_doi || r.doi !== r.crossref_doi)) fail('join',n);
+      return classify(r);
+    });
+  }
+
+  function summary(rows) {
+    const count = f => rows.filter(f).length;
+    const out = {n: rows.length, med_returned: count(r=>r.med_status==='ok'),
+      crossref_returned: count(r=>r.crossref_status==='ok')};
+    for (const key of outcomes) {
+      const labels = key === 'year_interpretation'
+        ? ['both','online_only','print_only','neither','neither_same_dates','incomplete']
+        : ['same','different','unavailable'];
+      out[key] = Object.fromEntries(labels.map(label=>[label,count(r=>r[key]===label)]));
+    }
+    out.two_dates_present = count(r=>r.online_year && r.print_year);
+    out.two_dates_differ = count(r=>r.online_year && r.print_year && r.online_year!==r.print_year);
+    out.online_disagreement_matches_print = count(r=>r.online_relation==='different' && r.local_year===r.print_year);
+    return out;
+  }
+
+  function tsv(rows, fields=columns.concat(outcomes)) {
+    return [fields.join('\t'), ...rows.map(r=>fields.map(k=>r[k]).join('\t'))].join('\n')+'\n';
+  }
+  return {parse, summary, tsv, compact, columns, outcomes};
+})();
+if (typeof module === 'object' && module.exports) module.exports = PVDPCompare;
+</script>
+<script>'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const ar = JSON.parse($('archive').textContent);
+  const engine = PVDPCompare;
+  const original = engine.parse(ar.tsv);
+  let rows = original, subset = [], page = 0, openId = '', busy = false;
+  let zh = new URLSearchParams(location.search).get('lang') === 'zh';
+  if (!location.search) {
+    try {zh = localStorage.getItem('pvdb_lang') === 'zh';} catch (_) { /* optional */ }
+  }
+  const t = (en,cn) => zh ? cn : en;
+  const node = (tag,text,cls) => {
+    const el = document.createElement(tag);
+    if (text !== undefined) el.textContent=text;
+    if (cls) el.className=cls;
+    return el;
+  };
+  const translations = [...document.querySelectorAll('[data-zh]')].map(el=>[el,el.textContent]);
+  const compareLabels = {
+    same:['Match','一致'], different:['Different','不同'], unavailable:['Unavailable','缺失'],
+    both:['Matches both','在线年、印刷年均一致'],print_only:['Matches print only','仅印刷年一致'],
+    online_only:['Matches online only','仅在线年一致'],neither:['Matches neither','两者均不同'],
+    neither_same_dates:['Neither · source dates agree','两者均不同，来源年份相同'],incomplete:['Incomplete dates','年份不全']
+  };
+  const labels = {
+    all:['All records','全部记录'], online:['Different online year','与在线年不同'],
+    explained:['Different online year · print matches','在线年不同，印刷年一致'],
+    unresolved:['Different online year · no print match','在线年不同，印刷年缺失或不一致'],
+    indexed:['Different index year','与索引年不同'], bothdates:['Online and print years differ','在线和印刷年份不同'],
+    missing:['Online year not comparable','在线年无法比较'], doi:['DOIs differ','DOI 不一致'],
+    absent:['DOI not comparable','DOI 无法比较']
+  };
+  const predicates = {
+    all:()=>true, online:r=>r.online_relation==='different',
+    explained:r=>r.year_interpretation==='print_only',
+    unresolved:r=>r.online_relation==='different' && r.year_interpretation!=='print_only',
+    indexed:r=>r.med_year_relation==='different',
+    bothdates:r=>r.online_year && r.print_year && r.online_year!==r.print_year,
+    missing:r=>r.online_relation==='unavailable',doi:r=>r.identity==='different',absent:r=>r.identity==='unavailable'
+  };
+  const errors = {
+    size:['Use 1 to 1,000 data rows and a file no larger than 2 MiB.','请提供 1 至 1,000 行数据，文件不得超过 2 MiB。'],
+    header:['Keep the exact header and order of a downloaded input template.','请保留下载模板中的列名与顺序。'],
+    columns:['Check the number of tab-separated fields. Keep blank cells.','请核对制表符分隔的列数。保留空单元格。'],
+    id:['Use a numeric PMID and row labels such as L001.','PMID 必须为数字，完整表行号格式如 L001。'],
+    repeat:['Use a unique PMID and row label for each article.','每篇文献的 PMID 和行号必须唯一。'],
+    year:['Use a four-digit year or leave the field blank.','年份为四位数，缺失时留空。'],
+    doi:['Check DOI format or leave the field blank.','请核对 DOI 格式，缺失时留空。'],
+    status:['Provider status and supplied fields disagree.','来源查询状态与所填字段不一致。'],
+    join:['Online and print fields require the same DOI in all three DOI columns.','填写在线年或印刷年时，三处 DOI 均须存在且一致。'],
+    file:['Choose a UTF-8 text file and try again.','请选择 UTF-8 文本文件后重试。']
+  };
+  const pagesize = 10;
+  let errorCode = null;
+  function renderError() {
+    $('alert').hidden = !errorCode;
+    if (!errorCode) { $('alert').textContent = ''; return; }
+    const n = errorCode.line;
+    $('alert').textContent = t('File not loaded. ','未载入文件。') + (n ? t('Line '+n+': ','第 '+n+' 行：') : '') +
+      t(...(errors[errorCode.code] || errors.file)) + t(' The previous table is still shown.','当前仍显示上一份表格。');
+  }
+  function renderSummary() {
+    const data = engine.summary(rows), demo = rows===original;
+    $('asof').hidden = !demo;
+    $('data-label').textContent = (demo?t('Archived sample','存档示例'):t('Your local table','本地导入表')) + ' · ' + rows.length + t(rows.length===1?' record':' records',' 条记录');
+    $('restore').hidden = demo;
+    $('guide').hidden = !demo;
+    $('search').placeholder = demo?'L094':t('Search this table','搜索当前表格');
+    $('bars').replaceChildren();
+    const charts = [ ['identity',t('DOI vs. Europe PMC','DOI 与 Europe PMC')],
+      ['med_year_relation',t('Local vs. indexed year','本地年与索引年')],['online_relation',t('Local vs. online year','本地年与在线年')] ];
+    for (const [key, label] of charts) {
+      const c = data[key], den = c.same+c.different;
+      const bar=node('div',undefined,'barrow');
+      const top=node('div',undefined,'barheading');
+      top.append(node('span',label),node('b',den?c.same+' / '+den:t('No pairs','无可比对')));
+      const track=node('div',undefined,'track'), numbers=node('div',undefined,'barvalues');
+      track.setAttribute('aria-hidden','true');
+      for(const k of ['same','different','unavailable']) {
+        const seg=node('i',undefined,'seg-'+k);
+        seg.style.width = 100*c[k]/data.n + '%';
+        track.append(seg);
+        numbers.append(node('span',t(...compareLabels[k])+' '+c[k]));
+      }
+      bar.append(top,track,numbers); $('bars').append(bar);
+    }
+    $('denominator').textContent = t('Ratio = matches / comparable pairs. Bars include all '+data.n+' records.', '比例为一致数 / 可比较数。条形图包含全部 '+data.n+' 条记录。');
+    const d=data.online_relation.different, hits=data.online_disagreement_matches_print;
+    const miss = rows.filter(r=>r.online_relation==='different' && !r.print_year).length;
+    const card=$('finding');card.replaceChildren();
+    if (d) {
+      card.append(node('strong', hits+' / '+d,'ratio'));
+      card.append(node('p', t('Of the records with a different online year, '+hits+' match the print year.', '在 '+d+' 条在线年差异中，有 '+hits+' 条的本地年与印刷年一致。')));
+      card.append(node('p',t('Print year missing: '+miss+'. Different from both years: '+(d-hits-miss)+'.', '缺少印刷年：'+miss+' 条。与两种年份均不同：'+(d-hits-miss)+' 条。'),'more'));
+    } else {
+      card.append(node('p', data.online_relation.same ? t('No differences in comparable online years.','可比较的在线年份中未发现差异。') : t('No comparable online years. This does not imply agreement.','没有可比的在线年份，不能据此认定一致。')));
+    }
+    card.append(node('p', t('Both dates available: '+data.two_dates_present+'. Online and print years differ: '+data.two_dates_differ+'.', '在线与印刷年均有记录：'+data.two_dates_present+' 条；两种年份不同：'+data.two_dates_differ+' 条。'),'more'));
+    $('review').hidden=!d;
+    const k = $('group').value || 'all';
+    $('group').replaceChildren(...Object.entries(labels).map(([id,pair])=>new Option(t(...pair)+' ('+rows.filter(predicates[id]).length+')',id)));
+    $('group').value=k;
+  }
+  function external(url,label) {
+    const link=node('a',label);link.href=url;link.target='_blank';link.rel='noopener noreferrer';return link;
+  }
+  function details(r) {
+    const line=node('tr',undefined,'detail-row');line.id='info-'+r.row;line.hidden=openId!==r.row;
+    const cell=node('td');cell.colSpan=7;
+    const dl=node('dl');
+    for (const [term,v] of [[t('Catalogue DOI','本地 DOI'),r.doi],['Europe PMC DOI',r.med_doi],['Crossref DOI',r.crossref_doi],
+      [t('Index year','索引年'),t(...compareLabels[r.med_year_relation])],
+      [t('Online year','在线年'),t(...compareLabels[r.online_relation])],
+      [t('Source status','来源状态'),'Europe PMC: '+r.med_status+' · Crossref: '+r.crossref_status]]) {
+      dl.append(node('dt',term),node('dd',v || t('Not supplied','未提供')));
+    }
+    cell.append(node('h3',r.row+' · PMID '+r.pmid),dl);
+    if(rows===original) {
+      const p=node('p');
+      p.append(external('https://europepmc.org/article/MED/'+r.pmid,'Europe PMC ↗'));
+      if(r.crossref_doi) p.append(' · ',external('https://api.crossref.org/works/'+encodeURIComponent(r.crossref_doi),'Crossref ↗'));
+      p.append(t('  Links open current records.','  链接打开来源的当前记录。')); cell.append(p);
+    } else cell.append(node('p',t('Compared using the fields in your file. No external request was made.','仅比较文件中的字段，没有发起外部查询。')));
+    line.append(cell);return line;
+  }
+  function renderList() {
+    const q=$('search').value.trim().toLowerCase();
+    subset=rows.filter(predicates[$('group').value] || predicates.all).filter(r=>!q || engine.columns.some(k=>!k.endsWith('status') && r[k].toLowerCase().includes(q)));
+    const pages=Math.ceil(subset.length/pagesize);
+    page=Math.max(0,Math.min(page,pages-1));
+    const start=page*pagesize, end=Math.min(start+pagesize,subset.length);
+    $('export').disabled=!subset.length; $('export-count').textContent='('+subset.length+')';
+    $('count').textContent=t(subset.length+' of '+rows.length+' records. Select a row label for sources and details.', '已筛选 '+subset.length+' / '+rows.length+' 条记录。选择行号可查看来源和详情。');
+    $('prev').disabled=page===0;$('next').disabled=page+1>=pages;
+    $('empty').hidden=!!subset.length;$('table').hidden=!subset.length;
+    $('page').textContent=pages?t('Page '+(page+1)+' of '+pages,'第 '+(page+1)+' / '+pages+' 页'):'0 / 0';
+    const frag=document.createDocumentFragment();
+    const cols=[...$('table').querySelectorAll('th')].map(th=>th.textContent);
+    for (const r of subset.slice(start,end)) {
+      const tr=node('tr'), id=node('td'), button=node('button',r.row,'link');
+      button.type='button';button.id='record-'+r.row;
+      button.setAttribute('aria-expanded',String(openId===r.row));button.setAttribute('aria-controls','info-'+r.row);
+      button.setAttribute('aria-label', t('Details for ','记录详情 ')+r.row);
+      button.addEventListener('click',()=>{
+        if (openId && openId!==r.row && $('info-'+openId)) {
+          $('info-'+openId).hidden=true;$('record-'+openId).setAttribute('aria-expanded','false');
+        }
+        openId=openId===r.row?'':r.row;
+        $('info-'+r.row).hidden=!openId;button.setAttribute('aria-expanded',String(!!openId));
+      });
+      id.append(button,node('span',r.pmid,'pmid'));tr.append(id);
+      const vals = [t(...compareLabels[r.identity]),r.local_year,r.med_year,r.online_year,r.print_year,t(...compareLabels[r.year_interpretation])];
+      const cl = [r.identity,'',r.med_year_relation==='different'?'attn':'',r.online_relation==='different'?'attn':'','',''];
+      vals.forEach((v,i)=>{const td=node('td',v||'—',cl[i]);td.dataset.label=cols[i+1];tr.append(td);});
+      frag.append(tr,details(r));
+    }
+    $('list').replaceChildren(frag);
+  }
+  function language() {
+    document.documentElement.lang=zh?'zh-Hans':'en';
+    document.title=t('Publication year check · PVDP','文献发表年份核对 · PVDP');
+    for(const [el,en] of translations) el.textContent=t(en,el.dataset.zh);
+    $('lang').lang=zh?'en':'zh-Hans';
+    document.querySelector('.pager').setAttribute('aria-label',t('Record pages','记录翻页'));
+    renderError();renderSummary();renderList();
+  }
+  function filter(group='all',q='',id='') {
+    $('group').value=group;$('search').value=q;page=0;openId=id;renderList();
+  }
+  function replace(next) {
+    errorCode=null;rows=next;renderError();renderSummary();filter();
+    $('data-label').setAttribute('tabindex','-1');$('data-label').focus();
+  }
+  function focusList() { $('record-title').focus();$('records').scrollIntoView({block:'start'}); }
+  function save(name,text,mime='text/tab-separated-values') {
+    const url=URL.createObjectURL(new Blob([text],{type:mime+';charset=utf-8'}));
+    const a=node('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  $('lang').onclick=()=>{zh=!zh;language();};
+  $('format-open').onclick=()=>{ $('format').open=true;$('format').querySelector('summary').focus(); };
+  $('template').onclick=()=>save('pvdp-date-template.tsv',engine.tsv([original.find(r=>r.row==='L094')],engine.compact));
+  $('example-file').onclick=()=>save('literature-sample.tsv',ar.tsv);
+  $('receipt').onclick=()=>save('literature-receipt.json',ar.receipt,'application/json');
+  $('export').onclick=()=>save('pvdp-'+(rows===original?'example':'local')+'-results.tsv',engine.tsv(subset));
+  $('restore').onclick=()=>{if(!busy) replace(original);};
+  $('import').onclick=()=>$('file').click();
+  $('file').onchange=async()=>{
+    const file=$('file').files[0];if(!file || busy)return;
+    $('file').value='';busy=true;$('import').disabled=true;$('restore').disabled=true;
+    try {
+      if(file.size>2*1024*1024) throw {code:'size'};
+      const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      replace(engine.parse(text));
+    } catch(err) {
+      errorCode={code:err.code,line:err.line};renderError();$('alert').scrollIntoView({block:'nearest'});
+    } finally {busy=false;$('import').disabled=false;$('restore').disabled=false;}
+  };
+  $('review').onclick=()=>{filter('online');focusList();};
+  $('inspect').onclick=()=>{filter('all','L094','L094');focusList();$('record-L094').focus({preventScroll:true});};
+  $('clear').onclick=()=>{filter();$('search').focus();};
+  for (const [key,evt] of [['search','input'],['group','change']]) $(key).addEventListener(evt,()=>{page=0;openId='';renderList();});
+  for(const [key,dir] of [['prev',-1],['next',1]]) $(key).onclick=()=>{page+=dir;openId='';renderList();focusList();};
+  language();
+})();
+</script>
+</body></html>

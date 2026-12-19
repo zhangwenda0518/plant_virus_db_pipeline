@@ -1,13 +1,13 @@
 """import_gapfill_photos.py
 
 Turn the reviewed literature figures into a gallery source, the same way EPPO, DPV, Book,
-PDF and PVDive are already sources in 10.virus_photos/build_unified_gallery.py.
+PDF and PVDive are already sources in src/tools/virus_photos/build_unified_gallery.py.
 
 What it does:
     1. reads review/review.tsv and keeps only rows the reviewer marked keep
-    2. copies each figure to docs/data/lit_gapfill_images/ with a stable name
-    3. copies a small preview to docs/data/lit_gapfill_thumbs/
-    4. writes docs/data/lit_gapfill_gallery.json in the common gallery schema
+    2. copies each figure to data/site/lit_gapfill_images/ with a stable name
+    3. copies a small preview to data/site/lit_gapfill_thumbs/
+    4. writes data/site/lit_gapfill_gallery.json in the common gallery schema
 
 Building unified_gallery.json is deliberately left to build_unified_gallery.py, so this source
 behaves like every other one instead of being spliced into the output by hand.
@@ -32,13 +32,13 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GAP = ROOT / "47.literature_gapfill"
+GAP = ROOT / "src/knowledge/literature_gapfill"
 REVIEW = GAP / "review" / "review.tsv"
 ASSETS = GAP / "review" / "assets"
 THUMBS = GAP / "review" / "thumbs"
-MATRIX = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+MATRIX = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
 
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 IMG_DIR = DATA / "lit_gapfill_images"
 THUMB_DIR = DATA / "lit_gapfill_thumbs"
 OUT_JSON = DATA / "lit_gapfill_gallery.json"
@@ -132,7 +132,7 @@ def main() -> None:
         OUT_JSON.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
         print(f"copied images    : {copied}")
         print(f"wrote {OUT_JSON.relative_to(ROOT)}")
-        print("\nnext: add this source to 10.virus_photos/build_unified_gallery.py and rerun it")
+        print("\nnext: add this source to src/tools/virus_photos/build_unified_gallery.py and rerun it")
     else:
         print("\ndry run: nothing written. Re-run with --apply.")
 

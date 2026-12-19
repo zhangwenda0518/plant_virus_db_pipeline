@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Coverage charts — Plant Virus Database Platform|覆盖统计图 — 植物病毒数据库平台">Coverage charts — Plant Virus Database Platform</title>
+<meta name="description" content="Seven diagnostic plots over the coverage snapshot: official/pending layer split, missing-dimension distribution, core completeness, curation density, evidence confidence, sequence depth and records versus coverage.">
+<link rel="canonical" href="https://plantvirusdb.top/statistics/charts/">
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+<style>
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s ease}
+
+:root{--ink:#1a5276;--ink2:#1f6fa9;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:var(--ink2);text-decoration:none}
+a:hover{text-decoration:underline}
+.chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}
+.chart-cell{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+.chart-cell h3{margin:0 0 2px;font-size:13px;color:var(--ink);font-weight:650}
+.chart-cell p{margin:0 0 8px;font-size:11px;color:var(--muted);min-height:16px}
+.chartbox{position:relative;height:250px}
+.chartbox.tall{height:320px}
+.chart-empty{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:#8a99a8;padding:0 18px}
+.notes{font-size:12px;color:var(--muted);margin-top:14px}
+footer{max-width:1500px;margin:0 auto;padding:0 20px 26px;font-size:11.5px;color:#8a99a8}
+</style>
+<link rel="stylesheet" href="/statistics/shared.css?v=2bed115536a5">
+</head>
+<body class="stats-suite">
+<header class="stats-head">
+  <h1 data-i18n="Coverage charts|覆盖统计图">Coverage charts</h1>
+  <p data-i18n="Compare completeness, evidence quality and sequence depth using the coverage matrix snapshot.|基于覆盖矩阵的同一份快照，比较数据完整度、证据质量和序列深度。">Compare completeness, evidence quality and sequence depth using the coverage matrix snapshot.</p>
+</header>
+<nav class="subtabs" aria-label="Statistics and coverage views">
+  <a href="/statistics/" data-i18n="Platform statistics|平台统计">Platform statistics</a>
+  <a href="/statistics/coverage/" data-i18n="Coverage matrix|覆盖矩阵">Coverage matrix</a>
+  <a href="/statistics/charts/" class="on" aria-current="page" data-i18n="Coverage charts|覆盖统计图">Coverage charts</a>
+  <a href="/statistics/overview/" data-i18n="Dataset overview|数据概况">Dataset overview</a>
+  <a href="/statistics/atlas/" data-i18n="Data atlas|数据全景">Data atlas</a>
+</nav>
+
+<main class="wrap">
+  <div class="stats-tools">
+    <div class="meta" id="chart-note">Loading snapshot…</div>
+  </div>
+<div class="chartgrid">
+      <div class="chart-cell">
+        <h3 data-i18n="Official species vs pending records|官方物种 vs 待归并记录">Official species vs pending records</h3>
+        <p data-i18n="ICTV MSL41 species compared with the remaining records.|ICTV MSL41 物种与其余记录分层对比。">ICTV MSL41 species compared with the remaining records.</p>
+        <div class="chartbox"><canvas id="ch-layers" role="img" aria-label="Coverage by layer"></canvas></div>
+      </div>
+      <div class="chart-cell">
+        <h3 data-i18n="How many dimensions are missing|缺失维度分布">How many dimensions are missing</h3>
+        <p data-i18n="Species grouped by the number of empty dimensions (of ten).|按十个维度中缺失的个数分组。">Species grouped by the number of empty dimensions (of ten).</p>
+        <div class="chartbox"><canvas id="ch-missing" role="img" aria-label="Missing dimension distribution"></canvas></div>
+      </div>
+      <div class="chart-cell">
+        <h3 data-i18n="Core completeness|核心完整度">Core completeness</h3>
+        <p data-i18n="Species by how many of four core resources are present: full-length sequence, complete genome, host and structure.|按四项核心资源（全长序列、完整基因组、宿主、结构）中已有几项分组。">Species by how many of four core resources are present: full-length sequence, complete genome, host and structure.</p>
+        <div class="chartbox"><canvas id="ch-completeness" role="img" aria-label="Core completeness distribution"></canvas></div>
+      </div>
+      <div class="chart-cell">
+        <h3 data-i18n="Curation density|策展密度">Curation density</h3>
+        <p data-i18n="Species by how many of four curation layers are present: DPV, photo, local literature and resolved vector taxon.|按四项策展层（DPV、照片、本地文献、真实介体分类单元）中已有几项分组。">Species by how many of four curation layers are present: DPV, photo, local literature and resolved vector taxon.</p>
+        <div class="chartbox"><canvas id="ch-curation" role="img" aria-label="Curation density distribution"></canvas></div>
+      </div>
+      <div class="chart-cell">
+        <h3 data-i18n="Evidence confidence|证据置信度">Evidence confidence</h3>
+        <p data-i18n="Established / probable / contested / unknown per dimension.|各维度的确证 / 可能 / 存疑 / 未知。">Established / probable / contested / unknown per dimension.</p>
+        <div class="chartbox"><canvas id="ch-confidence" role="img" aria-label="Evidence confidence by dimension"></canvas></div>
+      </div>
+      <div class="chart-cell">
+        <h3 data-i18n="Sequence depth|序列深度分布">Sequence depth</h3>
+        <p data-i18n="Species by number of full-length sequence records.|按全长序列记录数分布。">Species by number of full-length sequence records.</p>
+        <div class="chartbox"><canvas id="ch-buckets" role="img" aria-label="Sequence record buckets"></canvas></div>
+      </div>
+      <div class="chart-cell">
+        <h3 data-i18n="Records vs coverage|记录数 vs 覆盖维度">Records vs coverage</h3>
+        <p data-i18n="Does sequence depth predict breadth? Log x-axis, one point per species.|序列多是否覆盖广？对数横轴，一点一物种。">Does sequence depth predict breadth? Log x-axis, one point per species.</p>
+        <div class="chartbox tall"><canvas id="ch-scatter" role="img" aria-label="Sequence records versus dimensions covered"></canvas></div>
+      </div>
+    </div>
+  <p class="notes" data-i18n="Hover a bar for its value · click a bar to open the matrix filtered by that gap · click a point to search that species. All seven plots read the same coverage_summary.json / coverage_matrix.json as the matrix.|悬停查看数值，点击柱形按相应缺口筛选矩阵，点击散点搜索物种。七张图和矩阵都读取 coverage_summary.json 与 coverage_matrix.json。">Hover a bar for its value · click a bar to open the matrix filtered by that gap · click a point to search that species. All seven plots read the same coverage_summary.json / coverage_matrix.json as the matrix.</p>
+  <p class="notes"><span data-i18n="These seven plots audit the coverage snapshot only. For the whole-database landscape — taxonomy, hosts, provenance, chemistry, vectors and the curation pipeline — open the|这七张图仅审计覆盖快照。若要看全库数据全景——分类、宿主、来源、化学空间、介体与整理流程——请打开">These seven plots audit the coverage snapshot only. For the whole-database landscape — taxonomy, hosts, provenance, chemistry, vectors and the curation pipeline — open the</span> <a href="/statistics/atlas/" data-i18n="Data Atlas →|数据全景 →">Data Atlas →</a></p>
+</main>
+
+<footer>
+  <a href="/statistics/coverage/">Coverage matrix</a> ·
+  <a href="/statistics/overview/">Dataset overview</a> ·
+  <a href="/numbers/">Numbers ledger</a> ·
+  <a href="/data/coverage_summary.json">coverage_summary.json</a>
+</footer>
+
+<script src="/lib/chart.umd.min.js?v=20261123"></script>
+<script src="/statistics/charts/app.js?v=3"></script>
+</body>
+</html>

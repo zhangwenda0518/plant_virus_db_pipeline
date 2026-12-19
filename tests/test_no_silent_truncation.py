@@ -11,7 +11,7 @@ Run::
 Design notes
 ------------
 * Every file is existence-checked first; when a data snapshot is not present in
-  the checkout (e.g. ``docs/data/virus_directory.json`` is git-ignored) the test
+  the checkout (e.g. ``data/site/virus_directory.json`` is git-ignored) the test
   skips instead of erroring.
 * Internal counters are recomputed from the raw rows/records rather than
   trusting the published ``meta``/``n_*`` fields.
@@ -36,7 +36,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 SCRIPTS = ROOT / "scripts"
 
 sys.path.insert(0, str(SCRIPTS))
@@ -52,11 +52,11 @@ SEARCH_INDEX = DATA / "global_search_index.json"
 VIRUS_DIRECTORY = DATA / "virus_directory.json"
 COVERAGE_SUMMARY = DATA / "coverage_summary.json"
 
-# The task names docs/data/coverage_audit/out/; the snapshot in this checkout
-# lives under 20.coverage_audit/out/.  Probe both, first hit wins.
+# The task names data/site/coverage_audit/out/; the snapshot in this checkout
+# lives under src/tools/coverage_audit/out/.  Probe both, first hit wins.
 MATRIX_CANDIDATES = (
     DATA / "coverage_audit" / "out" / "coverage_matrix.tsv",
-    ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv",
+    ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv",
 )
 
 GAP_COLUMNS = (
@@ -365,7 +365,7 @@ def _crosswalk_missing_from_index() -> List[str]:
 
 
 # Frozen 2026-12-09 baseline: 4 crosswalk species still have no name/alias
-# match in docs/data/global_search_index.json.  The 2026-11 rename wave and
+# match in data/site/global_search_index.json.  The 2026-11 rename wave and
 # the index rebuild resolved the previous 155-name baseline; only these four
 # edge cases remain (a non-plant Betanodavirus, a bracketed strain name, a
 # lowercase working name, and one renamed species).
@@ -385,7 +385,7 @@ def test_crosswalk_species_present_in_global_search_index() -> None:
     unexpected = sorted(set(missing) - KNOWN_INDEX_MISSING)
 
     assert not unexpected, (
-        "%d crosswalk species are absent from docs/data/global_search_index.json "
+        "%d crosswalk species are absent from data/site/global_search_index.json "
         "and are NOT in the frozen baseline (silent index loss). First 20: %s"
         % (len(unexpected), _preview(unexpected, 20))
     )
@@ -574,7 +574,7 @@ PAGE_EXCEPTIONS = frozenset({"unassigned"})
 
 
 def _page_dirs(max_depth: int = 2) -> List[Path]:
-    docs = ROOT / "docs"
+    docs = ROOT / "src/web/site"
     if not docs.is_dir():
         return []
     found: List[Path] = []
@@ -589,14 +589,14 @@ def _page_dirs(max_depth: int = 2) -> List[Path]:
 
 
 def test_site_pages_cover_crosswalk_when_present() -> None:
-    docs = ROOT / "docs"
+    docs = ROOT / "src/web/site"
     if not docs.is_dir():
-        pytest.skip("docs/ not present in this checkout")
+        pytest.skip("src/web/site/ not present in this checkout")
 
     page_dirs = _page_dirs()
     if not page_dirs:
         pytest.skip(
-            "no species/virus page directory under docs/ (maxdepth 2); "
+            "no species/virus page directory under src/web/site/ (maxdepth 2); "
             "site renders virus records client-side from data JSON"
         )
 
@@ -618,7 +618,7 @@ def test_site_pages_cover_crosswalk_when_present() -> None:
         )
         pytest.skip(
             "no per-species static pages found; probed: %s. "
-            "docs/viruses/index.html is a redirect stub to /reference/." % listing
+            "src/web/site/viruses/index.html is a redirect stub to /reference/." % listing
         )
 
     _skip_missing(CROSSWALK)
@@ -651,11 +651,11 @@ def test_site_pages_cover_crosswalk_when_present() -> None:
 def test_sitemaps_parse_and_have_unique_urls() -> None:
     sitemaps = [
         path
-        for path in (ROOT / "docs" / "sitemap.xml", ROOT / "docs" / "relations" / "sitemap-entities.xml")
+        for path in (ROOT / "src/web/site" / "sitemap.xml", ROOT / "src/web/site" / "relations" / "sitemap-entities.xml")
         if path.exists()
     ]
     if not sitemaps:
-        pytest.skip("no sitemap files under docs/")
+        pytest.skip("no sitemap files under src/web/site/")
 
     lines: List[str] = []
     for path in sitemaps:
@@ -707,37 +707,37 @@ CAP_PATTERN = re.compile(
 # Every cap that has been reviewed.  Format: "repo/relative/path.py:line".
 # New caps MUST be added here with a reason or the test fails.
 CAP_ALLOWLIST: Dict[str, str] = {
-    "19.api_gateway/app.py:483": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
-    "19.api_gateway/app.py:568": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
-    "19.api_gateway/app.py:2879": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
-    "19.api_gateway/mcp_server.py:97": "MCP error detail trimmed to 300 chars; diagnostic text only",
-    "19.api_gateway/mcp_server.py:115": "MCP error detail trimmed to 300 chars; diagnostic text only",
-    "19.api_gateway/mcp_server.py:147": "MCP error detail trimmed to 300 chars; diagnostic text only",
-    "19.api_gateway/mcp_test.py:58": "test harness diagnostic output; no data emitted",
-    "19.api_gateway/mcp_test.py:72": "test harness diagnostic output; no data emitted",
-    "19.api_gateway/mcp_test.py:86": "test harness diagnostic output; no data emitted",
-    "19.api_gateway/mcp_test.py:98": "test harness diagnostic output; no data emitted",
-    "19.api_gateway/mcp_test.py:109": "test harness diagnostic output; no data emitted",
-    "19.api_gateway/mcp_test.py:115": "test harness diagnostic output; no data emitted",
-    "19.api_gateway/openapi.py:111": "OpenAPI summary trimmed to 150 chars; the full description is kept in the same operation",
-    "19.api_gateway/openapi.py:144": "OpenAPI summary trimmed to 150 chars; the full description is kept in the same operation",
-    "19.api_gateway/openapi.py:167": "OpenAPI summary trimmed to 150 chars; the full description is kept in the same operation",
-    "19.api_gateway/smoke_test.py:71": "test harness diagnostic output; no data emitted",
-    "19.api_gateway/store.py:67": "search query tokens capped at 8; extra tokens are silently dropped (query side, reported)",
-    "19.api_gateway/test_virus360.py:43": "test-only failure-message preview str(sib[:3]); diagnostic text, no collection emitted",
-    "19.api_gateway/test_virus360.py:69": "test log preview trimmed to 80 chars",
-    "19.api_gateway/test_virus360.py:90": "test result print trimmed to 60 chars; console output only",
-    "19.api_gateway/virus360.py:414": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:417": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:421": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:451": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:526": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:533": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:534": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:535": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:545": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:579": "virus profile preview capped for display; the underlying count stays in the payload",
-    "19.api_gateway/virus360.py:583": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/app.py:483": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
+    "src/web/api_gateway/app.py:568": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
+    "src/web/api_gateway/app.py:2879": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
+    "src/web/api_gateway/mcp_server.py:97": "MCP error detail trimmed to 300 chars; diagnostic text only",
+    "src/web/api_gateway/mcp_server.py:115": "MCP error detail trimmed to 300 chars; diagnostic text only",
+    "src/web/api_gateway/mcp_server.py:147": "MCP error detail trimmed to 300 chars; diagnostic text only",
+    "src/web/api_gateway/mcp_test.py:58": "test harness diagnostic output; no data emitted",
+    "src/web/api_gateway/mcp_test.py:72": "test harness diagnostic output; no data emitted",
+    "src/web/api_gateway/mcp_test.py:86": "test harness diagnostic output; no data emitted",
+    "src/web/api_gateway/mcp_test.py:98": "test harness diagnostic output; no data emitted",
+    "src/web/api_gateway/mcp_test.py:109": "test harness diagnostic output; no data emitted",
+    "src/web/api_gateway/mcp_test.py:115": "test harness diagnostic output; no data emitted",
+    "src/web/api_gateway/openapi.py:111": "OpenAPI summary trimmed to 150 chars; the full description is kept in the same operation",
+    "src/web/api_gateway/openapi.py:144": "OpenAPI summary trimmed to 150 chars; the full description is kept in the same operation",
+    "src/web/api_gateway/openapi.py:167": "OpenAPI summary trimmed to 150 chars; the full description is kept in the same operation",
+    "src/web/api_gateway/smoke_test.py:71": "test harness diagnostic output; no data emitted",
+    "src/web/api_gateway/store.py:67": "search query tokens capped at 8; extra tokens are silently dropped (query side, reported)",
+    "src/web/api_gateway/test_virus360.py:43": "test-only failure-message preview str(sib[:3]); diagnostic text, no collection emitted",
+    "src/web/api_gateway/test_virus360.py:69": "test log preview trimmed to 80 chars",
+    "src/web/api_gateway/test_virus360.py:90": "test result print trimmed to 60 chars; console output only",
+    "src/web/api_gateway/virus360.py:414": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:417": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:421": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:451": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:526": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:533": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:534": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:535": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:545": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:579": "virus profile preview capped for display; the underlying count stays in the payload",
+    "src/web/api_gateway/virus360.py:583": "virus profile preview capped for display; the underlying count stays in the payload",
     "scripts/build_content_history.py:63": "hash/identifier prefix; fixed-length key, not a data collection",
     "scripts/build_differential_lexicon.py:58": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
     "scripts/build_gap_supplement.py:166": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
@@ -863,37 +863,37 @@ CAP_ALLOWLIST: Dict[str, str] = {
 # drift (concurrent edits / reformatting).  A cap whose code text is not in
 # this map is new and fails the test.  Keep in sync with CAP_ALLOWLIST.
 CAP_LINE_SNIPPETS: Dict[str, str] = {
-    "19.api_gateway/app.py:483": "return _err(500, 'virus360 module unavailable: %s' % str(e)[:80])",
-    "19.api_gateway/app.py:568": "return _err(404, 'family not found: %s' % family, suggestions=matches[:10])",
-    "19.api_gateway/app.py:2879": "'hosts': hosts[:500],",
-    "19.api_gateway/mcp_server.py:97": "raise RuntimeError('HTTP %s from %s: %s' % (r.status_code, url, r.text[:300]))",
-    "19.api_gateway/mcp_server.py:115": "raise RuntimeError('HTTP %s from %s: %s' % (r.status_code, url, r.text[:300]))",
-    "19.api_gateway/mcp_server.py:147": "detail = ' '.join(str(detail).split())[:300]",
-    "19.api_gateway/mcp_test.py:58": "print('%-4s %-34s %s' % ('ok' if ok else 'FAIL', label, detail[:120].replace('\\n', ' ')))",
-    "19.api_gateway/mcp_test.py:72": "print('instructions:', info.instructions.splitlines()[0][:100])",
-    "19.api_gateway/mcp_test.py:86": "_check(name, len(text) > 20 and not res.isError, text[:120])",
-    "19.api_gateway/mcp_test.py:98": "_check(uri, len(text) > 20, text[:120])",
-    "19.api_gateway/mcp_test.py:109": "_check('prompt:' + name, len(text) > 40, text[:120])",
-    "19.api_gateway/mcp_test.py:115": "_check('error-path', res.isError, res.content[0].text[:100])",
-    "19.api_gateway/openapi.py:111": "'summary': (ds.get('description') or '')[:150],",
-    "19.api_gateway/openapi.py:144": "'summary': desc[:150],",
-    "19.api_gateway/openapi.py:167": "'summary': desc[:150],",
-    "19.api_gateway/smoke_test.py:71": "detail = body[:160].decode('utf-8', 'replace')",
-    "19.api_gateway/store.py:67": "return terms[:8]",
-    "19.api_gateway/test_virus360.py:43": "check(\"no sibling species in species needles\", not sib, str(sib[:3]))",
-    "19.api_gateway/test_virus360.py:69": "str(prof.get(\"satellites_excluded\"))[:80])",
-    "19.api_gateway/test_virus360.py:90": "print(\"%-4s %s %s\" % (\"PASS\" if ok else \"FAIL\", name, detail[:60]))",
-    "19.api_gateway/virus360.py:414": "\"answer\": (kd.get(\"answer\") or \"\")[:1600],",
-    "19.api_gateway/virus360.py:417": "for s0 in (kd.get(\"sources\") or [])[:8]],",
-    "19.api_gateway/virus360.py:421": "knowledge_box[\"err\"] = str(e)[:100]",
-    "19.api_gateway/virus360.py:451": "\"host_list\": (hr.get(\"Host_List\") or \"\")[:600],",
-    "19.api_gateway/virus360.py:526": "for r in vs[:5]]}",
-    "19.api_gateway/virus360.py:533": "\"symptoms\": (r.get(\"symptoms\") or \"\")[:120]}",
-    "19.api_gateway/virus360.py:534": "for r in sym[:6]]}",
-    "19.api_gateway/virus360.py:535": "for r in sym[:60]:",
-    "19.api_gateway/virus360.py:545": "for r in ph[:5]]}",
-    "19.api_gateway/virus360.py:579": "S[\"papers\"] = {\"mentions\": len(pap), \"titles\": pap[:8]}",
-    "19.api_gateway/virus360.py:583": "for k in related_n[:60]:",
+    "src/web/api_gateway/app.py:483": "return _err(500, 'virus360 module unavailable: %s' % str(e)[:80])",
+    "src/web/api_gateway/app.py:568": "return _err(404, 'family not found: %s' % family, suggestions=matches[:10])",
+    "src/web/api_gateway/app.py:2879": "'hosts': hosts[:500],",
+    "src/web/api_gateway/mcp_server.py:97": "raise RuntimeError('HTTP %s from %s: %s' % (r.status_code, url, r.text[:300]))",
+    "src/web/api_gateway/mcp_server.py:115": "raise RuntimeError('HTTP %s from %s: %s' % (r.status_code, url, r.text[:300]))",
+    "src/web/api_gateway/mcp_server.py:147": "detail = ' '.join(str(detail).split())[:300]",
+    "src/web/api_gateway/mcp_test.py:58": "print('%-4s %-34s %s' % ('ok' if ok else 'FAIL', label, detail[:120].replace('\\n', ' ')))",
+    "src/web/api_gateway/mcp_test.py:72": "print('instructions:', info.instructions.splitlines()[0][:100])",
+    "src/web/api_gateway/mcp_test.py:86": "_check(name, len(text) > 20 and not res.isError, text[:120])",
+    "src/web/api_gateway/mcp_test.py:98": "_check(uri, len(text) > 20, text[:120])",
+    "src/web/api_gateway/mcp_test.py:109": "_check('prompt:' + name, len(text) > 40, text[:120])",
+    "src/web/api_gateway/mcp_test.py:115": "_check('error-path', res.isError, res.content[0].text[:100])",
+    "src/web/api_gateway/openapi.py:111": "'summary': (ds.get('description') or '')[:150],",
+    "src/web/api_gateway/openapi.py:144": "'summary': desc[:150],",
+    "src/web/api_gateway/openapi.py:167": "'summary': desc[:150],",
+    "src/web/api_gateway/smoke_test.py:71": "detail = body[:160].decode('utf-8', 'replace')",
+    "src/web/api_gateway/store.py:67": "return terms[:8]",
+    "src/web/api_gateway/test_virus360.py:43": "check(\"no sibling species in species needles\", not sib, str(sib[:3]))",
+    "src/web/api_gateway/test_virus360.py:69": "str(prof.get(\"satellites_excluded\"))[:80])",
+    "src/web/api_gateway/test_virus360.py:90": "print(\"%-4s %s %s\" % (\"PASS\" if ok else \"FAIL\", name, detail[:60]))",
+    "src/web/api_gateway/virus360.py:414": "\"answer\": (kd.get(\"answer\") or \"\")[:1600],",
+    "src/web/api_gateway/virus360.py:417": "for s0 in (kd.get(\"sources\") or [])[:8]],",
+    "src/web/api_gateway/virus360.py:421": "knowledge_box[\"err\"] = str(e)[:100]",
+    "src/web/api_gateway/virus360.py:451": "\"host_list\": (hr.get(\"Host_List\") or \"\")[:600],",
+    "src/web/api_gateway/virus360.py:526": "for r in vs[:5]]}",
+    "src/web/api_gateway/virus360.py:533": "\"symptoms\": (r.get(\"symptoms\") or \"\")[:120]}",
+    "src/web/api_gateway/virus360.py:534": "for r in sym[:6]]}",
+    "src/web/api_gateway/virus360.py:535": "for r in sym[:60]:",
+    "src/web/api_gateway/virus360.py:545": "for r in ph[:5]]}",
+    "src/web/api_gateway/virus360.py:579": "S[\"papers\"] = {\"mentions\": len(pap), \"titles\": pap[:8]}",
+    "src/web/api_gateway/virus360.py:583": "for k in related_n[:60]:",
     "scripts/build_content_history.py:63": "\"short\": sha[:8],",
     "scripts/build_differential_lexicon.py:58": "\"hosts\": (src.get(\"hosts\") or [])[:500],",
     "scripts/build_gap_supplement.py:166": "s = s[:257] + \"...\"",
@@ -1063,7 +1063,7 @@ def _scan_targets() -> List[Path]:
     targets: List[Path] = []
     if SCRIPTS.is_dir():
         targets.extend(sorted(SCRIPTS.glob("build_*.py")))
-    gateway = ROOT / "19.api_gateway"
+    gateway = ROOT / "src/web/api_gateway"
     if gateway.is_dir():
         targets.extend(sorted(gateway.glob("*.py")))
     return targets
@@ -1086,7 +1086,7 @@ def _scan_caps() -> Dict[str, str]:
 def test_no_unregistered_truncation_caps() -> None:
     targets = _scan_targets()
     if not targets:
-        pytest.skip("no build_*.py / 19.api_gateway/*.py sources in this checkout")
+        pytest.skip("no build_*.py / src/web/api_gateway/*.py sources in this checkout")
 
     assert set(CAP_ALLOWLIST) == set(CAP_LINE_SNIPPETS), (
         "CAP_ALLOWLIST and CAP_LINE_SNIPPETS are out of sync: %s"

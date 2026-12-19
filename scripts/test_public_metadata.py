@@ -9,7 +9,7 @@ import public_usage as usage
 
 class Public(unittest.TestCase):
     def test_connector_names(self):
-        data={k:(clients.ROOT/'docs'/k).read_bytes() for k in clients.PATHS}
+        data={k:(clients.ROOT/'src/web/site'/k).read_bytes() for k in clients.PATHS}
         self.assertEqual(clients.analyse(data)['tool_count'],13)
         for a,b in [(b'13 tools',b'15 tools'),(b'<code>api_catalog</code>',b'<code>suggest</code>')]:
             with self.assertRaises(ValueError):

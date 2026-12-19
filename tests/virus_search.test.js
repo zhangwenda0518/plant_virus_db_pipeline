@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Regression tests for docs/lib/virus-search.js (shared browser matcher).
+/* Regression tests for src/web/site/lib/virus-search.js (shared browser matcher).
  *
  * Run: node tests/virus_search.test.js
  */
@@ -13,9 +13,9 @@ global.window = global;
 global.fetch = () => Promise.resolve({
   ok: true,
   json: () => Promise.resolve(JSON.parse(
-    fs.readFileSync(path.join(ROOT, 'docs', 'data', 'virus_aliases.json'), 'utf8')))
+    fs.readFileSync(path.join(ROOT, 'data', 'site', 'virus_aliases.json'), 'utf8')))
 });
-require(path.join(ROOT, 'docs', 'lib', 'virus-search.js'));
+require(path.join(ROOT, 'src/web/site', 'lib', 'virus-search.js'));
 
 const VS = global.VirusSearch;
 const rows = [

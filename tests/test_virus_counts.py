@@ -13,7 +13,7 @@ from virus_counts import db_counts, module_counts, number_qc  # noqa: E402
 
 
 def load(slug: str) -> dict:
-    return json.loads((ROOT / "docs" / "data" / "virus_pages" / f"{slug}.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "data" / "site" / "virus_pages" / f"{slug}.json").read_text(encoding="utf-8"))
 
 
 def test_tylcv_module_counts_match_page_contract():

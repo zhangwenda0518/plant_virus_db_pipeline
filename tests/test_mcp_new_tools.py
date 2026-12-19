@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-API = ROOT / "19.api_gateway"
+API = ROOT / "src/web/api_gateway"
 if str(API) not in sys.path:
     sys.path.insert(0, str(API))
 

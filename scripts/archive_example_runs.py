@@ -5,11 +5,11 @@
 What it does
 ------------
 1. Copies the saved example outputs already present in the repository:
-   * ``docs/examples/`` (TMV ``end_to_end`` worked example + standalone report)
-   * ``docs/tools/evolution/examples/`` (4 archived Virus-Evolution jobs)
-   * ``docs/docking/{figures,demo}`` + docking result tables
-   * ``docs/tools/vgv/showcase/`` (showcase screenshots and page)
-   * ``docs/help/`` saved reports (catalogue check, QA study, review guide)
+   * ``src/web/site/examples/`` (TMV ``end_to_end`` worked example + standalone report)
+   * ``src/web/site/tools/evolution/examples/`` (4 archived Virus-Evolution jobs)
+   * ``src/web/site/docking/{figures,demo}`` + docking result tables
+   * ``src/web/site/tools/vgv/showcase/`` (showcase screenshots and page)
+   * ``src/web/site/help/`` saved reports (catalogue check, QA study, review guide)
    * ``out/`` E2E / agent-runtime / benchmark artifacts and MCP test reports
    * bundled inputs for other tool examples (phylo-marker, ScanFold,
      VHIR, WALRUS, ORFANN, RhizAeon)
@@ -17,7 +17,7 @@ What it does
    (html/markdown/csv/tsv/json/svg) and re-runs the deterministic
    ``end_to_end`` engine in a separate folder, verifying byte-identical output.
 3. Optionally captures rendered pages / visualizations with Playwright:
-   * local static pages served from ``docs/`` (no network)
+   * local static pages served from ``src/web/site/`` (no network)
    * live public example pages (read-only GETs, plus the public example
      buttons for SDT / ScanFold / evolutionary marker tree when reachable)
 4. Writes ``manifest.json``, ``checksums.sha256``, ``README.md`` and a local
@@ -75,7 +75,7 @@ def sha256_file(path: Path) -> str:
 
 
 def read_data_version() -> str:
-    p = ROOT / "docs" / "data" / "DATA_VERSION"
+    p = ROOT / "data" / "site" / "DATA_VERSION"
     try:
         for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith("VERSION="):
@@ -226,7 +226,7 @@ class Archive:
 
 def archive_end_to_end(arc: Archive) -> None:
     out = arc.out
-    src = ROOT / "docs" / "examples"
+    src = ROOT / "src/web/site" / "examples"
     dest = out / "end_to_end_tmv"
 
     # Exact copies of the saved example site assets and engine outputs.
@@ -253,7 +253,7 @@ def archive_end_to_end(arc: Archive) -> None:
         proc = subprocess.run(
             [sys.executable, "-m", "agent_runtime.export",
              "--input", str(blocks), "--format", fmt, "--out", str(target)],
-            cwd=str(ROOT / "19.api_gateway"), capture_output=True, text=True, timeout=120,
+            cwd=str(ROOT / "src/web/api_gateway"), capture_output=True, text=True, timeout=120,
         )
         export_results.append({
             "format": fmt,
@@ -266,7 +266,7 @@ def archive_end_to_end(arc: Archive) -> None:
     # Re-run the deterministic engine in a separate dir and compare bytes.
     rerun = dest / "rerun"
     proc = subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "analyze_jobs" / "engine.py"),
+        [sys.executable, str(ROOT / "src/web/tools" / "analyze_jobs" / "engine.py"),
          "--fasta", str(dest / "input" / "tmv_NC_001367.1.fasta"),
          "--out", str(rerun), "--title", ENGINE_TITLE, "--date", ENGINE_DATE],
         cwd=str(ROOT), capture_output=True, text=True, timeout=300,
@@ -290,7 +290,7 @@ def archive_end_to_end(arc: Archive) -> None:
     verification = {
         "schema": "pvdb-example-archive-verification/1",
         "checked_at": now_utc(),
-        "engine_rerun_command": "python tools/analyze_jobs/engine.py --fasta docs/examples/input/tmv_NC_001367.1.fasta --out <rerun> --title '%s' --date %s" % (ENGINE_TITLE, ENGINE_DATE),
+        "engine_rerun_command": "python tools/analyze_jobs/engine.py --fasta src/web/site/examples/input/tmv_NC_001367.1.fasta --out <rerun> --title '%s' --date %s" % (ENGINE_TITLE, ENGINE_DATE),
         "engine_rerun_returncode": proc.returncode,
         "engine_rerun_stdout": proc.stdout.strip(),
         "engine_rerun_stderr": proc.stderr.strip()[:800],
@@ -309,19 +309,19 @@ def archive_end_to_end(arc: Archive) -> None:
                      "classification, identity, six-frame ORFs, hosts/vectors, symptoms, quarantine, primers, "
                      "NJ phylogeny and evidence. Includes saved engine outputs, HTML/Markdown/CSV/TSV/JSON/SVG "
                      "exports, a fresh deterministic rerun with SHA-256 comparison, and rendered page captures."),
-        source="docs/examples/ + 19.api_gateway/agent_runtime/export.py + tools/analyze_jobs/engine.py",
+        source="src/web/site/examples/ + src/web/api_gateway/agent_runtime/export.py + tools/analyze_jobs/engine.py",
         paths=[dest],
         reproduce=("python scripts/build_examples.py --date 2026-12-17 && "
-                   "cd 19.api_gateway && python -m agent_runtime.export --input ../docs/examples/output/end_to_end/blocks.json "
+                   "cd src/web/api_gateway && python -m agent_runtime.export --input ../docs/examples/output/end_to_end/blocks.json "
                    "--format html --out ../docs/examples/output/end_to_end/report.html && "
                    "python scripts/archive_example_runs.py"),
         notes=("exported report.md/html/json include an exported_at timestamp; engine outputs are byte-identical "
-               "to docs/examples/output/end_to_end. report.html is not listed in docs/examples/manifest.json."),
+               "to src/web/site/examples/output/end_to_end. report.html is not listed in src/web/site/examples/manifest.json."),
     )
 
 
 def archive_evolution(arc: Archive) -> None:
-    src_root = ROOT / "docs" / "tools" / "evolution" / "examples"
+    src_root = ROOT / "src/web/site" / "tools" / "evolution" / "examples"
     dest_root = arc.out / "evolution" / "examples"
     summary = []
     if src_root.is_dir():
@@ -348,7 +348,7 @@ def archive_evolution(arc: Archive) -> None:
         description=("Four archived Virus-Evolution jobs with full job inputs (aligned FASTA, metadata, dates, "
                      "states, trees, timetree) and result JSON files (mutation, variation, windows, phylogeo, "
                      "treetime, treetime_plot, nwk) for TSWV RNA-S, CMV RNA3, ToBRFV and PVY."),
-        source="docs/tools/evolution/examples/",
+        source="src/web/site/tools/evolution/examples/",
         paths=[arc.out / "evolution"],
         reproduce="Archived from finished jobs via tools/evolution_example_archive.py (server-side); copied verbatim here.",
         notes="Visual renderings of these jobs are captured under evolution/rendered/ when live capture is enabled.",
@@ -357,11 +357,11 @@ def archive_evolution(arc: Archive) -> None:
 
 def archive_docking(arc: Archive) -> None:
     dest = arc.out / "docking"
-    copy_tree(ROOT / "docs" / "docking" / "figures", dest / "figures")
-    copy_tree(ROOT / "docs" / "docking" / "demo", dest / "demo")
-    copy_file(ROOT / "30.docking" / "results" / "docking_results_20261116.tsv",
+    copy_tree(ROOT / "src/web/site" / "docking" / "figures", dest / "figures")
+    copy_tree(ROOT / "src/web/site" / "docking" / "demo", dest / "demo")
+    copy_file(ROOT / "src/tools/docking" / "results" / "docking_results_20261116.tsv",
               dest / "docking_results_20261116.tsv")
-    copy_file(ROOT / "30.docking" / "results" / "batch_scores_7XCD.csv",
+    copy_file(ROOT / "src/tools/docking" / "results" / "batch_scores_7XCD.csv",
               dest / "batch_scores_7XCD.csv")
     arc.record(
         id="docking_examples",
@@ -369,14 +369,14 @@ def archive_docking(arc: Archive) -> None:
         category="example_visualization",
         description=("Example receptor 7XCD with F27 / Berberine / AHK ligands, plus the precomputed docking "
                      "figures (affinity ranking, 2D interaction diagram, style composites) and result tables."),
-        source="docs/docking/figures/, docs/docking/demo/, 30.docking/results/",
+        source="src/web/site/docking/figures/, src/web/site/docking/demo/, src/tools/docking/results/",
         paths=[dest],
     )
 
 
 def archive_vgv_showcase(arc: Archive) -> None:
     dest = arc.out / "vgv_showcase"
-    copy_tree(ROOT / "docs" / "tools" / "vgv" / "showcase", dest)
+    copy_tree(ROOT / "src/web/site" / "tools" / "vgv" / "showcase", dest)
     arc.record(
         id="vgv_showcase",
         title="VGV complete showcase (screenshots + page)",
@@ -384,7 +384,7 @@ def archive_vgv_showcase(arc: Archive) -> None:
         description=("Complete VGV showcase page with 15 example screenshots covering genome browser, "
                      "multiple alignment, phylogeny, evolution timeline, phylogeography, TreeTime plots and "
                      "migration map."),
-        source="docs/tools/vgv/showcase/",
+        source="src/web/site/tools/vgv/showcase/",
         paths=[dest],
     )
 
@@ -399,9 +399,9 @@ def archive_saved_reports(arc: Archive) -> None:
     ]
     copied = []
     for name in names:
-        if copy_file(ROOT / "docs" / "help" / name, dest / name):
+        if copy_file(ROOT / "src/web/site" / "help" / name, dest / name):
             copied.append(name)
-    if copy_file(ROOT / "docs" / "api-demo.html", dest / "api-demo.html"):
+    if copy_file(ROOT / "src/web/site" / "api-demo.html", dest / "api-demo.html"):
         copied.append("api-demo.html")
     arc.record(
         id="saved_reports",
@@ -409,7 +409,7 @@ def archive_saved_reports(arc: Archive) -> None:
         category="saved_report",
         description=("Static saved-report examples from the public help section: public file-link catalogue "
                      "check, 594-question paired QA study, review-flag interpretation guide and the static API demo."),
-        source="docs/help/ + docs/api-demo.html",
+        source="src/web/site/help/ + src/web/site/api-demo.html",
         paths=[dest],
         notes="Copied files include: " + ", ".join(copied),
     )
@@ -428,7 +428,7 @@ def archive_agent_runtime(arc: Archive) -> None:
     ]
     for name in files:
         copy_file(ROOT / "out" / name, dest / name)
-    copy_tree(ROOT / "19.api_gateway" / "test_reports", dest / "mcp_test_reports")
+    copy_tree(ROOT / "src/web/api_gateway" / "test_reports", dest / "mcp_test_reports")
     arc.record(
         id="agent_runtime_artifacts",
         title="Agent runtime / MCP verification, evaluation and export examples",
@@ -436,7 +436,7 @@ def archive_agent_runtime(arc: Archive) -> None:
         description=("Saved outputs from the E2E agent-chain verification (28/28 checks, TMV report HTML), "
                      "all export formats of the TMV result, agent runtime eval, agent benchmark smoke runs and "
                      "MCP tool example validation reports."),
-        source="out/ + 19.api_gateway/test_reports/",
+        source="out/ + src/web/api_gateway/test_reports/",
         paths=[dest],
         reproduce="python scripts/verify_agent_chain.py (overwrites out/e2e_chain_verify.* and out/e2e_tmv_report.html)",
     )
@@ -444,16 +444,16 @@ def archive_agent_runtime(arc: Archive) -> None:
 
 def archive_tool_inputs(arc: Archive) -> None:
     dest = arc.out / "tool_examples"
-    copy_tree(ROOT / "docs" / "tools" / "phylo-marker" / "examples", dest / "phylo_marker" / "examples")
-    copy_tree(ROOT / "docs" / "scanfold" / "examples", dest / "virus_structure" / "scanfold_examples")
-    copy_tree(ROOT / "docs" / "virus-structure" / "examples", dest / "virus_structure" / "examples")
-    copy_file(ROOT / "docs" / "tools" / "vhir-app" / "example.fasta", dest / "vhir" / "example.fasta")
-    copy_file(ROOT / "docs" / "tools" / "vhir-app" / "example-genes.fasta", dest / "vhir" / "example-genes.fasta")
-    copy_tree(ROOT / "docs" / "tools" / "evolution" / "vendor" / "rhizaeon" / "examples",
+    copy_tree(ROOT / "src/web/site" / "tools" / "phylo-marker" / "examples", dest / "phylo_marker" / "examples")
+    copy_tree(ROOT / "src/web/site" / "scanfold" / "examples", dest / "virus_structure" / "scanfold_examples")
+    copy_tree(ROOT / "src/web/site" / "virus-structure" / "examples", dest / "virus_structure" / "examples")
+    copy_file(ROOT / "src/web/site" / "tools" / "vhir-app" / "example.fasta", dest / "vhir" / "example.fasta")
+    copy_file(ROOT / "src/web/site" / "tools" / "vhir-app" / "example-genes.fasta", dest / "vhir" / "example-genes.fasta")
+    copy_tree(ROOT / "src/web/site" / "tools" / "evolution" / "vendor" / "rhizaeon" / "examples",
               dest / "evolution_vendor" / "rhizaeon_examples")
-    copy_file(ROOT / "24.orf_annotation" / "static_data" / "examples.json", dest / "orfann" / "examples.json")
-    copy_file(ROOT / "docs" / "tools" / "walrus" / "app" / "samples_pvdb.js", dest / "walrus" / "samples_pvdb.js")
-    copy_file(ROOT / "docs" / "tools" / "walrus" / "app" / "samples.js", dest / "walrus" / "samples.js")
+    copy_file(ROOT / "src/db_builder/orf_annotation" / "static_data" / "examples.json", dest / "orfann" / "examples.json")
+    copy_file(ROOT / "src/web/site" / "tools" / "walrus" / "app" / "samples_pvdb.js", dest / "walrus" / "samples_pvdb.js")
+    copy_file(ROOT / "src/web/site" / "tools" / "walrus" / "app" / "samples.js", dest / "walrus" / "samples.js")
     arc.record(
         id="tool_example_inputs",
         title="Tool examples: inputs, results and visualizations",
@@ -461,7 +461,7 @@ def archive_tool_inputs(arc: Archive) -> None:
         description=("Verified example inputs, run results, rendered visualizations and status.json for the 12 homepage "
                      "tools (Identify, Consensus, TaxaBLAST, ORFANN, NCBI-Submission, Virus Structure, Docking, miRNA, "
                      "SDT, Virus tree, Evolution, WALRUS), plus Phylo-marker/VHIR/Analyze extras and the 12-tool audit matrix."),
-        source="docs/tools/ + module static/template data + public example runs",
+        source="src/web/site/tools/ + module static/template data + public example runs",
         paths=[dest],
     )
 
@@ -530,7 +530,7 @@ def capture_local(arc: Archive) -> None:
     except Exception as exc:  # pragma: no cover
         arc.note_capture("local_static", False, "playwright unavailable: %s" % exc)
         return
-    handler = functools.partial(_QuietHandler, directory=str(ROOT / "docs"))
+    handler = functools.partial(_QuietHandler, directory=str(ROOT / "src/web/site"))
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     port = srv.server_address[1]
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -1412,7 +1412,7 @@ def write_readme(arc: Archive, manifest: Dict[str, Any]) -> None:
         "",
         "```bash",
         "python scripts/build_examples.py --date 2026-12-17",
-        "cd 19.api_gateway && python -m agent_runtime.export \\",
+        "cd src/web/api_gateway && python -m agent_runtime.export \\",
         "    --input ../docs/examples/output/end_to_end/blocks.json \\",
         "    --format html --out ../docs/examples/output/end_to_end/report.html",
         "cd .. && python scripts/verify_agent_chain.py",
@@ -1428,7 +1428,7 @@ def write_readme(arc: Archive, manifest: Dict[str, Any]) -> None:
         "- 示例结果来自本地数据快照（data_version 以上表为准）或公开服务页面渲染快照；截图时间不是数据版本时间。",
         "- `end_to_end` 示例是基于 k-mer/相似性的分析演示，不是诊断；详见 `end_to_end_tmv/engine_output/README.txt`。",
         "- 在线抓取的截图/DOM 依赖 `https://39.106.101.94` 当时可用；若某条目失败，`manifest.json` 的 `capture_notes` 会记录原因，其余归档不受影响。",
-        "- `docs/examples/output/end_to_end/report.html` 等报告在生成时修复了 SVG 根矩形 `width=\"100%\"` 的缺陷（原为无效的 `100%%`）；旧有文件若需对照，可参考归档前备份 `.backups/example_archive_20261218/`。",
+        "- `src/web/site/examples/output/end_to_end/report.html` 等报告在生成时修复了 SVG 根矩形 `width=\"100%\"` 的缺陷（原为无效的 `100%%`）；旧有文件若需对照，可参考归档前备份 `.backups/example_archive_20261218/`。",
     ])
     caps = manifest.get("capture_notes") or []
     if caps:

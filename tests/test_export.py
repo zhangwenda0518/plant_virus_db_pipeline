@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "19.api_gateway"
+API_DIR = ROOT / "src/web/api_gateway"
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
@@ -21,7 +21,7 @@ from agent_runtime.registry import CallContext  # noqa: E402
 from agent_runtime.tasks import TaskStore  # noqa: E402
 from agent_runtime.task_service import TaskService  # noqa: E402
 
-EXAMPLE = ROOT / "docs" / "examples" / "output" / "end_to_end" / "blocks.json"
+EXAMPLE = ROOT / "src/web/site" / "examples" / "output" / "end_to_end" / "blocks.json"
 PAYLOAD = json.loads(EXAMPLE.read_text(encoding="utf-8"))
 
 

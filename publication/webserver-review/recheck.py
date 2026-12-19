@@ -6,7 +6,7 @@ from math import comb
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EVAL = ROOT / '6.knowledge_rag/eval'
+EVAL = ROOT / 'src/knowledge/rag/eval'
 hashes = {}
 
 
@@ -43,7 +43,7 @@ both = counts[True, True]
 d = wins + losses
 p = min(1, 2 * sum(comb(d, i) for i in range(min(wins, losses) + 1)) / (2 ** d))
 retr = json.loads(read(EVAL / 'kb_eval_20261129.json'))['production']['overall']
-e = json.loads(read(ROOT / 'docs/data/evidence.json'))
+e = json.loads(read(ROOT / 'data/site/evidence.json'))
 if not e or len(e) != len({r['id'] for r in e}):
     raise ValueError('Missing or duplicate evidence IDs')
 flagged = [r for r in e if r['review_flagged']]

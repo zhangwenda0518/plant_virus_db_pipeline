@@ -25,8 +25,8 @@ import pytest
 from flask import Flask
 
 ROOT = Path(__file__).resolve().parents[1]
-for path in (ROOT, ROOT / "tools", ROOT / "tools" / "vgv_jobs",
-             ROOT / "19.api_gateway"):
+for path in (ROOT, ROOT / "src/web/tools", ROOT / "src/web/tools" / "vgv_jobs",
+             ROOT / "src/web/api_gateway"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
@@ -568,7 +568,7 @@ def test_retention_uses_updated_finished_and_active_history(tmp_path):
 # --------------------------------------------------------------------------- #
 
 def _load_analyze_app():
-    path = ROOT / "tools" / "analyze_jobs" / "app.py"
+    path = ROOT / "src/web/tools" / "analyze_jobs" / "app.py"
     spec = importlib.util.spec_from_file_location("pvdb_analyze_app_audit", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

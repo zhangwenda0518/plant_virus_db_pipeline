@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Playwright smoke suite for the /viruspage/ five-module site.
 
-Runs headless Chromium at 1600x1000 against a static server rooted at docs/.
+Runs headless Chromium at 1600x1000 against a static server rooted at src/web/site/.
 It checks page loads (zero pageerror), Plotly/variation lazy loading, sidebar
 click precision, cross-module chips and 390px horizontal overflow.
 

@@ -4,9 +4,9 @@
 
 Modeller batch for the reference proteins that have a full-chain homolog.
 
-Reads docs/data/homology_plan.json (bucket=homology_model), takes the template
-the scan picked, runs 18.homology_modeling/model_one.py in a scratch dir and
-writes the result to 15.uniprot_plant_virus_structures/structures_homology_batch2/
+Reads data/site/homology_plan.json (bucket=homology_model), takes the template
+the scan picked, runs src/tools/homology_modeling/model_one.py in a scratch dir and
+writes the result to src/tools/uniprot_structures/structures_homology_batch2/
 using the `<genome>_prot_<acc>_1` naming the index expects.
 
     python3 scripts/run_homology_models.py --workers 6 --dry
@@ -26,11 +26,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MOD = ROOT / "15.uniprot_plant_virus_structures"
-PLAN = ROOT / "docs" / "data" / "homology_plan.json"
-QUEUE = ROOT / "docs" / "data" / "pending_protein_models.faa"
-REF_CDS = ROOT / "24.orf_annotation" / "static_data" / "reference_cds.tsv"
-MODEL_ONE = ROOT / "18.homology_modeling" / "model_one.py"
+MOD = ROOT / "src/tools/uniprot_structures"
+PLAN = ROOT / "data" / "site" / "homology_plan.json"
+QUEUE = ROOT / "data" / "site" / "pending_protein_models.faa"
+REF_CDS = ROOT / "src/db_builder/orf_annotation" / "static_data" / "reference_cds.tsv"
+MODEL_ONE = ROOT / "src/tools/homology_modeling" / "model_one.py"
 OUT = MOD / "structures_homology_batch2"
 MPY = "/opt/miniconda3/envs/modeller/bin/python"
 LOG = OUT / "modeller.log.tsv"

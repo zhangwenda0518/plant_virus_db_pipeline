@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-doc="Browser-local Workbench — Plant Virus DB|浏览器本地工作区 — 植物病毒数据库">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Browser-local Workbench — Plant Virus DB|浏览器本地工作区 — 植物病毒数据库">Browser-local Workbench — Plant Virus DB</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="canonical" href="https://plantvirusdb.top/local-workbench.html">
+<meta name="description" content="Unified catalog and OPFS workspace for PVDB browser-local tools (SDT, Phylogeny &amp; Synteny, Consensus, WALRUS, browser docking). Inputs, outputs and local task records stay in this browser.">
+<meta name="theme-color" content="#1a5276">
+<script src="/lib/site-nav.js?v=a94d7814c216"></script>
+<style>
+:root{--ink:#1a5276;--ink2:#1f6fa9;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55}
+a{color:var(--ink2);text-decoration:none}a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#2c6e49 100%);color:#fff;padding:28px 24px 22px}
+.hero-in{max-width:1200px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:25px}
+.hero p{margin:0;font-size:13.5px;opacity:.94;max-width:980px}
+.hero .links{margin-top:12px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:8px}
+.hero .links a{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:4px 11px;border-radius:999px}
+.wrap{max-width:1200px;margin:0 auto;padding:18px 24px 48px}
+.notice{background:#eef7f3;border-left:3px solid var(--green);padding:10px 14px;border-radius:8px;font-size:12.5px;color:#20523d;margin-bottom:14px}
+.statusbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted)}
+.pill b{color:#2c3e50}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.panel h2{margin:0 0 10px;font-size:16px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.panel h2 .actions{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{border:1px solid #cfdae4;background:#f7f9fb;color:#34495e;border-radius:7px;padding:5px 11px;font-size:12.5px;cursor:pointer;font-family:inherit}
+button:hover,.btn:hover{border-color:var(--ink2);color:var(--ink);text-decoration:none}
+button.danger{color:#a12b2b;border-color:#e6c4c4}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.tool{border:1px solid var(--line);border-radius:10px;padding:12px 13px;background:#fcfdfe;display:flex;flex-direction:column;gap:6px}
+.tool h3{margin:0;font-size:14px;color:#1f3c53}
+.tool .meta{font-size:11px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap}
+.tool .desc{font-size:12.5px;color:#425466}
+.tool .chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{font-size:10.5px;background:#edf3f7;color:#41627d;border-radius:999px;padding:2px 7px}
+.chip.wasm{background:#fff3e6;color:#8a4b0f}
+.chip.js{background:#e9f6ef;color:#1e6a47}
+.tool .foot{margin-top:auto;display:flex;gap:8px;align-items:center;padding-top:2px}
+.list{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.row{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eef2f5;padding:5px 0;flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.row .grow{flex:1;min-width:160px;word-break:break-all}
+.muted{color:var(--muted);font-size:11.5px}
+.task{border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:7px}
+.task .head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+.badge{font-size:10.5px;border-radius:999px;padding:2px 8px;background:#edf3f7;color:#41627d}
+.badge.completed{background:#e6f5ec;color:#1f6a46}
+.badge.failed{background:#fbeaea;color:#9c2c2c}
+.badge.running{background:#fff2df;color:#8a5312}
+.empty{color:var(--muted);font-size:12.5px;padding:6px 0}
+code{background:#f1f4f7;border-radius:4px;padding:1px 5px;font-size:11.5px}
+@media(max-width:700px){.wrap{padding:14px 12px 36px}.hero{padding:20px 14px 18px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <h1 data-i18n="Browser-local Workbench|浏览器本地工作区">Browser-local Workbench</h1>
+    <p data-i18n="One catalog and one browser workspace for PVDB tools that run locally in WebAssembly or JavaScript. Inputs, outputs and task records stay in this browser and are separate from the server Task Center; nothing is uploaded unless you open a server tool.|为在 WebAssembly 或 JavaScript 中本地运行的 PVDB 工具提供统一目录与浏览器工作区。输入、输出和任务记录保留在本浏览器内，与服务器任务中心分离；只有打开服务器工具时才会上传。">One catalog and one browser workspace for PVDB tools that run locally in WebAssembly or JavaScript. Inputs, outputs and task records stay in this browser and are separate from the server Task Center; nothing is uploaded unless you open a server tool.</p>
+    <div class="links">
+      <a href="/analyze/" data-i18n="Analysis Workbench|分析工作台">Analysis Workbench</a>
+      <a href="/help/index.html" data-i18n="Help|帮助">Help</a>
+      <a href="/task-center/" data-i18n="Server Task Center|服务器任务中心">Server Task Center</a>
+      <a href="/data/browser_tools.json" data-i18n="Tool catalog JSON|工具目录 JSON">Tool catalog JSON</a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="notice" data-i18n="Local by default: files live in your browser origin's OPFS directory pvdb-local-workbench when available, with an in-memory fallback. Clearing site data removes them. Server-side jobs belong in the Task Center; local tasks appear only below.|默认本地：可用时文件保存在当前站点源（origin）的 OPFS 目录 pvdb-local-workbench，否则退回内存模式。清除站点数据会删除它们。服务器任务请到任务中心查看；本地任务仅显示在下方。">Local by default: files live in your browser origin's OPFS directory <code>pvdb-local-workbench</code> when available, with an in-memory fallback. Clearing site data removes them. Server-side jobs belong in the Task Center; local tasks appear only below.</div>
+  <div class="statusbar" id="statusbar">
+    <span class="pill" data-i18n="Workspace|工作区">Workspace: <b id="st-mode">…</b></span>
+    <span class="pill" data-i18n="OPFS|OPFS">OPFS: <b id="st-opfs">…</b></span>
+    <span class="pill" data-i18n="Local tasks|本地任务">Local tasks: <b id="st-tasks">0</b></span>
+    <span class="pill" data-i18n="Storage|存储">Storage: <b id="st-quota">…</b></span>
+  </div>
+
+  <section class="panel" id="pending-panel">
+    <h2><span data-i18n="Agent-queued local jobs|智能体排队的本地任务">Agent-queued local jobs</span>
+      <span class="actions"><button type="button" id="btn-refresh-jobs" data-i18n="Refresh|刷新">Refresh</button></span>
+    </h2>
+    <div class="muted" style="margin-bottom:8px" data-i18n="Jobs prepared by the site Agent wait here until their local tool page runs them in this browser.|站内智能体准备的本地任务会在此等待，由对应工具页在当前浏览器中运行。"></div>
+    <div class="list" id="jobs-list"><div class="empty" data-i18n="No queued local jobs.|暂无排队的本地任务。">No queued local jobs.</div></div>
+  </section>
+
+  <section class="panel" id="catalog-panel">
+    <h2><span data-i18n="Tool catalog|工具目录">Tool catalog</span>
+      <span class="actions"><button type="button" id="btn-refresh-catalog" data-i18n="Refresh|刷新">Refresh</button></span>
+    </h2>
+    <div class="tools" id="catalog-grid"><div class="empty" data-i18n="Loading browser-local tools…|正在加载浏览器本地工具…">Loading browser-local tools…</div></div>
+  </section>
+
+  <section class="panel" id="files-panel">
+    <h2><span data-i18n="Workspace files|工作区文件">Workspace files</span>
+      <span class="actions">
+        <label class="btn" for="input-upload" data-i18n="Upload to inputs|上传到 inputs">Upload to inputs</label>
+        <input id="input-upload" type="file" multiple hidden>
+        <button type="button" id="btn-refresh-files" data-i18n="Refresh|刷新">Refresh</button>
+        <button type="button" id="btn-clear-inputs" class="danger" data-i18n="Clear inputs|清空 inputs">Clear inputs</button>
+      </span>
+    </h2>
+    <div class="list" id="files-list"><div class="empty" data-i18n="No files yet.|暂无文件。">No files yet.</div></div>
+  </section>
+
+  <section class="panel" id="tasks-panel">
+    <h2><span data-i18n="Local task records (this browser)|本地任务记录（本浏览器）">Local task records (this browser)</span>
+      <span class="actions">
+        <button type="button" id="btn-export-tasks" data-i18n="Export JSON|导出 JSON">Export JSON</button>
+        <button type="button" id="btn-clear-tasks" class="danger" data-i18n="Clear completed|清除已完成">Clear completed</button>
+      </span>
+    </h2>
+    <div class="muted" style="margin-bottom:8px" data-i18n="These records use scope local-browser and never sync to /task-center. Retention is controlled by your browser.|这些记录使用 local-browser 作用域，不会同步到 /task-center。保留由浏览器控制。"></div>
+    <div id="tasks-list"><div class="empty" data-i18n="No local tasks yet.|暂无本地任务。">No local tasks yet.</div></div>
+  </section>
+</main>
+<script src="/lib/local-workbench.js?v=1271c472bb31"></script>
+<script>
+(function () {
+  'use strict';
+  var wb = window.PVDBLocalWorkbench;
+  var $ = function (id) { return document.getElementById(id); };
+  function text(el, value) { el.textContent = value == null ? '' : String(value); }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  function fmtTime(v) {
+    if (!v) return '';
+    try { return new Date(v).toLocaleString(); } catch (e) { return String(v); }
+  }
+  function el(tag, cls, content) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (content != null) node.textContent = String(content);
+    return node;
+  }
+  function safeLocalUrl(u) { return typeof u === 'string' && u.charAt(0) === '/' && u.indexOf('//') !== 0 ? u : null; }
+
+  async function refreshStatus() {
+    var info = wb.workspaceInfo();
+    var mode = wb.mode();
+    $('st-mode').textContent = mode === 'opfs' ? 'OPFS' : 'memory (fallback)';
+    $('st-opfs').textContent = mode === 'opfs' ? 'available' : 'unavailable';
+    $('st-tasks').textContent = String(info.local_tasks || 0);
+    try {
+      var est = await wb.storageEstimate();
+      $('st-quota').textContent = est.quota ? (fmtBytes(est.usage) + ' / ' + fmtBytes(est.quota)) : '—';
+    } catch (e) { $('st-quota').textContent = '—'; }
+  }
+
+  async function renderJobs() {
+    var box = $('jobs-list');
+    var jobs = wb.listLocalJobs();
+    clear(box);
+    if (!jobs.length) { box.appendChild(el('div', 'empty', 'No queued local jobs.')); return; }
+    for (var i = 0; i < jobs.length; i++) {
+      var j = jobs[i];
+      var row = el('div', 'row');
+      row.appendChild(el('span', 'chip', j.tool));
+      row.appendChild(el('span', 'grow', (j.title || j.tool) + ' · ' + (j.input_names || []).join(', ')));
+      row.appendChild(el('span', 'muted', fmtTime(j.created_at)));
+      var path = wb.toolPath(j.tool);
+      if (path) {
+        var go = el('a', 'btn', 'Run in tool');
+        go.href = path + (path.indexOf('?') >= 0 ? '&' : '?') + 'pvdb_local_job=' + encodeURIComponent(j.id);
+        row.appendChild(go);
+      }
+      var rm = el('button', 'danger', 'Remove');
+      rm.type = 'button';
+      (function (id) { rm.onclick = function () { wb.removeLocalJob(id); renderJobs(); }; })(j.id);
+      row.appendChild(rm);
+      box.appendChild(row);
+    }
+  }
+
+  async function handleUrlJob() {
+    var params = new URLSearchParams(location.search || '');
+    var jobId = params.get('job');
+    if (!jobId) return false;
+    var jobs = wb.listLocalJobs();
+    var found = null;
+    for (var i = 0; i < jobs.length; i++) if (jobs[i].id === jobId) { found = jobs[i]; break; }
+    if (!found) return false;
+    var path = wb.toolPath(found.tool);
+    if (!path) return false;
+    if (params.get('autorun') === '1') {
+      var target = path + (path.indexOf('?') >= 0 ? '&' : '?') + 'pvdb_local_job=' + encodeURIComponent(jobId);
+      $('st-mode').textContent = 'opening ' + found.tool + '…';
+      setTimeout(function () { location.href = target; }, 150);
+      return true;
+    }
+    return false;
+  }
+
+  async function renderCatalog(force) {
+    var grid = $('catalog-grid');
+    clear(grid);
+    grid.appendChild(el('div', 'empty', 'Loading browser-local tools…'));
+    try {
+      var doc = await wb.catalog(force);
+      clear(grid);
+      var tools = doc.tools || [];
+      if (!tools.length) { grid.appendChild(el('div', 'empty', 'No browser-local tools registered.')); return; }
+      tools.forEach(function (t) {
+        var card = el('article', 'tool');
+        card.appendChild(el('h3', '', t.name || t.id));
+        var meta = el('div', 'meta');
+        meta.appendChild(el('span', 'chip ' + (t.backend || ''), t.backend || 'local'));
+        meta.appendChild(el('span', '', 'v' + (t.version || '—')));
+        if (t.local_only !== false) meta.appendChild(el('span', '', 'local-only'));
+        card.appendChild(meta);
+        card.appendChild(el('div', 'desc', t.description || ''));
+        var chips = el('div', 'chips');
+        (t.input_formats || []).forEach(function (x) { chips.appendChild(el('span', 'chip', 'in: ' + x)); });
+        (t.output_formats || []).slice(0, 4).forEach(function (x) { chips.appendChild(el('span', 'chip', 'out: ' + x)); });
+        card.appendChild(chips);
+        var foot = el('div', 'foot');
+        var url = safeLocalUrl(t.launch_url);
+        if (url) {
+          var a = el('a', 'btn', 'Open tool');
+          a.href = url;
+          if (t.id === 'docking') { a.target = '_blank'; a.rel = 'noopener'; }
+          foot.appendChild(a);
+        }
+        if (safeLocalUrl(t.help_url)) {
+          var h = el('a', '', 'Docs');
+          h.href = t.help_url;
+          foot.appendChild(h);
+        }
+        card.appendChild(foot);
+        grid.appendChild(card);
+      });
+    } catch (e) {
+      clear(grid);
+      grid.appendChild(el('div', 'empty', 'Could not load /data/browser_tools.json: ' + (e && e.message ? e.message : e)));
+    }
+  }
+
+  async function renderFiles() {
+    var box = $('files-list');
+    try {
+      var files = await wb.listFiles();
+      clear(box);
+      if (!files.length) { box.appendChild(el('div', 'empty', 'No files yet. Upload FASTA/PDBQT inputs or run a local tool via PVDBLocalWorkbench.runTool().')); return; }
+      files.forEach(function (f) {
+        var row = el('div', 'row');
+        row.appendChild(el('span', 'chip', f.dir));
+        row.appendChild(el('span', 'grow', f.name));
+        row.appendChild(el('span', 'muted', fmtBytes(f.size) + ' · ' + (f.type || '')));
+        var dl = el('button', '', 'Download');
+        dl.type = 'button';
+        dl.onclick = async function () {
+          try {
+            var blob = await wb.readFile(f.dir, f.name);
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url; a.download = f.name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+          } catch (e) { alert('Download failed: ' + e.message); }
+        };
+        var del = el('button', 'danger', 'Delete');
+        del.type = 'button';
+        del.onclick = async function () {
+          if (!confirm('Delete ' + f.dir + '/' + f.name + '?')) return;
+          try { await wb.deleteFile(f.dir, f.name); await renderFiles(); await refreshStatus(); }
+          catch (e) { alert('Delete failed: ' + e.message); }
+        };
+        row.appendChild(dl); row.appendChild(del);
+        box.appendChild(row);
+      });
+    } catch (e) {
+      clear(box);
+      box.appendChild(el('div', 'empty', 'Workspace error: ' + (e && e.message ? e.message : e)));
+    }
+  }
+
+  async function renderTasks() {
+    var box = $('tasks-list');
+    var tasks = wb.listTasks();
+    clear(box);
+    $('st-tasks').textContent = String(tasks.length);
+    if (!tasks.length) { box.appendChild(el('div', 'empty', 'No local tasks yet.')); return; }
+    tasks.forEach(function (t) {
+      var card = el('div', 'task');
+      var head = el('div', 'head');
+      var left = el('div');
+      left.appendChild(el('strong', '', t.title || t.tool || 'local task'));
+      left.appendChild(el('span', 'muted', ' · ' + (t.id || '') + ' · ' + (t.tool || '')));
+      head.appendChild(left);
+      var badge = el('span', 'badge ' + (t.status || ''), t.status || 'unknown');
+      head.appendChild(badge);
+      card.appendChild(head);
+      var meta = [fmtTime(t.created_at)];
+      if (t.elapsed_ms != null) meta.push(Math.round(t.elapsed_ms) + ' ms');
+      if (t.inputs && t.inputs.length) meta.push(t.inputs.map(function (x) { return 'in:' + (x.name || x); }).join(', '));
+      if (t.outputs && t.outputs.length) meta.push(t.outputs.map(function (x) { return 'out:' + (x.name || x); }).join(', '));
+      card.appendChild(el('div', 'muted', meta.join(' · ')));
+      if (t.error) card.appendChild(el('div', 'muted', 'Error: ' + t.error));
+      if (t.message) card.appendChild(el('div', 'muted', t.message));
+      var acts = el('div', 'row');
+      if (t.outputs && t.outputs.length) {
+        t.outputs.forEach(function (o) {
+          if (!o || !o.dir || !o.name) return;
+          var dl = el('button', '', 'Download ' + o.name);
+          dl.type = 'button';
+          dl.onclick = async function () {
+            try {
+              var blob = await wb.readFile(o.dir, o.name);
+              var url = URL.createObjectURL(blob);
+              var a = document.createElement('a');
+              a.href = url; a.download = o.name;
+              document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+            } catch (e) { alert('Download failed: ' + e.message); }
+          };
+          acts.appendChild(dl);
+        });
+      }
+      var rm = el('button', 'danger', 'Remove record');
+      rm.type = 'button';
+      rm.onclick = function () { wb.removeTask(t.id); renderTasks(); refreshStatus(); };
+      acts.appendChild(rm);
+      card.appendChild(acts);
+      box.appendChild(card);
+    });
+  }
+
+  function exportTasks() {
+    var payload = { schema: 'pvdb-local-tasks/1', scope: wb.TASK_SCOPE, exported_at: new Date().toISOString(), tasks: wb.listTasks() };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'pvdb-local-tasks.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  async function boot() {
+    try {
+      await wb.init();
+    } catch (e) {
+      $('st-mode').textContent = 'init error: ' + (e && e.message ? e.message : e);
+    }
+    await refreshStatus();
+    if (await handleUrlJob()) return;
+    await renderJobs();
+    await renderCatalog(false);
+    await renderFiles();
+    await renderTasks();
+  }
+
+  $('btn-refresh-jobs').addEventListener('click', function () { renderJobs(); });
+  $('btn-refresh-catalog').addEventListener('click', function () { renderCatalog(true); });
+  $('btn-refresh-files').addEventListener('click', function () { renderFiles(); refreshStatus(); });
+  $('btn-clear-inputs').addEventListener('click', async function () {
+    if (!confirm('Delete every file in inputs/?')) return;
+    await wb.clearFiles('inputs');
+    await renderFiles(); await refreshStatus();
+  });
+  $('btn-clear-tasks').addEventListener('click', function () {
+    if (!confirm('Remove completed/failed/cancelled local task records?')) return;
+    wb.listTasks().forEach(function (t) {
+      if (t.status !== 'running') wb.removeTask(t.id);
+    });
+    renderTasks(); refreshStatus();
+  });
+  $('btn-export-tasks').addEventListener('click', exportTasks);
+  $('input-upload').addEventListener('change', async function (ev) {
+    var files = Array.prototype.slice.call(ev.target.files || []);
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      try { await wb.writeFile('inputs', f.name, f, f.type || 'application/octet-stream'); }
+      catch (e) { alert('Upload failed for ' + f.name + ': ' + e.message); }
+    }
+    ev.target.value = '';
+    await renderFiles(); await refreshStatus();
+  });
+  wb.on('change', function () { renderFiles(); });
+  wb.on('tasks', function () { renderTasks(); });
+  wb.on('jobs', function () { renderJobs(); });
+  boot();
+})();
+</script>
+<script src="/lib/page-copilot.js?v=897f529f6a1e" defer></script>
+</body>
+</html>

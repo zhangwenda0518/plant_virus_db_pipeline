@@ -36,8 +36,10 @@ The **live website**, **software** and **data collections** have separate releas
 <details>
 <summary><strong>Repository layout and deployment scope</strong></summary>
 
-- **Website:** [docs/](docs/) contains the web pages and static assets. [docs/help/](docs/help/) contains the user and developer guides.
-- **Software:** numbered directories contain individual modules. The [Python requirements](requirements.txt), [Pixi environment](pixi.toml) and [lockfile](pixi.lock) describe dependencies, not a complete deployment.
+- **Source code (`src/`):** four layers — [src/db_builder/](src/db_builder/) (plant sequence database construction), [src/knowledge/](src/knowledge/) (knowledge base construction), [src/tools/](src/tools/) (analysis tools) and [src/web/](src/web/) (website: static site `src/web/site/`, REST API gateway, explore hub and deployment configs).
+- **Data layer (`data/`):** canonical reference datasets, site runtime data (`data/site/`), genome annotations, structures, literature and per-module datasets. See [data/README.md](data/README.md).
+- **Documentation (`docs/`):** platform architecture, module map, migration notes and technical reports. See [docs/README.md](docs/README.md).
+- **Dependencies:** the [Python requirements](requirements.txt), [Pixi environment](pixi.toml) and [lockfile](pixi.lock) describe dependencies, not a complete deployment.
 - **Hosting:** the public service uses Linux, Python 3.10–3.12, Flask, Dash, FastAPI, SQLite and Qdrant. Nginx handles HTTPS and systemd manages services. Self-hosting requires separate data, service configuration, credentials and applicable third-party permissions.
 - **Publication materials:** [public documentation](publication/pvdp-release/) covers citation, counts and reuse. A development checkout is not a verified data edition.
 

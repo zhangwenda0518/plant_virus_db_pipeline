@@ -11,7 +11,7 @@ with zipfile.ZipFile(original) as z:
 files['DOCUMENTATION.md']=files['README.md'];files['README.md']=(D/'RELEASE.md').read_bytes()
 files['verify_pair.py']=(D/'verify_pair.py').read_bytes()
 for ext in ['csv','json']:
-    path=D.parents[1]/'docs/help'/('qa-study-20261218.'+ext);files[path.name]=path.read_bytes()
+    path=D.parents[1]/'src/web/site/help'/('qa-study-20261218.'+ext);files[path.name]=path.read_bytes()
 files['SHA256SUMS.txt']=''.join(f'{sha(v)}  {k}\n' for k,v in sorted(files.items())).encode()
 with tempfile.TemporaryDirectory(dir=D) as td:
     target=Path(td)/(name+'.zip')

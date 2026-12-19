@@ -39,7 +39,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_DEFAULT = ROOT / "imports" / "cnki"
+OUT_DEFAULT = ROOT / "data/imports" / "cnki"
 PROFILE_DEFAULT = ROOT / ".cloak_cnki_profile"
 CROSSIDS = ("YSTT4HG0,LSTPFY1C,EMRPGLPA,JUP3MUPD,MPMFIG1A,WQ0UVIAA,"
             "BLZOG7CK,PWFIRAGL,NLBO1Z6R,NN3FJMUV")

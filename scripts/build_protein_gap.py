@@ -14,8 +14,8 @@ would take to fold them:
                     into domains first
 
 Outputs:
-    docs/data/protein_gap.json   counts + reason per bucket
-    docs/data/pending_protein_models.faa    the full queue (2,130 sequences)
+    data/site/protein_gap.json   counts + reason per bucket
+    data/site/pending_protein_models.faa    the full queue (2,130 sequences)
 """
 from __future__ import annotations
 
@@ -28,9 +28,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "docs" / "data"
-REF_CDS = ROOT / "24.orf_annotation" / "static_data" / "reference_cds.tsv"
-STRUCT = (ROOT / "15.uniprot_plant_virus_structures" / "webapp" / "data" /
+D = ROOT / "data" / "site"
+REF_CDS = ROOT / "src/db_builder/orf_annotation" / "static_data" / "reference_cds.tsv"
+STRUCT = (ROOT / "src/tools/uniprot_structures" / "webapp" / "data" /
           "structures_index_merged.json")
 PROT_FA = D / "Plant_Virus_proteins.faa"
 OUT_JSON = D / "protein_gap.json"
@@ -107,7 +107,7 @@ def main() -> int:
         "buckets": {name: counts.get(name, 0) for name, _, _, _ in BUCKETS},
         "no_sequence": counts.get("no sequence", 0),
         "reasons": {name: note for name, _, _, note in BUCKETS},
-        "queue_fasta": "docs/data/pending_protein_models.faa",
+        "queue_fasta": "data/site/pending_protein_models.faa",
         "queue_sequences": len(queue),
     }
     tmp = OUT_JSON.with_suffix(".json.tmp")

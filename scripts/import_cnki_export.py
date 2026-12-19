@@ -17,9 +17,9 @@ Supported inputs
 Usage
 -----
     python -I scripts/import_cnki_export.py imports/cnki/植物病毒.enw
-    python -I scripts/import_cnki_export.py imports/cnki/植物病毒.xls --out-dir docs/data/literature_backfill
+    python -I scripts/import_cnki_export.py imports/cnki/植物病毒.xls --out-dir data/site/literature_backfill
 
-Outputs (default docs/data/literature_backfill/)
+Outputs (default data/site/literature_backfill/)
 ------------------------------------------------
 cnki_records.json       normalized records, deduped
 cnki_records.tsv        flat table
@@ -44,9 +44,9 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ROOT / "docs" / "data" / "virus_pages"
+PAGES = ROOT / "data" / "site" / "virus_pages"
 ALIASES = PAGES / "aliases.json"
-DEFAULT_OUT = ROOT / "docs" / "data" / "literature_backfill"
+DEFAULT_OUT = ROOT / "data" / "site" / "literature_backfill"
 
 # CNKI / CNKI-adjacent column names seen in Excel exports.
 COL_TITLE = ("题名", "篇名", "标题", "题目", "title", "ti")
@@ -289,7 +289,7 @@ def build_name_map(aliases: dict[str, str]) -> dict[str, set[str]]:
     for key, slug in aliases.items():
         name_map.setdefault(norm(key), set()).add(slug)
 
-    va_path = ROOT / "docs" / "data" / "virus_aliases.json"
+    va_path = ROOT / "data" / "site" / "virus_aliases.json"
     if va_path.exists():
         va = json.loads(va_path.read_text(encoding="utf-8"))
         canon = va.get("canon") or []

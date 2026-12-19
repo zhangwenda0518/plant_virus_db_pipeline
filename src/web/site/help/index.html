@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Help &amp; Documentation — PVDP|帮助文档 — PVDP">Help &amp; Documentation — PVDP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.7}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 20px}
+.sec{margin:28px 0 12px;font-size:15px;color:#5f7080;font-weight:600;letter-spacing:.5px;border-left:3px solid #2c6e49;padding-left:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 6px rgba(20,60,90,.06);border:1px solid #eef2f5;text-decoration:none;color:inherit;transition:.15s;display:block}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,60,90,.1)}
+.card h3{font-size:16px;color:#1a5276;margin-bottom:4px}
+.card .path{font-size:11px;color:#777;margin-bottom:8px;font-family:monospace}
+.card p{font-size:13px;color:#5a6b7b}
+.card .topics{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.card .topics span{font-size:10px;background:#e8f4ea;color:#2c6e49;padding:2px 8px;border-radius:10px}
+/* ===== Docking workflow (moved from /docking/, 2026-12-06) ===== */
+.workflow{background:#fff;border:1px solid #eef2f5;border-radius:12px;padding:18px 20px;box-shadow:0 1px 6px rgba(20,60,90,.06)}
+.workflow-lead{margin:0 0 12px;font-size:13px;color:#5a6b7b}
+.wf-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.wf-step{background:#f7fafc;border:1px solid #e3e8ee;border-radius:10px;padding:12px;font-size:12.5px;color:#5a6b7b;line-height:1.6}
+.wf-step b{display:block;color:#1a5276;font-size:13px;margin-bottom:4px}
+.wf-step .n{display:inline-block;width:18px;height:18px;border-radius:50%;background:#1a5276;color:#fff;text-align:center;font-size:11px;line-height:18px;margin-right:6px}
+#docking-workflow,#help-sections,#quickstart,#examples,#module-matrix,#boundaries,#faq,#guides{scroll-margin-top:70px}
+footer{text-align:center;color:#5f7080;font-size:12px;padding:24px}
+
+/* ===== Methods & citation (merged from /methods.html, 2026-12-06) ===== */
+.hero-links{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.hero-links a{display:inline-block;padding:6px 14px;border:1px solid rgba(255,255,255,.55);border-radius:999px;color:#fff;font-size:12.5px;text-decoration:none;background:rgba(255,255,255,.08)}
+.hero-links a:hover{background:rgba(255,255,255,.18);text-decoration:none}
+.methods-doc{--ink:#1a5276;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;line-height:1.75;color:#2c3e50;border-top:1px solid #dfe7ee;margin-top:8px}
+.methods-doc a{color:#1f6fa9;text-decoration:none}
+.methods-doc a:hover{text-decoration:underline}
+.methods-head{max-width:1100px;margin:0 auto;padding:34px 20px 2px}
+.methods-head h2{font-size:24px;color:var(--ink);margin:0 0 6px;padding:0;border:0}
+.methods-head p{margin:0;font-size:13.5px;color:#46607a}
+.methods-wrap{max-width:1100px;margin:0 auto;padding:14px 20px 20px}
+.methods-toc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:12.5px;margin-bottom:18px;display:flex;gap:8px 18px;flex-wrap:wrap}
+.methods-toc a{color:#2b5b7e}
+.methods-doc h2{font-size:18px;color:var(--ink);margin:28px 0 10px;padding-left:9px;border-left:3px solid var(--green)}
+.methods-doc h3{font-size:14.5px;color:#2b4d68;margin:18px 0 6px}
+.methods-doc p{margin:8px 0;font-size:13.5px}
+.methods-doc ul,.methods-doc ol{margin:8px 0 8px 20px;padding:0;font-size:13.5px}
+.methods-doc li{margin:4px 0}
+.methods-doc table{border-collapse:collapse;width:100%;font-size:12.5px;margin:10px 0;background:#fff}
+.methods-doc th,.methods-doc td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+.methods-doc th{background:#f2f7fb;color:#34495e;font-size:12px}
+.methods-doc .note{background:#fff;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:10px 14px;font-size:12.5px;color:#3d566b;margin:10px 0}
+.methods-doc .warn{background:#fff7e6;border:1px solid #f0d49a;border-left:4px solid #b7791f;border-radius:8px;padding:10px 14px;font-size:12.5px;color:#6b4a00;margin:10px 0}
+.methods-doc code{background:#f1f5f8;border-radius:4px;padding:1px 5px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.methods-doc .kbfig{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+.methods-doc .kbfig img{width:100%;height:auto;display:block}
+.methods-doc .kbfig figcaption{font-size:12px;color:#4f6272;line-height:1.65;margin-top:10px}
+.methods-doc .kbfig .fig-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:11.5px}
+.methods-doc .kbfig .fig-actions a{font-weight:600}
+.methods-doc .kbfig .fig-source{font-size:11px;color:#8a99a8;margin-top:5px;line-height:1.6}
+.methods-doc pre{background:#f6f9fc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto;font-size:12px;line-height:1.6}
+.methods-doc pre code{background:none;border:0;padding:0}
+footer a{color:#1f6fa9;text-decoration:none}
+#methods,.methods-doc [id]{scroll-margin-top:70px}
+@media(max-width:640px){.methods-head h2{font-size:20px}.methods-doc h2{font-size:16px}}
+@media(min-width:1200px){.methods-doc .kbfig{width:1120px;max-width:none;margin-left:50%;transform:translateX(-50%)}}
+@media(max-width:640px){.methods-doc .kbfig{overflow-x:auto}.methods-doc .kbfig img{min-width:760px}}
+@media(max-width:640px){.methods-doc table{display:block;overflow-x:auto}}
+
+/* ===== 2026-12-08: workflow-first help (modeled on QPD / PVDCDB guides) ===== */
+.help-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.help-tools input{flex:1 1 320px;min-width:220px;padding:10px 14px;border:1px solid #cfdae3;border-radius:10px;font:inherit;font-size:13.5px;background:#fff;color:#1c2b36}
+.help-tools input:focus{outline:2px solid #7fb69a;border-color:#7fb69a}
+.help-tools .count{font-size:12px;color:#5f7080;white-space:nowrap}
+.help-tools button{padding:9px 14px;border:1px solid #cfdae3;border-radius:10px;background:#fff;color:#1a5276;font:inherit;font-size:12.5px;cursor:pointer}
+.help-tools button:hover{background:#f1f7f4;border-color:#7fb69a}
+.quickstart{background:linear-gradient(135deg,#eef6f2,#f4f9fc);border:1px solid #d8e7df;border-radius:14px;padding:18px 20px;margin:0 0 22px}
+.quickstart h2{font-size:19px;color:#12324a;margin:0 0 4px}
+.quickstart .lead{font-size:13px;color:#46607a;margin:0 0 14px}
+.qs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;counter-reset:qs}
+.qs-step{background:#fff;border:1px solid #e1ebe5;border-radius:10px;padding:12px 14px;font-size:12.8px;color:#4d6373;line-height:1.6;counter-increment:qs}
+.qs-step > b:first-of-type{display:block;color:#1a5276;font-size:13.2px;margin-bottom:4px}
+.qs-step > b:first-of-type::before{content:counter(qs);display:inline-block;width:19px;height:19px;border-radius:50%;background:#2c6e49;color:#fff;font-size:11px;line-height:19px;text-align:center;margin-right:7px}
+.qs-step a{color:#1f6fa9;text-decoration:none}
+.qs-step a:hover{text-decoration:underline}
+.boundary{background:#fff8e8;border:1px solid #efd9a7;border-left:4px solid #c98a12;border-radius:10px;padding:14px 18px;margin:18px 0 24px}
+.boundary h2{font-size:16px;color:#7a4d00;margin:0 0 6px}
+.boundary p{font-size:12.8px;color:#6b5320;margin:0 0 8px}
+.boundary ul{margin:6px 0 0 20px;font-size:12.8px;color:#5f4a1c}
+.boundary li{margin:3px 0}
+.matrix-wrap{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:4px 0 0;margin:0 0 22px;overflow:hidden}
+.matrix-wrap h2{font-size:18px;color:#12324a;margin:14px 18px 4px}
+.matrix-wrap .lead{font-size:12.8px;color:#5a6b7b;margin:0 18px 10px}
+.matrix{width:100%;border-collapse:collapse;font-size:12.2px}
+.matrix th,.matrix td{border-top:1px solid #edf1f5;padding:8px 10px;text-align:left;vertical-align:top}
+.matrix th{background:#f2f7fb;color:#34495e;font-size:11.5px;position:sticky;top:0}
+.matrix td:first-child{font-weight:600;color:#1a5276;white-space:nowrap}
+.matrix tr.grp td{background:#f7fafc;color:#2c6e49;font-weight:700;font-size:11.5px;letter-spacing:.3px}
+.matrix a{color:#1f6fa9;text-decoration:none}
+.matrix a:hover{text-decoration:underline}
+.matrix .warn{color:#8a5a00}
+.faq{background:#fff;border:1px solid #e3e8ee;border-radius:12px;padding:14px 18px;margin:0 0 22px}
+.faq h2{font-size:18px;color:#12324a;margin:2px 0 8px}
+.faq details{border-top:1px solid #edf1f5;padding:9px 0}
+.faq details:first-of-type{border-top:0}
+.faq summary{cursor:pointer;font-size:13.2px;color:#1a5276;font-weight:600}
+.pv-cite-help details{margin-top:7px;font-size:14px;line-height:1.55}
+.pv-cite-help summary{cursor:pointer;color:#145774;font-weight:600}
+.pv-cite-help details p{margin:6px 0;max-width:80ch}
+.pv-cite-help details a{color:#145774;text-decoration:underline;text-underline-offset:3px}
+.faq details p{font-size:12.8px;color:#5a6b7b;margin:7px 0 0 18px}
+.faq a{color:#1f6fa9;text-decoration:none}
+.faq a:hover{text-decoration:underline}
+.help-footnote{font-size:11.5px;color:#5f7080;text-align:center;margin:6px 0 24px}
+/* ===== 2026-12-17: four help sections (Tutorial / Param Wiki / Output Formats / Implementation) ===== */
+.four-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.fs-card{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #dfe8ee;border-left:4px solid #2c6e49;border-radius:12px;padding:15px 16px;text-decoration:none;color:inherit;box-shadow:0 1px 6px rgba(20,60,90,.05);transition:.15s}
+.fs-card:hover{border-color:#7fb69a;border-left-color:#134e6f;transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,60,90,.1);text-decoration:none}
+.fs-icon{flex:0 0 36px;width:36px;height:36px;border-radius:10px;background:#e8f4ea;color:#134e6f;display:flex;align-items:center;justify-content:center}
+.fs-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fs-body{min-width:0}
+.fs-kicker{display:block;font-size:10.5px;line-height:1.4;color:#2c6e49;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.fs-card h3{font-size:14.5px;color:#12324a;margin:0 0 3px;line-height:1.35}
+.fs-card p{font-size:12.4px;color:#5a6b7b;margin:0;line-height:1.55}
+.fs-note{font-size:12px;color:#5f7080;margin:-10px 0 22px}
+.fs-note a{color:#1f6fa9;text-decoration:none}
+.fs-note a:hover{text-decoration:underline}
+@media(max-width:640px){.four-sections{grid-template-columns:1fr}}
+.card.hidden,.sec.hidden,.matrix tr.hidden{display:none}
+html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
+.print-head{display:none}
+@media print{.print-head{display:block;font-size:11px;color:#46607a;border-bottom:1px solid #cfdae3;padding-bottom:6px;margin-bottom:10px}.print-head b{color:#12324a;font-size:13px}}
+@media(max-width:640px){.matrix{display:block;overflow-x:auto;white-space:nowrap}.matrix td,.matrix th{white-space:normal;min-width:140px}}
+@media print{
+  #pvdb-nav,.hero,.help-tools,.ai-launcher,.pvdb-ai,.pvdb-assistant,.pvdb-assistant-launcher{display:none!important}
+  body{background:#fff}
+  .wrap,.methods-head,.methods-wrap{max-width:100%;padding:0}
+  .card,.quickstart,.boundary,.matrix-wrap,.faq,.methods-doc .kbfig{box-shadow:none;break-inside:avoid}
+  .grid{display:block}
+  .card{margin:0 0 8px;border:1px solid #d0d8e0}
+  .matrix{font-size:9px}
+  .matrix th,.matrix td{padding:3px 5px}
+  .faq details{break-inside:avoid}
+  a[href]::after{content:""}
+}
+</style>
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+
+
+<link rel="stylesheet" href="/help/portal.css?v=90eeb478acc2">
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="https://plantvirusdb.top/help/">
+<meta name="description" content="Help and documentation for the Plant Virus Database Platform: quick-start guides, reference manuals and troubleshooting for every module, plus the merged methods section (data sources, counting conventions, evidence rules, limitations and citation).">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Help &amp; Documentation">
+<meta property="og:description" content="Help and documentation for the Plant Virus Database Platform: quick-start guides, reference manuals and troubleshooting for every module, plus the merged methods section (data sources, counting conventions, evidence rules, limitations and citation).">
+<meta property="og:url" content="https://plantvirusdb.top/help/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Help &amp; Documentation">
+<meta name="twitter:description" content="Help and documentation for the Plant Virus Database Platform: quick-start guides, reference manuals and troubleshooting for every module, plus the merged methods section (data sources, counting conventions, evidence rules, limitations and citation).">
+<meta name="theme-color" content="#1a5276">
+<!--#[/site-meta]-->
+<link rel="stylesheet" href="/lib/resources-suite.css?v=c96f44118fcf">
+</head>
+<body class="resources-suite">
+<main id="main" class="pv-help">
+<script src="/lib/site-nav.js?v=a94d7814c216"></script>
+
+<header class="resource-head">
+  <h1 data-i18n="Help &amp; Documentation|帮助文档">Help &amp; Documentation</h1>
+  <p data-i18n="Try an example, find a guide or learn how PVDP builds and updates its datasets.|体验交互示例、查找使用指南，或了解 PVDP 的建库与更新方法。">Try an example, find a guide or learn how PVDP builds and updates its datasets.</p>
+</header>
+<nav class="resource-tabs" aria-label="Resources" data-i18n-aria="Resources|资源导航">
+  <a href="/statistics/" data-i18n="Statistics|数据统计">Statistics</a>
+  <a href="/download.html" data-i18n="Download Data|数据下载">Download Data</a>
+  <a href="/submit.html" data-i18n="Submit Data|数据提交">Submit Data</a>
+  <a href="/resources.html" data-i18n="Other Resources|其他资源">Other Resources</a>
+  <a href="/help/" aria-current="page" data-i18n="Help &amp; Documentation|帮助文档">Help &amp; Documentation</a>
+</nav>
+
+<div class="wrap resource-content">
+<nav class="hero-links" aria-label="Documentation" data-i18n-aria="Documentation|文档导航">
+<a href="#examples" data-i18n="Interactive examples|交互示例">Interactive examples</a>
+<a href="#quickstart" data-i18n="Getting started|快速入门">Getting started</a>
+<a href="#guide-search" data-i18n="Find a guide|查找指南">Find a guide</a>
+<a href="#methods" data-i18n="Methods &amp; updates|建库与更新">Methods &amp; updates</a>
+<a href="/help/api.html" data-i18n="Developers|开发者">Developers</a>
+<a href="#module-matrix" data-i18n="Module index|模块索引">Module index</a>
+<a href="#faq" data-i18n="FAQ|常见问题">FAQ</a>
+<a href="/help/tutorial-zh.html" data-i18n="Tutorial|教程">Tutorial</a>
+</nav>
+
+  <div class="print-head"><b>Plant Virus Database Platform — Help &amp; Documentation</b><br>https://plantvirusdb.top/help/ · guide cards, module matrix, FAQ and methods</div>
+
+  <section class="four-sections" id="help-sections" aria-label="Help sections">
+    <a class="fs-card" href="#quickstart">
+      <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/><path d="M9 8h7M9 12h5"/></svg></span>
+      <div class="fs-body">
+        <span class="fs-kicker" data-i18n="Start here|从这里开始">Start here</span>
+        <h3 data-i18n="Tutorial / Quick Start|教程 / 快速上手">Tutorial / Quick Start</h3>
+        <p data-i18n="Recommended workflow, module matrix and a checklist for your first session.|推荐工作流、模块矩阵与首次上手清单。">Recommended workflow, module matrix and a checklist for your first session.</p>
+      </div>
+    </a>
+    <a class="fs-card" href="/help/parameter-wiki.html">
+      <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></svg></span>
+      <div class="fs-body">
+        <span class="fs-kicker" data-i18n="Parameters|参数">Parameters</span>
+        <h3 data-i18n="Parameter Wiki|参数百科">Parameter Wiki</h3>
+        <p data-i18n="Schema-driven defaults, ranges, options and help for every analysis tool parameter.|由 schema 驱动的全部工具参数默认值、范围、选项与说明。">Schema-driven defaults, ranges, options and help for every analysis tool parameter.</p>
+      </div>
+    </a>
+    <a class="fs-card" href="/help/output-formats.html">
+      <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></svg></span>
+      <div class="fs-body">
+        <span class="fs-kicker" data-i18n="Results|结果">Results</span>
+        <h3 data-i18n="Output Formats|输出格式">Output Formats</h3>
+        <p data-i18n="Output trees, file columns, manifests and download bundles for each tool.|各工具的输出目录、文件列定义、清单与下载包说明。">Output trees, file columns, manifests and download bundles for each tool.</p>
+      </div>
+    </a>
+    <a class="fs-card" href="/help/implementation.html">
+      <span class="fs-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="4" width="7" height="6" rx="1.5"/><rect x="8.5" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></span>
+      <div class="fs-body">
+        <span class="fs-kicker" data-i18n="Architecture|架构">Architecture</span>
+        <h3 data-i18n="Implementation &amp; Architecture|实现与架构">Implementation &amp; Architecture</h3>
+        <p data-i18n="Data pipeline, services, job lifecycle, module map and browser-local tools.|数据流水线、服务架构、任务生命周期、模块表与浏览器本地工具。">Data pipeline, services, job lifecycle, module map and browser-local tools.</p>
+      </div>
+    </a>
+  </section>
+  <p class="fs-note"><span data-i18n="New analysis wizard:|新分析向导：">New analysis wizard:</span> <a href="/analyze/">/analyze/</a> · <span data-i18n="Saved report:|已保存的报告：">Saved report:</span> <a href="/help/saved-result.html" data-i18n="Catalogue check|清单核查">Catalogue check</a> · <span data-i18n="Usage statistics:|使用统计：">Usage statistics:</span> <a href="/statistics/">/statistics/</a></p>
+
+  <section class="quickstart" id="quickstart">
+<h2 data-i18n="Getting started|快速入门">Getting started</h2>
+<p class="lead" data-i18n="Use the search box if you have a name in mind, or browse the five sections on the homepage.|已知名称可直接搜索，也可以按首页五大板块浏览。">Use the search box if you have a name in mind, or browse the five sections on the homepage.</p>
+    <div class="qs-grid">
+<div class="qs-step"><b data-i18n="Choose an entry point|选择入口">Choose an entry point</b><span data-i18n="Search for a virus, disease, gene or accession, or explore by category.|按病毒、病害、基因或登录号搜索，或按类别浏览。">Search for a virus, disease, gene or accession, or explore by category.</span></div>
+      <div class="qs-step"><b data-i18n="Open a profile|打开病毒档案">Open a profile</b><span data-i18n="Each profile keeps the same virus selected across five modules.|在五个模块间切换时保留已选病毒。">Each profile keeps the same virus selected across five modules.</span><a href="/viruspage/" data-i18n="Virus profiles|病毒档案">Virus profiles</a></div>
+      <div class="qs-step"><b data-i18n="Check coverage|了解收录范围">Check coverage</b><span data-i18n="Sources, counting units and update dates vary by collection.|不同资源的来源、统计单位和更新日期可能不同。">Sources, counting units and update dates vary by collection.</span><a href="#boundaries" data-i18n="Scope notes|范围说明">Scope notes</a></div>
+      <div class="qs-step"><b data-i18n="Preview results|预览结果">Preview results</b><span data-i18n="Read a completed example, its source and its limits. No job or sign-in needed.|查看已完成的示例、来源与局限，无需提交任务或登录。">Read a completed example, its source and its limits. No job or sign-in needed.</span><a href="/examples/" data-i18n="Worked example|完整分析示例">Worked example</a></div>
+      <div class="qs-step"><b data-i18n="Download and cite|下载与引用">Download and cite</b><span data-i18n="Note the version on each file and cite its original source.|记录所用文件的版本并引用原始来源。">Note the version on each file and cite its original source.</span><a href="/download.html" data-i18n="Download center|下载中心">Download center</a></div>
+      <div class="qs-step"><b data-i18n="Get help|获取帮助">Get help</b><span data-i18n="Include the page URL when reporting a problem.|反馈问题时，请附上相关网页地址。">Include the page URL when reporting a problem.</span><a href="#faq" data-i18n="Frequently asked questions|常见问题">Frequently asked questions</a></div>
+    </div>
+  </section>
+<section id="examples" aria-labelledby="example-title">
+<h2 id="example-title" data-i18n="Interactive examples|交互示例">Interactive examples</h2>
+<p data-i18n="Choose a destination. Opening a page does not start a job.|选择下方入口，打开页面不会自动提交任务。">Choose a destination. Opening a page does not start a job.</p>
+<div class="pv-example-links">
+<a href="/examples/"><strong data-i18n="Read a completed analysis|阅读已完成的分析">Read a completed analysis</strong><span data-i18n="See the input record, interactive report, file descriptions and interpretation limits.|查看输入记录、交互报告、文件说明与解读边界。">See the input record, interactive report, file descriptions and interpretation limits.</span></a>
+<a href="/help/literature.html"><strong data-i18n="Literature tracker|文献追踪">Literature tracker</strong><span data-i18n="Explore indexed literature records and check how each entry is linked to a virus or host.|查看已索引文献记录，并核对每条记录与病毒或宿主的关联。">Explore indexed literature records and check how each entry is linked to a virus or host.</span></a>
+<a href="/help/qa-study.html"><strong data-i18n="Compare 594 paired answers|查看 594 题问答对照">Compare 594 paired answers</strong><span data-i18n="Compare full credit and citation matches in an archived automated evaluation.|对照历史自动评测中的满分率与引用命中率。">Compare full credit and citation matches in an archived automated evaluation.</span></a>
+<a href="/viruspage/?v=tobamovirus-tabaci"><strong data-i18n="Open a sample profile|打开示例档案">Open a sample profile</strong><span data-i18n="One record, five tabs. Switch sections without losing the selected virus.|一个档案、五个模块。切换模块时保留已选病毒。">One record, five tabs. Switch sections without losing the selected virus.</span></a>
+<a href="/explore/"><strong data-i18n="Explore the database|浏览数据库">Explore the database</strong><span data-i18n="Browse by category and see which records are included in a total.|按维度浏览，查看各项统计涵盖的记录。">Browse by category and see which records are included in a total.</span></a>
+<a href="/help/saved-result.html"><strong data-i18n="View a saved catalogue check|查看清单核查示例">View a saved catalogue check</strong><span data-i18n="Compare a dated file report with the current catalogue.|对照已保存的文件报告与当前清单。">Compare a dated file report with the current catalogue.</span></a>
+<a href="/diseases/"><strong data-i18n="Explore disease records|浏览病害记录">Explore disease records</strong><span data-i18n="Open the disease directory and browse its linked photos.|浏览病害目录，查看关联的症状照片。">Open the disease directory and browse its linked photos.</span></a>
+<a href="/knowledge/"><strong data-i18n="Explore the knowledge base|浏览知识库">Explore the knowledge base</strong><span data-i18n="Compare literature search and AI-assisted Q&amp;A.|了解文献检索与 AI 问答两种入口。">Compare literature search and AI-assisted Q&amp;A.</span></a>
+<a href="/help/api.html"><strong data-i18n="Developer access|开发者入口">Developer access</strong><span data-i18n="Find REST, OpenAPI, MCP and agent skills in one place.|查看 REST、OpenAPI、MCP 与智能体技能文档。">Find REST, OpenAPI, MCP and agent skills in one place.</span></a>
+</div>
+<aside class="pv-cite-help">
+<h3 data-i18n="Reading counts and citing sources|统计口径与资料引用">Reading counts and citing sources</h3>
+<p data-i18n="Check the scope, date and unit before comparing totals. A missing entry is not proof of absence.|比较数字前请核对范围、日期与计数单位。未收录不等于不存在。">Check the scope, date and unit before comparing totals. A missing entry is not proof of absence.</p>
+<div class="pv-ref-links"><a href="#numbers" data-i18n="Count definitions|统计口径">Count definitions</a>
+<a href="/help/releases.html" data-i18n="Update history|更新历史">Update history</a>
+<a href="/citation.html" data-i18n="How to cite PVDP|引用 PVDP">How to cite PVDP</a></div>
+<details id="publication-years">
+<summary data-i18n="Why can one paper have two publication years?|同一篇论文为什么会有两个发表年份？">Why can one paper have two publication years?</summary>
+<p data-i18n="A paper can appear online before its print issue. Of 200 records sampled from the 16 October 2026 catalogue, 139 had a Crossref online year. It differed from the catalogue year in 16 cases. In 14 of those, the catalogue year matched the print year. The other two lacked a print year.|论文可能先在线发表，后编入纸质期刊。我们从 2026 年 10 月 16 日的目录抽取了 200 条记录，其中 139 条有 Crossref 在线发表年份。16 条与目录年份不同，其中 14 条的目录年份与印刷年份一致，另 2 条缺少印刷年份。">A paper can appear online before its print issue. Of 200 records sampled from the 16 October 2026 catalogue, 139 had a Crossref online year. It differed from the catalogue year in 16 cases. In 14 of those, the catalogue year matched the print year. The other two lacked a print year.</p>
+<a hidden data-page="/help/literature-check.html" data-edition="add06f19a0db35232a37d014ac37ac61e90706283f632592c815b1e9bab47486" data-i18n="Compare all 200 records|查看 200 条记录的逐条对照">Compare all 200 records</a>
+</details></aside></section>
+  <section class="matrix-wrap" id="module-matrix">
+    <h2 id="matrix-title" data-i18n="Module index · Inputs, outputs and interpretation|模块索引 · 输入、输出与解读">Module index · Inputs, outputs and interpretation</h2>
+    <p class="lead">Each module answers a different question. Use this table to choose the right entry point and to avoid reading one evidence layer as another.</p>
+    <div class="pv-matrix-scroll" tabindex="0" role="region" aria-labelledby="matrix-title">
+    <table class="matrix">
+      <thead><tr><th>Module</th><th>Input</th><th>Output</th><th>Interpretation</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="4">Sequences &amp; Structures</td></tr>
+        <tr><td><a href="/reference/">Reference DB</a></td><td>Virus name, accession, family/genus</td><td>NR reference sequences, taxonomy, hosts, segmented/non-segmented views, FASTA/GFF downloads</td><td>Presence ≠ complete genome. <b>8,798 clustered</b> records vs <b>8,567 NR</b> representatives are different counts.</td></tr>
+        <tr><td><a href="/features/">RNA Structures</a></td><td>Species or accession</td><td>RNAfold / ScanFold predictions, pairing profiles, protein feature tracks</td><td>Computational predictions, not experimental structures.</td></tr>
+        <tr><td><a href="/orfann/">ORF &amp; Protein Annotation</a></td><td>FASTA / genome</td><td>Six-frame ORFs, protein annotation, evidence tiers E0–E7</td><td>Automatic annotation may contain hypothetical or overlapping ORFs; curate before submission.</td></tr>
+        <tr><td><a href="/structures3d/">Protein Structures</a></td><td>Protein, species or accession</td><td>Coverage atlas (13,519 proteins / 4,448 species) and 3D model library (48,795 models)</td><td>Model quality varies. PDB/AFDB/BFVD are not mapped into the Coverage atlas yet.</td></tr>
+        <tr><td><a href="/virus-structure/">Virus Structure</a></td><td>RNA or protein sequence</td><td>ScanFold 2.0 RNA structure; RCSB + MODELLER homology model</td><td>Structure prediction ≠ experimental structure; a docking pose ≠ affinity.</td></tr>
+        <tr><td><a href="/tools/walrus/">Virus-Genetics</a></td><td>Single CDS alignment</td><td>WALRUS/MG94 tree, recombination ΔBIC, selection tests</td><td>Codon-based inference; not a whole-genome scan.</td></tr>
+        <tr><td><a href="/tools/evolution/">Virus-Evolution</a></td><td>Strain set + metadata</td><td>MAFFT/FastTree, mutation table, TreeTime phylodynamics</td><td>Conclusions depend on sampling and metadata completeness.</td></tr>
+        <tr><td><a href="/reference/phylo/">Phylogeny</a></td><td>Family, genus or species</td><td>ICTV MSL41 taxonomy tree + 38 official molecular trees</td><td>Taxonomy tree = set nesting; molecular trees = published chapter figures, not species-complete.</td></tr>
+        <tr><td><a href="/eve/">EVE Landscape</a></td><td>Plant genome / host family</td><td>150,136 decontaminated EVE loci across 1,527 genomes</td><td>Loci ≠ virus species; integration sites are not extant viruses.</td></tr>
+
+        <tr class="grp"><td colspan="4">Virus Profiles</td></tr>
+        <tr><td><a href="/viruspage/">Virus Profiles</a></td><td>Virus name</td><td>Five linked modules: Overview, Sequence, Dossier, Regulation, Control</td><td>Assembled from multiple sources; check each module's provenance.</td></tr>
+        <tr><td><a href="/taxa/">Virus Taxonomy</a></td><td>Family / genus / species</td><td>ICTV Report chapters, ViralZone factsheets, local species/host/country stats</td><td><b>5,512</b> browser entities vs <b>2,637</b> MSL41 species; denominators differ.</td></tr>
+        <tr><td><a href="/viralzone/">ViralZone</a></td><td>Family / genus</td><td>Upstream SIB factsheet: morphology, genome, replication, host range</td><td>Mirror of upstream content; cite ViralZone/SIB.</td></tr>
+
+        <tr class="grp"><td colspan="4">Diseases &amp; Symptoms</td></tr>
+        <tr><td><a href="/diseases/">Viral Diseases</a></td><td>Disease, host, symptom or virus</td><td>Virus × disease × host × symptom × tissue rows with source units</td><td>Name-level association; not a diagnosis or proof of causation.</td></tr>
+        <tr><td><a href="/explore/symptoms/#differential">Symptom Differential</a></td><td>Host, tissue and symptom</td><td>Ranked candidate viruses</td><td>Candidates for follow-up, not confirmed diagnosis.</td></tr>
+        <tr><td><a href="/photos/">Symptom Photos</a></td><td>Host, tissue, symptom, position</td><td>7,820 records with variable licence coverage</td><td>Check the source and item-specific licence.</td></tr>
+        <tr><td><a href="/relations/">Relations</a></td><td>Virus, host or vector</td><td>15,657 host–virus pairs, vector table, triplets, literature claims</td><td>Association ≠ transmission or causation; merged entries ≠ triplet rows.</td></tr>
+
+        <tr class="grp"><td colspan="4">Control &amp; Regulation</td></tr>
+        <tr><td><a href="/alerts/">Quarantine &amp; Outbreak</a></td><td>Country, virus or report keyword</td><td>Official pest reports, alerts, signals, quarantine status</td><td>A missing row means <b>not yet curated</b>, not “not regulated”. Check the official text.</td></tr>
+        <tr><td><a href="/control/">Control Measures</a></td><td>Virus or strategy</td><td>12 control strategy types + 8 detection types with EPPO/DPV evidence</td><td>Evidence coverage is uneven across categories; a relation is not field efficacy.</td></tr>
+        <tr><td><a href="/genes/">Genes &amp; sRNAs</a></td><td>Species or gene family</td><td>NLR 415, sRNA 11,780, UPS 3,996, miRNA 83,166, vsiRNA 322,214</td><td>Annotation and prediction layers; not validated resistance phenotypes.</td></tr>
+        <tr><td><a href="/primers/">Detection Primers</a></td><td>Virus name</td><td>83,830 primer pairs, 21,740 LAMP sets, online design</td><td>Per-pair validation table is <b>not in this release</b>; validate in the lab.</td></tr>
+        <tr><td><a href="/pamirdb/">PV-miRNA</a></td><td>miRNA + virus</td><td>14,314 core / 218,466 full target predictions</td><td>Computational prediction with tiers; not experimental validation.</td></tr>
+        <tr><td><a href="/docking/">Docking</a></td><td>Protein PDB + ligand SDF/SMILES</td><td>Vina scores, 9 poses, interaction map</td><td>Ranking and pose hypothesis; not measured binding affinity or efficacy.</td></tr>
+
+        <tr class="grp"><td colspan="4">Identification &amp; Analysis</td></tr>
+        <tr><td><a href="/identify/">Virus-Identify</a> · <a href="/taxablast/">Virus Classified</a></td><td>Reads, contigs or FASTA</td><td>Taxonomic classification; ICTV lineage and similarity hits</td><td>“Most likely” identification, not a quarantine diagnosis; confirm with symptoms and official methods.</td></tr>
+        <tr><td><a href="/tools/wasm-consensus/">Sequence Tools</a></td><td>Reads, contigs or sequences</td><td>Segmented consensus, SDT identity, NJ tree, synteny overlay</td><td>Browser-local and parameter-dependent; check coverage and alignment quality.</td></tr>
+        <tr class="admin-only"><td><a href="/sra/">SRA Monitor</a></td><td>Run metadata / sample search</td><td>Virus–host detections, tripartite co-occurrence, candidate tiers</td><td>Tiered surveillance signals; not confirmed infections.</td></tr>
+        <tr class="admin-only"><td><a href="/serratus/">Serratus Discovery</a></td><td>SRA runs</td><td>199,329 family candidates, 3,239 new-genus candidates</td><td>Discovery candidates requiring follow-up, not validated species.</td></tr>
+        <tr><td><a href="/workflow/">MMPV Workflow</a></td><td>Project design / dataset</td><td>13-stage pipeline with known-virus and discovery tracks</td><td>A reference workflow, not a one-click service.</td></tr>
+        <tr><td><a href="/protein_annotation/">Protein Annotation DB</a></td><td>CDS or protein</td><td>29,038 CDS records with canonical function, Pfam/CDD/VOG, evidence tier</td><td>Canonical function may be propagated; check the evidence tier.</td></tr>
+        <tr><td><a href="/ncbisub/">NCBI Submission</a></td><td>FASTA + ORF TSV / one-click job</td><td>table2asn / BankIt package (.sqn/.tbl/.val) + validation report</td><td>Metadata and authors must be curated; automatic annotation is not submission-ready.</td></tr>
+
+        <tr class="grp"><td colspan="4">Knowledge &amp; Support</td></tr>
+        <tr><td><a href="/literature/">Literature</a></td><td>Keyword, category or year</td><td>33,546 papers, 7,013 AI-curated entries, weekly digests</td><td>AI summaries are navigational aids; cite the paper, not the summary.</td></tr>
+        <tr><td><a href="/knowledge/">Knowledge RAG</a></td><td>Natural-language question</td><td>Answer with citations over DPV/ViroidDB/literature</td><td>Verify the cited source; AI output is not an authoritative conclusion.</td></tr>
+        <tr><td><a href="/evidence/">Evidence</a></td><td>Virus, claim or source</td><td>Source-linked candidate evidence records with quotes</td><td>Beta layer; verify the quote and primary source before reuse.</td></tr>
+        <tr><td><a href="/resources.html">Resources</a></td><td>Topic / database name</td><td>Curated external databases and tools</td><td>Third-party terms apply; check each resource.</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="boundary" id="boundaries">
+    <h2>Evidence boundaries — what not to infer</h2>
+    <p>The platform deliberately keeps evidence layers separate. Do not merge them into a single claim.</p>
+    <ul>
+      <li><b>Sequence present</b> ≠ complete genome, expression, or infection.</li>
+      <li><b>Primer designed / scored</b> ≠ wet-lab validation; this release has no per-pair validation table.</li>
+      <li><b>Predicted structure or docking pose</b> ≠ experimental structure or measured binding affinity.</li>
+      <li><b>Co-occurrence or text-mined relation</b> ≠ causation, reservoir status, or transmission.</li>
+      <li><b>Missing quarantine row</b> ≠ the virus is unregulated; check the official national/regional text.</li>
+      <li><b>AI summary or RAG answer</b> ≠ authoritative conclusion; follow the cited source.</li>
+    </ul>
+  </section>
+
+  <div class="help-tools" id="guide-search">
+    <label for="help-filter" data-i18n="Find a guide|查找指南">Find a guide</label>
+    <input id="help-filter" aria-keyshortcuts="/" type="search" data-pvdb-autofill-guard="1" placeholder="Filter guide cards by module, task or data type…" aria-label="Filter guide cards" data-i18n-aria="Filter guide cards|筛选指南" data-i18n-ph="Filter guide cards by module, task or data type…|按模块、任务或数据类型筛选指南…">
+<button id="guide-reset" type="button" data-i18n="Clear|清空">Clear</button>
+<span class="count" id="help-count" aria-live="polite"></span>
+<button type="button" id="help-print" data-i18n="Print / Save as PDF|打印 / 保存为 PDF">Print / Save as PDF</button>
+  </div>
+
+<p id="guide-empty" hidden data-i18n="No guides found. Try a different keyword or clear the filter.|没有匹配的指南。请更换关键词或清空筛选。">No guides found. Try a different keyword or clear the filter.</p>
+  <div class="sec" id="guides">📚 Data Resources</div>
+  <div class="grid">
+    <a class="card" href="/help/reference.html">
+      <h3>Reference DB</h3>
+      <div class="path">/reference/</div>
+<p>NR metadata contains 8,567 rows, 5,183 distinct Species_ICTV labels and 6,544 TaxID values. Labels include working names.</p>
+      <div class="topics"><span>search</span><span>download FASTA</span><span>segmented/non-segmented</span><span>genome visualization</span></div>
+    </a>
+    <a class="card" href="/help/virus-profile.html">
+      <h3>Virus Profiles</h3>
+      <div class="path">/viruspage/</div>
+      <p>One virus, five linked modules: Overview, Sequence, Dossier, Regulation and Control. 5,512 virus entities; switching modules keeps the selected virus. Guide covers page contents, filters and interpretation boundaries.</p>
+      <div class="topics"><span>single-virus dossier</span><span>genome</span><span>hosts</span><span>literature</span></div>
+    </a>
+    <a class="card" href="/taxa/">
+      <h3>Virus Taxonomy</h3>
+      <div class="path">/taxa/</div>
+      <p>ICTV MSL41 family / genus / species pages with ICTV Report chapters, ViralZone factsheets and local species, host, country and genome statistics: 5,512 entities, including 2,637 MSL41 species.</p>
+      <div class="topics"><span>family/genus pages</span><span>ICTV MSL41</span><span>host &amp; country stats</span><span>AI summary</span></div>
+    </a>
+    <a class="card" href="/viralzone/">
+      <h3>ViralZone Factsheets</h3>
+      <div class="path">/viralzone/</div>
+      <p>Local mirror of the SIB ViralZone plant-virus pages: virion morphology, genome, gene expression, replication, host range, UniProt proteins and species lists at family and genus level.</p>
+      <div class="topics"><span>virion morphology</span><span>genome/replication</span><span>host range</span><span>UniProt links</span></div>
+    </a>
+    <a class="card" href="/help/photos.html">
+      <h3>Symptom Photos</h3>
+      <div class="path">/photos/</div>
+      <p>7,820 curated symptom photos from EPPO, DPV, Bugwood, PVDive, books and research papers (1,242 with DOI, AI-screened). Filter by host plant, tissue type, symptom, and photo position.</p>
+      <div class="topics"><span>filter by host</span><span>tissue type</span><span>symptom type</span><span>multi-source</span></div>
+    </a>
+    <a class="card" href="/qpd/">
+      <h3>QPD Benchmark</h3>
+      <div class="path">/qpd/</div>
+      <p>QPD-derived benchmark layer: 808 Viruses/Viroids taxa, 231 country/region source index, 84 countries/regions with regulation files, QPD methodology and known links to WTO SPS, IPPC, FAOLEX, ICTV, NCBI, GBIF and EPPO. QPD status values are not merged into our official-text registry.</p>
+      <div class="topics"><span>808 taxa</span><span>231 countries/regions</span><span>84 file countries/regions</span><span>official-text links</span></div>
+    </a>
+    <a class="card" href="/reference/sequences.html">
+      <h3>Virus Entity Cards</h3>
+      <div class="path">/reference/sequences.html · Segmented / Non-Segmented tabs</div>
+      <p>4,952 plant-scope virus entities as entity cards inside the reference browsers: taxonomy, genome type, sequence/complete-genome counts, hosts, countries, regulatory rows and data-availability chips. Filter by family, genus, regulation or assets; open the virus profile, coverage matrix, evidence or host tree from the card.</p>
+      <div class="topics"><span>4,952 entities</span><span>family/genus</span><span>regulation</span><span>data assets</span></div>
+    </a>
+    <a class="card" href="/relations/hosts/">
+      <h3>Host Plant Tree</h3>
+      <div class="path">/relations/hosts/</div>
+      <p>Cultivated vs Wild, crop categories, top host families and host species linked to virus records. NCBI Taxonomy resolves families; crop categories are curated navigation rules, not an official classification. Supports shareable <code>?q=</code> searches from virus entity pages.</p>
+      <div class="topics"><span>cultivated/wild</span><span>crop categories</span><span>plant families</span><span>host–virus links</span></div>
+    </a>
+    <a class="card" href="/help/relations.html">
+      <h3>Virus&ndash;Vector&ndash;Host Relations</h3>
+      <div class="path">/relations/</div>
+      <p>Relationship views have their own historical index. An association count is neither a sequence count nor a count of independently confirmed findings.</p>
+      <div class="topics"><span>Sankey</span><span>network graphs</span><span>drill-down</span><span>PNG/CSV export</span></div>
+    </a>
+    <a class="card" href="/help/eve.html">
+      <h3>Plant EVE Landscape</h3>
+      <div class="path">/eve/</div>
+      <p>Endogenous viral elements across 1,527 plant genomes and 284 host families &mdash; 150,136 decontaminated loci. Eight linked perspectives: virus taxa, host families, DNA/RNA duality, matrix, ancient infection, amplification, RT phylogeny, QC.</p>
+      <div class="topics"><span>8 perspectives</span><span>genome-type filter</span><span>RT phylogeny</span><span>cases &amp; QC</span></div>
+    </a>
+    <a class="card" href="/help/vector.html">
+      <h3>Vector&ndash;Host DB</h3>
+      <div class="path">/relations/?tab=vector</div>
+      <p>Insect vector and plant host interaction layer, now part of <code>/relations/</code>. 1,910 virus entries merged from VIP-DB and WUR, of which 682 carry vector associations (2,092 validated VH triplet rows) and 1,795 merged relations; 184 vectors and 15 transmission labels in the current evidence index.</p>
+      <div class="topics"><span>vector taxonomy</span><span>transmission mode</span><span>host range</span></div>
+    </a>
+    <a class="card" href="/help/genes.html">
+      <h3>Resistance Genes & sRNAs</h3>
+      <div class="path">/genes/</div>
+      <p>RefPlantNLR 415 NLRs + 11,780 sRNA pathway genes + 3,996 UPS components + 83,166 miRNAs + 322K vsiRNAs + 59 antiviral NLR effectors.</p>
+      <div class="topics"><span>NLR browser</span><span>sRNA genes</span><span>miRNA</span><span>vsiRNA</span></div>
+    </a>
+    <a class="card" href="/statistics/coverage/">
+      <h3>Data Coverage Matrix</h3>
+      <div class="path">/statistics/coverage/</div>
+      <p>5,058 virus entries (4,928 plant-scope) × 10 dimensions: sequence, complete genome, host, vector, primer, structure, photo, symptom, DPV and literature. Gap counts, priority triage and per-species links to the entity page.</p>
+      <div class="topics"><span>gap analysis</span><span>priority</span><span>entity links</span><span>CSV export</span></div>
+    </a>
+    <a class="card" href="/evidence/">
+      <h3>Evidence Beta</h3>
+      <div class="path">/evidence/</div>
+      <p>Source-linked candidate evidence records with supporting quotes, automated consistency checks, curation states and audit flags. Beta: verify the quote and the primary source before reuse.</p>
+      <div class="topics"><span>quote traceability</span><span>review states</span><span>plant scope</span><span>CSV/JSON export</span></div>
+    </a>
+    <a class="card" href="/alerts/">
+      <h3>Outbreak Events</h3>
+      <div class="path">/alerts/</div>
+      <p>Official pest reports (IPPC/NAPPO), curated alerts (EPPO), EFSA horizon scanning, fast signals (ProMED) and plant-virus-linked WTO SPS notifications. Source status, dates and article-level provenance; no risk score.</p>
+      <div class="topics"><span>official reports</span><span>alerts</span><span>signals</span><span>SPS notifications</span><span>country view</span></div>
+    </a>
+    <a class="card" href="/regulatory/">
+      <h3>Quarantine Status</h3>
+      <div class="path">/regulatory/</div>
+      <p>Curated national quarantine status registry: 1954 entries / 568 virus names from EU 2019/2072 Annex II/IV, China's 2007+2021+2024 import lists, Japan's quarantine list, Korea's prohibited-pathogen list, Canada's CFIA regulated pest list, selected APHIS pages and 27 NPPO lists. Official source and local mirror per row; a missing row means not yet curated.</p>
+      <div class="topics"><span>quarantine lists</span><span>jurisdictions</span><span>virus regulations</span><span>official text</span><span>CSV</span></div>
+    </a>
+    <a class="card" href="#methods">
+      <h3>Methods &amp; Limitations</h3>
+      <div class="path">#methods (on this page)</div>
+      <p>How data are collected, how coverage is defined, how evidence records are produced, what the platform does not claim, and how to cite a data version or an evidence record.</p>
+      <div class="topics"><span>data sources</span><span>versioning</span><span>limitations</span><span>citation</span></div>
+    </a>
+    <a class="card" href="/help/mcp.html">
+      <h3>Hosted MCP · Agent Access</h3>
+      <div class="path">/help/mcp.html · /mcp</div>
+      <p data-i18n="The hosted service is separate from the downloadable connector. Personal access and quotas depend on the signed-in account.|托管服务与可下载的本地连接器相互独立。个人访问权限和配额取决于登录账号。">The hosted service is separate from the downloadable connector. Personal access and quotas depend on the signed-in account.</p>
+      <div class="topics"><span>hosted MCP</span><span>tokens</span><span>permissions</span><span>agent</span><span>quota</span></div>
+    </a>
+    <a class="card" href="/help/api.html">
+      <h3>REST API · MCP · Agent Skills</h3>
+      <div class="path">/help/api.html · /api/v1</div>
+      <p data-i18n="REST and OpenAPI documentation, plus the downloadable local MCP connector and three agent skills. See the client manifest for versioned counts.|REST、OpenAPI 文档、本地 MCP 连接器及三个智能体技能包。各版数量以客户端清单为准。">REST and OpenAPI documentation, plus the downloadable local MCP connector and three agent skills. See the client manifest for versioned counts.</p>
+      <div class="topics"><span>REST API</span><span>OpenAPI 3.0.3</span><span>MCP</span><span>agent skills</span><span>curl / Python</span></div>
+    </a>
+    <a class="card" href="/help/primers.html">
+      <h3>Detection Primers</h3>
+      <div class="path">/primers/</div>
+      <p>83,830 unique PCR/qPCR primer pairs for 4,789 plant virus species. Per-pair validation is not included in this release; every row is marked Validation_Status=not_in_release. Includes degenerate primers and whole-genome tiling designs.</p>
+      <div class="topics"><span>PCR primers</span><span>qPCR</span><span>degenerate</span><span>tiled amplicons</span></div>
+    </a>
+    <a class="card admin-only" href="/help/onekp.html">
+      <h3>1KP Virome</h3>
+      <div class="path">/onekp/</div>
+      <p>Virus detection across 1,341 plant transcriptomes from the OneKP project. 96 virus species (118 high-confidence detections) with interactive coverage and prevalence analysis.</p>
+      <div class="topics"><span>transcriptomes</span><span>coverage</span><span>prevalence</span></div>
+    </a>
+    <a class="card admin-only" href="/sra/methods">
+      <h3>SRA Monitor — Methods &amp; Definitions</h3>
+      <div class="path">/sra/ · /sra/methods</div>
+      <p>How SRA plant-virus monitoring is built: run queue, STAT k-mer spots, plant-virus scope (50 seed families), ICTV synonym folding, evidence thresholds, tripartite co-occurrence rules, candidate tiers, LOGAN downloads and JSON API.</p>
+      <div class="topics"><span>data sources</span><span>thresholds</span><span>tiers</span><span>API</span></div>
+    </a>
+    <a class="card" href="/help/uniprot3d.html">
+      <h3>Structures &amp; Coverage Atlas</h3>
+      <div class="path">/structures3d/</div>
+      <p>Two views of the plant-virus structure layer. <b>Coverage atlas</b>: 13,519 representative-genome proteins / 4,448 species, 12,734 (94.2%) with a structural model; per-species completeness and pending-prediction gaps. <b>3D library</b>: RVPSD AF2 / AF3 / ESMFold2 / SELF / homology models (48,795 models across 4,224 species, Molstar viewer, pLDDT coloring).</p>
+      <div class="topics"><span>coverage atlas</span><span>protein search</span><span>3D viewer</span><span>pLDDT colors</span></div>
+    </a>
+    <a class="card" href="/features/">
+      <h3>Sequence Features &amp; RNA</h3>
+      <div class="path">/features/</div>
+      <p>Per-accession RNA secondary-structure predictions (arc plot, pairing-depth profile, 2D diagram, ScanFold window scan) plus residue-level protein feature tracks. All structures are computational predictions, not experimental validation.</p>
+      <div class="topics"><span>RNAfold structures</span><span>ScanFold</span><span>protein tracks</span><span>taxonomy browser</span></div>
+    </a>
+  </div>
+
+  <div class="sec">🔬 Analysis Tools</div>
+  <div class="grid">
+    <a class="card" href="/compare/">
+      <h3>Coverage Comparison</h3>
+      <div class="path">/compare/</div>
+      <p>Compare coverage profiles between two virus groups: a family-by-dimension presence heatmap, an A/B comparison table with percentage-point deltas, and the highest-priority gap species in each group.</p>
+      <div class="topics"><span>family heatmap</span><span>A/B compare</span><span>gap ranking</span><span>deep links</span></div>
+    </a>
+    <a class="card" href="/explore/">
+      <h3>Virus Explorer</h3>
+      <div class="path">/explore/</div>
+      <p>Ten independent dimension pages — country, time period, host, molecular type, genome structure, symptom, family/genus, vector, transmission and control — each with its own interactive chart and drill-down table. Single-virus dossiers live in /viruspage/.</p>
+      <div class="topics"><span>country map</span><span>time series</span><span>host / vector</span><span>taxonomy</span></div>
+    </a>
+    <a class="card admin-only" href="/help/fold.html">
+      <h3>Batch Folding Queue (fold_web)</h3>
+      <div class="path">/help/fold.html · 16.fold_web · internal</div>
+      <p>ColabFold batch prediction console for the structure atlas: collect → predict → ingest into structures_index (sources += SELF). Live coverage panel, job queue with logs/retry/delete, FASTA/result-ZIP upload, Foldify manual channel. GPU server only — access via SSH port forwarding.</p>
+      <div class="topics"><span>ColabFold queue</span><span>coverage panel</span><span>job logs</span><span>Foldify export</span></div>
+    </a>
+    <a class="card" href="/help/identify.html">
+      <h3>Identify</h3>
+      <div class="path">/identify/</div>
+      <p>Metagenomic virus classifier. Upload FASTQ reads or assembled contigs, get taxonomic classification with Krona/Sankey visualization.</p>
+      <div class="topics"><span>FASTQ upload</span><span>contig classification</span><span>8-rank taxonomy</span><span>Krona plot</span></div>
+    </a>
+    <a class="card" href="/help/orfann.html">
+      <h3>ORF &amp; Protein Annotation</h3>
+      <div class="path">/orfann/</div>
+      <p>Six-frame ORF prediction with reference-library protein annotation. Evidence tiers E0–E7, start-codon correction, fusion-ORF splitting, gbdraw genome maps, and a full HTTP API for batch use.</p>
+      <div class="topics"><span>ORF prediction</span><span>protein annotation</span><span>evidence tiers</span><span>HTTP API</span></div>
+    </a>
+    <a class="card" href="/help/pamirdb.html">
+      <h3>PV-miRNA (PAmiRDB)</h3>
+      <div class="path">/pamirdb/</div>
+      <p>miRNA-virus target prediction workbench. Custom Smith-Waterman alignment engine with local heuristic recheck layers (no external tools). 14,314 high-confidence core predictions (218,466 total) across 391 plant species and 44 virus families (2026-11-17 orientation-fixed rerun).</p>
+      <div class="topics"><span>Sankey diagram</span><span>network graph</span><span>position map</span><span>consensus tier</span></div>
+    </a>
+    <a class="card" href="/help/phylo.html">
+      <h3>Virus Phylogeny</h3>
+      <div class="path">/reference/phylo/（one page · two tabs）</div>
+      <p>Two complementary views: the ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) with an optional grey non-plant backbone, and 38 official ICTV molecular trees with branch lengths and support values.</p>
+      <div class="topics"><span>taxonomy tree</span><span>circular layout</span><span>molecular trees</span><span>support filter</span></div>
+    </a>
+    <a class="card" href="/help/virus-structure.html">
+      <h3>Virus Structure — Methods &amp; Scope</h3>
+      <div class="path">/virus-structure/ · /help/virus-structure.html</div>
+      <p>ScanFold 2.0 RNA secondary-structure scanning and RCSB/MODELLER protein homology modeling: parameters, outputs, DOPE interpretation, retention, limitations and the one-click handoff to docking.</p>
+      <div class="topics"><span>ScanFold 2.0</span><span>MODELLER</span><span>DOPE</span><span>limitations</span></div>
+    </a>
+    <a class="card" href="/docking/">
+      <h3>Structure-based Docking</h3>
+      <div class="path">/docking/</div>
+      <p>Upload a protein structure (PDB/mmCIF) and ligands (SDF/MOL/MOL2/SMILES), run AutoDock Vina online, then read scores, 3D poses and 2D interaction diagrams. The four-step structure-to-figure workflow is documented below.</p>
+      <div class="topics"><span>AutoDock Vina</span><span>blind docking</span><span>3D pose</span><span>2D interaction map</span></div>
+    </a>
+    <a class="card" href="/help/taxablast.html">
+      <h3>Virus Classified (TaxaBLAST)</h3>
+      <div class="path">/taxablast/</div>
+      <p>Upload FASTA and run the official ICTV TaxaBLAST engine against the VMR MSL41 exemplar library; each sequence returns hits, similarity and the full taxonomic lineage. No login required.</p>
+      <div class="topics"><span>blastn/blastx</span><span>ICTV MSL41</span><span>taxonomic lineage</span><span>no login</span></div>
+    </a>
+    <a class="card" href="/tools/wasm-consensus/">
+      <h3>Sequence Tools</h3>
+      <div class="path">/tools/wasm-consensus/ · /tools/sdt/ · /tools/phylo/</div>
+      <p>Browser-local sequence workbench: build segmented consensus genomes from reads/contigs, compute pairwise SDT identity and demarcation clusters, or build NJ trees and synteny overlays. Sequences stay in the browser.</p>
+      <div class="topics"><span>consensus genome</span><span>SDT identity</span><span>NJ tree</span><span>synteny overlay</span></div>
+    </a>
+    <a class="card" href="/tools/walrus/">
+      <h3>Virus-Genetics</h3>
+      <div class="path">/tools/walrus/</div>
+      <p>HyPhy / WALRUS workbench in WebAssembly: codon alignment, MG94 tree, recombination ΔBIC scan and selection-pressure tests, plus a cross-species gene catalog, species cohorts and genome→CDS extraction.</p>
+      <div class="topics"><span>WALRUS WASM</span><span>recombination ΔBIC</span><span>selection tests</span><span>gene catalog</span></div>
+    </a>
+    <a class="card" href="/tools/evolution/">
+      <h3>Virus-Evolution (TreeTime)</h3>
+      <div class="path">/tools/evolution/</div>
+      <p>Select strains, run MAFFT / FastTree, then inspect variation, tree and TreeTime phylodynamics; jobs persist aligned FASTA, metadata and reference, and export a reference-based mutation table and bundle.</p>
+      <div class="topics"><span>MAFFT/FastTree</span><span>TreeTime</span><span>mutation table</span><span>job bundle</span></div>
+    </a>
+    <a class="card admin-only" href="/serratus/">
+      <h3>Serratus Discovery</h3>
+      <div class="path">/serratus/</div>
+      <p>Plant-virus family surveillance over SRA: 199,329 family candidates across 42 families and 110,933 runs, 21 detectable families, 6,268 plant-family OTUs, 3,239 new-genus and 830 novel-species candidates.</p>
+      <div class="topics"><span>SRA surveillance</span><span>family candidates</span><span>novel species</span><span>discovery tiers</span></div>
+    </a>
+    <a class="card" href="/workflow/">
+      <h3>MMPV Workflow</h3>
+      <div class="path">/workflow/</div>
+      <p>The 13-stage manuscript pipeline with a fast path for known viruses and a discovery path for unknown ones — public data, QC, host removal, detection, assembly, candidate identification and host prediction.</p>
+      <div class="topics"><span>13 stages</span><span>known-virus path</span><span>discovery path</span><span>host prediction</span></div>
+    </a>
+    <a class="card" href="/protein_annotation/">
+      <h3>Protein Annotation DB</h3>
+      <div class="path">/protein_annotation/</div>
+      <p>Per-CDS function and domain evidence for 29,038 plant-virus CDS records: original GenBank product vs canonical function, Pfam/CDD/VOG architecture, evidence tier, family context and structure links.</p>
+      <div class="topics"><span>canonical function</span><span>Pfam/CDD/VOG</span><span>evidence tiers</span><span>structure links</span></div>
+    </a>
+    <a class="card" href="/ncbisub/">
+      <h3>NCBI Submission</h3>
+      <div class="path">/ncbisub/</div>
+      <p>Wizard that combines Identify classification and ORFANN annotation to generate a table2asn / BankIt package (.sqn / .tbl / .val) with a validation report; metadata and authors remain editable.</p>
+      <div class="topics"><span>table2asn</span><span>BankIt package</span><span>validation report</span><span>ledger</span></div>
+    </a>
+    <a class="card" href="/task-center/">
+      <h3>Task Center</h3>
+      <div class="path">/task-center/</div>
+      <p data-i18n="View tasks from this browser session or your account. Save the link and download results before expiry. Private links do not grant access to another reader.|查看当前浏览器会话或账号下的任务。请保存链接并在到期前下载结果。转发私有链接不会授予他人权限。">View tasks from this browser session or your account. Save the link and download results before expiry. Private links do not grant access to another reader.</p>
+      <div class="topics"><span>job history</span><span>status</span><span>result links</span><span>task dock</span><span>completion notice</span><span>expiry</span></div>
+    </a>
+  </div>
+
+  <div class="sec" id="docking-workflow" data-i18n="🧪 Docking Workflow: From Structure to Figure|🧪 对接工作流：从结构到成图">🧪 Docking Workflow: From Structure to Figure</div>
+  <div class="workflow">
+    <p class="workflow-lead" data-i18n="The online tool handles computation; post-processing handles figures.|在线工具负责计算，后处理负责出图">The online tool handles computation; post-processing handles figures.</p>
+    <div class="wf-steps">
+      <div class="wf-step"><b><span class="n">1</span><span data-i18n="Upload structures|上传结构">Upload structures</span></b><span data-i18n="Protein PDB + ligand SDF (drag-and-drop and multi-select, ≤20 MB per file, up to 10 files; instant 3D receptor preview and 2D/3D ligand preview; paste SMILES directly or draw with the molecule editor).|蛋白质 PDB + 配体 SDF（支持拖放与多选，单文件 ≤20 MB、最多 10 个；选择后即时预览受体 3D 与配体 2D/3D 结构；2D 配体直接粘贴 SMILES 或用分子编辑器绘制）。">Protein PDB + ligand SDF (drag-and-drop and multi-select, ≤20 MB per file, up to 10 files; instant 3D receptor preview and 2D/3D ligand preview; paste SMILES directly or draw with the molecule editor).</span></div>
+      <div class="wf-step"><b><span class="n">2</span><span data-i18n="Run docking online|在线对接">Run docking online</span></b><span data-i18n="Automatic hydrogen addition and PDBQT conversion; the box is defined by the ligand (automatic blind box when the ligand lies outside the receptor); Vina exhaustiveness=8, 9 poses.|自动加氢、转 PDBQT、按配体定盒（配体在受体外时自动盲盒），Vina exhaustiveness=8 / 9 poses。">Automatic hydrogen addition and PDBQT conversion; the box is defined by the ligand (automatic blind box when the ligand lies outside the receptor); Vina exhaustiveness=8, 9 poses.</span></div>
+      <div class="wf-step"><b><span class="n">3</span><span data-i18n="Read the results|结果解读">Read the results</span></b><span data-i18n="9-pose score table plus a 3D interaction view (H-bond/hydrophobic/π/ionic dashes with residue labels) and a residue-interaction table; download poses.sdf / complex.pdb / vina.log.|9 个构象打分表 + 3D 互作视图（氢键/疏水/π/离子虚线 + 残基标签）与残基互作表；下载 poses.sdf / complex.pdb / vina.log。">9-pose score table plus a 3D interaction view (H-bond/hydrophobic/π/ionic dashes with residue labels) and a residue-interaction table; download poses.sdf / complex.pdb / vina.log.</span></div>
+      <div class="wf-step"><b><span class="n">4</span><span data-i18n="Post-process figures|后处理绘图">Post-process figures</span></b><span data-i18n="One-click 2D interaction diagram; batch runs have a summary table with per-row inspection; publication composite figures and AI chat run in the local pipeline.|一键生成 2D 相互作用图；批量结果有汇总表，逐条可查看；出版组合图与 AI 对话在本地管线完成。">One-click 2D interaction diagram; batch runs have a summary table with per-row inspection; publication composite figures and AI chat run in the local pipeline.</span></div>
+    </div>
+  </div>
+
+  <div class="sec">🦠 Diseases, Control &amp; Chemistry</div>
+  <div class="grid">
+    <a class="card" href="/diseases/">
+      <h3>Viral Diseases</h3>
+      <div class="path">/diseases/</div>
+      <p>One row per virus × disease × host × symptom × tissue association, with the source unit, evidence and links. Curated disease entities plus EPPO / DPV / literature / PlantPAD / PVDCDB layers.</p>
+      <div class="topics"><span>disease entities</span><span>symptom links</span><span>source provenance</span><span>filters</span></div>
+    </a>
+    <a class="card" href="/explore/symptoms/#differential">
+      <h3>Symptom Differential</h3>
+      <div class="path">/explore/symptoms/#differential</div>
+      <p>Start from field symptoms and narrow candidate viruses by host, tissue and symptom type; continue to profiles, symptom photos and detection primers.</p>
+      <div class="topics"><span>symptom-first search</span><span>host filter</span><span>candidate ranking</span><span>primer handoff</span></div>
+    </a>
+    <a class="card" href="/control/">
+      <h3>Control Measures</h3>
+      <div class="path">/control/</div>
+      <p>12 control strategy types and 8 detection method types, each relation carrying EPPO / DPV / vector-database evidence: 1,284 viruses, 3,048 relations and 5,392 detectable targets.</p>
+      <div class="topics"><span>12 strategies</span><span>detection methods</span><span>evidence quotes</span><span>primer links</span></div>
+    </a>
+    <a class="card" href="/chem/">
+      <h3>Antiviral Chemistry</h3>
+      <div class="path">/chem/</div>
+      <p>Plant antiviral compounds, broad-spectrum antivirals and immunity inducers with PubChem / ChEMBL structures and literature DOI/PMID evidence. Activity values are sentence-level extractions, not validated tables.</p>
+      <div class="topics"><span>compounds</span><span>inducers</span><span>PubChem/ChEMBL</span><span>activity evidence</span></div>
+    </a>
+  </div>
+
+  <div class="sec">💬 Knowledge & Support</div>
+  <div class="grid">
+    <a class="card" href="/help/literature.html">
+      <h3>Literature Tracker</h3>
+      <div class="path">/literature/</div>
+      <p>Automated PubMed monitoring — weekly plant-virus paper discovery, AI-generated summaries and trend analysis. 33,546 papers indexed (master), 7,013 AI-curated entries across 10 categories; the RAG assistant answers over a 6,525-paper verified subset.</p>
+      <div class="topics"><span>weekly updates</span><span>AI summaries</span><span>category filter</span><span>search</span></div>
+    </a>
+    <a class="card" href="/help/knowledge.html">
+      <h3>Knowledge RAG</h3>
+      <div class="path">/knowledge/</div>
+      <p>DPV + ViroidDB backed AI Q&A assistant. Ask plant virology questions in natural language, get referenced answers.</p>
+      <div class="topics"><span>natural language Q&A</span><span>DPV database</span><span>ViroidDB</span><span>cited sources</span></div>
+    </a>
+    <a class="card" href="/resources.html">
+      <h3>📑 Supplementary Resources</h3>
+      <div class="path">/resources.html</div>
+      <p>Curated collection of 100+ public databases and tools for plant virology research: virus sequences, hosts, vectors, metagenomics, primers, transcriptomes, natural products.</p>
+      <div class="topics"><span>databases</span><span>tools</span><span>transcriptome</span><span>medicinal plants</span></div>
+    </a>
+  </div>
+
+</div>
+
+  <section class="faq" id="faq">
+    <h2>Frequently asked questions</h2>
+<details><summary>Why do reference counts differ?</summary><p>The parent metadata has 8,798 rows and NR has 8,567. The older duplicate audit is excluded; the difference is not a verified duplicate count.</p></details>
+<details><summary>Are browser entries ICTV species?</summary><p>No. Browser entries, scope flags, taxonomy labels and official species are different units. See <a href="#numbers">definitions</a>.</p></details>
+    <details><summary>Why do Primers show 4,789 species in the help text but 5,362 on the page?</summary><p><b>4,789</b> species have at least one primer pair. The browse layer and home KPI use the current taxonomy denominator (<b>5,362</b> species / <b>6,783</b> NCBI names). The difference is by design.</p></details>
+    <details><summary>Are the primer recommendation scores wet-lab validation?</summary><p>No. This release does <b>not</b> include the per-pair validation table; every row is marked <code>Validation_Status=not_in_release</code>. Use the scores for shortlisting only and validate in the lab before formal detection.</p></details>
+    <details><summary>Can I reuse the symptom photos in papers or slides?</summary><p>Check the original attribution and item-specific terms. Of 7,820 records, 4,613 have licence text, including 366 with an explicit lack of a reuse licence. See <a href="/license.html">the rights inventory</a>.</p></details>
+    <details><summary>Can I cite an AI summary or a Knowledge RAG answer?</summary><p>Use them for navigation and background, not as an authoritative conclusion. The answer marks citations — open and verify the cited DPV/ViroidDB/literature source. For numbers, use the entity page and <a href="#numbers">counting conventions</a>.</p></details>
+    <details><summary>A virus has no primers / structure / photo — is the data missing or absent?</summary><p>Counts describe this snapshot. Missing means “not curated or not found in the current sources”, not “absent in nature”. Check the coverage matrix for gap flags, and treat a gap as a curation target.</p></details>
+    <details><summary>Does a missing quarantine row mean the virus is not regulated?</summary><p>No. A missing row means <b>not yet curated</b>. The registry is source-linked; always check the official national/regional text before a regulatory decision.</p></details>
+<details><summary>How do I cite a record?</summary><p>Include its primary source, identifier, access date and the <a href="/citation.html">inventory edition</a> you actually used.</p></details>
+    <details><summary>How do I generate a GenBank submission package?</summary><p>Open <a href="/ncbisub/">NCBI Submission</a>, choose the one-click pipeline (Identify + ORFANN) or upload FASTA + ORF TSV, then fill metadata and authors. table2asn produces <code>.sqn/.tbl/.val</code> plus a validation report; automatic annotation still needs manual curation.</p></details>
+  </section>
+
+<section id="methods" class="methods-doc">
+<div class="methods-head">
+<h2 data-i18n="How PVDP builds and updates its database|PVDP 如何建库与更新">How PVDP builds and updates its database</h2>
+<p data-i18n="PVDP connects records from GenBank, ICTV, KEGG Virus–Host DB and other sources to shared virus profiles. The platform maintains a reference collection and links it to literature, disease and regulatory information. Each layer retains its own sources and counting units.|PVDP 将 GenBank、ICTV、KEGG Virus–Host DB 等多源记录关联到同一病毒档案，自主维护参考数据，并关联文献、病害与法规信息。各层保留自己的来源和计数单位。">PVDP connects records from GenBank, ICTV, KEGG Virus–Host DB and other sources to shared virus profiles. The platform maintains a reference collection and links it to literature, disease and regulatory information. Each layer retains its own sources and counting units.</p>
+<p class="pv-schedule" data-i18n="Scheduled updates: monthly for reference data and weekly for literature. Other collections refresh independently. Check the date on each resource rather than treating the website as a single release.|计划更新频率：参考数据每月更新，文献每周更新。其他资源独立维护。请以各资源标注的日期为准，网站整体并非同一批次发布。">Scheduled updates: monthly for reference data and weekly for literature. Other collections refresh independently. Check the date on each resource rather than treating the website as a single release.</p>
+<div class="pv-ref-links"><a href="/reference/" data-i18n="Reference data|参考数据">Reference data</a>
+<a href="/literature/" data-i18n="Literature updates|文献更新">Literature updates</a>
+<a href="/help/releases.html" data-i18n="Update history and counts|更新历史与统计口径">Update history and counts</a>
+<a href="/download.html" data-i18n="Downloads|下载">Downloads</a>
+<a href="/citation.html" data-i18n="Cite PVDP|引用 PVDP">Cite PVDP</a></div>
+</div>
+<div class="methods-wrap">
+
+  <div class="methods-toc">
+<a href="#scope" data-i18n="Scope|适用范围">Scope</a>
+<a href="#sources" data-i18n="Data sources|数据来源">Data sources</a>
+<a href="#version" data-i18n="Versioning|版本管理">Versioning</a>
+<a href="#qc" data-i18n="Quality checks|质量核验">Quality checks</a>
+<a href="#kb-eval" data-i18n="Knowledge retrieval|知识检索">Knowledge retrieval</a>
+<a href="#coverage" data-i18n="Coverage|覆盖范围">Coverage</a>
+<a href="#evidence" data-i18n="Evidence beta|证据测试版">Evidence beta</a>
+<a href="#chem" data-i18n="Chemistry|化学信息">Chemistry</a>
+<a href="#outbreak" data-i18n="Outbreak context|疫情信息">Outbreak context</a>
+<a href="#regulatory" data-i18n="Quarantine status|检疫状态">Quarantine status</a>
+<a href="#limitations" data-i18n="Limitations|局限">Limitations</a>
+<a href="#citation" data-i18n="Citation|引用">Citation</a>
+<a href="#api" data-i18n="API|API">API</a>
+  </div>
+
+  <h2 id="scope">1. Scope — what this platform is and is not</h2>
+  <p>The platform is a plant-virus data resource: curated reference sequences, host and vector associations, primers, symptom photos, endogenous viral elements, protein structures, immune genes, literature and AI-assisted knowledge services. Its unit of curation differs by layer: a sequence record, a species, a reference genome, a primer pair, a photo, or an evidence candidate.</p>
+  <div class="warn"><b>What it is not.</b> It is not a clinical or quarantine decision tool, not a formal risk score, and not a claim that every detected host is a reservoir or every detected vector is competent. A detection, a serological signal, or a phylogenetic similarity is not by itself a transmission event. Always read the primary source.</div>
+
+  <h2 id="sources">2. Data sources</h2>
+  <ul>
+    <li><b>Sequences and taxonomy:</b> NCBI GenBank/RefSeq (full snapshot), ICTV VMR MSL41, NCBI Taxonomy.</li>
+    <li><b>Host and vector associations:</b> GenBank metadata, KEGG Virus-Host DB, WUR Plant Virus Transmission Database, literature extraction, EPPO datasheets.</li>
+    <li><b>Descriptions and symptoms:</b> DPV (Descriptions of Plant Viruses), EPPO Global Database, curated books and open-access papers.</li>
+    <li><b>Immunity and small RNAs:</b> RefPlantNLR, miRBase, PlantRG, PVsiRNAdb.</li>
+    <li><b>Structures:</b> PDB, AlphaFold DB, RVPSD/VAD, in-house AF3/homology/self-fold models.</li>
+    <li><b>Literature:</b> PubMed, bioRxiv, Crossref, OpenAlex.</li>
+    <li><b>Outbreak context:</b> EPPO Reporting Service and Alert List, IPPC official pest reports, NAPPO pest alerts, EFSA horizon scanning, ProMED (link layer), WTO ePing (regulatory layer).</li>
+  </ul>
+
+  <h2 id="version">3. Pipeline and versioning</h2>
+<p data-i18n="Downloads and module indexes update independently. Check the date of each resource. A pipeline date is not a release date.|下载文件和模块索引独立更新，请查看各资源标注的日期。流水线日期并非发布日期。">Downloads and module indexes update independently. Check the date of each resource. A pipeline date is not a release date.</p>
+<p class="admin-only"><a href="/numbers.html#inventory" data-i18n="Candidate file inventory 2026-12-17-rc2 · HOLD|候选文件清单 2026-12-17-rc2 · HOLD">Candidate file inventory 2026-12-17-rc2 · HOLD</a> — <span data-i18n="file hashes and counts for review, not a final data release.|仅供核对文件摘要与计数，并非正式数据发布。">file hashes and counts for review, not a final data release.</span></p>
+<p>For paired files we separately compare row counts, identifier uniqueness and exact order. A successful file check does not certify biological validity.</p>
+
+  <h2 id="kb-eval">3.1 Knowledge retrieval and evaluation</h2>
+  <p>The knowledge service is a retrieval-augmented question-answering layer over the same data snapshot. It is evaluated as a retrieval problem first: an answer is generated only after evidence passages are selected, so <b>R@10</b> (any gold passage in the top-10) is the primary retrieval metric; generation quality is reported separately and is not used to tune retrieval on the benchmark.</p>
+  <figure class="kbfig">
+    <img src="/lib/kb_methods_figure.svg" alt="Figure 1. Corpus composition, retrieval protocol and R@10 by source (95% Wilson intervals) for the Plant Virus Knowledge Base.">
+    <figcaption><b>Figure 1. Corpus composition, retrieval protocol and retrieval quality.</b> (A) Documents by source (log scale); the evaluation snapshot contains <b>49,713 documents / 137,227 passages</b>, of which CountryRegs contributes <b>926 documents from 149 countries/regions</b>. (B) Production retrieval: BM25 top-50 and bge-m3 dense top-25 are fused with reciprocal rank fusion (k=60), capped at two passages per document, then structurally expanded and evidence-checked before generation. (C) R@10 on the 596-question benchmark: production BM25+bge-m3 RRF <b>0.9362</b> (MRR 0.5273); per-source CountryRegs 0.9511 (n=184), DPV 0.8984 (n=128), ICTV 0.9236 (n=144), Papers 0.9643 (n=140). Error bars denote 95% Wilson score intervals. Reference baselines were measured on the pre-expansion corpus and are not directly comparable.</figcaption>
+    <div class="fig-actions"><a href="/lib/kb_methods_figure.png" target="_blank" rel="noopener">PNG · 300 dpi</a><a href="/lib/kb_methods_figure.svg" target="_blank" rel="noopener">SVG</a><a href="/knowledge/">Open the knowledge service →</a></div>
+    <div class="fig-source">Data: <code>/knowledge/stats</code> and the 2026-12-01 596-question run; production hardware 4 vCPU / 16 GiB; retrieval latency 0.96 s/query. Reproduce the figure with <code>python 6.knowledge_rag/make_methods_figure.py</code>; source numbers are frozen in <code>6.knowledge_rag/eval/kb_eval_20261129.json</code>.</div>
+  </figure>
+  <table>
+    <thead><tr><th>System / slice</th><th>n</th><th>R@10</th><th>95% CI</th><th>MRR</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>BM25 reference</td><td>596</td><td>0.8473</td><td>—</td><td>0.7382</td><td>pre-expansion corpus</td></tr>
+      <tr><td>BM25 + ONNX MiniLM reranker</td><td>596</td><td>0.9060</td><td>—</td><td>0.7788</td><td>pre-expansion corpus</td></tr>
+      <tr><td><b>Production: BM25 + bge-m3 dense RRF</b></td><td>596</td><td><b>0.9362</b></td><td>0.914–0.953</td><td>0.5273</td><td>current corpus; no cross-encoder</td></tr>
+      <tr><td>CountryRegs</td><td>184</td><td>0.9511</td><td>0.910–0.974</td><td>—</td><td>current corpus</td></tr>
+      <tr><td>DPV</td><td>128</td><td>0.8984</td><td>0.834–0.940</td><td>—</td><td>current corpus</td></tr>
+      <tr><td>ICTV</td><td>144</td><td>0.9236</td><td>0.868–0.957</td><td>—</td><td>current corpus</td></tr>
+      <tr><td>Papers</td><td>140</td><td>0.9643</td><td>0.919–0.985</td><td>—</td><td>current corpus</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:11.5px;color:#8a99a8">95% CI = Wilson score interval; reference rows use a different corpus snapshot and are shown for context only.</p>
+  <div class="note"><b>Metric definition.</b> A question is a hit if any gold (source, title, section) triple appears in the top-10 retrieved passages; MRR is the reciprocal rank of the first hit. The 596-question set contains 184 CountryRegs / 128 DPV / 144 ICTV / 140 Papers questions. Gold anchors are tied to the corpus snapshot and were not re-annotated after corpus expansion; R@10 is therefore a retrieval-robustness check, not an answer-correctness score.</div>
+
+  <h3>Production configuration</h3>
+  <table>
+    <thead><tr><th>Component</th><th>Production value</th></tr></thead>
+    <tbody>
+      <tr><td>Retriever</td><td>BM25 top-50 + bge-m3 dense top-25; reciprocal rank fusion (k=60); per-document cap 2; structural lookup/expansion</td></tr>
+      <tr><td>Reranker</td><td>None (cross-encoder disabled)</td></tr>
+      <tr><td>Generator</td><td>DeepSeek chat API, grounded on retrieved passages; not used to tune retrieval</td></tr>
+      <tr><td>Corpus / index</td><td>49,713 documents / 137,227 passages; 137,227 dense vectors (1024-d)</td></tr>
+      <tr><td>Concurrency / hardware</td><td>2 hybrid slots; 4 vCPU / 16 GiB; 0.96 s/query retrieval (generation excluded)</td></tr>
+      <tr><td>Snapshot</td><td>2026-12-01; DPV 421; CountryRegs 926 / 149 countries</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>Cite this figure.</b> Plant Virus Database Platform. Figure 1 — corpus composition, retrieval protocol and retrieval quality (snapshot 2026-12-01). <a href="/help/#kb-eval">/help/#kb-eval</a>. For the platform citation, see <a href="#citation">§9 Citation</a>.</div>
+  <h3>Reproduce Figure 1</h3>
+  <pre><code>python 6.knowledge_rag/make_methods_figure.py
+
+# inputs
+#   6.knowledge_rag/eval/kb_eval_20261129.json
+#   /knowledge/stats
+
+# outputs
+#   docs/lib/kb_methods_figure.svg
+#   docs/lib/kb_methods_figure.png   (300 dpi)</code></pre>
+
+  <h2 id="coverage">4. Coverage matrix — definitions</h2>
+  <p>For each species the matrix records whether at least one record exists in each of ten dimensions. “Present” is a presence flag, not a quality grade. “Missing” means not found in this snapshot, not proof that the data does not exist elsewhere.</p>
+  <table>
+    <thead><tr><th data-i18n="Dimension|维度">Dimension</th><th>What counts as present</th><th>Typical source</th></tr></thead>
+    <tbody>
+      <tr><td>Sequence</td><td>At least one GenBank nucleotide record mapped to the species</td><td>NCBI</td></tr>
+      <tr><td>Complete genome</td><td>At least one record marked complete for its genome segment</td><td>NCBI / curation</td></tr>
+      <tr><td>Host range</td><td>At least one curated or metadata-derived host association</td><td>GenBank / literature / DPV</td></tr>
+      <tr><td>Vector</td><td>At least one vector or transmission record</td><td>VH / WUR / EPPO</td></tr>
+      <tr><td>Primer</td><td>At least one PCR/qPCR primer pair</td><td>Primer pipeline</td></tr>
+      <tr><td data-i18n="Structure|结构">Structure</td><td>At least one protein structure or model</td><td>PDB / AFDB / RVPSD / in-house</td></tr>
+      <tr><td>Photo</td><td>At least one symptom photo</td><td>EPPO / DPV / Bugwood / papers</td></tr>
+      <tr><td>Symptom text</td><td>At least one symptom description</td><td>DPV / papers / EPPO</td></tr>
+      <tr><td>DPV entry</td><td>A linked DPV datasheet</td><td>DPV</td></tr>
+      <tr><td data-i18n="Literature|文献">Literature</td><td>At least one linked paper</td><td>PubMed / Crossref</td></tr>
+    </tbody>
+  </table>
+  <p><b>Priority</b> combines the number of missing dimensions with the amount of existing evidence; it is a triage aid for data completion, not a scientific ranking. <b>Geography</b> and <b>metadata</b> gaps are reported separately because they are properties of sequence records rather than species-level resources.</p>
+  <h3>Host plant tree</h3>
+  <p>The <a href="/relations/hosts/">Host Plant Tree</a> groups host names from the curated host-range table into Cultivated / Wild, four crop categories (Food, Cash, Forage &amp; green manure, Horticultural), plant families and host species. Plant families/orders come from the local NCBI taxdump after host_name_bridge normalization. Crop categories are curated rules for navigation, not an official crop classification; “Wild / Other” means no crop rule matched. The tree is a host-range browsing aid, not a quarantine or host-status determination. A “Top host families” panel ranks families by host–virus links, and <code>?q=</code> deep links (for example from a virus entity page) pre-fill the search.</p>
+
+  <h3>Virus entity cards &amp; filters</h3>
+  <p>Entity-level context is now embedded in the reference browsers (<a href="/reference/segmented.html">Segmented</a> and <a href="/reference/nonsegmented.html">Non-Segmented</a>). Each record table carries a filter bar for virus/family/genus/host text search, family, genus, regulatory status and data assets; clicking a species name opens an entity card with taxonomy, sequence/complete-genome counts, host and country counts, data-availability chips, and official regulatory rows. Cards link straight to the virus profile, coverage matrix, evidence layer, host tree and regulatory registry. The card and filter data come from the coverage matrix, MSL41 taxonomy, host-range table, regulatory registry, outbreak context and evidence index (<b>4,952 plant-scope virus entities</b>; local snapshot counts, not global distributions). Rebuild with <code>python scripts/build_virus_directory.py</code>; outputs are <code>docs/data/virus_entity_lookup.json</code> and <code>docs/data/virus_filter_index.json</code> (the older <code>/viruses/</code> page now redirects to the reference hub). The reference pages also carry an <b>ICTV MSL41 taxonomy sidebar</b>: a compact Realm→Family view by default, with a Full lineage toggle (Kingdom/Phylum/Class/Order/Genus), search and click-to-filter. It is taxonomy, not a phylogeny; node counts are plant-scope species counts. Three non-plant sequence contaminants (one fish ranavirus, two phages) are excluded from the tree and listed in <code>docs/data/reference_taxonomy.json</code>. Rebuild with <code>python scripts/build_reference_taxonomy.py</code>.</p>
+
+  <h2 id="evidence">5. Evidence beta — ontology, states and checks</h2>
+  <div class="note">The evidence layer is a <b>preview (beta)</b>. Records are extracted from abstracts, datasheets and full text by an LLM, then passed through rule checks. A curator flag may be present but most records have not been manually re-read. Inclusion means the quoted text supports the extracted claim; it does <b>not</b> mean the claim was independently reproduced.</div>
+  <h3>Preview categories</h3>
+  <table>
+    <thead><tr><th>Category</th><th>Example types</th><th>Boundary rule</th></tr></thead>
+    <tbody>
+      <tr><td>Detection &amp; Surveillance</td><td>Virus isolation, molecular detection, serology, survey/reservoir ecology</td><td>Detection is not isolation; seropositivity is not active infection; a positive sample is not a reservoir claim.</td></tr>
+      <tr><td>Transmission &amp; Vector</td><td>Vector transmission, graft/mechanical transmission, seed/pollen transmission</td><td>Virus detected in a vector is not transmission; transmission mode requires an experiment or explicit field evidence.</td></tr>
+      <tr><td>Experimental Infection</td><td>Host-range experiment, symptom/pathogenicity experiment, experimental transmission</td><td>Experimental host status is kept separate from natural host status.</td></tr>
+      <tr><td>Functional Mechanism</td><td>Resistance mechanism, molecular adaptation</td><td>Neutral sequence variation is not an adaptive mechanism.</td></tr>
+      <tr><td>Genomic Evolution</td><td>Recombination/reassortment, phylogenetic evolution</td><td>Recombination is used only when genome exchange is the central claim.</td></tr>
+    </tbody>
+  </table>
+  <h3>Record states</h3>
+  <ul>
+    <li><span class="pill st-applied" style="display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:9px;background:#e6f6ec;color:#1e6b45">applied</span> written into the vector-host database.</li>
+    <li><b>pending</b> detection facts waiting for schema or helper support.</li>
+    <li><b>needs review</b> automated checks flagged ambiguity (species not in quote, partial value, dimension mismatch, etc.).</li>
+    <li><b>reconciled</b> passed reconciliation but not applied.</li>
+    <li><b>extracted</b> candidate only.</li>
+  </ul>
+  <h3>Automated checks</h3>
+  <p>Each record carries: species-in-quote, value-in-quote (full/partial/none), dimension match, structure match, detection strength, and value coverage. Review-flagged records are retained, not hidden, so the audit trail is reproducible. Excluded candidates remain visible in the source TSVs under <code>20.coverage_audit/out/</code>.</p>
+
+  <h2 id="outbreak">6. Outbreak context — reports, alerts and signals</h2>
+  <div class="note">The <a href="/alerts/">outbreak-context layer</a> is an audit surface, not an evidence layer and not a risk assessment. It answers “what was reported, by whom, when”. A source may be official while a single item is preliminary; a signal may be fast while unconfirmed. The two are never merged into a single truth.</div>
+  <h3>Four layers</h3>
+  <table>
+    <thead><tr><th data-i18n="Tier|层级">Tier</th><th>Examples</th><th>How to read it</th></tr></thead>
+    <tbody>
+      <tr><td>Official report</td><td>IPPC country pest reports, NAPPO Official Pest Reports</td><td>Submitted by an NPPO; still check whether the item is a detection, a quarantine measure, or an update.</td></tr>
+      <tr><td>Official alert</td><td>EPPO Reporting Service, EPPO Alert List, EFSA horizon scanning</td><td>Curated/early-warning material; useful for triage, not a confirmation of outbreak scale.</td></tr>
+      <tr><td>Regulatory</td><td>WTO ePing SPS notifications</td><td>A trade/regulatory measure; its existence does not prove an outbreak.</td></tr>
+      <tr><td>Signal</td><td>ProMED-mail</td><td>Fast, often unconfirmed; treat as a lead and verify against official sources.</td></tr>
+      <tr><td>Reference</td><td>CABI ISC/CPC, PlantwisePlus, EPPO datasheets</td><td>Datasheets/distribution/management; not an event feed.</td></tr>
+    </tbody>
+  </table>
+  <h3>Data rules</h3>
+  <ul>
+    <li>Dates are stored separately: observed, reported, published. They are not substituted for one another.</li>
+    <li>Status is explicit: <b>confirmed</b>, <b>suspected</b>, <b>unknown</b>. A second report does not automatically upgrade a suspected item.</li>
+    <li>Counts and affected areas stay source-specific and are not summed across sources.</li>
+    <li>Each item keeps its source URL, source record id, first/last seen time and revision history.</li>
+    <li>Absence of a report is not evidence of absence; reporting effort varies by country and crop.</li>
+    <li>No risk score, no “event truth” calculation, no automatic ranking of countries.</li>
+  </ul>
+  <h3>Source access status</h3>
+  <p>The <a href="/alerts/">/alerts/</a> page shows each source's access mode. <b>live</b> means the adapter parses a public page/feed; <b>link-only</b> or <b>manual</b> means the source is catalogued but requires a login, is JavaScript-only, blocks automated clients, or is a subscription product (ProMED search, ePing, UK/AU/CN portals, CABI). The catalog is still useful: users can jump to the authoritative page and verify manually.</p>
+  <p>Rebuild the context layer with <code>python 51.outbreak_context/run_all.py</code>; the generated files are <code>docs/data/outbreak_context.json</code> and <code>docs/data/outbreak_sources.json</code>.</p>
+
+  <h2 id="regulatory">7. Quarantine status registry — official texts plus a documented index</h2>
+  <div class="note">The <a href="/regulatory/">Quarantine status</a> registry and <a href="/country/">country view</a> use a <b>curated registry of plant-virus quarantine/regulatory status</b>. The six core jurisdictions are parsed from official legal/program texts. The 27 formerly source-linked NPPOs now use the <b>QPests regulated-list index</b> (category Viruses/Viroids, with the regulation file recorded where available) plus official national supplements for Colombia, South Africa, Saudi Arabia, Pakistan and Kenya. QPests is treated as an index, not as a substitute for the legal text.</div>
+  <h3>Current entry-level coverage</h3>
+  <table>
+    <thead><tr><th>Jurisdiction</th><th>Source text</th><th>Entries</th><th data-i18n="Status|状态">Status</th></tr></thead>
+    <tbody>
+      <tr><td>EU-27</td><td>Commission Implementing Regulation (EU) 2019/2072, Annex II Part A/B F and Annex IV Parts A–L</td><td>104</td><td>Annex II union quarantine pests; Annex IV RNQPs; applies to all EU member states</td></tr>
+      <tr><td data-i18n="China|中国">China</td><td>2007 list (MOA Announcement 862) + 2021 (Announcement 413) + 2024 (Announcement 845) amendments</td><td>46</td><td>39 virus/viroid entries from 2007; 2 from 2021 (ToBRFV, MDMV); 5 from 2024 (CLVd, HPWMoV, PCFVd, TCDVd, ToLCNDV)</td></tr>
+      <tr><td>Japan</td><td data-i18n="Plant Protection Act Enforcement Regulations Appendix 1 (quarantine pests)|植物防疫法施行規則 別表一（検疫有害動植物）">Plant Protection Act Enforcement Regulations Appendix 1 (quarantine pests)</td><td>130</td><td data-i18n="Quarantine pest list; latest amendment 2026-06-17 (Reiwa 08 Notification 768)|Quarantine pest list; latest amendment 2026-06-17 (令和08年告示768)">Quarantine pest list; latest amendment 2026-06-17 (Reiwa 08 Notification 768)</td></tr>
+      <tr><td>Korea</td><td>APQA 금지병 list (Plant Protection Act)</td><td>2</td><td>Prohibited-pathogen list parsed (13 entries, 2 viruses/viroids); managed/RNQP lists not consolidated — partial coverage</td></tr>
+      <tr><td>United States</td><td>APHIS plant pest and disease program pages (seed)</td><td>3</td><td>CGMMV under official control; plum pox eradicated; PVY nonquarantine regulated</td></tr>
+      <tr><td>Canada</td><td>CFIA List of pests regulated by Canada (Plant Protection Act)</td><td>63</td><td>Virus entries from the official regulated pest table; CFIA directives retained in notes</td></tr>
+      <tr><td>27 NPPOs</td><td>QPests regulated-list index (Viruses/Viroids) + official supplements for Colombia, South Africa, Saudi Arabia, Pakistan and Kenya</td><td>1606</td><td>22 QPests-entry-level, 4 official, 1 legacy; Argentina 137, Mexico 176, Colombia 184, Peru 109, UK 113, Egypt 100, Türkiye 94, India 86, Ecuador 82, Thailand 69, Saudi Arabia 68, Morocco 61, Malaysia 59, Israel 45, Indonesia 38, Ukraine 33, Brazil 31, Russia 29, Chile 26, Philippines 18, Australia 13, New Zealand 9, Pakistan 8, Bangladesh 7, Viet Nam 5, South Africa 4, Kenya 2</td></tr>
+      <tr><td><b>Total</b></td><td><b>33 entry-level jurisdictions</b></td><td><b>1954</b></td><td><b>568 unique virus/viroid names; 1824 matched to ICTV names; 130 unmatched retained</b></td></tr>
+    </tbody>
+  </table>
+  <p><b>All 33 registered jurisdictions now have entry-level rows.</b> The 27 NPPOs that were previously marked <code>source-linked</code> (Australia, New Zealand, UK, Brazil, India, South Africa, Argentina, Chile, Mexico, Russia, Türkiye, Ukraine, Egypt, Morocco, Israel, Saudi Arabia, Pakistan, Bangladesh, Viet Nam, Thailand, Indonesia, Malaysia, Philippines, Colombia, Peru, Ecuador, Kenya) were curated on 2026-11-18. Countries whose NPPO blocks automated access were resolved through the QPests regulation-file index, IPPC reporting obligations, FAOLEX, or official NPPO pages; the exact source URL is stored on every row.</p>
+  <p>Clicking a virus name or <b>Details</b> in the regulatory table opens a QPests-format detail view with nine sections: Basic Information, Photos, Morphological Features, Host Plants, Quarantine Status, Distribution, Genomes, Primers and Literature. Quarantine Status lists every curated row for that virus across jurisdictions; Photos, Host Plants, Distribution, Genomes, Primers and Literature render the underlying records directly from this database's own APIs, not QPests' per-taxon detail data. Primers uses the local PCR/qPCR primer catalog (<code>/api/v1/primers/catalog</code>), grouped into four formats — PCR, qPCR, Degenerate and Tiled — with counts and up to eight primer pairs per format.</p>
+  <h3>Data model</h3>
+  <ul>
+    <li><b>status_id</b>: stable hash of jurisdiction + virus + status + section.</li>
+    <li><b>jurisdiction_id / applies_to</b>: EU rows apply to the EU-27 list; country rows carry ISO3.</li>
+    <li><b>virus_name_raw / virus_ictv_name / match_status</b>: raw official name, matched ICTV name, and exact/alias/unmatched flag.</li>
+    <li><b>status_raw / status_group</b>: official wording plus normalized group (quarantine, RNQP, official control, eradicated, non-quarantine regulated).</li>
+    <li><b>year_added / effective_date / section / source_url</b>: version and article-level provenance.</li>
+    <li><b>family / genus / order</b>: joined from ICTV MSL41 species table.</li>
+    <li><b>host_count / host_examples</b>: joined from our curated host-range table.</li>
+    <li><b>report_country_count / report_countries_top</b>: number of countries in our GenBank metadata, not QPD distribution.</li>
+    <li><b>freshness</b>: fresh (≤2 years), regular (≤5 years), stable (&gt;5 years), unknown.</li>
+    <li><b>coverage</b>: <code>complete_*</code> (entry-level list parsed), <code>partial_*</code> (subset parsed), <code>seed</code> (selected program pages), <code>entry_level_qpests</code> (QPests regulated-list index), <code>entry_level_official</code> (official NPPO/IPPC page parsed), <code>entry_level_legacy</code> (old in-force schedule), <code>source-linked</code> (official source registered, no entries).</li>
+  </ul>
+  <h3>Rules</h3>
+  <ul>
+    <li><b>Regulatory status ≠ outbreak event.</b> The <a href="/alerts/">Events page</a> is a report stream; the <a href="/regulatory/">Quarantine status registry</a> is current legal/program status.</li>
+    <li><b>Missing row ≠ non-regulated.</b> It means not yet curated in this registry.</li>
+    <li>EU rows are EU-level rules; national additions are not yet curated. China rows are the 2007 list plus two 2021 Amendment 413 entries and five 2024 Amendment 845 entries; the 2009-2013 amendments added non-virus organisms. US rows are a three-virus seed, not a complete US list. Korea rows cover only the APQA prohibited-pathogen list, not the managed/RNQP lists.</li>
+    <li>Name matching is explicit; unmatched official names are retained and visible, not silently dropped.</li>
+    <li>Our registry is compared with QPD as a benchmark only; no QPD rows are copied. See <a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/34.quarantine_registry/QPD_COMPARISON.md">QPD comparison</a>.</li>
+  </ul>
+  <p>The <a href="/qpd/">QPD Benchmark</a> layer imports QPD's public Viruses/Viroids taxon index (808 records; 795 viral + 13 non-viral records flagged) and its 231 country/region source index (84 countries/regions with one or more regulation files, 147 N/A). It is a <b>benchmark and source-discovery layer</b>, not a replacement for our official-text registry: QPD status values are not merged into <code>data/statuses.tsv</code>, and QPD-hosted file copies must be traced to the NPPO/national gazette. The page also carries the QPD methodology counts (41,041 raw entries → 33,358 entries → 9,849 taxa), the virus-specific genome/transcriptome counts (223 / 125), and known links to WTO SPS, IPPC, FAOLEX, ICTV, NCBI, GBIF and EPPO.</p>
+
+  <p>The <a href="/country/">country view</a> also renders a <b>33-jurisdiction coverage matrix</b> with own-entry counts, reported-virus counts, outbreak-event counts, coverage level and last-checked date; it can be filtered and exported as CSV. EU-level rows are not duplicated into member-state own-entry counts.</p>
+  <p>Rebuild with <code>python 34.quarantine_registry/build_registry.py</code>; outputs are <code>docs/data/virus_regulatory_status.json</code>, <code>virus_regulatory_jurisdictions.json</code>, <code>virus_regulatory_summary.json</code> and <code>virus_country_reported.json</code>. API: <code>/api/v1/regulatory/status</code>, <code>/jurisdictions</code>, <code>/summary</code>, <code>/country-reported</code>; host tree: <code>/api/v1/hosts/tree</code>.</p>
+
+  <h2 id="limitations">8. Limitations</h2>
+  <ol>
+    <li><b>Snapshot coverage.</b> Counts describe what is in this snapshot. Missing does not mean absent in nature or in other databases.</li>
+    <li><b>Name reconciliation.</b> Synonyms, abbreviations and historical names can fail to map. Unmatched source names are kept for review rather than silently merged.</li>
+    <li><b>Abstract-level extraction.</b> When full text is unavailable, methods and contextual qualifiers may be incomplete.</li>
+    <li><b>LLM extraction error.</b> Models can omit, merge or misclassify findings. The quote and the linked source remain the verification standard.</li>
+    <li><b>Association is not causation.</b> Detection, serology, receptor compatibility and phylogenetic proximity do not establish reservoir status or transmission.</li>
+    <li><b>Sampling intensity.</b> Maps and counts reflect sampling and reporting effort, not true species richness or prevalence.</li>
+    <li><b>Active curation.</b> Evidence records and coverage flags can change as sources are added, names are resolved, and curators review flagged records.</li>
+  </ol>
+
+  <h2 id="citation">9. Citation</h2>
+<p>Use the <a href="/citation.html">citation formats</a> for the resource, and cite original studies for individual findings.</p>
+<div class="note">The footer date refers to the pipeline, not necessarily the inventory.</div>
+  <p>For an evidence record, include its <code>PVE-…</code> identifier and the linked PMID/DOI. The database citation does not replace the primary source.</p>
+
+  <h2 id="api">10. API and bulk access</h2>
+  <p><span data-i18n="The web interface and REST service can use different cache dates. Check the collection, edition, unit and access rules before comparing totals.|页面与 REST 服务的缓存时间可能不同。比较数量时请核对集合、版本、单位和访问权限。">The web interface and REST service can use different cache dates. Check the collection, edition, unit and access rules before comparing totals.</span> <a href="/help/api.html#rest" data-i18n="REST documentation|REST 文档">REST documentation</a> · <a href="/help/api.html#openapi" data-i18n="OpenAPI|OpenAPI">OpenAPI</a> · <a href="/download.html" data-i18n="Downloads|下载中心">Downloads</a></p>
+
+  <h2 id="chem">11. Chemistry layer — PubChem fields and activity seeds</h2>
+  <p>The chemistry layer (<a href="/chem/">/chem/</a>) upgrades the curated compound list with PubChem identifiers and descriptors, and seeds a structured activity table. It is deliberately split into three evidence levels: <b>curated literature link</b> (a compound–virus pair extracted from a paper), <b>PubChem identity</b> (CID, InChIKey, SMILES, formula, MW, XLogP, TPSA, HBD/HBA, rotatable bonds), and <b>explicit activity value</b> (EC50/IC50/EC90/IC90 or an inhibition rate paired with a number and unit in the same evidence sentence).</p>
+  <table>
+    <thead><tr><th>Field / layer</th><th>Definition</th><th>Boundary rule</th></tr></thead>
+    <tbody>
+      <tr><td><code>PVDB-C…</code></td><td>Stable compound identifier within one chemistry build.</td><td>Do not treat it as a CAS number or a PubChem CID; use <code>pubchem_cid</code> for external links.</td></tr>
+      <tr><td>PubChem identity</td><td>Name match (exact or a small normalisation) to PubChem PUG-REST.</td><td>A CID match confirms chemical identity, not antiviral activity.</td></tr>
+      <tr><td><code>activities[]</code></td><td>Endpoint + value + unit extracted from the curated evidence sentence.</td><td>Marked <code>literature_snippet</code> / <code>unverified</code>; it is not a table-checked measurement and not field efficacy.</td></tr>
+      <tr><td><code>virus_scope</code></td><td><code>plant</code> if the virus name appears in the plant-virus sequence snapshot.</td><td>Name-level scope only; not proof of host range, transmission or field disease.</td></tr>
+    </tbody>
+  </table>
+  <p>The activity table is a <b>seed</b>, not a complete activity database. Only sentences that explicitly pair an endpoint with a numeric value are admitted; the current release contains 76 such rows from the curated snippets (68 plant-virus scope), of which the remainder stay in the not-extracted audit pending full-text extraction. Alongside the compound layer, this release also carries a <b>target layer</b> (<code>PVDB-T</code>, 48,795 entities merged from the UniProt atlas and RVPSD models, <a href="/api/v1/chem/targets">/api/v1/chem/targets</a>), and <b>disease entities</b> (<code>PVDB-D</code>: 469 candidate names, 10,830 raw co-occurrence links; after rule gating and a 364-link manual review, the published layer is <b>512 curated links across 379 diseases</b> (211 base manually reviewed + 248 EPPO datasheet official common names, plus PlantPAD/PVDCDB merges) — supported-tier precision 88.9%, candidate tier 28.5%, 10,466 links rejected) and a <b>control/detection layer</b> (12 method categories, all 12 evidenced; 7,649 records: EPPO datasheet quotes and official quarantine statuses fill the seven previously-empty management categories — quarantine 154, pathway risk 128, certification 65, inspection 52, visual inspection 29, sampling 23, diagnostic protocols 10 — always labelled official_status / datasheet_quote / design-only / quote-supported / keyword-unverified), an <b>immunity-inducer layer</b> (50 inducer entities / 79 inducer×virus records cleaned from the in-house Excel, with canonical virus names, structured doses, efficacy snippets and mechanism tags; the 27 inducer entities absent from the curated compound list are imported into the compound table as <code>entry_kind=immunity_inducer</code>, PVDB-C01671–01697, so the table now totals 1,697 entries; efficacy values come from literature sentences, not measured tables), a <b>compound–target relation layer</b> (5,655 ChEMBL-imported virus-organism relations, 260 of them plant-virus organisms; note: ChEMBL holds no protein-level plant-virus targets, so the compound→PVDB-T→structure join does not close and this is reported as a data fact, not patched over), and a <b>compound-literature co-occurrence layer</b> (33,325-paper corpus scan; 1,199 matched papers, 986 new compound×virus pairs beyond the curated layer, 336 abstract-level activity hits), and four <b>literature-mining layers</b> — vector transmission (866 published edges), host associations (600 published edges), quantified yield-loss claims (167 published), and host resistance claims (1,225 extracted → 412 published after the directional gate) — each rule-extracted with the full source sentence and DOI/PMID, tiered (supported/candidate), and manually audited (40-row stratified samples per layer: 90% / 82.5% / 92.5% / 90% strict-true precision; audits in <code>docs/data/literature_mining_audit.json</code>; resistance-layer precision 90%). The sentence-level browser is at <a href="/litmin/">/litmin/</a>. The activity table now totals 1,041 rows (76 curated snippets + 965 full-text/abstract extractions over the 1,195 source papers, including 32 percent-range rows admitted by the rescue pass), all marked unverified. A separate qualitative layer records 449 valueless activity claims (compound x virus, with evidence sentence, unverified) that fail the numeric gate. API: <a href="/api/v1/chem/stats">/api/v1/chem/stats</a>, <a href="/api/v1/chem/compounds">/api/v1/chem/compounds</a>, <a href="/api/v1/chem/compounds/{id}">/api/v1/chem/compounds/{id}</a>, <a href="/api/v1/chem/similar">/api/v1/chem/similar</a> (Morgan r=2/2048 Tanimoto), <a href="/api/v1/chem/targets">/api/v1/chem/targets</a>, <a href="/api/v1/chem/inducers">/api/v1/chem/inducers</a>, <a href="/api/v1/chem/literature">/api/v1/chem/literature</a>.</p>
+
+  <p style="margin-top:22px"><a href="/statistics/coverage/">← Coverage matrix</a> · <a href="/statistics/">Statistics →</a> · <a href="/evidence/">Evidence beta →</a></p>
+
+
+
+<hr>
+<h2 id="numbers">Counting conventions</h2><p><span class="admin-only"><a href="/numbers.html">File inventory and evidence states</a> · </span><a href="/compare/databases.html">Comparison with other resources</a></p><h3>Earlier module notes · 7 December 2026, not part of the inventory</h3><table><tr><th>Metric</th><th>Earlier value</th><th>Unit</th></tr>
+
+
+
+
+
+
+
+
+
+<tr><td data-i18n="3D structures|3D 结构">3D structures</td><td><b data-i18n="RVPSD: 4,224 species / 48,795 models; best-model layer: 4,067 species / 14,508 models; Atlas (representative genomes): 4,448 species / 13,519 proteins, 12,734 with models|RVPSD：4,224 种 / 48,795 模型；best 模型层：4,067 种 / 14,508 模型；Atlas（代表基因组）：4,448 种 / 13,519 蛋白，其中 12,734 条有模型">RVPSD: 4,224 species / 48,795 models; best-model layer: 4,067 species / 14,508 models; Atlas (representative genomes): 4,448 species / 13,519 proteins, 12,734 with models</b></td><td>structures_index.json + structures_best.json + stats.json</td></tr>
+<tr><td>Gallery</td><td>7,820</td><td>See <a href="/license.html">item-level terms and receipt</a>.</td></tr>
+<tr><td data-i18n="Disease entities (v5)|病害实体 v5">Disease entities (v5)</td><td><b data-i18n="512 links / 379 diseases / 180 viruses|512 链接 / 379 病害 / 180 病毒">512 links / 379 diseases / 180 viruses</b></td><td data-i18n="disease_index_curated_v5.json (211 manual + 248 EPPO + PlantPAD/PVDCDB merged)|disease_index_curated_v5.json（211 人工 + 248 EPPO + PlantPAD/PVDCDB 合并）">disease_index_curated_v5.json (211 manual + 248 EPPO + PlantPAD/PVDCDB merged)</td></tr>
+<tr><td data-i18n="Literature|文献">Literature</td><td><b>33,546 / 7,013</b></td><td data-i18n="Master paper index 33,546; 7,013 AI-curated entries (last updated 2026-12-07). The RAG assistant answers over a 6,525-paper verified subset; do not conflate the three counts.|主索引 33,546 篇；AI 精读 7,013 条（2026-12-07 更新）。RAG 助手使用 6,525 篇已核验子集；三个数字不可混写。">Master paper index 33,546; 7,013 AI-curated entries (last updated 2026-12-07). The RAG assistant answers over a 6,525-paper verified subset; do not conflate the three counts.</td></tr>
+<tr><td data-i18n="Literature mining|文献挖掘">Literature mining</td><td><b>866 / 600 / 167 / 412</b></td><td data-i18n-html="vector/host/impact/resistance &lt;b&gt;published rows&lt;/b&gt;; resistance additionally has 1,225 extracted candidates → 412 published. The per-layer 40-row stratified audit: 82.5–92.5% (resistance 90%).|vector/host/impact/resistance&lt;b&gt;已发布行&lt;/b&gt;；resistance 另有 1,225 条抽取候选 → 412 条发布。各层 40 行分层审计 82.5–92.5%（抗性 90%）">vector/host/impact/resistance <b data-i18n="published rows|已发布行">published rows</b>; resistance additionally has 1,225 extracted candidates → 412 published. The per-layer 40-row stratified audit: 82.5–92.5% (resistance 90%).</td></tr>
+<tr><td data-i18n="Vector triplets|媒介三元组">Vector triplets</td><td><b>2,092 / 1,692</b></td><td data-i18n="2,092 validated VH triplet rows from the VIP-DB source; the merged literature index holds 1,692 triplet groups out of 3,812 de-duplicated claims (3,025 DOIs). The three counts must not be conflated.|VIP-DB 来源的 2,092 行已验证 VH 三元组；合并文献索引为 1,692 个三元组组，来自 3,812 条去重论断（3,025 个 DOI）。三个数字不可混写。">2,092 validated VH triplet rows from the VIP-DB source; the merged literature index holds 1,692 triplet groups out of 3,812 de-duplicated claims (3,025 DOIs). The three counts must not be conflated.</td></tr>
+<tr><td data-i18n="API datasets|API 数据集">API datasets</td><td><b>66</b></td><td>registry.py DATASETS</td></tr>
+<tr><td data-i18n="Primers|引物">Primers</td><td><b data-i18n="83,830 de-duplicated (103,642 designed)|83,830 去重（103,642 设计）">83,830 de-duplicated (103,642 designed)</b></td><td data-i18n="designs ≠ dedup; this must be stated|designs ≠ dedup，须注明">designs ≠ dedup; this must be stated</td></tr>
+<tr><td data-i18n="miRNA predictions|miRNA 预测">miRNA predictions</td><td><b data-i18n="14,314 core / 218,466 full|14,314 核心 / 218,466 全量">14,314 core / 218,466 full</b></td><td data-i18n="prediction ≠ validation; method = in-house SW-DP + heuristics (not a multi-tool consensus); after the 2026-11-17 orientation fix the full set was re-run, and pages default to the core high-confidence layer|预测 ≠ 验证；方法 = 自研 SW-DP + 启发式（非多工具共识）；2026-11-17 方向修复后全量重跑，页面默认核心高置信层">prediction ≠ validation; method = in-house SW-DP + heuristics (not a multi-tool consensus); after the 2026-11-17 orientation fix the full set was re-run, and pages default to the core high-confidence layer</td></tr>
+<tr><td data-i18n="Compounds|化合物">Compounds</td><td><b data-i18n="1,697 (1,670 curated + 27 inducers)|1,697（1,670 curated + 27 诱导剂）">1,697 (1,670 curated + 27 inducers)</b></td><td data-i18n="activity 1,041 rows (76 curated + 965 full-text; 55 interval/bound rows, 43 of them lack a greater/less-than qualifier) + a separate layer of 449 qualitative claims, all unverified, literature-only|activity 1,041 行（76 curated + 965 全文；55 条区间/界值行，其中 43 条缺少大于/小于限定符）+ 449 条定性主张独立层，全部 unverified、literature-only">activity 1,041 rows (76 curated + 965 full-text; 55 interval/bound rows, 43 of them lack a greater/less-than qualifier) + a separate layer of 449 qualitative claims, all unverified, literature-only</td></tr>
+<tr><td>EVE</td><td><b data-i18n="150,136 loci (1,527 genomes)|150,136 位点（1,527 基因组）">150,136 loci (1,527 genomes)</b></td><td data-i18n="integration-site count, not virus species count|整合位点数，不等于病毒种数">integration-site count, not virus species count</td></tr>
+<tr><td data-i18n="Compound–target|化合物-靶标">Compound–target</td><td><b data-i18n="5,655 relations (260 plant viruses)|5,655 关系（植物病毒 260）">5,655 relations (260 plant viruses)</b></td><td data-i18n="ChEMBL compound-target relations|ChEMBL 化合物-靶标关系">ChEMBL compound-target relations</td></tr>
+</table>
+<p><b data-i18n="Counting units|计数单位">Counting units</b>：designs vs dedup · records vs species · labels vs species · predictions vs validated · loci vs viruses · merged entries vs triplets。</p>
+<p><b>Data availability.</b> Check the <a href="/download.html">download centre</a> and <a href="/license.html">layer-specific terms</a>.</p>
+
+<h2 id="qc" data-i18n="Quality control and update cadence|质量控制和更新节律">Quality control and update cadence</h2>
+<p>Update schedules vary by module. For each inventory, the manifest distinguishes checked file pairs from exceptions. Candidate evidence is reported by status, not as a single accuracy estimate.</p>
+<h2 id="declarations" data-i18n="Acknowledgements, funding and competing interests|致谢、资助与利益冲突">Acknowledgements, funding and competing interests</h2>
+<p>We thank the source maintainers listed in <a href="#sources">Data sources</a>. For institutional details, see <a href="/about.html">About PVDP</a>.</p>
+<p data-i18n-html="Citation formats and BibTeX: <a href=&quot;/citation.html&quot;&gt;/citation.html&lt;/a&gt;. Code availability: <a href=&quot;https://github.com/zhangwenda0518/plant_virus_db_pipeline&quot;&gt;GitHub (MIT)</a>; data licensing: <a href=&quot;/license.html&quot;&gt;/license.html&lt;/a&gt;.|引用格式与 BibTeX：<a href=&quot;/citation.html&quot;&gt;/citation.html&lt;/a&gt;。代码：<a href=&quot;https://github.com/zhangwenda0518/plant_virus_db_pipeline&quot;&gt;GitHub（MIT）</a>；数据许可：<a href=&quot;/license.html&quot;&gt;/license.html&lt;/a&gt;。">Citation formats and BibTeX: /citation.html. Code availability: GitHub (MIT). Data licensing: /license.html.</p>
+</div>
+</section>
+
+<footer><span data-i18n="Plant Virus Database Platform|植物病毒数据库平台">Plant Virus Database Platform</span> · <span data-i18n="Help Documentation|帮助文档">Help Documentation</span> · <a href="#methods" data-i18n="Methods|方法与局限">Methods</a> · <span data-i18n="Pipeline date|流水线日期">Pipeline date</span> <span id="pvdb-dv">—</span></footer>
+<script src="/i18n.js?v=20261218f"></script>
+<script src="/lib/site-version.js?v=f0dcd7715cc6"></script>
+<script>
+// The help index and the optional, dated reader may be published separately.
+// Keep the full explanation usable offline and only offer a matching reader.
+(function () {
+  var panel = document.getElementById('publication-years');
+  var link = panel.querySelector('[data-page]');
+  function checkEdition() {
+    if (!panel.open || !window.fetch) return;
+    panel.removeEventListener('toggle', checkEdition);
+    fetch(link.dataset.page, {credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'})
+      .then(function (response) {
+        if (response.status === 200 && /^text\/html(?:;|$)/i.test(response.headers.get('Content-Type') || '')) return response.text();
+      }).then(function (html) {
+        if (!html || !html.includes('id="archive"') || !html.includes(link.dataset.edition)) return;
+        link.href = link.dataset.page;
+        link.hidden = false;
+      }).catch(function () { /* The year comparison above is self-contained. */ });
+  }
+  panel.addEventListener('toggle', checkEdition);
+})();
+</script>
+<script>
+(function(){var v=(window.PVDB_SITE||{}).version||'';if(!v)return;
+['dv','pvdb-dv'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=v;});
+})();
+</script>
+
+<script>
+fetch('/reference/data/site_stats.json').then(function(r){return r.json()}).then(function(d){
+  var el=document.getElementById('nav-stats');
+  if(el&&d.reference_records!=null&&d.papers_tracked!=null)
+    el.textContent=Number(d.reference_records).toLocaleString()+' refs · '+Number(d.papers_tracked).toLocaleString()+' papers';
+}).catch(function(){var el=document.getElementById('nav-stats');if(el)el.style.display='none';});
+</script>
+<script>
+(function(){
+  var input=document.getElementById('help-filter'), count=document.getElementById('help-count');
+  var cards=[].slice.call(document.querySelectorAll('.wrap > .grid .card'));
+  var secs=[].slice.call(document.querySelectorAll('.wrap > .sec')).filter(function(s){
+    var n=s.nextElementSibling;
+    return n && n.classList && (n.classList.contains('grid') || n.classList.contains('workflow'));
+  });
+  function update(){
+    var q=(input && input.value || '').trim().toLowerCase(), n=0;
+    cards.forEach(function(c){
+      var allowed=!c.classList.contains('admin-only') || document.documentElement.dataset.pvdbAdmin==='1';
+      var hit=allowed && (!q || c.textContent.toLowerCase().indexOf(q)!==-1);
+      c.classList.toggle('hidden',!hit);
+      if(hit) n++;
+    });
+    secs.forEach(function(s){
+      var next=s.nextElementSibling;
+      if(next && next.classList.contains('workflow')){
+        s.classList.toggle('hidden',!!q);
+        next.classList.toggle('hidden',!!q);
+        return;
+      }
+      var any=next && next.querySelector('.card:not(.hidden)');
+      s.classList.toggle('hidden',!any);
+      if(next) next.classList.toggle('hidden',!any);
+    });
+    document.getElementById('guide-empty').hidden=n>0;
+    document.getElementById('guide-reset').disabled=!input.value;
+    if(count) count.textContent=document.documentElement.lang.indexOf('zh')===0?n+' 篇指南':n+' guide'+(n===1?'':'s');
+  }
+  if(input){
+    function resetGuides(){input.value='';update();input.focus();}
+    document.getElementById('guide-reset').addEventListener('click',resetGuides);
+    input.addEventListener('keydown',function(e){
+      if(e.isComposing)return;
+      if(e.key==='Escape' && input.value){e.preventDefault();resetGuides();}
+      if(e.key==='Enter'){var first=document.querySelector('.wrap > .grid .card:not(.hidden)');if(first){e.preventDefault();first.focus();}}
+    });
+    input.addEventListener('input',update);
+    document.addEventListener('pvdb:langchange',update);
+    document.addEventListener('pvdb:modechange',update);
+    document.addEventListener('keydown',function(e){
+      var t=(document.activeElement&&document.activeElement.tagName)||'';
+      if(e.key==='/' && !e.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey && !document.activeElement.isContentEditable && document.activeElement!==input && !/^(INPUT|TEXTAREA|SELECT)$/.test(t)){e.preventDefault();input.focus();}
+    });
+    update();
+  }
+  var print=document.getElementById('help-print'), savedQ='';
+  if(print) print.addEventListener('click',function(){window.print();});
+  window.addEventListener('beforeprint',function(){
+    savedQ=input?input.value:'';
+    if(savedQ){input.value='';update();}
+    [].forEach.call(document.querySelectorAll('.faq details'),function(d){if(!d.open)d.open=true;});
+  });
+  window.addEventListener('afterprint',function(){
+    if(savedQ){input.value=savedQ;update();savedQ='';}
+  });
+})();
+</script>
+<script src="/lib/ai-assistant.js?v=c32d37398910" data-context="hub" defer></script>
+<p style="max-width:1100px;margin:1.2rem auto;padding:0 1rem;font-size:.95rem">中文用户：<a href="/help/tutorial-zh.html">《从零开始：植物病毒数据库中文教程》</a>（术语表 / 常见任务 / FAQ）</p>
+</main>
+<script src="/lib/page-copilot.js?v=897f529f6a1e" defer></script>
+</body>
+</html>

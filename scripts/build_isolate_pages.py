@@ -2,15 +2,15 @@
 """Render static entity pages for the PVDB-I isolate layer.
 
 Inputs
-  docs/data/isolate_index.tsv        one row per entity
-  docs/data/isolate_accessions.tsv   one row per member accession
-  docs/data/isolate_meta.json        snapshot version and counts
-  docs/data/virus_pages/index.json   species slug map (same slug as /virus/<slug>/)
+  data/site/isolate_index.tsv        one row per entity
+  data/site/isolate_accessions.tsv   one row per member accession
+  data/site/isolate_meta.json        snapshot version and counts
+  data/site/virus_pages/index.json   species slug map (same slug as /virus/<slug>/)
 
 Outputs
-  docs/i/<isolate_id>/index.html     one page per active entity
-  docs/i/index.html                  layer landing page (counts, download, API)
-  docs/i/sitemap.xml                 sitemap for the active entities
+  src/web/site/i/<isolate_id>/index.html     one page per active entity
+  src/web/site/i/index.html                  layer landing page (counts, download, API)
+  src/web/site/i/sitemap.xml                 sitemap for the active entities
 
 Review-status entities are not rendered: their designation is either
 ambiguous (geo-like) or spans more than one country, and they stay in the
@@ -31,9 +31,9 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
-OUT = ROOT / "docs" / "i"
-DEFAULT_BASE = "http://39.106.101.94"
+DATA = ROOT / "data" / "site"
+OUT = ROOT / "src/web/site" / "i"
+DEFAULT_BASE = "https://plantvirusdb.top"
 
 # Display limits keep a single entity page and the landing table readable.
 MAX_ACCESSION_ROWS = 100
@@ -287,7 +287,7 @@ def main() -> None:
     ap.add_argument("--base-url", default=DEFAULT_BASE)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--clean", action="store_true", help="remove docs/i before writing")
+    ap.add_argument("--clean", action="store_true", help="remove src/web/site/i before writing")
     args = ap.parse_args()
 
     index = read_tsv(DATA / "isolate_index.tsv")
@@ -334,7 +334,7 @@ def main() -> None:
     )
     (OUT / "sitemap.xml").write_text(sitemap(active, version, args.base_url), encoding="utf-8")
 
-    robots = ROOT / "docs" / "robots.txt"
+    robots = ROOT / "src/web/site" / "robots.txt"
     if robots.exists():
         text = robots.read_text(encoding="utf-8")
         line = f"Sitemap: {args.base_url}/i/sitemap.xml"

@@ -4,9 +4,9 @@
 
 Inputs
 ------
-docs/data/virus_pages/*.json          one profile bundle per virus page
-docs/data/virus_pages/aliases.json    normalized name -> bundle slug
-docs/data/Plant_Virus_Ref.Info.tsv    RefSeq/GenBank records per species
+data/site/virus_pages/*.json          one profile bundle per virus page
+data/site/virus_pages/aliases.json    normalized name -> bundle slug
+data/site/Plant_Virus_Ref.Info.tsv    RefSeq/GenBank records per species
 
 Sources
 -------
@@ -15,7 +15,7 @@ Sources
 3. Europe PMC REST                   batch TITLE_ABS search (title-level attribution)
 4. PubMed esummary                   metadata enrichment for every PMID
 
-Outputs (docs/data/literature_backfill/)
+Outputs (data/site/literature_backfill/)
 ----------------------------------------
 zero_lit_species.json          input list (slug, name, ictv, counts)
 species_pmid_map.json          per-species PMID/DOI records, merged and ranked
@@ -58,10 +58,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ROOT / "docs" / "data" / "virus_pages"
+PAGES = ROOT / "data" / "site" / "virus_pages"
 ALIASES = PAGES / "aliases.json"
-REF_TSV = ROOT / "docs" / "data" / "Plant_Virus_Ref.Info.tsv"
-OUT = ROOT / "docs" / "data" / "literature_backfill"
+REF_TSV = ROOT / "data" / "site" / "Plant_Virus_Ref.Info.tsv"
+OUT = ROOT / "data" / "site" / "literature_backfill"
 CACHE = OUT / "cache"
 
 UA = "plant-virus-db-backfill/1.0 (local curation pipeline)"
@@ -565,7 +565,7 @@ def main() -> int:
     ap.add_argument("--all", action="store_true",
                     help="map every bundle (not only zero-literature ones)")
     ap.add_argument("--apply", action="store_true",
-                    help="patch docs/data/virus_pages/*.json (with backups)")
+                    help="patch data/site/virus_pages/*.json (with backups)")
     ap.add_argument("--skip-pubmed", action="store_true")
     ap.add_argument("--skip-genbank", action="store_true")
     ap.add_argument("--skip-epmc", action="store_true")

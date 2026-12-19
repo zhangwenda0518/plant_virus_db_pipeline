@@ -235,7 +235,7 @@ def s_overview(prs, page):
     cw = (W - 2 * M) / len(vals)
     for i, (v, lab) in enumerate(vals):
         kpi(s, M + i * cw, strip_y + 0.08, cw, v, lab, color=RGBColor(0x9F, 0xC4, 0xB1))
-    footer(s, "Sources: docs/data/NUMBERS.md; 19.api_gateway/registry.py; module READMEs. "
+    footer(s, "Sources: data/site/NUMBERS.md; src/web/api_gateway/registry.py; module READMEs. "
               "Counts are local records, not global distributions.", page)
     s.notes_slide.notes_text_frame.text = 'Read left to right. Sources feed a four-step curation funnel; the funnel feeds six capability layers; the dark strip fixes the headline numbers. All counts are local records from the frozen 2026-11 release, not global distributions.'
 
@@ -367,7 +367,7 @@ def s_arch(prs, page):
             (":8160 ORF", ":8170 NCBI submission"),
         ], AMBER, AMBER_L),
         ("Data", 4.88, [
-            ("docs/data", "TSV / JSON · 2.4 GB\nfrozen version + NUMBERS.md"),
+            ("data/site", "TSV / JSON · 2.4 GB\nfrozen version + NUMBERS.md"),
             ("Caches", "SQLite built lazily\nper dataset"),
             ("Vector / graph", "optional PostgreSQL\n+ Qdrant (pv_rag)"),
             ("Ops", "nginx + gzip_static\n120 rpm/IP · systemd"),
@@ -450,7 +450,7 @@ def s_evidence(prs, page):
        "Design rule: missing data is displayed as missing, never imputed. The same rule drives the coverage matrix, "
        "the API tiers and the page badges.",
        size=8.2, color=INK, italic=True)
-    footer(s, "Gates and audit numbers: 31.disease_entities (G1–G7), 20.coverage_audit, 8.plant-insect evidence tiers.", page)
+    footer(s, "Gates and audit numbers: src/knowledge/disease_entities (G1–G7), src/tools/coverage_audit, src/tools/plant_insect evidence tiers.", page)
     s.notes_slide.notes_text_frame.text = 'The trust claim: every assertion keeps its sentence, source and tier. Missing data is displayed as missing, never imputed.'
 
 
@@ -513,7 +513,7 @@ def s_plan(prs, page):
              "add licence + retrieval date to the source register"]
     for i, t in enumerate(items):
         tb(s, M + 2.05 + i * 3.55, oy + 0.12, 3.35, 0.46, "· " + t, size=8.0, color=INK, spacing=1.05)
-    footer(s, "Deck generated from docs/data and module READMEs; regenerate with publication/nar-compare/build_framework_ppt.py.", page)
+    footer(s, "Deck generated from data/site and module READMEs; regenerate with publication/nar-compare/build_framework_ppt.py.", page)
     s.notes_slide.notes_text_frame.text = 'Map of figures to sections, plus the three tables. The amber strip lists what must be closed before submission.'
 
 

@@ -31,8 +31,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
-MATRIX = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+DATA = ROOT / "data" / "site"
+MATRIX = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
 
 
 def norm(s: str) -> str:

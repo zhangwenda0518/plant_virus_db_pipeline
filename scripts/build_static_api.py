@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Build the static, sharded plant-virus API under ``docs/api/v1``.
+"""Build the static, sharded plant-virus API under ``src/web/site/api/v1``.
 
-The portal's ``docs/data`` tree is ~1.8 GB.  A first screen never needs all of
+The portal's ``data/site`` tree is ~1.8 GB.  A first screen never needs all of
 it, so this builder emits a small skeleton plus on-demand family / genus
 shards:
 
-    docs/api/v1/manifest.json        build manifest, shard hashes, dataset index
-    docs/api/v1/skeleton.json        family/genus tree with shard pointers
-    docs/api/v1/family/<slug>.json   lean species records for one family
-    docs/api/v1/family/<slug>/       split layout when a family doc > 250 KB
-    docs/api/v1/genus/<slug>.json    lean species records for one genus
-    docs/api/v1/genus/<slug>/        split layout when a genus doc > 250 KB
-    docs/api/v1/unassigned.json      species whose family cannot be resolved
-    docs/api/v1/search/index.json    bucket directory for name lookup
-    docs/api/v1/search/bucket-*.json casefold(name) -> shard path
+    src/web/site/api/v1/manifest.json        build manifest, shard hashes, dataset index
+    src/web/site/api/v1/skeleton.json        family/genus tree with shard pointers
+    src/web/site/api/v1/family/<slug>.json   lean species records for one family
+    src/web/site/api/v1/family/<slug>/       split layout when a family doc > 250 KB
+    src/web/site/api/v1/genus/<slug>.json    lean species records for one genus
+    src/web/site/api/v1/genus/<slug>/        split layout when a genus doc > 250 KB
+    src/web/site/api/v1/unassigned.json      species whose family cannot be resolved
+    src/web/site/api/v1/search/index.json    bucket directory for name lookup
+    src/web/site/api/v1/search/bucket-*.json casefold(name) -> shard path
 
 Species scope is authoritative from ``scripts/plant_scope.py`` (5,058
 species).  The species with ``taxonomy_missing`` are never dropped: they
@@ -45,11 +45,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs"
+DOCS = ROOT / "src/web/site"
 DATA = DOCS / "data"
 SCRIPTS = ROOT / "scripts"
-COVERAGE = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
-REGISTRY = ROOT / "19.api_gateway" / "registry.py"
+COVERAGE = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
+REGISTRY = ROOT / "src/web/api_gateway" / "registry.py"
 OUT_DEFAULT = DOCS / "api" / "v1"
 
 API_PREFIX = "api/v1"
@@ -176,7 +176,7 @@ def _load_coverage() -> dict:
 
 
 def _load_registry_summary() -> tuple:
-    """Import 19.api_gateway/registry.py without importing Flask or app.py."""
+    """Import src/web/api_gateway/registry.py without importing Flask or app.py."""
     if not REGISTRY.exists():
         return [], [], {"source": None, "n_datasets": 0, "n_documents": 0, "n_custom_routes": 0}
     spec = importlib.util.spec_from_file_location("_pvdb_api_registry", str(REGISTRY))
@@ -220,7 +220,7 @@ def _load_registry_summary() -> tuple:
         for r in getattr(module, "CUSTOM_ROUTES", [])
     ]
     registry = {
-        "source": "19.api_gateway/registry.py",
+        "source": "src/web/api_gateway/registry.py",
         "n_datasets": len(datasets),
         "n_documents": len(documents),
         "n_custom_routes": len(routes),
@@ -676,9 +676,9 @@ class Builder(object):
                 "api_prefix": API_PREFIX,
             },
             "sources": {
-                "virus_directory": "docs/data/virus_directory.json",
-                "coverage_matrix": "20.coverage_audit/out/coverage_matrix.tsv",
-                "species_crosswalk": "docs/data/species_crosswalk.tsv",
+                "virus_directory": "data/site/virus_directory.json",
+                "coverage_matrix": "src/tools/coverage_audit/out/coverage_matrix.tsv",
+                "species_crosswalk": "data/site/species_crosswalk.tsv",
             },
         }
         raw = _raw_bytes(manifest)
@@ -747,7 +747,7 @@ def _report(out_dir: Path, manifest_raw: bytes, shards: list, scope: dict) -> No
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Build the static sharded plant-virus API.")
     parser.add_argument("--all", action="store_true", help="build every artifact (default)")
-    parser.add_argument("--out", default=str(OUT_DEFAULT), help="output directory (default docs/api/v1)")
+    parser.add_argument("--out", default=str(OUT_DEFAULT), help="output directory (default src/web/site/api/v1)")
     args = parser.parse_args(argv)
 
     out_dir = Path(args.out)

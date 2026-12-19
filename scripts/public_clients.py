@@ -86,7 +86,7 @@ def main():
         parser.error('A live package check already excludes worktree contents.')
     if args.origin:check(re.fullmatch('https://[a-zA-Z0-9.-]+',args.origin),'HTTPS origin required')
     def get(name):
-        return read_web(args.origin,name) if args.origin else (ROOT/'docs'/name).read_bytes()
+        return read_web(args.origin,name) if args.origin else (ROOT/'src/web/site'/name).read_bytes()
     data={key:get(key) for key in PATHS}
     actual=analyse(data)
     check(actual==json.loads(get(RECEIPT)), 'Release receipt mismatch')

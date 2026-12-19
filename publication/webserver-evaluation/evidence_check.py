@@ -43,7 +43,7 @@ def qa():
     receipt=data(review/'metrics.json')
     run=subprocess.run([sys.executable,str(review/'recheck.py')],cwd=ROOT,check=True,capture_output=True)
     if json.loads(run.stdout)!=receipt:raise ValueError('Historical receipt changed')
-    folder=ROOT/'6.knowledge_rag/eval'
+    folder=ROOT/'src/knowledge/rag/eval'
     a,b,g=[items(folder/n) for n in ['e2e_rag_v1_fusion_prod_594.jsonl',
         'e2e_rag_v1_full594_prod.jsonl','eval_dataset_v1_clean.jsonl']]
     diff={k:int(b[k]['correctness']==2)-int(a[k]['correctness']==2) for k in g}
@@ -56,7 +56,7 @@ def qa():
         secondary_counts_baseline_later=counts, retrieval=receipt['retrieval_only_archived_not_rerun'])
 
 def bench():
-    f=ROOT/'22.agent_benchmark/dataset.jsonl'
+    f=ROOT/'src/tools/agent_benchmark/dataset.jsonl'
     rows=list(items(f).values())
     return dict(sha256=digest(f),items=len(rows),distinct_questions=len({x['question'].strip().casefold() for x in rows}),
         difficulty=Counter(x['difficulty'] for x in rows),task_families=len({x['task_type'] for x in rows}),
@@ -80,10 +80,10 @@ def skill_review():
     return facts
 
 def inventory():
-    folder=ROOT/'docs/data'
+    folder=ROOT/'data/site'
     sys.path.insert(0,str(ROOT/'scripts'))
     from publication_check import EDITION
-    rc=ROOT/'docs/release'/EDITION
+    rc=ROOT/'src/web/site/release'/EDITION
     gate=(STUDY/'Release_gate.md').read_text(encoding='utf8')
     if 'Edition: '+EDITION+' ' not in gate:raise ValueError('Re-run check_release.py for this edition first')
     m=data(rc/'manifest.json')
@@ -99,7 +99,7 @@ def inventory():
                  .split('## Release exceptions')[1].split('## ')[0].splitlines() if line.startswith('- ')])
 
 def main(output=None):
-    history=ROOT/'19.api_gateway/test_reports/mcp_tools_20261209_210100.json'
+    history=ROOT/'src/web/api_gateway/test_reports/mcp_tools_20261209_210100.json'
     h=data(history)
     returns={p.name:analyse(p,monitor=True) for p in sorted(STUDY.glob('private-pilot*')) if (p/'private/key.json').exists()}
     if not {'private-pilot','private-pilot-v2'}<=returns.keys():raise ValueError('Pilot folders missing')

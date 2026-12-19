@@ -48,7 +48,7 @@ def aggregate(path, now):
 
 def build(docs, registry):
     now=datetime.now(timezone.utc).replace(microsecond=0)
-    inv=json.loads((docs/'data/platform_stats.json').read_bytes())['inventory']
+    inv=json.loads((src/web/site/'data/platform_stats.json').read_bytes())['inventory']
     scale=[]
     for key,(label,zh,unit) in LAYERS.items():
         value=inv['fields'][key]['value']

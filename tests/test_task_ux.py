@@ -13,7 +13,7 @@ import pytest
 from flask import Flask
 
 ROOT = Path(__file__).resolve().parents[1]
-for path in (ROOT, ROOT / "tools", ROOT / "tools" / "vgv_jobs"):
+for path in (ROOT, ROOT / "src/web/tools", ROOT / "src/web/tools" / "vgv_jobs"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
@@ -98,7 +98,7 @@ def test_api_jobs_own_list_progress_and_guest_cookie(tc_app):
 
 
 def test_frontend_task_ux_contract_and_js_syntax():
-    tasks_js = (ROOT / "docs" / "lib" / "tasks.js").read_text(encoding="utf-8")
+    tasks_js = (ROOT / "src/web/site" / "lib" / "tasks.js").read_text(encoding="utf-8")
     for token in (
         "pvdb_tasks_v1", "localStorage", "/task-center/api/jobs",
         "/task-center/api/lookup?jobID=", "pvdb:tasks-updated",
@@ -107,18 +107,18 @@ def test_frontend_task_ux_contract_and_js_syntax():
     ):
         assert token in tasks_js, token
 
-    nav = (ROOT / "docs" / "lib" / "site-nav.js").read_text(encoding="utf-8")
+    nav = (ROOT / "src/web/site" / "lib" / "site-nav.js").read_text(encoding="utf-8")
     assert "function ensureTasks()" in nav
     assert "/lib/tasks.js" in nav
     assert nav.count("ensureTasks();") >= 2
 
-    html = (ROOT / "docs" / "analyze" / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "src/web/site" / "analyze" / "index.html").read_text(encoding="utf-8")
     for token in ('id="result-jobid"', 'id="copy-jobid"', 'id="resume-task"',
                   'id="resume-task-link"', '/lib/tasks.js?v='):
         assert token in html, token
     assert html.index("/lib/tasks.js") < html.index("app.js")
 
-    app_js = (ROOT / "docs" / "analyze" / "app.js").read_text(encoding="utf-8")
+    app_js = (ROOT / "src/web/site" / "analyze" / "app.js").read_text(encoding="utf-8")
     for token in (
         "ACTIVE_JOB_KEY", "loadActiveJob", "saveActiveJob", "clearActiveJob",
         "updateJobIdDisplay", "showResumeTask", "PVDB_tasks.track",
@@ -128,7 +128,7 @@ def test_frontend_task_ux_contract_and_js_syntax():
 
     node = shutil.which("node")
     if node:
-        for rel in ("docs/lib/tasks.js", "docs/lib/site-nav.js", "docs/analyze/app.js"):
+        for rel in ("src/web/site/lib/tasks.js", "src/web/site/lib/site-nav.js", "src/web/site/analyze/app.js"):
             proc = subprocess.run([node, "--check", str(ROOT / rel)],
                                   capture_output=True, text=True)
             assert proc.returncode == 0, rel + ": " + proc.stderr
@@ -247,7 +247,7 @@ vm.runInContext(code, ctx);
     script = tmp_path / "tasks_smoke.js"
     script.write_text(harness, encoding="utf-8")
     proc = subprocess.run(
-        [node, str(script), str(ROOT / "docs" / "lib" / "tasks.js")],
+        [node, str(script), str(ROOT / "src/web/site" / "lib" / "tasks.js")],
         capture_output=True, text=True, timeout=30)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "TASKS_JS_SMOKE_OK" in proc.stdout

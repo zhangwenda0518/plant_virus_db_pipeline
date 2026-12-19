@@ -16,12 +16,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
-PAGES = ROOT / "docs" / "i"
+DATA = ROOT / "data" / "site"
+PAGES = ROOT / "src/web/site" / "i"
 
 
 def _load_builder():
-    path = ROOT / "2.Build_plant_virus_db" / "build_isolate_index.py"
+    path = ROOT / "src/db_builder/build_databases" / "build_isolate_index.py"
     spec = importlib.util.spec_from_file_location("build_isolate_index", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -53,7 +53,7 @@ def api_client():
     ``sys.modules`` so later test modules see their own copies."""
     import os
 
-    api_dir = os.path.normpath(str(ROOT / "19.api_gateway"))
+    api_dir = os.path.normpath(str(ROOT / "src/web/api_gateway"))
     names = ["app", "registry", "store", "openapi", "sequences"]
     saved_modules = {n: sys.modules[n] for n in names if n in sys.modules}
     saved_path = list(sys.path)

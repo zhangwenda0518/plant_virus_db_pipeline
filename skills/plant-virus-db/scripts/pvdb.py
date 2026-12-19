@@ -15,7 +15,7 @@ Examples::
     python pvdb.py doc stats/platform
     python pvdb.py openapi --yaml
 
-Base URL: ``--base`` or ``$PVDB_API_URL``; default https://39.106.101.94/api/v1
+Base URL: ``--base`` or ``$PVDB_API_URL``; default https://plantvirusdb.top/api/v1
 Timeout: ``--timeout`` or ``$PVDB_TIMEOUT`` (default 120 s; large virus profiles can take ~50 s).
 """
 import argparse
@@ -28,7 +28,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-DEFAULT_BASE = os.environ.get('PVDB_API_URL', 'https://39.106.101.94/api/v1')
+DEFAULT_BASE = os.environ.get('PVDB_API_URL', 'https://plantvirusdb.top/api/v1')
 TIMEOUT = float(os.environ.get('PVDB_TIMEOUT', '120'))
 
 

@@ -25,10 +25,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MOD = ROOT / "15.uniprot_plant_virus_structures"
+MOD = ROOT / "src/tools/uniprot_structures"
 INDEX = MOD / "webapp" / "data" / "structures_index_merged.json"
-PLAN = ROOT / "docs" / "data" / "homology_plan.json"
-REF_CDS = ROOT / "24.orf_annotation" / "static_data" / "reference_cds.tsv"
+PLAN = ROOT / "data" / "site" / "homology_plan.json"
+REF_CDS = ROOT / "src/db_builder/orf_annotation" / "static_data" / "reference_cds.tsv"
 NEW_MODELS = MOD / "structures_homology_batch2"
 
 DIRS = [

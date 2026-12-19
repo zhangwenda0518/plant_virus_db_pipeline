@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Guards for the generated plant-virus figure set.
 
-The suite skips when ``docs/data/figures/index.json`` has not been built yet::
+The suite skips when ``data/site/figures/index.json`` has not been built yet::
 
     python scripts/build_virion_svg.py --all
     python -m pytest tests/test_figures.py -q
@@ -27,11 +27,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-FIG = ROOT / "docs" / "data" / "figures"
+FIG = ROOT / "data" / "site" / "figures"
 INDEX_PATH = FIG / "index.json"
 GENOME_PATH = FIG / "genome_index.json"
 SPECS_PATH = ROOT / "data" / "virion_specs.json"
-HTML_PATH = ROOT / "docs" / "figures" / "index.html"
+HTML_PATH = ROOT / "src/web/site" / "figures" / "index.html"
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import plant_scope  # noqa: E402
@@ -271,7 +271,7 @@ def test_distribution_uses_world_map_when_available():
 # gallery page
 # ---------------------------------------------------------------------------
 def test_gallery_is_self_contained():
-    assert HTML_PATH.is_file(), "docs/figures/index.html missing"
+    assert HTML_PATH.is_file(), "src/web/site/figures/index.html missing"
     text = HTML_PATH.read_text(encoding="utf-8")
     assert "http://" not in text and "https://" not in text
     assert "cdn" not in text.lower()

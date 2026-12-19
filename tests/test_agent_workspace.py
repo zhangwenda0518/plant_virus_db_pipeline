@@ -13,9 +13,9 @@ import pytest
 from flask import Flask
 
 ROOT = Path(__file__).resolve().parents[1]
-PRIMER = ROOT / "4.virus_primer"
-TOOLS = ROOT / "tools"
-for p in (str(PRIMER), str(TOOLS), str(ROOT / "19.api_gateway")):
+PRIMER = ROOT / "src/tools/virus_primer"
+TOOLS = ROOT / "src/web/tools"
+for p in (str(PRIMER), str(TOOLS), str(ROOT / "src/web/api_gateway")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
@@ -241,7 +241,7 @@ def test_workspace_cleanup_and_retention_sweeper(tmp_path):
     assert store.get_conversation("owner1", live["id"])["id"] == live["id"]
 
     # Platform retention sweeper handles the workspace DB too.
-    from tools import pvdb_retention as retention
+    import pvdb_retention as retention
     store2 = WorkspaceStore(tmp_path / "ws2.db")
     p2 = store2.create_project("owner2", "Old")
     conv2 = store2.create_conversation("owner2", p2["id"], "Old")
@@ -278,7 +278,7 @@ def test_workspace_cleanup_and_retention_sweeper(tmp_path):
 
 
 def test_agent_workspace_page_assets_and_contract():
-    docs = ROOT / "docs" / "agent"
+    docs = ROOT / "src/web/site" / "agent"
     index = docs / "index.html"
     js = docs / "agent.js"
     css = docs / "agent.css"

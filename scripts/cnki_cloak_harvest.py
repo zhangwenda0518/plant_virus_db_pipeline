@@ -39,7 +39,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from cnki_cloak_fetch import build_url, has_verify, wait_for_verify  # noqa: E402
 
-OUT_DEFAULT = ROOT / "imports" / "cnki" / "harvest"
+OUT_DEFAULT = ROOT / "data/imports" / "cnki" / "harvest"
 PROFILE_DEFAULT = ROOT / ".cloak_cnki_profile"
 
 

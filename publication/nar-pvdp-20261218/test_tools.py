@@ -27,7 +27,7 @@ class Checks(unittest.TestCase):
         with zipfile.ZipFile(D/'A2-reader-only.zip') as z:
             self.assertEqual(z.namelist(),['A2.md','response.tsv']);self.assertEqual(z.read('A2.md'),(D/'A2.md').read_bytes())
     def test_qa(self):
-        folder=D.parents[1]/'docs/help';verify(folder)
+        folder=D.parents[1]/'src/web/site/help';verify(folder)
         for ext in ('csv','json'):
             name='qa-study-20261218.'+ext;(self.d/name).write_bytes((folder/name).read_bytes())
         p=self.d/'qa-study-20261218.json';d=json.loads(p.read_bytes());d['citation_anchor']['both']+=1;p.write_text(json.dumps(d),encoding='utf8')

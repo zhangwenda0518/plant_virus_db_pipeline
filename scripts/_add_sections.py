@@ -34,7 +34,7 @@ s = s.replace(anchor, '''    SECTION_DEFS = [
 p.write_text(s, encoding="utf-8")
 
 # ---------------- page: sidebar + sectioned render + scrollspy
-a = Path("docs/coverage/overview/app.js")
+a = Path("src/web/site/coverage/overview/app.js")
 js = a.read_text(encoding="utf-8")
 
 old_render = '''    if (!grid) return;
@@ -89,7 +89,7 @@ js = js.replace(old_click, new_click)
 a.write_text(js, encoding="utf-8")
 
 # ---------------- page markup + styles
-h = Path("docs/coverage/overview/index.html")
+h = Path("src/web/site/coverage/overview/index.html")
 t = h.read_text(encoding="utf-8")
 
 old_body = '''<main class="wrap">

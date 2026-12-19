@@ -5,9 +5,11 @@ import sys
 
 from flask import Flask, request
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'src', 'web', 'tools'))
 
-from tools import pvdb_sso
+import pvdb_sso
 
 
 def _ctx(monkeypatch, cookie=""):

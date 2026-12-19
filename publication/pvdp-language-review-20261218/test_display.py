@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 import re
 from urllib.parse import urlsplit
-D=Path(__file__).resolve().parents[2]/'docs'
+D=Path(__file__).resolve().parents[2]/'src/web/site'
 fixture='''<html><title>Aa — Host | Plant Virus DB</title><body><input value="Relations">
 <pre>Relations</pre><select><option>Relations</option></select><div id="target"></div>
 <div contenteditable="true">Relations</div><span translate="no">Relations</span></body></html>'''

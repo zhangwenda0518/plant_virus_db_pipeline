@@ -7,16 +7,16 @@ scripts/build_taxa_species.py
 
 数据来源
 --------
-- ``docs/data/taxa/family/*.json``
+- ``data/site/taxa/family/*.json``
     科页里的 ``species`` 表 = 本地 plant virus info 记录层（5,095 个去重物种），
     自带记录/完整基因组/寄主/国家/引物/结构/DPV/症状计数。
-- ``docs/phylo/data/plant_taxa.tsv``
+- ``src/web/site/phylo/data/plant_taxa.tsv``
     ICTV MSL41 植物病毒物种表（2,637 种）。其中 422 种没有本地记录，
     旧版科属页只显示有记录的物种，这一层把 MSL41-only 物种也补齐。
-- ``docs/data/dpv_descriptions.json``
+- ``data/site/dpv_descriptions.json``
     DPVweb 描述全文的本地镜像（363 篇，2026-11-25 构建）。DPV 站点外部不可达
     时，种级页仍可离线阅读全文、图注和参考文献。
-- ``docs/data/virus_entity_lookup.json`` / ``virus_host_full.json`` /
+- ``data/site/virus_entity_lookup.json`` / ``virus_host_full.json`` /
   ``virus_country_reported.json`` / ``virus_aliases.json`` / ``name_mapping.tsv``
     异名、寄主、国家、证据/法规/疫情计数与站内链接。
 
@@ -24,9 +24,9 @@ scripts/build_taxa_species.py
 ----
 ::
 
-    docs/data/taxa/species/<slug>.json    每物种一页（5,500+）
-    docs/data/taxa/species_index.json     种级搜索索引（名称/异名/DPV 标记）
-    docs/data/taxa/by_name.json           追加 species 条目（供 ?taxon= 深链）
+    data/site/taxa/species/<slug>.json    每物种一页（5,500+）
+    data/site/taxa/species_index.json     种级搜索索引（名称/异名/DPV 标记）
+    data/site/taxa/by_name.json           追加 species 条目（供 ?taxon= 深链）
 
 用法
 ----
@@ -46,20 +46,20 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-TAXA = ROOT / "docs" / "data" / "taxa"
+TAXA = ROOT / "data" / "site" / "taxa"
 OUT = TAXA / "species"
-DPV = ROOT / "docs" / "data" / "dpv_descriptions.json"
-EPPO = ROOT / "docs" / "data" / "eppo_datasheets.json"
-EPPO_TREE = ROOT / "docs" / "data" / "eppo_taxonomy.json"
-DPV_IMG = ROOT / "docs" / "data" / "dpv_images"
-ENTITY = ROOT / "docs" / "data" / "virus_entity_lookup.json"
-HOSTS = ROOT / "docs" / "data" / "virus_host_full.json"
-COUNTRIES = ROOT / "docs" / "data" / "virus_country_reported.json"
-ALIASES = ROOT / "docs" / "data" / "virus_aliases.json"
-NAME_MAPPING = ROOT / "docs" / "data" / "name_mapping.tsv"
-CROSSWALK = ROOT / "docs" / "data" / "species_crosswalk.tsv"
-REF_INFO = ROOT / "docs" / "data" / "Plant_Virus_Ref.Info.tsv"
-PLANT_TAXA = ROOT / "docs" / "phylo" / "data" / "plant_taxa.tsv"
+DPV = ROOT / "data" / "site" / "dpv_descriptions.json"
+EPPO = ROOT / "data" / "site" / "eppo_datasheets.json"
+EPPO_TREE = ROOT / "data" / "site" / "eppo_taxonomy.json"
+DPV_IMG = ROOT / "data" / "site" / "dpv_images"
+ENTITY = ROOT / "data" / "site" / "virus_entity_lookup.json"
+HOSTS = ROOT / "data" / "site" / "virus_host_full.json"
+COUNTRIES = ROOT / "data" / "site" / "virus_country_reported.json"
+ALIASES = ROOT / "data" / "site" / "virus_aliases.json"
+NAME_MAPPING = ROOT / "data" / "site" / "name_mapping.tsv"
+CROSSWALK = ROOT / "data" / "site" / "species_crosswalk.tsv"
+REF_INFO = ROOT / "data" / "site" / "Plant_Virus_Ref.Info.tsv"
+PLANT_TAXA = ROOT / "src/web/site" / "phylo" / "data" / "plant_taxa.tsv"
 INDEX = TAXA / "index.json"
 BY_NAME = TAXA / "by_name.json"
 

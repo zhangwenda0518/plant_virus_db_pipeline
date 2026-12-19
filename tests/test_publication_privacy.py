@@ -7,14 +7,15 @@ from flask import Flask, Response, request
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-for folder in (ROOT, ROOT/'tools', ROOT/'tools/vgv_jobs'):
+for folder in (ROOT, ROOT/'src/web/tools', ROOT/'src/web/tools/vgv_jobs'):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
 import pvdb_jobs as registry
 import pvdb_sso as identity
 import task_center as center
-from tools.vgv_jobs import job_privacy as policy, store
+import job_privacy as policy
+import store
 
 GUEST = 'g_' + 'a'*32
 PERSON = 'test-account'
@@ -134,7 +135,7 @@ def test_registry_legacy_flags_and_personal_history(local, service):
 def test_only_detached_archive_is_an_example(tmp_path):
     assert not policy.authorized(None, administrator=True)
     assert not policy.archived_example(tmp_path, JOB, tmp_path)
-    example = tmp_path/'docs/tools/evolution/examples'/JOB
+    example = tmp_path/'src/web/site/tools/evolution/examples'/JOB
     folder, files = example/'job', example/'results'
     folder.mkdir(parents=True)
     files.mkdir()
@@ -155,7 +156,7 @@ def test_no_unneeded_identity_fields():
 def test_controller_contracts_do_not_start_a_service():
     # Verify each registration statically. No service import, work queue or user data.
     for folder, guard in [('vgv_jobs', '_guard_private_jobs'), ('analyze_jobs', '_private_tasks')]:
-        code = (ROOT/'tools'/folder/'app.py').read_text(encoding='utf-8-sig')
+        code = (ROOT/'src/web/tools'/folder/'app.py').read_text(encoding='utf-8-sig')
         tree = ast.parse(code)
         functions = {n.name:n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)}
         assert any(ast.unparse(x)=='app.before_request' for x in functions[guard].decorator_list)
@@ -197,7 +198,7 @@ def test_private_history_on_isolated_http_shell(local):
               'job_dir':lambda job_id:local/'dummy','re':re,'os':os,'OUT':str(local),
               'artifact_flags':lambda job_id:{},'read_status':lambda job_id:{'state':'done','owner':GUEST}}
     names={'cors','_job_account','_can_access_job','_guard_private_jobs','job_status','evolution_result_file'}
-    _privacy_only_module('tools/vgv_jobs/app.py', names, bindings)
+    _privacy_only_module('src/web/tools/vgv_jobs/app.py', names, bindings)
     (local/(JOB+'.txt')).write_text('local test document',encoding='utf-8')
     status='/jobs/'+JOB
     result='/evolution/json/mul/'+JOB+'.txt'
@@ -229,7 +230,7 @@ def test_private_analyze_receipts_in_synthetic_http_shell(local):
               '_request_owner':lambda:g.pvdb_owner,'_registry_enabled':lambda:True,
               '_registry_module':lambda:registry,'_load_state':lambda _,jid:row,
               '_json_response':lambda obj,status:(jsonify(obj),status),'JOB_ID_RE':re.compile('meta_test')}
-    _privacy_only_module('tools/analyze_jobs/app.py',{'_private_tasks','_private_headers'},bindings)
+    _privacy_only_module('src/web/tools/analyze_jobs/app.py',{'_private_tasks','_private_headers'},bindings)
 
     @app.route('/jobs/<job_id>')
     def fixture(job_id):

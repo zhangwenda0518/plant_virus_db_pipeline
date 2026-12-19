@@ -10,10 +10,10 @@ then reuses the fetch/clean/image pipeline from ``fetch_wikipedia_taxa.py``.
 
 Outputs are merged into the same static bundle:
 
-  docs/data/taxa/wiki/index.json
-  docs/data/taxa/wiki/pages/<pageid>.json
-  docs/data/taxa/wiki/media/<pageid>/*
-  docs/data/taxa/wiki/missing_species.json
+  data/site/taxa/wiki/index.json
+  data/site/taxa/wiki/pages/<pageid>.json
+  data/site/taxa/wiki/media/<pageid>/*
+  data/site/taxa/wiki/missing_species.json
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-TAXA = ROOT / "docs" / "data" / "taxa"
+TAXA = ROOT / "data" / "site" / "taxa"
 OUT = TAXA / "wiki"
 
 spec = importlib.util.spec_from_file_location(

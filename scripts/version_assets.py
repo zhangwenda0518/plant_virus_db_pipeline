@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Automatically append content-hash ?v=<sha12> to static asset references in HTML.
 
-Reads docs/manifest-static.json and rewrites refs under /lib, /analyze, /help,
+Reads src/web/site/manifest-static.json and rewrites refs under /lib, /analyze, /help,
 /examples (plus root assets) so browsers never keep stale JS/CSS after deploy.
 Preserves other query parameters and external/anchor links.
 
@@ -153,7 +153,7 @@ def all_pages(docs: Path) -> List[Path]:
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Add content-hash ?v= to static asset refs in HTML")
-    ap.add_argument("--docs", default=str(ROOT / "docs"))
+    ap.add_argument("--docs", default=str(ROOT / "src/web/site"))
     ap.add_argument("--manifest", default=None)
     ap.add_argument("--all-html", action="store_true")
     ap.add_argument("--check", action="store_true")

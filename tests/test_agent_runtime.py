@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for the PVDB agent runtime prototype (19.api_gateway/agent_runtime).
+"""Tests for the PVDB agent runtime prototype (src/web/api_gateway/agent_runtime).
 
 Run::
 
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "19.api_gateway"
+API_DIR = ROOT / "src/web/api_gateway"
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
@@ -87,7 +87,7 @@ def _registry(tmp_path, fake=None, token_store=None):
     fake = fake or FakeApi()
     store = TaskStore(str(tmp_path / "tasks.db"))
     reg = build_registry(api=fake, task_store=store,
-                         schema_path=ROOT / "docs" / "data" / "analysis_tools.json",
+                         schema_path=ROOT / "data" / "site" / "analysis_tools.json",
                          analyze_url="http://analyze.test", public_base="")
     return reg, fake, store
 

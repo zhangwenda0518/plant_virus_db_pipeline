@@ -9,8 +9,8 @@ pass and the GenBank host-range table, then emitted as a supplement:
   - pairs that do not exist  -> candidate pairs, explicitly flagged
 
 Outputs (lazy-loaded by /vector/ and /relations/hosts/):
-  - docs/data/litmin_supplement_vector.json
-  - docs/data/litmin_supplement_host.json
+  - data/site/litmin_supplement_vector.json
+  - data/site/litmin_supplement_host.json
 
 Nothing in the curated source files is modified.
 
@@ -30,13 +30,13 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-DOCS = os.path.join(ROOT, "docs")
+DOCS = os.path.join(ROOT, "src/web/site")
 DATA = os.path.join(DOCS, "data")
 
 VECTOR_LAYER = os.path.join(DATA, "vector_literature.json")
 HOST_LAYER = os.path.join(DATA, "host_literature.json")
 NETWORK = os.path.join(DOCS, "network", "network.json")
-LEGACY_LIT = os.path.join(ROOT, "8.plant-insect", "vector_host_lit.json")
+LEGACY_LIT = os.path.join(ROOT, "src/tools/plant_insect", "vector_host_lit.json")
 HOST_RANGE = os.path.join(DATA, "host_analysis", "virus_host_range.tsv")
 HOST_BRIDGE = os.path.join(DATA, "host_analysis", "host_name_bridge.tsv")
 ENTITY_LOOKUP = os.path.join(DATA, "virus_entity_lookup.json")

@@ -12,7 +12,7 @@ Run from the repository root:
 
     python scripts/import_inducer_compounds.py
 
-It writes ``docs/data/compound_index.json`` atomically and prints the new
+It writes ``data/site/compound_index.json`` atomically and prints the new
 counts.  Re-running is a no-op when every inducer ID already exists.
 """
 from __future__ import annotations
@@ -22,8 +22,8 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-COMPOUND = ROOT / "docs/data/compound_index.json"
-INDUCER = ROOT / "docs/data/inducer_index.json"
+COMPOUND = ROOT / "data/site/compound_index.json"
+INDUCER = ROOT / "data/site/inducer_index.json"
 
 
 def _text(value) -> str:

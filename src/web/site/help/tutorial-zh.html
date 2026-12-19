@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-doc="PVDP · Getting started|PVDP · 新手教程">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PVDP · Getting started</title>
+<meta name="description" content="A 30-minute hands-on tutorial for the Plant Virus Database: sequence identification, virus profiles, primer search, taxonomy and GenBank submission, with a glossary and FAQ.">
+<link rel="canonical" href="https://plantvirusdb.top/help/tutorial-zh.html">
+<script src="/lib/site-nav.js?v=20261218pc"></script>
+<script src="/i18n.js?v=9"></script>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;margin:0;background:#f7fafc;color:#1c2b36;line-height:1.75}
+main{max-width:900px;margin:0 auto;padding:2rem 1.25rem}
+h1{font-size:1.55rem;color:#12324a;margin:.2rem 0 .6rem}
+h2{font-size:1.15rem;color:#1a5276;margin-top:2.2rem;border-left:4px solid #1a5276;padding-left:.6rem}
+h3{font-size:1rem;color:#2c3e50;margin-top:1.4rem}
+code{background:#eef2f5;padding:.1rem .3rem;border-radius:3px}
+.note{background:#fff8e1;border-left:4px solid #f0b429;padding:.7rem 1rem;margin:1rem 0;font-size:.92rem}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem}
+th,td{border:1px solid #c9d6de;padding:.45rem .6rem;text-align:left;vertical-align:top}
+th{background:#eef4f7}
+ol li{margin:.35rem 0}
+.term{font-weight:600;color:#1a5276}
+#tut-en,#tut-zh{display:none}
+html[lang="en"] #tut-en{display:block}
+html[lang="zh-CN"] #tut-zh{display:block}
+.tut-print{max-width:900px;margin:0 auto;padding:14px 1.25rem 0;text-align:right}
+.tut-print button{padding:7px 14px;border:1px solid #cfdae3;border-radius:8px;background:#fff;color:#1a5276;font:inherit;font-size:12.5px;cursor:pointer}
+.tut-print button:hover{background:#f1f7f4;border-color:#7fb69a}
+@media(max-width:640px){table{display:block;overflow-x:auto;white-space:nowrap}}
+@media print{
+  #pvdb-nav,.tut-print,.ai-launcher,.pvdb-ai,.pvdb-assistant,.pvdb-assistant-launcher{display:none!important}
+  body{background:#fff}
+  main{max-width:100%;padding:0}
+  figure{break-inside:avoid}
+  h2{break-after:avoid}
+  table{font-size:11px}
+}
+</style>
+<link rel="stylesheet" href="/help/portal.css?v=20261218pc">
+</head>
+<body>
+<main id="main" class="pv-tutorial">
+<div class="tut-print"><a href="/help/" data-i18n="Help center|帮助中心">Help center</a> <button type="button" onclick="window.print()" data-i18n="Print / Save as PDF|打印 / 保存为 PDF">Print / Save as PDF</button></div>
+<div id="tut-en">
+<h1>Getting started with PVDP</h1>
+<p>This guide introduces the five main sections of the Plant Virus Database Platform. Explore them in your browser, without installing software.</p>
+<figure class="pv-site-map">
+<figcaption>Figure 1 · Homepage sections and example destinations</figcaption>
+<a href="/reference/"><b>Sequences &amp; structures</b><span>Reference database →</span></a>
+<a href="/viruspage/"><b>Viruses &amp; knowledge</b><span>Virus profiles →</span></a>
+<a href="/diseases/"><b>Diseases &amp; control</b><span>Disease records →</span></a>
+<a href="/examples/"><b>Identification &amp; analysis</b><span>Sample results →</span></a>
+<a href="/download.html"><b>Data &amp; support</b><span>Data downloads →</span></a>
+</figure>
+
+<h2>1. What the site contains</h2>
+<p>The five sections on the <a href="/">homepage</a> group the whole platform by topic. A <a href="/viruspage/">virus profile</a> has its own five modules for a single virus. Visit <a href="/help/#examples">interactive examples</a> to see the difference.</p>
+
+<h2>Common tasks — quick reference</h2>
+<table>
+<tr><th>I want to…</th><th>Open</th><th>Input</th><th>Output</th></tr>
+<tr><td>Look up a virus dossier</td><td><a href="/viruspage/">Virus Profiles</a></td><td>Name / abbreviation / accession</td><td>Overview · Sequence · Dossier · Regulation · Control</td></tr>
+<tr><td>Get reference sequences</td><td><a href="/reference/">Reference DB</a></td><td>Name / family / accession</td><td>NR FASTA, metadata, segmented view</td></tr>
+<tr><td>Identify an unknown sequence</td><td><a href="/identify/">Virus-Identify</a> or <a href="/taxablast/">Virus Classified</a></td><td>Reads / contigs / FASTA</td><td>Taxonomic classification / ICTV lineage</td></tr>
+<tr><td>Find detection primers</td><td><a href="/primers/">Detection Primers</a></td><td>Virus name</td><td>PCR/qPCR/LAMP candidates (validation not in release)</td></tr>
+<tr><td>Compare field symptoms</td><td><a href="/photos/">Symptom Photos</a> / <a href="/explore/symptoms/#differential">Symptom Differential</a></td><td>Host, tissue, symptom</td><td>Photos / candidate viruses</td></tr>
+<tr><td>Check quarantine status</td><td><a href="/alerts/">Quarantine &amp; Outbreak</a></td><td>Country / virus</td><td>Source-linked regulatory rows and reports</td></tr>
+<tr><td>Find resistance genes</td><td><a href="/genes/">Genes &amp; sRNAs</a></td><td>Species / gene family</td><td>NLR / sRNA / UPS / miRNA / vsiRNA</td></tr>
+<tr><td>Build a phylogeny</td><td><a href="/reference/phylo/">Phylogeny</a> / <a href="/tools/phylo/">Phylogeny &amp; Synteny</a></td><td>Family / genus / sequences</td><td>Taxonomy tree / molecular tree / NJ tree</td></tr>
+<tr><td>Inspect protein structures</td><td><a href="/structures3d/">Structures</a></td><td>Protein / species / accession</td><td>Coverage atlas / 3D models</td></tr>
+<tr><td>Prepare a GenBank submission</td><td><a href="/ncbisub/">NCBI Submission</a></td><td>FASTA + ORF TSV / one-click job</td><td>table2asn / BankIt package + validation report</td></tr>
+</table>
+
+<div class="note"><b>Evidence boundaries.</b> Sequence present ≠ complete genome or infection; primer score ≠ wet-lab validation; predicted structure or docking pose ≠ experimental structure/affinity; text-mined co-occurrence ≠ causation or transmission; a missing quarantine row means “not yet curated”, not “not regulated”; AI summaries are navigational aids — follow the cited source.</div>
+
+<h2>2. Find any virus in 30 seconds</h2>
+<ol>
+<li>Type a virus name or abbreviation in the top search box (e.g. <code>TMV</code>, <code>TSWV</code>, <code>cucumber mosaic virus</code>) and press Enter.</li>
+<li>Coloured badges on the right of each result show which sub-databases have records (sequences / primers / structures / photos / literature).</li>
+<li>Click any result; the <b>Overview</b> module is its profile, and the module switcher opens <b>Sequence</b> (genome/CDS), <b>Dossier</b> (diseases, hosts, transmission), <b>Regulation</b> and <b>Control</b>.</li>
+</ol>
+<p>If you only need the taxonomy tree, use <a href="/taxa/">Taxonomy</a>: browse by ICTV MSL41 family/genus and click a species name to open its profile. Note: the browser covers the set of species names in the database, which is a different denominator from the official ICTV species count; see the red-line note on Numbers.</p>
+<figure style="margin:1.2rem 0 1.6rem"><img src="/help/images/tutorial_profile.png" alt="Tobacco mosaic virus profile with Overview, Sequence, Dossier, Regulation and Control modules" style="width:100%;border-radius:8px;border:1px solid #d0d8e0;box-shadow:0 4px 16px rgba(0,0,0,.08)"><figcaption style="text-align:center;font-size:12px;color:#6b7c8c;margin-top:6px">Figure 2. A virus profile: Overview / Sequence / Dossier / Regulation / Control modules.</figcaption></figure>
+
+<h2>3. What to do with an unknown sequence</h2>
+<ol>
+<li>Open <a href="/identify/">Virus-Identify</a> (the Virus-Identify card in the <b>Identification &amp; Analysis</b> section of the home page). For a FASTA → ICTV lineage job, use <a href="/taxablast/">Virus Classified (TaxaBLAST)</a> instead.</li>
+<li>Paste FASTA into the box (or upload) and submit.</li>
+<li>Results usually appear within 30 seconds: each contig gets the most likely species, a completeness estimate, and a suggested submission route.</li>
+<li>For finer similarity search, use the local BLAST panel below (choose a database, paste the sequence, no queue).</li>
+</ol>
+<div class="note">Identification is “most likely”, not a diagnosis. Quarantine and diagnostic conclusions must be confirmed with symptoms, hosts, and official methods (EPPO/national standards).</div>
+
+<h2>4. Find detection primers</h2>
+<ol>
+<li>Open <a href="/primers/">Primers</a> and enter a virus name (English name or abbreviation; common names are mapped to ICTV names).</li>
+<li>Results are sorted by target and score; open a detail page for Tm, GC, amplicon size, CDS coordinates, dimer checks, and BLAST specificity.</li>
+<li>If no PCR primers exist, try the LAMP tab or use “design online” with a target sequence.</li>
+</ol>
+<div class="note">Per-pair validation is <b>not included in this release</b>: every row is marked <code>Validation_Status=not_in_release</code>. Do not select primers by recommendation grade until the validation table is published, and validate in the lab before formal detection.</div>
+
+<h2>5. Genome structure and proteins</h2>
+<p>Open the <b>Sequence</b> module of a virus profile (<code>/viruspage/sequence.html</code>) for the CDS table and genome map (segmented viruses are shown segment by segment). Labels such as <span class="term">p183 / mv / cp</span> are the protein names from the original GenBank annotation: p183 ≈ replicase, mv ≈ movement protein, cp ≈ coat protein. Use Copy FASTA or download GFF3 when you need sequence files.</p>
+
+<h2>6. Prepare a GenBank submission</h2>
+<ol>
+<li>Open <a href="/ncbisub/">NCBI Submission</a> and choose the one-click pipeline (Identify classification + ORFANN annotation) or upload a FASTA plus ORF TSV directly.</li>
+<li>The system runs table2asn to generate BankIt-ready <code>.sqn / .tbl / .val</code> files and a validation report.</li>
+<li>After validation passes, download the ZIP and submit through BankIt following NCBI guidance.</li>
+</ol>
+<div class="note">Automatic annotation may contain hypothetical proteins and overlapping ORFs; before formal submission, manually curate the annotation and fill in /host, /country, /isolate and other metadata. The ledger page (/ncbisub/ledger) is restricted to the intranet/tunnel.</div>
+
+<h2>7. Glossary</h2>
+<table>
+<tr><th>Term</th><th>Explanation</th></tr>
+<tr><td>ICTV / MSL</td><td>International Committee on Taxonomy of Viruses and its Master Species List. This site uses MSL41 (2026-03-20) as the taxonomy baseline.</td></tr>
+<tr><td>RefSeq (NC_)</td><td>NCBI reference sequence, usually one per species and the highest quality; genome annotation here prefers RefSeq.</td></tr>
+<tr><td>ORF / CDS</td><td>Open reading frame / coding sequence; CDS is the part of an ORF confirmed to encode a protein.</td></tr>
+<tr><td>EVE</td><td>Endogenous viral element; a viral sequence integrated into the host genome.</td></tr>
+<tr><td>Identify</td><td>A fast classifier based on k-mers and amino-acid alignment, used here for species-level identification of unknown sequences.</td></tr>
+<tr><td>LAMP</td><td>Loop-mediated isothermal amplification, suitable for rapid field detection.</td></tr>
+<tr><td>DPV / EPPO</td><td>Descriptions of Plant Viruses / European and Mediterranean Plant Protection Organization database; sources of control evidence here.</td></tr>
+<tr><td>pLDDT</td><td>AlphaFold model confidence (0–100); &gt;70 is usually considered reliable.</td></tr>
+</table>
+
+<h2>8. FAQ</h2>
+<h3>Q1: Why does one virus have several names?</h3>
+<p>Since ICTV 2023, species names use the binomial “genus + species epithet” format (e.g. <i>Tobamovirus tabaci</i>), while older names (Tobacco mosaic virus) remain widely used. Profile pages show the ICTV name, common name, and abbreviation; searching any of them works.</p>
+<h3>Q2: Why do the 5,216 species labels on Numbers differ from the 2,693 ICTV MSL41 labels?</h3>
+<p>5,216 is the number of Species_ICTV labels in the reference layer (including NCBI working names); 2,693 is the number of reference-layer labels matching official MSL41 species names (2,689 plant-host, 96.7% of the 2,782-species strict plant universe). The denominators differ; Numbers defines each and includes a red-line note. State the denominator when citing in a paper.</p>
+<h3>Q3: Can I use the photos in papers/slides?</h3>
+<p>Of the 7,820 photos, 1,242 carry a DOI and 4,613 carry an explicit licence field; DPV/EPPO images remain copyright of the original institutions, and Bugwood images are free for non-commercial use with citation. Keep the source link for teaching use; obtain permission from the publisher for formal publication. See <a href="/license.html">License</a>.</p>
+<h3>Q4: Can I cite the AI summary?</h3>
+<p>AI summaries are for quick background; the text marks [n] citations and lists sources. For specific numbers, use the profile data and Numbers. AI-generated content should not be cited as an authoritative conclusion.</p>
+
+<h2>9. Getting help</h2>
+<p>For website issues, contact <a href="mailto:implad@implad.ac.cn">implad@implad.ac.cn</a>; for data issues, include the virus name and page URL. <a href="/help/">Back to Help Center</a>.</p>
+</div>
+
+<div id="tut-zh">
+<h1>PVDP 新手教程</h1>
+<p>本教程介绍植物病毒数据库平台的五大板块，可直接在浏览器中浏览，无需安装软件。</p>
+<figure class="pv-site-map">
+<figcaption>图 1 · 首页板块及示例入口</figcaption>
+<a href="/reference/"><b>序列与结构</b><span>参考数据库 →</span></a>
+<a href="/viruspage/"><b>病毒与知识</b><span>病毒档案 →</span></a>
+<a href="/diseases/"><b>病害与防控</b><span>病害记录 →</span></a>
+<a href="/examples/"><b>鉴定与分析</b><span>示例结果 →</span></a>
+<a href="/download.html"><b>数据与支持</b><span>数据下载 →</span></a>
+</figure>
+
+<h2>一、先了解这个站有什么</h2>
+<p><a href="/">首页</a>的五大板块按主题组织整个平台；<a href="/viruspage/">病毒档案</a>则用五个模块展示同一病毒的不同信息。可在<a href="/help/#examples">交互示例</a>中体验这两种浏览方式。</p>
+
+<h2>常见任务速查</h2>
+<table>
+<tr><th>我想…</th><th>打开</th><th>输入</th><th>输出</th></tr>
+<tr><td>查病毒档案</td><td><a href="/viruspage/">Virus Profiles</a></td><td>名称 / 缩写 / accession</td><td>Overview · Sequence · Dossier · Regulation · Control</td></tr>
+<tr><td>取参考序列</td><td><a href="/reference/">Reference DB</a></td><td>名称 / 科属 / accession</td><td>NR FASTA、元数据、分节视图</td></tr>
+<tr><td>鉴定未知序列</td><td><a href="/identify/">Virus-Identify</a> 或 <a href="/taxablast/">Virus Classified</a></td><td>reads / contigs / FASTA</td><td>分类结果 / ICTV 分类谱系</td></tr>
+<tr><td>找检测引物</td><td><a href="/primers/">Detection Primers</a></td><td>病毒名</td><td>PCR/qPCR/LAMP 候选（本版无 validation 表）</td></tr>
+<tr><td>对照田间症状</td><td><a href="/photos/">Symptom Photos</a> / <a href="/explore/symptoms/#differential">Symptom Differential</a></td><td>宿主、部位、症状</td><td>照片 / 候选病毒</td></tr>
+<tr><td>查检疫状态</td><td><a href="/alerts/">Quarantine &amp; Outbreak</a></td><td>国家 / 病毒</td><td>可溯源法规行与疫情报告</td></tr>
+<tr><td>找抗性基因</td><td><a href="/genes/">Genes &amp; sRNAs</a></td><td>物种 / 基因家族</td><td>NLR / sRNA / UPS / miRNA / vsiRNA</td></tr>
+<tr><td>做进化树</td><td><a href="/reference/phylo/">Phylogeny</a> / <a href="/tools/phylo/">Phylogeny &amp; Synteny</a></td><td>科属 / 序列</td><td>分类树 / 分子树 / NJ 树</td></tr>
+<tr><td>看蛋白结构</td><td><a href="/structures3d/">Structures</a></td><td>蛋白 / 物种 / accession</td><td>Coverage atlas / 3D 模型</td></tr>
+<tr><td>准备 GenBank 提交</td><td><a href="/ncbisub/">NCBI Submission</a></td><td>FASTA + ORF TSV / 一键任务</td><td>table2asn / BankIt 包 + 校验报告</td></tr>
+</table>
+
+<div class="note"><b>证据边界。</b>有序列 ≠ 有完整基因组或感染；引物评分 ≠ 湿实验验证；预测结构/对接姿势 ≠ 实验结构或亲和力；文本共现 ≠ 因果或传播；检疫表缺失一行表示“尚未收录”，不等于“不检疫”；AI 摘要只是导航，请沿引文核对原始来源。</div>
+
+<h2>二、30 秒找到任何一个病毒</h2>
+<ol>
+<li>在首页顶部搜索框输入病毒名/缩写（如 <code>TMV</code>、<code>TSWV</code>、<code>黄瓜花叶病毒</code>），回车；</li>
+<li>结果每行右侧的彩色小标签表示该病毒在哪些子库里有记录（序列/引物/结构/照片/文献）；</li>
+<li>点进任意一条，<b>Overview</b> 模块就是它的档案；模块切换栏可进入 <b>Sequence</b>（基因组/CDS）、<b>Dossier</b>（病害、宿主、传播）、<b>Regulation</b>（法规）与 <b>Control</b>（防控）。</li>
+</ol>
+<p>如果只想看分类树，用 <a href="/taxa/">Taxonomy</a>：可按 ICTV MSL41 科/属浏览，点物种名进入档案。注意：分类浏览器收录的是“数据库里的种名集合”，与 ICTV 官方物种数是两个口径，见 Numbers 页红线说明。</p>
+<figure style="margin:1.2rem 0 1.6rem"><img src="/help/images/tutorial_profile.png" alt="烟草花叶病毒档案页：Overview、Sequence、Dossier、Regulation、Control 五个模块" style="width:100%;border-radius:8px;border:1px solid #d0d8e0;box-shadow:0 4px 16px rgba(0,0,0,.08)"><figcaption style="text-align:center;font-size:12px;color:#6b7c8c;margin-top:6px">图 2　病毒档案页：Overview / Sequence / Dossier / Regulation / Control 五个模块。</figcaption></figure>
+
+<h2>三、拿到一段未知序列怎么办</h2>
+<ol>
+<li>打开 <a href="/identify/">Virus-Identify</a>（首页 <b>Identification &amp; Analysis</b> 分区的 Virus-Identify 卡片）；若要做 FASTA → ICTV 分类谱系，改用 <a href="/taxablast/">Virus Classified (TaxaBLAST)</a>；</li>
+<li>把 FASTA 粘贴进输入框（或点上传），提交；</li>
+<li>一般 30 秒内出结果：每条 contig 给出最可能的物种、完整度比例与建议的提交路线；</li>
+<li>需要更细的相似性比对时，同页下方有本地 BLAST（选数据库、粘贴序列即可，免排队）。</li>
+</ol>
+<div class="note">鉴定结果是“最可能”而不是“确诊”。检疫与诊断结论必须结合症状、宿主与官方方法（EPPO/国家标准）复核。</div>
+
+<h2>四、找检测引物</h2>
+<ol>
+<li>打开 <a href="/primers/" data-i18n="Primers|引物">Primers</a>，输入病毒名（英文名或缩写均可，常用名会自动映射到 ICTV 名）；</li>
+<li>结果按靶标与评分排序，点进详情页可看 Tm、GC、产物大小、CDS 坐标、二聚体检查与 BLAST 特异性；</li>
+<li>没有现成 PCR 引物时，试试同页 LAMP 标签页，或用“在线设计”上传靶序列现场设计。</li>
+</ol>
+<div class="note">本发布版<b>不包含</b>逐对 validation 表：所有行均标记 <code>Validation_Status=not_in_release</code>。在验证表发布前不要按推荐等级挑选引物；用于正式检测前请在实验室验证。</div>
+
+<h2>五、看基因组结构与蛋白</h2>
+<p>打开病毒档案的 <b>Sequence</b> 模块（<code>/viruspage/sequence.html</code>）查看 CDS 表与基因组示意（分节段病毒按段展示）。图上标注的 <span class="term">p183 / mv / cp</span> 等为原 GenBank 注释的蛋白名：p183≈复制酶，mv≈运动蛋白，cp≈外壳蛋白。需要序列文件时点 Copy FASTA 或下载 GFF3。</p>
+
+<h2>六、准备 GenBank 提交</h2>
+<ol>
+<li>打开 <a href="/ncbisub/">NCBI 提交</a>，选择一键流程（Identify 分类 + ORFANN 注释），或直接上传 FASTA 与 ORF TSV；</li>
+<li>系统会调用 table2asn 生成 <code>.sqn / .tbl / .val</code> 等 BankIt 可用文件，并给出校验报告；</li>
+<li>校验通过后下载 ZIP，按 NCBI 指南在 BankIt 中提交。</li>
+</ol>
+<div class="note">自动注释可能包含 hypothetical protein 与重叠 ORF，正式提交前请人工精简注释并补齐 /host、/country、/isolate 等元数据。台账页（/ncbisub/ledger）仅限内网/隧道访问。</div>
+
+<h2>七、术语表</h2>
+<table>
+<tr><th>术语</th><th>解释</th></tr>
+<tr><td>ICTV / MSL</td><td>国际病毒分类委员会及其“病毒分类名录”（Master Species List）。本站分类基线为 MSL41（2026-03-20）。</td></tr>
+<tr><td data-i18n="RefSeq（NC_|开头）">RefSeq（NC_</td><td>NCBI 的参考序列，每个物种通常只有一条，质量最高；本站基因组注释优先采用 RefSeq。</td></tr>
+<tr><td>ORF / CDS</td><td>开放阅读框 / 编码序列；CDS 是 ORF 中经注释确认编码蛋白的部分。</td></tr>
+<tr><td>EVE</td><td>内源病毒元件：整合进宿主基因组的病毒序列片段。</td></tr>
+<tr><td>Identify</td><td>基于 k-mer 与氨基酸比对的快速分类器，本站用于未知序列的物种级鉴定。</td></tr>
+<tr><td>LAMP</td><td>环介导等温扩增，适合田间快速检测。</td></tr>
+<tr><td>DPV / EPPO</td><td>植物病毒描述库（Descriptions of Plant Viruses）/ 欧洲地中海植物保护组织数据库，本站防控证据的来源。</td></tr>
+<tr><td>pLDDT</td><td>AlphaFold 模型置信度（0–100），>70 通常认为可靠。</td></tr>
+</table>
+
+<h2>八、常见问题</h2>
+<h3>Q1：为什么同一个病毒有多个名字？</h3>
+<p>ICTV 2023 起种名改为“属名+种加词”的双名制（如 <i>Tobamovirus tabaci</i>），旧名（Tobacco mosaic virus）仍广泛使用。本站档案页同时给出 ICTV 名、常用名与缩写，搜索三者都能命中。</p>
+<h3>Q2：Numbers 页的 5,216 个物种标签和 ICTV 的 2,693 个 MSL41 标签为什么不一样？</h3>
+<p>5,216 是“参考层 Species_ICTV 标签数”（含 NCBI 工作名），2,693 是其中匹配官方 MSL41 物种名的标签数（其中 2,689 个为植物宿主种，占 2,782 严格植物宿主 universe 的 96.7%）。两者口径不同，Numbers 页有逐条定义与红线说明，写论文引用时请注明口径。</p>
+<h3>Q3：照片可以直接用在论文/课件里吗？</h3>
+<p>7,820 张照片中 1,242 张带 DOI、4,613 张带明确许可字段；DPV/EPPO 图片版权归原机构，Bugwood 图片可在注明出处的前提下非商业使用。教学使用请保留来源页链接，正式发表请向原出版方取得授权，详见 <a href="/license.html" data-i18n="License|许可证">License</a>。</p>
+<h3 data-i18n="Q4: Can I cite the AI summary?|Q4：AI 综述可以引用吗？">Q4：AI 综述可以引用吗？</h3>
+<p>AI 综述用于快速了解背景，正文会标注 [n] 引文编号并列出来源；涉及具体数字请以档案页数据与 Numbers 页为准。AI 生成内容不作为权威结论引用。</p>
+
+<h2>九、遇到问题</h2>
+<p>网站问题请联系 <a href="mailto:implad@implad.ac.cn">implad@implad.ac.cn</a>；数据问题请附上病毒名与页面 URL，便于定位。<a href="/help/">返回帮助中心</a>。</p>
+</div>
+</main>
+</body>
+</html>

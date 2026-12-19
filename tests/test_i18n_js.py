@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Guard the site-wide language runtime.
 
-``docs/i18n.js`` is loaded on every page.  ``node --check`` only validates
+``src/web/site/i18n.js`` is loaded on every page.  ``node --check`` only validates
 syntax — a missing comma between two ``PATTERN_RULES`` entries still parses
 (two adjacent array expressions become a property access) but throws at
 runtime and disables the whole language switch.  Execute the file once with a
@@ -40,7 +40,7 @@ def test_i18n_js_executes_in_node():
     if (!global.window.PVDB_i18n) throw new Error('PVDB_i18n not exported');
     """
     proc = subprocess.run(
-        [node, "-e", harness, str(ROOT / "docs" / "i18n.js")],
+        [node, "-e", harness, str(ROOT / "src/web/site" / "i18n.js")],
         capture_output=True, text=True, timeout=30,
     )
     assert proc.returncode == 0, proc.stderr[-2000:]

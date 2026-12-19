@@ -11,11 +11,11 @@ audit columns and companion tables:
 
 Outputs
 -------
-- ``docs/data/Plant_Virus_Ref.Info.tsv`` (in place, atomic)
-- ``docs/data/Plant_Virus_Ref.accession_map.tsv``
-- ``docs/data/Plant_Virus_Ref.duplicates.tsv``
-- ``docs/data/Plant_Virus_Ref.nonplant.tsv``
-- ``docs/data/Plant_Virus_Ref.audit.json``
+- ``data/site/Plant_Virus_Ref.Info.tsv`` (in place, atomic)
+- ``data/site/Plant_Virus_Ref.accession_map.tsv``
+- ``data/site/Plant_Virus_Ref.duplicates.tsv``
+- ``data/site/Plant_Virus_Ref.nonplant.tsv``
+- ``data/site/Plant_Virus_Ref.audit.json``
 
 Run from the repository root:
 
@@ -32,7 +32,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "docs/data"
+DATA = ROOT / "data/site"
 INFO = DATA / "Plant_Virus_Ref.Info.tsv"
 FASTA = DATA / "Plant_Virus_Ref.fasta"
 

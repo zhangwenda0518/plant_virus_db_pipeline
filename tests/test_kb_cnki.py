@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_retriever():
-    path = ROOT / "6.knowledge_rag" / "retriever.py"
+    path = ROOT / "src/knowledge/rag" / "retriever.py"
     spec = importlib.util.spec_from_file_location("kb_retriever_cnki", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -27,7 +27,7 @@ RETRIEVER = _load_retriever()
 
 
 def _write_fixture(base: Path) -> None:
-    data_dir = base / "docs" / "data" / "cnki_literature"
+    data_dir = base / "data" / "site" / "cnki_literature"
     data_dir.mkdir(parents=True)
     plant = {
         "title": "烟草花叶病毒检测方法研究", "authors": "张三",

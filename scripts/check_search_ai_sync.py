@@ -23,11 +23,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-IDX = ROOT / "docs/data/global_search_index.json"
-CORPUS = ROOT / "docs/data/global_search_corpus.json"
-VP = ROOT / "docs/data/virus_pages/index.json"
-HOME = ROOT / "docs/index.html"
-AI_JS = ROOT / "docs/lib/ai-assistant.js"
+IDX = ROOT / "data/site/global_search_index.json"
+CORPUS = ROOT / "data/site/global_search_corpus.json"
+VP = ROOT / "data/site/virus_pages/index.json"
+HOME = ROOT / "src/web/site/index.html"
+AI_JS = ROOT / "src/web/site/lib/ai-assistant.js"
 def _first_existing(*paths):
     for p in paths:
         if p.exists():
@@ -35,7 +35,7 @@ def _first_existing(*paths):
     return paths[0]
 
 
-_PRIMER_LOCAL = ROOT / "4.virus_primer"
+_PRIMER_LOCAL = ROOT / "src/tools/virus_primer"
 _PRIMER_REMOTE = Path("/opt/plant_virus_db/primer_design_server")
 CHAT = _first_existing(_PRIMER_LOCAL / "step5_web_server_PROD.py",
                        _PRIMER_LOCAL / "step5_web_server.py",
@@ -166,7 +166,7 @@ def main() -> int:
     check("AI summary" in home, "homepage search chips mention AI summary")
     check("global_search_index.json" in home, "homepage fetches the global index")
     check("global_search_corpus.json" in home, "homepage lazy-loads the papers/genes shard")
-    gw = (ROOT / "19.api_gateway/app.py").read_text(encoding="utf-8", errors="ignore")
+    gw = (ROOT / "src/web/api_gateway/app.py").read_text(encoding="utf-8", errors="ignore")
     check("global_search_corpus.json" in gw, "API gateway searches core + corpus shard")
     live = CHAT_LIVE.read_text(encoding="utf-8", errors="ignore")
     for marker in ("_virus_profile_info", "/explore/", "context == 'diseases'",
@@ -197,12 +197,12 @@ def main() -> int:
           "AI assistant renders evolution task links")
 
     PAGE_CONTEXTS = {
-        "docs/diseases/index.html": "diseases",
-        "docs/alerts/index.html": "alerts",
-        "docs/regulatory/index.html": "regulatory",
-        "docs/taxa/index.html": "taxa",
-        "docs/explore/index.html": "explore",
-        "docs/viruspage/index.html": "viruspage",
+        "src/web/site/diseases/index.html": "diseases",
+        "src/web/site/alerts/index.html": "alerts",
+        "src/web/site/regulatory/index.html": "regulatory",
+        "src/web/site/taxa/index.html": "taxa",
+        "src/web/site/explore/index.html": "explore",
+        "src/web/site/viruspage/index.html": "viruspage",
     }
     for rel, ctx in PAGE_CONTEXTS.items():
         p = ROOT / rel

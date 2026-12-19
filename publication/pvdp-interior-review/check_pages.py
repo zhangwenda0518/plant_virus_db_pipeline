@@ -12,32 +12,32 @@ from playwright.sync_api import sync_playwright
 from lxml import html
 
 ROOT = Path(__file__).resolve().parents[2]
-DOCS = ROOT / 'docs'
+DOCS = ROOT / 'src/web/site'
 SCRIPT = Path(__file__).resolve().parent
 SITE = 'https://pvdp.test'
 STATIC_JS = {'/lib/site-nav.js', '/i18n.js', '/lib/module-shell.js', '/lib/command-palette.js'}
 # Local HTML fixtures only. The same nav is also inserted in server-rendered templates.
 EXTRA = {
- '9.identify/identify_page.html': '/identify/', '7.literature_tracker/web/index.html': '/literature/',
- '8.plant-insect/vector_page.html': '/vector/', '50.sra_surveillance/run_cold.html': '/sra/run/',
- '50.sra_surveillance/run_warm.html': '/sra/run/index.html', '30.docking/run_page.html': '/docking/run/',
- '14.rvpsd_structures/webapp/index.html':'/structures3d/', '15.uniprot_plant_virus_structures/webapp/index.html':'/structures3d/atlas/',
- '23.protein_annotation/templates/base.html':'/protein_annotation/', '24.orf_annotation/templates/base.html':'/orfann/',
- '28.ncbi_submission/templates/index.html':'/ncbisub/', '45.taxablast/templates/index.html':'/taxablast/',
- '16.fold_web/templates/index.html':'/fold/', '12.pamirdb/backend/index_new.html':'/pamirdb/',
- '26.serratus_explorer/index.html':'/serratus/', '4.virus_primer/static/vhir.html':'/primers/vhir.html',
- '12.pamirdb/backend/network.html':'/pamirdb/network.html', '14.rvpsd_structures/webapp/lite.html':'/structures3d/lite.html',
- '14.rvpsd_structures/webapp/rvpsd.html':'/structures3d/rvpsd.html', '14.rvpsd_structures/webapp/vad.html':'/structures3d/vad.html',
- '15.uniprot_plant_virus_structures/webapp/viewer.html':'/structures3d/atlas/viewer.html',
+ 'src/tools/identify/identify_page.html': '/identify/', 'src/knowledge/literature_tracker/web/index.html': '/literature/',
+ 'src/tools/plant_insect/vector_page.html': '/vector/', 'src/tools/sra_surveillance/run_cold.html': '/sra/run/',
+ 'src/tools/sra_surveillance/run_warm.html': '/sra/run/index.html', 'src/tools/docking/run_page.html': '/docking/run/',
+ 'src/tools/rvpsd_structures/webapp/index.html':'/structures3d/', 'src/tools/uniprot_structures/webapp/index.html':'/structures3d/atlas/',
+ 'src/db_builder/protein_annotation/templates/base.html':'/protein_annotation/', 'src/db_builder/orf_annotation/templates/base.html':'/orfann/',
+ 'src/db_builder/ncbi_submission/templates/index.html':'/ncbisub/', 'src/tools/taxablast/templates/index.html':'/taxablast/',
+ 'src/tools/fold_web/templates/index.html':'/fold/', 'src/tools/pamirdb/backend/index_new.html':'/pamirdb/',
+ 'src/tools/serratus_explorer/index.html':'/serratus/', 'src/tools/virus_primer/static/vhir.html':'/primers/vhir.html',
+ 'src/tools/pamirdb/backend/network.html':'/pamirdb/network.html', 'src/tools/rvpsd_structures/webapp/lite.html':'/structures3d/lite.html',
+ 'src/tools/rvpsd_structures/webapp/rvpsd.html':'/structures3d/rvpsd.html', 'src/tools/rvpsd_structures/webapp/vad.html':'/structures3d/vad.html',
+ 'src/tools/uniprot_structures/webapp/viewer.html':'/structures3d/atlas/viewer.html',
 }
 
 # These public URLs are served from other local packages in the deployment.
 EXTRA_CSS = {
-    '/tools/sdt/style.css':'43.sdt_wasm/web/style.css',
-    '/tools/wasm-consensus/assets/index-DLPA7aaF.css':'42.wasm_consensus/app/dist/assets/index-DLPA7aaF.css',
-    '/tools/wasm-consensus/pvdb-theme.css':'42.wasm_consensus/app/dist/pvdb-theme.css',
-    '/taxablast/static/style.css':'45.taxablast/static/style.css',
-    '/structures3d/vendor/pdbe-molstar-light-3.11.0.css':'14.rvpsd_structures/webapp/vendor/pdbe-molstar-light-3.11.0.css',
+    '/tools/sdt/style.css':'src/tools/sdt_wasm/web/style.css',
+    '/tools/wasm-consensus/assets/index-DLPA7aaF.css':'src/tools/wasm_consensus/app/dist/assets/index-DLPA7aaF.css',
+    '/tools/wasm-consensus/pvdb-theme.css':'src/tools/wasm_consensus/app/dist/pvdb-theme.css',
+    '/taxablast/static/style.css':'src/tools/taxablast/static/style.css',
+    '/structures3d/vendor/pdbe-molstar-light-3.11.0.css':'src/tools/rvpsd_structures/webapp/vendor/pdbe-molstar-light-3.11.0.css',
 }
 
 # Read declarative HTML constants only. Do not import or start the servers.
@@ -48,19 +48,19 @@ TEMPLATE_PAGES = {
     'tools/vgv_jobs/admin.py#LOGIN_HTML':'/admin/login',
     'tools/vgv_jobs/admin.py#SHELL':'/admin/',
     'tools/vgv_jobs/task_center.py#PAGE':'/task-center/',
-    '6.knowledge_rag/api_server.py#PAGE':'/knowledge/',
-    '6.knowledge_rag/research_api.py#PAGE':'/knowledge/research/',
-    '50.sra_surveillance/sra_app.py#LAYOUT':'/sra/',
+    'src/knowledge/rag/api_server.py#PAGE':'/knowledge/',
+    'src/knowledge/rag/research_api.py#PAGE':'/knowledge/research/',
+    'src/tools/sra_surveillance/sra_app.py#LAYOUT':'/sra/',
 }
 EXTRA.update({
-    '3.virus_explorer/assets/rna_forna_viewer.html':'/explorer/rna-viewer.html',
-    **{f'28.ncbi_submission/templates/{page}.html':f'/ncbisub/{page}'
+    'src/tools/virus_explorer/assets/rna_forna_viewer.html':'/explorer/rna-viewer.html',
+    **{f'src/db_builder/ncbi_submission/templates/{page}.html':f'/ncbisub/{page}'
        for page in ('batch','edit','ledger','package','pipeline')},
 })
 EXTRA_CSS.update({
-    '/protein_annotation/static/style.css':'23.protein_annotation/static/style.css',
-    '/orfann/static/style.css':'24.orf_annotation/static/style.css',
-    '/ncbisub/static/ncbisub.css':'28.ncbi_submission/static/ncbisub.css',
+    '/protein_annotation/static/style.css':'src/db_builder/protein_annotation/static/style.css',
+    '/orfann/static/style.css':'src/db_builder/orf_annotation/static/style.css',
+    '/ncbisub/static/ncbisub.css':'src/db_builder/ncbi_submission/static/ncbisub.css',
 })
 
 
@@ -84,20 +84,20 @@ def markup(source):
         data=re.sub(r'{%.*?%}|{{.*?}}','',data,flags=re.S)
     else:
         data=(ROOT/filename).read_text(encoding='utf-8-sig')
-    for base,route in [('23.protein_annotation/','/protein_annotation/'), ('24.orf_annotation/','/orfann/')]:
+    for base,route in [('src/db_builder/protein_annotation/','/protein_annotation/'), ('src/db_builder/orf_annotation/','/orfann/')]:
         if filename.startswith(base):data=data.replace("{{ u('static', filename='style.css') }}",route+'static/style.css')
     data=data.replace("{{ u('ncbisub_css') }}",'/ncbisub/static/ncbisub.css')
     return data
 
 
 def catalogue():
-    output = subprocess.check_output(['rg','--files','--no-ignore','docs','-g','*.html'],cwd=ROOT).decode()
+    output = subprocess.check_output(['rg','--files','--no-ignore','src/web/site','-g','*.html'],cwd=ROOT).decode()
     pages = {}; generated = Counter()
     for name in sorted(set(output.splitlines())|{str(f.relative_to(ROOT)) for f in (DOCS/'virus').rglob('*.html')}):
         path = Path(name).as_posix()
         if any(key in path for key in ['/vendor/','/downloads/regulatory/', '/examples/output/', '_tmp_dump', '.bak-', 'te_head']):
             continue
-        match = re.match(r'docs/((?:i|virus|relations/(?:mode|host|vector)))/[^/]+/',path)
+        match = re.match(r'src/web/site/((?:i|virus|relations/(?:mode|host|vector)))/[^/]+/',path)
         if match:
             family=match[1]; generated[family]+=1
             if generated[family]>1:continue

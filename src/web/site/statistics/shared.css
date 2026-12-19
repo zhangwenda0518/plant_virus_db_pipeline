@@ -1,0 +1,124 @@
+/* Common frame for the five statistics views. Keep chart sizing and data colours local. */
+body.stats-suite {
+  --gutter: clamp(18px, 3.4vw, 56px);
+  --inset: max(var(--gutter), calc((100% - 1440px) / 2));
+  --ink: #133b5c; --ink2: #17669e; --green: #00776d; --muted: #536d81;
+  --bg: #f5f8fb; --line: #d8e6ef;
+  --atlas-ink: var(--ink); --atlas-muted: var(--muted); --atlas-line: var(--line);
+  --atlas-green: var(--green); --atlas-deep: #005f56; --atlas-bg: var(--bg);
+  --atlas-tag-bg: #e8f7f3; --atlas-tag-bd: #c6e7e0; --atlas-tag-ink: #00675d;
+  margin: 0; background: var(--bg); color: #28475e;
+  font: 15px/1.55 var(--pv-ui, 'Segoe UI', system-ui, sans-serif);
+}
+.stats-suite .stats-head {
+  padding: 28px var(--inset) 26px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20260%20140%22%20fill%3D%22none%22%20stroke%3D%22%23448dc2%22%20stroke-width%3D%221.2%22%20opacity%3D%22.19%22%3E%3Cpath%20d%3D%22M114-13%2072%2054l39%2065h78l39-65-40-67M72%2054l117%2065%2032%2052M111%20119l68-132M91%20152l20-33%20117-65%2041%2067-80-2M72%2054l-58%2086%22%2F%3E%3Cg%20fill%3D%22%23448dc2%22%3E%3Ccircle%20cx%3D%2272%22%20cy%3D%2254%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22111%22%20cy%3D%22119%22%20r%3D%226%22%2F%3E%3Ccircle%20cx%3D%22189%22%20cy%3D%22119%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%22228%22%20cy%3D%2254%22%20r%3D%224%22%2F%3E%3Ccircle%20cx%3D%22144%22%20cy%3D%2254%22%20r%3D%223%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") right center / auto 100% no-repeat,
+              linear-gradient(112deg, #e4f5f2, #f5fcff 42%, #edf5ff);
+  border-bottom: 1px solid var(--line);
+}
+.stats-suite .stats-head h1 {
+  margin: 0; font-size: clamp(28px, 2.45vw, 36px); line-height: 1.2;
+  letter-spacing: -.028em; color: #123960; font-weight: 720;
+}
+.stats-suite .stats-head p { margin: 8px 0 0; font-size: 16px; line-height: 1.55; color: #425f78; text-wrap: pretty }
+.stats-suite .subtabs {
+  display: flex; align-items: stretch; gap: clamp(18px, 2.6vw, 40px); padding: 0 var(--inset);
+  background: white; border-bottom: 1px solid var(--line);
+}
+.stats-suite .subtabs a {
+  display: flex; align-items: center; padding: 14px 0 11px; color: #405d73;
+  font: 600 15px/1.5 var(--pv-ui, 'Segoe UI', system-ui, sans-serif);
+  text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap;
+}
+.stats-suite .subtabs a:hover, .stats-suite .subtabs a.on { color: var(--green); text-decoration: none }
+.stats-suite .subtabs a.on { border-bottom-color: #008477 }
+.stats-suite .subtabs a:focus-visible { outline: 2px solid #008477; outline-offset: -2px }
+.stats-suite > main { margin: 0; padding: 0 var(--inset) 48px; width: 100%; max-width: none; box-sizing: border-box }
+.stats-suite .stats-tools {
+  display:flex; align-items:center; flex-wrap:wrap; gap: 8px 16px; min-height: 64px;
+  padding: 13px 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.stats-tools .meta { flex: 1 1 320px; overflow-wrap: anywhere }
+.stats-tools .actions { display: flex; flex-wrap: wrap; gap: 8px }
+.stats-tools .btn, .stats-tools a, .stats-tools summary {
+  display:inline-flex; align-items:center; min-height:34px; padding:6px 12px; border-radius:8px;
+  border:1px solid #c5dae3; background:white; color:#17516b; text-decoration:none; cursor:pointer;
+  font:600 13px/1.4 var(--pv-ui, 'Segoe UI', system-ui, sans-serif);
+}
+.stats-tools :is(.btn,a,summary):hover { color:#00675f; background:#eefaf7; border-color:#89c9be; text-decoration:none }
+.stats-tools details[open] { flex-basis:100% }
+.stats-tools summary { list-style:none; gap:9px }
+.stats-tools summary::-webkit-details-marker { display:none }
+.stats-tools summary::after { content:''; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:translateY(-2px) rotate(45deg) }
+.stats-tools details[open] summary::after { transform:translateY(2px) rotate(225deg) }
+.stats-tools details p { max-width: 100ch; margin: 10px 0 0; line-height:1.65 }
+.stats-suite main :is(.card,.panel,.kpi,.chart-cell,.toc,.stat-panel) {
+  border: 1px solid var(--line); border-radius: 13px; background:white;
+  box-shadow: 0 3px 12px rgb(18 57 96 / 4%); min-width:0;
+}
+.stats-suite main :is(.panel,.chart-cell) { padding: 17px 18px }
+.stats-suite main :is(.scale-card,.kpi):is(:hover,:focus-visible,.on) { border-color:#59afa5; box-shadow:0 3px 12px #00776d14 }
+.stats-suite main .kpi.on { background: #e9f8f4 }
+.stats-suite main :is(.scale-value,.kpi b) { color:var(--green); font-weight:720; line-height:1.25; font-variant-numeric:tabular-nums }
+.stats-suite main .kpi span { white-space:normal; font-size:12px; line-height:1.4 }
+.stats-suite main :is(.grid,.chartgrid,.scale-grid) { gap:16px }
+.stats-suite main .sec-head h2 { font-size:20px; color:var(--ink); font-weight:700 }
+.stats-suite main :is(.panel h2,.chart-cell h3,.panel h3,.stat-panel__heading) { font-size:17px; line-height:1.35; color:var(--ink); font-weight:660; letter-spacing:-.01em }
+.stats-suite main :is(.chart-cell p,.panel .sub,.stat-panel__subtitle) { color:var(--muted); font-size:13px; line-height:1.5; margin:5px 0 12px; height:auto; overflow-wrap:anywhere }
+.stats-suite main .panel .sub { display:block; overflow:visible }
+.stats-suite main .chart-cell { display:flex; flex-direction:column }
+.stats-suite main .chart-cell .chartbox { margin-top:auto }
+.stats-suite main .stat-panel__title { padding:16px 18px 12px; min-height:0; gap:10px; flex-wrap:wrap }
+.stats-suite main .stat-panel__title-main { flex:1 1 210px }
+.stats-suite main .stat-panel__eyebrow { font-size:11px; font-weight:650; letter-spacing:.07em; margin-bottom:4px }
+.stats-suite main .stat-panel__subtitle { margin-bottom:0 }
+.stats-suite main .stat-panel__tag { font-size:11px; padding:5px 9px; font-weight:600 }
+.stats-suite main .toc a.on { background: #e3f5f1; color:#00675d }
+.stats-suite main :is(.toc a.on .n,.sec-head .num) { background:var(--green) }
+.stats-suite main .toc a { font-size:13px; padding:8px }
+.stats-suite main .toc-title { color:var(--muted); font-size:12px }
+.stats-suite main .toc { top:calc(var(--pv-bar,76px) + 14px) }
+.stats-suite main .chartgrid { grid-template-columns:repeat(auto-fit,minmax(min(350px,100%),1fr)) }
+.stats-suite main .grid { grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr)) }
+.stats-suite main .scale-grid { grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr)) }
+.stats-suite main :is(.bar-fill,.gapbar .fill) { background:linear-gradient(90deg,#00776d,#53b7a7) }
+/* One total and twelve filters form two complete rows. */
+@media (min-width: 1100px) {
+  .stats-suite .kpis:has(> :nth-child(13):last-child) { grid-template-columns: repeat(7, minmax(0,1fr)) }
+  .stats-suite .kpis:has(> :nth-child(13):last-child) .kpi:first-child { grid-row:span 2; background:linear-gradient(135deg,#e4f5f2,#f2faff); border-color:#b7dedd }
+  .stats-suite .kpi:first-child b { font-size:30px }
+}
+.stats-suite main .panel .src { color:var(--muted); font-size:11px; white-space:normal; overflow-wrap:anywhere }
+.stats-suite main .sec-head .num { flex-shrink:0 }
+.stats-suite main .sec-head .cnt { flex:none; color:var(--muted) }
+.stats-suite main .sec-head .cnt:empty { display:none }
+.stats-suite main :is(section[id],.sec-head[id]) { scroll-margin-top:calc(var(--pv-bar,76px) + 14px) }
+@media (max-width: 940px) {
+  .stats-suite .stats-head { background-image:linear-gradient(112deg,#e4f5f2,#f5fcff 42%,#edf5ff) }
+  .stats-suite .subtabs { gap:18px }
+  .stats-suite .subtabs a { font-size:14px }
+}
+@media (max-width: 760px) {
+  .stats-suite .stats-head { padding-block:20px }
+  .stats-suite .stats-head p { font-size:14px; line-height:1.5 }
+  .stats-suite .subtabs { flex-wrap:wrap; gap:4px; padding-block:8px }
+  .stats-suite .subtabs a { flex:1 1 29%; border:0; border-radius:7px; justify-content:center; padding:8px 3px; font-size:13px; white-space:normal; text-align:center; line-height:1.25 }
+  .stats-suite .subtabs a.on { background:#e3f5f1 }
+  .stats-suite .stats-tools { gap:8px; min-height:0; font-size:12px; padding-block:14px }
+  .stats-tools :is(.btn,a,summary) { padding:6px 9px; font-size:12px }
+  .stats-suite main :is(.panel,.chart-cell) { padding:14px }
+  .stats-suite main :is(.grid,.chartgrid,.scale-grid) { gap:12px }
+  .stats-suite main .scale-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .stats-suite main .scale-card { padding:12px; overflow-wrap:anywhere }
+  .stats-suite main .scale-value { font-size:21px }
+  .stats-suite main .stat-panel__title-main { flex:0 1 auto }
+  .stats-suite main .sec-head h2 { font-size:17px }
+  .stats-suite main .gapbars { grid-template-columns:minmax(0,1fr) }
+}
+@media (max-width: 480px) {
+  .stats-suite main .kpis { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .stats-suite main .kpis .kpi:first-child { grid-column:1/-1; background:#eaf8f5; padding:7px 10px }
+  .stats-suite main .kpis .kpi:first-child span { display:inline-block; margin-left:10px }
+  .stats-suite main .kpis .kpi:first-child b { display:inline-block; vertical-align:middle }
+}
+@media print { .stats-suite .stats-head { background:none } }

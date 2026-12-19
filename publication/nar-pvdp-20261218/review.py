@@ -6,7 +6,7 @@ from urllib.request import urlopen, Request
 from urllib.error import HTTPError
 from collections import Counter
 D=Path(__file__).resolve().parent
-R=D.parents[1]; PUB=D.parent; WEB=R/'docs'; BASE='https://39.106.101.94'
+R=D.parents[1]; PUB=D.parent; WEB=R/'src/web/site'; BASE='https://39.106.101.94'
 sys.path.insert(0,str(PUB/'webserver-evaluation'))
 import evidence_check as ec
 
@@ -20,7 +20,7 @@ def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def result():
     details=ec.qa()
-    a,b,g=[ec.items(R/'6.knowledge_rag/eval'/n) for n in ['e2e_rag_v1_fusion_prod_594.jsonl','e2e_rag_v1_full594_prod.jsonl','eval_dataset_v1_clean.jsonl']]
+    a,b,g=[ec.items(R/'src/knowledge/rag/eval'/n) for n in ['e2e_rag_v1_fusion_prod_594.jsonl','e2e_rag_v1_full594_prod.jsonl','eval_dataset_v1_clean.jsonl']]
     out={'schema':'pvdp.paired-qa/1','scope':'Archived machine-generated questions and automated grades; not an independent human evaluation.','n':len(g)}
     for key,field,goal in [('full_credit','correctness',2),('citation_anchor','anchor_hit_in_citations',True)]:
         c=Counter((a[k][field]==goal,b[k][field]==goal) for k in g)

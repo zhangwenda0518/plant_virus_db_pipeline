@@ -5,8 +5,8 @@ Three surfaces, one contract:
 | Surface | Where | What it gives an agent |
 |---|---|---|
 | **REST API** | `https://plantvirusdb.top/api/v1` | OpenAPI 3.0.3, 72 datasets + 34 document endpoints + handwritten routes (incl. `/api/v1/<module>/<name>/aggregate`); read-only JSON. |
-| **Local MCP** | [`19.api_gateway/mcp_server.py`](../19.api_gateway/mcp_server.py) | 21 tools (data + aggregate + controlled agent + phylodynamics), 6 resources, 3 prompts; stdio (or streamable-http). |
-| **Hosted MCP / agent** | [`19.api_gateway/agent_runtime/`](../19.api_gateway/agent_runtime/README.md) · `/mcp` · `/api/agent/chat` | 37 tools with personal Bearer tokens, quota, task lifecycle (Analyze/TaxaBLAST/Evolution/fold), similarity search, provenance envelope; see `/help/mcp.html`. |
+| **Local MCP** | [`src/web/api_gateway/mcp_server.py`](../src/web/api_gateway/mcp_server.py) | 21 tools (data + aggregate + controlled agent + phylodynamics), 6 resources, 3 prompts; stdio (or streamable-http). |
+| **Hosted MCP / agent** | [`src/web/api_gateway/agent_runtime/`](../src/web/api_gateway/agent_runtime/README.md) · `/mcp` · `/api/agent/chat` | 37 tools with personal Bearer tokens, quota, task lifecycle (Analyze/TaxaBLAST/Evolution/fold), similarity search, provenance envelope; see `/help/mcp.html`. |
 | **Skills** | this directory | How to retrieve *and interpret* evidence: catalog-first queries, caveats, claim calibration, workflows. |
 
 ```text
@@ -74,7 +74,7 @@ requires `confirm_mutating: true` for side-effecting tools.
   "mcpServers": {
     "plant-virus-db": {
       "command": "python",
-      "args": ["<path-to>/19.api_gateway/mcp_server.py"],
+      "args": ["<path-to>/src/web/api_gateway/mcp_server.py"],
       "env": { "PVDB_API_URL": "https://plantvirusdb.top/api/v1" }
     }
   }
@@ -87,7 +87,7 @@ public REST API; no local data copy.
 Verify:
 
 ```bash
-cd 19.api_gateway
+cd src/web/api_gateway
 python mcp_test.py https://plantvirusdb.top/api/v1      # quick 23-check smoke
 python mcp_tools_test.py --delay 0.35               # full 87-case matrix
 cd .. && python tools/pvdp_agent_demo.py            # 14 application scenarios
@@ -95,7 +95,7 @@ cd .. && python tools/pvdp_agent_demo.py            # 14 application scenarios
 
 The full matrix runs every tool with the example data in
 `mcp_tool_examples.py`, plus all resources/prompts, and writes JSON+Markdown
-reports under `19.api_gateway/test_reports/`.
+reports under `src/web/api_gateway/test_reports/`.
 
 ## REST API
 
@@ -113,7 +113,7 @@ reports under `19.api_gateway/test_reports/`.
 ```bash
 python -m pytest tests/test_agent_interfaces.py tests/test_agent_runtime.py \
   tests/test_agent_runtime_phase23.py tests/test_reliability_hardening.py -q
-cd 19.api_gateway && python -m agent_runtime.check_docs   # README + docs/help/mcp.html ↔ registry
+cd src/web/api_gateway && python -m agent_runtime.check_docs   # README + src/web/site/help/mcp.html ↔ registry
 python skills/plant-virus-db/scripts/pvdb.py --help
 python skills/plant-virus-db/scripts/pvdb.py profile TYLCV
 python skills/plant-virus-db/scripts/pvdb.py aggregate reference.refseqs --group-by VMR_Family --limit 5
@@ -121,9 +121,9 @@ python skills/plant-virus-db/scripts/pvdb.py aggregate reference.refseqs --group
 
 ## Maintenance
 
-- Datasets/endpoints: `19.api_gateway/registry.py`; catalog + OpenAPI update
+- Datasets/endpoints: `src/web/api_gateway/registry.py`; catalog + OpenAPI update
   automatically.
-- Tools/resources/prompts: `19.api_gateway/mcp_server.py`; update
+- Tools/resources/prompts: `src/web/api_gateway/mcp_server.py`; update
   `plant-virus-db/SKILL.md` in the same commit.
 - Dataset reference: `python skills/plant-virus-db/scripts/gen_reference.py
   --base <url>` after registry changes (includes handwritten routes such as `/aggregate`).

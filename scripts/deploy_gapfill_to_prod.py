@@ -2,7 +2,7 @@
 
 Push the literature gap-fill results to the production site.
 
-The site is served from /opt/plant_virus_db/plant_virus_db_pipeline/docs on 39.106.101.94, and
+The site is served from /opt/plant_virus_db/plant_virus_db_pipeline/src/web/site on 39.106.101.94, and
 this box has no SSH alias for it — the deploy path used elsewhere in this repo is paramiko with
 root and a password from the ECS_ROOT_PWD environment variable, which is how this script works
 too. The password is never written to disk.
@@ -35,11 +35,11 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 HOST = "39.106.101.94"
 USER = "root"
 PORT = 22
-REMOTE_DATA = "/opt/plant_virus_db/plant_virus_db_pipeline/docs/data"
+REMOTE_DATA = "/opt/plant_virus_db/plant_virus_db_pipeline/data/site"
 
 JSON_FILES = [
     "unified_gallery.json",
@@ -66,7 +66,7 @@ def main() -> None:
     ap.add_argument("--check", action="store_true", help="connect and report remote state only")
     ap.add_argument("--deploy", action="store_true")
     ap.add_argument("--with-images", action="store_true",
-                    help="also upload docs/data/lit_gapfill_images (436 MB)")
+                    help="also upload data/site/lit_gapfill_images (436 MB)")
     args = ap.parse_args()
 
     pwd = os.environ.get("ECS_ROOT_PWD", "")

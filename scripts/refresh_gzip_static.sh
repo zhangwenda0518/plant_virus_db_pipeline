@@ -10,7 +10,7 @@
 #   bash scripts/refresh_gzip_static.sh --fix    # regenerate stale .gz files
 set -euo pipefail
 HOST="${PVDB_SSH_HOST:-root@39.106.101.94}"
-DOCS=/opt/plant_virus_db/plant_virus_db_pipeline/docs
+DOCS=/opt/plant_virus_db/plant_virus_db_pipeline/src/web/site
 MODE="${1:-check}"
 
 ssh "$HOST" "python3 - '$DOCS' '$MODE'" <<'PY'

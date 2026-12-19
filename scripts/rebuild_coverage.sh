@@ -14,7 +14,7 @@ PY="${PYTHON:-python3.8}"
 cd "$REPO"
 
 echo "==== coverage audit ===="
-"$PY" 20.coverage_audit/audit_coverage.py
+"$PY" src/tools/coverage_audit/audit_coverage.py
 
 echo "==== apply data/overrides.json ===="
 "$PY" scripts/apply_overrides.py --apply

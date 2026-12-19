@@ -14,7 +14,7 @@ def verify(root):
         path = (root / name).resolve()
         if root not in path.parents or sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError('Unexpected package member: ' + name)
-    folder = root / 'docs' / 'help'
+    folder = root / 'src/web/site' / 'help'
     raw = (folder / 'catalogue-source-20261218.json').read_bytes()
     preview = json.loads((folder / 'catalogue-check-20261218.json').read_bytes())
     actual = json.loads(raw)

@@ -26,9 +26,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-TAXA = ROOT / "docs" / "data" / "taxa"
+TAXA = ROOT / "data" / "site" / "taxa"
 INDEX_PATH = TAXA / "index.json"
-PAGE_PATH = ROOT / "docs" / "taxa" / "index.html"
+PAGE_PATH = ROOT / "src/web/site" / "taxa" / "index.html"
 
 pytestmark = pytest.mark.skipif(
     not INDEX_PATH.exists(),
@@ -144,7 +144,7 @@ def test_ictv_html_is_sanitised(index: dict) -> None:
 
 
 def test_viralzone_payloads(index: dict) -> None:
-    vz = json.loads((ROOT / "docs" / "data" / "viralzone" / "plant_factsheets.json")
+    vz = json.loads((ROOT / "data" / "site" / "viralzone" / "plant_factsheets.json")
                     .read_text(encoding="utf-8"))["factsheets"]
     checked = 0
     for item in index["taxa"]:
