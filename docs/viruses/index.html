@@ -24,8 +24,8 @@ a{color:#1f6fa9;text-decoration:none}a:hover{text-decoration:underline}
   <a href="/reference/" data-i18n="Reference|首页">Reference</a>。</p>
   <p>Virus entity search and filters now live inside the reference browsers. Choose a genome layout:</p>
   <div class="links">
-    <a id="entity-seg" href="/reference/segmented.html" data-i18n="Segmented|分节段">Segmented</a>
-    <a id="entity-nonseg" href="/reference/nonsegmented.html" data-i18n="Non-Segmented|非分节段">Non-Segmented</a>
+    <a id="entity-seg" href="/reference/sequences.html?type=seg" data-i18n="Segmented|分节段">Segmented</a>
+    <a id="entity-nonseg" href="/reference/sequences.html?type=nonseg" data-i18n="Non-Segmented|非分节段">Non-Segmented</a>
     <a id="entity-hub" href="/reference/" data-i18n="Reference hub|参考库首页">Reference hub</a>
   </div>
 </div>
@@ -36,14 +36,14 @@ a{color:#1f6fa9;text-decoration:none}a:hover{text-decoration:underline}
     var q = (p.get('q') || '').trim();
     if (!q) return;
     var qs = '?q=' + encodeURIComponent(q);
-    document.getElementById('entity-seg').href = '/reference/segmented.html' + qs;
-    document.getElementById('entity-nonseg').href = '/reference/nonsegmented.html' + qs;
+    document.getElementById('entity-seg').href = '/reference/sequences.html' + (q ? qs + '&type=seg' : '?type=seg');
+    document.getElementById('entity-nonseg').href = '/reference/sequences.html' + (q ? qs + '&type=nonseg' : '?type=nonseg');
     document.getElementById('entity-hub').href = '/reference/' + qs;
     var meta = document.getElementById('entity-redirect');
     if (meta) meta.content = '3;url=/reference/' + qs;
   } catch (e) { /* noop */ }
 })();
 </script>
-<script src="/i18n.js?v=6"></script>
+<script src="/i18n.js?v=9"></script>
 </body>
 </html>

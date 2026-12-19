@@ -1,14 +1,14 @@
-# Plant Virus Phylogeny (`/phylo/`)
+# Plant Virus Phylogeny (`/reference/phylo/`)
 
-**2026-10-11 起为单页双视图**：分类学树与分子树合并为 `/phylo/` 一个页面，顶栏标签页切换
-（`?view=molecular` 直达分子树视图）。旧地址 `/phylo/molecular/` 保留为**跳转页**
-（带原查询参数跳到 `/phylo/?view=molecular&…`），不再是一个独立页面。
+**2026-10-11 起为单页双视图**：分类学树与分子树合并为 `/reference/phylo/` 一个页面，顶栏标签页切换
+（`?view=molecular` 直达分子树视图）。旧地址 `/reference/phylo/molecular/` 保留为**跳转页**
+（带原查询参数跳到 `/reference/phylo/?view=molecular&…`），不再是一个独立页面。
 
 | 视图 | 路径 | 内容 |
 |:---|:---|:---|
-| 分类学树（默认） | `/phylo/` | 基于 **ICTV Master Species List 2025 MSL41 v1** 的分类学层级树。**默认只画植物病毒**（42 科 / 200 属 / 2,637 种 / 2,926 节点）；勾选「非植物病毒」可叠加灰色骨架 —— 域/界/门/纲/目 五级 + **72 个「与植物病毒同目」的非植物科** + 169 个混合属里的非植物种，共 3,319 节点。 |
-| **分子系统发育树** | `/phylo/?view=molecular`（旧 `/phylo/molecular/` 跳转） | **ICTV 报告章节官方发布的**最大似然树。38 棵树 / 25 个科 / **3,341** 条序列，带真实枝长与支持度。 |
-| **按科索引（画廊）** | `/phylo/molecular/families/` | 25 个科的卡片索引：树数 / 叶数 / 严格二分叉 / 支持度覆盖 / 最大枝长 / MSL 物种数与属数，加拓扑缩略图与数据质量标记。点卡片落到 `/phylo/?view=molecular&family=…&tree=…`。 |
+| 分类学树（默认） | `/reference/phylo/` | 基于 **ICTV Master Species List 2025 MSL41 v1** 的分类学层级树。**默认只画植物病毒**（44 科 / 201 属 / 2,645 种 / 2,939 节点）；勾选「非植物病毒」可叠加灰色骨架 —— 域/界/门/纲/目 五级 + **73 个「与植物病毒同目」的非植物科** + 174 个混合属里的非植物种，共 3,336 节点。 |
+| **分子系统发育树** | `/reference/phylo/?view=molecular`（旧 `/reference/phylo/molecular/` 跳转） | **ICTV 报告章节官方发布的**最大似然树。38 棵树 / 25 个科 / **3,341** 条序列，带真实枝长与支持度。 |
+| **按科索引（画廊）** | `/reference/phylo/molecular/families/` | 25 个科的卡片索引：树数 / 叶数 / 严格二分叉 / 支持度覆盖 / 最大枝长 / MSL 物种数与属数，加拓扑缩略图与数据质量标记。点卡片落到 `/reference/phylo/?view=molecular&family=…&tree=…`。 |
 
 两者性质不同：前者是**分类**（集合的嵌套，不描述分化过程），后者是**系统发育**（由序列推断的分化事件，二分叉、带枝长）。
 
@@ -18,7 +18,7 @@
 > 页面在醒目位置（黄色警示条 + 页脚）标注了这一点。
 
 - 纯静态实现（ECharts 本地化于 `echarts.min.js`，无 CDN 依赖），nginx 直接托管。
-- 分类树数据：`taxonomy_tree.json`（~289 KB，3,319 节点），由 `build_taxonomy.py` 生成。
+- 分类树数据：`taxonomy_tree.json`（~291 KB，3,336 节点），由 `build_taxonomy.py` 生成。
 - 分子树数据：`molecular_trees.json`（~267 KB，38 棵树），由 `fetch_ictv_trees.py` + `build_molecular.py` 生成；
   视图脚本抽在 `molecular_viewer.js`（页面加载即取数，`echarts.init` 延迟到标签页首次激活）。
 - 按科索引数据：`molecular/families/family_index.json`（~106 KB），由 `build_family_index.py` 生成
@@ -53,9 +53,11 @@ python export_msl41.py --xlsx "ICTV_Master_Species_List_2025_MSL41.v1.xlsx" \
 1. 取 VMR 中 `Host source ∈ {plants, invertebrates, plants}` 的 **species**（严格感染宿主口径；`(S)` 后缀是 ICTV 的「分离来源」标注——从植物叶面/植物际/土壤分离到 ≠ 感染植物）；
 2. 剔除科级黑名单中的科（噬菌体 / 真菌 / 昆虫 / 卵菌 / 环境 CRESS-DNA / 内源逆转录转座子 / 单条检出存疑的 Pestiviridae，见 §3），
    黑名单与 `1.Prepare_plant_virus_pipeline/C4_clean_all_tsvs.py` 保持一致；
-3. 其余**一律以 VMR 的种级标注为准，不做属级黑名单过滤**（理由见下）。
+3. 种级例外（2026-12-16）：`PLANT_HOST_EXCEPTION_SPECIES = {'Orthodiscovirus oryzae'}`。Discoviridae 仍在科级黑名单中（多数成员为真菌/原生生物病毒），但 `Orthodiscovirus oryzae`（rice dwarf-associated bunya-like virus, RDaBV；ON366507–09）经实验证实为水稻侵染病毒（Wang et al. 2022, *Viruses* 14(6):1183, PMID 35746655），仅该种放行；
+4. 本地人工补充（2026-12-16）：`CURATED_LOCAL_PLANT_SPECIES` 显式加入本地植物病毒目录中的 7 个植物相关 Flaviviridae 种（Ailanthus flavi-like virus、Coptis virus 1、Loquat jingmen-related virus 1、Phalaenopsis equestris Jingman-related virus、Snake River alfalfa virus、Wuhan aphid virus 2、carrot flavi-like virus 1）。它们尚未进入 ICTV MSL41 VMR，因此不作为 VMR 命中统计；不把 Flaviviridae 整科纳入；
+5. 其余**一律以 VMR 的种级标注为准，不做属级黑名单过滤**（理由见下）。
 
-结果：**42 科 / 200 属 / 2,637 种**，且 2,637 个种 **100% 能在 MSL41 中命中**。
+结果：**44 科 / 201 属 / 2,645 种**（2,638 个 VMR 种 + 7 个本地人工补充种）；2,638 个 VMR 种 **100% 能在 MSL41 中命中**。
 
 ### 为什么不做属级黑名单
 
@@ -81,6 +83,8 @@ python export_msl41.py --xlsx "ICTV_Master_Species_List_2025_MSL41.v1.xlsx" \
 | `Rhabdoviridae`（混合科） | 保留植物属 | 257/615 种标 plants，均为 `Alphacytorhabdovirus`、`Betanucleorhabdovirus` 等植物属 |
 | `Phenuiviridae` / `Partitiviridae` / `Endornaviridae` / `Spinareoviridae` / `Sedoreoviridae`（混合科） | 保留植物属 | 分别为 `Coguvirus`、`Alphapartitivirus`/`Betapartitivirus`、`Alphaendornavirus`、`Fijivirus`、`Phytoreovirus` |
 | 卫星病毒 / 类病毒（`Alphasatellitidae`、`Tolecusatellitidae`、`Avsunviroidae`、`Pospiviroidae`） | 按 ICTV 原样直接挂在根下 | MSL41 中这些科未定界（Realm/Kingdom/…/Order 为空），未人为造虚拟父节点 |
+| `Discoviridae` / `Orthodiscovirus oryzae`（混合科） | 科仍在黑名单，**仅该种放行** | RDaBV 实验证实水稻侵染（NSs 运动蛋白、NS 沉默抑制子；Wang et al. 2022, Viruses 14(6):1183, PMID 35746655）；同科其余种为真菌/原生生物病毒 |
+| `Flaviviridae` / 7 个本地植物相关种 | **仅白名单 7 种加入**（`CURATED_LOCAL_PLANT_SPECIES`） | 本地 `virus_directory.json` / `coverage_matrix.tsv` 中 Flaviviridae 的 7 个植物寄主相关 flavi-like 病毒；该科其余 MSL41 成员（Orthoflavivirus 等 61 种）不进入植物基线 |
 
 ## 4. 交叉验证
 
@@ -88,10 +92,10 @@ python export_msl41.py --xlsx "ICTV_Master_Species_List_2025_MSL41.v1.xlsx" \
 
 | 路径 | 数据源 | 科数 |
 |:---|:---|:---|
-| A（本页采用） | ICTV VMR `Host source` 种级判定 + 科级黑名单 | 42 |
-| B | `docs/data/Plant_Virus_Ref.Info.tsv` 的 `VMR_Family`（NCBI 植物病毒参考序列） | 原始 46 → 按 A 口径过滤后 42 |
+| A（本页采用） | ICTV VMR `Host source` 种级判定 + 科级黑名单 + 种级例外 + 本地人工补充 | 44 |
+| B | `docs/data/Plant_Virus_Ref.Info.tsv` 的 `VMR_Family`（NCBI 植物病毒参考序列） | 原始 46 → 按 B 侧过滤后 42 |
 
-**A 与 B 一致：原始 46 → 过滤后 42 = 42**。Ref 表原始 `VMR_Family` 为 46 科；多出的 4 科是 `Ambiguiviridae`、`Atkinsviridae`、`Pestiviridae`、`Solspiviridae`（前 3 科的植物证据仅为 plants (S) 分离来源；`Pestiviridae` 按科级黑名单剔除，唯一精选记录 BK062903.1 保留在表中但不计入科数）。基线剔除的 `Metaviridae` / `Pseudoviridae` 本就没有参考序列；当前 Ref 表亦不含 `Anicreviridae`、`Vilyaviridae`（旧版 B 的噪声科）。
+**A 与 B 的差异**：B 为 42 科，A 为 44 科，多出的 2 科是 `Discoviridae`（1 种 `Orthodiscovirus oryzae`）与 `Flaviviridae`（仅本地人工补充的 7 个植物相关种）；这些物种的记录尚未进入 Ref 表的 `VMR_Family` 口径。其余 42 科一致：Ref 表原始 `VMR_Family` 为 46 科；多出的 4 科是 `Ambiguiviridae`、`Atkinsviridae`、`Pestiviridae`、`Solspiviridae`（前 3 科的植物证据仅为 plants (S) 分离来源；`Pestiviridae` 按科级黑名单剔除，唯一精选记录 BK062903.1 保留在表中但不计入科数）。基线剔除的 `Metaviridae` / `Pseudoviridae` 本就没有参考序列；当前 Ref 表亦不含 `Anicreviridae`、`Vilyaviridae`（旧版 B 的噪声科）。
 
 差异核查（后两行为旧版 B 的噪声科，现表已移除）：
 
@@ -102,7 +106,7 @@ python export_msl41.py --xlsx "ICTV_Master_Species_List_2025_MSL41.v1.xlsx" \
 | `Anicreviridae` | 旧 B | vertebrates 3 / invertebrates 5，**无 plants** | 动物病毒 → 旧 B 误纳，**现数据已移除** |
 | `Vilyaviridae` | 旧 B | vertebrates 9 / protists 18，**无 plants** | 动物/原生生物病毒 → 旧 B 误纳，**现数据已移除** |
 
-> 2026-11-08 复核：`Plant_Virus_Ref.Info.tsv` 原始 `VMR_Family` 为 46 科，按 A 的严格宿主 + 科级黑名单过滤后为 42 科；A 与 B 仍收敛为 **42 = 42**。2026-10-26 首次口径收紧过程详见根目录 CHANGELOG。
+> 2026-11-08 复核：`Plant_Virus_Ref.Info.tsv` 原始 `VMR_Family` 为 46 科，按 A 的严格宿主 + 科级黑名单过滤后为 42 科；A 与 B 仍收敛为 **42 = 42**。2026-12-16 加入 `Orthodiscovirus oryzae` 种级例外（A 43 科）并加入 7 个本地 Flaviviridae 植物相关种（A 44 科；B 仍 42）。2026-10-26 首次口径收紧过程详见根目录 CHANGELOG。
 
 ## 5. 剪枝策略
 
@@ -130,7 +134,7 @@ python export_msl41.py --xlsx "ICTV_Master_Species_List_2025_MSL41.v1.xlsx" \
 
 ### 5.2 页面级开关「非植物病毒」（**默认关闭**）
 
-`/phylo/` 的 DISPLAY 区有一个「非植物病毒 / Non-plant viruses」复选框，**默认不勾选**。
+`/reference/phylo/` 的 DISPLAY 区有一个「非植物病毒 / Non-plant viruses」复选框，**默认不勾选**。
 
 - **关闭（默认）**：把**所有** `pc == 0` 的节点从树上摘掉，只留植物病毒 —— 2,926 节点。
 - **打开**：原样放回，回到构建期剪枝后的完整骨架 —— 3,319 节点。
@@ -190,7 +194,7 @@ scp -r data ictv_raw fetch_ictv_trees.py build_molecular.py build_genus_map.py \
 scp molecular/index.html molecular/genus_map.json \
     root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/docs/phylo/molecular/
 
-# families 画廊（链接已指向 /phylo/?view=molecular&…）
+# families 画廊（链接已指向 /reference/phylo/?view=molecular&…）
 scp molecular/families/index.html \
     root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/docs/phylo/molecular/families/
 # 自建树数据源（SOURCE = Self-built，见 M13）
@@ -200,10 +204,10 @@ scp -r molecular/own \
     root@39.106.101.94:/opt/plant_virus_db/plant_virus_db_pipeline/docs/phylo/molecular/
 ```
 
-> `/phylo/molecular/genus_map.json` 由现有的 `location /phylo/molecular/`（`root` +
+> `/reference/phylo/molecular/genus_map.json` 由现有的 `location /reference/phylo/molecular/`（`root` +
 > `try_files $uri $uri/ =404`）直接托管，**不需要新增 nginx 规则**；但这也意味着
 > 文件名/路径写错时是 **404 而不是兜底**，页面对此做了降级（见 M12）。
-> `molecular/index.html` 现在只是**跳转页**：JS `location.replace('/phylo/?view=molecular' + 原查询参数)`，
+> `molecular/index.html` 现在只是**跳转页**：JS `location.replace('/reference/phylo/?view=molecular' + 原查询参数)`，
 > 另加 `<meta http-equiv="refresh">` 兜底；nginx 配置无需任何变动。
 
 ### 7.1 画布尺寸与控件（2026-11-24）
@@ -270,22 +274,22 @@ Ctrl+滚轮那样把整个页面（含侧栏）一起缩小。
 | `zoom` | `10`–`200` | 全局缩放（%），画布/字号/符号一起缩放 |
 | `q` | 分类单元名 | 自动定位并打开详情面板 |
 
-示例：`/phylo/?q=Geminiviridae&depth=7&layout=radial`；分子树 `/phylo/?view=molecular&family=Bromoviridae&mode=radial`（M7 的参数原样可用；两个视图的 `q` 各有含义 —— 分类树=分类单元定位，分子树=末端序列匹配）。
+示例：`/reference/phylo/?q=Geminiviridae&depth=7&layout=radial`；分子树 `/reference/phylo/?view=molecular&family=Bromoviridae&mode=radial`（M7 的参数原样可用；两个视图的 `q` 各有含义 —— 分类树=分类单元定位，分子树=末端序列匹配）。
 
 ## 9. 口径提醒
 
-`/phylo/` 默认的「分类树」标签页是**分类学层级树**，不是分子系统发育树 ——
+`/reference/phylo/` 默认的「分类树」标签页是**分类学层级树**，不是分子系统发育树 ——
 **分支长度不代表进化距离**。需要真实进化距离请切到「分子树」标签页
-（`/phylo/?view=molecular`；下文沿用旧路径 `/phylo/molecular/` 指代这一视图）。
+（`/reference/phylo/?view=molecular`；下文沿用旧路径 `/reference/phylo/molecular/` 指代这一视图）。
 
 ---
 
-# 分子系统发育树（`/phylo/?view=molecular`）
+# 分子系统发育树（`/reference/phylo/?view=molecular`）
 
 ICTV Report 每个科章节的 **Resources 页**挂着该科报告插图对应的**最大似然树（Newick）**
 与比对文件。这些是官方发布的真实分子树 —— 二分叉、带枝长（替换/位点）与节点支持度。
-2026-10-11 起该视图并入 `/phylo/` 单页（顶栏标签页切换），`/phylo/molecular/` 为带参跳转页；
-本节以下内容中的 `/phylo/molecular/` 均按此理解。
+2026-10-11 起该视图并入 `/reference/phylo/` 单页（顶栏标签页切换），`/reference/phylo/molecular/` 为带参跳转页；
+本节以下内容中的 `/reference/phylo/molecular/` 均按此理解。
 
 ## M1. 抓取
 
@@ -481,13 +485,13 @@ python build_genus_map.py         # -> molecular/genus_map.json（按属着色�
 | `bl` | `0` | 关闭枝长比例（退回等距） |
 | `q` | 关键词 | 高亮命中末端 |
 
-示例：`/phylo/molecular/?family=Rhabdoviridae&sup=80`
+示例：`/reference/phylo/molecular/?family=Rhabdoviridae&sup=80`
 
-## M8. 按科索引页（`/phylo/molecular/families/`）
+## M8. 按科索引页（`/reference/phylo/molecular/families/`）
 
 ### 为什么要有这一页
 
-`/phylo/molecular/` 把 25 个科的树塞在一个下拉框里，单科没有独立入口、也没法单独分享。
+`/reference/phylo/molecular/` 把 25 个科的树塞在一个下拉框里，单科没有独立入口、也没法单独分享。
 索引页给每个科一张卡，卡片本身就是「单科独立展示」的入口，点进去落到查看器并带上深链参数。
 
 ### 数据构建
@@ -526,8 +530,8 @@ python build_genus_map.py         # -> molecular/genus_map.json（按属着色�
 
 ### nginx
 
-**不需要新增 location**。父级 `/phylo/molecular/` 用的是 `root` 而非 `alias`，
-所以 `/phylo/molecular/families/` 天然被它匹配，`try_files $uri $uri/` 会落到子目录的
+**不需要新增 location**。父级 `/reference/phylo/molecular/` 用的是 `root` 而非 `alias`，
+所以 `/reference/phylo/molecular/families/` 天然被它匹配，`try_files $uri $uri/` 会落到子目录的
 `index.html`。这也正是当初把分子树页从 `alias` 改成 `root` 的附带好处（见第 7 节）。
 
 ## M9. 自建树：可行性已实测（参数待定）
@@ -547,7 +551,7 @@ ICTV 的树是章节插图（M4-4），覆盖不全。要「全科物种树」�
 > **建树只能在服务器上跑**（本地一个都没有）。
 > 服务器规格：**2 vCPU / 3.5 GB 内存 / 磁盘余 12 GB（77% 已用）** ——
 > 这是自建树的真正瓶颈，不是算法。用 `nice -n 19` 可保证网站仍正常响应
-> （实测 `/` 0.69 s、`/phylo/molecular/families/` 0.19 s）。
+> （实测 `/` 0.69 s、`/reference/phylo/molecular/families/` 0.19 s）。
 
 #### 内存是硬约束：Caulimoviridae 105 条在 3.5 GB 机器上跑不过去（实测）
 
@@ -1019,7 +1023,7 @@ python work/derive_region_coords.py --family Virgaviridae \
 > ICTV 也没有随树发布补充表格。某些树里出现 `ACCESSION NOT ON SPREADSHEET`，
 > 指的是**章节作者自己的私有 Excel**，不是公开资源。
 
-属要另配。全站有属的地方只有两处：`families/` 卡片的 `Genera (MSL)`，和 `/phylo/`（genus 214）。
+属要另配。全站有属的地方只有两处：`families/` 卡片的 `Genera (MSL)`，和 `/reference/phylo/`（genus 214）。
 
 ### 映射方法
 

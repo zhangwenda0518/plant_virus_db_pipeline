@@ -1,6 +1,21 @@
-/* Outbreak Context — browser for docs/data/outbreak_context.json */
+/* Outbreak events + virus regulatory registry.
+ * 2026-12-02: the registry was split out of the /alerts/ tabs into its own
+ * /regulatory/ page. The same script serves both pages; `data-page` on <body>
+ * selects the dataset and the DOM branch. */
 (function () {
   'use strict';
+  var PAGE = (document.body && document.body.getAttribute('data-page')) || 'events';
+
+  // Old tab links must not pay for the 16 MB event payload before redirecting.
+  if (PAGE === 'events' && /^#regulatory$/.test(location.hash || '')) {
+    location.replace('/regulatory/' + (location.search || ''));
+    return;
+  }
+  if (PAGE === 'events' && /^#reg-coverage$/.test(location.hash || '')) {
+    location.replace('/regulatory/' + (location.search || '') + '#coverage');
+    return;
+  }
+
   // Fallback shim: plain substring if /lib/virus-search.js failed to load.
   var VS = window.VirusSearch || {
     matches: function (q, vals) {
@@ -14,7 +29,7 @@
   var PAGE_SIZE = 30;
   var TIER_LABEL = {
     official_report: 'official report', official_alert: 'official alert',
-    signal: 'signal', regulatory: 'regulatory', reference: 'reference'
+    signal: 'signal', regulatory: 'SPS notification', reference: 'reference'
   };
   var state = {
     rows: [], summary: {}, sources: [],
@@ -135,18 +150,29 @@
   }
 
   function load() {
-    var urls = ['/data/outbreak_context.json', '/data/outbreak_sources.json', '/data/outbreak_summary.json',
-      '/data/virus_regulatory_status.json', '/data/virus_regulatory_jurisdictions.json',
-      '/data/virus_regulatory_summary.json'];
+    if (PAGE === 'regulatory') return loadRegulatoryPage();
+    var urls = ['/data/outbreak_context.json', '/data/outbreak_sources.json', '/data/outbreak_summary.json'];
     Promise.all(urls.map(function (u) {
       return fetchJSON(u);
     })).then(function (out) {
       state.rows = out[0] || [];
       state.sources = out[1] || [];
       state.summary = out[2] || {};
-      state.regRows = out[3] || [];
-      state.regJurs = out[4] || [];
-      state.regSummary = out[5] || {};
+      init();
+    }).catch(function (err) {
+      showLoadError(err, 'outbreak events');
+    });
+  }
+
+  function loadRegulatoryPage() {
+    var urls = ['/data/virus_regulatory_status.json', '/data/virus_regulatory_jurisdictions.json',
+      '/data/virus_regulatory_summary.json'];
+    Promise.all(urls.map(function (u) {
+      return fetchJSON(u);
+    })).then(function (out) {
+      state.regRows = out[0] || [];
+      state.regJurs = out[1] || [];
+      state.regSummary = out[2] || {};
       // Optional: local mirror manifest. A failure here must not blank the page.
       return fetchJSON('/data/virus_regulatory_docs.json').catch(function () {
         return { documents: [] };
@@ -158,10 +184,20 @@
       });
       init();
     }).catch(function (err) {
-      $('err').hidden = false;
-      $('err').textContent = 'Failed to load outbreak context: ' + err.message;
-      $('list').innerHTML = '<div class="panel">Data unavailable.</div>';
+      showLoadError(err, 'virus regulatory registry');
     });
+  }
+
+  function showLoadError(err, label) {
+    var box = $('err');
+    if (box) {
+      box.hidden = false;
+      box.textContent = 'Failed to load ' + label + ': ' + err.message;
+    }
+    var list = $('list');
+    if (list) list.innerHTML = '<div class="panel">Data unavailable.</div>';
+    var body = $('regtbody');
+    if (body) body.innerHTML = '<tr><td colspan="7" style="padding:24px;color:#8a99a8">Data unavailable.</td></tr>';
   }
 
   var PLANT_SET_P = null;
@@ -213,9 +249,32 @@
       $('member').value = state.member;
     }
     if ($('virus-only')) $('virus-only').checked = state.virusOnly;
-    state.regQ = state.q;
+  }
+
+  // 2026-12-02: standalone /regulatory/ page. ?virus= keeps the same context
+  // contract as /alerts/; q/jur/status/country are direct deep links.
+  function readUrlReg() {
+    var p = new URLSearchParams(location.search);
+    state.virus = (p.get('virus') || '').trim();
+    state.disease = (p.get('disease') || '').trim();
+    state.symptom = (p.get('symptom') || '').trim();
+    state.regQ = (state.virus || p.get('q') || '').trim();
     state.regQDirty = false;
-    $('rq').value = state.regQ;
+    state.regJur = (p.get('jur') || '').trim();
+    state.regStatus = (p.get('status') || '').trim();
+    state.regCountry = (p.get('country') || '').trim();
+    if ($('rq')) $('rq').value = state.regQ;
+    if ($('rstatus')) $('rstatus').value = state.regStatus;
+    if ($('rcountry')) {
+      var has = Array.prototype.some.call($('rcountry').options, function (o) { return o.value === state.regCountry; });
+      if (state.regCountry && !has) {
+        var opt = document.createElement('option');
+        opt.value = state.regCountry;
+        opt.textContent = state.regCountry + ' (0)';
+        $('rcountry').appendChild(opt);
+      }
+      $('rcountry').value = state.regCountry;
+    }
   }
 
   function writeUrl() {
@@ -230,6 +289,19 @@
     if (state.stype) p.set('stype', state.stype);
     if (state.member) p.set('member', state.member);
     // Keep the same-entity deep link alive while the tables are filtered.
+    if (state.disease) p.set('disease', state.disease);
+    if (state.virus) p.set('virus', state.virus);
+    if (state.symptom) p.set('symptom', state.symptom);
+    try { history.replaceState(null, '', (p.toString() ? '?' + p.toString() : location.pathname) + (location.hash || '')); } catch (e) { /* noop */ }
+  }
+
+  // /regulatory/ filter state, kept separate from the events query string.
+  function writeRegUrl() {
+    var p = new URLSearchParams();
+    if (state.regQ) p.set('q', state.regQ);
+    if (state.regJur) p.set('jur', state.regJur);
+    if (state.regStatus) p.set('status', state.regStatus);
+    if (state.regCountry) p.set('country', state.regCountry);
     if (state.disease) p.set('disease', state.disease);
     if (state.virus) p.set('virus', state.virus);
     if (state.symptom) p.set('symptom', state.symptom);
@@ -267,8 +339,7 @@
           state.contextMode = '';          // ?symptom= only: preserved in the URL, no filter here
           state.contextError = '';
         }
-        apply();
-        applyReg();
+        applyCurrent();
         renderContextNotice();
       });
     }).catch(function (err) {
@@ -278,8 +349,7 @@
       state.contextError = '上下文索引加载失败，已显示全部记录 · Context index failed; showing all records';
       console.warn('[alerts] disease context unavailable, showing unfiltered rows: '
         + (err && err.message ? err.message : err));
-      apply();
-      applyReg();
+      applyCurrent();
       renderContextNotice();
     });
   }
@@ -287,10 +357,11 @@
   function renderContextNotice() {
     var el = $('ctxnotice');
     if (!el) return;
+    var here = PAGE === 'regulatory' ? '/regulatory/' : '/alerts/';
     if (state.contextError) {
       el.className = 'ctxnotice error';
       el.innerHTML = '<span>' + esc(state.contextError) + '</span>'
-        + '<span class="ctxlinks"><a class="clear" href="/alerts/">清除上下文 / Clear</a></span>';
+        + '<span class="ctxlinks"><a class="clear" href="' + here + '">清除上下文 / Clear</a></span>';
       el.hidden = false;
       return;
     }
@@ -314,14 +385,16 @@
     var label = info.diseaseName || state.disease || info.virusName || state.virus || '';
     if (label) detail.push(esc(label));
     if (state.symptom) detail.push('症状 ' + esc(info.symptomLabel || state.symptom));
+    var countHtml = PAGE === 'regulatory'
+      ? '<b>' + num(state.regView.length) + '</b> 条法规'
+      : '<b>' + num(state.view.length) + '</b> 条事件';
     el.className = 'ctxnotice';
-    el.innerHTML = '<span>已按 <b>病害/病毒</b> 上下文筛选 · <b>' + num(state.view.length)
-      + '</b> 条事件 / <b>' + num(state.regView.length) + '</b> 条法规</span>'
+    el.innerHTML = '<span>已按 <b>病害/病毒</b> 上下文筛选 · ' + countHtml + '</span>'
       + (detail.length ? '<span class="ctxd">' + detail.join(' · ') + '</span>' : '')
       + '<span class="ctxlinks">'
-      + '<a class="clear" href="/alerts/">清除上下文</a>'
+      + '<a class="clear" href="' + here + '">清除上下文</a>'
       + '<a href="' + esc(photos) + '">症状照片</a>'
-      + '<a href="' + esc(control) + '">防控与检测</a>'
+      + '<a href="' + esc(control) + '">防控措施</a>'
       + '</span>';
     el.hidden = false;
   }
@@ -341,6 +414,7 @@
   }
 
   function init() {
+    if (PAGE === 'regulatory') return initRegInner();
     ensurePlantSet().then(initInner).catch(initInner);
   }
 
@@ -361,13 +435,28 @@
     buildVirusOptions();
     buildTimeline();
     buildSources();
-    buildRegulatory();
     bind();
-    bindRegulatory();
-    bindRegDetail();
     bindTabs();
     readUrl();
     apply();
+    resolveContext();
+  }
+
+  function initRegInner() {
+    var s = state.regSummary || {};
+    var meta = $('meta');
+    if (meta) {
+      meta.textContent = 'Snapshot: ' + (s.generated_at || 'unknown')
+        + ' · ' + num(s.total_entries || state.regRows.length) + ' entries'
+        + ' · ' + num(s.total_viruses) + ' virus names'
+        + ' · ' + num(s.jurisdictions_entries) + ' jurisdictions';
+    }
+    buildRegulatory();
+    bindRegulatory();
+    bindRegTabs();
+    bindRegDetail();
+    readUrlReg();
+    buildJurTree();   // reflect ?jur= in the tree after URL state is read
     applyReg();
     resolveContext();
   }
@@ -455,12 +544,93 @@
       var m = (r.date || '').slice(0, 7);
       if (m) counts[m] = (counts[m] || 0) + 1;
     });
-    var months = Object.keys(counts).sort().slice(-30);
+    // Newest first: the left edge is the latest month. Older months continue to
+    // the right, so drag/paging always moves back in time.
+    var months = Object.keys(counts).sort().reverse();
     var max = Math.max.apply(null, [1].concat(months.map(function (m) { return counts[m]; })));
-    $('timeline').innerHTML = months.map(function (m) {
-      var h = Math.max(2, Math.round(counts[m] / max * 68));
-      return '<div class="b" style="height:' + h + 'px" data-month="' + m + '"><span>' + m + ': ' + counts[m] + '</span></div>';
+    var el = $('timeline');
+    if (!el) return;
+    el.innerHTML = months.map(function (m) {
+      // Cap at 84% so the tallest bar still has room for its tooltip inside
+      // the scroll container (overflow-y is hidden by overflow-x:auto).
+      var h = Math.max(2, Math.round(counts[m] / max * 84));
+      return '<button type="button" class="b" style="height:' + h + '%" data-month="' + m + '"'
+        + ' aria-label="' + m + ': ' + counts[m] + ' events / 条" title="' + m + ': ' + counts[m] + '">'
+        + '<span>' + m + ': ' + counts[m] + '</span></button>';
     }).join('');
+    el.scrollLeft = 0;
+    syncTimelineNav();
+    syncTimelineSelection();
+    requestAnimationFrame(syncTimelineNav);
+  }
+
+  function syncTimelineNav() {
+    var el = $('timeline');
+    var newer = $('tl-newer');
+    var older = $('tl-older');
+    if (!el || !newer || !older) return;
+    var max = el.scrollWidth - el.clientWidth;
+    newer.disabled = el.scrollLeft <= 1;
+    older.disabled = max <= 1 || el.scrollLeft >= max - 1;
+  }
+
+  function timelinePage(dir) {
+    var el = $('timeline');
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(240, Math.round(el.clientWidth * 0.88)), behavior: 'smooth' });
+  }
+
+  function syncTimelineSelection() {
+    var el = $('timeline');
+    if (!el) return;
+    var sel = (state.from && state.to && state.from.slice(0, 7) === state.to.slice(0, 7))
+      ? state.from.slice(0, 7) : '';
+    Array.prototype.forEach.call(el.querySelectorAll('.b'), function (b) {
+      b.classList.toggle('on', !!sel && b.getAttribute('data-month') === sel);
+    });
+  }
+
+  function bindTimelineScroll() {
+    var el = $('timeline');
+    if (!el || el._pvdbDrag) return;
+    el._pvdbDrag = true;
+    var down = false, startX = 0, startLeft = 0, moved = 0, pid = null, captured = false;
+
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      down = true; moved = 0; startX = e.clientX; startLeft = el.scrollLeft; pid = e.pointerId;
+      captured = false;
+      el.classList.add('dragging');
+      // Capture only once this becomes a drag. Capturing on pointerdown would
+      // retarget the follow-up click to the container and break bar selection.
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - startX;
+      if (Math.abs(dx) > 4) moved = Math.abs(dx);
+      if (moved > 4) {
+        if (!captured && pid !== null) {
+          try { el.setPointerCapture(pid); captured = true; } catch (err) {}
+        }
+        el.scrollLeft = startLeft - dx;
+        e.preventDefault();
+      }
+    });
+    function endDrag() {
+      if (!down) return;
+      down = false;
+      el.classList.remove('dragging');
+      try { if (captured && pid !== null) el.releasePointerCapture(pid); } catch (err) {}
+      if (moved > 6) el._suppressClickUntil = Date.now() + 300;
+      pid = null; captured = false;
+    }
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+    el.addEventListener('lostpointercapture', endDrag);
+    el.addEventListener('scroll', syncTimelineNav, { passive: true });
+    window.addEventListener('resize', syncTimelineNav);
+    if ($('tl-newer')) $('tl-newer').addEventListener('click', function () { timelinePage(-1); });
+    if ($('tl-older')) $('tl-older').addEventListener('click', function () { timelinePage(1); });
   }
 
   function buildSources() {
@@ -511,7 +681,6 @@
     $('from').addEventListener('change', function (e) { state.from = e.target.value; state.page = 1; apply(); });
     $('to').addEventListener('change', function (e) { state.to = e.target.value; state.page = 1; apply(); });
     $('reset').addEventListener('click', function () {
-      var seededRegQ = !state.regQDirty;   // reg search was only carrying the URL query
       state.q = state.tier = state.source = state.status = state.etype = state.country = state.pv = '';
       state.symbol = state.stype = state.member = '';
       state.officialOnly = false; state.virusOnly = true; state.from = state.to = ''; state.page = 1;
@@ -522,9 +691,8 @@
       state.contextKeys = null; state.contextInfo = null; state.contextMode = ''; state.contextError = '';
       ['q', 'tier', 'source', 'status', 'etype', 'country', 'pv', 'symbol', 'stype', 'member'].forEach(function (id) { if ($(id)) $(id).value = ''; });
       $('official-only').checked = false; $('virus-only').checked = true; $('from').value = ''; $('to').value = '';
-      if (seededRegQ) { state.regQ = ''; state.regQDirty = false; $('rq').value = ''; state.regPage = 1; }
       syncLensBar();
-      apply(); applyReg(); writeUrl();
+      apply(); writeUrl();
     });
     $('list').addEventListener('click', function (e) {
       var btn = e.target.closest ? e.target.closest('.summary-toggle') : null;
@@ -539,7 +707,10 @@
     $('next').addEventListener('click', function () {
       if (state.page * PAGE_SIZE < state.view.length) { state.page++; render(); }
     });
+    bindTimelineScroll();
     $('timeline').addEventListener('click', function (e) {
+      var el = $('timeline');
+      if (el && Date.now() < (el._suppressClickUntil || 0)) return; // a drag, not a click
       var b = e.target.closest('[data-month]'); if (!b) return;
       var m = b.getAttribute('data-month');
       state.from = m + '-01';
@@ -547,6 +718,12 @@
       state.to = d.toISOString().slice(0, 10);
       $('from').value = state.from; $('to').value = state.to; state.page = 1; apply();
     });
+  }
+
+  // One entry point for the same-entity context pass on either page.
+  function applyCurrent() {
+    if (PAGE === 'regulatory') applyReg();
+    else apply();
   }
 
   function apply() {
@@ -590,6 +767,7 @@
     if (state.page > maxPage) state.page = maxPage;
     render();
     renderContextNotice();
+    syncTimelineSelection();
   }
 
   function render() {
@@ -905,6 +1083,13 @@
         + '<td>' + srcCell + '</td>'
         + '<td style="color:#6b7785">' + esc(j.notes || '') + '</td></tr>';
     }).join('');
+
+    var covTotal = $('regcovtotal');
+    var covEntries = $('regcoventries');
+    if (covTotal) covTotal.textContent = state.regJurs.length;
+    if (covEntries) {
+      covEntries.textContent = state.regJurs.filter(function (j) { return (j.n_entries || 0) > 0; }).length;
+    }
   }
 
   function bindTabs() {
@@ -917,18 +1102,16 @@
 
   function showTabFromHash() {
     var h = (location.hash || '').replace('#', '');
-    if (h === 'reg-coverage') h = 'sources';
-    showTab(h === 'regulatory' || h === 'sources' ? h : 'events', false);
+    showTab(h === 'sources' ? 'sources' : 'events', false);
   }
 
   function showTab(name, setHash) {
-    if (name !== 'regulatory' && $('regdetail') && !$('regdetail').hidden) closeRegDetail();
     // 2026-11-24: 左侧筛选栏按 tab 切换（CSS: .mrail-group[data-mrailtab]）
     document.body.dataset.tab = name;
     document.querySelectorAll('.tabs .tab').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-tab') === name);
     });
-    ['events', 'regulatory', 'sources'].forEach(function (n) {
+    ['events', 'sources'].forEach(function (n) {
       var el = $('tab-' + n);
       if (el) el.hidden = n !== name;
     });
@@ -936,11 +1119,43 @@
     if (setHash) {
       try { history.replaceState(null, '', location.pathname + location.search + (name === 'events' ? '' : '#' + name)); } catch (e) { /* noop */ }
     }
-    if (name === 'regulatory') applyReg();
+  }
+
+  // /regulatory/ has two views (entries vs coverage). Keep body[data-tab] as
+  // "regulatory" so the left rail keeps working; data-view drives the panes.
+  function bindRegTabs() {
+    var tabs = document.querySelectorAll('.tabs .tab[data-view]');
+    if (!tabs.length) return;
+    Array.prototype.forEach.call(tabs, function (btn) {
+      btn.addEventListener('click', function () { showRegView(btn.getAttribute('data-view'), true); });
+    });
+    window.addEventListener('hashchange', showRegViewFromHash);
+    showRegViewFromHash();
+  }
+
+  function showRegViewFromHash() {
+    var h = (location.hash || '').replace('#', '');
+    showRegView(h === 'coverage' ? 'coverage' : 'entries', false);
+  }
+
+  function showRegView(name, setHash) {
+    document.body.dataset.view = name;
+    document.querySelectorAll('.tabs .tab[data-view]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-view') === name);
+    });
+    ['entries', 'coverage'].forEach(function (n) {
+      var el = $('view-' + n);
+      if (el) el.hidden = n !== name;
+    });
+    if (setHash) {
+      try {
+        history.replaceState(null, '', location.pathname + location.search + (name === 'entries' ? '' : '#' + name));
+      } catch (e) { /* noop */ }
+    }
   }
 
   function bindRegulatory() {
-    $('rq').addEventListener('input', function (e) { state.regQ = e.target.value.trim(); state.regQDirty = true; state.regPage = 1; applyReg(); });
+    $('rq').addEventListener('input', function (e) { state.regQ = e.target.value.trim(); state.regQDirty = true; state.regPage = 1; applyReg(); writeRegUrl(); });
     if ($('rjurtree')) $('rjurtree').addEventListener('click', function (e) {
       var btn = e.target.closest ? e.target.closest('.jroot,.jnode') : null;
       if (!btn) return;
@@ -949,16 +1164,16 @@
       Array.prototype.forEach.call($('rjurtree').querySelectorAll('.jroot,.jnode'), function (b) {
         b.classList.toggle('on', b === btn);
       });
-      applyReg();
+      applyReg(); writeRegUrl();
     });
-    $('rstatus').addEventListener('change', function (e) { state.regStatus = e.target.value; state.regPage = 1; applyReg(); });
-    $('rcountry').addEventListener('change', function (e) { state.regCountry = e.target.value; state.regPage = 1; applyReg(); });
+    $('rstatus').addEventListener('change', function (e) { state.regStatus = e.target.value; state.regPage = 1; applyReg(); writeRegUrl(); });
+    $('rcountry').addEventListener('change', function (e) { state.regCountry = e.target.value; state.regPage = 1; applyReg(); writeRegUrl(); });
     $('rreset').addEventListener('click', function () {
       state.regQ = state.regJur = state.regStatus = state.regCountry = ''; state.regPage = 1;
       state.regQDirty = false;
       ['rq', 'rstatus', 'rcountry'].forEach(function (id) { $(id).value = ''; });
       buildJurTree();
-      applyReg();
+      applyReg(); writeRegUrl();
     });
     $('rcsv').addEventListener('click', exportRegCsv);
     $('rprev').addEventListener('click', function () { if (state.regPage > 1) { state.regPage--; renderReg(); } });
@@ -1083,7 +1298,7 @@
       var enrich = [r.family, (r.host_count ? r.host_count + ' hosts' : ''),
         (r.report_country_count ? r.report_country_count + ' countries' : '')].filter(Boolean).join(' · ');
       return '<tr>'
-        + '<td class="v"><a href="#regulatory" data-regdetail="' + esc(r.status_id) + '" title="Open QPests-style detail">' + esc(name) + '</a>'
+        + '<td class="v"><a href="/regulatory/" data-regdetail="' + esc(r.status_id) + '" title="Open QPests-style detail">' + esc(name) + '</a>'
         + (r.virus_ictv_name && r.virus_ictv_name !== r.virus_name_raw
           ? '<div class="reg-src">' + esc(r.virus_name_raw) + '</div>' : '')
         + (enrich ? '<div class="reg-src">' + esc(enrich) + '</div>' : '') + '</td>'
@@ -1093,7 +1308,7 @@
         + '<td>' + (r.year_added || '—') + '<div class="st f-' + esc(r.freshness) + '">' + esc(r.freshness) + '</div></td>'
         + '<td title="' + esc(r.section) + '">' + esc((r.section || '').slice(0, 40)) + '</td>'
         + '<td>' + regSourceLinks(r) + '</td>'
-        + '<td><a href="#regulatory" data-regdetail="' + esc(r.status_id) + '" title="QPests-style detail: Basic Information → Literature">Details</a>'
+        + '<td><a href="/regulatory/" data-regdetail="' + esc(r.status_id) + '" title="QPests-style detail: Basic Information → Literature">Details</a>'
         + (entity ? ' · <a href="' + entity + '">Entity</a>' : '')
         + ' · <a href="' + countryLink + '">Country</a></td></tr>';
     }).join('') : '<tr><td colspan="7" style="padding:24px;color:#8a99a8">No regulatory rows match these filters.</td></tr>';
@@ -1116,7 +1331,7 @@
     ['basic', 'Basic Information', '基本信息'],
     ['photos', 'Photos', '照片'],
     ['morph', 'Morphological Features', '形态特征'],
-    ['hosts', 'Host Plants', '寄主植物'],
+    ['hosts', 'Host Plants', '宿主植物'],
     ['status', 'Quarantine Status', '检疫状态'],
     ['distribution', 'Distribution', '分布'],
     ['genomes', 'Genomes', '基因组'],
@@ -1749,7 +1964,10 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
-  if (window.VirusSearch) VS.load().then(function () { if (state.q) { apply(); render(); applyReg(); } });
+  if (window.VirusSearch) VS.load().then(function () {
+    if (PAGE === 'regulatory') { if (state.regQ) applyReg(); }
+    else if (state.q) { apply(); render(); }
+  });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
   else load();

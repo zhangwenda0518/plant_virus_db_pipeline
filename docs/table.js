@@ -1,13 +1,21 @@
-// Shared table logic for segmented.html and nonsegmented.html
+// Shared table logic for /reference/sequences.html (Segmented / Non-Segmented tabs)
 // i18n helper: pick zh when the page language is Chinese (set by /i18n.js)
 function T(en, zh) {
   try { return (window.PVDB_i18n && PVDB_i18n.lang() === 'zh') ? zh : en; } catch (e) { return en; }
 }
 let currentTable = null, currentRows = [], currentFields = [], currentIsSeg = false;
-let currentSource = 'ref';
+/* Default = Final Reference layer. ?scope=full opens the same browser on the
+ * full GenBank layer (used by the embedded Full DB Sequences section). */
+let currentSource = (function () {
+  try {
+    if (window.PVDB_TABLE_SCOPE === 'full') return 'full';
+    return new URLSearchParams(location.search).get('scope') === 'full' ? 'full' : 'ref';
+  } catch (e) { return 'ref'; }
+})();
 let currentBlobs = [];
 let currentEntityRows = [];
 let refFieldIdx = {};
+let hostSourceMap = null, hostSourcePromise = null;
 let filterMap = null;
 let filterReady = false;
 let filterLoading = false;
@@ -26,17 +34,24 @@ let currentDisplayIdx = [];
  * Draft value: field name -> string | {min, max}. */
 const colFilterState = {};
 const COL_FILTER_SELECTS = ['Segment', 'Segment_std', 'Sequence_Type', 'Category',
-  'Topology', 'Molecule_type', 'Molecule_Type2', 'Nuc_Completeness'];
+  'Topology', 'Molecule_type', 'Molecule_Type2', 'Nuc_Completeness', 'Host_Source'];
 
-const refState = { q: '', family: '', genus: '', reg: '', asset: '', sort: 'species', taxonSpecies: null };
+const refState = { q: '', family: '', genus: '', hostsrc: '', reg: '', asset: '', sort: 'species', taxonSpecies: null };
 const ASSET_BITS = {
   genome: 1, primers: 2, structures: 4, photos: 8,
   dpv: 16, symptom: 32, vector: 64, outbreak: 128
 };
 
 const SOURCES = {
-  ref: { file: 'data/Plant_Virus_Ref.Info.tsv', label: 'Final Reference' },
-  full: { file: 'data/Plant_Virus_Full.Info.tsv', label: 'Full Database' }
+  // Sequence-level non-redundant layer (8,575 unique molecules; see
+  // scripts/dedupe_ref_sequences.py).  The clustered parent table remains
+  // downloadable for provenance.
+  ref: { file: '/data/Plant_Virus_Ref.nr.Info.tsv', label: 'Final Reference' },
+  // The full layer is pre-split by Category so the browser only downloads the
+  // tab the user is looking at (segmented ~1.2 MB gz, non-segmented ~3.8 MB gz).
+  fullSeg: { file: '/data/Plant_Virus_Full.Segmented.Info.tsv', label: 'Full Database' },
+  fullNon: { file: '/data/Plant_Virus_Full.NonSegmented.Info.tsv', label: 'Full Database' },
+  full: { file: '/data/Plant_Virus_Full.Info.tsv', label: 'Full Database' }
 };
 
 function normKey(s) {
@@ -51,6 +66,44 @@ function escapeHtml(str) {
 
 function escapeAttr(str) {
   return escapeHtml(str).replace(/"/g, '&quot;');
+}
+
+function hostSourceText(v) {
+  v = String(v || '').toLowerCase();
+  if (v === 'ictv') return 'ICTV';
+  if (v === 'ncbi') return 'NCBI';
+  if (v === 'other') return 'OTHER';
+  return '–';
+}
+function hostSourceTitle(v) {
+  v = String(v || '').toLowerCase();
+  if (v === 'ictv') return T('Matched to ICTV VMR MSL41 Host source', '匹配 ICTV VMR MSL41 Host source');
+  if (v === 'ncbi') return T('Latest NCBI update / GenBank metadata (not yet synced to ICTV VMR MSL41)', 'NCBI 最新更新（ICTV VMR 尚未同步）/ GenBank 记录元数据');
+  if (v === 'other') return T('curated / literature / unknown host', '人工整理/文献/宿主未定');
+  return '';
+}
+function hostSourceBadge(v) {
+  const k = String(v || '').toLowerCase();
+  const cls = ['ictv', 'ncbi', 'other'].indexOf(k) !== -1 ? k : 'none';
+  return '<span class="pvdb-hs pvdb-hs-' + cls + '" title="' + escapeAttr(hostSourceTitle(k)) + '">' +
+    escapeHtml(hostSourceText(k)) + '</span>';
+}
+function ensureHostSource() {
+  if (!hostSourcePromise) {
+    hostSourcePromise = fetch('/data/ref_host_source.json', { cache: 'no-cache' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { hostSourceMap = (d && d.by_accession) || {}; return hostSourceMap; })
+      .catch(function () { return null; });
+  }
+  return hostSourcePromise;
+}
+
+/* Chrome can restore a saved account email into the filter box even with
+ * autocomplete=off.  If that value is then written to ?q=, every reload brings
+ * the email back.  A bare address is never a valid virus/host search term, so
+ * treat it as autofill unless the user actually typed or pasted it. */
+function looksLikeEmail(v) {
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v == null ? '' : v).trim());
 }
 
 function debounce(fn, ms) {
@@ -158,10 +211,18 @@ function buildRefBar() {
   if (!host || host.dataset.built === '1') return;
   host.dataset.built = '1';
   host.innerHTML =
-    '<input id="ref-q" type="search" autocomplete="off" ' +
-      'placeholder="' + escapeAttr(T('Search virus, family, genus, host…', '搜索病毒、科、属、寄主…')) + '">' +
+    '<input id="ref-q" type="search" autocomplete="off" readonly ' +
+      'onfocus="this.readOnly=false" onmousedown="this.readOnly=false" ' +
+      'onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" ' +
+      'placeholder="' + escapeAttr(T('Search virus, family, genus, host…', '搜索病毒、科、属、宿主…')) + '">' +
     '<select id="ref-family"><option value="">' + escapeHtml(T('All families', '全部科')) + '</option></select>' +
     '<select id="ref-genus"><option value="">' + escapeHtml(T('All genera', '全部属')) + '</option></select>' +
+    '<select id="ref-hostsrc">' +
+      '<option value="">' + escapeHtml(T('All host sources', '全部宿主来源')) + '</option>' +
+      '<option value="ictv">ICTV VMR MSL41</option>' +
+      '<option value="ncbi">NCBI / GenBank (not yet synced to VMR)</option>' +
+      '<option value="other">OTHER (curated / literature / unknown)</option>' +
+    '</select>' +
     '<select id="ref-reg">' +
       '<option value="">' + escapeHtml(T('All regulation', '全部法规状态')) + '</option>' +
       '<option value="1">' + escapeHtml(T('Regulated only', '有条目')) + '</option>' +
@@ -190,31 +251,53 @@ function buildRefBar() {
       escapeHtml(T('Entity CSV', '物种 CSV')) + '</a>' +
     '<span class="pvdb-refbar-count" id="ref-count">—</span>' +
     '<div class="pvdb-refbar-hint">' + T(
-      'Click a species name for its entity card; the card links to the Explorer profile. ' +
+      'Click a species name for its entity card; the card links to the virus profile. ' +
       'Family/genus follow MSL41; regulation and asset filters are species-level, so a match returns all records of that species. ' +
       'The dropdowns under the header filter a single column directly; Reset clears them. Text search needs at least 2 characters.',
-      '点击物种名打开实体卡片；卡片内可跳转 Explorer 实体页。科/属按 MSL41；法规与数据资产是物种级筛选，命中后返回该物种的全部记录；' +
+      '点击物种名打开实体卡片；卡片内可跳转病毒全档。科/属按 MSL41；法规与数据资产是物种级筛选，命中后返回该物种的全部记录；' +
       '表头下方的下拉框可直接按该列筛选（长度列填最短/最长），Reset 一并清除；文本搜索至少 2 个字符。') + '</div>' +
     '<div class="pvdb-refbar-hint" id="ref-index-note" hidden></div>';
 
   const q = document.getElementById('ref-q');
   const family = document.getElementById('ref-family');
   const genus = document.getElementById('ref-genus');
+  const hostsrc = document.getElementById('ref-hostsrc');
   const reg = document.getElementById('ref-reg');
   const asset = document.getElementById('ref-asset');
   const sort = document.getElementById('ref-sort');
   const reset = document.getElementById('ref-reset');
   if (filterReady) asset.disabled = false;
 
-  q.value = refState.q;
+  q.value = looksLikeEmail(refState.q) ? '' : refState.q;
+  if (looksLikeEmail(refState.q)) refState.q = '';
+  if (hostsrc) hostsrc.value = refState.hostsrc;
   reg.value = refState.reg;
   asset.value = refState.asset;
   sort.value = refState.sort;
 
-  q.addEventListener('input', debounce(function () {
+  // User input marker shared with the autofill guard in /lib/site-nav.js, so a
+  // deliberately typed address is still searchable.
+  ['keydown', 'paste', 'beforeinput'].forEach(function (ev) {
+    q.addEventListener(ev, function () { q.dataset.pvdbTyped = '1'; }, { passive: true });
+  });
+  const applyQ = debounce(function () {
     refState.q = q.value.trim();
     applyRefFilters();
-  }, 220));
+  }, 220);
+  q.addEventListener('input', function () {
+    const v = q.value.trim();
+    if (looksLikeEmail(v) && q.dataset.pvdbTyped !== '1') {
+      // Credential autofill, not a search: clear it before the debounce can
+      // copy it into refState and history.replaceState().
+      q.value = '';
+      if (looksLikeEmail(refState.q)) {
+        refState.q = '';
+        applyRefFilters();
+      }
+      return;
+    }
+    applyQ();
+  });
   family.addEventListener('change', function () {
     refState.taxonSpecies = null;
     if (window.PVDBTaxonomy) window.PVDBTaxonomy.clearActive();
@@ -227,16 +310,17 @@ function buildRefBar() {
     refState.genus = genus.value;
     applyRefFilters();
   });
+  if (hostsrc) hostsrc.addEventListener('change', function () { refState.hostsrc = hostsrc.value; applyRefFilters(); });
   reg.addEventListener('change', function () { refState.reg = reg.value; applyRefFilters(); });
   asset.addEventListener('change', function () { refState.asset = asset.value; applyRefFilters(); });
   sort.addEventListener('change', function () { refState.sort = sort.value; applyRefSort(); });
   reset.addEventListener('click', function () {
-    refState.q = ''; refState.family = ''; refState.genus = '';
+    refState.q = ''; refState.family = ''; refState.genus = ''; refState.hostsrc = '';
     refState.reg = ''; refState.asset = ''; refState.sort = 'species';
     refState.taxonSpecies = null;
     if (window.PVDBTaxonomy) window.PVDBTaxonomy.clearActive();
     clearColumnFilters();
-    q.value = ''; family.value = ''; genus.value = ''; reg.value = '';
+    q.value = ''; family.value = ''; genus.value = ''; if (hostsrc) hostsrc.value = ''; reg.value = '';
     asset.value = ''; sort.value = 'species';
     writeRefUrl();
     applyRefSort();
@@ -312,9 +396,12 @@ function applyRefSort() {
 
 function writeRefUrl() {
   const p = new URLSearchParams();
-  if (refState.q) p.set('q', refState.q);
+  // Never serialise a bare email into ?q= (autofill leak; a reload would
+  // restore it even after the input itself was cleared).
+  if (refState.q && !looksLikeEmail(refState.q)) p.set('q', refState.q);
   if (refState.family) p.set('family', refState.family);
   if (refState.genus) p.set('genus', refState.genus);
+  if (refState.hostsrc) p.set('hostsrc', refState.hostsrc);
   if (refState.reg) p.set('reg', refState.reg);
   if (refState.asset) p.set('asset', refState.asset);
   if (refState.sort !== 'species') p.set('sort', refState.sort);
@@ -325,8 +412,18 @@ function writeRefUrl() {
 function readRefUrl() {
   const p = new URLSearchParams(location.search);
   refState.q = (p.get('q') || p.get('virus') || '').trim();
+  if (looksLikeEmail(refState.q)) {
+    // An earlier autofill was captured into the URL; drop it and rewrite the
+    // address bar so a reload/bookmark cannot restore the address.
+    refState.q = '';
+    p.delete('q');
+    p.delete('virus');
+    const qs = p.toString();
+    try { history.replaceState(null, '', qs ? location.pathname + '?' + qs : location.pathname); } catch (e) { /* noop */ }
+  }
   refState.family = (p.get('family') || '').trim();
   refState.genus = (p.get('genus') || '').trim();
+  refState.hostsrc = (p.get('hostsrc') || '').trim().toLowerCase();
   refState.reg = (p.get('reg') || '').trim();
   refState.asset = (p.get('asset') || '').trim();
   const s = (p.get('sort') || '').trim();
@@ -383,6 +480,12 @@ function installRefSearch() {
     if (refState.genus) {
       const gen = (ent && ent[2]) || (refFieldIdx.genus >= 0 ? row[refFieldIdx.genus] : '');
       if (gen !== refState.genus) return false;
+    }
+    if (refState.hostsrc && refFieldIdx.hostSource >= 0) {
+      const hit = view.members.some(function (m) {
+        return String(m[refFieldIdx.hostSource] || '').toLowerCase() === refState.hostsrc;
+      });
+      if (!hit) return false;
     }
     if (refState.reg) {
       const count = ent ? ent[3] : 0;
@@ -442,12 +545,19 @@ function installGroupHandlers() {
 /* ── table loading ─────────────────────────────────────────────────── */
 async function loadTable(tableId, isSegmented) {
   currentIsSeg = isSegmented;
-  const src = SOURCES[currentSource];
+  let src = currentSource === 'full'
+    ? (isSegmented ? SOURCES.fullSeg : SOURCES.fullNon)
+    : SOURCES.ref;
   document.getElementById('loading').style.display = '';
   document.getElementById('tableWrap').style.display = 'none';
   document.getElementById('toolbar').style.display = 'none';
 
-  const resp = await fetch(src.file + '?v=2');
+  let resp = await fetch(src.file + '?v=3');
+  // Split files may not exist on an older deployment: fall back to the full file.
+  if (!resp.ok && currentSource === 'full' && src !== SOURCES.full) {
+    src = SOURCES.full;
+    resp = await fetch(src.file + '?v=3');
+  }
   if (!resp.ok) {
     if (currentSource === 'full' && resp.status === 404) {
       document.getElementById('loading').innerHTML = '<p style="color:#856404;background:#fff3cd;padding:12px;border-radius:6px">' + T('Full database (211K rows) only available on', '完整库（21.1 万条）仅在') + ' <a href="http://39.106.101.94/reference/" target="_blank">' + T('production server', '生产服务器') + '</a>' + T('. Showing Ref database below.', ' 上提供，下面展示参考库。') + '</p>';
@@ -457,15 +567,20 @@ async function loadTable(tableId, isSegmented) {
     document.getElementById('loading').innerHTML = '<p style="color:red">' + src.file + ' not found</p>'; return;
   }
   const text = await resp.text();
+  const hsLookup = currentSource === 'ref' ? await ensureHostSource() : null;
 
   Papa.parse(text, {
     header: true, skipEmptyLines: true, delimiter: '\t',
     complete(results) {
-      const fields = results.meta.fields;
-      const hasCategory = fields.includes('Category');
+      const baseFields = results.meta.fields;
+      const fields = baseFields.slice();
+      const useHs = !!(hsLookup && currentSource === 'ref');
+      if (useHs) fields.push('Host_Source');
+      const hasCategory = baseFields.includes('Category');
       const rows = [];
       for (const row of results.data) {
-        const arr = fields.map(f => (row[f] != null ? String(row[f]) : ''));
+        const arr = baseFields.map(f => (row[f] != null ? String(row[f]) : ''));
+        if (useHs) arr.push(String(hsLookup[(row['Accession'] || '').trim()] || ''));
         const cat = hasCategory ? (row['Category'] || '') : null;
         if (hasCategory) {
           if (isSegmented && cat.startsWith('Segmented')) rows.push(arr);
@@ -489,11 +604,16 @@ async function loadTable(tableId, isSegmented) {
         family: fields.findIndex(f => f === 'VMR_Family'),
         genus: fields.findIndex(f => f === 'VMR_Genus'),
         host: fields.findIndex(f => f === 'Host'),
+        hostSource: fields.indexOf('Host_Source'),
         geo: fields.findIndex(f => f === 'Geo_Location'),
         accession: fields.findIndex(f => f === 'Accession'),
         segment: fields.findIndex(f => f === 'Segment'),
         segmentStd: fields.findIndex(f => f === 'Segment_std'),
         year: fields.findIndex(f => f === 'Collection_Date'),
+        release: fields.findIndex(f => f === 'Release_Date'),
+        category: fields.findIndex(f => f === 'Category'),
+        seqType: fields.findIndex(f => f === 'Sequence_Type'),
+        vmrSpecies: fields.findIndex(f => f === 'VMR_Species'),
         length: fields.findIndex(f => f === 'Length'),
         speciesCol: (speciesIdx >= 0 ? speciesIdx : 1) + 1
       };
@@ -514,13 +634,72 @@ async function loadTable(tableId, isSegmented) {
       document.getElementById('selectedCount').textContent = '';
       document.getElementById('toolbar').style.display = '';
       document.querySelectorAll('.src-toggle').forEach(b => b.classList.toggle('active', b.dataset.src === currentSource));
+      document.querySelectorAll('.seq-btn').forEach(b => b.classList.toggle('active', (b.dataset.seg === '1') === currentIsSeg));
     }
   });
 }
 
 /* ── segmented ⇄ virus view layer ──────────────────────────────────── */
 
-function isGroupedView() { return !!(currentIsSeg && groupByVirus); }
+function isGroupedView() { return !!groupByVirus; }
+
+/* One row per virus on both browsers: segmented viruses merge their segments,
+ * non-segmented viruses merge their isolate records.  Grouping is what keeps
+ * the table from looking like it contains duplicate viruses. */
+function groupKeyOf(name) {
+  const raw = String(name == null ? '' : name);
+  const stripped = raw.replace(/\[[^\]]*\]/g, ' ').replace(/\([^)]*\)/g, ' ');
+  return normKey(stripped) || normKey(raw);
+}
+
+/* Species key for grouping.  Species_ICTV can carry isolate suffixes
+ * ("Dioscorea bacilliform virus Cu1Da") and old labels, so prefer the
+ * canonical species when present.  Guard the known canonical over-merge:
+ * PEVYV1/5/6/10, TPV1/2, CPPV1/2 and CBTV1/2 were collapsed because the
+ * canonical builder used to strip trailing digits; when the trailing numbers
+ * differ, trust Species_ICTV instead. */
+function groupSpecies(row) {
+  const canonIdx = refFieldIdx.canonical, ictvIdx = refFieldIdx.ictv, ncbiIdx = refFieldIdx.ncbi;
+  const canon = canonIdx >= 0 ? String(row[canonIdx] || '').trim() : '';
+  const ictv = ictvIdx >= 0 ? String(row[ictvIdx] || '').trim() : '';
+  if (!canon) return ictv || (ncbiIdx >= 0 ? String(row[ncbiIdx] || '').trim() : '');
+  const cm = canon.match(/(\d+)\s*$/);
+  const im = ictv.match(/(\d+)\s*$/);
+  if (cm && im && cm[1] !== im[1]) return ictv;
+  return canon;
+}
+
+/* Prefer the best-supported representative as the group's first member:
+ * complete molecule > current ICTV name > RefSeq > newest.  Mirrors
+ * scripts/dedupe_ref_sequences.py. */
+function completenessRank(row) {
+  const idx = refFieldIdx.category;
+  const cat = idx >= 0 ? String(row[idx] || '') : '';
+  const suffix = cat.indexOf('_') >= 0 ? cat.slice(cat.indexOf('_') + 1) : cat;
+  const order = { Complete: 0, Partial_Genome: 1, CDS_Fragment: 2, Other_Partial: 3, Partial_taxid: 4 };
+  return order[suffix] == null ? 9 : order[suffix];
+}
+
+function memberCompare(a, b) {
+  const catA = completenessRank(a), catB = completenessRank(b);
+  if (catA !== catB) return catA - catB;
+  const vmrIdx = refFieldIdx.vmrSpecies;
+  if (vmrIdx >= 0) {
+    const aCur = String(a[refFieldIdx.ictv] || '').trim() && String(a[refFieldIdx.ictv] || '').trim() === String(a[vmrIdx] || '').trim();
+    const bCur = String(b[refFieldIdx.ictv] || '').trim() && String(b[refFieldIdx.ictv] || '').trim() === String(b[vmrIdx] || '').trim();
+    if (aCur !== bCur) return aCur ? -1 : 1;
+  }
+  const aRef = /RefSeq/i.test(String(a[refFieldIdx.seqType] || '')) ? 0 : 1;
+  const bRef = /RefSeq/i.test(String(b[refFieldIdx.seqType] || '')) ? 0 : 1;
+  if (aRef !== bRef) return aRef - bRef;
+  const relIdx = refFieldIdx.release;
+  if (relIdx >= 0) {
+    const dA = Date.parse(String(a[relIdx] || '')) || 0;
+    const dB = Date.parse(String(b[relIdx] || '')) || 0;
+    if (dA !== dB) return dB - dA;
+  }
+  return String(a[refFieldIdx.accession] || '').localeCompare(String(b[refFieldIdx.accession] || ''));
+}
 
 function segLabel(row) {
   const idx = refFieldIdx.segmentStd >= 0 ? refFieldIdx.segmentStd : refFieldIdx.segment;
@@ -541,8 +720,8 @@ function buildViewRows() {
   }
   const map = new Map();
   currentRows.forEach(function (row) {
-    const name = rowSpecies(row) || '';
-    const key = normKey(name) || ('acc:' + (row[refFieldIdx.accession] || ''));
+    const name = groupSpecies(row) || '';
+    const key = groupKeyOf(name) || ('acc:' + (row[refFieldIdx.accession] || ''));
     let group = map.get(key);
     if (!group) {
       group = { kind: 'group', key: key, species: name, members: [], speciesIdx: -1 };
@@ -553,6 +732,12 @@ function buildViewRows() {
   });
   currentView = Array.from(map.values()).sort(function (a, b) {
     return String(a.species).localeCompare(String(b.species));
+  });
+  /* The first member is the row's displayed accession and the first entry in
+   * the expanded detail.  Keep the best-supported record there. */
+  currentView.forEach(function (group) {
+    group.members.sort(memberCompare);
+    if (!group.species) group.species = rowSpecies(group.members[0]) || '';
   });
   currentView.forEach(function (group) {
     const head = group.members[0];
@@ -607,7 +792,9 @@ function totalLengthCell(members, idx) {
   });
   if (!n) return '';
   return '<span title="' +
-    escapeAttr(T('Sum over ' + n + ' segment records', n + ' 条节段记录合计')) + '">' +
+    escapeAttr(currentIsSeg
+      ? T('Sum over ' + n + ' segment records', n + ' 条节段记录合计')
+      : T('Sum over ' + n + ' isolate records', n + ' 条分离株记录合计')) + '">' +
     sum.toLocaleString() + '</span>';
 }
 
@@ -663,7 +850,7 @@ function speciesCellHtml(view) {
     '">' + escapeHtml(best) + '</a><span class="pvdb-entity-i" title="' +
     escapeAttr(T('Open entity card', '打开实体卡片')) + '">&#9432;</span>' +
     '<span class="pvdb-grp-badge">' + view.members.length +
-    escapeHtml(T(' seg', ' 段')) + '</span></span>';
+    escapeHtml(currentIsSeg ? T(' seg', ' 段') : T(' records', ' 条')) + '</span></span>';
 }
 
 function truncate(text, n) {
@@ -684,6 +871,11 @@ function groupCellHtml(view, idx) {
       html += ' <span class="pvdb-grp-more">+' + (members.length - 1) + '</span>';
     }
     return html;
+  }
+  if (idx === refFieldIdx.hostSource) {
+    const vals = distinctValues(members, idx);
+    if (!vals.length) return '';
+    return vals.map(hostSourceBadge).join(' ');
   }
   if (idx === refFieldIdx.length) return totalLengthCell(members, idx);
   if (idx === refFieldIdx.segmentStd || idx === refFieldIdx.segment) return segmentChips(members, idx);
@@ -709,6 +901,16 @@ function buildDisplayOrder() {
   if (segIdx >= 0 && stdIdx >= 0 && stdIdx !== segIdx + 1) {
     const rest = currentDisplayIdx.filter(function (i) { return i !== stdIdx; });
     rest.splice(rest.indexOf(segIdx) + 1, 0, stdIdx);
+    currentDisplayIdx = rest;
+  }
+  const hsIdx = refFieldIdx.hostSource;
+  if (hsIdx >= 0) {
+    const rest = currentDisplayIdx.filter(function (i) { return i !== hsIdx; });
+    const anchor = refFieldIdx.host;
+    let pos = anchor >= 0 ? rest.indexOf(anchor) : rest.indexOf(refFieldIdx.speciesIdx);
+    if (pos < 0) pos = rest.indexOf(refFieldIdx.speciesIdx);
+    if (pos >= 0) rest.splice(pos + 1, 0, hsIdx);
+    else rest.push(hsIdx);
     currentDisplayIdx = rest;
   }
 }
@@ -742,6 +944,7 @@ function buildDataRows() {
             encodeURIComponent(value) + '" target="_blank" rel="noopener">' +
             escapeHtml(value) + '</a>';
         }
+        if (idx === refFieldIdx.hostSource) return value ? hostSourceBadge(value) : '';
         return escapeHtml(value);
       });
     }
@@ -755,7 +958,7 @@ function buildDataRows() {
 
 const DETAIL_FIELDS = ['Segment', 'Segment_std', 'Accession', 'Proteins', 'Length',
   'Nuc_Completeness', 'Sequence_Type', 'Topology', 'Molecule_type', 'Collection_Date', 'Host',
-  'Geo_Location', 'GenBank_Title'];
+  'Host_Source', 'Country', 'Country_Subdivision', 'Geo_Location', 'GenBank_Title'];
 
 function segmentDetailHtml(view) {
   const members = view.members.slice().sort(function (a, b) {
@@ -781,7 +984,9 @@ function segmentDetailHtml(view) {
       segText += ' · ' + members.length + T(' records', ' 条记录');
     }
   } else {
-    segText = members.length + T(' segment records', ' 条节段记录');
+    segText = members.length + (currentIsSeg
+      ? T(' segment records', ' 条节段记录')
+      : T(' isolate records', ' 条分离株记录'));
   }
   let html = '<div class="pvdb-seg-detail"><div class="pvdb-seg-detail-head">' +
     escapeHtml(view.species) + '<span class="pvdb-seg-detail-n">' +
@@ -791,7 +996,8 @@ function segmentDetailHtml(view) {
     '</div>';
   html += '<table class="pvdb-seg-table"><thead><tr>' +
     cols.map(function (f) {
-      return '<th>' + escapeHtml(f === 'Proteins' ? T('Proteins', '参考蛋白') : f) + '</th>';
+      const label = f === 'Proteins' ? T('Proteins', '参考蛋白') : (f === 'Host_Source' ? T('Host source', '宿主来源') : f);
+      return '<th>' + escapeHtml(label) + '</th>';
     }).join('') + '</tr></thead><tbody>';
   members.forEach(function (row) {
     const acc = String(row[refFieldIdx.accession] || '');
@@ -808,6 +1014,9 @@ function segmentDetailHtml(view) {
       }
       if (f === 'Length' && value && !isNaN(parseFloat(value))) {
         return '<td>' + parseFloat(value).toLocaleString() + '</td>';
+      }
+      if (f === 'Host_Source') {
+        return '<td>' + (value ? hostSourceBadge(value) : '') + '</td>';
       }
       return '<td>' + escapeHtml(value) + '</td>';
     }).join('') + '</tr>';
@@ -898,13 +1107,15 @@ function groupToggleEl() {
 function buildGroupToggle() {
   const el = groupToggleEl();
   if (!el) return;
-  el.style.display = currentIsSeg ? '' : 'none';
+  el.style.display = '';
   el.querySelector('input').checked = groupByVirus;
   const label = el.querySelector('span');
   if (label) label.textContent = T('Group by virus', '按病毒合并');
-  el.title = T(
-    'Merge all segments of one virus into one row; expand the row to list each segment record.',
-    '把一个病毒的所有节段合并为一行，展开行查看各节段记录。');
+  el.title = currentIsSeg
+    ? T('Merge all segments of one virus into one row; expand the row to list each segment record.',
+        '把一个病毒的所有节段合并为一行，展开行查看各节段记录。')
+    : T('Merge all isolate records of one virus into one row; expand the row to list each record.',
+        '把一个病毒的所有分离株记录合并为一行，展开行查看各条记录。');
 }
 
 function renderViewRows() {
@@ -991,8 +1202,9 @@ function makeColumnSelect(field, idx) {
   }
   let html = '<option value="">' + escapeHtml(T('All', '全部')) + '</option>';
   vals.forEach(function (v) {
+    const label = field === 'Host_Source' ? hostSourceText(v) : v;
     html += '<option value="' + escapeAttr(v) + '"' +
-      (colFilterState[field] === v ? ' selected' : '') + '>' + escapeHtml(v) + '</option>';
+      (colFilterState[field] === v ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
   });
   sel.innerHTML = html;
   sel.addEventListener('change', function () {
@@ -1097,7 +1309,7 @@ function renderDataTable() {
   document.getElementById('tableWrap').appendChild(tbl);
 
   const cols = [{ title: '<input type="checkbox" id="selectAll" onclick="toggleAll(this)">', orderable: false, width: '58px' },
-    ...currentDisplayIdx.map((fi) => ({ title: fields[fi] }))];
+    ...currentDisplayIdx.map((fi) => ({ title: fields[fi] === 'Host_Source' ? T('Host source', '宿主来源') : fields[fi] }))];
 
   currentTable = $(tbl).DataTable({
     data: buildDataRows(), columns: cols, deferRender: true,
@@ -1243,6 +1455,20 @@ function switchSource(src) {
   if (src === currentSource) return;
   currentSource = src;
   loadTable('#table', currentIsSeg);
+}
+
+/* Merged Sequences page (2026-12-08): Segmented ⇄ Non-segmented replaces the
+ * former Ref/Full switch. The mode lives in ?type=seg|nonseg so the view is
+ * linkable and survives reload. */
+function switchSequenceType(isSegmented) {
+  if (isSegmented === currentIsSeg) return;
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('type', isSegmented ? 'seg' : 'nonseg');
+    history.replaceState(null, '', u);
+  } catch (e) { /* noop */ }
+  document.querySelectorAll('.seq-btn').forEach(b => b.classList.toggle('active', (b.dataset.seg === '1') === isSegmented));
+  loadTable('#table', isSegmented);
 }
 
 // 语言切换后重建表格，让 DataTables 自身生成的界面文案跟着变

@@ -1,28 +1,37 @@
 # docs — 静态网站 + 数据文件
 
-> Nginx 直接服务的静态内容：门户首页 (16 张入口卡片)、参考数据库 (5 页: 入口 + 4 子页)、植物界 EVE 全景、症状图库、基因图谱、互作网络图谱、宿主-病毒关联、病毒进化关系树、ICTV 分子进化树、分子树按科索引、植物病毒蛋白结构统一入口、PV-miRNA、文献浏览。
+> Nginx 直接服务的静态内容：门户首页 (17 张入口卡片)、参考数据库 (5 页: 入口 + 4 子页)、植物界 EVE 全景、症状图库、基因图谱、互作网络图谱、宿主-病毒关联、病毒进化关系树、ICTV 分子进化树、分子树按科索引、植物病毒蛋白结构统一入口、PV-miRNA、文献浏览。
 
 ## 路由覆盖
 
 | 路由 | 目标文件 | 说明 |
 |:-----|:-----|:-----|
-| `/` | `index.html` | 统一门户, 16 张入口卡片 |
+| `/` | `index.html` | 统一门户, 17 张入口卡片 |
 | `/reference/` | `reference_index.html` | 参考数据库 (入口页 + 4 子页: segmented/nonsegmented/submit/download; 5 页共用同一导航条) |
 | `/te/` | → 301 `/eve/` | 原 TE & EVE 转座子库, 2026-09-23 已下线归档 (TE 与植物病毒无关) |
 | `/eve/` | `eve/index.html` | 植物界 EVE 全景 (8 视角交互分析, 2026-09-23 新增) |
 | `/photos/` | `photos.html` | 症状图库 (Gallery/Dashboard/Table 三视图) |
 | `/genes/` | `genes/index.html` | 基因图谱仪表盘 (hero + 5 张大卡)；浏览器在 `genes/gene_browser.html`（NLR/sRNA/UPS/miRNA/Antivirals/Downloads 六面板），统计在 `genes/data/` |
-| `/network/` | `network/index.html` | 互作网络图谱 (病毒-宿主力导向网络 + 媒介-病毒-宿主三元组网络, 自我网络下钻) |
-| `/phylo/` | `phylo/index.html` | 植物病毒进化关系**单页双视图**（2026-10-11 合并）：标签页① 分类树 (ICTV MSL41, 42 科/200 属/2,637 种)，标签② 分子树 (`?view=molecular` 直达) |
+| `/network/` | → 301 `/relations/?tab=triplet&view=network` | 互作网络页已下线（2026-12-03）：网络/桑基/矩阵统一并入 `/relations/`，支持文献三元组 + GenBank 病毒–宿主双数据层 |
+| `/phylo/` | `phylo/index.html` | 植物病毒进化关系**单页双视图**（2026-10-11 合并）：标签页① 分类树 (ICTV MSL41, 44 科/201 属/2,645 种)，标签② 分子树 (`?view=molecular` 直达) |
 | `/phylo/molecular/` | `phylo/molecular/index.html` | → 跳转 `/phylo/?view=molecular`（带原查询参数；分子树视图已并入 `/phylo/` 单页，脚本在 `phylo/molecular_viewer.js`） |
 | `/phylo/molecular/families/` | `phylo/molecular/families/index.html` | 分子树按科索引画廊 (25 张卡片, 含口径标注与数据质量标记) |
-| `/structures3d/` | `alias` → `14.rvpsd_structures/webapp/` | **蛋白结构统一入口**（2026-10-08 三页整合 → 同日「单页化」后为外壳 + **两标签**）：`index.html` 为外壳，`rvpsd.html` = 原 RVPSD Molstar 查看器（RVPSD+vpSAT+AFDB 全原子, 4,252 种/53,240 蛋白）（非 `docs/` 下文件） |
+| `/structures3d/` | `alias` → `14.rvpsd_structures/webapp/` | **蛋白结构统一入口**（2026-10-08 三页整合 → 同日「单页化」后为外壳 + **两标签**）：`index.html` 为外壳，`rvpsd.html` = 原 RVPSD Molstar 查看器（RVPSD+vpSAT+AFDB 全原子, 4,252 种/48,795 蛋白）（非 `docs/` 下文件） |
 | `/structures3d/atlas/` | `alias` → `15.uniprot_plant_virus_structures/webapp/` | UniProt 结构对账仪表盘（直挂模块 15 的 webapp，不复制文件；= 上页「结构总览」标签，覆盖对账 / 完整率 / 缺口分层 / 管线台账同页，页内锚点条定位） |
 | `/structures3d/atlas/stats.html` | → 301 `/structures3d/atlas/` | 旧「统计面板」页（2026-10-08 单页化：与「结构总览」指标卡 8 张里 7 张相同，四节并入 `atlas/index.html`，旧 URL 301；旧深链 `#stats` 由外壳回落 atlas 并滚到「缺口与完整率」） |
 | `/structures3d/structures_pdb/` `/structures3d/structures_alphafold/` `/structures3d/structures_selffold/` | `alias` → `15…/structures_*/` | Atlas 查看器按相对路径 `../structures_*` 读结构文件，故挂在 `/structures3d/` 一级（`expires 10m`） |
 | `/uniprot3d/` `/uniprot3d/webapp/` | → 301 `/structures3d/` | 旧 Atlas 入口（2026-10-07 上线），三页整合后不再单独保留 |
 | `/help/fold.html` | `help/fold.html` | Batch Folding Queue (fold_web) 帮助页（**独立保留**；2026-10-08 该功能已从 `/structures3d/` 统一入口摘除） |
 | `/pamirdb/` | 反向代理 :8000 | PV-miRNA 预测工作台 (非静态) |
+| `/reference/protein/` | 反向代理 24.orf_annotation | 参考蛋白目录（22,110 蛋白 / 8,110 基因组 / 5,851 物种）：分类树 + 科属种筛选、42 科基线覆盖、暗物质证据、残基特征轨道；首页 Data Resources 已加独立卡片。 |
+| `/tools/walrus/` | `tools/walrus/index.html` | **浏览器本地分析工作台**（2026-12-01）：HyPhy 3 WALRUS 的 WASM 本地镜像，入口页 + `app/`（wasm 2.9 MB）。密码子比对 / MG94 树 / 重组 ΔBIC 扫描 / 选择压力检验全部在客户端执行，**零服务器计算、序列不上传**；只接受单 CDS（整段多顺反子基因组会被 Stage 0 读框门拒绝）。nginx 对该目录单列 `application/wasm` + gzip。 |
+| `/tools/wasm-consensus/` | `tools/wasm-consensus/index.html` | **植物病毒共识序列（2026-12-03）**：ViralWasm-Consensus 的植物参考面板版。FASTQ reads 或组装 contigs 对库内参考面板（4,980 物种 / 7,634 条参考，按物种分片懒加载）比对，生成按 segment 分组的共识序列 + breadth/identity 汇总；支持跨物种「多病毒组合」一次构建（keep_multimapped 与 MultiVirusConsensus 对齐，汇总含 likely_exists）；minimap2 / ViralConsensus / fastp 全部在浏览器 wasm 内执行，**数据不上传**。nginx 对该目录单列 `application/wasm`、gzip 与 COOP/COEP。 |
+| `/tools/genome/` | → 301 `/tools/vgv/` | 原 igv.js 轻量浏览器（2026-12-01 上线，同日下线）：所有功能由 VGV 承接，旧链接 301 到 VGV 选择页；`docs/tools/genome/index.html` 已替换为跳转兜底页。 |
+| `/tools/vgv/` | → 301 `/explorer/?tab=variation` | VGV 已并入 Explorer：Ref virus 内嵌 Genome Browser（gb/）、Variation 内嵌 Multiple Alignment + Phylotree（mul/）；`gb/`、`mul/` 仍可直接访问/嵌入，`?embed=1` 隐藏 VGV 外壳。 |
+| `/tools/evolution/` | `tools/evolution/index.html` | **独立进化分析流程**（2026-12-02，导航 Analysis Tools → Evolution Analysis）：VGV 原 SARS-CoV-2 ncov 模块的植物版。54 条参考序列中 30 条有 GenBank `Collection_Date`（1974–2023），默认按地区（`Geo_Location` 冒号前）分组，可切物种/寄主/属；时间窗筛选、勾选 ≥3 条提交 **MAFFT + FastTree + TreeTime** 任务（`treetime:true`）；结果**内嵌在本页**（`?jobID=` 可分享），包含 A0/A1/A2 阶段卡、交互式年代树（zoom/pan/hover/click/search）、RTT 回归、LTT、TreeTime mugration 迁移走廊/逐年事件、世界迁移地图（时间滑杆 + Play 动画）和下载链接；不再强制跳转 `mul/`。数据由 `tools/vgv_evolution_data.py` 生成。 |
+| `/tools/vgv/showcase/` | `tools/vgv/showcase/index.html` | **VGV 完整示例页**（2026-12-02）：对照原版 VGV a–h 模块，展示线性浏览器、工具栏、Pfam、多序列比对、系统树、环状图、比较基因组/进化动力学截图；附原版 UniProt 12 类蛋白轨道与 SARS-CoV-2 演化模块的数据缺口/补齐说明。 |
+| `/explorer/vgv-job` | Explorer Flask 路由（Dash 后端） | 从当前 Explorer 物种取 ≤30 条 GenBank 序列提交 VGV job 服务（MAFFT + FastTree），轮询后跳转 `/tools/vgv/mul/?embed=1&jobID=...`；供 Variation 的 VGV Multiple Alignment iframe 使用。非 TreeTime job 生成 `<id>.tree_plot.json`，mul 页用 d3 交互树（zoom/pan/hover/click/search/labels）替代静态 Phylotree；embed 模式隐藏 Detailed Information。 |
+| `/tools/vgv/api/` | 反向代理 127.0.0.1:8072 | VGV 多序列 job 服务（`tools/vgv_jobs/app.py`，systemd: `vgv-jobs`）：`POST /submit`、`GET /jobs/<id>`；MAFFT + Biopython NJ，限 50 条 / 2 MB，结果写入 `/tools/vgv/json/mul/`。nginx 加 `limit_req` 与 3 MB body 上限。 |
 | `/literature/` | 反向代理 :5003 | 文献追踪 (非静态, Flask 提供) |
 | `/download.html` `/nonsegmented.html` `/segmented.html` | `docs/*.html` | 根路径直接可达 (2026-09-22 补) |
 | `/virus/` | → 301 `/explorer/` | 原独立 Virus Profile 页已归档, 功能并入 Explorer「病毒档案」Tab |
@@ -97,20 +106,20 @@ docs/
 ├── taxonomy/                  # 宿主分类缓存 (无 index.html, 故 /taxonomy/ 为 403)
 │   └── host_lineage_cache.json # 宿主谱系缓存
 │
-├── network/                    # 互作网络图谱 (/network/)
-│   ├── index.html              # 力导向网络交互页 (双标签: 病毒-宿主 / 媒介-病毒-宿主)
-│   ├── network.json            # VIP-DB 三元组数据 (~0.64 MB, 2,092 条)
+├── network/                    # 互作网络页已下线 (2026-12-03, 301 → /relations/)
+│   ├── index.html              # 归档页 (不再对外服务；网络视图已并入 /relations/)
+│   ├── network.json            # VIP-DB 三元组历史数据 (~0.64 MB, 2,092 条)
 │   ├── build_network.py        # 数据构建脚本 (associations.json + virus_vector_host.tsv)
 │   ├── echarts.min.js          # 本地 ECharts (无 CDN 依赖)
 │   └── README.md               # 数据口径 / 交互设计 / 部署
 │
-├── association/                # 关联数据目录 (原桑基图页已下线 2026-11-17, 数据供 /network/ 使用)
-│   ├── associations.json       # 关联数据 (~1.3 MB, /network/ Tab 1 的数据源)
+├── association/                # 关联数据目录 (原桑基图页 2026-11-17 下线; 数据保留为历史源)
+│   ├── associations.json       # 关联数据 (~1.3 MB, 历史数据源)
 │   ├── build_associations.py   # 数据构建脚本
 │   └── echarts.min.js          # 本地 ECharts (无 CDN 依赖)
 │
 ├── relations/                  # 病毒-媒介-宿主关系汇总 (/relations/, 2026-09-22 新增)
-│   └── index.html              # 三视图入口页 (双网络 + 媒介-宿主表, 卡片跳 /network/ /vector/)
+│   └── index.html              # 表格 / 网络 / 桑基 / 矩阵；文献三元组 + GenBank 双数据层
 │
 ├── phylo/                      # 植物病毒进化关系 (/phylo/)
 │   ├── index.html              # 分类学树交互页 (矩形/圆形双布局)
@@ -140,7 +149,7 @@ docs/
 │
 ├── help/                       # 帮助与文档 (/help/)
 │   ├── index.html              # 帮助总览
-│   ├── <模块>.html             # 16 个模块各自的用户指南 (reference/photos/genes/phylo/explorer/…)
+│   ├── <模块>.html             # 17 个模块各自的用户指南 (reference/photos/genes/phylo/explorer/…)
 │   └── images/                 # 指南插图 (33 张)
 │
 ├── literature/                 # 【2026-09-22 已归档】被 nginx `location /literature/` 遮蔽的
@@ -177,8 +186,12 @@ docs/
 |:---|:-----|:-----|:----:|
 | `full_fasta` | `Plant_Virus_Full.fasta` | 全量植物病毒序列 | 377 MB |
 | `full_tsv` | `Plant_Virus_Full.Info.tsv` | 全量元数据 (~213K 条) | — |
-| `cluster_fasta` | `Plant_Virus_Ref.fasta` | 非冗余参考序列 | 31 MB |
-| `cluster_info` | `Plant_Virus_Ref.Info.tsv` | 参考元数据 (8,787 条) | — |
+| `cluster_fasta` | `Plant_Virus_Ref.fasta` | 聚类父集序列 (8,787 条，含 212 条完全重复留档) | 42 MB |
+| `cluster_info` | `Plant_Virus_Ref.Info.tsv` | 聚类父集元数据 (8,787 条，35 列，含 Duplicate_Group/Duplicate_Of) | — |
+| `nr_fasta` | `Plant_Virus_Ref.nr.fasta` | 非冗余参考序列 (8,575 条唯一分子) | 39 MB |
+| `nr_info` | `Plant_Virus_Ref.nr.Info.tsv` | 非冗余参考元数据 (8,575 条，35 列) | — |
+| `species_rep_fasta` | `Plant_Virus_Ref.species_rep.fasta` | 物种代表序列 (每物种每节段 1 条，7,091 条) | 35 MB |
+| `species_rep_info` | `Plant_Virus_Ref.species_rep.Info.tsv` | 物种代表元数据 (7,091 条) | — |
 | `complete_fasta` | `Plant_Virus.complete_ref.fasta` | 完整参考序列 | — |
 | `complete_info` | `Plant_Virus.complete_ref_info.tsv` | 完整参考元数据 | — |
 | `gene_cov` | `virus_genes_cov.tsv` | 基因覆盖度 | — |

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virus Explorer · PVDP</title>
+<meta name="description" content="Virus Explorer: browse the plant virus database by family/genus, genome structure, molecular type, time period, country, host, symptom, vector, transmission mode, control measure and quarantine status.">
+<link rel="canonical" href="https://39.106.101.94/explore/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/explore/style.css?v=20261214a">
+<style>
+
+.pv-explorer #dimension-filter:not([hidden]){display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 16px;padding:13px 16px;background:#fff;border:1px solid #dce6e0;border-radius:12px}
+#dimension-filter label{font-weight:650;color:#154864}
+#dimension-filter input,#dimension-filter button{border:1px solid #b9cdc6;border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;color:#194c45;background:white}
+#dimension-filter input{flex:1 1 240px;min-width:0}
+#dimension-filter button:not(:disabled){cursor:pointer}
+#dimension-filter button:disabled{opacity:.6}
+#topic-count{font-size:14px;color:#43605a}
+.pv-explorer :is(input,button,a):focus-visible{outline:3px solid #067967;outline-offset:3px}
+.pv-explorer #cards .card[hidden]{display:none}
+.pv-explorer #cards{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+@media(max-width:560px){#dimension-filter label{flex-basis:100%}#dimension-filter input{flex-basis:100%}}
+
+</style>
+</head>
+<body data-i18n-doc="Virus Explorer · PVDP|病毒浏览器 · PVDP">
+<script src="/lib/site-nav.js?v=20261218pc"></script>
+
+<main id="main" class="pv-explorer">
+  <section class="hero">
+    <div class="crumb" data-i18n="Virus Explorer|病毒浏览器">Virus Explorer</div>
+    <h1 data-i18n="Virus Explorer|病毒浏览器">Virus Explorer</h1>
+    <p data-i18n-html="Pick a dimension instead of starting from one virus. Each view aggregates the whole filtered database — family/genus, genome structure, molecular type, time period, country, host, symptom, vector, transmission, control and quarantine — and drills down to the viruses behind every number. Full per-virus dossiers live in <a href=&quot;/viruspage/&quot;>Virus profile</a>; family/genus knowledge pages live in <a href=&quot;/taxa/&quot;>Taxonomy</a>.|从一个维度切入，而不是从单个病毒开始。每个视图汇总整个筛选后的数据库——病毒科/属、节段结构、分子类型、时间段、国家、宿主、症状、媒介、传播方式、管控与检疫——并可下钻到每个数字背后的病毒。单病毒档案在 <a href=&quot;/viruspage/&quot;>病毒档案</a>，科/属知识页在 <a href=&quot;/taxa/&quot;>病毒分类</a>。">Pick a dimension instead of starting from one virus. Each view aggregates the whole filtered database — family/genus, genome structure, molecular type, time period, country, host, symptom, vector, transmission, control and quarantine — and drills down to the viruses behind every number. Full per-virus dossiers live in <a href="/viruspage/">Virus profile</a>; family/genus knowledge pages live in <a href="/taxa/">Taxonomy</a>.</p>
+    <div class="stats" id="stats" aria-live="polite"><span class="stat">Loading index…</span></div>
+    <p class="small muted" id="statsNote" style="margin:8px 0 0;min-height:19px"></p>
+  </section>
+
+  <section aria-label="Dimensions">
+    <div id="dimension-filter" hidden>
+      <label for="dimension-search" data-i18n="Browse by topic|按主题浏览">Browse by topic</label>
+      <input type="search" id="dimension-search" aria-controls="cards" placeholder="Filter topics by name or description" data-i18n-ph="Filter topics by name or description|按名称或描述筛选主题">
+      <button type="button" id="dimension-clear" data-i18n="Clear|清空">Clear</button><span id="topic-count" role="status"></span>
+    </div>
+    <p id="topic-empty" hidden data-i18n="No matching topics. Try a different term.|未找到主题，请更换关键词。">No matching topics. Try a different term.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <h2 data-i18n="How to use this hub|如何使用本页">How to use this hub</h2>
+    <p class="sub" data-i18n="Numbers are rebuilt from the current database; they are descriptive counts, not a diagnosis or a legal determination.|数字按当前数据库实时重建；它们是描述性计数，不是诊断或法律判定。">Numbers are rebuilt from the current database; they are descriptive counts, not a diagnosis or a legal determination.</p>
+    <div class="legend">
+      <span><span class="dot" style="background:#2f8f63"></span><span data-i18n="Counts are unique viruses unless the column says otherwise|除非列名另有说明，计数为唯一病毒数">Counts are unique viruses unless the column says otherwise</span></span>
+      <span><span class="dot" style="background:#7bbf92"></span><span data-i18n="Click any row for the virus examples behind it|点击任意行查看其背后的病毒示例">Click any row for the virus examples behind it</span></span>
+      <span><span class="dot" style="background:#c3e0cc"></span><span data-i18n="Every table has search, sort and CSV export|每张表都支持搜索、排序与 CSV 导出">Every table has search, sort and CSV export</span></span>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Data conventions: plant viruses only; species names are normalised to the ICTV plant-virus scope. Country counts come from GenBank <code>Geo_Location</code>; host counts from <code>virus_host_range.tsv</code>; molecular type and genome structure from GenBank annotations; symptoms from DPV / EPPO / literature; vectors and transmission from <code>virus_vector_merged.json</code>; control and quarantine from the curated control layer. Aggregate counts can overlap across dimensions.</p>
+  <p>Index generated <span id="generated">—</span>. Source: <a href="/taxa/" data-i18n="Taxonomy|病毒分类">Taxonomy</a> · <a href="/relations/">Relations</a> · <a href="/control/">Control</a> · <a href="/viruspage/">Virus profiles</a>.</p>
+</footer>
+
+<script src="/i18n.js?v=9"></script>
+<script src="/explore/app.js?v=0a0bba5803f8"></script>
+<script src="/lib/ai-assistant.js?v=19" data-context="explore" defer></script>
+<script>
+(function(){
+  var root=document.getElementById('cards'), search=document.getElementById('dimension-search'), reset=document.getElementById('dimension-clear');
+  function filter(){
+    var cards=root.querySelectorAll('.card-link'),q=search.value.trim().toLowerCase(),count=0;
+    document.getElementById('dimension-filter').hidden=!cards.length;
+    cards.forEach(function(card){
+      var words=Array.from(card.querySelectorAll('h3,.desc,.zh')).map(function(el){return el.textContent;}).join(' ');
+      card.hidden=!words.toLowerCase().includes(q);
+      if(!card.hidden)count++;
+    });
+    reset.disabled=!search.value;
+    document.getElementById('topic-count').textContent=document.documentElement.lang.startsWith('zh')?count+' 个主题':count+(count===1?' topic':' topics');
+    document.getElementById('topic-empty').hidden=!cards.length||!!count;
+  }
+  function clear(){search.value='';filter();search.focus();}
+  search.addEventListener('input',filter);
+  reset.addEventListener('click',clear);
+  search.addEventListener('keydown',function(e){
+    if(e.isComposing)return;
+    if(e.key==='Escape'){e.preventDefault();clear();}
+    if(e.key==='Enter'){var card=root.querySelector('.card-link:not([hidden])');if(card){e.preventDefault();card.focus();}}
+  });
+  new MutationObserver(filter).observe(root,{childList:true});filter();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-doc="API &amp; Tool Endpoints — Plant Virus DB|API 与工具端点 — 植物病毒数据库">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="API &amp; Tool Endpoints — Plant Virus DB|API 与工具端点 — 植物病毒数据库">API &amp; Tool Endpoints — Plant Virus DB</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+<style>*{box-sizing:border-box;margin:0;padding:0}
+:root{--green:#1f6b4a;--green-d:#134e6f;--ink:#1c2b36;--muted:#5f7080;--line:#e3e8ee;--bg:#f4f6f8;--code:#f1f5f8}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:#2c3e50;line-height:1.7}
+a{color:#1f6b4a;text-decoration:none}
+a:hover{text-decoration:underline}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',monospace;font-size:12.5px}
+code{background:var(--code);border-radius:4px;padding:1px 5px;color:#1a3d55}
+.hero{background:linear-gradient(135deg,#134e6f,#1f6b4a);color:#fff;padding:38px 24px 30px}
+.hero-inner{max-width:1120px;margin:0 auto}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#c7ecd9;margin-bottom:6px}
+.hero h1{font-size:clamp(23px,3vw,32px);line-height:1.2;letter-spacing:-.01em}
+.hero p.lead{font-size:14px;line-height:1.75;opacity:.94;max-width:820px;margin-top:8px}
+.hero-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hero-links a{display:inline-block;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:5px 13px;color:#fff;font-size:12.5px;background:rgba(255,255,255,.08)}
+.hero-links a:hover{background:rgba(255,255,255,.18);text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 20px 12px}
+.legend{background:#fff;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:10px;padding:11px 15px;font-size:12.8px;color:#40566a;margin:0 0 18px}
+.legend.warn{background:#fff8e8;border-color:#efd9a7;border-left-color:#c98a12;color:#6b5320}
+.legend code{background:#fff}
+.toc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 22px}
+.toc h2{font-size:14px;color:var(--green-d);margin:0 0 8px;border:0;padding:0}
+.toc ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px 8px;margin:0;padding:0}
+.toc li a{display:inline-block;background:#eef5f1;border:1px solid #dbe7e0;border-radius:999px;padding:3px 10px;font-size:12px;color:#1d5c3c}
+.toc li a:hover{background:#dcefe4;text-decoration:none}
+section{margin:0 0 26px}
+h2.sec{font-size:19px;color:var(--green-d);margin:26px 0 10px;padding-left:10px;border-left:4px solid var(--green);scroll-margin-top:70px}
+h3{font-size:15px;color:#1a5276;margin:16px 0 6px}
+p{font-size:13.8px;color:#3d5164;margin:8px 0}
+.zh{color:#6c7f8f;font-size:12.6px;line-height:1.65;margin-top:3px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 18px;box-shadow:0 1px 2px rgba(16,40,60,.04);scroll-margin-top:70px}
+.card-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:4px}
+.card h2{font-size:18px;color:var(--green-d);margin:0;line-height:1.3}
+.card h2 .zh-name{font-size:12.5px;color:var(--muted);font-weight:400;margin-left:6px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.03em;border-radius:999px;padding:2px 8px;background:#eef5f1;color:#1d5c3c;border:1px solid #dbe7e0;text-transform:uppercase}
+.badge.kind-server{background:#eaf2f8;color:#164a69;border-color:#d3e3ee}
+.badge.kind-browser{background:#f2eef8;color:#5b3f84;border-color:#e3daf0}
+.badge.kind-workflow{background:#e8f5ec;color:#1f6b4a;border-color:#cfe5d7}
+.tagline{font-size:13.2px;color:#4d6373;margin:4px 0 10px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:6px 0 12px}
+.meta a{color:#1f6fa9}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;margin:8px 0 12px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;word-break:break-word}
+th{background:#f2f7fb;color:#34495e;font-size:11.8px;font-weight:600}
+td code{white-space:normal}
+.param-key{display:block;font-weight:600;color:#1a5276}
+.param-label{display:block;color:#40566a;font-size:11.8px}
+.yes{color:#7a4d00;font-weight:600}
+.no{color:#6c7f8f}
+.note{background:#fff;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:10px 14px;font-size:12.6px;color:#3d566b;margin:9px 0}
+.note.warn{background:#fff8e8;border-color:#efd9a7;border-left-color:#c98a12;color:#6b5320}
+.note b{color:inherit}
+pre{background:#f6f9fc;border:1px solid var(--line);border-radius:8px;padding:11px 13px;overflow:auto;font-size:12px;line-height:1.62;color:#233b4d;margin:8px 0 12px;white-space:pre}
+pre code{background:none;padding:0;color:inherit}
+.tree{background:#f8fbfd}
+footer{text-align:center;color:#7c8d9c;font-size:12px;padding:24px 16px 30px}
+footer a{color:#1f6fa9}
+.empty{font-size:12.8px;color:#4d6373;background:#f8fafb;border:1px dashed #cfdae3;border-radius:8px;padding:10px 12px;margin:8px 0}
+@media(max-width:720px){.hero{padding:26px 16px 22px}.wrap{padding:16px 12px 8px}.card{padding:14px 13px}table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}}</style>
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="https://39.106.101.94/help/api-tools.html">
+<meta name="description" content="Generated reference and curl examples for analysis tool endpoints and submit modes, derived from docs/data/analysis_tools.json.">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tool API Reference — Plant Virus DB">
+<meta property="og:description" content="Generated reference and curl examples for analysis tool endpoints and submit modes, derived from docs/data/analysis_tools.json.">
+<meta property="og:url" content="https://39.106.101.94/help/api-tools.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Tool API Reference — Plant Virus DB">
+<meta name="twitter:description" content="Generated reference and curl examples for analysis tool endpoints and submit modes, derived from docs/data/analysis_tools.json.">
+<meta name="theme-color" content="#1a5276">
+<!--#[/site-meta]-->
+<style>html:lang(zh) [data-ui-lang="en"],html:not(:lang(zh)) [data-ui-lang="zh"]{display:none!important}</style></head>
+<body>
+<header class="hero"><div class="hero-inner"><div class="eyebrow">PLANTVIRUSDB · ANALYSIS TOOLS</div><h1 data-i18n="API &amp; Tool Endpoints|API 与工具端点">API &amp; Tool Endpoints</h1><p class="lead" data-i18n="Execution contracts for every analysis tool: launch URLs, submit endpoints or launch-only mode, response fields, and copy-ready curl / JavaScript snippets.|每个分析工具的执行契约：启动地址、提交端点或仅启动模式、响应字段，以及可直接复制的 curl / JavaScript 示例。">Execution contracts for every analysis tool: launch URLs, submit endpoints or launch-only mode, response fields, and copy-ready curl / JavaScript snippets.</p><div class="hero-links"><a href="/help/parameter-wiki.html">Parameter Wiki</a><a href="/help/output-formats.html">Output Formats</a><a href="/analyze/">Workbench</a><a href="/help/index.html">Help hub</a></div></div></header>
+<main class="wrap">
+<div class="legend"><b>PlantVirusDB · Analysis tools registry</b> · <span data-i18n="Schema|架构">Schema</span> <code>pvdb-analysis-tools/1.0</code> · <span data-i18n="Generated|生成日期">Generated</span> <code>2026-12-17</code> · <span data-i18n="Data version|数据版本">Data version</span> <code>2026-12-07</code> · <span data-i18n="Source|来源">Source</span> <code>docs/data/analysis_tools.json</code></div>
+<div class="legend warn"><b>Generated file — do not edit by hand.</b> This page and the parameter/output help pages are generated from docs/data/analysis_tools.json. Regenerate with <code>python scripts/build_analysis_docs.py</code> ; add --check to verify that committed HTML is up to date.</div>
+<nav class="toc" aria-label="Page contents"><h2 data-i18n="On this page|本页目录">On this page</h2><ul><li><a href="#overview">Tool overview</a></li><li><a href="#end_to_end">PVDB End-to-End Workflow</a></li><li><a href="#taxablast">Virus Classified (TaxaBLAST)</a></li><li><a href="#identify">Virus-Identify (Identify)</a></li><li><a href="#orfann">ORF &amp; Protein Annotation (ORFANN)</a></li><li><a href="#primers">Detection Primers</a></li><li><a href="#evolution">Virus-Evolution (TreeTime)</a></li><li><a href="#sdt">Sequence Demarcation (SDT)</a></li><li><a href="#phylo">Phylogeny &amp; Synteny</a></li><li><a href="#consensus">Consensus Genome (Sequence Tools)</a></li><li><a href="#walrus">Virus-Genetics (WALRUS)</a></li><li><a href="#launch-only">Launch-only tools</a></li></ul></nav>
+<h2 class="sec" id="overview" data-i18n="Tool overview|工具总览">Tool overview</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>Tool</th><th>Kind</th><th>Launch URL</th><th>Submit mode / endpoint</th><th>Inputs</th><th>Help</th></tr></thead><tbody><tr><td><a href="#end_to_end"><b>PVDB End-to-End Workflow</b></a><br><code>end_to_end</code></td><td>workflow</td><td><code>/analyze/</code></td><td><code>json</code><br><code>/analyze/api/jobs</code></td><td>fasta</td><td><a href="/help/output-formats.html#end_to_end">help</a></td></tr><tr><td><a href="#taxablast"><b>Virus Classified (TaxaBLAST)</b></a><br><code>taxablast</code></td><td>server</td><td><code>/taxablast/</code></td><td><code>multipart</code><br><code>/taxablast/api/jobs</code></td><td>fasta, protein</td><td><a href="/help/taxablast.html">help</a></td></tr><tr><td><a href="#identify"><b>Virus-Identify (Identify)</b></a><br><code>identify</code></td><td>server</td><td><code>/identify/</code></td><td><code>launch</code></td><td>fasta</td><td><a href="/help/identify.html">help</a></td></tr><tr><td><a href="#orfann"><b>ORF &amp; Protein Annotation (ORFANN)</b></a><br><code>orfann</code></td><td>server</td><td><code>/orfann/</code></td><td><code>launch</code></td><td>fasta</td><td><a href="/help/orfann.html">help</a></td></tr><tr><td><a href="#primers"><b>Detection Primers</b></a><br><code>primers</code></td><td>server</td><td><code>/primers/</code></td><td><code>launch</code></td><td>fasta</td><td><a href="/help/primers.html">help</a></td></tr><tr><td><a href="#evolution"><b>Virus-Evolution (TreeTime)</b></a><br><code>evolution</code></td><td>server</td><td><code>/tools/evolution/</code></td><td><code>json</code><br><code>/tools/evolution/api/submit</code></td><td>fasta</td><td><a href="/help/index.html">help</a></td></tr><tr><td><a href="#sdt"><b>Sequence Demarcation (SDT)</b></a><br><code>sdt</code></td><td>browser</td><td><code>/tools/sdt/</code></td><td><code>launch</code></td><td>fasta</td><td><a href="/help/index.html">help</a></td></tr><tr><td><a href="#phylo"><b>Phylogeny &amp; Synteny</b></a><br><code>phylo</code></td><td>browser</td><td><code>/tools/phylo/</code></td><td><code>launch</code></td><td>fasta</td><td><a href="/help/phylo.html">help</a></td></tr><tr><td><a href="#consensus"><b>Consensus Genome (Sequence Tools)</b></a><br><code>consensus</code></td><td>browser</td><td><code>/tools/wasm-consensus/</code></td><td><code>launch</code></td><td>fasta</td><td><a href="/help/index.html">help</a></td></tr><tr><td><a href="#walrus"><b>Virus-Genetics (WALRUS)</b></a><br><code>walrus</code></td><td>browser</td><td><code>/tools/walrus/</code></td><td><code>launch</code></td><td>fasta</td><td><a href="/help/index.html">help</a></td></tr></tbody></table></div>
+<section class="card" id="end_to_end">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">PVDB End-to-End Workflow</span><span data-ui-lang="zh" lang="zh-CN">植物病毒全流程分析（推荐）</span></h2><div class="badges"><span class="badge kind-workflow">workflow</span><span class="badge">workflow</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">Sequence → classification, annotation, host/vector, symptoms, quarantine, primers, identity tree and evidence provenance in one job.</span><span data-ui-lang="zh" lang="zh-CN">一条序列一次任务完成分类、注释、宿主/媒介、症状、检疫、引物、同一性树与证据溯源。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>end_to_end</code></td></tr><tr><th style="width:190px">Kind</th><td><code>workflow</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/analyze/"><code>/analyze/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/output-formats.html#end_to_end"><code>/help/output-formats.html#end_to_end</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>json</code></td></tr><tr><th style="width:190px">Method</th><td><code>POST</code></td></tr><tr><th style="width:190px">Endpoint</th><td><code>/analyze/api/jobs</code></td></tr><tr><th style="width:190px">Content type</th><td><code>application/json</code></td></tr><tr><th style="width:190px">Request JSON body</th><td><pre><code>{
+  &quot;fasta&quot;: &quot;$fasta&quot;,
+  &quot;params&quot;: &quot;$params&quot;,
+  &quot;title&quot;: &quot;$title&quot;
+}</code></pre></td></tr><tr><th style="width:190px">Response ID path</th><td><code>job_id</code></td></tr><tr><th style="width:190px">Success status</th><td><code>202</code></td></tr><tr><th style="width:190px">Status endpoint</th><td><code>/analyze/api/jobs/{job_id}</code></td></tr><tr><th style="width:190px">Result endpoint</th><td><code>/analyze/api/jobs/{job_id}/result</code></td></tr><tr><th style="width:190px">Files endpoint</th><td><code>/analyze/api/jobs/{job_id}/files/{name}</code></td></tr><tr><th style="width:190px">Download endpoint</th><td><code>/analyze/api/jobs/{job_id}/download.zip</code></td></tr><tr><th style="width:190px">Result page</th><td><code>/analyze/?jobID={job_id}</code></td></tr></tbody></table>
+<h3>Parameters</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Range / options</th><th>Advanced?</th></tr></thead><tbody><tr><td><code>min_len</code><br>Minimum record length</td><td>number</td><td><code>200</code></td><td>50–10000 / step 1 / nt</td><td>No</td></tr><tr><td><code>max_sequences</code><br>Maximum sequences</td><td>number</td><td><code>20</code></td><td>1–100 / step 1 / records</td><td>No</td></tr><tr><td><code>kmer_k</code><br>k-mer size</td><td>number</td><td><code>21</code></td><td>15–31 / step 2 / nt</td><td>Yes</td></tr><tr><td><code>min_containment</code><br>Minimum containment</td><td>number</td><td><code>0.3</code></td><td>0–1 / step 0.01 / fraction</td><td>Yes</td></tr><tr><td><code>tree_top_n</code><br>Tree top N</td><td>number</td><td><code>5</code></td><td>1–10 / step 1 / sequences</td><td>Yes</td></tr><tr><td><code>title</code><br>Job title</td><td>text</td><td><code>PVDB analysis</code></td><td>free text</td><td>No</td></tr></tbody></table></div>
+<h3>curl example — submit, poll and fetch result</h3>
+<pre><code>cat &gt; payload.json &lt;&lt;&#x27;JSON&#x27;
+{
+  &quot;fasta&quot;: &quot;&gt;example\nATGGCTTACGGCATCGATCGTAGCTAGCTAGCATCGATCGATCGTAGCTAGCTAGC&quot;,
+  &quot;title&quot;: &quot;PVDB analysis&quot;,
+  &quot;params&quot;: {&quot;min_len&quot;: 50, &quot;max_sequences&quot;: 20, &quot;kmer_k&quot;: 21, &quot;min_containment&quot;: 0.30, &quot;tree_top_n&quot;: 5}
+}
+JSON
+curl -sS -X POST &quot;https://39.106.101.94/analyze/api/jobs&quot; \
+  -H &quot;Content-Type: application/json&quot; --data-binary @payload.json
+
+# poll status; result page is also /analyze/?jobID=&lt;id&gt;
+curl -sS &quot;https://39.106.101.94/analyze/api/jobs/&lt;job_id&gt;&quot;
+curl -sS &quot;https://39.106.101.94/analyze/api/jobs/&lt;job_id&gt;/result&quot;
+curl -sS -o result.zip &quot;https://39.106.101.94/analyze/api/jobs/&lt;job_id&gt;/download.zip&quot;</code></pre>
+<div class="note"><b>Response.</b> HTTP 202 JSON: <code>{&quot;job_id&quot;:&quot;...&quot;,&quot;status_url&quot;:&quot;/analyze/api/jobs/&lt;id&gt;&quot;,&quot;result_url&quot;:&quot;/analyze/api/jobs/&lt;id&gt;/result&quot;,&quot;result_page&quot;:&quot;/analyze/?jobID=&lt;id&gt;&quot;}</code>; then navigate to <code>/analyze/?jobID=&lt;id&gt;</code>. Status responses use <code>status</code> (queued|running|done|error), <code>progress</code>, <code>stage</code>, <code>message</code>, <code>result_url/download_url/result_page</code>. The result JSON has <code>summary</code> and <code>blocks</code>.</div>
+<pre><code>const fasta = document.querySelector(&#x27;#fasta&#x27;).value;  // validated FASTA text
+const res = await fetch(&quot;/analyze/api/jobs&quot;, {
+  method: &quot;POST&quot;,
+  headers: { &quot;Content-Type&quot;: &quot;application/json&quot; },
+  body: JSON.stringify({
+    fasta,
+    title: &quot;PVDB analysis&quot;,
+    params: { min_len: 200, max_sequences: 20, kmer_k: 21, min_containment: 0.30, tree_top_n: 5 }
+  })
+});
+if (!res.ok) throw new Error(&quot;HTTP &quot; + res.status + &quot;: &quot; + await res.text());
+const job = await res.json();  // {job_id, status_url, result_url, result_page}
+window.location.href = job.result_page || (&quot;/analyze/?jobID=&quot; + encodeURIComponent(job.job_id));</code></pre>
+<div class="meta"><a href="/help/parameter-wiki.html#end_to_end">Parameters</a> · <a href="/help/output-formats.html#end_to_end">Output formats</a></div>
+</section>
+<section class="card" id="taxablast">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">Virus Classified (TaxaBLAST)</span><span data-ui-lang="zh" lang="zh-CN">序列分类（TaxaBLAST）</span></h2><div class="badges"><span class="badge kind-server">server job</span><span class="badge">identify</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">ICTV TaxaBLAST against the VMR MSL41 exemplar library: hits, similarity, HSPs and full taxonomic lineage.</span><span data-ui-lang="zh" lang="zh-CN">基于 ICTV TaxaBLAST 与 VMR MSL41 exemplar 参考库，返回命中、相似度、HSP 与完整分类谱系。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>taxablast</code></td></tr><tr><th style="width:190px">Kind</th><td><code>server</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/taxablast/"><code>/taxablast/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/taxablast.html"><code>/help/taxablast.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>multipart</code></td></tr><tr><th style="width:190px">Method</th><td><code>POST</code></td></tr><tr><th style="width:190px">Endpoint</th><td><code>/taxablast/api/jobs</code></td></tr><tr><th style="width:190px">Content type</th><td><code>multipart/form-data</code></td></tr><tr><th style="width:190px">Multipart fields</th><td><pre><code>{
+  &quot;task&quot;: &quot;$param.task&quot;,
+  &quot;max_target_seqs&quot;: &quot;$param.max_target_seqs&quot;,
+  &quot;max_hsps&quot;: &quot;$param.max_hsps&quot;,
+  &quot;name&quot;: &quot;$param.name&quot;
+}</code></pre></td></tr><tr><th style="width:190px">File field</th><td><code>files</code> (filename <code>query.fasta</code>)</td></tr><tr><th style="width:190px">Response ID path</th><td><code>job.id</code></td></tr><tr><th style="width:190px">Success status</th><td><code>202</code></td></tr><tr><th style="width:190px">Status endpoint</th><td><code>/taxablast/api/jobs/{job_id}</code></td></tr><tr><th style="width:190px">Result endpoint</th><td><code>/taxablast/api/jobs/{job_id}/result.json</code></td></tr><tr><th style="width:190px">Download endpoint</th><td><code>/taxablast/api/jobs/{job_id}/download.zip</code></td></tr><tr><th style="width:190px">Result page</th><td><code>/taxablast/?job={job_id}</code></td></tr></tbody></table>
+<h3>Parameters</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Range / options</th><th>Advanced?</th></tr></thead><tbody><tr><td><code>task</code><br>Search type</td><td>select</td><td><code>blastn</code></td><td>blastn — nucleotide vs nucleotide (general); megablast — nucleotide vs nucleotide (close matches, fast); dc-megablast — nucleotide vs nucleotide (divergent, slow); blastp — protein vs protein; blastx — translated nucleotide vs protein</td><td>No</td></tr><tr><td><code>max_target_seqs</code><br>Max target sequences</td><td>number</td><td><code>25</code></td><td>1–500 / step 1 / hits</td><td>No</td></tr><tr><td><code>max_hsps</code><br>Max HSPs per hit</td><td>number</td><td><code>25</code></td><td>1–100 / step 1 / HSPs</td><td>Yes</td></tr><tr><td><code>name</code><br>Job name</td><td>text</td><td><code>(empty)</code></td><td>free text</td><td>No</td></tr></tbody></table></div>
+<h3>curl example — multipart FormData</h3>
+<pre><code>curl -sS -X POST &quot;https://39.106.101.94/taxablast/api/jobs&quot; \
+  -F &quot;files=@query.fasta&quot; \
+  -F &quot;task=blastn&quot; \
+  -F &quot;max_target_seqs=25&quot; \
+  -F &quot;max_hsps=25&quot; \
+  -F &quot;name=PVDB demo&quot;
+
+# poll job; result page is /taxablast/?job=&lt;id&gt;
+curl -sS &quot;https://39.106.101.94/taxablast/api/jobs/&lt;job_id&gt;&quot;
+curl -sS -o result.zip &quot;https://39.106.101.94/taxablast/api/jobs/&lt;job_id&gt;/download.zip&quot;</code></pre>
+<div class="note"><b>Response.</b> HTTP 202 JSON: <code>{&quot;job&quot;:{&quot;id&quot;:&quot;...&quot;,&quot;status&quot;:&quot;queued&quot;,&quot;task&quot;:&quot;blastn&quot;,...}}</code>. Read the job id at <code>job.id</code> and navigate to <code>/taxablast/?job=&lt;id&gt;</code>. The status endpoint returns <code>/taxablast/api/jobs/&lt;id&gt;</code> with status values queued|running|complete|error; full results are at <code>/taxablast/api/jobs/&lt;id&gt;/result.json</code>.</div>
+<pre><code>const form = new FormData();
+form.append(&quot;files&quot;, new Blob([fasta], { type: &quot;text/plain&quot; }), &quot;query.fasta&quot;);
+form.append(&quot;task&quot;, &quot;blastn&quot;);
+form.append(&quot;max_target_seqs&quot;, &quot;25&quot;);
+form.append(&quot;max_hsps&quot;, &quot;25&quot;);
+form.append(&quot;name&quot;, &quot;PVDB demo&quot;);
+const res = await fetch(&quot;/taxablast/api/jobs&quot;, { method: &quot;POST&quot;, body: form });
+if (!res.ok) throw new Error(&quot;HTTP &quot; + res.status + &quot;: &quot; + await res.text());
+const data = await res.json();  // {job: {id, status, ...}}
+window.location.href = &quot;/taxablast/?job=&quot; + encodeURIComponent(data.job.id);</code></pre>
+<div class="meta"><a href="/help/parameter-wiki.html#taxablast">Parameters</a> · <a href="/help/output-formats.html#taxablast">Output formats</a></div>
+</section>
+<section class="card" id="identify">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">Virus-Identify (Identify)</span><span data-ui-lang="zh" lang="zh-CN">病毒鉴定（Identify）</span></h2><div class="badges"><span class="badge kind-server">server job</span><span class="badge">identify</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">Metagenomic virus classification of assembled contigs with integrated BLASTN/BLASTX/CDD validation and Krona/Sankey views.</span><span data-ui-lang="zh" lang="zh-CN">对组装 contigs 做宏基因组病毒分类，整合 BLASTN/BLASTX/CDD 验证与 Krona/Sankey 视图。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>identify</code></td></tr><tr><th style="width:190px">Kind</th><td><code>server</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/identify/"><code>/identify/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/identify.html"><code>/help/identify.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>launch</code></td></tr><tr><th style="width:190px">Launch URL (submit)</th><td><code>/identify/</code></td></tr><tr><th style="width:190px">Clipboard</th><td><code>copies FASTA to clipboard (best-effort), then opens launch URL in a new tab</code></td></tr><tr><th style="width:190px">Note</th><td>No unified programmatic job endpoint is confirmed for this server page; the wizard copies FASTA to the clipboard (best-effort) and opens /identify/ in a new tab.</td></tr></tbody></table>
+<h3>Parameters</h3>
+<div class="empty">No tunable job parameters in the tool&#x27;s current interface; uploads and controls are set on the tool page.</div>
+<div class="note"><b>Launch-only.</b> No unified programmatic job endpoint is confirmed for this server page; the wizard copies FASTA to the clipboard (best-effort) and opens /identify/ in a new tab.</div>
+<div class="meta"><a href="/help/parameter-wiki.html#identify">Parameters</a> · <a href="/help/output-formats.html#identify">Output formats</a></div>
+</section>
+<section class="card" id="orfann">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">ORF &amp; Protein Annotation (ORFANN)</span><span data-ui-lang="zh" lang="zh-CN">ORF 与蛋白注释（ORFANN）</span></h2><div class="badges"><span class="badge kind-server">server job</span><span class="badge">annotate</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">Six-frame ORF prediction with reference-library protein annotation, evidence tiers E0–E7 and genome maps.</span><span data-ui-lang="zh" lang="zh-CN">六框 ORF 预测、参考库蛋白注释、E0–E7 证据分层与基因组图谱。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>orfann</code></td></tr><tr><th style="width:190px">Kind</th><td><code>server</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/orfann/"><code>/orfann/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/orfann.html"><code>/help/orfann.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>launch</code></td></tr><tr><th style="width:190px">Launch URL (submit)</th><td><code>/orfann/</code></td></tr><tr><th style="width:190px">Clipboard</th><td><code>copies FASTA to clipboard (best-effort), then opens launch URL in a new tab</code></td></tr><tr><th style="width:190px">Note</th><td>No unified programmatic job endpoint is confirmed for this server page; the wizard copies FASTA to the clipboard (best-effort) and opens /orfann/ in a new tab.</td></tr></tbody></table>
+<h3>Parameters</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Range / options</th><th>Advanced?</th></tr></thead><tbody><tr><td><code>min_aa</code><br>Minimum protein length</td><td>select</td><td><code>30</code></td><td>30 — 30 aa (workbench default; recommended for plant viruses); 50 — 50 aa; 100 — 100 aa; 150 — 150 aa; 300 — 300 aa</td><td>No</td></tr><tr><td><code>starts</code><br>Start codons</td><td>select</td><td><code>ATG,GTG,TTG</code></td><td>ATG,GTG,TTG — ATG, GTG, TTG (recommended; covers non-ATG starts); ATG — ATG only (strict)</td><td>No</td></tr></tbody></table></div>
+<div class="note"><b>Launch-only.</b> No unified programmatic job endpoint is confirmed for this server page; the wizard copies FASTA to the clipboard (best-effort) and opens /orfann/ in a new tab.</div>
+<div class="meta"><a href="/help/parameter-wiki.html#orfann">Parameters</a> · <a href="/help/output-formats.html#orfann">Output formats</a></div>
+</section>
+<section class="card" id="primers">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">Detection Primers</span><span data-ui-lang="zh" lang="zh-CN">检测引物</span></h2><div class="badges"><span class="badge kind-server">server job</span><span class="badge">design</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">Search 83,830 deduplicated PCR/qPCR primer pairs and 21,740 LAMP sets across 4,789 plant virus species, with batch CSV export.</span><span data-ui-lang="zh" lang="zh-CN">检索 4,789 种植物病毒的 83,830 对去重 PCR/qPCR 引物与 21,740 套 LAMP 引物，并支持批量 CSV 导出。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>primers</code></td></tr><tr><th style="width:190px">Kind</th><td><code>server</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/primers/"><code>/primers/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/primers.html"><code>/help/primers.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>launch</code></td></tr><tr><th style="width:190px">Launch URL (submit)</th><td><code>/primers/</code></td></tr><tr><th style="width:190px">Clipboard</th><td><code>copies FASTA to clipboard (best-effort), then opens launch URL in a new tab</code></td></tr><tr><th style="width:190px">Note</th><td>The primer database is an interactive search/design server page, not a FASTA job endpoint; the wizard copies FASTA to the clipboard (best-effort) and opens /primers/ in a new tab.</td></tr></tbody></table>
+<h3>Parameters</h3>
+<div class="empty">No tunable job parameters in the tool&#x27;s current interface; uploads and controls are set on the tool page.</div>
+<div class="note"><b>Launch-only.</b> The primer database is an interactive search/design server page, not a FASTA job endpoint; the wizard copies FASTA to the clipboard (best-effort) and opens /primers/ in a new tab.</div>
+<div class="meta"><a href="/help/parameter-wiki.html#primers">Parameters</a> · <a href="/help/output-formats.html#primers">Output formats</a></div>
+</section>
+<section class="card" id="evolution">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">Virus-Evolution (TreeTime)</span><span data-ui-lang="zh" lang="zh-CN">病毒进化（TreeTime）</span></h2><div class="badges"><span class="badge kind-server">server job</span><span class="badge">evolve</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">Submit a strain FASTA for alignment, FastTree phylogeny, mutation table and optional TreeTime dating/phylogeography.</span><span data-ui-lang="zh" lang="zh-CN">提交毒株 FASTA，完成比对、FastTree 系统发育、变异表及可选 TreeTime 定年/系统地理分析。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>evolution</code></td></tr><tr><th style="width:190px">Kind</th><td><code>server</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/tools/evolution/"><code>/tools/evolution/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/index.html"><code>/help/index.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>json</code></td></tr><tr><th style="width:190px">Method</th><td><code>POST</code></td></tr><tr><th style="width:190px">Endpoint</th><td><code>/tools/evolution/api/submit</code></td></tr><tr><th style="width:190px">Content type</th><td><code>application/json</code></td></tr><tr><th style="width:190px">Request JSON body</th><td><pre><code>{
+  &quot;fasta&quot;: &quot;$fasta&quot;,
+  &quot;title&quot;: &quot;$param.title&quot;,
+  &quot;treetime&quot;: &quot;$param.treetime&quot;,
+  &quot;trait&quot;: &quot;$param.trait&quot;
+}</code></pre></td></tr><tr><th style="width:190px">Response ID path</th><td><code>job_id</code></td></tr><tr><th style="width:190px">Success status</th><td><code>202</code></td></tr><tr><th style="width:190px">Status endpoint</th><td><code>/tools/evolution/api/jobs/{job_id}</code></td></tr><tr><th style="width:190px">Result page</th><td><code>/tools/evolution/?jobID={job_id}</code></td></tr></tbody></table>
+<h3>Parameters</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Range / options</th><th>Advanced?</th></tr></thead><tbody><tr><td><code>treetime</code><br>Run TreeTime dating and phylogeography</td><td>checkbox</td><td><code>false</code></td><td>true / false</td><td>No</td></tr><tr><td><code>trait</code><br>Phylogeography trait</td><td>select</td><td><code>region</code></td><td>region — region; species — species; host — host; genus — genus</td><td>Yes</td></tr><tr><td><code>title</code><br>Job title</td><td>text</td><td><code>(empty)</code></td><td>free text</td><td>No</td></tr></tbody></table></div>
+<h3>curl example — JSON submit</h3>
+<pre><code>cat &gt; payload.json &lt;&lt;&#x27;JSON&#x27;
+{
+  &quot;fasta&quot;: &quot;&gt;example\nATGGCTTACGGCATCGATCGTAGCTAGCTAGCATCGATCGATCGTAGCTAGCTAGC&quot;,
+  &quot;title&quot;: &quot;Begomovirus demo&quot;,
+  &quot;treetime&quot;: false,
+  &quot;trait&quot;: &quot;region&quot;
+}
+JSON
+curl -sS -X POST &quot;https://39.106.101.94/tools/evolution/api/submit&quot; \
+  -H &quot;Content-Type: application/json&quot; --data-binary @payload.json
+
+# poll status via /tools/evolution/api/jobs/&lt;job_id&gt;; result page is /tools/evolution/?jobID=&lt;id&gt;
+curl -sS &quot;https://39.106.101.94/tools/evolution/api/jobs/&lt;job_id&gt;&quot;</code></pre>
+<div class="note"><b>Response.</b> HTTP 202 JSON includes <code>job_id</code> (and <code>status_url</code>): <code>{&quot;job_id&quot;:&quot;vgv_...&quot;,&quot;status_url&quot;:&quot;/tools/vgv/api/jobs/vgv_...&quot;}</code>. Navigate to <code>/tools/evolution/?jobID=&lt;id&gt;</code>. The backend accepts <code>fasta</code>, <code>title</code>, <code>treetime</code> and <code>trait</code>; set <code>treetime</code> to true to run TreeTime dating/phylogeography (requires dated sequences and at least two trait states).</div>
+<pre><code>const res = await fetch(&quot;/tools/evolution/api/submit&quot;, {
+  method: &quot;POST&quot;,
+  headers: { &quot;Content-Type&quot;: &quot;application/json&quot; },
+  body: JSON.stringify({
+    fasta,
+    title: &quot;Begomovirus demo&quot;,
+    treetime: false,
+    trait: &quot;region&quot;
+  })
+});
+if (!res.ok) throw new Error(&quot;HTTP &quot; + res.status + &quot;: &quot; + await res.text());
+const job = await res.json();  // {job_id, status_url}
+window.location.href = &quot;/tools/evolution/?jobID=&quot; + encodeURIComponent(job.job_id);</code></pre>
+<div class="meta"><a href="/help/parameter-wiki.html#evolution">Parameters</a> · <a href="/help/output-formats.html#evolution">Output formats</a></div>
+</section>
+<section class="card" id="sdt">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">Sequence Demarcation (SDT)</span><span data-ui-lang="zh" lang="zh-CN">序列分界工具（SDT）</span></h2><div class="badges"><span class="badge kind-browser">browser-local</span><span class="badge">compare</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">Browser-local pairwise identity matrix, demarcation clusters and UPGMA/NJ dendrogram from nucleotide or codon-aligned sequences.</span><span data-ui-lang="zh" lang="zh-CN">浏览器本地计算核苷酸或按密码子比对序列的两两同一性矩阵、分界聚类与 UPGMA/NJ 树。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>sdt</code></td></tr><tr><th style="width:190px">Kind</th><td><code>browser</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/tools/sdt/"><code>/tools/sdt/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/index.html"><code>/help/index.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>launch</code></td></tr><tr><th style="width:190px">Launch URL (submit)</th><td><code>/tools/sdt/</code></td></tr><tr><th style="width:190px">Clipboard</th><td><code>copies FASTA to clipboard (best-effort), then opens launch URL in a new tab</code></td></tr><tr><th style="width:190px">Note</th><td>Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/sdt/ in a new tab.</td></tr></tbody></table>
+<h3>Parameters</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Range / options</th><th>Advanced?</th></tr></thead><tbody><tr><td><code>mode</code><br>Mode</td><td>select</td><td><code>sdt</code></td><td>sdt — SDT pairwise (MUSCLE wasm); prealigned — Pre-aligned nt (no MSA); codon — Codon-aligned nt+aa (BioAider-compatible)</td><td>No</td></tr><tr><td><code>cluster_threshold</code><br>Cluster threshold</td><td>range</td><td><code>80</code></td><td>70–100 / step 1 / %</td><td>No</td></tr><tr><td><code>order_mode</code><br>Matrix order</td><td>select</td><td><code>nj</code></td><td>nj — NJ order (display only); input — Input order</td><td>Yes</td></tr></tbody></table></div>
+<div class="note"><b>Launch-only.</b> Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/sdt/ in a new tab.</div>
+<div class="meta"><a href="/help/parameter-wiki.html#sdt">Parameters</a> · <a href="/help/output-formats.html#sdt">Output formats</a></div>
+</section>
+<section class="card" id="phylo">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">Phylogeny &amp; Synteny</span><span data-ui-lang="zh" lang="zh-CN">系统发育与同线性</span></h2><div class="badges"><span class="badge kind-browser">browser-local</span><span class="badge">compare</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">Build a browser-local tree from FASTA with MUSCLE, trimAl/FastTree or NJ, then view Newick with genome tracks, gene arrows and homology links.</span><span data-ui-lang="zh" lang="zh-CN">在浏览器本地用 MUSCLE、trimAl/FastTree 或 NJ 从 FASTA 建树，并用基因组轨道、基因箭头与同源连线查看 Newick。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>phylo</code></td></tr><tr><th style="width:190px">Kind</th><td><code>browser</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/tools/phylo/"><code>/tools/phylo/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/phylo.html"><code>/help/phylo.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>launch</code></td></tr><tr><th style="width:190px">Launch URL (submit)</th><td><code>/tools/phylo/</code></td></tr><tr><th style="width:190px">Clipboard</th><td><code>copies FASTA to clipboard (best-effort), then opens launch URL in a new tab</code></td></tr><tr><th style="width:190px">Note</th><td>Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/phylo/ in a new tab.</td></tr></tbody></table>
+<h3>Parameters</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Range / options</th><th>Advanced?</th></tr></thead><tbody><tr><td><code>tree_method</code><br>Tree method</td><td>select</td><td><code>fasttree</code></td><td>fasttree — FastTree (GTR+Gamma, wasm); nj — NJ quick tree</td><td>No</td></tr><tr><td><code>trim_method</code><br>Trim method</td><td>select</td><td><code>trimal</code></td><td>trimal — trimAl wasm (-gt 0.8 -st 0.005); gap — Gap filter only</td><td>No</td></tr><tr><td><code>ref_n</code><br>Reference panel size (N)</td><td>number</td><td><code>10</code></td><td>1–40 / step 1 / references</td><td>No</td></tr></tbody></table></div>
+<div class="note"><b>Launch-only.</b> Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/phylo/ in a new tab.</div>
+<div class="meta"><a href="/help/parameter-wiki.html#phylo">Parameters</a> · <a href="/help/output-formats.html#phylo">Output formats</a></div>
+</section>
+<section class="card" id="consensus">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">Consensus Genome (Sequence Tools)</span><span data-ui-lang="zh" lang="zh-CN">共识基因组（序列工具）</span></h2><div class="badges"><span class="badge kind-browser">browser-local</span><span class="badge">compare</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">Browser-local segmented consensus genomes from sequencing reads or assembled contigs against the plant-virus reference panel.</span><span data-ui-lang="zh" lang="zh-CN">基于植物病毒参考面板，在浏览器本地从测序 reads 或组装 contigs 生成分段共识基因组。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>consensus</code></td></tr><tr><th style="width:190px">Kind</th><td><code>browser</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/tools/wasm-consensus/"><code>/tools/wasm-consensus/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/index.html"><code>/help/index.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>launch</code></td></tr><tr><th style="width:190px">Launch URL (submit)</th><td><code>/tools/wasm-consensus/</code></td></tr><tr><th style="width:190px">Clipboard</th><td><code>copies FASTA to clipboard (best-effort), then opens launch URL in a new tab</code></td></tr><tr><th style="width:190px">Note</th><td>Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/wasm-consensus/ in a new tab.</td></tr></tbody></table>
+<h3>Parameters</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Range / options</th><th>Advanced?</th></tr></thead><tbody><tr><td><code>input_mode</code><br>Input mode</td><td>select</td><td><code>reads</code></td><td>reads — Sequencing reads → consensus; contigs — Assembled contigs → consensus</td><td>No</td></tr><tr><td><code>min_depth</code><br>Minimum depth (reads mode)</td><td>number</td><td><code>10</code></td><td>1–100000 / step 1 / reads</td><td>No</td></tr><tr><td><code>min_freq</code><br>Minimum frequency</td><td>number</td><td><code>0</code></td><td>0–1 / step 0.01 / fraction</td><td>Yes</td></tr><tr><td><code>min_base_quality</code><br>Minimum base quality</td><td>number</td><td><code>20</code></td><td>1–60 / step 1 / Phred</td><td>Yes</td></tr><tr><td><code>ambig_symbol</code><br>Ambiguous symbol</td><td>text</td><td><code>N</code></td><td>free text</td><td>Yes</td></tr><tr><td><code>align_preset</code><br>Minimap2 preset (contigs mode)</td><td>select</td><td><code>sr</code></td><td>sr — sr (default; short read / general); asm20 — asm20 (~80-95% similarity); asm10 — asm10 (~90-95% similarity); asm5 — asm5 (&gt;95%, close strains)</td><td>Yes</td></tr><tr><td><code>contig_min_support</code><br>Minimum contig support</td><td>number</td><td><code>1</code></td><td>0–1000 / step 1 / contigs</td><td>Yes</td></tr><tr><td><code>use_iupac</code><br>Use IUPAC degenerate codes</td><td>checkbox</td><td><code>false</code></td><td>true / false</td><td>Yes</td></tr><tr><td><code>keep_multimapped</code><br>Multi-mapped reads/contigs</td><td>select</td><td><code>none</code></td><td>none — none (default; discard unaligned and MAPQ=0); best — best (discard secondary alignments); all — all (keep all alignments)</td><td>Yes</td></tr></tbody></table></div>
+<div class="note"><b>Launch-only.</b> Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/wasm-consensus/ in a new tab.</div>
+<div class="meta"><a href="/help/parameter-wiki.html#consensus">Parameters</a> · <a href="/help/output-formats.html#consensus">Output formats</a></div>
+</section>
+<section class="card" id="walrus">
+<div class="card-head"><h2><span data-ui-lang="en" lang="en">Virus-Genetics (WALRUS)</span><span data-ui-lang="zh" lang="zh-CN">病毒遗传学（WALRUS）</span></h2><div class="badges"><span class="badge kind-browser">browser-local</span><span class="badge">evolve</span></div></div>
+<p class="tagline"><span data-ui-lang="en" lang="en">HyPhy/WALRUS workbench in WebAssembly: codon QA, alignment, MG94 tree, recombination ΔBIC scan and selection tests on a single CDS alignment.</span><span data-ui-lang="zh" lang="zh-CN">WebAssembly 版 HyPhy/WALRUS 工作台：对单基因 CDS 比对做密码子 QA、比对、MG94 树、重组 ΔBIC 扫描与选择压力检验。</span></p>
+<h3>Execution contract</h3><table><tbody><tr><th style="width:190px">ID</th><td><code>walrus</code></td></tr><tr><th style="width:190px">Kind</th><td><code>browser</code></td></tr><tr><th style="width:190px">Launch URL</th><td><a href="/tools/walrus/"><code>/tools/walrus/</code></a></td></tr><tr><th style="width:190px">Help URL</th><td><a href="/help/index.html"><code>/help/index.html</code></a></td></tr><tr><th style="width:190px">Submit mode</th><td><code>launch</code></td></tr><tr><th style="width:190px">Launch URL (submit)</th><td><code>/tools/walrus/</code></td></tr><tr><th style="width:190px">Clipboard</th><td><code>copies FASTA to clipboard (best-effort), then opens launch URL in a new tab</code></td></tr><tr><th style="width:190px">Note</th><td>Browser-local WASM workbench; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/walrus/ in a new tab.</td></tr></tbody></table>
+<h3>Parameters</h3>
+<div style="overflow-x:auto"><table><thead><tr><th>Parameter</th><th>Type</th><th>Default</th><th>Range / options</th><th>Advanced?</th></tr></thead><tbody><tr><td><code>genetic_code</code><br>Genetic code</td><td>select</td><td><code>Universal</code></td><td>Universal — Universal (Standard); Vertebrate-mtDNA — Vertebrate-mtDNA; Invertebrate-mtDNA — Invertebrate-mtDNA; Yeast-mtDNA — Yeast-mtDNA; Mold-Protozoan-mtDNA — Mold-Protozoan-mtDNA; Ciliate-Nuclear — Ciliate-Nuclear; Euplotid-Nuclear — Euplotid-Nuclear; Echinoderm-mtDNA — Echinoderm-mtDNA; Ascidian-mtDNA — Ascidian-mtDNA; Flatworm-mtDNA — Flatworm-mtDNA; Blepharisma-Nuclear — Blepharisma-Nuclear; Chlorophycean-mtDNA — Chlorophycean-mtDNA; Trematode-mtDNA — Trematode-mtDNA</td><td>Yes</td></tr><tr><td><code>min_codons</code><br>Minimum length</td><td>range</td><td><code>15</code></td><td>5–100 / step 1 / codons</td><td>No</td></tr><tr><td><code>min_homology_z</code><br>Minimum homology Z-score</td><td>range</td><td><code>3.5</code></td><td>0.5–10 / step 0.5 / Z</td><td>Yes</td></tr><tr><td><code>keep_pseudogenes</code><br>Keep homologous pseudogenes</td><td>checkbox</td><td><code>false</code></td><td>true / false</td><td>Yes</td></tr><tr><td><code>launch_mode</code><br>Launch mode</td><td>select</td><td><code>interactive</code></td><td>interactive — Step-by-step workbench; full_auto — Full Auto (browser WASM: Stages 0 → 3)</td><td>No</td></tr></tbody></table></div>
+<div class="note"><b>Launch-only.</b> Browser-local WASM workbench; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/walrus/ in a new tab.</div>
+<div class="meta"><a href="/help/parameter-wiki.html#walrus">Parameters</a> · <a href="/help/output-formats.html#walrus">Output formats</a></div>
+</section>
+<h2 class="sec" id="launch-only" data-i18n="Launch-only tools|仅启动工具">Launch-only tools</h2>
+<p><span data-ui-lang="en" lang="en">These tools have submit.mode = &quot;launch&quot;: the wizard copies the FASTA to the clipboard (best-effort) and opens the tool&#x27;s own page in a new tab. There is no unified programmatic job endpoint for them; configure and run them on their page.</span><span data-ui-lang="zh" lang="zh-CN">以下工具的 submit.mode 为 &quot;launch&quot;：向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开工具自身页面。它们没有统一的程序化任务端点，请在各自页面配置并运行。</span></p>
+<div style="overflow-x:auto"><table><thead><tr><th>Tool</th><th>Kind</th><th>Launch URL</th><th>Note</th></tr></thead><tbody><tr><td><a href="#identify"><b>Virus-Identify (Identify)</b></a><br><code>identify</code></td><td>server</td><td><a href="/identify/"><code>/identify/</code></a></td><td>No unified programmatic job endpoint is confirmed for this server page; the wizard copies FASTA to the clipboard (best-effort) and opens /identify/ in a new tab.</td></tr><tr><td><a href="#orfann"><b>ORF &amp; Protein Annotation (ORFANN)</b></a><br><code>orfann</code></td><td>server</td><td><a href="/orfann/"><code>/orfann/</code></a></td><td>No unified programmatic job endpoint is confirmed for this server page; the wizard copies FASTA to the clipboard (best-effort) and opens /orfann/ in a new tab.</td></tr><tr><td><a href="#primers"><b>Detection Primers</b></a><br><code>primers</code></td><td>server</td><td><a href="/primers/"><code>/primers/</code></a></td><td>The primer database is an interactive search/design server page, not a FASTA job endpoint; the wizard copies FASTA to the clipboard (best-effort) and opens /primers/ in a new tab.</td></tr><tr><td><a href="#sdt"><b>Sequence Demarcation (SDT)</b></a><br><code>sdt</code></td><td>browser</td><td><a href="/tools/sdt/"><code>/tools/sdt/</code></a></td><td>Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/sdt/ in a new tab.</td></tr><tr><td><a href="#phylo"><b>Phylogeny &amp; Synteny</b></a><br><code>phylo</code></td><td>browser</td><td><a href="/tools/phylo/"><code>/tools/phylo/</code></a></td><td>Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/phylo/ in a new tab.</td></tr><tr><td><a href="#consensus"><b>Consensus Genome (Sequence Tools)</b></a><br><code>consensus</code></td><td>browser</td><td><a href="/tools/wasm-consensus/"><code>/tools/wasm-consensus/</code></a></td><td>Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/wasm-consensus/ in a new tab.</td></tr><tr><td><a href="#walrus"><b>Virus-Genetics (WALRUS)</b></a><br><code>walrus</code></td><td>browser</td><td><a href="/tools/walrus/"><code>/tools/walrus/</code></a></td><td>Browser-local WASM workbench; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/walrus/ in a new tab.</td></tr></tbody></table></div>
+<div class="legend">See also: <a href="/help/parameter-wiki.html">Parameter wiki</a> · <a href="/help/output-formats.html">Output formats</a> · <a href="/help/api.html">Read-only REST API v1</a></div>
+</main>
+<footer><span data-i18n="Plant Virus Database Platform|植物病毒数据库平台">Plant Virus Database Platform</span> · <a href="/help/index.html">Help</a> · <a href="/help/parameter-wiki.html">Parameter Wiki</a> · <a href="/help/output-formats.html">Output Formats</a> · <a href="/help/api-tools.html">API &amp; Tools</a></footer>
+</body>
+</html>

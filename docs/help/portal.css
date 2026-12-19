@@ -1,0 +1,91 @@
+/* PVDP documentation: shared interaction, mobile and print rules. */
+.pv-help,.pv-developers,.pv-tutorial{overflow-wrap:anywhere}
+:is(.pv-help,.pv-developers,.pv-tutorial) :is(a,button,summary):focus-visible{outline:3px solid #067967;outline-offset:3px}
+:is(.pv-help,.pv-developers) .hero a:focus-visible{outline-color:#ffdf80}
+/* Shared site navigation already applies 64px of root scroll padding. */
+.pv-help :is(#guide-search,#examples,#quickstart,#module-matrix,#faq,#guides,#methods),.pv-help .methods-doc [id],.pv-developers [id]{scroll-margin-top:10px}
+.pv-help #examples{margin:28px 0 32px}
+.pv-help #examples h2{font-size:22px;color:#12324a}
+.pv-help #examples p,.pv-help .pv-ref-links,.pv-developers .pv-ref-links{font-size:14px;color:#385769}
+.pv-example-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.pv-example-links a{display:block;color:#385769;text-decoration:none;font-size:14px;padding:16px 18px;line-height:1.55;background:white;border:1px solid #d4e1e7;border-radius:10px}
+.pv-example-links strong{display:block;font-size:16px;color:#15536e;margin-bottom:4px}
+.pv-example-links strong::after{content:' →';color:#06725e}
+.pv-example-links a:hover,.pv-site-map a:hover{background:#f3fbf9;border-color:#74aa9a}
+.pv-cite-help{padding:12px 16px;border-left:3px solid #378773;background:#edf6f4}
+.pv-cite-help h3{font-size:15px;color:#184f50}
+.pv-ref-links{display:flex;align-items:center;flex-wrap:wrap;gap:0 20px;margin-top:6px}
+.pv-ref-links a,.methods-doc .pv-ref-links a,.pv-tutorial a{color:#145774;text-decoration:underline;text-underline-offset:3px}
+.pv-ref-links a{padding:5px 0}
+.methods-head .pv-schedule{margin-top:12px;font-weight:600;color:#175e50}
+.pv-help .help-tools input{min-width:0}
+.pv-help .qs-step a{display:block;margin-top:5px;color:#15536e;text-underline-offset:3px}
+.pv-developers .hero{padding:30px 16px}
+.pv-dev-nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;max-width:840px;margin:18px auto 0}
+.pv-dev-nav a{color:white;font-size:14px;font-weight:600;border:1px solid #97bebb;padding:7px 14px;border-radius:8px;text-decoration:none}
+.pv-dev-nav a:hover{background:white;color:#10445f}
+.pv-developers .sec{margin:28px 0 12px;font-size:19px;letter-spacing:0;color:#154864}
+.pv-developers #rest{margin-top:0}
+.pv-developers .dev-lead{font-size:14px;color:#3e596f;margin-bottom:14px}
+.pv-developers pre{display:block;max-width:100%;overflow:auto;white-space:pre;tab-size:2;padding:16px;border-radius:10px;background:#102f45;color:#f5faff;font:13px/1.72 Consolas,monospace;margin:12px 0}
+.pv-developers pre .c{color:#9de3cf}
+.pv-developers .card pre code{background:none;color:inherit;padding:0}
+.pv-developers .wrap a{color:#145774;text-underline-offset:3px}
+.pv-developers details{background:#fff;border:1px solid #dae4eb;border-radius:9px;margin:10px 0;overflow:auto}
+.pv-developers summary{padding:11px 14px;font-weight:600;cursor:pointer;color:#154864}
+.pv-developers summary .n{color:#256856;font-size:13px}
+.pv-developers table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+.pv-developers th,.pv-developers td{padding:9px 10px;vertical-align:top;border-bottom:1px solid #e1e8ec}
+.pv-developers th{background:#edf4f7;color:#174966}
+.pv-tutorial .tut-print{display:flex;align-items:center;justify-content:space-between;padding:0 0 10px;font-size:14px;gap:12px}
+.pv-site-map{background:white;border:1px solid #d5e2e8;border-radius:10px;margin:1.3rem 0}
+.pv-site-map figcaption{font-size:14px;color:#31586b;padding:12px 16px;background:#e9f3f4;border-radius:10px 10px 0 0}
+.pv-tutorial .pv-site-map a{display:flex;gap:0 10px;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #dce8ed;text-decoration:none;font-size:15px}
+.pv-site-map span{color:#136957;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:800px){
+ .pv-example-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pv-developers table{display:block;overflow-x:auto;max-width:100%}
+ .pv-developers td,.pv-developers th{min-width:8em}
+ .pv-developers .card{padding:15px}
+ .pv-developers .wrap{padding:20px 14px}
+ .pv-developers .card ul,.pv-developers .card ol{margin-left:0;padding-left:18px}
+}
+@media(max-width:540px){
+ .pv-example-links{grid-template-columns:minmax(0,1fr);gap:8px}
+ .pv-example-links a{padding:12px 14px}
+ .pv-example-links strong{margin-bottom:2px}
+ .pv-help .wrap{padding-inline:14px}
+ .pv-help .help-tools input{flex-basis:100%}
+ .pv-developers .hero h1{font-size:24px}
+ .pv-developers pre{font-size:12px;padding:13px}
+ .pv-dev-nav a{padding:8px 10px}
+}
+@media print{
+ .pv-example-links a,.pv-site-map,.pv-developers .card{break-inside:avoid}
+ .pv-developers pre{white-space:pre-wrap;color:#111;background:white}
+ .pv-developers table{display:table}
+}
+
+/* Keep search results adjacent to their filters and tables locally scrollable. */
+.pv-help .grid.hidden,.pv-help .workflow.hidden,.pv-developers #catalog [hidden]{display:none!important}
+.pv-help #guide-search label,#catalog-tools label{font-weight:650;color:#154864;font-size:15px}
+#catalog-tools:not([hidden]){display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+#catalog-tools input,#catalog-tools button{border:1px solid #bbceda;border-radius:8px;padding:10px 12px;background:#fff;color:#154864;font-size:14px}
+#catalog-tools input{flex:1 1 230px;min-width:0}
+#catalog-tools button:not(:disabled){cursor:pointer}
+#catalog-tools button:disabled,.pv-help #guide-reset:disabled{opacity:.65;cursor:default}
+#catalog-count,#guide-empty{font-size:14px;color:#3c5b6d}
+.pv-matrix-scroll:focus-visible,#catalog-search:focus-visible{outline:3px solid #067967;outline-offset:-3px}
+.pv-help .matrix tr:not(.grp):hover,.pv-developers table tr:hover {background:#edf8f6}
+@media screen and (min-width:900px){
+ .pv-matrix-scroll{max-height:62vh;overflow:auto;scroll-padding-top:48px}
+ .pv-matrix-scroll .matrix{font-size:13.5px;border-collapse:separate;border-spacing:0}
+ .pv-matrix-scroll .matrix th{font-size:13px;z-index:1;box-shadow:0 1px #cfdee6}
+ .pv-matrix-scroll .matrix td{padding:10px 13px}
+ .pv-help .help-tools{position:sticky;top:58px;z-index:5;background:#f4f6f8;padding-block:12px;border-bottom:1px solid #cadce5}
+ .pv-help .grid .card{scroll-margin-top:86px}
+ .pv-developers #catalog details[open]{max-height:65vh;scroll-padding-top:54px}
+ .pv-developers #catalog summary{position:sticky;top:0;background:#f1f7fa;z-index:1}
+}
+@media(max-width:540px){.pv-help #guide-search label{flex-basis:100%}}
+@media print{#catalog-tools:not([hidden]){display:none}}

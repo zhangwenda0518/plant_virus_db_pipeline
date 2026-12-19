@@ -7,8 +7,20 @@
 <!-- title 由底部标签页控制器按当前视图动态设置（分类树 / 分子树各有一个标题），
      因此这里不带 data-i18n —— 否则 i18n.js 在 DOMContentLoaded 会覆写控制器设好的标题 -->
 <title>Virus Phylogeny</title>
+<script>
+try {
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    document.documentElement.classList.add('pvdb-embed');
+    document.addEventListener('DOMContentLoaded', function () {
+      var x = document.querySelector('nav.topbar .xlink');
+      if (x) x.href = '/reference/globe/?embed=1';
+    });
+  }
+} catch (e) {}
+</script>
 
 <style>
+html.pvdb-embed #pvdb-nav, html.pvdb-embed .pvdb-site-footer, html.pvdb-embed body > footer{display:none!important}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;overflow-x:hidden}
@@ -117,10 +129,20 @@ label.sl b{font-size:11.5px;color:#1a5276;font-weight:700;font-variant-numeric:t
 .note{font-size:11.5px;color:#7b8a99;line-height:1.7;background:#f7fafc;border:1px solid #eef2f5;border-radius:10px;padding:9px 11px}
 .emptyhint{font-size:12.5px;color:#a5b1bd;text-align:center;padding:30px 10px;line-height:1.9}
 
-footer{max-width:1760px;margin:0 auto;padding:6px 20px 26px;font-size:11.5px;color:#95a5b5;line-height:1.8}
+footer{max-width:1760px;margin:0 auto;padding:0 20px 22px;font-size:11.5px;color:#95a5b5;line-height:1.8}
 footer a{color:#2e86c1;text-decoration:none}
 footer a:hover{text-decoration:underline}
 footer code{background:#eef2f5;border-radius:4px;padding:1px 5px;font-size:11px;color:#5d6d7e}
+/* 页脚来源与重建命令：默认只留一个小胶囊，悬停 / 键盘聚焦 / 点击时向上浮出 */
+.srcwrap{display:inline-block;position:relative}
+.srcbtn{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border:1px solid #e3ecf3;border-radius:14px;background:#f7fafc;color:#8a99a8;font:inherit;font-size:11.5px;line-height:1.35;cursor:help;transition:background .15s,border-color .15s,color .15s}
+.srcbtn:hover,.srcwrap.open .srcbtn,.srcwrap:focus-within .srcbtn{background:#eef5fa;border-color:#bcd4e6;color:#1a5276}
+.srcbtn .dot{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#e3ecf3;color:#5d6d7e;font:italic 700 10px/1 Georgia,"Times New Roman",serif;flex-shrink:0}
+.srcwrap.open .srcbtn .dot,.srcwrap:focus-within .srcbtn .dot{background:#2e86c1;color:#fff}
+.srcpanel{position:absolute;left:0;bottom:calc(100% + 8px);width:min(780px,calc(100vw - 46px));max-height:min(68vh,440px);overflow-y:auto;overscroll-behavior:contain;display:none;background:#fff;border:1px solid #e3ecf3;border-radius:12px;padding:11px 14px;box-shadow:0 12px 34px rgba(18,46,74,.16);z-index:60;text-align:left}
+.srcpanel>div+div{margin-top:5px}
+.srcwrap:hover .srcpanel,.srcwrap:focus-within .srcpanel,.srcwrap.open .srcpanel{display:block}
+@media(max-width:760px){.srcpanel{position:fixed;left:12px;right:12px;bottom:88px;width:auto;max-height:58vh}}
 
 /* —— 顶栏视图标签页（分类树 / 分子树 合并为单页） —— */
 [hidden]{display:none!important}
@@ -129,7 +151,7 @@ nav.topbar .viewtabs button{border:none;background:transparent;color:#fff;paddin
 nav.topbar .viewtabs button:hover{opacity:.95}
 nav.topbar .viewtabs button.on{background:rgba(255,255,255,.93);color:#134e6f;font-weight:700;opacity:1}
 
-/* —— 分子树视图（原 /phylo/molecular/，元素 id 统一加 m 前缀，样式取自原页） —— */
+/* —— 分子树视图（原 /reference/phylo/molecular/，元素 id 统一加 m 前缀，样式取自原页） —— */
 #viewMol aside.controls{width:292px}
 @media(max-width:1250px){#viewMol aside.detail{position:static;max-height:none;width:100%}}
 #mdetail .dt{font-size:14px}
@@ -137,13 +159,14 @@ nav.topbar .viewtabs button.on{background:rgba(255,255,255,.93);color:#134e6f;fo
 #msearch{width:100%;padding:8px 10px;border:1px solid #d5dde5;border-radius:8px;font-size:12.5px;outline:none}
 #msearch:focus{border-color:#2e86c1;box-shadow:0 0 0 3px rgba(46,134,193,.12)}
 input[type=range]{width:100%;accent-color:#2e86c1}
-.notice{max-width:1760px;margin:12px auto 0;padding:0 16px}
-.notice .in{display:flex;gap:11px;align-items:flex-start;background:#fdf7e6;border:1px solid #f0e2bb;border-left:4px solid #d9a520;border-radius:12px;padding:11px 14px}
-.notice .mk{flex-shrink:0;width:19px;height:19px;border-radius:50%;background:#d9a520;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
-.notice .tx{font-size:12.5px;line-height:1.75;color:#6d5618}
-.notice .tx b{color:#8a6a12}
-.notice .tx a{color:#1a5276;font-weight:600;text-decoration:none;white-space:nowrap}
-.notice .tx a:hover{text-decoration:underline}
+/* 说明条默认收起为 ⓘ，悬停 / 键盘聚焦 / 点击时浮出；长文字不占页面 */
+.notice-wrap{max-width:1760px;margin:10px auto 0;padding:0 16px;display:flex;justify-content:flex-end;position:relative;z-index:45}
+.notice-btn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px solid #f0e2bb;border-radius:50%;background:#fdf7e6;color:#8a6a12;font:italic 700 13px/1 Georgia,"Times New Roman",serif;cursor:help;transition:background .15s,border-color .15s,color .15s}
+.notice-btn:hover,.notice-btn[aria-expanded="true"]{background:#f8edcd;border-color:#d9a520;color:#6d5618}
+.notice{position:absolute;top:100%;right:16px;left:auto;width:min(720px,calc(100vw - 46px));max-width:none;margin:0;padding:6px 0 0;display:none;z-index:50;text-align:left;max-height:calc(100vh - 90px);overflow-y:auto;overscroll-behavior:contain}
+.notice .in{display:flex;gap:11px;align-items:flex-start;background:#fdf7e6;border:1px solid #f0e2bb;border-left:4px solid #d9a520;border-radius:12px;padding:11px 14px;box-shadow:0 12px 34px rgba(18,46,74,.16)}
+.notice-wrap:hover .notice,.notice-wrap:focus-within .notice,.notice-wrap.open .notice{display:block}
+@media(max-width:760px){.notice{left:0;right:0;width:auto;padding-left:16px;padding-right:16px}}
 .ctl-title.row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .ctl-title.row a{font-size:11px;font-weight:600;color:#2e86c1;text-decoration:none;letter-spacing:0;white-space:nowrap}
 .ctl-title.row a:hover{text-decoration:underline}
@@ -163,20 +186,53 @@ input[type=range]{width:100%;accent-color:#2e86c1}
 /* ── keyboard focus ── */
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid #1f6fa9;outline-offset:2px}
 nav.topbar button:focus-visible,nav.topbar a:focus-visible{outline-color:#fff}
+
+/* ── 分子树：Archaeopteryx 接管（分类树仍是 ECharts，不受影响）── */
+#mchart{display:block;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+#mchart.dragging{cursor:grabbing}
+@media(max-width:1150px){#mchartScroll{height:620px}}
+html.atx #mchart{width:100%!important;height:calc(100vh - 320px)!important;margin:0!important;border-radius:0}
+html.atx #viewMol .chart-scroll{overflow:hidden;height:calc(100vh - 320px);min-height:420px}
+@media(max-width:1150px){
+  html.atx #mchart{height:calc(100vh - 300px)!important;min-height:420px}
+  html.atx #viewMol .chart-scroll{height:auto;min-height:420px}
+}
+
+/* ── 分子树：选择/过滤工具条（树的上方，横排）── */
+.mol-layout{padding-top:0}
+.mol-toolbar{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;padding:10px 14px 9px;border-bottom:1px solid #eef2f5;background:#fbfdfe}
+.mol-toolbar .mf{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mol-toolbar .mf.grow{flex:0 1 auto;min-width:0}
+.mol-toolbar .mf.sup{flex:0 0 230px;min-width:200px}
+.mol-toolbar .lbl{font-size:11px;font-weight:700;color:#8a99a8;letter-spacing:.6px;display:flex;gap:8px;align-items:baseline;white-space:nowrap}
+.mol-toolbar .lbl b{color:#2e86c1;font-size:12px;letter-spacing:0}
+.mol-toolbar .lbl a{font-size:11px;font-weight:600;color:#2e86c1;text-decoration:none;letter-spacing:0}
+.mol-toolbar .lbl a:hover{text-decoration:underline}
+.mol-toolbar .mrow{display:flex;gap:8px;flex-wrap:nowrap}
+.mol-toolbar select{width:auto;min-width:150px;max-width:340px}
+.mol-toolbar #mfamSel{width:200px}
+.mol-toolbar #mtreeSel{width:310px}
+.mol-toolbar .mf.grow select#mtreeSel{flex:0 0 310px;max-width:420px}
+.mol-toolbar input[type=range]{width:100%;margin:2px 0 0}
+.mol-toolbar .hint{margin:0;font-size:11px;line-height:1.5}
+.mol-about{display:block;padding:0 2px 4px;font-size:11.5px;color:#8a99a8;line-height:1.7}
+/* 面板高度：占满树区域（内部滚动），不再被内容高度限制 */
+#mchart .aptx-panel{height:calc(100% - 20px)!important;max-height:none!important;overflow-y:auto!important}
+@media(max-width:760px){.mol-toolbar .mrow{flex-wrap:wrap}.mol-toolbar #mfamSel,.mol-toolbar #mtreeSel{width:100%}.mol-toolbar{gap:12px}.mol-toolbar select{min-width:0;width:100%}.mol-toolbar .mrow{width:100%}.mol-toolbar .mf.grow{flex:1 1 100%}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
 <!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
-<link rel="canonical" href="http://39.106.101.94/phylo/">
-<meta name="description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
+<link rel="canonical" href="https://39.106.101.94/reference/phylo/">
+<meta name="description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (44 families, 201 genera, 2,645 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
 <meta property="og:site_name" content="Plant Virus Database Platform">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Virus Phylogeny">
-<meta property="og:description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
-<meta property="og:url" content="http://39.106.101.94/phylo/">
+<meta property="og:description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (44 families, 201 genera, 2,645 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
+<meta property="og:url" content="https://39.106.101.94/reference/phylo/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Virus Phylogeny">
-<meta name="twitter:description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
+<meta name="twitter:description" content="Plant virus phylogeny: ICTV MSL41 taxonomy tree (44 families, 201 genera, 2,645 species) and official maximum-likelihood molecular trees with real branch lengths and support values.">
 <meta name="theme-color" content="#1a5276">
 <script type="application/ld+json">
 {
@@ -185,8 +241,8 @@ nav.topbar button:focus-visible,nav.topbar a:focus-visible{outline-color:#fff}
   {
    "@type": "Dataset",
    "name": "Virus Phylogeny",
-   "url": "http://39.106.101.94/phylo/",
-   "description": "Plant virus phylogeny: ICTV MSL41 taxonomy tree (42 families, 200 genera, 2,637 species) and official maximum-likelihood molecular trees with real branch lengths and support values.",
+   "url": "https://39.106.101.94/reference/phylo/",
+   "description": "Plant virus phylogeny: ICTV MSL41 taxonomy tree (44 families, 201 genera, 2,645 species) and official maximum-likelihood molecular trees with real branch lengths and support values.",
    "isAccessibleForFree": true,
    "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
    "creator": {
@@ -198,8 +254,8 @@ nav.topbar button:focus-visible,nav.topbar a:focus-visible{outline-color:#fff}
     "en",
     "zh-CN"
    ],
-   "identifier": "pvdb-2026-11-29",
-   "dateModified": "2026-11-29"
+   "identifier": "pvdb-2026-12-07",
+   "dateModified": "2026-12-07"
   }
  ]
 }
@@ -207,7 +263,7 @@ nav.topbar button:focus-visible,nav.topbar a:focus-visible{outline-color:#fff}
 <!--#[/site-meta]-->
 </head>
 <body>
-<script src="/lib/site-nav.js?v=9"></script>
+<script src="/lib/site-nav.js?v=14"></script>
 <script src="/lib/virus-search.js?v=1"></script>
 <script>window.VirusSearch&&VirusSearch.load();</script>
 
@@ -216,6 +272,7 @@ nav.topbar button:focus-visible,nav.topbar a:focus-visible{outline-color:#fff}
     <button id="tabTax" class="on" data-i18n="Taxonomy tree|分类树">Taxonomy tree</button>
     <button id="tabMol" data-i18n="Molecular trees|分子树">Molecular trees</button>
   </div>
+  <a class="xlink" href="/reference/globe/" data-i18n="🌍 Globe|🌍 分子星图">🌍 Globe</a>
   <div class="stats">
     <span id="taxStats" style="display:flex;gap:8px;flex-wrap:wrap">
       <span class="chip"><b id="s-fam">–</b> <span data-i18n="plant families|植物病毒科">plant families</span></span>
@@ -313,7 +370,7 @@ nav.topbar button:focus-visible,nav.topbar a:focus-visible{outline-color:#fff}
   <aside class="detail panel" id="detail">
     <div class="detail-head">
       <div class="ctl-title" data-i18n="DETAIL|详情">DETAIL</div>
-      <button type="button" class="detail-close" id="detailClose" aria-label="Close detail panel" title="关闭 Close (Esc)">✕</button>
+      <button type="button" class="detail-close" id="detailClose" aria-label="Close detail panel" title="关闭 / Close (Esc)">✕</button>
     </div>
     <div id="detailBody"></div>
   </aside>
@@ -323,132 +380,114 @@ nav.topbar button:focus-visible,nav.topbar a:focus-visible{outline-color:#fff}
 
 <div id="viewMol" hidden>
 
-<div class="notice" id="molNotice">
-  <div class="in">
-    <div class="mk">!</div>
-    <div class="tx">
-      <span data-i18n="Important — these trees are the figures published in ICTV Report chapters (Fig1–Fig6), not species-complete family phylogenies. Tip sets are often far smaller than the family's species list, can be gene fragments or protein accessions, and may include sequences from other families used as outgroups. Read the family label as 'which chapter published this figure', not 'all tips belong to this family'.|重要 —— 这些树是 ICTV 报告章节正文的插图（Fig1–Fig6），不是覆盖全科的物种树。叶集合常常远小于该科物种表，可能是基因片段或蛋白登录号，也可能含别的科作为外群的序列。请把「科标签」读作「哪一章发表了这张图」，而不是「所有叶都属于这个科」。">Important — these trees are the figures published in ICTV Report chapters (Fig1–Fig6), not species-complete family phylogenies. Tip sets are often far smaller than the family's species list, can be gene fragments or protein accessions, and may include sequences from other families used as outgroups. Read the family label as 'which chapter published this figure', not 'all tips belong to this family'.</span>
-      <a href="/phylo/molecular/families/" data-i18n="See the per-family index →|查看按科索引 →">See the per-family index →</a>
+<div class="notice-wrap" id="molNoticeWrap">
+  <button type="button" class="notice-btn" id="molNoticeBtn" aria-expanded="false" aria-controls="molNotice" data-i18n-title="About these trees|关于这些树">i</button>
+  <div class="notice" id="molNotice" role="note">
+    <div class="in">
+      <div class="mk">!</div>
+      <div class="tx">
+        <span data-i18n="Important — these trees are the figures published in ICTV Report chapters (Fig1–Fig6), not species-complete family phylogenies. Tip sets are often far smaller than the family's species list, can be gene fragments or protein accessions, and may include sequences from other families used as outgroups. Read the family label as 'which chapter published this figure', not 'all tips belong to this family'.|重要 —— 这些树是 ICTV 报告章节正文的插图（Fig1–Fig6），不是覆盖全科的物种树。叶集合常常远小于该科物种表，可能是基因片段或蛋白登录号，也可能含别的科作为外群的序列。请把「科标签」读作「哪一章发表了这张图」，而不是「所有叶都属于这个科」。">Important — these trees are the figures published in ICTV Report chapters (Fig1–Fig6), not species-complete family phylogenies. Tip sets are often far smaller than the family's species list, can be gene fragments or protein accessions, and may include sequences from other families used as outgroups. Read the family label as 'which chapter published this figure', not 'all tips belong to this family'.</span>
+        <a href="/reference/phylo/molecular/families/" data-i18n="See the per-family index →|查看按科索引 →">See the per-family index →</a>
+      </div>
     </div>
   </div>
 </div>
 
-<div class="layout">
-
-  <aside class="controls panel">
-    <div>
-      <div class="ctl-title row"><span data-i18n="SOURCE|数据来源">SOURCE</span></div>
-      <select id="msourceSel">
-        <option value="ictv" data-i18n="ICTV published figures|ICTV 官方插图树">ICTV published figures</option>
-        <option value="own" data-i18n="Self-built (this project)|本项目自建（MAFFT+IQ-TREE）">Self-built (this project)</option>
-      </select>
-      <div style="height:10px"></div>
-      <div class="ctl-title row"><span data-i18n="DATASET|数据集">DATASET</span><a id="mallFams" href="/phylo/molecular/families/" data-i18n="All families →|全部科 →">All families →</a></div>
-      <select id="mfamSel"></select>
-      <div style="height:8px"></div>
-      <select id="mtreeSel"></select>
-      <div class="hint" id="mdatasetHint" style="margin-top:6px" data-i18n="Each tree is the figure published in the corresponding ICTV Report chapter.|每棵树对应 ICTV 报告章节中的一张插图。">Each tree is the figure published in the corresponding ICTV Report chapter.</div>
-    </div>
-
-    <div>
-      <div class="ctl-title" data-i18n="SUPPORT FILTER|支持度过滤">SUPPORT FILTER</div>
-      <input type="range" id="msupRange" min="0" max="100" step="5" value="0">
-      <div class="hint"><span data-i18n="Collapse clades below|低于此值合并">Collapse clades below</span>: <b id="msupVal">0</b>%</div>
-      <div class="hint" style="margin-top:4px" data-i18n="Nodes without a support value are always kept.|无支持度标注的节点一律保留。">Nodes without a support value are always kept.</div>
-    </div>
-
-    <div>
-      <div class="ctl-title" data-i18n="DISPLAY|显示">DISPLAY</div>
-      <label class="tgl"><input type="checkbox" id="museBL" checked><span data-i18n="Scale by branch length|按枝长比例">Scale by branch length</span></label>
-      <label class="tgl"><input type="checkbox" id="mshowSup" checked><span data-i18n="Support values|显示支持度">Support values</span></label>
-      <label class="tgl"><input type="checkbox" id="mshowTip" checked><span data-i18n="Tip labels|显示末端标签">Tip labels</span></label>
-      <label class="tgl" id="mcolorGenusWrap"><input type="checkbox" id="mcolorGenus" checked><span data-i18n="Colour tips by genus|末端按属着色">Colour tips by genus</span></label>
-    </div>
-
-    <div class="btnrow">
-      <button class="act" id="mbtnFit" data-i18n="Fit width|适应宽度">Fit width</button>
-      <button class="act" id="mbtnReset" data-i18n="Reset|重置">Reset</button>
-      <button class="act primary" id="mbtnPng" aria-label="Export molecular tree as PNG image" data-i18n="PNG|导出PNG">PNG</button>
-    </div>
-
-    <div>
-      <div class="ctl-title" data-i18n="FIND TAXON|查找序列">FIND TAXON</div>
-      <div class="searchwrap">
-        <input id="msearch" type="text" autocomplete="off" placeholder="accession / species…" data-i18n-ph="accession / species…|登录号 / 物种名…">
-      </div>
-      <div class="hint" style="margin-top:6px" data-i18n="Marks every tip whose name matches, and reports the smallest clade containing them all.|标出所有命中的末端，并给出包含它们的最小分支。">Marks every tip whose name matches, and reports the smallest clade containing them all.</div>
-    </div>
-
-    <div>
-      <div class="ctl-title" data-i18n="ABOUT THIS PAGE|关于本页">ABOUT THIS PAGE</div>
-      <div class="note" id="maboutNote">These are official molecular phylogenies (maximum-likelihood trees) released by ICTV Report chapters — branch lengths are substitutions per site, and node labels are support values. This is a different thing from the taxonomy tree: here every node is a real split inferred from sequences.</div>
-    </div>
-  </aside>
+<div class="layout mol-layout">
 
   <section class="chartcol">
     <div class="panel" style="overflow:hidden">
-      <div class="chart-head">
-        <div class="t" id="mchartTitle" data-i18n="Molecular phylogeny|分子系统发育树">Molecular phylogeny</div>
-        <div class="mode">
-          <button id="mModePhylo" class="on" data-i18n="Phylogram|枝长树">Phylogram</button>
-          <button id="mModeRadial" data-i18n="Circular|环形">Circular</button>
+      <!-- 选择与过滤：从左侧栏搬到树的上方（横排工具条） -->
+      <div class="mol-toolbar">
+        <div class="mf">
+          <span class="lbl" data-i18n="SOURCE|数据来源">SOURCE</span>
+          <select id="msourceSel">
+            <option value="ictv" data-i18n="ICTV published figures|ICTV 官方插图树">ICTV published figures</option>
+            <option value="own" data-i18n="Self-built (this project)|本项目自建（MAFFT+IQ-TREE）">Self-built (this project)</option>
+          </select>
+        </div>
+
+        <div class="mf grow">
+          <span class="lbl"><span data-i18n="DATASET|数据集">DATASET</span>
+            <a id="mallFams" href="/reference/phylo/molecular/families/" data-i18n="All families →|全部科 →">All families →</a></span>
+          <div class="mrow">
+            <select id="mfamSel" aria-label="Family"></select>
+            <select id="mtreeSel" aria-label="Tree"></select>
+          </div>
+          <div class="hint" id="mdatasetHint" data-i18n="Each tree is the figure published in the corresponding ICTV Report chapter.|每棵树对应 ICTV 报告章节中的一张插图。">Each tree is the figure published in the corresponding ICTV Report chapter.</div>
+        </div>
+
+        <div class="mf sup">
+          <span class="lbl"><span data-i18n="SUPPORT FILTER|支持度过滤">SUPPORT FILTER</span>
+            <b><span id="msupVal">0</span>%</b></span>
+          <input type="range" id="msupRange" min="0" max="100" step="5" value="0">
+          <div class="hint" data-i18n="Collapse clades below this value; nodes without a support value are always kept.|低于此值合并；无支持度标注的节点一律保留。">Collapse clades below this value; nodes without a support value are always kept.</div>
         </div>
       </div>
-      <div id="mgenusLegend" class="gl" style="display:none"></div>
-      <div id="mloading" class="loading"><div class="spinner"></div><span data-i18n="Loading ICTV trees…|正在加载 ICTV 树文件…">Loading ICTV trees…</span></div>
-      <div id="mchart" style="display:none"></div>
-    </div>
-  </section>
 
-  <aside class="detail panel" id="mdetail">
-    <div class="detail-head">
-      <div class="ctl-title" data-i18n="DETAIL|详情">DETAIL</div>
-      <button type="button" class="detail-close" id="mdetailClose" aria-label="Close detail panel" title="关闭 Close (Esc)">✕</button>
+      <div class="chart-head">
+        <div class="t" id="mchartTitle" data-i18n="Molecular phylogeny|分子系统发育树">Molecular phylogeny</div>
+      </div>
+      <div id="mloading" class="loading"><div class="spinner"></div><span data-i18n="Loading ICTV trees…|正在加载 ICTV 树文件…">Loading ICTV trees…</span></div>
+      <div class="chart-scroll" id="mchartScroll" style="display:none"><div id="mchart"></div></div>
     </div>
-    <div id="mdetailBody"></div>
-  </aside>
+
+    <div class="mol-about hint" id="maboutNote">These are official molecular phylogenies (maximum-likelihood trees) released by ICTV Report chapters — branch lengths are substitutions per site, and node labels are support values. This is a different thing from the taxonomy tree: here every node is a real split inferred from sequences.</div>
+  </section>
 
 </div>
 </div>
 
 <footer>
-  <div>
-    <span data-i18n="Taxonomy source|分类数据来源">Taxonomy source</span>:
-    <b>ICTV Master Species List 2025 MSL41 v1</b> —
-    17,554 species / 427 families across all realms.
-    <span data-i18n="Plant-virus assignment|植物病毒判定">Plant-virus assignment</span>:
-    <b>ICTV VMR</b> <code>Host source</code>
-    (<span data-i18n="species-level, cleaned by family blacklist|种级判定 + 科级黑名单">species-level, cleaned by family blacklist</span>).
-  </div>
-  <div style="margin-top:5px">
-    <span data-i18n="Molecular trees|分子树">Molecular trees</span>:
-    <b>ICTV Report chapter resources</b> —
-    <a href="https://ictv.global/report" target="_blank" rel="noopener">ictv.global/report</a>.
-    <span data-i18n="Files were scraped from each family's Resources page and parsed locally with a stdlib Newick reader.|文件由各科 Resources 页抓取，本地用标准库 Newick 解析器解析。">Files were scraped from each family's Resources page and parsed locally with a stdlib Newick reader.</span>
-    <span data-i18n="Tip labels are shortened for display (accession and gene/genome boilerplate stripped); hover a tip for the full original name.|末端标签为显示做了精简（去掉登录号与基因/基因组套话），悬停可见原始全名。">Tip labels are shortened for display (accession and gene/genome boilerplate stripped); hover a tip for the full original name.</span>
-    <span data-i18n="Genus|属">Genus</span>:
-    <span data-i18n="mapped from ICTV MSL41 (accession / abbreviation match, constrained to the same family) — the tree files themselves carry no taxonomic ranks. Unmapped tips are greyed out, never guessed.|由 ICTV MSL41 映射得到（按登录号或缩写匹配，并约束在同一科内）—— 树文件本身不含任何分类阶元。未映射的末端显式标灰，不做猜测。">mapped from ICTV MSL41 (accession / abbreviation match, constrained to the same family) — the tree files themselves carry no taxonomic ranks. Unmapped tips are greyed out, never guessed.</span>
-  </div>
-  <div style="margin-top:5px">
-    <span data-i18n="Note: the taxonomy tree is a taxonomic hierarchy, not a molecular phylogeny — its branch lengths carry no evolutionary distance; switch to the Molecular trees tab for real distances.|说明：「分类树」标签页是分类学层级，不是分子系统发育树 —— 分支长度不代表进化距离；需要真实进化距离请切到「分子树」标签页。">Note: the taxonomy tree is a taxonomic hierarchy, not a molecular phylogeny — its branch lengths carry no evolutionary distance; switch to the Molecular trees tab for real distances.</span>
-  </div>
-  <div style="margin-top:5px">
-    <span data-i18n="Rebuild with|重建命令">Rebuild with</span>:
-    <span data-i18n="taxonomy|分类树">taxonomy</span> <code>python build_taxonomy.py</code>
-    &nbsp;·&nbsp;
-    <span data-i18n="molecular|分子树">molecular</span> <code>python fetch_ictv_trees.py --discover &amp;&amp; python fetch_ictv_trees.py --download &amp;&amp; python build_molecular.py &amp;&amp; python build_genus_map.py</code>
-    &nbsp;·&nbsp;
-    <span data-i18n="self-built|自建树">self-built</span> <code>python build_own_trees_json.py</code>
-    &nbsp;·&nbsp;
-    <a href="/phylo/molecular/families/" data-i18n="Per-family index →|按科索引 →">Per-family index →</a>
+  <div class="srcwrap" id="srcWrap">
+    <button type="button" class="srcbtn" id="srcBtn" aria-expanded="false" aria-controls="srcPanel" data-i18n-title="Show data sources and rebuild commands|显示数据来源与重建命令">
+      <span class="dot" aria-hidden="true">i</span>
+      <span data-i18n="Sources &amp; rebuild|数据来源与重建命令">Sources &amp; rebuild</span>
+    </button>
+    <div class="srcpanel" id="srcPanel" role="note">
+      <div>
+        <span data-i18n="Taxonomy source|分类数据来源">Taxonomy source</span>:
+        <b>ICTV Master Species List 2025 MSL41 v1</b> —
+        17,554 species / 427 families across all realms.
+        <span data-i18n="Plant-virus assignment|植物病毒判定">Plant-virus assignment</span>:
+        <b>ICTV VMR</b> <code>Host source</code>
+        (<span data-i18n="species-level, cleaned by family blacklist|种级判定 + 科级黑名单">species-level, cleaned by family blacklist</span>).
+      </div>
+      <div>
+        <span data-i18n="Molecular trees|分子树">Molecular trees</span>:
+        <b>ICTV Report chapter resources</b> —
+        <a href="https://ictv.global/report" target="_blank" rel="noopener">ictv.global/report</a>.
+        <span data-i18n="Files were scraped from each family's Resources page and parsed locally with a stdlib Newick reader.|文件由各科 Resources 页抓取，本地用标准库 Newick 解析器解析。">Files were scraped from each family's Resources page and parsed locally with a stdlib Newick reader.</span>
+        <span data-i18n="Tip labels show the species name (accession and gene/genome boilerplate stripped); select a tip to see its accession and other fields.|末端标签显示种名（去掉登录号与基因/基因组套话）；点选末端可查看登录号等字段。">Tip labels show the species name (accession and gene/genome boilerplate stripped); select a tip to see its accession and other fields.</span>
+        <span data-i18n="Genus|属">Genus</span>:
+        <span data-i18n="mapped from ICTV MSL41 (accession / abbreviation match, constrained to the same family) — the tree files themselves carry no taxonomic ranks. Unmapped tips are greyed out, never guessed.|由 ICTV MSL41 映射得到（按登录号或缩写匹配，并约束在同一科内）—— 树文件本身不含任何分类阶元。未映射的末端显式标灰，不做猜测。">mapped from ICTV MSL41 (accession / abbreviation match, constrained to the same family) — the tree files themselves carry no taxonomic ranks. Unmapped tips are greyed out, never guessed.</span>
+      </div>
+      <div>
+        <span data-i18n="Note: the taxonomy tree is a taxonomic hierarchy, not a molecular phylogeny — its branch lengths carry no evolutionary distance; switch to the Molecular trees tab for real distances.|说明：「分类树」标签页是分类学层级，不是分子系统发育树 —— 分支长度不代表进化距离；需要真实进化距离请切到「分子树」标签页。">Note: the taxonomy tree is a taxonomic hierarchy, not a molecular phylogeny — its branch lengths carry no evolutionary distance; switch to the Molecular trees tab for real distances.</span>
+      </div>
+      <div>
+        <span data-i18n="Rebuild with|重建命令">Rebuild with</span>:
+        <span data-i18n="taxonomy|分类树">taxonomy</span> <code>python build_taxonomy.py</code>
+        &nbsp;·&nbsp;
+        <span data-i18n="molecular|分子树">molecular</span> <code>python fetch_ictv_trees.py --discover &amp;&amp; python fetch_ictv_trees.py --download &amp;&amp; python build_molecular.py &amp;&amp; python build_genus_map.py</code>
+        &nbsp;·&nbsp;
+        <span data-i18n="self-built|自建树">self-built</span> <code>python build_own_trees_json.py</code>
+        &nbsp;·&nbsp;
+        <a href="/reference/phylo/molecular/families/" data-i18n="Per-family index →|按科索引 →">Per-family index →</a>
+      </div>
+    </div>
   </div>
 </footer>
 
 <script src="echarts.min.js"></script>
-<script src="/i18n.js?v=5"></script>
+<script src="/i18n.js?v=9"></script>
 <script>
 (function () {
 'use strict';
+function phT(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+}
 
 var RANK_ORDER = {root:0, realm:1, kingdom:2, phylum:3, class:4, order:5, family:6, genus:7, species:8};
 var RANK_CN = {root:'根', realm:'域', kingdom:'界', phylum:'门', class:'纲', order:'目', family:'科', genus:'属', species:'种'};
@@ -986,7 +1025,7 @@ function showDetail(d) {
 
 function clearDetail() {
   document.getElementById('detailBody').innerHTML =
-    '<div class="emptyhint">点击树中的任意节点查看详情。<br>Click any node in the tree to inspect it.</div>';
+    '<div class="emptyhint">' + phT('Click any node in the tree to inspect it.', '点击树中的任意节点查看详情。') + '</div>';
   document.getElementById('detail').classList.remove('open');
   scheduleResize();
 }
@@ -1187,7 +1226,7 @@ function exportPng() {
     url = CHART.getDataURL({ type: 'png', pixelRatio: ratio, backgroundColor: '#fff' });
   } catch (e) {
     var st = document.getElementById('sizeStat');
-    if (st) { st.textContent = 'PNG 导出失败：画布过大，请先点 Fit 收小画布再导出'; st.className = 'szstat warn'; }
+    if (st) { st.textContent = phT('PNG export failed: the canvas is too large; click Fit to shrink it before exporting', 'PNG 导出失败：画布过大，请先点 Fit 收小画布再导出'); st.className = 'szstat warn'; }
     return;
   }
   var a = document.createElement('a');
@@ -1538,8 +1577,11 @@ function wire() {
 
   // 详情面板关闭：× 按钮与 Esc 键。clearDetail() 清空内容并收起面板。
   document.getElementById('detailClose').addEventListener('click', clearDetail);
-  document.getElementById('mdetailClose').addEventListener('click', function () {
-    document.getElementById('mdetail').classList.remove('open');
+  // 分子树的详情面板已由 Archaeopteryx 取代（phylo-atx.js），元素不存在时跳过
+  var mdc = document.getElementById('mdetailClose');
+  if (mdc) mdc.addEventListener('click', function () {
+    var pd = document.getElementById('mdetail');
+    if (pd) pd.classList.remove('open');
     scheduleResize();
   });
   document.addEventListener('keydown', function (ev) {
@@ -1550,14 +1592,14 @@ function wire() {
     var closed = false;
     ['detail', 'mdetail'].forEach(function (id) {
       var p = document.getElementById(id);
-      if (p.classList.contains('open')) {
+      if (p && p.classList.contains('open')) {
         p.classList.remove('open');
         closed = true;
       }
     });
     if (closed) {
       document.getElementById('detailBody').innerHTML =
-        '<div class="emptyhint">点击树中的任意节点查看详情。<br>Click any node in the tree to inspect it.</div>';
+        '<div class="emptyhint">' + phT('Click any node in the tree to inspect it.', '点击树中的任意节点查看详情。') + '</div>';
       scheduleResize();
     }
   });
@@ -1590,7 +1632,14 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
-<!-- 「分子树」视图脚本（原 /phylo/molecular/index.html 内联脚本抽出，见文件头注释） -->
+<!-- Archaeopteryx.js（分子树渲染层；分类树仍是 ECharts） -->
+<script src="atx/d3.v7.min.js"></script>
+<script src="atx/sax.js"></script>
+<script src="atx/phyloxml.js"></script>
+<script src="atx/forester.js"></script>
+<script src="atx/archaeopteryx.js"></script>
+<script src="phylo-atx.js"></script>
+
 <script src="molecular_viewer.js"></script>
 
 <!-- 顶栏标签页控制器：分类树 / 分子树 单页切换 -->
@@ -1659,12 +1708,39 @@ document.addEventListener('click', function (e) {
 // 这里后跑一次，保证初始落地视图的标题不被 <title> 的默认文案盖回去。
 document.addEventListener('DOMContentLoaded', function () { applyTitle(activeView()); });
 
+// 说明条 / 页脚来源条：默认只留一个小按钮。悬停由 CSS 展开；这里补触屏点开、Esc / 点外部收起。
+function bindPopover(wrap, btn) {
+  if (!wrap || !btn) return;
+  function setOpen(on) {
+    wrap.classList.toggle('open', on);
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    // focus-within 也会展开卡片，收起时同步移走按钮焦点，否则卡片关不掉
+    if (!on && wrap.contains(document.activeElement)) document.activeElement.blur();
+  }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setOpen(!wrap.classList.contains('open'));
+  });
+  document.addEventListener('click', function (e) {
+    if (!wrap.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') setOpen(false);
+  });
+  wrap.addEventListener('mouseenter', function () { btn.setAttribute('aria-expanded', 'true'); });
+  wrap.addEventListener('mouseleave', function () {
+    if (!wrap.classList.contains('open')) btn.setAttribute('aria-expanded', 'false');
+  });
+}
+bindPopover(document.getElementById('molNoticeWrap'), document.getElementById('molNoticeBtn'));
+bindPopover(document.getElementById('srcWrap'), document.getElementById('srcBtn'));
+
 // 直达：?view=molecular（或 #molecular）落到分子树标签页；
-// 旧地址 /phylo/molecular/ 的跳转页也带此参数进来
+// 旧地址 /reference/phylo/molecular/ 的跳转页也带此参数进来
 var v = new URLSearchParams(location.search).get('view');
 if (v === 'molecular' || location.hash === '#molecular') show('mol');
 })();
 </script>
-<script src="/lib/ai-assistant.js?v=13" data-context="hub" defer></script>
+<script src="/lib/ai-assistant.js?v=19" data-context="hub" defer></script>
 </body>
 </html>

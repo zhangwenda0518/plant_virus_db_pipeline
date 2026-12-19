@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="Worked example: TMV end_to_end analysis · Plant Virus DB|示例：烟草花叶病毒 end_to_end 分析 · 植物病毒数据库">Worked example: TMV end_to_end analysis · Plant Virus DB</title>
+
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#F4F7F4; --card:#fff; --ink:#12261C; --body:#3D4F45; --muted:#71837A;
+  --green:#1F6B4A; --green-d:#17553A; --deep:#134E6F; --teal:#0F766E;
+  --line:#DCE5DD; --soft:#F1F6F2; --amber:#8A5A00; --red:#9B2C2C;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.55}
+a{color:var(--green);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,.mono{font-family:var(--mono)}
+.hero{background:linear-gradient(135deg,#0E3B53 0%,#134E6F 46%,#1F6B4A 100%);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(620px 260px at 88% -8%,rgba(125,206,160,.28),transparent 62%),
+  radial-gradient(520px 240px at 6% 112%,rgba(255,255,255,.10),transparent 66%);pointer-events:none}
+.hero-in{max-width:1120px;margin:0 auto;padding:36px 24px 28px;position:relative;z-index:1}
+.eyebrow{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#9ED8B6;margin-bottom:8px}
+.hero h1{font-size:clamp(22px,3.4vw,32px);line-height:1.2;margin:0 0 10px;letter-spacing:-.2px;font-weight:800}
+.hero .lede{max-width:900px;font-size:13.5px;line-height:1.75;margin:0;color:rgba(255,255,255,.86)}
+.hero .lede b{color:#fff}
+.badges{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px}
+.badge{font-size:11px;font-weight:700;color:rgba(255,255,255,.92);background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 11px;letter-spacing:.02em}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.28);color:#fff;background:rgba(255,255,255,.08);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.18);text-decoration:none}
+.btn.primary{background:#fff;color:var(--green-d);border-color:#fff}
+.btn.primary:hover{background:#EAF4EE}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 20px 44px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 16px;box-shadow:0 1px 3px rgba(20,60,34,.04)}
+.card h2{margin:0 0 6px;font-size:14px;color:var(--deep)}
+.card p{margin:0;font-size:12.5px;line-height:1.68;color:var(--body)}
+.card ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--body)}
+.card li{margin:2px 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px;box-shadow:0 1px 3px rgba(20,60,34,.04)}
+.panel-head{display:flex;align-items:baseline;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.panel h2{margin:0;font-size:15px;color:var(--deep);letter-spacing:.1px}
+.panel h3{margin:14px 0 6px;font-size:13px;color:var(--green-d)}
+.panel .sub{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
+.panel p{font-size:12.5px;color:var(--body);line-height:1.7}
+.muted{color:var(--muted)}
+.small{font-size:11.5px}
+.note{font-size:11.5px;color:var(--muted);background:var(--soft);border-left:3px solid #9CC7AD;border-radius:0 8px 8px 0;padding:8px 11px;margin:10px 0 0;line-height:1.65}
+.table-wrap{overflow-x:auto;margin:8px 0 4px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid #EDF2EE;vertical-align:top}
+th{background:var(--soft);font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:#3B5648;font-weight:800;white-space:nowrap;position:sticky;top:0}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#FAFCFA}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0;font-size:12.5px}
+.kv dt{color:var(--muted);font-weight:600}
+.kv dd{margin:0;color:var(--ink);word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.chip{font-size:11.5px;font-weight:600;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--body)}
+.pill{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;letter-spacing:.03em;text-transform:uppercase}
+.pill.ok{background:#E5F3EA;color:var(--green-d)}
+.pill.warn{background:#FBF0DC;color:var(--amber)}
+.pill.bad{background:#FBE5E5;color:var(--red)}
+.pill.neutral{background:#EAF1F6;color:var(--deep)}
+pre.newick{font-size:11.5px;line-height:1.6;background:#0F2A20;color:#D7F0E1;border-radius:10px;padding:12px 14px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0}
+pre.tree{font-size:11.5px;line-height:1.65;background:#F7FAF8;border:1px solid var(--line);border-radius:10px;padding:11px 13px;overflow-x:auto;margin:8px 0 0;color:#2F4A3B}
+.notice{border-radius:10px;padding:11px 13px;font-size:12.5px;margin:0 0 12px;line-height:1.6}
+.notice.err{background:#FDF2F2;border:1px solid #F0C9C9;color:#7A2020}
+.notice.info{background:var(--soft);border:1px solid var(--line);color:var(--body)}
+.loading{font-size:12.5px;color:var(--muted);margin:0}
+.files-table td:first-child{white-space:nowrap}
+.files-table code{font-size:11.5px;color:var(--deep)}
+.tag{font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;background:var(--soft);border:1px solid var(--line);color:var(--body);margin-left:6px;white-space:nowrap}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+footer{max-width:1120px;margin:0 auto;padding:0 20px 36px;font-size:11.5px;color:var(--muted);line-height:1.7}
+footer a{color:var(--green)}
+hr.sep{border:none;border-top:1px solid var(--line);margin:18px 0 0}
+@media (max-width:640px){
+  .hero-in{padding:26px 18px 22px}
+  .wrap{padding:16px 14px 32px}
+  .panel{padding:13px 13px}
+  .kv{grid-template-columns:1fr;gap:2px}
+  .kv dt{margin-top:6px}
+}
+</style>
+<!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
+<link rel="canonical" href="https://39.106.101.94/examples/">
+<meta name="description" content="Real worked output of the plant-virus end_to_end workflow on Tobacco mosaic virus (NC_001367.1): classification, ORF annotation, host-vector, symptoms, quarantine, primers, identity, phylogeny and evidence provenance, with downloadable input and output files.">
+<meta property="og:site_name" content="Plant Virus Database Platform">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Worked Example — end_to_end Output — Plant Virus DB">
+<meta property="og:description" content="Real worked output of the plant-virus end_to_end workflow on Tobacco mosaic virus (NC_001367.1): classification, ORF annotation, host-vector, symptoms, quarantine, primers, identity, phylogeny and evidence provenance, with downloadable input and output files.">
+<meta property="og:url" content="https://39.106.101.94/examples/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Worked Example — end_to_end Output — Plant Virus DB">
+<meta name="twitter:description" content="Real worked output of the plant-virus end_to_end workflow on Tobacco mosaic virus (NC_001367.1): classification, ORF annotation, host-vector, symptoms, quarantine, primers, identity, phylogeny and evidence provenance, with downloadable input and output files.">
+<meta name="theme-color" content="#1a5276">
+<!--#[/site-meta]-->
+</head>
+<body data-i18n-doc="Worked example — TMV end_to_end · Plant Virus DB|示例 — 烟草花叶病毒 end_to_end · 植物病毒数据库">
+<script src="/lib/site-nav.js?v=5078b5c7b91c"></script>
+
+<main>
+  <section class="hero">
+    <div class="hero-in">
+      <div class="eyebrow" data-i18n="PVDP · Completed public example|PVDP · 已完成的公开示例">PVDP · Completed public example</div>
+      <h1 data-i18n="Worked example — plant-virus end_to_end on Tobacco mosaic virus (NC_001367.1)|完整示例 — 烟草花叶病毒（NC_001367.1）植物病毒 end_to_end 分析">Worked example — plant-virus end_to_end on Tobacco mosaic virus (NC_001367.1)</h1>
+      <p class="lede" data-i18n="A deterministic worked example generated by scripts/build_examples.py from local PlantVirusDB datasets. It runs the end_to_end analysis engine on the Tobacco mosaic virus reference genome and renders every real output block: similarity screening, identity hits, six-frame ORF prediction, hosts and vectors, symptoms, quarantine status, primers, exploratory phylogeny and evidence provenance. This is a similarity-based example, not a diagnosis.|由 scripts/build_examples.py 基于本地 PlantVirusDB 数据集生成的确定性完整示例，对烟草花叶病毒参考基因组运行 end_to_end 分析引擎，并渲染全部真实输出块：相似性筛选、序列一致性命中、六框 ORF 预测、宿主与媒介、病害症状、检疫监管状态、引物、探索性系统发育与证据溯源。这是基于相似性的示例，不是诊断结论。">A deterministic worked example generated by scripts/build_examples.py from local PlantVirusDB datasets. It runs the end_to_end analysis engine on the Tobacco mosaic virus reference genome and renders every real output block: similarity screening, identity hits, six-frame ORF prediction, hosts and vectors, symptoms, quarantine status, primers, exploratory phylogeny and evidence provenance. This is a similarity-based example, not a diagnosis.</p>
+      <div class="badges">
+        <span class="badge" data-i18n="Input: 6,395 nt|输入：6,395 nt">Input: 6,395 nt</span>
+        <span class="badge" data-i18n="Tobacco mosaic virus · Tobamovirus tabaci|烟草花叶病毒 · Tobamovirus tabaci">Tobacco mosaic virus · Tobamovirus tabaci</span>
+        <span class="badge" id="badge-data-version" data-i18n="Data version 2026-12-07|数据版本 2026-12-07">Data version 2026-12-07</span>
+        <span class="badge" data-i18n="Deterministic · fixed timestamp 2026-12-17T00:00:00Z|确定性 · 固定时间戳 2026-12-17T00:00:00Z">Deterministic · fixed timestamp 2026-12-17T00:00:00Z</span>
+      </div>
+      <div class="actions">
+        <a class="btn primary" href="/analyze/" data-i18n="Open workspace|打开工作台">Open workspace</a>
+        <a class="btn" href="/examples/input/tmv_NC_001367.1.fasta" download data-i18n="Download input FASTA|下载输入 FASTA">Download input FASTA</a>
+        <a class="btn" href="/examples/output/end_to_end/report.html" target="_blank" rel="noopener" data-i18n="Standalone report (HTML)|独立报告 (HTML)">Standalone report (HTML)</a>
+        <a class="btn" href="#files" data-i18n="Browse output files|浏览结果文件">Browse output files</a>
+        <a class="btn" href="/help/output-formats.html" data-i18n="Output Formats|输出格式">Output Formats</a>
+        <a class="btn" href="/help/parameter-wiki.html" data-i18n="Parameter Wiki|参数说明">Parameter Wiki</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="cards" aria-label="About this example">
+      <div class="card">
+        <h2 data-i18n="What runs|运行流程">What runs</h2>
+        <p data-i18n="The same engine behind the /analyze/ workbench: scaled-MinHash k-mer screening against the non-redundant reference panel, optional local pairwise identity, six-frame ORF prediction, host/vector/transmission, disease/symptom, quarantine, primer and evidence lookups, plus an exploratory neighbour-joining tree.|与 /analyze/ 工作台使用同一个引擎：基于缩放的 MinHash k-mer 指针对非冗余参考面板做筛选，可选局部双序列一致性比对，六框 ORF 预测，宿主/媒介/传播、病害/症状、检疫监管、引物与证据查询，以及探索性邻接树。">The same engine behind the /analyze/ workbench: scaled-MinHash k-mer screening against the non-redundant reference panel, optional local pairwise identity, six-frame ORF prediction, host/vector/transmission, disease/symptom, quarantine, primer and evidence lookups, plus an exploratory neighbour-joining tree.</p>
+      </div>
+      <div class="card">
+        <h2 data-i18n="Deterministic and source-linked|确定性与来源可溯">Deterministic and source-linked</h2>
+        <p data-i18n="This is a saved, author-prepared example, not a visitor task. The data stamp is 7 December 2026. The fixed build timestamp is not a measurement of runtime or a site-wide release. Check the manifest for the engine version, file sizes and SHA-256 digests.|这是作者预先生成的存档示例，不是访客任务。数据标记为 2026 年 12 月 7 日。固定构建时间戳不代表实测运行时间或全站发布日期。版本、文件大小及 SHA-256 校验值见清单。">This is a saved, author-prepared example, not a visitor task. The data stamp is 7 December 2026. The fixed build timestamp is not a measurement of runtime or a site-wide release. Check the manifest for the engine version, file sizes and SHA-256 digests.</p>
+        <a href="/examples/manifest.json" data-i18n="Inspect the file manifest|查看文件清单">Inspect the file manifest</a>
+      </div>
+      <div class="card">
+        <h2 data-i18n="Honest boundaries|边界说明">Honest boundaries</h2>
+        <p data-i18n="Best similarity hit is not a diagnosis. Screening is a k-mer sketch heuristic; ORFs have no homology annotation; the tree is exploratory and uncalibrated; lookup blocks reflect local datasets and a missing row means not curated, not a negative. Source-linked evidence records are candidates: check review_status.|最佳相似性命中不是诊断结论。筛选是基于 k-mer 指纹的启发式方法；ORF 没有同源注释；系统发育树是探索性的，未经校准；查询区块反映本地数据集，缺失记录表示未收录而非阴性。带来源链接的证据记录只是候选：请核对 review_status。">Best similarity hit is not a diagnosis. Screening is a k-mer sketch heuristic; ORFs have no homology annotation; the tree is exploratory and uncalibrated; lookup blocks reflect local datasets and a missing row means not curated, not a negative. Source-linked evidence records are candidates: check review_status.</p>
+      </div>
+    </section>
+
+    <div id="errorBox" class="notice err" hidden>
+      <strong data-i18n="Could not load blocks.json|无法加载 blocks.json">Could not load blocks.json</strong>
+      <span id="errorDetail"></span>
+      <span data-i18n="— showing the static description and raw file links below.|— 以下显示静态说明与原始文件链接。">— showing the static description and raw file links below.</span>
+    </div>
+
+    <aside class="card" style="margin:16px 0;line-height:1.65" aria-labelledby="read-example">
+      <h2 id="read-example" data-i18n="How to read this report|如何阅读这份报告">How to read this report</h2>
+      <p data-i18n="The report combines calculations on one input with records retrieved from the collection. A database match supplies context, not independent confirmation. Follow the cited source for each claim. An empty section can mean no matching record in this edition. This example illustrates one case, not predictive accuracy across samples.|报告同时包含对一个输入的计算和从数据库调取的记录。数据库匹配提供背景，并非独立确证。每项结论请回查其引用来源。空白可能表示在该版本中没有匹配记录。一个示例不能说明跨样本预测准确率。">The report combines calculations on one input with records retrieved from the collection. A database match supplies context, not independent confirmation. Follow the cited source for each claim. An empty section can mean no matching record in this edition. This example illustrates one case, not predictive accuracy across samples.</p>
+      <a href="/help/output-formats.html" data-i18n="Result field definitions|结果字段说明">Result field definitions</a> · <a href="/help/#boundaries" data-i18n="Coverage and limitations|覆盖与局限">Coverage and limitations</a>
+    </aside>
+    <div id="result" aria-live="polite">
+      <section class="panel">
+        <p class="loading" data-i18n="Loading real analysis result from blocks.json…|正在从 blocks.json 加载真实分析结果…">Loading real analysis result from blocks.json…</p>
+        <noscript>
+          <p class="note" data-i18n="JavaScript is disabled. The static summary, boundaries and direct links to every output file remain available on this page.|JavaScript 已禁用。本页仍保留静态说明、边界提示以及每个输出文件的直接链接。">JavaScript is disabled. The static summary, boundaries and direct links to every output file remain available on this page.</p>
+        </noscript>
+      </section>
+    </div>
+
+    <section class="panel" id="uncertain-note">
+      <h2 data-i18n="Uncertain sequences|不确定序列">Uncertain sequences</h2>
+      <p data-i18n="Sequences shorter than min_len or below min_containment are not classified: they are written to uncertain/unclassified.fasta and their reason codes to uncertain/reasons.json, while best-hit suggestions remain visible in the result with status uncertain. In this example all input sequences are classified, so reasons.json is {} and unclassified.fasta is absent.|长度低于 min_len 或相似性低于 min_containment 的序列不会被分类：它们会写入 uncertain/unclassified.fasta，原因代码写入 uncertain/reasons.json；同时结果中仍保留 best-hit 建议，但状态标记为 uncertain。本示例中所有输入序列均已分类，因此 reasons.json 为 {}，unclassified.fasta 不存在。">Sequences shorter than min_len or below min_containment are not classified: they are written to uncertain/unclassified.fasta and their reason codes to uncertain/reasons.json, while best-hit suggestions remain visible in the result with status uncertain. In this example all input sequences are classified, so reasons.json is {} and unclassified.fasta is absent.</p>
+      <p class="small" style="margin-top:8px">
+        <a href="/examples/output/end_to_end/uncertain/reasons.json">uncertain/reasons.json</a> ·
+        <a href="/examples/output/end_to_end/uncertain/README.txt">uncertain/README.txt</a> ·
+        <a href="/examples/output/end_to_end/README.txt">output README.txt</a>
+      </p>
+    </section>
+
+    <section class="panel" id="files">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="Output files and downloads|输出文件与下载">Output files and downloads</h2>
+          <p class="sub" data-i18n="Every file is a static asset under /examples/. The page above renders output/end_to_end/blocks.json; the other files are the same real engine output.|所有文件都是 /examples/ 下的静态资源。上方页面渲染 output/end_to_end/blocks.json；其余文件同样是引擎真实输出。">Every file is a static asset under /examples/. The page above renders output/end_to_end/blocks.json; the other files are the same real engine output.</p>
+        </div>
+        <a class="btn" style="border-color:var(--line);color:var(--green-d);background:var(--soft)" href="/examples/manifest.json" data-i18n="Example manifest|示例 manifest">Example manifest</a>
+      </div>
+      <div class="table-wrap">
+        <table class="files-table">
+          <thead>
+            <tr>
+              <th data-i18n="File|文件">File</th>
+              <th data-i18n="Contents|内容">Contents</th>
+              <th data-i18n="Link|链接">Link</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>input/tmv_NC_001367.1.fasta</code></td>
+              <td data-i18n="Input FASTA: one record, Tobacco mosaic virus reference genome (NC_001367.1), 6,395 nt.|输入 FASTA：一条记录，烟草花叶病毒参考基因组（NC_001367.1），6,395 nt。">Input FASTA: one record, Tobacco mosaic virus reference genome (NC_001367.1), 6,395 nt.</td>
+              <td><a href="/examples/input/tmv_NC_001367.1.fasta" download data-i18n="Download|下载">Download</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/summary.tsv</code></td>
+              <td data-i18n="One row per input sequence with status, confidence, best hit and lookup counts (20 tab-separated columns).|每个输入序列一行，含状态、置信度、最佳命中与查询计数（20 个制表符分隔列）。">One row per input sequence with status, confidence, best hit and lookup counts (20 tab-separated columns).</td>
+              <td><a href="/examples/output/end_to_end/summary.tsv">summary.tsv</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/blocks.json</code></td>
+              <td data-i18n="Full machine-readable result rendered on this page: classification, identity, annotation, host_vector, symptoms, quarantine, primers, phylogeny, evidence and sources.|本页渲染的完整机器可读结果：classification、identity、annotation、host_vector、symptoms、quarantine、primers、phylogeny、evidence 与 sources。">Full machine-readable result rendered on this page: classification, identity, annotation, host_vector, symptoms, quarantine, primers, phylogeny, evidence and sources.</td>
+              <td><a href="/examples/output/end_to_end/blocks.json">blocks.json</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/closest_hits.tsv</code></td>
+              <td data-i18n="Top 20 k-mer screening hits for the primary sequence (containment, Jaccard, aligned identity, length).|主序列的前 20 个 k-mer 筛选命中（包含度、Jaccard、比对一致性、长度）。">Top 20 k-mer screening hits for the primary sequence (containment, Jaccard, aligned identity, length).</td>
+              <td><a href="/examples/output/end_to_end/closest_hits.tsv">closest_hits.tsv</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/orfs.tsv</code></td>
+              <td data-i18n="Top 50 predicted ORFs per sequence (six-frame, ATG start, standard code, ≥100 nt).|每个序列前 50 个预测 ORF（六框、ATG 起始、标准密码子表、≥100 nt）。">Top 50 predicted ORFs per sequence (six-frame, ATG start, standard code, ≥100 nt).</td>
+              <td><a href="/examples/output/end_to_end/orfs.tsv">orfs.tsv</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/tree.newick</code></td>
+              <td data-i18n="Exploratory neighbour-joining tree (query + top reference hits) from k-mer Jaccard distances.|基于 k-mer Jaccard 距离的探索性邻接树（查询序列 + 前若干参考命中）。">Exploratory neighbour-joining tree (query + top reference hits) from k-mer Jaccard distances.</td>
+              <td><a href="/examples/output/end_to_end/tree.newick">tree.newick</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/manifest.json</code></td>
+              <td data-i18n="Engine output manifest: input hash, params, dataset versions, file sizes/SHA-256 and method notes.|引擎输出清单：输入哈希、参数、数据集版本、文件大小/SHA-256 与方法说明。">Engine output manifest: input hash, params, dataset versions, file sizes/SHA-256 and method notes.</td>
+              <td><a href="/examples/output/end_to_end/manifest.json">manifest.json</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/README.txt</code></td>
+              <td data-i18n="Plain-text description of every output file, column, tree notation and method boundary.|纯文本说明，覆盖所有输出文件、列定义、树表示与方法边界。">Plain-text description of every output file, column, tree notation and method boundary.</td>
+              <td><a href="/examples/output/end_to_end/README.txt">README.txt</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/uncertain/reasons.json</code></td>
+              <td data-i18n="Per-sequence reason code for uncertain sequences. Empty object {} here because TMV is classified.|不确定序列的逐条原因代码。本示例 TMV 已分类，因此为空对象 {}。">Per-sequence reason code for uncertain sequences. Empty object {} here because TMV is classified.</td>
+              <td><a href="/examples/output/end_to_end/uncertain/reasons.json">reasons.json</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/uncertain/README.txt</code></td>
+              <td data-i18n="Notes on reason codes and the uncertain output directory.|原因代码与 uncertain 输出目录说明。">Notes on reason codes and the uncertain output directory.</td>
+              <td><a href="/examples/output/end_to_end/uncertain/README.txt">uncertain/README.txt</a></td>
+            </tr>
+            <tr>
+              <td><code>output/end_to_end/uncertain/unclassified.fasta</code></td>
+              <td data-i18n="Written only when at least one sequence is uncertain; absent in this example.|仅当至少有一条序列不确定时生成；本示例中不存在。">Written only when at least one sequence is uncertain; absent in this example.</td>
+              <td class="muted" data-i18n="not present|不存在">not present</td>
+            </tr>
+            <tr>
+              <td><code>manifest.json</code> <span class="tag">examples/</span></td>
+              <td data-i18n="Example-level manifest: input + output file sizes/SHA-256, parameters, engine version and the exact command used.|示例级清单：输入与输出文件大小/SHA-256、参数、引擎版本及所用命令。">Example-level manifest: input + output file sizes/SHA-256, parameters, engine version and the exact command used.</td>
+              <td><a href="/examples/manifest.json">manifest.json</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre class="tree">examples/
+  index.html
+  manifest.json
+  input/
+    tmv_NC_001367.1.fasta
+  output/end_to_end/
+    summary.tsv
+    blocks.json
+    closest_hits.tsv
+    orfs.tsv
+    tree.newick
+    manifest.json
+    README.txt
+    uncertain/
+      reasons.json
+      README.txt
+      unclassified.fasta   (only when at least one sequence is uncertain)</pre>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p data-i18n="This deterministic example was generated by scripts/build_examples.py from local PlantVirusDB datasets (best similarity hit is not a diagnosis). Explore the same engine via the Analyze workbench, or read the output format and parameter documentation.|本示例由 scripts/build_examples.py 基于本地 PlantVirusDB 数据集确定性生成（最佳相似性命中不是诊断）。可在 Analyze 工作台使用同一引擎，或阅读输出格式与参数文档。">This deterministic example was generated by scripts/build_examples.py from local PlantVirusDB datasets (best similarity hit is not a diagnosis). Explore the same engine via the Analyze workbench, or read the output format and parameter documentation.</p>
+  <p>
+    <a href="/analyze/" data-i18n="Analyze workbench|Analyze 工作台">Analyze workbench</a> ·
+    <a href="/help/output-formats.html" data-i18n="Output Formats|输出格式">Output Formats</a> ·
+    <a href="/help/parameter-wiki.html" data-i18n="Parameter Wiki|参数说明">Parameter Wiki</a> ·
+    <a href="/examples/output/end_to_end/README.txt" data-i18n="Output README|输出说明">Output README</a> ·
+    <a href="/examples/manifest.json">manifest.json</a>
+  </p>
+</footer>
+
+<script src="/i18n.js?v=9"></script>
+<script>
+(function () {
+  'use strict';
+  var DATA_URL = '/examples/output/end_to_end/blocks.json';
+  var resultEl = document.getElementById('result');
+  var errorBox = document.getElementById('errorBox');
+  var errorDetail = document.getElementById('errorDetail');
+  var lastData = null;
+
+  function lang() {
+    try {
+      if (window.PVDB_i18n && typeof PVDB_i18n.lang === 'function') return PVDB_i18n.lang();
+      return localStorage.getItem('pvdb_lang') || 'en';
+    } catch (e) { return 'en'; }
+  }
+  function t(en, zh) { return lang() === 'zh' ? zh : en; }
+  function make(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+  function bi(tag, cls, en, zh) {
+    var el = make(tag, cls);
+    el.setAttribute('data-i18n', en + '|' + zh);
+    el.textContent = t(en, zh);
+    return el;
+  }
+  function append(parent) {
+    for (var i = 1; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c === null || c === undefined) continue;
+      parent.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return parent;
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  function isNum(v) { return v !== null && v !== undefined && v !== '' && isFinite(Number(v)); }
+  function fmt(v, d) {
+    if (v === null || v === undefined || v === '') return '—';
+    if (!isFinite(Number(v))) return String(v);
+    return Number(v).toFixed(d);
+  }
+  function fmtInt(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    var n = Number(v);
+    return isFinite(n) ? String(Math.round(n)) : String(v);
+  }
+  function safeLink(url, text) {
+    var s = String(url || '');
+    if (/^https?:\/\//i.test(s) || /^\/[^\/]/.test(s)) {
+      var a = make('a', null, text || s);
+      a.href = s;
+      if (/^https?:/i.test(s)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      return a;
+    }
+    return document.createTextNode(text || s);
+  }
+  function nodeOrText(v) {
+    if (v && v.nodeType) return v;
+    return document.createTextNode(v === null || v === undefined ? '' : String(v));
+  }
+  function kv(pairs) {
+    var dl = make('dl', 'kv');
+    pairs.forEach(function (p) {
+      var dt = bi('dt', null, p[0], p[1]);
+      var dd = make('dd');
+      if (p[2] && p[2].nodeType) dd.appendChild(p[2]);
+      else dd.textContent = (p[2] === null || p[2] === undefined || p[2] === '') ? '—' : String(p[2]);
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    });
+    return dl;
+  }
+  function table(headers, rows) {
+    var wrap = make('div', 'table-wrap');
+    var tbl = make('table');
+    var thead = make('thead');
+    var trh = make('tr');
+    headers.forEach(function (hd) {
+      var th = make('th');
+      if (typeof hd === 'string') th.textContent = hd;
+      else { th.setAttribute('data-i18n', hd.en + '|' + hd.zh); th.textContent = t(hd.en, hd.zh); }
+      if (hd && hd.num) th.className = 'num';
+      trh.appendChild(th);
+    });
+    thead.appendChild(trh);
+    tbl.appendChild(thead);
+    var tbody = make('tbody');
+    rows.forEach(function (r) {
+      var tr = make('tr');
+      r.forEach(function (c, idx) {
+        var td = make('td');
+        var hd = headers[idx];
+        if (hd && hd && hd.num) td.className = 'num';
+        if (c && c.nodeType) td.appendChild(c);
+        else td.textContent = (c === null || c === undefined) ? '' : String(c);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    wrap.appendChild(tbl);
+    return wrap;
+  }
+  function chips(items) {
+    var box = make('div', 'chips');
+    (items || []).forEach(function (x) { box.appendChild(make('span', 'chip', x)); });
+    return box;
+  }
+  function panel(titleEn, titleZh, subEn, subZh) {
+    var sec = make('section', 'panel');
+    var head = make('div', 'panel-head');
+    var left = make('div');
+    left.appendChild(bi('h2', null, titleEn, titleZh));
+    if (subEn) left.appendChild(bi('p', 'sub', subEn, subZh || ''));
+    head.appendChild(left);
+    sec.appendChild(head);
+    return sec;
+  }
+  function note(en, zh) {
+    return bi('p', 'note', en, zh);
+  }
+  function fileLink(rel, label) {
+    return safeLink('/examples/output/end_to_end/' + rel, label || rel);
+  }
+  function statusPill(status, confidence) {
+    var cls = status === 'classified' ? 'ok' : 'warn';
+    var span = make('span', 'pill ' + cls, status + (confidence ? ' · ' + confidence : ''));
+    return span;
+  }
+  function addH3(sec, en, zh, extra) {
+    var h = bi('h3', null, en, zh);
+    if (extra) append(h, ' ', extra);
+    sec.appendChild(h);
+  }
+
+  function render(data) {
+    lastData = data;
+    clear(resultEl);
+    errorBox.hidden = true;
+
+    var blocks = data.blocks || {};
+    var cls = blocks.classification || {};
+    var summary = data.summary || {};
+
+    // update badge
+    var dv = document.getElementById('badge-data-version');
+    if (dv && data.data_version) {
+      var en = 'Data version ' + data.data_version;
+      var zh = '数据版本 ' + data.data_version;
+      dv.setAttribute('data-i18n', en + '|' + zh);
+      dv.textContent = t(en, zh);
+    }
+
+    // ---- 1. run summary ----
+    var ov = panel('Run summary', '运行摘要',
+      'Primary sequence and aggregate summary from blocks.json', '来自 blocks.json 的主序列与汇总信息');
+    var paramsText = Object.keys(data.params || {}).sort().map(function (k) {
+      return k + '=' + data.params[k];
+    }).join(', ');
+    ov.appendChild(kv([
+      ['Title', '标题', data.title],
+      ['Primary query', '主查询序列', data.primary_query_id],
+      ['Generated (fixed timestamp)', '生成时间（固定）', data.generated],
+      ['Data version', '数据版本', data.data_version],
+      ['Engine version', '引擎版本', data.engine_version],
+      ['Parameters', '参数', paramsText],
+      ['Sequences / classified / uncertain', '序列数 / 已分类 / 不确定', String(summary.n_sequences) + ' / ' + String(summary.n_classified) + ' / ' + String(summary.n_uncertain)],
+      ['Total nucleotides', '总核苷酸数', fmtInt(summary.total_nt)]
+    ]));
+    addH3(ov, 'Summary table (summary.rows)', '汇总表（summary.rows）');
+    var srows = (summary.rows || []).map(function (r) {
+      return [
+        r.query_id, fmtInt(r.length), statusPill(r.status, r.confidence), r.reason || '—',
+        r.best_accession || '—', r.species_ncbi || '—', r.species_ictv || '—',
+        fmt(r.kmer_containment, 4), fmt(r.aligned_identity_pct, 2),
+        fmtInt(r.n_orfs), fmtInt(r.n_hosts), fmtInt(r.n_vectors), fmtInt(r.n_diseases),
+        fmtInt(r.n_regulatory_rows), fmtInt(r.n_primers), fmtInt(r.n_evidence_records)
+      ];
+    });
+    ov.appendChild(table([
+      { en: 'Query', zh: '查询' }, { en: 'Length', zh: '长度', num: true },
+      { en: 'Status', zh: '状态' }, { en: 'Reason', zh: '原因' },
+      { en: 'Best hit', zh: '最佳命中' }, { en: 'Species (NCBI)', zh: '物种 (NCBI)' },
+      { en: 'Species (ICTV)', zh: '物种 (ICTV)' },
+      { en: 'Containment', zh: '包含度', num: true }, { en: 'Identity %', zh: '一致性 %', num: true },
+      { en: 'ORFs', zh: 'ORF 数', num: true }, { en: 'Hosts', zh: '宿主数', num: true },
+      { en: 'Vectors', zh: '媒介数', num: true }, { en: 'Diseases', zh: '病害数', num: true },
+      { en: 'Reg. rows', zh: '监管行数', num: true }, { en: 'Primer pairs', zh: '引物对数', num: true },
+      { en: 'Evidence', zh: '证据数', num: true }
+    ], srows));
+    ov.appendChild(note(
+      'status and reason come from the engine thresholds (min_len, min_containment). For uncertain rows the species columns and lookup counts are the best-hit suggestion only.',
+      'status 与 reason 来自引擎阈值（min_len、min_containment）。对不确定行，物种列与查询计数仅代表最佳命中建议。'));
+    resultEl.appendChild(ov);
+
+    // ---- 2. classification ----
+    var cp = panel('Classification', '分类结果', 'Best similarity hit and top screening hits', '最佳相似性命中与前若干筛选命中');
+    var best = cls.best_hit;
+    if (best) {
+      cp.appendChild(kv([
+        ['Status', '状态', statusPill(cls.status, cls.confidence)],
+        ['Reason', '原因', cls.reason || '—'],
+        ['Query length', '查询长度', fmtInt(cls.length) + ' nt'],
+        ['Best hit accession', '最佳命中登录号', best.accession],
+        ['Species (NCBI)', '物种 (NCBI)', best.species_ncbi],
+        ['Species (ICTV)', '物种 (ICTV)', best.species_ictv],
+        ['Family / genus / order', '科 / 属 / 目', [best.family, best.genus, best.order].filter(Boolean).join(' / ') || '—'],
+        ['Reference length / segment', '参考长度 / 片段', fmtInt(best.length) + ' nt' + (best.segment ? ' · ' + best.segment : '')],
+        ['k-mer containment', 'k-mer 包含度', fmt(best.kmer_containment, 4)],
+        ['Aligned identity %', '比对一致性 %', fmt(best.aligned_identity_pct, 2)],
+        ['Confidence', '置信度', best.confidence || cls.confidence]
+      ]));
+    } else {
+      append(cp, bi('p', 'muted', 'No best hit: the query produced no usable ACGT k-mer sketch.', '无最佳命中：查询序列没有可用的 ACGT k-mer 指纹。'));
+      append(cp, kv([['Status', '状态', statusPill(cls.status, cls.confidence)], ['Reason', '原因', cls.reason || '—']]));
+    }
+    var hits = cls.hits || [];
+    addH3(cp, 'Top hits (classification.hits)', '前若干命中（classification.hits）');
+    if (hits.length) {
+      cp.appendChild(table([
+        { en: 'Rank', zh: '排名', num: true }, { en: 'Accession', zh: '登录号' },
+        { en: 'Species (NCBI)', zh: '物种 (NCBI)' }, { en: 'Species (ICTV)', zh: '物种 (ICTV)' },
+        { en: 'Family', zh: '科' }, { en: 'Genus', zh: '属' }, { en: 'Order', zh: '目' },
+        { en: 'Length', zh: '长度', num: true },
+        { en: 'Containment', zh: '包含度', num: true }, { en: 'Jaccard', zh: 'Jaccard', num: true },
+        { en: 'Identity %', zh: '一致性 %', num: true }
+      ], hits.map(function (h) {
+        return [
+          fmtInt(h.rank), h.accession, h.species_ncbi, h.species_ictv, h.family || '—',
+          h.genus || '—', h.order || '—', fmtInt(h.length),
+          fmt(h.containment, 4), fmt(h.jaccard, 4), fmt(h.aligned_identity_pct, 2)
+        ];
+      })));
+    } else {
+      append(cp, bi('p', 'muted', 'No screening hits (empty query sketch).', '无筛选命中（查询指纹为空）。'));
+    }
+    append(cp, note(cls.note || '', cls.note || ''));
+    resultEl.appendChild(cp);
+
+    // ---- 3. identity ----
+    var idb = blocks.identity || {};
+    var ip = panel('Identity & similarity', '一致性与相似性', 'Sketch containment and optional pairwise alignment identity', '指纹包含度与可选的双序列比对一致性');
+    append(ip, bi('p', null, 'Method: ' + (idb.method || '—'), '方法：' + (idb.method || '—')));
+    var ih = idb.top_hits || [];
+    if (ih.length) {
+      ip.appendChild(table([
+        { en: 'Accession', zh: '登录号' }, { en: 'Species', zh: '物种' },
+        { en: 'Containment', zh: '包含度', num: true }, { en: 'Jaccard', zh: 'Jaccard', num: true },
+        { en: 'Aligned identity %', zh: '比对一致性 %', num: true }
+      ], ih.map(function (x) {
+        return [x.accession, x.species || '—', fmt(x.containment, 4), fmt(x.jaccard, 4), fmt(x.aligned_identity_pct, 2)];
+      })));
+    } else {
+      append(ip, bi('p', 'muted', 'No identity hits available.', '没有可用的相似性命中。'));
+    }
+    append(ip, note(idb.note || '', idb.note || ''));
+    resultEl.appendChild(ip);
+
+    // ---- 4. annotation (ORFs) ----
+    var ann = blocks.annotation || {};
+    var ap = panel('ORF annotation (six-frame)', 'ORF 注释（六框）',
+      'Predicted open reading frames — no homology annotation', '预测的开放阅读框——不含同源注释');
+    ap.appendChild(kv([
+      ['Total ORFs ≥ ' + String(ann.min_length_nt || 100) + ' nt', 'ORF 总数（≥ ' + String(ann.min_length_nt || 100) + ' nt）', fmtInt(ann.n_orfs)],
+      ['Rows shown (cap ' + String(ann.max_rows || 50) + ')', '展示行数（上限 ' + String(ann.max_rows || 50) + '）', fmtInt(ann.n_returned)]
+    ]));
+    var orfs = ann.orfs || [];
+    if (orfs.length) {
+      ap.appendChild(table([
+        { en: 'ORF', zh: 'ORF' }, { en: 'Strand', zh: '链' },
+        { en: 'Start', zh: '起点', num: true }, { en: 'End', zh: '终点', num: true },
+        { en: 'Length (nt)', zh: '长度 (nt)', num: true }, { en: 'Length (aa)', zh: '长度 (aa)', num: true },
+        { en: 'Protein preview (first 20 aa)', zh: '蛋白预览（前 20 aa）' }
+      ], orfs.map(function (o) {
+        return [
+          o.orf_id, o.strand, fmtInt(o.start), fmtInt(o.end), fmtInt(o.length_nt),
+          fmtInt(o.length_aa), make('span', 'mono', o.protein_preview || '')
+        ];
+      })));
+    } else {
+      append(ap, bi('p', 'muted', 'No ORFs met the length threshold.', '没有 ORF 达到长度阈值。'));
+    }
+    append(ap, note(ann.note || '', ann.note || ''));
+    var orfLink = make('p', 'small');
+    append(orfLink, bi('span', null, 'Full table: ', '完整表格：'), fileLink('orfs.tsv'));
+    ap.appendChild(orfLink);
+    resultEl.appendChild(ap);
+
+    // ---- 5. host & vector ----
+    var hv = blocks.host_vector || {};
+    var hp = panel('Hosts, vectors & transmission', '宿主、媒介与传播',
+      'Local host-range and curated transmission layers', '本地宿主范围与人工整理传播证据层');
+    hp.appendChild(kv([
+      ['Species', '物种', [hv.species_ncbi, hv.species_ictv].filter(Boolean).join(' / ') || '—'],
+      ['Distinct hosts matched', '匹配宿主数', fmtInt(hv.n_hosts)],
+      ['Vectors (curated)', '媒介数（人工整理）', fmtInt(hv.n_vectors)],
+      ['Transmission items', '传播条目数', fmtInt(hv.n_transmission)]
+    ]));
+    var hosts = hv.hosts || [];
+    addH3(hp, 'Host range (host_vector.hosts, top 20)', '宿主范围（host_vector.hosts，前 20）');
+    if (hosts.length) {
+      hp.appendChild(table([
+        { en: 'Host', zh: '宿主' }, { en: 'Records (count)', zh: '记录数', num: true },
+        { en: 'Source', zh: '来源' }
+      ], hosts.map(function (x) { return [x.name, fmtInt(x.count), x.source || '—']; })));
+    } else {
+      append(hp, bi('p', 'muted', 'No host-range rows matched this species in virus_host_full.json.', 'virus_host_full.json 中没有匹配该物种的宿主范围记录。'));
+    }
+    var vectors = hv.vectors || [];
+    addH3(hp, 'Vectors (relation_evidence)', '媒介（relation_evidence）');
+    if (vectors.length) append(hp, chips(vectors));
+    else append(hp, bi('p', 'muted', 'No curated vector entry for this species.', '该物种没有人工整理的媒介记录。'));
+    var trans = hv.transmission || [];
+    if (trans.length) {
+      addH3(hp, 'Transmission triplets (host → vector)', '传播三元组（宿主 → 媒介）');
+      hp.appendChild(table([
+        { en: 'Host', zh: '宿主' }, { en: 'Vector', zh: '媒介' },
+        { en: 'Mode', zh: '方式' }, { en: 'Evidence DOI', zh: '证据 DOI' }
+      ], trans.map(function (x) {
+        var doi = x.evidence_doi || '';
+        var doiNode;
+        if (/^10\./.test(doi)) doiNode = safeLink('https://doi.org/' + doi, doi);
+        else doiNode = document.createTextNode(doi || '—');
+        return [x.host || '—', x.vector || '—', x.mode || '—', doiNode];
+      })));
+    }
+    append(hp, note(hv.note || '', hv.note || ''));
+    resultEl.appendChild(hp);
+
+    // ---- 6. symptoms ----
+    var sy = blocks.symptoms || {};
+    var sp = panel('Disease & symptom layers', '病害与症状层',
+      'Disease links and layer counts from disease_layers_index.json', '来自 disease_layers_index.json 的病害关联与分层计数');
+    sp.appendChild(kv([
+      ['Matched virus_index key', '匹配的 virus_index 键', sy.matched_key || '—'],
+      ['Diseases linked', '关联病害数', fmtInt(sy.n_diseases)],
+      ['Photo count', '照片数', fmtInt(sy.photo_count)],
+      ['Control count', '防控条目数', fmtInt(sy.control_count)],
+      ['Regulatory count (disease layer)', '监管条目数（病害层）', fmtInt(sy.regulatory_count)]
+    ]));
+    var dis = sy.diseases || [];
+    if (dis.length) {
+      sp.appendChild(table([
+        { en: 'Disease ID', zh: '病害 ID' }, { en: 'Name', zh: '名称' },
+        { en: 'Symptoms (label_en)', zh: '症状（label_en）' },
+        { en: 'Virus evidence status', zh: '病毒证据状态' }
+      ], dis.map(function (d) {
+        return [d.id, d.name || '—', (d.symptoms && d.symptoms.length) ? d.symptoms.join(', ') : '—', d.evidence_status || '—'];
+      })));
+    } else {
+      append(sp, bi('p', 'muted', 'No disease-layer entry matched this species.', '没有匹配该物种的病害层条目。'));
+    }
+    append(sp, note(sy.note || '', sy.note || ''));
+    resultEl.appendChild(sp);
+
+    // ---- 7. quarantine ----
+    var qb = blocks.quarantine || {};
+    var qp = panel('Quarantine & regulatory status', '检疫与监管状态',
+      'Jurisdiction-level rows from virus_regulatory_status.json', '来自 virus_regulatory_status.json 的各法域条目');
+    qp.appendChild(kv([
+      ['Matched rows', '匹配行数', fmtInt(qb.n_rows)],
+      ['Jurisdictions', '法域数', fmtInt(qb.n_jurisdictions)],
+      ['Match mode', '匹配方式', qb.match_mode || '—']
+    ]));
+    if ((qb.jurisdictions || []).length) {
+      addH3(qp, 'Jurisdiction codes', '法域代码');
+      qp.appendChild(chips(qb.jurisdictions));
+    }
+    var qrows = qb.rows || [];
+    if (qrows.length) {
+      qp.appendChild(table([
+        { en: 'ISO3', zh: 'ISO3' }, { en: 'Jurisdiction', zh: '法域' },
+        { en: 'Status group', zh: '状态分组' }, { en: 'Status (raw)', zh: '状态（原文）' },
+        { en: 'Coverage', zh: '覆盖范围' }, { en: 'Official source', zh: '官方来源' }
+      ], qrows.map(function (r) {
+        var src = (r.source_url ? safeLink(r.source_url, 'source') : document.createTextNode('—'));
+        return [r.iso3, r.name, r.status_group, r.status_raw, r.coverage || '—', src];
+      })));
+    } else {
+      append(qp, bi('p', 'muted', 'No regulatory rows matched this species.', '没有匹配该物种的监管条目。'));
+    }
+    append(qp, note(qb.note || '', qb.note || ''));
+    resultEl.appendChild(qp);
+
+    // ---- 8. primers ----
+    var pr = blocks.primers || {};
+    var pp = panel('Primer candidates', '候选引物',
+      'Species-label matched rows from primer_reference.tsv', '按物种标签匹配 primer_reference.tsv 的行');
+    pp.appendChild(kv([
+      ['Matched species label', '匹配的物种标签', pr.species_key || '—'],
+      ['Matching rows', '匹配行数', fmtInt(pr.n_rows)],
+      ['Unique primer pairs', '唯一引物对数', fmtInt(pr.n_pairs)]
+    ]));
+    var prows = pr.rows || [];
+    if (prows.length) {
+      pp.appendChild(table([
+        { en: 'Type', zh: '类型' }, { en: 'Pair ID', zh: '引物对 ID' },
+        { en: 'Forward sequence', zh: '正向序列' }, { en: 'Reverse sequence', zh: '反向序列' }
+      ], prows.map(function (r) {
+        return [r.type || '—', r.pair_id || '—', make('span', 'mono', r.fwd || ''), make('span', 'mono', r.rev || '')];
+      })));
+    } else {
+      append(pp, bi('p', 'muted', 'No primer rows matched this species; 0 is an honest lookup result.', '没有匹配该物种的引物行；0 是诚实的查询结果。'));
+    }
+    append(pp, note(pr.note || '', pr.note || ''));
+    resultEl.appendChild(pp);
+
+    // ---- 9. phylogeny ----
+    var ph = blocks.phylogeny || {};
+    var php = panel('Exploratory phylogeny', '探索性系统发育',
+      'Neighbour-joining on k-mer Jaccard distance', '基于 k-mer Jaccard 距离的邻接法');
+    append(php, bi('p', null, 'Method: ' + (ph.method || '—'), '方法：' + (ph.method || '—')));
+    append(php, make('pre', 'newick', ph.newick || ''));
+    if ((ph.tips || []).length) {
+      addH3(php, 'Tips (' + ph.tips.length + ')', '叶节点（' + ph.tips.length + '）');
+      php.appendChild(chips(ph.tips));
+    }
+    append(php, note(ph.note || '', ph.note || ''));
+    var treeLink = make('p', 'small');
+    append(treeLink, bi('span', null, 'Newick file: ', 'Newick 文件：'), fileLink('tree.newick'));
+    php.appendChild(treeLink);
+    resultEl.appendChild(php);
+
+    // ---- 10. evidence ----
+    var ev = blocks.evidence || {};
+    var ep = panel('Evidence records', '证据记录',
+      'Strict species-equality matches from evidence.json', '来自 evidence.json 的物种名严格相等匹配');
+    ep.appendChild(kv([
+      ['Matched records', '匹配记录数', fmtInt(ev.count)],
+      ['Species queried', '查询物种', [ev.species_ncbi, ev.species_ictv].filter(Boolean).join(' / ') || '—']
+    ]));
+    var recs = ev.records || [];
+    if (recs.length) {
+      ep.appendChild(table([
+        { en: 'ID', zh: 'ID' }, { en: 'Dimension', zh: '维度' }, { en: 'Fact type', zh: '事实类型' },
+        { en: 'Value', zh: '取值' }, { en: 'Quote', zh: '引文' },
+        { en: 'Review status', zh: '审核状态' }, { en: 'Source', zh: '来源' }
+      ], recs.map(function (r) {
+        return [r.id, r.dimension || '—', r.fact_type || '—', r.value || '—', r.quote || '—',
+          r.review_status || '—', r.source_url ? safeLink(r.source_url, 'source') : '—'];
+      })));
+    } else {
+      append(ep, bi('p', 'muted', 'No evidence records matched this species in evidence.json (count = 0); empty does not mean absence.', 'evidence.json 中没有匹配该物种的证据记录（count = 0）；为空不代表不存在。'));
+    }
+    append(ep, note(ev.note || '', ev.note || ''));
+    resultEl.appendChild(ep);
+
+    // ---- 11. sources & provenance ----
+    var src = (data.sources || ev.sources || []);
+    var srp = panel('Sources, versions & provenance', '来源、版本与溯源',
+      'Datasets actually consulted for this run', '本次运行实际查询的数据集');
+    if (src.length) {
+      srp.appendChild(table([
+        { en: 'Layer', zh: '层' }, { en: 'Dataset', zh: '数据集' },
+        { en: 'Version', zh: '版本' }, { en: 'Records used', zh: '使用记录数', num: true },
+        { en: 'Page', zh: '页面' }
+      ], src.map(function (s) {
+        var page = s.url ? safeLink(s.url, s.url) : document.createTextNode('—');
+        return [s.layer, make('span', 'mono', s.dataset || ''), s.version || '—', fmtInt(s.n), page];
+      })));
+    } else {
+      append(srp, bi('p', 'muted', 'No source entries found in blocks.json.', 'blocks.json 中没有来源条目。'));
+    }
+    srp.appendChild(note(
+      'This deterministic example was generated by scripts/build_examples.py from local datasets (not a diagnosis). See manifest.json for file hashes and method notes; see README.txt for all column definitions.',
+      '本确定性示例由 scripts/build_examples.py 基于本地数据集生成（不是诊断）。文件哈希与方法说明见 manifest.json；列定义见 README.txt。'));
+    var linkP = make('p', 'small');
+    append(linkP,
+      bi('span', null, 'Manifest: ', '清单：'), fileLink('manifest.json'), ' · ',
+      bi('span', null, 'Output README: ', '输出说明：'), fileLink('README.txt'), ' · ',
+      bi('span', null, 'Input FASTA: ', '输入 FASTA：'), safeLink('/examples/input/tmv_NC_001367.1.fasta', 'tmv_NC_001367.1.fasta'));
+    srp.appendChild(linkP);
+    resultEl.appendChild(srp);
+
+    if (window.PVDB_i18n && typeof PVDB_i18n.apply === 'function') {
+      try { PVDB_i18n.apply(); } catch (e) {}
+    }
+  }
+
+  function showError(err) {
+    clear(resultEl);
+    errorBox.hidden = false;
+    var msg = (err && err.message) ? err.message : String(err || 'unknown error');
+    errorDetail.textContent = ' (' + msg + ') ';
+    var p = make('p', 'notice info');
+    append(p,
+      bi('strong', null, 'Showing static fallback. ', '显示静态回退内容。'),
+      bi('span', null, 'The real result could not be fetched from ', '无法从以下地址获取真实结果：'),
+      make('code', null, DATA_URL),
+      bi('span', null, '. Raw output files are linked in the “Output files and downloads” section below.', '。原始输出文件见下方“输出文件与下载”部分。'));
+    resultEl.appendChild(p);
+    if (window.PVDB_i18n && typeof PVDB_i18n.apply === 'function') {
+      try { PVDB_i18n.apply(); } catch (e) {}
+    }
+  }
+
+  document.addEventListener('pvdb:langchange', function () {
+    if (lastData) render(lastData);
+  });
+
+  fetch(DATA_URL, { cache: 'no-store' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' loading ' + DATA_URL);
+      return r.json();
+    })
+    .then(function (data) {
+      if (window.PVDB_i18n && typeof PVDB_i18n.apply === 'function') {
+        try { PVDB_i18n.apply(); } catch (e) {}
+      }
+      render(data);
+    })
+    .catch(showError);
+})();
+</script>
+</body>
+</html>

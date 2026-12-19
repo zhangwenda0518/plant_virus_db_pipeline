@@ -79,7 +79,9 @@
   .mrail{display:none;position:fixed;inset:auto 10px 10px;z-index:92;max-height:78vh;
     top:auto;border-radius:14px;box-shadow:0 18px 50px rgba(10,30,50,.28)}
   .mrail.open{display:block}
-  .mrail-fab{display:inline-flex;align-items:center;gap:6px;position:fixed;right:14px;bottom:14px;
+  /* 2026-12-13: 避开右下角 AI 助手球（#pvai-btn：48px，right/bottom:24px，z-index:9999）。
+     原来 right:14px;bottom:14px 时 FAB 被球压住、指针事件被拦截，窄屏点不开筛选。 */
+  .mrail-fab{display:inline-flex;align-items:center;gap:6px;position:fixed;right:88px;bottom:28px;
     z-index:91;border:1px solid var(--ms-accent);background:var(--ms-accent);color:#fff;
     border-radius:999px;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;
     box-shadow:0 8px 22px rgba(20,70,110,.28)}

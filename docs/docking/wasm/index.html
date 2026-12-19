@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Browser Docking (WASM) — Plant Virus DB|浏览器对接 — Plant Virus DB">Browser Docking (WASM) — Plant Virus DB</title>
+<script src="/lib/3dmol/3Dmol-min.js"></script>
+<style>
+:root{--ink:#1a5276;--ink2:#1f6fa9;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:var(--ink2);text-decoration:none}a:hover{text-decoration:underline}
+.hero{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#2c6e49 100%);color:#fff;padding:30px 24px 24px}
+.hero-in{max-width:1200px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:24px}
+.hero p{margin:0;font-size:13px;opacity:.92;max-width:980px}
+.hero .meta{margin-top:10px;font-size:12px;opacity:.8}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 24px 50px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.panel h2{margin:0 0 12px;font-size:16px;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.drop{border:2px dashed #c8d4de;border-radius:12px;padding:22px 16px;text-align:center;background:#fbfcfd;transition:.15s;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--ink2);background:#f4f9fd}
+.drop b{display:block;font-size:14px;color:#2c3e50;margin-bottom:8px}
+.drop .btnpick{display:inline-block;padding:9px 22px;border:1px solid #cfdae4;border-radius:8px;background:#f2f5f8;font-size:13px;color:#34495e;cursor:pointer}
+.drop .hint{margin-top:8px;font-size:11.5px;color:var(--muted)}
+.drop .picked{margin-top:6px;font-size:12px;color:var(--green);word-break:break-all}
+.optrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.optrow select{padding:5px 8px;border:1px solid #cfdae4;border-radius:7px;background:#fff;font-size:12.5px}
+.actions{text-align:center;margin-top:16px}
+.go{padding:12px 44px;font-size:16px;border-radius:10px;border:1px solid #b9c6d2;background:linear-gradient(#fbfcfd,#eef2f6);cursor:pointer;color:#1f2d3d}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:12px;color:#41576b;background:#fbfcfd;border-left:3px solid #b9d3e4;padding:9px 12px;border-radius:0 8px 8px 0;margin-top:12px}
+.progress{font-size:13px;color:#34495e}
+.progress ol{margin:8px 0 0 18px;padding:0}
+.progress li{margin:2px 0;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:#f7fafc;color:var(--muted)}
+.badge.run{background:#eaf3fd;color:#1f6fa9;border-color:#cfe0f2}
+.badge.ok{background:#eef6f0;color:#2c6e49;border-color:#d3e8da}
+.badge.err{background:#fdeeee;color:#b03a3a;border-color:#f0cfcf}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}
+th{background:#f7fafc;font-size:11.5px;color:var(--muted)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#viewer{position:relative;width:100%;height:520px;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#fff}
+.row{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
+@media(max-width:900px){.row{grid-template-columns:1fr}}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #cfe0f2;border-top-color:#1f6fa9;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+pre.log{max-height:160px;overflow:auto;background:#0f1b24;color:#cfe3f2;font-size:11px;padding:10px 12px;border-radius:8px;margin:8px 0 0;white-space:pre-wrap}
+.dl{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.dl a{padding:7px 14px;border:1px solid #cfdae4;border-radius:8px;background:#f7fafc;font-size:12.5px}
+.kv{font-size:12px;color:var(--muted);line-height:1.9}
+.kv b{color:#34495e}
+.pose-row{cursor:pointer}
+.pose-row:hover{background:#f7fafc}
+.pose-row.on{background:#eef6f0}
+code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2f5f8;padding:1px 5px;border-radius:4px}
+
+.dock-pages{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.dock-pages a{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#41576b;font-size:13px;font-weight:600;text-decoration:none;box-shadow:0 1px 2px rgba(20,60,90,.04);transition:.15s}
+.dock-pages a:hover{border-color:#b9cfe0;background:#f7fbfe;text-decoration:none}
+.dock-pages a.on{background:linear-gradient(135deg,#134e6f,#1f6fa9);color:#fff;border-color:#1a5276;box-shadow:0 2px 8px rgba(26,82,118,.22)}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=15"></script>
+<script src="/i18n.js?v=6"></script>
+<div class="hero"><div class="hero-in">
+  <h1 data-i18n="Browser Docking (WASM)|浏览器对接">Browser Docking (WASM)</h1>
+  <p>AutoDock Vina 1.2.7 编译成 WebAssembly，直接在本机浏览器里跑。服务器只做受体/配体 → PDBQT 准备（约 1–2 秒），
+     对接搜索完全走访客自己的 CPU，不再占用服务器算力，也不会把站点卡住。</p>
+  <div class="meta">引擎 AutoDock Vina 1.2.7（单线程 / 自编 pthread 多线程，与服务器同版本）/ 1.1.2（Webina 多线程）· HTTPS 下自动优先 1.2.7 多核 · 首次加载约 0.6–1.5 MB · 建议桌面版 Chrome / Edge</div>
+</div></div>
+
+<div class="wrap">
+  <nav class="dock-pages" aria-label="Docking sub-pages">
+    <a href="/docking/" data-i18n="Docking Workbench|分子对接工作台">Docking Workbench</a>
+    <a href="/docking/tools/" data-i18n="Research Tools|研究工具">Research Tools</a>
+    <a href="/docking/wasm/" class="on" aria-current="page" data-i18n="Browser Docking (WASM)|浏览器对接">Browser Docking (WASM)</a>
+  </nav>
+  <div class="panel">
+    <h2>1. 上传结构</h2>
+    <div class="grid2">
+      <div class="drop" id="recDrop">
+        <b data-i18n="Receptor|受体">Receptor</b>
+        <span class="btnpick">选择 PDB / mmCIF 文件</span>
+        <div class="hint">植物病毒蛋白结构；也支持从 RCSB 下载的 .pdb / .cif</div>
+        <div class="picked" id="recName"></div>
+        <input type="file" id="recFile" accept=".pdb,.cif,.mmcif,.ent" hidden>
+      </div>
+      <div class="drop" id="ligDrop">
+        <b data-i18n="Ligand|配体">Ligand</b>
+        <span class="btnpick" data-i18n="SDF / MOL / MOL2 / SMILES|选择">SDF / MOL / MOL2 / SMILES</span>
+        <div class="hint">2D SDF 会先在服务器生成 3D 构象</div>
+        <div class="picked" id="ligName"></div>
+        <input type="file" id="ligFile" accept=".sdf,.mol,.mol2,.smi,.smiles,.txt" hidden>
+      </div>
+    </div>
+
+    <div class="optrow">
+      <label>Exhaustiveness
+        <select id="exh">
+          <option value="4">4（快，约 1 分钟）</option>
+          <option value="8" selected>8（默认，与服务器一致）</option>
+          <option value="16">16（细，慢 2 倍）</option>
+        </select>
+      </label>
+      <label>引擎
+        <select id="engine">
+          <option value="auto" selected>自动（多核优先）</option>
+          <option value="v127mt">Vina 1.2.7 多线程（自编）</option>
+          <option value="v112">Vina 1.1.2 多线程（Webina）</option>
+          <option value="v127">Vina 1.2.7 单线程（与服务器一致）</option>
+        </select>
+      </label>
+      <label id="cpuWrap">线程
+        <select id="cpu">
+          <option value="2">2</option>
+          <option value="4" selected>4</option>
+        </select>
+      </label>
+      <span id="engineHint"></span>
+    </div>
+
+    <div class="actions">
+      <button class="go" id="runBtn" disabled>准备结构并开始浏览器对接</button>
+    </div>
+    <div class="note">
+      对接盒由服务器按配体中心自动计算（与 <a href="/docking/">在线对接工作台</a> 同一套规则）。
+      HTTPS 下自动优先 Vina 1.2.7 多线程（自编 pthread 构建，e=8 约 30–60 秒）；
+      也可手动选 1.1.2 多线程（Webina）或 1.2.7 单线程。HTTP 下只能单线程。
+      运行期间页面可正常滚动/切换标签页，关闭页面会中断本次对接。
+      WASM 构建：Vina 1.2.7 pthread 移植为本仓库自编（std::thread 版 parallel.h），
+      Webina 来自 <a href="https://github.com/durrantlab/webina" target="_blank" rel="noopener">Durrant Lab</a>，
+      许可见 <a href="/docking/wasm/mt/LICENSES-vina.txt">1.2.7 LICENSE</a> 与
+      <a href="/docking/wasm/Webina/LICENSE.md">Webina LICENSE</a>。
+    </div>
+  </div>
+
+  <div class="panel" id="progPanel" hidden>
+    <h2>2. 运行状态 <span class="badge" id="statusBadge">准备中</span></h2>
+    <div class="progress"><div id="statusLine"></div><ol id="steps"></ol></div>
+    <pre class="log" id="logBox"></pre>
+  </div>
+
+  <div class="panel" id="resPanel" hidden>
+    <h2>3. 结果</h2>
+    <div class="row">
+      <div>
+        <div id="viewer"></div>
+        <div class="dl" id="downloads"></div>
+      </div>
+      <div>
+        <table>
+          <thead><tr><th>Pose</th><th>Affinity (kcal/mol)</th><th>RMSD l.b.</th><th>RMSD u.b.</th></tr></thead>
+          <tbody id="scoreRows"></tbody>
+        </table>
+        <div class="kv" style="margin-top:12px">
+          <div>引擎：<b id="engineName">AutoDock Vina 1.2.7 (WASM, 单线程)</b></div>
+          <div data-i18n="center：|对接盒">center：<b id="boxCenter">-</b></div>
+          <div data-i18n="size：|对接盒">size：<b id="boxSize">-</b></div>
+          <div>浏览器耗时：<b id="elapsed">-</b></div>
+          <div>准备任务号：<b id="jobNo">-</b></div>
+        </div>
+        <div class="note" style="margin-top:12px">
+          点击表格行切换显示的 pose。1.2.7 单线程与 1.2.7 多线程结果一致（同为服务器版本，top1 通常差 ≤0.1 kcal/mol）；
+          1.1.2 多线程为兼容模式，top1 可能有 ±0.5 kcal/mol 差异。种子搜索在不同机器上不是逐位可复现。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/docking-api';
+const $ = (id) => document.getElementById(id);
+const state = { rec: null, lig: null, box: null, jobId: '', poses: [], receptorPdb: '', ligPdbqt: '', viewer: null };
+
+const ISOLATED = !!window.crossOriginIsolated;
+
+function refreshEngineUI() {
+  const v112 = document.querySelector('#engine option[value="v112"]');
+  const v127mt = document.querySelector('#engine option[value="v127mt"]');
+  if (!ISOLATED) {
+    if (v112) v112.disabled = true;
+    if (v127mt) v127mt.disabled = true;
+    $('engine').value = 'v127';
+    $('cpuWrap').style.display = 'none';
+    $('engineHint').textContent = (function(){ var l='en'; try{l=localStorage.getItem('pvdb_lang')||'en'; if(window.PVDB_i18n) l=PVDB_i18n.lang();}catch(e){} return l==='zh' ? '当前页面没有 SharedArrayBuffer，只能用单线程 Vina 1.2.7。' : 'SharedArrayBuffer is unavailable on this page, so only single-thread Vina 1.2.7 can be used.'; })();
+  } else {
+    if (v112) v112.disabled = false;
+    if (v127mt) v127mt.disabled = false;
+    $('cpuWrap').style.display = '';
+    $('engineHint').textContent = (function(){ var l='en'; try{l=localStorage.getItem('pvdb_lang')||'en'; if(window.PVDB_i18n) l=PVDB_i18n.lang();}catch(e){} return l==='zh' ? 'HTTPS：自动用 1.2.7 多线程（自编）；也可选 1.1.2 多线程 / 1.2.7 单线程。' : 'HTTPS: Vina 1.2.7 multi-thread is selected automatically (custom build); you can also choose 1.1.2 multi-thread / 1.2.7 single-thread.'; })();
+    const hw = navigator.hardwareConcurrency || 2;
+    $('cpu').value = String(Math.min(4, Math.max(2, hw)));
+  }
+}
+refreshEngineUI();
+
+function setStatus(text, cls) {
+  $('statusLine').innerHTML = text;
+  const b = $('statusBadge');
+  b.textContent = cls === 'ok' ? '完成' : cls === 'err' ? '失败' : '运行中';
+  b.className = 'badge ' + (cls || 'run');
+}
+function addStep(text) {
+  const li = document.createElement('li');
+  li.textContent = text;
+  $('steps').appendChild(li);
+}
+function log(text) {
+  const el = $('logBox');
+  el.textContent = text.length > 4000 ? text.slice(-4000) : text;
+  el.scrollTop = el.scrollHeight;
+}
+function fmtBytes(n) { return (n / 1024).toFixed(0) + ' KB'; }
+
+function bindDrop(dropId, inputId, nameId, key, accept) {
+  const drop = $(dropId), input = $(inputId);
+  const set = (f) => {
+    if (!f) return;
+    state[key] = f;
+    $(nameId).textContent = f.name + ' · ' + fmtBytes(f.size);
+    $('runBtn').disabled = !(state.rec && state.lig);
+  };
+  drop.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => set(input.files[0]));
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, (e) => {
+    e.preventDefault(); drop.classList.add('over');
+  }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => {
+    e.preventDefault(); drop.classList.remove('over');
+  }));
+  drop.addEventListener('drop', (e) => {
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    if (accept && !accept.some(ext => f.name.toLowerCase().endsWith(ext))) {
+      setStatus('文件类型不支持：' + f.name, 'err');
+      return;
+    }
+    set(f);
+  });
+}
+bindDrop('recDrop', 'recFile', 'recName', 'rec', ['.pdb', '.cif', '.mmcif', '.ent']);
+bindDrop('ligDrop', 'ligFile', 'ligName', 'lig', ['.sdf', '.mol', '.mol2', '.smi', '.smiles', '.txt']);
+
+async function fetchText(url) {
+  const r = await fetch(url);
+  if (!r.ok) {
+    let msg = 'HTTP ' + r.status;
+    try { msg = (await r.json()).error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return r.text();
+}
+
+async function prepare() {
+  const fd = new FormData();
+  fd.append('receptor', state.rec);
+  fd.append('ligand', state.lig);
+  const r = await fetch(API + '/api/prep', { method: 'POST', body: fd });
+  let d = null;
+  try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d || d.error) throw new Error((d && d.error) || ('准备失败 HTTP ' + r.status));
+  return d;
+}
+
+function parsePoses(pdbqt) {
+  const blocks = pdbqt.split(/\r?\n(?=MODEL)/).filter(b => b.trim().startsWith('MODEL'));
+  if (!blocks.length) {
+    return [{ text: pdbqt, affinity: null, rmsd_lb: null, rmsd_ub: null }];
+  }
+  return blocks.map((text) => {
+    const m = text.match(/REMARK VINA RESULT:\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/);
+    return {
+      text: text.trim() + '\n',
+      affinity: m ? +m[1] : null,
+      rmsd_lb: m ? +m[2] : null,
+      rmsd_ub: m ? +m[3] : null,
+    };
+  });
+}
+
+function runVina(receptor, ligand, box, opts, onStarted) {
+  return new Promise((resolve, reject) => {
+    const w = new Worker('./docking-worker.js', { type: 'module' });
+    let settled = false;
+    const finish = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      w.terminate();
+      fn(arg);
+    };
+    w.onmessage = (e) => {
+      const d = e.data || {};
+      if (d.type === 'loading') {
+        setStatus('<span class="spin"></span>加载 Vina 1.2.7 WebAssembly…');
+      } else if (d.type === 'started') {
+        if (onStarted) onStarted(d);
+      } else if (d.type === 'done') {
+        if (!d.result || !d.result.ok) {
+          finish(reject, new Error((d.result && d.result.error) || 'Vina 运行失败'));
+        } else {
+          finish(resolve, d.result);
+        }
+      } else if (d.type === 'error') {
+        finish(reject, new Error(d.error || 'worker 错误'));
+      }
+    };
+    w.onerror = (e) => finish(reject, new Error((document.documentElement.lang === 'zh-CN' ? 'worker 加载失败：' : 'Worker failed to load: ') + (e.message || e)));
+    w.postMessage({
+      cmd: 'dock',
+      receptor,
+      ligand,
+      center: box.center,
+      size: box.size,
+      exhaustiveness: opts.exhaustiveness,
+      seed: 42,
+    });
+  });
+}
+
+function runVinaMt(receptor, ligand, box, opts, onStarted) {
+  return new Promise((resolve, reject) => {
+    const w = new Worker('./docking-worker-mt.js', { type: 'module' });
+    let settled = false;
+    const finish = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      w.terminate();
+      fn(arg);
+    };
+    w.onmessage = (e) => {
+      const d = e.data || {};
+      if (d.type === 'loading') {
+        setStatus('<span class="spin"></span>加载 Vina 1.2.7 多线程 WebAssembly…');
+      } else if (d.type === 'started') {
+        if (onStarted) onStarted(d);
+      } else if (d.type === 'done') {
+        if (!d.result || !d.result.ok) {
+          finish(reject, new Error((d.result && d.result.error) || 'Vina 运行失败'));
+        } else {
+          finish(resolve, d.result);
+        }
+      } else if (d.type === 'error') {
+        finish(reject, new Error(d.error || 'worker 错误'));
+      }
+    };
+    w.onerror = (e) => finish(reject, new Error((document.documentElement.lang === 'zh-CN' ? 'worker 加载失败：' : 'Worker failed to load: ') + (e.message || e)));
+    w.postMessage({
+      cmd: 'dock',
+      receptor,
+      ligand,
+      center: box.center,
+      size: box.size,
+      exhaustiveness: opts.exhaustiveness,
+      cpu: opts.cpu,
+      seed: 42,
+    });
+  });
+}
+
+async function waitForFs(Module, path, timeoutMs) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < timeoutMs) {
+    try {
+      const st = Module.FS.analyzePath(path);
+      if (st && st.exists) {
+        const txt = Module.FS.readFile(path, { encoding: 'utf8' });
+        if (txt && txt.includes('MODEL')) return txt;
+      }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 300));
+  }
+  throw new Error((document.documentElement.lang === 'zh-CN' ? '等待 Vina 输出超时' : 'Timed out waiting for Vina output.'));
+}
+
+// Webina 1.0.5 / Vina 1.1.2：pthread + SharedArrayBuffer，多线程；
+// 仅在 crossOriginIsolated（HTTPS + COOP/COEP）时可用。
+async function runWebina(receptor, ligand, box, opts) {
+  const { default: VINA } = await import('./Webina/vina.js');
+  let stdout = '';
+  let stderr = '';
+  let exited = false;
+  let resolveExit = null;
+  const exitP = new Promise(r => { resolveExit = r; });
+  setStatus('<span class="spin"></span>加载 Vina 1.1.2 WebAssembly（多线程）…');
+  const Module = await VINA({
+    noInitialRun: true,
+    print: (s) => {
+      stdout += s + '\n';
+      log(stdout);
+      const m = stdout.match(/(\d+)%/g);
+      if (m) setStatus('<span class="spin"></span>Vina 1.1.2 多线程搜索中… ' + m[m.length - 1]);
+    },
+    printErr: (s) => { stderr += s + '\n'; },
+    setStatus: () => {},
+    onExit: (code) => { if (!exited) { exited = true; resolveExit(code); } },
+  });
+  Module.FS.writeFile('/receptor.pdbqt', receptor);
+  Module.FS.writeFile('/ligand.pdbqt', ligand);
+  const args = [
+    '--receptor', '/receptor.pdbqt',
+    '--ligand', '/ligand.pdbqt',
+    '--center_x', String(box.center[0]),
+    '--center_y', String(box.center[1]),
+    '--center_z', String(box.center[2]),
+    '--size_x', String(box.size[0]),
+    '--size_y', String(box.size[1]),
+    '--size_z', String(box.size[2]),
+    '--exhaustiveness', String(opts.exhaustiveness),
+    '--num_modes', '9',
+    '--seed', '42',
+    '--cpu', String(opts.cpu),
+    '--out', '/out.pdbqt',
+  ];
+  setStatus('<span class="spin"></span>Vina 1.1.2 多线程搜索中（' + opts.cpu + ' 线程）…');
+  Module.callMain(args);
+  // PROXY_TO_PTHREAD：callMain 立即返回，真正结束由 onExit 通知
+  const code = await Promise.race([
+    exitP,
+    new Promise((_, rej) => setTimeout(() => rej(new Error((document.documentElement.lang === 'zh-CN' ? '对接超时（>20 分钟）' : 'Docking timed out after 20 minutes.'))), 20 * 60 * 1000)),
+  ]);
+  if (code !== 0 && code !== undefined) throw new Error((document.documentElement.lang === 'zh-CN' ? 'Vina 退出码 ' : 'Vina exit code: ') + code);
+  return await waitForFs(Module, '/out.pdbqt', 15000);
+}
+
+function renderPose(idx) {
+  const v = state.viewer;
+  if (!v || !state.poses.length) return;
+  v.removeAllModels();
+  v.addModel(state.receptorPdb, 'pdb');
+  v.setStyle({ model: 0 }, { cartoon: { color: 'spectrum', opacity: 0.9 } });
+  v.addModel(state.poses[idx].text, 'pdbqt');
+  v.setStyle({ model: 1 }, { stick: { colorscheme: 'greenCarbon', radius: 0.16 } });
+  v.zoomTo({ model: 1 });
+  v.render();
+  document.querySelectorAll('.pose-row').forEach((tr, i) => tr.classList.toggle('on', i === idx));
+}
+
+function showResults(jobId, out, box, seconds, engineLabel, engineShort) {
+  state.poses = parsePoses(out);
+  $('resPanel').hidden = false;
+  $('boxCenter').textContent = box.center.map(x => (+x).toFixed(2)).join(', ');
+  $('boxSize').textContent = box.size.map(x => (+x).toFixed(1)).join(' × ');
+  $('elapsed').textContent = seconds.toFixed(1) + ' s（浏览器，' + (engineShort || '单线程') + '）';
+  $('engineName').textContent = engineLabel || 'AutoDock Vina 1.2.7 (WASM, 单线程)';
+  $('jobNo').textContent = jobId;
+
+  const tbody = $('scoreRows');
+  tbody.innerHTML = '';
+  state.poses.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.className = 'pose-row' + (i === 0 ? ' on' : '');
+    tr.innerHTML = '<td>' + (i + 1) + '</td>' +
+      '<td class="num">' + (p.affinity == null ? '-' : p.affinity.toFixed(2)) + '</td>' +
+      '<td class="num">' + (p.rmsd_lb == null ? '-' : p.rmsd_lb.toFixed(2)) + '</td>' +
+      '<td class="num">' + (p.rmsd_ub == null ? '-' : p.rmsd_ub.toFixed(2)) + '</td>';
+    tr.addEventListener('click', () => renderPose(i));
+    tbody.appendChild(tr);
+  });
+
+  if (!state.viewer && window.$3Dmol) {
+    state.viewer = $3Dmol.createViewer($('viewer'), { backgroundColor: 'white' });
+  }
+  if (state.viewer) renderPose(0);
+
+  const dl = $('downloads');
+  dl.innerHTML = '';
+  const add = (name, text) => {
+    const a = document.createElement('a');
+    a.textContent = name;
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = name;
+    dl.appendChild(a);
+  };
+  add('poses_browser.pdbqt', out);
+  add('receptor.pdb', state.receptorPdb);
+  add('ligand.pdbqt', state.ligPdbqt || '');
+}
+
+$('runBtn').addEventListener('click', async () => {
+  if (!state.rec || !state.lig) return;
+  const btn = $('runBtn');
+  btn.disabled = true;
+  $('progPanel').hidden = false;
+  $('resPanel').hidden = true;
+  $('steps').innerHTML = '';
+  log('');
+  setStatus('<span class="spin"></span>上传并准备结构…');
+
+  let timer = null;
+  try {
+    const prepT = performance.now();
+    const prep = await prepare();
+    state.jobId = prep.job_id;
+    state.box = prep.box;
+    (prep.steps || []).forEach(addStep);
+    setStatus('<span class="spin"></span>下载 PDBQT 文件…');
+    const [recPdbqt, ligPdbqt, recPdb] = await Promise.all([
+      fetchText(API + '/api/job/' + prep.job_id + '/receptor.pdbqt'),
+      fetchText(API + '/api/job/' + prep.job_id + '/ligand.pdbqt'),
+      fetchText(API + '/api/job/' + prep.job_id + '/receptor.pdb'),
+    ]);
+    state.receptorPdb = recPdb;
+    state.ligPdbqt = ligPdbqt;
+    addStep('准备完成：' + ((performance.now() - prepT) / 1000).toFixed(1) + ' s（服务器）');
+
+    const exh = +$('exh').value;
+    const sel = $('engine').value;
+    let engine = sel === 'auto' ? (ISOLATED ? 'v127mt' : 'v127') : sel;
+    if ((engine === 'v112' || engine === 'v127mt') && !ISOLATED) {
+      engine = 'v127';
+      addStep('未启用跨源隔离，自动回退到单线程 Vina 1.2.7');
+    }
+    const hw = navigator.hardwareConcurrency || 2;
+    const cpu = Math.max(1, Math.min(+$('cpu').value || 2, hw));
+    const opts = { exhaustiveness: exh, cpu: cpu };
+    const multi = (engine === 'v112' || engine === 'v127mt');
+    const engineShort = multi ? ('多线程 ' + cpu + ' 线程') : '单线程';
+    const engineTitle = engine === 'v112' ? 'Vina 1.1.2 多线程'
+      : engine === 'v127mt' ? 'Vina 1.2.7 多线程'
+      : 'Vina 1.2.7 单线程';
+    const t0 = performance.now();
+    timer = setInterval(() => {
+      const s = ((performance.now() - t0) / 1000).toFixed(0);
+      setStatus('<span class="spin"></span>' + engineTitle + '搜索中… ' + s + ' s');
+    }, 500);
+
+    let out = '';
+    let engineLabel = '';
+    if (engine === 'v112') {
+      log('Vina 1.1.2 已启动（' + cpu + ' 线程）。\n对接盒 center=' + prep.box.center.join(', ') +
+          '  size=' + prep.box.size.join(' × ') +
+          '\nexhaustiveness=' + exh + '  seed=42');
+      out = await runWebina(recPdbqt, ligPdbqt, prep.box, opts);
+      engineLabel = 'AutoDock Vina 1.1.2 (WASM, ' + cpu + ' 线程)';
+    } else if (engine === 'v127mt') {
+      log('Vina 1.2.7 已启动（' + cpu + ' 线程，自编 pthread 构建）。\n对接盒 center=' + prep.box.center.join(', ') +
+          '  size=' + prep.box.size.join(' × ') +
+          '\nexhaustiveness=' + exh + '  seed=42');
+      const result = await runVinaMt(recPdbqt, ligPdbqt, prep.box, opts, () => {});
+      out = String(result.poses || '');
+      engineLabel = 'AutoDock Vina 1.2.7 (WASM, ' + cpu + ' 线程)';
+    } else {
+      const result = await runVina(recPdbqt, ligPdbqt, prep.box, opts, () => {
+        log('Vina 1.2.7 已启动（单线程）。\n对接盒 center=' + prep.box.center.join(', ') +
+            '  size=' + prep.box.size.join(' × ') +
+            '\nexhaustiveness=' + exh + '  seed=42');
+      });
+      out = String(result.poses || '');
+      engineLabel = 'AutoDock Vina 1.2.7 (WASM, 单线程)';
+    }
+    clearInterval(timer);
+    timer = null;
+    const seconds = (performance.now() - t0) / 1000;
+    addStep('Vina 完成：' + seconds.toFixed(1) + ' s（浏览器，' + engineShort + '）');
+    setStatus('完成', 'ok');
+    showResults(prep.job_id, out, prep.box, seconds, engineLabel, engineShort);
+    window.scrollTo({ top: $('resPanel').offsetTop - 20, behavior: 'smooth' });
+  } catch (e) {
+    if (timer) clearInterval(timer);
+    setStatus('失败：' + (e && e.message ? e.message : e), 'err');
+    addStep('错误：' + (e && e.message ? e.message : e));
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+<script src="/lib/local-workbench.js?v=20261218d"></script>
+<script src="/lib/local-tool-bridge.js?v=20261218c"></script>
+</body>
+</html>

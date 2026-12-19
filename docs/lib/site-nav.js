@@ -1,5 +1,5 @@
 /* ============================================================
- * Plant Virus DB — 全站统一顶部导航（site-nav v4.4）
+ * Plant Virus DB — 全站统一顶部导航（site-nav v4.42）
  * ============================================================
  * v3:  currentScript 同步期捕获 / 自动学术页脚（data-footer="off" 可关）
  * v3.1/v3.2: 补 Structures / Phylogeny / Workflow / Coverage / Evidence / Methods
@@ -43,7 +43,7 @@
  *     ViralZone 植物病毒科/属 factsheet 的本地镜像（形态、基因组、复制、宿主，
  *     CC BY 4.0，含原文与 ICTV/NCBI/UniProt 外链）。
  * v4.18（2026-11-25）: Data Resources 新增 Families & Genera（/taxa/）——
- *     ICTV Report 科/属章节 + ViralZone + 本地物种/寄主/国家统计的科属知识页，
+ *     ICTV Report 科/属章节 + ViralZone + 本地物种/宿主/国家统计的科属知识页，
  *     补上站内长期缺失的“科/属”层（此前只有物种页与分类树）。
  * v4.21（2026-11-26）: Relations（/relations/ 病毒–媒介–宿主）卡片与菜单项从
  *     Data Resources 移入 Disease & Resistance 组末——宿主范围/媒介传播本质上是
@@ -74,12 +74,9 @@
  * v4.24（2026-12-01）: Analysis Tools 新增 Browser Workbench（/tools/walrus/）——
  *     HyPhy 3 WALRUS 的本地 WASM 镜像：密码子比对 + MG94 进化树 + 重组 ΔBIC
  *     扫描 + 选择压力检验全部在浏览器内完成，序列不上传；仅接受单 CDS。
- * v4.23（2026-11-29）: 双模式（用户 / 开发者）。顶栏注入模式胶囊，开发者模式
- *     才追加 Developer 分组（控制台 / 任务中心 / 服务健康 / 审计入口）。
- *     模式与 UI 由 /lib/mode.js 统一管理；本文件只保证：
- *       ① 同步期先落 html[data-pvdb-mode]，避免开发者区块闪现；
- *       ② 开发者分组始终带 .dev-only，用户模式下 CSS 直接隐藏；
- *       ③ 加载 mode.js（页面已加载则复用）。
+ * v4.32（2026-12-09）: 管理员角色取代旧视图开关。内部入口统一使用
+ *     .admin-only，只有 /account/whoami 确认 is_admin 后才显示。
+ *     不再读取 URL mode、localStorage 视图或旧的会话解锁标记。
  * v4.19（2026-11-25）: 移除 Schematic Atlas（/figures/）——形态已由 ViralZone /
  *     科属页覆盖，基因组由 Explorer/Reference 提供；旧链接 301 → /viralzone/。
  * v4.13（2026-11-17）: 病害与抗性组瘦身——SRA Monitor 暂不显示(含 1KP 子项);
@@ -117,6 +114,68 @@
  *     监听 pvdb:langchange 即时重绘，登录态与展开状态保持不变。
  * v4.30（2026-12-07）: Help & Docs 新增 SRA Monitor Guide（/sra/methods）——
  *     SRA 监测的方法与口径从模块页签移入帮助信息，模块内只保留数据页签。
+ * v4.31（2026-12-07）: 下拉菜单视觉收敛（顶栏不动）——
+ *     ① 修复条目下划线泄漏：页面级 a{text-decoration:underline}（Bootstrap 等）
+ *        会覆写菜单项，导航内显式清零；
+ *     ② 菜单项从 999px 胶囊改为 9px 圆角行，hover / 当前项由高饱和薄荷绿
+ *        改为低饱和蓝青底（#f1f5f8 / #eaf3f1），与深蓝顶栏同族；
+ *     ③ 面板加 1px 内描边 + 双层柔和投影，展开时 140ms 淡入；飞出面板同步；
+ *        长菜单滚动条收细。
+ * v4.32（2026-12-07）: Identification & Analysis 新增 Sequence Tools 二级分组——
+ *     Consensus Genome（/tools/wasm-consensus/）、Sequence Demarcation（/tools/sdt/）、
+ *     Phylogeny & Synteny（/tools/phylo/）。三页此前只能从首页卡片进入，
+ *     站内导航无入口；本次同时给三页补上站内顶栏与统一 hero。
+ *     另修 ≤480px 顶栏溢出 18px（汉堡按钮被裁）：收窄 padding、访客只留 Sign in。
+ * v4.33（2026-12-07）: 首分组更名「Sequences & Structures|序列与结构」→
+ *     「Sequences & Evolution|序列与演化」——组内已有 Virus-Genetics /
+ *     Virus-Evolution / Phylogeny / EVE 等演化类条目，"Structures" 覆盖不全；
+ *     首页同名分区标题同步（/index.html）。
+ * v4.34（2026-12-07）: Identification & Analysis 新增 Virus Classified（/taxablast/）——
+ *     TaxaBLAST 此前只在 /identify/ 的 tab 里可达，全站导航/首页无入口；本次补一级条目，
+ *     首页 Identification & Analysis 分区同步新增卡片。
+ * v4.35（2026-12-07）: 首分组名改回「Sequences & Structures|序列与结构」（撤销 v4.33）——
+ *     首页同名分区标题同步回退；ScanFold / Virus-Genetics / Virus-Evolution 三张卡片
+ *     移入 Identification & Analysis（导航条目暂留本组，二级菜单入口不变）。
+ * v4.36（2026-12-07）: 结构类工具重组——ScanFold 在线工具与 Docking 内的
+ *     序列同源建模合并为独立「Virus Structure|病毒结构预测」（/virus-structure/，
+ *     两个 tab：#rna / #protein）。「Sequence Features & RNA」二级组收敛为
+ *     RNA Structure Browser 一级条目；/scanfold/ 改为跳转页，/docking/ 只保留对接。
+ * v4.37（2026-12-07）: Virus Structure 的 Methods & scope 移入帮助中心——
+ *     新增 /help/virus-structure.html（参数范围、DOPE 解读、局限、引用与对接回传），
+ *     Help & Docs 二级菜单与 Help Center 卡片同步；工具页只留入口链接。
+ * v4.38（2026-12-07）: Help & Docs 补 ORF & Protein Annotation Guide 与中文教程；
+ *     Help Center 增加 Virus Profiles / Taxonomy / ViralZone / RNA features /
+ *     Virus Classified / Sequence Tools / Virus-Genetics / Virus-Evolution /
+ *     Serratus / Workflow / Protein Annotation DB / NCBI Submission / Task Center /
+ *     Diseases / Control / Chemistry 卡片，并统一 Reference / Relations / Vector /
+ *     Literature / Photos / Structures 的 2026-12-07 口径与截图。
+ *     新增 /help/virus-profile.html（五模块逐页说明、搜索筛选、解释边界）。
+ * v4.39（2026-12-08）: 首页分区与导航对齐——Detection Primers 改名
+ *     「Primer Database|引物数据库」并移入 Sequences & Structures；PV-miRNA 与
+ *     Docking 移入 Identification & Analysis；Reference 仪表盘拆分 Ref / Full
+ *     两个页面（/reference/ 与 /reference/full.html），导航 Reference 二级菜单
+ *     新增 Full DB 入口；分节段 / 非分节段合并为单一 Sequences 页面
+ *     （/reference/sequences.html，页内 Segmented ⇄ Non-segmented 切换），
+ *     旧 segmented.html / nonsegmented.html 跳转到合并页。Full DB 独立为
+ *     一级入口（/reference/full.html，页内 Dashboard / Sequences / Time /
+ *     Geography / Host 五段）。
+ * v4.40（2026-12-09）: Sequences & Structures 新增「Isolate Entities (PVDB-I)」
+ *     （/i/）——按「物种 + GenBank 分离物/株系编号」分组的序列派生实体层，
+ *     12,008 个实体（11,845 个已发布页面，163 个待复核），同时提供
+ *     /api/v1/isolates 与 /i/sitemap.xml。
+ * v4.41（2026-12-11）: 导航按首页卡片重排——六个分组收敛为首页的五个分区
+ *     （Sequences & Structures / Viruses & Knowledge / Diseases & Control /
+ *     Identification & Analysis / Data & Support），组名、条目名与顺序逐一对齐
+ *     /index.html 卡片；Virus Explorer（/explore/）此前全站无入口，本次补入。
+ *     Virus Profiles / Control & Regulation 两个独立分组取消，其条目并回
+ *     对应分区；不在首页卡片上的二级页收进所属卡片的 sub 菜单。
+ *     Admin 组同步首页管理分区（补 Task Center、TE & EVE Database）。
+ * v4.42（2026-12-12）: 首页头部去重——原来导航条下方还压着一条深色 .topbar
+ *     （平台全名 + 定位 + 检索 + 登录），与导航里的品牌、账号重复，首屏出现
+ *     两条深色横栏。现改为：导航条是唯一贴顶栏（品牌/分组/账号/语言），
+ *     首页页头降级为浅色「平台名 + 定位 + 全局检索」（.page-head），与内页
+ *     「导航 + 浅色 h1 页头」同构；首页导航不再隐藏账号槽，检索胶囊仍隐藏
+ *     （页头已有大检索框，避免一页两个检索入口）。
  * 设计基准：/pamirdb/ 工作台导航（2026-10 线上版）
  *   深蓝→绿 135° 渐变、46px 高、sticky 顶置、当前栏目白底高亮。
  *
@@ -138,37 +197,7 @@
   // data-active / data-badge / data-footer 会静默失效 —— v3 修复）
   var ME = (typeof document.currentScript === 'object' && document.currentScript) || null;
 
-  /* v4.23 双模式：导航注入前先落 html[data-pvdb-mode]，避免开发者分组闪现。
-     完整状态管理（写回 / 切换 / 事件）在 /lib/mode.js，这里只做同步预置。 */
-  (function earlyMode() {
-    var m = null;
-    try {
-      var hit = /[?&]mode=([^&]+)/.exec(window.location.search || '');
-      if (hit) {
-        var v = decodeURIComponent(hit[1]).toLowerCase();
-        if (v === 'dev' || v === 'developer' || v === 'admin' || v === '1') m = 'dev';
-        else if (v === 'user' || v === 'public' || v === '0') m = 'user';
-      }
-    } catch (e) {}
-    if (!m) {
-      try {
-        var saved = window.localStorage.getItem('pvdb_mode');
-        if (saved === 'dev' || saved === 'user') m = saved;
-      } catch (e) {}
-    }
-    /* 2026-12-01 页面密码：会话里没有 token + 解锁标记时，dev 一律按 user 渲染，
-       mode.js 载入后会弹密码框；避免 nav 先落 dev 造成内部入口闪现。 */
-    if (m === 'dev') {
-      var ok = false;
-      try {
-        ok = window.sessionStorage.getItem('pvdb_dev_unlocked') === '1' &&
-             !!window.sessionStorage.getItem('pvdb_admin_token');
-      } catch (e) {}
-      if (!ok) m = 'user';
-    }
-    m = m || 'user';
-    try { document.documentElement.setAttribute('data-pvdb-mode', m); } catch (e) {}
-  })();
+  /* 管理员入口默认由 .admin-only 隐藏，身份确认后由 mode.js 显示。 */
 
   var CSS = [
     '#pvdb-nav{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#0f766e);color:#fff;',
@@ -185,39 +214,60 @@
     '#pvdb-nav .grp-btn:hover,#pvdb-nav .grp.open>.grp-btn,#pvdb-nav .grp:focus-within>.grp-btn,#pvdb-nav .grp.on>.grp-btn{color:#fff;background:rgba(255,255,255,.24)}',
     '#pvdb-nav .grp-btn .car{font-size:8px;opacity:.7;transform:translateY(1px);transition:transform .15s}',
     '#pvdb-nav .grp.open .car,#pvdb-nav .grp:focus-within .car{transform:translateY(1px) rotate(180deg)}',
-    /* v4.2 菜单放宽 + 全胶囊：面板内条目均为胶囊形（flex 纵排 + 间隙） */
-    '#pvdb-nav .menu{position:absolute;top:calc(100% + 6px);left:0;min-width:240px;background:#fff;border-radius:18px;box-shadow:0 14px 36px rgba(10,30,50,.22);padding:10px;display:none;flex-direction:column;gap:3px;z-index:10001;max-height:min(72vh,560px);overflow-y:auto;overflow-x:hidden}',
-    '#pvdb-nav .grp.open>.menu,#pvdb-nav .grp:focus-within>.menu{display:flex}',
+    /* v4.31 下拉面板收敛（顶栏胶囊保持原样）：
+     *  - 页面级 a{text-decoration:underline}（Bootstrap/自定义页）会漏进菜单，显式清零；
+     *  - 条目改 9px 圆角行（顶栏胶囊 / 面板行两级层次），hover 与当前项用低饱和蓝青底；
+     *  - 面板 1px 内描边 + 双层柔和投影，展开只做 opacity 淡入——菜单内 .sub 是 fixed
+     *    定位，任何 transform/filter/backdrop-filter 都会给后代建 containing block，
+     *    导致飞出面板被 .menu 的 overflow 裁剪，故菜单动画不碰 transform。 */
+    '#pvdb-nav .menu{position:absolute;top:calc(100% + 6px);left:0;min-width:236px;background:rgba(255,255,255,.985);border:1px solid rgba(16,48,70,.08);border-radius:14px;box-shadow:0 18px 40px -16px rgba(8,32,52,.34),0 3px 10px rgba(8,32,52,.06);padding:8px;display:none;flex-direction:column;gap:2px;z-index:10001;max-height:min(72vh,560px);overflow-y:auto;overflow-x:hidden}',
+    '#pvdb-nav .grp.open>.menu{display:flex;animation:pvdb-menu-in .14s ease-out}',
+    '#pvdb-nav :focus-visible{outline:3px solid #ffdc80;outline-offset:2px}',
+    '#pvdb-nav,#pvdb-nav *{box-sizing:border-box}',
+    '.pvdb-site-footer{overflow-wrap:anywhere} .pvdb-skip:focus{position:fixed} [data-pvdp-content]{scroll-margin-top:72px}',
+    '@keyframes pvdb-menu-in{from{opacity:0}to{opacity:1}}',
     '#pvdb-nav .grp.flip>.menu{left:auto;right:0}',
-    '#pvdb-nav .menu a{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#243b53;padding:9px 15px;border-radius:999px;font-size:13.5px;line-height:1.5;white-space:nowrap;transition:background .12s,color .12s}',
-    '#pvdb-nav .menu a:hover{background:#eaf5ee;color:#1a3a5c}',
-    '#pvdb-nav .menu a.on{background:#e2f2e9;color:#256b47;font-weight:600}',
+    '#pvdb-nav .menu a{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#22405a;padding:8px 12px;border-radius:9px;font-size:13px;line-height:1.45;white-space:nowrap;text-decoration:none!important;transition:background .12s,color .12s}',
+    '#pvdb-nav .menu a:hover,#pvdb-nav .menu a:focus-visible{background:#f1f5f8;color:#123a55}',
+    '#pvdb-nav .menu a:focus-visible{outline:2px solid #1c7f95;outline-offset:-2px}',
+    '#pvdb-nav .menu a.on{background:#eaf3f1;color:#0f5e57;font-weight:600}',
+    '#pvdb-nav .menu a.on:hover{background:#e2efec}',
+    /* v4.31 父项与飞出面板同状态高亮，展开关系一眼可见 */
+    '#pvdb-nav .has-sub.sub-open>a.mi-sub-link{background:#f1f5f8;color:#123a55}',
     /* v4.1 三级飞出子菜单（.has-sub 包裹父项 + .sub 面板）；显隐只由 JS 的 .sub-open
      * 控制，保证每次显示前都先跑过 placeSub 定位（触屏笔电 maxTouchPoints>0 也走 hover） */
     '#pvdb-nav .has-sub{position:relative}',
-    '#pvdb-nav a.mi-sub-link::after{content:"\\25B8";opacity:.45;font-size:11px;flex-shrink:0;transition:transform .15s}',
-    '#pvdb-nav .has-sub:hover>a.mi-sub-link::after,#pvdb-nav .has-sub.sub-open>a.mi-sub-link::after{opacity:.9;transform:translateX(2px)}',
-    '#pvdb-nav .sub{position:fixed;min-width:220px;background:#fff;border:1px solid #e8eef3;border-radius:18px;box-shadow:0 14px 36px rgba(10,30,50,.22);padding:10px;display:none;flex-direction:column;gap:3px;z-index:10002;max-height:min(64vh,480px);overflow-y:auto}',
-    '#pvdb-nav .sub a{font-size:13px;padding:8px 14px}',
-    '#pvdb-nav .has-sub.sub-open>.sub{display:flex}',
+    '#pvdb-nav a.mi-sub-link::after{content:"\\25B8";opacity:.38;font-size:10px;color:#7d95a6;flex-shrink:0;transition:transform .15s,opacity .15s}',
+    '#pvdb-nav .has-sub:hover>a.mi-sub-link::after,#pvdb-nav .has-sub.sub-open>a.mi-sub-link::after{opacity:.85;transform:translateX(2px)}',
+    '#pvdb-nav .sub{position:fixed;min-width:212px;background:rgba(255,255,255,.985);border:1px solid rgba(16,48,70,.08);border-radius:14px;box-shadow:0 18px 40px -16px rgba(8,32,52,.34),0 3px 10px rgba(8,32,52,.06);padding:8px;display:none;flex-direction:column;gap:2px;z-index:10002;max-height:min(64vh,480px);overflow-y:auto}',
+    '#pvdb-nav .has-sub.sub-open>.sub{display:flex;animation:pvdb-sub-in .14s cubic-bezier(.2,.7,.3,1)}',
+    '@keyframes pvdb-sub-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}',
+    '#pvdb-nav .sub a{font-size:12.8px;padding:7px 12px}',
+    /* v4.31 面板滚动条收细（默认滚动条在白色面板上很抢眼） */
+    '#pvdb-nav .menu,#pvdb-nav .sub{scrollbar-width:thin;scrollbar-color:#c9d6df transparent}',
+    '#pvdb-nav .menu::-webkit-scrollbar,#pvdb-nav .sub::-webkit-scrollbar{width:8px}',
+    '#pvdb-nav .menu::-webkit-scrollbar-thumb,#pvdb-nav .sub::-webkit-scrollbar-thumb{background:#d4dfe7;border-radius:99px;border:2px solid transparent;background-clip:padding-box}',
+    '@media (prefers-reduced-motion:reduce){#pvdb-nav .grp.open>.menu,#pvdb-nav .grp:focus-within>.menu,#pvdb-nav .has-sub.sub-open>.sub{animation:none}}',
     '#pvdb-nav .spacer{flex:1}',
-    /* v4.23 双模式：默认隐藏 .dev-only（脚本未加载/JS 失败也不会漏出内部入口） */
-    'html:not([data-pvdb-mode="dev"]) .dev-only{display:none!important}',
-    'html[data-pvdb-mode="dev"] .user-only{display:none!important}',
-    '#pvdb-nav .grp.dev-grp>.grp-btn{background:rgba(180,83,9,.86);border:1px solid rgba(253,230,138,.45)}',
-    '#pvdb-nav .grp.dev-grp>.grp-btn:hover,#pvdb-nav .grp.dev-grp.open>.grp-btn{background:#b45309}',
-    '#pvdb-nav .grp.dev-grp>.grp-btn .car{color:#fde68a}',
-    '#pvdb-nav .dev-dot{width:7px;height:7px;border-radius:50%;background:#fde68a;display:inline-block;flex-shrink:0}',
+    /* 管理员入口默认隐藏；脚本未加载或身份未确认时也不会显示。 */
+    'html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}',
+    'html[data-pvdb-admin="1"] .user-only{display:none!important}',
+    '#pvdb-nav .grp.admin-grp>.grp-btn{background:rgba(180,83,9,.86);border:1px solid rgba(253,230,138,.45)}',
+    '#pvdb-nav .grp.admin-grp>.grp-btn:hover,#pvdb-nav .grp.admin-grp.open>.grp-btn{background:#b45309}',
+    '#pvdb-nav .grp.admin-grp>.grp-btn .car{color:#fde68a}',
+    '#pvdb-nav .admin-dot{width:7px;height:7px;border-radius:50%;background:#fde68a;display:inline-block;flex-shrink:0}',
     '#pvdb-nav .badge{background:rgba(255,255,255,.15);color:#fff;font-size:11px;padding:3px 9px;border-radius:999px;flex-shrink:0}',
     /* !important: the base .pvdb-search rule below is later in the sheet and
-       would otherwise re-show it in the drawer at <=1380px. */
-    '@media (max-width:1380px){#pvdb-nav .badge{display:none}#pvdb-nav .pvdb-search{display:none!important}}',
+       would otherwise re-show it in the drawer at <1200px. */
+    '@media (max-width:1199px){#pvdb-nav .badge{display:none}#pvdb-nav .pvdb-search{display:none!important}}',
         /* v4.22 search pill */
     '#pvdb-nav .pvdb-search{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.85);border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit;transition:.15s;flex-shrink:0}',
     '#pvdb-nav .pvdb-search:hover,#pvdb-nav .pvdb-search:focus-visible{background:rgba(255,255,255,.22);color:#fff}',
     '#pvdb-nav .pvdb-search kbd{font-family:inherit;font-size:10px;color:rgba(255,255,255,.85);background:rgba(255,255,255,.16);border:0;border-radius:4px;padding:1px 5px}',
     '#pvdb-nav .pvdb-search svg{display:block}',
-'#pvdb-nav #pvdb-lang-slot{position:sticky;right:0;display:flex;align-items:center;margin-left:auto;padding-left:12px;background:#17554a;z-index:3;box-shadow:-8px 0 10px rgba(0,0,0,.14)}',
+/* v4.31: 去掉语言槽的实色 #17554a 色块与硬阴影——旧版为两行导航遮罩所留，
+   现在 1200px 以上均为单行，实色块在渐变顶上十分抢眼；透明后直接透出顶栏底色。 */
+    '#pvdb-nav #pvdb-lang-slot{position:sticky;right:0;display:flex;align-items:center;margin-left:auto;padding-left:12px;background:transparent;z-index:3}',
     '#pvdb-nav #pvdb-lang-btn{border-radius:999px}',
     '#pvdb-nav #pvdb-lang-btn:hover{background:rgba(255,255,255,.28)}',
     /* 2026-12-05: platform SSO account slot (guest mode always allowed) */
@@ -243,11 +293,11 @@
     '#pvdb-nav .pvdb-acct-pop a,#pvdb-nav .pvdb-acct-pop button{display:flex;width:100%;align-items:center;gap:7px;padding:7px 10px;border:0;border-radius:7px;background:none;color:#334155;font:inherit;font-size:12.5px;text-align:left;text-decoration:none;cursor:pointer;max-width:none}',
     '#pvdb-nav .pvdb-acct-pop a:hover,#pvdb-nav .pvdb-acct-pop button:hover{background:#f1f5f9;color:#0f172a}',
     '#pvdb-nav .pvdb-acct-pop .acct-danger{color:#b91c1c}',
-    '@media (max-width:1380px){#pvdb-nav .pvdb-account-slot{margin-left:auto}#pvdb-nav .pvdb-acct .acct-mail{display:none}#pvdb-nav .pvdb-acct .acct-my{display:inline}#pvdb-nav .pvdb-account-slot a,#pvdb-nav .pvdb-account-slot button{max-width:120px;padding:5px 9px}#pvdb-nav .pvdb-acct-pop{position:fixed;right:10px;top:58px;left:auto;max-width:calc(100vw - 20px)}}',
+    '@media (max-width:1199px){#pvdb-nav .pvdb-account-slot{margin-left:auto}#pvdb-nav .pvdb-acct .acct-mail{display:none}#pvdb-nav .pvdb-acct .acct-my{display:inline}#pvdb-nav .pvdb-account-slot a,#pvdb-nav .pvdb-account-slot button{max-width:120px;padding:5px 9px}#pvdb-nav .pvdb-acct-pop{position:fixed;right:10px;top:58px;left:auto;max-width:calc(100vw - 20px)}}',
     /* 2026-11-29 移动端：单行 56px + 汉堡抽屉（此前 860px 平铺高 180px 遮挡正文） */
     '#pvdb-nav .nav-toggle{display:none;background:rgba(255,255,255,.14);border:0;color:#fff;font-size:20px;line-height:1;padding:0;width:44px;height:44px;border-radius:10px;cursor:pointer;margin-left:8px;flex-shrink:0}',
     '#pvdb-nav .nav-toggle:focus-visible{outline:2px solid #fff;outline-offset:2px}',
-    '@media (max-width:1380px){#pvdb-nav{min-height:56px;padding:0 10px;flex-wrap:nowrap}#pvdb-nav .brand{width:auto;margin:0;font-size:14px;white-space:nowrap}',
+    '@media (max-width:1199px){#pvdb-nav{min-height:56px;padding:0 10px;flex-wrap:nowrap}#pvdb-nav .brand{width:auto;margin:0;font-size:14px;white-space:nowrap}',
     '#pvdb-nav .nav-toggle{display:inline-flex;align-items:center;justify-content:center}',
     '#pvdb-nav .grp,#pvdb-nav>a:not(.brand){display:none}',
     '#pvdb-nav.mopen{position:fixed;inset:0;height:100vh;overflow:auto;flex-wrap:wrap;align-content:flex-start;padding:12px 14px 60px;background:linear-gradient(160deg,#134e6f,#17554a)}',
@@ -256,16 +306,18 @@
     '#pvdb-nav.mopen .grp,#pvdb-nav.mopen>a{display:block;width:100%;margin:3px 0}',
     '#pvdb-nav.mopen .grp-btn{width:100%;justify-content:space-between;min-height:46px;font-size:15px;border-radius:12px;padding:0 16px}',
     '#pvdb-nav.mopen>a{min-height:46px;font-size:15px;border-radius:12px;padding:12px 16px}',
-    '#pvdb-nav.mopen .menu{position:static;display:none;box-shadow:none;background:rgba(255,255,255,.10);border-radius:12px;margin:4px 0 8px;max-height:none;overflow:visible}',
+    '#pvdb-nav.mopen .menu{position:static;display:none;animation:none;box-shadow:none;background:rgba(255,255,255,.10);border-radius:12px;margin:4px 0 8px;max-height:none;overflow:visible}',
     '#pvdb-nav.mopen .grp.open>.menu{display:flex}',
     '#pvdb-nav.mopen .menu a{min-height:44px;background:#fff;font-size:14px}',
     '#pvdb-nav.mopen .sub{position:static;box-shadow:none;background:#f3f8f5;margin:2px 0 4px 10px;border-radius:12px;max-height:none;overflow:visible}',
-    '#pvdb-nav.mopen .has-sub>.sub{display:none}#pvdb-nav.mopen .has-sub.sub-open>.sub{display:flex}',
+    '#pvdb-nav.mopen .has-sub>.sub{display:none;animation:none}#pvdb-nav.mopen .has-sub.sub-open>.sub{display:flex;animation:none}',
     '#pvdb-nav.mopen #pvdb-lang-slot{position:static;margin:10px 0;background:transparent;box-shadow:none;justify-content:flex-start}',
     'body.pvdb-nav-open{overflow:hidden}}',
-    /* v4.27: 1381–1599 px 单行紧凑模式（此前该区间折成两行，账号/语言掉到第二行）。
+    /* Desktop: 1200–1599 px 单行紧凑模式（此前该区间折成两行，账号/语言掉到第二行）。
        搜索收成图标（Ctrl+K 仍可用）、分组按钮与品牌略窄、访客标签收成 Sign in。 */
-    '@media (min-width:1381px) and (max-width:1599px){',
+    '@media (min-width:1200px) and (max-width:1599px){',
+    '#pvdb-nav{gap:6px;padding:0 14px}#pvdb-nav .badge{display:none}',
+    '#pvdb-nav .pvdb-acct .acct-mail{max-width:104px}',
     '#pvdb-nav .pvdb-search{font-size:0;padding:4px 9px;gap:0}',
     '#pvdb-nav .pvdb-search kbd{display:none}',
     '#pvdb-nav .pvdb-search svg{display:block}',
@@ -273,6 +325,11 @@
     '#pvdb-nav .brand{font-size:14px;margin-right:6px}',
     '#pvdb-nav #pvdb-lang-slot{padding-left:6px}',
     '#pvdb-nav .acct-reg{display:none}}',
+    /* v4.32: ≤480px 顶栏溢出 18px（汉堡被裁）——收窄内边距、访客标签只留 Sign in。 */
+    '@media(min-width:1200px) and (max-width:1399px){#pvdb-nav .grp-btn{padding:7px 9px}#pvdb-nav .pvdb-acct .acct-mail{display:none}#pvdb-nav .pvdb-acct .acct-my{display:inline}#pvdb-nav #pvdb-lang-slot{padding-left:0}}',
+    '@media(min-width:1200px){#pvdb-nav .menu a{min-height:34px}#pvdb-nav .brand{font-size:16px}#pvdb-nav .menu{overscroll-behavior:contain}}',
+    '@media (max-width:480px){#pvdb-nav{padding:0 8px}#pvdb-nav .acct-reg{display:none}',
+    '#pvdb-nav .nav-toggle{margin-left:2px;width:40px;height:40px}}',
     'html{scroll-padding-top:64px}',
     /* v3 学术页脚：数据版本 + 许可 + GitHub + 引用格式（页面已有页脚时自动跳过） */
     '.pvdb-site-footer{margin-top:28px;padding:16px 20px 20px;text-align:center;font-size:12px;color:#5d6b7a;border-top:1px solid #e8eef3;line-height:1.9}',
@@ -286,135 +343,186 @@
   ].join('');
 
   /* v4.1 分组：与首页四大分区同名同口径；sub = 三级飞出（URL 均为线上实际路由） */
+  /* v4.41 分组：与首页 5 个卡片分区一一对应（2026-12-11 首页口径）
+     组名 / 条目名 / 顺序 = /index.html 的 <h2 class="sec"> 与卡片 <h3>；
+     不在首页卡片上的二级页面收进对应卡片的 sub（Reference / Taxonomy /
+     Phylogeny / Literature / Annotation / Help 等），不再单开一级分组。 */
   var GROUPS = [
     { t: 'Sequences & Structures', i: 'Sequences & Structures|序列与结构', items: [
-      { t: 'Reference', h: '/reference/', i: 'Reference|参考数据库', sub: [
+      { t: 'Reference DB', h: '/reference/', i: 'Reference DB|参考数据库', sub: [
         { t: 'Reference Home', h: '/reference/', i: 'Reference Home|参考库首页' },
-        { t: 'Segmented Genomes', h: '/reference/segmented.html', i: 'Segmented Genomes|分节基因组浏览器' },
-        { t: 'Non-segmented Genomes', h: '/reference/nonsegmented.html', i: 'Non-segmented Genomes|无分节基因组浏览器' },
-        { t: 'Reference Proteins', h: '/reference/protein/', i: 'Reference Proteins|参考蛋白' },
-        { t: 'Download Data', h: '/reference/download.html', i: 'Download Data|数据下载' },
-        { t: 'Submit Sequences', h: '/reference/submit.html', i: 'Submit Sequences|序列提交' }
+        { t: 'Sequences', h: '/reference/sequences.html', i: 'Sequences|序列浏览' },
+        { t: 'Segmented', h: '/reference/sequences.html?type=seg', i: 'Segmented|分节段' },
+        { t: 'Non-segmented', h: '/reference/sequences.html?type=nonseg', i: 'Non-segmented|非分节段' },
+        { t: 'Isolate Entities (PVDB-I)', h: '/i/', i: 'Isolate Entities (PVDB-I)|分离物实体' }
       ]},
-      { t: 'Sequence Features & RNA', h: '/features/', i: 'Sequence Features & RNA|序列特征与 RNA 二级结构', sub: [
-        { t: 'RNA Structure Browser', h: '/features/', i: 'RNA Structure Browser|RNA 二级结构浏览' },
-        { t: 'ScanFold RNA Structure', h: '/scanfold/', i: 'ScanFold RNA Structure|ScanFold RNA 结构扫描' }
-      ]},
-      { t: 'ORF & Protein Annotation', h: '/orfann/', i: 'ORF & Protein Annotation|ORF 与蛋白注释' },
-      { t: 'Structures', h: '/structures3d/', i: 'Structures|蛋白结构', sub: [
+      { t: 'Reference Proteins', h: '/reference/protein/', i: 'Reference Proteins|参考蛋白' },
+      { t: 'RNA Structures', h: '/features/', i: 'RNA Structures|RNA 结构' },
+      { t: 'Protein Structure', h: '/structures3d/', i: 'Protein Structure|蛋白结构', sub: [
         { t: 'RVPSD · AF2 Library', h: '/structures3d/', i: 'RVPSD · AF2 Library|RVPSD · AF2 结构库' },
         { t: 'Structure Atlas (reconciled)', h: '/structures3d/atlas/', i: 'Structure Atlas (reconciled)|结构总览（覆盖对账）' },
         { t: 'VAD Supplement', h: '/structures3d/vad.html', i: 'VAD Supplement|VAD 结构补充' },
         { t: 'Lite Subset Viewer', h: '/structures3d/lite.html', i: 'Lite Subset Viewer|轻量子集查看' }
       ]},
+      { t: 'Complete Database', h: '/full/', i: 'Complete Database|完整数据库' },
+      { t: 'Primers Database', h: '/primers/', i: 'Primers Database|引物数据库' },
+    ]},
+    { t: 'Viruses & Knowledge', i: 'Viruses & Knowledge|病毒与知识', items: [
+      { t: 'Virus Explorer', h: '/explore/', i: 'Virus Explorer|病毒浏览器' },
+      { t: 'Virus Profile', h: '/viruspage/', i: 'Virus Profile|病毒全档' },
+      { t: 'Virus Taxonomy', h: '/taxa/', i: 'Virus Taxonomy|病毒分类（科·属·种）', sub: [
+        { t: 'Taxonomy Browser', h: '/taxa/', i: 'Taxonomy Browser|分类浏览器' },
+        { t: 'ViralZone Factsheets', h: '/viralzone/', i: 'ViralZone Factsheets|ViralZone 百科' }
+      ]},
+      { t: 'Virus Phylogeny', h: '/reference/phylo/', i: 'Virus Phylogeny|病毒系统发育', sub: [
+        { t: 'Taxonomy + Molecular Trees', h: '/reference/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
+        { t: 'Family-level Trees', h: '/reference/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' },
+        { t: 'Phylogeny & Synteny', h: '/tools/phylo/', i: 'Phylogeny & Synteny|进化树与共线性' },
+        { t: 'Marker-Gene Tree', h: '/tools/phylo-marker/', i: 'Marker-Gene Tree|Marker 基因树' },
+        { t: 'EVE Landscape', h: '/eve/', i: 'EVE Landscape|EVE 全景' }
+      ]},
+      { t: 'Virus Globe', h: '/reference/globe/', i: 'Virus Globe|病毒分子星图' },
+      { t: 'Literature Tracker', h: '/literature/', i: 'Literature Tracker|文献追踪', sub: [
+        { t: 'Literature Tracker', h: '/literature/', i: 'Literature Tracker|文献追踪' },
+        { t: 'Evidence Records', h: '/evidence/', i: 'Evidence Records|证据记录' },
+        { t: 'Literature Evidence', h: '/litmin/', i: 'Literature Evidence|文献证据' }
+      ]},
+      { t: 'Knowledge RAG', h: '/knowledge/', i: 'Knowledge RAG|知识库问答' },
+    ]},
+    { t: 'Diseases & Control', i: 'Diseases & Control|病害与防控', items: [
+      { t: 'Diseases & Symptoms', h: '/diseases/', i: 'Diseases & Symptoms|病害与症状', sub: [
+        { t: 'Viral Diseases', h: '/diseases/', i: 'Viral Diseases|病毒病害' },
+        { t: 'Symptom Differential', h: '/explore/symptoms/#differential', i: 'Symptom Differential|症状鉴别' }
+      ]},
+      { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' },
+      { t: 'Virus-Host-Vector-Transmission', h: '/relations/', i: 'Virus-Host-Vector-Transmission|病毒-宿主-媒介-传播', sub: [
+        { t: 'Hosts', h: '/relations/host/', i: 'Hosts|宿主' },
+        { t: 'Vectors', h: '/relations/vector/', i: 'Vectors|媒介' },
+        { t: 'Transmission modes', h: '/relations/mode/', i: 'Transmission modes|传播方式' },
+        { t: 'All triplets', h: '/relations/', i: 'All triplets|全部三元组' }
+      ]},
+      { t: 'Outbreak Events', h: '/alerts/', i: 'Outbreak Events|疫情事件' },
+      { t: 'Quarantine Status', h: '/regulatory/', i: 'Quarantine Status|检疫状态', sub: [
+        { t: 'Quarantine Status', h: '/regulatory/', i: 'Quarantine Status|检疫状态' },
+        { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' }
+      ]},
+      { t: 'Control Measures', h: '/control/', i: 'Control Measures|防控措施' },
+      { t: 'Resistance Genes & Chem', h: '/genes/', i: 'Resistance Genes & Chem|抗性基因与化合物', sub: [
+        { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
+        { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' },
+        { t: 'miRNA Targets Browser', h: '/genes/gene_browser.html#mirna', i: 'miRNA Targets Browser|miRNA 靶标浏览' },
+        { t: 'Antiviral Chemistry', h: '/genes/chem/', i: 'Antiviral Chemistry|抗病毒化合物' }
+      ]},
+    ]},
+    { t: 'Identification & Analysis', i: 'Identification & Analysis|鉴定与分析', items: [
+      { t: 'Analyze Workbench', h: '/analyze/', i: 'Analyze Workbench|分析工作台', sub: [
+        { t: 'Analyze Workbench', h: '/analyze/', i: 'Analyze Workbench|分析工作台' },
+        { t: 'Saved catalogue check', h: '/help/saved-result.html', i: 'Saved catalogue check|已保存的清单核查结果' },
+        { t: 'Parameter Wiki', h: '/help/parameter-wiki.html', i: 'Parameter Wiki|参数 Wiki' },
+        { t: 'Output Formats', h: '/help/output-formats.html', i: 'Output Formats|输出格式' }
+      ]},
+      { t: 'SRA STAT', h: '/sra/', i: 'SRA STAT|SRA STAT 监测', admin: true, sub: [
+        { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
+        { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
+        { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组', admin: true }
+      ]},
+      { t: 'Serratus Discovery', h: '/serratus/', i: 'Serratus Discovery|Serratus 病毒发现', admin: true },
+      { t: 'Virus-Identify', h: '/identify/', i: 'Virus-Identify|病毒鉴定' },
+      { t: 'Virus Consensus', h: '/tools/wasm-consensus/', i: 'Virus Consensus|病毒共识序列' },
+      { t: 'Virus Classified', h: '/taxablast/', i: 'Virus Classified|序列分类（TaxaBLAST）' },
+      { t: 'Virus Annotation', h: '/orfann/', i: 'Virus Annotation|病毒注释', sub: [
+        { t: 'ORF & Protein Annotation', h: '/orfann/', i: 'ORF & Protein Annotation|ORF 与蛋白注释' },
+        { t: 'Protein Annotation DB', h: '/protein_annotation/', i: 'Protein Annotation DB|蛋白注释库' }
+      ]},
+      { t: 'Virus-Submission', h: '/ncbisub/', i: 'Virus-Submission|病毒提交' },
+      { t: 'Virus Structure', h: '/virus-structure/', i: 'Virus Structure|病毒结构预测', sub: [
+        { t: 'RNA Secondary Structure (ScanFold)', h: '/virus-structure/#rna', i: 'RNA Secondary Structure (ScanFold)|RNA 二级结构（ScanFold）' },
+        { t: 'Protein Homology Modeling', h: '/virus-structure/#protein', i: 'Protein Homology Modeling|蛋白同源建模' }
+      ]},
+      { t: 'Virus-Docking', h: '/docking/', i: 'Virus-Docking|病毒-化合物对接', sub: [
+        { t: 'Docking Workbench', h: '/docking/', i: 'Docking Workbench|分子对接工作台' },
+        { t: 'Research Tools', h: '/docking/tools/', i: 'Research Tools|研究工具' },
+        { t: 'Browser Docking (WASM)', h: '/docking/wasm/', i: 'Browser Docking (WASM)|浏览器对接' }
+      ]},
+      { t: 'Virus-miRNA', h: '/pamirdb/', i: 'Virus-miRNA|病毒 miRNA 预测', sub: [
+        { t: 'Prediction Workspace', h: '/pamirdb/', i: 'Prediction Workspace|预测工作台' },
+        { t: 'miRNA–Protein Network', h: '/pamirdb/network.html', i: 'miRNA–Protein Network|miRNA-蛋白互作网络' }
+      ]},
+      { t: 'Virus SDT', h: '/tools/sdt/', i: 'Virus SDT|病毒 SDT' },
+      { t: 'Virus Phylogeny', h: '/tools/phylo/', i: 'Virus Phylogeny|病毒系统发育', sub: [
+        { t: 'Phylogeny & Synteny', h: '/tools/phylo/', i: 'Phylogeny & Synteny|进化树与共线性' },
+        { t: 'Marker-Gene Tree', h: '/tools/phylo-marker/', i: 'Marker-Gene Tree|Marker 基因树' }
+      ]},
+      { t: 'Virus-Evolution', h: '/tools/evolution/', i: 'Virus-Evolution|病毒进化' },
       { t: 'Virus-Genetics', h: '/tools/walrus/app/index.html', i: 'Virus-Genetics|病毒遗传学', sub: [
         { t: 'HyPhy / WALRUS (WASM)', h: '/tools/walrus/app/index.html', i: 'HyPhy / WALRUS (WASM)|HyPhy 本地分析' },
         { t: 'Cross-species Gene Catalog', h: '/tools/walrus/genes/', i: 'PlantVirusDB Gene Catalog|PlantVirusDB 基因目录' },
         { t: 'Intraspecific Species Cohorts', h: '/tools/walrus/species/', i: 'Species Cohorts (intraspecific)|种内 cohort' },
         { t: 'Genome → CDS (cawlign Extract)', h: '/tools/walrus/extract/', i: 'cawlign Extract (genome→CDS)|cawlign 参考提取 CDS' }
       ]},
-      { t: 'Virus-Evolution (TreeTime)', h: '/tools/evolution/', i: 'Virus-Evolution (TreeTime)|病毒进化（TreeTime）' },
-      { t: 'Variant & Evolution Dashboard (legacy)', h: '/variants/', i: 'Variant & Evolution Dashboard|变异与进化面板（旧版）' },
-      { t: 'Phylogeny', h: '/phylo/', i: 'Phylogeny|进化树', sub: [
-        { t: 'Taxonomy + Molecular Trees', h: '/phylo/', i: 'Taxonomy + Molecular Trees|分类树 + 分子树' },
-        { t: 'Family-level Trees', h: '/phylo/molecular/families/', i: 'Family-level Trees|科级分子树' }
-      ]},
-      { t: 'EVE Landscape', h: '/eve/', i: 'EVE Landscape|EVE 全景' },
-      { t: 'Task Center', h: '/task-center/', i: 'Task Center|任务中心' },
     ]},
-    { t: 'Virus Profiles', i: 'Virus Profiles|病毒档案', items: [
-      { t: 'Virus Profiles', h: '/viruspage/', i: 'Virus Profiles|病毒全档' },
-      { t: 'Virus Taxonomy', h: '/taxa/', i: 'Virus Taxonomy|病毒分类（科·属·种）' },
-      { t: 'ViralZone', h: '/viralzone/', i: 'ViralZone|病毒百科' },
-    ]},
-    { t: 'Diseases & Symptoms', i: 'Diseases & Symptoms|病害与症状', items: [
-      { t: 'Viral Diseases', h: '/diseases/', i: 'Viral Diseases|病毒病害' },
-      { t: 'Symptom Differential', h: '/explore/symptoms/#differential', i: 'Symptom Differential|症状鉴别' },
-      { t: 'Symptom Photos', h: '/photos/', i: 'Symptom Photos|症状照片' },
-      { t: 'Relations', h: '/relations/', i: 'Relations|病毒-媒介-宿主', sub: [
-        { t: 'Hosts', h: '/relations/host/', i: 'Hosts|宿主' },
-        { t: 'Vectors', h: '/relations/vector/', i: 'Vectors|媒介' },
-        { t: 'Transmission modes', h: '/relations/mode/', i: 'Transmission modes|传播方式' },
-        { t: 'All triplets', h: '/relations/', i: 'All triplets|全部三元组' }
+    { t: 'Data & Support', i: 'Data & Support|数据与支持', items: [
+      { t: 'Statistics', h: '/statistics/', i: 'Statistics|统计', sub: [
+        { t: 'Platform statistics', h: '/statistics/', i: 'Platform statistics|平台统计' },
+        { t: 'Data atlas', h: '/statistics/atlas/', i: 'Data atlas|数据全景' }
       ]},
-    ]},
-    { t: 'Control & Regulation', i: 'Control & Regulation|防治监管', items: [
-      { t: 'Quarantine & Outbreak', h: '/alerts/', i: 'Quarantine & Outbreak|检疫与疫情', sub: [
-        { t: 'Outbreak Events', h: '/alerts/', i: 'Outbreak Events|疫情事件' },
-        { t: 'Quarantine Status', h: '/regulatory/', i: 'Quarantine Status|检疫状态' },
-        { t: 'QPD Benchmark', h: '/qpd/', i: 'QPD Benchmark|QPD 对照' }
-      ]},
-      { t: 'Control Measures', h: '/control/', i: 'Control Measures|防控措施' },
-      { t: 'Genes & sRNAs', h: '/genes/', i: 'Genes & sRNAs|抗性基因', sub: [
-        { t: 'Gene Atlas Home', h: '/genes/', i: 'Gene Atlas Home|基因总览' },
-        { t: 'Immune Gene Browser', h: '/genes/gene_browser.html', i: 'Immune Gene Browser|免疫基因图谱浏览器' },
-        { t: 'miRNA Targets Browser', h: '/genes/gene_browser.html#mirna', i: 'miRNA Targets Browser|miRNA 靶标浏览' },
-        { t: 'Antiviral Chemistry', h: '/genes/chem/', i: 'Antiviral Chemistry|抗病毒化合物' }
-      ]},
-      { t: 'Detection Primers', h: '/primers/', i: 'Detection Primers|检测引物' },
-      { t: 'PV-miRNA', h: '/pamirdb/', i: 'PV-miRNA|PV-miRNA 预测', sub: [
-        { t: 'Prediction Workspace', h: '/pamirdb/', i: 'Prediction Workspace|预测工作台' },
-        { t: 'miRNA–Protein Network', h: '/pamirdb/network.html', i: 'miRNA–Protein Network|miRNA-蛋白互作网络' }
-      ]},
-      { t: 'Docking', h: '/docking/', i: 'Docking|化合物–蛋白对接' },
-    ]},
-    { t: 'Identification & Analysis', i: 'Identification & Analysis|鉴定与分析', items: [
-      { t: 'Virus-Identify', h: '/metabuli/', i: 'Virus-Identify|病毒鉴定' },
-      { t: 'SRA Monitor', h: '/sra/', i: 'SRA Monitor|SRA 监测', sub: [
-        { t: 'Surveillance Overview', h: '/sra/', i: 'Surveillance Overview|监测概览' },
-        { t: 'Virus–Host Detections', h: '/sra/virus', i: 'Virus–Host Detections|病毒 → 宿主域' },
-        { t: '1KP Virome', h: '/onekp/', i: '1KP Virome|1KP 病毒组' }
-      ]},
-      { t: 'Serratus Discovery', h: '/serratus/', i: 'Serratus Discovery|Serratus 病毒发现' },
-      { t: 'Workflow', h: '/workflow/', i: 'Workflow|分析流程' },
-      { t: 'Protein Annotation DB', h: '/protein_annotation/', i: 'Protein Annotation DB|蛋白注释库' },
-      { t: 'NCBI Submission', h: '/ncbisub/', i: 'NCBI Submission|NCBI 提交' },
-    ]},
-    { t: 'Knowledge & Support', i: 'Knowledge & Support|知识与支持', items: [
-      { t: 'Literature', h: '/literature/', i: 'Literature|文献追踪' },
-      { t: 'Knowledge RAG', h: '/knowledge/', i: 'Knowledge RAG|知识库问答' },
-      { t: 'Evidence', h: '/evidence/', i: 'Evidence|证据库', sub: [
-        { t: 'Evidence records', h: '/evidence/', i: 'Evidence records|证据记录' },
-        { t: 'Literature evidence', h: '/litmin/', i: 'Literature evidence|文献证据' }
-      ]},
-      { t: 'Resources', h: '/resources.html', i: 'Resources|资源' },
-      { t: 'Help & Docs', h: '/help/', i: 'Help & Docs|帮助文档', sub: [
+      { t: 'Supplementary Resources', h: '/resources.html', i: 'Supplementary Resources|补充资源' },
+      { t: 'Download Data', h: '/download.html', i: 'Download Data|数据下载' },
+      { t: 'Submit Data', h: '/submit.html', i: 'Submit Data|提交数据' },
+      { t: 'Examples', h: '/help/#examples', i: 'Examples|使用示例' },
+      { t: 'API / MCP / Skills', h: '/help/api.html', i: 'API / MCP / Skills|API / MCP / 智能体技能' },
+      { t: 'Methods', h: '/help/#methods', i: 'Methods|建库与方法' },
+      { t: 'Cite PVDP', h: '/citation.html', i: 'Cite PVDP|引用 PVDP' },
+      { t: 'Help & Documentation', h: '/help/', i: 'Help & Documentation|帮助与文档', sub: [
         { t: 'Help Center', h: '/help/', i: 'Help Center|帮助中心' },
+        { t: 'Implementation & Architecture', h: '/help/implementation.html', i: 'Implementation & Architecture|实现与架构' },
+        { t: 'Parameter Wiki', h: '/help/parameter-wiki.html', i: 'Parameter Wiki|参数 Wiki' },
+        { t: 'Output Formats', h: '/help/output-formats.html', i: 'Output Formats|输出格式' },
+        { t: 'Tool API Reference', h: '/help/api-tools.html', i: 'Tool API Reference|工具 API 参考' },
+        { t: 'Workflow & Methods', h: '/workflow/', i: 'Workflow & Methods|分析流程与方法' },
+        { t: 'Virus Profiles Guide', h: '/help/virus-profile.html', i: 'Virus Profiles Guide|病毒档案指南' },
         { t: 'Reference Guide', h: '/help/reference.html', i: 'Reference Guide|参考库指南' },
         { t: 'Detection Primers Guide', h: '/help/primers.html', i: 'Detection Primers Guide|检测引物指南' },
         { t: 'Structures Guide', h: '/help/uniprot3d.html', i: 'Structures Guide|蛋白结构指南' },
         { t: 'Fold Web Guide', h: '/help/fold.html', i: 'Fold Web Guide|自折叠服务指南' },
+        { t: 'Virus Structure Guide', h: '/help/virus-structure.html', i: 'Virus Structure Guide|病毒结构预测指南' },
         { t: 'Relations Guide', h: '/help/relations.html', i: 'Relations Guide|关系库指南' },
         { t: 'Vector Guide', h: '/help/vector.html', i: 'Vector Guide|媒介数据指南' },
         { t: 'Photos Guide', h: '/help/photos.html', i: 'Photos Guide|症状照片指南' },
         { t: 'EVE Guide', h: '/help/eve.html', i: 'EVE Guide|EVE 全景指南' },
         { t: 'Genes Guide', h: '/help/genes.html', i: 'Genes Guide|抗性基因指南' },
-        { t: '1KP Guide', h: '/help/onekp.html', i: '1KP Guide|1KP 病毒组指南' },
-        { t: 'SRA Monitor Guide', h: '/sra/methods', i: 'SRA Monitor Guide|SRA 监测方法与口径' },
+        { t: '1KP Guide', h: '/help/onekp.html', i: '1KP Guide|1KP 病毒组指南', admin: true },
+        { t: 'SRA STAT Guide', h: '/sra/methods', i: 'SRA STAT Guide|SRA 监测方法与口径', admin: true },
         { t: 'Phylogeny Guide', h: '/help/phylo.html', i: 'Phylogeny Guide|进化树指南' },
-        { t: 'Virus-Identify Guide', h: '/help/metabuli.html', i: 'Virus-Identify Guide|病毒鉴定指南' },
-        { t: 'PV-miRNA Guide', h: '/help/pamirdb.html', i: 'PV-miRNA Guide|PV-miRNA 指南' },
+        { t: 'Virus-Identify Guide', h: '/help/identify.html', i: 'Virus-Identify Guide|病毒鉴定指南' },
+        { t: 'Virus Classified Guide', h: '/help/taxablast.html', i: 'Virus Classified Guide|序列分类指南' },
+        { t: 'Virus-miRNA Guide', h: '/help/pamirdb.html', i: 'Virus-miRNA Guide|病毒 miRNA 指南' },
         { t: 'Literature Guide', h: '/help/literature.html', i: 'Literature Guide|文献追踪指南' },
         { t: 'Knowledge Guide', h: '/help/knowledge.html', i: 'Knowledge Guide|知识库指南' },
         { t: 'Resources Guide', h: '/help/resources.html', i: 'Resources Guide|资源页指南' },
-        { t: 'API Guide', h: '/help/api.html', i: 'API Guide|API 文档' }
+        { t: 'Virus Annotation Guide', h: '/help/orfann.html', i: 'Virus Annotation Guide|病毒注释指南' },
+        { t: 'Tutorial', h: '/help/tutorial-zh.html', i: 'Tutorial|入门教程' }
       ]},
+      { t: 'Privacy Policy', h: '/privacy.html', i: 'Privacy Policy|隐私政策' },
+      { t: 'Terms of Use', h: '/terms.html', i: 'Terms of Use|使用条款' },
     ]},
   ];
 
   /* 不入组的直链（2026-12-06: Methods 已并入 /help/#methods，从导航栏移除） */
   var FLAT = [];
 
-  /* v4.23 开发者分组：只在开发者模式渲染可见（CSS 由 .dev-only 兜底）。
+  /* 管理员分组：仅管理员账号可见（.admin-only 兜底）。
      不并入 GROUPS，避免命令面板 / 站点地图在用户模式下暴露内部入口。 */
-  var DEV_GROUP = {
-    t: 'Developer', i: 'Developer|开发者', dev: true, items: [
-      { t: 'Dev Console', h: '/dev/', i: 'Dev Console|开发者控制台' },
-      { t: 'Dev Task Center', h: '/metabuli/?tab=tasks', i: 'Dev Task Center|开发任务中心' },
+  var ADMIN_GROUP = {
+    t: 'Admin', i: 'Admin|管理', admin: true, items: [
+      { t: 'Admin Console', h: '/dev/', i: 'Admin Console|管理控制台' },
+      { t: 'Task Center', h: '/task-center/', i: 'Task Center|任务中心' },
+      { t: 'Admin Task Center', h: '/identify/?tab=tasks', i: 'Admin Task Center|管理任务中心' },
       { t: 'Service Health', h: '/dev/#health', i: 'Service Health|服务健康' },
       { t: 'API Catalog', h: '/api/v1', i: 'API Catalog|API 目录' },
       { t: 'Coverage Audit', h: '/coverage/', i: 'Coverage Audit|覆盖审计' },
-      { t: 'Numbers Ledger', h: '/numbers.html', i: 'Numbers Ledger|数字口径' }
+      { t: 'Numbers Ledger', h: '/numbers.html', i: 'Numbers Ledger|数字口径' },
+      { t: 'TE & EVE Database', h: '/te/', i: 'TE & EVE Database|TE 与 EVE 数据库' }
     ]
   };
 
@@ -441,8 +549,13 @@
 
   function linkHtml(it, activeOverride, withSub) {
     var on = activeOverride ? (it.h === activeOverride) : isActive(it.h);
-    var cls = on ? (withSub ? ' class="mi-sub-link on" aria-current="page"' : ' class="on" aria-current="page"')
-                 : (withSub ? ' class="mi-sub-link"' : '');
+    var classes = [];
+    if (on) classes.push(withSub ? 'mi-sub-link on' : 'on');
+    else if (withSub) classes.push('mi-sub-link');
+    if (it.admin) classes.push('admin-only');
+    var cls = classes.length
+      ? ' class="' + classes.join(' ') + '"' + (on ? ' aria-current="page"' : '')
+      : '';
     return '<a href="' + it.h + '"' + cls +
       (it.i ? ' data-i18n="' + esc(it.i) + '"' : '') + '>' + esc(it.t) + '</a>';
   }
@@ -451,7 +564,7 @@
     if (it.sub && it.sub.length) {
       var subs = [];
       for (var k = 0; k < it.sub.length; k++) subs.push(linkHtml(it.sub[k], activeOverride));
-      return '<div class="has-sub">' + linkHtml(it, activeOverride, true) +
+      return '<div class="has-sub' + (it.admin ? ' admin-only' : '') + '">' + linkHtml(it, activeOverride, true) +
         '<div class="sub">' + subs.join('') + '</div></div>';
     }
     return linkHtml(it, activeOverride);
@@ -464,8 +577,8 @@
       if (a.indexOf('class="on"') !== -1 || a.indexOf('mi-sub-link on') !== -1) grpOn = true;
       links.push(a);
     }
-    var cls = 'grp' + (grpOn ? ' on' : '') + (grp.dev ? ' dev-grp dev-only' : '');
-    var dot = grp.dev ? '<span class="dev-dot" aria-hidden="true"></span>' : '';
+    var cls = 'grp' + (grpOn ? ' on' : '') + (grp.admin ? ' admin-grp admin-only' : '');
+    var dot = grp.admin ? '<span class="admin-dot" aria-hidden="true"></span>' : '';
     // 可翻译文案放在内层 span：i18n.js 直接覆写 textContent，不能吃掉箭头
     return '<div class="' + cls + '">' +
       '<button type="button" class="grp-btn" aria-haspopup="true" aria-expanded="false">' +
@@ -475,13 +588,12 @@
   }
 
   function buildHtml(activeOverride) {
-    var out = ['<nav id="pvdb-nav" aria-label="Primary"><a class="brand" href="/">Plant Virus DB</a>'];
+    var out = ['<nav id="pvdb-nav" aria-label="Primary"><a class="brand" href="/" title="Plant Virus Database Platform">PVDP</a>'];
+    out.push('<a class="pv-main pv-home" href="/"'+ (['/', '/index.html'].includes(location.pathname)?' aria-current="page"':'') +'><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/></svg><span data-i18n="Home|首页">Home</span></a>');
     for (var g = 0; g < GROUPS.length; g++) {
       out.push(groupHtml(GROUPS[g], activeOverride));
     }
-    /* v4.23：Developer 分组始终渲染，但带 .dev-only —— 用户模式由 CSS 隐藏，
-       切到开发者模式后无需重载页面即可出现。 */
-    out.push(groupHtml(DEV_GROUP, activeOverride));
+    out.push('<a class="pv-main pv-agent" href="/agent/"'+ (location.pathname.startsWith('/agent/')?' aria-current="page"':'') +'><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M10 2Q10 12 0 12Q10 12 10 23Q10 12 21 12Q10 12 10 2M19 0Q19 5 14 5Q19 5 19 10Q19 5 24 5Q19 5 19 0"/></svg><span data-i18n="Agent|智能体">Agent</span></a>');
     for (var f = 0; f < FLAT.length; f++) {
       out.push(linkHtml(FLAT[f], activeOverride));
     }
@@ -561,7 +673,7 @@
     /* v4.1 三级子菜单 fixed 定位：贴父项右侧，超出右缘翻左侧；
      * fixed 元素不被 .menu 的 overflow 裁剪；窄屏走手风琴不定位。 */
     function placeSub(holder) {
-      if (window.innerWidth <= 1380) return;
+      if (window.innerWidth < 1200) return;
       var link = holder.querySelector('a.mi-sub-link');
       var sub = holder.querySelector('.sub');
       if (!link || !sub) return;
@@ -583,22 +695,35 @@
     for (var i = 0; i < grps.length; i++) {
       (function (grp) {
         var btn = grp.querySelector('.grp-btn');
-        var t = null;
+        var t = null, hoveredOnly = false;
         if (!noHover) {
           grp.addEventListener('mouseenter', function () {
             if (t) { clearTimeout(t); t = null; }
-            openGrp(grp);
+            if (!nav.classList.contains('mopen') && !grp.classList.contains('open')) { hoveredOnly = true; openGrp(grp); }
           });
           grp.addEventListener('mouseleave', function () {
+            if (nav.classList.contains('mopen')) return;
             t = setTimeout(function () {
+              if (grp.contains(document.activeElement)) return;
               grp.classList.remove('open');
               clearSubs(grp);
               btn.setAttribute('aria-expanded', 'false');
             }, 140);
           });
         }
-        btn.addEventListener('click', function () {
-          var willOpen = !grp.classList.contains('open');
+        grp.addEventListener('focusout', function (e) {
+          if (e.relatedTarget && !grp.contains(e.relatedTarget) && grp.classList.contains('open')) closeAll();
+        });
+        btn.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowDown') return;
+          e.preventDefault();
+          openGrp(grp);
+          var first = grp.querySelector('.menu a');
+          if (first) first.focus();
+        });
+        btn.addEventListener('click', function (e) {
+          var willOpen = !grp.classList.contains('open') || (hoveredOnly && !!e.detail && !nav.classList.contains('mopen'));
+          hoveredOnly = false;
           closeAll();
           grp.classList.toggle('open', willOpen);
           btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
@@ -649,33 +774,45 @@
       closeAll();
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeAll();
+      if (e.key !== 'Escape') return;
+      var active = nav.querySelector('.grp.open:focus-within > .grp-btn');
+      closeAll();
+      if (active) active.focus();
     });
   }
 
-  /* 2026-11-29: 移动端汉堡抽屉 —— <=1380px 单行 56px 导航，点击展开全屏菜单 */
+  /* 2026-11-29: 移动端汉堡抽屉 —— <1200px 单行 56px 导航，点击展开全屏菜单 */
   function installMobileToggle(nav) {
     var tg = document.createElement('button');
     tg.className = 'nav-toggle';
     tg.type = 'button';
-    tg.setAttribute('aria-label', 'Open menu');
+    tg.setAttribute('aria-label', tr('Open menu', '打开菜单'));
     tg.setAttribute('aria-expanded', 'false');
     tg.innerHTML = '<span aria-hidden="true">☰</span>';
     nav.appendChild(tg);
     function setOpen(open) {
       nav.classList.toggle('mopen', open);
       tg.setAttribute('aria-expanded', open ? 'true' : 'false');
-      tg.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      tg.setAttribute('aria-label', open ? tr('Close menu', '关闭菜单') : tr('Open menu', '打开菜单'));
       tg.innerHTML = '<span aria-hidden="true">' + (open ? '✕' : '☰') + '</span>';
       document.body.classList.toggle('pvdb-nav-open', open);
     }
-    tg.addEventListener('click', function () { setOpen(!nav.classList.contains('mopen')); });
+    tg.addEventListener('click', function (e) {
+      setOpen(!nav.classList.contains('mopen'));
+      if (!e.detail && nav.classList.contains('mopen')) nav.querySelector('.grp-btn').focus();
+    });
+    document.addEventListener('pvdb:langchange', function () {
+      tg.setAttribute('aria-label', nav.classList.contains('mopen') ? tr('Close menu', '关闭菜单') : tr('Open menu', '打开菜单'));
+    });
+    window.addEventListener('resize', function () {
+      if (innerWidth >= 1200 && nav.classList.contains('mopen')) setOpen(false);
+    });
     nav.addEventListener('click', function (e) {
       var a = e.target.closest ? e.target.closest('a') : null;
-      if (a && nav.classList.contains('mopen')) setOpen(false);
+      if (a && !e.defaultPrevented && nav.classList.contains('mopen')) setOpen(false);
     });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && nav.classList.contains('mopen')) setOpen(false);
+      if (e.key === 'Escape' && nav.classList.contains('mopen')) { setOpen(false); tg.focus(); }
     });
   }
 
@@ -700,7 +837,7 @@
         var u = new URL(url, location.href);
         if (u.origin !== location.origin) return url;
         var dirty = false;
-        ['q', 'query', 'search', 'virus'].forEach(function (k) {
+        ['q', 'query', 'search', 'virus', 'aq'].forEach(function (k) {
           if (isEmailParam(u.searchParams.get(k))) {
             u.searchParams.delete(k);
             dirty = true;
@@ -827,6 +964,114 @@
     }
   }
 
+  function installSkipLink() {
+    // Some documents include a skip link after this script. Wait for the full DOM.
+    var sk = document.querySelector('.pvdb-skip, a.skip[href^="#"], a.skip-link[href^="#"]');
+    var target = (sk && sk.hash && document.getElementById(sk.hash.slice(1))) ||
+      document.querySelector('main,[role="main"]') || document.getElementById('main') ||
+      document.querySelector('h1, #app');
+    if (!target) return;
+    if (!target.id) target.id = document.getElementById('main') ? 'pvdp-content' : 'main';
+    target.setAttribute('data-pvdp-content', '');
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    if (!sk) {
+      sk = document.createElement('a');
+      sk.className = 'pvdb-skip';
+      sk.setAttribute('data-i18n', 'Skip to content|跳到主内容');
+      sk.textContent = tr('Skip to content', '跳到主内容');
+    }
+    sk.href = '#' + target.id;
+    document.body.insertBefore(sk, document.body.firstChild);
+  }
+
+  // Inner routes use the same wordmark and five sections as the portal. Keep the
+  // original GROUPS (including full names, links and access flags) for the palette.
+  function presentInterior(nav) {
+    if (document.body.classList.contains('home')) return;
+    var area = location.pathname.split('/')[1].replace(/\.html$/, '') || 'page';
+    // The public /reference/ mount serves several distinct views whose
+    // source files also work at their short paths in local previews.
+    if (area === 'reference') {
+      var view = location.pathname.split('/')[2] || '';
+      if (view === 'phylo' || view === 'globe') area = view;
+      if (view === 'sequences.html') area = 'sequences';
+    }
+    document.documentElement.setAttribute('data-pvdp-view', area);
+    var sheet = document.createElement('link');
+    sheet.id = 'pvdp-interior';
+    sheet.rel = 'stylesheet';
+    sheet.href = '/lib/pvdp-interior.css?v=d1dc3b9e4a0a';
+    document.head.appendChild(sheet);
+
+    var logo = nav.querySelector('a.brand');
+    logo.setAttribute('aria-label', 'PVDP');
+    logo.setAttribute('data-i18n-title', 'Plant Virus Database Platform|植物病毒数据库平台');
+    logo.innerHTML = '<svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true">' +
+      '<path fill="none" stroke="#008676" stroke-width="3" d="M24 3 43 14v21L24 46 5 35V14Z"/>' +
+      '<path fill="#008676" d="M15 33Q7 13 36 12Q36 37 19 34L30 19Z"/>' +
+      '<path stroke="#103f60" stroke-width="2.6" d="m12 38 14-15"/></svg>' +
+      '<span class="pvdp-word" translate="no">PV<strong>DP</strong></span>';
+    var labels = {
+      'Sequences & Structures': ['Sequences', 'M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0M3 6v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0'],
+      'Viruses & Knowledge': ['Knowledge', 'M12 6Q7 3 2 5v14q5-2 10 1q5-3 10-1V5q-5-2-10 1V20'],
+      'Diseases & Control': ['Diseases', 'M12 22Q3 18 3 10V5l9-3 9 3v5q0 8-9 12M8 12l3 3 5-6'],
+      'Identification & Analysis': ['Analysis', 'M3 3v18h18M8 16v-5m5 5V5m5 11V8'],
+      'Data & Support': ['Resources', 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.2']
+    };
+    nav.querySelectorAll('.grp:not(.admin-grp) > .grp-btn').forEach(function (btn) {
+      var text = btn.querySelector('[data-i18n]');
+      if (!text) return;
+      var pair = text.getAttribute('data-i18n').split('|');
+      var label = labels[pair[0]];
+      if (!label) return;
+      btn.setAttribute('data-i18n-title', pair.join('|'));
+      btn.title = tr(pair[0], pair[1]);
+      text.setAttribute('data-i18n', label[0] + '|' + pair[1]);
+      text.textContent = tr(label[0], pair[1]);
+      btn.insertAdjacentHTML('afterbegin', '<svg aria-hidden="true" class="pvdp-symbol" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + label[1] + '"/></svg>');
+    });
+    // With both scripts in the head, a deferred i18n script can run before
+    // DOMContentLoaded. Move its real button rather than creating a second one.
+    var language = document.getElementById('pvdb-lang-btn');
+    var slot = nav.querySelector('#pvdb-lang-slot');
+    if (language && slot && !nav.contains(language)) {
+      language.removeAttribute('style');
+      language.classList.add('pvdb-lang-inline');
+      slot.appendChild(language);
+    }
+    nav.setAttribute('data-i18n-aria', 'Primary navigation|主导航');
+    nav.setAttribute('aria-label', tr('Primary navigation', '主导航'));
+
+    // Cross-listed guides and route aliases need one active group. No menu
+    // links, permission classes or account actions are added or removed here.
+    var groups = nav.querySelectorAll('.grp:not(.admin-grp)');
+    var sectionMap = {
+      'reference_index': 'Sequences', 'sequences': 'Sequences',
+      'virus': 'Knowledge', 'virus360': 'Knowledge', 'phylo': 'Knowledge', 'globe': 'Knowledge',
+      'network': 'Diseases',
+      'photos': 'Diseases', 'vector': 'Diseases', 'country': 'Diseases',
+      'tools': 'Analysis', 'local-workbench': 'Analysis',
+      'help': 'Resources', 'about': 'Resources', 'license': 'Resources',
+      'compare': 'Resources', 'methods': 'Resources', 'history': 'Resources',
+      'api-demo': 'Resources', 'examples': 'Resources'
+    };
+    var preferred = sectionMap[area];
+    var selected = preferred && Array.prototype.find.call(groups, function (group) {
+      var label = group.querySelector('.grp-btn [data-i18n]');
+      return label && label.getAttribute('data-i18n').split('|')[0] === preferred;
+    });
+    if (!selected) selected = nav.querySelector('.grp.on:not(.admin-grp)');
+    if (selected) groups.forEach(function (group) {
+      group.classList.toggle('on', group === selected);
+    });
+    if(area==='agent') groups.forEach(function(g){g.classList.remove('on');});
+    var search = nav.querySelector('#pvdb-search-trigger');
+    if (!search) return;
+    search.setAttribute('data-i18n-aria', 'Search (Ctrl+K)|搜索 (Ctrl+K)');
+    search.setAttribute('data-i18n-title', 'Search (Ctrl+K)|搜索 (Ctrl+K)');
+    search.title = tr('Search (Ctrl+K)', '搜索 (Ctrl+K)');
+  }
+
   function inject() {
     if (document.getElementById('pvdb-nav')) return;
     var override = ME && ME.getAttribute('data-active');
@@ -840,24 +1085,38 @@
     }
     var style = document.createElement('style');
     style.id = 'pvdb-nav-style';
-    style.textContent = CSS;
+    style.textContent = CSS + [
+      "@media(min-width:1200px) and (max-width:1340px){html body #pvdb-nav:not(.mopen) .grp>.grp-btn{padding-inline:4px!important}html body #pvdb-nav:not(.mopen)>.brand{font-size:26px!important}html body #pvdb-nav:not(.mopen)>.brand svg{width:35px;height:35px}html body #pvdb-nav:not(.mopen) .acct-my{display:none!important}}",
+      "#pvdb-nav a.pv-main{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:6px;background:transparent;color:#24465c;font:600 16px/1.3 system-ui,sans-serif;min-height:40px;text-decoration:none;padding:0 10px;border-radius:10px;white-space:nowrap}",
+      "#pvdb-nav a.pv-main svg{width:18px;height:18px;color:#008579}",
+      "#pvdb-nav a.pv-main:is(:hover,:focus-visible,[aria-current]),#pvdb-nav a.pv-agent{color:#006c62;background:#e6f6f2}",
+      "#pvdb-nav a.pv-agent:is(:hover,[aria-current]){box-shadow:inset 0 0 0 1px #54b9a9}",
+      "#pvdb-nav #pvdb-search-trigger{display:inline-flex!important;align-items:center;justify-content:center;flex:none;min-width:38px;height:38px;padding:0 9px!important;border-radius:10px;border:1px solid #dbe7ed;background:#f6f9fb!important;color:#19465b!important;cursor:pointer}",
+      "#pvdb-nav #pvdb-search-trigger span{display:none}#pvdb-nav #pvdb-search-trigger svg{width:18px;height:18px;color:#007c73}",
+      "#pvdb-nav #pvdb-search-trigger kbd{color:#345368;font-size:12px;margin-left:5px}",
+      "#pvdb-nav .pvdb-acct-pop{max-height:min(72vh,560px);overflow:auto;overscroll-behavior:contain}",
+      "#pvdb-nav .pv-admin-menu{border-block:1px solid #dce8ee;margin:5px 0;padding:4px 0}",
+      "#pvdb-nav .pv-admin-menu>summary{font-size:14px;color:#006960;font-weight:650;cursor:pointer;padding:8px}",
+      "@media(min-width:1200px){html body #pvdb-nav:not(.mopen){padding-inline:clamp(16px,2vw,56px);gap:clamp(4px,.65vw,16px);flex-wrap:nowrap}#pvdb-nav>.brand{margin-right:auto!important}#pvdb-nav .acct-mail{max-width:100px;overflow:hidden;text-overflow:ellipsis}}",
+      "@media(max-width:1599px){#pvdb-nav #pvdb-search-trigger kbd{display:none!important}#pvdb-nav .acct-reg{display:none!important}}",
+      "@media(min-width:1200px) and (max-width:1440px){html body #pvdb-nav:not(.mopen){padding-inline:15px;gap:5px}html body #pvdb-nav:not(.mopen) .grp>.grp-btn,html body #pvdb-nav a.pv-main{padding-inline:7px;font-size:14px;gap:5px}html body #pvdb-nav .acct-mail{max-width:66px}#pvdb-nav .badge{display:none}}",
+      "@media(max-width:1199px){#pvdb-nav:not(.mopen) a.pv-home{display:none!important}#pvdb-nav:not(.mopen) a.pv-agent{margin-left:auto;min-height:36px;font-size:14px}#pvdb-nav.mopen a.pv-main{background:#e6f6f2;color:#075c59}#pvdb-nav:not(.mopen) #pvdb-account-slot{margin-left:0}}",
+      "@media(max-width:580px){html body #pvdb-nav:not(.mopen){padding-inline:6px;gap:4px}#pvdb-nav:not(.mopen) a.pv-agent{padding-inline:7px}#pvdb-nav:not(.mopen) #pvdb-account-slot{display:none!important}#pvdb-nav.mopen .pvdb-acct-pop{position:static;max-width:85vw}#pvdb-nav:not(.mopen) a.pv-agent svg{display:none}}",
+      "@media(max-width:370px){#pvdb-nav:not(.mopen) a.pv-agent{font-size:12px;padding-inline:4px}#pvdb-nav:not(.mopen) #pvdb-search-trigger{padding:0!important;min-width:30px;width:30px}html body #pvdb-nav:not(.mopen)>.brand{font-size:18px!important;gap:3px}html body #pvdb-nav:not(.mopen)>.brand svg{width:25px;height:25px}}"
+    ].join('\n');
     document.head.appendChild(style);
 
     var holder = document.createElement('div');
     holder.innerHTML = buildHtml(override || detectActive());
     var nav = holder.firstChild;
+    presentInterior(nav);
     document.body.insertBefore(nav, document.body.firstChild);
     injectPrintCSS();
     bindMenus(nav);
     installMobileToggle(nav);
     initAccount();
-    if (!document.querySelector('.pvdb-skip')) {
-      var sk = document.createElement('a');
-      sk.className = 'pvdb-skip'; sk.href = '#main';
-      sk.setAttribute('data-i18n', 'Skip to content|跳到主内容');
-      sk.textContent = tr('Skip to content', '跳到主内容');
-      document.body.insertBefore(sk, document.body.firstChild);
-    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installSkipLink, {once:true});
+    else installSkipLink();
 
     if (badgeTxt) setBadge(badgeTxt);
     bindPalette();
@@ -894,7 +1153,7 @@
          of dumping everyone on the bare /account/ console. */
       var next = encodeURIComponent(location.pathname + location.search);
       return '<a href="/account/login?next=' + next +
-        '" title="' + esc(tr('Sign in (optional)', '登录（可选，不登录也可使用）')) + '">' +
+        '" title="' + esc(tr('Some features require sign-in or administrator access.', '部分功能需登录或具备管理员权限。')) + '">' +
         esc(tr('Sign in', '登录')) + '<span class="acct-reg">' +
         esc(tr(' / Register', ' / 注册')) + '</span></a>';
     }
@@ -918,7 +1177,11 @@
           '<a href="/account/">' + esc(tr('My jobs', '我的任务')) + '</a>' +
           '<a href="/task-center/">' + esc(tr('Task Center', '任务中心')) + '</a>' +
           '<a href="/account/password">' + esc(tr('Change password', '修改密码')) + '</a>' +
-          (admin ? '<a href="/admin/">' + esc(tr('Admin console', '管理后台')) + '</a>' : '') +
+          (admin ? '<details class="pv-admin-menu"><summary>'+esc(tr('Administration','管理中心'))+'</summary>' +
+            '<a href="/admin/">'+esc(tr('Admin console','管理后台'))+'</a>' +
+            ADMIN_GROUP.items.filter(function(it){return it.h!=='/task-center/';}).map(function(it){
+              var names=it.i.split('|');return '<a href="'+esc(it.h)+'">'+esc(tr(names[0],names[1]))+'</a>';
+            }).join('')+'</details>' : '') +
           '<button type="button" id="pvdb-sso-logout" class="acct-danger">' +
             esc(tr('Sign out', '退出登录')) + '</button>' +
         '</div>' +
@@ -931,6 +1194,12 @@
       slot.innerHTML = current ? userHtml(current) : guestHtml();
     }
 
+    document.addEventListener('keydown',function(e){
+      var box=document.getElementById('pvdbAcct');
+      if(e.key==='Escape' && box && box.open){
+        box.open=false;box.querySelector('summary').focus();e.preventDefault();
+      }
+    });
     /* one delegated handler survives every re-render */
     document.addEventListener('click', function (e) {
       var box = document.getElementById('pvdbAcct');
@@ -975,16 +1244,31 @@
       'th,td{border:1px solid #999!important;padding:3px 6px!important}' +
       'h1{font-size:16pt!important}h2{font-size:13pt!important}h3{font-size:11.5pt!important}' +
       '.card,.panel,.box{box-shadow:none!important;border:1px solid #ccc!important}' +
-      '.hero,.topbar,.subtitle{background:none!important;color:#000!important}' +
+      '.hero,.topbar,.page-head,.subtitle{background:none!important;color:#000!important}' +
       'td button{display:inline!important}' +
       'table{min-width:0!important}' +
       '}';
     document.head.appendChild(st);
   }
 
+  function appendLegalToExistingFooter(f) {
+    // 已有自定义页脚的页面（help/工具页等）补上 Privacy / Terms 入口，不重复注入整条页脚
+    if (!f || f.querySelector('a[href="/privacy.html"]')) return;
+    try {
+      var s = document.createElement('span');
+      s.className = 'pvdb-footer-legal';
+      s.style.cssText = 'display:inline-block;margin-left:8px;font-size:11px;opacity:.85;white-space:nowrap';
+      s.innerHTML = ' · <a href="/privacy.html" data-i18n="Privacy|隐私政策">Privacy</a>'
+        + ' · <a href="/terms.html" data-i18n="Terms|使用条款">Terms</a>';
+      f.appendChild(s);
+    } catch (e) {}
+  }
+
   function injectFooter() {
-    // 页面任何层级已有自己的页脚（<footer> / .footer）则不重复注入
-    if (document.querySelector('.pvdb-site-footer, footer, .footer')) return;
+    if (document.querySelector('.pvdb-site-footer')) return;
+    // 页面任何层级已有自己的页脚（<footer> / .footer）则不重复注入，只补法务链接
+    var existing = document.querySelector('footer, .footer');
+    if (existing) { appendLegalToExistingFooter(existing); return; }
     if (ME && ME.getAttribute('data-footer') === 'off') return;
     ensureSiteVersion(function () { buildFooter(); });
   }
@@ -997,18 +1281,19 @@
     var today = new Date().toISOString().slice(0, 10);
     var f = document.createElement('footer');
     f.className = 'pvdb-site-footer';
-    var l1 = 'Plant Virus Database Platform'
-      + (v ? ' · <span data-i18n="Data version|数据版本">Data version</span> v' + esc(v) : '')
-      + ' · <a href="/license.html" data-i18n="Code MIT · Data CC BY 4.0|代码 MIT · 数据 CC BY 4.0">Code MIT · Data CC BY 4.0</a>'
-      + ' · <a href="/numbers.html" data-i18n="Numbers|数字口径">Numbers</a>'
+    var l1 = 'PVDP'
+      + (v ? ' · <span data-i18n="Pipeline build|构建日期">Pipeline build</span> ' + esc(v) : '')
+      + ' · <a href="/license.html" data-i18n="Licenses by source|各来源许可">Licenses by source</a>'
+      + ' · <a href="/help/api.html" data-i18n="API / MCP / Skills|API / MCP / 智能体技能">API / MCP / Skills</a>'
       + ' · <a href="/compare/databases.html" data-i18n="Comparison|对比">Comparison</a>'
       + ' · <a href="/citation.html" data-i18n="Cite|引用">Cite</a>'
       + ' · <a href="/about.html" data-i18n="About|关于">About</a>'
+      + ' · <a href="/privacy.html" data-i18n="Privacy|隐私政策">Privacy</a>'
+      + ' · <a href="/terms.html" data-i18n="Terms|使用条款">Terms</a>'
       + ' · <a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline" target="_blank" rel="noopener">GitHub</a>';
-    var cite = 'Cite as: Plant Virus Database Platform'
-      + (v ? ' (data v' + esc(v) + ')' : '')
+    var cite = '<span data-i18n="Cite website|引用网站">Cite website</span>: Plant Virus Database Platform (PVDP)'
       + (base ? ', ' + esc(base) + '/' : '')
-      + ' · accessed ' + today + '.';
+      + ' · <span data-i18n="Accessed|访问日期">Accessed</span> ' + today + '.';
     f.innerHTML = '<div>' + l1 + '</div><div class="cite">' + cite + '</div>';
     document.body.appendChild(f);
   }
@@ -1022,13 +1307,13 @@
     document.head.appendChild(s);
   }
 
-  window.PVDB_nav = { setBadge: setBadge, GROUPS: GROUPS, FLAT: FLAT, DEV_GROUP: DEV_GROUP };
+  window.PVDB_nav = { setBadge: setBadge, GROUPS: GROUPS, FLAT: FLAT, ADMIN_GROUP: ADMIN_GROUP };
 
-  /* v4.23: 加载双模式控制器（页面已自带则直接复用） */
+  /* v4.32: 加载管理员角色控制器（页面已自带则直接复用） */
   function ensureMode() {
     if (window.PVDB_mode) return;
     var s = document.createElement('script');
-    s.src = '/lib/mode.js?v=3';
+    s.src = '/lib/mode.js?v=6';
     s.async = true;
     document.head.appendChild(s);
   }
@@ -1038,7 +1323,7 @@
     if (window.PVDB_palette) return Promise.resolve(window.PVDB_palette);
     return new Promise(function (resolve) {
       var s = document.createElement('script');
-      s.src = '/lib/command-palette.js';
+      s.src = '/lib/command-palette.js?v=20261218pc';
       s.onload = function () { resolve(window.PVDB_palette); };
       s.onerror = function () { resolve(null); };
       document.head.appendChild(s);
@@ -1051,7 +1336,7 @@
       ensurePalette().then(function (p) { if (p) p.open(); });
     });
     document.addEventListener('keydown', function (e) {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+      if (!e.defaultPrevented && !e.repeat && !e.isComposing && (e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         /* palette.js has its own listener once loaded; avoid double-toggle */
         if (!window.PVDB_palette) {
           e.preventDefault();
@@ -1065,7 +1350,7 @@
   function ensureI18n() {
     if (window.PVDB_i18n) return;
     var s = document.createElement('script');
-    s.src = '/i18n.js';
+    s.src = '/i18n.js?v=9';
     s.onload = function () { if (window.PVDB_i18n && PVDB_i18n.init) PVDB_i18n.init(); };
     document.head.appendChild(s);
   }
@@ -1081,7 +1366,7 @@
     if (p.indexOf('/primers') === 0) return 'primers';
     if (p.indexOf('/knowledge') === 0) return 'knowledge';
     if (p.indexOf('/literature') === 0 || p.indexOf('/litmin') === 0) return 'literature';
-    if (p.indexOf('/metabuli') === 0) return 'metabuli';
+    if (p.indexOf('/identify') === 0 || p.indexOf('/metabuli') === 0) return 'identify';
     if (p.indexOf('/relations') === 0 || p.indexOf('/network') === 0 || p.indexOf('/vector') === 0) return 'vector';
     if (p.indexOf('/onekp') === 0) return 'onekp';
     if (p.indexOf('/pamirdb') === 0 || p.indexOf('/mirna') === 0) return 'pamirdb';
@@ -1093,18 +1378,58 @@
   function ensureAssistant() {
     if (window.__pvAssistantLoaded) return;
     try { if (window.self !== window.top) return; } catch (e) { return; }
+    if (location.pathname==='/' || location.pathname==='/index.html' || location.pathname.startsWith('/agent/')) return;
     if (document.querySelector('script[src*="/lib/ai-assistant"]')) return;
     var s = document.createElement('script');
-    s.src = '/lib/ai-assistant.js?v=14';
+    s.src = '/lib/ai-assistant.js?v=c32d37398910';
     s.defer = true;
     s.setAttribute('data-context', assistantContext());
+    document.head.appendChild(s);
+  }
+
+  /* ---- 2026-12-17: contextual tool help (scoped to tool docs/parameters) ----
+     Loaded only on analysis/tool pages so the floating launcher does not
+     clutter data-browsing pages. The assistant module itself is idempotent
+     and answers from /data/analysis_tools.json (no model call). */
+  function isToolPage() {
+    var p = location.pathname;
+    var routes = ['/analyze', '/taxablast', '/tools/evolution', '/identify', '/orfann',
+      '/tools/sdt', '/tools/phylo', '/tools/wasm-consensus', '/primers', '/tools/walrus'];
+    for (var i = 0; i < routes.length; i++) {
+      if (p === routes[i] || p.indexOf(routes[i] + '/') === 0) return true;
+    }
+    return false;
+  }
+
+  function ensureToolHelp() {
+    if (window.PVDB_help) return;
+    try { if (window.self !== window.top) return; } catch (e) { return; }
+    if (document.querySelector('script[src*="/lib/help-assistant"]')) return;
+    if (!isToolPage()) return;
+    var s = document.createElement('script');
+    s.src = '/lib/help-assistant.js?v=1';
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+
+  /* ---- 2026-12-18: site-wide task companion (resident tasks + toasts) ----
+     Loaded on every non-iframe page; localStorage-backed, polls
+     /task-center/api/jobs. Pages that already include /lib/tasks.js are
+     detected so the script is never loaded twice. */
+  function ensureTasks() {
+    if (window.PVDB_tasks) return;
+    try { if (window.self !== window.top) return; } catch (e) { return; }
+    if (document.querySelector('script[src*="/lib/tasks.js"]')) return;
+    var s = document.createElement('script');
+    s.src = '/lib/tasks.js?v=1';
+    s.defer = true;
     document.head.appendChild(s);
   }
 
   if (document.readyState === 'loading') {
     // 同步注入：保证 i18n.js / 其它脚本在 DOMContentLoaded 时能看到导航
     document.addEventListener('DOMContentLoaded', function () {
-      inject(); injectFooter(); ensureI18n(); ensureAssistant(); installAutofillGuard();
+      inject(); injectFooter(); ensureI18n(); ensureAssistant(); ensureToolHelp(); ensureTasks(); installAutofillGuard();
     });
     // body 已存在时立即插， visual 上避免闪跳
     if (document.body) { inject(); installAutofillGuard(); }
@@ -1113,6 +1438,8 @@
     injectFooter();
     ensureI18n();
     ensureAssistant();
+    ensureToolHelp();
+    ensureTasks();
     installAutofillGuard();
   }
 })();

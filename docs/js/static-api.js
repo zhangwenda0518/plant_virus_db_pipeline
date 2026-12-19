@@ -40,6 +40,12 @@
 
   function resolveBase() {
     try {
+      // Pages can point at a statically served copy of the shards (the live
+      // site proxies /api/v1/ to the gateway, so docs/api/v1 needs its own
+      // read-only route there).
+      if (global.PVDB_STATIC_API_BASE) {
+        return String(global.PVDB_STATIC_API_BASE).replace(/\/+$/, '');
+      }
       var el = findScript();
       var scriptUrl = el && el.src ? el.src : new URL('js/static-api.js', document.baseURI).href;
       return new URL('../api/v1/', scriptUrl).href.replace(/\/+$/, '');

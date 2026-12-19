@@ -1,9 +1,15 @@
-/* disease-lens.js — shared "same entity, different views" bar
+/* disease-lens.js — shared entity-context strip
  *
  * Mount with:  <div data-disease-lens></div>
- * Include with: <script src="/lib/disease-lens.js?v=1" defer></script>
+ * Include with: <script src="/lib/disease-lens.js?v=4" defer></script>
  *
- * URL contract (all four pages understand it):
+ * 2026-12-02: 移除「视图 Views」切换标签（Diseases / Symptom photos /
+ * Outbreak events / Quarantine status / Control measures）。这五个模块已分属
+ * 导航的不同分区，不再作为「同一实体的五个视图」并列；同时移除跨页病毒检索框。
+ * 本文件只保留当前页的上下文 chip（?disease= / ?virus= / ?symptom= + 清除 +
+ * Dossier 深链），无上下文时不渲染任何内容。
+ *
+ * URL contract (the module pages understand it):
  *   ?disease=PVDB-D00006   disease entity
  *   ?virus=<name>          virus name (common or ICTV)
  *   ?symptom=symptom_*     PVDCDB symptom key
@@ -11,7 +17,7 @@
  * Public API (window.DiseaseLens):
  *   ctx                     {disease, virus, symptom}
  *   hasContext()            true when any context param is present
- *   page()                  'diseases' | 'photos' | 'alerts' | 'control'
+ *   page()                  'diseases' | 'photos' | 'alerts' | 'regulatory' | 'control'
  *   url(page, extra)        build a deep link that carries the context
  *   loadIndex()             Promise<disease_layers_index.json>
  *   ready()                 loadIndex() only when context exists, else null
@@ -37,14 +43,9 @@
     dossier: '/diseases/dossier.html',
     photos: '/photos/',
     alerts: '/alerts/',
+    regulatory: '/regulatory/',
     control: '/control/'
   };
-  var TABS = [
-    { key: 'diseases', en: 'Diseases', zh: '病害' },
-    { key: 'photos', en: 'Symptom photos', zh: '症状图片' },
-    { key: 'alerts', en: 'Quarantine & outbreak', zh: '检疫与疫情' },
-    { key: 'control', en: 'Control & detection', zh: '防控与检测' }
-  ];
   var SYMPTOM_TOKENS = {
     symptom_mosaic: ['mosaic'],
     symptom_chlorosis: ['chlorosis'],
@@ -90,6 +91,7 @@
     if (p.indexOf('/diseases') === 0) return 'diseases';
     if (p.indexOf('/photos') === 0) return 'photos';
     if (p.indexOf('/alerts') === 0) return 'alerts';
+    if (p.indexOf('/regulatory') === 0) return 'regulatory';
     if (p.indexOf('/control') === 0) return 'control';
     return '';
   }
@@ -221,14 +223,7 @@
       '.dl-lens{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;',
       'background:#f2f7fb;border:1px solid #dbe6ef;border-radius:10px;margin:0 0 14px;',
       'font-size:12.5px;line-height:1.4;color:#34495e}',
-      '.dl-lens .dl-title{font-weight:700;color:#1a5276;margin-right:2px;white-space:nowrap}',
-      '.dl-lens .dl-title small{font-weight:500;color:#7a8a99}',
-      '.dl-tab{display:inline-flex;align-items:baseline;gap:4px;padding:5px 10px;border-radius:999px;',
-      'color:#31576f;text-decoration:none;border:1px solid transparent;white-space:nowrap}',
-      '.dl-tab:hover{background:#e3eef7}',
-      '.dl-tab.on{background:#1a5276;color:#fff}',
-      '.dl-tab small{font-size:11px;opacity:.8}',
-      '.dl-ctx{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}',
+      '.dl-ctx{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}',
       '.dl-chip{background:#fff;border:1px solid #d6e3ee;border-radius:999px;padding:3px 9px;color:#5d6b7a}',
       '.dl-chip b{color:#173e5c}',
       '.dl-clear{color:#9a4a4a;text-decoration:none;font-weight:700;padding:0 3px}',
@@ -240,26 +235,14 @@
 
   function render(el) {
     if (!el) return;
+    /* 2026-12-02: 视图切换标签已移除；没有实体上下文时什么都不渲染。 */
+    if (!hasContext()) { el.innerHTML = ''; return; }
     injectStyle();
-    var current = page();
-    var html = '<nav class="dl-lens" aria-label="Same entity views / 同一实体视图">' +
-      '<span class="dl-title">视图 <small>Views</small></span>';
-    TABS.forEach(function (t) {
-      html += '<a class="dl-tab' + (t.key === current ? ' on' : '') + '" href="' + esc(url(t.key)) + '"' +
-        (t.key === current ? ' aria-current="page"' : '') + '>' + t.en + ' <small>' + t.zh + '</small></a>';
-    });
-    html += '<span class="dl-ctx" data-dl-ctx></span></nav>';
-    el.innerHTML = html;
-    hydrate(el);
-  }
-
-  function hydrate(el) {
-    var slot = el.querySelector('[data-dl-ctx]');
-    if (!slot) return;
-    slot.innerHTML = contextChipHtml();
-    if (hasContext() && !indexData) {
+    el.innerHTML = '<div class="dl-lens" role="status" aria-label="Entity context / 实体上下文">' +
+      '<span class="dl-ctx" data-dl-ctx>' + contextChipHtml() + '</span></div>';
+    if (!indexData) {
       loadIndex().then(function () {
-        slot.innerHTML = contextChipHtml();
+        if (el.querySelector('[data-dl-ctx]')) render(el);
       }).catch(function () { /* keep ids as labels */ });
     }
   }

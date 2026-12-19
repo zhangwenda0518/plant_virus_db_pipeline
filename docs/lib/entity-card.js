@@ -45,6 +45,14 @@
 
   function claims(n) { return Number(n) === 1 ? 'claim' : 'claims'; }
 
+  function hostSourceLabel(v) {
+    v = String(v || '').toLowerCase();
+    if (v === 'ictv') return T('ICTV VMR Host source', 'ICTV VMR Host source');
+    if (v === 'ncbi') return T('NCBI / GenBank metadata (not yet in ICTV VMR)', 'NCBI 最新更新（ICTV 尚未同步）/ GenBank 记录元数据');
+    if (v === 'other') return T('curated / literature / unknown', '人工整理 / 文献 / 未定');
+    return v || '—';
+  }
+
   function norm(s) {
     return String(s == null ? '' : s).toLowerCase()
       .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -410,7 +418,7 @@
         '<div class="pvdb-ec-grid">' +
           '<div><b>' + num(e.nf) + '</b><span>' + esc(T('Records', '序列记录')) + '</span></div>' +
           '<div><b>' + num(e.nc) + '</b><span>' + esc(T('Complete', '完整基因组')) + '</span></div>' +
-          '<div><b>' + num(e.hc) + '</b><span>' + esc(T('Hosts', '寄主')) + '</span></div>' +
+          '<div><b>' + num(e.hc) + '</b><span>' + esc(T('Hosts', '宿主')) + '</span></div>' +
           '<div><b>' + num(e.nco) + '</b><span>' + esc(T('Countries', '国家/地区')) + '</span></div>' +
           (hasProteinTargets()
             ? '<div id="pvdb-ec-stat-prot"><b>—</b><span>' + esc(T('Proteins', '参考蛋白')) + '</span></div>'
@@ -418,7 +426,8 @@
         '</div>' +
         (genome ? '<div class="pvdb-ec-line"><span>' + esc(T('Genome', '基因组')) + '</span>' + esc(genome) + '</div>' : '') +
         (countries ? '<div class="pvdb-ec-line"><span>' + esc(T('Top countries', '主要国家')) + '</span>' + esc(countries) + '</div>' : '') +
-        (e.hx && e.hx.length ? '<div class="pvdb-ec-line"><span>' + esc(T('Example hosts', '示例寄主')) + '</span>' + esc(e.hx.join('; ')) + '</div>' : '') +
+        (e.hx && e.hx.length ? '<div class="pvdb-ec-line"><span>' + esc(T('Example hosts', '示例宿主')) + '</span>' + esc(e.hx.join('; ')) + '</div>' : '') +
+        (e.hs ? '<div class="pvdb-ec-line"><span>' + esc(T('Host source', '宿主来源')) + '</span>' + esc(hostSourceLabel(e.hs)) + '</div>' : '') +
         '<div class="pvdb-ec-assets">' + assetChips(e, lit) + '</div>' +
         (e.rg > 0
           ? '<div class="pvdb-ec-line"><span>' + esc(T('Regulation', '法规')) + '</span>' + num(e.rg) + ' ' +
@@ -435,13 +444,13 @@
     var name = (e && e.n) || requestedName || '';
     var q = encodeURIComponent(name);
     var actions = [
-      action('/explorer/?profile=' + q, T('Open Explorer profile →', '打开 Explorer 实体页 →'), true),
+      action('/viruspage/?q=' + q, T('Open virus profile →', '打开病毒全档 →'), true),
       action('/coverage/?q=' + q, T('Coverage', '覆盖矩阵')),
     ];
     if (e && e.ev > 0) actions.push(action('/evidence/?virus=' + q, T('Evidence', '证据')));
     if (lit && lit.n > 0) actions.push(action('/litmin/?virus=' + encodeURIComponent(litName || name), T('Literature (' + num(lit.n) + ')', '文献证据 (' + num(lit.n) + ')')));
-    actions.push(action('/relations/?q=' + q + '#hosts', T('Hosts', '寄主')));
-    if (e && e.rg > 0) actions.push(action('/alerts/?q=' + q + '#regulatory', T('Regulation', '法规')));
+    actions.push(action('/relations/?q=' + q + '#hosts', T('Hosts', '宿主')));
+    if (e && e.rg > 0) actions.push(action('/regulatory/?q=' + q, T('Regulation', '法规')));
     if (e && e.f) actions.push(action('/taxa/#family/' + slug(e.f), T('Family page', '科知识页')));
     if (e && e.g) actions.push(action('/taxa/#genus/' + slug(e.g), T('Genus page', '属知识页')));
     // Family-level ViralZone factsheet (CC BY 4.0), when the family has one.

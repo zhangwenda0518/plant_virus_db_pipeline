@@ -7,12 +7,13 @@
  * records, cross-DB deep links and knowledge-base retrieval).
  *
  * Usage (any page, any sub-path):
- *   <script src="/lib/ai-assistant.js?v=1" data-context="reference_db" defer></script>
+ *   <script src="/lib/ai-assistant.js?v=16" data-context="reference_db" defer></script>
  *
  * Attributes:
  *   data-context  persona key sent to /api/chat
- *                 (reference_db|explorer|primers|knowledge|literature|
- *                  metabuli|vector|onekp|pamirdb|structures|fold|hub)
+ *                 (hub|explore|explorer|viruspage|taxa|diseases|alerts|
+ *                  regulatory|reference_db|primers|knowledge|literature|
+ *                  identify|vector|onekp|pamirdb|structures|fold)
  *   data-presets  optional JSON array of preset questions (strings)
  *
  * Bilingual: reads localStorage pvdb_lang (same key as /i18n.js);
@@ -23,11 +24,12 @@
  * key is empty the backend falls back to its own rate-limited
  * server key, so the widget works out of the box.
  *
- * Task mode (optional): the "Task" toggle in the panel header turns
- * the next message into a controlled task plan (POST /api/agent/plan).
- * The plan card lists steps and a Run button; nothing is submitted to
- * any tool until the user presses Run (POST /api/agent/run with
- * confirm:true). With the toggle off the chat flow above is unchanged.
+ * Agent mode (optional): the "Agent" toggle in the panel header runs the
+ * LLM tool-calling loop (POST /api/agent/chat). Read-only tools run
+ * automatically; side-effecting jobs (submit/design/classify/cancel/reply)
+ * stop for explicit user confirmation before executing. Former Task-mode
+ * workflows (primer design, contig classification, knowledge/RAG research,
+ * dataset queries, job submission) are now tools inside Agent mode.
  * ============================================================ */
 (function () {
   'use strict';
@@ -65,10 +67,12 @@
   // ── Preset questions per page persona ──
   var PRESETS = {
     hub: [
-      ['What data does this site offer?', '这个网站有哪些数据？'],
-      ['Where can I find primers for a virus?', '在哪里找某个病毒的引物？'],
-      ['How many papers are tracked in Literature?', '文献追踪库收录了多少论文？'],
-      ['Which database should I use for detection?', '做检测应该用哪个数据库？']
+      ['What does a virus profile contain (AI summary, genome map)?', '病毒档案里有什么（AI 综述、基因组图谱）？'],
+      ['Which countries regulate TYLCV? Any recent outbreaks?', '哪些国家对 TYLCV 有检疫要求？最近有疫情吗？'],
+      ['How do I explore by country, host or transmission?', '怎么按国家、宿主或传播方式探索？'],
+      ['What diseases and symptoms link to Cucumber mosaic virus?', '黄瓜花叶病毒关联哪些病害和症状？'],
+      ['Where can I find primers and 3D structures?', '在哪里找引物和 3D 结构？'],
+      ['How do I annotate a genome or submit to NCBI?', '基因组注释或 NCBI 提交怎么做？']
     ],
     reference_db: [
       ['How many plant virus families? Largest ones?', '植物病毒有多少科？最大的科是？'],
@@ -76,11 +80,17 @@
       ['Main host types of plant viruses?', '植物病毒的主要宿主类型？'],
       ['dsDNA vs ssRNA proportions in plants?', '植物病毒中 dsDNA 与 ssRNA 的比例？']
     ],
+    explore: [
+      ['What are the 10 exploration dimensions?', '10 个探索维度分别是什么？'],
+      ['Which countries have the most virus records?', '哪些国家的病毒记录最多？'],
+      ['How do I read the time or host dimension?', '时间/宿主维度怎么看？'],
+      ['Where are quarantine and control data?', '检疫和防控数据在哪里？']
+    ],
     explorer: [
-      ['What can I explore on this page?', '这个页面能探索什么？'],
-      ['How to read the spatiotemporal map?', '时空分布图怎么看？'],
-      ['Explain the CP variation analysis', '解释一下 CP 变异分析'],
-      ['How to filter and export data?', '怎么筛选和导出数据？']
+      ['What are the 10 exploration dimensions?', '10 个探索维度分别是什么？'],
+      ['How do I open one virus profile?', '怎么打开单个病毒的档案？'],
+      ['Where are quarantine and control data?', '检疫和防控数据在哪里？'],
+      ['How do I go from a dimension to sequences?', '怎么从维度页跳到序列？']
     ],
     primers: [
       ['Show best primers for Cucumber mosaic virus', '列出黄瓜花叶病毒的最佳引物'],
@@ -100,9 +110,9 @@
       ['Find papers on TYLCV resistance', '找一下 TYLCV 抗性相关的论文'],
       ['How to export results for pipelines?', '怎么把结果导出给分析流程用？']
     ],
-    metabuli: [
+    identify: [
       ['What is metagenomic classification?', '什么是宏基因组分类？'],
-      ['What inputs does Metabuli accept?', 'Metabuli 接受什么输入？'],
+      ['What inputs does Identify accept?', 'Identify 接受什么输入？'],
       ['How to interpret the report?', '结果报告怎么解读？'],
       ['Which databases are used here?', '这里用的是哪个参考库？']
     ],
@@ -111,6 +121,36 @@
       ['Show whitefly-transmitted virus list', '列出粉虱传播的病毒'],
       ['How is virus-vector-host data curated?', '病毒-媒介-宿主数据怎么来的？'],
       ['Which vector transmits the most viruses?', '哪种媒介传播的病毒最多？']
+    ],
+    diseases: [
+      ['What diseases are linked to TYLCV?', 'TYLCV 关联哪些病害？'],
+      ['What do confidence and evidence mean?', 'confidence 和 evidence 字段是什么意思？'],
+      ['How do I open a disease dossier?', '怎么打开病害完整档案？'],
+      ['Where are symptom photos and control measures?', '症状照片和防控措施在哪里？']
+    ],
+    alerts: [
+      ['What are the latest outbreak reports?', '最近有哪些疫情报告？'],
+      ['What does official_alert vs regulatory mean?', 'official_alert 与 regulatory 有什么区别？'],
+      ['How do I filter by country or virus?', '怎么按国家或病毒筛选？'],
+      ['Where do I check quarantine status?', '在哪里查检疫状态？']
+    ],
+    regulatory: [
+      ['Which countries regulate TYLCV?', '哪些国家对 TYLCV 有检疫要求？'],
+      ['What is the difference between quarantine and RNQP?', 'quarantine 与 RNQP 有什么区别？'],
+      ['How current is each jurisdiction?', '各辖区数据的新旧程度怎么判断？'],
+      ['Where are the official source regulations?', '官方法规原文在哪里看？']
+    ],
+    taxa: [
+      ['What is the taxonomy of TYLCV?', 'TYLCV 的分类地位是什么？'],
+      ['How many families, genera and species?', '有多少科、属、种？'],
+      ['Where is the AI Summary for a species?', '某个物种的 AI 综述在哪里？'],
+      ['How is /taxa/ different from /phylo/?', '/taxa/ 和 /phylo/ 有什么区别？']
+    ],
+    viruspage: [
+      ['What does this profile\'s AI Summary cover?', '这个档案的 AI 综述包含什么？'],
+      ['Which countries regulate this virus?', '哪些国家对它有害检疫要求？'],
+      ['What diseases and symptoms are linked?', '关联哪些病害和症状？'],
+      ['Where are its sequences, primers and structures?', '序列、引物和结构在哪里看？']
     ],
     onekp: [
       ['What is the 1KP virome dashboard?', '1KP 病毒组面板是什么？'],
@@ -142,15 +182,41 @@
   // ── CSS (namespaced, self-injected) ──
   var css = [
     '#pvai-btn{position:fixed;bottom:24px;right:24px;width:48px;height:48px;background:radial-gradient(circle at 50% 42%,#12805d,#0b6e4f);color:#fff;border:none;border-radius:50%;font-size:16px;font-weight:700;cursor:pointer;z-index:9999;box-shadow:0 4px 12px rgba(11,110,82,.4);transition:transform .2s;display:flex;align-items:center;justify-content:center;padding:4px}',
+    '#pvai-inputrow input{min-width:0}#pvai-inputrow input:focus-visible{outline:2px solid #087368;outline-offset:1px}',
+    'body.pvdb-nav-open #pvai-btn,body.pvdb-nav-open #pvai-panel{visibility:hidden}',
+    '@media(max-width:520px){#pvai-btn{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:44px;height:44px}#pvai-panel:not(.pvai-inline){max-height:calc(100dvh - 88px);right:12px;bottom:calc(68px + env(safe-area-inset-bottom))}#pvai-panel .pvai-header{flex-wrap:wrap;gap:6px;padding:8px 10px}#pvai-panel .pvai-btns{display:flex;align-items:center;flex-wrap:wrap}}',
+    '@media(prefers-reduced-motion:reduce){#pvai-btn{transition:none}}',
     '#pvai-btn:hover{transform:scale(1.1)}',
     '#pvai-btn img{width:100%;height:100%;border-radius:50%;object-fit:contain;display:block}',
     '#pvai-panel .pvai-header .pvai-ttl{display:inline-flex;align-items:center;gap:8px;min-width:0}',
     '#pvai-panel .pvai-header .pvai-avatar{width:22px;height:22px;border-radius:50%;flex:none;object-fit:contain;background:radial-gradient(circle at 50% 42%,#12805d,#0b6e4f)}',
     '#pvai-panel{position:fixed;bottom:84px;right:24px;width:400px;max-width:calc(100vw - 32px);max-height:520px;background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.15);z-index:9998;display:none;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}',
-    '#pvai-panel .pvai-header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #eee;border-radius:12px 12px 0 0;background:linear-gradient(135deg,#1a5276,#1f6fa9);color:#fff;font-weight:600;font-size:14px}',
+    '#pvai-panel .pvai-header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #eee;border-radius:12px 12px 0 0;background:#103f60;color:#fff;font-weight:600;font-size:15px}',
     '#pvai-panel .pvai-header .pvai-btns button{background:none;border:none;color:#fff;font-size:16px;cursor:pointer;margin-left:8px}',
     '#pvai-panel .pvai-header .pvai-btns button.pvai-taskbtn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;font-size:11px;line-height:1.7;padding:1px 8px;border-radius:10px;vertical-align:middle}',
     '#pvai-panel .pvai-header .pvai-btns button.pvai-taskbtn.on{background:#fff;color:#1a5276;font-weight:700}',
+    '#pvai-panel .pvai-header .pvai-btns button.pvai-uibtn{font-size:10px;padding:1px 6px;margin-left:6px}',
+    '#pvai-panel .pvai-header .pvai-btns .pvai-modes{position:relative;display:inline-flex;align-items:center;margin-left:6px;vertical-align:middle}',
+    '#pvai-panel .pvai-header .pvai-btns button.pvai-mode-cur{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.55);color:#fff;font-size:11px;line-height:1.7;padding:1px 8px;border-radius:10px;margin:0;cursor:pointer;font-family:inherit}',
+    '#pvai-panel .pvai-header .pvai-btns button.pvai-mode-cur:hover{background:rgba(255,255,255,.24)}',
+    '#pvai-panel .pvai-header .pvai-modes.open button.pvai-mode-cur{background:#fff;color:#1a5276;font-weight:700}',
+    '#pvai-panel .pvai-header .pvai-mode-caret{font-size:8px;line-height:1;opacity:.8;transition:transform .15s;display:inline-block}',
+    '#pvai-panel .pvai-header .pvai-modes.open .pvai-mode-caret{transform:rotate(180deg)}',
+    '#pvai-panel .pvai-header .pvai-btns .pvai-mode-menu{position:absolute;top:calc(100% + 7px);right:0;min-width:132px;display:none;flex-direction:column;gap:2px;background:#fff;border:1px solid #d9e3ea;border-radius:10px;box-shadow:0 10px 28px rgba(8,30,50,.22);padding:4px;z-index:10030}',
+    '#pvai-panel .pvai-header .pvai-modes.open .pvai-mode-menu{display:flex}',
+    '#pvai-panel .pvai-header .pvai-btns .pvai-mode-menu button.pvai-mode{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;border-radius:7px;padding:6px 9px;margin:0;color:#1f3b50;font-size:12px;line-height:1.4;font-weight:500;cursor:pointer;text-align:left;font-family:inherit}',
+    '#pvai-panel .pvai-header .pvai-btns .pvai-mode-menu button.pvai-mode:hover{background:#f1f5f8;color:#123a55}',
+    '#pvai-panel .pvai-header .pvai-btns .pvai-mode-menu button.pvai-mode.on{background:#e8f2f7;color:#1a5276;font-weight:700}',
+    '#pvai-panel .pvai-route{font-size:10px;color:#8a99a8;text-align:center;margin:4px 0 2px}',
+    '#pvai-panel .pvai-search{display:flex;flex-direction:column;gap:7px}',
+    '#pvai-panel .pvai-sr{border:1px solid #e3edf3;border-radius:9px;padding:7px 9px;background:#fbfdff}',
+    '#pvai-panel .pvai-sr-title{font-size:12px;font-weight:700;color:#1a5276;line-height:1.4}',
+    '#pvai-panel .pvai-sr-title a{color:#1a5276;text-decoration:none}',
+    '#pvai-panel .pvai-sr-meta{font-size:9.5px;color:#8a99a8;margin:2px 0}',
+    '#pvai-panel .pvai-sr-snip{font-size:11px;color:#5d6b7a;line-height:1.5;margin:3px 0 0}',
+    '#pvai-panel .pvai-sr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}',
+    '#pvai-panel .pvai-sr-actions a,#pvai-panel .pvai-sr-actions button{font-size:10.5px;color:#1f6fa9;background:none;border:0;padding:0;cursor:pointer;text-decoration:none;font-family:inherit}',
+    '#pvai-panel .pvai-sr-actions a:hover,#pvai-panel .pvai-sr-actions button:hover{text-decoration:underline}',
     '.pvai-plan{background:#f4f8fb;border:1px solid #cfe0ed;border-left:4px solid #1f6fa9;border-radius:8px;padding:10px 12px;margin:6px 0;max-width:92%;font-size:12.5px;color:#233;line-height:1.45}',
     '.pvai-kbsrc{margin-top:6px;padding:6px 10px;background:#f5f9fc;border:1px solid #e2edf5;border-radius:8px;font-size:11px;color:#4a6274}',
     '.pvai-kbsrc-h{font-weight:700;color:#1a5276;margin-bottom:2px}',
@@ -182,6 +248,25 @@
     '.pvai-plan .pvai-trace ul{margin:4px 0 0 16px;padding:0}',
     '.pvai-plan .pvai-trace li{margin:2px 0;line-height:1.4;word-break:break-word}',
     '.pvai-plan .pvai-trace .pvai-trace-err{color:#8a1c1c}',
+    '.pvai-pres-card{background:linear-gradient(180deg,#fbfdff,#f4f9fc);border:1px solid #d6e6f1;border-left:3px solid #1f6fa9;border-radius:10px;padding:9px 11px;margin:4px 0;font-size:11.5px;color:#2c3e50;overflow-x:auto;box-shadow:0 1px 2px rgba(20,60,90,.05)}',
+    '.pvai-pres-bars{margin-top:6px;display:flex;flex-direction:column;gap:3px}',
+    '.pvai-pres-bar-row{display:flex;align-items:center;gap:6px;font-size:10.5px}',
+    '.pvai-pres-bar-label{flex:0 0 108px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3f5668}',
+    '.pvai-pres-bar-track{flex:1;height:8px;background:#e7f0f6;border-radius:4px;overflow:hidden}',
+    '.pvai-pres-bar-fill{display:block;height:100%;background:linear-gradient(90deg,#1f6fa9,#3fa37a);border-radius:4px}',
+    '.pvai-pres-bar-val{flex:0 0 auto;font-variant-numeric:tabular-nums;color:#12405e;font-weight:700;min-width:34px;text-align:right}',
+    '.pvai-pres-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}',
+    '.pvai-pres-actions button{background:#fff;color:#1f6fa9;border:1px solid #b9d2e3;border-radius:6px;padding:2px 8px;font-size:10.5px;cursor:pointer;font-family:inherit}',
+    '.pvai-pres-actions button:hover{background:#eaf3f9}',
+    '.pvai-pres-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}',
+    '.pvai-pres-chip{font-size:10px;font-weight:600;background:#e8f3ec;border:1px solid #cfe3d5;border-radius:999px;padding:1px 7px;color:#21553c}',
+    '.pvai-pres-head{font-weight:700;color:#12405e;font-size:12px;margin-bottom:3px}',
+    '.pvai-pres-meta{color:#7a8b99;font-size:10.5px;margin-bottom:4px}',
+    '.pvai-pres-table{border-collapse:collapse;width:100%;font-size:10.5px}',
+    '.pvai-pres-table th,.pvai-pres-table td{border-bottom:1px solid #e4edf4;padding:3px 5px;text-align:left;vertical-align:top;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}',
+    '.pvai-pres-table th{color:#1a5276;background:#eef5fa}',
+    '.pvai-pres-note{color:#7a5b00;margin-top:4px;font-size:10.5px;white-space:normal}',
+    '.pvai-pres-link{color:#1f6fa9;text-decoration:none;margin-right:8px;font-size:11px}', 
     '#pvai-settings{display:none;padding:10px 12px;border-bottom:1px solid #eee;background:#f8f9fa}',
     '#pvai-settings .pvai-row{display:flex;gap:6px;flex-wrap:wrap}',
     '#pvai-settings input{flex:1;min-width:120px;padding:5px 8px;border:1px solid #dee2e6;border-radius:4px;font-size:12px}',
@@ -190,7 +275,7 @@
     '#pvai-presets .pvai-pq{background:#fff;border:1px solid #dee2e6;border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer;color:#555;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;transition:all .2s}',
     '#pvai-presets .pvai-pq:hover{background:#1a5276;color:#fff;border-color:#1a5276}',
     '#pvai-msgs{flex:1;overflow-y:auto;padding:10px;max-height:360px}',
-    '#pvai-msgs .pvai-msg{margin:4px 0;padding:8px 12px;border-radius:10px;font-size:13px;line-height:1.5;max-width:85%;word-break:break-word;white-space:pre-wrap}',
+    '#pvai-msgs .pvai-msg{margin:4px 0;padding:8px 12px;border-radius:12px;font-size:15px;line-height:1.65;max-width:90%;word-break:break-word;white-space:pre-wrap}',
     '#pvai-msgs .pvai-user{background:#1a5276;color:#fff;margin-left:auto}',
     '#pvai-msgs .pvai-ai{background:#eaf2f8;color:#333}',
     '#pvai-msgs .pvai-system{background:#fff3cd;color:#856404;text-align:center;max-width:100%;font-size:12px}',
@@ -239,6 +324,9 @@
     '#pvai-inputrow{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #eee}',
     '#pvai-inputrow input{flex:1;padding:8px 12px;border:1px solid #dee2e6;border-radius:20px;font-size:13px;outline:none}',
     '#pvai-inputrow button{padding:6px 16px;background:linear-gradient(135deg,#1a5276,#1f6fa9);color:#fff;border:none;border-radius:20px;font-size:13px;cursor:pointer}',
+    '#pvai-inputrow button.pvai-stopbtn{display:none;padding:6px 12px;background:#b03a2e;border-radius:20px}',
+    '#pvai-inputrow button.pvai-stopbtn:not([hidden]){display:inline-block}',
+    '#pvai-msgs .pvai-agent-status{font-size:11.5px;padding:4px 10px}',
     '.pvai-typing{display:flex;gap:4px;padding:8px 12px}',
     '.pvai-typing span{width:6px;height:6px;background:#999;border-radius:50%;animation:pvaiPulse 1.4s infinite ease-in-out}',
     '.pvai-typing span:nth-child(2){animation-delay:.2s}',
@@ -260,25 +348,20 @@
   ].join('\n');
 
   // ── DOM ──
-  var I18N_TITLE = 'Plant Virus AI Assistant|植物病毒 AI 助手';
-  var I18N_GREET = 'Hello! I am the site-wide AI assistant. Ask about viruses, primers, literature or any database on this hub.|你好！我是全站 AI 助手，可以回答病毒学知识、引物、文献或站内任何数据库的问题。';
+  var I18N_TITLE = 'PVDP AI Assistant|PVDP AI 助手';
+  var I18N_GREET = 'Ask about PVDP or type /status to check the snapshot and downloads.|你好，我是 PVDP 助手。输入 /status 可核对快照版本和下载状态。';
   var I18N_PH = 'Type a question...|输入你的问题…';
   var I18N_SEND = 'Send|发送';
-  var I18N_TASK = 'Task|任务';
-  var I18N_TASK_PH = 'Describe a task: design primers, classify a FASTA, look up a species...|描述任务：设计引物、鉴定 FASTA、查询物种…';
-  var I18N_TASK_ON = 'Task mode: your message becomes a plan. Nothing runs until you press Run.|任务模式：消息会先生成计划，按下“运行”前不会执行任何操作。';
-  var I18N_TASK_OFF = 'Task mode off. Press Send to ask the chat assistant.|已退出任务模式。按“发送”向聊天助手提问。';
-  var I18N_RUN = 'Run|运行';
-  var I18N_RUN_HINT = 'Nothing runs until you press Run.|按下“运行”前不会执行任何操作。';
+  var I18N_AGENT = 'Agent|智能体';
+  var I18N_AGENT_PH = 'Ask the agent: find a virus, query datasets, design primers, classify a FASTA, submit/export a job...|让智能体调用工具：查病毒、查数据集、设计引物、鉴定 FASTA、提交/导出任务…';
+  var I18N_AGENT_ON = 'Agent mode: read-only tools run automatically; side-effecting jobs (submit/classify/design/cancel) wait for your confirmation. Task workflows are now built-in tools.|智能体模式：只读工具自动执行；有副作用的任务（提交/鉴定/设计/取消）会先请求确认。原任务模式功能已并入工具。';
+  var I18N_AGENT_OFF = 'Agent mode off. Press Send to ask the chat assistant.|已退出智能体模式。按“发送”向聊天助手提问。';
+  var I18N_AGENT_CONFIRM = 'Confirmation required before running:|执行前需要确认：';
+  var I18N_AGENT_RUN = 'Run pending calls|执行待确认调用';
+  var I18N_AGENT_STEPS = 'Tool steps|工具步骤';
+  var I18N_AGENT_NO_TOOL = 'Agent mode is not enabled on this server (HTTP 404).|服务器未启用智能体模式 (HTTP 404)。';
+  var I18N_AGENT_FAIL = 'Agent request failed (HTTP |智能体请求失败 (HTTP ';
   var I18N_RUNNING = 'Running...|运行中…';
-  var I18N_DONE = 'Done|已完成';
-  var I18N_EXPIRED = 'Plan expired|计划已失效';
-  var I18N_USED = 'Plan used — draft a new plan|计划已使用，请重新生成';
-  var I18N_ASK_CHAT = 'Ask in chat instead|改用聊天提问';
-  var I18N_PASTE_FASTA = 'Paste FASTA / sequence (optional if already included)|粘贴 FASTA / 序列（若已包含则可留空）';
-  var I18N_NO_TOOL = 'Task mode is not enabled on this server (HTTP 404). Chat mode still works.|服务器未启用任务模式 (HTTP 404)，聊天模式仍可使用。';
-  var I18N_PLAN_FAIL = 'Could not draft a task plan (HTTP |无法生成任务计划 (HTTP ';
-  var I18N_RUN_FAIL = 'Run failed (HTTP |运行失败 (HTTP ';
   // ── Research (multi-step, bounded, read-only) ──
   var I18N_RESEARCH = 'Research|研究';
   var I18N_RESEARCH_META = 'Bounded read-only research · up to |受限只读研究 · 最多 ';
@@ -307,6 +390,9 @@
   btn.title = t('AI Assistant', 'AI 助手');
   btn.setAttribute('data-i18n-title', 'AI Assistant|AI 助手');
   btn.setAttribute('aria-label', btn.title);
+  btn.setAttribute('data-i18n-aria', 'AI Assistant|AI 助手');
+  btn.setAttribute('aria-controls', 'pvai-panel');
+  btn.setAttribute('aria-expanded', 'false');
   var mimg = new Image();
   mimg.src = '/assets/brand/mascot.png';
   mimg.onerror = function(){ btn.textContent = 'AI'; btn.classList.add('pvai-noimg'); };
@@ -314,21 +400,36 @@
 
   var panel = el('div', '');
   panel.id = 'pvai-panel';
+  if (!INLINE) {
+    panel.setAttribute('role', 'region');
+    panel.setAttribute('data-i18n-aria', I18N_TITLE);
+    panel.setAttribute('aria-label', t('PVDP AI Assistant', 'PVDP AI 助手'));
+  }
   panel.innerHTML =
-    '<div class="pvai-header"><span class="pvai-ttl"><img class="pvai-avatar" src="/assets/brand/mascot.png" alt="" onerror="this.remove()"><span data-i18n="' + I18N_TITLE + '">' + t('Plant Virus AI Assistant', '植物病毒 AI 助手') + '</span></span>' +
-    '<span class="pvai-btns"><button data-pvai="kb" class="pvai-taskbtn" data-i18n-title="KB Q&A mode|知识库问答模式" title="' + t('KB Q&A mode', '知识库问答模式') + '">' + t('KB', '知识库') + '</button>' +
-    '<button data-pvai="task" class="pvai-taskbtn" data-i18n="' + I18N_TASK + '" data-i18n-title="Task mode|任务模式" title="' + t('Task mode', '任务模式') + '">' + t('Task', '任务') + '</button>' +
-    '<button data-pvai="refresh" data-i18n-title="Clear conversation|清空对话，重新开始" title="' + t('Clear conversation', '清空对话，重新开始') + '">🔄</button>' +
-    '<button data-pvai="settings" title="Settings">⚙</button><button data-pvai="close">×</button></span></div>' +
+    '<div class="pvai-header"><span class="pvai-ttl"><img class="pvai-avatar" src="/assets/brand/mascot.png" alt="" onerror="this.remove()"><span data-i18n="' + I18N_TITLE + '">' + t('PVDP AI Assistant', 'PVDP AI 助手') + '</span></span>' +
+    '<span class="pvai-btns"><span class="pvai-modes" data-pvai="modes">' +
+    '<button type="button" data-pvai="mode-toggle" class="pvai-mode-cur" aria-haspopup="menu" aria-expanded="false" data-i18n-title="Answer mode|回答模式" title="' + t('Answer mode: Auto', '回答模式：自动') + '"><span data-pvai="mode-cur-label">' + t('Auto', '自动') + '</span><span class="pvai-mode-caret" aria-hidden="true">▾</span></button>' +
+    '<span class="pvai-mode-menu" role="menu">' +
+    '<button type="button" data-pvai="mode-auto" class="pvai-mode on" role="menuitemradio" aria-checked="true" data-i18n="Auto|自动" data-i18n-title="Auto: route by intent|自动：按问题类型路由" title="' + t('Auto: route by intent', '自动：按问题类型路由') + '">' + t('Auto', '自动') + '</button>' +
+    '<button type="button" data-pvai="mode-site" class="pvai-mode" role="menuitemradio" aria-checked="false" data-i18n="Site|站内" data-i18n-title="Site Assistant: live DB + navigation|站内助手：实时数据库 + 站内导航" title="' + t('Site Assistant: live DB + navigation', '站内助手：实时数据库 + 站内导航') + '">' + t('Site', '站内') + '</button>' +
+    '<button type="button" data-pvai="mode-deep" class="pvai-mode" role="menuitemradio" aria-checked="false" data-i18n="Deep|深度" data-i18n-title="KB Q&A: evidence + citations|知识库深度问答：证据 + 引用" title="' + t('KB Q&A: evidence + citations', '知识库深度问答：证据 + 引用') + '">' + t('Deep', '深度') + '</button>' +
+    '</span></span>' +
+    '<button data-pvai="agent" class="pvai-taskbtn" data-i18n="' + I18N_AGENT + '" data-i18n-title="Agent mode: LLM tool calling|智能体模式：LLM 工具调用" title="' + t('Agent mode: LLM tool calling', '智能体模式：LLM 工具调用') + '">' + t('Agent', '智能体') + '</button>' +
+    '<button type="button" data-pvai="ui-copilot" class="pvai-taskbtn pvai-uibtn" data-i18n="UI Copilot|页面助手" data-i18n-title="UI Copilot: page controls (Analyze / Local Workbench / Help only; confirmation-gated)|页面助手：页面控件操作（仅分析页 / 本地工作区 / 帮助页；危险操作需确认）" title="' + t('UI Copilot: page controls (Analyze / Local Workbench / Help only; confirmation-gated)', '页面助手：页面控件操作（仅分析页 / 本地工作区 / 帮助页；危险操作需确认）') + '">' + t('UI Copilot', '页面助手') + '</button>' +
+    '<button type="button" data-pvai="refresh" data-i18n-aria="Clear conversation|清空对话" aria-label="' + t('Clear conversation', '清空对话') + '" data-i18n-title="Clear conversation|清空对话，重新开始" title="' + t('Clear conversation', '清空对话，重新开始') + '">🔄</button>' +
+    '<button type="button" data-pvai="settings" aria-expanded="false" aria-controls="pvai-settings" data-i18n-title="Settings|设置" data-i18n-aria="Settings|设置" title="' + t('Settings', '设置') + '" aria-label="' + t('Settings', '设置') + '">⚙</button>' +
+    '<button type="button" data-pvai="close" data-i18n-title="Close assistant|关闭助手" data-i18n-aria="Close assistant|关闭助手" title="' + t('Close assistant', '关闭助手') + '" aria-label="' + t('Close assistant', '关闭助手') + '">×</button></span></div>' +
     '<div id="pvai-settings"><div class="pvai-row">' +
-    '<input id="pvai-key" type="password" placeholder="DeepSeek API Key (optional)" data-i18n-ph="DeepSeek API Key (optional)|DeepSeek API 密钥（可选）">' +
-    '<input id="pvai-model" value="deepseek-chat" style="width:120px;flex:none">' +
-    '<button id="pvai-save">' + t('Save', '保存') + '</button>' +
+    '<input id="pvai-key" data-i18n-aria="Optional API key|可选 API 密钥" aria-label="' + t('Optional API key', '可选 API 密钥') + '" type="password" placeholder="DeepSeek API Key (optional)" data-i18n-ph="DeepSeek API Key (optional)|DeepSeek API 密钥（可选）">' +
+    '<input id="pvai-model" data-i18n-aria="Model|模型" aria-label="' + t('Model', '模型') + '" value="deepseek-chat" style="width:120px;flex:none">' +
+    '<button id="pvai-save" data-i18n="Save|保存">' + t('Save', '保存') + '</button>' +
+    '<a href="/agent/" target="_blank" rel="noopener" data-i18n="Agent workspace|智能体工作区" style="font-size:13px;color:#006c62;background:#e6f6f2;padding:5px 8px;border-radius:8px;margin-left:6px;white-space:nowrap">' + t('Agent workspace', '智能体工作区') + ' ↗</a>' +
     '</div></div>' +
     '<div id="pvai-presets"></div>' +
     '<div id="pvai-msgs"></div>' +
-    '<div id="pvai-inputrow"><input id="pvai-input" placeholder="' + t(I18N_PH.split('|')[0], I18N_PH.split('|')[1]) + '" data-i18n-ph="' + I18N_PH + '">' +
-    '<button id="pvai-send">' + t(I18N_SEND.split('|')[0], I18N_SEND.split('|')[1]) + '</button></div>';
+    '<div id="pvai-inputrow"><input id="pvai-input" data-i18n-aria="Message PVDP AI|向 PVDP AI 提问" aria-label="' + t('Message PVDP AI', '向 PVDP AI 提问') + '" placeholder="' + t(I18N_PH.split('|')[0], I18N_PH.split('|')[1]) + '" data-i18n-ph="' + I18N_PH + '">' +
+    '<button type="button" id="pvai-stop" data-i18n="Stop|停止" data-pvai="stop" class="pvai-stopbtn" hidden>' + t('Stop', '停止') + '</button>' +
+    '<button id="pvai-send" data-i18n="Send|发送">' + t(I18N_SEND.split('|')[0], I18N_SEND.split('|')[1]) + '</button></div>';
 
   if (INLINE) {
     panel.className = 'pvai-inline';
@@ -343,16 +444,48 @@
 
   var msgs = panel.querySelector('#pvai-msgs');
   var input = panel.querySelector('#pvai-input');
+  if (input) {
+    // Chrome can restore the saved account email into this chat box.  Keep it
+    // readonly until the user interacts, then still reject a bare email value
+    // unless the user actually typed/pasted it.
+    input.readOnly = true;
+    ['focus', 'mousedown', 'keydown', 'touchstart'].forEach(function (ev) {
+      input.addEventListener(ev, function () { input.readOnly = false; }, { passive: true });
+    });
+    ['keydown', 'paste', 'beforeinput'].forEach(function (ev) {
+      input.addEventListener(ev, function () { input.dataset.pvdbTyped = '1'; }, { passive: true });
+    });
+    input.addEventListener('input', function () {
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.value.trim()) && input.dataset.pvdbTyped !== '1') {
+        input.value = '';
+      }
+    });
+  }
   var conv = [];
   var greetEl = null;   // greeting bubble, refreshed on language switch while conv is empty
   var open = INLINE;
   var busy = false;
-  var taskMode = false;
-  var taskHintShown = false;
-  var taskBtn = panel.querySelector('[data-pvai="task"]');
-  var kbMode = false;
+  var agentAbort = null;
+  var agentStreamBubble = null;
+  var agentStreamText = '';
+  var agentStatusEl = null;
+  var agentStopped = false;
+  var agentMode = false;
+  var agentHintShown = false;
+  var agentBtn = panel.querySelector('[data-pvai="agent"]');
+  var aiMode = 'auto';          // auto | site | deep
+  var kbMode = false;           // kept for sendKb compatibility
   var kbHintShown = false;
-  var kbBtn = panel.querySelector('[data-pvai="kb"]');
+  var modesWrap = panel.querySelector('[data-pvai="modes"]');
+  var modeToggle = panel.querySelector('[data-pvai="mode-toggle"]');
+  var modeCurLabel = panel.querySelector('[data-pvai="mode-cur-label"]');
+  var modeBtns = panel.querySelectorAll('.pvai-mode-menu .pvai-mode');
+  var MODE_LABELS = { auto: ['Auto', '自动'], site: ['Site', '站内'], deep: ['Deep', '深度'] };
+
+  function closeModeMenu() {
+    if (modesWrap) modesWrap.classList.remove('open');
+    if (modeToggle) modeToggle.setAttribute('aria-expanded', 'false');
+  }
 
   function pick(en, zh) {
     return (lang() === 'zh' && zh) ? zh : (en || zh || '');
@@ -366,40 +499,62 @@
     });
   }
 
-  function setTaskMode(on) {
-    taskMode = !!on;
-    if (taskMode && kbMode) setKbMode(false);
-    if (taskBtn) {
-      if (taskMode) taskBtn.classList.add('on'); else taskBtn.classList.remove('on');
-    }
-    var ph = taskMode ? I18N_TASK_PH : (kbMode ? 'KB Q&A|知识库问答' : I18N_PH);
-    input.setAttribute('data-i18n-ph', ph);
-    input.placeholder = t(ph.split('|')[0], ph.split('|')[1]);
-    if (taskMode && !taskHintShown) {
-      taskHintShown = true;
-      var hint = addMsg('system', t(I18N_TASK_ON.split('|')[0], I18N_TASK_ON.split('|')[1]));
-      hint.setAttribute('data-i18n', I18N_TASK_ON);
-    }
-    if (open) input.focus();
+  function modePh(m) {
+    if (m === 'deep') return 'KB Q&A|知识库问答';
+    if (m === 'site') return 'Ask about a module, counts, primers, quarantine…|问模块、计数、引物、检疫…';
+    return I18N_PH;
   }
-
-  function setKbMode(on) {
-    kbMode = !!on;
-    if (kbMode && taskMode) {
-      taskMode = false;
-      if (taskBtn) taskBtn.classList.remove('on');
-    }
-    if (kbBtn) {
-      if (kbMode) kbBtn.classList.add('on'); else kbBtn.classList.remove('on');
-    }
-    var ph = kbMode ? 'KB Q&A|知识库问答' : (taskMode ? I18N_TASK_PH : I18N_PH);
+  function setPh(ph) {
     input.setAttribute('data-i18n-ph', ph);
     input.placeholder = t(ph.split('|')[0], ph.split('|')[1]);
-    if (kbMode && !kbHintShown) {
+  }
+  function syncModeButtons() {
+    for (var i = 0; i < modeBtns.length; i++) {
+      var b = modeBtns[i];
+      var on = b.getAttribute('data-pvai') === 'mode-' + aiMode;
+      if (on) b.classList.add('on'); else b.classList.remove('on');
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+    var lb = MODE_LABELS[aiMode] || MODE_LABELS.auto;
+    if (modeCurLabel) modeCurLabel.textContent = t(lb[0], lb[1]);
+    if (modeToggle) modeToggle.setAttribute('title', t('Answer mode: ', '回答模式：') + t(lb[0], lb[1]));
+  }
+  function setAiMode(m, silent) {
+    aiMode = (m === 'site' || m === 'deep') ? m : 'auto';
+    kbMode = (aiMode === 'deep');
+    if (aiMode !== 'auto' && agentMode) {
+      agentMode = false;
+      if (agentBtn) agentBtn.classList.remove('on');
+    }
+    syncModeButtons();
+    closeModeMenu();
+    setPh(agentMode ? I18N_AGENT_PH : modePh(aiMode));
+    if (aiMode === 'deep' && !kbHintShown && !silent) {
       kbHintShown = true;
       var hint = addMsg('system', t(
         'KB mode: answers come from the plant-virus knowledge base with [n] citations.',
         '知识库模式：回答来自植物病毒知识库，带 [n] 引用标注。'));
+    }
+    if (open) input.focus();
+  }
+  function setAgentMode(on) {
+    agentMode = !!on;
+    closeModeMenu();
+    if (agentMode) {
+      if (aiMode !== 'auto') {
+        aiMode = 'auto';
+        kbMode = false;
+        syncModeButtons();
+      }
+    }
+    if (agentBtn) {
+      if (agentMode) agentBtn.classList.add('on'); else agentBtn.classList.remove('on');
+    }
+    setPh(agentMode ? I18N_AGENT_PH : modePh(aiMode));
+    if (agentMode && !agentHintShown) {
+      agentHintShown = true;
+      var hint = addMsg('system', t(I18N_AGENT_ON.split('|')[0], I18N_AGENT_ON.split('|')[1]));
+      hint.setAttribute('data-i18n', I18N_AGENT_ON);
     }
     if (open) input.focus();
   }
@@ -772,6 +927,8 @@
     if (INLINE) { if (input) input.focus(); return; }
     open = !open;
     panel.style.display = open ? 'flex' : 'none';
+    btn.setAttribute('aria-expanded', String(open));
+    if (!open) { closeModeMenu(); btn.focus({ preventScroll: true }); }
     if (open) {
       var br = btn.getBoundingClientRect();
       if (br.left + br.width / 2 < window.innerWidth / 2) { panel.style.left = '24px'; panel.style.right = 'auto'; }
@@ -782,6 +939,167 @@
       greetEl.setAttribute('data-i18n', I18N_GREET);
     }
     if (open) input.focus();
+  }
+
+  var uiCopilotBtn = panel.querySelector('[data-pvai="ui-copilot"]');
+  var uiCopilotLoading = false;
+  function uiCopilotAllowedPage() {
+    var p = '';
+    try { p = String(window.location.pathname || ''); } catch (e) {}
+    return p === '/analyze/' || p === '/analyze' || p === '/local-workbench.html' ||
+      p === '/help/' || p === '/help' || p === '/help/index.html';
+  }
+  function ensurePageCopilot() {
+    if (window.PVDBPageCopilot) return Promise.resolve(window.PVDBPageCopilot);
+    return new Promise(function (resolve, reject) {
+      var sc = document.createElement('script');
+      sc.src = '/lib/page-copilot.js?v=20261218e';
+      sc.onload = function () {
+        if (window.PVDBPageCopilot) resolve(window.PVDBPageCopilot);
+        else reject(new Error('page UI copilot unavailable'));
+      };
+      sc.onerror = function () { reject(new Error('failed to load page UI copilot')); };
+      document.head.appendChild(sc);
+    });
+  }
+  function openUiCopilotFromAssistant() {
+    if (uiCopilotLoading) return;
+    closeModeMenu();
+    if (!uiCopilotAllowedPage()) {
+      addMsg('system', t(
+        'UI Copilot is available on Analyze, Local Workbench and Help hub pages only. It performs page UI actions; data and analysis tasks stay with the main Assistant.',
+        'UI Copilot 仅在 Analyze、本地工作区和帮助中心页面可用。它只执行页面 UI 操作；数据查询和分析任务仍由主助手处理。'));
+      return;
+    }
+    uiCopilotLoading = true;
+    if (uiCopilotBtn) uiCopilotBtn.classList.add('on');
+    ensurePageCopilot().then(function (mod) {
+      return mod.open();
+    }).then(function () {
+      uiCopilotLoading = false;
+      if (uiCopilotBtn) uiCopilotBtn.classList.remove('on');
+    }).catch(function (err) {
+      uiCopilotLoading = false;
+      if (uiCopilotBtn) uiCopilotBtn.classList.remove('on');
+      addMsg('system', t('Could not start UI Copilot: ', '无法启动 UI Copilot：') + (err && err.message ? err.message : err));
+    });
+  }
+
+  function routeNote(label) {
+    var d = el('div', 'pvai-route', label);
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function siteHref(r) {
+    if (r && r.url) return r.url;
+    if (!r) return '';
+    if (r.source === 'CountryRegs') return '/alerts/#regulatory';
+    if (r.source === 'ICTV' || r.source === 'DPV' || r.source === 'ViroidDB') {
+      return '/virus360/?q=' + encodeURIComponent(r.title || '');
+    }
+    return '/knowledge/?mode=search&q=' + encodeURIComponent(r.title || '');
+  }
+
+  // Auto routing:
+  //   * site/navigation questions -> Site Assistant (/api/chat)
+  //   * general/basic questions (e.g. "三七拉丁名") -> Site Assistant (LLM)
+  //   * plant-virus/domain mechanism -> Deep KB Q&A
+  //   * explicit search or short PVDB domain lookup -> Search cards
+  function autoSend(text) {
+    var q = String(text || '').trim();
+    var low = q.toLowerCase();
+    var words = q.split(/\s+/).filter(Boolean);
+    var qmark = /[?？]/.test(q);
+    var bare = words.length <= 6 && !qmark;
+    var siteRe = /(where|how to|how do i|which page|module|download|submit|submission|pipeline|database|api|tutorial|install|primer|quarantine|outbreak|counts?|how many|what does .* contain|profile page|explain the site|3d|structures3d|ncbi)/i;
+    var zhSite = /(在哪|怎么|如何|哪里|哪个页面|模块|下载|提交|流程|数据库|接口|教程|引物|检疫|疫情|多少|几个|收录|包含什么|结构库|NCBI)/;
+    var deepFirst = /(why|mechanism|compare|difference|evidence|citation|review|how (does|do|is|are|can)|evolution|phylogen|replication|pathogenesis|interaction|resistance)/i;
+    var zhDeepFirst = /(为什么|机制|比较|区别|差异|证据|引用|综述|进化|系统发育|复制|致病|互作|抗性)/;
+    var deepRe = /(genome|virion|taxonomy|phylogen|protein|replication|transmission|host range|vector|evolution|resistance|interaction|pathogenesis|symptom|disease|infect|cause)/i;
+    var zhDeep = /(基因组|病毒粒子|分类|系统发育|蛋白|复制|传播|宿主|介体|进化|抗性|互作|致病|症状|病害|侵染|原因)/;
+    var pvdbDomainRe = /(病毒|类病毒|viroid|virus|viral|phage|taxonomy|分类|科属|科名|属名|family|genus|宿主|host|vector|介体|引物|primer|症状|symptom|病害|disease|基因|gene|基因组|genome|蛋白|protein|结构|structure|化合物|compound|文献|literature|paper|accession|序列|sequence|株系|strain|分离物|isolate|检疫|quarantine|疫情|outbreak|sra|photo|照片|抗病毒|antiviral|pdb|docking|对接|orf|ictv|vmr|genbank|refseq)/i;
+    var explicitSearchRe = /(搜索|检索|查找|找一下|搜一下|search|find|lookup|browse)/i;
+    var hasDomain = pvdbDomainRe.test(q);
+    if (siteRe.test(low) || zhSite.test(q)) {
+      routeNote(t('Auto → Site Assistant', '自动 → 站内助手'));
+      setAiMode('site', true); return sendChat(q);
+    }
+    if (explicitSearchRe.test(low)) {
+      routeNote(t('Auto → Search', '自动 → 检索'));
+      return sendSearch(q);
+    }
+    if (hasDomain) {
+      if (deepFirst.test(low) || zhDeepFirst.test(q)) {
+        routeNote(t('Auto → Deep Q&A', '自动 → 深度问答'));
+        setAiMode('deep', true); return sendKb(q);
+      }
+      if (deepRe.test(low) || zhDeep.test(q)) {
+        routeNote(t('Auto → Deep Q&A', '自动 → 深度问答'));
+        setAiMode('deep', true); return sendKb(q);
+      }
+      if (bare) { routeNote(t('Auto → Search', '自动 → 检索')); return sendSearch(q); }
+      if (words.length >= 8) {
+        routeNote(t('Auto → Deep Q&A', '自动 → 深度问答'));
+        setAiMode('deep', true); return sendKb(q);
+      }
+      routeNote(t('Auto → Site Assistant', '自动 → 站内助手'));
+      setAiMode('site', true); return sendChat(q);
+    }
+    // Non-PVDB / general knowledge questions always go to the LLM Site Assistant
+    // so basic questions (names, translations, definitions) are answered directly.
+    routeNote(t('Auto → Site Assistant', '自动 → 站内助手'));
+    setAiMode('site', true); return sendChat(q);
+  }
+
+  function sendSearch(text) {
+    addMsg('user', text);
+    busy = true;
+    showTyping();
+    fetch('/knowledge/search?q=' + encodeURIComponent(text) + '&limit=5')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        hideTyping(); busy = false;
+        var box = el('div', 'pvai-msg pvai-ai');
+        var wrap = el('div', 'pvai-search');
+        var items = (d && d.results) || [];
+        if (!items.length) wrap.appendChild(el('div', 'pvai-sr-snip', t('No matching documents.', '没有匹配文档。')));
+        items.forEach(function (r) {
+          var card = el('div', 'pvai-sr');
+          var title = el('div', 'pvai-sr-title');
+          var href = siteHref(r);
+          if (href) {
+            var a = el('a', '', String(r.title || ''));
+            a.href = href; a.target = '_blank'; a.rel = 'noopener';
+            title.appendChild(a);
+          } else {
+            title.textContent = String(r.title || '');
+          }
+          card.appendChild(title);
+          var sec = r.taxon ? (r.taxon + (r.section ? ' › ' + r.section : '')) : (r.section || '');
+          var meta = [r.source || '', sec].filter(Boolean).join(' · ');
+          if (meta) card.appendChild(el('div', 'pvai-sr-meta', meta));
+          var snip = String(r.text || '').replace(/^#+\s*/gm, '').replace(/\s+/g, ' ').trim();
+          if (snip) card.appendChild(el('div', 'pvai-sr-snip', snip.slice(0, 180) + (snip.length > 180 ? '…' : '')));
+          wrap.appendChild(card);
+        });
+        var acts = el('div', 'pvai-sr-actions');
+        var deep = el('button', '', t('Deep answer', '深度回答'));
+        deep.onclick = function () { setAiMode('deep', true); sendKb(text, true); };
+        acts.appendChild(deep);
+        var all = el('a', '', t('Search all results', '查看全部结果'));
+        all.href = '/knowledge/?mode=search&q=' + encodeURIComponent(text);
+        all.target = '_blank'; all.rel = 'noopener';
+        acts.appendChild(all);
+        wrap.appendChild(acts);
+        box.appendChild(wrap);
+        msgs.appendChild(box);
+        msgs.scrollTop = msgs.scrollHeight;
+      })
+      .catch(function (e) {
+        hideTyping(); busy = false;
+        addMsg('system', t('Search failed: ', '检索失败：') + e.message);
+      });
   }
 
   // Default chat path. Kept byte-for-byte in behaviour; task mode only
@@ -803,7 +1121,8 @@
         api_key: key,
         model: model,
         conversation: conv.slice(-8),
-        context: CONTEXT
+        context: CONTEXT,
+        page_url: (function () { try { return location.href; } catch (e) { return ''; } })()
       })
     }).then(function (r) {
       // 后端恒返回 JSON；非 JSON（反代故障页/网关超时页）时给出可读提示
@@ -830,8 +1149,8 @@
   }
 
   // KB mode: stream the plant-virus knowledge base answer (SSE) with citations.
-  function sendKb(text) {
-    addMsg('user', text);
+  function sendKb(text, skipUser) {
+    if (!skipUser) addMsg('user', text);
     busy = true;
     showTyping();
     var d = el('div', 'pvai-msg pvai-ai pvai-mdmsg');
@@ -886,7 +1205,7 @@
       function pump() {
         return reader.read().then(function (chunk) {
           if (chunk.done) { finish(null); return; }
-          buf += dec.decode(chunk, { stream: true });
+          buf += dec.decode(chunk.value, { stream: true });
           var blocks = buf.split('\n\n');
           buf = blocks.pop();
           blocks.forEach(function (blk) {
@@ -919,397 +1238,11 @@
     });
   }
 
-  // ── Task mode: draft a plan, require an explicit Run ──
-  function sendTask(text) {
-    addMsg('user', text);
-    busy = true;
-    showTyping();
-    fetch('/api/agent/plan', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: text,
-        context: CONTEXT,
-        conversation: conv.slice(-4)
-      })
-    }).then(readJsonResponse).then(function (res) {
-      hideTyping();
-      busy = false;
-      var d = res.data;
-      if (!d || !d.plan) {
-        if (res.status === 404) {
-          addMsg('system', t(I18N_NO_TOOL.split('|')[0], I18N_NO_TOOL.split('|')[1]));
-        } else if (d && d.error) {
-          addMsg('system', d.error);
-        } else {
-          addMsg('system', t(I18N_PLAN_FAIL.split('|')[0], I18N_PLAN_FAIL.split('|')[1]) + res.status + ')');
-        }
-        return;
-      }
-      addPlanCard(d.plan, text);
-    }).catch(function (e) {
-      hideTyping();
-      busy = false;
-      addMsg('system', t('Request failed: ', '请求失败：') + e.message);
-    });
-  }
-
-  function formatPlanResult(taskType, r) {
-    if (!r || typeof r !== 'object') return String(r || '');
-    if (taskType === 'species_lookup') {
-      if (!r.available) {
-        return t('Primer database unavailable.', '引物数据库不可用。') + ' ' + (r.reason || '') + '\n' + (r.message || '');
-      }
-      var out = [];
-      if (r.stats) {
-        out.push(t('Primer DB overview', '引物数据库概览'));
-        out.push('species: ' + (r.stats.species || 0) + ' · primers: ' + (r.stats.primers || 0) + ' · families: ' + (r.stats.families || 0));
-        if (r.stats.primer_types) out.push('types: ' + JSON.stringify(r.stats.primer_types));
-      }
-      if (r.matches) {
-        if (!r.matches.length) out.push(t('No matching species in the primer database.', '引物数据库中未找到匹配物种。'));
-        r.matches.forEach(function (m) {
-          var counts = '';
-          if (m.primer_counts) {
-            counts = Object.keys(m.primer_counts).map(function (k) { return k + '=' + m.primer_counts[k]; }).join(', ');
-          }
-          var tax = m.genus ? ' (' + m.genus + (m.family ? ' / ' + m.family : '') + ')' : '';
-          out.push(m.species + tax + (counts ? ' — ' + counts : ''));
-        });
-      }
-      return out.join('\n');
-    }
-    if (taskType === 'dataset_export') {
-      return r.answer || (t('Matched ', '匹配 ') + (r.total || 0) + t(' records.', ' 条记录。'));
-    }
-    if (taskType === 'primer_design') {
-      return t('Design job submitted: ', '设计任务已提交：') + r.job_id + '\n' + t('Status: ', '状态：') + r.status;
-    }
-    if (taskType === 'classify_contigs') {
-      return t('Classification job submitted: ', '分类任务已提交：') + r.job_id + '\n' + t('Status: ', '状态：') + r.status;
-    }
-    if (taskType === 'knowledge_query') {
-      return (r.answer_excerpt || '') + '\n' + t('Citations: ', '引用：') + (r.citation_count || 0);
-    }
-    return JSON.stringify(r);
-  }
-
-  function planResultLinks(taskType, r) {
-    var out = [];
-    var L = (r && r.links) || {};
-    if (taskType === 'species_lookup') {
-      if (r.pointer) out.push([t('Open primer search', '打开引物检索'), r.pointer]);
-      if (r.matches) {
-        r.matches.slice(0, 3).forEach(function (m) {
-          if (m.url) out.push([m.species, m.url]);
-        });
-      }
-    } else if (taskType === 'primer_design') {
-      if (L.design) out.push([t('Open design page', '打开设计页面'), L.design]);
-    } else if (taskType === 'classify_contigs') {
-      if (L.status) out.push([t('Job status', '任务状态'), L.status]);
-      if (L.page) out.push([t('Open Virus-Identify', '打开病毒鉴定'), L.page]);
-    } else if (taskType === 'knowledge_query') {
-      if (r.link) out.push([t('Open knowledge page', '打开知识库'), r.link]);
-    } else if (taskType === 'dataset_export') {
-      if (L.fasta) out.push([t('Download FASTA', '下载 FASTA'), L.fasta]);
-      if (L.meta) out.push([t('Download metadata TSV', '下载元数据 TSV'), L.meta]);
-      if (L.explorer) out.push([t('Open in Explorer', '在 Explorer 打开'), L.explorer]);
-    }
-    return out;
-  }
-
-  function showPlanResult(box, ok, text, links, taskType, raw) {
-    box.style.display = 'block';
-    box.className = 'pvai-plan-result' + (ok ? '' : ' err');
-    box.textContent = '';
-    box.appendChild(el('div', '', text || ''));
-    (links || []).forEach(function (pair) {
-      var href = pair[1];
-      if (typeof href !== 'string' || href.charAt(0) !== '/') return;
-      var a = el('a', '', pair[0] || href);
-      a.href = href;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      box.appendChild(a);
-    });
-    if (ok && taskType === 'classify_contigs' && raw && raw.job_id) {
-      var ib = el('button', 'pvai-interpret', t('Interpret result', '解读结果'));
-      ib.onclick = function () { pollClassify(ib, raw.job_id); };
-      box.appendChild(ib);
-    }
-    msgs.scrollTop = msgs.scrollHeight;
-  }
-
-  // Poll /api/agent/classify_result/<job_id> and show the interpreted result.
-  function pollClassify(btn, jobId) {
-    var tries = 0;
-    btn.disabled = true;
-    function tick() {
-      btn.textContent = t('Reading result... ', '读取结果… ') + '(' + tries + ')';
-      fetch('/api/agent/classify_result/' + encodeURIComponent(jobId))
-        .then(readJsonResponse).then(function (res) {
-          var d = res.data;
-          if (d && d.done) {
-            btn.textContent = t('Interpreted', '已解读');
-            addMsg('ai', d.summary || '', d.blocks || []);
-            return;
-          }
-          if (d && d.status) {
-            tries++;
-            if (tries >= 24) {
-              btn.disabled = false;
-              btn.textContent = t('Still running - open the status page', '仍在运行，请打开状态页');
-              return;
-            }
-            setTimeout(tick, 5000);
-            return;
-          }
-          btn.disabled = false;
-          btn.textContent = t('Failed to read result', '读取结果失败');
-        }).catch(function () {
-          btn.disabled = false;
-          btn.textContent = t('Failed to read result', '读取结果失败');
-        });
-    }
-    tick();
-  }
-
-  // ── Research (bounded multi-step) rendering ──
-  function terminationLabel(term) {
-    if (term === 'insufficient_evidence') return t(I18N_INSUFFICIENT.split('|')[0], I18N_INSUFFICIENT.split('|')[1]);
-    if (term === 'max_steps') return t(I18N_MAXSTEPS.split('|')[0], I18N_MAXSTEPS.split('|')[1]);
-    return t(I18N_ANSWERED.split('|')[0], I18N_ANSWERED.split('|')[1]);
-  }
-
   function safeHref(url) {
     if (typeof url !== 'string' || !url) return '';
     if (url.charAt(0) === '/') return url;
     if (/^https?:\/\//i.test(url)) return url;
     return '';
-  }
-
-  function renderResearchTrace(container, trace) {
-    if (!Array.isArray(trace) || !trace.length) return;
-    var det = document.createElement('details');
-    det.className = 'pvai-trace';
-    var sum = document.createElement('summary');
-    sum.textContent = t('Trace (', '轨迹（') + trace.length +
-      t(I18N_TRACE_STEPS.split('|')[0], I18N_TRACE_STEPS.split('|')[1]);
-    det.appendChild(sum);
-    var ul = document.createElement('ul');
-    trace.forEach(function (step, i) {
-      var li = document.createElement('li');
-      var idx = (step && typeof step.index === 'number') ? step.index : (i + 1);
-      var tool = (step && step.tool) ? String(step.tool) : '?';
-      var status = (step && step.status) ? String(step.status) : '?';
-      var ms = (step && typeof step.duration_ms === 'number') ? step.duration_ms : 0;
-      var summaryText = (step && step.summary) ? String(step.summary) : '';
-      li.textContent = idx + '. ' + tool + ' · ' + status + ' · ' + ms + ' ms' +
-        (summaryText ? ' — ' + summaryText : '');
-      if (status === 'error') li.className = 'pvai-trace-err';
-      ul.appendChild(li);
-    });
-    det.appendChild(ul);
-    container.appendChild(det);
-  }
-
-  // Renders a research run: the deterministic answer becomes an assistant
-  // message (rendered by addMsg like any chat reply), while the result box
-  // keeps the termination state, citation links and a compact collapsible trace.
-  function showResearchResult(box, r) {
-    box.style.display = 'block';
-    box.className = 'pvai-plan-result';
-    box.textContent = '';
-    var head = el('div', '', t(I18N_TERMINATION.split('|')[0], I18N_TERMINATION.split('|')[1]) + terminationLabel(r.termination));
-    box.appendChild(head);
-    var ledger = Array.isArray(r.evidence_ledger) ? r.evidence_ledger : [];
-    if (ledger.length) {
-      var counts = { kb: 0, db: 0, web: 0 };
-      ledger.forEach(function (f) { if (f && counts.hasOwnProperty(f.kind)) counts[f.kind] += 1; });
-      box.appendChild(el('div', '', 'evidence: ' + ledger.length + ' (kb=' + counts.kb + ', db=' + counts.db + ', web=' + counts.web + ')'));
-    }
-    var cites = Array.isArray(r.citations) ? r.citations : [];
-    var seen = {};
-    cites.forEach(function (c) {
-      if (!c || typeof c !== 'object') return;
-      var href = safeHref(c.url);
-      if (!href || seen[href]) return;
-      seen[href] = true;
-      var a = el('a', '', '[' + (c.ref || '?') + '] ' + (c.title || href));
-      a.href = href;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      box.appendChild(a);
-    });
-    renderResearchTrace(box, r.trace);
-    if (typeof r.answer === 'string' && r.answer.trim()) {
-      addMsg('ai', r.answer.trim());
-    }
-    msgs.scrollTop = msgs.scrollHeight;
-  }
-
-  function runPlan(plan, btn, ta, resultBox) {
-    if (!plan || !plan.plan_id || btn.disabled) return;
-    btn.disabled = true;
-    btn.textContent = t(I18N_RUNNING.split('|')[0], I18N_RUNNING.split('|')[1]);
-    var params = {};
-    if (ta && ta.value.trim()) params.sequence = ta.value.trim();
-    fetch('/api/agent/run', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan_id: plan.plan_id, confirm: true, params: params })
-    }).then(readJsonResponse).then(function (res) {
-      var d = res.data;
-      if (d && d.ok && d.result) {
-        if (plan.task_type === 'research') {
-          showResearchResult(resultBox, d.result);
-        } else {
-          showPlanResult(resultBox, true, formatPlanResult(plan.task_type, d.result),
-            planResultLinks(plan.task_type, d.result), plan.task_type, d.result);
-          if (Array.isArray(d.result.blocks)) {
-            var bc = renderBlocks(d.result.blocks);
-            if (bc) { msgs.appendChild(bc); msgs.scrollTop = msgs.scrollHeight; }
-          }
-        }
-        btn.textContent = t(I18N_DONE.split('|')[0], I18N_DONE.split('|')[1]);
-        btn.setAttribute('data-i18n', I18N_DONE);
-        return;
-      }
-      var msg = (d && d.error) ? d.error : (t(I18N_RUN_FAIL.split('|')[0], I18N_RUN_FAIL.split('|')[1]) + res.status + ')');
-      showPlanResult(resultBox, false, msg, []);
-      var expired = res.status === 410 || (d && d.code === 'plan_expired');
-      var consumed = res.status === 409 || (d && (d.code === 'plan_consumed' || d.plan_consumed === true));
-      if (expired || consumed) {
-        var label = expired ? I18N_EXPIRED : I18N_USED;
-        btn.textContent = t(label.split('|')[0], label.split('|')[1]);
-        btn.setAttribute('data-i18n', label);
-      } else {
-        btn.disabled = false;
-        btn.textContent = t(I18N_RUN.split('|')[0], I18N_RUN.split('|')[1]);
-      }
-    }).catch(function (e) {
-      showPlanResult(resultBox, false, t('Request failed: ', '请求失败：') + e.message, []);
-      btn.disabled = false;
-      btn.textContent = t(I18N_RUN.split('|')[0], I18N_RUN.split('|')[1]);
-    });
-  }
-
-  function addPlanCard(plan, sourceText) {
-    var isResearch = plan.task_type === 'research';
-    var card = el('div', 'pvai-plan' + (isResearch ? ' pvai-plan-research' : ''));
-
-    var head = el('div', 'pvai-plan-title');
-    var headText = el('span', '', pick(plan.title, plan.title_zh) || plan.task_type || 'Plan');
-    if (plan.title && plan.title_zh) headText.setAttribute('data-i18n', plan.title + '|' + plan.title_zh);
-    head.appendChild(headText);
-    var badge = el('span', 'pvai-badge' + (isResearch ? ' pvai-badge-research' : ''), plan.task_type || '');
-    if (isResearch) {
-      badge.textContent = t(I18N_RESEARCH.split('|')[0], I18N_RESEARCH.split('|')[1]);
-      badge.setAttribute('data-i18n', I18N_RESEARCH);
-    }
-    head.appendChild(badge);
-    card.appendChild(head);
-
-    if (isResearch) {
-      var rp = plan.params || {};
-      var maxSteps = (typeof rp.max_steps === 'number') ? rp.max_steps : 5;
-      var webOn = rp.include_web !== false;
-      card.appendChild(el('div', 'pvai-research-meta',
-        t(I18N_RESEARCH_META.split('|')[0], I18N_RESEARCH_META.split('|')[1]) + maxSteps +
-        t(I18N_RESEARCH_META_STEPS.split('|')[0], I18N_RESEARCH_META_STEPS.split('|')[1]) +
-        (webOn ? t('on', '开') : t('off', '关'))));
-    }
-
-    var stepsEn = plan.steps || [];
-    var stepsZh = plan.steps_zh || [];
-    var steps = (lang() === 'zh' && stepsZh.length) ? stepsZh : stepsEn;
-    if (steps && steps.length) {
-      var ol = el('ol', '');
-      steps.forEach(function (s, i) {
-        var li = el('li', '', s);
-        if (stepsEn[i] && stepsZh[i]) li.setAttribute('data-i18n', stepsEn[i] + '|' + stepsZh[i]);
-        ol.appendChild(li);
-      });
-      card.appendChild(ol);
-    }
-
-    var params = plan.params || {};
-    var lines = [];
-    Object.keys(params).sort().forEach(function (k) {
-      if (k === 'sequence' || k === 'fasta') return;
-      var v = params[k];
-      if (v == null || v === '') return;
-      if (typeof v === 'object') v = JSON.stringify(v);
-      v = String(v);
-      if (v.length > 180) v = v.slice(0, 180) + '…';
-      lines.push(k + ': ' + v);
-    });
-    if (plan.has_sequence) lines.push('FASTA: ' + (plan.sequence_length || 0) + ' bp');
-    if (lines.length) card.appendChild(el('div', 'pvai-params', lines.join('\n')));
-
-    var notes = pick(plan.notes, plan.notes_zh);
-    if (notes) {
-      var nd = el('div', 'pvai-notes', notes);
-      if (plan.notes && plan.notes_zh) nd.setAttribute('data-i18n', plan.notes + '|' + plan.notes_zh);
-      card.appendChild(nd);
-    }
-
-    if (plan.requires_confirmation) {
-      var needsFasta = (plan.task_type === 'primer_design' || plan.task_type === 'classify_contigs') && !plan.has_sequence;
-      var ta = null;
-      if (needsFasta) {
-        var lab = el('div', 'pvai-fasta-label', t(I18N_PASTE_FASTA.split('|')[0], I18N_PASTE_FASTA.split('|')[1]));
-        lab.setAttribute('data-i18n', I18N_PASTE_FASTA);
-        card.appendChild(lab);
-        var fileInput = el('input', 'pvai-fasta-file');
-        fileInput.type = 'file';
-        fileInput.accept = '.fasta,.fa,.fna,.txt';
-        fileInput.onchange = function () {
-          var f = fileInput.files && fileInput.files[0];
-          if (!f) return;
-          if (f.size > 1048576) {
-            addMsg('system', t('FASTA is larger than 1 MB.', 'FASTA 超过 1 MB。'));
-            return;
-          }
-          var rd = new FileReader();
-          rd.onload = function () { ta.value = String(rd.result || ''); };
-          rd.readAsText(f);
-        };
-        card.appendChild(fileInput);
-        ta = el('textarea', '');
-        ta.placeholder = t('>contig1\nACGT...', '>contig1\nACGT…');
-        card.appendChild(ta);
-      }
-      var row = el('div', 'pvai-runrow');
-      var runBtn = el('button', 'pvai-run', t(I18N_RUN.split('|')[0], I18N_RUN.split('|')[1]));
-      runBtn.setAttribute('data-i18n', I18N_RUN);
-      var hint = el('span', 'pvai-runhint', t(I18N_RUN_HINT.split('|')[0], I18N_RUN_HINT.split('|')[1]));
-      hint.setAttribute('data-i18n', I18N_RUN_HINT);
-      row.appendChild(runBtn);
-      row.appendChild(hint);
-      card.appendChild(row);
-      var resultBox = el('div', 'pvai-plan-result');
-      card.appendChild(resultBox);
-      runBtn.onclick = function () { runPlan(plan, runBtn, ta, resultBox); };
-    } else {
-      var row2 = el('div', 'pvai-runrow');
-      var chatBtn = el('button', 'pvai-run', t(I18N_ASK_CHAT.split('|')[0], I18N_ASK_CHAT.split('|')[1]));
-      chatBtn.setAttribute('data-i18n', I18N_ASK_CHAT);
-      chatBtn.onclick = function () {
-        setTaskMode(false);
-        input.value = sourceText || '';
-        var off = addMsg('system', t(I18N_TASK_OFF.split('|')[0], I18N_TASK_OFF.split('|')[1]));
-        off.setAttribute('data-i18n', I18N_TASK_OFF);
-        input.focus();
-      };
-      row2.appendChild(chatBtn);
-      card.appendChild(row2);
-    }
-
-    msgs.appendChild(card);
-    msgs.scrollTop = msgs.scrollHeight;
-    return card;
   }
 
   // Inline-mode starter examples: numbered rows that fill the empty chat area
@@ -1350,14 +1283,608 @@
 
   var RE_DATA_TASK = /(导出|下载|export|download).{0,40}(序列|fasta|metadata|表格|table|宿主|host|记录|records)|(宿主表|时空|时间分布|空间分布)/i;
   var RE_CLASSIFY_TASK = /(鉴定|分类|identify|classify).{0,40}(>|fasta|contig|序列)/i;
+  // Explicit tool/task requests in Auto mode route to Agent (the former Task mode).
+  var RE_TOOL_TASK = /(taxablast|treetime|molecular clock|job status|task status|任务状态|任务结果|病毒档案|ai summary|ai 综述|outbreak|疫情|检疫状态|按维度|top countries|top hosts|sra\s*(monitor|监测|records?))/i;
+
+  // Status is read-only. It never starts an agent job or asks a model for numbers.
+  async function publicStatus(question) {
+    busy = true;
+    addMsg('user', question);
+    showTyping();
+    var abort = new AbortController();
+    var timer = setTimeout(function () { abort.abort(); }, 15000);
+    async function read(path, digest) {
+      var r = await fetch(path, {cache:'no-store', signal:abort.signal, redirect:'error'});
+      if (!r.ok) throw Error('unavailable');
+      var raw = await r.arrayBuffer();
+      if (digest) {
+        var hash = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+        var hex = Array.from(hash, function (v) {return v.toString(16).padStart(2,'0');}).join('');
+        if (hex !== digest) throw Error('changed');
+      }
+      return JSON.parse(new TextDecoder().decode(raw));
+    }
+    try {
+      var data = await read('/api/v1/stats/platform');
+      var c = data.inventory, d = data.downloads;
+      if (!c || !d || !/^\d{4}-\d{2}-\d{2}-rc\d+$/.test(c.edition) ||
+          ![c.manifest_sha256,d.sha256].every(function (s) {return /^[a-f0-9]{64}$/.test(s);}) ||
+          !data.generated || !c.status || !d.checked_at) throw Error('invalid');
+      var files = await Promise.all([read('/release/' + c.edition + '/manifest.json', c.manifest_sha256),
+                                     read('/data/download_manifest.json', d.sha256)]);
+      var list = files[1].resources.flatMap(function (r) {return r.files;});
+      if (files[0].edition !== c.edition || files[1].verified_at !== d.checked_at ||
+          list.length !== d.links || files[1].resources.length !== d.cards ||
+          ['verified','size-only','unavailable'].some(function (s) {
+            return list.filter(function (f) {return f.status === s;}).length !== d[s.replace('-','_')];
+          })) throw Error('inconsistent');
+      var box = addMsg('ai', '').querySelector('.pvai-md');
+      box.textContent = '';
+      function row(key, label, value) {
+        var line = el('div', '');
+        line.appendChild(el('strong', '', label + ' '));
+        var v = el('span', '', String(value));
+        v.dataset.pvStatus = key;
+        v.style.overflowWrap = 'anywhere';
+        line.appendChild(v);
+        box.appendChild(line);
+      }
+      row('generated', t('Live statistics:', '在线统计生成：'), data.generated);
+      row('edition', t('Snapshot:', '论文快照：'), c.edition);
+      row('status', t('Review status:', '审核状态：'), c.status);
+      if (c.status === 'HOLD') box.appendChild(el('div', '', t('Not a final release.', '尚未正式发布。')));
+      row('checked_at', t('Download check:', '下载核查时间：'), d.checked_at);
+      row('links', t('Links:', '链接总数：'), d.links);
+      row('verified', t('With SHA-256:', '有校验值：'), d.verified);
+      row('size_only', t('Size only:', '仅文件大小：'), d.size_only);
+      row('unavailable', t('Unavailable:', '暂不可用：'), d.unavailable);
+      var details = el('details', '');
+      details.appendChild(el('summary', '', t('Snapshot SHA-256', '快照清单 SHA-256')));
+      var hash = el('code', '', c.manifest_sha256);
+      hash.style.overflowWrap = 'anywhere'; hash.dataset.pvStatus = 'manifest_sha256';
+      details.appendChild(hash); box.appendChild(details);
+      [['/download.html',t('Downloads','下载中心')],
+       ['/help/api.html#release-status',t('API & MCP','接口说明')]].forEach(function (item) {
+        var a = el('a','',item[1]); a.href = item[0]; box.appendChild(a); box.append('  ');
+      });
+    } catch (error) {
+      addMsg('system', t('Status could not be verified. Retry later or check [downloads](/download.html).',
+                        '暂时无法核对版本，请稍后重试，或查看[下载中心](/download.html)。'));
+    } finally {
+      clearTimeout(timer); hideTyping(); busy = false; msgs.scrollTop = msgs.scrollHeight;
+    }
+  }
+
+  // ── Agent mode: LLM tool-calling loop (POST /api/agent/chat) ──
+  function presVal(v) {
+    if (v === null || v === undefined) return '';
+    if (typeof v === 'object') { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+    return String(v);
+  }
+  function presCsv(cols, rows) {
+    function q(v) {
+      v = presVal(v);
+      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }
+    var lines = [cols.map(q).join(',')];
+    rows.forEach(function (r) {
+      lines.push(cols.map(function (c) { return q(r ? r[c] : ''); }).join(','));
+    });
+    return lines.join('\n') + '\n';
+  }
+  function presDownload(filename, mime, text) {
+    try {
+      var blob = new Blob([text], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = String(filename || 'pvdb_export.txt').replace(/[^A-Za-z0-9_.-]+/g, '_');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
+    } catch (e) {
+      addMsg('system', t('Export failed: ', '导出失败：') + e.message);
+    }
+  }
+  function ensureLocalWorkbench() {
+    if (window.PVDBLocalWorkbench) return Promise.resolve(window.PVDBLocalWorkbench);
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = '/lib/local-workbench.js?v=20261218d';
+      s.onload = function () {
+        if (window.PVDBLocalWorkbench) resolve(window.PVDBLocalWorkbench);
+        else reject(new Error('local workbench failed to load'));
+      };
+      s.onerror = function () { reject(new Error('local workbench failed to load')); };
+      document.head.appendChild(s);
+    });
+  }
+  function queueAndOpenLocalTool(it, button) {
+    if (!it || !it.tool) return;
+    if (button) { button.disabled = true; button.textContent = t('Queueing...', '正在排队…'); }
+    ensureLocalWorkbench().then(function (wb) {
+      return wb.init().then(function () {
+        var job = wb.queueLocalJob(it.tool, {
+          title: it.title || it.tool_name || it.tool,
+          inputs: it.inputs || [],
+          params: it.params || {}
+        });
+        return wb.jobUrl(job.id);
+      });
+    }).then(function (url) {
+      if (button) {
+        var a = el('a', 'pvai-pres-link', t('Open local browser workbench', '打开浏览器本地工作区'));
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        if (button.parentNode) button.parentNode.appendChild(a);
+        button.disabled = false;
+        button.textContent = t('Queued · open workbench', '已排队 · 打开工作区');
+        button.onclick = function () { window.open(url, '_blank'); };
+      }
+      try {
+        var w = window.open(url, '_blank');
+        if (w) { try { w.opener = null; } catch (e) {} }
+      } catch (e) {}
+    }).catch(function (e) {
+      if (button) { button.disabled = false; button.textContent = t('Queue failed', '排队失败'); }
+      addMsg('system', t('Local tool queue failed: ', '本地工具排队失败：') + (e && e.message ? e.message : e));
+    });
+  }
+  function renderAgentPresentation(parent, items) {
+    if (!Array.isArray(items) || !items.length) return;
+    var wrap = el('div', 'pvai-msg pvai-ai');
+    wrap.appendChild(el('div', 'pvai-pres-meta', t('Results from tools:', '工具返回结果：')));
+    items.forEach(function (it) {
+      if (!it || typeof it !== 'object') return;
+      var card = el('div', 'pvai-pres-card');
+      var type = String(it.type || 'raw');
+      var snap = it.snapshot ? (' · snapshot ' + String(it.snapshot)) : '';
+      if (type === 'table') {
+        var total = it.total;
+        var head = t('Table', '表格') + ' · ' + (it.dataset || it.tool || '') +
+          (total != null ? (' · total ' + String(total)) : '') +
+          (it.returned != null ? (' · shown ' + String(it.returned)) : '') + snap;
+        card.appendChild(el('div', 'pvai-pres-head', head));
+        var cols = Array.isArray(it.columns) ? it.columns : [];
+        var rows = Array.isArray(it.rows) ? it.rows : [];
+        if (cols.length && rows.length) {
+          var tbl = document.createElement('table');
+          tbl.className = 'pvai-pres-table';
+          var thead = document.createElement('thead');
+          var trh = document.createElement('tr');
+          cols.forEach(function (c) { trh.appendChild(el('th', '', String(c))); });
+          thead.appendChild(trh); tbl.appendChild(thead);
+          var tb = document.createElement('tbody');
+          rows.forEach(function (r) {
+            var tr = document.createElement('tr');
+            cols.forEach(function (c) {
+              var v = r && Object.prototype.hasOwnProperty.call(r, c) ? presVal(r[c]) : '';
+              var td = el('td', '', v);
+              td.title = v;
+              tr.appendChild(td);
+            });
+            tb.appendChild(tr);
+          });
+          tbl.appendChild(tb); card.appendChild(tbl);
+        } else {
+          card.appendChild(el('div', 'pvai-pres-meta', t('No rows returned.', '无返回行。')));
+        }
+        // Mini horizontal bar chart for the first numeric column (count preferred)
+        if (rows.length > 1) {
+          var numCol = null;
+          if (cols.indexOf('count') >= 0) numCol = 'count';
+          else {
+            for (var ci = 0; ci < cols.length; ci++) {
+              var c = cols[ci];
+              if (rows.every(function (r) { return r && typeof r[c] === 'number'; })) { numCol = c; break; }
+            }
+          }
+          if (numCol) {
+            var labelCol = cols.filter(function (c) { return c !== numCol; })[0] || 'row';
+            var maxV = 0;
+            rows.forEach(function (r) {
+              if (r && typeof r[numCol] === 'number' && r[numCol] > maxV) maxV = r[numCol];
+            });
+            if (maxV > 0) {
+              var bars = el('div', 'pvai-pres-bars');
+              rows.forEach(function (r) {
+                var v = r && typeof r[numCol] === 'number' ? r[numCol] : 0;
+                var line = el('div', 'pvai-pres-bar-row');
+                line.appendChild(el('span', 'pvai-pres-bar-label', presVal(r ? r[labelCol] : '')));
+                var track = el('span', 'pvai-pres-bar-track');
+                var fill = el('span', 'pvai-pres-bar-fill');
+                fill.style.width = Math.max(3, Math.min(100, 100 * v / maxV)).toFixed(1) + '%';
+                track.appendChild(fill);
+                line.appendChild(track);
+                line.appendChild(el('span', 'pvai-pres-bar-val', presVal(v)));
+                bars.appendChild(line);
+              });
+              card.appendChild(bars);
+            }
+          }
+        }
+        // Preview export (bounded to displayed rows; full data via download links)
+        var acts = el('div', 'pvai-pres-actions');
+        var csvBtn = el('button', '', t('Export CSV', '导出 CSV'));
+        csvBtn.onclick = function () {
+          presDownload((it.dataset || it.tool || 'pvdb') + '.csv', 'text/csv;charset=utf-8', presCsv(cols, rows));
+        };
+        var jsonBtn = el('button', '', t('Export JSON', '导出 JSON'));
+        jsonBtn.onclick = function () {
+          presDownload((it.dataset || it.tool || 'pvdb') + '.json', 'application/json;charset=utf-8',
+            JSON.stringify({ dataset: it.dataset || it.tool || '', columns: cols, rows: rows,
+                             total: it.total, snapshot: it.snapshot || null }, null, 2));
+        };
+        acts.appendChild(csvBtn);
+        acts.appendChild(jsonBtn);
+        card.appendChild(acts);
+        if (Array.isArray(it.notes) && it.notes.length) {
+          card.appendChild(el('div', 'pvai-pres-note', it.notes.join(' · ')));
+        }
+      } else if (type === 'profile') {
+        card.appendChild(el('div', 'pvai-pres-head', t('Virus profile', '病毒档案') + ' · ' + String(it.name || '') + snap));
+        var sec = it.sections && typeof it.sections === 'object' ? it.sections : {};
+        var parts = [];
+        var keys = Object.keys(sec).slice(0, 14);
+        keys.forEach(function (k) { parts.push(k + ': ' + String(sec[k])); });
+        card.appendChild(el('div', 'pvai-pres-meta', parts.join(' · ') || t('No section counts.', '无模块计数。')));
+        if (keys.length) {
+          var chips = el('div', 'pvai-pres-chips');
+          keys.forEach(function (k) {
+            chips.appendChild(el('span', 'pvai-pres-chip', k + ' ' + String(sec[k])));
+          });
+          card.appendChild(chips);
+        }
+      } else if (type === 'task') {
+        card.appendChild(el('div', 'pvai-pres-head', t('Task', '任务') + ' · ' + String(it.status || '') + snap));
+        var tmeta = [];
+        if (it.task_id) tmeta.push('task ' + String(it.task_id));
+        if (it.job_id) tmeta.push('job ' + String(it.job_id));
+        if (it.progress != null) tmeta.push(String(it.progress) + '%');
+        if (it.message) tmeta.push(String(it.message));
+        card.appendChild(el('div', 'pvai-pres-meta', tmeta.join(' · ')));
+        ['result_url', 'download_url', 'result_page'].forEach(function (k) {
+          var href = safeHref(it[k]);
+          if (!href) return;
+          var a = el('a', 'pvai-pres-link', k.replace('_url', '').replace('_page', ' page'));
+          a.href = href; a.target = '_blank'; a.rel = 'noopener';
+          card.appendChild(a);
+        });
+      } else if (type === 'similarity') {
+        card.appendChild(el('div', 'pvai-pres-head', t('Similarity search', '相似性检索') + ' · ' +
+          String(it.status || '') + '/' + String(it.outcome || '') +
+          (it.count != null ? (' · hits ' + String(it.count)) : '') + snap));
+        var sm = [];
+        if (it.search_id) sm.push('search ' + String(it.search_id));
+        card.appendChild(el('div', 'pvai-pres-meta', sm.join(' · ')));
+        var hits = Array.isArray(it.hits) ? it.hits : [];
+        if (hits.length) {
+          var ht = document.createElement('table');
+          ht.className = 'pvai-pres-table';
+          var hh = document.createElement('tr');
+          ['query', 'subject', 'pident', 'evalue', 'lineage'].forEach(function (c) {
+            hh.appendChild(el('th', '', c));
+          });
+          ht.appendChild(hh);
+          hits.forEach(function (h) {
+            var tr = document.createElement('tr');
+            ['query', 'subject', 'pident', 'evalue', 'lineage'].forEach(function (c) {
+              tr.appendChild(el('td', '', presVal(h ? h[c] : '')));
+            });
+            ht.appendChild(tr);
+          });
+          card.appendChild(ht);
+        }
+      } else if (type === 'local_tool') {
+        card.appendChild(el('div', 'pvai-pres-head', t('Browser-local WASM tool', '浏览器本地 WASM 工具') +
+          ' · ' + String(it.tool_name || it.tool || '') + ' · local-browser'));
+        var localMeta = [];
+        if (it.title) localMeta.push(String(it.title));
+        if (it.params && typeof it.params === 'object') {
+          var pkeys = Object.keys(it.params);
+          if (pkeys.length) localMeta.push('params: ' + pkeys.join(', '));
+        }
+        var localInputs = Array.isArray(it.inputs) ? it.inputs : [];
+        if (localInputs.length) {
+          localMeta.push(t('inputs: ', '输入：') + localInputs.map(function (x) { return x && x.name ? x.name : '?'; }).join(', '));
+        }
+        card.appendChild(el('div', 'pvai-pres-meta', localMeta.join(' · ')));
+        card.appendChild(el('div', 'pvai-pres-note', t(
+          'Nothing ran on the server. Queue this job in the browser workspace and run the WASM tool locally; inputs, outputs and the local task record stay in this browser.',
+          '服务器未执行任何内容。任务会排队到浏览器本地工作区并在本地运行 WASM 工具；输入、输出和本地任务记录都留在当前浏览器。')));
+        var localActs = el('div', 'pvai-pres-actions');
+        var localRun = el('button', '', t('Run in browser workbench', '在浏览器工作区运行'));
+        localRun.type = 'button';
+        localRun.onclick = function () { queueAndOpenLocalTool(it, localRun); };
+        localActs.appendChild(localRun);
+        var localLink = el('a', 'pvai-pres-link', t('Local workspace', '本地工作区'));
+        localLink.href = '/local-workbench.html';
+        localLink.target = '_blank';
+        localLink.rel = 'noopener';
+        localActs.appendChild(localLink);
+        card.appendChild(localActs);
+      } else if (type === 'error') {
+        card.appendChild(el('div', 'pvai-pres-head', t('Tool error', '工具错误') + ' · ' + String(it.code || '')));
+        card.appendChild(el('div', 'pvai-pres-note', String(it.message || '')));
+      } else {
+        card.appendChild(el('div', 'pvai-pres-head', String(it.tool || 'result')));
+        var pv = it.preview != null ? String(it.preview) : (Array.isArray(it.preview) ? it.preview.map(presVal).join(' · ') : '');
+        if (pv) card.appendChild(el('div', 'pvai-pres-meta', pv.slice(0, 300)));
+      }
+      wrap.appendChild(card);
+    });
+    parent.appendChild(wrap);
+  }
+
+  function renderAgentSteps(parent, steps) {
+    if (!Array.isArray(steps) || !steps.length) return;
+    var det = el('details', 'pvai-trace');
+    var sum = el('summary', '', t(I18N_AGENT_STEPS.split('|')[0], I18N_AGENT_STEPS.split('|')[1]) + ' (' + steps.length + ')');
+    det.appendChild(sum);
+    var ul = el('ul', '');
+    steps.forEach(function (s, i) {
+      var li = el('li', '', (s && s.step ? s.step : (i + 1)) + '. ' + (s && s.tool ? s.tool : '?') +
+        ((s && s.is_error) ? ' · error' : ' · ok') + ' · ' + ((s && s.result_preview) ? String(s.result_preview).slice(0, 120) : ''));
+      if (s && s.is_error) li.className = 'pvai-trace-err';
+      ul.appendChild(li);
+    });
+    det.appendChild(ul);
+    parent.appendChild(det);
+  }
+  function showAgentStop(on) {
+    var sb = panel.querySelector('#pvai-stop');
+    if (sb) sb.hidden = !on;
+  }
+  function setAgentStatus(txt) {
+    if (!txt) {
+      if (agentStatusEl && agentStatusEl.parentNode) agentStatusEl.parentNode.removeChild(agentStatusEl);
+      agentStatusEl = null;
+      return;
+    }
+    if (!agentStatusEl || !agentStatusEl.parentNode) {
+      agentStatusEl = el('div', 'pvai-msg pvai-system pvai-agent-status');
+      msgs.appendChild(agentStatusEl);
+    }
+    agentStatusEl.textContent = txt;
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function hideAgentStatus() { setAgentStatus(''); }
+  function ensureAgentBubble() {
+    if (!agentStreamBubble || !agentStreamBubble.parentNode) {
+      agentStreamBubble = el('div', 'pvai-msg pvai-ai pvai-mdmsg');
+      agentStreamBubble.innerHTML = '<div class="pvai-md"></div>';
+      msgs.appendChild(agentStreamBubble);
+    }
+    return agentStreamBubble;
+  }
+  function appendAgentDelta(delta) {
+    if (!delta) return;
+    hideTyping();
+    var b = ensureAgentBubble();
+    agentStreamText += delta;
+    var md = b.querySelector('.pvai-md');
+    if (md) md.innerHTML = mdToHtml(agentStreamText);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function resetAgentStreamVars() {
+    agentStreamBubble = null;
+    agentStreamText = '';
+    agentStatusEl = null;
+  }
+  function cleanupAgentRun() {
+    agentAbort = null;
+    showAgentStop(false);
+    hideTyping();
+    hideAgentStatus();
+    busy = false;
+  }
+  function stopAgentRequest() {
+    if (!agentAbort) return;
+    agentStopped = true;
+    var a = agentAbort;
+    agentAbort = null;
+    try { a.abort(); } catch (e) {}
+    cleanupAgentRun();
+    if (agentStreamBubble && !agentStreamText && agentStreamBubble.parentNode) {
+      agentStreamBubble.parentNode.removeChild(agentStreamBubble);
+    }
+    resetAgentStreamVars();
+    addMsg('system', t('Stopped by user.', '已由用户停止。'));
+  }
+  function finishAgentPayload(d, text) {
+    cleanupAgentRun();
+    if (!d || !d.ok) {
+      if (d && d.code === 'llm_error') {
+        addMsg('system', t(I18N_AGENT_FAIL.split('|')[0], I18N_AGENT_FAIL.split('|')[1]) + (d.error || 'LLM error') + ')');
+      } else if (d && d.error) {
+        addMsg('system', d.error);
+      } else {
+        addMsg('system', t(I18N_AGENT_FAIL.split('|')[0], I18N_AGENT_FAIL.split('|')[1]) + '?)');
+      }
+      if (agentStreamBubble && !agentStreamText && agentStreamBubble.parentNode) {
+        agentStreamBubble.parentNode.removeChild(agentStreamBubble);
+      }
+      resetAgentStreamVars();
+      return;
+    }
+    if (d.stopped === 'confirmation_required' && Array.isArray(d.pending_calls) && d.pending_calls.length) {
+      var box = el('div', 'pvai-msg pvai-ai');
+      var head = el('div', '', t(I18N_AGENT_CONFIRM.split('|')[0], I18N_AGENT_CONFIRM.split('|')[1]) + ' ' +
+        d.pending_calls.map(function (c) { return c && c.tool ? c.tool : '?'; }).join(', '));
+      box.appendChild(head);
+      var btn = el('button', 'pvai-run', t(I18N_AGENT_RUN.split('|')[0], I18N_AGENT_RUN.split('|')[1]));
+      btn.onclick = function () {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = t(I18N_RUNNING.split('|')[0], I18N_RUNNING.split('|')[1]);
+        sendAgent(text, true);
+      };
+      box.appendChild(btn);
+      msgs.appendChild(box);
+      msgs.scrollTop = msgs.scrollHeight;
+      resetAgentStreamVars();
+      return;
+    }
+    if (d.answer) {
+      if (!agentStreamBubble || !agentStreamText) {
+        addMsg('ai', d.answer);
+      } else if (agentStreamText.trim() !== d.answer.trim()) {
+        if (agentStreamText.indexOf(d.answer.trim()) < 0) {
+          appendAgentDelta((agentStreamText ? '\n\n' : '') + d.answer);
+        }
+      }
+      conv.push({ role: 'user', content: text });
+      conv.push({ role: 'assistant', content: d.answer });
+      if (conv.length > 12) conv = conv.slice(-12);
+    } else if (d.message) {
+      addMsg('system', d.message);
+    }
+    if (Array.isArray(d.presentation) && d.presentation.length) {
+      renderAgentPresentation(msgs, d.presentation);
+    }
+    if (Array.isArray(d.steps) && d.steps.length) {
+      var box2 = el('div', 'pvai-msg pvai-ai');
+      renderAgentSteps(box2, d.steps);
+      msgs.appendChild(box2);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    resetAgentStreamVars();
+  }
+  function sendAgent(text, confirmed) {
+    if (!confirmed) addMsg('user', text);
+    busy = true;
+    agentStopped = false;
+    showTyping();
+    showAgentStop(true);
+    resetAgentStreamVars();
+    var key = '';
+    try { key = localStorage.getItem('ai_api_key') || ''; } catch (e) {}
+    var abort = new AbortController();
+    agentAbort = abort;
+    var settled = false;
+    function finalize(d) {
+      if (settled) return;
+      settled = true;
+      finishAgentPayload(d, text);
+    }
+    function handleLine(line) {
+      line = String(line || '').trim();
+      if (!line || settled) return;
+      var evt = null;
+      try { evt = JSON.parse(line); } catch (e) { return; }
+      if (!evt || typeof evt !== 'object') return;
+      var type = evt.event, data = evt.data || {};
+      if (type === 'text-delta') {
+        appendAgentDelta(data.delta || '');
+      } else if (type === 'compress-start') {
+        setAgentStatus(t('Compressing earlier context...', '正在压缩较早上下文…'));
+      } else if (type === 'compress-end') {
+        setAgentStatus(t('Context compressed', '上下文已压缩'));
+      } else if (type === 'tool-start') {
+        setAgentStatus(t('Running tool: ', '正在调用工具：') + (data.tool || '?'));
+      } else if (type === 'tool-end') {
+        setAgentStatus(t('Tool finished: ', '工具完成：') + (data.tool || '?') + (data.is_error ? ' (error)' : ''));
+      } else if (type === 'done') {
+        finalize(data);
+      } else if (type === 'error') {
+        finalize({ ok: false, code: data.code || 'agent_error', error: data.error || 'agent stream error' });
+      }
+    }
+    function pumpStream(res) {
+      if (!res.body || typeof res.body.getReader !== 'function') {
+        return res.text().then(function (txt) {
+          String(txt || '').split('\n').forEach(handleLine);
+          if (!settled && !agentStopped) {
+            finalize({ ok: false, error: t('Stream ended before done.', '流在完成前中断。') });
+          }
+        });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = '';
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) {
+            try { buf += decoder.decode(); } catch (e) {}
+            if (buf.trim()) buf.split('\n').forEach(handleLine);
+            if (!settled && !agentStopped) {
+              finalize({ ok: false, error: t('Stream ended before done.', '流在完成前中断。') });
+            }
+            return;
+          }
+          buf += decoder.decode(r.value, { stream: true });
+          var lines = buf.split('\n');
+          buf = lines.pop();
+          lines.forEach(handleLine);
+          if (!settled && !agentStopped) return pump();
+        });
+      }
+      return pump();
+    }
+    function syncFallback() {
+      return fetch('/api/agent/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: abort.signal,
+        body: JSON.stringify({
+          message: text,
+          api_key: key,
+          context: CONTEXT,
+          conversation: conv.slice(-8),
+          confirm_mutating: !!confirmed
+        })
+      }).then(readJsonResponse).then(function (res) {
+        if (!res.data) {
+          finalize({ ok: false, error: res.status === 404
+            ? t(I18N_AGENT_NO_TOOL.split('|')[0], I18N_AGENT_NO_TOOL.split('|')[1])
+            : t(I18N_AGENT_FAIL.split('|')[0], I18N_AGENT_FAIL.split('|')[1]) + res.status + ')' });
+        } else {
+          finalize(res.data);
+        }
+      });
+    }
+    fetch('/api/agent/chat/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/x-ndjson' },
+      signal: abort.signal,
+      body: JSON.stringify({
+        message: text,
+        api_key: key,
+        context: CONTEXT,
+        conversation: conv.slice(-8),
+        confirm_mutating: !!confirmed
+      })
+    }).then(function (res) {
+      if (res.status === 404) return syncFallback();
+      if (!res.ok) {
+        return res.text().then(function (txt) {
+          var d = null;
+          try { d = JSON.parse(txt); } catch (e) {}
+          finalize(d || { ok: false, error: t(I18N_AGENT_FAIL.split('|')[0], I18N_AGENT_FAIL.split('|')[1]) + res.status + ')' });
+        });
+      }
+      return pumpStream(res);
+    }).catch(function (e) {
+      if (agentStopped || (e && e.name === 'AbortError')) return;
+      finalize({ ok: false, error: t('Request failed: ', '请求失败：') + (e && e.message ? e.message : e) });
+    });
+  }
 
   function send() {
     var text = input.value.trim();
     if (!text || busy) return;
-    if (!taskMode && !/引物|primer/i.test(text) && (RE_DATA_TASK.test(text) || RE_CLASSIFY_TASK.test(text))) {
-      setTaskMode(true);
+    if (agentMode) {
       input.value = '';
-      sendTask(text);
+      sendAgent(text, false);
+      return;
+    }
+    if (!agentMode && aiMode === 'auto' && !/引物|primer/i.test(text) &&
+        (RE_DATA_TASK.test(text) || RE_CLASSIFY_TASK.test(text) || RE_TOOL_TASK.test(text))) {
+      setAgentMode(true);
+      input.value = '';
+      sendAgent(text, false);
       return;
     }
     if (examplesBox && examplesBox.parentNode) {
@@ -1365,9 +1892,12 @@
       examplesBox = null;
     }
     input.value = '';
-    if (kbMode) sendKb(text);
-    else if (taskMode) sendTask(text);
-    else sendChat(text);
+    if (/^(?:\/status|(?:pvdp\s*)?(?:release status|platform status|download status|snapshot status|平台状态|下载状态|快照版本|数据版本|版本状态))[?？。!！]?$/i.test(text)) {
+      publicStatus(text); return;
+    }
+    if (aiMode === 'deep') sendKb(text);
+    else if (aiMode === 'site') sendChat(text);
+    else autoSend(text);
   }
 
   // Launcher: drag to move, click to open. Position is remembered in
@@ -1423,11 +1953,42 @@
     if (isFinite(x) && isFinite(y)) place(x, y); else restorePos();
   });
   panel.querySelector('[data-pvai="close"]').onclick = toggle;
-  if (taskBtn) taskBtn.onclick = function () { setTaskMode(!taskMode); };
-  if (kbBtn) kbBtn.onclick = function () { setKbMode(!kbMode); };
+  if (agentBtn) agentBtn.onclick = function () { setAgentMode(!agentMode); };
+  if (uiCopilotBtn) uiCopilotBtn.onclick = function (e) { if (e) e.stopPropagation(); openUiCopilotFromAssistant(); };
+  if (modeToggle) modeToggle.onclick = function (e) {
+    if (e) e.stopPropagation();
+    if (!modesWrap) return;
+    var on = modesWrap.classList.toggle('open');
+    modeToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
+  };
+  for (var mi = 0; mi < modeBtns.length; mi++) {
+    (function (b) {
+      b.onclick = function (e) {
+        if (e) e.stopPropagation();
+        setAiMode(b.getAttribute('data-pvai').slice(5));
+      };
+    })(modeBtns[mi]);
+  }
+  document.addEventListener('click', function (e) {
+    if (!modesWrap || !modesWrap.classList.contains('open')) return;
+    if (!modesWrap.contains(e.target)) closeModeMenu();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!e || e.key !== 'Escape' || e.defaultPrevented) return;
+    if (modesWrap && modesWrap.classList.contains('open')) {
+      closeModeMenu();
+      if (modesWrap.contains(e.target)) modeToggle.focus();
+    } else if (open && panel.contains(e.target)) {
+      var settings = panel.querySelector('[data-pvai="settings"]');
+      if (settings.getAttribute('aria-expanded') === 'true') {
+        settings.click(); settings.focus();
+      } else if (!INLINE) toggle();
+    }
+  });
   panel.querySelector('[data-pvai="settings"]').onclick = function () {
     var s = document.getElementById('pvai-settings');
     s.style.display = s.style.display === 'block' ? 'none' : 'block';
+    this.setAttribute('aria-expanded', String(s.style.display === 'block'));
   };
   // 🔄 清空屏幕输出：回到初始问候 + 示例问题（等同新开一次对话）
   panel.querySelector('[data-pvai="refresh"]').onclick = function () {
@@ -1453,9 +2014,12 @@
       localStorage.setItem('ai_model', document.getElementById('pvai-model').value.trim() || 'deepseek-chat');
     } catch (e) {}
     document.getElementById('pvai-settings').style.display = 'none';
+    panel.querySelector('[data-pvai="settings"]').setAttribute('aria-expanded', 'false');
     addMsg('system', t('Settings saved.', '设置已保存。'));
   };
   panel.querySelector('#pvai-send').onclick = send;
+  var stopBtn = panel.querySelector('#pvai-stop');
+  if (stopBtn) stopBtn.onclick = stopAgentRequest;
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
 
   // Inline hosts (homepage two-column layout) start "open": greet immediately
@@ -1489,7 +2053,8 @@
       }
     } catch (e) { examplesBox = null; }
     try {
-      var ph = kbMode ? 'KB Q&A|知识库问答' : (taskMode ? I18N_TASK_PH : I18N_PH);
+      syncModeButtons();
+      var ph = agentMode ? I18N_AGENT_PH : modePh(aiMode);
       input.setAttribute('data-i18n-ph', ph);
       input.placeholder = t(ph.split('|')[0], ph.split('|')[1]);
     } catch (e) {}

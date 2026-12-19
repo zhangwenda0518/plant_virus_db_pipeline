@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>社区修订历史 · Content History</title>
+<title>社区修订历史</title>
 <style>
   :root{--navy:#143d59;--blue:#1f6fa9;--ink:#22344a;--muted:#5b7186;--line:#dfe8ef;--bg:#f5f8fa;--panel:#fff}
   *{box-sizing:border-box}
@@ -35,16 +35,17 @@
   .empty{color:var(--muted);padding:20px 0}
   @media(max-width:900px){.wrap{grid-template-columns:1fr}}
 </style>
-</head>
+<script defer src="/i18n.js?v=20261218"></script></head>
 <body>
+<script src="/lib/site-nav.js?v=8b56e8ca99da" data-footer="off"></script>
 <header>
-  <h1>社区修订历史 · Content History</h1>
+  <h1>社区修订历史</h1>
   <p>Git commit 即版本；旧版本快照、diff、作者与提交说明可追溯。Community overlays under <code>content/overlays/</code>.</p>
 </header>
 <div class="wrap">
   <aside class="card">
-    <h2>页面 / Pages</h2>
-    <div id="pages"><p class="empty">Loading…</p></div>
+    <h2>页面</h2>
+    <div id="pages"><p class="empty">加载中…</p></div>
     <p class="note">提交方式：Fork/分支 → 修改 <code>content/overlays/&lt;slug&gt;.&lt;lang&gt;.json</code> → PR → 审核合并。详见 <a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/content/overlays/README.md" target="_blank" rel="noopener">content/overlays/README.md ↗</a></p>
   </aside>
   <main class="card">
@@ -57,18 +58,20 @@
   var BASE = "../data/content_history/";
   var REPO = "https://github.com/zhangwenda0518/plant_virus_db_pipeline";
   var index = null, current = null, revision = 0, mode = "diff";
+  function ui(en,zh){return window.PVDB_i18n ? window.PVDB_i18n.t(en,zh) : en;}
+  var selection=0;
   function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
   function q(name){return new URLSearchParams(location.search).get(name);}
   function load(path){return fetch(path,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});}
   function renderPages(){
     var box=document.getElementById("pages");
     if(!index||!index.pages||!index.pages.length){
-      box.innerHTML='<p class="empty">暂无已合并的社区修订。<br>No merged overlays yet.</p>';return;
+      box.innerHTML='<p class="empty">暂无已合并的社区修订。</p>';return;
     }
     box.innerHTML=index.pages.map(function(p){
       var active=current&&current.slug===p.slug&&current.lang===p.lang;
       return '<a class="page-item'+(active?' active':'')+'" href="?page='+encodeURIComponent(p.slug)+'">'+
-        '<b>'+esc(p.slug)+'</b><small>'+esc(p.lang)+' · '+p.revisions+' rev · '+esc(p.latest_author||"")+'</small></a>';
+        '<b>'+esc(p.slug)+'</b><small>'+esc(p.lang)+' · '+p.revisions+ui(' rev · ',' 次修订 · ')+esc(p.latest_author||"")+'</small></a>';
     }).join("");
   }
   function renderDetail(){
@@ -79,19 +82,19 @@
       var revSha=r.sha||"worktree";
       var viewHref="/viruspage/?v="+encodeURIComponent(current.slug)+"&amp;rev="+encodeURIComponent(revSha);
       return '<span class="rev-item"><button data-rev="'+i+'" class="'+(i===revision?'active':'')+'">'+esc(r.short)+' · '+esc(String(r.date||'').slice(0,16))+'</button>'+
-        '<a class="rev-view" href="'+viewHref+'" target="_blank" rel="noopener" title="查看该版本的渲染页面 / View this revision rendered">'+esc("查看该版本 / View this revision")+' ↗</a></span>';
+        '<a class="rev-view" href="'+viewHref+'" target="_blank" rel="noopener" title="查看该版本的渲染页面">'+esc("查看该版本")+' ↗</a></span>';
     }).join("");
     var tabs='<div class="tabs"><button data-mode="diff" class="'+(mode==='diff'?'active':'')+'">Diff</button>'+
-      '<button data-mode="snapshot" class="'+(mode==='snapshot'?'active':'')+'">旧版快照 / Snapshot</button></div>';
+      '<button data-mode="snapshot" class="'+(mode==='snapshot'?'active':'')+'">旧版快照</button></div>';
     box.innerHTML='<h2>'+esc(current.slug)+' · '+esc(current.lang)+'</h2>'+
-      '<div class="meta"><span class="badge">'+current.revisions.length+' revisions</span>'+
+      '<div class="meta"><span class="badge">'+current.revisions.length+ui(' revisions',' 次修订')+'</span>'+
       '<span>文件：<a href="'+REPO+'/blob/main/'+esc(current.file)+'" target="_blank" rel="noopener">'+esc(current.file)+' ↗</a></span>'+
       '<span><a href="/viruspage/?v='+encodeURIComponent(current.slug)+'" target="_blank" rel="noopener">打开页面 ↗</a></span></div>'+
       '<div class="revs">'+buttons+'</div>'+
       '<div class="meta"><b>'+esc(rev.author||'')+'</b><span>'+esc(rev.date||'')+'</span>'+
       (rev.github?'<a href="'+esc(rev.github)+'" target="_blank" rel="noopener">Git commit ↗</a>':'')+'</div>'+
-      '<p class="note">'+esc(rev.message||'')+'</p>'+tabs+
-      '<pre>'+esc(mode==='diff'?(rev.diff||'（首个版本，无 diff / first revision)'):(rev.pretty||JSON.stringify(rev.snapshot||{},null,1)))+'</pre>';
+      '<p class="note" translate="no">'+esc(rev.message||'')+'</p>'+tabs+
+      '<pre>'+esc(mode==='diff'?(rev.diff||ui('First revision; no diff.','首个版本，无差异。')):(rev.pretty||JSON.stringify(rev.snapshot||{},null,1)))+'</pre>';
     Array.prototype.forEach.call(box.querySelectorAll("[data-rev]"),function(btn){
       btn.onclick=function(){revision=Number(btn.getAttribute("data-rev"));renderDetail();};
     });
@@ -103,12 +106,14 @@
     if(!index||!index.pages) return;
     var items=index.pages.filter(function(p){return p.slug===slug;});
     if(!items.length){current=null;renderPages();renderDetail();return;}
-    var pick=items.find(function(p){return p.lang==='zh';})||items[0];
-    load(BASE+pick.data).then(function(d){current=d;revision=0;renderPages();renderDetail();})
-      .catch(function(err){document.getElementById("detail").innerHTML='<p class="empty">历史读取失败：'+esc(err.message)+'</p>';});
+    var request=++selection;
+    var pick=items.find(function(p){return p.lang===ui('en','zh');})||items[0];
+    load(BASE+pick.data).then(function(d){if(request!==selection)return;current=d;revision=0;renderPages();renderDetail();})
+      .catch(function(err){document.getElementById("detail").innerHTML='<p class="empty">'+ui('Failed to load history: ','历史读取失败：')+esc(err.message)+'</p>';});
   }
+  document.addEventListener('pvdb:langchange',function(){if(index && current)select(current.slug);});
   load(BASE+"index.json").then(function(d){index=d;renderPages();select(q("page")||((d.pages||[])[0]&&d.pages[0].slug));})
-    .catch(function(){index={pages:[]};renderPages();document.getElementById("detail").innerHTML='<p class="empty">暂无历史索引；合并社区修订后运行 python scripts/build_content_history.py。</p>';});
+    .catch(function(){index={pages:[]};renderPages();document.getElementById("detail").innerHTML='<p class="empty">'+ui('Revision history is not available yet.','暂无历史索引。')+'</p>';});
 })();
 </script>
 </body>

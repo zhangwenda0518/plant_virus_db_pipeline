@@ -137,6 +137,7 @@
     padding: 12px 10px; font-size: 12.5px;
     max-height: calc(100vh - 30px); overflow-y: auto;
   }
+  nav.toc:empty { display: none; }
   nav.toc a.toc-l2 { padding-left: 18px; font-size: 12px; }
   nav.toc a.toc-l3 { padding-left: 30px; font-size: 11.5px; color: var(--faint); }
   nav.toc .toc-title {
@@ -181,6 +182,14 @@
   .badge.genus { border-color: var(--accent2); color: var(--accent2); }
   .badge.species { border-color: var(--accent2); color: var(--accent2); }
   .badge.prov { border-color: var(--warn); color: var(--warn); }
+  .hs-badge {
+    display: inline-block; font-size: 11px; font-weight: 600; line-height: 1.6;
+    padding: 0 6px; border-radius: 999px; border: 1px solid currentColor;
+    vertical-align: middle; letter-spacing: .02em;
+  }
+  .hs-ictv { color: var(--accent); }
+  .hs-ncbi { color: var(--accent2); }
+  .hs-other { color: var(--warn); }
   .taxid { color: var(--faint); font-size: 12px; margin-left: 8px; }
   .crumb { color: var(--muted); font-size: 12.5px; margin: 2px 0 10px; }
   .crumb span.sep { color: var(--faint); margin: 0 5px; }
@@ -251,10 +260,25 @@
     border-radius: 5px; margin-bottom: 3px;
   }
   .ai-visual-link { display: inline-block; margin-top: 4px; font-size: 12.5px; }
-  .ai-3d-frame {
-    display: block; width: 100%; height: 420px; border: 1px solid var(--line);
-    border-radius: 6px; background: #fff; margin: 6px 0;
+  .ai-visual-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 4px;
   }
+  .ai-visual-head h4 { margin: 0; }
+  .ai-visual-more { font-size: 12px; font-weight: 600; color: #1f6fa9; white-space: nowrap; text-decoration: none; }
+  .ai-visual-more:hover { text-decoration: underline; }
+  .ai-struct-table { width: 100%; border-collapse: collapse; margin: 4px 0 2px; font-size: 12px; }
+  .ai-struct-table th, .ai-struct-table td {
+    border-bottom: 1px solid var(--line); padding: 5px 8px;
+    text-align: left; vertical-align: middle;
+  }
+  .ai-struct-table thead th { background: #f4f8fb; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+  .ai-struct-table .num { text-align: right; white-space: nowrap; }
+  .ai-struct-table td:last-child { white-space: nowrap; }
+  .ai-struct-table .pl-vh { color: #157a3a; font-weight: 700; }
+  .ai-struct-table .pl-hi { color: #188038; font-weight: 600; }
+  .ai-struct-table .pl-mid { color: #b7791f; font-weight: 600; }
+  .ai-struct-table .pl-lo { color: #b23a48; font-weight: 600; }
   .ai-map { display: block; width: 100%; height: auto; background: #f8fbfd; border-radius: 6px; }
   @media (max-width: 800px) {
     .ai-charts, .ai-visuals { grid-template-columns: 1fr; }
@@ -465,8 +489,8 @@
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=11"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=20261218f"></script>
 <header>
   <h1 data-i18n="Virus Taxonomy: Families, Genera &amp; Species|植物病毒分类：科·属·种">Virus Taxonomy: Families, Genera &amp; Species</h1>
 </header>
@@ -487,8 +511,8 @@
       <option value="ncbi" data-i18n="Name: NCBI preferred|名称：NCBI 优先">Name: NCBI preferred</option>
     </select>
     <select id="scope">
-      <option value="all" selected data-i18n="All species (5,512)|全部物种（5,512）">All species (5,512)</option>
-      <option value="msl41" data-i18n="ICTV MSL41 only (2,637)|仅 ICTV MSL41（2,637）">ICTV MSL41 only (2,637)</option>
+      <option value="all" selected data-i18n="All species (5,478)|全部物种（5,478）">All species (5,478)</option>
+      <option value="msl41" data-i18n="ICTV MSL41 only (2,645)|仅 ICTV MSL41（2,645）">ICTV MSL41 only (2,645)</option>
       <option value="local" data-i18n="Local extensions only|仅本地扩展">Local extensions only</option>
     </select>
     <select id="group"><option value="" data-i18n="All genome types|全部基因组类型">All genome types</option></select>
@@ -498,7 +522,7 @@
     <section class="panel" id="detail">
       <h2 data-i18n="Select a family, genus, or species to view its knowledge page|选择一个科、属或种查看知识页">Select a family, genus, or species to view its knowledge page</h2>
       <p class="muted" data-i18n-html="Search all families, genera, and species in the left panel (common names and abbreviations such as “PepMV” and “TYLCV” are supported); deep links such as <code>#family/Geminiviridae</code>, <code>#genus/Begomovirus</code>, and <code>#species/potexvirus-pepini</code> are also supported.|左侧可搜索全部科属种（支持俗名与缩写，如 “PepMV”“TYLCV”）；也支持 <code>#family/Geminiviridae</code>、<code>#genus/Begomovirus</code>、<code>#species/potexvirus-pepini</code> 深链。">Search all families, genera, and species in the left panel (common names and abbreviations such as “PepMV” and “TYLCV” are supported); deep links such as <code>#family/Geminiviridae</code>, <code>#genus/Begomovirus</code>, and <code>#species/potexvirus-pepini</code> are also supported.</p>
-      <div class="notice" data-i18n-html="ICTV Report and ViralZone content is used under CC BY 4.0 with attribution; DPV full texts come from a local mirror (original authors and DPV numbers cited). Local statistics are “local record counts”; missing means not curated, not that the virus is absent in nature.|ICTV Report 与 ViralZone 内容按 CC BY 4.0 使用并署名；DPV 全文来自本地镜像（引用原作者与 DPV 编号）。 本地统计是“本地记录数”，缺失表示未策展，不代表自然界不存在。">ICTV Report and ViralZone content is used under CC BY 4.0 with attribution; DPV full texts come from a local mirror (original authors and DPV numbers cited). Local statistics are “local record counts”; missing means not curated, not that the virus is absent in nature.</div>
+      <div class="notice" data-i18n-html="ICTV Report and ViralZone content is used under CC BY 4.0 with attribution; DPV full texts come from a local mirror (original authors and DPV numbers cited).|ICTV Report 与 ViralZone 内容按 CC BY 4.0 使用并署名；DPV 全文来自本地镜像（引用原作者与 DPV 编号）。">ICTV Report and ViralZone content is used under CC BY 4.0 with attribution; DPV full texts come from a local mirror (original authors and DPV numbers cited).</div>
     </section>
   </main>
   <nav class="toc" id="toc" aria-label="本页导航"></nav>
@@ -509,6 +533,11 @@
 <script>
 (function () {
   "use strict";
+
+function txT(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+}
   var INDEX_URL = "../data/taxa/index.json";
   var SPECIES_INDEX_URL = "../data/taxa/species_index.json";
   var WIKI_INDEX_URL = "../data/taxa/wiki/index.json";
@@ -689,6 +718,38 @@
   function chip(label, value) {
     return '<span class="chip">' + esc(label) + " <b>" + esc(value) + "</b></span>";
   }
+  var HOST_SOURCE_META = {
+    ictv: { label: "ICTV", desc: "匹配 ICTV VMR MSL41 Host source" },
+    ncbi: { label: "NCBI", desc: "NCBI 最新更新（ICTV VMR 尚未同步）/ GenBank 记录元数据" },
+    other: { label: "OTHER", desc: "人工整理/文献/宿主未定" }
+  };
+  function hostSourceMeta(value) {
+    return HOST_SOURCE_META[String(value || "").toLowerCase()] || null;
+  }
+  function hostSourceBadge(value) {
+    var meta = hostSourceMeta(value);
+    if (!meta) return "—";
+    return '<span class="hs-badge hs-' + esc(String(value).toLowerCase()) +
+      '" title="' + esc(meta.desc) + '">' + esc(meta.label) + "</span>";
+  }
+  function hostSourceCounts(species) {
+    var counts = { ictv: 0, ncbi: 0, other: 0 };
+    (species || []).forEach(function (sp) {
+      var key = String(sp.host_source || "").toLowerCase();
+      if (counts[key] != null) counts[key] += 1;
+    });
+    return counts;
+  }
+  function hostSourceSummary(species) {
+    var counts = hostSourceCounts(species);
+    var total = counts.ictv + counts.ncbi + counts.other;
+    if (!total) return "";
+    return '<h4>宿主分类来源</h4><div class="links">' +
+      ["ictv", "ncbi", "other"].map(function (key) {
+        return hostSourceBadge(key) + ' <b>' + num(counts[key]) + "</b>";
+      }).join(" · ") +
+      '</div><p class="muted">ICTV = VMR MSL41 Host source；NCBI = NCBI 最新更新（ICTV VMR 尚未同步）/ GenBank 记录元数据；OTHER = 人工整理/文献/宿主未定。</p>';
+  }
   function ictvSummaryTable(table) {
     var keys = Object.keys(table || {});
     if (!keys.length) return "";
@@ -824,7 +885,7 @@
       box._recenter = center;
       var hint = document.createElement("div");
       hint.className = "zhint";
-      hint.textContent = "滚轮缩放 · 拖动平移";
+      hint.textContent = txT("Scroll to zoom · drag to pan", "滚轮缩放 · 拖动平移");
       box.appendChild(hint);
       var det = box.closest ? box.closest("details") : null;
       if (det) det.addEventListener("toggle", function () {
@@ -922,16 +983,16 @@
     var genomeFig = figBlock("Genome", vz.genome && vz.genome.images, "ViralZone — CC BY 4.0");
     if (genomeFig) genomeBody += '<div class="figs single">' + genomeFig + "</div>";
     if (vz.genome && vz.genome.text) genomeBody += "<p>" + esc(vz.genome.text) + "</p>";
-    html += vzSec("vz-genome", "Genome", genomeBody);
+    html += vzSec("vz-genome", "Genome", genomeBody, true);
 
     if (vz.gene_expression) {
       html += vzSec("vz-gene-expression", "Gene expression",
-        "<p>" + esc(vz.gene_expression) + "</p>");
+        "<p>" + esc(vz.gene_expression) + "</p>", true);
     }
     if (vz.enzymes && vz.enzymes.length) {
       html += vzSec("vz-enzymes", "Enzymes", "<ul>" + vz.enzymes.map(function (enz) {
         return "<li>" + esc(enz) + "</li>";
-      }).join("") + "</ul>");
+      }).join("") + "</ul>", true);
     }
     if (vz.replication && (vz.replication.compartment || (vz.replication.steps || []).length)) {
       var repBody = "";
@@ -942,26 +1003,26 @@
       }
       html += vzSec("vz-replication",
         "Replication" + (vz.replication.compartment ? " · " + vz.replication.compartment : ""),
-        repBody);
+        repBody, true);
     }
     var hostKeys = Object.keys(vz.host || {});
     if (hostKeys.length) {
       html += vzSec("vz-host", "Host", '<dl class="kv">' + hostKeys.map(function (key) {
         return '<dt id="vz-host-' + esc(String(key).replace(/_/g, "-")) + '">' + esc(labelKey(key)) + "</dt><dd>" + esc(vz.host[key] || "—") + "</dd>";
-      }).join("") + "</dl>");
+      }).join("") + "</dl>", true);
     }
     var ecoKeys = Object.keys(vz.ecology || {});
     if (ecoKeys.length) {
       html += vzSec("vz-ecology", "Ecology and disease", '<dl class="kv">' + ecoKeys.map(function (key) {
         return '<dt id="vz-ecology-' + esc(String(key).replace(/_/g, "-")) + '">' + esc(labelKey(key)) + "</dt><dd>" + esc(vz.ecology[key] || "—") + "</dd>";
-      }).join("") + "</dl>");
+      }).join("") + "</dl>", true);
     }
     if (vz.host_interaction && vz.host_interaction.length) {
       html += vzSec("vz-host-interaction", "Host-virus interaction",
         vz.host_interaction.map(function (item) {
           return '<div class="hvi-item"><h4>' + esc(item.title || "Overview") + "</h4><p>" +
             esc(item.text) + "</p></div>";
-        }).join(""));
+        }).join(""), true);
     }
     if (vz.uniprot && vz.uniprot.entries) {
       var groups = vz.uniprot.groups || [];
@@ -974,13 +1035,13 @@
           }).join("") + "</tbody></table></div>";
       }
       html += vzSec("vz-uniprot",
-        "UniProtKB/Swiss-Prot 匹配（" + num(vz.uniprot.entries) + " 条）", uniBody);
+        "UniProtKB/Swiss-Prot 匹配（" + num(vz.uniprot.entries) + " 条）", uniBody, true);
     }
     if (vz.species && vz.species.length) {
       html += vzSec("vz-species", "ViralZone 物种清单（" + num(vz.species.length) + "）",
         '<div class="vz-species-box">' + vz.species.map(function (name) {
           return "<div>" + esc(name) + "</div>";
-        }).join("") + "</div>");
+        }).join("") + "</div>", true);
     }
     var vzLinks = vz.links || {};
     var linkLabels = {ictv_taxon: "ICTV taxon", ictv_report: "ICTV report",
@@ -1008,7 +1069,7 @@
     });
     if (!out.length) return '<p class="muted">没有匹配的物种（ICTV / NCBI 名均可）。</p>';
     var html = '<div class="tbl-wrap"><table class="sp"><thead><tr>' +
-      "<th>物种（ICTV / NCBI）</th><th>记录</th><th>完整</th><th>寄主</th><th>国家</th>" +
+      "<th>物种（ICTV / NCBI）</th><th>宿主来源</th><th>记录</th><th>完整</th><th>宿主</th><th>国家</th>" +
       "<th>引物</th><th>结构</th><th>DPV</th><th>症状</th></tr></thead><tbody>";
     out.forEach(function (row) {
       var slug = slugify(row.name);
@@ -1020,6 +1081,7 @@
         '<a class="ext-mini" href="/virus360/?q=' + encodeURIComponent(row.name) +
         '" target="_blank" rel="noopener" title="Virus 360 全景">↗</a>' +
         (alt ? '<span class="alt-name">' + esc(alt) + "</span>" : "") + "</td>" +
+        "<td>" + hostSourceBadge(row.host_source) + "</td>" +
         '<td class="num">' + num(row.records) + "</td>" +
         '<td class="num">' + num(row.complete) + "</td>" +
         '<td class="num">' + num(row.hosts) + "</td>" +
@@ -1038,17 +1100,18 @@
     var html = '<div class="grid4">' +
       statBox(c.species, "物种") + statBox(c.records, "序列记录") +
       statBox(c.complete, "完整基因组") + statBox(c.refseq, "RefSeq") +
-      statBox(c.hosts_distinct, "寄主（去重）") + statBox(c.countries_distinct, "国家/地区（去重）") +
+      statBox(c.hosts_distinct, "宿主（去重）") + statBox(c.countries_distinct, "国家/地区（去重）") +
       statBox(c.vectors, "介体关系") + statBox(c.primers, "引物") +
       statBox(c.structures, "结构蛋白") + statBox(c.photos, "症状照片") +
       statBox(c.symptom_species, "有症状记录的物种") + statBox(c.dpv_species, "DPV 描述物种") +
       statBox(c.papers, "文献") + statBox(c.evidence, "证据条数") +
       statBox(c.regulation, "法规条目") + statBox(c.outbreaks, "疫情报告") + "</div>";
     if ((record.top_hosts || []).length) {
-      html += "<h4>主要寄主</h4>" + record.top_hosts.map(function (host) {
+      html += "<h4>主要宿主</h4>" + record.top_hosts.map(function (host) {
         return chip(host.name, num(host.count));
       }).join("");
     }
+    html += hostSourceSummary(record.species || []);
     if ((record.top_countries || []).length) {
       html += "<h4>主要国家/地区</h4>" + record.top_countries.map(function (country) {
         return '<a class="chip" href="/country/?iso3=' + encodeURIComponent(country.iso3) +
@@ -1064,7 +1127,7 @@
     }
     html += '<div class="tools"><input id="spq" type="search" placeholder="筛选物种名…" autocomplete="off"></div>' +
       '<div id="spbox">' + speciesTable(record.species || [], "") + "</div>" +
-      '<p class="muted">共 ' + num((record.species || []).length) + " 个物种。点击物种名进入种级页（DPV 全文、寄主/国家与站内入口）；↗ 打开 Virus 360。记录数/寄主数等均为本地统计。</p>";
+      '<p class="muted">共 ' + num((record.species || []).length) + " 个物种。点击物种名进入种级页（DPV 全文、宿主/国家与站内入口）；↗ 打开 Virus 360。记录数/宿主数等均为本地统计。</p>";
     return html;
   }
   function overviewExtras(record) {
@@ -1097,7 +1160,7 @@
     var covered = (state.speciesMeta && state.speciesMeta.with_dpv) ||
       ((state.index && (state.index.meta || {}).species_pages_with_dpv) || 0);
     if (!dpv) {
-      return '<p class="muted">本地 DPV 镜像没有收录该物种的全文（镜像 363 篇，覆盖 ' +
+      return '<p class="muted">本地 DPV 镜像没有收录该物种的全文（覆盖 ' +
         num(covered) + " 个种级页面）。" +
         '可以使用下方本地统计与站内入口，或访问 <a href="https://www.dpvweb.net/" target="_blank" rel="noopener">DPVweb 原站</a>' +
         "（外部站点可能不可达）。</p>";
@@ -1156,7 +1219,7 @@
     var c = record.counts || {};
     var html = '<div class="grid4">' +
       statBox(c.records, "序列记录") + statBox(c.complete, "完整基因组") +
-      statBox(c.hosts, "寄主（去重）") + statBox(c.countries, "国家/地区（去重）") +
+      statBox(c.hosts, "宿主（去重）") + statBox(c.countries, "国家/地区（去重）") +
       statBox(c.primers, "引物") + statBox(c.structures, "结构蛋白") +
       statBox(c.photos, "症状照片") + statBox(c.papers, "文献") +
       statBox(c.vectors, "介体关系") + statBox(c.regulation, "法规条目") +
@@ -1165,10 +1228,15 @@
       html += '<p class="muted">本地记录没有该物种的序列记录；分类信息来自 ICTV MSL41，其余字段为空不代表自然界不存在。</p>';
     }
     if ((record.top_hosts || []).length) {
-      html += "<h4>主要寄主</h4>" + record.top_hosts.map(function (host) {
+      html += "<h4>主要宿主</h4>" + record.top_hosts.map(function (host) {
         return host.count ? chip(host.name, num(host.count))
           : '<span class="chip">' + esc(host.name) + "</span>";
       }).join("");
+    }
+    if (record.host_source) {
+      var hsMeta = hostSourceMeta(record.host_source);
+      html += '<p class="muted">宿主分类来源：' + hostSourceBadge(record.host_source) +
+        (hsMeta ? " " + esc(hsMeta.desc) : "") + "</p>";
     }
     if ((record.top_countries || []).length) {
       html += "<h4>主要国家/地区</h4>" + record.top_countries.map(function (country) {
@@ -1389,7 +1457,7 @@
       html += '<div class="name-alt-block">' + nameBits.join("") + "</div>";
     }
     if (!record.msl41) {
-      html += '<div class="notice">该物种不在 <b>ICTV MSL41 植物病毒 2,637 种</b>名录内，' +
+      html += '<div class="notice">该物种不在 <b>ICTV MSL41 植物病毒名录</b>内，' +
         "可能是俗名/历史名条目或本地记录扩展；分类归属以科页与 ICTV 为准。</div>";
     }
     html += '<div id="panel-overview" class="tab-panel"><section class="block" id="sec-overview"><h3>Overview</h3><div class="facts">' +
@@ -1404,7 +1472,8 @@
       "<span>DPV 全文 <b>" + (record.dpv ? "有（本地镜像）" : "无") + "</b></span>" +
       "<span>EPPO <b>" + (record.eppo ? "有（本地镜像）" : "无") + "</b></span>" +
       "<span>序列记录 <b>" + num(c.records) + "</b></span>" +
-      "<span>寄主 <b>" + num(c.hosts) + "</b></span>" +
+      "<span>宿主 <b>" + num(c.hosts) + "</b></span>" +
+      "<span>宿主来源 <b>" + hostSourceBadge(record.host_source) + "</b></span>" +
       "<span>国家/地区 <b>" + num(c.countries) + "</b></span>" +
       "<span>引物 <b>" + num(c.primers) + "</b></span>" +
       "</div>" + speciesLocalPanel(record) + overviewExtras(record) + "</section></div>";
@@ -1682,7 +1751,7 @@
   }
   function taxonCharts(record) {
     if (!record) return "";
-    var hosts = barChart("主要寄主 · Top hosts", record.top_hosts || [], function (row) {
+    var hosts = barChart("主要宿主 · Top hosts", record.top_hosts || [], function (row) {
       return row.name || "";
     });
     var countries = barChart("主要国家/地区 · Top countries", record.top_countries || [], function (row) {
@@ -1691,7 +1760,10 @@
     return hosts || countries ? '<div class="ai-charts">' + hosts + countries + "</div>" : "";
   }
   function countryMapSvg(record, world) {
-    var tops = record.top_countries || [];
+    // count=0 表示"国家已知但无本地记录"，地图无高亮意义；全过滤掉时不渲染卡片
+    var tops = (record.top_countries || []).filter(function (row) {
+      return row.count > 0;
+    });
     if (!world || !(world.features || []).length || !tops.length) return "";
     var aliases = {
       "united states of america": "united states", "czechia": "czech republic",
@@ -1736,6 +1808,162 @@
     if (!paths.length) return "";
     return '<svg class="ai-map" viewBox="0 0 720 360" role="img" aria-label="Geographic distribution">' +
       paths.join("") + "</svg>";
+  }
+  var STRUCT_CACHE = {};
+  function structKey(p) {
+    var k = String((p && p.product) || "").trim().toLowerCase();
+    return (k === "" || k === "na" || k === "none" || k === "unknown") ? "__other__" : k;
+  }
+  function pickStructRows(rows) {
+    var sorted = (rows || []).slice().sort(function (a, c) {
+      var pa = (a && a.plddt != null && isFinite(Number(a.plddt))) ? Number(a.plddt) : -1;
+      var pc = (c && c.plddt != null && isFinite(Number(c.plddt))) ? Number(c.plddt) : -1;
+      if (pa !== pc) return pc - pa;
+      return String((a && a.product) || "").localeCompare(String((c && c.product) || ""));
+    });
+    var seen = {}, out = [];
+    sorted.forEach(function (p) {
+      if (!p || (!p.fas && !p.acc)) return;
+      var key = structKey(p);
+      if (seen[key]) return;
+      seen[key] = 1;
+      out.push(p);
+    });
+    return out.slice(0, 8);
+  }
+  function dominantViewerSpecies(rows) {
+    var counts = {}, order = [];
+    (rows || []).forEach(function (p) {
+      var sp = String((p && p.viewer_species) || "").trim();
+      if (!sp) return;
+      if (!counts[sp]) order.push(sp);
+      counts[sp] = (counts[sp] || 0) + 1;
+    });
+    var best = "", n = 0;
+    order.forEach(function (sp) { if (counts[sp] > n) { best = sp; n = counts[sp]; } });
+    return best;
+  }
+  function structViewerHref(p, species) {
+    var sp = String((p && p.viewer_species) || species || "").trim();
+    var qs = [];
+    if (sp) qs.push("species=" + encodeURIComponent(sp));
+    if (p && p.fas) qs.push("fas=" + encodeURIComponent(p.fas));
+    return "/structures3d/lite.html" + (qs.length ? "?" + qs.join("&") : "");
+  }
+  function plddtHtml(v) {
+    if (v == null || v === "") return "—";
+    var n = Number(v);
+    if (!isFinite(n)) return "—";
+    var cls = n >= 90 ? "pl-vh" : (n >= 70 ? "pl-hi" : (n >= 50 ? "pl-mid" : "pl-lo"));
+    return '<span class="' + cls + '">' + n.toFixed(1) + "</span>";
+  }
+  function structCandidates(record) {
+    var out = [];
+    function add(x) {
+      x = String(x == null ? "" : x).trim();
+      if (x && out.indexOf(x) < 0) out.push(x);
+    }
+    var nm = record.names || {};
+    add(nm.ncbi); add(nm.ictv); add(record.name); add(record.ictv);
+    (nm.ncbi_all || []).forEach(add);
+    (record.synonyms || []).forEach(add);
+    return out.slice(0, 5);
+  }
+  function fetchRvpsdStructures(names) {
+    var i = 0;
+    function next() {
+      if (i >= names.length) return Promise.resolve(null);
+      var name = names[i++];
+      return fetch("/api/v1/structures/rvpsd/species/" + encodeURIComponent(name), { cache: "no-cache" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (doc) {
+          var sp = doc && doc.data;
+          if (sp && sp.proteins && sp.proteins.length) return sp;
+          return next();
+        })
+        .catch(function () { return next(); });
+    }
+    return next();
+  }
+  function loadSpeciesStructures(record) {
+    if (!record || !record.slug) return Promise.resolve(null);
+    if (STRUCT_CACHE[record.slug]) return STRUCT_CACHE[record.slug];
+    var p = fetch("../data/virus_omics/" + encodeURIComponent(record.slug) + ".genome.json",
+                { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (genome) {
+        if (genome && (genome.structures || []).length) {
+          return {
+            source: "genome",
+            rows: genome.structures,
+            total: genome.structures.length,
+            viewerSpecies: dominantViewerSpecies(genome.structures)
+          };
+        }
+        var count = Number((record.counts || {}).structures || 0);
+        if (!count) return null;
+        return fetchRvpsdStructures(structCandidates(record)).then(function (sp) {
+          if (sp && (sp.proteins || []).length) {
+            return { source: "rvpsd", rows: sp.proteins, total: sp.proteins.length,
+                     viewerSpecies: sp.name || "" };
+          }
+          return { source: "none", rows: [], total: count, viewerSpecies: record.name || "" };
+        }).catch(function () {
+          return { source: "none", rows: [], total: count, viewerSpecies: record.name || "" };
+        });
+      });
+    STRUCT_CACHE[record.slug] = p;
+    return p;
+  }
+  function structuresCard(record, data) {
+    var rows = pickStructRows(data && data.rows);
+    var total = (data && data.total) || ((data && data.rows) || []).length || 0;
+    if (!total) total = (record.counts || {}).structures || 0;
+    if (!total && !rows.length) return "";
+    var viewerSpecies = (data && data.viewerSpecies) || dominantViewerSpecies(rows) ||
+      record.name || "";
+    var more = "/structures3d/lite.html" +
+      (viewerSpecies ? "?species=" + encodeURIComponent(viewerSpecies) : "");
+    var srcLabel = (data && data.source === "genome") ? "参考序列蛋白结构" :
+      ((data && data.source === "rvpsd") ? "RVPSD 结构模型" : "");
+    var desc;
+    if (rows.length) {
+      desc = (srcLabel ? "<b>" + num(total) + "</b> 条" +
+        ((data && data.source === "rvpsd") ? " " : "") + srcLabel
+        : "已收录结构模型 <b>" + num(total) + "</b> 条") +
+        "；下表按蛋白产物列出 pLDDT 最高的代表模型（最多 8 行）。";
+    } else {
+      desc = "全库已建模蛋白 <b>" + num(total) + "</b> 条。";
+    }
+    var html = '<div class="ai-visual-card wide"><div class="ai-visual-head"><h4>3D protein structures</h4>' +
+      '<a class="ai-visual-more" href="' + esc(more) + '" target="_blank" rel="noopener">' +
+      esc(txT("More", "更多")) +
+      (total ? esc(txT(" (all " + num(total) + ")", "（全部 " + num(total) + " 条）")) : "") + " ↗</a></div>" +
+      '<p class="muted">' + desc + "</p>";
+    if (rows.length) {
+      html += '<div class="table-wrap"><table class="ai-struct-table"><thead><tr>' +
+        '<th scope="col">' + esc(txT("Protein", "蛋白")) + '</th><th scope="col">' +
+        esc(txT("Accession", "编号")) + '</th>' +
+        '<th scope="col" class="num">pLDDT</th><th scope="col">' +
+        esc(txT("Host", "宿主")) + '</th>' +
+        '<th scope="col">3D</th></tr></thead><tbody>' +
+        rows.map(function (p) {
+          var product = p.product ? esc(p.product) : "—";
+          var acc = p.acc ? '<a href="https://www.ncbi.nlm.nih.gov/protein/' +
+            encodeURIComponent(p.acc) + '" target="_blank" rel="noopener">' +
+            esc(p.acc) + "</a>" : "—";
+          var host = p.host ? esc(String(p.host).replace(/_/g, " ").slice(0, 32)) : "—";
+          var href = structViewerHref(p, viewerSpecies);
+          return "<tr><td>" + product + "</td><td>" + acc + '</td><td class="num">' +
+            plddtHtml(p.plddt) + "</td><td>" + host + '</td><td><a href="' + esc(href) +
+            '" target="_blank" rel="noopener" title="Open 3D model">3D ↗</a></td></tr>';
+        }).join("") + "</tbody></table></div>";
+    }
+    html += '<p class="muted">' + esc(txT(
+      "Click 3D to open a model in a new window; More opens the full 3D structure library.",
+      "点击 3D 在新窗口打开对应模型；更多进入完整 3D 结构库。")) + "</p></div>";
+    return html;
   }
   function loadGuideVisuals(record) {
     var box = document.getElementById("ai-visuals");
@@ -1782,12 +2010,16 @@
         });
       galleryPromise = state.galleryPending;
     }
+    var structPromise = (record.counts || {}).structures
+      ? loadSpeciesStructures(record) : Promise.resolve(null);
     Promise.all([mapPromise.catch(function () { return {}; }),
                  galleryPromise.catch(function () { return []; }),
-                 worldPromise.catch(function () { return null; })]).then(function (out) {
+                 worldPromise.catch(function () { return null; }),
+                 structPromise.catch(function () { return null; })]).then(function (out) {
       var maps = out[0] || {};
       var gallery = out[1] || [];
       var world = out[2];
+      var structures = out[3];
       var map = (maps.species || {})[record.slug];
       var svg = map && map.status === "ok"
         ? (map.panel || ((map.segments || [])[0] || {}).svg || "") : "";
@@ -1797,6 +2029,8 @@
       var photos = gallery.filter(function (item) {
         if (!item || !(item.thumb || item.full)) return false;
         var candidates = [item.virus, item.virus_latin, item.virus_ictv, item.virus_canon]
+          .concat(item.virus_list || [], item.virus_common_list || [],
+                  item.virus_canon_list || [])
           .filter(Boolean).map(norm);
         return candidates.some(function (key) { return names.indexOf(key) !== -1; });
       }).slice(0, 4);
@@ -1823,15 +2057,8 @@
               esc(photo.caption || photo.source || "photo") + "</span></a>";
           }).join("") + "</div></div>";
       }
-      if ((record.counts || {}).structures) {
-        var viewer = "/structures3d/atlas/?q=" + encodeURIComponent(record.name);
-        html += '<div class="ai-visual-card wide"><h4>3D protein structures</h4>' +
-          '<p class="muted">平台有 <b>' + num(record.counts.structures) +
-          '</b> 个最佳蛋白模型。</p><iframe class="ai-3d-frame" loading="lazy" src="' +
-          esc(viewer) + '" title="3D protein structures"></iframe>' +
-          '<a class="ai-visual-link" href="' + esc(viewer) +
-          '" target="_blank" rel="noopener">在新窗口打开 3D 结构图集 ↗</a></div>';
-      }
+      var structHtml = structuresCard(record, structures);
+      if (structHtml) html += structHtml;
       box.innerHTML = html;
       if (!html) box.remove();
     });
@@ -2000,9 +2227,9 @@
         esc(record.base_family || "") + "</b>，物种统计仍只算该 provisional 组内的物种。</div>";
     }
     if (!record.msl41) {
-      html += '<div class="notice">该分类单元不在 <b>ICTV MSL41 植物病毒 42 科 / 200 属</b>内，' +
+      html += '<div class="notice">该分类单元不在 <b>ICTV MSL41 植物病毒名录</b>内，' +
         "属于本地记录扩展（含非植物科、卫星/类病毒、宿主未定科或 NCBI 名称）；" +
-        "严格植物病毒口径请以 42 科为准。</div>";
+        "严格植物病毒口径请以 ICTV MSL41 为准。</div>";
     }
     var c = record.counts || {};
     html += '<div id="panel-overview" class="tab-panel"><section class="block" id="sec-overview"><h3>Overview</h3><div class="facts">' +
@@ -2012,7 +2239,7 @@
       "<span>本地种 <b>" + num(c.species) + "</b></span>" +
       ((record.genera || []).length ? "<span>属 <b>" + num(record.genera.length) + "</b></span>" : "") +
       "<span>序列记录 <b>" + num(c.records) + "</b></span>" +
-      "<span>寄主 <b>" + num(c.hosts_distinct) + "</b></span>" +
+      "<span>宿主 <b>" + num(c.hosts_distinct) + "</b></span>" +
       "<span>国家/地区 <b>" + num(c.countries_distinct) + "</b></span>" +
       "<span>ICTV Report <b>" + (record.ictv && record.ictv.available ? "有章节" : "无章节") + "</b></span>" +
       "<span>ViralZone <b>" + (record.viralzone ? "有" : "无") + "</b></span>" +
@@ -2695,5 +2922,6 @@
   boot();
 })();
 </script>
+<script src="/lib/ai-assistant.js?v=19" data-context="taxa" defer></script>
 </body>
 </html>

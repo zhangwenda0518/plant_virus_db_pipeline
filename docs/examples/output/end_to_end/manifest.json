@@ -1,0 +1,110 @@
+{
+  "data_version": "2026-12-07",
+  "datasets": [
+    {
+      "path": "docs/data/Plant_Virus_Ref.nr.fasta",
+      "role": "screening panel FASTA",
+      "version": "2026-12-07"
+    },
+    {
+      "path": "docs/data/Plant_Virus_Ref.nr.Info.tsv",
+      "role": "reference metadata TSV",
+      "version": "2026-12-07"
+    },
+    {
+      "path": "docs/data/virus_host_full.json",
+      "role": "host range and virus taxonomy (order)",
+      "version": "2026-12-07"
+    },
+    {
+      "path": "docs/data/relation_evidence.json",
+      "role": "curated host/vector/transmission evidence",
+      "version": "2026-12-07"
+    },
+    {
+      "path": "docs/data/disease_layers_index.json",
+      "role": "disease and symptom layers index",
+      "version": "2026-12-07"
+    },
+    {
+      "path": "docs/data/virus_regulatory_status.json",
+      "role": "regulatory status rows",
+      "version": "2026-12-07"
+    },
+    {
+      "path": "docs/data/primers/primer_reference.tsv",
+      "role": "primer candidate reference table",
+      "version": "2026-12-07"
+    },
+    {
+      "path": "docs/data/evidence.json",
+      "role": "source-linked evidence records",
+      "version": "2026-12-07"
+    },
+    {
+      "path": "docs/data/virus_aliases.json",
+      "role": "species alias lookup for primer matching",
+      "version": "2026-12-07"
+    }
+  ],
+  "engine_version": "1.0.0",
+  "files": {
+    "README.txt": {
+      "bytes": 4802,
+      "sha256": "3b63b86fd5c69ad1b17806608d4b241323c4e07eb8e5bd44f4f39d75c8bc7589"
+    },
+    "blocks.json": {
+      "bytes": 29196,
+      "sha256": "981da19b3145d04a3d91a15882c98d073a9c834ba9c5e6c658b27fb74d7ca611"
+    },
+    "closest_hits.tsv": {
+      "bytes": 2635,
+      "sha256": "4e2ad027a14e1808c57deb5aac020c12d48fa94233c27fd8e6e8901ec7174ed4"
+    },
+    "orfs.tsv": {
+      "bytes": 1498,
+      "sha256": "d6c4afc9fe4483d4dca25b62a49ae8478a5788deefeee3dfcaca6014f3daaa49"
+    },
+    "summary.tsv": {
+      "bytes": 390,
+      "sha256": "ccb956dd42a0d12e1afd1eec45428a18487fdc8e4fa0885012bd2f7341b22e05"
+    },
+    "tree.newick": {
+      "bytes": 177,
+      "sha256": "819bc67a9afeb09ba8399af05f2c8c94de361ec367d03af58c9cf426febf133a"
+    },
+    "uncertain/README.txt": {
+      "bytes": 957,
+      "sha256": "b3f4c9b993fe8c451c57d03d2d701db76b89ed676487d6715350de2fb9679938"
+    },
+    "uncertain/reasons.json": {
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    }
+  },
+  "generated_at": "2026-12-17T00:00:00Z",
+  "input": {
+    "n_sequences": 1,
+    "sha256": "f7c90ab9858716f276d37b17e085dfac78e9271acaa70e61321bad4b1fca836f",
+    "title": "TMV example (end_to_end)",
+    "total_nt": 6395
+  },
+  "method_notes": {
+    "aligned_identity": "Optional Biopython local pairwise alignment (match 2, mismatch -1, gap open -5, extend -1) for the primary best hit when both sequences <= 20 kb; identity = identities / (identities + mismatches + gap columns) * 100.",
+    "annotation": "Six-frame ORF prediction (ATG start, TAA/TAG/TGA stop, standard code, min 100 nt); no homology annotation.",
+    "classification": "len < min_len -> uncertain/too_short; best containment < min_containment -> uncertain/below_containment_threshold; else classified. Confidence high if containment >= 0.8 or aligned identity >= 95, medium if containment >= 0.5, else low. Best similarity hit is not a diagnosis.",
+    "lookups": "Deterministic lookups by best-hit species in virus_host_full.json, relation_evidence.json, disease_layers_index.json, virus_regulatory_status.json, primers/primer_reference.tsv, and evidence.json; missing rows are reported honestly as zero/empty.",
+    "phylogeny": "Neighbor-joining on k-mer Jaccard distance (1 - Jaccard, clipped [0,1]); exploratory.",
+    "primary_sequence": "Blocks describe the first input sequence; `sequences` holds mini classifications for all input sequences.",
+    "screening": "Scaled MinHash (FracMinHash) canonical k-mer sketch, k=21, 32-bit mixed hashes, fixed threshold 1/16 (~300 hashes per 5 kb), against docs/data/Plant_Virus_Ref.nr.fasta (8567 sequences, 2453246 sketch hashes); containment = |Q∩R|/|Q|, jaccard = |Q∩R|/|Q∪R|."
+  },
+  "params": {
+    "kmer_k": 21,
+    "max_sequences": 20,
+    "min_containment": 0.3,
+    "min_len": 200,
+    "title": "TMV example (end_to_end)",
+    "tree_top_n": 5
+  },
+  "schema": "pvdb-analyze-manifest/1"
+}

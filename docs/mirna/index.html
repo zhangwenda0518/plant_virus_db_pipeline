@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html data-pvdp-view="mirna" lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -99,12 +99,13 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 .toast.on{opacity:.94}
 @media(max-width:700px){.panel{padding:18px 16px 50px}.bar{grid-template-columns:96px 1fr 40px}td.name{max-width:210px}}
 </style>
+<link rel="stylesheet" href="/lib/pvdp-interior.css?v=d1dc3b9e4a0a">
 </head>
 <body>
 <div class="top" id="pageTop"><div class="wrap">
   <div><h1 data-i18n="miRNA Targets|miRNA 靶标">miRNA Targets</h1>
   <p data-i18n-html="Host miRNA → viral genome/transcript predicted targets from PAmiRDB (custom Smith-Waterman engine + heuristic recheck).|宿主 miRNA 靶向病毒基因组/转录本的预测层（PAmiRDB 自研 SW-DP 引擎 + 启发式复核，非多工具共识）。">Host miRNA → viral genome/transcript predicted targets from PAmiRDB (custom Smith-Waterman engine + heuristic recheck).</p></div>
-  <a class="back" href="/">← Platform home</a>
+  <a class="back" href="/" data-i18n="← Platform home|← 平台首页">← Platform home</a>
 </div></div>
 
 <main>
@@ -250,6 +251,13 @@ h3.sec{font-size:14px;margin:20px 0 8px;color:#134e6f;border-bottom:1px solid va
 <div class="toast" id="toast"></div>
 
 <script>
+/* 2026-12-06: 动态标签按当前语言只显示一种 */
+function L(en,zh){
+  var l='en';
+  try { l=localStorage.getItem('pvdb_lang')||'en'; } catch(e) {}
+  try{ if(window.PVDB_i18n && typeof window.PVDB_i18n.lang==='function') l=window.PVDB_i18n.lang(); }catch(e){}
+  return (l==='zh'&&zh)?zh:en;
+}
 const PAGE = 50;
 const SRC_TARGET = '/data/mirna_target_index_core.json';
 const SRC_CHAIN = '/data/mirna_host_chain_core.json';
@@ -324,16 +332,19 @@ function renderKpis(){
     return;
   }
   const items = [
-    ['miRNAs · miRNA 数', fmt(s.mirnas)],
-    ['Viruses · 病毒数', fmt(s.viruses)],
-    ['Core edges · 核心层', fmt(s.edges)],
-    ['Full predictions · 全量', fmt(s.full_edges)],
-    ['Linked PVDB-T · 挂接靶标', fmt(s.linked_pvdb_targets)],
-    ['Host species · 宿主物种', fmt(s.host_species)]
+    [L('miRNAs','miRNA 数'), fmt(s.mirnas)],
+    [L('Viruses','病毒数'), fmt(s.viruses)],
+    [L('Core edges','核心层'), fmt(s.edges)],
+    [L('Full predictions','全量'), fmt(s.full_edges)],
+    [L('Linked PVDB-T','挂接靶标'), fmt(s.linked_pvdb_targets)],
+    [L('Host species','宿主物种'), fmt(s.host_species)]
   ];
   $('#kpis').innerHTML = items.map(([k, v, sub]) =>
     `<div class="kpi"><b>${v}</b><span>${esc(k)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`).join('');
 }
+document.addEventListener('pvdb:langchange', function () {
+  try { renderKpis(); } catch (e) {}
+});
 
 function fillSelect(sel, label, values, counts, keep){
   const el = $(sel);
@@ -465,7 +476,7 @@ function renderTargets(){
   const slice = VIEW.slice(start, start + PAGE);
   $('#rows').innerHTML = slice.length ? slice.map(rowTarget).join('') :
     `<tr><td colspan="9" class="empty">No predicted edge matches the current filters.<br>
-      Try clearing the search, consensus, status, seed or host filter. · 当前筛选无匹配记录。</td></tr>`;
+      Try clearing the search, consensus, status, seed or host filter.｜当前筛选无匹配记录。请尝试清空搜索或重置筛选条件。</td></tr>`;
   const pages = Math.max(1, Math.ceil(VIEW.length / PAGE));
   $('#pinfo').textContent = VIEW.length
     ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, VIEW.length))} of ${fmt(VIEW.length)} · page ${page}/${pages}`
@@ -476,7 +487,7 @@ function renderTargets(){
 
 function noteTargets(){
   if (!TARGET){
-    $('#note').innerHTML = `<span class="warn">Data file missing · 数据文件缺失</span> — ${EMPTY_HINT} ` +
+    $('#note').innerHTML = `<span class="warn">Data file missing｜数据文件缺失</span> — ${EMPTY_HINT} ` +
       `(<code>${esc(SRC_TARGET)}</code> · repo <code>${esc(REPO_TARGET)}</code>). <span class="muted">${esc(TERR || '')}</span>`;
     return;
   }
@@ -484,7 +495,7 @@ function noteTargets(){
   const topFam = (s.by_family_top10 || []).slice(0, 3)
     .map(x => `${esc(x.name)} (${fmt(x.n)})`).join(' · ');
   $('#note').innerHTML =
-    `<b>Core high-confidence view · 核心高置信层：</b><b>${fmt(s.edges)}</b> of ` +
+    `<b>Core high-confidence view｜核心高置信层：</b><b>${fmt(s.edges)}</b> of ` +
     `<b>${fmt(s.full_edges)}</b> predictions · <b>${fmt(s.mirnas)}</b> miRNAs · ` +
     `<b>${fmt(s.viruses)}</b> viruses. ` +
     (topFam ? `Top families: ${topFam}. ` : '') +
@@ -501,7 +512,7 @@ function prop(label, value){
 
 function openEdge(id, fromHash){
   const e = EDGE_BY_ID.get(String(id));
-  if (!e){ toast('Deep link: edge not found · 深链记录不存在: ' + id); return false; }
+  if (!e){ toast(L('Linked record not found: ','链接记录不存在：') + id); return false; }
   switchTab('targets');
   if (!VIEW.includes(e)){
     resetTargetFilters(true);
@@ -516,49 +527,49 @@ function openEdge(id, fromHash){
   const ccls = cons === 'HIGH' ? 'g' : cons === 'MEDIUM' ? 'a' : cons === 'LOW' ? 'n' : 's';
   const pv = e.pvdb_target_id
     ? `<a href="/api/v1/chem/targets/${encodeURIComponent(e.pvdb_target_id)}" target="_blank" rel="noopener">${esc(e.pvdb_target_id)}</a>`
-    : '<span class="muted">— (no PVDB-T link · 无挂接)</span>';
+    : '<span class="muted">— (no PVDB-T link)｜—（未关联 PVDB-T）</span>';
   $('#panel').innerHTML = `<button class="close" type="button" aria-label="Close" onclick="closeEdge()">×</button>
     <h2>${esc(m.name || e.mirna_id || e.edge_id)}</h2>
     <div class="sub2"><b>${esc(e.edge_id)}</b> · ${esc(e.virus_name || '—')}${e.virus_acc ? ' (' + esc(e.virus_acc) + ')' : ''}${e.virus_family ? ' · ' + esc(e.virus_family) : ''}</div>
     <div class="caveat">Prediction, not experimental validation. The edge is a computational prediction (custom SW-DP engine + heuristic recheck); the PVDB-T link is name-based inference. · 预测结果（自研引擎 + 启发式复核，非多工具共识）；PVDB-T 为名称推断挂接。</div>
     <div class="props">
-      ${prop('Consensus · 共识', cons)}
-      ${prop('Algorithms · 算法数', num(e.num_algorithms) != null ? num(e.num_algorithms) + '/3' : '—')}
-      ${prop('Best energy · 最低能量', energyText(e.best_energy))}
-      ${prop('Seed perfect · 完美 seed', seedPerfect(e) ? 'yes' : 'no')}
-      ${prop('Seed quality · seed 质量', e.seed_quality_score)}
-      ${prop('Status · 状态', e.status)}
-      ${prop('Category · 类别', e.category)}
-      ${prop('Position · 位置', posText(e))}
-      ${prop('Host species · 宿主', e.host_species)}
+      ${prop(L('Consensus','共识'), cons)}
+      ${prop(L('Algorithms','算法数'), num(e.num_algorithms) != null ? num(e.num_algorithms) + '/3' : '—')}
+      ${prop(L('Best energy','最低能量'), energyText(e.best_energy))}
+      ${prop(L('Seed perfect','完美 seed'), seedPerfect(e) ? 'yes' : 'no')}
+      ${prop(L('Seed quality','seed 质量'), e.seed_quality_score)}
+      ${prop(L('Status','状态'), e.status)}
+      ${prop(L('Category','类别'), e.category)}
+      ${prop(L('Position','位置'), posText(e))}
+      ${prop(L('Host species','宿主'), e.host_species)}
       ${prop('PVDB-T', e.pvdb_target_id || '—')}
     </div>
-    <h3 class="sec">miRNA · miRNA 信息</h3>
+    <h3 class="sec">miRNA｜miRNA 信息</h3>
     <div class="props">
       ${prop('miRNA ID', e.mirna_id)}
-      ${prop('Name · 名称', m.name)}
-      ${prop('Species · 物种', m.species || m.species_name)}
-      ${prop('Length · 长度', m.length)}
+      ${prop(L('Name','名称'), m.name)}
+      ${prop(L('Species','物种'), m.species || m.species_name)}
+      ${prop(L('Length','长度'), m.length)}
     </div>
-    ${m.sequence ? `<h3 class="sec">Mature sequence · 成熟序列</h3><div class="seq">${esc(m.sequence)}</div>` : ''}
-    <h3 class="sec">Viral target · 病毒靶标</h3>
+    ${m.sequence ? `<h3 class="sec">Mature sequence｜成熟序列</h3><div class="seq">${esc(m.sequence)}</div>` : ''}
+    <h3 class="sec">Viral target｜病毒靶标</h3>
     <div class="props">
-      ${prop('Virus · 病毒', e.virus_name)}
+      ${prop(L('Virus','病毒'), e.virus_name)}
       ${prop('Accession', e.virus_acc)}
-      ${prop('Family · 科', e.virus_family)}
-      ${prop('Gene · 基因', e.gene)}
-      ${prop('Product · 产物', e.product)}
-      ${prop('Target window · 靶向区间', posText(e))}
+      ${prop(L('Family','科'), e.virus_family)}
+      ${prop(L('Gene','基因'), e.gene)}
+      ${prop(L('Product','产物'), e.product)}
+      ${prop(L('Target window','靶向区间'), posText(e))}
     </div>
-    <h3 class="sec">Consensus & evidence · 共识与证据</h3>
+    <h3 class="sec">Consensus & evidence｜共识与证据</h3>
     <div class="note-box">
-      <b>Consensus · 共识：</b><span class="pill ${ccls}">${esc(cons)}</span>
+      <b>Consensus｜共识：</b><span class="pill ${ccls}">${esc(cons)}</span>
       ${num(e.num_algorithms) != null ? ` engine-score tier <b>${num(e.num_algorithms)}/3</b> (legacy field name).` : ' is an engine-score tier (legacy field name).'}<br>
-      <b>Energy · 能量：</b>${energyText(e.best_energy)} — the lowest predicted hybridisation free energy; more negative suggests a stronger duplex, but this is still in silico.<br>
-      <b>Seed · 种子区：</b>${seedPerfect(e) ? 'canonical seed match (<code>seed_perfect=true</code>)' : 'no perfect seed match'}${e.seed_quality_score != null ? `; seed quality score ${esc(e.seed_quality_score)}` : ''}.<br>
+      <b>Energy｜能量：</b>${energyText(e.best_energy)} — the lowest predicted hybridisation free energy; more negative suggests a stronger duplex, but this is still in silico.<br>
+      <b>Seed｜种子区：</b>${seedPerfect(e) ? 'canonical seed match (<code>seed_perfect=true</code>)' : 'no perfect seed match'}${e.seed_quality_score != null ? `; seed quality score ${esc(e.seed_quality_score)}` : ''}.<br>
       <b>PVDB-T：</b>${pv} — attached by gene-name inference to the target atlas; <b>not</b> experimental evidence. · 按基因名称推断挂接，非实验证据。
     </div>
-    <h3 class="sec">Caveats · 说明</h3>
+    <h3 class="sec">Caveats｜说明</h3>
     <div class="note-box">
       Predictions do not establish cleavage, translational repression or physiological relevance. Confirm experimentally (degradome, 5′-RACE, reporter assay) before treating an edge as functional. ·
       预测不代表切割、翻译抑制或生理相关性成立；如需功能结论，应做降解组、5′-RACE 或报告基因验证。
@@ -637,11 +648,11 @@ function renderChainKpis(){
   if (!CHAIN){ $('#ckpis').innerHTML = ''; return; }
   const s = CSTATS;
   const items = [
-    ['Host species · 宿主物种', fmt(s.host_species)],
-    ['Host–virus pairs · 宿主-病毒对', fmt(s.host_virus_pairs)],
-    ['Edges · 边数', fmt(s.edges)],
-    ['Strong edges · 强边', fmt(s.strong_edges)],
-    ['Self-loops · 自环', fmt(s.loops)]
+    [L('Host species','宿主物种'), fmt(s.host_species)],
+    [L('Host–virus pairs','宿主-病毒对'), fmt(s.host_virus_pairs)],
+    [L('Edges','边数'), fmt(s.edges)],
+    [L('Strong edges','强边'), fmt(s.strong_edges)],
+    [L('Self-loops','自环'), fmt(s.loops)]
   ];
   $('#ckpis').innerHTML = items.map(([k, v]) =>
     `<div class="kpi"><b>${v}</b><span>${esc(k)}</span></div>`).join('');
@@ -649,12 +660,12 @@ function renderChainKpis(){
   const hostsLoop = num(s.hosts_with_self_loop);
   const box = $('#loopbox');
   box.className = 'loopbox' + (n ? '' : ' zero');
-  box.innerHTML = `<b>${fmt(n)}</b><span><b style="font-size:12.6px">Self-loop chains · 自环链</b>` +
-    (hostsLoop != null ? ` <span class="muted">across ${fmt(hostsLoop)} host species · 覆盖 ${fmt(hostsLoop)} 个宿主物种</span>` : '') +
+  box.innerHTML = `<b>${fmt(n)}</b><span><b style="font-size:12.6px">Self-loop chains｜自环链</b>` +
+    (hostsLoop != null ? ` <span class="muted">across ${fmt(hostsLoop)} host species｜覆盖 ${fmt(hostsLoop)} 个宿主物种</span>` : '') +
     `<br>` +
     (n
       ? 'Host–virus pairs that close the loop (the virus is recorded on the same host species that supplies the miRNA). Flagged with a badge in the table. · 病毒同时记录在同一宿主物种上，构成自环；表格中以徽章标记。'
-      : 'No self-loop chain in the current build · 当前版本未检出宿主-病毒自环。') +
+      : 'No self-loop chain in the current build｜当前版本未检出宿主-病毒自环。') +
     `</span>`;
 }
 
@@ -711,7 +722,7 @@ function renderChain(){
   const start = (cpage - 1) * PAGE;
   const slice = CVIEW.slice(start, start + PAGE);
   $('#crows').innerHTML = slice.length ? slice.map(rowChain).join('') :
-    `<tr><td colspan="6" class="empty">No host–virus pair matches the current filter. · 当前筛选无匹配宿主-病毒对。</td></tr>`;
+    `<tr><td colspan="6" class="empty">No host–virus pair matches the current filter.｜当前筛选无匹配宿主-病毒对。</td></tr>`;
   const pages = Math.max(1, Math.ceil(CVIEW.length / PAGE));
   $('#cpinfo').textContent = CVIEW.length
     ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, CVIEW.length))} of ${fmt(CVIEW.length)} · page ${cpage}/${pages}`
@@ -740,17 +751,17 @@ function renderBars(){
 
 function noteChain(){
   if (!CHAIN){
-    $('#cnote').innerHTML = `<span class="warn">Data file missing · 数据文件缺失</span> — ${EMPTY_HINT} ` +
+    $('#cnote').innerHTML = `<span class="warn">Data file missing｜数据文件缺失</span> — ${EMPTY_HINT} ` +
       `(<code>${esc(SRC_CHAIN)}</code> · repo <code>${esc(REPO_CHAIN)}</code>). <span class="muted">${esc(CERR || '')}</span>`;
     return;
   }
   const s = CSTATS;
   $('#cnote').innerHTML =
-    `<b>Core high-confidence chain · 核心高置信宿主链：</b>` +
+    `<b>Core high-confidence chain｜核心高置信宿主链：</b>` +
     `<b>${fmt(s.host_species)}</b> host species · <b>${fmt(s.host_virus_pairs)}</b> host–virus pairs · ` +
     `<b>${fmt(s.edges)}</b> edges (<b>${fmt(s.strong_edges)}</b> strong) · <b>${fmt(s.loops)}</b> self-loops. ` +
     `Data source: <code>${esc(SRC_CHAIN)}</code>; the full 218,466-edge chain is <code>/data/mirna_host_chain.json</code>. ` +
-    `Aggregated from PAmiRDB predictions; a host–virus pair is not a validated interaction. · 由核心层 PAmiRDB 预测聚合，宿主-病毒对不等于已验证互作。`;
+    `Aggregated from PAmiRDB predictions; a host–virus pair is not a validated interaction.｜由 PAmiRDB 预测结果汇总，宿主与病毒的配对并不表示互作已经验证。`;
 }
 
 /* ---------- antiviral sRNA example (NAR gkaf136) ---------- */
@@ -766,11 +777,11 @@ function renderAntiviralKpis(){
   const s = antiviralStats();
   const lib = s.library || {};
   const items = [
-    ['esiRNA records · 记录', fmt(s.records)],
-    ['Candidates · 候选', fmt(s.candidates)],
-    ['edsRNA components · 组件', fmt(s.edsrna_components)],
-    ['Exact library matches · 本地库精确匹配', fmt(lib.exact_matches)],
-    ['Nearest Hamming · 最近错配', lib.nearest_mismatches_min != null
+    [L('esiRNA records','记录'), fmt(s.records)],
+    [L('Candidates','候选'), fmt(s.candidates)],
+    [L('edsRNA components','组件'), fmt(s.edsrna_components)],
+    [L('Exact library matches','本地库精确匹配'), fmt(lib.exact_matches)],
+    [L('Nearest Hamming','最近错配'), lib.nearest_mismatches_min != null
       ? `${fmt(lib.nearest_mismatches_min)}–${fmt(lib.nearest_mismatches_max)}` : '—']
   ];
   $('#akpis').innerHTML = items.map(([k, v]) =>
@@ -779,7 +790,7 @@ function renderAntiviralKpis(){
 
 function noteAntiviral(){
   if (!ANTIVIRAL){
-    $('#anote').innerHTML = `<span class="warn">Data missing · 数据缺失</span> — rebuild with ` +
+    $('#anote').innerHTML = `<span class="warn">Data missing｜数据缺失</span> — rebuild with ` +
       `<code>python -I 33.mirna_targets/ingest_cmv_esirna.py</code>.`;
     return;
   }
@@ -871,7 +882,7 @@ function renderAntiviral(){
   const start = (apage - 1) * PAGE;
   const slice = AVIEW.slice(start, start + PAGE);
   $('#arows').innerHTML = slice.length ? slice.map(rowAntiviral).join('') :
-    `<tr><td colspan="9" class="empty">No record matches the current filter. · 当前筛选无匹配记录。</td></tr>`;
+    `<tr><td colspan="9" class="empty">No record matches the current filter.｜当前筛选无匹配记录。</td></tr>`;
   const pages = Math.max(1, Math.ceil(AVIEW.length / PAGE));
   $('#apinfo').textContent = AVIEW.length
     ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, AVIEW.length))} of ${fmt(AVIEW.length)} · page ${apage}/${pages}`
@@ -882,7 +893,7 @@ function renderAntiviral(){
 
 function openSirna(id){
   const r = antiviralRecords().find(x => x.sirna_id === id);
-  if (!r){ toast('siRNA not found · 记录不存在: ' + id); return false; }
+  if (!r){ toast(L('siRNA not found: ','未找到 siRNA：') + id); return false; }
   switchTab('antiviral');
   const src = (ANTIVIRAL && ANTIVIRAL.source) || {};
   const g = (r.library || {}).guide || {};
@@ -894,23 +905,23 @@ function openSirna(id){
     <div class="sub2">${esc(src.journal || 'NAR 2025')} · Tables 1–2 · <a href="https://doi.org/10.1093/nar/gkaf136" target="_blank" rel="noopener">DOI</a></div>
     <div class="caveat">Experimental esiRNA from the paper. This is a virus-derived siRNA, not a host miRNA, and it is not a PAmiRDB target prediction. · 论文中的实验 esiRNA，属于病毒来源 siRNA，不是宿主 miRNA，也不是 PAmiRDB 预测边。</div>
     <div class="props">
-      ${prop('Viral RNA · 病毒 RNA', r.viral_rna)}
-      ${prop('Paper position · 论文坐标', r.position)}
-      ${prop('Reference window · 参考区间', r.reference_window
+      ${prop(L('Viral RNA','病毒 RNA'), r.viral_rna)}
+      ${prop(L('Paper position','论文坐标'), r.position)}
+      ${prop(L('Reference window','参考区间'), r.reference_window
         ? `${r.reference_acc}:${r.reference_window[0]}–${r.reference_window[1]} (${offset >= 0 ? '+' : ''}${offset} nt vs paper)` : '—')}
-      ${prop('AGO arm · AGO 链', r.ago)}
-      ${prop('Cleavage · 切割率', r.cleavage_pct == null ? '—' : r.cleavage_pct + '%')}
-      ${prop('Symptom-free · 无症状率', r.symptom_free_pct == null ? 'ND' : r.symptom_free_pct + '%')}
-      ${prop('Candidate · 候选', r.candidate ? 'yes' : 'no')}
-      ${prop('edsRNA component · 组件', r.in_edsrna ? 'yes' : 'no')}
-      ${prop('22-nt variant · 22-nt 版本', r.twenty_two_nt_variant ? 'constructed' : '—')}
+      ${prop(L('AGO arm','AGO 链'), r.ago)}
+      ${prop(L('Cleavage','切割率'), r.cleavage_pct == null ? '—' : r.cleavage_pct + '%')}
+      ${prop(L('Symptom-free','无症状率'), r.symptom_free_pct == null ? 'ND' : r.symptom_free_pct + '%')}
+      ${prop(L('Candidate','候选'), r.candidate ? 'yes' : 'no')}
+      ${prop(L('edsRNA component','组件'), r.in_edsrna ? 'yes' : 'no')}
+      ${prop('22-nt variant｜22-nt 版本', r.twenty_two_nt_variant ? 'constructed' : '—')}
     </div>
-    <h3 class="sec">Guide & passenger · 向导链/过客链</h3>
+    <h3 class="sec">Guide & passenger｜向导链/过客链</h3>
     <div class="seq">guide 5′→3′: ${esc(r.guide_rna)}<br>passenger 5′→3′: ${esc(r.passenger_rna)}</div>
-    <h3 class="sec">Target window · 靶位点</h3>
+    <h3 class="sec">Target window｜靶位点</h3>
     <div class="seq">${esc(r.target_window_seq || '')}<br>
       <span class="muted">positive strand · ${esc(r.reference_acc)} ${r.reference_window ? `${r.reference_window[0]}–${r.reference_window[1]}` : ''}</span></div>
-    <h3 class="sec">Library check · 本地 miRNA 库比对</h3>
+    <h3 class="sec">Library check｜本地 miRNA 库比对</h3>
     <div class="note-box">
       Exact matches (full-length + 21-nt windows, both strands) —
       guide: ${fmt((g.exact_forward || 0) + (g.exact_reverse_complement || 0) + (g.exact_window_forward || 0) + (g.exact_window_reverse_complement || 0))};
@@ -918,7 +929,7 @@ function openSirna(id){
       Nearest Hamming distance — guide Δ${fmt(g.nearest_mismatches)}, passenger Δ${fmt(p.nearest_mismatches)} (all 21-nt windows, both strands).<br>
       ${near.length ? 'Nearest library miRNAs: ' + near.map(x => `<code>${esc(x.mirna_id)}</code>`).join(', ') : 'No library comparison available.'}
     </div>
-    <h3 class="sec">Paper context · 论文信息</h3>
+    <h3 class="sec">Paper context｜论文信息</h3>
     <div class="note-box">
       Cleavage is an in vitro BYL slicer-assay value; symptom-free % is a plant-protection readout. Both come from the paper's assay conditions, not from this database.
       ${r.cleavage_underestimated ? ' The paper notes that cleavage may be underestimated for this siRNA (similar sizes of uncleaved target and one cleavage product).' : ''}
@@ -958,7 +969,7 @@ function renderLadder(){
   if (!d || !Array.isArray(d.ladder) || !d.ladder.length){ $('#sladder').innerHTML = ''; return; }
   const max = Math.max(...d.ladder.map(x => x.edges || 0), 1);
   $('#sladder').innerHTML =
-    '<div class="sub" style="margin-bottom:7px"><b>可用性阶梯 · usability ladder</b> — 每往下一步都是更严的过滤；数字是该层的边数</div>' +
+    '<div class="sub" style="margin-bottom:7px"><b>usability ladder｜可用性阶梯</b> — 每往下一步都是更严的过滤；数字是该层的边数</div>' +
     d.ladder.map(x => {
       const pct = Math.max(1, Math.round(100 * (x.edges || 0) / max));
       return `<div class="bar" title="${esc(x.note || '')}"><div class="bl">${esc(x.step)} ${esc(x.zh)}</div>`
@@ -969,7 +980,7 @@ function renderLadder(){
 
 function fillSirnaFilters(){
   const d = sirnaDoc(); if (!d) return;
-  $('#saxis').innerHTML = '<option value="">All axes · 全部轴</option>' +
+  $('#saxis').innerHTML = '<option value="">All axes｜全部轴</option>' +
     (d.axes || []).map(a => `<option value="${esc(a.axis)}">${esc(a.axis)} · ${esc(a.label_zh)} (${fmt(a.n)})</option>`).join('');
 }
 
@@ -1045,7 +1056,7 @@ function renderSirna(){
   const start = (spage - 1) * PAGE;
   const slice = SVIEW.slice(start, start + PAGE);
   $('#srows').innerHTML = slice.length ? slice.map(rowSirna).join('')
-    : `<tr><td colspan="9" class="empty">No virus matches the current filter. · 当前筛选无匹配病毒。</td></tr>`;
+    : `<tr><td colspan="9" class="empty">No virus matches the current filter.｜当前筛选无匹配病毒。</td></tr>`;
   const pages = Math.max(1, Math.ceil(SVIEW.length / PAGE));
   $('#spinfo').textContent = SVIEW.length
     ? `${fmt(start + 1)}–${fmt(Math.min(start + PAGE, SVIEW.length))} of ${fmt(SVIEW.length)} · page ${spage}/${pages}`
@@ -1059,7 +1070,7 @@ function applySirna(){ SVIEW = sirnaRows(); spage = 1; renderSirna(); }
 function openVirus(sp){
   const d = sirnaDoc(); if (!d) return false;
   const v = (d.viruses || []).find(x => x.virus_species === sp);
-  if (!v){ toast('virus not found · 未找到: ' + sp); return false; }
+  if (!v){ toast(L('Virus not found: ','未找到病毒：') + sp); return false; }
   switchTab('sirna');
   const q = v.top_quote || {};
   const t = v.tiers || {};
@@ -1072,24 +1083,24 @@ function openVirus(sp){
     <div class="sub2">${esc(v.virus_species)}${v.virus_abbrev ? ' · ' + esc(v.virus_abbrev) : ''} · ${esc(v.virus_family || '—')} / ${esc(v.virus_genus || '—')}${q.year ? ' · ' + esc(q.year) : ''}${q.journal ? ' · ' + esc(q.journal) : ''}</div>
     <div class="caveat">Quotable edges are those whose quoted sentence names this virus and carries an RNAi/silencing term, at experimental/mechanistic/profiling tier and high confidence. Tier and axis are <b>paper-level</b> attributes — several edges of one paper share them. vsiRNA reads are sequencing reads, not independent experiments. · 可引用边 = 引句同时含病毒名与 RNAi/沉默术语、层级为实验/机制/谱型且高置信；tier/axis 为论文级属性；vsiRNA 计数为测序 read 数。</div>
     <div class="props">
-      <div class="prop"><b>${fmt(v.usable_edges)} / ${fmt(v.n_edges)}</b><span>quotable / all edges · 可引用/全部边</span></div>
-      <div class="prop"><b>${fmt(v.n_papers)}</b><span>papers · 论文</span></div>
-      <div class="prop"><b>${fmt(v.n_hosts)}</b><span>hosts · 寄主</span></div>
-      <div class="prop"><b>${v.vsirna_records ? fmt(v.vsirna_records) : '—'}</b><span>vsiRNA reads · 实测 read</span></div>
-      <div class="prop"><b>${v.vsirna_unique ? fmt(v.vsirna_unique) : '—'}</b><span>unique vsiRNA · 唯一序列</span></div>
-      <div class="prop"><b>${(v.pathway_genes || []).length || '—'}</b><span>sRNA genes · 通路基因</span></div>
+      <div class="prop"><b>${fmt(v.usable_edges)} / ${fmt(v.n_edges)}</b><span>quotable / all edges｜可引用/全部边</span></div>
+      <div class="prop"><b>${fmt(v.n_papers)}</b><span>papers｜论文</span></div>
+      <div class="prop"><b>${fmt(v.n_hosts)}</b><span>hosts｜宿主</span></div>
+      <div class="prop"><b>${v.vsirna_records ? fmt(v.vsirna_records) : '—'}</b><span>vsiRNA reads｜实测 vsiRNA 读段</span></div>
+      <div class="prop"><b>${v.vsirna_unique ? fmt(v.vsirna_unique) : '—'}</b><span>unique vsiRNA｜唯一序列</span></div>
+      <div class="prop"><b>${(v.pathway_genes || []).length || '—'}</b><span>sRNA genes｜通路基因</span></div>
     </div>
-    <h3 class="sec">Evidence tier mix · 证据层级</h3>
+    <h3 class="sec">Evidence tier mix｜证据层级</h3>
     <div class="note-box">${tierRows || '—'}</div>
-    <h3 class="sec">Exemplar sentence · 代表引句</h3>
+    <h3 class="sec">Exemplar sentence｜代表引句</h3>
     ${q.quote ? `<div class="seq" style="font-family:inherit;font-size:12.6px;line-height:1.7">“${esc(q.quote)}”</div>
       <div class="note-box" style="margin-top:8px">${q.pmid ? `PMID <a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(q.pmid)}/" target="_blank" rel="noopener">${esc(q.pmid)}</a>` : 'no PMID'}${q.doi ? ` · DOI <a href="https://doi.org/${encodeURIComponent(q.doi)}" target="_blank" rel="noopener">${esc(q.doi)}</a>` : ''} · ${esc(TIER_LABEL[q.tier] || q.tier || '—')}${q.modality ? ' · ' + esc(q.modality) : ''}${q.effect ? ' · ' + esc(q.effect) : ''}${q.truncated ? ' · <span class="muted">truncated</span>' : ''}</div>`
       : '<div class="note-box">No quotable sentence extracted.</div>'}
-    <h3 class="sec">Hosts · 寄主</h3>
+    <h3 class="sec">Hosts｜宿主</h3>
     <div class="note-box">${(v.hosts || []).length ? v.hosts.map(h => `<span class="chip">${esc(h)}</span>`).join(' ') : '<span class="muted">unspecified</span>'}</div>
-    <h3 class="sec">sRNA pathway genes · 通路基因</h3>
+    <h3 class="sec">sRNA pathway genes｜通路基因</h3>
     <div class="note-box">${(v.pathway_genes || []).length ? v.pathway_genes.map(g => `<span class="chip">${esc(g)}</span>`).join(' ') : '<span class="muted">no DCL/AGO/RDR/HEN1/SGS3 edge for this species</span>'}</div>
-    <h3 class="sec">Caveats · 口径</h3>
+    <h3 class="sec">Caveats｜口径</h3>
     <div class="note-box">${(d.caveats || []).map(c => '· ' + esc(c)).join('<br>')}</div>
     <p class="note" style="margin-top:18px">Data: <code>37.sirna_antiviral/out/sirna_virus_index.json</code>${q.edge_id ? ' · edge <code>' + esc(q.edge_id) + '</code>' : ''} · API: <code>/api/v1/mirna/sirna-virus</code></p>`;
   $('#drawer').classList.add('on');
@@ -1319,6 +1330,7 @@ function bind(){
   });
 })();
 </script>
-<script src="/i18n.js?v=6"></script>
+<script src="/i18n.js?v=9"></script>
+<script src="/lib/autofill-guard.js?v=4"></script>
 </body>
 </html>

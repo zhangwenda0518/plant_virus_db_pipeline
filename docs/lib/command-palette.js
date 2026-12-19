@@ -42,6 +42,8 @@
       '.pvdb-pal-list{flex:1;overflow-y:auto;padding:8px}' +
       '.pvdb-pal-grp{font-size:10.5px;font-weight:700;color:#8a97a5;text-transform:uppercase;letter-spacing:.6px;padding:10px 10px 4px}' +
       '.pvdb-pal-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13.5px;color:#243b53}' +
+      '.pvdb-pal-item:hover{background:#f0f6fa}.pvdb-pal-item.on{box-shadow:inset 3px 0 #087268}.pvdb-pal-head:focus-within{box-shadow:inset 0 -2px #087268}' +
+      '@media(min-width:1024px){.pvdb-pal-panel .pvdb-pal-list .pi-lb{font-size:14px;white-space:normal;overflow-wrap:anywhere}.pvdb-pal-item .pi-sub{font-size:12px;color:#536a7c}.pvdb-pal-foot{font-size:12px;color:#465f72}}' +
       '.pvdb-pal-item.on{background:#eaf5ee;color:#1f5b3d}' +
       '.pvdb-pal-item .pi-ic{width:26px;height:26px;border-radius:8px;background:#f0f4f2;color:#2c6e49;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}' +
       '.pvdb-pal-item.on .pi-ic{background:#d8ecdf}' +
@@ -57,18 +59,26 @@
     document.head.appendChild(st);
   }
 
+  function isAdmin() {
+    if (window.PVDB_mode && typeof window.PVDB_mode.isAdmin === 'function') {
+      return window.PVDB_mode.isAdmin() === true;
+    }
+    return document.documentElement.getAttribute('data-pvdb-admin') === '1';
+  }
+
   /* ---- module index from PVDB_nav (flattened) ---- */
   function buildModuleIndex() {
     if (moduleIndex.length) return;
     var nav = global.PVDB_nav;
-    var groups = nav && nav.GROUPS ? nav.GROUPS : [];
+    var groups = nav && nav.GROUPS ? nav.GROUPS.slice() : [];
+    if (nav && nav.ADMIN_GROUP && isAdmin()) groups.push(nav.ADMIN_GROUP);
     var flat = nav && nav.FLAT ? nav.FLAT : [];
     if (!groups.length) {
       groups = [
         { t: 'Site', items: [
           { t: 'Home', h: '/' },
           { t: 'Reference', h: '/reference/' },
-          { t: 'Explorer', h: '/explorer/' },
+          { t: 'Virus Explorer', h: '/explore/' },
           { t: 'Primers', h: '/primers/' },
           { t: 'Help', h: '/help/' }
         ] }
@@ -79,10 +89,10 @@
       var gLabel = groups[g].t;
       var gItems = groups[g].items || [];
       for (k = 0; k < gItems.length; k++) {
-        moduleIndex.push({ label: gItems[k].t, href: gItems[k].h, group: gLabel, parent: '' });
+        moduleIndex.push({ label: gItems[k].t, href: gItems[k].h, group: gLabel, parent: '', admin: !!gItems[k].admin });
         if (gItems[k].sub) {
           for (s = 0; s < gItems[k].sub.length; s++) {
-            moduleIndex.push({ label: gItems[k].sub[s].t, href: gItems[k].sub[s].h, group: gLabel, parent: gItems[k].t });
+            moduleIndex.push({ label: gItems[k].sub[s].t, href: gItems[k].sub[s].h, group: gLabel, parent: gItems[k].t, admin: !!(gItems[k].sub[s].admin || gItems[k].admin) });
           }
         }
       }
@@ -91,6 +101,10 @@
       moduleIndex.push({ label: flat[k].t, href: flat[k].h, group: 'Methods', parent: '' });
     }
   }
+
+  document.addEventListener('pvdb:modechange', function () {
+    moduleIndex.length = 0;
+  });
 
   function normStr(s) {
     return String(s || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, ' ').trim();
@@ -115,6 +129,31 @@
     return 0;
   }
 
+  /* ---- Job ID detection (opens Task Center job lookup) ---- */
+  function detectJobId(q) {
+    var raw = String(q || '').trim();
+    if (!raw) return '';
+    var m = /^job[:：]?\s*([A-Za-z0-9][A-Za-z0-9_-]{5,})$/i.exec(raw);
+    if (m) return m[1];
+    if (/^[A-Za-z0-9][A-Za-z0-9_-]{7,}$/.test(raw) && /[_-]/.test(raw) && /\d/.test(raw)) {
+      return raw;
+    }
+    return '';
+  }
+
+  function makeJobItem(id) {
+    var href = '/task-center/?jobID=' + encodeURIComponent(id);
+    return {
+      label: 'Open Job ID: ' + id,
+      sub: 'Task Center job lookup',
+      type: 'JOB',
+      badge: 'JOB',
+      group: 'Job lookup',
+      href: href,
+      remote: false
+    };
+  }
+
   /* ---- remote search ---- */
   function remoteSearch(q, onDone) {
     if (abortCtrl) abortCtrl.abort();
@@ -136,9 +175,9 @@
   }
 
   var TYPE_LABEL = {
-    virus: 'Virus', family: 'Family', structure: 'Structure', primer: 'Primer',
-    paper: 'Paper', gene: 'Gene', photo: 'Photo', compound: 'Compound',
-    host: 'Host', pamir: 'miRNA', module: 'Module'
+    virus: 'Virus', isolate: 'Isolate', family: 'Family', structure: 'Structure',
+    primer: 'Primer', paper: 'Paper', gene: 'Gene', photo: 'Photo',
+    compound: 'Compound', host: 'Host', pamir: 'miRNA', module: 'Module'
   };
 
   function esc(s) {
@@ -156,11 +195,11 @@
       '<div class="pvdb-pal-panel" role="dialog" aria-modal="true" aria-label="Site search">' +
       '<div class="pvdb-pal-head">' +
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>' +
-      '<input type="text" placeholder="Search modules, viruses, genes, papers..." autocomplete="off" spellcheck="false" aria-label="Search query">' +
+      '<input type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="pvdp-options" placeholder="Search modules, viruses, genes, papers..." autocomplete="off" spellcheck="false" aria-label="Search query">' +
       '<kbd>esc</kbd></div>' +
-      '<div class="pvdb-pal-list" role="listbox" aria-label="Results"></div>' +
+      '<div id="pvdp-options" class="pvdb-pal-list" role="listbox" aria-label="Results"></div>' +
       '<div class="pvdb-pal-foot"><span>&uarr;&darr; navigate &middot; &#8629; open &middot; esc close</span>' +
-      '<span class="pvdb-pal-status"></span></div>' +
+      '<span class="pvdb-pal-status" role="status"></span></div>' +
       '</div>';
     inputEl = overlayEl.querySelector('input');
     listEl = overlayEl.querySelector('.pvdb-pal-list');
@@ -176,12 +215,13 @@
         g = it.group;
         html.push('<div class="pvdb-pal-grp">' + esc(g) + '</div>');
       }
-      var badge = it.type ? '<span class="pi-badge">' + esc(TYPE_LABEL[it.type] || it.type) + '</span>' : '';
+      var badgeText = it.badge || (it.type ? (TYPE_LABEL[it.type] || it.type) : '');
+      var badge = badgeText ? '<span class="pi-badge">' + esc(badgeText) + '</span>' : '';
       var sub = it.sub ? '<div class="pi-sub">' + esc(it.sub) + '</div>' : '';
       var icon = it.remote
         ? '<span class="pi-ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M5 10l7-7 7 7"/></svg></span>'
         : '<span class="pi-ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>';
-      html.push('<div class="pvdb-pal-item" role="option" data-idx="' + i + '">' + icon +
+      html.push('<div class="pvdb-pal-item" id="pvdp-option-' + i + '" role="option" aria-selected="false" data-idx="' + i + '">' + icon +
         '<div class="pi-main"><div class="pi-lb">' + esc(it.label) + '</div>' + sub + '</div>' +
         badge + '</div>');
     }
@@ -189,16 +229,22 @@
       html.push('<div class="pvdb-pal-grp" style="padding-top:18px">No results</div>');
     }
     listEl.innerHTML = html.join('');
+    listEl.scrollTop = 0;
+    inputEl.removeAttribute('aria-activedescendant');
     activeIdx = -1;
   }
 
   function setActive(idx, scroll) {
     var rows = listEl.querySelectorAll('.pvdb-pal-item');
     if (!rows.length) return;
-    if (activeIdx >= 0 && rows[activeIdx]) rows[activeIdx].classList.remove('on');
+    if (activeIdx >= 0 && rows[activeIdx]) {
+      rows[activeIdx].classList.remove('on');
+      rows[activeIdx].setAttribute('aria-selected', 'false');
+    }
     activeIdx = Math.max(0, Math.min(rows.length - 1, idx));
     rows[activeIdx].classList.add('on');
     rows[activeIdx].setAttribute('aria-selected', 'true');
+    inputEl.setAttribute('aria-activedescendant', rows[activeIdx].id);
     if (scroll !== false) rows[activeIdx].scrollIntoView({ block: 'nearest' });
   }
 
@@ -207,10 +253,14 @@
     var key = 'q:' + q.toLowerCase();
     if (key === lastQ) return;
     lastQ = key;
+    if (abortCtrl) abortCtrl.abort();
     items = [];
+    var jobId = detectJobId(q);
+    if (jobId) items.push(makeJobItem(jobId));
     var scored = [];
     var i, s;
     for (i = 0; i < moduleIndex.length; i++) {
+      if (moduleIndex[i].admin && !isAdmin()) continue;
       s = scoreModule(moduleIndex[i], q || '');
       if (s > 0) scored.push([s, moduleIndex[i]]);
     }
@@ -219,15 +269,17 @@
     /* tag local rows so rendering can pick the right icon */
     for (i = 0; i < items.length; i++) items[i].remote = false;
     renderItems();
-    setActive(0, false);
+    if (!q || jobId || q.length < MIN_REMOTE) setActive(0, false);
     if (q.length >= MIN_REMOTE) {
       statusEl.innerHTML = '<span class="pvdb-pal-spin"></span>';
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(function () {
         remoteSearch(q, function (recs) {
+          if (!openState || lastQ !== key) return;
           statusEl.innerHTML = '';
           if (recs === null) {
             statusEl.textContent = 'search unavailable';
+            if (activeIdx < 0 && items.length === 1) setActive(0, false);
             return;
           }
           var mapped = [], j;
@@ -242,9 +294,15 @@
               href: rec.u || ''
             });
           }
+          var selected = activeIdx;
           items = items.concat(mapped);
           renderItems();
-          setActive(0, false);
+          // Preserve deliberate keyboard selection. Never guess between multiple records.
+          var exact = items.filter(function (it) { return it.label.toLowerCase() === q.toLowerCase(); });
+          if (selected >= 0) setActive(selected, true);
+          else if (items.length === 1) setActive(0, false);
+          else if (exact.length === 1 && !items.some(function (it) { return it.remote && it !== exact[0]; })) setActive(items.indexOf(exact[0]), false);
+          else if (items.length > 1) statusEl.textContent = /^zh/i.test(document.documentElement.lang) ? '请选择一项' : 'Select a result';
         });
       }, DEBOUNCE_MS);
     } else {
@@ -262,8 +320,15 @@
   }
 
   function onKey(e) {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx - 1); }
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'PageDown' || e.key === 'PageUp') {
+      e.preventDefault();
+      var row = listEl.querySelector('.pvdb-pal-item');
+      var step = Math.max(1, Math.floor(listEl.clientHeight / (row ? row.offsetHeight : 48)) - 1);
+      setActive(Math.max(0,activeIdx) + (e.key === 'PageDown' ? step : -step));
+    }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIdx + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIdx < 0 ? items.length - 1 : activeIdx - 1); }
     else if (e.key === 'Enter') { e.preventDefault(); choose(activeIdx); }
     else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
   }
@@ -292,6 +357,10 @@
     document.documentElement.style.overflow = 'hidden';
     document.body.appendChild(overlayEl);
     lastQ = null;
+    var chinese = /^zh/i.test(document.documentElement.lang);
+    inputEl.placeholder = chinese ? '搜索模块、病毒、基因、文献…' : 'Search modules, viruses, genes or papers…';
+    inputEl.setAttribute('aria-label', chinese ? '站内搜索' : 'Search PVDP');
+    overlayEl.querySelector('.pvdb-pal-foot span').textContent = chinese ? '↑↓ 选择 · 翻页键跳转 · 回车打开 · Esc 关闭' : '↑↓ Select · PgUp/PgDn Jump · Enter Open · Esc Close';
     inputEl.value = prefill || '';
     runSearch();
     inputEl.focus();
@@ -300,6 +369,8 @@
   function closePalette() {
     if (!openState) return;
     openState = false;
+    clearTimeout(debounceTimer);
+    if (abortCtrl) abortCtrl.abort();
     document.documentElement.style.overflow = '';
     if (overlayEl.parentNode) overlayEl.parentNode.removeChild(overlayEl);
     if (lastFocus && lastFocus.focus) {
@@ -311,12 +382,13 @@
     open: function (q) { openPalette(q); },
     close: closePalette,
     toggle: function (q) { if (openState) closePalette(); else openPalette(q); },
-    isOpen: function () { return openState; }
+    isOpen: function () { return openState; },
+    detectJobId: detectJobId
   };
   global.PVDB_palette = api;
 
   global.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+    if (!e.defaultPrevented && !e.repeat && !e.isComposing && (e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
       e.preventDefault();
       api.toggle();
     }

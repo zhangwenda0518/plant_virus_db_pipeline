@@ -39,7 +39,7 @@
   var PAGE_SIZE = 50;
 
   var state = {
-    rows: [], summary: {}, q: '', family: '', gap: '', pos: '',
+    rows: [], summary: {}, q: '', family: '', gap: '', pos: '', hostsrc: '',
     flags: { vector: false, photo: false, symptom: false, dpv: false, evidence: false },
     sort: 'priority_score', dir: -1, page: 1, view: []
   };
@@ -130,11 +130,15 @@
     })).then(function (out) {
       state.rows = out[0] || [];
       state.summary = out[1] || {};
+      window.__cov = { rows: state.rows, summary: state.summary };
       init();
+      document.dispatchEvent(new CustomEvent('coverage:ready', {
+        detail: window.__cov
+      }));
     }).catch(function (err) {
       $('err').hidden = false;
       $('err').textContent = 'Failed to load coverage data: ' + err.message;
-      $('tbody').innerHTML = '<tr><td colspan="14" style="padding:24px;color:#a33">Data unavailable.</td></tr>';
+      $('tbody').innerHTML = '<tr><td colspan="15" style="padding:24px;color:#a33">Data unavailable.</td></tr>';
     });
   }
 
@@ -144,8 +148,10 @@
     state.family = (p.get('family') || '').trim();
     state.gap = (p.get('gap') || '').trim();
     state.pos = (p.get('pos') || '').trim();
+    state.hostsrc = (p.get('hostsrc') || '').trim().toLowerCase();
     $('q').value = state.q;
     $('gap').value = state.gap;
+    if ($('hostsrc')) $('hostsrc').value = state.hostsrc;
   }
 
   function writeUrl() {
@@ -154,6 +160,7 @@
     if (state.family) p.set('family', state.family);
     if (state.gap) p.set('gap', state.gap);
     if (state.pos) p.set('pos', state.pos);
+    if (state.hostsrc) p.set('hostsrc', state.hostsrc);
     var qs = p.toString();
     try { history.replaceState(null, '', qs ? '?' + qs : location.pathname); } catch (e) { /* noop */ }
   }
@@ -164,7 +171,10 @@
       + ' · ' + num(s.matrix_rows || state.rows.length) + ' entries'
       + (s.plant_scope_true ? ' (' + num(s.plant_scope_true) + ' plant-scope)' : '')
       + (s.evidence_total ? ' · ' + num(s.evidence_total) + ' evidence records' : '')
-      + (s.symptom_candidate_counts ? ' · ' + num(s.symptom_candidate_counts.candidate) + ' symptom candidates' : '');
+      + (s.symptom_candidate_counts ? ' · ' + num(s.symptom_candidate_counts.candidate) + ' symptom candidates' : '')
+      + (s.host_source_counts ? ' · Host source: ICTV ' + num(s.host_source_counts.ictv || 0)
+        + ' / NCBI ' + num(s.host_source_counts.ncbi || 0)
+        + ' / OTHER ' + num(s.host_source_counts.other || 0) : '');
     readUrl();
     buildKpis();
     buildGapBars();
@@ -236,6 +246,9 @@
     $('gap').addEventListener('change', function (e) {
       state.gap = e.target.value; state.pos = ''; state.page = 1; apply(); writeUrl();
     });
+    $('hostsrc').addEventListener('change', function (e) {
+      state.hostsrc = e.target.value; state.page = 1; apply(); writeUrl();
+    });
     [['f-vector', 'vector'], ['f-photo', 'photo'], ['f-symptom', 'symptom'], ['f-dpv', 'dpv'], ['f-evidence', 'evidence']]
       .forEach(function (pair) {
         $(pair[0]).addEventListener('change', function (e) {
@@ -243,9 +256,9 @@
         });
       });
     $('reset').addEventListener('click', function () {
-      state.q = ''; state.family = ''; state.gap = ''; state.pos = ''; state.page = 1;
+      state.q = ''; state.family = ''; state.gap = ''; state.pos = ''; state.hostsrc = ''; state.page = 1;
       state.flags = { vector: false, photo: false, symptom: false, dpv: false, evidence: false };
-      $('q').value = ''; $('family').value = ''; $('gap').value = '';
+      $('q').value = ''; $('family').value = ''; $('gap').value = ''; $('hostsrc').value = '';
       ['f-vector', 'f-photo', 'f-symptom', 'f-dpv', 'f-evidence'].forEach(function (id) { $(id).checked = false; });
       apply(); writeUrl();
     });
@@ -285,6 +298,7 @@
     state.view = state.rows.filter(function (r) {
       if (q && !VS.matches(q, [r.ictv_name, r.family, r.genus, r.ncbi_names])) return false;
       if (state.family && r.family !== state.family) return false;
+      if (state.hostsrc && String(r.host_source || '').toLowerCase() !== state.hostsrc) return false;
       if (state.pos && !positive(r, state.pos)) return false;
       if (state.gap === 'any') { if ((r.n_dims_present || 0) >= 10) return false; }
       else if (state.gap) {
@@ -309,6 +323,21 @@
     render();
   }
 
+  function hostSourceLabel(v) {
+    v = String(v || '').toLowerCase();
+    if (v === 'ictv') return 'ICTV';
+    if (v === 'ncbi') return 'NCBI';
+    if (v === 'other') return 'OTHER';
+    return '–';
+  }
+  function hostSourceTitle(v) {
+    v = String(v || '').toLowerCase();
+    if (v === 'ictv') return 'Matched to ICTV VMR MSL41 Host source';
+    if (v === 'ncbi') return 'NCBI latest update / GenBank metadata (not yet matched in ICTV VMR MSL41)';
+    if (v === 'other') return 'curated / literature / unknown host';
+    return '';
+  }
+
   function render() {
     var start = (state.page - 1) * PAGE_SIZE;
     var slice = state.view.slice(start, start + PAGE_SIZE);
@@ -324,6 +353,7 @@
       var structureSem = semParts(r, 'structure');
       var structureAbsence = absenceValue(r, 'structure');
       var hostTitle = 'curated ' + num(r.n_hosts_curated) + ' / metadata ' + num(r.n_hosts_metadata)
+        + (r.host_source ? ' · source ' + hostSourceLabel(r.host_source) : '')
         + (hostSem ? ' · ' + hostSem : '');
       var vectorTitle = 'vector status: ' + (r.vector_status || 'n/a')
         + (vectorSem ? ' · ' + vectorSem : '');
@@ -343,6 +373,7 @@
         + '<td class="num">' + num(r.n_full) + '</td>'
         + '<td class="num">' + num(r.n_complete) + '</td>'
         + '<td class="num" title="' + esc(hostTitle) + '">' + num(r.n_hosts_curated || r.n_hosts_metadata) + '</td>'
+        + '<td><span class="hs-tag hs-' + esc(String(r.host_source || '').toLowerCase() || 'none') + '" title="' + esc(hostSourceTitle(r.host_source)) + '">' + esc(hostSourceLabel(r.host_source)) + '</span></td>'
         + '<td class="num" title="' + esc(vectorTitle) + '">' + num(r.n_vector_rel) + '</td>'
         + '<td class="num">' + num(r.primers_count) + '</td>'
         + '<td class="num">' + structureCell + '</td>'
@@ -354,7 +385,7 @@
         + '<td class="num">' + (r.priority_score == null ? '–' : Number(r.priority_score).toFixed(1)) + '</td>'
         + '<td style="white-space:nowrap">' + links + '</td>'
         + '</tr>';
-    }).join('') : '<tr><td colspan="14" style="padding:30px;text-align:center;color:#8a99a8">No species match these filters.</td></tr>';
+    }).join('') : '<tr><td colspan="15" style="padding:30px;text-align:center;color:#8a99a8">No species match these filters.</td></tr>';
 
     var end = Math.min(start + PAGE_SIZE, state.view.length);
     $('pginfo').textContent = state.view.length
@@ -369,7 +400,7 @@
   }
 
   function exportCsv() {
-    var cols = ['ictv_name', 'family', 'genus', 'n_full', 'n_complete', 'n_hosts_curated', 'n_vector_rel',
+    var cols = ['ictv_name', 'family', 'genus', 'n_full', 'n_complete', 'n_hosts_curated', 'host_source', 'n_vector_rel',
       'primers_count', 'structure_proteins', 'photos_count', 'has_dpv', 'n_papers', 'n_epmc', 'has_epmc', 'n_dims_present',
       'priority_score', 'evidence_count'];
     var lines = [cols.join(',')];

@@ -29,16 +29,21 @@ a{color:#1f6fa9;text-decoration:none}
 .hidden{display:none}
 #status{margin:8px 30px;font-size:13px;color:#5b7186}
 </style></head><body>
+<script src="/lib/site-nav.js?v=8b56e8ca99da" data-footer="off"></script>
 <div class="hero"><h1 data-i18n="Virus 360|病毒全景">Virus 360</h1>
-<div class="sub" data-i18n="Virus-centred hub aggregating every platform module: taxonomy · sequences · hosts · vectors · primers · structures · compounds · siRNA · symptoms · gallery · literature · knowledge-base Q&A|以病毒为核心，聚合全平台模块：分类 · 序列 · 寄主 · 介体 · 引物 · 结构 · 化合物 · siRNA · 症状 · 图库 · 文献 · 知识库问答">Virus-centred hub aggregating every platform module: taxonomy · sequences · hosts · vectors · primers · structures · compounds · siRNA · symptoms · gallery · literature · knowledge-base Q&A</div></div>
+<div class="sub" data-i18n="Virus-centred hub aggregating every platform module: taxonomy · sequences · hosts · vectors · primers · structures · compounds · siRNA · symptoms · gallery · literature · knowledge-base Q&A|以病毒为核心，聚合全平台模块：分类 · 序列 · 宿主 · 介体 · 引物 · 结构 · 化合物 · siRNA · 症状 · 图库 · 文献 · 知识库问答">Virus-centred hub aggregating every platform module: taxonomy · sequences · hosts · vectors · primers · structures · compounds · siRNA · symptoms · gallery · literature · knowledge-base Q&A</div></div>
 <div class="searchbar">
-  <input id="q" placeholder="输入病毒名（支持俗名/缩写/变体）：如 Tomato yellow leaf curl virus、CMV、TYLCV…" data-i18n-ph="Enter a virus name (common names / abbreviations / variants supported), e.g. Tomato yellow leaf curl virus, CMV, TYLCV…|输入病毒名（支持俗名/缩写/变体）：如 Tomato yellow leaf curl virus、CMV、TYLCV…" list="dl">
+  <input id="q" type="search" autocomplete="off" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" placeholder="输入病毒名（支持俗名/缩写/变体）：如 Tomato yellow leaf curl virus、CMV、TYLCV…" data-i18n-ph="Enter a virus name (common names / abbreviations / variants supported), e.g. Tomato yellow leaf curl virus, CMV, TYLCV…|输入病毒名（支持俗名/缩写/变体）：如 Tomato yellow leaf curl virus、CMV、TYLCV…" list="dl">
   <datalist id="dl"></datalist>
   <button onclick="go()" data-i18n="Full search|全景检索">Full search</button>
 </div>
 <div id="status"></div>
 <div class="wrap"><div id="out"></div></div>
 <script>
+function v360T(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+}
 var EX = ['Tomato yellow leaf curl virus','Cucumber mosaic virus','Rice stripe virus',
           'Potato virus Y','Tomato spotted wilt virus','Turnip mosaic virus'];
 var dl = document.getElementById('dl');
@@ -46,22 +51,22 @@ EX.forEach(function(n){var o=document.createElement('option');o.value=n;dl.appen
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function go(push){var q=document.getElementById('q').value.trim();if(!q)return;
   try{var u=new URL(location);u.searchParams.set('q',q);history.replaceState(null,'',u)}catch(e){}
-  document.getElementById('status').textContent='聚合中…（含知识库问答，约 20-30 秒）';
+  document.getElementById('status').textContent=v360T('Aggregating… (includes knowledge-base Q&A, about 20–30 s)', '聚合中…（含知识库问答，约 20-30 秒）');
   document.getElementById('out').innerHTML='';
   fetch('/api/v1/virus360/'+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(d){render(d)}).catch(function(e){
-    document.getElementById('status').textContent='失败：'+e.message})}
+    document.getElementById('status').textContent=v360T('Failed: ', '失败：')+e.message})}
 function panel(h, body){return '<div class="panel"><h3>'+h+'</h3>'+body+'</div>'}
 function rows(arr, fmt){return arr.map(function(x){return '<div class="row">'+fmt(x)+'</div>'}).join('')}
 function kv(o, keys){return keys.filter(function(k){return o[k]!=null&&o[k]!==''})
   .map(function(k){return '<span class="kv"><b>'+k+'</b>: '+esc(o[k])+'</span>'}).join(' &nbsp; ')}
 function render(d){
-  if(!d.ok){document.getElementById('status').textContent='无法识别该病毒名：'+(d.error||d.query||'');return}
+  if(!d.ok){document.getElementById('status').textContent=v360T('Unrecognized virus name: ', '无法识别该病毒名：')+(d.error||d.query||'');return}
   document.getElementById('status').textContent='';
   var S=d.sections||{}; var C=d.coverage||{};
   var h='<div class="meta">查询: '+esc(d.query)+' · 规范名: '+esc(d.canonical)+
     (d.acronym?' · 缩写: '+esc(d.acronym):'')+' · 覆盖模块: <b>'+d.modules_covered+'</b></div>';
   // summary cards
-  var cards=[['寄主数',(S.hosts||{}).num_hosts],['关联对',(S.associations||{}).pairs],
+  var cards=[['宿主数',(S.hosts||{}).num_hosts],['关联对',(S.associations||{}).pairs],
     ['引物对',S.primers&&S.primers.pairs!==undefined?(S.primers.pairs||S.primers.family_pairs):null],
     ['结构',(S.structures||{}).records],['化合物',(S.compounds||{}).hits],
     ['vsiRNA',(S.vsirna||{}).records],['症状记录',(S.symptoms||{}).records],
@@ -70,7 +75,7 @@ function render(d){
     return '<div class="card"><div class="n">'+(c[1]!=null?esc(c[1]):'—')+'</div><div class="l">'+c[0]+'</div></div>'}).join('')+'</div>';
   var out=[];
   if(S.taxonomy) out.push(panel('ICTV 分类（VMR MSL-41）', '<div class="row">'+kv(S.taxonomy.row,['Realm','Kingdom','Order','Family','Genus','Species','Genome','Host source'])+'</div>'));
-  if(S.hosts) out.push(panel('寄主范围（curated）', '<div class="row">'+kv(S.hosts,['family','num_hosts','evidence'])+'</div><div class="row">'+esc(S.hosts.host_list||'')+'</div>'));
+  if(S.hosts) out.push(panel('宿主范围（curated）', '<div class="row">'+kv(S.hosts,['family','num_hosts','evidence'])+'</div><div class="row">'+esc(S.hosts.host_list||'')+'</div>'));
   if(S.associations) out.push(panel('宿主-病毒关联对（'+S.associations.pairs+'）', rows(S.associations.top_hosts,function(x){return esc(x.host)+' <b>'+esc(x.count)+'</b>'})));
   if(S.vectors) out.push(panel('介体三元组（'+S.vectors.triplets+'）', rows(S.vectors.samples,function(x){return esc(x.vector)+' → '+esc(x.host)+' <span class="src">('+esc(x.mode)+')</span>'})));
   if(S.primers) out.push(panel(S.primers.pairs?('检测引物 '+S.primers.pairs+' 对'):(('科级回退 '+S.primers.family_fallback+'：')+S.primers.family_pairs+' 对可用'),
@@ -104,6 +109,8 @@ function render(d){
   document.getElementById('out').innerHTML='<div class="grid">'+out.join('')+'</div>';
 }
 document.getElementById('q').addEventListener('keydown',function(e){if(e.key==='Enter')go()});
-(function(){try{var q=new URLSearchParams(location.search).get('q');if(q){document.getElementById('q').value=q;go(false)}}catch(e){}})();
-</script><script src="/i18n.js?v=6"></script>
+(function(){try{var q=new URLSearchParams(location.search).get('q');if(q&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(q)){document.getElementById('q').value=q;go(false)}}catch(e){}})();
+</script><script src="/i18n.js?v=9"></script>
+<script src="/lib/ai-assistant.js?v=19" data-context="hub" defer></script>
+<script src="/lib/autofill-guard.js?v=4"></script>
 </body></html>

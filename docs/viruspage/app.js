@@ -2,8 +2,38 @@
 'use strict';
 var BASE = '/data/virus_pages/';
 var MODULE = String(window.VIRUSPAGE_MODULE || document.documentElement.getAttribute('data-module') || 'overview').toLowerCase();
-var INDEX=null, ALIASES=null, META=null, CURRENT=null;
+var INDEX=null, ALIASES=null, META=null, CURRENT=null, LANDING=null;
+var LITFIG_SLUGS={'tobamovirus-fructirugosum':1,'emaravirus-tritici':1,'begomovirus-cucurbitae':1,'crinivirus-tomatichlorosis':1,'emaravirus-cajani':1,'potyvirus-glycitessellati':1};
 var searchTimer=null, searchActive=-1;
+
+/* 2026-12-06: 双语内容按当前语言只显示一种（与 i18n.js 同步） */
+function L(en,zh){
+  var l='zh';
+  try{ if(window.PVDB_i18n&&typeof window.PVDB_i18n.lang==='function') l=window.PVDB_i18n.lang(); }catch(e){}
+  return (l==='zh'&&zh)?zh:en;
+}
+function biSplit(s){
+  s=String(s==null?'':s);
+  var m=s.match(/^([\s\S]*?\.)\s+([一-鿿][\s\S]*)$/);
+  if(m) return {en:m[1].trim(),zh:m[2].trim()};
+  var i=s.search(/[一-鿿]/);
+  if(i>0) return {en:s.slice(0,i).trim(),zh:s.slice(i).trim()};
+  return {en:s,zh:s};
+}
+/* "叶 leaf" / "黄化 yellowing" / "脉带" → single-language label */
+function biPick(s){
+  s=String(s==null?'':s).trim();
+  if(!s || !/[一-鿿]/.test(s)) return s;
+  var i=-1;
+  for(var k=0;k<s.length;k++){ if(/[A-Za-z]/.test(s[k])){ i=k; break; } }
+  if(i>0){
+    var zh=s.slice(0,i).replace(/[\s(（\/·、-]+$/,'').trim();
+    var en=s.slice(i).trim();
+    if(zh&&en) return L(en,zh);
+  }
+  var map={'脉带':'vein banding','番茄':'tomato','黄瓜':'cucumber','辣椒':'pepper','烟草':'tobacco','棉花':'cotton'};
+  return L(map[s]||s,s);
+}
 
 function esc(s){
   return String(s==null?'':s).replace(/[&<>"']/g,function(c){
@@ -27,12 +57,12 @@ function safeUrl(u){
   if(/^https?:\/\//i.test(u) || u.charAt(0)==='/' || /^[?#]/.test(u)) return u;
   return '';
 }
-function link(url, text, cls){
+function link(url, text, cls, title){
   var u=safeUrl(url);
   var t=text==null?esc(u):text;
   if(!u) return t;
   var ext=/^https?:\/\//i.test(u);
-  return '<a href="'+esc(u)+'"'+(ext?' target="_blank" rel="noopener"':'')+(cls?' class="'+esc(cls)+'"':'')+'>'+t+'</a>';
+  return '<a href="'+esc(u)+'"'+(ext?' target="_blank" rel="noopener"':'')+(cls?' class="'+esc(cls)+'"':'')+(title?' title="'+esc(title)+'"':'')+'>'+t+'</a>';
 }
 function fmt(n){
   n=Number(n||0);
@@ -75,29 +105,44 @@ function chipList(items,cls,max){
 }
 var TABLE_DATA={};
 function tableCaption(id,opts){
-  var base=(opts&&opts.caption)?String(opts.caption):('Table '+id);
-  return base+' ('+id+')';
+  if(opts&&opts.caption) return String(opts.caption);
+  return String(id).replace(/[-_]table$/i,'').replace(/[-_]+/g,' ');
 }
 function table(id, cols, rows, opts){
   opts=opts||{};
   if(!rows||!rows.length) return '';
-  TABLE_DATA[id]={cols:cols,rows:rows,opts:opts};
-  var head=cols.map(function(c){
-    return '<th scope="col"'+(c.w?' style="width:'+esc(c.w)+'"':'')+'>'+(c.en?esc(c.en):'')+(c.zh?'<small lang="zh-Hans">'+esc(c.zh)+'</small>':'')+'</th>';
-  }).join('');
-  var body=rows.map(function(r,i){
-    return '<tr>'+cols.map(function(c){
+  var cells=rows.map(function(r,i){
+    return cols.map(function(c){
       var v;
       try{ v=c.fmt?c.fmt(r,c,i):r[c.k]; }catch(e){ v=''; }
-      return '<td class="'+(c.cls||'')+'">'+(v==null||v===''?'<span class="muted">—</span>':v)+'</td>';
+      return v;
+    });
+  });
+  /* Drop columns that are empty for every row (common in sparse records). */
+  var keep=cols.map(function(c,j){
+    return cells.some(function(row){var v=row[j];return !(v==null||v===''||v==='—');});
+  });
+  if(keep.length&&!keep.some(Boolean)) keep[0]=true;
+  cols=cols.filter(function(c,j){return keep[j];});
+  cells=cells.map(function(row){return row.filter(function(v,j){return keep[j];});});
+  TABLE_DATA[id]={cols:cols,rows:rows,opts:opts};
+  var head=cols.map(function(c){
+    return '<th scope="col"'+(c.w?' style="width:'+esc(c.w)+'"':'')+'>'+esc(L(c.en||c.zh||'', c.zh||c.en||''))+'</th>';
+  }).join('');
+  var body=cells.map(function(vals){
+    return '<tr>'+vals.map(function(v,j){
+      var c=cols[j];
+      var empty=(v==null||v===''||v==='—');
+      return '<td class="'+(c.cls||'')+(empty?' td-empty':'')+'"'+(c.en?' data-label="'+esc(c.en)+'"':'')+'><div class="tdv">'+(empty?'<span class="muted">—</span>':v)+'</div></td>';
     }).join('')+'</tr>';
   }).join('');
-  var box='<div id="'+esc(id)+'" class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table: '+esc(id)+'"'+(opts.max?' style="max-height:'+opts.max+'px"':'')+
+  var fit=rows.length<=20, idSafe=esc(id);
+  var box='<div id="'+idSafe+'" class="table-wrap'+(fit?' table-fit':'')+'" tabindex="0" role="region" aria-label="'+esc(L('Scrollable table: ','可滚动表格：')+tableCaption(id,opts))+'"'+((opts.max&&!fit)?' style="max-height:'+opts.max+'px"':'')+
     '><table><caption class="sr-only">'+esc(tableCaption(id,opts))+'</caption><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>';
   var tools='';
   if(opts.filter!==false){
-    tools+='<div class="tbl-tools"><input type="search" placeholder="Filter rows / 过滤…" '+
-      'oninput="filterTable(\''+esc(id)+'\',this.value)" aria-label="Filter '+esc(id)+'"></div>';
+    tools+='<div class="tbl-tools"><input type="search" placeholder="'+esc(L('Filter rows…','筛选行…'))+'" '+
+      'oninput="filterTable(\''+esc(id)+'\',this.value)" aria-label="'+esc(L('Filter rows: ','筛选行：')+tableCaption(id,opts))+'"></div>';
   }
   if(opts.export) tools+=exportBar(opts.export,id);
   return tools+box;
@@ -285,7 +330,7 @@ document.addEventListener('click',function(e){
     var status=document.getElementById('cite-status');
     if(target){
       copyText(target.textContent,function(ok){
-        if(status) status.textContent=ok?'Copied ✓ · 已复制':'Copy failed · 复制失败';
+        if(status) status.textContent=ok?L('Copied ✓','已复制'):L('Copy failed','复制失败');
         announce(ok?'Citation copied':'Citation copy failed');
       });
     }
@@ -300,21 +345,48 @@ document.addEventListener('click',function(e){
     for(var i=0;i<pres.length;i++) chunks.push(pres[i].textContent);
     var statusEl=document.getElementById('cite-status');
     copyText(chunks.join('\n\n'),function(ok){
-      if(statusEl) statusEl.textContent=ok?'All formats copied ✓ · 已复制全部':'Copy failed · 复制失败';
+      if(statusEl) statusEl.textContent=ok?L('All formats copied ✓','已复制全部'):L('Copy failed','复制失败');
       announce(ok?'All citation formats copied':'Citation copy failed');
     });
   }
 });
+function kv(enK,zhK,enV,zhV){
+  return '<div class="kv"><div class="k">'+L(enK,zhK)+'</div><div class="v">'+L(enV,zhV)+'</div></div>';
+}
 function sec(id,en,zh,body,count,note){
   if(!body) return null;
   return {
     id:id,en:en,zh:zh,
     html:'<section class="sec" id="'+id+'">'+
-      '<div class="sec-h"><div><h2>'+esc(en)+'</h2><div class="zh" lang="zh-Hans">'+esc(zh)+'</div></div>'+
+      '<div class="sec-h"><div><h2 data-sec-en="'+esc(en)+'" data-sec-zh="'+esc(zh)+'">'+esc(L(en,zh))+'</h2></div>'+
       '<div class="right">'+((count&&count!=='0'&&count!==0)?'<span class="count-pill">'+esc(count)+'</span>':'')+'</div></div>'+
       body+(note?'<p class="note">'+note+'</p>':'')+'</section>'
   };
 }
+function applySecLang(l){
+  var els=document.querySelectorAll('h2[data-sec-en]');
+  for(var i=0;i<els.length;i++){
+    var t=(l==='zh')?els[i].getAttribute('data-sec-zh'):els[i].getAttribute('data-sec-en');
+    if(t) els[i].textContent=t;
+  }
+}
+document.addEventListener('pvdb:langchange',function(e){
+  var l=e.detail&&e.detail.lang;
+  applySecLang(l);
+  /* 重新渲染当前视图，让脚本生成的单语文案同步切换 */
+  try{
+    if(CURRENT){ renderBundle(CURRENT); }
+    else{
+      var land=document.getElementById('landing');
+      if(land&&!land.hidden&&(LANDING||INDEX)){
+        var q=document.getElementById('landing-q');
+        var typed=q?q.value:'';
+        showLanding();
+        document.getElementById('landing-q').value=typed;
+      }
+    }
+  }catch(err){}
+});
 function kvRows(pairs){
   return '<div class="kvgrid">'+pairs.filter(function(p){return p && p[1]!==undefined && p[1]!==null && p[1]!=='';}).map(function(p){
     return '<div class="kv"><div class="k">'+p[0]+'</div><div class="v">'+(p[2]?p[1]:esc(p[1]))+'</div></div>';
@@ -332,6 +404,59 @@ function fetchJSON(url){
   return fetch(url,{cache:'no-cache'}).then(function(r){
     if(!r.ok) throw new Error(url+' → HTTP '+r.status);
     return r.json();
+  });
+}
+/* Start the profile JSON before index.json/alias resolution finishes. */
+var PREFETCH={};
+function prefetchProfile(slug){
+  if(!slug) return Promise.resolve(null);
+  if(PREFETCH[slug]) return PREFETCH[slug];
+  PREFETCH[slug]=fetchJSON(BASE+encodeURIComponent(slug)+'.json').catch(function(){return null;});
+  return PREFETCH[slug];
+}
+/* Lite index first (array rows, no counts) for fast profile resolution and
+   suggestions; the full index arrives later for Related Viruses + landing. */
+var INDEX_FULL=false, FULL_INDEX_PROMISE=null;
+function adaptLiteIndex(doc){
+  if(!doc||!doc.entities||!doc.entities.length) return null;
+  var f=doc.fields||['s','n','i','z','f','a'], rows=doc.entities;
+  var entities=rows.map(function(row){
+    var e={};
+    if(Object.prototype.toString.call(row)==='[object Array]'){
+      for(var i=0;i<f.length;i++) e[f[i]]=row[i];
+    } else {
+      e=row;
+    }
+    if(!e.i) e.i=e.n||'';
+    if(!e.z) e.z='';
+    if(!e.a) e.a=[];
+    return e;
+  });
+  return {schema:doc.schema,generated:doc.generated,count:doc.count||entities.length,entities:entities};
+}
+function loadFullIndex(){
+  if(FULL_INDEX_PROMISE) return FULL_INDEX_PROMISE;
+  FULL_INDEX_PROMISE=fetchJSON(BASE+'index.json').then(function(idx){
+    INDEX=idx; INDEX_FULL=true;
+    refreshRelated();
+    return idx;
+  }).catch(function(err){
+    FULL_INDEX_PROMISE=null;
+    var el=document.getElementById('related-body');
+    if(el){ el.classList.remove('omics-loading'); el.innerHTML='<p class="note">Related viruses could not be loaded.</p>'; }
+    throw err;
+  });
+  return FULL_INDEX_PROMISE;
+}
+var LITE_INDEX_PROMISE=null;
+function loadLiteIndex(){
+  if(!LITE_INDEX_PROMISE) LITE_INDEX_PROMISE=fetchJSON(BASE+'index_lite.json').then(adaptLiteIndex).catch(function(){return null;});
+  return LITE_INDEX_PROMISE;
+}
+function loadSearchIndex(){
+  return loadLiteIndex().then(function(lite){
+    if(lite) INDEX=lite;
+    return lite;
   });
 }
 function debounce(fn,ms){
@@ -385,7 +510,7 @@ function isoToday(){
 function buildDateISO(){
   var raw=(META&&META.generated)||(CURRENT&&CURRENT.provenance&&CURRENT.provenance.built)||'';
   var s=String(raw||'').slice(0,10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:isoToday();
+  return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:'';
 }
 function accessDateLong(){
   try{return new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});}
@@ -408,6 +533,7 @@ function stripTags(html){
 
 /* ── search / routing ────────────────────────────────────────────────── */
 function entityRichness(e){
+  if(e&&typeof e.r==="number") return e.r;
   var c=(e&&e.c)||{};
   return Object.keys(c).reduce(function(a,k){return a+(Number(c[k])||0);},0);
 }
@@ -484,6 +610,7 @@ function suggestEntities(q,limit){
   return out.slice(0,limit||5).map(function(x){return x.e;});
 }
 function resolveQuery(q){
+  if(!INDEX) return Promise.resolve(null);
   var hits=exactEntities(q);
   if(hits.length===1) return Promise.resolve(hits[0]);
   if(hits.length>1) return Promise.resolve(null);
@@ -526,8 +653,19 @@ function bindSearch(input){
   input.addEventListener('input',debounce(function(){
     var q=input.value.trim();
     if(q.length<2){ hideResults(); return; }
-    var list=fuzzyEntities(q,9);
-    showResults(list,q);
+    if(!INDEX){
+      showResults([],q);
+      /* Wait for whichever index is already loading (full on Overview, lite
+         elsewhere) instead of starting a second, redundant download. */
+      var ready=FULL_INDEX_PROMISE||loadSearchIndex().then(function(lite){
+        return lite?null:loadFullIndex();
+      });
+      ready.then(function(){
+        if(document.activeElement===input&&input.value.trim()===q) showResults(fuzzyEntities(q,9),q);
+      }).catch(function(){});
+      return;
+    }
+    showResults(fuzzyEntities(q,9),q);
   },120));
   input.addEventListener('keydown',function(e){
     var box=document.getElementById('search-results');
@@ -569,6 +707,11 @@ function paintActive(items){
 function showResults(list,q){
   var box=document.getElementById('search-results');
   if(!box) return;
+  if(!INDEX){
+    box.innerHTML='<div class="sr-empty">Loading virus index… 正在加载病毒索引…</div>';
+    box.hidden=false;
+    return;
+  }
   var input=document.getElementById('q');
   searchActive=-1;
   box.setAttribute('role','listbox');
@@ -613,7 +756,9 @@ document.addEventListener('click',function(e){
 function renderHero(b){
   document.getElementById('v-name').textContent=b.name||b.ictv;
   var zhEl=document.getElementById('v-zh');
-  zhEl.textContent=b.zh||'';
+  var _zhNow=false; try{ _zhNow=!!(window.PVDB_i18n && PVDB_i18n.lang && PVDB_i18n.lang()==='zh'); }catch(e){}
+  zhEl.textContent=_zhNow?(b.zh||''):'';
+  zhEl.hidden=!_zhNow;
   zhEl.setAttribute('lang','zh-Hans');
   var t=b.taxonomy||{};
   var sub=[b.ictv,t.family,t.genus,t.order].filter(Boolean).join(' · ');
@@ -622,42 +767,16 @@ function renderHero(b){
   var seen={}, uniq=[];
   aliases.forEach(function(a){var k=norm(a);if(!seen[k]){seen[k]=1;uniq.push(a);}});
   document.getElementById('v-alias').innerHTML=uniq.length
-    ? '<b>Also known as / 别名：</b>'+esc(uniq.slice(0,14).join(' · '))
+    ? '<b>'+esc(L('Also known as:','别名：'))+'</b>'+esc(uniq.slice(0,14).join(' · '))
     : '';
-  var links=b.links||{};
-  // Hero keeps only entries the five modules + section chips do not already
-  // cover: interactive analysis, the reference layer, and external records.
-  // Relations / Diseases / Photos / Control / Primers / Quarantine / Literature
-  // are reachable via module tabs, KPIs and per-section chips.
-  var acts=[];
-  [['explorer','Explorer'],['reference','Reference'],
-   ['ncbi_taxonomy','NCBI Taxonomy'],['eppo','EPPO record'],['dpv','DPV record']].forEach(function(pair){
-    if(links[pair[0]]) acts.push(link(links[pair[0]],esc(pair[1])));
-  });
-  // 2026-11-29: 平台模块出口 —— 按本档案的数据条件显示，形成「档案 -> 分析模块」闭环。
-  // 只保留有数据的模块（避免把用户送进空页），全部实测深链参数见 /compare/databases.html。
-  (function(){
-    var c=b.counts||{}, enc=encodeURIComponent, nm=b.name||b.ictv||'';
-    var q=function(path){ return path+'?q='+enc(nm); };
-    if(c.primers||c.lamp) acts.push(link('/primers/search?q='+encodeURIComponent(nm),'Primers · '+fmt((c.primers||0)+(c.lamp||0))));
-    if(c.structures) acts.push(link('/structures3d/rvpsd.html?species='+enc(nm),'Structures · '+fmt(c.structures)));
-    if(c.photos) acts.push(link(q('/photos/'),'Photos · '+fmt(c.photos)));
-    if(c.papers) acts.push(link(q('/literature/'),'Literature'));
-    acts.push(link('/phylo/?q='+enc(nm),'Phylogeny'));
-    acts.push(link('/control/?virus='+enc(nm),'Control'));
-    acts.push(link('/coverage/','Coverage'));
-  })();
-  acts.push('<button type="button" class="act-btn" id="cite-btn" aria-haspopup="dialog" aria-controls="cite-modal">Cite / 引用</button>');
-  acts.push('<button type="button" class="act-btn" id="gloss-btn" aria-haspopup="dialog" aria-controls="gloss-modal">Glossary / 术语</button>');
-  document.getElementById('v-actions').innerHTML=acts.join('');
-  var cb=document.getElementById('cite-btn');
-  if(cb) cb.onclick=openCiteModal;
-  var gb=document.getElementById('gloss-btn');
-  if(gb) gb.onclick=openGlossModal;
   var m=MODULE_BY_KEY[MODULE]||MODULES[0];
   var eb=document.querySelector('.hero .eyebrow');
-  if(eb) eb.textContent=(MODULE==='overview'?'VIRUS PROFILE':'VIRUS '+m.en.toUpperCase())+' · '+m.zh+'模块';
-  document.title=(b.name||b.ictv)+' · '+m.en+' · 病毒全档';
+  if(eb){
+    eb.setAttribute('data-i18n','Virus profile · '+m.en+'|病毒档案 · '+m.zh);
+    eb.textContent=L('Virus profile · '+m.en,'病毒档案 · '+m.zh);
+  }
+  document.querySelector('title').removeAttribute('data-i18n');
+  document.title=(b.name||b.ictv)+' · '+L(m.en,m.zh)+' · PVDP';
   applySEO(b);
 }
 
@@ -711,30 +830,28 @@ document.addEventListener('keydown',function(e){
 function citationFormats(b){
   var m=MODULE_BY_KEY[MODULE]||MODULES[0];
   var url=location.origin+location.pathname+'?v='+encodeURIComponent(b.slug);
-  var bd=buildDateISO(),by=bd.slice(0,4);
+  var bd=buildDateISO(),by=bd.slice(0,4)||'n.d.';
   var access=accessDateLong(),accessISO=isoToday();
   var title=(b.name||b.ictv||'')+' ('+(b.ictv||'')+')';
-  var mod=m.en+' · '+m.zh;
-  var publisher='Plant Virus DB';
-  var doi='DOI pending (Zenodo snapshot)';
-  var key='pvdb_'+String(b.slug||'virus').replace(/[^A-Za-z0-9]+/g,'_')+'_'+String(MODULE).replace(/[^A-Za-z0-9]+/g,'_');
-  var apa=publisher+'. ('+by+'). '+title+'. '+mod+' module. '+publisher+'. Retrieved '+access+', from '+url+'. '+doi+'.';
-  var gbt=publisher+'. '+title+': '+mod+' module[EB/OL]. ('+bd+')['+accessISO+']. '+url+'. '+doi+'.';
+  var mod=L(m.en+' module', m.zh+'模块');
+  var publisher='Plant Virus Database Platform (PVDP)';
+  var key='pvdp_'+String(b.slug||'virus').replace(/[^A-Za-z0-9]+/g,'_')+'_'+String(MODULE).replace(/[^A-Za-z0-9]+/g,'_');
+  var apa=publisher+'. ('+by+'). '+title+'. '+mod+'. '+publisher+'. Retrieved '+access+', from '+url+'.';
+  var gbt=publisher+'. '+title+': '+mod+'[EB/OL]. '+(bd?'('+bd+')':'')+'['+accessISO+']. '+url+'.';
   var bib='@misc{'+key+',\n'+
     '  author       = {{'+publisher+'}},\n'+
-    '  title        = {'+title+' — '+mod+' module},\n'+
-    '  year         = {'+by+'},\n'+
+    '  title        = {'+title+' — '+mod+'},\n'+
+    (bd?'  year         = {'+by+'},\n':'')+
     '  howpublished = {\\url{'+url+'}},\n'+
-    '  note         = {Data build '+bd+'; accessed '+accessISO+'; publisher '+publisher+'; '+doi+'}\n'+
+    '  note         = {'+(bd?'Data build '+bd+'; ':'')+'accessed '+accessISO+'; publisher '+publisher+'}\n'+
     '}';
   var ris='TY  - ELEC\n'+
-    'TI  - '+title+' — '+mod+' module\n'+
+    'TI  - '+title+' — '+mod+'\n'+
     'AU  - '+publisher+'\n'+
-    'PY  - '+by+'\n'+
-    'DA  - '+bd+'\n'+
+    (bd?'PY  - '+by+'\nDA  - '+bd+'\n':'')+
     'PB  - '+publisher+'\n'+
     'UR  - '+url+'\n'+
-    'N1  - Accessed '+accessISO+'; '+doi+'\n'+
+    'N1  - Accessed '+accessISO+'\n'+
     'ER  -';
   return {url:url,build:bd,access:accessISO,moduleName:mod,apa:apa,gbt:gbt,bib:bib,ris:ris};
 }
@@ -742,22 +859,22 @@ function openCiteModal(){
   var b=CURRENT;
   if(!b) return;
   var f=citationFormats(b);
-  var m=ensureModal('cite-modal','Cite this page · 引用本页');
+  var m=ensureModal('cite-modal',L('Cite this page','引用本页'));
   var body=m.querySelector('.pv-modal-body');
   function block(id,label,text){
     return '<div class="cite-block"><div class="cite-block-h"><b>'+esc(label)+'</b>'+
       '<button type="button" class="btn" data-copy-target="'+id+'" aria-label="Copy '+esc(label)+' citation">Copy</button></div>'+
       '<pre id="'+id+'" tabindex="0">'+esc(text)+'</pre></div>';
   }
-  body.innerHTML='<p class="note">The data labels on this site are bilingual; the site language toggle affects navigation and the AI summary language, not the underlying data labels. 本站数据标签为中英双语，站点语言开关只影响导航与 AI 综述语言，不改变数据标签。</p>'+
-    '<div class="cite-toolbar"><button type="button" class="btn primary" data-copy-all="1">Copy all / 复制全部</button>'+
+  body.innerHTML='<p class="note">'+L('Citation formats for this page. The site language toggle changes the interface language; data values (names, accessions, dates) are not translated.','本页引用格式。站点语言开关只改变界面语言，数据值（名称、登录号、日期）不翻译。')+'</p>'+
+    '<div class="cite-toolbar"><button type="button" class="btn primary" data-copy-all="1">'+L('Copy all','复制全部')+'</button>'+
       '<span id="cite-status" class="small muted" role="status" aria-live="polite"></span></div>'+
     block('cite-apa','APA 7',f.apa)+
     block('cite-gbt','GB/T 7714-2015',f.gbt)+
     block('cite-bibtex','BibTeX',f.bib)+
     block('cite-ris','RIS',f.ris)+
     '<p class="small muted">Entity: <b>'+esc(b.name||b.ictv)+'</b> · ICTV: '+esc(b.ictv||'—')+' · Module: '+esc(f.moduleName)+
-      ' · Build: '+esc(f.build)+' · Accessed: '+esc(f.access)+' · Publisher: Plant Virus DB · DOI pending (Zenodo snapshot).</p>'+
+      ' · Build: '+esc(f.build||L('Not recorded','暂无记录'))+' · Accessed: '+esc(f.access)+' · Publisher: Plant Virus Database Platform (PVDP).</p>'+
     '<p class="small muted">Method &amp; provenance: <a href="/viruspage/methods.html#cite">methods.html#cite ↗</a></p>';
   openModal(m);
 }
@@ -782,13 +899,14 @@ var GLOSSARY_TERMS=[
   ['Record vs species','记录与物种','A database row is one observation; the species is the taxonomic concept above it. 数据行是一次观测，物种是更高层的分类概念。']
 ];
 function openGlossModal(){
-  var m=ensureModal('gloss-modal','Glossary · 术语表');
+  var m=ensureModal('gloss-modal',L('Glossary','术语表'));
   var body=m.querySelector('.pv-modal-body');
-  body.innerHTML='<p class="note">Bilingual data labels; the site language toggle only changes navigation and the AI summary language. 数据标签为中英双语，站点语言开关只影响导航与 AI 综述语言。</p>'+
+  body.innerHTML='<p class="note">'+L('Term definitions for this page.','本页术语说明。')+'</p>'+
     '<dl class="gloss-list">'+GLOSSARY_TERMS.map(function(g){
-      return '<div class="gloss-item"><dt>'+esc(g[0])+' <span lang="zh-Hans">'+esc(g[1])+'</span></dt><dd>'+esc(g[2])+'</dd></div>';
+      var p=biSplit(g[2]);
+      return '<div class="gloss-item"><dt>'+esc(L(g[0],g[1]))+'</dt><dd>'+esc(L(p.en,p.zh))+'</dd></div>';
     }).join('')+'</dl>'+
-    '<p class="small muted">Methods &amp; provenance: <a href="/viruspage/methods.html">methods.html ↗</a></p>';
+    '<p class="small muted">'+L('Methods &amp; provenance:','方法与来源：')+' <a href="/viruspage/methods.html">methods.html ↗</a></p>';
   openModal(m);
 }
 
@@ -835,17 +953,24 @@ function applySEO(b){
 }
 
 /* ── related viruses (same genus / family) ───────────────────────────── */
+/* Count chips are keyed in English in the index; label them in the UI language. */
+var COUNT_LABELS={hosts:['hosts','宿主'],diseases:['diseases','病害'],photos:['photos','照片'],
+  regulations:['regulations','监管'],outbreaks:['outbreaks','疫情'],primers:['primers','引物']};
+function countChip(k,n){
+  var lab=COUNT_LABELS[k]||[k,k];
+  return '<span class="chip">'+esc(L(lab[0],lab[1]))+' '+fmt(n)+'</span>';
+}
 function relatedCard(e){
   var c=e.c||{},bits=[];
-  [['hosts','hosts'],['diseases','diseases'],['photos','photos'],['regulations','regulations']].forEach(function(pair){
-    if(c[pair[0]]) bits.push('<span class="chip">'+esc(pair[1])+' '+fmt(c[pair[0]])+'</span>');
+  ['hosts','diseases','photos','regulations'].forEach(function(k){
+    if(c[k]) bits.push(countChip(k,c[k]));
   });
   return '<a class="rel-card" href="?v='+encodeURIComponent(e.s)+'">'+
-    '<b>'+esc(e.z||e.n)+'</b>'+
-    '<small>'+esc(e.n)+(e.i&&e.i!==e.n?' · '+esc(e.i):'')+'</small>'+
+    '<b>'+esc(L(e.n||e.z||'', e.z||e.n||''))+'</b>'+
+    '<small>'+esc(L(e.i||'', e.n||''))+'</small>'+
     '<div class="chips"><span class="chip ghost">total '+fmt(entityRichness(e))+'</span>'+bits.join('')+'</div></a>';
 }
-function relatedSection(b){
+function relatedBody(b){
   if(!INDEX||!INDEX.entities||!b) return null;
   var t=b.taxonomy||{};
   var genus=String(t.genus||'').toLowerCase(),family=String(t.family||'').toLowerCase();
@@ -861,16 +986,95 @@ function relatedSection(b){
   var f=pick('f',family).filter(function(e){return !seen[e.s];});
   if(!g.length&&!f.length) return null;
   var total=g.length+f.length;
-  var html='<p class="note">Same genus / 同属 and same family / 同科 entities in the local index, ranked by record richness (sum of counts). Links open the Overview module. 同属/同科实体按记录丰富度排序，点击进入总览模块。</p>';
+  var html='<p class="note">'+L('Same-genus and same-family entities in the local index, ranked by record richness (sum of counts). Links open the Overview module.','同属/同科实体按记录丰富度排序，点击进入总览模块。')+'</p>';
   if(g.length){
-    html+='<div class="rel-group"><div class="small muted" style="margin-bottom:5px">Same genus · 同属 · <b>'+esc(t.genus)+'</b></div>'+
+    html+='<div class="rel-group"><div class="small muted" style="margin-bottom:5px">'+L('Same genus','同属')+' · <b>'+esc(t.genus)+'</b></div>'+
       '<div class="rel-grid">'+g.map(relatedCard).join('')+'</div></div>';
   }
   if(f.length){
-    html+='<div class="rel-group" style="margin-top:12px"><div class="small muted" style="margin-bottom:5px">Same family · 同科 · <b>'+esc(t.family)+'</b></div>'+
+    html+='<div class="rel-group" style="margin-top:12px"><div class="small muted" style="margin-bottom:5px">'+L('Same family','同科')+' · <b>'+esc(t.family)+'</b></div>'+
       '<div class="rel-grid">'+f.map(relatedCard).join('')+'</div></div>';
   }
-  return sec('related','Related Viruses','近缘病毒',html,fmt(total));
+  return {html:html,total:total};
+}
+/* Per-virus related list (same genus / family), written by
+   40.virus_profiles/build_related.py next to the profile bundles. The Overview
+   page then needs ~2 KB instead of the 1.2 MB index for this section. */
+var RELATED_DOC=null, RELATED_PROMISE=null, RELATED_SLUG="";
+function loadRelated(slug){
+  if(!slug) return Promise.resolve(null);
+  if(RELATED_PROMISE && RELATED_SLUG===slug) return RELATED_PROMISE;
+  RELATED_SLUG=slug;
+  RELATED_PROMISE=fetchJSON(BASE+"related/"+encodeURIComponent(slug)+".json").then(function(doc){
+    RELATED_DOC=doc;
+    paintRelated();
+    return doc;
+  }).catch(function(){
+    RELATED_PROMISE=null;
+    /* Rolling deploy: no per-virus file yet — fall back to the full index. */
+    return loadFullIndex().catch(function(){});
+  });
+  return RELATED_PROMISE;
+}
+function relatedCount(total){
+  var secEl=document.getElementById('related');
+  var right=secEl&&secEl.querySelector('.sec-h .right');
+  if(right){
+    var pill=right.querySelector('.count-pill');
+    if(!pill){ pill=document.createElement('span'); pill.className='count-pill'; right.appendChild(pill); }
+    pill.textContent=fmt(total);
+  }
+  var navItem=document.querySelector('#subnav a[href="#related"]');
+  if(navItem){
+    var n=navItem.querySelector('.n');
+    if(!n){ n=document.createElement('span'); n.className='n'; navItem.appendChild(n); }
+    n.textContent=fmt(total);
+  }
+}
+function paintRelated(){
+  if(!RELATED_DOC) return;
+  var el=document.getElementById('related-body');
+  if(!el) return;
+  el.classList.remove('omics-loading');
+  var g=RELATED_DOC.genus_peers||[], f=RELATED_DOC.family_peers||[];
+  if(!g.length&&!f.length){
+    el.innerHTML='<p class="note">'+L('No same-genus or same-family entities in the local index.','本地索引中没有同属或同科实体。')+'</p>';
+    return;
+  }
+  var html='<p class="note">'+L('Same-genus and same-family entities in the local index, ranked by record richness (sum of counts). Links open the Overview module.','同属/同科实体按记录丰富度排序，点击进入总览模块。')+'</p>';
+  if(g.length){
+    html+='<div class="rel-group"><div class="small muted" style="margin-bottom:5px">'+L('Same genus','同属')+' · <b>'+esc(RELATED_DOC.genus)+'</b></div>'+
+      '<div class="rel-grid">'+g.map(relatedCard).join('')+'</div></div>';
+  }
+  if(f.length){
+    html+='<div class="rel-group" style="margin-top:12px"><div class="small muted" style="margin-bottom:5px">'+L('Same family','同科')+' · <b>'+esc(RELATED_DOC.family)+'</b></div>'+
+      '<div class="rel-grid">'+f.map(relatedCard).join('')+'</div></div>';
+  }
+  el.innerHTML=html;
+  relatedCount(g.length+f.length);
+}
+function relatedSection(b){
+  if(!b) return null;
+  var t=b.taxonomy||{};
+  if(!String(t.genus||'')&&!String(t.family||'')) return null;
+  if(!INDEX_FULL){
+    var s=sec('related','Related Viruses','近缘病毒','<div id="related-body" class="omics-loading"><span class="spin"></span>'+L('Loading related viruses…','正在加载近缘病毒…')+'</div>');
+    loadRelated(b.slug);
+    return s;
+  }
+  var r=relatedBody(b);
+  if(!r) return null;
+  return sec('related','Related Viruses','近缘病毒',r.html,fmt(r.total));
+}
+function refreshRelated(){
+  if(!INDEX_FULL||!CURRENT) return;
+  var el=document.getElementById('related-body');
+  if(!el) return;
+  var r=relatedBody(CURRENT);
+  el.classList.remove('omics-loading');
+  if(!r){ el.innerHTML='<p class="note">No same-genus or same-family entities in the local index.</p>'; return; }
+  el.innerHTML=r.html;
+  relatedCount(r.total);
 }
 function renderPrintHead(b){
   var app=document.getElementById('app');
@@ -881,9 +1085,9 @@ function renderPrintHead(b){
     app.insertBefore(ph,app.firstChild);
   }
   var m=MODULE_BY_KEY[MODULE]||MODULES[0];
-  ph.innerHTML='<b>'+esc(b.name||b.ictv)+'</b> · '+esc(m.en+' · '+m.zh)+
+  ph.innerHTML='<b>'+esc(b.name||b.ictv)+'</b> · '+esc(L(m.en+' · '+m.en+' module', m.zh+'模块'))+
     ' · '+esc(location.origin+location.pathname+'?v='+encodeURIComponent(b.slug))+
-    ' · build '+esc(buildDateISO());
+    ' · build '+esc(buildDateISO()||L('Not recorded','暂无记录'));
 }
 function renderKPIs(b){
   var c=b.counts||{},g=b.genome||{};
@@ -907,9 +1111,12 @@ function renderKPIs(b){
       (d[0]==='primers'?(c.lamp||c.detection_records||0):0));
     if(!val) return;
     var href=moduleHref(d[3],b.slug)+'#'+d[4];
-    out.push('<a class="kpi" href="'+esc(href)+'"><b>'+fmt(val)+'</b><span>'+esc(d[1])+'</span><em>'+esc(d[2])+'</em></a>');
+    out.push('<a class="kpi" href="'+esc(href)+'"><b>'+fmt(val)+'</b><span>'+esc(L(d[1],d[2]))+'</span></a>');
   });
-  document.getElementById('kpis').innerHTML=out.join('');
+  var el=document.getElementById('kpis');
+  if(!el) return;
+  el.classList.remove('cov');
+  el.innerHTML=out.join('');
 }
 function metaBuildHtml(){
   if(!META) return '';
@@ -918,7 +1125,7 @@ function metaBuildHtml(){
   var rowsHtml=keys.map(function(k){
     return '<tr><td>'+esc(k)+'</td><td class="num">'+fmt(un[k])+'</td></tr>';
   }).join('');
-  return '<details class="acc" style="margin-top:10px"><summary>Data build & match rates · 构建与匹配率</summary>'+
+  return '<details class="acc" style="margin-top:10px"><summary>'+L('Data build & match rates','构建与匹配率')+'</summary>'+
     '<div style="padding:4px 11px 10px">'+
       '<div class="small muted">Build date · 构建日期: <b>'+esc(String(META.generated||'—'))+'</b> · Entities · 实体: <b>'+fmt(META.entities)+'</b></div>'+
       (rowsHtml?'<div class="table-wrap" style="max-height:260px;margin-top:6px" tabindex="0" role="region" aria-label="Data build and entity-resolution match rates"><table><caption class="sr-only">Data build and entity-resolution match rates</caption><thead><tr><th scope="col">Layer</th><th scope="col">Unmatched rows skipped</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>':'')+
@@ -951,6 +1158,17 @@ function dimCount(d,b){
   };
   return map[d]||0;
 }
+function paperCount(b){
+  b=b||{};
+  return (b.literature&&b.literature.papers)||(b.genome&&b.genome.papers)||(b.counts&&b.counts.papers)||0;
+}
+function hostSourceLabel(v){
+  var k=String(v||'').toLowerCase();
+  if(k==='ictv') return 'ICTV VMR MSL41 Host source';
+  if(k==='ncbi') return 'NCBI / GenBank metadata (not yet in ICTV VMR)';
+  if(k==='other') return 'curated / literature / unknown';
+  return '';
+}
 function renderBasic(b){
   var t=b.taxonomy||{},g=b.genome||{},ids=b.ids||{};
   var viroid=isViroid(b);
@@ -958,7 +1176,7 @@ function renderBasic(b){
   var pairs=[
     ['Scientific name / 学名','<b>'+esc(b.ictv)+'</b>',true],
     ['Common name / 通用名',b.name],
-    ['Chinese name / 中文名',b.zh],
+    ['Chinese name / 中文名',L('',b.zh)],
     ['Acronyms / 缩写',(b.acronyms||[]).join(' · ')],
     ['Family / 科',t.family],
     ['Genus / 属',t.genus],
@@ -969,7 +1187,7 @@ function renderBasic(b){
     ['Class / 纲',t.class],
     ['Genome / 基因组',(g.type&&String(g.type).toLowerCase()!=='unknown')?g.type:''],
     ['Topology / 拓扑',viroid?'<span title="recorded genome.topology: '+esc(topo||'—')+'">circular (viroid)</span>':topo,viroid],
-    ['Length / 长度',viroid?'canonical length in Reference Sequences':(g.length?fmt(g.length)+' nt':''),viroid],
+    ['Length / 长度',(g.length?fmt(g.length)+' nt':''),viroid],
     ['EPPO code',ids.eppo],
     ['NCBI TaxID',ids.ncbi_taxid],
     ['DPV no.',ids.dpv],
@@ -978,29 +1196,30 @@ function renderBasic(b){
     ['Complete segment records / 完整节段记录',g.n_complete?fmt(g.n_complete):''],
     ['Countries / 国家',g.n_countries?fmt(g.n_countries):''],
     ['Hosts / 宿主',b.counts&&b.counts.hosts?fmt(b.counts.hosts):''],
+    ['Host source / 宿主来源',g.host_source?hostSourceLabel(g.host_source):''],
     ['Records / 年份',(g.year_min||g.year_max)?((g.year_min||'?')+'–'+(g.year_max||'?')):''],
     ['Synonyms / 异名',(b.synonyms||[]).slice(0,10).join('; ')]
   ];
   var tax=[t.realm,t.kingdom,t.phylum,t.class,t.order,t.family,t.genus,t.species].filter(Boolean);
   var dims=b.dims||[];
-  var dimNames={sequence:'Sequence 序列',complete:'Complete segment 完整节段',host:'Host 宿主',vector:'Vector 媒介',
-    primer:'Primer 引物',structure:'Structure 结构',symptom:'Symptom 症状',photo:'Photo 图片',dpv:'DPV',
-    literature:'Literature 文献',geo:'Geography 地理',meta:'Metadata 元数据'};
+  var dimNames={sequence:['Sequence','序列'],complete:['Complete segment','完整节段'],host:['Host','宿主'],vector:['Vector','媒介'],
+    primer:['Primer','引物'],structure:['Structure','结构'],symptom:['Symptom','症状'],photo:['Photo','图片'],dpv:['DPV','DPV'],
+    literature:['Literature','文献'],geo:['Geography','地理'],meta:['Metadata','元数据']};
   return kvRows(pairs)+
-    (tax.length?'<div style="margin-top:12px"><div class="small muted" style="margin-bottom:5px">Taxonomy path / 分类路径</div>'+chipList(tax,'')+'</div>':'')+
+    (tax.length?'<div style="margin-top:12px"><div class="small muted" style="margin-bottom:5px">'+esc(L('Taxonomy path','分类路径'))+'</div>'+chipList(tax,'')+'</div>':'')+
     '<div class="mini-cards">'+
-      mini('GenBank records 序列记录',fmt(g.n_full))+
-      mini('Complete segments 完整节段',fmt(g.n_complete))+
+      mini(L('GenBank records','序列记录'),fmt(g.n_full))+
+      mini(L('Complete segments','完整节段'),fmt(g.n_complete))+
       mini('RefSeq',fmt(g.n_refseq))+
-      mini('Hosts 宿主',fmt(b.counts&&b.counts.hosts))+
-      mini('Countries 国家',fmt(g.n_countries))+
-      mini('Papers 文献',fmt(b.papers))+
+      mini(L('Hosts','宿主'),fmt(b.counts&&b.counts.hosts))+
+      mini(L('Countries','国家'),fmt(g.n_countries))+
+      mini(L('Papers','文献'),fmt(paperCount(b)))+
     '</div>'+
-    (dims.length?'<div style="margin-top:4px"><div class="small muted" style="margin-bottom:5px">Coverage dimensions / 覆盖维度</div>'+
-      '<div class="chips">'+dims.map(function(d){var n=dimCount(d,b);return chip((dimNames[d]||d)+' · '+fmt(n),n?'green':'ghost');}).join('')+'</div></div>':'')+
-    (b.countries_top&&b.countries_top.length?'<div style="margin-top:8px"><div class="small muted" style="margin-bottom:5px">Top countries in GenBank metadata / GenBank 记录最多的国家</div>'+
+    (dims.length?'<div style="margin-top:4px"><div class="small muted" style="margin-bottom:5px">'+esc(L('Coverage dimensions','覆盖维度'))+'</div>'+
+      '<div class="chips">'+dims.map(function(d){var n=dimCount(d,b);var dn=dimNames[d]; var dl=dn?L(dn[0],dn[1]):d; return chip(dl+' · '+fmt(n),n?'green':'ghost');}).join('')+'</div></div>':'')+
+    (b.countries_top&&b.countries_top.length?'<div style="margin-top:8px"><div class="small muted" style="margin-bottom:5px">'+esc(L('Top countries in GenBank metadata','GenBank 记录最多的国家'))+'</div>'+
       '<div class="chips">'+b.countries_top.map(function(x){return chip((x.iso3||'')+' · '+fmt(x.count));}).join('')+'</div></div>':'')+
-    (viroid?'<p class="note">Viroid record: canonical virions are circular; the length shown is the canonical length in Reference Sequences, not the legacy genome.length field. 类病毒记录：拓扑为环状，长度以参考序列层为准。</p>':'')+
+    (viroid?'<p class="note">'+esc(L('Viroid record: canonical virions are circular; the length shown is the local canonical reference length and can be checked against Reference Sequences.','类病毒记录：衣壳为环状；此处显示本地规范参考长度，可在 Reference Sequences 中核对。'))+'</p>':'')+
     metaBuildHtml();
 }
 
@@ -1010,8 +1229,8 @@ function renderDiseases(d){
   var pvd=rows.filter(function(r){return r.pvdcdb&&r.pvdcdb.symptoms&&r.pvdcdb.symptoms.length;}).length;
   var pp=rows.filter(function(r){return r.plantpad&&r.plantpad.modules&&r.plantpad.modules.length;}).length;
   var head='<div class="statline">'+
-    '<span class="stat"><b>'+fmt(rows.length)+'</b>diseases 病害</span>'+
-    '<span class="stat"><b>'+fmt(supported)+'</b>supported 有证据</span>'+
+    '<span class="stat"><b>'+fmt(rows.length)+'</b>'+esc(L('diseases','病害'))+'</span>'+
+    '<span class="stat"><b>'+fmt(supported)+'</b>'+esc(L('supported','有证据'))+'</span>'+
     '<span class="stat"><b>'+fmt(pvd)+'</b>PVDCDB symptom classes</span>'+
     '<span class="stat"><b>'+fmt(pp)+'</b>PlantPAD modules</span></div>';
   var cols=[
@@ -1035,7 +1254,7 @@ function renderDiseases(d){
       var prev=rows[i-1]&&rows[i-1].evidence||{};
       if(ev.sentence){
         if(i>0&&prev.sentence===ev.sentence){
-          out.push('<span class="muted" title="'+esc(ev.sentence)+'">同上 · same source as above</span>');
+          out.push('<span class="muted" title="'+esc(ev.sentence)+'">'+L('same source as above','同上')+'</span>');
         }else{
           out.push('<span title="'+esc(ev.sentence)+'">'+esc(clip(ev.sentence,180))+'</span>');
         }
@@ -1047,7 +1266,7 @@ function renderDiseases(d){
     {en:'Symptoms (PVDCDB)',zh:'症状类',w:'12%',fmt:function(r){
       var pv=r.pvdcdb||{};
       if(!pv.symptoms||!pv.symptoms.length)return '—';
-      return pv.symptoms.slice(0,5).map(function(x){return chip(x);}).join(' ')+
+      return pv.symptoms.slice(0,5).map(function(x){return chip(biPick(x));}).join(' ')+
         (pv.symptoms.length>5?chip('+'+(pv.symptoms.length-5),'ghost'):'')+
         (pv.url?'<div class="small">'+link(pv.url,'PVDCDB ↗')+'</div>':'');
     }},
@@ -1067,15 +1286,15 @@ function renderHosts(h){
   if(!h) return '';
   var cats=(h.categories||[]).map(function(x){return chip(x[0]+' · '+x[1]);}).join('');
   var head='<div class="statline">'+
-    '<span class="stat"><b>'+fmt(h.total)+'</b>plant hosts 宿主</span>'+
-    '<span class="stat"><b>'+fmt(h.cultivated)+'</b>cultivated 栽培</span>'+
-    '<span class="stat"><b>'+fmt(h.total-h.cultivated)+'</b>wild / other 野生或其他</span></div>'+
+    '<span class="stat"><b>'+fmt(h.total)+'</b>'+esc(L('plant hosts','宿主'))+'</span>'+
+    '<span class="stat"><b>'+fmt(h.cultivated)+'</b>'+esc(L('cultivated','栽培'))+'</span>'+
+    '<span class="stat"><b>'+fmt(h.total-h.cultivated)+'</b>'+esc(L('wild / other','野生或其他'))+'</span></div>'+
     (cats?'<div class="chips" style="margin-bottom:8px">'+cats+'</div>':'');
   var hostGenus=hostGenusRows(h.rows||[]);
   var genus=hostGenus.genera;
   var top=genus.slice(0,30);
   var nHost=(h.rows||[]).length;
-  var hostCap=(h.total&&nHost<h.total)?('Host species · 宿主种 · showing '+fmt(nHost)+' of '+fmt(h.total)):('All host species · 全部宿主种（'+fmt(nHost)+'）');
+  var hostCap=(h.total&&nHost<h.total)?L('Host species · showing '+fmt(nHost)+' of '+fmt(h.total),'宿主种 · 显示 '+fmt(nHost)+' / 共 '+fmt(h.total)):L('All host species ('+fmt(nHost)+')','全部宿主种（'+fmt(nHost)+'）');
   var genusCols=[
     {en:'Host genus',zh:'宿主属',fmt:function(r){return '<b>'+esc(r.genus)+'</b>';}},
     {en:'Records',zh:'记录数',cls:'num',fmt:function(r){return fmt(r.records);}},
@@ -1094,8 +1313,9 @@ function renderHosts(h){
     {en:'Records',zh:'记录数',cls:'num',fmt:function(r){return fmt(r.records);}},
     {en:'Source',zh:'来源',fmt:function(r){return (r.sources||[]).map(function(s){return chip(srcLabel[s]||s);}).join(' ');}}
   ];
+  var domNote=genus.length?(' Linear scale: '+genus[0].genus+' dominates.'):'';
   return head+
-    chartPanel('chart-host-genus','Host genus distribution · 宿主属分布','Top 30 genera by record count; the table below expands each genus into its host species.','wide')+
+    chartPanel('chart-host-genus','Host genus distribution · 宿主属分布','Top 6 genera + Other; labels show exact counts.'+domNote+' The table below lists all host species.','wide')+
     table('host-genus-table',genusCols,top,{max:420})+
     '<details class="acc" style="margin-top:10px"><summary>'+hostCap+'</summary>'+
       '<div style="padding:4px 11px 10px">'+table('host-table',cols,h.rows||[],{max:520,caption:'Host species',export:[{kind:'csv',filename:pvdbFileName('hosts','csv'),label:'Download CSV'}]})+'</div></details>'+
@@ -1107,9 +1327,9 @@ function renderTransmission(v){
   if(!v) return '';
   var trips=v.triplets||[];
   var head='<div class="statline">'+
-    '<span class="stat"><b>'+fmt(trips.length)+'</b>vector-host links 传播三元组</span>'+
-    (v.modes&&v.modes.length?'<span class="stat"><b>'+fmt(v.modes.length)+'</b>modes 传播模式</span>':'')+
-    (v.routes&&v.routes.length?'<span class="stat"><b>'+fmt(v.routes.length)+'</b>routes 途径</span>':'')+
+    '<span class="stat"><b>'+fmt(trips.length)+'</b>'+esc(L('vector-host links','传播三元组'))+'</span>'+
+    (v.modes&&v.modes.length?'<span class="stat"><b>'+fmt(v.modes.length)+'</b>'+esc(L('modes','传播模式'))+'</span>':'')+
+    (v.routes&&v.routes.length?'<span class="stat"><b>'+fmt(v.routes.length)+'</b>'+esc(L('routes','途径'))+'</span>':'')+
     '</div>';
   if(v.modes&&v.modes.length) head+='<div class="small muted" style="margin:6px 0 3px">Transmission modes / 传播方式</div><div class="chips" style="margin-bottom:7px">'+v.modes.map(function(m){return chip(m,'green');}).join('')+'</div>';
   if(v.routes&&v.routes.length) head+='<div class="small muted" style="margin:6px 0 3px">Routes / 传播途径</div><div class="chips" style="margin-bottom:7px">'+v.routes.map(function(m){return chip(m,'amber');}).join('')+'</div>';
@@ -1121,7 +1341,7 @@ function renderTransmission(v){
     {en:'Evidence',zh:'证据',fmt:function(r){return r.status?chip(r.status,'ghost'):'—';}},
     {en:'DOI',zh:'文献',fmt:function(r){return r.doi?link(r.doi.indexOf('http')===0?r.doi:'https://doi.org/'+r.doi,'DOI ↗'):'—';}}
   ];
-  var quotes=(v.quotes||[]).map(function(q){
+  var quotes=(v.quotes||[]).filter(function(q){return String(q.quote||'').trim();}).map(function(q){
     return '<blockquote>'+esc(q.quote)+(q.source?'<div class="small muted" style="margin-top:3px">'+esc(q.source)+(q.status?' · '+esc(q.status):'')+'</div>':'')+'</blockquote>';
   }).join('');
   return head+
@@ -1132,8 +1352,8 @@ function renderTransmission(v){
 function renderVectors(v){
   if(!v) return '';
   var head='<div class="statline">'+
-    '<span class="stat"><b>'+fmt(v.total)+'</b>vectors 媒介</span>'+
-    (v.modes&&v.modes.length?'<span class="stat"><b>'+fmt(v.modes.length)+'</b>transmission modes 传播模式</span>':'')+
+    '<span class="stat"><b>'+fmt(v.total)+'</b>'+esc(L('vectors','媒介'))+'</span>'+
+    (v.modes&&v.modes.length?'<span class="stat"><b>'+fmt(v.modes.length)+'</b>'+esc(L('transmission modes','传播模式'))+'</span>':'')+
     '</div>';
   var cols=[
     {en:'Vector',zh:'媒介',fmt:function(r){return link('/relations/?q='+encodeURIComponent(r.vector),esc(r.vector));}},
@@ -1141,31 +1361,31 @@ function renderVectors(v){
     {en:'Family',zh:'科',k:'family'},
     {en:'Transmission mode',zh:'传播方式',fmt:function(r){return (r.modes||[]).map(function(x){return chip(x,'green');}).join(' ');}},
     {en:'Persistence',zh:'持久性',fmt:function(r){return (r.categories||[]).map(function(x){return chip(x,'amber');}).join(' ');}},
-    {en:'Associated hosts',zh:'关联宿主',fmt:function(r){var hs=r.hosts||[];return hs.slice(0,3).map(function(x){return chip(x);}).join(' ')+(hs.length>3?chip('+'+(hs.length-3),'ghost'):'');}},
+    {en:'Associated hosts',zh:'关联宿主',fmt:function(r){var hs=r.hosts||[];return hs.slice(0,3).map(function(x){return chip(biPick(x));}).join(' ')+(hs.length>3?chip('+'+(hs.length-3),'ghost'):'');}},
     {en:'Evidence',zh:'证据',fmt:function(r){var out=[];if(r.relationships)out.push(fmt(r.relationships)+' rows');if(r.statuses&&r.statuses.length)out.push(chip(r.statuses.join(', '),'ghost'));if((!r.modes||!r.modes.length)&&(!r.categories||!r.categories.length))out.push(chip('association only','amber'));if(r.dois&&r.dois.length)out.push(link(r.dois[0],'DOI ↗'));return out.join(' ');}}
   ];
   var notes='';
   var excluded=v.vectors_excluded_nonvector||v.excluded_nonvector||0;
-  if(excluded) notes+='<p class="note">'+fmt(excluded)+' non-vector/host records excluded. 已排除非媒介/宿主记录。</p>';
-  if(isViroid(CURRENT)&&!(Number(v.total)||0)) notes+='<p class="note">Viroids are not arthropod-transmitted; vector layer suppressed. 类病毒不经节肢动物传播，媒介层不适用。</p>';
+  if(excluded) notes+='<p class="note">'+fmt(excluded)+' '+esc(L('non-vector/host records excluded.','已排除非媒介/宿主记录。'))+'</p>';
+  if(isViroid(CURRENT)&&!(Number(v.total)||0)) notes+='<p class="note">'+esc(L('Viroids are not arthropod-transmitted; vector layer suppressed.','类病毒不经节肢动物传播，媒介层不适用。'))+'</p>';
   return head+table('vector-table',cols,v.rows||[],{max:480})+notes+
     '<p class="note">Source: <a href="/relations/">Virus–Vector–Host Relations</a>. Vector records are evidence of an association, not proof that the species is the principal field vector.</p>';
 }
 function renderSymptoms(s){
   if(!s) return '';
-  var parts=(s.parts||[]).map(function(x){return chip(x[0]+' · '+x[1],'green');}).join('');
-  var terms=(s.terms||[]).map(function(x){return chip(x[0]+' · '+x[1]);}).join('');
+  var parts=(s.parts||[]).map(function(x){return chip(biPick(x[0])+' · '+x[1],'green');}).join('');
+  var terms=(s.terms||[]).map(function(x){return chip(biPick(x[0])+' · '+x[1]);}).join('');
   var head='<div class="statline">'+
-    '<span class="stat"><b>'+fmt(s.total)+'</b>symptom records 症状记录</span>'+
-    '<span class="stat"><b>'+fmt((s.parts||[]).length)+'</b>plant parts 部位</span>'+
-    '<span class="stat"><b>'+fmt((s.terms||[]).length)+'</b>symptom terms 症状词</span></div>'+
-    (parts?'<div class="small muted" style="margin:6px 0 3px">Plant parts / 部位</div><div class="chips" style="margin-bottom:7px">'+parts+'</div>':'')+
-    (terms?'<div class="small muted" style="margin:6px 0 3px">Symptom terms / 症状</div><div class="chips" style="margin-bottom:7px">'+terms+'</div>':'');
+    '<span class="stat"><b>'+fmt(s.total)+'</b>'+esc(L('symptom records','症状记录'))+'</span>'+
+    '<span class="stat"><b>'+fmt((s.parts||[]).length)+'</b>'+esc(L('plant parts','部位'))+'</span>'+
+    '<span class="stat"><b>'+fmt((s.terms||[]).length)+'</b>'+esc(L('symptom terms','症状词'))+'</span></div>'+
+    (parts?'<div class="small muted" style="margin:6px 0 3px">'+esc(L('Plant parts','部位'))+'</div><div class="chips" style="margin-bottom:7px">'+parts+'</div>':'')+
+    (terms?'<div class="small muted" style="margin:6px 0 3px">'+esc(L('Symptom terms','症状'))+'</div><div class="chips" style="margin-bottom:7px">'+terms+'</div>':'');
   var cols=[
-    {en:'Host',zh:'宿主',fmt:function(r){var t=r.host||r.host_cn||'—';return r.host?link('/relations/?q='+encodeURIComponent(r.host),esc(r.host)):esc(t);}},
+    {en:'Host',zh:'宿主',fmt:function(r){var t=biPick(r.host||r.host_cn||'—');return r.host?link('/relations/?q='+encodeURIComponent(r.host),esc(r.host)):esc(t);}},
     {en:'Family',zh:'科',k:'family'},
-    {en:'Part(s)',zh:'部位',fmt:function(r){return (r.parts||[]).map(function(x){return chip(x,'green');}).join(' ');}},
-    {en:'Symptoms',zh:'症状',fmt:function(r){return (r.symptoms||[]).map(function(x){return chip(x);}).join(' ');}},
+    {en:'Part(s)',zh:'部位',fmt:function(r){return (r.parts||[]).map(function(x){return chip(biPick(x),'green');}).join(' ');}},
+    {en:'Symptoms',zh:'症状',fmt:function(r){return (r.symptoms||[]).map(function(x){return chip(biPick(x));}).join(' ');}},
     {en:'Evidence',zh:'证据',fmt:function(r){return r.grade?chip(r.grade,GRADE_CLS(r.grade)):'—';}},
     {en:'Source',zh:'来源',fmt:function(r){
       var out=[];if(r.source)out.push(chip(r.source));
@@ -1177,7 +1397,7 @@ function renderSymptoms(s){
   ];
   return head+table('symptom-table',cols,s.rows||[],{max:520})+
     truncNote((s.rows||[]).length,s.total)+
-    '<p class="note">Symptoms can come from more than one host and more than one source. <b>legacy</b> records are older curated entries; <b>verified</b> records passed the source audit. Terms are shown bilingually as recorded.</p>';
+    '<p class="note">'+esc(L('Symptoms can come from more than one host and more than one source. legacy records are older curated entries; verified records passed the source audit. Terms are normalized from source records.','症状可来自多个宿主与多个来源；legacy 为早期人工条目，verified 为通过来源审计的条目；术语按原始记录归一。'))+'</p>';
 }
 function GRADE_CLS(g){
   g=String(g||'').toLowerCase();
@@ -1207,6 +1427,16 @@ function photoThumbParts(u){
   var ext=m?String(m[2]).toLowerCase():'';
   var stem=(m?m[1]:base).replace(/[^A-Za-z0-9._-]+/g,'_');
   return {stem:stem,ext:ext};
+}
+/* Thumbnails are a build artefact (/data/thumbs + manifest.json). Probe once so
+   pages without the artefact use the original images instead of 404 storms. */
+var PHOTO_THUMBS=null;
+function probePhotoThumbs(){
+  if(PHOTO_THUMBS!==null) return;
+  PHOTO_THUMBS=false;
+  try{
+    fetch('/data/thumbs/manifest.json',{method:'HEAD',cache:'no-store'}).then(function(r){PHOTO_THUMBS=!!r.ok;}).catch(function(){});
+  }catch(e){}
 }
 function photoThumbUrl(stem,suffix){
   return '/data/thumbs/'+encodeURIComponent(stem)+suffix+'.webp';
@@ -1243,7 +1473,7 @@ function photoImgHtml(r,cap,i){
   var parts=photoThumbParts(r.full||r.thumb);
   var eager=i<6;
   var loading=eager?'eager':'lazy';
-  if(!parts.stem){
+  if(!parts.stem||!PHOTO_THUMBS){
     return '<img src="'+esc(display)+'" alt="'+esc(cap||r.id||'photo')+'" width="320" height="240" decoding="async" loading="'+loading+'"'+
       ' data-original="'+esc(full)+'" onerror="this.onerror=null;if(this.dataset.original&&this.getAttribute(\'src\')!==this.dataset.original)this.src=this.dataset.original">';
   }
@@ -1273,7 +1503,7 @@ function renderPhotos(p){
   var cards=(p.rows||[]).map(function(r,i){
     var full=photoUrl(r.full)||photoUrl(r.thumb);
     var cap=cleanCaption(r.caption);
-    var tags=(r.hosts||[]).slice(0,2).map(function(x){return chip(x);})
+    var tags=(r.hosts||[]).slice(0,2).map(function(x){return chip(biPick(x));})
       .concat((r.parts||[]).slice(0,2).map(function(x){return chip(x,'green');})).join(' ');
     return '<div class="photo" data-source="'+esc(r.source)+'">'+
       '<a class="imgbox" href="'+esc(full||'#')+'" target="_blank" rel="noopener">'+
@@ -1310,9 +1540,9 @@ function renderRegulations(r){
   if(!r) return '';
   var groups=(r.groups||[]).map(function(x){return chip(x[0]+' · '+x[1],x[0]==='quarantine'?'red':(x[0]==='rnqp'?'amber':''));}).join('');
   var head='<div class="statline">'+
-    '<span class="stat"><b>'+fmt(r.total)+'</b>status rows 状态行</span>'+
-    '<span class="stat"><b>'+fmt((r.rows||[]).reduce(function(a,x){return a+(x.iso3?1:0);},0))+'</b>rows with ISO3</span>'+
-    '<span class="stat"><b>'+fmt((r.mentions||[]).length)+'</b>national-document mentions 法规文件提及</span></div>'+
+    '<span class="stat"><b>'+fmt(r.total)+'</b>'+esc(L('status rows','状态行'))+'</span>'+
+    '<span class="stat"><b>'+fmt((r.rows||[]).reduce(function(a,x){return a+(x.iso3?1:0);},0))+'</b>'+esc(L('rows with ISO3','含 ISO3 代码的记录'))+'</span>'+
+    '<span class="stat"><b>'+fmt((r.mentions||[]).length)+'</b>'+esc(L('national-document mentions','法规文件提及'))+'</span></div>'+
     (groups?'<div class="chips" style="margin-bottom:8px">'+groups+'</div>':'');
   var cols=[
     {en:'Country / jurisdiction',zh:'国家/辖区',fmt:function(x){
@@ -1322,7 +1552,7 @@ function renderRegulations(r){
     }},
     {en:'Authority',zh:'主管机构',k:'authority'},
     {en:'Status',zh:'状态',fmt:function(x){return chip(x.status_raw||'—',x.status_group==='quarantine'?'red':(x.status_group==='rnqp'?'amber':''));}},
-    {en:'Group',zh:'分组',k:'status_group'},
+    {en:'Group',zh:'分组',k:'status_group',cls:'nowrap'},
     {en:'Year',zh:'年份',k:'year',cls:'nowrap'},
     {en:'Section',zh:'条款',fmt:function(x){return x.section?'<span title="'+esc(x.section)+'">'+esc(clip(x.section,90))+'</span>':'—';}},
     {en:'Plant material',zh:'植物材料',fmt:function(x){return x.plant_material?esc(clip(x.plant_material,80)):'—';}},
@@ -1336,8 +1566,8 @@ function renderRegulations(r){
     {en:'Evidence',zh:'原文片段',fmt:function(x){return x.evidence?'<span title="'+esc(x.evidence)+'">'+esc(clip(x.evidence,120))+'</span>':'—';}},
     {en:'Document',zh:'文档',fmt:function(x){return x.source_url?link(x.source_url,esc(clip(x.source_file||'document',60))):esc(clip(x.source_file||'—',60));}}
   ];
-  return head+table('reg-table',cols,r.rows||[],{max:520})+
-    ((r.mentions&&r.mentions.length)?'<h3 style="font-size:14px;color:var(--navy);margin:16px 0 6px">National regulation documents · 各国法规文件中的提及</h3>'+
+  return head+table('reg-table',cols,r.rows||[],{max:520,caption:L('Country regulations','各国监管信息')})+
+    ((r.mentions&&r.mentions.length)?'<h3 style="font-size:14px;color:var(--navy);margin:16px 0 6px">'+esc(L('National regulation documents','各国法规文件中的提及'))+'</h3>'+
       table('mention-table',mcols,r.mentions,{max:420}):'')+
     truncNote((r.rows||[]).length,r.total)+
     '<p class="note">Official status rows come from the curated regulatory registry (QPests entry-level lists plus official supplements). The document-mention table is name-based evidence from mirrored national regulation files, <b>not</b> a validated legal status. Read the original document before relying on a row.</p>';
@@ -1345,9 +1575,9 @@ function renderRegulations(r){
 function renderOutbreaks(o){
   if(!o) return '';
   var sources=(o.sources||[]).map(function(x){return chip(x[0]+' · '+x[1]);}).join('');
-  var head='<div class="statline"><span class="stat"><b>'+fmt(o.total)+'</b>reports 报道</span>'+
-    '<span class="stat"><b>'+fmt((o.rows||[]).filter(function(x){return x.match==='explicit';}).length)+'</b>explicit taxon match 明确匹配</span>'+
-    '<span class="stat"><b>'+fmt((o.rows||[]).filter(function(x){return x.match==='text';}).length)+'</b>text mentions 文本提及</span></div>'+
+  var head='<div class="statline"><span class="stat"><b>'+fmt(o.total)+'</b>'+esc(L('reports','报道'))+'</span>'+
+    '<span class="stat"><b>'+fmt((o.rows||[]).filter(function(x){return x.match==='explicit';}).length)+'</b>'+esc(L('explicit taxon match','明确匹配'))+'</span>'+
+    '<span class="stat"><b>'+fmt((o.rows||[]).filter(function(x){return x.match==='text';}).length)+'</b>'+esc(L('text mentions','文本提及'))+'</span></div>'+
     (sources?'<div class="chips" style="margin-bottom:8px">'+sources+'</div>':'');
   var cols=[
     {en:'Date',zh:'日期',k:'date',cls:'nowrap'},
@@ -1364,25 +1594,37 @@ function renderOutbreaks(o){
 }
 function renderControl(c,b){
   if(!c) return '';
+  function confLabel(c){
+    var m={eppo_quote:['EPPO text','EPPO 原文'],eppo_status:['EPPO status','EPPO 状态'],dpv_text:['DPV text','DPV 原文'],
+      vector_db:['Vector DB','媒介库'],rule:['Rule','规则'],design_only:['Design layer','设计层'],design:['Design layer','设计层']};
+    return (m[c]?L(m[c][0],m[c][1]):c);
+  }
   var strategies=(c.strategies||[]).map(function(s){
-    return '<div class="strat"><div class="sh"><span class="sid">'+esc(s.id)+'</span><b>'+esc(s.name_zh||s.name_en)+'</b>'+
-      '<span class="small muted">'+esc(s.name_en||'')+'</span>'+chip(s.confidence||'',s.confidence==='eppo_quote'?'green':'')+'</div>'+
-      (s.desc_zh||s.desc_en?'<p>'+esc(s.desc_zh||s.desc_en)+'</p>':'')+
+    var sname=L(s.name_en||s.name_zh||'', s.name_zh||s.name_en||'');
+    var sdesc=L(s.desc_en||s.desc_zh||'', s.desc_zh||s.desc_en||'');
+    return '<div class="strat"><div class="sh"><span class="sid">'+esc(s.id)+'</span><b>'+esc(sname)+'</b>'+
+      (s.confidence?chip(confLabel(s.confidence),s.confidence==='eppo_quote'?'green':''):'')+'</div>'+
+      (sdesc?'<p>'+esc(sdesc)+'</p>':'')+
       (s.quote?'<blockquote>'+esc(s.quote)+(s.source?'<div class="small muted" style="margin-top:3px">'+esc(s.source)+'</div>':'')+'</blockquote>':'')+
-      '<div class="meta">'+(s.mode?'mode: '+esc(s.mode)+' · ':'')+
+      '<div class="meta"><b>'+esc(L('Control-linked records','策略关联记录'))+':</b> '+
+        (s.mode?'mode: '+esc(s.mode)+' · ':'')+
         'vectors '+fmt((s.counts||{}).vectors)+' · hosts '+fmt((s.counts||{}).hosts)+
         ' · photos '+fmt((s.counts||{}).photos)+' · triplets '+fmt((s.counts||{}).triplets)+
         (s.eppo_code?' · EPPO '+esc(s.eppo_code):'')+'</div></div>';
   }).join('');
   var cols=[
-    {en:'Category',zh:'类别',fmt:function(x){return chip(x.category_label_zh||x.category_label_en||x.category);}},
+    {en:'Category',zh:'类别',fmt:function(x){return chip(L(x.category_label_en||x.category_label_zh||x.category||'', x.category_label_zh||x.category_label_en||x.category||''));}},
     {en:'Method',zh:'方法',k:'method_label'},
     {en:'Action',zh:'措施',fmt:function(x){return x.action?'<span title="'+esc(x.action)+'">'+esc(clip(x.action,220))+'</span>':'—';}},
     {en:'Evidence',zh:'证据',fmt:function(x){var out=[];if(x.confidence)out.push(chip(x.confidence,x.confidence.indexOf('design')>=0?'amber':''));if(x.evidence_class)out.push(chip(x.evidence_class,'ghost'));return out.join(' ');}},
     {en:'Source',zh:'来源',fmt:function(x){var out=[];if(x.reference)out.push(esc(clip(x.reference,70)));if(x.url)out.push(link(x.url,'link ↗'));return out.join(' · ');}}
   ];
-  return ((c.strategies&&c.strategies.length)?'<h3 style="font-size:14px;color:var(--navy);margin:0 0 8px">Strategy-first control · 策略优先的防控</h3>'+strategies:'')+
-    ((c.records&&c.records.length)?'<h3 style="font-size:14px;color:var(--navy);margin:16px 0 6px">Control / quarantine measures · 防控与检疫措施</h3>'+table('control-table',cols,c.records,{max:480}):'')+
+  return '<p class="note control-scope-note">'+
+    '<b>'+esc(L('Count scope:','计数口径：'))+'</b> '+
+    esc(L('Top KPIs are whole-profile totals. Counts inside each strategy card are control-linked subsets for that strategy, not whole-profile totals.','顶部 KPI 为全档案总数；每条策略卡内的计数是该策略关联记录的子集，不是全档案总数。'))+
+    '</p>'+
+    ((c.strategies&&c.strategies.length)?'<h3 style="font-size:14px;color:var(--navy);margin:0 0 8px">'+esc(L('Strategy-first control','策略优先的防控'))+'</h3>'+strategies:'')+
+    ((c.records&&c.records.length)?'<h3 style="font-size:14px;color:var(--navy);margin:16px 0 6px">'+esc(L('Control / quarantine measures','防控与检疫措施'))+'</h3>'+table('control-table',cols,c.records,{max:480}):'')+
     truncNote((c.records||[]).length,c.total||(b&&b.counts&&b.counts.control_records))+
     '<p class="note">Records labelled <b>design_only</b> or <b>rule</b> are inferred, not field-validated. Quotes are the EPPO datasheet / DPV sentence that supports the row. This is not drug or antiviral treatment advice.</p>';
 }
@@ -1407,7 +1649,7 @@ function renderDPV(d){
   var secs=d.sections||[];
   if(sectionsExternalOnly(secs,d.external_only)){
     return kvRows(pairs)+sectionOutline(secs)+
-      '<p class="note">Section bodies are not redistributed; read the full record at '+link(d.url,'DPVweb ↗')+'. 分节正文不再转载，请到 DPVweb 阅读完整记录。 Cite the original DPV author, number and URL.</p>';
+      '<p class="note">'+esc(L('Section bodies are not redistributed; read the full record at','分节正文不再转载，请到'))+' '+link(d.url,'DPVweb ↗')+'. '+esc(L('Cite the original DPV author, number and URL.','请引用原始 DPV 作者、编号与 URL。'))+'</p>';
   }
   var ex=secs.filter(function(x){return x.excerpted;}).length;
   var accs=secs.map(function(x,i){
@@ -1428,7 +1670,7 @@ function renderEPPO(e){
   var secs=e.sections||[];
   if(sectionsExternalOnly(secs,e.external_only)){
     return kvRows(pairs)+sectionOutline(secs)+
-      '<p class="note">Section bodies are not redistributed; read the full record at '+link(e.url,'EPPO Global Database ↗')+'. 分节正文不再转载，请到 EPPO 阅读完整记录。 The EPPO record is the regulatory/taxonomic datasheet, not a local prevalence estimate.</p>';
+      '<p class="note">'+esc(L('Section bodies are not redistributed; read the full record at','分节正文不再转载，请到'))+' '+link(e.url,'EPPO Global Database ↗')+'. '+esc(L('The EPPO record is the regulatory/taxonomic datasheet, not a local prevalence estimate.','EPPO 记录是法规/分类数据表，不是本地流行率估计。'))+'</p>';
   }
   var ex=secs.filter(function(x){return x.excerpted;}).length;
   var accs=secs.map(function(x,i){
@@ -1442,6 +1684,22 @@ function toggleAcc(btn,open){
   if(!sec) return;
   var ds=sec.querySelectorAll('details.acc');
   for(var i=0;i<ds.length;i++) ds[i].open=open;
+}
+function renderLitFigs(rows,b){
+  var el=document.getElementById('litfigs-content');
+  if(!el) return;
+  var items=(rows||[]).filter(function(x){return x.slug===b.slug;});
+  if(!items.length){el.innerHTML='<p class="omics-note">No literature figure is indexed for this virus.</p>';return;}
+  el.innerHTML='<div class="litfig-grid">'+items.map(function(x){
+    var head='<div class="litfig-h"><b>'+esc(x.figure_label||'Figure')+'</b></div>';
+    var cap='<div class="litfig-cap">'+esc(x.caption||'')+'</div>';
+    var meta='<div class="litfig-meta">'+esc(x.authors||'')+(x.panels?' · panels '+esc(x.panels):'')+' · '+esc(x.license||'')+'</div>';
+    var links='<div class="litfig-links"><a href="'+esc(x.figure_url||x.doi_url)+'" target="_blank" rel="noopener">Open figure / article ↗</a>'+(x.doi_url?' · <a href="'+esc(x.doi_url)+'" target="_blank" rel="noopener">DOI ↗</a>':'')+(x.license_url?' · <a href="'+esc(x.license_url)+'" target="_blank" rel="noopener">License ↗</a>':'')+'</div>';
+    if(x.reuse==='image'&&x.image_file){
+      return '<figure class="litfig-card"><img loading="lazy" src="/data/lit_figures/'+encodeURIComponent(x.image_file)+'" alt="'+esc((x.virus||'')+' — '+(x.figure_label||''))+'">'+head+cap+meta+links+'<div class="litfig-note">'+esc(x.note||'')+'</div></figure>';
+    }
+    return '<div class="litfig-card litfig-link">'+head+'<div class="litfig-noimg">Image not redistributed<br><span>'+esc(x.license||'')+'</span></div>'+cap+meta+links+'<div class="litfig-note">'+esc(x.note||'')+'</div></div>';
+  }).join('')+'</div>';
 }
 function renderLiterature(l){
   if(!l) return '';
@@ -1542,6 +1800,61 @@ function applyGuideOverlay(d,ov,meta){
   if(meta) d.history=meta;
   return d;
 }
+function aiDbCounts(b){
+  b=b||{};
+  var c=b.counts||{},g=b.genome||{};
+  var out={
+    sequences:g.n_full||c.sequences,
+    complete_segments:g.n_complete,
+    hosts:c.hosts,
+    countries:g.n_countries||c.countries,
+    vectors:c.vectors,
+    papers:paperCount(b),
+    diseases:c.diseases,
+    photos:c.photos,
+    primers:c.primers,
+    lamp:c.lamp
+  };
+  return out;
+}
+function aiNumberQc(d,b){
+  var db=aiDbCounts(b), issues=[];
+  var text=(d.sections||[]).map(function(s){return s.markdown||'';}).join('\n');
+  function check(re,expected,label){
+    if(expected==null) return;
+    re.lastIndex=0;
+    var m;
+    while((m=re.exec(text))){
+      var prefix=text.slice(Math.max(0,m.index-120),m.index).toLowerCase();
+      var context=text.slice(Math.max(0,m.index-120),m.index+m[0].length+80).toLowerCase();
+      if(/(more than|at least|over|nearly|about|approximately|~|>)\s*$/.test(prefix)) continue;
+      if(/(germplasm|samples|genotypes|cultivars|virome|plant material|种质|份材料|样本)/.test(context)) continue;
+      if(/(different criteria|side by side|whereas|口径不同|并列)/.test(context)) continue;
+      if(label==='accessions'&&!/(platform sequence database|database contains|genbank|平台序列库|本地序列库)/.test(context)) continue;
+      if(label==='countries'&&!/(platform sequence database|平台序列库)/.test(context)) continue;
+      var got=Number(String(m[1]).replace(/,/g,''));
+      if(got!==Number(expected)) issues.push(label+' '+got+' != '+expected);
+    }
+  }
+  check(/(\d[\d,]*)\s+accessions\b/gi,db.sequences,'accessions');
+  check(/(\d{1,3})\s+countries\b/gi,db.countries,'countries');
+  issues=issues.filter(function(x,i){return issues.indexOf(x)===i;});
+  return {db_counts:db,number_qc:issues.length?'mismatch':'ok',number_qc_issues:issues};
+}
+function normalizeAIGuide(d,b){
+  if(!d) return d;
+  var qc=aiNumberQc(d,b);
+  d.db_counts=qc.db_counts;
+  d.number_qc=qc.number_qc;
+  d.number_qc_issues=qc.number_qc_issues;
+  d.modules=(d.modules||[]).map(function(m){
+    var n=(m.id==='overview')?1:moduleCount(m.id,b);
+    m.count=n;
+    m.available=n>0;
+    return m;
+  });
+  return d;
+}
 function renderAIGuideHtml(d){
   var en=d.lang==='en';
   var facts=(d.key_facts||[]).map(function(x){
@@ -1549,7 +1862,7 @@ function renderAIGuideHtml(d){
   }).join('');
   var modules=(d.modules||[]).map(function(m){
     return '<a class="guide-module'+(m.available?'':' off')+'" href="'+esc(m.href)+'">'+
-      '<b>'+esc(m.label)+'</b><span>'+esc(m.zh||'')+'</span>'+
+      '<b>'+esc(L(m.label,m.zh||''))+'</b>'+
       '<i>'+fmt(m.count||0)+'</i></a>';
   }).join('');
   var sections=(d.sections||[]).filter(function(s){return s.markdown;}).map(function(s){
@@ -1560,6 +1873,26 @@ function renderAIGuideHtml(d){
       mdRender(s.markdown)+
       (links?'<div class="guide-links">'+links+'</div>':'')+'</div>';
   }).join('');
+  var dbc=d.db_counts||{};
+  var dbDefs=[
+    ['sequences',en?'sequences':'序列'],['complete_segments',en?'complete segments':'完整节段'],
+    ['hosts',en?'hosts':'宿主'],['countries',en?'countries':'国家'],['vectors',en?'vectors':'媒介'],
+    ['papers',en?'papers':'文献'],['diseases',en?'diseases':'病害'],['photos',en?'photos':'图片'],
+    ['primers',en?'primers':'引物'],['lamp',en?'LAMP sets':'LAMP 组']
+  ];
+  var canonical=Object.keys(dbc).length?'<div class="guide-canonical">'+
+    '<b>'+esc(en?'Authoritative counts':'权威计数')+'</b>'+
+    dbDefs.filter(function(x){return dbc[x[0]]!=null;}).map(function(x){
+      return '<span><em>'+esc(x[1])+'</em>'+fmt(dbc[x[0]])+'</span>';
+    }).join('')+'</div>':'';
+  var qcWarn=d.number_qc==='mismatch'?'<div class="ai-qc-warn" role="alert">'+
+    '<b>'+esc(en?'AI narrative contains legacy counts':'AI 正文包含旧计数')+'</b> '+
+    '<span>'+esc(en?'The authoritative counts above are the values used by the module tabs. The narrative is collapsed until reviewed.':'以上方权威计数为准；正文已折叠，待复核后再展开。')+'</span>'+
+    ((d.number_qc_issues||[]).length?'<div class="small">'+esc(d.number_qc_issues.join(' · '))+'</div>':'')+
+    '</div>':'';
+  if(d.number_qc==='mismatch'&&sections){
+    sections='<details class="guide-qc-details"><summary>'+esc(en?'Show AI narrative flagged by numeric QC':'展开经数字质控标记的 AI 正文')+'</summary>'+sections+'</details>';
+  }
   var gaps=(d.gaps||[]).length?'<div class="guide-gaps"><b>'+esc(en?'Data gaps':'数据缺口 / gaps')+'：</b>'+
     d.gaps.map(esc).join(' · ')+'</div>':'';
   var status;
@@ -1580,10 +1913,11 @@ function renderAIGuideHtml(d){
       esc(d.community.editor||'')+(d.community.updated_at?' · '+esc(String(d.community.updated_at).slice(0,10)):'')+
       (d.community.summary?' · '+esc(d.community.summary):'')+
       (cs?'<div class="guide-links">'+cs+'</div>':'')+
-      '<div class="guide-links"><a href="/history/?page='+encodeURIComponent(d.slug)+'">'+esc(en?'Version history':'查看历史版本')+' ↗</a></div></div>';
+      '<div class="guide-links"><a href="/history/?page='+encodeURIComponent(d.slug)+'" data-history-link="1">'+esc(en?'Version history':'查看历史版本')+' ↗</a></div></div>';
   }
   var quality=d.ai&&d.ai.quality?d.ai.quality:null;
-  var audit=quality?aiAuditLabel(quality):'';
+  var audit=quality?aiAuditLabel(quality):L('not audited','未审计');
+  var modelTxt=(d.ai&&d.ai.model&&d.ai.model!=='unknown')?d.ai.model:L('legacy cache; model not recorded','旧缓存；未记录模型');
   var title=en?'AI full-page guide':'AI 全页导读';
   var sub=en?'Organised around Overview / Sequence / Dossier / Regulation / Control; module and section links open the source views.':
     '按 Overview / Sequence / Dossier / Regulation / Control 五个模块组织；点击模块或小节链接进入原始数据。';
@@ -1608,27 +1942,47 @@ function renderAIGuideHtml(d){
       (hist.message?' · <span class="guide-history-msg">'+esc(hist.message)+'</span>':'')+
       '<div class="guide-links">'+
         '<a href="'+currentHref+'">'+esc(en?'Back to current version':'返回当前版本')+'</a>'+
-        '<a href="/history/?page='+encodeURIComponent(slug)+'">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
+        '<a href="/history/?page='+encodeURIComponent(slug)+'" data-history-link="1">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
         (hist.sha&&hist.sha!=='worktree'?'<a href="'+gh+'/commit/'+encodeURIComponent(hist.sha)+'" target="_blank" rel="noopener">Git commit ↗</a>':'')+
       '</div></div>';
     actions='<div class="guide-links guide-actions">'+
       '<a href="'+currentHref+'">'+esc(en?'Back to current version':'返回当前版本')+'</a>'+
-      '<a href="/history/?page='+encodeURIComponent(slug)+'">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
+      '<a href="/history/?page='+encodeURIComponent(slug)+'" data-history-link="1">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
       '</div>';
   }else{
     actions='<div class="guide-links guide-actions">'+
-      '<a href="/history/?page='+encodeURIComponent(slug)+'">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
+      '<a href="/history/?page='+encodeURIComponent(slug)+'" data-history-link="1">'+esc(en?'Version history':'历史版本')+' ↗</a>'+
       '<a href="'+issue+'" target="_blank" rel="noopener">'+esc(en?'Suggest edit':'建议修改')+' ↗</a>'+
       '<a href="'+gh+'/blob/main/content/overlays/README.md" target="_blank" rel="noopener">'+esc(en?'How to edit / PR':'如何修订 / PR')+' ↗</a>'+
       '</div>';
   }
   return histBanner+'<div class="guide-head"><div><b>'+esc(title)+'</b> <span class="guide-badge">'+esc(status)+'</span>'+
-    (audit?' <span class="guide-badge">'+esc(en?'citation audit: ':'引文审计：')+esc(audit)+'</span>':'')+'</div>'+
+    (audit?' <span class="guide-badge">'+esc(en?'citation audit: ':'引文审计：')+esc(audit)+'</span>':'')+
+    ' <span class="guide-badge">'+esc(en?'model: ':'模型：')+esc(modelTxt)+'</span></div>'+
     '<div class="guide-sub">'+esc(sub)+'</div>'+actions+'</div>'+
     '<div class="guide-facts">'+facts+'</div>'+
     '<div class="guide-modules">'+modules+'</div>'+
-    community+sections+gaps+
+    canonical+qcWarn+community+sections+gaps+
     '<p class="note">'+esc(note)+'</p>';
+}
+var HISTORY_ROUTE_OK=null;
+function historyFallback(root,d){
+  if(!root||!d||!d.slug) return;
+  function rewrite(){
+    var lang=d.lang||'en';
+    var gh='https://github.com/zhangwenda0518/plant_virus_db_pipeline/commits/main/docs/data/virus_ai_guides/'+
+      encodeURIComponent(d.slug+'.'+lang+'.json');
+    Array.prototype.forEach.call(root.querySelectorAll('[data-history-link]'),function(a){
+      a.href=gh;a.target='_blank';a.rel='noopener';
+      a.title='Custom history page unavailable; open generated-guide history on GitHub';
+    });
+  }
+  if(HISTORY_ROUTE_OK===false){rewrite();return;}
+  if(HISTORY_ROUTE_OK===true) return;
+  fetch('/history/',{method:'HEAD',cache:'no-store'}).then(function(r){
+    HISTORY_ROUTE_OK=r.ok;
+    if(!r.ok) rewrite();
+  }).catch(function(){HISTORY_ROUTE_OK=false;rewrite();});
 }
 function loadAIGuide(b){
   var el=document.getElementById('ai-guide');
@@ -1643,7 +1997,9 @@ function loadAIGuide(b){
   var rev=aiGuideRevParam();
   el.innerHTML='';
   function showGuide(d){
+    d=normalizeAIGuide(d,b);
     el.innerHTML=renderAIGuideHtml(d);
+    historyFallback(el,d);
     var det=document.getElementById('ai-detail');
     if(det) det.open=false;
     Array.prototype.forEach.call(el.querySelectorAll('.cite a'),function(a){
@@ -1692,18 +2048,589 @@ function loadAIGuide(b){
   }
   attempt(0);
 }
+/* ── Overview: /taxa/ species AI Summary (shared guide bundle + visuals) ──
+   The overview reuses the exact AI Summary data that /taxa/ renders:
+   /data/virus_ai_guides/<slug>.<lang>.json, the species top hosts/countries,
+   the geographic map, genome map, symptom photos, 3D viewer and [n]/[E#]
+   citation list. Old DPV/EPPO/Literature detail sections are replaced by
+   compact link cards in renderRecordLinks below. */
+var OV_AI_SEQ=0;
+var OV_AI_GUIDES={};
+var OV_AI_TAXA={};
+var OV_AI_COUNTRY_NAMES=null;
+var OV_AI_COUNTRY_PROMISE=null;
+var OV_AI_WORLD=null;
+var OV_AI_WORLD_PROMISE=null;
+
+function ovAiLang(){
+  var lang='zh';
+  try{ if(window.PVDB_i18n&&typeof window.PVDB_i18n.lang==='function') lang=window.PVDB_i18n.lang(); }catch(e){}
+  return lang==='en'?'en':'zh';
+}
+function ovAiNorm(s){
+  return String(s==null?'':s).toLowerCase()
+    .replace(/\([^)]*\)/g,' ')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9]+/g,' ').trim();
+}
+function ovAiCountryName(iso){
+  iso=String(iso==null?'':iso).toUpperCase();
+  if(!iso) return '';
+  var names=OV_AI_COUNTRY_NAMES||{};
+  return names[iso]||iso;
+}
+function ovAiLoadCountryNames(){
+  if(OV_AI_COUNTRY_NAMES) return Promise.resolve(OV_AI_COUNTRY_NAMES);
+  if(OV_AI_COUNTRY_PROMISE) return OV_AI_COUNTRY_PROMISE;
+  OV_AI_COUNTRY_PROMISE=fetchOptional('/data/country_names.json').then(function(d){
+    OV_AI_COUNTRY_NAMES=(d&&d.names)||{};
+    return OV_AI_COUNTRY_NAMES;
+  }).catch(function(){ OV_AI_COUNTRY_PROMISE=null; return {}; });
+  return OV_AI_COUNTRY_PROMISE;
+}
+function ovAiLoadWorld(){
+  if(OV_AI_WORLD) return Promise.resolve(OV_AI_WORLD);
+  if(OV_AI_WORLD_PROMISE) return OV_AI_WORLD_PROMISE;
+  OV_AI_WORLD_PROMISE=fetchOptional('/data/world.json').then(function(d){
+    OV_AI_WORLD=d;
+    return d;
+  }).catch(function(){ OV_AI_WORLD_PROMISE=null; return null; });
+  return OV_AI_WORLD_PROMISE;
+}
+function ovAiFetchGuide(slug,lang){
+  var key=slug+'.'+lang;
+  if(OV_AI_GUIDES[key]) return OV_AI_GUIDES[key];
+  var p=fetchOptional('/data/virus_ai_guides/'+encodeURIComponent(slug)+'.'+encodeURIComponent(lang)+'.json')
+    .then(function(d){
+      if(d) return d;
+      var other=lang==='en'?'zh':'en';
+      return fetchOptional('/data/virus_ai_guides/'+encodeURIComponent(slug)+'.'+encodeURIComponent(other)+'.json')
+        .then(function(x){ if(x) x._lang=other; return x; });
+    });
+  OV_AI_GUIDES[key]=p;
+  p.catch(function(){ delete OV_AI_GUIDES[key]; });
+  return p;
+}
+function ovAiFetchTaxon(slug){
+  if(OV_AI_TAXA[slug]) return OV_AI_TAXA[slug];
+  var p=fetchOptional('/data/taxa/species/'+encodeURIComponent(slug)+'.json').catch(function(){return null;});
+  OV_AI_TAXA[slug]=p;
+  return p;
+}
+function ovAiBarChart(title, rows, labelFn){
+  if(!rows||!rows.length) return '';
+  var max=0;
+  rows.slice(0,7).forEach(function(row){ max=Math.max(max,Number(row.count||0)); });
+  if(!max) return '';
+  return '<div class="ai-chart"><h4>'+esc(title)+'</h4>'+
+    rows.slice(0,7).map(function(row){
+      var count=Number(row.count||0);
+      return '<div class="ai-bar"><span class="ai-bar-label">'+esc(labelFn(row))+
+        '</span><span class="ai-bar-track"><i style="width:'+
+        Math.max(2,Math.round(count/max*100))+'%"></i></span><b>'+
+        fmt(count)+'</b></div>';
+    }).join('')+'</div>';
+}
+function ovAiCharts(record, taxon, b){
+  var hosts=(taxon&&taxon.top_hosts)||[];
+  if(!hosts.length){
+    hosts=((b&&b.hosts&&b.hosts.rows)||[]).slice()
+      .sort(function(a,c){return (c.records||0)-(a.records||0);})
+      .map(function(h){return {name:h.host||'',count:h.records||0};})
+      .filter(function(x){return x.name;});
+  }
+  var countries=(taxon&&taxon.top_countries)||(b&&b.countries_top)||[];
+  var h=ovAiBarChart('主要宿主 · Top hosts',hosts,function(row){return row.name||'';});
+  var c=ovAiBarChart('主要国家/地区 · Top countries',countries,function(row){return ovAiCountryName(row.iso3);});
+  return h||c?'<div class="ai-charts">'+h+c+'</div>':'';
+}
+function ovAiMapSvg(record, world){
+  var tops=((record&&record.top_countries)||[]).filter(function(row){return Number(row.count||0)>0;});
+  if(!world||!(world.features||[]).length||!tops.length) return '';
+  var aliases={
+    'united states of america':'united states','czechia':'czech republic',
+    'russian federation':'russia','republic of korea':'south korea',
+    'democratic people s republic of korea':'north korea',
+    'iran islamic republic of':'iran','viet nam':'vietnam',
+    'lao people s democratic republic':'laos','republic of moldova':'moldova',
+    'united republic of tanzania':'tanzania','bolivia plurinational state of':'bolivia',
+    'venezuela bolivarian republic of':'venezuela','syrian arab republic':'syria',
+    'taiwan province of china':'taiwan'
+  };
+  var active={};
+  tops.forEach(function(row){
+    var name=ovAiNorm(ovAiCountryName(row.iso3));
+    active[name]=row.count;
+    if(aliases[name]) active[aliases[name]]=row.count;
+  });
+  function px(lon){ return (Number(lon)+180)/360*720; }
+  function py(lat){ return (90-Number(lat))/180*360; }
+  function ringPath(ring){
+    return ring.map(function(pt,i){
+      return (i?'L':'M')+px(pt[0]).toFixed(1)+','+py(pt[1]).toFixed(1);
+    }).join(' ')+'Z';
+  }
+  var paths=[];
+  (world.features||[]).forEach(function(feature){
+    var props=feature.properties||{};
+    var name=ovAiNorm(props.name||'');
+    var count=active[name];
+    var geom=feature.geometry||{};
+    var rings=[];
+    if(geom.type==='Polygon') rings=[geom.coordinates];
+    if(geom.type==='MultiPolygon') rings=geom.coordinates;
+    if(!rings.length) return;
+    var d=rings.map(function(poly){
+      return (poly||[]).map(ringPath).join(' ');
+    }).join(' ');
+    paths.push('<path d="'+d+'" fill="'+(count?'#4c8bb8':'#e7eef4')+
+      '" stroke="#fff" stroke-width="0.6"><title>'+esc(props.name||'')+
+      (count?' · '+fmt(count):'')+'</title></path>');
+  });
+  if(!paths.length) return '';
+  return '<svg class="ai-map" viewBox="0 0 720 360" role="img" aria-label="Geographic distribution">'+
+    paths.join('')+'</svg>';
+}
+function ovAiGenomeSvg(manifest){
+  if(!manifest) return '';
+  if(manifest.panel) return manifest.panel;
+  var segs=manifest.segments||[];
+  for(var i=0;i<segs.length;i++){ if(segs[i]&&segs[i].svg) return segs[i].svg; }
+  return '';
+}
+/* ---- AI Summary: inline protein-structure table (replaces the atlas iframe) ---
+ * The card lists one best model per protein product and links "More" to the
+ * full 3D library, so the profile page keeps its layout instead of embedding a
+ * second website inside an iframe.
+ * -------------------------------------------------------------------------- */
+var OV_AI_STRUCTS={};
+var OV_AI_STRUCT_LIMIT=8;
+function ovAiStructKey(p){
+  var k=String((p&&p.product)||'').trim().toLowerCase();
+  return (k===''||k==='na'||k==='none'||k==='unknown')?'__other__':k;
+}
+function ovAiPickStructRows(rows){
+  var sorted=(rows||[]).slice().sort(function(a,c){
+    var pa=(a&&a.plddt!=null&&isFinite(Number(a.plddt)))?Number(a.plddt):-1;
+    var pc=(c&&c.plddt!=null&&isFinite(Number(c.plddt)))?Number(c.plddt):-1;
+    if(pa!==pc) return pc-pa;
+    return String((a&&a.product)||'').localeCompare(String((c&&c.product)||''));
+  });
+  var seen={}, out=[];
+  sorted.forEach(function(p){
+    if(!p||(!p.fas&&!p.acc)) return;
+    var key=ovAiStructKey(p);
+    if(seen[key]) return;
+    seen[key]=1;
+    out.push(p);
+  });
+  return out.slice(0,OV_AI_STRUCT_LIMIT);
+}
+function ovAiDominantSpecies(rows){
+  var counts={}, order=[];
+  (rows||[]).forEach(function(p){
+    var sp=String((p&&p.viewer_species)||'').trim();
+    if(!sp) return;
+    if(!counts[sp]) order.push(sp);
+    counts[sp]=(counts[sp]||0)+1;
+  });
+  var best='', n=0;
+  order.forEach(function(sp){ if(counts[sp]>n){ best=sp; n=counts[sp]; } });
+  return best;
+}
+function ovAiStructViewerHref(p, species){
+  var sp=String((p&&p.viewer_species)||species||'').trim();
+  var qs=[];
+  if(sp) qs.push('species='+encodeURIComponent(sp));
+  if(p&&p.fas) qs.push('fas='+encodeURIComponent(p.fas));
+  return '/structures3d/lite.html'+(qs.length?'?'+qs.join('&'):'');
+}
+function ovAiPlddtHtml(v){
+  if(v==null||v==='') return '—';
+  var n=Number(v);
+  if(!isFinite(n)) return '—';
+  var cls=n>=90?'pl-vh':(n>=70?'pl-hi':(n>=50?'pl-mid':'pl-lo'));
+  return '<span class="'+cls+'">'+n.toFixed(1)+'</span>';
+}
+function ovAiStructNames(b, record, taxon){
+  var out=[];
+  function add(x){ x=String(x==null?'':x).trim(); if(x&&out.indexOf(x)<0) out.push(x); }
+  if(b){ add(b.name); add(b.ictv); }
+  if(record){ add(record.name); add(record.ictv); }
+  var nm=(taxon&&taxon.names)||{};
+  add(nm.ncbi); add(nm.ictv);
+  (nm.ncbi_all||[]).forEach(add);
+  (nm.ictv_all||[]).forEach(add);
+  if(b){ (b.synonyms||[]).forEach(add); }
+  return out.slice(0,5);
+}
+function ovAiFetchRvpsdStructures(names){
+  /* RVPSD uses legacy species labels (e.g. "Potato virus Y" for
+     Potyvirus yituberosi); try each alias in priority order. */
+  var i=0;
+  function next(){
+    if(i>=names.length) return Promise.resolve(null);
+    var name=names[i++];
+    return fetchOptional('/api/v1/structures/rvpsd/species/'+encodeURIComponent(name))
+      .then(function(doc){
+        var sp=doc&&doc.data;
+        if(sp&&sp.proteins&&sp.proteins.length) return sp;
+        return next();
+      })
+      .catch(function(){ return next(); });
+  }
+  return next();
+}
+function ovAiResolveStructures(slug, b, record, taxon, genome){
+  if(OV_AI_STRUCTS[slug]) return OV_AI_STRUCTS[slug];
+  var p;
+  if(genome&&genome.structures&&genome.structures.length){
+    p=Promise.resolve({
+      source:'genome',
+      rows:genome.structures,
+      total:genome.structures.length,
+      viewerSpecies:ovAiDominantSpecies(genome.structures)
+    });
+  }else{
+    var count=Number(((taxon&&taxon.counts)||{}).structures||
+      ((record&&record.counts)||{}).structures||((b&&b.counts)||{}).structures||0);
+    if(!count) return Promise.resolve(null);
+    p=ovAiFetchRvpsdStructures(ovAiStructNames(b, record, taxon)).then(function(sp){
+      if(sp&&sp.proteins&&sp.proteins.length){
+        return {source:'rvpsd', rows:sp.proteins, total:sp.proteins.length, viewerSpecies:sp.name||''};
+      }
+      return {source:'none', rows:[], total:count,
+        viewerSpecies:(record&&record.name)||(b&&b.ictv)||''};
+    }).catch(function(){
+      return {source:'none', rows:[], total:count,
+        viewerSpecies:(record&&record.name)||(b&&b.ictv)||''};
+    });
+  }
+  OV_AI_STRUCTS[slug]=p;
+  p.catch(function(){ delete OV_AI_STRUCTS[slug]; });
+  return p;
+}
+function ovAiStructuresHtml(data, b, record){
+  var rows=ovAiPickStructRows(data&&data.rows);
+  var total=(data&&data.total)||((data&&data.rows)||[]).length||0;
+  if(!total) total=((record&&record.counts)||{}).structures||((b&&b.counts)||{}).structures||0;
+  if(!total&&!rows.length) return '';
+  var viewerSpecies=(data&&data.viewerSpecies)||ovAiDominantSpecies(rows)||
+    (record&&record.name)||(b&&b.ictv)||(b&&b.name)||'';
+  var more='/structures3d/lite.html'+(viewerSpecies?'?species='+encodeURIComponent(viewerSpecies):'');
+  var srcLabel=(data&&data.source==='genome')?'参考序列蛋白结构':
+    ((data&&data.source==='rvpsd')?'RVPSD 结构模型':'');
+  var desc;
+  if(rows.length){
+    desc=(srcLabel?'<b>'+fmt(total)+'</b> 条'+
+      ((data&&data.source==='rvpsd')?' ':'')+srcLabel:'已收录结构模型 <b>'+fmt(total)+'</b> 条')+
+      '；下表按蛋白产物列出 pLDDT 最高的代表模型（最多 '+OV_AI_STRUCT_LIMIT+' 行）。';
+  }else{
+    desc='全库已建模蛋白 <b>'+fmt(total)+'</b> 条。';
+  }
+  var html='<div class="ai-visual-card wide"><div class="ai-visual-head"><h4>3D protein structures</h4>'+
+    '<a class="ai-visual-more" href="'+esc(more)+'" target="_blank" rel="noopener">'+
+    esc(L('More','更多'))+(total?esc(L(' (all '+fmt(total)+')','（全部 '+fmt(total)+' 条）')):'')+' ↗</a></div>'+
+    '<p class="muted">'+desc+'</p>';
+  if(rows.length){
+    html+='<div class="table-wrap"><table class="ai-struct-table"><caption class="sr-only">Representative protein structures</caption><thead><tr>'+
+      '<th scope="col">'+esc(L('Protein','蛋白'))+'</th><th scope="col">'+esc(L('Accession','编号'))+'</th>'+
+      '<th scope="col" class="num">pLDDT</th><th scope="col">'+esc(L('Host','宿主'))+'</th>'+
+      '<th scope="col">3D</th></tr></thead><tbody>'+
+      rows.map(function(p){
+        var product=p.product?esc(p.product):'—';
+        var acc=p.acc?('<a href="https://www.ncbi.nlm.nih.gov/protein/'+
+          encodeURIComponent(p.acc)+'" target="_blank" rel="noopener">'+esc(p.acc)+'</a>'):'—';
+        var host=p.host?esc(clip(String(p.host).replace(/_/g,' '),32)):'—';
+        var href=ovAiStructViewerHref(p, viewerSpecies);
+        return '<tr><td>'+product+'</td><td>'+acc+'</td><td class="num">'+ovAiPlddtHtml(p.plddt)+
+          '</td><td>'+host+'</td><td><a href="'+esc(href)+
+          '" target="_blank" rel="noopener" title="Open 3D model">3D ↗</a></td></tr>';
+      }).join('')+'</tbody></table></div>';
+  }
+  html+='<p class="muted">'+esc(L('Click 3D to open a model in a new window; More opens the full 3D structure library.',
+    '点击 3D 在新窗口打开对应模型；更多进入完整 3D 结构库。'))+'</p></div>';
+  return html;
+}
+function ovAiVisualsHtml(b, record, world, manifest, structures){
+  var html='';
+  var mapSvg=ovAiMapSvg(record, world);
+  if(mapSvg){
+    html+='<div class="ai-visual-card wide"><h4>Geographic distribution</h4>'+
+      mapSvg+'<p class="muted">按本地记录数高亮主要国家/地区；灰色表示当前记录中没有该国数据。</p></div>';
+  }
+  var svg=ovAiGenomeSvg(manifest);
+  if(svg){
+    html+='<div class="ai-visual-card wide"><h4>Genome map</h4>'+
+      '<a href="/data/genome_maps/'+esc(svg)+'" target="_blank" rel="noopener">'+
+      '<img loading="lazy" src="/data/genome_maps/'+esc(svg)+
+      '" alt="Genome map for '+esc(record.name||b.name||'')+'"></a>'+
+      '<p class="muted">由 gbdraw 根据代表性 RefSeq 记录生成；点击查看原图。</p></div>';
+  }
+  var photos=((b&&b.photos&&b.photos.rows)||[]).filter(function(x){return x&&(x.thumb||x.full);}).slice(0,4);
+  if(photos.length){
+    html+='<div class="ai-visual-card wide"><h4>Symptom photos</h4><div class="ai-photo-grid">'+
+      photos.map(function(photo){
+        var full=photo.full||photo.thumb;
+        return '<a href="'+esc(full)+'" target="_blank" rel="noopener">'+
+          '<img loading="lazy" src="'+esc(photo.thumb||full)+'" alt="'+
+          esc(photo.caption||record.name||b.name||'')+'"><span>'+
+          esc(clip(photo.caption||photo.source||'photo',90))+'</span></a>';
+      }).join('')+'</div></div>';
+  }
+  if(!structures){
+    var fallbackCount=(record.counts&&record.counts.structures)||(b.counts&&b.counts.structures)||0;
+    if(fallbackCount){
+      structures={source:'none', rows:[], total:fallbackCount,
+        viewerSpecies:record.name||b.ictv||b.name||''};
+    }
+  }
+  var structHtml=ovAiStructuresHtml(structures, b, record);
+  if(structHtml) html+=structHtml;
+  return html;
+}
+function ovAiMdInline(text, ctx){
+  var safe=esc(text);
+  safe=safe.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+  if(!ctx) return safe;
+  return safe.replace(/\[(E\d+|\d{1,3})\]/g,function(match,key){
+    var isEvidence=key.charAt(0)==='E';
+    var item=null;
+    if(isEvidence) item=(ctx.evidence||[]).filter(function(row){return String(row.id)===key;})[0];
+    else item=(ctx.sources||[]).filter(function(row){return String(row.ref)===key;})[0];
+    var title=isEvidence?'Evidence '+key:'Source ['+key+']';
+    if(item){
+      title+=' · '+(item.title||item.source||'');
+      if(item.section) title+=' · '+item.section;
+      if(item.text) title+=' — '+String(item.text).slice(0,240);
+    }
+    var href=isEvidence?'#ai-evidence-'+key:'#ai-source-'+key;
+    return '<a class="cite" href="'+href+'" title="'+esc(title)+
+      '" data-cite="'+esc(key)+'"><sup>['+esc(key)+']</sup></a>';
+  });
+}
+function ovAiMdGuide(text, ctx){
+  var lines=String(text==null?'':text).split(/\r?\n/);
+  var out=[],i=0;
+  function inline(s){ return ovAiMdInline(s,ctx); }
+  function cells(row){
+    return row.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(function(c){return c.trim();});
+  }
+  function isSep(row){
+    return /^\s*\|?[\s:|-]+\|?\s*$/.test(row)&&row.indexOf('-')>=0;
+  }
+  while(i<lines.length){
+    var line=lines[i];
+    if(/^\s*```/.test(line)){
+      var code=[];i++;
+      while(i<lines.length&&!/^\s*```/.test(lines[i])){ code.push(lines[i]);i++; }
+      if(i<lines.length) i++;
+      out.push('<pre class="ai-code">'+esc(code.join('\n'))+'</pre>');
+      continue;
+    }
+    if(/^\s*\|/.test(line)){
+      var rows=[];
+      while(i<lines.length&&/^\s*\|/.test(lines[i])){ rows.push(lines[i]);i++; }
+      if(rows.length){
+        var head=cells(rows[0]);
+        var body=rows.slice(1).filter(function(row){return !isSep(row);});
+        out.push('<table><thead><tr>'+head.map(function(c){return '<th>'+inline(c)+'</th>';}).join('')+
+          '</tr></thead><tbody>'+body.map(function(row){
+            return '<tr>'+cells(row).map(function(c){return '<td>'+inline(c)+'</td>';}).join('')+'</tr>';
+          }).join('')+'</tbody></table>');
+      }
+      continue;
+    }
+    if(/^\s*[-*]\s+/.test(line)){
+      var items=[];
+      while(i<lines.length&&/^\s*[-*]\s+/.test(lines[i])){
+        items.push(lines[i].replace(/^\s*[-*]\s+/,''));i++;
+      }
+      out.push('<ul>'+items.map(function(item){return '<li>'+inline(item)+'</li>';}).join('')+'</ul>');
+      continue;
+    }
+    if(/^\s*#{3,6}\s+/.test(line)){
+      var level=Math.min(6,line.match(/^\s*(#+)/)[1].length);
+      out.push('<h'+level+'>'+inline(line.replace(/^\s*#+\s+/,''))+'</h'+level+'>');
+      i++;
+      continue;
+    }
+    if(/^\s*::/.test(line)){ i++; continue; }
+    if(!line.trim()){ i++; continue; }
+    var para=[];
+    while(i<lines.length&&lines[i].trim()&&!/^\s*(```|\||[-*]\s+|#{3,6}\s+|::)/.test(lines[i])){
+      para.push(lines[i]);i++;
+    }
+    out.push('<p>'+inline(para.join(' '))+'</p>');
+  }
+  return out.join('');
+}
+function ovAiBindCitations(root){
+  if(!root) return;
+  Array.prototype.forEach.call(root.querySelectorAll('a.cite'),function(a){
+    a.addEventListener('click',function(ev){
+      ev.preventDefault();
+      var targetId=(a.getAttribute('href')||'').replace(/^#/,'');
+      var details=document.getElementById('ai-sources');
+      if(details) details.open=true;
+      var target=document.getElementById(targetId);
+      if(target){
+        target.scrollIntoView({behavior:'smooth',block:'center'});
+        target.classList.add('cite-flash');
+        setTimeout(function(){ target.classList.remove('cite-flash'); },1600);
+      }
+    });
+  });
+}
+function ovAiBuildRecord(b,taxon){
+  var t=taxon||{};
+  var names=t.names||{};
+  return {
+    slug:b.slug,
+    name:t.name||b.ictv||b.name||'',
+    ictv:names.ictv||b.ictv||'',
+    names:names,
+    synonyms:(t.synonyms||b.synonyms||[]),
+    top_hosts:(t.top_hosts||[]),
+    top_countries:(t.top_countries||b.countries_top||[]),
+    counts:(t.counts||b.counts||{})
+  };
+}
+function ovAiSummaryHtml(b,data){
+  var guide=data.guide;
+  var lang=data.lang||ovAiLang();
+  var record=ovAiBuildRecord(b,data.taxon);
+  var sources=(guide.ai&&guide.ai.sources)||[];
+  var evidence=guide.evidence||[];
+  var ctx={sources:sources,evidence:evidence};
+  var html=ovAiCharts(record,data.taxon,b);
+  var visuals=ovAiVisualsHtml(b,record,data.world,data.genomeMap,data.structures);
+  if(visuals) html+='<div class="ai-visuals">'+visuals+'</div>';
+  html+=(guide.sections||[]).filter(function(section){return section&&section.markdown;}).map(function(section){
+    return '<h3 class="ai-sec-h">'+esc(section.title||'')+'</h3>'+
+      '<div class="ai-body">'+ovAiMdGuide(section.markdown,ctx)+'</div>';
+  }).join('');
+  if(sources.length||evidence.length){
+    html+='<details class="ai-sources" id="ai-sources"><summary>Sources & evidence（'+
+      (sources.length+evidence.length)+'）</summary>';
+    if(sources.length){
+      html+='<h4>文献来源 [n]</h4><ol>'+sources.map(function(src,idx){
+        var url=src.url||(src.doi?'https://doi.org/'+src.doi:'');
+        var text=src.title||src.source||src.doi||'';
+        var ref=src.ref||(idx+1);
+        return '<li id="ai-source-'+esc(ref)+'">['+esc(ref)+'] '+
+          (url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(text)+' ↗</a>':esc(text))+'</li>';
+      }).join('')+'</ol>';
+    }
+    if(evidence.length){
+      html+='<h4>证据包 [E#]</h4><ol>'+evidence.map(function(src){
+        var url=src.url||(src.doi?'https://doi.org/'+src.doi:'');
+        return '<li id="ai-evidence-'+esc(src.id)+'"><b>['+esc(src.id)+']</b> '+
+          esc(src.title||'')+(src.section?' · '+esc(src.section):'')+
+          (url?' · <a href="'+esc(url)+'" target="_blank" rel="noopener">来源 ↗</a>':'')+'</li>';
+      }).join('')+'</ol>';
+    }
+    html+='</details>';
+  }
+  html+='<div class="wiki-attrib">AI Summary 依据平台数据库、ICTV/DPV/EPPO 与知识库证据生成；上标 [n]/[E#] 可悬停查看、点击跳到下方来源。</div>';
+  return html;
+}
 function renderAISection(b){
-  return '<div id="ai-guide" class="ai-guide"></div>'+
-    '<div class="ai-toolbar">'+
-    '<button class="primary" id="ai-run" onclick="runAISummary(false)">Generate summary · 生成综述</button>'+
-    '<select id="ai-lang" aria-label="Summary language"><option value="zh">中文</option><option value="en">English</option></select>'+
-    '<label><input type="checkbox" id="ai-refresh"> Regenerate / 重新生成</label>'+
-    '<span id="ai-status" class="ai-status" role="status" aria-live="polite">Checking cached summary… 检查预生成版本…</span>'+
-  '</div>'+
-  '<details id="ai-detail" class="acc ai-detail" open>'+
-    '<summary>查看完整 AI 综述 · Show full AI summary</summary>'+
-    '<div id="ai-out" class="ai-out"><p class="note">优先读取预生成版本，不会每次访问都调用模型；没有预生成时才生成一次并写入静态缓存。生成内容为知识库辅助综述，引用前请回到下方来源核对。</p></div>'+
-  '</details>';
+  return '<div id="ai-content"><div id="ai-overview-root">'+
+    '<div class="omics-loading"><span class="spin"></span>'+esc(L('Loading AI Summary…','正在加载 AI 综述…'))+'</div>'+
+    '</div></div>';
+}
+function loadOverviewAISummary(b){
+  if(!b||!b.slug) return;
+  var root=document.getElementById('ai-overview-root');
+  var content=document.getElementById('ai-content');
+  if(!root) return;
+  var slug=b.slug, lang=ovAiLang();
+  var seq=++OV_AI_SEQ;
+  root.innerHTML='<div class="omics-loading"><span class="spin"></span>'+esc(L('Loading AI Summary…','正在加载 AI 综述…'))+'</div>';
+  Promise.all([
+    ovAiFetchGuide(slug,lang),
+    ovAiFetchTaxon(slug),
+    ovAiLoadCountryNames(),
+    ovAiLoadWorld(),
+    fetchOptional('/data/genome_maps/species/'+encodeURIComponent(slug)+'.json').catch(function(){return null;}),
+    fetchOnce(OMICS_BASE+encodeURIComponent(slug)+'.genome.json').catch(function(){return null;})
+  ]).then(function(out){
+    if(seq!==OV_AI_SEQ||!CURRENT||CURRENT.slug!==slug) return;
+    var guide=out[0],taxon=out[1],world=out[3],gmap=out[4],genome=out[5];
+    if(!guide){
+      root.innerHTML='<p class="note">'+esc(L('No pre-generated AI Summary is available for this virus yet.','该病毒暂无预生成的 AI 综述。'))+'</p>';
+      if(content) content.dataset.rendered='1';
+      return;
+    }
+    var record=ovAiBuildRecord(b,taxon);
+    return ovAiResolveStructures(slug,b,record,taxon,genome).catch(function(){return null;})
+      .then(function(structures){
+        if(seq!==OV_AI_SEQ||!CURRENT||CURRENT.slug!==slug) return;
+        root.innerHTML=ovAiSummaryHtml(b,{guide:guide,taxon:taxon,world:world,
+          genomeMap:gmap,structures:structures,lang:(guide._lang||lang)});
+        ovAiBindCitations(root);
+        if(content) content.dataset.rendered='1';
+      });
+  }).catch(function(err){
+    if(seq!==OV_AI_SEQ||!CURRENT||CURRENT.slug!==slug) return;
+    root.innerHTML='<p class="note">'+esc(L('AI Summary unavailable: ','AI 综述暂不可用：'))+esc(err&&err.message?err.message:String(err))+'</p>';
+    if(content) content.dataset.rendered='1';
+  });
+}
+
+/* ── Overview: compact link cards for DPV / EPPO / Wikipedia / Literature ── */
+function renderRecordLinks(b){
+  if(!b) return '';
+  var name=b.name||b.ictv||'';
+  var query=encodeURIComponent(name);
+  var dpv=(b.dpv&&b.dpv.url)?b.dpv:null;
+  var dpvUrl=(dpv&&dpv.url)||('https://www.dpvweb.net/dpv/searchdpv?SearchForm%5Bq%5D='+query);
+  var eppo=(b.eppo&&b.eppo.url)?b.eppo:null;
+  var eppoId=b.ids&&b.ids.eppo;
+  var eppoUrl=(eppo&&eppo.url)||(eppoId?'https://gd.eppo.int/taxon/'+encodeURIComponent(eppoId)+'/datasheet':'https://gd.eppo.int/search?k='+query);
+  var wikiUrl='https://en.wikipedia.org/w/index.php?search='+query;
+  var literatureUrl=(b.links&&b.links.literature)||('/literature/?q='+encodeURIComponent(b.name||name));
+  var cards=[
+    {key:'dpv',title:L('DPV Record','DPV 描述记录'),tag:'DPV',sub:'Descriptions of Plant Viruses',
+      state:dpv?L('Open DPVweb','打开 DPVweb'):L('Search DPVweb','检索 DPVweb'),url:dpvUrl},
+    {key:'eppo',title:L('EPPO Record','EPPO 数据库记录'),tag:'EPPO',sub:'EPPO Global Database',
+      state:eppo?L('Open EPPO','打开 EPPO'):L('Search EPPO','检索 EPPO'),url:eppoUrl},
+    {key:'wikipedia',title:'Wikipedia',tag:'WIKI',sub:L('Encyclopedia article','维基百科词条'),
+      state:L('Open Wikipedia','打开 Wikipedia'),url:wikiUrl},
+    {key:'literature',title:L('Literature','文献'),tag:'LIT',sub:L('Literature tracker','文献追踪'),
+      state:L('Open literature','打开文献'),url:literatureUrl}
+  ];
+  return '<div id="links-content" class="link-grid">'+cards.map(function(c){
+    var ext=/^https?:\/\//i.test(c.url);
+    return '<a class="link-card" data-link-card="'+esc(c.key)+'" href="'+esc(c.url)+'"'+
+      (ext?' target="_blank" rel="noopener"':'')+'>'+
+      '<span class="lc-k">'+esc(c.tag)+'</span>'+
+      '<b>'+esc(c.title)+'</b>'+
+      '<small data-lc-sub>'+esc(c.sub)+'</small>'+
+      '<span class="lc-go" data-lc-state>'+esc(c.state)+' ↗</span></a>';
+  }).join('')+'</div>';
+}
+function loadRecordLinkExtras(b){
+  var box=document.getElementById('links-content');
+  if(!box||!b) return;
+  if(box.dataset.rendered==='1') return;
+  box.dataset.rendered='1';
+  var wiki=box.querySelector('[data-link-card="wikipedia"]');
+  if(!wiki) return;
+  fetchOptional('/data/taxa/wiki/index.json').then(function(doc){
+    if(!CURRENT||CURRENT.slug!==b.slug) return;
+    var entry=doc&&doc.taxa&&doc.taxa['species/'+b.slug];
+    if(!entry||!entry.url) return;
+    wiki.href=entry.url;
+    wiki.target='_blank';
+    wiki.rel='noopener';
+    var sub=wiki.querySelector('[data-lc-sub]');
+    if(sub) sub.textContent=entry.title||'Wikipedia';
+    var st=wiki.querySelector('[data-lc-state]');
+    if(st) st.textContent=L('Open article','打开词条')+' ↗';
+  }).catch(function(){});
 }
 var MD_DANGLING=null;
 function mdInline(s){
@@ -1718,6 +2645,8 @@ function mdInline(s){
   });
   s=s.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
   s=s.replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+  /* Leftover emphasis markers from `*text***` / `**text*` pairing bugs. */
+  s=s.replace(/\*+/g,'');
   return s;
 }
 function mdRender(md,dangling){
@@ -1744,6 +2673,13 @@ function mdRender(md,dangling){
           return '<tr>'+r.map(function(x){return '<td>'+mdInline(x)+'</td>';}).join('')+'</tr>';
         }).join('')+'</tbody></table>');
       continue;
+    }
+    var dm=t.match(/^::(taxonomy|hosts|countries)\s+(.+)$/);
+    if(dm){
+      flush();
+      var dl={taxonomy:L('Taxonomy','分类'),hosts:L('Hosts','宿主'),countries:L('Countries','国家')};
+      out.push('<div class="ai-directive"><b>'+esc(dl[dm[1]]||dm[1])+'</b><span>'+mdInline(dm[2])+'</span></div>');
+      i++;continue;
     }
     var hm=t.match(/^(#{1,6})\s+(.*)$/);
     if(hm){flush();var lv=hm[1].length;out.push('<h'+lv+'>'+mdInline(hm[2])+'</h'+lv+'>');i++;continue;}
@@ -1792,7 +2728,7 @@ function aiSourcesHtml(sources,quality){
       (s&&s.source?' <span class="muted">· '+esc(s.source)+'</span>':'')+
       ((markAll||mm[ref])?chip('may not match this virus','amber'):'')+'</li>');
   });
-  return rows.length?'<div class="ai-sources"><h3>Sources · 来源</h3><ol>'+rows.join('')+'</ol></div>':'';
+  return rows.length?'<div class="ai-sources"><h3>'+L('Sources','来源')+'</h3><ol>'+rows.join('')+'</ol></div>':'';
 }
 function aiAuditFailed(q){
   if(!q) return false;
@@ -1854,20 +2790,20 @@ function renderAISummary(d){
       (d.route?' · route: '+esc(d.route):'')+(d.model?' · model: '+esc(d.model):'')+(d.lang_fallback?' · zh fallback (no '+esc(d.lang_fallback)+' cache)':'')+
       (d.prompt_ver!=null?' · prompt v'+esc(String(d.prompt_ver)):'')+
       (d.data_version?' · data v'+esc(String(d.data_version)):'')+(d.db_counts?' · 库内权威计数 authoritative counts: '+(d.db_counts.sequences!=null?fmt(d.db_counts.sequences)+' seq':'')+(d.db_counts.hosts!=null?' · '+fmt(d.db_counts.hosts)+' hosts':'')+(d.db_counts.countries!=null?' · '+fmt(d.db_counts.countries)+' countries':''):'')+(d.number_qc&&d.number_qc!=='ok'?' · <span style="color:#b7791f">⚠ 正文数字与库内不一致，以本页数据为准 / text counts differ from DB</span>':'')+
-      ' · '+fmt((d.sources||[]).length)+' sources · 引文编号对应下方来源。</p>';
-  if(status) status.textContent=cached?'Cached · 预生成版本':'Generated & cached · 已生成并缓存';
+      ' · '+fmt((d.sources||[]).length)+L(' sources · citation numbers map to the list below.',' 个来源 · 引文编号对应下方来源。')+'</p>';
+  if(status) status.textContent=cached?L('Cached','预生成版本'):L('Generated & cached','已生成并缓存');
 }
 function loadAICached(lang, autoGenerate){
   if(!CURRENT){
     var so=document.getElementById('ai-status');
-    if(so) so.textContent='Waiting for virus data… 等待病毒数据…';
+    if(so) so.textContent=L('Waiting for virus data…','等待病毒数据…');
     return;
   }
   var out=document.getElementById('ai-out');
   var status=document.getElementById('ai-status');
   if(!out) return;
   lang=lang||((document.getElementById('ai-lang')||{}).value)||'zh';
-  if(status) status.textContent='Checking cached summary… 检查预生成版本…';
+  if(status) status.textContent=L('Checking cached summary…','检查预生成版本…');
   var tryLangs=(lang==='zh')?['zh']:[lang,'zh'];
   function attempt(i){
     if(i>=tryLangs.length){ notGenerated(false); return; }
@@ -1888,38 +2824,23 @@ function loadAICached(lang, autoGenerate){
       attempt(i+1);
     }).catch(function(err){
       if(i+1<tryLangs.length){ attempt(i+1); return; }
-      if(status) status.textContent='Cache check failed · 缓存检查失败';
+      if(status) status.textContent=L('Cache check failed','缓存检查失败');
       out.innerHTML='<p class="note">预生成摘要读取失败：'+esc(err&&err.message?err.message:String(err))+
         '<br>可以点 <b>Generate summary</b> 现场生成，或 <a href="/knowledge/?aq='+encodeURIComponent(CURRENT.name)+'" target="_blank" rel="noopener">在知识库中提问 ↗</a>。</p>';
     });
   }
   function notGenerated(auto){
-    if(status) status.textContent='Not generated · 尚未预生成';
-    out.innerHTML='<p class="note">这个病毒还没有预生成版本。点 <b>Generate summary</b> 生成一次；生成后会写入静态缓存，之后访问直接读取，不会重复调用模型。'+
-      (auto?' 正在自动生成…':'')+
+    if(status) status.textContent=L('Not generated','尚未预生成');
+    out.innerHTML='<p class="note">'+L('This virus has no pre-generated summary yet. Click <b>Generate summary</b> to generate one; it is then written to the static cache and later visits read it directly without repeating model calls.','这个病毒还没有预生成版本。点 <b>Generate summary</b> 生成一次；生成后会写入静态缓存，之后访问直接读取，不会重复调用模型。')+
+      (auto?L(' Auto-generating…',' 正在自动生成…'):'')+
       ' Pre-generated summaries cover the full library (4,966 zh + 4,966 en); if this page is missing, use Generate or batch-run build_ai_summaries.py.</p>';
     if(auto) runAISummary(false);
   }
   attempt(0);
 }
 function initAISection(b){
-  var def=(window.PVDB_i18n&&typeof window.PVDB_i18n.lang==='function')?window.PVDB_i18n.lang():'zh';
-  var sel=document.getElementById('ai-lang');
-  if(sel){
-    sel.value=def;
-    sel.onchange=function(){
-      AI_LAST=null;
-      if(CURRENT){ loadAICached(sel.value,false); loadAIGuide(CURRENT); }
-    };
-  }
-  loadAIGuide(b);
-  window.PVDB_onLangChange=function(L){
-    var s=document.getElementById('ai-lang');
-    if(s&&s.value!==L) s.value=L;
-    AI_LAST=null;
-    if(CURRENT&&MODULE==='overview'){ loadAICached(L,false); loadAIGuide(CURRENT); }
-  };
-  loadAICached(sel?sel.value:def, location.hash==='#ai');
+  /* The Overview AI Summary is loaded lazily via loadModuleData(); language
+     changes rebuild the page through the pvdb:langchange handler. */
 }
 function runAISummary(refresh){
   if(!CURRENT) return;
@@ -1949,7 +2870,7 @@ function runAISummary(refresh){
     })
     .catch(function(err){
       if(timer) clearTimeout(timer);
-      if(status) status.textContent='Failed · 生成失败';
+      if(status) status.textContent=L('Failed','生成失败');
       out.innerHTML='<p class="note" style="border-color:#f1c9c2;background:#fff5f4;color:#8e2f25">AI Summary 生成失败：'+esc(err&&err.message?err.message:String(err))+
         '<br>可稍后重试，或直接 <a href="/knowledge/?aq='+encodeURIComponent(CURRENT.name)+'" target="_blank" rel="noopener">在知识库中提问 ↗</a>。</p>';
     })
@@ -1968,7 +2889,7 @@ function copyAISummary(){
     try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);
   }
   var status=document.getElementById('ai-status');
-  if(status){status.textContent='Copied ✓ · 已复制';setTimeout(function(){status.textContent='Generated · 已生成';},1600);}
+  if(status){status.textContent=L('Copied ✓','已复制');setTimeout(function(){status.textContent=L('Generated','已生成');},1600);}
   announce('AI summary copied');
 }
 function downloadAISummary(){
@@ -2097,9 +3018,10 @@ function loadModuleData(b){
         });
       });
     };
-    lazySection('genome',genomeLoader);
-    lazySection('cds',genomeLoader);
-    lazySection('structures',genomeLoader);
+    /* Eager: the three blocks have deterministic heights, so laying them out at
+       load removes the big jump when the placeholder used to fill in while the
+       reader was already at the structures section. */
+    genomeLoader();
     lazySection('rna',function(){
       var rnaEl=document.getElementById('rna-content');
       var gtype=String((CURRENT&&CURRENT.genome&&CURRENT.genome.type)||'');
@@ -2112,8 +3034,12 @@ function loadModuleData(b){
   } else if(MODULE==='dossier'){
     lazySection('hosts',function(){plotHostGenus(b.hosts?b.hosts.rows||[]:[]);});
   } else if(MODULE==='control'){
+    /* Prefetch now, render when the section enters the viewport.  This keeps
+       the first paint fast while avoiding a long text-only Loading state. */
+    var ctlPromise=fetchOnce(CONTROL_BASE+slug+'.json');
+    ctlPromise.catch(function(){});
     var ctlLoader=function(){
-      fetchOnce(CONTROL_BASE+slug+'.json').then(function(d){
+      ctlPromise.then(function(d){
         renderResistance(d);renderPrimers(d,b);
       }).catch(function(e){
         ['resistance-content','primers-content'].forEach(function(id){
@@ -2124,15 +3050,20 @@ function loadModuleData(b){
     };
     lazySection('resistance',ctlLoader);
     lazySection('primers',ctlLoader);
+  } else {
+    /* Overview: AI Summary (taxa-style) and the link-card Wikipedia target
+       load when their sections approach the viewport. */
+    lazySection('ai',function(){ loadOverviewAISummary(b); });
+    lazySection('links',function(){ loadRecordLinkExtras(b); });
   }
 }
 function pagedTable(id,cols,rows,opts){
   opts=opts||{};
   PAGED[id]={cols:cols,rows:rows||[],page:1,pageSize:opts.pageSize||100,q:''};
-  var tools='<div class="tbl-tools"><input type="search" placeholder="Filter rows / 过滤…" oninput="pagedFilter(\''+id+'\',this.value)" aria-label="Filter '+esc(id)+'"></div>';
+  var tools='<div class="tbl-tools"><input type="search" placeholder="'+esc(L('Filter rows…','筛选行…'))+'" oninput="pagedFilter(\''+id+'\',this.value)" aria-label="'+esc(L('Filter rows: ','筛选行：')+tableCaption(id,opts))+'"></div>';
   if(opts.export) tools=exportBar(opts.export,id)+tools;
   return '<div class="paged">'+tools+
-    '<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table: '+esc(id)+'"'+(opts.max?' style="max-height:'+opts.max+'px"':'')+
+    '<div class="table-wrap" tabindex="0" role="region" aria-label="'+esc(L('Scrollable table: ','可滚动表格：')+tableCaption(id,opts))+'"'+(opts.max?' style="max-height:'+opts.max+'px"':'')+
     '><table><caption class="sr-only">'+esc(tableCaption(id,opts))+'</caption><thead id="'+id+'-head"></thead><tbody id="'+id+'-body"></tbody></table></div>'+
     '<div class="pager"><button type="button" aria-label="Previous page" onclick="pagedPage(\''+id+'\',-1)">‹ Prev</button><span id="'+id+'-info" role="status" aria-live="polite"></span><button type="button" aria-label="Next page" onclick="pagedPage(\''+id+'\',1)">Next ›</button></div>'+
   '</div>';
@@ -2155,7 +3086,7 @@ function pagedRender(id){
   var start=(st.page-1)*st.pageSize;
   var slice=rows.slice(start,start+st.pageSize);
   var head=st.cols.map(function(c){
-    return '<th scope="col"'+(c.w?' style="width:'+esc(c.w)+'"':'')+'>'+(c.en?esc(c.en):'')+(c.zh?'<small lang="zh-Hans">'+esc(c.zh)+'</small>':'')+'</th>';
+    return '<th scope="col"'+(c.w?' style="width:'+esc(c.w)+'"':'')+'>'+esc(L(c.en||c.zh||'', c.zh||c.en||''))+'</th>';
   }).join('');
   var body=slice.map(function(r,j){
     var orig=st.rows.indexOf(r);
@@ -2238,6 +3169,45 @@ function showCdsSeq(i){
   var reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});
 }
+/* Per-species genome-map manifest (~300 B) written by
+   41.genome_maps/build_genome_maps.py next to the SVGs. Only a 404 (folder not
+   deployed yet) falls back to the 4.6 MB master index. */
+function genomeMapManifest(slug){
+  return fetch('/data/genome_maps/species/'+encodeURIComponent(slug)+'.json',{cache:'force-cache'}).then(function(r){
+    if(r.ok) return r.json();
+    if(r.status!==404) throw new Error('HTTP '+r.status);
+    return fetch('/data/genome_maps/index.json',{cache:'force-cache'}).then(function(x){
+      if(!x.ok) throw new Error('HTTP '+x.status);
+      return x.json();
+    }).then(function(idx){ return (idx&&idx.species&&idx.species[slug])||{segments:[]}; });
+  });
+}
+function renderGbdrawMap(g, acc, root){
+  var box=root?root.querySelector('#gbdraw-map'):document.getElementById('gbdraw-map');
+  if(!box) return;
+  var slug=String((g&&g.slug)||(CURRENT&&CURRENT.slug)||'');
+  if(!slug||!acc||!acc.accession){ box.innerHTML=genomeMapSvg(acc||{}); return; }
+  genomeMapManifest(slug).then(function(sp){
+    if(!sp||!sp.segments||!sp.segments.length) throw new Error('no genome map');
+    var accNo=String(acc.accession||'').replace(/\.\d+$/,'');
+    var seg=sp.segments.filter(function(s){return String(s.accession||'').replace(/\.\d+$/,'')===accNo;})[0]||sp.segments[0];
+    var plot=seg;
+    if(sp.segmented&&sp.panel){
+      var totalLen=sp.segments.reduce(function(n,s){return n+(Number(s.length)||0);},0);
+      var totalCds=sp.segments.reduce(function(n,s){return n+(Number(s.n_cds)||0);},0);
+      plot={accession:sp.segments.map(function(s){return s.accession;}).join(' / '),mode:'segmented panel',length:totalLen,n_cds:totalCds,svg:sp.panel};
+    }
+    if(!plot||!plot.svg) throw new Error('no svg');
+    return fetch('/data/genome_maps/'+plot.svg,{cache:'force-cache'}).then(function(r){
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      return r.text();
+    }).then(function(svg){
+      box.innerHTML='<div class="gbdraw-head"><b>'+esc(plot.accession||acc.accession)+'</b><span>GBdraw '+esc(plot.mode||plot.topology||'')+' map · '+fmt(plot.length||acc.length||0)+' nt · '+fmt(plot.n_cds||(acc.cds||[]).length)+' CDS</span></div>'+svg;
+      var s=box.querySelector('svg');
+      if(s){ s.setAttribute('width','100%'); s.setAttribute('height','auto'); s.setAttribute('preserveAspectRatio','xMidYMid meet'); s.style.maxWidth='100%'; }
+    });
+  }).catch(function(){ box.innerHTML=genomeMapSvg(acc); });
+}
 function renderOmicsGenome(g){
   var el=document.getElementById('genome-content');
   var cdsEl=document.getElementById('cds-content');
@@ -2261,7 +3231,7 @@ function renderOmicsGenome(g){
     '<span class="stat"><b>'+fmt(allCds.length)+'</b>CDS</span>'+
     '<span class="stat"><b>'+fmt(withSeq)+'</b>with CDS/PEP sequence</span>'+
     '<span class="stat"><b>'+fmt((g.structures||[]).length)+'</b>3D models</span></div>';
-  var maps=accs.slice(0,6).map(genomeMapSvg).join('');
+  var maps='<div id="gbdraw-map" class="gbdraw-map"><div class="omics-loading"><span class="spin"></span>Loading GBdraw genome map…</div></div>';
   var accCols=[
     {en:'Accession',zh:'编号',fmt:function(a){return link('https://www.ncbi.nlm.nih.gov/nuccore/'+encodeURIComponent(a.accession),esc(a.accession));}},
     {en:'Length',zh:'长度',cls:'num',fmt:function(a){return a.length?fmt(a.length)+' nt':'—';}},
@@ -2270,7 +3240,8 @@ function renderOmicsGenome(g){
   ];
   if(el){
     el.innerHTML=summary+maps+table('genome-acc-table',accCols,accs,{max:420})+
-      '<p class="omics-note">Genome annotations come from the local genome_annotations layer (GFF3/GB per accession). Maps show up to 12 CDS per accession; the CDS/PEP section below is complete.</p>';
+      '<p class="omics-note">Genome maps are rendered by GBdraw from the representative GenBank record; circular genomes use a circular map and linear genomes use a linear map. The CDS/PEP table below is complete.</p>';
+    renderGbdrawMap(g, accs[0], el);
   }
   if(cdsEl){
     if(!allCds.length){ cdsEl.innerHTML='<p class="omics-note">No CDS features in the annotation files.</p>'; }
@@ -2313,9 +3284,10 @@ function renderOmicsGenome(g){
         }},
         {en:'Source',zh:'来源',fmt:function(p){return p.src?chip(p.src):'—';}},
         {en:'Variants',zh:'变体',cls:'num',fmt:function(p){return p.n_variants?fmt(p.n_variants):'—';}},
-        {en:'3D',zh:'3D',fmt:function(p){
+        {en:'3D',zh:'3D',fmt:function(p,c,i){
           if(!p.fas) return '—';
-          return link('/structures3d/rvpsd.html?species='+encodeURIComponent(p.viewer_species||'')+'&fas='+encodeURIComponent(p.fas),'Open ↗');
+          return '<button type="button" class="btn sv-open" data-i="'+i+'">'+esc(L('View 3D','页面内查看'))+'</button> '+
+            link('/structures3d/rvpsd.html?species='+encodeURIComponent(p.viewer_species||'')+'&fas='+encodeURIComponent(p.fas),'↗');
         }}
       ];
       if(!g.structures.length){
@@ -2325,10 +3297,181 @@ function renderOmicsGenome(g){
       }else{
         stEl.innerHTML='<div class="statline"><span class="stat"><b>'+fmt(g.structures.length)+'</b>reference-protein models</span>'+
           (g.structure_other_strains?'<span class="stat"><b>'+fmt(g.structure_other_strains)+'</b>other-strain models not shown</span>':'')+'</div>'+
+          structViewerHtml(g.structures)+
           table('struct-table',stCols,g.structures,{max:520,caption:'Reference-sequence protein structures'})+
           '<p class="omics-note">Reference-sequence protein structures only (protein accessions matched to CDS of RefSeq/reference nucleotide records). '+(g.structure_source?('Source: '+esc(g.structure_source)+'.'):'')+' pLDDT bins: ≥90 very high, 70–90 confident, 50–70 low, &lt;50 very low.</p>';
+        initStructViewer(g.structures);
       }
     }
+  }
+}
+/* ---- inline protein-structure viewer (3Dmol) ----------------------------
+ * The RVPSD atlas keeps models in /structures3d/<dir>/<fas>.pdb. The profile
+ * page renders the same models in place so a row no longer has to leave the
+ * page; the full viewer stays one click away.
+ * ----------------------------------------------------------------------*/
+var MOL3D_PROMISE = null, SV_VIEWER = null;
+var SV_DIRS = ['structures_fullatom', 'structures_fullatom_afdb', 'structures_fullatom_domains',
+  'structures_fullatom_candidates', 'structures_fullatom_vp', 'structures'];
+function load3Dmol() {
+  if (window.$3Dmol) return Promise.resolve();
+  if (MOL3D_PROMISE) return MOL3D_PROMISE;
+  MOL3D_PROMISE = new Promise(function (res, rej) {
+    var s = document.createElement('script');
+    s.src = '/lib/3dmol/3Dmol-min.js';
+    s.async = true;
+    s.onload = function () { res(); };
+    s.onerror = function () { MOL3D_PROMISE = null; rej(new Error('3Dmol load failed')); };
+    document.head.appendChild(s);
+  });
+  return MOL3D_PROMISE;
+}
+/* New RVPSD bundles carry the file path in `url`; older ones only have `fas`
+ * and need the directory scan. */
+function svModelUrl(p) {
+  var u = String((p && p.url) || '');
+  if (u) {
+    if (/^https?:/i.test(u)) return Promise.resolve(u);
+    return Promise.resolve(u.charAt(0) === '/' ? u : '/structures3d/' + u);
+  }
+  var fas = String((p && p.fas) || '');
+  if (!fas) return Promise.reject(new Error('no model path'));
+  var base = /\.(pdb|cif)$/i.test(fas) ? fas : fas + '.pdb';
+  var i = 0;
+  function next() {
+    if (i >= SV_DIRS.length) return Promise.reject(new Error('model file not found'));
+    var url = '/structures3d/' + SV_DIRS[i++] + '/' + encodeURIComponent(base);
+    return fetch(url, { method: 'HEAD' }).then(function (r) {
+      return r.ok ? url : next();
+    }).catch(next);
+  }
+  return next();
+}
+function structViewerHtml(list) {
+  if (!list || !list.length) return '';
+  var opts = list.map(function (p, i) {
+    return '<option value="' + i + '">' + esc(p.product || p.acc || p.fas) +
+      ' · pLDDT ' + (p.plddt == null ? '—' : fmt(p.plddt)) + '</option>';
+  }).join('');
+  return '<div class="sv-card">' +
+    '<div class="sv-h"><b>' + esc(L('3D structure preview', '3D 结构预览')) + '</b>' +
+    '<select id="sv-pick" aria-label="' + esc(L('Choose a structure', '选择结构模型')) + '">' + opts + '</select>' +
+    '<span class="sv-meta" id="sv-meta"></span>' +
+    '<a class="sv-atlas" id="sv-atlas" href="/structures3d/rvpsd.html" target="_blank" rel="noopener">' +
+    esc(L('Full viewer ↗', '完整查看器 ↗')) + '</a></div>' +
+    '<div class="sv-canvas" id="sv-canvas"><span class="omics-note" style="padding:12px;display:block">' +
+    esc(L('Loading the first model…', '正在载入第一个模型…')) + '</span></div>' +
+    '<p class="omics-note">' + esc(L('Ribbon coloured by pLDDT when the model provides it, otherwise along the sequence; drag to rotate, scroll to zoom. Computational models, not experimental structures.',
+      '有 pLDDT 时按 pLDDT 着色，否则按序列彩虹着色；拖动旋转、滚轮缩放。计算模型，非实验结构。')) + '</p></div>';
+}
+function showStructure(p) {
+  var host = document.getElementById('sv-canvas');
+  if (!host || !p || (!p.fas && !p.url)) return Promise.reject(new Error('no model'));
+  var meta = document.getElementById('sv-meta');
+  var atlas = document.getElementById('sv-atlas');
+  var viewerUrl = '/structures3d/rvpsd.html?species=' + encodeURIComponent(p.viewer_species || '') +
+    '&fas=' + encodeURIComponent(p.fas || '');
+  if (atlas) atlas.href = viewerUrl;
+  if (meta) meta.textContent = (p.product || p.acc || '') + ' · pLDDT ' + (p.plddt == null ? '—' : fmt(p.plddt));
+  host.innerHTML = '<span class="omics-note" style="padding:12px;display:block">' +
+    esc(L('Loading 3D model…', '正在载入三维模型…')) + '</span>';
+  var fmtType = String(p.fmt || (/\.cif$/i.test(p.url || '') ? 'cif' : 'pdb'));
+  return load3Dmol().then(function () {
+    return svModelUrl(p).then(function (url) {
+      return fetch(url, { cache: 'force-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      });
+    });
+  }).then(function (text) {
+    if (!window.$3Dmol) throw new Error('3Dmol missing');
+    host.innerHTML = '';
+    if (!SV_VIEWER) SV_VIEWER = window.$3Dmol.createViewer(host, { backgroundColor: 'white' });
+    var grad = new window.$3Dmol.Gradient.ROYGB(50, 100);
+    SV_VIEWER.clear();
+    SV_VIEWER.addModel(text, fmtType);
+    /* Some bundles are CA-trace ensembles with one model per numeric chain;
+       render the first model only and colour the ribbon along the sequence.
+       pLDDT B-factors are used when present, otherwise the spectrum. */
+    var chains = {};
+    try {
+      SV_VIEWER.getModel().selectedAtoms({}).forEach(function (a) {
+        if (a.chain != null) chains[a.chain] = 1;
+      });
+    } catch (e) {}
+    var keys = Object.keys(chains);
+    var ensemble = keys.length > 1 && keys.every(function (c) { return /^\d+$/.test(c); });
+    /* AlphaFold/ESMFold store pLDDT in the B column (0-100). Other bundles use
+       B for something else, so colour by sequence position instead. */
+    var bmax = 0;
+    try {
+      SV_VIEWER.getModel().selectedAtoms({}).forEach(function (a) {
+        var b = Number(a.b) || 0;
+        if (b > bmax) bmax = b;
+      });
+    } catch (e) {}
+    var plddt = bmax > 0 && bmax <= 100;
+    var style = plddt
+      ? { cartoon: { colorfunc: function (atom) { return grad.valueToHex(atom.b || 0); } } }
+      : { cartoon: { color: 'spectrum' } };
+    SV_VIEWER.setStyle({}, {});
+    SV_VIEWER.setStyle(ensemble ? { chain: keys[0] } : {}, style);
+    if (ensemble && meta) meta.textContent += ' · ' + esc(L('model 1 of ' + keys.length, '第 1 / ' + keys.length + ' 个模型'));
+    SV_VIEWER.zoomTo();
+    SV_VIEWER.zoom(1.15);
+    SV_VIEWER.rotate(12, 'y');
+    SV_VIEWER.render();
+    if (SV_VIEWER.spin) SV_VIEWER.spin('y', 0.55);
+    return true;
+  }).catch(function (e) {
+    host.innerHTML = '<p class="omics-note" style="padding:12px">' +
+      esc(L('This model could not be rendered in the page', '该模型无法在页面内渲染') + ' (' + e.message + '). ') +
+      '<a href="' + viewerUrl + '" target="_blank" rel="noopener">' +
+      esc(L('Open it in the full viewer ↗', '在完整查看器中打开 ↗')) + '</a></p>';
+    throw e;
+  });
+}
+function initStructViewer(list) {
+  var box = document.getElementById('structures-content');
+  var pick = document.getElementById('sv-pick');
+  if (!box || !pick || !list || !list.length) return;
+  function pickIndex(i) {
+    var p = list[Number(i)];
+    if (!p) return Promise.reject(new Error('no model'));
+    pick.value = String(i);
+    return showStructure(p);
+  }
+  pick.onchange = function () { pickIndex(this.value).catch(function () {}); };
+  Array.prototype.forEach.call(box.querySelectorAll('.sv-open'), function (b) {
+    b.onclick = function () {
+      var i = Number(b.getAttribute('data-i'));
+      pickIndex(i).catch(function () {});
+      var cardEl = box.querySelector('.sv-card');
+      if (cardEl && cardEl.scrollIntoView) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var card = box.querySelector('.sv-card');
+      if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  });
+  /* Start with the first model that actually has a file in this deployment,
+     once the card is near the viewport (3Dmol + the model are ~2 MB). */
+  function autoStart() {
+    (function autoPick(i) {
+      if (i >= list.length) return;
+      pickIndex(i).catch(function () { autoPick(i + 1); });
+    })(0);
+  }
+  var card = box.querySelector('.sv-card');
+  if (card && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.disconnect();
+        autoStart();
+      });
+    }, { rootMargin: '300px 0px' });
+    io.observe(card);
+  } else {
+    autoStart();
   }
 }
 function renderReferences(d){
@@ -2631,29 +3774,38 @@ function plotGeoMap(countriesList,totalRecords,mappedRecords){
   setChartSub('chart-geo-map','n = '+fmt(mappedRecords)+' mapped / '+fmt(totalRecords)+' total records');
   if(!rows.length){chartEmpty('chart-geo-map','No mappable country records.');return;}
   ensurePlotly().then(function(){
+    var maxC=Math.max.apply(null,rows.map(function(x){return x.count;}))||1;
     return pvPlot(el,[
+      /* Warm, low-contrast country shading; the blue scale is reserved for the
+         bubbles so the map and the legend tell one story. */
       {type:'choropleth',locationmode:'country names',
        locations:rows.map(function(x){return x.name;}),
        z:rows.map(function(x){return x.count;}),
-       colorscale:PLOTLY_BLUES,showscale:false,
-       marker:{line:{color:'#ffffff',width:.5}},
+       colorscale:[[0,'#fdf1e4'],[0.5,'#f6ddc2'],[1,'#ecc79e']],
+       showscale:false,zmin:0,zmax:maxC,
+       marker:{line:{color:'#e9edf1',width:.4}},
        customdata:rows.map(function(x){return x.count;}),
        hovertemplate:'%{location}<br><b>%{customdata}</b> records<extra></extra>'},
       {type:'scattergeo',locationmode:'country names',
        locations:rows.map(function(x){return x.name;}),
-       mode:'markers',
-       marker:{size:9,color:rows.map(function(x){return x.count;}),
-         colorscale:PLOTLY_BLUES,showscale:true,
+       mode:'markers+text',
+       text:rows.map(function(x){return x.name;}),
+       /* cycle four anchor points so labels in dense regions (Europe) separate */
+       textposition:rows.map(function(x,i){return ['top center','bottom center','middle right','middle left'][i%4];}),
+       textfont:{size:9.5,color:'#2f4459',family:CHART_FONT},
+       cliponaxis:false,
+       marker:{size:9.5,color:rows.map(function(x){return x.count;}),
+         colorscale:PLOTLY_BLUES,showscale:true,cmin:0,cmax:maxC,
          colorbar:{title:{text:'Sequences',font:{size:10.5}},thickness:11,len:.68,outlinewidth:0},
-         line:{color:'#fff',width:1.2}},
+         line:{color:'#fff',width:1.2},opacity:.92},
        customdata:rows.map(function(x){return x.count;}),
        hovertemplate:'%{location}<br><b>%{customdata}</b> records<extra></extra>'}
     ],chartLayout({
       margin:{l:0,r:0,t:0,b:0},
       geo:{scope:'world',projection:{type:'natural earth'},
-        showland:true,landcolor:'#f5e6d3',showocean:true,oceancolor:'#eaf2f8',
-        showcountries:true,countrycolor:'#c9d3dc',showcoastlines:true,coastlinecolor:'#9fb3c8',
-        bgcolor:'#fff',lakecolor:'#eaf2f8'}
+        showland:true,landcolor:'#fdf5e9',showocean:true,oceancolor:'#e3edf8',
+        showcountries:true,countrycolor:'#d9e0e6',showcoastlines:true,coastlinecolor:'#b9c9d8',
+        bgcolor:'#fff',lakecolor:'#e3edf8',showframe:false}
     }),chartConfig());
   }).catch(function(){chartEmpty('chart-geo-map','Plotly failed to load.');});
 }
@@ -2699,17 +3851,35 @@ function hostGenusRows(rows){
   function sorted(m){return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return b.records-a.records;});}
   return {genera:sorted(map),families:sorted(famMap),familyRecords:familyRecords};
 }
+function hostGenusAxis(max){
+  var raw=Math.max(1,max)/5,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;
+  var nf=f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10;
+  var step=nf*p,ticks=[];
+  for(var i=5;i>=0;i--) ticks.push(Math.round(step*i*100)/100);
+  return {max:step*5,ticks:ticks};
+}
 function hostGenusCssBars(el,data){
   var max=1;
   data.forEach(function(x){if(x.records>max)max=x.records;});
+  var ax=hostGenusAxis(max);
   var top=data.slice(0,15);
   el.classList.add('chart-css-bars');
-  el.innerHTML='<div class="bar-list">'+top.map(function(x){
-    var pct=Math.max(2,Math.round(x.records/max*100));
-    return '<div class="bar-row"><span class="bl" title="'+esc(x.genus)+'">'+esc(x.genus)+'</span>'+
-      '<span class="bar"><i style="width:'+pct+'%"></i></span>'+
-      '<span class="bn">'+fmt(x.records)+'</span></div>';
-  }).join('')+'</div>';
+  var labels=top.map(function(x){
+    var short=x.genus.replace(/\s*\(\d+\s*genera?\)\s*$/i,'');
+    return '<span class="cl" title="'+esc(x.genus)+'"><span>'+esc(short)+'</span></span>';
+  }).join('');
+  el.innerHTML='<div class="col-chart-wrap">'+
+    '<div class="col-yaxis" aria-hidden="true">'+ax.ticks.map(function(t,i){
+      return '<span style="top:'+(i*20)+'%">'+fmt(t)+'</span>';
+    }).join('')+'</div>'+
+    '<div class="col-main">'+
+      '<div class="col-chart">'+top.map(function(x){
+        var pct=Math.max(1.5,x.records/ax.max*100);
+        return '<div class="col" title="'+esc(x.genus)+' · '+fmt(x.records)+' records"><span class="cbar" style="height:'+pct.toFixed(2)+'%">'+
+          '<span class="cv">'+fmt(x.records)+'</span></span></div>';
+      }).join('')+'</div>'+
+      '<div class="col-labels">'+labels+'</div>'+
+    '</div></div>';
   el.setAttribute('role','img');
   el.setAttribute('aria-label','Host genus distribution: top '+top.length+' of '+data.length+' genera by record count.');
   if(document.getElementById('host-genus-table')) el.setAttribute('aria-describedby','host-genus-table');
@@ -2717,21 +3887,17 @@ function hostGenusCssBars(el,data){
 function plotHostGenus(rows){
   var el=document.getElementById('chart-host-genus');
   if(!el) return;
-  var data=hostGenusRows(rows).genera.slice(0,30);
+  var all=hostGenusRows(rows).genera;
+  var data=all.slice(0,6);
+  var rest=all.slice(6);
+  if(rest.length){
+    var other=rest.reduce(function(s,x){return s+(Number(x.records)||0);},0);
+    data.push({genus:'Other ('+rest.length+' genera)',records:other});
+  }
   if(!data.length){chartEmpty('chart-host-genus','No host records.');return;}
-  var small=!!(window.matchMedia&&window.matchMedia('(max-width:640px)').matches);
-  if(small){hostGenusCssBars(el,data);el.setAttribute('role','img');el.setAttribute('aria-label','Host genus distribution, top '+data.length+' genera by record count; exact counts in the host genus table below.');return;}
-  ensurePlotly().then(function(){
-    return pvPlot(el,[{
-      x:data.map(function(x){return x.genus;}),y:data.map(function(x){return x.records;}),
-      type:'bar',marker:{color:'#4a6cf7',line:{color:'#fff',width:.6}},
-      hovertemplate:'%{x}<br><b>%{y}</b> records<extra></extra>'
-    }],chartLayout({
-      margin:{l:52,r:16,t:8,b:92},
-      xaxis:{tickangle:-45,automargin:true,gridcolor:'#fff',zeroline:false},
-      yaxis:{title:{text:'Records',font:{size:11.5}},gridcolor:'#eef2f5',zeroline:false,rangemode:'tozero'}
-    }),chartConfig());
-  }).catch(function(){chartEmpty('chart-host-genus','Plotly failed to load.');});
+  // A 7-category bar chart does not justify loading Plotly (~1 MB over the wire);
+  // the CSS column chart keeps the dossier page Plotly-free.
+  hostGenusCssBars(el,data);
 }
 function variationMatrix(v){
   var L=Math.max(Number(v.length)||0,0);
@@ -2830,7 +3996,7 @@ function renderOmicsTrends(d){
   var charts='<div class="chart-grid">'+
     chartPanel('chart-temporal','Temporal distribution · 时间分布','Records by collection year; hover for counts.', '' )+
     chartPanel('chart-geo-bars','Geographic distribution · 地理分布','Top 15 countries + Other; stacked by collection period.','')+
-    chartPanel('chart-geo-map','Geographic map · 地理地图','Background shading and bubbles use GenBank Geo_Location counts; country names mapped the same way as Explorer.','wide map')+
+    chartPanel('chart-geo-map',L('Geographic map','地理地图'),'Background shading and bubbles use GenBank Geo_Location counts; country names mapped the same way as Explorer.','wide map')+
     chartPanel('chart-top-countries','','Ranked by GenBank record count; same Blues scale as the map.','wide')+
   '</div>';
   var countCols=[
@@ -2840,11 +4006,13 @@ function renderOmicsTrends(d){
   function countRows(items){return (items||[]).map(function(x){return {'0':x[0],'1':x[1]};});}
   function block(label,rows,id){
     if(!rows.length) return '';
-    return '<h4 style="margin:12px 0 4px;font-size:12.5px;color:var(--navy)">'+esc(label)+'</h4>'+
-      table(id,countCols,rows,{max:320});
+    return '<div class="count-card"><h4>'+esc(label)+'</h4>'+
+      table(id,countCols,rows,{max:240})+'</div>';
   }
+  /* The five count tables are short and narrow, so they sit in a responsive
+     grid instead of five full-width stacks. */
   var details='<details class="acc" style="margin-top:12px"><summary>Count tables · 全部计数（年份 / 国家 / 宿主 / 片段 / 完整性）</summary>'+
-    '<div style="padding:4px 12px 12px">'+
+    '<div class="count-grid">'+
       block('Records by year · 按年份',countRows(t.years),'trend-year-table')+
       block('Records by country · 按国家',countRows(t.countries),'trend-country-table')+
       block('Records by host · 按宿主',countRows(t.hosts),'trend-host-table')+
@@ -2864,6 +4032,235 @@ function renderOmicsTrends(d){
   plotGeoMap(countriesList,totalRecords,mappedRecords);
   plotTopCountries(countriesList,totalRecords,mappedRecords);
   setTimeout(resizeCharts,120);
+}
+
+/* ── Overview · Distribution & timeline (P2) ──────────────────────────────
+ * The same sequence bundle that powers Sequence → Trends, promoted to the
+ * overview: 1/2/5-year bins, grouping by country / host / completeness, and
+ * click-to-filter on the record table. Deliberately no second chart stack —
+ * the four full trend charts stay in the Sequence module. */
+var OV_TL=null;
+var OV_TL_COLORS=['#1f6fa9','#2c6e49','#b7553f','#6b5b95','#c98a2e','#3f8fa8','#8a5a83','#5d6b7a','#a8b3bd'];
+function ovTlGroupOf(r,mode){
+  if(mode==='host'){ var h=String(r.host||'').trim(); return h||'Unknown host'; }
+  if(mode==='completeness'){
+    var c=String(r.completeness||'').toLowerCase();
+    return c==='complete'?'Complete':c==='partial'?'Partial':(c?'Other':'Unknown');
+  }
+  var co=String(r.country||'').trim(); return co||'Unknown';
+}
+function ovTlDated(){
+  if(!OV_TL) return [];
+  return OV_TL.rows.filter(function(r){
+    var y=Number(r.year);
+    return y>=1900&&y<=2100;
+  });
+}
+function ovTlTableRows(){
+  if(!OV_TL) return [];
+  var rows=ovTlDated();
+  var sel=OV_TL.sel;
+  if(sel){
+    rows=rows.filter(function(r){
+      var y=Number(r.year);
+      if(y<sel.from||y>sel.to) return false;
+      var raw=ovTlGroupOf(r,OV_TL.group);
+      return sel.group==='Other'?OV_TL.keep.indexOf(raw)<0:raw===sel.group;
+    });
+  }
+  return rows;
+}
+function ovTlPaintTable(){
+  var box=document.getElementById('ov-tl-table');
+  if(!box) return;
+  var rows=ovTlTableRows();
+  if(!rows.length){
+    box.innerHTML='<p class="omics-note">'+esc(L('No records in this selection.','该筛选下没有记录。'))+'</p>';
+    return;
+  }
+  var cols=[
+    {en:'Accession',zh:'编号',fmt:function(r){return link('https://www.ncbi.nlm.nih.gov/nuccore/'+encodeURIComponent(r.accession||''),esc(r.accession||'—'));}},
+    {en:'Year',zh:'年份',cls:'num',k:'year'},
+    {en:'Country',zh:'国家',fmt:function(r){return esc(r.country||'—');}},
+    {en:'Host',zh:'宿主',fmt:function(r){return esc(clip(r.host||'—',70));}},
+    {en:'Completeness',zh:'完整性',fmt:function(r){var c=String(r.completeness||'');return c?chip(c,c==='complete'?'green':'amber'):'—';}},
+    {en:'Segment',zh:'片段',fmt:function(r){return esc(r.segment||'—');}},
+    {en:'Reference',zh:'参考',fmt:function(r){return r.reference_sequence?chip('reference','green'):'—';}}
+  ];
+  box.innerHTML=pagedTable('ov-tl-records',cols,rows,{pageSize:50,max:420,caption:'Timeline records'});
+  pagedRender('ov-tl-records');
+}
+function ovTlPaintSelection(){
+  var box=document.getElementById('ov-tl-sel');
+  if(!box) return;
+  var sel=OV_TL&&OV_TL.sel;
+  var n=ovTlTableRows().length;
+  if(!sel){
+    box.innerHTML='<span class="ov-tl-seln">'+fmt(n)+' '+esc(L('dated records shown','条有日期的记录'))+'</span>';
+    return;
+  }
+  box.innerHTML='<span class="ov-tl-selchip"><b>'+esc(sel.group)+'</b> · '+esc(sel.from+'–'+sel.to)+'</span>'+
+    '<button type="button" class="btn ghost" id="ov-tl-clear">'+esc(L('Clear ×','清除 ×'))+'</button>'+
+    '<span class="ov-tl-seln">'+fmt(n)+' '+esc(L('records in selection','条记录'))+'</span>';
+  var clear=document.getElementById('ov-tl-clear');
+  if(clear) clear.onclick=function(){
+    OV_TL.sel=null;
+    ovTlPaintSelection();ovTlPaintTable();ovTlDraw();
+  };
+}
+function ovTlDraw(){
+  if(!OV_TL) return;
+  var el=document.getElementById('chart-ov-timeline');
+  if(!el) return;
+  var mode=OV_TL.group, bin=OV_TL.bin;
+  var coarse=!!(window.matchMedia&&window.matchMedia('(max-width:700px)').matches);
+  var dated=ovTlDated();
+  if(!dated.length){
+    el.innerHTML='<div class="chart-empty">'+esc(L('No dated records in this build.','本次构建没有带日期的记录。'))+'</div>';
+    return;
+  }
+  var totals={};
+  dated.forEach(function(r){
+    var g=ovTlGroupOf(r,mode);
+    totals[g]=(totals[g]||0)+1;
+  });
+  var byCount=Object.keys(totals).sort(function(a,b){return totals[b]-totals[a]||a.localeCompare(b);});
+  var keep=byCount.slice(0,8);
+  var useOther=byCount.length>keep.length;
+  var groups=keep.concat(useOther?['Other']:[]);
+  OV_TL.keep=keep;
+  var buckets={};
+  groups.forEach(function(g){buckets[g]={};});
+  dated.forEach(function(r){
+    var raw=ovTlGroupOf(r,mode);
+    var g=keep.indexOf(raw)>=0?raw:(useOther?'Other':raw);
+    if(!buckets[g]) buckets[g]={};
+    var y=Number(r.year);
+    var start=Math.floor(y/bin)*bin;
+    var e=buckets[g][start]||(buckets[g][start]={n:0,accs:[]});
+    e.n++;
+    if(e.accs.length<6) e.accs.push(r.accession||'');
+  });
+  var minYear=Infinity,maxYear=-Infinity;
+  dated.forEach(function(r){var y=Number(r.year);if(y<minYear)minYear=y;if(y>maxYear)maxYear=y;});
+  var traces=[],legend=[];
+  groups.forEach(function(g,i){
+    var color=OV_TL_COLORS[Math.min(i,OV_TL_COLORS.length-1)];
+    var data=buckets[g]||{};
+    var xs=[],ys=[],sizes=[],custom=[];
+    Object.keys(data).map(Number).sort(function(a,b){return a-b;}).forEach(function(start){
+      var e=data[start];
+      var lo=Math.max(start,minYear), hi=Math.min(start+bin-1,maxYear);
+      xs.push((start+bin/2));
+      ys.push(g);
+      sizes.push(Math.min(34,6+Math.sqrt(e.n)*(coarse?2.0:2.4)));
+      custom.push({label:(lo===hi?String(lo):lo+'–'+hi),n:e.n,accs:e.accs.join(', ')});
+    });
+    traces.push({
+      type:'scatter',mode:'markers',name:g,x:xs,y:ys,
+      marker:{size:sizes,color:color,line:{color:'#fff',width:1},opacity:0.88,sizemode:'diameter'},
+      cliponaxis:false,
+      customdata:custom,
+      hovertemplate:'<b>%{y}</b> · %{customdata.label}<br><b>%{customdata.n}</b> records'+
+        '<br><span style="opacity:.75">%{customdata.accs}</span><extra></extra>'
+    });
+    legend.push('<span><i style="background:'+color+'"></i>'+esc(g)+'</span>');
+  });
+  var height=Math.max(coarse?240:220,(coarse?74:84)+groups.length*(coarse?32:34));
+  el.style.height=height+'px';
+  ensurePlotly().then(function(){
+    var layout=chartLayout({
+      height:height,
+      margin:{l:coarse?104:150,r:coarse?34:24,t:12,b:38},
+      showlegend:false,
+      hovermode:'closest',
+      xaxis:{title:{text:L('Year','年份'),font:{size:11.5}},gridcolor:'#eef2f5',zeroline:false,linecolor:'#dbe4ec',range:[minYear-2,maxYear+2]},
+      yaxis:{type:'category',categoryorder:'array',categoryarray:groups.slice().reverse(),
+        tickvals:groups.slice().reverse(),
+        ticktext:groups.slice().reverse().map(function(x){return coarse&&x.length>22?x.slice(0,20)+'…':x;}),
+        gridcolor:'#f3f6f8',zeroline:false,linecolor:'#dbe4ec',tickfont:{size:coarse?10:11}},
+      hoverlabel:{bgcolor:'#fff',bordercolor:'#cfdae4',font:{family:CHART_FONT,size:11.5,color:'#2c3e50'}}
+    });
+    return window.Plotly.react(el,traces,layout,chartConfig()).then(function(){
+      if(el.removeAllListeners) el.removeAllListeners('plotly_click');
+      el.on('plotly_click',function(ev){
+        var p=ev&&ev.points&&ev.points[0];
+        if(!p) return;
+        var start=Math.floor((Number(p.x)-bin/2)/bin)*bin;
+        var lo=Math.max(start,minYear), hi=Math.min(start+bin-1,maxYear);
+        OV_TL.sel={group:String(p.y),from:lo,to:hi};
+        ovTlPaintSelection();ovTlPaintTable();
+      });
+      el.setAttribute('role','img');
+      el.setAttribute('aria-label','Dated records by '+(mode==='host'?'host':mode==='completeness'?'completeness':'country')+', '+bin+'-year bins. Click a point to filter the table.');
+    });
+  }).catch(function(){
+    el.innerHTML='<div class="chart-empty">Plotly failed to load.</div>';
+  });
+  var leg=document.getElementById('ov-tl-legend');
+  if(leg) leg.innerHTML=legend.join('')+'<span class="note">'+esc(L('circle size = records in the bin','圆点大小＝该时间段记录数'))+'</span>';
+}
+function renderOverviewTimeline(d){
+  var el=document.getElementById('timeline-content');
+  if(!el||el.dataset.rendered==='1') return;
+  el.dataset.rendered='1';
+  if(!d||!d.rows||!d.rows.length){
+    el.innerHTML='<p class="omics-note">'+esc(L('No GenBank records with dates in this build.','本次构建没有带日期的 GenBank 记录。'))+'</p>';
+    return;
+  }
+  var rows=d.rows, dated=rows.filter(function(r){var y=Number(r.year);return y>=1900&&y<=2100;});
+  var years=dated.map(function(r){return Number(r.year);});
+  var ymin=years.length?Math.min.apply(null,years):'—';
+  var ymax=years.length?Math.max.apply(null,years):'—';
+  var t=d.trends||{};
+  /* Phones: 1-year bins turn 57 years into a hairball and long country rows
+     leave no room for markers. Start at 5 years there, keep 1 year on desktop. */
+  var coarse=!!(window.matchMedia&&window.matchMedia('(max-width:700px)').matches);
+  var initialBin=coarse?5:1;
+  OV_TL={rows:rows,bin:initialBin,group:'country',sel:null,keep:[]};
+  var href=moduleHref('sequence',CURRENT&&CURRENT.slug)+'#trends';
+  el.innerHTML='<div class="statline">'+
+      '<span class="stat"><b>'+fmt(dated.length)+'</b>'+esc(L('dated records','有日期'))+'</span>'+
+      '<span class="stat"><b>'+esc(years.length?ymin+'–'+ymax:'—')+'</b>'+esc(L('year range','年份'))+'</span>'+
+      '<span class="stat"><b>'+fmt((t.countries||[]).length)+'</b>'+esc(L('countries','国家'))+'</span>'+
+      '<span class="stat"><b>'+fmt((t.hosts||[]).length)+'</b>'+esc(L('hosts','宿主'))+'</span>'+
+    '</div>'+
+    '<div class="ov-tl-tools">'+
+      '<div class="ov-tl-seg" role="group" aria-label="Time bin"><span class="ov-tl-lab">Time bin</span>'+
+        '<button type="button" class="btn'+(initialBin===1?' on':'')+'" data-ov-bin="1">1 yr</button>'+
+        '<button type="button" class="btn'+(initialBin===2?' on':'')+'" data-ov-bin="2">2 yr</button>'+
+        '<button type="button" class="btn'+(initialBin===5?' on':'')+'" data-ov-bin="5">5 yr</button></div>'+
+      '<label class="ov-tl-field">Group by <select id="ov-tl-group">'+
+        '<option value="country">Region / country 国家</option>'+
+        '<option value="host">Host 宿主</option>'+
+        '<option value="completeness">Completeness 完整性</option>'+
+      '</select></label>'+
+      '<a class="btn ghost" href="'+esc(href)+'">Full trends 完整趋势 ↗</a>'+
+    '</div>'+
+    '<div id="chart-ov-timeline" class="chart ov-tl-chart" role="img" aria-label="Dated records by country"></div>'+
+    '<div class="ov-tl-legend" id="ov-tl-legend"></div>'+
+    '<div class="ov-tl-sel" id="ov-tl-sel"></div>'+
+    '<div id="ov-tl-table"></div>'+
+    '<p class="omics-note">'+esc(L('Each circle is one group × time bin; circle size is the number of records. Click a circle to filter the record table below. Year is the local sequence table year (collection date where available, otherwise the GenBank release year). Counts are local-database counts, not official prevalence.','每个圆点＝一个分组 × 一个时间段，圆点大小是该段内记录数。点击圆点可筛选下方记录表。年份来自本地序列表（有采集日期时用采集日期，否则用 GenBank 发布日期）。计数为本地数据库计数，不代表官方流行率。'))+'</p>';
+  var bins=el.querySelectorAll('[data-ov-bin]');
+  Array.prototype.forEach.call(bins,function(btn){
+    btn.onclick=function(){
+      Array.prototype.forEach.call(bins,function(x){x.classList.remove('on');});
+      btn.classList.add('on');
+      OV_TL.bin=Number(btn.getAttribute('data-ov-bin'))||1;
+      OV_TL.sel=null;
+      ovTlPaintSelection();ovTlPaintTable();ovTlDraw();
+    };
+  });
+  var sel=document.getElementById('ov-tl-group');
+  if(sel) sel.onchange=function(){
+    OV_TL.group=sel.value;
+    OV_TL.sel=null;
+    ovTlPaintSelection();ovTlPaintTable();ovTlDraw();
+  };
+  ovTlPaintSelection();
+  ovTlPaintTable();
+  ovTlDraw();
 }
 function renderOmicsVariation(v){
   var el=document.getElementById('variation-content'); if(!el||el.dataset.rendered==='1')return;
@@ -2903,7 +4300,7 @@ function renderOmicsVariation(v){
     '<span class="stat"><b>'+esc((v.mean_rate*100).toFixed(2))+'%</b>mean 1−max allele frequency</span></div>';
   var varExport='<div class="export-bar"><button type="button" class="btn" data-export="csv" data-table="var-table" data-filename="'+esc(pvdbFileName('variation-sites','csv'))+'">Download variable sites CSV</button></div>';
   var heat=chartPanel('chart-var-heatmap','Alignment matrix · 比对矩阵','Per-site A/T/G/C frequency; invariant positions are the reference base, variable sites use aligned frequencies.','wide var-chart');
-  var rate=chartPanel('chart-var-rate','Polymorphism rate curve · 多态率曲线','Red line = polymorphism rate; triangles mark the Top 10 hotspots.','wide var-rate');
+  var rate=chartPanel('chart-var-rate',L('Polymorphism rate curve','多态率曲线'),'Red line = polymorphism rate; triangles mark the Top 10 hotspots.','wide var-rate');
   var hotCols=[
     {en:'Position',zh:'位点',cls:'num',fmt:function(x){return fmt(x.p);}},
     {en:'Ref',zh:'参考碱基',fmt:function(x){return esc(x.r);}},
@@ -2921,7 +4318,7 @@ function renderOmicsVariation(v){
   ];
   var details='<details class="acc" style="margin-top:12px"><summary>Hotspots and all variable sites · 高变异位点与全部变异位点</summary>'+
     '<div style="padding:4px 12px 12px">'+
-      '<h4 style="margin:8px 0 5px;font-size:12.5px;color:var(--navy)">Top variable sites · 高变异位点</h4>'+
+      '<h4 style="margin:8px 0 5px;font-size:12.5px;color:var(--navy)">'+L('Top variable sites','高变异位点')+'</h4>'+
       table('hot-table',hotCols,(v.hotspots||[]).slice(0,20),{filter:false})+
       '<h4 style="margin:14px 0 5px;font-size:12.5px;color:var(--navy)">All variable sites · 全部变异位点</h4>'+
       pagedTable('var-table',siteCols,v.sites||[],{pageSize:100,max:520,caption:'All variable sites',export:[{kind:'csv',filename:pvdbFileName('variation-sites','csv'),label:'Download CSV'}]})+
@@ -2956,9 +4353,26 @@ function dbnPairs(dbn){
  * clipped above the top edge; RNAFigure derives the viewBox height from the
  * tallest arc and caps the height with a sqrt() mapping instead.
  * ------------------------------------------------------------------------*/
-var RNASON_BOX = { stack: [], idx: 0 };
-var RNA_WINDOW_DBN = null;       // lazily fetched /data/rna_window_dbn.json
-var RNA_WINDOW_DBN_STATE = 0;    // 0 idle, 1 loading, 2 ready, 3 failed
+/* 5'/3' terminal-window dot-bracket per accession (~2 KB), written by
+ * tools/split_rna_window_dbn.py. The library-wide 14 MB bundle stays only as
+ * the fallback for a rolling deploy, so a long-genome virus no longer pulls it
+ * just to draw its own two windows. */
+var RNA_WINDOW_ACC = {};
+function rnaWindowRow(acc) {
+  if (!RNA_WINDOW_ACC[acc]) {
+    RNA_WINDOW_ACC[acc] = fetch("/data/rna_window/" + encodeURIComponent(acc) + ".json", { cache: "force-cache" })
+      .then(function (r) {
+        if (r.ok) return r.json();
+        if (r.status !== 404) throw new Error("HTTP " + r.status);
+        return fetch("/data/rna_window_dbn.json", { cache: "force-cache" })
+          .then(function (x) { if (!x.ok) throw new Error("HTTP " + x.status); return x.json(); })
+          .then(function (idx) { return (idx && idx.records && idx.records[acc]) || null; });
+      })
+      .then(function (row) { return { row: row || null }; })
+      .catch(function () { delete RNA_WINDOW_ACC[acc]; return { error: true }; });
+  }
+  return RNA_WINDOW_ACC[acc];
+}
 
 function rnaPairsToArc(pairs) {
   return pairs.map(function (p) { return { i: p[0], j: p[1], c: "rf" }; });
@@ -3016,54 +4430,138 @@ function rnaSummary(rec) {
  * dot-bracket, but the 5'/3' terminal-window dot-brackets do exist library-wide.
  * Fetch that index once on demand and render real arc plots instead of a note. */
 function rnaWindowFigures(rec, box) {
-  function paint() {
-    var row = RNA_WINDOW_DBN && RNA_WINDOW_DBN.records && RNA_WINDOW_DBN.records[rec.accession];
+  function paint(res) {
+    if (res && res.error) {
+      box.innerHTML = rnaSummary(rec) +
+        '<p class="omics-note">5′/3′ 末端窗口结构图加载失败。可到 <a href="/features/?acc=' +
+        encodeURIComponent(rec.accession) + '">/features/</a> 查看。</p>';
+      return;
+    }
+    var row = res && res.row;
     if (!row) {
       box.innerHTML = rnaSummary(rec) +
         '<p class="omics-note">This segment is longer than 1,500 nt, so the full-length dot-bracket layer does not cover it, ' +
-        'and no 5\u2032/3\u2032 terminal-window dot-bracket is archived for this accession either. ' +
+        'and no 5′/3′ terminal-window dot-bracket is archived for this accession either. ' +
         'The RNAfold/BPfold statistics above are still available; the cross-virus explorer is at <a href="/features/?acc=' +
         encodeURIComponent(rec.accession) + '">/features/</a>.</p>';
       return;
     }
     var html = rnaSummary(rec);
     var w5 = row.w && row.w.w5, w3 = row.w && row.w.w3;
-    if (w5) html += rnaArcSvg({ dbn: w5.d }, 620, '5\u2032 \u672b\u7aef Arc plot');
-    if (w3) html += rnaArcSvg({ dbn: w3.d }, 620, '3\u2032 \u672b\u7aef Arc plot');
+    if (w5) html += rnaArcSvg({ dbn: w5.d }, 620, '5′ 末端 Arc plot');
+    if (w3) html += rnaArcSvg({ dbn: w3.d }, 620, '3′ 末端 Arc plot');
     var d = (w5 && w3 && w5.mfe != null && w3.mfe != null) ? (w3.mfe - w5.mfe) : null;
     html += '<p class="omics-note">' +
-      (d == null ? '' : '\u0394MFE(3\u2032\u22125\u2032) = <b>' + d.toFixed(1) + '</b> kcal/mol' +
-        (d < 0 ? '\uff08 3\u2032 \u66f4\u7a33\u5b9a\uff09' : d > 0 ? '\uff08 5\u2032 \u66f4\u7a33\u5b9a\uff09' : '\uff08\u4e24\u7aef\u76f8\u5f53\uff09') + '\u3002') +
-      '5\u2032/3\u2032 \u672b\u7aef 500 nt \u7a97\u53e3\u7684 RNAfold \u70b9\u62ec\u53f7\uff1bBPfold \u6ed1\u7a97\u53ea\u4fdd\u7559\u7edf\u8ba1\u3002' +
-      ' \u8ba1\u7b97\u9884\u6d4b\uff0c\u975e\u5b9e\u9a8c\u9a8c\u8bc1\u3002</p>';
+      (d == null ? '' : 'ΔMFE(3′−5′) = <b>' + d.toFixed(1) + '</b> kcal/mol' +
+        (d < 0 ? '（3′ 更稳定）' : d > 0 ? '（5′ 更稳定）' : '（两端相当）') + '。') +
+      '5′/3′ 末端 500 nt 窗口的 RNAfold 点括号；BPfold 滑窗只保留统计。' +
+      ' 计算预测，非实验验证。</p>';
     box.innerHTML = html;
     rnaZoomAll(box);
   }
+  box.innerHTML = rnaSummary(rec) + '<p class="omics-note">正在载入 5′/3′ 末端结构图…</p>';
+  rnaWindowRow(rec.accession).then(function (res) {
+    if (box.isConnected === false) return;
+    paint(res);
+  });
+}
 
-  if (RNA_WINDOW_DBN_STATE === 2) return paint();
-  if (RNA_WINDOW_DBN_STATE === 3) {
-    box.innerHTML = rnaSummary(rec) +
-      '<p class="omics-note">The 5\u2032/3\u2032 terminal-window dot-bracket index could not be loaded. ' +
-      'See <a href="/features/?acc=' + encodeURIComponent(rec.accession) + '">/features/</a>.</p>';
-    return;
+/* ---- ScanFold 2D structure panel (forna) --------------------------------
+ * /features/ and /virus-structure/ render the stable-region windows with a
+ * forna force-directed layout; the profile page reuses the same
+ * /api/scanfold/record/<acc> payload and the vendored forna build, loaded only
+ * when a record card is opened.
+ * ----------------------------------------------------------------------*/
+var FORNA_PROMISE = null;
+function loadForna() {
+  if (window.FornaContainer) return Promise.resolve();
+  if (FORNA_PROMISE) return FORNA_PROMISE;
+  function js(src) {
+    return new Promise(function (res, rej) {
+      var sc = document.createElement('script');
+      sc.src = src; sc.onload = res; sc.onerror = rej;
+      document.body.appendChild(sc);
+    });
   }
-  box.innerHTML = rnaSummary(rec) + '<p class="omics-note">\u6b63\u5728\u8f7d\u5165 5\u2032/3\u2032 \u672b\u7aef\u7ed3\u6784\u56fe\u2026</p>';
-  RNA_WINDOW_DBN_STATE = 1;
-  RNASON_BOX.stack.push(paint);
-  if (RNASON_BOX.stack.length > 1) return;
-  fetch("/data/rna_window_dbn.json", { cache: "force-cache" })
-    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then(function (d) { RNA_WINDOW_DBN = d; RNA_WINDOW_DBN_STATE = 2; flushRnaWindowQueue(); })
-    .catch(function () { RNA_WINDOW_DBN_STATE = 3; flushRnaWindowQueue(); });
+  FORNA_PROMISE = js('/lib/fornac/jquery.js')
+    .then(function () { return js('/lib/fornac/d3.js'); })
+    .then(function () { return js('/lib/fornac/fornac.js'); })
+    .catch(function (e) { FORNA_PROMISE = null; throw e; });
+  return FORNA_PROMISE;
 }
-function flushRnaWindowQueue() {
-  var q = RNASON_BOX.stack.slice();
-  RNASON_BOX.stack.length = 0;
-  q.forEach(function (fn) { try { fn(); } catch (e) {} });
+function sfPanelHtml(rec) {
+  var acc = rec && rec.accession;
+  if (!acc) return '';
+  return '<details class="sf-panel" data-sf-acc="' + esc(acc) + '" open>' +
+    '<summary>' + esc(L('2D structure panel · forna', '2D 结构面板 · forna 力导向')) + '</summary>' +
+    '<div class="sf-body"><p class="omics-note">' + esc(L('Loading window data…', '正在加载窗口数据…')) + '</p></div>' +
+    '</details>';
 }
-
+function renderSfPanel(details) {
+  if (details.getAttribute('data-sf-loaded') === '1') return;
+  details.setAttribute('data-sf-loaded', '1');
+  var body = details.querySelector('.sf-body');
+  var acc = details.getAttribute('data-sf-acc') || '';
+  if (!body || !acc) return;
+  body.innerHTML = '<p class="omics-note">' + esc(L('Loading window data for ', '正在加载 ') + acc + L('…', ' 的窗口数据…')) + '</p>';
+  fetch('/api/scanfold/record/' + encodeURIComponent(acc)).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (d) {
+    var regions = (d.regions || []).slice(0, 30);
+    if (!regions.length) throw new Error('no stable regions');
+    var id = 'sf-forna-' + String(acc).replace(/[^a-z0-9]/gi, '_');
+    body.innerHTML = '<div class="sf-panel-h"><b>' + esc(L('Structure panel', '结构面板')) + '</b><span>' +
+      esc(L('forna force-directed 2D', 'forna 力导向 2D')) + '</span><span class="sf-meta"></span></div>' +
+      '<div class="sf-dregions"></div>' +
+      '<div class="sf-forna" id="' + id + '"></div>' +
+      '<pre class="sf-ddbn"></pre>' +
+      '<p class="omics-note">' + esc(L('Click a stable region to redraw. Computational prediction, not experimental validation.',
+        '点击稳定区可切换；计算预测，非实验验证。')) + '</p>';
+    var chips = body.querySelector('.sf-dregions');
+    regions.forEach(function (rg, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sfreg';
+      b.textContent = rg.start + '\u2013' + rg.end + ' (z ' + fmt(rg.min_z, 1) + ')';
+      b.onclick = function () { pickSfRegion(body, d, i); };
+      chips.appendChild(b);
+    });
+    pickSfRegion(body, d, 0);
+  }).catch(function (e) {
+    var why = L('Per-window ScanFold data is not available for this record',
+                '该记录没有逐窗 ScanFold 数据');
+    body.innerHTML = '<p class="omics-note">' + esc(why) + ' (' + esc(e.message) + '). ' +
+      L('Open the cross-virus explorer at ', '可到 ') +
+      link('/features/?acc=' + encodeURIComponent(acc), '/features/') + L('.', ' 查看。') + '</p>';
+  });
+}
+function pickSfRegion(body, d, i) {
+  var rg = (d.regions || [])[i];
+  if (!rg) return;
+  Array.prototype.forEach.call(body.querySelectorAll('.sfreg'), function (b, k) {
+    b.classList.toggle('on', k === i);
+  });
+  var meta = body.querySelector('.sf-meta');
+  if (meta) meta.textContent = rg.start + '\u2013' + rg.end + ' · z ' + fmt(rg.min_z, 2);
+  var pre = body.querySelector('.sf-ddbn');
+  if (pre) pre.textContent = rg.structure || '';
+  loadForna().then(function () {
+    var box = body.querySelector('.sf-forna');
+    if (!box || !box.isConnected) return;
+    box.innerHTML = '';
+    try {
+      var w = Math.max(320, box.clientWidth || 600);
+      new FornaContainer('#' + box.id, {
+        initialSize: [w, 380], applyForce: true, allowPanning: true, zoomable: true
+      }).addRNA(rg.structure, { sequence: String(rg.seq || '').replace(/T/g, 'U') });
+    } catch (e) {
+      box.innerHTML = '<p class="omics-note" style="padding:10px">' + esc(L('forna render failed', 'forna 渲染失败')) + '</p>';
+    }
+  }).catch(function () {});
+}
 function rnaDetailHtml(rec) {
-  var out = "";
+  var out = sfPanelHtml(rec);
   if (rec.svg) {
     out += '<div class="rna-figure"><div class="rna-fig-h">Pre-rendered full 2D · ' + (rec.svg_kind || "SVG") +
       ' <span>' + link(rec.svg, 'open \u2197') + '</span></div><div class="rna-svg-embed" data-svg="' +
@@ -3071,7 +4569,7 @@ function rnaDetailHtml(rec) {
   }
   if (rec.dbn) {
     out += rnaArcSvg(rec) + rnaMountainSvg(rec);
-    out += '<details class="acc"><summary>Dot-bracket · 点括号结构（' + fmt(rec.dbn.length) + ' nt）</summary>' +
+    out += '<details class="acc">'+L('Dot-bracket (' + fmt(rec.dbn.length) + ' nt)','点括号结构（' + fmt(rec.dbn.length) + ' nt）')+'</summary>' +
       '<pre class="dbn">' + esc(rec.dbn) + '</pre></details>';
     out += seqBlock(rec.sequence, 'RNA sequence', ((rec.accession || 'rna') + '.fasta'));
   } else {
@@ -3087,6 +4585,11 @@ function renderRnaDetail(el) {
   var rec = RNA_DATA.records[i];
   box.innerHTML = rnaDetailHtml(rec);
   box.setAttribute('data-rendered', '1');
+  var sf = box.querySelector('details.sf-panel');
+  if (sf) {
+    if (sf.open) renderSfPanel(sf);
+    else sf.addEventListener('toggle', function () { if (sf.open) renderSfPanel(sf); });
+  }
   rnaZoomAll(box);
   var win = box.querySelector('[data-rna-windows]');
   if (win) rnaWindowFigures(rec, win);
@@ -3133,52 +4636,76 @@ function renderRna(d){
   }
   RNA_DATA=d;
   var s=d.summary||{};
+  var records=d.records.slice();
+  var rep=records.filter(function(r){return /^NC_/.test(String(r.accession||''));})[0] ||
+          records.slice().sort(function(a,b){return (Number(b.length)||0)-(Number(a.length)||0);})[0];
+  var repIdx=records.indexOf(rep);
+  var others=records.filter(function(r){return r!==rep;});
   var head='<div class="statline">'+
-    '<span class="stat"><b>'+fmt(s.records||d.records.length)+'</b>records 记录</span>'+
+    '<span class="stat"><b>1</b>representative</span>'+
+    '<span class="stat"><b>'+fmt(others.length)+'</b>other records</span>'+
     '<span class="stat"><b>'+fmt(s.full_length_2d||0)+'</b>full-length 2D</span>'+
     '<span class="stat"><b>'+fmt(s.with_svg||0)+'</b>pre-rendered SVG</span>'+
-    '<span class="stat"><b>'+fmt((s.segments||[]).length)+'</b>segments 片段</span>'+
+    '<span class="stat"><b>'+fmt((s.segments||[]).length)+'</b>'+esc(L('segments','片段'))+'</span>'+
     '<span class="stat"><b>'+fmt(s.bp_windows||0)+'</b>BPfold windows</span></div>';
   if(!s.full_length_2d) head+='<p class="omics-note">This virus has no full-length RNAfold dot-bracket record in the ≤1,500 nt layer (all its segments are &gt;1,500 nt). Each card below carries the 5′/3′ terminal-window RNAfold/BPfold statistics and, on expand, the 5′ and 3′ dot-bracket arc plots. Cross-virus explorer: <a href="/features/">/features/</a>.</p>';
-  var cards=d.records.map(function(r,i){
+  function rnaCard(r,i,isRep){
     var meta=[];
     if(r.length) meta.push(fmt(r.length)+' nt');
     if(r.mfe_5!=null||r.mfe_3!=null) meta.push('MFE 5′/3′ '+(r.mfe_5!=null?r.mfe_5:'—')+' / '+(r.mfe_3!=null?r.mfe_3:'—')+' kcal/mol');
     if(r.bp_mean_pairs!=null) meta.push('BPfold '+fmt(r.bp_mean_pairs)+' pairs');
     if(r.srfm_cluster!=null) meta.push('cluster '+r.srfm_cluster);
-    return '<div class="rna-card">'+
+    return '<div class="rna-card'+(isRep?' rna-rep':'')+'">'+
       '<div class="rna-card-h"><b>'+esc(r.accession||'—')+'</b>'+
+        (isRep?chip('representative','green'):'')+
+        (r.length&&r.length<1000?chip('partial','amber'):'')+
         (r.segment?chip(r.segment):'')+
         (r.mode?chip(r.mode,r.mode==='full_length_2d'?'green':'ghost'):'')+
         (r.accession?link('/features/?acc='+encodeURIComponent(r.accession),'Features ↗'):'')+
         (r.accession?link('/features/?sfacc='+encodeURIComponent(r.accession),'ScanFold ↗'):'')+
         (r.svg?link(r.svg,'SVG ↗'):'')+'</div>'+
       '<div class="rna-meta">'+esc(meta.join(' · '))+'</div>'+
-      '<details class="acc rna-details" data-idx="'+i+'" ontoggle="renderRnaDetail(this)"><summary>'+
+      '<details class="acc rna-details"'+(isRep?' open':'')+' data-idx="'+i+'" ontoggle="renderRnaDetail(this)"><summary>'+
         (r.dbn
           ? 'Arc plot / mountain plot / dot-bracket / sequence · 弧形图 / 点括号'
           : '5′/3′ terminal-window arc plots · 末端窗口弧形图')+
         '</summary><div class="rna-detail"></div></details>'+
     '</div>';
-  }).join('');
+  }
+  var repCard=rnaCard(rep,repIdx,true);
+  var otherCards=others.map(function(r){return rnaCard(r,records.indexOf(r),false);}).join('');
+  var othersBlock=others.length
+    ? '<details class="acc rna-others"><summary>Other isolates / partial records · 其他分离物/部分序列 ('+others.length+')</summary><div class="rna-list">'+otherCards+'</div></details>'
+    : '';
+  var repNote=rep
+    ? '<p class="omics-note"><b>Representative '+esc(rep.accession||'')+'</b>'+(rep.length?' · '+fmt(rep.length)+' nt':'')+
+      (rep.dbn?' has a full-length RNAfold dot-bracket.':' is above the 1,500 nt full-length RNAfold limit; only 5′/3′ terminal-window arc plots are available.')+
+      (others.some(function(r){return r.dbn;})?' Full-length 2D is available only for the partial record(s) listed under Other records.':'')+'</p>'
+    : '';
   var viroidNote=isViroid(CURRENT)&&(d.records||[]).some(function(r){return r.dbn;})
     ?'<p class="omics-note">Viroid sequences are folded linearly; the native circular/rod-like structure is not modelled. 类病毒序列按线性折叠，未模拟天然环状/棒状结构。</p>':'';
-  el.innerHTML=head+
+  el.innerHTML=head+repNote+
     '<p class="omics-note">RNA structure is predicted, not experimentally validated: full-length RNAfold dot-bracket (ViennaRNA 2.7.2, ≤1,500 nt) plus BPfold contact-map statistics for longer segments. Pre-rendered VARNA/RNAplot SVGs are inlined when a record has one; data: /data/rna_svg/ + /data/rna_svg_rnaplot/.</p>'+
-    '<div class="rna-list">'+cards+'</div>'+viroidNote;
+    '<div class="rna-list">'+repCard+'</div>'+othersBlock+viroidNote;
+  var repDet=el.querySelector('.rna-card.rna-rep .rna-details');
+  if(repDet){repDet.setAttribute('open','');renderRnaDetail(repDet);}
 }
 
 function renderMissing(present,b){
   var defs={
-    overview:[['dpv','DPV record · DPV 描述','https://www.dpvweb.net/'],['eppo','EPPO record · EPPO 记录','https://gd.eppo.int/'],['literature','Literature · 文献','/literature/']],
+    overview:[],
     sequence:[['references','Reference sequences · 参考序列','/reference/'],['genome','Genome annotation · 基因组注释','/explorer/'],['cds','CDS / PEP · GenBank 结构','/explorer/'],['rna','RNA secondary structure · RNA 二级结构','/features/'],['structures','Protein structures · 蛋白结构','/structures3d/'],['sequences','GenBank records · 序列记录','/reference/'],['trends','Trends · 趋势','/explorer/'],['variation','Variation · 变异','/explorer/']],
     dossier:[['diseases','Diseases · 病害','/diseases/'],['transmission','Transmission · 传播','/relations/'],['vectors','Vectors · 媒介','/relations/'],['hosts','Hosts · 宿主','/relations/'],['symptoms','Symptoms · 症状','/diseases/'],['photos','Photos · 图片','/photos/']],
-    regulation:[['regulations','Regulations · 各国规定','/alerts/'],['outbreaks','Quarantine & outbreaks · 检疫事件','/alerts/']],
+    regulation:[['regulations','Regulations · 各国规定','/regulatory/'],['outbreaks','Outbreak events · 疫情事件','/alerts/']],
     control:[['control','Control measures · 防治措施','/control/'],['resistance','Resistance genes & compounds · 抗性基因与化合物','/genes/'],['primers','Primers & detection · 引物与检测','/primers/']]
   }[MODULE]||[];
+  defs=defs.map(function(d){
+    var p=String(d[1]).split(' · ');
+    return [d[0], (p.length===2?L(p[0].trim(),p[1].trim()):d[1]), d[2]];
+  });
   var missing=defs.filter(function(d){return present.indexOf(d[0])<0;});
   if(!missing.length) return '';
-  return '<section class="missing"><h3>No local record in this module · 本模块暂无记录</h3>'+
+  return '<section class="missing"><h3>'+L('No local record in this module','本模块暂无记录')+'</h3>'+
     '<p>这些层在站内存在，但这个病毒在当前模块没有匹配记录。空层不会渲染成空表。</p>'+
     '<div class="chips">'+missing.map(function(d){
       var url=d[2];
@@ -3199,7 +4726,7 @@ function renderMissing(present,b){
     }).join('')+'</div>'+
     '<p class="small muted" style="margin:8px 0 0">Method &amp; provenance · 方法与来源：'+link('/viruspage/methods.html','Methods &amp; provenance')+'</p>'+
     '<p class="small muted" style="margin:8px 0 0">Switch module: '+MODULES.map(function(m){
-      return link(moduleHref(m.key,b.slug),esc(m.en+' · '+m.zh));
+      return link(moduleHref(m.key,b.slug),esc(L(m.en,m.zh)));
     }).join(' · ')+'</p></section>';
 }
 var MODULES=[
@@ -3228,20 +4755,63 @@ function renderModuleTabs(b){
   var el=document.getElementById('toc');
   if(!el) return;
   var slug=b&&b.slug?b.slug:'';
+  el.setAttribute('aria-label',L('Profile modules','档案模块'));
+  el.onkeydown=function(e){
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey) return;
+    var links=Array.from(el.querySelectorAll('a'));
+    var i=links.indexOf(e.target);
+    if(i<0) return;
+    if(e.key==='ArrowLeft') i=(i+links.length-1)%links.length;
+    else if(e.key==='ArrowRight') i=(i+1)%links.length;
+    else if(e.key==='Home') i=0;
+    else if(e.key==='End') i=links.length-1;
+    else return;
+    e.preventDefault();links[i].focus();
+  };
   el.innerHTML=MODULES.map(function(m){
     var count=moduleCount(m.key,b);
     var isOn=m.key===MODULE;
     return '<a href="'+moduleHref(m.key,slug)+'" style="--tc:'+m.color+'" class="'+(isOn?'on':'')+'"'+
-      (isOn?' aria-current="page"':'')+' title="'+esc(m.en+' · '+m.zh)+'">'+
+      (isOn?' aria-current="page"':'')+' title="'+esc(L(m.en,m.zh))+'">'+
       '<span class="tic" aria-hidden="true">'+m.icon+'</span>'+
-      '<span class="tlabel">'+esc(m.en)+'<small lang="zh-Hans">'+esc(m.zh)+'</small></span>'+
+      '<span class="tlabel">'+esc(L(m.en,m.zh))+'</span>'+
       (count?'<span class="n">'+fmt(count)+'</span>':'')+'</a>';
   }).join('');
 }
+/* ── Reading path: one narrative over the parallel module pages ───────── */
+var READ_PATH=[
+  {key:'overview',en:'Overview',zh:'总览',hash:''},
+  {key:'sequence',en:'Sequences & structure',zh:'序列与结构',hash:'#references'},
+  {key:'dossier',en:'Dossier',zh:'档案',hash:''},
+  {key:'regulation',en:'Regulation',zh:'监管',hash:''},
+  {key:'control',en:'Control',zh:'防治',hash:''}
+];
+function readPathHref(step,slug){
+  return moduleHref(step.key,slug)+(step.hash||'');
+}
+function currentReadStep(){
+  return MODULE;
+}
+function nextReadStep(){
+  var cur=currentReadStep();
+  var keys=READ_PATH.map(function(s){return s.key;});
+  var i=keys.indexOf(cur);
+  if(i<0) return null;
+  if(i<READ_PATH.length-1) return READ_PATH[i+1];
+  return {key:'overview',en:'Back to overview',zh:'回到总览',hash:''};
+}
+function renderNextStep(b){
+  var n=nextReadStep();
+  if(!n) return '';
+  var slug=b&&b.slug?b.slug:'';
+  return '<section class="sec next-step"><div class="ns-k">'+esc(L('Next step','下一步'))+'</div>'+
+    '<a class="ns-link" href="'+esc(readPathHref(n,slug))+'"><span>'+esc(L(n.en,n.zh))+'</span>'+
+    '<span class="ns-arw" aria-hidden="true">→</span></a>'+
+    '<span class="ns-note">'+esc(L('The five modules share one virus; switching keeps the current profile.','五个模块共享同一个病毒，切换时保留当前档案。'))+'</span></section>';
+}
 var NAV_GROUPS={
   overview:[
-    {key:'profile',en:'Profile',zh:'档案信息',members:['basic','related','ai']},
-    {key:'records',en:'Records',zh:'记录与文献',members:['dpv','eppo','literature']}
+    {key:'core',en:'Overview',zh:'总览',members:['basic','ai','links']}
   ],
   sequence:[
     {key:'seq',en:'Sequences & structure',zh:'序列与结构',members:['references','genome','cds','rna','structures']},
@@ -3265,27 +4835,31 @@ function renderSubnav(secs,current){
   var byId={}; secs.forEach(function(s){byId[s.id]=s;});
   var groups=NAV_GROUPS[MODULE]||[];
   var stamp=(META&&META.generated)?String(META.generated).substr(0,10):'';
-  var html='<div class="sn-head"><span class="ic" aria-hidden="true">'+m.icon+'</span><span>'+esc(m.en)+'<small lang="zh-Hans">'+esc(m.zh)+' module'+(stamp?' · build '+esc(stamp):'')+'</small></span></div>';
+  el.setAttribute('aria-label',L('On this page','本页目录'));
+  var html='<div class="sn-head"><span class="ic" aria-hidden="true">'+m.icon+'</span><span>'+esc(L(m.en,m.zh))+(stamp?'<small>'+esc(L('Built ','构建日期 ')+stamp)+'</small>':'')+'</span></div>';
   groups.forEach(function(g){
     var members=g.members.filter(function(id){return !!byId[id];});
     if(!members.length) return;
     var count=members.reduce(function(a,id){return a+(parseInt(String(byId[id].count||'0').replace(/,/g,''),10)||0);},0);
-    html+='<details class="nav-group" open><summary><span>'+esc(g.en)+' · '+esc(g.zh)+'</span>'+
+    html+='<details class="nav-group" open><summary><span>'+esc(L(g.en,g.zh))+'</span>'+
       (count?'<span class="ng-n">'+fmt(count)+'</span>':'')+'</summary><div class="nav-items">'+
       members.map(function(id){
         var s=byId[id];
         return '<a href="#'+id+'" data-sec="'+id+'" class="sn-i'+(id===current?' on':'')+'">'+
-          '<span>'+esc(s.en)+'<small lang="zh-Hans">'+esc(s.zh)+'</small></span>'+
+          '<span>'+esc(L(s.en,s.zh))+'</span>'+
           (s.count?'<span class="n">'+esc(s.count)+'</span>':'')+'</a>';
       }).join('')+'</div></details>';
   });
   el.innerHTML=html;
   el.onclick=function(e){
     var a=e.target.closest?e.target.closest('a[data-sec]'):null;
-    if(!a) return;
+    if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0) return;
     e.preventDefault();
     var id=a.getAttribute('data-sec');
     ensureSection(id).then(function(){
+      var section=document.getElementById(id);
+      var heading=section&&section.querySelector('h2');
+      if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
       scrollToSection(id);
       paintToc();
       try{history.replaceState(null,'',location.pathname+location.search+'#'+id);}catch(err){}
@@ -3296,7 +4870,7 @@ function renderSectionStrip(secs){
   var el=document.getElementById('section-strip');
   if(!el) return;
   el.innerHTML=secs.map(function(s){
-    return '<a href="#'+esc(s.id)+'" data-sec="'+esc(s.id)+'">'+esc(s.en)+'<small lang="zh-Hans">'+esc(s.zh)+'</small></a>';
+    return '<a href="#'+esc(s.id)+'" data-sec="'+esc(s.id)+'">'+esc(L(s.en,s.zh))+'</a>';
   }).join('');
   el.onclick=function(e){
     var a=e.target.closest?e.target.closest('a[data-sec]'):null;
@@ -3336,6 +4910,8 @@ function paintToc(){
   Array.prototype.forEach.call(document.querySelectorAll('#subnav .sn-i'),function(a){
     var on=a.getAttribute('data-sec')===current;
     a.classList.toggle('on',on);
+    if(on) a.setAttribute('aria-current','location');
+    else a.removeAttribute('aria-current');
     if(on){
       var grp=a.closest?a.closest('details.nav-group'):null;
       if(grp) grp.open=true;
@@ -3377,19 +4953,15 @@ function moduleSections(b){
     if(b.photos) secs.push(sec('photos','Symptom Photos','症状图片',renderPhotos(b.photos),fmt(b.photos.total)));
   } else if(MODULE==='regulation'){
     if(b.regulations) secs.push(sec('regulations','Country Regulations','各国规定',renderRegulations(b.regulations),fmt(b.regulations.total)));
-    if(b.outbreaks) secs.push(sec('outbreaks','Quarantine & Outbreak Reports','检疫与疫情报道',renderOutbreaks(b.outbreaks),fmt(b.outbreaks.total)));
+    if(b.outbreaks) secs.push(sec('outbreaks','Outbreak Reports','疫情报告',renderOutbreaks(b.outbreaks),fmt(b.outbreaks.total)));
   } else if(MODULE==='control'){
     if(b.control) secs.push(sec('control','Control Measures','防治措施',renderControl(b.control,b),fmt(((b.control.strategies||[]).length||0)+((b.control.records||[]).length||0))));
     secs.push(sec('resistance','Resistance Genes & Compounds','抗性基因与化合物','<div id="resistance-content" class="omics-loading"><span class="spin"></span>Loading resistance and compound records…</div>'));
     secs.push(sec('primers','Primers & Detection','引物与检测','<div id="primers-content" class="omics-loading"><span class="spin"></span>Loading primers and LAMP sets…</div>',((b.counts&&b.counts.primers)||0)+((b.counts&&b.counts.lamp)||0)||''));
   } else {
     secs.push(sec('basic','Basic Information','基本信息',renderBasic(b)));
-    var rel=relatedSection(b);
-    if(rel) secs.push(rel);
     secs.push(sec('ai','AI Summary','智能综述',renderAISection(b)));
-    if(b.dpv) secs.push(sec('dpv','DPV Record','DPV 描述记录',renderDPV(b.dpv),b.dpv.no||''));
-    if(b.eppo) secs.push(sec('eppo','EPPO Record','EPPO 数据库记录',renderEPPO(b.eppo),b.eppo.code||''));
-    if(b.literature) secs.push(sec('literature','Literature & Evidence','文献与证据',renderLiterature(b.literature),fmt(b.literature.papers||0)));
+    secs.push(sec('links','Database Links','数据库链接',renderRecordLinks(b)));
   }
   return secs.filter(Boolean);
 }
@@ -3406,8 +4978,8 @@ var SEC_LINKS={
   resistance:[['litmin','tab=resistance','Litmin'],['genes','','Genes & chemistry'],['docking','','Docking']],
   primers:[['primers','','Primers']],
   references:[['reference','','Reference DB']],
-  genome:[['explorer','','Explorer']],
-  cds:[['explorer','','Explorer'],['orfann','','ORF annotator']],
+  genome:[['reference','','Reference DB'],['features','','RNA features']],
+  cds:[['orfann','','ORF annotator']],
   rna:[['features','','Features']],
   sequences:[['reference','','Reference DB']],
   trends:[['reference','','Reference DB']],
@@ -3453,11 +5025,16 @@ function renderBundle(b){
   renderHero(b);
   renderPrintHead(b);
   renderKPIs(b);
+  var counts=document.getElementById('profile-counts');
+  if(counts){
+    counts.hidden=!document.getElementById('kpis').childElementCount;
+  }
   var secs=moduleSections(b);
   var only=new URLSearchParams(location.search).get('only');
   if(only) secs=secs.filter(function(s){return s.id===only;});
   var present=secs.map(function(s){return s.id;});
-  document.getElementById('main').innerHTML=secs.map(function(s){return s.html;}).join('')+renderMissing(present,b);
+  document.getElementById('main').innerHTML=secs.map(function(s){return s.html;}).join('')+renderNextStep(b)+renderMissing(present,b);
+  if(RELATED_DOC) paintRelated();
   injectSecLinks();
   renderModuleTabs(b);
   renderSubnav(secs,secs[0]?secs[0].id:'');
@@ -3476,79 +5053,88 @@ function showLanding(){
   document.getElementById('loading').hidden=true;
   document.getElementById('landing').hidden=false;
   document.getElementById('error').hidden=true;
-  var n=INDEX?INDEX.entities.length:0;
+  var n=(LANDING&&LANDING.count)?LANDING.count:(INDEX?INDEX.entities.length:0);
   var m=MODULE_BY_KEY[MODULE]||MODULES[0];
   var examples=['Citrus tristeza virus','Tomato yellow leaf curl virus','Cucumber mosaic virus','Potato virus Y','Tobacco mosaic virus','Peach latent mosaic viroid'];
   var desc={
-    overview:'以病毒为核心的入口：基本信息、AI 综述、DPV 与 EPPO 记录、文献证据。',
-    sequence:'参考序列 → GenBank CDS/PEP → RNA 二级结构 → 蛋白结构 → 年份/国家趋势 → 变异位点。',
-    dossier:'病害 → 传播方式 → 媒介 → 宿主 → 部位与症状 → 症状照片。',
-    regulation:'各国监管状态、法规文件提及、检疫与疫情报道。',
-    control:'防治措施 → 抗性基因/化合物/诱导剂 → 完整引物与 LAMP。'
+    overview:L('Virus-centred entry: basic information, AI Summary and database links.','以病毒为核心的入口：基本信息、AI 综述与数据库链接。'),
+    sequence:L('Reference sequences → GenBank CDS/PEP → RNA secondary structure → protein structures → year/country trends → variation sites.','参考序列 → GenBank CDS/PEP → RNA 二级结构 → 蛋白结构 → 年份/国家趋势 → 变异位点。'),
+    dossier:L('Diseases → transmission modes → vectors → hosts → plant parts and symptoms → symptom photos.','病害 → 传播方式 → 媒介 → 宿主 → 部位与症状 → 症状照片。'),
+    regulation:L('National regulatory status, mentions in legal documents, quarantine and outbreak reports.','各国监管状态、法规文件提及、检疫与疫情报道。'),
+    control:L('Control measures → resistance genes/compounds/inducers → primers and LAMP.','防治措施 → 抗性基因/化合物/诱导剂 → 完整引物与 LAMP。')
   };
   var cards=MODULES.map(function(x){
-    return '<a class="land-card module-card" href="'+moduleHref(x.key,'')+'" style="--mc:'+x.color+'">'+
-      '<div class="mc-ic" aria-hidden="true">'+x.icon+'</div><b>'+esc(x.en)+' · '+esc(x.zh)+'</b>'+
-      '<small>'+esc({overview:'病毒总览与记录',sequence:'序列、结构、趋势、变异',dossier:'病害、传播、宿主、症状',regulation:'各国监管与检疫事件',control:'防治、抗性、化合物、引物'}[x.key])+'</small></a>';
+    return '<a class="land-card module-card" href="'+moduleHref(x.key,'')+'"'+(x.key===MODULE?' aria-current="page"':'')+' style="--mc:'+x.color+'">'+
+      '<div class="mc-ic" aria-hidden="true">'+x.icon+'</div><b>'+esc(L(x.en,x.zh))+'</b>'+
+      '<small>'+esc(L({overview:'Virus overview, AI Summary and database links',sequence:'Sequences, structures, trends, variation',dossier:'Diseases, transmission, hosts, symptoms',regulation:'National regulation and quarantine events',control:'Control, resistance, compounds, primers'}[x.key],{overview:'病毒总览、AI 综述与数据库链接',sequence:'序列、结构、趋势、变异',dossier:'病害、传播、宿主、症状',regulation:'各国监管与检疫事件',control:'防治、抗性、化合物、引物'}[x.key]))+'</small></a>';
   }).join('');
   var breadthKeys=['diseases','hosts','vectors','symptoms','photos','regulations','outbreaks','control_strategies','primers','dpv','eppo'];
   function breadth(e){var c=e.c||{};return breadthKeys.filter(function(k){return c[k];}).length;}
   function weight(e){var c=e.c||{};return Object.keys(c).reduce(function(x,k){return x+(c[k]||0);},0);}
-  var top=(INDEX?INDEX.entities:[]).slice().sort(function(a,b){
-    return breadth(b)-breadth(a) || weight(b)-weight(a);
-  }).slice(0,12);
+  var top=(LANDING&&LANDING.entities&&LANDING.entities.length)?LANDING.entities:
+    (INDEX?INDEX.entities:[]).slice().sort(function(a,b){
+      return breadth(b)-breadth(a) || weight(b)-weight(a);
+    }).slice(0,12);
   var stats='<div class="mini-cards" style="margin-top:20px">'+
-    mini('Virus entities 病毒实体',fmt(n))+
-    mini('Current module 当前模块',m.zh)+
-    mini('Modules 模块','5')+
-    mini('Data layers 数据层',String({overview:'5',sequence:'8',dossier:'6',regulation:'2',control:'3'}[MODULE]||''))+'</div>';
+    mini(L('Virus entities','病毒实体'),fmt(n))+
+    mini(L('Current module','当前模块'),L(m.en,m.zh))+
+    mini(L('Modules','模块'),'5')+
+    mini(L('Data layers','数据层'),String({overview:'5',sequence:'8',dossier:'6',regulation:'2',control:'3'}[MODULE]||''))+'</div>';
+  var ph=L('Virus name or abbreviation, e.g. TYLCV','病毒名称或缩写，例如 TYLCV');
+  var openLabel=L('Open this module','打开该模块');
+  var eyebrow=L('PVDP · Virus profile','PVDP · 病毒档案');
+  var pageTitle=L(m.en+' module',m.zh+'模块');
+  var leadTail=L(' Each module is a separate page; switching modules keeps the current virus.',' 每个模块是独立页面；切换模块时保留当前病毒。');
+  var h2profiles=L('Most complete profiles','记录最全的病毒');
+  var h2inside=L('What is inside','本模块包含什么');
   document.getElementById('landing').innerHTML=
-    '<section class="landing"><div class="eyebrow" style="font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);font-weight:800">ONE VIRUS · '+esc(m.en.toUpperCase())+' MODULE</div>'+
-    '<h1>'+esc(m.en)+' · '+esc(m.zh)+'模块</h1>'+
-    '<p class="lead">'+esc(desc[MODULE]||desc.overview)+' 每个模块是独立页面；切换模块时保留当前病毒。</p>'+
-    '<div class="bigsearch"><input id="landing-q" class="virus-search" type="search" placeholder="输入病毒名 / 缩写 / 中文名，例如 TYLCV、番茄黄化曲叶病毒" aria-label="Search virus"><button id="landing-go">打开该模块 / Open</button></div>'+
+    '<section class="landing"><div class="eyebrow">'+esc(eyebrow)+'</div>'+
+    '<h1>'+esc(pageTitle)+'</h1>'+
+    '<p class="lead">'+esc(desc[MODULE]||desc.overview)+esc(leadTail)+'</p>'+
+    '<div class="bigsearch"><input id="landing-q" class="virus-search" type="search" placeholder="'+esc(ph)+'" aria-label="'+esc(L('Search for a virus','搜索病毒'))+'"><button id="landing-go">'+esc(openLabel)+'</button></div>'+
     '<div class="examples">'+examples.map(function(x){return '<a href="?q='+encodeURIComponent(x)+'">'+esc(x)+'</a>';}).join('')+'</div>'+
     stats+
+    '<p class="scope-note">'+esc(L('Entries in this profile index, not sequences or distinct species. Explorer uses its own scope and update date.','统计当前档案索引中的条目，并非序列数或唯一物种数。浏览器的统计范围与更新日期可能不同。'))+'</p>'+
     '<div class="land-grid" style="margin-top:18px">'+cards+'</div></section>'+
-    '<section class="sec"><div class="sec-h"><div><h2>Most complete profiles · 记录最全的病毒</h2><div class="zh">点击后进入当前模块 / opens the current module for that virus</div></div></div>'+
+    '<section class="sec"><div class="sec-h"><div><h2>'+esc(h2profiles)+'</h2></div></div>'+
     '<div class="land-grid">'+top.map(function(e){
       var c=e.c||{}, bits=[];
       ['hosts','diseases','photos','regulations','outbreaks','primers'].forEach(function(k){
-        if(c[k]) bits.push('<span class="chip">'+esc(k)+' '+fmt(c[k])+'</span>');
+        if(c[k]) bits.push(countChip(k,c[k]));
       });
       return '<a class="land-card" href="?v='+encodeURIComponent(e.s)+'"><b>'+esc(e.n)+'</b><small>'+esc(e.i)+(e.f?' · '+esc(e.f):'')+(e.z?' · '+esc(e.z):'')+'</small><div class="chips">'+bits.join('')+'</div></a>';
     }).join('')+'</div></section>'+
-    '<section class="sec"><div class="sec-h"><div><h2>What is inside · 本模块包含什么</h2><div class="zh">Only layers with local records are shown / 有数据才展示</div></div></div>'+
+    '<section class="sec"><div class="sec-h"><div><h2>'+esc(h2inside)+'</h2></div></div>'+
     '<div class="kvgrid">'+
       (MODULE==='sequence'?
-        '<div class="kv"><div class="k">参考序列</div><div class="v">RefSeq/参考记录全长 FASTA，可展开、复制、下载</div></div>'+
-        '<div class="kv"><div class="k">GenBank 结构</div><div class="v">GFF3/GB 的 CDS 坐标、产物、Protein ID，以及 CDS 核苷酸与 PEP 蛋白序列</div></div>'+
-        '<div class="kv"><div class="k">RNA 二级结构</div><div class="v">RNAfold dot-bracket、弧形图/山图、VARNA/RNAplot 预渲染图、BPfold 末端窗口统计</div></div>'+
-        '<div class="kv"><div class="k">蛋白结构</div><div class="v">局部 3D 模型、pLDDT、来源宿主与结构查看器</div></div>'+
-        '<div class="kv"><div class="k">趋势</div><div class="v">年份、国家、宿主、片段、完整性</div></div>'+
-        '<div class="kv"><div class="k">变异</div><div class="v">参考序列比对、全部可变位点、Top 热点</div></div>':
+        kv('Reference sequences','参考序列','Full-length RefSeq/reference FASTA; expand, copy or download','RefSeq/参考记录全长 FASTA，可展开、复制、下载')+
+        kv('GenBank structure','GenBank 结构','CDS coordinates, product, Protein ID from GFF3/GB, plus CDS nucleotide and PEP protein sequences','GFF3/GB 的 CDS 坐标、产物、Protein ID，以及 CDS 核苷酸与 PEP 蛋白序列')+
+        kv('RNA secondary structure','RNA 二级结构','RNAfold dot-bracket, arc/mountain plots, VARNA/RNAplot renders, BPfold terminal-window statistics','RNAfold dot-bracket、弧形图/山图、VARNA/RNAplot 预渲染图、BPfold 末端窗口统计')+
+        kv('Protein structure','蛋白结构','Local 3D models, pLDDT, source host and structure viewer','局部 3D 模型、pLDDT、来源宿主与结构查看器')+
+        kv('Trends','趋势','Year, country, host, segment, completeness','年份、国家、宿主、片段、完整性')+
+        kv('Variation','变异','Reference alignment, all variable sites, top hotspots','参考序列比对、全部可变位点、Top 热点'):
        MODULE==='dossier'?
-        '<div class="kv"><div class="k">病害</div><div class="v">病毒–病害关联、证据句、PVDCDB 症状类、PlantPAD 模块</div></div>'+
-        '<div class="kv"><div class="k">传播</div><div class="v">传播模式、途径、媒介–宿主三元组、证据原文</div></div>'+
-        '<div class="kv"><div class="k">媒介</div><div class="v">媒介物种、目/科、持久性、关联宿主、DOI</div></div>'+
-        '<div class="kv"><div class="k">宿主</div><div class="v">宿主物种、科属、作物类别、记录数、来源</div></div>'+
-        '<div class="kv"><div class="k">症状</div><div class="v">宿主 × 部位 × 双语症状 × 证据等级</div></div>'+
-        '<div class="kv"><div class="k">照片</div><div class="v">EPPO / DPV / 专著 / 论文图版，保留来源页</div></div>':
+        kv('Diseases','病害','Virus–disease associations, evidence sentences, PVDCDB symptom classes, PlantPAD module','病毒–病害关联、证据句、PVDCDB 症状类、PlantPAD 模块')+
+        kv('Transmission','传播','Transmission modes, routes, vector–host triplets, source evidence','传播模式、途径、媒介–宿主三元组、证据原文')+
+        kv('Vectors','媒介','Vector species, order/family, persistence, associated hosts, DOI','媒介物种、目/科、持久性、关联宿主、DOI')+
+        kv('Hosts','宿主','Host species, family/genus, crop category, record count, source','宿主物种、科属、作物类别、记录数、来源')+
+        kv('Symptoms','症状','Host × plant part × bilingual symptom × evidence tier','宿主 × 部位 × 双语症状 × 证据等级')+
+        kv('Photos','照片','EPPO / DPV / monographs / paper plates, source page preserved','EPPO / DPV / 专著 / 论文图版，保留来源页'):
        MODULE==='regulation'?
-        '<div class="kv"><div class="k">各国监管</div><div class="v">国家/辖区、主管机构、状态原文、年份、条款、植物材料</div></div>'+
-        '<div class="kv"><div class="k">法规文件提及</div><div class="v">各国法规文件中的名称命中，弱证据单独标注</div></div>'+
-        '<div class="kv"><div class="k">检疫事件</div><div class="v">WTO ePing、EPPO、IPPC、NAPPO、EFSA 报告</div></div>':
+        kv('National regulation','各国监管','Country/jurisdiction, authority, status text, year, provision, plant material','国家/辖区、主管机构、状态原文、年份、条款、植物材料')+
+        kv('Mentions in legal documents','法规文件提及','Name hits in national legal documents; weak evidence is flagged separately','各国法规文件中的名称命中，弱证据单独标注')+
+        kv('Quarantine events','检疫事件','WTO ePing, EPPO, IPPC, NAPPO, EFSA reports','WTO ePing、EPPO、IPPC、NAPPO、EFSA 报告'):
        MODULE==='control'?
-        '<div class="kv"><div class="k">防治措施</div><div class="v">12 类策略、证据等级、EPPO/DPV 原文句</div></div>'+
-        '<div class="kv"><div class="k">抗性基因</div><div class="v">RNAi 通路基因、宿主抗性文献证据</div></div>'+
-        '<div class="kv"><div class="k">化合物</div><div class="v">抗病毒化合物、分子式/分子量、SMILES、PubChem/ChEMBL</div></div>'+
-        '<div class="kv"><div class="k">诱导剂</div><div class="v">免疫诱导剂、作物、施用方式、效果、机制</div></div>'+
-        '<div class="kv"><div class="k">引物</div><div class="v">PCR/qPCR/简并/叠瓦引物、LAMP 六引物、Tm、产物长度</div></div>':
-        '<div class="kv"><div class="k">基本信息</div><div class="v">学名、通用名、中文名、缩写、异名、科属、基因组、EPPO/NCBI/DPV 编号</div></div>'+
-        '<div class="kv"><div class="k">AI 综述</div><div class="v">预生成静态缓存，带 [n] 引文与来源列表</div></div>'+
-        '<div class="kv"><div class="k">DPV</div><div class="v">原始描述全文分节</div></div>'+
-        '<div class="kv"><div class="k">EPPO</div><div class="v">分类位置、异名、datasheet 分节</div></div>'+
-        '<div class="kv"><div class="k">文献</div><div class="v">本地文献索引、Europe PMC 计数、Top DOI/PMID</div></div>')+
+        kv('Control measures','防治措施','12 strategy classes, evidence tiers, EPPO/DPV source sentences','12 类策略、证据等级、EPPO/DPV 原文句')+
+        kv('Resistance genes','抗性基因','RNAi pathway genes, host-resistance literature evidence','RNAi 通路基因、宿主抗性文献证据')+
+        kv('Compounds','化合物','Antiviral compounds, formula/molecular weight, SMILES, PubChem/ChEMBL','抗病毒化合物、分子式/分子量、SMILES、PubChem/ChEMBL')+
+        kv('Inducers','诱导剂','Immune inducers, crop, application method, effect, mechanism','免疫诱导剂、作物、施用方式、效果、机制')+
+        kv('Primers','引物','PCR/qPCR/degenerate/tiled primers, LAMP six-primer sets, Tm, amplicon length','PCR/qPCR/简并/叠瓦引物、LAMP 六引物、Tm、产物长度'):
+        kv('Basic information','基本信息','Scientific name, common name, Chinese name, abbreviation, synonyms, family/genus, genome, EPPO/NCBI/DPV IDs','学名、通用名、中文名、缩写、异名、科属、基因组、EPPO/NCBI/DPV 编号')+
+        kv('AI summary','AI 综述','Pre-generated static cache with [n] citations and source list','预生成静态缓存，带 [n] 引文与来源列表')+
+        kv('DPV','DPV','Full original description, sectioned','原始描述全文分节')+
+        kv('EPPO','EPPO','Taxonomic placement, synonyms, datasheet sections','分类位置、异名、datasheet 分节')+
+        kv('Literature','文献','Local literature index, Europe PMC counts, top DOI/PMID','本地文献索引、Europe PMC 计数、Top DOI/PMID'))+
     '</div></section>';
   var inp=document.getElementById('landing-q');
   if(inp){
@@ -3570,7 +5156,7 @@ function showError(msg,extra,q){
     }).join('')+'</div></div>':'';
   box.innerHTML='<div class="error"><b>Could not open the profile · 无法打开病毒档案</b><br>'+esc(msg)+
     (extra?'<div style="margin-top:8px">'+extra+'</div>':'')+sugHtml+
-    '<div style="margin-top:10px"><a href="/explorer/">Open Virus Explorer ↗</a> · <a href="/viruspage/">Search another virus</a></div></div>';
+    '<div style="margin-top:10px"><a href="/explore/">Explore by dimension ↗</a> · <a href="/viruspage/">Search another virus</a></div></div>';
 }
 function loadProfile(q){
   document.getElementById('loading').hidden=false;
@@ -3592,10 +5178,14 @@ function loadProfile(q){
     if(!e){
       var fuzzy=fuzzyEntities(q,20);
       if(fuzzy.length){ showAmbiguous(q,fuzzy); return; }
-      showError('No virus entity matches “'+q+'”.','Try an ICTV species name, an English common name, an acronym (e.g. TYLCV), or a Chinese name.',q);
+      showError('No virus entity matches “'+q+'”.','Try an ICTV species name, an English common name, an acronym (e.g., TYLCV), or a Chinese name.',q);
       return;
     }
-    return fetchJSON(BASE+encodeURIComponent(e.s)+'.json').then(function(b){
+    var cached=e.s&&PREFETCH[e.s];
+    return (cached||fetchJSON(BASE+encodeURIComponent(e.s)+'.json')).then(function(b){
+      if(b) return b;
+      return fetchJSON(BASE+encodeURIComponent(e.s)+'.json');
+    }).then(function(b){
       var params=new URLSearchParams(location.search);
       if(!params.get('v')){
         params.delete('q');params.delete('name');params.delete('virus');
@@ -3616,7 +5206,7 @@ function showAmbiguous(q,list){
   document.getElementById('app').hidden=true;
   document.getElementById('landing').hidden=true;
   list=(list||[]).slice().sort(byRichness);
-  box.innerHTML='<div class="sec"><div class="sec-h"><div><h2>Multiple entities match · 多义词</h2><div class="zh">“'+esc(q)+'” 可能对应多个病毒实体，请选择 / choose the entity you meant</div></div></div>'+
+  box.innerHTML='<div class="sec"><div class="sec-h"><div><h2>'+L('Multiple entities match','多义词')+'</h2><div class="zh">'+L('“'+esc(q)+'” can match several virus entities; choose one.','“'+esc(q)+'” 可能对应多个病毒实体，请选择。')+'</div></div></div>'+
     '<div class="items">'+list.map(function(e){
       var c=e.c||{};
       var top=Object.keys(c).map(function(k){return [k,c[k]];})
@@ -3681,6 +5271,10 @@ function boot(){
   // re-assert the skip link as the first focusable element afterwards.
   var skip=document.querySelector('a.skip');
   if(skip&&document.body.firstChild!==skip) document.body.insertBefore(skip,document.body.firstChild);
+  if(skip) skip.addEventListener('click',function(e){
+    var target=document.querySelector('#landing:not([hidden]),#app:not([hidden]) #main,#error:not([hidden])');
+    if(target){e.preventDefault();target.focus();target.scrollIntoView({block:'start'});}
+  });
   var ss=document.querySelector('.skip-search');
   if(ss&&skip&&skip.nextSibling!==ss) document.body.insertBefore(ss,skip.nextSibling);
   if(ss) ss.onclick=function(e){
@@ -3691,18 +5285,54 @@ function boot(){
   };
   ensureLive();
   setupPlotly();
+  // Opt in only on deployments with a published thumbnail bundle.
+  if(MODULE==='dossier' && document.documentElement.dataset.photoThumbs==='enabled') probePhotoThumbs();
   bindSearch(document.getElementById('q'));
+  var q=currentQuery();
+  var pv=new URLSearchParams(location.search).get('v');
+  var directSlug=(pv&&/^[a-z0-9][a-z0-9-]*$/i.test(pv))?slugify(pv):'';
   var metaReady=fetchJSON(BASE+'meta.json').then(function(m){META=m;}).catch(function(){});
-  fetchJSON(BASE+'index.json').then(function(idx){
-    return metaReady.then(function(){return idx;});
-  }).then(function(idx){
-    INDEX=idx;
-    document.getElementById('loading').hidden=true;
-    var q=currentQuery();
-    if(q) loadProfile(q); else showLanding();
-  }).catch(function(err){
-    showError('The virus index could not be loaded ('+err.message+'). Build it with: python 40.virus_profiles/build_profiles.py — or open the Explorer.');
+  function showIndexError(err){
+    showError(L('The profile index is temporarily unavailable. Please retry or open Explorer.','档案索引暂时不可用，请重试或打开病毒浏览器。'));
+  }
+  function bootLanding(){
+    /* The landing page only needs 12 profiles + a total; the 1.1 MB index is
+       not fetched until the user actually searches. */
+    fetchJSON(BASE+'landing.json').then(function(l){
+      LANDING=l;
+      document.getElementById('loading').hidden=true;
+      showLanding();
+    }).catch(function(){
+      metaReady.then(loadFullIndex).then(function(){
+        document.getElementById('loading').hidden=true;
+        showLanding();
+      }).catch(showIndexError);
+    });
+  }
+  function bootWithQuery(){
+    loadSearchIndex().then(function(lite){
+      if(!lite) return loadFullIndex();
+      return null;
+    }).then(function(){
+      document.getElementById('loading').hidden=true;
+      loadProfile(q);
+    }).catch(showIndexError);
+  }
+  if(directSlug){
+    prefetchProfile(directSlug).then(function(b){
+      if(!b){ if(q) bootWithQuery(); else bootLanding(); return; }
+      if(!b.slug) b.slug=directSlug;
+      document.getElementById('loading').hidden=true;
+      renderBundle(b);
+    /* No module needs the index at boot: Overview gets Related from the
+       per-virus file and loads the lite index on the first search keystroke;
+       the others have neither search nor Related. */
   });
+  } else if(q){
+    bootWithQuery();
+  } else {
+    bootLanding();
+  }
 }
 
 function compoundLinks(c){
@@ -3737,12 +5367,12 @@ function renderResistance(d){
   var chemEntries=comps.filter(isChemical).length;
   var bioEntries=comps.length-chemEntries;
   var head='<div class="statline">'+
-    '<span class="stat"><b>'+fmt(c.compounds||0)+'</b>compounds 化合物</span>'+
+    '<span class="stat"><b>'+fmt(c.compounds||0)+'</b>'+esc(L('compounds','化合物'))+'</span>'+
     '<span class="stat"><b>'+fmt(chemEntries)+'</b>chemical entries</span>'+
     '<span class="stat"><b>'+fmt(bioEntries)+'</b>biomolecule entries</span>'+
-    '<span class="stat"><b>'+fmt(c.inducers||0)+'</b>inducers 诱导剂</span>'+
-    '<span class="stat"><b>'+fmt(c.resistance||0)+'</b>resistance claims 抗性证据</span>'+
-    '<span class="stat"><b>'+fmt(geneList.length)+'</b>RNAi genes RNAi 基因</span></div>';
+    '<span class="stat"><b>'+fmt(c.inducers||0)+'</b>'+esc(L('inducers','诱导剂'))+'</span>'+
+    '<span class="stat"><b>'+fmt(c.resistance||0)+'</b>'+esc(L('resistance claims','抗性证据'))+'</span>'+
+    '<span class="stat"><b>'+fmt(geneList.length)+'</b>'+esc(L('RNAi genes RNAi','基因'))+'</span></div>';
   var rnaiHtml='';
   if(rnai.length){
     rnaiHtml='<h3 class="sub-h">RNAi / resistance genes · RNAi 与抗性基因</h3>'+
@@ -3815,6 +5445,7 @@ function renderPrimers(d,b){
   var types={};
   primers.forEach(function(p){types[p.type||'other']=(types[p.type||'other']||0)+1;});
   var ds=det.summary||{};
+  var detCount=(b&&b.counts&&b.counts.detection_records)||(det.records||[]).length;
   var head='<div class="mini-cards">'+
     mini('PCR / RT-PCR',fmt(types.PCR||ds.pcr_pairs||0))+
     mini('qPCR',fmt(types.qPCR||0))+
@@ -3864,6 +5495,11 @@ function renderPrimers(d,b){
     {en:'Source',zh:'来源',fmt:function(x){var out=[];if(x.reference)out.push(esc(clip(x.reference,70)));if(x.url)out.push(link(x.url,'link ↗'));return out.join(' · ');}}
   ];
   el.innerHTML=head+
+    '<p class="note">'+esc(L(
+      'Count basis: '+primers.length+' primer pairs + '+lamp.length+' LAMP sets = '+(primers.length+lamp.length)+
+        '. Detection/diagnostic records are listed separately ('+detCount+').',
+      '计数口径：'+primers.length+' 对引物 + '+lamp.length+' 套 LAMP = '+(primers.length+lamp.length)+
+        '；检测/诊断记录单独列出（'+detCount+' 条）。'))+'</p>'+
     '<h3 class="sub-h">Primer pairs · in-silico design / 引物对（计算机设计）（'+fmt(primers.length)+'）</h3>'+
     (primers.length?pagedTable('primer-full-table',pcols,primers,{pageSize:100,max:620,caption:'Primer pairs',export:[{kind:'tsv',filename:pvdbFileName('primers','tsv'),label:'Download TSV'},{kind:'copyall',label:'Copy all sequences'}]}):'<p class="omics-note">No primer pair in the local reference table for this virus.</p>')+
     '<h3 class="sub-h">LAMP sets · in-silico design / LAMP 引物组（计算机设计）（'+fmt(lamp.length)+'）</h3>'+

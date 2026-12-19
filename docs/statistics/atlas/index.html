@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title data-i18n="Data Atlas — Plant Virus Database Platform|数据全景 — 植物病毒数据库平台">Data Atlas — Plant Virus Database Platform</title>
+<meta name="description" content="Ten connected views of the plant-virus data landscape: entity treemap, virus-family evidence scatter, host sunburst, coverage radar, source contribution field, evidence Sankey, molecular-weight rainclouds, small-molecule property scatter, vector rose and curation funnel.">
+<link rel="canonical" href="https://39.106.101.94/statistics/atlas/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+<style>
+:root{
+  --atlas-ink:#243229;--atlas-green:#2a7348;--atlas-deep:#174f35;--atlas-muted:#667269;
+  --atlas-bg:#f4f8f5;--atlas-line:#e4ebe3;--atlas-tag-bg:#edf5e8;--atlas-tag-bd:#c9dcc8;
+  --atlas-tag-ink:#315b43;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--atlas-bg);color:var(--atlas-ink);line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+a{color:var(--atlas-green);text-decoration:none}
+a:hover{text-decoration:underline}
+[hidden]{display:none!important}
+
+/* Header — mirrors the evidence-atlas presentation: white sheet, small green eyebrow, large dark heading */
+.page-head{
+  background:#fff;border-bottom:1px solid rgba(36,80,48,.06);
+  padding:18px clamp(18px,3.4vw,40px) 18px;
+}
+.page-head .eyebrow{
+  color:#247043;text-transform:uppercase;letter-spacing:.15em;
+  font-size:11px;font-weight:800;margin-bottom:8px;
+}
+.page-head h1{
+  margin:0;color:#294f30;font-size:clamp(25px,3vw,36px);font-weight:700;line-height:1.15;
+  max-width:1050px;letter-spacing:-.02em;
+}
+.page-head p{
+  margin:10px 0 0;color:var(--atlas-muted);font-size:13px;line-height:1.55;max-width:1050px;
+}
+.page-head .meta{margin-top:9px;font-size:11.5px;color:#7a8c80;font-variant-numeric:tabular-nums}
+
+.subtabs{
+  display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--atlas-line);
+  padding:0 clamp(18px,3.4vw,40px);overflow-x:auto;
+}
+.subtabs a{
+  padding:11px 15px;font-size:13px;color:#3d566e;border-bottom:3px solid transparent;
+  white-space:nowrap;
+}
+.subtabs a.on{color:#1e7a4b;border-bottom-color:#2c6e49;font-weight:700}
+.subtabs a:hover{background:#f4f7fa;text-decoration:none}
+
+.atlas-wrap{max-width:1560px;margin:0 auto;padding:20px clamp(14px,2.2vw,28px) 44px}
+.atlas-loading{padding:38px 8px;color:var(--atlas-muted);font-size:13px}
+.atlas-error{
+  margin:0 0 16px;padding:12px 15px;border-left:4px solid #c0392b;background:#fdf2f2;
+  color:#7c2a20;border-radius:8px;font-size:13px;
+}
+
+.stats-duo{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
+  gap:16px;margin-top:16px;
+}
+.stats-full{margin-top:16px}
+.stats-duo:first-child{margin-top:0}
+
+.stat-panel{
+  background:#fff;border:1px solid #e2ebe3;border-radius:16px;
+  display:flex;flex-direction:column;min-width:0;overflow:hidden;
+  box-shadow:0 12px 40px rgba(28,55,36,.09),inset 0 1px rgba(255,255,255,.7);
+}
+.stat-panel__title{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:24px;
+  min-height:104px;padding:22px 26px 17px;border-bottom:1px solid var(--atlas-line);
+  flex-shrink:0;
+}
+.stat-panel__title-main{flex:1;min-width:0}
+.stat-panel__eyebrow{
+  display:block;color:var(--atlas-green);letter-spacing:.15em;text-transform:uppercase;
+  font-size:10px;font-weight:800;margin-bottom:6px;
+}
+.stat-panel__heading{
+  margin:0;color:var(--atlas-ink);font-size:clamp(24px,2.1vw,31px);font-weight:600;
+  line-height:1.15;letter-spacing:-.025em;
+}
+.stat-panel__subtitle{
+  margin:7px 0 0;color:var(--atlas-muted);font-size:12px;line-height:1.55;max-width:760px;
+}
+.stat-panel__tag{
+  flex:none;color:var(--atlas-tag-ink);background:var(--atlas-tag-bg);
+  border:1px solid var(--atlas-tag-bd);border-radius:999px;padding:7px 11px;
+  font-size:10px;font-style:normal;font-weight:800;white-space:nowrap;
+}
+.stat-panel__body{padding:4px 12px 14px}
+.stat-panel__body--chart{padding:4px 10px 12px}
+.stat-panel__scroll{overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
+.stat-panel__scroll .stat-chart{min-width:1120px}
+.stat-chart{width:100%;min-width:0}
+.stat-panel__note{
+  margin:0 20px 14px;color:var(--atlas-muted);font-size:11.5px;line-height:1.55;
+}
+.stat-panel__note b{color:#3e5a49;font-weight:700}
+
+/* Raincloud summary cards */
+.stats-mw-summary{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  padding:0 8px 4px 8px;
+}
+.stats-mw-summary__card{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px;
+  border:1px solid color-mix(in srgb,var(--cloud) 30%,#d8e2da);
+  border-left:5px solid var(--cloud);
+  background:color-mix(in srgb,var(--cloud) 7%,#fff);
+  border-radius:14px;padding:14px 16px;
+}
+.stats-mw-summary__card span{color:#3a5146;font-size:11px;font-weight:800}
+.stats-mw-summary__card strong{color:var(--cloud);font-size:26px;font-weight:600;line-height:1.1;white-space:nowrap}
+.stats-mw-summary__card small{grid-column:1/-1;color:#63766b;font-size:11px;line-height:1.45}
+
+/* KPI strip */
+.stats-kpi-strip{margin-top:16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi-rainbow__tile{
+  position:relative;display:block;overflow:hidden;min-width:0;background:#fff;
+  border:1px solid #e2ebe3;border-radius:10px;padding:17px 15px 13px;min-height:98px;
+  box-shadow:0 14px 32px rgba(28,55,36,.08),inset 0 2px rgba(255,255,255,.75);
+  color:inherit;text-decoration:none;
+}
+.kpi-rainbow__tile:hover{text-decoration:none;border-color:#c6dbcc;transform:translateY(-1px)}
+.kpi-rainbow__tile:before{
+  content:"";position:absolute;top:0;left:0;right:0;height:4px;
+  background:linear-gradient(90deg,var(--accent,#1f7349),color-mix(in srgb,var(--accent,#1f7349) 40%,#fff));
+}
+.kpi-rainbow__tile b{
+  display:block;color:var(--accent,#247043);font-size:clamp(22px,2.1vw,29px);
+  font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+}
+.kpi-rainbow__tile span{display:block;margin-top:7px;color:#667269;font-size:12.5px;line-height:1.35}
+
+@media (max-width:1120px){
+  .stats-duo{grid-template-columns:1fr}
+  .stats-kpi-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:760px){
+  .stat-panel__title{flex-direction:column;align-items:stretch;gap:10px;min-height:0;padding:18px 18px 14px}
+  .stat-panel__tag{align-self:flex-start}
+  .stat-panel__heading{font-size:24px}
+  .stats-mw-summary{grid-template-columns:1fr}
+  .stats-kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .page-head{padding:16px 16px 15px}
+}
+@media (max-width:460px){
+  .stats-kpi-strip{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+
+<header class="page-head">
+  <div class="eyebrow" data-i18n="PVDP evidence atlas|PVDP 证据全景">PVDP evidence atlas</div>
+  <h1 data-i18n="The plant-virus data landscape, seen as a connected system.|植物病毒数据全景：把分散的证据连成系统。">The plant-virus data landscape, seen as a connected system.</h1>
+  <p data-i18n="Explore taxonomy, evidence readiness, upstream provenance, cross-entity relations and antiviral chemical space without reducing every comparison to a bar chart.|从分类多样性、证据完备度、上游来源、实体关系和抗病毒化学空间多角度浏览数据库，而不是把每一次比较都压成柱状图。">Explore taxonomy, evidence readiness, upstream provenance, cross-entity relations and antiviral chemical space without reducing every comparison to a bar chart.</p>
+  <div class="meta" id="atlas-meta">Loading snapshot…</div>
+</header>
+
+<nav class="subtabs" aria-label="Statistics views">
+  <a href="/statistics/" data-i18n="Platform statistics|平台统计">Platform statistics</a>
+  <a href="/statistics/atlas/" class="on" aria-current="page" data-i18n="Data atlas|数据全景">Data atlas</a>
+</nav>
+
+<main class="atlas-wrap" id="atlas-main">
+  <div id="atlas-error" class="atlas-error" role="alert" hidden></div>
+  <div id="atlas-loading" class="atlas-loading" data-i18n="Loading data atlas…|数据全景加载中…">Loading data atlas…</div>
+  <div id="atlas-body" hidden>
+
+    <section class="stats-duo" aria-label="Entity and family overview">
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Entity inventory|实体清单">Entity inventory</span>
+            <h2 class="stat-panel__heading" data-i18n="Database entity atlas|数据库实体全景">Database entity atlas</h2>
+            <p class="stat-panel__subtitle" data-i18n="Treemap of entity, molecular and media assets|实体、分子与媒体资源的矩形树图">Treemap of entity, molecular and media assets</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Treemap|矩形树图">Treemap</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div id="ch-treemap" class="stat-chart" style="height:430px" role="img" aria-label="Database entity treemap"></div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Area is proportional to the count in each layer; click a block to zoom, and use the breadcrumb to step back. Source: coverage_matrix.json, host_tree.json, disease_index_curated_v5.json, compound_index.json, statistics.json and related module snapshots.|面积与各层计数成正比；点击色块可放大，使用面包屑返回。来源：coverage_matrix.json、host_tree.json、disease_index_curated_v5.json、compound_index.json、statistics.json 等模块快照。">Area is proportional to the count in each layer; click a block to zoom, and use the breadcrumb to step back. Source: coverage_matrix.json, host_tree.json, disease_index_curated_v5.json, compound_index.json, statistics.json and related module snapshots.</p>
+      </article>
+
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Taxonomic diversity|分类多样性">Taxonomic diversity</span>
+            <h2 class="stat-panel__heading" data-i18n="Virus family evidence map|病毒科证据图谱">Virus family evidence map</h2>
+            <p class="stat-panel__subtitle" data-i18n="Scatter: family size, host breadth, disease links and sequence depth|散点：科规模、宿主广度、病害关联与序列深度">Scatter: family size, host breadth, disease links and sequence depth</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Scatter map|散点图">Scatter map</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div id="ch-family" class="stat-chart" style="height:430px" role="img" aria-label="Virus family evidence scatter"></div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Each bubble is an ICTV family in the coverage snapshot; colour encodes full-length sequence records and size encodes curated disease links. Source: coverage_matrix.json, disease_index_curated_v5.json.|每个气泡是一个科；颜色表示全长序列记录数，大小表示人工整理的病害关联数。来源：coverage_matrix.json、disease_index_curated_v5.json。">Each bubble is an ICTV family in the coverage snapshot; colour encodes full-length sequence records and size encodes curated disease links. Source: coverage_matrix.json, disease_index_curated_v5.json.</p>
+      </article>
+    </section>
+
+    <section class="stats-duo" aria-label="Host taxonomy and coverage">
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Host taxonomy|宿主分类">Host taxonomy</span>
+            <h2 class="stat-panel__heading" data-i18n="Host taxonomy and crop-category sunburst|宿主分类与作物类别旭日图">Host taxonomy and crop-category sunburst</h2>
+            <p class="stat-panel__subtitle" data-i18n="Host categories expanded by botanical order|宿主类别按植物目展开">Host categories expanded by botanical order</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Sunburst|旭日图">Sunburst</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div id="ch-hosts" class="stat-chart" style="height:430px" role="img" aria-label="Host taxonomy sunburst"></div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Inner ring: crop/usage category. Outer ring: botanical order. Source: host_tree.json (3,262 plant hosts, GenBank host layer).|内环：作物/用途类别；外环：植物目。来源：host_tree.json（3,262 个植物宿主，GenBank 宿主层）。">Inner ring: crop/usage category. Outer ring: botanical order. Source: host_tree.json (3,262 plant hosts, GenBank host layer).</p>
+      </article>
+
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Evidence readiness|证据完备度">Evidence readiness</span>
+            <h2 class="stat-panel__heading" data-i18n="Coverage radar|覆盖完备度雷达">Coverage radar</h2>
+            <p class="stat-panel__subtitle" data-i18n="Coverage percentage across sequence, host, vector, primer, structure, media and literature fields|序列、宿主、介体、引物、结构、图像与文献等维度的覆盖率">Coverage percentage across sequence, host, vector, primer, structure, media and literature fields</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Radar|雷达图">Radar</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div id="ch-radar" class="stat-chart" style="height:430px" role="img" aria-label="Coverage radar"></div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Share of the 5,058 species in the coverage snapshot with at least one record per dimension. Vector uses resolved vector taxa (not placeholder entries). Source: coverage_matrix.json, coverage_summary.json.|覆盖快照 5,058 个物种中各维度至少有一条记录的占比；介体维度使用已解析的介体分类单元（不含占位条目）。来源：coverage_matrix.json、coverage_summary.json。">Share of the 5,058 species in the coverage snapshot with at least one record per dimension. Vector uses resolved vector taxa (not placeholder entries). Source: coverage_matrix.json, coverage_summary.json.</p>
+      </article>
+    </section>
+
+    <section class="stats-full" id="source-bubbles" aria-label="Upstream provenance">
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Upstream provenance|上游来源">Upstream provenance</span>
+            <h2 class="stat-panel__heading" data-i18n="Source contribution field|来源贡献气泡矩阵">Source contribution field</h2>
+            <p class="stat-panel__subtitle" data-i18n="Bubble area shows relative contribution and colour identifies the upstream resource.|气泡面积表示相对贡献，颜色区分上游资源。">Bubble area shows relative contribution and colour identifies the upstream resource.</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Log-scaled bubble matrix|对数气泡矩阵">Log-scaled bubble matrix</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div class="stat-panel__scroll">
+            <div id="ch-sources" class="stat-chart" style="height:720px" role="img" aria-label="Source contribution field"></div>
+          </div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Per-metric log10 normalization to the maximum displayed source. A source may contribute to several layers; values are not additive across rows or columns. Source files are listed in docs/data/data_atlas.json.|按指标以最大来源做 log10 归一化；同一来源可贡献于多个证据层，行列数值不可简单相加。来源文件见 docs/data/data_atlas.json。">Per-metric log10 normalization to the maximum displayed source. A source may contribute to several layers; values are not additive across rows or columns. Source files are listed in docs/data/data_atlas.json.</p>
+      </article>
+    </section>
+
+    <section class="stats-full" id="evidence-flow" aria-label="Evidence integration">
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Evidence integration|证据整合">Evidence integration</span>
+            <h2 class="stat-panel__heading" data-i18n="From public resources to reusable evidence|从公共资源到可复用证据">From public resources to reusable evidence</h2>
+            <p class="stat-panel__subtitle" data-i18n="Curved flows connect upstream databases to normalized evidence layers and then to PVDP.|曲线流向把上游数据库连接到规范化证据层，再汇入 PVDP。">Curved flows connect upstream databases to normalized evidence layers and then to PVDP.</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Evidence Sankey|证据桑基图">Evidence Sankey</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div class="stat-panel__scroll">
+            <div id="ch-sankey" class="stat-chart" style="height:760px" role="img" aria-label="Evidence integration Sankey"></div>
+          </div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Merged evidence can cite more than one upstream source. Percentages therefore summarize relative source support, not mutually exclusive ownership. Edge width uses log10 support to keep small and large layers comparable.|合并证据可同时引用多个上游来源，因此比例表示相对来源支持度，而非互斥归属。流宽使用 log10 支持量，使大小证据层可同图比较。">Merged evidence can cite more than one upstream source. Percentages therefore summarize relative source support, not mutually exclusive ownership. Edge width uses log10 support to keep small and large layers comparable.</p>
+      </article>
+    </section>
+
+    <section class="stats-full" id="molecular-density" aria-label="Chemical property space">
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Chemical-property space|化学性质空间">Chemical-property space</span>
+            <h2 class="stat-panel__heading" data-i18n="Molecular-weight rainclouds|分子量雨云图">Molecular-weight rainclouds</h2>
+            <p class="stat-panel__subtitle" data-i18n="Density clouds, sampled observations and compact quantile bands compare general antiviral background with direct plant-virus evidence.|密度云、抽样观测点与紧凑分位带对比通用抗病毒背景与植物病毒直接证据。">Density clouds, sampled observations and compact quantile bands compare general antiviral background with direct plant-virus evidence.</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Raincloud distribution|雨云分布">Raincloud distribution</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div id="ch-raincloud" class="stat-chart" style="height:620px" role="img" aria-label="Molecular weight rainclouds"></div>
+          <div id="mw-summary" class="stats-mw-summary"></div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Density is displayed from 0 to 1,450 Da; values above the display range remain included in counts and quantile summaries. The background group is the general antiviral chemistry layer; the direct group is the PVDP curated plant-virus compound set. Sources: general_antivirals.json, compound_index.json.|密度显示范围为 0–1,450 Da；超出显示范围的值仍计入样本数与分位统计。背景组为通用抗病毒化学层，直接证据组为 PVDP 人工整理的植物病毒化合物集。来源：general_antivirals.json、compound_index.json。">Density is displayed from 0 to 1,450 Da; values above the display range remain included in counts and quantile summaries. The background group is the general antiviral chemistry layer; the direct group is the PVDP curated plant-virus compound set. Sources: general_antivirals.json, compound_index.json.</p>
+      </article>
+    </section>
+
+    <section class="stats-full" aria-label="Small-molecule property space">
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Chemical space|化学空间">Chemical space</span>
+            <h2 class="stat-panel__heading" data-i18n="Small-molecule property space|小分子性质空间">Small-molecule property space</h2>
+            <p class="stat-panel__subtitle" data-i18n="Scatter: molecular weight, AlogP and TPSA across curated plant-virus compounds|散点：植物病毒整理化合物的分子量、AlogP 与 TPSA">Scatter: molecular weight, AlogP and TPSA across curated plant-virus compounds</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Property scatter|性质散点">Property scatter</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div id="ch-molecules" class="stat-chart" style="height:520px" role="img" aria-label="Small-molecule property scatter"></div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Each point is a curated compound with PubChem-computed molecular weight, XLogP and TPSA. Point size scales with TPSA; drag the slider or scroll to zoom. The view keeps the small-molecule window (MW ≤ 1,500 Da, 341 compounds); 9 high-molecular-weight peptides/proteins remain in compound_index.json. Source: compound_index.json.|每个点是一个具有 PubChem 计算分子量、XLogP 与 TPSA 的整理化合物；点大小随 TPSA 缩放，可拖动滑块或滚轮缩放。视图保留小分子窗口（MW ≤ 1,500 Da，共 341 个化合物）；9 个高分子量多肽/蛋白仍保留在 compound_index.json 中。来源：compound_index.json。">Each point is a curated compound with PubChem-computed molecular weight, XLogP and TPSA. Point size scales with TPSA; drag the slider or scroll to zoom. The view keeps the small-molecule window (MW ≤ 1,500 Da, 341 compounds); 9 high-molecular-weight peptides/proteins remain in compound_index.json. Source: compound_index.json.</p>
+      </article>
+    </section>
+
+    <section class="stats-duo" aria-label="Transmission ecology and sequence pipeline">
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Transmission ecology|传播生态">Transmission ecology</span>
+            <h2 class="stat-panel__heading" data-i18n="Transmission vector types|传播介体类型">Transmission vector types</h2>
+            <p class="stat-panel__subtitle" data-i18n="Vector orders supporting structured virus transmission records|支撑结构化病毒传播记录的介体分类目">Vector orders supporting structured virus transmission records</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Rose chart|玫瑰图">Rose chart</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div id="ch-vectors" class="stat-chart" style="height:430px" role="img" aria-label="Transmission vector types chart"></div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Counts are structured vector–host relationship records (1,792 relationships across 681 viruses with curated vectors). Source: virus_vector_merged.json.|计数为结构化介体–宿主关系记录（681 个具有整理介体的病毒，共 1,792 条关系）。来源：virus_vector_merged.json。">Counts are structured vector–host relationship records (1,792 relationships across 681 viruses with curated vectors). Source: virus_vector_merged.json.</p>
+      </article>
+
+      <article class="stat-panel">
+        <div class="stat-panel__title">
+          <div class="stat-panel__title-main">
+            <span class="stat-panel__eyebrow" data-i18n="Sequence pipeline|序列流程">Sequence pipeline</span>
+            <h2 class="stat-panel__heading" data-i18n="Reference curation funnel|参考层整理漏斗">Reference curation funnel</h2>
+            <p class="stat-panel__subtitle" data-i18n="From the full archive to the non-redundant species coverage snapshot|从全量归档到非冗余物种覆盖快照">From the full archive to the non-redundant species coverage snapshot</p>
+          </div>
+          <em class="stat-panel__tag" data-i18n="Funnel|漏斗图">Funnel</em>
+        </div>
+        <div class="stat-panel__body stat-panel__body--chart">
+          <div id="ch-funnel" class="stat-chart" style="height:430px" role="img" aria-label="Reference curation funnel"></div>
+        </div>
+        <p class="stat-panel__note" data-i18n="Stages follow the published counting rules: full archive metadata rows → clustered reference records → non-redundant reference → species-representative records → coverage snapshot species. Sources: statistics.json, coverage_matrix.json.|各层沿用已发布口径：全量归档元数据行 → 参考层聚类记录 → 非冗余参考 → 物种代表记录 → 覆盖快照物种。来源：statistics.json、coverage_matrix.json。">Stages follow the published counting rules: full archive metadata rows → clustered reference records → non-redundant reference → species-representative records → coverage snapshot species. Sources: statistics.json, coverage_matrix.json.</p>
+      </article>
+    </section>
+
+    <section class="stats-kpi-strip" id="kpi-strip" aria-label="Key indicators"></section>
+  </div>
+</main>
+
+<script src="/lib/echarts.min.js"></script>
+<script src="/statistics/atlas/app.js?v=1"></script>
+</body>
+</html>

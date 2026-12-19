@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title data-zh="解读复核标记 · PVDP">Read a review flag · PVDP</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173446;background:#f3f7f8;font:16px/1.55 system-ui,sans-serif}header{background:#123e55;color:#fff}header div,main{max-width:1020px;margin:auto;padding:17px 24px}header div{display:flex;align-items:center;gap:18px;flex-wrap:wrap}header a{color:white;text-decoration:none}header strong{margin-right:auto;color:#a0ead8;letter-spacing:.09em}main{padding-top:38px}h1,h2,p{margin:0 0 14px}h1{font-size:clamp(28px,4vw,43px);line-height:1.12;letter-spacing:-.035em}h2{font-size:20px}small,.muted{color:#4a6473}.kicker{color:#086c62;letter-spacing:.1em;font-size:12px;font-weight:750}a{color:#04665e;text-underline-offset:3px}section{min-width:0;background:white;padding:23px;border:1px solid #d1dfe3;border-radius:12px}article{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;margin:25px 0}button,select{font:inherit;border:1px solid #8aa5b0;border-radius:6px;padding:9px 11px;background:white;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#e4f4f0}button[aria-pressed=true],#live{background:#00695f;color:white;border-color:#00695f}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ef9832;outline-offset:3px}#records{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 18px}label{display:block;margin:12px 0;font-weight:600}select{display:block;width:100%;margin-top:4px;font-weight:400}#conclusion{border-left:4px solid #ba6815;background:#fff6e8;padding:13px 15px}#live{display:inline-block;padding:10px 14px;border-radius:6px;text-decoration:none;margin-bottom:12px}#result{display:flex;flex-direction:column}#hint{margin-top:auto;padding-top:17px;border-top:1px solid #dae6e8}footer{margin:26px 0;font-size:14px}#copy{font-size:18px} @media(max-width:730px){article{grid-template-columns:1fr}main,header div{padding:16px}section{padding:17px}header div{gap:10px;font-size:14px}}
+</style><style data-pvdp-interior>
+@media screen {
+body{color:#28455e;background:#f5f8fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+header{background:white;color:#153b5d;border-bottom:1px solid #dce7ef}header div{min-height:76px}
+header strong{font-size:29px;letter-spacing:-.035em;color:#006e67}header a{color:#28455e;font-size:15px;font-weight:550}
+header a.brand{font:inherit;color:inherit}header #lang{min-height:34px;font-size:14px;padding:5px 12px;color:#174a69;border:1px solid #c9dce8}header a:hover{color:#006d65;text-decoration:underline}h1,h2{color:#153b5d}h1{font-size:clamp(29px,2.36vw,40px);letter-spacing:-.025em}
+section{border-color:#dce7ef;box-shadow:0 3px 12px rgb(24 61 91 / 4%)}button,select{border-radius:8px;border-color:#abc3d2}
+@media(max-width:700px){header div{gap:8px 15px;padding:12px 16px}header strong{font-size:22px}header a:not(.brand){order:2}header #lang{order:1}header div::after{content:"";flex-basis:100%;order:1}header a{font-size:14px}main{padding:23px 16px}h1{font-size:26px}section{padding:16px}}
+}
+</style>
+</head><body><header><div><strong><a href="/" class="brand">PVDP</a></strong><a href="/help/#examples" data-zh="示例解析">Worked examples</a><a href="/help/#methods" data-zh="方法与更新">Methods &amp; updates</a><a href="/license.html" data-zh="许可">Licence</a><button type="button" id="lang" lang="zh-CN">中文</button></div></header>
+<main><p class="kicker" data-zh="证据浏览器 / 交互指南">EVIDENCE BROWSER &nbsp; / &nbsp; INTERACTIVE GUIDE</p><h1 data-zh="高置信度表示已复核吗？">Does high confidence mean reviewed?</h1>
+<p class="muted" data-zh="不表示。置信度描述信息提取的可靠程度，复核标记则提醒读者查看原始依据。先试用下面的虚构记录，再与证据浏览器中的实际记录对照。">No. Confidence is an extraction label. A review flag is a separate request for attention. Try the fictional records below, then compare them with the real browser.</p>
+<article><section><h2 data-zh="1. 选择记录">1. Choose a record</h2><div id="records" role="group" aria-label="Fictional record"></div>
+<label><span data-zh="来源">Source</span><select id="origin"><option data-zh="目录">Catalogue</option><option data-zh="已发表的报告">Published report</option><option data-zh="用户结果">User output</option></select></label>
+<label><span data-zh="提取置信度">Extraction confidence</span><select id="conf"><option data-zh="高">High</option><option data-zh="中">Medium</option><option data-zh="低">Low</option></select></label>
+<label><span data-zh="处理状态">Workflow status</span><select id="stage"><option data-zh="需复核">Needs review</option><option data-zh="待处理">Pending</option><option data-zh="已提取">Extracted</option><option data-zh="已采用">Applied</option><option data-zh="已核对">Reconciled</option></select></label>
+<label><input type="checkbox" id="flag"> <span data-zh="带有复核标记">Review flag present</span></label><button id="reset" data-zh="还原示例">Restore example</button></section>
+<section id="result"><h2 data-zh="2. 解读结果">2. Interpret the result</h2><div aria-live="polite"><p id="example" class="kicker"></p><p id="copy"></p><p id="conclusion"></p><p id="what"></p></div><p id="hint" class="muted" data-zh="只修改置信度，注意观察：处理状态和复核标记都不会变化。本练习不会修改 PVDP 中的任何记录。">Change only the confidence field. Notice that neither the recorded status nor the flag changes. This exercise does not update any PVDP record.</p></section></article>
+<section><h2 data-zh="3. 查看真实记录">3. Inspect an actual result</h2><p data-zh="打开筛选后的证据页面，对照记录卡片上的处理状态、引文和来源链接。复核标记不表示结论错误。若无法查阅原始出处，应将证据标为未核实。清除筛选后可查看所有状态。">Open the filtered evidence view. On a card, compare its status, supporting quotation and source link. A flag does not mean a claim is false. If the source is inaccessible, report the evidence as unverified. Clear the filter to see all statuses.</p>
+<a id="live" href="/evidence/?status=needs_review" data-zh="查看待复核记录 →">Open records needing review →</a><p><span data-zh="作为对照，">For a contrasting example, </span><a href="/evidence/?status=applied" data-zh="查看标记为已采用的记录">inspect records marked applied</a><span data-zh="。已采用是处理状态，不等于有独立实验予以证实。">. This is a workflow state, not independent experimental confirmation.</span></p></section>
+<footer><span data-zh="此页使用虚构示例，输入内容不会上传。链接指向的证据浏览器使用当前网站数据。">Fictional examples run entirely in this page. No input is uploaded. The linked evidence browser uses the current site data.</span> <a href="/citation.html" data-zh="如何引用 PVDP">How to cite PVDP</a></footer></main>
+<script>
+'use strict';
+const id=k=>document.getElementById(k),examples=[['E01',1,0,0,true],['E02',0,1,3,false],['E03',2,2,1,false]];
+let current=0,zh=false;
+const translatable=Array.from(document.querySelectorAll('[data-zh]'),node=>[node,node.textContent]);
+function language(value){
+ zh=value;document.documentElement.lang=zh?'zh-CN':'en';
+ for(const [node,en] of translatable)node.textContent=zh?node.dataset.zh:en;
+ id('records').setAttribute('aria-label',zh?'虚构记录':'Fictional record');
+ id('lang').lang=zh?'en':'zh-CN';id('lang').textContent=zh?'English':'中文';
+ show();
+}
+id('lang').onclick=()=>language(!zh);
+const zhNotes=['已记录尚未解决的问题。','尚在等待处理结果。','该记录是提取出的候选信息。','已采用表示记录已用于相关流程。','已核对表示记录已完成核对。'];
+const notes=['An unresolved question has been recorded.','A review decision is still outstanding.','This is an extracted candidate.','Applied means used in a workflow.','Reconciled means the record has undergone reconciliation.'];
+function show(){const stage=id('stage'),flag=id('flag').checked;
+ id('example').textContent=examples[current][0]+(zh?' · 虚构元数据':' · FICTIONAL METADATA');
+ id('copy').textContent=id('origin').value+' · '+id('conf').value+(zh?'置信度 · ':' confidence · ')+stage.value;
+ id('conclusion').textContent=zh?(flag?'带有复核标记。引用这一结论前，请先核对来源。':'没有复核标记。未作标记并不表示信息正确。'):
+   (flag?'Review flag present. Check the source before relying on the claim.':'No flag recorded. Absence of a flag does not establish correctness.');
+ id('what').textContent=zh?zhNotes[stage.selectedIndex]+'处理状态本身无法证明结论正确。':notes[stage.selectedIndex]+' The label alone does not certify the finding.';
+}
+function load(j){current=j;const [name,a,b,c,d]=examples[j];id('origin').selectedIndex=a;id('conf').selectedIndex=b;id('stage').selectedIndex=c;id('flag').checked=d;Array.from(id('records').children).forEach(el=>el.setAttribute('aria-pressed',String(el.textContent===name)));show()}
+examples.forEach(([label],j)=>{const btn=document.createElement('button');btn.textContent=label;btn.onclick=()=>load(j);id('records').append(btn)});
+for(const key of ['origin','conf','stage','flag'])id(key).onchange=show;
+id('reset').onclick=()=>load(current);load(0);
+try { language(localStorage.getItem('pvdb_lang')==='zh'); } catch (_) { language(false); }
+</script></body></html>

@@ -5,7 +5,7 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title data-i18n="MMPV Analysis Workflow — Plant Virus DB|MMPV 分析流程 — 植物病毒数据库">MMPV Analysis Workflow — Plant Virus DB</title>
-<meta name="description" content="MMPV analysis workflow: the 13-stage, two-track plant virus discovery pipeline with browser entry points for Metabuli contig classification, primer design, and a Linux read-based discovery template.">
+<meta name="description" content="MMPV analysis workflow: the 13-stage, two-track plant virus discovery pipeline with browser entry points for Identify contig classification, primer design, and a Linux read-based discovery template.">
 <link rel="canonical" href="http://39.106.101.94/workflow/">
 <meta property="og:site_name" content="Plant Virus Database Platform">
 <meta property="og:type" content="website">
@@ -19,8 +19,8 @@
 <link rel="stylesheet" href="/workflow/workflow.css">
 </head>
 <body>
-<script src="/lib/site-nav.js?v=9"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
 
 <header class="hero">
   <h1 data-i18n="MMPV Analysis Workflow|MMPV 分析流程">MMPV Analysis Workflow</h1>
@@ -33,7 +33,7 @@
   <div class="actions">
     <a class="btn-solid" href="#run" data-i18n="Run an analysis|运行分析">Run an analysis</a>
     <a class="btn-ghost" href="#stages" data-i18n="See the pipeline|查看流程">See the pipeline</a>
-    <a class="btn-ghost" href="/metabuli/" data-i18n="Open Virus-Identify|打开病毒鉴定">Open Virus-Identify</a>
+    <a class="btn-ghost" href="/identify/" data-i18n="Open Virus-Identify|打开病毒鉴定">Open Virus-Identify</a>
   </div>
 </header>
 
@@ -89,8 +89,8 @@
       <article class="stage">
         <span class="num">04</span>
         <h3 data-i18n="Known-virus detection|已知病毒检测">Known-virus detection</h3>
-        <p data-i18n="Map reads or contigs to the curated reference set (9,183 sequences, ICTV MSL41), or classify contigs with Metabuli.|将 reads 或 contigs 比对到精修参考集（9,183 条序列，ICTV MSL41），或用 Metabuli 对 contigs 分类。">Map reads or contigs to the curated reference set (9,183 sequences, ICTV MSL41), or classify contigs with Metabuli.</p>
-        <span class="tag">/metabuli/ · /reference/</span>
+        <p data-i18n="Map reads or contigs to the curated reference set (9,183 sequences, ICTV MSL41), or classify contigs with Identify.|将 reads 或 contigs 比对到精修参考集（9,183 条序列，ICTV MSL41），或用 Identify 对 contigs 分类。">Map reads or contigs to the curated reference set (9,183 sequences, ICTV MSL41), or classify contigs with Identify.</p>
+        <span class="tag">/identify/ · /reference/</span>
       </article>
       <article class="stage">
         <span class="num">05</span>
@@ -144,8 +144,8 @@
       <article class="stage">
         <span class="num">12</span>
         <h3 data-i18n="Taxonomic annotation|分类注释">Taxonomic annotation</h3>
-        <p data-i18n="Assign species or genus with Metabuli and BLASTX against the reference DB; flag divergent hits as novel taxa.|用 Metabuli 与 BLASTX 对照参考库指定种或属；将分歧较大的命中标记为潜在新分类群。">Assign species or genus with Metabuli and BLASTX against the reference DB; flag divergent hits as novel taxa.</p>
-        <span class="tag">/metabuli/ · ICTV MSL41</span>
+        <p data-i18n="Assign species or genus with Identify and BLASTX against the reference DB; flag divergent hits as novel taxa.|用 Identify 与 BLASTX 对照参考库指定种或属；将分歧较大的命中标记为潜在新分类群。">Assign species or genus with Identify and BLASTX against the reference DB; flag divergent hits as novel taxa.</p>
+        <span class="tag">/identify/ · ICTV MSL41</span>
       </article>
       <article class="stage">
         <span class="num">13</span>
@@ -167,7 +167,7 @@
         <p class="track-sub" data-i18n="Reference-driven; hours per sample.|以参考序列驱动，单个样本数小时。">Reference-driven; hours per sample.</p>
         <div class="chain">
           <div class="step"><b data-i18n="Input|输入">Input</b> — <span data-i18n="contigs or reads|contigs 或 reads">contigs or reads</span></div>
-          <div class="step"><b data-i18n="Reference mapping / Metabuli|参考比对 / Metabuli">Reference mapping / Metabuli</b> — <span data-i18n="stage 4|第 4 阶段">stage 4</span></div>
+          <div class="step"><b data-i18n="Reference mapping / Identify|参考比对 / Identify">Reference mapping / Identify</b> — <span data-i18n="stage 4|第 4 阶段">stage 4</span></div>
           <div class="step"><b data-i18n="Quantification|定量">Quantification</b> — <span data-i18n="stage 5|第 5 阶段">stage 5</span></div>
           <div class="step"><b data-i18n="Primer design & PCR validation|引物设计与 PCR 验证">Primer design &amp; PCR validation</b> — <span data-i18n="tier 2 to tier 3|二级到三级证据">tier 2 to tier 3</span></div>
         </div>
@@ -334,7 +334,7 @@
           <li data-i18n="Host removal: map reads to the host genome and keep unmapped reads.|宿主去除：将 reads 比对到宿主基因组，保留未比对上的 reads。">Host removal: map reads to the host genome and keep unmapped reads.</li>
           <li data-i18n="Assembly: MEGAHIT for metagenomes, rnaviralSPAdes for viromes.|组装：宏基因组用 MEGAHIT，病毒组用 rnaviralSPAdes。">Assembly: MEGAHIT for metagenomes, rnaviralSPAdes for viromes.</li>
           <li data-i18n="Candidate filtering: ORF prediction, viral-domain search, CheckV/COBRA completeness.|候选过滤：ORF 预测、病毒结构域检索、CheckV/COBRA 完整度评估。">Candidate filtering: ORF prediction, viral-domain search, CheckV/COBRA completeness.</li>
-          <li data-i18n="Annotation: Metabuli classification (or upload to the first tab) and host prediction.|注释：Metabuli 分类（或上传到第一个标签页）与宿主预测。">Annotation: Metabuli classification (or upload to the first tab) and host prediction.</li>
+          <li data-i18n="Annotation: Identify classification (or upload to the first tab) and host prediction.|注释：Identify 分类（或上传到第一个标签页）与宿主预测。">Annotation: Identify classification (or upload to the first tab) and host prediction.</li>
         </ol>
 
         <div class="cmd">
@@ -378,11 +378,11 @@ cd-hit-est -i "${OUT}/candidates.fa" -o "${OUT}/candidates_nr.fa" \
 
 # Stage 12 — classify on this platform, then poll the job
 JOB=$(curl -sS -F "file=@${OUT}/candidates_nr.fa" \
-  http://39.106.101.94/metabuli/classify \
+  http://39.106.101.94/identify/classify \
   | sed -n 's/.*"job_id":"\([^"]*\)".*/\1/p')
-echo "Metabuli job: ${JOB}"
-curl -sS "http://39.106.101.94/metabuli/status/${JOB}"
-curl -sS "http://39.106.101.94/metabuli/virus_contigs/${JOB}"
+echo "Identify job: ${JOB}"
+curl -sS "http://39.106.101.94/identify/status/${JOB}"
+curl -sS "http://39.106.101.94/identify/virus_contigs/${JOB}"
 
 # Next: take candidates_nr.fa to Workflow → Tab 1 for the summary,
 # report and virus-contig downloads, or to /primers/ for assay design.</code></pre>
@@ -396,7 +396,7 @@ curl -sS "http://39.106.101.94/metabuli/virus_contigs/${JOB}"
         <div class="links">
           <a class="chip-link" href="/onekp/" data-i18n="OneKP virome|1KP 病毒组">OneKP virome</a>
           <a class="chip-link" href="/help/" data-i18n="Help &amp; documentation|帮助与文档">Help &amp; documentation</a>
-          <a class="chip-link" href="/metabuli/" data-i18n="Virus-Identify module|病毒鉴定模块">Virus-Identify module</a>
+          <a class="chip-link" href="/identify/" data-i18n="Virus-Identify module|病毒鉴定模块">Virus-Identify module</a>
         </div>
       </section>
     </div>
@@ -408,7 +408,7 @@ curl -sS "http://39.106.101.94/metabuli/virus_contigs/${JOB}"
     <ul class="data-list">
       <li data-i18n="Jobs run on the server, not in your browser. Submitting a sequence uploads it to this host.|任务在服务器上运行，而非浏览器。提交序列即上传到本主机。">Jobs run on the server, not in your browser. Submitting a sequence uploads it to this host.</li>
       <li data-i18n="No account is required. The job ID is the only handle; anyone holding the ID can view that job while it exists.|无需账号。任务 ID 是唯一凭据；在结果保留期内，任何持有 ID 的人都能查看该任务。">No account is required. The job ID is the only handle; anyone holding the ID can view that job while it exists.</li>
-      <li data-i18n="Metabuli jobs and their outputs are kept for about 2 hours, then cleaned up. Download what you need.|Metabuli 任务及其输出保留约 2 小时，随后清理。请及时下载所需结果。">Metabuli jobs and their outputs are kept for about 2 hours, then cleaned up. Download what you need.</li>
+      <li data-i18n="Identify jobs and their outputs are kept for about 2 hours, then cleaned up. Download what you need.|Identify 任务及其输出保留约 2 小时，随后清理。请及时下载所需结果。">Identify jobs and their outputs are kept for about 2 hours, then cleaned up. Download what you need.</li>
       <li data-i18n="Results are downloadable as JSON, TSV or FASTA from the result panel.|结果可在结果面板中下载为 JSON、TSV 或 FASTA。">Results are downloadable as JSON, TSV or FASTA from the result panel.</li>
       <li data-i18n="Do not submit confidential data or unpublished human-associated sequence data.|请勿提交机密数据或未发表的涉人序列数据。">Do not submit confidential data or unpublished human-associated sequence data.</li>
     </ul>
@@ -419,14 +419,14 @@ curl -sS "http://39.106.101.94/metabuli/virus_contigs/${JOB}"
   <section class="section" id="modules">
     <h2 data-i18n="Explore the modules|浏览相关模块">Explore the modules</h2>
     <div class="modules">
-      <a class="module" href="/metabuli/">
-        <span class="path">/metabuli/</span>
+      <a class="module" href="/identify/">
+        <span class="path">/identify/</span>
         <h3 data-i18n="Virus-Identify|病毒鉴定">Virus-Identify</h3>
-        <p data-i18n="Contig classification with Metabuli, BLASTN/BLASTX and CDD validation.|使用 Metabuli 的 contig 分类，附 BLASTN/BLASTX 与 CDD 验证。">Contig classification with Metabuli, BLASTN/BLASTX and CDD validation.</p>
+        <p data-i18n="Contig classification with Identify, BLASTN/BLASTX and CDD validation.|使用 Identify 的 contig 分类，附 BLASTN/BLASTX 与 CDD 验证。">Contig classification with Identify, BLASTN/BLASTX and CDD validation.</p>
       </a>
       <a class="module" href="/primers/">
         <span class="path">/primers/</span>
-        <h3 data-i18n="Primer database|引物数据库">Primer database</h3>
+        <h3 data-i18n="Detection Primers|检测引物">Detection Primers</h3>
         <p data-i18n="Search 83,830 curated PCR/qPCR pairs, or design new ones in the tab above.|检索 83,830 对精选 PCR/qPCR 引物，或在上方标签页设计新引物。">Search 83,830 curated PCR/qPCR pairs, or design new ones in the tab above.</p>
       </a>
       <a class="module" href="/explorer/">
@@ -450,5 +450,6 @@ curl -sS "http://39.106.101.94/metabuli/virus_contigs/${JOB}"
 </main>
 
 <script src="/workflow/workflow.js"></script>
+<script src="/lib/file-input-i18n.js?v=9"></script>
 </body>
 </html>

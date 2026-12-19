@@ -148,7 +148,7 @@ oom-kill:constraint=CONSTRAINT_NONE,...,global_oom
 - 自建看门狗（每 5 秒采样 RSS，>2.4 GB 即杀）**没来得及触发**：一次 realloc 就从阈值下
   冲到 2.93 GB。采样间隔太粗。
 - 站点在全部试验期间保持可用：`/` 200 / 0.0005–0.007 s；
-  `/phylo/molecular/families/` 200 / 0.0006 s。
+  `/reference/phylo/molecular/families/` 200 / 0.0006 s。
 
 ---
 

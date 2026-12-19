@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-i18n-doc="Control &amp; Detection · Plant Virus DB|防控与检测 · 植物病毒数据库">
+<html lang="en" data-i18n-doc="Control Measures · Plant Virus DB|防控措施 · 植物病毒数据库">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Control &amp; Detection · Plant Virus DB</title>
-<meta name="description" content="12 类植物病毒防治策略与检测方法：每条关系带 EPPO datasheet 原文、DPV 原文或媒介库记录；检测层直连引物数据库（PCR/qPCR 32,107 对、LAMP 7,235 套）。">
+<title>Control Measures · Plant Virus DB</title>
+<meta name="description" content="12 类植物病毒防控措施与检测方法：每条关系带 EPPO datasheet 原文、DPV 原文或媒介库记录；检测引物见独立的引物数据库（PCR/qPCR 32,107 对、LAMP 7,235 套）。">
+<link rel="canonical" href="https://39.106.101.94/control/">
 <style>
 :root{
   --ink:#122433;--ink2:#1d3a4f;--muted:#5c7080;--faint:#8fa2b1;
@@ -260,24 +261,24 @@ footer a{color:#6b8294}
   main{padding:16px 14px 60px}.wrap,.hero-in,.tabbar-in{padding-left:14px;padding-right:14px}
 }
 </style>
-<script src="/lib/disease-lens.js?v=1" defer></script>
+<script src="/lib/disease-lens.js?v=4" defer></script>
 </head>
 <body>
 
 <header class="hero">
   <div class="hero-in">
-    <div class="crumb"><a href="/">Plant Virus DB</a><span>/</span><span>Control &amp; Detection</span></div>
+    <div class="crumb"><a href="/">Plant Virus DB</a><span>/</span><span data-i18n="Control Measures|防控措施">Control Measures</span></div>
     <div class="hero-row">
       <div style="min-width:0;flex:1 1 640px">
-        <h1 data-i18n-html="Control &amp; Detection|防控与检测<em>Control &amp; Detection</em>">Control &amp; Detection</h1>
-        <p class="sub" data-i18n-html="12 control strategy types + 8 detection method types. Every control-side relation carries the EPPO datasheet text, DPV text or vector-database record, with rule-based inferences citing their basis item by item; the detection side links directly to PCR/qPCR and LAMP designs in the primer database.<span style=&quot;opacity:.65&quot;> · Strategy-first, evidence on every relation.</span>|12 类防治策略 + 8 类检测方法。防治侧的每条关系都带 EPPO datasheet 原文、DPV 原文或媒介库记录，规则推断逐条标注依据；检测侧直连引物数据库的 PCR/qPCR 与 LAMP 设计结果。<span style=&quot;opacity:.65&quot;> · Strategy-first, evidence on every relation.</span>">12 control strategy types + 8 detection method types. Every control-side relation carries the EPPO datasheet text, DPV text or vector-database record, with rule-based inferences citing their basis item by item; the detection side links directly to PCR/qPCR and LAMP designs in the primer database.<span style="opacity:.65"> · Strategy-first, evidence on every relation.</span></p>
+        <h1 data-i18n-html="Control Measures|防控措施">Control Measures</h1>
+        <p class="sub" data-i18n-html="12 control strategy types + 8 detection method types. Every control-side relation carries the EPPO datasheet text, DPV text or vector-database record, with rule-based inferences citing their basis item by item; the detection side links directly to PCR/qPCR and LAMP designs in the primer database.<span style=&quot;opacity:.65&quot;> · Strategy-first, evidence on every relation.</span>|12 类防治策略 + 8 类检测方法。防治侧的每条关系都带 EPPO datasheet 原文、DPV 原文或媒介库记录，规则推断逐条标注依据；检测侧直连引物数据库的 PCR/qPCR 与 LAMP 设计结果。<span style=&quot;opacity:.65&quot;> · 策略优先，每条关系都有证据。</span>">12 control strategy types + 8 detection method types. Every control-side relation carries the EPPO datasheet text, DPV text or vector-database record, with rule-based inferences citing their basis item by item; the detection side links directly to PCR/qPCR and LAMP designs in the primer database.<span style="opacity:.65"> · Strategy-first, evidence on every relation.</span></p>
       </div>
       <nav class="hero-nav" aria-label="Same layer">
         <a href="/viruspage/" data-i18n="Profile|病毒全档">Profile</a>
         <a href="/diseases/" data-i18n="Diseases|病害">Diseases</a>
         <a href="/photos/" data-i18n="Photos|症状照片">Photos</a>
         <a href="/alerts/" data-i18n="Alerts|检疫疫情">Alerts</a>
-        <a href="/primers/" data-i18n="Primers|引物库">Primers</a>
+        <a href="/primers/" data-i18n="Detection Primers|检测引物">Detection Primers</a>
       </nav>
     </div>
     <div class="stats" id="heroStats">
@@ -297,7 +298,7 @@ footer a{color:#6b8294}
     <button class="tab" id="tab-detect" role="tab" aria-selected="false" aria-controls="view-detect" type="button"><span data-i18n="Detection methods and primers|检测方法与引物">Detection methods and primers</span><span class="cnt" id="tabN2">—</span>
     </button>
     <span class="tab-sp"></span>
-    <a class="tab-link" href="/primers/" target="_blank" rel="noopener" data-i18n="Primer database ↗|引物数据库 ↗">Primer database ↗</a>
+    <a class="tab-link" href="/primers/" target="_blank" rel="noopener" data-i18n="Detection primers ↗|检测引物 ↗">Detection primers ↗</a>
   </div>
 </div>
 
@@ -329,7 +330,7 @@ footer a{color:#6b8294}
     <div class="det-cta">
       <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3v6l-5.5 9.5A2 2 0 0 0 5.2 22h13.6a2 2 0 0 0 1.7-3.5L15 9V3"/><path d="M8 3h8M7.5 14h9"/></svg></div>
       <div>
-        <h2 data-i18n="Detection methods link straight to the primer database|检测方法直接连到引物数据库">Detection methods link straight to the primer database</h2>
+        <h2 data-i18n="Detection methods link to the detection primer database|检测方法直连检测引物库">Detection methods link straight to the primer database</h2>
         <p data-i18n-html="Every virus links to <b style=&quot;color:#fff&quot;>/primers/</b> to view species-designed PCR/qPCR primer pairs, LAMP primer sets, BLAST specificity scores and recommendation tiers.|每个病毒都可跳到 <b style=&quot;color:#fff&quot;>/primers/</b> 查看按物种设计的 PCR/qPCR 引物对、LAMP 引物组、BLAST 特异性评分与推荐等级。">Every virus links to <b style="color:#fff">/primers/</b> to view species-designed PCR/qPCR primer pairs, LAMP primer sets, BLAST specificity scores and recommendation tiers.</p>
       </div>
       <div class="nums">
@@ -369,10 +370,10 @@ footer a{color:#6b8294}
 </main>
 
 <footer><div class="in">
-  <span data-i18n="Plant Virus DB|防控与检测层">Plant Virus DB</span>
+  <span data-i18n="Plant Virus DB|防控措施层">Plant Virus DB</span>
   <span data-i18n="Data: EPPO Global Database · DPV · virus–vector database · primer design layer|数据：EPPO Global Database · DPV · 病毒–媒介库 · 引物设计层">Data: EPPO Global Database · DPV · virus–vector database · primer design layer</span>
   <a href="/help/" data-i18n="Conventions and help|口径与帮助">Conventions and help</a>
-  <a href="/methods.html#numbers" data-i18n="Number conventions|数字口径">Number conventions</a>
+  <a href="/help/#numbers" data-i18n="Number conventions|数字口径">Number conventions</a>
 </div></footer>
 
 <div class="overlay" id="overlay"></div>
@@ -407,15 +408,21 @@ const fmt = n => (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('en-
 const key = s => String(s == null ? '' : s).toLowerCase();
 
 const TIER = {
-  official_status: {label:'EPPO 官方状态', short:'官方状态', cls:'t-official', color:'#15803d', rank:5},
-  eppo_quote:      {label:'EPPO datasheet 原文', short:'EPPO 原文', cls:'t-eppo', color:'#0f766e', rank:4},
-  dpv_text:        {label:'DPV 原文', short:'DPV 原文', cls:'t-dpv', color:'#0e7490', rank:3},
-  vector_db:       {label:'媒介库记录', short:'媒介库', cls:'t-vector_db', color:'#1f6fa9', rank:2},
-  assay:           {label:'引物库可检测', short:'引物可检测', cls:'t-assay', color:'#6d28d9', rank:2},
-  rule:            {label:'规则推断', short:'规则', cls:'t-rule', color:'#b45309', rank:1},
-  design:          {label:'设计层', short:'设计', cls:'t-design', color:'#64748b', rank:0}
+  official_status: {label:'EPPO 官方状态', label_en:'Official EPPO status', short:'官方状态', short_en:'Official', cls:'t-official', color:'#15803d', rank:5},
+  eppo_quote:      {label:'EPPO datasheet 原文', label_en:'EPPO datasheet text', short:'EPPO 原文', short_en:'EPPO text', cls:'t-eppo', color:'#0f766e', rank:4},
+  dpv_text:        {label:'DPV 原文', label_en:'DPV text', short:'DPV 原文', short_en:'DPV text', cls:'t-dpv', color:'#0e7490', rank:3},
+  vector_db:       {label:'媒介库记录', label_en:'Vector-database record', short:'媒介库', short_en:'Vector DB', cls:'t-vector_db', color:'#1f6fa9', rank:2},
+  assay:           {label:'引物库可检测', label_en:'Detectable in primer DB', short:'引物可检测', short_en:'Detectable', cls:'t-assay', color:'#6d28d9', rank:2},
+  rule:            {label:'规则推断', label_en:'Rule-based inference', short:'规则', short_en:'Rule', cls:'t-rule', color:'#b45309', rank:1},
+  design:          {label:'设计层', label_en:'Design layer', short:'设计', short_en:'Design', cls:'t-design', color:'#64748b', rank:0}
 };
 const TIER_ORDER = ['official_status','eppo_quote','dpv_text','vector_db','assay','rule'];
+function L(zh,en){
+  var l='en';
+  try{ l=localStorage.getItem('pvdb_lang')||'en'; if(window.PVDB_i18n&&typeof PVDB_i18n.lang==='function') l=PVDB_i18n.lang(); }catch(e){}
+  return l==='zh' ? (zh||en||'') : (en||zh||'');
+}
+function TL(t, field){ return L(t[field], t[field+'_en']); }
 
 const ICONS = {
   vector:'<path d="M8 8h8v7a4 4 0 0 1-8 0Z"/><path d="M9 8a3 3 0 1 1 6 0"/><path d="M4 6l3 3M20 6l-3 3M4 12h3M17 12h3M5 18l3-2M19 18l-3-2M12 19v3"/>',
@@ -447,6 +454,19 @@ let drawerKey = '', drawerFilter = '', drawerPage = 1, drawerSort = 'evidence', 
 const PAGE = 45;
 let CTX = null;
 
+/* 2026-12-01: 共享实体上下文（?disease= / ?virus= / ?symptom=，由 /lib/disease-lens.js 提供）。
+   以前只认 ?virus，且只影响检测清单；现在病害上下文同样生效，并同时过滤策略卡。 */
+function contextOn(){ return !!(CTX && CTX.keys && CTX.keys.size); }
+function ctxMatch(name){
+  if (!contextOn() || !name) return false;
+  const L = window.DiseaseLens;
+  let k;
+  try { k = (L && typeof L.canon === 'function') ? L.canon(name) : key(name); }
+  catch (e) { k = key(name); }
+  return !!(k && CTX.keys.has(k));
+}
+function contextLabel(){ return CTX ? (CTX.label || CTX.name || '') : ''; }
+
 function strategyTier(s){
   let best = 'rule';
   for (const k of Object.keys(s.confidence_counts||{})){
@@ -459,12 +479,12 @@ function sumConf(s){ return Object.values(s.confidence_counts||{}).reduce((a,b)=
 function modeLabel(m){
   const x = String(m||'').toLowerCase();
   if (!x) return '';
-  if (x.includes('propagative') && !x.includes('non-propagative')) return '持久增殖型';
-  if (x.includes('non-propagative')) return '持久非增殖型';
-  if (x.includes('semi-persistent') || x.includes('semipersistent')) return '半持久型';
-  if (x.includes('non-persistent')) return '非持久型';
-  if (x.includes('persistent')) return '持久型';
-  return '传播方式';
+  if (x.includes('propagative') && !x.includes('non-propagative')) return L('持久增殖型','Persistent-propagative');
+  if (x.includes('non-propagative')) return L('持久非增殖型','Persistent non-propagative');
+  if (x.includes('semi-persistent') || x.includes('semipersistent')) return L('半持久型','Semi-persistent');
+  if (x.includes('non-persistent')) return L('非持久型','Non-persistent');
+  if (x.includes('persistent')) return L('持久型','Persistent');
+  return L('传播方式','Transmission mode');
 }
 function primerLink(name){ return '/primers/search?q=' + encodeURIComponent(name); }
 function eppoLink(code){ return code ? 'https://gd.eppo.int/taxon/' + encodeURIComponent(code) : ''; }
@@ -495,8 +515,7 @@ function renderHero(){
   $('#ctaPairs').textContent = fmt(s.primer_pairs);
   $('#ctaSpecies').textContent = fmt(s.primer_species);
   $('#ctaLamp').textContent = fmt(s.lamp_sets);
-  $('#buildNote').innerHTML = `数据源 <code>/data/control_strategies.json</code> · 生成 ${esc(DATA.generated||'—')} · ` +
-    `EPPO 记录 ${fmt((DATA.base||{}).control_records)} 条 · 引物设计行 ${fmt((DATA.base||{}).primer_rows)} · DPV 条目 ${fmt((DATA.base||{}).dpv_entries)} · 媒介库 ${fmt((DATA.base||{}).vector_rows)} 种病毒`;
+  $('#buildNote').innerHTML = L(`数据源 <code>/data/control_strategies.json</code> · 生成 ${esc(DATA.generated||'—')} · 审计底表 ${fmt((DATA.base||{}).control_records)} 条（实质引文约 684） · 策略关系 ${fmt(((DATA.summary||{}).relations))} / ${fmt(((DATA.summary||{}).viruses))} 病毒 · 引物设计行 ${fmt((DATA.base||{}).primer_rows)} · DPV 条目 ${fmt((DATA.base||{}).dpv_entries)} · 媒介库 ${fmt((DATA.base||{}).vector_rows)} 种病毒`, `Source <code>/data/control_strategies.json</code> · generated ${esc(DATA.generated||'—')} · ${fmt((DATA.base||{}).control_records)} audited records (~684 substantive quotes) · ${fmt(((DATA.summary||{}).relations))} strategy relations / ${fmt(((DATA.summary||{}).viruses))} viruses · ${fmt((DATA.base||{}).primer_rows)} primer design rows · ${fmt((DATA.base||{}).dpv_entries)} DPV entries · vector DB ${fmt((DATA.base||{}).vector_rows)} viruses`);
 }
 
 function cardMatches(s, q){
@@ -508,10 +527,15 @@ function cardPassesFilter(s){
   if (!evFilter) return true;
   return (s.viruses||[]).some(v => v.c === evFilter);
 }
+/* 2026-12-01: 病害/病毒上下文直接筛策略卡（以前卡片不受上下文影响） */
+function cardPassesContext(s){
+  if (!contextOn()) return true;
+  return (s.viruses||[]).some(v => ctxMatch(v.n) || ctxMatch(v.i));
+}
 function renderCards(){
   const q = key($('#qControl').value.trim());
   const sort = $('#sortControl').value;
-  let list = STRATS.filter(s => cardMatches(s, q) && cardPassesFilter(s));
+  let list = STRATS.filter(s => cardMatches(s, q) && cardPassesFilter(s) && cardPassesContext(s));
   if (sort === 'name') list.sort((a,b)=>a.name_zh.localeCompare(b.name_zh,'zh'));
   else if (sort === 'evidence') list.sort((a,b)=>((TIER[strategyTier(b)]?.rank||0)-(TIER[strategyTier(a)]?.rank||0)) || (b.virus_count-a.virus_count));
   else list.sort((a,b)=>b.virus_count-a.virus_count);
@@ -521,17 +545,17 @@ function renderCards(){
     const t = TIER[tier] || TIER.rule;
     const fams = (s.top_families||[]).slice(0,3).map(f=>esc(f.name)).join(' · ');
     const pct = Math.max(4, Math.round(s.virus_count / max * 100));
-    return `<button class="scard" type="button" data-key="${esc(s.key)}" style="--ac:${t.color};--soft:${t.color}14" aria-label="${esc(s.name_zh)}，${fmt(s.virus_count)} 种病毒">
+    return `<button class="scard" type="button" data-key="${esc(s.key)}" style="--ac:${t.color};--soft:${t.color}14" aria-label="${esc(L(s.name_zh+'，'+fmt(s.virus_count)+' 种病毒', s.name_en+', '+fmt(s.virus_count)+' viruses'))}">
       <div class="sc-top"><span class="sid">${esc(s.id)}</span><span class="sc-icon">${icon(s.icon,17)}</span></div>
-      <h3>${esc(s.name_zh)}</h3>
-      <p class="sc-en">${esc(s.name_en)}</p>
-      <p class="sc-desc">${esc(s.desc_zh)}</p>
-      <div class="sc-metrics"><b>${fmt(s.virus_count)}</b><span>种病毒</span><em>占病毒库 ${Math.round(s.virus_count / Math.max(1, DATA.summary.viruses) * 100)}%</em></div>
+      <h3>${esc(L(s.name_zh,s.name_en))}</h3>
+      <p class="sc-desc">${esc(L(s.desc_zh,s.desc_en))}</p>
+      <div class="sc-metrics"><b>${fmt(s.virus_count)}</b><span>${L("种病毒","viruses")}</span><em>${L("占病毒库 ","of virus library ")}${Math.round(s.virus_count / Math.max(1, DATA.summary.viruses) * 100)}%</em></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="sc-foot"><span class="tier ${t.cls}"><i></i>${t.short}</span><span>${fams || '—'}</span></div>
+      <div class="sc-foot"><span class="tier ${t.cls}"><i></i>${TL(t,'short')}</span><span>${fams || '—'}</span></div>
     </button>`;
-  }).join('') : `<div class="empty" style="grid-column:1/-1">没有匹配的策略，换个关键词或清除证据筛选。</div>`;
-  $('#ctrlCount').innerHTML = `显示 <b>${list.length}</b> / ${STRATS.length} 类策略 · <b>${fmt(list.reduce((a,s)=>a+s.virus_count,0))}</b> 条关系`;
+  }).join('') : `<div class="empty" style="grid-column:1/-1">${L('没有匹配的策略，换个关键词或清除证据筛选。','No matching strategies. Try another keyword or clear the evidence filter.')}</div>`;
+  $('#ctrlCount').innerHTML = L(`显示 <b>${list.length}</b> / ${STRATS.length} 类策略 · <b>${fmt(list.reduce((a,s)=>a+s.virus_count,0))}</b> 条关系`, `Showing <b>${list.length}</b> / ${STRATS.length} strategies · <b>${fmt(list.reduce((a,s)=>a+s.virus_count,0))}</b> relations`) +
+    (contextOn() ? L(` · 已按上下文「${esc(contextLabel())}」筛选`, ` · filtered by context "${esc(contextLabel())}"`) : '');
   $$('#cards .scard').forEach(el=>el.addEventListener('click',()=>openDrawer(el.dataset.key)));
 }
 function renderEvFilter(){
@@ -540,12 +564,13 @@ function renderEvFilter(){
   const all = `<button class="chip" data-e="" aria-pressed="true" type="button"><i></i>全部证据 <span class="n">${fmt(sumConf({confidence_counts:counts}))}</span></button>`;
   $('#evFilter').innerHTML = all + TIER_ORDER.filter(k=>counts[k]).map(k=>{
     const t = TIER[k];
-    return `<button class="chip" data-e="${k}" aria-pressed="false" type="button"><i style="background:${t.color}"></i>${t.short} <span class="n">${fmt(counts[k])}</span></button>`;
+    return `<button class="chip" data-e="${k}" aria-pressed="false" type="button"><i style="background:${t.color}"></i>${TL(t,'short')} <span class="n">${fmt(counts[k])}</span></button>`;
   }).join('');
   $$('#evFilter .chip').forEach(b=>b.addEventListener('click',()=>{
     evFilter = b.dataset.e;
     $$('#evFilter .chip').forEach(x=>x.setAttribute('aria-pressed', x===b ? 'true':'false'));
     renderCards();
+    writeUrlState();
   }));
 }
 
@@ -556,16 +581,16 @@ function openDrawer(k){
   drawerKey = k; drawerFilter=''; drawerPage=1; drawerQuery='';
   const tier = strategyTier(s);
   const t = TIER[tier]||TIER.rule;
-  $('#dTitle').innerHTML = `${esc(s.name_zh)}<em>${esc(s.name_en)}</em>`;
-  $('#dSub').textContent = s.desc_zh;
+  $('#dTitle').innerHTML = `${esc(L(s.name_zh,s.name_en))}`;
+  $('#dSub').textContent = L(s.desc_zh,s.desc_en);
   $('#dStats').innerHTML = `
-    <div class="dstat"><b>${fmt(s.virus_count)}</b><span>种病毒 Viruses</span></div>
-    <div class="dstat"><b>${fmt(s.relation_count)}</b><span>条关系 Relations</span></div>
-    <div class="dstat"><b>${esc(TIER[strategyTier(s)].short)}</b><span>最高证据等级</span></div>
-    <div class="dstat"><b>${esc((s.top_families||[])[0]?.name || '—')}</b><span>主要科 Top family</span></div>`;
+    <div class="dstat"><b>${fmt(s.virus_count)}</b><span>${L("种病毒 Viruses","Viruses")}</span></div>
+    <div class="dstat"><b>${fmt(s.relation_count)}</b><span>${L("条关系 Relations","Relations")}</span></div>
+    <div class="dstat"><b>${esc(TL(TIER[strategyTier(s)],'short'))}</b><span>${L("最高证据等级","Top evidence tier")}</span></div>
+    <div class="dstat"><b>${esc((s.top_families||[])[0]?.name || '—')}</b><span>${L("主要科 Top family","Top family")}</span></div>`;
   const c = s.confidence_counts||{};
   $('#dFilter').innerHTML = `<button class="chip" data-e="" aria-pressed="true" type="button">全部 ${fmt(s.virus_count)}</button>` +
-    TIER_ORDER.filter(k=>c[k]).map(k=>`<button class="chip" data-e="${k}" aria-pressed="false" type="button"><i style="background:${TIER[k].color}"></i>${TIER[k].short} ${fmt(c[k])}</button>`).join('');
+    TIER_ORDER.filter(k=>c[k]).map(k=>`<button class="chip" data-e="${k}" aria-pressed="false" type="button"><i style="background:${TIER[k].color}"></i>${TL(TIER[k],'short')} ${fmt(c[k])}</button>`).join('');
   $$('#dFilter .chip').forEach(b=>b.addEventListener('click',()=>{
     drawerFilter = b.dataset.e; drawerPage = 1;
     $$('#dFilter .chip').forEach(x=>x.setAttribute('aria-pressed', x===b?'true':'false'));
@@ -609,13 +634,13 @@ function renderDrawerList(){
     const badge = v.e ? `<a class="mchip eppo" href="${eppoLink(v.e)}" target="_blank" rel="noopener">EPPO ${esc(v.e)}</a>` : '';
     return `<div class="vrow">
       <div class="vtop"><b>${esc(v.n)}</b>${v.i?`<em>${esc(v.i)}</em>`:''}${v.f?`<span class="fam">${esc(v.f)}</span>`:''}
-        <span class="tier ${t.cls}" style="margin-left:auto"><i></i>${t.short}</span></div>
+        <span class="tier ${t.cls}" style="margin-left:auto"><i></i>${TL(t,'short')}</span></div>
       <div class="vchips">${v.p?`<span class="mchip pcr">PCR/qPCR ${fmt(v.p)} 对</span>`:''}${v.l?`<span class="mchip lamp">LAMP ${fmt(v.l)} 套</span>`:''}${v.v?`<span class="mchip">媒介 ${fmt(v.v)}</span>`:''}${v.h?`<span class="mchip">宿主 ${fmt(v.h)}</span>`:''}${v.m?`<span class="mchip">${esc(modeLabel(v.m))}</span>`:''}${badge}</div>
       <div class="vev">${esc(v.x)}</div>
-      <div class="vfoot"><a href="${primerLink(v.i||v.n)}" target="_blank" rel="noopener">引物库 →</a>${v.e?`<a href="${eppoLink(v.e)}" target="_blank" rel="noopener">EPPO datasheet</a>`:''}<a href="${photosLink(v.n)}">症状照片</a><span class="sp"></span><span class="evsrc">${esc(v.s)}</span></div>
+      <div class="vfoot"><a href="${primerLink(v.i||v.n)}" target="_blank" rel="noopener">${L('引物库 →','Primer DB →')}</a>${v.e?`<a href="${eppoLink(v.e)}" target="_blank" rel="noopener">EPPO datasheet</a>`:''}<a href="${photosLink(v.n)}">症状照片</a><span class="sp"></span><span class="evsrc">${esc(v.s)}</span></div>
     </div>`;
   }).join('');
-  $('#dList').innerHTML = (rows || `<div class="empty">没有匹配的病毒。</div>`) +
+  $('#dList').innerHTML = (rows || `<div class="empty">${L('没有匹配的病毒。','No matching viruses.')}</div>`) +
     (arr.length>PAGE?`<div class="pager"><span>第 ${drawerPage} / ${pages} 页 · 共 ${fmt(arr.length)} 条</span>
       <button type="button" id="dPrev" ${drawerPage<=1?'disabled':''}>上一页</button>
       <button type="button" id="dNext" ${drawerPage>=pages?'disabled':''}>下一页</button></div>`:'');
@@ -631,18 +656,17 @@ function renderMethods(){
     const unit = m.key === 'lamp' ? '套' : (['pcr','qpcr'].includes(m.key) ? '对' : '条');
     const en = m.name_en && m.name_en !== m.name_zh ? `<p class="en">${esc(m.name_en)}</p>` : '';
     return `<div class="mcard">
-      <div class="top"><span class="ic">${icon(m.icon,16)}</span><div><h3>${esc(m.name_zh)}</h3>${en}</div></div>
+      <div class="top"><span class="ic">${icon(m.icon,16)}</span><div><h3>${esc(L(m.name_zh,m.name_en))}</h3></div></div>
       <div class="num"><b>${fmt(m.pairs)}</b><span>${unit} · ${fmt(m.species)} 种</span></div>
-      <p>${esc(m.desc_zh)}</p>
+      <p>${esc(L(m.desc_zh,m.desc_en))}</p>
       <a class="lnk" href="${esc(m.link||'/primers/')}" ${m.link&&m.link.startsWith('http')?'target="_blank" rel="noopener"':''}>${m.key==='pcr'||m.key==='qpcr'||m.key==='lamp'?'去引物库查看 →':'查看来源 →'}</a>
     </div>`;
   }).join('');
 }
 function detRowsAll(){
   let rows = (DET&&DET.viruses)||[];
-  if (CTX && CTX.name){
-    const q = key(CTX.name);
-    rows = rows.filter(v=>key(v.n).includes(q) || key(v.i).includes(q));
+  if (contextOn()){
+    rows = rows.filter(v=>ctxMatch(v.n) || ctxMatch(v.i));
   }
   const q = key($('#qDetect').value.trim());
   if (q) rows = rows.filter(v=>key(v.n).includes(q) || key(v.i).includes(q) || key(v.f).includes(q));
@@ -666,12 +690,12 @@ function renderDet(){
       <div class="nm"><b>${esc(v.n)}</b><em>${esc([v.i,v.f].filter(Boolean).join(' · '))}</em></div>
       <div class="mchips">${assays.join('')||'<span class="mchip">—</span>'}</div>
       <div class="mchips">${v.p?`<span class="mchip pcr">${v.p} 对</span>`:''}${v.l?`<span class="mchip lamp">${v.l} 套</span>`:''}${(!v.p&&!v.l)?'<span class="mchip">—</span>':''}</div>
-      <div class="links"><a href="${primerLink(v.i||v.n)}" target="_blank" rel="noopener">引物库 →</a>${v.e?`<a href="${eppoLink(v.e)}" target="_blank" rel="noopener">EPPO</a>`:''}</div>
+      <div class="links"><a href="${primerLink(v.i||v.n)}" target="_blank" rel="noopener">${L('引物库 →','Primer DB →')}</a>${v.e?`<a href="${eppoLink(v.e)}" target="_blank" rel="noopener">EPPO</a>`:''}</div>
     </div>`;
-  }).join('') : `<div class="empty">没有匹配的病毒。</div>`;
-  $('#detCount').innerHTML = `显示 <b>${fmt(slice.length)}</b> / ${fmt(all.length)} 种可检测病毒`;
+  }).join('') : `<div class="empty">${L('没有匹配的病毒。','No matching viruses.')}</div>`;
+  $('#detCount').innerHTML = L(`显示 <b>${fmt(slice.length)}</b> / ${fmt(all.length)} 种可检测病毒`, `Showing <b>${fmt(slice.length)}</b> / ${fmt(all.length)} detectable viruses`);
   $('#detMore').hidden = all.length <= detLimit;
-  $('#detHint').textContent = CTX && CTX.name ? `已按上下文“${CTX.name}”筛选 · 共 ${fmt(all.length)} 种` : `共 ${fmt(all.length)} 种病毒有检测能力（设计层）`;
+  $('#detHint').textContent = contextOn() ? L(`已按上下文“${contextLabel()}”筛选 · 共 ${fmt(all.length)} 种`, `Filtered by context "${contextLabel()}" · ${fmt(all.length)} total`) : L(`共 ${fmt(all.length)} 种病毒有检测能力（设计层）`, `${fmt(all.length)} viruses have detection capability (design layer)`);
 }
 
 /* ---------------- tabs / context ---------------- */
@@ -681,16 +705,60 @@ function setView(v){
   $('#view-detect').hidden = VIEW!=='detect';
   $('#tab-control').setAttribute('aria-selected', VIEW==='control');
   $('#tab-detect').setAttribute('aria-selected', VIEW==='detect');
-  history.replaceState(null,'', VIEW==='detect' ? '#detection' : location.pathname + location.search);
+  history.replaceState(null,'', location.pathname + location.search + (VIEW==='detect' ? '#detection' : ''));
   if (VIEW==='detect') window.scrollTo({top:0,behavior:'smooth'});
 }
 function initContext(){
   const L = window.DiseaseLens;
-  if (!L || typeof L.contextInfo!=='function' || !L.ctx) return;
-  if (!L.ctx.virus && !L.ctx.disease) return;
-  const info = L.contextInfo();
-  if (info && info.virusName) { CTX = {name: info.virusName}; }
-  if (CTX) { renderDet(); }
+  if (!L || !L.ctx) return;
+  if (!L.ctx.virus && !L.ctx.disease) return;   // ?symptom= 单独出现时不影响防控页
+  const apply = ()=>{
+    let info = null, keys = new Set();
+    try { info = (typeof L.contextInfo === 'function') ? L.contextInfo() : null; } catch (e) { info = null; }
+    if (info && info.keys) keys = info.keys;
+    if (!keys.size && L.ctx.virus){
+      let k; try { k = L.canon ? L.canon(L.ctx.virus) : key(L.ctx.virus); } catch (e) { k = key(L.ctx.virus); }
+      if (k) keys.add(k);
+    }
+    const label = (info && (info.virusName || info.diseaseName)) || L.ctx.virus || L.ctx.disease || '';
+    CTX = { name: label, label: label, keys: keys };
+    if (DET) renderDet();
+    if (STRATS && STRATS.length) renderCards();
+  };
+  if (typeof L.ready === 'function') L.ready().then(apply).catch(apply);
+  else apply();
+}
+
+/* ---------------- 2026-12-01: 本页筛选写进 URL（可分享 / 切回不丢） ----------------
+   ?disease= / ?virus= / ?symptom= 是四页共享的实体上下文，这里只读写本页自己的参数：
+   q=策略搜索 · sort=排序 · ev=证据筛选 · dq=检测搜索 · df=检测能力多选（逗号）。 */
+function readUrlState(){
+  let p;
+  try { p = new URLSearchParams(location.search); } catch (e) { return; }
+  const q = p.get('q'); if (q) $('#qControl').value = q;
+  const sort = p.get('sort');
+  if (sort && $('#sortControl') && [...$('#sortControl').options].some(o => o.value === sort)) $('#sortControl').value = sort;
+  const dq = p.get('dq'); if (dq) $('#qDetect').value = dq;
+  evFilter = (p.get('ev') || '').trim();
+  const df = (p.get('df') || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (df.length) detFilters = new Set(df);
+}
+function writeUrlState(){
+  const p = new URLSearchParams(location.search);
+  const put = (k, v) => { if (v) p.set(k, v); else p.delete(k); };
+  put('q', ($('#qControl').value || '').trim());
+  put('sort', ($('#sortControl').value || '') === 'viruses' ? '' : $('#sortControl').value);
+  put('dq', ($('#qDetect').value || '').trim());
+  put('ev', evFilter || '');
+  put('df', detFilters.size ? [...detFilters].join(',') : '');
+  const qs = p.toString();
+  try {
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + (location.hash || ''));
+  } catch (e) { /* noop */ }
+}
+function syncUrlControls(){
+  $$('#detFilter .chip').forEach(b => b.setAttribute('aria-pressed', detFilters.has(b.dataset.f) ? 'true' : 'false'));
+  $$('#evFilter .chip').forEach(b => b.setAttribute('aria-pressed', (b.dataset.e || '') === evFilter ? 'true' : 'false'));
 }
 
 async function boot(){
@@ -703,32 +771,35 @@ async function boot(){
   }
   STRATS = DATA.strategies || [];
   DET = DATA.detection || {methods:[],viruses:[]};
+  readUrlState();
   renderHero(); renderEvFilter(); renderCards(); renderMethods(); renderDet();
+  syncUrlControls();
 
   $$('.tab').forEach(b=>b.addEventListener('click',()=>setView(b.id==='tab-detect'?'detect':'control')));
-  $('#qControl').addEventListener('input', renderCards);
-  $('#sortControl').addEventListener('change', renderCards);
-  $('#qDetect').addEventListener('input', ()=>{ detLimit=80; renderDet(); });
+  $('#qControl').addEventListener('input', ()=>{ renderCards(); writeUrlState(); });
+  $('#sortControl').addEventListener('change', ()=>{ renderCards(); writeUrlState(); });
+  $('#qDetect').addEventListener('input', ()=>{ detLimit=80; renderDet(); writeUrlState(); });
   $('#detMoreBtn').addEventListener('click', ()=>{ detLimit+=120; renderDet(); });
   $$('#detFilter .chip').forEach(b=>b.addEventListener('click',()=>{
     const f=b.dataset.f;
     if (detFilters.has(f)) detFilters.delete(f); else detFilters.add(f);
     b.setAttribute('aria-pressed', detFilters.has(f)?'true':'false');
-    detLimit=80; renderDet();
+    detLimit=80; renderDet(); writeUrlState();
   }));
   $('#dClose').addEventListener('click', closeDrawer);
   $('#overlay').addEventListener('click', closeDrawer);
   document.addEventListener('keydown', e=>{ if (e.key==='Escape' && $('#drawer').classList.contains('on')) closeDrawer(); });
   $('#dSearch').addEventListener('input', ()=>{ drawerQuery = $('#dSearch').value; drawerPage=1; renderDrawerList(); });
 
-  const ctx = new URLSearchParams(location.search).get('virus');
-  if (ctx && !CTX) CTX = {name: ctx};
   initContext();
   if (location.hash === '#detection') setView('detect');
 }
+document.addEventListener('pvdb:langchange', function(){
+  try{ renderHero(); renderEvFilter(); renderCards(); renderMethods(); renderDet(); if (drawerKey) openDrawer(drawerKey); }catch(e){}
+});
 document.addEventListener('DOMContentLoaded', boot);
 </script>
-<script src="/site-nav.js"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
 </body>
 </html>

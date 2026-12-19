@@ -9,7 +9,8 @@
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'mrail-fab';
-    btn.textContent = '筛选 Filters';
+    btn.textContent = 'Filters';
+    btn.setAttribute('data-i18n', 'Filters|筛选');
     btn.setAttribute('aria-expanded', 'false');
     function isNarrow() {
       return window.matchMedia('(max-width:920px)').matches;

@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title data-i18n="REST API — Plant Virus DB|REST API — 植物病毒数据库">REST API — Plant Virus DB</title>
+<title data-i18n="PVDP Developers · REST API, OpenAPI, MCP &amp; Skills|PVDP 开发者 · REST API、OpenAPI、MCP 与技能">PVDP Developers · REST API, OpenAPI, MCP &amp; Skills</title>
+<meta name="description" content="PVDP developer documentation for the REST API, OpenAPI schema, MCP connector and agent skills.">
+<link rel="canonical" href="https://39.106.101.94/help/api.html">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.7}
@@ -30,36 +32,45 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC
 .note-box{background:#e3f2fd;border-left:3px solid #1565c0;padding:12px 16px;border-radius:6px;margin:12px 0;font-size:13px;color:#0d47a1}
 footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 </style>
+<link rel="stylesheet" href="/help/portal.css?v=90eeb478acc2">
 </head>
 <body>
-<script src="/lib/site-nav.js?v=9"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=5078b5c7b91c"></script>
+<script src="/i18n.js?v=20261218f"></script>
 
-<div class="hero">
-  <h1 data-i18n="REST API v1|REST API v1">REST API v1</h1>
-  <p data-i18n="Programmatic read-only access to every dataset of the platform — reference sequences, taxonomy, primers, genes, EVE, associations, vectors, structures, literature and more.|平台全部数据集的程序化只读访问——参考序列、分类、引物、基因、EVE、关联、媒介、结构、文献等。">
-    Programmatic read-only access to every dataset of the platform — reference sequences, taxonomy, primers, genes, EVE, associations, vectors, structures, literature and more.</p>
-  <p style="margin-top:10px"><code>Base URL: /api/v1/</code> &nbsp; <code>GET /api/v1 → full catalog</code> &nbsp; <code>/api/v1/openapi.json</code></p>
+<main id="main" class="pv-developers">
+<div class="hero" id="developer-top">
+<h1 data-i18n="PVDP for developers|PVDP 开发者中心">PVDP for developers</h1>
+<p data-i18n="Browse the REST API, inspect the OpenAPI specification or find resources for your AI client.|查看 REST 接口与 OpenAPI 规范，或为智能体客户端查找接入文档。">Browse the REST API, inspect the OpenAPI specification or find resources for your AI client.</p>
+<nav class="pv-dev-nav" aria-label="Developer documentation" data-i18n-aria="Developer documentation|开发文档导航">
+<a href="#rest" data-i18n="REST API v1|REST API v1">REST API v1</a>
+<a href="#openapi" data-i18n="OpenAPI|OpenAPI">OpenAPI</a>
+<a href="#mcp" data-i18n="MCP|MCP">MCP</a>
+<a href="#skills" data-i18n="Agent skills|智能体技能">Agent skills</a>
+<a href="#clients" data-i18n="Client versions|客户端版本">Client versions</a>
+<a href="#endpoints" data-i18n="Endpoint catalog|端点目录">Endpoint catalog</a>
+</nav>
 </div>
 
 <div class="wrap">
 
-  <h2 class="sec" data-i18n="Quick Start|快速上手">Quick Start</h2>
+<h2 class="sec" id="rest" data-i18n="REST API v1 · Quick start|REST API v1 · 快速入门">REST API v1 · Quick start</h2>
+<p class="dev-lead" data-i18n="The API base path is /api/v1. In the examples, replace https://&lt;host&gt; with the HTTPS origin of your deployment. Check the live catalog for available resources.|API 基础路径为 /api/v1。请将示例中的 https://&lt;host&gt; 替换为所使用站点的 HTTPS 地址，并以在线端点目录为准。">The API base path is /api/v1. In the examples, replace https://&lt;host&gt; with the HTTPS origin of your deployment. Check the live catalog for available resources.</p>
   <div class="grid2">
 <pre># 1) Everything the API exposes (endpoint catalog with counts &amp; columns)
-curl http://&lt;host&gt;/api/v1
+curl https://&lt;host&gt;/api/v1
 
 # 2) Paginated, filtered query: reference sequences of one family
-curl "http://&lt;host&gt;/api/v1/reference/sequences?Family=Potyviridae&amp;page_size=50"
+curl "https://&lt;host&gt;/api/v1/reference/sequences?Family=Potyviridae&amp;page_size=50"
 
 # 3) One record by accession (version included, e.g. NC_001926.1)
-curl http://&lt;host&gt;/api/v1/reference/refseqs/NC_001926.1
+curl https://&lt;host&gt;/api/v1/reference/refseqs/NC_001926.1
 
 # 4) Cross-module global search
-curl "http://&lt;host&gt;/api/v1/search?q=tylcv&amp;limit=10"</pre>
+curl "https://&lt;host&gt;/api/v1/search?q=tylcv&amp;limit=10"</pre>
 <pre><span class="c"># Python</span>
 import requests
-BASE = "http://&lt;host&gt;/api/v1"
+BASE = "https://&lt;host&gt;/api/v1"
 
 r = requests.get(f"{BASE}/reference/refseqs",
                  params={"VMR_Family": "Potyviridae",
@@ -70,7 +81,7 @@ for row in r["data"]:
     print(row["Accession"], row["Species_NCBI"])</pre>
 <pre><span class="c"># R</span>
 library(httr)
-BASE &lt;- "http://&lt;host&gt;/api/v1"
+BASE &lt;- "https://&lt;host&gt;/api/v1"
 
 r &lt;- GET(paste0(BASE, "/associations/pairs"),
          query = list(host_family = "Poaceae",
@@ -78,7 +89,7 @@ r &lt;- GET(paste0(BASE, "/associations/pairs"),
 pairs &lt;- content(r)$data
 head(do.call(rbind, lapply(pairs, as.data.frame)))</pre>
 <pre><span class="c">// JavaScript / web app — CORS is open to all origins</span>
-const BASE = "http://&lt;host&gt;/api/v1";
+const BASE = "https://&lt;host&gt;/api/v1";
 
 const resp = await fetch(`${BASE}/associations/pairs?` +
   new URLSearchParams({host_family: "Poaceae", sort: "pairs",
@@ -100,9 +111,9 @@ console.log(meta.total, "pairs;", data[0].virus, "→", data[0].host);</pre>
       <tr><td>CORS</td><td><code>Access-Control-Allow-Origin: *</code> on all GET endpoints — call it from any web app.</td></tr>
       <tr><td>Caching</td><td>Document endpoints send <code>ETag</code> (revalidation via <code>If-None-Match</code> → 304); responses carry <code>Cache-Control</code>.</td></tr>
       <tr><td>Rate limit</td><td>120 requests/min per IP (HTTP 429 beyond) — batch with pagination instead of hammering.</td></tr>
-      <tr><td>Stability</td><td>All endpoints are read-only GET under <code>/api/v1/</code>; the catalog is the machine-readable contract (<code>/api/v1/openapi.json</code> for OpenAPI 3).</td></tr>
+      <tr><td>Stability</td><td>Check the HTTP method for each published path in <a href="/api/v1/openapi.json">OpenAPI</a>. A documented operation does not grant permission.</td></tr>
     </table>
-    <div class="note" data-i18n-html="Species naming: most tables use ICTV MSL41 canonical species names (e.g. <code>Pospiviroid impedichrysanthemi</code>). For a common name (Tomato yellow leaf curl virus), first map it with <span class=&quot;ep&quot;><a href=&quot;/api/v1/reference/names?q=Tomato%20yellow&quot;>/api/v1/reference/names?q=</a></span>, or fuzzy-search directly with <code>?q=</code>. Accessions always carry a version (<code>NC_001926.1</code>). Large files (full FASTA/TSV) do not go through the API; download them directly: <span class=&quot;ep&quot;><a href=&quot;/data/&quot;>/data/…</a></span> (e.g. <code>/data/Plant_Virus_Ref.fasta</code>).|物种命名：多数表用 ICTV MSL41 规范种名（如 <code>Pospiviroid impedichrysanthemi</code>），通用名（Tomato yellow leaf curl virus）请先用 <span class=&quot;ep&quot;><a href=&quot;/api/v1/reference/names?q=Tomato%20yellow&quot;>/api/v1/reference/names?q=</a></span> 映射，或直接用 <code>?q=</code> 模糊搜索。 accession 均带版本号（<code>NC_001926.1</code>）。大文件（FASTA/TSV 全量）不走 API，直接下载： <span class=&quot;ep&quot;><a href=&quot;/data/&quot;>/data/…</a></span>（如 <code>/data/Plant_Virus_Ref.fasta</code>）。">Species naming: most tables use ICTV MSL41 canonical species names (e.g. <code>Pospiviroid impedichrysanthemi</code>). For a common name (Tomato yellow leaf curl virus), first map it with <span class="ep"><a href="/api/v1/reference/names?q=Tomato%20yellow">/api/v1/reference/names?q=</a></span>, or fuzzy-search directly with <code>?q=</code>. Accessions always carry a version (<code>NC_001926.1</code>). Large files (full FASTA/TSV) do not go through the API; download them directly: <span class="ep"><a href="/data/">/data/…</a></span> (e.g. <code>/data/Plant_Virus_Ref.fasta</code>).</div>
+    <div class="note" data-i18n-html="Species naming: most tables use ICTV MSL41 canonical species names (e.g. <code>Pospiviroid impedichrysanthemi</code>). For a common name (Tomato yellow leaf curl virus), first map it with <span class=&quot;ep&quot;><a href=&quot;/api/v1/reference/names?q=Tomato%20yellow&quot;>/api/v1/reference/names?q=</a></span>, or fuzzy-search directly with <code>?q=</code>. Accessions always carry a version (<code>NC_001926.1</code>). Large files (full FASTA/TSV) do not go through the API; download them directly: <span class=&quot;ep&quot;><a href=&quot;/download.html&quot;>Download Center</a></span> (e.g. <code>/data/Plant_Virus_Ref.fasta</code>).|物种命名：多数表用 ICTV MSL41 规范种名（如 <code>Pospiviroid impedichrysanthemi</code>），通用名（Tomato yellow leaf curl virus）请先用 <span class=&quot;ep&quot;><a href=&quot;/api/v1/reference/names?q=Tomato%20yellow&quot;>/api/v1/reference/names?q=</a></span> 映射，或直接用 <code>?q=</code> 模糊搜索。 accession 均带版本号（<code>NC_001926.1</code>）。大文件（FASTA/TSV 全量）不走 API，直接下载： <span class=&quot;ep&quot;><a href=&quot;/download.html&quot;>下载中心</a></span>（如 <code>/data/Plant_Virus_Ref.fasta</code>）。">Species naming: most tables use ICTV MSL41 canonical species names (e.g. <code>Pospiviroid impedichrysanthemi</code>). For a common name (Tomato yellow leaf curl virus), first map it with <span class="ep"><a href="/api/v1/reference/names?q=Tomato%20yellow">/api/v1/reference/names?q=</a></span>, or fuzzy-search directly with <code>?q=</code>. Accessions always carry a version (<code>NC_001926.1</code>). Large files (full FASTA/TSV) do not go through the API; download them directly: <span class="ep"><a href="/download.html">Download Center</a></span> (e.g. <code>/data/Plant_Virus_Ref.fasta</code>).</div>
   </div>
 
   <h2 class="sec" data-i18n="Typical Workflows|典型调用流程">Typical Workflows</h2>
@@ -111,14 +122,14 @@ console.log(meta.total, "pairs;", data[0].virus, "→", data[0].host);</pre>
     <h4 data-i18n="① Common name → ICTV name → sequence records|① 通用名 → ICTV 规范名 → 序列记录">① Common name → ICTV name → sequence records</h4>
     <p>Most tables store the ICTV canonical species name (e.g. <code>Begomovirus coheni</code>), not the common name. Resolve first, then query:</p>
 <pre><span class="c"># Step 1 — resolve the common name (hits ICTV_Name / Common_Name / Abbreviation)</span>
-curl "http://&lt;host&gt;/api/v1/reference/names?q=Tomato%20yellow%20leaf%20curl&amp;fields=Lookup_Key,ICTV_Name,Common_Name"
+curl "https://&lt;host&gt;/api/v1/reference/names?q=Tomato%20yellow%20leaf%20curl&amp;fields=Lookup_Key,ICTV_Name,Common_Name"
 <span class="c">#    → data[0].ICTV_Name = "Begomovirus coheni"</span>
 
 <span class="c"># Step 2 — query sequences with the canonical name</span>
-curl "http://&lt;host&gt;/api/v1/reference/sequences?Species_ICTV=Begomovirus%20coheni&amp;fields=Accession,Length,Host,GenBank_Title&amp;page_size=100"
+curl "https://&lt;host&gt;/api/v1/reference/sequences?Species_ICTV=Begomovirus%20coheni&amp;fields=Accession,Length,Host,GenBank_Title&amp;page_size=100"
 
 <span class="c"># Bulk FASTA never goes through the API — download it directly:</span>
-curl -O "http://&lt;host&gt;/data/Plant_Virus_Ref.fasta"</pre>
+curl -O "https://&lt;host&gt;/data/Plant_Virus_Ref.fasta"</pre>
     <div class="note">If you are not sure which name variant a table uses, skip resolution and fuzzy-search it directly:
       <code>?q=Tomato%20yellow</code> works on every dataset's search columns.</div>
   </div>
@@ -151,7 +162,7 @@ curl ".../api/v1/vectors/triplets?virus_transmission_mode=Non-Persistent%20Trans
     <p>One page returns at most 1000 rows. To download a full table, walk <code>meta.pages</code>:</p>
 <pre><span class="c"># Python</span>
 import requests, time
-BASE = "http://&lt;host&gt;/api/v1"
+BASE = "https://&lt;host&gt;/api/v1"
 
 def fetch_all(dataset, **params):
     page, rows = 1, []
@@ -181,10 +192,10 @@ from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
 session = requests.Session()
-session.mount("http://", HTTPAdapter(max_retries=Retry(
+session.mount("https://", HTTPAdapter(max_retries=Retry(
     total=5, backoff_factor=1, status_forcelist=[429, 502, 503])))
 
-r = session.get("http://&lt;host&gt;/api/v1/reference/sequences",
+r = session.get("https://&lt;host&gt;/api/v1/reference/sequences",
                 params={"Family": "Potyviridae", "Typo_Column": "x"})
 print(r.json()["meta"].get("notes"))   <span class="c"># → ["ignored unknown filter: typo_column"]</span></pre>
   </div>
@@ -218,7 +229,7 @@ repository data files (docs/data/, docs/eve/, docs/genes/, 7.literature_tracker/
       <tr><td>monthly data update</td><td>The pipeline rewrites the source files → source <code>mtime</code> changes → the next request rebuilds that table automatically. <b>No manual cache clearing, ever.</b></td></tr>
       <tr><td>document endpoints</td><td>The raw JSON file is streamed with an md5 <code>ETag</code>; <code>If-None-Match</code> gets a bodyless 304. <code>?pretty</code> pretty-prints.</td></tr>
       <tr><td>consistency</td><td>The API reads exactly the files the website serves (both are the pipeline's outputs), so API responses and web pages never disagree.</td></tr>
-      <tr><td>write operations</td><td>None — the API is strictly read-only <code>GET</code>. Job submission stays in the module services (<code>/api/design/*</code>, <code>/api/chat</code>, <code>/metabuli/*</code>).</td></tr>
+      <tr><td>write operations</td><td>None — the API is strictly read-only <code>GET</code>. Job submission stays in the module services (<code>/api/design/*</code>, <code>/api/chat</code>, <code>/identify/*</code>).</td></tr>
     </table>
   </div>
 
@@ -247,41 +258,87 @@ python 19.api_gateway/smoke_test.py http://127.0.0.1:5010    <span class="c"># v
       git-ignored, ≈390 MB when all datasets are warm).</p>
   </div>
 
-  <h2 class="sec" data-i18n="Endpoint Catalog|端点目录">Endpoint Catalog</h2>
-  <p id="status">loading catalog from /api/v1 …</p>
-  <div id="catalog"></div>
+<h2 class="sec" id="release-status" data-i18n="Check a release across clients|跨入口核对版本">Check a release across clients</h2>
+<div class="card">
+  <p data-i18n="Type /status in the home assistant. It checks both public manifests directly, without sending the question to a language model.|在首页助手输入 /status。助手会直接核对两份公开清单，不将问题发送给语言模型。">Type /status in the home assistant. It checks both public manifests directly, without sending the question to a language model.</p>
+  <p>REST: <a href="/api/v1/stats/platform">GET /api/v1/stats/platform</a> · MCP: <code>pvdb://stats/platform</code> · Skill: <code>python skills/plant-virus-db/scripts/pvdb.py stats</code></p>
+  <p data-i18n="generated is the time the statistics were prepared. inventory identifies a dated set by edition, status and manifest_sha256. A candidate is not a released dataset. downloads.checked_at records a file check, not a database update.|generated 是统计生成时间。inventory 用 edition、status 和 manifest_sha256 标识特定版本。候选版本不代表正式数据发布。downloads.checked_at 是下载文件的核查时间，并非数据更新时间。">generated is the time the statistics were prepared. inventory identifies a dated set by edition, status and manifest_sha256. A candidate is not a released dataset. downloads.checked_at records a file check, not a database update.</p>
+  <p><a href="/help/releases.html" data-i18n="Updates and counting rules|更新与计数口径">Updates and counting rules</a> · <a href="/data/download_manifest.json" data-i18n="Download catalogue|下载清单">Download catalogue</a></p>
+</div>
 
-  <h2 class="sec">Machine-readable</h2>
+<h2 class="sec" id="openapi" data-i18n="OpenAPI &amp; machine-readable resources|OpenAPI 与机器可读资源">OpenAPI &amp; machine-readable resources</h2>
   <div class="card">
     <ul style="padding-left:18px">
-      <li>Endpoint catalog (JSON, self-describing): <span class="ep"><a href="/api/v1">GET /api/v1</a></span></li>
-      <li>OpenAPI 3.0 spec (import into Swagger/Postman/Insomnia): <span class="ep"><a href="/api/v1/openapi.json">GET /api/v1/openapi.json</a></span></li>
-      <li>Liveness: <span class="ep"><a href="/api/v1/health">GET /api/v1/health</a></span></li>
-      <li>Raw bulk files: <span class="ep"><a href="/data/">/data/</a></span>, <span class="ep"><a href="/genes/data/">/genes/data/</a></span>, <span class="ep"><a href="/reference/data/">/reference/data/</a></span></li>
+      <li><a href="#openapi" data-i18n="API reference and versioned specifications|接口文档和版本规范">API reference and versioned specifications</a><span class="admin-only"> · <a href="/api/v1">Internal catalog</a></span></li>
+      <li>OpenAPI 3.0.3 spec: <span class="ep"><a href="/api/v1/openapi.json">GET /api/v1/openapi.json</a></span>
+        or <span class="ep"><a href="/api/v1/openapi.yaml">GET /api/v1/openapi.yaml</a></span>
+        (stable operationIds, error schemas, <code>x-dataset-id</code> metadata)</li>
+      <li>Sequence residues: <span class="ep"><a href="/api/v1/reference/sequence/NC_001926.1">GET /api/v1/reference/sequence/{accession}</a></span>
+        — JSON or <code>?format=fasta</code>; batch with <code>?accessions=A,B,C</code> (max 50)</li>
+      <li>Aggregate: <span class="ep"><code>GET /api/v1/&lt;module&gt;/&lt;name&gt;/aggregate?group_by=Family&amp;limit=50</code></span> — grouped counts with the same filters/q as the dataset; documented in OpenAPI.</li>
+<li>Liveness: <span class="ep"><a href="/api/v1/health">GET /api/v1/health</a></span></li>
+      <li><a href="/download.html" data-i18n="Bulk files and availability|批量文件与可用性">Bulk files and availability</a> · <a href="/data/download_manifest.json" data-i18n="Download manifest (JSON)|下载清单（JSON）">Download manifest (JSON)</a></li>
     </ul>
-    <h4 data-i18n="Use from AI assistants (MCP)|AI 助手接入（MCP）">Use from AI assistants (MCP)</h4>
-    <p>Claude Desktop / ZCode / Cursor and other MCP clients can query the whole database
-      through the bundled MCP server (tools: <code>api_catalog</code>, <code>dataset_query</code>,
+</div>
+<h2 class="sec" id="mcp" data-i18n="MCP · AI client connector|MCP · 智能体客户端连接">MCP · AI client connector</h2>
+<div class="card">
+<p data-i18n="The downloadable connector and hosted service are different products. The download manifest describes the local package, not the tools available to a signed-in account.|可下载的连接器和托管服务相互独立。下载清单描述的是本地安装包，不代表账号能使用的全部工具。">The downloadable connector and hosted service are different products. The download manifest describes the local package, not the tools available to a signed-in account.</p>
+<p><a href="/help/mcp.html" data-i18n="Hosted MCP and personal access|托管 MCP 与个人权限">Hosted MCP and personal access</a> · <a href="/help/client-manifest.json" data-i18n="Package versions and checksums|安装包版本与校验值">Package versions and checksums</a></p>
+    <p>Claude Desktop / ZCode / Cursor and other MCP clients can access supported resources
+      through the local stdio connector (edition 2026.12.18; 13 tools declared: <code>api_catalog</code>, <code>dataset_query</code>,
       <code>get_record</code>, <code>fetch_document</code>, <code>global_search</code>,
-      <code>resolve_virus_name</code>). Requirements on the client machine: Python 3.10+ and
-      <code>pip install mcp requests</code>. Add to your MCP client config:</p>
+      <code>suggest</code>, <code>resolve_virus_name</code>, <code>virus_profile</code>,
+      <code>get_sequence</code>, plus the controlled <code>agent_plan</code> /
+      <code>agent_run</code> / <code>agent_research</code> / <code>agent_log</code>;
+      6 resources and 3 prompts included). Requirements on the client machine:
+      Python 3.10+ and <code>pip install "mcp&gt;=1.8,&lt;2" requests</code>. Add to your MCP client config:</p>
 <pre>{
   "mcpServers": {
     "plant-virus-db": {
       "command": "python",
-      "args": ["&lt;path-to&gt;/19.api_gateway/mcp_server.py"],
-      "env": { "PVDB_API_URL": "http://&lt;host&gt;/api/v1" }
+      "args": ["&lt;absolute-path&gt;/pvdp-mcp/mcp_server.py"],
+      "env": { "PVDB_API_URL": "https://39.106.101.94/api/v1" }
     }
   }
 }</pre>
-    <p style="font-size:13px;color:#5f6563">Server code: <code>19.api_gateway/mcp_server.py</code> in the repository
-      (<a href="https://github.com/" style="color:#30a46c">GitHub</a>). The server only calls the public REST API —
-      no local database copy needed. Remote hosting:
-      <code>PVDB_MCP_TRANSPORT=streamable-http PVDB_MCP_PORT=5020 python mcp_server.py</code>.</p>
-  </div>
-
+    <p>Download bundle: <a href="/downloads/pvdp-mcp.zip">pvdp-mcp.zip</a>
+      (local stdio connector).</p>
+<p data-i18n="A declared tool is not a permission grant or a live availability check. See the client manifest for the exact downloadable edition.|工具声明不等于授予权限，也不证明在线可用。请以客户端清单确认下载版本。">A declared tool is not a permission grant or a live availability check. See the client manifest for the exact downloadable edition.</p>
 </div>
-<footer>Plant Virus Database Platform, REST API v1, MIT</footer>
+<h2 class="sec" id="skills" data-i18n="Agent skills · client packages|智能体技能 · 客户端扩展包">Agent skills · client packages</h2>
+<div class="card">
+<p data-i18n="Skills are instructions for a compatible agent. They are separate from the REST API and MCP connector.|技能包是适用于兼容智能体的说明文件，与 REST API 和 MCP 连接器相互独立。">Skills are instructions for a compatible agent. They are separate from the REST API and MCP connector.</p>
+    <p>Three drop-in <code>SKILL.md</code> packages teach a general-purpose agent how to use
+      this database, not just how to call it: <code>plant-virus-db</code> (catalog-first
+      retrieval, name resolution, limits, citation contract, dataset reference, CLI),
+      <code>plant-virus-evidence</code> (evidence tiers, <code>virus360</code>
+      coverage/provenance, snapshot caveats, mentions vs assertions), and
+      <code>plant-virus-workflow</code> (multi-step briefs, comparisons, host/vector,
+      primer panels, antiviral shortlists, literature synthesis). Copy them into the
+      client's skill root — no build step, no local data:</p>
+<pre>python skills/install.py --target project</pre>
+    <p>Download bundle: <a href="/downloads/pvdp-agent-skills.zip">pvdp-agent-skills.zip</a>
+      (all three skills + dataset reference + CLI + installer, ~36 KB).</p>
+<p>README: <code>skills/README.md</code></p>
+</div>
+<h2 id="clients" class="sec" data-i18n="Which client do I need?|如何选择客户端？">Which client do I need?</h2><div class="card"><p  data-i18n="Public client notes · 2026.12.18. The downloadable connector defines the public tool list. Development versions may differ. A listed tool does not grant access.|公开客户端说明 · 2026.12.18。以可下载连接器为公开工具清单依据；开发版可能不同。列出工具不表示授予访问权限。">Public client notes · 2026.12.18. The downloadable connector defines the public tool list. Development versions may differ. A listed tool does not grant access.</p><p  data-i18n="For a browser, type /status on the homepage. For scripts, read the REST status document. A desktop MCP client can read pvdb://stats/platform through the local connector. A skills-enabled agent may use the packaged CLI. Compare the same edition and digest, not just the display name.|浏览器可在首页输入 /status；脚本可读取 REST 状态文档。桌面 MCP 客户端可通过本地连接器读取 pvdb://stats/platform；支持技能包的智能体可使用包内命令行工具。核对版本及摘要，而不只看名称。">For a browser, type /status on the homepage. For scripts, read the REST status document. A desktop MCP client can read pvdb://stats/platform through the local connector. A skills-enabled agent may use the packaged CLI. Compare the same edition and digest, not just the display name.</p><div class="links"><a href="/help/client-manifest.json" data-i18n="Package checksums · JSON|安装包摘要 · JSON">Package checksums · JSON</a>
+<a href="/help/agent-privacy.html" data-i18n="AI and agent privacy|AI 与智能体隐私">AI and agent privacy</a>
+<a href="/help/releases.html" data-i18n="Updates and definitions|更新与口径">Updates and definitions</a></div></div>
+<h2 class="sec" id="endpoints" data-i18n="Endpoint catalog|端点目录">Endpoint catalog</h2>
+  <p id="status" role="status">loading catalog from /api/v1 …</p>
+  <div id="catalog-tools" hidden>
+    <label for="catalog-search" data-i18n="Filter endpoints|筛选端点">Filter endpoints</label>
+    <input id="catalog-search" type="search" aria-controls="catalog" placeholder="Name or description" data-i18n-ph="Name or description|名称或描述">
+    <button id="catalog-clear" type="button" data-i18n="Clear|清空">Clear</button>
+    <span id="catalog-count" role="status"></span>
+  </div>
+  <div id="catalog"></div>
+<p class="pv-ref-links"><a href="#developer-top" data-i18n="Back to developer navigation|返回开发者导航">Back to developer navigation</a>
+<a href="/help/" data-i18n="Help center|帮助中心">Help center</a>
+<a href="/license.html" data-i18n="Data use|数据许可">Data use</a></p>
+</div>
+</main>
+<footer>PVDP · REST API v1</footer>
 
 <script>
 (function () {
@@ -299,7 +356,7 @@ python 19.api_gateway/smoke_test.py http://127.0.0.1:5010    <span class="c"># v
       var sum = document.createElement('summary');
       sum.innerHTML = (ICONS[m] || '📁') + ' <span style="font-family:monospace">' + m + '</span>' +
         ' <span style="font-weight:400;color:#868e8b;font-size:13px">' + mod.label + '</span>' +
-        ' <span class="n">' + mod.datasets.length + ' endpoints</span>';
+        ' <span class="n">' + mod.datasets.length + ' <span data-i18n="endpoints|个接口">endpoints</span></span>';
       d.appendChild(sum);
       var tbl = document.createElement('table');
       tbl.innerHTML = '<tr><th style="width:44%">Endpoint</th><th>Description</th><th style="width:110px">Rows</th></tr>';
@@ -308,11 +365,11 @@ python 19.api_gateway/smoke_test.py http://127.0.0.1:5010    <span class="c"># v
         var ep = '<span class="ep"><a href="' + ds.endpoint + '" target="_blank" rel="noopener">GET ' + ds.endpoint + '</a></span>';
         if (ds.detail) ep += '<br><span class="ep"><a href="' + ds.endpoint + '" target="_blank" rel="noopener">GET ' + ds.detail + '</a></span>';
         var extra = [];
-        if (ds.filter && ds.filter.length) extra.push('filter: ' + ds.filter.length + ' cols');
-        if (ds.search && ds.search.length) extra.push('q-search');
+        if (ds.filter && ds.filter.length) extra.push('<span data-i18n="Filter columns|可筛选列数">Filter columns</span>: ' + ds.filter.length);
+        if (ds.search && ds.search.length) extra.push('<span data-i18n="Keyword search|关键词搜索">Keyword search</span>');
         tr.innerHTML = '<td>' + ep + '</td><td>' + (ds.description || '') +
           (extra.length ? '<div style="font-size:13px;color:#889">' + extra.join(', ') + '</div>' : '') +
-          '</td><td>' + (ds.count != null ? ds.count.toLocaleString() : (ds.type === 'document' ? 'doc' : '—')) + '</td>';
+          '</td><td>' + (ds.count != null ? ds.count.toLocaleString() : (ds.type === 'document' ? '<span data-i18n="Document|文档">Document</span>' : '—')) + '</td>';
         tbl.appendChild(tr);
       });
       d.appendChild(tbl);
@@ -325,9 +382,36 @@ python 19.api_gateway/smoke_test.py http://127.0.0.1:5010    <span class="c"># v
         var link = r.endpoint.replace(/\{[^}]+\}/g, '');
         return '<tr><td><span class="ep"><a href="' + link + '" target="_blank" rel="noopener">' + r.method + ' ' + r.endpoint + '</a></span></td><td>' + r.description + '</td></tr>';
       }).join('') + '</table>';
-    document.getElementById('catalog').appendChild(cust);
+    root.appendChild(cust);
+    var search=document.getElementById('catalog-search'), reset=document.getElementById('catalog-clear');
+    var groups=Array.from(root.querySelectorAll('details'));
+    var initial=null;
+    function filter(){
+      var q=search.value.trim().toLowerCase(), total=0;
+      if(q && !initial)initial=groups.map(function(g){return g.open;});
+      groups.forEach(function(g,i){
+        var matches=0, moduleMatch=g.querySelector('summary').textContent.toLowerCase().includes(q);
+        Array.from(g.querySelectorAll('tr')).forEach(function(row){
+          if(!row.querySelector('td'))return;
+          row.hidden=!(moduleMatch || row.textContent.toLowerCase().includes(q));
+          if(!row.hidden)matches++;
+        });
+        total+=matches;g.hidden=!!q && !matches;
+        if(q)g.open=matches>0;else if(initial)g.open=initial[i];
+      });
+      if(!q)initial=null;
+      reset.disabled=!search.value;
+      document.getElementById('catalog-count').textContent=document.documentElement.lang.startsWith('zh')?total+' 个端点':total+(total===1?' endpoint':' endpoints');
+    }
+    function clear(){search.value='';filter();search.focus();}
+    search.addEventListener('input',filter);
+    search.addEventListener('keydown',function(e){if(!e.isComposing && e.key==='Escape'){e.preventDefault();clear();}});
+    document.addEventListener('pvdb:langchange',filter);
+    reset.addEventListener('click',clear);
+    document.getElementById('catalog-tools').hidden=false;
+    filter();
   }).catch(function () {
-    document.getElementById('status').textContent = 'catalog unavailable — is the API gateway running?';
+    document.getElementById('status').textContent = 'Catalog unavailable. The documentation above remains available.';
   });
 })();
 </script>

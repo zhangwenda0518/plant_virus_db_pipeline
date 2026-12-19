@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="Explore · PVDP|数据浏览 · PVDP">Explore · PVDP</title>
+<meta name="description" content="Browse the plant virus database by dimension.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/explore/style.css?v=20261214a">
+<link rel="stylesheet" href="/explore/differential.css?v=20261212a">
+</head>
+<body>
+<script src="/lib/site-nav.js?v=14"></script>
+
+<main>
+  <section class="hero">
+    <div class="crumb" id="crumb">Virus Explorer</div>
+    <h1 id="title">Loading…</h1>
+    <p id="desc"></p>
+    <p class="small muted" id="descZh" style="margin-top:6px"></p>
+    <div class="stats" id="kpis" aria-live="polite"></div>
+  </section>
+
+  <section class="panel dimnav" aria-label="Dimension navigation" data-i18n-aria="Dimension navigation|维度导航">
+    <details class="dimnav-switch">
+      <summary data-i18n="Switch dimension|切换维度">Switch dimension</summary>
+      <div class="dimnav-grid" id="dimNav"></div>
+      <a class="dimnav-all" href="/explore/" data-i18n="All dimensions →|全部维度 →">All dimensions →</a>
+    </details>
+    <a class="dimnav-jump" href="#entries" data-i18n="View table ↓|查看表格 ↓">View table ↓</a>
+  </section>
+
+  <div id="differentialMount"></div>
+
+  <div id="detail" hidden></div>
+
+  <section class="panel" aria-label="Distribution" data-i18n-aria="Distribution|分布">
+    <h2 data-i18n="Distribution|分布">Distribution</h2>
+    <div id="chart" style="min-height:574px"></div>
+    <div class="legend" id="chartNote"></div>
+  </section>
+
+  <section class="panel" id="familyHeatmapPanel" aria-label="Emergence by family" hidden>
+    <h2 data-i18n="Emergence by virus family|各病毒科的出现趋势">Emergence by virus family</h2>
+    <div id="familyHeatmap"></div>
+    <div class="legend" id="familyHeatmapNote"></div>
+  </section>
+
+  <section class="panel" id="matrixPanel" aria-label="Cross-tab" hidden>
+    <h2 id="matrixTitle">Cross-tab</h2>
+    <div id="matrix"></div>
+    <div class="legend" id="matrixNote"></div>
+  </section>
+
+  <section id="entries" tabindex="-1" class="panel" aria-label="Entity table" data-i18n-aria="Entity table|条目表">
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="Search name, group or family…" data-i18n-ph="Search name, group or family…|搜索名称、类群或科…" autocomplete="off" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false">
+      <select id="sort" aria-label="Sort" data-i18n-aria="Sort|排序">
+        <option value="value_desc" data-i18n="Sort: count (high → low)|排序：数量（高 → 低）">Sort: count (high → low)</option>
+        <option value="value_asc" data-i18n="Sort: count (low → high)|排序：数量（低 → 高）">Sort: count (low → high)</option>
+        <option value="value2_desc" data-i18n="Sort: second column|排序：第二列">Sort: second column</option>
+        <option value="name_asc" data-i18n="Sort: name (A → Z)|排序：名称（A → Z）">Sort: name (A → Z)</option>
+      </select>
+      <span id="rankFilterWrap" hidden>
+        <select id="rankFilter" aria-label="Taxonomic rank" data-i18n-aria="Taxonomic rank|分类层级">
+          <option value="all" data-i18n="All ranks|全部层级">All ranks</option>
+          <option value="family" data-i18n="Families|科">Families</option>
+          <option value="genus" data-i18n="Genera|属">Genera</option>
+        </select>
+      </span>
+      <span id="periodFilterWrap" hidden>
+        <select id="periodFilter" aria-label="Time granularity" data-i18n-aria="Time granularity|时间粒度">
+          <option value="year" data-i18n="By year|按年">By year</option>
+          <option value="decade" data-i18n="By decade|按十年">By decade</option>
+          <option value="five_year" data-i18n="By 5 years|每 5 年">By 5 years</option>
+        </select>
+      </span>
+      <span id="hostLevelWrap" hidden>
+        <select id="hostLevel" aria-label="Host rank" data-i18n-aria="Host rank|宿主层级"></select>
+      </span>
+      <span id="statusFilterWrap" hidden>
+        <select id="statusFilter" aria-label="Quarantine status" data-i18n-aria="Quarantine status|检疫状态"></select>
+      </span>
+      <span class="spacer"></span>
+      <span class="hint" id="resultMeta"></span>
+      <span id="activeFilter"></span>
+      <button class="btn" id="csvBtn" type="button" data-i18n="CSV|导出 CSV">CSV</button>
+    </div>
+    <div id="tableWrap"></div>
+    <p class="muted small" id="dataNote" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="panel" id="regPanel" aria-label="Regulatory status" data-i18n-aria="Regulatory status|监管状态" hidden>
+    <h2 data-i18n="Quarantine &amp; regulatory status|检疫与监管状态">Quarantine &amp; regulatory status</h2>
+    <div id="regWrap"></div>
+  </section>
+
+  <section class="panel">
+    <h2 data-i18n="Related views|相关视图">Related views</h2>
+    <div class="legend">
+      <span><a href="/explore/" data-i18n="All dimensions|全部维度">All dimensions</a></span>
+      <span><a href="/explore/taxonomy/" data-i18n="Family / genus|病毒科 / 属">Family / genus</a></span>
+      <span><a href="/explore/structure/" data-i18n="Genome structure|节段结构">Genome structure</a></span>
+      <span><a href="/explore/genome/" data-i18n="Molecular type|分子类型">Molecular type</a></span>
+      <span><a href="/explore/time/" data-i18n="Time period|时间段">Time period</a></span>
+      <span><a href="/explore/countries/" data-i18n="Country|国家 / 地区">Country</a></span>
+      <span><a href="/explore/hosts/" data-i18n="Host|宿主">Host</a></span>
+      <span><a href="/explore/symptoms/" data-i18n="Symptom|症状">Symptom</a></span>
+      <span><a href="/explore/vectors/" data-i18n="Vector|媒介">Vector</a></span>
+      <span><a href="/explore/transmission/" data-i18n="Transmission|传播方式">Transmission</a></span>
+      <span><a href="/explore/control/" data-i18n="Control|管控方式">Control</a></span>
+      <span><a href="/explore/quarantine/" data-i18n="Quarantine viruses|检疫病毒">Quarantine viruses</a></span>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n-html="Counts are descriptive and can overlap across dimensions. Country counts come from GenBank <code>Geo_Location</code>; host counts from <code>virus_host_range.tsv</code>; molecular type and genome structure from GenBank annotations (segment labels require a repeated RNA/DNA label; unlabelled records count as non-segmented); symptoms from DPV / EPPO / literature; vectors and transmission from <code>virus_vector_merged.json</code>; control and quarantine from the curated control layer.|计数为描述性统计，各维度之间可能重叠。国家计数来自 GenBank <code>Geo_Location</code>；宿主计数来自 <code>virus_host_range.tsv</code>；分子类型与基因组结构来自 GenBank 注释（节段标签要求重复出现的 RNA/DNA 标注，未标注记录计为非节段）；症状来自 DPV / EPPO / 文献；媒介与传播来自 <code>virus_vector_merged.json</code>；管控与检疫来自人工整理的防控层。">Counts are descriptive and can overlap across dimensions. Country counts come from GenBank <code>Geo_Location</code>; host counts from <code>virus_host_range.tsv</code>; molecular type and genome structure from GenBank annotations (segment labels require a repeated RNA/DNA label; unlabelled records count as non-segmented); symptoms from DPV / EPPO / literature; vectors and transmission from <code>virus_vector_merged.json</code>; control and quarantine from the curated control layer.</p>
+  <p><span data-i18n="Index generated|索引生成于">Index generated</span> <span id="generated">—</span>. <span data-i18n="Full per-virus content:|单病毒完整内容：">Full per-virus content:</span> <a href="/viruspage/" data-i18n="Virus profile|病毒档案">Virus profile</a> · <a href="/taxa/" data-i18n="Taxonomy|病毒分类">Taxonomy</a>.</p>
+</footer>
+
+<script src="/i18n.js?v=9"></script>
+<script src="/explore/app.js?v=0a0bba5803f8"></script>
+<script src="/explore/differential.js?v=20261212b"></script>
+<script src="/lib/autofill-guard.js?v=4"></script>
+<script src="/lib/ai-assistant.js?v=19" data-context="explore" defer></script>
+</body>
+</html>

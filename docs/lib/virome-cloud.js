@@ -117,6 +117,18 @@
     var H = box.clientHeight || 0;
     if (W < 80 || H < 80) return;
 
+    // 2026-12-07: the cloud now sits in a ~220px-tall homepage carousel slide
+    // instead of a 330px card. Fewer terms + slightly smaller type keep the
+    // layout from clipping at the panel edges.
+    var compact = H < 250 || W < 560;
+    var limits = compact
+      ? { virus: 30, family: 13, host: 13, vector: 9 }
+      : LIMIT;
+    var fontScale = compact ? 0.9 : 1;
+    // Full-size cloud pans ±5% of the box; in the narrow carousel slide that
+    // clips edge terms against overflow:hidden, so keep only the per-term float.
+    box.classList.toggle('compact', compact);
+
     while (box.firstChild) box.removeChild(box.firstChild);
 
     // All terms live in one panning layer so the whole cloud can drift
@@ -131,7 +143,7 @@
     });
     Object.keys(groups).forEach(function (type) {
       groups[type].sort(function (a, b) { return b.w - a.w || a.n.localeCompare(b.n); });
-      groups[type] = groups[type].slice(0, LIMIT[type] || 60);
+      groups[type] = groups[type].slice(0, limits[type] || 60);
     });
 
     var placed = [];
@@ -161,7 +173,7 @@
       if (!sc) return;
       var probe = el('button', 'viro-term ' + term.t, term.n);
       probe.type = 'button';
-      probe.style.fontSize = sizeFor(term, sc.lo, sc.hi) + 'px';
+      probe.style.fontSize = (Math.round(sizeFor(term, sc.lo, sc.hi) * fontScale * 10) / 10) + 'px';
       layer.appendChild(probe);
       var w = probe.offsetWidth;
       var h = probe.offsetHeight;

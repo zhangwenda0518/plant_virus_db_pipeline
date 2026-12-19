@@ -106,6 +106,29 @@ BLACKLIST_FAMILIES = BLACKLIST_FAMILIES | NON_PATHOGEN_PLANT_ELEMENT_FAMILIES
 # 已同时列入科级黑名单，因此收紧前后科/属/种集合完全一致。
 PLANT_HOST_SOURCES = {'plants', 'invertebrates, plants'}
 
+# 种级例外：科级黑名单不能误伤混合科里的真植物病毒。
+# Discoviridae 在 OOMYCETE_FAMILIES 中（该科多数成员为真菌/原生生物病毒），
+# 但 Orthodiscovirus oryzae（rice dwarf-associated bunya-like virus, RDaBV）
+# 已被实验证实为水稻侵染病毒（NSs 运动蛋白、NS 沉默抑制子；
+# Wang et al. 2022, Viruses 14(6):1183, doi:10.3390/v14061183, PMID 35746655）。
+# 仅对该种放行，科内其他物种仍按黑名单处理。
+PLANT_HOST_EXCEPTION_SPECIES = {'Orthodiscovirus oryzae'}
+
+# 本地人工补充的植物相关 Flaviviridae 物种（2026-12-16 按用户要求加入）。
+# 这 7 个种来自本地植物病毒目录 / coverage_matrix（docs/data/virus_directory.json、
+# docs/data/taxa/family/flaviviridae.json），均为植物寄主相关的 flavi-like 病毒，
+# 但尚未进入 ICTV MSL41 VMR，因此不能靠 VMR 行筛出。仅限下列 7 个物种；
+# 不把 Flaviviridae 整科纳入（该科主体是动物/蚊媒病毒）。
+CURATED_LOCAL_PLANT_SPECIES = {
+    'Ailanthus flavi-like virus': {'family': 'Flaviviridae', 'genus': '', 'genome': 'ssRNA(+)'},
+    'Coptis virus 1': {'family': 'Flaviviridae', 'genus': '', 'genome': 'ssRNA(+)'},
+    'Loquat jingmen-related virus 1': {'family': 'Flaviviridae', 'genus': '', 'genome': 'ssRNA(+)'},
+    'Phalaenopsis equestris Jingman-related virus': {'family': 'Flaviviridae', 'genus': '', 'genome': 'ssRNA(+)'},
+    'Snake River alfalfa virus': {'family': 'Flaviviridae', 'genus': '', 'genome': 'ssRNA(+)'},
+    'Wuhan aphid virus 2': {'family': 'Flaviviridae', 'genus': '', 'genome': 'ssRNA(+)'},
+    'carrot flavi-like virus 1': {'family': 'Flaviviridae', 'genus': '', 'genome': 'ssRNA(+)'},
+}
+
 
 def load_plant_species(vmr_path):
     """从 ICTV VMR 提取植物病毒种集合。"""
@@ -147,13 +170,30 @@ def load_plant_species(vmr_path):
 
             if c[hs_i].strip() not in PLANT_HOST_SOURCES:
                 continue
-            if fa in BLACKLIST_FAMILIES:
+            if fa in BLACKLIST_FAMILIES and sp not in PLANT_HOST_EXCEPTION_SPECIES:
                 continue
             plant_species.add(sp)
             if fa:
                 plant_families[fa] += 1
             if ge:
                 plant_genera[fa].add(ge)
+
+    # 本地人工补充物种（不在 VMR 中；仅限显式白名单）
+    for sp, meta in CURATED_LOCAL_PLANT_SPECIES.items():
+        if sp in plant_species:
+            continue
+        fa = meta.get('family', '')
+        ge = meta.get('genus', '')
+        gm = meta.get('genome', '')
+        fam_of_species.setdefault(sp, fa)
+        genus_of_species.setdefault(sp, ge)
+        if gm:
+            genome_of_species.setdefault(sp, gm)
+        plant_species.add(sp)
+        if fa:
+            plant_families[fa] += 1
+        if ge:
+            plant_genera[fa].add(ge)
 
     return plant_species, plant_families, plant_genera, fam_of_species, genome_of_species
 
@@ -306,13 +346,46 @@ def main():
     recs = load_msl(args.msl)
     print(f'      species 记录 {len(recs)}')
 
+    # 本地人工补充物种：MSL41 中没有节点，借同科已有记录的上级分类挂到该科下
+    existing_species = {r['Species'] for r in recs}
+    by_family = {}
+    for r in recs:
+        if r.get('Family'):
+            by_family.setdefault(r['Family'], r)
+    curated_added = 0
+    for sp, info in CURATED_LOCAL_PLANT_SPECIES.items():
+        if sp in existing_species:
+            continue
+        tmpl = by_family.get(info['family'], {})
+        rec = {rank: '' for rank in RANKS}
+        for rank in RANKS:
+            if rank == 'Family':
+                rec[rank] = info['family']
+            elif rank == 'Genus':
+                rec[rank] = info.get('genus', '')
+            elif rank == 'Species':
+                rec[rank] = sp
+            else:
+                rec[rank] = tmpl.get(rank, '')
+        rec['Genome'] = info.get('genome') or tmpl.get('Genome', '')
+        rec['ICTV_ID'] = ''
+        recs.append(rec)
+        existing_species.add(sp)
+        curated_added += 1
+    if curated_added:
+        print(f'      本地人工补充 {curated_added} 种（{sorted(CURATED_LOCAL_PLANT_SPECIES)}）')
+
     print('[3/4] 构建分类树 ...')
     root, nodes, stat_missing = build_tree(recs, plant_species, genome_of_species)
     n_nodes = len(nodes)
     n_plant_species = sum(1 for k, v in nodes.items() if v['r'] == 'species' and v.get('p'))
-    matched = sum(1 for k, v in nodes.items() if v['r'] == 'species' and v.get('p'))
+    vmr_plant_species = set(plant_species) - set(CURATED_LOCAL_PLANT_SPECIES)
+    plant_node_species = {k[-1] for k, v in nodes.items() if v['r'] == 'species' and v.get('p')}
+    matched = len(vmr_plant_species & plant_node_species)
+    curated_species = set(CURATED_LOCAL_PLANT_SPECIES) & plant_species
     print(f'      节点总数 {n_nodes}，其中植物病毒种 {n_plant_species}')
-    print(f'      VMR 植物种中能在 MSL41 命中的: {matched} / {len(plant_species)}')
+    print(f'      VMR 植物种中能在 MSL41 命中的: {matched} / {len(vmr_plant_species)}'
+          f'；本地人工补充 {len(curated_species)} 种')
     if stat_missing:
         print(f'      层级缺失计数: {dict(stat_missing)}')
 
@@ -325,8 +398,9 @@ def main():
         'plant_genera': sum(len(v) for v in plant_genera.values()),
         'total_species': len(recs),
         'total_nodes': n_nodes,
-        'vmr_plant_species': len(plant_species),
+        'vmr_plant_species': len(vmr_plant_species),
         'vmr_plant_species_matched': matched,
+        'curated_plant_species': len(curated_species),
         'plant_family_list': sorted(plant_families),
         'plant_genus_list': sorted(g for gens in plant_genera.values() for g in gens),
     }

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>License &amp; Data Use — Plant Virus Database Platform</title>
+<title>License &amp; Data Use — PVDP</title>
 <meta name="description" content="License statement: code MIT; curated data layers CC BY 4.0; third-party photos and structures remain under their own terms.">
-<link rel="canonical" href="http://39.106.101.94/license.html">
-<script src="/lib/site-nav.js"></script>
-<script src="/i18n.js?v=6"></script>
+<link rel="canonical" href="https://39.106.101.94/license.html">
+<script src="/lib/site-nav.js?v=20261218pc"></script>
+<script src="/i18n.js?v=9"></script>
 <style>
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;margin:0;padding:0 0 4rem;color:#1c2b36;background:#f7fafc;line-height:1.6}
 main{max-width:900px;margin:0 auto;padding:2rem 1.25rem}
@@ -18,35 +18,43 @@ th,td{border:1px solid #c9d6de;padding:.45rem .6rem;text-align:left;vertical-ali
 th{background:#eef4f7}
 code{background:#eef2f5;padding:.1rem .3rem;border-radius:3px}
 .note{background:#fff8e1;border-left:4px solid #f0b429;padding:.7rem 1rem;margin:1rem 0;font-size:.92rem}
+main{overflow-wrap:anywhere}table{display:block;overflow-x:auto}td{min-width:115px}main{overflow-wrap:anywhere}main h2[id]{scroll-margin-top:76px}.policy-links a{display:inline-block;color:#096465;font-weight:600;padding:6px 0}@media(min-width:1024px){main table :is(th,td){font-size:14px;line-height:1.55;padding:10px 12px}main tbody tr:hover{background:#eef8f7}main :is(h2,h3,[id]){scroll-margin-top:74px}main :is(a,button,summary,[tabindex]):focus-visible{outline:3px solid #147b76;outline-offset:3px}}
 </style>
 </head>
 <body>
 <main>
 <h1 data-i18n="License &amp; Data Use|许可与数据使用">License &amp; Data Use</h1>
+<nav class="policy-links" aria-label="On this page"><a href="#code" data-i18n="Code|代码">Code</a> · <a href="#curated" data-i18n="Curated data|整理数据">Curated data</a></nav>
 <p class="note" data-i18n="This page separates code license from data license. If any third-party term is missing, the stricter upstream term always applies.|本页将代码许可与数据许可分开声明；如个别第三方条目缺失，以更严格的上游条款为准。">This page separates code license from data license. If any third-party term is missing, the stricter upstream term always applies.</p>
 
-<h2>1. Code — MIT License</h2>
-<p data-i18n-html="The pipeline and site code is released under the MIT License (see the repository root &lt;code&gt;LICENSE&lt;/code&gt; file and &lt;a href=&quot;https://github.com/zhangwenda0518/plant_virus_db_pipeline&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;GitHub repository&lt;/a&gt;).|流水线与站点代码按 MIT 许可证发布（见仓库根目录 &lt;code&gt;LICENSE&lt;/code&gt; 文件及 &lt;a href=&quot;https://github.com/zhangwenda0518/plant_virus_db_pipeline&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;GitHub 仓库&lt;/a&gt;）。">The pipeline and site code is released under the MIT License (see the repository root <code>LICENSE</code> file and <a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline" target="_blank" rel="noopener">GitHub repository</a>).</p>
+<h2 id="code">1. Code — MIT License</h2>
+<p  data-i18n="The MIT notice applies to original PVDP software distributed under that notice. Public repository contents and deployed components can differ. This is not a licence for third-party code, models, images or source data.|MIT 许可适用于随该许可发布的 PVDP 原创软件。公开仓库与线上组件范围可能不同。此许可不适用于第三方代码、模型、图片或源数据。">The MIT notice applies to original PVDP software distributed under that notice. Public repository contents and deployed components can differ. This is not a licence for third-party code, models, images or source data.</p><div class="links"><a href="/LICENSE.txt" data-i18n="MIT licence text|MIT 许可全文">MIT licence text</a>
+<a href="https://github.com/zhangwenda0518/plant_virus_db_pipeline" data-i18n="Public repository|公开仓库">Public repository</a>
+<a href="/help/api.html#clients" data-i18n="Client versions|客户端版本">Client versions</a></div>
 
-<h2>2. Curated data layers — CC BY 4.0</h2>
-<p data-i18n="Data layers compiled by this platform from public sources (coverage matrix, entity profiles, control/detection evidence layer, differential-diagnosis lexicon, host/vector relations, statistical tables in TSV/CSV) are released under CC BY 4.0: reuse permitted with attribution to the Plant Virus Database Platform (IMPLAD, CAMS) and the snapshot version.">Data layers compiled by this platform from public sources (coverage matrix, entity profiles, control/detection evidence layer, differential-diagnosis lexicon, host/vector relations, statistical tables in TSV/CSV) are released under CC BY 4.0: reuse permitted with attribution to the Plant Virus Database Platform (IMPLAD, CAMS) and the snapshot version.</p>
+<h2 id="curated">2. Original contributions</h2>
+<p>PVDP identifies its original curated contributions as <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This does not relicense third-party material. Credit the platform, edition, original source and changes.</p>
 
 <h2>3. Third-party data — upstream terms apply</h2>
 <table>
 <tr><th>Layer</th><th data-i18n="Source|来源">Source</th><th>Terms</th></tr>
-<tr><td data-i18n="Reference sequences|参考序列">Reference sequences</td><td>NCBI GenBank/RefSeq</td><td>Public domain / NCBI terms; cite accessions.</td></tr>
+<tr><td>Reference records</td><td>NCBI GenBank/RefSeq</td><td>Retain accessions and cite original depositors. Consult <a href="https://www.ncbi.nlm.nih.gov/home/about/policies/">NCBI policies</a>.</td></tr>
 <tr><td>Taxonomy</td><td>ICTV MSL41 (2026-03-20)</td><td>ICTV terms; cite MSL41.</td></tr>
-<tr><td>DPV descriptions &amp; plates (1,230 photos)</td><td>DPV (AAB)</td><td>Upstream DPV terms; cite DPV number; no blanket redistribution claim.</td></tr>
+<tr><td>DPV descriptions &amp; plates (1,406 records)</td><td>DPV (AAB)</td><td>Upstream DPV terms; cite DPV number; no blanket redistribution claim.</td></tr>
 <tr><td>EPPO datasheets &amp; photos (925)</td><td>EPPO Global Database</td><td>Upstream EPPO terms; cite EPPO codes; no blanket redistribution claim.</td></tr>
-<tr><td>Photos from papers (512 PDF) / books (325) / Open-i (28) / web (56)</td><td>Original publishers</td><td>Use within this platform under fair use for research/education; reuse requires permission from the original publisher.</td></tr>
+<tr><td>Bugwood images</td><td>Original photographers</td><td>Check the individual image credit, permitted use and required attribution.</td></tr>
+<tr><td>Plantwise factsheets (524)</td><td>CABI Plantwise</td><td>Upstream CABI terms; cite the factsheet; no blanket redistribution claim.</td></tr>
+<tr><td>Articles, books and web images</td><td>Authors and publishers</td><td>No blanket permission asserted. Verify the licence or obtain permission before redistribution.</td></tr>
 <tr><td>Structures (AF2/RVPSD models)</td><td>RVPSD (Yang et al., iMetaOmics 2026, CC BY 4.0) / AlphaFold DB terms</td><td>Attribution as stated per model page.</td></tr>
-</table>
+<tr><td>PV Dive records and imagery</td><td>DSMZ and contributors</td><td><a href="https://doi.org/10.1093/nar/gkag1085">Cite PV Dive</a> and check each item with its provider. The paper licence is not a collection-wide licence.</td></tr></table>
 
-<h2>4. Photos — honest status</h2>
-<p data-i18n="Of 3,076 photos, 347 carry a DOI (paper-sourced) and 45 carry an explicit license field. DPV/EPPO photos link back to the source page instead of claiming redistribution rights.">Of 3,076 photos, 347 carry a DOI (paper-sourced) and 45 carry an explicit license field. DPV/EPPO photos link back to the source page instead of claiming redistribution rights.</p>
+<h2>4. Image and excerpt reuse</h2>
+<p>Publication identifiers and source links are not permissions. If item-level terms are missing, treat reuse as unresolved. Do not include those assets in a redistribution package. Contact <a href="mailto:implad@implad.ac.cn">the team</a> with the item URL for corrections.</p>
 
+<p><b>RC2 gallery audit.</b> 7,820 records from ten source categories. A DOI field is present in 1,242. Of 4,613 non-empty licence fields, 366 explicitly say “no reuse licence found”. Another 3,207 are empty. The other 4,247 contain text, not necessarily permission.</p>
+<p><a href="/release/2026-12-17-rc2/gallery.tsv" download>Source-by-source inventory (TSV)</a> · <a href="/release/2026-12-17-rc2/gallery-source.sha256">Source SHA-256</a></p>
 <h2>5. Citation</h2>
-<p>Plant Virus Database Platform (IMPLAD, CAMS), snapshot <b>2026-11-29</b>, <a href="http://39.106.101.94/">http://39.106.101.94/</a>. A versioned Zenodo DOI will be minted per release; until then cite the snapshot date.</p>
+<p><a href="/citation.html">Cite PVDP</a> and credit the original source of each reused record.</p>
 </main>
 <script src="/lib/site-version.js"></script>
 </body>

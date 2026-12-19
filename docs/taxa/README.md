@@ -66,7 +66,7 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
 - `provisional` / `base_family`：`unclassified X` 组继承 `X` 的 ICTV/ViralZone 内容
 - `counts`：物种、记录、完整基因组、RefSeq、寄主/国家去重、介体、引物、结构、照片、症状、DPV、文献、证据、法规、疫情
 - `top_hosts` / `top_countries`：按物种-寄主对和国别记录聚合的前 12
-- `species`：该科/属全部物种，含记录/完整/寄主/国家/引物/结构/DPV/症状
+- `species`：该科/属全部物种，含记录/完整/寄主/宿主来源/国家/引物/结构/DPV/症状
 - `ictv.sections`：已清洗的 HTML 片段（无 script/img/iframe/事件属性）
 - `viralzone`：裁剪后的 factsheet（图片路径指向 `/data/viralzone/images/`）
 - `knowledge`：RAG 检索链接与 DPV 物种数
@@ -74,6 +74,7 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
 单个种级 JSON 的主要字段：
 
 - `family` / `genus` / `lineage` / `genome_group` / `msl41`：分类与 MSL41 标记
+- `host_source`：宿主分类来源，`ictv` = ICTV VMR MSL41 Host source，`ncbi` = NCBI/GenBank 记录元数据，`other` = 人工整理/文献/宿主未定
 - `names`：`ictv` / `ncbi` / `abbr` 双名对照，`ictv_all` / `ncbi_all` 为检索候选；
   名称来源 `name_mapping.tsv` 为主，`species_crosswalk.tsv` / `Plant_Virus_Ref.Info.tsv` 兜底
 - `synonyms`：俗名、缩写、历史名（用于展示与检索，不含归一化键）
@@ -90,9 +91,9 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
 
 **种级集合 = 本地记录物种 ∪ ICTV MSL41 物种**：
 
-- 本地记录层去重后 **5,095 种**（科页物种表）；MSL41 **2,637 种**；其中 422 种只有 MSL41 分类、无本地记录。
-- 合计 **5,517 个种级页**：5,087 种有本地序列记录，2,970 种能确定属名。
-- **318 个种级页**带 DPV 全文。本地镜像共 **421 篇**（`scripts/fetch_dpv_missing.py` 补齐旧版）：
+- 本地记录层去重后 **5,058 种**（科页物种表）；MSL41 **2,645 种**；其中 420 种只有 MSL41 分类、无本地记录。
+- 合计 **5,478 个种级页**：5,046 种有本地序列记录，3,280 种能确定属名。
+- **317 个种级页**带 DPV 全文。本地镜像共 **421 篇**（`scripts/fetch_dpv_missing.py` 补齐旧版）：
   - **404 篇**是种级描述，其中 **65 篇**是同物种的旧版/重复编号（另有 337 个唯一 DPV 物种名）；
   - **17 篇**是组/科/属级页面（15 个 `* group`、Potyviridae family、Tospovirus genus），不挂到种页；
   - 312 篇种级描述匹配到 318 个种页（少数一篇覆盖多个株系页），其余旧版作为 `alternates` 展示；
@@ -102,9 +103,8 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
   - DPV 官方编号共 **422** 个；本地已镜像 **421**，仅缺 **#66 Potato spindle tuber**（DPV 页面持续 500，
     未采到全文）。逐条缺口见 [`dpv_official_gap.tsv`](../data/taxa/dpv_official_gap.tsv)。
 - **EPPO**：从 `gd.eppo.int/taxonomy` 的 Viruses and viroids 分支完整抓取 **2,151 个节点**
-  （1,878 种 / 170 属 / 41 科 / 其他分类层级），结构化后覆盖 **1,711 个种页**
-  （314 个同时有 DPV，1,397 个只有 EPPO）；1,606 个编码成功落到种页，
-  545 个为组/科/属页面、未分类病毒或病害综合体，没有对应种页。
+  （1,878 种 / 170 属 / 41 科 / 其他分类层级），结构化后覆盖 **1,709 个种页**；
+  1,605 个编码成功落到种页，546 个为组/科/属页面、未分类病毒或病害综合体，没有对应种页。
   逐编码 `matched / unmatched` 见 [`eppo_coverage.tsv`](../data/taxa/eppo_coverage.tsv)。
 - **EPPO 其他页签**：对 1,606 个已落种页的 code 抓取 Overview、Distribution、Host plants、
   Host commodities、Vectors、Categorization、Reporting、Photos、Documents、EPPO links。
@@ -113,7 +113,7 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
   逐 code 可用页签见 [`eppo_sections.tsv`](../data/taxa/eppo_sections.tsv)，正文在
   `docs/data/eppo_extras/<CODE>.json`。种页顶部为 **DPV / EPPO** 两个页签，EPPO 页签内再按
   Overview/Hosts/... 折叠展示，右侧导航同步。
-- 名称：**4,099** 种有 ICTV 双名、**4,321** 种有 NCBI 常用名、**2,903** 种两者齐全；
+- 名称：**4,085** 种有 ICTV 双名、**4,314** 种有 NCBI 常用名、**2,921** 种两者齐全；
   页面左下可切换 `ICTV + NCBI` / `ICTV 优先` / `NCBI 优先`（localStorage 记忆），
   搜索、左侧树、科/属物种表同时匹配两种名称与缩写。
 - 4 条本地记录直接用科/属名当“物种名”（Partitiviridae、Phenuiviridae、Tobamovirus、Tombusvirus），
@@ -121,12 +121,12 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
 
 **主干 = 本地 plant virus info**（`scripts/plant_scope.py`，`docs/data/species_crosswalk.tsv`）：
 
-- **81 个科条目 / 215 个属 / 5,512 个物种**（215 = 214 个本地有记录属 + Betagymnorhavirus，仅 MSL41）
-- 81 个科条目 = 61 个正式科 + 19 个 `unclassified X` 标签 + 1 个 `Unassigned` 桶
-- `Unassigned` 共 **561 种** = 559 个 `taxonomy_missing` 物种 + 2 个 `Family=None` 记录
-- 属：214 个；本地物种里有属名的种按 `plant_scope` 的 `Family|Genus` 归属
-- **默认视图 = 全部科属种（81 科 / 215 属 / 5,512 种）**；ICTV MSL41 子集（42 科 / 200 属 / 2,637 种）可在 scope 下拉中单独查看
-- ICTV：**58/81** 个条目有可解析章节；属级 **117/214**（在线 genus 页 + 本地 ICTV 语料 `6.knowledge_rag/databases/ictv_md` 回退）
+- **100 个科条目 / 265 个属 / 5,478 个物种页**（265 = 264 个本地有记录属 + Betagymnorhavirus，仅 MSL41）
+- 100 个科条目 = 80 个正式科 + 19 个 `unclassified X` 标签 + 1 个 `Unassigned` 桶
+- `Unassigned` 共 **163 种**
+- 属：264 个本地属；本地物种里有属名的种按 `plant_scope` 的 `Family|Genus` 归属
+- **默认视图 = 全部科属种（100 科 / 265 属 / 5,478 种）**；ICTV MSL41 子集（44 科 / 201 属 / 2,645 种）可在 scope 下拉中单独查看
+- ICTV：**73/100** 个条目有可解析章节；属级 **196/265**（在线 genus 页 + 本地 ICTV 语料 `6.knowledge_rag/databases/ictv_md` 回退）
 - **ICTV Report 本身只发布部分科的章节**（2026-11 实测约 195 章）：42 个 MSL41 植物病毒科里有 7 个查不到章节——
   Tombusviridae、Ourmiaviridae、Alphasatellitidae、Tolecusatellitidae、Fusagraviridae、Geplanaviridae、Mahapunaviridae
   （`/report/chapter/<slug>/<slug>` 返回 404，`ictv_md` 语料里也没有）。这不等于 ICTV 分类中没有该科：
@@ -136,11 +136,11 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
 - 属级 ICTV 页面缺失时，页面标注 **family fallback**，并直接嵌入科级报告与图（37 个属）；属级 VZ 缺失时同样嵌入科级 factsheet（67 个属）
 - 每个科/属实际使用的来源页、VZ ID、own/fallback 状态见 `docs/data/taxa/source_crosswalk.tsv`
 
-### 19 个额外科的宿主审计
+### 36 个额外科的宿主审计
 
-61 个正式科里只有 42 个是 MSL41 植物病毒科；另外 19 个是本地记录里出现的科：
+80 个正式科里只有一部分是当前植物病毒基线科（含 Flaviviridae 的 7 个植物相关种、Discoviridae 的 Orthodiscovirus oryzae 种级例外）；其余为本地记录及 ACVirus 重分类补充的科：
 
-- 13 个非植物科：Fiersviridae（噬菌体）、Flaviviridae、Peribunyaviridae、Pestiviridae、Togaviridae、Deltaflexiviridae、Gammaflexiviridae（真菌）、Genomoviridae、Iridoviridae（鱼）、Nodaviridae（昆虫/鱼）、Phypoliviridae（藻）、Polymycoviridae/Pseudototiviridae（真菌）
+- 12 个非植物科：Fiersviridae（噬菌体）、Peribunyaviridae、Pestiviridae、Togaviridae、Deltaflexiviridae、Gammaflexiviridae（真菌）、Genomoviridae、Iridoviridae（鱼）、Nodaviridae（昆虫/鱼）、Phypoliviridae（藻）、Polymycoviridae/Pseudototiviridae（真菌）
 - 1 个含植物的 Chrysoviridae
 - 5 个 ICTV 无章节、宿主范围未定：Ambiguiviridae、Atkinsviridae、Duinviridae、Kanorauviridae、Solspiviridae
 
@@ -154,7 +154,20 @@ docs/data/taxa/eppo_sections.tsv 每个 EPPO code 实际有哪些页签（审计
 | 宿主未定 | 18 | 5 个无 ICTV 章节的科，仅植物记录 |
 
 明细：`docs/data/taxa/extra_family_host_audit.tsv`；汇总：`extra_family_host_audit_summary.json`。
-因此严格口径的植物病毒科应以 **42 个 MSL41 科** 为准，61 个正式科不能整体称为“植物病毒科”。
+因此严格口径的植物病毒科应以当前 ICTV 植物病毒基线为准，80 个正式科不能整体称为“植物病毒科”。
+
+### 宿主分类来源（host_source）
+
+`coverage_matrix.tsv`、`docs/data/coverage_matrix.json`、`virus_directory.json`、`/taxa/` 种页与种级索引统一使用三值标记：
+
+| 值 | 含义 | 判定 |
+|---|---|---|
+| `ictv` | ICTV VMR MSL41 的 Host source 字段 | 物种名/别名匹配到 VMR MSL41 物种 |
+| `ncbi` | NCBI 最新更新（ICTV VMR 尚未同步）/ GenBank 记录元数据 | 未匹配 VMR，但本地 Full Info 有宿主记录 |
+| `other` | 人工整理、文献补充或宿主未定 | 其余（含仅本地 curated 的物种） |
+
+当前 5,058 种：`ncbi` 2,573、`ictv` 2,435、`other` 50（其中 plant_scope 内 `ictv` 2,363、`ncbi` 2,562、`other` 3）。
+`/taxa/` 种页的 Overview 与「主要寄主」、科/属页的宿主来源汇总、Coverage 表格和实体卡片均显示该标记。
 
 ## 站点接入
 

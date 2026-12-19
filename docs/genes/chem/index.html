@@ -129,7 +129,7 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=9"></script>
+<script src="/lib/site-nav.js?v=14"></script>
 <nav class="pvdb-subnav">
   <a href="/genes/" data-i18n="Dashboard|仪表盘">Dashboard</a>
   <a href="/genes/gene_browser.html#nlr">NLR</a>
@@ -140,7 +140,7 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
   <a href="/genes/gene_browser.html#downloads" data-i18n="Downloads|下载">Downloads</a>
 </nav>
 <div class="top"><div class="wrap">
-  <div><h1 data-i18n-html="Antiviral Chemistry|Antiviral Chemistry <span style=&quot;font-weight:400;opacity:.75&quot;>· 抗病毒化合物</span>">Antiviral Chemistry</h1>
+  <div><h1 data-i18n-html="Antiviral Chemistry|抗病毒化合物">Antiviral Chemistry</h1>
   <p data-i18n="Three compound classes: plant antiviral compounds · broad-spectrum antivirals · immunity inducers; structures from PubChem / ChEMBL / source libraries. Every plant-virus evidence row carries a literature DOI/PMID; activity values are sentence-level extractions, not validated against experimental tables.|三类化合物：抗植物病毒化合物 · 通用抗病毒化合物 · 免疫诱导剂 · 结构来自 PubChem / ChEMBL / 各来源库；每条植物病毒证据附文献 DOI/PMID，活性数值为句级抽取，未经实验表核验。">Three compound classes: plant antiviral compounds · broad-spectrum antivirals · immunity inducers; structures from PubChem / ChEMBL / source libraries. Every plant-virus evidence row carries a literature DOI/PMID; activity values are sentence-level extractions, not validated against experimental tables.</p></div>
   <a class="back" href="/genes/" data-i18n="← Gene Atlas|基因图谱">← Gene Atlas</a>
 </div></div>
@@ -247,7 +247,7 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
   </div>
   <details class="scope">
     <summary data-i18n="Data notes|数据说明与统计口径">Data notes</summary>
-    <div class="scopeBody" data-i18n-html="Scope: 50 inducer entities across 79 inducer×virus records, cleaned and merged from the 99-row in-house Excel. Virus names canonicalized (mistranslation fixed: 巨细胞病毒 → Cucumber mosaic virus; viroids labelled); efficacy percentages come from literature sentences, not measured tables; 15 records flagged needs_review. Types: 糖类 saccharide / 蛋白类 protein_elicitor / 次生代谢产物 secondary_metabolite / 微生物类 microbe / 激素类 hormone / 不饱和脂肪酸类 fatty_acid / 其他 other.|Scope: 50 个诱导剂实体，对应 79 条诱导剂×病毒记录，由 99 行的内部 Excel 清洗合并而来。病毒名已规范化（纠正误译：巨细胞病毒 → Cucumber mosaic virus；类病毒已标注）；防效百分比来自文献句子，而非实测表格；15 条记录标记为需复核。类型：糖类 saccharide / 蛋白类 protein_elicitor / 次生代谢产物 secondary_metabolite / 微生物类 microbe / 激素类 hormone / 不饱和脂肪酸类 fatty_acid / 其他 other.">Scope: 50 inducer entities across 79 inducer×virus records, cleaned and merged from the 99-row in-house Excel. Virus names canonicalized (mistranslation fixed: 巨细胞病毒 → Cucumber mosaic virus; viroids labelled); efficacy percentages come from literature sentences, not measured tables; 15 records flagged needs_review. Types: 糖类 saccharide / 蛋白类 protein_elicitor / 次生代谢产物 secondary_metabolite / 微生物类 microbe / 激素类 hormone / 不饱和脂肪酸类 fatty_acid / 其他 other.</div>
+    <div class="scopeBody" data-i18n-html="Scope: 50 inducer entities across 79 inducer×virus records, cleaned and merged from the 99-row in-house Excel. Virus names canonicalized (mistranslation fixed: &quot;cytomegalovirus&quot; → Cucumber mosaic virus; viroids labelled); efficacy percentages come from literature sentences, not measured tables; 15 records flagged needs_review. Types: saccharide / protein_elicitor / secondary_metabolite / microbe / hormone / fatty_acid / other.|Scope: 50 个诱导剂实体，对应 79 条诱导剂×病毒记录，由 99 行的内部 Excel 清洗合并而来。病毒名已规范化（纠正误译：巨细胞病毒 → Cucumber mosaic virus；类病毒已标注）；防效百分比来自文献句子，而非实测表格；15 条记录标记为需复核。类型：糖类 saccharide / 蛋白类 protein_elicitor / 次生代谢产物 secondary_metabolite / 微生物类 microbe / 激素类 hormone / 不饱和脂肪酸类 fatty_acid / 其他 other.">Scope: 50 inducer entities across 79 inducer×virus records, cleaned and merged from the 99-row in-house Excel. Virus names canonicalized (mistranslation fixed: 巨细胞病毒 → Cucumber mosaic virus; viroids labelled); efficacy percentages come from literature sentences, not measured tables; 15 records flagged needs_review. Types: 糖类 saccharide / 蛋白类 protein_elicitor / 次生代谢产物 secondary_metabolite / 微生物类 microbe / 激素类 hormone / 不饱和脂肪酸类 fatty_acid / 其他 other.</div>
   </details>
   <div class="tablewrap">
     <table>
@@ -313,6 +313,16 @@ td.titlecell{white-space:normal;line-height:1.4;min-width:280px;max-width:520px}
 <div class="drawer" id="drawer"><div class="panel" id="panel"></div></div>
 
 <script>
+function chemT(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+}
+function chemSub(s) {
+  if (!s) return s;
+  var zh=false; try { zh=(localStorage.getItem('pvdb_lang')||'en')==='zh'; } catch (e) {}
+  if (zh) return s;
+  return String(s).replace(/^[一-鿿][一-鿿\s\/]*\s+(?=[A-Za-z])/, '');
+}
 const PAGE=50;
 let DATA=null, VIEW=[], page=1, sortK='name', sortDir=1;
 const $=s=>document.querySelector(s);
@@ -343,18 +353,17 @@ function clsFromInducer(i){
           basis:'inducer-type', rule:'inducer:'+t};
 }
 
-async function mergeSources(){
-  /* 合并四源: 化合物库(基础) + 抗病毒物质(名称匹配) + 文献共现(compound_id/名称) + 免疫诱导剂(名称/别名) */
-  const [avj, indj, litj, clsj, pvdj, ovj, lcoj] = await Promise.all([
+async function mergeSources(withLit){
+  /* 合并四源: 化合物库(基础) + 抗病毒物质(名称匹配) + 免疫诱导剂(名称/别名) + PVDCDB。
+     2026-12-07 perf: 文献共现层 (252 KB gzip) 拆到 mergeLiterature()，首屏表格先渲染。 */
+  const [avj, indj, clsj, pvdj, ovj, lcoj] = await Promise.all([
     fetch('/data/antivirals.json').then(r=>r.json()).catch(()=>({compounds:[]})),
     fetch('/data/inducer_index.json').then(r=>r.json()).catch(()=>({inducers:[]})),
-    fetch('/data/compound_literature.json').then(r=>r.json()).catch(()=>({papers:[]})),
     fetch('/data/compound_classes.json').then(r=>r.json()).catch(()=>({compounds:{}})),
     fetch('/data/pvdcdb_compounds.json').then(r=>r.json()).catch(()=>({compounds:[]})),
     fetch('/data/structure_overlay.json').then(r=>r.json()).catch(()=>({compounds:{}})),
     fetch('/data/litcode_overlay.json').then(r=>r.json()).catch(()=>({compounds:{}}))
   ]);
-  window._LIT_STATS = (litj.stats || {});
   window._AVDATA = avj;
   window._CLS = clsj;
   const clsMap = new Map();
@@ -362,21 +371,11 @@ async function mergeSources(){
   const ovlMap = new Map();
   for (const [n, v] of Object.entries(ovj.compounds || {})) ovlMap.set(normName(n), v);
   for (const [n, v] of Object.entries(lcoj.compounds || {})) ovlMap.set(normName(n), v);
-  const avMap = new Map(), indList = [], litById = new Map(), litByName = new Map();
+  const avMap = new Map(), indList = [];
   for (const a of (avj.compounds||[])) avMap.set(normName(a.name), a);
   for (const i of (indj.inducers||[])) indList.push(i);
-  for (const p of (litj.papers||[])) {
-    const pref = {title:p.title, year:p.year, doi:p.doi, pmid:p.pmid, paper_id:p.paper_id,
-                  viruses:(p.viruses||[]).map(v=>v.name), activity:(p.activity_hits||[]).length};
-    for (const c of (p.compounds||[])) {
-      if (c.compound_id) { if(!litById.has(c.compound_id)) litById.set(c.compound_id, []); litById.get(c.compound_id).push(pref); }
-      const k = normName(c.name);
-      if (k) { if(!litByName.has(k)) litByName.set(k, {name:c.name, cid:c.pubchem_cid, papers:[]}); litByName.get(k).papers.push(pref); }
-    }
-  }
-  const seenNames = new Set();
   for (const c of DATA.compounds) {
-    const k = normName(c.name); seenNames.add(k);
+    const k = normName(c.name);
     c.src = {lib:true};
     c.cls = clsMap.get(k) || null;
     const ovl = ovlMap.get(k);
@@ -389,17 +388,6 @@ async function mergeSources(){
       if (c.mw == null && ovl.mw != null) c.mw = ovl.mw;
     }
     const a = avMap.get(k);   if (a) { c.src.avc = true; c.avc = a; }
-    const lp = litById.get(c.compound_id) || (litByName.get(k)||{}).papers;
-    if (lp && lp.length) { c.src.lit = true; c.litPapers = lp; c.n_lit = lp.length; }
-  }
-  /* 文献共现中未入库的化合物 */
-  for (const [k, v] of litByName) {
-    if (seenNames.has(k)) continue;
-    seenNames.add(k);
-    DATA.compounds.push({name:v.name, compound_id:'LIT-'+k.replace(/[^a-z0-9]+/g,'-').slice(0,40),
-      pubchem_cid:v.cid||null, formula:null, mw:null, smiles:null, viruses:[], activities:[],
-      n_viruses:(new Set(v.papers.flatMap(p=>p.viruses||[]))).size, n_pairs:0,
-      n_papers:v.papers.length, n_lit:v.papers.length, src:{lit:true}, litPapers:v.papers});
   }
   /* 免疫诱导剂: 名称/别名匹配, 未匹配则独立成行 */
   for (const i of indList) {
@@ -451,9 +439,51 @@ async function mergeSources(){
                        chembl: pvdChem, overlay: ovlMap.size};
   /* 有结构化合物名称集合，供抗病毒物质表按结构过滤 */
   window._STRUCT_NAMES = new Set(DATA.compounds.filter(hasStruct).map(c=>normName(c.name)));
+  if (withLit !== false) await mergeLiterature();
+}
+
+/* 2026-12-07 perf: literature co-occurrence layer (252 KB gzip). Fetched after
+   window.load, then patches existing rows with paper counts and appends
+   literature-only compounds. Re-renders KPIs/table when it lands. */
+async function mergeLiterature(){
+  if (window._LIT_MERGED) return;
+  window._LIT_MERGED = true;
+  const litj = await fetch('/data/compound_literature.json').then(r=>r.json()).catch(()=>({papers:[]}));
+  window._LIT_STATS = (litj.stats || {});
+  const litById = new Map(), litByName = new Map();
+  for (const p of (litj.papers||[])) {
+    const pref = {title:p.title, year:p.year, doi:p.doi, pmid:p.pmid, paper_id:p.paper_id,
+                  viruses:(p.viruses||[]).map(v=>v.name), activity:(p.activity_hits||[]).length};
+    for (const c of (p.compounds||[])) {
+      if (c.compound_id) { if(!litById.has(c.compound_id)) litById.set(c.compound_id, []); litById.get(c.compound_id).push(pref); }
+      const k = normName(c.name);
+      if (k) { if(!litByName.has(k)) litByName.set(k, {name:c.name, cid:c.pubchem_cid, papers:[]}); litByName.get(k).papers.push(pref); }
+    }
+  }
+  const seenNames = new Set();
+  for (const c of DATA.compounds) {
+    const k = normName(c.name); seenNames.add(k);
+    const lp = litById.get(c.compound_id) || (litByName.get(k)||{}).papers;
+    if (lp && lp.length) { c.src = c.src || {}; c.src.lit = true; c.litPapers = lp; c.n_lit = lp.length; }
+  }
+  /* 文献共现中未入库的化合物 */
+  for (const [k, v] of litByName) {
+    if (seenNames.has(k)) continue;
+    seenNames.add(k);
+    DATA.compounds.push({name:v.name, compound_id:'LIT-'+k.replace(/[^a-z0-9]+/g,'-').slice(0,40),
+      pubchem_cid:v.cid||null, formula:null, mw:null, smiles:null, viruses:[], activities:[],
+      n_viruses:(new Set(v.papers.flatMap(p=>p.viruses||[]))).size, n_pairs:0,
+      n_papers:v.papers.length, n_lit:v.papers.length, src:{lit:true}, litPapers:v.papers});
+  }
+  try {
+    window._NAME2ID = new Map();
+    for (const c of DATA.compounds) if (c.compound_id && c.name) window._NAME2ID.set(normName(c.name), c);
+    kpis(DATA.stats); buildVirusOptions(); buildClassBar(); apply();
+  } catch (err) { console.warn('literature layer render failed', err); }
 }
 
 function kpis(s){
+  const zh = !(window.PVDB_i18n && PVDB_i18n.lang && PVDB_i18n.lang()==='en');
   const cs=(DATA&&DATA.compounds)||[];
   const withStruct=cs.filter(hasStruct).length;
   const hidden=cs.length-withStruct;
@@ -466,17 +496,34 @@ function kpis(s){
   const pvd=window._PVD_STATS||{added:0};
   const structPairs=(()=>{ const av=window._AVDATA, st=window._STRUCT_NAMES; if(!av||!st) return 0;
     return (av.compounds||[]).reduce((n,c)=>n+(st.has(normName(c.name))?(c.viruses||[]).length:0),0); })();
-  const items=[['有结构化合物',nChem],['全部记录',cs.length||s.total],['外部植物库并入',pvd.added],['有文献',withRefs],['有结构证据对',structPairs]];
+  const items=zh?[['有结构化合物',nChem],['全部记录',cs.length||s.total],['外部植物库并入',pvd.added],['有文献',withRefs],['有结构证据对',structPairs]]
+                 :[['Structured compounds',nChem],['All records',cs.length||s.total],['External plant libraries merged',pvd.added],['With literature',withRefs],['Structured evidence pairs',structPairs]];
   $('#kpis').innerHTML=items.map(([k,v])=>`<div class="kpi"><b>${fmt(v)}</b><span>${k}</span></div>`).join('');
-  const nv=$('#navCount'); if(nv) nv.textContent=fmt(nChem)+' 条';
-  const ni=$('#navInd'); if(ni) ni.textContent=fmt(nInd)+' 条';
-  const ch=$('#compHead'); if(ch) ch.textContent=`${fmt(nChem)} 条有结构化合物 · 文献证据 + 外部结构回填`;
+  const nv=$('#navCount'); if(nv) nv.textContent=fmt(nChem)+(zh?' 条':' records');
+  const ni=$('#navInd'); if(ni) ni.textContent=fmt(nInd)+(zh?' 条':' records');
+  const ch=$('#compHead'); if(ch) ch.textContent=zh?`${fmt(nChem)} 条有结构化合物 · 文献证据 + 外部结构回填`:`${fmt(nChem)} structured compounds · literature evidence + external structure backfill`;
   const sb=$('#scope-brief');
-  if(sb) sb.innerHTML=`共 <b>${fmt(cs.length||s.total)}</b> 条记录，<b>${fmt(withStruct)}</b> 条有结构；默认展示 <b>${fmt(nChem)}</b> 条有结构小分子，另有 ${fmt(hidden)} 条无结构记录已隐藏（取消“仅显示有结构”可查看）。`;
+  if(sb) sb.innerHTML=zh?`共 <b>${fmt(cs.length||s.total)}</b> 条记录，<b>${fmt(withStruct)}</b> 条有结构；默认展示 <b>${fmt(nChem)}</b> 条有结构小分子，另有 ${fmt(hidden)} 条无结构记录已隐藏（取消“仅显示有结构”可查看）。`
+                    :`<b>${fmt(cs.length||s.total)}</b> records, <b>${fmt(withStruct)}</b> structured; showing <b>${fmt(nChem)}</b> structured small molecules by default; ${fmt(hidden)} unstructured records are hidden (uncheck "Structured only" to show them).`;
   const cov=(window._CLS&&window._CLS.coverage)||null;
   const nUnclS=cs.filter(c=>hasStruct(c)&&chemClassOf(c)==='未分类').length;
+  const isZh = zh;
   const covTxt=cov?` 化学分类由 RDKit 结构规则（现有结构 ${fmt(cov.with_structure)} 条：PubChem/ChEMBL + PVDCDB 导入）与名称词表推断：有结构小分子已判定 ${fmt(nChem-nUnclS)} 条、未判定 ${fmt(nUnclS)} 条。This is a browsing aid, not an authoritative taxonomy.`:'';
   const pvdTxt=pvd.total?` 已并入 PVDCDB（PlantVirDisConDB）植物抗病毒化合物 ${fmt(pvd.total)} 条（PubChem ${fmt(pvd.pubchem)} · ChEMBL ${fmt(pvd.chembl)}），其中 ${fmt(pvd.added)} 条为本库新增；另有 ${fmt(pvd.overlay)} 条结构回填到同名条目。外部条目在 Compound 后标 <span class="pill pvd">PVD</span>，数据来源与版权归 PVDCDB（CCNU）。通用抗病毒化合物（PVDCDB 通用背景 24,595 + avMpNp + AVPCD）见 <a href="#general" onclick="switchTab('general');history.replaceState(null,'','#general');return false;">通用抗病毒化合物</a> 标签页，与本表分开口径。`:'';
+  if (!isZh) {
+    const pvdEn = pvd.total ? ` PVDCDB (PlantVirDisConDB) plant antiviral compounds merged: ${fmt(pvd.total)} (PubChem ${fmt(pvd.pubchem)} · ChEMBL ${fmt(pvd.chembl)}), ${fmt(pvd.added)} new; ${fmt(pvd.overlay)} structures backfilled. External entries carry a PVD badge; data and copyright belong to PVDCDB (CCNU). General antivirals (PVDCDB background 24,595 + avMpNp + AVPCD) are on the General antivirals tab.` : '';
+    const covEn = cov ? ` Chemical classes are inferred by RDKit rules and a name lexicon: ${fmt(nChem-nUnclS)} structured small molecules classified, ${fmt(nUnclS)} unclassified. This is a browsing aid, not an authoritative taxonomy.` : '';
+    const codeEn = cov ? ` Literature-code resolution (DOI back to source): ${fmt(cov.codes_resolved||0)} full structures recovered, ${fmt(cov.codes_scaffold||0)} scaffold-only, the rest without a full name.` : '';
+    $('#scope-note').innerHTML = `Total ${fmt(cs.length||s.total)} records; <b>${fmt(withStruct)} structured</b> (SMILES / PubChem CID / ChEMBL); ${fmt(hidden)} unstructured records are hidden. ` +
+      `Default view = ${fmt(nChem)} structured small molecules (both filters on); uncheck to see all. ` +
+      `All entries: small molecules ${fmt(nChemAll)}, literature codes ${fmt(nCode)}, genes/nucleic acids ${fmt(kc.nucleic||0)}, proteins/peptides ${fmt(kc.protein||0)}, ` +
+      `microbes ${fmt(kc.microbe||0)}, formulations/extracts ${fmt(kc.formulation||0)}, non-compound entries ${fmt(kc.noncompound||0)}. ` +
+      `Literature codes and gene/protein entries are abbreviations from source sentences (knowledge-RAG inhibited_by triplets; the source may not give a full compound name or structure). ` +
+      `${fmt(s.virus_links)} literature compound–virus links (${fmt(s.viruses)} viruses); ${fmt(s.mapped_pubchem)} PubChem structure mappings in the literature layer.` +
+      pvdEn + covEn + codeEn +
+      ` Activity rows are extracted only from explicit endpoint + value pairs; they are <b>not</b> curated measurements.`;
+    return;
+  }
   $('#scope-note').innerHTML=`共 ${fmt(cs.length||s.total)} 条记录，其中 <b>${fmt(withStruct)} 条有结构</b>（SMILES / PubChem CID / ChEMBL）；其余 ${fmt(hidden)} 条无结构条目暂不展示。`+
     `默认视图 = 有结构的化学小分子 ${fmt(nChem)} 条（已勾选“仅显示有结构”“仅显示化合物条目”）；取消勾选可查看全部记录。`+
     `全部条目：化学小分子 ${fmt(nChemAll)}、文献代号 ${fmt(nCode)}、基因/核酸 ${fmt(kc.nucleic||0)}、蛋白/肽 ${fmt(kc.protein||0)}、`+
@@ -537,28 +584,28 @@ function apply(){
 }
 function srcBadges(c){
   const x=c.src||{}, out=[];
-  if(x.lib) out.push('<span class="pill" title="化合物库">库</span>');
-  if(x.avc) out.push('<span class="pill a" title="抗病毒物质(文献证据)">抗</span>');
-  if(x.ind) out.push('<span class="pill" style="background:#fff6e5;color:#8a6d1a;border-color:#f0dfae" title="免疫诱导剂">诱</span>');
-  if(x.lit) out.push('<span class="pill g" title="文献共现新增">文</span>');
+  if(x.lib) out.push('<span class="pill" title="' + chemT('Compound library', '化合物库') + '">' + chemT('Lib', '库') + '</span>');
+  if(x.avc) out.push('<span class="pill a" title="' + chemT('Antiviral substances (literature evidence)', '抗病毒物质(文献证据)') + '">' + chemT('AV', '抗') + '</span>');
+  if(x.ind) out.push('<span class="pill" style="background:#fff6e5;color:#8a6d1a;border-color:#f0dfae" title="' + chemT('Immunity inducer', '免疫诱导剂') + '">' + chemT('Ind', '诱') + '</span>');
+  if(x.lit) out.push('<span class="pill g" title="' + chemT('New from literature co-occurrence', '文献共现新增') + '">' + chemT('Lit', '文') + '</span>');
   return out.join(' ')||'<span class="muted">—</span>';
 }
 function classCell(c){
   const out=[], cl=c.cls;
   if(cl&&cl.kind==='code'){
     if(cl.chem_class){
-      out.push(`<span class="cls mut" title="母核推断：${esc(cl.parent_scaffold||'')}${cl.scaffold_doi?' · '+esc(cl.scaffold_doi):''}">母核推断 · ${esc(cl.chem_class)}</span>`);
+      out.push(`<span class="cls mut" title="${chemT('Scaffold inferred: ', '母核推断：')}${esc(cl.parent_scaffold||'')}${cl.scaffold_doi?' · '+esc(cl.scaffold_doi):''}">${chemT('Scaffold inferred', '母核推断')} · ${esc(cl.chem_class)}</span>`);
     }else{
-      out.push(`<span class="cls mut" title="原文以代号引用，未给出完整名称/结构">文献代号</span>`);
+      out.push(`<span class="cls mut" title="${chemT('Cited by code only; full name/structure not provided', '原文以代号引用，未给出完整名称/结构')}">${chemT('Literature code', '文献代号')}</span>`);
     }
   }else if(cl&&cl.kind!=='small_molecule'){
     out.push(`<span class="cls kind" title="${esc(cl.rule||'')}">${esc(cl.kind_zh||'未识别')}</span>`);
   }else if(cl){
     const cc=cl.chem_class||'未分类';
     if(cc==='未分类'){
-      out.push(`<span class="cls mut" title="名称与结构均不足以判定">化学分类未判定</span>`);
+      out.push(`<span class="cls mut" title="${chemT('Neither name nor structure is sufficient to classify', '名称与结构均不足以判定')}">${chemT('Chemical class undetermined', '化学分类未判定')}</span>`);
     }else{
-      const tip=[cl.subclass,cl.rule].filter(Boolean).join(' · ');
+      const tip=[chemSub(cl.subclass),cl.rule].filter(Boolean).join(' · ');
       out.push(`<span class="cls" title="${esc(tip)}">${esc(cc)}</span>`);
     }
   }
@@ -580,7 +627,7 @@ function render(){
     const na=(c.activities||[]).length||(c.pvd?c.pvd.activity_rows:0)||0;
     if(na) ev.push(`<span class="tag">${fmt(na)} 活性</span>`);
     return `<tr data-id="${c.compound_id}">
-    <td class="name">${esc(c.name)}${c.name_zh&&c.name_zh!==c.name?`<br><span class="muted" style="font-size:11px">${esc(c.name_zh)}</span>`:''}${c.pubchem_cid?'<span class="pill g">CID</span>':''}${c.cls&&c.cls.resolved_code?'<span class="pill res" title="文献代号已按 DOI 解析：'+esc(c.cls.resolved_name||'')+'">R</span>':''}${c.src&&c.src.pvd?'<span class="pill pvd" title="Imported from PlantVirDisConDB">PVD</span>':''}${(c.activities||[]).length?'<span class="pill a">ACT</span>':''}
+    <td class="name">${esc(c.name)}${c.name_zh&&c.name_zh!==c.name?`<br><span class="muted" style="font-size:11px">${esc(c.name_zh)}</span>`:''}${c.pubchem_cid?'<span class="pill g">CID</span>':''}${c.cls&&c.cls.resolved_code?'<span class="pill res" title="'+chemT('Literature code resolved via DOI: ', '文献代号已按 DOI 解析：')+esc(c.cls.resolved_name||'')+'">R</span>':''}${c.src&&c.src.pvd?'<span class="pill pvd" title="Imported from PlantVirDisConDB">PVD</span>':''}${(c.activities||[]).length?'<span class="pill a">ACT</span>':''}
       <span class="idtag">${esc(c.compound_id)}${c.chembl_id?' · '+esc(c.chembl_id):''}</span></td>
     <td class="clsCell">${classCell(c)}</td>
     <td class="formula">${esc(c.formula||'—')}${c.mw==null?'':`<span class="idtag">MW ${Number(c.mw).toFixed(1)}</span>`}</td>
@@ -836,7 +883,7 @@ function akpis(){
   $('#akpis').innerHTML=items.map(([k,v])=>`<div class="kpi"><b>${fmt(v)}</b><span>${k}</span></div>`).join('');
   const na=$('#navAv'); if(na) na.textContent=fmt(srows.length)+' 对';
   const sc=$('#avScope');
-  if(sc&&s.compounds) sc.textContent=`有结构化合物 ${fmt(comps)} · 病毒 ${fmt(virs)} · 证据对 ${fmt(srows.length)}（全库 ${fmt(s.compounds)} 化合物 / ${fmt(s.pairs)} 对）`;
+  if(sc&&s.compounds) sc.textContent=chemT('Structured compounds', '有结构化合物') + ' ' + fmt(comps) + ' · ' + chemT('viruses', '病毒') + ' ' + fmt(virs) + ' · ' + chemT('evidence pairs', '证据对') + ' ' + fmt(srows.length) + ' (' + chemT('library-wide', '全库') + ' ' + fmt(s.compounds) + ' ' + chemT('compounds', '化合物') + ' / ' + fmt(s.pairs) + ' ' + chemT('pairs', '对') + ')';
 }
 function aapply(){
   if(!AVDATA) return;
@@ -1114,7 +1161,7 @@ async function openGen(id){
     <h3 class="sec">Targets · 靶标</h3><div class="tagline">${targetTags}</div>
     <h3 class="sec">Target organisms · 宿主/病毒</h3><div class="tagline">${orgTags}</div>
     ${avmBlock}${avpBlock}
-    ${ours?`<h3 class="sec">本库同名条目 · Plant compound table</h3><span class="chip" onclick="openDetail('${esc(ours.compound_id)}')" title="打开抗植物病毒化合物表中的同名条目">${esc(ours.compound_id)} · ${esc(ours.name)}</span>`:''}
+    ${ours?`<h3 class="sec">本库同名条目 · Plant compound table</h3><span class="chip" onclick="openDetail('${esc(ours.compound_id)}')" title="${chemT('Open the same-name entry in the antiviral plant compound table', '打开抗植物病毒化合物表中的同名条目')}">${esc(ours.compound_id)} · ${esc(ours.name)}</span>`:''}
     <p class="note" style="margin-top:18px">通用抗病毒层：PVDCDB 通用背景 + avMpNp + AVPCD，按结构/名称合并去重。PVDCDB 的活性行仅镜像计数，逐条数值与文献以原库为准；本表不是植物病毒专属证据。数据版权归各来源库。</p>`;
 }
 if($('#genQ')) $('#genQ').addEventListener('input',()=>{clearTimeout(window._gtdt);window._gtdt=setTimeout(genApply,180);});
@@ -1128,16 +1175,20 @@ if($('#genNext')) $('#genNext').onclick=()=>{if(genPage<Math.ceil(GENVIEW.length
 /* ================= boot ================= */
 fetch('/data/compound_index.json').then(r=>r.json()).then(async d=>{
   DATA=d;
-  try{ await mergeSources(); }catch(e){ console.warn('merge sources failed', e); }
+  try{ await mergeSources(false); }catch(e){ console.warn('merge sources failed', e); }
   window._NAME2ID=new Map();
   for(const c of DATA.compounds) if(c.compound_id&&c.name) window._NAME2ID.set(normName(c.name), c);
   kpis(d.stats); buildVirusOptions(); buildClassBar(); apply();
+  document.addEventListener('pvdb:langchange', function(){ try{ kpis(DATA.stats); }catch(e){} });
   openFromHash();
   const m=location.hash.match(/compound=([^&]+)/); if(m) openDetail(decodeURIComponent(m[1]));
+  /* 2026-12-07 perf: literature layer after the core table is already usable */
+  if (window.requestIdleCallback) requestIdleCallback(function(){ mergeLiterature(); }, {timeout: 1200});
+  else setTimeout(mergeLiterature, 200);
 }).catch(e=>{$('#rows').innerHTML=`<tr><td colspan="11" class="empty">Failed to load /data/compound_index.json: ${esc(e.message)}</td></tr>`;});
 /* PVDCDB 分子层元数据（小文件）：先填 KPI 与导航计数，2.9MB 索引等打开 tab 再拉 */
 fetch('/data/general_antivirals_meta.json').then(r=>r.json()).then(genKpis).catch(()=>{});
 </script>
-<script src="/i18n.js?v=5"></script>
+<script src="/i18n.js?v=20261218f"></script>
 </body>
 </html>

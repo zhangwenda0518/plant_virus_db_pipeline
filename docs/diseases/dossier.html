@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title data-i18n="Disease Dossier — Plant Virus DB|病害档案 — Plant Virus DB">Disease Dossier — Plant Virus DB</title>
+<title data-i18n="Disease Dossier — Plant Virus DB|病害档案 — 植物病毒数据库">Disease Dossier — Plant Virus DB</title>
 <meta name="description" content="Single-disease dossier for one PVDB disease entity: causal viruses, symptom photos, quarantine status, control measures and source-linked evidence.">
 <style>
 :root{--ink:#1a2b3c;--muted:#5d6b7a;--line:#e2eaf1;--blue:#1f6fa9;--teal:#0f766e;--bg:#f4f6f8;--card:#fff;--amber:#b45309}
@@ -136,29 +136,36 @@ button.chip{cursor:pointer}
 <body>
 <div class="top"><div class="wrap">
   <div>
-    <h1>Disease Dossier <span class="h1zh" data-i18n="· Disease Dossier|· 病害档案">· Disease Dossier</span></h1>
-    <p id="topSub" data-i18n="Loading disease context…|正在加载病害上下文…">Loading disease context…</p>
+    <h1 data-i18n="Disease Dossier|病害档案">Disease Dossier</h1>
+    <p id="topSub">Loading disease context…</p>
   </div>
-  <a class="back" href="/diseases/">← <span lang="zh-Hans" data-i18n="Back to disease list|返回病害列表">Back to disease list</span> Back to diseases</a>
+  <a class="back" href="/diseases/">← <span data-i18n="Back to diseases|返回病害列表">Back to diseases</span></a>
 </div></div>
 
 <main>
   <div data-disease-lens></div>
   <div id="content">
-    <div class="panel"><div class="empty"><div class="spinner"></div>Loading disease index… · 正在加载病害索引…</div></div>
+    <div class="panel"><div class="empty" data-i18n="Loading disease index…|正在加载病害索引…"><div class="spinner"></div>Loading disease index…</div></div>
   </div>
   <div id="srStatus" class="sr-only" role="status" aria-live="polite"></div>
 </main>
 
-<noscript><div style="margin:18px;padding:14px;background:#fff8e1;border:1px solid #f3d48a;border-radius:10px;color:#7c4a03" data-i18n="This dossier needs JavaScript for its tabbed layers.|This dossier needs JavaScript for its tabbed layers. · 本档案页需要 JavaScript 才能加载分层数据。">This dossier needs JavaScript for its tabbed layers.</div></noscript>
+<noscript><div style="margin:18px;padding:14px;background:#fff8e1;border:1px solid #f3d48a;border-radius:10px;color:#7c4a03" data-i18n="This dossier needs JavaScript for its tabbed layers.|本档案页需要 JavaScript 才能加载分层数据。">This dossier needs JavaScript for its tabbed layers.</div></noscript>
 
-<script src="/lib/disease-lens.js?v=1" defer></script>
+<script src="/lib/disease-lens.js?v=4" defer></script>
 <script>
 (function () {
   'use strict';
+  /* 2026-12-06: 页面内生成的对照文案按当前语言只显示一种 */
+  function L(en,zh){
+    var l='en';
+    try { l=localStorage.getItem('pvdb_lang')||'en'; } catch(e) {}
+    try{ if(window.PVDB_i18n&&typeof window.PVDB_i18n.lang==='function') l=window.PVDB_i18n.lang(); }catch(e){}
+    return (l==='zh'&&zh)?zh:en;
+  }
 
   var INDEX_URL = '/data/disease_layers_index.json';
-  var GALLERY_URL = '/data/unified_gallery.json';
+  var GALLERY_URL = '/data/unified_gallery.json?v=14';
   var REG_URL = '/data/virus_regulatory_status.json';
   var CONTROL_URL = '/data/control_index_v2.json';
   var DETAIL_FILES = [
@@ -176,8 +183,8 @@ button.chip{cursor:pointer}
     { key: 'symptoms', en: 'Symptoms & photos', zh: '症状与图片' },
     { key: 'impact', en: 'Economic impact', zh: '产量损失' },
     { key: 'resistance', en: 'Host resistance', zh: '品种抗性' },
-    { key: 'quarantine', en: 'Quarantine & outbreak', zh: '检疫与疫情' },
-    { key: 'control', en: 'Control & detection', zh: '防控与检测' },
+    { key: 'quarantine', en: 'Quarantine status', zh: '检疫状态' },
+    { key: 'control', en: 'Control measures', zh: '防控措施' },
     { key: 'evidence', en: 'Evidence', zh: '证据文献' }
   ];
   var PATHS = {
@@ -249,14 +256,14 @@ button.chip{cursor:pointer}
       : s === 'candidate' ? 'a'
       : s === 'rejected' ? 'r'
       : 'n';
-    var label = s === 'curated' ? 'curated · 已复核' : s;
+    var label = s === 'curated' ? L('curated','已复核') : s;
     return '<span class="pill ' + cls + '">' + esc(label) + '</span>';
   }
   function confPill(conf) {
-    if (!conf) return '<span class="pill n">confidence —</span>';
-    if (conf === 'confident') return '<span class="pill g">confident · 已确认</span>';
-    if (conf === 'plantpad_record') return '<span class="pill s">plantpad record · PlantPAD 记录</span>';
-    return '<span class="pill a">' + esc(String(conf).replace(/_/g, ' ')) + ' · 待复核</span>';
+    if (!conf) return '<span class="pill n">'+L('confidence','置信度')+' —</span>';
+    if (conf === 'confident') return '<span class="pill g">'+L('confident','已确认')+'</span>';
+    if (conf === 'plantpad_record') return '<span class="pill s">'+L('PlantPAD record','PlantPAD 记录')+'</span>';
+    return '<span class="pill a">' + L(esc(String(conf).replace(/_/g, ' ')) + ' · needs review', '待复核') + '</span>';
   }
   function announce(msg) {
     var el = document.getElementById('srStatus');
@@ -465,17 +472,17 @@ button.chip{cursor:pointer}
 
   /* ---------- shell / tabs ---------- */
 
-  function loadingHtml(en, zh, sub) {
-    return '<div class="panel"><div class="empty"><div class="spinner"></div><b>' + esc(en) + '</b>' +
-      '<div>' + esc(zh) + '</div>' +
+  function loadingHtml(title, detail, sub) {
+    return '<div class="panel"><div class="empty"><div class="spinner"></div><b>' + esc(title) + '</b>' +
+      '<div>' + esc(detail) + '</div>' +
       (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div></div>';
   }
-  function errorHtml(en, zh, err, retryKey) {
-    return '<div class="panel"><div class="empty errtxt"><b>' + esc(en) + '</b>' +
-      '<div>' + esc(zh) + '</div>' +
+  function errorHtml(title, detail, err, retryKey) {
+    return '<div class="panel"><div class="empty errtxt"><b>' + esc(title) + '</b>' +
+      '<div>' + esc(detail) + '</div>' +
       '<div class="sub">' + esc((err && (err.message || err)) || '') + '</div>' +
-      '<button class="retry" type="button" data-retry="' + esc(retryKey) + '">重试 Retry</button>' +
-      '<div class="sub" style="margin-top:8px"><a href="/diseases/">← 返回病害列表 Back to diseases</a></div></div></div>';
+      '<button class="retry" type="button" data-retry="' + esc(retryKey) + '">Retry｜重试</button>' +
+      '<div class="sub" style="margin-top:8px"><a href="/diseases/">← ' + L('Back to diseases','返回病害列表') + '</a></div></div></div>';
   }
 
   function setContent(html) {
@@ -492,14 +499,34 @@ button.chip{cursor:pointer}
     var el = document.getElementById('topSub');
     if (!el) return;
     if (!ST.entry) {
-      el.textContent = '请选择病害 · Choose a disease';
+      el.textContent = L('Choose a disease','请选择病害');
       return;
     }
     var n = uniqueViruses().length;
     el.innerHTML = '<b>' + esc(ST.entry.name) + '</b> · <code>' + esc(ST.id) + '</code> · ' +
-      confPill(ST.entry.confidence) + ' · ' + fmt(n) + ' virus species';
-    document.title = ST.entry.name + ' · Disease Dossier · 病害档案';
+      confPill(ST.entry.confidence) + ' · ' + fmt(n) + L(' virus species',' 个病毒种');
+    document.title = ST.entry.name + L(' · Disease Dossier',' · 病害档案');
   }
+
+  document.addEventListener('pvdb:langchange', function () {
+    try {
+      if (ST.entry) {
+        var hero = document.querySelector('.hero');
+        if (hero) hero.outerHTML = heroHtml();
+      }
+      updateTop();
+      if (document.getElementById('pkList')) renderPickList();
+      var buttons = document.querySelectorAll('.tabbtn');
+      for (var i = 0; i < buttons.length; i++) {
+        var key = buttons[i].getAttribute('data-tab');
+        var t = TABS.filter(function (x) { return x.key === key; })[0];
+        var sp = buttons[i].querySelector('.en');
+        if (t && sp) sp.textContent = L(t.en, t.zh);
+      }
+      var ev = document.querySelector('.chip[data-tab="evidence"]');
+      if (ev) ev.textContent = L('Evidence →', '证据 →');
+    } catch (e) {}
+  });
 
   function updateTabCount(key, n) {
     var el = document.getElementById('cnt-' + key);
@@ -513,29 +540,29 @@ button.chip{cursor:pointer}
     var u = uniqueViruses();
     var syms = ST.entry.symptoms || [];
     var contextBits = '';
-    if (ST.virus) contextBits += ' <span class="pill s">virus context · 病毒 ' + esc(ST.virus) + '</span>';
-    if (ST.symptom) contextBits += ' <span class="pill s">symptom context · 症状 ' + esc(symptomLabel()) + '</span>';
+    if (ST.virus) contextBits += ' <span class="pill s">' + L('virus context','病毒') + ' ' + esc(ST.virus) + '</span>';
+    if (ST.symptom) contextBits += ' <span class="pill s">' + L('symptom context','症状') + ' ' + esc(symptomLabel()) + '</span>';
     return '<div class="hero">' +
       '<div class="hero-h"><h2>' + esc(ST.entry.name) + '</h2>' + confPill(ST.entry.confidence) + contextBits + '</div>' +
       '<div class="hero-sub"><code>' + esc(ST.id) + '</code>' +
-        ' <span class="dot">·</span> ' + fmt(u.length) + ' causal virus species · 因果病毒' +
-        ' <span class="dot">·</span> ' + fmt(syms.length) + ' symptom classes · 症状类' +
+        ' <span class="dot">·</span> ' + fmt(u.length) + ' ' + L('causal virus species','种因果病毒') +
+        ' <span class="dot">·</span> ' + fmt(syms.length) + ' ' + L('symptom classes','类症状') +
       '</div>' +
       '<div class="hero-links">' +
-        '<a class="chip" href="' + esc(siteUrl('photos')) + '">全部图片 All photos →</a>' +
-        '<a class="chip" href="' + esc(siteUrl('control')) + '">防控 Control →</a>' +
-        '<a class="chip" href="' + esc(siteUrl('alerts')) + '">检疫 Alerts →</a>' +
-        '<button class="chip" type="button" data-tab="evidence">证据 Evidence →</button>' +
+        '<a class="chip" href="' + esc(siteUrl('photos')) + '">' + L('All photos →','全部图片 →') + '</a>' +
+        '<a class="chip" href="' + esc(siteUrl('control')) + '">' + L('Control →','防控 →') + '</a>' +
+        '<a class="chip" href="' + esc(siteUrl('alerts')) + '">' + L('Alerts →','检疫 →') + '</a>' +
+        '<button class="chip" type="button" data-tab="evidence">' + L('Evidence →','证据 →') + '</button>' +
       '</div>' +
     '</div>';
   }
 
   function tabbarHtml() {
-    return '<div class="tabbar" role="tablist" aria-label="Dossier sections / 档案分区">' +
+    return '<div class="tabbar" role="tablist" aria-label="Dossier sections｜档案分区">' +
       TABS.map(function (t) {
         return '<button class="tabbtn" type="button" role="tab" id="tab-' + t.key + '"' +
           ' aria-controls="panel-' + t.key + '" aria-selected="false" tabindex="-1" data-tab="' + t.key + '">' +
-          '<span class="en">' + t.en + '</span><small lang="zh-Hans">' + t.zh + '</small>' +
+          '<span class="en">' + L(t.en, t.zh) + '</span>' +
           '<span class="n" id="cnt-' + t.key + '" hidden></span></button>';
       }).join('') + '</div>';
   }
@@ -617,34 +644,34 @@ button.chip{cursor:pointer}
       '</tr>';
     }).join('');
     if (!rows) {
-      rows = '<tr><td colspan="5" class="empty">该病害未记录病毒链接 · No virus link recorded (name-only entity).</td></tr>';
+      rows = '<tr><td colspan="5" class="empty">No virus link recorded (name-only entity).｜该病害未记录病毒链接</td></tr>';
     }
 
     var symptomChips = syms.map(function (s) {
       return '<a class="chip sym" href="/photos/?disease=' + enc(ST.id) + '&symptom=' + enc(s.key) + '">' +
         esc(s.label_en || s.key) + (s.label_zh ? ' · ' + esc(s.label_zh) : '') + ' →</a>';
     }).join('');
-    if (!symptomChips) symptomChips = '<span class="muted">未分配标准症状类 · No PVDCDB symptom class assigned.</span>';
+    if (!symptomChips) symptomChips = '<span class="muted">No PVDCDB symptom class assigned.｜未分配标准症状类</span>';
 
     var html = '';
     html += '<div class="panel">' +
       '<div class="panel-h"><h3 class="sec">因果病毒 Causal viruses</h3>' +
         '<span class="sub">' + fmt(u.length) + ' species · ' + fmt((ST.entry.viruses || []).length) + ' stored edges</span></div>' +
-      '<p class="note">Virus–disease links are <b>literature co-occurrence evidence</b>, not causal claims. · 病毒–病害链接为文献共现证据，<b>不等于因果</b>。</p>' +
+      '<p class="note">' + L('Virus–disease links are <b>literature co-occurrence evidence</b>, not causal claims.', '病毒–病害关联来自文献共现证据，<b>不等于因果关系</b>。') + '</p>' +
       '<div class="tablewrap"><table>' +
         '<thead><tr>' +
-          '<th scope="col">Virus · 病毒</th>' +
-          '<th scope="col">ICTV species · ICTV 种</th>' +
-          '<th scope="col">Family / genus · 科/属</th>' +
-          '<th scope="col">Evidence · 证据</th>' +
-          '<th scope="col">Cross-links · 关联页</th>' +
+          '<th scope="col">Virus｜病毒</th>' +
+          '<th scope="col">ICTV species｜ICTV 物种</th>' +
+          '<th scope="col">Family / genus｜科/属</th>' +
+          '<th scope="col">Evidence｜证据</th>' +
+          '<th scope="col">Cross-links｜关联页</th>' +
         '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '</div>';
 
     html += '<div class="panel">' +
       '<div class="panel-h"><h3 class="sec">症状 Symptoms</h3>' +
         '<span class="sub">' + fmt(syms.length) + ' classes</span></div>' +
-      '<p class="note">Each chip opens the photo gallery filtered by this disease and symptom class. · 点击症状标签进入按病害与症状筛选的图片库。</p>' +
+      '<p class="note">Each chip opens the photo gallery filtered by this disease and symptom class.｜点击症状标签进入按病害与症状筛选的图片库。</p>' +
       '<div>' + symptomChips + '</div>' +
     '</div>';
 
@@ -652,11 +679,11 @@ button.chip{cursor:pointer}
       '<div class="panel-h"><h3 class="sec">分层统计 Layer counts</h3>' +
         '<span class="sub">disease_layers_index.json</span></div>' +
       '<div class="kpis">' +
-        '<button type="button" class="kpi kpi-btn" data-tab="symptoms"><b>' + fmt(counts.photos || 0) + '</b><span>Photos · 图片</span></button>' +
-        '<div class="kpi"><b>' + fmt(counts.symptoms || 0) + '</b><span>Symptom classes · 症状类</span></div>' +
-        '<button type="button" class="kpi kpi-btn" data-tab="control"><b>' + fmt(counts.control || 0) + '</b><span>Control records · 防控记录</span></button>' +
-        '<button type="button" class="kpi kpi-btn" data-tab="quarantine"><b>' + fmt(counts.regulatory || 0) + '</b><span>Regulatory rows · 检疫记录</span></button>' +
-        '<button type="button" class="kpi kpi-btn" data-tab="evidence"><b>' + fmt(u.length) + '</b><span>Virus species · 病毒种</span></button>' +
+        '<button type="button" class="kpi kpi-btn" data-tab="symptoms"><b>' + fmt(counts.photos || 0) + '</b><span>Photos｜图片</span></button>' +
+        '<div class="kpi"><b>' + fmt(counts.symptoms || 0) + '</b><span>Symptom classes｜症状类</span></div>' +
+        '<button type="button" class="kpi kpi-btn" data-tab="control"><b>' + fmt(counts.control || 0) + '</b><span>Control records｜防控记录</span></button>' +
+        '<button type="button" class="kpi kpi-btn" data-tab="quarantine"><b>' + fmt(counts.regulatory || 0) + '</b><span>Regulatory rows｜检疫记录</span></button>' +
+        '<button type="button" class="kpi kpi-btn" data-tab="evidence"><b>' + fmt(u.length) + '</b><span>Virus species｜病毒种</span></button>' +
       '</div>' +
       '<p class="note" style="margin:10px 0 0">These counts are <b>link rows</b> in the shared disease layer, not unique source records; the tabs re-filter the source files and may show slightly different totals (for example when an EPPO code covers a virus complex). · 上述为索引层链接行数，标签页会重新过滤源文件，总数可能略有差异。</p>' +
     '</div>';
@@ -683,7 +710,8 @@ button.chip{cursor:pointer}
     if (!ST.litmin) return [];
     var keys = virusKeys();
     return (ST.litmin[layer] || []).filter(function (r) {
-      return keys.has(canon(r.virus)) || keys.has(canon(r.virus_ictv)) || keys.has(canon(r.virus_latin));
+      return keys.has(canon(r.virus)) || keys.has(canon(r.virus_ictv)) || keys.has(canon(r.virus_latin)) ||
+        (r.virus_canon_list || []).some(function (n) { return keys.has(canon(n)); });
     });
   }
 
@@ -707,13 +735,13 @@ button.chip{cursor:pointer}
         '<span class="sub">' + fmt(rows.length) + ' claims · LIT-AUDIT</span></div>' +
       '<p class="note">Quantified yield-loss / economic-impact claims for this disease\'s causal viruses, quoted verbatim from the source sentence (percent / currency / qualitative; no unit conversion). Rule-extracted and manually sampled, not independently validated. · 按病害的因果病毒过滤；数值为原句直引，未做单位换算。</p>';
     if (!rows.length) {
-      html += '<div class="empty">该病害暂无产量损失声明 · No yield-loss claim for this disease</div></div>';
+      html += '<div class="empty">No yield-loss claim for this disease｜该病害暂无产量损失声明</div></div>';
       setPanel('impact', html);
       return;
     }
     html += '<div class="tablewrap"><table><thead><tr>' +
-        '<th>Virus · 病毒</th><th>Crop · 作物</th><th>Value · 数值</th><th>Type · 类型</th>' +
-        '<th>Evidence · 原句</th><th>Source · 来源</th></tr></thead><tbody>' +
+        '<th>Virus｜病毒</th><th>Crop｜作物</th><th>Value｜数值</th><th>Type｜类型</th>' +
+        '<th>Evidence｜原句</th><th>Source｜来源</th></tr></thead><tbody>' +
       rows.slice(0, 200).map(function (r) {
         return '<tr><td>' + esc(r.virus) + '</td><td>' + esc(r.crop || '—') + '</td>' +
           '<td><b>' + esc(r.value_raw || '—') + '</b></td><td>' + esc(r.value_type || '') + '</td>' +
@@ -733,13 +761,13 @@ button.chip{cursor:pointer}
         '<span class="sub">' + fmt(rows.length) + ' claims · LIT-AUDIT</span></div>' +
       '<p class="note">Host resistance / susceptibility / tolerance claims for this disease\'s causal viruses, with cultivar and R-gene notes kept verbatim. 1,225 candidates were extracted corpus-wide; 412 passed the directional gate. Rule-extracted, not independently validated. · 按病害的因果病毒过滤；保留品种与 R 基因原文。</p>';
     if (!rows.length) {
-      html += '<div class="empty">该病害暂无抗性声明 · No resistance claim for this disease</div></div>';
+      html += '<div class="empty">No resistance claim for this disease｜该病害暂无抗性声明</div></div>';
       setPanel('resistance', html);
       return;
     }
     html += '<div class="tablewrap"><table><thead><tr>' +
-        '<th>Virus · 病毒</th><th>Host · 寄主</th><th>Claim · 声明</th><th>Gene / note · 基因/备注</th>' +
-        '<th>Evidence · 原句</th><th>Source · 来源</th></tr></thead><tbody>' +
+        '<th>Virus｜病毒</th><th>Host｜宿主</th><th>Claim｜声明</th><th>Gene / note｜基因/备注</th>' +
+        '<th>Evidence｜原句</th><th>Source｜来源</th></tr></thead><tbody>' +
       rows.slice(0, 200).map(function (r) {
         return '<tr><td>' + esc(r.virus) + '</td><td>' + esc(r.host_common || r.host_latin || '—') + '</td>' +
           '<td>' + esc(String(r.claim_type || '').replace('_claim', '')) + '</td>' +
@@ -758,7 +786,8 @@ button.chip{cursor:pointer}
     var keys = virusKeys();
     var all = [];
     (ST.gallery || []).forEach(function (p) {
-      if (keys.has(canon(p.virus)) || keys.has(canon(p.virus_ictv)) || keys.has(canon(p.virus_latin))) {
+      if (keys.has(canon(p.virus)) || keys.has(canon(p.virus_ictv)) || keys.has(canon(p.virus_latin)) ||
+          (p.virus_canon_list || []).some(function (n) { return keys.has(canon(n)); })) {
         all.push(p);
       }
     });
@@ -780,15 +809,15 @@ button.chip{cursor:pointer}
 
   function ensureGallery() {
     if (ST.galleryErr) {
-      setPanel('symptoms', errorHtml('图片库加载失败 · Failed to load the photo gallery',
-        '未能读取 /data/unified_gallery.json。', ST.galleryErr, 'gallery'));
+      setPanel('symptoms', errorHtml('Failed to load the photo gallery｜图片库加载失败',
+        'Could not read /data/unified_gallery.json.｜未能读取 /data/unified_gallery.json。', ST.galleryErr, 'gallery'));
       return;
     }
     if (ST.galleryDone) { if (!ST.photosRendered) renderPhotos(); return; }
     if (ST.galleryLoading) return;
     ST.galleryLoading = true;
-    setPanel('symptoms', loadingHtml('加载症状图片 · Loading symptom photos',
-      '按病害病毒键过滤图库（3,076 条记录）。', 'unified_gallery.json'));
+    setPanel('symptoms', loadingHtml('Loading symptom photos｜加载症状图片',
+      'Filtering the gallery by disease and virus identifiers (7,820 records).｜按病害病毒键过滤图库（7,820 条记录）。', 'unified_gallery.json'));
     getJSON(GALLERY_URL).then(function (data) {
       ST.gallery = Array.isArray(data) ? data : ((data.records || data.photos || data.items || []));
       ST.galleryLoading = false;
@@ -800,8 +829,8 @@ button.chip{cursor:pointer}
     }).catch(function (err) {
       ST.galleryLoading = false;
       ST.galleryErr = err;
-      setPanel('symptoms', errorHtml('图片库加载失败 · Failed to load the photo gallery',
-        '未能读取 /data/unified_gallery.json。', err, 'gallery'));
+      setPanel('symptoms', errorHtml('Failed to load the photo gallery｜图片库加载失败',
+        'Could not read /data/unified_gallery.json.｜未能读取 /data/unified_gallery.json。', err, 'gallery'));
     });
   }
 
@@ -811,7 +840,7 @@ button.chip{cursor:pointer}
     var altBits = [];
     if (p.virus) altBits.push(p.virus);
     if (p.caption) altBits.push(p.caption);
-    var alt = altBits.join(' — ') || 'Symptom photo · 症状图片';
+    var alt = altBits.join(' — ') || L('Symptom photo','症状图片');
     var host = '';
     if (p.hosts_cn && p.hosts_cn.length) host = p.hosts_cn.slice(0, 2).join(' / ');
     else if (p.hosts && p.hosts.length) host = p.hosts.slice(0, 2).join(' / ');
@@ -846,8 +875,8 @@ button.chip{cursor:pointer}
       '<p class="note">Photos are matched to this disease through its causal-virus keys in the shared layer ' +
         '(<code>DiseaseLens.canon()</code> over <code>virus</code> / <code>virus_ictv</code> / <code>virus_latin</code>). ' +
         '· 通过病害病毒键匹配图库记录。</p>' +
-      '<div class="symptomrow"><span class="sub" style="margin-right:6px">PVDCDB 症状类 · symptom classes:</span>' +
-        (symChips || '<span class="muted">未分配 · none assigned</span>') + '</div>' +
+      '<div class="symptomrow"><span class="sub" style="margin-right:6px">PVDCDB symptom classes:｜PVDCDB 症状类：</span>' +
+        (symChips || '<span class="muted">none assigned｜未分配</span>') + '</div>' +
       (toks.length
         ? '<div style="margin:0 0 8px"><button type="button" class="chip sym' + (ST.symFilter ? ' on' : '') + '" data-act="sym-toggle" aria-pressed="' + (ST.symFilter ? 'true' : 'false') + '">' +
           '症状筛选 Symptom filter: ' + esc(symptomLabel()) + ' ' + (ST.symFilter ? '×' : '+') + '</button></div>'
@@ -855,8 +884,8 @@ button.chip{cursor:pointer}
 
     if (!list.length) {
       head += '<div class="empty">' +
-        '<b>' + (filtered ? '该症状下没有匹配图片 · No photo matches this symptom filter' : '该病害暂无匹配图片 · No matched photo for this disease') + '</b>' +
-        '<div class="sub" style="margin-top:6px">The gallery may still hold photos for related virus names. · 图库中可能有相关病毒名的图片。</div>' +
+        '<b>' + (filtered ? L('No photo matches this symptom filter','该症状下没有匹配图片') : L('No matched photo for this disease','该病害暂无匹配图片')) + '</b>' +
+        '<div class="sub" style="margin-top:6px">The gallery may still hold photos for related virus names.｜图库中可能有相关病毒名的图片。</div>' +
         '<div style="margin-top:10px">' +
           (filtered ? '<button class="retry" type="button" data-act="sym-toggle">显示全部 Show all photos</button> ' : '') +
           '<a class="chip" href="' + esc(siteUrl('photos')) + '">打开图片库 /photos/ →</a>' +
@@ -868,9 +897,9 @@ button.chip{cursor:pointer}
 
     head += '<div class="phgrid" id="phGrid"></div>' +
       '<div class="pager"><span id="phInfo"></span>' +
-        '<button class="retry" type="button" data-act="more-photos" id="phMore" style="margin-top:0">加载更多 Load more</button>' +
+        '<button class="retry" type="button" data-act="more-photos" id="phMore" style="margin-top:0">Load more｜加载更多</button>' +
       '</div>' +
-      '<p class="note" style="margin-top:10px">Sources: EPPO Global Database, DPV and literature; images remain the property of their original source. · 图片来源见每张卡片标注。</p>' +
+      '<p class="note" style="margin-top:10px">Sources: EPPO Global Database, DPV and literature; images remain the property of their original source.｜图片来自 EPPO 全球数据库、DPV 和文献，版权归原来源方所有，详见图片标注。</p>' +
     '</div>';
 
     setPanel('symptoms', head);
@@ -886,7 +915,7 @@ button.chip{cursor:pointer}
     grid.insertAdjacentHTML('beforeend', next.map(photoCard).join(''));
     ST.photoShown += next.length;
     var info = document.getElementById('phInfo');
-    if (info) info.textContent = fmt(ST.photoShown) + ' / ' + fmt(ST.photoList.length) + ' shown · 已显示';
+    if (info) info.textContent = fmt(ST.photoShown) + ' / ' + fmt(ST.photoList.length) + L(' shown',' 已显示');
     var btn = document.getElementById('phMore');
     if (btn) {
       btn.disabled = ST.photoShown >= ST.photoList.length;
@@ -912,15 +941,15 @@ button.chip{cursor:pointer}
 
   function ensureRegulatory() {
     if (ST.regErr) {
-      setPanel('quarantine', errorHtml('检疫层加载失败 · Failed to load the regulatory layer',
-        '未能读取 /data/virus_regulatory_status.json。', ST.regErr, 'reg'));
+      setPanel('quarantine', errorHtml('Failed to load the regulatory layer｜检疫层加载失败',
+        'Could not read /data/virus_regulatory_status.json.｜未能读取 /data/virus_regulatory_status.json。', ST.regErr, 'reg'));
       return;
     }
     if (ST.regDone) { if (!ST.regRendered) renderRegulatory(); return; }
     if (ST.regLoading) return;
     ST.regLoading = true;
-    setPanel('quarantine', loadingHtml('加载检疫与疫情层 · Loading quarantine layer',
-      '按病毒名与 EPPO 代码过滤官方管制记录。', 'virus_regulatory_status.json'));
+    setPanel('quarantine', loadingHtml('Loading quarantine layer｜加载检疫状态层',
+      'Filtering official regulatory records by virus name and EPPO code.｜按病毒名与 EPPO 代码过滤官方管制记录。', 'virus_regulatory_status.json'));
     getJSON(REG_URL).then(function (data) {
       var rows = Array.isArray(data) ? data : (data.records || data.rows || data.data || []);
       var keys = virusKeys();
@@ -933,8 +962,8 @@ button.chip{cursor:pointer}
     }).catch(function (err) {
       ST.regLoading = false;
       ST.regErr = err;
-      setPanel('quarantine', errorHtml('检疫层加载失败 · Failed to load the regulatory layer',
-        '未能读取 /data/virus_regulatory_status.json。', err, 'reg'));
+      setPanel('quarantine', errorHtml('Failed to load the regulatory layer｜检疫层加载失败',
+        'Could not read /data/virus_regulatory_status.json.｜未能读取 /data/virus_regulatory_status.json。', err, 'reg'));
     });
   }
 
@@ -974,7 +1003,7 @@ button.chip{cursor:pointer}
         '<div class="sub">' + esc(r.status_raw || '') + '</div></td>' +
       '<td class="nowrap">' + esc(yearCell) + '<div class="sub">' + esc(yearSub) + '</div></td>' +
       '<td class="wrapcell"><div class="sub" style="font-size:11.5px">' + esc(section) +
-        (r.plant_material ? '<br>植物材料 / material: ' + esc(r.plant_material) : '') + '</div></td>' +
+        (r.plant_material ? '<br>'+L('Plant material: ','植物材料：')+'' + esc(r.plant_material) : '') + '</div></td>' +
       '<td class="nowrap">' + (r.source_url
         ? '<a href="' + esc(r.source_url) + '" target="_blank" rel="noopener">官方来源 Source ↗</a>'
         : '<span class="muted">—</span>') +
@@ -1002,7 +1031,7 @@ button.chip{cursor:pointer}
     });
 
     var html = '<div class="panel">' +
-      '<div class="panel-h"><h3 class="sec">检疫与疫情 Quarantine &amp; outbreak</h3>' +
+      '<div class="panel-h"><h3 class="sec">检疫状态 Quarantine status</h3>' +
         '<span class="sub">' + fmt(ST.regAll.length) + ' records · ' + fmt(jurisdictions.size) + ' jurisdictions</span></div>' +
       '<p class="note">Rows come from <code>virus_regulatory_status.json</code> and are filtered by virus name ' +
         '(<code>virus_ictv_name</code>, <code>virus_name_raw</code>) and EPPO code where a code is known for this disease. ' +
@@ -1010,9 +1039,9 @@ button.chip{cursor:pointer}
       '<div style="margin:0 0 8px">' + chips + '</div>';
 
     if (!ST.regAll.length) {
-      html += '<div class="empty"><b>该病害暂无管制记录 · No regulatory row for this disease</b>' +
-        '<div class="sub" style="margin-top:6px">Absence of a record is not evidence of absence of regulation. · 无记录不代表未受管制。</div>' +
-        '<div style="margin-top:10px"><a class="chip" href="/alerts/?disease=' + enc(ST.id) + '#regulatory">疫情与管制总览 Alerts →</a></div></div>';
+      html += '<div class="empty"><b>No regulatory row for this disease｜该病害暂无管制记录</b>' +
+        '<div class="sub" style="margin-top:6px">Absence of a record is not evidence of absence of regulation.｜无记录不代表未受管制。</div>' +
+        '<div style="margin-top:10px"><a class="chip" href="/regulatory/?disease=' + enc(ST.id) + '">检疫状态 Quarantine status →</a></div></div>';
       html += '</div>';
       setPanel('quarantine', html);
       ST.regRendered = true;
@@ -1021,19 +1050,19 @@ button.chip{cursor:pointer}
 
     html += '<div class="tablewrap"><table>' +
       '<thead><tr>' +
-        '<th scope="col">Jurisdiction · 辖区</th>' +
-        '<th scope="col">Virus · 病毒</th>' +
-        '<th scope="col">Status · 状态</th>' +
-        '<th scope="col">Year / effective · 年份</th>' +
-        '<th scope="col">Section / material · 条目</th>' +
-        '<th scope="col">Source · 来源</th>' +
+        '<th scope="col">Jurisdiction｜辖区</th>' +
+        '<th scope="col">Virus｜病毒</th>' +
+        '<th scope="col">Status｜状态</th>' +
+        '<th scope="col">Year / effective｜年份</th>' +
+        '<th scope="col">Section / material｜条目</th>' +
+        '<th scope="col">Source｜来源</th>' +
       '</tr></thead><tbody id="regBody"></tbody></table></div>' +
       '<div class="pager"><span id="regInfo"></span>' +
-        '<button class="retry" type="button" data-act="more-reg" id="regMore" style="margin-top:0">加载更多 Load more</button>' +
+        '<button class="retry" type="button" data-act="more-reg" id="regMore" style="margin-top:0">Load more｜加载更多</button>' +
       '</div>' +
       '<p class="note" style="margin-top:10px">Always verify against the current official text before regulatory action; this page is an index, not legal advice. ' +
         '· 采取管制行动前请核对官方原文。此页为索引，不构成法律意见。 ' +
-        '<a href="/alerts/?disease=' + enc(ST.id) + '#regulatory">在疫情页查看 /alerts/ →</a></p>' +
+        '<a href="/regulatory/?disease=' + enc(ST.id) + '">在检疫状态查看 →</a></p>' +
     '</div>';
 
     setPanel('quarantine', html);
@@ -1050,7 +1079,7 @@ button.chip{cursor:pointer}
     ST.regShown += rows.length;
     var total = regVisible().length;
     var info = document.getElementById('regInfo');
-    if (info) info.textContent = fmt(ST.regShown) + ' / ' + fmt(total) + ' rows · 行';
+    if (info) info.textContent = fmt(ST.regShown) + ' / ' + fmt(total) + L(' rows',' 行');
     var btn = document.getElementById('regMore');
     if (btn) {
       btn.disabled = ST.regShown >= total;
@@ -1083,15 +1112,15 @@ button.chip{cursor:pointer}
 
   function ensureControl() {
     if (ST.ctlErr) {
-      setPanel('control', errorHtml('防控层加载失败 · Failed to load the control layer',
-        '未能读取 /data/control_index_v2.json（约 4.8 MB）。', ST.ctlErr, 'control'));
+      setPanel('control', errorHtml('Failed to load the control layer｜防控层加载失败',
+        'Could not read /data/control_index_v2.json (about 4.8 MB).｜未能读取 /data/control_index_v2.json（约 4.8 MB）。', ST.ctlErr, 'control'));
       return;
     }
     if (ST.ctlDone) { if (!ST.ctlRendered) renderControl(); return; }
     if (ST.ctlLoading) return;
     ST.ctlLoading = true;
-    setPanel('control', loadingHtml('加载防控与检测层 · Loading control layer',
-      '首次打开时按病毒键过滤 7,649 条防控记录，文件较大请稍候。', 'control_index_v2.json'));
+    setPanel('control', loadingHtml('Loading control layer｜加载防控措施层',
+      'Filtering 7,649 records by virus identifier. This may take a moment on first load.｜首次打开时按病毒键过滤 7,649 条防控记录，文件较大请稍候。', 'control_index_v2.json'));
     getJSON(CONTROL_URL).then(function (data) {
       var rows = Array.isArray(data) ? data : (data.records || data.rows || data.data || []);
       var keys = virusKeys();
@@ -1105,8 +1134,8 @@ button.chip{cursor:pointer}
     }).catch(function (err) {
       ST.ctlLoading = false;
       ST.ctlErr = err;
-      setPanel('control', errorHtml('防控层加载失败 · Failed to load the control layer',
-        '未能读取 /data/control_index_v2.json（约 4.8 MB）。', err, 'control'));
+      setPanel('control', errorHtml('Failed to load the control layer｜防控层加载失败',
+        'Could not read /data/control_index_v2.json (about 4.8 MB).｜未能读取 /data/control_index_v2.json（约 4.8 MB）。', err, 'control'));
     });
   }
 
@@ -1172,7 +1201,7 @@ button.chip{cursor:pointer}
     order.forEach(function (c) { chips += ctlCatChip(c, cats[c], ST.ctlCat === c); });
 
     var html = '<div class="panel">' +
-      '<div class="panel-h"><h3 class="sec">防控与检测 Control &amp; detection</h3>' +
+      '<div class="panel-h"><h3 class="sec">防控措施 Control measures</h3>' +
         '<span class="sub">' + fmt(ST.ctlAll.length) + ' records · ' + fmt(order.length) + ' method groups</span></div>' +
       '<p class="note">Records come from <code>control_index_v2.json</code> and are grouped by method category and label. ' +
         'Evidence classes mix in-silico primer design, literature keywords and datasheet quotes — read the evidence column before treating a row as a validated protocol. ' +
@@ -1180,8 +1209,8 @@ button.chip{cursor:pointer}
       '<div style="margin:0 0 8px">' + chips + '</div>';
 
     if (!ST.ctlAll.length) {
-      html += '<div class="empty"><b>该病害暂无防控记录 · No control record for this disease</b>' +
-        '<div class="sub" style="margin-top:6px">Filtered by virus name and EPPO code against 7,649 control rows. · 已按病毒名与 EPPO 代码过滤。</div>' +
+      html += '<div class="empty"><b>No control record for this disease｜该病害暂无防控记录</b>' +
+        '<div class="sub" style="margin-top:6px">Filtered by virus name and EPPO code against 7,649 control rows.｜从 7,649 条防控记录中按病毒名称和 EPPO 代码筛选。</div>' +
         '<div style="margin-top:10px"><a class="chip" href="' + esc(siteUrl('control')) + '">打开防控页 /control/ →</a></div></div>' +
       '</div>';
       setPanel('control', html);
@@ -1191,15 +1220,15 @@ button.chip{cursor:pointer}
 
     html += '<div class="tablewrap"><table>' +
       '<thead><tr>' +
-        '<th scope="col">Method · 方法</th>' +
-        '<th scope="col">Action · 措施</th>' +
-        '<th scope="col">Evidence · 证据</th>' +
-        '<th scope="col">Reference · 来源</th>' +
+        '<th scope="col">Method｜方法</th>' +
+        '<th scope="col">Action｜措施</th>' +
+        '<th scope="col">Evidence｜证据</th>' +
+        '<th scope="col">Reference｜来源</th>' +
       '</tr></thead><tbody id="ctlBody"></tbody></table></div>' +
       '<div class="pager"><span id="ctlInfo"></span>' +
-        '<button class="retry" type="button" data-act="more-ctl" id="ctlMore" style="margin-top:0">加载更多 Load more</button>' +
+        '<button class="retry" type="button" data-act="more-ctl" id="ctlMore" style="margin-top:0">Load more｜加载更多</button>' +
       '</div>' +
-      '<p class="note" style="margin-top:10px">Progressive rendering: 40 rows per batch. · 分批渲染，每批 40 行。</p>' +
+      '<p class="note" style="margin-top:10px">Progressive rendering: 40 rows per batch.｜分批显示，每批 40 行。</p>' +
     '</div>';
 
     setPanel('control', html);
@@ -1231,7 +1260,7 @@ button.chip{cursor:pointer}
     body.insertAdjacentHTML('beforeend', html);
     ST.ctlShown += rows.length;
     var info = document.getElementById('ctlInfo');
-    if (info) info.textContent = fmt(ST.ctlShown) + ' / ' + fmt(all.length) + ' rows · 行';
+    if (info) info.textContent = fmt(ST.ctlShown) + ' / ' + fmt(all.length) + L(' rows',' 行');
     var btn = document.getElementById('ctlMore');
     if (btn) {
       btn.disabled = ST.ctlShown >= all.length;
@@ -1287,8 +1316,8 @@ button.chip{cursor:pointer}
     if (ST.evDone) { renderEvidence(); return; }
     if (ST.evLoading) return;
     ST.evLoading = true;
-    setPanel('evidence', loadingHtml('加载证据层 · Loading evidence layer',
-      '读取疾病明细（v5 → v4 → v3 → v2 → curated 回退链）。', 'disease_index_curated_v5.json'));
+    setPanel('evidence', loadingHtml('Loading evidence layer｜加载证据层',
+      'Loading disease details (fallback order: v5 → v4 → v3 → v2 → curated).｜读取疾病明细（v5 → v4 → v3 → v2 → curated 回退链）。', 'disease_index_curated_v5.json'));
     loadDetail().then(function () {
       ST.evLoading = false;
       ST.evDone = true;
@@ -1349,7 +1378,7 @@ button.chip{cursor:pointer}
       }).join(' · ')) + '</div>';
     }
     return '<div class="ev">' +
-      '<div class="q">' + (quote ? esc(quote) : '<span class="muted">(no snippet stored · 未存摘录)</span>') + '</div>' +
+      '<div class="q">' + (quote ? esc(quote) : '<span class="muted">(No excerpt saved)｜（未保存摘录）</span>') + '</div>' +
       '<div class="src">' + bits.join(' · ') + '</div>' + gate +
     '</div>';
   }
@@ -1360,10 +1389,10 @@ button.chip{cursor:pointer}
 
     if (ST.evErr) {
       var warn = '<div class="panel"><div class="caveat">' +
-        '<b>明细文件不可用 · Disease detail file unavailable.</b> ' +
+        '<b>Disease detail file unavailable.｜明细文件不可用</b> ' +
         esc(ST.evErr.message || String(ST.evErr)) + '. ' +
         'Below is the index-layer fallback (virus species and evidence status only). ' +
-        '<button class="retry" type="button" data-retry="evidence" style="margin-top:6px">重试 Retry</button>' +
+        '<button class="retry" type="button" data-retry="evidence" style="margin-top:6px">Retry｜重试</button>' +
       '</div></div>';
       setPanel('evidence', warn + evidenceBodyHtml(built, true));
       return;
@@ -1389,7 +1418,7 @@ button.chip{cursor:pointer}
       if (statusOrder.indexOf(s) >= 0) return;
       props += '<div class="prop"><b>' + fmt(counts[s]) + '</b><span>' + statusPill(s) + '</span></div>';
     });
-    if (!props) props = '<div class="prop"><b>0</b><span>evidence edges · 证据边</span></div>';
+    if (!props) props = '<div class="prop"><b>0</b><span>evidence edges｜证据边</span></div>';
 
     var srcCounts = {};
     edges.forEach(function (e) {
@@ -1423,7 +1452,7 @@ button.chip{cursor:pointer}
     }).join('');
 
     if (!groupsHtml) {
-      groupsHtml = '<div class="empty"><b>暂无证据边 · No evidence edge recorded</b>' +
+      groupsHtml = '<div class="empty"><b>No evidence edge recorded｜暂无证据边</b>' +
         '<div class="sub" style="margin-top:6px">This entity may be name-only in the curated layer.</div></div>';
     }
 
@@ -1439,13 +1468,13 @@ button.chip{cursor:pointer}
       '<p class="note">Every edge reports that the disease name and the virus name co-occur in the same sentence ' +
         '(<code>match=sentence</code>) or document (<code>match=document</code>). ' +
         'Co-occurrence is <b>not</b> a causal or host-range claim; evidence status is assigned by the link audit. ' +
-        '· 共现证据不等于因果或寄主范围结论。</p>' +
+        '· 共现证据不等于因果或宿主范围结论。</p>' +
       '<div class="props">' + props + '</div>' +
       '<div style="margin:0 0 10px">' + (srcChips || '<span class="muted">no source</span>') + '</div>' +
       '<p class="note">Detail file: ' + sourceLine + genLine + '. ' +
         (built.fromIndex
-          ? 'The detail file did not provide virus edges for this entity, so the index layer is shown. · 明细文件无病毒边，显示索引层。'
-          : 'Edges are de-duplicated on virus, source, reference, DOI/PMID and snippet. · 按病毒/来源/文献/摘录去重。') +
+          ? 'The detail file did not provide virus edges for this entity, so the index layer is shown.｜明细文件未提供该条目的病毒关联，现显示索引信息。'
+          : 'Edges are de-duplicated on virus, source, reference, DOI/PMID and snippet.｜按病毒、来源、文献、DOI/PMID 和摘录去重。') +
       '</p>' +
     '</div>';
 
@@ -1471,8 +1500,8 @@ button.chip{cursor:pointer}
     var nv = uniqueVirusesOf(d).length;
     return '<a class="pkitem" href="' + esc(pickerHref(id)) + '">' +
       '<div class="pkname"><b>' + esc(d.name || id) + '</b>' + confPill(d.confidence) + '</div>' +
-      '<div class="sub"><code>' + esc(id) + '</code> · ' + fmt(nv) + ' viruses · 图片 ' + fmt(c.photos || 0) +
-        ' · 防控 ' + fmt(c.control || 0) + ' · 检疫 ' + fmt(c.regulatory || 0) + '</div>' +
+      '<div class="sub"><code>' + esc(id) + '</code> · ' + fmt(nv) + L(' viruses · Photos ',' 种病毒 · 图片 ') + fmt(c.photos || 0) +
+        L(' · Control ',' · 防控 ') + fmt(c.control || 0) + L(' · Quarantine ',' · 检疫 ') + fmt(c.regulatory || 0) + '</div>' +
     '</a>';
   }
 
@@ -1494,13 +1523,13 @@ button.chip{cursor:pointer}
     var slice = ids.slice(0, ST.pickShown);
     listEl.innerHTML = slice.length
       ? slice.map(pkItem).join('')
-      : '<div class="empty">没有匹配的病害 · No disease matches the search.</div>';
+      : '<div class="empty">No disease matches the search.｜没有匹配的病害</div>';
     var info = document.getElementById('pkInfo');
-    if (info) info.textContent = fmt(slice.length) + ' / ' + fmt(ids.length) + ' 病害';
+    if (info) info.textContent = fmt(slice.length) + ' / ' + fmt(ids.length) + L(' diseases',' 个病害');
     var more = document.getElementById('pkMore');
     if (more) {
       more.disabled = slice.length >= ids.length;
-      more.textContent = more.disabled ? '已全部显示 All shown' : '加载更多 Load more (40)';
+      more.textContent = more.disabled ? L('All shown','已全部显示') : L('Load more (40)','加载更多（40）');
     }
   }
 
@@ -1513,18 +1542,18 @@ button.chip{cursor:pointer}
     ST.pickShown = 40;
     ST.pickQuery = '';
     var top = document.getElementById('topSub');
-    if (top) top.innerHTML = '请选择病害 · Choose a disease <span class="muted">· ' + fmt(Object.keys(ST.index.diseases).length) + ' entities</span>';
+    if (top) top.innerHTML = L('Choose a disease','请选择病害') + ' <span class="muted">· ' + fmt(Object.keys(ST.index.diseases).length) + L(' entities',' 条记录') + '</span>';
     var html = '<div class="panel">' +
-      '<h3 class="sec" style="margin-top:0">选择病害 · Choose a disease</h3>' +
+      '<h3 class="sec" style="margin-top:0">Choose a disease｜选择病害</h3>' +
       (note ? '<div class="caveat">' + esc(note) + '</div>' : '') +
       '<p class="note">Every disease entity in the curated layer has a dossier with five layers: overview, symptoms and photos, ' +
-        'quarantine, control and evidence. · 每个病害实体都有五层档案。</p>' +
-      '<input id="pkQ" class="pksearch" type="search" placeholder="搜索病害名或 ID / Search disease name or ID…" aria-label="Search disease name or ID">' +
+        'quarantine, control and evidence.｜每个已复核的病害档案包含概览、症状与照片、检疫、防控和证据五部分。</p>' +
+      '<input id="pkQ" class="pksearch" type="search" placeholder="Search disease name or ID…｜搜索病害名或 ID…" aria-label="' + L('Search disease name or ID','搜索病害名或 ID') + '">' +
       '<div id="pkList" class="pklist"></div>' +
       '<div class="pager"><span id="pkInfo"></span>' +
-        '<button class="retry" type="button" data-act="pick-more" id="pkMore" style="margin-top:0">加载更多 Load more</button>' +
+        '<button class="retry" type="button" data-act="pick-more" id="pkMore" style="margin-top:0">Load more｜加载更多</button>' +
       '</div>' +
-      '<p class="note" style="margin-top:10px"><a href="/diseases/">← 返回病害列表 Back to the disease list</a></p>' +
+      '<p class="note" style="margin-top:10px"><a href="/diseases/">← Back to the disease list｜← 返回病害列表</a></p>' +
     '</div>';
     setContent(html);
     var q = document.getElementById('pkQ');
@@ -1536,7 +1565,7 @@ button.chip{cursor:pointer}
       });
     }
     renderPickList();
-    announce('Disease picker · 选择病害');
+    announce(L('Disease picker','选择病害'));
   }
 
   function diseasesForVirus(vkey) {
@@ -1557,7 +1586,7 @@ button.chip{cursor:pointer}
   function openResolved(id, replace) {
     ST.id = id;
     ST.entry = ST.index.diseases[id] || null;
-    if (!ST.entry) { renderPicker('未找到病害 · Unknown disease ID: ' + id); return; }
+    if (!ST.entry) { renderPicker(L('Unknown disease ID: ','未找到病害：') + id); return; }
     if (LENS && LENS.ctx) {
       try {
         LENS.ctx.disease = id;
@@ -1584,7 +1613,7 @@ button.chip{cursor:pointer}
       openResolved(hits[0], true);
       return;
     }
-    var note = '病毒 “' + ST.virus + '” 关联 ' + fmt(hits.length) + ' 个病害 · ' + fmt(hits.length) + ' diseases carry this virus';
+    var note = L(fmt(hits.length) + ' diseases linked to ' + ST.virus, '病毒“' + ST.virus + '”关联 ' + fmt(hits.length) + ' 个病害');
     renderPicker(note, hits.length ? hits : null);
   }
 
@@ -1592,13 +1621,13 @@ button.chip{cursor:pointer}
 
   function renderIndexError(err) {
     var top = document.getElementById('topSub');
-    if (top) top.textContent = '病害索引加载失败 · Disease index unavailable';
+    if (top) top.textContent = 'Disease index unavailable｜病害索引加载失败';
     setContent('<div class="panel"><div class="empty errtxt">' +
-      '<b>无法加载病害索引 · Failed to load the disease index</b>' +
+      '<b>Failed to load the disease index｜无法加载病害索引</b>' +
       '<div class="sub">' + esc((err && (err.message || err)) || '') + '</div>' +
       '<div class="sub">Expected <code>/data/disease_layers_index.json</code> next to the site root (serve the <code>docs/</code> folder).</div>' +
-      '<button class="retry" type="button" data-retry="index">重试 Retry</button>' +
-      '<div class="sub" style="margin-top:8px"><a href="/diseases/">← 返回病害列表 Back to diseases</a></div>' +
+      '<button class="retry" type="button" data-retry="index">Retry｜重试</button>' +
+      '<div class="sub" style="margin-top:8px"><a href="/diseases/">← ' + L('Back to diseases','返回病害列表') + '</a></div>' +
     '</div></div>');
   }
 
@@ -1656,7 +1685,7 @@ button.chip{cursor:pointer}
       if (ST.id) {
         var entry = ST.index.diseases[ST.id];
         if (!entry) {
-          renderPicker('未找到该病害 · Unknown disease ID: ' + ST.id);
+          renderPicker(L('Unknown disease ID: ','未找到该病害：') + ST.id);
           return;
         }
         ST.entry = entry;
@@ -1743,7 +1772,7 @@ button.chip{cursor:pointer}
   init();
 })();
 </script>
-<script src="/i18n.js?v=6"></script>
-<script src="/site-nav.js"></script>
+<script src="/i18n.js?v=9"></script>
+<script src="/lib/site-nav.js?v=14"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
 输出 docs/association/associations.json:
   meta   统计信息
   vtax   病毒种 → [目, 科, 属]
-  htax   宿主叶 → [界, 目, 科, 属]   (界: Plant/Algae/Fungi/Animal/...)
+  htax   宿主叶 → [界, 目, 科, 属, NCBI taxid]   (界: Plant/Algae/Fungi/Animal/...)
   pairs  [病毒种, 宿主叶, accession 数]
 
 用法: python build_associations.py [--taxdump ../../data/external/taxdump]
@@ -152,9 +152,16 @@ class Taxdump:
         return "Other"
 
     def match_host_names(self, queries):
-        """一遍扫描 names.dmp, 归一化匹配查询集 → norm → (priority, taxid)。"""
+        """一遍扫描 names.dmp, 归一化匹配查询集 → norm → (priority, taxid, name)。
+
+        同名异物（如 Sida 既是锦葵科植物属、也是水蚤属；Epiphyllum 既是仙人掌
+        属、也是纤毛虫属）会命中多个 taxid。同一名称类内优先取植物
+        （Viridiplantae，kingdom_of 标签为 Plant），再以 taxid 升序固定取值，
+        保证可复现。全部候选保存在 ``self.last_candidates``，供构建期审计/落表。
+        """
         t0 = time.time()
-        best = {}
+        candidates = {}
+        self.last_candidates = {}
         PRIOR = {"scientific name": 0, "genbank common name": 1, "common name": 2,
                  "synonym": 3, "equivalent name": 3, "genbank synonym": 4,
                  "genbank anamorph": 4, "teleomorph": 4, "includes": 5, "in-part": 5}
@@ -175,9 +182,17 @@ class Taxdump:
                 if q is None:
                     continue
                 pri = PRIOR.get(parts[3].strip(), 6)
-                cur = best.get(q)
-                if cur is None or pri < cur[0]:
-                    best[q] = (pri, int(parts[0]), parts[1].strip())
+                candidates.setdefault(q, []).append(
+                    (pri, int(parts[0]), parts[1].strip()))
+        best = {}
+        for q, cands in candidates.items():
+            cands.sort(key=lambda x: (
+                x[0],
+                0 if self.kingdom_of(x[1]) == "Plant" else 1,
+                x[1],
+            ))
+            best[q] = cands[0]
+        self.last_candidates = candidates
         print(f"  resolved {len(best):,}/{len(queries):,} host strings ({time.time()-t0:.0f}s)")
         return best
 

@@ -1,8 +1,8 @@
 /* ============================================================
  * MMPV Analysis Workflow — page logic
  * All requests are same-origin relative paths:
- *   /metabuli/classify, /metabuli/status/<id>, /metabuli/report/<id>,
- *   /metabuli/virus_contigs/<id>, /metabuli/krona/<id>, /metabuli/download/...
+ *   /identify/classify, /identify/status/<id>, /identify/report/<id>,
+ *   /identify/virus_contigs/<id>, /identify/krona/<id>, /identify/download/...
  *   /api/design/upload, /api/design/status/<id>, /api/design/results/<id>
  * No external dependencies, no absolute URLs.
  * ============================================================ */
@@ -41,7 +41,7 @@
       design_unavailable: 'Primer design is not available on this deployment. Search /primers/ or run the design service locally.',
       no_job_id: 'The server did not return a job ID.',
       job_expired: 'Job not found — it may have expired (results are kept for about 2 hours).',
-      poll_timeout: 'Stopped polling after 10 minutes. Check /metabuli/ for the job list.',
+      poll_timeout: 'Stopped polling after 10 minutes. Check /identify/ for the job list.',
       total_contigs: 'Total contigs',
       virus_contigs: 'Virus contigs',
       no_summary: 'No taxonomic summary was returned for this input.',
@@ -58,7 +58,7 @@
       link_report: 'Full report (JSON)',
       link_contigs: 'Virus contigs (JSON)',
       link_krona: 'Krona view',
-      link_module: 'Open /metabuli/',
+      link_module: 'Open /identify/',
       dl_fasta: 'Virus sequences (FASTA)',
       dl_vtsv: 'Virus classification (TSV)',
       dl_class: 'Classifications (TSV)',
@@ -107,7 +107,7 @@
       design_unavailable: '当前部署未提供引物设计服务。请检索 /primers/，或在本地运行设计服务。',
       no_job_id: '服务器未返回任务 ID。',
       job_expired: '未找到任务——可能已过期（结果保留约 2 小时）。',
-      poll_timeout: '轮询已停止（10 分钟）。可在 /metabuli/ 查看任务列表。',
+      poll_timeout: '轮询已停止（10 分钟）。可在 /identify/ 查看任务列表。',
       total_contigs: 'contig 总数',
       virus_contigs: '病毒 contigs',
       no_summary: '该输入未返回分类汇总。',
@@ -124,7 +124,7 @@
       link_report: '完整报告（JSON）',
       link_contigs: '病毒 contigs（JSON）',
       link_krona: 'Krona 视图',
-      link_module: '打开 /metabuli/',
+      link_module: '打开 /identify/',
       dl_fasta: '病毒序列（FASTA）',
       dl_vtsv: '病毒分类（TSV）',
       dl_class: '分类明细（TSV）',
@@ -200,7 +200,7 @@
   // returns an HTML 404 from Flask; a working route answers JSON.
   async function probeDesignService() {
     try {
-      var resp = await fetch('/api/design/status/__workflow_probe__', {
+      var resp = await fetch('/api/design/species-list', {
         headers: { 'Accept': 'application/json' }
       });
       var ct = (resp.headers.get('content-type') || '').toLowerCase();
@@ -342,10 +342,10 @@
     if (label) label.textContent = busy ? T(busyKey) : T(idleKey);
   }
 
-  // ---------- Metabuli: known-virus contig classification ----------
+  // ---------- Identify: known-virus contig classification ----------
   var mbState = { seq: 0, job: null, data: null };
 
-  async function submitMetabuli() {
+  async function submitIdentify() {
     var mode = checkedValue('mb-mode');
     var token = ++mbState.seq;
     mbState.data = null;
@@ -376,7 +376,7 @@
     showProgress('mb', 6, 'st_submitting', null, null, true);
 
     try {
-      var resp = await fetch('/metabuli/classify', options);
+      var resp = await fetch('/identify/classify', options);
       var data = await readJson(resp);
       if (token !== mbState.seq) return;
       if (!resp.ok || data.error) {
@@ -386,7 +386,7 @@
       if (!data.job_id) { showEnd('mb', 'failed', T('no_job_id')); return; }
       mbState.job = data.job_id;
       showProgress('mb', 8, 'st_queued', null, data.job_id, true);
-      pollMetabuli(data.job_id, token);
+      pollIdentify(data.job_id, token);
     } catch (e) {
       if (token === mbState.seq) {
         showEnd('mb', 'failed', T('network_error') + ' ' + (e && e.message ? e.message : e));
@@ -398,12 +398,12 @@
     }
   }
 
-  async function pollMetabuli(jobId, token) {
+  async function pollIdentify(jobId, token) {
     for (var i = 0; i < 200; i++) {
       if (token !== mbState.seq) return;
       var data;
       try {
-        var resp = await fetch('/metabuli/status/' + encodeURIComponent(jobId));
+        var resp = await fetch('/identify/status/' + encodeURIComponent(jobId));
         data = await readJson(resp);
         if (resp.status === 404) {
           showEnd('mb', 'failed', T('job_expired'), jobId);
@@ -419,7 +419,7 @@
       if (data.status === 'done') {
         mbState.data = data;
         showEnd('mb', 'done', null, jobId);
-        renderMetabuli(data, jobId);
+        renderIdentify(data, jobId);
         return;
       }
       if (data.status === 'failed' || data.status === 'timeout' || data.status === 'no_result') {
@@ -438,7 +438,7 @@
     showEnd('mb', 'timeout', T('poll_timeout'), jobId);
   }
 
-  function renderMetabuli(data, jobId) {
+  function renderIdentify(data, jobId) {
     var id = data.id || jobId || '';
     var html = '';
 
@@ -503,16 +503,16 @@
     }
 
     var links = [
-      ['/metabuli/report/' + encodeURIComponent(id), T('link_report'), false],
-      ['/metabuli/virus_contigs/' + encodeURIComponent(id), T('link_contigs'), false],
-      ['/metabuli/krona/' + encodeURIComponent(id), T('link_krona'), false],
-      ['/metabuli/', T('link_module'), false]
+      ['/identify/report/' + encodeURIComponent(id), T('link_report'), false],
+      ['/identify/virus_contigs/' + encodeURIComponent(id), T('link_contigs'), false],
+      ['/identify/krona/' + encodeURIComponent(id), T('link_krona'), false],
+      ['/identify/', T('link_module'), false]
     ];
     var files = data.files || {};
-    if (files.virus_fasta) links.push(['/metabuli/download/' + encodeURIComponent(id) + '/virus_fasta', T('dl_fasta'), true]);
-    if (files.virus_tsv) links.push(['/metabuli/download/' + encodeURIComponent(id) + '/virus_tsv', T('dl_vtsv'), true]);
-    if (files.classifications) links.push(['/metabuli/download/' + encodeURIComponent(id) + '/classifications', T('dl_class'), true]);
-    if (files.report) links.push(['/metabuli/download/' + encodeURIComponent(id) + '/report', T('dl_report'), true]);
+    if (files.virus_fasta) links.push(['/identify/download/' + encodeURIComponent(id) + '/virus_fasta', T('dl_fasta'), true]);
+    if (files.virus_tsv) links.push(['/identify/download/' + encodeURIComponent(id) + '/virus_tsv', T('dl_vtsv'), true]);
+    if (files.classifications) links.push(['/identify/download/' + encodeURIComponent(id) + '/classifications', T('dl_class'), true]);
+    if (files.report) links.push(['/identify/download/' + encodeURIComponent(id) + '/report', T('dl_report'), true]);
 
     html += '<div class="links">' + links.map(function (item) {
       return '<a class="chip-link' + (item[2] ? ' dl' : '') + '" href="' + item[0] + '">'
@@ -727,13 +727,13 @@
   window.PVDB_onLangChange = function () {
     restoreStatus('mb');
     restoreStatus('pr');
-    if (mbState.data) renderMetabuli(mbState.data, mbState.job);
+    if (mbState.data) renderIdentify(mbState.data, mbState.job);
     if (prState.data) renderPrimer(prState.data, prState.job);
   };
 
   // ---------- wire up ----------
   var mbBtn = $('mb-submit');
-  if (mbBtn) mbBtn.addEventListener('click', submitMetabuli);
+  if (mbBtn) mbBtn.addEventListener('click', submitIdentify);
   var prBtn = $('pr-submit');
   if (prBtn) prBtn.addEventListener('click', submitPrimer);
 

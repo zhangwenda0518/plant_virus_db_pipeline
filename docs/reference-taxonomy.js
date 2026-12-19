@@ -491,8 +491,20 @@
     var toggle = document.getElementById('refTaxToggle');
 
     if (search) {
+      // User-typed marker shared with /lib/autofill-guard.js: a bare email
+      // without it is Chrome credential autofill, not a taxon query.
+      ['keydown', 'paste', 'beforeinput'].forEach(function (ev) {
+        search.addEventListener(ev, function () { search.dataset.pvdbTyped = '1'; }, { passive: true });
+      });
       search.addEventListener('input', function () {
-        state.query = search.value.trim();
+        var value = search.value.trim();
+        if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value) && search.dataset.pvdbTyped !== '1') {
+          search.value = '';
+          state.query = '';
+          render();
+          return;
+        }
+        state.query = value;
         render();
       });
     }
@@ -501,8 +513,22 @@
         setMode(state.mode === 'compact' ? 'full' : 'compact');
       });
     }
-    if (closeButton) closeButton.addEventListener('click', closeMobile);
-    if (toggle) toggle.addEventListener('click', openMobile);
+    if (closeButton) closeButton.addEventListener('click', function () {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        closeMobile();
+      } else {
+        var shell = document.querySelector('.ref-shell');
+        if (shell) shell.classList.add('ref-side-collapsed');
+      }
+    });
+    if (toggle) toggle.addEventListener('click', function () {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        openMobile();
+      } else {
+        var shell = document.querySelector('.ref-shell');
+        if (shell) shell.classList.remove('ref-side-collapsed');
+      }
+    });
 
     fetch(DATA_URL, { cache: 'no-cache' })
       .then(function (response) {

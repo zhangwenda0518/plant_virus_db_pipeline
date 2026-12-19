@@ -236,7 +236,11 @@
 }
 
 @media (min-width: 901px) {
-  .ref-side-close { display: none; }
+  .ref-side-close { display: block; }
+  .ref-shell.ref-side-collapsed .ref-sidebar { display: none; }
+  .ref-shell.ref-side-collapsed ~ .ref-side-toggle {
+    display: inline-flex; align-items: center; gap: 5px;
+  }
 }
 
 /* Species leaves under a genus (2026-11-26): one row per species so the
