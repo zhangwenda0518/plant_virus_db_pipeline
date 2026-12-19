@@ -267,8 +267,8 @@ t = load('build_entity_pages.py')
 # page_shell: html lang + i18n.js include
 t, o1 = rep(t, '<html lang="zh">', '<html lang="en">')
 t, o2 = rep(t,
-    '<script src="/lib/site-nav.js?v=10"></script>',
-    '<script src="/lib/site-nav.js?v=10"></script>\n<script src="/i18n.js?v=6"></script>')
+    '<script src="/lib/site-nav.js?v=14"></script>',
+    '<script src="/lib/site-nav.js?v=14"></script>\n<script src="/i18n.js?v=9"></script>')
 save('build_entity_pages.py', t)
 print('O:', o1, o2)
 
@@ -520,7 +520,7 @@ print('AC:', ac1, ac2, ac3, ac4, ac5)
 u = load('build_mode_pages.py')
 u, ad1 = rep(u, '<html lang="zh">', '<html lang="en">')
 u, ad2 = rep(u,
-    '<script src="/lib/site-nav.js?v=10"></script>',
-    '<script src="/lib/site-nav.js?v=10"></script>\n<script src="/i18n.js?v=6"></script>')
+    '<script src="/lib/site-nav.js?v=14"></script>',
+    '<script src="/lib/site-nav.js?v=14"></script>\n<script src="/i18n.js?v=9"></script>')
 save('build_mode_pages.py', u)
 print('AD:', ad1, ad2)

@@ -10,6 +10,10 @@
  */
 'use strict';
 (function () {
+  function rxT(en, zh) {
+    try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+    try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+  }
   var DATA_URL = '../data/relations_assertions.json';
   var INDEX_URL = '../entity_index.json';
   var PAGE_SIZE = 50;
@@ -592,7 +596,7 @@
           '<td><span class="rx-mode-name ' + MODE_CLASS[layer] + '"' +
             ' data-filter-field="' + layer + '" data-filter-value="' + esc(x.label) + '"' +
             ' data-def-label="' + esc(x.label) + '" tabindex="0" role="button">' + esc(x.label) + '</span>' +
-            '<a class="rx-mode-link" target="_blank" rel="noopener" title="词条页 · definition & evidence"' +
+            '<a class="rx-mode-link" target="_blank" rel="noopener" title="' + rxT('Entry page · definition & evidence', '词条页 · definition & evidence') + '"' +
             ' href="/relations/mode/' + encodeURIComponent(modeSlug(x.label)) + '/">↗</a></td>' +
           '<td class="num">' + fmt(x.n) + '</td>' +
           '<td class="num">' + fmt(x.v) + '</td>' +
@@ -1329,7 +1333,7 @@
     } else if (state.anchor === 'vector') {
       var e = entityLink(g.key, 'vector');
       if (e) links.push('<a href="' + esc(e) + '">媒介页 Vector page →</a>');
-      links.push('<a href="/network/?vector=' + encodeURIComponent(g.key) + '#tvh">三元组网络 Triplet network →</a>');
+      links.push('<a href="/relations/explorer/?anchor=vector&vector=' + encodeURIComponent('"' + g.key + '"') + '&view=network">三元组网络 Triplet network →</a>');
       links.push('<a href="/vector/?full=1&vector=' + encodeURIComponent(g.key) + '">卡片表 Card table →</a>');
     } else if (state.anchor === 'host') {
       var h = entityLink(g.key, 'host');
@@ -1774,7 +1778,7 @@
       var text = location.href;
       var done = function () {
         var old = $('btnCopy').textContent;
-        $('btnCopy').textContent = '已复制 Copied ✓';
+        $('btnCopy').textContent = rxT('Copied ✓', '已复制 ✓');
         setTimeout(function () { $('btnCopy').textContent = old; }, 1400);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {

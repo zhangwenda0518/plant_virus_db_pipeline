@@ -25,11 +25,19 @@ FULL = ROOT / "docs" / "data" / "virus_host_full.json"
 HOST_TREE = ROOT / "docs" / "data" / "host_tree.json"
 EVIDENCE = ROOT / "docs" / "data" / "relation_evidence.json"
 PROFILE = ROOT / "docs" / "data" / "virus_profile_compact.json"
+DASH = ROOT / "docs" / "data" / "dashboard_stats.json"
 OUT = ROOT / "docs" / "data" / "relation_axis_index.json"
 
 
 def main() -> None:
     assoc = json.loads(PAIRS.read_text(encoding="utf-8"))
+    # Layer size, not the host-resolved subset: associations.json counts only
+    # rows that produced a pair, which reads as a data loss next to the 213k
+    # headline elsewhere on the site.
+    try:
+        LAYER_SEQS = json.loads(DASH.read_text(encoding="utf-8"))["full"]["kpis"]["sequences"]
+    except Exception:
+        LAYER_SEQS = assoc.get("meta", {}).get("stats", {}).get("sequences", 0)
     full = json.loads(FULL.read_text(encoding="utf-8"))
     tree = json.loads(HOST_TREE.read_text(encoding="utf-8"))
     ev = json.loads(EVIDENCE.read_text(encoding="utf-8"))
@@ -129,7 +137,7 @@ def main() -> None:
         "generated": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "snapshot": ev.get("snapshot") or "",
         "counts": {
-            "genbank_accessions": assoc.get("meta", {}).get("stats", {}).get("sequences", 0),
+            "genbank_accessions": LAYER_SEQS,
             "genbank_pairs": plant_pairs,
             "genbank_sequences": plant_seqs,
             "genbank_viruses": len(viruses),

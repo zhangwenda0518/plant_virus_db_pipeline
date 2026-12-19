@@ -355,10 +355,10 @@ footer{{max-width:1180px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;colo
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=10"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
 {body}
-<footer>Generated from the unified relations evidence layer (snapshot {DATA_VERSION}). Counts are evidence records, not GenBank accession counts. · <a href="/relations/">Relations hub</a> · <a href="/methods.html">Methods &amp; limits</a></footer>
+<footer>Generated from the unified relations evidence layer (snapshot {DATA_VERSION}). Counts are evidence records, not GenBank accession counts. · <a href="/relations/">Relations hub</a> · <a href="/help/#methods">Methods &amp; limits</a></footer>
 </body>
 </html>
 """
@@ -469,7 +469,6 @@ def entity_body(kind, name, cards, slug, engine):
         acts = (f'<a href="{esc(explorer)}">{LBLK("explorer_table")}</a>'
                 f'<a href="{esc(explorer_net)}">{LBLK("explorer_net")}</a>'
                 f'<a href="{esc(explorer_sankey)}">{LBLK("explorer_sankey")}</a>'
-                f'<a href="/network/?vector={qname}#tvh">{LBLK("triplet_network")}</a>'
                 )
         top_line = f'<b>{LBLK("main_hosts")}</b> {tags([k for k, _ in top(entity_hosts, 8)], "host", 8)}'
 
@@ -601,7 +600,7 @@ def build_directory(kind, entities, label, label_zh):
     <a href="/relations/mode/">{LBLK("transmission_dir")}</a>
     <a href="/relations/#vector">{LBLK("relations_table")}</a>
     <a href="/relations/hosts/">{LBLK("host_tree")}</a>
-    <a href="/network/#tvh">{LBLK("triplet_network")}</a>
+    <a href="/relations/explorer/?anchor={kind}&view=network">{LBLK("triplet_network")}</a>
   </div></section>
   <section class="panel"><h2 data-i18n="{len(entities):,} {label}|{len(entities):,} 个{label_zh}">{len(entities):,} {label}</h2>
   <div class="table-wrap"><table><thead><tr><th ' + LBLA("dir_name_col") + '>Name</th><th ' + LBLA("dir_virus_cards") + '>Virus cards</th></tr></thead>

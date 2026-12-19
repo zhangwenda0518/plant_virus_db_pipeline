@@ -1,7 +1,7 @@
 /* Host master table — docs/data/host_tree.json
  * 参考 /vector/ 主表格式（2026-11-17）：
- *   树结构拍平成一张主表（每行一个寄主），树层级（组 / 作物类别 / 科）
- *   降级为分面筛选；统一检索覆盖寄主名 / 科 / 病毒名；分页 + 按病毒数排序。
+ *   树结构拍平成一张主表（每行一个宿主），树层级（组 / 作物类别 / 科）
+ *   降级为分面筛选；统一检索覆盖宿主名 / 科 / 病毒名；分页 + 按病毒数排序。
  * 深链兼容：?q=（原有）、?group=（原有，取值不变）、新增 ?cat= / ?fam=。 */
 (function () {
   'use strict';
@@ -69,7 +69,7 @@
     state.rows = rows;
   }
 
-  /* ── 左侧寄主分类树：目 → 科 → 属 → 种（NCBI Taxonomy）──
+  /* ── 左侧宿主分类树：目 → 科 → 属 → 种（NCBI Taxonomy）──
      节点权重 = 该分类单元下各宿主的 virus_count 之和（与表格计数同口径）。 */
   function buildTaxonTree() {
     var root = { name: 'Plantae', rank: -1, w: 0, kids: {} };
@@ -163,7 +163,7 @@
     }
   }
 
-  /* 反向索引：病毒名 → 该病毒记录到的全部寄主。
+  /* 反向索引：病毒名 → 该病毒记录到的全部宿主。
      宿主层每行已带完整 viruses[]，直接在本地反转，无需再下载第二份数据。 */
   function buildVirusIndex() {
     var idx = new Map();
@@ -224,11 +224,11 @@
     var d = state.data || {};
     var cultivated = (d.groups || []).find(function (g) { return g.name === 'Cultivated'; }) || {};
     $('kpis').innerHTML = [
-      [T('Hosts', '寄主'), d.n_hosts],
+      [T('Hosts', '宿主'), d.n_hosts],
       [T('Families', '科'), d.n_families],
       [T('Virus links', '病毒关联'), d.n_virus_links],
       [T('Viruses', '病毒'), d.n_viruses || (state.virusIdx ? state.virusIdx.size : 0)],
-      [T('Cultivated hosts', '栽培寄主'), cultivated.host_count || 0],
+      [T('Cultivated hosts', '栽培宿主'), cultivated.host_count || 0],
       [T('Crop categories', '作物类别'), (cultivated.children || []).length]
     ].map(function (it) {
       return '<div class="kpi"><b>' + num(it[1]) + '</b><span>' + esc(it[0]) + '</span></div>';
@@ -348,7 +348,7 @@
 
   function filtered(hits) {
     var q = state.q.toLowerCase();
-    /* 病毒名/别名命中时，把该病毒的全部宿主一并带出来：搜 TSWV 也能直接看到寄主表，
+    /* 病毒名/别名命中时，把该病毒的全部宿主一并带出来：搜 TSWV 也能直接看到宿主表，
        不必先点上面的病毒卡片。 */
     var boost = null;
     if (!state.virus && hits && hits.length) {
@@ -377,7 +377,7 @@
     }).slice(0, 15);
     $('topfams').innerHTML = fams.map(function (f) {
       return '<a class="fam" href="?fam=' + encodeURIComponent(f.name) + '"><b>' + esc(f.name) + '</b>'
-        + '<span>' + num(f.host_count) + T(' hosts · ', ' 个寄主 · ') + num(f.virus_links)
+        + '<span>' + num(f.host_count) + T(' hosts · ', ' 个宿主 · ') + num(f.virus_links)
         + T(' links', ' 个关联') + '</span></a>';
     }).join('');
   }
@@ -518,7 +518,7 @@
             + '<td>' + ref + '</td></tr>';
         }).join('');
         litHtml += '<div class="mscroll" style="max-height:30vh"><table class="mtab"><thead><tr>'
-          + '<th>' + T('Virus', '病毒') + '</th><th>' + T('Host', '寄主') + '</th>'
+          + '<th>' + T('Virus', '病毒') + '</th><th>' + T('Host', '宿主') + '</th>'
           + '<th>' + T('Evidence', '证据类型') + '</th><th>' + T('Sentence', '原文句') + '</th>'
           + '<th>DOI</th>'
           + '</tr></thead><tbody>' + lrows + '</tbody></table></div>';
@@ -661,7 +661,7 @@
     var slice = list.slice(start, start + state.ps);
     var linkSum = list.reduce(function (s, r) { return s + r.virus_count; }, 0);
 
-    $('cnt').innerHTML = '<b>' + num(list.length) + '</b>' + T(' hosts · ', ' 个寄主 · ')
+    $('cnt').innerHTML = '<b>' + num(list.length) + '</b>' + T(' hosts · ', ' 个宿主 · ')
       + '<b>' + num(linkSum) + '</b>' + T(' virus links', ' 个病毒关联')
       + (state.virus ? ' <span class="vfilter">' + T('Virus = ', '病毒 = ')
           + '<b>' + esc(state.virus) + '</b>'
@@ -725,7 +725,7 @@
     }).join('');
     if (!slice.length) {
       body = '<tr><td colspan="7" style="text-align:center;color:#8a99a8;padding:24px">'
-        + T('No hosts match this filter.', '没有符合条件的寄主。') + '</td></tr>';
+        + T('No hosts match this filter.', '没有符合条件的宿主。') + '</td></tr>';
     }
     $('tbody').innerHTML = body;
 
@@ -764,7 +764,7 @@
           '<b>' + num(hits.length) + '</b> 个病毒名匹配 · 点击按病毒筛选宿主表') + '</div>'
       + shown.map(function (e) {
           return '<button type="button" class="vh" data-virus="' + esc(e.name) + '">'
-            + esc(e.name) + ' <span>' + num(e.hosts.length) + T(' hosts', ' 个寄主')
+            + esc(e.name) + ' <span>' + num(e.hosts.length) + T(' hosts', ' 个宿主')
             + '</span></button>';
         }).join('')
       + (hits.length > shown.length

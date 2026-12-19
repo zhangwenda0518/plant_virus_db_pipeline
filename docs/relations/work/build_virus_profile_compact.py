@@ -123,6 +123,7 @@ def build(out_path=OUT):
         viruses[v] = {
             "f": cov.get("family") or "",
             "g": cov.get("genus") or "",
+            "hs": cov.get("host_source") or "",
             "nh": len(hs),
             "ncu": ncu,
             "cats": [c for c in cats if c != "Wild / Other"][:4],
@@ -151,7 +152,8 @@ def build(out_path=OUT):
             "hosts": len(hosts),
             "quarantine_viruses": sum(1 for x in viruses.values() if x["q"]),
             "note": (
-                "v.* = virus profile: f family, g genus, nh plant-host count, ncu cultivated-host "
+                "v.* = virus profile: f family, g genus, hs host source (ictv/ncbi/other), "
+                "nh plant-host count, ncu cultivated-host "
                 "count, cats crop categories, q regulatory status (quarantine/regulated/rnqp), "
                 "qj jurisdictions, v vector known. h.* = host profile: nv virus count, nq "
                 "quarantine viruses, ncu crop viruses."

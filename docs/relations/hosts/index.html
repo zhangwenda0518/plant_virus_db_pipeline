@@ -107,7 +107,7 @@ button.vlink:hover{color:#134e6f;border-bottom-style:solid}
 .vh:hover{border-color:#2c6e49;background:#eef7f1}
 .vh span{color:#1e6b45;font-variant-numeric:tabular-nums;margin-left:4px}
 .vh-more{font-size:11px;color:#8a99a8}
-/* ── 左侧寄主分类树（目 → 科 → 属 → 种）── */
+/* ── 左侧宿主分类树（目 → 科 → 属 → 种）── */
 .grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:980px){.grid{grid-template-columns:1fr}}
 .treecol{padding:12px 12px 10px;display:flex;flex-direction:column;gap:7px;position:sticky;top:10px;max-height:calc(100vh - 20px)}
@@ -194,12 +194,12 @@ footer{max-width:1760px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
 <!--#[/site-meta]-->
 </head>
 <body>
-<script src="/lib/site-nav.js?v=9"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
 
 <header class="hero">
   <div class="hero-in">
-    <h1>Host Plant Tree <span style="font-size:15px;opacity:.8" data-i18n="/ Host-plant taxonomy tree|/ 寄主植物分类树">/ Host-plant taxonomy tree</span></h1>
+    <h1>Host Plant Tree <span style="font-size:15px;opacity:.8" data-i18n="/ Host-plant taxonomy tree|/ 宿主植物分类树">/ Host-plant taxonomy tree</span></h1>
     <p data-i18n="3,260 plant hosts × 4,949 viruses · full virus list · taxonomy tree on the left|3,260 植物宿主 × 4,949 病毒 · 完整病毒列表 · 左侧分类树">3,260 plant hosts × 4,949 viruses · full virus list · taxonomy tree on the left</p>
     <p style="font-size:11.5px;opacity:.85;margin-top:6px" data-i18n-html="GenBank: the host layer records host annotations from sequence records (including experimental inoculation) and excludes vectors and transmission modes. Literature-confirmed vector/transmission evidence is in &lt;a href=&quot;/relations/#explorer&quot; target=&quot;_top&quot; style=&quot;color:#d6ecfa;text-decoration:underline&quot;&gt;③ Evidence search&lt;/a&gt;; the two counts differ because they use different definitions.|GenBank 宿主层：收录序列记录里的宿主注释（含实验接种），不含媒介与传播方式。文献证实的媒介/传毒证据在 &lt;a href=&quot;/relations/#explorer&quot; target=&quot;_top&quot; style=&quot;color:#d6ecfa;text-decoration:underline&quot;&gt;③ 证据检索&lt;/a&gt;；两处数字不相等是口径不同。">GenBank: the host layer records host annotations from sequence records (including experimental inoculation) and excludes vectors and transmission modes. Literature-confirmed vector/transmission evidence is in <a href="/relations/#explorer" target="_top" style="color:#d6ecfa;text-decoration:underline">③ Evidence search</a>; the two counts differ because they use different definitions.</p>
   </div>
@@ -209,8 +209,8 @@ footer{max-width:1760px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
   <div id="err" class="err" hidden></div>
   <div class="grid">
     <aside class="treecol panel">
-      <div class="th" style="display:flex;align-items:center;gap:6px"><span data-i18n="HOST TREE|寄主树">HOST TREE</span> <small data-i18n="Order → Family → Genus → Species|目 → 科 → 属 → 种">Order → Family → Genus → Species</small></div>
-      <input id="tq" autocomplete="off" placeholder="目 / 科 / 属 / 种…" data-i18n-ph="Order / Family / Genus / Species…|目 / 科 / 属 / 种…">
+      <div class="th" style="display:flex;align-items:center;gap:6px"><span data-i18n="HOST TREE|宿主树">HOST TREE</span> <small data-i18n="Order → Family → Genus → Species|目 → 科 → 属 → 种">Order → Family → Genus → Species</small></div>
+      <input id="tq" type="search" autocomplete="off" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" placeholder="目 / 科 / 属 / 种…" data-i18n-ph="Order / Family / Genus / Species…|目 / 科 / 属 / 种…">
       <div class="htree" id="htree"><div class="hint" style="padding:6px 4px" data-i18n="Loading…|正在载入…">Loading…</div></div>
       <div class="tchip" id="tchip"></div>
     </aside>
@@ -218,8 +218,8 @@ footer{max-width:1760px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
     <div class="maincol">
       <div class="panel">
         <div class="controls">
-          <input id="q" type="search" placeholder="Search host, family, virus… / 搜索寄主、科、病毒" data-i18n-ph="Search host, family, virus…|搜索寄主、科、病毒" autocomplete="off">
-          <select id="group"><option value="" data-i18n="All groups|全部分组">All groups</option><option value="Cultivated" data-i18n="Cultivated|栽培">Cultivated</option><option value="Wild / Other" data-i18n="Wild / Other|Wild / Other / 野生或其他">Wild / Other</option></select>
+          <input id="q" type="search" placeholder="Search host, family, virus…" data-i18n-ph="Search host, family, virus…|搜索宿主、科、病毒" autocomplete="off">
+          <select id="group"><option value="" data-i18n="All groups|全部分组">All groups</option><option value="Cultivated" data-i18n="Cultivated|栽培">Cultivated</option><option value="Wild / Other" data-i18n="Wild / Other|野生或其他">Wild / Other</option></select>
           <select id="cat"></select>
           <select id="fam"></select>
           <select id="ps"><option value="50" data-i18n="50 / page|50 / 页">50 / page</option><option value="20" data-i18n="20 / page|20 / 页">20 / page</option><option value="100" data-i18n="100 / page|100 / 页">100 / page</option></select>
@@ -236,18 +236,18 @@ footer{max-width:1760px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;color
 
       <section class="panel">
         <details class="topfam">
-          <summary data-i18n="Top host families|关联最多的寄主科">Top host families</summary>
+          <summary data-i18n="Top host families|关联最多的宿主科">Top host families</summary>
           <div id="topfams" class="fams" style="margin-top:10px"></div>
         </details>
       </section>
 
       <section class="panel">
         <div class="count-line"><span id="cnt" data-i18n="Loading…|正在载入…">Loading…</span>
-          <span class="ifwrap" style="margin-left:6px"><span class="ifodot" tabindex="0" role="button" aria-label="How to read / 读法">i</span><span class="iftip" data-i18n-html="&lt;b&gt;How to read:&lt;/b&gt; each row is one host; the left tree filters by order → family → genus → species; the &lt;b&gt;Viruses&lt;/b&gt; column is the total virus count (GenBank + literature supplements; `+N` means N of them are literature-only). Click a number for the full list (literature supplements first, GenBank after; click a virus name for details). The &lt;b&gt;Literature&lt;/b&gt; column is LIT-AUDIT sentence-level evidence plus the literature DOI record pool (4,283 records, same source as Explorer); click to see both evidence types. It covers literature only, so a count smaller than the GenBank virus count is normal.&lt;br&gt;Search works both ways: a host name filters rows, a virus name lists matching viruses that can be pinned.&lt;br&gt;Crop category is a navigation rule; &quot;Wild / Other&quot; only means no crop rule matched.|&lt;b&gt;怎么读：&lt;/b&gt;每行一个寄主，左侧树按 目→科→属→种 筛选；&lt;b&gt;Viruses&lt;/b&gt; 列是病毒总数（GenBank + 文献补充，`+N` 表示其中 N 种仅来自文献），点数字弹窗看完整清单（文献补充置顶、GenBank 在后，点病毒名看详情）。&lt;b&gt;文献证据&lt;/b&gt; 列是 LIT-AUDIT 句级证据 + 文献 DOI 记录池（4,283 条，与 Explorer 同源），点击弹窗看两类证据；它只覆盖文献，数字小于 GenBank 病毒数属正常。&lt;br&gt;搜索框双向：宿主名筛行，病毒名列出匹配病毒并可锁定。&lt;br&gt;作物类别是导航规则；「Wild / Other」只表示没有匹配到作物规则。"><b>How to read:</b> each row is one host; the left tree filters by order → family → genus → species; the <b data-i18n="Viruses|病毒">Viruses</b> column is the total virus count (GenBank + literature supplements; `+N` means N of them are literature-only). Click a number for the full list (literature supplements first, GenBank after; click a virus name for details). The <b data-i18n="Literature|文献">Literature</b> column is LIT-AUDIT sentence-level evidence plus the literature DOI record pool (4,283 records, same source as Explorer); click to see both evidence types. It covers literature only, so a count smaller than the GenBank virus count is normal.<br>Search works both ways: a host name filters rows, a virus name lists matching viruses that can be pinned.<br>Crop category is a navigation rule; "Wild / Other" only means no crop rule matched.</span></span>
+          <span class="ifwrap" style="margin-left:6px"><span class="ifodot" tabindex="0" role="button" aria-label="How to read / 读法">i</span><span class="iftip" data-i18n-html="&lt;b&gt;How to read:&lt;/b&gt; each row is one host; the left tree filters by order → family → genus → species; the &lt;b&gt;Viruses&lt;/b&gt; column is the total virus count (GenBank + literature supplements; `+N` means N of them are literature-only). Click a number for the full list (literature supplements first, GenBank after; click a virus name for details). The &lt;b&gt;Literature&lt;/b&gt; column is LIT-AUDIT sentence-level evidence plus the literature DOI record pool (4,283 records, same source as Explorer); click to see both evidence types. It covers literature only, so a count smaller than the GenBank virus count is normal.&lt;br&gt;Search works both ways: a host name filters rows, a virus name lists matching viruses that can be pinned.&lt;br&gt;Crop category is a navigation rule; &quot;Wild / Other&quot; only means no crop rule matched.|&lt;b&gt;怎么读：&lt;/b&gt;每行一个宿主，左侧树按 目→科→属→种 筛选；&lt;b&gt;Viruses&lt;/b&gt; 列是病毒总数（GenBank + 文献补充，`+N` 表示其中 N 种仅来自文献），点数字弹窗看完整清单（文献补充置顶、GenBank 在后，点病毒名看详情）。&lt;b&gt;文献证据&lt;/b&gt; 列是 LIT-AUDIT 句级证据 + 文献 DOI 记录池（4,283 条，与 Explorer 同源），点击弹窗看两类证据；它只覆盖文献，数字小于 GenBank 病毒数属正常。&lt;br&gt;搜索框双向：宿主名筛行，病毒名列出匹配病毒并可锁定。&lt;br&gt;作物类别是导航规则；「Wild / Other」只表示没有匹配到作物规则。"><b>How to read:</b> each row is one host; the left tree filters by order → family → genus → species; the <b data-i18n="Viruses|病毒">Viruses</b> column is the total virus count (GenBank + literature supplements; `+N` means N of them are literature-only). Click a number for the full list (literature supplements first, GenBank after; click a virus name for details). The <b data-i18n="Literature|文献">Literature</b> column is LIT-AUDIT sentence-level evidence plus the literature DOI record pool (4,283 records, same source as Explorer); click to see both evidence types. It covers literature only, so a count smaller than the GenBank virus count is normal.<br>Search works both ways: a host name filters rows, a virus name lists matching viruses that can be pinned.<br>Crop category is a navigation rule; "Wild / Other" only means no crop rule matched.</span></span>
         </div>
         <div class="table-wrap"><table>
           <thead><tr>
-            <th>#</th><th data-i18n="Host|寄主">Host</th><th data-i18n="Family|科">Family</th><th data-i18n="Group · Category|Group · Category 组别 · 类别">Group · Category</th><th title="GenBank virus count + literature supplements (ICTV names not in GenBank) = total. Click the number for the full list: literature supplements first, GenBank after; click any virus name for details." data-i18n-title="GenBank virus count + literature supplements (ICTV names not in GenBank) = total. Click the number for the full list: literature supplements first, GenBank after; click any virus name for details.|GenBank 病毒数 + 文献补充（GenBank 未收录的 ICTV 名）= 合计。点击数字弹窗看完整清单：文献补充置顶、GenBank 在后，点任一病毒名看详情。" data-i18n="Viruses|病毒数">Viruses</th><th title="LIT-AUDIT sentence-level evidence (33,325-document corpus) + literature DOI record pool (4,283 audited records): click for a modal with both evidence types (no page jump)." data-i18n-title="LIT-AUDIT sentence-level evidence (33,325-document corpus) + literature DOI record pool (4,283 audited records): click for a modal with both evidence types (no page jump).|LIT-AUDIT 句级证据（33,325 篇语料）+ 文献 DOI 记录池（4,283 条审计证据）：点击弹窗查看两类证据，不再跳转页面。" data-i18n="Literature|文献证据">Literature</th>
+            <th>#</th><th data-i18n="Host|宿主">Host</th><th data-i18n="Family|科">Family</th><th data-i18n="Group · Category|组别 · 类别">Group · Category</th><th title="GenBank virus count + literature supplements (ICTV names not in GenBank) = total. Click the number for the full list: literature supplements first, GenBank after; click any virus name for details." data-i18n-title="GenBank virus count + literature supplements (ICTV names not in GenBank) = total. Click the number for the full list: literature supplements first, GenBank after; click any virus name for details.|GenBank 病毒数 + 文献补充（GenBank 未收录的 ICTV 名）= 合计。点击数字弹窗看完整清单：文献补充置顶、GenBank 在后，点任一病毒名看详情。" data-i18n="Viruses|病毒数">Viruses</th><th title="LIT-AUDIT sentence-level evidence (33,325-document corpus) + literature DOI record pool (4,283 audited records): click for a modal with both evidence types (no page jump)." data-i18n-title="LIT-AUDIT sentence-level evidence (33,325-document corpus) + literature DOI record pool (4,283 audited records): click for a modal with both evidence types (no page jump).|LIT-AUDIT 句级证据（33,325 篇语料）+ 文献 DOI 记录池（4,283 条审计证据）：点击弹窗查看两类证据，不再跳转页面。" data-i18n="Literature|文献证据">Literature</th>
           </tr></thead>
           <tbody id="tbody"></tbody>
         </table></div>

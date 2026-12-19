@@ -68,12 +68,14 @@ main.wrap{padding:16px 20px 40px}
 .toolbar .reset{border:1px solid #cfdae4;background:#fff;color:#5d6b7a;border-radius:8px;
   padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
 .toolbar .reset:hover{border-color:#2e86c1;color:#1a5276}
-.vswitch{display:inline-flex;gap:4px;align-items:center}
+.vswitch{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
 .vswitch button{border:1px solid #cfdae4;background:#fff;color:#3c4b5b;border-radius:7px;
   padding:5px 9px;font-size:11.5px;cursor:pointer;font-family:inherit}
 .vswitch button:hover{border-color:#2e86c1;color:#1a5276}
 .vswitch button.on{background:#1a5276;border-color:#1a5276;color:#fff}
 .vswitch a{font-size:11.5px;color:#1f6fa9;white-space:nowrap}
+.vswitch .vsep{width:1px;height:18px;background:#dbe5ee;margin:0 2px;align-self:center}
+.vswitch button.lay{font-size:11px}
 .chart{height:min(72vh,700px);margin:8px 12px;border:1px solid #eef2f5;border-radius:10px;background:#fff}
 .chart[hidden]{display:none}
 
@@ -179,6 +181,137 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
 .mscroll{max-height:320px;overflow:auto;border:1px solid #e6eef5;border-radius:9px}
 .loading{padding:20px;text-align:center;color:#8a99a8;font-size:12px}
 
+/* ── 2026-12-03: 病毒详情 = 病毒 × 媒介 × 宿主 一体化视图 ───────── */
+.modal-box{width:min(1120px,95vw)}
+.vd-hero{margin:-16px -18px 0;padding:18px 20px 16px;color:#fff;
+  background:linear-gradient(135deg,#0f3d5c,#1a5276 58%,#2c6e49)}
+.vd-eyebrow{font-size:10px;letter-spacing:1.1px;text-transform:uppercase;color:#a9d3ee}
+.vd-hero h2{margin:3px 0 4px;font-size:23px;line-height:1.25;font-weight:750;padding-right:26px}
+.vd-sub{font-size:11.5px;color:#d6ecfa;opacity:.95}
+.vd-chain{display:grid;grid-template-columns:minmax(0,1.25fr) 54px minmax(0,.8fr) 54px minmax(0,1.1fr);
+  align-items:stretch;margin:14px 0 2px}
+.vd-node{border:1px solid #dce8f1;border-radius:11px;padding:9px 12px;background:#fbfdff;
+  border-top:3px solid #2e86c1;min-width:0}
+.vd-node.vd-n-vector{border-top-color:#6a1b9a}
+.vd-node.vd-n-host{border-top-color:#2e7d32}
+.vd-nlab{display:block;font-size:9.5px;font-weight:700;letter-spacing:.9px;color:#8a99a8;
+  text-transform:uppercase;margin-bottom:1px}
+.vd-node b{display:block;font-size:14px;color:#1a5276;line-height:1.3;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.vd-node.vd-n-vector b,.vd-node.vd-n-host b{font-size:19px;font-variant-numeric:tabular-nums;
+  color:#1e6b45;white-space:normal}
+.vd-node b em{font-style:normal;font-size:10px;color:#8a99a8;font-weight:400}
+.vd-node span{display:block;font-size:10.5px;color:#5d6b7a;margin-top:2px}
+.vd-arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#9fb3c4;font-size:17px;line-height:1.05;gap:1px}
+.vd-arrow small{font-size:8.5px;color:#a8b6c4;white-space:nowrap}
+.vd-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.vd-kpi{border:1px solid #e6eef5;border-left:3px solid #2e86c1;border-radius:9px;
+  padding:6px 9px;background:#fbfdff;min-width:0}
+.vd-kpi b{display:block;font-size:17px;line-height:1.25;color:#1a5276;
+  font-variant-numeric:tabular-nums}
+.vd-kpi span{display:block;font-size:9.5px;color:#8a99a8;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.vd-kpi.gb{border-left-color:#2e7d32}.vd-kpi.gb b{color:#1e6b45}
+.vd-kpi.lit{border-left-color:#6a1b9a}.vd-kpi.lit b{color:#6a1b9a}
+.vd-kpi.doi{border-left-color:#e6a23c}.vd-kpi.doi b{color:#a0661a}
+.vd-sec{margin-top:15px}
+.vd-sh{display:flex;align-items:baseline;gap:8px;border-bottom:1px solid #e6eef5;
+  padding-bottom:5px;margin-bottom:8px;flex-wrap:wrap}
+.vd-sh h3{margin:0;font-size:12.5px;font-weight:750;color:#1a5276;letter-spacing:.2px}
+.vd-sh .vd-n{font-size:10.5px;color:#8a99a8}
+.vd-sh .vd-sp{margin-left:auto}
+.vd-link{border:0;background:none;padding:0;color:#1f6fa9;font:inherit;font-size:11px;
+  font-weight:600;cursor:pointer}
+.vd-link:hover{text-decoration:underline;color:#154a6e}
+.vd-vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vd-vcard{border:1px solid #e6eef5;border-radius:10px;padding:8px 11px;background:#fff;
+  cursor:pointer;transition:.14s;min-width:0}
+.vd-vcard:hover{border-color:#9cc3df;box-shadow:0 5px 14px rgba(20,60,90,.09);
+  transform:translateY(-1px)}
+.vd-vcard.nohost{background:#fcfdff;border-style:dashed}
+.vd-vtop{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.vd-vname{font-size:13px;font-weight:750;color:#1a5276}
+.vd-vtax{font-size:9.5px;color:#8a99a8}
+.vd-vmodes{margin-top:3px}
+.vd-vmeta{display:flex;gap:9px;flex-wrap:wrap;font-size:10.5px;color:#5d6b7a;margin-top:4px;
+  align-items:center}
+.vd-vmeta b{color:#1e6b45;font-size:11.5px;font-variant-numeric:tabular-nums}
+.vd-vhosts{margin-top:5px;font-size:10px;color:#5d6b7a;line-height:1.55}
+.vd-hchip{display:inline-block;background:#f1f7f2;border:1px solid #dfeee1;color:#2e6b39;
+  border-radius:999px;padding:0 6px;margin:1px 3px 1px 0;font-size:9.5px;white-space:nowrap}
+.vd-vempty{font-size:10px;color:#a08a5a;margin-top:4px}
+.vd-tabwrap{border:1px solid #e6eef5;border-radius:10px;overflow:auto;max-height:400px}
+.vd-tab{width:100%;border-collapse:collapse;font-size:11.5px}
+.vd-tab th{position:sticky;top:0;z-index:1;background:#f7fafc;color:#5d6b7a;font-size:9.5px;
+  letter-spacing:.35px;text-transform:uppercase;text-align:left;padding:6px 8px;
+  border-bottom:1px solid #e3e8ee;white-space:nowrap}
+.vd-tab th.num,.vd-tab td.num{text-align:right}
+.vd-tab td{padding:5px 8px;border-bottom:1px solid #f1f5f8;vertical-align:top}
+.vd-tab tr:last-child td{border-bottom:0}
+.vd-tab tbody tr{cursor:pointer}
+.vd-tab tbody tr:hover td{background:#f5faff}
+.vd-tvec{font-weight:650;color:#1a5276}
+.vd-hosts{display:grid;gap:3px}
+.vd-hrow{display:grid;grid-template-columns:minmax(120px,1.05fr) minmax(0,2fr) 72px;
+  align-items:center;gap:8px;font-size:11px}
+.vd-hname{color:#3c4b5b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-weight:600}
+.vd-hbar{height:7px;border-radius:999px;background:#eef5f0;overflow:hidden}
+.vd-hbar i{display:block;height:100%;border-radius:999px;
+  background:linear-gradient(90deg,#7fc08a,#2e7d32)}
+.vd-hnum{text-align:right;color:#1e6b45;font-weight:700;font-variant-numeric:tabular-nums}
+.vd-hosts .vd-extra{display:none}
+.vd-hosts.expanded .vd-extra{display:grid}
+/* 属→种两级宿主列表（借 Explorer Hosts tab 的分组方式） */
+.vd-hcaret{display:inline-block;width:11px;color:#8a99a8;font-size:9px;line-height:1;
+  transition:transform .15s}
+.vd-hgrp.open .vd-hcaret{transform:rotate(90deg)}
+.vd-hgname{font-weight:700;color:#274257}
+.vd-hgmeta{color:#8a99a8;font-weight:400;font-size:10px;margin-left:6px}
+.vd-hgrow{cursor:pointer;border-radius:6px}
+.vd-hgrow:hover .vd-hgname{color:#1a5276}
+.vd-hsp-list{display:none;padding-left:16px;margin:1px 0 3px}
+.vd-hgrp.open .vd-hsp-list{display:grid;gap:2px}
+.vd-hsp .vd-hname{font-weight:400;color:#5b6b7b;font-size:10.5px}
+.vd-hsp .vd-hnum{font-weight:600;font-size:10.5px}
+.vd-hgrp .vd-hsex{display:none}
+.vd-hgrp.allsp .vd-hsex{display:grid}
+.vd-hosts .vd-hextra{display:none}
+.vd-hosts.expanded .vd-hextra{display:block}
+.vd-spmore{margin:2px 0 2px 16px;justify-self:start}
+.vd-more{border:1px solid #cfdae4;background:#fff;color:#1f6fa9;border-radius:7px;
+  padding:4px 9px;font-size:10.5px;cursor:pointer;font-family:inherit;margin-top:7px}
+.vd-more:hover{border-color:#2e86c1}
+.vd-miss{font-size:10px;color:#a08a5a}
+.vd-details{margin-top:7px;border:1px solid #e6eef5;border-radius:9px;background:#fcfdff}
+.vd-details summary{cursor:pointer;padding:6px 9px;font-size:11px;font-weight:600;color:#1f6fa9}
+.vd-details .mdl{border:0;background:transparent;max-height:240px}
+.vd-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px;padding-top:12px;
+  border-top:1px solid #eef2f5;align-items:center}
+.vd-btn{display:inline-flex;align-items:center;border:1px solid #cfdae4;background:#fff;
+  color:#1a5276;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:600;
+  font-family:inherit;cursor:pointer;text-decoration:none}
+.vd-btn:hover{border-color:#2e86c1;background:#f3f9fd;text-decoration:none}
+.vd-btn.primary{background:#1a5276;border-color:#1a5276;color:#fff}
+.vd-btn.primary:hover{background:#154a6e;color:#fff}
+.vd-entities{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 4px}
+.vd-entity{display:flex;flex-direction:column;gap:1px;text-align:left;border:1px solid #dce8f1;
+  border-radius:9px;background:#fbfdff;padding:6px 10px;font-family:inherit;cursor:pointer;min-width:0}
+.vd-entity:hover{border-color:#2e86c1;background:#f3f9fd}
+.vd-entity span{font-size:8.5px;letter-spacing:.8px;text-transform:uppercase;color:#8a99a8}
+.vd-entity b{font-size:11.5px;color:#1a5276;font-weight:700}
+.vd-entity.vector b{color:#6a1b9a}
+.vd-entity.host b{color:#2e6b39}
+.vd-entities .vd-arrow{flex-direction:row;font-size:14px;padding:0}
+@media(max-width:760px){
+  .vd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vd-vgrid{grid-template-columns:1fr}
+  .vd-chain{grid-template-columns:1fr;gap:5px}
+  .vd-arrow{flex-direction:row;gap:4px;padding:1px 0}
+  .vd-hrow{grid-template-columns:minmax(90px,1.2fr) minmax(0,1.5fr) 56px}
+}
+
 @media(max-width:900px){
   .tabs{grid-template-columns:repeat(2,1fr)}
   .hero h1{font-size:22px}
@@ -186,17 +319,18 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
   td.name{min-width:160px}
 }
 </style>
+
 <!--#[site-meta] generated by scripts/build_site_meta.py -- edits inside will be overwritten -->
-<link rel="canonical" href="http://39.106.101.94/relations/">
-<meta name="description" content="Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, and a host-plant tree, built from 15,197 virus-host pairs across 213,112 GenBank accessions.">
+<link rel="canonical" href="https://39.106.101.94/relations/">
+<meta name="description" content="Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, and a host-plant tree. Consult the relationship index for layer-specific counts.">
 <meta property="og:site_name" content="Plant Virus Database Platform">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Virus-Vector-Host Relations">
-<meta property="og:description" content="Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, and a host-plant tree, built from 15,197 virus-host pairs across 213,112 GenBank accessions.">
-<meta property="og:url" content="http://39.106.101.94/relations/">
+<meta property="og:description" content="Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, and a host-plant tree. Consult the relationship index for layer-specific counts.">
+<meta property="og:url" content="https://39.106.101.94/relations/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Virus-Vector-Host Relations">
-<meta name="twitter:description" content="Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, and a host-plant tree, built from 15,197 virus-host pairs across 213,112 GenBank accessions.">
+<meta name="twitter:description" content="Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, and a host-plant tree. Consult the relationship index for layer-specific counts.">
 <meta name="theme-color" content="#1a5276">
 <script type="application/ld+json">
 {
@@ -205,8 +339,8 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
   {
    "@type": "Dataset",
    "name": "Virus-Vector-Host Relations",
-   "url": "http://39.106.101.94/relations/",
-   "description": "Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, and a host-plant tree, built from 15,197 virus-host pairs across 213,112 GenBank accessions.",
+   "url": "https://39.106.101.94/relations/",
+   "description": "Virus-vector-host relations: literature-backed vector-host tables, network and Sankey views, and a host-plant tree. Consult the relationship index for layer-specific counts.",
    "isAccessibleForFree": true,
    "license": "https://github.com/zhangwenda0518/plant_virus_db_pipeline/blob/main/LICENSE",
    "creator": {
@@ -218,8 +352,8 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
     "en",
     "zh-CN"
    ],
-   "identifier": "pvdb-2026-11-29",
-   "dateModified": "2026-11-29"
+   "identifier": "pvdb-2026-12-07",
+   "dateModified": "2026-12-07"
   }
  ]
 }
@@ -227,8 +361,8 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
 <!--#[/site-meta]-->
 </head>
 <body>
-<script src="/lib/site-nav.js?v=10"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
 
 <header class="hero"><div class="wrap">
   <div class="crumb"><a href="/">Plant Virus DB</a> › Relations</div>
@@ -260,10 +394,10 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
       <span class="hint" id="count"></span>
     </div>
     <div class="toolbar tfilter" id="tfilter" hidden>
-      <input id="fv" type="search" autocomplete="off" placeholder="Virus 病毒 (e.g. TSWV / Tomato spotted wilt)" data-i18n-ph="Virus (e.g. TSWV / Tomato spotted wilt)|Virus 病毒 (e.g. TSWV / Tomato spotted wilt)">
-      <input id="fvec" type="search" autocomplete="off" placeholder="Vector 媒介 (e.g. Bemisia tabaci / aphid)" data-i18n-ph="Vector (e.g. Bemisia tabaci / aphid)|Vector 媒介 (e.g. Bemisia tabaci / aphid)">
-      <input id="fh" type="search" autocomplete="off" placeholder="Host 宿主 (e.g. tomato / Solanum lycopersicum)" data-i18n-ph="Host (e.g. tomato / Solanum lycopersicum)|Host 宿主 (e.g. tomato / Solanum lycopersicum)">
-      <input id="fmode" type="search" autocomplete="off" placeholder="传播方式标签 Mode label (e.g. persistent)" data-i18n-ph="Mode label (e.g. persistent)|传播方式标签 Mode label (e.g. persistent)">
+      <input id="fv" type="search" autocomplete="off" placeholder="Virus (e.g. TSWV / Tomato spotted wilt)" data-i18n-ph="Virus (e.g. TSWV / Tomato spotted wilt)|病毒（如 TSWV / Tomato spotted wilt）">
+      <input id="fvec" type="search" autocomplete="off" placeholder="Vector (e.g. Bemisia tabaci / aphid)" data-i18n-ph="Vector (e.g. Bemisia tabaci / aphid)|媒介（如 Bemisia tabaci / 蚜虫）">
+      <input id="fh" type="search" autocomplete="off" placeholder="Host (e.g. tomato / Solanum lycopersicum)" data-i18n-ph="Host (e.g. tomato / Solanum lycopersicum)|宿主（如 tomato / Solanum lycopersicum）">
+      <input id="fmode" type="search" autocomplete="off" placeholder="Mode label (e.g. persistent)" data-i18n-ph="Mode label (e.g. persistent)|传播方式标签（如 persistent）">
       <select id="fpers"><option value="" data-i18n="Persistence all|持久性 Persistence 全部">Persistence all</option></select>
       <select id="fmech"><option value="" data-i18n="Mechanism all|机制 Mechanism 全部">Mechanism all</option></select>
       <span class="spacer"></span>
@@ -289,7 +423,7 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
 <div id="modal" class="modal" hidden>
   <div class="modal-veil"></div>
   <div class="modal-box" role="dialog" aria-modal="true">
-    <button type="button" class="modal-x" aria-label="关闭 Close">×</button>
+    <button type="button" class="modal-x" aria-label="关闭">×</button>
     <div class="modal-body" id="modalBody"></div>
   </div>
 </div>
@@ -301,6 +435,7 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
   var TABS = ['virus', 'host', 'vector', 'mode', 'triplet'];
   var state = { tab: 'virus', q: '', page: 1, sort: {}, data: null, detail: null, detailReq: null,
                 taxon: null, topen: {}, tq: '', fam: '', genus: '', grp: '', view: 'table',
+                vlayer: 'lit',
                 fv: '', fvec: '', fh: '', fmode: '', fpers: '', fmech: '', fdoi: false };
 
   /* i18n 取词：英文在前、中文在后；i18n.js 未加载或读 lang 抛错时回退英文。
@@ -328,9 +463,9 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
         { k: 'family', t: T('Family', '科') },
         { k: 'gh', t: T('GenBank hosts', 'GenBank 宿主'), num: true, hint: T('Hosts in GenBank sequence records', 'GenBank 序列记录里的宿主数') },
         { k: 'gs', t: T('GenBank seqs', 'GenBank 序列'), num: true, hint: T('GenBank sequence records', 'GenBank 序列条数') },
-        { k: 'n', t: T('Literature records', '文献 records'), num: true, hint: T('Merged literature claims', '合并后的文献论断数') },
-        { k: 'nh', t: T('Literature hosts', '文献 hosts'), num: true },
-        { k: 'nvec', t: T('Literature vectors', '文献 vectors'), num: true },
+        { k: 'n', t: T('Literature records', '文献记录'), num: true, hint: T('Merged literature claims', '合并后的文献论断数') },
+        { k: 'nh', t: T('Literature hosts', '文献宿主'), num: true },
+        { k: 'nvec', t: T('Literature vectors', '文献媒介'), num: true },
         { k: 'nd', t: 'DOI', num: true }
       ],
       host: [
@@ -339,15 +474,15 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
         { k: 'group', t: T('Group · Category', '组别 · 类别') },
         { k: 'gv', t: T('GenBank viruses', 'GenBank 病毒'), num: true, hint: T('Viruses recorded in the GenBank host layer', 'GenBank 宿主层收录的病毒数') },
         { k: 'gs', t: T('GenBank seqs', 'GenBank 序列'), num: true },
-        { k: 'n', t: T('Literature records', '文献 records'), num: true },
-        { k: 'nv', t: T('Literature viruses', '文献 viruses'), num: true },
-        { k: 'nvec', t: T('Literature vectors', '文献 vectors'), num: true },
+        { k: 'n', t: T('Literature records', '文献记录'), num: true },
+        { k: 'nv', t: T('Literature viruses', '文献病毒'), num: true },
+        { k: 'nvec', t: T('Literature vectors', '文献媒介'), num: true },
         { k: 'nd', t: 'DOI', num: true }
       ],
       vector: [
         { k: 'name', t: T('Vector', '媒介'), name: true },
         { k: 'taxon', t: T('Order / Family', '目 / 科') },
-        { k: 'n', t: T('Literature records', '文献 records'), num: true },
+        { k: 'n', t: T('Literature records', '文献记录'), num: true },
         { k: 'nv', t: T('Viruses', '病毒'), num: true },
         { k: 'nh', t: T('Hosts', '宿主'), num: true },
         { k: 'nd', t: 'DOI', num: true },
@@ -609,10 +744,27 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
                  ['network', T('\u2733 Network', '\u2733 \u7f51\u7edc')],
                  ['sankey', T('\u25a4 Sankey', '\u25a4 \u6851\u57fa')],
                  ['matrix', T('\u25a9 Matrix', '\u25a9 \u77e9\u9635')]];
-    box.innerHTML = views.map(function (v) {
+    var html = views.map(function (v) {
       return '<button type="button" data-view="' + v[0] + '"' +
         (state.view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>';
     }).join('');
+    /* 2026-12-03: 网络/桑基/矩阵支持两套数据层（病毒/宿主轴）。
+       文献层 = 病毒 × 媒介 × 宿主三元组；GenBank 层 = 病毒 × 宿主序列对。
+       文献支持的对在 GenBank 图层里红色加粗/红框高亮。 */
+    if ((state.tab === 'virus' || state.tab === 'host') && state.view !== 'table') {
+      html += '<span class="vsep"></span>'
+        + '<button type="button" class="lay" data-vlayer="lit"'
+        + (state.vlayer === 'gb' ? '' : ' class="on"')
+        + ' title="' + esc(T('Literature triplet layer: virus × vector × host',
+          '文献三元组层：病毒 × 媒介 × 宿主')) + '">'
+        + T('Literature', '文献三元组') + '</button>'
+        + '<button type="button" class="lay" data-vlayer="gb"'
+        + (state.vlayer === 'gb' ? ' class="on"' : '')
+        + ' title="' + esc(T('GenBank virus–host layer: edges weighted by sequences; literature-supported pairs highlighted',
+          'GenBank 病毒–宿主层：按序列数绘制，文献支持的对高亮')) + '">'
+        + T('GenBank', 'GenBank 宿主') + '</button>';
+    }
+    box.innerHTML = html;
   }
 
   function renderControls() {
@@ -627,19 +779,19 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
       if (r.genus && (!state.fam || r.family === state.fam)) gset[r.genus] = (gset[r.genus] || 0) + 1;
     });
     var fams = Object.keys(fset).sort(function (a, b) { return fset[b] - fset[a]; });
-    fam.innerHTML = '<select id="fFam"><option value="">' + T('All families', '全部科 Family') + '</option>' +
+    fam.innerHTML = '<select id="fFam"><option value="">' + T('All families', '全部科') + '</option>' +
       fams.map(function (f) {
         return '<option' + (state.fam === f ? ' selected' : '') + '>' + esc(f) + '</option>';
       }).join('') + '</select>';
     if (state.tab === 'virus') {
       var gens = Object.keys(gset).sort(function (a, b) { return gset[b] - gset[a]; });
-      gen.innerHTML = '<select id="fGenus"><option value="">' + T('All genera', '全部属 Genus') + '</option>' +
+      gen.innerHTML = '<select id="fGenus"><option value="">' + T('All genera', '全部属') + '</option>' +
         gens.map(function (g) {
           return '<option' + (state.genus === g ? ' selected' : '') + '>' + esc(g) + '</option>';
         }).join('') + '</select>';
     }
     if (state.tab === 'host') {
-      grp.innerHTML = '<select id="fGrp"><option value="">' + T('All groups', '全部组别 Group') + '</option>' +
+      grp.innerHTML = '<select id="fGrp"><option value="">' + T('All groups', '全部组别') + '</option>' +
         ['Cultivated', 'Wild'].map(function (g) {
           return '<option' + (state.grp === g ? ' selected' : '') + '>' + g + '</option>';
         }).join('') + '</select>';
@@ -718,6 +870,20 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
     return allow;
   }
 
+  /* 2026-12-03: 图表筛选用的病毒/宿主元数据（科/属/组别/目），
+     与表格的 fam/genus/grp 下拉保持一致。 */
+  var GMETA = null;
+  function graphMeta() {
+    if (GMETA) return GMETA;
+    var vm = {}, hm = {};
+    (state.data.viruses || []).forEach(function (r) { vm[r[0]] = { fam: r[1], gen: r[2] }; });
+    (state.data.hosts || []).forEach(function (r) {
+      hm[r[0]] = { fam: r[1], grp: r[2], order: r[9], gen: r[10] };
+    });
+    GMETA = { vm: vm, hm: hm };
+    return GMETA;
+  }
+
   /* Any tab can draw the three relation views: non-triplet tabs project the
      triplet layer filtered by their current search / taxon selection. */
   function vizRows() {
@@ -728,11 +894,21 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
     });
     var q = (state.q || '').trim().toLowerCase();
     var allow = allowSet();
+    var gm = graphMeta();
     if (allow && !Object.keys(allow).length) return [];
     return trips.filter(function (t) {
       if (allow) {
         var k = state.tab === 'host' ? t.host : state.tab === 'vector' ? t.vector : t.name;
         if (!allow[k]) return false;
+      }
+      if (state.tab === 'virus') {
+        var vm = gm.vm[t.name] || {};
+        if (state.fam && vm.fam !== state.fam) return false;
+        if (state.genus && vm.gen !== state.genus) return false;
+      } else if (state.tab === 'host') {
+        var hm = gm.hm[t.host] || {};
+        if (state.fam && hm.fam !== state.fam) return false;
+        if (state.grp && String(hm.grp || '').indexOf(state.grp) < 0) return false;
       }
       if (q) {
         var hay = (t.name + ' ' + t.vector + ' ' + t.host + ' ' + t.modes).toLowerCase();
@@ -770,10 +946,10 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
             : p.name + ' · ' + (nodes[p.name] ? nodes[p.name].deg : 0) + ' 条连接';
         }
       },
-      legend: [{ data: ['Virus 病毒', 'Vector 媒介', 'Host 宿主'], bottom: 0 }],
+      legend: [{ data: [T('Virus', '病毒'), T('Vector', '媒介'), T('Host', '宿主')], bottom: 0 }],
       series: [{
         type: 'graph', layout: 'force', roam: true, draggable: true,
-        categories: [{ name: 'Virus 病毒' }, { name: 'Vector 媒介' }, { name: 'Host 宿主' }],
+        categories: [{ name: T('Virus', '病毒') }, { name: T('Vector', '媒介') }, { name: T('Host', '宿主') }],
         data: keys.map(function (k) {
           var n = nodes[k];
           return { name: n.name, category: n.category,
@@ -923,7 +1099,9 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
       legend: [{ data: ch.labels, bottom: 0 }],
       series: [{
         type: 'graph', layout: 'force', roam: true, draggable: true,
-        categories: ch.labels.map(function (x) { return { name: x }; }),
+        categories: ch.labels.map(function (x, i) {
+          return { name: x, itemStyle: { color: typeColor(keys[i]) } };
+        }),
         data: ids.map(function (k) {
           var n = nodes[k];
           return { name: n.id, category: n.role, itemStyle: { color: typeColor(n.key) },
@@ -1008,13 +1186,13 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
     });
     var data = Object.keys(cell).map(function (k) {
       var p = k.split('\u0001');
-      return [Number(p[0]), Number(p[1]), cell[k]];
+      /* heatmap data = [x=列索引, y=行索引, 值]；此前写反会让矩阵转置/裁切 */
+      return [Number(p[1]), Number(p[0]), cell[k]];
     });
-    var ch = chainCfg();
     return {
       tooltip: {
         formatter: function (p) {
-          return rs[p.data[0]] + ' × ' + cs[p.data[1]]
+          return rs[p.data[1]] + ' × ' + cs[p.data[0]]
             + T(' · ' + p.data[2] + ' groups', ' · ' + p.data[2] + ' 组');
         }
       },
@@ -1035,16 +1213,47 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
   /* Binary fallback: when the triplet layer is empty for the current
      selection, draw virus-host / virus-vector pairs instead. */
   var PAIRS = {};
+  var VH_FULL = null, VH_FULL_P = null, GB_REQ = 0;
+  /* GenBank 病毒–宿主对（仅植物宿主），保留序列数用于 GenBank 图层。 */
+  function loadVirusHostFull() {
+    if (VH_FULL_P) return VH_FULL_P;
+    VH_FULL_P = fetch('/data/virus_host_full.json', { cache: 'no-cache' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (d) {
+        var htax = d.htax || {};
+        VH_FULL = (d.pairs || []).filter(function (p) {
+          /* (p[3] || 'g') !== 'x': the GenBank layer is sequence-backed.
+             x = curated host-range / literature pair with 0 GenBank records
+             (e.g. CTV x Nicotiana) -- drawing those edges would show
+             "GenBank sequences: 0" in a GenBank view. */
+          return p[0] && p[1] && (htax[p[1]] || [''])[0] === 'Plant' &&
+            (p[3] || 'g') !== 'x';
+        }).map(function (p) {
+          return { virus: p[0], host: p[1], n: Number(p[2]) || 0 };
+        });
+        return VH_FULL;
+      })
+      .catch(function (err) { VH_FULL_P = null; throw err; });
+    return VH_FULL_P;
+  }
   function loadPairs(kind) {
     if (PAIRS[kind]) return Promise.resolve(PAIRS[kind]);
-    var url = kind === 'vh' ? '/data/virus_host_full.json' : '/data/vector_literature.json';
-    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+    if (kind === 'vh') {
+      return loadVirusHostFull().then(function (list) {
+        PAIRS.vh = list.map(function (p) { return { a: p.virus, b: p.host }; });
+        return PAIRS.vh;
+      });
+    }
+    return fetch('/data/vector_literature.json', { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (d) {
-      var list = kind === 'vh'
-        ? (d.pairs || []).map(function (p) { return { a: p[0], b: p[1] }; })
-        : (d.edges || []).map(function (e) { return { a: e.virus, b: e.vector_term || e.vector_genus || '' }; });
+      var list = (d.edges || []).map(function (e) {
+        return { a: e.virus, b: e.vector_term || e.vector_genus || '' };
+      });
       PAIRS[kind] = list.filter(function (x) { return x.a && x.b; });
       return PAIRS[kind];
     });
@@ -1136,10 +1345,10 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
     topB.forEach(function (k) { setB[k] = 1; });
     var edges = Object.keys(links).map(function (k) { return links[k]; })
       .filter(function (e) { return setA[e.source] && setB[e.target]; });
-    var LA = state.tab === 'host' ? T('Host', 'Host 宿主')
-      : state.tab === 'vector' ? T('Vector', 'Vector 媒介') : T('Virus', 'Virus 病毒');
-    var LB = state.tab === 'host' ? T('Virus', 'Virus 病毒')
-      : kind === 'vh' ? T('Host', 'Host 寄主') : T('Virus', 'Virus 病毒');
+    var LA = state.tab === 'host' ? T('Host', '宿主')
+      : state.tab === 'vector' ? T('Vector', '媒介') : T('Virus', '病毒');
+    var LB = state.tab === 'host' ? T('Virus', '病毒')
+      : kind === 'vh' ? T('Host', '宿主') : T('Virus', '病毒');
     if (view === 'network') {
       return {
         tooltip: { formatter: function (p) {
@@ -1187,6 +1396,13 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
       series: [{ type: 'heatmap', data: cells }]
     };
   }
+  /* Sankey/Matrix 在切换视图后偶尔沿用上一张图的窄宽度；延迟一次
+     resize，等布局稳定后强制按容器宽度重排。 */
+  function resizeChartSoon() {
+    if (!chartInst) return;
+    chartInst.resize();
+    setTimeout(function () { if (chartInst) chartInst.resize(); }, 60);
+  }
   function drawBinary(pairs, kind) {
     var box = $('chart');
     if (!pairs.length) {
@@ -1199,7 +1415,7 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
       if (!chartInst) { box.innerHTML = ''; chartInst = echarts.init(box); }
       chartInst.clear();
       chartInst.setOption(binaryOption(pairs, kind, state.view), true);
-      chartInst.resize();
+      resizeChartSoon();
     });
   }
 
@@ -1221,7 +1437,354 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
         : state.view === 'sankey' ? axisSankeyOption(rows) : axisMatrixOption(rows);
       chartInst.clear();
       chartInst.setOption(option, true);
-      chartInst.resize();
+      resizeChartSoon();
+    });
+  }
+
+  /* ── 2026-12-03: GenBank 病毒–宿主数据层 ────────────────────────
+     文献三元组层回答「谁通过什么媒介传给它」；GenBank 层回答「序列里
+     实际记录了多少病毒×宿主对」。后者没有媒介节点，按序列数画边；
+     与文献三元组重合的对用红色加粗/红框标出，表示“有文献支持”。 */
+  function isGbLayer() {
+    return state.vlayer === 'gb' && (state.tab === 'virus' || state.tab === 'host') &&
+      state.view !== 'table';
+  }
+  function litPairIndex() {
+    var m = {};
+    (state.data.triplets || []).forEach(function (t) {
+      var k = t[0] + '\u0001' + t[2];
+      var o = m[k] || (m[k] = { n: 0, dois: {}, vectors: {} });
+      o.n += 1;
+      (t[4] || []).forEach(function (d) { o.dois[d] = 1; });
+      o.vectors[t[1]] = 1;
+    });
+    return m;
+  }
+  function decorateGb(rows) {
+    var lit = litPairIndex();
+    rows.forEach(function (r) {
+      var x = lit[r.virus + '\u0001' + r.host];
+      r.litN = x ? x.n : 0;
+      r.litDois = x ? Object.keys(x.dois).length : 0;
+      r.vectors = x ? Object.keys(x.vectors) : [];
+    });
+    return rows;
+  }
+  function gbRows() {
+    var gm = graphMeta();
+    var allow = allowSet();
+    var q = (state.q || '').trim().toLowerCase();
+    var isHost = state.tab === 'host';
+    if (allow && !Object.keys(allow).length) return [];
+    return (VH_FULL || []).filter(function (p) {
+      var meta = isHost ? (gm.hm[p.host] || {}) : (gm.vm[p.virus] || {});
+      if (allow && !allow[isHost ? p.host : p.virus]) return false;
+      if (state.fam && meta.fam !== state.fam) return false;
+      if (!isHost && state.genus && meta.gen !== state.genus) return false;
+      if (isHost && state.grp && String(meta.grp || '').indexOf(state.grp) < 0) return false;
+      if (q) {
+        var hay = isHost
+          ? (p.host + ' ' + (meta.fam || '') + ' ' + (meta.grp || '') + ' ' + (meta.order || ''))
+          : (p.virus + ' ' + (meta.fam || '') + ' ' + (meta.gen || ''));
+        if (hay.toLowerCase().indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+  }
+  function gbNetworkOption(rows) {
+    var isHost = state.tab === 'host';
+    var nodes = {}, links = {};
+    function add(name, cat) {
+      if (!nodes[name]) nodes[name] = { name: name, cat: cat, deg: 0, weight: 0 };
+      return nodes[name];
+    }
+    rows.forEach(function (r) {
+      var a = isHost ? r.host : r.virus, b = isHost ? r.virus : r.host;
+      var na = add(a, isHost ? 1 : 0), nb = add(b, isHost ? 0 : 1);
+      na.deg += 1; nb.deg += 1;
+      na.weight += r.n; nb.weight += r.n;
+      var k = a + '\u0001' + b;
+      var e = links[k] || (links[k] = { source: a, target: b, value: 0,
+        litN: 0, dois: 0, vectors: {} });
+      e.value += r.n;
+      if (r.litN) {
+        e.litN += r.litN;
+        e.dois += r.litDois;
+        r.vectors.forEach(function (v) { e.vectors[v] = 1; });
+      }
+    });
+    var ids = Object.keys(nodes);
+    var top = ids.slice().sort(function (a, b) {
+      return nodes[b].weight - nodes[a].weight;
+    }).slice(0, 22);
+    var topSet = {};
+    top.forEach(function (k) { topSet[k] = 1; });
+    var cats = isHost ? [T('Host', '宿主'), T('Virus', '病毒')]
+      : [T('Virus', '病毒'), T('Host', '宿主')];
+    function color(cat) {
+      if (isHost) return cat === 0 ? '#e6a23c' : '#1f6fa9';
+      return cat === 0 ? '#1f6fa9' : '#e6a23c';
+    }
+    return {
+      tooltip: {
+        formatter: function (p) {
+          if (p.dataType === 'edge') {
+            var d = p.data;
+            var lines = [d.source + ' → ' + d.target,
+              T('GenBank sequences: ', 'GenBank 序列：') + num(d.value)];
+            if (d.litN) {
+              lines.push(T('Literature: ' + d.litN + ' claims · ' + d.dois + ' DOI',
+                '文献：' + d.litN + ' 条论断 · ' + d.dois + ' DOI'));
+              var vs = Object.keys(d.vectors);
+              if (vs.length) {
+                lines.push(T('Vectors: ', '媒介：') + vs.slice(0, 5).join(', ')
+                  + (vs.length > 5 ? ' +' + (vs.length - 5) : ''));
+              }
+            }
+            return lines.join('<br>');
+          }
+          var n = nodes[p.name] || {};
+          return p.name + T(' · ' + num(n.weight || 0) + ' sequences · ' + (n.deg || 0) + ' connections',
+            ' · ' + num(n.weight || 0) + ' 条序列 · ' + (n.deg || 0) + ' 个连接');
+        }
+      },
+      legend: [{ data: cats, bottom: 0 }],
+      graphic: [{
+        type: 'text', right: 14, top: 8,
+        style: {
+          text: T('Red / bold = literature-supported', '红色加粗 = 文献支持'),
+          fill: '#c0392b', fontSize: 10
+        }
+      }],
+      series: [{
+        type: 'graph', layout: 'force', roam: true, draggable: true,
+        categories: cats.map(function (x, i) {
+          return { name: x, itemStyle: { color: color(i) } };
+        }),
+        data: ids.map(function (k) {
+          var n = nodes[k];
+          return {
+            name: k, category: n.cat, itemStyle: { color: color(n.cat) },
+            symbolSize: Math.min(34, 7 + Math.sqrt(n.weight) * 1.2),
+            label: { show: !!topSet[k] }
+          };
+        }),
+        links: Object.keys(links).map(function (k) {
+          var e = links[k], lit = e.litN > 0;
+          return {
+            source: e.source, target: e.target, value: e.value,
+            litN: e.litN, dois: e.dois, vectors: e.vectors,
+            lineStyle: lit
+              ? { color: '#c0392b', width: Math.min(7, 2.2 + Math.log(e.litN + 1)), opacity: 0.9 }
+              : { color: '#9fb3c4', width: Math.min(4, 1 + Math.log10(e.value + 1)), opacity: 0.32 }
+          };
+        }),
+        force: { repulsion: 220, edgeLength: [60, 180], gravity: 0.06 },
+        label: {
+          show: true, fontSize: 10, position: 'right',
+          formatter: function (p) { return p.name.length > 26 ? p.name.slice(0, 24) + '…' : p.name; }
+        },
+        lineStyle: { curveness: 0.12 },
+        emphasis: { focus: 'adjacency' }
+      }]
+    };
+  }
+  function gbSankeyOption(rows) {
+    var isHost = state.tab === 'host';
+    var nodes = {}, links = {};
+    function add(id, color) {
+      if (!nodes[id]) nodes[id] = { name: id, color: color, weight: 0 };
+      return nodes[id];
+    }
+    rows.forEach(function (r) {
+      var a = isHost ? r.host : r.virus, b = isHost ? r.virus : r.host;
+      var aid = (isHost ? 'H|' : 'V|') + a, bid = (isHost ? 'V|' : 'H|') + b;
+      add(aid, isHost ? '#e6a23c' : '#1f6fa9').weight += r.n;
+      add(bid, isHost ? '#1f6fa9' : '#e6a23c').weight += r.n;
+      var k = aid + '\u0001' + bid;
+      var e = links[k] || (links[k] = { source: aid, target: bid, value: 0,
+        litN: 0, dois: 0, vectors: {} });
+      e.value += r.n;
+      if (r.litN) {
+        e.litN += r.litN;
+        e.dois += r.litDois;
+        r.vectors.forEach(function (v) { e.vectors[v] = 1; });
+      }
+    });
+    var topIds = Object.keys(nodes).sort(function (a, b) {
+      return nodes[b].weight - nodes[a].weight;
+    }).slice(0, 15);
+    var topSet = {};
+    topIds.forEach(function (k) { topSet[k] = 1; });
+    function strip(x) { return String(x).replace(/^[VH]\|/, ''); }
+    return {
+      tooltip: {
+        trigger: 'item',
+        formatter: function (p) {
+          if (p.dataType === 'edge') {
+            var d = p.data;
+            var lines = [strip(d.source) + ' → ' + strip(d.target),
+              T('GenBank sequences: ', 'GenBank 序列：') + num(d.value)];
+            if (d.litN) {
+              lines.push(T('Literature: ' + d.litN + ' claims · ' + d.dois + ' DOI',
+                '文献：' + d.litN + ' 条论断 · ' + d.dois + ' DOI'));
+              var vs = Object.keys(d.vectors);
+              if (vs.length) {
+                lines.push(T('Vectors: ', '媒介：') + vs.slice(0, 5).join(', ')
+                  + (vs.length > 5 ? ' +' + (vs.length - 5) : ''));
+              }
+            }
+            return lines.join('<br>');
+          }
+          return strip(p.name);
+        }
+      },
+      series: [{
+        type: 'sankey',
+        data: Object.keys(nodes).map(function (k) {
+          return {
+            name: k,
+            itemStyle: { color: nodes[k].color },
+            label: { show: !!topSet[k] }
+          };
+        }),
+        links: Object.keys(links).map(function (k) {
+          var e = links[k], lit = e.litN > 0;
+          return {
+            source: e.source, target: e.target, value: e.value,
+            litN: e.litN, dois: e.dois, vectors: e.vectors,
+            lineStyle: lit ? { color: '#c0392b', opacity: 0.85 }
+              : { color: '#9fb3c4', opacity: 0.3 }
+          };
+        }),
+        nodeGap: 6, nodeWidth: 12, layoutIterations: 32,
+        label: { fontSize: 9, formatter: function (p) { return strip(p.name); } },
+        lineStyle: { curveness: 0.5 },
+        emphasis: { focus: 'adjacency' }
+      }]
+    };
+  }
+  function gbMatrixOption(rows) {
+    var isHost = state.tab === 'host';
+    var rk = isHost ? 'host' : 'virus', ck = isHost ? 'virus' : 'host';
+    var rc = {}, cc = {};
+    rows.forEach(function (r) {
+      rc[r[rk]] = (rc[r[rk]] || 0) + r.n;
+      cc[r[ck]] = (cc[r[ck]] || 0) + r.n;
+    });
+    var rs = Object.keys(rc).sort(function (a, b) { return rc[b] - rc[a]; }).slice(0, 20);
+    var cs = Object.keys(cc).sort(function (a, b) { return cc[b] - cc[a]; }).slice(0, 20);
+    var cell = {}, max = 0;
+    rows.forEach(function (r) {
+      var ri = rs.indexOf(r[rk]), ci = cs.indexOf(r[ck]);
+      if (ri < 0 || ci < 0) return;
+      var k = ri + '\u0001' + ci;
+      var o = cell[k] || (cell[k] = { ri: ri, ci: ci, n: 0, litN: 0, dois: 0 });
+      o.n += r.n; o.litN += r.litN; o.dois += r.litDois;
+      if (o.n > max) max = o.n;
+    });
+    var maxLog = Math.log10(max + 1);
+    var data = [], litData = [];
+    Object.keys(cell).forEach(function (k) {
+      var o = cell[k];
+      data.push({ value: [o.ci, o.ri, Math.log10(o.n + 1)],
+        n: o.n, litN: o.litN, dois: o.dois });
+      if (o.litN) {
+        litData.push({ value: [o.ci, o.ri], n: o.n, litN: o.litN, dois: o.dois });
+      }
+    });
+    function tip(p) {
+      var o = p.data;
+      var lines = [rs[o.value[1]] + ' × ' + cs[o.value[0]],
+        T('GenBank sequences: ', 'GenBank 序列：') + num(o.n)];
+      if (o.litN) {
+        lines.push(T('Literature: ' + o.litN + ' claims · ' + o.dois + ' DOI',
+          '文献：' + o.litN + ' 条论断 · ' + o.dois + ' DOI'));
+      }
+      return lines.join('<br>');
+    }
+    return {
+      tooltip: { formatter: tip },
+      graphic: [{
+        type: 'text', right: 14, top: 8,
+        style: {
+          text: T('Color = log(sequences) · red dot = literature-supported',
+            '颜色 = 序列数（对数） · 红点 = 文献支持'),
+          fill: '#5d6b7a', fontSize: 10
+        }
+      }],
+      grid: { left: 170, right: 24, top: 28, bottom: 120 },
+      xAxis: { type: 'category', data: cs, axisLabel: { rotate: 45, fontSize: 9, interval: 0 } },
+      yAxis: { type: 'category', data: rs, axisLabel: { fontSize: 9, interval: 0 } },
+      visualMap: {
+        min: 0, max: maxLog || 1, show: false, seriesIndex: 0,
+        inRange: { color: ['#eef5fa', '#9cc3df', '#1a5276'] }
+      },
+      series: [
+        {
+          type: 'heatmap', data: data,
+          emphasis: { itemStyle: { borderColor: '#1a5276', borderWidth: 1 } }
+        },
+        {
+          type: 'scatter', data: litData, symbolSize: 9, z: 5,
+          itemStyle: { color: '#c0392b', borderColor: '#fff', borderWidth: 1 },
+          emphasis: { scale: 1.4 }
+        }
+      ]
+    };
+  }
+  function renderGenbankView(vlabel) {
+    var cap = state.view === 'network' ? 200 : state.view === 'sankey' ? 80 : 400;
+    var box = $('chart');
+    var req = ++GB_REQ;
+    loadVirusHostFull().then(function () {
+      if (req !== GB_REQ || state.view === 'table' || !isGbLayer()) return;
+      var rows = decorateGb(gbRows());
+      var litCount = 0, totalSeq = 0, zeroSeq = 0;
+      rows.forEach(function (r) {
+        totalSeq += r.n;
+        if (r.litN) litCount += 1;
+        if (!r.n) zeroSeq += 1;
+      });
+      var shown = rows.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, cap);
+      var bits = [
+        '<b>' + num(rows.length) + '</b>' + T(' GenBank virus–host pairs', ' 个 GenBank 病毒–宿主对'),
+        '<b>' + num(totalSeq) + '</b>' + T(' sequences', ' 条序列'),
+        '<b>' + num(litCount) + '</b>' + T(' literature-supported pairs', ' 个有文献支持的对')
+      ];
+      if (zeroSeq) {
+        bits.push(num(zeroSeq) + T(' host records with 0 sequences', ' 个宿主记录序列数为 0'));
+      }
+      if (shown.length < rows.length) {
+        bits.push(T('showing top ' + num(shown.length) + ' by sequence count',
+          '仅显示序列数最高的 ' + num(shown.length) + ' 对'));
+      }
+      bits.push('<span style="color:#c0392b">'
+        + T('red/bold = literature-supported', '红色加粗 = 文献支持') + '</span>');
+      $('count').innerHTML = bits.join(' · ') + ' · ' + T('view: ', '视图：') + vlabel;
+      var drawRows = state.view === 'sankey'
+        ? shown.filter(function (r) { return r.n > 0; }) : shown;
+      if (!drawRows.length) {
+        if (chartInst) { chartInst.dispose(); chartInst = null; }
+        box.innerHTML = '<div class="empty">'
+          + T('No GenBank virus–host pairs under the current selection.',
+            '当前选择下没有 GenBank 病毒–宿主对。') + '</div>';
+        return;
+      }
+      ensureECharts(function () {
+        if (req !== GB_REQ || state.view === 'table' || !isGbLayer()) return;
+        if (!chartInst) { box.innerHTML = ''; chartInst = echarts.init(box); }
+        var option = state.view === 'network' ? gbNetworkOption(drawRows)
+          : state.view === 'sankey' ? gbSankeyOption(drawRows) : gbMatrixOption(drawRows);
+        chartInst.clear();
+        chartInst.setOption(option, true);
+        resizeChartSoon();
+      });
+    }).catch(function (err) {
+      if (req !== GB_REQ || state.view === 'table' || !isGbLayer()) return;
+      if (chartInst) { chartInst.dispose(); chartInst = null; }
+      box.innerHTML = '<div class="empty">' + T('Failed to load GenBank pairs: ',
+        'GenBank 数据加载失败：') + esc(err.message) + '</div>';
     });
   }
 
@@ -1260,16 +1823,17 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
       $('tableWrap').hidden = true;
       $('pager').innerHTML = '';
       $('chart').hidden = false;
-      var vr = vizRows();
       var vlabel = {
         network: T('Network', '网络'),
         sankey: T('Sankey', '桑基'),
         matrix: T('Matrix', '矩阵')
       }[state.view] || '';
+      if (isGbLayer()) { renderGenbankView(vlabel); return; }
+      var vr = vizRows();
       var vcap = state.view === 'network' ? 120 : state.view === 'sankey' ? 250 : 400;
       if (!vr.length && (state.tab === 'virus' || state.tab === 'host' || state.tab === 'vector')) {
         var kind = state.tab === 'vector' ? 'vv' : 'vh';
-        var kl = kind === 'vh' ? T('virus–host', '病毒–寄主') : T('virus–vector', '病毒–媒介');
+        var kl = kind === 'vh' ? T('virus–host', '病毒–宿主') : T('virus–vector', '病毒–媒介');
         $('count').innerHTML = T('No triplets under the current selection · loading ' + kl + ' binary relations…',
           '当前选择下没有三元组 · 正在加载' + kl + '二元关系…');
         Promise.all([loadPairs(kind), (state.q || '').trim() ? loadAliases() : Promise.resolve()]).then(function () {
@@ -1286,6 +1850,7 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
       }
       $('count').innerHTML = '<b>' + num(vr.length) + '</b> ' + T(
         'linked triplets · view: ' + vlabel, '组关联三元组 · 视图：' + vlabel) +
+        ' · ' + T('layer: literature triplets', '数据层：文献三元组') +
         (state.tab !== 'triplet' ? T(' · projected by current query / taxon node', ' · 按当前查询 / 分类节点投影') : '') +
         (vr.length > vcap ? T(' · showing top ' + vcap + ' DOI groups', ' · 图中显示 DOI 最高的 ' + vcap + ' 组') : '');
       drawChart();
@@ -1377,46 +1942,321 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
   }
   function mcard(v, label) { return '<div class="mcard"><b>' + num(v) + '</b><span>' + esc(label) + '</span></div>'; }
 
+  /* ── 2026-12-03: 病毒 × 媒介 × 宿主 共用渲染件 ─────────────────── */
+  function vdKpi(v, label, cls) {
+    return '<div class="vd-kpi ' + (cls || '') + '"><b>' + num(v) + '</b><span>'
+      + esc(label) + '</span></div>';
+  }
+  function modeTagsHtml(raw, limit) {
+    var parts = String(raw || '').split('|').filter(Boolean);
+    if (!parts.length) {
+      return '<span class="vd-miss">' + T('Mode not annotated', '传播方式未标注') + '</span>';
+    }
+    var n = limit || 8;
+    var out = parts.slice(0, n).map(function (x) {
+      var cls = x.charAt(0) === 'p' ? 'p' : x.charAt(0) === 'm' ? 'm' : 'r';
+      return '<span class="tag ' + cls + '" data-def-label="' + esc(x.slice(2)) + '">'
+        + esc(x.slice(2)) + '</span>';
+    }).join('');
+    if (parts.length > n) out += '<span class="tag">+' + (parts.length - n) + '</span>';
+    return out;
+  }
+  function virusVectorRows(ev, trips) {
+    var map = {};
+    function node(name) {
+      return map[name] || (map[name] = { name: name, hosts: {}, dois: {},
+        modes: {}, trips: 0, gb: 0 });
+    }
+    (trips || []).forEach(function (t) {
+      var x = node(t[1]);
+      x.trips += 1;
+      if (t[2]) x.hosts[t[2]] = 1;
+      String(t[3] || '').split('|').filter(Boolean).forEach(function (m) { x.modes[m] = 1; });
+      (t[4] || []).forEach(function (d) { x.dois[d] = 1; });
+      if (t[5]) x.gb += 1;
+    });
+    (ev.items || []).forEach(function (it) {
+      if (!it.vec) return;
+      var x = node(it.vec);
+      if (it.h) x.hosts[it.h] = 1;
+      (it.dois || []).forEach(function (d) { x.dois[d] = 1; });
+    });
+    (ev.vectors || []).forEach(function (n) { node(n); });
+    return Object.keys(map).map(function (k) {
+      var x = map[k];
+      x.hosts = Object.keys(x.hosts);
+      x.dois = Object.keys(x.dois);
+      x.modes = Object.keys(x.modes);
+      return x;
+    }).sort(function (a, b) {
+      return (b.hosts.length - a.hosts.length) || (b.trips - a.trips) ||
+        (b.dois.length - a.dois.length) || a.name.localeCompare(b.name);
+    });
+  }
+  function vectorCardHtml(x, meta) {
+    var tax = [meta.order, meta.family].filter(Boolean).join(' · ');
+    var modes = x.modes;
+    var hosts = x.hosts.slice(0, 4).map(function (h) {
+      return '<span class="vd-hchip">' + esc(h) + '</span>';
+    }).join('') + (x.hosts.length > 4
+      ? '<span class="vd-hchip">+' + num(x.hosts.length - 4) + '</span>' : '');
+    return '<div class="vd-vcard' + (x.hosts.length ? '' : ' nohost')
+      + '" data-open-vector="' + esc(x.name) + '" title="'
+      + esc(T('Open vector detail', '打开媒介详情')) + '">'
+      + '<div class="vd-vtop"><span class="vd-vname">' + esc(x.name) + '</span>'
+      + (tax ? '<span class="vd-vtax">' + esc(tax) + '</span>' : '') + '</div>'
+      + '<div class="vd-vmodes">' + modeTagsHtml(modes.join('|'), 6) + '</div>'
+      + '<div class="vd-vmeta"><span><b>' + num(x.hosts.length) + '</b> '
+      + T('hosts', '宿主') + '</span><span><b>' + num(x.trips) + '</b> '
+      + T('triplets', '三元组') + '</span><span><b>' + num(x.dois.length) + '</b> DOI</span>'
+      + (x.gb ? '<span class="tag gb">GenBank ×' + num(x.gb) + '</span>' : '') + '</div>'
+      + (x.hosts.length
+        ? '<div class="vd-vhosts">' + hosts + '</div>'
+        : '<div class="vd-vempty">' + T('Vector reported without a host in the triplet layer.',
+          '文献只报道了媒介，三元组层没有宿主。') + '</div>')
+      + '</div>';
+  }
+  function tripObj(t) {
+    return { name: t[0], vector: t[1], host: t[2], modes: t[3] || '',
+             nd: (t[4] || []).length, dois: t[4] || [],
+             gb: t[5] ? 1 : 0, hm: t[6] ? 1 : 0 };
+  }
+  function sortTrips(trips) {
+    return (trips || []).slice().sort(function (a, b) {
+      return (b[5] - a[5]) || ((b[4] || []).length - (a[4] || []).length) ||
+        String(a[1]).localeCompare(String(b[1])) || String(a[2]).localeCompare(String(b[2]));
+    });
+  }
+  function tripletTableHtml(trips, hide) {
+    if (!trips || !trips.length) {
+      return '<div class="mnote">' + T('No virus–vector–host triplet records.',
+        '没有病毒 × 媒介 × 宿主三元组记录。') + '</div>';
+    }
+    var showVirus = hide !== 'virus', showVector = hide !== 'vector', showHost = hide !== 'host';
+    var head = (showVirus ? '<th>' + T('Virus', '病毒') + '</th>' : '')
+      + (showVector ? '<th>' + T('Vector', '媒介') + '</th>' : '')
+      + '<th>' + T('Modes', '传播方式') + '</th>'
+      + (showHost ? '<th>' + T('Host', '宿主') + '</th>' : '')
+      + '<th class="num" title="' + esc(T('Whether this virus–host pair is in the GenBank host layer',
+        '该病毒–宿主对是否已在 GenBank 宿主层')) + '">GenBank</th>'
+      + '<th class="num">DOI</th>';
+    var body = trips.map(function (t, i) {
+      return '<tr data-vd-trip="' + i + '">'
+        + (showVirus ? '<td>' + esc(t[0]) + '</td>' : '')
+        + (showVector ? '<td><span class="vd-tvec">' + esc(t[1]) + '</span></td>' : '')
+        + '<td class="modes">' + modeTagsHtml(t[3], 6) + '</td>'
+        + (showHost ? '<td>' + esc(t[2]) + (t[6] ? ''
+          : ' <span class="tag">' + T('not normalized', '未归一') + '</span>') + '</td>' : '')
+        + '<td class="num">' + (t[5] ? '<span class="tag gb">✓</span>'
+          : '<span class="zero">—</span>') + '</td>'
+        + '<td class="num">' + num((t[4] || []).length) + '</td></tr>';
+    }).join('');
+    return '<div class="vd-tabwrap"><table class="vd-tab"><thead><tr>' + head
+      + '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
+  /* 宿主按属分组（借 Explorer Hosts tab 的「属 → 种」两级展示）：
+     GenBank 有序列的宿主按序列数排序；仅宿主范围/文献层的宿主留在属内，
+     标 'lit.'，不再画成 0。 */
+  function hostGenusOf(p, htax) {
+    var t = htax[p[1]] || [];
+    return t[3] || String(p[1]).split(/\s+/)[0] || p[1];
+  }
+  function groupHosts(hosts, litHosts, htax) {
+    var groups = {}, order = [];
+    function add(p, lit) {
+      var key = hostGenusOf(p, htax);
+      var g = groups[key];
+      if (!g) { g = groups[key] = { genus: key, seqs: 0, rows: [] }; order.push(key); }
+      g.seqs += p[2] || 0;
+      g.rows.push({ name: p[1], n: p[2] || 0, lit: lit });
+    }
+    (hosts || []).forEach(function (p) { add(p, false); });
+    (litHosts || []).forEach(function (p) { add(p, true); });
+    var list = order.map(function (k) { return groups[k]; });
+    list.forEach(function (g) {
+      g.rows.sort(function (a, b) {
+        if (a.lit !== b.lit) return a.lit ? 1 : -1;
+        return (b.n - a.n) || String(a.name).localeCompare(String(b.name));
+      });
+    });
+    list.sort(function (a, b) {
+      return (b.seqs - a.seqs) || (b.rows.length - a.rows.length) ||
+        String(a.genus).localeCompare(String(b.genus));
+    });
+    return list;
+  }
+  function hostGroupsHtml(list) {
+    var max = list.reduce(function (m, g) { return Math.max(m, g.seqs); }, 0) || 1;
+    return list.map(function (g, i) {
+      var pct = g.seqs > 0 ? Math.max(2, Math.round((g.seqs / max) * 100)) : 0;
+      var sp = g.rows.map(function (s, j) {
+        var spct = s.n > 0 ? Math.max(2, Math.round((s.n / max) * 100)) : 0;
+        return '<div class="vd-hrow vd-hsp' + (j >= 12 ? ' vd-hsex' : '') + '">'
+          + '<div class="vd-hname" title="' + esc(s.name) + '">' + esc(s.name) + '</div>'
+          + '<div class="vd-hbar"><i style="width:' + spct + '%"></i></div>'
+          + '<div class="vd-hnum">' + (s.lit
+            ? '<span class="tag" title="' + esc(T('Reported in the curated host-range / literature layer; no GenBank sequence',
+                '宿主范围/文献层记录，GenBank 无序列')) + '">' + T('lit.', '文献') + '</span>'
+            : num(s.n)) + '</div></div>';
+      }).join('');
+      var more = g.rows.length > 12
+        ? '<button type="button" class="vd-more vd-spmore" data-hsp-more="' + g.rows.length + '">'
+          + T('Show all ' + num(g.rows.length) + ' species',
+            '显示全部 ' + num(g.rows.length) + ' 个种') + '</button>'
+        : '';
+      return '<div class="vd-hgrp' + (i === 0 ? ' open' : '') + (i >= 12 ? ' vd-hextra' : '') + '">'
+        + '<div class="vd-hrow vd-hgrow" data-hg="1" role="button" tabindex="0" aria-expanded="'
+        + (i === 0 ? 'true' : 'false') + '">'
+        + '<div class="vd-hname"><span class="vd-hcaret">▶</span><span class="vd-hgname">'
+        + esc(g.genus) + '</span><span class="vd-hgmeta">' + num(g.rows.length) + ' '
+        + T('species', '种') + '</span></div>'
+        + '<div class="vd-hbar"><i style="width:' + pct + '%"></i></div>'
+        + '<div class="vd-hnum">' + (g.seqs > 0 ? num(g.seqs)
+          : '<span class="tag">' + T('lit.', '文献') + '</span>') + '</div></div>'
+        + '<div class="vd-hsp-list">' + sp + more + '</div></div>';
+    }).join('');
+  }
+  function downloadTriplets(name, trips) {
+    var clean = function (x) { return String(x == null ? '' : x).replace(/[\t\r\n]+/g, ' '); };
+    var lines = [['virus', 'vector', 'transmission_modes', 'host',
+      'genbank_host_pair', 'doi_count', 'dois'].join('\t')];
+    (trips || []).forEach(function (t) {
+      lines.push([clean(t[0]), clean(t[1]), clean(String(t[3] || '').replace(/\|/g, '; ')),
+        clean(t[2]), t[5] ? 'yes' : 'no', (t[4] || []).length,
+        clean((t[4] || []).join(';'))].join('\t'));
+    });
+    var blob = new Blob(['\ufeff' + lines.join('\n')],
+      { type: 'text/tab-separated-values;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = String(name).replace(/[^A-Za-z0-9._-]+/g, '_') + '_triplets.tsv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+
   function virusModal(name) {
     modalState = { kind: 'virus', args: [name] };
     loadingModal(name);
     loadDetail().then(function (d) {
       var ev = (d.ev.viruses || {})[name] || {};
       var htax = d.full.htax || {};
-      var hosts = (d.full.pairs || []).filter(function (p) {
+      var row = (state.data.viruses || []).filter(function (x) { return x[0] === name; })[0] || [];
+      /* pairs[*][3]: g = GenBank only, b = both, x = curated host-range /
+         literature layer only (0 GenBank sequences).  x rows must stay out of
+         the GenBank host-range list -- a "0" under a GenBank heading reads as
+         a bug.  They are listed separately below as literature-only hosts. */
+      var allHosts = (d.full.pairs || []).filter(function (p) {
         return p[0] === name && (htax[p[1]] || [''])[0] === 'Plant';
+      });
+      var hosts = allHosts.filter(function (p) {
+        return (p[3] || 'g') !== 'x';
       }).sort(function (a, b) { return b[2] - a[2]; });
-      var html = '<div class="mh">' + esc(name) + '</div>'
-        + '<div class="msub">' + T('GenBank host layer primary · literature evidence supplementary (different counting bases; do not subtract)',
-          'GenBank 宿主层为主 · 文献证据为补充（两套数字口径不同，不相减）') + '</div>'
-        + '<div class="mgrid">' + mcard(hosts.length, T('GenBank hosts', 'GenBank 宿主'))
-        + mcard(hosts.reduce(function (s, p) { return s + p[2]; }, 0), T('GenBank seqs', 'GenBank 序列'))
-        + mcard(ev.n || 0, T('Literature records', '文献 records'))
-        + mcard(ev.nh || 0, T('Literature hosts', '文献 hosts'))
-        + mcard(ev.nvec || 0, T('Literature vectors', '文献 vectors'))
-        + mcard(ev.nd || 0, 'DOI') + '</div>'
-        + (function () {
-          var row = (state.data.viruses || []).filter(function (x) { return x[0] === name; })[0];
-          return row && row[1] ? '<div class="mnote">' + T('Family: ', 'Family 科：') + '<b>' + esc(row[1]) + '</b></div>' : '';
-        })()
-        + '<div class="msec">' + T('GenBank hosts (sorted by sequence count)', 'GenBank 宿主（按序列数排序）') + '</div>';
-      if (hosts.length) {
-        html += '<div class="mscroll"><table class="mtab"><thead><tr><th>' + T('Host', '宿主')
-          + '</th><th class="num">Seqs</th></tr></thead><tbody>' +
-          hosts.slice(0, 60).map(function (p) {
-            return '<tr><td>' + esc(p[1]) + '</td><td class="num">' + num(p[2]) + '</td></tr>';
-          }).join('') + '</tbody></table></div>' +
-          (hosts.length > 60 ? '<div class="mnote">'
-            + T('Showing first 60 of ' + num(hosts.length) + ' hosts', '仅列前 60 / 共 ' + num(hosts.length) + ' 个宿主')
-            + '</div>' : '');
+      var litOnlyHosts = allHosts.filter(function (p) { return p[3] === 'x'; })
+        .sort(function (a, b) { return String(a[1]).localeCompare(String(b[1])); });
+      var hostGroups = groupHosts(hosts, litOnlyHosts, htax);
+      var trips = sortTrips((d.ev.triplets || []).filter(function (t) { return t[0] === name; }));
+      var vecs = virusVectorRows(ev, trips);
+      var hostSeqs = hosts.reduce(function (s, p) { return s + p[2]; }, 0);
+      var litHosts = ev.hosts || [];
+      var withHostVecs = vecs.filter(function (x) { return x.hosts.length; }).length;
+      var fam = row[1] || '', gen = row[2] || '';
+      var tax = [fam, gen].filter(Boolean).map(esc).join(' · ');
+      var html = '<div class="vd-hero">'
+        + '<div class="vd-eyebrow">' + T('VIRUS PROFILE', '病毒档案') + '</div>'
+        + '<h2>' + esc(name) + '</h2>'
+        + '<div class="vd-sub">' + (tax ? tax + ' · ' : '')
+        + T('GenBank host layer + literature transmission evidence (different counting bases; do not subtract)',
+          'GenBank 宿主层 + 文献传播证据（两套口径不同，不相减）') + '</div></div>'
+        + '<div class="vd-kpis">'
+        + vdKpi(hosts.length, T('GenBank hosts', 'GenBank 宿主'), 'gb')
+        + vdKpi(hostSeqs, T('GenBank sequences', 'GenBank 序列'), 'gb')
+        + vdKpi(ev.n || 0, T('Literature records', '文献记录'), 'lit')
+        + vdKpi(vecs.length, T('Literature vectors', '文献媒介'), 'lit')
+        + vdKpi(litHosts.length, T('Literature hosts', '文献宿主'), 'lit')
+        + vdKpi((ev.dois || []).length, 'DOI', 'doi')
+        + '</div>'
+        + '<div class="vd-chain">'
+        + '<div class="vd-node vd-n-virus"><span class="vd-nlab">' + T('VIRUS', '病毒') + '</span>'
+        + '<b title="' + esc(name) + '">' + esc(name) + '</b>'
+        + '<span>' + num(ev.n || 0) + ' ' + T('literature records', '文献记录') + '</span></div>'
+        + '<div class="vd-arrow">→<small>' + T('vector-borne', '媒介传播') + '</small></div>'
+        + '<div class="vd-node vd-n-vector"><span class="vd-nlab">' + T('VECTORS', '媒介') + '</span>'
+        + '<b>' + num(vecs.length) + '</b><span>' + num(withHostVecs) + ' '
+        + T('with host records', '有宿主记录') + '</span></div>'
+        + '<div class="vd-arrow">→<small>' + T('infects', '侵染') + '</small></div>'
+        + '<div class="vd-node vd-n-host"><span class="vd-nlab">' + T('HOSTS', '宿主') + '</span>'
+        + '<b>' + num(hosts.length) + ' <em>GenBank</em> · ' + num(litHosts.length)
+        + ' <em>' + T('lit.', '文献') + '</em></b>'
+        + '<span>' + num(hostSeqs) + ' ' + T('GenBank sequences', 'GenBank 序列') + '</span></div>'
+        + '</div>';
+      html += '<div class="vd-sec"><div class="vd-sh"><h3>'
+        + T('Vectors & transmission modes', '媒介与传毒方式') + '</h3><span class="vd-n">'
+        + num(vecs.length) + ' ' + T('vectors from literature', '个文献媒介') + '</span></div>';
+      if (vecs.length) {
+        html += '<div class="vd-vgrid">' + vecs.map(function (x) {
+          return vectorCardHtml(x, (d.ev.vectors || {})[x.name] || {});
+        }).join('') + '</div>';
       } else {
-        html += '<div class="mnote">' + T('No records for this virus in the GenBank host layer.',
-          'GenBank 宿主层没有该病毒名的记录。') + '</div>';
+        html += '<div class="mnote">' + T('No literature vector records for this virus.',
+          '文献里没有该病毒的媒介记录。') + '</div>';
       }
-      html += '<div class="msec">' + T('Literature DOI', '文献 DOI') + '</div>' + doiBlock(ev.dois, 20)
-        + '<div class="macts"><a href="/network/" target="_blank">' + T('Open network graph →', '打开网络图 →') + '</a>'
-        + '<a href="/relations/explorer/?anchor=virus&virus=' + encodeURIComponent(name) + '" target="_blank">'
-        + T('Open in evidence explorer →', '在证据检索中打开 →') + '</a></div>';
+      html += '</div>';
+      html += '<div class="vd-sec"><div class="vd-sh"><h3>'
+        + T('Virus × vector × host triplets', '病毒 × 媒介 × 宿主三元组') + '</h3><span class="vd-n">'
+        + num(trips.length) + ' ' + T('literature claims', '条文献论断') + '</span>'
+        + (trips.length ? '<button class="vd-link vd-sp" data-vd-download="1">'
+          + T('Download TSV', '下载 TSV') + '</button>' : '') + '</div>'
+        + tripletTableHtml(trips, 'virus')
+        + (trips.length ? '<div class="mnote">'
+          + T('One row = one literature-backed virus × vector × host claim. Click a row for DOIs and vector context.',
+            '一行 = 一条文献支持的“病毒 × 媒介 × 宿主”论断；点行看 DOI 与媒介信息。')
+          + '</div>' : '') + '</div>';
+      html += '<div class="vd-sec"><div class="vd-sh"><h3>'
+        + T('Host range', '宿主谱') + '</h3><span class="vd-n">'
+        + num(hostGroups.length) + ' ' + T('genera', '属') + ' · '
+        + num(hosts.length + litOnlyHosts.length) + ' ' + T('hosts', '个宿主') + ' · '
+        + num(hostSeqs) + ' ' + T('GenBank sequences', '条 GenBank 序列') + '</span></div>';
+      if (hostGroups.length) {
+        html += '<div class="vd-hosts">' + hostGroupsHtml(hostGroups) + '</div>';
+        if (hostGroups.length > 12) {
+          html += '<button class="vd-more" data-vd-more="' + hostGroups.length + '">'
+            + T('Show all ' + num(hostGroups.length) + ' genera',
+              '显示全部 ' + num(hostGroups.length) + ' 个属') + '</button>';
+        }
+        if (litOnlyHosts.length) {
+          html += '<div class="mnote">'
+            + T('lit. = reported in the curated host-range / literature layer; no GenBank sequence.',
+              '文献 = 宿主范围/文献层记录，GenBank 无序列。') + '</div>';
+        }
+      } else {
+        html += '<div class="mnote">' + T('No host records for this virus.',
+          '没有该病毒的宿主记录。') + '</div>';
+      }
+      html += '</div>';
+      var dois = ev.dois || [];
+      html += '<div class="vd-sec"><div class="vd-sh"><h3>' + T('Literature DOI', '文献 DOI')
+        + '</h3><span class="vd-n">' + num(dois.length) + ' DOI</span></div>'
+        + '<details class="vd-details"><summary>'
+        + (dois.length ? T('Show ' + num(dois.length) + ' DOI records',
+          '展开 ' + num(dois.length) + ' 条 DOI') : T('No DOI records', '没有 DOI 记录'))
+        + '</summary>' + doiBlock(dois, 60) + '</details></div>';
+      html += '<div class="vd-actions">'
+        + '<a class="vd-btn primary" href="/relations/explorer/?anchor=virus&virus='
+        + encodeURIComponent(name) + '" target="_blank">'
+        + T('Open evidence explorer →', '在证据检索中打开 →') + '</a>'
+        + '<a class="vd-btn" href="/relations/?tab=virus&q='
+        + encodeURIComponent(name) + '&view=network&layer=gb" target="_blank" title="'
+        + esc(T('GenBank virus–host network, filtered to this virus; switch to the literature layer in the toolbar',
+          'GenBank 病毒–宿主网络，按本病毒筛选；可在工具栏切换到文献三元组层')) + '">'
+        + T('GenBank network view →', 'GenBank 网络视图 →') + '</a>'
+        + (vecs.length || trips.length
+          ? '<span class="mnote" style="margin:0 0 0 auto">'
+            + T('Click a vector card to open its detail; click a triplet row for DOIs.',
+              '点媒介卡看媒介详情；点三元组行看 DOI。') + '</span>'
+          : '')
+        + '</div>';
+      modalState.trips = trips;
       openModal(html);
     }).catch(function (e) {
       openModal('<div class="mh">' + esc(name) + '</div><div class="mnote">'
@@ -1437,9 +2277,9 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
           'GenBank 宿主层为主 · 文献证据为补充') + '</div>'
         + '<div class="mgrid">' + mcard(row[3] || 0, T('GenBank viruses', 'GenBank 病毒'))
         + mcard(row[4] || 0, T('GenBank seqs', 'GenBank 序列'))
-        + mcard(ev.n || 0, T('Literature records', '文献 records'))
-        + mcard(ev.nv || 0, T('Literature viruses', '文献 viruses'))
-        + mcard(ev.nvec || 0, T('Literature vectors', '文献 vectors')) + mcard(ev.nd || 0, 'DOI') + '</div>'
+        + mcard(ev.n || 0, T('Literature records', '文献记录'))
+        + mcard(ev.nv || 0, T('Literature viruses', '文献病毒'))
+        + mcard(ev.nvec || 0, T('Literature vectors', '文献媒介')) + mcard(ev.nd || 0, 'DOI') + '</div>'
         + '<div class="msec">' + T('Viruses in literature (by record count)', '文献里的病毒（按记录数）') + '</div>';
       if (vs.length) {
         html += '<div class="mscroll"><table class="mtab"><thead><tr><th>' + T('Virus', '病毒')
@@ -1454,11 +2294,20 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
         html += '<div class="mnote">' + T('No literature evidence records for this host.',
           '该宿主没有文献证据记录。') + '</div>';
       }
+      var trips = sortTrips((d.ev.triplets || []).filter(function (t) { return t[2] === name; }));
+      html += '<div class="vd-sec"><div class="vd-sh"><h3>'
+        + T('Virus × vector × host triplets (this host)', '病毒 × 媒介 × 宿主三元组（本宿主）')
+        + '</h3><span class="vd-n">' + num(trips.length) + ' '
+        + T('literature claims', '条文献论断') + '</span>'
+        + (trips.length ? '<button class="vd-link vd-sp" data-vd-download="1">'
+          + T('Download TSV', '下载 TSV') + '</button>' : '') + '</div>'
+        + tripletTableHtml(trips, 'host') + '</div>';
       html += '<div class="msec">' + T('Literature DOI', '文献 DOI') + '</div>' + doiBlock(ev.dois, 20)
         + '<div class="macts"><a href="/relations/hosts/?q=' + encodeURIComponent(name) + '" target="_top">'
-        + T('Open host tree (GenBank virus list) →', '打开寄主树（GenBank 病毒清单）→') + '</a>'
+        + T('Open host tree (GenBank virus list) →', '打开宿主树（GenBank 病毒清单）→') + '</a>'
         + '<a href="/relations/explorer/?anchor=host&host=' + encodeURIComponent(name) + '" target="_blank">'
         + T('Open in evidence explorer →', '在证据检索中打开 →') + '</a></div>';
+      modalState.trips = trips;
       openModal(html);
     }).catch(function (e) {
       openModal('<div class="mh">' + esc(name) + '</div><div class="mnote">'
@@ -1489,10 +2338,19 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
         + ((v.viruses || []).length > 40 ? '<div class="mnote">' + T('Showing first 40', '仅列前 40 个') + '</div>' : '')
         + '<div class="msec">' + T('Hosts (' + num((v.hosts || []).length) + ')', '宿主（' + num((v.hosts || []).length) + '）') + '</div>'
         + '<div class="mlist">' + (v.hosts || []).slice(0, 40).map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</div>'
-        + ((v.hosts || []).length > 40 ? '<div class="mnote">' + T('Showing first 40', '仅列前 40 个') + '</div>' : '')
+        + ((v.hosts || []).length > 40 ? '<div class="mnote">' + T('Showing first 40', '仅列前 40 个') + '</div>' : '');
+      var trips = sortTrips((d.ev.triplets || []).filter(function (t) { return t[1] === name; }));
+      html += '<div class="vd-sec"><div class="vd-sh"><h3>'
+        + T('Virus × vector × host triplets (this vector)', '病毒 × 媒介 × 宿主三元组（本媒介）')
+        + '</h3><span class="vd-n">' + num(trips.length) + ' '
+        + T('literature claims', '条文献论断') + '</span>'
+        + (trips.length ? '<button class="vd-link vd-sp" data-vd-download="1">'
+          + T('Download TSV', '下载 TSV') + '</button>' : '') + '</div>'
+        + tripletTableHtml(trips, 'vector') + '</div>'
         + '<div class="msec">' + T('Literature DOI', '文献 DOI') + '</div>' + doiBlock(v.dois, 20)
         + '<div class="macts"><a href="/relations/explorer/?anchor=vector&vector=' + encodeURIComponent(name) + '" target="_blank">'
         + T('Open in evidence explorer →', '在证据检索中打开 →') + '</a></div>';
+      modalState.trips = trips;
       openModal(html);
     });
   }
@@ -1500,24 +2358,33 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
   /* 三元组弹窗：病毒 × 媒介 × 宿主，带 GenBank 宿主对标记与 DOI */
   function tripletModal(row) {
     modalState = { kind: 'triplet', args: [row] };
-    var parts = String(row.modes || '').split('|').filter(Boolean);
-    var tags = parts.map(function (x) {
-      var cls = x.charAt(0) === 'p' ? 'p' : x.charAt(0) === 'm' ? 'm' : 'r';
-      return '<span class="tag ' + cls + '" data-def-label="' + esc(x.slice(2)) + '">' + esc(x.slice(2)) + '</span>';
-    }).join('');
+    var tags = modeTagsHtml(row.modes, 12);
     var qs = '?virus=' + encodeURIComponent(row.name) + '&vector=' + encodeURIComponent(row.vector)
       + '&host=' + encodeURIComponent(row.host);
     openModal('<div class="mh">' + esc(row.name) + ' × ' + esc(row.vector) + '</div>'
-      + '<div class="msub">' + T('Host: ', 'Host 宿主：') + '<b>' + esc(row.host) + '</b>'
+      + '<div class="msub">' + T('Host: ', '宿主：') + '<b>' + esc(row.host) + '</b>'
       + (row.hm ? '' : ' · <span class="tag">' + T('Host name not normalized', '宿主名未归一') + '</span>') + '</div>'
+      + '<div class="vd-entities">'
+      + '<button type="button" class="vd-entity" data-open-virus="' + esc(row.name) + '"><span>'
+      + T('VIRUS', '病毒') + '</span><b>' + esc(row.name) + '</b></button>'
+      + '<span class="vd-arrow">→</span>'
+      + '<button type="button" class="vd-entity vector" data-open-vector="' + esc(row.vector) + '"><span>'
+      + T('VECTOR', '媒介') + '</span><b>' + esc(row.vector) + '</b></button>'
+      + '<span class="vd-arrow">→</span>'
+      + '<button type="button" class="vd-entity host" data-open-host="' + esc(row.host) + '"><span>'
+      + T('HOST', '宿主') + '</span><b>' + esc(row.host) + '</b></button>'
+      + '</div>'
       + '<div class="mgrid">' + mcard(row.nd, 'DOI')
       + mcard(row.gb ? 1 : 0, T('GenBank host pair', 'GenBank 宿主对'))
       + '</div>'
       + '<div class="msec">' + T('Transmission modes', '传播方式') + '</div><div>'
-      + (tags || '<span class="mnote">' + T('Not annotated', '未标注') + '</span>') + '</div>'
+      + tags + '</div>'
       + '<div class="msec">' + T('Literature DOI', '文献 DOI') + '</div>' + doiBlock(row.dois, 30)
       + '<div class="macts"><a href="/relations/explorer/' + qs + '" target="_blank">'
-      + T('Open in evidence explorer →', '在证据检索中打开 →') + '</a></div>');
+      + T('Open in evidence explorer →', '在证据检索中打开 →') + '</a>'
+      + '<a href="/relations/?tab=triplet&q=' + encodeURIComponent(row.name)
+      + '&view=network" target="_blank">'
+      + T('Open triplet network →', '打开三元组网络 →') + '</a></div>');
   }
 
   function modeModal(layer, label) {
@@ -1559,6 +2426,7 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
     state.grp = '';
     state.tq = '';
     state.view = 'table';
+    if (tab !== 'virus' && tab !== 'host') state.vlayer = 'lit';
     $('chart').hidden = true;
     $('tableWrap').hidden = false;
     if ($('tq')) $('tq').value = '';
@@ -1665,6 +2533,7 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
       if (TABS.indexOf(pt) < 0) pt = 'virus';
       var pq = (P.get('q') || '').trim();
       if (pq) state.q = pq;
+      if (P.get('layer') === 'gb') state.vlayer = 'gb';
       setTab(pt, false);
       if (pq) $('q').value = pq;
       var pv = P.get('view');
@@ -1705,10 +2574,18 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
   });
   $('viewSwitch').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-view]');
-    if (!b) return;
-    state.view = b.getAttribute('data-view');
-    renderControls();
-    renderTable();
+    if (b) {
+      state.view = b.getAttribute('data-view');
+      renderControls();
+      renderTable();
+      return;
+    }
+    var lb = e.target.closest('button[data-vlayer]');
+    if (lb) {
+      state.vlayer = lb.getAttribute('data-vlayer');
+      renderControls();
+      renderTable();
+    }
   });
   window.addEventListener('resize', function () { if (chartInst) chartInst.resize(); });
   $('q').addEventListener('input', function (e) {
@@ -1783,8 +2660,8 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
     var label = el.getAttribute('data-def-label');
     var d = (state.data.definitions || {})[label] || {};
     if (!d.en && !d.zh) { hideDefpop(); return; }
-    defpop.innerHTML = '<b>' + esc(label) + '</b><div>' + esc(d.en || '') + '</div>'
-      + (d.zh ? '<div class="zh">' + esc(d.zh) + '</div>' : '');
+    defpop.innerHTML = '<b>' + esc(label) + '</b><div>'
+      + esc(T(d.en || d.zh || '', d.zh || d.en || '')) + '</div>';
     defpop.style.display = 'block';
     var r = el.getBoundingClientRect();
     var w = defpop.offsetWidth, h = defpop.offsetHeight;
@@ -1831,9 +2708,66 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
     renderTable();
   });
   $('modal').addEventListener('click', function (e) {
-    if (e.target.closest('.modal-x') || e.target.closest('.modal-veil')) closeModal();
+    if (e.target.closest('.modal-x') || e.target.closest('.modal-veil')) { closeModal(); return; }
+    var hg = e.target.closest('[data-hg]');
+    if (hg) {
+      var grp = hg.closest('.vd-hgrp');
+      if (grp) {
+        grp.classList.toggle('open');
+        hg.setAttribute('aria-expanded', grp.classList.contains('open') ? 'true' : 'false');
+      }
+      return;
+    }
+    var spMore = e.target.closest('[data-hsp-more]');
+    if (spMore) {
+      var sgrp = spMore.closest('.vd-hgrp');
+      if (sgrp) {
+        var on = sgrp.classList.toggle('allsp');
+        var sn = Number(spMore.getAttribute('data-hsp-more')) || 0;
+        spMore.textContent = on
+          ? T('Collapse species list', '收起物种列表')
+          : T('Show all ' + num(sn) + ' species', '显示全部 ' + num(sn) + ' 个种');
+      }
+      return;
+    }
+    var more = e.target.closest('[data-vd-more]');
+    if (more) {
+      var box = more.previousElementSibling;
+      while (box && !box.classList.contains('vd-hosts')) box = box.previousElementSibling;
+      if (box) {
+        var expanded = box.classList.toggle('expanded');
+        var n = Number(more.getAttribute('data-vd-more')) || 0;
+        more.textContent = expanded
+          ? T('Collapse genus list', '收起属列表')
+          : T('Show all ' + num(n) + ' genera', '显示全部 ' + num(n) + ' 个属');
+      }
+      return;
+    }
+    if (e.target.closest('[data-vd-download]') && modalState && modalState.trips) {
+      downloadTriplets(modalState.args[0], modalState.trips);
+      return;
+    }
+    var tr = e.target.closest('tr[data-vd-trip]');
+    if (tr && modalState && modalState.trips) {
+      var t = modalState.trips[Number(tr.getAttribute('data-vd-trip'))];
+      if (t) tripletModal(tripObj(t));
+      return;
+    }
+    var ov = e.target.closest('[data-open-vector]');
+    if (ov) { vectorModal(ov.getAttribute('data-open-vector')); return; }
+    var ovr = e.target.closest('[data-open-virus]');
+    if (ovr) { virusModal(ovr.getAttribute('data-open-virus')); return; }
+    var oh = e.target.closest('[data-open-host]');
+    if (oh) { hostModal(oh.getAttribute('data-open-host')); return; }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeModal(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest &&
+        e.target.closest('[data-hg]')) {
+      e.preventDefault();
+      e.target.closest('[data-hg]').click();
+    }
+  });
 
   /* ── 语言切换 ──────────────────────────────────────────────────────
    * docs/i18n.js 的 setLang() 先 apply() 再调用 window.PVDB_onLangChange(L)。
@@ -1883,6 +2817,6 @@ td.modes{font-size:10.5px;color:#5d6b7a;max-width:430px}
   boot();
 })();
 </script>
-<script src="/lib/ai-assistant.js?v=13" data-context="vector" defer></script>
+<script src="/lib/ai-assistant.js?v=19" data-context="vector" defer></script>
 </body>
 </html>

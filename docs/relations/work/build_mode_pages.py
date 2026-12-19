@@ -159,10 +159,10 @@ footer{{max-width:1560px;margin:0 auto;padding:0 18px 30px;font-size:11.5px;colo
 </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=10"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
 {body}
-<footer>Generated from the same assertion table as the Relations Explorer. Counts are evidence records, not GenBank accessions. · <a href="/relations/">Relations hub</a> · <a href="/relations/explorer/">Four-axis Explorer</a> · <a href="/methods.html">Methods &amp; limits</a></footer>
+<footer>Generated from the same assertion table as the Relations Explorer. Counts are evidence records, not GenBank accessions. · <a href="/relations/">Relations hub</a> · <a href="/relations/explorer/">Four-axis Explorer</a> · <a href="/help/#methods">Methods &amp; limits</a></footer>
 </body>
 </html>
 """

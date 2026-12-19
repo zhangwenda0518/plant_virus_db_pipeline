@@ -223,11 +223,19 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
     # binomial > genus).  A global "lowest NCBI name-class priority" rule let a
     # genus-level variant (e.g. Solanum) override another piece's species.
     piece_tid = {}
+    piece_variant = {}
+    piece_ambiguous = {}
     for piece, cands in queries.items():
         for v in cands:
             hit = matched_norm.get(norm(v))
             if hit:
                 piece_tid[piece] = (hit[0], hit[1])
+                piece_variant[piece] = norm(v)
+                cands_all = td.last_candidates.get(norm(v), [])
+                # 同名异物：同一 name class 内命中多个 taxid 才算歧义；
+                # 选值时已按植物优先（见 match_host_names）。
+                best_pri = min(c[0] for c in cands_all) if cands_all else hit[0]
+                piece_ambiguous[piece] = sum(1 for c in cands_all if c[0] == best_pri) > 1
                 break
 
     host_taxids = {m[1] for m in piece_tid.values()}
@@ -242,19 +250,25 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
     def host_display(piece):
         hit = piece_tid.get(piece)
         if not hit:
-            return None, None
-        tid = hit[1]
-        lin = host_lineage.get(tid, {})
+            return None, None, None
+        matched_tid = hit[1]
+        lin = host_lineage.get(matched_tid, {})
         get = lambda rank: h_names.get(lin.get(rank, 0), "") if lin.get(rank) else ""
-        name = get("species") or get("genus") or get("family") or get("order")
-        if not name:
-            return None, None
-        return name, (td.kingdom_of(tid), get("order"), get("family"), get("genus"))
+        rank = next((r for r in ("species", "genus", "family", "order") if get(r)), None)
+        if not rank:
+            return None, None, None
+        # 用与显示名同阶元的 taxid：原始 host 串常带变种/亚种/品种，
+        # 若直接保留 matched_tid，会出现「种名 + 变种 ID」的错位。
+        tid = lin.get(rank, matched_tid)
+        return get(rank), (td.kingdom_of(tid), get("order"), get("family"), get("genus"), tid), matched_tid
 
     # ── 3. aggregate pairs ───────────────────────────────────────────────
     pair_acc = collections.Counter()
     vtax = {}
     htax = {}
+    host_ambiguous = {}
+    host_variant = {}
+    host_matched = {}
     resolved_pieces = 0
     unresolved = collections.Counter()
     for tid, host, sp_ictv, sp_ncbi, family in rows:
@@ -272,12 +286,15 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
         for piece in host_clean.get(host, [clean_host(host)]):
             if not piece or HOST_BAD.match(piece):
                 continue
-            disp, tax = host_display(piece)
+            disp, tax, matched_tid = host_display(piece)
             if not disp:
                 unresolved[piece] += 1
                 continue
             resolved_pieces += 1
             htax.setdefault(disp, list(tax))
+            host_ambiguous[disp] = host_ambiguous.get(disp, False) or piece_ambiguous.get(piece, False)
+            host_variant.setdefault(disp, piece_variant.get(piece, ""))
+            host_matched.setdefault(disp, matched_tid)
             pair_acc[(vname, disp)] += 1
 
     print("resolved host pieces: %d, unresolved: %d" %
@@ -297,10 +314,13 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
         for piece in hosts:
             if not piece or HOST_BAD.match(piece):
                 continue
-            disp, tax = host_display(piece)
+            disp, tax, matched_tid = host_display(piece)
             if not disp:
                 continue
             htax.setdefault(disp, list(tax))
+            host_ambiguous[disp] = host_ambiguous.get(disp, False) or piece_ambiguous.get(piece, False)
+            host_variant.setdefault(disp, piece_variant.get(piece, ""))
+            host_matched.setdefault(disp, matched_tid)
             range_pairs.add((vname, disp))
     print("range union pairs: %d (species skipped: %d)" %
           (len(range_pairs), range_skipped))
@@ -335,10 +355,15 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
         "range_source": rel(range_path) if os.path.exists(range_path) else "",
         "unresolved_host_pieces": sum(unresolved.values()),
         "unresolved_distinct": len(unresolved),
+        "hosts_with_taxid": sum(1 for t in htax.values() if t[4]),
+        "host_taxid_ambiguous": sum(1 for v in host_ambiguous.values() if v),
         "note": (
             "GenBank host column from Plant_Virus_Full.Info.tsv. Host names are "
             "normalized via host_name_bridge + NCBI Taxonomy; unresolved strings "
-            "are dropped. `pairs[*][3]` says where a pair comes from: g = GenBank "
+            "are dropped. htax values are [group, order, family, genus, NCBI taxid]; "
+            "homonyms are resolved in favour of Viridiplantae and every choice is "
+            "audited in host_analysis/host_taxonomy.tsv. "
+            "`pairs[*][3]` says where a pair comes from: g = GenBank "
             "records, b = both, x = curated host-range table only (includes the "
             "literature `infects_host` merge). This is a host-range layer, not a "
             "transmission-route confirmation layer."
@@ -396,15 +421,37 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
         rel(assoc_path), os.path.getsize(assoc_path) / 1e6,
         ", ".join("%s=%s" % kv for kv in assoc_stats.items())))
 
+    # ── 4a. host identity table: name -> NCBI taxid + lineage ────────────
+    tax_tsv = os.path.join(out_dir, "host_analysis", "host_taxonomy.tsv")
+    os.makedirs(os.path.dirname(tax_tsv), exist_ok=True)
+    with open(tax_tsv, "w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
+        w.writerow(["Host", "TaxID", "Matched_TaxID", "Group", "Order", "Family",
+                    "Genus", "Ambiguous", "Candidates"])
+        for host in sorted(htax, key=lambda h: (htax[h][0], htax[h][2], h)):
+            group, order, family, genus, taxid = htax[host]
+            cands = td.last_candidates.get(host_variant.get(host, ""), [])
+            cand_parts = ["%s:%s" % (c[1], td.kingdom_of(c[1])) for c in cands]
+            if taxid not in {c[1] for c in cands}:
+                # matched_tid 可能是变种/亚种，TaxID 已归一到显示名同阶元
+                cand_parts.append("%s:%s" % (taxid, group))
+            w.writerow([host, taxid, host_matched.get(host), group, order, family, genus,
+                        1 if host_ambiguous.get(host) else 0, ";".join(cand_parts)])
+    print("wrote %s: %d hosts, %d with taxid, %d ambiguous" % (
+        rel(tax_tsv), len(htax),
+        sum(1 for t in htax.values() if t[4]),
+        sum(1 for v in host_ambiguous.values() if v)))
+
     # ── 4. rebuild the host tree (plant hosts only, full virus lists) ────
     host_viruses = collections.defaultdict(list)
     for v, h, _n, _src in plant_pairs:
         host_viruses[h].append(v)
     hosts = []
     for h, viruses in host_viruses.items():
-        kingdom, order, family, genus = htax[h]
+        _group, order, family, genus, taxid = htax[h]
         host = {
             "host": h,
+            "taxid": taxid,
             "family": family or "Unclassified",
             "order": order or "Unclassified",
             "genus": genus or "",
@@ -444,7 +491,7 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
                         "children": [
                             {"name": fam, "host_count": len(items),
                              "virus_links": sum(h["virus_count"] for h in items),
-                             "hosts": [{"name": h["host"],
+                             "hosts": [{"name": h["host"], "taxid": h["taxid"],
                                         "order": h["order"], "family": h["family"],
                                         "genus": h["genus"], "category": h["category"],
                                         "virus_count": h["virus_count"],
@@ -466,7 +513,8 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
                 "children": [
                     {"name": fam, "host_count": len(items),
                      "virus_links": sum(h["virus_count"] for h in items),
-                     "hosts": [{"name": h["host"], "order": h["order"],
+                     "hosts": [{"name": h["host"], "taxid": h["taxid"],
+                                "order": h["order"],
                                 "family": h["family"], "genus": h["genus"],
                                 "category": h["category"],
                                 "virus_count": h["virus_count"],
@@ -481,8 +529,9 @@ def build(tsv, taxdump_dir, bridge_path, range_path, out_dir, assoc_out=None):
         "note": (
             "Rebuilt from docs/data/virus_host_full.json (current "
             "Plant_Virus_Full.Info.tsv). GenBank host layer, plant hosts only. "
-            "Every host carries its complete virus list (`viruses`); "
-            "`examples` keeps the old 5-name preview for backward compatibility. "
+            "Every host carries its NCBI taxid (`taxid`) and its complete virus "
+            "list (`viruses`); `examples` keeps the old 5-name preview for "
+            "backward compatibility. "
             "Crop categories are curated navigation rules, not an official "
             "classification."
         ),
