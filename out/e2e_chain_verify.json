@@ -1,0 +1,156 @@
+{
+  "started_at": "2026-12-17T20:14:25Z",
+  "tmp": "C:\\Users\\17711\\AppData\\Local\\Temp\\pvdb_e2e_ts031re6",
+  "checks": [
+    {
+      "name": "api_gateway_health",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "api_catalog_lists_aggregate",
+      "ok": true,
+      "detail": "modules=28 custom=61"
+    },
+    {
+      "name": "analyze_service_health",
+      "ok": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "agent_runtime_health",
+      "ok": true,
+      "detail": "http://127.0.0.1:2854"
+    },
+    {
+      "name": "token_admin_create",
+      "ok": true,
+      "detail": "HTTP 201 prefix=pvdb_ak_UMrJ"
+    },
+    {
+      "name": "mcp_initialize",
+      "ok": true,
+      "detail": "server=plant-virus-db-agent"
+    },
+    {
+      "name": "mcp_tools_list",
+      "ok": true,
+      "detail": "23 tools"
+    },
+    {
+      "name": "mcp_api_catalog",
+      "ok": true,
+      "detail": "snapshot=2026-12-07"
+    },
+    {
+      "name": "mcp_aggregate_dataset",
+      "ok": true,
+      "detail": "rows=3 total_groups=81 top={'VMR_Family': 'Geminiviridae', 'count': 2096}"
+    },
+    {
+      "name": "mcp_dataset_query",
+      "ok": true,
+      "detail": "total=629 rows=2"
+    },
+    {
+      "name": "mcp_cohort_report",
+      "ok": true,
+      "detail": "total=629 sample=2"
+    },
+    {
+      "name": "mcp_resolve_virus_name",
+      "ok": true,
+      "detail": "first=Begomovirus coheni"
+    },
+    {
+      "name": "mcp_get_sequence",
+      "ok": true,
+      "detail": "6409 chars"
+    },
+    {
+      "name": "mcp_plan_local_analysis",
+      "ok": true,
+      "detail": "overrides=1"
+    },
+    {
+      "name": "mcp_submit_analysis",
+      "ok": true,
+      "detail": "task=task_8c2572c7149966eb20446174 job=anl_20261217_201428_6914980b"
+    },
+    {
+      "name": "mcp_idempotent_retry",
+      "ok": true,
+      "detail": "same_task=True"
+    },
+    {
+      "name": "mcp_job_completed",
+      "ok": true,
+      "detail": "status=completed stages=working:20 → working:20 → working:20 → completed:100"
+    },
+    {
+      "name": "mcp_analysis_result",
+      "ok": true,
+      "detail": "n_classified=1 primary=NC_001367.1 deliverables=3"
+    },
+    {
+      "name": "analyze_result_payload",
+      "ok": true,
+      "detail": "HTTP 200 keys=['blocks', 'data_version', 'engine_version', 'generated', 'job_id', 'manifest', 'ok', 'params']"
+    },
+    {
+      "name": "analyze_file_summary_tsv",
+      "ok": true,
+      "detail": "373 bytes"
+    },
+    {
+      "name": "analyze_download_zip",
+      "ok": true,
+      "detail": "files=['README.txt', 'blocks.json', 'closest_hits.tsv', 'manifest.json', 'orfs.tsv', 'summary.tsv', 'tree.newick', 'uncertain/README.txt', 'uncertain/reasons.json']"
+    },
+    {
+      "name": "export_task_result_html",
+      "ok": true,
+      "detail": "bytes=22913 sha=754ae33c880a"
+    },
+    {
+      "name": "export_task_result_markdown",
+      "ok": true,
+      "detail": "file=task_8c2572c7149966eb20446174.md bytes=6220"
+    },
+    {
+      "name": "export_task_result_csv",
+      "ok": true,
+      "detail": "file=task_8c2572c7149966eb20446174.csv bytes=369"
+    },
+    {
+      "name": "export_task_result_svg",
+      "ok": true,
+      "detail": "file=task_8c2572c7149966eb20446174.svg bytes=2527"
+    },
+    {
+      "name": "export_task_result_json",
+      "ok": true,
+      "detail": "file=task_8c2572c7149966eb20446174.json bytes=36396"
+    },
+    {
+      "name": "mcp_list_analyses",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "mcp_schema_error_contract",
+      "ok": true,
+      "detail": "code=invalid_arguments"
+    }
+  ],
+  "artifacts": {
+    "html_report": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\out\\e2e_tmv_report.html"
+  },
+  "summary": {
+    "n": 28,
+    "passed": 28,
+    "failed": 0,
+    "ok": true
+  },
+  "finished_at": "2026-12-17T20:14:32Z"
+}

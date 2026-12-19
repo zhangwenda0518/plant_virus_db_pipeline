@@ -1,0 +1,176 @@
+{
+  "observed_date": "2026-12-18 Asia/Shanghai",
+  "compiled_utc": "2026-12-17T18:28:41.600809+00:00",
+  "scope": "Read-only article, page and software metadata review; no third-party analysis jobs or remote MCP tools invoked. Live observations are not release dates.",
+  "articles": [
+    {
+      "file": "PhageScope2.pdf",
+      "doi": "10.1093/nar/gkag1226",
+      "section": "Database",
+      "pages": 7,
+      "sha256": "1bef46cc1ff97fcbc4dc159ff2d7abf78195329fc951c688d9d5a447b14dfec4",
+      "reviewed": "Main PDF, not supplementary files"
+    },
+    {
+      "file": "PhaBOX2.pdf",
+      "doi": "10.1093/nar/gkag382",
+      "section": "Web Server",
+      "pages": 8,
+      "sha256": "a1f4a0ef0b47454cae1a12d6f7b0e7077a22dc6ae8163406f9afef6307266f5d",
+      "reviewed": "Main PDF, not supplementary files"
+    }
+  ],
+  "repositories": [
+    {
+      "repository": "https://github.com/deepomicslab/PhageScope",
+      "ref": "91e80492ca0bfd724835eb964f8dbc8d170296e0",
+      "file_count": 53,
+      "tree_truncated": false,
+      "checked_blobs": {
+        "Tutorial/Ana_docs/Analysis_introduction.md": "7b892e621be831a6fd1f4b270276ce756184c80c",
+        "README.md": "4c6460e8fd0c0f1c7d96d515921afe6b180cdf23"
+      }
+    },
+    {
+      "repository": "https://github.com/yiyabo/phageagent-mcp",
+      "ref": "80a92afc8d9528a76acb38cbffc297a515036d6e",
+      "file_count": 20,
+      "tree_truncated": false,
+      "checked_blobs": {
+        ".github/workflows/check-tools-doc.yml": "25bc3bbbe292d6b6e87a8d25075ff0578430b3c8",
+        "scripts/check_tools_doc.py": "857cdcdfb91be6d64ac03e42b7668aebedce1e73",
+        "docs/intro-zh.md": "b7a67267acd07e902898b4c7b3a2d53dbc3ab5e1",
+        "PRIVACY.md": "0a2a80cf6cfa54b4d6f21578197e761ddbd9e8c8",
+        "README.md": "50d7d024e135117a386be68672a77c1d2bfc1f74",
+        "registry/server.json": "61da07ffb2fe4816aafb6a3542b4f06469748e50"
+      }
+    },
+    {
+      "repository": "https://github.com/KennthShang/PhaBOX",
+      "ref": "bcf06fdfd250ee53bf0bec42c279e0eb96346a27",
+      "file_count": 47,
+      "tree_truncated": false,
+      "checked_blobs": {
+        "src/phabox2/__init__.py": "30fd1514c024deedf367af6b7dca27e6debbb6dc",
+        "LICENSE.md": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+        "pyproject.toml": "579cab81a3681f427de2f87fe51a930321d0e5bf",
+        ".github/workflows/python-package-conda.yml": "26f6f8d5c70c8acd057c9e0ad940a8a71cb60095",
+        "README.md": "e85145f614b7b0e5ef358ad98ad3bd1d0f26ae36"
+      }
+    }
+  ],
+  "observations": {
+    "phagescope": {
+      "page": "https://phagescope.deepomics.org/",
+      "home_displayed": 2576926,
+      "latest_visible_update": "2.1.2 (2026.12.15)",
+      "paper_table_1_searchable": 2576925,
+      "repo_readme": 873718,
+      "paper_p4_annotated": 1350636,
+      "paper_p4_mapped": 1226289,
+      "paper_p6_index": 1222788,
+      "paper_p6_retrievable": 1218597
+    },
+    "phabox": {
+      "page": "https://phage.ee.cityu.edu.hk/",
+      "example_link": true,
+      "package": "2.2",
+      "package_init": "2.1.11"
+    },
+    "mcp": {
+      "readme_rows": 21,
+      "tools_list_runtime": "not tested",
+      "docs_check": "scripts/check_tools_doc.py:31-57; .github/workflows/check-tools-doc.yml:3-9"
+    }
+  },
+  "pvdp": {
+    "example_path": "/examples/",
+    "public_get": [
+      404,
+      404
+    ],
+    "local_html": true,
+    "help_refs": [
+      "docs/help/index.html:223",
+      "docs/help/index.html:232",
+      "docs/help/index.html:243"
+    ],
+    "public_repo_default_ref": "ff516eee976f020281f4ba3f73ec9068a6e077bd",
+    "public_root_names": [
+      ".github",
+      ".gitignore",
+      "1.Prepare_plant_virus_pipeline",
+      "10.virus_photos",
+      "11.antiviral_genes",
+      "12.pamirdb",
+      "2.Build_plant_virus_db",
+      "3.virus_explorer",
+      "4.virus_primer",
+      "5.host_classify",
+      "6.knowledge_rag",
+      "7.literature_tracker",
+      "8.plant-insect",
+      "8.virus_profile",
+      "9.metabuli",
+      "CHANGELOG.md",
+      "README.md",
+      "USER.md",
+      "config.py",
+      "deploy_photos.sh",
+      "docs",
+      "plant-virus.conf",
+      "requirements.txt",
+      "run_all.sh"
+    ],
+    "public_root_truncated": false,
+    "license_page": "docs/license.html:30-31",
+    "local_decorators": 20,
+    "bundled_decorators": 13,
+    "skill_text_claim": 11,
+    "help_text_claim": 13,
+    "refs": [
+      "skills/plant-virus-db/SKILL.md:18",
+      "docs/help/api.html:285",
+      "19.api_gateway/mcp_server.py:305-933",
+      "publication/webserver-evaluation/Public_status_20261218.md:12-23",
+      "publication/webserver-study/Study_protocol.md:7-9",
+      "publication/webserver-review/Assessment.md:26-34",
+      "publication/submission/Proposal.md:1"
+    ],
+    "local_vs_public": {
+      "datasets": {
+        "left": 75,
+        "right": 72,
+        "only_left": 3,
+        "only_right": 0,
+        "duplicates_right": 0
+      },
+      "documents": {
+        "left": 34,
+        "right": 34,
+        "only_left": 0,
+        "only_right": 0,
+        "duplicates_right": 0
+      },
+      "custom": {
+        "left": 60,
+        "right": 57,
+        "only_left": 3,
+        "only_right": 0,
+        "duplicates_right": 0
+      }
+    },
+    "catalogue_operations": 164,
+    "ops_missing_openapi": 0,
+    "pilot_returns": {
+      "private-pilot": 0,
+      "private-pilot-v2": 0
+    },
+    "snapshot_status": {
+      "snapshot": "HOLD",
+      "local_channels": "MATCH",
+      "live_alignment": "REVIEW",
+      "service_directory": "REVIEW"
+    }
+  }
+}

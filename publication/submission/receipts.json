@@ -1,0 +1,194 @@
+{
+  "inventory": {
+    "edition": "2026-12-17-rc2",
+    "rc_internal_digests": {
+      "manifest.json": true,
+      "counts.tsv": true
+    },
+    "source_files": 15,
+    "files_different_from_rc": [],
+    "current_version_stamp": "2026-12-07",
+    "current_stamp_sha256": "c22f8682b48dba4a2dc690653b300646d70f2060ac2af2c030b8dff4872d8093",
+    "current_correspondence": {
+      "Full": {
+        "header_excess": 1982,
+        "metadata_excess": 1981,
+        "repeat_headers": 0,
+        "repeat_rows": 1,
+        "blanks": 0,
+        "classification": "Unequal inventories"
+      },
+      "Ref": {
+        "header_excess": 308,
+        "metadata_excess": 308,
+        "repeat_headers": 0,
+        "repeat_rows": 0,
+        "blanks": 0,
+        "classification": "Unequal inventories"
+      },
+      "Ref.nr": {
+        "header_excess": 0,
+        "metadata_excess": 0,
+        "repeat_headers": 0,
+        "repeat_rows": 0,
+        "blanks": 0,
+        "classification": "Aligned"
+      },
+      "Ref.species_rep": {
+        "header_excess": 0,
+        "metadata_excess": 0,
+        "repeat_headers": 0,
+        "repeat_rows": 0,
+        "blanks": 0,
+        "classification": "Aligned"
+      }
+    },
+    "reported_exceptions": [
+      "Ref: exact ordered identifier check failed",
+      "Full: exact ordered identifier check failed",
+      "Prior accession map: different number of rows from parent",
+      "Prior duplicate audit: different input/output counts"
+    ]
+  },
+  "skills": {
+    "plant-virus-db": {
+      "sha256": "142a8a78ad05543e5f33d30a7b349196c604de45041b95da4255aef07215e56b",
+      "folder_match": true,
+      "description": true,
+      "version": "1.0.0",
+      "heading": true,
+      "relative_links": 1,
+      "missing_links": 0,
+      "mentions_citation": true,
+      "mentions_caveat": true,
+      "mentions_pvdp": true
+    },
+    "plant-virus-evidence": {
+      "sha256": "8be7f99398f5427d689ba63c5eda38977f2209ecad2c27dc9eea8d7bd23694df",
+      "folder_match": true,
+      "description": true,
+      "version": "1.0.0",
+      "heading": true,
+      "relative_links": 0,
+      "missing_links": 0,
+      "mentions_citation": true,
+      "mentions_caveat": true,
+      "mentions_pvdp": true
+    },
+    "plant-virus-workflow": {
+      "sha256": "0186f2e7c38dc77a824c1903ff4eb24d7e90814e4b1e8626ac3a0f0af28b1f15",
+      "folder_match": true,
+      "description": true,
+      "version": "1.0.0",
+      "heading": true,
+      "relative_links": 0,
+      "missing_links": 0,
+      "mentions_citation": true,
+      "mentions_caveat": true,
+      "mentions_pvdp": true
+    }
+  },
+  "rag": {
+    "matched_receipt": true,
+    "primary": {
+      "n": 594,
+      "baseline_full": 432,
+      "later_full": 474,
+      "both_full": 406,
+      "neither_full": 94,
+      "improved": 68,
+      "regressed": 26,
+      "change_percentage_points": 7.070707070707071,
+      "mcnemar_two_sided_exact": 1.73169122624538e-05,
+      "question_generation_models": {
+        "deepseek-chat": 594
+      }
+    },
+    "chunk_name_sensitivity": {
+      "group_count": 140,
+      "cluster_size_range": [
+        2,
+        16
+      ],
+      "delta_pp": 7.071,
+      "percentile95_pp": [
+        3.559,
+        10.72
+      ]
+    },
+    "secondary_counts_baseline_later": {
+      "grounded": [
+        536,
+        572
+      ],
+      "hallucination": [
+        42,
+        19
+      ],
+      "citation_valid": [
+        594,
+        593
+      ],
+      "anchor_hit_in_citations": [
+        569,
+        566
+      ]
+    },
+    "retrieval": {
+      "r10": 0.9362,
+      "mrr": 0.5273,
+      "n": 596,
+      "hits": 558,
+      "ci95": [
+        0.9137,
+        0.9532
+      ]
+    }
+  },
+  "agent": {
+    "sha256": "7fcb5ba3b757a951a944125880dce97dc369594bf85eae3a8b2d0f3e1b7c7e9e",
+    "items": 155,
+    "distinct_questions": 155,
+    "difficulty": {
+      "easy": 43,
+      "hard": 46,
+      "medium": 66
+    },
+    "task_families": 6,
+    "unanswerable": 20,
+    "with_source_file_field": 155
+  },
+  "returns": {
+    "private-pilot": {
+      "version": "pilot-1",
+      "participant_allocations": 28,
+      "participant_returns": 0,
+      "allocations_without_return": 28,
+      "primary_expert_returns": 0,
+      "primary_experts_expected": 2,
+      "adjudication_file_present": false
+    },
+    "private-pilot-v2": {
+      "version": "pilot-2",
+      "participant_allocations": 28,
+      "participant_returns": 0,
+      "allocations_without_return": 28,
+      "primary_expert_returns": 0,
+      "primary_experts_expected": 2,
+      "adjudication_file_present": false
+    }
+  },
+  "historical_mcp": {
+    "sha256": "ba97d29863173b7f5e1e9c1f6396f29ad567b807ecf99fdf9dbbcea34ce9101a",
+    "time": "2026-12-09T13:01:00+00:00",
+    "registered": 13,
+    "cases": 87,
+    "passed": 87,
+    "sections": {
+      "inventory": 5,
+      "tool": 70,
+      "resource": 9,
+      "prompt": 3
+    }
+  }
+}

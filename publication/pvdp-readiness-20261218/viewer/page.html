@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src @@HASHES@@; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Compare catalogue, indexed, online and print years in 200 sampled literature records, or check a local TSV file in your browser.">
+<title>Publication year check · PVDP</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23087872'/%3E%3Cpath fill='%23fff' d='M4 2h5a4 4 0 0 1 0 8H7v4H4Zm3 2v4h2a2 2 0 0 0 0-4Z'/%3E%3C/svg%3E">
+<style>@@CSS@@</style>
+</head>
+<body>
+<a href="#records" class="skip" data-zh="跳转至记录">Skip to records</a>
+<header><div class="wrap bar">
+  <a class="logo" href="@@SITE@@/" aria-label="PVDP"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor"/><path stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M8 24C9 14 13 8 24 7c0 12-6 16-14 15m0-1 9-9"/></svg>PVDP</a>
+  <span class="divider" aria-hidden="true">/</span><a class="trail" href="@@SITE@@/help/#examples" data-zh="帮助与示例">Help &amp; examples</a>
+  <button type="button" id="lang" lang="zh-Hans" data-zh="English">中文</button>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div><p class="kicker" data-zh="文献核对">LITERATURE TRACKER</p>
+      <h1 data-zh="核对文献发表年份">Publication year check</h1>
+      <p class="sub" data-zh="同一篇论文可能有不同的年份。先核对 DOI，再分别比较索引年、在线发表年和印刷年。">One article can have several dates. Check the DOI first, then compare the indexed, online and print years.</p>
+    </div>
+    <div class="file-actions"><button type="button" class="primary" id="import"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" width="18" height="18" aria-hidden="true"><path d="M12 16V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg><span data-zh="选择本地 TSV">Open local TSV</span></button>
+      <input type="file" id="file" accept=".tsv,.txt,text/tab-separated-values" hidden>
+      <button type="button" class="link" id="format-open" aria-controls="format" data-zh="格式和样例文件">Format &amp; sample files</button>
+    </div>
+  </div>
+  <p class="privacy" data-zh="文件仅在当前页面内存中处理，不上传、不自动检索，也不保存。刷新或切换回示例即可清除已导入的记录。">Files stay in this tab. Nothing is uploaded, looked up or saved automatically. Reload or switch back to the example to clear imported records.</p>
+  <div id="alert" class="error" role="alert" hidden></div>
+  <details id="format" class="sheet">
+    <summary data-zh="输入说明与文件下载">Input guide and files</summary>
+    <div class="content">
+      <p data-zh="请使用 UTF-8 编码的制表符分隔文件（1 至 1,000 行，至多 2 MiB）。每行须有唯一的 PMID。保留表头顺序，用空单元格表示缺失值。年份须为四位数，DOI 可使用标识符或 doi.org 链接。">Use a UTF-8 tab-separated file (1–1,000 rows, up to 2 MiB). Use one unique PMID per row and keep the header order. Leave missing cells empty. Use four-digit years and either plain DOIs or doi.org links.</p>
+      <p data-zh="可选择 8 列简表或 11 列完整样例。简表由你提供两方的书目信息，页面不会向外查询。填入在线年或印刷年时，三处 DOI 必须一致，否则系统无法确认是同一篇论文。若只比较本地和索引信息，留空最后三列。">Use the eight-column template or the complete eleven-column example. Supply the comparison fields yourself; this page does not query a service. For online or print dates, all three DOIs must agree. To compare only catalogue and index values, leave the last three columns blank.</p>
+      <code class="fields">pmid · doi · local_year · med_doi · med_year · crossref_doi · online_year · print_year</code>
+      <p data-zh="在完整样例中，row 是唯一行号；med_status 和 crossref_status 为各自的查询状态。ok 标明该来源返回了记录，并不意味着所有字段齐全。not_compared 表示未核对。导出结果会新增四列比较标签，不作为输入文件。">In the full sample, row is a unique row label. med_status and crossref_status record the outcome for each provider. ‘ok’ means a record was returned, not that every field is present. ‘not_compared’ means no comparison was made. Result exports add four labels and are not input files.</p>
+      <div class="buttons"><button type="button" id="template" data-zh="8 列模板 · 含一行示例">8-column template · 1 example row</button><button type="button" id="example-file" data-zh="原始示例 · 200 行 TSV">Example input · 200 rows</button><button type="button" id="receipt" data-zh="示例来源与校验值 · JSON">Example metadata · JSON</button></div>
+    </div>
+  </details>
+  <noscript>Enable JavaScript to compare records. The archived sample has 200 records. DOI values match in 193 of 193 comparable pairs. Of 16 differences from the online year, 14 match the print year. The remaining two lack a print year.</noscript>
+  <section class="sheet presentation" aria-labelledby="data-label">
+    <div class="topline"><h2 id="data-label"></h2><button id="restore" class="link" type="button" hidden data-zh="恢复 200 条示例">Restore 200-row example</button><span class="stamp" id="asof" data-zh="外部核对 · 2026 年 12 月 18 日 UTC">Compared 18 Dec 2026 UTC</span></div>
+    <div class="plot">
+      <div class="chart">
+        <div class="legend"><span class="same" data-zh="一致">Match</span><span class="different" data-zh="不同">Different</span><span class="unavailable" data-zh="无法比较">Unavailable</span></div>
+        <div id="bars"></div>
+        <p class="fine" id="denominator"></p>
+      </div>
+      <aside class="interpret"><div id="finding-label" class="kicker" data-zh="如何解读年份差异">READING THE DIFFERENCE</div><div id="finding" aria-live="polite"></div>
+        <button type="button" class="link" id="review" data-zh="查看年份差异 →">Review different years →</button>
+      </aside>
+    </div>
+    <div id="guide"><span data-zh="示例 L094：索引年与印刷年均为 2023，在线发表年为 2022。三个 DOI 一致。">Example L094: the index and print years are 2023, while the online year is 2022. All three DOIs agree.</span> <button type="button" class="link" id="inspect" data-zh="打开记录 L094">See record L094</button></div>
+  </section>
+  <section class="sheet" id="records" aria-labelledby="record-title">
+    <div class="controls"><h2 id="record-title" tabindex="-1" data-zh="逐条核对">Inspect records</h2>
+      <button type="button" id="export"><span data-zh="导出筛选结果">Export filtered TSV</span> <span id="export-count"></span></button>
+    </div>
+    <div class="filters">
+      <label for="group"><span data-zh="比较类型">Comparison</span><select id="group"></select></label>
+      <label for="search"><span data-zh="行号、PMID、DOI 或年份">Row, PMID, DOI or year</span><input type="search" id="search" autocomplete="off" maxlength="256" placeholder="L094"></label>
+      <button type="button" id="clear" class="link" data-zh="重置筛选">Clear filters</button>
+    </div>
+    <div class="status" role="status" id="count"></div>
+    <table aria-labelledby="record-title" id="table">
+      <thead><tr><th scope="col" data-zh="记录 / PMID">Record / PMID</th><th scope="col" data-zh="DOI 核对">DOI check</th><th scope="col" data-zh="本地年">Local</th><th scope="col" data-zh="索引年">Index</th><th scope="col" data-zh="在线年">Online</th><th scope="col" data-zh="印刷年">Print</th><th scope="col" data-zh="本地年与出版年">Local vs. publication dates</th></tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    <p id="empty" hidden data-zh="没有符合条件的记录。可清除筛选或更改检索词。">No matching records. Clear the filters or change your search.</p>
+    <nav class="pager" aria-label="Records"><button id="prev" type="button" data-zh="上一页">Previous</button><span id="page"></span><button id="next" type="button" data-zh="下一页">Next</button></nav>
+  </section>
+  <details class="sheet" id="provenance">
+    <summary data-zh="资料来源、统计规则与局限">Sources, definitions and limits</summary>
+    <div class="content">
+      <h3 data-zh="存档示例">Archived example</h3>
+      <p data-zh="从本地文献追踪文件的 33,325 个唯一 PMID 中，按固定散列顺序选出 200 个，不按年份或主题筛选，不替换缺失项。文件标记为 2026-10-16 14:24:16（时区未注明），不是当前在线文献总量、筛选后的专题集、问答语料或整个平台的论文快照。">We selected 200 of 33,325 unique PMIDs from a local literature tracker file by a fixed hash order, with no topic or year filters or replacements. Its timestamp was 2026-10-16 14:24:16 (zone unspecified). It is not the live literature total, a curated subset, the Q&amp;A corpus or the entire platform snapshot.</p>
+      <p data-zh="索引信息取自 Europe PMC 的 MED 记录。仅在本地和索引 DOI 一致时按该 DOI 核对 Crossref 登记信息；在线年和印刷年仅来自 published-online 与 published-print。本例核对于 2026-12-18 02:28 UTC，外部记录后来可能变化。">Index values come from MED records in Europe PMC. Crossref records were checked by DOI only where catalogue and index DOIs matched. Online and print years use published-online and published-print only. These fields were retrieved on 18 December 2026 at 02:28 UTC; providers may update records later.</p>
+      <h3 data-zh="如何解释结果">Interpreting the output</h3>
+      <p data-zh="匹配比例的分母仅含两侧有值的记录。灰色表示缺失，不计作不一致。仅当三个年份都有值时才判定匹配哪一种出版年。在线年不同但印刷年吻合，可能源自日期口径，而不是论文不一致。需回到原始出处核实，页面不会改写记录。">Ratios use only pairs with both values. Grey means unavailable, not a disagreement. The last column requires all three years. A different online year and matching print year can reflect date conventions rather than different articles. Review the original source; no record is corrected automatically.</p>
+      <p data-zh="两个来源可能共享上游数据，字段一致并非独立专家验证。这项核对不衡量全文质量、专题相关性或任何生物学结论。自带数据的统计来自你填写的字段，不是在线检索结果。">Sources can share upstream metadata. Agreement does not constitute independent expert validation. This check does not assess article quality, topical relevance or any biological claim. An imported table is compared as supplied, not checked against live services.</p>
+      <p><a href="https://europepmc.org/RestfulWebService" target="_blank" rel="noopener noreferrer">Europe PMC REST</a> · <a href="https://www.crossref.org/documentation/retrieve-metadata/rest-api/" target="_blank" rel="noopener noreferrer">Crossref REST</a></p>
+    </div>
+  </details>
+</main>
+<footer class="wrap"><span>Plant Virus Database Platform</span><a href="@@SITE@@/help/#examples" data-zh="更多示例">More examples</a><a href="@@SITE@@/privacy.html" data-zh="隐私说明">Privacy</a></footer>
+<script id="archive" type="application/json">@@PAYLOAD@@</script>
+<script>@@ENGINE@@</script>
+<script>@@UI@@</script>
+</body></html>

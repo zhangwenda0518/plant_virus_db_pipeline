@@ -1,0 +1,39 @@
+% Requires: \usepackage{booktabs,tabularx,amssymb,textcomp}
+% Define once in the preamble:
+\providecommand{\C}{\textbullet}\providecommand{\P}{$\circ$}\providecommand{\N}{---}
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Comparison of PVDP with representative plant-virus resources. Filled circle, first-class curated feature; half circle, partial or derived; em dash, not available. Units differ by column (accession, species, isolate, datasheet) and totals are therefore not comparable across columns. Counts for PVDP are from the frozen snapshot VERSION=2026-12-07; counts for PVDive and PVDCDB are from their published papers/APIs; capability cells for DPV, PLVdb and ViralZone are qualitative and taken from their official sites (accessed 2026-12-07).}
+\label{tab:comparison}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.55cm}*{7}{>{\raggedright\arraybackslash}X}@{}}
+\toprule
+\textbf{Dimension} & \textbf{PVDP} & \textbf{PVDive} & \textbf{PVDCDB} & \textbf{DPV} & \textbf{PLVdb} & \textbf{ViralZone} & \textbf{ICTV VMR} \\
+\midrule
+\textbf{Primary record unit} & \C GenBank accession $\rightarrow$ sequence / species & \C Isolate / sample (DSMZ collection) & \C Curated virus record (AVD-V) & \C Virus description (datasheet) & \C Species / sequence record & \C Family / genus entry & \C Species taxon \\
+\textbf{Taxonomic baseline} & \C ICTV MSL41 (2026-03-20) + NCBI taxid; 5,189 labels (NR) & \C DSMZ names; WFO / ChecklistBank host backbone & \C Internal AVD-V identifiers & \C Names as used per datasheet & \C Own species labels & \P ICTV-aligned, family / genus level & \C Authoritative \\
+\textbf{Plant-virus species coverage} & \C 2,607 official MSL41 species; 2,603 / 2,782 (93.6\%) of strict plant universe & \C 2,832 virus names & \C \textasciitilde{}5,000 virus / subviral records & \P Datasheets only (count not asserted) & \P Per-site count (not measured here) & \P Family / genus level & \C 17,554 species; 2,782 with plant hosts \\
+\textbf{Sequence records} & \C 8,575 NR refs (8,787 clustered); 213,112 full records & \P 1,141 accessions & \P 38,272 accessions & \N & \P Sequences per record & \N & \N \\
+\textbf{Genome annotation} & \P CDS tables (QC-flagged) + maps; below DPV curation for some taxa & \P Sequence viewer; no CDS tables & \P Sequence retrieval; no CDS tables & \C Curated descriptive text + figures & \N & \P Schematic genomes & \N \\
+\textbf{Detection primers} & \C 83,830 PCR / qPCR pairs (4,789 species) + 21,740 LAMP sets (7,235 rank-1) & \N & \N & \P Some assays in text & \N & \N & \N \\
+\textbf{3D structures} & \C 48,795 RVPSD models (4,224 species); 14,508 best (4,067); 13,519 Atlas (4,448) & \N & \P 4,962 (AFDB 4,668 + PDB 294) & \N & \N & \P Some PDB links & \N \\
+\textbf{Host / vector / transmission} & \C 15,657 host links (3,260 hosts); 1,910 viruses with vector associations (2,092 triplets; 1,768 unique); evidence tiers & \C 267 standardized hosts & \C \textasciitilde{}1,900 hosts; virus-host links & \P Narrative & \P Host fields & \P Narrative & \P Host source only \\
+\textbf{Disease / symptom} & \P 379 disease entities (88.9\% supported); 7,122 photos (10.9\% of species have ≥1) & \P Weak (host / isolate-centric) & \C 4,831 diseases; 4,870 disease-symptom relations & \P Plate figures & \N & \N & \N \\
+\textbf{Control / quarantine} & \C 7,649 records; 3,048 strategy relations; 1,954 quarantine entries / 33 jurisdictions & \N & \C 2,156 records + EPPO 455 & \P Narrative & \N & \N & \N \\
+\textbf{Literature linkage} & \C 33,325 tracked records; 6,525 AI-assisted readings & \N & \N & \P References per datasheet & \N & \P Selected references & \N \\
+\textbf{Bulk download} & \C FASTA / TSV / JSON / SQLite & \P API only (no bulk page observed) & \P Entity CSV links broken (measured) & \N & \N & \N & \P MSL download \\
+\textbf{Programmatic API} & \C REST, OpenAPI 3, 72 datasets + 57 custom routes, MCP server (13 tools, 6 resources, 3 prompts) + 3 agent skills & \C REST v1.1.0, field-level provenance & \P JSON, undocumented & \N & \N & \N & \N \\
+\textbf{Update model} & \C Monthly incremental + versioned snapshots (DATA\_VERSION) & \C Collection-driven & \P Snapshot (2026-07) & \P Periodic editions & \P Not stated & \P Periodic & \C Annual MSL release \\
+\textbf{Reuse licence} & \C Code MIT; curated layers CC BY 4.0 & \C CC BY 4.0 & \P Free, no login (terms not stated) & \P Per-site terms & \P Per-site terms & \P Per-site terms & \P Free download (MSL) \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+{\scriptsize
+\textsuperscript{1} PVDP: 8,575 non-redundant reference sequences (8,787 clustered records) and 213,112 full sequence records; 2,607 official MSL41 species, 2,603 of which have plant hosts (93.6\% of the strict plant universe of 2,782). Counting rules: docs/data/NUMBERS.md.\\
+\textsuperscript{2} PVDive (DSMZ; NAR 2026; doi:10.1093/nar/gkag1085): 832 isolates, 2,832 virus names, 267 host plants and 1,141 accessions in REST API v1.1.0 (dataset 2026-09-30).\\
+\textsuperscript{3} PVDCDB (CCNU; NAR 2026; doi:10.1093/nar/gkag1094): data as of 2026-07; \textasciitilde{}5,000 virus/subviral records, 38,272 accessions, 4,831 disease names, 4,962 structures, 25,380 molecules.\\
+\textsuperscript{4} ICTV VMR MSL41 (2026-03-20): 17,554 species; 2,782 species with plants in their host source (strict plant-virus universe).\\
+\textsuperscript{5} DPV, PLVdb and ViralZone are included as complementary reference resources; no counts are asserted for them here because they do not publish machine-readable totals in a comparable unit.\\
+\textsuperscript{6} PVDive and PVDCDB cover isolates/diseases, respectively; PVDP covers sequences, structures and tools. The three are complementary rather than substitutable.\\
+Symbols: \C{} first-class curated feature; \P{} partial or derived; \N{} not available.}
+\end{table*}

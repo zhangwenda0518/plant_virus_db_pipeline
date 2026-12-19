@@ -1,0 +1,284 @@
+[
+ [
+  "14.rvpsd_structures/webapp/lite.html",
+  "literal:textContent",
+  263,
+  "${idx.count_species}${stT(' plant virus species · ', ' 个植物病毒种 · ')}${idx.count_proteins}${stT(' protein structures', ' 个蛋白结构')}"
+ ],
+ [
+  "14.rvpsd_structures/webapp/rvpsd.html",
+  "literal:textContent",
+  278,
+  "${v.src} · ${v.acc} · pLDDT ${v.plddt ?? '—'}${v.full === false ? stT(' · segment', ' · 片段') : ''}"
+ ],
+ [
+  "14.rvpsd_structures/webapp/rvpsd.html",
+  "literal:textContent",
+  314,
+  "${idx.count_species}${stT(' plant virus species · ', ' 个植物病毒种 · ')}${idx.count_proteins}${stT(' proteins', ' 个蛋白')}"
+ ],
+ [
+  "14.rvpsd_structures/webapp/vad.html",
+  "literal:title",
+  177,
+  "${stT('Corresponding entry of the same-sequence protein in the local RVPSD library', '同序列蛋白在本地 RVPSD 库中的对应条目')}"
+ ],
+ [
+  "14.rvpsd_structures/webapp/vad.html",
+  "literal:textContent",
+  234,
+  "${idx.count_species}${stT(' virus species · ', ' 个病毒种 · ')}${idx.count_proteins}${stT(' protein structures (gap supplement + RVPSD comparison version)', ' 个蛋白结构（缺失补充 + RVPSD 对照版）')"
+ ],
+ [
+  "23.protein_annotation/templates/base.html",
+  "zh:body:",
+  0,
+  "{% block head %}{% endblock %} {% if sample_mode %}"
+ ],
+ [
+  "23.protein_annotation/templates/base.html",
+  "zh:span:",
+  0,
+  "{% endif %} · {{ n_cds|fmt_int }} CDS · {{ n_families|fmt_int }}"
+ ],
+ [
+  "23.protein_annotation/templates/protein.html",
+  "zh:p:",
+  0,
+  ". {% else %}"
+ ],
+ [
+  "23.protein_annotation/templates/protein.html",
+  "zh:p:",
+  0,
+  "{% endif %}"
+ ],
+ [
+  "23.protein_annotation/templates/proteins.html",
+  "zh:p:",
+  0,
+  ".{% endif %} {% if total > rows|length %}"
+ ],
+ [
+  "23.protein_annotation/templates/proteins.html",
+  "zh:p:",
+  0,
+  "{% endif %}"
+ ],
+ [
+  "28.ncbi_submission/templates/edit.html",
+  "zh:p:",
+  0,
+  "28.ncbi_submission · {{ pkg_id }} ·"
+ ],
+ [
+  "28.ncbi_submission/templates/package.html",
+  "zh:div:",
+  0,
+  "{% if manifest.get('revisions') %}"
+ ],
+ [
+  "28.ncbi_submission/templates/package.html",
+  "zh:div:",
+  0,
+  "{% else %} {% if manifest['table2asn'] == 'not_configured' %}"
+ ],
+ [
+  "28.ncbi_submission/templates/package.html",
+  "zh:div:",
+  0,
+  "{% endif %} {% endif %} {% if val_warnings %}"
+ ],
+ [
+  "28.ncbi_submission/templates/package.html",
+  "zh:p:",
+  0,
+  "（defline [gcode=N]） {% if manifest.get('source_kind', 'isolate') == 'metagenome' %} ·"
+ ],
+ [
+  "28.ncbi_submission/templates/package.html",
+  "zh:p:",
+  0,
+  "28.ncbi_submission · {{ pkg_id }} ·"
+ ],
+ [
+  "28.ncbi_submission/templates/pipeline.html",
+  "zh:p:",
+  0,
+  "→ packages/"
+ ],
+ [
+  "docs/agent/index.html",
+  "zh:span:",
+  0,
+  "DeepSeek Chat"
+ ],
+ [
+  "docs/agent/index.html",
+  "zh:input:placeholder",
+  0,
+  "sk-…"
+ ],
+ [
+  "docs/diseases/index.html",
+  "literal:title",
+  2076,
+  "' + disT('score = host 3 + each matching symptom 2 + evidence grade (A +1 / B +0.5)', 'score = 宿主 3 + 每个命中症状 2 + 证据等级（A +1 / B +0.5）') + '"
+ ],
+ [
+  "docs/diseases/index.html",
+  "literal:title",
+  3661,
+  "' + disT('No LIT-AUDIT sentence-level evidence for this virus', 'LIT-AUDIT 没有该病毒的句级证据') + '"
+ ],
+ [
+  "docs/diseases/index.html",
+  "literal:title",
+  3638,
+  "' + disT('No LIT-AUDIT sentence-level evidence for this virus/disease', 'LIT-AUDIT 没有该病毒/病害的句级证据') + '"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  587,
+  "' + chemT('Compound library', '化合物库') + '"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  588,
+  "' + chemT('Antiviral substances (literature evidence)', '抗病毒物质(文献证据)') + '"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  589,
+  "' + chemT('Immunity inducer', '免疫诱导剂') + '"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  590,
+  "' + chemT('New from literature co-occurrence', '文献共现新增') + '"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  597,
+  "${chemT('Scaffold inferred: ', '母核推断：')}${esc(cl.parent_scaffold||'')}${cl.scaffold_doi?' · '+esc(cl.scaffold_doi):''}"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  599,
+  "${chemT('Cited by code only; full name/structure not provided', '原文以代号引用，未给出完整名称/结构')}"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  606,
+  "${chemT('Neither name nor structure is sufficient to classify', '名称与结构均不足以判定')}"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  630,
+  "'+chemT('Literature code resolved via DOI: ', '文献代号已按 DOI 解析：')+esc(c.cls.resolved_name||'')+'"
+ ],
+ [
+  "docs/genes/chem/index.html",
+  "literal:title",
+  1164,
+  "${chemT('Open the same-name entry in the antiviral plant compound table', '打开抗植物病毒化合物表中的同名条目')}"
+ ],
+ [
+  "docs/help/review-example.html",
+  "en:button:",
+  0,
+  "中文"
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:title:",
+  0,
+  "Read a review flag · PVDP"
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:a:",
+  0,
+  "Methods & updates"
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:span:",
+  0,
+  "Extraction confidence"
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:span:",
+  0,
+  "Workflow status"
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:span:",
+  0,
+  "Review flag present"
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:p:",
+  0,
+  "Change only the confidence field. Notice that neither the recorded status nor the flag changes. This exercise does not update any PVDP record."
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:span:",
+  0,
+  "For a contrasting example,"
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:span:",
+  0,
+  ". This is a workflow state, not independent experimental confirmation."
+ ],
+ [
+  "docs/help/review-example.html",
+  "zh:span:",
+  0,
+  "Fictional examples run entirely in this page. No input is uploaded. The linked evidence browser uses the current site data."
+ ],
+ [
+  "docs/table.js",
+  "literal:placeholder",
+  217,
+  "' + escapeAttr(T('Search virus, family, genus, host…', '搜索病毒、科、属、宿主…')) + '"
+ ],
+ [
+  "docs/lib/ai-assistant.js",
+  "literal:title",
+  418,
+  "' + t('UI Copilot: page controls (Analyze / Local Workbench / Help only; confirmation-gated)', '页面助手：页面控件操作（仅分析页 / 本地工作区 / 帮助页；危险操作需确认）') + '"
+ ],
+ [
+  "docs/lib/ai-assistant.js",
+  "literal:title",
+  420,
+  "' + t('Settings', '设置') + '"
+ ],
+ [
+  "docs/lib/ai-assistant.js",
+  "literal:title",
+  421,
+  "' + t('Close assistant', '关闭助手') + '"
+ ],
+ [
+  "docs/relations/explorer/app.js",
+  "literal:title",
+  599,
+  "' + rxT('Entry page · definition & evidence', '词条页 · definition & evidence') + '"
+ ]
+]

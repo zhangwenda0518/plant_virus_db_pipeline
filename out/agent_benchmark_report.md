@@ -1,5 +1,10 @@
 # PlantVirusDB agent benchmark report
 
+> **Audit note (2026-12-06):** this is a table-lookup smoke test. 115/155 cases
+> routed to `species_lookup`; structured tasks had 0 citations and 0.045
+> faithful rate. Accuracy 1.000 is open-book lookup, not an independent QA
+> benchmark. Do not cite it as validation.
+
 - Generated: 2026-10-28T09:07:53Z
 - Target: `http://39.106.101.94`
 - Mode: `auto`

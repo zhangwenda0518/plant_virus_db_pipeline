@@ -1,0 +1,80 @@
+{
+  "started": "2026-12-18T06:39:18+00:00",
+  "finished": "2026-12-18T06:39:19+00:00",
+  "scope": "Aggregate editorial audit only. SHA-256 of 15 source files, exact TSV vs manifest, four stamp fields and arithmetic consistency of existing saved accounting. No new identifier pairing, analysis, source repair or release. Repeated records are not additional excesses. Shared occurrences are not unique records.",
+  "edition": "2026-12-17-rc2",
+  "receipt_sha256": {
+    "manifest.json": "7e1560b8dc6be9ec4ccddaf637197fdf9055da2ddb9f0df1259d0818736e9564",
+    "counts.tsv": "c6a010efdc4937bc0b8f6b56bd535b1d3655063dd1b20df72d35f29d3698a32f"
+  },
+  "previous_record_sha256": "e81210e89f0912b2e80fed08c8ae8085c84ea8c50ed46cebfbc7c555a0c50e16",
+  "frozen_files_rechecked": 15,
+  "byte_total": 640145453,
+  "numeric_fields_matched": 29,
+  "stamp_fields_matched": 4,
+  "prior_stamp": "2026-12-07",
+  "aggregates": [
+    {
+      "layer": "Full",
+      "headers": 213195,
+      "metadata_rows": 213194,
+      "net_difference": 1,
+      "excess_headers": 1982,
+      "excess_rows": 1981,
+      "repeated_headers": 0,
+      "repeated_rows": 1,
+      "recorded_order_unique_match": false,
+      "shared_occurrences_by_subtraction": 211213
+    },
+    {
+      "layer": "Ref",
+      "headers": 8798,
+      "metadata_rows": 8798,
+      "net_difference": 0,
+      "excess_headers": 308,
+      "excess_rows": 308,
+      "repeated_headers": 0,
+      "repeated_rows": 0,
+      "recorded_order_unique_match": false,
+      "shared_occurrences_by_subtraction": 8490
+    },
+    {
+      "layer": "Ref.nr",
+      "headers": 8567,
+      "metadata_rows": 8567,
+      "net_difference": 0,
+      "excess_headers": 0,
+      "excess_rows": 0,
+      "repeated_headers": 0,
+      "repeated_rows": 0,
+      "recorded_order_unique_match": true,
+      "shared_occurrences_by_subtraction": 8567
+    },
+    {
+      "layer": "Ref.species_rep",
+      "headers": 7083,
+      "metadata_rows": 7083,
+      "net_difference": 0,
+      "excess_headers": 0,
+      "excess_rows": 0,
+      "repeated_headers": 0,
+      "repeated_rows": 0,
+      "recorded_order_unique_match": true,
+      "shared_occurrences_by_subtraction": 7083
+    }
+  ],
+  "comparisons": {
+    "previous_mapping": 8787,
+    "parent_count": 8798,
+    "previous_audit_input": 8787,
+    "previous_audit_output": 8575,
+    "candidate_output": 8567
+  },
+  "open_issues": [
+    "inventory:Full",
+    "inventory:Ref",
+    "mapping",
+    "previous_audit"
+  ],
+  "status": "HOLD"
+}

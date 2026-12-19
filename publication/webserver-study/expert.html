@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>PVDB | Independent retrospective review</title><style>
+*{box-sizing:border-box}body{background:#f1f6f8;color:#152f43;font:16px/1.5 system-ui,sans-serif;margin:0}main{max-width:1200px;margin:auto;padding:18px}h1{font-size:25px}#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}section,article,details{padding:16px;background:white;border:1px solid #c5d7df;border-radius:8px;margin-bottom:12px}summary{cursor:pointer;color:#075e5a}button,input,select{max-width:100%;font:inherit;border:1px solid #9cb6be;background:white;padding:6px;border-radius:5px;margin:4px 0}button{cursor:pointer;color:white;background:#075e5a;padding:8px 14px}button:disabled{background:#697e86}label{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e8edf2}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:48vh;overflow:auto}#notice{color:#903200}nav{position:sticky;top:0;background:#f1f6f8;padding:4px 0} @media(max-width:810px){#pair{grid-template-columns:1fr}}
+</style><main>
+<h1>Independent review · <span id="code"></span></h1>
+<details open><summary>Rubric &amp; privacy</summary><p>Work independently. Use your own assessment of the original source, not an automated reference answer. Evaluate each response before comparing. No automatic saving or network requests. Keep the file private. Save a checkpoint before closing.</p>
+<p>2 = fully meets, 1 = partly meets, 0 = does not meet, N/A = cannot assess. Do not guess. A title alone is not evidence of support.</p>
+<ul><li>Correctness: agrees with independently verified facts.</li><li>Completeness: addresses the requested scope.</li><li>Support: cited material substantiates the statements.</li><li>Citation: cited source can be identified and is relevant.</li><li>Uncertainty: qualifications match the evidence.</li></ul></details>
+<nav><button id="prev">Previous</button> <input id="jump" type="number" min="1" max="150" aria-label="Case position"> <button id="next">Next</button> <strong id="progress"></strong> <button id="checkpoint">Save checkpoint</button> <button id="final">Final export</button></nav>
+<p id="notice" role="status"></p><section><strong id="item"></strong><pre id="question"></pre></section><div id="pair"></div>
+<p>Resume a checkpoint for this reviewer only (replaces current entries): <input type="file" id="restore" accept=".json"></p></main>
+<script>
+'use strict';const pack=/*PAYLOAD*/null;const study='STUDY_ID',get=k=>document.getElementById(k),cases=pack.cases,fields=['Correctness','Completeness','Support','Citation','Uncertainty'];let i=0;
+const selected=r=>r.fields||[0,1,2,3,4];
+const blank=()=>Object.fromEntries(cases.map(r=>[r.case,r.outputs.map(()=>Array(selected(r).length).fill(null))]));let scores=blank();
+get('jump').max=cases.length;
+if(pack.rater.startsWith('R3-')){
+ get('pair').style.gridTemplateColumns='1fr';
+ document.querySelector('details p').textContent='Independently assess only the dimensions displayed. Check the original sources, and select N/A if verification is not possible. Keep files private. Save checkpoints before closing. No automatic saving or network requests.'
+}
+get('code').textContent=pack.rater;function update(){const count=Object.values(scores).filter(v=>v.flat().every(x=>x!==null)).length;get('progress').textContent=count+' / '+cases.length+' cases complete';get('final').disabled=count!==cases.length;get('prev').disabled=!i;get('next').disabled=i+1===cases.length}
+function paint(){const item=cases[i];get('jump').value=i+1;get('item').textContent='Question '+item.case;get('question').textContent=item.question;get('pair').replaceChildren();
+item.outputs.forEach((r,j)=>{const a=document.createElement('article');a.innerHTML='<b>Response '+(j?'B':'A')+'</b><pre></pre><details><summary>Cited titles</summary><pre></pre></details>';a.querySelector('pre').textContent=r.text;a.querySelector('details pre').textContent=r.titles.join('\n')||'No title recorded';
+selected(item).forEach((field,k)=>{const l=document.createElement('label');l.textContent=fields[field];const s=document.createElement('select');s.innerHTML='<option value="">Not scored</option><option value="2">2 · Full</option><option value="1">1 · Partial</option><option value="0">0 · No</option><option value="-1">N/A</option>';s.value=scores[item.case][j][k]??'';s.onchange=()=>{scores[item.case][j][k]=s.value===''?null:Number(s.value);update()};l.appendChild(s);a.appendChild(l)});get('pair').appendChild(a)});update()}
+function move(n){if(Number.isInteger(n)&&n>=0&&n<cases.length){i=n;paint();get('item').scrollIntoView({block:'center'})}}
+get('prev').onclick=()=>move(i-1);get('next').onclick=()=>move(i+1);get('jump').onchange=e=>move(Number(e.target.value)-1);
+function save(final){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({token:pack.rater,study,scores,final,position:i})],{type:'application/json'}));a.download=pack.rater+(final?'-final':'-checkpoint')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+get('checkpoint').onclick=()=>save(false);get('final').onclick=()=>save(true);
+get('restore').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.study!==study||d.token!==pack.rater||d.final!==false||!Number.isInteger(d.position)||!cases[d.position]||Object.keys(d.scores).length!==cases.length||!cases.every(r=>{const v=d.scores[r.case];return Array.isArray(v)&&v.length===r.outputs.length&&v.every(a=>Array.isArray(a)&&a.length===selected(r).length&&a.every(n=>[null,-1,0,1,2].includes(n)))}))throw Error();scores=d.scores;i=d.position;paint();get('notice').textContent='Checkpoint restored.'}catch{get('notice').textContent='Invalid file or wrong review package.'}};paint();
+</script></html>

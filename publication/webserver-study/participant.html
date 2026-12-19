@@ -1,0 +1,73 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PVDB | Record review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f8;color:#17354b;font:16px/1.55 system-ui,sans-serif}main{max-width:950px;margin:auto;padding:26px 18px}header{color:#086b63;font-weight:700;font-size:14px;letter-spacing:.09em}section,form{background:white;border:1px solid #d4e3e6;border-radius:12px;padding:20px;margin:15px 0}h1,h2{line-height:1.22}h1{font-size:clamp(23px,3vw,32px)}h2{font-size:20px}button,input,select{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid #92abb7;max-width:100%}button{background:#075f59;color:white;border-color:#075f59;cursor:pointer;margin:4px 6px 4px 0}button.alt{background:white;color:#164c5c}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ce7828;outline-offset:2px}button[aria-pressed=true]{background:#133751;color:white}table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}th,td{padding:7px;border-bottom:1px solid #dce5e8}th{color:#395669}th:first-child{width:85px}tr:nth-child(even){background:#f4f9fa}#sheet{overflow:auto}label{display:inline-block;margin:4px 12px 6px 0}small{color:#456172}#clock{float:right;font-variant-numeric:tabular-nums}#message{color:#8c3b08;font-weight:600}a{color:#065c64}details{padding:10px 0}summary{cursor:pointer}#mark{background:#e3f3ef;padding:14px;border-left:4px solid #077568} @media(max-width:600px){section,form{padding:12px}main{padding:16px 10px}td,th{font-size:12px;padding:6px 3px}th:first-child{width:auto}select{display:block}}
+</style>
+<main><header>PVDB &nbsp; / &nbsp; RECORD REVIEW</header><div id="app"></div><div id="message" role="alert"></div></main>
+<script>
+'use strict';
+const config=/*PAYLOAD*/null, app=document.getElementById('app'),msg=document.getElementById('message');
+const publicDemo=!!config.demo, get=id=>document.getElementById(id);
+const names={id:'ID',source:'Source',status:'Status',confidence:'Confidence',flag:'Flag'};
+let token='',period=0,current=0,rows=[],first,bank,view,deadline=0,timer,practice=true;
+function clear(){clearInterval(timer);msg.textContent='';app.textContent='';scrollTo(0,0)}
+function intro(){clear();app.innerHTML='<h1>How do you interpret a record?</h1><section><p>Compare two ways to read fictional metadata. There are two practice screens, then eight timed questions (up to 120 seconds each). Both views provide the same fields. Find the specified ID and report its source and review status.</p><p>Participation is voluntary. The saved file contains your study code, responses, elapsed times and task order. No name, email or network submission. Close this page to stop without sending anything. Send the file only if you wish to participate. See the study information sheet for details.</p><label>Study code <input id="code" maxlength="8" autocomplete="off"></label><p><label><input type="checkbox" id="consent"> I have read the study information and agree to participate.</label></p><button id="start">Start practice</button></section>';
+app.insertAdjacentHTML('beforeend','<section><h2>Returning after Block 1?</h2><p>Enter your code and confirm consent above. Restore only before you have started Block 2. If interrupted during a timed block, contact the coordinator instead of repeating it.</p><label>Block 1 checkpoint <input type="file" id="resume" accept=".json"></label><button id="restore">Restore checkpoint</button></section>');
+function assigned(){
+ token=get('code').value.trim().toUpperCase();
+ if(!Object.hasOwn(config.codes,token)||!get('consent').checked){msg.textContent='Enter the assigned code and confirm consent to start.';return false}
+ [first,bank]=config.codes[token];view=first;return true
+}
+get('start').onclick=()=>{if(assigned())render()};
+get('restore').onclick=async()=>{
+ const file=get('resume').files[0];
+ if(!assigned())return;
+ get('start').disabled=get('restore').disabled=true;
+ try {
+  const d=JSON.parse(await file.text()),data=config.banks[bank];
+  if(d.study!=='STUDY_ID'||d.token!==token||d.consent!==true||d.final!==false||
+   !Array.isArray(d.rows)||d.rows.length!==4||!d.rows.every((r,i)=>
+    r.item===data.targets[i]&&r.bank===bank&&r.view===first&&
+    Number.isFinite(r.seconds)&&r.seconds>=0&&r.seconds<=120&&
+    ['submitted','timeout','skip'].includes(r.result)&&(r.result!=='timeout'||r.seconds===120)&&
+    ['source','status'].every(k=>(r.result!=='submitted'&&r[k]==='')||data.rows.some(t=>t[k]===r[k]))
+   ))throw Error();
+  rows=d.rows;practice=false;resumed=true;secondBlock()
+ } catch {
+  msg.textContent='Select a valid Block 1 checkpoint for this study and code.';
+  get('start').disabled=get('restore').disabled=false
+ }
+}}
+let resumed=false;
+function download(final){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({study:'STUDY_ID',consent:true,rows,token,final,resumed})],{type:'application/json'}));
+ a.download=token+(final?'':'-checkpoint')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function render(){clear();const data=config.banks[practice?'practice':bank],target=data.targets[current];
+app.innerHTML=(publicDemo?'<h1>Read an evidence record</h1><p>Interactive example · fictional metadata · no upload or sign-in.</p><p>Find the requested record, then enter the <strong>source</strong> and <strong>status</strong> printed in its row. Try both views. No response is saved.</p>':'')+
+'<section><strong id="clock"></strong><small>'+(practice?(publicDemo?'EXAMPLE':'PRACTICE'):'Block '+(period+1)+' of 2 · Task '+(current+1)+' of 4')+'</small><h2>Find the source and status for '+target+'</h2><div id="tabs"></div><div id="sheet"></div></section><form id="answer"><label>Source <select id="source" required><option value="">Choose source</option><option>Catalogue</option><option>Report</option><option>User output</option></select></label><label>Status <select id="status" required><option value="">Choose status</option><option>Applied</option><option>Extracted</option><option>Needs review</option><option>Pending</option></select></label><p><button>'+(practice?'Check answer':'Submit answer')+'</button>'+(practice?'':'<button type="button" class="alt" id="skip">Skip</button>')+'</p><div role="status" id="feedback"></div></form>'+
+(publicDemo?'<button id="swap" class="alt">Switch view</button> <button id="nextDemo">Next record</button><section><h2>Interpret the fields</h2><p>Source identifies where a statement came from. Status records a workflow decision. Confidence is an automated label; a flag requests attention. A high-confidence row can still require review.</p><p><b>Extracted</b> means recorded as a candidate. <b>Pending</b> means a decision is outstanding. <b>Needs review</b> signals an unresolved question. <b>Applied</b> records use in a workflow, not independent confirmation.</p><a href="/help/#examples">Help</a> · <a href="/numbers.html">Inventory</a> · <a href="/license.html">Licence</a></section>':'');
+function draw(tab){const keys=view==='split'?(tab===0?['id','source','confidence']:['id','status','flag']):Object.keys(names);
+get('sheet').innerHTML='<table><thead><tr>'+keys.map(k=>'<th scope="col">'+names[k]+'</th>').join('')+'</tr></thead><tbody>'+data.rows.map(r=>'<tr>'+keys.map(k=>'<td>'+(k==='flag'?(r[k]?'Yes':'No'):r[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+get('tabs').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===tab)))}
+if(view==='split'){['Sources','Reviews'].forEach((t,i)=>{const b=document.createElement('button');b.className='alt';b.textContent=t;b.onclick=()=>draw(i);get('tabs').appendChild(b)})}else get('tabs').innerHTML='<p>Sources and reviews</p>';draw(0);
+if(publicDemo){get('swap').onclick=()=>{view=view==='split'?'together':'split';render()};get('nextDemo').onclick=()=>{current=(current+1)%4;render()}}
+get('answer').onsubmit=e=>{e.preventDefault();if(!practice)return finish('submitted');const r=data.rows.find(x=>x.id===target);const ok=r.source===get('source').value&&r.status===get('status').value;
+get('feedback').innerHTML='<p id="mark">'+(ok?'Correct. ':'Check the row again. ')+target+' lists '+r.source+' and '+r.status+'. '+(r.flag?'This record also has a review flag.':'There is no review flag.')+'</p>'+(publicDemo?'':'<button type="button" id="proceed">Continue</button>');
+if(!publicDemo)get('proceed').onclick=()=>{if(current===0){current=1;view=first==='split'?'together':'split';render()}else{practice=false;view=first;current=0;ready()}}};
+if(!practice){get('skip').onclick=()=>finish('skip');deadline=performance.now()+120000;get('clock').textContent='120 s';timer=setInterval(()=>{const remaining=deadline-performance.now();if(remaining<=0)finish('timeout');else get('clock').textContent=Math.ceil(remaining/1000)+' s'},200)}}
+function ready(){
+ clear();app.innerHTML='<h1>Block '+(period+1)+' of 2</h1><section>Four questions. Timing starts when you press Start. A timeout counts as an unanswered task. No feedback during the study.<p><button id="begin">Start</button></p></section>';get('begin').onclick=render;
+ if(period===1){
+  app.insertAdjacentHTML('beforeend','<section>'+(resumed?'Checkpoint restored. ':'')+'Taking a break? Save before closing, then restore in the same form. Keep this file private. Do not restart a timed block.<p><button class="alt" id="checkpoint">Save Block 1 checkpoint</button></p></section>');
+  get('checkpoint').onclick=()=>download(false)
+ }
+}
+function secondBlock(){period=1;view=first==='split'?'together':'split';bank=bank==='X'?'Y':'X';ready()}
+function finish(result){clearInterval(timer);const left=deadline-performance.now();if(left<=0)result='timeout';rows.push({item:config.banks[bank].targets[current],bank,view,seconds:Math.round((120000-Math.max(0,left)))/1000,result,source:get('source').value,status:get('status').value});
+if(++current<4)return render();current=0;if(!period)return secondBlock();
+clear();app.innerHTML='<h1>Finished</h1><section>Save the response file and return it privately to the coordinator. Nothing has been submitted online.<p><button id="export">Save responses</button></p></section>';get('export').onclick=()=>download(true)}
+if(publicDemo){view='together';render()}else intro();
+</script></html>

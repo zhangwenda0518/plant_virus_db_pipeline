@@ -1,0 +1,414 @@
+{
+  "utc_start": "2026-12-17T14:20:08.215441+00:00",
+  "inventory": {
+    "edition": "2026-12-17-rc2",
+    "rc_internal_digests": {
+      "manifest.json": true,
+      "counts.tsv": true
+    },
+    "source_files": 15,
+    "files_different_from_rc": [],
+    "current_version_stamp": "2026-12-07",
+    "current_stamp_sha256": "c22f8682b48dba4a2dc690653b300646d70f2060ac2af2c030b8dff4872d8093",
+    "current_correspondence": {
+      "Full": {
+        "header_excess": 1982,
+        "metadata_excess": 1981,
+        "repeat_headers": 0,
+        "repeat_rows": 1,
+        "blanks": 0,
+        "classification": "Unequal inventories"
+      },
+      "Ref": {
+        "header_excess": 308,
+        "metadata_excess": 308,
+        "repeat_headers": 0,
+        "repeat_rows": 0,
+        "blanks": 0,
+        "classification": "Unequal inventories"
+      },
+      "Ref.nr": {
+        "header_excess": 0,
+        "metadata_excess": 0,
+        "repeat_headers": 0,
+        "repeat_rows": 0,
+        "blanks": 0,
+        "classification": "Aligned"
+      },
+      "Ref.species_rep": {
+        "header_excess": 0,
+        "metadata_excess": 0,
+        "repeat_headers": 0,
+        "repeat_rows": 0,
+        "blanks": 0,
+        "classification": "Aligned"
+      }
+    },
+    "reported_exceptions": [
+      "Ref: exact ordered identifier check failed",
+      "Full: exact ordered identifier check failed",
+      "Prior accession map: different number of rows from parent",
+      "Prior duplicate audit: different input/output counts"
+    ]
+  },
+  "scope": {
+    "schema": "pvdb.inventory.v1",
+    "edition": "2026-12-17-rc2",
+    "scope": "Local editorial inventory, not a released dataset",
+    "pipeline_stamp": "2026-12-07",
+    "statistics_generated": "2026-12-16T09:42:25Z",
+    "manifest_sha256": "7e1560b8dc6be9ec4ccddaf637197fdf9055da2ddb9f0df1259d0818736e9564",
+    "status": "HOLD",
+    "exclusions": [
+      "Ref: exact ordered identifier check failed",
+      "Full: exact ordered identifier check failed",
+      "Prior accession map: different number of rows from parent",
+      "Prior duplicate audit: different input/output counts"
+    ],
+    "fields": {
+      "reference_records": {
+        "definition": "Parent headers",
+        "value": 8798
+      },
+      "taxids": {
+        "definition": "Distinct parent TaxIDs",
+        "value": 6694
+      },
+      "parent_species_labels": {
+        "definition": "Distinct parent labels (not official species)",
+        "value": 5216
+      },
+      "nr_records": {
+        "definition": "Non-redundant headers",
+        "value": 8567
+      },
+      "representative_records": {
+        "definition": "Representative headers",
+        "value": 7083
+      },
+      "archive_headers": {
+        "definition": "Full archive headers",
+        "value": 213195
+      },
+      "archive_rows": {
+        "definition": "Full metadata rows",
+        "value": 213194
+      },
+      "full_sequences": {
+        "definition": "Indexed entries (not all metadata rows)",
+        "value": 212434
+      },
+      "evidence_entries": {
+        "definition": "Evidence index entries (not verified claims)",
+        "value": 793
+      }
+    }
+  },
+  "local": {
+    "page_matches": true,
+    "api_matches": true,
+    "mcp_matches": true,
+    "expected_fields": 9,
+    "matching_fields": 9,
+    "same_as_local": true,
+    "local_discovery": {
+      "static_tools": 20,
+      "registered": 20,
+      "symmetric_difference": 0,
+      "unique_names": 20,
+      "descriptions": 20,
+      "resources": 3,
+      "templates": 3,
+      "prompts": 3,
+      "stats_resource": "read"
+    }
+  },
+  "public": {
+    "page_matches": true,
+    "api_matches": false,
+    "mcp_matches": false,
+    "expected_fields": 9,
+    "matching_fields": 0,
+    "same_as_local": false,
+    "version_check": {
+      "page": {
+        "edition": "2026-12-17-rc2",
+        "identity": "SAME_RECEIPT",
+        "fields": {
+          "reference_records": "MATCH",
+          "taxids": "MATCH",
+          "parent_species_labels": "MATCH",
+          "nr_records": "MATCH",
+          "representative_records": "MATCH",
+          "archive_headers": "MATCH",
+          "archive_rows": "MATCH",
+          "full_sequences": "MATCH",
+          "evidence_entries": "MATCH"
+        }
+      },
+      "api": {
+        "edition": null,
+        "identity": "UNVERSIONED"
+      },
+      "local_mcp_public_api": {
+        "edition": null,
+        "identity": "UNVERSIONED"
+      }
+    },
+    "base": "https://39.106.101.94",
+    "reads": {
+      "/numbers.html": {
+        "attempts": [
+          200
+        ],
+        "sha256": "c6bf02febf8a38aa59f5a42c0df4357a6d99e847d8f29c1a4d05f9173a8cecaf"
+      },
+      "/api/v1/stats/platform": {
+        "attempts": [
+          200
+        ],
+        "sha256": "39082e5217ada6c19139002e97b19ee425d1f5998e50d819d6a0f004483ebf69"
+      },
+      "/api/v1/": {
+        "attempts": [
+          200
+        ],
+        "sha256": "a5cea0bcd5190d65fd165f01125a1b377260b8fab737f4defaab6b1a5f0c06a5"
+      },
+      "/api/v1/openapi.json": {
+        "attempts": [
+          200
+        ],
+        "sha256": "55e2fe40220aa46da77c2c16b52242eac08b1251f0774f92cf8a1a33b04ac268"
+      }
+    },
+    "stats_generated": "2026-12-12T06:13:27Z",
+    "local_mcp_public_api": {
+      "static_tools": 20,
+      "registered": 20,
+      "symmetric_difference": 0,
+      "unique_names": 20,
+      "descriptions": 20,
+      "resources": 3,
+      "templates": 3,
+      "prompts": 3,
+      "stats_resource": "read"
+    },
+    "stats_match": true,
+    "stats_count": 25,
+    "page_edition": "2026-12-17-rc2",
+    "published_manifest": {
+      "attempts": [
+        200
+      ],
+      "sha256": "7e1560b8dc6be9ec4ccddaf637197fdf9055da2ddb9f0df1259d0818736e9564"
+    },
+    "published_digest_matches": true,
+    "legacy_page_checks": [
+      [
+        "Clustered reference records",
+        "reference_records",
+        "parent",
+        8798,
+        8785,
+        8785,
+        "different"
+      ],
+      [
+        "Reference taxids",
+        "taxids",
+        "parent",
+        6694,
+        6695,
+        6695,
+        "different"
+      ],
+      [
+        "Symptom photos",
+        "symptom_photos",
+        "gallery entries",
+        7820,
+        7820,
+        7820,
+        "match"
+      ],
+      [
+        "EVE loci",
+        "eve_loci",
+        "loci",
+        150136,
+        150136,
+        150136,
+        "match"
+      ],
+      [
+        "Structure layers (3 scopes)",
+        "rvpsd_models",
+        "RVPSD models only",
+        48795,
+        48795,
+        48795,
+        "match"
+      ],
+      [
+        "Literature records",
+        "papers_tracked",
+        "master index vs tracked: scope unconfirmed",
+        33546,
+        33325,
+        33325,
+        "scope_excluded"
+      ],
+      [
+        "Full sequence records",
+        "full_sequences",
+        "metadata rows vs index: different units",
+        213194,
+        212492,
+        212492,
+        "scope_excluded"
+      ]
+    ],
+    "comparison": [
+      {
+        "key": "reference_records",
+        "scope": "parent",
+        "page": 8798,
+        "api": 8785,
+        "mcp": 8785,
+        "observed": "different",
+        "verdict": "UNVERIFIED_EDITION"
+      },
+      {
+        "key": "taxids",
+        "scope": "parent",
+        "page": 6694,
+        "api": 6695,
+        "mcp": 6695,
+        "observed": "different",
+        "verdict": "UNVERIFIED_EDITION"
+      },
+      {
+        "key": "symptom_photos",
+        "scope": "gallery entries",
+        "page": 7820,
+        "api": 7820,
+        "mcp": 7820,
+        "observed": "match",
+        "verdict": "UNVERIFIED_EDITION"
+      },
+      {
+        "key": "eve_loci",
+        "scope": "loci",
+        "page": 150136,
+        "api": 150136,
+        "mcp": 150136,
+        "observed": "match",
+        "verdict": "UNVERIFIED_EDITION"
+      },
+      {
+        "key": "rvpsd_models",
+        "scope": "RVPSD models only",
+        "page": 48795,
+        "api": 48795,
+        "mcp": 48795,
+        "observed": "match",
+        "verdict": "UNVERIFIED_EDITION"
+      },
+      {
+        "key": "papers_tracked",
+        "scope": "master index vs tracked: scope unconfirmed",
+        "page": 33546,
+        "api": 33325,
+        "mcp": 33325,
+        "observed": "scope_excluded",
+        "verdict": "DIFFERENT_SCOPE"
+      },
+      {
+        "key": "full_sequences",
+        "scope": "metadata rows vs index: different units",
+        "page": 213194,
+        "api": 212492,
+        "mcp": 212492,
+        "observed": "scope_excluded",
+        "verdict": "DIFFERENT_SCOPE"
+      }
+    ],
+    "registry_vs_catalogue": {
+      "datasets": {
+        "left": 75,
+        "right": 72,
+        "only_left": 3,
+        "only_right": 0,
+        "duplicates_right": 0
+      },
+      "documents": {
+        "left": 34,
+        "right": 34,
+        "only_left": 0,
+        "only_right": 0,
+        "duplicates_right": 0
+      },
+      "custom": {
+        "left": 60,
+        "right": 57,
+        "only_left": 3,
+        "only_right": 0,
+        "duplicates_right": 0
+      }
+    },
+    "catalogue_operations": 164,
+    "missing_in_openapi": 0
+  },
+  "returns": {
+    "private-pilot": {
+      "version": "pilot-1",
+      "participant_allocations": 28,
+      "participant_returns": 0,
+      "allocations_without_return": 28,
+      "primary_expert_returns": 0,
+      "primary_experts_expected": 2,
+      "adjudication_file_present": false
+    },
+    "private-pilot-v2": {
+      "version": "pilot-2",
+      "participant_allocations": 28,
+      "participant_returns": 0,
+      "allocations_without_return": 28,
+      "primary_expert_returns": 0,
+      "primary_experts_expected": 2,
+      "adjudication_file_present": false
+    }
+  },
+  "reading_counts": {
+    "blocks": 0,
+    "paired_blocks": 0,
+    "incomplete": 0
+  },
+  "utc_end": "2026-12-17T14:20:16.056993+00:00",
+  "crosswalk": {
+    "edition": "2026-12-17-rc2",
+    "manifest_sha256": "7e1560b8dc6be9ec4ccddaf637197fdf9055da2ddb9f0df1259d0818736e9564",
+    "counts_sha256": "c6a010efdc4937bc0b8f6b56bd535b1d3655063dd1b20df72d35f29d3698a32f",
+    "expected_tsv_cells": 29,
+    "matching_tsv_cells": 29,
+    "expected_stamp_cells": 19,
+    "matching_stamp_cells": 19,
+    "evidence_status_total": 793,
+    "evidence_entries": 793,
+    "audit_generation": "2026-12-07",
+    "audit_input": 8787,
+    "audit_output": 8575,
+    "map_rows": 8787,
+    "map_mtime_utc_not_build_time": "2026-12-06T08:48:27.566840+00:00",
+    "last_sync_record_only": "2026-11-12",
+    "issues": []
+  },
+  "decisions": {
+    "snapshot": "HOLD",
+    "local_channels": "MATCH",
+    "live_alignment": "UNVERIFIED_EDITION",
+    "service_directory": "REVIEW"
+  },
+  "decision": "HOLD"
+}

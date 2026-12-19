@@ -1,0 +1,316 @@
+### 11.antiviral_genes/index.html (1)
+  [en:span:] L0: V = NCBI 收录标记（非实验验证）；NLR 部分为 RefPlantNLR 人工校验集
+### 14.rvpsd_structures/webapp/lite.html (1)
+  [en:title:] L0: 植物病毒蛋白 3D 结构 | RVPSD 子集
+### 14.rvpsd_structures/webapp/molstar.html (3)
+  [en:title:] L0: 跳转中…
+  [en:p:] L0: 完整复刻版已升级为主页面，正在跳转到
+  [en:p:] L0: 轻量版（3Dmol 骨架查看器）保留在
+### 14.rvpsd_structures/webapp/rvpsd.html (4)
+  [en:h1:] L0: 植物病毒蛋白 3D 结构 · Molstar 完整版
+  [en:span:] L0: ，AlphaFold2，CC-BY 4.0 · 查看器
+  [en:span:] L0: ，与 RVPSD 同款 · 补充批次：
+  [en:span:] L0: 左侧选择一个物种开始浏览（建议 Chrome/Edge 并开启硬件加速）
+### 15.uniprot_plant_virus_structures/webapp/genome.html (4)
+  [en:title:] L0: 已并入 3D 结构库
+  [en:body:] L0: 本页已并入
+  [en:a:] L0: 3D 结构库统一浏览器
+  [en:body:] L0: （含 AF3 / Modeller / RVPSD 全部来源，可按来源筛选）。正在跳转…
+### 15.uniprot_plant_virus_structures/webapp/index.html (19)
+  [en:b:] L0: 结构库 2026-12-07 口径修正：每物种一个代表基因组，13,519 条植物病毒蛋白 / 4,448 个物种
+  [en:summary:] L0: 缺口补齐通道（点开）
+  [en:b:] L0: ① 本地批量（主力）
+  [en:a:] L0: 打开预测平台 →
+  [en:span:] L0: 仅内网可用
+  [en:b:] L0: ② Foldify 在线补漏
+  [en:div:] L0: 免费 AF3/AF2/OmegaFold/ESMFold；≤600aa、并发 5。
+  [en:a:] L0: 打开 Foldify →
+  [en:b:] L0: ③ 多聚蛋白 244 条
+  [en:div:] L0: 零结构物种中 >2,700aa 的多聚蛋白，需先结构域切分再进①/②。
+  [en:h2:] L0: 结构来源组合（每蛋白计一次）
+  [en:summary:] L0: 来源组合明细表（含单源计）
+  [en:span:] L0: 点击行查看详情与 3D 查看器
+  [en:h2:] L0: 病毒级覆盖（
+  [en:h2:] L0: 个物种，按蛋白总数排序）
+  [en:h3:] L0: 物种级结构完整率（
+  [en:h3:] L0: 物种）
+  [en:h3:] L0: 待预测缺口分层（
+  [en:h3:] L0: 条无任何结构）
+### 15.uniprot_plant_virus_structures/webapp/viewer.html (3)
+  [en:title:] L0: 3D 查看器 · 植物病毒蛋白结构模块
+  [en:a:] L0: ← 总览
+  [en:span:] L0: 3Dmol.js · 滚轮缩放 / 左键旋转 / 右键平移
+### 23.protein_annotation/templates/404.html (1)
+  [en:p:] L0: ），或唯一可解析的登录号。
+### 23.protein_annotation/templates/base.html (4)
+  [en:title:] L0: {% block title %}Protein Annotation{% endblock %} · 植物病毒蛋白功能注释
+  [en:div:] L0: 派生的 200 条示例。 运行
+  [en:div:] L0: 可重建；Agent B 写入
+  [en:div:] L0: 后自动切换为 REAL DATA（重启生效）。
+### 23.protein_annotation/templates/families.html (3)
+  [en:div:] L0: › {{ family }} {% else %} Families / 家族 {% endif %}
+  [en:h2:] L0: {% if family %}Genus → cluster families / 属 → 聚类家族{% else %}42-family baseline / 科级浏览{% endif %}
+  [en:span:] L0: {{ 'Genus' if grp.genus != 'Unassigned / 未定属' else 'Unassigned' }}
+### 23.protein_annotation/templates/heatmap.html (1)
+  [en:p:] L0: (fallback: cluster families), rows are the top 25 function words. Cell values count canonical-function word occurrences (weighted by record counts). Use the bar chart to compare ov
+### 23.protein_annotation/templates/protein.html (4)
+  [en:p:] L0: . {% else %} No residue coordinates in the data contract: segment widths are an equal-width schematic (not to scale). 数据中无残基坐标，当前为等宽示意图。 {% endif %} Hover a segment for signature ·
+  [en:span:] L0: 该 CDS 未记录结构域。
+  [en:p:] L0: · embedded with Mol* / 使用 Mol* 内嵌查看
+  [en:p:] L0: No local structure file is referenced by the annotation row, so no viewer is embedded (the module never fabricates a model path). Use the external AlphaFold DB / InterPro links bel
+### 23.protein_annotation/templates/proteins.html (1)
+  [en:p:] L0: .{% endif %} {% if total > rows|length %}Showing the first {{ rows|length }}; narrow the filter to see others. 仅显示前 {{ rows|length }} 条，请缩小筛选范围。{% endif %}
+### 24.orf_annotation/templates/_genome_block.html (5)
+  [en:p:] L0: {% macro tier_badge(tier, reference=False) -%} {%- set t = (tier or '')|string -%} {%- if 'E4' in t %}{% set lbl, cls = 'Homology|同源比对 homology', 'e4' -%} {%- elif 'E6_bfvd' in t %
+  [en:span:title] L0: 参考蛋白 {{ v }}
+  [en:th:title] L0: 按同源证据矫正：起点回退 / 成分段分解
+  [en:span:title] L0: 原 ORF {{ r.start }}-{{ r.end }}，按同源证据起点回退到 {{ r.corrected_start }}
+  [en:span:title] L0: {{ r.segments }}{% if r.seg_method %} · 来源 {{ r.seg_method }}{% endif %}{% if r.cs_support %} · 切点支撑 {{ r.cs_support }}{% endif %}
+### 24.orf_annotation/templates/_ref_proteins_panel.html (19)
+  [en:p:] L0: {# 参考蛋白面板 —— 独立页（/orfann/reference）与合并页（/reference/protein/，ref_merged=True）共用。 合并页不跳转到其它页面：筛选 / 分页都落在当前 URL。 #} {% from "_genome_block.html" import tier_badge, class_dot with cont
+  [en:h1:] L0: 参考库未安装
+  [en:p:] L0: 把
+  [en:p:] L0: 和
+  [en:p:] L0: 放进
+  [en:p:] L0: 即可（由
+  [en:p:] L0: 生成）。
+  [en:section:] L0: {# 覆盖数写在标题上，统计带里不再单开一张「科」卡。 分子按语义覆盖算：分母是 42 科基线剔除 2 个类病毒科后的 40 科， 缺口（baseline_missing）为 0 时即 40 / 40（Ourmiaviridae 走别名并入 Botourmiaviridae，见下方说明）。 #} {% set bp_total = meta.baseline
+  [en:h1:] L0: 参考库 · {{ "{:,}".format((meta.baseline_cds or 0) + (meta.outscope_cds or 0)) }} 条蛋白
+  [en:span:] L0: （42 科基线 {{ "{:,}".format(meta.baseline_cds or 0) }} · 覆盖 {{ bp_cov }} / {{ bp_total }} 科 · 另含基线外/未定科 {{ "{:,}".format(meta.outscope_cds or 0) }} 条）
+  [en:span:] L0: 暗物质已获证据（{{ dark.resolved_pct }}%）
+  [en:p:] L0: 42 科基线缺口：
+  [en:p:] L0: （类病毒科 Avsunviroidae / Pospiviroidae 不编码蛋白，不计入分母）
+  [en:p:] L0: 其中基线外 {{ "{:,}".format(meta.outscope_cds) }} 条 （{{ meta.outscope_families }} 个非基线科 {{ "{:,}".format((meta.outscope_cds or 0) - (meta.unclassified_cds or 0)) }} 条 + 未定科 {{ "{:,}".fo
+  [en:div:] L0: {# 暗物质进展只保留统计带里那一张卡（783 / 1,016 已获证据）； 按 evidence_tier 的分解、剩余 E0 的命中表、ViralMap 覆盖说明都不再上页， 口径留在 static_data/dark_matter.json 与 build_reference_web.py。 #} {% set rp_base = ref_page_u
+  [en:span:] L0: {{ "{:,}".format(total) }} 条结果 · 第 {{ page }} / {{ pages }} 页
+  [en:div:title] L0: 42 科基线内 GenBank 标注为 hypothetical 的 {{ dark.baseline_total }} 条蛋白中，{{ dark.resolved }} 条已获至少一条独立证据（同源簇传播 / 株系同源 / nr / Swiss-Prot / RVDB / Pfam），剩余 {{ dark.remaining }} 条仍为 E0：有比对命中
+  [en:span:title] L0: 原 {{ r.start }}-{{ r.end }} → 起点 {{ r.corrected_start }}
+  [en:a:title] L0: {% if r.struct.exact %}该蛋白的 RVPSD / AlphaFold2 结构模型{% else %}该物种共 {{ r.struct.n or 0 }} 个结构模型，打开 3D 浏览器选择{% endif %}
+### 24.orf_annotation/templates/_ref_subnav.html (1)
+  [en:p:] L0: {# 参考库 subnav —— 与 /reference/ 静态页同一套外观（docs/reference_index.html）。 挂载在 /reference/protein/ 时当前项为 Proteins。 Annotate 入口已从这个导航条去掉（2026-11-01，与 /reference/ 五个静态页同步）， ORF 注释入口走站点导航 / 
+### 24.orf_annotation/templates/base.html (5)
+  [en:title:] L0: {% block title %}ORF Annotation{% endblock %}{% block title_suffix %} · 植物病毒 ORF 预测 / 蛋白注释{% endblock %}
+  [en:body:] L0: {# 全站统一导航（/lib/site-nav.js，v4.5 起含本模块）。必须放在 body 开头， 越早越好，i18n.js 才能翻译到它。 #} {% if sample_mode %}
+  [en:div:] L0: 不存在， 页面仅显示上传功能。运行
+  [en:div:] L0: 生成真实端到端输出后自动切换为 REAL DATA。
+  [en:body:] L0: {% endif %} {# 单页版（2026-11-01）：/orfann/ 不再有自己的顶栏——品牌名、Annotate 入口、 REAL DATA / lite-ref 状态条都去掉，导航交给上面的 site-nav.js。 合并挂载 /reference/protein/ 也不再额外出顶栏（原来那条 "Reference Proteins / Pro
+### 24.orf_annotation/templates/bench.html (1)
+  [en:span:] L0: 验证基准
+### 24.orf_annotation/templates/demo3.html (1)
+  [en:span:] L0: 真实端到端结果
+### 24.orf_annotation/templates/genome.html (2)
+  [en:div:] L0: {# 运行参数：遗传密码 / 最短蛋白长度 / 起始密码子。 值来自 jobs/
+  [en:id:] L0: /meta.json（gset.extra.meta）；demo 与参考库没有 meta，这一行不渲染。 #} {%- set _meta = (gset.extra or {}).get('meta') or {} -%} {%- set _tbl = _meta.get('table') -%} {%- set _codes = { '1': 'Stan
+### 24.orf_annotation/templates/index.html (3)
+  [en:div:] L0: {# 植物病毒统一使用标准遗传密码表 1；不暴露细菌/线粒体选项，避免误选 #}
+  [en:body:] L0: {# 同页结果：提交成功后把 /genome/
+  [en:job:] L0: 的正文注入这里，不再整页跳转 #}
+### 24.orf_annotation/templates/orf.html (26)
+  [en:section:] L0: {# PhageScope 风格字段：ORF 来源 / 功能来源 / 功能分类 / 产物 / 起点 / 终点 / 链 / 操作 #} {%- set _meta = (gset.extra or {}).get('meta') or {} -%} {%- if _meta.get('table') is not none and _meta.get('tab
+  [en:span:] L0: 产物
+  [en:span:] L0: （GenBank 参考注释，未参与预测）
+  [en:a:] L0: 所在基因组
+  [en:a:] L0: 蛋白序列
+  [en:th:] L0: 签名
+  [en:a:] L0: 打开条目
+  [en:span:] L0: ESM-2 · 10 类
+  [en:section:] L0: {% if orf.row.vm_profile %} {% set has_feat = ((orf.row.vm_sp or '0') not in ('0','') or (orf.row.vm_tm or '0') not in ('0','') or (orf.row.vm_cc or '0') not in ('0','') or (orf.ro
+  [en:th:] L0: 特征
+  [en:th:] L0: 残基数
+  [en:th:] L0: 解读
+  [en:p:] L0: 本次输出只有
+  [en:p:] L0: 基线，没有 SP/TM/CC/DR/NG/DB 阳性特征。
+  [en:p:] L0: 原始 profile：
+  [en:p:] L0: 注：
+  [en:p:] L0: （链切割）在多数记录里恒为 2，属模型输出基线， 不作为证据使用；SP/TM/DR 分布稀疏、有区分度，可参考。
+  [en:p:] L0: 该蛋白未跑 ViralMap{% if vstats %}（参考库 {{ vstats.get('n_total')|fmt_int }} 条 CDS 中 {{ vstats.get('n_results')|fmt_int }} 条有模型输出，其中 {{ vstats.get('n_features')|fmt_int }} 条有可展示的残基特征）{% e
+  [en:th:] L0: TM-score（结构比对）
+  [en:th:] L0: 折叠类别
+  [en:th:] L0: 结构孤儿
+  [en:p:] L0: 本库已有该蛋白的精确 3D 模型（RVPSD / AlphaFold2 最优模型）。
+  [en:p:] L0: 本库没有该蛋白的精确模型；同物种有 {{ orf.struct.n|fmt_int if orf.struct.n else '若干' }} 个模型，可在下方物种查看器中检索。
+  [en:p:] L0: 本库没有该蛋白的 3D 模型，也没有同物种的模型。
+  [en:p:] L0: 结构入口：
+  [en:span:title] L0: 同源证据纠正
+### 24.orf_annotation/templates/reference.html (1)
+  [en:p:] L0: {% extends "base.html" %} {% block title %}Reference · 参考库{% endblock %} {% block head %} {% endblock %} {% block content %} {% include "_ref_proteins_panel.html" %} {% endblock %}
+### 24.orf_annotation/templates/reference_protein.html (1)
+  [en:p:] L0: {% extends "base.html" %} {% block title %}Reference proteins · 参考蛋白{% endblock %} {% block head %} {% endblock %} {% block content %} {# /reference/protein/ 页面：参考蛋白全库浏览。 筛选 / 分页都提
+### 24.orf_annotation/templates/reference_tracks.html (1)
+  [en:p:] L0: {% extends "base.html" %} {% block title %}Residue feature tracks · 残基特征轨道{% endblock %} {% block head %} {% endblock %} {% block content %}
+### 26.serratus_explorer/index.html (2)
+  [en:p:] L0: 候选检索 · Serratus RdRP v230110 | 42 科口径 · {{FAM_DETECT}} 科可检出 | {{CAND_N}} 植物病毒科候选
+  [en:label:title] L0: 本项目是否已下载并去宿主（不等于 Logan 上游无文件）
+### 28.ncbi_submission/templates/_edit_form.html (31)
+  [en:legend:] L0: ① 序列与物种
+  [en:p:] L0: 测序/组装/注释与覆盖率；organism 等逐序列字段在 ② 的表格里。
+  [en:label:] L0: 测序平台
+  [en:label:] L0: 组装软件
+  [en:span:] L0: assembly_software（软件;版本;参数）
+  [en:label:] L0: 注释软件
+  [en:span:] L0: genome_coverage（isolate，可选）
+  [en:legend:] L0: ② 样本与采集
+  [en:p:] L0: 逐序列元数据（{{ rows | length }} 条）： organism / isolate / host / collection_date / country / geo_loc_name / lat_lon 等都在这里改； sequence_name 不允许增删/改名（集合必须与现包一致）；也可以上传 CSV/TSV 整表替换。
+  [en:label:] L0: 或用 CSV/TSV 整表替换
+  [en:span:] L0: （列名同 metadata TSV / BankIt；必须含 sequence_name 或 Sequence ID）
+  [en:span:] L0: 上传文件后，表格里的逐序列值会被整表替换；文件级字段仍以上面表单为准。
+  [en:legend:] L0: ③ 发表与公开
+  [en:label:] L0: 发表状态
+  [en:label:] L0: 论文标题
+  [en:label:] L0: 期刊
+  [en:span:] L0: ref_year（4 位，如 2025）
+  [en:span:] L0: doi（不含 doi: 前缀）
+  [en:label:] L0: 延迟公开
+  [en:span:] L0: hold_until（YYYY-MM-DD，≤ 4 年；留空立即公开）
+  [en:legend:] L0: ④ 项目与作者联系人
+  [en:p:] L0: 姓名/邮箱/单位/作者会写入
+  [en:p:] L0: ； 项目名同时写入
+  [en:label:] L0: 项目名
+  [en:label:] L0: 提交人
+  [en:label:] L0: 邮箱
+  [en:label:] L0: 电话
+  [en:span:] L0: submitter_phone（可选，写入 Contact Phone）
+  [en:label:] L0: 作者
+  [en:span:] L0: authors（每行一个；Last, First 请用换行分隔）
+  [en:a:] L0: ← 返回包页面
+### 28.ncbi_submission/templates/batch.html (19)
+  [en:title:] L0: {{ batch_id }} · 批量提交包
+  [en:a:] L0: 提交台账
+  [en:a:] L0: ← 构建页
+  [en:span:] L0: {{ n_fail }} 组 val ERROR
+  [en:span:] L0: {{ n_missing }} 个子包已过期
+  [en:div:] L0: · 本批次所有分组都失败或被跳过，见下方 skipped / warnings。
+  [en:p:] L0: 。包目录保留 {{ ttl_label }} 小时； 台账（含 batch_id / group_key）不受 TTL 影响。
+  [en:a:] L0: ⬇ 下载批次 ZIP · zip-of-zips
+  [en:a:] L0: ← 返回构建页
+  [en:div:] L0: ⏳ 包保留
+  [en:div:] L0: 小时，到期自动删除；需要长期保存请先下载 ZIP。
+  [en:div:] L0: 包已过期（目录已清理）
+  [en:a:] L0: 打开包 →
+  [en:span:] L0: 包已过期
+  [en:div:] L0: 没有子包。
+  [en:h2:] L0: 合并 BankIt 表 · batch_bankit_metadata.tsv
+  [en:summary:] L0: 展开 / 收起（唯一表头 + 全部数据行）
+  [en:a:] L0: ⬇ 批次 ZIP
+  [en:p:] L0: 28.ncbi_submission · batch {{ batch_id }} · 分组规则 isolate → organism → unbatched
+### 28.ncbi_submission/templates/edit.html (8)
+  [en:title:] L0: {{ pkg_id }} · 编辑元数据
+  [en:h1:] L0: 编辑元数据 · {{ pkg_id }}
+  [en:a:] L0: ← 返回包页面
+  [en:a:] L0: 提交台账
+  [en:a:] L0: 构建页
+  [en:p:] L0: 改完点底部“保存并重建”：只重写元数据相关文件（
+  [en:p:] L0: 不动）， 并重跑 vendor_suvtk / table2asn 生成新的 .sqn/.val。 sequence_name 不允许增删/改名；逐序列字段可用表格逐格修改或整表上传替换。
+  [en:p:] L0: 28.ncbi_submission · {{ pkg_id }} · 包保留 {{ ttl_label }} 小时； 提交台账与包 TTL 无关，重建记录会持续保留。
+### 28.ncbi_submission/templates/index.html (6)
+  [en:p:] L0: 上传一份 FASTA → 自动跑 Identify 分类 + orfann 蛋白注释并出提交包；元数据与作者需自行填写（出包后编辑页可补）。
+  [en:div:] L0: 1. 输入文件
+  [en:div:] L0: 2. 提交者信息
+  [en:p:] L0: 填写 orfann job id 直接出包；Identify job 可选，用于取 organism / taxid 与提交路线。
+  [en:span:] L0: 未配置
+  [en:li:] L0: 只生成 fsa/tbl/sbt/cmt，不生成 .sqn{% endif %}
+### 28.ncbi_submission/templates/ledger.html (18)
+  [en:p:] L0: 脱离 {{ ttl_label }} 小时包 TTL 的长期记录：每次 build/rebuild 自动 upsert； 提交后补写 BankIt 编号 / 状态 / 备注
+  [en:a:] L0: ← 构建页
+  [en:h2:] L0: 台账 · {{ rows | length }} 条
+  [en:p:] L0: 存储：
+  [en:p:] L0: （不在
+  [en:p:] L0: 下，TTL 清理不会删除）。包本身保留 {{ ttl_label }} 小时，过期后本页仍保留记录，链接置灰标注“包已过期”。
+  [en:a:] L0: ⬇ 导出 CSV · Export
+  [en:a:] L0: ← 返回构建页
+  [en:span:] L0: 显示 {{ rows | length }} / {{ rows | length }}
+  [en:span:] L0: 包已过期
+  [en:button:] L0: 保存
+  [en:p:] L0: 没有匹配的记录，清空搜索条件试试。
+  [en:div:] L0: 还没有台账记录。构建一个提交包后会自动出现。
+  [en:a:] L0: ⬇ 导出 CSV
+  [en:p:] L0: 28.ncbi_submission · 台账文件 {{ ledger_dir }}/ledger.jsonl · 包 TTL {{ ttl_label }} 小时
+  [en:input:aria-label] L0: 搜索台账
+  [en:input:placeholder] L0: 搜索 pkg_id / 项目 / organism / BankIt 编号 / 备注…
+  [en:select:aria-label] L0: 按状态筛选
+### 28.ncbi_submission/templates/package.html (55)
+  [en:title:] L0: {{ pkg_id }} · NCBI 提交包
+  [en:p:] L0: {{ manifest['project_name'] or '—' }} · {{ manifest['created'] }} · input={{ manifest['input_mode'] }} · {{ manifest['genome_type'] }} · 包保留 {{ ttl_label }} 小时
+  [en:a:] L0: ← 构建页
+  [en:b:] L0: 重建完成 · Rebuild #{{ rebuild.revisions }}
+  [en:div:] L0: · 引擎
+  [en:div:] L0: · 更新 {{ rebuild.revision.at }}（mode={{ rebuild.revision.mode }}，changed rows={{ rebuild.revision.changed_rows }}）
+  [en:div:] L0: {% endif %} {#- 顶部状态横幅：val 0 ERROR -> 绿；有 error -> 红并列出 -#} {% if val_errors %}
+  [en:div:] L0: · {{ val_errors | length }} 条 ERROR（{{ val_warnings | length }} warning），修正后再提交。
+  [en:div:] L0: ⚠ 作者占位错误：点上方「✎ 编辑元数据 · Edit」→ 第 ④ 组「项目与作者联系人」填真实姓名/邮箱/单位 → 「保存并重建」，即可清零。
+  [en:div:] L0: {#- 结果概览可视化：服务端生成 SVG，可直接下载（非截图） -#}
+  [en:a:] L0: ⬇ 下载 SVG
+  [en:p:] L0: 文件大小与核对/校验状态的可视化摘要（矢量 SVG，由本服务直接生成）。
+  [en:div:] L0: {#- 下载区：主按钮行（ZIP + 去 NCBI 提交），编辑入口显著 -#}
+  [en:p:] L0: 整包下载后先看
+  [en:p:] L0: 的 warnings；BankIt 上传
+  [en:p:] L0: ， 元数据对照
+  [en:p:] L0: 粘贴。
+  [en:a:] L0: ⬇ 下载整包 ZIP · Download all
+  [en:a:] L0: ⬇ 结果 JSON · Result JSON
+  [en:a:] L0: 去 NCBI 提交 · Submit ↗
+  [en:a:] L0: ✎ 编辑元数据 · Edit
+  [en:a:] L0: ← 返回构建页
+  [en:div:] L0: ⏳ 包保留
+  [en:div:] L0: 小时，到期自动删除，需要长期保存请下载 ZIP （提交台账
+  [en:div:] L0: 已重建 {{ manifest.get('revisions') }} 次（最近 {{ manifest.get('updated', '') }}）。{% endif %}
+  [en:h3:] L0: 单文件下载
+  [en:th:] L0: SHA-256（前 16）
+  [en:div:] L0: {#- 核对清单：紧凑徽标行（chips），保留 status class 与 detail 悬停 -#}
+  [en:p:] L0: 悬停徽标查看说明（Hover a chip for details）。
+  [en:span:] L0: （延迟公开；NCBI 上限为提交日起 4 年）
+  [en:span:] L0: 立即公开
+  [en:span:] L0: （未设置 hold_until；提交后即进入公开流程）
+  [en:a:] L0: 在提交台账中编辑编号/状态/备注 →
+  [en:p:] L0: （台账不受 TTL 影响，包过期后记录仍在）
+  [en:p:] L0: 本包还没有台账记录（构建成功后自动写入；旧包需重新 build）。
+  [en:div:] L0: {% if manifest['warnings'] %} {#- 信息分级：自动处理记录（已并入/partial 标注）≠ 需人工替换的占位提醒 -#} {% set ns_w = namespace(info=[], act=[]) %} {% for w in manifest['warnings'] %} {% if '已并入' in w or 'p
+  [en:summary:] L0: 自动处理记录 · Processing notes（{{ ns_w.info | length }} 条，非问题：CDS 坐标口径修正的日志）
+  [en:p:] L0: 引擎:
+  [en:p:] L0: 没有 ERROR 行{% if manifest['table2asn'] == 'not_configured' %}（table2asn 未配置，未生成 .val）{% endif %}。
+  [en:p:] L0: （defline [gcode=N]） {% if manifest.get('source_kind', 'isolate') == 'metagenome' %} · MIUVIG 包名:
+  [en:p:] L0: 只重写元数据相关文件（tbl 不动），并重跑 vendor_suvtk / table2asn 生成新的 .sqn/.val。也可打开
+  [en:a:] L0: 独立编辑页 →
+  [en:summary:] L0: 展开快速编辑表单（文件级 + 逐序列）
+  [en:li:] L0: 提交入口：
+  [en:li:] L0: （登录后选 GenBank ▸ BankIt / SP-GenBank：上传
+  [en:li:] L0: ，对照
+  [en:li:] L0: 粘贴）
+  [en:li:] L0: 病毒基因组必须走 SP-GenBank/BankIt；Genome (WGS) 工具明确不收病毒：
+  [en:li:] L0: .sqn 也可邮件提交：
+  [en:li:] L0: （附
+  [en:li:] L0: 提交前必须替换
+  [en:li:] L0: 里的占位姓名/邮箱/单位。
+  [en:a:] L0: ✎ 编辑元数据
+  [en:a:] L0: ⬇ 下载 ZIP
+  [en:p:] L0: 28.ncbi_submission · {{ pkg_id }} · 输出 packages/<pkg_id>/ · 包保留 {{ ttl_label }} 小时
+### 28.ncbi_submission/templates/pipeline.html (22)
+  [en:title:] L0: {{ pl_id }} · 一键全链
+  [en:h1:] L0: 一键全链 · {{ pl_id }}
+  [en:a:] L0: ← 返回构建页
+  [en:a:] L0: 提交台账
+  [en:span:] L0: 5 秒后自动跳转到提交包页面…
+  [en:a:] L0: 立即前往提交包 →
+  [en:button:] L0: 取消跳转，留在本页
+  [en:div:] L0: 上游错误原文：
+  [en:span:] L0: {{ state.error or '未知错误' }}
+  [en:b:] L0: {{ '排队中 / Queued' if state.status == 'queued' else '执行中 / Running' }}
+  [en:div:] L0: · 当前步骤进行中，页面每 3 秒自动刷新；关闭浏览器不影响后台执行。
+  [en:span:] L0: 开始
+  [en:span:] L0: 结束
+  [en:div:] L0: 上游错误：
+  [en:span:] L0: 尚未生成
+  [en:h2:] L0: 流程说明
+  [en:p:] L0: 流程：FASTA → orfann
+  [en:p:] L0: （同步 201）→ identify
+  [en:p:] L0: → 合并 organism/metadata →
+  [en:p:] L0: ）， 提交前必须替换；orfann 失败则管道 fail 并保留上游错误原文。 包保留 {{ ttl_label }} 小时；台账（/ledger）不受 TTL 影响。
+  [en:a:] L0: 📦 查看提交包
+  [en:a:] L0: ⬇ 下载 ZIP
+### 45.taxablast/templates/index.html (6)
+  [en:div:] L0: 支持 .fa / .fasta / .fna / .fas / .faa / .txt · 最多 {{ limits.max_records }} 条序列 · 总计 ≤ {{ limits.max_mb }} MB
+  [en:p:] L0: ，点任务卡上的「复制链接」即可发给别人，或粘贴到任意浏览器 在 {{ limits.retention_days }} 天内查看。拿到链接的人都能查看结果，请勿提交敏感或未公开序列。
+  [en:strong:] L0: 当前使用 ICTV 公共服务
+  [en:li:] L0: （{{ remote_url }}）执行比对： 上传的序列会发送到 ICTV 服务器，结果由 ICTV 返回。请勿提交敏感或未公开序列。
+  [en:li:] L0: 该接口是 ICTV 官网前端使用的内部接口，不是正式承诺的 API；如遇官网改版或限流， 服务可能暂时不可用。
+  [en:li:] L0: 结果保留 {{ limits.retention_days }} 天。任务 UID 就是分享链接的钥匙：任何拿到链接的人 都能查看（无需注册）；到期后自动删除，请及时保存 CSV/JSON/ZIP。

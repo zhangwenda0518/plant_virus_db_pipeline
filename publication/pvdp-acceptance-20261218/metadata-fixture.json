@@ -1,0 +1,84 @@
+{
+  "scope": "Only exact method matches to a source receipt, isolated metadata call and history display rule. No server or real result accessed. Process routes, proxies and storage lifetime require separate acceptance.",
+  "utc": "2026-12-18T06:04:10+00:00",
+  "checks": {
+    "deployment": {
+      "source_checks": 4,
+      "source_read_utc": "2026-12-18T06:03:45+00:00",
+      "rows": [
+        {
+          "service": "evolution",
+          "role": "guest",
+          "registry_public": true,
+          "action_record_public": true,
+          "owner_history": true,
+          "unrelated_history": false
+        },
+        {
+          "service": "analyze",
+          "role": "guest",
+          "registry_public": true,
+          "action_record_public": null,
+          "owner_history": true,
+          "unrelated_history": false
+        },
+        {
+          "service": "evolution",
+          "role": "account",
+          "registry_public": false,
+          "action_record_public": false,
+          "owner_history": true,
+          "unrelated_history": false
+        },
+        {
+          "service": "analyze",
+          "role": "account",
+          "registry_public": true,
+          "action_record_public": null,
+          "owner_history": true,
+          "unrelated_history": false
+        }
+      ],
+      "private_registration": "HOLD"
+    },
+    "local": {
+      "source_checks": 4,
+      "source_read_utc": "2026-12-18T06:03:41+00:00",
+      "rows": [
+        {
+          "service": "evolution",
+          "role": "guest",
+          "registry_public": false,
+          "action_record_public": false,
+          "owner_history": true,
+          "unrelated_history": false
+        },
+        {
+          "service": "analyze",
+          "role": "guest",
+          "registry_public": false,
+          "action_record_public": null,
+          "owner_history": true,
+          "unrelated_history": false
+        },
+        {
+          "service": "evolution",
+          "role": "account",
+          "registry_public": false,
+          "action_record_public": false,
+          "owner_history": true,
+          "unrelated_history": false
+        },
+        {
+          "service": "analyze",
+          "role": "account",
+          "registry_public": false,
+          "action_record_public": null,
+          "owner_history": true,
+          "unrelated_history": false
+        }
+      ],
+      "private_registration": "PASS"
+    }
+  }
+}

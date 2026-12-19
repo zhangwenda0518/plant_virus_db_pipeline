@@ -1,0 +1,333 @@
+### 14.rvpsd_structures/webapp/lite.html (3)
+  [literal:placeholder] L69: 搜索物种 / 科名（中文或拉丁名）…
+  [literal:Error] L164: 该蛋白暂无结构文件
+  [literal:textContent] L259: ${idx.count_species} 个植物病毒种 · ${idx.count_proteins} 个蛋白结构
+### 14.rvpsd_structures/webapp/rvpsd.html (6)
+  [literal:placeholder] L65: 搜索物种 / 科名…
+  [literal:Error] L106: viewer 初始化超时
+  [literal:Error] L189: 该蛋白暂无结构文件
+  [literal:textContent] L274: ${v.src} · ${v.acc} · pLDDT ${v.plddt ?? '—'}${v.full === false ? ' · 片段' : ''}
+  [literal:textContent] L310: ${idx.count_species} 个植物病毒种 · ${idx.count_proteins} 个蛋白
+  [literal:textContent] L340: 未找到物种：
+### 14.rvpsd_structures/webapp/vad.html (5)
+  [literal:placeholder] L71: 搜索物种 / 宿主…
+  [literal:title] L78: VAD 同源二聚体模型（A/B 两链）
+  [literal:Error] L108: viewer 初始化超时
+  [literal:title] L173: 同序列蛋白在本地 RVPSD 库中的对应条目
+  [literal:textContent] L230: ${idx.count_species} 个病毒种 · ${idx.count_proteins} 个蛋白结构（缺失补充 + RVPSD 对照版）
+### 15.uniprot_plant_virus_structures/webapp/index.html (1)
+  [literal:title] L282: ${A('Free online prediction (AF3/AF2/ColabFold/OmegaFold/ESMFold), ≤600aa, manual submission','免费在线预测(AF3/AF2/ColabFold/OmegaFold/ESMFold), ≤600aa, 人工提交')}
+### 15.uniprot_plant_virus_structures/webapp/viewer.html (1)
+  [literal:textContent] L37: 未知 accession
+### 23.protein_annotation/templates/heatmap.html (2)
+  [literal:textContent] L41: No data / 无数据
+  [literal:textContent] L78: Heatmap failed / 加载失败: 
+### 23.protein_annotation/templates/overview.html (1)
+  [literal:placeholder] L25: accession · protein_id · species · function keyword / 登录号 · 蛋白号 · 物种 · 功能关键词
+### 23.protein_annotation/templates/proteins.html (1)
+  [literal:placeholder] L11: keyword / 关键词
+### 24.orf_annotation/templates/_genome_block.html (9)
+  [literal:title] L27: 参考蛋白 {{ v }}
+  [literal:title] L162: 序列同源（diamond/blastp 参考蛋白）
+  [literal:title] L163: HMM 结构域（pyhmmer：Pfam/VOG/VFAM）
+  [literal:title] L164: CDD 结构域（MMseqs2 profile）
+  [literal:title] L165: BFVD 蛋白结构域（AlphaFold 模型，UniProt 链接）
+  [literal:title] L166: 按同源证据矫正：起点回退 / 成分段分解
+  [literal:title] L196: 原 ORF {{ r.start }}-{{ r.end }}，按同源证据起点回退到 {{ r.corrected_start }}
+  [literal:title] L202: {{ r.segments }}{% if r.seg_method %} · 来源 {{ r.seg_method }}{% endif %}{% if r.cs_support %} · 切点支撑 {{ r.cs_support }}{% endif %}
+  [literal:title] L208: GenBank 原文与结构域证据矛盾
+### 24.orf_annotation/templates/_ref_proteins_panel.html (7)
+  [literal:title] L38: 42 科基线内 GenBank 标注为 hypothetical 的 {{ dark.baseline_total }} 条蛋白中，{{ dark.resolved }} 条已获至少一条独立证据（同源簇传播 / 株系同源 / nr / Swiss-Prot / RVDB / Pfam），剩余 {{ dark.remaining }} 条仍为 E0：有比对命中
+  [literal:placeholder] L75: 搜索科 / 属 / 种…
+  [literal:placeholder] L93: 物种 / 基因组 / 功能名
+  [literal:title] L197: 原 {{ r.start }}-{{ r.end }} → 起点 {{ r.corrected_start }}
+  [literal:title] L199: GenBank 原文与结构域矛盾
+  [literal:title] L211: {% if r.struct.exact %}该蛋白的 RVPSD / AlphaFold2 结构模型{% else %}该物种共 {{ r.struct.n or 0 }} 个结构模型，打开 3D 浏览器选择{% endif %}
+  [literal:title] L212: 该蛋白与所属物种均无已入库结构模型
+### 24.orf_annotation/templates/index.html (1)
+  [literal:placeholder] L47: &gt;My_virus_segment&#10;ATGGCA…&#10;&#10;FASTA 直接预测 ORF；GenBank（LOCUS 开头且含 CDS）按参考注释解析。
+### 24.orf_annotation/templates/orf.html (1)
+  [literal:title] L109: 同源证据纠正
+### 24.orf_annotation/templates/submissions.html (1)
+  [literal:placeholder] L70: reject reason (optional) / 拒绝理由
+### 26.serratus_explorer/index.html (2)
+  [literal:title] L122: identity 细分档（物种/属/科新颖度参考）
+  [literal:title] L134: 本项目是否已下载并去宿主（不等于 Logan 上游无文件）
+### 28.ncbi_submission/templates/_edit_form.html (1)
+  [literal:textContent] L188: 有未保存改动 / unsaved changes
+### 28.ncbi_submission/templates/index.html (16)
+  [literal:placeholder] L343: Last, First / 张三
+  [literal:placeholder] L356: 张三, 李四
+  [literal:placeholder] L219: 例如 3f2a9c1b8d4e
+  [literal:placeholder] L223: 可选；失败时自动降级
+  [literal:placeholder] L262: 可选
+  [literal:placeholder] L378: 0 = 保留全部
+  [literal:textContent] L520: 提交中… 正在启动一键全链（orfann → Identify → 提交包）
+  [literal:textContent] L896: 请求失败: 
+  [literal:textContent] L563: Building… 正在从 job 生成提交包
+  [literal:textContent] L610: Building… 正在生成提交包
+  [literal:textContent] L660: Converting… 正在解析 GenBank
+  [literal:textContent] L721: 批量构建中… 正在按 isolate / organism 分组出包
+  [literal:textContent] L777: 请先输入至少一个 accession
+  [literal:textContent] L781: 拉取中… 正在查询 NCBI E-utilities
+  [literal:textContent] L864: 请先输入 nuccore accession
+  [literal:textContent] L868: 生成中… 正在下载 GenBank 并转换为 .tbl
+### 28.ncbi_submission/templates/ledger.html (3)
+  [literal:placeholder] L62: 搜索 pkg_id / 项目 / organism / BankIt 编号 / 备注…
+  [literal:placeholder] L137: 备注 / notes
+  [literal:textContent] L187: 显示 
+### 28.ncbi_submission/templates/pipeline.html (1)
+  [literal:textContent] L219: 已取消自动跳转，可随时点击“立即前往提交包”。
+### 45.taxablast/templates/index.html (1)
+  [literal:placeholder] L69: 默认使用文件名
+### docs/alerts/index.html (4)
+  [literal:title] L286: Only events tied to a named plant virus / 仅显示与已命名植物病毒相关的事件
+  [literal:placeholder] L288: 标题 / 病原 / 病毒 / 国家…
+  [literal:placeholder] L301: 如 G/SPS/N/NIC/409
+  [literal:placeholder] L318: 如 Tomato spotted wilt virus
+### docs/control/index.html (3)
+  [literal:placeholder] L313: 搜索策略名称、描述或策略内的病毒…
+  [literal:placeholder] L353: 搜索病毒名 / ICTV 名 / 科名…
+  [literal:placeholder] L395: 在策略内搜索病毒…
+### docs/country/index.html (2)
+  [literal:placeholder] L126: Filter virus / 过滤病毒
+  [literal:placeholder] L165: Search country, authority, list… / 搜索国家、机构、名单
+### docs/coverage/index.html (1)
+  [literal:placeholder] L185: Search species, family, genus, synonym… / 搜索物种、科、属、异名
+### docs/diseases/dossier.html (2)
+  [literal:placeholder] L1551: Search disease name or ID…｜搜索病害名或 ID…
+  [literal:textContent] L1624: Disease index unavailable｜病害索引加载失败
+### docs/diseases/index.html (13)
+  [literal:title] L2072: score = 宿主 3 + 每个命中症状 2 + 证据等级（A +1 / B +0.5）
+  [literal:textContent] L2136: 未识别宿主：
+  [literal:textContent] L2150: 候选 
+  [literal:title] L2856: ' + LIT_LABEL[code] + ' · ' + hit.n + ' 条句级证据（点击查看）
+  [literal:title] L3657: LIT-AUDIT 没有该病毒的句级证据
+  [literal:title] L2886: ' + row.n + ' 条同病毒/病害/宿主/症状/组织记录已合并
+  [literal:title] L3340: ' + r._dupCount + ' 条同病毒/宿主/症状记录已合并
+  [literal:title] L3432: 本地索引没有该病害的宿主名；PVDCDB 详情页可查
+  [literal:title] L3475: 点击查看 ' + n + ' 条句级证据
+  [literal:title] L3634: LIT-AUDIT 没有该病毒/病害的句级证据
+  [literal:title] L3636: 该病毒关联 ' + hit.n + ' 条句级证据
+  [literal:title] L3637: ' + esc(hit.dname || '') + '：' + hit.n + ' 条句级证据
+  [literal:title] L3665: ' + r.refs.length + ' 条出处链接（症状/组织 token 可点）
+### docs/docking/index.html (33)
+  [literal:placeholder] L321: 搜索名称 / 编号 / 病毒…
+  [literal:textContent] L424: 文件超过 20MB
+  [literal:textContent] L641: 已选择：
+  [literal:textContent] L471: 已就绪 
+  [literal:textContent] L481: 使用这些分子作为配体
+  [literal:textContent] L581: 2D 预览失败
+  [literal:textContent] L622: 预览失败
+  [literal:textContent] L633: 另 
+  [literal:textContent] L643: 已选受体：
+  [literal:textContent] L840: 恢复任务…
+  [literal:textContent] L1396: 任务号 
+  [literal:textContent] L879: 提交中…
+  [literal:textContent] L1028: 排队中 #
+  [literal:textContent] L936: 开始对接
+  [literal:textContent] L924: 排队 
+  [literal:textContent] L984: 图表生成失败：
+  [literal:textContent] L1008: 完成 
+  [literal:textContent] L1017: 已过期/已清理
+  [literal:textContent] L1029: 对接中
+  [literal:textContent] L1030: 完成
+  [literal:textContent] L1032: 失败
+  [literal:textContent] L1100: 计算互作中…
+  [literal:textContent] L1109: 互作计算失败：
+  [literal:textContent] L1224: 正在生成 2D 相互作用图…
+  [literal:textContent] L1227: 2D 图生成失败（可稍后点「重新生成 2D 图」重试）
+  [literal:textContent] L1263: 加载中…
+  [literal:textContent] L1278: 共 
+  [literal:textContent] L1280: 加载失败：
+  [literal:textContent] L1331: 已选择 
+  [literal:textContent] L1333: 已加入
+  [literal:textContent] L1334: 已加入 
+  [literal:textContent] L1379: 结构回传失败：
+  [literal:textContent] L1398: 加载中
+### docs/eve/index.html (1)
+  [literal:title] L141: 1,527 plant genomes were screened; 1,400 of them carry at least one decontaminated EVE locus. | 共筛查 1,527 个植物基因组，其中 1,400 个至少含 1 个去污染后的 EVE 位点。
+### docs/evidence/index.html (1)
+  [literal:placeholder] L178: Search virus, value, quote, source… / 搜索病毒、取值、引文、来源
+### docs/features/index.html (1)
+  [literal:placeholder] L199: 病毒名 / accession，如 Tomato ringspot virus、Nepovirus lycopersici、NC_003840.1
+### docs/full/sequences.html (2)
+  [literal:placeholder] L85: Search taxon… / 搜索分类…
+  [literal:placeholder] L106: Search virus, accession, host… / 搜索病毒、登录号、宿主…
+### docs/genes/chem/index.html (18)
+  [literal:placeholder] L163: 搜索名称 / 分子式 / SMILES / CID / 病毒…
+  [literal:title] L177: 仅保留有 SMILES / PubChem CID / ChEMBL 结构的条目
+  [literal:title] L178: 文献代号/基因/蛋白/微生物/制剂等非化合物条目默认不显示
+  [literal:placeholder] L212: 搜索化合物 / 病毒 / DOI / 引句…
+  [literal:title] L220: 仅保留有 SMILES / PubChem CID / ChEMBL 结构的化合物
+  [literal:placeholder] L243: 搜索诱导剂 / 病毒 / 作物 / 机制…
+  [literal:placeholder] L268: 搜索名称 / 分子式 / ID / CID / ChEMBL…
+  [literal:title] L284: 有 SMILES 结构
+  [literal:title] L577: 化合物库
+  [literal:title] L578: 抗病毒物质(文献证据)
+  [literal:title] L579: 免疫诱导剂
+  [literal:title] L580: 文献共现新增
+  [literal:title] L587: 母核推断：${esc(cl.parent_scaffold||'')}${cl.scaffold_doi?' · '+esc(cl.scaffold_doi):''}
+  [literal:title] L589: 原文以代号引用，未给出完整名称/结构
+  [literal:title] L596: 名称与结构均不足以判定
+  [literal:title] L620: 文献代号已按 DOI 解析：'+esc(c.cls.resolved_name||'')+'
+  [literal:textContent] L876: 有结构化合物 ${fmt(comps)} · 病毒 ${fmt(virs)} · 证据对 ${fmt(srows.length)}（全库 ${fmt(s.compounds)} 化合物 / ${fmt(s.pairs)} 对）
+  [literal:title] L1154: 打开抗植物病毒化合物表中的同名条目
+### docs/history/index.html (1)
+  [literal:title] L84: 查看该版本的渲染页面
+### docs/index.html (5)
+  [literal:title] L800: Refresh this panel|刷新当前面板
+  [literal:title] L801: Previous panel|上一页
+  [literal:title] L802: Next panel|下一页
+  [literal:title] L821: Newer months|更新的月份
+  [literal:title] L822: Earlier months|更早的月份
+### docs/network/index.html (6)
+  [literal:placeholder] L330: 目 / 科 / 属 / 种… / order, family, genus, species
+  [literal:title] L2141: 关闭 / Close
+  [literal:placeholder] L2600: Virus / 病毒
+  [literal:placeholder] L2601: Vector / 媒介
+  [literal:placeholder] L2602: Host / 寄主
+  [literal:placeholder] L2603: Transmission / 传播方式
+### docs/photos.html (4)
+  [literal:title] L141: Show filters｜展开筛选
+  [literal:title] L150: Collapse filters｜收起筛选
+  [literal:textContent] L538: 未选择筛选 · 
+  [literal:textContent] L691: 显示更多照片 / Show more (
+### docs/phylo/index.html (6)
+  [literal:title] L284: 支持学名与常用缩写（CMV、TSWV…）。&#10;Scientific names and common abbreviations (CMV, TSWV…).
+  [literal:title] L292: 「科」层可看清全树；切到「属/种」后请放大查看细节。&#10;Family level keeps the whole tree readable; switch to Genus/Species and zoom in for detail.
+  [literal:title] L303: 默认只画植物病毒。打开后补上灰色骨架 —— 与植物病毒同层级的域/界/门/纲/目，以及混合属里的非植物种；它们是死端，不能展开。&#10;Off by default: plant viruses only. On: adds the grey backbone (realm→order shared with plant viruses) and non-
+  [literal:title] L309: 滚轮缩放（以鼠标位置为中心），按住鼠标拖动平移；Shift+滚轮左右平移。&#10;Wheel = zoom around the cursor, drag = pan, Shift+wheel = pan sideways.
+  [literal:title] L360: 关闭 / Close (Esc)
+  [literal:textContent] L1212: PNG 导出失败：画布过大，请先点 Fit 收小画布再导出
+### docs/qpd/index.html (5)
+  [literal:placeholder] L167: Search QPD name, common name, phylum, local match… / 搜索
+  [literal:placeholder] L193: Search country, region, file status… / 搜索国家/地区
+  [literal:placeholder] L210: Search country/region / 搜索国家或地区
+  [literal:placeholder] L228: Search country / virus / 搜索国家或病毒
+  [literal:placeholder] L249: Search country / region / 搜索
+### docs/regulatory/index.html (2)
+  [literal:placeholder] L257: 病毒名…
+  [literal:title] L293: 法定检疫状态的含义；悬停徽章看完整解释
+### docs/relations/hosts/index.html (2)
+  [literal:placeholder] L213: 目 / 科 / 属 / 种…
+  [literal:placeholder] L221: Search host, family, virus… / 搜索寄主、科、病毒
+### docs/relations/index.html (3)
+  [literal:placeholder] L386: 搜索名称 / 科 / 属…
+  [literal:title] L391: 只显示至少有一条 DOI 文献证据的记录
+  [literal:placeholder] L409: 筛选树…
+### docs/sequences.html (1)
+  [literal:placeholder] L81: Search taxon… / 搜索分类…
+### docs/submit.html (1)
+  [literal:placeholder] L165: 叶片黄化卷曲、矮化
+### docs/taxa/index.html (7)
+  [literal:placeholder] L484: 搜索科 / 属 / 种（ICTV 名、NCBI 名、俗名或缩写）
+  [literal:title] L493: 物种名称显示方式
+  [literal:textContent] L868: 滚轮缩放 · 拖动平移
+  [literal:title] L1062: Virus 360 全景
+  [literal:title] L1072: 本地 DPV 全文
+  [literal:placeholder] L1108: 筛选物种名…
+  [literal:title] L2477: 有 DPV 本地全文
+### docs/tools/evolution/app/index.html (12)
+  [literal:placeholder] L677: Filter 目 / 科 / 属 / 种…
+  [literal:title] L679: Collapse sidebar｜收起侧栏
+  [literal:title] L680: TreeTime 分子钟至少需要 3 条有采集日期的完整基因组
+  [literal:title] L682: 目/科/属右侧数字＝该节点下的物种数；物种行右侧数字＝完整基因组且有日期的序列数（优先 Collection_Date，缺失时用 GenBank Release_Date；TreeTime 需要 ≥3）
+  [literal:title] L1446: Browse by taxonomy｜按分类浏览
+  [literal:title] L1447: Show taxonomy sidebar｜展开分类侧栏
+  [literal:title] L2259: Open the Ref-virus record in the reference library｜在参考库中打开
+  [literal:title] L2295: Open disease and symptom records｜打开病害与症状记录
+  [literal:textContent] L2464: Genome map & annotation｜基因组图谱
+  [literal:textContent] L2669: Genome map & annotation (linearized)｜基因组图谱
+  [literal:textContent] L7311: Evolutionary dynamics (topology only)｜进化动力学（仅拓扑）
+  [literal:textContent] L7313: Tree topology｜拓扑树（定年不可靠）
+### docs/variants/dashboard.html (32)
+  [literal:placeholder] L1392: 搜索毒株 / 地区…
+  [literal:title] L1691: 点击切换横轴
+  [literal:placeholder] L1478: 搜索突变 / 座位…
+  [literal:placeholder] L1583: 筛选起点 / 终点…
+  [literal:placeholder] L1760: 筛选 accession / best_D…
+  [literal:placeholder] L4136: 查 accession（如 PX317086）
+  [literal:placeholder] L4423: 筛选事件号 / H-id / 亲本
+  [literal:placeholder] L4474: 筛选事件号 / 序列 / 亲本
+  [literal:placeholder] L4662: 过滤：q14 / citrus / PARTIAL …
+  [literal:textContent] L5708: 弧线着色
+  [literal:textContent] L6481: 分组：样本
+  [literal:textContent] L7092: 已选 
+  [literal:title] L7242: 未产出 outliers.tsv
+  [literal:textContent] L7559: 悬停节点查看详情
+  [literal:textContent] L7565: 根 
+  [literal:textContent] L7614: x = 节点日期 · 采样窗
+  [literal:textContent] L8137: 可见 
+  [literal:textContent] L8754: 12 / 16 群体 · 
+  [literal:textContent] L9499: 单方法 
+  [literal:textContent] L10111: PSTVd · 359 nt · 无 CDS · 
+  [literal:textContent] L10607: 12 路径 = Direct 3 · Indirect 6 · Distant-Import 3
+  [literal:textContent] L10648: ▶ 播放
+  [literal:textContent] L10655: ⏸ 暂停
+  [literal:textContent] L11016: 按年堆叠 · 
+  [literal:title] L11408: ' + (document.documentElement.lang === 'zh-CN' ? '点击复制：' : 'Click to copy: ') + esc(D.meta.server + r.p) + '
+  [literal:textContent] L11415: 显示 
+  [literal:textContent] L11815: 185 条 PARTIAL · 
+  [literal:textContent] L12114: 0 条 · 无非同义变化
+  [literal:textContent] L12206: 0 个基因 · 行数口径
+  [literal:textContent] L12264: 0 位点
+  [literal:textContent] L12366: 嵌入 
+  [literal:textContent] L13149: 无本地视图 · 见全局总览
+### docs/viralzone/index.html (4)
+  [literal:placeholder] L163: 搜索科 / 属 / 界（拉丁名）
+  [literal:placeholder] L343: 筛选物种名…
+  [literal:textContent] L405: 可搜索 
+  [literal:textContent] L419: 载入失败：
+### docs/virus360/index.html (4)
+  [literal:placeholder] L35: 输入病毒名（支持俗名/缩写/变体）：如 Tomato yellow leaf curl virus、CMV、TYLCV…
+  [literal:textContent] L49: 聚合中…（含知识库问答，约 20-30 秒）
+  [literal:textContent] L52: 失败：
+  [literal:textContent] L58: 无法识别该病毒名：
+### docs/agent-log/agent-log.js (1)
+  [literal:title] L233: ' + esc(t('group key', '分组键') + ': ' + run.key) + '
+### docs/viruspage/totop.js (1)
+  [literal:title] L10: 回到顶部 / Back to top
+### docs/viruspage/app.js (4)
+  [literal:placeholder] L2902: '+esc(L('Filter rows…','筛选行…'))+'
+  [literal:textContent] L2638: Waiting for virus data… 等待病毒数据…
+  [literal:textContent] L2645: Checking cached summary… 检查预生成版本…
+  [literal:textContent] L2672: Not generated · 尚未预生成
+### docs/docking/wasm/docking-worker.js (1)
+  [literal:Error] L29: Vina 模块未导出 run
+### docs/docking/wasm/docking-worker-mt.js (1)
+  [literal:Error] L18: Vina 1.2.7-mt 模块未导出 run
+### docs/explore/differential.js (5)
+  [literal:placeholder] L14: 例如 Solanum lycopersicum、tomato、番茄
+  [literal:textContent] L244: 支持属名（如 Capsicum）、常见名（tomato）和中文名（番茄）。
+  [literal:textContent] L250: 未识别该宿主，请检查拼写或改用拉丁名。
+  [literal:textContent] L255: 按属名匹配到 
+  [literal:textContent] L261: 识别为：
+### docs/table.js (3)
+  [literal:placeholder] L217: ' + escapeAttr(T('Search virus, family, genus, host…', '搜索病毒、科、属、寄主…')) + '
+  [literal:title] L250: ' + escapeAttr(T('Species-level entity list (CSV)', '物种级实体清单（CSV）')) + '
+  [literal:title] L821: ' + escapeAttr(T('source label: ', '原始值：') + raw.join(', ')) + '
+### docs/lib/svg-zoom.js (3)
+  [literal:title] L176: 缩小 / zoom out
+  [literal:title] L177: 放大 / zoom in
+  [literal:title] L178: 复位 / reset (double-click)
+### docs/lib/site-nav.js (2)
+  [literal:title] L1042: ' + esc(tr('Some features require sign-in or administrator access.', '部分功能需登录或具备管理员权限。')) + '
+  [literal:title] L1054: ' + esc(tr('Account menu', '账号菜单')) + '
+### docs/lib/module-shell.js (1)
+  [literal:textContent] L12: 筛选 Filters
+### docs/lib/disease-lens.js (1)
+  [literal:title] L214: 清除上下文 / clear context
+### docs/lib/ai-assistant.js (7)
+  [literal:title] L403: ' + t('Answer mode: Auto', '回答模式：自动') + '
+  [literal:title] L405: ' + t('Auto: route by intent', '自动：按问题类型路由') + '
+  [literal:title] L406: ' + t('Site Assistant: live DB + navigation', '站内助手：实时数据库 + 站内导航') + '
+  [literal:title] L407: ' + t('KB Q&A: evidence + citations', '知识库深度问答：证据 + 引用') + '
+  [literal:title] L409: ' + t('Agent mode: LLM tool calling', '智能体模式：LLM 工具调用') + '
+  [literal:title] L410: ' + t('UI Copilot: page controls (Analyze / Local Workbench / Help only; confirmation-gated)', 'UI Copilot：页面控件操作（仅分析页 / 本地工作区 / 帮助页；危险操作需确认）') + '
+  [literal:title] L411: ' + t('Clear conversation', '清空对话，重新开始') + '
+### docs/tools/phylo-marker/app.js (1)
+  [literal:textContent] L551: ${mode.toUpperCase()} ${t('tree', '树')}
+### docs/relations/explorer/app.js (2)
+  [literal:title] L595: 词条页 · definition & evidence
+  [literal:textContent] L1777: 已复制 Copied ✓

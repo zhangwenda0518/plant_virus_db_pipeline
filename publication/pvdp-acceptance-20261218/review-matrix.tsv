@@ -1,0 +1,16 @@
+area	priority	decision	observation	evidence	next_owner	closure
+公开阅读入口	P0	PASS_IN_SCOPE	新访客 3 浏览器 × 7 个页面；管理员标识隐藏	visitor-roles.json	站点负责人	页面级观察，不代表任务提交全程
+首访持久 Cookie	P0	HOLD	首页、帮助和主例 9/9 次未点击即收到持久 Cookie，独立书目页 0/3	automatic-visit.json	运维及隐私负责人	核对线上新旧访客、会话属性、同意与保留规则
+本地会话测试	P0	PASS_OFFLINE	相同任务栏脚本搭配本地修订，三款浏览器均为会话 Cookie	session-staged.json	运维	不替代真实生产切换后的测试
+任务公开标记	P0	HOLD	文件对应的隔离登记：部署版 3/4，本地修订 0/4	metadata-fixture.json	服务负责人	用专用验收记录核验归属、历史、书签和下载
+合并回退预检	P0	TEXT_ONLY	15 个项目文件及 2 份共享副本在内存反向还原，未重启	privacy-preflight-anchored.json	维护负责人	确认维护窗口、导入版本、备份和运行中任务保护
+制表邮箱及旧文案	P0	HOLD	独立制表页面四处必填均有说明；Evolution 仍有两处访客公开表述	copy-live-followup.json	产品负责人及作者	不得以制表页已有解释推论整站免邮箱
+书目页断链	P0	FIXED	404 转 200；三种传输内容相同，三浏览器导出为 200 行	reader-transport.json	前端	后续发布继续核对源 HTML 与压缩版本
+主例与普通报告	P0	PARTIAL	五项共同可见、三项均可按回车激活；普通侧仅展示层	interaction-keys-2.json	产品负责人	获准的普通记录复核解读、出处、清单、文件和重访
+固定论文快照	P0	HOLD	15 份冻结摘要、29 项数值和 4 个版本字段相符，4 项差异未解决	rc2-aggregate-review.json	数据负责人	同版来源、差异处置与独立签收
+下载清单	P0	HOLD	在线目录所列三条不可用链接 HEAD 均 404，独立于 RC2	download-head.json	数据许可及发行负责人	核对权利和分发范围；无权分发则保持排除
+GitHub 研究版	P0	HOLD	报告组件草稿并非研究软件发行；本地 HEAD 抽查有 8 项缺失、2 项内容不同	git-versions.json	软件维护者	具备范围及许可确认的固定提交和确切版本
+长期存档	P0	NOT_VERIFIED	DataCite、Figshare 公开元数据未确认与研究软件对应的 DOI	public-archive-search.json	通讯作者	核实持久标识符、版本、作者和可下载附件摘要
+独立专家	P1	PENDING	每批 0/2，互不合并	study-recheck.json	独立协调人	确认审批、既往发放和两名独立评审，分歧单独裁定
+独立用户	P1	PENDING	每批 0/28，名额不是招募人数	study-recheck.json	独立协调人	选唯一批次，按原分配发放，最终按人分析
+人机独立阅读	P1	PENDING	A1、A2 各 0 对；当前会话不具备独立参评条件	study-recheck.json	独立协调人	人类与未见过题本及评分键的独立会话分开配对

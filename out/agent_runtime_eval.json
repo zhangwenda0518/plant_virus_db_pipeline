@@ -1,0 +1,523 @@
+{
+  "meta": {
+    "generated_at": "2026-12-17T19:33:22Z",
+    "api_url": "https://39.106.101.94/api/v1",
+    "dataset": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline\\22.agent_benchmark\\dataset.jsonl",
+    "n_cases": 12,
+    "limit": 12,
+    "types": [],
+    "tool_sequence": [
+      "global_search",
+      "resolve_virus_name",
+      "virus_profile"
+    ],
+    "note": "tool-surface coverage smoke test; not LLM QA accuracy"
+  },
+  "overall": {
+    "n": 12,
+    "entity_coverage": 0.8276,
+    "all_entities_found_rate": 0.75,
+    "avg_found_entities": 2.0,
+    "tool_errors": 0,
+    "p50_latency_ms": 2006.2,
+    "p95_latency_ms": 44461.1
+  },
+  "by_type": {
+    "host_vector": {
+      "n": 2,
+      "entity_coverage": 1.0,
+      "all_entities_found_rate": 1.0,
+      "avg_found_entities": 5.5,
+      "tool_errors": 0,
+      "p50_latency_ms": 26710.5,
+      "p95_latency_ms": 50238.0
+    },
+    "multi_hop": {
+      "n": 2,
+      "entity_coverage": 0.3333,
+      "all_entities_found_rate": 0.0,
+      "avg_found_entities": 1.0,
+      "tool_errors": 0,
+      "p50_latency_ms": 736.8,
+      "p95_latency_ms": 841.8
+    },
+    "onekp_association": {
+      "n": 2,
+      "entity_coverage": 0.75,
+      "all_entities_found_rate": 0.5,
+      "avg_found_entities": 1.5,
+      "tool_errors": 0,
+      "p50_latency_ms": 37261.1,
+      "p95_latency_ms": 37562.1
+    },
+    "structures": {
+      "n": 2,
+      "entity_coverage": 1.0,
+      "all_entities_found_rate": 1.0,
+      "avg_found_entities": 1.0,
+      "tool_errors": 0,
+      "p50_latency_ms": 670.4,
+      "p95_latency_ms": 742.7
+    },
+    "taxonomy": {
+      "n": 2,
+      "entity_coverage": 1.0,
+      "all_entities_found_rate": 1.0,
+      "avg_found_entities": 2.0,
+      "tool_errors": 0,
+      "p50_latency_ms": 4826.1,
+      "p95_latency_ms": 8575.4
+    },
+    "unanswerable": {
+      "n": 2,
+      "entity_coverage": 1.0,
+      "all_entities_found_rate": 1.0,
+      "avg_found_entities": 1.0,
+      "tool_errors": 0,
+      "p50_latency_ms": 3319.0,
+      "p95_latency_ms": 3463.0
+    }
+  },
+  "cases": [
+    {
+      "id": "tax-001",
+      "task_type": "taxonomy",
+      "difficulty": "easy",
+      "subject": "Asparagus virus 2",
+      "latency_ms": 8992.0,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 8392.8,
+          "chars": 4692
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 122.1,
+          "chars": 658
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 477.0,
+          "chars": 2743
+        }
+      ],
+      "errors": [],
+      "required": 2,
+      "found": 2,
+      "found_entities": [
+        "Asparagus virus 2",
+        "Bromoviridae"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    },
+    {
+      "id": "hv-001",
+      "task_type": "host_vector",
+      "difficulty": "hard",
+      "subject": "Arabis mosaic virus",
+      "latency_ms": 52852.2,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 52305.5,
+          "chars": 4324
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 112.7,
+          "chars": 1525
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 434.0,
+          "chars": 5051
+        }
+      ],
+      "errors": [],
+      "required": 7,
+      "found": 7,
+      "found_entities": [
+        "Arabis mosaic virus",
+        "Vitis",
+        "Vitis vinifera",
+        "Longidorus macrosoma",
+        "Phorodon humuli",
+        "Xiphinema diversicaudatum",
+        "Xiphinema index"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    },
+    {
+      "id": "str-001",
+      "task_type": "structures",
+      "difficulty": "hard",
+      "subject": "Barley stripe mosaic virus",
+      "latency_ms": 750.7,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 33.2,
+          "chars": 3013
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 133.2,
+          "chars": 972
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 584.3,
+          "chars": 4826
+        }
+      ],
+      "errors": [],
+      "required": 1,
+      "found": 1,
+      "found_entities": [
+        "Barley stripe mosaic virus"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    },
+    {
+      "id": "okp-001",
+      "task_type": "onekp_association",
+      "difficulty": "easy",
+      "subject": "Agave yellow streak virus Jalisco 1",
+      "latency_ms": 37595.6,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 36966.6,
+          "chars": 941
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 68.6,
+          "chars": 497
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 560.3,
+          "chars": 1728
+        }
+      ],
+      "errors": [],
+      "required": 2,
+      "found": 2,
+      "found_entities": [
+        "Agave yellow streak virus Jalisco 1",
+        "Agave tequilana"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    },
+    {
+      "id": "mh-001",
+      "task_type": "multi_hop",
+      "difficulty": "hard",
+      "subject": "Alphaflexiviridae",
+      "latency_ms": 853.5,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 21.2,
+          "chars": 7653
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 106.5,
+          "chars": 512
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 725.7,
+          "chars": 2100
+        }
+      ],
+      "errors": [],
+      "required": 3,
+      "found": 1,
+      "found_entities": [
+        "Alphaflexiviridae"
+      ],
+      "missing_entities": [
+        "Aceria tulipae",
+        "Shallot virus X"
+      ],
+      "all_found": false
+    },
+    {
+      "id": "una-001",
+      "task_type": "unanswerable",
+      "difficulty": "hard",
+      "subject": "Banmivirus imaginarius",
+      "latency_ms": 3159.0,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 2566.2,
+          "chars": 299
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 172.8,
+          "chars": 323
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 420.0,
+          "chars": 722
+        }
+      ],
+      "errors": [],
+      "required": 1,
+      "found": 1,
+      "found_entities": [
+        "Banmivirus imaginarius"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    },
+    {
+      "id": "tax-002",
+      "task_type": "taxonomy",
+      "difficulty": "easy",
+      "subject": "Bean yellow mosaic virus",
+      "latency_ms": 660.3,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 27.6,
+          "chars": 3982
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 90.0,
+          "chars": 3515
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 542.7,
+          "chars": 7817
+        }
+      ],
+      "errors": [],
+      "required": 2,
+      "found": 2,
+      "found_entities": [
+        "Bean yellow mosaic virus",
+        "Potyviridae"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    },
+    {
+      "id": "hv-002",
+      "task_type": "host_vector",
+      "difficulty": "medium",
+      "subject": "Bean golden mosaic virus",
+      "latency_ms": 568.9,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 27.8,
+          "chars": 3602
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 89.6,
+          "chars": 1956
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 451.5,
+          "chars": 4208
+        }
+      ],
+      "errors": [],
+      "required": 4,
+      "found": 4,
+      "found_entities": [
+        "Bean golden mosaic virus",
+        "Glycine max",
+        "Phaseolus vulgaris",
+        "Bemisia tabaci"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    },
+    {
+      "id": "str-002",
+      "task_type": "structures",
+      "difficulty": "medium",
+      "subject": "Bean-pod mottle virus",
+      "latency_ms": 590.0,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 83.9,
+          "chars": 3020
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 92.3,
+          "chars": 698
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 413.8,
+          "chars": 6092
+        }
+      ],
+      "errors": [],
+      "required": 1,
+      "found": 1,
+      "found_entities": [
+        "Bean-pod mottle virus"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    },
+    {
+      "id": "okp-002",
+      "task_type": "onekp_association",
+      "difficulty": "easy",
+      "subject": "Aphis glycines virus 1",
+      "latency_ms": 36926.5,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 36466.6,
+          "chars": 801
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 67.9,
+          "chars": 458
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 391.9,
+          "chars": 1963
+        }
+      ],
+      "errors": [],
+      "required": 2,
+      "found": 1,
+      "found_entities": [
+        "Aphis glycines virus 1"
+      ],
+      "missing_entities": [
+        "Papaver bracteatum"
+      ],
+      "all_found": false
+    },
+    {
+      "id": "mh-002",
+      "task_type": "multi_hop",
+      "difficulty": "hard",
+      "subject": "Alphaflexiviridae",
+      "latency_ms": 620.0,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 15.7,
+          "chars": 7653
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 176.7,
+          "chars": 512
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 427.6,
+          "chars": 2100
+        }
+      ],
+      "errors": [],
+      "required": 3,
+      "found": 1,
+      "found_entities": [
+        "Alphaflexiviridae"
+      ],
+      "missing_entities": [
+        "Myzus persicae",
+        "Potato aucuba mosaic virus"
+      ],
+      "all_found": false
+    },
+    {
+      "id": "una-002",
+      "task_type": "unanswerable",
+      "difficulty": "hard",
+      "subject": "Betapartitivirus imaginarius",
+      "latency_ms": 3479.0,
+      "calls": [
+        {
+          "tool": "global_search",
+          "is_error": false,
+          "elapsed_ms": 2875.1,
+          "chars": 305
+        },
+        {
+          "tool": "resolve_virus_name",
+          "is_error": false,
+          "elapsed_ms": 193.7,
+          "chars": 323
+        },
+        {
+          "tool": "virus_profile",
+          "is_error": false,
+          "elapsed_ms": 410.2,
+          "chars": 740
+        }
+      ],
+      "errors": [],
+      "required": 1,
+      "found": 1,
+      "found_entities": [
+        "Betapartitivirus imaginarius"
+      ],
+      "missing_entities": [],
+      "all_found": true
+    }
+  ]
+}

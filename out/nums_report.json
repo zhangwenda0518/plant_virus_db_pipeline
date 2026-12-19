@@ -1,0 +1,1411 @@
+{
+  "generated_at": "2026-12-08T16:15:57Z",
+  "root": "D:\\桌面\\C-host_classify\\plant_virus_db_pipeline",
+  "snapshot_date": "2026-12-07",
+  "numbers_md": {
+    "ref_records": 8787,
+    "ref_fasta_seqs": 8787,
+    "ref_unique_sequences": 8575,
+    "ref_duplicate_groups": 193,
+    "ref_duplicate_group_records": 405,
+    "ref_redundant_records": 212,
+    "ref_nr_records": 8575,
+    "ref_nr_fasta_seqs": 8575,
+    "ref_nr_taxids": 6550,
+    "ref_nr_species_ictv": 5189,
+    "ref_nr_msl41_species": 2607,
+    "ref_nr_strict_plant_cover_num": 2603,
+    "ref_species_rep_records": 7091,
+    "ref_species_rep_species": 5154,
+    "ref_nonplant_records": 5,
+    "ref_fasta_versionless_headers": 246,
+    "ref_metadata_versionless_accessions": 66,
+    "ref_plant_scope_records": 8782,
+    "ref_taxids": 6698,
+    "ref_species_ictv": 5232,
+    "ref_msl41_species": 2616,
+    "ref_strict_plant_cover_num": 2612,
+    "ref_strict_plant_cover_den": 2782,
+    "ref_canonical": 5107,
+    "ref_canonical_empty": 99,
+    "full_records": 213112,
+    "photos": 7122,
+    "photos_doi": 871,
+    "photos_license": 4091,
+    "primer_rows": 103642,
+    "primer_pairs": 83830,
+    "primer_species": 4789,
+    "compounds": 1697,
+    "compound_virus_links": 2082,
+    "compound_viruses": 410,
+    "pubchem_structures": 392,
+    "rvpsd_models": 48795,
+    "rvpsd_species": 4224,
+    "structure_best_models": 14508,
+    "structure_best_species": 4067,
+    "atlas_proteins": 13519,
+    "atlas_species": 4448,
+    "atlas_proteins_with_model": 12734,
+    "atlas_proteins_no_model": 785,
+    "vector_triplet_rows": 2092,
+    "vector_vh_viruses": 682,
+    "vector_union_viruses": 1910,
+    "vector_unique_triplets": 1768,
+    "vector_merged_relationships": 1795,
+    "control_records": 7649,
+    "control_relations": 3048,
+    "control_viruses": 1284,
+    "control_substantive_quotes": 684,
+    "literature_master": 33325,
+    "literature_curated": 6525,
+    "disease_entities": 379,
+    "disease_links": 512,
+    "nlrs": 415,
+    "srna_genes": 11780,
+    "ups_genes": 3996,
+    "mirna_sequences": 83166,
+    "mirna_core": 14314,
+    "mirna_total": 218466,
+    "eve_loci": 150136,
+    "eve_host_families": 284,
+    "onekp_screened": 1341,
+    "virus_host_pairs": 15657,
+    "virus_hosts": 3260,
+    "virus_host_families": 236,
+    "qpd_taxa": 808,
+    "qpd_countries": 231,
+    "qpd_files": 84,
+    "quarantine_entries": 1954,
+    "quarantine_jurisdictions": 33
+  },
+  "checks": [
+    {
+      "category": "value",
+      "name": "DATA_VERSION.CLUSTER_COUNT",
+      "status": "PASS",
+      "expected": "8787",
+      "actual": "8787",
+      "source": "docs/data/NUMBERS.md",
+      "note": ""
+    },
+    {
+      "category": "value",
+      "name": "DATA_VERSION.RECORDS_PLANT",
+      "status": "PASS",
+      "expected": "213112",
+      "actual": "213112",
+      "source": "docs/data/NUMBERS.md",
+      "note": ""
+    },
+    {
+      "category": "value",
+      "name": "DATA_VERSION.RECORDS_TOTAL",
+      "status": "PASS",
+      "expected": "213112",
+      "actual": "213112",
+      "source": "docs/data/NUMBERS.md",
+      "note": ""
+    },
+    {
+      "category": "value",
+      "name": "DATA_VERSION.SPECIES_COUNT",
+      "status": "PASS",
+      "expected": "5232",
+      "actual": "5232",
+      "source": "docs/data/NUMBERS.md",
+      "note": ""
+    },
+    {
+      "category": "value",
+      "name": "DATA_VERSION.VERSION",
+      "status": "PASS",
+      "expected": "2026-12-07",
+      "actual": "2026-12-07",
+      "source": "docs/data/NUMBERS.md",
+      "note": ""
+    },
+    {
+      "category": "value",
+      "name": "site-version.version",
+      "status": "FAIL",
+      "expected": "2026-12-07",
+      "actual": "2026-12-06",
+      "source": "docs/data/DATA_VERSION",
+      "note": ""
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.reference_records",
+      "status": "PASS",
+      "expected": 8787,
+      "actual": 8787,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.species",
+      "status": "FAIL",
+      "expected": 5232,
+      "actual": 5200,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.taxids",
+      "status": "PASS",
+      "expected": 6698,
+      "actual": 6698,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.full_sequences",
+      "status": "FAIL",
+      "expected": 213112,
+      "actual": 212549,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.symptom_photos",
+      "status": "PASS",
+      "expected": 7122,
+      "actual": 7122,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.primer_designs",
+      "status": "FAIL",
+      "expected": 83830,
+      "actual": 103642,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.primer_rows",
+      "status": "FAIL",
+      "expected": 103642,
+      "actual": null,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.compounds",
+      "status": "FAIL",
+      "expected": 1697,
+      "actual": 1670,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.compound_virus_links",
+      "status": "FAIL",
+      "expected": 2082,
+      "actual": null,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.rvpsd_models",
+      "status": "PASS",
+      "expected": 48795,
+      "actual": 48795,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.pv_mirna_predictions",
+      "status": "FAIL",
+      "expected": 14314,
+      "actual": 11006,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.mirna_total",
+      "status": "FAIL",
+      "expected": 218466,
+      "actual": null,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.vector_triplets",
+      "status": "PASS",
+      "expected": 2092,
+      "actual": 2092,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.vector_assoc_viruses",
+      "status": "PASS",
+      "expected": 682,
+      "actual": 682,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.vector_merged_relationships",
+      "status": "PASS",
+      "expected": 1795,
+      "actual": 1795,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.eve_loci",
+      "status": "PASS",
+      "expected": 150136,
+      "actual": 150136,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.eve_host_families",
+      "status": "PASS",
+      "expected": 284,
+      "actual": 284,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.onekp_screened",
+      "status": "PASS",
+      "expected": 1341,
+      "actual": 1341,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.papers_tracked",
+      "status": "PASS",
+      "expected": 33325,
+      "actual": 33325,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    },
+    {
+      "category": "value",
+      "name": "platform_stats.ai_curated_papers",
+      "status": "PASS",
+      "expected": 6525,
+      "actual": 6525,
+      "source": "NUMBERS.md + CONFIG",
+      "note": "data-ps headline"
+    }
+  ],
+  "residuals": [
+    {
+      "file": "docs/data/antivirals.json",
+      "line": 1,
+      "token": "5115",
+      "context": "{\"generated\": \"2026-09-13\", \"stats\": {\"compounds\": 1670, \"viruses\": 407, \"pairs\": 2055, \"papers\": 1230}, \"compounds\": [{\"name\": \"Salicylic acid\", \"n_viruses\": 25, \"n_pairs\": 41, \"n_papers\": 37, \"viruses\": [{\"virus\": \"Tobacco mosaic virus\", "
+    },
+    {
+      "file": "docs/data/antivirals.json",
+      "line": 1,
+      "token": "5115",
+      "context": "{\"generated\": \"2026-09-13\", \"stats\": {\"compounds\": 1670, \"viruses\": 407, \"pairs\": 2055, \"papers\": 1230}, \"compounds\": [{\"name\": \"Salicylic acid\", \"n_viruses\": 25, \"n_pairs\": 41, \"n_papers\": 37, \"viruses\": [{\"virus\": \"Tobacco mosaic virus\", "
+    },
+    {
+      "file": "docs/data/compound_activity.json",
+      "line": 1,
+      "token": "5115",
+      "context": "{\"activities\":[{\"activity_id\":\"PVDB-A00001\",\"activity_type\":\"unspecified\",\"anchor\":\"anti-TMV activities\",\"attribution\":\"direct\",\"compound_name\":\"Compound 5\",\"doi\":\"10.1021/acs.jafc.1c00897\",\"endpoint\":\"inhibition_rate\",\"evidence\":\"compounds"
+    },
+    {
+      "file": "docs/data/compound_activity_qualitative.json",
+      "line": 2305,
+      "token": "5115",
+      "context": "\"doi\": \"10.1002/ps.5115\","
+    },
+    {
+      "file": "docs/data/compound_index.json",
+      "line": 1,
+      "token": "5115",
+      "context": "{\"compounds\":[{\"activities\":[],\"chem_match\":\"exact\",\"chem_status\":\"ok\",\"chembl_id\":\"CHEMBL36327\",\"compound_id\":\"PVDB-C00001\",\"entry_kind\":\"chemical\",\"formula\":\"C22H18O10\",\"hba\":10,\"hbd\":7,\"inchikey\":\"LSHVYAFMTMFKBA-TZIWHRDSSA-N\",\"mw\":442.4,"
+    },
+    {
+      "file": "docs/data/compound_index.json",
+      "line": 1,
+      "token": "5115",
+      "context": "{\"compounds\":[{\"activities\":[],\"chem_match\":\"exact\",\"chem_status\":\"ok\",\"chembl_id\":\"CHEMBL36327\",\"compound_id\":\"PVDB-C00001\",\"entry_kind\":\"chemical\",\"formula\":\"C22H18O10\",\"hba\":10,\"hbd\":7,\"inchikey\":\"LSHVYAFMTMFKBA-TZIWHRDSSA-N\",\"mw\":442.4,"
+    },
+    {
+      "file": "docs/data/compound_index.json",
+      "line": 1,
+      "token": "5115",
+      "context": "{\"compounds\":[{\"activities\":[],\"chem_match\":\"exact\",\"chem_status\":\"ok\",\"chembl_id\":\"CHEMBL36327\",\"compound_id\":\"PVDB-C00001\",\"entry_kind\":\"chemical\",\"formula\":\"C22H18O10\",\"hba\":10,\"hbd\":7,\"inchikey\":\"LSHVYAFMTMFKBA-TZIWHRDSSA-N\",\"mw\":442.4,"
+    },
+    {
+      "file": "docs/data/compound_literature.json",
+      "line": 28324,
+      "token": "5115",
+      "context": "\"doi\": \"10.1002/ps.5115\","
+    },
+    {
+      "file": "docs/data/country_document_content_types.json",
+      "line": 2770,
+      "token": "5366",
+      "context": "\"chars\": 5366,"
+    },
+    {
+      "file": "docs/data/disease_coverage.json",
+      "line": 11,
+      "token": "5366",
+      "context": "\"full_info_species_labels\": 5366,"
+    },
+    {
+      "file": "docs/data/disease_coverage.json",
+      "line": 14,
+      "token": "5171",
+      "context": "\"ref_info_species_labels\": 5171,"
+    },
+    {
+      "file": "docs/data/disease_coverage.json",
+      "line": 175,
+      "token": "211378",
+      "context": "\"full_info_row_sum_check\": 211378,"
+    },
+    {
+      "file": "docs/data/disease_index.json",
+      "line": 72909,
+      "token": "5115",
+      "context": "\"doi\": \"10.1002/ps.5115\","
+    },
+    {
+      "file": "docs/data/eppo_gallery.json",
+      "line": 1,
+      "token": "5147",
+      "context": "[{\"code\": \"AMV000\", \"virus\": \"Alfamovirus AMV\", \"virus_latin\": \"Alfamovirus AMV\", \"virus_ictv\": \"Alfamovirus AMV\", \"photo_id\": \"19433\", \"thumb\": \"https://gd.eppo.int/media/data/taxon/A/AMV000/pics/220x130/19433.jpg\", \"full\": \"https://gd.epp"
+    },
+    {
+      "file": "docs/data/eppo_gallery.json",
+      "line": 1,
+      "token": "5147",
+      "context": "[{\"code\": \"AMV000\", \"virus\": \"Alfamovirus AMV\", \"virus_latin\": \"Alfamovirus AMV\", \"virus_ictv\": \"Alfamovirus AMV\", \"photo_id\": \"19433\", \"thumb\": \"https://gd.eppo.int/media/data/taxon/A/AMV000/pics/220x130/19433.jpg\", \"full\": \"https://gd.epp"
+    },
+    {
+      "file": "docs/data/eppo_gallery.json",
+      "line": 1,
+      "token": "5147",
+      "context": "[{\"code\": \"AMV000\", \"virus\": \"Alfamovirus AMV\", \"virus_latin\": \"Alfamovirus AMV\", \"virus_ictv\": \"Alfamovirus AMV\", \"photo_id\": \"19433\", \"thumb\": \"https://gd.eppo.int/media/data/taxon/A/AMV000/pics/220x130/19433.jpg\", \"full\": \"https://gd.epp"
+    },
+    {
+      "file": "docs/data/genus_length_report.md",
+      "line": 4,
+      "token": "9,183",
+      "context": "- 数据源：`docs/data/Plant_Virus_Ref.Info.tsv`（9,183 条参考序列）；195 个有 complete 记录的属（212 属中 17 属无 complete 记录）"
+    },
+    {
+      "file": "docs/data/holdout_20261112/README.md",
+      "line": 16,
+      "token": "9,183",
+      "context": "| `Plant_Virus_Ref.Info.tsv` | `3.final-ref-virus.db/` | 9,183（Nov 1 版） | 2026-09-27 |"
+    },
+    {
+      "file": "docs/data/host_literature.json",
+      "line": 291,
+      "token": "15,197",
+      "context": "\"independent_layer\": \"docs/association/associations.json（15,197 对 GenBank 关联）仅用于覆盖率报告，不参与抽取、不与本层合并。\""
+    },
+    {
+      "file": "docs/data/host_literature.json",
+      "line": 368,
+      "token": "15197",
+      "context": "\"association_pairs_total\": 15197,"
+    },
+    {
+      "file": "docs/data/i18n_vocab.json",
+      "line": 1,
+      "token": "53,240",
+      "context": "{\"generated\":\"2026-12-07\",\"zh2en\":{\"GenBank 为主 · 文献补充\":\"GenBank-primary, literature-supplemented\",\"GenBank 无 · 文献合并\":\"GenBank-absent, literature-merged\",\"GenBank 无 · 文献合并 · 三层\":\"GenBank-absent, literature-merged, three-layer\",\"病毒\":\"Viruses\""
+    },
+    {
+      "file": "docs/data/i18n_vocab.json",
+      "line": 1,
+      "token": "53,240",
+      "context": "{\"generated\":\"2026-12-07\",\"zh2en\":{\"GenBank 为主 · 文献补充\":\"GenBank-primary, literature-supplemented\",\"GenBank 无 · 文献合并\":\"GenBank-absent, literature-merged\",\"GenBank 无 · 文献合并 · 三层\":\"GenBank-absent, literature-merged, three-layer\",\"病毒\":\"Viruses\""
+    },
+    {
+      "file": "docs/data/i18n_vocab.json",
+      "line": 1,
+      "token": "15,150",
+      "context": "{\"generated\":\"2026-12-07\",\"zh2en\":{\"GenBank 为主 · 文献补充\":\"GenBank-primary, literature-supplemented\",\"GenBank 无 · 文献合并\":\"GenBank-absent, literature-merged\",\"GenBank 无 · 文献合并 · 三层\":\"GenBank-absent, literature-merged, three-layer\",\"病毒\":\"Viruses\""
+    },
+    {
+      "file": "docs/data/i18n_vocab.json",
+      "line": 1,
+      "token": "15,150",
+      "context": "{\"generated\":\"2026-12-07\",\"zh2en\":{\"GenBank 为主 · 文献补充\":\"GenBank-primary, literature-supplemented\",\"GenBank 无 · 文献合并\":\"GenBank-absent, literature-merged\",\"GenBank 无 · 文献合并 · 三层\":\"GenBank-absent, literature-merged, three-layer\",\"病毒\":\"Viruses\""
+    },
+    {
+      "file": "docs/data/i18n_vocab.json",
+      "line": 1,
+      "token": "53,240",
+      "context": "{\"generated\":\"2026-12-07\",\"zh2en\":{\"GenBank 为主 · 文献补充\":\"GenBank-primary, literature-supplemented\",\"GenBank 无 · 文献合并\":\"GenBank-absent, literature-merged\",\"GenBank 无 · 文献合并 · 三层\":\"GenBank-absent, literature-merged, three-layer\",\"病毒\":\"Viruses\""
+    },
+    {
+      "file": "docs/data/i18n_vocab.json",
+      "line": 1,
+      "token": "53,240",
+      "context": "{\"generated\":\"2026-12-07\",\"zh2en\":{\"GenBank 为主 · 文献补充\":\"GenBank-primary, literature-supplemented\",\"GenBank 无 · 文献合并\":\"GenBank-absent, literature-merged\",\"GenBank 无 · 文献合并 · 三层\":\"GenBank-absent, literature-merged, three-layer\",\"病毒\":\"Viruses\""
+    },
+    {
+      "file": "docs/data/i18n_vocab.json",
+      "line": 1,
+      "token": "15,150",
+      "context": "{\"generated\":\"2026-12-07\",\"zh2en\":{\"GenBank 为主 · 文献补充\":\"GenBank-primary, literature-supplemented\",\"GenBank 无 · 文献合并\":\"GenBank-absent, literature-merged\",\"GenBank 无 · 文献合并 · 三层\":\"GenBank-absent, literature-merged, three-layer\",\"病毒\":\"Viruses\""
+    },
+    {
+      "file": "docs/data/i18n_vocab.json",
+      "line": 1,
+      "token": "15,150",
+      "context": "{\"generated\":\"2026-12-07\",\"zh2en\":{\"GenBank 为主 · 文献补充\":\"GenBank-primary, literature-supplemented\",\"GenBank 无 · 文献合并\":\"GenBank-absent, literature-merged\",\"GenBank 无 · 文献合并 · 三层\":\"GenBank-absent, literature-merged, three-layer\",\"病毒\":\"Viruses\""
+    },
+    {
+      "file": "docs/data/molecule_baltimore_report.md",
+      "line": 4,
+      "token": "9,183",
+      "context": "- 数据源：`docs/data/Plant_Virus_Ref.Info.tsv`（9,183 条参考序列；46 个有科级注释的科，另有 913 条未定科记录）"
+    },
+    {
+      "file": "docs/data/molecule_baltimore_report.md",
+      "line": 22,
+      "token": "9,183",
+      "context": "> 注：9,183 条总记录中 913 条无科级注释，未纳入上表；另有 1,306 条记录分子类型为 `RNA`/`DNA`/`unknown`/`ssRNA`/空值等未定类型，不参与数据共识，但不影响科级判定。"
+    },
+    {
+      "file": "docs/data/plantpad_diseases.json",
+      "line": 5123,
+      "token": "3183",
+      "context": "\"label_id\": 3183,"
+    },
+    {
+      "file": "docs/data/plantpad_diseases.json",
+      "line": 37241,
+      "token": "5147",
+      "context": "\"label_id\": 5147,"
+    },
+    {
+      "file": "docs/data/reference_taxonomy.json",
+      "line": 92,
+      "token": "3183",
+      "context": "\"count\": 3183,"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "15,150",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_pairprob.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-11-27\",\"stats\":{\"records\":2147,\"records_with_prob\":1890,\"pairs_total\":622881,\"pairs_covered\":192525,\"pair_coverage\":0.3091,\"windows_indexed\":84984},\"prob\":{\"NC_078017.1\":[[164,168,0.929],[158,173,0.99],[157,174,0.99],[156"
+    },
+    {
+      "file": "docs/data/rna_2d_structures.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-18\", \"provenance\": \"Full-length RNAfold dot-bracket for reference records <=1500nt (ViennaRNA 2.7.2, --noPS --noLP). Client-side arc and mountain plots are rendered from these strings. Predictions, not experimental va"
+    },
+    {
+      "file": "docs/data/rna_2d_structures.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-18\", \"provenance\": \"Full-length RNAfold dot-bracket for reference records <=1500nt (ViennaRNA 2.7.2, --noPS --noLP). Client-side arc and mountain plots are rendered from these strings. Predictions, not experimental va"
+    },
+    {
+      "file": "docs/data/rna_2d_structures.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-18\", \"provenance\": \"Full-length RNAfold dot-bracket for reference records <=1500nt (ViennaRNA 2.7.2, --noPS --noLP). Client-side arc and mountain plots are rendered from these strings. Predictions, not experimental va"
+    },
+    {
+      "file": "docs/data/rna_2d_structures.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-18\", \"provenance\": \"Full-length RNAfold dot-bracket for reference records <=1500nt (ViennaRNA 2.7.2, --noPS --noLP). Client-side arc and mountain plots are rendered from these strings. Predictions, not experimental va"
+    },
+    {
+      "file": "docs/data/rna_2d_structures.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-18\", \"provenance\": \"Full-length RNAfold dot-bracket for reference records <=1500nt (ViennaRNA 2.7.2, --noPS --noLP). Client-side arc and mountain plots are rendered from these strings. Predictions, not experimental va"
+    },
+    {
+      "file": "docs/data/rna_2d_structures.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-18\", \"provenance\": \"Full-length RNAfold dot-bracket for reference records <=1500nt (ViennaRNA 2.7.2, --noPS --noLP). Client-side arc and mountain plots are rendered from these strings. Predictions, not experimental va"
+    },
+    {
+      "file": "docs/data/rna_2d_structures.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-18\", \"provenance\": \"Full-length RNAfold dot-bracket for reference records <=1500nt (ViennaRNA 2.7.2, --noPS --noLP). Client-side arc and mountain plots are rendered from these strings. Predictions, not experimental va"
+    },
+    {
+      "file": "docs/data/rna_2d_structures.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-18\", \"provenance\": \"Full-length RNAfold dot-bracket for reference records <=1500nt (ViennaRNA 2.7.2, --noPS --noLP). Client-side arc and mountain plots are rendered from these strings. Predictions, not experimental va"
+    },
+    {
+      "file": "docs/data/rna_full_dbn.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"provenance\":\"ViennaRNA 2.7.2 RNAfold (--noPS --noLP) on full-length reference records <=1,500 nt. Computational prediction, not experimental validation.\",\"stats\":{\"records\":2147},\"rows\":[{\"acc\":\"AB000842.1\",\"speci"
+    },
+    {
+      "file": "docs/data/rna_full_dbn.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"provenance\":\"ViennaRNA 2.7.2 RNAfold (--noPS --noLP) on full-length reference records <=1,500 nt. Computational prediction, not experimental validation.\",\"stats\":{\"records\":2147},\"rows\":[{\"acc\":\"AB000842.1\",\"speci"
+    },
+    {
+      "file": "docs/data/rna_full_dbn.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"provenance\":\"ViennaRNA 2.7.2 RNAfold (--noPS --noLP) on full-length reference records <=1,500 nt. Computational prediction, not experimental validation.\",\"stats\":{\"records\":2147},\"rows\":[{\"acc\":\"AB000842.1\",\"speci"
+    },
+    {
+      "file": "docs/data/rna_full_dbn.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"provenance\":\"ViennaRNA 2.7.2 RNAfold (--noPS --noLP) on full-length reference records <=1,500 nt. Computational prediction, not experimental validation.\",\"stats\":{\"records\":2147},\"rows\":[{\"acc\":\"AB000842.1\",\"speci"
+    },
+    {
+      "file": "docs/data/rna_full_dbn.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"provenance\":\"ViennaRNA 2.7.2 RNAfold (--noPS --noLP) on full-length reference records <=1,500 nt. Computational prediction, not experimental validation.\",\"stats\":{\"records\":2147},\"rows\":[{\"acc\":\"AB000842.1\",\"speci"
+    },
+    {
+      "file": "docs/data/rna_full_dbn.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"provenance\":\"ViennaRNA 2.7.2 RNAfold (--noPS --noLP) on full-length reference records <=1,500 nt. Computational prediction, not experimental validation.\",\"stats\":{\"records\":2147},\"rows\":[{\"acc\":\"AB000842.1\",\"speci"
+    },
+    {
+      "file": "docs/data/rna_full_dbn.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"provenance\":\"ViennaRNA 2.7.2 RNAfold (--noPS --noLP) on full-length reference records <=1,500 nt. Computational prediction, not experimental validation.\",\"stats\":{\"records\":2147},\"rows\":[{\"acc\":\"AB000842.1\",\"speci"
+    },
+    {
+      "file": "docs/data/rna_full_dbn.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"provenance\":\"ViennaRNA 2.7.2 RNAfold (--noPS --noLP) on full-length reference records <=1,500 nt. Computational prediction, not experimental validation.\",\"stats\":{\"records\":2147},\"rows\":[{\"acc\":\"AB000842.1\",\"speci"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "3183",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_record_index.json",
+      "line": 1,
+      "token": "5366",
+      "context": "{\"generated\":\"2026-12-03\",\"scope\":\"8,787 reference records with RNA structure predictions; names resolved from Plant_Virus_Ref.Info.tsv\",\"stats\":{\"records\":8787,\"full_length_records\":2147,\"terminal_window_records\":6640,\"bp_windows\":84984,\"m"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "5366",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "3183",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/rna_structure_full.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated\": \"2026-11-16\", \"scope\": \"All 8,787 reference sequences\", \"provenance\": \"RNAfold hybrid (ViennaRNA 2.7.2, --noLP): full-length MFE for genomes <=1500nt (2,147 records); 5'/3' terminal 500nt window folds for longer genomes (6,640"
+    },
+    {
+      "file": "docs/data/scanfold_acc_index.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"PX883867.1\":{\"z\":-7.6,\"n2\":1373,\"win\":9880,\"top5\":0.1885,\"ed\":24.6},\"MK107841.1\":{\"z\":-5.12,\"n2\":119,\"win\":1521,\"top5\":0.2316,\"ed\":25.1},\"MT586998.1\":{\"z\":-5.58,\"n2\":110,\"win\":1493,\"top5\":0.2367,\"ed\":25.7},\"NC_039216.1\":{\"z\":-10.97,\"n2\":1"
+    },
+    {
+      "file": "docs/data/scanfold_acc_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"PX883867.1\":{\"z\":-7.6,\"n2\":1373,\"win\":9880,\"top5\":0.1885,\"ed\":24.6},\"MK107841.1\":{\"z\":-5.12,\"n2\":119,\"win\":1521,\"top5\":0.2316,\"ed\":25.1},\"MT586998.1\":{\"z\":-5.58,\"n2\":110,\"win\":1493,\"top5\":0.2367,\"ed\":25.7},\"NC_039216.1\":{\"z\":-10.97,\"n2\":1"
+    },
+    {
+      "file": "docs/data/scanfold_acc_index.json",
+      "line": 1,
+      "token": "3183",
+      "context": "{\"PX883867.1\":{\"z\":-7.6,\"n2\":1373,\"win\":9880,\"top5\":0.1885,\"ed\":24.6},\"MK107841.1\":{\"z\":-5.12,\"n2\":119,\"win\":1521,\"top5\":0.2316,\"ed\":25.1},\"MT586998.1\":{\"z\":-5.58,\"n2\":110,\"win\":1493,\"top5\":0.2367,\"ed\":25.7},\"NC_039216.1\":{\"z\":-10.97,\"n2\":1"
+    },
+    {
+      "file": "docs/data/scanfold_acc_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"PX883867.1\":{\"z\":-7.6,\"n2\":1373,\"win\":9880,\"top5\":0.1885,\"ed\":24.6},\"MK107841.1\":{\"z\":-5.12,\"n2\":119,\"win\":1521,\"top5\":0.2316,\"ed\":25.1},\"MT586998.1\":{\"z\":-5.58,\"n2\":110,\"win\":1493,\"top5\":0.2367,\"ed\":25.7},\"NC_039216.1\":{\"z\":-10.97,\"n2\":1"
+    },
+    {
+      "file": "docs/data/scanfold_acc_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"PX883867.1\":{\"z\":-7.6,\"n2\":1373,\"win\":9880,\"top5\":0.1885,\"ed\":24.6},\"MK107841.1\":{\"z\":-5.12,\"n2\":119,\"win\":1521,\"top5\":0.2316,\"ed\":25.1},\"MT586998.1\":{\"z\":-5.58,\"n2\":110,\"win\":1493,\"top5\":0.2367,\"ed\":25.7},\"NC_039216.1\":{\"z\":-10.97,\"n2\":1"
+    },
+    {
+      "file": "docs/data/scanfold_acc_index.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"PX883867.1\":{\"z\":-7.6,\"n2\":1373,\"win\":9880,\"top5\":0.1885,\"ed\":24.6},\"MK107841.1\":{\"z\":-5.12,\"n2\":119,\"win\":1521,\"top5\":0.2316,\"ed\":25.1},\"MT586998.1\":{\"z\":-5.58,\"n2\":110,\"win\":1493,\"top5\":0.2367,\"ed\":25.7},\"NC_039216.1\":{\"z\":-10.97,\"n2\":1"
+    },
+    {
+      "file": "docs/data/scanfold_acc_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"PX883867.1\":{\"z\":-7.6,\"n2\":1373,\"win\":9880,\"top5\":0.1885,\"ed\":24.6},\"MK107841.1\":{\"z\":-5.12,\"n2\":119,\"win\":1521,\"top5\":0.2316,\"ed\":25.1},\"MT586998.1\":{\"z\":-5.58,\"n2\":110,\"win\":1493,\"top5\":0.2367,\"ed\":25.7},\"NC_039216.1\":{\"z\":-10.97,\"n2\":1"
+    },
+    {
+      "file": "docs/data/scanfold_acc_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"PX883867.1\":{\"z\":-7.6,\"n2\":1373,\"win\":9880,\"top5\":0.1885,\"ed\":24.6},\"MK107841.1\":{\"z\":-5.12,\"n2\":119,\"win\":1521,\"top5\":0.2316,\"ed\":25.1},\"MT586998.1\":{\"z\":-5.58,\"n2\":110,\"win\":1493,\"top5\":0.2367,\"ed\":25.7},\"NC_039216.1\":{\"z\":-10.97,\"n2\":1"
+    },
+    {
+      "file": "docs/data/symptom_supplement_needs_review.json",
+      "line": 1,
+      "token": "1375",
+      "context": "[{\"source\":\"deepseek_search\",\"entry\":\"1\",\"virus\":\"Cassava torrado-like virus 2\",\"host_cn\":\"\",\"host_latin\":\"\",\"family\":\"Secoviridae\",\"symptoms\":\"花叶; 褪绿; 黄化; 矮缩; 畸形; 斑点\",\"parts\":\"叶; 新梢; 茎; 根; 种子\",\"symptoms_std\":\"花叶 mosaic; 褪绿 chlorosis; 黄化 ye"
+    },
+    {
+      "file": "docs/data/symptom_supplement_needs_review.json",
+      "line": 1,
+      "token": "1803",
+      "context": "[{\"source\":\"deepseek_search\",\"entry\":\"1\",\"virus\":\"Cassava torrado-like virus 2\",\"host_cn\":\"\",\"host_latin\":\"\",\"family\":\"Secoviridae\",\"symptoms\":\"花叶; 褪绿; 黄化; 矮缩; 畸形; 斑点\",\"parts\":\"叶; 新梢; 茎; 根; 种子\",\"symptoms_std\":\"花叶 mosaic; 褪绿 chlorosis; 黄化 ye"
+    },
+    {
+      "file": "docs/data/symptom_supplement_needs_review.json",
+      "line": 1,
+      "token": "1803",
+      "context": "[{\"source\":\"deepseek_search\",\"entry\":\"1\",\"virus\":\"Cassava torrado-like virus 2\",\"host_cn\":\"\",\"host_latin\":\"\",\"family\":\"Secoviridae\",\"symptoms\":\"花叶; 褪绿; 黄化; 矮缩; 畸形; 斑点\",\"parts\":\"叶; 新梢; 茎; 根; 种子\",\"symptoms_std\":\"花叶 mosaic; 褪绿 chlorosis; 黄化 ye"
+    },
+    {
+      "file": "docs/data/symptom_supplement_review_rejected.json",
+      "line": 39814,
+      "token": "1375",
+      "context": "\"entry\": \"1375\","
+    },
+    {
+      "file": "docs/data/symptom_supplement_review_rejected.json",
+      "line": 50926,
+      "token": "1803",
+      "context": "\"source_url\": \"https://www.redalyc.org/pdf/1803/180324653011.pdf#2#2#2\","
+    },
+    {
+      "file": "docs/data/symptom_supplement_review_rejected.json",
+      "line": 52144,
+      "token": "1803",
+      "context": "\"entry\": \"1803\","
+    },
+    {
+      "file": "docs/data/unified_gallery.before_oa.json",
+      "line": 2303,
+      "token": "5147",
+      "context": "\"photo_id\": \"5147\","
+    },
+    {
+      "file": "docs/data/unified_gallery.before_oa.json",
+      "line": 2304,
+      "token": "5147",
+      "context": "\"thumb\": \"https://gd.eppo.int/media/data/taxon/T/TYLCV0/pics/220x130/5147.jpg\","
+    },
+    {
+      "file": "docs/data/unified_gallery.before_oa.json",
+      "line": 2305,
+      "token": "5147",
+      "context": "\"full\": \"https://gd.eppo.int/media/data/taxon/T/TYLCV0/pics/1024x0/5147.jpg\","
+    },
+    {
+      "file": "docs/data/unified_gallery.before_pdf_sym.json",
+      "line": 2303,
+      "token": "5147",
+      "context": "\"photo_id\": \"5147\","
+    },
+    {
+      "file": "docs/data/unified_gallery.before_pdf_sym.json",
+      "line": 2304,
+      "token": "5147",
+      "context": "\"thumb\": \"https://gd.eppo.int/media/data/taxon/T/TYLCV0/pics/220x130/5147.jpg\","
+    },
+    {
+      "file": "docs/data/unified_gallery.before_pdf_sym.json",
+      "line": 2305,
+      "token": "5147",
+      "context": "\"full\": \"https://gd.eppo.int/media/data/taxon/T/TYLCV0/pics/1024x0/5147.jpg\","
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "3183",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "3183",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "5115",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "5147",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "5171",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "5366",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "3183",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "5366",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "5366",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_aliases.json",
+      "line": 1,
+      "token": "3183",
+      "context": "{\"v\":1,\"generated\":\"2026-12-03T04:11:31Z\",\"canon\":[\"AMF and virus\",\"AMF synshuvirus 1\",\"ANC primer and virus\",\"ARG genome and other virus\",\"Abrau grapevine-associated virus\",\"Abutilon Brazil virus\",\"Abutilon Mosaic Virus\",\"Abutilon theophra"
+    },
+    {
+      "file": "docs/data/virus_directory.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"n_species\":4966,\"n_families\":81,\"n_genera\":210,\"n_regulated\":426,\"n_with_genome\":3340,\"n_with_hosts\":4752,\"n_with_metadata_hosts\":4949,\"n_with_primers\":4690,\"n_with_structures\":3593,\"n_with_photo"
+    },
+    {
+      "file": "docs/data/virus_directory.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"n_species\":4966,\"n_families\":81,\"n_genera\":210,\"n_regulated\":426,\"n_with_genome\":3340,\"n_with_hosts\":4752,\"n_with_metadata_hosts\":4949,\"n_with_primers\":4690,\"n_with_structures\":3593,\"n_with_photo"
+    },
+    {
+      "file": "docs/data/virus_directory.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"n_species\":4966,\"n_families\":81,\"n_genera\":210,\"n_regulated\":426,\"n_with_genome\":3340,\"n_with_hosts\":4752,\"n_with_metadata_hosts\":4949,\"n_with_primers\":4690,\"n_with_structures\":3593,\"n_with_photo"
+    },
+    {
+      "file": "docs/data/virus_directory.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"n_species\":4966,\"n_families\":81,\"n_genera\":210,\"n_regulated\":426,\"n_with_genome\":3340,\"n_with_hosts\":4752,\"n_with_metadata_hosts\":4949,\"n_with_primers\":4690,\"n_with_structures\":3593,\"n_with_photo"
+    },
+    {
+      "file": "docs/data/virus_directory.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"n_species\":4966,\"n_families\":81,\"n_genera\":210,\"n_regulated\":426,\"n_with_genome\":3340,\"n_with_hosts\":4752,\"n_with_metadata_hosts\":4949,\"n_with_primers\":4690,\"n_with_structures\":3593,\"n_with_photo"
+    },
+    {
+      "file": "docs/data/virus_directory.json",
+      "line": 1,
+      "token": "5366",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"n_species\":4966,\"n_families\":81,\"n_genera\":210,\"n_regulated\":426,\"n_with_genome\":3340,\"n_with_hosts\":4752,\"n_with_metadata_hosts\":4949,\"n_with_primers\":4690,\"n_with_structures\":3593,\"n_with_photo"
+    },
+    {
+      "file": "docs/data/virus_directory.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"n_species\":4966,\"n_families\":81,\"n_genera\":210,\"n_regulated\":426,\"n_with_genome\":3340,\"n_with_hosts\":4752,\"n_with_metadata_hosts\":4949,\"n_with_primers\":4690,\"n_with_structures\":3593,\"n_with_photo"
+    },
+    {
+      "file": "docs/data/virus_entity_lookup.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_entity_lookup.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_entity_lookup.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_entity_lookup.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_entity_lookup.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_entity_lookup.json",
+      "line": 1,
+      "token": "5366",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_entity_lookup.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "1803",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "2975",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/virus_filter_index.json",
+      "line": 1,
+      "token": "3183",
+      "context": "{\"generated_at\":\"2026-12-06T09:01:06+00:00\",\"source\":{\"path\":\"20.coverage_audit\\\\out\\\\coverage_matrix.tsv\",\"sha256\":\"5b90e5cdb0aa7fe3305d362b26896edf3b62ec14a9786548b15ad1acb478697f\",\"mtime\":\"2026-12-02T03:19:54+00:00\",\"bytes\":2255821},\"n\":"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/data/world.json",
+      "line": 1,
+      "token": "1375",
+      "context": "{\"type\":\"FeatureCollection\",\"crs\":{\"type\":\"name\",\"properties\":{\"name\":\"urn:ogc:def:crs:OGC:1.3:CRS84\"}},\"features\":[{\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[47.97822265625001,7.9970703125],[46.97822265625001,7.9970703125],[43.98378906"
+    },
+    {
+      "file": "docs/genes/data/gene_data.js",
+      "line": 1,
+      "token": "1375",
+      "context": "var NLR_DATA = [{\"gene_id\": \"CD3.1\", \"other_id\": \"go35//Cre3//Cre1\", \"genpept\": \"AAM94164\", \"cds\": \"NA\", \"locus\": \"AY124651\", \"subclass\": \"NLR;CNL\", \"structure\": \"NL\", \"exons\": 2, \"length_aa\": 921, \"host\": \"Aegilops tauschii\", \"domain_type\""
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "5171",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "1803",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "1803",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "1375",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "3183",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "3183",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "5366",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "1375",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "1803",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "1803",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "1375",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/genes/data/pamirdb_v7_data.js",
+      "line": 1,
+      "token": "1375",
+      "context": "window.PAMIRDB_V7={\"rows\": [[\"Nicotiana_tabacum-miR408b-3p\", \"Nicotiana_tabacum\", \"NC_014798\", \"Colecusatellite nicotianae\", \"alphasatellitidae\", 169, 194, 0, 3, -24.5, 100, \"RepA\", \"RepA\", \"within_cds\", \"miRanda+psRNATarget+RNAhybrid\", \"mi"
+    },
+    {
+      "file": "docs/lib/xlsx.full.min.js",
+      "line": 115,
+      "token": "1,375",
+      "context": "if(/^(?:'[^\\\\\\/?*\\[\\]:]*'|[^'][^\\\\\\/?*\\[\\]:'`~!@#$%^()\\-=+{}|;,<.>]*)!#REF!$/.test(e))return av(e,r);if(/^\".*\"$/.test(e))return ev(e);if(/^[+-]\\d+$/.test(e))return Jd(parseInt(e,10));throw\"Formula |\"+e+\"| not supported for XLSB\"}var lv=fv;v"
+    },
+    {
+      "file": "docs/methods.html",
+      "line": 283,
+      "token": "53,240",
+      "context": "<tr><td data-i18n=\"3D structures|3D 结构\">3D structures</td><td><b data-i18n=\"RVPSD: 4,252 species / 53,240 models; AF2/Modeller: 2,603 species / 20,950 models|RVPSD：4,252 种 / 53,240 模型；AF2/Modeller：2,603 种 / 20,950 模型\">RVPSD: 4,252 species /"
+    },
+    {
+      "file": "docs/methods.html",
+      "line": 283,
+      "token": "53,240",
+      "context": "<tr><td data-i18n=\"3D structures|3D 结构\">3D structures</td><td><b data-i18n=\"RVPSD: 4,252 species / 53,240 models; AF2/Modeller: 2,603 species / 20,950 models|RVPSD：4,252 种 / 53,240 模型；AF2/Modeller：2,603 种 / 20,950 模型\">RVPSD: 4,252 species /"
+    },
+    {
+      "file": "docs/methods.html",
+      "line": 283,
+      "token": "53,240",
+      "context": "<tr><td data-i18n=\"3D structures|3D 结构\">3D structures</td><td><b data-i18n=\"RVPSD: 4,252 species / 53,240 models; AF2/Modeller: 2,603 species / 20,950 models|RVPSD：4,252 种 / 53,240 模型；AF2/Modeller：2,603 种 / 20,950 模型\">RVPSD: 4,252 species /"
+    },
+    {
+      "file": "docs/PROTEIN_STRUCTURE_INVENTORY_20261118.md",
+      "line": 50,
+      "token": "53,240",
+      "context": "| `14.../webapp/data/structures_index.json` | 4,252 物种 / 53,240 条 | 原始合并索引（RVPSD/VAD/AF3/ESMFold2/Modeller/AFDB/PDB），**未去重** |"
+    },
+    {
+      "file": "docs/PROTEIN_STRUCTURE_SUMMARY_20261120.md",
+      "line": 65,
+      "token": "53,240",
+      "context": "| 来源记录（含变体） | 53,240 |"
+    },
+    {
+      "file": "docs/PROTEIN_STRUCTURE_SUMMARY_20261120.md",
+      "line": 258,
+      "token": "53,240",
+      "context": "| `14.../webapp/data/structures_index.json` | 原始合并索引（4,252 物种 / 53,240 条，未去重） |"
+    },
+    {
+      "file": "docs/resources.html",
+      "line": 109,
+      "token": "53,240",
+      "context": "<span><b>53,240</b> <span data-i18n=\"proteins|蛋白\">models</span></span>"
+    }
+  ],
+  "summary": {
+    "status": "FAIL",
+    "passed": 17,
+    "failed": 9,
+    "residual_warnings": 181
+  }
+}
