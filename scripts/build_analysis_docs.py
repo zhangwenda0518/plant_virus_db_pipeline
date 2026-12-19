@@ -301,9 +301,18 @@ def version_badge(schema: dict[str, Any]) -> str:
     )
 
 
-def toc(items: list[tuple[str, str]]) -> str:
-    lis = "".join('<li><a href="#%s">%s</a></li>' % (esc(anchor), esc(label)) for label, anchor in items)
-    return '<nav class="toc" aria-label="Page contents"><h2 data-i18n="On this page|本页目录">On this page</h2><ul>%s</ul></nav>' % lis
+def toc(items: list[tuple[str, str]], translations: dict[str, str] | None = None) -> str:
+    rendered = []
+    for label, anchor in items:
+        translated = (translations or {}).get(anchor)
+        if translated:
+            rendered.append(
+                '<li><a href="#%s" data-i18n="%s|%s">%s</a></li>'
+                % (esc(anchor), esc(label), esc(translated), esc(label))
+            )
+        else:
+            rendered.append('<li><a href="#%s">%s</a></li>' % (esc(anchor), esc(label)))
+    return '<nav class="toc" aria-label="Page contents"><h2 data-i18n="On this page|本页目录">On this page</h2><ul>%s</ul></nav>' % "".join(rendered)
 
 
 def tool_badges(tool: dict[str, Any]) -> str:
@@ -499,10 +508,15 @@ def build_output_formats(schema: dict[str, Any]) -> str:
 
     parts: list[str] = [version_badge(schema)]
     toc_items: list[tuple[str, str]] = [("General conventions", "conventions")]
+    toc_translations: dict[str, str] = {"conventions": "通用输出约定"}
     for tool in tools:
-        toc_items.append((tool.get("name", tool.get("id", "")), tool.get("docs_anchor") or tool.get("id", "")))
+        label = tool.get("name", tool.get("id", ""))
+        anchor = tool.get("docs_anchor") or tool.get("id", "")
+        toc_items.append((label, anchor))
+        toc_translations[anchor] = tool.get("name_zh") or label
     toc_items.append(("Downstream notes", "downstream"))
-    parts.append(toc(toc_items))
+    toc_translations["downstream"] = "下游使用说明"
+    parts.append(toc(toc_items, toc_translations))
 
     parts.append('<h2 class="sec" id="conventions" data-i18n="General output conventions|通用输出约定">General output conventions</h2>')
     for conv in general.get("conventions") or []:

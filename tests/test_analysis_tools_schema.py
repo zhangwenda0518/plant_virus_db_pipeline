@@ -419,6 +419,12 @@ def test_output_formats_titles_and_footer_are_bilingual(schema):
         else:
             assert (item["title"], item["title_zh"]) in pairs
 
+    toc_links = soup.select('nav.toc a[href^="#"]')
+    assert toc_links
+    for link in toc_links:
+        pair = link.get("data-i18n", "")
+        assert "|" in pair and pair.count("|") == 1, pair
+
     legend = soup.select("div.legend")[-1]
     for en, zh in (
         ("Parameter wiki", "参数百科"),
