@@ -2,7 +2,7 @@
 
 > 两套独立检索系统: 轻量关键词引擎 (retriever.py) + 全栈 RAG 管线 (pv_rag/)。
 
-**Live**: http://39.106.101.94/knowledge/
+**Live**: https://plantvirusdb.top/knowledge/
 
 ---
 
@@ -48,7 +48,7 @@ pv_rag/src/
 ## 检索升级：BM25 + 交叉编码重排（2026-11-22）
 
 `/query` 与 `/query/stream` 的基础检索升级为 **BM25 top-60 候选 → ms-marco MiniLM 交叉编码器重排 → 每文档 2 段**（`hybrid.py:hybrid_search`），超时预算自动回退纯 BM25，启动时后台预热。
-**病毒全景（Virus 360）**：`http://39.106.101.94/virus360/` —— 以病毒为核心的跨模块聚合页。
+**病毒全景（Virus 360）**：`https://plantvirusdb.top/virus360/` —— 以病毒为核心的跨模块聚合页。
 输入任意病毒名（俗名/缩写/变体），一次聚合 12 个维度：ICTV 分类（含 2023 拉丁名映射）、
 curated 寄主范围、宿主关联对、介体三元组、检测引物（种级无则科级回退）、RVPSD/UniProt 结构、
 抗病毒化合物、病毒源 siRNA、症状记录（中文）、症状照片、文献、知识库 RAG 问答（带引用）。
@@ -69,7 +69,7 @@ KaTeX 公式（本地 /lib/katex/）、Mermaid 流程图（传播循环/工作�
 
 **上线状态**：2026-11-27 生产机升级为 **4 vCPU / 16 GiB / 80 GiB**（轻量应用服务器），
 服务仍在 39.106 本地（`knowledge-rag.service` :5002），公共 URL 不变
-（`http://39.106.101.94/knowledge/query`）。检索默认走 **BM25 + bge-m3 稠密 RRF**
+（`https://plantvirusdb.top/knowledge/query`）。检索默认走 **BM25 + bge-m3 稠密 RRF**
 （`dense_bge.py`，模型 2.2GB + 索引 511MB），ONNX int8 MiniLM 重排保留为回退方案；
 yun280 反向隧道已退役。
 

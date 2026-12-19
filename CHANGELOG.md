@@ -1,3 +1,9 @@
+## 2026-12-19 — PVDP public documentation and citation metadata
+
+- Added an English introduction, platform overview, completed example, citation metadata and reuse guidance.
+- Updated public links to https://plantvirusdb.top/ and distinguished public clients from development code.
+- Documented historical counts and unresolved discrepancies. This release does not certify a frozen database or publish a new analysis engine.
+
 ## [2026-12-18] — 全局任务号只读开放 + Task Center 深链
 
 - **只读开放**：`pvdb_sso.can_access_job` 改为 capability-link（任何拿到有效 Job ID 的人可读结果/下载）；新增 `can_manage_job` 保留重试/删除等写操作的 owner/account 校验。涉及 ORFANN、Virus-Identify、Primer/VHIR、Fold、Docking、Structure、NCBI Submission、Evolution、Analyze 与 Task Center。
@@ -25,7 +31,7 @@
 - **方法**：物种代表序列 `Plant_Virus_Ref.species_rep.fasta`（7,091 条 / 5,172 物种）→ canonical 7-mer 组成谱（sqrt 归一化）→ PCA(80) → 2D t-SNE(perplexity=15) → 球极投影到单位球面。球面化用 2D 球极投影而非 3D 径向归一化，近邻结构几乎无损。
 - **指标**（标注池 1-NN）：科 92.3%（全池 87.9%），属 88.4%（3,986 条属标注），5-NN 科纯度 89.8% / 属纯度 82.8%；k-mer 长度扫描 k=5–31 确认最优 k=7。
 - **交互**：拖拽旋转/滚轮缩放/自动自转；按科/属/寄主/拓扑/节段配色与图例筛选；搜索物种/科/属/寄主/accession；悬停与固定卡片、跳转 `/virus/<slug>/` 实体页；选中点后黄色描边高亮同物种其他代表序列（分节段病毒 DNA-A/DNA-B 等）并可切换。
-- **部署验证**：`scripts/deploy_site.sh` 发布 `globe/index.html`、`globe/data/globe.json`、`index.html`（md5 回读一致、gzip/brotli 已生成）；线上 `https://39.106.101.94/globe/` 200，浏览器加载无 JS 报错，统计栏读数 92.3% / 88.4%；首页 `/globe/` 入口存在。
+- **部署验证**：`scripts/deploy_site.sh` 发布 `globe/index.html`、`globe/data/globe.json`、`index.html`（md5 回读一致、gzip/brotli 已生成）；线上 `https://plantvirusdb.top/globe/` 200，浏览器加载无 JS 报错，统计栏读数 92.3% / 88.4%；首页 `/globe/` 入口存在。
 
 ## [2026-12-08] — Submit Data 增加管理员审核队列（pending → approve/reject → JSON 导出）
 
@@ -192,7 +198,7 @@
 - **新增 `tools/pvdb_retention.py`**：stdlib-only 清理器，按工具读取 SQLite/JSON/目录状态，覆盖 TaxaBLAST、Virus-Evolution、Virus-Identify/Metabuli、ORF Annotation、Primer Design（含 `/metabuli/primer_design`）、Fold Web、Docking、NCBI Submission；`--dry-run` 可预演，只删配置根目录的直接子目录，不跟随符号链接。
 - **部署**：`deploy/pvdb-retention.service` + `.timer`（每小时、开机 5 分钟后；`/usr/bin/python3.8`）。线上首次执行删除 **181 个过期任务目录、9 个 NCBI 状态文件，0 错误**；第二次执行删除 0，幂等。
 - **各工具常量**：TaxaBLAST `RETENTION_DAYS=3`；Evolution `VGV_JOB_TTL_DAYS=3`；Metabuli `METABULI_JOB_TTL_SEC=259200`；ORF `ORFANN_JOB_TTL_SEC=259200`；Docking `DOCKING_JOB_TTL_SEC=259200`；NCBI `PACKAGE_TTL_HOURS=72`；Fold/Primer 由统一清理器兜底。
-- **验证**：`tests/test_pvdb_retention.py` 4 passed（终态删除、活跃任务保留、dry-run 不落盘、registry 只删终态）；线上任务中心 `https://39.106.101.94/task-center/` 200，按 `pvdb_guest`/账号过滤正常；6 个相关 systemd 服务重启后 health 全 200。
+- **验证**：`tests/test_pvdb_retention.py` 4 passed（终态删除、活跃任务保留、dry-run 不落盘、registry 只删终态）；线上任务中心 `https://plantvirusdb.top/task-center/` 200，按 `pvdb_guest`/账号过滤正常；6 个相关 systemd 服务重启后 health 全 200。
 - **隔离现状**：任务级目录全部独立；物理按用户分目录目前只有 Evolution（`jobs/<owner>/<job_id>`）。其余工具是“全局任务目录 + owner/user_uid 元数据 + 任务中心按身份过滤”；部分直链读取端点（Fold/Primer/Metabuli/Docking/NCBI/ORF）尚未做 owner 校验，拿到 job_id 可读取他人结果，后续需补接口鉴权。
 
 ## [2026-12-07] — 首页页脚访客地图布局收紧
@@ -669,7 +675,7 @@
 - **Amino-acid changes by gene**：每个 CDS 一张表，按参考图样式列出 **NT 变化 + 三字母 AA 变化 + 频率**（核苷酸记法与上图统一为 `396C>A`）；绿色 synonymous、黑色 missense、红色 stop/start/deletion 并加 ⚠ 与波浪线；flank/intergenic 单独一张表。重叠 CDS 独立注释。
 - 后端 `mutation.json` 升到 schema 3，新增 `annotations[]`，每个 annotation 保留自己的 gene/protein_id/strand/cds_start/cds_end/codon_index/ref_codon/alt_codon/AA/consequence。修复旧实现把 `codons`、`aa_changes` 分别排序后错配的问题（例：C1 1573 `GAA→GGA E→G` 与 C2 同一位置 `AAG→AAG K→K`）。
 - CSV 改为每个 variant × gene annotation 一行，新增 `genes/protein_id/strand/codon_index`；旧 schema 2 job 在首次访问时自动重算。
-- 实测（job `vgv_20261205_144333_1cebbfe7`，4 条 begomovirus，线上 `https://39.106.101.94/tools/evolution/`）：默认多态模式 213 个位点，图中 6 张表 108 行（UTR 12、V2 18、V1 25、REn 14、TrAP 14、Rep 25），单行排布、无连线穿表；All 模式 2,099 个变异、图中 137 行；Coding only 173 个位点、5 张表 96 行；无 JS 异常（仅可选的 phylogeo/primers 404，为原有行为）。
+- 实测（job `vgv_20261205_144333_1cebbfe7`，4 条 begomovirus，线上 `https://plantvirusdb.top/tools/evolution/`）：默认多态模式 213 个位点，图中 6 张表 108 行（UTR 12、V2 18、V1 25、REn 14、TrAP 14、Rep 25），单行排布、无连线穿表；All 模式 2,099 个变异、图中 137 行；Coding only 173 个位点、5 张表 96 行；无 JS 异常（仅可选的 phylogeo/primers 404，为原有行为）。
 - 修复基因筛选：下拉项是调用端的基因名（C1/C2/C3），而参考 CDS 的 product 是全名（如 `replication-associated protein (Rep)`），筛 C1/C2/C3 时突变全部掉进 UTR 表。注释新增 `source_gene`，`mmGeneMatches()` 同时按全名与原基因名匹配；现在筛 C1→Rep 表（102 个位点、25 行）、C2→TrAP（14）、C3→REn（14）、V1→V1（41 个位点、25 行）。
 - 修复表格末行被裁：表格高度原先按“每行 18px”估算，实际每行 19px，25 行表的最后一行被框裁掉。改为排版前先在隐藏容器里量出每张表的真实高度；表头强制单行（过长者省略号），UTR 表加宽到 132 以放下 `UTR · 12 changes`。线上实测 6 张表内容均完整落在框内。
 
@@ -913,7 +919,7 @@
 - 任务提交只写入 SQLite `jobs` 表（`tools/vgv_jobs/store.py`），由两个后台 worker 线程 `claim_next()` 原子取队列；`state/stage/message/disk_bytes/published` 全在 DB 中，服务重启把遗留 `running` 标成 error。
 
 **管理员后台（单人）**
-- `http://39.106.101.94/admin/`：密码登录（`hmac.compare_digest`），无注册入口；`tools/vgv_jobs/admin.py` 以 Blueprint 注册。
+- `https://plantvirusdb.top/admin/`：密码登录（`hmac.compare_digest`），无注册入口；`tools/vgv_jobs/admin.py` 以 Blueprint 注册。
 - 功能：总量/排队/运行/完成/错误/磁盘统计、按 state/owner 过滤、查看日志、取消、发布/下架、删除、手动清理 TTL。
 - 发布/下架把结果文件在 `public/mul/` 与 `jobs/<owner>/<job_id>/unpublished/` 之间移动；删除同时清 DB 行、私有目录和公开文件。
 - nginx 增加 `/admin` → `/admin/` 跳转与 `/admin/` → `127.0.0.1:8072` 反代；`/etc/nginx/conf.d/plant-virus.conf` 修改前已备份到 `/opt/backups/evo_admin_20261205/`。
@@ -1277,7 +1283,7 @@
 - `app.py` 的 `/api/prep` 返回 `engine: wasm-vina-1.2.7-single`。
 
 **验证（线上 39.106.101.94，2026-12-03）**
-- `https://39.106.101.94/` 200，issuer `Let's Encrypt YE1`，SAN IP，到期 2026-12-09；`http://` 仍 200。
+- `https://plantvirusdb.top/` 200，issuer `Let's Encrypt YE1`，SAN IP，到期 2026-12-09；`http://` 仍 200。
 - `/docking/wasm/` 返回 COOP/COEP/CORP；Chrome `crossOriginIsolated=true`、`typeof SharedArrayBuffer==='function'`。
 - 1xdn + ATP 原始 PDBQT，e=8 / seed=42：**1.2.7 4 线程 30.8 s，top1 -10.139295973825051**；
   与 1.2.7 单线程（93.2 s）**逐位一致**。
@@ -1366,7 +1372,7 @@
 **结果**
 - 6,293 张单图 + 914 个 panel 全部以 `gallery-1` 重画；数量、拓扑规则、节段规则不变。
 - 校验：7,207 个 SVG，0 missing / 0 error / 0 orphan。
-- 线上清单：<http://39.106.101.94/data/genome_maps/index.json>。
+- 线上清单：<https://plantvirusdb.top/data/genome_maps/index.json>。
 
 ## [2026-12-03] — /tools/evolution/ 改为全库按物种惰性加载（21 万条 → 5,178 个物种文件）
 
@@ -1516,8 +1522,8 @@
   `virusLitCell()`；移除 `lit` 列筛选与 URL `cf_lit`；不再加载
   `disease_lit_counts.json` / `disease_lit_viruses.json`。
 - 表格说明增加入口链接：Impact / Resistance / Vector 句级证据 →
-  [`/litmin/`](https://39.106.101.94/litmin/)；媒介与传播关系 →
-  [`/relations/`](https://39.106.101.94/relations/)。
+  [`/litmin/`](https://plantvirusdb.top/litmin/)；媒介与传播关系 →
+  [`/relations/`](https://plantvirusdb.top/relations/)。
 - 左栏 Related views 增加 **Literature evidence →** 与 **Vector & host relations →**。
 - CSV 去掉 Impact / Resistance / Vector 三列，保留
   Virus / Disease / Host / Symptoms / Tissue / Photos / Source。
@@ -3055,7 +3061,7 @@ Disease & Resistance  : Virus Profile → Quarantine & Outbreak → Diseases & S
 ## [2026-11-29] — /diseases/ 表格：修复表头、加宽、列排序/筛选、症状照片列
 
 **需求**
-- 线上 `http://39.106.101.94/diseases/` 页面太窄、表头整行丢失、无法按列排序/筛选；
+- 线上 `https://plantvirusdb.top/diseases/` 页面太窄、表头整行丢失、无法按列排序/筛选；
   病毒行需要补充症状图片入口。
 
 **改动**
@@ -3236,7 +3242,7 @@ Disease & Resistance  : Virus Profile → Quarantine & Outbreak → Diseases & S
   元数据 0 处冲突；10 张图按物种多数拓扑覆盖绘制，catalog 的
   `topology_override` / `metadata_topology` / `topology_match` 可逐条审计。
 - 校验：7,207 个 SVG，0 missing / 0 error / 0 orphan。
-- 线上 `http://39.106.101.94/data/genome_maps/index.json`；
+- 线上 `https://plantvirusdb.top/data/genome_maps/index.json`；
   本地 `docs/data/genome_maps/`（生成物，git 忽略，脚本可重建）。
 
 ## [2026-11-27] — /genes/chem/ 补入 PVDCDB 全量分子层 24,982 条
@@ -3427,7 +3433,7 @@ Disease & Resistance  : Virus Profile → Quarantine & Outbreak → Diseases & S
 ## [2026-11-26] — /metabuli/ 全宽布局 + gz/zst 压缩输入
 
 **需求**
-- 用户反馈 `http://39.106.101.94/metabuli/` 页面内容被 1100px 容器限死、两侧大片空白，
+- 用户反馈 `https://plantvirusdb.top/metabuli/` 页面内容被 1100px 容器限死、两侧大片空白，
   要求铺满全页；同时上传只收纯文本 FASTA，希望直接支持 `.gz` / `.zst` 等压缩文件。
 
 **改动**
@@ -6201,9 +6207,9 @@ location /te/    { return 301 /eve/; }
 
 ### 需求
 
-老师原话：`补充我们的分析结果 到 http://39.106.101.94/te/` /
+老师原话：`补充我们的分析结果 到 https://plantvirusdb.top/te/` /
 `几种视角，植物不同科属 病毒不同科 或者不同DNA RNA 类型 这样，你看看 怎么重新设计` /
-`现在 http://39.106.101.94/te/全是静态的，怎么设计好好看看，希望你做的最好`。
+`现在 https://plantvirusdb.top/te/全是静态的，怎么设计好好看看，希望你做的最好`。
 
 先做了现状诊断，再让老师在两个方向里选，老师选定：
 
@@ -6316,7 +6322,7 @@ C:/Python312/python.exe docs/eve/work/check_eve_i18n.py .tmp/   # 中英切换
 ## [2026-09-23b] — `/phylo/molecular/` 增加「按属着色 + 悬浮显示属」
 
 ### 需求
-老师原话：`http://39.106.101.94/phylo/molecular/ 怎么没有属呢，科下面，物种的属在哪，怎么没`。
+老师原话：`https://plantvirusdb.top/phylo/molecular/ 怎么没有属呢，科下面，物种的属在哪，怎么没`。
 先做诊断并回报，老师在两个方案里选了 **「按属着色 + 悬浮显示属」**。
 
 ### 1. 诊断：不是渲染漏了，是数据源里没有
@@ -6403,7 +6409,7 @@ C:/Python312/python.exe docs/eve/work/check_eve_i18n.py .tmp/   # 中英切换
 补充验收 5 项全过：环形模式生效（1746 px）、Rhabdoviridae Fig4/Fig5 调色板**恰好用满 24 色**、
 切语言图例刷成中文、开关反向对照 910 px、搜索高亮橙色未被属色盖掉。
 
-线上实测（打 `http://39.106.101.94/phylo/molecular/`）：`genus_map.json` **200**、
+线上实测（打 `https://plantvirusdb.top/phylo/molecular/`）：`genus_map.json` **200**、
 默认视图 7 种叶色、图例非空、tooltip 含 `genus: Potexvirus`；服务端 JSON 逐树汇总自洽
 （tips=3341 / mapped=2199）。
 
@@ -7344,7 +7350,7 @@ tab1 侧栏 444px、tab2 **640px**，而 1600×960 下只给 697px、1366×768 �
   标签档位移到页头后换档仍驱动重绘、中英切换后控件原位重画且档位不丢。
 - **视觉门**：`documents:visual-judge` 5/5 通过（tab2 中文 *2 / tab2 英文 / 1366×768 整页滚动态 / tab1 中文），
   页头「节点标签 [前 70] PNG CSV 重置」两个语言都在一行且不压标题。
-- **部署后端到端**：`http://39.106.101.94/network/` 实载，双标签 426 / 360 节点，
+- **部署后端到端**：`https://plantvirusdb.top/network/` 实载，双标签 426 / 360 节点，
   双击下钻 + 点邻居走一步得到两级面包屑，无 JS 报错、无失败请求。
   `index.html` 与 `network.json` 两端 MD5 逐字节一致（`d159d982…` / `c77251e7…`），
   服务器侧留 `*.bak_pre022h_20260922`；**服务器 `docs/i18n.js` 为 v4，未动**。

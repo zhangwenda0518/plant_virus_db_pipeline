@@ -2,7 +2,7 @@
 
 > 上传 contig 序列，基于 910 MB 植物病毒参考库进行 k-mer 分类。8 级 NCBI→ICTV 谱系注释。六大分析标签: Identify 分类 + CDD 保守域 + BLASTN（Local DB / NCBI 双模式）+ BLASTX 比对 + TaxaBLAST（ICTV 谱系）+ Primer 引物设计 + GenBank 基因可视化。
 
-**Live**: https://39.106.101.94/identify/
+**Live**: https://plantvirusdb.top/identify/
 
 ---
 

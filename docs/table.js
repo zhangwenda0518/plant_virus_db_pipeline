@@ -560,7 +560,7 @@ async function loadTable(tableId, isSegmented) {
   }
   if (!resp.ok) {
     if (currentSource === 'full' && resp.status === 404) {
-      document.getElementById('loading').innerHTML = '<p style="color:#856404;background:#fff3cd;padding:12px;border-radius:6px">' + T('Full database (211K rows) only available on', '完整库（21.1 万条）仅在') + ' <a href="http://39.106.101.94/reference/" target="_blank">' + T('production server', '生产服务器') + '</a>' + T('. Showing Ref database below.', ' 上提供，下面展示参考库。') + '</p>';
+      document.getElementById('loading').innerHTML = '<p style="color:#856404;background:#fff3cd;padding:12px;border-radius:6px">' + T('Full database (211K rows) only available on', '完整库（21.1 万条）仅在') + ' <a href="https://plantvirusdb.top/reference/" target="_blank">' + T('production server', '生产服务器') + '</a>' + T('. Showing Ref database below.', ' 上提供，下面展示参考库。') + '</p>';
       currentSource = 'ref';
       return loadTable(tableId, isSegmented);
     }

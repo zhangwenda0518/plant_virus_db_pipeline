@@ -8,7 +8,7 @@
 - 上游快照：`master`（2026-12-03 拉取）
 - License：GPL-3.0（`app/LICENSE` 原样保留；修改版整体仍为 GPL-3.0）
 - 单测：25 项通过；真实 minimap2 wasm 端到端通过；内置示例浏览器端到端通过；`vite build` 通过
-- **已上线**：http://39.106.101.94/tools/wasm-consensus/ （门户「鉴定与注释」栏的 Consensus Genome 卡片）
+- **已上线**：https://plantvirusdb.top/tools/wasm-consensus/ （门户「鉴定与注释」栏的 Consensus Genome 卡片）
 
 ---
 
@@ -227,7 +227,7 @@ npm run test:e2e  # 真实 minimap2 2.22 (wasm) 端到端
 用 `-x sr` 比对后走 `splitSamByRef → scanSam → callConsensus`，
 断言共识序列与预期逐碱基一致（本机实测通过：refA identity 99.9%、breadth 100%，refB 1 bp gap 正确还原）。
 
-2026-12-03 线上 headless Chrome 实测（http://39.106.101.94/tools/wasm-consensus/）：
+2026-12-03 线上 headless Chrome 实测（https://plantvirusdb.top/tools/wasm-consensus/）：
 
 - 参考面板索引加载成功（默认列出前 30 个物种，搜索 `Begomovirus coheni` 命中 11 条参考）；
 - contig 模式：1200 bp contig → 命中 1 条参考，1200/2794 bases called；

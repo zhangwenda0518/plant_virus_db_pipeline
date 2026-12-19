@@ -220,7 +220,7 @@ cd docs && python -m http.server 8080
 ```bash
 cd docs && python -m http.server 8086          # 另开终端
 python tests/viruspage_smoke.py --base http://127.0.0.1:8086
-python tests/viruspage_smoke.py --base http://39.106.101.94   # 线上
+python tests/viruspage_smoke.py --base https://plantvirusdb.top   # 线上
 python tests/viruspage_smoke.py --slow                        # 慢机器/弱网
 ```
 

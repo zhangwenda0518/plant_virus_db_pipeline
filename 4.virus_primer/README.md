@@ -10,7 +10,7 @@
 > 物种页 LAMP 标签（含 GenBank CDS 区间）与 `/api/lamp`。
 > 详见 `LAMP设计评估与全库补充_20261124.md`。
 
-**Live**: http://39.106.101.94/primers/
+**Live**: https://plantvirusdb.top/primers/
 
 ---
 

@@ -2,7 +2,7 @@
 
 > 基于 U-RVDB v32 PLN 分类 + NCBI 精选,Viridiplantae 限定
 
-**Live**: http://39.106.101.94/te/
+**Live**: https://plantvirusdb.top/te/
 
 ## 数据
 

@@ -4,7 +4,7 @@
 图库、症状、化合物、统计、EVE、抗病基因、宿主-病毒关联、网络、媒介、PAmiRDB、
 文献、系统发育、蛋白结构、蛋白组、分离物实体（PVDB-I）。共 **75 个可查询数据集 + 34 个文档端点 + 60 个手写端点**（实测 registry.py，2026-12-09）。
 
-- 线上入口：`http://39.106.101.94/api/v1/`（目录）· `/api/v1/openapi.json`（OpenAPI 3 规范）
+- 线上入口：`https://plantvirusdb.top/api/v1/`（目录）· `/api/v1/openapi.json`（OpenAPI 3 规范）
 - 人类文档：`docs/help/api.html`（`/help/api.html`）
 - 服务：gunicorn 127.0.0.1:**5010**，systemd 单元 `api-gateway.service`
 - 限流：nginx `pvdb_api` 区，120 req/min/IP，超出 429
@@ -48,7 +48,7 @@ curl -s 127.0.0.1:5010/api/v1/health          # → {"status":"ok",...}
 
 # 2. nginx：plant-virus.conf 已含 /api/v1/ location + pvdb_api 限流区
 nginx -t && systemctl reload nginx
-curl -s http://39.106.101.94/api/v1/health    # 公网验证
+curl -s https://plantvirusdb.top/api/v1/health    # 公网验证
 
 # 3. 文档页：docs/help/api.html 随 docs/ 正常发布
 ```
@@ -86,7 +86,7 @@ curl -s http://39.106.101.94/api/v1/health    # 公网验证
 
 智能体端点不在 `/api/v1` 下，而是同一站点的 `/api/agent/*`。`_site_base()` 从
 `PVDB_API_URL` 去掉末尾的 `/api/v1`（或 `/api`）得到站点根（例如
-`http://39.106.101.94/api/v1` → `http://39.106.101.94`），`_post_json()` /
+`https://plantvirusdb.top/api/v1` → `https://plantvirusdb.top`），`_post_json()` /
 `_site_get()` 再以站点根访问智能体端点。错误信息只保留 HTTP 状态与服务端
 `error`/`message` 字段，绝不回显请求 payload（可能含用户 FASTA 序列）。
 审计页：`/agent-log/`（`docs/agent-log/`，noindex 诊断页）。
@@ -102,7 +102,7 @@ curl -s http://39.106.101.94/api/v1/health    # 公网验证
     "plant-virus-db": {
       "command": "python",
       "args": ["D:/桌面/C-host_classify/plant_virus_db_pipeline/19.api_gateway/mcp_server.py"],
-      "env": { "PVDB_API_URL": "http://39.106.101.94/api/v1" }
+      "env": { "PVDB_API_URL": "https://plantvirusdb.top/api/v1" }
     }
   }
 }

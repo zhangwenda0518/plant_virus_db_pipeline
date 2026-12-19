@@ -2,7 +2,7 @@
 
 > 基于自定义 Smith-Waterman 比对引擎的植物病毒 miRNA 靶标预测。Python stdlib HTTPServer + SQLite。7 物种原型。
 
-**Live**: http://39.106.101.94/pamirdb/
+**Live**: https://plantvirusdb.top/pamirdb/
 
 ---
 

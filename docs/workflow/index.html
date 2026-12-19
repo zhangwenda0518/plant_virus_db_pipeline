@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title data-i18n="MMPV Analysis Workflow — Plant Virus DB|MMPV 分析流程 — 植物病毒数据库">MMPV Analysis Workflow — Plant Virus DB</title>
 <meta name="description" content="MMPV analysis workflow: the 13-stage, two-track plant virus discovery pipeline with browser entry points for Identify contig classification, primer design, and a Linux read-based discovery template.">
-<link rel="canonical" href="http://39.106.101.94/workflow/">
+<link rel="canonical" href="https://plantvirusdb.top/workflow/">
 <meta property="og:site_name" content="Plant Virus Database Platform">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MMPV Analysis Workflow">
 <meta property="og:description" content="The 13-stage, two-track plant virus discovery pipeline, with browser entry points for contig classification and primer design.">
-<meta property="og:url" content="http://39.106.101.94/workflow/">
+<meta property="og:url" content="https://plantvirusdb.top/workflow/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="MMPV Analysis Workflow">
 <meta name="twitter:description" content="The 13-stage, two-track plant virus discovery pipeline, with browser entry points for contig classification and primer design.">
@@ -378,11 +378,11 @@ cd-hit-est -i "${OUT}/candidates.fa" -o "${OUT}/candidates_nr.fa" \
 
 # Stage 12 — classify on this platform, then poll the job
 JOB=$(curl -sS -F "file=@${OUT}/candidates_nr.fa" \
-  http://39.106.101.94/identify/classify \
+  https://plantvirusdb.top/identify/classify \
   | sed -n 's/.*"job_id":"\([^"]*\)".*/\1/p')
 echo "Identify job: ${JOB}"
-curl -sS "http://39.106.101.94/identify/status/${JOB}"
-curl -sS "http://39.106.101.94/identify/virus_contigs/${JOB}"
+curl -sS "https://plantvirusdb.top/identify/status/${JOB}"
+curl -sS "https://plantvirusdb.top/identify/virus_contigs/${JOB}"
 
 # Next: take candidates_nr.fa to Workflow → Tab 1 for the summary,
 # report and virus-contig downloads, or to /primers/ for assay design.</code></pre>

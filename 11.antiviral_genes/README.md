@@ -2,7 +2,7 @@
 
 > 交互式基因浏览器，覆盖 NLR 免疫受体、sRNA 通路基因、UPS 泛素系统、miRNA 四大类别共 16,191 个基因。哈希导航五面板单页面应用。
 
-**Live**: http://39.106.101.94/genes/
+**Live**: https://plantvirusdb.top/genes/
 
 ---
 

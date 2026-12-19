@@ -17,7 +17,7 @@
 | 视觉风格 | `gallery-2`（官方 gallery 布局 + 按基因功能着色：复制/衣壳/移动/调控等） |
 | 校验 | 7,207 个 SVG，0 missing / 0 error / 0 orphan（`validate_genome_maps.py`） |
 
-线上清单：<http://39.106.101.94/data/genome_maps/index.json>
+线上清单：<https://plantvirusdb.top/data/genome_maps/index.json>
 
 ## 视觉风格（gallery-2）
 

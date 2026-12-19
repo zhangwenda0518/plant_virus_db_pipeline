@@ -2,7 +2,7 @@
 
 > Dash + Plotly 交互式数据浏览器。时空演变、全基因组变异、媒介传播网络、病毒档案、蛋白 3D 结构，八个可视化面板 + 内嵌 AI 助手。
 
-**Live**: http://39.106.101.94/explorer/
+**Live**: https://plantvirusdb.top/explorer/
 
 ---
 

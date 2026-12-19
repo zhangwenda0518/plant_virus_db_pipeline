@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title data-i18n="Hosted MCP · PVDP Agent Access|托管 MCP · PVDP 智能体接入">Hosted MCP · PVDP Agent Access</title>
 <meta name="description" content="Connect an AI agent to the Plant Virus Database Platform through the hosted Streamable-HTTP MCP server: personal tokens, tool catalog, error and quota contract, local analysis planning.">
-<link rel="canonical" href="https://39.106.101.94/help/mcp.html">
+<link rel="canonical" href="https://plantvirusdb.top/help/mcp.html">
 <meta property="og:site_name" content="Plant Virus Database Platform">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Hosted MCP · PVDP Agent Access">
 <meta property="og:description" content="Hosted Streamable-HTTP MCP server for the Plant Virus Database Platform: personal tokens, 43 tools, task lifecycle, audit and quota contract.">
-<meta property="og:url" content="https://39.106.101.94/help/mcp.html">
+<meta property="og:url" content="https://plantvirusdb.top/help/mcp.html">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#134e6f">
 <style>
@@ -66,7 +66,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 <div class="card">
   <p>The hosted endpoint implements MCP over Streamable HTTP at <code>/mcp</code> and exposes <strong data-i18n="43 tools|43 个工具">43 tools</strong> with one shared registry behind both external agents and the site's in-product agent. Read-only tools answer from the read-only <code>/api/v1</code> gateway; task tools wrap the platform's asynchronous job services (Analyze, TaxaBLAST, Evolution, folding) with a uniform task lifecycle.</p>
   <ul>
-    <li><b>Endpoint:</b> <code>https://39.106.101.94/mcp</code> (Streamable HTTP; JSON responses).</li>
+    <li><b>Endpoint:</b> <code>https://plantvirusdb.top/mcp</code> (Streamable HTTP; JSON responses).</li>
     <li><b>Auth:</b> <code>Authorization: Bearer pvdb_ak_...</code> — a personal token you create in the panel below (signed-in platform account).</li>
     <li><b>Token limits:</b> 90-day default expiry, revocable any time, per-token daily response-byte quota (default 2 GiB/day, reset at UTC midnight), <code>429</code> with <code>Retry-After</code> when exhausted.</li>
     <li><b>Aggregate endpoint:</b> <code>GET /api/v1/&lt;module&gt;/&lt;name&gt;/aggregate?group_by=col1[,col2[,col3]]&amp;limit=50</code> returns grouped counts with the same filters as the dataset; also exposed as <code>aggregate_dataset</code> / <code>cohort_report</code>.</li>
@@ -106,7 +106,7 @@ DELETE /api/agent/v2/tokens/{id}</pre>
 <pre>{
   "mcpServers": {
     "pvdb": {
-      "url": "https://39.106.101.94/mcp",
+      "url": "https://plantvirusdb.top/mcp",
       "headers": { "Authorization": "Bearer ${PVDB_MCP_TOKEN}" }
     }
   }
@@ -119,13 +119,13 @@ codex plugin marketplace add &lt;path-or-repo&gt;
 codex plugin add pvdb@pdb
 # Codex reads the token from PVDB_MCP_TOKEN; Claude prompts for the sensitive token.</pre>
   <h3>Raw curl</h3>
-<pre>curl -s https://39.106.101.94/mcp \
+<pre>curl -s https://plantvirusdb.top/mcp \
   -H "Authorization: Bearer $PVDB_MCP_TOKEN" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -H 'MCP-Protocol-Version: 2025-11-25' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
 
-curl -s https://39.106.101.94/mcp \
+curl -s https://plantvirusdb.top/mcp \
   -H "Authorization: Bearer $PVDB_MCP_TOKEN" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -H 'MCP-Protocol-Version: 2025-11-25' \

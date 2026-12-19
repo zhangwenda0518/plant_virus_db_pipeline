@@ -219,7 +219,7 @@ hit = 4,424    miss = 0    skip = 0    fail = 0
 
 ## 部署
 
-**线上：<http://39.106.101.94/structures3d/>**（2026-09-30 上线；2026-10-08 起是**蛋白结构统一入口**，外壳 + 三标签。入口卡片在 `docs/index.html` 的 Protein Structure 卡）
+**线上：<https://plantvirusdb.top/structures3d/>**（2026-09-30 上线；2026-10-08 起是**蛋白结构统一入口**，外壳 + 三标签。入口卡片在 `docs/index.html` 的 Protein Structure 卡）
 
 nginx 片段（`/etc/nginx/conf.d/plant-virus.conf`）：
 

@@ -4,7 +4,7 @@ Three surfaces, one contract:
 
 | Surface | Where | What it gives an agent |
 |---|---|---|
-| **REST API** | `https://39.106.101.94/api/v1` | OpenAPI 3.0.3, 72 datasets + 34 document endpoints + handwritten routes (incl. `/api/v1/<module>/<name>/aggregate`); read-only JSON. |
+| **REST API** | `https://plantvirusdb.top/api/v1` | OpenAPI 3.0.3, 72 datasets + 34 document endpoints + handwritten routes (incl. `/api/v1/<module>/<name>/aggregate`); read-only JSON. |
 | **Local MCP** | [`19.api_gateway/mcp_server.py`](../19.api_gateway/mcp_server.py) | 21 tools (data + aggregate + controlled agent + phylodynamics), 6 resources, 3 prompts; stdio (or streamable-http). |
 | **Hosted MCP / agent** | [`19.api_gateway/agent_runtime/`](../19.api_gateway/agent_runtime/README.md) · `/mcp` · `/api/agent/chat` | 37 tools with personal Bearer tokens, quota, task lifecycle (Analyze/TaxaBLAST/Evolution/fold), similarity search, provenance envelope; see `/help/mcp.html`. |
 | **Skills** | this directory | How to retrieve *and interpret* evidence: catalog-first queries, caveats, claim calibration, workflows. |
@@ -75,7 +75,7 @@ requires `confirm_mutating: true` for side-effecting tools.
     "plant-virus-db": {
       "command": "python",
       "args": ["<path-to>/19.api_gateway/mcp_server.py"],
-      "env": { "PVDB_API_URL": "https://39.106.101.94/api/v1" }
+      "env": { "PVDB_API_URL": "https://plantvirusdb.top/api/v1" }
     }
   }
 }
@@ -88,7 +88,7 @@ Verify:
 
 ```bash
 cd 19.api_gateway
-python mcp_test.py https://39.106.101.94/api/v1      # quick 23-check smoke
+python mcp_test.py https://plantvirusdb.top/api/v1      # quick 23-check smoke
 python mcp_tools_test.py --delay 0.35               # full 87-case matrix
 cd .. && python tools/pvdp_agent_demo.py            # 14 application scenarios
 ```
@@ -105,7 +105,7 @@ reports under `19.api_gateway/test_reports/`.
   batch `?accessions=A,B,C` (max 50)
 - New: `GET /api/v1/<module>/<name>/aggregate?group_by=col1[,col2[,col3]]&limit=50`
   (grouped counts, same filters as the dataset; error codes documented in OpenAPI)
-- Human docs: `https://39.106.101.94/help/api.html`
+- Human docs: `https://plantvirusdb.top/help/api.html`
 - Read-only `GET`, 120 req/min/IP, CORS with `X-Total-Count` exposed.
 
 ## Verify skills

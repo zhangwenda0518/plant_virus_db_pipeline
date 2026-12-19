@@ -2,7 +2,7 @@
 
 日期：2026-09-30
 对象：`docs/eve/index.html` → `rQc()`（VIEW 8，第 813–866 行）
-线上：http://39.106.101.94/eve/?view=qc
+线上：https://plantvirusdb.top/eve/?view=qc
 诊断阶段**未改动任何源文件**；老师选定方案 A2 后**已按 A2 实施并上线**（见 §7）。
 全部结论来自把线上页面加载进无头浏览器后读取 ECharts 实例的真实坐标（`grid[i].coordinateSystem.getRect()`），不是目测。
 

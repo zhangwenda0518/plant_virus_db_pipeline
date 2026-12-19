@@ -2,7 +2,7 @@
 
 > 多源文献抓取 → AI 结构化摘要 → 每日邮件报告 → Flask Web 浏览。9 类 PubMed 检索策略 + 4 源补充 (bioRxiv/arXiv/Crossref/OpenAlex)。
 
-**Live**: http://39.106.101.94/literature/
+**Live**: https://plantvirusdb.top/literature/
 
 ---
 

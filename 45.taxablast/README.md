@@ -4,7 +4,7 @@
 > **ICTV-Drupal 仓库里的 `ictv_taxablast_service` / `ictv_taxablast_ui` 不能直接装到本服务器**
 > （它们是 Drupal 插件，不是独立应用）。
 > TaxaBLAST 的**分类引擎可以**：当前按「服务器本地镜像」模式部署在
-> `127.0.0.1:5031`，公网入口 **https://39.106.101.94/taxablast/**，同时作为
+> `127.0.0.1:5031`，公网入口 **https://plantvirusdb.top/taxablast/**，同时作为
 > **`/metabuli/` 的 TaxaBLAST tab** 内嵌（镜像 1.28 GB，序列不出服务器）；
 > 外接 ICTV 公共服务作为可切换的备用后端。
 
@@ -101,7 +101,7 @@ ICTV 官网页面 `https://ictv.global/search/taxablast` 的 `drupalSettings` �
 | 数据库 | MariaDB 10.5 已安装但 inactive（本服务不需要） |
 | PHP | 未安装（本方案不需要） |
 | Python | 系统 3.6；`/usr/bin/python3.8` + 独立 venv |
-| 服务 | `taxablast.service` active，监听 `127.0.0.1:5031`；公网 `https://39.106.101.94/taxablast/` |
+| 服务 | `taxablast.service` active，监听 `127.0.0.1:5031`；公网 `https://plantvirusdb.top/taxablast/` |
 
 > 磁盘仍是长期约束：结果默认保留 3 天 / 最多 200 个任务。外接模式单个任务
 > 只落 JSON + 少量元数据（通常 < 100 KB），压力比本地模式小得多。
@@ -138,7 +138,7 @@ systemctl daemon-reload && systemctl restart taxablast
 `plant-virus.conf`，并通过 `scripts/sync_nginx_conf.sh push` 上线
 （自动备份 + `nginx -t` + 失败回滚）。
 
-- 页面：`https://39.106.101.94/taxablast/`
+- 页面：`https://plantvirusdb.top/taxablast/`
 - 提交：`POST /taxablast/api/jobs`（6 r/min）
 - 页面/轮询/下载：120 r/min
 
@@ -208,7 +208,7 @@ topbar / hero / 说明卡。iframe 同源，`X-Frame-Options: SAMEORIGIN` 允许
 2026-12-06 实测，详见 `SMOKE_TEST.md`：
 
 - 本地镜像模式（当前）：单条 6,412 bp 序列 **5.6 s**，命中 *Phlebovirus candiruense*；
-- 公网入口 `https://39.106.101.94/taxablast/`：页面/静态资源 200，提交任务 **5.3 s** 完成，
+- 公网入口 `https://plantvirusdb.top/taxablast/`：页面/静态资源 200，提交任务 **5.3 s** 完成，
   JSON 18 KB、CSV 4.2 KB 正常下载；
 - `/metabuli/` 的 TaxaBLAST tab：Playwright 实测点击、iframe 加载、选文件、
   提交 job `9d76f663…`，**5.6 s** 完成并渲染结果，无 JS 控制台报错；

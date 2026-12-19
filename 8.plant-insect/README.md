@@ -2,7 +2,7 @@
 
 > 整合实验验证的 VH (病毒×媒介×宿主) 三元组 + WUR 全渠道传播记录，三维 facet 检索 + Sankey/Heatmap/Chord 可视化。
 
-**Live**: http://39.106.101.94/vector/
+**Live**: https://plantvirusdb.top/vector/
 
 ---
 

@@ -1,14 +1,37 @@
-# Plant Virus Database Platform
+# PVDP | Plant Virus Database Platform
 
-> 植物病毒多组学数据库平台 — 45+ 个功能/数据模块（编号目录见下；部分编号存在并列），部署于阿里云 ECS
+[Open PVDP](https://plantvirusdb.top/) · [View a completed report](https://plantvirusdb.top/examples/) · [Read the guide](https://plantvirusdb.top/help/) · [Developer documentation](https://plantvirusdb.top/help/api.html) · [中文说明](#中文说明)
 
-**Live**: https://39.106.101.94/
+PVDP brings plant virus records, literature and disease information together in a browser. Researchers can explore a virus profile or submit their own data for analysis. A report distinguishes calculations on the submitted record from observations drawn from earlier studies. A published association, for example, does not establish that it applies to a new sample.
 
-### 公开客户端与文档 · 2026.12.18
+![PVDP overview: data sources, unified records, reports and access options](publication/pvdp-release/overview.svg)
 
-[更新记录](https://39.106.101.94/help/releases.html) · [核查示例](https://39.106.101.94/help/saved-result.html) · [客户端与校验值](https://39.106.101.94/help/api.html#clients) · [隐私](https://39.106.101.94/help/agent-privacy.html)
+## Explore a result before submitting data
 
-站点文档、客户端、数据库快照独立发布。本说明不代表所有开发模块均已公开。软件许可见 [LICENSE](LICENSE)；数据、图片及第三方组件另按来源授权。
+The [completed example](https://plantvirusdb.top/examples/) opens without a new job. Compare the reported results with the linked sources. Two links to the same publication are not two independent observations. For a shorter example of checking citations, see the [saved report](https://plantvirusdb.top/help/saved-result.html).
+
+## What is released?
+
+| Resource | Scope |
+| --- | --- |
+| [Live website](https://plantvirusdb.top/) | Updated independently of Git tags. See [site updates](https://plantvirusdb.top/help/releases.html) and [privacy information](https://plantvirusdb.top/help/agent-privacy.html). |
+| [Public clients](https://plantvirusdb.top/help/api.html#clients) | The verified public MCP bundle lists 13 tools. The development tree is not the distribution. Check the downloaded edition rather than inferring availability from source files. |
+| [Documentation release](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19) | Overview, citation, reuse notes and documentation. Not a database snapshot or a complete server distribution. |
+| [Collection sizes and evidence](publication/pvdp-release/COUNTS.md) | Historical counts with dates and units. Collections update separately. Do not sum them or cite them as one frozen edition. |
+
+## Environment and deployment scope
+
+The hosted interface requires a current browser with JavaScript enabled. The development repository contains several services, not a single installable application. The maintained environment uses Linux, Python 3.10–3.12, Flask, Dash and FastAPI, with SQLite and Qdrant for different services. Nginx terminates HTTPS and systemd manages services. A local installation requires separate datasets, service configuration, credentials and any applicable third-party licences. These are not supplied by the documentation package. Do not publish local secrets, account records or job files.
+
+## Citation and reuse
+
+See [CITATION.cff](CITATION.cff) for the software citation. Identify the release or commit and cite the data edition and original providers separately. The [MIT licence](LICENSE) covers original code, not all third-party data, images or models. See [reuse terms](publication/pvdp-release/RIGHTS.md) and the [change log](CHANGELOG.md).
+
+## 中文说明
+
+[访问平台](https://plantvirusdb.top/) · [查看已完成的公开示例](https://plantvirusdb.top/examples/) · [数据规模与统计口径](publication/pvdp-release/COUNTS.md)
+
+以下是开发目录与历史维护说明，不代表全部模块均已公开，也不代表同一批次的数据快照。
 
 ## 目录结构
 
@@ -102,47 +125,6 @@ plant_virus_db_pipeline/
 - RefPlantNLR 实验验证免疫受体 (415)
 - miRBase + PlantRG + PVsiRNAdb
 
-## 数据量
-
-> 下列数字与 `docs/data/DATA_VERSION` 保持一致；如有出入，**以 `docs/data/DATA_VERSION` 为准**
->（该文件由流水线维护，是唯一的数字来源；本表改为不与其冲突的口径）。
-
-| 类别 | 数值 | 说明 |
-|:-----|:----:|:-----|
-| 分离物实体 (PVDB-I) | **12,008** | 物种 + GenBank 分离物/株系编号分组，≥2 条 accession；11,845 个已发布页面，163 个待复核（跨国或地理型编号）；33,636 条成员 accession；5,886 个带 ≥2 个片段；口径见 `/i/` 与方法页 |
-| 参考基因组 (唯一序列) | 8,575 | 聚类父集 8,787 条；193 组 / 405 条完全重复（212 条冗余）已在 `Duplicate_Group`/`Duplicate_Of` 标记，并由 `scripts/dedupe_ref_sequences.py` 输出 `Plant_Virus_Ref.nr.Info.tsv` / `.nr.fasta`（8,575 条）；参考网页与下载默认使用 NR 层；5 条动物宿主以 `Plant_Scope=0` 标记（详见 `Plant_Virus_Ref.audit.json`）|
-| 物种口径 | 见说明 | ICTV MSL41 共 17,554 种，宿主含植物 2,782 种（严格口径）。本库**参考层** 8,787 条：Species_ICTV 标签去重 **5,232** 个，其中 **2,616** 个为 MSL41 正式物种（**2,612** 植物宿主，覆盖严格口径的 **93.9%**）；**全量层** 213,112 条：标签去重 **5,406** 个（2,435 MSL41 正式种 / 2,415 植物宿主，覆盖 86.8%）。SPECIES_COUNT=5,232 为参考层标签数，勿称"ICTV 物种"。
-| 有媒介-宿主关系的病毒 | 1,910 | VH + WUR 病毒名并集（682 个有 VH 三元组；1,795 条合并关系） |
-| 病毒-媒介-宿主三元组 | 2,092 | VH TSV 三元组行；1,768 条唯一 (virus, vector, host) |
-| WUR 病毒传播记录 | 1,654 | 全渠道传播模式 |
-| 本地基因组注释物种 | 4,726 | GenBank .gb 文件 |
-| 引物对总数 | 83,830（去重后；103,642 设计行） | 覆盖 4,789 物种 / 50 科；逐对 validation 表未随发布包提供（`Validation_Status=not_in_release`） |
-| 精选文献 | 6,525 | AI 精选（master 全库 33,325）；PubMed + bioRxiv + Crossref + OpenAlex |
-| RAG 知识库向量 | 193,277 | Qdrant vectors（DPV/ICTV/ViroidDB 全文分块, 2026-07 构建验证值） |
-| 病毒症状照片 | 7,122 | 多源图库（EPPO/DPV/专著/文献 PDF/Open-i + 症状回填标签），见 unified_gallery.json |
-| 化合物条目 | **1,697** | 1,670 文献 curated + 27 免疫诱导剂导入（小分子/多糖/蛋白激发子/微生物，entry_kind 标注，PVDB-C01671–01697）；410 病毒 / 2,082 关联；PubChem 392、ChEMBL 267、显式活性 **1,041 行**（76 curated + 965 全文，含 55 区间/界值行（43 条缺 >/< 限定符）；另有 449 条定性主张独立层）；`/chem/` 三 tab（化合物/诱导剂/文献共现） |
-| 蛋白靶标实体 | 48,795 | RVPSD 结构索引（4,224 种 / 48,795 个模型）；Atlas 代表基因组层 13,519 条植物病毒蛋白 / 4,448 种（12,734 条有模型：RVPSD/AF3/ESMFold2/SELF/同源）；best 模型 14,508 / 4,067 种。PDB/AFDB 映射待索引回填。 |
-| 化合物–靶标关系 | 5,655 | ChEMBL 导入（病毒靶标 160；植物病毒靶标关系 260：TMV 256 / PVX 2 等；115 个 organism-level 靶标无蛋白组件，如实标注） |
-| 病害实体（curated） | **379 病害 / 512 链接** | PVDB-D：469 个候选病名来自 DPV/EPPO/文献，共 10,830 条候选链接；复核 211 条（88.9% 支持层）+ EPPO datasheet 官方俗名并入 248 条 + PlantPAD 46 条（8 并入 / 28 新建）+ PVDCDB 91 条精确病名症状块。页面 `/diseases/` 默认只显示 curated/supported/plantpad |
-| PlantPAD 病害模块 | 46 记录 / 18 模块 | `plantpad.samlab.cn` 公开 JSON API 抓取：定义、传播、发病环境、越冬、症状、病征、抗性、侵染机制、病原/寄主基因、检测、化学/物理/生物/农业防治；HTML 已清洗、引文分离。11 条非病毒记录与 1 条正文错配记录单独隔离。`/api/v1/plantpad` |
-| PVDCDB 症状层 | 4,831 病害 / 4,870 映射 | `dpai.ccnu.edu.cn/PVDCDB` 公开 JSON API：15 个标准症状类 + 4,870 条病害–症状映射（100% `disease_name_rule_mapping`，非观察；36.08% unspecified）。91 条精确病名并入 v5；无症状正文（源站没有）。`/api/v1/pvdcdb` |
-| 防控/检测记录 | **7,649** | 审计底表（实质引文约 684；页面策略关系 3,048 / 1,284 病毒）；12 类策略覆盖 ≠ 12 类实质措施全覆盖；official_status 121 不在策略 JSON 中；`/control/` |
-| 免疫诱导剂 | 50 实体 / 79 记录 | 由 99 行免疫诱导剂 Excel 清洗合并（误译修正、剂量/抑制率/机制标签结构化）；22 个挂接化合物层 |
-| 化合物×病毒文献共现 | 1,199 篇 | 全语料 33,325 篇扫描；986 个新 compound×virus 对、336 条摘要级活性命中；动物病毒缩写污染已修 |
-| 文献挖掘·媒介传播 | **866 边**（706 supported） | 33,325 篇句级抽取 transmission_stated 857 / detection_only 9；自审计 90%（人工逐句 40 条；逐条 label 未随发布包提供，不可复算）； transmission≠detection 分层 |
-| 文献挖掘·宿主关联 | **600 边**（自然/实验/检测三级） | 33,325 篇句级抽取 natural 334 / experimental 106 / detection 160 量级；自审计 82.5%（贴近线；逐条 label 未随发布包提供，不可复算）|
-| 文献挖掘·产量损失 | **165 声明** | 百分比 64 / 货币 3 / 定性 100；81 病毒 31 作物；自审计 92.5%（逐条 label 未随发布包提供，不可复算）；新层（PVDCDB 无） |
-| 文献挖掘·品种抗性 | **412 声明**（抗 331 / 感 66 / 耐 15） | 100 病毒 41 宿主；Sw-5/Tm-1/Ty2/Rx/N 等基因名原样保留；自审计 90%（逐条 label 未随发布包提供，不可复算）；方向搞反自动拒绝 |
-| TE 转座子 | 10,537 | LTR 反转录转座子 (U-RVDB v32.0)【模块 2026-09-23 已下线】 |
-| EVE 位点 | 150,136 | 植物界 EVE 全库 (1,527 基因组 / 284 宿主科, phiX174 去污染后) |
-| NLR 免疫受体 | 415 | RefPlantNLR, 73 物种 |
-| sRNA 通路基因 | 11,780 | AGO/DCL/RDR/DRB/SGS3/HEN1 |
-| UPS 泛素系统基因 | 3,996 | E1/E2/E3/F-box/BTB/Cullin/Proteasome |
-| miRNA 序列 | 83,166 | miRBase + PlantRG + NCBI |
-| vsiRNA 记录 | 322,214 | PVsiRNAdb, 12 种植物 |
-| Metabuli 分类数据库 | 910 MB | k-mer 植物病毒参考 |
-| 17 种下游工具库 | 15.95 GB | 23 分钟全量构建 |
-
 ## 技术栈
 
 | 层级 | 技术 |
@@ -159,7 +141,7 @@ plant_virus_db_pipeline/
 
 ## 部署
 
-阿里云 ECS 39.106.101.94 (北京), Nginx 反向代理 + systemd 服务, Python 3.10-3.12。
+[公共站点](https://plantvirusdb.top/), Nginx 反向代理 + systemd 服务, Python 3.10-3.12。
 
 详见各模块 README、`config.py`、`TECHNICAL_REPORT.md` 和 `USER.md`。QPD 部署/更新架构的借鉴与不借鉴清单：`deploy/QPD_DEPLOYMENT_LESSONS.md`。
 

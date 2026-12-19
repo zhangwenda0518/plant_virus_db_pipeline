@@ -52,5 +52,5 @@ ssh root@39.106.101.94 '
 - `curl :8050/explorer/`、`:8050/virus/`、经 nginx 同路径 → 均 200
 - `/explorer/_dash-layout`、`/virus/_dash-layout` → 200（回调路由注册正确）
 - `/virus/files/Tobamovirus%20tabaci/DQ211985.gff3` → 200（含经 nginx）
-- 外网 http://39.106.101.94/explorer/ 与 /virus/ → 200
+- 外网 https://plantvirusdb.top/explorer/ 与 /virus/ → 200
 - `ss :5006` 无监听；`virus-profile` disabled + inactive

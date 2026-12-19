@@ -2,7 +2,7 @@
 
 > 多源采集（9 类来源：EPPO / DPV / Bugwood / Plantwise / PVDive / 专著 / 文献 PDF / Open-i / Web）、双分类器过滤、**7,273 条**图库记录（实测自 `docs/data/unified_gallery.json`，2026-12-11 更新）。Gallery / Dashboard / Data Table 三视图 Web 界面。
 
-**Live**: http://39.106.101.94/photos/
+**Live**: https://plantvirusdb.top/photos/
 
 ---
 

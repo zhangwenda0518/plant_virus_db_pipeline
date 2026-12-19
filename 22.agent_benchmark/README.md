@@ -57,7 +57,7 @@ Run a small, polite smoke test against the live site:
 ```bash
 python 22.agent_benchmark/run_eval.py \
   --dataset 22.agent_benchmark/dataset.jsonl \
-  --base http://39.106.101.94 \
+  --base https://plantvirusdb.top \
   --mode knowledge \
   --limit 3 \
   --timeout 180 \

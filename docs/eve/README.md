@@ -7,7 +7,7 @@ LTR-retrotransposon / RNA-virome reference collections), which was **retired on
 2026-09-23** because transposable elements are unrelated to plant viruses;
 `/te/` now 301-redirects here.
 
-**Live**: http://39.106.101.94/eve/
+**Live**: https://plantvirusdb.top/eve/
 
 ---
 
@@ -102,9 +102,9 @@ C:/Python312/python.exe docs/eve/work/check_eve_ui.py   .tmp/
 C:/Python312/python.exe docs/eve/work/check_eve_i18n.py .tmp/
 
 # live
-EVE_BASE=http://39.106.101.94/eve/index.html \
+EVE_BASE=https://plantvirusdb.top/eve/index.html \
   C:/Python312/python.exe docs/eve/work/check_eve_ui.py   .tmp/live/
-EVE_BASE=http://39.106.101.94/eve/index.html \
+EVE_BASE=https://plantvirusdb.top/eve/index.html \
   C:/Python312/python.exe docs/eve/work/check_eve_i18n.py .tmp/live/
 ```
 
@@ -154,8 +154,8 @@ avoids the directory-index edge case entirely.)
 Verify:
 
 ```bash
-curl -o /dev/null -w '%{http_code}\n' http://39.106.101.94/eve/                        # 200
-curl -o /dev/null -w '%{http_code}\n' http://39.106.101.94/eve/data/eve_landscape.json  # 200
+curl -o /dev/null -w '%{http_code}\n' https://plantvirusdb.top/eve/                        # 200
+curl -o /dev/null -w '%{http_code}\n' https://plantvirusdb.top/eve/data/eve_landscape.json  # 200
 C:/Python312/python.exe deploy/check_site_routes.py                                    # 缺口数 = 0
 ```
 

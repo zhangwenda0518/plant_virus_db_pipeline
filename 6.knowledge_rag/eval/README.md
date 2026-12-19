@@ -598,7 +598,7 @@ python 6.knowledge_rag/eval/score_evidence.py --sweep evidence_sweep_out.jsonl
 
 ## 基准可视化
 
-- **交互仪表盘**（ECharts 单文件，零 CDN）：<http://39.106.101.94/ragbench/> —— 六面板：单跳 R@10 各配置、分来源召回、中文路径对比、多跳配额对比、e2e 质量三项、p50 延迟；负结果与采用方案注在页脚。
+- **交互仪表盘**（ECharts 单文件，零 CDN）：<https://plantvirusdb.top/ragbench/> —— 六面板：单跳 R@10 各配置、分来源召回、中文路径对比、多跳配额对比、e2e 质量三项、p50 延迟；负结果与采用方案注在页脚。
 - **论文级 PNG**（matplotlib）：`eval/figs/fig1_retrieval_recall.png`（单跳 R@10 全配置）、`fig2_per_source.png`（BM25 vs BM25+RR 分来源）、`fig3_e2e_quality.png`（正确/grounded/幻觉三系统对比）、`fig4_multihop.png`（多跳全跳召回）。
 - 重新生成：`python 6.knowledge_rag/build_benchmark_dashboard.py`（读 eval/*.json 全量重算，HTML 内联 echarts 约 1 MB）。
 - 服务器部署位置：`39.106:docs/ragbench/`（Nginx `/ragbench/`，try_files 指向 benchmark_dashboard.html）。
@@ -635,7 +635,7 @@ python 6.knowledge_rag/eval/score_evidence.py --sweep evidence_sweep_out.jsonl
 - 中文查询在进入检索前自动翻译成英文（4 秒超时、512 条缓存），trace 增加 `query_translation`。
 
 ```bash
-curl -X POST http://39.106.101.94/knowledge/query \
+curl -X POST https://plantvirusdb.top/knowledge/query \
   -H 'Content-Type: application/json' \
   -d '{"query":"...","deep":"quota"}'
 ```
@@ -644,7 +644,7 @@ curl -X POST http://39.106.101.94/knowledge/query \
 
 ## 端到端线上评测（clean 594）
 
-对 `http://39.106.101.94/knowledge/query` 逐题调用（DeepSeek 判官按 gold answer 和引用来源打分）：
+对 `https://plantvirusdb.top/knowledge/query` 逐题调用（DeepSeek 判官按 gold answer 和引用来源打分）：
 
 | 指标 | 值 |
 |---|---:|

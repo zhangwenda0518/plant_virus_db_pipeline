@@ -18,7 +18,7 @@ stdout 转成 SSE，网页就能当任务驱动 agent 用。SHIM 负责模型循
 
 | 项 | 值 |
 |---|---|
-| 任务页 | http://39.106.101.94/agent/ |
+| 任务页 | https://plantvirusdb.top/agent/ |
 | SSE 接口 | `POST /api/shim/task` |
 | 健康检查 | `GET /api/shim/health` |
 | 服务 | `pvdb-mcp.service` (:5020)、`pvdb-shim-web.service` (:5030)，均 `enabled` |
