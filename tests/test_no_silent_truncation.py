@@ -2,7 +2,7 @@
 """Guardrails against silent data loss / silent truncation.
 
 Scope is the plant-virus species base defined by ``scripts/plant_scope.py``
-(5,098 species).  The tests are read-only: they never rewrite data files.
+(edition-specific count; see the pinned export below).  The tests are read-only: they never rewrite data files.
 
 Run::
 
@@ -23,6 +23,7 @@ Design notes
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 import re
@@ -42,7 +43,13 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import plant_scope  # noqa: E402
 
-EXPECTED_SPECIES = 5098
+# bd4a0cf7a8 had 5,098 rows. Both site exports below are from b102dd7b71,
+# before the directory move. Never infer the expected size from the input.
+EXPECTED_SPECIES = 5058
+SITE_EXPORT_DIGESTS = {
+    "species_crosswalk.tsv": "a4d904060ebead9fb88473713d50c0d05507eefa17e0174d2e31104c7f89c32f",
+    "coverage_summary.json": "618c976007cf4166a616e415ce6de89716e56c25406c7394ece357605f528d57",
+}
 EXPECTED_TAXONOMY_ROWS = 3632
 MAX_UNINDEXED_SPECIES = 20
 
@@ -148,6 +155,27 @@ def _split_names(value: Optional[str]) -> List[str]:
 # ---------------------------------------------------------------------------
 # 1. base species set
 # ---------------------------------------------------------------------------
+
+
+def _assert_pinned_export(path: Path) -> None:
+    # Git may check out text files with CRLF on Windows.
+    canonical = path.read_bytes().replace(b"\r\n", b"\n")
+    digest = hashlib.sha256(canonical).hexdigest()
+    assert digest == SITE_EXPORT_DIGESTS[path.name], (
+        f"{path.name} is not the b102dd7b71 edition; review provenance before updating its baseline"
+    )
+
+
+@pytest.mark.parametrize("name", sorted(SITE_EXPORT_DIGESTS))
+def test_site_export_version(name: str) -> None:
+    _assert_pinned_export(DATA / name)
+
+
+def test_reject_same_count_different_export(tmp_path: Path) -> None:
+    other = tmp_path / COVERAGE_SUMMARY.name
+    other.write_text(json.dumps({"species_total": EXPECTED_SPECIES}), encoding="utf8")
+    with pytest.raises(AssertionError, match="review provenance"):
+        _assert_pinned_export(other)
 
 
 def test_species_crosswalk_is_unique_and_matches_plant_scope() -> None:
@@ -364,18 +392,9 @@ def _crosswalk_missing_from_index() -> List[str]:
     return sorted(missing)
 
 
-# Frozen 2026-12-09 baseline: 4 crosswalk species still have no name/alias
-# match in data/site/global_search_index.json.  The 2026-11 rename wave and
-# the index rebuild resolved the previous 155-name baseline; only these four
-# edge cases remain (a non-plant Betanodavirus, a bracketed strain name, a
-# lowercase working name, and one renamed species).
-# Keep this list explicit so any *new* silent loss fails CI.
-KNOWN_INDEX_MISSING = frozenset([
-    'Aranruthvirus numenor',
-    'Betanodavirus epinepheli',
-    'Maize streak virus - [Nigeria]',
-    'pecan mosaic associated virus',
-])
+# The 2026-12-16 site export resolves all crosswalk species in the
+# search index. Keep the explicit set empty so any future regression fails.
+KNOWN_INDEX_MISSING = frozenset()
 
 
 def test_crosswalk_species_present_in_global_search_index() -> None:
@@ -409,16 +428,6 @@ def test_crosswalk_species_present_in_global_search_index() -> None:
     )
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason=(
-        "KNOWN DATA GAP (not a regression): the 2026-10-27 search index was built "
-        "on the old NCBI-name axis; 191 crosswalk species (ICTV renames + later "
-        "additions) have no name/alias match, far above the 20-species budget. "
-        "Rebuild scripts/build_global_index.py against the current crosswalk; "
-        "this XPASSes when the gap is fixed."
-    ),
-)
 def test_crosswalk_species_missing_from_index_within_budget() -> None:
     _skip_missing(CROSSWALK, SEARCH_INDEX)
 
