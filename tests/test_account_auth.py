@@ -16,8 +16,8 @@ from flask import Flask
 from werkzeug.security import generate_password_hash
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "vgv_jobs"))
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "src/web/tools" / "vgv_jobs"))
+sys.path.insert(0, str(ROOT / "src/web/tools"))
 
 import account  # noqa: E402
 import admin  # noqa: E402

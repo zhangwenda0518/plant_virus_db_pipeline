@@ -8,7 +8,7 @@ from bs4 import BeautifulSoup as Soup
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parent.parent
-DOCS=ROOT/'docs'
+DOCS=ROOT/'src/web/site'
 URL='https://local-docs.invalid'
 PAGES=['/help/','/help/api.html','/help/agent-privacy.html','/help/implementation.html','/privacy.html','/terms.html','/ncbisub/','/examples/']
 READER='/help/literature-check.html'
@@ -16,7 +16,7 @@ READER='/help/literature-check.html'
 
 def source(path):
     if path=='/ncbisub/':
-        html=Template((ROOT/'28.ncbi_submission/templates/index.html').read_text(encoding='utf-8-sig')).render(recent=[],u=lambda *args,**kw:'#')
+        html=Template((ROOT/'src/db_builder/ncbi_submission/templates/index.html').read_text(encoding='utf-8-sig')).render(recent=[],u=lambda *args,**kw:'#')
     else:
         p=DOCS/path.strip('/')
         html=(p/'index.html' if p.is_dir() else p).read_text(encoding='utf-8-sig')

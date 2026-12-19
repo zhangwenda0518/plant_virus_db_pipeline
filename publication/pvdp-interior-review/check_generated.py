@@ -24,7 +24,7 @@ def census():
     counts = {}
     with ThreadPoolExecutor(max_workers=6) as pool:
         for area in FAMILIES:
-            files = list((ROOT/'docs'/area).glob('*/*.html'))
+            files = list((ROOT/'src/web/site'/area).glob('*/*.html'))
             counts[area] = dict(Counter(pool.map(mark, files)))
     return counts
 

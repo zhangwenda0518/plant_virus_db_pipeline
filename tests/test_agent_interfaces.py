@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-API = ROOT / "19.api_gateway"
+API = ROOT / "src/web/api_gateway"
 SKILLS = ROOT / "skills"
 sys.path.insert(0, str(API))
 

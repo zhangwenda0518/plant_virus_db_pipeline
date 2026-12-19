@@ -23,23 +23,23 @@ def run():
     try:matched=not qa.returncode and json.loads(qa.stdout)==receipt
     except ValueError:matched=False
     if not matched:errors.append('Historical QA/evidence receipt drift')
-    m=json.loads((ROOT/'docs/release'/EDITION/'manifest.json').read_text(encoding='utf8'))
+    m=json.loads((ROOT/'src/web/site/release'/EDITION/'manifest.json').read_text(encoding='utf8'))
     for name,item in m['files'].items():
-        ref=ROOT/'docs/data'/name
+        ref=ROOT/'data/site'/name
         if not ref.is_file():
             errors.append('Missing file: '+name);continue
         with ref.open('rb') as f:
             if hashlib.file_digest(f,'sha256').hexdigest()!=item['sha256']:errors.append('Hash mismatch: '+name)
     detail=''
     if not errors:
-        try:detail=exceptions(m,ROOT/'docs/data')
+        try:detail=exceptions(m,ROOT/'data/site')
         except (ValueError,KeyError,IndexError,OSError,StopIteration) as exc:
             errors.append('Additional reconciliation failed: '+str(exc))
     text=f'# PVDB | {EDITION} publication gate\n\n'
     text+='**'+('HOLD' if errors or issues else 'File checks passed — separate editorial review required')+'** · local inventory only, not the production service.\n\n'
     text+='Edition: '+m['edition']+' · prior pipeline stamp: '+m['previous_pipeline_stamp']+'.\n\n'
     text+=('**Scope of this decision.** The reference collection is scheduled for monthly incremental updates '
-           'and the literature index for weekly refreshes (docs/about.html). This report checks the files present '
+           'and the literature index for weekly refreshes (src/web/site/about.html). This report checks the files present '
            'in the local candidate against each other and its saved manifest. It does not query the public website, '
            'API or MCP, or verify that scheduled jobs ran. Different publication dates across channels cannot '
            'by themselves trigger these holds. A mix of local build dates is possible but not established. '

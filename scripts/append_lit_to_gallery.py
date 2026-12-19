@@ -2,7 +2,7 @@
 
 Add the reviewed literature figures to the live gallery without rebuilding it.
 
-build_unified_gallery.py is not the generator of the current docs/data/unified_gallery.json:
+build_unified_gallery.py is not the generator of the current data/site/unified_gallery.json:
 the file holds 3,482 Bugwood, 524 Plantwise and 96 Web records that the script never emits, so
 running it silently drops 4,102 records. This script appends instead, which is safe because it
 touches only records whose source is Literature.
@@ -26,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 GALLERY = DATA / "unified_gallery.json"
 INDEX = DATA / "photo_index.json"
 LIT = DATA / "lit_gapfill_gallery.json"

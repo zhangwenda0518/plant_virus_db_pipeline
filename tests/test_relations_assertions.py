@@ -16,12 +16,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "relations" / "data" / "relations_assertions.json"
-MODE_DIR = ROOT / "docs" / "relations" / "mode"
-ENTITY_DIR = ROOT / "docs" / "relations"
-EXPLORER = ROOT / "docs" / "relations" / "explorer"
+DATA = ROOT / "src/web/site" / "relations" / "data" / "relations_assertions.json"
+MODE_DIR = ROOT / "src/web/site" / "relations" / "mode"
+ENTITY_DIR = ROOT / "src/web/site" / "relations"
+EXPLORER = ROOT / "src/web/site" / "relations" / "explorer"
 
-sys.path.insert(0, str(ROOT / "8.plant-insect"))
+sys.path.insert(0, str(ROOT / "src/tools/plant_insect"))
 from query_api import classification_labels  # noqa: E402
 
 SOURCES = {"VH", "WUR", "LITAUDIT", "LIT"}
@@ -30,7 +30,7 @@ DOI_RE = re.compile(r"^10\.\d{4,9}/[-._;()/:A-Z0-9]+$", re.I)
 
 @pytest.fixture(scope="module")
 def payload():
-    assert DATA.exists(), f"missing {DATA}; run docs/relations/work/build_assertions.py"
+    assert DATA.exists(), f"missing {DATA}; run src/web/site/relations/work/build_assertions.py"
     return json.loads(DATA.read_text(encoding="utf-8"))
 
 
@@ -172,7 +172,7 @@ def test_explorer_assets_exist():
     assert "../data/relations_assertions.json" in js
     # 2026-11-25: the four-view explorer was merged into /relations/.  The old
     # URL is a redirect; the hub page carries the four axes and view links.
-    hub = (ROOT / "docs" / "relations" / "index.html").read_text(encoding="utf-8")
+    hub = (ROOT / "src/web/site" / "relations" / "index.html").read_text(encoding="utf-8")
     for tab in ("virus", "host", "vector", "mode"):
         assert f'data-tab="{tab}"' in hub
     assert "view=network" in hub

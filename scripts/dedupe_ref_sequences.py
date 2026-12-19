@@ -26,7 +26,7 @@ Keep priority (best first)
 Species labels that only exist on dropped records are merged into the keeper's
 `Virus name(s)` field, so name search still finds them.
 
-Outputs (default: docs/data)
+Outputs (default: data/site)
 ----------------------------
 Plant_Virus_Ref.nr.Info.tsv     non-redundant metadata (same columns as input)
 Plant_Virus_Ref.nr.fasta        non-redundant sequences (keeper headers)
@@ -180,9 +180,9 @@ def write_fasta(path: str, rows: list[dict], seq_by_acc: dict[str, str],
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build non-redundant Ref Info/FASTA")
-    ap.add_argument("--info", default="docs/data/Plant_Virus_Ref.Info.tsv")
-    ap.add_argument("--fasta", default="docs/data/Plant_Virus_Ref.fasta")
-    ap.add_argument("--out-dir", default="docs/data")
+    ap.add_argument("--info", default="data/site/Plant_Virus_Ref.Info.tsv")
+    ap.add_argument("--fasta", default="data/site/Plant_Virus_Ref.fasta")
+    ap.add_argument("--out-dir", default="data/site")
     ap.add_argument("--apply", action="store_true",
                     help="also overwrite the published Ref files (backup kept)")
     ap.add_argument("--check", action="store_true",

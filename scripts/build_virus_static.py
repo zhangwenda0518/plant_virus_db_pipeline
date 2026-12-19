@@ -18,9 +18,9 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
-OUT = os.path.join(ROOT, "docs", "virus")
-BASE = "http://39.106.101.94"
+DATA = os.path.join(ROOT, "data", "site")
+OUT = os.path.join(ROOT, "src/web/site", "virus")
+BASE = "https://plantvirusdb.top"
 
 
 def read_version():
@@ -49,6 +49,7 @@ TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{name}{ictv_suffix} — Plant Virus Database Platform</title>
 <meta name="description" content="{name}{ictv_suffix}{zh_part}: family {family}, genus {genus_label}. Snapshot {ver} facts and links to genome, primers, structures, coverage and sequences.">
@@ -82,7 +83,7 @@ html[lang="en"] .zh{{display:none}}
 <div class="cta">
 <a href="/viruspage/?name={urlname}"><span data-i18n="Open interactive profile →|打开交互档案 →">Open interactive profile →</span></a>
 <a class="alt" href="/primers/search?q={urlname}"><span data-i18n="Primers|引物">Primers</span></a>
-<a class="alt" href="/coverage/"><span data-i18n="Coverage|覆盖矩阵">Coverage</span></a>
+<a class="alt" href="/statistics/coverage/"><span data-i18n="Coverage|覆盖矩阵">Coverage</span></a>
 <a class="alt" href="/explore/"><span data-i18n="Explore by dimension|按维度探索">Explore by dimension</span></a>
 <a class="alt" href="/structures3d/rvpsd.html?species={urlname}"><span data-i18n="Structures|结构">Structures</span></a>
 <a class="alt" href="/phylo/?q={urlname}"><span data-i18n="Phylogeny|进化树">Phylogeny</span></a>
@@ -167,7 +168,7 @@ def main():
             fh.write(page)
         n += 1
     # simple hub
-    hub = ("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+    hub = ("<!DOCTYPE html><html lang=\"en\"><head><link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\"><meta charset=\"utf-8\">"
            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
            "<title>Virus Index — Plant Virus Database Platform</title>"
            "<link rel=\"canonical\" href=\"%s/virus/\"></head><body>"

@@ -5,7 +5,7 @@ Run from the repository root::
 
     python scripts/build_statistics.py
     python scripts/build_statistics.py --now 2026-12-17T00:00:00Z \
-        --job-registry /path/to/jobs.sqlite --out docs/data/statistics.json
+        --job-registry /path/to/jobs.sqlite --out data/site/statistics.json
 
 Environment variables:
     PVDB_JOB_REGISTRY   path to the shared ``pvdb_jobs`` SQLite registry
@@ -23,7 +23,7 @@ Schema ``pvdb-statistics/1.0``::
       "data_version": "2026-12-17-rc2",   # candidate edition else VERSION
       "data_scale": [
         {"key", "label", "label_zh", "value": int, "unit",
-         "source": "docs/data/NUMBERS.md", "page": "/reference/"}
+         "source": "data/site/NUMBERS.md", "page": "/reference/"}
       ],
       "number_highlights": {"ref_records": 8798, ...},
       "candidate_edition": {
@@ -44,7 +44,7 @@ Schema ``pvdb-statistics/1.0``::
         "source": "pvdb_jobs registry"
       },
       "visitors": {
-        "available": bool, "source": "docs/data/visitor_map.json",
+        "available": bool, "source": "data/site/visitor_map.json",
         "generated_at", "unique_visitors", "countries",
         "top": [{"name", "value"}],
         "total_views" | "today_views" | "china_views" | "other_views" (optional)
@@ -54,7 +54,7 @@ Schema ``pvdb-statistics/1.0``::
 Design notes
 ------------
 * ``data_scale`` / ``number_highlights`` come only from parsing
-  ``docs/data/NUMBERS.md``; no value is ever invented here.  Missing keys are
+  ``data/site/NUMBERS.md``; no value is ever invented here.  Missing keys are
   omitted rather than filled with zero.
 * ``usage`` reads the shared registry SQLite file directly so this script does
   not depend on importing ``tools/pvdb_jobs.py``.  A missing, unreadable or
@@ -65,7 +65,7 @@ Design notes
   counts queued/running jobs plus any unrecognized non-terminal status so that
   ``all == active + done + error + cancelled``.  The 7-day window uses UTC
   dates derived from ``created``.
-* ``visitors`` is a small snapshot of ``docs/data/visitor_map.json`` (country
+* ``visitors`` is a small snapshot of ``data/site/visitor_map.json`` (country
   aggregates only; the huge per-request data stays out of the JSON).
 """
 from __future__ import annotations
@@ -81,7 +81,7 @@ from pathlib import Path
 
 SCHEMA = "pvdb-statistics/1.0"
 DEFAULT_JOB_REGISTRY = "/opt/plant_virus_db/job_registry/jobs.sqlite"
-NUMBERS_SOURCE = "docs/data/NUMBERS.md"
+NUMBERS_SOURCE = "data/site/NUMBERS.md"
 
 # Status aliases mirrored from tools/pvdb_jobs.py (kept in sync by hand /
 # tests; the script deliberately does not import the module).
@@ -135,7 +135,7 @@ DATA_SCALE_SPEC = [
     {"key": "coverage_entries",
      "label": "Coverage matrix entries",
      "label_zh": "覆盖矩阵条目",
-     "unit": "entries", "page": "/coverage/"},
+     "unit": "entries", "page": "/statistics/coverage/"},
     {"key": "evidence_entries",
      "label": "Evidence index entries",
      "label_zh": "证据索引条目",
@@ -223,7 +223,7 @@ _INT_RE = re.compile(r"^[+-]?\d+$")
 # Parsers
 # ---------------------------------------------------------------------------
 def parse_numbers_md(text):
-    """Parse the markdown fact table in ``docs/data/NUMBERS.md``.
+    """Parse the markdown fact table in ``data/site/NUMBERS.md``.
 
     Rows look like ``| `key` | value | source | date |``.  Commas are stripped
     from integer values; pure integers become ``int`` and anything else (for
@@ -508,9 +508,9 @@ def collect_usage(db_path, now=None):
 # Visitors
 # ---------------------------------------------------------------------------
 def collect_visitors(root):
-    """Small snapshot of docs/data/visitor_map.json (country aggregates only)."""
-    path = Path(root) / "docs" / "data" / "visitor_map.json"
-    base = {"available": False, "source": "docs/data/visitor_map.json"}
+    """Small snapshot of data/site/visitor_map.json (country aggregates only)."""
+    path = Path(root) / "data" / "site" / "visitor_map.json"
+    base = {"available": False, "source": "data/site/visitor_map.json"}
     try:
         with path.open(encoding="utf-8") as fh:
             raw = json.load(fh)
@@ -567,14 +567,14 @@ def build_document(root, now=None, job_registry=None):
     now_dt = parse_now(now)
     as_of_date = now_dt.date().isoformat()
 
-    numbers_path = root_path / "docs" / "data" / "NUMBERS.md"
+    numbers_path = root_path / "data" / "site" / "NUMBERS.md"
     try:
         numbers_text = numbers_path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         numbers_text = ""
     numbers = parse_numbers_md(numbers_text)
 
-    version_path = root_path / "docs" / "data" / "DATA_VERSION"
+    version_path = root_path / "data" / "site" / "DATA_VERSION"
     try:
         version_text = version_path.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -624,14 +624,14 @@ def write_json_atomic(path, data):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Build docs/data/statistics.json for the /statistics/ page.")
+        description="Build data/site/statistics.json for the /statistics/ page.")
     parser.add_argument(
         "--job-registry", default=None,
         help="path to shared job registry SQLite (default: env PVDB_JOB_REGISTRY "
              "or %s)" % DEFAULT_JOB_REGISTRY)
     parser.add_argument(
         "--out", default=None,
-        help="output JSON path (default: <root>/docs/data/statistics.json)")
+        help="output JSON path (default: <root>/data/site/statistics.json)")
     parser.add_argument(
         "--now", default=None,
         help="ISO date/datetime for deterministic builds (default: env "
@@ -654,7 +654,7 @@ def main(argv=None):
         registry = (os.environ.get("PVDB_JOB_REGISTRY")
                     or DEFAULT_JOB_REGISTRY)
 
-    out = Path(args.out) if args.out else (root / "docs" / "data" / "statistics.json")
+    out = Path(args.out) if args.out else (root / "data" / "site" / "statistics.json")
 
     doc = build_document(root, now_dt, registry)
     write_json_atomic(out, doc)

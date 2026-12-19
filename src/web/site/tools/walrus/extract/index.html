@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>cawlign Reference Mapping &amp; CDS Extraction — PlantVirusDB</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.55}
+.hero{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#0f766e);color:#fff;padding:28px 24px}
+.hero .inner{max-width:1180px;margin:0 auto}
+.hero h1{font-size:24px;letter-spacing:-.02em}
+.hero p{font-size:13.5px;opacity:.92;margin-top:6px;max-width:940px}
+.hero .links{margin-top:13px;display:flex;gap:9px;flex-wrap:wrap}
+.hero a{display:inline-block;text-decoration:none;border-radius:7px;padding:8px 13px;font-size:13px;font-weight:600}
+.hero a.primary{background:#fff;color:#1a5276}
+.hero a.alt{border:1px solid rgba(255,255,255,.5);color:#fff}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 44px}
+.panel{background:#fff;border:1px solid #e3e8ee;border-radius:10px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,40,60,.04)}
+.panel h2{font-size:16px;color:#1a5276;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #eef2f5}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:820px){.grid,.grid2{grid-template-columns:1fr}}
+label{display:block;font-size:11.5px;color:#5a6b7b;margin-bottom:3px;font-weight:600}
+select,input[type=text],textarea{width:100%;border:1px solid #cfd8dc;border-radius:6px;padding:8px 9px;font:inherit;font-size:12.5px;background:#fbfcfd}
+select:disabled{background:#f1f4f6;color:#9aa7b4}
+textarea{height:150px;font-family:'SF Mono',Menlo,Consolas,monospace;resize:vertical}
+button{font:inherit;font-size:13px;border:0;border-radius:7px;padding:8px 15px;cursor:pointer;background:#1f6fa9;color:#fff;font-weight:600}
+button:hover{background:#195d8d}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.alt{background:#fff;color:#1a5276;border:1px solid #cfd8dc}
+button.alt:hover{background:#eef4f8}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.note{font-size:12px;color:#7b8794;margin-top:7px}
+.warn{background:#fef4e6;border-left:3px solid #b46200;padding:9px 12px;border-radius:4px;font-size:12px;margin-top:10px}
+.status{font-family:'SF Mono',Menlo,Consolas,monospace;font-size:12px;color:#5a6b7b;padding:9px 11px;border:1px solid #e3e8ee;border-radius:6px;background:#f8fafb;margin-top:9px;white-space:pre-wrap}
+.status.err{color:#c62828;border-color:#f0c7c7;background:#fff7f7}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#eef5f1;color:#2c6e49;text-align:left;padding:6px 7px;white-space:nowrap}
+td{padding:6px 7px;border-bottom:1px solid #f0f3f5;vertical-align:top}
+.pill{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:999px;background:#eef5f1;color:#2c6e49}
+.pill.fail{background:#fdecea;color:#c62828}
+.small{font-size:11px;color:#8a97a3}
+#qcWrap,#outWrap{display:none}
+footer{text-align:center;color:#9aa7b4;font-size:12px;padding:22px}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+<div class="hero"><div class="inner">
+  <h1>cawlign Reference Mapping &amp; CDS Extraction</h1>
+  <p>Lane 2 of the per-gene pipeline: map query genome(s) to a PlantVirusDB reference genome with cawlign nucleotide mode, project the reference CDS coordinates, and emit a CDS cohort for WALRUS. Use this for unannotated genomes; annotated PlantVirusDB accessions can skip this lane.</p>
+  <div class="links">
+    <a class="primary" href="/tools/walrus/app/index.html">← WALRUS Start</a>
+    <a class="alt" href="/tools/walrus/genes/">Gene Catalog</a>
+    <a class="alt" href="/tools/walrus/app/index.html?source=plantdb">Per-gene workbench →</a>
+  </div>
+</div></div>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>1 · Reference genome + reference CDS</h2>
+    <div class="grid">
+      <div><label>Family</label><select id="family"></select></div>
+      <div><label>Genus</label><select id="genus"></select></div>
+      <div><label>Reference accession</label><select id="refAcc"></select></div>
+    </div>
+    <div class="grid2" style="margin-top:10px;">
+      <div><label>Reference CDS / gene</label><select id="refCds"></select></div>
+      <div><label>&nbsp;</label><div id="refMeta" class="note">Loading reference index…</div></div>
+    </div>
+    <div id="refDetail" class="note"></div>
+    <div id="refSource" class="note" style="display:none;"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2 · Query genome(s)</h2>
+    <label>Paste one or more complete genome FASTA records</label>
+    <textarea id="queries" spellcheck="false" placeholder=">query_1&#10;ACGT...&#10;>query_2&#10;ACGT..."></textarea>
+    <div class="note" id="querySource" style="display:none;"></div>
+    <div class="row">
+      <input type="file" id="file" accept=".fa,.fasta,.fna,.txt" style="display:none" onchange="readFile(event)">
+      <button class="alt" onclick="document.getElementById('file').click()">Choose FASTA…</button>
+      <button id="run" onclick="runExtraction()">Run cawlign mapping &amp; extract CDS</button>
+      <span class="note">cawlign nucleotide refmap · browser WASM · no upload</span>
+    </div>
+    <div class="warn"><b>refmap limitation:</b> insertions in the query relative to the reference are dropped; deletions are gaps. Extraction fails for CDS with deletions that break the reading frame or with internal stops. Use only closely related references.</div>
+  </div>
+
+  <div class="panel" id="statusPanel">
+    <h2>3 · Mapping &amp; extraction QC</h2>
+    <div id="status" class="status">Idle. Pick a reference, paste query genomes, then run.</div>
+    <div id="qcWrap" style="margin-top:10px;">
+      <table><thead><tr><th>Query</th><th>Mapped nt</th><th>Missing</th><th>CDS nt</th><th>Frame</th><th>Internal stops</th><th>Status</th></tr></thead><tbody id="qcRows"></tbody></table>
+    </div>
+  </div>
+
+  <div class="panel" id="outWrap">
+    <h2>4 · CDS cohort → WALRUS</h2>
+    <div class="note" id="outNote"></div>
+    <textarea id="outFasta" readonly style="height:180px;margin-top:8px;"></textarea>
+    <div class="row">
+      <button class="alt" onclick="downloadFasta()">Download CDS FASTA</button>
+      <button id="send" onclick="sendToWalrus()">Open in WALRUS →</button>
+      <span class="note">Unaligned CDS; WALRUS Stage 0 → 1 (POA) will align it.</span>
+    </div>
+  </div>
+</div>
+<footer>PlantVirusDB · cawlign 0.2.0 WASM · reference-guided extraction · no sequence upload</footer>
+
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const NL = String.fromCharCode(10);
+  let REFS = null;
+  let REF_CACHE = {};
+  let CDS_CACHE = {};
+  let REF_GENOME = null;
+  let REF_CDS_LIST = [];
+  let CURRENT_REF = null;
+  let LAST_FASTA = '';
+  let REF_TOKEN = 0;
+  let VIRUS_REFS = [];
+  let REFV_CACHE = {};
+  let PREFER_REFVIRUS = true;
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function setStatus(msg, err) {
+    const el = $('#status');
+    el.textContent = msg;
+    el.className = 'status' + (err ? ' err' : '');
+  }
+  function parseFasta(text) {
+    const out = [];
+    let name = null, buf = [];
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const line = raw.trim();
+      if (line.startsWith('>')) {
+        if (name !== null) out.push({ name: name, seq: buf.join('').toUpperCase() });
+        name = line.slice(1).trim();
+        buf = [];
+      } else if (line) {
+        buf.push(line.replace(/[^A-Za-z\-]/g, ''));
+      }
+    }
+    if (name !== null) out.push({ name: name, seq: buf.join('').toUpperCase() });
+    return out.filter(r => r.seq.length > 0);
+  }
+  function rc(seq) {
+    const comp = { A: 'T', C: 'G', G: 'C', T: 'A', N: 'N' };
+    let out = '';
+    for (let i = seq.length - 1; i >= 0; i--) out += comp[seq[i]] || 'N';
+    return out;
+  }
+  function cdsPositions(start, end, len) {
+    const positions = [];
+    if (start <= end) {
+      for (let p = start; p <= end; p++) positions.push(p);
+    } else {
+      for (let p = start; p <= len; p++) positions.push(p);
+      for (let p = 1; p <= end; p++) positions.push(p);
+    }
+    return positions;
+  }
+  function internalStops(seq) {
+    let n = 0;
+    for (let i = 0; i + 2 < seq.length - 3; i += 3) {
+      const c = seq.slice(i, i + 3);
+      if (c === 'TAA' || c === 'TAG' || c === 'TGA') n++;
+    }
+    return n;
+  }
+
+  async function loadIndex() {
+    setStatus('Loading reference index…');
+    const [mainResp, extraResp] = await Promise.all([
+      fetch('/tools/walrus/refs/index.json', { cache: 'no-cache' }),
+      fetch('/tools/walrus/refs/refvirus/index.json', { cache: 'no-cache' }).catch(() => null),
+    ]);
+    if (!mainResp.ok) throw new Error('reference index HTTP ' + mainResp.status);
+    REFS = await mainResp.json();
+    if (extraResp && extraResp.ok) {
+      try {
+        const extra = await extraResp.json();
+        const seen = new Set((REFS.references || []).map(r => r.acc));
+        for (const r of extra.references || []) {
+          if (!r.acc || seen.has(r.acc)) continue;
+          // Keep truly unclassified Ref-virus records discoverable in the
+          // family dropdown instead of hiding them behind an empty value.
+          if (!r.family) r.family = 'Unclassified';
+          seen.add(r.acc);
+          (REFS.references ||= []).push(r);
+        }
+      } catch (_) {}
+    }
+    const famSel = $('#family');
+    famSel.innerHTML = '<option value="">All families</option>';
+    const families = Array.from(new Set((REFS.references || []).map(r => r.family).filter(Boolean))).sort();
+    for (const f of families) {
+      const o = document.createElement('option'); o.value = f; o.textContent = f; famSel.appendChild(o);
+    }
+    if (families.includes('Geminiviridae')) famSel.value = 'Geminiviridae';
+    else if (families.length) famSel.value = families[0];
+    fillGenera();
+    setStatus('Reference index loaded · ' + (REFS.references || []).length + ' accessions');
+  }
+
+  function fillGenera() {
+    const family = $('#family').value;
+    const refs = (REFS.references || []).filter(r => !family || r.family === family);
+    const genusSel = $('#genus');
+    genusSel.innerHTML = '<option value="">All genera</option>';
+    const genera = Array.from(new Set(refs.map(r => r.genus).filter(Boolean))).sort();
+    for (const g of genera) {
+      const o = document.createElement('option'); o.value = g; o.textContent = g; genusSel.appendChild(o);
+    }
+    const counts = {};
+    for (const r of refs) if (r.genus) counts[r.genus] = (counts[r.genus] || 0) + 1;
+    const ranked = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    genusSel.value = ranked[0] || '';
+    fillRefs();
+  }
+
+  function fillRefs() {
+    const family = $('#family').value;
+    const genus = $('#genus').value;
+    const refs = (REFS.references || []).filter(r =>
+      (!family || r.family === family) && (!genus || r.genus === genus)
+    ).sort((a, b) => a.acc.localeCompare(b.acc));
+    const sel = $('#refAcc');
+    sel.innerHTML = '';
+
+    if (VIRUS_REFS.length) {
+      const og = document.createElement('optgroup');
+      og.label = 'Ref-virus · Step 00｜参考病毒';
+      for (const r of VIRUS_REFS) {
+        const o = document.createElement('option');
+        o.value = r.acc;
+        o.textContent = r.acc + ' · ' + (r.species || 'Ref-virus') +
+          ' · Ref-virus' + (r.segment ? ' ' + r.segment : '');
+        o.dataset.refvirus = '1';
+        og.appendChild(o);
+      }
+      sel.appendChild(og);
+    }
+
+    if (refs.length) {
+      const og = document.createElement('optgroup');
+      og.label = 'WALRUS reference index｜参考序列库';
+      for (const r of refs) {
+        const o = document.createElement('option');
+        o.value = r.acc;
+        o.textContent = r.acc + ' · ' + r.species + ' · ' + r.n_cds + ' CDS';
+        og.appendChild(o);
+      }
+      sel.appendChild(og);
+    }
+
+    const preferred = (PREFER_REFVIRUS && VIRUS_REFS[0]) ? VIRUS_REFS[0].acc
+      : (refs[0] ? refs[0].acc : (VIRUS_REFS[0] ? VIRUS_REFS[0].acc : ''));
+    if (preferred) {
+      sel.value = preferred;
+      loadReference();
+    } else {
+      REF_GENOME = null; REF_CDS_LIST = [];
+      $('#refCds').innerHTML = '';
+      $('#refDetail').textContent = 'No reference accession for this family/genus.';
+    }
+  }
+
+  function renderRefOptions(r, genome, cdsList, noteHtml) {
+    REF_GENOME = genome;
+    REF_CDS_LIST = cdsList;
+    const sel = $('#refCds');
+    sel.innerHTML = '';
+    for (const c of cdsList) {
+      const o = document.createElement('option');
+      o.value = c.protein_id;
+      o.textContent = (c.product || 'CDS') + ' · ' + (c.protein_id || '—') + ' · ' + c.start + '-' + c.end + ' ' + c.strand;
+      sel.appendChild(o);
+    }
+    $('#refMeta').textContent = `${r.family || 'Unclassified'} · ${r.genus || 'family-level'} · ${r.acc} · ${genome.length.toLocaleString()} nt`;
+    $('#refDetail').textContent = `${r.species || ''} · ${cdsList.length} annotated CDS` +
+      (r._refvirus ? ' · Ref-virus reference' : '') + (r.segment ? ' · segment ' + r.segment : '');
+    const rs = $('#refSource');
+    if (noteHtml) { rs.style.display = 'block'; rs.innerHTML = noteHtml; }
+    else { rs.style.display = 'none'; rs.textContent = ''; }
+    setStatus('Reference ready: ' + r.acc + ' · ' + cdsList.length + ' CDS');
+  }
+
+  async function loadReference() {
+    const token = ++REF_TOKEN;
+    const acc = $('#refAcc').value;
+    const vr = VIRUS_REFS.find(x => x.acc === acc);
+    const idxRef = (REFS.references || []).find(x => x.acc === acc);
+    const r = idxRef || (vr ? {
+      acc: acc, species: vr.species, family: vr.family, genus: vr.genus,
+      length: vr.length, segment: vr.segment, _refvirus: true,
+    } : null);
+    CURRENT_REF = r;
+    REF_GENOME = null; REF_CDS_LIST = [];
+    $('#refCds').innerHTML = '';
+    $('#refMeta').textContent = 'Loading reference genome + CDS…';
+    if (!r) return;
+
+    const inheritedNote = vr ? ('Reference inherited from Virus-Evolution <b>Step 00 · Ref-virus</b>' +
+      (vr.segment ? ' · segment ' + esc(vr.segment) : '') + ' · <span class="mono">' + esc(acc) + '</span>') : '';
+
+    try {
+      if (!idxRef && vr) {
+        let doc = REFV_CACHE[acc];
+        if (!doc) {
+          const resp = await fetch('/tools/evolution/api/reference?acc=' + encodeURIComponent(acc), { cache: 'no-cache' });
+          let j = null; try { j = await resp.json(); } catch (_) {}
+          if (!resp.ok) throw new Error((j && j.error) || ('HTTP ' + resp.status));
+          doc = j;
+          REFV_CACHE[acc] = doc;
+        }
+        if (token !== REF_TOKEN) return;
+        if (!doc.cds || !doc.cds.length) throw new Error(doc.warning || 'No annotated CDS in the GenBank record');
+        r.length = doc.length || r.length;
+        renderRefOptions(r, doc.genome, doc.cds,
+          inheritedNote + ' · ' + doc.cds.length + ' CDS · ' + esc(doc.source || 'GenBank'));
+        return;
+      }
+
+      if (!REF_CACHE[r.genome_file]) {
+        const resp = await fetch(r.genome_file, { cache: 'force-cache' });
+        if (!resp.ok) throw new Error('genome HTTP ' + resp.status);
+        REF_CACHE[r.genome_file] = parseFasta(await resp.text());
+      }
+      const rec = REF_CACHE[r.genome_file].find(x => x.name.split(/\s+/)[0] === acc);
+      if (!rec) throw new Error('reference accession not found in genome file');
+      if (token !== REF_TOKEN) return;
+      if (!CDS_CACHE[r.cds_file]) {
+        const resp = await fetch(r.cds_file, { cache: 'force-cache' });
+        if (!resp.ok) throw new Error('CDS HTTP ' + resp.status);
+        CDS_CACHE[r.cds_file] = await resp.json();
+      }
+      if (token !== REF_TOKEN) return;
+      const list = CDS_CACHE[r.cds_file][acc] || [];
+      if (!list.length) throw new Error('No annotated CDS in the reference index record');
+      renderRefOptions(r, rec.seq, list,
+        inheritedNote ? inheritedNote + ' · ' + list.length + ' CDS · WALRUS index' : '');
+    } catch (err) {
+      if (token === REF_TOKEN) setStatus('Reference load failed: ' + err.message, true);
+    }
+  }
+
+  async function mapWithCawlign(refGenome, queries) {
+    const NL = String.fromCharCode(10);
+    const ref = '>' + CURRENT_REF.acc + NL + refGenome;
+    const queryText = queries.map(q => '>' + q.name + NL + q.seq).join(NL) + NL;
+    const worker = new Worker('/tools/walrus/cawlign/cawlign_worker.js');
+    try {
+      return await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('cawlign mapping timed out')), 180000);
+        worker.onmessage = (ev) => {
+          clearTimeout(timer);
+          const d = ev.data || {};
+          if (d.type === 'aligned' && d.fasta) resolve(d.fasta);
+          else reject(new Error(d.error || 'cawlign returned no alignment'));
+        };
+        worker.onerror = (ev) => { clearTimeout(timer); reject(new Error(ev.message || 'cawlign worker error')); };
+        worker.postMessage({ type: 'align', datatype: 'nucleotide', ref: ref, queries: queryText });
+      });
+    } finally {
+      worker.terminate();
+    }
+  }
+
+  function projectCds(refAln, queryAln, cds, refLen) {
+    const map = new Map();
+    let rp = 0;
+    for (let i = 0; i < refAln.length; i++) {
+      const r = refAln[i], q = queryAln[i];
+      if (r !== '-') {
+        rp++;
+        if (q !== '-') map.set(rp, q.toUpperCase());
+      }
+    }
+    const positions = cdsPositions(cds.start, cds.end, refLen);
+    let seq = '', missing = 0;
+    for (const p of positions) {
+      const b = map.get(p);
+      if (b) seq += b; else missing++;
+    }
+    if (cds.strand === '-') seq = rc(seq);
+    if (seq.slice(-3) === 'TAA' || seq.slice(-3) === 'TAG' || seq.slice(-3) === 'TGA') seq = seq.slice(0, -3);
+    return { seq: seq, missing: missing, positions: positions.length };
+  }
+
+  async function runExtraction() {
+    if (!CURRENT_REF || !REF_GENOME) { setStatus('Load a reference first.', true); return; }
+    const cdsId = $('#refCds').value;
+    const cds = REF_CDS_LIST.find(c => c.protein_id === cdsId);
+    const queries = parseFasta($('#queries').value);
+    if (!cds) { setStatus('Pick a reference CDS.', true); return; }
+    if (!queries.length) { setStatus('Paste at least one query genome FASTA.', true); return; }
+    const btn = $('#run'); btn.disabled = true;
+    try {
+      setStatus(`Mapping ${queries.length} query genome(s) to ${CURRENT_REF.acc} with cawlign nucleotide WASM…`);
+      const alignedText = await mapWithCawlign(REF_GENOME, queries);
+      const aligned = parseFasta(alignedText);
+      const refRec = aligned.find(r => r.name.split(/\s+/)[0] === CURRENT_REF.acc) || aligned[0];
+      if (!refRec) throw new Error('reference not found in cawlign output');
+      const qmap = new Map();
+      for (const rec of aligned) {
+        if (rec === refRec) continue;
+        const name = rec.name.split(/\s+/)[0].replace(/\|RC$/, '');
+        qmap.set(name, rec.seq);
+      }
+      const rows = [], fasta = [];
+      const used = new Set();
+      for (const q of queries) {
+        const qname = q.name.split(/\s+/)[0];
+        const aln = qmap.get(qname) || qmap.get(qname + '|RC');
+        if (!aln) {
+          rows.push({ name: qname, mapped: 0, missing: 0, nt: 0, frame: '—', stops: '—', ok: false, reason: 'not in cawlign output' });
+          continue;
+        }
+        const proj = projectCds(refRec.seq, aln, cds, REF_GENOME.length);
+        const frame = proj.seq.length % 3 === 0 ? '0' : String(proj.seq.length % 3);
+        const stops = internalStops(proj.seq);
+        const ok = proj.seq.length >= 90 && proj.seq.length % 3 === 0 && proj.missing === 0 && stops === 0;
+        rows.push({ name: qname, mapped: proj.positions - proj.missing, missing: proj.missing, nt: proj.seq.length, frame: frame, stops: stops, ok: ok, reason: ok ? 'extracted' : 'QC failed' });
+        if (ok) {
+          let label = qname;
+          let n = 2;
+          while (used.has(label)) label = qname + '_' + (n++);
+          used.add(label);
+          fasta.push('>' + label + '|' + CURRENT_REF.acc + '|' + cds.protein_id + NL + proj.seq);
+        }
+      }
+      LAST_FASTA = fasta.join(NL) + (fasta.length ? NL : '');
+      $('#qcRows').innerHTML = rows.map(r => '<tr>' +
+        '<td>' + esc(r.name) + '</td><td>' + r.mapped + '</td><td>' + r.missing + '</td><td>' + r.nt + '</td><td>' + r.frame + '</td><td>' + r.stops + '</td>' +
+        '<td>' + (r.ok ? '<span class="pill">pass</span>' : '<span class="pill fail">' + esc(r.reason) + '</span>') + '</td></tr>').join('');
+      $('#qcWrap').style.display = 'block';
+      if (fasta.length) {
+        $('#outFasta').value = LAST_FASTA;
+        $('#outNote').textContent = `${fasta.length} CDS extracted · ${CURRENT_REF.acc} · ${cds.product} · ${cds.protein_id}` + (fasta.length < 3 ? ' · WALRUS cohort analysis needs at least 3 sequences; add more query genomes.' : '');
+        $('#outWrap').style.display = 'block';
+      } else {
+        $('#outWrap').style.display = 'none';
+      }
+      setStatus(`cawlign mapping complete · ${queries.length} queries · ${fasta.length} CDS passed QC`);
+    } catch (err) {
+      setStatus('Extraction failed: ' + err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function loadSelectedGenomes(accs) {
+    const note = document.getElementById('querySource');
+    setStatus('Loading ' + accs.length + ' selected genomes from Virus-Evolution…');
+    try {
+      const resp = await fetch('/tools/evolution/api/fasta?accs=' + encodeURIComponent(accs.join(',')), { cache: 'no-cache' });
+      if (!resp.ok) {
+        let j = null; try { j = await resp.json(); } catch (_) {}
+        throw new Error((j && j.error) || ('HTTP ' + resp.status));
+      }
+      const text = await resp.text();
+      const n = parseFasta(text).length;
+      $('#queries').value = text;
+      if (note) {
+        note.style.display = 'block';
+        note.textContent = 'Loaded ' + n + ' genome(s) from the Virus-Evolution selection. Pick a reference CDS / gene, then run.';
+      }
+      setStatus('Loaded ' + n + ' selected genomes · choose a reference CDS and run.');
+    } catch (err) {
+      setStatus('Selected genomes failed to load: ' + err.message, true);
+    }
+  }
+
+  function applyUrlParams() {
+    const q = new URLSearchParams(location.search);
+    const accs = (q.get('accs') || q.get('accessions') || '').split(',').map(x => x.trim()).filter(Boolean);
+    const wantRef = (q.get('ref') || '').trim();
+    const wantSpecies = (q.get('species') || '').trim();
+    const wantGenus = (q.get('genus') || '').trim();
+    const wantFamily = (q.get('family') || '').trim();
+    const wantSegment = (q.get('segment') || '').trim();
+    const wantLen = parseFloat(q.get('length') || '');
+    const refs = (REFS && REFS.references) || [];
+    const segKey = (s) => String(s || '').toLowerCase().replace(/segment|rna/g, '').replace(/[^a-z0-9]+/g, '');
+
+    // Ref-virus accessions forwarded from Virus-Evolution Step 00.
+    const refAccs = [];
+    const refSegs = (q.get('refSegments') || '').split('|');
+    const refLens = (q.get('refLengths') || '').split('|');
+    (q.get('refs') || '').split(',').forEach((acc, i) => {
+      acc = acc.trim();
+      if (!acc) return;
+      if (refAccs.some(x => x.acc === acc)) return;
+      refAccs.push({ acc: acc, segment: (refSegs[i] || '').trim(), length: parseFloat(refLens[i] || '') });
+    });
+    if (wantRef && !refAccs.some(x => x.acc === wantRef)) {
+      refAccs.unshift({ acc: wantRef, segment: wantSegment, length: wantLen });
+    }
+    VIRUS_REFS = refAccs.map(r => ({
+      acc: r.acc,
+      segment: r.segment || '',
+      species: wantSpecies,
+      family: wantFamily,
+      genus: wantGenus,
+      length: Number.isFinite(r.length) ? r.length : (Number.isFinite(wantLen) ? wantLen : 0),
+      _refvirus: true,
+    }));
+
+    if (VIRUS_REFS.length) {
+      const famSel = $('#family');
+      if (wantFamily && !Array.from(famSel.options).some(o => o.value === wantFamily)) {
+        const o = document.createElement('option');
+        o.value = wantFamily; o.textContent = wantFamily;
+        famSel.appendChild(o);
+      }
+      if (wantFamily) famSel.value = wantFamily;
+      fillGenera(); // fillRefs keeps the Ref-virus group at the top of the selector
+      const sel = $('#refAcc');
+      let desired = wantRef;
+      if (!desired && wantSegment) {
+        const hit = VIRUS_REFS.find(r => segKey(r.segment) === segKey(wantSegment));
+        if (hit) desired = hit.acc;
+      }
+      if (!desired && Number.isFinite(wantLen)) {
+        const byLen = VIRUS_REFS.slice().sort((a, b) =>
+          Math.abs((a.length || 0) - wantLen) - Math.abs((b.length || 0) - wantLen));
+        if (byLen.length) desired = byLen[0].acc;
+      }
+      desired = desired || VIRUS_REFS[0].acc;
+      if (Array.from(sel.options).some(o => o.value === desired)) {
+        sel.value = desired;
+        loadReference();
+      }
+      PREFER_REFVIRUS = false;
+    } else {
+      let pool = refs.slice();
+      if (wantSpecies) {
+        const exact = refs.filter(r => (r.species || '').toLowerCase() === wantSpecies.toLowerCase());
+        if (exact.length) pool = exact;
+      }
+      if (pool === refs && wantGenus) {
+        const g = refs.filter(r => (r.genus || '').toLowerCase() === wantGenus.toLowerCase());
+        if (g.length) pool = g;
+      }
+      if (pool === refs && wantFamily) {
+        const f = refs.filter(r => (r.family || '').toLowerCase() === wantFamily.toLowerCase());
+        if (f.length) pool = f;
+      }
+      let pick = wantRef ? refs.find(r => r.acc === wantRef) : null;
+      if (!pick && pool.length) {
+        if (Number.isFinite(wantLen)) {
+          pool.sort((a, b) => Math.abs((a.length || 0) - wantLen) - Math.abs((b.length || 0) - wantLen));
+        }
+        pick = pool[0];
+      }
+      if (pick) {
+        $('#family').value = pick.family || '';
+        fillGenera();
+        if (pick.genus) $('#genus').value = pick.genus;
+        fillRefs();
+        const sel = $('#refAcc');
+        if (pick.acc && Array.from(sel.options).some(o => o.value === pick.acc)) {
+          sel.value = pick.acc;
+          loadReference();
+        }
+      }
+    }
+    if (accs.length) loadSelectedGenomes(accs);
+  }
+
+  function readFile(ev) {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { $('#queries').value = r.result; };
+    r.readAsText(f);
+  }
+  function downloadFasta() {
+    if (!LAST_FASTA) return;
+    const blob = new Blob([LAST_FASTA], { type: 'text/x-fasta' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cawlign_extract_' + CURRENT_REF.acc + '_' + ($('#refCds').value || 'CDS') + '.fa';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+  function sendToWalrus() {
+    if (!LAST_FASTA) return;
+    const label = 'cawlign_extract_' + CURRENT_REF.acc + '_' + ($('#refCds').value || 'CDS') + '_' + LAST_FASTA.split(/^>/m).filter(Boolean).length + '.fa';
+    localStorage.setItem('walrus_pending_fasta', JSON.stringify({ fasta: LAST_FASTA, label: label, runFullAuto: false }));
+    window.open('/tools/walrus/app/index.html?source=extract', '_blank');
+  }
+
+  window.runExtraction = runExtraction;
+  window.readFile = readFile;
+  window.downloadFasta = downloadFasta;
+  window.sendToWalrus = sendToWalrus;
+
+  $('#family').addEventListener('change', () => { PREFER_REFVIRUS = false; fillGenera(); });
+  $('#genus').addEventListener('change', () => { PREFER_REFVIRUS = false; fillRefs(); });
+  $('#refAcc').addEventListener('change', loadReference);
+  $('#refCds').addEventListener('change', () => setStatus('Reference CDS selected: ' + $('#refCds').value));
+  loadIndex().then(applyUrlParams).catch(err => setStatus('Reference index failed: ' + err.message, true));
+})();
+</script>
+</body>
+</html>

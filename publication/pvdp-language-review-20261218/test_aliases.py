@@ -8,7 +8,7 @@ ROOT=L.parents[1]
 rows=csv.DictReader((L/'split-inventory.tsv').open(encoding='utf8'),delimiter='\t')
 items=[]
 for r in rows:
-    if not (r['path'].startswith('docs/virus/') and int(r['en_candidates'] or 0)):continue
+    if not (r['path'].startswith('src/web/site/virus/') and int(r['en_candidates'] or 0)):continue
     doc=html.document_fromstring((ROOT/r['path']).read_text(encoding='utf8'))
     title=doc.xpath('//h1[span[@class="zh"]]')[0]
     items.append((''.join(doc.xpath('//style/text()')),html.tostring(title,encoding='unicode')))

@@ -2,12 +2,12 @@
 """Tests for the Help four-section restructure, Implementation page and tool help assistant.
 
 Covers:
-* docs/help/index.html — four-section strip/links, preserved anchors, no malformed
+* src/web/site/help/index.html — four-section strip/links, preserved anchors, no malformed
   ``data-i18n`` attributes, no duplicate ids and an unaffected guide-card filter.
-* docs/help/implementation.html — head metadata, single favicon, canonical/OG tags,
+* src/web/site/help/implementation.html — head metadata, single favicon, canonical/OG tags,
   inline accessible architecture SVG, required routes/ports/content, balanced
   markup and no stale methods.html link.
-* docs/lib/help-assistant.js — Node syntax check (when available), path mapping for
+* src/web/site/lib/help-assistant.js — Node syntax check (when available), path mapping for
   every tool page, 500-char limit, PVDB_help export, safe DOM rendering (no raw
   HTML APIs) and schema/fallback references.
 * No new ``.bak`` files next to the owned deliverables.
@@ -23,9 +23,9 @@ import pytest
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
-HELP_INDEX = ROOT / "docs" / "help" / "index.html"
-IMPL = ROOT / "docs" / "help" / "implementation.html"
-HELP_JS = ROOT / "docs" / "lib" / "help-assistant.js"
+HELP_INDEX = ROOT / "src/web/site" / "help" / "index.html"
+IMPL = ROOT / "src/web/site" / "help" / "implementation.html"
+HELP_JS = ROOT / "src/web/site" / "lib" / "help-assistant.js"
 THIS_FILE = Path(__file__).resolve()
 
 UNCLOSED_I18N = re.compile(r'data-i18n="[^"\n]*<')
@@ -146,7 +146,7 @@ def test_implementation_svg_diagram() -> None:
     for needle in (
         "Browser",
         "nginx",
-        "docs/",
+        "src/web/site/",
         "API Gateway",
         ":5010",
         "tools/vgv_jobs",
@@ -194,11 +194,11 @@ def test_implementation_links_and_content() -> None:
         "/analyze/",
         "/examples/",
         "/statistics/",
+        "/statistics/coverage/",
         "/task-center/",
         "/task-center/?jobID=",
         "/api/v1/",
         "/numbers.html",
-        "/coverage/",
         "/evidence/",
         "/citation.html",
     ):

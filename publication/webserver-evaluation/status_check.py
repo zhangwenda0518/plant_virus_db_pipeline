@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 from pydantic import AnyUrl
 import requests
 
-DOCS = Path(__file__).resolve().parents[2] / 'docs'
+DOCS = Path(__file__).resolve().parents[2] / 'src/web/site'
 
 
 def require(value, label):

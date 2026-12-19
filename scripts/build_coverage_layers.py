@@ -6,16 +6,16 @@ Rebuild the official / pending layer split from the *published* coverage matrix.
 
 Why this exists
 ---------------
-`20.coverage_audit/audit_coverage.py` writes `layer_metrics` into
+`src/tools/coverage_audit/audit_coverage.py` writes `layer_metrics` into
 coverage_summary.json, but the deployment tree only ships the audit *output*
 (matrix + summary). A summary generated before 2026-12-12 has no layer block,
-so /coverage/charts/ had one panel it could not draw.
+so /statistics/charts/ had one panel it could not draw.
 
-This script recomputes exactly that block from docs/data/coverage_matrix.json
-using the same name-format rule (20.coverage_audit/ictv_rules.py) and the same
+This script recomputes exactly that block from data/site/coverage_matrix.json
+using the same name-format rule (src/tools/coverage_audit/ictv_rules.py) and the same
 per-dimension predicates as the audit. It does not invent a new definition.
 
-    python3 scripts/build_coverage_layers.py     # writes docs/data/coverage_layers.json
+    python3 scripts/build_coverage_layers.py     # writes data/site/coverage_layers.json
 """
 from __future__ import annotations
 
@@ -26,13 +26,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "docs" / "data"
+D = ROOT / "data" / "site"
 OUT = D / "coverage_layers.json"
 
-sys.path.insert(0, str(ROOT / "20.coverage_audit"))
+sys.path.insert(0, str(ROOT / "src/tools/coverage_audit"))
 from ictv_rules import ictv_status  # noqa: E402
 
-# mirrors LAYER_COLS in 20.coverage_audit/audit_coverage.py
+# mirrors LAYER_COLS in src/tools/coverage_audit/audit_coverage.py
 LAYER_COLS = [
     ("has_ref_sequence", lambda r: r.get("ref_records")),
     ("has_full_sequence", lambda r: r.get("n_full")),
@@ -76,7 +76,7 @@ def main() -> int:
             hs_counts[key] = hs_counts.get(key, 0) + 1
     payload = {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "source": "docs/data/coverage_matrix.json",
+        "source": "data/site/coverage_matrix.json",
         "official_species": len(official),
         "pending_records": len(pending),
         "official": block(official),
@@ -85,7 +85,7 @@ def main() -> int:
         "definition": (
             "official = ICTV 有正式双名（严格双名 + 缩写双名）；"
             "pending = ICTV 尚未收录（属级 sp. / 分离株码 / 描述性名）。"
-            "名称格式近似判定，与 20.coverage_audit 的 ictv_status 同一实现。"),
+            "名称格式近似判定，与 src/tools/coverage_audit 的 ictv_status 同一实现。"),
     }
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")

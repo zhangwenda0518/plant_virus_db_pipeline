@@ -2,13 +2,13 @@
 # -*- coding: utf-8 -*-
 """scripts/build_overview.py
 
-Builds docs/data/overview.json — the dataset-overview figure (panels A-I) as
-data, so the page draws it from the files the site actually ships instead of
-from numbers typed into a figure.
+Builds data/site/overview.json — the dataset-overview panels (all modules
+except coverage quality and platform scale) as data, so the page draws it from
+the files the site actually ships instead of from numbers typed into a figure.
 
 Run it on the host that owns the data:
 
-    python3 scripts/build_overview.py            # writes docs/data/overview.json
+    python3 scripts/build_overview.py            # writes data/site/overview.json
 
 Every panel carries its own source list. A panel whose source is missing is
 written as {"available": false, "reason": ...}; the page then says so instead
@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "docs" / "data"
+D = ROOT / "data" / "site"
 OUT = D / "overview.json"
 
 YEAR_MIN, YEAR_MAX = 2006, 2025
@@ -109,7 +109,7 @@ def panel_a():
                   "series": {t: [per_year.get(y, Counter()).get(t, 0)
                                  for y in range(YEAR_MIN, YEAR_MAX + 1)] for t in types},
                   "total": n},
-                 ["docs/data/Plant_Virus_Full.Info.tsv"],
+                 ["data/site/Plant_Virus_Full.Info.tsv"],
                  f"{n:,} records with a parseable release date, {YEAR_MIN}-{YEAR_MAX}")
 
 
@@ -120,12 +120,12 @@ def panel_b():
     try:
         ps = jload(D / "platform_stats.json")["stats"]
         out["Proteins with 3D model"] = ps.get("reference_protein_models")
-        srcs.append("docs/data/platform_stats.json")
+        srcs.append("data/site/platform_stats.json")
     except Exception:
         pass
     try:
         out["RNA2D records"] = jload(D / "rna_record_index.json")["stats"]["records"]
-        srcs.append("docs/data/rna_record_index.json")
+        srcs.append("data/site/rna_record_index.json")
     except Exception:
         pass
     for label, fname in [
@@ -134,7 +134,7 @@ def panel_b():
         p = D / fname
         if p.exists():
             out[label] = fasta_headers(p)
-            srcs.append(f"docs/data/{fname}")
+            srcs.append(f"data/site/{fname}")
     ird = D / "Plant_Virus_Ref.nr.Info.tsv"
     if ird.exists():
         tax = set()
@@ -142,13 +142,13 @@ def panel_b():
             if row.get("Taxid"):
                 tax.add(row["Taxid"])
         out["Taxids"] = len(tax)
-        srcs.append("docs/data/Plant_Virus_Ref.nr.Info.tsv")
+        srcs.append("data/site/Plant_Virus_Ref.nr.Info.tsv")
     try:
         led = jload(D / "metrics.json")
         for m in led["metrics"]:
             if m["id"] == "ref.proteins" and m.get("value"):
                 out["Reference proteins"] = m["value"]
-                srcs.append("docs/data/metrics.json#ref.proteins")
+                srcs.append("data/site/metrics.json#ref.proteins")
     except Exception:
         pass
     if not out:
@@ -172,7 +172,7 @@ def panel_c():
         for k in ["TILED", "PCR", "qPCR", "DEGENERATE"]:
             if c.get(k):
                 counts[{"TILED": "Tiled", "DEGENERATE": "Degenerate"}.get(k, k)] = c[k]
-    lamp = ROOT / "4.virus_primer" / "designed_lamp" / "lamp_sets_display.tsv"
+    lamp = ROOT / "src/tools/virus_primer" / "designed_lamp" / "lamp_sets_display.tsv"
     if lamp.exists():
         n = 0
         with open(lamp, encoding="utf-8", errors="ignore", newline="") as f:
@@ -182,8 +182,8 @@ def panel_c():
         return missing("C", "Primer and LAMP catalogue", "primer tables not found", [str(src)])
     return panel("C", "Primer and LAMP catalogue",
                  {"labels": list(counts.keys()), "values": list(counts.values())},
-                 ["docs/data/primers/primer_reference.tsv",
-                  "4.virus_primer/designed_lamp/lamp_sets_display.tsv"],
+                 ["data/site/primers/primer_reference.tsv",
+                  "src/tools/virus_primer/designed_lamp/lamp_sets_display.tsv"],
                  "Rows per design type; LAMP counted from the served set table")
 
 
@@ -198,7 +198,7 @@ def panel_d():
             for k, label in [("nlr", "NLR"), ("srna", "sRNA"), ("ups", "UPS"), ("mirna", "miRNA pathway")]:
                 if isinstance(g.get(k), list):
                     out[label] = len(g[k])
-            srcs.append("docs/genes/data/all_genes_classified.json")
+            srcs.append("src/web/site/genes/data/all_genes_classified.json")
         except Exception:
             pass
     comp = D / "compound_index.json"
@@ -206,7 +206,7 @@ def panel_d():
         try:
             ci = jload(comp)["compounds"]
             out["Compounds"] = sum(1 for c in ci if c.get("entry_kind") == "chemical")
-            srcs.append("docs/data/compound_index.json")
+            srcs.append("data/site/compound_index.json")
         except Exception:
             pass
     if not out:
@@ -227,7 +227,7 @@ def panel_e():
             out["Host–virus links"] = h.get("n_virus_links")
             out["Viruses with a host"] = h.get("n_viruses")
             out["Host plants"] = h.get("n_hosts")
-            srcs.append("docs/data/host_tree.json")
+            srcs.append("data/site/host_tree.json")
         except Exception:
             pass
     ps = D / "platform_stats.json"
@@ -240,7 +240,7 @@ def panel_e():
                              ("vector_lit_links", "Literature links")]:
                 if s.get(k) is not None:
                     out[label] = s[k]
-            srcs.append("docs/data/platform_stats.json")
+            srcs.append("data/site/platform_stats.json")
         except Exception:
             pass
     if not out:
@@ -297,7 +297,7 @@ def panel_f():
     return panel("F", "Symptom photographs",
                  {"labels": labels, "values": values,
                   "photos": len(recs), "hosts": len(hosts), "sources": len(sources)},
-                 ["docs/data/unified_gallery.json"],
+                 ["data/site/unified_gallery.json"],
                  "Photos may show several plant parts, so bars overlap")
 
 
@@ -312,7 +312,7 @@ def panel_g():
             out["Quarantine entries"] = r.get("total_entries")
             out["Quarantine viruses"] = r.get("total_viruses")
             out["Jurisdictions"] = r.get("jurisdictions_registered")
-            srcs.append("docs/data/virus_regulatory_summary.json")
+            srcs.append("data/site/virus_regulatory_summary.json")
         except Exception:
             pass
     dis = D / "disease_index_curated_v5.json"
@@ -322,7 +322,7 @@ def panel_g():
             out["Disease entities"] = s.get("diseases")
             out["Disease links"] = s.get("curated_links")
             out["Disease viruses"] = s.get("viruses")
-            srcs.append("docs/data/disease_index_curated_v5.json")
+            srcs.append("data/site/disease_index_curated_v5.json")
         except Exception:
             pass
     if not out:
@@ -351,7 +351,7 @@ def panel_h():
                   "values": [r["viruses"] for r in rows],
                   "relations": [r["relations"] for r in rows],
                   "summary": doc.get("summary", {})},
-                 ["docs/data/control_strategies.json"])
+                 ["data/site/control_strategies.json"])
 
 
 # ---------------------------------------------------------------- I
@@ -377,7 +377,7 @@ def panel_i():
     return panel("I", "Species resource coverage",
                  {"labels": labels, "values": vals, "pct": pcts,
                   "species_total": total},
-                 ["docs/data/coverage_summary.json"],
+                 ["data/site/coverage_summary.json"],
                  f"Species with at least one record per dimension, out of {total:,}")
 
 
@@ -391,11 +391,11 @@ def panel_j():
         k = _dash()["kpis"]
     except Exception:
         return missing("J", "Taxonomy composition", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     vals = [k.get("species"), k.get("genera"), k.get("families")]
     return panel("J", "Taxonomy composition",
                  {"labels": ["Species", "Genera", "Families"], "values": vals},
-                 ["docs/data/dashboard_stats.json"], kind="barLogH",
+                 ["data/site/dashboard_stats.json"], kind="barLogH",
                  sub="Distinct ranks in the complete layer; species includes pending names.",
                  sub_zh="全量层里的各级数量；物种含尚未被 ICTV 收录的名称。",
                  nav="/taxa/")
@@ -406,10 +406,10 @@ def panel_k():
         rows = _dash()["moleculeTypes"]
     except Exception:
         return missing("K", "Genome molecule types", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     return panel("K", "Genome molecule types",
                  {"labels": [r[0] for r in rows], "values": [r[1] for r in rows]},
-                 ["docs/data/dashboard_stats.json"], kind="barLog",
+                 ["data/site/dashboard_stats.json"], kind="barLog",
                  sub="Records per molecule type; viroids and RT genomes are kept separate.",
                  sub_zh="各分子型的记录数；类病毒与逆转录基因组单列。",
                  nav="/full/")
@@ -420,10 +420,10 @@ def panel_l():
         rows = _dash()["lengthBins"]
     except Exception:
         return missing("L", "Sequence length distribution", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     return panel("L", "Sequence length distribution",
                  {"labels": [r[0] for r in rows], "values": [r[1] for r in rows]},
-                 ["docs/data/dashboard_stats.json"], kind="barLog",
+                 ["data/site/dashboard_stats.json"], kind="barLog",
                  sub="Records per 1 kb length bin; the 0-999 peak is mostly partial CDS.",
                  sub_zh="按 1 kb 区间的记录数；0-999 峰值多来自部分 CDS 片段。",
                  nav="/full/")
@@ -439,9 +439,9 @@ def panel_m():
         labels, vals = _top("topHosts", 12)
     except Exception:
         return missing("M", "Top host plants", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     return panel("M", "Top host plants", {"labels": labels, "values": vals},
-                 ["docs/data/dashboard_stats.json"], kind="barH",
+                 ["data/site/dashboard_stats.json"], kind="barH",
                  sub="Records per host species, top 12 of the complete layer.",
                  sub_zh="各宿主物种的记录数，全量层前 12。", nav="/relations/")
 
@@ -451,9 +451,9 @@ def panel_n():
         labels, vals = _top("topCountries", 12)
     except Exception:
         return missing("N", "Top countries", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     return panel("N", "Top countries", {"labels": labels, "values": vals},
-                 ["docs/data/dashboard_stats.json"], kind="barH",
+                 ["data/site/dashboard_stats.json"], kind="barH",
                  sub="Records by reported country of origin, top 12.",
                  sub_zh="按报告来源国的记录数，前 12。", nav="/country/")
 
@@ -463,9 +463,9 @@ def panel_o():
         labels, vals = _top("topFamilies", 12)
     except Exception:
         return missing("O", "Top virus families", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     return panel("O", "Top virus families", {"labels": labels, "values": vals},
-                 ["docs/data/dashboard_stats.json"], kind="barH",
+                 ["data/site/dashboard_stats.json"], kind="barH",
                  sub="Records per family, top 12; Potyviridae and Geminiviridae lead.",
                  sub_zh="各科记录数前 12；Potyviridae 与 Geminiviridae 居前。", nav="/taxa/")
 
@@ -475,10 +475,10 @@ def panel_p():
         rows = _dash()["topology"]
     except Exception:
         return missing("P", "Genome topology", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     return panel("P", "Genome topology",
                  {"labels": [r[0] for r in rows], "values": [r[1] for r in rows]},
-                 ["docs/data/dashboard_stats.json"], kind="barLog",
+                 ["data/site/dashboard_stats.json"], kind="barLog",
                  sub="Linear vs circular genomes; 'Not found' means the source is silent.",
                  sub_zh="线性与环状基因组；Not found 表示源数据未给出。", nav="/full/")
 
@@ -503,7 +503,7 @@ def panel_q():
     items = agg.most_common(12)
     return panel("Q", "Structures by source",
                  {"labels": [k for k, _ in items], "values": [v for _, v in items]},
-                 ["docs/data/coverage_matrix.json"], kind="barLogH",
+                 ["data/site/coverage_matrix.json"], kind="barLogH",
                  sub="Protein models per pipeline; one record can carry several sources.",
                  sub_zh="各建模管线的蛋白模型数；一条记录可含多个来源。",
                  nav="/virus-structure/")
@@ -520,7 +520,7 @@ def panel_r():
             return panel("R", "Knowledge base passages",
                          {"labels": [k for k, _ in items],
                           "values": [v for _, v in items]},
-                         ["docs/data/kb_sources.json"], kind="barLogH",
+                         ["data/site/kb_sources.json"], kind="barLogH",
                          sub=f"{len(items)} corpora · {sum(sources.values()):,} passages in the retrieval index.",
                          sub_zh=f"检索索引里的 {len(items)} 个语料 · 共 {sum(sources.values()):,} 段。",
                          nav="/numbers/")
@@ -530,16 +530,16 @@ def panel_r():
         led = jload(D / "metrics.json")
     except Exception:
         return missing("R", "Knowledge base passages", "metrics.json not found",
-                       ["docs/data/metrics.json"])
+                       ["data/site/metrics.json"])
     by = {m["id"]: m.get("value") for m in led["metrics"]}
     rows = [(k.split(".", 2)[2].capitalize(), v) for k, v in by.items()
             if k.startswith("kb.passages.") and v]
     if not rows:
-        return missing("R", "Knowledge base passages", "no kb.* metrics", ["docs/data/metrics.json"])
+        return missing("R", "Knowledge base passages", "no kb.* metrics", ["data/site/metrics.json"])
     rows.sort(key=lambda x: -x[1])
     return panel("R", "Knowledge base passages",
                  {"labels": [k for k, _ in rows], "values": [v for _, v in rows]},
-                 ["docs/data/metrics.json"], kind="barLogH",
+                 ["data/site/metrics.json"], kind="barLogH",
                  sub="Retrieval passages per corpus behind the AI answer layer.",
                  sub_zh="AI 回答层检索索引中各语料的段落数。", nav="/numbers/")
 
@@ -549,7 +549,7 @@ def panel_s():
         st = jload(D / "platform_stats.json")["stats"]
     except Exception:
         return missing("S", "Platform scale", "platform_stats.json not found",
-                       ["docs/data/platform_stats.json"])
+                       ["data/site/platform_stats.json"])
     pairs = [("Papers tracked", st.get("papers_tracked")),
              ("AI-curated papers", st.get("ai_curated_papers")),
              ("EVE loci", st.get("eve_loci")),
@@ -565,7 +565,7 @@ def panel_s():
     pairs = [(k, v) for k, v in pairs if v]
     return panel("S", "Platform scale",
                  {"labels": [k for k, _ in pairs], "values": [v for _, v in pairs]},
-                 ["docs/data/platform_stats.json"], kind="barLogH",
+                 ["data/site/platform_stats.json"], kind="barLogH",
                  sub="Cross-module totals that do not belong to one sequence layer.",
                  sub_zh="跨模块的规模数字，不属于单一序列层。", nav="/numbers/")
 
@@ -575,17 +575,17 @@ def panel_t():
         led = jload(D / "metrics.json")
     except Exception:
         return missing("T", "TILED design accounting", "metrics.json not found",
-                       ["docs/data/metrics.json"])
+                       ["data/site/metrics.json"])
     by = {m["id"]: m.get("value") for m in led["metrics"]}
     vals = [by.get("primer.tiled.pairs"), by.get("primer.tiled.oligos"),
             by.get("primer.tiled.tiles")]
     if not all(vals):
         return missing("T", "TILED design accounting", "TILED metrics missing",
-                       ["docs/data/metrics.json"])
+                       ["data/site/metrics.json"])
     return panel("T", "TILED design accounting",
                  {"labels": ["Candidate pairs", "Distinct oligos",
                              "Windows with a pair"], "values": vals},
-                 ["docs/data/metrics.json"], kind="barLog",
+                 ["data/site/metrics.json"], kind="barLog",
                  sub="TILED enumerates forward x reverse combinations per window; "
                      "pair counts are not comparable with PCR/qPCR assays.",
                  sub_zh="TILED 在每个窗口内穷举正反引物组合，对数不能与 PCR/qPCR 直接比较。",
@@ -614,12 +614,12 @@ def panel_u():
     d = _quality("pairs")
     if not d:
         return missing("U", "Primer pair QC", "primer_quality.json not found",
-                       ["docs/data/primers/primer_quality.json"])
+                       ["data/site/primers/primer_quality.json"])
     return panel("U", "Primer pair QC",
                  {"labels": ["Recommended", "Usable", "Not recommended"],
                   "values": [d.get("RECOMMENDED"), d.get("USABLE"),
                              d.get("NOT_RECOMMENDED")]},
-                 ["docs/data/primers/primer_quality.json"], kind="barLog",
+                 ["data/site/primers/primer_quality.json"], kind="barLog",
                  sub="Verdict per pair from the delivery QC (score bands).",
                  sub_zh="按交付质检分数带给出的每对判定。", nav="/primers/")
 
@@ -628,12 +628,12 @@ def panel_v():
     d = _quality("lamp")
     if not d:
         return missing("V", "LAMP set QC", "primer_quality.json not found",
-                       ["docs/data/primers/primer_quality.json"])
+                       ["data/site/primers/primer_quality.json"])
     return panel("V", "LAMP set QC",
                  {"labels": ["Recommended", "Usable", "Not recommended"],
                   "values": [d.get("RECOMMENDED"), d.get("USABLE"),
                              d.get("NOT_RECOMMENDED")]},
-                 ["docs/data/primers/primer_quality.json"], kind="barLog",
+                 ["data/site/primers/primer_quality.json"], kind="barLog",
                  sub="LAMP sets judged on score, coverage and cross-reactivity.",
                  sub_zh="按分数、覆盖度与交叉反应判定的 LAMP 套。", nav="/primers/")
 
@@ -643,10 +643,10 @@ def panel_w():
         rows = _dash()["sequenceTypes"]
     except Exception:
         return missing("W", "Record source", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     return panel("W", "Record source",
                  {"labels": [r[0] for r in rows], "values": [r[1] for r in rows]},
-                 ["docs/data/dashboard_stats.json"], kind="barLog",
+                 ["data/site/dashboard_stats.json"], kind="barLog",
                  sub="GenBank submissions vs RefSeq-curated records.",
                  sub_zh="GenBank 提交记录与 RefSeq 策展记录。", nav="/full/")
 
@@ -658,14 +658,14 @@ def panel_x():
         ref = doc["ref"]["kpis"]
     except Exception:
         return missing("X", "Segmented genome split", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     return panel("X", "Segmented genome split",
                  {"labels": ["Full layer", "Reference layer"],
                   "series": [
                       {"name": "Non-segmented", "values": [full.get("nonsegmented"), ref.get("nonsegmented")]},
                       {"name": "Segmented", "values": [full.get("segmented"), ref.get("segmented")]},
                   ]},
-                 ["docs/data/dashboard_stats.json"], kind="barGroupedLog",
+                 ["data/site/dashboard_stats.json"], kind="barGroupedLog",
                  sub="Both layers: records whose genome is split across segments.",
                  sub_zh="两层都给出：基因组分布在多个节段上的记录。", nav="/full/")
 
@@ -676,14 +676,14 @@ def panel_y():
     except Exception:
         return missing("Y", "Species missing each dimension",
                        "coverage_summary.json not found",
-                       ["docs/data/coverage_summary.json"])
+                       ["data/site/coverage_summary.json"])
     rows = [(lab, gaps[k]) for k, lab in GAP_LABEL if k in gaps]
     rows.sort(key=lambda x: -x[1])
     return panel("Y", "Species missing each dimension",
                  {"labels": [r[0] for r in rows], "values": [r[1] for r in rows]},
-                 ["docs/data/coverage_summary.json"], kind="bar",
+                 ["data/site/coverage_summary.json"], kind="bar",
                  sub="Species with no record in that dimension, out of the snapshot.",
-                 sub_zh="该维度没有任何记录的物种数（快照口径）。", nav="/coverage/")
+                 sub_zh="该维度没有任何记录的物种数（快照口径）。", nav="/statistics/coverage/")
 
 
 def panel_z():
@@ -691,14 +691,14 @@ def panel_z():
         dist = jload(D / "coverage_summary.json")["core_completeness_distribution"]
     except Exception:
         return missing("Z", "Core completeness", "coverage_summary.json not found",
-                       ["docs/data/coverage_summary.json"])
+                       ["data/site/coverage_summary.json"])
     keys = sorted(dist, key=int)
     return panel("Z", "Core completeness",
                  {"labels": [f"{k}/4" for k in keys],
                   "values": [dist[k] for k in keys]},
-                 ["docs/data/coverage_summary.json"], kind="bar",
+                 ["data/site/coverage_summary.json"], kind="bar",
                  sub="Sequence + complete genome + host + structure, counted 0-4.",
-                 sub_zh="序列、完整基因组、宿主、结构四项，0-4 分。", nav="/coverage/")
+                 sub_zh="序列、完整基因组、宿主、结构四项，0-4 分。", nav="/statistics/coverage/")
 
 
 def panel_aa():
@@ -706,14 +706,14 @@ def panel_aa():
         dist = jload(D / "coverage_summary.json")["curation_density_distribution"]
     except Exception:
         return missing("AA", "Curation density", "coverage_summary.json not found",
-                       ["docs/data/coverage_summary.json"])
+                       ["data/site/coverage_summary.json"])
     keys = sorted(dist, key=int)
     return panel("AA", "Curation density",
                  {"labels": [f"{k}/4" for k in keys],
                   "values": [dist[k] for k in keys]},
-                 ["docs/data/coverage_summary.json"], kind="bar",
+                 ["data/site/coverage_summary.json"], kind="bar",
                  sub="DPV + photo + literature + vector, counted 0-4.",
-                 sub_zh="DPV、照片、文献、介体四项，0-4 分。", nav="/coverage/")
+                 sub_zh="DPV、照片、文献、介体四项，0-4 分。", nav="/statistics/coverage/")
 
 
 def panel_ab():
@@ -721,12 +721,12 @@ def panel_ab():
         rows = jload(D / "coverage_summary.json")["domain_scope"]["host_domain_counts"]
     except Exception:
         return missing("AB", "Host domain", "coverage_summary.json not found",
-                       ["docs/data/coverage_summary.json"])
+                       ["data/site/coverage_summary.json"])
     pairs = rows if isinstance(rows, list) else list(rows.items())
     pairs = sorted(pairs, key=lambda x: -x[1])
     return panel("AB", "Host domain",
                  {"labels": [p[0] for p in pairs], "values": [p[1] for p in pairs]},
-                 ["docs/data/coverage_summary.json"], kind="barLog",
+                 ["data/site/coverage_summary.json"], kind="barLog",
                  sub="Majority host domain inferred from the NCBI Host field.",
                  sub_zh="按 NCBI Host 字段多数判定的宿主界。", nav="/relations/")
 
@@ -736,13 +736,13 @@ def panel_ac():
         d = jload(D / "coverage_summary.json")["vector_status_counts"]
     except Exception:
         return missing("AC", "Vector record status", "coverage_summary.json not found",
-                       ["docs/data/coverage_summary.json"])
+                       ["data/site/coverage_summary.json"])
     order = [("vector_taxon", "Resolved taxon"), ("placeholder", "Placeholder entry"),
              ("absent", "No entry")]
     rows = [(lab, d[k]) for k, lab in order if k in d]
     return panel("AC", "Vector record status",
                  {"labels": [r[0] for r in rows], "values": [r[1] for r in rows]},
-                 ["docs/data/coverage_summary.json"], kind="barLog",
+                 ["data/site/coverage_summary.json"], kind="barLog",
                  sub="Whether the vector library holds a taxon, a placeholder, or nothing.",
                  sub_zh="介体库里是真分类单元、空占位，还是完全没有条目。",
                  nav="/relations/")
@@ -754,12 +754,12 @@ def panel_ad():
     except Exception:
         return missing("AD", "Top regulated jurisdictions",
                        "virus_regulatory_jurisdictions.json not found",
-                       ["docs/data/virus_regulatory_jurisdictions.json"])
+                       ["data/site/virus_regulatory_jurisdictions.json"])
     top = sorted(rows, key=lambda r: -(r.get("n_entries") or 0))[:12]
     return panel("AD", "Top regulated jurisdictions",
                  {"labels": [r.get("jurisdiction_name") or r.get("iso3") for r in top],
                   "values": [r.get("n_entries") or 0 for r in top]},
-                 ["docs/data/virus_regulatory_jurisdictions.json"], kind="barH",
+                 ["data/site/virus_regulatory_jurisdictions.json"], kind="barH",
                  sub="Quarantine entries per jurisdiction, top 12 of 84.",
                  sub_zh="各辖区检疫条目数，84 个辖区中的前 12。", nav="/regulatory/")
 
@@ -767,11 +767,11 @@ def panel_ad():
 def panel_ae():
     """Gene-family composition for each immunity class."""
     try:
-        g = jload(ROOT / "docs" / "genes" / "data" / "all_genes_classified.json")
+        g = jload(ROOT / "src/web/site" / "genes" / "data" / "all_genes_classified.json")
     except Exception:
         return missing("AE", "Gene family composition",
                        "all_genes_classified.json not found",
-                       ["docs/genes/data/all_genes_classified.json"])
+                       ["src/web/site/genes/data/all_genes_classified.json"])
 
     def group(key, label, field, topn=6):
         rows = g.get(key) or []
@@ -799,10 +799,10 @@ def panel_ae():
         pass
     if not any(x["total"] for x in groups):
         return missing("AE", "Gene family composition", "no gene rows",
-                       ["docs/genes/data/all_genes_classified.json"])
+                       ["src/web/site/genes/data/all_genes_classified.json"])
     return panel("AE", "Gene family composition",
                  {"groups": groups},
-                 ["docs/genes/data/all_genes_classified.json"],
+                 ["src/web/site/genes/data/all_genes_classified.json"],
 
                  sub="Each class split by family; bar length is the share, label carries the total.",
                  sub_zh="每一类按家族拆分；柱长是占比，标签上是总数。",
@@ -815,12 +815,12 @@ def panel_af():
         rows = _dash()["categoryCounts"]
     except Exception:
         return missing("AF", "Sequence categories", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     labels = [r[0].replace("_", " ") for r in rows]
     vals = [r[1] for r in rows]
     return panel("AF", "Sequence categories",
                  {"labels": labels, "values": vals},
-                 ["docs/data/dashboard_stats.json"], kind="barLogH",
+                 ["data/site/dashboard_stats.json"], kind="barLogH",
                  sub="Segmented / non-segmented x complete / CDS-only / partial.",
                  sub_zh="分段与非分段 × 完整 / 仅 CDS / 部分。", nav="/full/")
 
@@ -845,14 +845,14 @@ def panel_ag():
     except Exception:
         return missing("AG", "Primer QC by design type",
                        "primer_quality.json not found",
-                       ["docs/data/primers/primer_quality.json"])
+                       ["data/site/primers/primer_quality.json"])
     groups = _qc_groups(q.get("by_type") or {})
     if not groups:
         return missing("AG", "Primer QC by design type", "no by_type block",
-                       ["docs/data/primers/primer_quality.json"])
+                       ["data/site/primers/primer_quality.json"])
     return panel("AG", "Primer QC by design type",
                  {"groups": groups},
-                 ["docs/data/primers/primer_quality.json"],
+                 ["data/site/primers/primer_quality.json"],
                  sub="Recommended / usable / not, per design type (100%).",
                  sub_zh="各设计类型的推荐/可用/不推荐占比（100%）。", nav="/primers/")
 
@@ -863,14 +863,14 @@ def panel_ah():
     except Exception:
         return missing("AH", "LAMP QC by design method",
                        "primer_quality.json not found",
-                       ["docs/data/primers/primer_quality.json"])
+                       ["data/site/primers/primer_quality.json"])
     groups = _qc_groups(q.get("lamp_by_method") or {})
     if not groups:
         return missing("AH", "LAMP QC by design method", "no lamp_by_method block",
-                       ["docs/data/primers/primer_quality.json"])
+                       ["data/site/primers/primer_quality.json"])
     return panel("AH", "LAMP QC by design method",
                  {"groups": groups},
-                 ["docs/data/primers/primer_quality.json"],
+                 ["data/site/primers/primer_quality.json"],
                  sub="Consensus source: single genome vs multiple alignment.",
                  sub_zh="共识来源：单基因组 vs 多序列比对。", nav="/primers/")
 
@@ -883,7 +883,7 @@ def panel_ai():
     items = c.most_common(12)
     return panel("AI", "Photo sources",
                  {"labels": [k for k, _ in items], "values": [v for _, v in items]},
-                 ["docs/data/unified_gallery.json"], kind="barLogH",
+                 ["data/site/unified_gallery.json"], kind="barLogH",
                  sub="Photographs per upstream provider or corpus.",
                  sub_zh="各上游来源/语料的照片数。", nav="/photos/")
 
@@ -894,26 +894,26 @@ def panel_aj():
     except Exception:
         return missing("AJ", "Quarantine entries by region",
                        "virus_regulatory_jurisdictions.json not found",
-                       ["docs/data/virus_regulatory_jurisdictions.json"])
+                       ["data/site/virus_regulatory_jurisdictions.json"])
     agg = Counter()
     for r in rows:
         agg[r.get("region") or "Unknown"] += r.get("n_entries") or 0
     items = agg.most_common()
     return panel("AJ", "Quarantine entries by region",
                  {"labels": [k for k, _ in items], "values": [v for _, v in items]},
-                 ["docs/data/virus_regulatory_jurisdictions.json"], kind="bar",
+                 ["data/site/virus_regulatory_jurisdictions.json"], kind="bar",
                  sub="Collected entries grouped by region of the listed jurisdiction.",
                  sub_zh="按辖区所在大洲汇总的检疫条目。", nav="/regulatory/")
 
 
 def panel_ak():
     try:
-        doc = jload(ROOT / "15.uniprot_plant_virus_structures" / "webapp" / "data" /
+        doc = jload(ROOT / "src/tools/uniprot_structures" / "webapp" / "data" /
                     "structures_index_merged.json")
     except Exception:
         return missing("AK", "Model confidence (pLDDT)",
                        "structures_index_merged.json not found",
-                       ["15.uniprot_plant_virus_structures/webapp/data/structures_index_merged.json"])
+                       ["src/tools/uniprot_structures/webapp/data/structures_index_merged.json"])
     bins = [("90-100", 90, 100.01), ("80-90", 80, 90), ("70-80", 70, 80),
             ("60-70", 60, 70), ("50-60", 50, 60), ("<50", 0, 50)]
     counts = Counter()
@@ -932,7 +932,7 @@ def panel_ak():
     labels = [b[0] for b in bins if counts.get(b[0])]
     return panel("AK", "Model confidence (pLDDT)",
                  {"labels": labels, "values": [counts[k] for k in labels]},
-                 ["15.uniprot_plant_virus_structures/webapp/data/structures_index_merged.json"],
+                 ["src/tools/uniprot_structures/webapp/data/structures_index_merged.json"],
                  kind="barLog",
                  sub="Protein models by mean pLDDT band; low bins are the ones to refold.",
                  sub_zh="按平均 pLDDT 分段的蛋白模型；低分段是重折叠候选。",
@@ -950,16 +950,16 @@ def panel_al():
     kb = _kb()
     if not kb:
         return missing("AL", "Knowledge base documents", "kb_sources.json not found",
-                       ["docs/data/kb_sources.json"])
+                       ["data/site/kb_sources.json"])
     det = kb.get("detail") or {}
     if not det:
         return missing("AL", "Knowledge base documents", "no detail block",
-                       ["docs/data/kb_sources.json"])
+                       ["data/site/kb_sources.json"])
     items = sorted(det.items(), key=lambda kv: -kv[1].get("documents", 0))
     return panel("AL", "Knowledge base documents",
                  {"labels": [k for k, _ in items],
                   "values": [v.get("documents", 0) for _, v in items]},
-                 ["docs/data/kb_sources.json"], kind="barLogH",
+                 ["data/site/kb_sources.json"], kind="barLogH",
                  sub="Distinct documents per corpus; Papers is a paper per document, DPV an entry per datasheet.",
                  sub_zh="各语料的去重文档数；Papers 一篇一文档，DPV 一条 datasheet 一文档。",
                  nav="/knowledge/")
@@ -969,11 +969,11 @@ def panel_am():
     kb = _kb()
     if not kb:
         return missing("AM", "Passages per document", "kb_sources.json not found",
-                       ["docs/data/kb_sources.json"])
+                       ["data/site/kb_sources.json"])
     det = kb.get("detail") or {}
     if not det:
         return missing("AM", "Passages per document", "no detail block",
-                       ["docs/data/kb_sources.json"])
+                       ["data/site/kb_sources.json"])
     rows = []
     for k, v in det.items():
         docs = v.get("documents") or 0
@@ -982,7 +982,7 @@ def panel_am():
     rows.sort(key=lambda x: -x[1])
     return panel("AM", "Passages per document",
                  {"labels": [r[0] for r in rows], "values": [r[1] for r in rows]},
-                 ["docs/data/kb_sources.json"], kind="barLogH",
+                 ["data/site/kb_sources.json"], kind="barLogH",
                  sub="Average chunk count per document: handbooks carry whole chapters, papers carry one abstract each.",
                  sub_zh="每个文档平均切成几段：手册类整章入库，论文类通常一段摘要。",
                  nav="/knowledge/")
@@ -992,16 +992,16 @@ def panel_an():
     kb = _kb()
     if not kb:
         return missing("AN", "Passage length distribution", "kb_sources.json not found",
-                       ["docs/data/kb_sources.json"])
+                       ["data/site/kb_sources.json"])
     hist = kb.get("length_hist") or {}
     if not hist:
         return missing("AN", "Passage length distribution", "no histogram",
-                       ["docs/data/kb_sources.json"])
+                       ["data/site/kb_sources.json"])
     order = ["0-300", "300-600", "600-900", "900-1200", "1200-1600", "1600-2200"]
     labels = [k for k in order if k in hist]
     return panel("AN", "Passage length distribution",
                  {"labels": labels, "values": [hist[k] for k in labels]},
-                 ["docs/data/kb_sources.json"], kind="bar",
+                 ["data/site/kb_sources.json"], kind="bar",
                  sub="Characters per passage; the 900-1200 spike is the chunker's target size.",
                  sub_zh="每段字符数；900-1200 的峰值就是切块器的目标长度。",
                  nav="/knowledge/")
@@ -1014,7 +1014,7 @@ def panel_ao():
         ref = doc["ref"]
     except Exception:
         return missing("AO", "Taxonomy ranks", "dashboard_stats.json not found",
-                       ["docs/data/dashboard_stats.json"])
+                       ["data/site/dashboard_stats.json"])
     fk, rk = full["kpis"], ref["kpis"]
     return panel("AO", "Taxonomy ranks",
                  {"labels": ["Families", "Genera", "Species"],
@@ -1022,7 +1022,7 @@ def panel_ao():
                       {"name": "Full layer", "values": [fk.get("families"), fk.get("genera"), fk.get("species")]},
                       {"name": "Reference layer", "values": [rk.get("families"), rk.get("genera"), rk.get("species")]},
                   ]},
-                 ["docs/data/dashboard_stats.json"], kind="barGroupedLog",
+                 ["data/site/dashboard_stats.json"], kind="barGroupedLog",
                  sub="Ranks that carry sequence records in each layer (catalogue lists 81 families / 215 genera); ICTV MSL41 species = "
                      f"{full.get('taxonomy', {}).get('species', 0):,}.",
                  sub_zh="各序列层中有记录的科 / 属 / 种（目录共 81 科 / 215 属）；ICTV MSL41 物种为 "
@@ -1037,7 +1037,7 @@ def panel_ap():
     except Exception:
         return missing("AP", "Taxonomy source coverage",
                        "taxa/species_index.json not found",
-                       ["docs/data/taxa/species_index.json"])
+                       ["data/site/taxa/species_index.json"])
     rows = [
         ("Species with records", meta.get("with_records")),
         ("NCBI name", meta.get("with_ncbi")),
@@ -1050,7 +1050,7 @@ def panel_ap():
     rows.sort(key=lambda x: -x[1])
     return panel("AP", "Species source coverage",
                  {"labels": [k for k, _ in rows], "values": [v for _, v in rows]},
-                 ["docs/data/taxa/species_index.json"], kind="barLogH",
+                 ["data/site/taxa/species_index.json"], kind="barLogH",
                  sub="Species-level blocks only; taxon-level pages are in the next panel.",
                  sub_zh="只统计物种级来源；分类单元级页面见下一张图。",
                  nav="/taxa/")
@@ -1087,7 +1087,7 @@ def panel_aq():
 
     if not any(wiki.values()) and not vz and not ai:
         return missing("AQ", "Knowledge pages by rank", "no wiki/viralzone/AI data",
-                       ["docs/data/taxa/wiki/index.json"])
+                       ["data/site/taxa/wiki/index.json"])
 
     # catalogue denominators: the taxonomy tree, not the record-bearing subset
     totals = {"family": 0, "genus": 0, "species": 0}
@@ -1115,9 +1115,9 @@ def panel_aq():
                       {"name": "AI summary", "values": [ai.get(k, 0) for k in keys]},
                   ],
                   "totals": [totals[k] for k in keys]},
-                 ["docs/data/taxa/wiki/index.json",
-                  "docs/data/viralzone/plant_factsheets.json",
-                  "docs/data/taxa/ai_summaries/"], kind="barGrouped",
+                 ["data/site/taxa/wiki/index.json",
+                  "data/site/viralzone/plant_factsheets.json",
+                  "data/site/taxa/ai_summaries/"], kind="barGrouped",
                  sub=f"Catalogue: {totals['family']} families · {totals['genus']} genera · "
                      f"{totals['species']:,} species. DPV/EPPO only exist at species level.",
                  sub_zh=f"目录：{totals['family']} 科 · {totals['genus']} 属 · "
@@ -1186,7 +1186,7 @@ def panel_as():
                  {"labels": [f"{s} ({totals[s]})" for s in top],
                   "series": series,
                   "totals": [totals[s] for s in top]},
-                 ["docs/data/unified_gallery.json"], kind="stackAbs",
+                 ["data/site/unified_gallery.json"], kind="stackAbs",
                  sub="Top 10 symptoms; each photo can list several symptoms and parts, so columns overlap.",
                  sub_zh="前 10 个症状；一张照片可有多症状/多部位，列之间会有重叠。",
                  nav="/photos/")
@@ -1198,7 +1198,7 @@ def panel_at():
         a = jload(D / "protein_accounting.json")
     except Exception:
         return missing("AT", "Protein accounting", "protein_accounting.json not found",
-                       ["docs/data/protein_accounting.json"])
+                       ["data/site/protein_accounting.json"])
     steps = [
         ("Reference records", a.get("reference_records")),
         ("records with CDS", a.get("reference_with_cds")),
@@ -1214,7 +1214,7 @@ def panel_at():
     pairs = [(l, v) for l, v in steps if v]
     if not pairs:
         return missing("AT", "Protein accounting", "no counts in accounting file",
-                       ["docs/data/protein_accounting.json"])
+                       ["data/site/protein_accounting.json"])
     r = a.get("reference_records") or 0
     wc = a.get("reference_with_cds") or 0
     nc = a.get("reference_without_cds") or 0
@@ -1227,7 +1227,7 @@ def panel_at():
     nm = a.get("reference_without_model") or 0
     return panel("AT", "Protein accounting",
                  {"labels": [p[0] for p in pairs], "values": [p[1] for p in pairs]},
-                 ["docs/data/protein_accounting.json"], kind="barLog",
+                 ["data/site/protein_accounting.json"], kind="barLog",
                  sub=f"{r:,} reference records = {wc:,} with CDS + {nc:,} without; the ORF "
                      f"library adds {oo:,} genomes outside the reference layer, giving "
                      f"{g:,} genomes and {cds:,} CDS ({nop} without an accession) = "
@@ -1245,17 +1245,17 @@ def panel_au():
         g = jload(D / "protein_gap.json")
     except Exception:
         return missing("AU", "Model gap by length", "protein_gap.json not found",
-                       ["docs/data/protein_gap.json"])
+                       ["data/site/protein_gap.json"])
     buckets = g.get("buckets") or {}
     order = ["<=400", "401-700", "701-1000", "1001-2000", "2001-3000", ">3000"]
     pairs = [(k, buckets.get(k)) for k in order if buckets.get(k)]
     if not pairs:
         return missing("AU", "Model gap by length", "no bucket counts",
-                       ["docs/data/protein_gap.json"])
+                       ["data/site/protein_gap.json"])
     return panel("AU", "Model gap by length",
                  {"labels": [p[0] + " aa" for p in pairs],
                   "values": [p[1] for p in pairs]},
-                 ["docs/data/protein_gap.json"], kind="barLog",
+                 ["data/site/protein_gap.json"], kind="barLog",
                  sub=f"{g.get('missing', 0):,} reference proteins have no model: "
                      f"{buckets.get('<=400', 0):,} fit the free ESM Atlas API, "
                      f"{sum(buckets.get(k, 0) for k in order[1:]) :,} need GPU folding "
@@ -1273,11 +1273,11 @@ def panel_av():
         h = jload(D / "homology_plan.json")
     except Exception:
         return missing("AV", "Model path for the gap", "homology_plan.json not found",
-                       ["docs/data/homology_plan.json"])
+                       ["data/site/homology_plan.json"])
     b = h.get("buckets") or {}
     if not b:
         return missing("AV", "Model path for the gap", "no buckets",
-                       ["docs/data/homology_plan.json"])
+                       ["data/site/homology_plan.json"])
     queued = h.get("queued") or 0
     no_hit = max(0, queued - (h.get("with_template") or 0))
     pairs = [("Reuse existing model", b.get("reuse_existing")),
@@ -1286,7 +1286,7 @@ def panel_av():
     pairs = [(k, v) for k, v in pairs if v]
     return panel("AV", "Model path for the gap",
                  {"labels": [p[0] for p in pairs], "values": [p[1] for p in pairs]},
-                 ["docs/data/homology_plan.json"], kind="barLog",
+                 ["data/site/homology_plan.json"], kind="barLog",
                  sub=f"{queued:,} proteins >400 aa without a model: {b.get('reuse_existing', 0):,} "
                      "already have an identical/near-identical model on disk (different genome "
                      f"accession, needs linking), {b.get('homology_model', 0):,} can be modelled on a "
@@ -1316,7 +1316,7 @@ def main() -> int:
               "AS": "stackAbs"}
     NAVMAP = {"A": "/full/", "B": "/reference/", "C": "/primers/",
               "D": "/genes/", "E": "/relations/", "F": "/photos/",
-              "G": "/regulatory/", "H": "/control/", "I": "/coverage/",
+              "G": "/regulatory/", "H": "/control/", "I": "/statistics/coverage/",
               "AF": "/full/", "AG": "/primers/", "AH": "/primers/",
               "AI": "/photos/", "AJ": "/regulatory/", "AK": "/virus-structure/",
               "AL": "/knowledge/", "AM": "/knowledge/", "AN": "/knowledge/",
@@ -1349,10 +1349,11 @@ def main() -> int:
 
     # reading order groups by topic: sequence -> reference -> primers (with the
     # TILED accounting next to the primer catalogue) -> immunity -> ...
-    DESIRED = ["I", "Y", "Z", "AA",
-               "B", "Q", "AK", "AT", "AU", "AV", "A", "W", "X", "AF", "P",
+    # Coverage-quality panels (old I/Y/Z/AA) are owned by /statistics/coverage/ and
+    # /statistics/charts/; old S (platform scale) duplicates /statistics/.
+    DESIRED = ["B", "Q", "AK", "AT", "AU", "AV", "A", "W", "X", "AF", "P",
                "C", "U", "V", "T", "AG", "AH",
-               "R", "AL", "AM", "AN", "S",
+               "R", "AL", "AM", "AN",
                "K", "L", "N", "J", "O", "AO", "AP", "AQ", "M",
                "F", "AI", "AS", "G", "AJ", "AD", "H",
                "E", "AB", "AC",
@@ -1372,10 +1373,9 @@ def main() -> int:
     # Primers 6 -> Taxonomy 9 -> Diseases 13 -> Relations 15 -> Genes 19 ->
     # Virus Structure 25 -> data-support pages last).
     SECTION_DEFS = [
-        ("Coverage quality", "覆盖质量", 4),
         ("Sequences, structures & reference", "序列·结构·参考", 11),
         ("Primers & detection", "引物与检测", 6),
-        ("Knowledge & platform", "知识层与平台", 5),
+        ("Knowledge base", "知识库", 4),
         ("Taxonomy & sequence features", "分类与序列特征", 9),
         ("Disease, quarantine & control", "病害·检疫·防控", 7),
         ("Hosts, vectors & transmission", "宿主·介体·传播", 3),

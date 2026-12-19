@@ -13,7 +13,7 @@ original ids, so that is what we count here.
     oligos   distinct forward + reverse sequences                 62,453
     windows  distinct (species, tile id) — one selectable assay   19,678
 
-Output: docs/data/primers/tiled_accounting.json
+Output: data/site/primers/tiled_accounting.json
 """
 from __future__ import annotations
 
@@ -23,8 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "docs" / "data" / "primers" / "primer_reference.tsv"
-OUT = ROOT / "docs" / "data" / "primers" / "tiled_accounting.json"
+SRC = ROOT / "data" / "site" / "primers" / "primer_reference.tsv"
+OUT = ROOT / "data" / "site" / "primers" / "tiled_accounting.json"
 
 
 def main() -> int:
@@ -45,7 +45,7 @@ def main() -> int:
         "oligos": oligos,
         "windows": windows,
         "species": int(t["Species"].nunique()),
-        "source": "docs/data/primers/primer_reference.tsv",
+        "source": "data/site/primers/primer_reference.tsv",
         "note": ("TILED enumerates forward x reverse combinations inside each "
                  "window; pair counts are not comparable with PCR/qPCR assays."),
     }

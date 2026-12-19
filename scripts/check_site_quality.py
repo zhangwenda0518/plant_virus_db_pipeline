@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""站点质量门：对 docs/ 静态网站做一次性全面体检。
+"""站点质量门：对 src/web/site/ 静态网站做一次性全面体检。
 
 用法：python scripts/check_site_quality.py [--quiet]
 退出码：0 = 全部通过（可有 warning）；1 = 存在 FAIL。可挂 pre-commit / CI。
@@ -10,10 +10,10 @@
   B. sitemap.xml —— 可解析、URL 集与注册表 canonical 完全一致
   C. robots.txt —— Sitemap 行指向 SITE_BASE/sitemap.xml
   D. lib/site-version.js —— 存在且版本号与 DATA_VERSION 一致
-  E. 内链解析 —— 所有页面 href/src 引用的站内路径必须落到 docs/ 真实文件
+  E. 内链解析 —— 所有页面 href/src 引用的站内路径必须落到 src/web/site/ 真实文件
      或 nginx 已声明的动态路由前缀；相对路径按页面所在目录解析
-  F. 部署根卫生 —— docs/ 下不允许 .orig*/.bak*/hosted_*/__pycache__/.pyc
-  G. JSON 可解析 —— docs/ 下全部 .json（>30MB 跳过并告警）
+  F. 部署根卫生 —— src/web/site/ 下不允许 .orig*/.bak*/hosted_*/__pycache__/.pyc
+  G. JSON 可解析 —— src/web/site/ 下全部 .json（>30MB 跳过并告警）
   H. DATA_VERSION —— VERSION= 行存在且为 ISO 日期
   I. 体积预算 —— 单页 HTML > 300KB 告警（不判失败）
 """
@@ -27,7 +27,7 @@ import xml.etree.ElementTree as ET
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import site_pages as SP  # noqa: E402
 
-# nginx plant-virus.conf 中 proxy_pass / 独立应用的动态路由前缀（不存在于 docs/，
+# nginx plant-virus.conf 中 proxy_pass / 独立应用的动态路由前缀（不存在于 src/web/site/，
 # 但页面可以合法引用）。换 nginx 路由时同步维护。
 DYNAMIC_ROUTES = [
     "/explorer/", "/primers/", "/onekp/", "/identify/", "/pamirdb/",
@@ -35,7 +35,7 @@ DYNAMIC_ROUTES = [
     "/species/", "/primer/", "/api/", "/reference/protein/",
     "/task-center/",  # 2026-12-17: 统一任务中心（Flask blueprint, :8072）
     "/analyze/api/",  # 2026-12-17: 分析工作台异步 API（:8073）
-    # 工具与后台服务路由（nginx proxy_pass，无 docs/ 文件；2026-12-18 补齐）
+    # 工具与后台服务路由（nginx proxy_pass，无 src/web/site/ 文件；2026-12-18 补齐）
     "/taxablast/", "/orfann/", "/tools/sdt/", "/tools/phylo/",
     "/tools/wasm-consensus/", "/tools/walrus/", "/sra/", "/serratus/",
     "/protein_annotation/", "/ncbisub/", "/static-api/", "/dev/",
@@ -47,7 +47,7 @@ DYNAMIC_ROUTES = [
     "/methods.html", "/methods",  # 2026-12-06 并入 /help/#methods，nginx 301
 ]
 
-# nginx alias 型路由 → docs/ 内路径（plant-virus.conf 同步维护）
+# nginx alias 型路由 → src/web/site/ 内路径（plant-virus.conf 同步维护）
 ROUTE_ALIASES = [
     ("/reference/data/", "data/"),
     ("/photos/data/", "data/"),
@@ -57,7 +57,7 @@ ROUTE_INDEX_PAGES = {
     "/reference/": "reference_index.html",
     "/photos/": "photos.html",
 }
-# 前缀剥离后按 docs/ 相对路径解析（/reference/segmented.html → docs/segmented.html）
+# 前缀剥离后按 src/web/site/ 相对路径解析（/reference/segmented.html → src/web/site/segmented.html）
 STRIP_PREFIX_ROUTES = ["/reference/", "/photos/"]
 
 JUNK_RE = re.compile(r"(\.orig|\.bak|hosted_|\.pyc$)|(__pycache__)")
@@ -80,7 +80,7 @@ def read(path):
 
 
 def resolve_internal(url, page_dir):
-    """站内 URL → docs/ 文件路径；返回 (ok, 命中方式)。"""
+    """站内 URL → src/web/site/ 文件路径；返回 (ok, 命中方式)。"""
     path = url.split("#", 1)[0].split("?", 1)[0]
     if not path or not path.startswith("/"):
         return None, "external"
@@ -102,7 +102,7 @@ def resolve_internal(url, page_dir):
     fs = os.path.join(SP.DOCS_ROOT, path.lstrip("/").replace("/", os.sep))
     if os.path.isfile(fs):
         return fs, "file"
-    # 目录型路由 /xxx/ → docs/xxx/index.html
+    # 目录型路由 /xxx/ → src/web/site/xxx/index.html
     if path.endswith("/"):
         idx = os.path.join(SP.DOCS_ROOT, path.lstrip("/").replace("/", os.sep), "index.html")
         if os.path.isfile(idx):

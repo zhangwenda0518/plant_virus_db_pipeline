@@ -4,10 +4,10 @@
 
 The output is a static, sanitised JSON bundle used by the /taxa page:
 
-  docs/data/taxa/wiki/index.json
-  docs/data/taxa/wiki/pages/<pageid>.json
-  docs/data/taxa/wiki/media/<pageid>/<file>
-  docs/data/taxa/wiki/missing.json
+  data/site/taxa/wiki/index.json
+  data/site/taxa/wiki/pages/<pageid>.json
+  data/site/taxa/wiki/media/<pageid>/<file>
+  data/site/taxa/wiki/missing.json
 
 Design notes
 ------------
@@ -44,7 +44,7 @@ from bs4 import BeautifulSoup
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-TAXA = ROOT / "docs" / "data" / "taxa"
+TAXA = ROOT / "data" / "site" / "taxa"
 OUT = TAXA / "wiki"
 PAGES = OUT / "pages"
 MEDIA = OUT / "media"

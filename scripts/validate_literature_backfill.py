@@ -17,8 +17,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ROOT / "docs" / "data" / "virus_pages"
-OUT = ROOT / "docs" / "data" / "literature_backfill"
+PAGES = ROOT / "data" / "site" / "virus_pages"
+OUT = ROOT / "data" / "site" / "literature_backfill"
 
 
 def load(path: Path, default=None):

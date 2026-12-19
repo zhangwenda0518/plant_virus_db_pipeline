@@ -19,7 +19,7 @@ def audit():
         browser=pw.chromium.launch(channel='chrome');pg=browser.new_page(service_workers='block');pg.route('**/*',lambda r:r.abort());ui.setup(pg)
         # Dynamic titles are translated through the attribute path, not text-node lookup.
         hints = '<button title="点击查看 11 条句级证据"></button><span title="该病毒关联 7 条句级证据"></span>'
-        test=pg.evaluate(ui.SCAN,[['docs/diseases/index.html',hints]])[0]
+        test=pg.evaluate(ui.SCAN,[['src/web/site/diseases/index.html',hints]])[0]
         assert test['restore'] and test['en']['counts']==dict(nodes=2,opposite=0),test
         def flush():
             if not batch:return
@@ -36,7 +36,7 @@ def audit():
             batch.append([name,ui.cleaned(src)])
             if len(batch)>=15:flush()
         flush();browser.close()
-    js=subprocess.check_output(['rg','--files','--no-ignore','docs','-g','*.js','-g','!*.min.js','-g','!**/vendor/**','-g','!**/node_modules/**'],cwd=ui.ROOT).decode().splitlines()
+    js=subprocess.check_output(['rg','--files','--no-ignore','src/web/site','-g','*.js','-g','!*.min.js','-g','!**/vendor/**','-g','!**/node_modules/**'],cwd=ui.ROOT).decode().splitlines()
     for name in js:
         f=ui.ROOT/name;dynamic(f.relative_to(ui.ROOT).as_posix(),f.read_text(encoding='utf-8-sig',errors='replace'))
     print('HTML',len(pages),'JS',len(js),'candidates',len(findings),flush=True)

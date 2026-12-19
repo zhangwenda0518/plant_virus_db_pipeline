@@ -25,7 +25,7 @@ def receipt(name):return json.loads((HERE/name).read_bytes())
 
 
 def check_sources():
-    script=(ROOT/'docs/lib/tasks.js').read_bytes().replace(b'\r\n',b'\n')
+    script=(ROOT/'src/web/site/lib/tasks.js').read_bytes().replace(b'\r\n',b'\n')
     observed={r['tasks_script_sha256'] for r in receipt('automatic-visit.json')['visits'] if r.get('tasks_script_loaded')}
     if observed!={sha(script)}:raise ValueError('Task panel JS changed')
     evidence={r['path']:r for r in receipt('privacy-preflight-anchored.json')['rows']}

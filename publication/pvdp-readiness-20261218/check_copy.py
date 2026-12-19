@@ -16,9 +16,9 @@ EDITION = json.loads((HERE/'literature-evidence/literature-receipt.json').read_b
 def local(path):
     if path == '/ncbisub/':
         from jinja2 import Template
-        template = (ROOT/'28.ncbi_submission/templates/index.html').read_text(encoding='utf-8-sig')
+        template = (ROOT/'src/db_builder/ncbi_submission/templates/index.html').read_text(encoding='utf-8-sig')
         return Template(template).render(recent=[], u=lambda *args, **kw:'#').encode()
-    file = ROOT/'docs'/path[1:]
+    file = ROOT/'src/web/site'/path[1:]
     return (file/'index.html' if path.endswith('/') else file).read_bytes()
 
 

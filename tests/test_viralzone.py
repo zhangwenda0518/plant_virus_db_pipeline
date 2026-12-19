@@ -25,11 +25,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-VZ = ROOT / "docs" / "data" / "viralzone"
+VZ = ROOT / "data" / "site" / "viralzone"
 PAYLOAD_PATH = VZ / "plant_factsheets.json"
 NAME_INDEX_PATH = VZ / "name_index.json"
 CROSSREF_PATH = VZ / "crossref.json"
-PAGE_PATH = ROOT / "docs" / "viralzone" / "index.html"
+PAGE_PATH = ROOT / "src/web/site" / "viralzone" / "index.html"
 
 pytestmark = pytest.mark.skipif(
     not PAYLOAD_PATH.exists(),

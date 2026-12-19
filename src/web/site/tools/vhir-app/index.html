@@ -1,0 +1,268 @@
+<!doctype html>
+<html data-pvdp-view="vhir-viewer" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VHIRPrimerLab: tile a genome with primers</title>
+<meta name="description" content="Drop your virus genomes, choose how many amplicons you want, and get overlapping primer pairs in two pools, checked against every sequence.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f7f7f7">
+
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://eutils.ncbi.nlm.nih.gov; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<link rel="stylesheet" href="fonts.css"><!-- taste-skill-ignore: mono for primer sequences only -->
+<link rel="stylesheet" href="app.css">
+<script defer src="/i18n.js?v=20261218"></script><link rel="stylesheet" href="/lib/pvdp-interior.css?v=d1dc3b9e4a0a">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="side" aria-label="VHIRPrimerLab">
+    <a class="wordmark" href="./" translate="no"><img src="vhir-logo.svg" alt="Vall d’Hebron Institut de Recerca" width="169" height="56">VHIRPrimerLab</a>
+    <nav class="modes" aria-label="What to do">
+      <a href="#design" data-mode="design" aria-current="page">Design primers</a>
+      <a href="#genes" data-mode="genes">Pick by gene</a>
+      <a href="#check" data-mode="check">Check my primers</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/ValldHebron-Bioinformatics/VHIRPrimerLab">Command line &amp; source</a>
+      <a href="https://valldhebron-bioinformatics.github.io/VHIRPrimerLab/">About VHIRPrimerLab</a>
+      <p id="privacy" aria-live="polite">Checking where the analysis will run…</p>
+    </div>
+  </aside>
+
+  <main id="main" class="canvas">
+    <header class="title-row">
+      <h1 id="title">Design primers</h1>
+      <p class="lede" id="lede">Drop your genomes, choose how many amplicons you want, and get overlapping primer pairs in two pools, checked against every sequence.</p>
+    </header>
+
+    <div class="work">
+      <form class="panel setup" id="form" novalidate>
+        <fieldset class="field">
+          <legend>Sequences</legend>
+          <div class="drop" id="drop">
+            <div class="drop-empty" id="drop-empty">
+              <p>Drop a FASTA file here, or</p>
+              <div class="drop-actions">
+                <label class="btn btn-quiet" for="file">Choose file</label>
+                <input class="sr-only" type="file" id="file" accept=".fa,.fasta,.fna,.fas,.txt,text/plain">
+                <button type="button" class="btn btn-quiet" id="example">Try the example</button>
+              </div>
+              <label class="paste-label" for="paste">or paste sequences</label>
+              <textarea id="paste" rows="4" spellcheck="false" autocomplete="off" placeholder=">genome_1&#10;ACGT…" aria-describedby="seq-help"></textarea>
+            </div>
+            <div class="drop-full" id="drop-full" hidden>
+              <p class="file-name" id="file-name"></p>
+              <p class="file-stats" id="file-stats"></p>
+              <button type="button" class="btn-text" id="clear">Use other sequences</button>
+            </div>
+          </div>
+          <p class="help" id="seq-help">Up to <span data-limit="max_seqs">500</span> sequences of up to <span data-limit="max_seq_len">35,000</span> bp each.</p>
+          <p class="error" id="seq-error" role="alert" hidden></p>
+        </fieldset>
+
+        <fieldset class="field" data-modes="genes">
+          <legend>Organism</legend>
+          <select id="organism" aria-label="Organism" aria-describedby="organism-help">
+            <option value="">Choose an organism…</option>
+          </select>
+          <label class="paste-label" for="accession">or search NCBI for a virus by name, or give an accession</label>
+          <div class="org-find">
+            <input type="text" id="accession" autocomplete="off" spellcheck="false" placeholder="dengue virus, or NC_039199.1" aria-label="Organism name or NCBI accession">
+            <button type="button" class="btn btn-quiet" id="accession-load">Search</button>
+          </div>
+          <div class="drop-actions">
+            <button type="button" class="btn btn-quiet" id="best-match">Find the best match</button>
+          </div>
+          <p class="help" id="org-hits-note" role="status" hidden></p>
+          <ul class="org-hits" id="org-hits" hidden></ul>
+          <div class="drop-actions">
+            <label class="btn btn-quiet" for="genbank">Load a GenBank file</label>
+            <input class="sr-only" type="file" id="genbank" accept=".gb,.gbk,.gbff,.genbank,.txt,text/plain">
+          </div>
+          <p class="help" id="organism-help">Your browser asks NCBI for the annotation and keeps it for next time. Only the name or accession you type leaves your computer; your sequences never do. A GenBank file needs no network at all. “Find the best match” compares your sequences with the listed organisms, plus any name or accession typed above; nothing more leaves your computer.</p>
+          <p class="error" id="organism-error" role="alert" hidden></p>
+        </fieldset>
+
+        <!-- Outside the advanced panel: on the genes page the reference is what every coordinate
+             on the diagram means, so it is reachable in Basic there (see applyMode). -->
+        <div class="field" id="reference-field" data-modes="tile regions check genes">
+          <label for="reference_id">Reference sequence</label>
+          <select id="reference_id" name="reference_id" data-setting="reference_id" aria-describedby="reference-help"><option value="">First sequence</option></select>
+          <p class="help" id="reference-help">Positions in the results, and the genes on the diagram, are read off this sequence. It must not be a length outlier: rather than use a different sequence, the run stops and asks you to pick another.</p>
+        </div>
+
+        <div class="field" data-modes="tile">
+          <label for="amplicons">Number of amplicons</label>
+          <input type="number" id="amplicons" name="amplicons" autocomplete="off" value="10" min="1" max="200" inputmode="numeric" aria-describedby="amp-hint">
+          <p class="help" id="amp-hint">Add sequences to see the amplicon size.</p>
+        </div>
+
+        <div class="field" data-modes="check">
+          <label for="primers">Your primer pairs</label>
+          <textarea id="primers" rows="5" spellcheck="false" autocomplete="off" aria-describedby="primers-help" placeholder="pair1,ACGTGGTCAGCTAGCTAGGA,TTGCAGGTCAAGCTGAACGT…"></textarea>
+          <div class="drop-actions">
+            <label class="btn btn-quiet" for="primers-file">Load a file</label>
+            <input class="sr-only" type="file" id="primers-file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/tab-separated-values,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+          </div>
+          <p class="help" id="primers-help">One pair per line: name, forward, reverse, written 5′→3′ as ordered and separated by commas, tabs or spaces; IUPAC codes allowed. Or load a CSV, TSV or Excel (.xlsx) file, including a primers.tsv order sheet, where <span translate="no">X_LEFT</span> and <span translate="no">X_RIGHT</span> become pair X.</p>
+          <p class="error" id="primers-error" role="alert" hidden></p>
+        </div>
+
+        <fieldset class="field level-field">
+          <legend>Settings</legend>
+          <div class="seg">
+            <label><input type="radio" name="level" value="basic" checked> Basic</label>
+            <label><input type="radio" name="level" value="advanced"> Advanced</label>
+          </div>
+          <p class="help" id="basic-note">Recommended settings: up to 2 mismatches per primer, the last 5 bases at the 3′ end must match exactly, and a 95 % coverage target.</p>
+        </fieldset>
+
+        <div class="advanced" id="advanced" hidden>
+          <fieldset class="field rules" data-modes="tile regions check genes">
+            <legend>When does a primer bind a sequence?</legend>
+            <div class="grid-fields">
+              <div class="field"><label for="max_mismatches">Mismatches allowed</label><input type="number" id="max_mismatches" name="max_mismatches" autocomplete="off" data-setting="max_mismatches" value="2" min="0" max="10" aria-describedby="rule-text"></div>
+              <div class="field"><label for="three_prime_window">Exact bases at 3′</label><input type="number" id="three_prime_window" name="three_prime_window" autocomplete="off" data-setting="three_prime_window" value="5" min="1" max="20" aria-describedby="rule-text"></div>
+            </div>
+            <figure class="rule-figure">
+              <div class="rule-strip" id="rule-strip" aria-hidden="true"></div>
+              <figcaption class="help" id="rule-text"></figcaption>
+            </figure>
+          </fieldset>
+          <div class="adv-body">
+            <label class="check" data-modes="tile regions"><input type="checkbox" id="use-regions"> Target specific regions instead of the whole genome</label>
+            <div class="field" data-modes="regions">
+              <label for="regions">Regions</label>
+              <textarea id="regions" rows="3" spellcheck="false" autocomplete="off" aria-describedby="regions-help" placeholder="cons:61-540&#10;701-1100…"></textarea>
+              <p class="help" id="regions-help">One per line, as START-END or NAME:START-END in reference coordinates.</p>
+            </div>
+            <div class="grid-fields">
+              <div class="field" data-modes="regions"><label for="amplicon_min">Amplicon min (bp)</label><input type="number" id="amplicon_min" name="amplicon_min" autocomplete="off" data-setting="amplicon_min" value="150" min="1"></div>
+              <div class="field" data-modes="regions"><label for="amplicon_max">Amplicon max (bp)</label><input type="number" id="amplicon_max" name="amplicon_max" autocomplete="off" data-setting="amplicon_max" value="400" min="1"></div>
+              <div class="field" data-modes="tile"><label for="overlap">Min overlap (bp)</label><input type="number" id="overlap" name="overlap" autocomplete="off" data-setting="overlap" value="50" min="0"></div>
+              <div class="field" data-modes="tile"><label for="max_start_loss">Max bases lost at the start</label><input type="number" id="max_start_loss" name="max_start_loss" autocomplete="off" data-setting="max_start_loss" value="50" min="0"></div>
+              <div class="field" data-modes="tile"><label for="max_end_loss">Max bases lost at the end</label><input type="number" id="max_end_loss" name="max_end_loss" autocomplete="off" data-setting="max_end_loss" value="50" min="0"></div>
+              <div class="field" data-modes="tile regions genes"><label for="tm_min">Tm min (°C)</label><input type="number" id="tm_min" name="tm_min" autocomplete="off" data-setting="tm_min" value="57" step="0.5"></div>
+              <div class="field" data-modes="tile regions genes"><label for="tm_opt">Tm optimum (°C)</label><input type="number" id="tm_opt" name="tm_opt" autocomplete="off" data-setting="tm_opt" value="60" step="0.5"></div>
+              <div class="field" data-modes="tile regions genes"><label for="tm_max">Tm max (°C)</label><input type="number" id="tm_max" name="tm_max" autocomplete="off" data-setting="tm_max" value="63" step="0.5"></div>
+              <div class="field" data-modes="tile regions genes"><label for="max_tm_diff">Max Tm difference (°C)</label><input type="number" id="max_tm_diff" name="max_tm_diff" autocomplete="off" data-setting="max_tm_diff" value="2" step="0.5" min="0"></div>
+              <div class="field" data-modes="tile regions genes"><label for="primer_len_min">Primer length min</label><input type="number" id="primer_len_min" name="primer_len_min" autocomplete="off" data-setting="primer_len_min" value="18" min="1"></div>
+              <div class="field" data-modes="tile regions genes"><label for="primer_len_max">Primer length max</label><input type="number" id="primer_len_max" name="primer_len_max" autocomplete="off" data-setting="primer_len_max" value="25" min="1"></div>
+              <div class="field" data-modes="tile regions genes"><label for="gc_min">GC min (%)</label><input type="number" id="gc_min" name="gc_min" autocomplete="off" data-setting="gc_min" value="40" min="0" max="100"></div>
+              <div class="field" data-modes="tile regions genes"><label for="gc_max">GC max (%)</label><input type="number" id="gc_max" name="gc_max" autocomplete="off" data-setting="gc_max" value="60" min="0" max="100"></div>
+              <div class="field" data-modes="tile regions check genes"><label for="min_coverage">Coverage target (%)</label><input type="number" id="min_coverage" name="min_coverage" autocomplete="off" data-setting="min_coverage" value="95" min="0" max="100"></div>
+              <div class="field" data-modes="tile regions genes"><label for="max_degeneracy">Max variants per primer</label><input type="number" id="max_degeneracy" name="max_degeneracy" autocomplete="off" data-setting="max_degeneracy" data-default-regions="8" value="4" min="1"></div>
+              <div class="field" data-modes="tile regions check genes"><label for="aligner">Aligner</label><select id="aligner" name="aligner" data-setting="aligner"><option value="mafft">MAFFT</option><option value="muscle">MUSCLE</option></select></div>
+            </div>
+            <fieldset class="field conditions" data-modes="tile regions check genes">
+              <legend>Reaction conditions</legend>
+              <p class="help" id="conditions-help">The buffer every melting temperature and primer structure is calculated for. The defaults are primer3's.</p>
+              <div class="grid-fields">
+                <div class="field"><label for="mv_conc">Na⁺/K⁺ (mM)</label><input type="number" id="mv_conc" name="mv_conc" autocomplete="off" data-setting="mv_conc" value="50" min="0" step="any" aria-describedby="conditions-help"></div>
+                <div class="field"><label for="dv_conc">Mg²⁺ (mM)</label><input type="number" id="dv_conc" name="dv_conc" autocomplete="off" data-setting="dv_conc" value="1.5" min="0" step="any" aria-describedby="conditions-help"></div>
+                <div class="field"><label for="dntp_conc">Each dNTP (mM)</label><input type="number" id="dntp_conc" name="dntp_conc" autocomplete="off" data-setting="dntp_conc" value="0.6" min="0" step="any" aria-describedby="conditions-help"></div>
+                <div class="field"><label for="dna_conc">Primer (nM)</label><input type="number" id="dna_conc" name="dna_conc" autocomplete="off" data-setting="dna_conc" value="50" min="0" step="any" aria-describedby="conditions-help"></div>
+                <div class="field"><label for="tm_method">Tm formula</label><select id="tm_method" name="tm_method" data-setting="tm_method"><option value="santalucia">SantaLucia</option><option value="breslauer">Breslauer</option></select></div>
+                <div class="field"><label for="salt_correction">Salt correction</label><select id="salt_correction" name="salt_correction" data-setting="salt_correction"><option value="santalucia">SantaLucia</option><option value="owczarzy">Owczarzy</option><option value="schildkraut">Schildkraut</option></select></div>
+                <div class="field"><label for="structure_temp">Hairpin/dimer at (°C)</label><input type="number" id="structure_temp" name="structure_temp" autocomplete="off" data-setting="structure_temp" value="37" min="0" max="100" step="any"></div>
+                <div class="field"><label for="max_dimer_dg">Dimer if ΔG below (kcal/mol)</label><input type="number" id="max_dimer_dg" name="max_dimer_dg" autocomplete="off" data-setting="max_dimer_dg" value="-9" max="-0.1" step="any"></div>
+              </div>
+            </fieldset>
+            <fieldset class="field background-box" data-modes="tile genes check">
+              <legend>Sequences the primers must not bind</legend>
+              <p class="help" id="background-help">Optional. A FASTA of what the primers could meet besides your target, such as a host transcriptome or a co-circulating virus (up to 10 million bases in all). The report lists any place a primer could bind in them.</p>
+              <div class="drop-actions">
+                <label class="btn btn-quiet" for="background-file">Choose a FASTA file</label>
+                <input class="sr-only" type="file" id="background-file" accept=".fasta,.fa,.fna,.fas,.txt,text/plain" aria-describedby="background-help background-status">
+                <button type="button" class="btn btn-quiet" id="background-clear" hidden>Remove</button>
+              </div>
+              <p class="help" id="background-status" aria-live="polite"></p>
+              <p class="error" id="background-error" role="alert" hidden></p>
+            </fieldset>
+            <label class="check" data-modes="tile"><input type="checkbox" id="degenerate" checked> Allow degenerate bases (IUPAC) where they rescue sequences</label>
+            <label class="check" data-modes="regions"><input type="checkbox" id="allow_degenerate"> Allow degenerate bases (IUPAC) where they rescue sequences</label>
+          </div>
+        </div>
+
+        <div class="submit">
+          <button type="submit" class="btn btn-ink" id="run">Design primers</button>
+          <p class="error" id="form-error" role="alert" hidden></p>
+        </div>
+      </form>
+
+      <div class="column">
+        <section class="panel genome" id="genome-panel" data-modes="genes" aria-labelledby="genome-title">
+          <div class="results-head">
+            <h2 id="genome-title">The genome</h2>
+            <p class="verdict plan" id="genome-verdict">Add your sequences on the left, then pick the organism.</p>
+          </div>
+
+          <figure class="map genome-map" id="genome-figure" hidden>
+            <figcaption class="sr-only" id="genome-caption">Genes, proteins and other features drawn along your reference. Click one to cover it with amplicons; the list below says what you picked.</figcaption>
+            <svg id="genome" role="img" aria-labelledby="genome-caption" viewBox="0 0 1000 150" preserveAspectRatio="none"></svg>
+            <p class="map-detail" id="genome-detail"></p>
+          </figure>
+
+          <p class="help" id="genome-note" hidden></p>
+
+          <div class="block-controls" id="block-controls" hidden>
+            <div class="grid-fields">
+              <div class="field"><label for="amplicon_len">Target amplicon length (bp)</label><input type="number" id="amplicon_len" name="amplicon_len" autocomplete="off" data-setting="amplicon_len" value="400" min="1"></div>
+              <div class="field"><label for="gene_overlap">Min overlap (bp)</label><input type="number" id="gene_overlap" name="gene_overlap" autocomplete="off" data-setting="overlap" value="50" min="0"></div>
+            </div>
+            <ul class="blocks" id="blocks"></ul>
+            <p class="help" id="blocks-note" role="status"></p>
+            <button type="button" class="btn-text" id="whole-genome">Cover the whole genome instead</button>
+          </div>
+        </section>
+
+        <section class="panel results" id="results" aria-labelledby="results-title" aria-live="polite">
+          <div class="results-head">
+            <h2 id="results-title">Results</h2>
+            <p class="verdict" id="verdict">Your tiling will appear here.</p>
+          </div>
+
+          <figure class="map" id="map-figure">
+            <figcaption class="sr-only" id="map-caption">Amplicons along the genome, one lane per pool.</figcaption>
+            <svg id="map" role="img" aria-labelledby="map-caption" viewBox="0 0 1000 150" preserveAspectRatio="none"></svg>
+            <p class="map-detail" id="map-detail"></p>
+          </figure>
+
+          <div class="progress" id="progress" hidden>
+            <p class="progress-label" id="progress-label">Starting…</p>
+            <div class="bar" role="progressbar" aria-labelledby="progress-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><span id="bar-fill"></span></div>
+            <button type="button" class="btn-text" id="cancel" hidden>Cancel</button>
+          </div>
+
+          <dl class="figures" id="figures" hidden></dl>
+
+          <div class="table-wrap" id="table-wrap" hidden>
+            <table id="table"></table>
+          </div>
+
+          <ul class="notes" id="notes" hidden></ul>
+
+          <div class="downloads" id="downloads" hidden>
+            <h3>Download</h3>
+            <div class="dl-row" id="dl-row"></div>
+          </div>
+
+          <div class="empty" id="empty">
+            <p>Add sequences on the left. VHIRPrimerLab aligns them, finds primer sites that match every sequence, and picks the best set of overlapping amplicons across the whole genome.</p>
+          </div>
+
+          <ol class="steps" id="steps">
+            <li><strong>Align.</strong> Your sequences are aligned with MAFFT and a consensus is built.</li>
+            <li><strong>Find primer sites.</strong> Every position is tried; primers that fit the Tm, GC and length limits are checked against each sequence, with degenerate bases added where they rescue a strain.</li>
+            <li><strong>Choose the tiling.</strong> Exactly the number of amplicons you asked for, overlapping and split into two pools, picked so the weakest amplicon still covers as many sequences as possible.</li>
+          </ol>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="engine.js" defer></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>

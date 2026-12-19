@@ -1,6 +1,6 @@
 from pathlib import Path
 import json,sys
-S=Path(__file__).resolve().parent;D=S.parents[1]/'docs';R=S/'render-review';R.mkdir(exist_ok=True);read=lambda p:p.read_text(encoding='utf8')
+S=Path(__file__).resolve().parent;D=S.parents[1]/'src/web/site';R=S/'render-review';R.mkdir(exist_ok=True);read=lambda p:p.read_text(encoding='utf8')
 sys.path.insert(0,str(S));import check_workspace as cw
 code=read(D/'agent/agent.js')
 code=code.rsplit('})();',1)[0]+'window.testUI={appendDelta,finalizeDone,selectConversation};})();'

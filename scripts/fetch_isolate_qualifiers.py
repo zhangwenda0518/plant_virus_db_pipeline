@@ -4,7 +4,7 @@
 Writes a resumable sidecar so the isolate layer can group on structured fields
 instead of parsing GenBank titles:
 
-  docs/data/isolate_qualifiers.tsv
+  data/site/isolate_qualifiers.tsv
   accession  isolate  strain  fetched_at
 
 The builder consumes it with --qualifiers; it is never applied implicitly,
@@ -34,8 +34,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INFO = ROOT / "docs" / "data" / "Plant_Virus_Full.Info.tsv"
-OUT = ROOT / "docs" / "data" / "isolate_qualifiers.tsv"
+INFO = ROOT / "data" / "site" / "Plant_Virus_Full.Info.tsv"
+OUT = ROOT / "data" / "site" / "isolate_qualifiers.tsv"
 
 GBSEQ_RE = re.compile(r"<GBSeq>.*?</GBSeq>", re.S)
 ACC_RE = re.compile(r"<GBSeq_accession-version>([^<]+)</GBSeq_accession-version>")

@@ -22,9 +22,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MOD = ROOT / "15.uniprot_plant_virus_structures"
-QUEUE = ROOT / "docs" / "data" / "pending_protein_models.faa"
-OUT = ROOT / "docs" / "data" / "homology_gap_scan.json"
+MOD = ROOT / "src/tools/uniprot_structures"
+QUEUE = ROOT / "data" / "site" / "pending_protein_models.faa"
+OUT = ROOT / "data" / "site" / "homology_gap_scan.json"
 DIRS = ["structures_homology", "structures_pdb", "structures_alphafold",
         "structures_esmfold2", "structures_selffold"]
 

@@ -15,10 +15,10 @@ import pytest
 from flask import Flask
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "vgv_jobs"))
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "src/web/tools" / "vgv_jobs"))
+sys.path.insert(0, str(ROOT / "src/web/tools"))
 
-# test_agent_interfaces.py imports 19.api_gateway/store.py first during
+# test_agent_interfaces.py imports src/web/api_gateway/store.py first during
 # collection; that module has no configure()/init_db(). Drop the stale copy so
 # the vgv_jobs store wins (same guard as in test_agent_interfaces.py).
 if "store" in sys.modules and not hasattr(sys.modules["store"], "configure"):

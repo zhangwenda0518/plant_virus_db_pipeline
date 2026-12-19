@@ -8,7 +8,7 @@ cannot show download progress). With a pre-compressed .gz next to the source,
 nginx serves it straight off disk with sendfile, keeps Content-Length, and
 never touches the compressor.
 
-Scope: docs/data/**/*.{json,tsv,csv} — the payloads that actually hurt.
+Scope: data/site/**/*.{json,tsv,csv} — the payloads that actually hurt.
   JSON: no size cap (data endpoints).
   TSV/CSV: <= 8 MB only. That covers the reference tables the browser fetches
   (/reference/ loads Plant_Virus_Ref.nr.Info.tsv, 3.4 MB -> 0.8 MB gzip) while
@@ -38,7 +38,7 @@ import time
 
 ROOT = os.environ.get(
     "PVDB_DATA_ROOT",
-    "/opt/plant_virus_db/plant_virus_db_pipeline/docs/data",
+    "/opt/plant_virus_db/plant_virus_db_pipeline/data/site",
 )
 MIN_SIZE = 4096
 LEVEL = 6

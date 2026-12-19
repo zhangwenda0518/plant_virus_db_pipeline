@@ -4,7 +4,7 @@
 
 Input
 -----
-14.rvpsd_structures/webapp/data/structures_best.json
+src/tools/rvpsd_structures/webapp/data/structures_best.json
     Same library that /structures3d/rvpsd.html and /reference/protein use.
     Its ``plddt`` field is filled for AF3/ESM entries but is null for most
     RVPSD models, even though the model files carry pLDDT in the B-factor
@@ -12,7 +12,7 @@ Input
 
 Output
 ------
-14.rvpsd_structures/webapp/data/structures_best_plddt.json
+src/tools/rvpsd_structures/webapp/data/structures_best_plddt.json
     {"plddt": {"<protein accession>": <mean pLDDT>, ...}, ...}
 
 Usage
@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "14.rvpsd_structures" / "webapp" / "data" / "structures_best.json"
+SRC = ROOT / "src/tools/rvpsd_structures" / "webapp" / "data" / "structures_best.json"
 
 
 def mean_pdb_b(path: Path) -> float | None:

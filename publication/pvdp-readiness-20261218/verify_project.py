@@ -15,10 +15,10 @@ TESTS=['tests/test_publication_privacy.py','tests/test_pvdp_public_help.py','tes
 FILES=['tools/vgv_jobs/job_privacy.py','tools/vgv_jobs/store.py','tools/vgv_jobs/app.py','tools/vgv_jobs/account.py',
        'tools/vgv_jobs/admin.py','tools/vgv_jobs/task_center.py','tools/pvdb_jobs.py','tools/pvdb_sso.py',
        'tools/analyze_jobs/app.py','tools/evolution_example_archive.py','scripts/public_clients.py',
-       'docs/privacy.html','docs/terms.html','docs/examples/index.html','docs/analyze/index.html','docs/help/index.html',
-       'docs/help/api.html','docs/help/implementation.html','docs/help/mcp.html','docs/help/agent-privacy.html',
-       'docs/help/literature-check.html','docs/tools/evolution/index.html','docs/tools/evolution/app/index.html',
-       '28.ncbi_submission/templates/index.html','docs/lib/site-nav.js',*TESTS]
+       'src/web/site/privacy.html','src/web/site/terms.html','src/web/site/examples/index.html','src/web/site/analyze/index.html','src/web/site/help/index.html',
+       'src/web/site/help/api.html','src/web/site/help/implementation.html','src/web/site/help/mcp.html','src/web/site/help/agent-privacy.html',
+       'src/web/site/help/literature-check.html','src/web/site/tools/evolution/index.html','src/web/site/tools/evolution/app/index.html',
+       'src/db_builder/ncbi_submission/templates/index.html','src/web/site/lib/site-nav.js',*TESTS]
 
 
 def now():return datetime.now(timezone.utc).isoformat(timespec='seconds')
@@ -39,7 +39,7 @@ def main(dest, public):
     start={f:hashlib.sha256((ROOT/f).read_bytes()).hexdigest() for f in FILES}
     for f in FILES:
         if f.endswith('.py'):compile((ROOT/f).read_bytes(),f,'exec')
-    run(['node','--check','docs/lib/site-nav.js'])
+    run(['node','--check','src/web/site/lib/site-nav.js'])
     py=[sys.executable,'-B']
     _,msg=run(py+['-m','pytest','-q','--tb=short',*TESTS,'-k','not test_retention and not test_analyze_app and not test_similarity_service'])
     report['unit_groups']['selected_web_and_privacy']=int(re.search(r'(\d+) passed',msg).group(1))

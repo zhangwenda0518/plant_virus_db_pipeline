@@ -4,7 +4,7 @@
 
 Starts three real services on loopback (no external network, temp databases):
 
-1. ``19.api_gateway/app.py``      — REST API v1 (catalog, datasets, aggregate)
+1. ``src/web/api_gateway/app.py``      — REST API v1 (catalog, datasets, aggregate)
 2. ``tools/analyze_jobs/app.py``  — Analyze job engine (real end_to_end on TMV)
 3. ``agent_runtime/server.py``    — hosted MCP (Streamable HTTP, tools/list, tools/call)
 
@@ -40,10 +40,10 @@ from typing import Any, Dict, List, Optional
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "19.api_gateway"
-ANALYZE_DIR = ROOT / "tools" / "analyze_jobs"
+API_DIR = ROOT / "src/web/api_gateway"
+ANALYZE_DIR = ROOT / "src/web/tools" / "analyze_jobs"
 OUT_DIR = ROOT / "out"
-TMV_FASTA = ROOT / "docs" / "examples" / "input" / "tmv_NC_001367.1.fasta"
+TMV_FASTA = ROOT / "src/web/site" / "examples" / "input" / "tmv_NC_001367.1.fasta"
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 

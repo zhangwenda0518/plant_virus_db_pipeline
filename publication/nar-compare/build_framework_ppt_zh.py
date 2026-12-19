@@ -110,7 +110,7 @@ def s_overview(prs, page):
     cw = (W - 2 * M) / len(vals)
     for i, (v, lab) in enumerate(vals):
         kpi(s, M + i * cw, strip_y + 0.08, cw, v, lab, color=B.RGBColor(0x9F, 0xC4, 0xB1))
-    footer(s, "来源：docs/data/NUMBERS.md；19.api_gateway/registry.py；各模块 README。"
+    footer(s, "来源：data/site/NUMBERS.md；src/web/api_gateway/registry.py；各模块 README。"
               "统计为本库记录数，不代表全球分布。", page)
 
 
@@ -231,7 +231,7 @@ def s_arch(prs, page):
             (":8160 ORF 注释", ":8170 NCBI 提交"),
         ], AMBER, AMBER_L),
         ("数据与运维", 4.88, [
-            ("docs/data", "TSV / JSON · 2.4 GB\n冻结版本 + NUMBERS.md"),
+            ("data/site", "TSV / JSON · 2.4 GB\n冻结版本 + NUMBERS.md"),
             ("缓存", "按数据集懒构建\nSQLite"),
             ("向量 / 图", "可选 PostgreSQL\n+ Qdrant（pv_rag）"),
             ("运维", "nginx + gzip_static\n120 rpm/IP · systemd"),
@@ -309,7 +309,7 @@ def s_evidence(prs, page):
     tb(s, M, 6.08, W - 2 * M, 0.42,
        "设计原则：数据缺失就显示缺失，绝不插补。同一原则贯穿覆盖矩阵、API 证据等级与页面徽标。",
        size=8.6, color=INK, italic=True)
-    footer(s, "门控与审计数字：31.disease_entities（G1–G7）、20.coverage_audit、8.plant-insect 证据分层。", page)
+    footer(s, "门控与审计数字：src/knowledge/disease_entities（G1–G7）、src/tools/coverage_audit、src/tools/plant_insect 证据分层。", page)
 
 
 def s_plan(prs, page):
@@ -366,7 +366,7 @@ def s_plan(prs, page):
     for i, t in enumerate(items):
         tb(s, M + 2.05 + i * 3.55, oy + 0.12, 3.35, 0.46, "· " + t, size=8.4, color=INK,
            spacing=1.08)
-    footer(s, "本 deck 由 docs/data 与各模块 README 生成；重跑 publication/nar-compare/build_framework_ppt_zh.py 即可更新。", page)
+    footer(s, "本 deck 由 data/site 与各模块 README 生成；重跑 publication/nar-compare/build_framework_ppt_zh.py 即可更新。", page)
 
 
 def main() -> int:

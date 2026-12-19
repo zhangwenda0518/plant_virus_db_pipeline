@@ -84,7 +84,7 @@ def test_unpacked(blob,internal):
 
 def make(dest):
     verify();assert render()==checked('literature-check.html')
-    assert checked('literature-check.html')==(ROOT.parents[1]/'docs/help/literature-check.html').read_bytes()
+    assert checked('literature-check.html')==(ROOT.parents[1]/'src/web/site/help/literature-check.html').read_bytes()
     license_file=ROOT.parents[1]/'LICENSE'
     if not license_file.read_bytes().startswith(b'MIT License'):raise ValueError('Confirm the project license')
     primary={n:checked(n) for n in PUBLIC}

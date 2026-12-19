@@ -3,12 +3,12 @@
 """Build full-page AI guides for /viruspage/ from existing bundles.
 
 The guide is a presentation layer, not a new LLM call:
-  * key facts come from docs/data/virus_pages/<slug>.json
+  * key facts come from data/site/virus_pages/<slug>.json
   * narrative sections come from a cached AI summary when available
   * missing sections fall back to deterministic database facts
   * every section carries deep links into the five viruspage modules
 
-Output: docs/data/virus_ai_guides/<slug>.<lang>.json
+Output: data/site/virus_ai_guides/<slug>.<lang>.json
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from virus_counts import module_counts as canonical_module_counts
 from virus_counts import number_qc as canonical_number_qc
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 PAGES = DATA / "virus_pages"
 SUMMARIES = DATA / "virus_ai_summaries"
 OUT = DATA / "virus_ai_guides"

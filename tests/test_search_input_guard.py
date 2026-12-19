@@ -20,7 +20,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs"
+DOCS = ROOT / "src/web/site"
 
 SKIP_DIR_PARTS = {
     "node_modules", "vendor", "venv", ".git", "__pycache__",

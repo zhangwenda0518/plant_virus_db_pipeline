@@ -2,9 +2,9 @@
 # -*- coding: utf-8 -*-
 """scripts/build_data_atlas.py
 
-Builds docs/data/data_atlas.json — the data behind the PVDP Data Atlas page at
+Builds data/site/data_atlas.json — the data behind the PVDP Data Atlas page at
 /statistics/atlas/. Every value is derived from files the site already ships
-(the same snapshots that feed /coverage/, /relations/, /chem/, /statistics/ and
+(the same snapshots that feed /statistics/coverage/, /relations/, /chem/, /statistics/ and
 the dataset overview), so the atlas cannot drift from the rest of the site.
 
 Run from the repository root:
@@ -44,7 +44,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "docs" / "data"
+D = ROOT / "data" / "site"
 OUT = D / "data_atlas.json"
 
 SCHEMA = "pvdb-data-atlas/1.0"
@@ -176,8 +176,8 @@ def build() -> Dict[str, Any]:
     mirna = jload("mirna_stats.json")
     map_path = D / "symptom_records.json"
     symptom_records = jload("symptom_records.json") if map_path.exists() else []
-    onekp_summary = json.loads((ROOT / "13.onekp_virus" / ".cache" / "onekp_summary.json").read_text(encoding="utf-8")) \
-        if (ROOT / "13.onekp_virus" / ".cache" / "onekp_summary.json").exists() else {}
+    onekp_summary = json.loads((ROOT / "src/tools/onekp_virus" / ".cache" / "onekp_summary.json").read_text(encoding="utf-8")) \
+        if (ROOT / "src/tools/onekp_virus" / ".cache" / "onekp_summary.json").exists() else {}
 
     species_total = len(matrix)
     has_ref = sum(1 for r in matrix if (r.get("ref_records") or 0) > 0)
@@ -187,8 +187,8 @@ def build() -> Dict[str, Any]:
     # ---------------------------------------------------------------- KPIs
     kpis = [
         {"label": "Viruses", "label_zh": "病毒物种", "value": species_total,
-         "color": "#087e80", "href": "/coverage/",
-         "note": "Species rows in the coverage snapshot (docs/data/coverage_matrix.json)."},
+         "color": "#087e80", "href": "/statistics/coverage/",
+         "note": "Species rows in the coverage snapshot (data/site/coverage_matrix.json)."},
         {"label": "Host relations", "label_zh": "宿主关联", "value": int(host_tree.get("n_virus_links") or 0),
          "color": "#3d8b57", "href": "/relations/",
          "note": "Virus-host links in host_tree.json (GenBank host layer, plant hosts)."},
@@ -203,7 +203,7 @@ def build() -> Dict[str, Any]:
          "note": "Curated plant-antiviral compounds (compound_index.json)."},
         {"label": "Structure models", "label_zh": "结构模型", "value": int(scale.get("rvpsd_models") or platform.get("rvpsd_models") or 0),
          "color": "#2f7294", "href": "/structures3d/",
-         "note": "RVPSD protein structure models (14.rvpsd_structures index)."},
+         "note": "RVPSD protein structure models (src/tools/rvpsd_structures index)."},
     ]
 
     # ------------------------------------------------------- Entity treemap
@@ -357,7 +357,7 @@ def build() -> Dict[str, Any]:
 
     tax_counts = taxonomy.get("counts", {})
     disease_eppo_links = int(disease_stats.get("eppo_common_name_links") or 0)
-    onekp_pairs_path = ROOT / "13.onekp_virus" / "results" / "virus_host_pairs_all.csv"
+    onekp_pairs_path = ROOT / "src/tools/onekp_virus" / "results" / "virus_host_pairs_all.csv"
     onekp_pairs = max(0, sum(1 for _ in onekp_pairs_path.open(encoding="utf-8", errors="ignore")) - 1) \
         if onekp_pairs_path.exists() else 0
     comp_stats = compounds.get("stats", {})
@@ -518,10 +518,10 @@ def build() -> Dict[str, Any]:
                 "antiviral chemistry layer; the direct group is the PVDP curated plant-virus compound set.",
         "groups": [
             {"label": "General antiviral library", "label_zh": "通用抗病毒化合物库",
-             "source": "docs/data/general_antivirals.json", "scope": "general_antiviral_background",
+             "source": "data/site/general_antivirals.json", "scope": "general_antiviral_background",
              "color": "#65539b", "median_label": "background", **g_bg},
             {"label": "PVDP curated compounds", "label_zh": "PVDP 整理化合物",
-             "source": "docs/data/compound_index.json", "scope": "plant_virus_direct",
+             "source": "data/site/compound_index.json", "scope": "plant_virus_direct",
              "color": "#bb5f55", "median_label": "plant-virus", **g_pv},
         ],
     }
@@ -613,34 +613,34 @@ def build() -> Dict[str, Any]:
         },
         "sequenceFunnel": sequence_funnel,
         "sources": {
-            "kpis": ["docs/data/statistics.json", "docs/data/coverage_matrix.json",
-                     "docs/data/host_tree.json", "docs/data/disease_index_curated_v5.json",
-                     "docs/data/compound_index.json"],
-            "entityTreemap": ["docs/data/coverage_matrix.json", "docs/data/host_tree.json",
-                              "docs/data/disease_index_curated_v5.json", "docs/data/virus_vector_merged.json",
-                              "docs/data/symptom_records.json", "docs/data/control_strategies.json",
-                              "docs/data/compound_index.json", "docs/data/mirna_stats.json",
-                              "docs/data/unified_gallery.json", "docs/data/statistics.json"],
-            "virusFamilyScatter": ["docs/data/coverage_matrix.json", "docs/data/disease_index_curated_v5.json"],
-            "hostSunburst": ["docs/data/host_tree.json"],
-            "coverageRadar": ["docs/data/coverage_matrix.json", "docs/data/coverage_summary.json"],
-            "sourceMatrix": ["docs/data/coverage_matrix.json", "docs/data/host_tree.json",
-                             "docs/data/coverage_summary.json", "docs/data/disease_index_curated_v5.json",
-                             "docs/data/unified_gallery.json", "docs/data/compound_index.json",
-                             "docs/data/virus_vector_merged.json", "docs/data/kb_sources.json",
-                             "docs/data/control_eppo_datasheet.json", "docs/data/reference_taxonomy.json",
-                             "13.onekp_virus/.cache/onekp_summary.json", "13.onekp_virus/results/virus_host_pairs_all.csv"],
-            "molecularWeight": ["docs/data/general_antivirals.json", "docs/data/compound_index.json"],
-            "moleculeScatter": ["docs/data/compound_index.json"],
-            "vectorRose": ["docs/data/virus_vector_merged.json"],
-            "sequenceFunnel": ["docs/data/statistics.json", "docs/data/coverage_matrix.json"],
+            "kpis": ["data/site/statistics.json", "data/site/coverage_matrix.json",
+                     "data/site/host_tree.json", "data/site/disease_index_curated_v5.json",
+                     "data/site/compound_index.json"],
+            "entityTreemap": ["data/site/coverage_matrix.json", "data/site/host_tree.json",
+                              "data/site/disease_index_curated_v5.json", "data/site/virus_vector_merged.json",
+                              "data/site/symptom_records.json", "data/site/control_strategies.json",
+                              "data/site/compound_index.json", "data/site/mirna_stats.json",
+                              "data/site/unified_gallery.json", "data/site/statistics.json"],
+            "virusFamilyScatter": ["data/site/coverage_matrix.json", "data/site/disease_index_curated_v5.json"],
+            "hostSunburst": ["data/site/host_tree.json"],
+            "coverageRadar": ["data/site/coverage_matrix.json", "data/site/coverage_summary.json"],
+            "sourceMatrix": ["data/site/coverage_matrix.json", "data/site/host_tree.json",
+                             "data/site/coverage_summary.json", "data/site/disease_index_curated_v5.json",
+                             "data/site/unified_gallery.json", "data/site/compound_index.json",
+                             "data/site/virus_vector_merged.json", "data/site/kb_sources.json",
+                             "data/site/control_eppo_datasheet.json", "data/site/reference_taxonomy.json",
+                             "src/tools/onekp_virus/.cache/onekp_summary.json", "src/tools/onekp_virus/results/virus_host_pairs_all.csv"],
+            "molecularWeight": ["data/site/general_antivirals.json", "data/site/compound_index.json"],
+            "moleculeScatter": ["data/site/compound_index.json"],
+            "vectorRose": ["data/site/virus_vector_merged.json"],
+            "sequenceFunnel": ["data/site/statistics.json", "data/site/coverage_matrix.json"],
         },
     }
     return doc
 
 
 def main(argv: Iterable[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Build docs/data/data_atlas.json")
+    ap = argparse.ArgumentParser(description="Build data/site/data_atlas.json")
     ap.add_argument("--out", default=str(OUT), help="output JSON path")
     ap.add_argument("--now", default=None, help="override generated_at timestamp (UTC ISO)")
     args = ap.parse_args(list(argv) if argv is not None else None)

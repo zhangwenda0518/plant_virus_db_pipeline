@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Generate the analysis-tool help pages from docs/data/analysis_tools.json.
+"""Generate the analysis-tool help pages from data/site/analysis_tools.json.
 
 Outputs (UTF-8, deterministic, no timestamps other than the schema ``generated``):
 
-  docs/help/parameter-wiki.html
-  docs/help/output-formats.html
-  docs/help/api-tools.html
+  src/web/site/help/parameter-wiki.html
+  src/web/site/help/output-formats.html
+  src/web/site/help/api-tools.html
 
 Run from anywhere:
 
@@ -24,13 +24,13 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA_PATH = ROOT / "docs" / "data" / "analysis_tools.json"
-SITE = "https://39.106.101.94"
+SCHEMA_PATH = ROOT / "data" / "site" / "analysis_tools.json"
+SITE = "https://plantvirusdb.top"
 
 OUTPUTS = {
-    "parameter-wiki": ROOT / "docs" / "help" / "parameter-wiki.html",
-    "output-formats": ROOT / "docs" / "help" / "output-formats.html",
-    "api-tools": ROOT / "docs" / "help" / "api-tools.html",
+    "parameter-wiki": ROOT / "src/web/site" / "help" / "parameter-wiki.html",
+    "output-formats": ROOT / "src/web/site" / "help" / "output-formats.html",
+    "api-tools": ROOT / "src/web/site" / "help" / "api-tools.html",
 }
 
 CSS = """
@@ -281,7 +281,7 @@ def version_badge(schema: dict[str, Any]) -> str:
         code(schema.get("schema", "")),
         code(schema.get("generated", "")),
         code(schema.get("data_version", "")),
-        code("docs/data/analysis_tools.json"),
+        code("data/site/analysis_tools.json"),
     )
 
 
@@ -457,7 +457,7 @@ def build_parameter_wiki(schema: dict[str, Any]) -> str:
     return page(
         "Parameter Wiki — Plant Virus DB",
         "参数百科 — 植物病毒数据库",
-        "Generated parameter reference for the PVDB analysis workflow and tool pages: type, default, range or options and help text from docs/data/analysis_tools.json.",
+        "Generated parameter reference for the PVDB analysis workflow and tool pages: type, default, range or options and help text from data/site/analysis_tools.json.",
         "/help/parameter-wiki.html",
         hero,
         "\n".join(body_parts),
@@ -623,7 +623,7 @@ def build_api_tools(schema: dict[str, Any]) -> str:
         '<div class="legend warn"><b>%s</b> %s <code>python scripts/build_analysis_docs.py</code> %s</div>'
         % (
             esc("Generated file — do not edit by hand."),
-            esc("This page and the parameter/output help pages are generated from docs/data/analysis_tools.json. Regenerate with"),
+            esc("This page and the parameter/output help pages are generated from data/site/analysis_tools.json. Regenerate with"),
             esc("; add --check to verify that committed HTML is up to date."),
         )
     )

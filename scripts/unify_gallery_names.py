@@ -35,9 +35,9 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 GALLERY = DATA / "unified_gallery.json"
-MATRIX = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+MATRIX = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
 MIN_KEY = 12
 
 

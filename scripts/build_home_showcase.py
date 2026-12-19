@@ -6,7 +6,7 @@ genome maps, RNA 2D structures, protein 3D models and the virome cloud.
 Loading the full source files (7 MB gallery, 111 MB genome-map tree, 20 MB
 structure index) on every homepage visit would be wasteful, so this script
 picks deterministic, curated subsets and writes one small JSON:
-``docs/data/home_showcase.json``.
+``data/site/home_showcase.json``.
 
 Selection rules
 ---------------
@@ -30,13 +30,13 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs"
+DOCS = ROOT / "src/web/site"
 GALLERY = DOCS / "data" / "unified_gallery.json"
 GENOME_INDEX = DOCS / "data" / "genome_maps" / "index.json"
 RNA_ROWS = DOCS / "data" / "rna_2d_structures.json"
 RNA_PLOT_DIR = DOCS / "data" / "rna_svg_rnaplot"
-STRUCT_INDEX = ROOT / "14.rvpsd_structures" / "webapp" / "data" / "structures_index.json"
-STRUCT_PDB_DIR = ROOT / "14.rvpsd_structures" / "webapp" / "structures_fullatom"
+STRUCT_INDEX = ROOT / "src/tools/rvpsd_structures" / "webapp" / "data" / "structures_index.json"
+STRUCT_PDB_DIR = ROOT / "src/tools/rvpsd_structures" / "webapp" / "structures_fullatom"
 OUTBREAK_CONTEXT = DOCS / "data" / "outbreak_context.json"
 WORLD_PATHS = DOCS / "data" / "visitor_world_paths.json"
 COUNTRY_NAMES = DOCS / "data" / "country_names.json"

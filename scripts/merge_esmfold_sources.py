@@ -6,13 +6,13 @@ Record the ESMFold models in the merged structure index.
 
 Background
 ----------
-`15.uniprot_plant_virus_structures/structures_esmfold2{,_batch2}/` holds 286
+`src/tools/uniprot_structures/structures_esmfold2{,_batch2}/` holds 286
 models folded with the free ESM Atlas API (scripts/predict_missing_esmfold.py).
 The merged index only has a single `src` per protein, so those models were
 invisible: 239 proteins are labelled AF3 only, 47 are missing entirely.
 
 This script keeps one record per protein but adds a `srcs` list (the schema the
-/coverage/ overview already assumes: "one record can carry several sources"):
+/statistics/coverage/ overview already assumes: "one record can carry several sources"):
     existing protein  -> append "ESMFold2" to srcs
     absent protein    -> new record, src=srcs=["ESMFold2"], species resolved by
                          the genome accession prefix of the protein id
@@ -31,8 +31,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MOD = ROOT / "15.uniprot_plant_virus_structures"
-REF_CDS = ROOT / "24.orf_annotation" / "static_data" / "reference_cds.tsv"
+MOD = ROOT / "src/tools/uniprot_structures"
+REF_CDS = ROOT / "src/db_builder/orf_annotation" / "static_data" / "reference_cds.tsv"
 INDEX = MOD / "webapp" / "data" / "structures_index_merged.json"
 DIRS = [("structures_esmfold2", "../structures_esmfold2/"),
         ("structures_esmfold2_batch2", "../structures_esmfold2_batch2/"),

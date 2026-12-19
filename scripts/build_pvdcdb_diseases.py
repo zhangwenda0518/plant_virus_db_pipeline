@@ -10,7 +10,7 @@ Inputs (snapshots, see scripts/data/):
   pvd_virus_disease.json       virus -> [disease names] (from virus-disease relations)
   pvd_disease_symptom.json     disease -> symptom relations (symptom_source_id slugs)
 
-Output: docs/data/pvdcdb_diseases.json
+Output: data/site/pvdcdb_diseases.json
   [{ "id", "name", "v": [virus names], "s": [symptom labels], "nh": host_count }]
   Only diseases whose normalized name does NOT match our 379 curated names.
   Virus/symptom lists are capped so the file stays small (~0.4 MB raw).
@@ -21,7 +21,7 @@ import re
 import collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 RAW = os.path.join(ROOT, "scripts", "data")
 
 

@@ -15,8 +15,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-BUILD = os.path.join(ROOT, "38.symptom_differential", "build_index.py")
-DATA = os.path.join(ROOT, "docs", "data", "symptom_differential.json")
+BUILD = os.path.join(ROOT, "src/tools/symptom_differential", "build_index.py")
+DATA = os.path.join(ROOT, "data", "site", "symptom_differential.json")
 
 
 @pytest.fixture(scope="module")

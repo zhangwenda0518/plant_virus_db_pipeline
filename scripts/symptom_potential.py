@@ -24,10 +24,10 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "47.literature_gapfill"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src/knowledge/literature_gapfill"))
 import extract_gapfill as EX  # noqa: E402
 
-HERE = Path(__file__).resolve().parent.parent / "47.literature_gapfill"
+HERE = Path(__file__).resolve().parent.parent / "src/knowledge/literature_gapfill"
 
 
 def load_results() -> list[dict]:
@@ -108,7 +108,7 @@ def main() -> None:
     print(f"\ncurrently attributed (name inside the sentence): 645 sentences / 186 species")
 
     # How much of this is actually a gap in the library?
-    matrix = HERE.parent / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+    matrix = HERE.parent / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
     if matrix.exists():
         import csv as _csv
         gap_sym, gap_photo = set(), set()

@@ -3,13 +3,13 @@
 """
 scripts/fetch_dpv_missing.py
 
-补齐 DPVweb 官方编号与本地 ``6.knowledge_rag/databases/dpv_md/`` 镜像的差额。
+补齐 DPVweb 官方编号与本地 ``src/knowledge/rag/databases/dpv_md/`` 镜像的差额。
 
 - 官方编号表：https://www.dpvweb.net/dpv/number-index
-- 本地已有编号：docs/data/dpv_descriptions.json
+- 本地已有编号：data/site/dpv_descriptions.json
 - 对每个缺口抓 ``/dpv/showdpv/?dpvno=N``，转成与现有 dpv_md 同结构的 Markdown；
-  图片存到 ``6.knowledge_rag/pv_rag/rag-db/dpv_database/images/`` 和
-  ``docs/data/dpv_images/``。
+  图片存到 ``src/knowledge/rag/pv_rag/rag-db/dpv_database/images/`` 和
+  ``data/site/dpv_images/``。
 - 已存在的 ``*_DPV<N>.md`` 会跳过；服务器 500 的编号记录后继续。
 
 注意：补的是**旧版描述**（同物种已有新版时）以及官方新增编号；DPV 的
@@ -35,11 +35,11 @@ import requests
 from bs4 import BeautifulSoup, NavigableString
 
 ROOT = Path(__file__).resolve().parents[1]
-DPV_MD = ROOT / "6.knowledge_rag" / "databases" / "dpv_md"
-DPV_JSON = ROOT / "docs" / "data" / "dpv_descriptions.json"
+DPV_MD = ROOT / "src/knowledge/rag" / "databases" / "dpv_md"
+DPV_JSON = ROOT / "data" / "site" / "dpv_descriptions.json"
 IMG_DIRS = [
-    ROOT / "6.knowledge_rag" / "pv_rag" / "rag-db" / "dpv_database" / "images",
-    ROOT / "docs" / "data" / "dpv_images",
+    ROOT / "src/knowledge/rag" / "pv_rag" / "rag-db" / "dpv_database" / "images",
+    ROOT / "data" / "site" / "dpv_images",
 ]
 BASE = "https://www.dpvweb.net"
 NUMBER_INDEX = BASE + "/dpv/number-index"

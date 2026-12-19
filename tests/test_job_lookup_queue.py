@@ -16,8 +16,8 @@ from flask import Flask
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "tools"))
-sys.path.insert(0, str(ROOT / "tools" / "vgv_jobs"))
+sys.path.insert(0, str(ROOT / "src/web/tools"))
+sys.path.insert(0, str(ROOT / "src/web/tools" / "vgv_jobs"))
 
 import pvdb_jobs as jobs  # noqa: E402
 import pvdb_sso  # noqa: E402

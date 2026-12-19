@@ -16,7 +16,7 @@ HOME='https://39.106.101.94'
 READER='/help/literature-check.html'
 ROOT=Path(__file__).resolve().parents[1].parent
 SOURCE=ROOT/'publication/pvdp-readiness-20261218'
-DOCS=ROOT/'docs'
+DOCS=ROOT/'src/web/site'
 FAKE='https://results.invalid/'
 DISPLAY_NAMES=('summary_table','summary_tsv','output_manifest','format_help','guidance','absence_explained',
                'source_anchor','manifest_inline','zip_action','personal_return','output_readme','example_return')

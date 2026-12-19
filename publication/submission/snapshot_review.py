@@ -63,7 +63,7 @@ def classify_legacy(rows, links):
 
 
 def crosswalk(root,edition):
-    rc=root/'docs/release'/edition;data=root/'docs/data'
+    rc=root/'src/web/site/release'/edition;data=root/'data/site'
     m=json.loads((rc/'manifest.json').read_bytes())
     expected={}
     for name,values in {**m['tables'],'coverage':m['coverage'],'evidence':m['evidence'],

@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-JS = ROOT / "docs" / "lib" / "ai-assistant.js"
+JS = ROOT / "src/web/site" / "lib" / "ai-assistant.js"
 
 
 def test_task_mode_removed_and_agent_mode_is_the_task_entry():

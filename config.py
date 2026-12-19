@@ -21,7 +21,7 @@ PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 def _env_or(key: str, default: str) -> str:
     return os.environ.get(f"PVDB_{key}", default)
 
-DATA_DIR = _env_or("DATA_DIR", os.path.join(PROJECT_ROOT, "docs", "data"))
+DATA_DIR = _env_or("DATA_DIR", os.path.join(PROJECT_ROOT, "data", "site"))
 
 # ── 流水线产出文件 ──────────────────────────────────────
 PIPELINE_OUTPUTS = {
@@ -58,10 +58,10 @@ HOST_OUTPUTS = {
     "family_prob":  os.path.join(HOST_DIR, "family_host_probability.tsv"),
 }
 
-# ── 蛋白功能 / 结构域注释产出 (23.protein_annotation) ───────────
+# ── 蛋白功能 / 结构域注释产出 (src/db_builder/protein_annotation) ───────────
 # 表格由 analysis/protein_annotation/ 生成；文件缺失时模块回退到
-# 23.protein_annotation/sample_data/，页面显示 SAMPLE DATA 横幅。
-PROTEIN_ANN_DIR = _env_or("PROTEIN_ANN_DIR", os.path.join(PROJECT_ROOT, "analysis", "protein_annotation"))
+# src/db_builder/protein_annotation/sample_data/，页面显示 SAMPLE DATA 横幅。
+PROTEIN_ANN_DIR = _env_or("PROTEIN_ANN_DIR", os.path.join(PROJECT_ROOT, "data/analysis", "protein_annotation"))
 PROTEIN_ANN_OUTPUTS = {
     "cds_annot":   _env_or("PROTEIN_ANN_CDS",   os.path.join(PROTEIN_ANN_DIR, "cds_annot.tsv")),
     "families":    _env_or("PROTEIN_ANN_FAMILIES", os.path.join(PROTEIN_ANN_DIR, "families.tsv")),
@@ -69,16 +69,16 @@ PROTEIN_ANN_OUTPUTS = {
     "synonyms":    _env_or("PROTEIN_ANN_SYNONYMS", os.path.join(PROTEIN_ANN_DIR, "synonyms.tsv")),
     "conflicts":   _env_or("PROTEIN_ANN_CONFLICTS", os.path.join(PROTEIN_ANN_DIR, "conflicts.tsv")),
     "sign2func":   _env_or("PROTEIN_ANN_SIGN2FUNC", os.path.join(PROTEIN_ANN_DIR, "sign2func.tsv")),
-    # 结构 / 旧注释回退（只读；23.protein_annotation 的 gen_sample.py 使用）
-    "structures_index": os.path.join(PROJECT_ROOT, "15.uniprot_plant_virus_structures", "structures_index.tsv"),
-    "hyp_annotated":    os.path.join(PROJECT_ROOT, "analysis", "hyp_protein", "F_hyp_annotated.tsv"),
-    "all_cds_annotated": os.path.join(PROJECT_ROOT, "analysis", "hyp_protein", "F_all_cds_annotated.tsv"),
-    "sample_dir":       os.path.join(PROJECT_ROOT, "23.protein_annotation", "sample_data"),
+    # 结构 / 旧注释回退（只读；src/db_builder/protein_annotation 的 gen_sample.py 使用）
+    "structures_index": os.path.join(PROJECT_ROOT, "src/tools/uniprot_structures", "structures_index.tsv"),
+    "hyp_annotated":    os.path.join(PROJECT_ROOT, "data/analysis", "hyp_protein", "F_hyp_annotated.tsv"),
+    "all_cds_annotated": os.path.join(PROJECT_ROOT, "data/analysis", "hyp_protein", "F_all_cds_annotated.tsv"),
+    "sample_dir":       os.path.join(PROJECT_ROOT, "src/db_builder/protein_annotation", "sample_data"),
 }
 
-# ── 基因组图谱 (41.genome_maps) ─────────────────────────
+# ── 基因组图谱 (src/tools/genome_maps) ─────────────────────────
 # gbdraw 批量生成的 SVG 圈图/线图；index.json 按物种 slug 索引。
-# 其他模块按 docs/data/genome_maps/index.json 的 segments[].svg 引用。
+# 其他模块按 data/site/genome_maps/index.json 的 segments[].svg 引用。
 GENOME_MAPS_DIR = _env_or("GENOME_MAPS_DIR", os.path.join(DATA_DIR, "genome_maps"))
 GENOME_MAPS_INDEX = os.path.join(GENOME_MAPS_DIR, "index.json")
 

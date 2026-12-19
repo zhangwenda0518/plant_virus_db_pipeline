@@ -3,14 +3,14 @@
 """Build the reference-page taxonomy tree from ICTV MSL41 + plant scope.
 
 Inputs (read-only):
-  5.host_classify/network_audit_20261108/VMR_MSL41.v1.20260729.xlsx
+  src/db_builder/host_classify/network_audit_20261108/VMR_MSL41.v1.20260729.xlsx
       ICTV Virus Metadata Resource, full ranks:
       Realm > Kingdom > Phylum > Class > Order > Family > Genus > Species
-  docs/data/species_crosswalk.tsv
+  data/site/species_crosswalk.tsv
       the project's 5,098-species plant-virus scope (via scripts/plant_scope.py)
 
 Output:
-  docs/data/reference_taxonomy.json
+  data/site/reference_taxonomy.json
       rooted tree for /reference/segmented.html and /reference/nonsegmented.html
       Node counts are species counts in the plant scope. Species names are
       attached at the deepest node; the browser unions descendants for
@@ -46,8 +46,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import plant_scope as ps  # noqa: E402
 
-VMR_PATH = ROOT / "5.host_classify" / "network_audit_20261108" / "VMR_MSL41.v1.20260729.xlsx"
-OUT_PATH = ROOT / "docs" / "data" / "reference_taxonomy.json"
+VMR_PATH = ROOT / "src/db_builder/host_classify" / "network_audit_20261108" / "VMR_MSL41.v1.20260729.xlsx"
+OUT_PATH = ROOT / "data" / "site" / "reference_taxonomy.json"
 
 RANKS = ["realm", "kingdom", "phylum", "class", "order", "family", "genus"]
 VMR_FIELDS = ["Realm", "Kingdom", "Phylum", "Class", "Order", "Family", "Genus"]
@@ -364,7 +364,7 @@ def main(argv=None) -> int:
                 "sha256": sha256(vmr_path),
                 "bytes": vmr_path.stat().st_size,
             },
-            "species_crosswalk": "docs/data/species_crosswalk.tsv",
+            "species_crosswalk": "data/site/species_crosswalk.tsv",
         },
         "ranks": RANKS,
         "counts": {

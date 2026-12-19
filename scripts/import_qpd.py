@@ -25,10 +25,10 @@ import sys
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "51.outbreak_context"))
+sys.path.insert(0, os.path.join(ROOT, "src/knowledge/outbreak_context"))
 import normalize  # noqa: E402
 
-OUTDIR = os.path.join(ROOT, "docs", "data")
+OUTDIR = os.path.join(ROOT, "data", "site")
 BASE = "https://qpests.insect-genome.com"
 UA = "PlantVirusDB-QPD-benchmark/1.0 (+public QPD pages; cite QPD)"
 VIRUS_CATEGORY = "Viruses/Viroids"

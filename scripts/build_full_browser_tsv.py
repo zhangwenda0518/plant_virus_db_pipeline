@@ -5,16 +5,16 @@
 The full table is ~68 MB / 213k rows, which is slow to download and parse in a
 browser.  This script produces:
 
-  docs/data/Plant_Virus_Full.Segmented.Info.tsv    (~16 MB raw / 1.1 MB gz)
-  docs/data/Plant_Virus_Full.NonSegmented.Info.tsv (~53 MB raw / 3.6 MB gz)
-  docs/data/full_sequence_facets.json              (family/segment/species facets)
+  data/site/Plant_Virus_Full.Segmented.Info.tsv    (~16 MB raw / 1.1 MB gz)
+  data/site/Plant_Virus_Full.NonSegmented.Info.tsv (~53 MB raw / 3.6 MB gz)
+  data/site/full_sequence_facets.json              (family/segment/species facets)
 
 plus .gz / .br companions so nginx gzip_static / brotli_static can serve
 compressed payloads without per-request CPU.
 
 Usage:
   python3 scripts/build_full_browser_tsv.py
-  python3 scripts/build_full_browser_tsv.py --full docs/data/Plant_Virus_Full.Info.tsv
+  python3 scripts/build_full_browser_tsv.py --full data/site/Plant_Virus_Full.Info.tsv
 """
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_FULL = ROOT / "docs" / "data" / "Plant_Virus_Full.Info.tsv"
-DEFAULT_REF = ROOT / "docs" / "data" / "Plant_Virus_Ref.nr.Info.tsv"
+DEFAULT_FULL = ROOT / "data" / "site" / "Plant_Virus_Full.Info.tsv"
+DEFAULT_REF = ROOT / "data" / "site" / "Plant_Virus_Ref.nr.Info.tsv"
 
 
 def gzip_file(path: Path, level: int = 9) -> int:
@@ -136,7 +136,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", default=str(DEFAULT_FULL))
     ap.add_argument("--ref", default=str(DEFAULT_REF))
-    ap.add_argument("--outdir", default=str(ROOT / "docs" / "data"))
+    ap.add_argument("--outdir", default=str(ROOT / "data" / "site"))
     args = ap.parse_args()
 
     full = Path(args.full)

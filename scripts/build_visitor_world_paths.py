@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """Build compact SVG country paths for the homepage visitor map.
 
-Reads docs/data/world.json (GeoJSON FeatureCollection) and writes
-docs/data/visitor_world_paths.json: {country name: "M…L…Z"} with a Mercator
+Reads data/site/world.json (GeoJSON FeatureCollection) and writes
+data/site/visitor_world_paths.json: {country name: "M…L…Z"} with a Mercator
 projection into a 1000×500 viewBox. The homepage then only fetches the small
 path file plus visitor_map.json and colours countries by unique visitors.
 
@@ -15,8 +15,8 @@ import math
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "docs", "data", "world.json")
-OUT = os.path.join(ROOT, "docs", "data", "visitor_world_paths.json")
+SRC = os.path.join(ROOT, "data", "site", "world.json")
+OUT = os.path.join(ROOT, "data", "site", "visitor_world_paths.json")
 W, H = 1000.0, 500.0
 
 

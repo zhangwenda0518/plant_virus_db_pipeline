@@ -1,0 +1,15 @@
+[Unit]
+Description=Identify Classification API
+After=network.target
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/plant_virus_db/plant_virus_db_pipeline/src/tools/identify
+# Developer-mode admin endpoints (task center cancel / clear / full history).
+# Put PVDB_ADMIN_TOKEN=<long-random-token> in this root-only file, then restart.
+# Without it, task-management endpoints return 403 (read-only summary still works).
+EnvironmentFile=-/etc/plant_virus-db/admin.env
+ExecStart=/usr/local/bin/gunicorn -w 1 --threads 4 -b 127.0.0.1:5004 identify_api:app --timeout 900 --graceful-timeout 60 --access-logfile /var/log/identify-api-access.log --error-logfile /var/log/identify-api-error.log --log-level warning
+Restart=always
+[Install]
+WantedBy=multi-user.target

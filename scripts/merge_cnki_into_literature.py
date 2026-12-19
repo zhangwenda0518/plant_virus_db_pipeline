@@ -18,9 +18,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAIN = ROOT / "docs" / "data" / "literature_backfill" / "species_pmid_map.json"
-CNKI = ROOT / "docs" / "data" / "cnki_literature" / "cnki_species_map.json"
-COMBINED = ROOT / "docs" / "data" / "literature_backfill" / "species_literature_combined.tsv"
+MAIN = ROOT / "data" / "site" / "literature_backfill" / "species_pmid_map.json"
+CNKI = ROOT / "data" / "site" / "cnki_literature" / "cnki_species_map.json"
+COMBINED = ROOT / "data" / "site" / "literature_backfill" / "species_literature_combined.tsv"
 
 
 def main() -> int:

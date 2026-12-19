@@ -8,7 +8,7 @@ scripts/normalize_species_basename.py
 
 背景
 ----
-docs/data/species_crosswalk.tsv 的 ictv_name 里混进了一批 GenBank 分离株级记录，
+data/site/species_crosswalk.tsv 的 ictv_name 里混进了一批 GenBank 分离株级记录，
 它们把分离株、采样地、甚至宿主植物写进了名字：
 
     Ageratum Yellow vein China virus - OX1
@@ -72,7 +72,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 CROSSWALK = DATA / "species_crosswalk.tsv"
 NAME_MAPPING = DATA / "name_mapping.tsv"
 FULL_INFO = DATA / "Plant_Virus_Full.Info.tsv"
@@ -370,7 +370,7 @@ def main() -> int:
             print(f"[write] {path.relative_to(ROOT)} 改了 {n} 个字段")
 
     print("\n完成。请重跑审计核对：")
-    print("  python 20.coverage_audit/audit_coverage.py")
+    print("  python src/tools/coverage_audit/audit_coverage.py")
     return 0
 
 

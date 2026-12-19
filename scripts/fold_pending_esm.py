@@ -4,8 +4,8 @@
 
 Fold the missing reference proteins that fit the free ESM Atlas API (<=400 aa).
 
-Input : docs/data/pending_protein_models.faa   (queue produced by build_protein_gap.py)
-        ../../24.orf_annotation/static_data/reference_cds.tsv (protein_id -> genome)
+Input : data/site/pending_protein_models.faa   (queue produced by build_protein_gap.py)
+        ../../src/db_builder/orf_annotation/static_data/reference_cds.tsv (protein_id -> genome)
 Output: ../structures_esmfold2_batch3/<genome>_prot_<protein_id>_1.pdb + results.tsv
 
 The file name keeps the `<genome>_prot_<acc>_1` convention so
@@ -28,10 +28,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "docs" / "data"
+D = ROOT / "data" / "site"
 QUEUE = D / "pending_protein_models.faa"
-REF_CDS = ROOT / "24.orf_annotation" / "static_data" / "reference_cds.tsv"
-OUT = ROOT / "15.uniprot_plant_virus_structures" / "structures_esmfold2_batch3"
+REF_CDS = ROOT / "src/db_builder/orf_annotation" / "static_data" / "reference_cds.tsv"
+OUT = ROOT / "src/tools/uniprot_structures" / "structures_esmfold2_batch3"
 RESULTS = OUT / "results.tsv"
 URL = "https://api.esmatlas.com/foldSequence/v1/pdb/"
 

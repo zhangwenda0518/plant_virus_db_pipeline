@@ -10,7 +10,7 @@ BASE='https://pvdb.test'
 
 
 def local(route):
-    u=urlsplit(route.request.url); root=(ROOT/'docs').resolve()
+    u=urlsplit(route.request.url); root=(ROOT/'src/web/site').resolve()
     f=(root/unquote(u.path).lstrip('/')).resolve()
     if f.is_dir(): f=f/'index.html'
     if u.hostname!='pvdb.test' or not f.is_relative_to(root) or not f.is_file() or f.stat().st_size>3000000:

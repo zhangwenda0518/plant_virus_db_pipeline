@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build docs/data/differential_lexicon.json for the /diseases/ differential mode.
+"""Build data/site/differential_lexicon.json for the /diseases/ differential mode.
 
 The /differential/ page loaded a 6 MB index (records + indices) just to render a
 51-tag symptom lexicon, a host datalist and the alias map. /diseases/ already has
-the records (docs/data/symptom_records.json), so only the small lookup layer is
+the records (data/site/symptom_records.json), so only the small lookup layer is
 needed here.
 
-Input : docs/data/symptom_differential.json
-Output: docs/data/differential_lexicon.json
+Input : data/site/symptom_differential.json
+Output: data/site/differential_lexicon.json
   {meta, lexicon:[{key,zh,en,category,zh_aliases,en_aliases,count}],
    categories:[{key,zh,en,count}], hosts:[top 500], host_aliases}
 """
@@ -18,7 +18,7 @@ import json
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 SRC = os.path.join(DATA, "symptom_differential.json")
 OUT = os.path.join(DATA, "differential_lexicon.json")
 

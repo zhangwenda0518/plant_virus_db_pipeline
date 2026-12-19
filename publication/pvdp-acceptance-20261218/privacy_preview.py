@@ -17,9 +17,9 @@ PY=(NEW,'tools/vgv_jobs/store.py','tools/vgv_jobs/app.py','tools/vgv_jobs/accoun
     'tools/vgv_jobs/admin.py','tools/vgv_jobs/task_center.py','tools/pvdb_sso.py',
     'tools/pvdb_jobs.py','tools/analyze_jobs/app.py','tools/evolution_example_archive.py')
 # Changed lines of the reviewed HTML only. Exclude concurrent nav, SEO and workbench edits.
-COPY={'docs/analyze/index.html':{49},'docs/tools/evolution/index.html':{185,306},
-      'docs/tools/evolution/app/index.html':{949,985},'docs/terms.html':{67},
-      'docs/privacy.html':{47,49,55,68,71,75,78}}
+COPY={'src/web/site/analyze/index.html':{49},'src/web/site/tools/evolution/index.html':{185,306},
+      'src/web/site/tools/evolution/app/index.html':{949,985},'src/web/site/terms.html':{67},
+      'src/web/site/privacy.html':{47,49,55,68,71,75,78}}
 FILES=(*PY,*COPY)
 CHECKS={'tools/vgv_jobs/app.py':['submit'],'tools/vgv_jobs/store.py':['insert_job'],
         'tools/analyze_jobs/app.py':['_register_job'],'tools/vgv_jobs/task_center.py':['_can_view_job'],

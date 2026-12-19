@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build docs/data/disease_layers_index.json.
+"""Build data/site/disease_layers_index.json.
 
 Cross-layer index that links disease entities to the symptom-photo gallery,
 control & detection records and the regulatory registry.
@@ -12,7 +12,7 @@ Join strategy
   `virus` (ICTV-style species names), the regulatory registry carries
   `virus_ictv_name` and `virus_name_raw`;
 * every name is normalised (lower-case alphanumerics) and canonicalised through
-  docs/data/virus_aliases.json before comparison.
+  data/site/virus_aliases.json before comparison.
 
 The output is deliberately small: only per-disease virus keys, record counts,
 symptom keys and a reverse virus index.  Pages still lazy-load the heavy layer
@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 
 
 def norm(value: object) -> str:
@@ -234,7 +234,7 @@ def main() -> None:
     ap.add_argument("--photos", default="unified_gallery.json")
     ap.add_argument("--control", default="control_index_v2.json")
     ap.add_argument("--regulatory", default="virus_regulatory_status.json")
-    ap.add_argument("--out", default="docs/data/disease_layers_index.json")
+    ap.add_argument("--out", default="data/site/disease_layers_index.json")
     args = ap.parse_args()
 
     doc = build(args)

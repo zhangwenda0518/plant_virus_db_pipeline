@@ -5,7 +5,7 @@
 Reconcile the protein counts that keep looking inconsistent:
 
     29,059  full-layer proteins          (Plant_Virus_proteins.faa)
-    22,110  reference CDS                (24.orf_annotation reference_cds.tsv)
+    22,110  reference CDS                (src/db_builder/orf_annotation reference_cds.tsv)
     ~19,970 reference proteins with >=1 structure
     53,240  structure records            (structures_index_merged.json)
     ~31,485 of those sit outside the reference protein IDs (UniProt universe)
@@ -26,13 +26,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "docs" / "data"
+D = ROOT / "data" / "site"
 OUT = D / "protein_accounting.json"
 
-REF_CDS = ROOT / "24.orf_annotation" / "static_data" / "reference_cds.tsv"
+REF_CDS = ROOT / "src/db_builder/orf_annotation" / "static_data" / "reference_cds.tsv"
 STRUCT = Path(os.environ.get(
     "PVDB_STRUCT_INDEX",
-    ROOT / "15.uniprot_plant_virus_structures" / "webapp" / "data" /
+    ROOT / "src/tools/uniprot_structures" / "webapp" / "data" /
     "structures_index_merged.json"))
 FAA = D / "Plant_Virus_proteins.faa"
 
@@ -106,8 +106,8 @@ def main() -> int:
         "structure_records_total": struct_total,
         "structure_records_unmatched": struct_total - matched_records,
         "sources": {
-            "full": "docs/data/Plant_Virus_proteins.faa",
-            "reference": "24.orf_annotation/static_data/reference_cds.tsv",
+            "full": "data/site/Plant_Virus_proteins.faa",
+            "reference": "src/db_builder/orf_annotation/static_data/reference_cds.tsv",
             "structures": str(STRUCT.relative_to(ROOT)) if STRUCT.is_absolute() else str(STRUCT),
         },
         "note": ("Join key = protein accession, trailing segment suffix stripped. "

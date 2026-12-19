@@ -11,8 +11,8 @@ After the record merge, some rows still lack host / symptoms / tissue:
   - 1,359 PVDCDB rows without host
 
 Two free/local sources are already in the repo:
-  docs/data/dpv_descriptions.json          363 DPV datasheets, sectioned
-  docs/data/host_analysis/virus_host_range.tsv + host_name_bridge.tsv
+  data/site/dpv_descriptions.json          363 DPV datasheets, sectioned
+  data/site/host_analysis/virus_host_range.tsv + host_name_bridge.tsv
 
 This script extracts, per gap virus:
   hosts   Latin binomials from the DPV "Host Range and Symptomatology" section,
@@ -21,7 +21,7 @@ This script extracts, per gap virus:
   source  "DPV_text" (or "DeepSeek_search" with --deepseek N)
   quotes + url + dpv_no
 
-Output: docs/data/gap_supplement.json
+Output: data/site/gap_supplement.json
   {meta:{...}, viruses:{<normalised name>:{display,hosts,symptoms,parts,source,url,dpv_no,quotes,confidence}}}
 
 The page uses it as a fallback between same-virus records (V) and name
@@ -40,7 +40,7 @@ import urllib.request
 from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 
 
 def norm(s):
@@ -401,7 +401,7 @@ def main():
 
     if args.deepseek:
         key = ""
-        src = os.path.join(ROOT, "21.symptom_harvest", "harvest_symptoms.py")
+        src = os.path.join(ROOT, "src/knowledge/symptom_harvest", "harvest_symptoms.py")
         if os.path.exists(src):
             m = re.search(r"DEFAULT_KEY\s*=\s*['\"]([^'\"]+)", open(src, encoding="utf-8").read())
             key = m.group(1) if m else ""

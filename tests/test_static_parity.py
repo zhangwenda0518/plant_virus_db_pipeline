@@ -4,7 +4,7 @@
 Run: python -m pytest tests/test_static_parity.py -q
 
 The test module is skipped until ``scripts/build_static_api.py --all`` has
-produced ``docs/api/v1/manifest.json``.  No server is started.  Optional live
+produced ``src/web/site/api/v1/manifest.json``.  No server is started.  Optional live
 parity runs only when ``PVDB_API_URL`` is set.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs"
+DOCS = ROOT / "src/web/site"
 API_DIR = DOCS / "api" / "v1"
 MANIFEST_PATH = API_DIR / "manifest.json"
 SKELETON_PATH = API_DIR / "skeleton.json"
@@ -186,7 +186,7 @@ def test_d_shard_sizes_and_parse(manifest):
         if path.is_file():
             total += path.stat().st_size
     assert total <= MAX_TOTAL_BYTES, (
-        "docs/api is %.2f MB > 20 MB" % (total / (1024.0 * 1024.0))
+        "src/web/site/api is %.2f MB > 20 MB" % (total / (1024.0 * 1024.0))
     )
 
 

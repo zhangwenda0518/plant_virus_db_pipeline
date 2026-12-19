@@ -23,7 +23,7 @@ License (https://viralzone.expasy.org/872): CC BY 4.0, credit ViralZone as
 the source.  Images are downloaded next to the JSON so the site does not
 hot-link to expasy.org.
 
-Outputs (all under ``docs/data/viralzone/``):
+Outputs (all under ``data/site/viralzone/``):
 
     plant_factsheets.json   parsed factsheets, keyed by ViralZone page id
     name_index.json         normalised name -> page id (for cross-links)
@@ -56,7 +56,7 @@ from bs4 import BeautifulSoup, Tag
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "data" / "viralzone" / "cache"
-OUT = ROOT / "docs" / "data" / "viralzone"
+OUT = ROOT / "data" / "site" / "viralzone"
 IMG_DIR = OUT / "images"
 
 BASE = "https://viralzone.expasy.org"
@@ -574,7 +574,7 @@ def download_images(sess: requests.Session, records: dict[int, dict],
 # Cross-reference against the local snapshot
 # --------------------------------------------------------------------------- #
 def load_local_taxonomy() -> tuple[dict[str, dict], dict[str, str]]:
-    path = ROOT / "docs" / "data" / "reference_taxonomy.json"
+    path = ROOT / "data" / "site" / "reference_taxonomy.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     families: dict[str, dict] = {}
     species_index: dict[str, str] = {}
@@ -602,7 +602,7 @@ def load_local_taxonomy() -> tuple[dict[str, dict], dict[str, str]]:
 
 
 def load_aliases() -> dict[str, str]:
-    path = ROOT / "docs" / "data" / "virus_aliases.json"
+    path = ROOT / "data" / "site" / "virus_aliases.json"
     if not path.exists():
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))

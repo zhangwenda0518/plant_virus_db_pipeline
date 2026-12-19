@@ -17,10 +17,10 @@ FIELDS={
 }
 
 def make_contract(docs,edition):
-    folder=docs/'release'/edition
+    folder=src/web/site/'release'/edition
     raw=(folder/'manifest.json').read_bytes()
     m=json.loads(raw)
-    stamp=(docs/'data/DATA_VERSION').read_bytes()
+    stamp=(src/web/site/'data/DATA_VERSION').read_bytes()
     d=dict(row.split('=',1) for row in stamp.decode('utf8').splitlines() if '=' in row and not row.startswith('#'))
     if not (d.get('CANDIDATE_EDITION')==m['edition']==edition and d['VERSION']==m['previous_pipeline_stamp']
             and hashlib.sha256(stamp).hexdigest()==m['files']['DATA_VERSION']['sha256']):
@@ -28,7 +28,7 @@ def make_contract(docs,edition):
     digest=hashlib.sha256(raw).hexdigest()
     sums=dict(line.split()[::-1] for line in (folder/'SHA256SUMS.txt').read_text(encoding='utf8').splitlines())
     if sums.get('manifest.json')!=digest:raise ValueError('Receipt digest mismatch')
-    platform=json.loads((docs/'data/platform_stats.json').read_bytes())
+    platform=json.loads((src/web/site/'data/platform_stats.json').read_bytes())
     fields={k:{'definition':title,'value':m['tables'][layer][unit]} for k,(title,layer,unit) in FIELDS.items()}
     for key in ('reference_records','taxids'):
         if fields[key]['value']!=platform['stats'][key]:raise ValueError('Platform headline drift: '+key)
@@ -59,8 +59,8 @@ def fragment(c):
 def check(docs,edition):
     try:
         c=make_contract(docs,edition)
-        obj=json.loads((docs/'data/platform_stats.json').read_bytes())
-        page=(docs/'numbers.html').read_text(encoding='utf8')
+        obj=json.loads((src/web/site/'data/platform_stats.json').read_bytes())
+        page=(src/web/site/'numbers.html').read_text(encoding='utf8')
         failures=[]
         if obj.get('inventory')!=c:failures.append('Stats inventory missing or stale; regenerate the editorial metadata')
         if page.count(START)!=1 or page.count(END)!=1 or fragment(c) not in page:
@@ -71,7 +71,7 @@ def check(docs,edition):
 
 def write(docs,edition,atomic):
     c=make_contract(docs,edition)
-    stats=docs/'data/platform_stats.json';page=docs/'numbers.html'
+    stats=src/web/site/'data/platform_stats.json';page=src/web/site/'numbers.html'
     obj=json.loads(stats.read_bytes());obj['inventory']=c
     content=page.read_text(encoding='utf8')
     if content.count(START)==content.count(END)==1:

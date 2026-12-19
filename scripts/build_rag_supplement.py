@@ -7,7 +7,7 @@ Postgres side is live: neblab/pv_chunks (20,010 chunks: PubMed, OpenAlex, ICTV,
 ViralZone, plant-insect). This script retrieves chunks per gap virus and extracts
 hosts / symptoms / tissue from sentences that actually name the virus.
 
-Output: docs/data/rag_supplement.json
+Output: data/site/rag_supplement.json
   {meta:{...}, viruses:{<key>:{display,hosts,symptoms,parts,source:"RAG_postgres",
    confidence:"medium", url, urls, quotes}}}
 
@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_gap_supplement as G  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 
 
 def load_chunks():

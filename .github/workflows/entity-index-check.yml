@@ -5,25 +5,25 @@ on:
     paths:
       - 'scripts/build_virus_directory.py'
       - 'scripts/check_entity_indexes.py'
-      - 'docs/data/virus_entity_lookup.json'
-      - 'docs/data/virus_filter_index.json'
-      - 'docs/data/virus_entity_index.csv'
-      - 'docs/data/virus_directory.json'
-      - 'docs/table.js'
-      - 'docs/lib/entity-card.js'
-      - '20.coverage_audit/out/coverage_matrix.tsv'
+      - 'data/site/virus_entity_lookup.json'
+      - 'data/site/virus_filter_index.json'
+      - 'data/site/virus_entity_index.csv'
+      - 'data/site/virus_directory.json'
+      - 'src/web/site/table.js'
+      - 'src/web/site/lib/entity-card.js'
+      - 'data/modules/coverage_audit/out/coverage_matrix.tsv'
       - '.github/workflows/entity-index-check.yml'
   pull_request:
     paths:
       - 'scripts/build_virus_directory.py'
       - 'scripts/check_entity_indexes.py'
-      - 'docs/data/virus_entity_lookup.json'
-      - 'docs/data/virus_filter_index.json'
-      - 'docs/data/virus_entity_index.csv'
-      - 'docs/data/virus_directory.json'
-      - 'docs/table.js'
-      - 'docs/lib/entity-card.js'
-      - '20.coverage_audit/out/coverage_matrix.tsv'
+      - 'data/site/virus_entity_lookup.json'
+      - 'data/site/virus_filter_index.json'
+      - 'data/site/virus_entity_index.csv'
+      - 'data/site/virus_directory.json'
+      - 'src/web/site/table.js'
+      - 'src/web/site/lib/entity-card.js'
+      - 'data/modules/coverage_audit/out/coverage_matrix.tsv'
       - '.github/workflows/entity-index-check.yml'
 
 jobs:
@@ -43,13 +43,13 @@ jobs:
         run: |
           python -m py_compile scripts/build_virus_directory.py
           python -m py_compile scripts/check_entity_indexes.py
-          python -m py_compile 3.virus_explorer/app.py
+          python -m py_compile src/tools/virus_explorer/app.py
 
       - name: JS syntax
         run: |
-          node --check docs/table.js
-          node --check docs/lib/entity-card.js
-          node --check docs/lib/site-nav.js
+          node --check src/web/site/table.js
+          node --check src/web/site/lib/entity-card.js
+          node --check src/web/site/lib/site-nav.js
 
   nginx-redirect:
     runs-on: ubuntu-latest

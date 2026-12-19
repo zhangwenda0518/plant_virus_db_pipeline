@@ -26,12 +26,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-TAXA = ROOT / "docs" / "data" / "taxa"
+TAXA = ROOT / "data" / "site" / "taxa"
 SPECIES = TAXA / "species"
 INDEX = TAXA / "species_index.json"
 PAGE = TAXA / "by_name.json"
-VIEWER = ROOT / "docs" / "taxa" / "index.html"
-DPV_IMG = ROOT / "docs" / "data" / "dpv_images"
+VIEWER = ROOT / "src/web/site" / "taxa" / "index.html"
+DPV_IMG = ROOT / "data" / "site" / "dpv_images"
 
 pytestmark = pytest.mark.skipif(
     not INDEX.exists() or not SPECIES.exists(),
@@ -167,7 +167,7 @@ def test_dpv_does_not_bleed_across_taxa() -> None:
 
 
 def test_eppo_extras_are_audited() -> None:
-    extras = ROOT / "docs" / "data" / "eppo_extras"
+    extras = ROOT / "data" / "site" / "eppo_extras"
     assert extras.exists()
     files = list(extras.glob("*.json"))
     assert len(files) == 1606

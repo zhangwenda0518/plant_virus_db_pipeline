@@ -3,8 +3,8 @@
 """build_global_index.py — 门户全局检索索引构建
 
 聚合各模块可检索实体为两份文件：
-  docs/data/global_search_index.json   核心（病毒/病害/疫情/检疫/模块/结构/化合物/宿主）
-  docs/data/global_search_corpus.json  懒加载分片（文献/基因，约 3.8 MB）
+  data/site/global_search_index.json   核心（病毒/病害/疫情/检疫/模块/结构/化合物/宿主）
+  data/site/global_search_corpus.json  懒加载分片（文献/基因，约 3.8 MB）
 供门户检索框先拉核心、空闲时再拉分片，降低首屏等待。
 
 实体轴与主键：病毒物种（Species_Canonical，别名归一复用流水线产物）。
@@ -15,22 +15,22 @@
     python scripts/build_global_index.py
 
 输入源（缺失时跳过并在 meta.sources 标记）：
-    docs/data/Plant_Virus_Ref.Info.tsv          物种轴 + 别名（Species_Canonical）
-    docs/data/Plant_Virus_Full.Info.tsv         全量序列计数
-    docs/data/virus_pages/index.json            静态病毒档案（2023 ICTV 双名/中文名/别名）
-    docs/data/pvdcdb_diseases.json              PVDCDB 病害实体（4,588）
-    docs/data/virus_regulatory_status.json      检疫状态（病毒 × 辖区）
-    docs/data/outbreak_context.json             官方疫情/预警（仅 official tier）
-    docs/data/control_index_v2.json             防控措施（计数折叠进病毒记录）
-    15.uniprot_plant_virus_structures/structures_index.tsv   3D 结构
-    docs/data/primers/primer_reference.tsv      引物（按 Species 聚合对数）
-    docs/data/unified_gallery.json              症状照片
-    7.literature_tracker/web/data/data.json     文献（virus_name 的 (ACRO) 反哺缩写别名）
-    docs/genes/data/{NLR_all,UPS_all,sRNA_all,miRNA_genes}.tsv   抗病毒基因
-    docs/data/antivirals.json                   抗病毒化合物（/genes/#avc）
-    docs/eve/data/eve_landscape.json            EVE 宿主科
-    12.pamirdb/data/pamirdb.sqlite              PV-miRNA
-    13.onekp_virus/all_viruses.best.summary.tsv OneKP 病毒检出（UTF-16）
+    data/site/Plant_Virus_Ref.Info.tsv          物种轴 + 别名（Species_Canonical）
+    data/site/Plant_Virus_Full.Info.tsv         全量序列计数
+    data/site/virus_pages/index.json            静态病毒档案（2023 ICTV 双名/中文名/别名）
+    data/site/pvdcdb_diseases.json              PVDCDB 病害实体（4,588）
+    data/site/virus_regulatory_status.json      检疫状态（病毒 × 辖区）
+    data/site/outbreak_context.json             官方疫情/预警（仅 official tier）
+    data/site/control_index_v2.json             防控措施（计数折叠进病毒记录）
+    src/tools/uniprot_structures/structures_index.tsv   3D 结构
+    data/site/primers/primer_reference.tsv      引物（按 Species 聚合对数）
+    data/site/unified_gallery.json              症状照片
+    src/knowledge/literature_tracker/web/data/data.json     文献（virus_name 的 (ACRO) 反哺缩写别名）
+    src/web/site/genes/data/{NLR_all,UPS_all,sRNA_all,miRNA_genes}.tsv   抗病毒基因
+    data/site/antivirals.json                   抗病毒化合物（/genes/#avc）
+    src/web/site/eve/data/eve_landscape.json            EVE 宿主科
+    src/tools/pamirdb/data/pamirdb.sqlite              PV-miRNA
+    src/tools/onekp_virus/all_viruses.best.summary.tsv OneKP 病毒检出（UTF-16）
 
 深链 URL 约定（2026-12）：/explore/ 取代 /explorer/；单病毒用
 /viruspage/?name= 与 /virus/<slug>/；旧 /species/、/vector/ 不再生成。
@@ -48,8 +48,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "data" / "global_search_index.json"
-OUT_CORPUS = ROOT / "docs" / "data" / "global_search_corpus.json"
+OUT = ROOT / "data" / "site" / "global_search_index.json"
+OUT_CORPUS = ROOT / "data" / "site" / "global_search_corpus.json"
 # 2026-12: 文献/基因占索引 60% 的体积，拆成第二片懒加载；首屏只拉核心
 # （病毒/病害/疫情/检疫/模块/结构/化合物/宿主/PV-miRNA）。
 CORPUS_TYPES = {"paper", "gene"}
@@ -92,7 +92,7 @@ MANUAL_NAME_ALIASES = {
     "Alfalfa mosaic virus": "Alfamovirus AMV",
 }
 
-# 门户模块目录 — 与 docs/lib/site-nav.js (v4.35) + docs/index.html 卡片保持同口径。
+# 门户模块目录 — 与 src/web/site/lib/site-nav.js (v4.35) + src/web/site/index.html 卡片保持同口径。
 # 每条：(英文名, 检索别名, URL, 分组)。子页面单独成条，保证「检疫 / SRA /
 # 任务中心 / 国家维度」这类新入口能被首页检索框直接命中；新增模块时同步此表。
 MODULES = [
@@ -165,7 +165,7 @@ MODULES = [
     ("Evidence Records", ["证据库", "证据", "evidence"], "/evidence/", "Knowledge & Support"),
     ("Literature Mining", ["文献挖掘", "litmin", "literature evidence"], "/litmin/", "Knowledge & Support"),
     ("Resources", ["资源", "外部资源", "resources"], "/resources.html", "Knowledge & Support"),
-    ("Help & Docs", ["帮助", "文档", "help", "docs"], "/help/", "Knowledge & Support"),
+    ("Help & Docs", ["帮助", "文档", "help", "src/web/site"], "/help/", "Knowledge & Support"),
     # 管理员内部工具不进入公开检索索引；入口仅在管理员导航中展示。
     # API Catalog、Coverage Audit、Numbers Ledger 属于管理员内部入口。
     # 重建索引时不得重新加入公开模块列表。
@@ -206,7 +206,7 @@ class IndexBuilder:
         # diseases, official outbreak reports and quarantine status.  Counts
         # are folded into virus records; the high-value entities get their own
         # search records so the homepage box reflects the 2026-12 update.
-        self.vp_entities = []            # docs/data/virus_pages/index.json
+        self.vp_entities = []            # data/site/virus_pages/index.json
         self.vp_by_norm = {}
         self.vp_matched = set()
         self.disease_rows = []
@@ -251,10 +251,10 @@ class IndexBuilder:
 
     def run(self):
         t0 = time.time()
-        # 非植物病毒剔除清单（docs/data/nonplant_species.tsv，2026-10-27）
+        # 非植物病毒剔除清单（data/site/nonplant_species.tsv，2026-10-27）
         try:
             self.nonplant = {(x.get("ictv_name") or "").strip()
-                             for x in read_tsv_dicts(ROOT / "docs/data/nonplant_species.tsv")}
+                             for x in read_tsv_dicts(ROOT / "data/site/nonplant_species.tsv")}
         except Exception:
             self.nonplant = set()
         self.build_species_axis()      # 主轴：canonical 物种 + 别名
@@ -280,7 +280,7 @@ class IndexBuilder:
 
     # ---------- 各数据源 ----------
     def build_species_axis(self):
-        path = ROOT / "docs/data/Plant_Virus_Ref.Info.tsv"
+        path = ROOT / "data/site/Plant_Virus_Ref.Info.tsv"
         rows = read_tsv_dicts(path)
         self.norm2canon, self.acro2canon = {}, {}
         self.sp = defaultdict(lambda: {
@@ -293,7 +293,7 @@ class IndexBuilder:
             if not canon:
                 continue
             # 非植物病毒（2026-10-27 决策）：不进物种轴、不建实体、不出现在检索/统计里。
-            # 清单 docs/data/nonplant_species.tsv 权威；参考序列仍在 Plant_Virus_*.Info.tsv 里。
+            # 清单 data/site/nonplant_species.tsv 权威；参考序列仍在 Plant_Virus_*.Info.tsv 里。
             if (r.get("Species_ICTV") or "").strip() in self.nonplant:
                 continue
             info = self.sp[canon]
@@ -363,7 +363,7 @@ class IndexBuilder:
                 self.fam_rows[fam] += info["ref"]
 
     def fold_full_sequences(self):
-        path = ROOT / "docs/data/Plant_Virus_Full.Info.tsv"
+        path = ROOT / "data/site/Plant_Virus_Full.Info.tsv"
         rows = read_tsv_dicts(path)
         miss = 0
         for r in rows:
@@ -387,7 +387,7 @@ class IndexBuilder:
         self.sources["full_info"] = f"{len(rows)} rows, {miss} unresolved"
 
     def fold_literature(self):
-        path = ROOT / "7.literature_tracker/web/data/data.json"
+        path = ROOT / "src/knowledge/literature_tracker/web/data/data.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         self.papers = data
         for r in data:
@@ -407,7 +407,7 @@ class IndexBuilder:
         self.sources["literature"] = f"{len(data)} papers"
 
     def fold_primers(self):
-        path = ROOT / "docs/data/primers/primer_reference.tsv"
+        path = ROOT / "data/site/primers/primer_reference.tsv"
         if not path.exists():
             self.sources["primers"] = "SKIPPED (file missing)"
             return
@@ -429,7 +429,7 @@ class IndexBuilder:
         self.sources["primers"] = f"{len(rows)} primer pairs, {len(miss)} orphan species"
 
     def fold_structures(self):
-        path = ROOT / "15.uniprot_plant_virus_structures/structures_index.tsv"
+        path = ROOT / "src/tools/uniprot_structures/structures_index.tsv"
         rows = read_tsv_dicts(path)
         self.struct_rows = rows
         miss = Counter()
@@ -450,7 +450,7 @@ class IndexBuilder:
             self.warn(f"结构 organism 未命中物种轴 top8: {top}")
 
     def fold_photos(self):
-        path = ROOT / "docs/data/unified_gallery.json"
+        path = ROOT / "data/site/unified_gallery.json"
         gal = json.loads(path.read_text(encoding="utf-8"))
         miss = Counter()
         junk = {"ICTV"}
@@ -499,7 +499,7 @@ class IndexBuilder:
         self.sources["photos"] = f"{len(gal)} photos, {len(miss)} distinct unresolved names"
 
     def fold_onekp(self):
-        path = ROOT / "13.onekp_virus/all_viruses.best.summary.tsv"
+        path = ROOT / "src/tools/onekp_virus/all_viruses.best.summary.tsv"
         if not path.exists():
             self.sources["onekp"] = "SKIPPED (file missing)"
             return
@@ -515,7 +515,7 @@ class IndexBuilder:
         self.sources["onekp"] = f"{len(rows)} hit rows, {len(miss)} unresolved"
 
     def fold_pamirdb(self):
-        path = ROOT / "12.pamirdb/data/pamirdb.sqlite"
+        path = ROOT / "src/tools/pamirdb/data/pamirdb.sqlite"
         if not path.exists():
             self.sources["pamirdb"] = "SKIPPED (file missing)"
             return
@@ -549,7 +549,7 @@ class IndexBuilder:
         """静态病毒档案索引（2026-12-02 版）：5,512 个实体，含 2023 ICTV
         拉丁名、中文名、缩写/异名和跨模块计数。它是新命名进入检索的最短
         路径——旧物种轴按 NCBI 常用名建轴，会漏掉纯 2023 双名。"""
-        path = ROOT / "docs/data/virus_pages/index.json"
+        path = ROOT / "data/site/virus_pages/index.json"
         if not path.exists():
             self.sources["virus_pages"] = "SKIPPED (file missing)"
             return
@@ -567,7 +567,7 @@ class IndexBuilder:
 
     def fold_diseases(self):
         """PVDCDB 病害实体（4,588）：名称、关联病毒、症状、宿主数。"""
-        path = ROOT / "docs/data/pvdcdb_diseases.json"
+        path = ROOT / "data/site/pvdcdb_diseases.json"
         if not path.exists():
             self.sources["diseases"] = "SKIPPED (file missing)"
             return
@@ -583,7 +583,7 @@ class IndexBuilder:
     def fold_regulations(self):
         """检疫状态（病毒 × 辖区 × status）：1,954 行 → 去重后独立检索记录，
         同时给病毒记录累加 regulations 计数。"""
-        path = ROOT / "docs/data/virus_regulatory_status.json"
+        path = ROOT / "data/site/virus_regulatory_status.json"
         if not path.exists():
             self.sources["regulations"] = "SKIPPED (file missing)"
             return
@@ -609,7 +609,7 @@ class IndexBuilder:
     def fold_outbreaks(self):
         """官方疫情/预警：只收 official_alert / official_report 中与植物病毒
         相关的条目（约 366），regulatory 通知噪音太大，不单独成检索记录。"""
-        path = ROOT / "docs/data/outbreak_context.json"
+        path = ROOT / "data/site/outbreak_context.json"
         if not path.exists():
             self.sources["outbreaks"] = "SKIPPED (file missing)"
             return
@@ -629,7 +629,7 @@ class IndexBuilder:
 
     def fold_control(self):
         """防控措施（7,649 行）：只把计数折叠进病毒记录，不逐条入检索。"""
-        path = ROOT / "docs/data/control_index_v2.json"
+        path = ROOT / "data/site/control_index_v2.json"
         if not path.exists():
             self.sources["control"] = "SKIPPED (file missing)"
             return
@@ -652,10 +652,10 @@ class IndexBuilder:
 
     def emit_genes(self):
         specs = [
-            ("docs/genes/data/NLR_all_genes.tsv", "NLR", "nlr", "NLR immune receptor"),
-            ("docs/genes/data/UPS_all_genes.tsv", "UPS", "ups", "ubiquitin-proteasome"),
-            ("docs/genes/data/sRNA_all_genes.tsv", "sRNA", "srna", "RNA silencing"),
-            ("docs/genes/data/miRNA_genes.tsv", "miRNA", "mirna", "miRNA gene"),
+            ("src/web/site/genes/data/NLR_all_genes.tsv", "NLR", "nlr", "NLR immune receptor"),
+            ("src/web/site/genes/data/UPS_all_genes.tsv", "UPS", "ups", "ubiquitin-proteasome"),
+            ("src/web/site/genes/data/sRNA_all_genes.tsv", "sRNA", "srna", "RNA silencing"),
+            ("src/web/site/genes/data/miRNA_genes.tsv", "miRNA", "mirna", "miRNA gene"),
         ]
         for rel, cat, anchor, cat_en in specs:
             path = ROOT / rel
@@ -679,7 +679,7 @@ class IndexBuilder:
             self.sources[f"genes_{cat}"] = f"{len(rows)} genes"
 
     def emit_eve_hosts(self):
-        path = ROOT / "docs/eve/data/eve_landscape.json"
+        path = ROOT / "src/web/site/eve/data/eve_landscape.json"
         if not path.exists():
             self.sources["eve_hosts"] = "SKIPPED"
             return
@@ -693,7 +693,7 @@ class IndexBuilder:
         self.sources["eve_hosts"] = f"{len(e.get('host_families', []))} host families"
 
     def emit_compounds(self):
-        path = ROOT / "docs/data/antivirals.json"
+        path = ROOT / "data/site/antivirals.json"
         if not path.exists():
             self.sources["compounds"] = "SKIPPED"
             return
@@ -751,7 +751,7 @@ class IndexBuilder:
         }
         # 只给已生成的静态实体页加深链；索引里有 5,512 个实体，静态页偶尔
         # 落后（如 2026-12-02 批次），直接给 /virus/<slug>/ 会 404。
-        if slug and (ROOT / "docs" / "virus" / slug / "index.html").is_file():
+        if slug and (ROOT / "src/web/site" / "virus" / slug / "index.html").is_file():
             x["page"] = f"/virus/{slug}/"
         return x
 
@@ -835,11 +835,11 @@ class IndexBuilder:
                 rec["aliases_total"] = len(aliases)
             if info["pic_thumb"]:
                 thumb = info["pic_thumb"]
-                # The gallery mixes "data/..." and "docs/data/..."; the latter
-                # resolves to /docs/data/... from the hub and 404s.  Normalize
+                # The gallery mixes "data/..." and "data/site/..."; the latter
+                # resolves to /data/site/... from the hub and 404s.  Normalize
                 # to the relative "data/..." form, which works on both / and
                 # /photos/.
-                if thumb.startswith("docs/data/"):
+                if thumb.startswith("data/site/"):
                     thumb = thumb[5:]
                 rec["img"] = thumb
             self.records.append(rec)
@@ -998,12 +998,12 @@ class IndexBuilder:
             })
 
     def emit_isolates(self):
-        """PVDB-I isolate entities (docs/data/isolate_index.tsv, published only).
+        """PVDB-I isolate entities (data/site/isolate_index.tsv, published only).
 
         Records under review stay out of the public search index: their
         designation is ambiguous or spans more than one country.
         """
-        path = ROOT / "docs" / "data" / "isolate_index.tsv"
+        path = ROOT / "data" / "site" / "isolate_index.tsv"
         if not path.exists():
             return
         for r in read_tsv_dicts(path):
@@ -1084,7 +1084,7 @@ class IndexBuilder:
             })
 
     def vector_counts(self):
-        """从 8.plant-insect 的合并产物现算媒介统计，避免站点数字与数据脱节。
+        """从 src/tools/plant_insect 的合并产物现算媒介统计，避免站点数字与数据脱节。
 
         返回的键：
           vector_virus_entries   合并后病毒条目总数（VIP-DB + WUR 归并）
@@ -1098,7 +1098,7 @@ class IndexBuilder:
         if getattr(self, "_vec_counts", None) is not None:
             return self._vec_counts
         out = {}
-        base = ROOT / "8.plant-insect"
+        base = ROOT / "src/tools/plant_insect"
         try:
             m = json.loads((base / "virus_vector_merged.json").read_text(encoding="utf-8"))
             vs = m.get("viruses") or []
@@ -1139,12 +1139,12 @@ class IndexBuilder:
         2026-10-26 起因实测发现快照会长期漂移——`symptom_photos` 记 2,975（实为
         unified_gallery.json 行数，恰好正确），而 `onekp_samples` 记 1,341（那是
         样本清单 onekp_all_samples.csv 的行数，真正**有病毒检出**的样本只有 251。
-          reference_records   docs/data/Plant_Virus_Ref.Info.tsv 行数
+          reference_records   data/site/Plant_Virus_Ref.Info.tsv 行数
           species             该表的 Species_Canonical 去重数
-          symptom_photos      docs/data/unified_gallery.json 条目数
-          papers_tracked      7.literature_tracker/web/data/stats.json 的 master_total
+          symptom_photos      data/site/unified_gallery.json 条目数
+          papers_tracked      src/knowledge/literature_tracker/web/data/stats.json 的 master_total
                               （语料总量；`total` 6525 只是 AI 已摘要的子集）
-          onekp_samples       13.onekp_virus/all_viruses.best.summary.tsv 的去重 Sample
+          onekp_samples       src/tools/onekp_virus/all_viruses.best.summary.tsv 的去重 Sample
                               （**有病毒检出**的样本数 251）；onekp_screened 才是样本
                               清单 onekp_all_samples.csv 的 1,341（被筛查总数）。两者
                               语义不同：站点文案 "detection across 1,341 transcriptomes"
@@ -1155,7 +1155,7 @@ class IndexBuilder:
             return self._core_counts
         out = {}
         try:
-            rows = read_tsv_dicts(ROOT / "docs/data/Plant_Virus_Ref.Info.tsv")
+            rows = read_tsv_dicts(ROOT / "data/site/Plant_Virus_Ref.Info.tsv")
             if rows:
                 out["reference_records"] = len(rows)
                 # species 用 Species_ICTV 去重（=5,154，与 Reference 页 "Virus Species (ICTV)"
@@ -1163,11 +1163,11 @@ class IndexBuilder:
                 # 它是合并 canonical 后的**检索主轴**，比 ICTV 物种少，不能拿来当
                 # 物种数对外展示；数字随月更/回填/补收变化，以实算为准（2026-10-26 VMR 补收后更新）。
                 ictv = {(r.get("Species_ICTV") or "").strip() for r in rows}
-                # 剔除非植物病毒（2026-10-27）：docs/data/nonplant_species.tsv 是权威清单，
+                # 剔除非植物病毒（2026-10-27）：data/site/nonplant_species.tsv 是权威清单，
                 # 与 species_crosswalk.tsv（已删行）保持同一口径，避免"参考库 5,171 /
                 # 物种轴 5,106"两个数在不同页面各说各话。
                 try:
-                    _np = read_tsv_dicts(ROOT / "docs/data/nonplant_species.tsv")
+                    _np = read_tsv_dicts(ROOT / "data/site/nonplant_species.tsv")
                     ictv = {v for v in ictv
                             if v and v not in {(x.get("ictv_name") or "").strip() for x in _np}}
                 except Exception:
@@ -1180,13 +1180,13 @@ class IndexBuilder:
         except Exception:
             pass
         try:
-            gal = json.loads((ROOT / "docs/data/unified_gallery.json").read_text(encoding="utf-8"))
+            gal = json.loads((ROOT / "data/site/unified_gallery.json").read_text(encoding="utf-8"))
             if isinstance(gal, list):
                 out["symptom_photos"] = len(gal)
         except Exception:
             pass
         try:
-            ss = json.loads((ROOT / "7.literature_tracker/web/data/stats.json").read_text(encoding="utf-8"))
+            ss = json.loads((ROOT / "src/knowledge/literature_tracker/web/data/stats.json").read_text(encoding="utf-8"))
             # master_total 是语料总量；缺失时才退回已摘要条数
             n = ss.get("master_total")
             if not isinstance(n, int):
@@ -1196,19 +1196,19 @@ class IndexBuilder:
         except Exception:
             pass
         try:
-            rows = read_tsv_dicts(ROOT / "13.onekp_virus/all_viruses.best.summary.tsv", encoding="utf-16")
+            rows = read_tsv_dicts(ROOT / "src/tools/onekp_virus/all_viruses.best.summary.tsv", encoding="utf-16")
             samples = {(r.get("Sample") or "").strip() for r in rows}
             out["onekp_samples"] = len({s for s in samples if s})
         except Exception:
             pass
         try:
-            rows = read_tsv_dicts(ROOT / "13.onekp_virus/onekp_all_samples.csv", encoding="utf-16")
+            rows = read_tsv_dicts(ROOT / "src/tools/onekp_virus/onekp_all_samples.csv", encoding="utf-16")
             if rows:
                 out["onekp_screened"] = len(rows)
         except Exception:
             pass
         try:
-            rows = read_tsv_dicts(ROOT / "docs/data/primers/primer_summary.tsv")
+            rows = read_tsv_dicts(ROOT / "data/site/primers/primer_summary.tsv")
             metrics = {(r.get("Metric") or "").strip(): r.get("Value") for r in rows}
             # 对外口径是 (物种, Fwd, Rev) 去重后的唯一引物对；Total_Primers 是设计快照原始数。
             value = metrics.get("Unique_Pairs") or metrics.get("Total_Primers")
@@ -1220,13 +1220,13 @@ class IndexBuilder:
         return out
 
     def emit_platform_stats(self):
-        """docs/data/platform_stats.json —— 门户统计带数据源（轻量文件，随月更自动刷新）
+        """data/site/platform_stats.json —— 门户统计带数据源（轻量文件，随月更自动刷新）
 
         2026-10-26 起：vector_* 与核心五项统计全部**现算**，site_stats.json 只作为
         文件缺失时的兜底、并会被现算结果回写，不再是需要人工维护的真相源。
         """
         st = {}
-        # vector_* 系列：从 8.plant-insect 的合并产物现算。
+        # vector_* 系列：从 src/tools/plant_insect 的合并产物现算。
         # 旧键 vector_host_pairs 语义是错的（值 1803 实为合并后的**病毒条目数**，
         # 不是媒介-宿主对数），已废弃，见 site_stats.json 里拆开的五个准确键。
         st.update({k: v for k, v in self.vector_counts().items() if isinstance(v, int)})
@@ -1235,7 +1235,7 @@ class IndexBuilder:
         st.update(live_ss)
         # 兜底：现算没拿到的键才回落到 site_stats.json 的人工快照
         try:
-            ss = json.loads((ROOT / "docs/data/site_stats.json").read_text(encoding="utf-8"))
+            ss = json.loads((ROOT / "data/site/site_stats.json").read_text(encoding="utf-8"))
             for k in ("reference_records", "species", "taxids", "symptom_photos",
                       "papers_tracked", "onekp_samples",
                       "vector_virus_entries", "vector_assoc_viruses", "vector_triplets",
@@ -1248,7 +1248,7 @@ class IndexBuilder:
         st["species"] = st.get("species") or len(self.sp)
         # 现算成功后回写 site_stats.json，让这份人工快照不再继续漂移
         try:
-            prev = json.loads((ROOT / "docs/data/site_stats.json").read_text(encoding="utf-8"))
+            prev = json.loads((ROOT / "data/site/site_stats.json").read_text(encoding="utf-8"))
         except Exception:
             prev = {}
         merged_ss = dict(prev)
@@ -1260,13 +1260,13 @@ class IndexBuilder:
         if changed:
             merged_ss.update(live_all)
             merged_ss["generated"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
-            ss_out = ROOT / "docs/data/site_stats.json"
+            ss_out = ROOT / "data/site/site_stats.json"
             tmp = ss_out.with_suffix(".json.tmp")
             with open(tmp, "w", encoding="utf-8") as fh:
                 json.dump(merged_ss, fh, ensure_ascii=False, indent=1)
                 fh.write("\n")
             os.replace(tmp, ss_out)
-            print(f"[OK] docs/data/site_stats.json  refreshed ({len(changed)} keys: {', '.join(changed)})")
+            print(f"[OK] data/site/site_stats.json  refreshed ({len(changed)} keys: {', '.join(changed)})")
         st["full_sequences"] = sum(i["full"] for i in self.sp.values())
         if getattr(self, "primer_designs", 0):
             st["primer_designs"] = self.primer_designs
@@ -1280,7 +1280,7 @@ class IndexBuilder:
             st["pv_mirna_predictions"] = self.pamir_predictions
         # PV-miRNA 预测口径：v7 方向修复后的全量集（218,466）优先，sqlite 仅是本地检索库
         try:
-            s = (ROOT / "docs/genes/data/pamirdb_v7_data.js").read_text(encoding="utf-8")
+            s = (ROOT / "src/web/site/genes/data/pamirdb_v7_data.js").read_text(encoding="utf-8")
             m = re.search(r"=\s*(\{.*\})\s*;?\s*$", s, re.S)
             if m:
                 d = json.loads(m.group(1))
@@ -1291,7 +1291,7 @@ class IndexBuilder:
         except Exception:
             pass
         try:
-            e = json.loads((ROOT / "docs/eve/data/eve_landscape.json").read_text(encoding="utf-8"))
+            e = json.loads((ROOT / "src/web/site/eve/data/eve_landscape.json").read_text(encoding="utf-8"))
             ov = e.get("overview", {})
             if ov.get("loci") is not None:
                 st["eve_loci"] = ov["loci"]
@@ -1300,13 +1300,13 @@ class IndexBuilder:
         except Exception:
             pass
         try:
-            s = json.loads((ROOT / "14.rvpsd_structures/webapp/data/structures_index.json").read_text(encoding="utf-8"))
+            s = json.loads((ROOT / "src/tools/rvpsd_structures/webapp/data/structures_index.json").read_text(encoding="utf-8"))
             n = s.get("count_proteins") if isinstance(s, dict) else (len(s) if isinstance(s, list) else None)
             if n:
                 st["rvpsd_models"] = n
         except Exception:
             pass
-        out = ROOT / "docs" / "data" / "platform_stats.json"
+        out = ROOT / "data" / "site" / "platform_stats.json"
         tmp = out.with_suffix(".json.tmp")
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump({"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

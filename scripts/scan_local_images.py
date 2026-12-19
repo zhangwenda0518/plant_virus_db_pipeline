@@ -26,8 +26,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
-MATRIX = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+DATA = ROOT / "data" / "site"
+MATRIX = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
 GALLERY = DATA / "unified_gallery.json"
 
 # folder -> how to recover a candidate virus name from the file name

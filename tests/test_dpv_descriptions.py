@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""39.virus_descriptions/build_dpv_descriptions.py 的解析回归测试。
+"""src/knowledge/virus_descriptions/build_dpv_descriptions.py 的解析回归测试。
 
 覆盖三个历史上真实出过问题的格式：
   1. `###` 小节标题被挤在正文中间（源 markdown 丢换行）
@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "39.virus_descriptions" / "build_dpv_descriptions.py"
+SCRIPT = ROOT / "src/knowledge/virus_descriptions" / "build_dpv_descriptions.py"
 
 spec = importlib.util.spec_from_file_location("build_dpv_descriptions", SCRIPT)
 mod = importlib.util.module_from_spec(spec)
@@ -92,7 +92,7 @@ def test_norm_and_abbrev_bridging():
 
 
 def test_descriptions_json_schema():
-    payload = ROOT / "docs" / "data" / "dpv_descriptions.json"
+    payload = ROOT / "data" / "site" / "dpv_descriptions.json"
     if not payload.exists():
         return
     data = json.loads(payload.read_text(encoding="utf-8"))

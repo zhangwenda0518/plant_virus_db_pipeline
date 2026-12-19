@@ -9,8 +9,8 @@ Outputs (publication/nar-compare/comparison/):
   table1_capability_comparison.tex
   fig6_comparison.pdf / .png   (A: breadth of this resource; B: capability matrix)
 
-Number provenance: docs/data/DATA_VERSION (VERSION=2026-11-29), docs/numbers.html,
-docs/data/coverage_matrix.json, PVDIVE_PVDCDB_COMPARE_20261122.md,
+Number provenance: data/site/DATA_VERSION (VERSION=2026-11-29), src/web/site/numbers.html,
+data/site/coverage_matrix.json, PVDIVE_PVDCDB_COMPARE_20261122.md,
 PVDCDB_ABSORPTION_20261103.md, ICTV MSL41.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "comparison"
 OUT.mkdir(parents=True, exist_ok=True)
 ROOT = HERE.parent.parent
-MATRIX = ROOT / "docs" / "data" / "coverage_matrix.json"
+MATRIX = ROOT / "data" / "site" / "coverage_matrix.json"
 
 DBS = [
     "PVDP",
@@ -233,7 +233,7 @@ CAPTION = (
 )
 
 FOOTNOTES = [
-    "PVDP: 8,575 non-redundant reference sequences (8,787 clustered records) and 213,112 full sequence records; 2,607 official MSL41 species, 2,603 of which have plant hosts (93.6% of the strict plant universe of 2,782). Counting rules: docs/data/NUMBERS.md.",
+    "PVDP: 8,575 non-redundant reference sequences (8,787 clustered records) and 213,112 full sequence records; 2,607 official MSL41 species, 2,603 of which have plant hosts (93.6% of the strict plant universe of 2,782). Counting rules: data/site/NUMBERS.md.",
     "PVDive (DSMZ; NAR 2026; doi:10.1093/nar/gkag1085): 832 isolates, 2,832 virus names, 267 host plants and 1,141 accessions in REST API v1.1.0 (dataset 2026-09-30).",
     "PVDCDB (CCNU; NAR 2026; doi:10.1093/nar/gkag1094): data as of 2026-07; ~5,000 virus/subviral records, 38,272 accessions, 4,831 disease names, 4,962 structures, 25,380 molecules.",
     "ICTV VMR MSL41 (2026-03-20): 17,554 species; 2,782 species with plants in their host source (strict plant-virus universe).",

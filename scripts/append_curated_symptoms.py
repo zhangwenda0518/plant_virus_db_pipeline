@@ -23,9 +23,9 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 TABLE = DATA / "symptom_table.json"
-CURATED = ROOT / "47.literature_gapfill" / "symptom_fill_curated.tsv"
+CURATED = ROOT / "src/knowledge/literature_gapfill" / "symptom_fill_curated.tsv"
 SOURCE = "literature_gapfill"
 
 

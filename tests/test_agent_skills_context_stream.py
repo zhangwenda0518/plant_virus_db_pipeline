@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "19.api_gateway"
+API_DIR = ROOT / "src/web/api_gateway"
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
@@ -171,7 +171,7 @@ def test_agent_loop_allowed_tools_blocks_disallowed_handler():
 
 def test_agent_chat_skills_custom_crud_allowed_tools_and_compression(tmp_path, monkeypatch):
     from flask import Flask
-    sys.path.insert(0, str(ROOT / "4.virus_primer"))
+    sys.path.insert(0, str(ROOT / "src/tools/virus_primer"))
     import agent_chat
 
     reg = _small_registry()
@@ -298,7 +298,7 @@ def test_agent_chat_skills_custom_crud_allowed_tools_and_compression(tmp_path, m
 
 def test_agent_chat_stream_endpoint_events_and_done(tmp_path, monkeypatch):
     from flask import Flask
-    sys.path.insert(0, str(ROOT / "4.virus_primer"))
+    sys.path.insert(0, str(ROOT / "src/tools/virus_primer"))
     import agent_chat
 
     reg = _small_registry()

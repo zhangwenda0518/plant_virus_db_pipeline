@@ -7,30 +7,30 @@ from collections import Counter,defaultdict
 from playwright.sync_api import sync_playwright
 import argparse,csv,hashlib,json,re,sys,subprocess,io
 import lxml.html as html
-ROOT=Path(__file__).resolve().parents[2];DOCS=ROOT/'docs'
-SOURCES=('4.virus_primer/static/vhir.html','7.literature_tracker/index.html','9.identify/index.html',
-         '11.antiviral_genes/index.html','11.antiviral_genes/gene_browser.html','12.pamirdb/backend/index.html',
-         '12.pamirdb/backend/index_new.html','12.pamirdb/backend/network.html','26.serratus_explorer/index.html',
-         '3.virus_explorer/assets/rna_forna_viewer.html','30.docking/viewer_template.html','46.explore_hub/dimension.template.html')
+ROOT=Path(__file__).resolve().parents[2];DOCS=ROOT/'src/web/site'
+SOURCES=('src/tools/virus_primer/static/vhir.html','src/knowledge/literature_tracker/index.html','src/tools/identify/index.html',
+         'src/tools/antiviral_genes/index.html','src/tools/antiviral_genes/gene_browser.html','src/tools/pamirdb/backend/index.html',
+         'src/tools/pamirdb/backend/index_new.html','src/tools/pamirdb/backend/network.html','src/tools/serratus_explorer/index.html',
+         'src/tools/virus_explorer/assets/rna_forna_viewer.html','src/tools/docking/viewer_template.html','src/web/explore_hub/dimension.template.html')
 
 def inventory():
-    raw=subprocess.check_output(['rg','--files','--no-ignore','docs','-g','*.html'],cwd=ROOT).decode().splitlines()
+    raw=subprocess.check_output(['rg','--files','--no-ignore','src/web/site','-g','*.html'],cwd=ROOT).decode().splitlines()
     names=set((ROOT/f) for f in raw)|set(ROOT.glob('*/templates/**/*.html'))
     names.update((DOCS/'virus').rglob('*.html'))  # linked public mirror, read only
     names.update(ROOT/f for f in SOURCES if (ROOT/f).is_file())
-    for k in ('14.rvpsd_structures/webapp','15.uniprot_plant_virus_structures/webapp'):
+    for k in ('src/tools/rvpsd_structures/webapp','src/tools/uniprot_structures/webapp'):
         names.update((ROOT/k).glob('*.html'))
     return sorted(names)
 
 def category(p):
-    if not p.startswith('docs/'):return 'template' if '/templates/' in p else 'frontend-source'
-    if p.startswith('docs/downloads/regulatory/'):return 'third-party-document'
+    if not p.startswith('src/web/site/'):return 'template' if '/templates/' in p else 'frontend-source'
+    if p.startswith('src/web/site/downloads/regulatory/'):return 'third-party-document'
     if '/vendor/' in p:return 'vendor'
     if any(x in p for x in ('_tmp_dump','.bak-','te_head','te_index_')):return 'backup'
-    if p=='docs/examples/output/end_to_end/report.html':return 'archived-report'
-    if re.match(r'docs/(i|virus)/[^/]+/',p):return 'generated'
-    if re.match('docs/relations/(host|vector|mode)/[^/]+/',p):return 'generated'
-    if p=='docs/help/literature-check.html':return 'standalone-bilingual'
+    if p=='src/web/site/examples/output/end_to_end/report.html':return 'archived-report'
+    if re.match(r'src/web/site/(i|virus)/[^/]+/',p):return 'generated'
+    if re.match('src/web/site/relations/(host|vector|mode)/[^/]+/',p):return 'generated'
+    if p=='src/web/site/help/literature-check.html':return 'standalone-bilingual'
     return 'page'
 
 

@@ -2,13 +2,13 @@
 """Build the deterministic worked example for the end_to_end analysis engine.
 
 Extracts the Tobacco mosaic virus reference genome (NC_001367.1) from
-docs/data/Plant_Virus_Ref.fasta, runs `tools/analyze_jobs/engine.py` with
+data/site/Plant_Virus_Ref.fasta, runs `tools/analyze_jobs/engine.py` with
 default parameters and a fixed timestamp, writes:
 
-    docs/examples/input/tmv_NC_001367.1.fasta
-    docs/examples/output/end_to_end/{summary.tsv,blocks.json,closest_hits.tsv,
+    src/web/site/examples/input/tmv_NC_001367.1.fasta
+    src/web/site/examples/output/end_to_end/{summary.tsv,blocks.json,closest_hits.tsv,
         orfs.tsv,tree.newick,manifest.json,README.txt,report.html,uncertain/...}
-    docs/examples/manifest.json
+    src/web/site/examples/manifest.json
 
 Idempotent: re-running with the same --date produces byte-identical files.
 
@@ -27,8 +27,8 @@ from pathlib import Path
 from typing import Any, Dict
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE_DIR = ROOT / "tools" / "analyze_jobs"
-API_DIR = ROOT / "19.api_gateway"
+ENGINE_DIR = ROOT / "src/web/tools" / "analyze_jobs"
+API_DIR = ROOT / "src/web/api_gateway"
 for _dir in (ENGINE_DIR, API_DIR):
     if str(_dir) not in sys.path:
         sys.path.insert(0, str(_dir))
@@ -39,7 +39,7 @@ import engine  # noqa: E402
 ACCESSION = "NC_001367.1"
 EXPECTED_LEN = 6395
 EXAMPLE_TITLE = "TMV example (end_to_end)"
-EXAMPLE_DIR = ROOT / "docs" / "examples"
+EXAMPLE_DIR = ROOT / "src/web/site" / "examples"
 INPUT_DIR = EXAMPLE_DIR / "input"
 OUTPUT_DIR = EXAMPLE_DIR / "output" / "end_to_end"
 INPUT_NAME = "tmv_NC_001367.1.fasta"
@@ -113,7 +113,7 @@ def build(date_arg: str) -> Dict[str, Any]:
     report_html = render_html_report(blocks_payload, export_at=ts)
     _atomic_write(OUTPUT_DIR / "report.html", report_html.encode("utf-8"))
 
-    # Build docs/examples/manifest.json from the real generated files.
+    # Build src/web/site/examples/manifest.json from the real generated files.
     files: Dict[str, Dict[str, Any]] = {}
     input_bytes = INPUT_FASTA_PATH.read_bytes()
     files["input/" + INPUT_NAME] = {
@@ -170,7 +170,7 @@ def build(date_arg: str) -> Dict[str, Any]:
     summary_row = result["summary"]["rows"][0]
     blocks = result["blocks"]
     best = blocks["classification"].get("best_hit") or {}
-    print("Built worked example: docs/examples/output/end_to_end")
+    print("Built worked example: src/web/site/examples/output/end_to_end")
     print("  input : %s (1 sequence, %d nt, accession %s)" % (
         INPUT_FASTA_PATH.relative_to(ROOT).as_posix(), len(seq), ACCESSION))
     print("  result: %s (%s) | best: %s - %s / %s | containment=%s | identity=%s" % (
@@ -184,7 +184,7 @@ def build(date_arg: str) -> Dict[str, Any]:
               blocks["host_vector"]["n_transmission"], summary_row["n_diseases"],
               summary_row["n_regulatory_rows"], summary_row["n_primers"],
               summary_row["n_evidence_records"]))
-    print("  files : %d output files + docs/examples/manifest.json (data_version=%s, engine=%s)" % (
+    print("  files : %d output files + src/web/site/examples/manifest.json (data_version=%s, engine=%s)" % (
         len(engine_files) + 1, result["data_version"], result["engine_version"]))
     return result
 

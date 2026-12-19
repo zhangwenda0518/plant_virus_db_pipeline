@@ -6,7 +6,7 @@ PVDCDB's disease list only carries ``host_count``; the host names live in the
 ``integrated_virus_disease_relations`` endpoint (12,937 rows), which includes
 ``disease_public_id``, ``virus_display_name`` and ``host_name``.
 
-Output: docs/data/pvdcdb_disease_hosts.json
+Output: data/site/pvdcdb_disease_hosts.json
   { "AVD-D01648": { "_all": ["Musa acuminata", ...],
                     "v": {"Abaca bunchy top virus": ["Musa acuminata"], ...} } }
 
@@ -24,7 +24,7 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 ENDPOINT = "integrated_virus_disease_relations/get_public_data_list"
 PAGE_SIZE = 5000
-OUT = Path(__file__).resolve().parents[1] / "docs" / "data" / "pvdcdb_disease_hosts.json"
+OUT = Path(__file__).resolve().parents[1] / "data" / "site" / "pvdcdb_disease_hosts.json"
 
 
 def post(page: int) -> dict:

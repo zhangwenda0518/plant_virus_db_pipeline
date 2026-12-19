@@ -2,17 +2,17 @@
 """Build the public virus directory index used by /viruses/.
 
 Inputs are existing platform products (no external scraping):
-  - 20.coverage_audit/out/coverage_matrix.tsv
-  - docs/phylo/data/MSL41_species.tsv
-  - docs/data/virus_regulatory_status.json
-  - docs/data/outbreak_context.json
-  - docs/data/evidence.json
-  - docs/data/host_analysis/virus_host_range.tsv
+  - src/tools/coverage_audit/out/coverage_matrix.tsv
+  - src/web/site/phylo/data/MSL41_species.tsv
+  - data/site/virus_regulatory_status.json
+  - data/site/outbreak_context.json
+  - data/site/evidence.json
+  - data/site/host_analysis/virus_host_range.tsv
 
 Output:
-  - docs/data/virus_directory.json     (API / legacy directory)
-  - docs/data/virus_entity_lookup.json (reference 实体卡片，惰性加载)
-  - docs/data/virus_filter_index.json  (reference 记录表实体筛选索引)
+  - data/site/virus_directory.json     (API / legacy directory)
+  - data/site/virus_entity_lookup.json (reference 实体卡片，惰性加载)
+  - data/site/virus_filter_index.json  (reference 记录表实体筛选索引)
 """
 from __future__ import annotations
 
@@ -28,24 +28,24 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "51.outbreak_context"))
+sys.path.insert(0, os.path.join(ROOT, "src/knowledge/outbreak_context"))
 import normalize  # noqa: E402
 
-COVERAGE = os.path.join(ROOT, "20.coverage_audit", "out", "coverage_matrix.tsv")
-MSL = os.path.join(ROOT, "docs", "phylo", "data", "MSL41_species.tsv")
-HOST_RANGE = os.path.join(ROOT, "docs", "data", "host_analysis", "virus_host_range.tsv")
-NAME_MAP = os.path.join(ROOT, "docs", "data", "name_mapping.tsv")
-FULL_INFO = os.path.join(ROOT, "docs", "data", "Plant_Virus_Full.Info.tsv")
-REG = os.path.join(ROOT, "docs", "data", "virus_regulatory_status.json")
-CONTEXT = os.path.join(ROOT, "docs", "data", "outbreak_context.json")
-EVIDENCE = os.path.join(ROOT, "docs", "data", "evidence.json")
-OUT = os.path.join(ROOT, "docs", "data", "virus_directory.json")
+COVERAGE = os.path.join(ROOT, "src/tools/coverage_audit", "out", "coverage_matrix.tsv")
+MSL = os.path.join(ROOT, "src/web/site", "phylo", "data", "MSL41_species.tsv")
+HOST_RANGE = os.path.join(ROOT, "data", "site", "host_analysis", "virus_host_range.tsv")
+NAME_MAP = os.path.join(ROOT, "data", "site", "name_mapping.tsv")
+FULL_INFO = os.path.join(ROOT, "data", "site", "Plant_Virus_Full.Info.tsv")
+REG = os.path.join(ROOT, "data", "site", "virus_regulatory_status.json")
+CONTEXT = os.path.join(ROOT, "data", "site", "outbreak_context.json")
+EVIDENCE = os.path.join(ROOT, "data", "site", "evidence.json")
+OUT = os.path.join(ROOT, "data", "site", "virus_directory.json")
 # 实体卡片抽屉（reference 页惰性加载）：只保留弹窗需要的字段
-LOOKUP_OUT = os.path.join(ROOT, "docs", "data", "virus_entity_lookup.json")
+LOOKUP_OUT = os.path.join(ROOT, "data", "site", "virus_entity_lookup.json")
 # 记录级表格的实体筛选索引（reference 页首屏加载）：物种 → 科/属/法规/资产位掩码
-FILTER_OUT = os.path.join(ROOT, "docs", "data", "virus_filter_index.json")
+FILTER_OUT = os.path.join(ROOT, "data", "site", "virus_filter_index.json")
 # 物种级清单（替代旧 /viruses/ 的 CSV 导出）
-CSV_OUT = os.path.join(ROOT, "docs", "data", "virus_entity_index.csv")
+CSV_OUT = os.path.join(ROOT, "data", "site", "virus_entity_index.csv")
 
 # 资产位掩码，与 /viruses/ 的 asset 选项一一对应
 ASSET_BITS = {

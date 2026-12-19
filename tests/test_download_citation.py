@@ -4,8 +4,8 @@
 Covers:
 * ``scripts/build_download_manifest.py`` (parser, sizes, hashes, --check,
   determinism, unresolved-route handling);
-* ``docs/download.html`` (manifest chips hook, card count, structure, i18n);
-* ``docs/citation.html`` (layers, preserved citation formats, copy buttons,
+* ``src/web/site/download.html`` (manifest chips hook, card count, structure, i18n);
+* ``src/web/site/citation.html`` (layers, preserved citation formats, copy buttons,
   required head tags, internal links).
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ import pytest
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs"
+DOCS = ROOT / "src/web/site"
 SCRIPTS = ROOT / "scripts"
 DOWNLOAD_HTML = DOCS / "download.html"
 CITATION_HTML = DOCS / "citation.html"
@@ -127,7 +127,7 @@ def test_manifest_structure_hashes_and_local_paths(manifest: dict) -> None:
 
 
 def test_manifest_parser_and_check_on_fixture(tmp_path: Path) -> None:
-    docs = tmp_path / "docs"
+    docs = tmp_path / "src/web/site"
     data = docs / "data"
     data.mkdir(parents=True)
     (data / "DATA_VERSION").write_text(

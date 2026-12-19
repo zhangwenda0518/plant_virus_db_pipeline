@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Build plant-virus schematics from local data.
 
-Outputs (all under ``docs/data/figures/``):
+Outputs (all under ``data/site/figures/``):
 
     virion/family/<slug>.svg          81 families
     virion/genus/<slug>.svg           214 genera (genus override or family spec)
@@ -38,18 +38,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "51.outbreak_context"))
+sys.path.insert(0, str(ROOT / "src/knowledge/outbreak_context"))
 
 import normalize  # noqa: E402
 import plant_scope  # noqa: E402
 import virion_svg  # noqa: E402
 
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 FIG = DATA / "figures"
 DIRECTORY = DATA / "virus_directory.json"
 FULL_INFO = DATA / "Plant_Virus_Full.Info.tsv"
 REF_INFO = DATA / "Plant_Virus_Ref.Info.tsv"
-VECTOR = ROOT / "8.plant-insect" / "virus_vector_merged.json"
+VECTOR = ROOT / "src/tools/plant_insect" / "virus_vector_merged.json"
 SPECS = ROOT / "data" / "virion_specs.json"
 
 GENERIC_SPEC = {
@@ -743,7 +743,7 @@ def main(argv=None) -> int:
             "mode": genome_mode,
             "count": len(genomes),
             "generated_at": _generated_at(),
-            "source": "docs/data/Plant_Virus_Ref.Info.tsv",
+            "source": "data/site/Plant_Virus_Ref.Info.tsv",
             "note": ("inline SVG per species; segment lengths are medians of "
                      "complete Ref.Info records"),
         },

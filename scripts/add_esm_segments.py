@@ -36,12 +36,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MOD = ROOT / "15.uniprot_plant_virus_structures"
+MOD = ROOT / "src/tools/uniprot_structures"
 DIR = MOD / "structures_esm_segments"
 INDEX = MOD / "webapp" / "data" / "structures_index_merged.json"
 MANIFEST = ROOT / "scripts" / "esm_segments_manifest.json"
-REF_CDS = ROOT / "24.orf_annotation" / "static_data" / "reference_cds.tsv"
-PLAN = ROOT / "docs" / "data" / "homology_plan.json"
+REF_CDS = ROOT / "src/db_builder/orf_annotation" / "static_data" / "reference_cds.tsv"
+PLAN = ROOT / "data" / "site" / "homology_plan.json"
 
 
 def main() -> int:

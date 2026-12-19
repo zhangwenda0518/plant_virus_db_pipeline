@@ -13,8 +13,8 @@ import pytest
 from flask import Flask
 
 ROOT = Path(__file__).resolve().parents[1]
-PRIMER = ROOT / "4.virus_primer"
-DOCS = ROOT / "docs"
+PRIMER = ROOT / "src/tools/virus_primer"
+DOCS = ROOT / "src/web/site"
 if str(PRIMER) not in sys.path:
     sys.path.insert(0, str(PRIMER))
 

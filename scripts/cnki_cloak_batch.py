@@ -34,7 +34,7 @@ from cnki_cloak_fetch import (  # noqa: E402
 )
 from import_cnki_export import ALIASES, PAGES, has_cjk, norm  # noqa: E402
 
-OUT_DEFAULT = ROOT / "imports" / "cnki" / "queries"
+OUT_DEFAULT = ROOT / "data/imports" / "cnki" / "queries"
 PROFILE_DEFAULT = ROOT / ".cloak_cnki_profile"
 VAGUE = ("植物病毒", "病毒", "植物", "作物", "病害")
 
@@ -47,7 +47,7 @@ def load_slug2zh() -> dict[str, str]:
         if z and ent.get("s"):
             slug2zh[ent["s"]] = z
 
-    va = json.loads((ROOT / "docs" / "data" / "virus_aliases.json").read_text(
+    va = json.loads((ROOT / "data" / "site" / "virus_aliases.json").read_text(
         encoding="utf-8"))
     canon = va.get("canon") or []
     pages_alias = json.loads(ALIASES.read_text(encoding="utf-8"))["aliases"]
@@ -66,7 +66,7 @@ def load_slug2zh() -> dict[str, str]:
 
 def load_targets(limit: int, all_flag: bool) -> list[tuple[str, str, str]]:
     """Return (slug, latin_name, chinese_name_or_empty) targets."""
-    zero_path = ROOT / "docs" / "data" / "literature_backfill" / "zero_lit_species.json"
+    zero_path = ROOT / "data" / "site" / "literature_backfill" / "zero_lit_species.json"
     zero: dict[str, str] = {}
     if zero_path.exists():
         for row in json.loads(zero_path.read_text(encoding="utf-8")).get("species") or []:

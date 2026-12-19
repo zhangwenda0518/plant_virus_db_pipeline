@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build docs/viruspage/sitemap.xml from the Virus Profile bundle.
+"""Build src/web/site/viruspage/sitemap.xml from the Virus Profile bundle.
 
 Inputs
-  docs/data/virus_pages/index.json   entity list (slug/name/ICTV)
-  docs/data/virus_pages/meta.json    generated timestamp + entity count
+  data/site/virus_pages/index.json   entity list (slug/name/ICTV)
+  data/site/virus_pages/meta.json    generated timestamp + entity count
 
 Output
-  docs/viruspage/sitemap.xml
+  src/web/site/viruspage/sitemap.xml
 
 URLs
   /viruspage/                         landing (priority 1.0)
@@ -20,7 +20,7 @@ monthly.  Query strings are XML-escaped (``&`` -> ``&amp;``).
 
 Usage
   python scripts/build_viruspage_sitemap.py
-  python scripts/build_viruspage_sitemap.py --base-url http://39.106.101.94
+  python scripts/build_viruspage_sitemap.py --base-url https://plantvirusdb.top
   python scripts/build_viruspage_sitemap.py --out /tmp/viruspage-sitemap.xml
 """
 from __future__ import annotations
@@ -36,12 +36,12 @@ from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_INDEX = ROOT / "docs" / "data" / "virus_pages" / "index.json"
-DEFAULT_META = ROOT / "docs" / "data" / "virus_pages" / "meta.json"
-DEFAULT_OUT = ROOT / "docs" / "viruspage" / "sitemap.xml"
-DEFAULT_BASE = "http://39.106.101.94"
+DEFAULT_INDEX = ROOT / "data" / "site" / "virus_pages" / "index.json"
+DEFAULT_META = ROOT / "data" / "site" / "virus_pages" / "meta.json"
+DEFAULT_OUT = ROOT / "src/web/site" / "viruspage" / "sitemap.xml"
+DEFAULT_BASE = "https://plantvirusdb.top"
 
-# Landing + the four module pages documented in docs/viruspage/README.md,
+# Landing + the four module pages documented in src/web/site/viruspage/README.md,
 # plus the public methods page.  Priorities follow the site convention.
 STATIC_PAGES = [
     ("/viruspage/", "1.0"),

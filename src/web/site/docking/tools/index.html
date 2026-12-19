@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Research Tools — Plant Virus DB|研究工具 — Plant Virus DB">Research Tools — Plant Virus DB</title>
+<meta name="description" content="Reproduction of the PlantVirDisConDB research tools: six-model antiviral activity prediction, RDKit Morgan structure similarity search, target search, with examples and interactive visualizations.">
+<link rel="canonical" href="https://plantvirusdb.top/docking/tools/">
+<style>
+:root{--ink:#1a5276;--ink2:#1f6fa9;--green:#2c6e49;--muted:#5d6b7a;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#2c3e50;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+a{color:var(--ink2);text-decoration:none}a:hover{text-decoration:underline}
+button{font-family:inherit}
+.hero{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#2c6e49 100%);color:#fff;padding:28px 24px 22px}
+.hero-in{max-width:1440px;margin:0 auto}
+.hero h1{margin:0 0 6px;font-size:24px}
+.hero p{margin:0;font-size:13px;opacity:.92;max-width:1000px}
+.hero .meta{margin-top:9px;font-size:12px;opacity:.82}
+.wrap{max-width:1440px;margin:0 auto;padding:20px 24px 50px}
+/* Docking sub-page selector */
+.dock-pages{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.dock-pages a{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#41576b;font-size:13px;font-weight:600;text-decoration:none;box-shadow:0 1px 2px rgba(20,60,90,.04);transition:.15s}
+.dock-pages a:hover{border-color:#b9cfe0;background:#f7fbfe;text-decoration:none}
+.dock-pages a.on{background:linear-gradient(135deg,#134e6f,#1f6fa9);color:#fff;border-color:#1a5276;box-shadow:0 2px 8px rgba(26,82,118,.22)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,60,90,.04)}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.panel-head h2{margin:0 0 2px;font-size:16px;color:var(--ink)}
+.panel-head .hint{margin:0;font-size:12px;color:var(--muted);max-width:760px}
+.badge{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:#f7fafc;color:var(--muted);white-space:nowrap}
+.badge.green{background:#eef6f0;color:#2c6e49;border-color:#d3e8da}
+.badge.blue{background:#eaf3fd;color:#1f6fa9;border-color:#cfe0f2}
+.badge.orange{background:#fff5e8;color:#a76214;border-color:#f0dcbd}
+.badge.red{background:#fdeeee;color:#b03a3a;border-color:#f0cfcf}
+/* Tool tabs */
+.tooltabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.tooltab{padding:11px 18px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13.5px;font-weight:600;color:#41576b;transition:.15s}
+.tooltab:hover{border-color:#b9cfe0;background:#f7fbfe}
+.tooltab.on{background:linear-gradient(135deg,#134e6f,#1f6fa9);color:#fff;border-color:#1a5276;box-shadow:0 3px 10px rgba(26,82,118,.2)}
+.tooltab .num{display:inline-block;width:19px;height:19px;line-height:19px;text-align:center;border-radius:50%;background:#eaf1f7;color:#1f6fa9;font-size:11px;margin-right:6px}
+.tooltab.on .num{background:rgba(255,255,255,.22);color:#fff}
+.pane{display:none}.pane.on{display:block}
+/* Forms */
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.formgrid.compact{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.formgrid,.formgrid.compact{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.span2{grid-column:1/-1}
+.field label{font-size:12px;font-weight:600;color:#41576b}
+.field .sub{font-size:11px;color:#8b98a5;font-weight:400}
+.field input[type=text],.field input[type=number],.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid #cfdae4;border-radius:9px;font-size:13px;outline:none;background:#fff;color:#2c3e50;font-family:inherit}
+.field textarea{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;min-height:82px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ink2);box-shadow:0 0 0 3px rgba(31,111,169,.1)}
+.field.check label{display:flex;align-items:center;gap:8px;font-weight:500;font-size:12.5px;color:#41576b;cursor:pointer}
+.field.check input{width:15px;height:15px;accent-color:var(--ink2)}
+.chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0 0;font-size:12px;color:var(--muted)}
+.chip{padding:5px 11px;border:1px solid #cfe0f0;border-radius:999px;background:#f2f8fd;color:#1f6fa9;font-size:12px;cursor:pointer;transition:.12s}
+.chip:hover{background:#e3f0fb;border-color:#a9cbe6}
+.chip small{color:#7d97ad;margin-left:3px}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{padding:10px 22px;font-size:13.5px;border-radius:9px;border:1px solid #b9c6d2;background:linear-gradient(#fbfcfd,#eef2f6);cursor:pointer;color:#1f2d3d}
+.btn:hover{border-color:#9db4c8}
+.btn.primary{background:linear-gradient(135deg,#1a5276,#2c6e49);color:#fff;border-color:#1a5276}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.sm{padding:6px 12px;font-size:12px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:12px;color:#41576b;background:#fbfcfd;border-left:3px solid #b9d3e4;padding:9px 12px;border-radius:0 8px 8px 0;margin-top:12px}
+.err{font-size:12.5px;color:#a33;background:#fff7f7;border-left:3px solid #e08a8a;padding:9px 12px;border-radius:0 8px 8px 0;margin-top:12px}
+.muted{color:var(--muted)}.small{font-size:12px}
+/* Result header */
+.result-head{margin:18px 0 12px}
+.result-head .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);font-weight:700}
+.result-head h2{margin:2px 0 3px;font-size:20px;color:var(--ink)}
+.result-head p{margin:0;font-size:12.5px;color:var(--muted)}
+/* Cards & grids */
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,60,90,.04);min-width:0}
+.card h3{margin:0 0 10px;font-size:14.5px;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.card h3 .hint{font-size:11.5px;color:var(--muted);font-weight:400}
+.grid2{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:stretch}
+.grid2.even{grid-template-columns:1fr 1fr}
+@media(max-width:980px){.grid2,.grid2.even{grid-template-columns:1fr}}
+.visual-board{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.visual-board .side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.visual-board .side .card{margin-bottom:0}
+.visual-board .full{grid-column:1/-1}
+@media(max-width:980px){.visual-board{grid-template-columns:1fr}}
+.chart{width:100%;min-height:220px}
+/* molecule preview */
+.mol-preview{height:200px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px}
+.mol-preview svg,.mol-preview img{width:100%;height:100%;max-height:200px;object-fit:contain}
+.smi-box{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all;background:#f7fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:#2c3e50}
+.smi-label{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8b98a5;margin:8px 0 3px;font-weight:700}
+/* tables */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tbl th,table.tbl td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.tbl th{background:#f7fafc;font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;position:sticky;top:0}
+table.tbl tr:last-child td{border-bottom:0}
+table.tbl tbody tr:hover{background:#fafcfe}
+table.tbl td.num,table.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.kv{width:100%;border-collapse:collapse;font-size:12.5px}
+table.kv th{text-align:left;font-weight:600;color:#41576b;padding:4px 8px 4px 0;width:44%;white-space:nowrap}
+table.kv td{padding:4px 0;color:#2c3e50}
+.cell-sub{font-size:11px;color:#8b98a5;font-family:ui-monospace,Consolas,monospace}
+.active-yes{color:#2c6e49;font-weight:700}.active-no{color:#b03a3a}
+.call-pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;border:1px solid var(--line);background:#f7fafc;color:#41576b}
+.meter{width:100%;height:6px;border-radius:999px;background:#e8eef4;overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2c6e49,#4a9b72)}
+.sim-val{font-weight:700;font-variant-numeric:tabular-nums;color:#2c6e49}
+.thumb{width:136px;height:92px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.thumb svg,.thumb img{width:100%;height:100%;object-fit:contain}
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 12px}
+.kpi{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;border-top:3px solid #356c9a;min-width:0}
+.kpi .v{font-size:20px;font-weight:700;color:#1f3550;font-variant-numeric:tabular-nums;line-height:1.25}
+.kpi .l{font-size:11px;color:var(--muted);margin-top:1px}
+/* status */
+.status-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#41576b;margin-bottom:10px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c5ced8;flex:none}
+.dot.online{background:#2c6e49;box-shadow:0 0 0 3px rgba(44,110,73,.14)}
+.dot.offline{background:#b03a3a;box-shadow:0 0 0 3px rgba(176,58,58,.12)}
+.dot.checking{background:#c86e1a}
+/* pagination */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+.pager .btns{display:flex;gap:8px;align-items:center}
+details.panel-fold>summary{cursor:pointer;list-style:none;font-size:13.5px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+details.panel-fold>summary::-webkit-details-marker{display:none}
+details.panel-fold>summary::after{content:'展开 ▾';font-size:11.5px;color:var(--muted);font-weight:400}
+details.panel-fold[open]>summary::after{content:'收起 ▴'}
+details.panel-fold .fold-body{margin-top:12px}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #cfe0f2;border-top-color:#1f6fa9;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading-box{display:flex;align-items:center;gap:8px;padding:26px 12px;justify-content:center;color:#41576b;font-size:13px;border:1px dashed #c8d4de;border-radius:12px;background:#fbfcfd}
+footer.foot{max-width:1440px;margin:0 auto;padding:0 24px 30px;font-size:11.5px;color:var(--muted)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2f5f8;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=15"></script>
+<script src="/i18n.js?v=9"></script>
+<div class="hero"><div class="hero-in">
+  <h1 data-i18n="Research Tools|研究工具">Research Tools</h1>
+  <p data-i18n="Prediction model interface, small-molecule similarity pre-screen, target search and evidence exports. Reproduced from the PlantVirDisConDB tools with ready-to-run examples and interactive visualizations.|预测模型接口、小分子相似性预筛、靶标搜索与证据导出。复现自 PlantVirDisConDB Tools，补充了可直接运行的示例与交互式可视化。">Prediction model interface, small-molecule similarity pre-screen, target search and evidence exports. Reproduced from the PlantVirDisConDB tools with ready-to-run examples and interactive visualizations.</p>
+  <div class="meta" data-i18n="Six-model ensemble · RDKit Morgan radius 2 / 2048-bit Tanimoto · ECharts visual analytics|六模型集成 · RDKit Morgan radius 2 / 2048-bit Tanimoto · ECharts 可视化分析">Six-model ensemble · RDKit Morgan radius 2 / 2048-bit Tanimoto · ECharts visual analytics</div>
+</div></div>
+
+<div class="wrap">
+  <nav class="dock-pages" aria-label="Docking sub-pages">
+    <a href="/docking/" data-i18n="Docking Workbench|分子对接工作台">Docking Workbench</a>
+    <a href="/docking/tools/" class="on" aria-current="page" data-i18n="Research Tools|研究工具">Research Tools</a>
+    <a href="/docking/wasm/" data-i18n="Browser Docking (WASM)|浏览器对接">Browser Docking (WASM)</a>
+  </nav>
+
+  <div class="tooltabs" role="tablist" aria-label="Research tools">
+    <button class="tooltab on" data-tab="prediction" role="tab" aria-selected="true"><span class="num">1</span><span data-i18n="Antiviral activity prediction|抗病毒活性预测">Antiviral activity prediction</span></button>
+    <button class="tooltab" data-tab="similarity" role="tab" aria-selected="false"><span class="num">2</span><span data-i18n="Small-molecule structure similarity|小分子结构相似性">Small-molecule structure similarity</span></button>
+    <button class="tooltab" data-tab="targets" role="tab" aria-selected="false"><span class="num">3</span><span data-i18n="Target search|靶标搜索">Target search</span></button>
+  </div>
+
+  <!-- ═══════════ 1. Activity prediction ═══════════ -->
+  <section class="pane on" id="pane-prediction" role="tabpanel">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="Antiviral activity prediction|抗病毒活性预测">Antiviral activity prediction</h2>
+          <p class="hint" data-i18n="Execute the validated local model for a calibrated plant-virus panel.|在已验证的植物病毒面板上运行六模型集成预测。">Execute the validated local model for a calibrated plant-virus panel.</p>
+        </div>
+        <span class="badge blue" data-i18n="Six-model ensemble|六模型集成">Six-model ensemble</span>
+      </div>
+      <div class="formgrid">
+        <div class="field">
+          <label for="predVirus" data-i18n="Virus panel|病毒面板">Virus panel</label>
+          <select id="predVirus"><option value="" data-i18n="All|全部">All</option></select>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <div class="small muted" data-i18n="Leave as All to rank all 15 model viruses in one run.|保持 All 可一次对 15 个模型病毒排序。">Leave as All to rank all 15 model viruses in one run.</div>
+        </div>
+        <div class="field span2">
+          <label for="predSmiles" data-i18n="Canonical SMILES|规范 SMILES">Canonical SMILES</label>
+          <textarea id="predSmiles" rows="3" placeholder="Example: CCO or a canonical SMILES"></textarea>
+        </div>
+        <div class="field check span2">
+          <label><input type="checkbox" id="predNovel"> <span data-i18n="Reject a molecule already present in model training data|拒绝已存在于模型训练数据中的分子">Reject a molecule already present in model training data</span></label>
+        </div>
+      </div>
+      <div class="chips">
+        <span data-i18n="Examples (click to run):|示例（点击即运行）：">Examples (click to run):</span>
+        <button class="chip" data-smi="CCCc1cc(=O)oc2c3c(c4c(c12)OC(C)(C)C=C4)O[C@H](C)C[C@@H]3O">Calanolide A <small>PVDCDB example</small></button>
+        <button class="chip" data-smi="COc1ccc2cc3[n+](cc2c1OC)CCc1cc2c(cc1-3)OCO2">Berberine</button>
+        <button class="chip" data-smi="COc1cc2c3c(c4cc(OC)c(OC)cc4c2cc1OC)CN1CCCC1C3">Tylophorine</button>
+        <button class="chip" data-smi="CC(N)C(=O)NC(Cc1cnc[nH]1)C(=O)NC(CCCCN)C(=O)O">AHK</button>
+        <button class="chip" data-smi="O=C(O)c1cccc(-c2cnc(C(O)(O)CCc3ccc(-c4ccccc4)cc3)o2)n1">F27</button>
+        <button class="chip" data-smi="NC(=O)c1ncn(C2OC(CO)C(O)C2O)n1">Ribavirin</button>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="predRun" data-i18n="Run validated prediction|运行验证预测">Run validated prediction</button>
+        <button class="btn" id="predDemo" data-i18n="View example visualization|查看示例可视化">View example visualization</button>
+      </div>
+      <div class="err" id="predErr" hidden></div>
+      <div class="note" data-i18n="Outputs RDKit physicochemical descriptors, six model scores, thresholds, score margins, binary activity labels, an ensemble vote, and an interactive visualization board (heatmap, ranking, landscape bubble chart, consensus donut, radar and summary).|输出 RDKit 理化描述符、六模型分数、阈值、分数边际、二分类活性标签、集成投票，以及交互式可视化看板（热图、排序条形图、活性景观气泡图、共识环图、雷达图与汇总）。">Outputs RDKit physicochemical descriptors, six model scores, thresholds, score margins, binary activity labels, an ensemble vote, and an interactive visualization board (heatmap, ranking, landscape bubble chart, consensus donut, radar and summary).</div>
+    </div>
+    <div id="predResults" hidden></div>
+  </section>
+
+  <!-- ═══════════ 2. Similarity search ═══════════ -->
+  <section class="pane" id="pane-similarity" role="tabpanel">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="Small-molecule structure similarity|小分子结构相似性">Small-molecule structure similarity</h2>
+          <p class="hint" data-i18n="RDKit Morgan radius 2 / 2048-bit Tanimoto search against the plant-antiviral compound index (24,920 molecules) with chemical and evidence filters.|基于 RDKit Morgan radius 2 / 2048-bit Tanimoto 的植物抗病毒化合物库检索（24,920 个小分子），支持化学性质与证据过滤。">RDKit Morgan radius 2 / 2048-bit Tanimoto search against the plant-antiviral compound index (24,920 molecules) with chemical and evidence filters.</p>
+        </div>
+        <span class="badge green" data-i18n="Local RDKit index|本地 RDKit 索引">Local RDKit index</span>
+      </div>
+      <div class="formgrid compact">
+        <div class="field">
+          <label for="simThresh" data-i18n="Minimum similarity|最低相似度">Minimum similarity</label>
+          <input type="number" id="simThresh" min="0" max="1" step="0.05" value="0.35">
+        </div>
+        <div class="field">
+          <label for="simLimit" data-i18n="Result limit|结果上限">Result limit</label>
+          <select id="simLimit">
+            <option>10</option><option selected>25</option><option>50</option><option>100</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="simMwMin" data-i18n="Minimum molecular weight|最小分子量">Minimum molecular weight</label>
+          <input type="number" id="simMwMin" min="0" step="10" placeholder="No minimum">
+        </div>
+        <div class="field">
+          <label for="simMwMax" data-i18n="Maximum molecular weight|最大分子量">Maximum molecular weight</label>
+          <input type="number" id="simMwMax" min="0" step="10" placeholder="No maximum">
+        </div>
+        <div class="field">
+          <label for="simMinRows" data-i18n="Minimum activity rows|最少活性记录数">Minimum activity rows</label>
+          <input type="number" id="simMinRows" min="0" step="1" value="0">
+        </div>
+        <div class="field check" style="justify-content:flex-end">
+          <label><input type="checkbox" id="simRequire"> <span data-i18n="Require at least one active evidence row|要求至少一条活性证据">Require at least one active evidence row</span></label>
+        </div>
+        <div class="field span2">
+          <label for="simSmiles" data-i18n="Query SMILES|查询 SMILES">Query SMILES</label>
+          <textarea id="simSmiles" rows="3" placeholder="Paste a SMILES string"></textarea>
+        </div>
+      </div>
+      <div class="chips">
+        <span data-i18n="Examples (click to run):|示例（点击即运行）：">Examples (click to run):</span>
+        <button class="chip" data-smi="CCCc1cc(=O)oc2c3c(c4c(c12)OC(C)(C)C=C4)O[C@H](C)C[C@@H]3O">Calanolide A</button>
+        <button class="chip" data-smi="COc1ccc2cc3[n+](cc2c1OC)CCc1cc2c(cc1-3)OCO2">Berberine</button>
+        <button class="chip" data-smi="O=C(O)c1cccc(-c2cnc(C(O)(O)CCc3ccc(-c4ccccc4)cc3)o2)n1">F27</button>
+        <button class="chip" data-smi="NC(=O)c1ncn(C2OC(CO)C(O)C2O)n1">Ribavirin</button>
+        <button class="chip" data-smi="COc1cc2c3c(c4cc(OC)c(OC)cc4c2cc1OC)CN1CCCC1C3">Tylophorine</button>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="simRun" data-i18n="Run filtered similarity search|运行筛选相似性检索">Run filtered similarity search</button>
+      </div>
+      <div class="err" id="simErr" hidden></div>
+      <div class="note" data-i18n="Similarity scores use RDKit Morgan fingerprint Tanimoto coefficients. Results are filtered by the thresholds and evidence constraints submitted with the query form.|相似度使用 RDKit Morgan 指纹 Tanimoto 系数；结果按表单提交的阈值与证据约束过滤。">Similarity scores use RDKit Morgan fingerprint Tanimoto coefficients. Results are filtered by the thresholds and evidence constraints submitted with the query form.</div>
+    </div>
+    <div id="simResults" hidden></div>
+  </section>
+
+  <!-- ═══════════ 3. Target search ═══════════ -->
+  <section class="pane" id="pane-targets" role="tabpanel">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 data-i18n="Target search|靶标搜索">Target search</h2>
+          <p class="hint" data-i18n="Search plant-virus structures and general antiviral targets together.|联合检索植物病毒结构与通用抗病毒靶标。">Search plant-virus structures and general antiviral targets together.</p>
+        </div>
+        <span class="badge" data-i18n="PDB · AlphaFold DB|PDB · AlphaFold DB">PDB · AlphaFold DB</span>
+      </div>
+      <div class="formgrid">
+        <div class="field span2">
+          <label for="targetQuery" data-i18n="Target query|靶标查询">Target query</label>
+          <input type="text" id="targetQuery" placeholder="Target name, organism, PDB ID or protein accession">
+        </div>
+      </div>
+      <div class="chips">
+        <span data-i18n="Examples (click to search):|示例（点击即检索）：">Examples (click to search):</span>
+        <button class="chip" data-q="coat protein">coat protein</button>
+        <button class="chip" data-q="2TMV">2TMV</button>
+        <button class="chip" data-q="Tobacco mosaic virus">Tobacco mosaic virus</button>
+        <button class="chip" data-q="Q83490">Q83490</button>
+        <button class="chip" data-q="replicase">replicase</button>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="targetRun" data-i18n="Search targets|搜索靶标">Search targets</button>
+      </div>
+      <div class="err" id="targetErr" hidden></div>
+      <div class="note" data-i18n="Input a target name, PDB identifier, protein accession, or virus name. Structural evidence supports mechanism hypotheses; it is not a substitute for molecule-virus activity evidence.|输入靶标名称、PDB 编号、蛋白登录号或病毒名称。结构证据用于支持机制假设，不能替代分子-病毒活性证据。">Input a target name, PDB identifier, protein accession, or virus name. Structural evidence supports mechanism hypotheses; it is not a substitute for molecule-virus activity evidence.</div>
+    </div>
+    <div id="targetResults" hidden></div>
+  </section>
+
+  <!-- ═══════════ Model status (always visible) ═══════════ -->
+  <div class="card" id="modelStatusCard">
+    <h3>
+      <span data-i18n="Prediction model status|预测模型状态">Prediction model status</span>
+      <span class="hint" data-i18n="Validated model metadata and live API state|已验证模型元数据与 API 实时状态">Validated model metadata and live API state</span>
+    </h3>
+    <div class="status-line"><span class="dot checking" id="statusDot"></span><span id="statusText">Checking the local Python API...</span></div>
+    <div class="kpis" id="statusKpis"></div>
+    <details class="panel-fold" id="virusPanelFold">
+      <summary><span data-i18n="Supported virus panel (15 viruses)|支持的病毒面板（15 个病毒）">Supported virus panel (15 viruses)</span></summary>
+      <div class="fold-body"><div class="tblwrap"><table class="tbl" id="virusPanelTable"><thead><tr>
+        <th data-i18n="Public ID|公共编号">Public ID</th>
+        <th data-i18n="Virus|病毒">Virus</th>
+        <th data-i18n="Family|科">Family</th>
+        <th data-i18n="Genus|属">Genus</th>
+        <th class="num" data-i18n="Training pairs|训练配对数">Training pairs</th>
+        <th class="num" data-i18n="Active rate|活性比例">Active rate</th>
+      </tr></thead><tbody id="virusPanelBody"></tbody></table></div></div>
+    </details>
+  </div>
+</div>
+<footer class="foot" data-i18n="Research tools reproduce the PlantVirDisConDB (dpai.ccnu.edu.cn/PVDCDB) tools page: six-model prediction and target search are proxied to the validated upstream API; structure similarity runs locally with RDKit over the bundled PVDCDB molecule index. Predictions support prioritization only — not experimental validation.|研究工具复现自 PlantVirDisConDB（dpai.ccnu.edu.cn/PVDCDB）Tools 页面：六模型预测与靶标搜索代理至已验证的上游 API；结构相似性使用本地 RDKit 与随库 PVDCDB 分子索引计算。预测结果仅用于候选排序，不等同于实验验证。">Research tools reproduce the PlantVirDisConDB (dpai.ccnu.edu.cn/PVDCDB) tools page: six-model prediction and target search are proxied to the validated upstream API; structure similarity runs locally with RDKit over the bundled PVDCDB molecule index. Predictions support prioritization only — not experimental validation.</footer>
+
+<script src="/lib/echarts.min.js"></script>
+<script>
+const API = '/docking-api';
+
+function T(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function fmtNum(v, digits) {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  if (digits !== undefined) return n.toFixed(digits);
+  if (Number.isInteger(n)) return String(n);
+  return n.toFixed(3);
+}
+function fmtPct(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v);
+  if (!Number.isFinite(n)) return '—';
+  return Math.round(n * 100) + '%';
+}
+function sigmoid(x) { const n = Number(x); return 1 / (1 + Math.exp(-(Number.isFinite(n) ? n : 0))); }
+function supportColor(k) {
+  return k === 'high_support' ? '#348552' : k === 'medium_support' ? '#356c9a' : '#c86e1a';
+}
+function supportText(k) {
+  if (k === 'high_support') return T('high support', '高支持');
+  if (k === 'medium_support') return T('medium support', '中支持');
+  if (k === 'low_support') return T('low support', '低支持');
+  return k ? String(k).replace(/_/g, ' ') : '—';
+}
+function callText(c) {
+  const s = String(c || '').replace(/_/g, ' ');
+  if (c === 'active_consensus') return T('active consensus', '活性共识');
+  if (c === 'borderline_candidate') return T('borderline candidate', '临界候选');
+  if (c === 'inactive_or_low_priority') return T('inactive or low priority', '非活性/低优先级');
+  return s || '—';
+}
+function scopeText(s) {
+  if (s === 'plant_virus_direct') return T('plant-virus direct', '植物病毒直接证据');
+  if (s === 'general_antiviral_background') return T('general antiviral background', '通用抗病毒背景');
+  return String(s || '—').replace(/_/g, ' ');
+}
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!msg) { el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false; el.textContent = msg;
+}
+function setLoading(btn, on, text) {
+  if (!btn) return;
+  if (on) { btn.dataset._html = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + esc(text || T('Running…', '运行中…')); }
+  else { btn.disabled = false; if (btn.dataset._html) btn.innerHTML = btn.dataset._html; }
+}
+async function postJSON(url, body) {
+  const r = await fetch(API + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  let j = null;
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    let msg = (j && (j.msg || j.error || j.detail)) || ('HTTP ' + r.status);
+    if (Array.isArray(msg)) msg = msg.join('; ');
+    throw new Error(msg);
+  }
+  if (j && j.success === false) throw new Error((Array.isArray(j.msg) ? j.msg.join('; ') : j.msg) || T('Request failed', '请求失败'));
+  return j;
+}
+
+/* ══════════════════ Sub-page tabs ══════════════════ */
+function showTab(name, push) {
+  if (!['prediction', 'similarity', 'targets'].includes(name)) name = 'prediction';
+  document.querySelectorAll('.tooltab').forEach(b => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + name));
+  if (push !== false) {
+    try { history.replaceState(null, '', '#' + name); } catch (e) { location.hash = name; }
+  }
+  setTimeout(() => { charts.forEach(c => { try { c.resize(); } catch (e) {} }); }, 60);
+}
+document.querySelectorAll('.tooltab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ══════════════════ ECharts helpers ══════════════════ */
+let charts = [];
+function disposeCharts() {
+  charts.forEach(c => { try { c.dispose(); } catch (e) {} });
+  charts = [];
+}
+function makeChart(el, option) {
+  if (!el || !window.echarts) return null;
+  const c = echarts.init(el);
+  c.setOption(option, true);
+  charts.push(c);
+  return c;
+}
+window.addEventListener('resize', () => charts.forEach(c => { try { c.resize(); } catch (e) {} }));
+function baseAxisStyle() {
+  return { axisLine: { lineStyle: { color: '#8da28e' } }, splitLine: { lineStyle: { color: '#edf1ed' } }, axisLabel: { color: '#516273' } };
+}
+function baseTooltip() {
+  return { backgroundColor: 'rgba(255,255,255,.97)', borderColor: '#d7e2ec', borderWidth: 1, textStyle: { color: '#2c3e50', fontSize: 12 }, confine: true };
+}
+
+/* ══════════════════ Shared CSV export ══════════════════ */
+function downloadCSV(filename, headers, rows) {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [headers.map(q).join(',')].concat(rows.map(r => r.map(q).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ══════════════════ Status & virus panel ══════════════════ */
+const FALLBACK_VIRUSES = [
+  ['AVD-V00913', 'Carnation etched ring virus', 'Caulimoviridae', 'Caulimovirus', 4, 1],
+  ['AVD-V00914', 'Carnation Italian ringspot virus', 'Tombusviridae', 'Tombusvirus', 4, 0.5],
+  ['AVD-V00915', 'Carnation latent virus', 'Betaflexiviridae', 'Carlavirus', 4, 0.5],
+  ['AVD-V00916', 'Carnation mottle virus', 'Tombusviridae', 'Alphacarmovirus', 4, 0.5],
+  ['AVD-V00919', 'Carnation ringspot virus', 'Tombusviridae', 'Dianthovirus', 4, 0.5],
+  ['AVD-V00921', 'Carnation vein mottle virus', 'Potyviridae', 'Potyvirus', 4, 1],
+  ['AVD-V01729', 'Emaravirus fici', 'Fimoviridae', 'Emaravirus', 2, 0],
+  ['AVD-V02551', 'Maize chlorotic mottle virus', 'Tombusviridae', 'Machlomovirus', 6, 0.3333],
+  ['AVD-V03523', 'Potato virus X', 'Alphaflexiviridae', 'Potexvirus', 22, 0.3636],
+  ['AVD-V04234', 'Tenuivirus oryzaclavatae', 'Phenuiviridae', 'Tenuivirus', 38, 0.0263],
+  ['AVD-V04297', 'Tobacco mosaic virus', 'Virgaviridae', 'Tobamovirus', 1181, 0.1753],
+  ['AVD-V04298', 'Tobacco mosaic virus strain 06', 'Virgaviridae', 'Tobamovirus', 456, 0.4079],
+  ['AVD-V04301', 'Tobacco mosaic virus strain ER', 'Virgaviridae', 'Tobamovirus', 456, 0.4079],
+  ['AVD-V04302', 'Tobacco mosaic virus strain HR', 'Virgaviridae', 'Tobamovirus', 456, 0.4079],
+  ['AVD-V04306', 'Tobacco mosaic virus strain OM', 'Virgaviridae', 'Tobamovirus', 456, 0.4079]
+];
+const state = { status: null, lastPred: null, lastSim: null, lastTargets: null, lastSimParams: null, lastTargetParams: null };
+
+function renderVirusSelect(viruses) {
+  const sel = document.getElementById('predVirus');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">' + esc(T('All', '全部')) + '</option>' + viruses.map(v =>
+    '<option value="' + esc(v.public_id) + '">' + esc(v.display_name) + ' (' + esc(v.public_id) + ')</option>').join('');
+  sel.value = cur || '';
+}
+function renderStatus(status) {
+  state.status = status;
+  const model = status.model || {};
+  const metrics = model.holdout_metrics || [];
+  const test = metrics.find(m => m.split === 'test') || metrics[metrics.length - 1] || {};
+  const items = [
+    { v: (model.rows_used || 3097).toLocaleString('en-US'), l: T('Training pairs', '训练配对数'), color: '#3e5396' },
+    { v: model.unique_viruses || 15, l: T('Model viruses', '模型病毒数'), color: '#087e80' },
+    { v: (model.unique_compounds || 1251).toLocaleString('en-US'), l: T('Unique compounds', '唯一化合物数'), color: '#65539b' },
+    { v: Number(test.roc_auc || 0.85).toFixed(2), l: T('Test ROC AUC', '测试集 ROC AUC'), color: '#3d8b57' },
+    { v: Number(test.mcc || 0.48).toFixed(2), l: T('Test MCC', '测试集 MCC'), color: '#c56e1e' }
+  ];
+  document.getElementById('statusKpis').innerHTML = items.map(it =>
+    '<div class="kpi" style="border-top-color:' + it.color + '"><div class="v">' + esc(it.v) + '</div><div class="l">' + esc(it.l) + '</div></div>').join('');
+  const dot = document.getElementById('statusDot');
+  dot.className = 'dot online';
+  document.getElementById('statusText').textContent = T(
+    'Python API online · six-model prediction and RDKit similarity search enabled',
+    'Python API 在线 · 六模型预测与 RDKit 相似性检索已启用');
+  const viruses = status.supported_viruses || FALLBACK_VIRUSES.map(v => ({ public_id: v[0], display_name: v[1], family: v[2], genus: v[3], pair_rows: v[4], active_rate: v[5] }));
+  renderVirusSelect(viruses);
+  document.getElementById('virusPanelBody').innerHTML = viruses.map(v =>
+    '<tr><td><span class="cell-sub">' + esc(v.public_id) + '</span></td><td>' + esc(v.display_name) + '</td><td>' + esc(v.family || '') + '</td><td>' + esc(v.genus || '') + '</td><td class="num">' + esc(v.pair_rows) + '</td><td class="num">' + fmtPct(v.active_rate) + '</td></tr>').join('');
+}
+async function loadStatus() {
+  try {
+    const r = await fetch(API + '/api/tools/status');
+    const j = await r.json();
+    if (!r.ok || j.success === false) throw new Error((j && j.msg) || ('HTTP ' + r.status));
+    renderStatus(j);
+  } catch (e) {
+    document.getElementById('statusDot').className = 'dot offline';
+    document.getElementById('statusText').textContent = T('Status check failed: ', '状态检查失败：') + e.message;
+    renderStatus({ model: {}, supported_viruses: [] });
+  }
+}
+
+/* ══════════════════ Prediction ══════════════════ */
+function enrichPred(p) {
+  const models = p.models || [];
+  const idx = models.length ? models.reduce((a, m) => a + sigmoid(m.score_margin), 0) / models.length : 0;
+  return Object.assign({}, p, { activity_index: idx });
+}
+async function loadDepict(smiles, el) {
+  if (!el) return;
+  try {
+    const r = await fetch(API + '/api/depict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ smiles }) });
+    const j = await r.json();
+    if (!r.ok || !j.svg) throw new Error(j.error || 'depict failed');
+    el.innerHTML = String(j.svg).replace(/<text[^>]*>\s*ligand\s*<\/text>\s*<\/svg>\s*$/i, '</svg>');
+  } catch (e) {
+    el.innerHTML = '<span class="muted small">' + esc(T('Structure preview unavailable', '结构预览不可用')) + '</span>';
+  }
+}
+function renderPrediction(data, query) {
+  disposeCharts();
+  state.lastPred = { data, query };
+  const out = document.getElementById('predResults');
+  const phys = data.physchem || {};
+  const preds = (data.top_all_virus_prediction || []).map(enrichPred).sort((a, b) => b.activity_index - a.activity_index);
+  const top = preds.find(p => query.virus_id && p.public_id === query.virus_id) || preds[0] || null;
+  const canonical = phys.canonical_smiles || query.smiles || '';
+  const inputSmiles = query.smiles || '';
+  const nActiveConsensus = preds.filter(p => p.ensemble && p.ensemble.ensemble_call === 'active_consensus').length;
+  const nSix = preds.filter(p => p.ensemble && p.ensemble.active_model_votes === 6).length;
+  const meanIdx = preds.length ? preds.reduce((a, p) => a + p.activity_index, 0) / preds.length : 0;
+  const nLip = phys.Lipinski_RO5_violations != null ? phys.Lipinski_RO5_violations : phys.lipinski_violations;
+
+  const descRows = [
+    [T('Molecular formula', '分子式'), phys.molecular_formula],
+    [T('MW', '分子量'), fmtNum(phys.MW != null ? phys.MW : phys.mol_wt)],
+    [T('Exact MW', '精确分子量'), fmtNum(phys.Exact_MW != null ? phys.Exact_MW : phys.exact_mol_wt)],
+    [T('logP', 'logP'), fmtNum(phys.logP != null ? phys.logP : phys.logp)],
+    [T('TPSA', 'TPSA'), fmtNum(phys.TPSA != null ? phys.TPSA : phys.tpsa)],
+    [T('HBD', '氢键供体 HBD'), fmtNum(phys.HBD != null ? phys.HBD : phys.hbd)],
+    [T('HBA', '氢键受体 HBA'), fmtNum(phys.HBA != null ? phys.HBA : phys.hba)],
+    [T('Rotatable bonds', '可旋转键'), fmtNum(phys.RotB != null ? phys.RotB : phys.rotatable_bonds)],
+    [T('Fraction Csp3', 'Csp3 比例'), fmtNum(phys.fraction_csp3)],
+    [T('Lipinski RO5 violations', 'Lipinski RO5 违规数'), fmtNum(nLip)]
+  ].filter(r => r[1] !== undefined && r[1] !== null && r[1] !== '');
+
+  const topMeta = top ? [
+    [T('Public ID', '公共编号'), top.public_id], [T('Family', '科'), top.family],
+    [T('Genus', '属'), top.genus], [T('Genome', '基因组'), top.genome],
+    [T('Training pairs', '训练配对数'), top.training_pair_rows_for_virus],
+    [T('Unique compounds', '唯一化合物数'), top.training_unique_compounds_for_virus],
+    [T('Active pairs', '活性配对数'), top.training_active_pairs_for_virus],
+    [T('Active rate', '活性比例'), fmtPct(top.training_active_rate_for_virus)]
+  ].filter(r => r[1] !== undefined && r[1] !== null && r[1] !== '') : [];
+
+  const modelRows = top ? (top.models || []).map(m =>
+    '<tr><td>' + esc(m.model_label) + '</td><td>' + esc(m.score_type) + '</td><td class="num">' + fmtNum(m.score, 4) +
+    '</td><td class="num">' + fmtNum(m.threshold, 4) + '</td><td class="num">' + fmtNum(m.score_margin, 4) +
+    '</td><td>' + (m.active_label ? '<span class="active-yes">' + esc(T('Yes', '是')) + '</span>' : '<span class="active-no">' + esc(T('No', '否')) + '</span>') + '</td></tr>').join('') : '';
+
+  const allRows = preds.map(v => {
+    const e = v.ensemble || {};
+    return '<tr><td><b>' + esc(v.virus_display_name) + '</b><div class="cell-sub">' + esc(v.public_id) + '</div></td>' +
+      '<td class="num">' + fmtNum(v.activity_index, 3) + '</td>' +
+      '<td class="num">' + esc(e.active_model_votes) + '/6</td>' +
+      '<td>' + esc(callText(e.ensemble_call)) + '</td>' +
+      '<td>' + esc(supportText(v.virus_support_label)) + '</td>' +
+      '<td class="num">' + esc(v.training_pair_rows_for_virus) + '</td>' +
+      '<td class="num">' + fmtPct(v.training_active_rate_for_virus) + '</td></tr>';
+  }).join('');
+
+  const summaryItems = [
+    { v: data.supported_virus_count || preds.length, l: T('supported model viruses', '支持的模型病毒'), color: '#348552' },
+    { v: preds.length, l: T('ranked results returned', '返回的排序结果'), color: '#087e80' },
+    { v: nActiveConsensus + '/' + (preds.length || 1), l: T('active-consensus in panel', '面板内活性共识'), color: '#356c9a' },
+    { v: nSix + '/' + (preds.length || 1), l: T('six-of-six active votes', '6/6 全票活性'), color: '#65539b' },
+    { v: fmtNum(meanIdx, 2), l: T('mean activity index', '平均活性指数'), color: '#aa7218' },
+    { v: top ? fmtNum(top.activity_index, 2) : '—', l: T('top activity index', '最高活性指数'), color: '#a84e3b' },
+    { v: nLip != null ? String(nLip) : '—', l: T('Lipinski RO5 violations', 'Lipinski RO5 违规数'), color: '#356c9a' }
+  ];
+
+  const tmv = preds.find(p => p.virus_display_name === 'Tobacco mosaic virus');
+  const summaryParts = ['<b>' + esc(data.supported_virus_count || preds.length) + '</b> ' + esc(T('supported viruses in the model panel.', '个支持的模型病毒。'))];
+  if (top) {
+    if (query.virus_id) summaryParts.push(esc(T('Selected virus ', '所选病毒 ')) + '<b>' + esc(top.virus_display_name) + '</b> (' + esc(top.public_id) + ') — <b>' + esc(callText(top.ensemble && top.ensemble.ensemble_call)) + '</b>, ' + esc(T('activity index', '活性指数')) + ' <b>' + fmtNum(top.activity_index, 3) + '</b>.');
+    else summaryParts.push(esc(T('Top-ranked virus: ', '排名第一的病毒：')) + '<b>' + esc(top.virus_display_name) + '</b> (' + esc(top.public_id) + '), ' + esc(T('activity index', '活性指数')) + ' <b>' + fmtNum(top.activity_index, 3) + '</b>.');
+  }
+  if (preds.length > 1) summaryParts.push('<b>' + nActiveConsensus + '/' + preds.length + '</b> ' + esc(T('returned viruses reached active-consensus.', '个返回病毒达到活性共识。')));
+  if (tmv && tmv.ensemble) summaryParts.push(esc(T('For Tobacco mosaic virus, the ensemble reports ', '烟草花叶病毒（TMV）集成投票：')) + '<b>' + esc(tmv.ensemble.active_model_votes) + '/6 ' + esc(T('active votes', '票活性')) + '</b>.');
+
+  out.innerHTML =
+    '<div class="result-head"><div class="eyebrow">' + esc(T('SMILES-based antiviral screening', '基于 SMILES 的抗病毒筛选')) + '</div>' +
+    '<h2>' + esc(T('Model output visualization for a query molecule', '查询分子的模型输出可视化')) + '</h2>' +
+    '<p>' + esc(T('Six-model activity scoring, RDKit descriptors, and consensus visualization for the submitted SMILES query.', '针对提交 SMILES 的六模型活性评分、RDKit 描述符与共识可视化。')) + '</p></div>' +
+    '<section class="grid2">' +
+      '<div class="card"><h3>' + esc(T('Query molecule', '查询分子')) + '<span class="hint">RDKit descriptors</span></h3>' +
+        '<div class="mol-preview" id="predMolSvg"><span class="muted small">' + esc(T('Rendering structure…', '渲染结构中…')) + '</span></div>' +
+        (inputSmiles && inputSmiles !== canonical ? '<div class="smi-label">' + esc(T('Input SMILES', '输入 SMILES')) + '</div><div class="smi-box">' + esc(inputSmiles) + '</div>' : '') +
+        '<div class="smi-label">' + esc(T('Canonical SMILES', '规范 SMILES')) + '</div><div class="smi-box">' + esc(canonical) + '</div>' +
+        (descRows.length ? '<div class="smi-label">' + esc(T('Physicochemical descriptors', '理化描述符')) + '</div><table class="kv"><tbody>' + descRows.map(r => '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>').join('') + '</tbody></table>' : '') +
+      '</div>' +
+      '<div class="card"><h3>' + esc(T('Model confidence heatmap', '模型置信度热图')) + '<span class="hint">' + esc(T('sigmoid(score margin), range 0–1', 'sigmoid(score margin)，范围 0–1')) + '</span></h3><div id="predHeatmap" class="chart" style="height:520px"></div></div>' +
+    '</section>' +
+    (top ? '<div class="card"><h3>' + esc(query.virus_id ? T('Selected virus prediction', '所选病毒预测') : T('Top-ranked virus prediction', '最高排名病毒预测')) +
+      '<span class="hint">' + esc(top.virus_display_name) + ' · ' + esc(callText(top.ensemble && top.ensemble.ensemble_call)) + '</span></h3>' +
+      '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">' +
+        '<span class="badge green">' + esc(T('Activity index', '活性指数')) + ': ' + fmtNum(top.activity_index, 3) + '</span>' +
+        '<span class="badge blue">' + esc(T('Active votes', '活性票数')) + ': ' + esc(top.ensemble.active_model_votes) + '/6</span>' +
+        '<span class="badge">' + esc(T('Mean margin', '平均边际')) + ': ' + fmtNum(top.ensemble.mean_score_margin, 3) + '</span>' +
+        '<span class="badge orange">' + esc(supportText(top.virus_support_label)) + '</span>' +
+      '</div>' +
+      (topMeta.length ? '<table class="kv" style="margin-bottom:12px"><tbody>' + topMeta.map(r => '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>').join('') + '</tbody></table>' : '') +
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + esc(T('Model', '模型')) + '</th><th>' + esc(T('Score type', '分数类型')) + '</th><th class="num">' + esc(T('Score', '分数')) + '</th><th class="num">' + esc(T('Threshold', '阈值')) + '</th><th class="num">' + esc(T('Margin', '边际')) + '</th><th>' + esc(T('Active', '活性')) + '</th></tr></thead><tbody>' + modelRows + '</tbody></table></div></div>' : '') +
+    (preds.length > 1 ? '<div class="card"><h3>' + esc(T('All-virus ranking table', '全病毒排序表')) + '<span class="hint">' + preds.length + ' ' + esc(T('viruses from top_all_virus_prediction', '个病毒（top_all_virus_prediction）')) + '</span><button class="btn sm" id="predCsv">' + esc(T('Download CSV', '下载 CSV')) + '</button></h3>' +
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + esc(T('Virus', '病毒')) + '</th><th class="num">' + esc(T('Activity index', '活性指数')) + '</th><th class="num">' + esc(T('Active votes', '活性票数')) + '</th><th>' + esc(T('Consensus', '共识')) + '</th><th>' + esc(T('Support', '支持度')) + '</th><th class="num">' + esc(T('Training pairs', '训练配对数')) + '</th><th class="num">' + esc(T('Active rate', '活性比例')) + '</th></tr></thead><tbody>' + allRows + '</tbody></table></div></div>' : '') +
+    (preds.length > 1 ? '<section class="visual-board">' +
+      '<div class="card"><h3>' + esc(T('Virus activity landscape', '病毒活性景观')) + '<span class="hint">' + esc(T('bubble chart: activity index 0–1', '气泡图：活性指数 0–1')) + '</span></h3><div id="predScatter" class="chart" style="height:420px"></div></div>' +
+      '<div class="side"><div class="card"><h3>' + esc(T('Consensus calls', '共识分布')) + '<span class="hint">' + esc(T('active model votes', '模型活性票数')) + '</span></h3><div id="predDonut" class="chart" style="height:270px"></div></div>' +
+      '<div class="card"><h3>' + esc(T('Physicochemical radar', '理化性质雷达')) + '<span class="hint">' + esc(T('normalized property pressure', '归一化性质压力')) + '</span></h3><div id="predRadar" class="chart" style="height:270px"></div></div></div>' +
+      '<div class="card full"><h3>' + esc(T('Virus ranking by activity index', '按活性指数排序')) + '<span class="hint">' + esc(T('0–1 normalized display, raw margin in tooltip', '0–1 归一化显示，提示中查看原始边际')) + '</span></h3><div id="predBars" class="chart" style="height:460px"></div></div>' +
+    '</section>' : (!preds.length ? '<div class="card">' + esc(T('No virus-level predictions were returned for this query.', '该查询未返回病毒级预测结果。')) + '</div>' : '')) +
+    '<div class="card"><h3>' + esc(T('Prediction summary', '预测汇总')) + '<span class="hint">' + esc(T('0–1 visualization index', '0–1 可视化指数')) + '</span></h3>' +
+      '<div class="kpis">' + summaryItems.map(it => '<div class="kpi" style="border-top-color:' + it.color + '"><div class="v">' + esc(it.v) + '</div><div class="l">' + esc(it.l) + '</div></div>').join('') + '</div>' +
+      '<div class="note" style="border-left-color:#9cc7a8;background:#f5faf6;color:#2c4a36">' + summaryParts.join(' ') + '</div>' +
+      '<div class="note">' + esc(T('Displayed activity index is sigmoid(score margin) averaged across models, so it is always between 0 and 1. Raw model scores, thresholds, and margins remain available in chart tooltips. SVM decision scores and margins are not probabilities and can be greater than 1.', '显示的活性指数为各模型 sigmoid(score margin) 的平均值，始终位于 0–1 之间。原始分数、阈值与边际可在图表提示中查看；SVM 决策分数与边际不是概率，可能大于 1。')) + '</div>' +
+    '</div>';
+
+  out.hidden = false;
+  loadDepict(canonical, document.getElementById('predMolSvg'));
+  const csvBtn = document.getElementById('predCsv');
+  if (csvBtn) csvBtn.addEventListener('click', () => {
+    downloadCSV('prediction_' + (query.smiles || 'query').replace(/[^\w.-]+/g, '_').slice(0, 30) + '.csv',
+      ['public_id', 'virus_display_name', 'activity_index', 'active_model_votes', 'ensemble_call', 'virus_support_label', 'training_pair_rows_for_virus', 'training_active_rate_for_virus'],
+      preds.map(v => [v.public_id, v.virus_display_name, fmtNum(v.activity_index, 4), v.ensemble && v.ensemble.active_model_votes, v.ensemble && v.ensemble.ensemble_call, v.virus_support_label, v.training_pair_rows_for_virus, v.training_active_rate_for_virus]));
+  });
+
+  if (!preds.length || !window.echarts) return;
+
+  /* heatmap */
+  const modelLabels = (preds[0].models || []).map(m => m.model_label);
+  const yPreds = [...preds].sort((a, b) => ((a.ensemble || {}).mean_score_margin || 0) - ((b.ensemble || {}).mean_score_margin || 0));
+  const hmData = [], hmLookup = new Map();
+  yPreds.forEach((v, yi) => {
+    (v.models || []).forEach((m, mi) => {
+      hmData.push([mi, yi, sigmoid(m.score_margin)]);
+      hmLookup.set(mi + '-' + yi, { v, m });
+    });
+  });
+  makeChart(document.getElementById('predHeatmap'), {
+    animation: false,
+    tooltip: Object.assign(baseTooltip(), { position: 'top', formatter: p => {
+      const rec = hmLookup.get(p.data[0] + '-' + p.data[1]);
+      if (!rec) return '';
+      const v = rec.v, m = rec.m;
+      return '<b>' + esc(v.virus_display_name) + '</b><br>' + esc(m.model_label) +
+        '<br>' + esc(T('activity index', '活性指数')) + ': ' + fmtNum(sigmoid(m.score_margin), 3) +
+        '<br>' + esc(T('raw score', '原始分数')) + ': ' + fmtNum(m.score, 4) +
+        '<br>' + esc(T('threshold', '阈值')) + ': ' + fmtNum(m.threshold, 4) +
+        '<br>' + esc(T('raw margin', '原始边际')) + ': ' + fmtNum(m.score_margin, 4) +
+        '<br>active_label: ' + m.active_label;
+    } }),
+    grid: { left: 190, right: 24, top: 20, bottom: 96 },
+    xAxis: { type: 'category', data: modelLabels, axisLabel: { rotate: 35, interval: 0, color: '#516273' }, splitArea: { show: true } },
+    yAxis: { type: 'category', data: yPreds.map(v => v.virus_display_name), axisLabel: { width: 180, overflow: 'truncate', color: '#516273' }, splitArea: { show: true } },
+    visualMap: { min: 0, max: 1, calculable: true, orient: 'horizontal', left: 'center', bottom: 6, inRange: { color: ['#e46c4d', '#fff8e9', '#348552'] }, textStyle: { color: '#516273' } },
+    series: [{ name: 'activity index', type: 'heatmap', data: hmData, label: { show: true, formatter: p => Number(p.data[2]).toFixed(2), fontSize: 10 }, emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,.28)' } } }]
+  });
+
+  /* ranking bars */
+  makeChart(document.getElementById('predBars'), {
+    animation: false,
+    tooltip: Object.assign(baseTooltip(), { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: ps => {
+      const p = Array.isArray(ps) ? ps[0] : ps;
+      if (!p) return '';
+      const v = preds[p.dataIndex];
+      return '<b>' + esc(v.virus_display_name) + '</b><br>' + esc(T('Activity index', '活性指数')) + ': ' + fmtNum(v.activity_index, 3) +
+        '<br>' + esc(T('Raw mean margin', '原始平均边际')) + ': ' + fmtNum(v.ensemble.mean_score_margin, 3) +
+        '<br>' + esc(T('Active votes', '活性票数')) + ': ' + v.ensemble.active_model_votes + '/6' +
+        '<br>' + esc(T('Support', '支持度')) + ': ' + esc(supportText(v.virus_support_label));
+    } }),
+    grid: { left: 190, right: 50, top: 14, bottom: 36 },
+    xAxis: Object.assign({ type: 'value', name: 'activity index (0–1)', min: 0, max: 1 }, baseAxisStyle()),
+    yAxis: { type: 'category', inverse: true, data: preds.map(v => v.virus_display_name), axisLabel: { width: 170, overflow: 'truncate', color: '#516273' } },
+    series: [{ type: 'bar', barWidth: 14, data: preds.map(v => ({ value: v.activity_index, itemStyle: { color: supportColor(v.virus_support_label) } })), itemStyle: { borderRadius: [0, 8, 8, 0] }, label: { show: true, position: 'right', formatter: p => Number(p.value).toFixed(2), color: '#304438' } }]
+  });
+
+  /* scatter landscape */
+  const supportKeys = ['high_support', 'medium_support', 'low_support'];
+  makeChart(document.getElementById('predScatter'), {
+    animation: false,
+    tooltip: Object.assign(baseTooltip(), { trigger: 'item', formatter: p => {
+      const d = p.data || [];
+      return '<b>' + esc(d[3]) + '</b><br>' + esc(d[4]) +
+        '<br>' + esc(T('Training pairs', '训练配对数')) + ': ' + d[0] +
+        '<br>' + esc(T('Activity index', '活性指数')) + ': ' + fmtNum(d[1], 3) +
+        '<br>' + esc(T('Raw mean margin', '原始平均边际')) + ': ' + fmtNum(d[6], 3) +
+        '<br>' + esc(T('Active votes', '活性票数')) + ': ' + d[2] + '/6' +
+        '<br>' + esc(T('Training active rate', '训练活性比例')) + ': ' + fmtPct(d[5]);
+    } }),
+    legend: { top: 0, textStyle: { color: '#516273' } },
+    grid: { left: 60, right: 24, top: 42, bottom: 54 },
+    xAxis: Object.assign({ type: 'log', name: 'Training pair rows', nameLocation: 'middle', nameGap: 34, min: 1 }, baseAxisStyle()),
+    yAxis: Object.assign({ type: 'value', name: 'Activity index (0–1)', nameLocation: 'middle', nameGap: 42, min: 0, max: 1 }, baseAxisStyle()),
+    series: supportKeys.map(k => ({
+      name: supportText(k), type: 'scatter',
+      symbolSize: d => 14 + (Number(d && d[2]) || 0) * 5,
+      itemStyle: { color: supportColor(k), opacity: .86, borderColor: '#fff', borderWidth: 1 },
+      emphasis: { focus: 'series' },
+      data: preds.filter(v => v.virus_support_label === k).map(v => [Math.max(Number(v.training_pair_rows_for_virus) || 1, 1), v.activity_index, (v.ensemble || {}).active_model_votes || 0, v.virus_display_name, v.public_id, v.training_active_rate_for_virus == null ? 0 : v.training_active_rate_for_virus, (v.ensemble || {}).mean_score_margin || 0])
+    }))
+  });
+
+  /* consensus donut */
+  const callMap = new Map();
+  preds.forEach(v => {
+    const key = ((v.ensemble || {}).active_model_votes || 0) + '/6 ' + T('active', '票活性');
+    callMap.set(key, (callMap.get(key) || 0) + 1);
+  });
+  const palette = ['#348552', '#087e80', '#c86e1a', '#a84e3b', '#65539b', '#356c9a', '#aa7218'];
+  makeChart(document.getElementById('predDonut'), {
+    tooltip: Object.assign(baseTooltip(), { trigger: 'item' }),
+    legend: { bottom: 0, textStyle: { color: '#516273', fontSize: 11 } },
+    color: palette,
+    series: [{ type: 'pie', radius: ['46%', '70%'], center: ['50%', '43%'], avoidLabelOverlap: true, itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 }, label: { formatter: '{b}\n{c} ' + T('virus rows', '个病毒行'), fontSize: 10, color: '#41576b' }, data: [...callMap.entries()].map(([name, value]) => ({ name, value })) }]
+  });
+
+  /* radar */
+  if (phys && Object.keys(phys).length) {
+    const radarItems = [
+      ['MW', Number(phys.MW != null ? phys.MW : phys.mol_wt) || 0, 500],
+      ['TPSA', Number(phys.TPSA != null ? phys.TPSA : phys.tpsa) || 0, 140],
+      ['HBD', Number(phys.HBD != null ? phys.HBD : phys.hbd) || 0, 5],
+      ['HBA', Number(phys.HBA != null ? phys.HBA : phys.hba) || 0, 10],
+      ['RotB', Number(phys.RotB != null ? phys.RotB : phys.rotatable_bonds) || 0, 10],
+      ['Fsp3', Number(phys.fraction_csp3) || 0, 1]
+    ];
+    makeChart(document.getElementById('predRadar'), {
+      tooltip: baseTooltip(),
+      radar: {
+        radius: '64%', center: ['50%', '53%'], splitNumber: 4,
+        indicator: radarItems.map(([name, val]) => ({ name: name + '\n' + fmtNum(val, name === 'Fsp3' ? 2 : 1), max: 1 })),
+        axisName: { color: '#304438', fontWeight: 700, fontSize: 10 },
+        splitArea: { areaStyle: { color: ['#fbfdf9', '#f1f7ee'] } },
+        splitLine: { lineStyle: { color: '#d6ddd6' } },
+        axisLine: { lineStyle: { color: '#d6ddd6' } }
+      },
+      series: [{ type: 'radar', data: [{ value: radarItems.map(([, val, max]) => Math.min(val / max, 1)), name: 'descriptor pressure', symbol: 'circle', symbolSize: 5, areaStyle: { color: 'rgba(52,133,82,.28)' }, lineStyle: { color: '#348552', width: 3 }, itemStyle: { color: '#c86e1a' } }] }]
+    });
+  }
+}
+
+async function runPrediction(smilesOverride) {
+  const btn = document.getElementById('predRun');
+  const smiles = (smilesOverride !== undefined ? smilesOverride : document.getElementById('predSmiles').value).trim();
+  if (!smiles) { showErr('predErr', T('Enter a SMILES string first.', '请先输入 SMILES。')); return; }
+  showErr('predErr', '');
+  const query = {
+    smiles,
+    virus_id: document.getElementById('predVirus').value || '',
+    novel_only: document.getElementById('predNovel').checked ? '1' : '0'
+  };
+  setLoading(btn, true, T('Running six-model prediction…', '运行六模型预测中…'));
+  try {
+    const j = await postJSON('/api/tools/predict', { smiles, virus_id: query.virus_id, novel_only: query.novel_only === '1' });
+    if (!j || !j.data) throw new Error((j && j.msg) || T('Empty prediction response', '预测响应为空'));
+    renderPrediction(j.data, query);
+    document.getElementById('predResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    showErr('predErr', T('Prediction failed: ', '预测失败：') + e.message);
+  } finally {
+    setLoading(btn, false);
+  }
+}
+document.getElementById('predRun').addEventListener('click', () => runPrediction());
+document.querySelectorAll('#pane-prediction .chip').forEach(ch => ch.addEventListener('click', () => {
+  document.getElementById('predSmiles').value = ch.dataset.smi;
+  runPrediction(ch.dataset.smi);
+}));
+document.getElementById('predDemo').addEventListener('click', async () => {
+  const btn = document.getElementById('predDemo');
+  showErr('predErr', '');
+  setLoading(btn, true, T('Loading example…', '加载示例中…'));
+  try {
+    const r = await fetch('examples/prediction_calanolide.json');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const data = j.data || j;
+    const query = { smiles: (data.physchem && data.physchem.input_smiles) || '', virus_id: '', novel_only: '0' };
+    document.getElementById('predSmiles').value = query.smiles;
+    renderPrediction(data, query);
+    document.getElementById('predResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    showErr('predErr', T('Example load failed: ', '示例加载失败：') + e.message);
+  } finally {
+    setLoading(btn, false);
+  }
+});
+
+/* ══════════════════ Similarity ══════════════════ */
+function collectSimParams(page) {
+  return {
+    smiles: document.getElementById('simSmiles').value.trim(),
+    thresholds: document.getElementById('simThresh').value,
+    page_size: Number(document.getElementById('simLimit').value) || 25,
+    current_page: page || 1,
+    molecular_weight_start: document.getElementById('simMwMin').value,
+    molecular_weight_end: document.getElementById('simMwMax').value,
+    min_activity_rows: document.getElementById('simMinRows').value || '0',
+    require_active: document.getElementById('simRequire').checked,
+    active_rows: document.getElementById('simRequire').checked ? '1' : ''
+  };
+}
+function renderSimilarity(resp, params) {
+  disposeCharts();
+  state.lastSim = resp;
+  state.lastSimParams = params;
+  const out = document.getElementById('simResults');
+  const rows = Array.isArray(resp.data) ? resp.data : [];
+  const total = resp.total_num != null ? Number(resp.total_num) : rows.length;
+  const page = Number(resp.current_page || params.current_page || 1);
+  const size = Number(resp.page_size || params.page_size || 25);
+  const pages = Math.max(1, Math.ceil(total / Math.max(1, size)));
+  const sims = rows.map(r => Number(r.similarity_score) || 0);
+  const topSim = sims.length ? Math.max(...sims) : 0;
+  const meanSim = sims.length ? sims.reduce((a, b) => a + b, 0) / sims.length : 0;
+  const directN = rows.filter(r => r.scope === 'plant_virus_direct').length;
+  const filters = [
+    T('Minimum similarity', '最低相似度') + ' ≥ ' + Number(params.thresholds || 0.35).toFixed(2),
+    T('Result limit', '结果上限') + ' ' + size
+  ];
+  if (params.molecular_weight_start) filters.push('MW ≥ ' + params.molecular_weight_start);
+  if (params.molecular_weight_end) filters.push('MW ≤ ' + params.molecular_weight_end);
+  if (Number(params.min_activity_rows) > 0) filters.push(T('activity rows', '活性记录') + ' ≥ ' + params.min_activity_rows);
+  if (params.require_active) filters.push(T('at least one active row', '至少 1 条活性'));
+
+  const kpis = [
+    { v: total.toLocaleString('en-US'), l: T('Total matches', '命中总数'), color: '#348552' },
+    { v: rows.length, l: T('Rows on this page', '本页行数'), color: '#087e80' },
+    { v: topSim.toFixed(3), l: T('Top similarity', '最高相似度'), color: '#356c9a' },
+    { v: meanSim.toFixed(3), l: T('Mean similarity (page)', '平均相似度（本页）'), color: '#65539b' },
+    { v: directN, l: T('Plant-virus direct on page', '本页植物病毒直接证据'), color: '#aa7218' }
+  ];
+
+  const trs = rows.map((r, i) => {
+    const thumb = r.structure_svg ? r.structure_svg : (r.structure_image_url ? '<img src="' + esc(r.structure_image_url) + '" alt="" loading="lazy">' : '—');
+    const sim = Number(r.similarity_score) || 0;
+    return '<tr data-idx="' + i + '">' +
+      '<td><div class="thumb" title="' + esc(r.smiles || '') + '">' + thumb + '</div></td>' +
+      '<td><b>' + esc(r.display_name || r.preferred_name || r.public_id) + '</b><div class="cell-sub">' + esc(r.public_id || '') + (r.molecule_public_id && r.molecule_public_id !== r.public_id ? ' · ' + esc(r.molecule_public_id) : '') + '</div></td>' +
+      '<td><span class="sim-val">' + sim.toFixed(3) + '</span><div class="meter"><i style="width:' + Math.max(0, Math.min(100, sim * 100)) + '%"></i></div></td>' +
+      '<td>' + esc(r.molecular_formula || '—') + '</td>' +
+      '<td class="num">' + fmtNum(r.molecular_weight, 1) + '</td>' +
+      '<td>' + esc(r.activity_rows != null ? r.activity_rows : 0) + ' / ' + esc(r.active_rows != null ? r.active_rows : 0) + ' ' + esc(T('active', '活性')) + '</td>' +
+      '<td>' + esc(scopeText(r.scope)) + '</td></tr>';
+  }).join('');
+
+  out.innerHTML =
+    '<div class="result-head"><div class="eyebrow">' + esc(T('Plant-virus compound similarity', '植物病毒化合物相似性')) + '</div>' +
+    '<h2>' + esc(T('Small-molecule structure similarity results', '小分子结构相似性结果')) + '</h2>' +
+    '<p>' + esc(T('RDKit Morgan radius 2 / 2048-bit Tanimoto search against the plant-antiviral compound index.', '针对植物抗病毒化合物索引的 RDKit Morgan radius 2 / 2048-bit Tanimoto 检索。')) + '</p></div>' +
+    '<div class="card"><h3>' + esc(T('Query', '查询')) + '<span class="hint">' + esc(filters.join(' · ')) + '</span></h3><div class="smi-box">' + esc(params.smiles) + '</div></div>' +
+    '<div class="card"><h3>' + esc(T('Matched compounds', '命中化合物')) + '<span class="hint">' + rows.length + ' ' + esc(T('rows on this page', '行（本页）')) + '</span>' +
+      (rows.length ? '<button class="btn sm" id="simCsv">' + esc(T('Download CSV', '下载 CSV')) + '</button>' : '') + '</h3>' +
+      '<div class="kpis">' + kpis.map(it => '<div class="kpi" style="border-top-color:' + it.color + '"><div class="v">' + esc(it.v) + '</div><div class="l">' + esc(it.l) + '</div></div>').join('') + '</div>' +
+      (rows.length ?
+        '<div class="grid2 even" style="margin-bottom:14px">' +
+          '<div class="card" style="margin:0"><h3>' + esc(T('Top similarity scores', '最高相似度')) + '<span class="hint">' + esc(T('this page', '本页')) + '</span></h3><div id="simBar" class="chart" style="height:300px"></div></div>' +
+          '<div class="card" style="margin:0"><h3>' + esc(T('Similarity vs molecular weight', '相似度与分子量')) + '<span class="hint">' + esc(T('bubble color = scope', '颜色 = 证据范围')) + '</span></h3><div id="simScatter" class="chart" style="height:300px"></div></div>' +
+        '</div>' +
+        '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + esc(T('Structure', '结构')) + '</th><th>' + esc(T('Compound', '化合物')) + '</th><th>' + esc(T('Similarity', '相似度')) + '</th><th>' + esc(T('Formula', '分子式')) + '</th><th class="num">' + esc(T('MW', '分子量')) + '</th><th>' + esc(T('Activity rows', '活性记录')) + '</th><th>' + esc(T('Scope', '范围')) + '</th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
+        '<div class="pager"><span>' + esc(T('Page ', '第 ')) + page + ' / ' + pages + ' · ' + total.toLocaleString('en-US') + ' ' + esc(T('results', '条结果')) + '</span>' +
+        '<span class="btns"><button class="btn sm" id="simPrev"' + (page <= 1 ? ' disabled' : '') + '>← ' + esc(T('Prev', '上一页')) + '</button><button class="btn sm" id="simNext"' + (page >= pages ? ' disabled' : '') + '>' + esc(T('Next', '下一页')) + ' →</button></span></div>'
+        : '<div class="loading-box">' + esc(T('No compounds matched all filters for this query.', '没有化合物满足该查询的全部筛选条件。')) + '</div>') +
+    '</div>';
+
+  out.hidden = false;
+
+  const csvBtn = document.getElementById('simCsv');
+  if (csvBtn) csvBtn.addEventListener('click', () => downloadCSV('similarity_hits.csv',
+    ['molecule_public_id', 'public_id', 'display_name', 'similarity_score', 'formula', 'mw', 'activity_rows', 'active_rows', 'scope'],
+    rows.map(r => [r.molecule_public_id, r.public_id, r.display_name, r.similarity_score, r.molecular_formula, r.molecular_weight, r.activity_rows, r.active_rows, r.scope])));
+
+  const prev = document.getElementById('simPrev'), next = document.getElementById('simNext');
+  if (prev) prev.addEventListener('click', () => runSimilarity(page - 1));
+  if (next) next.addEventListener('click', () => runSimilarity(page + 1));
+
+  if (!rows.length || !window.echarts) return;
+  const sorted = [...rows].sort((a, b) => (Number(b.similarity_score) || 0) - (Number(a.similarity_score) || 0));
+  const topBar = sorted.slice(0, 12);
+  makeChart(document.getElementById('simBar'), {
+    animation: false,
+    tooltip: Object.assign(baseTooltip(), { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: ps => {
+      const p = Array.isArray(ps) ? ps[0] : ps; if (!p) return '';
+      const r = topBar[p.dataIndex];
+      return '<b>' + esc(r.display_name) + '</b><br>' + esc(r.molecule_public_id) + ' · ' + esc(scopeText(r.scope)) +
+        '<br>' + esc(T('Similarity', '相似度')) + ': ' + Number(r.similarity_score).toFixed(3) +
+        '<br>' + esc(T('Formula', '分子式')) + ': ' + esc(r.molecular_formula || '—');
+    } }),
+    grid: { left: 150, right: 46, top: 10, bottom: 30 },
+    xAxis: Object.assign({ type: 'value', min: 0, max: 1, name: 'Tanimoto' }, baseAxisStyle()),
+    yAxis: { type: 'category', inverse: true, data: topBar.map(r => (r.display_name || r.public_id || '').slice(0, 24)), axisLabel: { width: 140, overflow: 'truncate', color: '#516273', fontSize: 11 } },
+    series: [{ type: 'bar', barWidth: 12, data: topBar.map(r => ({ value: Number(r.similarity_score) || 0, itemStyle: { color: r.scope === 'plant_virus_direct' ? '#2c6e49' : '#3b82b8' } })), itemStyle: { borderRadius: [0, 7, 7, 0] }, label: { show: true, position: 'right', formatter: p => Number(p.value).toFixed(2), color: '#304438', fontSize: 10 } }]
+  });
+  const scatterData = sorted.map(r => [Number(r.molecular_weight) || 0, Number(r.similarity_score) || 0, r.display_name, r.public_id, r.scope]);
+  makeChart(document.getElementById('simScatter'), {
+    animation: false,
+    tooltip: Object.assign(baseTooltip(), { formatter: p => {
+      const d = p.data || [];
+      return '<b>' + esc(d[2]) + '</b><br>' + esc(d[3]) + '<br>' + esc(T('MW', '分子量')) + ': ' + fmtNum(d[0], 1) +
+        '<br>' + esc(T('Similarity', '相似度')) + ': ' + Number(d[1]).toFixed(3) + '<br>' + esc(scopeText(d[4]));
+    } }),
+    grid: { left: 54, right: 22, top: 20, bottom: 44 },
+    xAxis: Object.assign({ type: 'value', name: T('MW', '分子量'), nameLocation: 'middle', nameGap: 28 }, baseAxisStyle()),
+    yAxis: Object.assign({ type: 'value', min: 0, max: 1, name: 'Tanimoto', nameLocation: 'middle', nameGap: 36 }, baseAxisStyle()),
+    series: [
+      { name: scopeText('plant_virus_direct'), type: 'scatter', symbolSize: 11, itemStyle: { color: '#2c6e49', opacity: .85 }, data: scatterData.filter(d => d[4] === 'plant_virus_direct') },
+      { name: scopeText('general_antiviral_background'), type: 'scatter', symbolSize: 9, itemStyle: { color: '#3b82b8', opacity: .75 }, data: scatterData.filter(d => d[4] !== 'plant_virus_direct') }
+    ]
+  });
+}
+async function runSimilarity(page) {
+  const btn = document.getElementById('simRun');
+  const params = collectSimParams(page);
+  if (!params.smiles) { showErr('simErr', T('Enter a SMILES string first.', '请先输入 SMILES。')); return; }
+  showErr('simErr', '');
+  setLoading(btn, true, T('Running filtered similarity search…', '运行筛选相似性检索中…'));
+  try {
+    const j = await postJSON('/api/tools/similarity', params);
+    renderSimilarity(j, params);
+    if (!page || page === 1) document.getElementById('simResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    showErr('simErr', T('Similarity search failed: ', '相似性检索失败：') + e.message);
+  } finally {
+    setLoading(btn, false);
+  }
+}
+document.getElementById('simRun').addEventListener('click', () => runSimilarity(1));
+document.querySelectorAll('#pane-similarity .chip').forEach(ch => ch.addEventListener('click', () => {
+  document.getElementById('simSmiles').value = ch.dataset.smi;
+  runSimilarity(1);
+}));
+
+/* ══════════════════ Target search ══════════════════ */
+function renderTargets(resp, params) {
+  disposeCharts();
+  state.lastTargets = resp;
+  state.lastTargetParams = params;
+  const out = document.getElementById('targetResults');
+  const data = resp.data || {};
+  const rows = Array.isArray(data.list_data) ? data.list_data : [];
+  const total = Number(data.total_num != null ? data.total_num : rows.length);
+  const page = Number(params.current_page || 1);
+  const size = Number(params.page_size || 12);
+  const pages = Math.max(1, Math.ceil(total / Math.max(1, size)));
+  const pdbN = rows.filter(r => r.pdb_id).length;
+  const afN = rows.filter(r => r.alphafold_entry_id || r.structure_source === 'AlphaFold DB').length;
+  const virusSet = new Set(rows.map(r => r.virus_display_name).filter(Boolean));
+
+  const kpis = [
+    { v: total.toLocaleString('en-US'), l: T('Total target structures', '靶标结构总数'), color: '#348552' },
+    { v: pdbN, l: T('PDB entries on page', '本页 PDB 条目'), color: '#356c9a' },
+    { v: afN, l: T('AlphaFold models on page', '本页 AlphaFold 模型'), color: '#65539b' },
+    { v: virusSet.size, l: T('Viruses on page', '本页病毒数'), color: '#aa7218' }
+  ];
+
+  const trs = rows.map(r => {
+    const sid = r.pdb_id || r.alphafold_entry_id || r.structure_id || '—';
+    const link = r.structure_url || (r.pdb_id ? 'https://www.rcsb.org/structure/' + encodeURIComponent(r.pdb_id) : '');
+    const struct = link && sid !== '—' ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(sid) + '</a>' : esc(sid);
+    const badge = r.pdb_id ? '<span class="badge green">PDB</span>' : ((r.alphafold_entry_id || r.structure_source === 'AlphaFold DB') ? '<span class="badge blue">AlphaFold</span>' : '');
+    return '<tr>' +
+      '<td><b>' + esc(r.display_name || r.public_id) + '</b><div class="cell-sub">' + esc(r.public_id || '') + '</div></td>' +
+      '<td>' + esc(r.virus_display_name || '—') + (r.virus_public_id ? '<div class="cell-sub">' + esc(r.virus_public_id) + '</div>' : '') + '</td>' +
+      '<td>' + badge + ' ' + struct + '</td>' +
+      '<td>' + esc(r.protein_accession || '—') + '</td>' +
+      '<td>' + esc(r.organism_name || '—') + '</td>' +
+      '<td>' + esc(r.structure_source || '—') + '</td>' +
+      '<td class="num">' + esc(r.sequence_length || '—') + '</td></tr>';
+  }).join('');
+
+  const virusCount = new Map();
+  rows.forEach(r => { const k = r.virus_display_name || '—'; virusCount.set(k, (virusCount.get(k) || 0) + 1); });
+  const virusEntries = [...virusCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const sourceCount = new Map();
+  rows.forEach(r => { const k = r.structure_source || '—'; sourceCount.set(k, (sourceCount.get(k) || 0) + 1); });
+
+  out.innerHTML =
+    '<div class="result-head"><div class="eyebrow">' + esc(T('Target structure search', '靶标结构检索')) + '</div>' +
+    '<h2>' + esc(T('Plant-virus and antiviral target structure results', '植物病毒与抗病毒靶标结构结果')) + '</h2>' +
+    '<p>' + esc(T('Search plant-virus structures and general antiviral targets together.', '联合检索植物病毒结构与通用抗病毒靶标。')) + '</p></div>' +
+    '<div class="card"><h3>' + esc(T('Query', '查询')) + '<span class="hint">keywords: ' + esc(params.keywords || '—') + '</span></h3>' +
+      '<div class="kpis">' + kpis.map(it => '<div class="kpi" style="border-top-color:' + it.color + '"><div class="v">' + esc(it.v) + '</div><div class="l">' + esc(it.l) + '</div></div>').join('') + '</div>' +
+      (rows.length ?
+        '<div class="grid2 even" style="margin-bottom:14px">' +
+          '<div class="card" style="margin:0"><h3>' + esc(T('Top viruses on this page', '本页主要病毒')) + '</h3><div id="targetViruses" class="chart" style="height:290px"></div></div>' +
+          '<div class="card" style="margin:0"><h3>' + esc(T('Structure source', '结构来源')) + '</h3><div id="targetSources" class="chart" style="height:290px"></div></div>' +
+        '</div>' +
+        '<div class="tblwrap"><table class="tbl"><thead><tr><th>' + esc(T('Target', '靶标')) + '</th><th>' + esc(T('Virus', '病毒')) + '</th><th>' + esc(T('Structure', '结构')) + '</th><th>' + esc(T('Accession', '登录号')) + '</th><th>' + esc(T('Organism', '生物')) + '</th><th>' + esc(T('Source', '来源')) + '</th><th class="num">' + esc(T('Length', '长度')) + '</th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
+        '<div class="pager"><span>' + esc(T('Page ', '第 ')) + page + ' / ' + pages + ' · ' + total.toLocaleString('en-US') + ' ' + esc(T('results', '条结果')) + '</span>' +
+        '<span class="btns"><button class="btn sm" id="targetCsv">' + esc(T('Download CSV', '下载 CSV')) + '</button><button class="btn sm" id="targetPrev"' + (page <= 1 ? ' disabled' : '') + '>← ' + esc(T('Prev', '上一页')) + '</button><button class="btn sm" id="targetNext"' + (page >= pages ? ' disabled' : '') + '>' + esc(T('Next', '下一页')) + ' →</button></span></div>'
+        : '<div class="loading-box">' + esc(T('No targets matched this query.', '没有靶标匹配该查询。')) + '</div>') +
+    '</div>';
+
+  out.hidden = false;
+
+  const csvBtn = document.getElementById('targetCsv');
+  if (csvBtn) csvBtn.addEventListener('click', () => downloadCSV('target_search.csv',
+    ['public_id', 'display_name', 'virus_display_name', 'virus_public_id', 'protein_accession', 'pdb_id', 'alphafold_entry_id', 'structure_source', 'organism_name', 'sequence_length'],
+    rows.map(r => [r.public_id, r.display_name, r.virus_display_name, r.virus_public_id, r.protein_accession, r.pdb_id, r.alphafold_entry_id, r.structure_source, r.organism_name, r.sequence_length])));
+  const prev = document.getElementById('targetPrev'), next = document.getElementById('targetNext');
+  if (prev) prev.addEventListener('click', () => runTargets(page - 1));
+  if (next) next.addEventListener('click', () => runTargets(page + 1));
+
+  if (!rows.length || !window.echarts) return;
+  makeChart(document.getElementById('targetViruses'), {
+    animation: false,
+    tooltip: Object.assign(baseTooltip(), { trigger: 'axis', axisPointer: { type: 'shadow' } }),
+    grid: { left: 170, right: 30, top: 10, bottom: 26 },
+    xAxis: Object.assign({ type: 'value', minInterval: 1 }, baseAxisStyle()),
+    yAxis: { type: 'category', inverse: true, data: virusEntries.map(e => (e[0] || '').slice(0, 30)), axisLabel: { width: 160, overflow: 'truncate', color: '#516273', fontSize: 11 } },
+    series: [{ type: 'bar', barWidth: 13, data: virusEntries.map(e => e[1]), itemStyle: { color: '#356c9a', borderRadius: [0, 7, 7, 0] }, label: { show: true, position: 'right', color: '#304438' } }]
+  });
+  makeChart(document.getElementById('targetSources'), {
+    tooltip: Object.assign(baseTooltip(), { trigger: 'item' }),
+    legend: { bottom: 0, textStyle: { color: '#516273', fontSize: 11 } },
+    color: ['#348552', '#087e80', '#c86e1a', '#65539b', '#356c9a'],
+    series: [{ type: 'pie', radius: ['45%', '69%'], center: ['50%', '44%'], itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 2 }, label: { formatter: '{b}\n{c}', fontSize: 10, color: '#41576b' }, data: [...sourceCount.entries()].map(([name, value]) => ({ name, value })) }]
+  });
+}
+async function runTargets(page) {
+  const btn = document.getElementById('targetRun');
+  const keywords = document.getElementById('targetQuery').value.trim();
+  if (!keywords) { showErr('targetErr', T('Enter a target query first.', '请先输入靶标查询。')); return; }
+  showErr('targetErr', '');
+  const params = { keywords, current_page: page || 1, page_size: 12 };
+  setLoading(btn, true, T('Searching targets…', '搜索靶标中…'));
+  try {
+    const j = await postJSON('/api/tools/targets', params);
+    renderTargets(j, params);
+    if (!page || page === 1) document.getElementById('targetResults').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    showErr('targetErr', T('Target search failed: ', '靶标搜索失败：') + e.message);
+  } finally {
+    setLoading(btn, false);
+  }
+}
+document.getElementById('targetRun').addEventListener('click', () => runTargets(1));
+document.getElementById('targetQuery').addEventListener('keydown', e => { if (e.key === 'Enter') runTargets(1); });
+document.querySelectorAll('#pane-targets .chip').forEach(ch => ch.addEventListener('click', () => {
+  document.getElementById('targetQuery').value = ch.dataset.q;
+  runTargets(1);
+}));
+
+/* ══════════════════ language switch / init ══════════════════ */
+function onLangChange() {
+  // Static labels are handled by i18n.js; re-render dynamic blocks.
+  if (state.status) renderStatus(state.status);
+  if (state.lastPred) renderPrediction(state.lastPred.data, state.lastPred.query);
+  if (state.lastSim) renderSimilarity(state.lastSim, state.lastSimParams);
+  if (state.lastTargets) renderTargets(state.lastTargets, state.lastTargetParams);
+}
+document.addEventListener('pvdb:langchange', onLangChange);
+if (window.PVDB_onLangChange) {
+  const prevHook = window.PVDB_onLangChange;
+  window.PVDB_onLangChange = function (L) { try { prevHook(L); } catch (e) {} onLangChange(); };
+}
+
+(function init() {
+  const qs = new URLSearchParams(location.search);
+  const hashTab = (location.hash || '').replace(/^#/, '');
+  const tab = ['prediction', 'similarity', 'targets'].includes(hashTab) ? hashTab : (qs.get('tab') || 'prediction');
+  showTab(tab, false);
+  loadStatus();
+  const smi = qs.get('smiles');
+  if (smi) {
+    if (tab === 'similarity') document.getElementById('simSmiles').value = smi;
+    else document.getElementById('predSmiles').value = smi;
+    if (tab === 'prediction' && qs.get('virus_id')) document.getElementById('predVirus').value = qs.get('virus_id');
+  }
+  const kw = qs.get('keywords');
+  if (kw) document.getElementById('targetQuery').value = kw;
+  window.addEventListener('hashchange', () => {
+    const h = (location.hash || '').replace(/^#/, '');
+    if (['prediction', 'similarity', 'targets'].includes(h)) showTab(h, false);
+  });
+  // Deep-link auto-run after status/virus list is ready.
+  if (smi) setTimeout(() => { if (tab === 'similarity') runSimilarity(1); else runPrediction(smi); }, 400);
+  if (kw) setTimeout(() => runTargets(1), 400);
+})();
+</script>
+</body>
+</html>

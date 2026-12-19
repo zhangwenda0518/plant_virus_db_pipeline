@@ -18,12 +18,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-TREE = ROOT / "docs" / "data" / "reference_taxonomy.json"
-TABLE_JS = ROOT / "docs" / "table.js"
-SIDEBAR_JS = ROOT / "docs" / "reference-taxonomy.js"
-SIDEBAR_CSS = ROOT / "docs" / "lib" / "reference-taxonomy.css"
-PAGES = [ROOT / "docs" / "sequences.html"]
-LEGACY_REDIRECTS = [ROOT / "docs" / "segmented.html", ROOT / "docs" / "nonsegmented.html"]
+TREE = ROOT / "data" / "site" / "reference_taxonomy.json"
+TABLE_JS = ROOT / "src/web/site" / "table.js"
+SIDEBAR_JS = ROOT / "src/web/site" / "reference-taxonomy.js"
+SIDEBAR_CSS = ROOT / "src/web/site" / "lib" / "reference-taxonomy.css"
+PAGES = [ROOT / "src/web/site" / "sequences.html"]
+LEGACY_REDIRECTS = [ROOT / "src/web/site" / "segmented.html", ROOT / "src/web/site" / "nonsegmented.html"]
 
 
 @pytest.fixture(scope="module")

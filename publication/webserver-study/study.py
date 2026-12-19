@@ -14,7 +14,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-ARCHIVE = ROOT / '6.knowledge_rag/eval'
+ARCHIVE = ROOT / 'src/knowledge/rag/eval'
 RUNS = ['e2e_rag_v1_fusion_prod_594.jsonl', 'e2e_rag_v1_full594_prod.jsonl']
 SCALE = ['correctness','completeness','support','citation','uncertainty']
 DESIGNS = [('split','X'),('split','Y'),('together','X'),('together','Y')]
@@ -62,7 +62,7 @@ def taskset():
 
 def build(out):
     require(not out.exists(), 'Choose a new output folder; do not overwrite an issued key.')
-    require(not out.is_relative_to(ROOT/'docs'), 'Never place research packets under docs/')
+    require(not out.is_relative_to(ROOT/'src/web/site'), 'Never place research packets under src/web/site/')
     seed=secrets.token_hex(16); rng=random.Random(seed)
     key={'version':'pilot-2','seed':seed,'codes':{},'reviews':{},'hashes':{}}
     for i in range(7):

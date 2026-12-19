@@ -18,8 +18,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "47.literature_gapfill" / "symptom_evidence.jsonl"
-OUT = ROOT / "47.literature_gapfill" / "symptom_evidence_narrow.jsonl"
+SRC = ROOT / "src/knowledge/literature_gapfill" / "symptom_evidence.jsonl"
+OUT = ROOT / "src/knowledge/literature_gapfill" / "symptom_evidence_narrow.jsonl"
 
 POSITIVE = re.compile(r"symptom|disease|chloro|mosaic|mottle|necros|stunt|curl|yellow|"
                       r"decline|affect|infect|isolat|characteri|identif|novel|first report", re.I)

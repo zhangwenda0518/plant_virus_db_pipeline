@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""生成/维护 docs/data/virus_names_zh.tsv，并把物种中文别名并入 docs/data/name_mapping.tsv。
+"""生成/维护 data/site/virus_names_zh.tsv，并把物种中文别名并入 data/site/name_mapping.tsv。
 
 背景：/api/chat 的物种解析只认 ASCII 别名（name_mapping.tsv 49k 行里零中文），
 纯中文提问（如"番茄褐色皱果病毒"）解析不到物种，跨模块联动全部静默跳过。
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 NAME_MAP_TSV = DATA / "name_mapping.tsv"
 ZH_TSV = DATA / "virus_names_zh.tsv"
 BACKUP = DATA / "name_mapping.tsv.bak_before_zh"

@@ -19,9 +19,9 @@ import pytest
 os.environ.setdefault("EXPLORER_SKIP_WARMUP", "1")
 
 ROOT = Path(__file__).resolve().parents[1]
-# 3.virus_explorer/app.py imports pvdb_sso from tools/ (same module the service
+# src/tools/virus_explorer/app.py imports pvdb_sso from tools/ (same module the service
 # loads via sys.path insertion at runtime).
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "src/web/tools"))
 PILOT_SLUGS = [
     "begomovirus-coheni",
     "tobamovirus-tabaci",
@@ -34,9 +34,9 @@ PILOT_SLUGS = [
     "capillovirus-mali",
     "barley-yellow-dwarf-virus",
 ]
-EVIDENCE_DIR = ROOT / "docs" / "data" / "virus_evidence"
+EVIDENCE_DIR = ROOT / "data" / "site" / "virus_evidence"
 
-_spec = importlib.util.spec_from_file_location("explorer_app_test", ROOT / "3.virus_explorer" / "app.py")
+_spec = importlib.util.spec_from_file_location("explorer_app_test", ROOT / "src/tools/virus_explorer" / "app.py")
 app = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = app
 _spec.loader.exec_module(app)

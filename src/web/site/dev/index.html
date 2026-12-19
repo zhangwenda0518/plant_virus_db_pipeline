@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Admin Console — Plant Virus Database Platform</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Internal administrator console: service health, task center management and platform audit entry points.">
+<style>
+:root{
+  --ink:#16283a;--text:#2c3e50;--muted:#5f7080;--line:#e2eaf1;--surface:#fff;--bg:#f4f6f8;
+  --primary:#1a5276;--primary2:#1f6fa9;--ok:#198754;--warn:#b45309;--danger:#b0413e;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.55}
+main{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 20px}
+.hero h1{margin:0;font-size:26px;color:var(--ink);letter-spacing:.2px}
+.hero .sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.admin-pill{display:inline-flex;align-items:center;gap:7px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;letter-spacing:.4px}
+.admin-pill i{width:7px;height:7px;border-radius:50%;background:#f59e0b;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 1px 3px rgba(16,40,60,.05)}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.card h2 .hint{font-weight:400;font-size:11.5px;color:var(--muted)}
+.card p{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.card .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #edf2f7;font-size:13px}
+.card .row:last-child{border-bottom:0}
+.card .row .name{font-weight:600;color:#334155}
+.mono{font-family:var(--mono);font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}
+.b-ok{background:#e8f5e9;color:#1b5e20}
+.b-warn{background:#fff7ed;color:#9a3412}
+.b-err{background:#fdecea;color:#a61b1b}
+.b-idle{background:#eef2f6;color:#51606f}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #cfd8e3;background:#fff;color:var(--primary);border-radius:8px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s;text-decoration:none}
+.btn:hover{background:#eef5fa;border-color:#9fc1da}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary2);border-color:var(--primary2)}
+.btn.danger{color:var(--danger);border-color:#e6b8b5}
+.btn.danger:hover{background:#fdecea}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:4px 9px;font-size:11.5px;border-radius:6px}
+input[type=password],input[type=text]{width:100%;border:1px solid #cfd8e3;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;color:var(--text)}
+input:focus{outline:2px solid #9fc1da;outline-offset:1px;border-color:var(--primary2)}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}
+th{background:#f6f9fb;color:#425466;text-align:left;font-weight:600;padding:8px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:7px 10px;border-bottom:1px solid #f0f4f8;vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#f8fbfd}
+.empty{padding:18px;text-align:center;color:#8a97a5;font-size:12.5px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.gate{max-width:640px;margin:70px auto;text-align:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:34px 28px;box-shadow:0 8px 26px rgba(16,40,60,.08)}
+.gate h1{margin:0 0 8px;font-size:22px;color:var(--ink)}
+.gate p{color:var(--muted);margin:0 auto 18px;max-width:44em;font-size:13.5px}
+.kbd{font-family:var(--mono);font-size:11px;background:#eef2f6;border:1px solid #dbe3ec;border-radius:5px;padding:1px 5px}
+#toast{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#toast div{background:#243b53;color:#fff;border-radius:9px;padding:9px 13px;font-size:12.5px;box-shadow:0 8px 22px rgba(10,30,50,.22);max-width:360px}
+#toast div.err{background:#a61b1b}
+#toast div.ok{background:#1b5e20}
+@media(max-width:720px){main{padding:18px 14px 50px}.hero h1{font-size:21px}th,td{padding:6px 7px}#health{grid-column:auto!important}}
+/* 管理员角色兜底：site-nav/mode.js 未加载时也保持门禁 */
+html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
+html[data-pvdb-admin="1"] .user-only{display:none!important}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=14"></script>
+
+<!-- 非管理员登录提示 -->
+<div class="gate user-only" id="adminGate">
+  <div class="admin-pill"><i></i> ADMINISTRATOR ONLY</div>
+  <h1>Admin Console</h1>
+  <p>This console exposes task-center administration, service health and internal audit entry points.
+     It is available to <b>administrator accounts</b>: signing in at
+     <span class="mono">/account/login</span> grants access after the account role is confirmed.</p>
+  <p style="font-size:12.5px">Not signed in as an administrator?
+     <a href="/account/login?next=/dev/">Sign in with an admin account →</a>.
+     If the server cannot hand over the cross-service token automatically, enter the
+     page password (<span class="mono">PVDB_ADMIN_TOKEN</span>) below.</p>
+  <button class="btn primary" id="gateEnable" type="button">Sign in as administrator</button>
+</div>
+
+<!-- 管理员主体 -->
+<div class="admin-only" id="adminApp">
+<main>
+  <div class="hero">
+    <div>
+      <h1>Admin Console</h1>
+      <p class="sub">Service health, task-center administration and platform audit entry points.</p>
+    </div>
+    <div class="admin-pill"><i></i> ADMINISTRATOR</div>
+  </div>
+
+  <div class="grid">
+    <section class="card" id="health" style="grid-column:span 2;min-width:0">
+      <h2>Service Health <span class="hint">live probes, 8 s timeout</span>
+        <span class="toolbar"><button class="btn sm" id="recheck" type="button">Re-check</button></span>
+      </h2>
+      <div id="healthRows"><div class="empty">Probing services…</div></div>
+      <div class="note">Probes are read-only GET requests from your browser; no credentials are sent.</div>
+    </section>
+
+    <section class="card">
+      <h2>Admin token <span class="hint">session only</span></h2>
+      <p>Task-center management endpoints require the server-side
+         <span class="mono">PVDB_ADMIN_TOKEN</span>; the same token is the
+         administrator API token. It is kept in
+         <span class="mono">sessionStorage</span> and sent as
+         <span class="mono">X-PVDB-Admin</span>.</p>
+      <input type="password" id="adminToken" placeholder="Paste admin token" autocomplete="off" spellcheck="false">
+      <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
+        <button class="btn primary" id="saveToken" type="button">Save token</button>
+        <button class="btn" id="clearToken" type="button">Clear</button>
+        <span id="tokenState" class="badge b-idle" style="align-self:center">not set</span>
+      </div>
+      <div class="note">Without a token, read-only summary still works; full history and
+        cancel/clear return <span class="mono">403</span>.</div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:14px">
+    <h2>Task Center <span class="hint">current · queue · history</span>
+      <span class="toolbar">
+        <button class="btn sm" id="tasksRefresh" type="button">Refresh</button>
+        <button class="btn sm" id="tasksFull" type="button">Load full history</button>
+        <button class="btn sm danger" id="tasksClear" type="button">Clear history</button>
+        <a class="btn sm" href="/identify/?tab=tasks" target="_blank" rel="noopener">Open task page ↗</a>
+      </span>
+    </h2>
+    <div id="taskSummary"><div class="empty">Loading task summary…</div></div>
+    <div id="taskTable"></div>
+    <div class="note" id="taskNote"></div>
+  </section>
+
+  <section class="card" style="margin-top:14px">
+    <h2>Quick entry points</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+      <a class="btn" href="/api/v1/health" target="_blank" rel="noopener">API health JSON ↗</a>
+      <a class="btn" href="/api/v1" target="_blank" rel="noopener">API catalog ↗</a>
+      <a class="btn" href="/api/v1/openapi.json" target="_blank" rel="noopener">OpenAPI spec ↗</a>
+      <a class="btn" href="/statistics/coverage/" target="_blank" rel="noopener">Coverage audit ↗</a>
+      <a class="btn" href="/numbers.html" target="_blank" rel="noopener">Numbers ledger ↗</a>
+      <a class="btn" href="/help/" target="_blank" rel="noopener">Methods & limitations ↗</a>
+    </div>
+  </section>
+</main>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  };
+  function toast(msg, kind) {
+    var box = $('toast'); if (!box) return;
+    var d = document.createElement('div');
+    d.className = kind || '';
+    d.textContent = msg;
+    box.appendChild(d);
+    setTimeout(function () { d.remove(); }, 4200);
+  }
+  function isAdmin() {
+    return !!(window.PVDB_mode && window.PVDB_mode.isAdmin && window.PVDB_mode.isAdmin());
+  }
+  function authHeaders() {
+    if (window.PVDB_mode) return window.PVDB_mode.headers();
+    var t = '';
+    try { t = sessionStorage.getItem('pvdb_admin_token') || ''; } catch (e) {}
+    return t ? { 'X-PVDB-Admin': t } : {};
+  }
+  function fmtTime(s) { return s ? String(s).replace('T', ' ') : '—'; }
+  function fmtSize(n) {
+    n = Number(n || 0);
+    if (!n) return '—';
+    if (n > 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    if (n > 1024) return (n / 1024).toFixed(1) + ' KB';
+    return n + ' B';
+  }
+  function statusBadge(s) {
+    var m = {
+      queued: ['b-warn', 'QUEUED'], running: ['b-warn', 'RUNNING'],
+      submitting: ['b-warn', 'SUBMITTED'], done: ['b-ok', 'DONE'],
+      no_result: ['b-idle', 'NO RESULT'], failed: ['b-err', 'FAILED'],
+      timeout: ['b-err', 'TIMEOUT'], canceled: ['b-idle', 'CANCELED'],
+      cancel_requested: ['b-warn', 'CANCELING']
+    };
+    var x = m[s] || ['b-idle', String(s || '?').toUpperCase()];
+    return '<span class="badge ' + x[0] + '">' + esc(x[1]) + '</span>';
+  }
+  function toolName(t) {
+    return ({ identify: 'Identify', cdd: 'CDD', blastn: 'BLASTN', blastx: 'BLASTX',
+              primer: 'Primer', local_blast: 'DB BLAST' })[t] || t || 'job';
+  }
+
+  function updateTokenState() {
+    var t = '';
+    try { t = sessionStorage.getItem('pvdb_admin_token') || ''; } catch (e) {}
+    var el = $('tokenState');
+    if (!el) return;
+    el.className = 'badge ' + (t ? 'b-ok' : 'b-idle');
+    el.textContent = t ? 'token set' : 'not set';
+    $('adminToken').value = '';
+    $('adminToken').placeholder = t ? 'Token set — paste a new one to replace' : 'Paste admin token';
+  }
+
+  /* ---------- Service health ---------- */
+  var SERVICES = [
+    { name: 'Static site', url: '/', type: 'text', note: 'nginx · docs root' },
+    { name: 'API gateway', url: '/api/v1/health', type: 'json', note: '127.0.0.1:5010' },
+    { name: 'Identify / task service', url: '/identify/tasks', type: 'json', note: '127.0.0.1:5004' },
+    { name: 'Docking API', url: '/docking-api/api/health', type: 'json', note: '127.0.0.1:8700' }
+  ];
+  function probe(svc) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+    var t0 = Date.now();
+    return fetch(svc.url, { method: 'GET', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return svc.type === 'json' ? r.json().catch(function () { return null; }) : r.text().then(function () { return null; });
+      })
+      .then(function (data) {
+        return { ok: true, ms: Date.now() - t0, data: data };
+      })
+      .catch(function (e) {
+        return { ok: false, ms: Date.now() - t0, error: e && e.name === 'AbortError' ? 'timeout' : (e.message || 'network error') };
+      })
+      .then(function (res) { if (timer) clearTimeout(timer); return res; });
+  }
+  function renderHealth(results) {
+    var h = '';
+    results.forEach(function (r) {
+      var extra = '';
+      if (r.ok && r.data && typeof r.data === 'object') {
+        if (r.data.status) extra = 'status=' + r.data.status;
+        else if (typeof r.data.queue_length === 'number') extra = 'queue=' + r.data.queue_length;
+      }
+      h += '<div class="row"><span class="name">' + esc(r.svc.name) +
+        ' <span class="mono" style="color:#8a97a5">' + esc(r.svc.note) + '</span></span>' +
+        '<span style="display:flex;align-items:center;gap:10px">' +
+        (extra ? '<span class="mono" style="color:#64748b">' + esc(extra) + '</span>' : '') +
+        '<span class="mono" style="color:#8a97a5">' + r.ms + ' ms</span>' +
+        (r.ok ? '<span class="badge b-ok">OK</span>' : '<span class="badge b-err" title="' + esc(r.error) + '">FAIL · ' + esc(r.error) + '</span>') +
+        '</span></div>';
+    });
+    $('healthRows').innerHTML = h || '<div class="empty">No services configured.</div>';
+  }
+  function checkHealth() {
+    $('healthRows').innerHTML = '<div class="empty">Probing services…</div>';
+    Promise.all(SERVICES.map(function (svc) {
+      return probe(svc).then(function (r) { r.svc = svc; return r; });
+    })).then(renderHealth);
+  }
+
+  /* ---------- Task center ---------- */
+  var lastTasks = null;
+  function loadTasks(full) {
+    var url = '/identify/tasks' + (full ? '?scope=all&limit=2000' : '');
+    var opts = { cache: 'no-store', headers: full ? authHeaders() : {} };
+    $('taskTable').innerHTML = '';
+    $('taskNote').textContent = full ? 'Loading full history…' : '';
+    fetch(url, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) {
+          var msg = d && d.error ? d.error : ('HTTP ' + r.status);
+          if (r.status === 401 || r.status === 403) {
+            msg += ' — set the admin token above (server env PVDB_ADMIN_TOKEN).';
+          }
+          throw new Error(msg);
+        }
+        return d;
+      });
+    }).then(function (d) {
+      lastTasks = d;
+      renderTasks(d, full);
+    }).catch(function (e) {
+      $('taskSummary').innerHTML = '<div class="empty" style="color:#a61b1b">Failed to load tasks: ' + esc(e.message) + '</div>';
+      $('taskNote').textContent = '';
+    });
+  }
+  function renderTasks(d, full) {
+    var cur = d.current;
+    var qn = d.queue_length || 0;
+    var hist = d.history || [];
+    var h = '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:6px">';
+    h += '<div class="row" style="border:0"><span class="name">Current</span><span>' +
+      (cur ? statusBadge(cur.status) + ' <span class="mono">' + esc(toolName(cur.tool)) + '</span>' : '<span class="badge b-idle">IDLE</span>') + '</span></div>';
+    h += '<div class="row" style="border:0"><span class="name">Queue</span><span class="badge ' + (qn ? 'b-warn' : 'b-idle') + '">' + qn + '</span></div>';
+    h += '<div class="row" style="border:0"><span class="name">History rows</span><span class="badge b-idle">' + hist.length + '</span></div>';
+    h += '</div>';
+    if (cur) {
+      h += '<div class="note mono">current: ' + esc(cur.id) + ' · ' + esc(cur.filename) +
+        ' · started ' + esc(fmtTime(cur.started)) + '</div>';
+    }
+    $('taskSummary').innerHTML = h;
+
+    var rows = [];
+    (d.queued || []).forEach(function (q, i) {
+      rows.push({ kind: 'queue', pos: i + 1, r: q });
+    });
+    hist.forEach(function (r) { rows.push({ kind: 'hist', r: r }); });
+
+    if (!rows.length) {
+      $('taskTable').innerHTML = '<div class="empty">No queued or historical jobs in this window.</div>';
+      $('taskNote').textContent = full ? 'Full history: latest 2,000 records from task_history.jsonl (deduped by job id, newest first).' : 'Summary window: current + queue + last hour.';
+      return;
+    }
+    var t = '<div class="tbl-wrap"><table><thead><tr>' +
+      '<th>' + (full ? 'Time' : 'Pos / Time') + '</th><th>Tool</th><th>Input</th><th>Size</th>' +
+      '<th>Status</th><th>Job ID</th><th>Actions</th></tr></thead><tbody>';
+    rows.forEach(function (x) {
+      var r = x.r;
+      var id = r.id || '';
+      var time = x.kind === 'queue' ? ('#' + x.pos + ' · ' + fmtTime(r.created)) : fmtTime(r.ts || r.created);
+      var st = r.status || '';
+      var canCancel = (st === 'queued');
+      var actions = '';
+      if (id) {
+        actions += '<button class="btn sm" data-detail="' + esc(id) + '" type="button">Detail</button> ';
+        if (canCancel) actions += '<button class="btn sm danger" data-cancel="' + esc(id) + '" type="button">Cancel</button>';
+      }
+      t += '<tr><td class="mono" style="white-space:nowrap">' + esc(time) + '</td>' +
+        '<td>' + esc(toolName(r.tool)) + '</td>' +
+        '<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(r.filename) + '">' + esc(r.filename || '—') + '</td>' +
+        '<td class="mono">' + esc(fmtSize(r.size)) + '</td>' +
+        '<td>' + statusBadge(st) + (r.error ? ' <span class="mono" style="color:#a61b1b" title="' + esc(r.error) + '">!</span>' : '') + '</td>' +
+        '<td class="mono">' + esc(id || '—') + '</td>' +
+        '<td style="white-space:nowrap">' + (actions || '—') + '</td></tr>';
+    });
+    t += '</tbody></table></div>';
+    $('taskTable').innerHTML = t;
+    $('taskNote').textContent = full
+      ? 'Full history: latest 2,000 records from task_history.jsonl (deduped by job id, newest first).'
+      : 'Summary window: current + queue + last hour. Use “Load full history” for the archive.';
+  }
+
+  function cancelJob(id) {
+    if (!id) return;
+    if (!confirm('Cancel queued job ' + id + '?')) return;
+    fetch('/identify/tasks/' + encodeURIComponent(id) + '/cancel', {
+      method: 'POST', headers: authHeaders()
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+        return d;
+      });
+    }).then(function () {
+      toast('Job ' + id + ' canceled', 'ok');
+      loadTasks(!!(lastTasks && lastTasks.scope === 'all'));
+    }).catch(function (e) { toast('Cancel failed: ' + e.message, 'err'); });
+  }
+  function clearHistory() {
+    if (!confirm('Clear the entire task history file? This cannot be undone (a .bak timestamped copy is kept).')) return;
+    fetch('/identify/tasks/clear', { method: 'POST', headers: authHeaders() })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+          return d;
+        });
+      })
+      .then(function (d) {
+        toast('History cleared' + (d.backup ? ' · backup: ' + d.backup : ''), 'ok');
+        loadTasks(false);
+      })
+      .catch(function (e) { toast('Clear failed: ' + e.message, 'err'); });
+  }
+  function showDetail(id) {
+    fetch('/identify/tasks/' + encodeURIComponent(id) + '/detail', { headers: authHeaders() })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+          return d;
+        });
+      })
+      .then(function (d) {
+        var txt = JSON.stringify(d, null, 2);
+        var w = window.open('', '_blank');
+        if (!w) { toast('Popup blocked', 'err'); return; }
+        w.document.write('<!doctype html><title>Job ' + esc(id) + '</title>' +
+          '<pre style="font:12px/1.5 ui-monospace,Consolas,monospace;padding:18px;white-space:pre-wrap">' +
+          esc(txt) + '</pre>');
+        w.document.close();
+      })
+      .catch(function (e) { toast('Detail failed: ' + e.message, 'err'); });
+  }
+
+  /* ---------- bind ---------- */
+  $('gateEnable').addEventListener('click', function () {
+    location.href = '/account/login?next=' + encodeURIComponent('/dev/');
+  });
+  $('recheck').addEventListener('click', checkHealth);
+  $('saveToken').addEventListener('click', function () {
+    var v = $('adminToken').value.trim();
+    if (!v) { toast('Token is empty', 'err'); return; }
+    if (window.PVDB_mode) window.PVDB_mode.setAdminToken(v);
+    else { try { sessionStorage.setItem('pvdb_admin_token', v); } catch (e) {} }
+    updateTokenState();
+    toast('Token saved for this session', 'ok');
+  });
+  $('clearToken').addEventListener('click', function () {
+    if (window.PVDB_mode) window.PVDB_mode.clearAdminToken();
+    else { try { sessionStorage.removeItem('pvdb_admin_token'); } catch (e) {} }
+    updateTokenState();
+    toast('Token cleared', 'ok');
+  });
+  $('tasksRefresh').addEventListener('click', function () { loadTasks(false); });
+  $('tasksFull').addEventListener('click', function () { loadTasks(true); });
+  $('tasksClear').addEventListener('click', clearHistory);
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.getAttribute) {
+      var c = t.getAttribute('data-cancel');
+      var d = t.getAttribute('data-detail');
+      if (c) cancelJob(c);
+      if (d) showDetail(d);
+    }
+  });
+
+  var started = false;
+  function startAdmin() {
+    if (started) return;
+    started = true;
+    checkHealth();
+    loadTasks(false);
+  }
+  function onRole(m) {
+    if (m !== 'admin') return;
+    updateTokenState();
+    if (started) { checkHealth(); loadTasks(false); }
+    else startAdmin();
+  }
+  function begin() {
+    updateTokenState();
+    document.addEventListener('pvdb:modechange', function (e) {
+      onRole((e && e.detail && e.detail.mode) || (isAdmin() ? 'admin' : 'user'));
+    });
+    /* 非管理员不发起任何探测；确认管理员后再开始。 */
+    if (isAdmin()) startAdmin();
+    setTimeout(function () { if (isAdmin() && !started) onRole('admin'); }, 600);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin);
+  else begin();
+})();
+</script>
+</body>
+</html>

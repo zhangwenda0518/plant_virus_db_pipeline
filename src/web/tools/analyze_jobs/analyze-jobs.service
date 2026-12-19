@@ -1,0 +1,26 @@
+[Unit]
+Description=PlantVirusDB end_to_end analyze job service (Flask, port 8073)
+After=network.target
+
+[Service]
+Type=simple
+User=pvdb-evo
+Group=pvdb-evo
+WorkingDirectory=/opt/plant_virus_db/plant_virus_db_pipeline
+Environment="PVDB_ROOT=/opt/plant_virus_db/plant_virus_db_pipeline"
+Environment="PVDB_ANALYZE_PORT=8073"
+Environment="PVDB_ANALYZE_JOBS=/opt/plant_virus_db/analyze_jobs/jobs"
+Environment="PVDB_ANALYZE_CACHE=/opt/plant_virus_db/analyze_jobs/cache"
+Environment="PYTHONUNBUFFERED=1"
+Environment="PYTHONDONTWRITEBYTECODE=1"
+# Single gunicorn worker + threads: the background job worker thread and the
+# in-process bounded queue live in this process; job state is persisted per
+# job on disk (state.json) so /jobs/<id> remains readable across restarts.
+ExecStart=/usr/local/bin/gunicorn -w 1 --threads 4 --chdir src/web/tools/analyze_jobs -b 127.0.0.1:8073 --timeout 300 app:app
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/analyze-jobs.log
+StandardError=append:/var/log/analyze-jobs.log
+
+[Install]
+WantedBy=multi-user.target

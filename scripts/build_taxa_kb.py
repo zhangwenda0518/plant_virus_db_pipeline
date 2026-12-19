@@ -7,15 +7,15 @@ four sources:
 
 * **ICTV Report** chapters (https://ictv.global/report) — family and genus
   descriptions, summary tables, genome organisation, biology.  CC BY 4.0.
-* **ViralZone** factsheets already mirrored in ``docs/data/viralzone`` —
+* **ViralZone** factsheets already mirrored in ``data/site/viralzone`` —
   virion/genome drawings and concise descriptions.  CC BY 4.0.
 * **RAG corpus** metadata — DPV descriptions are counted (``has_dpv``) and
   each taxon gets a deep link into ``/knowledge/?q=<name>``.  DPV text is not
   republished here.
-* **Local snapshot** — ``20.coverage_audit/out/coverage_matrix.tsv`` plus the
+* **Local snapshot** — ``src/tools/coverage_audit/out/coverage_matrix.tsv`` plus the
   host / country / entity indexes for per-taxon counts.
 
-Outputs (``docs/data/taxa/``)::
+Outputs (``data/site/taxa/``)::
 
     index.json                 light catalogue (search, filters, counts)
     by_name.json               normalised name -> {rank, slug}
@@ -64,23 +64,23 @@ except ImportError:  # pragma: no cover - figures stay PNG if Pillow is absent
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "51.outbreak_context"))
+sys.path.insert(0, str(ROOT / "src/knowledge/outbreak_context"))
 
 import normalize  # noqa: E402
 import plant_scope  # noqa: E402
 
-COVERAGE = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
-TAXONOMY = ROOT / "docs" / "data" / "reference_taxonomy.json"
-PLANT_TAXA = ROOT / "docs" / "phylo" / "data" / "plant_taxa.tsv"
-ENTITY = ROOT / "docs" / "data" / "virus_entity_lookup.json"
-HOSTS = ROOT / "docs" / "data" / "virus_host_full.json"
-FULL_INFO = ROOT / "docs" / "data" / "Plant_Virus_Full.Info.tsv"
-COUNTRIES = ROOT / "docs" / "data" / "virus_country_reported.json"
-ALIASES = ROOT / "docs" / "data" / "virus_aliases.json"
-VZ = ROOT / "docs" / "data" / "viralzone" / "plant_factsheets.json"
-ICTV_MD = ROOT / "6.knowledge_rag" / "databases" / "ictv_md"
+COVERAGE = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
+TAXONOMY = ROOT / "data" / "site" / "reference_taxonomy.json"
+PLANT_TAXA = ROOT / "src/web/site" / "phylo" / "data" / "plant_taxa.tsv"
+ENTITY = ROOT / "data" / "site" / "virus_entity_lookup.json"
+HOSTS = ROOT / "data" / "site" / "virus_host_full.json"
+FULL_INFO = ROOT / "data" / "site" / "Plant_Virus_Full.Info.tsv"
+COUNTRIES = ROOT / "data" / "site" / "virus_country_reported.json"
+ALIASES = ROOT / "data" / "site" / "virus_aliases.json"
+VZ = ROOT / "data" / "site" / "viralzone" / "plant_factsheets.json"
+ICTV_MD = ROOT / "src/knowledge/rag" / "databases" / "ictv_md"
 CACHE = ROOT / "data" / "taxa" / "cache"
-OUT = ROOT / "docs" / "data" / "taxa"
+OUT = ROOT / "data" / "site" / "taxa"
 
 ICTV = "https://ictv.global"
 GENOME_INDEX_URL = ICTV + "/report/genome"
@@ -410,7 +410,7 @@ def parse_genome_index(html: str) -> tuple[dict, dict]:
 
 
 # --------------------------------------------------------------------------- #
-# ICTV Markdown corpus fallback (6.knowledge_rag/databases/ictv_md)
+# ICTV Markdown corpus fallback (src/knowledge/rag/databases/ictv_md)
 # --------------------------------------------------------------------------- #
 def md_to_html(text: str) -> str:
     if md_lib is None or not text.strip():
@@ -1130,7 +1130,7 @@ def build(args):
                 {"name": "ViralZone", "url": (vz or {}).get("url", ""),
                  "credit": CREDIT_VZ, "license": LICENSE},
                 {"name": "Local snapshot",
-                 "url": "20.coverage_audit/out/coverage_matrix.tsv",
+                 "url": "src/tools/coverage_audit/out/coverage_matrix.tsv",
                  "credit": "Plant Virus DB", "license": "local"},
             ],
         }
@@ -1216,7 +1216,7 @@ def build(args):
                 {"name": "ViralZone", "url": (vz or {}).get("url", ""),
                  "credit": CREDIT_VZ, "license": LICENSE},
                 {"name": "Local snapshot",
-                 "url": "20.coverage_audit/out/coverage_matrix.tsv",
+                 "url": "src/tools/coverage_audit/out/coverage_matrix.tsv",
                  "credit": "Plant Virus DB", "license": "local"},
             ],
         }
@@ -1285,9 +1285,9 @@ def build(args):
     meta = {
         "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "sources": {
-            "taxonomy": "docs/data/reference_taxonomy.json",
-            "coverage": "20.coverage_audit/out/coverage_matrix.tsv",
-            "viralzone": "docs/data/viralzone/plant_factsheets.json",
+            "taxonomy": "data/site/reference_taxonomy.json",
+            "coverage": "src/tools/coverage_audit/out/coverage_matrix.tsv",
+            "viralzone": "data/site/viralzone/plant_factsheets.json",
             "ictv_index": GENOME_INDEX_URL,
         },
         "licenses": {

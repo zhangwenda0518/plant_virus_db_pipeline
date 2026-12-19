@@ -4,7 +4,7 @@
 # The ledger is not built on the laptop any more: production has its own data
 # copy, and a number computed here describes this checkout, not what the site
 # serves. This script pushes the code + the static page, then runs
-# `python -m metrics.compute` on the server so docs/data/metrics.json reflects
+# `python -m metrics.compute` on the server so data/site/metrics.json reflects
 # the server's own files.
 #
 # Usage: bash scripts/deploy_metrics.sh
@@ -18,7 +18,7 @@ cd "$REPO" || exit 1
 MANIFEST=$(mktemp)
 printf "%s\n" \
   metrics/__init__.py metrics/compute.py metrics/registry.py metrics/audit_page.py \
-  metrics/README.md docs/numbers/index.html > "$MANIFEST"
+  metrics/README.md src/web/site/numbers/index.html > "$MANIFEST"
 
 tar -czf /tmp/pvdb_metrics_push.tgz -T "$MANIFEST" || exit 1
 scp -q /tmp/pvdb_metrics_push.tgz "$HOST:/tmp/pvdb_metrics_push.tgz" || exit 1
@@ -28,11 +28,11 @@ ssh "$HOST" "set -e
 cd $REMOTE_REPO
 STAMP=\$(date +%Y%m%d_%H%M)
 mkdir -p /opt/backups
-if [ -f docs/data/metrics.json ]; then cp docs/data/metrics.json /opt/backups/metrics_\$STAMP.json; fi
+if [ -f data/site/metrics.json ]; then cp data/site/metrics.json /opt/backups/metrics_\$STAMP.json; fi
 tar -xzf /tmp/pvdb_metrics_push.tgz
-/opt/miniconda3/bin/python3 -m metrics.compute || true
-chmod 644 docs/data/metrics.json
-echo '[built] ' \$(/opt/miniconda3/bin/python3 -c \"import json;d=json.load(open('docs/data/metrics.json'));print(d['generated'], d['counts'])\")
+PYTHONPATH=src/web /opt/miniconda3/bin/python3 -m metrics.compute || true
+chmod 644 data/site/metrics.json
+echo '[built] ' \$(/opt/miniconda3/bin/python3 -c \"import json;d=json.load(open('data/site/metrics.json'));print(d['generated'], d['counts'])\")
 "
 
 echo "[verify] $(curl -sk -o /dev/null -w '%{http_code}' https://39.106.101.94/numbers/) /numbers/"

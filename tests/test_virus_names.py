@@ -20,7 +20,7 @@ from scripts.build_virus_alias_index import _plausible_name  # noqa: E402
 def idx():
     names.load()
     if not names.ready:
-        pytest.skip("docs/data/virus_aliases.json not built")
+        pytest.skip("data/site/virus_aliases.json not built")
     return names
 
 
@@ -84,7 +84,7 @@ def test_plausible_name_filter():
 
 
 def test_alias_json_schema():
-    with open(os.path.join(ROOT, "docs", "data", "virus_aliases.json"), encoding="utf-8") as fh:
+    with open(os.path.join(ROOT, "data", "site", "virus_aliases.json"), encoding="utf-8") as fh:
         doc = json.load(fh)
     assert doc["v"] == 1
     assert isinstance(doc["canon"], list) and isinstance(doc["alias"], dict)
@@ -111,7 +111,7 @@ def test_chinese_query_resolves_to_both_naming_systems(idx):
 
 def test_chinese_dictionary_is_loaded(idx):
     doc = json.load(
-        open(os.path.join(ROOT, "docs", "data", "virus_aliases.json"), encoding="utf-8")
+        open(os.path.join(ROOT, "data", "site", "virus_aliases.json"), encoding="utf-8")
     )
     zh_keys = [k for k in doc["alias"] if any("\u4e00" <= c <= "\u9fff" for c in k)]
     assert len(zh_keys) >= 100

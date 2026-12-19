@@ -2,7 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
-D=Path(__file__).resolve().parents[2]/'docs'
+D=Path(__file__).resolve().parents[2]/'src/web/site'
 
 def verify(browser,role):
     ctx=browser.new_context(service_workers='block')

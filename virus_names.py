@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Shared virus-name resolution for the Python backends.
 
-One alias index (docs/data/virus_aliases.json, built by
+One alias index (data/site/virus_aliases.json, built by
 scripts/build_virus_alias_index.py) backs every server-side search so that
 ICTV names, NCBI/common names and abbreviations all resolve to the same
 species, and typos still find the right record.
@@ -15,7 +15,7 @@ Typical use in a Flask route::
         terms = names.close_terms(q)  # fuzzy fallback
 
 The normalisation here must stay in sync with
-scripts/build_virus_alias_index.py and docs/lib/virus-search.js.
+scripts/build_virus_alias_index.py and src/web/site/lib/virus-search.js.
 """
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ import unicodedata
 
 _REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 _CANDIDATES = (
-    os.path.join(_REPO_ROOT, "docs", "data", "virus_aliases.json"),
-    "/opt/plant_virus_db/plant_virus_db_pipeline/docs/data/virus_aliases.json",
+    os.path.join(_REPO_ROOT, "data", "site", "virus_aliases.json"),
+    "/opt/plant_virus_db/plant_virus_db_pipeline/data/site/virus_aliases.json",
 )
 
 

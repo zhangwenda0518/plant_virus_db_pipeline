@@ -6,13 +6,13 @@ The /litmin/ page loads the four layer JSON files directly. Entity pages
 so they load this small index instead of ~1.3 MB of sentence rows.
 
 Inputs:
-  - docs/data/vector_literature.json      (edges)
-  - docs/data/host_literature.json        (edges)
-  - docs/data/impact_literature.json      (claims)
-  - docs/data/resistance_literature.json  (claims)
+  - data/site/vector_literature.json      (edges)
+  - data/site/host_literature.json        (edges)
+  - data/site/impact_literature.json      (claims)
+  - data/site/resistance_literature.json  (claims)
 
 Output:
-  - docs/data/litmin_entity_index.json
+  - data/site/litmin_entity_index.json
 
 Counts are "published rows" (after the layer's own gating), not raw extraction
 hits. `totals.extracted` keeps the raw stats.hits values for provenance.
@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-DATA = os.path.join(ROOT, "docs", "data")
+DATA = os.path.join(ROOT, "data", "site")
 OUT = os.path.join(DATA, "litmin_entity_index.json")
 
 LAYERS = [
@@ -44,7 +44,7 @@ LAYERS = [
 
 
 def norm(name: object) -> str:
-    """Must match docs/lib/entity-card.js norm() and the /litmin/ page norm()."""
+    """Must match src/web/site/lib/entity-card.js norm() and the /litmin/ page norm()."""
     s = unicodedata.normalize("NFKD", str(name or ""))
     s = "".join(c for c in s if not unicodedata.combining(c))
     s = s.lower()
@@ -127,7 +127,7 @@ def main() -> int:
         "method": (
             "Rule-extracted sentence-level claims over the 33,325-paper tracked corpus; "
             "counts are published rows after each layer's gating, keyed by the same "
-            "normalization as docs/lib/entity-card.js."
+            "normalization as src/web/site/lib/entity-card.js."
         ),
         "totals": totals,
         "layers": layers,

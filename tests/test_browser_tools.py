@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ROOT / "docs"
+DOCS = ROOT / "src/web/site"
 CATALOG = DOCS / "data" / "browser_tools.json"
 JS = DOCS / "lib" / "local-workbench.js"
 PAGE = DOCS / "local-workbench.html"
@@ -151,7 +151,7 @@ def test_all_browser_tool_pages_include_bridge():
 
 def test_local_browser_tool_registry_and_display(tmp_path):
     import sys
-    api_dir = ROOT / "19.api_gateway"
+    api_dir = ROOT / "src/web/api_gateway"
     if str(api_dir) not in sys.path:
         sys.path.insert(0, str(api_dir))
     from agent_runtime.agent_loop import _build_display

@@ -312,7 +312,7 @@ def role_layout(browser,out):
     # Static, synthetic visual states only: no live role service is loaded.
     data=[];router=LocalPages();ctx=browser.new_context(service_workers='block')
     ctx.route('**/*',router.serve);p=ctx.new_page();p.set_default_timeout(4000)
-    template=clean(markup('docs/help/index.html'))
+    template=clean(markup('src/web/site/help/index.html'))
     for label in ('guest','member','admin-layout'):
         router.member=label!='guest';router.staff=label=='admin-layout'
         router.content=template.replace('<html ', '<html data-pvdb-admin="1" ',1) if router.staff else template

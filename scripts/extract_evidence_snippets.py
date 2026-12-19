@@ -24,10 +24,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "47.literature_gapfill"))
+sys.path.insert(0, str(ROOT / "src/knowledge/literature_gapfill"))
 import extract_gapfill as EX  # noqa: E402
 
-GAP = ROOT / "47.literature_gapfill"
+GAP = ROOT / "src/knowledge/literature_gapfill"
 TASKS = GAP / "symptom_tasklist.json"
 OUT = GAP / "symptom_evidence.jsonl"
 

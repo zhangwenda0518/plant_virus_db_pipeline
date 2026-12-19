@@ -17,7 +17,7 @@ import requests
 
 BASE = "https://127.0.0.1"
 ROOT = Path("/opt/plant_virus_db/plant_virus_db_pipeline")
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "src/web/tools"))
 import pvdb_sso  # noqa: E402
 
 S = requests.Session()
@@ -51,7 +51,7 @@ def parse_mcp(resp):
 
 def main():
     # 1) Analyze live E2E with guest cookie
-    fasta = (ROOT / "docs/examples/input/tmv_NC_001367.1.fasta").read_text(encoding="utf-8")
+    fasta = (ROOT / "src/web/site/examples/input/tmv_NC_001367.1.fasta").read_text(encoding="utf-8")
     r = S.post(BASE + "/analyze/api/jobs", json={
         "fasta": fasta,
         "params": {"min_len": 200, "tree_top_n": 2},

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build docs/manifest-static.json: sha256/size/version manifest for static assets.
+"""Build src/web/site/manifest-static.json: sha256/size/version manifest for static assets.
 
 Inspired by code-blooming's manifest-sys.json: every tracked static asset gets
 an immutable sha256 + size, the manifest has a build version (YYYYMMDDNNNN) and
@@ -166,8 +166,8 @@ def verify_manifest(docs: Path, manifest: Dict[str, Any]) -> List[str]:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="Build/check docs/manifest-static.json")
-    ap.add_argument("--docs", default=str(ROOT / "docs"))
+    ap = argparse.ArgumentParser(description="Build/check src/web/site/manifest-static.json")
+    ap.add_argument("--docs", default=str(ROOT / "src/web/site"))
     ap.add_argument("--out", default=None, help="manifest path (default: <docs>/manifest-static.json)")
     ap.add_argument("--root", action="append", default=None, help="docs-relative asset directory (repeatable)")
     ap.add_argument("--include", action="append", default=None, help="extra docs-relative file")

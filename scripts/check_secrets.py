@@ -31,11 +31,11 @@ KNOWN_LEAKED_SHA256 = {
     "450eece4f4309e45ff65ccd3bf01310bf9fe63cda9f963cc73047700b53a4088",
     # old ECS root password (ZWD…)
     "c92a17ab3d6726f625158732f50c4ec6af4b64591439263860e903d443d96dff",
-    # DeepSeek key previously committed in 21.symptom_harvest
+    # DeepSeek key previously committed in src/knowledge/symptom_harvest
     "5258d6aa038f870d2c743286f392e59c355dde26fd5b324b38bee07c676ba89b",
     # DeepSeek key previously committed in the literature archive
     "544aa61f4577084943878821cace93a2919524bfcf1c0ec174de9eb35a9c90df",
-    # GPU host root password previously committed in 36.rna_structure
+    # GPU host root password previously committed in src/tools/rna_structure
     "30b958fede72f9e431fe5fd916c7db95d1846e42a7cb4d392fd58e360d779a41",
 }
 

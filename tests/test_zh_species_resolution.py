@@ -16,12 +16,12 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-SERVER = os.path.join(ROOT, "4.virus_primer", "step5_web_server.py")
+SERVER = os.path.join(ROOT, "src/tools/virus_primer", "step5_web_server.py")
 
 
 @pytest.fixture(scope="module")
 def s5():
-    for rel in ("docs/data/name_mapping.tsv", "docs/data/virus_names_zh.tsv"):
+    for rel in ("data/site/name_mapping.tsv", "data/site/virus_names_zh.tsv"):
         if not os.path.exists(os.path.join(ROOT, rel)):
             pytest.skip(f"{rel} not present")
     spec = importlib.util.spec_from_file_location("s5_web_server", SERVER)

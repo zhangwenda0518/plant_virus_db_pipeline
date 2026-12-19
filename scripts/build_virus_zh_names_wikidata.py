@@ -4,10 +4,10 @@
 
 Pulls every taxon that carries an NCBI taxonomy id (P685) plus a scientific
 name (P225) and keeps the zh-family labels/aliases of those whose scientific
-name resolves against docs/data/virus_aliases.json. The output feeds the
+name resolves against data/site/virus_aliases.json. The output feeds the
 shared alias builder next to the curated table:
 
-    docs/data/virus_names_zh_wikidata.tsv  (zh_name, zh_alias, en_name, note)
+    data/site/virus_names_zh_wikidata.tsv  (zh_name, zh_alias, en_name, note)
 
 so every search box gets Chinese input without any runtime Wikidata call
 (query.wikidata.org is unreachable from mainland servers — harvest here).
@@ -30,7 +30,7 @@ sys.path.insert(0, ROOT)
 
 from scripts.build_virus_alias_index import norm  # noqa: E402
 
-OUT = os.path.join(ROOT, "docs", "data", "virus_names_zh_wikidata.tsv")
+OUT = os.path.join(ROOT, "data", "site", "virus_names_zh_wikidata.tsv")
 WDQS = "https://query.wikidata.org/sparql"
 UA = "plant-virus-db-zh-harvest/1.0 (local research build; one-off harvest)"
 
@@ -101,7 +101,7 @@ def fetch_rows(names):
 
 def main():
     # Local resolvable spellings: scientific names already known to the alias index.
-    with open(os.path.join(ROOT, "docs", "data", "virus_aliases.json"), encoding="utf-8") as fh:
+    with open(os.path.join(ROOT, "data", "site", "virus_aliases.json"), encoding="utf-8") as fh:
         idx = json.load(fh)
     known = {norm(c) for c in idx.get("canon") or [] if norm(c)}
     known |= {k for k in (idx.get("alias") or {})}

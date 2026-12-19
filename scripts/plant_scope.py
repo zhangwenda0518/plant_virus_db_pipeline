@@ -3,14 +3,14 @@
 
 Scope is the project's curated plant-virus species base, not all of ICTV:
 
-  docs/data/species_crosswalk.tsv        5,098 species (authoritative list)
-  docs/data/nonplant_species.tsv         79 animal contaminants, excluded
+  data/site/species_crosswalk.tsv        5,098 species (authoritative list)
+  data/site/nonplant_species.tsv         79 animal contaminants, excluded
 
 Taxonomy is resolved in this order, first non-empty wins:
 
-  1. docs/data/plant_virus_taxonomy_crosswalk.tsv   Family / Genus / Genome
-  2. docs/data/virus_directory.json                 family / genus
-  3. docs/data/Plant_Virus_Ref.Info.tsv             VMR_Family / VMR_Genus
+  1. data/site/plant_virus_taxonomy_crosswalk.tsv   Family / Genus / Genome
+  2. data/site/virus_directory.json                 family / genus
+  3. data/site/Plant_Virus_Ref.Info.tsv             VMR_Family / VMR_Genus
 
 A species whose taxonomy cannot be resolved is kept with ``family=""`` and
 ``genus=""`` and flagged ``taxonomy_missing=True``. Nothing is dropped
@@ -45,7 +45,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 
 CROSSWALK = DATA / "species_crosswalk.tsv"
 NONPLANT = DATA / "nonplant_species.tsv"

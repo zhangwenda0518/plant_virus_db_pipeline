@@ -30,10 +30,10 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 IMGS = DATA / "dpv_images"
 GALLERY = DATA / "unified_gallery.json"
-MATRIX = ROOT / "20.coverage_audit" / "out" / "coverage_matrix.tsv"
+MATRIX = ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv"
 BATCH = "dpv_extra_plantonly_20261212"
 OLD_BATCH = "dpv_extra_20261212"
 DPV_SUFFIX = re.compile(r"_d\d+f\d+.*$", re.I)

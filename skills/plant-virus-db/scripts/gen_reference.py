@@ -38,7 +38,7 @@ def ds_id(endpoint):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('--base', default='https://39.106.101.94/api/v1')
+    ap.add_argument('--base', default='https://plantvirusdb.top/api/v1')
     ap.add_argument('--out', default=str(OUT))
     args = ap.parse_args(argv)
     cat = fetch(args.base)

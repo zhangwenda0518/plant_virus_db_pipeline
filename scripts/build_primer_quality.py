@@ -8,7 +8,7 @@ The verdicts live in primer_database.db (validation table), which is owned by
 the primer web service, not by this repo. This script reads it read-only and
 writes:
 
-    docs/data/primers/primer_quality.json
+    data/site/primers/primer_quality.json
     {
       "pairs": {"RECOMMENDED": n, "USABLE": n, "NOT_RECOMMENDED": n},
       "by_type": {"PCR": {...}, "qPCR": {...}, ...},
@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "docs" / "data" / "primers" / "primer_quality.json"
+OUT = ROOT / "data" / "site" / "primers" / "primer_quality.json"
 DEFAULT_DB = "/opt/plant_virus_db/primer_design_server/primer_database.db"
 DB = Path(os.environ.get("PVDB_PRIMER_DB", DEFAULT_DB))
 

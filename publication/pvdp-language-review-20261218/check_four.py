@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 import json,re,sys
 L=Path(__file__).resolve().parent
-D=L.parents[1]/'docs'
+D=L.parents[1]/'src/web/site'
 paths=['/variants/dashboard.html','/tools/vgv/showcase/index.html','/tools/evolution/app/index.html','/tools/vgv/mul/index.html']
 
 def route(r):

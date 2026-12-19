@@ -38,7 +38,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "docs" / "data"
+DATA = ROOT / "data" / "site"
 CROSSWALK = DATA / "species_crosswalk.tsv"
 NAME_MAPPING = DATA / "name_mapping.tsv"
 FULL_INFO = DATA / "Plant_Virus_Full.Info.tsv"
@@ -261,7 +261,7 @@ def main() -> int:
               f"剩 {len(kept)} 行")
 
     print("\n完成。请重跑审计核对：")
-    print("  python 20.coverage_audit/audit_coverage.py")
+    print("  python src/tools/coverage_audit/audit_coverage.py")
     return 0
 
 

@@ -4,7 +4,7 @@
 
 The /viruspage/ navigation and the AI-guide module strip must use exactly the
 same formula.  Keep this module as the single Python source of truth; the
-browser mirror lives in docs/viruspage/app.js::moduleCount().
+browser mirror lives in src/web/site/viruspage/app.js::moduleCount().
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from typing import Any
 def module_counts(bundle: dict[str, Any] | None) -> dict[str, int]:
     """Return the counts shown on the five profile module tabs.
 
-    Keep in sync with docs/viruspage/app.js::moduleCount().
+    Keep in sync with src/web/site/viruspage/app.js::moduleCount().
     """
     b = bundle or {}
     c = b.get("counts") or {}

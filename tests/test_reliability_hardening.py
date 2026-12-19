@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-API_DIR = ROOT / "19.api_gateway"
-for _p in (str(API_DIR), str(ROOT / "6.knowledge_rag")):
+API_DIR = ROOT / "src/web/api_gateway"
+for _p in (str(API_DIR), str(ROOT / "src/knowledge/rag")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -97,7 +97,7 @@ def test_docs_and_registry_sync(tmp_path):
                          task_store=TaskStore(str(tmp_path / "tasks.db")))
     docs = {
         "README": (API_DIR / "agent_runtime" / "README.md").read_text(encoding="utf-8"),
-        "mcp.html": (ROOT / "docs" / "help" / "mcp.html").read_text(encoding="utf-8"),
+        "mcp.html": (ROOT / "src/web/site" / "help" / "mcp.html").read_text(encoding="utf-8"),
     }
     assert check_docs.compare(reg.names(), docs) == []
 
@@ -349,7 +349,7 @@ class SubmitFakeApi:
 def test_idempotency_conflict_is_reported(tmp_path):
     fake = SubmitFakeApi()
     reg = build_registry(api=fake, task_store=TaskStore(str(tmp_path / "tasks.db")),
-                         schema_path=ROOT / "docs" / "data" / "analysis_tools.json",
+                         schema_path=ROOT / "data" / "site" / "analysis_tools.json",
                          analyze_url="http://analyze.test", taxablast_url="http://taxablast.test")
     fasta_a = ">q1\nACGTACGTACGT\n"
     fasta_b = ">q2\nTTTTTTTTTTTT\n"
