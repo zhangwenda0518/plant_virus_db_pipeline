@@ -1,0 +1,2429 @@
+{
+ "generated": "2026-12-18T16:10:58Z",
+ "sections": [
+  {
+   "id": 1,
+   "title": "Coverage quality",
+   "title_zh": "覆盖质量",
+   "panels": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Sequences, structures & reference",
+   "title_zh": "序列·结构·参考",
+   "panels": [
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O"
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Primers & detection",
+   "title_zh": "引物与检测",
+   "panels": [
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U"
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Knowledge & platform",
+   "title_zh": "知识层与平台",
+   "panels": [
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z"
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Taxonomy & sequence features",
+   "title_zh": "分类与序列特征",
+   "panels": [
+    "AA",
+    "AB",
+    "AC",
+    "AD",
+    "AE",
+    "AF",
+    "AG",
+    "AH",
+    "AI"
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Disease, quarantine & control",
+   "title_zh": "病害·检疫·防控",
+   "panels": [
+    "AJ",
+    "AK",
+    "AL",
+    "AM",
+    "AN",
+    "AO",
+    "AP"
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Hosts, vectors & transmission",
+   "title_zh": "宿主·介体·传播",
+   "panels": [
+    "AQ",
+    "AR",
+    "AS"
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Immunity & chemistry",
+   "title_zh": "免疫与化学",
+   "panels": [
+    "AT",
+    "AU"
+   ]
+  }
+ ],
+ "panels": [
+  {
+   "id": "A",
+   "title": "Species resource coverage",
+   "data": {
+    "labels": [
+     "Sequence",
+     "Primer",
+     "Host range",
+     "Complete genome",
+     "Structure",
+     "Vector",
+     "Literature",
+     "Symptom",
+     "Photo",
+     "DPV"
+    ],
+    "values": [
+     5049,
+     4732,
+     4941,
+     3453,
+     3654,
+     1922,
+     1199,
+     911,
+     872,
+     300
+    ],
+    "pct": [
+     99.8,
+     93.6,
+     97.7,
+     68.3,
+     72.2,
+     38.0,
+     23.7,
+     18.0,
+     17.2,
+     5.9
+    ],
+    "species_total": 5058
+   },
+   "sources": [
+    "docs/data/coverage_summary.json"
+   ],
+   "note": "Species with at least one record per dimension, out of 5,058",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/coverage/",
+   "render": "coveragePct",
+   "title_zh": "物种资源覆盖",
+   "old_id": "I",
+   "section": 1
+  },
+  {
+   "id": "B",
+   "title": "Species missing each dimension",
+   "data": {
+    "labels": [
+     "DPV",
+     "Photo",
+     "Symptom text",
+     "Literature",
+     "Vector",
+     "Metadata",
+     "Structure",
+     "Geography",
+     "Primer",
+     "Host range",
+     "Sequence"
+    ],
+    "values": [
+     4758,
+     4186,
+     4147,
+     3859,
+     3136,
+     1442,
+     1404,
+     611,
+     326,
+     117,
+     9
+    ]
+   },
+   "sources": [
+    "docs/data/coverage_summary.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "bar",
+   "sub": "Species with no record in that dimension, out of the snapshot.",
+   "sub_zh": "该维度没有任何记录的物种数（快照口径）。",
+   "nav": "/coverage/",
+   "render": "",
+   "title_zh": "各维度缺口",
+   "old_id": "Y",
+   "section": 1
+  },
+  {
+   "id": "C",
+   "title": "Core completeness",
+   "data": {
+    "labels": [
+     "0/4",
+     "1/4",
+     "2/4",
+     "3/4",
+     "4/4"
+    ],
+    "values": [
+     5,
+     19,
+     577,
+     1628,
+     2829
+    ]
+   },
+   "sources": [
+    "docs/data/coverage_summary.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "bar",
+   "sub": "Sequence + complete genome + host + structure, counted 0-4.",
+   "sub_zh": "序列、完整基因组、宿主、结构四项，0-4 分。",
+   "nav": "/coverage/",
+   "render": "",
+   "title_zh": "核心完整度",
+   "old_id": "Z",
+   "section": 1
+  },
+  {
+   "id": "D",
+   "title": "Curation density",
+   "data": {
+    "labels": [
+     "0/4",
+     "1/4",
+     "2/4",
+     "3/4",
+     "4/4"
+    ],
+    "values": [
+     3325,
+     895,
+     419,
+     268,
+     151
+    ]
+   },
+   "sources": [
+    "docs/data/coverage_summary.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "bar",
+   "sub": "DPV + photo + literature + vector, counted 0-4.",
+   "sub_zh": "DPV、照片、文献、介体四项，0-4 分。",
+   "nav": "/coverage/",
+   "render": "",
+   "title_zh": "策展密度",
+   "old_id": "AA",
+   "section": 1
+  },
+  {
+   "id": "E",
+   "title": "Reference resources",
+   "data": {
+    "labels": [
+     "Ref seq (non-redundant)",
+     "Clustered records",
+     "Taxids",
+     "RNA2D records",
+     "Reference proteins",
+     "Proteins with 3D model"
+    ],
+    "values": [
+     8567,
+     8798,
+     6544,
+     8787,
+     22110,
+     21240
+    ]
+   },
+   "sources": [
+    "docs/data/platform_stats.json",
+    "docs/data/rna_record_index.json",
+    "docs/data/Plant_Virus_Ref.fasta",
+    "docs/data/Plant_Virus_Ref.nr.fasta",
+    "docs/data/Plant_Virus_Ref.nr.Info.tsv",
+    "docs/data/metrics.json#ref.proteins"
+   ],
+   "note": "",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/reference/",
+   "render": "refLog",
+   "title_zh": "参考资源",
+   "old_id": "B",
+   "section": 2
+  },
+  {
+   "id": "F",
+   "title": "Structures by source",
+   "data": {
+    "labels": [
+     "Modeller",
+     "AF3",
+     "SELF",
+     "ESMFold2",
+     "VAD",
+     "AFDB",
+     "PDB"
+    ],
+    "values": [
+     12724,
+     5583,
+     1771,
+     1331,
+     284,
+     250,
+     43
+    ]
+   },
+   "sources": [
+    "docs/data/coverage_matrix.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "Protein models per pipeline; one record can carry several sources.",
+   "sub_zh": "各建模管线的蛋白模型数；一条记录可含多个来源。",
+   "nav": "/virus-structure/",
+   "render": "",
+   "title_zh": "结构模型来源",
+   "old_id": "Q",
+   "section": 2
+  },
+  {
+   "id": "G",
+   "title": "Model confidence (pLDDT)",
+   "data": {
+    "labels": [
+     "90-100",
+     "80-90",
+     "70-80",
+     "60-70",
+     "50-60",
+     "<50"
+    ],
+    "values": [
+     3377,
+     5881,
+     4295,
+     2557,
+     1157,
+     1457
+    ]
+   },
+   "sources": [
+    "15.uniprot_plant_virus_structures/webapp/data/structures_index_merged.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "Protein models by mean pLDDT band; low bins are the ones to refold.",
+   "sub_zh": "按平均 pLDDT 分段的蛋白模型；低分段是重折叠候选。",
+   "nav": "/virus-structure/",
+   "render": "",
+   "title_zh": "模型置信度",
+   "old_id": "AK",
+   "section": 2
+  },
+  {
+   "id": "H",
+   "title": "Protein accounting",
+   "data": {
+    "labels": [
+     "Reference records",
+     "records with CDS",
+     "records without CDS",
+     "ORF genomes outside ref",
+     "ORF genomes",
+     "Reference CDS",
+     "CDS without accession",
+     "Reference proteins",
+     "Proteins with model",
+     "Proteins without model"
+    ],
+    "values": [
+     8785,
+     7534,
+     1251,
+     576,
+     8110,
+     22110,
+     10,
+     22100,
+     19970,
+     2130
+    ]
+   },
+   "sources": [
+    "docs/data/protein_accounting.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "8,785 reference records = 7,534 with CDS + 1,251 without; the ORF library adds 576 genomes outside the reference layer, giving 8,110 genomes and 22,110 CDS (10 without an accession) = 22,100 proteins; 19,970 have a model, 2,130 do not.",
+   "sub_zh": "参考层 8,785 条记录 = 7,534 条有 CDS + 1,251 条无 CDS；ORF 库另有 576 个基因组不在参考层，合计 8,110 个基因组、22,110 条 CDS（10 条无蛋白号）= 22,100 个蛋白；其中 19,970 个有模型、2,130 个缺。",
+   "nav": "/reference/protein/",
+   "render": "",
+   "title_zh": "蛋白口径总账",
+   "old_id": "AT",
+   "section": 2
+  },
+  {
+   "id": "I",
+   "title": "Model gap by length",
+   "data": {
+    "labels": [
+     "<=400 aa",
+     "401-700 aa",
+     "701-1000 aa",
+     "1001-2000 aa",
+     "2001-3000 aa",
+     ">3000 aa"
+    ],
+    "values": [
+     234,
+     13,
+     9,
+     680,
+     789,
+     405
+    ]
+   },
+   "sources": [
+    "docs/data/protein_gap.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "2,130 reference proteins have no model: 234 fit the free ESM Atlas API, 1,896 need GPU folding (>3,000 aa are polyproteins: split into domains first).",
+   "sub_zh": "2,130 个参考蛋白没有模型：其中 234 个可用免费 ESM Atlas API，其余 1,896 个需要 GPU 折叠（>3,000 aa 是多聚蛋白，应先拆结构域）。",
+   "nav": "/reference/protein/",
+   "render": "",
+   "title_zh": "模型缺口按长度",
+   "old_id": "AU",
+   "section": 2
+  },
+  {
+   "id": "J",
+   "title": "Model path for the gap",
+   "data": {
+    "labels": [
+     "Reuse existing model",
+     "Homology modelling",
+     "AI fold / split domains"
+    ],
+    "values": [
+     818,
+     296,
+     782
+    ]
+   },
+   "sources": [
+    "docs/data/homology_plan.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "1,896 proteins >400 aa without a model: 818 already have an identical/near-identical model on disk (different genome accession, needs linking), 296 can be modelled on a full-chain homolog, the rest need AI folding or domain-level models.",
+   "sub_zh": "1,896 个 >400 aa 的缺模型蛋白：818 个在磁盘上已有近乎相同的模型（只是换了基因组号，需补链接），296 个有全长同源模板可直接建模，其余需要 AI 折叠或分结构域建模。",
+   "nav": "/reference/protein/",
+   "render": "",
+   "title_zh": "缺口补齐路径",
+   "old_id": "AV",
+   "section": 2
+  },
+  {
+   "id": "K",
+   "title": "Sequences by release year",
+   "data": {
+    "years": [
+     2006,
+     2007,
+     2008,
+     2009,
+     2010,
+     2011,
+     2012,
+     2013,
+     2014,
+     2015,
+     2016,
+     2017,
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025
+    ],
+    "types": [
+     "ssRNA(+)",
+     "dsRNA",
+     "ssDNA",
+     "ssRNA(-)",
+     "Other"
+    ],
+    "series": {
+     "ssRNA(+)": [
+      2016,
+      1877,
+      2408,
+      2907,
+      3167,
+      3861,
+      5066,
+      4502,
+      3836,
+      7407,
+      4418,
+      4892,
+      6845,
+      6265,
+      6776,
+      8187,
+      9582,
+      8960,
+      5835,
+      4987
+     ],
+     "dsRNA": [
+      41,
+      49,
+      98,
+      69,
+      116,
+      408,
+      73,
+      388,
+      159,
+      135,
+      176,
+      135,
+      226,
+      401,
+      433,
+      266,
+      401,
+      576,
+      708,
+      413
+     ],
+     "ssDNA": [
+      826,
+      1016,
+      730,
+      821,
+      1317,
+      1205,
+      1831,
+      1884,
+      3469,
+      2516,
+      1893,
+      2028,
+      2232,
+      1998,
+      1680,
+      3504,
+      2379,
+      2511,
+      2971,
+      2005
+     ],
+     "ssRNA(-)": [
+      174,
+      45,
+      156,
+      82,
+      120,
+      158,
+      285,
+      246,
+      303,
+      380,
+      203,
+      233,
+      339,
+      587,
+      911,
+      648,
+      422,
+      613,
+      441,
+      474
+     ],
+     "Other": [
+      851,
+      417,
+      690,
+      1144,
+      1918,
+      856,
+      3037,
+      706,
+      4756,
+      1199,
+      1073,
+      1704,
+      1018,
+      1127,
+      1198,
+      3508,
+      1365,
+      1817,
+      1622,
+      1405
+     ]
+    },
+    "total": 186112
+   },
+   "sources": [
+    "docs/data/Plant_Virus_Full.Info.tsv"
+   ],
+   "note": "186,112 records with a parseable release date, 2006-2025",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/full/",
+   "render": "stacked",
+   "title_zh": "按公开年份的序列",
+   "old_id": "A",
+   "section": 2
+  },
+  {
+   "id": "L",
+   "title": "Record source",
+   "data": {
+    "labels": [
+     "GenBank",
+     "RefSeq",
+     "Unknown"
+    ],
+    "values": [
+     209755,
+     3414,
+     25
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "GenBank submissions vs RefSeq-curated records.",
+   "sub_zh": "GenBank 提交记录与 RefSeq 策展记录。",
+   "nav": "/full/",
+   "render": "",
+   "title_zh": "记录来源",
+   "old_id": "W",
+   "section": 2
+  },
+  {
+   "id": "M",
+   "title": "Segmented genome split",
+   "data": {
+    "labels": [
+     "Full layer",
+     "Reference layer"
+    ],
+    "series": [
+     {
+      "name": "Non-segmented",
+      "values": [
+       166039,
+       4725
+      ]
+     },
+     {
+      "name": "Segmented",
+      "values": [
+       47155,
+       4073
+      ]
+     }
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barGroupedLog",
+   "sub": "Both layers: records whose genome is split across segments.",
+   "sub_zh": "两层都给出：基因组分布在多个节段上的记录。",
+   "nav": "/full/",
+   "render": "",
+   "title_zh": "分段基因组占比",
+   "old_id": "X",
+   "section": 2
+  },
+  {
+   "id": "N",
+   "title": "Sequence categories",
+   "data": {
+    "labels": [
+     "NonSegmented CDS Fragment",
+     "NonSegmented Complete",
+     "Segmented Complete",
+     "Segmented CDS Fragment",
+     "NonSegmented Other Partial",
+     "Segmented Other Partial",
+     "NonSegmented Partial Genome",
+     "Segmented Partial Genome",
+     "Segmented Partial taxid",
+     "NonSegmented Partial taxid"
+    ],
+    "values": [
+     108214,
+     46342,
+     24178,
+     20021,
+     9702,
+     2901,
+     1779,
+     52,
+     3,
+     2
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "Segmented / non-segmented x complete / CDS-only / partial.",
+   "sub_zh": "分段与非分段 × 完整 / 仅 CDS / 部分。",
+   "nav": "/full/",
+   "render": "",
+   "title_zh": "序列类别",
+   "old_id": "AF",
+   "section": 2
+  },
+  {
+   "id": "O",
+   "title": "Genome topology",
+   "data": {
+    "labels": [
+     "linear",
+     "circular",
+     "Not found"
+    ],
+    "values": [
+     173003,
+     39606,
+     585
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "Linear vs circular genomes; 'Not found' means the source is silent.",
+   "sub_zh": "线性与环状基因组；Not found 表示源数据未给出。",
+   "nav": "/full/",
+   "render": "",
+   "title_zh": "基因组拓扑",
+   "old_id": "P",
+   "section": 2
+  },
+  {
+   "id": "P",
+   "title": "Primer and LAMP catalogue",
+   "data": {
+    "labels": [
+     "Tiled",
+     "PCR",
+     "qPCR",
+     "Degenerate",
+     "LAMP"
+    ],
+    "values": [
+     68920,
+     18101,
+     14006,
+     2615,
+     21740
+    ]
+   },
+   "sources": [
+    "docs/data/primers/primer_reference.tsv",
+    "4.virus_primer/designed_lamp/lamp_sets_display.tsv"
+   ],
+   "note": "Rows per design type; LAMP counted from the served set table",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/primers/",
+   "render": "primerLog",
+   "title_zh": "引物与 LAMP 目录",
+   "old_id": "C",
+   "section": 3
+  },
+  {
+   "id": "Q",
+   "title": "Primer pair QC",
+   "data": {
+    "labels": [
+     "Recommended",
+     "Usable",
+     "Not recommended"
+    ],
+    "values": [
+     66891,
+     15345,
+     1594
+    ]
+   },
+   "sources": [
+    "docs/data/primers/primer_quality.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "Verdict per pair from the delivery QC (score bands).",
+   "sub_zh": "按交付质检分数带给出的每对判定。",
+   "nav": "/primers/",
+   "render": "",
+   "title_zh": "引物对质检",
+   "old_id": "U",
+   "section": 3
+  },
+  {
+   "id": "R",
+   "title": "LAMP set QC",
+   "data": {
+    "labels": [
+     "Recommended",
+     "Usable",
+     "Not recommended"
+    ],
+    "values": [
+     7975,
+     10221,
+     3544
+    ]
+   },
+   "sources": [
+    "docs/data/primers/primer_quality.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "LAMP sets judged on score, coverage and cross-reactivity.",
+   "sub_zh": "按分数、覆盖度与交叉反应判定的 LAMP 套。",
+   "nav": "/primers/",
+   "render": "",
+   "title_zh": "LAMP 质检",
+   "old_id": "V",
+   "section": 3
+  },
+  {
+   "id": "S",
+   "title": "TILED design accounting",
+   "data": {
+    "labels": [
+     "Candidate pairs",
+     "Distinct oligos",
+     "Windows with a pair"
+    ],
+    "values": [
+     49271,
+     62453,
+     19678
+    ]
+   },
+   "sources": [
+    "docs/data/metrics.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "TILED enumerates forward x reverse combinations per window; pair counts are not comparable with PCR/qPCR assays.",
+   "sub_zh": "TILED 在每个窗口内穷举正反引物组合，对数不能与 PCR/qPCR 直接比较。",
+   "nav": "/primers/",
+   "render": "",
+   "title_zh": "TILED 设计口径",
+   "old_id": "T",
+   "section": 3
+  },
+  {
+   "id": "T",
+   "title": "Primer QC by design type",
+   "data": {
+    "groups": [
+     {
+      "label": "TILED",
+      "total": 49165,
+      "parts": [
+       [
+        "Recommended",
+        40234
+       ],
+       [
+        "Usable",
+        8299
+       ],
+       [
+        "Not recommended",
+        632
+       ]
+      ]
+     },
+     {
+      "label": "PCR",
+      "total": 18089,
+      "parts": [
+       [
+        "Recommended",
+        16453
+       ],
+       [
+        "Usable",
+        1605
+       ],
+       [
+        "Not recommended",
+        31
+       ]
+      ]
+     },
+     {
+      "label": "qPCR",
+      "total": 13961,
+      "parts": [
+       [
+        "Recommended",
+        8252
+       ],
+       [
+        "Usable",
+        4811
+       ],
+       [
+        "Not recommended",
+        898
+       ]
+      ]
+     },
+     {
+      "label": "DEGENERATE",
+      "total": 2615,
+      "parts": [
+       [
+        "Recommended",
+        1952
+       ],
+       [
+        "Usable",
+        630
+       ],
+       [
+        "Not recommended",
+        33
+       ]
+      ]
+     }
+    ]
+   },
+   "sources": [
+    "docs/data/primers/primer_quality.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "",
+   "sub": "Recommended / usable / not, per design type (100%).",
+   "sub_zh": "各设计类型的推荐/可用/不推荐占比（100%）。",
+   "nav": "/primers/",
+   "render": "geneStack",
+   "title_zh": "各设计类型质检",
+   "old_id": "AG",
+   "section": 3
+  },
+  {
+   "id": "U",
+   "title": "LAMP QC by design method",
+   "data": {
+    "groups": [
+     {
+      "label": "single",
+      "total": 19592,
+      "parts": [
+       [
+        "Recommended",
+        7670
+       ],
+       [
+        "Usable",
+        9698
+       ],
+       [
+        "Not recommended",
+        2224
+       ]
+      ]
+     },
+     {
+      "label": "mafft",
+      "total": 2148,
+      "parts": [
+       [
+        "Recommended",
+        305
+       ],
+       [
+        "Usable",
+        523
+       ],
+       [
+        "Not recommended",
+        1320
+       ]
+      ]
+     }
+    ]
+   },
+   "sources": [
+    "docs/data/primers/primer_quality.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "",
+   "sub": "Consensus source: single genome vs multiple alignment.",
+   "sub_zh": "共识来源：单基因组 vs 多序列比对。",
+   "nav": "/primers/",
+   "render": "geneStack",
+   "title_zh": "LAMP 按方法质检",
+   "old_id": "AH",
+   "section": 3
+  },
+  {
+   "id": "V",
+   "title": "Knowledge base passages",
+   "data": {
+    "labels": [
+     "Papers",
+     "ViroidDB",
+     "ICTV",
+     "DPV",
+     "CountryRegs",
+     "CNKI",
+     "Antivirals",
+     "VirusHostDB"
+    ],
+    "values": [
+     63869,
+     36003,
+     13376,
+     12291,
+     6807,
+     4820,
+     1674,
+     1307
+    ]
+   },
+   "sources": [
+    "docs/data/kb_sources.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "8 corpora · 140,147 passages in the retrieval index.",
+   "sub_zh": "检索索引里的 8 个语料 · 共 140,147 段。",
+   "nav": "/numbers/",
+   "render": "",
+   "title_zh": "知识库段落",
+   "old_id": "R",
+   "section": 4
+  },
+  {
+   "id": "W",
+   "title": "Knowledge base documents",
+   "data": {
+    "labels": [
+     "Papers",
+     "CNKI",
+     "Antivirals",
+     "VirusHostDB",
+     "CountryRegs",
+     "DPV",
+     "ICTV",
+     "ViroidDB"
+    ],
+    "values": [
+     32861,
+     3068,
+     1670,
+     1184,
+     926,
+     365,
+     192,
+     161
+    ]
+   },
+   "sources": [
+    "docs/data/kb_sources.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "Distinct documents per corpus; Papers is a paper per document, DPV an entry per datasheet.",
+   "sub_zh": "各语料的去重文档数；Papers 一篇一文档，DPV 一条 datasheet 一文档。",
+   "nav": "/knowledge/",
+   "render": "",
+   "title_zh": "知识库文档数",
+   "old_id": "AL",
+   "section": 4
+  },
+  {
+   "id": "X",
+   "title": "Passages per document",
+   "data": {
+    "labels": [
+     "ViroidDB",
+     "ICTV",
+     "DPV",
+     "CountryRegs",
+     "Papers",
+     "CNKI",
+     "VirusHostDB",
+     "Antivirals"
+    ],
+    "values": [
+     223.6,
+     69.7,
+     33.7,
+     7.4,
+     1.9,
+     1.6,
+     1.1,
+     1.0
+    ]
+   },
+   "sources": [
+    "docs/data/kb_sources.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "Average chunk count per document: handbooks carry whole chapters, papers carry one abstract each.",
+   "sub_zh": "每个文档平均切成几段：手册类整章入库，论文类通常一段摘要。",
+   "nav": "/knowledge/",
+   "render": "",
+   "title_zh": "每文档段落数",
+   "old_id": "AM",
+   "section": 4
+  },
+  {
+   "id": "Y",
+   "title": "Passage length distribution",
+   "data": {
+    "labels": [
+     "0-300",
+     "300-600",
+     "600-900",
+     "900-1200",
+     "1200-1600",
+     "1600-2200"
+    ],
+    "values": [
+     44192,
+     8089,
+     6101,
+     47302,
+     17591,
+     16872
+    ]
+   },
+   "sources": [
+    "docs/data/kb_sources.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "bar",
+   "sub": "Characters per passage; the 900-1200 spike is the chunker's target size.",
+   "sub_zh": "每段字符数；900-1200 的峰值就是切块器的目标长度。",
+   "nav": "/knowledge/",
+   "render": "",
+   "title_zh": "段落长度分布",
+   "old_id": "AN",
+   "section": 4
+  },
+  {
+   "id": "Z",
+   "title": "Platform scale",
+   "data": {
+    "labels": [
+     "Papers tracked",
+     "AI-curated papers",
+     "EVE loci",
+     "EVE host families",
+     "OneKP samples",
+     "OneKP screened",
+     "Immune genes",
+     "Compounds",
+     "miRNA predictions",
+     "Primer designs",
+     "Full sequences"
+    ],
+    "values": [
+     33325,
+     6525,
+     150136,
+     284,
+     251,
+     1341,
+     16614,
+     1670,
+     11006,
+     103642,
+     212434
+    ]
+   },
+   "sources": [
+    "docs/data/platform_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "Cross-module totals that do not belong to one sequence layer.",
+   "sub_zh": "跨模块的规模数字，不属于单一序列层。",
+   "nav": "/numbers/",
+   "render": "",
+   "title_zh": "平台规模",
+   "old_id": "S",
+   "section": 4
+  },
+  {
+   "id": "AA",
+   "title": "Genome molecule types",
+   "data": {
+    "labels": [
+     "ssRNA(+)",
+     "ssDNA",
+     "Viroid (ssRNA)",
+     "ssRNA(-)",
+     "dsDNA-RT",
+     "dsRNA",
+     "Unclassified",
+     "ssRNA-RT",
+     "dsDNA"
+    ],
+    "values": [
+     120367,
+     43529,
+     16900,
+     16020,
+     6933,
+     6275,
+     3121,
+     37,
+     12
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "Records per molecule type; viroids and RT genomes are kept separate.",
+   "sub_zh": "各分子型的记录数；类病毒与逆转录基因组单列。",
+   "nav": "/full/",
+   "render": "",
+   "title_zh": "基因组分子型",
+   "old_id": "K",
+   "section": 5
+  },
+  {
+   "id": "AB",
+   "title": "Sequence length distribution",
+   "data": {
+    "labels": [
+     "0-999",
+     "1000-1999",
+     "2000-2999",
+     "3000-3999",
+     "4000-4999",
+     "5000-5999",
+     "6000-6999",
+     "7000-7999",
+     "8000-8999",
+     "9000-9999",
+     "10000-10999",
+     "11000-11999",
+     "12000-12999",
+     "13000-13999",
+     "14000-14999",
+     "15000-15999",
+     "16000-16999",
+     "17000-17999",
+     "18000-18999",
+     "19000-19999"
+    ],
+    "values": [
+     122268,
+     32702,
+     25310,
+     5727,
+     2560,
+     2856,
+     4645,
+     3896,
+     3864,
+     6022,
+     1417,
+     100,
+     214,
+     440,
+     231,
+     108,
+     255,
+     136,
+     250,
+     160
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "Records per 1 kb length bin; the 0-999 peak is mostly partial CDS.",
+   "sub_zh": "按 1 kb 区间的记录数；0-999 峰值多来自部分 CDS 片段。",
+   "nav": "/full/",
+   "render": "",
+   "title_zh": "序列长度分布",
+   "old_id": "L",
+   "section": 5
+  },
+  {
+   "id": "AC",
+   "title": "Top countries",
+   "data": {
+    "labels": [
+     "China",
+     "United States",
+     "India",
+     "Brazil",
+     "Pakistan",
+     "Spain",
+     "Turkey",
+     "South Korea",
+     "Iran",
+     "France",
+     "South Africa",
+     "Italy"
+    ],
+    "values": [
+     33186,
+     17229,
+     15956,
+     7170,
+     5929,
+     5684,
+     5667,
+     5443,
+     4900,
+     4718,
+     4280,
+     3468
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barH",
+   "sub": "Records by reported country of origin, top 12.",
+   "sub_zh": "按报告来源国的记录数，前 12。",
+   "nav": "/country/",
+   "render": "",
+   "title_zh": "主要国家/地区",
+   "old_id": "N",
+   "section": 5
+  },
+  {
+   "id": "AD",
+   "title": "Taxonomy composition",
+   "data": {
+    "labels": [
+     "Species",
+     "Genera",
+     "Families"
+    ],
+    "values": [
+     5453,
+     284,
+     97
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "Distinct ranks in the complete layer; species includes pending names.",
+   "sub_zh": "全量层里的各级数量；物种含尚未被 ICTV 收录的名称。",
+   "nav": "/taxa/",
+   "render": "",
+   "title_zh": "分类构成",
+   "old_id": "J",
+   "section": 5
+  },
+  {
+   "id": "AE",
+   "title": "Top virus families",
+   "data": {
+    "labels": [
+     "Potyviridae",
+     "Geminiviridae",
+     "Closteroviridae",
+     "Betaflexiviridae",
+     "Bromoviridae",
+     "Pospiviroidae",
+     "Avsunviroidae",
+     "Solemoviridae",
+     "Tospoviridae",
+     "Caulimoviridae",
+     "Secoviridae",
+     "Virgaviridae"
+    ],
+    "values": [
+     36045,
+     31610,
+     17359,
+     16276,
+     11171,
+     8519,
+     8381,
+     8330,
+     7006,
+     6933,
+     6887,
+     6472
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barH",
+   "sub": "Records per family, top 12; Potyviridae and Geminiviridae lead.",
+   "sub_zh": "各科记录数前 12；Potyviridae 与 Geminiviridae 居前。",
+   "nav": "/taxa/",
+   "render": "",
+   "title_zh": "主要病毒科",
+   "old_id": "O",
+   "section": 5
+  },
+  {
+   "id": "AF",
+   "title": "Taxonomy ranks",
+   "data": {
+    "labels": [
+     "Families",
+     "Genera",
+     "Species"
+    ],
+    "series": [
+     {
+      "name": "Full layer",
+      "values": [
+       97,
+       284,
+       5453
+      ]
+     },
+     {
+      "name": "Reference layer",
+      "values": [
+       80,
+       284,
+       5216
+      ]
+     }
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barGroupedLog",
+   "sub": "Ranks that carry sequence records in each layer (catalogue lists 81 families / 215 genera); ICTV MSL41 species = 5,453.",
+   "sub_zh": "各序列层中有记录的科 / 属 / 种（目录共 81 科 / 215 属）；ICTV MSL41 物种为 5,453。",
+   "nav": "/taxa/",
+   "render": "",
+   "title_zh": "分类阶元计数",
+   "old_id": "AO",
+   "section": 5
+  },
+  {
+   "id": "AG",
+   "title": "Species source coverage",
+   "data": {
+    "labels": [
+     "Species with records",
+     "NCBI name",
+     "ICTV name",
+     "ICTV MSL41",
+     "EPPO datasheet",
+     "DPV datasheet"
+    ],
+    "values": [
+     5046,
+     4314,
+     4085,
+     2645,
+     1709,
+     317
+    ]
+   },
+   "sources": [
+    "docs/data/taxa/species_index.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "Species-level blocks only; taxon-level pages are in the next panel.",
+   "sub_zh": "只统计物种级来源；分类单元级页面见下一张图。",
+   "nav": "/taxa/",
+   "render": "",
+   "title_zh": "物种来源覆盖",
+   "old_id": "AP",
+   "section": 5
+  },
+  {
+   "id": "AH",
+   "title": "Knowledge pages by rank",
+   "data": {
+    "labels": [
+     "Family",
+     "Genus",
+     "Species"
+    ],
+    "series": [
+     {
+      "name": "Wikipedia",
+      "values": [
+       46,
+       112,
+       383
+      ]
+     },
+     {
+      "name": "ViralZone",
+      "values": [
+       34,
+       126,
+       0
+      ]
+     },
+     {
+      "name": "AI summary",
+      "values": [
+       81,
+       215,
+       0
+      ]
+     }
+    ],
+    "totals": [
+     100,
+     265,
+     5478
+    ]
+   },
+   "sources": [
+    "docs/data/taxa/wiki/index.json",
+    "docs/data/viralzone/plant_factsheets.json",
+    "docs/data/taxa/ai_summaries/"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barGrouped",
+   "sub": "Catalogue: 100 families · 265 genera · 5,478 species. DPV/EPPO only exist at species level.",
+   "sub_zh": "目录：100 科 · 265 属 · 5,478 种。DPV/EPPO 只有物种级条目。",
+   "nav": "/taxa/",
+   "render": "",
+   "title_zh": "各阶元知识页面",
+   "old_id": "AQ",
+   "section": 5
+  },
+  {
+   "id": "AI",
+   "title": "Top host plants",
+   "data": {
+    "labels": [
+     "Vitis vinifera",
+     "Solanum lycopersicum",
+     "Prunus persica",
+     "Solanum tuberosum",
+     "Capsicum annuum",
+     "Citrus",
+     "Oryza sativa",
+     "Manihot esculenta",
+     "Triticum aestivum",
+     "Zea mays",
+     "Gossypium hirsutum",
+     "Nicotiana tabacum"
+    ],
+    "values": [
+     15195,
+     14952,
+     8615,
+     7309,
+     6860,
+     5064,
+     4450,
+     4125,
+     3653,
+     3318,
+     3263,
+     3110
+    ]
+   },
+   "sources": [
+    "docs/data/dashboard_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barH",
+   "sub": "Records per host species, top 12 of the complete layer.",
+   "sub_zh": "各宿主物种的记录数，全量层前 12。",
+   "nav": "/relations/",
+   "render": "",
+   "title_zh": "主要宿主植物",
+   "old_id": "M",
+   "section": 5
+  },
+  {
+   "id": "AJ",
+   "title": "Symptom photographs",
+   "data": {
+    "labels": [
+     "leaf",
+     "fruit",
+     "stem",
+     "root",
+     "flower",
+     "seed",
+     "whole plant",
+     "other"
+    ],
+    "values": [
+     2273,
+     681,
+     665,
+     163,
+     328,
+     195,
+     140,
+     258
+    ],
+    "photos": 7820,
+    "hosts": 1022,
+    "sources": 10
+   },
+   "sources": [
+    "docs/data/unified_gallery.json"
+   ],
+   "note": "Photos may show several plant parts, so bars overlap",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/photos/",
+   "render": "photos",
+   "title_zh": "症状照片",
+   "old_id": "F",
+   "section": 6
+  },
+  {
+   "id": "AK",
+   "title": "Photo sources",
+   "data": {
+    "labels": [
+     "Bugwood",
+     "DPV",
+     "EPPO",
+     "Plantwise",
+     "PDF",
+     "Literature",
+     "Book",
+     "PVDive",
+     "Web",
+     "Open-i"
+    ],
+    "values": [
+     3482,
+     1406,
+     925,
+     524,
+     512,
+     371,
+     325,
+     151,
+     96,
+     28
+    ]
+   },
+   "sources": [
+    "docs/data/unified_gallery.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLogH",
+   "sub": "Photographs per upstream provider or corpus.",
+   "sub_zh": "各上游来源/语料的照片数。",
+   "nav": "/photos/",
+   "render": "",
+   "title_zh": "照片来源",
+   "old_id": "AI",
+   "section": 6
+  },
+  {
+   "id": "AL",
+   "title": "Photos by symptom and tissue",
+   "data": {
+    "labels": [
+     "Mosaic (2236)",
+     "Other (1463)",
+     "Yellowing (1206)",
+     "Spotting (1006)",
+     "Necrosis (849)",
+     "Wilt (712)",
+     "Chlorosis (684)",
+     "Mottle (652)",
+     "Stunting (458)",
+     "Leaf curl (448)"
+    ],
+    "series": [
+     {
+      "name": "Leaf",
+      "values": [
+       716,
+       713,
+       495,
+       364,
+       311,
+       139,
+       348,
+       280,
+       152,
+       340
+      ]
+     },
+     {
+      "name": "Fruit",
+      "values": [
+       88,
+       46,
+       17,
+       58,
+       38,
+       50,
+       20,
+       19,
+       2,
+       1
+      ]
+     },
+     {
+      "name": "Stem",
+      "values": [
+       44,
+       124,
+       29,
+       48,
+       61,
+       19,
+       31,
+       21,
+       7,
+       3
+      ]
+     },
+     {
+      "name": "Root",
+      "values": [
+       10,
+       21,
+       10,
+       1,
+       21,
+       1,
+       1,
+       5,
+       0,
+       1
+      ]
+     },
+     {
+      "name": "Flower",
+      "values": [
+       12,
+       23,
+       6,
+       4,
+       2,
+       1,
+       2,
+       2,
+       9,
+       0
+      ]
+     },
+     {
+      "name": "Seed",
+      "values": [
+       15,
+       18,
+       12,
+       12,
+       9,
+       3,
+       5,
+       4,
+       4,
+       0
+      ]
+     },
+     {
+      "name": "Whole/Other",
+      "values": [
+       7,
+       24,
+       8,
+       16,
+       4,
+       19,
+       14,
+       27,
+       8,
+       1
+      ]
+     },
+     {
+      "name": "Part not recorded",
+      "values": [
+       1344,
+       494,
+       629,
+       503,
+       403,
+       480,
+       263,
+       294,
+       276,
+       102
+      ]
+     }
+    ],
+    "totals": [
+     2236,
+     1463,
+     1206,
+     1006,
+     849,
+     712,
+     684,
+     652,
+     458,
+     448
+    ]
+   },
+   "sources": [
+    "docs/data/unified_gallery.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "stackAbs",
+   "sub": "Top 10 symptoms; each photo can list several symptoms and parts, so columns overlap.",
+   "sub_zh": "前 10 个症状；一张照片可有多症状/多部位，列之间会有重叠。",
+   "nav": "/photos/",
+   "render": "stackAbs",
+   "title_zh": "症状×部位照片",
+   "old_id": "AS",
+   "section": 6
+  },
+  {
+   "id": "AM",
+   "title": "Quarantine and disease",
+   "data": {
+    "labels": [
+     "Quarantine entries",
+     "Quarantine viruses",
+     "Jurisdictions",
+     "Disease entities",
+     "Disease links",
+     "Disease viruses"
+    ],
+    "values": [
+     3658,
+     867,
+     84,
+     379,
+     512,
+     180
+    ]
+   },
+   "sources": [
+    "docs/data/virus_regulatory_summary.json",
+    "docs/data/disease_index_curated_v5.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/regulatory/",
+   "render": "quarantine",
+   "title_zh": "检疫与病害",
+   "old_id": "G",
+   "section": 6
+  },
+  {
+   "id": "AN",
+   "title": "Quarantine entries by region",
+   "data": {
+    "labels": [
+     "Asia",
+     "Africa",
+     "South America",
+     "Europe",
+     "Americas",
+     "North America",
+     "Oceania",
+     "Europe/Asia",
+     "Unknown",
+     "Eurasia"
+    ],
+    "values": [
+     1017,
+     666,
+     569,
+     460,
+     359,
+     274,
+     164,
+     123,
+     26,
+     0
+    ]
+   },
+   "sources": [
+    "docs/data/virus_regulatory_jurisdictions.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "bar",
+   "sub": "Collected entries grouped by region of the listed jurisdiction.",
+   "sub_zh": "按辖区所在大洲汇总的检疫条目。",
+   "nav": "/regulatory/",
+   "render": "",
+   "title_zh": "各大洲检疫条目",
+   "old_id": "AJ",
+   "section": 6
+  },
+  {
+   "id": "AO",
+   "title": "Top regulated jurisdictions",
+   "data": {
+    "labels": [
+     "Sudan",
+     "Sri Lanka",
+     "Colombia",
+     "Mexico",
+     "Argentina",
+     "Japan",
+     "United Kingdom",
+     "Montenegro",
+     "Peru",
+     "European Union",
+     "Egypt",
+     "Jordan"
+    ],
+    "values": [
+     284,
+     210,
+     184,
+     176,
+     137,
+     131,
+     113,
+     110,
+     109,
+     106,
+     100,
+     99
+    ]
+   },
+   "sources": [
+    "docs/data/virus_regulatory_jurisdictions.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barH",
+   "sub": "Quarantine entries per jurisdiction, top 12 of 84.",
+   "sub_zh": "各辖区检疫条目数，84 个辖区中的前 12。",
+   "nav": "/regulatory/",
+   "render": "",
+   "title_zh": "检疫条目前列辖区",
+   "old_id": "AD",
+   "section": 6
+  },
+  {
+   "id": "AP",
+   "title": "Control measures",
+   "data": {
+    "labels": [
+     "Integrated Vector Management",
+     "Vector Monitoring",
+     "Host & Weed Reservoir Management",
+     "Tool & Contact Sanitation",
+     "Diagnostic Surveillance",
+     "Seed Lot Testing",
+     "Certified Seed & Planting Material",
+     "Roguing & Field Sanitation",
+     "Virus-free Propagation Material",
+     "Grafting Material Testing",
+     "Crop Rotation & Residue Management",
+     "Soil & Nematode Risk Management"
+    ],
+    "zh": [
+     "媒介昆虫综合治理",
+     "媒介监测与预警",
+     "寄主与杂草库管理",
+     "工具与接触传播消毒",
+     "诊断监测",
+     "种子批次检测",
+     "认证种子与种植材料",
+     "清除病株与田间卫生",
+     "无病毒繁殖材料",
+     "嫁接材料测试",
+     "作物轮作与残茬管理",
+     "土壤与线虫风险管理"
+    ],
+    "values": [
+     1080,
+     1080,
+     319,
+     149,
+     115,
+     60,
+     58,
+     48,
+     44,
+     42,
+     27,
+     26
+    ],
+    "relations": [
+     1080,
+     1080,
+     319,
+     149,
+     115,
+     60,
+     58,
+     48,
+     44,
+     42,
+     27,
+     26
+    ],
+    "summary": {
+     "strategies": 12,
+     "relations": 3048,
+     "viruses": 1284,
+     "primer_pairs": 32107,
+     "lamp_sets": 7235,
+     "primer_species": 4779,
+     "lamp_species": 5340,
+     "detection_species": 5392,
+     "eppo_codes": 123,
+     "control_records": 7649,
+     "official_status_records": 121,
+     "substantive_quotes": 684,
+     "audit_base_records": 7649,
+     "note": "7,649 is the audit base; 3,048 is the strategy-virus relation count; only ~684 records are substantive quotes."
+    }
+   },
+   "sources": [
+    "docs/data/control_strategies.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/control/",
+   "render": "control",
+   "title_zh": "防控措施",
+   "old_id": "H",
+   "section": 6
+  },
+  {
+   "id": "AQ",
+   "title": "Virus–host–vector–transmission",
+   "data": {
+    "labels": [
+     "Host–virus links",
+     "Viruses with a host",
+     "Host plants",
+     "Vector entries",
+     "Vector triplets",
+     "Transmission routes",
+     "Literature links"
+    ],
+    "values": [
+     15676,
+     4958,
+     3262,
+     1795,
+     2092,
+     1181,
+     9958
+    ]
+   },
+   "sources": [
+    "docs/data/host_tree.json",
+    "docs/data/platform_stats.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/relations/",
+   "render": "hostvec",
+   "title_zh": "病毒–宿主–介体–传播",
+   "old_id": "E",
+   "section": 7
+  },
+  {
+   "id": "AR",
+   "title": "Host domain",
+   "data": {
+    "labels": [
+     "plant",
+     "unknown",
+     "mixed",
+     "animal"
+    ],
+    "values": [
+     4915,
+     118,
+     13,
+     12
+    ]
+   },
+   "sources": [
+    "docs/data/coverage_summary.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "Majority host domain inferred from the NCBI Host field.",
+   "sub_zh": "按 NCBI Host 字段多数判定的宿主界。",
+   "nav": "/relations/",
+   "render": "",
+   "title_zh": "宿主界",
+   "old_id": "AB",
+   "section": 7
+  },
+  {
+   "id": "AS",
+   "title": "Vector record status",
+   "data": {
+    "labels": [
+     "Resolved taxon",
+     "Placeholder entry",
+     "No entry"
+    ],
+    "values": [
+     770,
+     1152,
+     3136
+    ]
+   },
+   "sources": [
+    "docs/data/coverage_summary.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "barLog",
+   "sub": "Whether the vector library holds a taxon, a placeholder, or nothing.",
+   "sub_zh": "介体库里是真分类单元、空占位，还是完全没有条目。",
+   "nav": "/relations/",
+   "render": "",
+   "title_zh": "介体条目状态",
+   "old_id": "AC",
+   "section": 7
+  },
+  {
+   "id": "AT",
+   "title": "Immunity genes and antiviral compounds",
+   "data": {
+    "labels": [
+     "NLR",
+     "sRNA",
+     "UPS",
+     "miRNA pathway",
+     "Compounds"
+    ],
+    "values": [
+     427,
+     11780,
+     3996,
+     337,
+     1670
+    ]
+   },
+   "sources": [
+    "docs/genes/data/all_genes_classified.json",
+    "docs/data/compound_index.json"
+   ],
+   "note": "Counts of curated gene classes, not expression measurements",
+   "available": true,
+   "type": "",
+   "sub": "",
+   "sub_zh": "",
+   "nav": "/genes/",
+   "render": "immunityLog",
+   "title_zh": "免疫基因与抗病毒化合物",
+   "old_id": "D",
+   "section": 8
+  },
+  {
+   "id": "AU",
+   "title": "Gene family composition",
+   "data": {
+    "groups": [
+     {
+      "label": "NLR",
+      "total": 427,
+      "parts": [
+       [
+        "CNL",
+        294
+       ],
+       [
+        "NLR",
+        124
+       ],
+       [
+        "TNL",
+        9
+       ]
+      ]
+     },
+     {
+      "label": "sRNA",
+      "total": 11780,
+      "parts": [
+       [
+        "AGO",
+        4019
+       ],
+       [
+        "Other",
+        3829
+       ],
+       [
+        "RDR",
+        1951
+       ],
+       [
+        "DRB",
+        1190
+       ],
+       [
+        "DCL",
+        631
+       ],
+       [
+        "HEN1",
+        131
+       ],
+       [
+        "Other",
+        29
+       ]
+      ]
+     },
+     {
+      "label": "UPS",
+      "total": 3996,
+      "parts": [
+       [
+        "E1",
+        500
+       ],
+       [
+        "Proteasome",
+        500
+       ],
+       [
+        "E2",
+        498
+       ],
+       [
+        "Fbox",
+        498
+       ],
+       [
+        "E3_RING",
+        492
+       ],
+       [
+        "BTB",
+        467
+       ],
+       [
+        "Other",
+        1041
+       ]
+      ]
+     },
+     {
+      "label": "miRNA pathway",
+      "total": 337,
+      "parts": [
+       [
+        "MIR156",
+        30
+       ],
+       [
+        "MIR171",
+        28
+       ],
+       [
+        "MIR166",
+        26
+       ],
+       [
+        "MIR160",
+        25
+       ],
+       [
+        "MIR172",
+        25
+       ],
+       [
+        "MIR395",
+        24
+       ],
+       [
+        "Other",
+        179
+       ]
+      ]
+     },
+     {
+      "label": "Compounds",
+      "total": 1670,
+      "parts": [
+       [
+        "with structure",
+        1303
+       ],
+       [
+        "no structure",
+        367
+       ]
+      ]
+     }
+    ]
+   },
+   "sources": [
+    "docs/genes/data/all_genes_classified.json"
+   ],
+   "note": "",
+   "available": true,
+   "type": "",
+   "sub": "Each class split by family; bar length is the share, label carries the total.",
+   "sub_zh": "每一类按家族拆分；柱长是占比，标签上是总数。",
+   "nav": "/genes/",
+   "render": "geneStack",
+   "title_zh": "基因家族构成",
+   "old_id": "AE",
+   "section": 8
+  }
+ ],
+ "available": 47,
+ "total": 47
+}

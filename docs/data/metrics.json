@@ -1,0 +1,1535 @@
+{
+  "generated": "2026-12-14T07:45:52Z",
+  "elapsed_s": 7.98,
+  "sections": [
+    {
+      "key": "sequence",
+      "title": "Sequences and reference layer"
+    },
+    {
+      "key": "primer",
+      "title": "Detection: primers and LAMP"
+    },
+    {
+      "key": "immunity",
+      "title": "Immunity genes and antiviral chemistry"
+    },
+    {
+      "key": "host",
+      "title": "Hosts, vectors and transmission"
+    },
+    {
+      "key": "disease",
+      "title": "Symptoms, photos and disease entities"
+    },
+    {
+      "key": "regulatory",
+      "title": "Quarantine and control"
+    },
+    {
+      "key": "taxonomy",
+      "title": "Taxonomy and species coverage"
+    },
+    {
+      "key": "knowledge",
+      "title": "RAG knowledge base"
+    }
+  ],
+  "counts": {
+    "metrics": 67,
+    "ok": 67,
+    "error": 0,
+    "stale": 0,
+    "conflicts": 2
+  },
+  "conflicts": [
+    {
+      "a": "seq.genbank_records",
+      "a_value": 213111,
+      "b": "seq.genbank_records.card",
+      "b_value": 213751,
+      "diff": -640,
+      "diff_pct": -0.3
+    },
+    {
+      "a": "taxa.catalog_species",
+      "a_value": 5510,
+      "b": "taxa.species.card",
+      "b_value": 5512,
+      "diff": -2,
+      "diff_pct": -0.04
+    }
+  ],
+  "metrics": [
+    {
+      "id": "seq.genbank_records",
+      "section": "sequence",
+      "label": "GenBank plant-virus records",
+      "unit": "records",
+      "kind": "computed",
+      "definition": "Rows in the complete GenBank plant-virus layer.",
+      "method": "Count data rows in Plant_Virus_Full.Info.tsv.",
+      "pair": "seq.genbank_records.card",
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 213111,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\Plant_Virus_Full.Info.tsv",
+          "mtime": "2026-12-11T09:20:12Z",
+          "bytes": 68724371
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "seq.genbank_records.card",
+      "section": "sequence",
+      "label": "GenBank plant-virus records",
+      "unit": "records",
+      "kind": "external",
+      "definition": "Headline record count on the platform card.",
+      "method": "Read from the platform card; not recomputed here.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 213751,
+      "status": "ok",
+      "origin": "https://39.106.101.94 front-page module card",
+      "sources": [],
+      "missing_sources": [
+        "Virus Explorer card"
+      ],
+      "fresh": true
+    },
+    {
+      "id": "ref.nonredundant",
+      "section": "sequence",
+      "label": "Reference sequences (non-redundant)",
+      "unit": "sequences",
+      "kind": "frozen",
+      "definition": "Release layer after duplicate collapse; what the download page ships.",
+      "method": "Frozen release figure; the clustered parent set is ref.clustered.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 8575,
+      "status": "ok",
+      "frozen_at": "2026-12-08",
+      "note": "docs/data/NUMBERS.md ref_nr_records",
+      "sources": [
+        {
+          "path": "docs\\data\\NUMBERS.md",
+          "mtime": "2026-12-06T17:24:56Z",
+          "bytes": 8145
+        },
+        {
+          "path": "docs\\data\\Plant_Virus_Ref.nr.audit.json",
+          "mtime": "2026-12-06T17:24:43Z",
+          "bytes": 427
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "ref.clustered",
+      "section": "sequence",
+      "label": "Reference sequences (clustered parent set)",
+      "unit": "sequences",
+      "kind": "computed",
+      "definition": "Parent set before duplicate collapse, including the duplicate groups kept for provenance.",
+      "method": "Count data rows in Plant_Virus_Ref.Info.tsv.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 8785,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\Plant_Virus_Ref.Info.tsv",
+          "mtime": "2026-12-11T09:20:12Z",
+          "bytes": 3953747
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "protein.full_layer",
+      "section": "sequence",
+      "label": "Full-layer proteins",
+      "unit": "proteins",
+      "kind": "computed",
+      "definition": "Protein sequences translated from every CDS in the full layer.",
+      "method": "Count '>' records in Plant_Virus_proteins.faa via the accounting file.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 29059,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\protein_accounting.json",
+          "mtime": "2026-12-14T07:45:35Z",
+          "bytes": 830
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "protein.reference_cds",
+      "section": "sequence",
+      "label": "Reference CDS",
+      "unit": "CDS",
+      "kind": "computed",
+      "definition": "CDS rows in the reference ORF library (deduplicated subset of the full layer).",
+      "method": "Row count of reference_cds.tsv via the accounting file.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 22110,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\protein_accounting.json",
+          "mtime": "2026-12-14T07:45:35Z",
+          "bytes": 830
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "protein.reference_with_model",
+      "section": "sequence",
+      "label": "Reference proteins with a model",
+      "unit": "proteins",
+      "kind": "computed",
+      "definition": "Reference proteins joined to at least one structure record by accession.",
+      "method": "Join reference protein_id to structures_index acc (segment suffix stripped).",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 19970,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\protein_accounting.json",
+          "mtime": "2026-12-14T07:45:35Z",
+          "bytes": 830
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "protein.structure_records",
+      "section": "sequence",
+      "label": "Structure model records",
+      "unit": "records",
+      "kind": "computed",
+      "definition": "Protein rows in the merged structure index, across all pipelines.",
+      "method": "Sum of proteins[] in structures_index_merged.json.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 53240,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\protein_accounting.json",
+          "mtime": "2026-12-14T07:45:35Z",
+          "bytes": 830
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "protein.reference_missing_model",
+      "section": "sequence",
+      "label": "Reference proteins without a model",
+      "unit": "proteins",
+      "kind": "computed",
+      "definition": "Reference proteins that no structure pipeline covers yet.",
+      "method": "reference_cds protein_id minus the accessions matched in the structure index.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 2130,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\protein_gap.json",
+          "mtime": "2026-12-14T07:29:18Z",
+          "bytes": 606
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "protein.reference_genomes",
+      "section": "sequence",
+      "label": "Reference genomes",
+      "unit": "genomes",
+      "kind": "computed",
+      "definition": "Distinct genome accessions behind the reference ORF library.",
+      "method": "Distinct genome column of reference_cds.tsv.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 8110,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\protein_accounting.json",
+          "mtime": "2026-12-14T07:45:35Z",
+          "bytes": 830
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "protein.reference_proteins",
+      "section": "sequence",
+      "label": "Reference proteins",
+      "unit": "proteins",
+      "kind": "computed",
+      "definition": "Distinct protein accessions among the reference CDS.",
+      "method": "Distinct protein_id of reference_cds.tsv (10 CDS carry none).",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 22100,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\protein_accounting.json",
+          "mtime": "2026-12-14T07:45:35Z",
+          "bytes": 830
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "protein.reference_without_model",
+      "section": "sequence",
+      "label": "Reference proteins without a model",
+      "unit": "proteins",
+      "kind": "computed",
+      "definition": "Reference proteins no structure pipeline covers yet.",
+      "method": "Distinct reference protein ids minus those matched in the structure index.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 2130,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\protein_accounting.json",
+          "mtime": "2026-12-14T07:45:35Z",
+          "bytes": 830
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "ref.taxids",
+      "section": "sequence",
+      "label": "Reference Taxids",
+      "unit": "taxids",
+      "kind": "computed",
+      "definition": "Distinct NCBI taxids behind the reference layer.",
+      "method": "Frozen figure recorded in NUMBERS.md.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 6550,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\NUMBERS.md",
+          "mtime": "2026-12-06T17:24:56Z",
+          "bytes": 8145
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "ref.proteins",
+      "section": "sequence",
+      "label": "Reference proteins",
+      "unit": "proteins",
+      "kind": "external",
+      "definition": "Protein catalogue built over the reference layer.",
+      "method": "Card value; the local faa files hold 29,059 records and 10,085 representatives, neither of which reproduces 22,110.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 22110,
+      "status": "ok",
+      "origin": "https://39.106.101.94 front-page module card",
+      "sources": [],
+      "missing_sources": [
+        "Reference Proteins card"
+      ],
+      "fresh": true
+    },
+    {
+      "id": "ref.rna2d_records",
+      "section": "sequence",
+      "label": "RNA secondary structure records",
+      "unit": "records",
+      "kind": "computed",
+      "definition": "Reference records carrying an RNA structure prediction.",
+      "method": "rna_record_index.json stats.records.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 8787,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\rna_record_index.json",
+          "mtime": "2026-12-02T17:42:01Z",
+          "bytes": 1959521
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "ref.rna2d_windows",
+      "section": "sequence",
+      "label": "RNA structure windows (BPfold)",
+      "unit": "windows",
+      "kind": "computed",
+      "definition": "Sliding windows scanned across those records.",
+      "method": "rna_record_index.json stats.bp_windows.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 84984,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\rna_record_index.json",
+          "mtime": "2026-12-02T17:42:01Z",
+          "bytes": 1959521
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "struct.rvpsd_models",
+      "section": "sequence",
+      "label": "Protein 3D models (RVPSD)",
+      "unit": "models",
+      "kind": "computed",
+      "definition": "All structures in the RVPSD layer: AF2, VAD, PDB/AFDB, AF3, homology and self-fold models.",
+      "method": "platform_stats.json stats.rvpsd_models.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 48795,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\platform_stats.json",
+          "mtime": "2026-12-13T08:24:24Z",
+          "bytes": 643
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "primer.pairs",
+      "section": "primer",
+      "label": "Unique primer triples (all design types)",
+      "unit": "pairs",
+      "kind": "computed",
+      "definition": "Unique (species, forward, reverse) combinations across PCR, qPCR, tiled and degenerate designs.",
+      "method": "Drop duplicates on Species+Fwd_Seq+Rev_Seq.",
+      "pair": "primer.pairs.card",
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 83830,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\primers\\primer_reference.tsv",
+          "mtime": "2026-12-06T08:53:07Z",
+          "bytes": 18977737
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "primer.pairs.card",
+      "section": "primer",
+      "label": "Unique PCR/qPCR primer pairs",
+      "unit": "pairs",
+      "kind": "external",
+      "definition": "Headline pair count on the platform card.",
+      "method": "Read from the platform card.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 83830,
+      "status": "ok",
+      "origin": "https://39.106.101.94 front-page module card",
+      "sources": [],
+      "missing_sources": [
+        "Primers Database card"
+      ],
+      "fresh": true
+    },
+    {
+      "id": "primer.rows.pcr_qpcr",
+      "section": "primer",
+      "label": "PCR/qPCR primer rows",
+      "unit": "rows",
+      "kind": "computed",
+      "definition": "Rows whose Type is PCR or qPCR; this is the number the control-measures card quotes.",
+      "method": "Count rows where Type in (PCR, qPCR).",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 32107,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\primers\\primer_reference.tsv",
+          "mtime": "2026-12-06T08:53:07Z",
+          "bytes": 18977737
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "primer.tiled.pairs",
+      "section": "primer",
+      "label": "TILED candidate combinations",
+      "unit": "pairs",
+      "kind": "computed",
+      "definition": "Unique (species, forward, reverse) TILED combinations; one window can contribute many pairs from the same oligos.",
+      "method": "Drop duplicates on Species+Fwd_Seq+Rev_Seq where Type=TILED.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 49271,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\primers\\primer_reference.tsv",
+          "mtime": "2026-12-06T08:53:07Z",
+          "bytes": 18977737
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "primer.tiled.oligos",
+      "section": "primer",
+      "label": "TILED distinct oligos",
+      "unit": "oligos",
+      "kind": "computed",
+      "definition": "Distinct forward and reverse sequences across all TILED designs.",
+      "method": "Union of Fwd_Seq and Rev_Seq where Type=TILED.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 62453,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\primers\\primer_reference.tsv",
+          "mtime": "2026-12-06T08:53:07Z",
+          "bytes": 18977737
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "primer.tiled.tiles",
+      "section": "primer",
+      "label": "TILED windows with a pair",
+      "unit": "windows",
+      "kind": "computed",
+      "definition": "Species x tiling-window count: one selectable assay per window.",
+      "method": "Distinct (Species, Tile_ID) where Type=TILED.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 19678,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\primers\\primer_reference.tsv",
+          "mtime": "2026-12-06T08:53:07Z",
+          "bytes": 18977737
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "primer.species",
+      "section": "primer",
+      "label": "Species with a primer pair",
+      "unit": "species",
+      "kind": "computed",
+      "definition": "Distinct species names carrying at least one pair.",
+      "method": "nunique over Species.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 4788,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\primers\\primer_reference.tsv",
+          "mtime": "2026-12-06T08:53:07Z",
+          "bytes": 18977737
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "lamp.sets",
+      "section": "primer",
+      "label": "LAMP primer sets",
+      "unit": "sets",
+      "kind": "computed",
+      "definition": "Designed LAMP sets after QC bookkeeping.",
+      "method": "Data rows in lamp_sets_display.tsv.",
+      "pair": "lamp.sets.card",
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 21740,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "4.virus_primer\\designed_lamp\\lamp_sets_display.tsv",
+          "mtime": "2026-11-24T12:25:57Z",
+          "bytes": 24615911
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "lamp.sets.card",
+      "section": "primer",
+      "label": "LAMP primer sets",
+      "unit": "sets",
+      "kind": "external",
+      "definition": "LAMP count quoted inside the control-measures card.",
+      "method": "Read from the platform card.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 21740,
+      "status": "ok",
+      "origin": "https://39.106.101.94 front-page module card",
+      "sources": [],
+      "missing_sources": [
+        "Control Measures card"
+      ],
+      "fresh": true
+    },
+    {
+      "id": "lamp.species",
+      "section": "primer",
+      "label": "Species with a LAMP set",
+      "unit": "species",
+      "kind": "computed",
+      "definition": "Distinct species in the LAMP design set.",
+      "method": "Distinct species column in lamp_sets_display.tsv.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 5353,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "4.virus_primer\\designed_lamp\\lamp_sets_display.tsv",
+          "mtime": "2026-11-24T12:25:57Z",
+          "bytes": 24615911
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "gene.nlr",
+      "section": "immunity",
+      "label": "NLR genes",
+      "unit": "genes",
+      "kind": "computed",
+      "definition": "NLR repertoire from RefPlantNLR plus local annotation.",
+      "method": "Length of the nlr list.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 427,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\genes\\data\\all_genes_classified.json",
+          "mtime": "2026-10-16T05:43:12Z",
+          "bytes": 3211223
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "gene.srna",
+      "section": "immunity",
+      "label": "RNAi pathway genes",
+      "unit": "genes",
+      "kind": "computed",
+      "definition": "AGO, DCL, RDR, DRB, HEN1/SGS3 family genes.",
+      "method": "Length of the srna list.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 11780,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\genes\\data\\all_genes_classified.json",
+          "mtime": "2026-10-16T05:43:12Z",
+          "bytes": 3211223
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "gene.ups",
+      "section": "immunity",
+      "label": "Ubiquitin-proteasome genes",
+      "unit": "genes",
+      "kind": "computed",
+      "definition": "E1/E2/E3, F-box, BTB, cullin family genes.",
+      "method": "Length of the ups list.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 3996,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\genes\\data\\all_genes_classified.json",
+          "mtime": "2026-10-16T05:43:12Z",
+          "bytes": 3211223
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "gene.mirna",
+      "section": "immunity",
+      "label": "Plant miRNAs",
+      "unit": "miRNAs",
+      "kind": "frozen",
+      "definition": "miRNA repertoire used for virus target prediction.",
+      "method": "Frozen figure; the served gene table carries gene classes, not this prediction total.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 83166,
+      "status": "ok",
+      "frozen_at": "2026-12-06",
+      "note": "repertoire from the build; not recomputable from served files",
+      "sources": [
+        {
+          "path": "11.antiviral_genes\\data\\mirna_final_stats.json",
+          "mtime": "2026-10-03T04:58:59Z",
+          "bytes": 1956
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "chem.compounds",
+      "section": "immunity",
+      "label": "Antiviral compounds",
+      "unit": "compounds",
+      "kind": "computed",
+      "definition": "Chemical entries with at least one antiviral record.",
+      "method": "Count compounds with entry_kind == chemical.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 1670,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\compound_index.json",
+          "mtime": "2026-12-06T08:42:24Z",
+          "bytes": 1931479
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "chem.pubchem_structures",
+      "section": "immunity",
+      "label": "Compounds with a PubChem structure",
+      "unit": "compounds",
+      "kind": "computed",
+      "definition": "Subset carrying a PubChem CID.",
+      "method": "Count compounds with a non-empty pubchem_cid.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 392,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\compound_index.json",
+          "mtime": "2026-12-06T08:42:24Z",
+          "bytes": 1931479
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "host.pairs",
+      "section": "host",
+      "label": "Virus-host pairs",
+      "unit": "pairs",
+      "kind": "computed",
+      "definition": "Distinct virus-host links in the curated host tree.",
+      "method": "host_tree.json n_virus_links.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 15676,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\host_tree.json",
+          "mtime": "2026-12-08T16:23:34Z",
+          "bytes": 1204684
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "host.viruses",
+      "section": "host",
+      "label": "Viruses with a host record",
+      "unit": "viruses",
+      "kind": "computed",
+      "definition": "Viruses carrying at least one curated host.",
+      "method": "host_tree.json n_viruses.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 4958,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\host_tree.json",
+          "mtime": "2026-12-08T16:23:34Z",
+          "bytes": 1204684
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "host.hosts",
+      "section": "host",
+      "label": "Host plants",
+      "unit": "hosts",
+      "kind": "computed",
+      "definition": "Distinct host taxa in the curated host tree.",
+      "method": "host_tree.json n_hosts.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 3262,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\host_tree.json",
+          "mtime": "2026-12-08T16:23:34Z",
+          "bytes": 1204684
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "vector.triplets",
+      "section": "host",
+      "label": "Validated virus-host-vector triplets",
+      "unit": "rows",
+      "kind": "computed",
+      "definition": "Rows where virus, host and vector are all resolved.",
+      "method": "stats.repair_20261206.vh_rows, else platform_stats.vector_triplets.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 2092,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "8.plant-insect\\virus_vector_merged.json",
+          "mtime": "2026-12-06T08:52:38Z",
+          "bytes": 8732519
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "vector.merged_entries",
+      "section": "host",
+      "label": "Merged vector-layer entries",
+      "unit": "entries",
+      "kind": "computed",
+      "definition": "Virus-vector relationships after merging the two vector sources.",
+      "method": "stats.vh_relationships.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 1795,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "8.plant-insect\\virus_vector_merged.json",
+          "mtime": "2026-12-06T08:52:38Z",
+          "bytes": 8732519
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "photo.gallery",
+      "section": "disease",
+      "label": "Symptom photographs",
+      "unit": "photos",
+      "kind": "computed",
+      "definition": "Curated symptom images in the gallery.",
+      "method": "Record count of unified_gallery.json.",
+      "pair": "photo.gallery.card",
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 7820,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\unified_gallery.json",
+          "mtime": "2026-12-12T06:13:22Z",
+          "bytes": 8781624
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "photo.gallery.card",
+      "section": "disease",
+      "label": "Symptom photographs",
+      "unit": "photos",
+      "kind": "external",
+      "definition": "Headline photo count on the platform card.",
+      "method": "Read from the platform card.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 7820,
+      "status": "ok",
+      "origin": "https://39.106.101.94 front-page module card",
+      "sources": [],
+      "missing_sources": [
+        "Symptom Photos card"
+      ],
+      "fresh": true
+    },
+    {
+      "id": "photo.hosts",
+      "section": "disease",
+      "label": "Photographed hosts",
+      "unit": "hosts",
+      "kind": "computed",
+      "definition": "Distinct host names appearing in the gallery.",
+      "method": "Union of the hosts field across records.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 1022,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\unified_gallery.json",
+          "mtime": "2026-12-12T06:13:22Z",
+          "bytes": 8781624
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "photo.sources",
+      "section": "disease",
+      "label": "Photo sources",
+      "unit": "sources",
+      "kind": "computed",
+      "definition": "Distinct upstream providers credited in the gallery.",
+      "method": "Distinct values of the source field.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 10,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\unified_gallery.json",
+          "mtime": "2026-12-12T06:13:22Z",
+          "bytes": 8781624
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "disease.entities",
+      "section": "disease",
+      "label": "Curated disease entities",
+      "unit": "diseases",
+      "kind": "computed",
+      "definition": "Manually curated virus-disease entities; the 379 the /diseases/ page lists first.",
+      "method": "len(diseases) in disease_index_curated_v5.json.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 379,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\disease_index_curated_v5.json",
+          "mtime": "2026-12-06T08:50:47Z",
+          "bytes": 1457273
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "disease.pvdcdb_layer",
+      "section": "disease",
+      "label": "PVDCDB diseases (net new)",
+      "unit": "diseases",
+      "kind": "computed",
+      "definition": "PVDCDB disease names not already covered by the curated layer, after dropping generic symptom names, fragments of curated names, internal duplicates and regional variants.",
+      "method": "Record count of pvdcdb_diseases.json.",
+      "pair": "disease.pvdcdb_layer.card",
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 4588,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\pvdcdb_diseases.json",
+          "mtime": "2026-12-02T16:30:54Z",
+          "bytes": 683781
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "disease.pvdcdb_raw",
+      "section": "disease",
+      "label": "PVDCDB diseases (source list)",
+      "unit": "diseases",
+      "kind": "frozen",
+      "definition": "Diseases published by PVDCDB's public data list.",
+      "method": "Frozen count of the 2026-11-09 import snapshot.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 4831,
+      "status": "ok",
+      "frozen_at": "2026-11-09",
+      "note": "PVDCDB get_public_data_list snapshot",
+      "sources": [
+        {
+          "path": "scripts\\data\\pvd_diseases.json",
+          "mtime": "2026-11-24T16:38:03Z",
+          "bytes": 2096902
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "disease.total",
+      "section": "disease",
+      "label": "Disease names in the database",
+      "unit": "diseases",
+      "kind": "computed",
+      "definition": "Curated entities plus the PVDCDB net-new layer; the whole searchable disease vocabulary.",
+      "method": "disease_index_curated_v5 len + pvdcdb_diseases len.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 4967,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\disease_index_curated_v5.json",
+          "mtime": "2026-12-06T08:50:47Z",
+          "bytes": 1457273
+        },
+        {
+          "path": "docs\\data\\pvdcdb_diseases.json",
+          "mtime": "2026-12-02T16:30:54Z",
+          "bytes": 683781
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "quarantine.entries",
+      "section": "regulatory",
+      "label": "Quarantine entries",
+      "unit": "entries",
+      "kind": "computed",
+      "definition": "Per-jurisdiction quarantine status records across every collected list.",
+      "method": "virus_regulatory_summary.json total_entries.",
+      "pair": "quarantine.entries.card",
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 3658,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\virus_regulatory_summary.json",
+          "mtime": "2026-12-11T06:43:08Z",
+          "bytes": 2935
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "quarantine.entries.card",
+      "section": "regulatory",
+      "label": "Quarantine entries",
+      "unit": "entries",
+      "kind": "external",
+      "definition": "Per-jurisdiction quarantine status records the card quotes, over 33 official lists and 79 jurisdictions.",
+      "method": "Read from the platform card.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 3658,
+      "status": "ok",
+      "origin": "https://39.106.101.94 front-page module card",
+      "sources": [],
+      "missing_sources": [
+        "Quarantine Status card"
+      ],
+      "fresh": true
+    },
+    {
+      "id": "quarantine.viruses",
+      "section": "regulatory",
+      "label": "Virus names under regulation",
+      "unit": "viruses",
+      "kind": "computed",
+      "definition": "Distinct virus names appearing in any list.",
+      "method": "virus_regulatory_summary.json total_viruses.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 867,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\virus_regulatory_summary.json",
+          "mtime": "2026-12-11T06:43:08Z",
+          "bytes": 2935
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "quarantine.jurisdictions",
+      "section": "regulatory",
+      "label": "Jurisdictions collected",
+      "unit": "jurisdictions",
+      "kind": "computed",
+      "definition": "Jurisdiction folders contributing at least one document.",
+      "method": "virus_regulatory_summary.json jurisdictions_registered.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 84,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\virus_regulatory_summary.json",
+          "mtime": "2026-12-11T06:43:08Z",
+          "bytes": 2935
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "control.strategies",
+      "section": "regulatory",
+      "label": "Control strategies",
+      "unit": "strategies",
+      "kind": "computed",
+      "definition": "PVDCDB-aligned strategy vocabulary.",
+      "method": "control_strategies.json summary.strategies.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 12,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\control_strategies.json",
+          "mtime": "2026-12-06T09:11:57Z",
+          "bytes": 1379857
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "control.viruses",
+      "section": "regulatory",
+      "label": "Viruses with a control record",
+      "unit": "viruses",
+      "kind": "computed",
+      "definition": "Viruses linked to at least one strategy.",
+      "method": "control_strategies.json summary.viruses.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 1284,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\control_strategies.json",
+          "mtime": "2026-12-06T09:11:57Z",
+          "bytes": 1379857
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "control.relations",
+      "section": "regulatory",
+      "label": "Strategy relations",
+      "unit": "relations",
+      "kind": "computed",
+      "definition": "Virus-strategy pairs with an evidence tier.",
+      "method": "control_strategies.json summary.relations.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 3048,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\control_strategies.json",
+          "mtime": "2026-12-06T09:11:57Z",
+          "bytes": 1379857
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "taxa.species",
+      "section": "taxonomy",
+      "label": "Species in the database",
+      "unit": "species",
+      "kind": "computed",
+      "definition": "Database-wide species count used by the platform.",
+      "method": "platform_stats.json stats.species.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 5165,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\platform_stats.json",
+          "mtime": "2026-12-13T08:24:24Z",
+          "bytes": 643
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "taxa.catalog_species",
+      "section": "taxonomy",
+      "label": "Species in the taxonomy catalogue",
+      "unit": "species",
+      "kind": "computed",
+      "definition": "Rows the /taxa/ page can browse; includes ICTV MSL41 species with no local record.",
+      "method": "species_index.json meta.count (cross-check: len(species)).",
+      "pair": "taxa.species.card",
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 5510,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\taxa\\species_index.json",
+          "mtime": "2026-12-06T08:58:27Z",
+          "bytes": 1541650
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "taxa.species.card",
+      "section": "taxonomy",
+      "label": "Species in the taxonomy catalogue",
+      "unit": "species",
+      "kind": "external",
+      "definition": "Species count quoted on the explorer and taxonomy cards.",
+      "method": "Read from the platform card.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 5512,
+      "status": "ok",
+      "origin": "https://39.106.101.94 front-page module card",
+      "sources": [],
+      "missing_sources": [
+        "Virus Explorer / Virus Taxonomy card"
+      ],
+      "fresh": true
+    },
+    {
+      "id": "coverage.species",
+      "section": "taxonomy",
+      "label": "Species on the coverage axis",
+      "unit": "species",
+      "kind": "computed",
+      "definition": "Denominator of the ten-dimension coverage matrix; narrower than the database-wide species count on purpose.",
+      "method": "coverage_summary.json species_total.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 5058,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "docs\\data\\coverage_summary.json",
+          "mtime": "2026-12-12T06:27:37Z",
+          "bytes": 27668
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages",
+      "section": "knowledge",
+      "label": "Indexed passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages in the retrieval index actually served.",
+      "method": "select count(*) from passages.",
+      "pair": "kb.documents",
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 140147,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.documents",
+      "section": "knowledge",
+      "label": "Indexed documents",
+      "unit": "documents",
+      "kind": "computed",
+      "definition": "Distinct (source, title) pairs in that index.",
+      "method": "count(distinct source, title).",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 40427,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages.papers",
+      "section": "knowledge",
+      "label": "Papers passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages contributed by the Papers corpus.",
+      "method": "count(*) where source = 'Papers'.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 63869,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages.viroiddb",
+      "section": "knowledge",
+      "label": "ViroidDB passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages contributed by the ViroidDB corpus.",
+      "method": "count(*) where source = 'ViroidDB'.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 36003,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages.ictv",
+      "section": "knowledge",
+      "label": "ICTV passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages contributed by the ICTV corpus.",
+      "method": "count(*) where source = 'ICTV'.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 13376,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages.dpv",
+      "section": "knowledge",
+      "label": "DPV passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages contributed by the DPV corpus.",
+      "method": "count(*) where source = 'DPV'.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 12291,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages.countryregs",
+      "section": "knowledge",
+      "label": "CountryRegs passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages contributed by the CountryRegs corpus.",
+      "method": "count(*) where source = 'CountryRegs'.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 6807,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages.cnki",
+      "section": "knowledge",
+      "label": "CNKI passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages contributed by the CNKI corpus.",
+      "method": "count(*) where source = 'CNKI'.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 4820,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages.antivirals",
+      "section": "knowledge",
+      "label": "Antivirals passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages contributed by the Antivirals corpus.",
+      "method": "count(*) where source = 'Antivirals'.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 1674,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    },
+    {
+      "id": "kb.passages.virushostdb",
+      "section": "knowledge",
+      "label": "VirusHostDB passages",
+      "unit": "passages",
+      "kind": "computed",
+      "definition": "Passages contributed by the VirusHostDB corpus.",
+      "method": "count(*) where source = 'VirusHostDB'.",
+      "pair": null,
+      "computed_at": "2026-12-14T07:45:52Z",
+      "value": 1307,
+      "status": "ok",
+      "sources": [
+        {
+          "path": "D:\\acdrun\\kb_sag2.sqlite",
+          "mtime": "2026-12-12T09:51:44Z",
+          "bytes": 209653760
+        }
+      ],
+      "missing_sources": [],
+      "fresh": true
+    }
+  ],
+  "fingerprint": "b489822a27eb4c71"
+}

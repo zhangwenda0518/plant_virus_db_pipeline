@@ -1,0 +1,1556 @@
+{
+  "schema": "pvdb-analysis-tools/1.0",
+  "generated": "2026-12-17",
+  "data_version": "2026-12-07",
+  "general": {
+    "title": "General options and conventions",
+    "title_zh": "通用选项与约定",
+    "sections": [
+      {
+        "id": "input",
+        "title": "Input, validation and limits",
+        "title_zh": "输入、校验与上限",
+        "body": "The /analyze/ workbench takes one FASTA text (paste, upload or the bundled example). Records are validated in the browser before a job is submitted: every record starts with a header line beginning with '>', and residues use the IUPAC nucleotide alphabet ACGTUN (case-insensitive; alignment gaps '-' and '.' are tolerated after whitespace is stripped). The wizard caps a FASTA at 2 MB and uses the selected tool's max_sequences parameter (default 20) for the record-count check. Individual tool pages keep their own limits, listed in the table below.",
+        "body_zh": " /analyze/ 工作台接收一份 FASTA 文本（粘贴、上传或载入内置示例）。提交任务前浏览器会校验：每条记录以 '>' 开头的标题行开始，残基使用 IUPAC 核苷酸字母表 ACGTUN（不区分大小写；去除空白后允许比对空位 '-' 与 '.'）。向导限制 FASTA 文本不超过 2 MB，并按所选工具的 max_sequences 参数（默认 20）检查记录条数。各工具页面保留自身上限，见下表。",
+        "items": [
+          {
+            "term": "/analyze/ FASTA text",
+            "term_zh": "/analyze/ FASTA 文本",
+            "value": "Maximum 2 MB per submission; default 20 records (max_sequences parameter, tunable 1-100 for end_to_end).",
+            "value_zh": "单次提交最大 2 MB；默认 20 条记录（max_sequences 参数，end_to_end 可调 1–100）。"
+          },
+          {
+            "term": "TaxaBLAST page",
+            "term_zh": "TaxaBLAST 页面",
+            "value": "Up to 100 sequences and 500 MB total per job; accepted files .fa .fasta .fna .fas .faa .txt; single worker, 30-minute job timeout, 3-day retention.",
+            "value_zh": "每个任务最多 100 条序列、总计 500 MB；接受 .fa .fasta .fna .fas .faa .txt；单 worker，单任务超时 30 分钟，结果保留 3 天。"
+          },
+          {
+            "term": "Virus-Identify (Identify) page",
+            "term_zh": "病毒鉴定（Identify）页面",
+            "value": "FASTA assembled contigs up to 110 MB; contigs of 500 bp or longer are recommended; raw FASTQ reads are not supported by the classifier page.",
+            "value_zh": "FASTA 组装 contigs 最大 110 MB；建议 contig 长度 ≥500 bp；分类页面不支持原始 FASTQ reads。"
+          },
+          {
+            "term": "ORF & Protein Annotation page",
+            "term_zh": "ORF 与蛋白注释页面",
+            "value": "Up to 25 sequences, 400 kb per sequence and 8 MB per upload; FASTA nucleotide input or GenBank with CDS features.",
+            "value_zh": "最多 25 条序列，单条 400 kb，单次上传 8 MB；接受核苷酸 FASTA 或含 CDS 特征的 GenBank。"
+          },
+          {
+            "term": "Evolution job service",
+            "term_zh": "进化任务服务",
+            "value": "Pasted FASTA up to 2 MB; up to 200 sequences; TreeTime dating requires at least three dated records and phylogeography needs at least two trait states.",
+            "value_zh": "粘贴 FASTA 最大 2 MB；最多 200 条序列；TreeTime 定年至少需要 3 条带日期记录，系统地理分析至少需要 2 种性状状态。"
+          },
+          {
+            "term": "Browser-local tools",
+            "term_zh": "浏览器本地工具",
+            "value": "SDT, Phylogeny & Synteny, Consensus Genome and WALRUS run entirely in WebAssembly in the browser; nothing is uploaded to the server.",
+            "value_zh": "SDT、系统发育与同线性、共识基因组和 WALRUS 完全在浏览器 WebAssembly 中运行，不上传服务器。"
+          }
+        ]
+      },
+      {
+        "id": "version",
+        "title": "Schema and data versioning",
+        "title_zh": "Schema 与数据版本",
+        "body": "This registry is the single source of truth for tool metadata, parameters, execution contracts and output descriptions. It uses schema pvdb-analysis-tools/1.0, was generated on 2026-12-17 and refers to PVDB data version 2026-12-07. The three generated help pages (parameter-wiki.html, output-formats.html and api-tools.html) are rebuilt deterministically from docs/data/analysis_tools.json; do not edit them by hand.",
+        "body_zh": "本注册表是工具元数据、参数、执行契约与输出说明的唯一来源。Schema 为 pvdb-analysis-tools/1.0，生成日期 2026-12-17，对应 PVDB 数据版本 2026-12-07。三个生成帮助页（parameter-wiki.html、output-formats.html、api-tools.html）均由 docs/data/analysis_tools.json 确定性构建；请勿手工编辑。"
+      },
+      {
+        "id": "interpretation",
+        "title": "Interpretation boundary",
+        "title_zh": "解读边界",
+        "body": "Every tool reports evidence bounded by its reference data and method. A similarity hit is not a diagnosis, a curated association is not field confirmation, a computational primer is not a validated assay, and a missing record in local datasets is not evidence of absence. Review the evidence_note of the selected tool before citing or acting on a result.",
+        "body_zh": "每个工具的结论都受其参考数据与方法边界约束。相似性命中不是诊断，人工整理的关联不是田间确认，计算设计的引物不是经验证的检测，本地数据集中缺少记录也不代表不存在。引用或依据结果行动前，请阅读所选工具的 evidence_note。"
+      }
+    ],
+    "conventions": [
+      {
+        "id": "manifest",
+        "title": "manifest.json",
+        "title_zh": "manifest.json",
+        "body": "Every /analyze/ workflow job writes manifest.json with fields describing the job: job_id, tool (end_to_end), schema, data_version, created, finished, parameters, input (file name, records, total_nt, sha256), versions, and files (an inventory of result files with their sizes). The manifest is the authoritative record of which parameters produced a result; re-run the job with the same parameters if the underlying data version changes.",
+        "body_zh": "/analyze/ 工作流的每个任务都会写入 manifest.json，字段包括 job_id、tool（end_to_end）、schema、data_version、created、finished、parameters、input（文件名、记录数、total_nt、sha256）、versions 与 files（结果文件清单及大小）。manifest 是记录结果由哪些参数产生的权威依据；底层数据版本变化时，请用相同参数重新运行。"
+      },
+      {
+        "id": "summary",
+        "title": "summary.tsv",
+        "title_zh": "summary.tsv",
+        "body": "summary.tsv is a two-column tab-separated key/value table (columns key and value) summarizing the run: status, query_id, best hit accession/species/family/genus, containment and confidence, counts of ORFs, host/vector rows, symptom diseases, quarantine jurisdictions, primer pairs, identity hits and evidence records. Nested values are flattened to compact JSON or dot notation; the same keys are available in the JSON API response's summary array, so renderers should tolerate missing keys.",
+        "body_zh": "summary.tsv 是两列制表符分隔的键/值表（列 key、value），汇总本次运行：status、query_id、最佳命中 accession/物种/科/属、containment 与置信度，以及 ORF、宿主/媒介、症状疾病、检疫辖区、引物对、同一性命中与证据记录数量。嵌套值会压平成紧凑 JSON 或点号路径；JSON API 响应的 summary 数组包含相同键，渲染时应容忍缺键。"
+      },
+      {
+        "id": "uncertain",
+        "title": "uncertain/ and confidence labels",
+        "title_zh": "uncertain/ 与置信度标签",
+        "body": "Workflow outputs keep confidence labels alongside every call (for example confident, uncertain or unclassified in classification.json). Cases below the min_containment threshold, ambiguous ORFs or records with conflicting database evidence are not promoted to confident calls. When a backend writes an uncertain/ directory it contains those low-confidence or unassigned records separated from the main outputs so they are not silently treated as confirmed; if the directory is absent, inspect the status/confidence/note fields directly. An empty block or absent record means only that the local dataset had no matching entry.",
+        "body_zh": "工作流输出会在每个判定旁保留置信度标签（例如 classification.json 中的 confident、uncertain 或 unclassified）。低于 min_containment 阈值、存在歧义的 ORF 或数据库证据冲突的记录不会被提升为 confident。若后端写入 uncertain/ 目录，其中存放与主输出分离的低置信度或未分配记录，避免被默默视为已确认；若目录不存在，请直接检查 status/confidence/note 字段。空区块或缺少记录仅说明本地数据集没有匹配条目。"
+      },
+      {
+        "id": "provenance",
+        "title": "Source and provenance columns",
+        "title_zh": "来源与溯源列",
+        "body": "Database-derived blocks carry provenance rather than bare values: host_vector rows include source, quarantine jurisdictions include source_url, symptoms link disease ids, primers rows include species_key and pair_id, identity top_hits report method, phylogeny reports method plus tips/newick, and evidence records include id, species, dimension, value, quote, source_url and review_status, with a sources list of layer, dataset, version, url and record count. Cite the dataset version shown in manifest.json and treat review_status as a curation state, not proof of correctness.",
+        "body_zh": "来自数据库的区块携带溯源信息而非裸值：host_vector 行包含 source，检疫辖区包含 source_url，症状关联疾病 id，primers 行包含 species_key 与 pair_id，identity top_hits 报告 method，phylogeny 报告 method 与 tips/newick，evidence 记录包含 id、species、dimension、value、quote、source_url、review_status，并附 sources 列表（layer、dataset、version、url、记录数）。引用时请注明 manifest.json 中的数据集版本，并将 review_status 视为策展状态而非正确性证明。"
+      },
+      {
+        "id": "downloads",
+        "title": "Per-job files and downloads",
+        "title_zh": "单任务文件与下载",
+        "body": "/analyze/ exposes each result file at /analyze/api/jobs/<job_id>/files/<name> and the full archive at /analyze/api/jobs/<job_id>/download.zip. TaxaBLAST exposes result.json, per-sequence CSV/HTML and download.zip; Evolution exposes aligned.fa, tree.nwk, metadata.tsv, mutation/date/phylogeography tables and a job ZIP bundle; browser-local tools download their files directly from the browser (no server job is created).",
+        "body_zh": "/analyze/ 通过 /analyze/api/jobs/<job_id>/files/<name> 提供每个结果文件，并通过 /analyze/api/jobs/<job_id>/download.zip 提供完整归档。TaxaBLAST 提供 result.json、逐序列 CSV/HTML 与 download.zip；Evolution 提供 aligned.fa、tree.nwk、metadata.tsv、变异/日期/系统地理表及任务 ZIP 包；浏览器本地工具直接从浏览器下载文件（不创建服务器任务）。"
+      }
+    ],
+    "downstream": [
+      {
+        "title": "Trees (Newick) and phylogenetics",
+        "title_zh": "树文件（Newick）与系统发育",
+        "body": "Newick files from the workflow, Evolution or Phylogeny & Synteny can be opened in iTOL, FigTree or Archaeopteryx for figure styling. The workflow identity tree is a neighbour-joining display tree over top_k reference hits, and browser-built trees use FastTree wasm (GTR+Gamma) or NJ; treat support values and branch lengths as exploratory unless you re-run a publication-grade native inference with the same alignment.",
+        "body_zh": "工作流、Evolution 或系统发育与同线性工具输出的 Newick 文件可在 iTOL、FigTree 或 Archaeopteryx 中打开以进行出图。工作流同一性树是基于 top_k 参考命中的邻接展示树，浏览器构建的树使用 FastTree wasm（GTR+Gamma）或 NJ；除非用同一比对重新运行发表级原生推断，否则应将支持率与枝长视为探索性结果。"
+      },
+      {
+        "title": "Identity matrices and heatmaps",
+        "title_zh": "同一性矩阵与热图",
+        "body": "SDT exports (<name>.sdt, <name>_mat.txt, <name>_col.txt, identity.csv and heatmap.csv) can be imported into R, Python or spreadsheet tools for custom heatmaps; pair identity corresponds only to the alignment mode and threshold shown in the export, so state the mode (pairwise MUSCLE, pre-aligned nt or codon-aligned nt+aa) and the cluster threshold in any figure legend.",
+        "body_zh": "SDT 导出文件（<name>.sdt、<name>_mat.txt、<name>_col.txt、identity.csv、heatmap.csv）可导入 R、Python 或表格工具绘制自定义热图；成对同一性只对应导出时选择的比对模式与阈值，因此图注应注明模式（MUSCLE 两两比对、预比对 nt 或按密码子比对 nt+aa）及聚类阈值。"
+      },
+      {
+        "title": "Genome maps, synteny overlays and selection scans",
+        "title_zh": "基因组图谱、同线性叠加与选择扫描",
+        "body": "ORFANN genome-map SVGs can be edited in vector graphics software; Phylogeny & Synteny overlay JSON follows the tracks/links contract (tracks with genes, links with q, t and ident) and can be regenerated or hand-curated for figures. WALRUS selection/recombination plots are exploratory single-locus results and should be reported with the model, genetic code and codon-alignment QC used.",
+        "body_zh": "ORFANN 基因组图谱 SVG 可在矢量绘图软件中编辑；系统发育与同线性工具的 overlay JSON 遵循 tracks/links 契约（tracks 含 genes，links 含 q、t、ident），可为出图重新生成或人工整理。WALRUS 的选择/重组图属于单基因座探索性结果，报告时应标明所用模型、遗传密码与密码子比对 QC。"
+      },
+      {
+        "title": "Primer and quarantine records",
+        "title_zh": "引物与检疫记录",
+        "body": "Primer rows exported from the Detection Primers database are candidates for laboratory testing, not validated assays in this release; any figure or table should include the Validation_Status=not_in_release caveat. Quarantine jurisdiction rows are curated registry entries with source URLs; they summarize recorded regulatory status and are not a legal determination for a particular shipment or country.",
+        "body_zh": "从检测引物数据库导出的引物行是实验室测试候选，本版本并非已验证检测；任何图表都应注明 Validation_Status=not_in_release。检疫辖区行是带来源 URL 的策展登记条目，概括已记录的监管状态，不构成针对特定货物或国家的法律裁定。"
+      }
+    ]
+  },
+  "tools": [
+    {
+      "id": "end_to_end",
+      "order": 10,
+      "category": "workflow",
+      "name": "PVDB End-to-End Workflow",
+      "name_zh": "植物病毒全流程分析（推荐）",
+      "tagline": "Sequence → classification, annotation, host/vector, symptoms, quarantine, primers, identity tree and evidence provenance in one job.",
+      "tagline_zh": "一条序列一次任务完成分类、注释、宿主/媒介、症状、检疫、引物、同一性树与证据溯源。",
+      "kind": "workflow",
+      "launch_url": "/analyze/",
+      "help_url": "/help/output-formats.html#end_to_end",
+      "example_input_url": "/examples/input/tmv_NC_001367.1.fasta",
+      "example_output_url": "",
+      "docs_anchor": "end_to_end",
+      "inputs": ["fasta"],
+      "params": [
+        {
+          "key": "min_len",
+          "label": "Minimum record length",
+          "label_zh": "最短记录长度",
+          "type": "number",
+          "default": 200,
+          "min": 50,
+          "max": 10000,
+          "step": 1,
+          "unit": "nt",
+          "options": [],
+          "help": "Records shorter than this nucleotide length are rejected or flagged before classification; raise it to skip short fragments and lower it for partial sequences.",
+          "help_zh": "短于该核苷酸长度的记录会在分类前被拒绝或标记；调高可跳过短片段，调低适用于部分序列。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": false
+        },
+        {
+          "key": "max_sequences",
+          "label": "Maximum sequences",
+          "label_zh": "最大序列数",
+          "type": "number",
+          "default": 20,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "records",
+          "options": [],
+          "help": "Maximum number of FASTA records accepted in a single workflow job (1-100); additional records cause a validation error. The wizard default is 20.",
+          "help_zh": "单个工作流任务接受的最大 FASTA 记录数（1–100）；超出会触发校验错误。向导默认 20。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": false
+        },
+        {
+          "key": "kmer_k",
+          "label": "k-mer size",
+          "label_zh": "k-mer 长度",
+          "type": "number",
+          "default": 21,
+          "min": 15,
+          "max": 31,
+          "step": 2,
+          "unit": "nt",
+          "options": [],
+          "help": "k-mer length used for containment-based classification against the local plant-virus reference; keep it odd (15-31). Smaller k improves sensitivity to divergent sequences, larger k improves specificity.",
+          "help_zh": "用于本地植物病毒参考库 containment 分类的 k-mer 长度；保持奇数（15–31）。较小 k 提高对分歧序列的敏感性，较大 k 提高特异性。",
+          "advanced": true,
+          "affects_runtime": true,
+          "local_only": false
+        },
+        {
+          "key": "min_containment",
+          "label": "Minimum containment",
+          "label_zh": "最小 containment",
+          "type": "number",
+          "default": 0.30,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "unit": "fraction",
+          "options": [],
+          "help": "Minimum k-mer containment (0-1) required to report a confident species-level classification; below this threshold the result is marked uncertain. Lower raises recall, higher raises precision.",
+          "help_zh": "报告高置信度物种级分类所需的最小 k-mer containment（0–1）；低于阈值的结果标记为 uncertain。降低提高召回率，提高提高精确率。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": false
+        },
+        {
+          "key": "tree_top_n",
+          "label": "Tree top N",
+          "label_zh": "树展示参考数",
+          "type": "number",
+          "default": 5,
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "unit": "sequences",
+          "options": [],
+          "help": "Number of closest reference sequences included with the query in the neighbour-joining identity tree.",
+          "help_zh": "邻接同一性树中与查询序列一同展示的最近参考序列数量。",
+          "advanced": true,
+          "affects_runtime": true,
+          "local_only": false
+        },
+        {
+          "key": "title",
+          "label": "Job title",
+          "label_zh": "任务标题",
+          "type": "text",
+          "default": "PVDB analysis",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [],
+          "help": "Optional label stored in manifest.json and shown in the result header and Task Center. If empty, a default title is used.",
+          "help_zh": "可选标签，写入 manifest.json，并显示在结果页标题与任务中心。留空则使用默认标题。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": false
+        }
+      ],
+      "submit": {
+        "mode": "json",
+        "method": "POST",
+        "endpoint": "/analyze/api/jobs",
+        "content_type": "application/json",
+        "body": {
+          "fasta": "$fasta",
+          "params": "$params",
+          "title": "$title"
+        },
+        "response_id_path": "job_id",
+        "success_status": 202,
+        "status_url": "/analyze/api/jobs/{job_id}",
+        "result_url": "/analyze/api/jobs/{job_id}/result",
+        "files_url": "/analyze/api/jobs/{job_id}/files/{name}",
+        "download_url": "/analyze/api/jobs/{job_id}/download.zip",
+        "result_page": "/analyze/?jobID={job_id}",
+        "response_fields": {
+          "job_id": "string job identifier",
+          "status_url": "/analyze/api/jobs/<id>",
+          "result_url": "/analyze/api/jobs/<id>/result",
+          "result_page": "/analyze/?jobID=<id>"
+        }
+      },
+      "outputs": [
+        {
+          "file": "manifest.json",
+          "kind": "json",
+          "columns": ["job_id", "tool", "schema", "data_version", "created", "finished", "parameters", "input", "versions", "files"],
+          "description": "Run metadata, submitted parameters, input summary (records, total nt, sha256), data/tool versions and result-file inventory.",
+          "description_zh": "运行元数据、提交参数、输入摘要（记录数、总 nt、sha256）、数据/工具版本与结果文件清单。"
+        },
+        {
+          "file": "summary.tsv",
+          "kind": "tsv",
+          "columns": ["key", "value"],
+          "description": "Flat key/value run summary (status, query_id, best hit, counts per block); matches the JSON summary array.",
+          "description_zh": "扁平键/值运行摘要（status、query_id、最佳命中、各区块计数）；与 JSON summary 数组一致。"
+        },
+        {
+          "file": "classification.json",
+          "kind": "json",
+          "columns": ["query_id", "best_hit", "hits", "status", "confidence", "note"],
+          "description": "Best hit and ranked hits with k-mer containment, ICTV/NCBI species labels, family/genus/order and confidence status.",
+          "description_zh": "最佳命中与排序命中，含 k-mer containment、ICTV/NCBI 物种标签、科/属/目与置信状态。"
+        },
+        {
+          "file": "annotation.json",
+          "kind": "json",
+          "columns": ["n_orfs", "top_orfs", "note"],
+          "description": "ORF count and top predicted ORFs (orf_id, start, end, strand, length_nt, length_aa) with an interpretation note.",
+          "description_zh": "ORF 数量与主要预测 ORF（orf_id、start、end、strand、length_nt、length_aa）及解读说明。"
+        },
+        {
+          "file": "host_vector.json",
+          "kind": "json",
+          "columns": ["hosts", "vectors", "transmission", "note"],
+          "description": "Curated host and vector association counts by source, plus transmission rows (vector, mode, evidence_doi).",
+          "description_zh": "按来源统计的策展宿主与媒介关联，以及传播行（vector、mode、evidence_doi）。"
+        },
+        {
+          "file": "symptoms.json",
+          "kind": "json",
+          "columns": ["diseases", "photo_count", "control_count", "note"],
+          "description": "Linked disease entities with symptom lists and counts of symptom photos and control/detection records.",
+          "description_zh": "关联疾病实体与症状列表，以及症状照片和防控/检测记录数量。"
+        },
+        {
+          "file": "quarantine.json",
+          "kind": "json",
+          "columns": ["n_rows", "jurisdictions", "note"],
+          "description": "Curated quarantine/regulatory jurisdiction rows (iso3, name, status_group, status_raw, source_url).",
+          "description_zh": "策展的检疫/监管辖区行（iso3、name、status_group、status_raw、source_url）。"
+        },
+        {
+          "file": "primers.json",
+          "kind": "json",
+          "columns": ["n_pairs", "species_key", "rows", "note"],
+          "description": "Detection primer candidates for the matched species (type, fwd, rev, pair_id) with a release-validation caveat.",
+          "description_zh": "匹配物种的检测引物候选（type、fwd、rev、pair_id）及发布版本验证状态说明。"
+        },
+        {
+          "file": "identity.json",
+          "kind": "json",
+          "columns": ["top_hits", "method"],
+          "description": "Top reference identity hits (accession, species, containment, jaccard, aligned_identity_pct) and the comparison method.",
+          "description_zh": "前位参考同一性命中（accession、species、containment、jaccard、aligned_identity_pct）及比较方法。"
+        },
+        {
+          "file": "phylogeny.json",
+          "kind": "json",
+          "columns": ["newick", "tips", "method"],
+          "description": "Neighbour-joining Newick tree over the query and closest references, with tip list and method label.",
+          "description_zh": "查询序列与最近参考序列的邻接 Newick 树，含叶节点列表与方法标签。"
+        },
+        {
+          "file": "evidence.json",
+          "kind": "json",
+          "columns": ["n_records", "records", "sources", "note"],
+          "description": "Source-linked evidence records (id, species, dimension, value, quote, source_url, review_status) and the dataset/layer provenance list.",
+          "description_zh": "带来源链接的证据记录（id、species、dimension、value、quote、source_url、review_status）及数据集/层溯源列表。"
+        }
+      ],
+      "output_tree": "end_to_end/\n├── manifest.json\n├── summary.tsv\n├── classification.json\n├── annotation.json\n├── host_vector.json\n├── symptoms.json\n├── quarantine.json\n├── primers.json\n├── identity.json\n├── phylogeny.json\n└── evidence.json",
+      "evidence_note": "The workflow reports what is recorded in the local PVDB datasets: a classification is similarity-based, host/vector and quarantine entries are curated records rather than field confirmation, primer rows are unvalidated candidates unless a validation release exists, and absence of a record is not evidence that the virus is absent. Verify quotes, accessions and source URLs before citing or acting on a result.",
+      "evidence_note_zh": "本工作流报告本地 PVDB 数据集中已记录的内容：分类基于相似性，宿主/媒介与检疫条目是策展记录而非田间确认，除非存在验证版本否则引物行是未验证候选，缺少记录也不代表病毒不存在。引用或依据结果行动前，请核对引文、accession 与来源 URL。",
+      "runtime_note": "Server job. Runs classification, ORF annotation, database lookups, identity top hits and a neighbour-joining tree in one queued job. Typical run is a few seconds to a couple of minutes for 20 records or fewer; results remain available for the server's retention window. The example input is available at /examples/input/tmv_NC_001367.1.fasta.",
+      "runtime_note_zh": "服务器任务。一次排队任务内完成分类、ORF 注释、数据库查询、同一性 top hits 与邻接树。20 条及以下记录通常数秒到数分钟；结果在服务器保留窗口内可访问。示例输入位于 /examples/input/tmv_NC_001367.1.fasta。",
+      "downstream_note": "Use the manifest and summary to archive parameters with any figure; the Newick tree can be opened in iTOL/FigTree for styling, and evidence quotes should be checked against source_url before publication.",
+      "downstream_note_zh": "出图时请将 manifest 与 summary 一并归档参数；Newick 树可导入 iTOL/FigTree 美化，发表前应依据 source_url 核验证据引文。"
+    },
+    {
+      "id": "taxablast",
+      "order": 20,
+      "category": "identify",
+      "name": "Virus Classified (TaxaBLAST)",
+      "name_zh": "序列分类（TaxaBLAST）",
+      "tagline": "ICTV TaxaBLAST against the VMR MSL41 exemplar library: hits, similarity, HSPs and full taxonomic lineage.",
+      "tagline_zh": "基于 ICTV TaxaBLAST 与 VMR MSL41 exemplar 参考库，返回命中、相似度、HSP 与完整分类谱系。",
+      "kind": "server",
+      "launch_url": "/taxablast/",
+      "help_url": "/help/taxablast.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "taxablast",
+      "inputs": ["fasta", "protein"],
+      "params": [
+        {
+          "key": "task",
+          "label": "Search type",
+          "label_zh": "比对类型",
+          "type": "select",
+          "default": "blastn",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "blastn", "label": "blastn — nucleotide vs nucleotide (general)"},
+            {"value": "megablast", "label": "megablast — nucleotide vs nucleotide (close matches, fast)"},
+            {"value": "dc-megablast", "label": "dc-megablast — nucleotide vs nucleotide (divergent, slow)"},
+            {"value": "blastp", "label": "blastp — protein vs protein"},
+            {"value": "blastx", "label": "blastx — translated nucleotide vs protein"}
+          ],
+          "help": "BLAST program: blastn (general nucleotide; default on the page), megablast (fast close nucleotide matches), dc-megablast (divergent nucleotide), blastp (protein query vs protein reference; upload protein FASTA) or blastx (translated nucleotide vs protein).",
+          "help_zh": "BLAST 程序：blastn（常规核苷酸，页面默认）、megablast（快速近缘核苷酸）、dc-megablast（远缘核苷酸）、blastp（蛋白对蛋白，需上传蛋白 FASTA）或 blastx（核苷酸六框翻译对蛋白）。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": false
+        },
+        {
+          "key": "max_target_seqs",
+          "label": "Max target sequences",
+          "label_zh": "最多命中序列",
+          "type": "number",
+          "default": 25,
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "hits",
+          "options": [],
+          "help": "Number of target sequences retained per query (1-500; default 25). Lower values speed up the search; higher values retain more taxonomic diversity.",
+          "help_zh": "每条查询序列保留的命中目标序列数（1–500，默认 25）。较低值加快搜索，较高值保留更多分类多样性。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": false
+        },
+        {
+          "key": "max_hsps",
+          "label": "Max HSPs per hit",
+          "label_zh": "每条命中最大 HSP 数",
+          "type": "number",
+          "default": 25,
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "HSPs",
+          "options": [],
+          "help": "Maximum high-scoring segment pairs retained per target hit (1-100; default 25). Keep the default unless you need custom HSP reporting.",
+          "help_zh": "每条目标命中保留的最大高分片段对（HSP）数量（1–100，默认 25）。除非需要自定义 HSP 报告，否则保持默认。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": false
+        },
+        {
+          "key": "name",
+          "label": "Job name",
+          "label_zh": "任务名称",
+          "type": "text",
+          "default": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [],
+          "help": "Optional label up to 200 characters; when empty the page falls back to the first uploaded file name. The job also appears in /task-center/.",
+          "help_zh": "可选标签，最多 200 字符；为空时页面回退为第一个上传文件名。任务也会显示在 /task-center/。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": false
+        }
+      ],
+      "submit": {
+        "mode": "multipart",
+        "method": "POST",
+        "endpoint": "/taxablast/api/jobs",
+        "content_type": "multipart/form-data",
+        "file_field": "files",
+        "file_name": "query.fasta",
+        "fields": {
+          "task": "$param.task",
+          "max_target_seqs": "$param.max_target_seqs",
+          "max_hsps": "$param.max_hsps",
+          "name": "$param.name"
+        },
+        "response_id_path": "job.id",
+        "success_status": 202,
+        "status_url": "/taxablast/api/jobs/{job_id}",
+        "result_url": "/taxablast/api/jobs/{job_id}/result.json",
+        "download_url": "/taxablast/api/jobs/{job_id}/download.zip",
+        "result_page": "/taxablast/?job={job_id}"
+      },
+      "outputs": [
+        {
+          "file": "tax_results.json",
+          "kind": "json",
+          "description": "Complete TaxaBLAST result JSON for every query: hits, similarity/coverage, HSPs and taxonomic lineage against VMR MSL41.",
+          "description_zh": "每条查询的完整 TaxaBLAST 结果 JSON：命中、相似度/覆盖度、HSP 及针对 VMR MSL41 的分类谱系。"
+        },
+        {
+          "file": "summary.json",
+          "kind": "json",
+          "description": "Compact job summary used by the result page (status, per-query top taxonomy and hit counts).",
+          "description_zh": "结果页使用的精简任务摘要（状态、逐查询最佳分类与命中数）。"
+        },
+        {
+          "file": "<query>.fa.csv",
+          "kind": "csv",
+          "description": "Per-sequence hit table exported as CSV (16 columns) for spreadsheet or script use.",
+          "description_zh": "逐序列命中表 CSV 导出（16 列），便于表格或脚本处理。"
+        },
+        {
+          "file": "<query>.fa.html",
+          "kind": "html",
+          "description": "Per-sequence HTML hit report ready to open in a browser or archive.",
+          "description_zh": "逐序列 HTML 命中报告，可直接在浏览器打开或归档。"
+        },
+        {
+          "file": "taxablast_<job_id>.zip",
+          "kind": "zip",
+          "description": "ZIP bundle containing tax_results.json plus CSV/HTML outputs (up to 20 CSV files in remote-backend mode).",
+          "description_zh": "包含 tax_results.json 与 CSV/HTML 输出的 ZIP 包（远端后端模式下最多 20 个 CSV）。"
+        }
+      ],
+      "output_tree": "taxablast_job/\n├── tax_results.json\n├── summary.json\n├── <query>.fa.csv\n├── <query>.fa.html\n└── taxablast_<job_id>.zip",
+      "evidence_note": "A top hit is a similarity result, not a diagnosis or species confirmation; short or partial queries often resolve only to genus or family. Species-level calls need adequate coverage, a close reference and independent evidence (symptoms, host, PCR). The reference is the ICTV VMR MSL41 exemplar library; absence from it is not evidence that a virus is absent in nature.",
+      "evidence_note_zh": "最佳命中是相似性结果，不是诊断或物种确认；短序列或部分序列常常只能解析到属或科。物种级判定需要足够覆盖度、近缘参考和独立证据（症状、宿主、PCR）。参考库为 ICTV VMR MSL41 exemplar；参考库中缺失不代表自然界不存在该病毒。",
+      "runtime_note": "Server job on /taxablast/. The current page caps uploads at 100 records and 500 MB total, runs one job at a time with a 30-minute timeout, and keeps results for 3 days. Jobs also appear in /task-center/ and are shareable by job ID.",
+      "runtime_note_zh": " /taxablast/ 服务器任务。当前页面限制每次最多 100 条记录、总计 500 MB，串行执行，单任务超时 30 分钟，结果保留 3 天。任务也会显示在 /task-center/，可通过任务 ID 分享。"
+    },
+    {
+      "id": "identify",
+      "order": 30,
+      "category": "identify",
+      "name": "Virus-Identify (Identify)",
+      "name_zh": "病毒鉴定（Identify）",
+      "tagline": "Metagenomic virus classification of assembled contigs with integrated BLASTN/BLASTX/CDD validation and Krona/Sankey views.",
+      "tagline_zh": "对组装 contigs 做宏基因组病毒分类，整合 BLASTN/BLASTX/CDD 验证与 Krona/Sankey 视图。",
+      "kind": "server",
+      "launch_url": "/identify/",
+      "help_url": "/help/identify.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "identify",
+      "inputs": ["fasta"],
+      "params": [],
+      "submit": {
+        "mode": "launch",
+        "launch_url": "/identify/",
+        "copies_fasta": true,
+        "note": "No unified programmatic job endpoint is confirmed for this server page; the wizard copies FASTA to the clipboard (best-effort) and opens /identify/ in a new tab."
+      },
+      "outputs": [
+        {
+          "file": "report.tsv",
+          "kind": "tsv",
+          "description": "Contig-level taxonomic classification report with scores and validation results, downloadable from the result page.",
+          "description_zh": "逐 contig 分类报告，含分数与验证结果，可从结果页下载。"
+        },
+        {
+          "file": "classifications.txt",
+          "kind": "tsv",
+          "description": "Per-contig classification assignments returned by the classifier endpoint.",
+          "description_zh": "分类器接口返回的逐 contig 分类分配结果。"
+        },
+        {
+          "file": "krona.html",
+          "kind": "html",
+          "description": "Interactive Krona hierarchical pie chart of taxonomic composition.",
+          "description_zh": "分类组成的交互式 Krona 层级饼图。"
+        },
+        {
+          "file": "sankey.html",
+          "kind": "html",
+          "description": "Interactive Sankey diagram showing the flow of contig assignments to taxa.",
+          "description_zh": "展示 contig 分配流向各分类单元的交互式 Sankey 图。"
+        },
+        {
+          "file": "download.zip",
+          "kind": "zip",
+          "description": "Archive of downloadable classification outputs for the job.",
+          "description_zh": "该任务可下载分类输出的归档包。"
+        }
+      ],
+      "output_tree": "identify_job/\n├── report.tsv\n├── classifications.txt\n├── krona.html\n├── sankey.html\n└── download.zip",
+      "evidence_note": "Identify assigns contigs to a reference taxonomy and then applies BLASTN/BLASTX/CDD validation; a taxonomic assignment is a best match to the reference database, not isolation or confirmation. Contigs shorter than about 500 bp are less reliable, and absence from the database is not evidence of absence.",
+      "evidence_note_zh": "Identify 将 contigs 分配到参考分类体系，再应用 BLASTN/BLASTX/CDD 验证；分类分配是对参考数据库的最佳匹配，并非分离培养或确认。短于约 500 bp 的 contig 可靠性较低，数据库中缺失也不代表不存在。",
+      "runtime_note": "Launch-only in the wizard: no unified programmatic job endpoint is confirmed, so the wizard copies FASTA to the clipboard (best-effort) and opens /identify/ in a new tab. The tool page accepts FASTA contigs up to 110 MB and reports classification takes roughly 1-3 minutes depending on file size.",
+      "runtime_note_zh": "向导中仅启动：未确认统一的程序化任务端点，因此向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /identify/。工具页接受最大 110 MB 的 FASTA contigs，分类通常约 1–3 分钟（取决于文件大小）。"
+    },
+    {
+      "id": "orfann",
+      "order": 40,
+      "category": "annotate",
+      "name": "ORF & Protein Annotation (ORFANN)",
+      "name_zh": "ORF 与蛋白注释（ORFANN）",
+      "tagline": "Six-frame ORF prediction with reference-library protein annotation, evidence tiers E0–E7 and genome maps.",
+      "tagline_zh": "六框 ORF 预测、参考库蛋白注释、E0–E7 证据分层与基因组图谱。",
+      "kind": "server",
+      "launch_url": "/orfann/",
+      "help_url": "/help/orfann.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "orfann",
+      "inputs": ["fasta"],
+      "params": [
+        {
+          "key": "min_aa",
+          "label": "Minimum protein length",
+          "label_zh": "最短蛋白长度",
+          "type": "select",
+          "default": "30",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "30", "label": "30 aa (workbench default; recommended for plant viruses)"},
+            {"value": "50", "label": "50 aa"},
+            {"value": "100", "label": "100 aa"},
+            {"value": "150", "label": "150 aa"},
+            {"value": "300", "label": "300 aa"}
+          ],
+          "help": "ORFs shorter than this amino-acid length are not output. The current workbench defaults to 30 aa for plant viruses; lowering the value improves recall for small proteins but raises false positives.",
+          "help_zh": "短于该氨基酸长度的 ORF 不会输出。当前工作台对植物病毒默认 30 aa；降低该值可提高小蛋白召回率，但会增加假阳性。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": false
+        },
+        {
+          "key": "starts",
+          "label": "Start codons",
+          "label_zh": "起始密码子",
+          "type": "select",
+          "default": "ATG,GTG,TTG",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "ATG,GTG,TTG", "label": "ATG, GTG, TTG (recommended; covers non-ATG starts)"},
+            {"value": "ATG", "label": "ATG only (strict)"}
+          ],
+          "help": "Allowed start codons. ATG, GTG, TTG is the current workbench default and covers the non-ATG starts used by some plant viruses; ATG only is stricter.",
+          "help_zh": "允许的起始密码子。ATG, GTG, TTG 是当前工作台默认值，覆盖部分植物病毒使用的非 ATG 起始；仅 ATG 更严格。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": false
+        }
+      ],
+      "submit": {
+        "mode": "launch",
+        "launch_url": "/orfann/",
+        "copies_fasta": true,
+        "note": "No unified programmatic job endpoint is confirmed for this server page; the wizard copies FASTA to the clipboard (best-effort) and opens /orfann/ in a new tab."
+      },
+      "outputs": [
+        {
+          "file": "orfs_annotated.tsv",
+          "kind": "tsv",
+          "description": "One ORF per row: ID, strand, start/end, length, normalized function name, evidence tier, similarity, domain and correction flag.",
+          "description_zh": "每行一条 ORF：ID、链、起止、长度、规范功能名、证据层级、相似度、结构域与校正标记。"
+        },
+        {
+          "file": "orfs.tsv",
+          "kind": "tsv",
+          "description": "Predicted ORF coordinates and sequences before protein annotation.",
+          "description_zh": "蛋白注释前的预测 ORF 坐标与序列。"
+        },
+        {
+          "file": "orfs.faa",
+          "kind": "fasta",
+          "description": "Protein FASTA of predicted ORFs (one record per ORF).",
+          "description_zh": "预测 ORF 的蛋白 FASTA（每条 ORF 一条记录）。"
+        },
+        {
+          "file": "orfs.gff3",
+          "kind": "gff3",
+          "description": "GFF3 feature table of predicted ORFs for genome browsers.",
+          "description_zh": "预测 ORF 的 GFF3 特征表，用于基因组浏览器。"
+        },
+        {
+          "file": "genome.fna",
+          "kind": "fasta",
+          "description": "Nucleotide FASTA of the uploaded genome or job genome.",
+          "description_zh": "上传基因组或任务基因组的核苷酸 FASTA。"
+        },
+        {
+          "file": "linear_map.svg",
+          "kind": "svg",
+          "description": "Linear genome map of predicted ORFs coloured by functional category (gbdraw).",
+          "description_zh": "按功能类别着色的预测 ORF 线性基因组图谱（gbdraw）。"
+        },
+        {
+          "file": "circular_map.svg",
+          "kind": "svg",
+          "description": "Circular genome map of predicted ORFs for circular or compact genomes (gbdraw).",
+          "description_zh": "适用于环状或紧凑基因组的预测 ORF 圈图（gbdraw）。"
+        },
+        {
+          "file": "report.html",
+          "kind": "html",
+          "description": "Standalone annotation report with ORF table, detail cards and genome map.",
+          "description_zh": "独立注释报告，含 ORF 表、详情卡片与基因组图谱。"
+        },
+        {
+          "file": "orfann_<key>_ncbi_submission.zip",
+          "kind": "zip",
+          "description": "Optional GenBank submission bundle generated from a job when requested.",
+          "description_zh": "按需由任务生成的 GenBank 提交包。"
+        }
+      ],
+      "output_tree": "orfann_job/\n├── orfs_annotated.tsv\n├── orfs.tsv\n├── orfs.faa\n├── orfs.gff3\n├── genome.fna\n├── linear_map.svg\n├── circular_map.svg\n├── report.html\n└── orfann_<key>_ncbi_submission.zip",
+      "evidence_note": "Automatic ORF calls and protein annotations are hypotheses supported by sequence similarity and tiered evidence (E0–E7); overlapping ORFs, non-ATG starts and short ORFs are common in plant viruses and require review. A low evidence tier or a missing hit does not prove absence of a protein.",
+      "evidence_note_zh": "自动 ORF 判定与蛋白注释是由序列相似性和分层证据（E0–E7）支持的假设；植物病毒中重叠 ORF、非 ATG 起始和短 ORF 很常见，需要复核。证据层级低或缺少命中并不证明该蛋白不存在。",
+      "runtime_note": "Launch-only in the wizard: no unified programmatic job endpoint is confirmed, so the wizard copies FASTA to the clipboard (best-effort) and opens /orfann/ in a new tab. The page accepts FASTA (up to 25 records, 400 kb per sequence, 8 MB per upload) or GenBank with CDS features; ORF prediction runs in-process with local reference-library annotation. The current upload form fixes the genetic code to NCBI table 1 (standard) and does not expose bacterial/mitochondrial tables; the legacy mode field is accepted only for compatibility and the workbench runs unified PVDB annotation.",
+      "runtime_note_zh": "向导中仅启动：未确认统一的程序化任务端点，因此向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /orfann/。页面接受 FASTA（最多 25 条、单条 400 kb、单次上传 8 MB）或含 CDS 特征的 GenBank；ORF 预测在当前进程内完成，并使用本地参考库做蛋白注释。当前上传表单将遗传密码固定为 NCBI 表 1（标准），未暴露细菌/线粒体表；旧 mode 字段仅作兼容接受，工作台统一走 PVDB 注释。"
+    },
+    {
+      "id": "primers",
+      "order": 50,
+      "category": "design",
+      "name": "Detection Primers",
+      "name_zh": "检测引物",
+      "tagline": "Search 83,830 deduplicated PCR/qPCR primer pairs and 21,740 LAMP sets across 4,789 plant virus species, with batch CSV export.",
+      "tagline_zh": "检索 4,789 种植物病毒的 83,830 对去重 PCR/qPCR 引物与 21,740 套 LAMP 引物，并支持批量 CSV 导出。",
+      "kind": "server",
+      "launch_url": "/primers/",
+      "help_url": "/help/primers.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "primers",
+      "inputs": ["fasta"],
+      "params": [],
+      "submit": {
+        "mode": "launch",
+        "launch_url": "/primers/",
+        "copies_fasta": true,
+        "note": "The primer database is an interactive search/design server page, not a FASTA job endpoint; the wizard copies FASTA to the clipboard (best-effort) and opens /primers/ in a new tab."
+      },
+      "outputs": [
+        {
+          "file": "all_primers.csv",
+          "kind": "csv",
+          "description": "Complete primer dataset exported by GET /api/all_primers?format=csv, including pairs and release validation fields.",
+          "description_zh": "通过 GET /api/all_primers?format=csv 导出的完整引物数据集，含引物对与发布验证字段。"
+        },
+        {
+          "file": "primer_search_results.csv",
+          "kind": "csv",
+          "description": "Search/browse result export from the browser when available; for bulk work prefer the stable all_primers CSV export.",
+          "description_zh": "浏览器搜索结果可用时的导出；批量处理建议使用稳定的 all_primers CSV 导出。"
+        }
+      ],
+      "output_tree": "primers_export/\n├── primer_search_results.csv\n└── all_primers.csv",
+      "evidence_note": "This release does not include the per-pair validation table: every row is marked Validation_Status=not_in_release, so BLAST validation and specificity fields are reserved, not populated. Primer candidates are computational designs or curated entries and must be validated in the laboratory; do not select on a recommendation grade until the validation table is published.",
+      "evidence_note_zh": "本版本不包含逐对验证表：每一行都标记 Validation_Status=not_in_release，因此 BLAST 验证与特异性字段只是保留字段，尚未填充。引物候选属于计算设计或人工整理条目，必须在实验室验证；在验证表发布前不要仅凭推荐等级选择引物。",
+      "runtime_note": "Launch-only in the wizard: the primer database is an interactive search/design server page, not a FASTA job endpoint. The wizard copies the FASTA to the clipboard (best-effort) and opens /primers/ in a new tab; enter a virus name there to search. The stable bulk export is GET /api/all_primers?format=csv.",
+      "runtime_note_zh": "向导中仅启动：引物数据库是交互式检索/设计服务器页面，并非 FASTA 任务端点。向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /primers/；请在该页输入病毒名称检索。稳定的批量导出为 GET /api/all_primers?format=csv。"
+    },
+    {
+      "id": "evolution",
+      "order": 60,
+      "category": "evolve",
+      "name": "Virus-Evolution (TreeTime)",
+      "name_zh": "病毒进化（TreeTime）",
+      "tagline": "Submit a strain FASTA for alignment, FastTree phylogeny, mutation table and optional TreeTime dating/phylogeography.",
+      "tagline_zh": "提交毒株 FASTA，完成比对、FastTree 系统发育、变异表及可选 TreeTime 定年/系统地理分析。",
+      "kind": "server",
+      "launch_url": "/tools/evolution/",
+      "help_url": "/help/index.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "evolution",
+      "inputs": ["fasta"],
+      "params": [
+        {
+          "key": "treetime",
+          "label": "Run TreeTime dating and phylogeography",
+          "label_zh": "运行 TreeTime 定年与系统地理分析",
+          "type": "checkbox",
+          "default": false,
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [],
+          "help": "When checked, the backend runs TreeTime molecular-clock dating and trait phylogeography on the alignment/tree; this needs enough dated sequences (three or more dated records recommended). Leave off for a plain alignment/tree/mutation run.",
+          "help_zh": "勾选后，后端会在比对/树上运行 TreeTime 分子钟定年与性状系统地理分析；需要足够多带日期的序列（建议至少 3 条带日期记录）。不勾选则只做比对/建树/变异分析。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": false
+        },
+        {
+          "key": "trait",
+          "label": "Phylogeography trait",
+          "label_zh": "系统地理性状",
+          "type": "select",
+          "default": "region",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "region", "label": "region"},
+            {"value": "species", "label": "species"},
+            {"value": "host", "label": "host"},
+            {"value": "genus", "label": "genus"}
+          ],
+          "help": "Metadata field used for TreeTime mugration / migration analysis: geographic region (default), host, species or genus. Only used when TreeTime is enabled and metadata contains the field.",
+          "help_zh": "用于 TreeTime mugration / 迁移分析的元数据字段：地理区域（默认）、host、species 或 genus。仅在启用 TreeTime 且元数据包含该字段时使用。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": false
+        },
+        {
+          "key": "title",
+          "label": "Job title",
+          "label_zh": "任务标题",
+          "type": "text",
+          "default": "",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [],
+          "help": "Optional label for the job; if empty the backend assigns a default 'PlantVirusDB job <job_id>' title.",
+          "help_zh": "可选任务标签；留空时后端使用默认标题 'PlantVirusDB job <job_id>'。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": false
+        }
+      ],
+      "submit": {
+        "mode": "json",
+        "method": "POST",
+        "endpoint": "/tools/evolution/api/submit",
+        "content_type": "application/json",
+        "body": {
+          "fasta": "$fasta",
+          "title": "$param.title",
+          "treetime": "$param.treetime",
+          "trait": "$param.trait"
+        },
+        "response_id_path": "job_id",
+        "success_status": 202,
+        "status_url": "/tools/evolution/api/jobs/{job_id}",
+        "result_page": "/tools/evolution/?jobID={job_id}"
+      },
+      "outputs": [
+        {
+          "file": "aligned.fa",
+          "kind": "fasta",
+          "description": "Aligned FASTA of the submitted sequences plus reference metadata inputs used for downstream variation and tree steps.",
+          "description_zh": "提交序列的比对 FASTA，以及供后续变异与建树步骤使用的参考元数据输入。"
+        },
+        {
+          "file": "tree.nwk",
+          "kind": "newick",
+          "description": "FastTree Newick tree inferred from the alignment.",
+          "description_zh": "由比对序列推断的 FastTree Newick 树。"
+        },
+        {
+          "file": "metadata.tsv",
+          "kind": "tsv",
+          "columns": ["name", "species", "family", "genus", "segment", "date", "year", "date_source", "country", "geo_location", "host", "molecule"],
+          "description": "Per-sequence metadata table (taxonomy, date, region/country, host, molecule) used for dating and grouping.",
+          "description_zh": "逐序列元数据表（分类、日期、地区/国家、宿主、分子类型），用于定年与分组。"
+        },
+        {
+          "file": "reference.json",
+          "kind": "json",
+          "description": "Reference sequence and CDS annotation chosen for the job, when a reference is available.",
+          "description_zh": "任务所选参考序列与 CDS 注释（存在参考时）。"
+        },
+        {
+          "file": "mutation.csv",
+          "kind": "csv",
+          "description": "Reference-based mutation table (also available as JSON/VCF from the mutation endpoint).",
+          "description_zh": "基于参考序列的变异表（也可通过变异端点获取 JSON/VCF）。"
+        },
+        {
+          "file": "conserved_windows.csv",
+          "kind": "csv",
+          "description": "Conserved windows computed from the alignment.",
+          "description_zh": "由比对计算的保守窗口。"
+        },
+        {
+          "file": "dates.tsv",
+          "kind": "tsv",
+          "description": "TreeTime dated node/sequence table when TreeTime dating is enabled.",
+          "description_zh": "启用 TreeTime 定年时输出的 TreeTime 日期表。"
+        },
+        {
+          "file": "states.tsv",
+          "kind": "tsv",
+          "description": "Trait/state table used for mugration when phylogeography is available.",
+          "description_zh": "系统地理分析可用时用于 mugration 的性状/状态表。"
+        },
+        {
+          "file": "timetree.nwk",
+          "kind": "newick",
+          "description": "Time-scaled TreeTime Newick tree when dating succeeds.",
+          "description_zh": "定年成功后输出的 TreeTime 时间树 Newick。"
+        },
+        {
+          "file": "branch_rates.tsv",
+          "kind": "tsv",
+          "description": "TreeTime branch-rate table when dating succeeds.",
+          "description_zh": "定年成功后输出的 TreeTime 分支速率表。"
+        },
+        {
+          "file": "treetime.json",
+          "kind": "json",
+          "description": "TreeTime summary JSON (clock rate, root date, temporal signal flags, reliability).",
+          "description_zh": "TreeTime 摘要 JSON（分子钟速率、根日期、时间信号标记、可靠性）。"
+        },
+        {
+          "file": "phylogeo.json",
+          "kind": "json",
+          "description": "Phylogeography/mugration summary JSON when trait analysis runs.",
+          "description_zh": "运行性状分析时输出的系统地理/mugration 摘要 JSON。"
+        },
+        {
+          "file": "<job_id>.job.zip",
+          "kind": "zip",
+          "description": "Job bundle archive containing alignment, tree, metadata, reference, mutation and variation outputs.",
+          "description_zh": "任务归档包，含比对、树、元数据、参考、变异与 variation 输出。"
+        }
+      ],
+      "output_tree": "evolution_job/\n├── aligned.fa\n├── tree.nwk\n├── metadata.tsv\n├── reference.json\n├── mutation.csv\n├── conserved_windows.csv\n├── dates.tsv\n├── states.tsv\n├── timetree.nwk\n├── branch_rates.tsv\n├── treetime.json\n├── phylogeo.json\n└── <job_id>.job.zip",
+      "evidence_note": "Evolutionary and dating conclusions depend on sampling, sequence quality, alignment and metadata completeness; TreeTime clock estimates are model-based and flagged when temporal signal is weak. Do not present a dated tree or migration map as proof of transmission direction or timing without independent evidence.",
+      "evidence_note_zh": "进化与定年结论取决于抽样、序列质量、比对与元数据完整性；TreeTime 分子钟估计基于模型，并在时间信号较弱时给出标记。没有独立证据时，不要把定年树或迁移地图当作传播方向或时间的证明。",
+      "runtime_note": "Server job submitted as JSON to /tools/evolution/api/submit (HTTP 202 with job_id). The existing workbench usually aligns in the browser with WASM before submission, but this endpoint also accepts raw FASTA with treetime/trait; the backend runs alignment/tree/analysis and stores aligned.fa, metadata.tsv and a ZIP bundle. Navigate to /tools/evolution/?jobID=<id> to follow the job (or /task-center/?jobID=<id> for the unified Task Center view).",
+      "runtime_note_zh": "服务器任务，以 JSON 提交到 /tools/evolution/api/submit（HTTP 202 返回 job_id）。现有工作台通常在提交前用浏览器 WASM 做比对，但该端点也接受原始 FASTA 与 treetime/trait；后端会执行比对/建树/分析并保存 aligned.fa、metadata.tsv 及 ZIP 包。可跳转到 /tools/evolution/?jobID=<id> 查看进度（或在任务中心 /task-center/?jobID=<id> 统一查看）。",
+      "downstream_note": "Time-scaled Newick output (timetree.nwk) and tree.nwk can be styled in iTOL/FigTree; report the clock model flags (temporal_signal_ok, clock_sane, dating_reliable) with any dated figure and keep sampling dates sourced in metadata.tsv.",
+      "downstream_note_zh": "时间树 timetree.nwk 与 tree.nwk 可在 iTOL/FigTree 中美化；任何定年图都应同时报告分子钟标记（temporal_signal_ok、clock_sane、dating_reliable），并保留 metadata.tsv 中的日期来源。"
+    },
+    {
+      "id": "sdt",
+      "order": 70,
+      "category": "compare",
+      "name": "Sequence Demarcation (SDT)",
+      "name_zh": "序列分界工具（SDT）",
+      "tagline": "Browser-local pairwise identity matrix, demarcation clusters and UPGMA/NJ dendrogram from nucleotide or codon-aligned sequences.",
+      "tagline_zh": "浏览器本地计算核苷酸或按密码子比对序列的两两同一性矩阵、分界聚类与 UPGMA/NJ 树。",
+      "kind": "browser",
+      "launch_url": "/tools/sdt/",
+      "help_url": "/help/index.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "sdt",
+      "inputs": ["fasta"],
+      "params": [
+        {
+          "key": "mode",
+          "label": "Mode",
+          "label_zh": "模式",
+          "type": "select",
+          "default": "sdt",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "sdt", "label": "SDT pairwise (MUSCLE wasm)"},
+            {"value": "prealigned", "label": "Pre-aligned nt (no MSA)"},
+            {"value": "codon", "label": "Codon-aligned nt+aa (BioAider-compatible)"}
+          ],
+          "help": "Analysis mode on the tool page: SDT pairwise (default; aligns every pair with MUSCLE wasm), Pre-aligned nt (computes identity directly on an existing nucleotide alignment without re-running MSA), or Codon-aligned nt+aa (codon-aligned coding sequences; outputs BioAider-compatible nt/aa matrices).",
+          "help_zh": "工具页分析模式：SDT pairwise（默认，用 MUSCLE wasm 两两比对）、Pre-aligned nt（直接计算已有核苷酸比对的同一性，不重跑 MSA）或 Codon-aligned nt+aa（按密码子比对的编码序列，输出 BioAider 兼容 nt/aa 矩阵）。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": true
+        },
+        {
+          "key": "cluster_threshold",
+          "label": "Cluster threshold",
+          "label_zh": "聚类阈值",
+          "type": "range",
+          "default": 80,
+          "min": 70,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "options": [],
+          "help": "Pairwise identity cutoff used to group sequences into clusters, and for threshold two-tone colouring (default 80%).",
+          "help_zh": "用于将序列分组为聚类以及阈值双色着色的成对同一性截断值（默认 80%）。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "order_mode",
+          "label": "Matrix order",
+          "label_zh": "矩阵顺序",
+          "type": "select",
+          "default": "nj",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "nj", "label": "NJ order (display only)"},
+            {"value": "input", "label": "Input order"}
+          ],
+          "help": "Display order of rows and columns: NJ order (default; display only) or input order.",
+          "help_zh": "行列显示顺序：NJ 顺序（默认，仅用于显示）或输入顺序。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        }
+      ],
+      "submit": {
+        "mode": "launch",
+        "launch_url": "/tools/sdt/",
+        "copies_fasta": true,
+        "note": "Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/sdt/ in a new tab."
+      },
+      "outputs": [
+        {
+          "file": "<name>.sdt",
+          "kind": "text",
+          "description": "SDT GUI-format matrix file (sequence block plus lower-triangle identity values).",
+          "description_zh": "SDT GUI 格式矩阵文件（序列块加下三角同一性值）。"
+        },
+        {
+          "file": "<name>_mat.txt",
+          "kind": "text",
+          "description": "Square identity matrix text file (row = id, 1.000 diagonal, NaN upper triangle, values below diagonal in NJ order).",
+          "description_zh": "方阵同一性文本文件（行=id，对角线 1.000，上三角 NaN，下三角值按 NJ 顺序）。"
+        },
+        {
+          "file": "<name>_col.txt",
+          "kind": "tsv",
+          "description": "Long-format pairwise table: First sequence, Second sequence, Identity score.",
+          "description_zh": "长表格式成对结果：First sequence、Second sequence、Identity score。"
+        },
+        {
+          "file": "clusters.tsv",
+          "kind": "tsv",
+          "description": "Sequence clusters defined by the current cluster threshold, with representative labels.",
+          "description_zh": "按当前聚类阈值划分的序列聚类及代表标签。"
+        },
+        {
+          "file": "identity.csv",
+          "kind": "csv",
+          "description": "Pairwise identity CSV export for downstream plotting or scripts.",
+          "description_zh": "用于下游绘图或脚本的成对同一性 CSV 导出。"
+        },
+        {
+          "file": "heatmap.csv",
+          "kind": "csv",
+          "description": "Matrix values exported in the current display order for heatmap reconstruction.",
+          "description_zh": "按当前显示顺序导出的矩阵值，用于重建热图。"
+        },
+        {
+          "file": "aligned.fasta",
+          "kind": "fasta",
+          "description": "Aligned FASTA for the selected pair or all sequences (80-column wrapping).",
+          "description_zh": "所选序列对或全部序列的比对 FASTA（80 列换行）。"
+        },
+        {
+          "file": "matrix.png",
+          "kind": "png",
+          "description": "Heatmap image export (PNG) of the pairwise identity matrix; SVG export is also available.",
+          "description_zh": "成对同一性矩阵热图 PNG 导出；也支持 SVG 导出。"
+        }
+      ],
+      "output_tree": "sdt_local/\n├── <name>.sdt\n├── <name>_mat.txt\n├── <name>_col.txt\n├── clusters.tsv\n├── identity.csv\n├── heatmap.csv\n├── aligned.fasta\n└── matrix.png",
+      "evidence_note": "SDT identity is computed from pairwise alignments under the chosen mode (MUSCLE wasm pairwise versus pre-aligned or codon-aligned inputs) and can differ by a few percentage points from MAFFT-based SDT runs; clustering uses the chosen threshold and is a grouping aid, not proof of species delimitation.",
+      "evidence_note_zh": "SDT 同一性依据所选模式（MUSCLE wasm 两两比对、预比对或按密码子比对输入）计算，与基于 MAFFT 的 SDT 结果可能存在几个百分点差异；聚类使用所选阈值，只是分组辅助，不能证明物种分界。",
+      "runtime_note": "Browser-local WASM tool, launch-only in the wizard: no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/sdt/ in a new tab; paste the sequences there and set the operator controls (mode, cluster threshold, matrix order) on the page. Nothing is uploaded.",
+      "runtime_note_zh": "浏览器本地 WASM 工具，向导中仅启动：不存在统一任务端点。向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /tools/sdt/；请在该页粘贴序列并设置操作参数（模式、聚类阈值、矩阵顺序）。数据不会上传。"
+    },
+    {
+      "id": "phylo",
+      "order": 80,
+      "category": "compare",
+      "name": "Phylogeny & Synteny",
+      "name_zh": "系统发育与同线性",
+      "tagline": "Build a browser-local tree from FASTA with MUSCLE, trimAl/FastTree or NJ, then view Newick with genome tracks, gene arrows and homology links.",
+      "tagline_zh": "在浏览器本地用 MUSCLE、trimAl/FastTree 或 NJ 从 FASTA 建树，并用基因组轨道、基因箭头与同源连线查看 Newick。",
+      "kind": "browser",
+      "launch_url": "/tools/phylo/",
+      "help_url": "/help/phylo.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "phylo",
+      "inputs": ["fasta"],
+      "params": [
+        {
+          "key": "tree_method",
+          "label": "Tree method",
+          "label_zh": "建树方法",
+          "type": "select",
+          "default": "fasttree",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "fasttree", "label": "FastTree (GTR+Gamma, wasm)"},
+            {"value": "nj", "label": "NJ quick tree"}
+          ],
+          "help": "Tree inference: FastTree (GTR+Gamma, wasm; default) or a quick NJ tree built in JavaScript. For publication-grade double-precision FastTree, run the native upstream pipeline.",
+          "help_zh": "建树方法：FastTree（GTR+Gamma，wasm，默认）或 JavaScript 快速 NJ 树。需要发表级双精度 FastTree 时请运行原生上游流程。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": true
+        },
+        {
+          "key": "trim_method",
+          "label": "Trim method",
+          "label_zh": "修剪方法",
+          "type": "select",
+          "default": "trimal",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "trimal", "label": "trimAl wasm (-gt 0.8 -st 0.005)"},
+            {"value": "gap", "label": "Gap filter only"}
+          ],
+          "help": "Alignment trimming: trimAl wasm (-gt 0.8 -st 0.005; default) or a gap filter only.",
+          "help_zh": "比对修剪：trimAl wasm（-gt 0.8 -st 0.005，默认）或仅空位过滤。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "ref_n",
+          "label": "Reference panel size (N)",
+          "label_zh": "参考面板大小（N）",
+          "type": "number",
+          "default": 10,
+          "min": 1,
+          "max": 40,
+          "step": 1,
+          "unit": "references",
+          "options": [],
+          "help": "Number of random reference sequences added to the input panel (1-40); the sequence panel has a hard cap of 60 sequences including references.",
+          "help_zh": "加入输入面板的随机参考序列数量（1–40）；序列表格硬上限为 60 条（含参考序列）。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": true
+        }
+      ],
+      "submit": {
+        "mode": "launch",
+        "launch_url": "/tools/phylo/",
+        "copies_fasta": true,
+        "note": "Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/phylo/ in a new tab."
+      },
+      "outputs": [
+        {
+          "file": "aligned.fasta",
+          "kind": "fasta",
+          "description": "Aligned FASTA produced by MUSCLE wasm in the build panel (downloadable).",
+          "description_zh": "构建面板中 MUSCLE wasm 产生的比对 FASTA（可下载）。"
+        },
+        {
+          "file": "tree.nwk",
+          "kind": "newick",
+          "description": "Newick tree inferred by FastTree/NJ or uploaded for viewing in Archaeopteryx.js.",
+          "description_zh": "FastTree/NJ 推断或上传用于 Archaeopteryx.js 查看的 Newick 树。"
+        },
+        {
+          "file": "overlay.json",
+          "kind": "json",
+          "description": "Optional comparative-genome overlay contract with tracks (genes) and links (q, t, ident) matched to tree tips.",
+          "description_zh": "可选的比较基因组 overlay 契约，含与树叶匹配的 tracks（基因）与 links（q、t、ident）。"
+        }
+      ],
+      "output_tree": "phylo_local/\n├── aligned.fasta\n├── tree.nwk\n└── overlay.json",
+      "evidence_note": "A tree built in this browser workbench is a fast guide tree (FastTree GTR+Gamma wasm or NJ) and is not publication-grade double-precision phylogenetic inference; check support values and tip identity. Tip matching for overlay tracks is exact or substring-based, so verify taxon names before interpreting synteny. The linked /help/phylo.html also covers the static /phylo/ taxonomy and ICTV molecular tree views.",
+      "evidence_note_zh": "该浏览器工作台构建的树是快速参考树（FastTree GTR+Gamma wasm 或 NJ），并非发表级双精度系统发育推断；请检查支持率与叶节点身份。overlay 轨道的叶匹配按精确或子串匹配，解释同线性前应核对分类名。关联的 /help/phylo.html 还介绍静态 /phylo/ 分类树与 ICTV 分子树视图。",
+      "runtime_note": "Browser-local WASM tool, launch-only in the wizard: no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/phylo/ in a new tab; paste sequences or upload Newick/overlay JSON there. Maximum 60 sequences including references; all computation stays in the browser. The static /help/phylo.html documents the /phylo/ taxonomy and ICTV molecular-tree viewer rather than this workbench.",
+      "runtime_note_zh": "浏览器本地 WASM 工具，向导中仅启动：不存在统一任务端点。向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /tools/phylo/；请在该页粘贴序列或上传 Newick/overlay JSON。最多 60 条序列（含参考），全部计算在浏览器内完成。静态 /help/phylo.html 介绍的是 /phylo/ 分类树与 ICTV 分子树查看器，而非本工作台。"
+    },
+    {
+      "id": "consensus",
+      "order": 90,
+      "category": "compare",
+      "name": "Consensus Genome (Sequence Tools)",
+      "name_zh": "共识基因组（序列工具）",
+      "tagline": "Browser-local segmented consensus genomes from sequencing reads or assembled contigs against the plant-virus reference panel.",
+      "tagline_zh": "基于植物病毒参考面板，在浏览器本地从测序 reads 或组装 contigs 生成分段共识基因组。",
+      "kind": "browser",
+      "launch_url": "/tools/wasm-consensus/",
+      "help_url": "/help/index.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "consensus",
+      "inputs": ["fasta"],
+      "params": [
+        {
+          "key": "input_mode",
+          "label": "Input mode",
+          "label_zh": "输入模式",
+          "type": "select",
+          "default": "reads",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "reads", "label": "Sequencing reads → consensus"},
+            {"value": "contigs", "label": "Assembled contigs → consensus"}
+          ],
+          "help": "Reads mode for FASTQ/BAM/SAM reads (ViralConsensus logic) or contigs mode for assembled FASTA/FASTA.gz contigs (CIGAR pileup majority vote).",
+          "help_zh": "reads 模式用于 FASTQ/BAM/SAM reads（ViralConsensus 逻辑），contigs 模式用于组装 FASTA/FASTA.gz contigs（CIGAR 堆积多数票）。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": true
+        },
+        {
+          "key": "min_depth",
+          "label": "Minimum depth (reads mode)",
+          "label_zh": "最小深度（reads 模式）",
+          "type": "number",
+          "default": 10,
+          "min": 1,
+          "max": 100000,
+          "step": 1,
+          "unit": "reads",
+          "options": [],
+          "help": "Reads mode only: minimum depth (>=1) required to call a base in the consensus; default 10. Ignored by contig mode, which uses minimum contig support.",
+          "help_zh": "仅 reads 模式：在共识中呼叫碱基所需的最小深度（≥1），默认 10。contig 模式忽略此参数而使用最小 contig 支持数。",
+          "advanced": false,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "min_freq",
+          "label": "Minimum frequency",
+          "label_zh": "最小频率",
+          "type": "number",
+          "default": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "unit": "fraction",
+          "options": [],
+          "help": "Minimum allele frequency (0-1) to call a base or insertion in consensus; the workbench state default is 0, while the built-in examples recommend 0.5.",
+          "help_zh": "在共识中呼叫碱基或插入的最小等位频率（0–1）；工作台默认状态为 0，而内置示例推荐 0.5。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "min_base_quality",
+          "label": "Minimum base quality",
+          "label_zh": "最小碱基质量",
+          "type": "number",
+          "default": 20,
+          "min": 1,
+          "max": 60,
+          "step": 1,
+          "unit": "Phred",
+          "options": [],
+          "help": "Minimum base quality (Phred; default 20) to count a base in reads mode.",
+          "help_zh": "reads 模式中计入碱基所需的最小碱基质量（Phred；默认 20）。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "ambig_symbol",
+          "label": "Ambiguous symbol",
+          "label_zh": "歧义符号",
+          "type": "text",
+          "default": "N",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [],
+          "help": "Symbol used for ambiguous bases in consensus (default N).",
+          "help_zh": "共识中用于歧义碱基的符号（默认 N）。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "align_preset",
+          "label": "Minimap2 preset (contigs mode)",
+          "label_zh": "Minimap2 预设（contigs 模式）",
+          "type": "select",
+          "default": "sr",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "sr", "label": "sr (default; short read / general)"},
+            {"value": "asm20", "label": "asm20 (~80-95% similarity)"},
+            {"value": "asm10", "label": "asm10 (~90-95% similarity)"},
+            {"value": "asm5", "label": "asm5 (>95%, close strains)"}
+          ],
+          "help": "Minimap2 preset for contig alignment: sr (default; short read/general), asm20 (~80-95% similarity), asm10 (~90-95%), asm5 (>95%, close strains). Reads mode always uses sr.",
+          "help_zh": "contig 比对的 Minimap2 预设：sr（默认，短读/通用）、asm20（约 80–95% 相似度）、asm10（约 90–95%）、asm5（>95%，近缘毒株）。reads 模式固定使用 sr。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "contig_min_support",
+          "label": "Minimum contig support",
+          "label_zh": "最小 contig 支持数",
+          "type": "number",
+          "default": 1,
+          "min": 0,
+          "max": 1000,
+          "step": 1,
+          "unit": "contigs",
+          "options": [],
+          "help": "Contig mode: minimum number of overlapping contigs supporting a base call (single-contig assembly uses 1; multiple overlapping contigs can use 2 or more).",
+          "help_zh": "contig 模式：呼叫一个碱基所需的重叠 contig 最小数量（单 contig 组装用 1；多条重叠 contig 可用 2 或更高）。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "use_iupac",
+          "label": "Use IUPAC degenerate codes",
+          "label_zh": "使用 IUPAC 简并码",
+          "type": "checkbox",
+          "default": false,
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [],
+          "help": "When enabled, tied positions output IUPAC codes (R/Y/K and so on) instead of N in contig mode.",
+          "help_zh": "启用后，contig 模式中平票位点输出 IUPAC 简并码（如 R/Y/K）而不是 N。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "keep_multimapped",
+          "label": "Multi-mapped reads/contigs",
+          "label_zh": "多比对 reads/contigs",
+          "type": "select",
+          "default": "none",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "none", "label": "none (default; discard unaligned and MAPQ=0)"},
+            {"value": "best", "label": "best (discard secondary alignments)"},
+            {"value": "all", "label": "all (keep all alignments)"}
+          ],
+          "help": "Handling of multi-mapped alignments: none (default; discard unaligned and MAPQ=0), best (discard secondary alignments), all (keep all). Matches MultiVirusConsensus --keep_multimapped semantics.",
+          "help_zh": "多比对处理：none（默认，丢弃未比对与 MAPQ=0）、best（丢弃 secondary 比对）、all（全部保留）。语义与 MultiVirusConsensus --keep_multimapped 一致。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        }
+      ],
+      "submit": {
+        "mode": "launch",
+        "launch_url": "/tools/wasm-consensus/",
+        "copies_fasta": true,
+        "note": "Browser-local WASM tool; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/wasm-consensus/ in a new tab."
+      },
+      "outputs": [
+        {
+          "file": "panel-consensus.fas",
+          "kind": "fasta",
+          "description": "Merged consensus sequences (one per reference, header carries segment).",
+          "description_zh": "合并的共识序列（每条参考一条，标题含片段信息）。"
+        },
+        {
+          "file": "panel-summary.tsv",
+          "kind": "tsv",
+          "description": "Per-reference alignments, breadth, mean depth, identity, consensus length, N%, status and best_for_segment.",
+          "description_zh": "逐参考的 alignments、breadth、mean depth、identity、共识长度、N%、status 与 best_for_segment。"
+        },
+        {
+          "file": "<acc>.consensus.fas",
+          "kind": "fasta",
+          "description": "Per-reference reads-mode consensus FASTA.",
+          "description_zh": "逐参考 reads 模式共识 FASTA。"
+        },
+        {
+          "file": "<acc>.contig.consensus.fas",
+          "kind": "fasta",
+          "description": "Per-reference contig-mode consensus FASTA.",
+          "description_zh": "逐参考 contig 模式共识 FASTA。"
+        },
+        {
+          "file": "panel.sam",
+          "kind": "sam",
+          "description": "Minimap2 alignment of the reads/contigs to the selected reference panel.",
+          "description_zh": "Minimap2 将 reads/contigs 比对到所选参考面板的 SAM 结果。"
+        }
+      ],
+      "output_tree": "wasm_consensus/\n├── panel-consensus.fas\n├── panel-summary.tsv\n├── <acc>.consensus.fas\n├── <acc>.contig.consensus.fas\n└── panel.sam",
+      "evidence_note": "Consensus calling is local to each selected reference: mixed infections, recombination or reassortment are not separated automatically, and regions with low coverage or ambiguous ties may be N/gap or misleading. Check breadth, mean depth and identity in panel-summary.tsv before using a consensus.",
+      "evidence_note_zh": "共识呼叫对每条所选参考独立进行：混合感染、重组或重配不会被自动拆分，低覆盖或平票区域可能为 N/缺口或产生误导。使用共识前请检查 panel-summary.tsv 中的 breadth、mean depth 与 identity。",
+      "runtime_note": "Browser-local WASM tool (minimap2, ViralConsensus, fastp), launch-only in the wizard: no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/wasm-consensus/ in a new tab; paste/upload reads or contigs there. All computation stays in browser memory; GB-scale FASTQ is not recommended.",
+      "runtime_note_zh": "浏览器本地 WASM 工具（minimap2、ViralConsensus、fastp），向导中仅启动：不存在统一任务端点。向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /tools/wasm-consensus/；请在该页粘贴/上传 reads 或 contigs。全部计算在浏览器内存完成，不建议 GB 级 FASTQ。"
+    },
+    {
+      "id": "walrus",
+      "order": 100,
+      "category": "evolve",
+      "name": "Virus-Genetics (WALRUS)",
+      "name_zh": "病毒遗传学（WALRUS）",
+      "tagline": "HyPhy/WALRUS workbench in WebAssembly: codon QA, alignment, MG94 tree, recombination ΔBIC scan and selection tests on a single CDS alignment.",
+      "tagline_zh": "WebAssembly 版 HyPhy/WALRUS 工作台：对单基因 CDS 比对做密码子 QA、比对、MG94 树、重组 ΔBIC 扫描与选择压力检验。",
+      "kind": "browser",
+      "launch_url": "/tools/walrus/",
+      "help_url": "/help/index.html",
+      "example_input_url": "",
+      "example_output_url": "",
+      "docs_anchor": "walrus",
+      "inputs": ["fasta"],
+      "params": [
+        {
+          "key": "genetic_code",
+          "label": "Genetic code",
+          "label_zh": "遗传密码",
+          "type": "select",
+          "default": "Universal",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "Universal", "label": "Universal (Standard)"},
+            {"value": "Vertebrate-mtDNA", "label": "Vertebrate-mtDNA"},
+            {"value": "Invertebrate-mtDNA", "label": "Invertebrate-mtDNA"},
+            {"value": "Yeast-mtDNA", "label": "Yeast-mtDNA"},
+            {"value": "Mold-Protozoan-mtDNA", "label": "Mold-Protozoan-mtDNA"},
+            {"value": "Ciliate-Nuclear", "label": "Ciliate-Nuclear"},
+            {"value": "Euplotid-Nuclear", "label": "Euplotid-Nuclear"},
+            {"value": "Echinoderm-mtDNA", "label": "Echinoderm-mtDNA"},
+            {"value": "Ascidian-mtDNA", "label": "Ascidian-mtDNA"},
+            {"value": "Flatworm-mtDNA", "label": "Flatworm-mtDNA"},
+            {"value": "Blepharisma-Nuclear", "label": "Blepharisma-Nuclear"},
+            {"value": "Chlorophycean-mtDNA", "label": "Chlorophycean-mtDNA"},
+            {"value": "Trematode-mtDNA", "label": "Trematode-mtDNA"}
+          ],
+          "help": "Translation table for CDS quality control and codon alignment; Universal (Standard) is the default, with alternative nuclear and mitochondrial tables available in the settings drawer.",
+          "help_zh": "用于 CDS 质控与密码子比对的翻译表；默认 Universal（标准），设置抽屉中还提供其他核与线粒体密码表。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "min_codons",
+          "label": "Minimum length",
+          "label_zh": "最小长度",
+          "type": "range",
+          "default": 15,
+          "min": 5,
+          "max": 100,
+          "step": 1,
+          "unit": "codons",
+          "options": [],
+          "help": "Minimum codon length for Stage 0 QA admission; sequences below this threshold are quarantined.",
+          "help_zh": "Stage 0 QA 准入的最小密码子长度；低于阈值序列会被隔离。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": true
+        },
+        {
+          "key": "min_homology_z",
+          "label": "Minimum homology Z-score",
+          "label_zh": "最小同源 Z 分数",
+          "type": "range",
+          "default": 3.5,
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "unit": "Z",
+          "options": [],
+          "help": "Homology Z-score threshold for Stage 0 admission (default Z >= 3.5); lower values admit more divergent sequences and raise false-positive risk.",
+          "help_zh": "Stage 0 准入的同源 Z 分数阈值（默认 Z ≥ 3.5）；较低值会纳入更多分歧序列并增加假阳性风险。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "keep_pseudogenes",
+          "label": "Keep homologous pseudogenes",
+          "label_zh": "保留同源假基因",
+          "type": "checkbox",
+          "default": false,
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [],
+          "help": "Equivalent to --keep-pseudogenes: mask internal stops to NNN and retain the intact core for LoF/RELAX analyses instead of dropping the sequence.",
+          "help_zh": "等价于 --keep-pseudogenes：将内部终止密码子屏蔽为 NNN，并保留完整核心用于 LoF/RELAX 分析，而不是丢弃该序列。",
+          "advanced": true,
+          "affects_runtime": false,
+          "local_only": true
+        },
+        {
+          "key": "launch_mode",
+          "label": "Launch mode",
+          "label_zh": "启动模式",
+          "type": "select",
+          "default": "interactive",
+          "min": null,
+          "max": null,
+          "step": null,
+          "unit": "",
+          "options": [
+            {"value": "interactive", "label": "Step-by-step workbench"},
+            {"value": "full_auto", "label": "Full Auto (browser WASM: Stages 0 → 3)"}
+          ],
+          "help": "Step-by-step workbench (default; curate Stage 0, review Stage 1/2 before running selection) or Full Auto (chain Stages 0-3 locally in WASM).",
+          "help_zh": "逐步工作台（默认；先整理 Stage 0，运行选择分析前复核 Stage 1/2）或 Full Auto（在本地 WASM 中串联 Stage 0–3）。",
+          "advanced": false,
+          "affects_runtime": true,
+          "local_only": true
+        }
+      ],
+      "submit": {
+        "mode": "launch",
+        "launch_url": "/tools/walrus/",
+        "copies_fasta": true,
+        "note": "Browser-local WASM workbench; no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/walrus/ in a new tab."
+      },
+      "outputs": [
+        {
+          "file": "results.json",
+          "kind": "json",
+          "description": "Machine-readable WALRUS run results covering Stage 0 QA, alignment, phylogeny/recombination and selection outputs where exported.",
+          "description_zh": "机器可读的 WALRUS 运行结果，覆盖 Stage 0 QA、比对、系统发育/重组与选择输出（可导出时）。"
+        },
+        {
+          "file": "aligned.fasta",
+          "kind": "fasta",
+          "description": "Codon-aware alignment of admitted coding sequences.",
+          "description_zh": "准入编码序列的密码子感知比对。"
+        },
+        {
+          "file": "tree.nwk",
+          "kind": "newick",
+          "description": "MG94-based phylogeny / recombination-aware tree from Stage 2.",
+          "description_zh": "Stage 2 输出的基于 MG94 的系统发育/重组感知树。"
+        },
+        {
+          "file": "selection_table.tsv",
+          "kind": "tsv",
+          "description": "Per-site and per-branch selection statistics (BUSTED, FEL, MEME, Contrast-FEL, RELAX, aBSREL and related tests).",
+          "description_zh": "逐位点与逐分支选择统计（BUSTED、FEL、MEME、Contrast-FEL、RELAX、aBSREL 等检验）。"
+        },
+        {
+          "file": "report.html",
+          "kind": "html",
+          "description": "Full dossier/report view of the browser run for archiving or sharing.",
+          "description_zh": "浏览器运行的完整档案/报告视图，便于归档或分享。"
+        }
+      ],
+      "output_tree": "walrus_local/\n├── results.json\n├── aligned.fasta\n├── tree.nwk\n├── selection_table.tsv\n└── report.html",
+      "evidence_note": "Codon-based inference from a single gene alignment; recombination, selection and pseudogenization signals are model-dependent and can be confounded by sequencing errors, frameshifts or misaligned UTRs. Stage 3 results are hypotheses requiring experimental or independent evidence, and the tool is not a whole-genome scan.",
+      "evidence_note_zh": "基于单基因比对密码子模型的推断；重组、选择与假基因化信号依赖模型，并可能受测序错误、移码或 UTR 错比对干扰。Stage 3 结果是需要实验或独立证据支持的假设，该工具并非全基因组扫描。",
+      "runtime_note": "Browser-local WASM workbench (HyPhy 3 / WALRUS), launch-only in the wizard: no unified job endpoint exists. The wizard copies FASTA to the clipboard (best-effort) and opens /tools/walrus/ in a new tab; paste a CDS alignment there and set Stage 0/1/2/3 controls on the page (genetic code, thresholds, step-by-step vs full-auto launch mode).",
+      "runtime_note_zh": "浏览器本地 WASM 工作台（HyPhy 3 / WALRUS），向导中仅启动：不存在统一任务端点。向导会尽力把 FASTA 复制到剪贴板，并在新标签页打开 /tools/walrus/；请在该页粘贴 CDS 比对并设置 Stage 0/1/2/3 控件（遗传密码、阈值、逐步或全自动启动模式）。",
+      "downstream_note": "Export trees as Newick for iTOL/FigTree; when reporting recombination or selection scans, include the genetic code, Stage 0 QA thresholds and alignment QC so reviewers can reproduce the codon-space analysis.",
+      "downstream_note_zh": "树可导出为 Newick 用于 iTOL/FigTree；报告重组或选择扫描时，请注明遗传密码、Stage 0 QA 阈值与比对 QC，便于审稿人复现密码子空间分析。"
+    }
+  ]
+}

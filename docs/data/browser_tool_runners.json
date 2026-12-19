@@ -1,0 +1,57 @@
+{
+  "schema": "pvdb-browser-runners/1",
+  "generated": "2026-12-18",
+  "description": "Manifest-driven selectors and completion rules for the browser-local tool bridge. Complex adapters still own orchestration; adding a tool should start with an entry here instead of a new hard-coded toolFromLocation branch.",
+  "tools": {
+    "sdt": {
+      "path": "/tools/sdt/",
+      "adapter": "sdt",
+      "inputs": [{"role": "main", "selector": "#input", "format": "text"}],
+      "params": {"mode": "#modeSelect", "metric": "#metricSelect", "order_mode": "#orderMode", "cluster_threshold": "#threshold"},
+      "run": "#run",
+      "status": "#status",
+      "success": "^Done\\b",
+      "downloads": ["#dlTsv", "#dlMat", "#dlSdt", "#downloadAlignedFasta", "#dlPng", "#dlSvg", "#dlCol"],
+      "status_output": "sdt_status.txt"
+    },
+    "phylo": {
+      "path": "/tools/phylo/",
+      "adapter": "phylo",
+      "inputs": [{"role": "main", "selector": "#seqInput", "format": "text"}],
+      "params": {"trim_method": "#trimMethod", "tree_method": "#treeMethod"},
+      "run": "#buildTree",
+      "status": "#buildStatus",
+      "success": "^Done\\b",
+      "outputs": ["tree.nwk", "alignment.trimmed.fa", "phylo_status.txt"]
+    },
+    "consensus": {
+      "path": "/tools/wasm-consensus/",
+      "adapter": "consensus",
+      "inputs": [{"role": "main", "selector": "#input-files", "format": "file"}, {"role": "reference", "selector": "#reference-file", "format": "file"}],
+      "mode": {"reads": "#mode-reads", "contigs": "#mode-contigs"},
+      "run": "button[data-testid=\"run\"]",
+      "status": "#output-text",
+      "success": "Done! Time Elapsed:",
+      "downloads": "#result button"
+    },
+    "walrus": {
+      "path": "/tools/walrus/app/index.html",
+      "adapter": "walrus",
+      "inputs": [{"role": "main", "selector": "#pasteSeqTextarea", "format": "text"}],
+      "launch": "applyPastedSequences",
+      "ready": "#wasmStatusText",
+      "status": "#wasmStatusText",
+      "exports": ["exportFullPipelineHtml", "exportFullPipelineJson", "exportStage0CleanFasta", "exportStage2Newick"]
+    },
+    "docking": {
+      "path": "/docking/wasm/",
+      "adapter": "docking",
+      "inputs": [{"role": "receptor", "selector": "#recFile", "format": "file"}, {"role": "ligand", "selector": "#ligFile", "format": "file"}],
+      "params": {"exhaustiveness": "#exh", "engine": "#engine"},
+      "run": "#runBtn",
+      "status": "#statusBadge",
+      "success": "完成",
+      "downloads": "#downloads a[download]"
+    }
+  }
+}
