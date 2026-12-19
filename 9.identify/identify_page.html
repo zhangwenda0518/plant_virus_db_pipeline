@@ -1,0 +1,2525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Identify — Virus Sequence Analysis|Identify — 病毒序列分析">Identify — Virus Sequence Analysis</title>
+<meta name="description" content="Upload contig FASTA for 8-rank plant virus classification with Identify, validated by BLASTN, BLASTX and CDD domain search, with primer design and Krona/Sankey visualizations.">
+<link rel="canonical" href="http://39.106.101.94/identify/">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<link href="/lib/bootstrap.min.css" rel="stylesheet">
+<link href="/lib/pvdb-tool.css?v=20261217" rel="stylesheet">
+<script src="/lib/plotly.min.js"></script>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f5;margin:0}
+.hero{background:linear-gradient(135deg,#1a5276,#2e86c1);color:#fff;padding:20px 24px 16px;margin-bottom:0}
+.hero h1{margin:0;font-size:20px}.hero p{margin:4px 0 0;opacity:.85;font-size:13px}
+/* ── Tabs ── */
+.tab-nav{display:flex;background:#fff;border-bottom:2px solid #e0e0e0;padding:0 24px;position:sticky;top:0;z-index:10;overflow-x:auto;scrollbar-width:thin}
+.tab-nav button{padding:12px 24px;border:none;background:none;font-size:14px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;white-space:nowrap;flex:0 0 auto}
+.tab-nav button:hover{color:#1a5276;background:#f0f5fa}
+.tab-nav button.active{color:#1a5276;border-bottom-color:#1a5276;font-weight:700}
+.tab-badge{font-size:10px;background:#e8e8e8;color:#888;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle}
+.main{width:100%;max-width:none;margin:0;padding:16px 24px;box-sizing:border-box}
+.c{background:#fff;border-radius:8px;padding:20px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.c h3{font-size:15px;color:#1a5276;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid #e8e8e8}
+.file-btn{display:inline-block;padding:8px 16px;background:#1a5276;color:#fff;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;line-height:1.2}
+.file-btn:hover{background:#2e86c1}
+.file-name{font-size:12px;color:#666}
+/* TaxaBLAST result cards */
+.taxa-sum{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#f3f9f4;border:1px solid #d5e8d8;border-radius:8px;margin-bottom:8px}
+.taxa-sum .t{font-weight:700;color:#1b5e20;font-size:13px}
+.taxa-chip{font-size:11px;color:#3d4f45;background:#fff;border:1px solid #dce4dc;border-radius:12px;padding:1px 9px;white-space:nowrap}
+.taxa-card{border:1px solid #e3e8ee;border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.taxa-card-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.taxa-id{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#1a5276;background:#eef4f8;border-radius:5px;padding:2px 7px;word-break:break-all}
+.taxa-mut{font-size:11px;color:#888}
+.taxa-badge{display:inline-block;padding:1px 8px;border-radius:9px;font-size:10px;font-weight:700;letter-spacing:.02em}
+.taxa-badge.hits{background:#e8f5e9;color:#2e7d32}
+.taxa-badge.nohits{background:#eceff1;color:#546e7a}
+.taxa-top{margin-top:9px;padding:10px 12px;background:#f8fbfd;border:1px solid #e1eef7;border-radius:8px}
+.taxa-species{font-size:14px;font-weight:700;color:#14532d}
+.taxa-acc{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#78909c;margin-left:7px;word-break:break-all}
+.taxa-metrics{display:flex;gap:20px;flex-wrap:wrap;margin-top:8px}
+.taxa-metrics .m{font-size:10px;color:#8a9a90;text-transform:uppercase;letter-spacing:.03em}
+.taxa-metrics .m b{display:block;font-size:13.5px;color:#1f3d2e;font-variant-numeric:tabular-nums;text-transform:none;letter-spacing:0;margin-top:1px}
+.taxa-lineage{font-size:10.8px;color:#607d8b;margin-top:7px;line-height:1.5}
+.taxa-toggle{border:1px solid #cfd8dc;background:#fff;color:#2e6f9e;border-radius:6px;font-size:11.5px;padding:4px 11px;cursor:pointer;white-space:nowrap}
+.taxa-toggle:hover{background:#eef6fb;border-color:#90caf9}
+.taxa-toggle:disabled{opacity:.55;cursor:default}
+.taxa-hits table.tb{font-size:11.5px;border-collapse:collapse;width:100%}
+.taxa-hits th{background:#f5f8f6;color:#5b6f63;font-weight:600;padding:6px 8px;border-bottom:1px solid #dfe7e1;white-space:nowrap;text-align:left}
+.taxa-hits td{padding:6px 8px;border-bottom:1px solid #eef2ee;vertical-align:top}
+.taxa-hits tr:nth-child(even) td{background:#fbfdfb}
+.taxa-cov{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.taxa-cov-bar{width:52px;height:6px;background:#e8ece9;border-radius:3px;overflow:hidden;flex:none}
+.taxa-cov-bar i{display:block;height:100%;background:#2e7d32;border-radius:3px}
+textarea{width:100%;height:clamp(280px,46vh,760px);font-family:monospace;font-size:13px;padding:10px;border:1px solid #ddd;border-radius:6px;resize:vertical;box-sizing:border-box;overflow-x:hidden;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
+.btn-go{background:#1a5276;color:#fff;padding:14px 36px;border:none;border-radius:8px;font-size:16px;cursor:pointer;font-weight:600;width:100%}
+.btn-go:hover{background:#2e86c1}.btn-go:disabled{background:#ccc;cursor:not-allowed}
+.progress{height:20px;border-radius:10px;background:#e0e0e0;overflow:hidden;margin:8px 0}
+.progress-bar{height:100%;background:linear-gradient(90deg,#2e86c1,#27ae60);transition:width .3s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+.ok{color:#27ae60}.err{color:#dc3545}.warn{color:#e67e22}
+/* Tables */
+table.tb{font-size:12px;width:100%}table.tb th{background:#f5f5f5;padding:6px;position:sticky;top:0}table.tb td{padding:6px;border-bottom:1px solid #f0f0f0}
+table.tb tr:hover{background:#f8fbff}
+.ex-btn{font-size:11px;color:#2e86c1;background:none;border:1px solid #ddd;border-radius:4px;cursor:pointer;padding:3px 8px;margin:2px}
+.mode-btn{font-size:12px;color:#555;background:#fff;border:1px solid #cfd8dc;border-radius:16px;padding:4px 12px;cursor:pointer}
+.mode-btn.on{background:#1a5276;color:#fff;border-color:#1a5276;font-weight:600}
+.mode-btn:disabled{opacity:.45;cursor:not-allowed}
+.ex-btn:hover{background:#e3f2fd;border-color:#2e86c1}
+/* CDD domain bar */
+.domain-bar{position:relative;height:28px;border-radius:4px;overflow:hidden;margin:4px 0;background:#eee}
+.domain-seg{position:absolute;top:0;height:100%;cursor:pointer;transition:opacity .2s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden}
+.domain-seg:hover{opacity:.85}
+/* Alignment view */
+.aln-view{font-family:'Courier New',monospace;font-size:13px;line-height:1.5;background:#1a1a2e;color:#e0e0e0;padding:16px;border-radius:6px;max-height:70vh;overflow:auto;white-space:pre;tab-size:4}
+/* Modal */
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:10010;display:flex;align-items:center;justify-content:center}
+.modal-box{background:#fff;border-radius:8px;max-width:90vw;max-height:85vh;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal-hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:1}
+.modal-hdr span{font-weight:600;color:#1a5276;font-size:14px}
+.modal-close{border:none;background:none;font-size:22px;cursor:pointer;color:#999;padding:0 4px;line-height:1}
+.modal-close:hover{color:#333}
+.modal-body{padding:16px}
+/* 管理员角色兜底：即使 site-nav/mode.js 未加载，也隐藏管理入口 */
+html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
+html[data-pvdb-admin="1"] .user-only{display:none!important}
+
+/* ===== PlantVirusDB shell polish (2026-12-17) ===== */
+body.pvdb-identify{background:#f4f6f8;color:#2c3e50;font-size:14px;line-height:1.55}
+.pvdb-identify .tab-nav{
+  display:flex;align-items:center;gap:2px;background:#fff;
+  border-bottom:1px solid #e3e8ee;
+  padding:0 max(14px,calc((100vw - 1196px)/2));
+  position:sticky;top:50px;z-index:30;overflow-x:auto;scrollbar-width:thin;
+  box-shadow:0 1px 2px rgba(16,40,60,.04);
+}
+.pvdb-identify .tab-nav button{
+  padding:11px 14px;border:none;background:none;font-size:13px;font-weight:500;
+  color:#5d6b7a;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;
+  border-radius:6px 6px 0 0;transition:color .15s,background .15s;white-space:nowrap;flex:0 0 auto;
+}
+.pvdb-identify .tab-nav button:hover{color:#1a5276;background:#f4f8fb}
+.pvdb-identify .tab-nav button.active{color:#1a5276;border-bottom-color:#1a5276;font-weight:700;background:#f8fbfd}
+.pvdb-identify .tab-badge{font-size:10px;background:#eef4f8;color:#5d6b7a;padding:1px 6px;border-radius:8px;margin-left:3px;vertical-align:middle;font-weight:500}
+.pvdb-identify .tab-nav button.active .tab-badge{background:#e3eef6;color:#1a5276}
+.pvdb-identify .main{width:100%;max-width:1240px;margin:0 auto;padding:16px 22px 40px;box-sizing:border-box}
+.pvdb-identify .c{
+  background:#fff;border:1px solid #e3e8ee;border-radius:10px;
+  padding:15px 18px;margin:12px 0;box-shadow:0 1px 2px rgba(16,40,60,.04);
+}
+.pvdb-identify .c h3{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:13px;font-weight:700;letter-spacing:.02em;color:#1a5276;
+  margin:0 0 11px;padding-bottom:9px;border-bottom:1px solid #eef2f5;
+}
+.pvdb-identify .c h3 span[style]{font-weight:400!important;color:#7b8794!important}
+.pvdb-identify .c p{margin:6px 0}
+.pvdb-identify .c .meta,.pvdb-identify .c [style*="font-size:11px"]{color:#7b8794!important}
+.pvdb-identify .file-btn{
+  display:inline-flex;align-items:center;padding:7px 14px;background:#1a5276;color:#fff;
+  border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.3;
+  transition:background .15s;border:1px solid #1a5276;
+}
+.pvdb-identify .file-btn:hover{background:#134e6f;border-color:#134e6f}
+.pvdb-identify .file-name{font-size:12px;color:#7b8794}
+.pvdb-identify textarea{
+  width:100%;height:clamp(170px,26vh,240px);min-height:150px;
+  font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  font-size:12px;line-height:1.55;padding:10px 12px;border:1px solid #cfdae2;
+  border-radius:7px;resize:vertical;box-sizing:border-box;overflow-x:hidden;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all;background:#fbfcfd;color:#2c3e50;
+}
+.pvdb-identify textarea:focus{outline:none;border-color:#9cc3ad;background:#fff;box-shadow:0 0 0 .2rem rgba(44,110,73,.12)}
+.pvdb-identify .c input[type="text"],.pvdb-identify .c input[type="number"],
+.pvdb-identify .c input[type="password"],.pvdb-identify .c select{
+  border:1px solid #cfdae2!important;border-radius:7px!important;padding:7px 10px!important;
+  font-size:12.5px!important;color:#2c3e50;background:#fff;box-sizing:border-box;
+}
+.pvdb-identify .c input:focus,.pvdb-identify .c select:focus{outline:none;border-color:#9cc3ad!important;box-shadow:0 0 0 .2rem rgba(44,110,73,.12)}
+.pvdb-identify .c label{color:#5d6b7a}
+.pvdb-identify .c .row label[style]{font-size:11.5px!important;color:#7b8794!important;font-weight:600}
+.pvdb-identify .btn-go{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:auto;min-width:200px;padding:10px 26px;border:none;border-radius:8px;
+  background:#1a5276;color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;
+  box-shadow:0 1px 2px rgba(16,40,60,.10);transition:background .15s;
+}
+.pvdb-identify .btn-go:hover{background:#134e6f}
+.pvdb-identify .btn-go:disabled{background:#cbd5df;color:#fff;cursor:not-allowed;box-shadow:none}
+.pvdb-identify .progress{height:8px;border-radius:999px;background:#e8eef3;overflow:hidden;margin:8px 0}
+.pvdb-identify .progress-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,#1a5276,#2c6e49);transition:width .3s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+.pvdb-identify .ok{color:#2c6e49}.pvdb-identify .err{color:#b3402e}.pvdb-identify .warn{color:#9a6400}
+.pvdb-identify table.tb{font-size:12px;width:100%;border-collapse:collapse}
+.pvdb-identify table.tb th{background:#f4f8fb;color:#1a5276;font-weight:600;padding:7px 8px;position:sticky;top:0;z-index:1;border-bottom:1px solid #dce6ee;text-align:left}
+.pvdb-identify table.tb td{padding:7px 8px;border-bottom:1px solid #eef2f5;vertical-align:top}
+.pvdb-identify table.tb tr:hover{background:#f8fbfd}
+.pvdb-identify .ex-btn{
+  font-size:11.5px;color:#1a5276;background:#fff;border:1px solid #cfdae2;
+  border-radius:6px;cursor:pointer;padding:4px 10px;margin:2px;transition:background .15s,border-color .15s;
+}
+.pvdb-identify .ex-btn:hover{background:#eef4f8;border-color:#9cc3ad}
+.pvdb-identify .mode-btn{font-size:12px;color:#5d6b7a;background:#fff;border:1px solid #cfdae2;border-radius:16px;padding:4px 12px;cursor:pointer}
+.pvdb-identify .mode-btn.on{background:#1a5276;color:#fff;border-color:#1a5276;font-weight:600}
+.pvdb-identify .mode-btn:disabled{opacity:.45;cursor:not-allowed}
+.pvdb-identify .c textarea + div{margin-top:8px}
+.pvdb-identify .taxa-card{border:1px solid #e3e8ee;border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.pvdb-identify .modal-box{border-radius:10px;max-width:92vw;max-height:86vh;overflow:auto;box-shadow:0 18px 44px rgba(8,24,40,.28)}
+.pvdb-identify .modal-hdr{padding:12px 16px;border-bottom:1px solid #eef2f5;position:sticky;top:0;background:#fff;z-index:1}
+.pvdb-identify .modal-hdr span{font-weight:700;color:#1a5276;font-size:13.5px}
+.pvdb-identify .aln-view{border-radius:8px}
+/* the JS toggles style.display=block when switching tabs; keep empty result cards out of view */
+.pvdb-identify #resultCard:has(#resultContent:empty),
+.pvdb-identify #primerResultCard:has(#primerResultContent:empty),
+.pvdb-identify #taxablastResultCard:has(#taxablastResultContent:empty){display:none!important}
+.pvdb-identify .val-chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#33475b;margin:2px 16px 2px 0;cursor:pointer;user-select:none}
+.pvdb-identify .val-chk input{accent-color:#1a5276;width:14px;height:14px}
+.pvdb-identify .val-section{border-top:1px solid #e8eef3;margin-top:14px;padding-top:10px}
+.pvdb-identify .val-section:first-child{border-top:none;margin-top:0;padding-top:0}
+.pvdb-identify .val-section > h4{font-size:13.5px;color:#1a5276;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pvdb-identify .val-section > div:empty{display:none}
+.pvdb-identify .val-section:has(> div:empty){display:none}
+.pvdb-identify .val-sub-badge{font-size:10.5px;font-weight:600;color:#1a5276;background:#eaf2f8;border-radius:9px;padding:1px 8px}
+.pvdb-identify .embed-card{padding:0;overflow:hidden;border-radius:10px}
+.pvdb-identify .embed-frame{display:block;width:100%;height:calc(100vh - 235px);min-height:720px;border:0;background:#fff}
+@media (max-width:760px){
+  .pvdb-identify .embed-frame{height:calc(100vh - 190px);min-height:620px}
+  .pvdb-identify .main{padding:12px 12px 28px}
+  .pvdb-identify .tab-nav{padding:0 10px;top:50px}
+  .pvdb-identify .tab-nav button{padding:10px 12px;font-size:12.5px}
+  .pvdb-identify .c{padding:12px 12px;border-radius:9px}
+  .pvdb-identify textarea{height:170px}
+  .pvdb-identify .btn-go{width:100%}
+}
+</style>
+</head>
+<body class="pvdb-tool pvdb-identify">
+<script src="/lib/site-nav.js?v=11"></script>
+
+<section class="pvdb-hero-band">
+  <div class="pvdb-hero-inner">
+    <p class="pvdb-hero-eyebrow">PLANTVIRUSDB · SEQUENCE ANALYSIS</p>
+    <h1 data-i18n="Virus Sequence Analysis|病毒序列分析">Virus Sequence Analysis</h1>
+    <p id="heroDesc" class="pvdb-hero-sub">Taxonomic classification, domain search, and similarity search for plant virus sequences</p>
+  </div>
+</section>
+
+<!-- ── Tab bar ── -->
+<div class="tab-nav">
+  <button class="active" data-tab="identify" onclick="switchTab('identify')"><span data-i18n="Identify|Identify">Identify</span> <span class="tab-badge" data-i18n="classify|分类">classify</span></button>
+  <button data-tab="validation" onclick="switchTab('validation')"><span data-i18n="Validation|病毒验证">Validation</span> <span class="tab-badge">CDD · BLASTN · BLASTX</span></button>
+  <button data-tab="taxablast" onclick="switchTab('taxablast')">TaxaBLAST <span class="tab-badge">ICTV</span></button>
+  <button data-tab="primer" onclick="switchTab('primer')"><span data-i18n="Primer|引物">Primer</span> <span class="tab-badge" data-i18n="design|设计">design</span></button>
+  <button data-tab="orfann" onclick="switchTab('orfann')"><span data-i18n="ORF Annotation|ORF 注释">ORF Annotation</span> <span class="tab-badge">orfann</span></button>
+  <button data-tab="ncbisub" onclick="switchTab('ncbisub')"><span data-i18n="NCBI Submission|NCBI 提交">NCBI Submission</span> <span class="tab-badge">GenBank</span></button>
+  <button class="admin-only" data-tab="tasks" onclick="switchTab('tasks')"><span data-i18n="Tasks|任务">Tasks</span> <span class="tab-badge" data-i18n="admin|管理">admin</span></button>
+</div>
+
+<div class="main">
+
+<!-- ── Shared input ── -->
+<div class="c" id="inputCard">
+  <h3><span data-i18n="1. Input Sequence|1. 输入序列">1. Input Sequence</span> <span style="font-size:11px;color:#888;font-weight:400" id="inputHint"></span></h3>
+  <div style="margin-bottom:10px">
+    <input type="file" id="fileInput" accept=".fasta,.fa,.fna,.faa,.fas,.ffn,.txt,.gz,.gzip,.bgz,.bgzf,.zst,.zstd,.bz2,.xz" style="display:none" onchange="updateInputStatus()">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <label for="fileInput" class="file-btn" data-i18n="Choose file|选择文件">Choose file</label>
+      <span class="file-name" id="fileNameDisplay">No file chosen</span>
+    </div>
+    <div id="fileFormatHint" style="font-size:11px;color:#888;margin-top:4px">FASTA (plain), or gzip .gz/.bgz, zstd .zst/.zstd, bzip2 .bz2 or xz .xz compressed — decompressed automatically on the server.</div>
+  </div>
+  <textarea id="seqInput" placeholder="Or paste FASTA sequence(s) here..." data-i18n-ph="Or paste FASTA sequence(s) here...|或在此粘贴 FASTA 序列…" oninput="updateInputStatus()"></textarea>
+  <div id="modeRow" style="display:none;margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap">
+    <span style="font-size:11px;color:#888" data-i18n="Database:|数据库：">Database:</span>
+    <button class="mode-btn" data-mode="local" onclick="setRunMode('local')" data-i18n="Local DB|本地库">Local DB</button>
+    <button class="mode-btn" data-mode="ncbi" onclick="setRunMode('ncbi')" data-i18n="NCBI online|NCBI 在线">NCBI online</button>
+    <span id="modeHint" style="font-size:11px;color:#888"></span>
+  </div>
+  <div style="margin-top:8px">
+    <span style="font-size:11px;color:#888" data-i18n="Quick fill:|快捷填充：">Quick fill: </span>
+    <button class="ex-btn" onclick="loadExample('tmv')">TMV</button>
+    <button class="ex-btn" onclick="loadExample('pvy')">PVY</button>
+    <button class="ex-btn" onclick="loadExample('cmv')">CMV</button>
+    <button class="ex-btn" onclick="loadExample('pstvd')">PSTVd</button>
+    <button class="ex-btn" onclick="loadExample('mix')" style="background:#e3f2fd;font-weight:600" data-i18n="Mix All|全部混合">Mix All</button>
+    <button class="ex-btn" onclick="clearInput()" style="color:#dc3545" data-i18n="Clear|清空">Clear</button>
+    <button class="ex-btn" onclick="copySequence()" title="Copy the sequence in the box" data-i18n-title="Copy the sequence in the box|复制框内序列" data-i18n="📋 Copy sequence|📋 复制序列">📋 Copy sequence</button>
+    <span id="copyHint" style="font-size:11px;color:#27ae60;margin-left:4px"></span>
+  </div>
+  <div style="font-size:11px;color:#888;margin-top:4px" id="inputStatus">No input selected</div>
+</div>
+
+<!-- ── Submit ── -->
+<div class="c" id="submitCard">
+  <h3>2. <span id="runLabel">Classify</span></h3>
+  <div id="taxablastParamsCard" style="display:none;margin:0 0 12px">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+      <div style="min-width:220px">
+        <label style="font-size:12px;color:#666;display:block" data-i18n="BLAST task|比对类型">BLAST task</label>
+        <select id="taxaTask" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;font-size:13px">
+          <option value="blastn" data-i18n="blastn — nucleotide → nucleotide|blastn — 核苷酸 → 核苷酸" selected>blastn — nucleotide → nucleotide</option>
+          <option value="megablast" data-i18n="megablast — closely related, fast|megablast — 相近序列（快）">megablast — closely related, fast</option>
+          <option value="dc-megablast" data-i18n="dc-megablast — divergent, slow|dc-megablast — 远缘（慢）">dc-megablast — divergent, slow</option>
+          <option value="blastp" data-i18n="blastp — protein → protein|blastp — 蛋白 → 蛋白">blastp — protein → protein</option>
+          <option value="blastx" data-i18n="blastx — 6-frame nucleotide → protein|blastx — 六框翻译 → 蛋白">blastx — 6-frame nucleotide → protein</option>
+        </select>
+      </div>
+      <div style="min-width:110px">
+        <label style="font-size:12px;color:#666;display:block" data-i18n="Max target sequences|最多命中序列">Max target sequences</label>
+        <input type="number" id="taxaMaxTarget" value="25" min="1" max="500" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;font-size:13px">
+      </div>
+      <div style="min-width:100px">
+        <label style="font-size:12px;color:#666;display:block" data-i18n="Max HSPs per hit|每条命中 HSP">Max HSPs per hit</label>
+        <input type="number" id="taxaMaxHsps" value="25" min="1" max="100" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;font-size:13px">
+      </div>
+    </div>
+    <div class="meta" style="margin-top:8px" data-i18n="Plain FASTA only on this tab (no gzip/zstd); up to 100 records per job. Sequences stay on this server.|此标签仅支持纯 FASTA（不支持 gzip/zstd）；单任务最多 100 条序列。序列不出本服务器。">Plain FASTA only on this tab (no gzip/zstd); up to 100 records per job. Sequences stay on this server.</div>
+  </div>
+  <div id="validationParamsCard" style="display:none;margin:0 0 12px">
+    <div style="font-size:12px;color:#666;margin-bottom:6px" data-i18n="Tests to run (multiple allowed)|要运行的验证（可多选）">Tests to run (multiple allowed)</div>
+    <div>
+      <label class="val-chk"><input type="checkbox" id="valChkCdd" checked onchange="syncModeUI()"><span data-i18n="CDD / HMM domain|CDD / HMM 结构域">CDD / HMM domain</span></label>
+      <label class="val-chk"><input type="checkbox" id="valChkBlastn" checked onchange="syncModeUI()"><span>BLASTN <span style="font-size:11px;color:#888">nt→nt</span></span></label>
+      <label class="val-chk"><input type="checkbox" id="valChkBlastx" checked onchange="syncModeUI()"><span>BLASTX <span style="font-size:11px;color:#888">nt→aa</span></span></label>
+    </div>
+    <div class="meta" style="margin-top:6px" data-i18n="One sequence, one run: domain (CDD/PVDB HMM) + nucleotide similarity (BLASTN) + protein similarity (BLASTX) in a single result page.|一条序列一次运行：结构域（CDD/PVDB HMM）+ 核酸相似性（BLASTN）+ 蛋白相似性（BLASTX），结果同页展示。">One sequence, one run: domain (CDD/PVDB HMM) + nucleotide similarity (BLASTN) + protein similarity (BLASTX) in a single result page.</div>
+  </div>
+  <button class="btn-go" id="goBtn" disabled onclick="startJob()"><span id="btnLabel">Classification</span></button>
+  <div id="statusDiv" style="margin-top:10px"></div>
+</div>
+
+<!-- ── Primer-specific parameters (visible only on primer tab) ── -->
+<div class="c" id="primerParamsCard" style="display:none">
+  <h3 data-i18n="Primer Design Parameters|引物设计参数">Primer Design Parameters</h3>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+    <div style="flex:1;min-width:120px">
+      <label style="font-size:12px;color:#666;display:block" data-i18n="Species Name (optional)|物种名（可选）">Species Name (optional)</label>
+      <input type="text" id="primerSpeciesName" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;font-size:13px" placeholder="e.g. Tobacco mosaic virus" data-i18n-ph="e.g. Tobacco mosaic virus|例如 Tobacco mosaic virus">
+    </div>
+    <div style="min-width:110px">
+      <label style="font-size:12px;color:#666;display:block" data-i18n="Design Mode|设计模式">Design Mode</label>
+      <select id="primerMode" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;font-size:13px">
+        <option value="PCR">PCR</option>
+        <option value="qPCR" data-i18n="qPCR (+probe)|qPCR（+探针）">qPCR (+probe)</option>
+      </select>
+    </div>
+    <div style="min-width:60px">
+      <label style="font-size:12px;color:#666;display:block" data-i18n="Pairs|对数">Pairs</label>
+      <input type="number" id="primerNumPairs" value="5" min="1" max="20" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:4px;font-size:13px">
+    </div>
+    <div style="min-width:80px">
+      <label style="font-size:12px;color:#666;display:block" data-i18n="Product (min-max bp)|产物长度（最小-最大 bp）">Product (min-max bp)</label>
+      <div style="display:flex;gap:4px">
+        <input type="number" id="primerProdMin" value="250" min="60" max="2000" style="width:50%;padding:8px;border:1px solid #ddd;border-radius:4px;font-size:13px">
+        <input type="number" id="primerProdMax" value="1000" min="80" max="5000" style="width:50%;padding:8px;border:1px solid #ddd;border-radius:4px;font-size:13px">
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── Results (per-tab) ── -->
+<div class="c" id="resultCard" style="display:none">
+  <h3><span data-i18n="Results|结果">Results</span> <span id="jobIdLabel" style="font-size:11px;color:#888"></span></h3>
+  <div id="resultContent"></div>
+</div>
+
+<!-- ── Validation results (CDD/HMM + BLASTN + BLASTX merged into one card) ── -->
+<div class="c" id="validationResultCard" style="display:none">
+  <h3><span data-i18n="Validation Results|病毒验证结果">Validation Results</span> <span id="validationJobIdLabel" style="font-size:11px;color:#888"></span></h3>
+  <div class="val-section" id="valSectionCdd">
+    <h4><span data-i18n="Conserved Domains|保守结构域">Conserved Domains</span> <span class="val-sub-badge">CDD / HMM</span> <span id="cddJobIdLabel" style="font-size:11px;color:#888;font-weight:400"></span></h4>
+    <div id="cddResultContent"></div>
+  </div>
+  <div class="val-section" id="valSectionBlastn">
+    <h4><span data-i18n="BLASTN Hits|BLASTN 命中">BLASTN Hits</span> <span class="val-sub-badge">nt→nt</span> <span id="blastnJobIdLabel" style="font-size:11px;color:#888;font-weight:400"></span></h4>
+    <div id="blastnResultContent"></div>
+  </div>
+  <div class="val-section" id="valSectionBlastx">
+    <h4><span data-i18n="BLASTX Hits|BLASTX 命中">BLASTX Hits</span> <span class="val-sub-badge">nt→aa</span> <span id="blastxJobIdLabel" style="font-size:11px;color:#888;font-weight:400"></span></h4>
+    <div id="blastxResultContent"></div>
+  </div>
+</div>
+
+<!-- ── Primer results ── -->
+<div class="c" id="primerResultCard" style="display:none">
+  <h3><span data-i18n="Primer Design Results|引物设计结果">Primer Design Results</span> <span id="primerJobIdLabel" style="font-size:11px;color:#888"></span></h3>
+  <div id="primerResultContent"></div>
+</div>
+
+<div class="c admin-only" id="tasksCard" style="display:none">
+  <h3><span data-i18n="Task Center|任务中心">Task Center</span>
+    <span style="font-size:11px;color:#888;font-weight:400" data-i18n="administrator view · live queue · history · auto-refresh 5s|管理员视图 · 实时队列 · 历史 · 每 5 秒自动刷新">administrator view &middot; live queue &middot; history &middot; auto-refresh 5s</span>
+    <span style="float:right;display:flex;gap:6px;flex-wrap:wrap">
+      <button class="ex-btn" type="button" onclick="refreshTasks(false)" data-i18n="Refresh|刷新">Refresh</button>
+      <button class="ex-btn" type="button" onclick="refreshTasks(true)" data-i18n="Full history|完整历史">Full history</button>
+      <button class="ex-btn" type="button" style="color:#dc3545" onclick="clearTaskHistory()" data-i18n="Clear history|清空历史">Clear history</button>
+    </span>
+  </h3>
+  <div class="admin-only" id="taskAdminRow" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:-2px 0 10px">
+    <input type="password" id="taskAdminToken" placeholder="Admin token (PVDB_ADMIN_TOKEN)" data-i18n-ph="Admin token (PVDB_ADMIN_TOKEN)|管理员令牌（PVDB_ADMIN_TOKEN）" autocomplete="off" spellcheck="false"
+           style="flex:1;min-width:220px;padding:6px 9px;border:1px solid #ddd;border-radius:5px;font-size:12px">
+    <button class="ex-btn" type="button" onclick="saveTaskToken()" data-i18n="Save token|保存令牌">Save token</button>
+    <button class="ex-btn" type="button" onclick="clearTaskToken()" data-i18n="Clear|清空">Clear</button>
+    <span id="taskTokenState" style="font-size:11px;color:#888"></span>
+  </div>
+  <div id="tasksContent" style="font-size:13px"><div style="color:#888" data-i18n="Loading…|加载中…">Loading&hellip;</div></div>
+</div>
+
+<!-- ── TaxaBLAST results (same card pattern as other tabs) ── -->
+<div class="c" id="taxablastResultCard" style="display:none">
+  <h3><span data-i18n="TaxaBLAST Hits|TaxaBLAST 命中">TaxaBLAST Hits</span> <span id="taxablastJobIdLabel" style="font-size:11px;color:#888"></span></h3>
+  <div id="taxablastResultContent"></div>
+</div>
+
+<!-- ── ORF Annotation (embedded orfann app, lazy-loaded; standalone /orfann/ card) ── -->
+<div class="c embed-card" id="orfannEmbedCard" style="display:none">
+  <iframe id="orfannFrame" class="embed-frame" title="ORF Annotation" data-src="/orfann/?embed=1"></iframe>
+</div>
+
+<!-- ── NCBI Submission (embedded ncbisub app, lazy-loaded; standalone /ncbisub/ card) ── -->
+<div class="c embed-card" id="ncbisubEmbedCard" style="display:none">
+  <iframe id="ncbisubFrame" class="embed-frame" title="NCBI Submission" data-src="/ncbisub/?embed=1"></iframe>
+</div>
+
+</div>
+
+<script>
+// ── Global state ──
+var ACTIVE_TAB = 'identify';      // 顶层标签：identify | validation | taxablast | primer | orfann | ncbisub | tasks
+var ACTIVE_TOOL = 'identify';     // 当前工具：identify | cdd | blastn | blastx | taxablast | primer | orfann | ncbisub | tasks
+var EXAMPLES = {};
+var SANKEY_DATA = {};
+var POLL_TOKENS = {};             // tool → 当前轮询的 jobId（新提交覆盖后旧轮询自动退出）
+var CURRENT_IDENTIFY_JOB = null;  // 当前 Identify 结果 job id（用于一键分析）
+var CURRENT_ORFANN_JOB = null;    // 当前 ORF Annotation 结果 job id（→ NCBI 提交）
+var _pendingOrfannFill = null;    // Identify → ORF 标签的待投递序列
+var RENDER_CACHE = {};            // tool → {data, jobId, lang}：切换语言/回切标签时重绘
+
+// ── i18n helpers（与站内 i18n.js 共用 localStorage 键 pvdb_lang，默认英文） ──
+function _readLang() { try { return localStorage.getItem('pvdb_lang') || 'en'; } catch (e) { return 'en'; } }
+var LANG = _readLang();
+function isZh() { return LANG === 'zh'; }
+function T(en, zh) { return isZh() ? zh : en; }
+
+// ── Tab descriptions ──
+var TAB_INFO = {
+  validation: { hero_en: "Virus validation — domain search (CDD / PVDB HMM) + BLASTN (nt) + BLASTX (aa) in one run",
+                hero_zh: "病毒验证——结构域检索（CDD / PVDB HMM）+ BLASTN（核酸）+ BLASTX（蛋白）一次运行",
+                hint_en: "FASTA nucleotide (or protein for CDD/HMM): domain + nucleotide + protein evidence", hint_zh: "FASTA 核苷酸（CDD/HMM 也支持蛋白）：结构域 + 核酸 + 蛋白证据",
+                btn_en: "Run Validation", btn_zh: "开始验证", route: "", poll: "", label_en: "Validation", label_zh: "验证" },
+  identify:  { hero_en: "Taxonomic classification — k-mer matching against the 910 MB plant virus reference database",
+               hero_zh: "分类学鉴定——对 910 MB 植物病毒参考数据库做 k-mer 比对",
+               hint_en: "FASTA nucleotide sequences (contigs/scaffolds/genomes)", hint_zh: "FASTA 核苷酸序列（contig/scaffold/基因组）",
+               btn_en: "Classification", btn_zh: "开始分类", route: "/identify/classify", poll: "/identify/status/", label_en: "Classify", label_zh: "分类" },
+  cdd:       { hero_en: "Conserved Domain Database — local RPS-BLAST (NCBI CDD PSSM), nucleotide auto-translated 6-frame",
+               hero_zh: "保守结构域数据库——本地 RPS-BLAST（NCBI CDD PSSM），核苷酸自动六框翻译",
+               hint_en: "Protein or nucleotide FASTA (nucleotide → 6-frame protein)", hint_zh: "蛋白或核苷酸 FASTA（核苷酸→六框蛋白）",
+               btn_en: "Domain Search", btn_zh: "结构域检索", route: "/identify/cdd", poll: "/identify/cdd_status/", label_en: "Search Domains", label_zh: "检索结构域" },
+  blastn:    { hero_en: "BLASTN — local curated plant-virus genomes (12,184) or NCBI core_nt",
+               hero_zh: "BLASTN——本地精选植物病毒基因组（12,184 条）或 NCBI core_nt",
+               hint_en: "FASTA nucleotide sequence", hint_zh: "FASTA 核苷酸序列",
+               btn_en: "BLASTN Search", btn_zh: "BLASTN 检索", route: "/identify/blastn", poll: "/identify/blast_status/", label_en: "BLASTN", label_zh: "BLASTN" },
+  primer:    { hero_en: "Primer Design — design PCR/qPCR primers from your sequences using Primer3",
+               hero_zh: "引物设计——用 Primer3 从你的序列设计 PCR/qPCR 引物",
+               hint_en: "FASTA nucleotide sequence(s) for primer design", hint_zh: "用于引物设计的 FASTA 核苷酸序列",
+               btn_en: "Design Primers", btn_zh: "设计引物", route: "/identify/primer_design", poll: "/identify/primer_status/", label_en: "Design", label_zh: "设计" },
+  blastx:    { hero_en: "BLASTX — local refprot viral protein DB (712k, DIAMOND) or NCBI nr",
+               hero_zh: "BLASTX——本地病毒蛋白参考库（712k，DIAMOND）或 NCBI nr",
+               hint_en: "FASTA nucleotide sequence", hint_zh: "FASTA 核苷酸序列",
+               btn_en: "BLASTX Search", btn_zh: "BLASTX 检索", route: "/identify/blastx", poll: "/identify/blast_status/", label_en: "BLASTX", label_zh: "BLASTX" },
+  taxablast: { hero_en: "TaxaBLAST — ICTV VMR MSL41 exemplar reference, BLAST hits annotated with full ICTV lineage (local container, sequences stay on this server)",
+               hero_zh: "TaxaBLAST——ICTV VMR MSL41 代表参考序列，BLAST 命中带完整 ICTV 分类谱系（本地容器，序列不出服务器）",
+               hint_en: "FASTA nucleotide or protein sequences (depends on BLAST task)", hint_zh: "FASTA 核酸或蛋白序列（取决于比对类型）",
+               btn_en: "Run TaxaBLAST", btn_zh: "运行 TaxaBLAST", route: "/taxablast/api/jobs", poll: "/taxablast/api/jobs/", label_en: "TaxaBLAST", label_zh: "TaxaBLAST" },
+  orfann:    { hero_en: "ORF Annotation — six-frame ORF prediction and protein annotation (embedded /orfann/ service)",
+               hero_zh: "ORF 注释——六框 ORF 预测与蛋白注释（内嵌 /orfann/ 服务）",
+               hint_en: "", hint_zh: "", btn_en: "Run", btn_zh: "运行", route: "", poll: "", label_en: "ORF Annotation", label_zh: "ORF 注释" },
+  ncbisub:   { hero_en: "NCBI Submission — GenBank submission package builder (embedded /ncbisub/ service)",
+               hero_zh: "NCBI 提交——GenBank 提交包构建（内嵌 /ncbisub/ 服务）",
+               hint_en: "", hint_zh: "", btn_en: "Run", btn_zh: "运行", route: "", poll: "", label_en: "NCBI Submission", label_zh: "NCBI 提交" },
+  tasks:     { hero_en: "Task Center — current job, queue, and history of the last hour",
+               hero_zh: "任务中心——当前任务、队列与最近一小时历史",
+               hint_en: "", hint_zh: "", btn_en: "Run", btn_zh: "运行", route: "", poll: "", label_en: "Run", label_zh: "运行" }
+};
+function activeTool() { return ACTIVE_TAB === 'validation' ? (ACTIVE_TOOL || 'cdd') : ACTIVE_TAB; }
+function tabInfo(k) {  var i = TAB_INFO[k] || TAB_INFO.identify;
+  return { hero: T(i.hero_en, i.hero_zh), hint: T(i.hint_en, i.hint_zh),
+           btn: T(i.btn_en, i.btn_zh), label: T(i.label_en, i.label_zh),
+           route: i.route, poll: i.poll };
+}
+// Validation 页内的三个工具（CDD / BLASTN / BLASTX）用复选框多选
+var VAL_TOOL_CHECK = {cdd: 'valChkCdd', blastn: 'valChkBlastn', blastx: 'valChkBlastx'};
+function valSelectedTools() {
+  return ['cdd', 'blastn', 'blastx'].filter(function (t) {
+    var el = document.getElementById(VAL_TOOL_CHECK[t]);
+    return !el || el.checked;
+  });
+}
+function setValChecks(list) {
+  ['cdd', 'blastn', 'blastx'].forEach(function (t) {
+    var el = document.getElementById(VAL_TOOL_CHECK[t]);
+    if (el) el.checked = list.indexOf(t) >= 0;
+  });
+}
+function _resetRunBtn() {
+  var b = document.getElementById('goBtn');
+  if (b) b.disabled = false;
+  var l = document.getElementById('btnLabel');
+  if (l) l.textContent = tabInfo(ACTIVE_TAB).btn;
+}
+/* 输入格式提示随标签变化（TaxaBLAST 不支持压缩包） */
+function syncFileHint() {
+  var el = document.getElementById('fileFormatHint');
+  if (!el) return;
+  el.textContent = (ACTIVE_TAB === 'taxablast')
+    ? T('Plain FASTA only on this tab (.fa/.fasta/.fna/.fas/.faa/.txt); no gzip/zstd.',
+        '此标签仅支持纯 FASTA（.fa/.fasta/.fna/.fas/.faa/.txt）；不支持 gzip/zstd。')
+    : T('FASTA (plain), or gzip .gz/.bgz, zstd .zst/.zstd, bzip2 .bz2 or xz .xz compressed — decompressed automatically on the server.',
+        'FASTA（纯文本），或 gzip .gz/.bgz、zstd .zst/.zstd、bzip2 .bz2、xz .xz 压缩——服务器自动解压。');
+}
+
+function isAdmin() {
+  try {
+    if (window.PVDB_mode && typeof window.PVDB_mode.isAdmin === 'function') {
+      return window.PVDB_mode.isAdmin() === true;
+    }
+  } catch (e) {}
+  try {
+    return document.documentElement.getAttribute('data-pvdb-admin') === '1';
+  } catch (e) { return false; }
+}
+
+function _ncbisubJobQuery() {
+  var qs = ['embed=1'];
+  if (CURRENT_IDENTIFY_JOB) qs.push('identify_job=' + encodeURIComponent(CURRENT_IDENTIFY_JOB));
+  if (CURRENT_ORFANN_JOB) qs.push('orfann_job=' + encodeURIComponent(CURRENT_ORFANN_JOB));
+  if (CURRENT_IDENTIFY_JOB || CURRENT_ORFANN_JOB) qs.push('mode=job');
+  return '/ncbisub/?' + qs.join('&');
+}
+function _ncbisubPrefillPayload() {
+  return {type: 'identify:ncbisub-prefill', identify_job: CURRENT_IDENTIFY_JOB || '',
+          orfann_job: CURRENT_ORFANN_JOB || '', mode: 'job'};
+}
+function _postNcbisubPrefill() {
+  var f = document.getElementById('ncbisubFrame');
+  if (!f || !f.getAttribute('src')) return;
+  try { f.contentWindow.postMessage(_ncbisubPrefillPayload(), location.origin); } catch (e) {}
+}
+function _syncNcbisubPrefill() { _postNcbisubPrefill(); }
+function _seedOrfannSequence(name, fasta) {
+  _pendingOrfannFill = {type: 'identify:orfann-fill', name: name || '', fasta: fasta || ''};
+  var f = document.getElementById('orfannFrame');
+  if (!f) return;
+  if (!f._handoffBound) {
+    f._handoffBound = true;
+    f.addEventListener('load', function () {
+      if (_pendingOrfannFill) setTimeout(_postOrfannFill, 250);
+    });
+  }
+  setTimeout(_postOrfannFill, 60);
+  setTimeout(_postOrfannFill, 500);
+}
+function _postOrfannFill() {
+  var f = document.getElementById('orfannFrame');
+  if (!f || !f.getAttribute('src') || !_pendingOrfannFill) return;
+  try { f.contentWindow.postMessage(_pendingOrfannFill, location.origin); } catch (e) {}
+}
+function openNcbisubTab(ev) {
+  if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1)) return true;
+  if (ev) ev.preventDefault();
+  var f = document.getElementById('ncbisubFrame');
+  if (f) {
+    var qs = ['embed=1'];
+    if (CURRENT_IDENTIFY_JOB) qs.push('identify_job=' + encodeURIComponent(CURRENT_IDENTIFY_JOB));
+    if (CURRENT_ORFANN_JOB) qs.push('orfann_job=' + encodeURIComponent(CURRENT_ORFANN_JOB));
+    if (CURRENT_IDENTIFY_JOB || CURRENT_ORFANN_JOB) qs.push('mode=job');
+    f.setAttribute('src', '/ncbisub/?' + qs.join('&'));
+  }
+  switchTab('ncbisub');
+  return false;
+}
+function loadEmbedTab(tab) {
+  var iframe = document.getElementById(tab + 'Frame');
+  if (!iframe) return;
+  if (!iframe.getAttribute('src')) {
+    var src = iframe.getAttribute('data-src');
+    if (tab === 'ncbisub' && (CURRENT_IDENTIFY_JOB || CURRENT_ORFANN_JOB)) src = _ncbisubJobQuery();
+    iframe.setAttribute('src', src);
+    if (tab === 'ncbisub') {
+      iframe.addEventListener('load', function () { setTimeout(_postNcbisubPrefill, 250); });
+    }
+  } else if (tab === 'ncbisub') {
+    setTimeout(_postNcbisubPrefill, 50);
+  }
+}
+window.addEventListener('message', function (ev) {
+  if (ev.origin !== location.origin) return;
+  var d = ev.data || {};
+  if (d.type === 'identify:orfann-job' && d.job) {
+    CURRENT_ORFANN_JOB = d.job;
+    _syncNcbisubPrefill();
+  } else if (d.type === 'identify:orfann-to-ncbisub' && d.job) {
+    CURRENT_ORFANN_JOB = d.job;
+    switchTab('ncbisub');
+  }
+});
+
+function refreshCachedResults() {
+  var keys = (ACTIVE_TAB === 'validation') ? ['cdd', 'blastn', 'blastx'] : [activeTool()];
+  keys.forEach(function(k) {
+    var c = RENDER_CACHE[k];
+    if (c && c.lang !== LANG) {
+      try { renderResult(c.data, c.jobId, k); } catch (e) {}
+    }
+  });
+}
+
+function switchTab(tab) {
+  // DB BLAST 已并入 BLASTN 的 Local DB 模式（同一 local_blast 后端），旧深链兼容回落
+  if (tab === 'localblast') { tab = 'blastn'; RUN_MODE.blastn = 'local'; }
+  // CDD / BLASTN / BLASTX 合并进 Validation 页：旧 tab 深链落到 validation 并只勾选该工具
+  if (tab === 'cdd' || tab === 'blastn' || tab === 'blastx') {
+    setValChecks([tab]);
+    ACTIVE_TOOL = tab;
+    ACTIVE_TAB = 'validation';
+  } else {
+    ACTIVE_TAB = tab;
+    ACTIVE_TOOL = (tab === 'validation') ? (isModeTab(ACTIVE_TOOL) ? ACTIVE_TOOL : 'cdd') : tab;
+  }
+  // 任务中心是管理员视图：非管理员即使通过 ?tab=tasks 深链也回落到分类页
+  if (ACTIVE_TAB === 'tasks' && !isAdmin()) { ACTIVE_TAB = 'identify'; ACTIVE_TOOL = 'identify'; }
+  document.querySelectorAll('.tab-nav button').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.tab === ACTIVE_TAB);
+  });
+  var info = tabInfo(ACTIVE_TAB);
+  document.getElementById('heroDesc').textContent = info.hero;
+  document.getElementById('inputHint').textContent = info.hint;
+  document.getElementById('runLabel').textContent = info.label;
+  document.getElementById('btnLabel').textContent = info.btn;
+  updateInputStatus();
+  // Hide ALL result cards, then show the right one
+  ['resultCard', 'validationResultCard', 'primerResultCard', 'tasksCard', 'taxablastResultCard', 'orfannEmbedCard', 'ncbisubEmbedCard'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  var isEmbedTab = (ACTIVE_TAB === 'tasks' || ACTIVE_TAB === 'orfann' || ACTIVE_TAB === 'ncbisub');
+  document.getElementById('inputCard').style.display = isEmbedTab ? 'none' : 'block';
+  document.getElementById('submitCard').style.display = isEmbedTab ? 'none' : 'block';
+  var cardMap = {identify: 'resultCard', validation: 'validationResultCard', primer: 'primerResultCard', taxablast: 'taxablastResultCard', orfann: 'orfannEmbedCard', ncbisub: 'ncbisubEmbedCard', tasks: 'tasksCard'};
+  var target = cardMap[ACTIVE_TAB];
+  if (target) {
+    var showCard = true;
+    if (ACTIVE_TAB === 'validation') {
+      showCard = ['cdd', 'blastn', 'blastx'].some(function(t) {
+        var el = document.getElementById(t + 'ResultContent');
+        return el && el.innerHTML.trim();
+      });
+    }
+    if (showCard) {
+      document.getElementById(target).style.display = 'block';
+      if (ACTIVE_TAB === 'orfann' || ACTIVE_TAB === 'ncbisub') loadEmbedTab(ACTIVE_TAB);
+    }
+  }
+  document.getElementById('statusDiv').innerHTML = '';
+  document.getElementById('validationParamsCard').style.display = (ACTIVE_TAB === 'validation') ? 'block' : 'none';
+  document.getElementById('primerParamsCard').style.display = (ACTIVE_TAB === 'primer') ? 'block' : 'none';
+  document.getElementById('taxablastParamsCard').style.display = (ACTIVE_TAB === 'taxablast') ? 'block' : 'none';
+  syncFileHint();
+  if (ACTIVE_TAB === 'tasks') refreshTasks();
+  refreshCachedResults();
+  syncModeUI();
+}
+
+// ── Local DB vs NCBI online（Validation 页三个工具共用一个模式开关） ──
+var RUN_MODE = {cdd: 'local', blastn: 'local', blastx: 'local'};
+var VAL_MODE = 'local';
+var CAPS = null;
+fetch('/identify/capabilities').then(function(r){ return r.json(); }).then(function(d){
+  CAPS = d || {};
+  ['cdd', 'blastn', 'blastx'].forEach(function(t){
+    if ((CAPS[t] || {}).local === false) RUN_MODE[t] = 'ncbi';
+  });
+  if (RUN_MODE.cdd === 'ncbi' && RUN_MODE.blastn === 'ncbi' && RUN_MODE.blastx === 'ncbi') VAL_MODE = 'ncbi';
+  syncModeUI();
+}).catch(function(){});
+function isModeTab(t) { return t === 'cdd' || t === 'blastn' || t === 'blastx'; }
+function setRunMode(mode) {
+  if (ACTIVE_TAB !== 'validation') return;
+  VAL_MODE = mode;
+  RUN_MODE.cdd = RUN_MODE.blastn = RUN_MODE.blastx = mode;
+  syncModeUI();
+}
+function _modeForTool(t) {
+  var c = (CAPS && CAPS[t]) || {};
+  return (VAL_MODE === 'local' && c.local === false) ? 'ncbi' : VAL_MODE;
+}
+function syncModeUI() {
+  var row = document.getElementById('modeRow');
+  if (!row) return;
+  if (ACTIVE_TAB !== 'validation') { row.style.display = 'none'; return; }
+  row.style.display = 'flex';
+  var tools = valSelectedTools();
+  var anyLocal = tools.some(function(t){ return !(CAPS && (CAPS[t] || {}).local === false); });
+  if (CAPS && VAL_MODE === 'local' && !anyLocal) { VAL_MODE = 'ncbi'; RUN_MODE.cdd = RUN_MODE.blastn = RUN_MODE.blastx = 'ncbi'; }
+  document.querySelectorAll('#modeRow .mode-btn').forEach(function(b){
+    var m = b.getAttribute('data-mode');
+    b.classList.toggle('on', VAL_MODE === m);
+    b.disabled = (m === 'local') && !!CAPS && !anyLocal;
+  });
+  var hint = '';
+  if (!CAPS) {
+    hint = T('checking local databases…', '正在检查本地数据库…');
+  } else if (!tools.length) {
+    hint = T('select at least one validation test', '请至少勾选一项验证');
+  } else if (VAL_MODE === 'ncbi') {
+    hint = T('NCBI online (BLASTN/BLASTX); CDD online may be blocked by reCAPTCHA',
+             'NCBI 在线（BLASTN/BLASTX）；CDD 在线可能被人机验证拦截');
+  } else {
+    var parts = tools.map(function(t){
+      var c = CAPS[t] || {};
+      if (t === 'cdd') {
+        if (c.engine === 'rpsblast') return 'CDD: RPS-BLAST';
+        if (c.engine === 'pvdb-hmm') return 'CDD: PVDB HMM pyhmmer (' + (c.hmm_layers || ['pfam', 'vog', 'vfam']).join('/') + ')';
+        if (c.engine === 'homology-transfer') return T('CDD: homology transfer (no HMM)', 'CDD：同源转移（无 HMM）');
+        return T('CDD: local unavailable', 'CDD：本地不可用');
+      }
+      if (t === 'blastn') return c.local ? T('BLASTN: local 12,184 genomes', 'BLASTN：本地 12,184 基因组') : T('BLASTN: NCBI only', 'BLASTN：仅 NCBI');
+      if (t === 'blastx') {
+        var eng = c.engine === 'diamond' ? 'DIAMOND' : 'BLASTX';
+        return c.local ? T('BLASTX: local refprot (' + eng + ', 712k)', 'BLASTX：本地 refprot（' + eng + '，712k）') : T('BLASTX: NCBI only', 'BLASTX：仅 NCBI');
+      }
+      return '';
+    }).filter(Boolean);
+    hint = T('local: ', '本地：') + parts.join(' · ');
+  }
+  document.getElementById('modeHint').textContent = hint;
+}
+function copySequence() {
+  var ta = document.getElementById('seqInput');
+  var txt = ta ? ta.value : '';
+  var hint = document.getElementById('copyHint');
+  function flash(msg) {
+    if (!hint) return;
+    hint.textContent = msg;
+    setTimeout(function(){ hint.textContent = ''; }, 1800);
+  }
+  if (!txt.trim()) { flash(T('Nothing to copy', '没有可复制的内容')); return; }
+  function fallback() {
+    ta.focus(); ta.select();
+    try { document.execCommand('copy'); flash(T('Copied ✓', '已复制 ✓')); }
+    catch (e) { flash(T('Copy failed — press Ctrl+C', '复制失败——请按 Ctrl+C')); }
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(function(){ flash(T('Copied ✓', '已复制 ✓')); }).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+// ── Helpers ──
+function escapeHtml(t) {
+  return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function clearInput() {
+  document.getElementById('seqInput').value = '';
+  document.getElementById('fileInput').value = '';
+  updateInputStatus();
+}
+
+function toggleKrona(id) {
+  var cb = document.getElementById('krona-unc-' + id);
+  var f = document.getElementById('krona-frame-' + id);
+  if (f) f.src = '/identify/krona/' + id + (cb && cb.checked ? '?unclassified=1' : '');
+}
+
+// ── Examples ──
+fetch('/identify/examples').then(function(r){return r.json()}).then(function(d){EXAMPLES = d || {}}).catch(function(){});
+// FASTA 源文件按 65 字符硬换行；粘进/填入后合并成整条序列，让文本框按容器宽度自动折行。
+function unwrapFasta(text) {
+  var out = [], cur = '';
+  String(text).split(/\r?\n/).forEach(function(line){
+    if (/^\s*>/.test(line)) {
+      if (cur) { out.push(cur); cur = ''; }
+      out.push(line.replace(/\s+$/, ''));
+    } else if (!line.trim()) {
+      if (cur) { out.push(cur); cur = ''; }
+    } else {
+      cur += line.trim();
+    }
+  });
+  if (cur) out.push(cur);
+  return out.join('\n') + (out.length ? '\n' : '');
+}
+function loadExample(key) {
+  var seq = EXAMPLES[key];
+  if (seq) { document.getElementById('seqInput').value = unwrapFasta(seq); updateInputStatus(); }
+  else { alert(T('Examples still loading, please retry', '示例仍在加载，请重试')); }
+}
+
+// 粘贴 FASTA 时同样去掉序列内部的硬换行（保留 > 标题行与记录分隔）
+document.addEventListener('DOMContentLoaded', function(){
+  var ta = document.getElementById('seqInput');
+  if (!ta) return;
+  ta.addEventListener('paste', function(e){
+    var txt = (e.clipboardData || window.clipboardData).getData('text');
+    if (!txt || txt.indexOf('>') === -1) return;
+    e.preventDefault();
+    var norm = unwrapFasta(txt);
+    if (norm.slice(-1) === '\n') norm = norm.slice(0, -1);
+    var s = ta.selectionStart, en = ta.selectionEnd;
+    ta.value = ta.value.slice(0, s) + norm + ta.value.slice(en);
+    ta.selectionStart = ta.selectionEnd = s + norm.length;
+    updateInputStatus();
+  });
+});
+
+function _fmtUploadSize(n) {
+  if (n > 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  if (n > 1024) return (n / 1024).toFixed(1) + ' KB';
+  return n + ' B';
+}
+function _isCompressedName(name) {
+  return /\.(gz|gzip|bgz|bgzf|zst|zstd|bz2|xz)$/i.test(name || '');
+}
+function updateInputStatus() {
+  var file = document.getElementById('fileInput').files[0];
+  var hasFile = !!file;
+  var hasSeq = !!document.getElementById('seqInput').value.trim();
+  document.getElementById('goBtn').disabled = !(hasFile || hasSeq);
+  var fnEl = document.getElementById('fileNameDisplay');
+  if (fnEl) fnEl.textContent = file ? file.name : T('No file chosen', '未选择任何文件');
+  var st = document.getElementById('inputStatus');
+  if (hasFile) {
+    st.textContent = T('File selected: ', '已选择文件：') + file.name + ' (' + _fmtUploadSize(file.size) + ')'
+      + (_isCompressedName(file.name) ? T(' — compressed, decompressed on the server', ' — 压缩文件，服务器自动解压') : '');
+  }
+  else if (hasSeq) st.textContent = T('Sequence pasted (', '已粘贴序列（') + document.getElementById('seqInput').value.length + T(' chars)', ' 字符）');
+  else st.textContent = T('No input selected', '未选择输入');
+}
+
+// ── Validation tab: run CDD/HMM + BLASTN + BLASTX (any checked subset) in one click ──
+async function startValidation() {
+  var status = document.getElementById('statusDiv');
+  status.innerHTML = '';
+  var tools = valSelectedTools();
+  if (!tools.length) {
+    status.innerHTML = '<span class="err">' + T('Select at least one validation test.', '请至少勾选一项验证。') + '</span>';
+    return;
+  }
+  var btn = document.getElementById('goBtn');
+  var labelEl = document.getElementById('btnLabel');
+  var file = document.getElementById('fileInput').files[0];
+  var seq = document.getElementById('seqInput').value.trim();
+  if (!file && !seq) {
+    status.innerHTML = '<span class="err">' + T('Please upload a FASTA file or paste sequences.', '请上传 FASTA 文件或粘贴序列。') + '</span>';
+    return;
+  }
+  btn.disabled = true;
+  labelEl.textContent = T('Submitting...', '提交中…');
+  // 新一次运行覆盖旧结果与旧轮询
+  ['cdd', 'blastn', 'blastx'].forEach(function(t) {
+    POLL_TOKENS[t] = null;
+    var el = document.getElementById(t + 'ResultContent');
+    if (el) el.innerHTML = '';
+    var lbl = document.getElementById(t + 'JobIdLabel');
+    if (lbl) lbl.textContent = '';
+    var sec = document.getElementById({cdd: 'valSectionCdd', blastn: 'valSectionBlastn', blastx: 'valSectionBlastx'}[t]);
+    if (sec) sec.style.display = tools.indexOf(t) >= 0 ? 'block' : 'none';
+  });
+  document.getElementById('validationResultCard').style.display = 'block';
+  var valLbl = document.getElementById('validationJobIdLabel');
+  if (valLbl) valLbl.textContent = '';
+  tools.forEach(function(t) {
+    getResultEl(t).innerHTML = '<div class="progress"><div class="progress-bar" style="width:5%">' + T('Submitting...', '提交中…') + '</div></div>';
+    var lbl = document.getElementById(t + 'JobIdLabel');
+    if (lbl) lbl.textContent = '';
+  });
+
+  var results = await Promise.all(tools.map(async function(t) {
+    var info = TAB_INFO[t];
+    var mode = _modeForTool(t);
+    try {
+      var resp;
+      if (file) {
+        var fd = new FormData();
+        fd.append('file', file);
+        fd.append('mode', mode);
+        resp = await fetch(info.route, {method: 'POST', body: fd});
+      } else {
+        resp = await fetch(info.route, {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({sequence: seq, mode: mode})
+        });
+      }
+      var data = await resp.json();
+      return {tool: t, data: data, status: resp.status};
+    } catch (e) {
+      return {tool: t, error: e.message};
+    }
+  }));
+  results.forEach(function(r) {
+    var el = getResultEl(r.tool);
+    if (r.error != null) {
+      el.innerHTML = '<span class="err">' + escapeHtml(r.error) + '</span>';
+      return;
+    }
+    if (r.data.error) {
+      el.innerHTML = '<span class="err">' + escapeHtml(r.data.error) + '</span>';
+      return;
+    }
+    pollJob(r.data.job_id, r.tool);
+  });
+  btn.disabled = false;
+  labelEl.textContent = tabInfo(ACTIVE_TAB).btn;
+}
+
+// ── Job submission ──
+async function startJob() {
+  if (ACTIVE_TAB === 'validation') return startValidation();
+  var btn = document.getElementById('goBtn');
+  var info = tabInfo(ACTIVE_TAB);
+  btn.disabled = true;
+  document.getElementById('btnLabel').textContent = T('Submitting...', '提交中…');
+  var status = document.getElementById('statusDiv');
+  status.innerHTML = '';
+
+  try {
+    var resp;
+    var file = document.getElementById('fileInput').files[0];
+    // TaxaBLAST tab: multipart to /taxablast/api/jobs (files / task / max_target_seqs / max_hsps)
+    if (ACTIVE_TAB === 'taxablast') {
+      var _tseq = document.getElementById('seqInput').value.trim();
+      if (!_tseq && !file) { status.innerHTML = '<span class="err">' + T('Please upload a FASTA file or paste sequences.', '请上传 FASTA 文件或粘贴序列。') + '</span>'; btn.disabled = false; document.getElementById('btnLabel').textContent = info.btn; return; }
+      var _tfd = new FormData();
+      if (file) { _tfd.append('files', file, file.name); }
+      else { _tfd.append('files', new File([_tseq + '\n'], 'pasted.fasta', {type: 'text/plain'})); }
+      _tfd.append('task', document.getElementById('taxaTask').value);
+      _tfd.append('max_target_seqs', document.getElementById('taxaMaxTarget').value);
+      _tfd.append('max_hsps', document.getElementById('taxaMaxHsps').value);
+      _tfd.append('name', '');
+      resp = await fetch(info.route, {method: 'POST', body: _tfd});
+    } else if (ACTIVE_TAB === 'primer') {
+      var _pseq = document.getElementById('seqInput').value.trim();
+      if (!_pseq && !file) { status.innerHTML = '<span class="err">' + T('Please upload a FASTA file or paste sequences.', '请上传 FASTA 文件或粘贴序列。') + '</span>'; btn.disabled = false; document.getElementById('btnLabel').textContent = info.btn; return; }
+      var _pfd = new FormData();
+      if (file) { _pfd.append('file', file); }
+      else { _pfd.append('sequence', _pseq); }
+      _pfd.append('species_name', document.getElementById('primerSpeciesName').value);
+      _pfd.append('mode', document.getElementById('primerMode').value);
+      _pfd.append('num_pairs', document.getElementById('primerNumPairs').value);
+      _pfd.append('prod_min', document.getElementById('primerProdMin').value);
+      _pfd.append('prod_max', document.getElementById('primerProdMax').value);
+      resp = await fetch(info.route, {method: 'POST', body: _pfd});
+    } else if (file) {
+      var fd = new FormData(); fd.append('file', file);
+      if (isModeTab(ACTIVE_TAB)) fd.append('mode', RUN_MODE[ACTIVE_TAB]);
+      resp = await fetch(info.route, {method: 'POST', body: fd});
+    } else {
+      var seq = document.getElementById('seqInput').value.trim();
+      var payload = {sequence: seq};
+      if (isModeTab(ACTIVE_TAB)) payload.mode = RUN_MODE[ACTIVE_TAB];
+      resp = await fetch(info.route, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+    }
+    var data = await resp.json();
+    if (data.error) {
+      status.innerHTML = '<span class="err">' + escapeHtml(data.error) + '</span>';
+      btn.disabled = false; document.getElementById('btnLabel').textContent = info.btn;
+      return;
+    }
+    if (ACTIVE_TAB === 'taxablast') {
+      var tjob = data.job || {};
+      if (!tjob.id) throw new Error(T('Unexpected TaxaBLAST response', 'TaxaBLAST 返回格式异常'));
+      status.innerHTML = '<div class="progress"><div class="progress-bar" style="width:10%">' + T('Queued...', '排队中…') + '</div></div>'
+        + '<div style="font-size:11px;color:#888;margin-top:4px">' + T('Results are kept for ' + (tjob.retention_days || 30) + ' days', '结果保留 ' + (tjob.retention_days || 30) + ' 天') + '</div>';
+      pollTaxablast(tjob.id);
+      return;
+    }
+    status.innerHTML = '<div class="progress"><div class="progress-bar" style="width:10%">' + T('Queued...', '排队中…') + '</div></div>'
+      + '<div style="font-size:11px;color:#888;margin-top:4px">' + T('Results auto-delete in 2 hours', '结果将在 2 小时后自动删除') + '</div>';
+    pollJob(data.job_id, ACTIVE_TAB);
+    _resetRunBtn();
+  } catch(e) {
+    status.innerHTML = '<span class="err">' + T('Error: ', '错误：') + e.message + '</span>';
+    btn.disabled = false; document.getElementById('btnLabel').textContent = info.btn;
+  }
+}
+
+async function pollJob(jobId, tool) {
+  tool = tool || activeTool();
+  POLL_TOKENS[tool] = jobId;  // 新提交会覆盖此 token，旧轮询自动退出
+  var info = TAB_INFO[tool] || TAB_INFO.identify;
+  var pollUrl = info.poll + jobId;
+
+  for (var i = 0; i < 200; i++) {
+    if (POLL_TOKENS[tool] !== jobId) return;
+    try {
+      var resp = await fetch(pollUrl);
+      var data = await resp.json();
+      var el = getResultEl(tool);
+      if (data.error || resp.status === 404) {
+        el.innerHTML = '<span class="err">' + escapeHtml(data.error || T('Job not found or expired', '任务不存在或已过期')) + '</span>';
+        return;
+      }
+      if (data.status === 'done') {
+        renderResult(data, jobId, tool);
+        return;
+      }
+      if (data.status === 'failed' || data.status === 'timeout' || data.status === 'no_result') {
+        var stMap = {failed: T('failed', '失败'), timeout: T('timeout', '超时'), no_result: T('no result', '无结果')};
+        el.innerHTML = '<span class="err">' + escapeHtml(stMap[data.status] || data.status) + ': ' + escapeHtml(data.error || T('No results', '无结果')) + '</span>';
+        if (ACTIVE_TAB === tool) _resetRunBtn();
+        return;
+      }
+      // Progress bar
+      var pct = Math.min(90, (data.status === 'submitting' ? 15 : i * 3));
+      var label;
+      if (data.status === 'queued') {
+        pct = 8;
+        label = data.queue_pos ? T('Queued — position #', '排队中——第 ') + data.queue_pos + T('', ' 位') : T('Queued...', '排队中…');
+      } else if (data.status === 'submitting') {
+        label = T('Submitted to NCBI...', '已提交到 NCBI…');
+      } else if (data.status === 'running' && data.progress_msg) {
+        label = data.progress_msg;
+      } else {
+        label = T('Running...', '运行中…');
+      }
+      el.innerHTML = '<div class="progress"><div class="progress-bar" style="width:' + pct + '%">' + label + '</div></div>';
+      if (ACTIVE_TAB === tool) _resetRunBtn();
+    } catch(e) {}
+    await new Promise(r => setTimeout(r, (tool === 'identify') ? 3000 : 5000));
+  }
+  getResultEl(tool).innerHTML = '<span class="err">' + T('Timeout — NCBI may be busy, please retry', '超时——NCBI 可能繁忙，请重试') + '</span>';
+}
+
+// ── TaxaBLAST polling (/taxablast/api/jobs/<id> → {job, summary}) ──
+async function pollTaxablast(jobId) {
+  POLL_TOKENS.taxablast = jobId;
+  var pollUrl = tabInfo('taxablast').poll + encodeURIComponent(jobId);
+  for (var i = 0; i < 720; i++) {  // 30 min max at 2.5 s
+    if (POLL_TOKENS.taxablast !== jobId) return;
+    try {
+      var resp = await fetch(pollUrl);
+      var body = await resp.json();
+      var job = body.job || {};
+      if (body.error || resp.status === 404) {
+        getResultEl('taxablast').innerHTML = '<span class="err">' + escapeHtml(body.error || T('Job not found or expired', '任务不存在或已过期')) + '</span>';
+        return;
+      }
+      if (job.status === 'complete') {
+        renderResult({job: job, summary: body.summary || null}, jobId, 'taxablast');
+        return;
+      }
+      if (job.status === 'error' || job.status === 'cancelled') {
+        getResultEl('taxablast').innerHTML = '<span class="err">' + _statusBadge(job.status) + ' '
+          + escapeHtml(job.message || T('TaxaBLAST job failed', 'TaxaBLAST 任务失败')) + '</span>';
+        if (ACTIVE_TAB === 'taxablast') _resetRunBtn();
+        return;
+      }
+      var pct = Math.min(90, 8 + i * 2);
+      var label = job.status === 'queued' ? T('Queued...', '排队中…') : (job.message || T('Running...', '运行中…'));
+      getResultEl('taxablast').innerHTML = '<div class="progress"><div class="progress-bar" style="width:' + pct + '%">' + escapeHtml(label) + '</div></div>';
+      if (ACTIVE_TAB === 'taxablast') _resetRunBtn();
+    } catch (e) {}
+    await new Promise(function (r) { setTimeout(r, 2500); });
+  }
+  getResultEl('taxablast').innerHTML = '<span class="err">'
+    + T('Timeout — TaxaBLAST is still running; open /taxablast/ job center later.',
+        '超时——TaxaBLAST 仍在运行，可稍后到 /taxablast/ 任务中心查看。') + '</span>';
+}
+
+function getResultEl(tool) {
+  tool = tool || activeTool();
+  if (tool === 'cdd' || tool === 'blastn' || tool === 'blastx') {
+    var card = document.getElementById('validationResultCard');
+    if (card) card.style.display = 'block';
+    var sec = document.getElementById({cdd: 'valSectionCdd', blastn: 'valSectionBlastn', blastx: 'valSectionBlastx'}[tool]);
+    if (sec) sec.style.display = 'block';
+    return document.getElementById(tool + 'ResultContent');
+  }
+  if (tool === 'primer') { document.getElementById('primerResultCard').style.display = 'block'; return document.getElementById('primerResultContent'); }
+  if (tool === 'taxablast') { document.getElementById('taxablastResultCard').style.display = 'block'; return document.getElementById('taxablastResultContent'); }
+  if (tool === 'tasks') { document.getElementById('tasksCard').style.display = 'block'; return document.getElementById('tasksContent'); }
+  document.getElementById('resultCard').style.display = 'block';
+  return document.getElementById('resultContent');
+}
+
+// ── Task Center (administrators only) ──
+var _tasksFull = false;
+setInterval(function () { if (ACTIVE_TAB === 'tasks' && isAdmin()) refreshTasks(); }, 5000);
+var _statusBadge = function (s) {
+  var map = {queued:['#fff3e0','#e65100', T('QUEUED','排队')], running:['#e3f2fd','#1565c0', T('RUNNING','运行中')],
+             submitting:['#e3f2fd','#1565c0', T('SUBMITTED','已提交')], done:['#e8f5e9','#2e7d32', T('DONE','完成')],
+             no_result:['#eceff1','#546e7a', T('NO RESULT','无结果')], failed:['#ffebee','#c62828', T('FAILED','失败')],
+             timeout:['#ffebee','#c62828', T('TIMEOUT','超时')], canceled:['#eceff1','#78909c', T('CANCELED','已取消')],
+             complete:['#e8f5e9','#2e7d32', T('COMPLETE','完成')], cancelled:['#eceff1','#78909c', T('CANCELLED','已取消')]};
+  var m = map[s] || ['#eceff1','#546e7a',(s||'').toUpperCase()];
+  return '<span style="background:' + m[0] + ';color:' + m[1] + ';padding:1px 8px;border-radius:3px;font-size:10px;font-weight:700">' + m[2] + '</span>';
+};
+var _toolBadge = function (t) {
+  var names = {identify:'Identify', cdd:'CDD', blastn:'BLASTN', blastx:'BLASTX', primer:'Primer', local_blast:T('BLASTN (local)','BLASTN（本地）'), system:T('System','系统')};
+  return '<b>' + (names[t] || t || 'Job') + '</b>';
+};
+var _fmtSize = function (n) {
+  if (!n) return '';
+  if (n > 1048576) return (n/1048576).toFixed(1) + ' MB';
+  if (n > 1024) return (n/1024).toFixed(1) + ' KB';
+  return n + ' B';
+};
+var _fmtTime = function (iso) { return iso ? String(iso).replace('T', ' ') : ''; };
+
+function taskAdminHeaders() {
+  try {
+    if (window.PVDB_mode && window.PVDB_mode.headers) return window.PVDB_mode.headers();
+    var t = sessionStorage.getItem('pvdb_admin_token') || '';
+    return t ? {'X-PVDB-Admin': t} : {};
+  } catch (e) { return {}; }
+}
+
+function updateTaskTokenState() {
+  var el = document.getElementById('taskTokenState');
+  if (!el) return;
+  var has = false;
+  try { has = !!(window.PVDB_mode ? window.PVDB_mode.getAdminToken() : sessionStorage.getItem('pvdb_admin_token')); } catch (e) {}
+  el.textContent = has ? T('token set (session only)', '令牌已设置（仅本会话）') : T('no admin token', '未设置管理员令牌');
+  el.style.color = has ? '#2e7d32' : '#888';
+  var inp = document.getElementById('taskAdminToken');
+  if (inp) inp.placeholder = has ? T('Token set — paste a new one to replace', '令牌已设置——粘贴新令牌以替换') : T('Admin token (PVDB_ADMIN_TOKEN)', '管理员令牌（PVDB_ADMIN_TOKEN）');
+}
+
+function saveTaskToken() {
+  var inp = document.getElementById('taskAdminToken');
+  var v = inp ? inp.value.trim() : '';
+  if (!v) { alert(T('Token is empty', '令牌为空')); return; }
+  try {
+    if (window.PVDB_mode) window.PVDB_mode.setAdminToken(v);
+    else sessionStorage.setItem('pvdb_admin_token', v);
+  } catch (e) { alert(T('Could not save token: ', '无法保存令牌：') + e.message); return; }
+  if (inp) inp.value = '';
+  updateTaskTokenState();
+  refreshTasks(true);
+}
+
+function clearTaskToken() {
+  try {
+    if (window.PVDB_mode) window.PVDB_mode.clearAdminToken();
+    else sessionStorage.removeItem('pvdb_admin_token');
+  } catch (e) {}
+  updateTaskTokenState();
+  refreshTasks(false);
+}
+
+function cancelTaskJob(jid) {
+  if (!jid) return;
+  if (!confirm(T('Cancel queued job ' + jid + '?', '取消排队任务 ' + jid + '？'))) return;
+  fetch('/identify/tasks/' + encodeURIComponent(jid) + '/cancel', {
+    method: 'POST', headers: taskAdminHeaders()
+  }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (d) {
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      return d;
+    });
+  }).then(function () {
+    refreshTasks(_tasksFull);
+  }).catch(function (e) { alert(T('Cancel failed: ', '取消失败：') + e.message); });
+}
+
+function clearTaskHistory() {
+  if (!confirm(T('Clear the entire task history file? A timestamped .bak copy is kept on the server.',
+                 '清空整个任务历史文件？服务器会保留带时间戳的 .bak 备份。'))) return;
+  fetch('/identify/tasks/clear', { method: 'POST', headers: taskAdminHeaders() })
+    .then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+        return d;
+      });
+    })
+    .then(function (d) {
+      alert(T('History cleared: ', '历史已清空：') + (d.cleared_records || 0) + T(' records', ' 条记录') + (d.backup ? T('\nBackup: ', '\n备份：') + d.backup : ''));
+      refreshTasks(false);
+    })
+    .catch(function (e) { alert(T('Clear failed: ', '清空失败：') + e.message); });
+}
+
+function taskDetail(jid) {
+  if (!jid) return;
+  fetch('/identify/tasks/' + encodeURIComponent(jid) + '/detail', { headers: taskAdminHeaders() })
+    .then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+        return d;
+      });
+    })
+    .then(function (d) {
+      var w = window.open('', '_blank');
+      if (!w) { alert(T('Popup blocked', '弹窗被浏览器拦截')); return; }
+      w.document.write('<!doctype html><title>Job ' + escapeHtml(jid) + '</title>' +
+        '<pre style="font:12px/1.5 ui-monospace,Consolas,monospace;padding:18px;white-space:pre-wrap">' +
+        escapeHtml(JSON.stringify(d, null, 2)) + '</pre>');
+      w.document.close();
+    })
+    .catch(function (e) { alert(T('Detail failed: ', '详情加载失败：') + e.message); });
+}
+
+async function refreshTasks(full) {
+  var el = document.getElementById('tasksContent');
+  if (!el) return;
+  if (!isAdmin()) {
+    el.innerHTML = '<div style="color:#999">' + T('Task Center is available to administrators only.', '任务中心仅管理员可用。') + '</div>';
+    return;
+  }
+  if (typeof full === 'boolean') _tasksFull = full;
+  updateTaskTokenState();
+  try {
+    var url = '/identify/tasks' + (_tasksFull ? '?scope=all&limit=2000' : '');
+    var r = await fetch(url, {cache: 'no-store', headers: _tasksFull ? taskAdminHeaders() : {}});
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) {
+      var msg = d && d.error ? d.error : ('HTTP ' + r.status);
+      if (r.status === 401 || r.status === 403) {
+        msg += '<br><span style="font-size:11px;color:#888">' + T('Paste the server-side PVDB_ADMIN_TOKEN above, then press Save token.', '请在上方粘贴服务器端 PVDB_ADMIN_TOKEN，然后点击“保存令牌”。') + '</span>';
+      }
+      el.innerHTML = '<div style="color:#c62828">' + T('Failed to load tasks: ', '任务加载失败：') + msg + '</div>';
+      return;
+    }
+    var h = '';
+    h += '<h4 style="margin:8px 0 6px;font-size:13px;color:#1a5276">&#9654; ' + T('Current', '当前') + '</h4>';
+    if (d.current) {
+      var c = d.current;
+      h += '<div style="padding:8px 12px;border-left:3px solid #2e86c1;background:#f4f9fd;margin-bottom:10px">'
+         + _toolBadge(c.tool) + ' ' + _statusBadge(c.status) + ' <code>' + escapeHtml(c.id) + '</code> '
+         + escapeHtml(c.filename) + (_fmtSize(c.size) ? ' (' + _fmtSize(c.size) + ')' : '')
+         + '<div style="font-size:11px;color:#888">' + T('started ', '开始于 ') + _fmtTime(c.started) + '</div></div>';
+    } else {
+      h += '<div style="color:#999;margin-bottom:10px">' + T('No job running', '没有运行中的任务') + '</div>';
+    }
+    h += '<h4 style="margin:8px 0 6px;font-size:13px;color:#1a5276">&#8987; ' + T('Queue', '队列') + ' (' + (d.queue_length || 0) + ')</h4>';
+    if (d.queued && d.queued.length) {
+      h += '<table style="width:100%;border-collapse:collapse;font-size:12px">';
+      d.queued.forEach(function (q, i) {
+        h += '<tr style="border-bottom:1px solid #eee"><td style="padding:4px 8px;width:34px">#' + (i+1) + '</td>'
+           + '<td style="padding:4px 8px">' + _toolBadge(q.tool) + '</td>'
+           + '<td style="padding:4px 8px">' + escapeHtml(q.filename) + '</td>'
+           + '<td style="padding:4px 8px">' + _statusBadge(q.status) + '</td>'
+           + '<td style="padding:4px 8px;color:#888">' + _fmtTime(q.created) + '</td>'
+           + '<td style="padding:4px 8px;white-space:nowrap"><button class="ex-btn" style="color:#dc3545" data-task-cancel="' + escapeHtml(q.id) + '">' + T('Cancel', '取消') + '</button></td></tr>';
+      });
+      h += '</table>';
+    } else { h += '<div style="color:#999;margin-bottom:10px">' + T('Queue is empty', '队列为空') + '</div>'; }
+    h += '<h4 style="margin:12px 0 6px;font-size:13px;color:#1a5276">&#128337; ' + T('History', '历史') + ' '
+       + (_tasksFull ? T('(latest 2,000)', '（最近 2,000 条）') : T('(last hour)', '（最近一小时）'))
+       + ' <span style="font-weight:400;font-size:11px;color:#888">' + (d.history ? d.history.length : 0) + T(' rows', ' 条') + '</span></h4>';
+    if (d.history && d.history.length) {
+      h += '<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:#888;text-align:left"><th style="padding:4px 8px">' + T('Time', '时间') + '</th><th style="padding:4px 8px">' + T('Tool', '工具') + '</th><th style="padding:4px 8px">' + T('Input', '输入') + '</th><th style="padding:4px 8px">' + T('Status', '状态') + '</th><th style="padding:4px 8px">' + T('Job ID', '任务 ID') + '</th><th style="padding:4px 8px"></th></tr>';
+      d.history.forEach(function (r2) {
+        h += '<tr style="border-bottom:1px solid #f0f0f0"><td style="padding:4px 8px;white-space:nowrap">' + _fmtTime(r2.ts) + '</td>'
+           + '<td style="padding:4px 8px">' + _toolBadge(r2.tool) + '</td>'
+           + '<td style="padding:4px 8px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(r2.filename) + '</td>'
+           + '<td style="padding:4px 8px">' + _statusBadge(r2.status) + '</td>'
+           + '<td style="padding:4px 8px"><code>' + escapeHtml(r2.id) + '</code></td>'
+           + '<td style="padding:4px 8px">' + (r2.id ? '<button class="ex-btn" data-task-detail="' + escapeHtml(r2.id) + '">' + T('Detail', '详情') + '</button>' : '') + '</td></tr>';
+      });
+      h += '</table>';
+    } else { h += '<div style="color:#999">' + T('No jobs in this window', '该时间窗内没有任务') + '</div>'; }
+    el.innerHTML = h;
+  } catch (e) {
+    el.innerHTML = '<div style="color:#c62828">' + T('Failed to load tasks: ', '任务加载失败：') + e.message + '</div>';
+  }
+}
+
+// 任务中心按钮 / 行内操作（事件委托，innerHTML 重绘后仍有效）
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t || !t.getAttribute) return;
+  var c = t.getAttribute('data-task-cancel');
+  var d = t.getAttribute('data-task-detail');
+  if (c) { e.preventDefault(); cancelTaskJob(c); }
+  if (d) { e.preventDefault(); taskDetail(d); }
+});
+
+// 管理员身份失效时，任务中心自动退出
+document.addEventListener('pvdb:modechange', function (e) {
+  if (e && e.detail && e.detail.mode !== 'admin' && ACTIVE_TAB === 'tasks') switchTab('identify');
+});
+
+// ── Result renderers ──
+function renderResult(data, jobId, tool) {
+  tool = tool || activeTool();
+  RENDER_CACHE[tool] = {data: data, jobId: jobId, lang: LANG};
+  var sd = document.getElementById('statusDiv');
+  if (sd && ACTIVE_TAB !== 'validation') sd.innerHTML = '';
+  if (tool === 'taxablast') return renderTaxablast(data.job || {}, data.summary || null, jobId);
+  if (tool === 'cdd') return renderCDD(data, jobId);
+  if (tool === 'blastn' && data.mode === 'local') {
+    document.getElementById('valSectionBlastn').style.display = 'block';
+    return renderLocalBlast(data, jobId, document.getElementById('blastnResultContent'),
+                            document.getElementById('blastnJobIdLabel'));
+  }
+  if (tool === 'blastx' && data.mode === 'local') return renderProteinBlast(data, jobId);
+  if (tool === 'blastn' || tool === 'blastx') return renderBLAST(data, jobId, tool);
+  if (tool === 'primer') return renderPrimer(data, jobId);
+  return renderIdentify(data, jobId);
+}
+
+// ── TaxaBLAST renderer (ICTV VMR MSL41) ──
+var TAXA_RANKS = ["realm","subrealm","kingdom","subkingdom","phylum","subphylum","class","subclass",
+                  "order","suborder","family","subfamily","genus","subgenus","species"];
+var TAXA_FULL = {};  // jobId → full result.json (lazy)
+
+function taxaLineage(lin) {
+  var out = [];
+  if (!lin) return out;
+  TAXA_RANKS.forEach(function (r) { if (lin[r]) out.push(lin[r]); });
+  return out;
+}
+function taxaFmtE(v) {
+  if (v === 0 || v === '0') return '0';
+  var n = Number(v);
+  if (!isFinite(n)) return String(v == null ? '-' : v);
+  if (n < 1e-4 || n >= 1e4) return n.toExponential(1);
+  return String(Number(n.toPrecision(3)));
+}
+function renderTaxablast(job, summary, jobId) {
+  var el = document.getElementById('taxablastResultContent');
+  var lbl = document.getElementById('taxablastJobIdLabel');
+  if (lbl) lbl.textContent = '#' + jobId;
+  var files = (summary && summary.files) || [];
+  var nSeq = 0, nHits = 0;
+  files.forEach(function (f) {
+    (f.sequences || []).forEach(function (s) { nSeq++; nHits += (s.hit_count || 0); });
+  });
+  var taskName = job.task || (summary && summary.task) || '';
+  var unit = taskName === 'blastp' ? 'aa' : 'nt';
+  var eng = job.engine || '';
+  if (!eng || /docker|podman/i.test(eng) || eng.length > 60) eng = T('TaxaBLAST local container', 'TaxaBLAST 本地容器');
+
+  var h = '<div class="taxa-sum">'
+    + '<span class="t ok">' + T('✔ TaxaBLAST complete', '✔ TaxaBLAST 完成') + '</span>'
+    + '<span class="taxa-chip">' + T(nSeq + ' sequence' + (nSeq === 1 ? '' : 's'), nSeq + ' 条序列') + '</span>'
+    + (taskName ? '<span class="taxa-chip">' + escapeHtml(taskName) + '</span>' : '')
+    + '<span class="taxa-chip">' + T(nHits + ' hits', nHits + ' 条命中') + '</span>'
+    + (job.duration != null ? '<span class="taxa-chip">' + job.duration + ' s</span>' : '')
+    + (job.retention_days ? '<span class="taxa-chip">' + T('kept ' + job.retention_days + ' days', '保留 ' + job.retention_days + ' 天') + '</span>' : '')
+    + '</div>';
+  h += '<div class="taxa-mut" style="margin:-2px 0 10px">' + escapeHtml(eng) + '</div>';
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'
+    + '<a class="btn btn-sm btn-success" href="/taxablast/api/jobs/' + encodeURIComponent(jobId) + '/download.zip">' + T('Download ZIP', '下载 ZIP') + '</a>'
+    + '<a class="btn btn-sm btn-outline-primary" href="/taxablast/api/jobs/' + encodeURIComponent(jobId) + '/result.json">' + T('Results (JSON)', '结果（JSON）') + '</a>'
+    + '</div>';
+  if (!files.length) {
+    h += '<div style="color:#888;padding:8px">' + T('No result files returned.', '没有返回结果文件。') + '</div>';
+  }
+  files.forEach(function (f) {
+    var seqs = f.sequences || [];
+    h += '<div style="margin:14px 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+      + '<span style="font-size:13px;font-weight:700;color:#1a5276">' + escapeHtml(f.filename || T('(unnamed)', '（未命名）')) + '</span>'
+      + '<span class="taxa-chip">' + T(seqs.length + ' sequence' + (seqs.length === 1 ? '' : 's'), seqs.length + ' 条序列') + '</span>'
+      + '</div>';
+    if (f.errors && f.errors.length) {
+      h += '<div class="err" style="padding:8px 10px;margin-bottom:8px">' + escapeHtml(f.errors.join('\n')) + '</div>';
+    }
+    seqs.forEach(function (s) {
+      var top = s.top_hit;
+      var lin = top ? taxaLineage(top.lineage) : [];
+      var ok = s.status === 'HITS';
+      var statusTxt = ok ? T('HITS', '有命中') : (s.status === 'NO_HITS' ? T('NO HITS', '无命中') : escapeHtml(s.status || '-'));
+      h += '<div class="taxa-card">';
+      h += '<div class="taxa-card-head"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+        + '<span class="taxa-id">' + escapeHtml(s.qseqid || '(no id)') + '</span>'
+        + '<span class="taxa-mut">' + Number(s.length || 0).toLocaleString() + ' ' + unit + '</span>'
+        + '<span class="taxa-badge ' + (ok ? 'hits' : 'nohits') + '">' + statusTxt + '</span>'
+        + '<span class="taxa-mut">' + T((s.hit_count || 0) + ' hits', (s.hit_count || 0) + ' 条命中') + '</span>'
+        + '</div>'
+        + ((s.hit_count || 0) > 0
+            ? '<button class="taxa-toggle" type="button" data-taxa-job="' + escapeHtml(jobId) + '" data-taxa-file="' + escapeHtml(f.filename || '') + '" data-taxa-seq="' + escapeHtml(s.qseqid || '') + '"'
+              + ' onclick="taxablastToggleHits(this)">' + T('View all hits', '查看全部命中') + '</button>'
+            : '')
+        + '</div>';
+      if (top) {
+        h += '<div class="taxa-top">'
+          + '<div><span class="taxa-species">' + escapeHtml((top.lineage && top.lineage.species) || top.sseqid || '-') + '</span>'
+          + '<span class="taxa-acc">' + escapeHtml(top.sseqid || '') + '</span></div>'
+          + '<div class="taxa-metrics">'
+          + '<span class="m">' + T('Identity', '一致性') + '<b>' + Number(top.pident || 0).toFixed(1) + '%</b></span>'
+          + '<span class="m">E-value<b>' + escapeHtml(taxaFmtE(top.evalue)) + '</b></span>'
+          + '<span class="m">' + T('Bitscore', '比特分') + '<b>' + Number(top.bitscore || 0).toLocaleString() + '</b></span>'
+          + '</div>'
+          + (lin.length ? '<div class="taxa-lineage">' + escapeHtml(lin.join(' › ')) + '</div>' : '')
+          + '</div>';
+      } else if (s.errors && s.errors.length) {
+        h += '<div class="err" style="margin-top:8px;padding:6px 8px">' + escapeHtml(s.errors.join('\n')) + '</div>';
+      }
+      h += '<div class="taxa-hits" style="display:none;margin-top:8px"></div>';
+      h += '</div>';
+    });
+  });
+  el.innerHTML = h;
+  document.getElementById('taxablastResultCard').style.display = 'block';
+  _resetRunBtn();
+}
+
+async function taxablastToggleHits(btn) {
+  var card = btn.closest ? btn.closest('.taxa-card') : null;
+  var box = card ? card.querySelector('.taxa-hits') : null;
+  if (!box) return;
+  if (box.style.display !== 'none' && box.innerHTML) {
+    box.style.display = 'none';
+    btn.textContent = T('View all hits', '查看全部命中');
+    return;
+  }
+  var oldText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = T('Loading…', '加载中…');
+  try {
+    var jobId = btn.getAttribute('data-taxa-job');
+    var fname = btn.getAttribute('data-taxa-file');
+    var qid = btn.getAttribute('data-taxa-seq');
+    var full = TAXA_FULL[jobId];
+    if (!full) {
+      var r = await fetch('/taxablast/api/jobs/' + encodeURIComponent(jobId) + '/result.json');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      full = TAXA_FULL[jobId] = await r.json();
+    }
+    var seq = null;
+    (full.files || []).forEach(function (f) {
+      if (f.filename !== fname) return;
+      (f.sequences || []).forEach(function (s) { if (s.qseqid === qid) seq = s; });
+    });
+    renderTaxaHits(box, seq ? seq.hits : [], seq ? seq.sequence_length : 0, jobId);
+    btn.textContent = T('Hide hits', '收起命中');
+  } catch (e) {
+    box.innerHTML = '<div class="err" style="padding:6px 8px">' + T('Failed to load hits: ', '命中加载失败：') + escapeHtml(e.message) + '</div>';
+    btn.textContent = oldText;
+  } finally {
+    btn.disabled = false;
+  }
+  box.style.display = 'block';
+}
+
+function renderTaxaHits(box, hits, qLen, jobId) {
+  if (!hits || !hits.length) {
+    box.innerHTML = '<div style="color:#888;padding:8px">' + T('No hits.', '没有命中。') + '</div>';
+    return;
+  }
+  var heads = [T('Reference', '参考序列'), T('Species / lineage', '物种 / 谱系'), T('Identity', '一致性'),
+               T('Coverage', '覆盖度'), 'E-value', T('Bitscore', '比特分'), T('Files', '文件')];
+  var h = '<div style="overflow-x:auto"><table class="tb taxa-table"><thead><tr>'
+    + heads.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
+  hits.forEach(function (hit) {
+    var meta = hit.sseq_ictv || {};
+    var lin = taxaLineage(meta.lineage || {});
+    var pct = Number(hit.pident || 0);
+    var cov = null;
+    if (qLen && hit.qstart && hit.qend) cov = Math.min(100, ((hit.qend - hit.qstart + 1) / qLen) * 100);
+    var csv = _taxaBase(hit.blast_csv);
+    var html = _taxaBase(hit.blast_html);
+    var links = [];
+    if (csv) links.push('<a href="' + _taxaFileUrl(jobId, csv) + '" style="color:#2e86c1">CSV</a>');
+    if (html) links.push('<a href="' + _taxaFileUrl(jobId, html) + '" style="color:#2e86c1">HTML</a>');
+    var idColor = pct >= 95 ? '#2e7d32' : (pct >= 80 ? '#e65100' : '#78909c');
+    var covHtml = cov === null
+      ? '<span class="taxa-mut">-</span>'
+      : '<div class="taxa-cov"><div class="taxa-cov-bar"><i style="width:' + cov.toFixed(0) + '%"></i></div><span>' + cov.toFixed(0) + '%</span></div>';
+    h += '<tr>'
+      + '<td style="font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1a5276;word-break:break-all">' + escapeHtml(hit.sseqid || '-') + '</td>'
+      + '<td><div style="font-weight:600;color:#2c3a33">' + escapeHtml((meta.lineage && meta.lineage.species) || '-') + '</div>'
+      + '<div style="font-size:10.5px;color:#90a4ae">' + escapeHtml(lin.join(' › ')) + '</div></td>'
+      + '<td><span style="font-weight:700;color:' + idColor + '">' + pct.toFixed(1) + '%</span></td>'
+      + '<td>' + covHtml + '</td>'
+      + '<td style="font-family:ui-monospace,Consolas,monospace;font-size:11px">' + escapeHtml(taxaFmtE(hit.evalue)) + '</td>'
+      + '<td style="font-variant-numeric:tabular-nums">' + Number(hit.bitscore || 0).toLocaleString() + '</td>'
+      + '<td style="white-space:nowrap">' + (links.join(' · ') || '<span class="taxa-mut">-</span>') + '</td>'
+      + '</tr>';
+  });
+  h += '</tbody></table></div>';
+  box.innerHTML = h;
+}
+function _taxaBase(p) { return p ? String(p).split(/[\\/]/).pop() : ''; }
+function _taxaFileUrl(jobId, name) {
+  return '/taxablast/api/jobs/' + encodeURIComponent(jobId) + '/files/' + encodeURIComponent(name);
+}
+
+// ── Local DB BLAST renderer (also used by BLASTN local mode) ──
+function renderLocalBlast(data, jobId, elOverride, labelOverride) {
+  var el = elOverride || document.getElementById('blastnResultContent');
+  var lbl = labelOverride || document.getElementById('blastnJobIdLabel');
+  if (lbl) lbl.textContent = T('job ', '任务 ') + jobId;
+  if (!data.hits || !data.hits.length) {
+    el.innerHTML = '<span style="color:#999">' + T('No hits found (E-value < 1e-5). Your sequence may not be a plant virus, or is too short/divergent.', '未找到命中（E-value < 1e-5）。你的序列可能不是植物病毒，或太短/差异过大。') + '</span>';
+    return;
+  }
+  var h = '<div style="font-size:12px;color:#555;margin-bottom:8px">' + T(data.hits.length + ' hit(s) against the platform reference database (12,184 genomes). ', '在平台参考数据库（12,184 个基因组）中找到 ' + data.hits.length + ' 条命中。') +
+          '<a href="/identify/download/' + jobId + '/local_blast_tsv" style="color:#2e86c1">' + T('Download TSV', '下载 TSV') + '</a></div>';
+  h += '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">';
+  h += '<tr style="border-bottom:2px solid #1a5276;text-align:left;color:#1a5276"><th style="padding:6px 8px">' + T('Query', '查询') + '</th><th style="padding:6px 8px">' + T('Accession', '登录号') + '</th><th style="padding:6px 8px">' + T('Species (ICTV)', '物种（ICTV）') + '</th><th style="padding:6px 8px">' + T('Family / Genus', '科 / 属') + '</th><th style="padding:6px 8px">' + T('Host', '宿主') + '</th><th style="padding:6px 8px">' + T('Identity', '一致性') + '</th><th style="padding:6px 8px">' + T('Cov%', '覆盖度%') + '</th><th style="padding:6px 8px">E-value</th><th style="padding:6px 8px">' + T('Bits', '比特分') + '</th></tr>';
+  data.hits.slice(0, 200).forEach(function (hit) {
+    var idCol = hit.identity >= 95 ? '#2e7d32' : (hit.identity >= 80 ? '#e65100' : '#999');
+    h += '<tr style="border-bottom:1px solid #eee">'
+       + '<td style="padding:5px 8px;font-family:monospace">' + escapeHtml(hit.query) + '</td>'
+       + '<td style="padding:5px 8px"><a href="https://www.ncbi.nlm.nih.gov/nuccore/' + encodeURIComponent(hit.accession) + '" target="_blank" style="color:#2e86c1">' + escapeHtml(hit.accession) + '</a></td>'
+       + '<td style="padding:5px 8px"><i>' + escapeHtml(hit.species || hit.species_ncbi || '-') + '</i>' + (hit.segment ? ' <span style="color:#888">(' + escapeHtml(hit.segment) + ')</span>' : '') + '</td>'
+       + '<td style="padding:5px 8px;font-size:11px">' + escapeHtml(hit.family || '-') + '<br><span style="color:#888">' + escapeHtml(hit.genus || '') + '</span></td>'
+       + '<td style="padding:5px 8px;font-size:11px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(hit.host || '') + '">' + escapeHtml(hit.host || '-') + '</td>'
+       + '<td style="padding:5px 8px;font-weight:700;color:' + idCol + '">' + hit.identity.toFixed(1) + '%</td>'
+       + '<td style="padding:5px 8px">' + hit.query_cov + '</td>'
+       + '<td style="padding:5px 8px;font-family:monospace">' + escapeHtml(String(hit.evalue)) + '</td>'
+       + '<td style="padding:5px 8px">' + hit.bit_score.toFixed(0) + '</td></tr>';
+  });
+  h += '</table></div>';
+  if (data.hits.length > 200) h += '<div style="font-size:11px;color:#888;margin-top:6px">' + T('Showing top 200 of ' + data.hits.length + ' — download TSV for full results.', '显示前 200 / ' + data.hits.length + ' 条——下载 TSV 查看完整结果。') + '</div>';
+  el.innerHTML = h;
+  _resetRunBtn();
+}
+
+// ── Local protein BLASTX renderer (refprot) ──
+function renderProteinBlast(data, jobId) {
+  var el = document.getElementById('blastxResultContent');
+  var lbl = document.getElementById('blastxJobIdLabel');
+  if (lbl) lbl.textContent = '#' + jobId;
+  var hits = data.hits || [];
+  var engine = data.engine === 'diamond' ? 'DIAMOND' : 'BLASTX';
+  var srcLabel = {our_cds: T('Our CDS', '我们的 CDS'), refseq: 'RefSeq', swissprot: 'Swiss-Prot', rvdb: 'RVDB'};
+  var srcColor = {our_cds: '#2e7d32', refseq: '#1565c0', swissprot: '#e65100', rvdb: '#6a1b9a'};
+
+  var h = '<div class="ok" style="font-weight:600;margin-bottom:6px">' + T('BLASTX (local) complete · ' + hits.length + ' hits · ' + engine + ' vs refprot', 'BLASTX（本地）完成 · ' + hits.length + ' 条命中 · ' + engine + ' 对 refprot') + '</div>';
+  h += '<div style="font-size:11px;color:#888;margin-bottom:10px">' + T('Platform viral protein reference set: 712,070 representative proteins (RefSeq viral / Swiss-Prot / RVDB / our CDS)', '平台病毒蛋白参考集：712,070 条代表蛋白（RefSeq viral / Swiss-Prot / RVDB / 自有 CDS）')
+     + ' &middot; <a href="/identify/download/' + encodeURIComponent(jobId) + '/local_blastx_tsv" style="color:#2e86c1">' + T('Download TSV', '下载 TSV') + '</a></div>';
+
+  if (!hits.length) {
+    h += '<div style="color:#888;padding:16px">' + T('No significant protein hits (E ≤ 1e-5).', '无显著蛋白命中（E ≤ 1e-5）。') + '</div>';
+    el.innerHTML = h;
+    _resetRunBtn();
+    return;
+  }
+
+  h += '<div style="overflow-x:auto"><table class="tb"><thead><tr>'
+     + '<th>#</th><th>' + T('Subject', '目标') + '</th><th>' + T('Description', '描述') + '</th><th>' + T('Source', '来源') + '</th><th>' + T('Function (our CDS)', '功能（自有 CDS）') + '</th>'
+     + '<th>' + T('Identity', '一致性') + '</th><th>' + T('Cov%', '覆盖度%') + '</th><th>' + T('Aln', '比对') + '</th><th>E-value</th><th>' + T('Bits', '比特分') + '</th></tr></thead><tbody>';
+  hits.slice(0, 300).forEach(function(hit, i) {
+    var acc = hit.accession || hit.subject_id || '';
+    var isNcbi = hit.source === 'refseq' && /^[A-Z]{2,3}_\d/.test(acc);
+    var accCell = isNcbi
+      ? '<a href="https://www.ncbi.nlm.nih.gov/protein/' + encodeURIComponent(acc) + '" target="_blank" style="color:#2e86c1">' + escapeHtml(acc) + '</a>'
+      : escapeHtml(acc);
+    var src = hit.source || '';
+    var fn = hit.function || '';
+    var extra = [];
+    if (hit.ec) extra.push('EC ' + hit.ec);
+    if (hit.domain) extra.push(hit.domain.split(';')[0]);
+    var fnCell = fn
+      ? '<span title="' + escapeHtml(hit.function + (hit.domain ? ' | ' + hit.domain : '')) + '">' + escapeHtml(fn) + '</span>'
+        + (extra.length ? '<div style="font-size:10px;color:#888">' + escapeHtml(extra.join(' · ')) + '</div>' : '')
+      : '<span style="color:#ccc">-</span>';
+    h += '<tr>'
+       + '<td>' + (i + 1) + '</td>'
+       + '<td style="font-family:monospace;font-size:11px">' + accCell + '</td>'
+       + '<td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(hit.title || '') + '">' + escapeHtml(hit.title || '-') + '</td>'
+       + '<td>' + (src ? '<span style="color:' + (srcColor[src] || '#555') + ';font-weight:600;font-size:11px">' + escapeHtml(srcLabel[src] || src) + '</span>' : '-') + '</td>'
+       + '<td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + fnCell + '</td>'
+       + '<td style="font-weight:600">' + (Number(hit.identity) || 0).toFixed(1) + '%</td>'
+       + '<td>' + escapeHtml(String(hit.query_cov != null ? hit.query_cov : '-')) + '</td>'
+       + '<td>' + escapeHtml(String(hit.align_len || '-')) + '</td>'
+       + '<td style="font-family:monospace;font-size:11px">' + escapeHtml(String(hit.evalue || '')) + '</td>'
+       + '<td>' + (Number(hit.bit_score) || 0).toFixed(0) + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  if (hits.length > 300) h += '<div style="font-size:11px;color:#888;margin-top:6px">' + T('Showing top 300 of ' + hits.length + ' — download TSV for full results.', '显示前 300 / ' + hits.length + ' 条——下载 TSV 查看完整结果。') + '</div>';
+  el.innerHTML = h;
+  _resetRunBtn();
+}
+
+// ── Host category badge（ICTV 宿主概率级联，方法同平台 ④宿主预测） ──
+var HOST_COLORS = {
+  'Plant': '#2e7d32', 'Insecta': '#ef6c00', 'Arachnida': '#8d6e63',
+  'Fungi': '#6a1b9a', 'Bacteria': '#00838f', 'Archaea': '#455a64',
+  'Human': '#c62828', 'Mammalia': '#5c6bc0', 'Aves': '#1e88e5',
+  'Animal_other': '#78909c', 'Protist': '#00acc1', 'Oomycetes': '#7cb342',
+  'Algae': '#26a69a', 'Unknown': '#9e9e9e'
+};
+var HOST_LABELS_ZH = {
+  'Plant': '植物', 'Insecta': '昆虫', 'Arachnida': '蛛形纲', 'Fungi': '真菌',
+  'Bacteria': '细菌', 'Archaea': '古菌', 'Human': '人', 'Mammalia': '哺乳动物',
+  'Aves': '鸟类', 'Animal_other': '其他动物', 'Protist': '原生生物',
+  'Oomycetes': '卵菌', 'Algae': '藻类', 'Unknown': '未知'
+};
+function hostLabel(cat) { return isZh() ? (HOST_LABELS_ZH[cat] || cat) : cat; }
+var RANK_LABELS_ZH = {
+  'superkingdom': '总界', 'acellular root': '无细胞根', 'realm': '域', 'subrealm': '亚域',
+  'kingdom': '界', 'subkingdom': '亚界', 'phylum': '门', 'subphylum': '亚门',
+  'class': '纲', 'subclass': '亚纲', 'order': '目', 'suborder': '亚目',
+  'family': '科', 'subfamily': '亚科', 'genus': '属', 'subgenus': '亚属',
+  'species': '种', 'no rank': '无等级'
+};
+function hostBadgeHtml(r) {
+  var cat = r.host_category || 'Unknown';
+  var color = HOST_COLORS[cat] || '#607d8b';
+  var tip = [];
+  if (r.host_confidence_level) tip.push(r.host_confidence_level);
+  if (r.host_determination_level) tip.push(r.host_determination_level);
+  if (r.host_integrated_confidence != null && r.host_integrated_confidence !== '') {
+    tip.push(T('confidence ', '置信度 ') + Number(r.host_integrated_confidence).toFixed(3));
+  }
+  if (r.host_p_max != null && r.host_p_max !== '') {
+    tip.push('P_max ' + Number(r.host_p_max).toFixed(3));
+  }
+  return '<span style="display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;'
+    + 'font-weight:600;color:#fff;background:' + color + '" title="' + escapeHtml(tip.join(' · '))
+    + '">' + escapeHtml(hostLabel(cat)) + '</span>';
+}
+
+// ── Identify renderer (existing logic, adapted) ──
+async function renderIdentify(data, jobId) {
+  CURRENT_IDENTIFY_JOB = data.id;  // 保存用于 contig 一键分析
+  var el = document.getElementById('resultContent');
+  document.getElementById('jobIdLabel').textContent = '#' + jobId;
+  var h = '<div class="ok" style="font-weight:600;margin-bottom:12px">' + T('Classification complete · Expires in 2 hours', '分类完成 · 2 小时后过期') + '</div>';
+
+  var reportData = [];
+  try {
+    var rr = await fetch('/identify/report/' + data.id);
+    reportData = await rr.json();
+    if (!Array.isArray(reportData)) reportData = [];
+  } catch(e) { console.log('report error:', e); }
+
+  // Virus contigs
+  try {
+    var _fetchVirus = async function() {
+      var vr = await fetch('/identify/virus_contigs/' + data.id, {cache: 'no-store'});
+      var vdata = await vr.json();
+      return {vc: (vdata && vdata.contigs) || [], vs: (vdata && vdata.summary) || {},
+              err: (vdata && vdata.error) || ''};
+    };
+    var _vres = await _fetchVirus();
+    var vc = _vres.vc;
+    var vs = _vres.vs;
+    // 兼容旧后端：status 先置 done、病毒表后生成时，等一拍再取一次
+    if (!vc.length && !vs.total_contigs && !_vres.err) {
+      await new Promise(function(r) { setTimeout(r, 1500); });
+      _vres = await _fetchVirus();
+      vc = _vres.vc;
+      vs = _vres.vs;
+    }
+    if (!vc.length && !vs.total_contigs && data.virus_summary) {
+      vs = data.virus_summary;
+      vc = data.virus_contigs || [];
+    }
+    h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">' + T('Virus Sequence Classification', '病毒序列分类') + '</h4>';
+    h += '<div style="font-size:12px;color:#555;margin-bottom:8px">' + T('Total <b>' + (vs.total_contigs || 0) + '</b> contigs, <b style="color:#27ae60">' + (vs.virus_contigs || 0) + '</b> classified as Virus',
+      '共 <b>' + (vs.total_contigs || 0) + '</b> 条 contig，<b style="color:#27ae60">' + (vs.virus_contigs || 0) + '</b> 条鉴定为病毒') + '</div>';
+    var hc = vs.host_categories || {};
+    var hcKeys = Object.keys(hc);
+    if (hcKeys.length) {
+      h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-2px 0 10px;font-size:12px;color:#555">'
+         + '<span style="font-weight:600;color:#1a5276">' + T('Host distribution:', '宿主分布：') + '</span>';
+      hcKeys.forEach(function(k) {
+        var color = HOST_COLORS[k] || '#607d8b';
+        h += '<span style="display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;'
+           + 'font-weight:600;color:#fff;background:' + color + '">' + escapeHtml(hostLabel(k)) + ' ' + hc[k] + '</span>';
+      });
+      h += '</div>';
+    }
+    if (vc.length) {
+      // NCBI 提交视角：跳到提交包页面（新标签页）
+      h += '<div style="margin-bottom:8px"><a href="/ncbisub/?identify_job=' + encodeURIComponent(data.id) + '" target="_blank" rel="noopener" onclick="return openNcbisubTab(event)" class="ex-btn" style="background:#e8f5e9;font-weight:600;text-decoration:none;display:inline-block">' + T('NCBI submission package →', 'NCBI 提交包 →') + '</a></div>';
+      var RK = ['realm','kingdom','phylum','class','order','family','genus','species'];
+      var COL_KEYS = ['contig'].concat(RK).concat(['ncbi_name','host_category','length','score','e_value','genus_avg_len']);
+      var COL_LABELS = [T('Contig','Contig'), T('Realm','域'), T('Kingdom','界'), T('Phylum','门'), T('Class','纲'), T('Order','目'), T('Family','科'), T('Genus','属'), T('Species','种'), T('NCBI Name','NCBI 名'), T('Host','宿主'), T('Length','长度'), T('Score','得分'), 'E-value', T('Genus Avg Len','属平均长度')];
+      var NUM_COLS = {length:true, score:true, e_value:true, genus_avg_len:true};
+      
+      function _nearComplete(len, avg) {
+        if (!len || !avg) return false;
+        var l = Number(len), a = Number(avg);
+        if (isNaN(l) || isNaN(a) || a <= 0) return false;
+        var ratio = l / a;
+        return ratio >= 0.8 && ratio <= 1.2;
+      }
+      
+      function _buildVirusTbody(rows) {
+        var tbody = '';
+        rows.forEach(function(r) {
+          var nc = _nearComplete(r.length, r.genus_avg_len);
+          var contigShort = r.contig && r.contig.length > 35 ? r.contig.substring(0, 32) + '...' : (r.contig || '');
+          tbody += '<tr' + (nc ? ' style="background:#e8f5e9"' : '') + '><td style="font-family:monospace;font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(r.contig) + '">' + escapeHtml(contigShort) + '</td>';
+          RK.forEach(function(k) {
+            var v = r[k] || '';
+            var strong = (k === 'genus' || k === 'species') ? ';font-weight:600' : '';
+            tbody += '<td style="white-space:nowrap' + strong + '">' + (v ? escapeHtml(v) : '<span style="color:#ccc">-</span>') + '</td>';
+          });
+          // NCBI 名（紧跟 Species；Ref 表精选物种名优先，退化到该 taxid 的 NCBI 学名）
+          tbody += '<td style="white-space:nowrap;font-weight:600">' + (r.ncbi_name ? escapeHtml(r.ncbi_name) : '<span style="color:#ccc">-</span>') + '</td>';
+          // 宿主类别（ICTV 级联；无命中显示灰色 Unknown）
+          tbody += '<td style="white-space:nowrap">' + (r.host_category ? hostBadgeHtml(r) : '<span style="color:#ccc">-</span>') + '</td>';
+          tbody += '<td' + (nc ? ' style="font-weight:700;color:#1b5e20"' : '') + '>' + escapeHtml(r.length) + '</td>';
+          // Score: format to 4 decimal places if present
+          var sc = r.score;
+          tbody += '<td style="text-align:right;font-family:monospace;font-size:11px">' + (sc != null && sc !== '' ? Number(sc).toFixed(4) : '<span style="color:#ccc">-</span>') + '</td>';
+          // E-value: scientific notation or '-' if -1 (not supported)
+          var ev = r.e_value;
+          var evDisplay = '-';
+          if (ev != null && ev !== '' && ev !== '-1') {
+            var evNum = Number(ev);
+            if (evNum === 0) evDisplay = '0';
+            else if (evNum < 0.01) evDisplay = evNum.toExponential(1);
+            else evDisplay = evNum.toFixed(3);
+          }
+          tbody += '<td style="text-align:right;font-family:monospace;font-size:11px">' + evDisplay + '</td>';
+          var gal = r.genus_avg_len;
+          tbody += '<td style="text-align:right">' + (gal != null && gal !== '' ? Number(gal).toFixed(0) : '<span style="color:#ccc">-</span>') + '</td>';
+          var sp = r.species || r.taxon || '';
+          var tx = r.taxon || r.species || '';
+          tbody += '<td style="white-space:nowrap">'
+             + '<button class="ex-btn ac-btn" style="font-size:10px;background:#e3f2fd;color:#1565c0;border-color:#90caf9;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="cdd">CDD</button>'
+             + '<button class="ex-btn ac-btn" style="font-size:10px;background:#e8f5e9;color:#2e7d32;border-color:#a5d6a7;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="blastn">BLASTN</button>'
+             + '<button class="ex-btn ac-btn" style="font-size:10px;background:#fff3e0;color:#e65100;border-color:#ffcc80;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="blastx">BLASTX</button>'
+             + '<button class="ex-btn ac-btn" style="font-size:10px;background:#ede7f6;color:#5e35b1;border-color:#b39ddb;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="orfann">ORF</button>'
+             + '<button class="ex-btn ac-btn" style="font-size:10px;background:#f3e5f5;color:#7b1fa2;border-color:#ce93d8;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="primer" data-species="' + escapeHtml(sp) + '" data-taxon="' + escapeHtml(tx) + '">Primer</button>'
+             + '</td></tr>';
+        });
+        return tbody;
+      }
+      
+      var tid = 'vtbl-' + data.id;
+      h += '<div style="max-height:380px;overflow:auto;border:1px solid #eee;border-radius:4px">';
+      h += '<table class="tb" id="' + tid + '"><thead><tr>';
+      COL_LABELS.forEach(function(label, i) {
+        h += '<th style="cursor:pointer;user-select:none;white-space:nowrap" data-ci="' + i + '" onclick="sortVirusTable(\'' + tid + '\',' + i + ')">' + label + '</th>';
+      });
+      h += '<th style="width:240px">' + T('Analyze', '分析') + '</th></tr></thead><tbody>';
+      h += _buildVirusTbody(vc);
+      h += '</tbody></table></div>';
+      
+      // 挂载数据和方法到 table DOM
+      setTimeout(function() {
+        var tbl = document.getElementById(tid);
+        if (tbl) {
+          tbl._vcData = vc;
+          tbl._vcKeys = COL_KEYS;
+          tbl._vcNum  = NUM_COLS;
+          tbl._vcRK   = RK;
+          tbl._sortCol = -1;  // -1 = 未排序
+          tbl._sortDir = 1;
+        }
+      }, 0);
+    } else if (data.virus_error) {
+      h += '<div style="font-size:12px;color:#c62828">' + T('Virus table failed: ', '病毒表生成失败：') + escapeHtml(data.virus_error) + '</div>';
+    } else {
+      h += '<div style="font-size:12px;color:#888">' + T('No contigs classified as Virus.', '没有鉴定为病毒的 contig。') + '</div>';
+    }
+  } catch(e) { console.log('virus_contigs error:', e); }
+
+  // Class table
+  if (reportData && reportData.length) {
+    var STD = {'superkingdom':1,'acellular root':1,'realm':1,'subrealm':1,'kingdom':1,'subkingdom':1,'phylum':1,'subphylum':1,'class':1,'subclass':1,'order':1,'suborder':1,'family':1,'subfamily':1,'genus':1,'subgenus':1,'species':1};
+    h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">' + T('Classification Table', '分类表') + '</h4>';
+    h += '<div style="max-height:440px;overflow:auto;border:1px solid #eee;border-radius:4px">';
+    h += '<table class="tb"><thead><tr><th>' + T('Rank', '等级') + '</th><th>' + T('Taxon', '分类单元') + '</th><th>TaxID</th><th>%</th><th>' + T('Reads', '序列数') + '</th></tr></thead><tbody>';
+    reportData.forEach(function(r) {
+      var nm = r.name || '', trimmed = (nm.trimStart ? nm.trimStart() : nm.replace(/^\s+/, ''));
+      var depth = nm.length - trimmed.length;
+      var isStd = !!STD[r.rank];
+      var rankColor = r.rank === 'no rank' ? '#aaa' : '#1a5276';
+      var rankDisplay = isZh() ? (RANK_LABELS_ZH[r.rank] || r.rank) : r.rank;
+      h += '<tr><td style="color:' + rankColor + ';white-space:nowrap">' + escapeHtml(rankDisplay) + '</td>'
+         + '<td><span style="padding-left:' + (depth * 8) + 'px' + (isStd ? ';font-weight:600' : '') + '">' + escapeHtml(trimmed) + '</span></td>'
+         + '<td style="color:#888">' + escapeHtml(r.taxid) + '</td>'
+         + '<td>' + escapeHtml(r.proportion) + '</td><td>' + escapeHtml(r.count) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+
+  // Sankey
+  if (reportData.length > 1) {
+    SANKEY_DATA[data.id] = reportData;
+    h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">' + T('Taxonomy Sankey', '分类桑基图') + '</h4>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'
+       + '<a href="/identify/sankey/' + data.id + '.svg" class="btn btn-sm btn-outline-primary" download>' + T('Sankey (SVG)', '桑基图（SVG）') + '</a>'
+       + '<button type="button" class="btn btn-sm btn-outline-primary" id="sankey-png-' + data.id + '" onclick="downloadSankeyPng(\'' + data.id + '\')">' + T('Sankey (PNG)', '桑基图（PNG）') + '</button>'
+       + '</div>';
+    h += '<label style="font-size:12px;color:#555;display:inline-block;margin-bottom:6px;cursor:pointer">'
+       + '<input type="checkbox" id="sk-top5-' + data.id + '" checked onchange="toggleSankey(\'' + data.id + '\')"> ' + T('Only top 5 species per genus', '每个属仅显示前 5 个物种') + '</label>';
+    h += '<div id="sk-' + data.id + '" style="width:100%;height:500px"></div>';
+  }
+
+  // Krona
+  if (data.files && data.files.krona) {
+    h += '<h4 style="font-size:14px;color:#1a5276;margin:16px 0 8px">' + T('Krona Taxonomy Plot', 'Krona 分类图') + '</h4>';
+    h += '<label style="font-size:12px;color:#555;display:inline-block;margin-bottom:6px;cursor:pointer">'
+       + '<input type="checkbox" id="krona-unc-' + data.id + '" onchange="toggleKrona(\'' + data.id + '\')"> ' + T('Show unclassified', '显示未分类') + '</label>';
+    h += '<iframe id="krona-frame-' + data.id + '" src="/identify/krona/' + data.id + '" style="width:100%;height:500px;border:1px solid #ddd;border-radius:4px"></iframe>';
+  }
+
+  // Downloads
+  if (data.files) {
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">';
+    if (data.files.virus_fasta) h += '<a href="/identify/download/' + data.id + '/virus_fasta" class="btn btn-sm btn-success">' + T('Virus Sequences (FASTA)', '病毒序列（FASTA）') + '</a>';
+    if (data.files.virus_tsv) h += '<a href="/identify/download/' + data.id + '/virus_tsv" class="btn btn-sm btn-outline-success">' + T('Virus Classification (TSV)', '病毒分类（TSV）') + '</a>';
+    if (data.files.classifications) h += '<a href="/identify/download/' + data.id + '/classifications" class="btn btn-sm btn-outline-primary">' + T('Classifications (TSV)', '分类结果（TSV）') + '</a>';
+    if (data.files.report) h += '<a href="/identify/download/' + data.id + '/report" class="btn btn-sm btn-outline-secondary">' + T('Report (TSV)', '报告（TSV）') + '</a>';
+    if (data.files.krona) h += '<a href="/identify/download/' + data.id + '/krona" class="btn btn-sm btn-outline-success">' + T('Download Krona', '下载 Krona') + '</a>';
+    h += '<a href="/identify/download/' + data.id + '/result_json" class="btn btn-sm btn-outline-primary">' + T('Result (JSON)', '结果（JSON）') + '</a>';
+    h += '<a href="/identify/download/' + data.id + '/result_csv" class="btn btn-sm btn-outline-primary">' + T('Result (CSV)', '结果（CSV）') + '</a>';
+    h += '<a href="/identify/download/' + data.id + '/result_tsv" class="btn btn-sm btn-outline-secondary">' + T('Result (TSV)', '结果（TSV）') + '</a>';
+    h += '<a href="/identify/download/' + data.id + '/result_zip" class="btn btn-sm btn-outline-success">' + T('All Results (ZIP)', '全部结果（ZIP）') + '</a>';
+    if (data.files.report) h += '<a href="/identify/download/' + data.id + '/sankey_svg" class="btn btn-sm btn-outline-primary">' + T('Sankey (SVG)', '桑基图（SVG）') + '</a>';
+    h += '</div>';
+  }
+
+  el.innerHTML = h;
+  document.getElementById('resultCard').style.display = 'block';
+  if (SANKEY_DATA[data.id]) renderSankey(data.id, true);
+  _resetRunBtn();
+  console.log('Identify result rendered, job=' + CURRENT_IDENTIFY_JOB + ', ac-btn count=' + document.querySelectorAll('.ac-btn').length);
+}
+
+// ── BLAST renderer (blastn + blastx) ──
+function renderBLAST(data, jobId, tool) {
+  tool = tool || data.tool || activeTool();
+  var el = getResultEl(tool);
+  document.getElementById(tool + 'JobIdLabel').textContent = '#' + jobId;
+
+  var hits = data.hits || [];
+  var nQueries = data.n_queries || 1;
+
+  var h = '<div class="ok" style="font-weight:600;margin-bottom:12px">' + T(tool.toUpperCase() + ' complete · ' + nQueries + ' quer' + (nQueries > 1 ? 'ies' : 'y') + ' · ' + hits.length + ' hits',
+    tool.toUpperCase() + ' 完成 · ' + nQueries + ' 条查询 · ' + hits.length + ' 条命中') + '</div>';
+
+  if (hits.length === 0) {
+    h += '<div style="color:#888;padding:16px">' + T('No significant hits found. The sequence may not have virus matches in NCBI nt/nr.', '未找到显著命中。该序列在 NCBI nt/nr 中可能没有病毒匹配。') + '</div>';
+  } else {
+    // Summary stats
+    h += '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-size:12px;color:#555">';
+    h += '<span>' + T('Top hit: ', '最佳命中：') + '<b>' + escapeHtml(hits[0].title || hits[0].accession) + '</b></span>';
+    h += '<span>' + T('Best E-value: ', '最佳 E-value：') + '<b>' + escapeHtml(String(Math.min.apply(null, hits.map(function(x){return parseFloat(x.evalue)||Infinity})))) + '</b></span>';
+    h += '<span>' + T('Best identity: ', '最佳一致性：') + '<b>' + Math.max.apply(null, hits.map(function(x){return x.identity||0})) + '%</b></span>';
+    h += '</div>';
+
+    // ── Graphic Summary ──
+    if (hits.length > 0) {
+      var qLen = Math.max.apply(null, hits.map(function(h){return parseInt(h.query_to)||0}));
+      if (qLen < 1) qLen = 1;
+      var barH = 14, gap = 2, padLeft = 60, padRight = 20, padTop = 24;
+      var svgW = 800, svgH = padTop + hits.length * (barH + gap) + 20;
+      h += '<h4 style="font-size:13px;color:#1a5276;margin:16px 0 8px">' + T('Graphic Summary', '图形摘要') + ' <span style="font-size:11px;color:#888;font-weight:400">(' + T('query: ', '查询：') + qLen + ' bp)</span></h4>';
+      h += '<div style="max-height:420px;overflow:auto;border:1px solid #eee;border-radius:4px">';
+      h += '<svg width="' + svgW + '" height="' + svgH + '" style="font-size:10px;font-family:Arial,sans-serif">';
+      // Scale
+      var scale = (svgW - padLeft - padRight) / qLen;
+      // Tick marks
+      h += '<line x1="' + padLeft + '" y1="' + padTop + '" x2="' + (svgW - padRight) + '" y2="' + padTop + '" stroke="#ccc" stroke-width="1"/>';
+      var tickStep = qLen > 1000 ? Math.ceil(qLen / 1000) * 200 : 100;
+      for (var pos = 0; pos <= qLen; pos += tickStep) {
+        var x = padLeft + pos * scale;
+        h += '<line x1="' + x + '" y1="' + padTop + '" x2="' + x + '" y2="' + (padTop + 4) + '" stroke="#999" stroke-width="1"/>';
+        h += '<text x="' + x + '" y="' + (padTop - 5) + '" text-anchor="middle" fill="#666" font-size="9">' + pos + '</text>';
+      }
+      // Query bar
+      h += '<rect x="' + padLeft + '" y="' + (padTop + 6) + '" width="' + (qLen * scale) + '" height="5" fill="#1a5276" rx="2"/>';
+      h += '<text x="' + (padLeft - 6) + '" y="' + (padTop + 6 + 11) + '" text-anchor="end" fill="#1a5276" font-size="10" font-weight="600">' + T('Query', '查询') + '</text>';
+      // Hit bars
+      var y0 = padTop + 18;
+      hits.forEach(function(hit, i) {
+        var from = parseInt(hit.query_from) || 0;
+        var to = parseInt(hit.query_to) || 0;
+        if (to <= from) return;
+        var ident = parseFloat(hit.identity) || 0;
+        // Color: red (low) → blue (high)
+        var r, g, b;
+        if (ident < 50) { r = 220; g = 50; b = 50; }
+        else if (ident < 80) { var t = (ident - 50) / 30; r = Math.round(220 - t * 170); g = Math.round(50 + t * 70); b = Math.round(50 + t * 120); }
+        else if (ident < 95) { var t = (ident - 80) / 15; r = Math.round(50 - t * 20); g = Math.round(120 + t * 80); b = Math.round(170 + t * 80); }
+        else { r = 30; g = 30; b = 180; }
+        var color = 'rgb(' + r + ',' + g + ',' + b + ')';
+        var y = y0 + i * (barH + gap);
+        var x = padLeft + from * scale;
+        var w = Math.max(2, (to - from + 1) * scale);
+        h += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + barH + '" fill="' + color + '" rx="2" opacity="0.85">';
+        h += '<title>' + escapeHtml(hit.accession) + ': ' + escapeHtml(hit.title) + ' [' + from + '-' + to + '] ident=' + ident + '%</title>';
+        h += '</rect>';
+        h += '<text x="' + (padLeft - 6) + '" y="' + (y + barH - 3) + '" text-anchor="end" fill="#555" font-size="9">#' + (i + 1) + '</text>';
+      });
+      h += '</svg></div>';
+    }
+
+    h += '<h4 style="font-size:13px;color:#1a5276;margin:16px 0 8px">' + T('Hit Table', '命中表') + '</h4>';
+    h += '<table class="tb"><thead><tr><th>#</th>' + (nQueries > 1 ? '<th>' + T('Query', '查询') + '</th>' : '') + '<th>' + T('Accession', '登录号') + '</th><th>' + T('Description', '描述') + '</th><th>' + T('Organism', '物种') + '</th><th>' + T('Identity', '一致性') + '</th><th>' + T('Align Len', '比对长度') + '</th><th>E-value</th><th>' + T('Bit Score', '比特分') + '</th><th style="width:60px">' + T('Aln', '比对') + '</th></tr></thead><tbody>';
+    hits.forEach(function(hit, idx) {
+      var idParts = (hit.identity || 0).toString().split('.');
+      var idDisplay = idParts[0] + (idParts[1] ? '.' + idParts[1].substring(0,1) : '') + '%';
+      var queryCell = nQueries > 1 ? '<td style="font-size:10px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(hit.query) + '">' + escapeHtml(hit.query) + '</td>' : '';
+      h += '<tr>'
+         + '<td>' + (idx + 1) + '</td>'
+         + queryCell
+         + '<td style="font-family:monospace;font-size:11px"><a href="https://www.ncbi.nlm.nih.gov/nuccore/' + escapeHtml(hit.accession) + '" target="_blank" style="color:#2e86c1">' + escapeHtml(hit.accession) + '</a></td>'
+         + '<td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(hit.title) + '">' + escapeHtml(hit.title) + '</td>'
+         + '<td style="font-style:italic;font-size:11px">' + escapeHtml(hit.sciname || '') + '</td>'
+         + '<td style="font-weight:600">' + idDisplay + '</td>'
+         + '<td>' + escapeHtml(hit.align_len) + '</td>'
+         + '<td style="font-family:monospace;font-size:11px">' + escapeHtml(hit.evalue) + '</td>'
+         + '<td>' + escapeHtml(hit.bit_score) + '</td>'
+         + '<td><button class="ex-btn aln-btn" style="font-size:10px" data-acc="' + escapeHtml(hit.accession) + '" data-title="' + escapeHtml(hit.title) + '" data-qf="' + (hit.query_from||0) + '" data-qt="' + (hit.query_to||0) + '" data-hf="' + (hit.hit_from||0) + '" data-ht="' + (hit.hit_to||0) + '" data-qseq="' + escapeHtml(hit.qseq||'') + '" data-hseq="' + escapeHtml(hit.hseq||'') + '" data-mid="' + escapeHtml(hit.midline||'') + '">' + T('View', '查看') + '</button></td>'
+         + '</tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+
+  el.innerHTML = h;
+  _resetRunBtn();
+}
+
+function showAln(acc, title, qFrom, qTo, hFrom, hTo, qseq, hseq, mid) {
+  var qPad = ' '.repeat(String(qFrom).length);
+  var lines = [
+    '<span style="color:#66d9ef">' + T('Query', '查询') + ' </span><span style="color:#888">' + qFrom + '</span>  <span style="color:#a6e22e">' + escapeHtml(qseq) + '</span>  <span style="color:#888">' + qTo + '</span>',
+    '<span style="color:#888">       ' + qPad + '</span>  <span style="color:#888">' + escapeHtml(mid) + '</span>',
+    '<span style="color:#f92672">' + T('Sbjct', '目标') + ' </span><span style="color:#888">' + hFrom + '</span>  <span style="color:#a6e22e">' + escapeHtml(hseq) + '</span>  <span style="color:#888">' + hTo + '</span>'
+  ];
+  var html = '<div class="modal-overlay" onclick="closeAln(event)">'
+    + '<div class="modal-box" onclick="event.stopPropagation()">'
+    + '<div class="modal-hdr"><span>' + escapeHtml(acc) + '</span><button class="modal-close" onclick="closeAln()">&times;</button></div>'
+    + '<div class="modal-body"><div style="font-size:12px;color:#888;margin-bottom:8px">' + escapeHtml(title) + '</div>'
+    + '<div class="aln-view">' + lines.join('\n') + '</div>'
+    + '</div></div></div>';
+  var overlay = document.createElement('div');
+  overlay.id = 'aln-modal';
+  overlay.innerHTML = html;
+  document.body.appendChild(overlay);
+}
+
+function closeAln(e) {
+  if (e && e.target !== e.currentTarget) return;
+  var m = document.getElementById('aln-modal');
+  if (m) m.remove();
+}
+
+// ── Event delegation for View (alignment) buttons ──
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('.aln-btn');
+  if (!btn) return;
+  e.preventDefault();
+  showAln(
+    btn.getAttribute('data-acc'),
+    btn.getAttribute('data-title'),
+    parseInt(btn.getAttribute('data-qf')) || 0,
+    parseInt(btn.getAttribute('data-qt')) || 0,
+    parseInt(btn.getAttribute('data-hf')) || 0,
+    parseInt(btn.getAttribute('data-ht')) || 0,
+    btn.getAttribute('data-qseq') || '',
+    btn.getAttribute('data-hseq') || '',
+    btn.getAttribute('data-mid') || ''
+  );
+});
+
+// ── Identify → CDD/BLAST 一键分析 ──
+async function analyzeContig(contigName, tool, speciesName) {
+  if (!CURRENT_IDENTIFY_JOB) {
+    alert(T('No Identify result available. Please run Identify classification first.', '没有可用的 Identify 结果，请先运行 Identify 分类。'));
+    return;
+  }
+  // Fetch contig sequence
+  var resp = await fetch('/identify/contig_seq/' + CURRENT_IDENTIFY_JOB + '/' + encodeURIComponent(contigName));
+  var data = await resp.json();
+  if (data.error) {
+    alert(T('Failed to get contig sequence: ', '获取 contig 序列失败：') + data.error);
+    return;
+  }
+  // Switch tab
+  switchTab(tool);
+  var fasta = data.fasta || ('>' + data.name + '\n' + data.sequence);
+  if (tool === 'orfann') {
+    updateInputStatus();
+    _seedOrfannSequence(data.name || contigName, fasta);
+    return;
+  }
+  // Fill input
+  document.getElementById('seqInput').value = fasta;
+  document.getElementById('fileInput').value = '';
+  // Store contig accession for GenBank lookup
+  _primerLastAccession = contigName;
+  // Primer: fill species name (NCBI taxon name for primer lookup)
+  if (tool === 'primer' && speciesName) {
+    document.getElementById('primerSpeciesName').value = speciesName;
+    document.getElementById('statusDiv').innerHTML = '<span style="font-size:12px;color:#1a5276">'
+      + T('Sequence loaded for <b>' + escapeHtml(speciesName) + '</b>. Adjust parameters and click <b>Design</b>.',
+          '已为 <b>' + escapeHtml(speciesName) + '</b> 载入序列，调整参数后点击 <b>设计</b>。') + '</span>';
+    updateInputStatus();
+    return;
+  }
+  updateInputStatus();
+  // 只加载序列、不自动提交：让用户先选 Local DB / NCBI online 再点运行
+  if (isModeTab(tool)) {
+    VAL_MODE = ((CAPS || {})[tool] || {}).local === false ? 'ncbi' : 'local';
+    RUN_MODE.cdd = RUN_MODE.blastn = RUN_MODE.blastx = VAL_MODE;
+  }
+  syncModeUI();
+  document.getElementById('statusDiv').innerHTML = '<span class="warn" style="font-size:12px">'
+    + T('Sequence loaded: <b>' + escapeHtml(contigName) + '</b>. Choose <b>Local DB</b> or <b>NCBI online</b>, then click <b>' + escapeHtml(tabInfo(ACTIVE_TAB).btn) + '</b>.',
+        '已载入序列：<b>' + escapeHtml(contigName) + '</b>。选择 <b>本地库</b> 或 <b>NCBI 在线</b>，然后点击 <b>' + escapeHtml(tabInfo(ACTIVE_TAB).btn) + '</b>。') + '</span>';
+}
+
+// ── Event delegation for analyze buttons ──
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('.ac-btn');
+  if (!btn) return;
+  var contig = btn.getAttribute('data-contig');
+  var tool = btn.getAttribute('data-tool');
+  if (contig && tool) {
+    e.preventDefault();
+    // For primer, prefer ICTV species name (same as VSC table display), fallback to NCBI taxon
+    var species = tool === 'primer' ? (btn.getAttribute('data-species') || btn.getAttribute('data-taxon') || '') : '';
+    analyzeContig(contig, tool, species);
+  }
+});
+
+
+// ── Primer Design renderer ──
+var _primerLastJobId = null;
+var _primerLastAccession = null;
+async function renderPrimer(data, jobId) {
+  var el = document.getElementById('primerResultContent');
+  document.getElementById('primerJobIdLabel').textContent = '#' + jobId;
+  _primerLastJobId = jobId;
+
+  var results = data.results;
+  // If status response doesn't include results, fetch from results endpoint
+  if (!results || !Array.isArray(results)) {
+    try {
+      var rr = await fetch('/identify/primer_results/' + jobId + '?format=json');
+      var rd = await rr.json();
+      results = rd.results || rd || [];
+    } catch(e) {
+      results = [];
+    }
+  }
+  var speciesName = data.species_name || '';
+  var designMode = data.design_mode || 'PCR';
+
+  // Fetch GenBank gene features
+  var gbFeatures = null, gbLen = 0;
+  var acc = _primerLastAccession;
+  if (!acc || acc.length < 6 || !/\d/.test(acc) || /^seq_/i.test(acc) || !/^[A-Za-z0-9_.]+$/.test(acc)) {
+    // 手动物种设计没有 contig accession：从 job 的 species 解析参考 accession
+    try {
+      var refResp = await fetch('/identify/primer_ref/' + jobId);
+      if (refResp.ok) {
+        var refData = await refResp.json();
+        if (refData.accession) acc = refData.accession;
+      }
+    } catch(e) {}
+  }
+  if (acc) {
+    try {
+      var gbResp = await fetch('/identify/genbank/' + encodeURIComponent(acc));
+      var gbData = await gbResp.json();
+      if (gbData.features && gbData.features.length) {
+        gbFeatures = gbData.features;
+        gbLen = gbData.length || 0;
+      }
+    } catch(e) { console.log('GenBank fetch error:', e); }
+  }
+
+  if (!results || results.length === 0) {
+    el.innerHTML = '<div style="color:#e67e22;padding:16px">' + T('No primers designed. Try adjusting parameters or using different sequences.', '未设计出引物。请调整参数或更换序列。') + '</div>';
+    document.getElementById('primerResultCard').style.display = 'block';
+    _resetRunBtn();
+    return;
+  }
+
+  var h = '<div class="ok" style="font-weight:600;margin-bottom:12px">' + T('Primer design complete · ' + results.length + ' primer pair' + (results.length > 1 ? 's' : ''),
+    '引物设计完成 · ' + results.length + ' 对引物') + '</div>';
+
+  // ── Genome position SVG ──
+  var hasPositions = false;
+  for (var i = 0; i < results.length; i++) {
+    var fs = parseInt(results[i].Fwd_Start) || 0;
+    var rs = parseInt(results[i].Rev_Start) || 0;
+    if (fs > 0 && rs > 0) { hasPositions = true; break; }
+  }
+  // Use GenBank length if available, otherwise estimate from primer positions
+  if (hasPositions || gbFeatures) {
+    var maxPos = gbLen || 0;
+    if (!maxPos) {
+      for (var i = 0; i < results.length; i++) {
+        var rs2 = parseInt(results[i].Rev_Start) || 0;
+        if (rs2 > maxPos) maxPos = rs2;
+      }
+    }
+    var genomeLen = Math.max(maxPos + 200, 500);
+    var colors = ['#e03131','#1971c2','#2b8a3e','#e8590c','#862e9c','#c92a2a','#1864ab','#2f9e44','#d9480f','#9c36b5'];
+    var svgW = 760, padL = 55, padR = 60, barW = svgW - padL - padR;
+    var geneTrackY = 4 + results.length * 22;  // gene track below primers
+    var geneTrackH = gbFeatures ? 44 : 0;
+    var svgH = geneTrackY + geneTrackH + 40;
+    h += '<h4 style="font-size:13px;color:#1a5276;margin:12px 0 4px">' + T('Genome Position (approx. ' + genomeLen.toLocaleString() + ' bp)', '基因组位置（约 ' + genomeLen.toLocaleString() + ' bp）') + (gbFeatures ? ' <span style="font-size:11px;color:#888;font-weight:400">' + T('with GenBank annotation', '含 GenBank 注释') + '</span>' : '') + '</h4>';
+    h += '<div style="border:1px solid #eee;border-radius:4px;padding:8px;background:#fafafa;overflow-x:auto">';
+    h += '<svg width="' + svgW + '" height="' + svgH + '" style="font-size:10px;font-family:Consolas,monospace">';
+    // Scale bar
+    h += '<rect x="' + padL + '" y="' + (svgH - 16) + '" width="' + barW + '" height="6" rx="3" fill="#dee2e6" stroke="#adb5bd" stroke-width="1"/>';
+    for (var t = 0; t <= 1; t += 0.25) {
+      var tx = padL + t * barW;
+      h += '<line x1="' + tx + '" y1="' + (svgH - 20) + '" x2="' + tx + '" y2="' + (svgH - 10) + '" stroke="#868e96" stroke-width="1"/>';
+      h += '<text x="' + tx + '" y="' + (svgH - 2) + '" text-anchor="middle" fill="#495057">' + Math.round(t * genomeLen) + '</text>';
+    }
+    // Primer tracks
+    for (var i = 0; i < results.length; i++) {
+      var r = results[i];
+      var fs2 = parseInt(r.Fwd_Start) || 0;
+      var rs2 = parseInt(r.Rev_Start) || 0;
+      var fLen = (r.Fwd_Seq || '').length || 20;
+      var rLen = (r.Rev_Seq || '').length || 20;
+      if (fs2 <= 0 || rs2 <= 0) continue;
+      var col = colors[i % colors.length];
+      var y = 4 + i * 22;
+      var fLeft = padL + (fs2 / genomeLen) * barW;
+      var fW = Math.max((fLen / genomeLen) * barW, 3);
+      var rLeft = padL + (rs2 / genomeLen) * barW;
+      var rW = Math.max((rLen / genomeLen) * barW, 3);
+      var ampLeft = fLeft + fW, ampW = rLeft - ampLeft;
+      if (ampW > 0) h += '<rect x="' + ampLeft + '" y="' + (y + 5) + '" width="' + ampW + '" height="3" fill="' + col + '" opacity="0.3" rx="1"/>';
+      h += '<rect x="' + fLeft + '" y="' + y + '" width="' + fW + '" height="8" fill="' + col + '" opacity="0.85" rx="2"/>'
+         + '<title>F' + (i+1) + ' @ ' + fs2 + (gbFeatures ? (' · ' + (featHit(fs2, gbFeatures) || T('intergenic', '基因间区'))) : '') + '</title>';
+      h += '<text x="' + Math.max(fLeft - 2, padL - 50) + '" y="' + (y + 7) + '" text-anchor="end" fill="' + col + '" font-weight="bold">F' + (i+1) + '</text>';
+      h += '<rect x="' + rLeft + '" y="' + y + '" width="' + rW + '" height="8" fill="' + col + '" opacity="0.55" rx="2"/>'
+         + '<title>R' + (i+1) + ' @ ' + rs2 + (gbFeatures ? (' · ' + (featHit(rs2, gbFeatures) || T('intergenic', '基因间区'))) : '') + '</title>';
+      h += '<text x="' + (rLeft + rW + 3) + '" y="' + (y + 7) + '" fill="' + col + '" font-size="9">' + fs2 + '..' + (rs2 + rLen) + '</text>';
+    }
+    // Gene track from GenBank
+    if (gbFeatures) {
+      var gtY = geneTrackY + 6;
+      h += '<text x="' + (padL - 2) + '" y="' + (gtY + 5) + '" text-anchor="end" fill="#1a5276" font-size="10" font-weight="600">' + T('Genes', '基因') + '</text>';
+      var typeColors = {'CDS': '#2e7d32', 'gene': '#1565c0', 'mat_peptide': '#e65100', "5'UTR": '#7b1fa2', "3'UTR": '#7b1fa2'};
+      var trackH = 16;
+      gbFeatures.forEach(function(f, fi) {
+        var fStart = padL + (f.start / genomeLen) * barW;
+        var fEnd = padL + (f.end / genomeLen) * barW;
+        var fW = Math.max(fEnd - fStart, 2);
+        var fColor = typeColors[f.type] || '#888';
+        var fY = gtY + (fi % 2) * (trackH + 4);  // stagger for space
+        h += '<rect x="' + fStart + '" y="' + fY + '" width="' + fW + '" height="' + trackH + '" fill="' + fColor + '" opacity="0.75" rx="2">';
+        h += '<title>' + escapeHtml(f.type + ': ' + f.label) + ' [' + f.start + '-' + f.end + ']</title>';
+        h += '</rect>';
+        // Label if wide enough
+        if (fW > 30) {
+          h += '<text x="' + (fStart + 3) + '" y="' + (fY + trackH - 4) + '" fill="#fff" font-size="8" font-weight="600">' + escapeHtml(f.label.substring(0, Math.floor(fW / 5))) + '</text>';
+        }
+      });
+      // 引物落点汇总（F/R 与 GenBank 特征求交；跨特征/基因间区如实标注）——
+      // div 在 SVG 闭合后输出（SVG 内 div 不渲染）
+      function featHit(pos, feats) {
+        for (var k = 0; k < feats.length; k++) {
+          var f = feats[k];
+          if (pos >= f.start && pos <= f.end) {
+            return f.label && f.label !== 'gene' ? f.label : (f.gene || f.type);
+          }
+        }
+        return null;
+      }
+      var hitRows = [];
+      for (var i2 = 0; i2 < results.length; i2++) {
+        var r2 = results[i2];
+        var f2 = parseInt(r2.Fwd_Start) || 0, r3 = parseInt(r2.Rev_Start) || 0;
+        if (!f2 || !r3) continue;
+        hitRows.push('F' + (i2+1) + ':' + (featHit(f2, gbFeatures) || T('intergenic', '基因间区'))
+                   + ' / R' + (i2+1) + ':' + (featHit(r3, gbFeatures) || T('intergenic', '基因间区')));
+      }
+      if (hitRows.length) _primerHitSummary = T('Primer landing: ', '引物落点：') + hitRows.join(' · ');
+    }
+    h += '</svg></div>';
+    if (typeof _primerHitSummary !== 'undefined' && _primerHitSummary) {
+      h += '<div style="font-size:12px;color:#495057;margin-top:4px">' + escapeHtml(_primerHitSummary) + '</div>';
+      _primerHitSummary = '';
+    }
+    h += '</svg></div>';
+  }
+
+  // Table
+  h += '<div style="max-height:500px;overflow:auto;border:1px solid #eee;border-radius:4px;margin-top:12px">';
+  h += '<table class="tb"><thead><tr><th>#</th><th>' + T("Fwd Primer (5'→3')", "正向引物 (5'→3')") + '</th><th>Tm</th><th>GC%</th><th>' + T("Rev Primer (5'→3')", "反向引物 (5'→3')") + '</th><th>Tm</th><th>GC%</th><th>' + T('Product', '产物') + '</th><th>' + T('Method', '方法') + '</th><th>' + T('Score', '得分') + '</th></tr></thead><tbody>';
+  for (var i = 0; i < results.length; i++) {
+    var r = results[i];
+    var fwd = r.Fwd_Seq || '';
+    var rev = r.Rev_Seq || '';
+    var prodVal = parseInt(r.Product) || 0;
+    var prod = prodVal > 0 ? (prodVal + ' bp') : '-';
+    var tmF = isFinite(parseFloat(r.Fwd_Tm)) ? parseFloat(r.Fwd_Tm).toFixed(1) : '-';
+    var tmR = isFinite(parseFloat(r.Rev_Tm)) ? parseFloat(r.Rev_Tm).toFixed(1) : '-';
+    var gcF = isFinite(parseFloat(r.GC_Fwd)) ? parseFloat(r.GC_Fwd).toFixed(1) + '%' : '-';
+    var gcR = isFinite(parseFloat(r.GC_Rev)) ? parseFloat(r.GC_Rev).toFixed(1) + '%' : '-';
+    var method = r.Method || '-';
+    var penalty = r.Penalty != null ? r.Penalty : '-';
+    h += '<tr><td>' + (i+1) + '</td>'
+       + '<td style="font-family:monospace;font-size:11px;word-break:break-all">' + escapeHtml(fwd) + '</td>'
+       + '<td>' + tmF + '</td><td>' + gcF + '</td>'
+       + '<td style="font-family:monospace;font-size:11px;word-break:break-all">' + escapeHtml(rev) + '</td>'
+       + '<td>' + tmR + '</td><td>' + gcR + '</td>'
+       + '<td>' + prod + '</td><td>' + method + '</td><td>' + penalty + '</td></tr>';
+    if (r.Probe_Seq) {
+      h += '<tr><td></td><td colspan="9" style="font-size:11px;color:#1971c2;font-family:monospace">' + T('Probe: ', '探针：') + escapeHtml(r.Probe_Seq) + '</td></tr>';
+    }
+  }
+  h += '</tbody></table></div>';
+
+  // Download links
+  h += '<div style="display:flex;gap:8px;margin-top:12px">';
+  h += '<a href="/identify/primer_results/' + jobId + '?format=json" class="ex-btn" style="background:#e3f2fd;font-weight:600">JSON</a>';
+  h += '<a href="/identify/primer_results/' + jobId + '?format=tsv" class="ex-btn" style="background:#e8f5e9;font-weight:600">TSV</a>';
+  h += '<a href="/identify/primer_results/' + jobId + '?format=fasta" class="ex-btn" style="background:#fff3e0;font-weight:600">FASTA</a>';
+  h += '</div>';
+
+  // Link to primer database
+  if (speciesName) {
+    h += '<div style="margin-top:12px;padding:10px 14px;background:#f0f5fa;border-radius:6px;font-size:13px">';
+    h += '&#128270; <a href="/primers/search?q=' + encodeURIComponent(speciesName) + '" target="_blank" style="color:#1a5276;font-weight:600;text-decoration:none">'
+       + T('View <b>' + escapeHtml(speciesName) + '</b> in Primer Database &#8594;', '在引物数据库中查看 <b>' + escapeHtml(speciesName) + '</b> &#8594;') + '</a>';
+    h += '</div>';
+  }
+
+  el.innerHTML = h;
+  document.getElementById('primerResultCard').style.display = 'block';
+  _resetRunBtn();
+}
+
+
+// ── CDD renderer ──
+var CDD_COLORS = ['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f','#bcbd22','#17becf'];
+
+// ── JS self-test ──
+console.log('Identify page loaded, tab=' + ACTIVE_TAB);
+// CDD 的 hit.description 现取自 Batch CD-Search 的 Definition 列（长段自由文本），
+// tooltip 里截断显示；Incomplete（N/C/NC）只是残缺命中标记，不再是描述字段。
+function cddShort(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; }
+function renderCDD(data, jobId) {
+  var el = getResultEl('cdd');
+  var lbl = document.getElementById('cddJobIdLabel');
+  if (lbl) lbl.textContent = '#' + jobId;
+
+  var hits = data.hits || [];
+  var backend = data.cdd_backend || '';
+  var isHmm = backend === 'pvdb-hmm';
+  var backendLabel = backend === 'local-rpsblast' ? 'local RPS-BLAST'
+    : backend === 'pvdb-hmm' ? 'PVDB HMM (pyhmmer)'
+    : backend === 'local-homology' ? T('local homology transfer', 'local 同源转移')
+    : (backend === 'ncbi' ? 'NCBI CD-Search' : '');
+  var title = backend === 'local-homology' ? T('Domain annotation complete', '结构域注释完成')
+    : backend === 'pvdb-hmm' ? T('PVDB HMM domain search complete', 'PVDB HMM 结构域检索完成')
+    : T('CDD Domain Search complete', 'CDD 结构域检索完成');
+
+  var h = '<div class="ok" style="font-weight:600;margin-bottom:4px">' + title + ' · ' + T(hits.length + (hits.length === 1 ? ' domain found' : ' domains found'), '找到 ' + hits.length + ' 个结构域')
+        + (backendLabel ? ' <span style="font-weight:400;color:#888">(' + backendLabel + ')</span>' : '') + '</div>';
+  if (backend === 'local-homology') {
+    h += '<div style="font-size:11px;color:#888;margin-bottom:8px">' + T('Local CDD PSSM library not installed: domains are transferred from the closest our-CDS annotations, not a de novo CDD search.', '未安装本地 CDD PSSM 库：结构域由最相近的自有 CDS 注释转移而来，不是 de novo CDD 检索。') + '</div>';
+  } else if (isHmm) {
+    var layers = (data.hmm_layers || []).map(function(x){ var k = String(x).toLowerCase(); return ({pfam: 'Pfam', vog: 'VOG', vfam: 'vFam'})[k] || String(x); }).join(' / ') || 'Pfam / VOG / vFam';
+    h += '<div style="font-size:11px;color:#888;margin-bottom:8px">' + T('Local PVDB HMM library scanned with pyhmmer (' + layers + ' curated models); domain hits i-E ≤ 1e-3. Nucleotide input is 6-frame translated.', '本地 PVDB HMM 库（pyhmmer 扫描 ' + layers + ' 精选模型）；结构域命中 i-E ≤ 1e-3。核苷酸输入按六框翻译。') + '</div>';
+  }
+
+  if (hits.length === 0) {
+    h += '<div style="color:#888;padding:16px">' + T('No conserved domains detected.', '未检测到保守结构域。') + '</div>';
+  } else {
+    var layerNames = {pfam: 'Pfam', vog: 'VOG', vfam: 'vFam'};
+    function hitLayer(hit) {
+      var ly = (hit.layer || hit.superfamily || '').toLowerCase();
+      if (!ly) {
+        var a = String(hit.accession || '').toUpperCase();
+        if (a.indexOf('PF') === 0) ly = 'pfam';
+        else if (a.indexOf('VOG') === 0) ly = 'vog';
+        else if (a.indexOf('VFAM') === 0) ly = 'vfam';
+      }
+      return ly;
+    }
+    // Group hits by query (6-frame nucleotide queries produce up to 6 groups)
+    var groups = {}, gOrder = [];
+    hits.forEach(function(hit) {
+      var q = hit.query || '';
+      if (!groups[q]) { groups[q] = []; gOrder.push(q); }
+      groups[q].push(hit);
+    });
+    var showQuery = gOrder.length > 1;
+    // Domain architecture bars
+    gOrder.slice(0, 12).forEach(function(q) {
+      var g = groups[q];
+      var qLen = Math.max.apply(null, g.map(function(x){ return parseInt(x.query_to) || 0; }).concat([1]));
+      h += '<h4 style="font-size:13px;color:#1a5276;margin:12px 0 4px">' + T('Domain Architecture', '结构域架构')
+         + (showQuery ? ' <span style="font-weight:400;color:#555;font-size:11px">' + escapeHtml(q) + '</span>' : '')
+         + ' <span style="font-size:11px;color:#888;font-weight:400">(' + qLen + ' aa)</span></h4>';
+      h += '<div class="domain-bar" style="position:relative">';
+      g.forEach(function(hit, i) {
+        var from = parseInt(hit.query_from) || 0;
+        var to   = parseInt(hit.query_to) || 0;
+        var left = (from / qLen * 100).toFixed(1);
+        var width = Math.max(2, ((to - from + 1) / qLen * 100)).toFixed(1);
+        h += '<div class="domain-seg" style="left:' + left + '%;width:' + width + '%;background:' + CDD_COLORS[i % CDD_COLORS.length]
+           + '" title="' + escapeHtml(hit.short_name) + (hit.description ? (': ' + escapeHtml(cddShort(hit.description, 200))) : '') + ' (E=' + escapeHtml(hit.evalue) + ')' + (hit.incomplete && hit.incomplete !== '-' ? ' [' + escapeHtml(hit.incomplete) + ']' : '') + '">'
+           + (parseFloat(width) > 5 ? escapeHtml(hit.short_name) : '') + '</div>';
+      });
+      h += '</div>';
+    });
+    if (gOrder.length > 12) {
+      h += '<div style="font-size:11px;color:#888">' + T('Showing ' + 12 + ' of ' + gOrder.length + ' translated frames.', '显示 12 / ' + gOrder.length + ' 个翻译框。') + '</div>';
+    }
+
+    h += '<h4 style="font-size:13px;color:#1a5276;margin:16px 0 8px">' + T('Domain Hits', '结构域命中') + '</h4>';
+    h += '<div style="max-height:400px;overflow:auto;border:1px solid #eee;border-radius:4px">';
+    h += '<table class="tb"><thead><tr><th>#</th>'
+       + (showQuery ? '<th>' + T('Query', '查询') + '</th>' : '')
+       + (isHmm ? '<th>' + T('Source', '来源') + '</th>' : '')
+       + '<th>' + T('Accession', '登录号') + '</th><th>' + T('Short Name', '短名') + '</th>'
+       + (isHmm ? '<th>' + T('Description', '描述') + '</th>' : '')
+       + '<th>E-value</th><th>' + T('Bit Score', '比特分') + '</th><th>' + T('From', '起始') + '</th><th>' + T('To', '终止') + '</th>'
+       + (isHmm ? '' : '<th>' + T('Superfamily', '超家族') + '</th>')
+       + '</tr></thead><tbody>';
+    hits.forEach(function(hit, i) {
+      var ly = hitLayer(hit);
+      var acc = hit.accession || '';
+      var accCell;
+      if (isHmm) {
+        if (ly === 'pfam' && /^PF/i.test(acc)) {
+          accCell = '<a href="https://www.ebi.ac.uk/interpro/entry/pfam/' + encodeURIComponent(acc.split('.')[0]) + '/" target="_blank" style="color:#2e86c1">' + escapeHtml(acc) + '</a>';
+        } else {
+          accCell = escapeHtml(acc || '-');
+        }
+      } else {
+        accCell = '<a href="https://www.ncbi.nlm.nih.gov/Structure/cdd/' + escapeHtml(acc) + '" target="_blank" style="color:#2e86c1">' + escapeHtml(acc) + '</a>';
+      }
+      h += '<tr>'
+         + '<td>' + (i + 1) + '</td>'
+         + (showQuery ? '<td style="font-size:10px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(hit.query || '') + '">' + escapeHtml(hit.query || '') + '</td>' : '')
+         + (isHmm ? '<td><span style="font-size:10.5px;font-weight:600;color:#1a5276;background:#eaf2f8;border-radius:8px;padding:1px 7px">' + escapeHtml(layerNames[ly] || ly || '-') + '</span></td>' : '')
+         + '<td style="font-family:monospace;font-size:11px">' + accCell + '</td>'
+         + '<td style="font-weight:600">' + escapeHtml(hit.short_name) + '</td>'
+         + (isHmm ? '<td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#555" title="' + escapeHtml(hit.description || '') + '">' + escapeHtml(hit.description || '-') + '</td>' : '')
+         + '<td style="font-family:monospace;font-size:11px">' + escapeHtml(hit.evalue) + '</td>'
+         + '<td>' + escapeHtml(hit.bit_score) + '</td>'
+         + '<td>' + escapeHtml(hit.query_from) + '</td>'
+         + '<td>' + escapeHtml(hit.query_to) + '</td>'
+         + (isHmm ? '' : '<td style="font-size:10px">' + escapeHtml(hit.superfamily || '-') + '</td>')
+         + '</tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+
+  el.innerHTML = h;
+  _resetRunBtn();
+}
+
+// ── Sankey (same logic, adapted for tabbed layout) ──
+function limitSpeciesPerGenus(reportData, topN) {
+  var parsed = reportData.map(function(r) {
+    var trimmed = (r.name.trimStart ? r.name.trimStart() : r.name.replace(/^\s+/, ''));
+    return {row: r, name: trimmed, rank: r.rank, count: parseFloat(r.count) || 0, depth: r.name.length - trimmed.length};
+  });
+  var st = [], byGenus = {};
+  parsed.forEach(function(p, idx) {
+    while (st.length > 0 && st[st.length - 1].depth >= p.depth) st.pop();
+    if (p.rank === 'species') {
+      var g = '(no genus)';
+      for (var k = st.length - 1; k >= 0; k--) { if (st[k].rank === 'genus') { g = st[k].name; break; } }
+      (byGenus[g] = byGenus[g] || []).push({idx: idx, count: p.count});
+    }
+    st.push({depth: p.depth, name: p.name, rank: p.rank});
+  });
+  var keep = {};
+  Object.keys(byGenus).forEach(function(g) {
+    byGenus[g].slice().sort(function(a, b) { return b.count - a.count; })
+      .slice(0, topN).forEach(function(x) { keep[x.idx] = true; });
+  });
+  var out = [], dropDepth = null;
+  parsed.forEach(function(p, idx) {
+    if (dropDepth !== null) { if (p.depth > dropDepth) return; else dropDepth = null; }
+    if (p.rank === 'species') {
+      if (keep[idx]) out.push(p.row); else dropDepth = p.depth;
+    } else out.push(p.row);
+  });
+  return out;
+}
+
+function renderSankey(id, top5) {
+  var reportData = SANKEY_DATA[id];
+  if (!reportData) return;
+  var src_data = top5 ? limitSpeciesPerGenus(reportData, 5) : reportData;
+  var nodes = src_data.map(function(r) {
+    var nm = r.name, trimmed = nm.trimStart ? nm.trimStart() : nm.replace(/^\s+/, '');
+    return {name: trimmed, rank: r.rank, count: parseFloat(r.count) || 1, depth: nm.length - trimmed.length};
+  }).filter(function(r) { return r.rank !== 'no rank' || r.name === 'root' || r.name === 'unclassified'; });
+  var labels = [], srcs = [], tgts = [], vals = [], n2i = {}, stack = [];
+  for (var i = 0; i < nodes.length; i++) {
+    var n = nodes[i];
+    while (stack.length > 0 && stack[stack.length - 1].d >= n.depth) stack.pop();
+    if (!(n.name in n2i)) { n2i[n.name] = labels.length; labels.push(n.name); }
+    var ci = n2i[n.name];
+    if (stack.length > 0) {
+      var pi = stack[stack.length - 1].i;
+      if (pi !== ci) {
+        var dup = false;
+        for (var k = 0; k < srcs.length; k++) { if (srcs[k] === pi && tgts[k] === ci) { vals[k] += n.count; dup = true; break; } }
+        if (!dup) { srcs.push(pi); tgts.push(ci); vals.push(n.count); }
+      }
+    }
+    stack.push({d: n.depth, i: ci});
+  }
+  var div = document.getElementById('sk-' + id);
+  if (!div) return;
+  if (labels.length > 1 && srcs.length > 0) {
+    var cm = {'root':'#d4d4d4','Viruses':'#e41a1c','Riboviria':'#377eb8','Orthornavirae':'#4daf4a','Kitrinoviricota':'#984ea3','Alsuviricetes':'#ff7f00','Martellivirales':'#a65628','Virgaviridae':'#f781bf'};
+    Plotly.newPlot('sk-' + id, [{type: 'sankey', orientation: 'h', node: {pad: 20, thickness: 25, line: {color: 'black', width: 0.5}, label: labels, color: labels.map(function(l) { return cm[l] || '#2e86c1'; })}, link: {source: srcs, target: tgts, value: vals, color: 'rgba(46,134,193,0.15)'}}], {margin: {t: 10, b: 10, l: 10, r: 10}, font: {size: 11}}, {responsive: true});
+  } else {
+    div.innerHTML = '<div style="color:#999;padding:20px">' + T('Insufficient hierarchy levels for Sankey diagram', '层级不足，无法绘制桑基图') + '</div>';
+  }
+}
+
+function toggleSankey(id) {
+  var cb = document.getElementById('sk-top5-' + id);
+  renderSankey(id, cb ? cb.checked : true);
+}
+
+function downloadSankeyPng(id) {
+  var gd = document.getElementById('sk-' + id);
+  if (!gd || !window.Plotly || typeof Plotly.toImage !== 'function') return;
+  Plotly.toImage(gd, {format: 'png', width: 1200, height: 600, scale: 2}).then(function(dataUrl) {
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'identify_sankey_' + id + '.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }).catch(function(e) { console.log('sankey png export failed:', e); });
+}
+
+// ── i18n ──
+
+// ── Virus Sequence Classification 表格排序 ──
+function sortVirusTable(tid, colIdx) {
+  var tbl = document.getElementById(tid);
+  if (!tbl || !tbl._vcData) return;
+  var data = tbl._vcData, keys = tbl._vcKeys, numCols = tbl._vcNum, RK = tbl._vcRK;
+  // 切换排序方向：同列 → 翻转，不同列 → 默认降序
+  if (tbl._sortCol === colIdx) {
+    tbl._sortDir = -tbl._sortDir;
+  } else {
+    tbl._sortCol = colIdx;
+    tbl._sortDir = -1; // 默认降序（大→小 / Z→A）
+  }
+  var key = keys[colIdx], dir = tbl._sortDir;
+  var isNum = !!numCols[key];
+  var sorted = data.slice().sort(function(a, b) {
+    var va = a[key], vb = b[key];
+    if (va == null || va === '') va = isNum ? -Infinity : '';
+    if (vb == null || vb === '') vb = isNum ? -Infinity : '';
+    if (isNum) { va = Number(va); vb = Number(vb); }
+    else { va = String(va).toLowerCase(); vb = String(vb).toLowerCase(); }
+    if (va < vb) return -1 * dir;
+    if (va > vb) return 1 * dir;
+    return 0;
+  });
+  // 重建 tbody
+  var tbody = '';
+  sorted.forEach(function(r) {
+    var nc = (Number(r.length) && Number(r.genus_avg_len) && Number(r.genus_avg_len) > 0 &&
+              (Number(r.length) / Number(r.genus_avg_len)) >= 0.8 &&
+              (Number(r.length) / Number(r.genus_avg_len)) <= 1.2);
+    var contigShort2 = r.contig && r.contig.length > 35 ? r.contig.substring(0, 32) + '...' : (r.contig || '');
+    tbody += '<tr' + (nc ? ' style="background:#e8f5e9"' : '') + '><td style="font-family:monospace;font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(r.contig) + '">' + escapeHtml(contigShort2) + '</td>';
+    RK.forEach(function(k) {
+      var v = r[k] || '';
+      var strong = (k === 'genus' || k === 'species') ? ';font-weight:600' : '';
+      tbody += '<td style="white-space:nowrap' + strong + '">' + (v ? escapeHtml(v) : '<span style="color:#ccc">-</span>') + '</td>';
+    });
+    // NCBI 名（紧跟 Species；与 _buildVirusTbody 保持同序，否则点表头排序会串列）
+    tbody += '<td style="white-space:nowrap;font-weight:600">' + (r.ncbi_name ? escapeHtml(r.ncbi_name) : '<span style="color:#ccc">-</span>') + '</td>';
+    // 宿主类别（与 _buildVirusTbody 同序）
+    tbody += '<td style="white-space:nowrap">' + (r.host_category ? hostBadgeHtml(r) : '<span style="color:#ccc">-</span>') + '</td>';
+    tbody += '<td' + (nc ? ' style="font-weight:700;color:#1b5e20"' : '') + '>' + escapeHtml(r.length) + '</td>';
+    // Score
+    var sc2 = r.score;
+    tbody += '<td style="text-align:right;font-family:monospace;font-size:11px">' + (sc2 != null && sc2 !== '' ? Number(sc2).toFixed(4) : '<span style="color:#ccc">-</span>') + '</td>';
+    // E-value
+    var ev2 = r.e_value;
+    var evDisplay2 = '-';
+    if (ev2 != null && ev2 !== '' && ev2 !== '-1') {
+      var evNum2 = Number(ev2);
+      if (evNum2 === 0) evDisplay2 = '0';
+      else if (evNum2 < 0.01) evDisplay2 = evNum2.toExponential(1);
+      else evDisplay2 = evNum2.toFixed(3);
+    }
+    tbody += '<td style="text-align:right;font-family:monospace;font-size:11px">' + evDisplay2 + '</td>';
+    var gal = r.genus_avg_len;
+    tbody += '<td style="text-align:right">' + (gal != null && gal !== '' ? Number(gal).toFixed(0) : '<span style="color:#ccc">-</span>') + '</td>';
+    tbody += '<td style="white-space:nowrap">'
+       + '<button class="ex-btn ac-btn" style="font-size:10px;background:#e3f2fd;color:#1565c0;border-color:#90caf9;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="cdd">CDD</button>'
+       + '<button class="ex-btn ac-btn" style="font-size:10px;background:#e8f5e9;color:#2e7d32;border-color:#a5d6a7;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="blastn">BLASTN</button>'
+       + '<button class="ex-btn ac-btn" style="font-size:10px;background:#fff3e0;color:#e65100;border-color:#ffcc80;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="blastx">BLASTX</button>'
+       + '<button class="ex-btn ac-btn" style="font-size:10px;background:#ede7f6;color:#5e35b1;border-color:#b39ddb;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="orfann">ORF</button>'
+       + '<button class="ex-btn ac-btn" style="font-size:10px;background:#f3e5f5;color:#7b1fa2;border-color:#ce93d8;margin:1px" data-contig="' + escapeHtml(r.contig) + '" data-tool="primer" data-species="' + escapeHtml(r.species||r.taxon||'') + '" data-taxon="' + escapeHtml(r.taxon||r.species||'') + '">Primer</button>'
+       + '</td></tr>';
+  });
+  tbl.querySelector('tbody').innerHTML = tbody;
+  // 更新表头箭头
+  var ths = tbl.querySelectorAll('thead th');
+  ths.forEach(function(th, i) {
+    var txt = th.textContent.replace(/ [▲▼]$/, '');
+    if (i === colIdx) {
+      th.textContent = txt + (dir === 1 ? ' ▲' : ' ▼');
+    } else {
+      th.textContent = txt;
+    }
+  });
+}
+
+// ── 语言切换：重绘动态文案与当前结果 ──
+var _lastLangRefresh = 0;
+function refreshLanguage(force) {
+  var now = Date.now();
+  if (!force && now - _lastLangRefresh < 80) return;
+  _lastLangRefresh = now;
+  LANG = _readLang();
+  var info = tabInfo(ACTIVE_TAB);
+  document.getElementById('heroDesc').textContent = info.hero;
+  document.getElementById('inputHint').textContent = info.hint;
+  document.getElementById('runLabel').textContent = info.label;
+  document.getElementById('btnLabel').textContent = info.btn;
+  updateInputStatus();
+  syncFileHint();
+  syncModeUI();
+  if (ACTIVE_TAB === 'tasks') refreshTasks(_tasksFull);
+  refreshCachedResults();
+}
+/* i18n.js v4（线上）与 v6（本地）都走 PVDB_onLangChange；v6 另派发事件，做 80ms 去重 */
+window.PVDB_onLangChange = refreshLanguage;
+document.addEventListener('pvdb:langchange', function () { refreshLanguage(); });
+document.addEventListener('DOMContentLoaded', function () { refreshLanguage(true); });
+</script>
+<script>
+/* 深链 ?tab=<tab>&species=<名>：直达子标签并预填物种框（/primers/species 页 "Design New Primers" 按钮用）
+   ?job=<id>&tab=<tab>：从任务中心 Open 直达结果（2026-12-07）。 */
+(function(){
+  try{
+    var qs=new URLSearchParams(location.search);
+    var tab=qs.get('tab'), sp=qs.get('species'), job=qs.get('job');
+    if(sp&&document.getElementById('primerSpeciesName'))document.getElementById('primerSpeciesName').value=sp;
+    var allowed={identify:1,validation:1,cdd:1,blastn:1,blastx:1,primer:1,taxablast:1,orfann:1,ncbisub:1};
+    if(job){
+      if(tab==='local_blast')tab='blastn';
+      if(tab==='localblast')tab='blastn';
+      if(!tab||!allowed[tab])tab='identify';
+      switchTab(tab);
+      if(tab==='orfann'||tab==='ncbisub') return;
+      if(tab==='taxablast')pollTaxablast(job); else pollJob(job, activeTool());
+      return;
+    }
+    if(tab&&(tab==='localblast'||allowed[tab]))switchTab(tab);
+  }catch(e){}
+})();
+</script>
+<script src="/reference/i18n.js?v=3"></script>
+<script>PVDB_i18n.init({navSelector:'.bar'});</script>
+<script src="/lib/ai-assistant.js?v=11" data-context="identify" defer></script>
+</body>
+</html>

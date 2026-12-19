@@ -8,8 +8,8 @@
       enctype="multipart/form-data">
 
   <fieldset class="ns-fieldset">
-    <legend>① 序列与物种 <span class="ns-en">/ sequence &amp; organism</span></legend>
-    <p class="ns-hint">测序/组装/注释与覆盖率；organism 等逐序列字段在 ② 的表格里。</p>
+    <legend><span data-i18n="① Sequence &amp; organism|① 序列与物种">① 序列与物种</span> <span class="ns-en">/ sequence &amp; organism</span></legend>
+    <p class="ns-hint" data-i18n="Sequencing / assembly / annotation and coverage; per-sequence fields such as organism are in the table under ②.|测序/组装/注释与覆盖率；organism 等逐序列字段在 ② 的表格里。">测序/组装/注释与覆盖率；organism 等逐序列字段在 ② 的表格里。</p>
     <div class="ns-row ns-3">
       <div class="ns-field">
         <label class="ns-label" for="ef-seq-meth">测序平台 <span class="ns-en">seq_meth</span></label>
@@ -35,8 +35,8 @@
   </fieldset>
 
   <fieldset class="ns-fieldset">
-    <legend>② 样本与采集 <span class="ns-en">/ sample &amp; collection</span></legend>
-    <p class="ns-hint">逐序列元数据（{{ rows | length }} 条）：
+    <legend><span data-i18n="② Sample &amp; collection|② 样本与采集">② 样本与采集</span> <span class="ns-en">/ sample &amp; collection</span></legend>
+    <p class="ns-hint" data-i18n="Per-sequence metadata ({{ rows | length }} rows): organism / isolate / host / collection_date / country / geo_loc_name / lat_lon etc. are edited here; sequence_name cannot be added/removed/renamed (the set must match the current package); you can also upload a CSV/TSV to replace the whole table.|逐序列元数据（{{ rows | length }} 条）： organism / isolate / host / collection_date / country / geo_loc_name / lat_lon 等都在这里改； sequence_name 不允许增删/改名（集合必须与现包一致）；也可以上传 CSV/TSV 整表替换。">逐序列元数据（{{ rows | length }} 条）：
       organism / isolate / host / collection_date / country / geo_loc_name / lat_lon 等都在这里改；
       sequence_name 不允许增删/改名（集合必须与现包一致）；也可以上传 CSV/TSV 整表替换。</p>
     <div class="ns-table-wrap" style="border:0;border-radius:0">
@@ -83,7 +83,7 @@
   </fieldset>
 
   <fieldset class="ns-fieldset">
-    <legend>③ 发表与公开 <span class="ns-en">/ publication &amp; release</span></legend>
+    <legend><span data-i18n="③ Publication &amp; release|③ 发表与公开">③ 发表与公开</span> <span class="ns-en">/ publication &amp; release</span></legend>
     <div class="ns-row ns-3">
       <div class="ns-field">
         <label class="ns-label" for="ef-pub">发表状态 <span class="ns-en">pub_status</span></label>
@@ -123,8 +123,8 @@
   </fieldset>
 
   <fieldset class="ns-fieldset">
-    <legend>④ 项目与作者联系人 <span class="ns-en">/ project, authors &amp; contact</span></legend>
-    <p class="ns-hint">姓名/邮箱/单位/作者会写入 <code class="ns-mono">template.sbt</code>；
+    <legend><span data-i18n="④ Project, authors &amp; contact|④ 项目与作者联系人">④ 项目与作者联系人</span> <span class="ns-en">/ project, authors &amp; contact</span></legend>
+    <p class="ns-hint" data-i18n-html="Name / email / affiliation / authors are written to &lt;code class=&quot;ns-mono&quot;&gt;template.sbt&lt;/code&gt;; the project name is also written to &lt;code class=&quot;ns-mono&quot;&gt;comments.cmt&lt;/code&gt;.|姓名/邮箱/单位/作者会写入 &lt;code class=&quot;ns-mono&quot;&gt;template.sbt&lt;/code&gt;；项目名同时写入 &lt;code class=&quot;ns-mono&quot;&gt;comments.cmt&lt;/code&gt;。">姓名/邮箱/单位/作者会写入 <code class="ns-mono">template.sbt</code>；
       项目名同时写入 <code class="ns-mono">comments.cmt</code>。</p>
     <div class="ns-row ns-3">
       <div class="ns-field">

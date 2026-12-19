@@ -31,8 +31,7 @@
     {% if family_id %}Family: <code>{{ family_id }}</code>.{% endif %}
     {% if family %}Viral family: <b>{{ family }}</b>.{% endif %}
     {% if genus %}Genus: <b>{{ genus }}</b>.{% endif %}
-    {% if total > rows|length %}Showing the first {{ rows|length }}; narrow the filter to see others.
-      仅显示前 {{ rows|length }} 条，请缩小筛选范围。{% endif %}
+    {% if total > rows|length %}<span data-i18n="Showing the first {{ rows|length }}; narrow the filter to see others.|仅显示前 {{ rows|length }} 条，请缩小筛选范围。">Showing the first {{ rows|length }}; narrow the filter to see others.</span>{% endif %}
   </p>
 
   <div class="table-wrap">

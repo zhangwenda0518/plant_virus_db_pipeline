@@ -1,0 +1,245 @@
+/* /orfann/ index page — two-column annotation workspace (2026-12-17).
+   Scoped to body.pvdb-orfann-index so genome / reference pages keep
+   their existing styles.css layout. */
+
+.pvdb-orfann-index .wrap {
+	max-width: 1240px;
+	padding: 16px 22px 36px;
+}
+.pvdb-orfann-index .solo-col { max-width: none; }
+
+.pvdb-orfann-index .card.orf-card {
+	padding: 18px 20px 16px;
+	border: 1px solid #e3e8ee;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(16, 40, 60, .04);
+}
+
+.orf-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+	align-items: start;
+}
+.orf-col { min-width: 0; }
+.orf-col-side {
+	margin-left: 22px;
+	padding-left: 22px;
+	border-left: 1px solid #eef2f5;
+}
+
+/* section titles (1. 输入序列 / 2. 注释) */
+.pvdb-orfann-index .card .step {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin: 0 0 10px;
+	padding-bottom: 9px;
+	border-bottom: 1px solid #eef2f5;
+	font-size: 11.5px;
+	font-weight: 700;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: #1a5276;
+}
+
+/* left column: file + sequence + examples */
+.pvdb-orfann-index .field { margin-bottom: 10px; }
+.pvdb-orfann-index .label {
+	display: block;
+	margin-bottom: 4px;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: #34495e;
+}
+.pvdb-orfann-index #file-btn {
+	padding: 5px 11px;
+	border: 1px solid #cfdae2;
+	border-radius: 7px;
+	background: #fff;
+	color: #1a5276;
+	font-size: 12.5px;
+	font-weight: 500;
+}
+.pvdb-orfann-index #file-btn:hover { background: #f4f8fb; border-color: #9cc3ad; }
+.pvdb-orfann-index .file-name { font-size: 12px; color: #7b8794; }
+
+.pvdb-orfann-index textarea[name="fasta_text"] {
+	height: 190px;
+	min-height: 150px;
+	padding: 10px 12px;
+	border: 1px solid #cfdae2;
+	border-radius: 7px;
+	background: #fbfcfd;
+	color: #2c3e50;
+	font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, "Microsoft YaHei", monospace;
+	font-size: 12px;
+	line-height: 1.55;
+}
+.pvdb-orfann-index textarea[name="fasta_text"]:focus {
+	outline: none;
+	border-color: #9cc3ad;
+	background: #fff;
+	box-shadow: 0 0 0 .2rem rgba(44, 110, 73, .12);
+}
+
+.pvdb-orfann-index .examples {
+	margin-top: 10px;
+	padding-top: 10px;
+	border-top: 1px dashed #dbe3ea;
+}
+.pvdb-orfann-index .ex-head { margin-bottom: 6px; }
+.pvdb-orfann-index .ex-head b { font-size: 12px; color: #34495e; }
+.pvdb-orfann-index .ex-chip {
+	max-width: 240px;
+	padding: 6px 10px;
+	border: 1px solid #e3e8ee;
+	border-radius: 7px;
+	background: #f4f8fb;
+}
+.pvdb-orfann-index .ex-chip:hover { background: #eaf3f9; border-color: #9cc3ad; }
+.pvdb-orfann-index .ex-chip.on { border-color: #2c6e49; background: #eef7f1; }
+.pvdb-orfann-index .ex-chip b { font-size: 11.5px; }
+.pvdb-orfann-index .ex-chip span { font-size: 10px; }
+
+/* right column: evidence layers + options + run */
+.pvdb-orfann-index .opts { margin: 0 0 10px; }
+.pvdb-orfann-index .orf-checks {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 7px;
+	margin-bottom: 11px;
+}
+.pvdb-orfann-index .orf-check {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 8px 10px;
+	border: 1px solid #e3e8ee;
+	border-radius: 8px;
+	background: #f9fbfc;
+	cursor: pointer;
+	transition: border-color .15s, background .15s;
+}
+.pvdb-orfann-index .orf-check:hover { border-color: #9cc3ad; background: #f4faf7; }
+.pvdb-orfann-index .orf-check input {
+	width: 15px;
+	height: 15px;
+	margin: 0;
+	flex: 0 0 auto;
+	accent-color: #2c6e49;
+}
+.pvdb-orfann-index .orf-check .label {
+	margin: 0;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.3;
+	color: #34495e;
+	cursor: pointer;
+}
+.pvdb-orfann-index .orf-check:has(input:checked) {
+	border-color: #a7cdb7;
+	background: #eef7f1;
+}
+
+.pvdb-orfann-index .orf-selects {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+.pvdb-orfann-index .orf-selects .field { margin: 0; min-width: 0; }
+.pvdb-orfann-index select {
+	width: 100%;
+	padding: 7px 10px;
+	border: 1px solid #cfdae2;
+	border-radius: 7px;
+	background: #fff;
+	color: #2c3e50;
+	font-size: 12.5px;
+}
+.pvdb-orfann-index select:focus {
+	outline: none;
+	border-color: #9cc3ad;
+	box-shadow: 0 0 0 .2rem rgba(44, 110, 73, .12);
+}
+.pvdb-orfann-index .mode-note {
+	margin: 0 0 12px;
+	padding: 8px 10px;
+	border: 1px solid #eef2f5;
+	border-radius: 7px;
+	background: #f8fafb;
+	font-size: 11px;
+	line-height: 1.6;
+	color: #7b8794;
+}
+.pvdb-orfann-index .mode-note code {
+	padding: 0 4px;
+	border-radius: 3px;
+	background: #eef4f8;
+	color: #1a5276;
+}
+
+.pvdb-orfann-index .orf-submit-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	padding-top: 12px;
+	border-top: 1px solid #eef2f5;
+}
+.pvdb-orfann-index #submit-btn {
+	padding: 8px 18px;
+	border: 1px solid #1a5276;
+	border-radius: 7px;
+	background: #1a5276;
+	color: #fff;
+	font-size: 13px;
+	font-weight: 600;
+}
+.pvdb-orfann-index #submit-btn:hover { background: #134e6f; border-color: #134e6f; }
+.pvdb-orfann-index #submit-btn.is-running,
+.pvdb-orfann-index #submit-btn[disabled] {
+	background: #9aa7b1;
+	border-color: #9aa7b1;
+	color: #fff;
+	opacity: 1;
+	cursor: progress;
+}
+.pvdb-orfann-index #submit-hint { font-size: 11px; color: #7b8794; }
+.pvdb-orfann-index .error-banner { margin: 8px 0 0; }
+
+/* inline results / recent jobs */
+.pvdb-orfann-index .inline-result { margin-top: 16px; }
+.pvdb-orfann-index .inline-result-head {
+	margin-bottom: 12px;
+	padding: 14px 16px;
+	border: 1px solid #e3e8ee;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(16, 40, 60, .04);
+}
+.pvdb-orfann-index .inline-result-head h2 { font-size: 15px; color: #1a5276; }
+.pvdb-orfann-index .btn.small { border-color: #cfdae2; color: #1a5276; }
+.pvdb-orfann-index .btn.small:hover { background: #f4f8fb; }
+.pvdb-orfann-index .card { border-color: #e3e8ee; border-radius: 10px; box-shadow: 0 1px 2px rgba(16, 40, 60, .04); }
+
+@media (max-width: 900px) {
+	.pvdb-orfann-index .wrap { padding: 12px 12px 28px; }
+	.orf-grid { grid-template-columns: 1fr; }
+	.orf-col-side {
+		margin-left: 0;
+		padding-left: 0;
+		padding-top: 14px;
+		border-left: 0;
+		border-top: 1px solid #eef2f5;
+	}
+	.pvdb-orfann-index .orf-selects { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+	.pvdb-orfann-index .orf-checks { grid-template-columns: 1fr; }
+	.pvdb-orfann-index .orf-check .label { overflow-wrap: anywhere; }
+}

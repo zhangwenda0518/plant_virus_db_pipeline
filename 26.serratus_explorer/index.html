@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>候选检索 · Serratus 植物病毒科监测 | PVDP</title>
+<meta name="description" content="Serratus plant virus family surveillance: search candidate detections and explore plant virus taxa, hosts, discovery tiers and samples from Serratus RdRP v230110.">
+<link rel="canonical" href="https://39.106.101.94/serratus/">
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+ margin:0;background:#f4f6f8;color:#2c3e50;font-size:14px}
+header.top{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#1f6fa9 100%);color:#fff;padding:16px 0 0}
+.wrap{max-width:1440px;margin:0 auto;padding:0 22px}
+header.top h1{margin:0;font-size:20px;letter-spacing:.4px}
+header.top p{margin:5px 0 12px;color:rgba(255,255,255,.82);font-size:12.5px}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap}
+nav.tabs a{color:rgba(255,255,255,.85);text-decoration:none;padding:8px 15px;font-size:13.5px;
+ border-radius:8px 8px 0 0}
+nav.tabs a:hover{background:rgba(255,255,255,.14);color:#fff}
+nav.tabs a.on{background:#f4f6f8;color:#12324a;font-weight:650}
+main{padding:18px 0 40px}
+.card{background:#fff;border:1px solid #e3eaf0;border-radius:10px;padding:16px 18px;
+ box-shadow:0 1px 4px rgba(20,50,74,.04);margin-bottom:16px;min-width:0}
+.card h2{margin:0 0 12px;font-size:15px;color:#12324a;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:#eef5fa;color:#1f6fa9;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.stat{background:#fff;border:1px solid #e3eaf0;border-radius:10px;padding:14px 16px}
+.stat .k{font-size:11.5px;color:#7b8c9c;letter-spacing:.4px;text-transform:uppercase}
+.stat .v{font-size:23px;font-weight:680;color:#12324a;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:11.5px;color:#7b8c9c;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid #eef3f7;white-space:nowrap}
+th{background:#f8fbfd;font-weight:600;color:#3d5163;font-size:11.5px;text-transform:uppercase;
+ letter-spacing:.3px;position:sticky;top:0;z-index:1}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#fafcfe}
+.scroll{max-height:640px;overflow:auto;border:1px solid #e3eaf0;border-radius:8px}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600}
+.tRNA{background:#e6f5ec;color:#1f8a5f}.tDNA{background:#e8f1fb;color:#1f6fa9}
+.tViroid{background:#fdf3e2;color:#a9761a}.tFungal{background:#f0edf8;color:#6b4f9e}
+.tNo{background:#f2f4f6;color:#8a9aa8}
+.bar{height:5px;border-radius:3px;background:#e8eef3;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#4a9fd4,#1f6fa9)}
+.note{background:#f8fbfd;border-left:3px solid #1f6fa9;padding:10px 14px;border-radius:0 7px 7px 0;
+ font-size:12.5px;color:#42586a;margin:12px 0}
+.warn{background:#fdf8ee;border-left:3px solid #d9a52a;padding:10px 14px;border-radius:0 7px 7px 0;
+ font-size:12.5px;color:#7a5c14;margin:12px 0}
+form.f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+select,input[type=search]{padding:7px 11px;border:1px solid #cfdde8;border-radius:7px;font:inherit;font-size:13px;background:#fff}
+button{padding:7px 15px;border:0;border-radius:7px;background:#1f6fa9;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+button.gh{background:#eef5fa;color:#1f6fa9}
+.pg{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12.5px;color:#7b8c9c}
+.pg a{padding:4px 10px;border:1px solid #e3eaf0;border-radius:6px;background:#fff;text-decoration:none;color:#1f6fa9}
+.mono{font-family:'SF Mono',Consolas,monospace;font-size:12px}
+.ext{font-size:11px;color:#7b8c9c}
+footer{margin-top:26px;padding:16px 0 0;border-top:1px solid #e3eaf0;font-size:12px;color:#7b8c9c;text-align:center;line-height:1.9}
+a.dl{color:#1f6fa9;text-decoration:none;font-size:12.5px}
+
+/* ---- 旧页专用组件（统一到同一设计系统）---- */
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.subnav a{background:#fff;border:1px solid #e3eaf0;color:#3d6b93;padding:6px 14px;
+ border-radius:16px;cursor:pointer;font-size:13px;text-decoration:none;display:inline-block}
+.subnav a:hover{background:#eef5fa}
+.subnav a.on{background:#1f6fa9;border-color:#1f6fa9;color:#fff;font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px}
+.filters label{font-size:12px;color:#7b8c9c;display:block;margin-bottom:3px}
+.filters select,.filters input{padding:7px 10px;border:1px solid #cfdde8;border-radius:7px;
+ font:inherit;font-size:13px;background:#fff}
+.btn{background:#1f6fa9;color:#fff;border:0;padding:7px 16px;border-radius:7px;cursor:pointer;
+ font-size:13px;font-weight:600}
+.btn2{background:#eef5fa;color:#1f6fa9;border:1px solid #d5e5f1;padding:5px 12px;
+ border-radius:7px;cursor:pointer;font-size:13px}
+#kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.kpi{background:#fff;border:1px solid #e3eaf0;border-radius:10px;padding:14px 16px}
+.kpi b{display:block;font-size:23px;font-weight:680;color:#12324a;font-variant-numeric:tabular-nums}
+.kpi span{font-size:11.5px;color:#7b8c9c}
+.tag{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:600;margin:1px}
+.t-plants{background:#e6f5ec;color:#1f8a5f}
+.t-insects{background:#efe9f8;color:#5a3d8f}
+.t-fungi{background:#f5ead8;color:#8a5a14}
+.t-animals{background:#e3eef9;color:#1f5f8f}
+.t-env_metagenome{background:#f0f2f4;color:#66757f}
+.t-virus{background:#fbe4ec;color:#8f1f45}
+.t-plant_exact{background:#1f8a5f;color:#fff}
+.lg{display:inline-block;padding:0 6px;border-radius:8px;font-size:11px;font-weight:600}
+.lg1{background:#e6f5ec;color:#1f8a5f}.lg0{background:#f2f4f6;color:#8a9aa8}
+.bar{height:5px;border-radius:3px;background:#e8eef3;overflow:hidden}
+.pager{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12.5px;color:#7b8c9c}
+footer{margin-top:26px;padding:16px 0 0;border-top:1px solid #e3eaf0;font-size:12px;
+ color:#7b8c9c;text-align:center;line-height:1.9}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.muted{color:#7b8c9c;font-size:12.5px}
+.card h3{font-size:14px;margin:0 0 8px;color:#12324a}
+.dt-sort{cursor:pointer;user-select:none;white-space:nowrap}
+.dt-sort:hover{background:#eef5fa;color:#1f6fa9}
+.dt-arrow{font-size:10px;color:#1f6fa9}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Serratus 植物病毒科监测</h1>
+  <p>候选检索 · Serratus RdRP v230110 | 42 科口径 · {{FAM_DETECT}} 科可检出 | {{CAND_N}} 植物病毒科候选</p>
+  <nav class="tabs">
+<a href="/serratus/overview">概览</a>
+<a href="/serratus/search" class="on">样本检索</a>
+<a href="/serratus/taxonomy">植物病毒</a>
+<a href="/serratus/hosts">宿主植物</a>
+<a href="/serratus/novelty">发现分级</a>
+</nav>
+</div></header>
+<main><div class="wrap">
+<div id="tab-se" class="tab">
+<div class="card">
+<h2>候选检索</h2>
+<div class="filters">
+<div><label>病毒科</label><select id="f_family"></select></div>
+<div><label title="identity 细分档（物种/属/科新颖度参考）" data-i18n-title="Identity sub-bands (reference for species/genus/family novelty)|identity 细分档（物种/属/科新颖度参考）">档位</label><select id="f_band">
+<option value="">全部</option><option>100</option><option>90-99</option>
+<option>80-89</option><option>70-79</option><option>60-69</option><option>50-59</option></select></div>
+<div><label>宿主类</label><select id="f_host">
+<option value="">全部</option><option value="plants_any">植物(含白名单)</option><option value="plant_exact">白名单实锤</option>
+<option value="plants">植物</option><option value="insects">昆虫媒介</option><option value="fungi">真菌</option><option value="animals">动物</option>
+<option value="env_metagenome">环境宏基因组</option><option value="virus">病毒本体</option></select></div>
+<div><label>Score ≥</label><input id="f_score" size="5"></div>
+<div><label>Identity ≥</label><input id="f_identity" size="5"></div>
+<div><label>n_reads ≥</label><input id="f_nreads" size="6"></div>
+<div><label>Run</label><input id="f_run" size="12" placeholder="SRR/ERR/DRR"></div>
+<div><label>物种/国家</label><input id="f_q" size="16"></div>
+<div><label title="本项目是否已下载并去宿主（不等于 Logan 上游无文件）" data-i18n-title="Whether this project has been downloaded and host-depleted (not the same as Logan upstream having no file)|本项目是否已下载并去宿主（不等于 Logan 上游无文件）">Logan 本地副本</label><select id="f_logan"><option value="">全部</option><option value="1">有</option><option value="0">无</option></select></div>
+<div><label>弱信号</label><select id="f_weak"><option value="">不含（默认）</option><option value="1">包含 score 10–49</option></select></div>
+<div><button class="btn" onclick="seQuery(1)">检索</button>
+<button class="btn2" onclick="doExport()">导出CSV</button></div>
+</div>
+<div class="muted" style="margin:2px 0 8px">档位 = identity 细分：100 完全相同 / 90–99 已知种内 / 80–89 新种候选 / 70–79 新种‑新属过渡 / 60–69 新属候选 / 50–59 新属‑新科候选（阈值随属而异，仅供参考）· Logan 列直连 AWS S3（⬇ 下载 .fa.zst，绿色「有」= 本地已去宿主副本）</div>
+<div id="se_info" class="muted"></div>
+<table id="se_table"></table>
+<div class="pager">
+<button class="btn2" onclick="sePage(-1)">‹ 上一页</button>
+<span id="se_page" class="muted"></span>
+<button class="btn2" onclick="sePage(1)">下一页 ›</button>
+</div>
+</div>
+</div>
+</div></main>
+<footer>PVDP · Serratus 植物病毒科监测 · 数据 CC0 · 2026-11-30 · 构建 2026-11-30</footer>
+<script>
+var FAMILIES = ["Alphaflexiviridae","Amalgaviridae","Aspiviridae","Benyviridae","Betaflexiviridae","Botourmiaviridae","Bromoviridae","Chrysoviridae","Closteroviridae","Endornaviridae","Fimoviridae","Kitaviridae","Luteoviridae","Mitoviridae","Narnaviridae","Ophioviridae","Partitiviridae","Peribunyaviridae","Phenuiviridae","Potyviridae","Reoviridae","Rhabdoviridae","Secoviridae","Solemoviridae","Tombusviridae","Tospoviridae","Totiviridae","Tymoviridae","Virgaviridae"];
+var WINDOWS=["45-89","90-100"];
+var LZ={plants:"植物",insects:"昆虫媒介",fungi:"真菌",animals:"动物",bacteria:"细菌",archaea:"古菌",virus:"病毒本体",other_euk:"其他真核",other:"其他",unknown:"未定界",env_metagenome:"环境宏基因组",unresolved:"未解析",plant_exact:"白名单实锤"};
+function esc(s){return (s===null||s===undefined)?"":String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function tagHtml(lb,pe){
+ var h="";
+ if(pe) h+='<span class="tag t-plant_exact">白名单</span>';
+ if(lb&&LZ[lb]) h+='<span class="tag t-'+lb+'">'+LZ[lb]+'</span>';
+ return h;
+}
+function seParams(){
+ var p=[];
+ var v=document.getElementById("f_family").value;if(v)p.push("family="+encodeURIComponent(v));
+ v=document.getElementById("f_band").value;if(v)p.push("band="+encodeURIComponent(v));
+ v=document.getElementById("f_host").value;if(v)p.push("host="+encodeURIComponent(v));
+ v=document.getElementById("f_score").value;if(v)p.push("score_min="+v);
+ v=document.getElementById("f_identity").value;if(v)p.push("identity_min="+v);
+ v=document.getElementById("f_nreads").value;if(v)p.push("nreads_min="+v);
+ v=document.getElementById("f_run").value;if(v)p.push("run="+encodeURIComponent(v));
+ v=document.getElementById("f_q").value;if(v)p.push("q="+encodeURIComponent(v));
+ v=document.getElementById("f_logan").value;if(v)p.push("logan="+v);
+ v=document.getElementById("f_weak").value;if(v)p.push("weak="+v);
+ p.push("sort="+sortKey+"_"+sortDir);
+ return p.join("&");
+}
+function seQuery(page){
+ se_state={page:page};
+ var url="/serratus/api/candidates?"+seParams()+"&page="+page+"&per_page=50";
+ fetch(url).then(function(r){return r.json()}).then(function(d){
+  document.getElementById("se_info").innerHTML="共 <b>"+d.total.toLocaleString()+"</b> 条候选";
+  var cols=[["run","Run","asc"],["family","科","asc"],["band","档位","asc"],
+   ["identity","identity","desc"],["score","score","desc"],["nreads","reads","desc"],
+   ["depth","depth","desc"],["host","宿主","asc"],["organism","物种","asc"],
+   ["country","国家","asc"],["date","日期","desc"],["logan","Logan","desc"]];
+  var t='<tr>';
+  for(var ci=0;ci<cols.length;ci++){var c=cols[ci];
+   var ar=(sortKey===c[0])?(sortDir==="desc"?" ▼":" ▲"):"";
+   t+='<th class="dt-sort" data-k="'+c[0]+'" data-d="'+c[2]+'">'+c[1]+'<span class="dt-arrow">'+ar+'</span></th>';}
+  t+='<th>外链</th></tr>';
+  for(var i=0;i<d.rows.length;i++){var r=d.rows[i];
+   t+='<tr><td><a href="/serratus/sample/'+r.run_id+'">'+r.run_id+'</a></td><td>'+r.family+'</td><td>'+r.band+'</td><td class="num">'+r.identity+'</td><td class="num">'+r.score+(r.weak?' <span class="tag tNo">弱</span>':'')+'</td><td class="num">'+(r.n_reads||'').toLocaleString()+'</td><td class="num">'+(r.depth?Math.round(r.depth):'')+'</td><td>'+tagHtml(r.host_label,r.plant_exact)+'</td><td><i>'+esc(r.organism)+'</i></td><td>'+esc(r.country)+'</td><td>'+esc((r.release_date||'').slice(0,10))+'</td><td><a class="dl" href="https://logan-pub.s3.us-east-1.amazonaws.com/c/'+r.run_id+'/'+r.run_id+'.contigs.fa.zst" title="Logan contigs (.fa.zst, AWS S3)">'+(r.logan?'<span class="lg lg1">有 ⬇</span>':'<span class="lg lg0">⬇</span>')+'</a></td><td><a href="https://www.ncbi.nlm.nih.gov/sra/?term='+r.run_id+'" target="_blank">SRA</a> · <a href="https://www.ebi.ac.uk/ena/browser/view/'+r.run_id+'" target="_blank">ENA</a> · <a href="/serratus/sample/'+r.run_id+'#contigs">contigs</a></td></tr>';
+  }
+  document.getElementById("se_table").innerHTML=t;
+  var ths=document.querySelectorAll("#se_table th.dt-sort");
+  for(var j=0;j<ths.length;j++){ths[j].onclick=function(){
+    var k=this.getAttribute("data-k"), d=this.getAttribute("data-d");
+    if(sortKey===k){sortDir=(sortDir==="desc")?"asc":"desc";}else{sortKey=k;sortDir=d;}
+    seQuery(1);
+  };}
+  document.getElementById("se_page").innerHTML="第 "+d.page+"/"+Math.ceil(d.total/50)+" 页";
+ });
+}
+var se_state={page:1};
+var sortKey="score", sortDir="desc";
+function sePage(d){seQuery(Math.max(1,(se_state.page||1)+d));}
+function doExport(){window.open("/serratus/api/export?"+seParams());}
+seQuery(1);
+</script>
+<script src="/i18n.js?v=5"></script>
+<script src="/lib/site-nav.js?v=7"></script>
+</body>
+</html>

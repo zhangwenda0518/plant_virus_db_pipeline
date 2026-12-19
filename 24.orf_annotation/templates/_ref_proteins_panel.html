@@ -19,10 +19,14 @@
      Botourmiaviridae，见下方说明）。 #}
   {% set bp_total = meta.baseline_protein_families or 40 %}
   {% set bp_cov = bp_total - ((meta.baseline_missing or []) | length) %}
-  <h2>参考库 · {{ "{:,}".format((meta.baseline_cds or 0) + (meta.outscope_cds or 0)) }} 条蛋白
+  <h1>参考库 · {{ "{:,}".format((meta.baseline_cds or 0) + (meta.outscope_cds or 0)) }} 条蛋白
     <span class="tiny muted">（42 科基线 {{ "{:,}".format(meta.baseline_cds or 0) }} ·
       覆盖 {{ bp_cov }} / {{ bp_total }} 科 ·
-      另含基线外/未定科 {{ "{:,}".format(meta.outscope_cds or 0) }} 条）</span></h2>
+      另含基线外/未定科 {{ "{:,}".format(meta.outscope_cds or 0) }} 条）</span></h1>
+  <p class="tiny" style="margin:2px 0 10px">
+    <a class="btn" href="{{ u('reference_tracks') }}">残基特征轨道 · Residue feature tracks &rarr;</a>
+    <span class="muted">UniProt 参考层 + ViralMap 预测层，分轨展示；试点蛋白可缩放查看</span>
+  </p>
   <div class="stat-strip">
     <div class="stat"><span class="n">{{ "{:,}".format((meta.baseline_cds or 0) + (meta.outscope_cds or 0)) }}</span><span class="l">蛋白（全库）</span></div>
     <div class="stat"><span class="n">{{ "{:,}".format(meta.n_genomes or 0) }}</span><span class="l">基因组</span></div>
@@ -31,7 +35,7 @@
     <div class="stat"><span class="n">{{ n_seg }}</span><span class="l">成分段</span></div>
     <div class="stat"><span class="n">{{ "{:,}".format(meta.n_conflict or 0) }}</span><span class="l">命名冲突</span></div>
     {% if dark %}
-    <div class="stat dm" title="42 科基线内 GenBank 标注为 hypothetical 的 {{ dark.baseline_total }} 条蛋白中，{{ dark.resolved }} 条已获至少一条独立证据（同源簇传播 / 株系同源 / nr / Swiss-Prot / RVDB / Pfam），剩余 {{ dark.remaining }} 条仍为 E0：有比对命中，但命中本身没有功能名（nr 自命中 100%、RVDB 无功能描述、Swiss-Prot 均为 Uncharacterized）。">
+    <div class="stat dm" title="42 科基线内 GenBank 标注为 hypothetical 的 {{ dark.baseline_total }} 条蛋白中，{{ dark.resolved }} 条已获至少一条独立证据（同源簇传播 / 株系同源 / nr / Swiss-Prot / RVDB / Pfam），剩余 {{ dark.remaining }} 条仍为 E0：有比对命中，但命中本身没有功能名（nr 自命中 100%、RVDB 无功能描述、Swiss-Prot 均为 Uncharacterized）。" data-i18n-title="Of the {{ dark.baseline_total }} proteins annotated as hypothetical in the 42-family baseline, {{ dark.resolved }} have at least one independent evidence line (homolog-cluster propagation / strain homology / nr / Swiss-Prot / RVDB / Pfam); the remaining {{ dark.remaining }} are still E0: they have BLAST hits, but the hits themselves have no functional name (nr self-hits 100%, RVDB has no functional description, Swiss-Prot are all Uncharacterized).|42 科基线内 GenBank 标注为 hypothetical 的 {{ dark.baseline_total }} 条蛋白中，{{ dark.resolved }} 条已获至少一条独立证据（同源簇传播 / 株系同源 / nr / Swiss-Prot / RVDB / Pfam），剩余 {{ dark.remaining }} 条仍为 E0：有比对命中，但命中本身没有功能名（nr 自命中 100%、RVDB 无功能描述、Swiss-Prot 均为 Uncharacterized）。">
       <span class="n">{{ dark.resolved }} / {{ "{:,}".format(dark.baseline_total or 0) }}</span>
       <span class="l">暗物质已获证据（{{ dark.resolved_pct }}%）</span></div>
     {% endif %}
@@ -68,7 +72,7 @@
     <h3>分类树 <span class="tiny muted">Taxonomy</span></h3>
     <div class="tax-panel">
       <input type="search" id="protTaxSearch" autocomplete="off"
-             placeholder="搜索科 / 属 / 种…">
+             placeholder="搜索科 / 属 / 种…" data-i18n-ph="Search family / genus / species…|搜索科 / 属 / 种…">
       <div class="ref-tree" id="protTaxTree"
            data-url="{{ tax_url }}"
            data-active-family="{{ flt.family or '' }}"
@@ -86,11 +90,11 @@
       {% endif %}
       <label>搜索
         <input type="search" name="q" value="{{ flt.q or '' }}"
-               placeholder="物种 / 基因组 / 功能名">
+               placeholder="物种 / 基因组 / 功能名" data-i18n-ph="Species / genome / function name|物种 / 基因组 / 功能名">
       </label>
 
       <label>功能类
-        <select name="cls">
+        <select name="cls" aria-label="功能类" data-i18n-aria="Function class|功能类">
           <option value="">全部</option>
           {% for f in facets.cls %}
           <option value="{{ f.v }}" {{ 'selected' if flt.cls == f.v }}>{{ f.v }} ({{ f.n }})</option>
@@ -99,7 +103,7 @@
       </label>
 
       <label>科
-        <select name="family">
+        <select name="family" aria-label="科" data-i18n-aria="Family|科">
           <option value="">全部</option>
           {% for f in facets.family %}
           <option value="{{ f.v }}" {{ 'selected' if flt.family == f.v }}>{{ f.v }} ({{ f.n }})</option>
@@ -108,7 +112,7 @@
       </label>
 
       <label>属
-        <select name="genus">
+        <select name="genus" aria-label="属" data-i18n-aria="Genus|属">
           <option value="">全部</option>
           {% for f in facets.genus %}
           <option value="{{ f.v }}" {{ 'selected' if flt.genus == f.v }}>{{ f.v }} ({{ f.n }})</option>
@@ -117,7 +121,7 @@
       </label>
 
       <label>证据层级
-        <select name="tier">
+        <select name="tier" aria-label="证据层级" data-i18n-aria="Evidence tier|证据层级">
           <option value="">全部</option>
           {% for f in facets.tier %}
           <option value="{{ f.v }}" {{ 'selected' if flt.tier == f.v }}>{{ f.v }} ({{ f.n }})</option>
@@ -126,7 +130,7 @@
       </label>
 
       <label>置信度
-        <select name="conf">
+        <select name="conf" aria-label="置信度" data-i18n-aria="Confidence|置信度">
           <option value="">全部</option>
           {% for f in facets.conf %}
           <option value="{{ f.v }}" {{ 'selected' if flt.conf == f.v }}>{{ f.v }} ({{ f.n }})</option>
@@ -134,11 +138,11 @@
         </select>
       </label>
 
-      <label class="chk"><input type="checkbox" name="fix" value="1"
+      <label class="chk"><input type="checkbox" name="fix" value="1" aria-label="仅起点纠正" data-i18n-aria="Corrected start only|仅起点纠正"
         {{ 'checked' if flt.fix == '1' }}> 仅起点纠正</label>
-      <label class="chk"><input type="checkbox" name="seg" value="1"
+      <label class="chk"><input type="checkbox" name="seg" value="1" aria-label="仅成分段" data-i18n-aria="Segmented only|仅成分段"
         {{ 'checked' if flt.seg == '1' }}> 仅成分段</label>
-      <label class="chk"><input type="checkbox" name="cfl" value="1"
+      <label class="chk"><input type="checkbox" name="cfl" value="1" aria-label="仅命名冲突" data-i18n-aria="Naming conflict only|仅命名冲突"
         {{ 'checked' if flt.cfl == '1' }}> 仅命名冲突</label>
 
       <label class="len">长度 (aa)
@@ -190,9 +194,9 @@
             {% if r.canonical_function %}
               {{ class_dot(r.function_class) }}<span class="fn">{{ r.canonical_function|shorten(44) }}</span>
             {% else %}<span class="muted">—</span>{% endif %}
-            {% if r.corrected_start %}<span class="tag fix" title="原 {{ r.start }}-{{ r.end }} → 起点 {{ r.corrected_start }}">↺</span>{% endif %}
+            {% if r.corrected_start %}<span class="tag fix" title="原 {{ r.start }}-{{ r.end }} → 起点 {{ r.corrected_start }}" data-i18n-title="Original {{ r.start }}-{{ r.end }} → start {{ r.corrected_start }}|原 {{ r.start }}-{{ r.end }} → 起点 {{ r.corrected_start }}">↺</span>{% endif %}
             {% if r.segments and ';' in r.segments %}<span class="tag seg" title="{{ r.segments }}">分段</span>{% endif %}
-            {% if (r.extra_cols or {}).get('conflict') == '1' %}<span class="tag warn" title="GenBank 原文与结构域矛盾">冲突</span>{% endif %}
+            {% if (r.extra_cols or {}).get('conflict') == '1' %}<span class="tag warn" title="GenBank 原文与结构域矛盾" data-i18n-title="GenBank entry conflicts with domain evidence|GenBank 原文与结构域矛盾" data-i18n="Conflict|冲突">冲突</span>{% endif %}
           </td>
           <td class="tiny">{{ r.function_class }}</td>
           <td class="tiny">{{ r.function_source or '—' }}
@@ -204,8 +208,9 @@
           <td class="tiny">
             {% if r.struct %}
               <a href="{{ r.struct.href }}" target="_blank" rel="noopener"
-                 title="{% if r.struct.exact %}该蛋白的 RVPSD / AlphaFold2 结构模型{% else %}该物种共 {{ r.struct.n or 0 }} 个结构模型，打开 3D 浏览器选择{% endif %}">{{ r.struct.label }} ↗</a>
-            {% else %}<span class="muted" title="该蛋白与所属物种均无已入库结构模型">—</span>{% endif %}
+                 title="{% if r.struct.exact %}该蛋白的 RVPSD / AlphaFold2 结构模型{% else %}该物种共 {{ r.struct.n or 0 }} 个结构模型，打开 3D 浏览器选择{% endif %}"
+                 data-i18n-title="{% if r.struct.exact %}RVPSD / AlphaFold2 structural model for this protein{% else %}This species has {{ r.struct.n or 0 }} structural models; open the 3D browser to choose{% endif %}|{% if r.struct.exact %}该蛋白的 RVPSD / AlphaFold2 结构模型{% else %}该物种共 {{ r.struct.n or 0 }} 个结构模型，打开 3D 浏览器选择{% endif %}">{{ r.struct.label }} ↗</a>
+            {% else %}<span class="muted" title="该蛋白与所属物种均无已入库结构模型" data-i18n-title="Neither this protein nor its species has a structure model in the library|该蛋白与所属物种均无已入库结构模型">—</span>{% endif %}
           </td>
           <td class="tiny">
             <a href="{{ u('reference_orf', orf_id=r.orf_id) }}">详情</a> ·

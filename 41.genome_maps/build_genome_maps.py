@@ -71,6 +71,37 @@ QUALIFIER_PRIORITY = Path(__file__).with_name("qualifier_priority.tsv")
 SCHEMA = "pvdb-genome-maps/1"
 MIN_SVG_BYTES = 500
 SMALL_GENOME_BP = 2000  # below this, disable GC/skew rings
+# Visual preset.  Bump this when drawing options change: the marker is written
+# into every SVG and a mismatch invalidates the cache.
+STYLE_VERSION = "gallery-2"
+STYLE_MARK = 'data-pvdb-style="%s"' % STYLE_VERSION
+COLOR_TABLE = Path(__file__).with_name("plantvirus_color_table.tsv")
+DEFAULT_COLORS = Path(__file__).with_name("plantvirus_default_colors.tsv")
+
+
+def gc_window_step(length: int) -> tuple[int, int] | None:
+    """Smooth GC/skew rings for small viral genomes (gbdraw's 1 kb default is
+    far too coarse for a 3 kb genome)."""
+    if length <= 0:
+        return None
+    if length < 10_000:
+        return 250, 25
+    if length < 50_000:
+        return 500, 50
+    return None
+
+
+def linear_label_font(length: int) -> int:
+    if length < 3_000:
+        return 18
+    if length < 10_000:
+        return 22
+    return 24
+
+
+def circular_label_font(length: int) -> int:
+    return 12 if length >= 50_000 else 14
+
 
 # ─────────────────────────────────────────────────────────────────────
 # text helpers
@@ -161,6 +192,22 @@ def atomic_write(path: Path, data: str) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(data, encoding="utf-8")
     os.replace(tmp, path)
+
+
+def species_manifest(entry: dict) -> dict:
+    """Per-species slice of the manifest, as consumed by renderGbdrawMap() in
+    docs/viruspage/app.js. Written to species/<slug>.json so a virus profile
+    fetches ~1 KB instead of the full index.json."""
+    return {
+        "schema": SCHEMA,
+        "slug": entry["slug"],
+        "segmented": bool(entry["segmented"]),
+        "panel": entry.get("panel"),
+        "segments": [
+            {k: s.get(k) for k in ("accession", "mode", "topology", "length", "n_cds", "svg")}
+            for s in entry["segments"]
+        ],
+    }
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -835,18 +882,22 @@ def svg_ok(path: Path, min_bytes: int = MIN_SVG_BYTES) -> bool:
 
 
 def annotate_svg(path: Path, title: str, desc: str) -> None:
-    """Add <title>/<desc> so the exported SVG is self-describing."""
+    """Add style marker + <title>/<desc> so the exported SVG is self-describing."""
     try:
         txt = path.read_text(encoding="utf-8")
     except OSError:
         return
-    if "<title" in txt[:8000]:
-        return
     m = re.search(r"<svg\b[^>]*>", txt)
     if not m:
         return
-    inject = "\n<title>%s</title>\n<desc>%s</desc>" % (xml_escape(title), xml_escape(desc))
-    txt = txt[:m.end()] + inject + txt[m.end():]
+    root = m.group(0)
+    if STYLE_MARK not in root:
+        root = root[:-1] + " " + STYLE_MARK + ">"
+    inject = ""
+    if "<title" not in txt[:8000]:
+        inject = "\n<title>%s</title>\n<desc>%s</desc>" % (
+            xml_escape(title), xml_escape(desc))
+    txt = txt[:m.start()] + root + inject + txt[m.end():]
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(txt, encoding="utf-8")
     os.replace(tmp, path)
@@ -854,7 +905,7 @@ def annotate_svg(path: Path, title: str, desc: str) -> None:
 
 def cached_single_matches(path: Path, accession: str, mode: str,
                           segment: str = "") -> bool:
-    """A cached SVG is valid only for the same record, topology, and segment label."""
+    """A cached SVG is valid only for the same record, style, and segment label."""
     if not svg_ok(path):
         return False
     try:
@@ -864,7 +915,8 @@ def cached_single_matches(path: Path, accession: str, mode: str,
     title_bit = "— %s (" % (segment or "genome")
     return bool(accession and accession in head
                 and mode and ("(%s)" % mode) in head
-                and title_bit in head)
+                and title_bit in head
+                and STYLE_MARK in head)
 
 
 def build_single(job: dict, binary: str, out_root: Path, qp: Path, force: bool,
@@ -879,44 +931,70 @@ def build_single(job: dict, binary: str, out_root: Path, qp: Path, force: bool,
     mode = job["mode"]
     if mode == "circular":
         strain = job["segment"] or "reference genome"
-        base_cmd = [
-            binary, "circular", "--gbk", gb, "-f", "svg", "-o", str(base),
-            "--labels", "out", "--resolve_overlaps",
-            "--label_font_size", "11", "--definition_font_size", "14",
-            "--feature_width", "18",
-            "--qualifier_priority", str(qp),
-            "--species", job["display"], "--strain", strain,
-            "--overwrite",
-        ]
-        if job.get("length", 0) < SMALL_GENOME_BP:
-            base_cmd += ["--no-gc", "--no-skew"]
+        lf = circular_label_font(job.get("length", 0))
+
+        def circ_cmd(labels: str) -> list[str]:
+            cmd = [
+                binary, "circular", "--gbk", gb, "-f", "svg", "-o", str(base),
+                "--separate_strands", "--track_type", "middle",
+                "--label_font_size", str(lf), "--definition_font_size", "20",
+                "--label_line", "under", "--label_protection", "halo",
+                "--qualifier_priority", str(qp),
+                "--species", job["display"], "--strain", strain,
+                "--overwrite",
+            ]
+            if COLOR_TABLE.exists():
+                cmd += ["-t", str(COLOR_TABLE)]
+            if DEFAULT_COLORS.exists():
+                cmd += ["-d", str(DEFAULT_COLORS)]
+            cmd += ["--labels", labels, "--resolve_overlaps"]
+            w = gc_window_step(job.get("length", 0))
+            if w:
+                cmd += ["--window", str(w[0]), "--step", str(w[1])]
+            if job.get("length", 0) < SMALL_GENOME_BP:
+                cmd += ["--no-gc", "--no-skew"]
+            return cmd
+
         attempts = [
-            base_cmd,
-            base_cmd[:1] + ["circular", "--gbk", gb, "-f", "svg", "-o", str(base),
-                            "--labels", "both", "--resolve_overlaps",
-                            "--qualifier_priority", str(qp),
-                            "--species", job["display"], "--strain", strain, "--overwrite"],
-            base_cmd[:1] + ["circular", "--gbk", gb, "-f", "svg", "-o", str(base),
-                            "--labels", "none", "--qualifier_priority", str(qp),
-                            "--species", job["display"], "--strain", strain, "--overwrite"],
+            circ_cmd("out"),
+            circ_cmd("both"),
+            circ_cmd("none"),
+            [binary, "circular", "--gbk", gb, "-f", "svg", "-o", str(base),
+             "--labels", "out", "--resolve_overlaps",
+             "--qualifier_priority", str(qp),
+             "--species", job["display"], "--strain", strain, "--overwrite"],
         ]
     else:
         strain = job["segment"] or "reference genome"
-        base_cmd = [
-            binary, "linear", "--gbk", gb, "-f", "svg", "-o", str(base),
-            "--show_labels", "all",
-            "--label_font_size", "11", "--definition_font_size", "14",
-            "--qualifier_priority", str(qp),
-            "--record_label", job["display"], "--record_subtitle", strain,
-            "--overwrite",
-        ]
+        lf = linear_label_font(job.get("length", 0))
+
+        def lin_cmd(labels: str) -> list[str]:
+            cmd = [
+                binary, "linear", "--gbk", gb, "-f", "svg", "-o", str(base),
+                "--separate_strands", "--scale_style", "ruler",
+                "--legend", "left",
+                "--label_font_size", str(lf), "--definition_font_size", "20",
+                "--label_line", "under", "--label_protection", "halo",
+                "--qualifier_priority", str(qp),
+                "--record_label", job["display"], "--record_subtitle", strain,
+                "--overwrite",
+            ]
+            if COLOR_TABLE.exists():
+                cmd += ["-t", str(COLOR_TABLE)]
+            if DEFAULT_COLORS.exists():
+                cmd += ["-d", str(DEFAULT_COLORS)]
+            if labels:
+                cmd += ["--show_labels", labels]
+            return cmd
+
         attempts = [
-            base_cmd,
-            base_cmd[:1] + ["linear", "--gbk", gb, "-f", "svg", "-o", str(base),
-                            "--show_labels", "none", "--qualifier_priority", str(qp),
-                            "--record_label", job["display"], "--record_subtitle", strain,
-                            "--overwrite"],
-            base_cmd[:1] + ["linear", "--gbk", gb, "-f", "svg", "-o", str(base), "--overwrite"],
+            lin_cmd("all"),
+            lin_cmd("none"),
+            [binary, "linear", "--gbk", gb, "-f", "svg", "-o", str(base),
+             "--show_labels", "all", "--qualifier_priority", str(qp),
+             "--record_label", job["display"], "--record_subtitle", strain,
+             "--overwrite"],
+            [binary, "linear", "--gbk", gb, "-f", "svg", "-o", str(base), "--overwrite"],
         ]
 
     last_err = ""
@@ -946,9 +1024,9 @@ def build_single(job: dict, binary: str, out_root: Path, qp: Path, force: bool,
 def panel_desc(segs: list[dict], circular_labels: bool = False) -> str:
     txt = "Combined genome panel: " + ", ".join(
         "%s=%s" % (s["segment"] or "genome", s["accession"]) for s in segs)
-    # marker: circular panels get injected segment labels; older panels without
-    # the marker are regenerated instead of being treated as valid cache
-    return txt + (" [circular-labels]" if circular_labels else "")
+    # markers: circular panels get injected segment labels; the style marker
+    # invalidates panels drawn with older drawing options
+    return txt + (" [circular-labels]" if circular_labels else "") + (" [style=%s]" % STYLE_VERSION)
 
 
 def add_circular_panel_labels(path: Path, segs: list[dict]) -> None:
@@ -998,8 +1076,9 @@ def build_panel(job: dict, binary: str, out_root: Path, qp: Path, force: bool) -
     circ = job["topology"] == "circular"
     if not force and svg_ok(out_path):
         try:
+            head = out_path.read_text(encoding="utf-8", errors="replace")[:12000]
             expected = panel_desc(segs, circular_labels=circ)
-            if expected in out_path.read_text(encoding="utf-8", errors="replace")[:12000]:
+            if expected in head and STYLE_MARK in head:
                 return {"ok": True, "cached": True, "path": out_path, "job": job}
         except OSError:
             pass
@@ -1023,25 +1102,62 @@ def build_panel(job: dict, binary: str, out_root: Path, qp: Path, force: bool) -
                 w.writerow([os.path.abspath(gbp), s["segment"] or "genome", s["accession"],
                             i // cols + 1, i % cols + 1,
                             s.get("mode") or s["topology"]])
-        small = max((s.get("length") or 0) for s in segs) < SMALL_GENOME_BP
+        max_len = max((s.get("length") or 0) for s in segs)
+        small = max_len < SMALL_GENOME_BP
+        title = "%s — %d segments" % (job["display"], n)
         if circ:
             cmd = [
                 binary, "circular", "--records_table", str(table),
-                "--multi_record_canvas", "-f", "svg", "-o", str(base),
+                "-f", "svg", "-o", str(base),
+                "--multi_record_canvas", "--multi_record_size_mode", "equal",
+                "--separate_strands", "--track_type", "middle",
                 "--labels", "out", "--resolve_overlaps",
-                "--label_font_size", "11", "--definition_font_size", "14",
-                "--feature_width", "18", "--qualifier_priority", str(qp), "--overwrite",
+                "--label_font_size", "14", "--definition_font_size", "20",
+                "--label_line", "under", "--label_protection", "halo",
+                "--plot_title", title, "--plot_title_position", "top",
+                "--plot_title_font_size", "28",
+                "--qualifier_priority", str(qp), "--overwrite",
             ]
+            if COLOR_TABLE.exists():
+                cmd += ["-t", str(COLOR_TABLE)]
+            if DEFAULT_COLORS.exists():
+                cmd += ["-d", str(DEFAULT_COLORS)]
+            w = gc_window_step(max_len)
+            if w:
+                cmd += ["--window", str(w[0]), "--step", str(w[1])]
             if small:
                 cmd += ["--no-gc", "--no-skew"]
-            attempts = [cmd, [c for c in cmd if c not in ("--labels", "out", "--resolve_overlaps")] + ["--labels", "none"]]
+            attempts = [
+                cmd,
+                [c for c in cmd if c not in ("--labels", "out", "--resolve_overlaps")] + ["--labels", "none"],
+                [binary, "circular", "--records_table", str(table),
+                 "-f", "svg", "-o", str(base),
+                 "--multi_record_canvas", "--labels", "out",
+                 "--qualifier_priority", str(qp), "--overwrite"],
+            ]
         else:
             cmd = [
-                binary, "linear", "--records_table", str(table), "-f", "svg", "-o", str(base),
-                "--show_labels", "all", "--label_font_size", "11",
-                "--definition_font_size", "14", "--qualifier_priority", str(qp), "--overwrite",
+                binary, "linear", "--records_table", str(table),
+                "-f", "svg", "-o", str(base),
+                "--separate_strands", "--show_labels", "all",
+                "--scale_style", "ruler", "--legend", "left",
+                "--label_font_size", "20", "--definition_font_size", "20",
+                "--label_line", "under", "--label_protection", "halo",
+                "--plot_title", title, "--plot_title_position", "top",
+                "--plot_title_font_size", "28",
+                "--qualifier_priority", str(qp), "--overwrite",
             ]
-            attempts = [cmd, [c for c in cmd if c not in ("--show_labels", "all")] + ["--show_labels", "none"]]
+            if COLOR_TABLE.exists():
+                cmd += ["-t", str(COLOR_TABLE)]
+            if DEFAULT_COLORS.exists():
+                cmd += ["-d", str(DEFAULT_COLORS)]
+            attempts = [
+                cmd,
+                [c for c in cmd if c not in ("--show_labels", "all")] + ["--show_labels", "none"],
+                [binary, "linear", "--records_table", str(table),
+                 "-f", "svg", "-o", str(base),
+                 "--show_labels", "all", "--qualifier_priority", str(qp), "--overwrite"],
+            ]
         last_err = ""
         for c in attempts:
             ok, err = run_cmd(c, timeout=300)
@@ -1293,19 +1409,39 @@ def main(argv: list[str] | None = None) -> int:
 
     index = {
         "schema": SCHEMA,
+        "style": STYLE_VERSION,
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "gbdraw": gbdraw_version(binary),
         "rules": {
-            "mode": "LOCUS topology of the selected record (circular|linear); never forced",
-            "representative": "RefSeq > complete > category rank > CDS count > length",
+            "mode": "LOCUS topology of the selected record; complete components of one virus are "
+                    "unified to the species majority topology and marked topology_override",
+            "representative": "category rank > has CDS > topology match > RefSeq > CDS count > length",
             "segmented": "one SVG per Segment_std; RefSeq set preferred; panel only if all segments share topology",
             "small_genome_bp": SMALL_GENOME_BP,
+            "style": STYLE_VERSION,
         },
         "counts": counts,
         "species": {e["slug"]: e for e in plan},
     }
     atomic_write(out_root / "index.json", json.dumps(index, ensure_ascii=False, indent=1))
-    meta = {k: index[k] for k in ("schema", "generated", "gbdraw", "rules", "counts")}
+    species_dir = out_root / "species"
+    for e in plan:
+        slim = json.dumps(species_manifest(e), ensure_ascii=False, separators=(",", ":"))
+        atomic_write(species_dir / (e["slug"] + ".json"), slim)
+        # virus-page slug is an alias of the species slug for all but a handful
+        # of entries; write it too so profile pages can look up by either.
+        if e.get("virus_page") and e["virus_page"] != e["slug"]:
+            atomic_write(species_dir / (e["virus_page"] + ".json"), slim)
+    # Every other virus-page slug gets an explicit empty manifest, so a profile
+    # page never has to download the full index to learn that it has no map.
+    have = {e["slug"] for e in plan} | {e["virus_page"] for e in plan if e.get("virus_page")}
+    empty = json.dumps({"schema": SCHEMA, "segments": []}, ensure_ascii=False, separators=(",", ":"))
+    n_empty = 0
+    for slug in resolver.by_slug:
+        if slug not in have:
+            atomic_write(species_dir / (slug + ".json"), empty)
+            n_empty += 1
+    meta = {k: index[k] for k in ("schema", "style", "generated", "gbdraw", "rules", "counts")}
     meta["errors"] = [
         {"svg": s["svg"], "species": e["name"], "segment": s["segment"], "error": s.get("error", "")}
         for e in plan for s in e["segments"] if s["status"] == "error"
@@ -1313,6 +1449,7 @@ def main(argv: list[str] | None = None) -> int:
     atomic_write(out_root / "meta.json", json.dumps(meta, ensure_ascii=False, indent=1))
 
     print("Wrote %s" % (out_root / "index.json"))
+    print("Wrote %s (%d species manifests, %d empty)" % (species_dir, len(plan), n_empty))
     print("Wrote %s" % catalog_path)
     print("Counts: %s" % json.dumps(counts, ensure_ascii=False))
     return 0 if maps_err == 0 else 1

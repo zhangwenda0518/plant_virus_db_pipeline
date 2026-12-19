@@ -10,7 +10,7 @@
     fixture_metadata.tsv         metadata TSV（必需 + 可选列）
     fixture_orfann_export.zip    模拟 orfann /ncbi_export/<job> 的 zip
                                  （submit.fsa + submit.tbl + 两个附加成员）
-    fixture_metabuli_export.json 模拟 metabuli /submission_export/<job> 的 JSON
+    fixture_identify_export.json 模拟 identify /submission_export/<job> 的 JSON
 
 19 列契约以 `24.orf_annotation/annotate_engine.py` 的 ``OUT_COLS[:19]`` 为准：
 orf_id genome strand start end length verbatim canonical_function
@@ -302,7 +302,7 @@ def main():
     zip_path = os.path.join(HERE, "fixture_orfann_export.zip")
     build_orfann_zip(zip_path, fsa_path, tbl_path)
 
-    metabuli = {
+    identify = {
         "summary": {"total": 2, "genbank_direct": 1, "review_partial": 1,
                     "sra_count": 0, "needs_new_species": 0},
         "contigs": [
@@ -322,9 +322,9 @@ def main():
              "submission_route": "review_partial", "needs_new_species": False},
         ],
     }
-    metab_path = os.path.join(HERE, "fixture_metabuli_export.json")
+    metab_path = os.path.join(HERE, "fixture_identify_export.json")
     with open(metab_path, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(metabuli, fh, ensure_ascii=False, indent=2)
+        json.dump(identify, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
 
     partial_names = build_partial_fixtures()

@@ -11,27 +11,35 @@
     {%- set _meta = (gset.extra or {}).get('meta') or {} -%}
     {%- set _tbl = _meta.get('table') -%}
     {%- set _codes = {
-          '1': '标准 / standard',
-          '4': '霉菌、原生动物、腔肠动物线粒体 / mold, protozoan & coelenterate mitochondrial',
-          '11': '细菌、古菌、植物质体 / bacterial, archaeal & plant plastid'} -%}
+          '1': 'Standard|标准',
+          '4': 'Mold, protozoan & coelenterate mitochondrial|霉菌、原生动物、腔肠动物线粒体',
+          '11': 'Bacterial, archaeal & plant plastid|细菌、古菌、植物质体'} -%}
     <p class="muted run-params">
       {%- if _tbl is not none and _tbl != '' -%}
-        遗传密码 <b>table {{ _tbl }}</b>{% if _codes.get(_tbl|string) %}（{{ _codes.get(_tbl|string) }}）{% endif %}
+        <span data-i18n="Genetic code|遗传密码">遗传密码</span> <b>table {{ _tbl }}</b>{% if _codes.get(_tbl|string) %}（<span data-i18n="{{ _codes.get(_tbl|string) }}">{{ _codes.get(_tbl|string).split('|')[-1] }}</span>）{% endif %}
         {%- if _meta.get('format') == 'genbank' %}
-        <span class="tiny muted">· GenBank 参考注释，未重新预测 ORF，遗传密码不参与</span>
+        <span class="tiny muted" data-i18n="· GenBank reference annotation, no ORF re-prediction; genetic code not used|· GenBank 参考注释，未重新预测 ORF，遗传密码不参与">· GenBank 参考注释，未重新预测 ORF，遗传密码不参与</span>
         {%- else %}
-        · 最短 {{ _meta.get('min_aa') }} aa · 起始 {{ _meta.get('starts') }}
+        · <span data-i18n="min|最短">最短</span> {{ _meta.get('min_aa') }} aa · <span data-i18n="starts|起始">起始</span> {{ _meta.get('starts') }}
         {%- endif -%}
       {%- elif _meta.get('format') == 'genbank' -%}
-        GenBank 参考注释 <span class="tiny muted">（未重新预测 ORF，不使用遗传密码）</span>
+        <span data-i18n="GenBank reference annotation|GenBank 参考注释">GenBank 参考注释</span> <span class="tiny muted" data-i18n="(no ORF re-prediction, genetic code not used)|（未重新预测 ORF，不使用遗传密码）">（未重新预测 ORF，不使用遗传密码）</span>
       {%- endif -%}
     </p>
+  </div>
+  {% if gset.origin == 'job' %}
+  <div class="head-tools">
+    <a class="btn small" href="{{ u('ncbi_export', job_id=gset.key) }}"
+       data-i18n="NCBI submission export (.tbl/.fsa)|NCBI 提交导出 (.tbl/.fsa)">NCBI 提交导出 (.tbl/.fsa)</a>
+  </div>
+  {% endif %}
+</div>
 
 <div class="stat-strip">
-  <div class="stat"><span class="n">{{ summary.n_rows|fmt_int }}</span><span class="l">ORFs emitted / 预测 ORF</span></div>
-  <div class="stat"><span class="n">{{ summary.n_calls|fmt_int }}</span><span class="l">gene calls / 基因判定</span></div>
-  <div class="stat"><span class="n">{{ summary.n_annotated|fmt_int }}</span><span class="l">with canonical function / 有归一功能</span></div>
-  <div class="stat"><span class="n">{{ genomes|length }}</span><span class="l">genome(s) / 基因组数</span></div>
+  <div class="stat"><span class="n">{{ summary.n_rows|fmt_int }}</span><span class="l" data-i18n="ORFs emitted|预测 ORF">预测 ORF</span></div>
+  <div class="stat"><span class="n">{{ summary.n_calls|fmt_int }}</span><span class="l" data-i18n="Gene calls|基因判定">基因判定</span></div>
+  <div class="stat"><span class="n">{{ summary.n_annotated|fmt_int }}</span><span class="l" data-i18n="With canonical function|有归一功能">有归一功能</span></div>
+  <div class="stat"><span class="n">{{ genomes|length }}</span><span class="l" data-i18n="Genomes|基因组数">基因组数</span></div>
 </div>
 
 {% for g in genomes %}{{ genome_block(g, gset.key, show_header=(genomes|length > 1), reference=(gset.origin == 'reference')) }}{% endfor %}
@@ -63,7 +71,7 @@ document.addEventListener('click', function (ev) {
   if (urlEl) urlEl.textContent = location.origin + location.pathname;
   if (btn && code) btn.addEventListener('click', function () {
     var txt = code.textContent.trim();
-    var done = function () { btn.textContent = '已复制'; setTimeout(function(){ btn.textContent='复制'; }, 1500); };
+    var T=function(en,zh){try{if(window.PVDB_i18n&&PVDB_i18n.t)return PVDB_i18n.t(en,zh);}catch(e){}return zh;}; var done = function () { btn.textContent = T('Copied','已复制'); setTimeout(function(){ btn.textContent=T('Copy','复制'); }, 1500); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, done);
     else { var t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(t); done(); }
   });

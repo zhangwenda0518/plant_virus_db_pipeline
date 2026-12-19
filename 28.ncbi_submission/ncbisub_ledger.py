@@ -29,6 +29,8 @@ import tempfile
 import threading
 import time
 
+import ncbisub_common as common
+
 MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 LEDGER_FILENAME = "ledger.jsonl"
@@ -38,7 +40,7 @@ SUBMISSION_STATUSES = ("draft", "submitted", "accepted", "rejected")
 DEFAULT_SUBMISSION_STATUS = "draft"
 
 #: update_submission 允许补写的字段
-UPDATABLE_FIELDS = ("bankit_submission_id", "status", "notes")
+UPDATABLE_FIELDS = ("bankit_submission_id", "status", "notes", "accessions", "sequence_sha256")
 
 LOCK = threading.Lock()
 
@@ -130,7 +132,7 @@ def _rewrite(entries) -> None:
         with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
             for entry in entries:
                 fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        os.replace(tmp, ledger_path())
+        common.replace_with_retry(tmp, ledger_path())
     except Exception:
         try:
             os.remove(tmp)
@@ -185,7 +187,13 @@ def update_submission(pkg_id: str, values: dict):
             return None
         merged = dict(entries[idx])
         for field in UPDATABLE_FIELDS:
-            if field in values:
+            if field not in values:
+                continue
+            if field in ("accessions", "sequence_sha256"):
+                val = values.get(field)
+                if val not in (None, "", [], {}):
+                    merged[field] = val
+            else:
                 merged[field] = _clean(values.get(field))
         merged["updated"] = _now()
         entries[idx] = merged
@@ -218,6 +226,7 @@ def entry_from_manifest(manifest: dict, previous: dict = None) -> dict:
         "pkg_id": _clean(manifest.get("package_id")),
         "created": _clean(manifest.get("created")) or _now(),
         "updated": _clean(manifest.get("updated")) or _now(),
+        "user_id": _clean(manifest.get("user_id")),
         "project_name": _clean(manifest.get("project_name")),
         "source_kind": _clean(manifest.get("source_kind")),
         "engine": _clean(manifest.get("engine")),

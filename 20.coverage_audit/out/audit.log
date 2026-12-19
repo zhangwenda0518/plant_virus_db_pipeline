@@ -1,102 +1,105 @@
 [root] D:\桌面\C-host_classify\plant_virus_db_pipeline
 [out ] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out
-[base] species=5098
-[alias] after name_mapping=11154
-[dpv] mapped=300 unmatched=54
-[full] rows=213112 matched_species=5090 unmatched_taxids=297
-[host] rows=4755 mapped=4752 unmatched=3
-[primers] rows=103642 mapped=4779 unmatched=165
-[vector] mapped=1920 with_taxon=744 placeholder=1176 unmatched=1787
-[structure] mapped=3662 unmatched=199
-[literature] papers=6525 matched_species=1193 unmatched_names=1826
-[pamirdb] genomes=6942 mapped_species=4663 unmatched=3
-[epmc] indexed_species=5098 with_hits=2655
-[global_search] virus_records_mapped=4891 unmatched=176
-[symptom_candidate] source=docs/data/symptom_supplement.json rows=1125 mapped=1125 candidate_species=1125 unmatched=0
-[symptom_review] rows=2341 mapped=2341 review_species=2341 unmatched=0
-[write] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out\coverage_matrix.tsv (5098 rows)
+[base] species=5058
+[alias] after name_mapping=11141 acronym_conflicts=84
+[host_source] vmr_species=17554 vmr_alias=46592
+[taxid] crosswalk=6463 +refinfo=17 total=6480
+[dpv] files=421 species_level=404 taxon_level=17 mapped=300 unmatched=37
+[full] rows=213194 matched_species=5049 unmatched_taxids=374
+[host] rows=4755 mapped=4705 unmatched=29
+[primers] rows=103642 mapped=4732 unmatched=379
+[vector] mapped=1922 with_taxon=770 placeholder=1152 unmatched=1768
+[structure] mapped=3654 unmatched=194
+[literature] papers=6525 matched_species=1199 unmatched_names=1804
+[pamirdb] genomes=6942 mapped_species=4635 unmatched=9
+[epmc] indexed_species=5041 with_hits=2635
+[global_search] virus_records_mapped=4995 unmatched=272
+[symptom_candidate] source=docs/data/symptom_supplement.json rows=1125 mapped=1124 candidate_species=1124 unmatched=1
+[symptom_review] rows=2341 mapped=2319 review_species=2318 unmatched=22
+[write] D:\桌面\C-host_classify\plant_virus_db_pipeline\20.coverage_audit\out\coverage_matrix.tsv (5058 rows)
 [write] gap_priority.tsv (top 300)
+[fallback] non-verbatim resolutions=90
 
 === coverage summary ===
-species_total            5098
-has_ref_sequence         5089
-has_full_sequence        5090
-has_complete_genome      3423
-has_any_host             4979
-has_vector               1920
-has_primer               4779
-has_structure            3662
-has_photo                554
-has_symptom              2030
+species_total            5058
+has_ref_sequence         5049
+has_full_sequence        5049
+has_complete_genome      3453
+has_any_host             4941
+has_vector               1922
+has_primer               4732
+has_structure            3654
+has_photo                872
+has_symptom              911
 has_dpv                  300
-has_literature           1193
-in_pamirdb               4663
-full_sequence_buckets    {'1-2': 2449, '3-10': 1358, '11-50': 742, '51-200': 347, '200+': 194, '0': 8}
-missing_dims_distribution {7: 33, 4: 1616, 5: 1337, 6: 272, 2: 640, 3: 734, 0: 174, 1: 274, 8: 18}
-gap_counts               {'gap_seq': 8, 'gap_host': 119, 'gap_vector': 3178, 'gap_primer': 319, 'gap_structure': 1436, 'gap_photo': 4544, 'gap_dpv': 4798, 'gap_literature': 3905, 'gap_geo': 613, 'gap_meta': 1451}
-gap_counts_v2            {'gap_vector_taxon': 4354, 'gap_structure_applicable': 1161, 'gap_symptom_candidate': 87, 'no_symptom_candidate': 1633}
-vector_status            {'absent': 3178, 'placeholder': 1176, 'vector_taxon': 744}
-symptom_candidates       {'candidate': 1125, 'by_confidence': {'high': 1124, 'medium': 1}, 'candidate_n_total': 7946, 'needs_review': 2341, 'needs_review_n_total': 16720, 'source': 'docs/data/symptom_supplement.json'}
-structure_applicable     4644
-absence_kind_counts      {'host': {'': 4979, 'not_curated': 119, 'not_characterised': 0, 'not_applicable': 0}, 'vector': {'': 1319, 'not_curated': 3779, 'not_characterised': 0, 'not_applicable': 0}, 'symptom': {'': 4361, 'not_curated': 737, 'not_characterised': 0, 'not_applicable': 0}, 'structure': {'': 3483, 'not_curated': 1161, 'not_characterised': 0, 'not_applicable': 454}}
-confidence_counts        {'host': {'established': 4764, 'probable': 215, 'contested': 0, 'unknown': 119}, 'vector': {'established': 744, 'probable': 575, 'contested': 0, 'unknown': 3779}, 'symptom': {'established': 1124, 'probable': 993, 'contested': 2244, 'unknown': 737}, 'structure': {'established': 3483, 'probable': 0, 'contested': 0, 'unknown': 1615}}
-scope_counts             {'host': {'species': 4979, 'genus': 0, 'family': 0, 'unknown': 119}, 'vector': {'species': 1319, 'genus': 0, 'family': 0, 'unknown': 3779}, 'symptom': {'species': 4361, 'genus': 0, 'family': 0, 'unknown': 737}, 'structure': {'species': 3483, 'genus': 0, 'family': 454, 'unknown': 1161}}
-source_mapping           {'dpv_unmatched': 54, 'host_unmatched': 3, 'primer_unmatched': 165, 'vector_unmatched': 1787, 'structure_unmatched': 199, 'literature_unmatched_names': 1826, 'global_search_unmatched': 176, 'pamirdb_unmatched': 3, 'full_unmatched_taxids': 297, 'symptom_candidate_source': 'docs/data/symptom_supplement.json', 'symptom_candidate_rows': 1125, 'symptom_candidate_mapped': 1125, 'symptom_candidate_unmatched': 0, 'symptom_review_rows': 2341, 'symptom_review_mapped': 2341, 'symptom_review_unmatched': 0, 'symptom_patch_mapped': 1125, 'symptom_patch_unmatched': 0}
+has_literature           1199
+in_pamirdb               4635
+full_sequence_buckets    {'1-2': 2417, '3-10': 1353, '11-50': 739, '51-200': 346, '200+': 194, '0': 9}
+missing_dims_distribution {7: 33, 4: 1557, 5: 1265, 6: 283, 1: 391, 2: 617, 3: 718, 0: 177, 8: 17}
+gap_counts               {'gap_seq': 9, 'gap_host': 117, 'gap_vector': 3136, 'gap_primer': 326, 'gap_structure': 1404, 'gap_photo': 4186, 'gap_dpv': 4758, 'gap_literature': 3859, 'gap_geo': 611, 'gap_meta': 1442, 'gap_symptom': 4147}
+gap_counts_v2            {'gap_vector_taxon': 4288, 'gap_structure_applicable': 1128, 'gap_symptom_candidate': 1108, 'no_symptom_candidate': 1620}
+vector_status            {'absent': 3136, 'placeholder': 1152, 'vector_taxon': 770}
+symptom_candidates       {'candidate': 1124, 'by_confidence': {'high': 1123, 'medium': 1}, 'candidate_n_total': 7942, 'needs_review': 2318, 'needs_review_n_total': 16552, 'source': 'docs/data/symptom_supplement.json'}
+structure_applicable     4603
+absence_kind_counts      {'host': {'': 4941, 'not_curated': 117, 'not_characterised': 0, 'not_applicable': 0}, 'vector': {'': 1339, 'not_curated': 3719, 'not_characterised': 0, 'not_applicable': 0}, 'symptom': {'': 4324, 'not_curated': 734, 'not_characterised': 0, 'not_applicable': 0}, 'structure': {'': 3475, 'not_curated': 1128, 'not_characterised': 0, 'not_applicable': 455}}
+confidence_counts        {'host': {'established': 4717, 'probable': 224, 'contested': 0, 'unknown': 117}, 'vector': {'established': 770, 'probable': 569, 'contested': 0, 'unknown': 3719}, 'symptom': {'established': 1123, 'probable': 896, 'contested': 2305, 'unknown': 734}, 'structure': {'established': 3475, 'probable': 0, 'contested': 0, 'unknown': 1583}}
+scope_counts             {'host': {'species': 4941, 'genus': 0, 'family': 0, 'unknown': 117}, 'vector': {'species': 1339, 'genus': 0, 'family': 0, 'unknown': 3719}, 'symptom': {'species': 4324, 'genus': 0, 'family': 0, 'unknown': 734}, 'structure': {'species': 3475, 'genus': 0, 'family': 455, 'unknown': 1128}}
+source_mapping           {'dpv_unmatched': 37, 'host_unmatched': 29, 'primer_unmatched': 379, 'vector_unmatched': 1768, 'structure_unmatched': 194, 'literature_unmatched_names': 1804, 'global_search_unmatched': 272, 'pamirdb_unmatched': 9, 'full_unmatched_taxids': 374, 'symptom_candidate_source': 'docs/data/symptom_supplement.json', 'symptom_candidate_rows': 1125, 'symptom_candidate_mapped': 1124, 'symptom_candidate_unmatched': 1, 'symptom_review_rows': 2341, 'symptom_review_mapped': 2319, 'symptom_review_unmatched': 22, 'symptom_patch_mapped': 1124, 'symptom_patch_unmatched': 1}
 
-=== 植物口径 coverage (plant_scope=1, n=4966/5098) ===
-has_ref_sequence         4957 / 5089
-has_full_sequence        4965 / 5090
-has_complete_genome      3340 / 3423
-has_any_host             4966 / 4979
-has_vector               1878 / 1920
-has_primer               4690 / 4779
-has_structure            3593 / 3662
-has_photo                 546 /  554
-has_symptom              1995 / 2030
+=== 植物口径 coverage (plant_scope=1, n=4928/5058) ===
+has_ref_sequence         4919 / 5049
+has_full_sequence        4927 / 5049
+has_complete_genome      3371 / 3453
+has_any_host             4928 / 4941
+has_vector               1880 / 1922
+has_primer               4644 / 4732
+has_structure            3586 / 3654
+has_photo                 862 /  872
+has_symptom               895 /  911
 has_dpv                   294 /  300
-has_literature           1187 / 1193
-has_epmc                 2607 / 2655
-in_pamirdb               4662 / 4663
-host_domain              {'plant': 4951, 'unknown': 120, 'animal': 12, 'mixed': 15}
-vector_domain            {'unknown': 4466, 'arthropod': 545, 'none': 36, 'fungus': 33, 'nematode': 18}
-non_plant_species        132
+has_literature           1193 / 1199
+has_epmc                 2587 / 2635
+in_pamirdb               4634 / 4635
+host_domain              {'plant': 4915, 'unknown': 118, 'animal': 12, 'mixed': 13}
+vector_domain            {'unknown': 4425, 'arthropod': 546, 'none': 36, 'fungus': 33, 'nematode': 18}
+non_plant_species        130
 animal_virus_species     12  e.g. Cymbidium chlorotic mosaic-like virus, Cynosurus mottle-like virus, Hainan closterovirus 2, Nepovirus vaccinii, Northern California potexvirus 1, Potexvirus sp., Red clover powdery mildew-associated totivirus 4, Sandfly Tombusvirus, Solanum melongena bastro-like virus, Soybean leaf-associated negative-stranded RNA virus 4
 mixed_animal_species     0
-known_animal_virus_total 12  (去掉这些后的植物口径 4966 种)
+known_animal_virus_total 12  (去掉这些后的植物口径 4928 种)
   植物口径 coverage（去掉已知动物病毒）:
-has_ref_sequence         4957 / 4957
-has_full_sequence        4965 / 4965
-has_complete_genome      3340 / 3340
-has_any_host             4966 / 4966
-has_vector               1878 / 1878
-has_primer               4690 / 4690
-has_structure            3593 / 3593
-has_photo                 546 /  546
-has_symptom              1995 / 1995
+has_ref_sequence         4919 / 4919
+has_full_sequence        4927 / 4927
+has_complete_genome      3371 / 3371
+has_any_host             4928 / 4928
+has_vector               1880 / 1880
+has_primer               4644 / 4644
+has_structure            3586 / 3586
+has_photo                 862 /  862
+has_symptom               895 /  895
 has_dpv                   294 /  294
-has_literature           1187 / 1187
-has_epmc                 2607 / 2607
-in_pamirdb               4662 / 4662
+has_literature           1193 / 1193
+has_epmc                 2587 / 2587
+in_pamirdb               4634 / 4634
 
 
 Top 20 priority gaps:
     235.53  Camellia cryptic virus 1                         full=  550 host=  1 vec=0(absent) pri=  6 str=  6 dpv=0 lit=  0 miss=4
     204.46  Begomovirus stanleyi                             full=  475 host= 10 vec=1(vector_taxon) pri= 13 str=  0 dpv=0 lit=  8 miss=3
-    188.88  Bhendi yellow vein India virus                   full=   53 host=  1 vec=0(absent) pri= 14 str=  0 dpv=0 lit=  0 miss=5
-    176.47  Begomovirus solanumjoydebpurense                 full=   98 host= 19 vec=1(vector_taxon) pri= 16 str=  0 dpv=0 lit=  0 miss=4
     173.03  Betasatellite abelmoschusmusiviflavi             full=  124 host=  9 vec=0(absent) pri=  5 str=  0 dpv=0 lit=  0 miss=5
-    165.51  Bymovirus triticitessellati                      full=  918 host=  1 vec=1(vector_taxon) pri= 16 str= 29 dpv=0 lit=  5 miss=2
     162.35  Cassava torrado-like virus 2                     full=   59 host=  2 vec=0(absent) pri= 18 str=  4 dpv=0 lit=  0 miss=4
+    157.40  Bhendi yellow vein India virus                   full=   53 host=  1 vec=0(absent) pri= 14 str=  0 dpv=0 lit=  0 miss=4
     155.76  Dioscorea bacilliform virus                      full=  562 host= 16 vec=1(placeholder) pri= 22 str=  4 dpv=0 lit=  0 miss=3
-    153.41  Betasatellite gossypimultanense                  full=  797 host= 41 vec=1(vector_taxon) pri=  6 str=  0 dpv=0 lit=  5 miss=3
-    152.79  Betasatellite solanisrilankaense                 full=  309 host= 39 vec=0(absent) pri=  5 str=  1 dpv=0 lit=  0 miss=4
     151.79  Blackberry leaf blotch virus                     full=   88 host=  3 vec=0(absent) pri=  0 str=  1 dpv=0 lit=  0 miss=5
     151.20  Ageyesisatellite agerasingaporense               full=  384 host=  9 vec=0(absent) pri=  6 str=  0 dpv=0 lit=  0 miss=5
-    149.87  Cotton leaf curl Rajasthan virus                 full=  127 host=  5 vec=1(vector_taxon) pri= 12 str=  1 dpv=0 lit=  0 miss=3
     148.11  New World begomovirus associated satellite DNA   full=   23 host=  2 vec=0(absent) pri=  4 str=  0 dpv=0 lit=  0 miss=5
     145.89  Begomovirus caricachinaense                      full=  129 host= 12 vec=1(vector_taxon) pri= 11 str=  0 dpv=0 lit=  0 miss=4
     145.10  Chilli leaf curl Pakistan alphasatellite         full=  526 host=  1 vec=0(absent) pri=  4 str=  0 dpv=0 lit=  0 miss=5
     143.81  Betasatellite abelmoschusinvolutionis            full=   53 host=  8 vec=0(absent) pri=  5 str=  0 dpv=0 lit=  0 miss=5
     142.18  Bhendi yellow vein India betasatellite           full=   27 host=  4 vec=0(absent) pri=  4 str=  0 dpv=0 lit=  0 miss=5
     139.63  Cucumber mosaic virus satellite RNA              full=  243 host= 33 vec=0(absent) pri=  3 str=  0 dpv=0 lit=  0 miss=5
-    135.67  Begomovirus capsicumthailandense                 full=   75 host=  9 vec=1(placeholder) pri= 14 str=  3 dpv=0 lit=  0 miss=3
+    135.67  Begomovirus capsicumthailandense                 full=   75 host=  9 vec=1(vector_taxon) pri= 14 str=  3 dpv=0 lit=  0 miss=3
+    132.85  Babuvirus cardamomi                              full= 1014 host=  3 vec=1(vector_taxon) pri=  7 str=  0 dpv=0 lit=  2 miss=3
+    126.84  Begomovirus capsicummusivi                       full=  396 host= 22 vec=1(vector_taxon) pri=118 str=  0 dpv=0 lit=  5 miss=3
+    125.99  Begomovirus nicotianayunnanense                  full=   46 host=  7 vec=1(placeholder) pri= 14 str=  0 dpv=0 lit=  0 miss=4
+    125.76  Begomovirus gossypikokranense                    full=  213 host= 13 vec=1(vector_taxon) pri= 12 str=  4 dpv=0 lit=  0 miss=3
+    124.80  Nanovirus sophorae                               full=   98 host= 12 vec=0(absent) pri=  3 str= 13 dpv=0 lit=  0 miss=4

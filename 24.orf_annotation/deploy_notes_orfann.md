@@ -103,9 +103,10 @@ Without it the card still links to NCBI nucleotide/protein.
 
 ## Data refresh
 
-* Demo table: re-running `run_pipeline.sh` into `tests/demo3/run<N>/` is picked
-  up automatically (the app resolves the newest `run*/orfs_annotated.tsv` by
-  mtime and re-parses when the mtime changes — no restart needed).
+* Demo table: `tests/demo3/run2` is the canonical demo and is served by default
+  (set `ORFANN_DEMO_DIR` to point at a different run directory). When `run2` is
+  absent the app falls back to the newest `run*/orfs_annotated.tsv` by mtime;
+  changing the file mtime re-parses it without a restart.
 * Lite reference: re-run `build_lite_ref.py`, then restart the app (the
   reference is loaded at import time; the BLAST db is rebuilt when it is older
   than `orfann_lite_ref.faa`).

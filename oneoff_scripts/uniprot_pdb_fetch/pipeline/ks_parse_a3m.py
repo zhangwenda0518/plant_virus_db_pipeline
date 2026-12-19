@@ -23,7 +23,7 @@ SCRIPT = (
 )
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect("ksai.scnet.cn", port=10167, username="root", password="LLFUQHCVVVSM7XD",
+c.connect("ksai.scnet.cn", port=10167, username="root", password=os.environ["PVDB_SSH_PASSWORD"],
           timeout=25, banner_timeout=30, look_for_keys=False, allow_agent=False)
 sftp = c.open_sftp()
 with sftp.open("/root/pv/parse_a3m.py", "w") as f:

@@ -120,7 +120,13 @@ textarea, input[type="file"], select, input[type="search"] {
   width: 100%; font: inherit; color: var(--ink); background: #fff;
   border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px;
 }
-textarea { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px; resize: vertical; }
+/* 序列框按卡片宽度铺满：示例 / 粘贴进来的 FASTA 已去掉 70 列硬换行，
+   这里让超长单行在容器宽度处折行（pre-wrap 仍保留用户手打的换行）。 */
+textarea {
+  font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px;
+  resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere;
+  word-break: break-all;
+}
 input[type="search"] { max-width: 420px; }
 .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .row.options .field { min-width: 175px; flex: 1 1 175px; }
@@ -265,6 +271,9 @@ table.kv td { font-size: 12.8px; }
 /* ---------- ORF page ---------- */
 .orf-title { font-size: 20px; word-break: break-all; }
 .big-fn { font-size: 17px; font-weight: 600; margin: 2px 0 8px; }
+.seq-head { display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 10px; }
+.seq-head h2 { margin: 0; }
 .seq {
   background: #fbfdff; border: 1px solid var(--line); border-radius: 8px;
   padding: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all;
@@ -515,3 +524,12 @@ table.data th.num { text-align: right; }
 .tax-panel .rt-count { font-size: 9.5px; padding: 1px 5px; }
 .tax-panel .ref-tree-loading, .tax-panel .ref-tree-error { padding: 12px 8px; }
 .tax-panel .tax-hint { margin: 4px 0 0; line-height: 1.4; }
+
+/* Custom file picker: the native input button is localized by the browser,
+   which leaks Chinese into English pages. Hide it and use our own labels. */
+.file-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+input.file-native[type="file"] {
+  position: absolute; width: 1px; height: 1px; padding: 0; border: 0;
+  opacity: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.file-name { font-size: 12.5px; color: var(--muted); }

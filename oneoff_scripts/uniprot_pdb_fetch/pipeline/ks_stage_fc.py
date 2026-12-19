@@ -8,7 +8,7 @@ FC = r"D:/桌面/C-host_classify/plant_virus_db_pipeline/oneoff_scripts/pv_prote
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect("ksai.scnet.cn", port=10167, username="root", password="LLFUQHCVVVSM7XD",
+c.connect("ksai.scnet.cn", port=10167, username="root", password=os.environ["PVDB_SSH_PASSWORD"],
           timeout=25, banner_timeout=30, look_for_keys=False, allow_agent=False)
 c.exec_command("mkdir -p /root/pv/fc")[1].channel.recv_exit_status()
 sftp = c.open_sftp()

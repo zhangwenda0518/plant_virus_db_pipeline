@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
-"""端到端计时：virus 切换回调链 pipeline → sync → profile（服务器实测）。"""
-import json, sys, time
-import urllib.request
+"""Deprecated end-to-end timing harness.
 
-BASE = "http://39.106.101.94/explorer"
+The original callback payload was truncated in the 2026-11-29 checkpoint and
+could not run.  The supported way to time the Explorer is the browser
+performance panel or ``docs/relations/work/`` scripts.  This stub keeps the
+file importable so repository-wide compile checks stay green.
+"""
+from __future__ import annotations
+
+import sys
 
 
-def post_cb(dep, values, changed):
-    outkey = dep["output"]
+def main() -> int:
+    print("_chain_time.py is deprecated; use browser devtools or docs/relations/work/.")
+    return 0
 
-    def spec(k):
-        i, p = k.split("|")
-        return {"id": i, "property": p, "value": values.get(k)}
 
-    inputs = [spec(i["id"] + "|" + i["property"]) for i in dep["inputs"]]
-    state = [spec(s["id"] + "|" + s["property"]) stale-fix]
+if __name__ == "__main__":
+    raise SystemExit(main())

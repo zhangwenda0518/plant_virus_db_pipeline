@@ -41,7 +41,11 @@ def norm(name: str) -> str:
     s = s.replace("&", " and ")
     s = re.sub(r"[^a-z0-9]+", "", s)
     s = re.sub(r"(?<=[a-z])(i{1,3}|iv|v|vi)$", lambda m: ROMAN.get(m.group(1), m.group(1)), s)
-    s = re.sub(r"[_-]?\d+$", "", s)
+    # Only strip an isolate suffix that is explicitly separated (-1 / _1).
+    # The old optional separator also ate the trailing digits of official names
+    # ("Polerovirus PEVYV10" -> "poleroviruspevyv"), collapsing PEVYV1/5/6/10,
+    # TPV1/TPV2, CPPV1/CPPV2 and CBTV1/CBTV2 onto one canonical species.
+    s = re.sub(r"[_-]\d+$", "", s)
     return s
 
 

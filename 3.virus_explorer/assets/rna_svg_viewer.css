@@ -1,0 +1,81 @@
+.rna-live-viewer { width: 100%; }
+.rna-live-stage {
+  position: relative;
+  height: 420px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.rna-live-stage.rna-live-dragging { cursor: grabbing; }
+.rna-live-stage:fullscreen { height: 100vh; border-radius: 0; }
+.rna-live-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  will-change: transform;
+}
+.rna-live-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  padding: 3px 5px;
+  z-index: 3;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.rna-live-bar button {
+  width: 28px;
+  height: 26px;
+  line-height: 1;
+  border: 1px solid #dee2e6;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #343a40;
+  padding: 0;
+  font-family: inherit;
+}
+.rna-live-bar button:hover {
+  border-color: #8fb8e8;
+  color: #1864ab;
+  background: #f1f7fe;
+}
+.rna-live-zoom {
+  font-size: 11px;
+  color: #868e96;
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rna-live-hint {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 11px;
+  color: #868e96;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 2px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.rna-live-loading,
+.rna-live-error {
+  padding: 16px;
+  font-size: 12px;
+  color: #868e96;
+  background: #f8f9fa;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+}
+.rna-live-error { color: #c92a2a; }

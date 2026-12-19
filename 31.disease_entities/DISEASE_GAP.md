@@ -1,6 +1,6 @@
 # 植物病毒病害层覆盖率审计（ICTV 物种口径）
 
-生成时间：2026-11-03T07:10:45Z　｜　脚本：`31.disease_entities/build_disease_coverage.py`　｜　数据：`docs/data/disease_coverage.json`
+生成时间：2026-12-16T09:42:38Z　｜　脚本：`31.disease_entities/build_disease_coverage.py`　｜　数据：`docs/data/disease_coverage.json`
 
 ## 1. 结论摘要
 
@@ -20,7 +20,7 @@
 
 - 物种全集：MSL41 的 17,554 个物种中，VMR `Host source` 含 plants（含 `invertebrates, plants`、`plants (S)`）的 2,782 个。
 - 补集检查：crosswalk `In_strict_baseline=1` 的 2,637 个物种全部落在上述集合内；因本快照没有缺失 Host source 的物种，补集实际新增 0 个。
-- 敏感性口径（非本文分母）：把 `Plant_Virus_Full/Ref.Info` 使用过的物种标签并进来共 5,734 个；其中多数是 NCBI 旧名/非 ICTV 物种，故不作主口径。任务书提到的 5,181 / 5,342 量级最接近 Ref.Info（5,171）与 Full.Info（5,366）的标签数，与 ICTV 植物宿主集（2,782）不可混用。
+- 敏感性口径（非本文分母）：把 `Plant_Virus_Full/Ref.Info` 使用过的物种标签并进来共 5,741 个；其中多数是 NCBI 旧名/非 ICTV 物种，故不作主口径。任务书提到的 5,181 / 5,342 量级最接近 Ref.Info（5,216）与 Full.Info（5,453）的标签数，与 ICTV 植物宿主集（2,782）不可混用。
 - 病害名来源：`docs/data/disease_index_scoped.json`（469 病害 / 10,830 链接）；优先使用其中的 `ictv_species`/`virus_scope` 字段，仅有 ictv_species 为空时才回退到本地别名表。
 - 别名表只取权威列：MSL41 物种名、VMR `Virus name(s)`、crosswalk `NCBI_Names`、Ref.Info `Virus name(s)`；不做模糊匹配。
 
@@ -57,36 +57,36 @@
 
 | # | 物种 | 科 | 记录数 | primer | photo | 得分 |
 |---:|---|---|---:|:---:|:---:|---:|
-| 1 | *Betasatellite gossypimultanense* | Tolecusatellitidae | 757 | yes | no | 1135.5 |
-| 2 | *Velarivirus arecae* | Closteroviridae | 396 | yes | yes | 792.0 |
-| 3 | *Pomovirus solani* | Virgaviridae | 395 | yes | yes | 790.0 |
-| 4 | *Begomovirus capsicumindonesiaense* | Geminiviridae | 277 | yes | yes | 623.2 |
-| 5 | *Vitivirus betavitis* | Betaflexiviridae | 386 | yes | no | 579.0 |
-| 6 | *Ageyesisatellite agerasingaporense* | Alphasatellitidae | 383 | yes | no | 574.5 |
-| 7 | *Allexivirus deltallii* | Alphaflexiviridae | 326 | yes | no | 570.5 |
-| 8 | *Begomovirus solanumpalampurense* | Geminiviridae | 313 | yes | no | 547.8 |
-| 9 | *Alphaendornavirus capsici* | Endornaviridae | 365 | yes | no | 547.5 |
-| 10 | *Begomovirus cucurbitachinaense* | Geminiviridae | 295 | yes | no | 516.2 |
-| 11 | *Luteovirus pashordei* | Tombusviridae | 251 | yes | yes | 502.0 |
-| 12 | *Emaravirus sorbi* | Fimoviridae | 280 | yes | no | 490.0 |
-| 13 | *Begomovirus solanumaustraliaense* | Geminiviridae | 278 | yes | no | 486.5 |
-| 14 | *Crinivirus flavisolani* | Closteroviridae | 235 | yes | yes | 470.0 |
-| 15 | *Betasatellite solanisrilankaense* | Tolecusatellitidae | 308 | yes | no | 462.0 |
-| 16 | *Rubodvirus prosserense* | Phenuiviridae | 297 | yes | no | 445.5 |
-| 17 | *Nepovirus nigranuli* | Secoviridae | 192 | yes | yes | 432.0 |
-| 18 | *Begomovirus euphorbiamusiviflavi* | Geminiviridae | 271 | yes | no | 406.5 |
-| 19 | *Avsunviroid albamaculaperseae* | Avsunviroidae | 192 | yes | yes | 384.0 |
-| 20 | *Colecusatellite gossypimultanense* | Alphasatellitidae | 252 | yes | no | 378.0 |
-| 21 | *Trichovirus necroacini* | Betaflexiviridae | 215 | yes | no | 376.2 |
-| 22 | *Begomovirus gossypikokranense* | Geminiviridae | 212 | yes | no | 371.0 |
-| 23 | *Olivavirus flavioleae* | Closteroviridae | 246 | yes | no | 369.0 |
-| 24 | *Emaravirus actinidiae* | Fimoviridae | 202 | yes | no | 353.5 |
-| 25 | *Allexivirus ecsallii* | Alphaflexiviridae | 235 | yes | no | 352.5 |
-| 26 | *Allexivirus betallii* | Alphaflexiviridae | 222 | yes | no | 333.0 |
-| 27 | *Vitivirus epsilonvitis* | Betaflexiviridae | 164 | yes | yes | 328.0 |
-| 28 | *Betasatellite capsi* | Tolecusatellitidae | 217 | yes | no | 325.5 |
-| 29 | *Emaravirus parkinsoniae* | Fimoviridae | 174 | yes | no | 304.5 |
-| 30 | *Marafivirus syrahense* | Tymoviridae | 199 | yes | no | 298.5 |
+| 1 | *Betasatellite gossypimultanense* | Tolecusatellitidae | 797 | yes | yes | 1793.2 |
+| 2 | *Pomovirus solani* | Virgaviridae | 395 | yes | yes | 888.8 |
+| 3 | *Velarivirus arecae* | Closteroviridae | 396 | yes | yes | 792.0 |
+| 4 | *Vitivirus betavitis* | Betaflexiviridae | 386 | yes | yes | 772.0 |
+| 5 | *Begomovirus solanumpalampurense* | Geminiviridae | 318 | yes | yes | 715.5 |
+| 6 | *Begomovirus cucurbitachinaense* | Geminiviridae | 297 | yes | yes | 668.2 |
+| 7 | *Emaravirus sorbi* | Fimoviridae | 280 | yes | yes | 630.0 |
+| 8 | *Begomovirus solanumaustraliaense* | Geminiviridae | 278 | yes | yes | 625.5 |
+| 9 | *Begomovirus capsicumindonesiaense* | Geminiviridae | 277 | yes | yes | 623.2 |
+| 10 | *Betasatellite solanisrilankaense* | Tolecusatellitidae | 308 | yes | yes | 616.0 |
+| 11 | *Ageyesisatellite agerasingaporense* | Alphasatellitidae | 384 | yes | no | 576.0 |
+| 12 | *Allexivirus deltallii* | Alphaflexiviridae | 326 | yes | no | 570.5 |
+| 13 | *Alphaendornavirus capsici* | Endornaviridae | 365 | yes | no | 547.5 |
+| 14 | *Crinivirus flavisolani* | Closteroviridae | 235 | yes | yes | 528.8 |
+| 15 | *Colecusatellite gossypimultanense* | Alphasatellitidae | 252 | yes | yes | 504.0 |
+| 16 | *Luteovirus pashordei* | Tombusviridae | 251 | yes | yes | 502.0 |
+| 17 | *Olivavirus flavioleae* | Closteroviridae | 246 | yes | yes | 492.0 |
+| 18 | *Emaravirus actinidiae* | Fimoviridae | 202 | yes | yes | 454.5 |
+| 19 | *Rubodvirus prosserense* | Phenuiviridae | 297 | yes | no | 445.5 |
+| 20 | *Avsunviroid albamaculaperseae* | Avsunviroidae | 192 | yes | yes | 432.0 |
+| 21 | *Nepovirus nigranuli* | Secoviridae | 192 | yes | yes | 432.0 |
+| 22 | *Begomovirus euphorbiamusiviflavi* | Geminiviridae | 271 | yes | no | 406.5 |
+| 23 | *Trichovirus necroacini* | Betaflexiviridae | 215 | yes | no | 376.2 |
+| 24 | *Begomovirus gossypikokranense* | Geminiviridae | 213 | yes | no | 372.8 |
+| 25 | *Colecusatellite gossypiumdarwinii* | Alphasatellitidae | 181 | yes | yes | 362.0 |
+| 26 | *Allexivirus ecsallii* | Alphaflexiviridae | 235 | yes | no | 352.5 |
+| 27 | *Betasatellite solanibangladeshense* | Tolecusatellitidae | 171 | yes | yes | 342.0 |
+| 28 | *Allexivirus betallii* | Alphaflexiviridae | 222 | yes | no | 333.0 |
+| 29 | *Vitivirus epsilonvitis* | Betaflexiviridae | 164 | yes | yes | 328.0 |
+| 30 | *Betasatellite capsi* | Tolecusatellitidae | 217 | yes | no | 325.5 |
 
 `missing_species` 字段按记录数降序输出前 2,000 条；另有 154 个缺口物种未逐条列出（计数已计入 stats）。
 
@@ -97,14 +97,14 @@
 | Geminiviridae | 104 | 16.6% |
 | Potyviridae | 104 | 16.6% |
 | Tombusviridae | 43 | 6.8% |
-| Secoviridae | 38 | 6.1% |
 | Solemoviridae | 38 | 6.1% |
 | Betaflexiviridae | 38 | 6.1% |
+| Secoviridae | 38 | 6.1% |
 | Virgaviridae | 31 | 4.9% |
 | Rhabdoviridae | 28 | 4.5% |
 | Alphaflexiviridae | 27 | 4.3% |
-| Bromoviridae | 24 | 3.8% |
 | Closteroviridae | 24 | 3.8% |
+| Bromoviridae | 24 | 3.8% |
 | Caulimoviridae | 23 | 3.7% |
 
 **零覆盖科（物种数 ≥ 10）**：Tolecusatellitidae（133 种，ssDNA,ssDNA(+/-),ssDNA(-)）；Alphasatellitidae（91 种，ssDNA,ssDNA(+),ssDNA(+/-)）；Fiersviridae（43 种，ssRNA(+)）；Genomoviridae（35 种，ssDNA(+/-)）；Pseudoviridae（22 种，ssRNA-RT）；Endornaviridae（17 种，ssRNA(+)）。

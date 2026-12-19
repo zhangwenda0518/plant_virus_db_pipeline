@@ -36,6 +36,7 @@ Environment:
     ORFANN_PORT     (default 8160)
     ORFANN_HOST     (default 127.0.0.1)
     ORFANN_PREFIX   (optional mount prefix; nginx may send X-Forwarded-Prefix)
+    ORFANN_DEMO_DIR (optional demo run directory; default tests/demo3/run2)
     ORFANN_BLASTDB_DIR (where the BLAST db may be built; see lite_annotate.py)
     PROTEIN_ANN_BASE (base URL of the 23.protein_annotation app, for cross-links)
 """
@@ -49,6 +50,7 @@ import html
 import importlib.util
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -62,8 +64,15 @@ from collections import Counter, OrderedDict, defaultdict
 from urllib.parse import quote, urlencode
 
 from flask import (Flask, abort, jsonify, redirect, render_template, request,
-                   send_file, url_for)
+                   send_file, url_for, g)
 from markupsafe import Markup
+
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
+try:
+    import pvdb_jobs
+except Exception:  # pragma: no cover
+    pvdb_jobs = None
 
 MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(MODULE_DIR)
@@ -107,6 +116,73 @@ STATIC_DATA = os.path.join(MODULE_DIR, "static_data")
 VALIDATION_DIR = os.path.join(MODULE_DIR, "validation")
 BENCH_MD = os.path.join(VALIDATION_DIR, "BENCHMARKS.md")
 
+# ── Platform SSO: ownership + daily submit quota (accounts only) ────────────
+SSO_QUOTA_DB = os.path.join(JOBS_DIR, "_sso.sqlite")
+SSO_DAILY_JOBS = int(os.environ.get("PVDB_ORFANN_DAILY_JOBS", "30"))
+ORF_JOB_SEM = threading.Semaphore(1)
+
+
+def _sso_owner():
+    return getattr(g, "pvdb_owner", "") or ""
+
+
+def _sso_uid():
+    user = getattr(g, "pvdb_user", None)
+    return user.get("uid") if user else ""
+
+
+def _can_read_set(s):
+    """Job datasets are private; demo/reference datasets stay public."""
+    if s is None or getattr(s, "origin", "") != "job":
+        return True
+    meta = (getattr(s, "extra", None) or {}).get("meta") or {}
+    return pvdb_sso.can_access_job(
+        request, meta.get("owner") or "", meta.get("user_id") or "")
+
+
+def _owner_component(owner):
+    try:
+        return pvdb_sso.owner_dir_name(owner)
+    except Exception:
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", (owner or "").strip())
+        return safe or "_anonymous"
+
+
+def _job_dir(job_id, owner=""):
+    """Per-user layout: JOBS_DIR/<owner>/<job_id>."""
+    if owner:
+        return os.path.join(JOBS_DIR, _owner_component(owner), job_id)
+    return os.path.join(JOBS_DIR, job_id)
+
+
+def _resolve_job_dir(job_id):
+    """Resolve new nested jobs first, then the legacy flat layout."""
+    if not job_id:
+        return os.path.join(JOBS_DIR, str(job_id or ""))
+    legacy = os.path.join(JOBS_DIR, job_id)
+    if os.path.isfile(os.path.join(legacy, "meta.json")):
+        return legacy
+    if os.path.isdir(JOBS_DIR):
+        for name in os.listdir(JOBS_DIR):
+            nested = os.path.join(JOBS_DIR, name, job_id)
+            if os.path.isfile(os.path.join(nested, "meta.json")):
+                return nested
+    return legacy
+
+
+def _quota_gate(json_mode=False):
+    user = getattr(g, "pvdb_user", None)
+    if not user:
+        return None
+    ok, used = pvdb_sso.quota_consume(SSO_QUOTA_DB, "orfann",
+                                      user["uid"], SSO_DAILY_JOBS)
+    if ok:
+        return None
+    msg = "Daily job limit reached for this account (%d/day)." % SSO_DAILY_JOBS
+    if json_mode:
+        return jsonify({"error": msg, "used": used, "limit": SSO_DAILY_JOBS}), 429
+    return msg, 429
+
 #: plant 模式的数据目录（精简 PVDB：seq/ + meta/ + pvdb_blast.*）。
 #: 可用 ORFANN_PVDB_DIR 指到别处，默认放在本模块 static_data/pvdb。
 PVDB_DIR = os.environ.get("ORFANN_PVDB_DIR") or os.path.join(STATIC_DATA, "pvdb")
@@ -119,9 +195,9 @@ MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_GENOMES = 25
 MAX_GENOME_LEN = 400_000
 MAX_JOBS_KEPT = 60
-#: 任务存活期：2 小时后删除 job 目录（对齐 /metabuli/ 的 JOB_TTL_SEC=7200）。
+#: 任务存活期：默认 3 天后删除 job 目录（统一保留策略；可用环境变量覆盖）。
 #: job id 本身就是随机口令，知道它就能在任意 IP 打开；过期即失效。
-JOB_TTL_SEC = 7200
+JOB_TTL_SEC = int(os.environ.get("ORFANN_JOB_TTL_SEC", str(3 * 86400)))
 _SWEEP = {"ts": 0.0}
 #: 后台清理线程的间隔（秒）。惰性扫描只在有请求时触发，没人访问就永远不删；
 #: 这台机器内存有限，必须由线程保证 TTL 到期即删。
@@ -179,6 +255,31 @@ EV_LABELS = {"seq": "同源比对 seq", "hmm": "HMM 结构域", "cdd": "CDD 结�
              "none": "无证据"}
 #: 参考库视图里 E0 的含义是“这条参考蛋白没有功能名”，不是“没有证据分层”。
 REF_LABELS = dict(EV_LABELS, none="无功能注释")
+ALLOWED_LAYERS = EV_ORDER
+
+
+def _parse_layers(value):
+    """Normalise evidence-layer selections from form/JSON input.
+
+    Accepts a comma-separated string, a list/tuple/set of strings, or None.
+    Names are stripped and lower-cased, unknown or non-string entries are
+    ignored, and an empty result falls back to ["seq"].
+    """
+    if isinstance(value, str):
+        items = [value]
+    elif isinstance(value, (list, tuple, set)):
+        items = list(value)
+    else:
+        items = []
+    layers = []
+    for item in items:
+        if not isinstance(item, str):
+            continue
+        for part in item.split(","):
+            name = part.strip().lower()
+            if name in ALLOWED_LAYERS and name not in layers:
+                layers.append(name)
+    return layers or ["seq"]
 
 
 def evidence_key(row):
@@ -312,7 +413,21 @@ class GenomeSet(object):
 
 
 def latest_demo_dir():
-    """tests/demo3/run2 or the newest run*/ dir that has orfs_annotated.tsv."""
+    """tests/demo3/run2 (canonical), overridable with ORFANN_DEMO_DIR.
+
+    Falls back to the newest run*/orfs_annotated.tsv (or a flattened table)
+    when the canonical run is absent.
+    """
+    override = (os.environ.get("ORFANN_DEMO_DIR") or "").strip()
+    if override:
+        cand = os.path.expanduser(override)
+        if not os.path.isabs(cand):
+            cand = os.path.join(ROOT, cand)
+        if os.path.isfile(os.path.join(cand, "orfs_annotated.tsv")):
+            return os.path.abspath(cand)
+    run2 = os.path.join(DEMO_BASE, "run2")
+    if os.path.isfile(os.path.join(run2, "orfs_annotated.tsv")):
+        return run2
     candidates = []
     if os.path.isdir(DEMO_BASE):
         for d in glob.glob(os.path.join(DEMO_BASE, "run*")):
@@ -332,12 +447,6 @@ def latest_demo_dir():
 
     if not candidates:
         return ""
-    # run2 is the canonical demo; newer runs win only if they are actually newer
-    run2 = os.path.join(DEMO_BASE, "run2")
-    if run2 in candidates:
-        candidates = [c for c in candidates if c != run2] or [run2]
-        newest = max(candidates, key=stamp)
-        return newest
     return max(candidates, key=stamp)
 
 
@@ -494,8 +603,29 @@ def load_demo_set():
     return _cached("demo:" + digest, stamp, build)
 
 
+def _iter_job_dirs():
+    """Yield job dirs in both layouts: JOBS_DIR/<id> and JOBS_DIR/<owner>/<id>."""
+    if not os.path.isdir(JOBS_DIR):
+        return
+    for name in sorted(os.listdir(JOBS_DIR)):
+        d = os.path.join(JOBS_DIR, name)
+        if not os.path.isdir(d):
+            continue
+        if os.path.isfile(os.path.join(d, "meta.json")):
+            yield d
+            continue
+        try:
+            children = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for child in children:
+            nested = os.path.join(d, child)
+            if os.path.isfile(os.path.join(nested, "meta.json")):
+                yield nested
+
+
 def _sweep_expired_jobs(force=False):
-    """删除超过 JOB_TTL_SEC 的 job 目录。
+    """删除超过 JOB_TTL_SEC 的 job 目录（支持 owner 子目录布局）。
 
     force=False 时按 5 分钟节流（请求路径用，避免每次渲染都扫盘）；
     后台线程用 force=True，保证到期即删。
@@ -506,12 +636,8 @@ def _sweep_expired_jobs(force=False):
         return []
     _SWEEP["ts"] = now
     removed = []
-    if not os.path.isdir(JOBS_DIR):
-        return removed
-    for name in os.listdir(JOBS_DIR):
-        d = os.path.join(JOBS_DIR, name)
-        if not (os.path.isdir(d) and os.path.isfile(os.path.join(d, "meta.json"))):
-            continue
+    for d in list(_iter_job_dirs()):
+        name = os.path.basename(d)
         try:
             age = now - os.path.getmtime(d)
         except OSError:
@@ -521,6 +647,13 @@ def _sweep_expired_jobs(force=False):
             _CACHE.pop("job:" + name, None)
             if not os.path.isdir(d):
                 removed.append(name)
+                parent = os.path.dirname(d)
+                if parent != JOBS_DIR:
+                    try:
+                        if not os.listdir(parent):
+                            os.rmdir(parent)
+                    except OSError:
+                        pass
     return removed
 
 
@@ -556,17 +689,13 @@ def _job_dirs():
     if not os.path.isdir(JOBS_DIR):
         return []
     _sweep_expired_jobs()
-    out = []
-    for name in os.listdir(JOBS_DIR):
-        d = os.path.join(JOBS_DIR, name)
-        if os.path.isdir(d) and os.path.isfile(os.path.join(d, "meta.json")):
-            out.append(d)
+    out = list(_iter_job_dirs())
     out.sort(key=lambda d: os.path.getmtime(d), reverse=True)
     return out
 
 
 def load_job_set(job_id):
-    d = os.path.join(JOBS_DIR, job_id)
+    d = _resolve_job_dir(job_id)
     meta_path = os.path.join(d, "meta.json")
     if not os.path.isfile(meta_path):
         return None
@@ -642,8 +771,14 @@ def list_datasets():
 REFERENCE_TSV = os.path.join(STATIC_DATA, "reference_cds.tsv")
 REFERENCE_META = os.path.join(STATIC_DATA, "reference_meta.json")
 REFERENCE_FASTA = os.path.join(STATIC_DATA, "reference_genomes.fna")
+REFERENCE_VMAP = os.path.join(STATIC_DATA, "ref_all_vmap.tsv")
 DARK_MATTER_JSON = os.path.join(STATIC_DATA, "dark_matter.json")
+#: 参考 CDS 的 GenBank 提交翻译（29k 条全量 CDS，按 protein_id 建索引）。
+#: 文件不在时退回按 reference_genomes.fna 坐标现场翻译。
+REFERENCE_PROTEINS = os.path.join(ROOT, "analysis", "hyp_protein", "pv_all_cds.faa")
 _REF_INDEX = {}
+_VMAP_INDEX = {"data": None, "stamp": None}
+_REF_PROT_INDEX = {"data": None, "stamp": None}
 
 
 def reference_available():
@@ -658,6 +793,78 @@ def load_reference_meta():
             return json.load(fh)
     except Exception:
         return {}
+
+
+def load_reference_vmap():
+    """protein_id -> ViralMap 残基特征（全量库级运行）。
+
+    reference_cds.tsv 生成于 2026-11-01，当时只并入了暗物质子集的 492 条
+    ViralMap 结果；2026-11-16 的全量运行（22,100 条 CDS）写在
+    ref_all_vmap.tsv。加载参考库时按 protein_id 补齐缺列，避免详情页把
+    「已跑」误报成「未跑」。not_run 仍视为没有结果。
+    """
+    if not os.path.isfile(REFERENCE_VMAP):
+        return {}
+    mt = os.path.getmtime(REFERENCE_VMAP)
+    if _VMAP_INDEX["data"] is not None and _VMAP_INDEX["stamp"] == mt:
+        return _VMAP_INDEX["data"]
+    _, rows = read_tsv_rows(REFERENCE_VMAP)
+    out = {}
+    for r in rows:
+        pid = (r.get("protein_id") or "").strip()
+        prof = (r.get("VM_PROFILE") or "").strip()
+        if not pid or not prof or prof.lower() == "not_run":
+            continue
+        out[pid] = {
+            "vm_profile": prof,
+            "vm_sp": (r.get("VM_SP") or "0").strip(),
+            "vm_tm": (r.get("VM_TM") or "0").strip(),
+            "vm_cc": (r.get("VM_CC") or "0").strip(),
+            "vm_dr": (r.get("VM_DR") or "0").strip(),
+            "vm_ng": (r.get("VM_NG") or "0").strip(),
+            "vm_db": (r.get("VM_DB") or "0").strip(),
+        }
+    _VMAP_INDEX.update(data=out, stamp=mt)
+    return out
+
+
+def load_reference_proteins():
+    """protein_id -> GenBank 提交的蛋白序列（pv_all_cds.faa）。
+
+    参考库 22,110 条 CDS 中 22,100 条带 protein_id，且都能在这个 FASTA 里
+    按 protein_id 找到（header 形如
+    ``>lcl|NC_116488.1_prot_YP_013024979.1_1 [protein_id=YP_013024979.1]``）。
+    文件缺失或个别条目没有 protein_id 时，调用方按基因组坐标翻译兜底。
+    """
+    if not os.path.isfile(REFERENCE_PROTEINS):
+        return {}
+    mt = os.path.getmtime(REFERENCE_PROTEINS)
+    if _REF_PROT_INDEX["data"] is not None and _REF_PROT_INDEX["stamp"] == mt:
+        return _REF_PROT_INDEX["data"]
+    out = {}
+    for name, desc, seq in read_fasta(REFERENCE_PROTEINS):
+        if not seq:
+            continue
+        m = re.search(r"protein_id=([^\]]+)", desc or "")
+        pid = (m.group(1) if m else name).strip()
+        if pid:
+            out[pid] = seq.rstrip("*")
+    _REF_PROT_INDEX.update(data=out, stamp=mt)
+    return out
+
+
+def translate_reference_cds(rec, genome_seq):
+    """无 GenBank translation 时按坐标翻译参考 CDS（1-based，含终止密码子）。"""
+    try:
+        start, end = int(rec["start"]), int(rec["end"])
+    except (TypeError, ValueError, KeyError):
+        return ""
+    if not genome_seq or start < 1 or end < start or end > len(genome_seq):
+        return ""
+    sub = genome_seq[start - 1:end]
+    if (rec.get("strand") or "+") == "-":
+        sub = orf_finder.revcomp(sub)
+    return orf_finder.translate(sub, orf_finder.TABLES[1]).rstrip("*")
 
 
 STRUCTURE_LINKS = os.path.join(STATIC_DATA, "structure_links.json")
@@ -739,10 +946,13 @@ def load_reference_set():
     if not reference_available():
         return None
     stamp = (os.path.getmtime(REFERENCE_TSV),
-             os.path.getmtime(REFERENCE_FASTA) if os.path.isfile(REFERENCE_FASTA) else 0)
+             os.path.getmtime(REFERENCE_FASTA) if os.path.isfile(REFERENCE_FASTA) else 0,
+             os.path.getmtime(REFERENCE_VMAP) if os.path.isfile(REFERENCE_VMAP) else 0)
 
     def build():
         _, rows_raw = read_tsv_rows(REFERENCE_TSV)
+        vmap = load_reference_vmap()
+        proteins = load_reference_proteins()
         seqs = {}
         if os.path.isfile(REFERENCE_FASTA):
             for name, _desc, seq in read_fasta(REFERENCE_FASTA):
@@ -759,6 +969,11 @@ def load_reference_set():
                       "vm_profile", "vm_sp", "vm_tm", "vm_cc", "vm_dr",
                       "vm_ng", "vm_db"):
                 rec[k] = row.get(k, "") or ""
+            # 老表只并了 492 条；全量 ViralMap 结果按 protein_id 补齐
+            if not rec["vm_profile"]:
+                vm = vmap.get(rec["protein_id"])
+                if vm:
+                    rec.update(vm)
             # PhageScope 风格的 "ORF Prediction Source"：参考库的 CDS 是
             # GenBank 已提交注释，不是我们预测的——如实标注，别写成 orf_finder
             rec["extra_cols"].setdefault("orf_source", "GenBank CDS")
@@ -769,7 +984,6 @@ def load_reference_set():
             rec["strand"] = (rec.get("strand") or "+").strip()
             rec["aa_len"] = _aa_len(rec)
             rec["nt_len"] = _nt_len(rec)
-            rec["protein"] = ""
             gid = orf_finder.sanitize_id(rec.get("genome") or "")
             g = genomes.get(gid)
             if g is None:
@@ -782,6 +996,14 @@ def load_reference_set():
                     "family": rec["extra_cols"].get("family", ""),
                     "genus": rec["extra_cols"].get("genus", ""),
                 })
+            # GenBank 提交翻译优先（含非标准遗传密码的 CDS 也准），
+            # 没有 protein_id 的条目按基因组坐标现场翻译。
+            rec["protein"] = (proteins.get((rec.get("protein_id") or "").strip())
+                              or translate_reference_cds(rec, g.get("seq") or ""))
+            # 蛋白长度以实际序列为准：GenBank protein_id 可能指向成熟肽
+            # （segments 列）或核糖体移码产物，按 CDS 跨度算会偏长。
+            if rec["protein"]:
+                rec["aa_len"] = len(rec["protein"])
             g["rows"].append(rec)
             index[rec["orf_id"]] = (gid, rec)
         for g in genomes.values():
@@ -789,6 +1011,12 @@ def load_reference_set():
                 g["length"] = max(r["end"] for r in g["rows"])
             g["rows"].sort(key=lambda r: (r["start"], r["strand"]))
         meta = load_reference_meta()
+        vmap_rows = [r for g in genomes.values() for r in g["rows"]
+                     if r.get("vm_profile")]
+        vmap_feat = sum(
+            1 for r in vmap_rows
+            if any((r.get("vm_" + k) or "0") not in ("", "0")
+                   for k in ("sp", "tm", "cc", "dr", "ng", "db")))
         notes = [
             "参考库：%d 条 CDS / %d 个基因组 / %d 个物种 / %d 个科"
             % (len(rows_raw), len(genomes),
@@ -800,7 +1028,10 @@ def load_reference_set():
         ]
         gs = GenomeSet(key="reference", title="参考库 · 植物病毒蛋白注释",
                        genomes=genomes, notes=notes, origin="reference",
-                       extra={"meta": meta})
+                       extra={"meta": meta,
+                              "vmap": {"n_total": len(rows_raw),
+                                       "n_results": len(vmap_rows),
+                                       "n_features": vmap_feat}})
         _REF_INDEX.clear()
         _REF_INDEX.update(index)
         _REF_INDEX["__gid__"] = genomes
@@ -815,12 +1046,14 @@ def find_reference(key):
     if s is None:
         return None, None, None
     key = (key or "").strip()
-    gid = orf_finder.sanitize_id(key)
-    if gid in s.genomes:
-        return s, gid, None
+    # 先精确匹配 orf_id：个别 orf_id 以 '|' 结尾（如 'OU862947.1|'），
+    # sanitize_id 会把它截成 genome id，先查 genome 会让详情页 404。
     hit = _REF_INDEX.get(key)
     if hit and hit != s.genomes:
         return s, hit[0], hit[1]
+    gid = orf_finder.sanitize_id(key)
+    if gid in s.genomes:
+        return s, gid, None
     return s, None, None
 
 
@@ -983,12 +1216,15 @@ def build_map_svg(genome, rows, set_name="calls", width=1060, max_lanes=5,
         if i % 2 == 0 or i == nticks:
             out.append('<text class="tick-label" x="%.1f" y="%d" text-anchor="middle">'
                        '%s</text>' % (x, axis_y + 20, _fmt_bp(pos)))
-    out.append('<text class="bp-end" x="%d" y="%d" text-anchor="end">'
-               '%s bp</text>' % (ml + plot_w, axis_y - 8, format(L, ",")))
+    out.append('<text class="bp-end" x="%d" y="14" text-anchor="end">'
+               '%s bp</text>' % (ml + plot_w, format(L, ",")))
     out.append('<text class="genome-label" x="%d" y="%d" text-anchor="end">%s</text>'
                % (ml - 8, axis_y + 4, _esc(_short(gid, 16))))
 
     # ---- ORF arrows -------------------------------------------------------
+    seg_palette = ["#2b6cb8", "#0f9d58", "#d97706", "#7c3aed", "#dc2626",
+                   "#0891b2", "#ca8a04", "#be185d", "#4b5563", "#16a34a",
+                   "#2563eb", "#b45309", "#6d28d9"]
     drawn = 0
     for items, lanes, sign in ((plus_lanes, n_plus, -1), (minus_lanes, n_minus, 1)):
         for r, lane in items:
@@ -1004,10 +1240,49 @@ def build_map_svg(genome, rows, set_name="calls", width=1060, max_lanes=5,
             color = EV_COLORS.get(key, "#bdbdbd")
             labels = REF_LABELS if reference else EV_LABELS
             opacity = "0.45" if (w < 2.5 and not r.get("is_gene_call")) else "0.95"
+            segs = _segments_list(r)
             tip = "%s · %s · %s-%s (%s) · %s aa · %s" % (
                 r["orf_id"], r.get("canonical_function") or "unannotated",
                 r["start"], r["end"], r.get("strand"), r.get("aa_len") or "?",
                 "%s(%s)" % (labels.get(key, "-"), r.get("tier") or "-"))
+            if len(segs) > 1 and w >= 7:
+                # Polyprotein: draw a light envelope + mature-peptide blocks
+                # along the ORF.  Each segment gets its own colour/label.
+                out.append(
+                    '<rect class="orf poly-envelope %s%s" x="%.1f" y="%.1f" '
+                    'width="%.1f" height="%.1f" rx="2" fill="#e2e8f0" '
+                    'fill-opacity="0.55" stroke="#64748b" stroke-width="0.8" '
+                    'data-orf="%s" data-call="%d"><title>%s</title></rect>'
+                    % (cls, " call" if r.get("is_gene_call") else "", x1,
+                       yc - h / 2, max(1.5, w), h, _esc(r["orf_id"]),
+                       1 if r.get("is_gene_call") else 0, _esc(tip)))
+                for si, (sa, sb, sprod) in enumerate(segs):
+                    try:
+                        lo, hi = _seg_nt(r, sa, sb)
+                    except Exception:
+                        continue
+                    sx1, sx2 = x_of(max(0, lo - 1)), x_of(hi)
+                    sw = max(1.4, sx2 - sx1 - 0.6)
+                    sc = seg_palette[si % len(seg_palette)]
+                    out.append(
+                        '<rect class="orf seg-block %s" x="%.1f" y="%.1f" '
+                        'width="%.1f" height="%.1f" rx="1.5" fill="%s" '
+                        'stroke="#ffffff" stroke-width="0.5" data-orf="%s" '
+                        'data-call="%d"><title>%s · %s (aa %d-%d)</title></rect>'
+                        % (cls, sx1 + 0.3, yc - h / 2 + 1, sw, h - 2, sc,
+                           _esc(r["orf_id"]), 1 if r.get("is_gene_call") else 0,
+                           _esc(sprod), _esc(r["orf_id"]), sa, sb))
+                    if sw >= 9:
+                        fs = 8.0 if sw >= 30 else (6.8 if sw >= 16 else 5.8)
+                        room = max(1, int((sw - 2) / (fs * 0.58)))
+                        txt = (sprod or "") if len(sprod) <= room else (sprod[:max(1, room - 1)] + "…")
+                        out.append(
+                            '<text class="orf-label seg-label" x="%.1f" y="%.1f" '
+                            'text-anchor="middle" font-size="%.1f" fill="#ffffff" '
+                            'pointer-events="none">%s</text>'
+                            % ((sx1 + sx2) / 2.0, yc + 2.8, fs, _esc(txt)))
+                drawn += 1
+                continue
             if w >= 7:
                 head = min(7.0, w * 0.45)
                 if sign < 0:
@@ -1452,9 +1727,11 @@ def _plant_annotate(rows, proteins, job_dir, family="", layers=None,
     fam = (family or "").strip()
     cleave_thr = FAMILY_CLEAVE_THR.get(fam) if fam else None
     t0 = time.time()
+    _sign = os.path.join(PVDB_DIR, "meta", "pvdb-v1.0.sign2func.tsv")
     summary, ann_rows = pvdb_annotate.annotate(
         PVDB_DIR, qfa, os.path.join(job_dir, "pvdb_annotation"),
         threads=max(1, min(4, os.cpu_count() or 1)),
+        sign2func_path=(_sign if os.path.isfile(_sign) else ""),
         cleave_thr=cleave_thr, family=fam, profile=PVDB_PROFILE_DEFAULT,
         layers=layers, segments=segments)
     by_id = {a.get("query"): a for a in ann_rows}
@@ -1526,6 +1803,7 @@ app = Flask(__name__,
 app.json.ensure_ascii = False
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES + 65536
+pvdb_sso.install_identity(app)
 
 
 def _prefix():
@@ -1708,6 +1986,15 @@ def too_large(_exc):
 
 
 # ── views: health, index, genome, orf, demo, bench ──────────────────────────
+def _active_orf_engine():
+    """当前进程可用的 ORF 主引擎（不改环境变量；只做模块可用性探测）。"""
+    try:
+        import pyrodigal_rv  # noqa: F401
+        return "pyrodigal-rv + orf_refine (fallback: orfipy six-frame)"
+    except Exception:
+        return "stdlib/orfipy six-frame (tables 1/4/11); pyrodigal_rv not installed"
+
+
 @app.route("/healthz")
 def healthz():
     demo = load_demo_set()
@@ -1752,7 +2039,7 @@ def healthz():
             "makeblastdb": LITE.makeblastdb or "",
         },
         "engine": {
-            "orf_finder": "stdlib six-frame (tables 1/4/11)",
+            "orf_finder": _active_orf_engine(),
             "server_mode": "run_pipeline.sh (DIAMOND + hmmscan) not reachable "
                            "from this process",
         },
@@ -1769,9 +2056,17 @@ def index():
     jobs = []
     for s in list_datasets():
         if s.origin == "job":
-            # 只显示自己提交的任务；没有 ip 字段的旧任务只给 localhost 看
-            jip = (s.extra.get("meta") or {}).get("ip") or ""
-            if not (jip == me or (not jip and local)):
+            # 登录用户看自己的任务；访客按共享 guest cookie；旧任务只给 localhost。
+            jm = s.extra.get("meta") or {}
+            juid = jm.get("user_id") or ""
+            jowner = jm.get("owner") or ""
+            if juid:
+                if juid != _sso_uid():
+                    continue
+            elif jowner:
+                if jowner not in {_sso_owner(), (request.cookies.get("pvdb_guest") or "")}:
+                    continue
+            elif not local:
                 continue
             jobs.append({
                 "key": s.key, "title": s.title, "created": s.created,
@@ -1873,11 +2168,192 @@ def genome_plot(key):
                               mimetype="image/svg+xml")
 
 
+def _poly_circular_overlay(svg, g, rows):
+    """叠加多聚蛋白成熟肽段到 gbdraw 圈图上。
+
+    gbdraw 会过滤掉 GFF 里的 mature_peptide / mat_peptide，只画一条 CDS 环，
+    所以多聚蛋白在圈图上永远是一整条 "polyprotein"。这里按 gbdraw 的圆环
+    几何（12 点钟为 0 bp、顺时针）在 CDS 环上重绘：浅灰 polyprotein 外框 +
+    每条 mature peptide 一个彩色弧段 + 沿弧标签，并在图例区补上成熟肽清单。
+    普通（单 CDS）基因组不会带 segments，函数直接原样返回。
+    """
+    poly = []
+    for r in rows:
+        segs = _segments_list(r)
+        if len(segs) > 1:
+            poly.append((r, segs))
+    if not poly:
+        return svg
+    L = int(g.get("length") or len(g.get("seq") or ""))
+    if L <= 0:
+        return svg
+
+    # 复用 gbdraw 记录组的变换（即圆心坐标）和特征环内外半径
+    m = re.search(r'<g[^>]*data-gbdraw-record-id="[^"]*"[^>]*>', svg)
+    tm = re.search(r'transform="([^"]+)"', m.group(0)) if m else None
+    transform = tm.group(1) if tm else "translate(0,0)"
+    r_in, r_out = 349.05, 386.1
+    pm = re.search(
+        r'<path[^>]*data-gbdraw-feature-id="[^"]*"[^>]*d="([^"]+)"', svg)
+    if pm:
+        rr = re.findall(
+            r'A\s+([0-9.]+),([0-9.]+)\s+0\s+\d\s+\d', pm.group(1))
+        vals = sorted({float(x) for pair in rr for x in pair if float(x) > 200})
+        if len(vals) >= 2:
+            r_in, r_out = vals[0], vals[-1]
+
+    seg_palette = ["#2b6cb8", "#0f9d58", "#d97706", "#7c3aed", "#dc2626",
+                   "#0891b2", "#ca8a04", "#be185d", "#4b5563", "#16a34a",
+                   "#2563eb", "#b45309", "#6d28d9"]
+    r_lo, r_hi = r_in + 0.6, r_out - 0.6
+
+    def pol(rad, t):
+        # SVG y 轴向下：12 点钟方向为 0，顺时针增大
+        return (rad * math.sin(t), -rad * math.cos(t))
+
+    def annular(rad1, rad2, t1, t2):
+        delta = t2 - t1
+        large = 1 if delta > math.pi else 0
+        xo1, yo1 = pol(rad2, t1)
+        xo2, yo2 = pol(rad2, t2)
+        xi2, yi2 = pol(rad1, t2)
+        xi1, yi1 = pol(rad1, t1)
+        return ("M %.2f,%.2f A %.2f,%.2f 0 %d 1 %.2f,%.2f "
+                "L %.2f,%.2f A %.2f,%.2f 0 %d 0 %.2f,%.2f Z"
+                % (xo1, yo1, rad2, rad2, large, xo2, yo2,
+                   xi2, yi2, rad1, rad1, large, xi1, yi1))
+
+    parts = ['<g data-gbdraw-composition-role="primary" '
+             'id="polyprotein_segments" transform="%s">' % transform]
+    seg_i = 0
+    legend_items = []
+    for r, segs in poly:
+        try:
+            oa, ob = int(r["start"]), int(r["end"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        try:
+            ta = 2 * math.pi * max(0, oa - 1) / L
+            tb = 2 * math.pi * min(L, ob) / L
+            if tb > ta:
+                parts.append(
+                    '<path class="poly-envelope" d="%s" fill="#e2e8f0" '
+                    'stroke="#64748b" stroke-width="1.0"><title>%s</title></path>'
+                    % (annular(r_lo, r_hi, ta, tb),
+                       html.escape("%s polyprotein (%d-%d nt)" % (
+                           r.get("orf_id") or "", oa, ob))))
+        except Exception:
+            pass
+        for sa, sb, sprod in segs:
+            try:
+                lo, hi = _seg_nt(r, sa, sb)
+            except Exception:
+                continue
+            lo = max(1, min(L, int(lo)))
+            hi = max(1, min(L, int(hi)))
+            if hi <= lo:
+                continue
+            t1 = 2 * math.pi * (lo - 1) / L
+            t2 = 2 * math.pi * hi / L
+            delta = t2 - t1
+            if delta <= 0:
+                continue
+            color = seg_palette[seg_i % len(seg_palette)]
+            seg_i += 1
+            label = (sprod or "").strip()
+            orf_id = str(r.get("orf_id") or "")
+            tip = "%s · %s (aa %d-%d, %d-%d nt)" % (
+                label, orf_id, sa, sb, lo, hi)
+            parts.append(
+                '<path class="poly-segment" data-orf="%s" d="%s" fill="%s" '
+                'stroke="#ffffff" stroke-width="1.2" stroke-linejoin="round">'
+                '<title>%s</title></path>'
+                % (html.escape(orf_id), annular(r_lo, r_hi, t1, t2),
+                   color, html.escape(tip)))
+            legend_items.append((color, label, sa, sb))
+
+            # 沿环中线写成熟肽名称；下半圈反向绘制，避免文字倒置
+            r_mid = (r_in + r_out) / 2.0
+            arc_len = r_mid * delta
+            fs = 11.0 if arc_len >= 70 else (9.5 if arc_len >= 36 else 7.5)
+            max_chars = max(1, int((arc_len - 4) / (fs * 0.56)))
+            txt = label if len(label) <= max_chars else (
+                label[:max(1, max_chars - 1)] + "…")
+            mid_n = ((t1 + t2) / 2.0) % (2 * math.pi)
+            large = 1 if delta > math.pi else 0
+            pid = "poly_seg_arc_%d" % seg_i
+            if math.pi / 2 < mid_n < 3 * math.pi / 2:
+                x1, y1 = pol(r_mid, t2)
+                x2, y2 = pol(r_mid, t1)
+                dpath = "M %.2f,%.2f A %.2f,%.2f 0 %d 0 %.2f,%.2f" % (
+                    x1, y1, r_mid, r_mid, large, x2, y2)
+            else:
+                x1, y1 = pol(r_mid, t1)
+                x2, y2 = pol(r_mid, t2)
+                dpath = "M %.2f,%.2f A %.2f,%.2f 0 %d 1 %.2f,%.2f" % (
+                    x1, y1, r_mid, r_mid, large, x2, y2)
+            parts.append(
+                '<path id="%s" d="%s" fill="none" stroke="none" />'
+                '<text class="poly-seg-label" font-family="Liberation Sans,'
+                'Arial,sans-serif" font-size="%.1f" font-weight="600" '
+                'fill="#ffffff" pointer-events="none"><textPath '
+                'xlink:href="#%s" startOffset="50%%" text-anchor="middle">'
+                '%s</textPath></text>'
+                % (pid, dpath, fs, pid, html.escape(txt)))
+    parts.append("</g>")
+    overlay = "".join(parts)
+
+    # 图例：把原来单调的 CDS 蓝色块标成 Polyprotein，并补成熟肽色卡
+    svg = re.sub(
+        r'(<g data-legend-key="CDS">.*?)fill="#54bcf8"(.*?)>CDS</text>',
+        r'\1fill="#cbd5e1"\2>Polyprotein</text>', svg, count=1, flags=re.S)
+    idx = svg.find('<g data-gbdraw-composition-role="legend"')
+    if idx > 0:
+        svg = svg[:idx] + overlay + svg[idx:]
+    else:
+        svg = svg.replace("</svg>", overlay + "</svg>", 1)
+
+    lm = re.search(
+        r'<g[^>]*data-gbdraw-composition-role="legend"[^>]*'
+        r'transform="translate\(([-0-9.]+),([-0-9.]+)\)"', svg)
+    hm = re.search(r'height="([0-9.]+)px"', svg)
+    if lm and legend_items:
+        x_leg, y_leg = float(lm.group(1)), float(lm.group(2))
+        H = float(hm.group(1)) if hm else 817.0
+        start_y = 172.0
+        rows_n = len(legend_items)
+        avail = max(60.0, H - (y_leg + start_y) - 18.0)
+        step = min(19.0, avail / max(1, rows_n))
+        fs = min(13.0, max(8.0, step * 0.70))
+        leg = ['<g data-gbdraw-composition-role="legend" id="poly_legend" '
+               'transform="translate(%.2f,%.2f)">' % (x_leg, y_leg + start_y)]
+        leg.append(
+            '<text font-family="Liberation Sans,Arial,sans-serif" '
+            'font-size="%.1f" font-weight="700" fill="#1c2733" x="0" y="0">'
+            'Mature peptides (%d)</text>' % (min(14.0, fs + 1.0), rows_n))
+        for i, (color, label, sa, sb) in enumerate(legend_items):
+            yy = 14.0 + i * step
+            short = label if len(label) <= 24 else label[:23] + "…"
+            leg.append(
+                '<rect x="0" y="%.2f" width="12" height="12" rx="2" '
+                'fill="%s" stroke="#64748b" stroke-width="0.5" />'
+                '<text font-family="Liberation Sans,Arial,sans-serif" '
+                'font-size="%.1f" fill="#1c2733" x="18" y="%.2f">%s '
+                '<tspan fill="#64748b">(aa %d-%d)</tspan></text>'
+                % (yy - 10.0, color, fs, yy,
+                   html.escape(short), sa, sb))
+        leg.append("</g>")
+        svg = svg.replace("</svg>", "".join(leg) + "</svg>", 1)
+    return svg
+
+
 def _gbdraw_plot_svg(key, ring=False, gid=None):
     """gbdraw SVG 文本（环形/线性）。供下载/报告复用。"""
     if not gbdraw_available():
         abort(503, "gbdraw not installed")
     s, gid0 = find_set(key)
+    if s is not None and not _can_read_set(s):
+        abort(403)
     if s is None:
         abort(404)
     gid = gid or gid0
@@ -1892,7 +2368,7 @@ def _gbdraw_plot_svg(key, ring=False, gid=None):
         abort(404, "genome sequence not loaded")
     rows = g["rows"]
     import hashlib as _hl
-    fp = _hl.sha1(("%s|%d|%d|%s|labelnames2"
+    fp = _hl.sha1(("%s|%d|%d|%s|labelnames3_polyseg"
                    % (gid, len(seq), len(rows), ring)).encode()).hexdigest()[:16]
     os.makedirs(PLOT_CACHE, exist_ok=True)
     cached = os.path.join(PLOT_CACHE, "%s_%s.svg" % (re.sub(r"\W+", "_", gid), fp))
@@ -1932,6 +2408,11 @@ def _gbdraw_plot_svg(key, ring=False, gid=None):
         if proc is None or proc.returncode != 0 or not os.path.isfile(svg):
             abort(500, "gbdraw failed: %s" % (proc.stderr or "")[-300:])
         body = open(svg, encoding="utf-8").read()
+        if ring:
+            try:
+                body = _poly_circular_overlay(body, g, rows)
+            except Exception:
+                pass
         try:
             with open(cached, "w", encoding="utf-8") as f2:
                 f2.write(body)
@@ -1952,6 +2433,8 @@ def genome_page(key):
     s, gid = find_set(key)
     if s is None:
         abort(404)
+    if not _can_read_set(s):
+        abort(403)
     genomes = []
     for g in s.genomes.values():
         if gid and g["id"] != gid:
@@ -1970,6 +2453,8 @@ def orf_page(orf_id):
     s, gid, row = find_orf(orf_id)
     if row is None:
         abort(404)
+    if not _can_read_set(s):
+        abort(403)
     genome = s.genomes[gid]
     return render_template("orf.html", active="genome", gset=s, genome=genome,
                            orf=_orf_view(row, genome), back=gid)
@@ -1988,16 +2473,46 @@ def _ref_filter_args():
     return {k: (request.args.get(k) or "").strip() for k in REF_FILTERS}
 
 
+def _ref_q_terms(q):
+    """q 的扩展检索词：原词 + 共享别名索引里的 ICTV/NCBI/缩写拼写。
+
+    参考库 species 列用 NCBI 名（如 Garlic virus D），而 taxa 深链传的是
+    ICTV 名（如 Allexivirus deltallii）。只做 substring 会让链接 0 命中；
+    这里用根目录 virus_names.py 的同一份别名索引补齐同物种的其它写法。
+    """
+    terms = [q]
+    try:
+        from virus_names import names as vnames
+        terms += vnames.expand(q)
+        terms += vnames.aliases_for(q)
+    except Exception:
+        pass
+    out, seen = [], set()
+    for term in terms:
+        term = (term or "").strip().lower()
+        if term and term not in seen:
+            seen.add(term)
+            out.append(term)
+    return out
+
+
 def _ref_filter_rows(rows, f):
     """应用筛选，返回过滤后的行列表（全库口径：基线内外一并收录，不按 42 科过滤）。"""
     out = rows
-    q = (f.get("q") or "").lower()
+    q = (f.get("q") or "").strip().lower()
     if q:
-        out = [r for r in out
-               if q in (r.get("species") or "").lower()
-               or q in (r.get("genome") or "").lower()
-               or q in (r.get("canonical_function") or "").lower()
-               or q in (r.get("protein_id") or "").lower()]
+        def hit(row, terms):
+            return any(t in (row.get("species") or "").lower()
+                       or t in (row.get("genome") or "").lower()
+                       or t in (row.get("canonical_function") or "").lower()
+                       or t in (row.get("protein_id") or "").lower()
+                       for t in terms)
+        out = [r for r in out if hit(r, [q])]
+        if not out:
+            # 原词 0 命中时才展开别名，避免正常检索多跑一遍全表
+            terms = _ref_q_terms(q)
+            if len(terms) > 1:
+                out = [r for r in rows if hit(r, terms)]
     if f.get("family"):
         fam = f["family"]
         if fam == UNASSIGNED_FAMILY:
@@ -2158,6 +2673,16 @@ def _reference_protein_page():
     ctx.update(ref_form_url=base + "#proteins", ref_page_url=base)
     return render_template("reference_protein.html", active="reference",
                            ref_merged=True, **ctx)
+
+
+@app.route("/tracks")
+def reference_tracks():
+    """残基特征轨道：UniProt 参考层 + ViralMap 预测层（试点蛋白）。
+
+    2026-12-01 从 /features/ 移入：蛋白特征属于参考蛋白页，不应和 RNA 结构混在一起。
+    数据由 /data/sequence_features.json + /data/vmap_library_stats.json 在前端加载。
+    """
+    return render_template("reference_tracks.html", active="reference")
 
 
 @app.route("/reference")
@@ -2331,6 +2856,8 @@ def job_page(job_id):
     s = load_job_set(job_id)
     if s is None:
         abort(404)
+    if not _can_read_set(s):
+        abort(403)
     return redirect(u("genome_page", key=s.key))
 
 
@@ -2340,6 +2867,8 @@ def genome_fasta(key):
     s, gid = find_set(key)
     if s is None:
         abort(404)
+    if not _can_read_set(s):
+        abort(403)
     targets = [g for g in s.genomes.values() if not gid or g["id"] == gid]
     if not targets:
         abort(404)
@@ -2373,10 +2902,14 @@ def ncbi_export(job_id):
     contract is never rewritten by this route.
     """
     jobs_root = os.path.abspath(JOBS_DIR)
-    job_dir = os.path.abspath(os.path.join(jobs_root, job_id))
+    job_dir = os.path.abspath(_resolve_job_dir(job_id))
     meta_path = os.path.join(job_dir, "meta.json")
-    if os.path.dirname(job_dir) != jobs_root or not os.path.isfile(meta_path):
+    if (os.path.basename(job_dir) != job_id
+            or not job_dir.startswith(jobs_root + os.sep)
+            or not os.path.isfile(meta_path)):
         return jsonify({"error": "unknown job", "job": job_id}), 404
+    if not _can_read_set(load_job_set(job_id)):
+        return jsonify({"error": "forbidden", "job": job_id}), 403
 
     ann_path = os.path.join(job_dir, "orfs_annotated.tsv")
     _header, rows = read_tsv_rows(ann_path)
@@ -2475,6 +3008,8 @@ def _dl_job(key):
     s, _gid = find_set(key)
     if s is None or s.origin != "job":
         abort(404)
+    if not _can_read_set(s):
+        abort(403)
     return s
 
 
@@ -2522,6 +3057,39 @@ def _job_faa(s):
     return "".join(out)
 
 
+def _segments_list(row):
+    """Parse `1-451:P1;452-892:HC Pro` -> [(aa_start, aa_end, product), ...]."""
+    out = []
+    for part in str(row.get("segments") or "").split(";"):
+        part = part.strip()
+        if not part or ":" not in part:
+            continue
+        rng, prod = part.split(":", 1)
+        if "-" not in rng:
+            continue
+        try:
+            a, b = rng.split("-", 1)
+            a, b = int(a), int(b)
+        except ValueError:
+            continue
+        if a < 1 or b < a:
+            continue
+        out.append((a, b, prod.strip()))
+    return out
+
+
+def _seg_nt(row, aa_start, aa_end):
+    """Map an aa segment (1-based inclusive) to genomic nt coordinates."""
+    start, end = int(row["start"]), int(row["end"])
+    if str(row.get("strand") or "+").startswith("-"):
+        lo = end - aa_end * 3 + 1
+        hi = end - (aa_start - 1) * 3
+    else:
+        lo = start + (aa_start - 1) * 3
+        hi = start + aa_end * 3 - 1
+    return max(start, lo), min(end, hi)
+
+
 def _job_gff(s):
     lines = ["##gff-version 3"]
     for g in s.genomes.values():
@@ -2536,9 +3104,25 @@ def _job_gff(s):
             prod = (r.get("canonical_function") or "ORF")
             prod = prod.replace(";", "；").replace("=", "＝")
             oid = str(r.get("orf_id") or "ORF").replace(";", "；")
+            segs = _segments_list(r)
+            attr = "ID=" + oid + ";product=" + prod
+            if len(segs) > 1:
+                attr += ";note=" + ";".join(
+                    "%d-%d:%s" % (x, y, p.replace(";", "；").replace("=", "＝"))
+                    for x, y, p in segs).replace(";", ",")
             lines.append(chr(9).join([
                 g["id"], "PVDB", "CDS", str(a), str(b), ".", strand, "0",
-                "ID=" + oid + ";product=" + prod]))
+                attr]))
+            if len(segs) > 1:
+                for i, (sa, sb, sprod) in enumerate(segs, 1):
+                    lo, hi = _seg_nt(r, sa, sb)
+                    if hi <= lo:
+                        continue
+                    lines.append(chr(9).join([
+                        g["id"], "PVDB", "mature_peptide", str(lo), str(hi),
+                        ".", strand, ".", "ID=%s_seg%d;Parent=%s;product=%s;note=aa %d-%d"
+                        % (oid, i, oid,
+                           sprod.replace(";", "；").replace("=", "＝"), sa, sb)]))
     return NL.join(lines) + NL
 
 
@@ -2566,8 +3150,8 @@ def _job_gbk(s):
                 continue
             if b <= a:
                 continue
-            loc = ("%d..%d" % (a, b)) if not str(
-                r.get("strand") or "+").startswith("-") else (
+            mir = str(r.get("strand") or "+").startswith("-")
+            loc = ("%d..%d" % (a, b)) if not mir else (
                 "complement(%d..%d)" % (a, b))
             out.append("     CDS             " + loc)
             prod = (r.get("canonical_function") or "hypothetical protein")
@@ -2575,6 +3159,20 @@ def _job_gbk(s):
             out.append('                     /product="%s"' % prod)
             out.append('                     /label="%s"'
                        % str(r.get("orf_id") or "ORF").replace('"', "'"))
+            segs = _segments_list(r)
+            if len(segs) > 1:
+                for i, (sa, sb, sprod) in enumerate(segs, 1):
+                    lo, hi = _seg_nt(r, sa, sb)
+                    if hi <= lo:
+                        continue
+                    mloc = ("%d..%d" % (lo, hi)) if not mir else (
+                        "complement(%d..%d)" % (lo, hi))
+                    out.append("     mat_peptide     " + mloc)
+                    out.append('                     /product="%s"'
+                               % sprod.replace('"', "'"))
+                    out.append('                     /note="%s aa %d-%d"'
+                               % (str(r.get("orf_id") or "ORF").replace('"', "'"),
+                                  sa, sb))
         out.append("ORIGIN" + (" " * 53))
         idx = 1
         while idx <= len(seq):
@@ -2818,7 +3416,9 @@ def _orf_view(row, genome, reference=False):
     struct = structure_link(row)
     if struct:
         links.append({
-            "label": "3D structure (RVPSD / AlphaFold2)",
+            "label": ("3D model (RVPSD / AlphaFold2) · exact"
+                      if struct.get("exact")
+                      else "Species 3D viewer (RVPSD / AlphaFold2)"),
             "href": struct["href"]})
     return {
         "row": row,
@@ -2828,6 +3428,7 @@ def _orf_view(row, genome, reference=False):
         "domains": segs,
         "n_domains": len(segs),
         "links": links,
+        "struct": struct,
         "uniprot": uniprot_entries(row),
         "evidence": _evidence_rows(row),
         "locus_svg": build_locus_svg(genome, row, genome.get("rows") or [],
@@ -3194,6 +3795,75 @@ def _predict_orfs(name, seq, table_id, start_set, min_aa, job_dir):
         return orfs, engine, {}
 
 
+def _collapse_nested_orfs(rows):
+    """Drop nested same-frame ORFs that are just truncated isoforms of a longer ORF.
+
+    Typical case: Potyviridae polyprotein (3,209 aa) + internal-start fragments
+    (3,083 / 547 / 289 aa) emitted by orf_refine.  Keep the longest ORF; remove
+    a shorter same-strand same-frame ORF contained within it when both share the
+    same canonical function, or the parent is an annotated polyprotein and the
+    child has the same/empty function.  Different-frame nested genes (PIPO, AC4,
+    etc.) are preserved.
+    """
+    def norm(x):
+        return re.sub(r"[^a-z0-9]+", " ", (x or "").lower()).strip()
+
+    def frame_of(r):
+        f = r.get("_frame") or r.get("frame")
+        if f not in (None, ""):
+            return str(f)
+        try:
+            st, en = int(r["start"]), int(r["end"])
+        except (TypeError, ValueError, KeyError):
+            return "?"
+        return str(((st - 1) % 3 + 1) if str(r.get("strand") or "+") == "+"
+                   else ((int(r.get("_genome_len") or 0) - en) % 3 + 1))
+
+    removed = []
+    kept = []
+    order = sorted(rows, key=lambda r: (-(int(r.get("end") or 0) - int(r.get("start") or 0)),
+                                        int(r.get("start") or 0)))
+    for r in order:
+        try:
+            rs, re_ = int(r["start"]), int(r["end"])
+        except (TypeError, ValueError, KeyError):
+            kept.append(r); continue
+        parent = None
+        rfn = norm(r.get("canonical_function"))
+        for q in kept:
+            if (q.get("genome") != r.get("genome")
+                    or str(q.get("strand") or "+") != str(r.get("strand") or "+")
+                    or frame_of(q) != frame_of(r)):
+                continue
+            try:
+                qs, qe = int(q["start"]), int(q["end"])
+            except (TypeError, ValueError, KeyError):
+                continue
+            if not (qs <= rs and re_ <= qe):
+                continue
+            qfn = norm(q.get("canonical_function"))
+            longer = (qe - qs) > (re_ - rs)
+            same_coord = (qs == rs and qe == re_)
+            if same_coord:
+                parent = q; break
+            if not longer:
+                continue
+            if qfn and rfn and qfn == rfn:
+                parent = q; break
+            if "polyprotein" in qfn and (not rfn or "polyprotein" in rfn):
+                parent = q; break
+            if qfn and not rfn:
+                parent = q; break
+        if parent is not None:
+            removed.append((r.get("orf_id"), parent.get("orf_id")))
+        else:
+            kept.append(r)
+    if removed:
+        keep_ids = {id(x) for x in kept}
+        rows[:] = [r for r in rows if id(r) in keep_ids]
+    return removed
+
+
 def run_job(fasta_text, fmt, table_id=1, min_aa=30, starts="ATG,GTG,TTG", mode="fast",
             title=None, origin="upload", family="", layers=None,
             segments=True):
@@ -3213,7 +3883,7 @@ def run_job(fasta_text, fmt, table_id=1, min_aa=30, starts="ATG,GTG,TTG", mode="
                          % (too_long[0][0], too_long[0][1], MAX_GENOME_LEN))
 
     job_id = _new_job_id()
-    job_dir = os.path.join(JOBS_DIR, job_id)
+    job_dir = _job_dir(job_id, _sso_owner())
     os.makedirs(job_dir, exist_ok=True)
     t0 = time.time()
 
@@ -3287,6 +3957,7 @@ def run_job(fasta_text, fmt, table_id=1, min_aa=30, starts="ATG,GTG,TTG", mode="
             plant_ok, plant_stats = False, {}
             plant_why = "%s: %s" % (type(exc).__name__, exc)
         if plant_ok:
+            annotation_stats = plant_stats
             notes.append(
                 "PVDB annotation: %s proteins, backend=%s, layers=%s; "
                 "projection profile=%s; cleavage family=%s thr=%s; "
@@ -3389,6 +4060,16 @@ def run_job(fasta_text, fmt, table_id=1, min_aa=30, starts="ATG,GTG,TTG", mode="
             notes.append("Local annotation unavailable (%s); ORF prediction only."
                          % (LITE.problem or "no protein search backend on PATH"))
 
+    # Collapse nested same-frame truncated polyprotein isoforms (display + calls)
+    if fmt != "genbank":
+        _removed = _collapse_nested_orfs(rows)
+        if _removed:
+            notes.append("ORF collapse: %d nested same-frame isoform(s) merged into the longer ORF (%s)"
+                         % (len(_removed), ", ".join(c for c, _p in _removed[:6])))
+            if isinstance(annotation_stats, dict) and "n_annotated" in annotation_stats:
+                annotation_stats["n_annotated"] = sum(
+                    1 for r in rows if (r.get("canonical_function") or "").strip())
+
     # ---- persist ---------------------------------------------------------
     with open(os.path.join(job_dir, "orfs.tsv"), "w", encoding="utf-8",
               newline="\n") as fh:
@@ -3448,6 +4129,8 @@ def run_job(fasta_text, fmt, table_id=1, min_aa=30, starts="ATG,GTG,TTG", mode="
         "title": title or ("Upload · %s" % ", ".join(n for n, _d, _s in records[:3])
                            + (" …" if len(records) > 3 else "")),
         "origin": origin,
+        "owner": _sso_owner(),
+        "user_id": _sso_uid(),
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "format": fmt,
         "mode": mode,
@@ -3467,15 +4150,37 @@ def run_job(fasta_text, fmt, table_id=1, min_aa=30, starts="ATG,GTG,TTG", mode="
     with open(os.path.join(job_dir, "meta.json"), "w", encoding="utf-8",
               newline="\n") as fh:
         json.dump(meta, fh, indent=2, ensure_ascii=False)
+    if pvdb_jobs is not None:
+        try:
+            pvdb_jobs.register_job(
+                "orf", job_id, owner=meta.get("owner") or "",
+                user_uid=meta.get("user_id") or "", title=meta.get("title") or "",
+                status="done", url="/orfann/job/" + job_id, public=False,
+                meta={"n_orfs": meta.get("n_orfs"), "genomes": len(meta.get("genomes") or []),
+                      "table": meta.get("table")})
+        except Exception:
+            pass
     _prune_jobs()
     _CACHE.pop("demo:", None)
     return meta
 
 
 def _prune_jobs():
+    """数量上限只淘汰已过保留期的任务，不早于 JOB_TTL_SEC 删除。"""
     dirs = _job_dirs()
+    now = time.time()
     for d in dirs[MAX_JOBS_KEPT:]:
+        try:
+            if now - os.path.getmtime(d) <= JOB_TTL_SEC:
+                continue
+        except OSError:
+            continue
         shutil.rmtree(d, ignore_errors=True)
+        if pvdb_jobs is not None:
+            try:
+                pvdb_jobs.remove_job("orf", os.path.basename(d))
+            except Exception:
+                pass
 
 
 def _read_submission():
@@ -3518,12 +4223,12 @@ def _form_options():
         family = ""
     # 证据层勾选：seq 默认开，hmm/cdd/bfvd 可选；酶切分段开关
     _raw = (request.form.get("layers") or request.args.get("layers") or "")
-    layers = [x.strip().lower() for x in _raw.split(",") if x.strip()]
-    layers = [x for x in layers if x in ("seq", "hmm", "cdd", "bfvd")]
-    if not _raw:
+    if _raw:
+        layers = _parse_layers(_raw)
+    else:
         layers = [k[3:] for k in ("ly_seq", "ly_hmm", "ly_cdd", "ly_bfvd")
                   if request.form.get(k) or request.args.get(k)]
-    layers = layers or ["seq"]
+        layers = [x for x in layers if x in ALLOWED_LAYERS] or ["seq"]
     _seg = str(request.form.get("segments") or request.args.get("segments")
                or "").lower()
     segments = _seg in ("1", "on", "true", "yes")
@@ -3533,6 +4238,9 @@ def _form_options():
 @app.route("/submit", methods=["POST"])
 def submit():
     wants_json = _wants_json()
+    denied = _quota_gate(wants_json)
+    if denied:
+        return denied
     text, filename, _is_upload = _read_submission()
     (table_id, min_aa, starts, mode, family,
      layers, segments) = _form_options()
@@ -3545,10 +4253,12 @@ def submit():
             "Unrecognised input: expected FASTA (starting with '>') or GenBank "
             "(starting with 'LOCUS').", 400)
     try:
-        meta = run_job(text, fmt, table_id=table_id, min_aa=min_aa,
-                       starts=starts, mode=mode, family=family,
-                       layers=layers, segments=segments,
-                       title=("Upload · %s" % (filename or "pasted sequence")))
+        with ORF_JOB_SEM:
+            with pvdb_sso.job_lease("orfann", _sso_owner()):
+                meta = run_job(text, fmt, table_id=table_id, min_aa=min_aa,
+                               starts=starts, mode=mode, family=family,
+                               layers=layers, segments=segments,
+                               title=("Upload · %s" % (filename or "pasted sequence")))
     except ValueError as exc:
         return _submit_error(str(exc), 400)
     except Exception as exc:  # pragma: no cover - defensive
@@ -3658,7 +4368,7 @@ def api_stats():
         "jobs": [{"key": j.key, "title": j.title, "created": j.created,
                   "n_genomes": len(j.genomes), "n_orfs": j.n_rows,
                   "n_calls": j.n_calls} for j in list_datasets()
-                 if j.origin == "job"],
+                 if j.origin == "job" and _can_read_set(j)],
         "lite_ref": LITE.meta(),
         "contract": {"columns": ORF_COLS, "extra_columns": ORF_EXTRA_COLS,
                      "is_gene_call_fallback":
@@ -3670,6 +4380,8 @@ def api_stats():
 def api_genomes():
     out = []
     for s in list_datasets():
+        if not _can_read_set(s):
+            continue
         for gid, g in s.genomes.items():
             out.append({
                 "set": s.key, "origin": s.origin, "genome": gid,
@@ -3688,6 +4400,8 @@ def api_genome(key):
     s, gid = find_set(key)
     if s is None:
         return jsonify({"error": "unknown genome or job", "key": key}), 404
+    if not _can_read_set(s):
+        return jsonify({"error": "forbidden", "key": key}), 403
     set_name = request.args.get("set", "all")
     if set_name not in ("all", "calls"):
         set_name = "all"
@@ -3715,6 +4429,8 @@ def api_map(key):
     s, gid = find_set(key)
     if s is None:
         return jsonify({"error": "unknown genome or job", "key": key}), 404
+    if not _can_read_set(s):
+        return jsonify({"error": "forbidden", "key": key}), 403
     set_name = request.args.get("set", "calls")
     if set_name not in ("all", "calls"):
         set_name = "calls"
@@ -3737,6 +4453,8 @@ def api_orf(orf_id):
     s, gid, row = find_orf(orf_id)
     if row is None:
         return jsonify({"error": "unknown ORF", "orf_id": orf_id}), 404
+    if not _can_read_set(s):
+        return jsonify({"error": "forbidden", "orf_id": orf_id}), 403
     view = _orf_view(row, s.genomes[gid],
                      reference=(getattr(s, "origin", "") == "reference"))
     return jsonify({
@@ -3788,6 +4506,9 @@ def api_lite_ref():
 
 @app.route("/api/submit", methods=["POST"])
 def api_submit():
+    denied = _quota_gate(True)
+    if denied:
+        return denied
     text, filename, _ = _read_submission()
     payload = request.get_json(silent=True) or {}
     table_id = int(payload.get("table", 1) or 1)
@@ -3799,10 +4520,7 @@ def api_submit():
     family = str(payload.get("family", "") or "").strip()
     if family not in ("", "Potyviridae", "Secoviridae"):
         family = ""
-    _ly = payload.get("layers")
-    if isinstance(_ly, str):
-        _ly = [x for x in (t2.strip().lower() for t2 in _ly.split(",")) if t2]
-    layers = [x for x in (_ly or []) if x in ("seq", "hmm", "cdd", "bfvd")] or ["seq"]
+    layers = _parse_layers(payload.get("layers"))
     segments = bool(payload.get("segments", True))
     try:
         table_id = int(table_id)
@@ -3815,11 +4533,13 @@ def api_submit():
     if fmt == "unknown":
         return jsonify({"error": "unrecognised input format"}), 400
     try:
-        meta = run_job(text, fmt, table_id=table_id, min_aa=min_aa,
-                       starts=str(starts), mode=str(mode), family=family,
-                       layers=layers, segments=segments,
-                       title=payload.get("title") or ("API upload · %s"
-                                                      % (filename or "sequence")))
+        with ORF_JOB_SEM:
+            with pvdb_sso.job_lease("orfann", _sso_owner()):
+                meta = run_job(text, fmt, table_id=table_id, min_aa=min_aa,
+                               starts=str(starts), mode=str(mode), family=family,
+                               layers=layers, segments=segments,
+                               title=payload.get("title") or ("API upload · %s"
+                                                              % (filename or "sequence")))
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     return jsonify({"job": meta["job"], "genomes": meta["genomes"],

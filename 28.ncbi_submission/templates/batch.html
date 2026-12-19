@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embed-mode');}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ batch_id }} · 批量提交包</title>
+<title data-i18n="{{ batch_id }} · Batch submission package|{{ batch_id }} · 批量提交包">{{ batch_id }} · 批量提交包</title>
 <link rel="stylesheet" href="{{ u('ncbisub_css') }}">
 </head>
 <body class="ns-body">
@@ -18,7 +19,7 @@
     <div>
       <span class="ns-eyebrow">batch submission</span>
       <h1>Batch {{ batch_id }} · 批量提交包</h1>
-      <p class="ns-sub">按 metadata 分组：isolate → organism → unbatched；每组一个独立提交包
+      <p class="ns-sub" data-i18n="Grouped by metadata: isolate → organism → unbatched; one independent submission package per group · {{ record.created or '—' }}|按 metadata 分组：isolate → organism → unbatched；每组一个独立提交包 · {{ record.created or '—' }}">按 metadata 分组：isolate → organism → unbatched；每组一个独立提交包
         · {{ record.created or '—' }}</p>
     </div>
     <nav class="ns-nav" aria-label="快捷入口">
@@ -32,12 +33,12 @@
 <div class="ns-wrap">
 
   <ol class="ns-stepper" aria-label="提交流程">
-    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
-    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
-    <li class="ns-step is-active"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label"><span class="ns-step-zh">输入</span><span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label"><span class="ns-step-zh">构建</span><span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">3</span><span class="ns-step-label"><span class="ns-step-zh">核对</span><span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label"><span class="ns-step-zh">编辑</span><span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label"><span class="ns-step-zh">提交 NCBI</span><span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label"><span class="ns-step-zh">台账</span><span class="ns-step-en">Ledger</span></span></li>
   </ol>
 
   <div class="ns-sumbar">
@@ -45,12 +46,12 @@
     <span class="ns-sumbar-sep"></span>
     <span><b>{{ skipped | length }}</b> 跳过分组 / skipped</span>
     <span class="ns-sumbar-sep"></span>
-    <span>{% if n_fail %}<span class="ns-badge fail">{{ n_fail }} 组 val ERROR</span>{% else %}<span class="ns-badge ok">val 0 ERROR</span>{% endif %}</span>
+    <span>{% if n_fail %}<span class="ns-badge fail" data-i18n="{{ n_fail }} groups with val ERROR|{{ n_fail }} 组 val ERROR">{{ n_fail }} 组 val ERROR</span>{% else %}<span class="ns-badge ok">val 0 ERROR</span>{% endif %}</span>
     <span class="ns-sumbar-sep"></span>
     <span><b>{{ warnings | length }}</b> 警告 / warnings</span>
     {% if n_missing %}
     <span class="ns-sumbar-sep"></span>
-    <span><span class="ns-badge muted">{{ n_missing }} 个子包已过期</span></span>
+    <span><span class="ns-badge muted" data-i18n="{{ n_missing }} sub-packages expired|{{ n_missing }} 个子包已过期">{{ n_missing }} 个子包已过期</span></span>
     {% endif %}
     <span class="ns-spacer" style="flex:1 1 auto"></span>
     <span class="ns-mono">{{ batch_id }}</span>
@@ -61,24 +62,23 @@
     <span class="ns-banner-ico">✕</span>
     <div class="ns-banner-body">
       <b>没有子包 · No packages</b>
-      · 本批次所有分组都失败或被跳过，见下方 skipped / warnings。
+      <span data-i18n="· All groups in this batch failed or were skipped; see skipped / warnings below.|· 本批次所有分组都失败或被跳过，见下方 skipped / warnings。">· 本批次所有分组都失败或被跳过，见下方 skipped / warnings。</span>
     </div>
   </div>
   {% endif %}
 
   <div class="ns-card ns-accent">
     <h2>批次下载 · Batch download <span class="ns-en">/ zip-of-zips</span></h2>
-    <p class="ns-lead">
-      zip 内含每个子包的 zip + <code class="ns-mono">batch_bankit_metadata.tsv</code> +
+    <p class="ns-lead" data-i18n-html="The zip contains each sub-package's zip + &lt;code class=&quot;ns-mono&quot;&gt;batch_bankit_metadata.tsv&lt;/code&gt; + &lt;code class=&quot;ns-mono&quot;&gt;README.txt&lt;/code&gt;. Package directories are retained for {{ ttl_label }} h; the ledger (including batch_id / group_key) is not affected by TTL.|zip 内含每个子包的 zip + &lt;code class=&quot;ns-mono&quot;&gt;batch_bankit_metadata.tsv&lt;/code&gt; + &lt;code class=&quot;ns-mono&quot;&gt;README.txt&lt;/code&gt;。包目录保留 {{ ttl_label }} 小时；台账（含 batch_id / group_key）不受 TTL 影响。">zip 内含每个子包的 zip + <code class="ns-mono">batch_bankit_metadata.tsv</code> +
       <code class="ns-mono">README.txt</code>。包目录保留 {{ ttl_label }} 小时；
-      台账（含 batch_id / group_key）不受 TTL 影响。
-    </p>
+      台账（含 batch_id / group_key）不受 TTL 影响。</p>
     <div class="ns-btnrow">
       <a class="ns-btn ns-btn-primary ns-btn-lg" href="{{ zip_url }}">⬇ 下载批次 ZIP · zip-of-zips</a>
       <a class="ns-btn ns-btn-ghost" href="{{ u('index') }}">← 返回构建页</a>
       <a class="ns-btn ns-btn-ghost" href="{{ u('ledger_page') }}">📒 提交台账</a>
     </div>
-    <div class="ns-alert warn" style="margin-top:10px">
+    <div class="ns-alert warn" style="margin-top:10px"
+         data-i18n-html="⏳ Packages are retained for &lt;b&gt;{{ ttl_label }}&lt;/b&gt; h and deleted automatically on expiry; download the ZIP first if you need to keep them long-term.|⏳ 包保留 &lt;b&gt;{{ ttl_label }}&lt;/b&gt; 小时，到期自动删除；需要长期保存请先下载 ZIP。">
       ⏳ 包保留 <b>{{ ttl_label }}</b> 小时，到期自动删除；需要长期保存请先下载 ZIP。
     </div>
   </div>
@@ -164,7 +164,8 @@
     <a href="{{ u('ledger_page') }}">📒 提交台账</a>
   </div>
 
-  <p class="ns-foot">28.ncbi_submission · batch {{ batch_id }} · 分组规则 isolate → organism → unbatched</p>
+  <p class="ns-foot" data-i18n="28.ncbi_submission · batch {{ batch_id }} · grouping rule isolate → organism → unbatched|28.ncbi_submission · batch {{ batch_id }} · 分组规则 isolate → organism → unbatched">28.ncbi_submission · batch {{ batch_id }} · 分组规则 isolate → organism → unbatched</p>
 </div>
+<script src="/lib/file-input-i18n.js"></script>
 </body>
 </html>

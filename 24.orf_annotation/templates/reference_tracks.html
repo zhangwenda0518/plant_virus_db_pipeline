@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Residue feature tracks · 残基特征轨道{% endblock %}
+{% block head %}
+<script src="/lib/svg-zoom.js"></script>
+<script src="/lib/protein-tracks.js"></script>
+<style>
+  .pt-intro{font-size:12.5px;line-height:1.7;color:var(--muted,#74837A)}
+  .pt-intro b{color:var(--ink,#13271D)}
+  .pt-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+  .pt-chip{border:1px solid var(--line,#DCE4DC);background:#fff;border-radius:16px;padding:6px 13px;
+           font-size:12.5px;cursor:pointer;color:var(--body,#3D4F45);font-family:inherit}
+  .pt-chip.on{background:#1F6B4A;color:#fff;border-color:#1F6B4A;font-weight:700}
+  .pt-fig{position:relative;margin-top:6px}
+  .pt-fig svg{display:block;width:100%;height:auto}
+  .pt-bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}
+  .pt-l{width:74px;color:#3D4F45;text-align:right}
+  .pt-track{flex:1;background:#EEF2ED;border-radius:4px;height:14px;overflow:hidden}
+  .pt-fill{display:block;height:14px;border-radius:4px;opacity:.78}
+  .pt-v{width:190px;color:#74837A;font-variant-numeric:tabular-nums}
+  .pt-note{font-size:11.5px;color:var(--muted,#74837A);line-height:1.65;margin:8px 0 0}
+  .pt-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#3D4F45;margin:2px 0 0}
+  .pt-legend span.sq{width:13px;height:10px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:middle}
+</style>
+{% endblock %}
+{% block content %}
+
+<section class="card">
+  <h2><span data-i18n="Residue feature tracks|残基特征轨道">残基特征轨道</span>
+    <span class="tiny muted" data-i18n="residue-level protein feature tracks · UniProt reference layer + ViralMap prediction layer|residue-level protein feature tracks · UniProt 参考层 + ViralMap 预测层">residue-level protein feature tracks · UniProt 参考层 + ViralMap 预测层</span></h2>
+  <p class="pt-intro" data-i18n-html="Each protein's two residue-level annotation layers are drawn on the same track: <b>reference layer</b> = UniProtKB reviewed (manually curated); <b>prediction layer</b> = ViralMap (ESM-2 multi-label + HMM decoding). The two layers are <b>shown on separate tracks and never mixed</b>. Wheel to zoom, drag to pan, hover for intervals.|把每个蛋白的两层残基级注释画成同一条轨道：<b>参考层</b> = UniProtKB reviewed（人工 curated）；<b>预测层</b> = ViralMap（ESM-2 多标签 + HMM 解码）。两层<b>分轨展示、永不混层</b>。图可滚轮缩放、拖拽平移，悬停看区间。">把每个蛋白的两层残基级注释画成同一条轨道：<b>参考层</b> = UniProtKB reviewed（人工 curated）；<b>预测层</b> = ViralMap（ESM-2 多标签 + HMM 解码）。两层<b>分轨展示、永不混层</b>。图可滚轮缩放、拖拽平移，悬停看区间。</p>
+  <p class="pt-note">
+    <span data-i18n="Coverage: residue-level tracks are currently drawn for|覆盖范围：逐残基轨道目前只对">覆盖范围：逐残基轨道目前只对</span>
+    <b id="pt-count">—</b>
+    <span data-i18n="pilot proteins; the full library of 22,110 reference proteins has only category counts (see ViralMap distribution below). The prediction layer is|个试点蛋白出图；全库 22,110 条参考蛋白只有类别计数（见下方 ViralMap 分布）。预测层是">个试点蛋白出图；全库 22,110 条参考蛋白只有类别计数（见下方 ViralMap 分布）。预测层是</span>
+    <b data-i18n="computational prediction, not experimental validation|计算预测，不是实验验证">计算预测，不是实验验证</b>。
+  </p>
+  <div class="pt-chips" id="pt-chips"></div>
+  <div class="pt-fig" id="pt-fig"><span class="pt-note" data-i18n="Loading…|载入中…">载入中…</span></div>
+  <div class="pt-legend">
+    <span><span class="sq" style="background:#2980B9"></span><span data-i18n="Reference layer UniProt (opacity .62)|参考层 UniProt（透明度 .62）">参考层 UniProt（透明度 .62）</span></span>
+    <span><span class="sq" style="background:#48C9B0"></span><span data-i18n="Prediction layer ViralMap (opacity .90)|预测层 ViralMap（透明度 .90）">预测层 ViralMap（透明度 .90）</span></span>
+  </div>
+  <p class="pt-note" id="pt-meta"></p>
+</section>
+
+<section class="card">
+  <h2><span data-i18n="ViralMap library distribution|ViralMap 库级分布">ViralMap 库级分布</span>
+    <span class="tiny muted">ViralMap prediction layer · 22,100 proteins · not experimental validation</span></h2>
+  <div id="pt-stats"><span class="pt-note" data-i18n="Loading…|载入中…">载入中…</span></div>
+  <p class="pt-note" data-i18n="The prediction layer shows class counts from the ESM-2 multi-label model; one protein can hit multiple classes, so the total number of sites exceeds the protein count.|预测层为 ESM-2 多标签模型的类别计数；同一蛋白可命中多个类别，所以「处」的总和大于蛋白数。">预测层为 ESM-2 多标签模型的类别计数；同一蛋白可命中多个类别，所以「处」的总和大于蛋白数。</p>
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var DATA = null, VMAP = null, CUR = 0;
+
+  function el(id) { return document.getElementById(id); }
+
+  function chips() {
+    var box = el('pt-chips');
+    box.innerHTML = (DATA.entities || []).map(function (e, i) {
+      return '<button type="button" class="pt-chip' + (i === CUR ? ' on' : '') + '" data-i="' + i + '">' +
+        ProteinTracks.esc(e.name) + ' · ' + ProteinTracks.esc((e.organism || '').replace(/\s*\([^)]*\)/g, '')) +
+        '</button>';
+    }).join('');
+    box.querySelectorAll('.pt-chip').forEach(function (b) {
+      b.addEventListener('click', function () { CUR = +b.getAttribute('data-i'); chips(); show(); });
+    });
+  }
+
+  function show() {
+    var e = (DATA.entities || [])[CUR];
+    if (!e) return;
+    var vm = (e.segments || []).filter(function (s) { return s.source_tool === 'vmap'; })[0];
+    ProteinTracks.render(el('pt-fig'), e);
+    el('pt-meta').textContent = e.name + ' — ' + (e.protein_name || '') + ' · ' + (e.organism || '') +
+      ' · ' + e.length + ' aa' +
+      (vm ? ((function(){var l='en';try{l=localStorage.getItem('pvdb_lang')||'en';if(window.PVDB_i18n)l=PVDB_i18n.lang();}catch(e){} return l==='zh' ? ' · 预测层状态 ' : ' · prediction layer status ';})()) + (vm.status || 'pending') : '');
+  }
+
+  function boot() {
+    Promise.all([
+      fetch('/data/sequence_features.json', { cache: 'force-cache' }).then(function (r) { return r.json(); }),
+      fetch('/data/vmap_library_stats.json', { cache: 'force-cache' }).then(function (r) { return r.json(); })
+        .catch(function () { return null; })
+    ]).then(function (res) {
+      DATA = res[0]; VMAP = res[1];
+      if (VMAP) ProteinTracks.renderStats(el('pt-stats'), VMAP);
+      else el('pt-stats').innerHTML = '<span class="pt-note">' + ((function(){var l='en';try{l=localStorage.getItem('pvdb_lang')||'en';if(window.PVDB_i18n)l=PVDB_i18n.lang();}catch(e){} return l==='zh' ? 'vmap_library_stats.json 未加载' : 'vmap_library_stats.json not loaded';})()) + '</span>';
+      el('pt-count').textContent = (DATA.entities || []).length;
+      chips(); show();
+    }).catch(function (e) {
+      el('pt-fig').innerHTML = '<span class="pt-note">' + ((function(){var l='en';try{l=localStorage.getItem('pvdb_lang')||'en';if(window.PVDB_i18n)l=PVDB_i18n.lang();}catch(e){} return l==='zh' ? '数据加载失败：' : 'Failed to load data: ';})()) + ProteinTracks.esc(e && e.message ? e.message : e) + '</span>';
+    });
+  }
+
+  document.addEventListener('pvdb:langchange', function () {
+    if (!DATA) return;
+    if (VMAP) ProteinTracks.renderStats(el('pt-stats'), VMAP);
+    chips(); show();
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+{% endblock %}

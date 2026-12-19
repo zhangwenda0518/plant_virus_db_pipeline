@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embed-mode');}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>提交台账 · ncbisub ledger</title>
@@ -14,7 +15,7 @@
     <div>
       <span class="ns-eyebrow">submission ledger</span>
       <h1>提交台账 · Submission ledger</h1>
-      <p class="ns-sub">脱离 {{ ttl_label }} 小时包 TTL 的长期记录：每次 build/rebuild 自动 upsert；
+      <p class="ns-sub" data-i18n="Long-term records independent of the {{ ttl_label }} h package TTL: upserted automatically on every build/rebuild; after submission, fill in the BankIt ID / status / notes|脱离 {{ ttl_label }} 小时包 TTL 的长期记录：每次 build/rebuild 自动 upsert；提交后补写 BankIt 编号 / 状态 / 备注">脱离 {{ ttl_label }} 小时包 TTL 的长期记录：每次 build/rebuild 自动 upsert；
         提交后补写 BankIt 编号 / 状态 / 备注</p>
     </div>
     <nav class="ns-nav" aria-label="快捷入口">
@@ -27,12 +28,12 @@
 <div class="ns-wrap ns-wide">
 
   <ol class="ns-stepper" aria-label="提交流程">
-    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
-    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
-    <li class="ns-step is-done"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
-    <li class="ns-step is-done"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
-    <li class="ns-step is-done"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
-    <li class="ns-step is-active"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label"><span class="ns-step-zh">输入</span><span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label"><span class="ns-step-zh">构建</span><span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">3</span><span class="ns-step-label"><span class="ns-step-zh">核对</span><span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">4</span><span class="ns-step-label"><span class="ns-step-zh">编辑</span><span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">5</span><span class="ns-step-label"><span class="ns-step-zh">提交 NCBI</span><span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">6</span><span class="ns-step-label"><span class="ns-step-zh">台账</span><span class="ns-step-en">Ledger</span></span></li>
   </ol>
 
   {% if error %}
@@ -43,12 +44,10 @@
   {% endif %}
 
   <div class="ns-card">
-    <h2>台账 · {{ rows | length }} 条 <span class="ns-en">/ ledger entries</span></h2>
-    <p class="ns-lead">
-      存储：<span class="ns-mono">{{ ledger_dir }}/ledger.jsonl</span>（不在
+    <h2><span data-i18n="Ledger · {{ rows | length }} entries|台账 · {{ rows | length }} 条">台账 · {{ rows | length }} 条</span> <span class="ns-en">/ ledger entries</span></h2>
+    <p class="ns-lead" data-i18n-html="Storage: &lt;span class=&quot;ns-mono&quot;&gt;{{ ledger_dir }}/ledger.jsonl&lt;/span&gt; (not under &lt;code class=&quot;ns-mono&quot;&gt;packages/&lt;/code&gt;, so TTL cleanup will not delete it). Packages themselves are retained for {{ ttl_label }} h; after expiry this page keeps the record and the link is greyed out and marked &quot;expired&quot;.|存储：&lt;span class=&quot;ns-mono&quot;&gt;{{ ledger_dir }}/ledger.jsonl&lt;/span&gt;（不在 &lt;code class=&quot;ns-mono&quot;&gt;packages/&lt;/code&gt; 下，TTL 清理不会删除）。包本身保留 {{ ttl_label }} 小时，过期后本页仍保留记录，链接置灰标注“包已过期”。">存储：<span class="ns-mono">{{ ledger_dir }}/ledger.jsonl</span>（不在
       <code class="ns-mono">packages/</code> 下，TTL 清理不会删除）。包本身保留
-      {{ ttl_label }} 小时，过期后本页仍保留记录，链接置灰标注“包已过期”。
-    </p>
+      {{ ttl_label }} 小时，过期后本页仍保留记录，链接置灰标注“包已过期”。</p>
     <div class="ns-btnrow" style="margin-bottom:12px">
       <a class="ns-btn ns-btn-primary" href="{{ u('ledger_csv') }}">⬇ 导出 CSV · Export</a>
       <a class="ns-btn ns-btn-ghost" href="{{ u('index') }}">← 返回构建页</a>
@@ -64,7 +63,7 @@
         <option value="">全部状态 / all statuses</option>
         {% for s in statuses %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
       </select>
-      <span class="ns-filter-count" id="ledger-count">显示 {{ rows | length }} / {{ rows | length }}</span>
+      <span class="ns-filter-count" id="ledger-count" data-i18n="Showing {{ rows | length }} / {{ rows | length }}|显示 {{ rows | length }} / {{ rows | length }}">显示 {{ rows | length }} / {{ rows | length }}</span>
     </div>
 
     <div class="ns-table-wrap">
@@ -156,7 +155,7 @@
     <a href="{{ u('index') }}">← 构建页</a>
   </div>
 
-  <p class="ns-foot">28.ncbi_submission · 台账文件 {{ ledger_dir }}/ledger.jsonl · 包 TTL {{ ttl_label }} 小时</p>
+  <p class="ns-foot" data-i18n="28.ncbi_submission · ledger file {{ ledger_dir }}/ledger.jsonl · package TTL {{ ttl_label }} h|28.ncbi_submission · 台账文件 {{ ledger_dir }}/ledger.jsonl · 包 TTL {{ ttl_label }} 小时">28.ncbi_submission · 台账文件 {{ ledger_dir }}/ledger.jsonl · 包 TTL {{ ttl_label }} 小时</p>
 </div>
 
 {% if rows %}
@@ -183,7 +182,7 @@
       tr.classList.toggle('is-hidden', !ok);
       if (ok) shown += 1;
     });
-    if (count) count.textContent = '显示 ' + shown + ' / ' + rows.length;
+    if (count) count.textContent = 'Showing ' + shown + ' / ' + rows.length + ' | 显示 ' + shown + ' / ' + rows.length;
     if (empty) empty.style.display = shown ? 'none' : 'block';
   }
 
@@ -193,5 +192,6 @@
 })();
 </script>
 {% endif %}
+<script src="/lib/file-input-i18n.js"></script>
 </body>
 </html>

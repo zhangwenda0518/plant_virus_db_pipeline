@@ -2,11 +2,9 @@
 {% block title %}Not found{% endblock %}
 {% block content %}
 <div class="panel" style="text-align:center;padding:46px 20px">
-  <h1 style="margin:0 0 8px;color:var(--brand)">404 · Not found / 未找到</h1>
-  <p class="muted">No protein record matches <code>{{ key }}</code>.</p>
-  <p class="small muted">The key must be the full <code>accession|protein_id</code> key,
-    or an accession / protein ID that resolves to exactly one record.
-    请使用完整的 key（如 <code>NC_001234.1|YP_009999.1</code>），或唯一可解析的登录号。</p>
-  <p><a class="link-pill" href="{{ u('overview') }}">Back to Overview / 返回总览</a></p>
+  <h1 style="margin:0 0 8px;color:var(--brand)" data-i18n="404 · Not found|404 · 未找到">404 · Not found</h1>
+  <p class="muted"><span data-i18n="No matching record:|未找到匹配记录：">No matching record:</span> <code>{{ key }}</code></p>
+  <p class="small muted" data-i18n="Enter the complete record key or a unique identifier.|请输入完整的记录键或唯一标识符。">Enter the complete record key or a unique identifier.</p>
+  <p><a class="link-pill" href="{{ u('overview') }}" data-i18n="Back to overview|返回总览">Back to overview</a></p>
 </div>
 {% endblock %}

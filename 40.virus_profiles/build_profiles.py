@@ -1062,6 +1062,7 @@ class Builder:
                 "n_refseq": rec.get("n_refseq", 0) or 0,
                 "n_hosts_metadata": cov.get("n_hosts_metadata", rec.get("host_metadata", 0)) or 0,
                 "n_hosts_curated": cov.get("n_hosts_curated", rec.get("host_curated", 0)) or 0,
+                "host_source": cov.get("host_source", "") or "",
                 "n_countries": rec.get("n_countries", cov.get("n_countries", 0)) or 0,
                 "year_min": rec.get("year_min"),
                 "year_max": rec.get("year_max"),
@@ -2166,7 +2167,7 @@ class Builder:
 
             slug = rec["_slug"]
             links = {
-                "explorer": "/explorer/?profile=" + _quote(ictv),
+                "explorer": "/explore/",
                 "reference": "/reference/?q=" + _quote(rec.get("_display") or ictv),
                 "relations": "/relations/?q=" + _quote(rec.get("_display") or ictv),
                 "diseases": "/diseases/?q=" + _quote(rec.get("_display") or ictv),
@@ -2346,7 +2347,7 @@ class Builder:
         out_dir.mkdir(parents=True, exist_ok=True)
         # remove stale bundles
         for old in out_dir.glob("*.json"):
-            if old.name not in ("index.json", "aliases.json", "meta.json"):
+            if old.name not in ("index.json", "index_lite.json", "landing.json", "aliases.json", "meta.json"):
                 try:
                     old.unlink()
                 except OSError:
@@ -2365,6 +2366,7 @@ class Builder:
                     "z": bundle.get("zh") or "",
                     "f": bundle["taxonomy"].get("family") or "",
                     "g": bundle["taxonomy"].get("genus") or "",
+                    "hs": bundle.get("genome", {}).get("host_source") or "",
                     "a": bundle.get("acronyms") or [],
                     "c": {
                         k: bundle["counts"].get(k, 0)
@@ -2418,6 +2420,48 @@ class Builder:
                 ensure_ascii=False,
                 separators=(",", ":"),
             )
+        # Lite index: array rows instead of objects, no counts. Used for the
+        # first paint / slug resolution; the full index loads afterwards.
+        lite_fields = ["s", "n", "i", "z", "f", "a"]
+        lite_rows = [[r.get(k) if k != "a" else (r.get("a") or []) for k in lite_fields] for r in index]
+        with open(out_dir / "index_lite.json", "w", encoding="utf-8") as fh:
+            json.dump(
+                {
+                    "schema": "pvdb-virus-index-lite/1",
+                    "generated": NOW,
+                    "count": len(lite_rows),
+                    "fields": lite_fields,
+                    "entities": lite_rows,
+                },
+                fh,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        # Landing summary: the 12 most complete profiles + the total count, so
+        # /viruspage/ can paint without the full 1.1 MB index.
+        breadth_keys = (
+            "diseases", "hosts", "vectors", "symptoms", "photos",
+            "regulations", "outbreaks", "control_strategies", "primers", "dpv", "eppo",
+        )
+        def _breadth(rec):
+            c = rec.get("c") or {}
+            return sum(1 for k in breadth_keys if c.get(k))
+
+        def _weight(rec):
+            c = rec.get("c") or {}
+            return sum(v for v in c.values() if isinstance(v, (int, float)))
+
+        top = sorted(index, key=lambda r: (-_breadth(r), -_weight(r)))[:12]
+        landing = {
+            "schema": "pvdb-virus-landing/1",
+            "generated": NOW,
+            "count": len(index),
+            "entities": [
+                {k: r.get(k) for k in ("s", "n", "i", "z", "f", "c")} for r in top
+            ],
+        }
+        with open(out_dir / "landing.json", "w", encoding="utf-8") as fh:
+            json.dump(landing, fh, ensure_ascii=False, separators=(",", ":"))
         with open(out_dir / "aliases.json", "w", encoding="utf-8") as fh:
             json.dump(
                 {"schema": "pvdb-virus-alias/1", "generated": NOW, "aliases": aliases},
@@ -2425,10 +2469,12 @@ class Builder:
                 ensure_ascii=False,
                 separators=(",", ":"),
             )
+        n_related = write_related_files(out_dir, index)
 
         meta = {
             "schema": "pvdb-virus-meta/1",
             "generated": NOW,
+            "related_files": n_related,
             "entities": len(bundles),
             "index": len(index),
             "aliases": len(aliases),
@@ -2483,6 +2529,77 @@ def _quote(value: str) -> str:
 
     return quote(str(value or ""), safe="")
 
+
+def _related_peer(entity, shown_counts, richness):
+    """Card payload for related/<slug>.json: identity, precomputed richness and
+    only the counts the card displays."""
+    peer = {k: entity.get(k) for k in ("s", "n", "i", "z") if entity.get(k)}
+    peer["r"] = richness(entity)
+    counts = {k: entity["c"][k] for k in shown_counts if (entity.get("c") or {}).get(k)}
+    if counts:
+        peer["c"] = counts
+    return peer
+
+
+def write_related_files(out_dir, index):
+    """Per-virus same-genus / same-family lists for the Overview module.
+
+    Mirrors relatedBody() in docs/viruspage/app.js: peers ranked by record
+    richness (sum of counts), top 10 per group, family peers excluding the
+    genus ones. The page fetches one ~2 KB file instead of the 1.2 MB index.
+    """
+    def richness(e):
+        c = e.get("c") or {}
+        return sum(v for v in c.values() if isinstance(v, (int, float)))
+
+    by_genus = collections.defaultdict(list)
+    by_family = collections.defaultdict(list)
+    for e in index:
+        g = (e.get("g") or "").strip().lower()
+        f = (e.get("f") or "").strip().lower()
+        if g:
+            by_genus[g].append(e)
+        if f:
+            by_family[f].append(e)
+    for bucket in (by_genus, by_family):
+        for peers in bucket.values():
+            peers.sort(key=lambda e: (-richness(e), e.get("s") or ""))
+
+    rel_dir = out_dir / "related"
+    rel_dir.mkdir(parents=True, exist_ok=True)
+    shown_counts = ("hosts", "diseases", "photos", "regulations")
+    keep = set()
+    for e in index:
+        slug = e.get("s") or ""
+        if not slug:
+            continue
+        g = (e.get("g") or "").strip().lower()
+        f = (e.get("f") or "").strip().lower()
+        genus_peers = [p for p in by_genus.get(g, []) if p.get("s") != slug][:10] if g else []
+        seen = {p.get("s") for p in genus_peers}
+        family_peers = (
+            [p for p in by_family.get(f, []) if p.get("s") != slug and p.get("s") not in seen][:10]
+            if f else []
+        )
+        doc = {
+            "schema": "pvdb-related/1",
+            "slug": slug,
+            "genus": e.get("g") or "",
+            "family": e.get("f") or "",
+            "genus_peers": [_related_peer(p, shown_counts, richness) for p in genus_peers],
+            "family_peers": [_related_peer(p, shown_counts, richness) for p in family_peers],
+        }
+        tmp = rel_dir / (slug + ".json.tmp")
+        tmp.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, rel_dir / (slug + ".json"))
+        keep.add(slug)
+    for old in rel_dir.glob("*.json"):
+        if old.stem not in keep:
+            try:
+                old.unlink()
+            except OSError:
+                pass
+    return len(keep)
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)

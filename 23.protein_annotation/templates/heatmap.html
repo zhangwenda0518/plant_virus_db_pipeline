@@ -7,7 +7,7 @@
 
 <div class="panel">
   <h2>Function-word × cluster family / 功能词 × 聚类家族</h2>
-  <p class="small muted">
+  <p class="small muted" data-i18n-html="Top 30 families from &lt;code&gt;heatmap.tsv&lt;/code&gt; (fallback: cluster families), rows are the top 25 function words. Cell values count canonical-function word occurrences (weighted by record counts). Use the bar chart to compare overall word frequencies. Hover a cell for exact counts.|展示 &lt;code&gt;heatmap.tsv&lt;/code&gt; 中记录最多的 30 个家族与最常见的 25 个功能词；单元格为加权词频。">
     Top 30 families from <code>heatmap.tsv</code> (fallback: cluster families), rows are the
     top 25 function words. Cell values count canonical-function word occurrences (weighted by
     record counts). Use the bar chart to compare overall word frequencies. Hover a cell for
@@ -26,6 +26,10 @@
 {% block scripts %}
 <script src="{{ u('plotly_js') }}"></script>
 <script>
+function hmT(en, zh) {
+  try { if (window.PVDB_i18n && typeof PVDB_i18n.t === 'function') return PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+}
 (async function () {
   var meta = document.getElementById('heatmap-meta');
   var plotCfg = {responsive: true, displaylogo: false, modeBarButtonsToRemove: ['lasso2d', 'select2d']};
@@ -38,7 +42,7 @@
         '<div class="plot-fallback">No heatmap cells available in this dataset.</div>';
       document.getElementById('bar-div').innerHTML =
         '<div class="plot-fallback">No function words available.</div>';
-      meta.textContent = 'No data / 无数据';
+      meta.textContent = hmT('No data', '无数据');
       return;
     }
     meta.textContent = d.families.length + ' families × ' + d.words.length +
@@ -75,7 +79,7 @@
       height: 560
     }, plotCfg);
   } catch (err) {
-    meta.textContent = 'Heatmap failed / 加载失败: ' + err.message;
+    meta.textContent = hmT('Heatmap failed: ', '加载失败: ') + err.message;
     document.getElementById('heatmap-div').innerHTML =
       '<div class="plot-fallback">Heatmap failed: ' + String(err.message) + '</div>';
   }

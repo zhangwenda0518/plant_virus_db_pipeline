@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embed-mode');}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ pkg_id }} · 编辑元数据</title>
+<title data-i18n="{{ pkg_id }} · Edit metadata|{{ pkg_id }} · 编辑元数据">{{ pkg_id }} · 编辑元数据</title>
 <link rel="stylesheet" href="{{ u('ncbisub_css') }}">
 </head>
 <body class="ns-body">
@@ -15,7 +16,7 @@
   <div class="ns-header-inner">
     <div>
       <span class="ns-eyebrow">edit metadata</span>
-      <h1>编辑元数据 · {{ pkg_id }}</h1>
+      <h1 data-i18n="Edit metadata · {{ pkg_id }}|编辑元数据 · {{ pkg_id }}">编辑元数据 · {{ pkg_id }}</h1>
       <p class="ns-sub">{{ manifest['project_name'] or '—' }} · {{ manifest['created'] }}
         · revisions={{ manifest.get('revisions', 0) }} · 包保留 {{ ttl_label }} 小时</p>
     </div>
@@ -30,12 +31,12 @@
 <div class="ns-wrap">
 
   <ol class="ns-stepper" aria-label="提交流程">
-    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
-    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
-    <li class="ns-step is-done"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
-    <li class="ns-step is-active"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label"><span class="ns-step-zh">输入</span><span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label"><span class="ns-step-zh">构建</span><span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">3</span><span class="ns-step-label"><span class="ns-step-zh">核对</span><span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">4</span><span class="ns-step-label"><span class="ns-step-zh">编辑</span><span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label"><span class="ns-step-zh">提交 NCBI</span><span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label"><span class="ns-step-zh">台账</span><span class="ns-step-en">Ledger</span></span></li>
   </ol>
 
   <div class="ns-grid ns-grid-4" style="margin-bottom:16px">
@@ -47,16 +48,15 @@
 
   <div class="ns-card">
     <h2>元数据编辑 · Metadata edit <span class="ns-en">/ 4 groups</span></h2>
-    <p class="ns-lead">
-      改完点底部“保存并重建”：只重写元数据相关文件（<code class="ns-mono">featuretable.tbl</code> 不动），
+    <p class="ns-lead" data-i18n-html="When done, click &quot;Save &amp; rebuild&quot; at the bottom: only metadata-related files are rewritten (&lt;code class=&quot;ns-mono&quot;&gt;featuretable.tbl&lt;/code&gt; is unchanged), and vendor_suvtk / table2asn are re-run to generate new .sqn/.val files. sequence_name cannot be added/removed/renamed; per-sequence fields can be edited cell by cell or replaced by uploading a whole table.|改完点底部“保存并重建”：只重写元数据相关文件（&lt;code class=&quot;ns-mono&quot;&gt;featuretable.tbl&lt;/code&gt; 不动），并重跑 vendor_suvtk / table2asn 生成新的 .sqn/.val。sequence_name 不允许增删/改名；逐序列字段可用表格逐格修改或整表上传替换。">改完点底部“保存并重建”：只重写元数据相关文件（<code class="ns-mono">featuretable.tbl</code> 不动），
       并重跑 vendor_suvtk / table2asn 生成新的 .sqn/.val。
-      sequence_name 不允许增删/改名；逐序列字段可用表格逐格修改或整表上传替换。
-    </p>
+      sequence_name 不允许增删/改名；逐序列字段可用表格逐格修改或整表上传替换。</p>
     {% include "_edit_form.html" %}
   </div>
 
-  <p class="ns-foot">28.ncbi_submission · {{ pkg_id }} · 包保留 {{ ttl_label }} 小时；
-    提交台账与包 TTL 无关，重建记录会持续保留。</p>
+  <p class="ns-foot">28.ncbi_submission · {{ pkg_id }} · <span data-i18n="package retained for {{ ttl_label }} h;|包保留 {{ ttl_label }} 小时；">包保留 {{ ttl_label }} 小时；</span>
+    <span data-i18n="the submission ledger is independent of package TTL; rebuild records are retained.|提交台账与包 TTL 无关，重建记录会持续保留。">提交台账与包 TTL 无关，重建记录会持续保留。</span></p>
 </div>
+<script src="/lib/file-input-i18n.js"></script>
 </body>
 </html>

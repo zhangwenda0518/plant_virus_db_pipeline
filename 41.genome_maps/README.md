@@ -14,9 +14,43 @@
 | 拓扑覆盖绘制 | 10 张（同一病毒完整节段 LOCUS 互相冲突，按物种多数拓扑统一） |
 | 记录级拓扑冲突物种 | 127（含大量 partial 片段；不影响单图模式） |
 | 无 CDS 物种（类病毒等） | 243（只画骨架） |
+| 视觉风格 | `gallery-2`（官方 gallery 布局 + 按基因功能着色：复制/衣壳/移动/调控等） |
 | 校验 | 7,207 个 SVG，0 missing / 0 error / 0 orphan（`validate_genome_maps.py`） |
 
 线上清单：<http://39.106.101.94/data/genome_maps/index.json>
+
+## 视觉风格（gallery-2）
+
+第一版只用了 gbdraw 的默认最小参数，字号 11/14、没有分链、GC 环按 1 kb 窗口画成多边形，
+对比 <https://gbdraw.app/gallery/> 明显偏丑。`gallery-1` 按官方示例重做布局，
+`gallery-2` 再加一层按基因功能着色：
+
+| 项 | 圈图 | 线图 |
+|---|---|---|
+| 链 | `--separate_strands`，正负链分内外两道 | 同上，正链在上、负链在下 |
+| 轨道 | `--track_type middle` | — |
+| 标签 | 14 pt，`--label_line under --label_protection halo` | 18/22/24 pt（按基因组长度），同样带引线/描边 |
+| 中心/定义 | 20 pt，物种 + 节段 + accession + 长度 + GC | `--record_label` 物种 + `--record_subtitle` 节段 |
+| GC / skew | 2–10 kb 用 `--window 250 --step 25`；10–50 kb 用 500/50；<2 kb 关闭 | 不画 GC |
+| 图例 / 刻度 | 默认右侧（功能类别自动生成） | `--legend left` + `--scale_style ruler` |
+| 多节段 panel | `--multi_record_size_mode equal`，顶部标题 | 原生堆叠 + 顶部标题 |
+| 基因功能色 | `-t plantvirus_color_table.tsv` + `-d plantvirus_default_colors.tsv` | 同上 |
+
+功能着色表（`41.genome_maps/plantvirus_color_table.tsv`，按 `/product` 正则匹配）：
+
+| 类别 | 颜色 | 匹配示例 |
+|---|---|---|
+| Polyprotein | `#4FA3A5` | polyprotein |
+| Replication | `#2F6DB3` | replicase、RdRp、helicase、Rep、AC1/AC3、C1/C3、NIb、NSP |
+| Coat / capsid | `#E08A2E` | coat、capsid、CP、AV1、nucleocapsid、N protein |
+| Movement | `#4C9A55` | movement、MP、BC1/BV1、AV2、NSm、P3、PIPO |
+| Protease | `#C0504D` | protease、NIa、P1、HC-Pro |
+| Silencing / regulatory | `#8E5AA8` | silencing、suppressor、AC2/AC4、2b、P19、NSs、HC-Pro |
+| Other / unassigned | `#9CC3E0` | 其余 / 无匹配 |
+
+`plantvirus_default_colors.tsv` 把没有 `/product` 的 CDS 兜底成同一浅蓝，避免默认亮蓝混入。
+风格版本写在每个 SVG 的根节点 `data-pvdb-style="gallery-2"`；改表或改布局时改
+`STYLE_VERSION` 即可让缓存整体失效。
 
 ## 为什么不是旧做法
 
@@ -82,6 +116,7 @@ docs/data/genome_maps/
   index.json                    # 按 species slug 索引的清单（其他模块读这个）
   catalog.tsv                   # 一行一个节段，Excel / grep 友好
   meta.json                     # 计数、gbdraw 版本、失败列表
+  species/<virus-page-slug>.json  # 单物种清单（~300 B）：病毒档案·序列页按需加载，不再下载整个 index.json；无图的 slug 为空清单
   svg/<species-slug>/
     genome.svg                  # 非节段病毒
     rna1.svg rna2.svg rna3.svg  # 节段病毒：一节段一文件

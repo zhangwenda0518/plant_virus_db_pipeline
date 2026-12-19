@@ -6,8 +6,8 @@
 在后台 daemon 线程里跑（gunicorn 1 worker / 4 threads，不能占住请求线程）：:
 
     orfann_submit     POST {ORFANN_BASE}/api/submit（同步 201，取 job）
-    metabuli_classify POST {METABULI_BASE}/metabuli/classify + 轮询状态 + 导出
-    merge             orfann zip + metabuli contigs -> organism / meta_rows
+    identify_classify POST {IDENTIFY_BASE}/identify/classify + 轮询状态 + 导出
+    merge             orfann zip + identify contigs -> organism / meta_rows
     build             bs.build_package -> packages/<pkg_id>
 
 进度写 ``pipelines/<pl_id>.json``（原子替换），每步记录
@@ -15,7 +15,7 @@ status / started / finished / elapsed_s / error / job_id。
 
 降级策略
 --------
-* metabuli 不可达 / 404 / failed / timeout / no_result -> 记 warning，
+* identify 不可达 / 404 / failed / timeout / no_result -> 记 warning，
   organism 全部走占位命名（``{genus} sp. ctXXXX``），管道继续。
 * orfann 提交或导出失败 -> 管道 fail，顶层 error 保留上游错误原文。
 
@@ -31,6 +31,13 @@ import tempfile
 import threading
 import time
 import uuid
+import sys as _sys
+_sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
+try:
+    import pvdb_jobs
+except Exception:  # pragma: no cover
+    pvdb_jobs = None
 
 import build_submission as bs
 import ncbisub_common as common
@@ -39,11 +46,12 @@ MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 PL_ID_RE = re.compile(r"^pl[A-Za-z0-9._-]{1,80}$")
 
-STEPS = ("orfann_submit", "metabuli_classify", "merge", "build")
+STEPS = ("orfann_submit", "identify_classify", "merge", "build")
+_PIPELINE_SEM = threading.Semaphore(1)
 
 STEP_LABELS = {
     "orfann_submit": "orfann 注释（/api/submit）",
-    "metabuli_classify": "metabuli 鉴定（classify → status → export）",
+    "identify_classify": "identify 鉴定（classify → status → export）",
     "merge": "合并 organism / metadata",
     "build": "生成提交包（build_package）",
 }
@@ -66,8 +74,35 @@ def pipelines_dir() -> str:
     return p
 
 
-def pipeline_path(pl_id: str) -> str:
+def _owner_component(owner: str) -> str:
+    try:
+        return pvdb_sso.owner_dir_name(owner)
+    except Exception:
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", (owner or "").strip())
+        return safe or "_anonymous"
+
+
+def pipeline_path(pl_id: str, owner: str = "") -> str:
+    """Per-user layout: pipelines/<owner>/<pl_id>.json (legacy flat fallback)."""
+    if owner:
+        return os.path.join(pipelines_dir(), _owner_component(owner),
+                            "%s.json" % pl_id)
     return os.path.join(pipelines_dir(), "%s.json" % pl_id)
+
+
+def _resolve_pipeline_path(pl_id: str) -> str:
+    flat = pipeline_path(pl_id)
+    if os.path.isfile(flat):
+        return flat
+    root = pipelines_dir()
+    try:
+        for name in os.listdir(root):
+            nested = os.path.join(root, name, "%s.json" % pl_id)
+            if os.path.isfile(nested):
+                return nested
+    except OSError:
+        pass
+    return flat
 
 
 def new_pipeline_id() -> str:
@@ -80,26 +115,41 @@ def _now() -> str:
 
 def write_state(state: dict) -> None:
     """原子写 ``pipelines/<pl_id>.json``（临时文件 + os.replace）。"""
-    path = pipeline_path(state["pipeline_id"])
+    path = pipeline_path(state["pipeline_id"], state.get("owner") or "")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     state["updated"] = _now()
-    fd, tmp = tempfile.mkstemp(prefix=".pl_", dir=pipelines_dir())
+    fd, tmp = tempfile.mkstemp(prefix=".pl_", dir=os.path.dirname(path))
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(state, fh, ensure_ascii=False, indent=1)
             fh.write("\n")
-        os.replace(tmp, path)
+        common.replace_with_retry(tmp, path)
     except Exception:
         try:
             os.remove(tmp)
         except OSError:
             pass
         raise
+    if pvdb_jobs is not None:
+        try:
+            pvdb_jobs.register_job(
+                "ncbi", state["pipeline_id"],
+                owner=state.get("owner", ""), user_uid=state.get("user_id", ""),
+                title="NCBI submission · %s" % (state.get("filename") or state["pipeline_id"]),
+                status=state.get("status") or "queued",
+                message=state.get("error") or "",
+                url="/ncbisub/pipeline/" + state["pipeline_id"],
+                public=False,
+                meta={"filename": state.get("filename"),
+                      "project": state.get("project_name")})
+        except Exception:
+            pass
 
 
 def read_state(pl_id: str):
     if not PL_ID_RE.match(pl_id or ""):
         return None
-    path = pipeline_path(pl_id)
+    path = _resolve_pipeline_path(pl_id)
     if not os.path.isfile(path):
         return None
     try:
@@ -189,11 +239,13 @@ def start(payload: dict, deps: dict) -> dict:
         "status": "queued",
         "created": _now(),
         "updated": _now(),
+        "user_id": payload.get("user_id") or "",
+        "owner": payload.get("owner") or "",
         "filename": payload.get("filename") or "",
         "project_name": (payload.get("common") or {}).get("project_name") or "",
         "wait_timeout": wait_timeout,
         "orfann_job": "",
-        "metabuli_job": "",
+        "identify_job": "",
         "package_id": "",
         "error": "",
         "warnings": [],
@@ -221,7 +273,9 @@ def _clamp_timeout(value) -> float:
 def _run_safe(state: dict, payload: dict, deps: dict) -> None:
     """线程外壳：任何未捕获异常都落成 failed 状态，不能静默死掉。"""
     try:
-        _run(state, payload, deps)
+        with _PIPELINE_SEM:
+            with pvdb_sso.job_lease("ncbisub", state.get("user_id") or ""):
+                _run(state, payload, deps)
     except Exception as exc:  # pragma: no cover - 防御
         try:
             state["status"] = "failed"
@@ -267,36 +321,36 @@ def _run(state: dict, payload: dict, deps: dict) -> None:
          genomes=len(submitted.get("genomes") or []),
          n_orfs=submitted.get("n_orfs") or 0)
 
-    # 2. metabuli：不可达/超时/no_result 一律降级，不阻断
-    t0 = _begin(state, "metabuli_classify")
+    # 2. identify：不可达/超时/no_result 一律降级，不阻断
+    t0 = _begin(state, "identify_classify")
     metab = {"job_id": "", "status": "", "export": None}
     try:
-        metab = common.run_metabuli(
+        metab = common.run_identify(
             fasta_text, filename, wait_timeout=wait_timeout)
         warnings += list(metab.get("warnings") or [])
-        state["metabuli_job"] = metab.get("job_id") or ""
+        state["identify_job"] = metab.get("job_id") or ""
         if metab.get("export") is not None:
-            _end(state, "metabuli_classify", "done", t0,
-                 job_id=state["metabuli_job"],
-                 metabuli_status=metab.get("status") or "")
+            _end(state, "identify_classify", "done", t0,
+                 job_id=state["identify_job"],
+                 identify_status=metab.get("status") or "")
         else:
-            _end(state, "metabuli_classify", "degraded", t0,
-                 job_id=state["metabuli_job"],
-                 metabuli_status=metab.get("status") or "",
+            _end(state, "identify_classify", "degraded", t0,
+                 job_id=state["identify_job"],
+                 identify_status=metab.get("status") or "",
                  error="；".join(metab.get("warnings") or [])
-                 or "metabuli 无可用导出")
+                 or "identify 无可用导出")
     except bs.BuildError as exc:
-        warnings.append("metabuli 不可用，已降级为占位 organism：%s" % exc)
-        _end(state, "metabuli_classify", "degraded", t0, error=str(exc))
+        warnings.append("identify 不可用，已降级为占位 organism：%s" % exc)
+        _end(state, "identify_classify", "degraded", t0, error=str(exc))
         metab = {"job_id": "", "status": "", "export": None}
     except Exception as exc:  # pragma: no cover - 防御
-        warnings.append("metabuli 调用异常，已降级为占位 organism：%s" % exc)
-        _end(state, "metabuli_classify", "degraded", t0, error=str(exc))
+        warnings.append("identify 调用异常，已降级为占位 organism：%s" % exc)
+        _end(state, "identify_classify", "degraded", t0, error=str(exc))
         metab = {"job_id": "", "status": "", "export": None}
     state["warnings"] = warnings
     write_state(state)
 
-    # 3. merge：orfann 导出 + metabuli contigs -> genomes/meta_rows
+    # 3. merge：orfann 导出 + identify contigs -> genomes/meta_rows
     t0 = _begin(state, "merge")
     try:
         blob = common.fetch_orfann_zip(state["orfann_job"])
@@ -306,7 +360,7 @@ def _run(state: dict, payload: dict, deps: dict) -> None:
             contigs, w = common.contigs_from_export(metab["export"])
             warnings += w
         else:
-            warnings.append("metabuli 不可用：organism 全部使用占位命名，"
+            warnings.append("identify 不可用：organism 全部使用占位命名，"
                             "提交前需替换")
         genomes, meta_rows, w = common.annotate_records(
             records, contigs, common_in.get("genome_type") or "RNA")
@@ -339,6 +393,8 @@ def _run(state: dict, payload: dict, deps: dict) -> None:
         "file_level": file_level,
         "warnings": list(warnings),
         "input_mode": "pipeline",
+        "user_id": state.get("user_id") or "",
+        "owner": state.get("owner") or "",
         "t2a_bin": deps.get("t2a_bin"),
         "out_root": deps.get("packages_dir"),
     })

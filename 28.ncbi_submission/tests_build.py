@@ -11,15 +11,15 @@
   * parse_val
   * build_package 全流程（未配置 table2asn + 真实 table2asn）
   * Flask test_client：上传路径 /api/build → /package/<id> → /zip → 下载
-  * job 路径：本地假 orfann + metabuli HTTP 服务，验证 seqid 对齐、降级与
+  * job 路径：本地假 orfann + identify HTTP 服务，验证 seqid 对齐、降级与
     未分类 contig 的确定性占位种名（{genus} sp. ctXXXX）
   * vendor_suvtk：导入独立性（卸载 suvtk 后仍可用）、engine=suvtk-vendor
     全链（comments → table2asn → .sqn/.val）、ImportError 回落
   * /api/gbk2tbl：table2asn 产物 .gbf → .tbl 下载 + X-Gbk2tbl-Stats 摘要
   * 一键全链 /api/pipeline：本地假 orfann（POST /api/submit → 201）+ 假
-    metabuli（classify → status running→done → submission_export）全链成功、
-    步骤时序/耗时、organism 来自 metabuli、进度页轮询与 JSON API
-  * 管道降级：metabuli 404 / 连接拒绝 → 包仍出（占位 + warning）；
+    identify（classify → status running→done → submission_export）全链成功、
+    步骤时序/耗时、organism 来自 identify、进度页轮询与 JSON API
+  * 管道降级：identify 404 / 连接拒绝 → 包仍出（占位 + warning）；
     orfann 400 → 管道 fail 且保留上游错误原文
   * 提交台账 /ledger：build 自动写 JSONL、rebuild 更新 revisions、
     POST 补写 BankIt 编号/状态、页面/CSV、包过期标注、TTL 不删台账
@@ -60,8 +60,21 @@ import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(HERE)
 FIX = os.path.join(HERE, "fixtures")
 REF_T2A = r"D:/桌面/植物病毒分析平台/3rd/tools/table2asn/table2asn.exe"
+#: table2asn 候选：env > 参考 exe > 仓库 vendor/bin（若存在）
+T2A_CANDIDATES = (
+    REF_T2A,
+    os.path.join(REPO_ROOT, "vendor", "bin", "table2asn.exe"),
+    os.path.join(REPO_ROOT, "vendor", "bin", "table2asn"),
+    os.path.join(REPO_ROOT, "vendor", "bin", "linux64.table2asn"),
+)
+
+#: 测试自包含：让 ncbisub_api 能 import 仓库 tools/pvdb_sso（无需手工 PYTHONPATH）
+TOOLS_DIR = os.path.join(REPO_ROOT, "tools")
+if os.path.isdir(TOOLS_DIR) and TOOLS_DIR not in sys.path:
+    sys.path.insert(0, TOOLS_DIR)
 
 #: 波 2 · B：本地 mock E-utilities 的内嵌 fixture
 MOCK_BIOSAMPLE_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -172,12 +185,27 @@ def read(path, mode="r"):
 _INITIAL_T2A = os.environ.get("TABLE2ASN_BIN", "").strip()
 
 
+def _exe_from(path):
+    p = str(path or "").strip().strip('"')
+    if not p:
+        return None
+    if os.path.isdir(p):
+        for name in ("table2asn.exe", "table2asn", "linux64.table2asn"):
+            cand = os.path.join(p, name)
+            if os.path.isfile(cand):
+                return cand
+        return None
+    return p if os.path.isfile(p) else None
+
+
 def t2a_path():
     p = os.environ.get("TABLE2ASN_BIN", "").strip() or _INITIAL_T2A
-    if p and os.path.isfile(p):
-        return p
-    if os.path.isfile(REF_T2A):
-        return REF_T2A
+    found = _exe_from(p)
+    if found:
+        return found
+    for cand in T2A_CANDIDATES:
+        if os.path.isfile(cand):
+            return cand
     return None
 
 
@@ -186,7 +214,37 @@ def val_text(pkg_dir, pkg_id):
     return read(path) if os.path.isfile(path) else ""
 
 
+def find_package_dir(root, pkg_id):
+    """Resolve a package dir under per-owner (<root>/<owner>/<pkg_id>) or
+    legacy flat (<root>/<pkg_id>) layout using actual on-disk layout."""
+    if not pkg_id:
+        return ""
+    direct = os.path.join(root, pkg_id)
+    if os.path.isfile(os.path.join(direct, "package.json")):
+        return direct
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return ""
+    for name in names:
+        nested = os.path.join(root, name, pkg_id)
+        if os.path.isfile(os.path.join(nested, "package.json")):
+            return nested
+    return ""
+
+
+def api_owner_dir(root, client, api):
+    """Expected per-owner package root for the test client's guest cookie."""
+    cookie = client.get_cookie(api.pvdb_sso.GUEST_COOKIE)
+    owner = cookie.value if cookie is not None else ""
+    if not owner:
+        return root
+    return os.path.join(root, api.pvdb_sso.owner_dir_name(owner))
+
+
 def main():
+    # 测试自包含：匿名构建需要显式 bypass（生产要求登录）；不覆盖外部显式值
+    os.environ.setdefault("NCBISUB_ALLOW_ANON", "1")
     # 测试里不启动 TTL 守护线程；suvtk/table2asn 由各测试显式开关。
     os.environ["NCBISUB_NO_SWEEP"] = "1"
     os.environ.pop("SUVTK_BIN", None)
@@ -618,6 +676,62 @@ def main():
         check("upload build val clean", not (j.get("val") or {}).get("errors"),
               j.get("val"))
 
+        # 回归：API 包按 per-owner 布局落盘 <root>/<owner>/<pkg_id>；
+        # 不同 guest 的包互不混放，_resolve_package_dir 仍能定位。
+        api_root = os.path.join(tmp, "api_packages")
+        guest_cookie = client.get_cookie(api.pvdb_sso.GUEST_COOKIE)
+        guest_id = guest_cookie.value if guest_cookie is not None else ""
+        owner_dir = api_owner_dir(api_root, client, api)
+        pid_dir = find_package_dir(api_root, pid)
+        check("API per-owner layout: <root>/<guest>/<pkg_id> (no flat dir)",
+              bool(guest_id) and os.path.isfile(
+                  os.path.join(owner_dir, pid, "package.json"))
+              and not os.path.exists(os.path.join(api_root, pid))
+              and os.path.abspath(pid_dir)
+              == os.path.abspath(os.path.join(owner_dir, pid)),
+              (guest_id, pid_dir,
+               os.listdir(api_root) if os.path.isdir(api_root) else []))
+        if pid_dir:
+            pid_manifest = json.loads(read(os.path.join(pid_dir,
+                                                        "package.json")))
+            check("manifest owner matches guest cookie",
+                  pid_manifest.get("owner") == guest_id,
+                  (pid_manifest.get("owner"), guest_id))
+        check("_resolve_package_dir resolves nested owner package",
+              os.path.abspath(api._resolve_package_dir(pid))
+              == os.path.abspath(os.path.join(owner_dir, pid)))
+
+        other = api.app.test_client()
+        other.get("/")
+        other_cookie = other.get_cookie(api.pvdb_sso.GUEST_COOKIE)
+        other_guest = other_cookie.value if other_cookie is not None else ""
+        r_other = other.post("/api/build", json={
+            "fasta_text": ">isolation_seq\n" + "ACGT" * 30 + "\n",
+            "organism": "Isolation test virus",
+            "project_name": "Isolation fixture",
+        })
+        jo = r_other.get_json() or {}
+        other_pid = jo.get("package_id", "")
+        other_dir = find_package_dir(api_root, other_pid)
+        other_owner_dir = os.path.join(
+            api_root, api.pvdb_sso.owner_dir_name(other_guest))
+        check("separate guest -> separate owner dir (isolation preserved)",
+              r_other.status_code == 200 and bool(other_pid)
+              and bool(other_guest) and other_guest != guest_id
+              and other_dir
+              and os.path.abspath(other_dir)
+              == os.path.abspath(os.path.join(other_owner_dir, other_pid))
+              and os.path.dirname(os.path.abspath(other_dir))
+              != os.path.dirname(os.path.abspath(pid_dir)),
+              (r_other.status_code, jo.get("error"), other_guest,
+               other_dir, pid_dir))
+        check("each owner package still resolves uniquely",
+              os.path.abspath(api._resolve_package_dir(pid))
+              == os.path.abspath(pid_dir)
+              and os.path.abspath(api._resolve_package_dir(other_pid))
+              == os.path.abspath(other_dir),
+              (pid_dir, other_dir))
+
         r = client.get("/package/%s" % pid)
         check("GET /package/<id> -> 200 and lists files",
               r.status_code == 200 and b"sequences.fsa" in r.data
@@ -679,9 +793,9 @@ def main():
                   j2.get("files"))
             os.environ.pop("TABLE2ASN_BIN", None)
 
-        section("12. Flask API: orfann job + metabuli alignment + degradation")
+        section("12. Flask API: orfann job + identify alignment + degradation")
         zip_path = os.path.join(FIX, "fixture_orfann_export.zip")
-        json_path = os.path.join(FIX, "fixture_metabuli_export.json")
+        json_path = os.path.join(FIX, "fixture_identify_export.json")
 
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *_a):
@@ -692,7 +806,7 @@ def main():
                     body = read(zip_path, "rb")
                     ctype = "application/zip"
                 elif self.path.startswith(
-                        "/metabuli/submission_export/fixture_meta"):
+                        "/identify/submission_export/fixture_meta"):
                     body = read(json_path, "rb")
                     ctype = "application/json"
                 else:
@@ -710,13 +824,13 @@ def main():
         th = threading.Thread(target=srv.serve_forever, daemon=True)
         th.start()
         old_orfann = os.environ.get("ORFANN_BASE")
-        old_meta = os.environ.get("METABULI_BASE")
+        old_meta = os.environ.get("IDENTIFY_BASE")
         try:
             os.environ["ORFANN_BASE"] = base
-            os.environ["METABULI_BASE"] = base
+            os.environ["IDENTIFY_BASE"] = base
             r = client.post("/api/build", json={
                 "orfann_job": "fixture_job",
-                "metabuli_job": "fixture_meta",
+                "identify_job": "fixture_meta",
                 "genome_type": "RNA",
                 "project_name": "Job fixture",
                 "submitter_name": "Doe, Jane",
@@ -726,13 +840,14 @@ def main():
             check("job build -> 200", r.status_code == 200,
                   (r.status_code, j.get("error")))
             jpid = j.get("package_id", "")
-            fsa = read(os.path.join(tmp, "api_packages", jpid,
-                                    "sequences.fsa")) if jpid else ""
-            check("job fsa organism comes from metabuli",
+            jpdir = find_package_dir(api_root, jpid) if jpid else ""
+            fsa = (read(os.path.join(jpdir, "sequences.fsa"))
+                   if jpdir else "")
+            check("job fsa organism comes from identify",
                   "[organism=Tomato spotted wilt virus]" in fsa
                   and "[organism=Cucumber mosaic virus]" in fsa, fsa[:220])
-            tbl = read(os.path.join(tmp, "api_packages", jpid,
-                                    "featuretable.tbl")) if jpid else ""
+            tbl = (read(os.path.join(jpdir, "featuretable.tbl"))
+                   if jpdir else "")
             check("job tbl kept verbatim from orfann",
                   tbl == read(os.path.join(FIX, "fixture_submit.tbl")),
                   len(tbl))
@@ -748,18 +863,18 @@ def main():
                   and "非法" in ((r.get_json() or {}).get("error") or ""),
                   (r.status_code, r.data[:120]))
 
-            # 关闭 metabuli：连接拒绝 -> 降级但仍成功
-            os.environ["METABULI_BASE"] = "http://127.0.0.1:%d" % _closed_port()
+            # 关闭 identify：连接拒绝 -> 降级但仍成功
+            os.environ["IDENTIFY_BASE"] = "http://127.0.0.1:%d" % _closed_port()
             r = client.post("/api/build", json={
                 "orfann_job": "fixture_job",
-                "metabuli_job": "fixture_meta",
+                "identify_job": "fixture_meta",
                 "project_name": "Degraded",
             })
             j = r.get_json() or {}
-            check("metabuli down -> build still 200",
+            check("identify down -> build still 200",
                   r.status_code == 200, (r.status_code, j.get("error")))
-            check("metabuli down -> warning recorded",
-                  any("metabuli" in w for w in j.get("warnings", [])),
+            check("identify down -> warning recorded",
+                  any("identify" in w for w in j.get("warnings", [])),
                   j.get("warnings"))
         finally:
             srv.shutdown()
@@ -769,9 +884,9 @@ def main():
             else:
                 os.environ["ORFANN_BASE"] = old_orfann
             if old_meta is None:
-                os.environ.pop("METABULI_BASE", None)
+                os.environ.pop("IDENTIFY_BASE", None)
             else:
-                os.environ["METABULI_BASE"] = old_meta
+                os.environ["IDENTIFY_BASE"] = old_meta
 
         section("13. parse fsa deflines / source.src / rows_from_package")
         deflines = bs.parse_fsa_deflines(os.path.join(pkg_dir, "sequences.fsa"))
@@ -821,7 +936,7 @@ def main():
               level)
 
         section("14. CSV full replacement -> rebuild -> new defline/val")
-        pdir = os.path.join(tmp, "api_packages", pid)
+        pdir = find_package_dir(os.path.join(tmp, "api_packages"), pid)
         # 重新分级用真实 table2asn（若有）
         if t2a:
             os.environ["TABLE2ASN_BIN"] = t2a
@@ -1067,8 +1182,9 @@ def main():
                   and j3.get("suvtk_status") == "ok",
                   (j3.get("engine"), j3.get("suvtk_status"),
                    j3.get("warnings")))
-            vd_dir = os.path.join(tmp, "api_packages",
-                                  j3.get("package_id", ""))
+            vd_dir = find_package_dir(
+                os.path.join(tmp, "api_packages"),
+                j3.get("package_id", ""))
             vd_manifest = json.loads(read(
                 os.path.join(vd_dir, "package.json"))) \
                 if j3.get("package_id") else {}
@@ -1101,8 +1217,9 @@ def main():
             r = client.post("/api/build", data=make_data3(),
                             content_type="multipart/form-data")
             jf = r.get_json() or {}
-            fd_dir = os.path.join(tmp, "api_packages",
-                                  jf.get("package_id", ""))
+            fd_dir = find_package_dir(
+                os.path.join(tmp, "api_packages"),
+                jf.get("package_id", ""))
             fd_manifest = json.loads(read(
                 os.path.join(fd_dir, "package.json"))) \
                 if jf.get("package_id") else {}
@@ -1326,7 +1443,7 @@ def main():
                       os.path.isfile(probe_sqn) and not probe_val["errors"],
                       (proc.returncode, probe_val["errors"]))
 
-        section("22. metabuli placeholder organism (deterministic 'Genus sp. ctXXXX')")
+        section("22. identify placeholder organism (deterministic 'Genus sp. ctXXXX')")
         import re as _re
         ph_meta = {
             "summary": {"total": 2},
@@ -1337,7 +1454,7 @@ def main():
                 {"contig": "CMV_fixture_seg2"},
             ],
         }
-        ph_json = os.path.join(tmp, "placeholder_metabuli.json")
+        ph_json = os.path.join(tmp, "placeholder_identify.json")
         with open(ph_json, "w", encoding="utf-8", newline="\n") as fh:
             json.dump(ph_meta, fh, ensure_ascii=False)
 
@@ -1349,7 +1466,7 @@ def main():
                 if self.path == "/ncbi_export/fixture_job":
                     body, ctype = read(zip_path, "rb"), "application/zip"
                 elif self.path.startswith(
-                        "/metabuli/submission_export/phjob"):
+                        "/identify/submission_export/phjob"):
                     body, ctype = read(ph_json, "rb"), "application/json"
                 else:
                     self.send_response(404)
@@ -1365,20 +1482,21 @@ def main():
         ph_base = "http://127.0.0.1:%d" % ph_srv.server_address[1]
         threading.Thread(target=ph_srv.serve_forever, daemon=True).start()
         ph_old_orfann = os.environ.get("ORFANN_BASE")
-        ph_old_meta = os.environ.get("METABULI_BASE")
+        ph_old_meta = os.environ.get("IDENTIFY_BASE")
         try:
             os.environ["ORFANN_BASE"] = ph_base
-            os.environ["METABULI_BASE"] = ph_base
+            os.environ["IDENTIFY_BASE"] = ph_base
             builds, ph_warns = [], []
             for _i in range(2):
                 r = client.post("/api/build", json={
                     "orfann_job": "fixture_job",
-                    "metabuli_job": "phjob",
+                    "identify_job": "phjob",
                     "project_name": "Placeholder fixture",
                 })
                 j = r.get_json() or {}
-                ph_dir = os.path.join(tmp, "api_packages",
-                                      j.get("package_id", ""))
+                ph_dir = find_package_dir(
+                    os.path.join(tmp, "api_packages"),
+                    j.get("package_id", ""))
                 fsa = (read(os.path.join(ph_dir, "sequences.fsa"))
                        if j.get("package_id") else "")
                 org = {}
@@ -1416,9 +1534,9 @@ def main():
             else:
                 os.environ["ORFANN_BASE"] = ph_old_orfann
             if ph_old_meta is None:
-                os.environ.pop("METABULI_BASE", None)
+                os.environ.pop("IDENTIFY_BASE", None)
             else:
-                os.environ["METABULI_BASE"] = ph_old_meta
+                os.environ["IDENTIFY_BASE"] = ph_old_meta
 
         section("23. authors required: explicit warning + checklist fail")
         if not t2a:
@@ -1722,7 +1840,9 @@ def main():
                                           "ref_journal", "ref_year", "doi",
                                           "submitter_phone", "hold_until")),
                   fl)
-            api_dir = os.path.join(tmp, "api_packages", pub_id)
+            api_dir = os.path.join(
+                api_owner_dir(os.path.join(tmp, "api_packages"), client, api),
+                pub_id)
             if os.path.isdir(api_dir):
                 shutil.rmtree(api_dir)
             shutil.copytree(pub_dir, api_dir)
@@ -1764,9 +1884,9 @@ def main():
         # ------------------------------------------------------------------
         # 特性 A：一键全链（POST /api/pipeline）
         # ------------------------------------------------------------------
-        section("25. pipeline: FASTA -> orfann + metabuli -> package (async)")
+        section("25. pipeline: FASTA -> orfann + identify -> package (async)")
         pl_zip = os.path.join(FIX, "fixture_orfann_export.zip")
-        pl_meta_json = os.path.join(FIX, "fixture_metabuli_export.json")
+        pl_meta_json = os.path.join(FIX, "fixture_identify_export.json")
         pl_calls = {"submit": 0, "classify": 0, "status": 0}
 
         class PlHandler(BaseHTTPRequestHandler):
@@ -1795,7 +1915,7 @@ def main():
                     self._send(201, json.dumps({
                         "ok": True, "job": "pl_job", "genomes": ["g1", "g2"],
                         "n_orfs": 6}).encode("utf-8"), "application/json")
-                elif self.path == "/metabuli/classify":
+                elif self.path == "/identify/classify":
                     pl_calls["classify"] += 1
                     pl_calls["classify_ctype"] = self.headers.get(
                         "Content-Type", "")
@@ -1808,14 +1928,14 @@ def main():
             def do_GET(self):
                 if self.path == "/ncbi_export/pl_job":
                     self._send(200, read(pl_zip, "rb"), "application/zip")
-                elif self.path == "/metabuli/status/pl_meta":
+                elif self.path == "/identify/status/pl_meta":
                     pl_calls["status"] += 1
                     # 第一次 running：验证真实轮询 + 进度页 meta refresh
                     st = "running" if pl_calls["status"] == 1 else "done"
                     self._send(200, json.dumps({"id": "pl_meta",
                                                 "status": st}).encode(),
                                "application/json")
-                elif self.path == "/metabuli/submission_export/pl_meta":
+                elif self.path == "/identify/submission_export/pl_meta":
                     self._send(200, read(pl_meta_json, "rb"), "application/json")
                 else:
                     self._send(404, b'{"error":"nope"}', "application/json")
@@ -1824,10 +1944,10 @@ def main():
         pl_base = "http://127.0.0.1:%d" % pl_srv.server_address[1]
         threading.Thread(target=pl_srv.serve_forever, daemon=True).start()
         pl_old_orfann = os.environ.get("ORFANN_BASE")
-        pl_old_meta = os.environ.get("METABULI_BASE")
+        pl_old_meta = os.environ.get("IDENTIFY_BASE")
         try:
             os.environ["ORFANN_BASE"] = pl_base
-            os.environ["METABULI_BASE"] = pl_base
+            os.environ["IDENTIFY_BASE"] = pl_base
             r = client.post(
                 "/api/pipeline",
                 data={
@@ -1876,13 +1996,13 @@ def main():
                       for n in api.pipeline.STEPS)
                   and st.get("elapsed_s", -1) >= 0,
                   {n: steps[n].get("elapsed_s") for n in api.pipeline.STEPS})
-            check("pipeline records orfann/metabuli job ids",
+            check("pipeline records orfann/identify job ids",
                   st.get("orfann_job") == "pl_job"
-                  and st.get("metabuli_job") == "pl_meta"
+                  and st.get("identify_job") == "pl_meta"
                   and steps["orfann_submit"].get("job_id") == "pl_job"
-                  and steps["metabuli_classify"].get("job_id") == "pl_meta",
-                  (st.get("orfann_job"), st.get("metabuli_job")))
-            check("metabuli was actually polled (running -> done)",
+                  and steps["identify_classify"].get("job_id") == "pl_meta",
+                  (st.get("orfann_job"), st.get("identify_job")))
+            check("identify was actually polled (running -> done)",
                   pl_calls["status"] >= 2, pl_calls)
             check("orfann got FASTA text + fast mode + legit filename",
                   pl_calls["submit"] == 1
@@ -1891,19 +2011,20 @@ def main():
                   and pl_calls.get("filename", "").endswith(
                       (".fna", ".fa", ".fasta")),
                   pl_calls)
-            check("metabuli classify received multipart file upload",
+            check("identify classify received multipart file upload",
                   pl_calls["classify"] == 1
                   and "multipart/form-data" in pl_calls.get(
                       "classify_ctype", ""), pl_calls)
 
             pl_pid = st.get("package_id", "")
-            pl_dir = os.path.join(tmp, "api_packages", pl_pid) if pl_pid else ""
+            pl_dir = (find_package_dir(os.path.join(tmp, "api_packages"),
+                                       pl_pid) if pl_pid else "")
             pl_fsa = (read(os.path.join(pl_dir, "sequences.fsa"))
                       if pl_dir and os.path.isdir(pl_dir) else "")
             check("pipeline package exists under packages/",
                   bool(pl_pid) and os.path.isfile(
                       os.path.join(pl_dir, "package.json")), (pl_pid, pl_dir))
-            check("pipeline fsa organism comes from metabuli",
+            check("pipeline fsa organism comes from identify",
                   "[organism=Tomato spotted wilt virus]" in pl_fsa
                   and "[organism=Cucumber mosaic virus]" in pl_fsa,
                   pl_fsa[:220])
@@ -1940,14 +2061,14 @@ def main():
             else:
                 os.environ["ORFANN_BASE"] = pl_old_orfann
             if pl_old_meta is None:
-                os.environ.pop("METABULI_BASE", None)
+                os.environ.pop("IDENTIFY_BASE", None)
             else:
-                os.environ["METABULI_BASE"] = pl_old_meta
+                os.environ["IDENTIFY_BASE"] = pl_old_meta
 
         # ------------------------------------------------------------------
         # 特性 A：降级路径
         # ------------------------------------------------------------------
-        section("26. pipeline degradation: metabuli 404/down + orfann 400")
+        section("26. pipeline degradation: identify 404/down + orfann 400")
 
         class DegHandler(BaseHTTPRequestHandler):
             def log_message(self, *_a):
@@ -1969,8 +2090,8 @@ def main():
                         "job": "deg_job", "genomes": ["a", "b"],
                         "n_orfs": 3}).encode("utf-8"), "application/json")
                 else:
-                    # metabuli 全挂：classify 404
-                    self._send(404, b'{"error":"metabuli offline"}',
+                    # identify 全挂：classify 404
+                    self._send(404, b'{"error":"identify offline"}',
                                "application/json")
 
             def do_GET(self):
@@ -1983,10 +2104,10 @@ def main():
         deg_base = "http://127.0.0.1:%d" % deg_srv.server_address[1]
         threading.Thread(target=deg_srv.serve_forever, daemon=True).start()
         deg_old_orfann = os.environ.get("ORFANN_BASE")
-        deg_old_meta = os.environ.get("METABULI_BASE")
+        deg_old_meta = os.environ.get("IDENTIFY_BASE")
         try:
             os.environ["ORFANN_BASE"] = deg_base
-            os.environ["METABULI_BASE"] = deg_base
+            os.environ["IDENTIFY_BASE"] = deg_base
             r = client.post(
                 "/api/pipeline",
                 data={
@@ -1999,24 +2120,25 @@ def main():
             dj = r.get_json() or {}
             dst = _wait_pipeline(client, dj.get("pipeline_id", ""))
             dpid = dst.get("package_id", "")
-            ddir = os.path.join(tmp, "api_packages", dpid) if dpid else ""
+            ddir = (find_package_dir(os.path.join(tmp, "api_packages"), dpid)
+                    if dpid else "")
             dfsa = (read(os.path.join(ddir, "sequences.fsa"))
                     if ddir and os.path.isdir(ddir) else "")
-            check("metabuli 404 -> pipeline still done with package",
+            check("identify 404 -> pipeline still done with package",
                   r.status_code == 200 and dst.get("status") == "done"
                   and bool(dpid)
                   and os.path.isfile(os.path.join(ddir, "package.json")),
                   (r.status_code, dst.get("status"), dst.get("error")))
-            check("metabuli 404 -> step degraded + warning",
-                  dst["steps"]["metabuli_classify"]["status"] == "degraded"
-                  and any("metabuli" in w for w in dst.get("warnings") or []),
-                  (dst["steps"]["metabuli_classify"],
+            check("identify 404 -> step degraded + warning",
+                  dst["steps"]["identify_classify"]["status"] == "degraded"
+                  and any("identify" in w for w in dst.get("warnings") or []),
+                  (dst["steps"]["identify_classify"],
                    dst.get("warnings")))
-            check("metabuli 404 -> placeholder organism in package",
+            check("identify 404 -> placeholder organism in package",
                   "[organism=unclassified virus]" in dfsa, dfsa[:200])
 
-            # metabuli 完全不可达（连接拒绝）
-            os.environ["METABULI_BASE"] = "http://127.0.0.1:%d" % _closed_port()
+            # identify 完全不可达（连接拒绝）
+            os.environ["IDENTIFY_BASE"] = "http://127.0.0.1:%d" % _closed_port()
             r = client.post(
                 "/api/pipeline",
                 data={"fasta_upload": (io.BytesIO(read(
@@ -2025,10 +2147,10 @@ def main():
                 content_type="multipart/form-data")
             dst2 = _wait_pipeline(client, (r.get_json() or {}).get(
                 "pipeline_id", ""))
-            check("metabuli down -> pipeline still done + warning",
+            check("identify down -> pipeline still done + warning",
                   dst2.get("status") == "done"
                   and bool(dst2.get("package_id"))
-                  and any("metabuli" in w for w in dst2.get("warnings") or []),
+                  and any("identify" in w for w in dst2.get("warnings") or []),
                   (dst2.get("status"), dst2.get("warnings")))
 
             # orfann 400：管道 fail，错误带上游原文
@@ -2083,9 +2205,9 @@ def main():
             else:
                 os.environ["ORFANN_BASE"] = deg_old_orfann
             if deg_old_meta is None:
-                os.environ.pop("METABULI_BASE", None)
+                os.environ.pop("IDENTIFY_BASE", None)
             else:
-                os.environ["METABULI_BASE"] = deg_old_meta
+                os.environ["IDENTIFY_BASE"] = deg_old_meta
 
         # ------------------------------------------------------------------
         # 特性 D：提交台账
@@ -2133,7 +2255,7 @@ def main():
               and led_entry.get("status") == "draft",
               led_entry)
 
-        led_pdir = os.path.join(tmp, "api_packages", lpid)
+        led_pdir = find_package_dir(os.path.join(tmp, "api_packages"), lpid)
         rows_for_ledger = bs.rows_from_package(led_pdir)
         r = client.post("/package/%s/rebuild" % lpid,
                         json={"rows": rows_for_ledger})
@@ -2596,7 +2718,8 @@ def main():
         ok_manifest = ok_fsa = ok_tbl = ok_ledger = True
         for key, want in expected.items():
             pkg_id = (pkgs.get(key) or {}).get("pkg_id") or ""
-            pdir = os.path.join(tmp, "api_packages", pkg_id)
+            pdir = find_package_dir(os.path.join(tmp, "api_packages"),
+                                    pkg_id)
             try:
                 manifest = json.loads(read(os.path.join(pdir,
                                                         "package.json")))
@@ -2630,7 +2753,7 @@ def main():
         check("ledger rows for subpackages carry batch_id/group_key",
               ok_ledger)
 
-        bdir = os.path.join(tmp, "batches", batch_id)
+        bdir = os.path.dirname(batch._batch_record_path(batch_id))
         check("batch record dir has batch.json/bankit/README",
               all(os.path.isfile(os.path.join(bdir, name))
                   for name in (batch.BATCH_RECORD, batch.BATCH_BANKIT,
@@ -3096,6 +3219,170 @@ def main():
                   om_items31.get("no_stop", {}).get("status") == "ok"
                   and "orfann 坐标口径" in om_items31["no_stop"]["detail"],
                   om_items31.get("no_stop"))
+
+        section("32. non-ASCII (Chinese) path build regression")
+        t2a32 = t2a_path()
+        if not t2a32:
+            print("[SKIP] 未找到 table2asn；中文路径构建回归跳过")
+        else:
+            cn_root = os.path.join(tmp, "中文目录", "提交包")
+            check("Chinese root path is non-ASCII", not cn_root.isascii(),
+                  cn_root)
+
+            # 32a. direct table2asn path (isolate default)
+            cn_inputs = dict(base_inputs)
+            cn_inputs.update({
+                "out_root": cn_root,
+                "package_id": "cn_path_pkg",
+                "t2a_bin": t2a32,
+            })
+            cn_pkg = bs.build_package(cn_inputs)
+            cn_dir = cn_pkg["package_dir"]
+            check("Chinese path: package dir created under 中文 root",
+                  os.path.isdir(cn_dir) and cn_dir.startswith(cn_root)
+                  and not cn_dir.isascii(), cn_dir)
+            check("Chinese path: direct table2asn status = ok",
+                  cn_pkg.get("table2asn") == "ok"
+                  and not (cn_pkg.get("val") or {}).get("errors"),
+                  (cn_pkg.get("table2asn"), cn_pkg.get("val"),
+                   (cn_pkg.get("table2asn_output_tail") or "")[-400:]))
+            for ext in (".sqn", ".val", ".stats"):
+                p = os.path.join(cn_dir, "cn_path_pkg" + ext)
+                check("Chinese path: %s generated non-empty" % ext,
+                      os.path.isfile(p) and os.path.getsize(p) > 0,
+                      (p, os.path.getsize(p) if os.path.isfile(p) else None))
+            cn_val = val_text(cn_dir, "cn_path_pkg")
+            check("Chinese path: .val 0 ERROR",
+                  bool(cn_val.strip()) and "Error:" not in cn_val
+                  and "Critical:" not in cn_val, cn_val[:300])
+            cn_names = {f["name"] for f in cn_pkg.get("files") or []}
+            check("Chinese path: manifest lists sqn/val/stats + base files",
+                  {"cn_path_pkg.sqn", "cn_path_pkg.val", "cn_path_pkg.stats",
+                   "sequences.fsa", "featuretable.tbl", "template.sbt",
+                   "comments.cmt", "source.src", "bankit_metadata.tsv",
+                   "README.txt"}.issubset(cn_names), sorted(cn_names))
+            cn_rows = bs.rows_from_package(cn_dir)
+            check("Chinese path: package metadata/content round-trips",
+                  len(cn_rows) == 2
+                  and {r["organism"] for r in cn_rows} == {
+                      "Tomato spotted wilt virus", "Cucumber mosaic virus"},
+                  cn_rows[:1])
+
+            # 32b. rebuild in place under Chinese directory
+            old_t2a32 = os.environ.get("TABLE2ASN_BIN")
+            os.environ["TABLE2ASN_BIN"] = t2a32
+            try:
+                cn_rebuilt = bs.apply_edits(
+                    cn_dir, cn_rows,
+                    {"project_name": "Chinese path rebuild"})
+            finally:
+                if old_t2a32 is None:
+                    os.environ.pop("TABLE2ASN_BIN", None)
+                else:
+                    os.environ["TABLE2ASN_BIN"] = old_t2a32
+            check("Chinese path: rebuild table2asn ok 0 ERROR",
+                  cn_rebuilt.get("table2asn") == "ok"
+                  and not (cn_rebuilt.get("val") or {}).get("errors"),
+                  (cn_rebuilt.get("table2asn"), cn_rebuilt.get("val")))
+
+            # 32c. vendor_suvtk path (metagenome) under Chinese directory
+            cn_meta32 = [dict(r) for r in meta_rows]
+            for row in cn_meta32:
+                row["bio_project"] = "PRJNA123456"
+                row["bio_sample"] = "SAMN123456"
+                row["sra"] = "SRR1234567"
+            cn_vendor_inputs = {
+                "genomes": genomes, "meta_rows": cn_meta32,
+                "cds_rows": cds_rows, "genome_type": "RNA",
+                "project_name": "Chinese vendor fixture",
+                "submitter_name": "Doe, Jane",
+                "submitter_email": "jane.doe@example.org",
+                "affiliation": "Example Institute",
+                "authors": ["Doe, Jane"],
+                "file_level": {
+                    "source_kind": "metagenome",
+                    "sequencing_technology": "Illumina NovaSeq 6000",
+                    "assembly_method": "MEGADETH",
+                    "assembly_version": "1.2.9",
+                    "vir_ident_software": "Genomad;1.7.0;default parameters",
+                },
+                "out_root": cn_root,
+                "package_id": "cn_vendor_pkg",
+                "t2a_bin": t2a32,
+            }
+            cn_vpkg = bs.build_package(cn_vendor_inputs)
+            cn_vdir = cn_vpkg["package_dir"]
+            check("Chinese path vendor: engine=suvtk-vendor ok",
+                  cn_vpkg.get("engine") == "suvtk-vendor"
+                  and cn_vpkg.get("suvtk_status") == "ok",
+                  (cn_vpkg.get("engine"), cn_vpkg.get("suvtk_status"),
+                   cn_vpkg.get("warnings")))
+            check("Chinese path vendor: table2asn ok 0 ERROR",
+                  cn_vpkg.get("table2asn") == "ok"
+                  and not (cn_vpkg.get("val") or {}).get("errors"),
+                  (cn_vpkg.get("table2asn"), cn_vpkg.get("val"),
+                   (cn_vpkg.get("table2asn_output_tail") or "")[-400:]))
+            cn_vsqn = os.path.join(cn_vdir, "cn_vendor_pkg.sqn")
+            # vendor 路径 -V vb 在 0 消息时只产出 .sqn/.gbf（无 .val/.stats）
+            for ext in (".sqn", ".gbf"):
+                p = os.path.join(cn_vdir, "cn_vendor_pkg" + ext)
+                check("Chinese path vendor: %s generated" % ext,
+                      os.path.isfile(p) and os.path.getsize(p) > 0, p)
+            check("Chinese path vendor: staging inputs kept",
+                  all(os.path.isfile(os.path.join(cn_vdir, "suvtk_input", n))
+                      for n in ("source.src", "miuvig.tsv", "assembly.tsv",
+                                "miuvig_features.tsv", "taxonomy.tsv")),
+                  sorted(os.listdir(os.path.join(cn_vdir, "suvtk_input"))))
+            check("Chinese path vendor: sqn non-empty",
+                  os.path.isfile(cn_vsqn)
+                  and os.path.getsize(cn_vsqn) > 0, cn_vsqn)
+
+            # 32d. CLI build_submission.py into Chinese directory
+            cli_root = os.path.join(tmp, "中文命令行输出")
+            cli_env = dict(os.environ)
+            cli_env["PYTHONIOENCODING"] = "utf-8"
+            cli_proc = subprocess.run(
+                [sys.executable, os.path.join(HERE, "build_submission.py"),
+                 "--fasta", os.path.join(FIX, "fixture_genomes.fna"),
+                 "--orfs", os.path.join(FIX, "fixture_orfs.tsv"),
+                 "--metadata", os.path.join(FIX, "fixture_metadata.tsv"),
+                 "--project-name", "中文路径 CLI 构建",
+                 "--submitter-name", "Doe, Jane",
+                 "--submitter-email", "jane.doe@example.org",
+                 "--affiliation", "Example Institute",
+                 "--authors", "Doe, Jane",
+                 "--genome-type", "RNA",
+                 "--out-root", cli_root,
+                 "--table2asn", t2a32],
+                cwd=REPO_ROOT, env=cli_env, capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=600)
+            cli_j = {}
+            try:
+                cli_j = json.loads(cli_proc.stdout or "{}")
+            except ValueError:
+                cli_j = {}
+            cli_dir = cli_j.get("package_dir") or ""
+            cli_id = cli_j.get("package_id") or ""
+            check("Chinese path CLI: rc=0 + JSON package_dir",
+                  cli_proc.returncode == 0 and bool(cli_dir)
+                  and os.path.isdir(cli_dir) and not cli_dir.isascii()
+                  and cli_dir.startswith(cli_root),
+                  (cli_proc.returncode, cli_proc.stderr[-300:], cli_j))
+            check("Chinese path CLI: table2asn=ok val 0 ERROR",
+                  cli_j.get("table2asn") == "ok"
+                  and not (cli_j.get("val") or {}).get("errors"),
+                  (cli_j.get("table2asn"), cli_j.get("val")))
+            if cli_dir and cli_id:
+                check("Chinese path CLI: sqn/val/stats files generated",
+                      all(os.path.isfile(os.path.join(cli_dir, cli_id + ext))
+                          and os.path.getsize(
+                              os.path.join(cli_dir, cli_id + ext)) > 0
+                          for ext in (".sqn", ".val", ".stats")),
+                      sorted(os.listdir(cli_dir)))
+                cli_val = val_text(cli_dir, cli_id)
+                check("Chinese path CLI: .val has 0 ERROR",
+                      bool(cli_val.strip()) and "Error:" not in cli_val,
+                      cli_val[:300])
 
         os.environ["NCBISUB_LEDGER_DIR"] = os.path.join(tmp, "ledger")
 

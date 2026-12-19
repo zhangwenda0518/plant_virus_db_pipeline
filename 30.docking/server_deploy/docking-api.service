@@ -6,6 +6,8 @@ After=network.target
 Type=simple
 WorkingDirectory=/opt/docking
 Environment=BABEL_DATADIR=/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/share/openbabel/3.1.0
+# 4 核机器留 2 核给 uvicorn/nginx, 避免 Vina 吃满核心时整站卡顿
+Environment=VINA_CPU=2
 ExecStart=/opt/miniconda3/envs/dock/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8700 --workers 1
 Restart=on-failure
 RestartSec=5

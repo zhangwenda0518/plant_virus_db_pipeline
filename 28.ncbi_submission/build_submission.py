@@ -74,7 +74,9 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
+import tempfile
 import time
 import unicodedata
 
@@ -1753,6 +1755,68 @@ def _resolve_t2a(t2a_bin) -> tuple:
     return None, None
 
 
+def _path_is_ascii(path) -> bool:
+    """True when *path* can be passed safely to table2asn (ASCII only).
+
+    参考 Windows 构建的 table2asn 在输入/输出路径含中文（非 ASCII）时会直接
+    以 rc=3 退出且不产出 .sqn/.val；因此非 ASCII 包目录需要先落到 ASCII
+    临时目录执行，再原子拷回包目录。
+    """
+    try:
+        return str(path).isascii()
+    except Exception:  # pragma: no cover - 防御
+        return False
+
+
+def _make_ascii_stage_dir(prefix: str = "ncbisub_t2a_") -> str:
+    """Create a temporary directory whose absolute path is ASCII-only."""
+    candidates = [
+        tempfile.gettempdir(),
+        os.environ.get("TEMP"),
+        os.environ.get("TMP"),
+        "/tmp",
+        os.path.join(os.environ.get("SystemDrive", "C:") + os.sep, "Temp"),
+        os.path.join(os.environ.get("SystemDrive", "C:") + os.sep,
+                     "Windows", "Temp"),
+    ]
+    seen = set()
+    for raw in candidates:
+        if not raw or not _path_is_ascii(raw):
+            continue
+        base = os.path.abspath(raw)
+        if base in seen:
+            continue
+        seen.add(base)
+        if not os.path.isdir(base):
+            continue
+        try:
+            stage = tempfile.mkdtemp(prefix=prefix, dir=base)
+        except OSError:
+            continue
+        if _path_is_ascii(stage):
+            return stage
+        shutil.rmtree(stage, ignore_errors=True)
+    raise BuildError(
+        "找不到纯 ASCII 的临时目录，无法在非 ASCII 路径下调用 table2asn")
+
+
+def _atomic_copy_file(src: str, dst: str) -> None:
+    """Copy *src* onto *dst* via a same-directory temp file + os.replace."""
+    parent = os.path.dirname(os.path.abspath(dst))
+    os.makedirs(parent, exist_ok=True)
+    tmp = os.path.join(parent, ".t2a_copy_%s.tmp" % secrets.token_hex(4))
+    try:
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, dst)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def run_table2asn(pkg_dir: str, t2a_bin: str, date_str: str = None) -> tuple:
     """在 pkg_dir 上跑 table2asn（直连，不传 ``-l``）。
 
@@ -1776,17 +1840,6 @@ def run_table2asn(pkg_dir: str, t2a_bin: str, date_str: str = None) -> tuple:
         except OSError:
             pass
 
-    base_cmd = [
-        t2a,
-        "-t", os.path.join(pkg_dir, "template.sbt"),
-        "-i", os.path.join(pkg_dir, "sequences.fsa"),
-        "-f", os.path.join(pkg_dir, "featuretable.tbl"),
-        "-o", sqn,
-        "-V", "v",
-    ]
-    cmt = os.path.join(pkg_dir, "comments.cmt")
-    if os.path.isfile(cmt):
-        base_cmd += ["-w", cmt]
     notes = []
     # 多条序列的 FASTA 必须显式 -a s（FASTA set）；否则该 table2asn 返回 rc=2
     # 并输出 "contains multiple sequences"，但 .sqn 仍会生成。
@@ -1803,14 +1856,67 @@ def run_table2asn(pkg_dir: str, t2a_bin: str, date_str: str = None) -> tuple:
                      "（FASTA set）；该 table2asn 对多条 FASTA 不加此参数"
                      "会返回 rc=2。" % seq_count)
 
-    cmd = base_cmd + multi_flag
+    # table2asn 对含非 ASCII（中文）的手工路径返回 rc=3 且不产出结果：
+    # 在纯 ASCII 临时目录里用相同文件名执行，再把产物原子拷回包目录。
+    stage_dir = None
+    run_dir = pkg_dir
+    run_prefix = prefix
+    if not _path_is_ascii(pkg_dir):
+        try:
+            stage_dir = _make_ascii_stage_dir()
+            for name in ("template.sbt", "sequences.fsa", "featuretable.tbl"):
+                src = os.path.join(pkg_dir, name)
+                if not os.path.isfile(src):
+                    raise BuildError("缺少必需输入: %s" % src)
+                shutil.copyfile(src, os.path.join(stage_dir, name))
+            cmt_src = os.path.join(pkg_dir, "comments.cmt")
+            if os.path.isfile(cmt_src):
+                shutil.copyfile(cmt_src, os.path.join(stage_dir, "comments.cmt"))
+            run_dir = stage_dir
+            if not _path_is_ascii(prefix):
+                run_prefix = "submission"
+        except Exception as exc:
+            if stage_dir:
+                shutil.rmtree(stage_dir, ignore_errors=True)
+            return 1, "table2asn 准备 ASCII 临时目录失败: %s" % exc, None
+
     try:
-        proc = subprocess.run(cmd, cwd=bindir, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=600)
-        out = (proc.stdout or "") + (proc.stderr or "")
-        rc = proc.returncode
-    except (OSError, subprocess.SubprocessError) as exc:
-        return 1, "table2asn 启动失败: %s" % exc, None
+        base_cmd = [
+            t2a,
+            "-t", os.path.join(run_dir, "template.sbt"),
+            "-i", os.path.join(run_dir, "sequences.fsa"),
+            "-f", os.path.join(run_dir, "featuretable.tbl"),
+            "-o", os.path.join(run_dir, run_prefix + ".sqn"),
+            "-V", "v",
+        ]
+        cmt = os.path.join(run_dir, "comments.cmt")
+        if os.path.isfile(cmt):
+            base_cmd += ["-w", cmt]
+        cmd = base_cmd + multi_flag
+        try:
+            proc = subprocess.run(cmd, cwd=bindir, capture_output=True,
+                                  text=True, encoding="utf-8",
+                                  errors="replace", timeout=600)
+            out = (proc.stdout or "") + (proc.stderr or "")
+            rc = proc.returncode
+        except (OSError, subprocess.SubprocessError) as exc:
+            return 1, "table2asn 启动失败: %s" % exc, None
+
+        if stage_dir is not None:
+            try:
+                for name in os.listdir(stage_dir):
+                    if not name.startswith(run_prefix + "."):
+                        continue
+                    srcf = os.path.join(stage_dir, name)
+                    if not os.path.isfile(srcf):
+                        continue
+                    dst_name = prefix + name[len(run_prefix):]
+                    _atomic_copy_file(srcf, os.path.join(pkg_dir, dst_name))
+            except OSError as exc:
+                return 1, "table2asn 产物拷回包目录失败: %s" % exc, None
+    finally:
+        if stage_dir is not None:
+            shutil.rmtree(stage_dir, ignore_errors=True)
 
     tail = ("\n".join(notes) + "\n" + out).strip()
     if len(tail) > 6000:
@@ -3256,7 +3362,7 @@ def _readme_text(manifest: dict) -> str:
         "  affiliation / authors. Replace them with real values before",
         "  submission (line comments at the top of the file mark this).",
         "* Organism names starting with 'unclassified virus' are placeholders",
-        "  (no metabuli metadata was available). Replace them.",
+        "  (no identify metadata was available). Replace them.",
         "* 'Genus sp. ctXXXX' organism names are deterministic placeholders",
         "  (hash of the seqid). Replace them with a new-species proposal name",
         "  before submission.",
@@ -3476,6 +3582,8 @@ def build_package(inputs: dict) -> dict:
         "package_id": pkg_id,
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
         "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "user_id": _clean(inputs.get("user_id")),
+        "owner": _clean(inputs.get("owner")),
         "input_mode": inputs.get("input_mode") or "upload",
         "genome_type": genome_type,
         "source_kind": source_kind,

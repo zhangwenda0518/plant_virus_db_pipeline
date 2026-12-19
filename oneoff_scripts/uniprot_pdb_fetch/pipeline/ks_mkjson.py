@@ -26,7 +26,7 @@ MKJSON = (
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect("ksai.scnet.cn", port=50345, username="root", password="EQAWLQN6MAC05OW",
+c.connect("ksai.scnet.cn", port=50345, username="root", password=os.environ["PVDB_SSH_PASSWORD"],
           timeout=20, banner_timeout=30, look_for_keys=False, allow_agent=False)
 sftp = c.open_sftp()
 with sftp.open("/root/pv/mkjson.py", "w") as f:

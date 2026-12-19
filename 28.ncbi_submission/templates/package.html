@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embed-mode');}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ pkg_id }} · NCBI 提交包</title>
+<title data-i18n="{{ pkg_id }} · NCBI Submission Package|{{ pkg_id }} · NCBI 提交包">{{ pkg_id }} · NCBI 提交包</title>
 <link rel="stylesheet" href="{{ u('ncbisub_css') }}">
 </head>
 <body class="ns-body">
@@ -22,10 +23,10 @@
   <div class="ns-header-inner">
     <div>
       <span class="ns-eyebrow">submission package</span>
-      <h1>NCBI 提交包 · {{ pkg_id }}</h1>
+      <h1 data-i18n="NCBI Submission Package · {{ pkg_id }}|NCBI 提交包 · {{ pkg_id }}">NCBI 提交包 · {{ pkg_id }}</h1>
       <p class="ns-sub">{{ manifest['project_name'] or '—' }} · {{ manifest['created'] }}
         · input={{ manifest['input_mode'] }} · {{ manifest['genome_type'] }}
-        · 包保留 {{ ttl_label }} 小时</p>
+        · <span data-i18n="Package retained for {{ ttl_label }} h|包保留 {{ ttl_label }} 小时">包保留 {{ ttl_label }} 小时</span></p>
     </div>
     <nav class="ns-nav" aria-label="快捷入口">
       <a class="ns-navlink" href="{{ u('package_edit', pkg_id=pkg_id) }}">编辑元数据 · Edit</a>
@@ -38,24 +39,24 @@
 <div class="ns-wrap">
 
   <ol class="ns-stepper" aria-label="提交流程">
-    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
-    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
-    <li class="ns-step is-active"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">1</span><span class="ns-step-label"><span class="ns-step-zh">输入</span><span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-done"><span class="ns-step-no">2</span><span class="ns-step-label"><span class="ns-step-zh">构建</span><span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">3</span><span class="ns-step-label"><span class="ns-step-zh">核对</span><span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label"><span class="ns-step-zh">编辑</span><span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label"><span class="ns-step-zh">提交 NCBI</span><span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label"><span class="ns-step-zh">台账</span><span class="ns-step-en">Ledger</span></span></li>
   </ol>
 
   {% if rebuild %}
   <div class="ns-banner ok">
     <span class="ns-banner-ico">✅</span>
     <div class="ns-banner-body">
-      <b>重建完成 · Rebuild #{{ rebuild.revisions }}</b>
-      · 引擎 <b>{{ rebuild.engine }}</b>
+      <b data-i18n="Rebuild complete · #{{ rebuild.revisions }}|重建完成 · Rebuild #{{ rebuild.revisions }}">重建完成 · Rebuild #{{ rebuild.revisions }}</b>
+      · <span data-i18n="Engine|引擎">引擎</span> <b>{{ rebuild.engine }}</b>
       · table2asn <b>{{ rebuild.table2asn }}</b>
       · val {{ rebuild.val.errors | length }} ERROR / {{ rebuild.val.warnings | length }} warning
       · 分级 <b>{{ rebuild.grade }}</b>
-      · 更新 {{ rebuild.revision.at }}（mode={{ rebuild.revision.mode }}，changed rows={{ rebuild.revision.changed_rows }}）
+      · <span data-i18n="Updated {{ rebuild.revision.at }} (mode={{ rebuild.revision.mode }}, changed rows={{ rebuild.revision.changed_rows }})|更新 {{ rebuild.revision.at }}（mode={{ rebuild.revision.mode }}，changed rows={{ rebuild.revision.changed_rows }}）">更新 {{ rebuild.revision.at }}（mode={{ rebuild.revision.mode }}，changed rows={{ rebuild.revision.changed_rows }}）</span>
     </div>
   </div>
   {% endif %}
@@ -66,7 +67,7 @@
     <span class="ns-banner-ico">✕</span>
     <div class="ns-banner-body">
       <b>校验未通过 · Validation failed</b>
-      · {{ val_errors | length }} 条 ERROR（{{ val_warnings | length }} warning），修正后再提交。
+      · <span data-i18n="{{ val_errors | length }} ERRORs ({{ val_warnings | length }} warnings); fix them before submitting.|{{ val_errors | length }} 条 ERROR（{{ val_warnings | length }} warning），修正后再提交。">{{ val_errors | length }} 条 ERROR（{{ val_warnings | length }} warning），修正后再提交。</span>
       <div class="ns-alert fail" style="margin-top:8px">
         <ul class="ns-tight" style="margin-left:16px">
           {% for e in val_errors %}<li class="ns-mono">{{ e }}</li>{% endfor %}
@@ -77,7 +78,8 @@
       {% set ns_ae.author_err = true %}
       {% endif %}{% endfor %}
       {% if ns_ae.author_err %}
-      <div class="ns-alert warn" style="margin-top:8px">
+      <div class="ns-alert warn" style="margin-top:8px"
+           data-i18n="⚠ Author placeholder error: click &quot;✎ Edit metadata&quot; above → fill in real name / email / affiliation in group ④ &quot;Project, authors &amp; contact&quot; → click &quot;Save &amp; rebuild&quot; to clear it.|⚠ 作者占位错误：点上方「✎ 编辑元数据 · Edit」→ 第 ④ 组「项目与作者联系人」填真实姓名/邮箱/单位 → 「保存并重建」，即可清零。">
         ⚠ 作者占位错误：点上方「✎ 编辑元数据 · Edit」→ 第 ④ 组「项目与作者联系人」填真实姓名/邮箱/单位 → 「保存并重建」，即可清零。
       </div>
       {% endif %}
@@ -114,10 +116,21 @@
     </div>
   </div>
 
+  {#- 结果概览可视化：服务端生成 SVG，可直接下载（非截图） -#}
+  <div class="ns-card">
+    <h2>结果概览图 · Package summary <span class="ns-en">/ SVG</span>
+      <a class="ns-btn ns-btn-ghost" href="{{ u('package_summary_svg', pkg_id=pkg_id, download=1) }}">⬇ 下载 SVG</a>
+    </h2>
+    <p class="ns-lead">文件大小与核对/校验状态的可视化摘要（矢量 SVG，由本服务直接生成）。</p>
+    <div class="ns-table-wrap" style="padding:8px;background:#fff">
+      <img src="{{ u('package_summary_svg', pkg_id=pkg_id) }}" alt="Package summary visualization for {{ pkg_id }}" style="max-width:100%;height:auto;display:block">
+    </div>
+  </div>
+
   {#- 下载区：主按钮行（ZIP + 去 NCBI 提交），编辑入口显著 -#}
   <div class="ns-card ns-accent">
     <h2>下一步 · Next step <span class="ns-en">/ download &amp; submit</span></h2>
-    <p class="ns-lead">
+    <p class="ns-lead" data-i18n-html="After downloading the package, first read &lt;code class=&quot;ns-mono&quot;&gt;README.txt&lt;/code&gt; and &lt;code class=&quot;ns-mono&quot;&gt;package.json&lt;/code&gt; for warnings; for BankIt upload &lt;code class=&quot;ns-mono&quot;&gt;sequences.fsa&lt;/code&gt; + &lt;code class=&quot;ns-mono&quot;&gt;featuretable.tbl&lt;/code&gt;, and paste metadata from &lt;code class=&quot;ns-mono&quot;&gt;bankit_metadata.tsv&lt;/code&gt;.|整包下载后先看 &lt;code class=&quot;ns-mono&quot;&gt;README.txt&lt;/code&gt; 与 &lt;code class=&quot;ns-mono&quot;&gt;package.json&lt;/code&gt; 的 warnings；BankIt 上传 &lt;code class=&quot;ns-mono&quot;&gt;sequences.fsa&lt;/code&gt; + &lt;code class=&quot;ns-mono&quot;&gt;featuretable.tbl&lt;/code&gt;，元数据对照 &lt;code class=&quot;ns-mono&quot;&gt;bankit_metadata.tsv&lt;/code&gt; 粘贴。">
       整包下载后先看 <code class="ns-mono">README.txt</code> 与
       <code class="ns-mono">package.json</code> 的 warnings；BankIt 上传
       <code class="ns-mono">sequences.fsa</code> + <code class="ns-mono">featuretable.tbl</code>，
@@ -125,15 +138,18 @@
     </p>
     <div class="ns-btnrow" style="margin-bottom:10px">
       <a class="ns-btn ns-btn-primary ns-btn-lg" href="{{ u('package_zip', pkg_id=pkg_id) }}">⬇ 下载整包 ZIP · Download all</a>
+      <a class="ns-btn ns-btn-primary ns-btn-lg" href="{{ u('package_result_json', pkg_id=pkg_id) }}">⬇ 结果 JSON · Result JSON</a>
       <a class="ns-btn ns-btn-primary ns-btn-lg" href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">去 NCBI 提交 · Submit ↗</a>
       <span class="ns-spacer"></span>
       <a class="ns-btn ns-btn-ghost ns-btn-lg" href="{{ u('package_edit', pkg_id=pkg_id) }}">✎ 编辑元数据 · Edit</a>
       <a class="ns-btn ns-btn-ghost ns-btn-lg" href="{{ u('index') }}">← 返回构建页</a>
     </div>
     <div class="ns-alert warn">
-      ⏳ 包保留 <b>{{ ttl_label }}</b> 小时，到期自动删除，需要长期保存请下载 ZIP
-      （提交台账 <a href="{{ u('ledger_page') }}">/ledger</a> 不受 TTL 影响）。
-      {% if manifest.get('revisions') %}<br>已重建 {{ manifest.get('revisions') }} 次（最近 {{ manifest.get('updated', '') }}）。{% endif %}
+      <span data-i18n="⏳ Package retained for|⏳ 包保留">⏳ 包保留</span> <b>{{ ttl_label }}</b>
+      <span data-i18n="h; deleted automatically on expiry. Download the ZIP if you need to keep it (submission ledger|小时，到期自动删除，需要长期保存请下载 ZIP（提交台账">小时，到期自动删除，需要长期保存请下载 ZIP（提交台账</span>
+      <a href="{{ u('ledger_page') }}">/ledger</a>
+      <span data-i18n="is not affected by TTL).|不受 TTL 影响）。">不受 TTL 影响）。</span>
+      {% if manifest.get('revisions') %}<br><span data-i18n="Rebuilt {{ manifest.get('revisions') }} times (last {{ manifest.get('updated', '') }}).|已重建 {{ manifest.get('revisions') }} 次（最近 {{ manifest.get('updated', '') }}）。">已重建 {{ manifest.get('revisions') }} 次（最近 {{ manifest.get('updated', '') }}）。</span>{% endif %}
     </div>
     <h3 style="margin-top:14px">单文件下载 <span class="ns-en">/ individual files</span></h3>
     <div class="ns-table-wrap">
@@ -265,7 +281,7 @@
     {% endif %}
     {% if ns_w.info %}
     <details class="ns-details" {% if not ns_w.act %}open{% endif %}>
-      <summary>自动处理记录 · Processing notes（{{ ns_w.info | length }} 条，非问题：CDS 坐标口径修正的日志）</summary>
+      <summary data-i18n="Processing notes ({{ ns_w.info | length }}; informational: CDS coordinate correction log)|自动处理记录 · Processing notes（{{ ns_w.info | length }} 条，非问题：CDS 坐标口径修正的日志）">自动处理记录 · Processing notes（{{ ns_w.info | length }} 条，非问题：CDS 坐标口径修正的日志）</summary>
       <ul class="ns-tight" style="margin-left:16px">
         {% for w in ns_w.info %}<li class="ns-mono">{{ w }}</li>{% endfor %}
       </ul>
@@ -291,7 +307,11 @@
       </ul>
     </div>
     {% else %}
-    <p class="ns-hint" style="margin-bottom:0">没有 ERROR 行{% if manifest['table2asn'] == 'not_configured' %}（table2asn 未配置，未生成 .val）{% endif %}。</p>
+    {% if manifest['table2asn'] == 'not_configured' %}
+    <p class="ns-hint" style="margin-bottom:0" data-i18n="No ERROR lines (table2asn not configured; .val not generated).|没有 ERROR 行（table2asn 未配置，未生成 .val）。">没有 ERROR 行（table2asn 未配置，未生成 .val）。</p>
+    {% else %}
+    <p class="ns-hint" style="margin-bottom:0" data-i18n="No ERROR lines.|没有 ERROR 行。">没有 ERROR 行。</p>
+    {% endif %}
     {% endif %}
     {% if val_warnings %}
     <details class="ns-details">
@@ -341,16 +361,14 @@
       · <span class="ns-mono">source_kind={{ manifest.get('source_kind', 'isolate') }}</span>
       · <span class="ns-mono">transl_table={{ manifest.get('transl_table', 11) }}</span>（defline [gcode=N]）
       {% if manifest.get('source_kind', 'isolate') == 'metagenome' %}
-      · MIUVIG 包名: <span class="ns-mono">{{ manifest['miuvig_package'] }}</span>
+      · <span data-i18n="MIUVIG package name:|MIUVIG 包名:">MIUVIG 包名:</span> <span class="ns-mono">{{ manifest['miuvig_package'] }}</span>
       {% endif %}
     </p>
   </div>
 
   <div class="ns-card">
     <h2>快速编辑 · Quick edit</h2>
-    <p class="ns-lead">只重写元数据相关文件（tbl 不动），并重跑 vendor_suvtk / table2asn 生成新的
-      .sqn/.val。也可打开
-      <a href="{{ u('package_edit', pkg_id=pkg_id) }}">独立编辑页 →</a>。</p>
+    <p class="ns-lead" data-i18n-html="Only metadata-related files are rewritten (tbl unchanged), and vendor_suvtk / table2asn are re-run to generate new .sqn/.val files. You can also open the &lt;a href=&quot;{{ u('package_edit', pkg_id=pkg_id) }}&quot;&gt;standalone edit page →&lt;/a&gt;.|只重写元数据相关文件（tbl 不动），并重跑 vendor_suvtk / table2asn 生成新的 .sqn/.val。也可打开 &lt;a href=&quot;{{ u('package_edit', pkg_id=pkg_id) }}&quot;&gt;独立编辑页 →&lt;/a&gt;。">只重写元数据相关文件（tbl 不动），并重跑 vendor_suvtk / table2asn 生成新的 .sqn/.val。也可打开 <a href="{{ u('package_edit', pkg_id=pkg_id) }}">独立编辑页 →</a>。</p>
     <details class="ns-details">
       <summary>展开快速编辑表单（文件级 + 逐序列）</summary>
       <div style="margin-top:12px">
@@ -362,15 +380,15 @@
   <div class="ns-card ns-accent">
     <h2>BankIt 提交指引 · Submission guide</h2>
     <ul class="ns-tight" style="margin-left:16px">
-      <li>提交入口：<a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">NCBI Submission Portal</a>
+      <li data-i18n-html="Submission portal: &lt;a href=&quot;https://submit.ncbi.nlm.nih.gov/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;NCBI Submission Portal&lt;/a&gt; (after signing in, choose GenBank ▸ BankIt / SP-GenBank: upload &lt;code class=&quot;ns-mono&quot;&gt;sequences.fsa&lt;/code&gt; + &lt;code class=&quot;ns-mono&quot;&gt;featuretable.tbl&lt;/code&gt;, and paste metadata from &lt;code class=&quot;ns-mono&quot;&gt;bankit_metadata.tsv&lt;/code&gt;).|提交入口：&lt;a href=&quot;https://submit.ncbi.nlm.nih.gov/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;NCBI Submission Portal&lt;/a&gt;（登录后选 GenBank ▸ BankIt / SP-GenBank：上传 &lt;code class=&quot;ns-mono&quot;&gt;sequences.fsa&lt;/code&gt; + &lt;code class=&quot;ns-mono&quot;&gt;featuretable.tbl&lt;/code&gt;，对照 &lt;code class=&quot;ns-mono&quot;&gt;bankit_metadata.tsv&lt;/code&gt; 粘贴）">提交入口：<a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">NCBI Submission Portal</a>
         （登录后选 GenBank ▸ BankIt / SP-GenBank：上传 <code class="ns-mono">sequences.fsa</code> +
         <code class="ns-mono">featuretable.tbl</code>，对照 <code class="ns-mono">bankit_metadata.tsv</code> 粘贴）</li>
-      <li>病毒基因组必须走 SP-GenBank/BankIt；Genome (WGS) 工具明确不收病毒：
-        <a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener">about/genome 原文</a></li>
-      <li>.sqn 也可邮件提交：
+      <li><span data-i18n="Viral genomes must use SP-GenBank/BankIt; the Genome (WGS) tool explicitly does not accept viruses: |病毒基因组必须走 SP-GenBank/BankIt；Genome (WGS) 工具明确不收病毒：">病毒基因组必须走 SP-GenBank/BankIt；Genome (WGS) 工具明确不收病毒：</span>
+        <a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener"><span data-i18n="about/genome source|about/genome 原文">about/genome 原文</span></a></li>
+      <li data-i18n-html=".sqn can also be submitted by email: &lt;a href=&quot;mailto:gb-sub@ncbi.nlm.nih.gov?subject=GenBank%20direct%20submission%20{{ pkg_id }}&quot;&gt;gb-sub@ncbi.nlm.nih.gov&lt;/a&gt; (attach &lt;code class=&quot;ns-mono&quot;&gt;{{ pkg_id }}.sqn&lt;/code&gt;).|.sqn 也可邮件提交： &lt;a href=&quot;mailto:gb-sub@ncbi.nlm.nih.gov?subject=GenBank%20direct%20submission%20{{ pkg_id }}&quot;&gt;gb-sub@ncbi.nlm.nih.gov&lt;/a&gt;（附 &lt;code class=&quot;ns-mono&quot;&gt;{{ pkg_id }}.sqn&lt;/code&gt;）">.sqn 也可邮件提交：
         <a href="mailto:gb-sub@ncbi.nlm.nih.gov?subject=GenBank%20direct%20submission%20{{ pkg_id }}">gb-sub@ncbi.nlm.nih.gov</a>
         （附 <code class="ns-mono">{{ pkg_id }}.sqn</code>）</li>
-      <li>提交前必须替换 <code class="ns-mono">template.sbt</code> 里的占位姓名/邮箱/单位。</li>
+      <li data-i18n-html="Before submitting, replace the placeholder name/email/affiliation in &lt;code class=&quot;ns-mono&quot;&gt;template.sbt&lt;/code&gt;.|提交前必须替换 &lt;code class=&quot;ns-mono&quot;&gt;template.sbt&lt;/code&gt; 里的占位姓名/邮箱/单位。">提交前必须替换 <code class="ns-mono">template.sbt</code> 里的占位姓名/邮箱/单位。</li>
     </ul>
   </div>
 
@@ -382,7 +400,8 @@
     <a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">↗ NCBI Submission Portal</a>
   </div>
 
-  <p class="ns-foot">28.ncbi_submission · {{ pkg_id }} · 输出 packages/&lt;pkg_id&gt;/ · 包保留 {{ ttl_label }} 小时</p>
+  <p class="ns-foot">28.ncbi_submission · {{ pkg_id }} · <span data-i18n="output packages/&lt;pkg_id&gt;/|输出 packages/&lt;pkg_id&gt;/">输出 packages/&lt;pkg_id&gt;/</span> · <span data-i18n="package retained for {{ ttl_label }} h|包保留 {{ ttl_label }} 小时">包保留 {{ ttl_label }} 小时</span></p>
 </div>
+<script src="/lib/file-input-i18n.js"></script>
 </body>
 </html>

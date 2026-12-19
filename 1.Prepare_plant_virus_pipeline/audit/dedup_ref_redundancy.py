@@ -4,6 +4,13 @@
 
 背景（2026-11-12）
 ------------------
+NOTE (2026-12-07): this script is TaxID-scoped by design (`by[Taxid]`).
+It therefore cannot see md5-identical records that sit under different TaxIDs
+(168 of the 193 duplicate groups found in 2026-12).  Use
+`scripts/dedupe_ref_sequences.py --check` for the cross-TaxID gate, and
+`scripts/dedupe_ref_sequences.py` to publish the NR layer.  This script remains
+useful for cleaning same-TaxID segment/species redundancy.
+
 Ref 里同一 taxid 的同一段存在多株记录（实测 598 行 / 270 taxid），来源有二：
   1. 初始 Ref 种子（final.cluster.ref_info.tsv）本身就带冗余；
   2. `merge_to_ref` 早期版本对新 taxid 的节段分支不做按段去重。

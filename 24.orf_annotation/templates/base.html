@@ -3,18 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{% block title %}ORF Annotation{% endblock %} · 植物病毒 ORF 预测 / 蛋白注释</title>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embed-mode');}catch(e){}</script>
+<style>
+/* Embedded inside /identify/ tab iframe: hide the outer shell only. */
+html.embed-mode #pvdb-nav, html.embed-mode .pvdb-hero-band, html.embed-mode footer { display: none !important; }
+html.embed-mode body.pvdb-tool { background: #fff; }
+html.embed-mode .wrap { max-width: none; padding-top: 12px; }
+</style>
+<title>{% block title %}ORF Annotation{% endblock %}{% block title_suffix %} · 植物病毒 ORF 预测 / 蛋白注释{% endblock %}</title>
+<link rel="stylesheet" href="/lib/pvdb-tool.css?v=20261217">
 <link rel="stylesheet" href="{{ u('static', filename='style.css') }}">
 <script src="{{ u('static', filename='table.js') }}" defer></script>
 <script src="{{ u('static', filename='orfann.js') }}" defer></script>
 {% block head %}{% endblock %}
 </head>
-<body>
+<body class="pvdb-tool {% block bodyclass %}{% endblock %}">
 {# 全站统一导航（/lib/site-nav.js，v4.5 起含本模块）。必须放在 body 开头，
    越早越好，i18n.js 才能翻译到它。 #}
 <script src="/lib/site-nav.js?v=9"></script>
 {% if sample_mode %}
-<div class="sample-banner">
+<div class="sample-banner" data-i18n-html="DEMO OUTPUT MISSING — &lt;code&gt;tests/demo3/run*/orfs_annotated.tsv&lt;/code&gt; does not exist; the page only shows the upload form. Run &lt;code&gt;bash 24.orf_annotation/run_pipeline.sh --fasta genomes.fna --outdir 24.orf_annotation/tests/demo3&lt;/code&gt; to generate real end-to-end output; the banner will switch to REAL DATA automatically.|DEMO OUTPUT MISSING · 示例输出缺失 — &lt;code&gt;tests/demo3/run*/orfs_annotated.tsv&lt;/code&gt; 不存在，页面仅显示上传功能。运行 &lt;code&gt;bash 24.orf_annotation/run_pipeline.sh --fasta genomes.fna --outdir 24.orf_annotation/tests/demo3&lt;/code&gt; 生成真实端到端输出后自动切换为 REAL DATA。">
   DEMO OUTPUT MISSING · 示例输出缺失 — <code>tests/demo3/run*/orfs_annotated.tsv</code> 不存在，
   页面仅显示上传功能。运行 <code>bash 24.orf_annotation/run_pipeline.sh --fasta genomes.fna
   --outdir 24.orf_annotation/tests/demo3</code> 生成真实端到端输出后自动切换为 REAL DATA。
@@ -27,15 +35,16 @@
    层级是反的）。Annotate / ORF 注释 改为并入下面的参考库 subnav，
    排在 Download 之后。（蛋白聚类面板已于 2026-11-24 从页面移除。） #}
 {% if active == 'reference' %}{% include "_ref_subnav.html" %}{% endif %}
+{% block hero %}{% endblock %}
 <main class="wrap">
 {% block content %}{% endblock %}
 </main>
 
 <footer>
-  24.orf_annotation · plant-virus ORF prediction &amp; protein annotation ·
-  ORF engine <code>orf_finder.py</code> (offline) ·
-  evidence <code>annotate_engine.py</code> (build server) ·
-  <a href="/help/orfann.html">帮助与 API 文档</a> ·
+  24.orf_annotation · <span data-i18n="plant-virus ORF prediction &amp; protein annotation|植物病毒 ORF 预测与蛋白注释">植物病毒 ORF 预测与蛋白注释</span> ·
+  <span data-i18n="ORF engine|ORF 引擎">ORF 引擎</span> <code>orf_finder.py</code> (<span data-i18n="offline|离线">离线</span>) ·
+  <span data-i18n="evidence|证据">证据</span> <code>annotate_engine.py</code> (<span data-i18n="build server|构建服务器">构建服务器</span>) ·
+  <a href="/help/orfann.html" data-i18n="Help &amp; API docs|帮助与 API 文档">帮助与 API 文档</a> ·
   <a href="{{ u('healthz') }}">/healthz</a>
 </footer>
 {% block scripts %}{% endblock %}

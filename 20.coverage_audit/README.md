@@ -1,6 +1,6 @@
 # 20. Coverage Audit — 全库覆盖审计与补充分层
 
-> 对 5,098 个植物病毒物种逐项检查：序列、完整基因组、地理、宿主、介体、引物、结构、照片、症状、DPV、文献、miRNA 基因组。
+> 对 5,058 个植物病毒物种逐项检查：序列、完整基因组、地理、宿主、介体、引物、结构、照片、症状、DPV、文献、miRNA 基因组。
 > 本模块只读现有数据，生成审计矩阵和候选断言，不直接改主库。
 
 ## 1. 快速运行
@@ -28,7 +28,7 @@ python 20.coverage_audit/supplement/build_assertions.py
 
 | 文件 | 内容 |
 |---|---|
-| `coverage_matrix.tsv` | 5,098 行 × 87 列，每个物种的覆盖明细（含 12 列缺失语义 v3） |
+| `coverage_matrix.tsv` | 5,058 行 × 94 列，每个物种的覆盖明细（含 12 列缺失语义 v3、`host_source` 宿主分类来源） |
 | `coverage_summary.json` | 全库聚合、缺口分布、来源映射率 |
 | `gap_priority.tsv` | 按优先级排序的 Top 300 缺口物种 |
 | `unmatched_sources.tsv` | 未能映射到物种的来源名称（用于改进别名） |
@@ -50,7 +50,7 @@ python scripts/build_insight_pages.py
 
 | 输出 | 内容 |
 |---|---|
-| `docs/data/coverage_matrix.json` | 5,098 条目 × 10 维度的精简矩阵（含 `dims_present`、`priority_score`、候选证据计数） |
+| `docs/data/coverage_matrix.json` | 5,058 条目 × 10 维度的精简矩阵（含 `dims_present`、`priority_score`、候选证据计数、`host_source`） |
 | `docs/data/coverage_summary.json` | 聚合缺口、维度定义、快照时间 |
 | `docs/data/evidence.json` | 统一后的候选证据记录（保留 quote、source_url、自动检查、review flags） |
 | `docs/data/evidence_summary.json` | 状态/维度/置信度计数 |
@@ -97,6 +97,9 @@ python scripts/check_orphans.py --strict
 | 症状 | `docs/data/symptom_table.json` |
 
 ## 3. 当前覆盖（2026-10-25 实测）
+
+> ⚠️ **本节数字是 2026-10-25 旧快照。** 2026-12-11 重跑后的口径变更与最新数字见
+> 第 8 节与 `FIX_REPORT_20261211.md`。关键差异：DPV 覆盖率的分母不是 421 而是 404
 
 | 指标 | 物种数 |
 |---|---:|
@@ -291,3 +294,60 @@ python scripts/check_orphans.py --strict
 - **PepMV**：1,616 条序列、163 条完整、30 条结构、30 张照片、DPV 有条目；但无 genotype 字段、宿主 10 vs 127、无 assay/management。→ 需要 Layer 3 做基因型与宿主矩阵。
 
 这两篇文章定义了同一产品的两种模式：**数据稀疏物种做汇编/补缺，数据富集物种做计算/断言化**。
+
+---
+
+## 8. 2026-12-11 修复与口径变更
+
+完整证据与数字见 `FIX_REPORT_20261211.md`。本节只记变更与可引用口径。
+
+### 8.1 新增脚本
+
+| 脚本 | 作用 | 输出 |
+|---|---|---|
+| `supplement/parse_dpv_sections.py` | 解析 DPV 的 Host Range / Transmission 章节 | `out/supplement/dpv_sections/` |
+| `supplement/backfill_wur_vectors.py` | 从 merged json 的 `wur` 块回捞从未被提升的介体证据 | `out/supplement/wur_backfill/` |
+
+两者都只产出候选，不写主库、不改 `coverage_matrix.tsv`。
+
+### 8.2 矩阵新增三列（追加在末尾，旧列不动）
+
+| 列 | 含义 |
+|---|---|
+| `host_source` | 宿主分类来源：`ictv` = VMR MSL41 Host source，`ncbi` = GenBank 记录元数据，`other` = 人工整理/文献/宿主未定 |
+| `vector_resolution` | 介体记录分辨率：`species` / `family` / `unspecified` / `none` |
+| `core_completeness` | 0-4：全量序列 + 完整基因组 + 宿主 + 结构 |
+| `curation_density` | 0-4：DPV + 照片 + 本地文献 + 真实介体分类单元 |
+
+`missing_dims` / `priority_score` 判定式未变，历史数字可比。
+
+### 8.3 对外报数必须改的三处口径
+
+1. **DPV 覆盖率用 300/404，不是 300/421。** 421 个 markdown 里有 17 个是属/科/群级
+   描述（Bromovirus group、Potyviridae family 等），不该当物种计入分母。
+   见 `summary.dpv_entries`。
+2. **介体缺口用 `gap_vector_taxon`（4,328），不用 `has_vector`。** 后者会把空占位算成覆盖。
+3. **`gap_literature` 不等于学界没研究。** 它只反映本地 6,525 篇 tracker；
+   真实文献存在看 `has_epmc` / `n_epmc`。缺口可修性分层见 `summary.gap_reparability`。
+
+### 8.4 名称解析新增回退层
+
+`resolve_alias()` 顺序：逐字 → 「·」拆分 → 剥分离株/地名后缀。
+两道约束：
+
+- **剥后缀的回退目标必须是完整病毒名**，不能是纯缩写。`BYDV-Ker-I` 剥成 `BYDV` 会撞上
+  `name_mapping.tsv` 里 `BYDV → Crinivirus flavibetae` 的二义缩写。
+- **每次非逐字命中写进 `out/alias_fallback_hits.tsv`**，可逐条核对是否映射到错误物种。
+
+`summary.alias_acronym_conflicts` 报告 84 个缩写撞车（同一缩写被多个物种声明），
+只报告不自动修。
+
+### 8.5 已知未修
+
+| 项 | 原因 |
+|---|---|
+| DPV 剩余 37 个种级未映射 | 旧名/异名（Cacao necrosis virus 等），需同义词表 |
+| `full_unmatched_taxids` 297 个 | 确不在基表任何一列，需 NCBI taxid 外查 |
+| `not_characterised` 各维恒为 0 | 三源字面 unknown 实测各 0 条，是预留语义而非漏检 |
+| `n_unknown_segment` 165,673 条 | 单分体病毒为空属正常，该指标需先按基因组结构分层 |
+| 基表 2 个脏名 | `Maize streak virus - [Nigeria]`、`Begomovirus abelsmoschusomanense` |

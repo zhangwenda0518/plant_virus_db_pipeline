@@ -122,17 +122,6 @@ def build():
     return trs, figs, src_name
 
 OVERVIEW_PANELS = """
-  <div class="panel" id="workflow">
-    <div class="panel-head"><h2>工作流：从结构到成图</h2>
-      <span class="hint">在线工具负责计算，后处理负责出图</span></div>
-    <div class="flow">
-      <div class="step"><b><span class="n">1</span>上传结构</b>蛋白质 PDB + 配体 SDF（支持拖放与多选，单文件 ≤20 MB、最多 10 个；选择后即时预览受体 3D 与配体 2D/3D 结构；2D 配体直接粘贴 SMILES 或用分子编辑器绘制）</div>
-      <div class="step"><b><span class="n">2</span>在线对接</b>自动加氢、转 PDBQT、按配体定盒（配体在受体外时自动盲盒），Vina exhaustiveness=8 / 9 poses</div>
-      <div class="step"><b><span class="n">3</span>结果解读</b>9 个构象打分表 + 3D 互作视图（氢键/疏水/π/离子虚线 + 残基标签）与残基互作表；下载 poses.sdf / complex.pdb / vina.log</div>
-      <div class="step"><b><span class="n">4</span>后处理绘图</b>一键生成 2D 相互作用图；批量结果有汇总表，逐条可查看；出版组合图与 AI 对话在本地管线完成</div>
-    </div>
-  </div>
-
   <details class="ovfold">
     <summary>示例结果 <small style="font-size:11px;color:#8b98a5;font-weight:normal">7XCD 现场对接 · 仅说明输出形态</small></summary>
     <div class="body">
@@ -177,14 +166,15 @@ OVERVIEW_PANELS = """
     <div class="note">
       <b>流程</b>：PDB/SDF/SMILES → Open Babel 加氢与 PDBQT 转换 → 盒子按配体坐标生成（最小 22 Å，配体在受体外时改用受体盲盒）
       → AutoDock Vina 1.2.7（exhaustiveness 8，9 poses，固定 seed）→ 打分与姿势。
-      受体没有现成结构时，可用「序列同源建模」：RCSB 找模板 → MODELLER 建模 → DOPE 评估 → 直接作为受体对接。<br>
+      受体没有现成结构时，先用 <a href="/virus-structure/#protein">Virus Structure · 蛋白同源建模</a> 生成模型
+      （RCSB 模板 → MODELLER → DOPE），再回到本页上传或一键带回。<br>
       <b>局限</b>：Vina 打分是经验函数估计，<b>不等于实验结合力</b>；预测结构（AF2/自折叠/同源模型）缺少配体结合态信息，盲对接噪声更大；
       不同引擎与制备协议不可直接互比。<br>
       <b>引用</b>：Anyone Can Dock (J. Cheminformatics 2026, DOI:10.1186/s13321-026-01306-2)；
-      AutoDock Vina 1.2.0 (JCIM 2021, DOI:10.1021/acs.jcim.1c00203)；MODELLER 10.8 (10.1002/prot.34065)。
+      AutoDock Vina 1.2.0 (JCIM 2021, DOI:10.1021/acs.jcim.1c00203)。
     </div>
     <div class="note warn" style="margin-top:10px;border-left-color:#e8c07a;background:#fffdf7">
-      <b>数据边界</b>：在线任务上传的结构仅用于本次计算，服务端保留最近 30 个任务；不对外提供预计算数据集。
+      <b>数据边界</b>：在线任务上传的结构仅用于本次计算，服务端保留最近 2 小时（至少 30 个）任务；不对外提供预计算数据集。
       示例表格取自 %SRC%（前 5 行）。
     </div>
   </div>
@@ -212,7 +202,7 @@ def main():
   <p>上传蛋白质结构（PDB / mmCIF）与配体结构（SDF / MOL / MOL2 / SMILES），在线运行 AutoDock Vina：
      即时打分、3D 姿势、2D 相互作用图与出版级组合图。批量 ≤10 配体；结果按需现场计算，
      <b>本站不预置对接结果数据集</b>。</p>
-  <div class="meta">引擎 AutoDock Vina 1.2.7 · 单文件 ≤20 MB · 每次最多 10 配体 · 单配体实测 17–97 s · 任务排队执行（保留最近 30 个）</div>"""
+  <div class="meta">引擎 AutoDock Vina 1.2.7 · 单文件 ≤20 MB · 每次最多 10 配体 · 单配体实测 17–97 s · 任务号 2 小时内有效（至少保留最近 30 个）</div>"""
     assert page.count(old_hero) == 1, 'hero not found'
     page = page.replace(old_hero, new_hero)
 

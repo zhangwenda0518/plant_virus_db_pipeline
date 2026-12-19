@@ -11,7 +11,7 @@
 |:--|:--|
 | `build_index.py` | 构建索引 + 命令行查询 |
 | `docs/data/symptom_differential.json` | 页面/API 共用的索引（约 5.8 MB，< 20 MB 上限） |
-| `docs/differential/index.html` / `app.js` | 中文静态页面（原生 JS/CSS，无 CDN） |
+| `docs/explore/differential.js` / `differential.css` | 已并入 `/explore/symptoms/` 的内嵌鉴别工具（原生 JS/CSS，无 CDN） |
 | `tests/test_symptom_differential.py` | 数据口径 / 索引完整性 / 查询回归测试 |
 | `19.api_gateway/app.py` | 追加 `/api/v1/differential/lexicon` 与 `/api/v1/differential/search` |
 
@@ -166,7 +166,8 @@ bd.query("Solanum lycopersicum", ["mosaic", "yellowing"], include_review=False, 
 
 ## 页面
 
-- 地址：`/differential/`（文件 `docs/differential/index.html`）
+- 地址：`/explore/symptoms/#differential`（独立 `/differential/` 已 301 到这里；旧查询参数原样保留）
+- 实现：`docs/explore/differential.js` 在症状维度页注入原鉴别 UI，数据仍读 `docs/data/symptom_differential.json`
 - 宿主输入框带 Top 500 宿主 datalist；症状 chips 按叶/茎/果/整株/潜伏分组
 - 支持 URL 参数：`?host=Solanum%20lycopersicum&symptoms=mosaic,yellowing&review=1`
 - 结果表：排名、病毒（常用名 + canonical）、科/属、命中宿主、命中症状、置信度、

@@ -1,11 +1,9 @@
 import os
 import re
 import json
-import gzip
 import gc
 import threading
 import time
-from functools import lru_cache
 import dash
 from dash import dcc, html, Input, Output, State, dash_table, callback, no_update, ALL
 import dash_mantine_components as dmc
@@ -14,6 +12,7 @@ import plotly.graph_objects as go
 import pandas as pd
 import numpy as np
 import hashlib
+from functools import lru_cache
 from urllib.parse import quote as _urlq
 tab = '\t'
 from Bio import SeqIO
@@ -503,6 +502,23 @@ try:
     # living in df_global — keeps resident memory ~200MB instead of ~640MB.
     SEQ_INDEX = FastaIndex(DATA_FASTA).build()
     print(f"Sequence index ready: {len(SEQ_INDEX):,} records (on-demand, not resident)")
+    # VGV track index (Quick view / Variation embeds)
+    try:
+        _VGV_TRACK_INDEX = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                        "docs", "tools", "vgv", "track", "index.json")
+        with open(_VGV_TRACK_INDEX, encoding="utf-8") as _fh:
+            _VGV_ACC = {row["acc"]: row for row in json.load(_fh)}
+        _VGV_BY_SPECIES = {(row.get("species") or "").strip().lower(): row for row in _VGV_ACC.values()}
+        _VGV_ROWS_BY_SPECIES = {}
+        for _row in _VGV_ACC.values():
+            _VGV_ROWS_BY_SPECIES.setdefault(
+                (_row.get("species") or "").strip().lower(), []).append(_row)
+        print(f"VGV track index ready: {len(_VGV_ACC)} accessions / {len(_VGV_BY_SPECIES)} species")
+    except Exception as _e:
+        _VGV_ACC = {}
+        _VGV_BY_SPECIES = {}
+        _VGV_ROWS_BY_SPECIES = {}
+        print("VGV track index unavailable:", _e)
     _country_counts = df_global['Country'].value_counts()
     _country_counts = _country_counts[_country_counts.index != 'Unknown']
     DYNAMIC_COUNTRY_OPTIONS = [
@@ -813,6 +829,16 @@ app._favicon = None
 server = app.server
 app.title = "Plant Virus Explorer"
 
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
+
+
+@server.route("/whoami")
+@server.route("/explorer/whoami")
+def _pvdb_sso_whoami():
+    from flask import request as _flask_request
+    return pvdb_sso.whoami_payload(_flask_request)
+
 # ── AI Summary (knowledge base) ────────────────────────────────────────
 # Explorer profile pages can ask the local RAG service for a cited,
 # structured virus summary. This is the same knowledge-base service behind
@@ -822,7 +848,7 @@ _AI_SUMMARY_CACHE = {}
 _AI_SUMMARY_CACHE_MAX = 96
 _AI_SUMMARY_TTL = 24 * 3600
 # prompt/事实注入逻辑版本：升级即作废旧缓存，避免用户拿到旧版生成的摘要
-_AI_SUMMARY_CACHE_VER = 7
+_AI_SUMMARY_CACHE_VER = 5
 # /explorer/api/virus-summary 的轻量限流（单 worker + 4 threads，内存字典足够）
 _AI_API_HITS = {}
 # 预生成摘要的磁盘缓存：docs/data/virus_ai_summaries/<slug>.<lang>.json
@@ -863,361 +889,6 @@ def _ai_slug_ok(slug):
 
 def _ai_cache_path(slug, lang):
     return os.path.join(_AI_SUMMARY_DIR, "%s.%s.json" % (slug, lang))
-
-
-# ── Evidence packs (full corpus: data/virus_evidence/*.json.gz; pilot fallback:
-#    docs/data/virus_evidence/*.json). Loaded lazily and cached in memory. ──
-_EVIDENCE_FULL_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "data", "virus_evidence",
-)
-_EVIDENCE_PILOT_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "docs", "data", "virus_evidence",
-)
-_EVIDENCE_SCHEMA = "pvdb-virus-evidence/1"
-_EVIDENCE_PROMPT_TEXT_LIMIT = 600
-_EVIDENCE_NAME_INDEX = None
-_EVIDENCE_NAME_LOCK = threading.Lock()
-
-
-def _evidence_norm(value):
-    return " ".join(str(value or "").strip().lower().split()).strip(".,;")
-
-
-def _evidence_name_index():
-    """name/ICTV/alias -> slug, built once from the virus page index."""
-    global _EVIDENCE_NAME_INDEX
-    if _EVIDENCE_NAME_INDEX is not None:
-        return _EVIDENCE_NAME_INDEX
-    with _EVIDENCE_NAME_LOCK:
-        if _EVIDENCE_NAME_INDEX is not None:
-            return _EVIDENCE_NAME_INDEX
-        index = {}
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                            "docs", "data", "virus_pages", "index.json")
-        try:
-            with open(path, encoding="utf-8") as fh:
-                entities = (json.load(fh) or {}).get("entities") or []
-        except Exception:
-            entities = []
-        # Primary names win over aliases when several slugs share a string.
-        for entity in entities:
-            if not isinstance(entity, dict):
-                continue
-            slug = str(entity.get("s") or "").strip().lower()
-            if not slug:
-                continue
-            for name in (entity.get("n"), entity.get("i")):
-                key = _evidence_norm(name)
-                if key:
-                    index.setdefault(key, slug)
-        for entity in entities:
-            if not isinstance(entity, dict):
-                continue
-            slug = str(entity.get("s") or "").strip().lower()
-            if not slug:
-                continue
-            for name in entity.get("a") or []:
-                key = _evidence_norm(name)
-                if key:
-                    index.setdefault(key, slug)
-        _EVIDENCE_NAME_INDEX = index
-        print("Evidence name index: %d keys" % len(index), flush=True)
-        return index
-
-
-def _evidence_slug_for(sp, slug=""):
-    slug = str(slug or "").strip().lower()
-    if slug and _ai_slug_ok(slug):
-        return slug
-    index = _evidence_name_index()
-    slug = index.get(_evidence_norm(sp))
-    if slug:
-        return slug
-    # Fallback through the Explorer name-mapping table (NCBI/common/ICTV/abbr).
-    row = (globals().get("NAME_MAP_CACHE") or {}).get((sp or "").strip().lower()) or {}
-    for key in ("ICTV_Name", "Common_Name", "Abbreviation"):
-        slug = index.get(_evidence_norm(row.get(key)))
-        if slug:
-            return slug
-    return None
-
-
-@lru_cache(maxsize=256)
-def _evidence_load(slug, lang):
-    """Load one evidence pack; full gzip first, then docs pilot fallback."""
-    if not slug or not lang:
-        return None
-    candidates = [
-        os.path.join(_EVIDENCE_FULL_DIR, "%s.%s.json.gz" % (slug, lang)),
-        os.path.join(_EVIDENCE_FULL_DIR, "%s.%s.json" % (slug, lang)),
-        os.path.join(_EVIDENCE_PILOT_DIR, "%s.%s.json" % (slug, lang)),
-        os.path.join(_EVIDENCE_PILOT_DIR, "%s.%s.json.gz" % (slug, lang)),
-    ]
-    for path in candidates:
-        if not os.path.exists(path):
-            continue
-        try:
-            if path.endswith(".gz"):
-                with gzip.open(path, "rt", encoding="utf-8") as fh:
-                    data = json.load(fh)
-            else:
-                with open(path, encoding="utf-8") as fh:
-                    data = json.load(fh)
-            if not isinstance(data, dict) or data.get("schema") != _EVIDENCE_SCHEMA:
-                continue
-            if str(data.get("slug") or "") != slug:
-                continue
-            return data
-        except Exception as exc:
-            print("[evidence] load failed %s: %s" % (path, exc), flush=True)
-    return None
-
-
-def _evidence_pack_for(sp, lang, slug=""):
-    slug = _evidence_slug_for(sp, slug)
-    if not slug:
-        return None
-    return _evidence_load(slug, lang)
-
-
-def _evidence_clip(value, limit=_EVIDENCE_PROMPT_TEXT_LIMIT):
-    text = " ".join(str(value or "").replace("\u00a0", " ").split())
-    if len(text) <= limit:
-        return text
-    cut = text[:max(1, limit - 1)]
-    space = cut.rfind(" ")
-    if space > int(limit * 0.55):
-        cut = cut[:space]
-    return cut.rstrip(" ,;:.-") + "…"
-
-
-def _evidence_source_ref(src):
-    ref = str((src or {}).get("id") or (src or {}).get("ref") or "").strip()
-    return ref if re.fullmatch(r"E\d{1,4}", ref) else ""
-
-
-_EVIDENCE_SECTION_PREFS = {
-    "ictv": (1, ("vrm", "taxonomy", "species record")),
-    "viralzone": (3, ("virion", "genome", "replication", "host", "ecology")),
-    "dpv": (3, ("introduction", "host range", "transmission", "geographical", "main diseases", "genome")),
-    "eppo": (3, ("identity", "hosts", "geographical", "biology", "detection", "pathways")),
-    "wikipedia": (2, ("summary", "host", "symptom", "transmission", "genome", "management", "importance")),
-}
-
-
-def _evidence_pick_sources(pack):
-    """Bounded source excerpts: 1 ICTV, 3 VZ, 3 DPV, 3 EPPO, 2 Wikipedia."""
-    sources = [s for s in (pack.get("sources") or []) if isinstance(s, dict) and s.get("text")]
-    picked = []
-    used = set()
-    for source_type, (max_n, prefs) in _EVIDENCE_SECTION_PREFS.items():
-        pool = [s for s in sources if s.get("type") == source_type]
-        chosen = 0
-        for token in prefs:
-            if chosen >= max_n:
-                break
-            for src in pool:
-                sid = str(src.get("id") or "")
-                if not sid or sid in used:
-                    continue
-                hay = ("%s %s" % (src.get("section") or "", src.get("title") or "")).lower()
-                if token in hay:
-                    used.add(sid)
-                    picked.append(src)
-                    chosen += 1
-                    break
-        for src in pool:
-            if chosen >= max_n:
-                break
-            sid = str(src.get("id") or "")
-            if not sid or sid in used:
-                continue
-            used.add(sid)
-            picked.append(src)
-            chosen += 1
-    return picked
-
-
-def _evidence_claim_label(kind, claim):
-    if kind == "host":
-        host = (claim.get("host") or {})
-        extra = host.get("latin") or host.get("common") or ""
-    elif kind == "vector":
-        vector = (claim.get("vector") or {})
-        extra = vector.get("term") or vector.get("type") or ""
-    elif kind == "impact":
-        impact = (claim.get("impact") or {})
-        extra = impact.get("crop") or impact.get("value_raw") or ""
-    else:
-        extra = ""
-    return (" · " + extra) if extra else ""
-
-
-def _evidence_select_claims(pack, per_kind=None):
-    """Group host/vector/impact claims by source_id; bounded per kind."""
-    per_kind = per_kind or {"host": 4, "vector": 4, "impact": 3}
-    src_by_id = {
-        str(s.get("id")): s
-        for s in (pack.get("sources") or [])
-        if isinstance(s, dict) and s.get("id")
-    }
-    groups = {}
-    order = []
-    for kind in ("host", "vector", "impact"):
-        for claim in pack.get("claims") or []:
-            if not isinstance(claim, dict) or claim.get("kind") != kind:
-                continue
-            sid = str(claim.get("source_id") or "")
-            if not sid or sid not in src_by_id:
-                continue
-            key = (kind, sid)
-            if key not in groups:
-                groups[key] = {"kind": kind, "source_id": sid, "source": src_by_id[sid], "claims": []}
-                order.append(key)
-            groups[key]["claims"].append(claim)
-    selected = []
-    counts = {kind: 0 for kind in per_kind}
-    for key in order:
-        group = groups[key]
-        kind = group["kind"]
-        if counts.get(kind, 0) >= per_kind.get(kind, 0):
-            continue
-        counts[kind] += 1
-        selected.append(group)
-    return selected
-
-
-def _evidence_excerpts(pack):
-    """Return bounded prompt/source entries in stable pack order."""
-    entries = []
-    for src in _evidence_pick_sources(pack):
-        sid = str(src.get("id") or "")
-        if not sid:
-            continue
-        source_type = str(src.get("type") or "").lower()
-        label = "%s · %s" % (source_type.upper(), src.get("section") or src.get("title") or "")
-        entries.append({
-            "id": sid,
-            "source_type": source_type,
-            "label": label.strip(" ·"),
-            "title": src.get("title") or "",
-            "section": src.get("section") or "",
-            "text": _evidence_clip(src.get("text")),
-            "url": src.get("url") or "",
-            "doi": src.get("doi") or "",
-            "pmid": src.get("pmid") or "",
-            "source_label": "Evidence pack · %s" % source_type.upper(),
-        })
-    for group in _evidence_select_claims(pack):
-        src = group["source"]
-        kind = group["kind"]
-        lines = []
-        for claim in group["claims"][:3]:
-            sentence = _evidence_clip(claim.get("sentence"), 420)
-            if not sentence:
-                continue
-            status = str(claim.get("evidence_status") or "")
-            tag = ("[%s] " % status) if status and status != "supported" else ""
-            lines.append("%s%s: %s" % (tag, _evidence_claim_label(kind, claim).lstrip(" ·") or kind, sentence))
-        if not lines:
-            continue
-        sid = group["source_id"]
-        if any(e["id"] == sid for e in entries):
-            continue
-        entries.append({
-            "id": sid,
-            "source_type": "literature",
-            "label": "LITERATURE · %s" % kind,
-            "title": src.get("title") or "",
-            "section": "%s literature" % kind,
-            "text": _evidence_clip(" | ".join(lines)),
-            "url": src.get("url") or "",
-            "doi": src.get("doi") or "",
-            "pmid": src.get("pmid") or "",
-            "source_label": "Evidence pack · Literature (%s)" % kind,
-        })
-    return entries
-
-
-def _evidence_prompt_and_sources(pack, lang):
-    """Build the EVIDENCE PACK prompt block and public source entries."""
-    if not pack:
-        return "", []
-    entries = _evidence_excerpts(pack)
-    if not entries:
-        return "", []
-    zh = (lang != "en")
-    codes = {
-        str(note.get("code") or "")
-        for note in ((pack.get("quality") or {}).get("notes") or [])
-        if isinstance(note, dict)
-    }
-    if zh:
-        header = (
-            "\nEVIDENCE PACK（平台离线证据包；以下摘录已附来源。优先采用这些摘录，"
-            "每条据此写出的事实用 [E1]、[E2] … 标注，编号必须与下方摘录一致。"
-            "原有知识库片段的 [n] 引用继续保持独立，不得把 [E#] 与 [n] 混用或重新编号。）：\n"
-        )
-        rules = [
-            "只用摘录确实支持的内容；摘录没有的数字/结论不要补写。",
-            "计数只能来自「平台数据库权威事实」，不得自行生成或换算。",
-            "若两类来源冲突，并列说明并分别标注，不要静默取舍。",
-        ]
-        if any(e["source_type"] == "viralzone" for e in entries):
-            rules.append("ViralZone 摘录是属/科级资料，不是该物种的特异证据，不能把属级描述写成种级事实。")
-        if "eppo_identity_only" in codes:
-            rules.append("EPPO 本地快照只有 IDENTITY（身份/命名）内容，不能当作寄主、分布或生物学证据。")
-        if "wikipedia_shared_page" in codes:
-            rules.append("Wikipedia 页面被多个分类单元共用，引用时注意它可能描述的是近缘种。")
-        if "ictv_name_is_species_complex" in codes:
-            rules.append("该名称在 ICTV 中对应多个近缘种（复合群），不要把某个 strain 的结论写成整个复合群。")
-    else:
-        header = (
-            "\nEVIDENCE PACK (offline, attributed excerpts from this platform's evidence pack. "
-            "Prefer these excerpts; cite each fact drawn from them as [E1], [E2], ... exactly matching "
-            "the ids below. Keep existing knowledge-base [n] citations separate; never merge or renumber "
-            "the two systems.):\n"
-        )
-        rules = [
-            "Use only what an excerpt actually supports; do not fill missing numbers or conclusions.",
-            "Counts must come from DATABASE FACTS, never from your own arithmetic.",
-            "If two sources conflict, report both with their citations instead of silently choosing one.",
-        ]
-        if any(e["source_type"] == "viralzone" for e in entries):
-            rules.append("ViralZone excerpts are genus/family-level, not species-specific; do not turn genus-level statements into species facts.")
-        if "eppo_identity_only" in codes:
-            rules.append("The local EPPO snapshot is identity-only; do not use it as host/distribution/biology evidence.")
-        if "wikipedia_shared_page" in codes:
-            rules.append("The Wikipedia page is shared by multiple taxa and may describe a close relative.")
-        if "ictv_name_is_species_complex" in codes:
-            rules.append("This name covers multiple ICTV species (species complex); do not assign a strain-specific claim to the whole complex.")
-    lines = [header.rstrip()]
-    for entry in entries:
-        lines.append("[%s] %s: %s" % (entry["id"], entry["label"], entry["text"]))
-    lines.append(("EVIDENCE RULES: " if not zh else "EVIDENCE 规则：") + " ".join(rules))
-    public = [{
-        "id": entry["id"],
-        "ref": entry["id"],
-        "source": entry["source_label"],
-        "title": entry["title"],
-        "section": entry["section"],
-        "text": entry["text"],
-        "url": entry["url"],
-        "doi": entry["doi"],
-        "pmid": entry["pmid"],
-        "evidence_type": entry["source_type"],
-    } for entry in entries]
-    return "\n".join(lines) + "\n", public
-
-
-def _ai_public_sources(data):
-    """Regular RAG sources first (max 40), then all evidence sources."""
-    sources = [s for s in (data.get("sources") or []) if isinstance(s, dict)]
-    regular = [s for s in sources if not _evidence_source_ref(s)]
-    evidence = [s for s in sources if _evidence_source_ref(s)]
-    return regular[:40] + evidence
 
 
 def _ai_data_version():
@@ -1304,9 +975,8 @@ def _ai_write_cache(slug, lang, name, ictv, data):
             "model": AI_SUMMARY_MODEL,
             "route": data.get("route") or "",
             "answer": data.get("answer") or "",
-            "sources": _ai_public_sources(data),
+            "sources": (data.get("sources") or [])[:40],
             "evidence": data.get("evidence") or {},
-            "evidence_pack": data.get("evidence_pack") or {},
         }
         path = _ai_cache_path(slug, lang)
         tmp = "%s.tmp.%d" % (path, os.getpid())
@@ -1383,7 +1053,9 @@ def _ai_db_facts(sp):
             if alias:
                 lines.append("- 物种别名: %s" % "；".join(alias))
             lines.insert(0, "- Explorer 序列记录: %d 条 accession, 年份 %d–%d, 覆盖 %d 个国家/地区" % (
-                len(sub), int(sub["Year"].min()), int(sub["Year"].max()), sub["Country"].nunique()))
+                len(sub), int(sub["Year"].min()), int(sub["Year"].max()),
+                len({str(c).strip() for c in sub["Country"].dropna()
+                     if str(c).strip().lower() not in ("", "unknown", "na", "n/a")})))
 
         # (c) 平台资源覆盖
         res = []
@@ -1399,10 +1071,9 @@ def _ai_db_facts(sp):
         except Exception:
             pass
         try:
-            n_model = STRUCTURE_ORG_MODELS.get(sp) or next(
-                (c for o, c in STRUCTURE_ORG_MODELS.items() if str(o).strip().lower() in keys), 0)
+            n_model = _struct_model_count(sp)
             if n_model:
-                res.append("3D 蛋白模型 %d 个" % int(n_model))
+                res.append("结构库收录该物种 3D 模型 %d 个" % int(n_model))
         except Exception:
             pass
         if res:
@@ -1411,6 +1082,95 @@ def _ai_db_facts(sp):
         return "\n".join(lines) if lines else ""
     except Exception:
         return ""  # 事实聚合失败不阻塞生成，退回纯知识库模式
+
+
+
+# -----------------------------------------------------------------------------
+# Evidence-pack compatibility layer (pilot packs in docs/data/virus_evidence)
+# -----------------------------------------------------------------------------
+_EVIDENCE_DIR = os.path.normpath(
+    os.path.join(_cur_dir, "..", "docs", "data", "virus_evidence")
+)
+
+
+def _ev_norm(value) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+
+
+@lru_cache(maxsize=8)
+def _evidence_packs(lang: str = "zh"):
+    packs = []
+    pattern = os.path.join(_EVIDENCE_DIR, "*.%s.json" % ("en" if lang == "en" else "zh"))
+    for path in sorted(__import__("glob").glob(pattern)):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                pack = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        names = set()
+        nm = pack.get("names") or {}
+        for key in ("primary", "acronyms", "synonyms", "dpv_aliases"):
+            for name in nm.get(key) or []:
+                if name:
+                    names.add(_ev_norm(name))
+        for key in ("name", "ictv", "slug"):
+            if pack.get(key):
+                names.add(_ev_norm(pack[key]))
+        packs.append((frozenset(names), pack))
+    return tuple(packs)
+
+
+@lru_cache(maxsize=4096)
+def _evidence_pack_for(name: str, lang: str = "zh"):
+    """Return the committed pilot evidence pack for a virus name, or None."""
+    key = _ev_norm(name)
+    if not key:
+        return None
+    for names, pack in _evidence_packs("en" if lang == "en" else "zh"):
+        if key in names:
+            return pack
+    return None
+
+
+def _evidence_prompt_and_sources(pack, lang: str = "zh"):
+    """Build the EVIDENCE PACK prompt block and the [E#] source list."""
+    if not pack:
+        return "", []
+    zh = (lang != "en")
+    limit = int((pack.get("quality") or {}).get("text_limit_chars") or 1200)
+    title = "%s / %s" % (pack.get("name") or "", pack.get("ictv") or "")
+    lines = [("EVIDENCE PACK（%s）" if zh else "EVIDENCE PACK (%s)") % title]
+    sources = []
+    for index, src in enumerate(pack.get("sources") or [], start=1):
+        sid = (src.get("id") or "E%d" % index).strip()
+        rec = dict(src)
+        rec["id"] = sid
+        sources.append(rec)
+        text = str(src.get("text") or "")[:limit]
+        label = src.get("title") or src.get("source") or src.get("type") or "source"
+        lines.append("[%s] %s — %s" % (sid, label, text))
+        loc = src.get("url") or (("doi:" + str(src["doi"])) if src.get("doi") else "") or (
+            ("pmid:" + str(src["pmid"])) if src.get("pmid") else ""
+        )
+        if loc:
+            lines.append("    source: %s" % loc)
+        if src.get("license") or src.get("attribution"):
+            lines.append("    license: %s; attribution: %s" % (
+                src.get("license") or "", src.get("attribution") or ""))
+    claims = pack.get("claims") or []
+    if claims:
+        lines.append(("CLAIMS（用 [C#] 指代，回答中用 [E#] 引用来源）" if zh
+                      else "CLAIMS (use [C#] here; cite [E#] in the answer)"))
+        for claim in claims:
+            lines.append("[%s] [%s] %s" % (
+                claim.get("id") or "C?", claim.get("source_id") or "E?",
+                str(claim.get("sentence") or "")[:limit]))
+    return "\n".join(lines), sources
+
+
+def _ai_public_sources(data):
+    """Normalise the public source list; KB sources have id=None, evidence E#."""
+    return [dict(src, id=src.get("id")) for src in (data.get("sources") or [])]
 
 
 def _ai_summary_prompt(sp, lang, facts="", evidence_block=""):
@@ -1427,21 +1187,8 @@ def _ai_summary_prompt(sp, lang, facts="", evidence_block=""):
                 "\n平台数据库权威事实（已核实记录；凡下面给出的字段必须直接采用，不得写“知识库暂无”；"
                 "知识库只用于补充这些事实之外的作用机制与背景）：\n%s\n" % facts
             )
-    evidence_block = evidence_block or ""
-    evidence_hint_en = " and the EVIDENCE PACK" if evidence_block else ""
-    evidence_hint_zh = "和 EVIDENCE PACK" if evidence_block else ""
     if evidence_block:
-        citation_en = (
-            "cite every key claim drawn from the knowledge base as [n], and cite evidence-pack excerpts "
-            "exactly as [E1], [E2], ... (keep the two numbering systems separate, never merge or renumber them). "
-        )
-        citation_zh = (
-            "来自知识库的关键结论一律用 [n] 标注，来自证据包的摘录必须按原文编号用 [E1]、[E2] … 标注，"
-            "两套编号保持独立，不得混用或重新编号；不要编造。"
-        )
-    else:
-        citation_en = "cite every key claim drawn from the knowledge base as [n]. "
-        citation_zh = "来自知识库的关键结论一律用 [n] 标注；不要编造。"
+        fact_block = (fact_block or "") + "\n" + evidence_block + "\n"
     if lang == "en":
         return (
             "Use the knowledge base to write a detailed, structured dossier of the plant virus \"%s\". "
@@ -1455,16 +1202,11 @@ def _ai_summary_prompt(sp, lang, facts="", evidence_block=""):
             "5) Epidemiology and geographic distribution; "
             "6) Detection and primers (assay types, target genes, primer/co-probe availability); "
             "7) Management and control; 8) Research and economic importance. "
-            "Length is evidence-driven: typically 1,200–2,500 words for evidence-rich viruses and "
-            "600–1,200 when records are sparse. There is no fixed upper limit; do not pad, and every "
-            "paragraph must add evidence. If output limits are reached, keep all eight section headings "
-            "and compress each section rather than deleting sections. "
-            "Use only knowledge-base fragments, database records, the DATABASE FACTS%s below; %s"
-            "Write \"knowledge base has no entry\" only for fields where neither source has information. "
-            "Do not invent facts. NUMERIC RULE: never generate any count yourself; any number of "
-            "sequences/hosts/countries/primers/papers must be copied verbatim from DATABASE FACTS, and if a "
-            "count is absent from the facts omit the number entirely.%s%s"
-        ) % (sp, evidence_hint_en, citation_en, fact_block, evidence_block)
+            "Write 700–1000 words in flowing academic prose; short Markdown lists and the one table are allowed. "
+            "Use only knowledge-base fragments, database records and the DATABASE FACTS below; cite every key "
+            "claim drawn from the knowledge base as [n], and write \"knowledge base has no entry\" only for "
+            "fields where neither source has information. Do not invent facts. NUMERIC RULE: never generate any count yourself; any number of sequences/hosts/countries/primers/papers must be copied verbatim from DATABASE FACTS, and if a count is absent from the facts omit the number entirely.%s"
+        ) % (sp, fact_block)
     return (
         "请基于知识库为植物病毒「%s」撰写一份详尽的结构化档案。先写两段「概览」（它是什么、为何重要），"
         "再输出一张「速览表」（Markdown 表格，行：科 | 属 | 基因组 | 病毒粒子 | 寄主范围 | 症状 | 介体 | 地理分布）。"
@@ -1473,17 +1215,14 @@ def _ai_summary_prompt(sp, lang, facts="", evidence_block=""):
         "1) 分类地位；2) 基因组与蛋白（大小、分节、ORF 数量、关键蛋白及其功能）；"
         "3) 寄主范围与症状（症状必须具体展开：部位、类型、严重度）；4) 传播与介体；5) 流行与地理分布；"
         "6) 检测与引物（检测方法、靶基因、引物/探针可得性）；7) 防控与管理；8) 研究与经济意义。"
-        "篇幅由证据量决定：证据充分的病毒通常 2,000–4,000 字，证据少的 600–1,200 字；不设硬上限，"
-        "不凑字数，每一段都必须有证据。若输出长度受限，保留全部 8 个小标题并压缩各节，不得删节。"
+        "全文 1000–1500 字，学术散文体，可穿插简短列表与上面唯一一张表格。"
         "速览表各行优先采用下方「平台数据库权威事实」，知识库用于补充叙述；"
         "只有两类来源都没有的字段才标注“知识库暂无”。"
-        "只使用知识库片段、库内数据和下方事实%s；%s"
-        "数字纪律：不要自行生成任何计数，序列/寄主/国家/引物/文献等数量必须逐字采用下方「平台数据库权威事实」，"
-        "事实中没有的计数一律不写数字。%s%s"
-    ) % (sp, evidence_hint_zh, citation_zh, fact_block, evidence_block)
+        "只使用知识库片段、库内数据和下方事实，来自知识库的关键结论一律用 [n] 标注；不要编造。数字纪律：不要自行生成任何计数，序列/寄主/国家/引物/文献等数量必须逐字采用下方「平台数据库权威事实」，事实中没有的计数一律不写数字。%s"
+    ) % (sp, fact_block)
 
 
-def _ai_summary_query(sp, lang, refresh=False, slug=""):
+def _ai_summary_query(sp, lang, refresh=False):
     """Return (payload, error). Cached for 24 h unless refresh is set.
     缓存键带版本号：prompt/事实注入逻辑升级后旧缓存自然失效。"""
     key = ((sp or "").strip().lower(), lang, _AI_SUMMARY_CACHE_VER)
@@ -1492,28 +1231,21 @@ def _ai_summary_query(sp, lang, refresh=False, slug=""):
         hit = _AI_SUMMARY_CACHE.get(key)
         if hit and now - hit[0] < _AI_SUMMARY_TTL:
             return hit[1], None
-    evidence_pack = _evidence_pack_for(sp, lang, slug)
-    evidence_block, evidence_sources = _evidence_prompt_and_sources(evidence_pack, lang)
     try:
         import requests
-        prompt = _ai_summary_prompt(sp, lang, _ai_db_facts(sp), evidence_block)
-        resp = requests.post(_KB_QUERY_URL, json={"query": prompt}, timeout=150)
+        pack = _evidence_pack_for(sp, "en" if lang == "en" else "zh")
+        ev_block, ev_sources = _evidence_prompt_and_sources(pack, lang)
+        resp = requests.post(_KB_QUERY_URL, json={"query": _ai_summary_prompt(sp, lang, _ai_db_facts(sp), ev_block)}, timeout=150)
         if resp.status_code != 200:
             return None, "knowledge base returned HTTP %s" % resp.status_code
         data = resp.json()
+        if ev_sources:
+            data["sources"] = list(data.get("sources") or []) + ev_sources
+            data["evidence_pack"] = pack.get("slug") if pack else ""
     except Exception as exc:
         return None, "knowledge base is unavailable: %s" % exc
     if not isinstance(data, dict) or not (data.get("answer") or "").strip():
         return None, "knowledge base returned no answer"
-    if evidence_sources:
-        data = dict(data)
-        regular = [s for s in (data.get("sources") or []) if isinstance(s, dict) and not _evidence_source_ref(s)]
-        data["sources"] = regular + evidence_sources
-        data["evidence_pack"] = {
-            "slug": evidence_pack.get("slug") or "",
-            "built": evidence_pack.get("built") or "",
-            "source_count": len(evidence_sources),
-        }
     if len(_AI_SUMMARY_CACHE) >= _AI_SUMMARY_CACHE_MAX:
         _AI_SUMMARY_CACHE.pop(next(iter(_AI_SUMMARY_CACHE)), None)
     _AI_SUMMARY_CACHE[key] = (now, data)
@@ -1565,7 +1297,6 @@ def _api_virus_summary():
                 "sources": cached.get("sources") or [],
                 "route": cached.get("route") or "",
                 "evidence": cached.get("evidence") or {},
-                "evidence_pack": cached.get("evidence_pack") or {},
             })
             resp.headers["Cache-Control"] = "no-store"
             return resp
@@ -1586,7 +1317,7 @@ def _api_virus_summary():
         hits.append(now)
         _AI_API_HITS[ip] = hits
 
-    data, err = _ai_summary_query(name, lang, refresh, slug)
+    data, err = _ai_summary_query(name, lang, refresh)
     if err:
         resp = jsonify({"ok": False, "error": err, "name": name, "lang": lang, "slug": slug})
         resp.headers["Cache-Control"] = "no-store"
@@ -1605,10 +1336,9 @@ def _api_virus_summary():
         "data_version": payload.get("data_version") or _ai_data_version(),
         "model": payload.get("model") or AI_SUMMARY_MODEL,
         "answer": data.get("answer") or "",
-        "sources": _ai_public_sources(data),
+        "sources": (data.get("sources") or [])[:40],
         "route": data.get("route") or "",
         "evidence": data.get("evidence") or {},
-        "evidence_pack": data.get("evidence_pack") or {},
     })
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -1630,9 +1360,7 @@ def _ai_summary_markdown(sp, lang, data):
         title = (src.get("title") or "").strip()
         if not title:
             continue
-        ev_ref = _evidence_source_ref(src)
-        label_id = ev_ref or str(i)
-        dedupe = (src.get("source"), title, label_id)
+        dedupe = (src.get("source"), title)
         if dedupe in seen:
             continue
         seen.add(dedupe)
@@ -1642,8 +1370,7 @@ def _ai_summary_markdown(sp, lang, data):
         if not url and src.get("pmid"):
             url = "https://pubmed.ncbi.nlm.nih.gov/%s/" % src["pmid"]
         label = ((src.get("source") or "") + " · " + title) if src.get("source") else title
-        lines.append("[%s] [%s](%s)" % (label_id, label.replace("[", ""), url)
-                     if url else "[%s] %s" % (label_id, label))
+        lines.append("%d. [%s](%s)" % (i, label.replace("[", ""), url) if url else "%d. %s" % (i, label))
     return "\n".join(ln for ln in lines if ln is not None) + "\n"
 
 
@@ -1702,15 +1429,21 @@ def _ai_summary_view(sp, data, lang):
     zh = (lang != "en")
     import re
     answer = data.get("answer") or ""
-    sources = [s for s in (data.get("sources") or []) if isinstance(s, dict)]
-    regular_sources = [s for s in sources if not _evidence_source_ref(s)]
-    evidence_sources = [s for s in sources if _evidence_source_ref(s)]
-    # 引用标记 [n] 与证据包 [E1] → 页内锚点，点击跳到下方对应来源行（Markdown 表格里不动）。
+    sources = data.get("sources") or []
+    # 引用标记 [n] → 页内锚点，点击跳到下方对应来源行（Markdown 表格里不动）。
     def _cite(m):
         n = m.group(1)
+        if n.startswith("E"):
+            if n not in {str(s.get("id")) for s in sources}:
+                return m.group(0)
+        else:
+            try:
+                if not (1 <= int(n) <= len(sources)):
+                    return m.group(0)
+            except ValueError:
+                return m.group(0)
         return "[[%s]](#src-%s)" % (n, n)
-    answer = re.sub(r"\[(E\d{1,4})\](?!\()", _cite, answer)
-    answer = re.sub(r"\[(\d{1,3})\](?!\()", _cite, answer)
+    answer = re.sub(r"\[((?:E\d{1,4})|(?:\d{1,3}))\](?!\()", _cite, answer)
     # 注意：不给 dcc.Markdown 传 link_target="_blank" —— 那是全局的，会把 [n] 的
     # 页内锚点(#src-n)也改成新标签页打开，引用跳转直接失效。外部链接的新窗口
     # 行为由 index_string 里的 .ai-md 点击代理脚本接管（只拦 http 开头的链接）。
@@ -1731,10 +1464,8 @@ def _ai_summary_view(sp, data, lang):
         title = (src.get("title") or "").strip()
         if not title:
             return None
-        ev_ref = _evidence_source_ref(src)
-        label_id = ev_ref or str(i)
         label = ((src.get("source") or "") + " · " + title) if src.get("source") else title
-        dedupe = (src.get("source"), title, label_id)
+        dedupe = (src.get("source"), title)
         if dedupe in _src_row_seen:
             return None
         _src_row_seen.add(dedupe)
@@ -1745,17 +1476,17 @@ def _ai_summary_view(sp, data, lang):
             url = "https://doi.org/" + str(src["doi"])
         if not url and src.get("pmid"):
             url = "https://pubmed.ncbi.nlm.nih.gov/%s/" % src["pmid"]
-        head = html.Span("[%s] " % label_id,
+        head = html.Span("[%d] " % i,
                          style={"color": "#1f6fa9", "fontWeight": 600, "marginRight": "4px"})
         if url:
             link = dmc.Anchor(label, href=url, target="_blank", size="xs", c="blue")
         else:
             link = dmc.Text(label, size="xs", c="dimmed", style={"display": "inline"})
-        return html.Div([head, link], id="src-%s" % label_id,
+        return html.Div([head, link], id="src-%d" % i,
                         style={"scrollMarginTop": "12px"})
     _src_row_seen = set()
     rows, extra_rows = [], []
-    for i, src in enumerate(regular_sources, start=1):
+    for i, src in enumerate(sources, start=1):
         row = _src_row(i, src)
         if row is None:
             continue
@@ -1776,16 +1507,6 @@ def _ai_summary_view(sp, data, lang):
                         "display": "flex", "flexDirection": "column", "gap": "2px"})),
                 ]),
             ], style={"marginTop": "2px"}))
-    evidence_rows = []
-    for src in evidence_sources:
-        row = _src_row(0, src)
-        if row is not None:
-            evidence_rows.append(row)
-    if evidence_rows:
-        out.append(html.Hr(style={"margin": "8px 0", "borderColor": "#e6eef5"}))
-        out.append(dmc.Text("Evidence sources" if not zh else "证据包来源", size="xs", fw=600))
-        out.append(html.Div(evidence_rows, style={
-            "display": "flex", "flexDirection": "column", "gap": "2px"}))
     out.append(dmc.Group(gap="md", mt="xs", style={"flexWrap": "wrap"}, children=[
         dmc.Anchor("Continue in Knowledge RAG →" if not zh else "在知识库中继续提问 →",
                    href="/knowledge/?aq=" + _urlq(sp), target="_blank", size="xs", c="blue"),
@@ -1799,7 +1520,7 @@ def _ai_summary_view(sp, data, lang):
 
 app.index_string = '''<!DOCTYPE html>
 <html>
-<head>{%metas%}<title>{%title%}</title>{%favicon%}{%css%}
+<head>{%metas%}<title>{%title%}</title><meta name="description" content="Plant Virus Explorer: interactive dashboard to explore plant viruses by taxonomy, genome structure, molecular type, host, vector, symptom, geography and time period."><link rel="canonical" href="https://39.106.101.94/explorer/">{%favicon%}{%css%}
 <style>
 /* TabsPanel 是 flex 子项，默认 min-width:auto 会被宽内容（DataTable 15 列）
    撑到比容器更宽（实测 1664px vs 容器 1461px），右侧被裁到视口外。
@@ -1834,7 +1555,7 @@ app.index_string = '''<!DOCTYPE html>
 .ai-md code{background:#f1f3f5;padding:1px 4px;border-radius:3px;font-size:12px}
 </style>
 </head>
-<body><script src="/lib/site-nav.js?v=7"></script>{%app_entry%}<footer>{%config%}{%scripts%}{%renderer%}</footer>
+<body><script src="/lib/site-nav.js?v=14"></script>{%app_entry%}<footer>{%config%}{%scripts%}{%renderer%}</footer>
 <script>
 /* AI Summary 正文（.ai-md）里的外部链接新窗口打开；[n] 的 #src-n 页内引用
    保持本页锚点跳转。dcc.Markdown 的 link_target 是全局开关（会把页内锚点也
@@ -2814,7 +2535,6 @@ def _profile_toc(has_reg, has_ctx, has_genome, has_papers, has_litmin=False,
                          variant="subtle", size="xs", color="blue",
                          style={"padding": "2px 6px", "height": "24px", "fontWeight": 500})
               for label, href in links],
-            html.Div(id="profile-toc-dummy", style={"display": "none"}),
         ]),
     ])
 
@@ -3385,19 +3105,26 @@ def _description_card(name, disp, info, cov, sym_recs, segments, proteins, paper
     ])
 
 
-# ── Protein Structure (14.rvpsd_structures 3D library) ─────────────────
-# Explorer 的物种名来自 NCBI/ICTV（如 Orthotospovirus tomatomaculae），结构库
-# 索引使用常用名/毒株名（如 Tomato spotted wilt virus (TSWV)）。这里用
-# NAME_MAP_CACHE（NCBI↔ICTV↔常用名↔缩写）和去括号规范化做跨模块别名解析。
-_STRUCTURE_INDEX_PATH = os.environ.get(
-    "VP_STRUCTURE_INDEX",
-    os.path.join(_PROFILE_BASE, "14.rvpsd_structures", "webapp", "data", "structures_index.json"),
+# ── Protein structure (curated best-per-protein library, same as /reference) ──
+# 旧实现读 14.rvpsd_structures/webapp/data/structures_index.json：53k 条片段级
+# 模型（同一个 polyprotein 拆成几十段），其中还有 NCBI 已查不到的 accession，
+# 点 3D 时查看器按 fas 找不到模型就会落到该物种的第一个蛋白 —— 看起来就是
+# "结构不对/根本没有"。这里改用 /reference/protein 同源的
+# structures_best.json（每蛋白一个最优模型），并且只按 protein accession 精确
+# 关联；找不到精确模型时不冒充某个蛋白，只提供明确标注的物种级入口。
+_STRUCTURE_BEST_PATH = os.environ.get(
+    "VP_STRUCTURES_BEST",
+    os.path.join(_PROFILE_BASE, "14.rvpsd_structures", "webapp", "data", "structures_best.json"),
 )
+_STRUCTURE_PLDDT_PATH = os.environ.get(
+    "VP_STRUCTURES_PLDDT",
+    os.path.join(os.path.dirname(_STRUCTURE_BEST_PATH), "structures_best_plddt.json"),
+)
+_STRUCTURE_VIEWER = "/structures3d/rvpsd.html"
 
-STRUCTURE_SPECIES = {}                 # canonical species name -> index record
-STRUCTURE_ALIAS = defaultdict(set)     # lowercase/normalized alias -> {canonical names}
-STRUCTURE_META = {}
-_STRUCT_COUNT_CACHE = {}
+MODEL_BY_ACC = {}               # protein accession -> best model (with species)
+MODEL_SPECIES = {}              # normalized species -> {name, n, plddt_max}
+_MODEL_META = {}
 
 
 def _struct_norm(name):
@@ -3408,147 +3135,221 @@ def _struct_norm(name):
     return re.sub(r"\s+", " ", s).strip(" .,;")
 
 
-def _struct_alias_keys(name):
-    """All names an Explorer/UniProt species may be known by."""
-    keys = set()
-    if name:
-        keys.update((name, name.lower(), _struct_norm(name)))
-    row = NAME_MAP_CACHE.get((name or "").strip().lower())
-    if not row:
-        # 毒株名先去括号再查映射（"Cucumber mosaic virus (strain Y) (CMV)"）
-        row = NAME_MAP_CACHE.get(_struct_norm(name))
-    if row:
-        for k in ("Lookup_Key", "ICTV_Name", "Common_Name", "Abbreviation"):
-            v = (row.get(k) or "").strip()
-            if v:
-                keys.update((v, v.lower(), _struct_norm(v)))
-    return {k for k in keys if k}
+def _name_candidates(name):
+    """Deterministic name candidates, most specific first.
 
-
-if os.path.exists(_STRUCTURE_INDEX_PATH):
-    try:
-        with open(_STRUCTURE_INDEX_PATH, encoding="utf-8") as _sf:
-            _sidx = _json.load(_sf)
-        STRUCTURE_META = {
-            k: _sidx.get(k) for k in
-            ("source", "updated", "count_species", "count_proteins", "sources")
-            if k in _sidx
-        }
-        for _sp in _sidx.get("species", []):
-            _nm = (_sp.get("name") or "").strip()
-            if not _nm:
-                continue
-            STRUCTURE_SPECIES[_nm] = _sp
-            for _k in _struct_alias_keys(_nm):
-                STRUCTURE_ALIAS[_k].add(_nm)
-            _ab = (_sp.get("abbrev") or "").strip()
-            if _ab:
-                STRUCTURE_ALIAS[_ab.lower()].add(_nm)
-        _n_prot = sum(len(s.get("proteins") or []) for s in STRUCTURE_SPECIES.values())
-        print("Protein structure index: %d species / %d models (%s)"
-              % (len(STRUCTURE_SPECIES), _n_prot, _STRUCTURE_INDEX_PATH))
-    except Exception as _e:
-        print("Protein structure index load failed (%s): %s" % (_STRUCTURE_INDEX_PATH, _e))
-else:
-    print("Protein structure index not found: %s "
-          "(Protein Structure tab will show portal links only)" % _STRUCTURE_INDEX_PATH)
-
-
-def _struct_group(organism):
-    """Resolve an Explorer organism name to structure-index species records.
-
-    Returns (primary canonical name, [records]). Exact/base-name matches win;
-    otherwise every strain under the same base name is grouped.
+    Explorer uses NCBI/common names while the reference uses ICTV names and the
+    structure library uses common/strain names. NAME_MAP_CACHE supplies the
+    crosswalk, but we only take its canonical fields — not every alias — so a
+    stray synonym cannot pull in a different virus (e.g. a bad common-name row).
     """
-    if not organism or not STRUCTURE_SPECIES:
-        return None, []
-    hits = set()
-    for k in _struct_alias_keys(organism):
-        hits.update(STRUCTURE_ALIAS.get(k, ()))
-    if not hits:
-        return None, []
+    out = []
 
-    def _pick(names):
-        names = [n for n in names if n in STRUCTURE_SPECIES]
-        names.sort(key=lambda n: (
-            0 if n.lower() == (organism or "").lower() else 1,
-            0 if "(" not in n else 1,
-            -len(STRUCTURE_SPECIES[n].get("proteins") or []),
-        ))
-        return names
+    def add(value):
+        value = (value or "").strip()
+        if value and value not in out:
+            out.append(value)
 
-    # 精确同名（含毒株后缀）优先：Explorer 把毒株也作为独立 Organism 时，
-    # 应展示该毒株自己的模型，而不是回落到基名物种的全量模型。
-    exact = [n for n in hits if n.lower() == (organism or "").lower()]
-    if exact:
-        return exact[0], [STRUCTURE_SPECIES[exact[0]]]
-
-    base = _struct_norm(organism)
-    base_hits = [n for n in hits if _struct_norm(n) == base]
-    if base_hits:
-        names = _pick(base_hits)
-        # 有未带毒株后缀的基名条目时只展示它（避免把同种所有毒株合并重复计数）
-        plain = [n for n in names if "(" not in n]
-        if plain:
-            return plain[0], [STRUCTURE_SPECIES[plain[0]]]
-        return names[0], [STRUCTURE_SPECIES[n] for n in names]
-
-    names = _pick(hits)
-    plain = [n for n in names if "(" not in n]
-    if plain:
-        return plain[0], [STRUCTURE_SPECIES[plain[0]]]
-    return names[0], [STRUCTURE_SPECIES[n] for n in names]
-
-
-def _struct_proteins(group):
-    """Merge proteins across a species group, de-duplicated by fas/accession."""
-    out, seen = [], set()
-    multi = len(group) > 1
-    for sp in group:
-        sp_name = (sp.get("name") or "").strip()
-        for p in (sp.get("proteins") or []):
-            key = p.get("fas") or p.get("acc")
-            if not key or key in seen:
-                continue
-            seen.add(key)
-            if multi:
-                p = dict(p)
-                p["_species"] = sp_name
-            out.append(p)
+    add(name)
+    row = (NAME_MAP_CACHE.get((name or "").strip().lower())
+           or NAME_MAP_CACHE.get(_struct_norm(name)) or {})
+    for key in ("ICTV_Name", "Common_Name", "Abbreviation", "Lookup_Key"):
+        add(row.get(key))
     return out
 
 
+def _load_best_models():
+    global _MODEL_META
+    path = _STRUCTURE_BEST_PATH
+    if not os.path.exists(path):
+        print("Best structure library not found: %s (3D links disabled)" % path)
+        return
+    try:
+        with open(path, encoding="utf-8") as fh:
+            idx = _json.load(fh)
+    except Exception as exc:
+        print("Best structure library load failed (%s): %s" % (path, exc))
+        return
+    _MODEL_META = {
+        k: idx.get(k) for k in
+        ("generated", "rule", "count_species", "count_proteins", "count_models")
+        if k in idx
+    }
+    for rec in idx.get("species") or []:
+        name = (rec.get("name") or "").strip()
+        if not name:
+            continue
+        key = _struct_norm(name)
+        if not key:
+            continue
+        proteins = rec.get("proteins") or []
+        plddts = [p.get("plddt") for p in proteins if isinstance(p.get("plddt"), (int, float))]
+        item = MODEL_SPECIES.setdefault(key, {"name": name, "n": 0, "plddt_max": None})
+        item["n"] += len(proteins)
+        if plddts:
+            item["plddt_max"] = max(plddts) if item["plddt_max"] is None else max(item["plddt_max"], max(plddts))
+        for protein in proteins:
+            acc = (protein.get("acc") or "").strip()
+            if not acc:
+                continue
+            MODEL_BY_ACC.setdefault(acc, {
+                "acc": acc,
+                "species": name,
+                "product": protein.get("product") or "",
+                "plddt": protein.get("plddt"),
+                "src": protein.get("src") or "",
+                "full": protein.get("full"),
+                "url": protein.get("url") or "",
+                "fmt": protein.get("fmt") or "",
+            })
+    # structures_best.json leaves plddt null for RVPSD/AF3 rows whose model file
+    # still carries pLDDT in its B-factor column. Use the optional cache built by
+    # scripts/build_best_plddt.py to fill only the missing values.
+    filled = 0
+    if os.path.exists(_STRUCTURE_PLDDT_PATH):
+        try:
+            with open(_STRUCTURE_PLDDT_PATH, encoding="utf-8") as fh:
+                cache = (_json.load(fh) or {}).get("plddt") or {}
+            for acc, value in cache.items():
+                rec = MODEL_BY_ACC.get(acc)
+                if rec and rec.get("plddt") is None and isinstance(value, (int, float)):
+                    rec["plddt"] = value
+                    filled += 1
+        except Exception as exc:
+            print("pLDDT cache load failed (%s): %s" % (_STRUCTURE_PLDDT_PATH, exc))
+    print("Best protein models: %d accessions / %d species (+%d pLDDT from cache) (%s)"
+          % (len(MODEL_BY_ACC), len(MODEL_SPECIES), filled, path))
+
+
+_load_best_models()
+
+
+def _model_for_acc(protein_id):
+    """Exact accession -> best model. No fuzzy matching: a wrong model is worse
+    than no model (the old species-level table did exactly that)."""
+    pid = (protein_id or "").strip()
+    return MODEL_BY_ACC.get(pid) if pid else None
+
+
+def _model_species(organism):
+    """Resolve an Explorer organism to a species record in the best library."""
+    if not organism or not MODEL_SPECIES:
+        return None
+    for candidate in _name_candidates(organism):
+        rec = MODEL_SPECIES.get(_struct_norm(candidate))
+        if rec:
+            return rec
+    return None
+
+
 def _struct_model_count(organism):
-    _, group = _struct_group(organism)
-    if not group:
-        return 0
-    key = tuple((sp.get("name") or "").strip() for sp in group)
-    if key not in _STRUCT_COUNT_CACHE:
-        _STRUCT_COUNT_CACHE[key] = len(_struct_proteins(group))
-    return _STRUCT_COUNT_CACHE[key]
+    rec = _model_species(organism)
+    return int(rec.get("n") or 0) if rec else 0
 
 
-# 左侧筛选变化时选择器需要每个物种的模型数；启动时一次性算好（6.5K 名称 <1s）。
-STRUCTURE_ORG_MODELS = {}
-try:
-    for _org in df_global["Organism"].dropna().unique():
-        _org_s = str(_org)
-        STRUCTURE_ORG_MODELS[_org_s] = _struct_model_count(_org_s)
-    _n_cov = sum(1 for v in STRUCTURE_ORG_MODELS.values() if v)
-    print("Protein structure coverage: %d/%d Explorer species have 3D models"
-          % (_n_cov, len(STRUCTURE_ORG_MODELS)))
-except Exception as _e:
-    print("Protein structure coverage precompute failed: %s" % _e)
+def _structure_cell(protein_id, organism):
+    """Markdown cell for the Structure column.
 
-# 当前筛选没有任何覆盖物种时（默认筛选是 PSTVd 这类无蛋白模型的类病毒）用它兜底：
-# 取「Explorer 记录数最多且结构库有模型」的物种，而不是结构库模型数最多的冷门种。
-STRUCTURE_DEFAULT = None
-try:
-    STRUCTURE_DEFAULT = next(
-        (str(k) for k in df_global["Organism"].value_counts().index
-         if STRUCTURE_ORG_MODELS.get(str(k))), None)
-except Exception as _e:
-    print("Protein structure default species failed: %s" % _e)
+    Exact accession -> that protein in the viewer. Otherwise a clearly labelled
+    species-level link (the viewer opens its own protein list; we never pass an
+    unverified accession).
+    """
+    model = _model_for_acc(protein_id)
+    if model:
+        href = "%s?species=%s&acc=%s" % (
+            _STRUCTURE_VIEWER, _urlq(model["species"]), _urlq(model["acc"]))
+        return "[3D ↗](%s)" % href
+    rec = _model_species(organism)
+    if rec:
+        return "[Species 3D](%s?species=%s)" % (_STRUCTURE_VIEWER, _urlq(rec["name"]))
+    return "—"
+
+
+# ── Reference protein index (/reference/protein) ───────────────────────────
+# 参考库 22k 蛋白的 protein_id -> orf_id 索引，只在第一次画 Quick view 时读一次。
+# Explorer 的蛋白大多不在参考库里（参考库是 42 科基线各取代表基因组），所以
+# 精确命中给详情页；否则退到物种筛选页，并明确写成 "Species" 而不是冒充命中。
+_REFERENCE_CDS_PATH = os.environ.get(
+    "VP_REFERENCE_CDS",
+    os.path.join(_PROFILE_BASE, "24.orf_annotation", "static_data", "reference_cds.tsv"),
+)
+_REF_INDEX = None
+_REF_INDEX_LOCK = threading.Lock()
+
+
+def _reference_index():
+    global _REF_INDEX
+    if _REF_INDEX is not None:
+        return _REF_INDEX
+    with _REF_INDEX_LOCK:
+        if _REF_INDEX is not None:
+            return _REF_INDEX
+        protein, species = {}, {}
+        if os.path.exists(_REFERENCE_CDS_PATH):
+            try:
+                with open(_REFERENCE_CDS_PATH, encoding="utf-8", newline="") as fh:
+                    reader = csv.reader(fh, delimiter="\t")
+                    try:
+                        header = next(reader)
+                    except StopIteration:
+                        header = []
+                    try:
+                        i_pid = header.index("protein_id")
+                        i_orf = header.index("orf_id")
+                        i_sp = header.index("species")
+                    except ValueError:
+                        i_pid = i_orf = i_sp = -1
+                    if i_pid >= 0 and i_orf >= 0:
+                        for row in reader:
+                            if len(row) <= max(i_pid, i_orf):
+                                continue
+                            pid = row[i_pid].strip()
+                            orf = row[i_orf].strip()
+                            if pid and orf:
+                                protein.setdefault(pid, orf)
+                            if i_sp >= 0 and len(row) > i_sp:
+                                sp = row[i_sp].strip()
+                                key = _struct_norm(sp)
+                                if key:
+                                    species.setdefault(key, sp)
+                print("Reference protein index: %d proteins / %d species (%s)"
+                      % (len(protein), len(species), _REFERENCE_CDS_PATH))
+            except Exception as exc:
+                print("Reference protein index load failed (%s): %s"
+                      % (_REFERENCE_CDS_PATH, exc))
+        _REF_INDEX = {"protein": protein, "species": species,
+                      "available": bool(protein or species)}
+        return _REF_INDEX
+
+
+def _reference_species(organism):
+    """Resolve an Explorer organism to the reference library's species label."""
+    idx = _reference_index()
+    for candidate in _name_candidates(organism):
+        hit = idx["species"].get(_struct_norm(candidate))
+        if hit:
+            return hit
+    return None
+
+
+def _reference_cell(protein_id, organism):
+    """Markdown cell linking a Quick-view protein to /reference/protein."""
+    idx = _reference_index()
+    pid = (protein_id or "").strip()
+    orf = idx["protein"].get(pid) if pid else None
+    if orf:
+        return "[Ref ↗](/reference/protein/reference/orf/%s)" % _urlq(orf, safe="")
+    sp = _reference_species(organism)
+    if sp:
+        return "[Species](%s?species=%s)" % ("/reference/protein/", _urlq(sp))
+    return "—"
+
+
+def _reference_species_url(organism):
+    sp = _reference_species(organism)
+    if sp:
+        return "/reference/protein/?species=" + _urlq(sp)
+    return "/reference/protein/"
 
 
 def _genome_map_fig(feats, genome_len):
@@ -3579,20 +3380,14 @@ def _genome_map_fig(feats, genome_len):
 
 
 # ── Profile 缓存 ──────────────────────────────────────────────────────
-# build_profile 每次调用都要重读 73MB papers.json（1.4s）、全扫 19MB 引物表（0.8s）
-# 和 Ref.Info.tsv（0.1s），实测单个物种 2.5–4.8s。这些文件在进程生命周期内不会变，
-# 所以把结果按物种名缓存；同一进程内再次选中直接命中。
+# build_profile 每次调用都要解析 genome_annotations 的 .gb、扫 19MB 引物表和 Ref.Info.tsv，
+# 实测单个物种 2.5–4.8s；文献卡移出 Quick view 后不再读 73MB papers.json。
+# 这些文件在进程生命周期内不会变，所以把结果按物种名缓存；同一物种再次选中直接命中。
 _PROFILE_CACHE = {}
 _PROFILE_CACHE_MAX = 64          # 控制 RSS：一个 profile 组件树约 1–3MB
 
-# 文献/引物/参考表都在启动时读一次，之后按物种过滤，避免每次调用重新解析文件。
-_PAPERS_ALL = []
-if os.path.exists(_PAPERS_JSON):
-    try:
-        _PAPERS_ALL = _pj.load(open(_PAPERS_JSON, encoding="utf-8")).get("papers", [])
-    except Exception as _e:
-        print("papers.json load failed: %s" % _e)
-
+# 引物/参考表在启动时读一次，之后按物种过滤，避免每次调用重新解析文件。
+# 文献卡已移出 Quick view（保留在 /viruspage/ 全档），不再常驻加载 73MB papers.json。
 _PRIMER_COUNTS = {}              # 物种名(小写) -> 引物条数
 _PRIMER_OFFSETS = {}             # 物种名(小写) -> [该物种每行的字节偏移]
 _PRIMER_HEADER = []
@@ -3619,6 +3414,7 @@ if os.path.exists(_PRIMER_TSV):
         print("primer_reference.tsv load failed: %s" % _e)
 
 _REF_SEG_BY_SPECIES = {}         # 物种名(小写) -> {accession: segment}
+_REF_INFO_BY_SPECIES = {}        # 物种名(小写) -> {accession: Ref.Info row}
 if os.path.exists(_REF_TSV):
     try:
         with open(_REF_TSV, encoding="utf-8", errors="replace") as _rf:
@@ -3626,10 +3422,559 @@ if os.path.exists(_REF_TSV):
                 for _k in ("Species_ICTV", "Species_NCBI"):
                     _sp = (_row.get(_k, "") or "").strip().lower()
                     if _sp:
+                        _acc_full = (_row.get("Accession", "") or "").strip()
                         _REF_SEG_BY_SPECIES.setdefault(_sp, {})[
-                            _row.get("Accession", "").split(".")[0]] = (_row.get("Segment", "") or "").strip()
+                            _acc_full.split(".")[0]] = (_row.get("Segment", "") or "").strip()
+                        _REF_INFO_BY_SPECIES.setdefault(_sp, {})[_acc_full] = _row
     except Exception as _e:
         print("Ref.Info.tsv load failed: %s" % _e)
+
+# Complete reference genome table (5,773 RefSeq/GenBank reference genomes).
+# Quick view is restricted to these reference records; the Data tab keeps all sequences.
+_COMPLETE_REF_TSV = _cfg.get("complete_info", "")
+_COMPLETE_REF_BY_SPECIES = {}
+if os.path.exists(_COMPLETE_REF_TSV):
+    try:
+        with open(_COMPLETE_REF_TSV, encoding="utf-8", errors="replace") as _cf:
+            for _row in csv.DictReader(_cf, delimiter="	"):
+                _acc = (_row.get("Accession") or "").strip()
+                if not _acc:
+                    continue
+                for _k in ("Species_ICTV", "Species_NCBI"):
+                    _sp = (_row.get(_k) or "").strip().lower()
+                    if _sp:
+                        _COMPLETE_REF_BY_SPECIES.setdefault(_sp, {})[_acc] = _row
+        print("Complete reference index: %d species" % len(_COMPLETE_REF_BY_SPECIES))
+    except Exception as _e:
+        print("complete_ref_info.tsv load failed: %s" % _e)
+
+
+def _reference_genomes(name, canon=""):
+    """Reference rows for a species: RefSeq rows when available, else all complete-ref rows."""
+    rows = []
+    for _key in (canon, name):
+        _key = (_key or "").strip().lower()
+        if _key and _key in _COMPLETE_REF_BY_SPECIES:
+            rows = list(_COMPLETE_REF_BY_SPECIES[_key].values())
+            if rows:
+                break
+    if not rows:
+        # Fall back to the Ref.Info table for species absent from complete_ref.
+        for _key in (canon, name):
+            _key = (_key or "").strip().lower()
+            if _key and _key in _REF_INFO_BY_SPECIES:
+                rows = list(_REF_INFO_BY_SPECIES[_key].values())
+                if rows:
+                    break
+    if not rows:
+        return [], ""
+    def _one_per_segment(items):
+        picked = {}
+        for r in items:
+            seg = (r.get("Segment") or "").strip()
+            cur = picked.get(seg)
+            try:
+                rlen = int(r.get("Length") or 0)
+            except (TypeError, ValueError):
+                rlen = 0
+            try:
+                clen = int(cur.get("Length") or 0) if cur else -1
+            except (TypeError, ValueError):
+                clen = -1
+            if cur is None or rlen > clen:
+                picked[seg] = r
+        return list(picked.values())
+
+    refseq = [r for r in rows if (r.get("Sequence_Type") or "").strip().lower() == "refseq"]
+    if refseq:
+        return _one_per_segment(refseq), "RefSeq"
+    return _one_per_segment(rows), "Reference"
+
+
+# ── Reference DB / omics layers used by the Ref virus tab ───────────────
+_OMICS_DIR = os.path.join(_PROFILE_BASE, "docs", "data", "virus_omics")
+_RNA_DIR = os.path.join(_PROFILE_BASE, "docs", "data", "virus_rna")
+_SCANFOLD_TSV_PATH = os.path.join(_PROFILE_BASE, "docs", "data", "scanfold_full_summary.tsv")
+_VIRUS_PAGE_INDEX_PATH = os.path.join(_PROFILE_BASE, "docs", "data", "virus_pages", "index.json")
+
+_SCANFOLD_BY_ACC = {}
+if os.path.exists(_SCANFOLD_TSV_PATH):
+    try:
+        with open(_SCANFOLD_TSV_PATH, encoding="utf-8", errors="replace") as _sf_fh:
+            for _row in csv.DictReader(_sf_fh, delimiter="\t"):
+                _acc = (_row.get("acc") or "").strip()
+                if _acc:
+                    _SCANFOLD_BY_ACC[_acc] = _row
+                    _SCANFOLD_BY_ACC.setdefault(_acc.split(".")[0], _row)
+        print("ScanFold index: %d accessions" % len(_SCANFOLD_BY_ACC))
+    except Exception as _e:
+        print("scanfold_full_summary.tsv load failed: %s" % _e)
+
+_VIRUS_SLUG_BY_NAME = {}
+if os.path.exists(_VIRUS_PAGE_INDEX_PATH):
+    try:
+        with open(_VIRUS_PAGE_INDEX_PATH, encoding="utf-8") as _vi_fh:
+            _vi = json.load(_vi_fh)
+        for _ent in _vi.get("entities") or []:
+            _slug = (_ent.get("s") or "").strip()
+            if not _slug:
+                continue
+            for _key in (_ent.get("n"), _ent.get("i")):
+                _norm = _struct_norm(_key)
+                if _norm:
+                    _VIRUS_SLUG_BY_NAME.setdefault(_norm, _slug)
+        print("Virus page index: %d names" % len(_VIRUS_SLUG_BY_NAME))
+    except Exception as _e:
+        print("virus_pages/index.json load failed: %s" % _e)
+
+_OMICS_CACHE = {}
+_OMICS_CACHE_MAX = 48
+
+
+def _virus_slug(name, canon=""):
+    for _key in (name, canon):
+        _hit = _VIRUS_SLUG_BY_NAME.get(_struct_norm(_key))
+        if _hit:
+            return _hit
+    for _key in (canon, name):
+        _slug = re.sub(r"[^a-z0-9]+", "-", (_key or "").lower()).strip("-")
+        if _slug and os.path.exists(os.path.join(_OMICS_DIR, _slug + ".genome.json")):
+            return _slug
+    return ""
+
+
+def _load_json_cached(path):
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        _mtime = os.path.getmtime(path)
+    except OSError:
+        return None
+    _hit = _OMICS_CACHE.get(path)
+    if _hit and _hit[0] == _mtime:
+        return _hit[1]
+    try:
+        with open(path, encoding="utf-8") as _fh:
+            _data = json.load(_fh)
+    except Exception as _e:
+        print("omics JSON load failed (%s): %s" % (path, _e))
+        return None
+    if len(_OMICS_CACHE) >= _OMICS_CACHE_MAX:
+        _OMICS_CACHE.pop(next(iter(_OMICS_CACHE)), None)
+    _OMICS_CACHE[path] = (_mtime, _data)
+    return _data
+
+
+def _omics_genome(slug):
+    return _load_json_cached(os.path.join(_OMICS_DIR, slug + ".genome.json")) if slug else None
+
+
+def _omics_rna(slug):
+    return _load_json_cached(os.path.join(_RNA_DIR, slug + ".json")) if slug else None
+
+
+def _ref_kpi(label, value):
+    return dmc.Paper(withBorder=True, p="xs", radius="sm", children=[
+        dmc.Text(str(label), size="10px", c="dimmed", tt="uppercase", fw=700),
+        dmc.Text(str(value), size="lg", fw=700, c="#1a5276"),
+    ])
+
+
+def _ref_link(text, href):
+    return dmc.Anchor(text, href=href, target="_blank", size="sm", c="blue")
+
+
+def _ref_table(rows, columns, page_size=12):
+    return dash_table.DataTable(
+        data=rows, columns=columns, page_size=page_size,
+        style_table={"overflowX": "auto"},
+        style_cell={"fontSize": "12px", "padding": "6px", "textAlign": "left"},
+        style_header={"backgroundColor": "#f1f3f5", "fontWeight": "bold"},
+        markdown_options={"link_target": "_blank"},
+    )
+
+
+def _ref_sequences_card(ref_rows, ref_kind, seq_map, files_by_acc, ref_url):
+    if not ref_rows:
+        return None
+    items = []
+    for _i, _r in enumerate(ref_rows):
+        _acc = (_r.get("Accession") or "").strip()
+        _seg = (_r.get("Segment") or "genome").strip()
+        try:
+            _len = int(_r.get("Length") or 0)
+        except (TypeError, ValueError):
+            _len = 0
+        _seq = seq_map.get(_acc) or seq_map.get(_acc.split(".")[0]) or ""
+        _files = files_by_acc.get(_acc.split(".")[0]) or files_by_acc.get(_acc) or {}
+        _badges = [dmc.Badge(ref_kind or "Reference",
+                             color="teal" if ref_kind == "RefSeq" else "blue",
+                             variant="light", size="xs")]
+        if _r.get("Nuc_Completeness"):
+            _badges.append(dmc.Badge(str(_r.get("Nuc_Completeness")), color="gray",
+                                     variant="light", size="xs"))
+        _links = [_ref_link("NCBI ↗", "https://www.ncbi.nlm.nih.gov/nuccore/" + _urlq(_acc))]
+        if _files.get("genome"):
+            _links.append(_ref_link("FASTA ↓", _files["genome"]))
+        _panel = [dmc.Group(gap="xs", align="center", mb="xs",
+                            style={"flexWrap": "wrap", "rowGap": "4px"},
+                            children=_badges + _links)]
+        _title = _r.get("GenBank_Title") or ""
+        if _title:
+            _panel.append(dmc.Text(_title, size="xs", c="dimmed", mb="xs"))
+        if _seq:
+            _fasta = ">%s" % _acc + chr(10) + _seq
+            _panel.append(html.Pre(_fasta, style={
+                "fontSize": "11px", "lineHeight": "1.35", "maxHeight": "240px",
+                "overflow": "auto", "background": "#f8f9fa", "border": "1px solid #e9ecef",
+                "borderRadius": "6px", "padding": "10px", "whiteSpace": "pre-wrap",
+                "wordBreak": "break-all", "margin": 0}))
+            _panel.append(dmc.Text("%s nt" % "{:,}".format(len(_seq)), size="xs",
+                                   c="dimmed", mt=4))
+        else:
+            _panel.append(dmc.Text("Sequence not present in the local FASTA index.",
+                                   size="xs", c="dimmed"))
+        items.append(dmc.AccordionItem([
+            dmc.AccordionControl("%s · %s · %s bp" % (
+                _seg, _acc, "{:,}".format(_len) if _len else "?")),
+            dmc.AccordionPanel(_panel),
+        ], value=_acc or str(_i)))
+    _first = (ref_rows[0].get("Accession") or "") if ref_rows else ""
+    return dmc.Paper(id="ref-sequences", withBorder=True, p="md", radius="md", mb="md",
+                     style={"scrollMarginTop": "80px"}, children=[
+        dmc.Group(justify="space-between", align="center", mb="xs",
+                  style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+            dmc.Group(gap="xs", align="center", children=[
+                dmc.Title("Reference sequences", order=5),
+                dmc.Badge("Reference DB", color="teal", variant="light", size="sm"),
+                dmc.Badge("%d segment%s" % (len(ref_rows), "" if len(ref_rows) == 1 else "s"),
+                          color="gray", variant="light", size="sm"),
+            ]),
+            _ref_link("Open Reference DB ↗", ref_url),
+        ]),
+        dmc.Text("Full reference sequences from the Reference DB. Expand a segment to view "
+                 "or copy FASTA; all GenBank records are in the Data tab.",
+                 size="xs", c="dimmed", mb="sm"),
+        dmc.Accordion(items, value=[_first] if _first else [], multiple=True,
+                      variant="separated", chevronPosition="left"),
+    ])
+
+
+def _ref_proteins_card(proteins, ref_url, org_names):
+    if not proteins:
+        return None
+    rows = []
+    for _p in proteins:
+        _pid = (_p.get("protein_id") or "").strip()
+        _model = _model_for_acc(_pid)
+        _plddt = _model.get("plddt") if _model else None
+        _structure = "—"
+        _reference = "—"
+        for _org in org_names:
+            if _structure == "—":
+                _structure = _structure_cell(_pid, _org)
+            if _reference == "—":
+                _reference = _reference_cell(_pid, _org)
+        rows.append({
+            "segment": _p.get("segment") or "",
+            "type": _p.get("type") or "CDS",
+            "product": _p.get("product") or "",
+            "position": _p.get("position") or "",
+            "protein_id": _pid,
+            "nt_aa": "%s / %s" % (
+                _p.get("nt_len") if _p.get("nt_len") is not None else "—",
+                _p.get("aa_len") if _p.get("aa_len") is not None else "—"),
+            "plddt": _plddt,
+            "structure": _structure,
+            "reference": _reference,
+        })
+    return dmc.Paper(id="ref-proteins", withBorder=True, p="md", radius="md", mb="md",
+                     style={"scrollMarginTop": "80px"}, children=[
+        dmc.Group(justify="space-between", align="center", mb="xs",
+                  style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+            dmc.Group(gap="xs", align="center", children=[
+                dmc.Title("Reference proteins · CDS/PEP", order=5),
+                dmc.Badge("%d CDS" % len(proteins), color="teal", variant="light", size="sm"),
+            ]),
+            _ref_link("Open Reference Proteins ↗", ref_url),
+        ]),
+        dmc.Text("CDS/PEP features annotated on the reference segments. pLDDT and 3D links "
+                 "come from the curated best-per-protein library; exact-accession matches are "
+                 "shown as 3D, otherwise the species list is linked.",
+                 size="xs", c="dimmed", mb="sm"),
+        _ref_table(rows, [
+            {"name": "Segment/Sequence", "id": "segment"},
+            {"name": "Type", "id": "type"},
+            {"name": "Product", "id": "product"},
+            {"name": "Position", "id": "position"},
+            {"name": "Protein ID", "id": "protein_id"},
+            {"name": "NT / PEP", "id": "nt_aa"},
+            {"name": "pLDDT", "id": "plddt", "type": "numeric"},
+            {"name": "3D", "id": "structure", "presentation": "markdown"},
+            {"name": "Reference", "id": "reference", "presentation": "markdown"},
+        ], page_size=20),
+    ])
+
+
+def _fmt_mfe(r):
+    _mfe = r.get("mfe")
+    if _mfe is not None:
+        try:
+            return "%.1f" % float(_mfe)
+        except (TypeError, ValueError):
+            return str(_mfe)
+    _m5, _m3 = r.get("mfe_5"), r.get("mfe_3")
+    if _m5 is not None or _m3 is not None:
+        def _one(x):
+            try:
+                return "%.1f" % float(x) if x is not None else "—"
+            except (TypeError, ValueError):
+                return str(x)
+        return "5′ %s / 3′ %s" % (_one(_m5), _one(_m3))
+    return "—"
+
+
+def _ref_rna_card(ref_rows, rna_json, features_url, scanfold_url, slug=""):
+    if not rna_json:
+        return None
+    ref_bases = {(r.get("Accession") or "").split(".")[0]
+                 for r in ref_rows if (r.get("Accession") or "").strip()}
+    recs = []
+    for _r in rna_json.get("records") or []:
+        _base = (_r.get("accession") or "").split(".")[0]
+        if not ref_bases or _base in ref_bases:
+            recs.append(_r)
+    if rna_json.get("not_applicable"):
+        return dmc.Paper(id="ref-rna", withBorder=True, p="md", radius="md", mb="md",
+                         style={"scrollMarginTop": "80px"}, children=[
+            dmc.Title("RNA secondary structure", order=5, mb="xs"),
+            dmc.Alert("RNA secondary structure is not applicable — DNA genome.",
+                      color="yellow", variant="light"),
+            _ref_link("Open Sequence Features & RNA ↗", features_url),
+        ])
+    if not recs:
+        return None
+    rows = []
+    for _r in recs:
+        _acc = _r.get("accession") or ""
+        rows.append({
+            "segment": _r.get("segment") or "",
+            "accession": _acc,
+            "length": _r.get("length"),
+            "mode": {"full_length": "full-length",
+                     "terminal_windows": "terminal windows"}.get(
+                         _r.get("mode") or "", _r.get("mode") or ""),
+            "mfe": _fmt_mfe(_r),
+            "bp": _r.get("bp_mean_pairs"),
+            "cluster": _r.get("srfm_cluster"),
+            "links": "[Features](%s) · [ScanFold](%s)" % (
+                "/features/?acc=" + _urlq(_acc),
+                "/features/?sfacc=" + _urlq(_acc)),
+        })
+    _forna_blocks = []
+    if slug:
+        for _r in recs:
+            if not (_r.get("dbn") and _r.get("sequence")):
+                continue
+            if (_r.get("mode") or "") != "full_length":
+                continue
+            _acc = _r.get("accession") or ""
+            try:
+                _forna_src = app.get_asset_url("rna_forna_viewer.html")
+            except Exception:
+                _forna_src = "/assets/rna_forna_viewer.html"
+            _forna_src += "?slug=%s&acc=%s" % (_urlq(slug), _urlq(_acc))
+            _forna_blocks.append(html.Div(style={"marginBottom": "10px"}, children=[
+                dmc.Group(justify="space-between", align="center", mb="xs",
+                          style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+                    dmc.Group(gap="xs", align="center", children=[
+                        dmc.Text("forna force-directed 2D", size="xs", fw=700),
+                        dmc.Badge("interactive", color="teal", variant="light", size="xs"),
+                        dmc.Text("%s · %s nt" % (_acc, "{:,}".format(len(_r.get("sequence") or ""))),
+                                 size="xs", c="dimmed"),
+                    ]),
+                    _ref_link("Open standalone ↗", _forna_src),
+                ]),
+                html.Iframe(src=_forna_src, title="forna RNA 2D structure %s" % _acc,
+                            style={"width": "100%", "height": "560px",
+                                   "border": "1px solid #e3e8ee", "borderRadius": "8px",
+                                   "background": "#fff"}),
+            ]))
+            break
+
+    _details = []
+    for _r in recs[:3]:
+        _acc = _r.get("accession") or ""
+        if _r.get("dbn"):
+            _details.append(html.Details([
+                html.Summary("Dot-bracket · %s · %s nt" % (_acc, "{:,}".format(len(_r["dbn"])))),
+                html.Pre(_r["dbn"], style={"fontSize": "10px", "whiteSpace": "pre-wrap",
+                                           "wordBreak": "break-all", "maxWidth": "100%",
+                                           "maxHeight": "180px", "overflow": "auto",
+                                           "background": "#f8f9fa", "padding": "8px",
+                                           "borderRadius": "6px"}),
+            ], style={"marginTop": "8px"}))
+        if _r.get("svg"):
+            _details.append(html.Details([
+                html.Summary("RNAplot SVG · %s · drag / zoom / rotate" % _acc),
+                dmc.Group(gap="md", mt="xs", mb="xs", children=[
+                    _ref_link("Open SVG ↗", _r["svg"]),
+                    dmc.Text("Drag to pan, wheel/pinch to zoom, rotate in 90° steps, "
+                             "double-click to fit. Viroid sequences are folded linearly; "
+                             "the native circular/rod-like form is not modelled.",
+                             size="xs", c="dimmed"),
+                ]),
+                html.Div(className="rna-live-viewer", **{"data-svg": _r["svg"]},
+                         children=[html.Div("Loading interactive SVG…",
+                                            className="rna-live-loading")]),
+            ], style={"marginTop": "8px"}))
+    return dmc.Paper(id="ref-rna", withBorder=True, p="md", radius="md", mb="md",
+                     style={"scrollMarginTop": "80px"}, children=[
+        dmc.Group(justify="space-between", align="center", mb="xs",
+                  style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+            dmc.Group(gap="xs", align="center", children=[
+                dmc.Title("RNA secondary structure", order=5),
+                dmc.Badge("%d records" % len(recs), color="teal", variant="light", size="sm"),
+            ]),
+            _ref_link("Sequence Features & RNA ↗", features_url),
+        ]),
+        dmc.Text("Predicted RNA structure for the reference segments (RNAfold/BPfold). "
+                 "Computational prediction, not experimental validation.",
+                 size="xs", c="dimmed", mb="sm"),
+        _ref_table(rows, [
+            {"name": "Segment", "id": "segment"},
+            {"name": "Accession", "id": "accession"},
+            {"name": "Length", "id": "length", "type": "numeric"},
+            {"name": "Mode", "id": "mode"},
+            {"name": "MFE (kcal/mol)", "id": "mfe"},
+            {"name": "BPfold pairs", "id": "bp", "type": "numeric"},
+            {"name": "SRFM cluster", "id": "cluster", "type": "numeric"},
+            {"name": "Links", "id": "links", "presentation": "markdown"},
+        ], page_size=10),
+        *_forna_blocks,
+        *_details,
+    ])
+
+
+def _ref_structures_card(structures, ref_pids, disp, atlas_url):
+    if not structures:
+        return dmc.Paper(id="ref-structures", withBorder=True, p="md", radius="md", mb="md",
+                         style={"scrollMarginTop": "80px"}, children=[
+            dmc.Group(justify="space-between", align="center", mb="xs", children=[
+                dmc.Title("Protein structures", order=5),
+                dmc.Badge("0 models", color="gray", variant="light", size="sm"),
+            ]),
+            dmc.Text("No protein structure model is indexed for this virus. Browse the full "
+                     "structure atlas for related models.", size="xs", c="dimmed", mb="sm"),
+            _ref_link("Open Structure Atlas ↗", atlas_url),
+        ])
+    matched = [s for s in structures if (s.get("acc") or "") in ref_pids]
+    _total_models = len(structures)
+    shown = sorted(matched or structures,
+                   key=lambda s: float(s.get("plddt") or 0), reverse=True)[:10]
+    rows = []
+    for _s in shown:
+        _fas = _s.get("fas") or ""
+        _href = ("/structures3d/rvpsd.html?species=%s&fas=%s"
+                 % (_urlq(_s.get("viewer_species") or disp), _urlq(_fas))) if _fas else ""
+        _plddt = _s.get("plddt")
+        if _plddt is None:
+            _m = _model_for_acc(_s.get("acc") or "")
+            _plddt = _m.get("plddt") if _m else None
+        rows.append({
+            "product": _s.get("product") or "",
+            "acc": _s.get("acc") or "",
+            "plddt": _plddt,
+            "host": _s.get("host") or "—",
+            "view3d": ("[Open 3D ↗](%s)" % _href) if _href else "—",
+        })
+    if matched:
+        note = ("Models matched to the exact reference proteins (%d). The full atlas has "
+                "%d model%s for this species." % (len(matched), _total_models,
+                                                   "" if _total_models == 1 else "s"))
+        _badge = "%d matched / %d total" % (len(matched), _total_models)
+    else:
+        note = ("No model is indexed for the exact reference protein; showing the best models "
+                "for this species. The full atlas has %d models." % _total_models)
+        _badge = "%d models" % _total_models
+    return dmc.Paper(id="ref-structures", withBorder=True, p="md", radius="md", mb="md",
+                     style={"scrollMarginTop": "80px"}, children=[
+        dmc.Group(justify="space-between", align="center", mb="xs",
+                  style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+            dmc.Group(gap="xs", align="center", children=[
+                dmc.Title("Protein structures", order=5),
+                dmc.Badge(_badge, color="teal", variant="light", size="sm"),
+            ]),
+            _ref_link("Open Structure Atlas ↗", atlas_url),
+        ]),
+        dmc.Text(note, size="xs", c="dimmed", mb="sm"),
+        _ref_table(rows, [
+            {"name": "Product", "id": "product"},
+            {"name": "Protein", "id": "acc"},
+            {"name": "pLDDT", "id": "plddt", "type": "numeric"},
+            {"name": "Host", "id": "host"},
+            {"name": "3D", "id": "view3d", "presentation": "markdown"},
+        ], page_size=10),
+    ])
+
+
+def _ref_scanfold_card(ref_rows, sf_by_acc, features_url):
+    rows = []
+    for _r in ref_rows:
+        _acc = (_r.get("Accession") or "").strip()
+        _sf = sf_by_acc.get(_acc) or sf_by_acc.get(_acc.split(".")[0])
+        if not _sf:
+            continue
+        _cov = _sf.get("cover_frac")
+        try:
+            _cov = "%.1f%%" % (float(_cov) * 100)
+        except (TypeError, ValueError):
+            _cov = "—"
+        rows.append({
+            "segment": _r.get("Segment") or "genome",
+            "acc": _acc,
+            "len": _sf.get("len"),
+            "windows": _sf.get("windows"),
+            "zmin": _sf.get("zmin"),
+            "z2": _sf.get("n_z2"),
+            "regions": _sf.get("regions"),
+            "coverage": _cov,
+            "mean_ed": _sf.get("mean_ed"),
+            "min_mfe": _sf.get("min_mfe"),
+            "links": "[ScanFold ↗](%s)" % ("/features/?sfacc=" + _urlq(_acc)),
+        })
+    if not rows:
+        return None
+    return dmc.Paper(id="ref-scanfold", withBorder=True, p="md", radius="md", mb="md",
+                     style={"scrollMarginTop": "80px"}, children=[
+        dmc.Group(justify="space-between", align="center", mb="xs",
+                  style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+            dmc.Group(gap="xs", align="center", children=[
+                dmc.Title("ScanFold RNA structure", order=5),
+                dmc.Badge("%d accessions" % len(rows), color="teal", variant="light", size="sm"),
+            ]),
+            dmc.Group(gap="md", children=[
+                _ref_link("ScanFold tool ↗", "/scanfold/"),
+                _ref_link("Features & RNA ↗", features_url),
+            ]),
+        ]),
+        dmc.Text("ScanFold 2.0 fast-screen: 120 nt windows, shuffle background, per-window "
+                 "z-score, ensemble diversity and stable-region calls. Computational prediction, "
+                 "not experimental validation.", size="xs", c="dimmed", mb="sm"),
+        _ref_table(rows, [
+            {"name": "Segment", "id": "segment"},
+            {"name": "Accession", "id": "acc"},
+            {"name": "Length", "id": "len", "type": "numeric"},
+            {"name": "Windows", "id": "windows", "type": "numeric"},
+            {"name": "min z", "id": "zmin", "type": "numeric"},
+            {"name": "z≥2 windows", "id": "z2", "type": "numeric"},
+            {"name": "Stable regions", "id": "regions", "type": "numeric"},
+            {"name": "Coverage", "id": "coverage"},
+            {"name": "Mean ED", "id": "mean_ed", "type": "numeric"},
+            {"name": "Min MFE", "id": "min_mfe", "type": "numeric"},
+            {"name": "Links", "id": "links", "presentation": "markdown"},
+        ], page_size=10),
+    ])
 
 
 def build_profile(name):
@@ -3664,6 +4009,20 @@ def _build_profile_uncached(name):
             files = {k: "/virus/files/%s/%s" % (sp_safe, fn) for k, fn in cand.items()
                      if os.path.exists(os.path.join(sp_dir, fn))}
             accs.append({"name": ac, "files": files})
+
+    # Quick view is reference-only: prefer the species' RefSeq rows, else the
+    # complete-reference GenBank rows. The Data tab keeps the full sequence set.
+    _ref_rows, _ref_kind = _reference_genomes(name, canon)
+    _ref_rows.sort(key=lambda r: ((r.get("Segment") or "").strip(),
+                                  (r.get("Accession") or "").strip()))
+    _ref_bases = {(r.get("Accession") or "").split(".")[0]
+                  for r in _ref_rows if (r.get("Accession") or "").strip()}
+    if _ref_bases:
+        _ref_accs = [a for a in accs if a["name"].split(".")[0] in _ref_bases]
+        if _ref_accs:
+            _ref_order = {(r.get("Accession") or "").split(".")[0]: i
+                          for i, r in enumerate(_ref_rows)}
+            accs = sorted(_ref_accs, key=lambda a: _ref_order.get(a["name"].split(".")[0], 999))
 
     # 2. Parse structure per accession; deduplicate by (len//100, CDS product set) signature.
     #    Multiple isolates of the same segment → single plot; different segments (DNA-A/DNA-B, RNA1/2/3) → separate plots.
@@ -3720,34 +4079,280 @@ def _build_profile_uncached(name):
         groups[gkey]["n"] += 1
     segments = sorted(groups.values(), key=lambda g: -g["glen"])
 
-    # 3. Related Literature（papers.json 启动时已读入内存，此处只做过滤）
-    papers = []
-    nl, fam = name.lower(), info.get("Family", "")
-    for p in _PAPERS_ALL:
-        if (fam and fam in p.get("categories", [])) or nl in str(p.get("title", "")).lower():
-            papers.append(p)
-            if len(papers) >= 20:
-                break
+    # 3. Literature lives in the full profile; Quick view stays reference-only.
 
     # 4. Primer count（启动时已按物种聚合，此处只查表）
     pc = _PRIMER_COUNTS.get(name.lower(), 0)
 
-    # ── Assemble Dash components ──
+    # ── Reference DB / omics data for the Ref virus tab ──
     disp = info.get("Species_ICTV", "") or info.get("Species_NCBI", "") or name
-    lit = _litmin_for(disp, name, canon)
+    _slug = _virus_slug(name, canon)
+    _genome_json = _omics_genome(_slug)
+    _rna_json = _omics_rna(_slug)
+    _ref_order = {(r.get("Accession") or "").split(".")[0]: i
+                  for i, r in enumerate(_ref_rows)}
+    _ref_seg_by_base = {(r.get("Accession") or "").split(".")[0]:
+                        (r.get("Segment") or "").strip() for r in _ref_rows}
+    _ref_genome_accs = []
+    if _genome_json and (_ref_bases or not _ref_rows):
+        _g_by_base = {(a.get("accession") or "").split(".")[0]: a
+                      for a in _genome_json.get("accessions") or []}
+        _wanted = _ref_bases or set(_g_by_base)
+        _ref_genome_accs = [_g_by_base[_b] for _b in _wanted if _b in _g_by_base]
+        _ref_genome_accs.sort(key=lambda a: _ref_order.get(
+            (a.get("accession") or "").split(".")[0], 999))
+    if _ref_genome_accs:
+        _prot_rows = []
+        for _a in _ref_genome_accs:
+            _base = (_a.get("accession") or "").split(".")[0]
+            _seg = _ref_seg_by_base.get(_base) or (_a.get("segment") or _base)
+            for _c in _a.get("cds") or []:
+                _start, _end = _c.get("start"), _c.get("end")
+                _pos = ("%s..%s" % (_start, _end)) if _start is not None and _end is not None else ""
+                _nt = _c.get("nt") or ""
+                _aa = _c.get("aa") or ""
+                _prot_rows.append({
+                    "segment": _seg,
+                    "type": _c.get("feature_type") or "CDS",
+                    "product": _c.get("product") or "CDS",
+                    "position": _pos,
+                    "protein_id": _c.get("protein_id") or "",
+                    "nt_len": len(_nt) if _nt else None,
+                    "aa_len": len(_aa) if _aa else None,
+                })
+        proteins = _prot_rows
+        _seg_rows = []
+        for _a in _ref_genome_accs:
+            _base = (_a.get("accession") or "").split(".")[0]
+            _seg = _ref_seg_by_base.get(_base) or (_a.get("segment") or _base)
+            _feats = []
+            for _c in _a.get("cds") or []:
+                if (_c.get("feature_type") or "CDS") == "mat_peptide":
+                    continue
+                try:
+                    _start = int(_c.get("start") or 0)
+                    _end = int(_c.get("end") or 0)
+                except (TypeError, ValueError):
+                    continue
+                if _end <= 0:
+                    continue
+                _feats.append({"start": _start, "end": _end,
+                               "strand": -1 if str(_c.get("strand") or "+").startswith("-") else 1,
+                               "label": _c.get("product") or "CDS"})
+            _glen = int(_a.get("length") or 0) or max((f["end"] for f in _feats), default=0)
+            _seg_rows.append({"rep": _base, "seg_label": _seg, "glen": _glen,
+                              "feats": _feats, "n": 1})
+        segments = sorted(_seg_rows, key=lambda g: -g["glen"])
+    if not accs and _ref_genome_accs:
+        for _a in _ref_genome_accs:
+            _dir = _a.get("dir") or canon
+            _files = {}
+            for _typ, _fn in (_a.get("files") or {}).items():
+                _key = {"genome_fasta": "genome", "cds_fasta": "cds",
+                        "protein_fasta": "protein", "gff3": "gff3",
+                        "gb": "gb"}.get(_typ)
+                if _key and _fn:
+                    _files[_key] = "/virus/files/%s/%s" % (_urlq(_dir), _urlq(_fn))
+            if _files:
+                accs.append({"name": _a.get("accession") or "", "files": _files})
+    _files_by_acc = {a["name"]: a.get("files") or {} for a in accs}
+    _ref_seq_map = {}
+    _ref_accs_full = [(r.get("Accession") or "").strip() for r in _ref_rows]
+    if _ref_accs_full:
+        try:
+            _ref_seq_map = SEQ_INDEX.get_many(_ref_accs_full)
+        except Exception as _e:
+            print("reference sequence lookup failed: %s" % _e)
+    _rna_recs = []
+    if _rna_json:
+        for _rec in _rna_json.get("records") or []:
+            _base = (_rec.get("accession") or "").split(".")[0]
+            if not _ref_bases or _base in _ref_bases:
+                _rna_recs.append(_rec)
+    _structs = (_genome_json.get("structures") or []) if _genome_json else []
+    _ref_pids = {p.get("protein_id") for p in proteins if p.get("protein_id")}
+    _sf_pairs = []
+    for _r in _ref_rows:
+        _acc = (_r.get("Accession") or "").strip()
+        _sf = _SCANFOLD_BY_ACC.get(_acc) or _SCANFOLD_BY_ACC.get(_acc.split(".")[0])
+        if _sf:
+            _sf_pairs.append((_r, _sf))
+    _primary_acc = ((_ref_rows[0].get("Accession") or "").strip() if _ref_rows
+                    else (accs[0]["name"] if accs else ""))
+    _features_url = "/features/?acc=" + _urlq(_primary_acc) if _primary_acc else "/features/"
+    _scanfold_url = "/features/?sfacc=" + _urlq(_primary_acc) if _primary_acc else "/scanfold/"
+    _atlas_url = "/structures3d/rvpsd.html?species=" + _urlq(disp)
+
+    # ── Assemble Dash components ──
     _fam = info.get("VMR_Family") or info.get("Family") or ""
     _gen = info.get("VMR_Genus") or info.get("Genus") or ""
-    meta = " · ".join([x for x in [_fam, _gen, info.get("Molecule_type", ""),
-                                   info.get("Topology", ""),
-                                   (info.get("Length", "") + " bp") if info.get("Length", "") else "",
-                                   "%d accessions" % len(accs)] if x])
+    if _ref_rows:
+        _ref_total = 0
+        for _r in _ref_rows:
+            try:
+                _ref_total += int(_r.get("Length") or 0)
+            except (TypeError, ValueError):
+                pass
+        _nseg = len(_ref_rows)
+        _has_segments = any((r.get("Segment") or "").strip() for r in _ref_rows)
+        if _ref_kind == "RefSeq":
+            _seg_label = ("%d RefSeq segments" % _nseg) if _nseg > 1 else "RefSeq genome"
+        elif _has_segments:
+            _seg_label = ("%d reference segments" % _nseg) if _nseg > 1 else "reference segment"
+        else:
+            _seg_label = ("%d reference genomes" % _nseg) if _nseg > 1 else "reference genome"
+        meta = " · ".join([x for x in [
+            _fam, _gen,
+            _ref_rows[0].get("Molecule_type", "") or info.get("Molecule_type", ""),
+            _ref_rows[0].get("Topology", "") or info.get("Topology", ""),
+            _seg_label,
+            ("{:,} bp total".format(_ref_total) if _ref_total else ""),
+        ] if x])
+    else:
+        meta = " · ".join([x for x in [_fam, _gen, info.get("Molecule_type", ""),
+                                       info.get("Topology", ""),
+                                       (info.get("Length", "") + " bp") if info.get("Length", "") else "",
+                                       "%d reference genomes" % len(accs)] if x])
     if not meta:
         meta = "Coverage / evidence entity — no reference-genome profile in the current snapshot."
-    out = [dmc.Paper(id="profile-header", withBorder=True, p="md", radius="md", mb="md", children=[
-        dmc.Title(disp, order=3, c="#1a5276"),
+    _ref_total = 0
+    for _r in _ref_rows:
+        try:
+            _ref_total += int(_r.get("Length") or 0)
+        except (TypeError, ValueError):
+            pass
+    _n_segments = len(_ref_rows) if _ref_rows else len(accs)
+    _n_sf = len(_sf_pairs)
+    _kpis = [
+        _ref_kpi("Reference segments", _n_segments),
+        _ref_kpi("Total length", ("{:,} bp".format(_ref_total) if _ref_total else "—")),
+        _ref_kpi("CDS / proteins", len(proteins)),
+        _ref_kpi("3D models (ref/all)",
+                 ("%d / %d" % (len([s for s in _structs if (s.get("acc") or "") in _ref_pids]),
+                               len(_structs))) if _structs else "0"),
+        _ref_kpi("RNA records", len(_rna_recs)),
+        _ref_kpi("ScanFold", _n_sf),
+    ]
+    _data_href = "/explorer/?virus=%s&tab=table" % _urlq(name)
+    _full_href = ("/viruspage/sequence.html?v=" + _urlq(_slug)) if _slug else (
+        "/viruspage/sequence.html?q=" + _urlq(disp))
+    _action_links = [
+        _ref_link("Reference DB ↗", "/reference/?q=" + _urlq(disp)),
+        _ref_link("Reference Proteins ↗", _reference_species_url(disp)),
+        _ref_link("Sequence Features & RNA ↗", _features_url),
+        _ref_link("Protein Structures ↗", _atlas_url),
+        _ref_link("ScanFold ↗", _scanfold_url),
+        _ref_link("Full sequence page ↗", _full_href),
+        dmc.Anchor("All sequences in Data →", href=_data_href, size="sm", c="blue"),
+    ]
+    _hero_children = [
+        dmc.Group(justify="space-between", align="center",
+                  style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+            dmc.Group(gap="xs", align="center", children=[
+                dmc.Title(disp, order=3, c="#1a5276"),
+                dmc.Badge("Reference DB", color="teal", variant="filled", size="sm"),
+                dmc.Badge(_ref_kind or "Reference",
+                          color="teal" if _ref_kind == "RefSeq" else "blue",
+                          variant="light", size="sm"),
+            ]),
+            dmc.Text("Ref virus · reference-only view", size="xs", c="dimmed", fw=600),
+        ]),
         dmc.Text(meta, size="sm", c="dimmed", mt=4),
-    ])]
+    ]
+    if _ref_rows:
+        _hero_children.append(dmc.Group(
+            gap=6, mt="xs", style={"flexWrap": "wrap", "rowGap": "4px"},
+            children=[dmc.Badge("%s · %s" % ((r.get("Segment") or "genome"),
+                                             (r.get("Accession") or "")),
+                                color="gray", variant="light", size="sm")
+                      for r in _ref_rows[:12]]))
+    _hero_children.extend([
+        dmc.SimpleGrid(cols={"base": 2, "sm": 3, "md": 6}, spacing="xs", mt="sm",
+                       children=_kpis),
+        dmc.Group(gap="md", mt="sm", style={"flexWrap": "wrap", "rowGap": "6px"},
+                  children=_action_links),
+        dmc.Text("Ref virus shows the Reference DB record only. Full GenBank records, filters "
+                 "and exports are in the Data tab; the complete cited dossier is in the full profile.",
+                 size="xs", c="dimmed", mt=6),
+    ])
+    _nav_style = {"display": "inline-flex", "alignItems": "center",
+                  "padding": "3px 10px", "borderRadius": "999px",
+                  "fontSize": "12px", "fontWeight": 600, "color": "#1f6fa9",
+                  "background": "#eef4fb", "border": "1px solid #cfe0f2",
+                  "textDecoration": "none"}
+    _nav_defs = [("Reference DB", "ref-sequences")]
+    _nav_defs.append(("Genome map", "ref-genome"))
+    if proteins:
+        _nav_defs.append(("Proteins", "ref-proteins"))
+    if _rna_recs:
+        _nav_defs.append(("RNA structure", "ref-rna"))
+    if _structs:
+        _nav_defs.append(("Protein 3D", "ref-structures"))
+    if _sf_pairs:
+        _nav_defs.append(("ScanFold", "ref-scanfold"))
+    _nav = dmc.Group(gap="xs", style={"flexWrap": "wrap", "rowGap": "6px"},
+                     children=[html.A(_label, href="#" + _anchor, style=_nav_style)
+                               for _label, _anchor in _nav_defs])
+    out = [
+        dmc.Paper(id="profile-header", withBorder=True, p="md", radius="md", mb="md",
+                  children=_hero_children),
+        dmc.Paper(withBorder=True, p="xs", radius="md", mb="md", children=[
+            dmc.Group(gap="xs", align="center", style={"flexWrap": "wrap", "rowGap": "6px"},
+                      children=[dmc.Text("Jump to:", size="xs", c="dimmed", fw=700), _nav]),
+        ]),
+    ]
 
+    # VGV reference genome browser (curated tracks; primary = longest segment)
+    vgv_card = None
+    _vrows = (_VGV_ROWS_BY_SPECIES.get(canon.strip().lower())
+              or _VGV_ROWS_BY_SPECIES.get(name.strip().lower()) or [])
+    if _vrows:
+        _vrows = sorted(_vrows, key=lambda r: int(r.get("length") or 0), reverse=True)
+
+        def _vgv_url(r):
+            _a = r.get("acc")
+            return ("/tools/vgv/gb/?spe=%s&loc=%s:1..%d&track=seq+ref+pro+prodom&embed=1"
+                    % (_urlq(_a), _urlq(_a), int(r.get("length") or 0)))
+
+        _vrow = _vrows[0]
+        _vurl = _vgv_url(_vrow)
+        _vgv_children = [
+            dmc.Group(justify="space-between", align="center", mb="xs",
+                      style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+                dmc.Group(gap="xs", align="center", children=[
+                    dmc.Title("Reference Genome Browser", order=5),
+                    dmc.Badge("VGV", color="teal", variant="light", size="sm"),
+                    dmc.Badge("interactive", color="blue", variant="light", size="sm"),
+                ]),
+                dmc.Anchor("open in new tab ↗", href=_vurl, target="_blank", size="sm", c="blue"),
+            ]),
+            dmc.Text("Curated reference track: %s · %s · %s bp. Sequence / CDS / Protein / Pfam / GC tracks; "
+                     "zoom, crosshairs, Save Image. VGV tracks may use a different reference isolate "
+                     "than the RefSeq record above."
+                     % (_vrow.get("segment") or "genome", _vrow.get("acc") or "",
+                        "{:,}".format(int(_vrow.get("length") or 0))),
+                     size="xs", c="dimmed", mb="xs"),
+            html.Iframe(src=_vurl, title="VGV reference genome browser",
+                        style={"width": "100%", "height": "680px", "border": "1px solid #e3e8ee",
+                               "borderRadius": "8px", "background": "#fff"}),
+        ]
+        if len(_vrows) > 1:
+            _vgv_children.append(dmc.Group(
+                gap=6, mt="xs", align="center", style={"flexWrap": "wrap", "rowGap": "5px"},
+                children=[dmc.Text("Other reference segments:", size="xs", c="dimmed")] + [
+                    dmc.Anchor("%s · %s ↗" % (r.get("segment") or "genome", r.get("acc") or ""),
+                               href=_vgv_url(r), target="_blank",
+                               style={"fontSize": "11.5px", "fontWeight": 600, "color": "#1f6fa9",
+                                      "background": "#e7f1fa", "border": "1px solid #bcd8f0",
+                                      "borderRadius": "4px", "padding": "2px 8px",
+                                      "textDecoration": "none"})
+                    for r in _vrows[1:]]))
+        vgv_card = dmc.Paper(withBorder=True, p="md", radius="md", mb="md",
+                             children=_vgv_children)
+
+
+
+    download_card = None
     if accs:
         rows = []
         # 下载按钮：每种文件给一个可辨识的颜色（旧版 gff3/gb 用 gray，看起来像禁用）。
@@ -3774,14 +4379,17 @@ def _build_profile_uncached(name):
                         "textDecoration": "none", "lineHeight": "1.5",
                     }))
             rows.append(dmc.Group(gap=6, children=btns, mb=4))
-        out.append(dmc.Paper(withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Title("Genome Annotation Downloads (%d)" % len(accs), order=5, mb="sm"),
-            *rows]))
+        download_card = dmc.Paper(withBorder=True, p="md", radius="md", mb="md", children=[
+            dmc.Title("Reference Genome Downloads (%d)" % len(accs), order=5, mb="xs"),
+            dmc.Text("Genome / CDS / protein / GFF3 / GenBank for the reference segment(s).",
+                     size="xs", c="dimmed", mb="sm"),
+            *rows])
 
     # Genome Map: gbdraw 离线 SVG 优先（41.genome_maps 批量产物，nginx /data/genome_maps/ 提供）。
     # 拓扑按 GenBank LOCUS 圈/线不混；节段各一张 SVG；多节段物种另有 panel 合图。
     # index 键为 ICTV 名而 Explorer 传 NCBI 名 → canon（Species_ICTV）优先、name 兜底；
     # 两查都未命中才回落到下面的 plotly 现画。
+    map_card = None
     _gm = _genome_maps_lookup(canon) or _genome_maps_lookup(name)
     _segs = (_gm.get("segments") or []) if _gm else []
     _gm_main = (_gm.get("panel") or (_segs[0].get("svg") if _segs else "")) if _gm else ""
@@ -3816,18 +4424,22 @@ def _build_profile_uncached(name):
         _tip = ("Topology follows each GenBank LOCUS — circular/linear never forced. Click a chip to open the full-size SVG."
                 if _gm.get("segmented") else
                 "Topology follows the GenBank LOCUS — circular and linear are never forced.")
-        out.append(dmc.Paper(id="profile-genome", withBorder=True, p="md", radius="md", mb="md", children=[
+        map_card = dmc.Paper(id="profile-genome", withBorder=True, p="md", radius="md", mb="md", children=[
             dmc.Group(justify="space-between", align="center", style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
-                dmc.Group(gap="xs", align="center", children=[dmc.Title("Genome Map", order=5), *_badges]),
+                dmc.Group(gap="xs", align="center", children=[dmc.Title("Genome map & annotation", order=5), *_badges]),
                 html.A("open SVG ↗", href=_GM_BASE_URL + _gm_main, target="_blank",
                        style={"fontSize": "12px", "color": "#1f6fa9"}),
             ]),
             dmc.Text(_tip, size="xs", c="dimmed", mb="xs"),
             html.Img(src=_GM_BASE_URL + _gm_main, alt="gbdraw genome map",
-                     style={"maxWidth": "min(680px, 100%)", "width": "100%", "height": "auto",
+                     style={"maxWidth": ("min(680px, 100%)" if _gm.get("segmented")
+                                         else ("min(460px, 100%)" if _gm.get("topology") == "circular"
+                                               else "min(600px, 100%)")),
+                            "width": "100%", "height": "auto", "maxHeight": "520px",
+                            "objectFit": "contain",
                             "display": "block", "margin": "6px auto 10px"}),
             dmc.Group(gap=5, style={"flexWrap": "wrap", "rowGap": "5px"}, children=_chips),
-        ]))
+        ])
     else:
         # Genome Map: one per distinct structure (segment), deduplicated by isolate. Viroids (no CDS) show genome backbone only.
         seg_with_feats = segments
@@ -3858,57 +4470,128 @@ def _build_profile_uncached(name):
                         xaxis=dict(visible=False, scaleanchor="y", scaleratio=1, fixedrange=True),
                         yaxis=dict(visible=False, fixedrange=True))
                     graphs.append(dcc.Graph(responsive=True, figure=fig, config={"displayModeBar": False, "responsive": True}, style={"height": "240px"}))
-            gtitle = "Genome Map (%d segments/sequences)" % len(segments) if len(segments) > 1 else "Genome Map"
+            gtitle = ("Genome map & annotation (%d segments)" % len(segments)
+                      if len(segments) > 1 else "Genome map & annotation")
             tip = "Colored arrows = CDS, top row = plus strand / bottom row = minus strand. Hover for product and position. Multiple isolates of the same segment merged." if has_any_cds else "Viroid — no CDS features; genome backbone only."
-            out.append(dmc.Paper(id="profile-genome", withBorder=True, p="md", radius="md", mb="md", children=[
+            map_card = dmc.Paper(id="profile-genome", withBorder=True, p="md", radius="md", mb="md", children=[
                 dmc.Title(gtitle, order=5, mb="xs"),
                 dmc.Text(tip, size="xs", c="dimmed", mb="xs"),
-            *graphs]))
+            *graphs])
 
-    if proteins:
-        out.append(dmc.Paper(withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Title("Proteins (%d)" % len(proteins), order=5, mb="sm"),
-            dash_table.DataTable(
-                data=proteins,
-                columns=[{"name": "Segment/Sequence", "id": "segment"}, {"name": "Product", "id": "product"},
-                         {"name": "Position", "id": "position"}, {"name": "Protein ID", "id": "protein_id"}],
-                page_size=20, style_table={"overflowX": "auto"},
-                style_cell={"fontSize": "12px", "padding": "6px", "textAlign": "left"},
-                style_header={"backgroundColor": "#f1f3f5", "fontWeight": "bold"})]))
-
-    if papers:
-        items = []
-        for p in papers:
-            items.append(html.Div(style={"padding": "6px 0", "borderBottom": "1px solid #f0f0f0", "fontSize": "13px"}, children=[
-                dmc.Badge(str(p.get("year", "")), color="green", variant="light", size="sm"),
-                # dcc.Link 在 Dash 4.3 里不接受 rel，用原生 html.A 才能带上 noopener
-                html.A(" " + str(p.get("title", "")), href="https://pubmed.ncbi.nlm.nih.gov/%s" % p.get("pmid", ""),
-                       target="_blank", rel="noopener noreferrer",
-                       style={"color": "#1a5276", "fontWeight": 600, "textDecoration": "none"}),
-                html.Div("%s · %s" % (p.get("journal", ""), p.get("first_author", "")), style={"color": "#888", "fontSize": "11px"}),
-            ]))
-        out.append(dmc.Paper(id="profile-literature", withBorder=True, p="md", radius="md", mb="md", children=[
-            dmc.Title("Related Literature (%d)" % len(papers), order=5, mb="sm"), *items]))
-
+    protein_card = _ref_proteins_card(
+        proteins, _reference_species_url(disp),
+        [x for x in (disp, canon, name) if x])
     from urllib.parse import quote as _q
     links = [
         dmc.Anchor("Vector-Host Relations (/vector/) →",
                    href="/vector/?virus=" + _q(disp), target="_blank", size="sm", c="blue"),
         dmc.Anchor("3D structures (/structures3d/) →",
                    href="/structures3d/rvpsd.html?species=" + _q(disp), target="_blank", size="sm", c="blue"),
-        dmc.Anchor("Reference entry (/reference/) →", href="/reference/", target="_blank", size="sm", c="blue"),
+        dmc.Anchor("Reference proteins (/reference/protein/) →",
+                   href=_reference_species_url(disp), target="_blank", size="sm", c="blue"),
         dmc.Anchor("REST API (/api/v1/search) →",
                    href="/api/v1/search?q=" + _q(disp), target="_blank", size="sm", c="blue"),
     ]
     if pc > 0:
         links.insert(1, dmc.Anchor("Primer Database (%d records) →" % pc,
                                    href="/primers/search?q=" + _q(disp), target="_blank", size="sm", c="blue"))
-    out.append(dmc.Paper(id="profile-resources", withBorder=True, p="md", radius="md", children=[
-        dmc.Title("Related Resources", order=5, mb="sm"),
-        dmc.Group(gap="md", style={"flexWrap": "wrap", "rowGap": "6px"}, children=links)]))
+    resources_card = dmc.Paper(id="profile-resources", withBorder=True, p="md", radius="md", children=[
+        dmc.Title("Related Resources", order=5, mb="xs"),
+        dmc.Text("Literature, symptoms and the complete cited dossier are in the full profile.",
+                 size="xs", c="dimmed", mb="sm"),
+        dmc.Group(gap="md", style={"flexWrap": "wrap", "rowGap": "6px"}, children=links)])
+
+    # Ref virus layout: summary → modules → reference browser/map → CDS/PEP →
+    # RNA → protein 3D → ScanFold → downloads/resources.
+    ref_seq_card = _ref_sequences_card(
+        _ref_rows, _ref_kind, _ref_seq_map, _files_by_acc,
+        "/reference/?q=" + _urlq(disp))
+    rna_card = _ref_rna_card(_ref_rows, _rna_json, _features_url, _scanfold_url, _slug)
+    struct_card = _ref_structures_card(_structs, _ref_pids, disp, _atlas_url)
+    sf_card = _ref_scanfold_card(_ref_rows, _SCANFOLD_BY_ACC, _features_url)
+    _genome_children = [c for c in (map_card, vgv_card) if c]
+    genome_section = (html.Div(id="ref-genome", style={"scrollMarginTop": "80px"},
+                               children=_genome_children) if _genome_children else None)
+
+    for _card in (ref_seq_card, genome_section, protein_card, rna_card,
+                  struct_card, sf_card):
+        if _card is not None:
+            out.append(_card)
+    if download_card or resources_card:
+        out.append(dmc.Grid(gutter="md", children=[
+            dmc.GridCol(span={"base": 12, "lg": 7},
+                        children=[download_card] if download_card else []),
+            dmc.GridCol(span={"base": 12, "lg": 5},
+                        children=[resources_card]),
+        ]))
     return out
 
 _LAYOUT_DEFAULT_VIRUS = "Potato spindle tuber viroid"
+
+# ── 维度探索入口（/explore/ 静态页的元数据）────────────────────────────────
+# 全库探索按国家/宿主/分子类型/节段/症状/科属/媒介/传播/管控拆成独立页面；
+# Explorer 首屏不再默认落在「一个病毒的多个模块」，而是这张维度导航。
+_EXPLORE_INDEX = {}
+try:
+    with open(os.path.join(_PROFILE_BASE, "docs", "data", "explore", "explore_index.json"),
+              encoding="utf-8") as _efh:
+        _EXPLORE_INDEX = json.load(_efh)
+except Exception as _e:
+    print("Explore index unavailable (run 46.explore_hub/build_index.py):", _e)
+
+
+def _explore_launch_cards():
+    """Eleven dimension cards for the Explorer landing tab (static links)."""
+    dims = _EXPLORE_INDEX.get("dimensions", {})
+    totals = _EXPLORE_INDEX.get("totals", {})
+
+    def _n(dim):
+        return len((dims.get(dim) or {}).get("rows") or [])
+
+    items = [
+        ("taxonomy", "taxonomy", "📚", "Family / genus", "病毒科 / 属",
+         ("%s families · %s genera" % (format(totals.get("families", 0), ","),
+                                        format(totals.get("genera", 0), ",")))
+         if totals else "ICTV taxonomy"),
+        ("structure", "structure", "🧩", "Genome structure", "节段 / 非节段",
+         ("%d classes" % _n("structure")) if _n("structure") else "segmented vs not"),
+        ("genome", "genome", "🧬", "Molecular type", "分子类型",
+         ("%d types" % _n("genome")) if _n("genome") else "dsDNA / ssRNA …"),
+        ("time", "time", "⏳", "Time period", "时间段",
+         ("%d years" % _n("time")) if _n("time") else "year · decade"),
+        ("country", "countries", "🌍", "Country / region", "国家 / 地区",
+         ("%d countries" % _n("country")) if _n("country") else "map + table"),
+        ("host", "hosts", "🌱", "Host plant", "宿主植物",
+         ("%d hosts" % _n("host")) if _n("host") else "host range"),
+        ("symptom", "symptoms", "🍂", "Symptom", "症状",
+         ("%d labels" % _n("symptom")) if _n("symptom") else "field symptoms"),
+        ("vector", "vectors", "🐛", "Vector", "媒介",
+         ("%d vectors" % _n("vector")) if _n("vector") else "arthropods / nematodes"),
+        ("transmission", "transmission", "🔁", "Transmission mode", "传播方式",
+         ("%d routes" % _n("transmission")) if _n("transmission") else "vector · seed · sap"),
+        ("control", "control", "🛡️", "Control & regulation", "管控方式",
+         ("%d strategies" % _n("control")) if _n("control") else "control · quarantine"),
+        ("quarantine", "quarantine", "🚨", "Quarantine viruses", "检疫病毒",
+         ("%d viruses" % _n("quarantine")) if _n("quarantine") else "quarantine · RNQP"),
+    ]
+    cards = [
+        dmc.Anchor(
+            href="/explore/%s/" % path, target="_blank", underline="never",
+            style={"display": "block", "color": "inherit"},
+            children=dmc.Card(
+                withBorder=True, shadow="xs", p="md", radius="md",
+                style={"height": "100%", "cursor": "pointer"},
+                children=[
+                    dmc.Text(icon + "  " + title, fw=700, size="sm"),
+                    dmc.Text(zh, size="xs", c="dimmed"),
+                    dmc.Text(count, size="xs", c="teal", mt="xs"),
+                ],
+            ),
+        )
+        for _dim, path, icon, title, zh, count in items
+    ]
+    return dmc.SimpleGrid(cols={"base": 1, "sm": 2, "md": 3}, spacing="sm", children=cards)
+
 
 app.layout = dmc.MantineProvider(
     theme={
@@ -3931,6 +4614,7 @@ app.layout = dmc.MantineProvider(
             dcc.Store(id="sidebar-collapsed", data=False),
             # URL 同步落点（clientside 只写 history）
             dcc.Store(id="url-sync-store"),
+            html.Div(id="profile-toc-dummy", style={"display": "none"}),
 
             # 数据版本徽章（右上）
             html.Div(
@@ -4190,9 +4874,31 @@ app.layout = dmc.MantineProvider(
                         dmc.Paper(
                             withBorder=True, shadow="sm", p="md", radius="md",
                             children=[
+                            # 维度探索入口：Explorer 保留「检索 + 单病毒下钻」，但全库
+                            # 探索按国家/宿主/分子类型/节段/症状/科属/媒介/传播/管控
+                            # 拆成独立页面，单病毒详情交给 /viruspage/ 与 /taxa/。
+                            dmc.Alert(
+                                dmc.Group(
+                                    justify="space-between", align="center",
+                                    style={"flexWrap": "wrap", "rowGap": "6px"},
+                                    children=[
+                                        dmc.Text(
+                                            "Browse by dimension instead of by virus: country · time period · "
+                                            "host · molecular type · genome structure · symptom · family/genus · "
+                                            "vector · transmission · control.",
+                                            size="sm"),
+                                        dmc.Anchor("Open Explore hub →", href="/explore/",
+                                                   target="_blank", size="sm", fw=700),
+                                    ],
+                                ),
+                                color="teal", variant="light", mb="sm",
+                            ),
+                            # 多物种检索提示条：Variation / Primers 是单物种视图，
+                            # 这里明确指向 Compare 对照表，避免用户以为面板坏了。
+                            html.Div(id="multi-virus-banner"),
                             dmc.Tabs(
                                         id="main-tabs",
-                                        value="profile",
+                                        value="explore",
                                         # 横排标签用短名以适配右侧内容列宽度（<1280 屏会换行，
                                         # 完整语义保留在各面板标题里）。
                                         keepMounted=True,
@@ -4201,19 +4907,54 @@ app.layout = dmc.MantineProvider(
                                                 mb="md",
                                                 children=[
                                                     # 标签用短名，完整语义保留在各面板标题里
-                                                    # AI Summary 已迁到 /viruspage/（单病毒档案），
-                                                    # Explorer 不再占用一个主标签；?ai= 深链会重定向。
-                                                    dmc.TabsTab("Quick view", value="profile", leftSection="🦠"),
+                                                    # 默认落在「维度探索」而不是某个病毒的模块；
+                                                    # 单病毒内容由 Ref virus / Data / … 下钻或跳 /viruspage/。
+                                                    dmc.TabsTab("Explore", value="explore", leftSection="🧭"),
+                                                    dmc.TabsTab("Ref virus", value="profile", leftSection="🦠"),
+                                                    dmc.TabsTab("Compare", value="compare", leftSection="⚖️"),
                                                     dmc.TabsTab("Data", value="table", leftSection="📋"),
                                                     dmc.TabsTab("Trends", value="trends", leftSection="📊"),
                                                     dmc.TabsTab("Variation", value="mutation", leftSection="🧬"),
                                                     dmc.TabsTab("Primers", value="primers", leftSection="🧪"),
                                                     dmc.TabsTab("Hosts", value="host", leftSection="🌿"),
-                                                    dmc.TabsTab("Vectors", value="vector", leftSection="🐛"),
-                                                    dmc.TabsTab("Protein Structure", value="structure", leftSection="🧊")
+                                                    dmc.TabsTab("Vectors", value="vector", leftSection="🐛")
                                                 ]
                                             ),
-                                            
+
+                                            # ── 维度探索首屏 ──────────────────────────────
+                                            # 读 /explore/ 的同一份索引，保证 Explorer 里的
+                                            # 数字与静态维度页一致；索引缺失时只显示入口不发假数。
+                                            dmc.TabsPanel(
+                                                value="explore",
+                                                id="explore-panel",
+                                                children=[
+                                                    dmc.Group(
+                                                        justify="space-between", align="center",
+                                                        mb="xs", style={"flexWrap": "wrap", "rowGap": "6px"},
+                                                        children=[
+                                                            dmc.Title("Explore by dimension", order=3),
+                                                            dmc.Badge("Start here", color="teal",
+                                                                      variant="light", size="sm"),
+                                                        ],
+                                                    ),
+                                                    dmc.Text(
+                                                        "Start from a dimension — country, time period, host, "
+                                                        "molecular type, genome structure, symptom, family/genus, "
+                                                        "vector, transmission or control — instead of from one virus. "
+                                                        "Each page aggregates the whole database and links back "
+                                                        "to the viruses behind every number. Single-virus dossiers "
+                                                        "live in /viruspage/; taxonomy pages live in /taxa/.",
+                                                        size="sm", c="dimmed", mb="md"),
+                                                    _explore_launch_cards(),
+                                                    dmc.Divider(my="lg"),
+                                                    dmc.Text(
+                                                        "Advanced multi-virus query and per-virus drill-down "
+                                                        "(Ref virus / Data / Trends / Variation / Primers / Hosts / "
+                                                        "Vectors) remain in the tabs to the right of Explore.",
+                                                        size="xs", c="dimmed"),
+                                                ],
+                                            ),
+
                                             # Spatiotemporal Trends Panel
                                             dmc.TabsPanel(
                                                 value="trends",
@@ -4347,6 +5088,9 @@ app.layout = dmc.MantineProvider(
                                                             )
                                                         ]
                                                     ),
+                                                    # 多物种比对表：跨物种不能共用一套坐标，先把各物种的
+                                                    # 序列数 / 完整度 / 长度摆在一起，再让用户挑一个开 MSA。
+                                                    html.Div(id="variation-compare"),
                                                     dmc.Text(
                                                         "Based on real GenBank full-genome sequences. Global pairwise alignment maps multiple "
                                                         "sequences of the same species onto a reference coordinate system. "
@@ -4384,7 +5128,25 @@ app.layout = dmc.MantineProvider(
                                                     dcc.Loading(
                                                         type="dot", color="#12b886",
                                                         children=html.Div(id="hotspot-primer-content")
-                                                    )
+                                                    ),
+                                                    dmc.Paper(withBorder=True, p="md", radius="md", mb="md", children=[
+                                                        dmc.Group(justify="space-between", align="center", mb="xs",
+                                                                  style={"flexWrap": "wrap", "rowGap": "6px"}, children=[
+                                                            dmc.Group(gap="xs", align="center", children=[
+                                                                dmc.Title("VGV Multiple Alignment & Phylogenetic Tree", order=5),
+                                                                dmc.Badge("VGV", color="teal", variant="light", size="sm"),
+                                                            ]),
+                                                            dmc.Anchor("open full viewer ↗", id="variation-vgv-open",
+                                                                       href="#", target="_blank", size="sm", c="blue"),
+                                                        ]),
+                                                        dmc.Text("Conservation / diversity tracks and phylogenetic tree rendered by the embedded VGV multi-alignment module, "
+                                                                 "built from the current species' GenBank sequences (MAFFT + FastTree). Loading may take a few seconds for 30 sequences.",
+                                                                 size="xs", c="dimmed", mb="xs"),
+                                                        html.Iframe(id="variation-vgv-frame", title="VGV multiple alignment and tree",
+                                                                    style={"width": "100%", "height": "900px",
+                                                                           "border": "1px solid #e3e8ee",
+                                                                           "borderRadius": "8px", "background": "#fff"}),
+                                                    ]),
                                                 ]
                                             ),
 
@@ -4477,16 +5239,20 @@ app.layout = dmc.MantineProvider(
                                                 children=[
                                                     dmc.Title("Virus Primer Design Results", order=3, mb="md"),
                                                     dmc.Text(
-                                                        "Primers designed from the reference set. Follows the left-hand filter; pick a species below to narrow.",
+                                                        "Primers designed from the reference set. The table below follows the left-hand "
+                                                        "filter and ranks species by curated primer coverage; pick one species for its full pair table.",
                                                         size="sm", c="dimmed", mb="md"
                                                     ),
+                                                    # 多物种引物覆盖表：逐物种单选用一个 Select 时，其余物种
+                                                    # 的引物数量完全不可见；这里先把覆盖度摆出来再下钻。
+                                                    html.Div(id="primers-summary"),
                                                     # 原先这个面板没有自己的选择器，靠 Genome-Wide Variation
                                                     # 的 mutation-virus-select 驱动 —— 用户在 Primer Tab 上
                                                     # 根本看不到那个控件。改为独立选择器，由筛选联动同步。
                                                     dmc.Select(
                                                         id="primers-virus-select",
-                                                        label="Virus species",
-                                                        placeholder="All species (first 500 rows)",
+                                                        label="Virus species (pick one for the full pair table)",
+                                                        placeholder="Pick a species — coverage summary above",
                                                         data=[], value=None,
                                                         searchable=True, clearable=True, mb="md",
                                                         style={"maxWidth": 620}
@@ -4538,44 +5304,6 @@ app.layout = dmc.MantineProvider(
                                                     ),
                                                     html.Div(id="vector-content", children=[
                                                         dmc.Text("Loading vector data...", size="sm", c="dimmed")
-                                                    ])
-                                                ]
-                                            ),
-
-                                            # Protein Structure (3D models from 14.rvpsd_structures)
-                                            dmc.TabsPanel(
-                                                value="structure",
-                                                id="structure-panel",
-                                                children=[
-                                                    dmc.Group(
-                                                        justify="space-between",
-                                                        mb="md",
-                                                        children=[
-                                                            dmc.Title("Protein Structure (3D models)", order=3),
-                                                            dmc.Anchor("Open full 3D browser →",
-                                                                       href="/structures3d/rvpsd.html",
-                                                                       target="_blank", size="sm")
-                                                        ]
-                                                    ),
-                                                    dmc.Text(
-                                                        "3D protein models built by the platform's Protein Structure module "
-                                                        "(AF3 / Modeller / SELF / RVPSD / VAD / PDB / AFDB). The selector lists every "
-                                                        "species with at least one model and defaults to the left-hand filter when "
-                                                        "that filter contains a covered species. Viroids and satellites have no "
-                                                        "protein models and are not listed; open a model below in the full "
-                                                        "Molstar viewer.",
-                                                        size="sm", c="dimmed", mb="md"
-                                                    ),
-                                                    dmc.Select(
-                                                        id="structure-virus-select",
-                                                        label="Virus species",
-                                                        placeholder="Search species name...",
-                                                        data=[], value=None,
-                                                        searchable=True, clearable=True, mb="md",
-                                                        style={"maxWidth": 720}
-                                                    ),
-                                                    html.Div(id="structure-content", children=[
-                                                        dmc.Text("Loading protein structure data...", size="sm", c="dimmed")
                                                     ])
                                                 ]
                                             ),
@@ -4648,8 +5376,6 @@ app.layout = dmc.MantineProvider(
                                                                    variant="light", color="lime", radius="xl"),
                                                         dmc.Button("Vectors", id="jump-ai-vectors", size="compact-xs",
                                                                    variant="light", color="lime", radius="xl"),
-                                                        dmc.Button("Structure", id="jump-ai-structure", size="compact-xs",
-                                                                   variant="light", color="indigo", radius="xl"),
                                                         dmc.Anchor("Symptoms ↗", id="jump-ai-symptoms",
                                                                    href="/photos/", target="_blank", size="xs",
                                                                    variant="light", c="pink",
@@ -4680,8 +5406,8 @@ app.layout = dmc.MantineProvider(
                                                         mb="xs", style={"flexWrap": "wrap", "rowGap": "6px"},
                                                         children=[
                                                             dmc.Group(gap="xs", align="center", children=[
-                                                                dmc.Title("Quick view", order=3),
-                                                                dmc.Badge("Explorer context", color="blue", variant="light", size="sm"),
+                                                                dmc.Title("Ref virus", order=3),
+                                                                dmc.Badge("Reference DB", color="teal", variant="filled", size="sm"),
                                                             ]),
                                                             dmc.Anchor(
                                                                 "Open full profile · 病毒全档 ↗",
@@ -4693,12 +5419,12 @@ app.layout = dmc.MantineProvider(
                                                             ),
                                                         ],
                                                     ),
-                                                    dmc.Text("Reference-sequence quick view: genome annotation downloads, genome map, CDS/protein table, related literature and resources. Pick one or more species to stack summaries. For the complete cited dossier (diseases, symptoms, photos, regulations, outbreak, DPV/EPPO), open the full profile.",
+                                                    dmc.Text("Reference DB record for this virus: reference sequences, genome map & annotation, CDS/PEP, RNA secondary structure, protein structures and ScanFold summary. Full GenBank records, filters and exports are in the Data tab; the complete cited dossier is in the full profile.",
                                                              size="sm", c="dimmed", mb="md"),
                                                     html.Div(id="ai-redirect-dummy", style={"display": "none"}),
                                                     dmc.MultiSelect(
                                                         id="profile-select",
-                                                        label="Display virus species (defaults to the most abundant; pick one or more to compare)",
+                                                        label="Display reference virus (defaults to the most abundant; add more to compare reference genomes)",
                                                         placeholder="Search species name...",
                                                         data=[],
                                                         value=[],
@@ -4708,6 +5434,41 @@ app.layout = dmc.MantineProvider(
                                                     html.Div(id="profile-content", children=[
                                                         dmc.Text("Please select a virus species above.", size="sm", c="dimmed")
                                                     ])
+                                                ]
+                                            ),
+
+                                            # ── Multi-virus comparison（differential 式结果对照）──
+                                            # 左侧选中多个物种时，逐个 Tab 各看一个物种会丢失整体；
+                                            # 这里把每个物种的序列量、年份/国家覆盖、宿主、媒介、
+                                            # 引物、MSA 可用性并排，并提供单物种深链下钻。
+                                            dmc.TabsPanel(
+                                                value="compare",
+                                                id="compare-panel",
+                                                children=[
+                                                    dmc.Group(
+                                                        justify="space-between", align="center",
+                                                        mb="xs", style={"flexWrap": "wrap", "rowGap": "6px"},
+                                                        children=[
+                                                            dmc.Title("Multi-virus comparison", order=3),
+                                                            dmc.Badge("Differential-style result view", color="teal",
+                                                                      variant="light", size="sm"),
+                                                        ],
+                                                    ),
+                                                    dmc.Text(
+                                                        "One row per virus in the current filter (alias spellings are merged). "
+                                                        "Records, years, countries and completeness come from the filtered GenBank dataset; "
+                                                        "hosts from virus_host_range.tsv; vectors from virus_vector_merged.json; primers from "
+                                                        "primer_reference.tsv. Variation (MSA) is per species — open a row's MSA link to "
+                                                        "analyze that species; cross-species alignment to one reference is not attempted.",
+                                                        size="sm", c="dimmed", mb="md",
+                                                    ),
+                                                    dcc.Loading(
+                                                        type="cube", color="#12b886",
+                                                        children=html.Div(id="compare-content", children=[
+                                                            dmc.Text("Open this tab to build the comparison table…",
+                                                                     size="sm", c="dimmed"),
+                                                        ]),
+                                                    ),
                                                 ]
                                             )
                                         ]
@@ -4815,11 +5576,16 @@ def _url_shows_results(search):
 
 
 # ?tab= 深链：值 = 上方 dmc.TabsTab 的 value；兼容常见别名与大小写。
-_TAB_VALUES = ("profile", "table", "trends", "mutation", "primers",
-               "host", "vector", "structure")
+_TAB_VALUES = ("explore", "profile", "compare", "table", "trends", "mutation",
+               "primers", "host", "vector")
 _TAB_ALIASES = {
+    "explore": "explore", "dimensions": "explore", "hub": "explore",
     "profile": "profile", "quickview": "profile", "quick-view": "profile",
+    "ref": "profile", "refvirus": "profile", "ref-virus": "profile",
     "ai": "profile",
+    # 多物种检索 → 对照表（differential 式结果视图）
+    "compare": "compare", "comparison": "compare", "multi": "compare",
+    "multi-virus": "compare", "multivirus": "compare",
     "table": "table", "data": "table", "records": "table",
     "trends": "trends", "trend": "trends", "spatiotemporal": "trends",
     "mutation": "mutation", "mutations": "mutation", "variation": "mutation",
@@ -4827,8 +5593,9 @@ _TAB_ALIASES = {
     "primers": "primers", "primer": "primers",
     "host": "host", "hosts": "host",
     "vector": "vector", "vectors": "vector",
-    "structure": "structure", "protein": "structure",
-    "protein-structure": "structure", "protein_structure": "structure",
+    # Protein Structure 标签页已移除；旧深链回到 Quick view 的蛋白表。
+    "structure": "profile", "protein": "profile",
+    "protein-structure": "profile", "protein_structure": "profile",
 }
 
 
@@ -5191,6 +5958,567 @@ _PIPE_CACHE = OrderedDict()
 _PIPE_CACHE_MAX = 24               # 单份 ~1-3MB（表格 + 选择器候选）
 _TRENDS_AGG_CACHE = OrderedDict()  # sig → {物种: {"y","c","yc"}}，全库份 ~1.1MB
 _TRENDS_AGG_CACHE_MAX = 8
+
+
+# ── 多物种对照（Compare / Variation / Primers 共用）──────────────────────────
+# 背景：左侧 Target Virus Species 可以多选，但 MSA 与引物详情天然是「单物种」
+# 视图。旧实现下多选 3 个物种时，Variation 只悄悄画其中一个、Primers 只列一个
+# 物种的引物，其余物种的数据情况完全不可见。这里按物种把当前筛选结果汇总成
+# differential 式对照表：序列量 / 年份 / 国家 / 宿主 / 媒介 / 引物 / MSA 可用性
+# 并排展示，再用深链下钻到单物种 Tab。
+_COMPARE_CACHE = OrderedDict()   # filter signature → {organism: summary}
+_COMPARE_CACHE_MAX = 4
+_COMPARE_MAX_ROWS = 120
+_HOST_INDEX = None
+_HOST_INDEX_LOCK = threading.Lock()
+
+
+def _host_range_index():
+    """Parse virus_host_range.tsv once: lower species → {genera, species} counts."""
+    global _HOST_INDEX
+    if _HOST_INDEX is not None:
+        return _HOST_INDEX
+    with _HOST_INDEX_LOCK:
+        if _HOST_INDEX is not None:
+            return _HOST_INDEX
+        idx = {}
+        try:
+            data_dir = os.path.dirname(_cfgmod.PIPELINE_OUTPUTS.get("full_tsv", ""))
+            path = os.path.join(data_dir, "host_analysis", "virus_host_range.tsv")
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as fh:
+                    for row in csv.DictReader(fh, delimiter="\t"):
+                        sp = (row.get("Species") or "").strip().lower()
+                        if not sp:
+                            continue
+                        hosts = [h.strip() for h in (row.get("Host_List") or "").split(";") if h.strip()]
+                        genera = {h.split()[0] for h in hosts if h.split()}
+                        idx[sp] = {"genera": len(genera), "species": len(set(hosts))}
+            print("Host range index ready: %d species" % len(idx))
+        except Exception as exc:
+            print("Host range index failed: %s" % exc)
+        _HOST_INDEX = idx
+    return _HOST_INDEX
+
+
+def _host_stats_for(organism):
+    idx = _host_range_index()
+    best = None
+    for name in _lookup_names(organism):
+        rec = idx.get((name or "").strip().lower())
+        if rec and (best is None or rec["species"] > best["species"]):
+            best = rec
+    return best
+
+
+def _primer_offset_set(organism):
+    """Primer rows for a species, alias-aware. Offset set dedupes alias overlap."""
+    want = set()
+    for name in _lookup_names(organism):
+        key = (name or "").strip().lower()
+        if key in _PRIMER_OFFSETS:
+            want.update(_PRIMER_OFFSETS[key])
+    return want
+
+
+def _vector_records_for(members):
+    """Alias members may resolve to the same canonical vector record — dedupe."""
+    seen = {}
+    for name in members:
+        rec = _vector_lookup(name)
+        if rec:
+            seen[rec.get("canonical_name") or name] = rec
+    return list(seen.values())
+
+
+def _summarize_species(df):
+    """Per-Organism aggregates for the comparison table (already-filtered frame)."""
+    out = {}
+    if df is None or len(df) == 0:
+        return out
+    for org, g in df.groupby("Organism", sort=False):
+        years = pd.to_numeric(g["Year"], errors="coerce").dropna()
+        countries = g["Country"].dropna()
+        countries = countries[countries != "Unknown"]
+        lengths = pd.to_numeric(g["FullSequenceLength"], errors="coerce").dropna()
+        fam = "Unknown"
+        for val in g["Family"].dropna().tolist():
+            if val and val != "Unknown":
+                fam = str(val)
+                break
+        segs = set()
+        if "Segment_std" in g.columns:
+            segs = {str(s) for s in g["Segment_std"].dropna().tolist() if str(s).strip()}
+        out[str(org)] = {
+            "n": int(len(g)),
+            "year_min": int(years.min()) if len(years) else None,
+            "year_max": int(years.max()) if len(years) else None,
+            "countries": int(countries.nunique()),
+            "country_set": frozenset(countries.unique().tolist()),
+            "complete": int((g["Completeness"] == "complete").sum()),
+            "len_min": int(lengths.min()) if len(lengths) else None,
+            "len_max": int(lengths.max()) if len(lengths) else None,
+            "family": fam,
+            "segments": len(segs),
+        }
+    return out
+
+
+def _species_summary_cached(sig, host, countries, categories, families,
+                            viruses, completeness, year_range, year_source,
+                            filter_na, q):
+    hit = _COMPARE_CACHE.get(sig)
+    if hit is not None:
+        return hit
+    df = _apply_filters(host, countries, categories, families, viruses,
+                        completeness, year_range, year_source, filter_na, q=q)
+    hit = _summarize_species(df)
+    _COMPARE_CACHE[sig] = hit
+    while len(_COMPARE_CACHE) > _COMPARE_CACHE_MAX:
+        _COMPARE_CACHE.pop(next(iter(_COMPARE_CACHE)))
+    return hit
+
+
+def _comparison_scope(virus_counts, focused):
+    """Rows for the comparison views.
+
+    - focused (left Target Virus Species) non-empty → one row per selected name;
+      members = alias spellings that survived the current filter.
+    - otherwise → every organism in the filtered result, ranked by record count.
+    """
+    counts = {}
+    for v, c in (virus_counts or []):
+        try:
+            counts[str(v)] = int(c)
+        except Exception:
+            continue
+    if not counts:
+        return []
+    avail = set(counts)
+    if focused:
+        scope, seen = [], set()
+        for name in focused:
+            name = str(name or "").strip()
+            if not name or name in seen:
+                continue
+            seen.add(name)
+            try:
+                members = sorted((_expand_organisms([name]) or {name}) & avail)
+            except Exception:
+                members = []
+            if not members and name in avail:
+                members = [name]
+            if members:
+                scope.append((name, members))
+        if scope:
+            return scope
+    return [(org, [org]) for org, _ in
+            sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
+
+
+def _scope_rollup(members, summary):
+    """Merge one virus row's alias members into the numbers shown in the table."""
+    stats = [summary[m] for m in members if m in summary]
+    if not stats:
+        return None
+    countries = set()
+    for s in stats:
+        countries.update(s.get("country_set") or ())
+    years_min = [s["year_min"] for s in stats if s["year_min"] is not None]
+    years_max = [s["year_max"] for s in stats if s["year_max"] is not None]
+    lens_min = [s["len_min"] for s in stats if s["len_min"] is not None]
+    lens_max = [s["len_max"] for s in stats if s["len_max"] is not None]
+    fam = next((s["family"] for s in stats if s["family"] != "Unknown"), "Unknown")
+    host = None
+    for m in members:
+        h = _host_stats_for(m)
+        if h and (host is None or h["species"] > host["species"]):
+            host = h
+    vec_recs = _vector_records_for(members)
+    triplets = sum(len(r.get("relationships") or []) for r in vec_recs)
+    vectors = {rel.get("vector") for r in vec_recs
+               for rel in (r.get("relationships") or []) if rel.get("vector")}
+    primer_offsets = set()
+    for m in members:
+        primer_offsets |= _primer_offset_set(m)
+    records = sum(s["n"] for s in stats)
+    return {
+        "records": records,
+        "complete": sum(s["complete"] for s in stats),
+        "year_min": min(years_min) if years_min else None,
+        "year_max": max(years_max) if years_max else None,
+        "countries": len(countries),
+        "host_genera": host["genera"] if host else 0,
+        "host_species": host["species"] if host else 0,
+        "vector_triplets": triplets,
+        "vector_species": len(vectors),
+        "primers": len(primer_offsets),
+        "len_min": min(lens_min) if lens_min else None,
+        "len_max": max(lens_max) if lens_max else None,
+        "family": fam,
+        "msa_ready": records >= 2,
+    }
+
+
+def _fmt_span(lo, hi, unit=""):
+    # 年份（unit 为空）不能加千分位："1,978–2,025" 是错的；长度（" nt"）才加。
+    fmt = (lambda x: format(x, ",")) if unit else (lambda x: str(x))
+    if lo is None and hi is None:
+        return "—"
+    if lo is None:
+        return "≤%s%s" % (fmt(hi), unit)
+    if hi is None:
+        return "≥%s%s" % (fmt(lo), unit)
+    if lo == hi:
+        return "%s%s" % (fmt(lo), unit)
+    return "%s–%s%s" % (fmt(lo), fmt(hi), unit)
+
+
+def _explorer_deeplink(name, tab):
+    """Single-virus deep link: keeps the species filter and opens the target tab."""
+    return "/explorer/?virus=%s&view=results&tab=%s" % (_urlq(name), tab)
+
+
+def _cmp_card(label, value, color="teal"):
+    return dmc.Card(
+        withBorder=True, shadow="xs", p="sm", radius="md",
+        children=[
+            dmc.Text(label, size="xs", c="dimmed"),
+            dmc.Title(str(value), order=4, c=color),
+        ],
+    )
+
+
+def _cmp_states():
+    """Filter State list shared by the comparison callbacks (same order as _apply_filters)."""
+    return [
+        State("host-filter", "value"),
+        State("country-select", "value"),
+        State("category-filter", "value"),
+        State("family-filter", "value"),
+        State("completeness-filter", "value"),
+        State("year-slider", "value"),
+        State("year-source", "value"),
+        State("filter-na", "checked"),
+        State("global-q-committed", "data"),
+    ]
+
+
+@callback(
+    Output("multi-virus-banner", "children"),
+    Input("filtered-virus-counts", "data"),
+    Input("virus-filter", "value"),
+    Input("main-tabs", "value"),
+)
+def render_multi_virus_banner(virus_counts, focused, tab_value):
+    """多物种检索的顶部提示：说清哪些 Tab 是聚合视图、哪些是单物种视图。"""
+    scope = _comparison_scope(virus_counts, focused)
+    if len(scope) < 2 or tab_value == "compare":
+        return None
+    return dmc.Alert(
+        "%d viruses in scope. Data and Trends aggregate across them; Variation and Primers "
+        "are single-species views. Use the Compare tab for side-by-side metrics and per-virus drill-down."
+        % len(scope),
+        color="blue", variant="light", mb="sm",
+    )
+
+
+@callback(
+    Output("compare-content", "children"),
+    Input("filter-signature", "data"),
+    Input("filtered-virus-counts", "data"),
+    Input("main-tabs", "value"),
+    [State("virus-filter", "value")] + _cmp_states(),
+)
+def render_compare_panel(_sig, virus_counts, tab_value,
+                         focused, host, countries, categories, families,
+                         completeness, year_range, year_source, filter_na, global_q):
+    # 懒加载：只在本 Tab 打开时构建（要跑一次 _apply_filters + 分组汇总）。
+    if tab_value != "compare":
+        return no_update
+    scope = _comparison_scope(virus_counts, focused)
+    if not scope:
+        return dmc.Alert(
+            "No records match the current filters. Adjust the left-hand filters or pick a virus species.",
+            color="blue", variant="light", mb="md")
+
+    fams = [families] if isinstance(families, str) else (families or [])
+    sig = _filter_signature(host, countries, categories, fams, focused,
+                            completeness, year_range, year_source, filter_na, global_q)
+    summary = _species_summary_cached(
+        sig, host, countries, categories, fams, focused,
+        completeness, year_range, year_source, filter_na, global_q)
+
+    total = len(scope)
+    shown = scope[:_COMPARE_MAX_ROWS]
+    rows, rolls = [], []
+    for display, members in shown:
+        roll = _scope_rollup(members, summary)
+        if not roll:
+            continue
+        rolls.append(roll)
+        links = " · ".join(
+            "[%s](%s)" % (label, _explorer_deeplink(display, tab))
+            for label, tab in (("Data", "table"), ("Trends", "trends"),
+                               ("MSA", "variation"), ("Primers", "primers"),
+                               ("Hosts", "host"), ("Vectors", "vector")))
+        rows.append({
+            "virus": "[%s](/viruspage/?q=%s)" % (display, _urlq(display)),
+            "family": roll["family"],
+            "records": format(roll["records"], ","),
+            "years": _fmt_span(roll["year_min"], roll["year_max"]),
+            "countries": format(roll["countries"], ","),
+            "hosts": ("%d / %d" % (roll["host_genera"], roll["host_species"]))
+                     if roll["host_species"] else "—",
+            "vectors": ("%d · %d sp." % (roll["vector_triplets"], roll["vector_species"]))
+                       if roll["vector_triplets"] else "—",
+            "primers": format(roll["primers"], ","),
+            "complete": format(roll["complete"], ","),
+            "length": _fmt_span(roll["len_min"], roll["len_max"], " nt"),
+            "links": links,
+        })
+
+    # 前两张卡是整份筛选的合计；后四张只统计表内展示的行（否则要对全库
+    # 4,000+ 物种逐个查宿主/媒介/引物，打开 Tab 的代价会翻几倍）——标签写清。
+    total_records = 0
+    for _v, _c in (virus_counts or []):
+        try:
+            total_records += int(_c)
+        except Exception:
+            pass
+    cards = dmc.SimpleGrid(
+        cols={"base": 2, "sm": 3, "md": 6}, spacing="sm", mb="md",
+        children=[
+            _cmp_card("Viruses in filter", format(total, ","), "teal"),
+            _cmp_card("Filtered records", format(total_records, ","), "green"),
+            _cmp_card("Host range (in view)", sum(1 for r in rolls if r["host_species"]), "lime"),
+            _cmp_card("Vector records (in view)", sum(1 for r in rolls if r["vector_triplets"]), "indigo"),
+            _cmp_card("Primer pairs (in view)", sum(1 for r in rolls if r["primers"]), "grape"),
+            _cmp_card("MSA-ready (in view)", sum(1 for r in rolls if r["msa_ready"]), "orange"),
+        ],
+    )
+    note = None
+    if total > len(shown):
+        order = ("in the left-hand selection order" if focused
+                 else "ranked by record count")
+        note = dmc.Alert(
+            "Showing the first %d of %d viruses (%s). Narrow Target Virus Species to focus the table."
+            % (len(shown), total, order),
+            color="yellow", variant="light", mb="sm")
+
+    table = dash_table.DataTable(
+        data=rows,
+        columns=[
+            {"name": "Virus", "id": "virus", "presentation": "markdown"},
+            {"name": "Family", "id": "family"},
+            {"name": "Records", "id": "records"},
+            {"name": "Years", "id": "years"},
+            {"name": "Countries", "id": "countries"},
+            {"name": "Hosts (gen./spp.)", "id": "hosts"},
+            {"name": "Vectors (triplets)", "id": "vectors"},
+            {"name": "Primers (pairs)", "id": "primers"},
+            {"name": "Complete", "id": "complete"},
+            {"name": "Length", "id": "length"},
+            {"name": "Drill down", "id": "links", "presentation": "markdown"},
+        ],
+        page_size=15,
+        sort_action="native",
+        filter_action="native",
+        style_table={"overflowX": "auto"},
+        style_cell={
+            "fontFamily": "Inter, sans-serif", "fontSize": "12.5px",
+            "textAlign": "left", "padding": "8px",
+            "whiteSpace": "normal", "height": "auto", "maxWidth": "300px",
+        },
+        style_header={"backgroundColor": "#f1f3f5", "fontWeight": "bold"},
+        style_cell_conditional=[
+            {"if": {"column_id": "virus"}, "minWidth": "240px"},
+            {"if": {"column_id": "records"}, "textAlign": "right"},
+            {"if": {"column_id": "countries"}, "textAlign": "right"},
+            {"if": {"column_id": "primers"}, "textAlign": "right"},
+            {"if": {"column_id": "complete"}, "textAlign": "right"},
+            {"if": {"column_id": "links"}, "minWidth": "360px", "fontSize": "11.5px"},
+        ],
+        markdown_options={"link_target": "_blank"},
+    )
+    return [cards, note, table]
+
+
+@callback(
+    Output("variation-compare", "children"),
+    Input("filter-signature", "data"),
+    Input("filtered-virus-counts", "data"),
+    Input("main-tabs", "value"),
+    [State("virus-filter", "value"),
+     State("mutation-virus-select", "value")] + _cmp_states(),
+)
+def render_variation_compare(_sig, virus_counts, tab_value,
+                             focused, mut_selected,
+                             host, countries, categories, families,
+                             completeness, year_range, year_source, filter_na, global_q):
+    """多物种时先给「变异数据可用性」对照表；单物种时不占地方。"""
+    if tab_value != "mutation":
+        return no_update
+    scope = _comparison_scope(virus_counts, focused)
+    if len(scope) < 2:
+        return html.Div()
+
+    fams = [families] if isinstance(families, str) else (families or [])
+    sig = _filter_signature(host, countries, categories, fams, focused,
+                            completeness, year_range, year_source, filter_na, global_q)
+    summary = _species_summary_cached(
+        sig, host, countries, categories, fams, focused,
+        completeness, year_range, year_source, filter_na, global_q)
+
+    total = len(scope)
+    shown = scope[:_COMPARE_MAX_ROWS]
+    rows = []
+    for display, members in shown:
+        roll = _scope_rollup(members, summary)
+        if not roll:
+            continue
+        rows.append({
+            "virus": "[%s](/viruspage/?q=%s)" % (display, _urlq(display)),
+            "family": roll["family"],
+            "records": format(roll["records"], ","),
+            "complete": format(roll["complete"], ","),
+            "years": _fmt_span(roll["year_min"], roll["year_max"]),
+            "countries": format(roll["countries"], ","),
+            "length": _fmt_span(roll["len_min"], roll["len_max"], " nt"),
+            "msa": ("[Open MSA →](%s)" % _explorer_deeplink(display, "variation"))
+                   if roll["msa_ready"] else "single sequence — no MSA",
+        })
+
+    note = None
+    if total > len(shown):
+        note = dmc.Text(
+            "Showing the first %d of %d species; narrow Target Virus Species for the rest."
+            % (len(shown), total), size="xs", c="dimmed", mb="xs")
+
+    return [
+        dmc.Alert(
+            "%d viruses in the current filter. A multiple alignment can only place sequences "
+            "of the same species on one reference coordinate system — cross-species MSA "
+            "(e.g. CMV vs PSTVd) is not biologically meaningful. Compare variation-data "
+            "availability below, then open one species' MSA." % total,
+            color="blue", variant="light", mb="md"),
+        dmc.Title("Variation data availability across the current filter", order=5, mb="xs"),
+        note,
+        dash_table.DataTable(
+            data=rows,
+            columns=[
+                {"name": "Virus", "id": "virus", "presentation": "markdown"},
+                {"name": "Family", "id": "family"},
+                {"name": "Records", "id": "records"},
+                {"name": "Complete", "id": "complete"},
+                {"name": "Years", "id": "years"},
+                {"name": "Countries", "id": "countries"},
+                {"name": "Length", "id": "length"},
+                {"name": "MSA", "id": "msa", "presentation": "markdown"},
+            ],
+            page_size=12,
+            sort_action="native",
+            filter_action="native",
+            style_table={"overflowX": "auto"},
+            style_cell={
+                "fontFamily": "Inter, sans-serif", "fontSize": "12px",
+                "textAlign": "left", "padding": "7px",
+                "whiteSpace": "normal", "height": "auto", "maxWidth": "280px",
+            },
+            style_header={"backgroundColor": "#f1f3f5", "fontWeight": "bold"},
+            markdown_options={"link_target": "_blank"},
+        ),
+        dmc.Text(
+            "The detailed MSA below is scoped to the species in “Select Target Species for MSA” "
+            "(currently: %s)." % (mut_selected or "—"),
+            size="xs", c="dimmed", mt="xs", mb="md"),
+        dmc.Divider(my="md"),
+    ]
+
+
+@callback(
+    Output("primers-summary", "children"),
+    Input("filtered-virus-counts", "data"),
+    Input("main-tabs", "value"),
+    Input("virus-filter", "value"),
+)
+def render_primers_summary(virus_counts, tab_value, focused):
+    """多物种时列出每个物种的引物覆盖度；单物种时交给下方详情选择器。"""
+    if tab_value != "primers":
+        return no_update
+    scope = _comparison_scope(virus_counts, focused)
+    if len(scope) < 2:
+        return html.Div()
+
+    counts = {}
+    for v, c in (virus_counts or []):
+        try:
+            counts[str(v)] = int(c)
+        except Exception:
+            continue
+
+    all_rows, n_with, n_without = [], 0, 0
+    for display, members in scope:
+        records = sum(counts.get(m, 0) for m in members)
+        offsets = set()
+        for m in members:
+            offsets |= _primer_offset_set(m)
+        n_pairs = len(offsets)
+        if n_pairs:
+            n_with += 1
+        else:
+            n_without += 1
+        all_rows.append({
+            "virus": "[%s](/viruspage/?q=%s)" % (display, _urlq(display)),
+            "records": format(records, ","),
+            "primers": format(n_pairs, ","),
+            "open": ("[Primer pairs →](%s)" % _explorer_deeplink(display, "primers"))
+                    if n_pairs else "—",
+            "_sort": (-n_pairs, -records, display.lower()),
+        })
+    all_rows.sort(key=lambda r: r["_sort"])
+    rows = [{k: v for k, v in r.items() if k != "_sort"}
+            for r in all_rows[:_COMPARE_MAX_ROWS]]
+
+    note = None
+    if len(all_rows) > len(rows):
+        note = dmc.Text(
+            "Showing the first %d of %d species; narrow Target Virus Species for the rest."
+            % (len(rows), len(all_rows)), size="xs", c="dimmed", mb="xs")
+
+    return [
+        dmc.Alert(
+            "%d species in the current filter — %d have curated primer pairs, %d have none. "
+            "Primers are per species (not designed across species); pick one below for the full pair table."
+            % (len(all_rows), n_with, n_without),
+            color="blue", variant="light", mb="md"),
+        note,
+        dash_table.DataTable(
+            data=rows,
+            columns=[
+                {"name": "Virus", "id": "virus", "presentation": "markdown"},
+                {"name": "Records", "id": "records"},
+                {"name": "Primer pairs", "id": "primers"},
+                {"name": "Open", "id": "open", "presentation": "markdown"},
+            ],
+            page_size=12,
+            sort_action="native",
+            filter_action="native",
+            style_table={"overflowX": "auto"},
+            style_cell={
+                "fontFamily": "Inter, sans-serif", "fontSize": "12px",
+                "textAlign": "left", "padding": "7px",
+                "whiteSpace": "normal", "height": "auto", "maxWidth": "320px",
+            },
+            style_header={"backgroundColor": "#f1f3f5", "fontWeight": "bold"},
+            style_cell_conditional=[
+                {"if": {"column_id": "records"}, "textAlign": "right"},
+                {"if": {"column_id": "primers"}, "textAlign": "right"},
+            ],
+            markdown_options={"link_target": "_blank"},
+        ),
+        dmc.Divider(my="md"),
+    ]
 
 
 @callback(
@@ -6241,21 +7569,25 @@ def load_primers_panel(selected_virus, tab_value):
     if not _PRIMER_HEADER:
         return dmc.Alert("Primer data has not been synced yet.", color="yellow", variant="light", mb="md")
     try:
-        if selected_virus:
-            # 名称别名（ICTV/通用名/缩写）都要试，库里的 Species 用 ICTV 名
-            rows = _primer_rows_for(_lookup_names(selected_virus))
-            if not rows:
-                return dmc.Text("No primer records for %s in the primer database." % selected_virus, c="dimmed")
-            primer_df = pd.DataFrame(rows)
-        else:
-            primer_df = pd.read_csv(_PRIMER_TSV, sep="\t", nrows=500)
+        if not selected_virus:
+            # 旧行为是读全库前 500 行，完全忽略左侧筛选 —— 多物种检索时看起来
+            # 像"引物页没跟着筛选走"。现在空选时只提示在上方覆盖表里选一个。
+            return dmc.Text(
+                "Pick a species in the selector above to see its primer pairs. "
+                "The coverage table above lists every species in the current filter "
+                "(pair counts are per species; primers are not designed across species).",
+                size="sm", c="dimmed")
+        # 名称别名（ICTV/通用名/缩写）都要试，库里的 Species 用 ICTV 名
+        rows = _primer_rows_for(_lookup_names(selected_virus))
+        if not rows:
+            return dmc.Text("No primer records for %s in the primer database." % selected_virus, c="dimmed")
+        primer_df = pd.DataFrame(rows)
 
         from urllib.parse import quote
         ictv_name = primer_df.iloc[0].get("Species", selected_virus or "")
         embed_url = "/species/%s" % quote(ictv_name) if ictv_name else None
         return [
-            dmc.Text(("%d primer pairs — %s" % (len(primer_df), ictv_name)) if selected_virus
-                     else "Primer data table (first 500 rows)", fw=600, mb="sm"),
+            dmc.Text("%d primer pairs — %s" % (len(primer_df), ictv_name), fw=600, mb="sm"),
             dash_table.DataTable(
                 data=primer_df.head(100).to_dict("records"),
                 columns=[{"name": c, "id": c} for c in primer_df.columns],
@@ -6265,7 +7597,7 @@ def load_primers_panel(selected_virus, tab_value):
                 style_header={"backgroundColor": "#f1f3f5", "fontWeight": "bold"}
             ),
             dmc.Anchor("View Full Primer Details →", href=embed_url, target="_blank",
-                       size="sm", c="blue", mt="md") if selected_virus else None
+                       size="sm", c="blue", mt="md") if embed_url else None
         ]
     except Exception as e:
         return dmc.Alert("Primer data failed to load: %s" % e, color="red", variant="light")
@@ -6651,183 +7983,6 @@ def load_vector_panel(virus_counts, selected_viruses):
     ]
 
 
-# ── Protein Structure Panel ─────────────────────────────────────────────
-def _struct_stat(label, value, color):
-    return dmc.Card(withBorder=True, shadow="xs", p="sm", radius="md", children=[
-        dmc.Text(label, size="xs", c="dimmed"),
-        dmc.Title(str(value), order=3, c=color)
-    ])
-
-
-@callback(
-    Output("structure-content", "children"),
-    Input("structure-virus-select", "value"),
-    Input("main-tabs", "value"),
-)
-def load_structure_panel(organism, tab_value):
-    # 懒加载守卫：不在 Protein Structure 页时不构建面板
-    if tab_value != "structure":
-        return no_update
-    from urllib.parse import quote
-
-    if not STRUCTURE_SPECIES:
-        return [
-            dmc.Alert("The protein structure index is not available on this deployment.",
-                      color="orange", variant="light", mb="md"),
-            dmc.Group(gap="md", children=[
-                dmc.Anchor("Open Protein Structure portal →", href="/structures3d/", target="_blank"),
-                dmc.Anchor("Open the 3D browser →", href="/structures3d/rvpsd.html", target="_blank"),
-            ]),
-        ]
-    if not organism:
-        return dmc.Text("Select a virus species above (defaults to the most abundant species with 3D models).",
-                        size="sm", c="dimmed")
-
-    primary, group = _struct_group(organism)
-    if not group:
-        return [
-            dmc.Alert(
-                children=[
-                    dmc.Text("No 3D protein models for %s in the structure library." % organism, fw=600),
-                    dmc.Text(
-                        "The structure library covers protein-coding viruses; viroids, satellites and "
-                        "some ssDNA viruses have no protein models. Try another species, or search the "
-                        "full structure atlas.",
-                        size="sm"),
-                ],
-                color="yellow", variant="light", mb="md"),
-            dmc.Group(gap="md", children=[
-                dmc.Anchor("Open Protein Structure portal →", href="/structures3d/", target="_blank"),
-                dmc.Anchor("Search the 3D browser →", href="/structures3d/rvpsd.html", target="_blank"),
-                dmc.Anchor("Structure coverage atlas →", href="/structures3d/atlas/", target="_blank"),
-                dmc.Anchor("Predict a model (Foldify) →",
-                           href="https://foldify-open.cloud.e-infra.cz/", target="_blank"),
-            ]),
-            dmc.Text("If this species should have models, the structure index may need rebuilding.",
-                     size="xs", c="dimmed", mt="sm"),
-        ]
-
-    proteins = _struct_proteins(group)
-    if not proteins:
-        return dmc.Alert("The structure index lists %s but contains no protein rows." % primary,
-                         color="orange", variant="light")
-
-    def _plddt(p):
-        try:
-            return float(p.get("plddt"))
-        except (TypeError, ValueError):
-            return None
-
-    n = len(proteins)
-    scores = [_plddt(p) for p in proteins]
-    vals = [v for v in scores if v is not None]
-    n_hi = sum(1 for v in vals if v >= 85)
-    n_mid = sum(1 for v in vals if 70 <= v < 85)
-    n_lo = sum(1 for v in vals if v < 70)
-    n_na = n - len(vals)
-
-    # Family 优先取 Explorer 元数据（结构索引里的 family 字段偶尔是 accession 或空值）。
-    _fam = df_global.loc[df_global["Organism"] == organism, "Family"].dropna().unique()
-    family = next((str(x) for x in _fam if x and x != "Unknown"), "")
-    if not family:
-        _cand = (group[0].get("family") or "").strip()
-        family = _cand if _cand.endswith("viridae") else ""
-    multi = len(group) > 1
-    strain_count = len(group)
-
-    rows = []
-    for p, score in sorted(zip(proteins, scores),
-                           key=lambda x: (-(x[1] if x[1] is not None else -1),
-                                          str(x[0].get("acc") or ""))):
-        acc = str(p.get("acc") or "")
-        sp_name = p.get("_species") or primary
-        viewer = "/structures3d/rvpsd.html?species=%s&fas=%s" % (
-            quote(sp_name), quote(str(p.get("fas") or "")))
-        host = str(p.get("host") or "").replace("_", " ")
-        row = {
-            "Accession": ("[%s](https://www.ncbi.nlm.nih.gov/protein/%s)" % (acc, acc)) if acc else "",
-            "Product": str(p.get("product") or ""),
-            "pLDDT": score,
-            "Host": host,
-            "3D model": ("[Open 3D](%s)" % viewer) if p.get("fas") else "",
-        }
-        if multi:
-            row["Species (strain)"] = sp_name
-        rows.append(row)
-
-    columns = ([{"name": "Species (strain)", "id": "Species (strain)"}] if multi else [])
-    columns = [
-        {"name": "Accession", "id": "Accession", "presentation": "markdown"},
-        {"name": "Product", "id": "Product"},
-    ] + columns + [
-        {"name": "pLDDT", "id": "pLDDT", "type": "numeric"},
-        {"name": "Host", "id": "Host"},
-        {"name": "3D model", "id": "3D model", "presentation": "markdown"},
-    ]
-
-    shown = rows[:500]
-    badges = [dmc.Title(primary, order=4)]
-    if family:
-        badges.append(dmc.Badge(family, color="gray", variant="light"))
-    if multi:
-        badges.append(dmc.Badge("%d strains" % strain_count, color="blue", variant="light"))
-    if STRUCTURE_META.get("updated"):
-        badges.append(dmc.Badge("index %s" % STRUCTURE_META["updated"], color="grape", variant="light"))
-
-    out = [
-        dmc.Group(justify="space-between", align="center", mb="sm", children=[
-            dmc.Group(badges, gap="sm"),
-            dmc.Group(gap="md", children=[
-                dmc.Anchor("Open in 3D browser →",
-                           href="/structures3d/rvpsd.html?species=%s" % quote(primary),
-                           target="_blank", size="sm"),
-                dmc.Anchor("Coverage atlas →", href="/structures3d/atlas/", target="_blank", size="sm"),
-            ]),
-        ]),
-        dmc.Grid(gutter="md", mb="md", children=[
-            dmc.GridCol(span=3, children=_struct_stat("3D models", format(n, ","), "teal")),
-            dmc.GridCol(span=3, children=_struct_stat("High confidence (pLDDT ≥ 85)", format(n_hi, ","), "green")),
-            dmc.GridCol(span=3, children=_struct_stat("Medium (70–85)", format(n_mid, ","), "orange")),
-            dmc.GridCol(span=3, children=_struct_stat("Low / no score", format(n_lo + n_na, ","), "red")),
-        ]),
-        dmc.Text(
-            "Matched to the Explorer species via NCBI/ICTV/common-name aliases. "
-            "pLDDT is the per-model confidence (higher is better); a 3D link opens that protein "
-            "in the full Molstar viewer. The table is capped at 500 models.",
-            size="xs", c="dimmed", mb="sm"),
-    ]
-    if len(rows) > len(shown):
-        out.append(dmc.Text("Showing %d of %d models — open the 3D browser for the full list."
-                            % (len(shown), len(rows)), size="xs", c="orange", mb="sm"))
-
-    out.append(dash_table.DataTable(
-        data=shown,
-        columns=columns,
-        page_size=15,
-        sort_action="native",
-        filter_action="native",
-        style_table={"overflowX": "auto"},
-        style_cell={"fontSize": "12px", "padding": "6px", "textAlign": "left"},
-        style_header={"backgroundColor": "#f1f3f5", "fontWeight": "bold"},
-        style_cell_conditional=[
-            {"if": {"column_id": "Product"}, "maxWidth": "260px", "whiteSpace": "nowrap",
-             "overflow": "hidden", "textOverflow": "ellipsis"},
-            {"if": {"column_id": "Host"}, "maxWidth": "200px", "whiteSpace": "nowrap",
-             "overflow": "hidden", "textOverflow": "ellipsis"},
-        ],
-        style_data_conditional=[
-            {"if": {"filter_query": "{pLDDT} >= 85", "column_id": "pLDDT"},
-             "color": "#2f9e44", "fontWeight": "bold"},
-            {"if": {"filter_query": "{pLDDT} >= 70 && {pLDDT} < 85", "column_id": "pLDDT"},
-             "color": "#f08c00"},
-            {"if": {"filter_query": "{pLDDT} < 70", "column_id": "pLDDT"},
-             "color": "#e03131"},
-        ],
-        markdown_options={"link_target": "_blank"},
-    ))
-    return out
-
-
 def _vec_stat(label, value, color):
     return dmc.Card(withBorder=True, shadow="xs", p="sm", radius="md", children=[
         dmc.Text(label, size="xs", c="dimmed"),
@@ -6869,8 +8024,6 @@ def _pick_display_default(ordered, current=None, valid=None):
      Output("vector-virus-select", "value"),
      Output("primers-virus-select", "data"),
      Output("primers-virus-select", "value"),
-     Output("structure-virus-select", "data"),
-     Output("structure-virus-select", "value"),
      Output("ai-virus-select", "data"),
      Output("ai-virus-select", "value")],
     Input("filtered-virus-counts", "data"),
@@ -6903,11 +8056,11 @@ def sync_display_virus_selectors(virus_counts, search, focused_viruses,
                                           focused_viruses, completeness,
                                           year_range, year_source, filter_na, global_q)
     if used_signature != current_signature:
-        return tuple(no_update for _ in range(14))
+        return tuple(no_update for _ in range(12))
 
     ordered = _ordered_organism_counts(virus_counts)
     if not ordered:
-        return [], [], [], [], [], [], [], [], [], [], [], [], [], None
+        return [], [], [], [], [], [], [], [], [], [], [], None
     opts = [{"value": v, "label": "%s (%s)" % (v, format(c, ","))} for v, c in ordered]
     # Profile 只列参考库里确实有 Profile 的物种（NCBI 名 / ICTV 名均可命中）
     p_opts = [o for o in opts if _has_profile(o["value"])]
@@ -6962,26 +8115,11 @@ def sync_display_virus_selectors(virus_counts, search, focused_viruses,
             primer_default = v
             break
 
-    # Protein Structure：只列「确有 3D 模型」的物种（类病毒/卫星无蛋白模型，
-    # 列出来只会得到空面板）。默认优先跟左侧筛选锁定且被结构库覆盖的物种；
-    # 当前筛选一个覆盖物种都没有时（如默认的 PSTVd）回落到全库最大结构物种，
-    # 否则新标签首次打开就是空白。
-    s_opts = [{"value": v, "label": "%s (%s models)" % (v, format(c, ","))}
-              for v, c in sorted(STRUCTURE_ORG_MODELS.items(),
-                                 key=lambda kv: (-kv[1], kv[0])) if c]
-    s_valid = {o["value"] for o in s_opts}
-    s_focused = [v for v in (focused or []) if v in s_valid]
-    s_default = (s_focused[0] if s_focused
-                 else next((v for v, _ in ordered if v in s_valid), None)
-                 or STRUCTURE_DEFAULT
-                 or (s_opts[0]["value"] if s_opts else None))
-
     return (opts, common_default,
             p_opts, p_default,
             opts, common_default,
             opts, common_default,
             primer_opts, primer_default,
-            s_opts, s_default,
             ai_opts, ai_default)
 
 
@@ -7041,15 +8179,13 @@ def ai_toggle_generate_btn(sp):
     Output("primers-virus-select", "value", allow_duplicate=True),
     Output("host-virus-select", "value", allow_duplicate=True),
     Output("vector-virus-select", "value", allow_duplicate=True),
-    Output("structure-virus-select", "value", allow_duplicate=True),
     [Input("jump-ai-profile", "n_clicks"),
      Input("jump-ai-table", "n_clicks"),
      Input("jump-ai-trends", "n_clicks"),
      Input("jump-ai-mutation", "n_clicks"),
      Input("jump-ai-primers", "n_clicks"),
      Input("jump-ai-hosts", "n_clicks"),
-     Input("jump-ai-vectors", "n_clicks"),
-     Input("jump-ai-structure", "n_clicks")],
+     Input("jump-ai-vectors", "n_clicks")],
     State("ai-virus-select", "value"),
     State("profile-select", "data"),
     State("trends-virus-select", "data"),
@@ -7057,13 +8193,12 @@ def ai_toggle_generate_btn(sp):
     State("primers-virus-select", "data"),
     State("host-virus-select", "data"),
     State("vector-virus-select", "data"),
-    State("structure-virus-select", "data"),
     prevent_initial_call=True,
 )
 def ai_jump_to_tab(_n_profile, _n_table, _n_trends, _n_mut, _n_primers,
-                   _n_hosts, _n_vectors, _n_struct, sp,
+                   _n_hosts, _n_vectors, sp,
                    prof_data, trends_data, mut_data, primer_data,
-                   host_data, vector_data, struct_data):
+                   host_data, vector_data):
     """AI 面板跳转到其他模块 Tab，并把目标模块的物种选择器同步成 AI 面板
     当前物种（仅当该物种在目标模块候选里时才覆盖，否则保持模块默认）。
     Data Tab 是纯筛选表格、无物种选择器；Symptoms 是外链不经过本回调。"""
@@ -7072,9 +8207,9 @@ def ai_jump_to_tab(_n_profile, _n_table, _n_trends, _n_mut, _n_primers,
     tab = {"jump-ai-profile": "profile", "jump-ai-table": "table",
            "jump-ai-trends": "trends", "jump-ai-mutation": "mutation",
            "jump-ai-primers": "primers", "jump-ai-hosts": "host",
-           "jump-ai-vectors": "vector", "jump-ai-structure": "structure"}.get(trig)
+           "jump-ai-vectors": "vector"}.get(trig)
     if tab is None:
-        return tuple(no_update for _ in range(8))
+        return tuple(no_update for _ in range(7))
     sp = (sp or "") if isinstance(sp, str) else ""
     _MULTI = {"profile", "trends", "mutation", "host", "vector"}
 
@@ -7090,8 +8225,7 @@ def ai_jump_to_tab(_n_profile, _n_table, _n_trends, _n_mut, _n_primers,
             pick(mut_data) if tab == "mutation" else no_update,
             pick(primer_data) if tab == "primers" else no_update,
             pick(host_data) if tab == "host" else no_update,
-            pick(vector_data) if tab == "vector" else no_update,
-            pick(struct_data) if tab == "structure" else no_update)
+            pick(vector_data) if tab == "vector" else no_update)
 
 
 @callback(
@@ -7375,6 +8509,100 @@ def _warm_caches():
               flush=True)
     except Exception as _e:
         print("Warm caches failed: %s" % _e, flush=True)
+
+
+
+# VGV Multiple Alignment / Tree embedded in Explorer Variation
+_VGV_JOB_CACHE = {}
+
+
+def _vgv_job_status(job_id):
+    import urllib.request, json as _json
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8072/jobs/" + job_id, timeout=10) as r:
+            return _json.load(r)
+    except Exception:
+        return None
+
+
+def _vgv_polling_page(job_id, species):
+    import html as _html, json as _json
+    sp = _html.escape(species or "")
+    jid = _json.dumps(job_id)
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>VGV alignment</title>
+<style>body{{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;color:#2c3e50}}
+.bar{{height:6px;background:#eef2f5;border-radius:4px;overflow:hidden;margin-top:12px}}
+.bar i{{display:block;height:6px;width:35%;background:#2c6e49;animation:m 1.2s infinite}}
+@keyframes m{{0%{{margin-left:-35%}}100%{{margin-left:100%}}}}</style></head><body>
+<h3>Building VGV multiple alignment</h3>
+<p id="s">Species: {sp}</p>
+<div class="bar"><i></i></div>
+<script>
+const id={jid};
+async function tick(){{
+  try{{
+    const r=await fetch('/tools/vgv/api/jobs/'+id,{{cache:'no-store'}});
+    if(r.ok){{const st=await r.json();
+      if(st.state==='done'){{location.replace('/tools/vgv/mul/?embed=1&jobID='+id);return;}}
+      if(st.state==='error'){{document.getElementById('s').textContent='VGV job failed: '+(st.message||'');return;}}
+      document.getElementById('s').textContent='VGV alignment: '+(st.state||'queued')+' · '+(st.message||'');
+    }}
+  }}catch(e){{document.getElementById('s').textContent='Waiting for VGV service...';}}
+  setTimeout(tick,2000);
+}}
+tick();
+</script></body></html>"""
+
+
+@server.route("/explorer/vgv-job")
+def explorer_vgv_job():
+    from flask import request as _req, redirect as _redirect
+    import urllib.request, json as _json
+    species = (_req.args.get("species") or "").strip()
+    if not species:
+        return "missing species", 400
+    sub = df_global[df_global["Organism"] == species]
+    accs = [str(a) for a in sub["Accession"].tolist()]
+    seq_map = SEQ_INDEX.get_many(accs)
+    keep = [(a, seq_map.get(a) or "") for a in accs]
+    keep = [(a, s) for a, s in keep if s and len(s) <= 60000]
+    keep = keep[:MAX_ALIGN_SEQS]
+    if len(keep) < 3:
+        return "need at least 3 sequences (<=60 kb) for VGV alignment", 400
+    key = species.lower() + "|" + "|".join(a for a, _ in keep)
+    ent = _VGV_JOB_CACHE.get(key)
+    if ent:
+        st = _vgv_job_status(ent["id"])
+        if st and st.get("state") == "done":
+            return _redirect("/tools/vgv/mul/?embed=1&jobID=" + ent["id"])
+        if st and st.get("state") not in ("error", None):
+            return _vgv_polling_page(ent["id"], species)
+        if st is None and time.time() - ent.get("ts", 0) < 120:
+            return _vgv_polling_page(ent["id"], species)
+    fasta = "".join(">%s\n%s\n" % (a, s) for a, s in keep)
+    payload = _json.dumps({"fasta": fasta, "title": "Explorer · " + species}).encode()
+    req = urllib.request.Request("http://127.0.0.1:8072/submit", data=payload,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            job_id = _json.load(r)["job_id"]
+    except Exception as e:
+        return "VGV submit failed: %s" % e, 502
+    _VGV_JOB_CACHE[key] = {"id": job_id, "ts": time.time()}
+    return _vgv_polling_page(job_id, species)
+
+
+@callback(
+    [Output("variation-vgv-frame", "src"),
+     Output("variation-vgv-open", "href")],
+    [Input("mutation-virus-select", "value"),
+     Input("main-tabs", "value")]
+)
+def variation_vgv_src(species, tab_value):
+    if tab_value != "mutation" or not species:
+        return "", "#"
+    url = "/explorer/vgv-job?species=" + _urlq(species)
+    return url, url
 
 
 if os.environ.get("EXPLORER_SKIP_WARMUP") != "1":

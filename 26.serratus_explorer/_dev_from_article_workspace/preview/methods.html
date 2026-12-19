@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方法与口径 · Serratus 植物病毒科监测 | PVDP</title>
+<link rel="stylesheet" href="/lib/design-tokens.css">
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+ margin:0;background:#f4f6f8;color:#2c3e50;font-size:14px}
+header.top{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#1f6fa9 100%);color:#fff;padding:16px 0 0}
+.wrap{max-width:1440px;margin:0 auto;padding:0 22px}
+header.top h1{margin:0;font-size:20px;letter-spacing:.4px}
+header.top p{margin:5px 0 12px;color:rgba(255,255,255,.82);font-size:12.5px}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap}
+nav.tabs a{color:rgba(255,255,255,.85);text-decoration:none;padding:8px 15px;font-size:13.5px;
+ border-radius:8px 8px 0 0}
+nav.tabs a:hover{background:rgba(255,255,255,.14);color:#fff}
+nav.tabs a.on{background:#f4f6f8;color:#12324a;font-weight:650}
+main{padding:18px 0 40px}
+.card{background:#fff;border:1px solid #e3eaf0;border-radius:10px;padding:16px 18px;
+ box-shadow:0 1px 4px rgba(20,50,74,.04);margin-bottom:16px;min-width:0}
+.card h2{margin:0 0 12px;font-size:15px;color:#12324a;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:#eef5fa;color:#1f6fa9;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.stat{background:#fff;border:1px solid #e3eaf0;border-radius:10px;padding:14px 16px}
+.stat .k{font-size:11.5px;color:#7b8c9c;letter-spacing:.4px;text-transform:uppercase}
+.stat .v{font-size:23px;font-weight:680;color:#12324a;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:11.5px;color:#7b8c9c;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 9px;text-align:left;border-bottom:1px solid #eef3f7;white-space:nowrap}
+th{background:#f8fbfd;font-weight:600;color:#3d5163;font-size:11.5px;text-transform:uppercase;
+ letter-spacing:.3px;position:sticky;top:0;z-index:1}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#fafcfe}
+.scroll{max-height:640px;overflow:auto;border:1px solid #e3eaf0;border-radius:8px}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600}
+.tRNA{background:#e6f5ec;color:#1f8a5f}.tDNA{background:#e8f1fb;color:#1f6fa9}
+.tViroid{background:#fdf3e2;color:#a9761a}.tFungal{background:#f0edf8;color:#6b4f9e}
+.tNo{background:#f2f4f6;color:#8a9aa8}
+.bar{height:5px;border-radius:3px;background:#e8eef3;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#4a9fd4,#1f6fa9)}
+.note{background:#f8fbfd;border-left:3px solid #1f6fa9;padding:10px 14px;border-radius:0 7px 7px 0;
+ font-size:12.5px;color:#42586a;margin:12px 0}
+.warn{background:#fdf8ee;border-left:3px solid #d9a52a;padding:10px 14px;border-radius:0 7px 7px 0;
+ font-size:12.5px;color:#7a5c14;margin:12px 0}
+form.f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+select,input[type=search]{padding:7px 11px;border:1px solid #cfdde8;border-radius:7px;font:inherit;font-size:13px;background:#fff}
+button{padding:7px 15px;border:0;border-radius:7px;background:#1f6fa9;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+button.gh{background:#eef5fa;color:#1f6fa9}
+.pg{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12.5px;color:#7b8c9c}
+.pg a{padding:4px 10px;border:1px solid #e3eaf0;border-radius:6px;background:#fff;text-decoration:none;color:#1f6fa9}
+.mono{font-family:'SF Mono',Consolas,monospace;font-size:12px}
+.ext{font-size:11px;color:#7b8c9c}
+footer{margin-top:26px;padding:16px 0 0;border-top:1px solid #e3eaf0;font-size:12px;color:#7b8c9c;text-align:center;line-height:1.9}
+a.dl{color:#1f6fa9;text-decoration:none;font-size:12.5px}
+</style>
+</head><body>
+<header class="top"><div class="wrap">
+  <h1>Serratus 植物病毒科监测</h1>
+  <p>阈值、漏斗与冻结数字</p>
+  <nav class="tabs"><a href="/serratus/">候选检索</a><a href="/serratus/family">科 → Run</a><a href="/serratus/otu">OTU</a><a href="/serratus/contig">Contig</a><a href="/serratus/compare">平台对比</a><a href="/serratus/methods" class="on">方法与口径</a></nav>
+</div></header>
+<main><div class="wrap">
+<div class="card"><h2>方法与口径</h2><table><thead><tr><th>字段</th><th>值</th></tr></thead><tbody><tr><td class="mono">build_time</td><td>2026-11-29</td></tr><tr><td class="mono">data_source</td><td>Serratus RdRP v230110 + 本项目 Explorer 重拉(identity&gt;=45,score&gt;=10) + LOGAN v1.2</td></tr><tr><td class="mono">pipeline</td><td>门3 明确植物样本 -&gt; 门1 植物病毒科 -&gt; 门2 植物病毒属(12 纯科例外) -&gt; 门4 分科 cd-hit-est 0.9</td></tr><tr><td class="mono">candidates</td><td>325249</td></tr><tr><td class="mono">families_total</td><td>42</td></tr><tr><td class="mono">families_rdrp_detectable</td><td>20</td></tr><tr><td class="mono">plant_sample_contigs</td><td>39944</td></tr><tr><td class="mono">v4_pass_contigs</td><td>10452</td></tr><tr><td class="mono">v4_otus</td><td>9048</td></tr><tr><td class="mono">plant_host_species</td><td>7566</td></tr><tr><td class="mono">threshold_material_spots</td><td>1000</td></tr><tr><td class="mono">threshold_standard_spots</td><td>10</td></tr><tr><td class="mono">threshold_stringent_spots</td><td>100</td></tr><tr><td class="mono">note_dna_blind</td><td>RdRP 法对 DNA 病毒/类病毒设计性盲区（11 科），需 STAT/Kraken2 补位</td></tr></tbody></table><div class="note"><b>四道闸</b>：门3 样本源（明确植物，硬门）→ 门1 科（植物病毒科，剔真菌科）→ 门2 属（植物病毒属；属未定仅限 12 个纯植物病毒科）→ 门4 分科 90% 核酸聚类（cd-hit-est -c 0.9 -aS 0.9）。</div><div class="warn"><b>盲区声明</b>：RdRP 法对 DNA 病毒、卫星 DNA、类病毒共 11 科为设计性零命中；这些科的数字必须由 STAT/Kraken2 通道补位，不能解释为"无检出"。</div><div class="note"><b>数字冻结</b>：候选 325,249（28 科 × 2 窗口）；植物样本 contig 39,944；门1-4 通过 10,452；严格保留 OTU 6,371（含回收子集）。历史口径（4,747 / 3,302 / 2,247）见 STATUS 文档，不再用于页面展示。</div></div>
+<footer>Serratus RdRP v230110 · LOGAN v1.2 · 数据 CC0 · 构建 2026-11-29<br>
+<span class="ext">口径：Explorer identity≥45 · score≥10；展示窗口 45-89（新）/ 90-100（已知）· 门1-4 见「方法与口径」</span>
+</footer>
+</div></main>
+<script src="/lib/site-nav.js?v=7"></script>
+</body></html>

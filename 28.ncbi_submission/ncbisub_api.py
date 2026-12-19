@@ -22,6 +22,8 @@ GET  /package/<pkg_id>/edit                编辑页（表格 + CSV 替换）
 POST /package/<pkg_id>/rebuild             保存编辑并重跑引擎
 GET  /package/<pkg_id>/download/<fname>    单文件下载（防穿越）
 GET  /package/<pkg_id>/zip                 整包 zip
+GET  /package/<pkg_id>/result.json         结果 JSON 下载（manifest + checklist + files）
+GET  /package/<pkg_id>/summary.svg         包摘要可视化 SVG（?download=1 附件下载）
 POST /api/gbk2tbl                          GenBank (.gbk/.gb/.gbf) -> .tbl 下载
 POST /api/fetch_metadata                   NCBI accession -> metadata 行/TSV
 GET  /api/reference_scaffold               参考基因组 -> .tbl 底稿 + stats
@@ -36,9 +38,9 @@ GET  /ledger.csv                           台账 CSV 导出
 环境变量
 --------
 ORFANN_BASE      默认 http://127.0.0.1:8160
-METABULI_BASE    默认 http://127.0.0.1:5004
+IDENTIFY_BASE    默认 http://127.0.0.1:5004
 TABLE2ASN_BIN    table2asn 可执行文件（未配置则跳过 .sqn）
-PACKAGE_TTL_HOURS  包保留小时数（默认 2；到期由后台线程删除）
+PACKAGE_TTL_HOURS  包保留小时数（默认 72 = 3 天；到期由后台线程删除）
 NCBISUB_NO_SWEEP   设为 1 时不启动 TTL 清理线程（测试用）
 NCBISUB_PACKAGES_DIR  包输出目录（默认 模块目录/packages）
 NCBISUB_PIPELINES_DIR 管道状态目录（默认 模块目录/pipelines，不受 TTL 清理）
@@ -55,11 +57,14 @@ SUVTK_BIN 已弃用：comments/table2asn 改为仓库内 vendor_suvtk 进程内�
 
 from __future__ import annotations
 
+import html
 import io
 import json
+import hmac
 import os
 import re
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -76,6 +81,13 @@ import ncbisub_common as upstream
 import ncbisub_ledger as ledger
 import ncbisub_pipeline as pipeline
 
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
+try:
+    import pvdb_jobs
+except Exception:  # pragma: no cover
+    pvdb_jobs = None
+
 MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__,
@@ -84,6 +96,39 @@ app = Flask(__name__,
 app.json.ensure_ascii = False
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024 + 65536
 app.config["TEMPLATES_AUTO_RELOAD"] = True
+pvdb_sso.install_identity(app)
+
+SSO_QUOTA_DB = os.path.join(MODULE_DIR, "_sso.sqlite")
+SSO_DAILY_PACKAGES = int(os.environ.get("PVDB_NCBISUB_DAILY_JOBS", "20"))
+
+
+def _sso_uid():
+    user = pvdb_sso.current_user(request)
+    return user.get("uid") if user else ""
+
+
+def _sso_owner():
+    """SSO uid when signed in, otherwise the shared pvdb_guest cookie."""
+    uid = _sso_uid()
+    if uid:
+        return uid
+    return request.cookies.get(pvdb_sso.GUEST_COOKIE) or ""
+
+
+def _quota_gate():
+    user = pvdb_sso.current_user(request)
+    if not user:
+        # 2026-12-06: anonymous package creation was unlimited; require a
+        # signed-in account (or an explicit local bypass for tests).
+        if os.environ.get("NCBISUB_ALLOW_ANON") != "1":
+            return jsonify({"error": "sign-in required for submission packages"}), 401
+        return None
+    ok, used = pvdb_sso.quota_consume(SSO_QUOTA_DB, "ncbisub",
+                                      user["uid"], SSO_DAILY_PACKAGES)
+    if not ok:
+        return jsonify({"error": "daily package limit reached for this account",
+                        "used": used, "limit": SSO_DAILY_PACKAGES}), 429
+    return None
 
 PKG_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
@@ -135,14 +180,60 @@ def _orfann_base() -> str:
     return _env("ORFANN_BASE", "http://127.0.0.1:8160")
 
 
-def _metabuli_base() -> str:
-    return _env("METABULI_BASE", "http://127.0.0.1:5004")
+def _identify_base() -> str:
+    return _env("IDENTIFY_BASE") or _env("METABULI_BASE", "http://127.0.0.1:5004")
 
 
 def _packages_dir() -> str:
     p = _env("NCBISUB_PACKAGES_DIR") or os.path.join(MODULE_DIR, "packages")
     os.makedirs(p, exist_ok=True)
     return p
+
+
+def _owner_component(owner: str) -> str:
+    try:
+        return pvdb_sso.owner_dir_name(owner)
+    except Exception:
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", (owner or "").strip())
+        return safe or "_anonymous"
+
+
+def _packages_root(owner: str = "") -> str:
+    """Per-user layout: packages/<owner>/<pkg_id>."""
+    root = _packages_dir()
+    return os.path.join(root, _owner_component(owner)) if owner else root
+
+
+def _iter_package_dirs(root: str = ""):
+    root = root or _packages_dir()
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return
+    for name in names:
+        path = os.path.join(root, name)
+        if os.path.islink(path) or not os.path.isdir(path):
+            continue
+        if os.path.isfile(os.path.join(path, "package.json")):
+            yield path
+            continue
+        try:
+            children = os.listdir(path)
+        except OSError:
+            continue
+        for child in children:
+            nested = os.path.join(path, child)
+            if (os.path.isdir(nested) and not os.path.islink(nested)
+                    and os.path.isfile(os.path.join(nested, "package.json"))):
+                yield nested
+
+
+def _resolve_package_dir(pkg_id: str) -> str:
+    root = os.path.abspath(_packages_dir())
+    for path in _iter_package_dirs(root):
+        if os.path.basename(path) == pkg_id:
+            return path
+    return os.path.join(root, pkg_id)
 
 
 def _t2a_bin():
@@ -164,7 +255,7 @@ def _record_ledger(manifest: dict) -> None:
 def _package_exists(pkg_id: str) -> bool:
     if not PKG_ID_RE.match(pkg_id or ""):
         return False
-    return os.path.isfile(os.path.join(_packages_dir(), pkg_id, "package.json"))
+    return os.path.isfile(os.path.join(_resolve_package_dir(pkg_id), "package.json"))
 
 
 # ---------------------------------------------------------------------------
@@ -176,12 +267,12 @@ _sweep_thread = None
 
 
 def _ttl_hours() -> float:
-    raw = os.environ.get("PACKAGE_TTL_HOURS", "2").strip()
+    raw = os.environ.get("PACKAGE_TTL_HOURS", "72").strip()
     try:
         value = float(raw)
     except (TypeError, ValueError):
-        value = 2.0
-    return value if value >= 0 else 2.0
+        value = 72.0
+    return value if value >= 0 else 72.0
 
 
 def _ttl_label() -> str:
@@ -202,16 +293,9 @@ def _sweep_expired_packages(force: bool = False) -> list:
     root = _packages_dir()
     ttl = _ttl_hours() * 3600.0
     removed = []
-    try:
-        entries = os.listdir(root)
-    except OSError as exc:
-        app.logger.warning("TTL sweep: 无法列出 %s: %s", root, exc)
-        return []
-    for name in entries:
-        path = os.path.join(root, name)
-        # 只删 packages 根下的真实目录；符号链接不碰。
-        if os.path.islink(path) or not os.path.isdir(path):
-            continue
+    for path in list(_iter_package_dirs(root)):
+        name = os.path.basename(path)
+        parent = os.path.dirname(path)
         try:
             age = now - os.path.getmtime(path)
         except OSError:
@@ -225,6 +309,12 @@ def _sweep_expired_packages(force: bool = False) -> list:
             continue
         if not os.path.isdir(path):
             removed.append(name)
+            if parent != root:
+                try:
+                    if not os.listdir(parent):
+                        os.rmdir(parent)
+                except OSError:
+                    pass
     return removed
 
 
@@ -315,9 +405,9 @@ def _fetch_orfann_zip(job_id: str) -> bytes:
     return upstream.fetch_orfann_zip(job_id, _orfann_base())
 
 
-def _fetch_metabuli_export(job_id: str):
+def _fetch_identify_export(job_id: str):
     """兼容入口：实现只有一份，在 ncbisub_common（pipeline 共用）。"""
-    return upstream.fetch_metabuli_export(job_id, _metabuli_base())
+    return upstream.fetch_identify_export(job_id, _identify_base())
 
 
 def _job_inputs(data: dict) -> dict:
@@ -329,16 +419,16 @@ def _job_inputs(data: dict) -> dict:
     records, tbl_text = upstream.load_orfann_bundle(blob)
 
     contigs = {}
-    mjob = _clean(data.get("metabuli_job"))
+    mjob = _clean(data.get("identify_job") or data.get("metabuli_job"))
     if mjob:
-        export, warn = _fetch_metabuli_export(mjob)
+        export, warn = _fetch_identify_export(mjob)
         if warn:
             warnings.append(warn)
         if export:
             contigs, w = upstream.contigs_from_export(export)
             warnings += w
     else:
-        warnings.append("未提供 metabuli_job：organism 使用占位，提交前需替换")
+        warnings.append("未提供 identify_job（旧名 metabuli_job 也接受）：organism 使用占位，提交前需替换")
 
     # organism 预填/占位命名与 /api/pipeline 同源（ncbisub_common）
     genomes, meta_rows, w = upstream.annotate_records(
@@ -442,17 +532,10 @@ def healthz():
 
 
 def _recent_packages(limit: int = 8) -> list:
-    root = _packages_dir()
     items = []
-    try:
-        entries = [e for e in os.listdir(root)
-                   if os.path.isdir(os.path.join(root, e))]
-    except OSError:
-        return []
-    for name in entries:
-        path = os.path.join(root, name, "package.json")
-        if not os.path.isfile(path):
-            continue
+    for pdir in _iter_package_dirs(_packages_dir()):
+        name = os.path.basename(pdir)
+        path = os.path.join(pdir, "package.json")
         try:
             with open(path, "r", encoding="utf-8") as fh:
                 m = json.load(fh)
@@ -480,6 +563,9 @@ def index():
 
 @app.post("/api/build")
 def api_build():
+    denied = _quota_gate()
+    if denied:
+        return denied
     data = _payload()
     # 特性 1：每次 build 前懒清过期包（force=True，不节流）
     try:
@@ -491,7 +577,9 @@ def api_build():
             inputs = _job_inputs(data)
         else:
             inputs = _upload_inputs(data)
-        inputs["out_root"] = _packages_dir()
+        inputs["out_root"] = _packages_root(_sso_owner())
+        inputs["user_id"] = _sso_uid()
+        inputs["owner"] = _sso_owner()
         manifest = bs.build_package(inputs)
     except bs.BuildError as exc:
         return jsonify({"error": str(exc)}), 400
@@ -543,6 +631,9 @@ def _wait_timeout_value(data: dict) -> float:
 @app.post("/api/pipeline")
 def api_pipeline():
     """multipart（fasta_upload 必填）或 JSON（fasta_text）-> 异步管道。"""
+    denied = _quota_gate()
+    if denied:
+        return denied
     data = _payload()
     upload = request.files.get("fasta_upload")
     fasta_text = _upload_text("fasta_upload") or str(data.get("fasta_text") or "")
@@ -569,9 +660,11 @@ def api_pipeline():
         "common": _common_inputs(data),
         "file_level": _file_level(data),
         "wait_timeout": _wait_timeout_value(data),
+        "user_id": _sso_uid(),
+        "owner": _sso_owner(),
     }
     deps = {
-        "packages_dir": _packages_dir(),
+        "packages_dir": _packages_root(_sso_owner()),
         "t2a_bin": _t2a_bin(),
         "sweep": lambda: _sweep_expired_packages(force=True),
         "ledger_record": _record_ledger,
@@ -605,6 +698,9 @@ def pipeline_page(pl_id):
     state = _pipeline_view(pl_id)
     if state is None:
         abort(404)
+    if not pvdb_sso.can_access_job(
+            request, state.get("owner") or "", state.get("user_id") or ""):
+        abort(403)
     return render_template(
         "pipeline.html", state=state, pl_id=state["pipeline_id"],
         prefix=_prefix(), steps=pipeline.STEPS,
@@ -616,6 +712,9 @@ def api_pipeline_status(pl_id):
     state = _pipeline_view(pl_id)
     if state is None:
         return jsonify({"error": "unknown pipeline: %s" % pl_id}), 404
+    if not pvdb_sso.can_access_job(
+            request, state.get("owner") or "", state.get("user_id") or ""):
+        return jsonify({"error": "forbidden"}), 403
     return jsonify(state)
 
 
@@ -902,6 +1001,9 @@ def api_reference_scaffold():
 @app.post("/api/build_batch")
 def api_build_batch():
     """multipart（fasta_upload + metadata_tsv_upload）-> 多包批次。"""
+    denied = _quota_gate()
+    if denied:
+        return denied
     data = _payload()
     upload = request.files.get("fasta_upload")
     if (upload is None or not upload.filename) and \
@@ -913,7 +1015,9 @@ def api_build_batch():
         app.logger.warning("build_batch 前 TTL 清理失败: %s", exc)
     try:
         inputs = _upload_inputs(data)
-        inputs["out_root"] = _packages_dir()
+        inputs["out_root"] = _packages_root(_sso_owner())
+        inputs["user_id"] = _sso_uid()
+        inputs["owner"] = _sso_owner()
         result = batch.build_batch(inputs)
     except bs.BuildError as exc:
         return jsonify({"error": str(exc)}), 400
@@ -931,6 +1035,15 @@ def api_build_batch():
         entry["package_url"] = u("package_page", pkg_id=item["pkg_id"])
         packages.append(entry)
     batch_id = result["batch_id"]
+    if pvdb_jobs is not None:
+        try:
+            pvdb_jobs.register_job(
+                "ncbi", batch_id, owner=_sso_owner(), user_uid=_sso_uid(),
+                title="NCBI batch · %s" % batch_id, status="done",
+                url="/ncbisub/batch/" + batch_id, public=False,
+                meta={"n_packages": len(packages)})
+        except Exception:
+            pass
     return jsonify({
         "batch_id": batch_id,
         "packages": packages,
@@ -947,6 +1060,9 @@ def batch_page(batch_id):
     record = batch.load_batch(batch_id)
     if record is None:
         abort(404)
+    if not pvdb_sso.can_access_job(
+            request, record.get("owner") or "", record.get("user_id") or ""):
+        abort(403)
     packages = []
     for item in record.get("packages") or []:
         pkg_id = item.get("pkg_id") or ""
@@ -976,13 +1092,20 @@ def batch_zip(batch_id):
     record = batch.load_batch(batch_id)
     if record is None:
         abort(404)
+    if not pvdb_sso.can_access_job(
+            request, record.get("owner") or "", record.get("user_id") or ""):
+        abort(403)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for item in record.get("packages") or []:
             pkg_id = item.get("pkg_id") or ""
             if not PKG_ID_RE.match(pkg_id):
                 continue
-            pdir = os.path.join(_packages_dir(), pkg_id)
+            pdir = os.path.abspath(_resolve_package_dir(pkg_id))
+            root = os.path.abspath(_packages_dir())
+            if (not pdir.startswith(root + os.sep)
+                    or os.path.basename(pdir) != pkg_id):
+                continue
             if not os.path.isfile(os.path.join(pdir, "package.json")):
                 continue
             inner = io.BytesIO()
@@ -1006,11 +1129,16 @@ def batch_zip(batch_id):
 def _package_dir_or_404(pkg_id: str) -> str:
     if not PKG_ID_RE.match(pkg_id or ""):
         abort(404)
-    pdir = os.path.abspath(os.path.join(_packages_dir(), pkg_id))
-    if os.path.dirname(pdir) != os.path.abspath(_packages_dir()):
+    pdir = os.path.abspath(_resolve_package_dir(pkg_id))
+    root = os.path.abspath(_packages_dir())
+    if not pdir.startswith(root + os.sep) or os.path.basename(pdir) != pkg_id:
         abort(404)
     if not os.path.isfile(os.path.join(pdir, "package.json")):
         abort(404)
+    manifest = _load_manifest(pdir)
+    if not pvdb_sso.can_access_job(
+            request, manifest.get("owner") or "", manifest.get("user_id") or ""):
+        abort(403)
     return pdir
 
 
@@ -1031,15 +1159,135 @@ def _package_files(pdir: str) -> list:
     return files
 
 
+def _checklist_for_package(pdir: str, pkg_id: str = "") -> list:
+    """提交前核对清单；失败不阻断页面/导出。"""
+    try:
+        return bs.pre_submit_checklist(pdir)
+    except Exception as exc:  # pragma: no cover - 清单失败不阻断页面
+        app.logger.warning("checklist failed for %s: %s", pkg_id or pdir, exc)
+        return [{"key": "checklist", "item": "提交前核对清单",
+                 "status": "warn", "detail": "清单生成失败: %s" % exc}]
+
+
+def _package_result_payload(pkg_id: str, pdir: str) -> dict:
+    """打包结果 JSON 导出内容（manifest + checklist + 文件清单）。"""
+    manifest = _load_manifest(pdir)
+    return {
+        "package_id": pkg_id,
+        "exported_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "manifest": manifest,
+        "checklist": _checklist_for_package(pdir, pkg_id),
+        "files": _package_files(pdir),
+        "counts": manifest.get("counts") or {},
+        "warnings": manifest.get("warnings") or [],
+        "val": manifest.get("val") or {},
+        "table2asn": manifest.get("table2asn") or "",
+    }
+
+
+def _svg_text(value, limit: int = 0) -> str:
+    text = "" if value is None else str(value)
+    if limit and len(text) > limit:
+        text = text[:max(0, limit - 1)] + "…"
+    return html.escape(text, quote=True)
+
+
+def _package_summary_svg(pkg_id: str, manifest: dict, files: list,
+                         checklist: list) -> str:
+    """生成包摘要 SVG 可视化（文件大小条形图 + 核对清单/校验状态）。"""
+    W, H = 920, 540
+    counts = manifest.get("counts") or {}
+    val = manifest.get("val") or {}
+    val_errors = val.get("errors") or []
+    val_warnings = val.get("warnings") or []
+    n_ok = sum(1 for c in checklist if c.get("status") == "ok")
+    n_warn = sum(1 for c in checklist if c.get("status") == "warn")
+    n_fail = sum(1 for c in checklist if c.get("status") == "fail")
+    t2a = str(manifest.get("table2asn") or "unknown")
+
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" aria-label="NCBI submission package summary">' % (W, H, W, H),
+           '<rect width="%d" height="%d" fill="#ffffff"/>' % (W, H),
+           '<rect x="0" y="0" width="%d" height="64" fill="#1f4e79"/>' % W,
+           '<text x="24" y="27" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#cfe4f5">NCBI SUBMISSION PACKAGE SUMMARY</text>',
+           '<text x="24" y="49" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#ffffff">%s</text>' % _svg_text(pkg_id, 80),
+           '<text x="%d" y="49" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#cfe4f5">%s</text>' % (W - 24, _svg_text(manifest.get("created") or "", 32)),
+           ]
+
+    cards = [
+        ("Sequences", counts.get("sequences", 0)),
+        ("CDS features", counts.get("cds", 0)),
+        ("CDS bases", counts.get("cds_bases", 0)),
+        ("table2asn", t2a),
+    ]
+    for i, (label, value) in enumerate(cards):
+        x = 24 + i * 222
+        out.append('<rect x="%d" y="82" width="206" height="62" rx="8" fill="#f4f7fa" stroke="#d9e2ec"/>' % x)
+        out.append('<text x="%d" y="106" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#5a6b7b">%s</text>' % (x + 14, _svg_text(label)))
+        out.append('<text x="%d" y="132" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#1f4e79">%s</text>' % (x + 14, _svg_text(value, 18)))
+
+    px, py, pw, ph = 24, 164, 560, 334
+    out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="#ffffff" stroke="#d9e2ec"/>' % (px, py, pw, ph))
+    out.append('<text x="%d" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f4e79">Package files by size</text>' % (px + 16, py + 26))
+    out.append('<text x="%d" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#5a6b7b">%d files · sorted by size</text>' % (px + 16, py + 44, len(files)))
+    ranked = sorted(files, key=lambda f: (-int(f.get("size") or 0), f.get("name") or ""))[:10]
+    max_size = max([int(f.get("size") or 0) for f in ranked] + [1])
+    bar_x, bar_max_w = px + 196, 270
+    for i, f in enumerate(ranked):
+        y = py + 68 + i * 25
+        size = int(f.get("size") or 0)
+        bw = max(2, int(round(size / max_size * bar_max_w)))
+        color = "#2e86c1" if i % 2 == 0 else "#1f6fa9"
+        out.append('<text x="%d" y="%d" text-anchor="end" font-family="Consolas, monospace" font-size="11" fill="#2c3e50">%s</text>' % (bar_x - 8, y + 10, _svg_text(f.get("name"), 28)))
+        out.append('<rect x="%d" y="%d" width="%d" height="13" rx="3" fill="%s"/>' % (bar_x, y, bw, color))
+        out.append('<text x="%d" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#5a6b7b">%s B</text>' % (bar_x + bar_max_w + 10, y + 10, size))
+    if not ranked:
+        out.append('<text x="%d" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#8a97a3">No files</text>' % (px + 16, py + 80))
+
+    rx, ry, rw, rh = 600, 164, 296, 334
+    out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="#ffffff" stroke="#d9e2ec"/>' % (rx, ry, rw, rh))
+    out.append('<text x="%d" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#1f4e79">Pre-submit checklist</text>' % (rx + 16, ry + 26))
+    total_chk = max(1, n_ok + n_warn + n_fail)
+    bar_x2, bar_y2, bar_w2 = rx + 16, ry + 42, rw - 32
+    ok_w = int(round(bar_w2 * n_ok / total_chk))
+    warn_w = int(round(bar_w2 * n_warn / total_chk))
+    out.append('<rect x="%d" y="%d" width="%d" height="16" rx="4" fill="#e8eef4"/>' % (bar_x2, bar_y2, bar_w2))
+    if ok_w:
+        out.append('<rect x="%d" y="%d" width="%d" height="16" rx="4" fill="#2e8b57"/>' % (bar_x2, bar_y2, ok_w))
+    if warn_w:
+        out.append('<rect x="%d" y="%d" width="%d" height="16" fill="#d68910"/>' % (bar_x2 + ok_w, bar_y2, warn_w))
+    fail_w = max(0, bar_w2 - ok_w - warn_w)
+    if n_fail and fail_w:
+        out.append('<rect x="%d" y="%d" width="%d" height="16" rx="4" fill="#c0392b"/>' % (bar_x2 + ok_w + warn_w, bar_y2, fail_w))
+    legend = [("ok", n_ok, "#2e8b57"), ("warn", n_warn, "#d68910"), ("fail", n_fail, "#c0392b")]
+    for i, (label, n, color) in enumerate(legend):
+        lx = rx + 16 + i * 90
+        out.append('<rect x="%d" y="%d" width="10" height="10" rx="2" fill="%s"/>' % (lx, ry + 72, color))
+        out.append('<text x="%d" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#2c3e50">%s %d</text>' % (lx + 15, ry + 81, label, n))
+    out.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#e3e8ee"/>' % (rx + 16, ry + 98, rx + rw - 16, ry + 98))
+    rows = [
+        ("table2asn", t2a),
+        ("val errors", str(len(val_errors))),
+        ("val warnings", str(len(val_warnings))),
+        ("input mode", str(manifest.get("input_mode") or "—")),
+        ("genome type", str(manifest.get("genome_type") or "—")),
+        ("source kind", str(manifest.get("source_kind") or "—")),
+    ]
+    for i, (k, v) in enumerate(rows):
+        y = ry + 120 + i * 26
+        out.append('<text x="%d" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#5a6b7b">%s</text>' % (rx + 16, y, _svg_text(k)))
+        out.append('<text x="%d" y="%d" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1f4e79">%s</text>' % (rx + rw - 16, y, _svg_text(v, 24)))
+    out.append('<text x="%d" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#8a97a3">Status: %s</text>' % (rx + 16, ry + 300, _svg_text("PASS" if not n_fail and not val_errors else "CHECK", 16)))
+
+    out.append('<text x="24" y="%d" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#8a97a3">Generated by ncbisub · /package/%s/summary.svg</text>' % (H - 16, _svg_text(pkg_id, 80)))
+    out.append('</svg>')
+    return "\n".join(out) + "\n"
+
+
 def _render_package(pkg_id: str, pdir: str = None, rebuild: dict = None):
     pdir = pdir or _package_dir_or_404(pkg_id)
     manifest = _load_manifest(pdir)
-    try:
-        checklist = bs.pre_submit_checklist(pdir)
-    except Exception as exc:  # pragma: no cover - 清单失败不阻断页面
-        app.logger.warning("checklist failed for %s: %s", pkg_id, exc)
-        checklist = [{"key": "checklist", "item": "提交前核对清单",
-                      "status": "warn", "detail": "清单生成失败: %s" % exc}]
+    checklist = _checklist_for_package(pdir, pkg_id)
     try:
         rows = bs.rows_from_package(pdir)
         file_level = bs.package_file_level(pdir)
@@ -1230,6 +1478,33 @@ def package_zip(pkg_id):
     buf.seek(0)
     return send_file(buf, mimetype="application/zip", as_attachment=True,
                      download_name="%s.zip" % pkg_id)
+
+
+@app.get("/package/<pkg_id>/result.json")
+def package_result_json(pkg_id):
+    """结果 JSON 导出（manifest + checklist + files），附件下载。"""
+    pdir = _package_dir_or_404(pkg_id)
+    payload = _package_result_payload(pkg_id, pdir)
+    data = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    return send_file(io.BytesIO(data), mimetype="application/json",
+                     as_attachment=True,
+                     download_name="%s.result.json" % pkg_id)
+
+
+@app.get("/package/<pkg_id>/summary.svg")
+def package_summary_svg(pkg_id):
+    """包摘要可视化 SVG；?download=1 时作为附件下载。"""
+    pdir = _package_dir_or_404(pkg_id)
+    manifest = _load_manifest(pdir)
+    checklist = _checklist_for_package(pdir, pkg_id)
+    svg = _package_summary_svg(pkg_id, manifest, _package_files(pdir),
+                               checklist)
+    data = svg.encode("utf-8")
+    as_attachment = (request.args.get("download") or "").lower() in (
+        "1", "true", "yes")
+    return send_file(io.BytesIO(data), mimetype="image/svg+xml",
+                     as_attachment=as_attachment,
+                     download_name="%s.summary.svg" % pkg_id)
 
 
 @app.errorhandler(413)

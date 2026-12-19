@@ -2,9 +2,9 @@
 """宿主 + 症状 -> 候选植物病毒 鉴别索引。
 
 数据来源（只读）
-  docs/data/symptom_table.json                 5,598 条症状记录
-  docs/data/symptom_supplement.json            1,125 条 evidence_ok 补充记录
-  docs/data/symptom_supplement_needs_review.json 2,341 条待复核记录
+  docs/data/symptom_table.json                 4,390 条已核/已策展症状记录
+  （symptom_supplement*.json 的 3,466 条 deepseek_search 候选已隔离，
+   不再进入默认鉴别索引；见 symptom_table_quarantine.json）
   docs/data/host_analysis/virus_host_range.tsv  4,755 个病毒的寄主范围
   docs/data/host_analysis/host_name_bridge.tsv  俗名/别名 -> 拉丁宿主
   docs/data/virus_directory.json                科/属兜底（由 plant_scope 读取）
@@ -787,8 +787,6 @@ def make_record(source: str, row: Dict[str, Any], scope_species: Dict[str, Dict[
 
 SOURCE_FILES: List[Tuple[str, Path]] = [
     ("symptom_table", DATA / "symptom_table.json"),
-    ("supplement", DATA / "symptom_supplement.json"),
-    ("supplement_review", DATA / "symptom_supplement_needs_review.json"),
 ]
 
 

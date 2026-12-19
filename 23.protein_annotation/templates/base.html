@@ -1,34 +1,32 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html data-pvdp-view="protein_annotation" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>{% block title %}Protein Annotation{% endblock %} · 植物病毒蛋白功能注释</title>
+{% set tab %}{% block title %}Protein Annotation{% endblock %}{% endset %}
+{% set tab_zh = {'Overview':'总览','Proteins':'蛋白列表','Families':'家族','Heatmap':'热图','Not found':'未找到','Protein Annotation':'蛋白功能与结构域注释'}.get(tab, tab) %}
+<title{% if '|' not in tab %} data-i18n="{{ tab }} · PVDP|{{ tab_zh }} · PVDP"{% endif %}>{{ tab }} · PVDP</title>
 <link rel="stylesheet" href="{{ u('static', filename='style.css') }}">
 <script src="{{ u('static', filename='table.js') }}" defer></script>
 {% block head %}{% endblock %}
+<link rel="stylesheet" href="/lib/pvdp-interior.css?v=d1dc3b9e4a0a">
 </head>
 <body>
 {% if sample_mode %}
-<div class="sample-banner">
-  SAMPLE DATA · 示例数据（非生产） — 真实注释表尚未生成，当前展示由
-  <code>analysis/hyp_protein/F_hyp_annotated.tsv</code> 派生的 200 条示例。
-  运行 <code>23.protein_annotation/gen_sample.py</code> 可重建；Agent B 写入
-  <code>analysis/protein_annotation/</code> 后自动切换为 REAL DATA（重启生效）。
-</div>
+<div class="sample-banner" data-i18n="Sample data only. These records are for demonstration.|本页仅展示示例数据。">Sample data only. These records are for demonstration.</div>
 {% endif %}
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="{{ u('overview') }}">Protein Annotation <span>蛋白功能 / 结构域注释</span></a>
+    <a class="brand" href="{{ u('overview') }}" data-i18n="Protein Annotation|蛋白功能与结构域注释">Protein Annotation</a>
     <nav class="topnav">
-      <a href="{{ u('overview') }}" class="{{ 'on' if active == 'overview' }}">Overview / 总览</a>
-      <a href="{{ u('proteins') }}" class="{{ 'on' if active == 'proteins' }}">Proteins / 蛋白列表</a>
-      <a href="{{ u('families') }}" class="{{ 'on' if active == 'families' }}">Families / 家族</a>
-      <a href="{{ u('heatmap_page') }}" class="{{ 'on' if active == 'heatmap' }}">Heatmap / 热图</a>
+      <a href="{{ u('overview') }}" class="{{ 'on' if active == 'overview' }}" data-i18n="Overview|总览">Overview</a>
+      <a href="{{ u('proteins') }}" class="{{ 'on' if active == 'proteins' }}" data-i18n="Proteins|蛋白列表">Proteins</a>
+      <a href="{{ u('families') }}" class="{{ 'on' if active == 'families' }}" data-i18n="Families|家族">Families</a>
+      <a href="{{ u('heatmap_page') }}" class="{{ 'on' if active == 'heatmap' }}" data-i18n="Heatmap|热图">Heatmap</a>
     </nav>
     <span class="mode">
-      {% if sample_mode %}<span class="pill sample">SAMPLE DATA</span>{% else %}<span class="pill">REAL DATA</span>{% endif %}
-      · {{ n_cds|fmt_int }} CDS · {{ n_families|fmt_int }} families
+      {% if sample_mode %}<span class="pill sample" data-i18n="Sample data|示例数据">Sample data</span>{% else %}<span class="pill" data-i18n="Real data|真实数据">Real data</span>{% endif %}
+      · {{ n_cds|fmt_int }} CDS · {{ n_families|fmt_int }} <span data-i18n="families|个家族">families</span>
     </span>
   </div>
 </header>
@@ -38,12 +36,14 @@
 </main>
 
 <footer>
-  23.protein_annotation · Plant-virus protein function &amp; domain annotation ·
-  data mode: <b>{{ data_mode }}</b> ·
+  PVDP · <span data-i18n="Protein function and domain annotation|蛋白功能与结构域注释">Protein function and domain annotation</span> ·
+  <span data-i18n="Data mode|数据模式">Data mode</span>: <b>{{ data_mode }}</b> ·
   <a href="{{ u('healthz') }}">/healthz</a> ·
   <a href="{{ u('api_families') }}">/api/families</a> ·
   <a href="{{ u('api_heatmap') }}">/api/heatmap</a>
 </footer>
 {% block scripts %}{% endblock %}
+<script src="/lib/ai-assistant.js?v=14" data-context="hub" defer></script>
+<script src="/i18n.js"></script>
 </body>
 </html>

@@ -77,7 +77,15 @@ def load_metadata(info_file: str):
     return info_df, acc_to_meta
 
 def get_rescue_trait(acc: str, acc_to_meta: dict, mode: str):
-    """【核心】生成用于判断是否冗余的生物学特征元组"""
+    """【核心】生成用于判断是否冗余的生物学特征元组
+
+    NOTE (2026-12-07): this trait deliberately keeps one copy per
+    (TaxID, Species_ICTV, Segment).  When two TaxIDs/species labels share an
+    md5-identical molecule, the rescue step re-adds the second copy, so this
+    "100% dedup" stage is *not* sequence-unique.  That is intentional for
+    taxonomy coverage; the publication gate `scripts/dedupe_ref_sequences.py`
+    (G2c / monthly Phase 4.5b) is what collapses the final NR layer.
+    """
     meta = acc_to_meta.get(acc, {})
     taxid = meta.get("Taxid", "NA")
     species = meta.get("Species_ICTV", "NA")

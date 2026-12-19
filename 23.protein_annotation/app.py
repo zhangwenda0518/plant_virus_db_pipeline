@@ -33,6 +33,9 @@ import pandas as pd
 from flask import (Flask, abort, jsonify, make_response, render_template, request,
                    send_file, url_for)
 
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
+
 MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(MODULE_DIR)
 if ROOT not in sys.path:
@@ -818,6 +821,7 @@ app = Flask(__name__,
             static_folder=os.path.join(MODULE_DIR, "static"))
 app.json.ensure_ascii = False
 app.config["TEMPLATES_AUTO_RELOAD"] = True
+pvdb_sso.install_identity(app)
 
 
 def _prefix():

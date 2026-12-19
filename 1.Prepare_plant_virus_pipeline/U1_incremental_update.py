@@ -57,6 +57,7 @@ import json
 import time
 import hashlib
 import gzip
+import shutil
 import re
 import argparse
 from datetime import datetime, timedelta
@@ -225,33 +226,58 @@ def _atomic_write_csv(df, path: str):
     df.write_csv(tmp, separator='	')
     os.replace(tmp, path)
 
+def _taxdump_valid(path: str) -> bool:
+    """A usable taxdump must be a gzip tarball with the four dmp files."""
+    import tarfile
+    try:
+        with tarfile.open(path, "r:gz") as tar:
+            names = set(tar.getnames())
+        return {"nodes.dmp", "names.dmp", "merged.dmp", "delnodes.dmp"} <= names
+    except Exception:
+        return False
+
+
 def download_taxdump() -> str:
-    """下载 taxdump.tar.gz 到本地 taxonomy 目录, 返回路径"""
+    """Download taxdump.tar.gz atomically and verify it before use.
+
+    2026-12-07: the old code opened local_path with 'wb' BEFORE reading the
+    response. A mid-stream IncompleteRead therefore truncated a valid cached
+    dump to 0 bytes, and the next run reused the corrupt file. Write to .tmp,
+    verify the tarball, then os.replace. Keep a valid cache for 30 days.
+    """
     os.makedirs(TAXONOMY_DIR, exist_ok=True)
     local_path = os.path.join(TAXONOMY_DIR, "taxdump.tar.gz")
 
-    # 检查是否已有近期下载 (24h内)
     if os.path.exists(local_path):
         age = time.time() - os.path.getmtime(local_path)
-        if age < 86400:
-            print(f"   📂 使用已有 taxdump ({(age/3600):.0f}h 前下载)")
+        if age < 30 * 86400 and _taxdump_valid(local_path):
+            print(f"   📂 使用已有 taxdump ({(age/86400):.0f}d 前下载)")
             return local_path
+        if not _taxdump_valid(local_path):
+            print("   ⚠️ 已有 taxdump 校验失败，重新下载")
 
-    print(f"   📥 下载 taxdump.tar.gz (~71MB)...")
+    print("   📥 下载 taxdump.tar.gz (~77MB)...")
+    tmp_path = local_path + ".tmp"
+    last_err = None
     for attempt in range(MAX_RETRIES):
         try:
             req = Request(NCBI_FTP_TAX)
-            with urlopen(req, timeout=120) as resp:
-                with open(local_path, 'wb') as f:
-                    f.write(resp.read())
+            with urlopen(req, timeout=120) as resp, open(tmp_path, "wb") as f:
+                shutil.copyfileobj(resp, f, length=1024 * 1024)
+            if not _taxdump_valid(tmp_path):
+                raise RuntimeError("taxdump 完整性校验失败 (gzip/tar)")
+            os.replace(tmp_path, local_path)
             print(f"   ✅ 下载完成: {local_path}")
             return local_path
         except Exception as e:
+            last_err = e
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
             if attempt < MAX_RETRIES - 1:
                 time.sleep(2 ** attempt)
-            else:
-                raise RuntimeError(f"taxdump 下载失败: {e}")
-    return ""
+    raise RuntimeError(f"taxdump 下载失败: {last_err}")
 
 
 def parse_taxdump_nodes(taxdump_path: str) -> dict[str, dict]:
@@ -1321,6 +1347,14 @@ NON_PLANT_FAMILY_BLACKLIST = {
     "Ouroboviridae", "Draupnirviridae", "Smacoviridae",
 }
 
+# 种级例外 (2026-12-16): Discoviridae 在科级黑名单中，但 Orthodiscovirus oryzae
+# (rice dwarf-associated bunya-like virus / RDaBV) 是实验证实的水稻侵染病毒
+# (Wang et al. 2022, Viruses 14(6):1183, PMID 35746655)，入库前放行。
+PLANT_HOST_EXCEPTION_SPECIES = {
+    "Orthodiscovirus oryzae",
+    "Rice dwarf-associated bunya-like virus",
+}
+
 
 # ═══════════════════════════════════════════════════════════
 #  Molecule_Type2 归一化 (2026-10-26): LOCUS 风格值 → DNA/RNA
@@ -1512,7 +1546,10 @@ def database_merge(plant_records: list[dict], api_key: str,
                 result['vmr_backfilled'] = result.get('vmr_backfilled', 0) + 1
 
         # ── 科级黑名单拦截: 见 NON_PLANT_FAMILY_BLACKLIST 注释 ──
-        if family and family in NON_PLANT_FAMILY_BLACKLIST:
+        #     种级植物病毒例外（如 Orthodiscovirus oryzae）放行
+        species_exc = (species_ictv or "").strip() in PLANT_HOST_EXCEPTION_SPECIES or \
+                      (rec.get("organism", "") or "").strip() in PLANT_HOST_EXCEPTION_SPECIES
+        if family and family in NON_PLANT_FAMILY_BLACKLIST and not species_exc:
             result['family_blacklisted'] = result.get('family_blacklisted', 0) + 1
             continue
 

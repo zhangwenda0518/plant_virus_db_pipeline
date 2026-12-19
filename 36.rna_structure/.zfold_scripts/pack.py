@@ -1,10 +1,12 @@
 import paramiko, os
+import os
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect("connect.nmb2.seetacloud.com", port=21785, username="root", password="wP6uFyoYc+Vn", timeout=25)
-
-
+_zf_host = os.environ.get("ZFOLD_SSH_HOST", "")
+if not _zf_host:
+    raise SystemExit("ZFOLD_SSH_HOST is not set; refusing to connect with no credentials")
+c.connect(_zf_host, port=int(os.environ.get("ZFOLD_SSH_PORT", "22")), username=os.environ.get("ZFOLD_SSH_USER", ""), password=os.environ.get("ZFOLD_SSH_PASSWORD", ""), timeout=25)
 def run(cmd, label=None, timeout=300):
     print("\n" + "=" * 70)
     print("### " + (label or cmd))

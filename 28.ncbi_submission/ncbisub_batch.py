@@ -32,6 +32,7 @@ import tempfile
 import time
 
 import build_submission as bs
+import ncbisub_common as common
 
 MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -62,10 +63,41 @@ def new_batch_id() -> str:
                             secrets.token_hex(3))
 
 
+def _owner_component(owner: str) -> str:
+    try:
+        import pvdb_sso
+        return pvdb_sso.owner_dir_name(owner)
+    except Exception:
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", (owner or "").strip())
+        return safe or "_anonymous"
+
+
+def _batch_dir(batch_id: str, owner: str = "") -> str:
+    """Per-user layout: batches/<owner>/<batch_id> (legacy flat fallback)."""
+    if owner:
+        return os.path.join(batches_dir(), _owner_component(owner), _clean(batch_id))
+    return os.path.join(batches_dir(), _clean(batch_id))
+
+
+def _resolve_batch_dir(batch_id: str) -> str:
+    legacy = _batch_dir(batch_id)
+    if os.path.isfile(os.path.join(legacy, BATCH_RECORD)):
+        return legacy
+    root = batches_dir()
+    try:
+        for name in os.listdir(root):
+            nested = os.path.join(root, name, _clean(batch_id))
+            if os.path.isfile(os.path.join(nested, BATCH_RECORD)):
+                return nested
+    except OSError:
+        pass
+    return legacy
+
+
 def _batch_record_path(batch_id: str) -> str:
     if not BATCH_ID_RE.match(_clean(batch_id)):
         raise bs.BuildError("非法 batch_id: %r" % (batch_id,))
-    return os.path.join(batches_dir(), _clean(batch_id), BATCH_RECORD)
+    return os.path.join(_resolve_batch_dir(batch_id), BATCH_RECORD)
 
 
 def _atomic_write(path: str, text: str) -> None:
@@ -76,7 +108,7 @@ def _atomic_write(path: str, text: str) -> None:
     try:
         with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text if text is not None else "")
-        os.replace(tmp, path)
+        common.replace_with_retry(tmp, path)
     except Exception:
         try:
             os.remove(tmp)
@@ -213,7 +245,7 @@ def _batch_readme(record: dict) -> str:
 
 def _save_batch(record: dict, bankit_text: str) -> None:
     batch_id = record["batch_id"]
-    directory = os.path.join(batches_dir(), batch_id)
+    directory = _batch_dir(batch_id, record.get("owner") or "")
     os.makedirs(directory, exist_ok=True)
     _atomic_write(os.path.join(directory, BATCH_BANKIT), bankit_text)
     _atomic_write(os.path.join(directory, BATCH_README), _batch_readme(record))
@@ -350,6 +382,8 @@ def build_batch(inputs: dict) -> dict:
     record = {
         "batch_id": batch_id,
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "user_id": inputs.get("user_id") or "",
+        "owner": inputs.get("owner") or "",
         "packages": packages,
         "skipped": skipped,
         "warnings": bs._uniq(warnings),

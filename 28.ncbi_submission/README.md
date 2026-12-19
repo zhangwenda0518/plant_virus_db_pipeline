@@ -11,11 +11,11 @@ NCBI GenBank 提交包构建服务。把 pipeline 的 ORF 注释（orfann）与�
 | 入口 | `ncbisub_api.py`（模块级 `app`） |
 | 启动 | `gunicorn -w 1 --threads 4 -b 127.0.0.1:8170 ncbisub_api:app` |
 | 上游 | orfann `ORFANN_BASE`（默认 `http://127.0.0.1:8160`）、metabuli `METABULI_BASE`（默认 `http://127.0.0.1:5004`） |
-| 输出 | `packages/<pkg_id>/`（`packages/.gitignore` 已忽略运行期内容；默认保留 2 小时后自动删除） |
-| 管道状态 | `pipelines/<pl_id>.json`（一键全链进度；不受 TTL 清理） |
+| 输出 | `packages/<owner>/<pkg_id>/`（按登录 uid / `pvdb_guest` cookie 隔离；`packages/.gitignore` 已忽略运行期内容；默认保留 72 小时 = 3 天后自动删除；兼容旧扁平 `packages/<pkg_id>/` 读取） |
+| 管道状态 | `pipelines/<owner>/<pl_id>.json`（一键全链进度；不受 TTL 清理） |
 | 提交台账 | `ledger/ledger.jsonl`（长期记录；不受 TTL 清理） |
-| 批次记录 | `batches/<batch_id>/`（批量出包；不受 TTL 清理） |
-| 测试 | `python tests_build.py`（287 项，含真实 table2asn、vendor_suvtk 全链、gbk2tbl 闭环、一键全链、提交台账、NCBI accession 导入与批量出包；已在卸载 suvtk 后验证） |
+| 批次记录 | `batches/<owner>/<batch_id>/`（批量出包；不受 TTL 清理） |
+| 测试 | `python tests_build.py`（353 项，含真实 table2asn、vendor_suvtk 全链、gbk2tbl 闭环、一键全链、提交台账、NCBI accession 导入、批量出包、per-owner 隔离布局与中文路径构建回归；已在卸载 suvtk 后验证） |
 
 ## 文件
 
@@ -243,10 +243,10 @@ partial CDS 语法加 `<` / `>`：
   ORF）；`tests_build.py` section 30 用真实 table2asn 断言 0 ERROR，且
   `.gbf` 显示 `826..>1200` / `complement(<1..375)` / `<1..>1200`。
 
-## 特性 1：包保留 2 小时（TTL 自动删除）
+## 特性 1：包保留 3 天（TTL 自动删除）
 
-`packages/<pkg_id>/` 按目录 mtime 超过 TTL 后删除。TTL 由环境变量
-`PACKAGE_TTL_HOURS` 控制（默认 `2`，接受小数；测试可用 `0.001` ≈ 3.6 s）。
+`packages/<owner>/<pkg_id>/`（兼容旧扁平 `packages/<pkg_id>/`）按目录 mtime 超过 TTL 后删除。TTL 由环境变量
+`PACKAGE_TTL_HOURS` 控制（默认 `72` = 3 天，接受小数；测试可用 `0.001` ≈ 3.6 s）。
 
 三处触发：
 
@@ -254,10 +254,10 @@ partial CDS 语法加 `<` / `>`：
 2. **后台守护线程**每 `600` 秒（10 分钟）强制扫一次（`daemon=True`）；
 3. **每次 build 前**懒清一次（`POST /api/build` 开头 `force=True`）。
 
-删除只针对 `packages/` 根下的真实目录（不碰符号链接、不递归进子目录）；单个目录
+删除只针对 `packages/` 根下或一级 owner 目录内的真实包目录（不碰符号链接）；单个目录
 删除失败只记 `app.logger.warning`，不影响服务和构建。package 页顶部显示：
 
-> 包保留 2 小时，到期自动删除，需要长期保存请下载 zip。
+> 包保留 3 天，到期自动删除，需要长期保存请下载 zip。
 
 （小时数随 `PACKAGE_TTL_HOURS` 动态显示。）需要长期保存时先下载整包 ZIP。
 
@@ -398,6 +398,11 @@ linkage evidence，不是日期），也不再有“去掉 -l 重跑”的自动
    已不再出现旧的 `SEQ_FEAT.GenCodeMismatch`（CDS code 11 与 BioSource
    code 0 冲突），0 ERROR。isolate 包若未提供 `Genome Coverage`，`.val`
    会有 `Required field Genome Coverage is missing` warning（不是 ERROR）。
+5. **中文/非 ASCII 路径**：参考 exe 在输入/输出路径含中文时直接返回
+   `rc=3` 且无产物。直连 `run_table2asn()` 与 vendor
+   `table2asn.table2asn()` 检测到非 ASCII 路径后会自动在纯 ASCII 临时目录
+   用相同文件名执行，再把 `.sqn/.val/.stats/.gbf` 原子拷回包目录；最终包
+   文件名、内容与 manifest/台账路径不变。
 
 ### MIUVIG 前缀说明（仅 `source_kind=metagenome`）
 
@@ -573,7 +578,7 @@ POST /api/pipeline   (multipart: fasta_upload 必填 + metadata_tsv_upload 可�
                            -> GET /metabuli/status/<id>       (每 3 s 轮询)
                            -> GET /metabuli/submission_export/<id>
         merge              orfann zip + metabuli contigs -> genomes / meta_rows
-        build              bs.build_package -> packages/<pkg_id>（+ 台账）
+        build              bs.build_package -> packages/<owner>/<pkg_id>（+ 台账）
 ```
 
 ### 上游契约（以本地源码为准）
@@ -588,7 +593,7 @@ POST /api/pipeline   (multipart: fasta_upload 必填 + metadata_tsv_upload 可�
 
 ### 进度与页面
 
-* 进度文件：`pipelines/<pl_id>.json`（原子替换写入），字段：
+* 进度文件：`pipelines/<owner>/<pl_id>.json`（原子替换写入），字段：
   `pipeline_id / status(queued|running|done|failed) / created / updated /
   elapsed_s / orfann_job / metabuli_job / package_id / error / warnings /
   steps{orfann_submit,metabuli_classify,merge,build}`；每步带
@@ -624,7 +629,7 @@ organism 预填/占位命名只有一份实现：`ncbisub_common.annotate_record
 
 ## 特性 5：提交台账 `/ledger`（波 1 · D）
 
-`packages/` 的包默认 2 小时就被 TTL 线程删掉，提交记录不能跟着消失。
+`packages/` 的包默认 3 天就被 TTL 线程删掉，提交记录不能跟着消失。
 每次 **build / rebuild 成功**后自动写一条台账（位于 `ledger/ledger.jsonl`，
 JSONL，一行一条），同样由 `/api/pipeline` 的 build 步骤写入。
 
@@ -759,7 +764,7 @@ multipart：`fasta_upload`（必填）+ `metadata_tsv_upload` +
 * 没有匹配 genome 的分组只记 warning + `skipped`，不影响其它组；
   **全部组失败 → 400**（`BuildError`）。
 * 没有 metadata 的序列自动归入 `unbatched` 组（占位 organism），不静默丢序列。
-* 批次记录落盘 `batches/<batch_id>/`：`batch.json`（packages/skipped/
+* 批次记录落盘 `batches/<owner>/<batch_id>/`：`batch.json`（packages/skipped/
   warnings/created）、`batch_bankit_metadata.tsv`、`README.txt`。该目录
   不在 `packages/` 下，不受 2 小时 TTL 清理；`batches/.gitignore` 已就位。
 
@@ -796,9 +801,9 @@ multipart：`fasta_upload`（必填）+ `metadata_tsv_upload` +
 | `PACKAGE_TTL_HOURS` | `2` | 包保留小时数（接受小数，如 `0.001` ≈ 3.6 秒） |
 | `NCBISUB_NO_SWEEP` | 空 | 设为 `1` 时不启动 TTL 清理线程（测试用） |
 | `NCBISUB_PACKAGES_DIR` | `<模块>/packages` | 输出根 |
-| `NCBISUB_PIPELINES_DIR` | `<模块>/pipelines` | 一键全链进度目录（`<pl_id>.json`；不受 TTL 清理） |
+| `NCBISUB_PIPELINES_DIR` | `<模块>/pipelines` | 一键全链进度目录（`<owner>/<pl_id>.json`；不受 TTL 清理） |
 | `NCBISUB_LEDGER_DIR` | `<模块>/ledger` | 提交台账目录（`ledger.jsonl`；不受 TTL 清理） |
-| `NCBISUB_BATCHES_DIR` | `<模块>/batches` | 批次记录目录（`<batch_id>/batch.json` 等；不受 TTL 清理） |
+| `NCBISUB_BATCHES_DIR` | `<模块>/batches` | 批次记录目录（`<owner>/<batch_id>/batch.json` 等；不受 TTL 清理） |
 | `NCBI_EUTILS_BASE` | 官方 E-utilities | NCBI 基座覆盖（测试指向本地 mock server） |
 | `NCBI_API_KEY` | 空 | NCBI API key；缺省时每请求前 sleep 0.34s |
 | `NCBI_EMAIL` | 空 | 可选，透传为 eutils `email` 参数 |

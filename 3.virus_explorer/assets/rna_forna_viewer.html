@@ -1,0 +1,128 @@
+<!doctype html>
+<html data-pvdp-view="rna-viewer" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-i18n="RNA 2D structure · forna|RNA 二维结构 · forna">RNA 2D structure · forna</title>
+<style>
+  html,body{margin:0;padding:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#24352b;background:#fff}
+  #wrap{padding:10px 12px 12px}
+  #meta{font-size:12px;color:#5b6f63;margin:0 0 8px;line-height:1.5}
+  #meta b{color:#1f3d2c}
+  #forna{width:100%;height:420px;border:1px solid #e3e8ee;border-radius:8px;overflow:hidden;background:#fff;position:relative}
+  #dbn{margin:10px 0 0;padding:9px 10px;background:#f8f9fa;border:1px solid #e9ecef;border-radius:6px;
+       font-size:10.5px;line-height:1.45;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow:auto}
+  #err{padding:16px;font-size:12px;color:#c92a2a;background:#fff5f5;border:1px solid #ffc9c9;border-radius:8px}
+  #bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 6px}
+  #bar .hint{font-size:11px;color:#74837a}
+  #bar button{border:1px solid #dee2e6;background:#fff;border-radius:6px;padding:3px 9px;font-size:11.5px;cursor:pointer;color:#343a40}
+  #bar button:hover{border-color:#8fb8e8;color:#1864ab;background:#f1f7fe}
+  #bar a{font-size:11.5px;color:#1864ab;text-decoration:none}
+</style>
+<link rel="stylesheet" href="/lib/pvdp-interior.css?v=d1dc3b9e4a0a">
+</head>
+<body>
+<div id="wrap">
+  <div id="bar">
+    <span class="hint" data-i18n="Drag to pan · wheel/pinch to zoom · nucleotides are colored by base|拖动平移 · 滚轮或双指缩放 · 颜色区分碱基">Drag to pan · wheel/pinch to zoom · nucleotides are colored by base</span>
+    <span>
+      <span id="pvdb-lang-slot"></span>
+      <button type="button" data-i18n="Reset view|重置视图" onclick="location.reload()">Reset view</button>
+      <a href="#" id="open" data-i18n="Open ↗|新窗口打开 ↗" target="_blank" rel="noopener">Open ↗</a>
+    </span>
+  </div>
+  <div id="meta" role="status"><span data-i18n="Loading RNA structure…|正在加载 RNA 结构…">Loading RNA structure…</span></div>
+  <div id="forna" translate="no"></div>
+  <pre id="dbn" translate="no"></pre>
+</div>
+<script src="/i18n.js?v=20261218f"></script>
+<script src="/lib/fornac/jquery.js"></script>
+<script src="/lib/fornac/d3.js"></script>
+<script src="/lib/fornac/fornac.js"></script>
+<script>
+(function () {
+  "use strict";
+  var q = new URLSearchParams(location.search);
+  var slug = (q.get("slug") || "").trim();
+  var acc = (q.get("acc") || "").trim();
+  var meta = document.getElementById("meta");
+  var box = document.getElementById("forna");
+  var dbnEl = document.getElementById("dbn");
+  var openEl = document.getElementById("open");
+
+  function fail(msg, zh) {
+    var label = document.createElement("span");
+    label.id = "err";
+    label.textContent = msg;
+    if (zh) label.setAttribute("data-i18n", msg + "|" + zh);
+    meta.replaceChildren(label);
+    if (window.PVDB_i18n) window.PVDB_i18n.localize(label, window.PVDB_i18n.lang());
+  }
+  function fmt(n, d) {
+    if (n === null || n === undefined || isNaN(n)) return "—";
+    return Number(n).toFixed(d == null ? 2 : d);
+  }
+  if (!slug) { fail("Missing virus slug.", "缺少病毒条目标识。"); return; }
+
+  fetch("/data/virus_rna/" + encodeURIComponent(slug) + ".json", { cache: "no-cache" })
+    .then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(function (d) {
+      var recs = d.records || [];
+      var rec = null;
+      if (acc) {
+        rec = recs.find(function (x) { return x.accession === acc; }) || null;
+      }
+      if (!rec) {
+        rec = recs.find(function (x) { return x.dbn && x.sequence; }) || null;
+      }
+      if (!rec || !rec.dbn || !rec.sequence) {
+        fail("No full-length dot-bracket/sequence is indexed for this record. "
+             + "The table and RNAplot SVG (if present) are still available.",
+             "此记录缺少完整的点括号表示或序列。仍可查看表格以及已有的 RNAplot 图像。");
+        return;
+      }
+      if (rec.dbn.length !== rec.sequence.length) {
+        fail("Dot-bracket length (" + rec.dbn.length + ") does not match sequence length ("
+             + rec.sequence.length + ").", "点括号表示的长度（" + rec.dbn.length + "）与序列长度（" + rec.sequence.length + "）不一致。");
+        return;
+      }
+      var bits = [
+        "<b>" + (rec.accession || acc || "reference") + "</b>",
+        (rec.segment ? "segment " + rec.segment : ""),
+        (rec.length ? rec.length + " nt" : ""),
+        ("MFE " + fmt(rec.mfe, 2) + " kcal/mol"),
+        (rec.bp_mean_pairs != null ? "BPfold " + fmt(rec.bp_mean_pairs, 1) + " pairs" : ""),
+        (rec.srfm_cluster != null ? "SRFM cluster " + rec.srfm_cluster : "")
+      ].filter(Boolean);
+      meta.innerHTML = bits.join(" · ");
+      dbnEl.textContent = rec.dbn;
+      openEl.href = location.href;
+
+      if (typeof FornaContainer !== "function") {
+        fail("forna library did not load.", "未能加载 forna 查看器。");
+        return;
+      }
+      try {
+        var w = Math.max(320, box.clientWidth || 600);
+        var c = new FornaContainer("#forna", {
+          initialSize: [w, 420],
+          applyForce: true,
+          allowPanning: true,
+          zoomable: true
+        });
+        c.addRNA(rec.dbn, { sequence: rec.sequence.replace(/T/g, "U") });
+        window.__forna = c;
+      } catch (err) {
+        fail("forna could not display this structure.", "forna 无法显示此结构。");
+      }
+    })
+    .catch(function (err) {
+      fail("Could not load RNA structure data.", "未能加载 RNA 结构数据。");
+    });
+})();
+</script>
+</body>
+</html>

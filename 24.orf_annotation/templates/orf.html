@@ -27,6 +27,22 @@
   </div>
 </div>
 
+<section class="card" id="seq">
+  <div class="seq-head">
+    <h2>Protein sequence / 蛋白序列
+      <span class="tiny muted">{{ orf.protein|length }} aa</span></h2>
+    {% if orf.protein %}
+    <button class="btn small" type="button" id="copy-seq">复制 / Copy</button>
+    {% endif %}
+  </div>
+  {% if orf.protein %}
+    <pre class="seq">{{ orf.protein }}</pre>
+  {% else %}
+    <p class="muted">No protein sequence stored for this ORF (e.g. a reference CDS without a
+      <code>translation</code> qualifier and no genome sequence).</p>
+  {% endif %}
+</section>
+
 <section class="card locus-card">
   {{ orf.locus_svg|safe }}
   <p class="tiny muted">Locus view generated server-side as SVG; neighbouring ORFs of the
@@ -62,7 +78,7 @@
          起点 / 终点 / 链 / 操作 #}
       <table class="data compact kv">
         <tbody>
-          <tr><th>Protein Product<br><span class="tiny muted">产物</span></th>
+          <tr><th>Protein Product<br><span class="tiny muted" data-i18n="Product|产物">产物</span></th>
               <td>{% if orf.row.canonical_function %}<b>{{ orf.row.canonical_function }}</b>{% else %}<span class="muted">—</span>{% endif %}
                   {% if orf.row.verbatim and orf.row.verbatim != orf.row.canonical_function %}
                     <div class="tiny muted">verbatim: {{ orf.row.verbatim }}</div>
@@ -79,7 +95,7 @@
           <tr><th>Genetic code<br><span class="tiny muted">遗传密码</span></th>
               <td class="mono">table {{ _meta.get('table') }}
                   {%- if _meta.get('format') == 'genbank' %}
-                    <span class="tiny muted">（GenBank 参考注释，未参与预测）</span>
+                    <span class="tiny muted" data-i18n="(GenBank reference annotation; not used in prediction)|（GenBank 参考注释，未参与预测）">（GenBank 参考注释，未参与预测）</span>
                   {%- endif %}</td></tr>
           {%- endif %}
           <tr><th>Function Prediction Source<br><span class="tiny muted">功能来源</span></th>
@@ -90,7 +106,7 @@
           <tr><th>Start Point<br><span class="tiny muted">起点</span></th>
               <td class="mono">{{ orf.row.start|fmt_int }}
                   {% if orf.row.corrected_start %}
-                    <span class="tag fix" title="同源证据纠正">↺ {{ orf.row.corrected_start }}</span>
+                    <span class="tag fix" title="同源证据纠正" data-i18n-title="Homology evidence correction|同源证据纠正">↺ {{ orf.row.corrected_start }}</span>
                   {% endif %}</td></tr>
           <tr><th>End Point<br><span class="tiny muted">终点</span></th>
               <td class="mono">{{ orf.row.end|fmt_int }}</td></tr>
@@ -108,7 +124,7 @@
           {% endif %}
           <tr><th>Action<br><span class="tiny muted">操作</span></th>
               <td class="tiny">
-                <a href="{{ u('reference_genome', key=genome.id) }}">所在基因组</a>
+                <a href="{{ u('reference_genome', key=genome.id) }}" data-i18n="Source genome|所在基因组">所在基因组</a>
                 {% if orf.row.protein_id %} · <a target="_blank" rel="noopener"
                    href="https://www.ncbi.nlm.nih.gov/protein/{{ orf.row.protein_id }}">NCBI Protein</a>{% endif %}
                 {% if orf.uniprot %} ·
@@ -117,7 +133,7 @@
                      title="UniProtKB {{ name }}">UniProt {{ acc }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
                   {% if orf.uniprot|length > 3 %}<span class="muted">+{{ orf.uniprot|length - 3 }}</span>{% endif %}
                 {% endif %}
-                {% if orf.row.protein %} · <a href="#seq">蛋白序列</a>{% endif %}
+                {% if orf.row.protein %} · <a href="#seq" data-i18n="Protein sequence|蛋白序列">蛋白序列</a>{% endif %}
               </td></tr>
         </tbody>
       </table>
@@ -174,7 +190,7 @@
     </p>
     <script type="application/json" id="domain-data">{{ orf.domains|tojson }}</script>
     <table class="data compact">
-      <thead><tr><th>签名</th><th>名称</th><th>外链</th></tr></thead>
+      <thead><tr><th data-i18n="Signature|签名">签名</th><th>名称</th><th>外链</th></tr></thead>
       <tbody>
       {% for d in orf.domains %}
         <tr>
@@ -183,7 +199,7 @@
           <td class="tiny">
             {% set href = domain_href(d.sig) %}
             {% set up = d.name|uniprot_acc %}
-            {% if href %}<a href="{{ href }}" target="_blank" rel="noopener">打开条目</a>{% endif %}
+            {% if href %}<a href="{{ href }}" target="_blank" rel="noopener" data-i18n="Open entry|打开条目">打开条目</a>{% endif %}
             {% if up %}{% if href %} · {% endif %}<a href="https://www.uniprot.org/uniprotkb/{{ up }}" target="_blank" rel="noopener">UniProt {{ up }}</a>{% endif %}
             {% if not href and not up %}<span class="muted">—</span>{% endif %}
           </td>
@@ -198,8 +214,15 @@
 
 <section class="card">
   <h2>ViralMap / 残基级特征
-    {% if orf.row.vm_profile %}<span class="tiny muted">ESM-2 · 10 类</span>{% endif %}</h2>
+    {% if orf.row.vm_profile %}<span class="tiny muted" data-i18n="ESM-2 · 10 classes|ESM-2 · 10 类">ESM-2 · 10 类</span>{% endif %}</h2>
   {% if orf.row.vm_profile %}
+  {% set has_feat = ((orf.row.vm_sp or '0') not in ('0','')
+                     or (orf.row.vm_tm or '0') not in ('0','')
+                     or (orf.row.vm_cc or '0') not in ('0','')
+                     or (orf.row.vm_dr or '0') not in ('0','')
+                     or (orf.row.vm_ng or '0') not in ('0','')
+                     or (orf.row.vm_db or '0') not in ('0','')) %}
+  {% if has_feat %}
   <table class="data compact">
     <thead><tr><th>特征</th><th class="num">残基数</th><th>解读</th></tr></thead>
     <tbody>
@@ -217,13 +240,17 @@
       {% endfor %}
     </tbody>
   </table>
-  <p class="tiny muted">
+  {% else %}
+  <p class="tiny muted" data-i18n-html="This output contains only the &lt;code&gt;chain_cleave&lt;/code&gt; baseline, with no positive SP/TM/CC/DR/NG/DB features.|本次输出只有 &lt;code&gt;chain_cleave&lt;/code&gt; 基线，没有 SP/TM/CC/DR/NG/DB 阳性特征。">本次输出只有 <code>chain_cleave</code> 基线，没有 SP/TM/CC/DR/NG/DB 阳性特征。</p>
+  {% endif %}
+  <p class="tiny muted" data-i18n-html="Raw profile: &lt;code&gt;{{ orf.row.vm_profile }}&lt;/code&gt;&lt;br&gt;Note: &lt;code&gt;chain_cleave&lt;/code&gt; (chain cleavage) is constantly 2 in most records and is a model-output baseline, not used as evidence; SP/TM/DR are sparse and discriminative and can be used as reference.|原始 profile：&lt;code&gt;{{ orf.row.vm_profile }}&lt;/code&gt;&lt;br&gt;注：&lt;code&gt;chain_cleave&lt;/code&gt;（链切割）在多数记录里恒为 2，属模型输出基线，不作为证据使用；SP/TM/DR 分布稀疏、有区分度，可参考。">
     原始 profile：<code>{{ orf.row.vm_profile }}</code><br>
-    注：<code>chain_cleave</code>（链切割）在 233 条暗物质里 224 条恒为 2，属模型输出基线，
+    注：<code>chain_cleave</code>（链切割）在多数记录里恒为 2，属模型输出基线，
     不作为证据使用；SP/TM/DR 分布稀疏、有区分度，可参考。
   </p>
   {% else %}
-  <p class="muted tiny">该蛋白未跑 ViralMap（本库共 492 条有结果，优先覆盖暗物质子集）。</p>
+  {% set vstats = (gset.extra.get('vmap') if gset and gset.extra else None) %}
+  <p class="muted tiny" data-i18n-html="ViralMap has not been run for this protein{% if vstats %} (of {{ vstats.get('n_total')|fmt_int }} CDS in the reference library, {{ vstats.get('n_results')|fmt_int }} have model output and {{ vstats.get('n_features')|fmt_int }} have displayable residue features){% endif %}.|该蛋白未跑 ViralMap{% if vstats %}（参考库 {{ vstats.get('n_total')|fmt_int }} 条 CDS 中 {{ vstats.get('n_results')|fmt_int }} 条有模型输出，其中 {{ vstats.get('n_features')|fmt_int }} 条有可展示的残基特征）{% endif %}。">该蛋白未跑 ViralMap{% if vstats %}（参考库 {{ vstats.get('n_total')|fmt_int }} 条 CDS 中 {{ vstats.get('n_results')|fmt_int }} 条有模型输出，其中 {{ vstats.get('n_features')|fmt_int }} 条有可展示的残基特征）{% endif %}。</p>
   {% endif %}
 </section>
 
@@ -237,26 +264,17 @@
     {% if ex.get('fold_class') %}<tr><th>折叠类别</th><td>{{ ex.get('fold_class') }}</td></tr>{% endif %}
     {% if ex.get('structure_orphan') %}<tr><th>结构孤儿</th><td>{{ ex.get('structure_orphan') }}</td></tr>{% endif %}
   </table>
+  {% elif orf.struct and orf.struct.exact %}
+  <p class="muted tiny" data-i18n="An exact 3D model for this protein is available in the library (best RVPSD / AlphaFold2 model).|本库已有该蛋白的精确 3D 模型（RVPSD / AlphaFold2 最优模型）。">本库已有该蛋白的精确 3D 模型（RVPSD / AlphaFold2 最优模型）。</p>
+  {% elif orf.struct %}
+  <p class="muted tiny" data-i18n="No exact model for this protein in the library; the same species has {{ orf.struct.n|fmt_int if orf.struct.n else 'several' }} models, which can be browsed in the species viewer below.|本库没有该蛋白的精确模型；同物种有 {{ orf.struct.n|fmt_int if orf.struct.n else '若干' }} 个模型，可在下方物种查看器中检索。">本库没有该蛋白的精确模型；同物种有 {{ orf.struct.n|fmt_int if orf.struct.n else '若干' }} 个模型，可在下方物种查看器中检索。</p>
   {% else %}
-  <p class="muted tiny">本库未对该蛋白做结构预测或结构比对。可用下方外部链接检索既有 3D 模型。</p>
+  <p class="muted tiny" data-i18n="No 3D model for this protein or for the same species is available in the library.|本库没有该蛋白的 3D 模型，也没有同物种的模型。">本库没有该蛋白的 3D 模型，也没有同物种的模型。</p>
   {% endif %}
-  {% if orf.links %}
-  <p class="tiny">结构入口：
-    {% for l in orf.links if 'AlphaFold' in l.label or 'PDB' in l.label %}
-      <a href="{{ l.href }}" target="_blank" rel="noopener">{{ l.label }}</a>{% if not loop.last %} · {% endif %}
-    {% endfor %}
+  {% if orf.struct %}
+  <p class="tiny"><span data-i18n="Structure entry:|结构入口：">结构入口：</span>
+    <a href="{{ orf.struct.href }}" target="_blank" rel="noopener">{{ '3D model (RVPSD / AlphaFold2) · exact' if orf.struct.exact else 'Species 3D viewer (RVPSD / AlphaFold2)' }}</a>
   </p>
-  {% endif %}
-</section>
-
-<section class="card">
-  <h2>Protein sequence / 蛋白序列
-    <span class="tiny muted">{{ orf.protein|length }} aa</span></h2>
-  {% if orf.protein %}
-    <pre class="seq">{{ orf.protein }}</pre>
-  {% else %}
-    <p class="muted">No protein sequence stored for this ORF (e.g. a reference CDS without a
-      <code>translation</code> qualifier and no genome sequence).</p>
   {% endif %}
 </section>
 
@@ -311,6 +329,46 @@
       legend.appendChild(item);
     });
   }
+})();
+</script>
+<script>
+(function () {
+  var btn = document.getElementById('copy-seq');
+  var pre = document.querySelector('#seq pre.seq');
+  if (!btn || !pre) return;
+  var LABEL = btn.textContent;
+  function flash(text, on) {
+    btn.textContent = text;
+    btn.classList.toggle('on', !!on);
+    setTimeout(function () {
+      btn.textContent = LABEL;
+      btn.classList.remove('on');
+    }, 1500);
+  }
+  function fallbackCopy(txt) {
+    var t = document.createElement('textarea');
+    t.value = txt;
+    t.setAttribute('readonly', '');
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.appendChild(t);
+    t.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(t);
+    return ok;
+  }
+  btn.addEventListener('click', function () {
+    var txt = (pre.textContent || '').trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(
+        function () { flash('已复制 / Copied', true); },
+        function () { flash(fallbackCopy(txt) ? '已复制 / Copied' : '复制失败 / Failed', true); }
+      );
+    } else {
+      flash(fallbackCopy(txt) ? '已复制 / Copied' : '复制失败 / Failed', true);
+    }
+  });
 })();
 </script>
 {% endblock %}

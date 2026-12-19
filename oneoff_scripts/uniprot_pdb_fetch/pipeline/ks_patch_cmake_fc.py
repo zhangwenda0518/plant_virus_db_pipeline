@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """在 AF3 源码 CMakeLists 开头注入 FetchContent 本地供给路径（set 普通变量覆盖 FetchContent 默认行为）。"""
 import paramiko
+import os
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect("ksai.scnet.cn", port=50368, username="root", password="UNWQLS90S89HP0I",
+c.connect("ksai.scnet.cn", port=50368, username="root", password=os.environ["PVDB_SSH_PASSWORD"],
           timeout=25, banner_timeout=30, look_for_keys=False, allow_agent=False)
 
 PATCH = r"""

@@ -107,9 +107,9 @@ def transmission_category(mode: str) -> str:
     m = (mode or "").lower()
     if not m or m == "na":
         return "Unknown"
-    if "non-persistent" in m or "non persistent" in m:
+    if "non-persistent" in m or "non persistent" in m or "nonpersistent" in m:
         return "Non-Persistent"
-    if "semi-persistent" in m or "semi persistent" in m:
+    if "semi-persistent" in m or "semi persistent" in m or "semipersistent" in m:
         return "Semi-Persistent"
     if "propagative" in m and "non-propagative" not in m and "non propagative" not in m:
         return "Persistent-Propagative"

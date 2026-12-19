@@ -146,6 +146,7 @@ ORFANN_PORT=9000 python -I 24.orf_annotation/app.py
 | `ORFANN_PORT` | `8160` | listen port |
 | `ORFANN_HOST` | `127.0.0.1` | bind address |
 | `ORFANN_PREFIX` | – | mount prefix (or let nginx send `X-Forwarded-Prefix`) |
+| `ORFANN_DEMO_DIR` | `tests/demo3/run2` | demo run directory (`/demo3`, `/api/demo3`, `/healthz`) |
 | `ORFANN_BLASTDB_DIR` | – | where the BLAST db may be built |
 | `ORFANN_JOBS` | `24.orf_annotation/jobs` | job storage |
 | `PROTEIN_ANN_BASE` | – | base URL of the 23.protein_annotation app for cross-links |
@@ -158,7 +159,7 @@ ORFANN_PORT=9000 python -I 24.orf_annotation/app.py
 | `POST /submit` | run prediction (+ lite annotation), 303 → `/genome/<job>` |
 | `GET /genome/<key>` | OGDRAW-style linear map + sortable ORF table; `key` = job id, demo id or genome id |
 | `GET /orf/<orf_id>` | ORF card: locus view, evidence, domain bars, sequence, outbound links |
-| `GET /demo3` | the preloaded real run (`tests/demo3/run2`, newest `run*` wins by mtime) |
+| `GET /demo3` | the preloaded real run (`tests/demo3/run2`; override with `ORFANN_DEMO_DIR`) |
 | `GET /bench` | `validation/BENCHMARKS.md` → HTML + parsed headline numbers |
 | `GET /fasta/<key>` | genome FASTA (round-trip a dataset) |
 | `GET /ncbi_export/<job_id>` | submission zip: `submit.fsa` + `submit.tbl` + product-name check + README (jobs only) |
@@ -489,3 +490,19 @@ python pv_product.py --fasta g.fa --orfs orfs.tsv --ref-faa refprot.faa \
 
 Geminiviridae 128 条仍为 0：其中 106 条的注释坐标/读框与蛋白不自洽，22 条蛋白
 在基因组里根本不存在——不是移码次数的问题。详见 `validation/MULTISHIFT_ANALYSIS.md`。
+
+
+---
+
+## 2026-12-18 data refresh
+
+- Reference browser (`/orfann/reference`): rebuilt from `analysis/protein_annotation/cds_annot_plant.tsv`; 22,110 proteins / 8,110 genomes / 5,851 species; dark-matter baseline 1,016 → **823 resolved (81.0%)**, remaining 193 E0. New tier `E6_bfvd` (40 proteins) comes from re-annotating the 233 residual E0 with the 2026-12-15 PVDB-merged 4-layer cascade (BFVD/HMM/CDD); low-information names were filtered.
+- `static_data/product_vocab.tsv`: refreshed from MMPV-RNA `mmpv_common/data/product_vocab.tsv` (158 product IDs).
+- Lite reference (`static_data/orfann_lite_ref.*`): rebuilt 2026-12-18, 15,000 refs / 29,053 CDS source pool; 40 `E6_bfvd` entries now carried in the lite table.
+- Plant PVDB (`static_data/pvdb`): sequence + metadata refreshed to the 2026-12-15 PVDB-merged library — **37,994 proteins**; BLASTP DB rebuilt 2026-12-18.
+- Full reference (`analysis/hyp_protein/pv_all_cds.faa`): 29,053 sequences (same sequence set; 40 canonical functions updated in `cds_annot.tsv`).
+- Benchmarks: appended 2026-12-18 MMPV-RNA 42-family ORF/annotation section to `validation/BENCHMARKS.md` (`/orfann/bench`).
+
+- **2026-12-18 HMM layers**: activated `pfamviral` (1,624 models), `profilehmm` (94 custom profiles) and `rvdbaux` (30 models) from the 2026-12-15 PVDB-merged library, wired to `pvdb-v1.0.sign2func.tsv` / `profile_models.tsv`; obsolete `virbot/rdrpcatch/rvdbp` placeholders removed from the runtime layer map.
+- **Polyprotein outputs**: job downloads include `genome.fna`, `cds.ffn`, `pep.faa`, `orfs.gff3`, `genomes.gbk`, `orfs.tsv`, `map_linear.svg`, `map_circular.svg`, `report.html`, `bundle.zip`; `orfs.gff3` / `genomes.gbk` now also emit mature-peptide features (`mature_peptide` / `mat_peptide`) when `segments` has >=2 products (e.g. Potyviridae polyprotein). The linear map and gbdraw circular map both render the mature peptides as separate coloured, labelled segments (with a mature-peptide legend on the circular view).
+- **Examples**: `/api/examples` now includes `NC_076243.1` (Passionfruit Vietnam virus, Potyviridae, 10,071 bp polyprotein) alongside Dahlia common mosaic virus and Mungbean yellow mosaic virus.

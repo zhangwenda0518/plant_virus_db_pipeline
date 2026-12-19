@@ -13,7 +13,7 @@ set -e
 
 # 路径全部由脚本自身位置推导（不硬编码部署位置）：
 #   REPO=<仓库根>；PVDB_PIPELINE_DIR / PVDB_DATA / PVDB_LOG / PVDB_BLAST_DB /
-#   PVDB_MAKEBLASTDB / PVDB_METABULI_REBUILD / PVDB_PAMIRDB_DIR / PVDB_PAMIRDB_LOG 可覆盖
+#   PVDB_MAKEBLASTDB / PVDB_IDENTIFY_REBUILD / PVDB_PAMIRDB_DIR / PVDB_PAMIRDB_LOG 可覆盖
 REPO="${REPO:-$(cd "$(dirname "$0")/.." && pwd)}"
 DIR="${PVDB_PIPELINE_DIR:-$REPO/1.Prepare_plant_virus_pipeline}"
 DATA="${PVDB_DATA:-$REPO/docs/data}"
@@ -53,7 +53,7 @@ LABEL="$(date +%Y年%m月)"
 
 echo "==== $(date) Monthly Update: $SINCE -> $UNTIL ====" | tee -a "$LOG"
 
-# 磁盘预检 (2026-11-16): 可用 < 4G 时中止——Metabuli 重建峰值需 swap_build(2-4G)+新库(~1G)，
+# 磁盘预检 (2026-11-16): 可用 < 4G 时中止——Identify 重建峰值需 swap_build(2-4G)+新库(~1G)，
 # 空间不足曾把根分区写满导致建库失败 + 日志 tee 报错（见 20261116 事故）
 AVAIL_KB=$(df -Pk / | awk 'NR==2{print $4}')
 if [ "${PVDB_SKIP_DISKCHECK:-0}" != "1" ] && [ -n "$AVAIL_KB" ] && [ "$AVAIL_KB" -lt 4194304 ]; then
@@ -97,6 +97,18 @@ fi
 if [ -f "$DIR/lib/normalize_fields.py" ]; then
     "$PYTHON" "$DIR/lib/normalize_fields.py" --info "$DATA/Plant_Virus_Full.Info.tsv" --apply 2>&1 | tee -a "$LOG" \
         || echo "WARNING: 字段规范失败 (Full)" | tee -a "$LOG"
+fi
+
+# ── Phase 3.6: 完整度字段双向矫正 (2026-12-07 新增) ─────────────────
+# 背景: R1 只修「complete → 降级」方向，且只在字段为空时升级；增量与全量重建
+# 会重新带回上游 NCBI 的误标（partial 但标题 complete sequence / complete 但
+# nearly 或长度截短）。R2 按标题 + 长度一致性双向矫正，幂等，只改
+# Nuc_Completeness 一列；放在 merge 之前，保证 Ref 选代表时读到的字段已正确。
+if [ -f "$DIR/R2_repair_completeness.py" ]; then
+    "$PYTHON" "$DIR/R2_repair_completeness.py" --apply --data-dir "$DATA" \
+        --files Plant_Virus_Full.Info.tsv >> "$LOG" 2>&1 \
+        && echo "completeness field repaired (R2, Full)" | tee -a "$LOG" \
+        || echo "WARNING: R2 completeness repair failed (non-fatal)" | tee -a "$LOG"
 fi
 
 # Phase 4: 合并到 Ref 参考集
@@ -204,13 +216,47 @@ echo "U1_OUT=$U1_OUT MERGE_OUT=$MERGE_OUT" | tee -a "$LOG"
 echo "==== $(date) VMR directed collection (V1) ====" | tee -a "$LOG"
 (cd "$DIR" && "$PYTHON" V1_vmr_directed_collect.py --vmr "$DATA/VMR_MSL41.txt" >> "$LOG" 2>&1)     && echo "V1 collection done" | tee -a "$LOG"     || echo "WARNING: V1 collection failed (non-fatal)" | tee -a "$LOG"
 
+# ── Phase 4.5b: 发布前去重闸门 (2026-12-07) ───────────────────────────
+# 背景：F4 的 seqkit/MMseqs "挽救"逻辑会按 (TaxID, Species_ICTV, Segment)
+# 故意保留完全相同的序列；merge_to_ref/V1 又只按 accession/TaxID 判重。
+# 结果是 8,787 条父集里有 193 组 / 405 条 md5 完全相同的记录。
+# 这里在 V1 之后、站点统计之前统一折叠，生成站点实际使用的 NR 层。
+# 父集不改（保留 Duplicate_Group/Duplicate_Of 供溯源）。
+echo "==== $(date) Ref duplicate gate (NR layer) ====" | tee -a "$LOG"
+DUP_GATE="$REPO/scripts/dedupe_ref_sequences.py"
+if [ -f "$DUP_GATE" ]; then
+    "$PYTHON" "$DUP_GATE" \
+        --info "$DATA/Plant_Virus_Ref.Info.tsv" \
+        --fasta "$DATA/Plant_Virus_Ref.fasta" \
+        --out-dir "$DATA" 2>&1 | tee -a "$LOG"
+    DUP_RC=${PIPESTATUS[0]}
+    if [ "$DUP_RC" -ne 0 ]; then
+        echo "WARNING: duplicate gate failed (rc=$DUP_RC); Ref NR layer may be stale" | tee -a "$LOG" >&2
+        FAILED=1
+    elif [ -f "$DATA/Plant_Virus_Ref.nr.audit.json" ]; then
+        DUP_GROUPS=$("$PYTHON" -c "import json;print(json.load(open('$DATA/Plant_Virus_Ref.nr.audit.json'))['duplicate_groups'])" 2>/dev/null || echo "?")
+        DUP_REDUNDANT=$("$PYTHON" -c "import json;print(json.load(open('$DATA/Plant_Virus_Ref.nr.audit.json'))['redundant_records'])" 2>/dev/null || echo "?")
+        echo "duplicate gate: $DUP_GROUPS exact groups / $DUP_REDUNDANT redundant records collapsed into NR layer" | tee -a "$LOG"
+    fi
+else
+    echo "WARNING: $DUP_GATE missing; Ref NR layer not refreshed" | tee -a "$LOG"
+fi
+
 # Phase 4.6: 重建 dashboard 统计（站点 /reference/ KPI 随月更刷新；失败不中断管线）
+# 统计必须读 NR 层，否则 KPI 会把已折叠的 212 条重复重新算进去。
 echo "==== $(date) Regenerating dashboard stats ====" | tee -a "$LOG"
-(cd "$DATA" && "$PYTHON" generate_dashboard_stats.py >> "$LOG" 2>&1) \
+(cd "$DATA" && "$PYTHON" generate_dashboard_stats.py \
+    --full "$DATA/Plant_Virus_Full.Info.tsv" \
+    --ref "$DATA/Plant_Virus_Ref.nr.Info.tsv" >> "$LOG" 2>&1) \
     && echo "dashboard_stats.json regenerated" | tee -a "$LOG" \
     || echo "WARNING: dashboard stats regeneration failed (non-fatal)" | tee -a "$LOG"
 
-# Phase 5: 重建下游 BLAST 库（保持 /metabuli/ DB BLAST 与 Ref 同步）
+# Phase 4.7: 拆分 Full 浏览器 TSV + 预压缩（/full/sequences.html 只拉当前分节段/非分节段）
+# 失败不中断；旧 split 文件缺失时 table.js 自动回退到完整 Plant_Virus_Full.Info.tsv。
+echo "==== $(date) Splitting full browser TSV + gzip ====" | tee -a "$LOG"
+"$PYTHON" "$REPO/scripts/build_full_browser_tsv.py"     --full "$DATA/Plant_Virus_Full.Info.tsv"     --ref "$DATA/Plant_Virus_Ref.nr.Info.tsv"     --outdir "$DATA" >> "$LOG" 2>&1     && echo "browser TSV split + gzip regenerated" | tee -a "$LOG"     || echo "WARNING: browser TSV split failed (non-fatal)" | tee -a "$LOG"
+
+# Phase 5: 重建下游 BLAST 库（保持 /identify/ DB BLAST 与 Ref 同步）
 if [ -n "${PVDB_MAKEBLASTDB:-}" ]; then
     MAKEBLASTDB="$PVDB_MAKEBLASTDB"
 elif [ -x /opt/miniconda3/bin/makeblastdb ]; then
@@ -229,12 +275,12 @@ if [ -n "$MAKEBLASTDB" ] && [ -x "$MAKEBLASTDB" ]; then
         && echo "BLAST DB rebuilt" | tee -a "$LOG"
 fi
 
-# Phase 6: 重建 Metabuli 分类库（脚本内部：建到 .new -> 原子换库 -> 留 .prev -> 重启 API）
-METABULI_REBUILD="${PVDB_METABULI_REBUILD:-$REPO/9.metabuli/rebuild_metabuli_db.sh}"
-if [ -x "$METABULI_REBUILD" ]; then
-    echo "==== $(date) Rebuilding Metabuli DB ====" | tee -a "$LOG"
-    "$METABULI_REBUILD" >> "$LOG" 2>&1 \
-        && echo "Metabuli DB rebuilt" | tee -a "$LOG"
+# Phase 6: 重建 Identify 分类库（脚本内部：建到 .new -> 原子换库 -> 留 .prev -> 重启 API）
+IDENTIFY_REBUILD="${PVDB_IDENTIFY_REBUILD:-$REPO/9.identify/rebuild_identify_db.sh}"
+if [ -x "$IDENTIFY_REBUILD" ]; then
+    echo "==== $(date) Rebuilding Identify DB ====" | tee -a "$LOG"
+    "$IDENTIFY_REBUILD" >> "$LOG" 2>&1 \
+        && echo "Identify DB rebuilt" | tee -a "$LOG"
 fi
 
 # Phase 7: PAmiRDB 基因注解随检索刷新（有新病毒才下载重建，无新病毒秒退）
@@ -273,12 +319,43 @@ echo "==== $(date) Rebuilding disease layers index ====" | tee -a "$LOG"
     && echo "Disease layers index rebuilt" | tee -a "$LOG" \
     || echo "WARNING: disease layers index rebuild failed (non-fatal)" | tee -a "$LOG"
 
-# Phase 8: 门户全局检索索引（/data/global_search_index.json）随数据月更重建
+# Phase 7.9: 分离物实体层 PVDB-I（建库 + 静态页）
+#   必须排在 Phase 8 之前：global_search_index 会收录 status=active 的实体。
+#   ID 为内容哈希，重跑幂等；注册表 append-only，消失的组标 retired 而不回收 ID。
+#   失败只告警：保留上一版实体页与索引，但日志明确标出。
+#   默认按 GenBank 标题分组；设 PVDB_ISOLATE_QUALIFIERS=<sidecar.tsv> 可切到
+#   /isolate 结构化字段（先跑 scripts/fetch_isolate_qualifiers.py 抓全量）。
+#   切换会重新铸造 ID（旧 ID 标 retired），属于一次性重基线。
+ISOLATE_QUAL_ARGS=""
+if [ -n "${PVDB_ISOLATE_QUALIFIERS:-}" ]; then
+    ISOLATE_QUAL_ARGS="--qualifiers ${PVDB_ISOLATE_QUALIFIERS}"
+    echo "PVDB-I: using structured qualifiers from ${PVDB_ISOLATE_QUALIFIERS}" | tee -a "$LOG"
+fi
+echo "==== $(date) Rebuilding PVDB-I isolate index ====" | tee -a "$LOG"
+(cd "$REPO" && "$PYTHON" 2.Build_plant_virus_db/build_isolate_index.py $ISOLATE_QUAL_ARGS >> "$LOG" 2>&1) \
+    && echo "PVDB-I isolate index rebuilt" | tee -a "$LOG" \
+    || echo "WARNING: PVDB-I isolate index rebuild failed (non-fatal)" | tee -a "$LOG"
+
+echo "==== $(date) Rebuilding PVDB-I isolate pages ====" | tee -a "$LOG"
+(cd "$REPO" && "$PYTHON" scripts/build_isolate_pages.py >> "$LOG" 2>&1) \
+    && echo "PVDB-I isolate pages rebuilt" | tee -a "$LOG" \
+    || echo "WARNING: PVDB-I isolate page rebuild failed (non-fatal)" | tee -a "$LOG"
+
+# Phase 8: 门户全局检索索引（核心 global_search_index.json + 分片
+#   global_search_corpus.json）随数据月更重建
 #   独立兜底：失败只告警，不中断月度管线（检索框继续用上一版索引）
 echo "==== $(date) Rebuilding global search index ====" | tee -a "$LOG"
 (cd "$REPO" && "$PYTHON" scripts/build_global_index.py >> "$LOG" 2>&1) \
     && echo "Global search index rebuilt" | tee -a "$LOG" \
     || echo "WARNING: global search index rebuild failed (non-fatal)" | tee -a "$LOG"
+
+# Phase 8-check: 首页检索 / AI 助手同步自检（2026-12）
+#   校验 virus_pages 全实体可检索、新模块路由齐全、AI prompt 不再指向旧路由。
+#   失败只告警，但会写进日志，避免「内容更新了、检索/AI 还停在上一版」。
+echo "==== $(date) Checking search/AI sync ====" | tee -a "$LOG"
+(cd "$REPO" && "$PYTHON" scripts/check_search_ai_sync.py >> "$LOG" 2>&1) \
+    && echo "Search/AI sync check passed" | tee -a "$LOG" \
+    || echo "WARNING: search/AI sync check failed (non-fatal)" | tee -a "$LOG"
 
 # Phase 9: 蛋白功能/结构域注释层月度增量（H0：H1抓新增CDS→H2分family→H3结构域→H4重建+delta→H5体检）
 #   默认关闭：PROTEIN_ANN=1 或存在 $DIR/.enable_protein_ann 标记文件才跑；失败只告警，不中断月度管线
@@ -287,6 +364,25 @@ if [ "${PROTEIN_ANN:-0}" = "1" ] || [ -f "$DIR/.enable_protein_ann" ]; then
     bash "$DIR/H0_run_incremental.sh" >> "$LOG" 2>&1 \
         && echo "Protein annotation layer refreshed" | tee -a "$LOG" \
         || echo "WARNING: protein annotation layer failed (non-fatal)" | tee -a "$LOG"
+fi
+
+# ── Phase 10: 下游模块刷新（2026-12-18）────────────────────────────────
+# 轻量步骤默认开启：重启 virus-explorer（启动时加载 Full/Ref）+ 重建
+# 40.virus_profiles / 46.explore_hub / 42.wasm_consensus / 44.phylo_synteny。
+# 重步骤按环境变量开启：PVDB_DOWNSTREAM_MAPS=1 / _OMICS=1 / _GLOBE=1 / _ORFANN=1。
+# 仅当核心链路（U1 + merge_to_ref）成功时执行；所有失败只告警，不中断退出码。
+# 设 PVDB_DOWNSTREAM=0 可整体关闭。
+echo "==== $(date) Downstream module refresh ====" | tee -a "$LOG"
+if [ "$U1_RC" -eq 0 ] && [ "$MERGE_RC" -eq 0 ] && [ "${PVDB_DOWNSTREAM:-1}" = "1" ]; then
+    if [ -f "$DIR/downstream_refresh.sh" ]; then
+        PVDB_LOG="$LOG" bash "$DIR/downstream_refresh.sh" >> "$LOG" 2>&1 \
+            && echo "Downstream refresh done" | tee -a "$LOG" \
+            || echo "WARNING: downstream refresh failed (non-fatal)" | tee -a "$LOG"
+    else
+        echo "WARNING: $DIR/downstream_refresh.sh missing; skip downstream refresh" | tee -a "$LOG"
+    fi
+else
+    echo "SKIP downstream refresh: core rc U1=$U1_RC MERGE=$MERGE_RC PVDB_DOWNSTREAM=${PVDB_DOWNSTREAM:-1}" | tee -a "$LOG"
 fi
 
 # ── Phase 4.6: overrides 失联检查 (2026-11-22) ─────────────────────

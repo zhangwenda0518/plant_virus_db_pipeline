@@ -628,6 +628,20 @@ if [ -s "$PLANT_DIR/G-cluster/Plant_Virus_Ref.Info.tsv" ]; then
     log "✓ [G2b-VMR定向补收] 完成"
 fi
 
+# G2c — 发布前去重闸门 (2026-12-07): F4/G2 的 taxon-rescue 会故意保留
+# md5 完全相同的序列；在 G-cluster 上折叠出站点/下载使用的 NR 层。
+GATE="$BIN_DIR/../scripts/dedupe_ref_sequences.py"
+if [ -s "$PLANT_DIR/G-cluster/Plant_Virus_Ref.Info.tsv" ] && [ -s "$PLANT_DIR/G-cluster/Plant_Virus_Ref.fasta" ] && [ -f "$GATE" ]; then
+    log "▶ 开始 [G2c-Ref去重闸门]"
+    python "$GATE" \
+        --info "$PLANT_DIR/G-cluster/Plant_Virus_Ref.Info.tsv" \
+        --fasta "$PLANT_DIR/G-cluster/Plant_Virus_Ref.fasta" \
+        --out-dir "$PLANT_DIR/G-cluster" \
+        >> >(tee -a "$LOG_DIR/G2c-ref-gate.log") 2>> >(tee -a "$LOG_DIR/G2c-ref-gate.log" >&2) \
+        || log "⚠ [G2c-Ref去重闸门] 失败（非致命，可手动重跑 scripts/dedupe_ref_sequences.py）"
+    log "✓ [G2c-Ref去重闸门] 完成"
+fi
+
 run "G3-去冗余评估" "$PLANT_DIR/G-cluster/Dereplication_Global_Summary.tsv" \
     python "$BIN_DIR/G3_derep_evaluate.py" \
         --info "$PLANT_DIR/F-dedup/split_results/All_Classified_Virus_Info.tsv" \
@@ -690,6 +704,14 @@ if [ -f "$PLANT_DIR/G-cluster/Plant_Virus_Ref.Info.tsv" ]; then
     ln -sf "$PLANT_DIR/G-cluster/Plant_Virus_Ref.Info.tsv" "$REF_DIR/Plant_Virus_Ref.Info.tsv"
     log "✓ 软链接: Plant_Virus_Ref.Info.tsv"
 fi
+for _nr in Plant_Virus_Ref.nr.Info.tsv Plant_Virus_Ref.nr.fasta \
+           Plant_Virus_Ref.species_rep.Info.tsv Plant_Virus_Ref.species_rep.fasta \
+           Plant_Virus_Ref.duplicates.tsv Plant_Virus_Ref.nr.audit.json; do
+    if [ -f "$PLANT_DIR/G-cluster/$_nr" ]; then
+        ln -sf "$PLANT_DIR/G-cluster/$_nr" "$REF_DIR/$_nr"
+        log "✓ 软链接: $_nr"
+    fi
+done
 if [ -f "$PLANT_DIR/E-metadata/Plant_Virus_Full.Info.tsv" ]; then
     ln -sf "$PLANT_DIR/E-metadata/Plant_Virus_Full.Info.tsv" "$REF_DIR/Plant_Virus_Full.Info.tsv"
     log "✓ 软链接: Plant_Virus_Full.Info.tsv"
@@ -727,6 +749,17 @@ if [ -z "${NO_AUDIT:-}" ]; then
         AUDIT_FAILED=1
         log "⚠ 产物体检发现 FAIL 项 — 详见 $AUDIT_OUT/audit_summary.md (加 --no-audit 可跳过)"
     fi
+fi
+
+# ── 完整度字段双向矫正 (2026-12-07; 幂等; 只改 Nuc_Completeness) ──
+# E1 按 NCBI defline 派生 Nuc_Completeness，全量重建会重新带回
+# "partial 但标题 complete sequence" / "complete 但 nearly/截短" 的误标。
+# 对最终 Full.Info（REF_DIR 软链接 → E-metadata）执行一次 R2；失败不致命。
+if [ -f "$BIN_DIR/R2_repair_completeness.py" ] && [ -f "$REF_DIR/Plant_Virus_Full.Info.tsv" ]; then
+    log "▶ 完整度字段双向矫正 (R2)"
+    python "$BIN_DIR/R2_repair_completeness.py" --apply --data-dir "$REF_DIR" \
+        --files Plant_Virus_Full.Info.tsv >> "$LOG_DIR/R2-completeness.log" 2>&1 \
+        && log "✓ [R2-完整度矫正] 完成" || log "⚠ [R2-完整度矫正] 失败 (非致命)"
 fi
 
 # ============================================================

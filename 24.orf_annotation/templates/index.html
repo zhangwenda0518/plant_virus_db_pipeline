@@ -1,112 +1,129 @@
 {% extends "base.html" %}
-{% block title %}注释 · Protein annotation{% endblock %}
-{% block content %}
+{% block title %}Virus Annotation — Plant Virus DB{% endblock %}
+{% block title_suffix %}{% endblock %}
+{% block bodyclass %}pvdb-orfann-index{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ u('static', filename='orfann-index.css') }}">
+<meta name="description" content="Predict open reading frames and annotate plant virus proteins from FASTA or GenBank sequences with six-frame ORF finding, local reference libraries and evidence tiers E0–E7.">
+<link rel="canonical" href="https://39.106.101.94/orfann/">
+{% endblock %}
 
-{# ── 页头：一条紧凑蓝带，和 /metabuli/ 同高 ──────────────────────────── #}
-<section class="hero2">
-  <div class="hero2-in">
-    <h1>植物病毒 ORF 预测与蛋白注释</h1>
-    <p class="sub">
-      六框 ORF 预测 · 本地参考库注释（fast {{ lite_meta.n_refs|fmt_int }} / full {{ "{:,}".format(full_refs or 29053) }} / plant PVDB {{ plant_refs|fmt_int }} 条蛋白）· 证据分级 E0–E7
+{% block hero %}
+<section class="pvdb-hero-band">
+  <div class="pvdb-hero-inner">
+    {% set _n_lite = lite_meta.n_refs|fmt_int %}
+{% set _n_full = '{:,}'.format(full_refs or 29053) %}
+{% set _n_plant = '{:,}'.format(plant_refs or 0) %}
+    <p class="pvdb-hero-eyebrow" data-i18n="PLANTVIRUSDB · ORF ANNOTATION|植物病毒数据库 · ORF 注释">植物病毒数据库 · ORF 注释</p>
+    <h1 data-i18n="Plant virus ORF prediction &amp; protein annotation|植物病毒 ORF 预测与蛋白注释">植物病毒 ORF 预测与蛋白注释</h1>
+    <p class="sub" data-i18n-html="Six-frame ORF prediction · local reference annotation (fast {{ _n_lite }} / full {{ _n_full }} / plant PVDB {{ _n_plant }} proteins) · evidence tiers E0–E7|六框 ORF 预测 · 本地参考库注释（fast {{ _n_lite }} / full {{ _n_full }} / plant PVDB {{ _n_plant }} 条蛋白）· 证据分级 E0–E7">
+      六框 ORF 预测 · 本地参考库注释（fast {{ _n_lite }} / full {{ _n_full }} / plant PVDB {{ _n_plant }} 条蛋白）· 证据分级 E0–E7
     </p>
   </div>
 </section>
+{% endblock %}
 
+{% block content %}
+{% set _n_plant = '{:,}'.format(plant_refs or 0) %}
 {% if error %}<div class="error-banner">{{ error }}</div>{% endif %}
 
 <div class="solo-col">
-  <section class="card" id="submit">
-    <h3 class="step">1. 输入序列</h3>
+  <section class="card orf-card" id="submit">
     <form method="post" action="{{ u('submit') }}" enctype="multipart/form-data" id="submit-form">
-      <label class="field">
-        <span class="label">上传文件</span>
-        <input type="file" name="fasta_file" accept=".fa,.fasta,.fna,.ffn,.fas,.gb,.gbk,.gbff,.genbank,.txt">
-      </label>
-      <label class="field">
-        <span class="label">或粘贴序列</span>
-        <textarea name="fasta_text" rows="8" spellcheck="false"
-          placeholder="&gt;My_virus_segment&#10;ATGGCA…&#10;&#10;FASTA 直接预测 ORF；GenBank（LOCUS 开头且含 CDS）按参考注释解析。"></textarea>
-      </label>
+      <div class="orf-grid">
+        <div class="orf-col orf-col-main">
+          <h3 class="step" data-i18n="1. Input sequence|1. 输入序列">1. 输入序列</h3>
+          <label class="field">
+            <span class="label" data-i18n="Upload file|上传文件">上传文件</span>
+            <span class="file-pick">
+              <input type="file" name="fasta_file" id="fasta_file" class="file-native" accept=".fa,.fasta,.fna,.ffn,.fas,.gb,.gbk,.gbff,.genbank,.txt">
+              <button type="button" class="btn small" id="file-btn" data-i18n="Choose file|选择文件">选择文件</button>
+              <span class="file-name" id="file-name" data-i18n="No file chosen|未选择任何文件">未选择任何文件</span>
+            </span>
+          </label>
+          <label class="field">
+            <span class="label" data-i18n="Or paste a sequence|或粘贴序列">或粘贴序列</span>
+            <textarea name="fasta_text" rows="8" spellcheck="false"
+              placeholder="&gt;My_virus_segment&#10;ATGGCA…&#10;&#10;FASTA 直接预测 ORF；GenBank（LOCUS 开头且含 CDS）按参考注释解析。" data-i18n-ph="&gt;My_virus_segment&#10;ATGGCA…&#10;&#10;FASTA: predict ORFs directly; GenBank (LOCUS header with CDS): parse reference annotation.|&gt;My_virus_segment&#10;ATGGCA…&#10;&#10;FASTA 直接预测 ORF；GenBank（LOCUS 开头且含 CDS）按参考注释解析。"></textarea>
+          </label>
 
-      <div class="examples" id="examples">
-        <div class="ex-head">
-          <b>示例基因组</b>
-          <span class="tiny muted">点一下自动填入序列框</span>
+          <div class="examples" id="examples">
+            <div class="ex-head">
+              <b data-i18n="Example genomes|示例基因组">示例基因组</b>
+              <span class="tiny muted" data-i18n="Click one to fill the sequence box|点一下自动填入序列框">点一下自动填入序列框</span>
+            </div>
+            <div class="ex-list" id="ex-list">
+              <span class="tiny muted" data-i18n="Loading…|加载中…">加载中…</span>
+            </div>
+          </div>
         </div>
-        <div class="ex-list" id="ex-list">
-          <span class="tiny muted">加载中…</span>
-        </div>
-      </div>
 
-      <h3 class="step">2. 注释</h3>
-      <div class="opts">
-        <div class="row options" style="margin-bottom:6px">
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px">
-            <input type="checkbox" name="ly_seq" value="1" checked>
-            <span class="label">序列（diamond）</span>
-          </label>
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px">
-            <input type="checkbox" name="ly_hmm" value="1">
-            <span class="label">HMM（pyhmmer）</span>
-          </label>
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px">
-            <input type="checkbox" name="ly_cdd" value="1">
-            <span class="label">CDD（MMseqs2）</span>
-          </label>
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px">
-            <input type="checkbox" name="ly_bfvd" value="1">
-            <span class="label">BFVD（MMseqs2）</span>
-          </label>
-          <label class="field" style="flex-direction:row;align-items:center;gap:6px">
-            <input type="checkbox" name="segments" value="1" checked>
-            <span class="label">酶切分段</span>
-          </label>
-        </div>
-        <div class="row options">
-          <label class="field">
-            <span class="label">遗传密码</span>
-            <select name="table">
-              <option value="1" selected>1 · 标准（植物病毒推荐）</option>
-              <option value="11">11 · 细菌/古菌/植物质体</option>
-              <option value="4">4 · 霉菌/原生动物线粒体</option>
-            </select>
-          </label>
-          <label class="field">
-            <span class="label">最短蛋白长度 (aa)</span>
-            <select name="min_aa">
-              <option value="30" selected>30 · 植物病毒推荐</option>
-              <option value="50">50</option>
-              <option value="100">100</option>
-              <option value="150">150</option>
-              <option value="300">300</option>
-            </select>
-          </label>
-          <label class="field">
-            <span class="label">起始密码子</span>
-            <select name="starts">
-              <option value="ATG,GTG,TTG" selected>ATG, GTG, TTG（推荐）</option>
-              <option value="ATG">仅 ATG</option>
-            </select>
-          </label>
-        </div>
-        <p class="tiny muted mode-note">
-          参考库：PVDB 植物病毒专属库（23,292 条蛋白 + 多聚蛋白切点）。
-          序列层默认开启；HMM / CDD / BFVD 为可选结构域证据层。
-          「酶切分段」按参考切点投影 + 酶切模型把多聚蛋白切成成熟肽
-          （<code>segments</code> / <code>seg_method</code> / <code>cs_support</code> 列）。
-        </p>
+        <aside class="orf-col orf-col-side">
+          <h3 class="step" data-i18n="2. Annotation|2. 注释">2. 注释</h3>
+          <div class="opts">
+            <div class="orf-checks">
+              <label class="orf-check">
+                <input type="checkbox" name="ly_seq" value="1" checked>
+                <span class="label" data-i18n="Sequence (diamond)|序列（diamond）">序列（diamond）</span>
+              </label>
+              <label class="orf-check">
+                <input type="checkbox" name="ly_hmm" value="1">
+                <span class="label" data-i18n="HMM (pyhmmer)|HMM（pyhmmer）">HMM（pyhmmer）</span>
+              </label>
+              <label class="orf-check">
+                <input type="checkbox" name="ly_cdd" value="1">
+                <span class="label" data-i18n="CDD (MMseqs2)|CDD（MMseqs2）">CDD（MMseqs2）</span>
+              </label>
+              <label class="orf-check">
+                <input type="checkbox" name="ly_bfvd" value="1">
+                <span class="label" data-i18n="BFVD (MMseqs2)|BFVD（MMseqs2）">BFVD（MMseqs2）</span>
+              </label>
+              <label class="orf-check">
+                <input type="checkbox" name="segments" value="1" checked>
+                <span class="label" data-i18n="Enzyme cleavage segments|酶切分段">酶切分段</span>
+              </label>
+            </div>
+            {# 植物病毒统一使用标准遗传密码表 1；不暴露细菌/线粒体选项，避免误选 #}
+            <input type="hidden" name="table" value="1">
+            <div class="orf-selects">
+              <label class="field">
+                <span class="label" data-i18n="Minimum protein length (aa)|最短蛋白长度 (aa)">最短蛋白长度 (aa)</span>
+                <select name="min_aa">
+                  <option value="30" selected data-i18n="30 · recommended for plant viruses|30 · 植物病毒推荐">30 · 植物病毒推荐</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="150">150</option>
+                  <option value="300">300</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="label" data-i18n="Start codons|起始密码子">起始密码子</span>
+                <select name="starts">
+                  <option value="ATG,GTG,TTG" selected data-i18n="ATG, GTG, TTG (recommended)|ATG, GTG, TTG（推荐）">ATG, GTG, TTG（推荐）</option>
+                  <option value="ATG" data-i18n="ATG only|仅 ATG">仅 ATG</option>
+                </select>
+              </label>
+            </div>
+            <p class="tiny muted mode-note" data-i18n-html="Reference: PVDB plant-virus library ({{ _n_plant }} proteins + polyprotein cleavage sites). The sequence layer is on by default; HMM / CDD / BFVD are optional domain evidence layers. &quot;Enzyme cleavage segments&quot; splits polyproteins into mature peptides by reference cut projection + cleavage model (<code>segments</code> / <code>seg_method</code> / <code>cs_support</code> columns).|参考库：PVDB 植物病毒专属库（{{ _n_plant }} 条蛋白 + 多聚蛋白切点）。序列层默认开启；HMM / CDD / BFVD 为可选结构域证据层。「酶切分段」按参考切点投影 + 酶切模型把多聚蛋白切成成熟肽（<code>segments</code> / <code>seg_method</code> / <code>cs_support</code> 列）。">
+              参考库：PVDB 植物病毒专属库（{{ _n_plant }} 条蛋白 + 多聚蛋白切点）。
+              序列层默认开启；HMM / CDD / BFVD 为可选结构域证据层。
+              「酶切分段」按参考切点投影 + 酶切模型把多聚蛋白切成成熟肽
+              （<code>segments</code> / <code>seg_method</code> / <code>cs_support</code> 列）。
+            </p>
+          </div>
+          <div class="row submit-row orf-submit-row">
+            <button type="submit" class="btn primary" id="submit-btn" data-i18n="Run annotation|运行注释">运行注释</button>
+            <span class="tiny muted" id="submit-hint" data-i18n="Up to 25 sequences · 400 kb each · 8 MB total|上限 25 条序列 · 单条 400 kb · 单次 8 MB">
+              上限 25 条序列 · 单条 400 kb · 单次 8 MB
+            </span>
+            <span class="run-state" id="run-state" role="status" aria-live="polite" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="run-text" data-i18n="Running annotation, please wait…|正在运行注释，请稍候…">正在运行注释，请稍候…</span>
+            </span>
+          </div>
+          <div class="error-banner" id="run-error" role="alert" hidden></div>
+        </aside>
       </div>
-      <div class="row submit-row">
-        <button type="submit" class="btn primary" id="submit-btn">运行注释</button>
-        <span class="tiny muted" id="submit-hint">
-          上限 25 条序列 · 单条 400 kb · 单次 8 MB
-        </span>
-        <span class="run-state" id="run-state" role="status" aria-live="polite" hidden>
-          <span class="spinner" aria-hidden="true"></span>
-          <span id="run-text">正在运行注释，请稍候…</span>
-        </span>
-      </div>
-      <div class="error-banner" id="run-error" role="alert" hidden></div>
     </form>
   </section>
 </div>
@@ -115,14 +132,15 @@
 <section class="inline-result" id="result-card" hidden>
   <div class="inline-result-head">
     <div>
-      <h2>注释结果 <span class="tiny muted">Annotation result</span></h2>
-      <p class="tiny muted" id="result-status">
+      <h2 data-i18n="Annotation result|注释结果">注释结果</h2>
+      <p class="tiny muted" id="result-status" data-i18n="Shown here once complete; open the result page to share or refresh.|运行完成后直接显示在这里；需要分享或刷新时再单独打开结果页。">
         运行完成后直接显示在这里；需要分享或刷新时再单独打开结果页。
       </p>
     </div>
     <div class="head-tools">
-      <a class="btn small" id="result-open" href="#" target="_blank" rel="noopener">单独打开</a>
-      <button type="button" class="btn small ghost" id="result-close">收起</button>
+      <a class="btn small" id="result-open" href="#" target="_blank" rel="noopener" data-i18n="Open separately|单独打开">单独打开</a>
+      <button type="button" class="btn small primary" id="result-to-ncbisub" style="display:none" title="Send this ORF job to the NCBI Submission tab" data-i18n="→ NCBI submission|→ NCBI 提交">→ NCBI 提交</button>
+      <button type="button" class="btn small ghost" id="result-close" data-i18n="Collapse|收起">收起</button>
     </div>
   </div>
   <div id="result-body" class="inline-result-body"></div>
@@ -130,18 +148,18 @@
 
 {% if jobs %}
 <section class="card">
-  <h2>最近任务 <span class="tiny muted">Recent jobs</span></h2>
+  <h2 data-i18n="Recent jobs|最近任务">最近任务</h2>
   <table class="data sortable compact">
     <thead><tr>
-      <th data-sort="text">任务</th><th data-sort="text">标题</th><th data-sort="text">时间</th>
-      <th data-sort="num">基因组</th><th data-sort="num">ORF</th><th data-sort="num">基因判据</th>
-      <th data-sort="text">模式</th>
+      <th data-sort="text" data-i18n="Job|任务">任务</th><th data-sort="text" data-i18n="Title|标题">标题</th><th data-sort="text" data-i18n="Time|时间">时间</th>
+      <th data-sort="num" data-i18n="Genomes|基因组">基因组</th><th data-sort="num" data-i18n="ORFs|ORF">ORF</th><th data-sort="num" data-i18n="Gene calls|基因判据">基因判据</th>
+      <th data-sort="text" data-i18n="Mode|模式">模式</th>
     </tr></thead>
     <tbody>
     {% for j in jobs %}
       <tr>
         <td><a href="{{ u('genome_page', key=j.key) }}" class="mono">{{ j.key }}</a></td>
-        <td>{{ j.title|shorten(60) }}</td>
+        <td>{% set _jt = j.title or '' %}{% if _jt.startswith('Upload · ') %}<span data-i18n="Upload|上传">上传</span> · {{ _jt[9:]|shorten(50) }}{% else %}{{ _jt|shorten(60) }}{% endif %}</td>
         <td class="mono tiny">{{ j.created }}</td>
         <td data-val="{{ j.n_genomes }}">{{ j.n_genomes }}</td>
         <td data-val="{{ j.n_rows }}">{{ j.n_rows|fmt_int }}</td>
@@ -159,13 +177,45 @@
 <script>
 /* 示例基因组：拉元数据 -> 渲染 chip -> 点击取 FASTA 填入 */
 (function () {
+  function T(en, zh) { try { if (window.PVDB_i18n && window.PVDB_i18n.t) return window.PVDB_i18n.t(en, zh); } catch (e) {} return zh; }
   var box = document.getElementById('ex-list');
   var ta = document.querySelector('textarea[name="fasta_text"]');
   if (!box || !ta) return;
+
+  /* 序列框要按容器宽度铺满：FASTA 的 70/80 列硬换行只是文件排版，
+     粘进框里会让每行只占左边一小截。这里把记录内部的硬换行去掉，
+     只保留 ">" 标题行和记录分隔；GenBank 文本原样保留（ORIGIN 行号有格式意义）。 */
+  function unwrapFasta(text) {
+    var out = [], cur = '';
+    String(text).split(/\r?\n/).forEach(function (line) {
+      if (/^\s*>/.test(line)) {
+        if (cur) { out.push(cur); cur = ''; }
+        out.push(line.replace(/\s+$/, ''));
+      } else if (!line.trim()) {
+        if (cur) { out.push(cur); cur = ''; }
+      } else {
+        cur += line.trim();
+      }
+    });
+    if (cur) out.push(cur);
+    return out.join('\n');
+  }
+
+  ta.addEventListener('paste', function (ev) {
+    var txt = (ev.clipboardData || window.clipboardData).getData('text');
+    if (!txt || txt.indexOf('>') === -1) return;
+    if (/(^|\n)\s*LOCUS\s/.test(txt)) return;
+    ev.preventDefault();
+    var norm = unwrapFasta(txt);
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    ta.value = ta.value.slice(0, s) + norm + ta.value.slice(e);
+    ta.selectionStart = ta.selectionEnd = s + norm.length;
+  });
+
   fetch("{{ u('api_examples') }}")
     .then(function (r) { return r.json(); })
     .then(function (list) {
-      if (!list || !list.length) { box.innerHTML = '<span class="tiny muted">无示例</span>'; return; }
+      if (!list || !list.length) { box.innerHTML = '<span class="tiny muted">' + T('No examples', '无示例') + '</span>'; return; }
       box.innerHTML = '';
       list.forEach(function (e) {
         var a = document.createElement('button');
@@ -182,7 +232,7 @@
                 .replace('__A__', encodeURIComponent(e.accession)))
             .then(function (r) { return r.json(); })
             .then(function (d) {
-              ta.value = d.fasta || ''; ta.focus();
+              ta.value = unwrapFasta(d.fasta || ''); ta.focus();
               ta.scrollIntoView({ block: 'center', behavior: 'smooth' });
               a.classList.remove('busy');
               document.querySelectorAll('.ex-chip').forEach(function (x) {
@@ -194,12 +244,51 @@
         box.appendChild(a);
       });
     })
-    .catch(function () { box.innerHTML = '<span class="tiny muted">示例加载失败</span>'; });
+    .catch(function () { box.innerHTML = '<span class="tiny muted">' + T('Failed to load examples', '示例加载失败') + '</span>'; });
 })();
+/* Identify 工作台 → ORF Annotation：接收 contig 序列并填入注释框 */
+window.addEventListener('message', function (ev) {
+  if (ev.origin !== window.location.origin) return;
+  var d = ev.data || {};
+  if (d.type !== 'identify:orfann-fill' || !d.fasta) return;
+  var ta = document.querySelector('textarea[name="fasta_text"]');
+  if (!ta) return;
+  var text = String(d.fasta);
+  /* 复用示例脚本里的 unwrap 逻辑（保留 > 标题行、GenBank LOCUS 原样） */
+  if (!/(^|\n)\s*LOCUS\s/.test(text)) {
+    var out = [], cur = '';
+    text.split(/\r?\n/).forEach(function (line) {
+      if (/^\s*>/.test(line)) {
+        if (cur) { out.push(cur); cur = ''; }
+        out.push(line.replace(/\s+$/, ''));
+      } else if (!line.trim()) {
+        if (cur) { out.push(cur); cur = ''; }
+      } else {
+        cur += line.trim();
+      }
+    });
+    if (cur) out.push(cur);
+    text = out.join('\n');
+  }
+  ta.value = text;
+  try { ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+  ta.focus();
+  var note = document.getElementById('embed-handoff-note');
+  if (!note) {
+    note = document.createElement('div');
+    note.id = 'embed-handoff-note';
+    note.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#e8f5e9;border:1px solid #b7e2ca;color:#1b5e20;font-size:12.5px';
+    var f = ta.closest('form');
+    if (f && f.parentNode) f.parentNode.insertBefore(note, f);
+  }
+  note.textContent = T('Loaded sequence from Identify', '已从 Identify 载入序列') + (d.name ? (T(': ', '：') + d.name) : '') + T(' — click Run annotation to start; the result will be sent back to NCBI submission.', ' — 点击「运行注释」开始注释；完成后结果会自动带回 NCBI 提交。');
+  try { ta.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+});
 </script>
 <script>
 /* 提交：同页运行 + 结果内联。禁用 JS 时仍走原生 POST（服务端 303 跳结果页）。 */
 (function () {
+  function T(en, zh) { try { if (window.PVDB_i18n && window.PVDB_i18n.t) return window.PVDB_i18n.t(en, zh); } catch (e) {} return zh; }
   var form = document.getElementById('submit-form');
   if (!form) return;
   var btn = document.getElementById('submit-btn');
@@ -213,11 +302,19 @@
   var closeBtn = document.getElementById('result-close');
   var resultStatus = document.getElementById('result-status');
   var timer = null, startedAt = 0, lastUrl = '', lastMeta = null;
+  var currentJob = '';
+  function notifyParentJob() {
+    if (window.parent === window) return;
+    try {
+      window.parent.postMessage({ type: 'identify:orfann-job', job: currentJob },
+        window.location.origin);
+    } catch (e) {}
+  }
 
   function tick() {
     if (!runText) return;
     var s = Math.floor((Date.now() - startedAt) / 1000);
-    runText.textContent = '正在运行注释，请稍候… ' + s + ' 秒';
+    runText.textContent = T('Running annotation, please wait… ', '正在运行注释，请稍候… ') + s + T(' s', ' 秒');
   }
 
   function setRunning(on) {
@@ -225,7 +322,7 @@
       btn.disabled = !!on;
       if (on) btn.classList.add('is-running');
       else btn.classList.remove('is-running');
-      btn.textContent = on ? '正在运行…' : '运行注释';
+      btn.textContent = on ? T('Running…', '正在运行…') : T('Run annotation', '运行注释');
     }
     if (hint) hint.hidden = !!on;
     if (state) state.hidden = !on;
@@ -255,7 +352,7 @@
       a.href = lastUrl;
       a.target = '_blank';
       a.rel = 'noopener';
-      a.textContent = '结果已生成，打开单独结果页 →';
+      a.textContent = T('Result generated — open the result page →', '结果已生成，打开单独结果页 →');
       errBox.appendChild(document.createTextNode(' '));
       errBox.appendChild(a);
     }
@@ -276,17 +373,17 @@
   }
 
   function injectResult(url) {
-    if (!body) return Promise.reject(new Error('缺少结果容器'));
+    if (!body) return Promise.reject(new Error(T('Missing result container', '缺少结果容器')));
     return fetch(url, {
       credentials: 'same-origin',
       headers: { 'Accept': 'text/html' }
     }).then(function (r) {
-      if (!r.ok) throw new Error('结果页 HTTP ' + r.status);
+      if (!r.ok) throw new Error(T('Result page HTTP ', '结果页 HTTP ') + r.status);
       return r.text();
     }).then(function (html) {
       var doc = new DOMParser().parseFromString(html, 'text/html');
       var main = doc.querySelector('main.wrap');
-      if (!main) throw new Error('结果页结构无法解析');
+      if (!main) throw new Error(T('Cannot parse result page', '结果页结构无法解析'));
       body.innerHTML = main.innerHTML;
       runResultScripts(doc);
       if (openLink) openLink.href = url;
@@ -302,6 +399,17 @@
   if (closeBtn) closeBtn.addEventListener('click', function () {
     if (card) card.hidden = true;
   });
+  var toNcbBtn = document.getElementById('result-to-ncbisub');
+  if (toNcbBtn && window.self !== window.top) {
+    toNcbBtn.style.display = '';
+    toNcbBtn.addEventListener('click', function () {
+      if (!currentJob) return;
+      try {
+        window.parent.postMessage({ type: 'identify:orfann-to-ncbisub', job: currentJob },
+          window.location.origin);
+      } catch (e) {}
+    });
+  }
 
   form.addEventListener('submit', function (ev) {
     /* 老浏览器 / 无 fetch：保持原生 POST -> 303 -> 结果页 */
@@ -325,9 +433,11 @@
         return d;
       });
     }).then(function (d) {
-      if (!d || !d.url) throw new Error('服务端未返回结果地址');
+      if (!d || !d.url) throw new Error(T('Server returned no result URL', '服务端未返回结果地址'));
       lastUrl = d.url;
       lastMeta = d;
+      currentJob = d.job || '';
+      notifyParentJob();
       /* 结果内嵌在首页、地址栏不带状态：把 job 写进 query，
          刷新 / 后退 / 复制链接都还能回到这份结果。 */
       if (d.job && window.history && window.history.replaceState) {
@@ -341,14 +451,14 @@
       return injectResult(d.url);
     }).then(function () {
       if (resultStatus && lastMeta) {
-        resultStatus.textContent = '任务 ' + lastMeta.job + ' · 用时 ' +
+        resultStatus.textContent = T('Job ', '任务 ') + lastMeta.job + T(' · elapsed ', ' · 用时 ') +
           (lastMeta.elapsed_s != null ? lastMeta.elapsed_s + ' s' : '—') +
-          ' · 结果已内嵌';
+          T(' · result embedded', ' · 结果已内嵌');
       }
       setRunning(false);
     }).catch(function (err) {
       setRunning(false);
-      showError('注释失败：' + (err && err.message ? err.message : err));
+      showError(T('Annotation failed: ', '注释失败：') + (err && err.message ? err.message : err));
     });
   });
 
@@ -362,13 +472,34 @@
     var url = "{{ u('genome_page', key='__JOB__') }}"
       .replace('__JOB__', encodeURIComponent(job));
     lastUrl = url;
+    currentJob = job;
+    notifyParentJob();
     injectResult(url).then(function () {
-      if (resultStatus) resultStatus.textContent = '任务 ' + job + ' · 结果已恢复';
+      if (resultStatus) resultStatus.textContent = T('Job ', '任务 ') + job + T(' · result restored', ' · 结果已恢复');
     }).catch(function (err) {
-      showError('无法恢复上次结果：' + (err && err.message ? err.message : err)
-        + '（任务保留 2 小时，过期请重新运行）');
+      showError(T('Could not restore result: ', '无法恢复上次结果：') + (err && err.message ? err.message : err)
+        + T(' (jobs are kept 3 days; rerun if expired)', '（任务保留 3 天，过期请重新运行）'));
     });
   })();
 })();
 </script>
 {% endblock %}
+<script>
+(function(){
+  var input=document.getElementById('fasta_file');
+  var btn=document.getElementById('file-btn');
+  var name=document.getElementById('file-name');
+  if(!input||!btn||!name) return;
+  btn.addEventListener('click', function(){ input.click(); });
+  input.addEventListener('change', function(){
+    if(input.files && input.files.length){
+      name.textContent=input.files[0].name;
+      name.removeAttribute('data-i18n');
+    } else {
+      name.setAttribute('data-i18n','No file chosen|未选择任何文件');
+      var zh=false; try{zh=(localStorage.getItem('pvdb_lang')||'en')==='zh';}catch(e){}
+      name.textContent=(window.PVDB_i18n && PVDB_i18n.t)?PVDB_i18n.t('No file chosen','未选择任何文件'):(zh?'未选择任何文件':'No file chosen');
+    }
+  });
+})();
+</script>

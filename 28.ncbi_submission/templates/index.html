@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script>try{if(window.self!==window.top)document.documentElement.classList.add('embed-mode');}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NCBI Submission · 提交包构建</title>
-<link rel="stylesheet" href="{{ u('ncbisub_css') }}">
+<meta name="description" content="NCBI Submission package builder for plant viruses: build BankIt or table2asn submission packages from a FASTA upload or ORFANN job, with Identify taxonomy and metadata fields.">
+<link rel="canonical" href="https://39.106.101.94/ncbisub/">
+<link rel="stylesheet" href="{{ u('ncbisub_css') }}?v=20261218b">
 </head>
 <body class="ns-body">
-<script src="/lib/site-nav.js?v=9"></script>
+<script src="/lib/site-nav.js?v=e8c88fa58fca"></script>
 
 {#- 元数据字段组：job 模式与 upload 模式各渲染一份（两个独立 form，字段名一致）。 -#}
 {% macro metadata_fields(sfx='') %}
@@ -35,8 +38,9 @@
     <input id="meta-submitter{{ sfx }}" type="text" name="submitter_name" required placeholder="Last, First / 张三">
   </div>
   <div class="ns-field">
-    <label class="ns-label" for="meta-email{{ sfx }}">Submitter email <span class="ns-en">/ 必填</span></label>
-    <input id="meta-email{{ sfx }}" type="email" name="submitter_email" required placeholder="you@example.org">
+    <label class="ns-label" for="meta-email{{ sfx }}"><span data-i18n="Submitter email · required for this package|提交者邮箱 · 仅打包此材料时必填">Submitter email · required for this package</span></label>
+    <input id="meta-email{{ sfx }}" type="email" aria-describedby="email-info{{ sfx }}" name="submitter_email" required placeholder="you@example.org">
+    <small id="email-info{{ sfx }}" style="display:block;line-height:1.5;margin-top:.35rem" data-i18n="This address is part of the submission metadata. It is not a sign-in or job notification address. You can use Analyze without filling in this form.|此邮箱是提交材料的一部分，并非登录或任务通知邮箱。不填写本表单也可使用 Analyze 工作台。">This address is part of the submission metadata. It is not a sign-in or job notification address. You can use Analyze without filling in this form.</small>
   </div>
   <div class="ns-field">
     <label class="ns-label" for="meta-affiliation{{ sfx }}">Affiliation</label>
@@ -91,7 +95,7 @@
     <div>
       <span class="ns-eyebrow">28.ncbi_submission</span>
       <h1>NCBI 提交包构建 · Submission Package Builder</h1>
-      <p class="ns-sub">ORFANN job + Metabuli taxonomy ／ 直接上传 FASTA + ORF TSV · 产出 BankIt / table2asn 提交包</p>
+      <p class="ns-sub">ORFANN job + Identify taxonomy ／ 直接上传 FASTA + ORF TSV · 产出 BankIt / table2asn 提交包</p>
     </div>
     <nav class="ns-nav" aria-label="快捷入口">
       <a class="ns-navlink" href="{{ u('ledger_page') }}">提交台账 · Ledger →</a>
@@ -103,12 +107,12 @@
 <div class="ns-wrap">
 
   <ol class="ns-stepper" aria-label="提交流程">
-    <li class="ns-step is-active"><span class="ns-step-no">1</span><span class="ns-step-label">输入<span class="ns-step-en">Input</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">2</span><span class="ns-step-label">构建<span class="ns-step-en">Build</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">3</span><span class="ns-step-label">核对<span class="ns-step-en">Verify</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label">编辑<span class="ns-step-en">Edit</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label">提交 NCBI<span class="ns-step-en">Submit</span></span></li>
-    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label">台账<span class="ns-step-en">Ledger</span></span></li>
+    <li class="ns-step is-active"><span class="ns-step-no">1</span><span class="ns-step-label"><span class="ns-step-zh">输入</span><span class="ns-step-en">Input</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">2</span><span class="ns-step-label"><span class="ns-step-zh">构建</span><span class="ns-step-en">Build</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">3</span><span class="ns-step-label"><span class="ns-step-zh">核对</span><span class="ns-step-en">Verify</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">4</span><span class="ns-step-label"><span class="ns-step-zh">编辑</span><span class="ns-step-en">Edit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">5</span><span class="ns-step-label"><span class="ns-step-zh">提交 NCBI</span><span class="ns-step-en">Submit</span></span></li>
+    <li class="ns-step is-future"><span class="ns-step-no">6</span><span class="ns-step-label"><span class="ns-step-zh">台账</span><span class="ns-step-en">Ledger</span></span></li>
   </ol>
 
   <div class="ns-modebar">
@@ -122,7 +126,7 @@
       <button type="button" class="ns-seg-btn" role="tab" aria-selected="false"
               aria-controls="panel-batch" data-mode="batch">批量构建</button>
     </div>
-    <p class="ns-mode-desc" id="mode-desc">上传一份 FASTA → 自动跑 metabuli 分类 + orfann 蛋白注释并出提交包；元数据与作者需自行填写（出包后编辑页可补）。</p>
+    <p class="ns-mode-desc" id="mode-desc">上传一份 FASTA → 自动跑 Identify 分类 + orfann 蛋白注释并出提交包；元数据与作者需自行填写（出包后编辑页可补）。</p>
   </div>
 
   <!-- ============================ 模式 1：一键全链 ============================ -->
@@ -131,51 +135,58 @@
       <div class="ns-card ns-accent">
         <h2>⚡ 一键全链 <span class="ns-en">/ one-click pipeline</span></h2>
         <p class="ns-hint">
-          ⚡ 自动完成：<b>metabuli 病毒分类</b>（organism 自动预填提交包）+
+          ⚡ 自动完成：<b>Identify 病毒分类</b>（organism 自动预填提交包）+
           <b>orfann 蛋白注释</b>（ORF 预测、CDS 坐标、产物名，边缘 ORF 自动标 partial）+
           提交包生成（fsa / tbl / sqn / BankIt 表）。<br>
           ✎ 仍需自填：样本元数据（isolate / host / 采集地 / 日期）、作者与单位、
           发表与测序信息——出包后点「编辑元数据」补填，或上传 Metadata TSV。
         </p>
-        <div class="ns-field">
-          <label class="ns-label" for="pl-fasta">Genome FASTA <span class="ns-en">/ fasta_upload（必填）</span></label>
-          <input id="pl-fasta" type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
-        </div>
-        <div class="ns-field">
-          <label class="ns-label" for="pl-meta">Metadata TSV <span class="ns-en">/ metadata_tsv_upload（可选；覆盖 organism / host 等）</span></label>
-          <input id="pl-meta" type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
-        </div>
-        <div class="ns-grid ns-grid-2" style="margin-top:10px">
-          <div class="ns-field">
-            <label class="ns-label">Submitter name <span class="ns-en">/ 必填</span></label>
-            <input type="text" name="submitter_name" required placeholder="Last, First / 张三">
+        <div class="ns-pipeline-grid">
+          <div class="ns-pipeline-col">
+            <div class="ns-col-title">1. 输入文件 <span class="ns-en">/ input files</span></div>
+            <div class="ns-field">
+              <label class="ns-label" for="pl-fasta"><span data-i18n="Genome FASTA|基因组 FASTA">Genome FASTA</span> <span class="ns-en">/ fasta_upload（必填）</span></label>
+              <input id="pl-fasta" type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
+            </div>
+            <div class="ns-field">
+              <label class="ns-label" for="pl-meta">Metadata TSV <span class="ns-en">/ metadata_tsv_upload（可选；覆盖 organism / host 等）</span></label>
+              <input id="pl-meta" type="file" name="metadata_tsv_upload" accept=".tsv,.txt">
+            </div>
+            <div class="ns-field">
+              <label class="ns-label">Genome type</label>
+              <select name="genome_type">
+                <option value="RNA" selected>RNA (genomic RNA)</option>
+                <option value="DNA">DNA (genomic DNA)</option>
+              </select>
+            </div>
+            <div class="ns-field">
+              <label class="ns-label">Source kind</label>
+              <select name="source_kind">
+                <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
+                <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
+              </select>
+            </div>
           </div>
-          <div class="ns-field">
-            <label class="ns-label">Submitter email <span class="ns-en">/ 必填</span></label>
-            <input type="email" name="submitter_email" required placeholder="you@example.org">
-          </div>
-          <div class="ns-field">
-            <label class="ns-label">Authors <span class="ns-en">/ comma or newline · 必填</span></label>
-            <input type="text" name="authors" required placeholder="张三, 李四">
-          </div>
-          <div class="ns-field">
-            <label class="ns-label">Genome type</label>
-            <select name="genome_type">
-              <option value="RNA" selected>RNA (genomic RNA)</option>
-              <option value="DNA">DNA (genomic DNA)</option>
-            </select>
-          </div>
-          <div class="ns-field">
-            <label class="ns-label">Source kind</label>
-            <select name="source_kind">
-              <option value="isolate" selected>isolate — Genome-Assembly-Data</option>
-              <option value="metagenome">metagenome — MIUVIG:5.0-Data</option>
-            </select>
+          <div class="ns-pipeline-col">
+            <div class="ns-col-title">2. 提交者信息 <span class="ns-en">/ submitter &amp; authors</span></div>
+            <div class="ns-field">
+              <label class="ns-label">Submitter name <span class="ns-en">/ 必填</span></label>
+              <input type="text" name="submitter_name" required placeholder="Last, First / 张三">
+            </div>
+            <div class="ns-field">
+              <label class="ns-label" for="meta-email-pl"><span data-i18n="Submitter email · required for this package|提交者邮箱 · 仅打包此材料时必填">Submitter email · required for this package</span></label>
+              <input id="meta-email-pl" aria-describedby="email-info-pl" type="email" name="submitter_email" required placeholder="you@example.org">
+              <small id="email-info-pl" style="display:block;line-height:1.5;margin-top:.35rem" data-i18n="This address is part of the submission metadata. It is not a sign-in or job notification address. You can use Analyze without filling in this form.|此邮箱是提交材料的一部分，并非登录或任务通知邮箱。不填写本表单也可使用 Analyze 工作台。">This address is part of the submission metadata. It is not a sign-in or job notification address. You can use Analyze without filling in this form.</small>
+            </div>
+            <div class="ns-field">
+              <label class="ns-label">Authors <span class="ns-en">/ comma or newline · 必填</span></label>
+              <input type="text" name="authors" required placeholder="张三, 李四">
+            </div>
           </div>
         </div>
         <details class="ns-details">
           <summary>更多项目字段（可选：项目名 / 单位 / 等待超时）</summary>
-          <div class="ns-grid ns-grid-2" style="margin-top:10px">
+          <div class="ns-grid ns-grid-3" style="margin-top:10px">
             <div class="ns-field">
               <label class="ns-label">Project name</label>
               <input type="text" name="project_name" placeholder="Plant virome survey 2026">
@@ -185,7 +196,7 @@
               <input type="text" name="affiliation" placeholder="Institute / University">
             </div>
             <div class="ns-field">
-              <label class="ns-label">metabuli 等待超时 <span class="ns-en">/ wait_timeout 秒</span></label>
+              <label class="ns-label">Identify 等待超时 <span class="ns-en">/ wait_timeout 秒</span></label>
               <input type="text" name="wait_timeout" value="600" inputmode="numeric" placeholder="600">
             </div>
           </div>
@@ -201,15 +212,15 @@
     <form id="job-form" class="ns-form" enctype="multipart/form-data">
       <div class="ns-card">
         <h2>A · 从任务构建 <span class="ns-en">/ from pipeline jobs</span></h2>
-        <p class="ns-hint">填写 orfann job id 直接出包；metabuli job 可选，用于取 organism / taxid 与提交路线。</p>
+        <p class="ns-hint">填写 orfann job id 直接出包；Identify job 可选，用于取 organism / taxid 与提交路线。</p>
         <div class="ns-grid ns-grid-2">
           <div class="ns-field">
             <label class="ns-label" for="job-orfann">ORFANN job ID <span class="ns-en">/ 必填</span></label>
             <input id="job-orfann" type="text" name="orfann_job" placeholder="例如 3f2a9c1b8d4e">
           </div>
           <div class="ns-field">
-            <label class="ns-label" for="job-metabuli">Metabuli job ID <span class="ns-en">/ optional</span></label>
-            <input id="job-metabuli" type="text" name="metabuli_job" placeholder="可选；失败时自动降级">
+            <label class="ns-label" for="job-identify">Identify job ID <span class="ns-en">/ optional</span></label>
+            <input id="job-identify" type="text" name="identify_job" placeholder="可选；失败时自动降级">
           </div>
         </div>
       </div>
@@ -230,7 +241,7 @@
         <h2>B · 直接上传 <span class="ns-en">/ upload files</span></h2>
         <p class="ns-hint">FASTA 必需；ORF TSV（19 列）可选，有则生成 feature table；metadata TSV 可选，缺省用下方 organism 单值。</p>
         <div class="ns-field">
-          <label class="ns-label" for="up-fasta">Genome FASTA <span class="ns-en">/ fasta_upload</span></label>
+          <label class="ns-label" for="up-fasta"><span data-i18n="Genome FASTA|基因组 FASTA">Genome FASTA</span> <span class="ns-en">/ fasta_upload</span></label>
           <input id="up-fasta" type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt">
         </div>
         <div class="ns-field">
@@ -301,7 +312,7 @@
           <code class="ns-mono">organism</code>，都为空归 <code class="ns-mono">unbatched</code>），每组生成独立提交包；
           批次 zip 内含全部子包 + 合并 bankit 表。</p>
         <div class="ns-field">
-          <label class="ns-label" for="bt-fasta">Genome FASTA <span class="ns-en">/ fasta_upload（必填）</span></label>
+          <label class="ns-label" for="bt-fasta"><span data-i18n="Genome FASTA|基因组 FASTA">Genome FASTA</span> <span class="ns-en">/ fasta_upload（必填）</span></label>
           <input id="bt-fasta" type="file" name="fasta_upload" accept=".fa,.fasta,.fna,.fas,.txt" required>
         </div>
         <div class="ns-field">
@@ -332,8 +343,9 @@
             <input type="text" name="submitter_name" required placeholder="Last, First / 张三">
           </div>
           <div class="ns-field">
-            <label class="ns-label">Submitter email <span class="ns-en">/ 必填</span></label>
-            <input type="email" name="submitter_email" required placeholder="you@example.org">
+            <label class="ns-label" for="meta-email-bt"><span data-i18n="Submitter email · required for this package|提交者邮箱 · 仅打包此材料时必填">Submitter email · required for this package</span></label>
+            <input id="meta-email-bt" aria-describedby="email-info-bt" type="email" name="submitter_email" required placeholder="you@example.org">
+            <small id="email-info-bt" style="display:block;line-height:1.5;margin-top:.35rem" data-i18n="This address is part of the submission metadata. It is not a sign-in or job notification address. You can use Analyze without filling in this form.|此邮箱是提交材料的一部分，并非登录或任务通知邮箱。不填写本表单也可使用 Analyze 工作台。">This address is part of the submission metadata. It is not a sign-in or job notification address. You can use Analyze without filling in this form.</small>
           </div>
           <div class="ns-field">
             <label class="ns-label">Affiliation</label>
@@ -412,13 +424,18 @@
   <div class="ns-toolrow">
     <a href="{{ u('ledger_page') }}">📒 提交台账</a>
     <a href="https://submit.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">↗ NCBI Submission Portal</a>
-    <a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener">↗ Genome Guide</a>
+    <a href="https://submit.ncbi.nlm.nih.gov/about/genome/" target="_blank" rel="noopener" data-i18n="↗ Genome Guide|↗ 基因组指南">↗ Genome Guide</a>
   </div>
 
   <p class="ns-foot">28.ncbi_submission · ncbisub :8170 · 输出 packages/&lt;pkg_id&gt;/</p>
 </div>
 
 <script>
+/* 2026-12-18: official helper for JS-generated UI strings (follows PVDB_i18n). */
+window.ncbisubTr = function (en, zh) {
+  try { if (window.PVDB_i18n && window.PVDB_i18n.t) return window.PVDB_i18n.t(en, zh); } catch (e) {}
+  try { return (localStorage.getItem('pvdb_lang') || 'en') === 'zh' ? zh : en; } catch (e) { return en; }
+};
 /* ---------------------------------------------- 折叠区里的必填项校验兜底 */
 /* 浏览器校验拦截提交时，invalid 事件不冒泡但可捕获：自动展开隐藏着
    非法输入的 <details>，避免「点了没反应」的静默失败。 */
@@ -436,10 +453,10 @@ document.addEventListener('invalid', function (ev) {
   if (!seg) return;
   var desc = document.getElementById('mode-desc');
   var descs = {
-    pipeline: '上传一份 FASTA → 自动跑 metabuli 分类 + orfann 蛋白注释并出提交包；元数据与作者需自行填写（出包后编辑页可补）。',
-    job: '已有 orfann job：填 job id 复用注释结果直接出包。',
-    upload: '自有 FASTA / ORF TSV：直接上传文件构建提交包。',
-    batch: '一份 FASTA + metadata：按 isolate 分组批量出包。'
+    pipeline: ['Upload one FASTA → automatically run Identify classification + ORFANN protein annotation and produce a submission package; metadata and authors must be filled in by you (editable on the result page).', '上传一份 FASTA → 自动跑 Identify 分类 + orfann 蛋白注释并出提交包；元数据与作者需自行填写（出包后编辑页可补）。'],
+    job: ['Existing ORFANN job: fill in the job ID to reuse annotation results and build the package directly.', '已有 orfann job：填 job id 复用注释结果直接出包。'],
+    upload: ['Own FASTA / ORF TSV: upload files directly to build the submission package.', '自有 FASTA / ORF TSV：直接上传文件构建提交包。'],
+    batch: ['One FASTA + metadata: build packages in batches grouped by isolate.', '一份 FASTA + metadata：按 isolate 分组批量出包。']
   };
   var buttons = Array.prototype.slice.call(seg.querySelectorAll('[data-mode]'));
   var panels = Array.prototype.slice.call(
@@ -457,11 +474,13 @@ document.addEventListener('invalid', function (ev) {
     panels.forEach(function (p) {
       p.hidden = p.getAttribute('data-mode') !== mode;
     });
-    if (desc) desc.textContent = descs[mode] || '';
+    if (desc && descs[mode]) desc.textContent = window.ncbisubTr(descs[mode][0], descs[mode][1]);
     if (updateHash) {
       try { history.replaceState(null, '', '#' + mode); } catch (err) {}
     }
   }
+  window.PVDB_ncbisub = window.PVDB_ncbisub || {};
+  window.PVDB_ncbisub.activate = activate;
 
   seg.addEventListener('click', function (ev) {
     var btn = ev.target.closest ? ev.target.closest('[data-mode]') : null;
@@ -503,7 +522,7 @@ document.addEventListener('invalid', function (ev) {
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     statusBox.className = 'status show';
-    statusBox.textContent = '提交中… 正在启动一键全链（orfann → metabuli → 提交包）';
+    statusBox.textContent = window.ncbisubTr('Submitting… starting the one-click pipeline (orfann → Identify → package)', '提交中… 正在启动一键全链（orfann → Identify → 提交包）');
     btn.disabled = true;
     try {
       const res = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
@@ -519,11 +538,12 @@ document.addEventListener('invalid', function (ev) {
       statusBox.className = 'status show ok';
       statusBox.innerHTML = '<b>已排队 / Pipeline queued</b><br>' +
         'pipeline: <span class="ns-mono">' + esc(data.pipeline_id) + '</span><br>' +
-        '正在跳转到进度页… <a href="' + esc(data.status_url) + '">手动打开 →</a>';
+        window.ncbisubTr('Redirecting to the progress page… ', '正在跳转到进度页… ') +
+        '<a href="' + esc(data.status_url) + '">' + window.ncbisubTr('Open manually →', '手动打开 →') + '</a>';
       window.location = data.status_url;
     } catch (err) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请求失败: ' + err;
+      statusBox.textContent = window.ncbisubTr('Request failed: ', '请求失败: ') + err;
       btn.disabled = false;
     }
   });
@@ -546,7 +566,7 @@ document.addEventListener('invalid', function (ev) {
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     statusBox.className = 'status show';
-    statusBox.textContent = 'Building… 正在从 job 生成提交包';
+    statusBox.textContent = window.ncbisubTr('Building… generating the submission package from the job', 'Building… 正在从 job 生成提交包');
     btn.disabled = true;
     try {
       const res = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
@@ -567,10 +587,10 @@ document.addEventListener('invalid', function (ev) {
         'files: ' + (data.files || []).length +
         ' · val errors: ' + ((val.errors || []).length) +
         ' · warnings: ' + ((data.warnings || []).length) +
-        '<br><a href="' + esc(data.package_url) + '">查看文件与下载 →</a>';
+        '<br><a href="' + esc(data.package_url) + '">' + window.ncbisubTr('View files & downloads →', '查看文件与下载 →') + '</a>';
     } catch (err) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请求失败: ' + err;
+      statusBox.textContent = window.ncbisubTr('Request failed: ', '请求失败: ') + err;
     } finally {
       btn.disabled = false;
     }
@@ -593,7 +613,7 @@ document.addEventListener('invalid', function (ev) {
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     statusBox.className = 'status show';
-    statusBox.textContent = 'Building… 正在生成提交包';
+    statusBox.textContent = window.ncbisubTr('Building… generating the submission package', 'Building… 正在生成提交包');
     btn.disabled = true;
     try {
       const fd = new FormData(form);
@@ -614,12 +634,12 @@ document.addEventListener('invalid', function (ev) {
         'files: ' + (data.files || []).length +
         ' · val errors: ' + ((val.errors || []).length) +
         ' · warnings: ' + ((data.warnings || []).length) +
-        '<br><a href="' + esc(data.package_url) + '">查看文件与下载 →</a>';
+        '<br><a href="' + esc(data.package_url) + '">' + window.ncbisubTr('View files & downloads →', '查看文件与下载 →') + '</a>';
       statusBox.className = 'status show ok';
       statusBox.innerHTML = html;
     } catch (err) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请求失败: ' + err;
+      statusBox.textContent = window.ncbisubTr('Request failed: ', '请求失败: ') + err;
     } finally {
       btn.disabled = false;
     }
@@ -643,7 +663,7 @@ document.addEventListener('invalid', function (ev) {
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     statusBox.className = 'status show';
-    statusBox.textContent = 'Converting… 正在解析 GenBank';
+    statusBox.textContent = window.ncbisubTr('Converting… parsing GenBank', 'Converting… 正在解析 GenBank');
     btn.disabled = true;
     try {
       const res = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
@@ -680,7 +700,7 @@ document.addEventListener('invalid', function (ev) {
         ' · CDS: ' + (stats.cds != null ? stats.cds : '?');
     } catch (err) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请求失败: ' + err;
+      statusBox.textContent = window.ncbisubTr('Request failed: ', '请求失败: ') + err;
     } finally {
       btn.disabled = false;
     }
@@ -704,7 +724,7 @@ document.addEventListener('invalid', function (ev) {
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     statusBox.className = 'status show';
-    statusBox.textContent = '批量构建中… 正在按 isolate / organism 分组出包';
+    statusBox.textContent = window.ncbisubTr('Batch building… generating packages grouped by isolate / organism', '批量构建中… 正在按 isolate / organism 分组出包');
     btn.disabled = true;
     try {
       const res = await fetch(apiUrl, { method: 'POST', body: new FormData(form) });
@@ -726,14 +746,14 @@ document.addEventListener('invalid', function (ev) {
           '<a class="ns-mono" href="' + esc(p.package_url) + '">' +
           esc(p.pkg_id) + '</a> · ' + esc(p.n_sequences) + ' seq<br>';
       });
-      html += '正在跳转到批次页… <a href="' + esc(data.batch_url) +
-        '">手动打开 →</a>';
+      html += window.ncbisubTr('Redirecting to the batch page… ', '正在跳转到批次页… ') +
+        '<a href="' + esc(data.batch_url) + '">' + window.ncbisubTr('Open manually →', '手动打开 →') + '</a>';
       statusBox.className = 'status show ok';
       statusBox.innerHTML = html;
       window.location = data.batch_url;
     } catch (err) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请求失败: ' + err;
+      statusBox.textContent = window.ncbisubTr('Request failed: ', '请求失败: ') + err;
       btn.disabled = false;
     }
   });
@@ -760,11 +780,11 @@ document.addEventListener('invalid', function (ev) {
     const accessions = (input.value || '').split(/[\s,;]+/).filter(Boolean);
     if (!accessions.length) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请先输入至少一个 accession';
+      statusBox.textContent = window.ncbisubTr('Enter at least one accession first', '请先输入至少一个 accession');
       return;
     }
     statusBox.className = 'status show';
-    statusBox.textContent = '拉取中… 正在查询 NCBI E-utilities';
+    statusBox.textContent = window.ncbisubTr('Fetching… querying NCBI E-utilities', '拉取中… 正在查询 NCBI E-utilities');
     resultBox.innerHTML = '';
     btn.disabled = true;
     try {
@@ -784,7 +804,8 @@ document.addEventListener('invalid', function (ev) {
       const rows = data.rows || [];
       const errors = data.errors || [];
       const warnings = data.warnings || [];
-      let html = '<p class="ns-hint">成功 ' + rows.length + ' 条 · errors ' +
+      let html = '<p class="ns-hint">' +
+        window.ncbisubTr('Fetched ' + rows.length + ' rows · errors ', '成功 ' + rows.length + ' 条 · errors ') +
         errors.length + ' · warnings ' + warnings.length + '</p>';
       if (rows.length) {
         html += '<div class="ns-table-wrap"><table class="ns-table ns-compact">' +
@@ -800,7 +821,7 @@ document.addEventListener('invalid', function (ev) {
           const uri = 'data:text/tab-separated-values;charset=utf-8,' +
             encodeURIComponent(data.metadata_tsv);
           html += '<p><a class="ns-btn ns-btn-ghost ns-btn-sm" download="metadata.tsv" href="' +
-            esc(uri) + '">下载 metadata.tsv →</a></p>';
+            esc(uri) + '">' + window.ncbisubTr('Download metadata.tsv →', '下载 metadata.tsv →') + '</a></p>';
         }
       }
       if (errors.length) {
@@ -817,11 +838,11 @@ document.addEventListener('invalid', function (ev) {
       resultBox.innerHTML = html;
       statusBox.className = 'status show ' + (rows.length ? 'ok' : 'bad');
       statusBox.innerHTML = rows.length
-        ? '<b>已拉取 / Metadata ready</b>'
-        : '<b>没有成功拉取任何 accession（见 errors）</b>';
+        ? '<b>' + window.ncbisubTr('Metadata ready', '已拉取') + '</b>'
+        : '<b>' + window.ncbisubTr('No accession fetched successfully (see errors)', '没有成功拉取任何 accession（见 errors）') + '</b>';
     } catch (err) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请求失败: ' + err;
+      statusBox.textContent = window.ncbisubTr('Request failed: ', '请求失败: ') + err;
     } finally {
       btn.disabled = false;
     }
@@ -847,11 +868,11 @@ document.addEventListener('invalid', function (ev) {
     const acc = (input.value || '').trim();
     if (!acc) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请先输入 nuccore accession';
+      statusBox.textContent = window.ncbisubTr('Enter a nuccore accession first', '请先输入 nuccore accession');
       return;
     }
     statusBox.className = 'status show';
-    statusBox.textContent = '生成中… 正在下载 GenBank 并转换为 .tbl';
+    statusBox.textContent = window.ncbisubTr('Generating… downloading GenBank and converting to .tbl', '生成中… 正在下载 GenBank 并转换为 .tbl');
     resultBox.innerHTML = '';
     btn.disabled = true;
     try {
@@ -873,16 +894,80 @@ document.addEventListener('invalid', function (ev) {
         ' · contigs: ' + esc(stats.contigs_written != null ? stats.contigs_written : '?') +
         ' · CDS: ' + esc(stats.cds != null ? stats.cds : '?') + '</p>' +
         '<p><a class="ns-btn ns-btn-ghost ns-btn-sm" download="' + esc(data.tbl_name || (acc + '.tbl')) +
-        '" href="' + esc(uri) + '">下载 ' +
+        '" href="' + esc(uri) + '">' + window.ncbisubTr('Download ', '下载 ') +
         esc(data.tbl_name || (acc + '.tbl')) + ' →</a></p>';
       statusBox.className = 'status show ok';
-      statusBox.innerHTML = '<b>参考底稿已生成 / .tbl ready</b>';
+      statusBox.innerHTML = '<b>' + window.ncbisubTr('Reference scaffold generated · .tbl ready', '参考底稿已生成 · .tbl ready') + '</b>';
     } catch (err) {
       statusBox.className = 'status show bad';
-      statusBox.textContent = '请求失败: ' + err;
+      statusBox.textContent = window.ncbisubTr('Request failed: ', '请求失败: ') + err;
     } finally {
       btn.disabled = false;
     }
+  });
+})();
+</script>
+<script src="/lib/file-input-i18n.js"></script>
+<script>
+/* Identify 工作台上下游衔接：接收 identify_job / orfann_job（URL 参数或 postMessage），
+   自动切到「引用 job」模式并预填表单。 */
+(function () {
+  var form = document.getElementById('job-form');
+  if (!form) return;
+  var orfInput = document.getElementById('job-orfann');
+  var idInput = document.getElementById('job-identify');
+  var statusBox = document.getElementById('job-status');
+
+  function clean(v) { return String(v == null ? '' : v).trim(); }
+
+  function applyPrefill(opts) {
+    opts = opts || {};
+    var ij = clean(opts.identify_job || opts.metabuli_job);
+    var oj = clean(opts.orfann_job);
+    var force = opts.force_job_mode === true || opts.mode === 'job';
+    var changed = false;
+    if (ij && idInput && idInput.value !== ij) { idInput.value = ij; changed = true; }
+    if (oj && orfInput && orfInput.value !== oj) { orfInput.value = oj; changed = true; }
+    if (!changed && !ij && !oj && !force) return;
+    if ((force || ij || oj) && window.PVDB_ncbisub && window.PVDB_ncbisub.activate) {
+      window.PVDB_ncbisub.activate('job', false);
+    }
+    if ((ij || oj) && statusBox) {
+      var parts = [];
+      if (ij) parts.push('Identify job ' + ij);
+      if (oj) parts.push('ORFANN job ' + oj);
+      var msg = window.ncbisubTr('Prefilled from the Identify workbench: ', '已从 Identify 工作台带入：') +
+        parts.join(' · ') + window.ncbisubTr('.', '。');
+      if (!oj) msg += ' ' + window.ncbisubTr('An ORFANN job is still required: run annotation in the ORF Annotation tab (results are filled back automatically), or paste the job ID below.', '还需 ORFANN job：请到 ORF Annotation 标签运行注释（结果会自动回填），或在下方粘贴 job ID。');
+      else msg += ' ' + window.ncbisubTr('Fill in the submitter details and click Build package to generate the package.', '填写提交者信息后点击 Build package 即可出包。');
+      statusBox.className = 'status show';
+      statusBox.textContent = msg;
+    }
+    try {
+      var u = new URL(location.href);
+      if (ij) u.searchParams.set('identify_job', ij);
+      if (oj) u.searchParams.set('orfann_job', oj);
+      if (u.search !== location.search) {
+        history.replaceState(null, '', u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
+  }
+
+  try {
+    var qs = new URLSearchParams(location.search);
+    var ij0 = qs.get('identify_job') || qs.get('metabuli_job') || '';
+    var oj0 = qs.get('orfann_job') || '';
+    var mode0 = qs.get('mode') || '';
+    if (ij0 || oj0 || mode0 === 'job') {
+      applyPrefill({ identify_job: ij0, orfann_job: oj0, mode: mode0 });
+    }
+  } catch (e) {}
+
+  window.addEventListener('message', function (ev) {
+    if (ev.origin !== window.location.origin) return;
+    var d = ev.data || {};
+    if (d.type !== 'identify:ncbisub-prefill') return;
+    applyPrefill(d);
   });
 })();
 </script>

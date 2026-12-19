@@ -33,6 +33,7 @@
 | V19 | `gbk2tbl.py` | 184-186 | `if __name__ == "__main__": gbk2tbl()` → argparse `_build_parser()` / `_cli()` | 保留独立调试入口 |
 | V20 | `utils.py` | 25-26 | 删除未使用的 `import rich_click as click`（`Exec` / `get_available_cpus` 逻辑不变） | 去 rich-click 依赖 |
 | V21 | `__init__.py` | 上游 `__init__.py` | 只暴露 `utils` / `comments` / `gbk2tbl` / `table2asn`（PEP 562 惰性 `__getattr__`），不再导入未 vendor 的 `co_occurrence` / `features` / `taxonomy` 等；`python -m vendor_suvtk.<name>` 不再触发 runpy 预导入警告 | vendor 子集不包含其余子命令；gbk2tbl 可不依赖 pandas 单独使用 |
+| V23 | `table2asn.py` | `table2asn()` / 新增 helper | 路径含非 ASCII（中文）时先把输入/输出落到纯 ASCII 临时目录执行，再原子拷回原目录（`_is_ascii_path` / `_ascii_stage_dir` / `_atomic_copy_file`） | 参考 Windows table2asn 对非 ASCII 路径返回 rc=3；保证中文目录构建成功且产物文件名/内容不变 |
 | V22 | 全部 | Python 语法 | 不使用 3.9+ 语法（`dict \| dict`、内置泛型注解、`str.removeprefix` 等） | 服务器 gunicorn 为 `/usr/bin/python3.8` |
 
 ## 与上游做 diff 的方法

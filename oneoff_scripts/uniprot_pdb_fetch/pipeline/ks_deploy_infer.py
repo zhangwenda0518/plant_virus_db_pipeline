@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """4090 推理环境一键部署（wheels 到货后运行）：离线装 jax → AF3 源码编译安装 → 权重解压 → 冒烟。"""
 import paramiko
+import os
 
 c = paramiko.SSHClient()
 c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-c.connect("ksai.scnet.cn", port=50345, username="root", password="EQAWLQN6MAC05OW",
+c.connect("ksai.scnet.cn", port=50345, username="root", password=os.environ["PVDB_SSH_PASSWORD"],
           timeout=20, banner_timeout=30, look_for_keys=False, allow_agent=False)
 
 DEPLOY = r"""

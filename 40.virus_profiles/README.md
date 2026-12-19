@@ -74,7 +74,23 @@ python 40.virus_profiles/build_profiles.py --limit 50 --out .tmp_virus_pages
 ```
 
 构建脚本只读本地文件，不访问网络。它会在输出目录里清理旧的 `*.json`  bundle，但保留
-`index.json`、`aliases.json`、`meta.json`。
+`index.json`、`index_lite.json`、`landing.json`、`aliases.json`、`meta.json`，以及
+`related/` 子目录。
+
+### 近缘病毒（related/）
+
+总览页的「近缘病毒」按同属/同科各取前 10 个（按记录丰富度排序），每个病毒一个文件：
+
+```
+docs/data/virus_pages/related/<slug>.json   # ~2 KB：genus_peers / family_peers
+```
+
+页面只取自己那一个文件，不再为了这一段下载 1.2 MB 的 `index.json`。`build_profiles.py`
+全量构建时会一并写出；只刷新这些文件时用：
+
+```bash
+python 40.virus_profiles/build_related.py
+```
 
 ## Omics：genome / CDS / structures / sequences / trends
 

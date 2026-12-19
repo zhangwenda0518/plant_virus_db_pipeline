@@ -45,7 +45,7 @@ INDEX = DATA / "virus_pages" / "index.json"
 ALIASES = DATA / "virus_pages" / "aliases.json"
 FULL_TSV = DATA / "Plant_Virus_Full.Info.tsv"
 REF_FASTA = DATA / "Plant_Virus_Ref.fasta"
-STRUCT = ROOT / "14.rvpsd_structures" / "webapp" / "data" / "structures_index.json"
+STRUCT = ROOT / "14.rvpsd_structures" / "webapp" / "data" / "structures_best.json"
 
 
 def log(msg):
@@ -907,6 +907,13 @@ def build_structures(resolver):
                 "product": p.get("product") or "",
                 "plddt": p.get("plddt"),
                 "host": p.get("host") or "",
+                "src": p.get("src") or "",
+                "url": p.get("url") or "",
+                "fmt": p.get("fmt") or "",
+                "plen": p.get("plen"),
+                "coverage": p.get("coverage"),
+                "full": p.get("full"),
+                "n_variants": p.get("n_variants") or 0,
             }
             if p.get("variants"):
                 row["variants"] = p["variants"]
@@ -1244,7 +1251,42 @@ def main(argv=None):
             gen["length"] = max([a.get("length") or 0 for a in accs] + [0])
         if not gen and not st and not seqs:
             continue
-        # genome bundle: annotations + structures + trends
+        # Keep only protein models that can be tied to a REFERENCE-sequence CDS.
+        # The viewer (structures_best.json) is the same index used for links.
+        ref_keys = set(refseq)
+        ref_protein_ids = set()
+        all_protein_ids = set()
+        def _pid(x):
+            return (x or "").split(".")[0].strip()
+        for acc in gen.get("accessions") or []:
+            accn = acc.get("accession") or ""
+            is_ref = accn.split(".")[0] in ref_keys or accn.startswith("NC_")
+            for c in acc.get("cds") or []:
+                pid = _pid(c.get("protein_id"))
+                if not pid:
+                    continue
+                all_protein_ids.add(pid)
+                if is_ref:
+                    ref_protein_ids.add(pid)
+        ref_structs = []
+        for pr in st.get("proteins") or []:
+            ids = {_pid(pr.get("acc"))}
+            for v in pr.get("variants") or []:
+                ids.add(_pid(v.get("acc")))
+            if ids & ref_protein_ids:
+                ref_structs.append(pr)
+        # de-duplicate by protein accession / fas
+        seen_struct = set()
+        deduped = []
+        for pr in ref_structs:
+            key = (pr.get("acc") or pr.get("fas") or "")
+            key = key.split(".")[0]
+            if key and key in seen_struct:
+                continue
+            seen_struct.add(key)
+            deduped.append(pr)
+        ref_structs = deduped
+        struct_total = len(st.get("proteins") or [])
         genome_doc = {
             "schema": "pvdb-virus-genome/1",
             "slug": slug,
@@ -1252,9 +1294,16 @@ def main(argv=None):
             "ictv": ent.get("i") or "",
             "species_dirs": gen.get("species_dirs") or [],
             "accessions": gen.get("accessions") or [],
-            "structures": st.get("proteins") or [],
-            "structure_species": st.get("source_names") or [],
-            "structure_source": st.get("source") or "",
+            "structures": ref_structs,
+            "structure_species": list(dict.fromkeys([p.get("viewer_species") for p in ref_structs if p.get("viewer_species")])),
+            "structure_source": st.get("source") or "RVPSD structures_best",
+            "structure_total": struct_total,
+            "structure_other_strains": max(0, struct_total - len(ref_structs)),
+            "structure_ref_protein_ids": sorted(ref_protein_ids)[:200],
+            "structure_note": ("" if ref_structs else (
+                "No reference-sequence protein structure in the current best-model index"
+                + (" (%d models exist for other strains/segments)" % struct_total if struct_total else "")
+            )),
         }
         with open(out / (slug + ".genome.json"), "w", encoding="utf-8") as fh:
             json.dump(genome_doc, fh, ensure_ascii=False, separators=(",", ":"))

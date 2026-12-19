@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="ScanFold 2.0 Results Demo · Plant Virus Database|ScanFold 2.0 结果演示 | 植物病毒数据库">ScanFold 2.0 Results Demo · Plant Virus Database</title>
+<style>
+:root{--bg:#F6F8F4;--card:#fff;--ink:#13271D;--body:#3D4F45;--muted:#74837A;--green:#1F6B4A;--line:#DCE4DC;--blue:#2E6F9E;--red:#B4472E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif}
+header{background:var(--green);color:#fff;padding:22px 24px}
+header h1{margin:0;font-size:20px;font-weight:600}
+header p{margin:6px 0 0;font-size:12.5px;opacity:.9}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+h2{font-size:14px;margin:0 0 10px;color:var(--ink);font-weight:600}
+h2 .sub{font-weight:400;color:var(--muted);font-size:12px;margin-left:8px}
+.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#seqin{width:100%;height:96px;border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical;background:#fff;color:var(--ink)}
+.runrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12px}
+.runrow input[type=number]{width:58px;padding:4px 6px;border:1px solid var(--line);border-radius:5px}
+.runrow input#namein{width:150px;padding:5px 8px;border:1px solid var(--line);border-radius:5px}
+#runbtn{background:var(--green);color:#fff;border:0;border-radius:6px;padding:7px 14px;font-size:13px;cursor:pointer}
+#runbtn:disabled{opacity:.5;cursor:default}
+.exbtn{border:1px solid var(--line);background:#F7FAF6;color:var(--green);border-radius:5px;padding:3px 8px;font-size:12px;cursor:pointer}
+.exbtn:hover{background:#E8F2EA}
+select{padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font-size:13px}
+.meta{font-size:12px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:12px 0}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.kpi .v{font-size:20px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi .l{font-size:11.5px;color:var(--muted);margin-top:2px}
+#ztrack{width:100%;height:240px;display:block;cursor:crosshair}
+.tip{position:fixed;pointer-events:none;background:#13271D;color:#fff;font-size:11.5px;padding:6px 8px;border-radius:6px;display:none;z-index:9;white-space:nowrap}
+#regions{position:relative;height:44px;background:#F2F6F1;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.region{position:absolute;top:8px;height:28px;background:#BFD9E8;border:1px solid #7FAEC7;border-radius:4px;cursor:pointer}
+.region:hover{background:#8FBFD8}
+.region .rl{position:absolute;left:4px;top:4px;font-size:10px;color:#1B4257;white-space:nowrap}
+.rtitle{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:6px}
+.grid{display:grid;grid-template-columns:1.05fr 1fr;gap:12px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+#rna_2d{width:100%;height:340px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+#dbn{font:11px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;word-break:break-all;max-height:90px;overflow:auto;background:#F7F9F6;border:1px solid var(--line);border-radius:6px;padding:8px;margin:8px 0 0;color:#2C3A33}
+#table{max-height:560px;overflow:auto}
+#wmeta{font-size:12px;color:var(--body);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:6px 7px;border-bottom:1px solid #EDF1EC;text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:500;background:#FAFBF9}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#F0F6EF}
+tbody tr.sel{background:#E3EFE7;font-weight:600}
+td.dbn{max-width:190px;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Consolas,monospace}
+.pager{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:12px;color:var(--muted)}
+.pager button{border:1px solid var(--line);background:#fff;border-radius:5px;padding:3px 8px;cursor:pointer}
+.pager button:disabled{opacity:.4;cursor:default}
+.note{font-size:11.5px;color:var(--muted);margin-top:8px}
+.badge{display:inline-block;padding:1px 6px;border-radius:10px;background:#E3EFE7;color:var(--green);font-size:11px;margin-left:6px}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=10"></script>
+<script src="/i18n.js?v=6"></script>
+<header>
+  <h1><span data-i18n="ScanFold 2.0 Online Tool|ScanFold 2.0 在线工具">ScanFold 2.0 Online Tool</span> <span class="badge" data-i18n="Window-level z / ED / structure|窗口级 z / ED / 结构">Window-level z / ED / structure</span></h1>
+  <p data-i18n="Window-level z-score track + stable regions + secondary structure. Window 120 nt, step 10, 100 randomizations; ED/centroid computed over the full window. Computational prediction, not experimental validation.|窗口级 z-score 轨道 + 稳定区 + 二级结构。窗口 120 nt、步长 10、randomizations 100；ED/centroid 为全窗口计算。计算预测，非实验验证。">Window-level z-score track + stable regions + secondary structure. Window 120 nt, step 10, 100 randomizations; ED/centroid computed over the full window. Computational prediction, not experimental validation.</p>
+<p style="margin:8px 0 0;font-size:12.5px"><a href="/features/" style="color:#fff;opacity:.92;text-decoration:none;border-bottom:1px dotted rgba(255,255,255,.6)" data-i18n="← RNA secondary-structure layer · /features/|← RNA 二级结构层 · /features/">← RNA secondary-structure layer · /features/</a></p>
+</header>
+<main>
+  <section class="card">
+    <h2><span data-i18n="Run online|在线运行">Run online</span> <span class="sub" data-i18n="Paste FASTA or a raw sequence; defaults w=120 / s=10 / r=100; ED/centroid over the full window|粘贴 FASTA 或纯序列；默认 w=120 / s=10 / r=100，ED/centroid 全窗口计算">Paste FASTA or a raw sequence; defaults w=120 / s=10 / r=100; ED/centroid over the full window</span></h2>
+    <div class="runrow" id="sf-examples" style="margin-bottom:8px"><span class="meta"><b data-i18n="Example sequences|示例序列">Example sequences</b></span>
+      <button class="exbtn" data-f="examples/pstvd_361.fa">PSTVd 361 nt</button>
+      <button class="exbtn" data-f="examples/tmv_3end300.fa">TMV 3′ 300 nt</button>
+      <button class="exbtn" data-f="examples/sample_2766.fa" data-i18n="2,766 nt virus|2,766 nt 病毒">2,766 nt virus</button>
+      <span class="meta" id="exstatus"></span>
+    </div>
+    <textarea id="seqin" placeholder=">name&#10;ACGUACGU..."></textarea>
+    <div class="runrow">
+      <input id="namein" placeholder="Name (optional)" data-i18n-ph="Name (optional)|名称（可选）">
+      <label>w <input id="win" type="number" value="120" min="60" max="300"></label>
+      <label>s <input id="step" type="number" value="10" min="1" max="50"></label>
+      <label>r <input id="rr" type="number" value="100" min="10" max="200"></label>
+      <label><input id="edall" type="checkbox" checked> ED/centroid</label>
+      <button id="runbtn" data-i18n="Run ScanFold|运行 ScanFold">Run ScanFold</button>
+      <span id="runstatus" class="meta"></span>
+    </div>
+  </section>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <h2><span data-i18n="z-score track|z-score 轨道">z-score track</span> <span class="sub" data-i18n="x-axis = sequence position; blue line = z; red/pale-blue dashed lines = −2 / −1; pale-blue shading = stable regions|横轴 = 序列位置；蓝线 = z；红/浅蓝虚线 = −2 / −1；浅蓝底 = 稳定区">x-axis = sequence position; blue line = z; red/pale-blue dashed lines = −2 / −1; pale-blue shading = stable regions</span></h2>
+    <canvas id="ztrack"></canvas>
+    <div class="tip" id="tip"></div>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="Stable regions (merged consecutive z&lt;−2 windows)|稳定区（连续 z&lt;−2 窗口合并）">Stable regions (merged consecutive z&lt;−2 windows)</span> <span class="sub" data-i18n="window-level approximation, not single-base boundaries|窗口级近似，不是单碱基边界">window-level approximation, not single-base boundaries</span></h2>
+    <div id="regions"></div>
+    <div class="rtitle"><span id="rleft"></span><span data-i18n="Click a block → select the lowest-z window in that region|点击色块 → 选中该区最低 z 窗口">Click a block → select the lowest-z window in that region</span></div>
+    <div id="rnote" class="note"></div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2><span data-i18n="Window table|窗口表">Window table</span> <span class="sub" data-i18n="50 rows/page|50 行/页">50 rows/page</span></h2>
+      <label class="meta"><input type="checkbox" id="only2"> <span data-i18n="z&lt;−2 only|仅 z&lt;−2">z&lt;−2 only</span></label>
+      <div id="table"></div>
+      <div class="pager" id="pager"></div>
+    </div>
+    <div class="card">
+      <h2><span data-i18n="Structure panel|结构面板">Structure panel</span> <span class="sub" data-i18n="forna force-directed 2D|forna 力导向 2D">forna force-directed 2D</span></h2>
+      <div id="wmeta"></div>
+      <div id="rna_2d"></div>
+      <pre id="dbn"></pre>
+    </div>
+  </section>
+  <p class="note" data-i18n="Note: the more negative z, the more stable the window relative to randomized sequences; stable regions merge consecutive windows, and boundaries depend on window/step size. Structures are window-level MFE dot-brackets, not full-length folds.|说明：z 越负表示该窗口比随机序列更稳定；稳定区由连续窗口合并，边界受窗口/步长影响。结构为窗口内 MFE dot-bracket，不是全长折叠。">Note: the more negative z, the more stable the window relative to randomized sequences; stable regions merge consecutive windows, and boundaries depend on window/step size. Structures are window-level MFE dot-brackets, not full-length folds.</p>
+</main>
+
+<script src="../lib/fornac/jquery.js"></script>
+<script src="../lib/fornac/d3.js"></script>
+<script src="../lib/fornac/fornac.js"></script>
+<script>
+(function(){
+  var DATA=null, REGIONS=[], SEL=0, PAGE=0, ONLY2=false, PS=50;
+  var cv=document.getElementById("ztrack"), ctx=cv.getContext("2d"), tip=document.getElementById("tip");
+  var $=function(id){return document.getElementById(id);};
+  function L(en,zh){
+    if(window.PVDB_i18n&&PVDB_i18n.lang) return PVDB_i18n.lang()==="zh"?zh:en;
+    return en;
+  }
+  function fmt(n,d){return (n==null||isNaN(n))?"—":Number(n).toFixed(d==null?2:d);}
+  function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  /* 状态行：记住中英两份，切换语言时重放 */
+  function setMsg(id,en,zh){
+    var el=$(id);if(!el)return;
+    el.__pv={en:en,zh:zh};el.textContent=L(en,zh);
+  }
+  function replayMsg(id){var el=$(id);if(el&&el.__pv)el.textContent=L(el.__pv.en,el.__pv.zh);}
+
+  function applyData(d){
+    DATA=d; SEL=findMin(); PAGE=0; buildRegions(); renderAll();
+  }
+  function load(url){
+    fetch(url).then(function(r){return r.json();}).then(function(d){applyData(d);});
+  }
+
+  function findMin(){var bi=0,bz=1e9;DATA.windows.forEach(function(w,i){if(w[3]<bz){bz=w[3];bi=i;}});return bi;}
+
+  function buildRegions(){
+    REGIONS=[];var cur=null;
+    DATA.windows.forEach(function(w,i){
+      if(w[3]>=-2)return;
+      if(!cur||w[0]>cur.e){if(cur)REGIONS.push(cur);cur={s:w[0],e:w[1],minz:w[3],best:i,n:1};}
+      else{cur.e=Math.max(cur.e,w[1]);cur.n++;if(w[3]<cur.minz){cur.minz=w[3];cur.best=i;}}
+    });
+    if(cur)REGIONS.push(cur);
+  }
+
+  function renderAll(){renderKPI();renderRegions();drawTrack();renderTable();selectWin(SEL,false);}
+
+  function renderKPI(){
+    var zmin=1e9,n2=0;DATA.windows.forEach(function(w){if(w[3]<zmin)zmin=w[3];if(w[3]<-2)n2++;});
+    var items=[
+      [L("Length","长度"),DATA.len.toLocaleString()+" nt"],[L("Windows","窗口"),DATA.windows.length],
+      [L("Min z","z 最小值"),zmin<-20?"≤−20":fmt(zmin,2)],[L("z<−2 windows","z<−2 窗口"),n2],[L("Stable regions","稳定区"),REGIONS.length],
+      [L("Parameters","参数"),"w"+DATA.params.w+" / s"+DATA.params.s+" / r"+DATA.params.r]
+    ];
+    $("kpis").innerHTML=items.map(function(x){return '<div class="kpi"><div class="v">'+x[1]+'</div><div class="l">'+x[0]+'</div></div>';}).join("");
+  }
+
+  function renderKPIEmpty(){
+    $("kpis").innerHTML='<div class="meta" style="grid-column:1/-1;padding:10px 2px">'+L("Paste a sequence and click “Run ScanFold”; results will appear here.","粘贴序列并点击“运行 ScanFold”，结果会显示在这里。")+'</div>';
+  }
+
+  function renderRegions(){
+    var box=$("regions");box.innerHTML="";
+    if(!REGIONS.length){box.innerHTML='<div class="meta" style="padding:12px">'+L("No stable regions with z&lt;−2","没有 z&lt;−2 的稳定区")+'</div>';$("rleft").textContent="";$("rnote").textContent="";return;}
+    REGIONS.forEach(function(r){
+      var el=document.createElement("div");el.className="region";
+      el.style.left=(100*r.s/DATA.len)+"%";
+      el.style.width=Math.max(0.25,100*(r.e-r.s)/DATA.len)+"%";
+      el.title=L("Position "+r.s+"–"+r.e+" · min z "+fmt(r.minz,2)+" · "+r.n+" windows","位置 "+r.s+"–"+r.e+" · min z "+fmt(r.minz,2)+" · "+r.n+" 窗口");
+      if((r.e-r.s)/DATA.len>0.03)el.innerHTML='<span class="rl">'+fmt(r.minz,1)+'</span>';
+      el.onclick=function(){selectWin(r.best,true);};
+      box.appendChild(el);
+    });
+    var covered=REGIONS.reduce(function(a,r){return a+(r.e-r.s+1);},0);
+    $("rleft").textContent=L(REGIONS.length+" stable regions, "+covered.toLocaleString()+" nt total",REGIONS.length+" 个稳定区，共 "+covered.toLocaleString()+" nt");
+    var frac=covered/DATA.len;
+    $("rnote").textContent=frac>0.5?L("Note: z<−2 covers "+fmt(frac*100,1)+"%; ScanFold 2.0 ML z can be systematically negative on long sequences, so the −2 threshold needs calibration against 1.0 or experimental data; this demo is visualization only.","注意：z<−2 覆盖 "+fmt(frac*100,1)+"%，2.0 的 ML z 在长序列上可能系统性偏负，阈值 −2 需用 1.0 或实验数据校准；本 demo 仅展示可视化。"):"";
+  }
+
+  function xOf(pos){return 42+(pos/DATA.len)*(cv.clientWidth-54);}
+  function yOf(z,lo,hi,h){return 12+(hi-z)/(hi-lo)*(h-38);}
+
+  function drawTrack(){
+    var dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=240;
+    cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+"px";ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    var zmin=1e9,zmax=-1e9;DATA.windows.forEach(function(w){if(w[3]<zmin)zmin=w[3];if(w[3]>zmax)zmax=w[3];});
+    var lo=Math.max(-20,Math.min(-4,Math.floor(zmin-0.5))), hi=Math.max(2,Math.ceil(zmax+0.5));
+    var L0=42,R=W-12,T=12,B=H-26;
+    function X(p){return L0+(p/DATA.len)*(R-L0);}
+    function Y(z){return T+(hi-z)/(hi-lo)*(B-T);}
+    if(REGIONS.length<=60){
+      ctx.fillStyle="#E8F1F6";
+      REGIONS.forEach(function(r){ctx.fillRect(X(r.s),T,Math.max(1,X(r.e)-X(r.s)),B-T);});
+    }
+    ctx.strokeStyle="#EDF1EC";ctx.lineWidth=1;
+    for(var z=Math.ceil(lo);z<=hi;z++){var y=Y(z);ctx.beginPath();ctx.moveTo(L0,y);ctx.lineTo(R,y);ctx.stroke();}
+    [[-2,"#B4472E"],[-1,"#7FAEC7"]].forEach(function(t){
+      var y=Y(t[0]);ctx.strokeStyle=t[1];ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(L0,y);ctx.lineTo(R,y);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=t[1];ctx.font="10.5px sans-serif";ctx.fillText(t[0],4,y+3);
+    });
+    ctx.fillStyle="#74837A";ctx.font="10.5px sans-serif";
+    ctx.fillText("z",8,T+4);ctx.fillText(String(hi),20,Y(hi)+4);ctx.fillText(String(lo),20,Y(lo)+4);
+    ctx.fillText("1",L0-4,B+14);ctx.fillText(DATA.len.toLocaleString(),R-38,B+14);
+    ctx.strokeStyle="#2E6F9E";ctx.lineWidth=1.1;ctx.beginPath();
+    DATA.windows.forEach(function(w,i){var x=X((w[0]+w[1])/2),y=Y(Math.max(lo,Math.min(hi,w[3])));if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+    ctx.stroke();
+    ctx.fillStyle="#B4472E";
+    DATA.windows.forEach(function(w){if(w[3]<-2){ctx.beginPath();ctx.arc(X((w[0]+w[1])/2),Y(Math.max(lo,Math.min(hi,w[3]))),1.8,0,6.283);ctx.fill();}});
+    if(DATA.windows[SEL]){var sw=DATA.windows[SEL],sx=X((sw[0]+sw[1])/2),sy=Y(Math.max(lo,Math.min(hi,sw[3])));
+      ctx.strokeStyle="#1F6B4A";ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,5,0,6.283);ctx.stroke();}
+  }
+
+  function nearestWindow(mx){
+    var best=0,bd=1e18;
+    DATA.windows.forEach(function(w,i){var x=xOf((w[0]+w[1])/2);var d=Math.abs(x-mx);if(d<bd){bd=d;best=i;}});
+    return best;
+  }
+
+  cv.addEventListener("mousemove",function(e){
+    if(!DATA)return;var r=cv.getBoundingClientRect(),mx=e.clientX-r.left;
+    var i=nearestWindow(mx),w=DATA.windows[i];
+    tip.style.display="block";tip.style.left=(e.clientX+12)+"px";tip.style.top=(e.clientY+12)+"px";
+    tip.textContent=w[0]+"–"+w[1]+" · z "+fmt(w[3],2)+" · MFE "+fmt(w[2],1)+" · ED "+fmt(w[4],1);
+  });
+  cv.addEventListener("mouseleave",function(){tip.style.display="none";});
+  cv.addEventListener("click",function(e){var r=cv.getBoundingClientRect();selectWin(nearestWindow(e.clientX-r.left),true);});
+  window.addEventListener("resize",function(){if(DATA)drawTrack();});
+
+  function renderWmeta(w){
+    $("wmeta").innerHTML="<b>"+w[0]+"–"+w[1]+"</b> · MFE "+fmt(w[2],2)+" kcal/mol · z "+fmt(w[3],2)+" · ED "+fmt(w[4],2);
+  }
+
+  function selectWin(i,scroll){
+    if(!DATA||!DATA.windows[i])return;SEL=i;var w=DATA.windows[i];
+    renderWmeta(w);
+    $("dbn").textContent=w[6];
+    drawTrack();renderTable();
+    renderForna(w[5],w[6]);
+    if(scroll)$("rna_2d").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+
+  var FORNA=null;
+  function renderForna(seq,dbn){
+    var box=$("rna_2d");box.innerHTML="";
+    if(!seq||!dbn||seq.length!==dbn.length){box.innerHTML='<div class="meta" style="padding:14px">'+L("Structure length does not match the sequence; cannot render","结构长度与序列不一致，无法渲染")+'</div>';return;}
+    if(typeof FornaContainer!=="function"){box.innerHTML='<div class="meta" style="padding:14px">'+L("forna not loaded; see the dot-bracket below","forna 未加载，见下方 dot-bracket")+'</div>';return;}
+    try{
+      var c=new FornaContainer("#rna_2d",{initialSize:[420,320],applyForce:true,allowPanning:true,zoomable:true});
+      c.addRNA(dbn,{sequence:seq.replace(/T/g,"U")});
+      FORNA=c;
+    }catch(err){box.innerHTML='<div class="meta" style="padding:14px">'+L("forna render failed: ","forna 渲染失败：")+esc(err.message)+'</div>';}
+  }
+
+  function filtered(){
+    return DATA.windows.map(function(w,i){return {w:w,i:i};}).filter(function(o){return !ONLY2||o.w[3]<-2;});
+  }
+
+  function renderTable(){
+    var rows=filtered(),n=rows.length,pages=Math.max(1,Math.ceil(n/PS));
+    if(PAGE>=pages)PAGE=pages-1;
+    var h='<table><thead><tr><th>'+L("Start","起始")+'</th><th>'+L("End","结束")+'</th><th>MFE</th><th>z</th><th>ED</th><th>'+L("Structure","结构")+'</th></tr></thead><tbody>';
+    rows.slice(PAGE*PS,(PAGE+1)*PS).forEach(function(o){
+      var w=o.w;h+='<tr data-i="'+o.i+'" class="'+(o.i===SEL?"sel":"")+'"><td>'+w[0]+'</td><td>'+w[1]+'</td><td>'+fmt(w[2],1)+'</td><td>'+fmt(w[3],2)+'</td><td>'+fmt(w[4],1)+'</td><td class="dbn">'+esc(w[6])+'</td></tr>';
+    });
+    h+='</tbody></table>';$("table").innerHTML=h;
+    Array.prototype.forEach.call($("table").querySelectorAll("tbody tr"),function(tr){
+      tr.onclick=function(){selectWin(Number(tr.getAttribute("data-i")),false);};
+    });
+    $("pager").innerHTML='<button id="prev"'+(PAGE===0?" disabled":"")+'>'+L("Prev","上一页")+'</button><span>'+(PAGE+1)+" / "+pages+" · "+n+" "+L("rows","行")+'</span><button id="next"'+(PAGE>=pages-1?" disabled":"")+'>'+L("Next","下一页")+'</button>';
+    $("prev").onclick=function(){if(PAGE>0){PAGE--;renderTable();}};
+    $("next").onclick=function(){if(PAGE<pages-1){PAGE++;renderTable();}};
+  }
+
+  function parseSeq(txt){
+    var lines=txt.split(String.fromCharCode(10)).map(function(x){return x.replace(String.fromCharCode(13),"").trim();}).filter(Boolean);
+    var heads=lines.filter(function(x){return x[0]===">";});
+    if(heads.length>1) throw new Error(L("Only one sequence per run","一次只支持一条序列"));
+    var raw=lines.filter(function(x){return x[0]!==">";}).join("").toUpperCase();
+    var bad=raw.replace(/[ACGTUN]/g,"");
+    if(bad) throw new Error(L("Invalid characters: ","含非法字符: ")+Array.from(new Set(bad)).join(" "));
+    return raw;
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".exbtn"),function(b){
+    b.onclick=function(){
+      fetch(b.getAttribute("data-f")).then(function(r){return r.text();}).then(function(t){
+        var lines=t.split(String.fromCharCode(10));
+        var head=lines[0]&&lines[0][0]===">"?lines[0].slice(1).trim():"";
+        var seq=lines.slice(head?1:0).join("").replace(/\s/g,"").toUpperCase();
+        $("seqin").value=">"+(head||"example")+String.fromCharCode(10)+seq;
+        if(head) $("namein").value=head.split(/\s|\|/)[0];
+        setMsg("exstatus","Loaded "+seq.length+" nt — click “Run ScanFold”","已载入 "+seq.length+" nt，点击“运行 ScanFold”");
+        setMsg("runstatus","","");
+      }).catch(function(e){setMsg("exstatus","Example load failed: "+e.message,"示例加载失败："+e.message);});
+    };
+  });
+  $("runbtn").onclick=async function(){
+    var btn=this;
+    try{
+      var seq=parseSeq($("seqin").value);
+      if(seq.length<20) throw new Error(L("Sequence too short (<20 nt)","序列太短（<20 nt）"));
+      if(seq.length>30000) throw new Error(L("Sequence too long (>30,000 nt)","序列太长（>30,000 nt）"));
+      var w=Number($("win").value), s=Number($("step").value), r=Number($("rr").value);
+      if(seq.length<=w) throw new Error(L("Sequence must be longer than the window","序列必须长于窗口"));
+      btn.disabled=true;
+      setMsg("runstatus",seq.length>10000?"Submitting… (long sequence ≈ "+(seq.length/500).toFixed(0)+" s)":"Submitting…",seq.length>10000?"提交中…（长序列约 "+(seq.length/500).toFixed(0)+" s）":"提交中…");
+      var t0=performance.now();
+      var res=await fetch("/api/scanfold",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({seq:seq,name:$("namein").value||"input",w:w,s:s,r:r,ed_all:$("edall").checked})});
+      var d=await res.json();
+      if(!res.ok) throw new Error(d.detail||("HTTP "+res.status));
+      applyData(d);
+      var secs=((performance.now()-t0)/1000).toFixed(1);
+      setMsg("runstatus",d.cached?"Done in "+secs+" s (cached)":"Done in "+secs+" s",d.cached?"完成 "+secs+" s（缓存）":"完成 "+secs+" s");
+    }catch(e){setMsg("runstatus","Failed: "+e.message,"失败："+e.message);}
+    finally{btn.disabled=false;}
+  };
+  $("only2").onchange=function(){ONLY2=this.checked;PAGE=0;renderTable();};
+
+  /* 语言切换：动态区块重新按当前语言渲染。
+     线上 i18n.js 可能仍是 v4（只有 apply、不派发 pvdb:langchange），
+     所以除了自定义事件，还兜底监听语言按钮点击、在 apply 之后重绘一次。 */
+  function refreshLang(){
+    if(DATA){
+      renderWmeta(DATA.windows[SEL]);
+      renderKPI();renderRegions();renderTable();
+    }else{
+      renderKPIEmpty();
+      $("wmeta").textContent=L("Click the track or table to select a window","点击轨道或表格选择窗口");
+    }
+    replayMsg("exstatus");replayMsg("runstatus");
+  }
+  document.addEventListener("pvdb:langchange",refreshLang);
+  document.addEventListener("click",function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest("#pvdb-lang-btn"))setTimeout(refreshLang,0);
+  },false);
+
+  renderKPIEmpty();
+  $("wmeta").textContent=L("Click the track or table to select a window","点击轨道或表格选择窗口");
+})();
+</script>
+</body>
+</html>

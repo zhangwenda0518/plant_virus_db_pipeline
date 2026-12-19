@@ -108,14 +108,16 @@ python 36.rna_structure/muses_ensemble.py \
 
 ## 2D 可视化（RNAplot / VARNA / forna）
 
-面向页面的三条 2D 展示路径，数据源统一为 `docs/data/rna_2d_structures.json`
-（2,147 条全长折叠记录，含 `acc/species/len/mfe/dbn/sequence`）：
+面向页面的三条 2D 展示路径。序列现随 `rna_full_dbn.json` / `rna_window_dbn.json`
+一起下发（字段 `s`，由 `tools/build_rna_figure_index.py` 从参考 FASTA 注入），
+forna 回退不再单独依赖 `rna_2d_structures.json`（后者仍供 BPfold 概率投影使用，
+2,147 条全长折叠记录，含 `acc/species/len/mfe/dbn/sequence`）：
 
 | 路径 | 覆盖 | 产物 | 说明 |
 |---|---|---|---|
 | RNAplot（ViennaRNA 2.7.2） | ≤500 nt 238 条 | `docs/data/rna_svg_rnaplot/`（14 MB）+ `rna_2d_rnaplot_index.json` | `RNAplot --output-format=svg`，naview 布局；比 VARNA 小约 4×（PSTVd 63 KB vs 241 KB） |
 | VARNA 预渲染 | 90 条（80 条与 2,147 对应） | `docs/data/rna_svg/`（48.8 MB）+ `rna_2d_svg_index.json` | 试点期产物，页面作为回退 |
-| forna（浏览器端） | ≤500 nt 全部 | 页面内 d3/forna 渲染 | 依赖记录里的真实 `sequence`，不得由 dbn 反推 |
+| forna（浏览器端） | ≤500 nt 全部 | 页面内 d3/forna 渲染 | `/features/` 无预渲染 SVG 时自动回退；5′/3′ 500 nt 末端窗口与 ≤500 nt 全长记录均已接入。依赖记录里的真实 `sequence`，不得由 dbn 反推 |
 | 弧形图 / 山地图 | 2,147 条全部 | 页面内计算 | 无需预渲染 |
 
 全量 RNAplot 已在 GPU 主机渲染完成（2,147 张，333 MB），受 ECS 根分区 99% 限制只部署

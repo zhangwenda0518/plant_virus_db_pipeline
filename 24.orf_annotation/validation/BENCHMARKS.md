@@ -231,3 +231,55 @@ bash run_bench.sh local    # gold standards only
 bash run_bench.sh server   # server benchmarks, download, analysis
 bash run_bench.sh verify   # Agent A artefact checks
 ```
+
+
+---
+
+## 2026-12-18 update — MMPV-RNA 42-family benchmarks + PVDB4 dark-matter rescue
+
+Source: `MMPV-RNA` session (2026-12-13..18), reports in
+`deliverables/final_calls/` and `deliverables/final_calls/orf_final_20261217_opt17final/`.
+These are **different cohorts/definitions** from the historical GOLD/B1/B2 panels
+above (6,964 truth CDS across 42 families / 2,656 genomes, not 187–500 CDS samples),
+so they are listed separately and must not be mixed with the old headline table.
+
+### ORF opt17 (42-family truth, 6,964 CDS / 2,656 genomes)
+
+| metric | value |
+|---|---:|
+| predictions | 7,636 |
+| matched | 6,886 |
+| recall | 0.9888 |
+| exact | 95.35% (6,640) |
+| precision | 0.9018 |
+| missed | 78 |
+| locus recall | 0.9897 (6,649 / 6,718; missed isoform 9) |
+
+### PVDB functional annotation (6,964 truth CDS / 40 families)
+
+| layers | named | non-hypothetical truth coverage | semantic match |
+|---|---:|---:|---:|
+| seq (DIAMOND) | 5,459 (78.39%) | 5,114 / 6,409 (79.79%) | 3,912 / 5,524 (70.82%) |
+| seq + BFVD + CDD | 6,314 (90.67%) | 5,919 / 6,409 (92.35%) | 4,347 / 5,524 (78.69%) |
+| seq + HMM + BFVD + CDD (progressive) | **6,367 (91.43%)** | **5,970 / 6,409 (93.15%)** | **5,083 / 6,061 (83.86%)** |
+| plant scope (36 families / 6,522 CDS) | **6,120 (93.84%)** | **5,724 / 6,034 (94.86%)** | **4,842 / 5,686 (85.16%)** |
+
+`hypothetical` in the benchmark panel drops 1,505 → 597 (remaining plant-scope
+un-named 402); low-coverage families are `Sedoreoviridae`, `Spinareoviridae`,
+`Rhabdoviridae` (curated references added 2026-12-15).
+
+### Dark-matter baseline update (42-family reference, 1,016 E0)
+
+The 233 residual E0 proteins from `analysis/hyp_protein/F_hyp_annotated.tsv` were
+re-run through the new PVDB-merged 4-layer cascade (BFVD/HMM/CDD, 2026-12-15 DB):
+
+| step | count |
+|---|---:|
+| residual E0 before | 233 |
+| named hits from BFVD / HMM / CDD | 56 (55 BFVD, 5 HMM, 4 overlap) |
+| low-information names filtered (`deleted`, `Secreted protein`, `Phage protein`, `Minor tail protein`, `Plasmodium RESA...`, `REFSEQ ORFY protein`) | 16 |
+| new `E6_bfvd` evidence | **40** |
+| baseline resolved | **823 / 1,016 (81.0%)** |
+| remaining E0 | **193** |
+
+Audit table: `analysis/protein_annotation/E0_PVDB4_ANNOTATION_20261218.tsv`.

@@ -7,8 +7,10 @@ PVDB layout it expects (built by 2.Build_plant_virus_db/pvdb_build/build_pvdb.py
 
     <db>/seq/pvdb-v1.0.prot.faa|.dmnd
     <db>/hmm/pvdb-v1.0.pfam.hmm | .vog.hmm | .vfam.hmm  (+ .h3* pressed)
-    <db>/hmm/pvdb-v1.0.virbot.hmm | .rdrpcatch.hmm | .rvdbp.hmm   (扩展层，可选)
-    <db>/meta/pvdb-v1.0.virbot_taxa.tsv | .rvdbp_taxa.tsv         (model→taxon 表)
+    <db>/hmm/pvdb-v1.0.pfamviral.hmm | .profilehmm.hmm | .rvdbaux.hmm
+                                                       (2026-12-15 PVDB 新增层，可选)
+    <db>/meta/pvdb-v1.0.sign2func.tsv                  (signature → function_text)
+    <db>/meta/pvdb-v1.0.profile_models.tsv             (自定义 profilehmm model → product)
     <db>/meta/pvdb-v1.0.hmm_refz.tsv (layer,full_models,kept_models) 每源 E 值校准
     <db>/cdd/pvdb-v1.0.cdd                               (mmseqs profile db)
     <db>/meta/pvdb-v1.0.manifest.json
@@ -92,12 +94,11 @@ HMM_REF_Z = int(os.environ.get("PVDB_HMM_REF_Z", "6538"))
 #: 命中在精简库里会「变显著」。pfam/vog/vfam 沿用全局 HMM_REF_Z（与既有行为
 #: 一致）；三个新源（virbot/rdrpcatch/rvdbp）优先级：环境变量
 #: PVDB_HMM_REF_Z_<大写层名> > meta/pvdb-<V>.hmm_refz.tsv > HMM_REF_Z 兜底。
-#: 精确值由 prune_extra_hmm.py 构建时写进该表（full_models 列）。
-#: 三个新源的全库模型数（占位默认，构建后以 refz 表为准）：
-HMM_REF_ZS = {"virbot": 0, "rdrpcatch": 0, "rvdbp": 0}
-#: 扩展 HMM 层：VirBot（taxon 特异模型）、RdRpCatch（RdRp 专项）、RVDB 植物宿主子集。
+#: 精确值由构建时写进该表（full_models 列）；新层未列在表时沿用 HMM_REF_Z。
+HMM_REF_ZS = {}
+#: 扩展 HMM 层（2026-12-15 PVDB-merged）：Pfam-viral、自定义 profileHMM、RVDB 辅助模型。
 #: 缺文件时自动跳过，不影响原有 pfam/vog/vfam 行为。
-EXTRA_HMM_LAYERS = ("virbot", "rdrpcatch", "rvdbp")
+EXTRA_HMM_LAYERS = ("pfamviral", "profilehmm", "rvdbaux")
 
 
 def load_refz(db):
@@ -187,12 +188,12 @@ def paths(db):
         "pfam": os.path.join(db, "hmm", F("pfam", "hmm")),
         "vog": os.path.join(db, "hmm", F("vog", "hmm")),
         "vfam": os.path.join(db, "hmm", F("vfam", "hmm")),
-        # 扩展 HMM 层（缺文件自动跳过；由 prune_extra_hmm.py 构建进 <db>/hmm/）
-        "virbot": os.path.join(db, "hmm", F("virbot", "hmm")),
-        "rdrpcatch": os.path.join(db, "hmm", F("rdrpcatch", "hmm")),
-        "rvdbp": os.path.join(db, "hmm", F("rvdbp", "hmm")),
-        "virbot_taxa": os.path.join(db, "meta", F("virbot_taxa", "tsv")),
-        "rvdbp_taxa": os.path.join(db, "meta", F("rvdbp_taxa", "tsv")),
+        # 2026-12-15 PVDB-merged 新增 HMM 层（缺文件自动跳过）
+        "pfamviral": os.path.join(db, "hmm", F("pfamviral", "hmm")),
+        "profilehmm": os.path.join(db, "hmm", F("profilehmm", "hmm")),
+        "rvdbaux": os.path.join(db, "hmm", F("rvdbaux", "hmm")),
+        "sign2func": os.path.join(db, "meta", F("sign2func", "tsv")),
+        "profile_models": os.path.join(db, "meta", F("profile_models", "tsv")),
         "cdd": os.path.join(db, "cdd", "%s-%s.cdd" % (NAME, VERSION)),
         "bfvd": os.path.join(db, "bfvd", "%s-%s.bfvd" % (NAME, VERSION)),
         "bfvd_names": os.path.join(db, "meta", F("bfvd_names", "tsv")),
@@ -278,11 +279,9 @@ def layer_state(p):
         "hmm_pfam": os.path.isfile(p["pfam"]),
         "hmm_vog": os.path.isfile(p["vog"]),
         "hmm_vfam": os.path.isfile(p["vfam"]),
-        "hmm_virbot": os.path.isfile(p["virbot"]),
-        "hmm_rdrpcatch": os.path.isfile(p["rdrpcatch"]),
-        "hmm_rvdbp": os.path.isfile(p["rvdbp"]),
-        "virbot_taxa": os.path.isfile(p["virbot_taxa"]),
-        "rvdbp_taxa": os.path.isfile(p["rvdbp_taxa"]),
+        "hmm_pfamviral": os.path.isfile(p["pfamviral"]),
+        "hmm_profilehmm": os.path.isfile(p["profilehmm"]),
+        "hmm_rvdbaux": os.path.isfile(p["rvdbaux"]),
         "bfvd": os.path.isfile(p["bfvd"]),
         "cdd": os.path.isfile(p["cdd"]),
     }
@@ -587,7 +586,20 @@ def load_sign2func(path):
         for r in csv.DictReader(fh, delimiter="\t"):
             sig = (r.get("signature") or "").strip()
             if sig:
-                out[sig] = r.get("function_text") or r.get("name") or ""
+                fn = (r.get("function_text") or r.get("name") or "").strip()
+                fn = re.sub(r"^sp\|[^|]+\|\S+\s+", "", fn)
+                if fn:
+                    out[sig] = fn
+    # 自定义 profileHMM 的 model -> product 映射（2026-12-15 PVDB-merged）
+    pm = os.path.join(os.path.dirname(path), "pvdb-v1.0.profile_models.tsv")
+    if os.path.isfile(pm):
+        with io.open(pm, encoding="utf-8", errors="replace") as fh:
+            for r in csv.DictReader(fh, delimiter="\t"):
+                model = (r.get("model") or "").strip()
+                fn = (r.get("product") or "").strip() or (
+                    (r.get("product_id") or "").split(":", 1)[-1].strip())
+                if model and fn:
+                    out.setdefault(model, fn)
     return out
 
 
@@ -1498,18 +1510,15 @@ def annotate(db, qfa, out_prefix, threads=4, sign2func_path="",
     refz = load_refz(db)
     hmm_hits, hmm_err = ({}, "layer missing") \
         if (not (state["hmm_pfam"] or state["hmm_vog"] or state["hmm_vfam"]
-                 or state["hmm_virbot"] or state["hmm_rdrpcatch"] or state["hmm_rvdbp"])
+                 or state.get("hmm_pfamviral") or state.get("hmm_profilehmm")
+                 or state.get("hmm_rvdbaux"))
             or "hmm" not in want) \
         else run_hmm(p, qfa, work, threads=threads, refz=refz)
     bfvd_hits = run_bfvd(p, qfa, work, threads) if (state["bfvd"] and "bfvd" in want) else {}
     cdd_hits = run_cdd(p, qfa, work, threads) if (state["cdd"] and "cdd" in want) else {}
     bfvd_model2entry, bfvd_names = load_bfvd_tables(p) if state["bfvd"] else ({}, {})
-    # VirBot / RVDB-植物子集的分类表（model -> taxon 行）；缺表时分类档关闭。
+    # 旧 VirBot/RVDB 分类表已下线（2026-12-18 PVDB-merged 不再带 taxa 层）。
     taxa_tbl = {}
-    if state.get("virbot_taxa"):
-        taxa_tbl.update(read_tsv(p["virbot_taxa"], key="model"))
-    if state.get("rvdbp_taxa"):
-        taxa_tbl.update(read_tsv(p["rvdbp_taxa"], key="model"))
     cleave_w = load_cleave_weights(db, fam)
 
     # 参考切点表（可选）：缺失时 ref_cuts={}，投影分支完全不启用。

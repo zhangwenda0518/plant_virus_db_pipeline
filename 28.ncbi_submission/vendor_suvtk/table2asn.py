@@ -39,6 +39,7 @@ table2asn(input, output, src_file, features, template, comments)
 import os
 import shutil
 import subprocess
+import tempfile
 
 # [ncbisub-vendor] upstream 0.2.0 forgot this import, yet process_comments()
 # and table2asn() call pd.read_csv. Added so the vendored copy actually runs.
@@ -228,6 +229,66 @@ def resolve_table2asn(table2asn_bin=None):
         "table2asn executable not found (set TABLE2ASN_BIN or put it on PATH)")
 
 
+def _is_ascii_path(path):
+    try:
+        return str(path).isascii()
+    except Exception:  # pragma: no cover - 防御
+        return False
+
+
+def _ascii_stage_dir(prefix="ncbisub_vendor_t2a_"):
+    """Create a temporary directory whose absolute path is ASCII-only.
+
+    The reference Windows table2asn returns rc=3 for any CJK/Unicode path
+    argument, so inputs/outputs under packages/<中文> must be staged first.
+    """
+    candidates = [
+        tempfile.gettempdir(),
+        os.environ.get("TEMP"),
+        os.environ.get("TMP"),
+        "/tmp",
+        os.path.join(os.environ.get("SystemDrive", "C:") + os.sep, "Temp"),
+        os.path.join(os.environ.get("SystemDrive", "C:") + os.sep,
+                     "Windows", "Temp"),
+    ]
+    seen = set()
+    for raw in candidates:
+        if not raw or not _is_ascii_path(raw):
+            continue
+        base = os.path.abspath(raw)
+        if base in seen:
+            continue
+        seen.add(base)
+        if not os.path.isdir(base):
+            continue
+        try:
+            stage = tempfile.mkdtemp(prefix=prefix, dir=base)
+        except OSError:
+            continue
+        if _is_ascii_path(stage):
+            return stage
+        shutil.rmtree(stage, ignore_errors=True)
+    raise RuntimeError(
+        "no ASCII-only temporary directory available for table2asn")
+
+
+def _atomic_copy_file(src, dst):
+    parent = os.path.dirname(os.path.abspath(dst))
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".t2a_copy_", dir=parent)
+    os.close(fd)
+    try:
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, dst)
+    except Exception:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
 # [ncbisub-vendor] upstream was a @click.command; now a plain function.
 # Signature adds ``table2asn_bin`` so callers can point at a specific build.
 def table2asn(input, output, src_file, features, template, comments,
@@ -252,30 +313,74 @@ def table2asn(input, output, src_file, features, template, comments,
     env = os.environ.copy()
     env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
 
+    # [ncbisub-vendor] table2asn.exe returns rc=3 when any path argument
+    # contains non-ASCII characters (e.g. the workspace path D:/桌面/...).
+    # Stage inputs/outputs in an ASCII-only temp dir, run, then copy results
+    # back atomically so package contents and filenames stay unchanged.
+    stage_dir = None
+    run_input, run_src_file, run_features = input, src_file, features
+    run_template, run_comments, run_output = template, comments, output
+    out_base = os.path.basename(str(output).rstrip("/\\")) or "submission"
+    needs_stage = not all(
+        _is_ascii_path(os.path.abspath(p))
+        for p in (input, output, src_file, features, template, comments))
+    if needs_stage:
+        stage_dir = _ascii_stage_dir()
+        try:
+            def _stage(src, name):
+                dst = os.path.join(stage_dir, name)
+                shutil.copyfile(src, dst)
+                return dst
+
+            run_input = _stage(input, "sequences.fsa")
+            run_src_file = _stage(src_file, "source.src")
+            run_features = _stage(features, "featuretable.tbl")
+            run_template = _stage(template, "template.sbt")
+            run_comments = _stage(comments, "comments.cmt")
+            out_base = "submission" if not _is_ascii_path(out_base) else out_base
+            run_output = os.path.join(stage_dir, out_base)
+        except Exception:
+            shutil.rmtree(stage_dir, ignore_errors=True)
+            raise
+
     # [ncbisub-vendor] build an argv list instead of the upstream shell string
     # so paths containing spaces (e.g. D:/桌面/...) survive on Windows.
     cmd = [
         t2a_bin,
-        "-i", input,
-        "-o", output + ".sqn",
-        "-t", template,
-        "-f", features,
-        "-src-file", src_file,
-        "-w", comments,
+        "-i", run_input,
+        "-o", run_output + ".sqn",
+        "-t", run_template,
+        "-f", run_features,
+        "-src-file", run_src_file,
+        "-w", run_comments,
         "-V", "vb",   # Check for errors
         "-a", "s",    # allow multifasta file
     ]
 
     try:
-        proc = subprocess.run(
-            cmd, cwd=bindir, env=env,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, encoding="utf-8", errors="replace",
-            check=False,
-        )
-    except OSError as exc:
-        raise RuntimeError("failed to start table2asn (%s): %s"
-                           % (t2a_bin, exc))
+        try:
+            proc = subprocess.run(
+                cmd, cwd=bindir, env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, encoding="utf-8", errors="replace",
+                check=False,
+            )
+        except OSError as exc:
+            raise RuntimeError("failed to start table2asn (%s): %s"
+                               % (t2a_bin, exc))
+
+        if stage_dir is not None:
+            for name in os.listdir(stage_dir):
+                if not name.startswith(out_base + "."):
+                    continue
+                srcf = os.path.join(stage_dir, name)
+                if not os.path.isfile(srcf):
+                    continue
+                dst = output + name[len(out_base):]
+                _atomic_copy_file(srcf, dst)
+    finally:
+        if stage_dir is not None:
+            shutil.rmtree(stage_dir, ignore_errors=True)
 
     sqn_path = output + ".sqn"
     val_path = output + ".val"

@@ -398,6 +398,29 @@ if _sib.height:
                   for c in _vmr_cols])
               .drop([c + "_sib" for c in _vmr_cols]))
 
+# 2026-12-07: new rows can be Segmented_* with no segment label. The
+# fail-loud self-check below runs inside this script, before the monthly
+# Phase 4.5 repair, so such rows would block the whole merge. Mark them
+# "unknown" (same policy as audit/repair_ref_info.py D3) and normalize the
+# legacy literal "None" sentinel before writing.
+if "Segment" in ref_df.columns:
+    _blank = ["", "None", "null", "nan"]
+    _both_blank = (
+        pl.col("Category").fill_null("").str.starts_with("Segmented_")
+        & pl.col("Segment").fill_null("").is_in(_blank)
+        & (pl.col("Segment_std").fill_null("").is_in(_blank)
+           if "Segment_std" in ref_df.columns else pl.lit(True))
+    )
+    ref_df = ref_df.with_columns(
+        pl.when(_both_blank).then(pl.lit("unknown"))
+          .otherwise(pl.col("Segment")).alias("Segment")
+    )
+    if "Segment_std" in ref_df.columns:
+        ref_df = ref_df.with_columns(
+            pl.when(pl.col("Segment_std").fill_null("").is_in(["None", "null", "nan"]))
+              .then(pl.lit("")).otherwise(pl.col("Segment_std")).alias("Segment_std")
+        )
+
 out = os.path.join(DATA_DIR, "Plant_Virus_Ref.Info.tsv")
 # 2026-11-12: os.rename 在目标已存在时于 Windows 抛 FileExistsError(183)，
 # 月度任务重跑/补跑会直接崩在写盘前。改用 os.replace（跨平台覆盖语义）。

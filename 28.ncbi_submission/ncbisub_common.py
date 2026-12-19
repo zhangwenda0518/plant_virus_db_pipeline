@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""ncbisub_common.py -- orfann / metabuli 上游调用 + organism 合并（单一实现）。
+"""ncbisub_common.py -- orfann / identify 上游调用 + organism 合并（单一实现）。
 
 ``/api/build``（job 模式）与 ``/api/pipeline``（一键全链）都从这里取
 上游数据并合并 metadata，禁止各自再写一份：
 
 * :func:`fetch_orfann_zip` / :func:`load_orfann_bundle`
   —— 拉取 ``/ncbi_export/<job>`` zip 并解析 ``submit.fsa`` + ``submit.tbl``
-* :func:`fetch_metabuli_export` —— 拉取 ``/metabuli/submission_export/<id>``
+* :func:`fetch_identify_export` —— 拉取 ``/identify/submission_export/<id>``
 * :func:`contigs_from_export` —— 导出 JSON -> ``{seqid: contig_row}``
-* :func:`annotate_records` —— orfann 序列 + metabuli contig -> genomes /
+* :func:`annotate_records` —— orfann 序列 + identify contig -> genomes /
   meta_rows（含 ``{genus} sp. ct{md5[:4]}`` 确定性占位命名）
-* :func:`submit_orfann` / :func:`run_metabuli` —— 只在 pipeline 里用：
-  POST 上游任务 + （metabuli）轮询状态 + 取导出
+* :func:`submit_orfann` / :func:`run_identify` —— 只在 pipeline 里用：
+  POST 上游任务 + （identify）轮询状态 + 取导出
 
 服务端 Python 3.8；不要用 3.9+ 语法。
 """
@@ -36,12 +36,12 @@ import build_submission as bs
 #: 上游 job id 白名单（与 ncbisub_api.JOB_ID_RE 同一口径）
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 
-#: /metabuli/classify 只接受这些扩展名，别的会被当成 JSON 请求体
-METABULI_EXTS = (".fasta", ".fa", ".fna", ".faa")
+#: /identify/classify 只接受这些扩展名，别的会被当成 JSON 请求体
+IDENTIFY_EXTS = (".fasta", ".fa", ".fna", ".faa")
 
-#: metabuli 轮询间隔（秒）与终态集合
-METABULI_POLL_SEC = 3.0
-METABULI_TERMINAL = ("done", "no_result", "failed", "timeout")
+#: identify 轮询间隔（秒）与终态集合
+IDENTIFY_POLL_SEC = 3.0
+IDENTIFY_TERMINAL = ("done", "no_result", "failed", "timeout")
 
 #: 单次 HTTP 读超时
 HTTP_TIMEOUT = 30
@@ -49,6 +49,31 @@ HTTP_TIMEOUT = 30
 
 def _clean(value) -> str:
     return re.sub(r"\s+", " ", str(value if value is not None else "")).strip()
+
+
+def replace_with_retry(src: str, dst: str, attempts: int = 60,
+                       delay: float = 0.02) -> None:
+    """``os.replace`` with short retries for transient Windows sharing locks.
+
+    Status polling can read ``state.json`` / ledger files while a worker thread
+    atomically replaces them; on Windows that occasionally raises WinError 5/32
+    (PermissionError).  Retrying briefly makes the atomic swap reliable.
+    """
+    last = None
+    for i in range(max(1, int(attempts))):
+        try:
+            os.replace(src, dst)
+            return
+        except OSError as exc:
+            winerr = getattr(exc, "winerror", None)
+            if (not isinstance(exc, PermissionError)
+                    and winerr not in (5, 32, 33)):
+                raise
+            last = exc
+            if i + 1 < attempts:
+                time.sleep(min(0.25, delay * (1 + i * 0.15)))
+    if last is not None:
+        raise last
 
 
 def _env(name: str, default: str = "") -> str:
@@ -59,8 +84,8 @@ def orfann_base() -> str:
     return _env("ORFANN_BASE", "http://127.0.0.1:8160")
 
 
-def metabuli_base() -> str:
-    return _env("METABULI_BASE", "http://127.0.0.1:5004")
+def identify_base() -> str:
+    return _env("IDENTIFY_BASE") or _env("METABULI_BASE", "http://127.0.0.1:5004")
 
 
 def _body_text(exc, limit: int = 800) -> str:
@@ -74,10 +99,10 @@ def _json_bytes(payload) -> bytes:
     return json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
 
-def safe_metabuli_filename(name) -> str:
-    """metabuli 只收 .fasta/.fa/.fna/.faa；其余名字补成 .fna。"""
+def safe_identify_filename(name) -> str:
+    """identify 只收 .fasta/.fa/.fna/.faa；其余名字补成 .fna。"""
     base = os.path.basename(str(name or "").strip()) or "input.fna"
-    if base.lower().endswith(METABULI_EXTS):
+    if base.lower().endswith(IDENTIFY_EXTS):
         return base
     stem = base.rsplit(".", 1)[0] if "." in base else base
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._") or "input"
@@ -222,33 +247,33 @@ def submit_orfann(fasta_text: str, filename: str = "", base: str = None,
 
 
 # ---------------------------------------------------------------------------
-# metabuli
+# identify
 # ---------------------------------------------------------------------------
-def fetch_metabuli_export(job_id: str, base: str = None):
+def fetch_identify_export(job_id: str, base: str = None):
     """成功 -> (dict, None)；失败 -> (None, warning)。"""
     if not JOB_ID_RE.match(job_id or ""):
-        return None, "非法 metabuli_job: %r，已忽略" % job_id
-    url = "%s/metabuli/submission_export/%s" % (
-        (base or metabuli_base()).rstrip("/"),
+        return None, "非法 identify_job: %r，已忽略" % job_id
+    url = "%s/identify/submission_export/%s" % (
+        (base or identify_base()).rstrip("/"),
         urllib.parse.quote(job_id, safe=""))
     try:
         with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as resp:
             if getattr(resp, "status", 200) != 200:
-                return None, ("metabuli 导出返回 HTTP %s，已降级为无 taxonomy"
+                return None, ("identify 导出返回 HTTP %s，已降级为无 taxonomy"
                               % resp.status)
             raw = resp.read()
     except urllib.error.HTTPError as exc:
-        return None, ("metabuli 导出失败 HTTP %s（job=%s），已降级为无 taxonomy"
+        return None, ("identify 导出失败 HTTP %s（job=%s），已降级为无 taxonomy"
                       % (exc.code, job_id))
     except (urllib.error.URLError, OSError) as exc:
-        return None, ("连不上 metabuli（%s），已降级为无 taxonomy: %s"
+        return None, ("连不上 identify（%s），已降级为无 taxonomy: %s"
                       % (url, exc))
     try:
         data = json.loads(raw.decode("utf-8", "replace"))
     except ValueError as exc:
-        return None, "metabuli 导出不是合法 JSON，已降级: %s" % exc
+        return None, "identify 导出不是合法 JSON，已降级: %s" % exc
     if not isinstance(data, dict):
-        return None, "metabuli 导出结构不是对象，已降级"
+        return None, "identify 导出结构不是对象，已降级"
     return data, None
 
 
@@ -269,41 +294,41 @@ def _multipart(field: str, filename: str, data: bytes,
     return b"\r\n".join(chunks), "multipart/form-data; boundary=" + boundary
 
 
-def _metabuli_status(job_id: str, base: str):
+def _identify_status(job_id: str, base: str):
     """-> (status, warning)。404 视为任务不存在。"""
-    url = "%s/metabuli/status/%s" % (base, urllib.parse.quote(job_id, safe=""))
+    url = "%s/identify/status/%s" % (base, urllib.parse.quote(job_id, safe=""))
     try:
         with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as exc:
-        return None, ("metabuli 状态查询失败 HTTP %s（job=%s）"
+        return None, ("identify 状态查询失败 HTTP %s（job=%s）"
                       % (exc.code, job_id))
     except (urllib.error.URLError, OSError) as exc:
-        return None, "连不上 metabuli（%s）: %s" % (url, exc)
+        return None, "连不上 identify（%s）: %s" % (url, exc)
     try:
         data = json.loads(raw.decode("utf-8", "replace"))
     except ValueError as exc:
-        return None, "metabuli 状态不是合法 JSON: %s" % exc
+        return None, "identify 状态不是合法 JSON: %s" % exc
     if not isinstance(data, dict):
-        return None, "metabuli 状态结构不是对象"
+        return None, "identify 状态结构不是对象"
     return _clean(data.get("status")).lower(), None
 
 
-def run_metabuli(fasta_text: str, filename: str = "", base: str = None,
+def run_identify(fasta_text: str, filename: str = "", base: str = None,
                  wait_timeout: float = 600.0,
-                 poll_interval: float = METABULI_POLL_SEC) -> dict:
+                 poll_interval: float = IDENTIFY_POLL_SEC) -> dict:
     """提交 + 轮询 + 取导出。
 
     返回 ``{job_id, status, export, warnings}``；提交阶段就失败（不可达 /
     4xx）抛 :class:`bs.BuildError`，由调用方降级。轮询超时 / no_result /
     failed 只记 warning，管道继续。
     """
-    base = (base or metabuli_base()).rstrip("/")
+    base = (base or identify_base()).rstrip("/")
     warnings = []
-    name = safe_metabuli_filename(filename)
+    name = safe_identify_filename(filename)
     body, ctype = _multipart("file", name, fasta_text.encode("utf-8"),
                              "text/plain")
-    url = base + "/metabuli/classify"
+    url = base + "/identify/classify"
     req = urllib.request.Request(url, data=body, method="POST",
                                  headers={"Content-Type": ctype,
                                           "Accept": "application/json"})
@@ -313,47 +338,47 @@ def run_metabuli(fasta_text: str, filename: str = "", base: str = None,
     except urllib.error.HTTPError as exc:
         detail = _body_text(exc)
         raise bs.BuildError(
-            "metabuli /metabuli/classify 失败 HTTP %s: %s"
+            "identify /identify/classify 失败 HTTP %s: %s"
             % (exc.code, detail or url)) from exc
     except (urllib.error.URLError, OSError) as exc:
-        raise bs.BuildError("连不上 metabuli（%s）: %s" % (url, exc)) from exc
+        raise bs.BuildError("连不上 identify（%s）: %s" % (url, exc)) from exc
     try:
         data = json.loads(raw.decode("utf-8", "replace"))
     except ValueError as exc:
-        raise bs.BuildError("metabuli /metabuli/classify 返回不是合法 JSON: %s"
+        raise bs.BuildError("identify /identify/classify 返回不是合法 JSON: %s"
                             % exc) from exc
     job_id = _clean((data or {}).get("job_id")) if isinstance(data, dict) else ""
     if not job_id:
-        raise bs.BuildError("metabuli /metabuli/classify 响应缺少 job_id: %s"
+        raise bs.BuildError("identify /identify/classify 响应缺少 job_id: %s"
                             % raw[:300].decode("utf-8", "replace"))
     if not JOB_ID_RE.match(job_id):
-        raise bs.BuildError("metabuli 返回的 job_id 非法: %r" % job_id)
+        raise bs.BuildError("identify 返回的 job_id 非法: %r" % job_id)
 
     deadline = time.time() + max(0.0, float(wait_timeout))
     status, export = _clean((data or {}).get("status")).lower(), None
     while True:
-        status, warn = _metabuli_status(job_id, base)
+        status, warn = _identify_status(job_id, base)
         if warn:
             warnings.append(warn + "，已降级为无 taxonomy")
             return {"job_id": job_id, "status": "status_error",
                     "export": None, "warnings": warnings}
-        if status in METABULI_TERMINAL:
+        if status in IDENTIFY_TERMINAL:
             break
         if time.time() >= deadline:
-            warnings.append("metabuli 轮询超时（%ss，job=%s），已降级为无 taxonomy"
+            warnings.append("identify 轮询超时（%ss，job=%s），已降级为无 taxonomy"
                             % (int(float(wait_timeout)), job_id))
             return {"job_id": job_id, "status": "timeout", "export": None,
                     "warnings": warnings}
         time.sleep(max(0.0, float(poll_interval)))
     if status in ("failed", "timeout"):
-        warnings.append("metabuli 任务 %s 状态 %s，已降级为无 taxonomy"
+        warnings.append("identify 任务 %s 状态 %s，已降级为无 taxonomy"
                         % (job_id, status))
         return {"job_id": job_id, "status": status, "export": None,
                 "warnings": warnings}
     if status == "no_result":
-        warnings.append("metabuli 任务 %s 没有病毒命中（no_result），"
+        warnings.append("identify 任务 %s 没有病毒命中（no_result），"
                         "organism 使用占位" % job_id)
-    export, warn = fetch_metabuli_export(job_id, base)
+    export, warn = fetch_identify_export(job_id, base)
     if warn:
         warnings.append(warn)
     return {"job_id": job_id, "status": status or "done", "export": export,
@@ -361,7 +386,7 @@ def run_metabuli(fasta_text: str, filename: str = "", base: str = None,
 
 
 # ---------------------------------------------------------------------------
-# 合并：metabuli 导出 -> contigs -> genomes/meta_rows
+# 合并：identify 导出 -> contigs -> genomes/meta_rows
 # ---------------------------------------------------------------------------
 def contigs_from_export(export: dict) -> tuple:
     """导出 JSON -> ``(contigs, warnings)``。"""
@@ -371,12 +396,12 @@ def contigs_from_export(export: dict) -> tuple:
         if name:
             contigs[name] = contig
     if not contigs:
-        warnings.append("metabuli 导出没有 contigs，organism 使用占位")
+        warnings.append("identify 导出没有 contigs，organism 使用占位")
     return contigs, warnings
 
 
 def annotate_records(records, contigs: dict, genome_type: str) -> tuple:
-    """orfann 序列 + metabuli contig -> ``(genomes, meta_rows, warnings)``。
+    """orfann 序列 + identify contig -> ``(genomes, meta_rows, warnings)``。
 
     这是 job 模式与 pipeline 唯一的 organism 合并实现：organism 取
     ``ncbi_name`` > ``organism_proposed`` > ``taxon``；缺失/占位时用
@@ -401,7 +426,7 @@ def annotate_records(records, contigs: dict, genome_type: str) -> tuple:
             warnings.append(warn)
         note_bits = []
         if c.get("taxid"):
-            note_bits.append("metabuli taxid=%s" % c.get("taxid"))
+            note_bits.append("identify taxid=%s" % c.get("taxid"))
         if c.get("submission_route"):
             note_bits.append("route=%s" % c.get("submission_route"))
         if c.get("completeness_ratio"):
@@ -536,3 +561,13 @@ def public_gbk_stats(stats: dict, tbl_bytes: int = 0,
     out["tbl_bytes"] = stats.get("tbl_path_bytes", tbl_bytes)
     out["fsa_bytes"] = stats.get("fsa_path_bytes", 0)
     return out
+
+
+# ── Backward-compatible aliases (older callers/tests) ──
+metabuli_base = identify_base
+safe_metabuli_filename = safe_identify_filename
+fetch_metabuli_export = fetch_identify_export
+run_metabuli = run_identify
+METABULI_EXTS = IDENTIFY_EXTS
+METABULI_POLL_SEC = IDENTIFY_POLL_SEC
+METABULI_TERMINAL = IDENTIFY_TERMINAL

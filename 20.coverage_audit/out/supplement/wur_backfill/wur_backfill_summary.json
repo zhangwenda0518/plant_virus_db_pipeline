@@ -1,0 +1,25 @@
+{
+  "placeholder_cards": 2642,
+  "placeholder_with_wur": 1102,
+  "candidate_rows": 2347,
+  "known_vector_names": 417,
+  "species_mapped_any": 354,
+  "species_verified_positive": 125,
+  "species_unverified_positive": 158,
+  "alias_suggestions": 43,
+  "by_level": {
+    "species": 822,
+    "group": 466,
+    "species_unverified": 1059
+  },
+  "by_polarity": {
+    "positive": 1932,
+    "negative": 415
+  },
+  "by_source_field": {
+    "refs.means": 928,
+    "transmission_notes": 953,
+    "vector_label": 466
+  },
+  "note": "回捞的是 build_vector_db.py 从未使用的 wur.vector_label / wur.refs[].means。level=species 表示该名已在全库 curated vectors 里出现过，可直接补；species_unverified 是双名但库里没见过，需人工判断是新介体还是拼写变体，suggested_alias 给出编辑距离 ≤2 的已知名。group 级（Whitefly/Aphid）只能当粗线索；negative 必须保留极性。"
+}

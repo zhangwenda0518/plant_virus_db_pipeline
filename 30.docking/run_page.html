@@ -34,6 +34,10 @@ a{color:var(--ink2);text-decoration:none}a:hover{text-decoration:underline}
 .badge.run{background:#eaf3fd;color:#1f6fa9;border-color:#cfe0f2}
 .badge.ok{background:#eef6f0;color:#2c6e49;border-color:#d3e8da}
 .badge.err{background:#fdeeee;color:#b03a3a;border-color:#f0cfcf}
+.jobno{font-size:12px;color:var(--muted);font-weight:normal;margin-left:8px;font-family:ui-monospace,Consolas,monospace}
+#taskRows code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+#taskRows td{white-space:nowrap}
+#taskRows td:nth-child(3){white-space:normal;word-break:break-all}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left}
 th{background:#f7fafc;font-size:11.5px;color:var(--muted)}
@@ -111,11 +115,6 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
   .prevbox .bad { color:#b03a3a; }
   .prevbox img { max-width:100%; max-height:170px; border:1px solid var(--line); border-radius:8px;
                  background:#fff; margin-top:8px; display:none; }
-  .seqmsg { margin-top:8px; font-size:12.5px; line-height:1.7; }
-  .seqmsg.bad { color:#b03a3a; }
-  .seqmsg.ok { color:#2c6e49; }
-  .seqsteps { margin:6px 0 0 16px; padding:0; font-size:11.5px; color:var(--muted); }
-  .seqsteps li { margin:1px 0; }
   /* JSME 分子编辑器弹层 */
   .editorPanel { width:min(640px, 94vw); background:#fff; border-radius:14px; display:flex;
                  flex-direction:column; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.35); }
@@ -133,6 +132,10 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 </div></div>
 
 <div class="wrap">
+  <div class="note" style="margin:0 0 14px">
+    服务器排队或卡顿？改用 <a href="/docking/wasm/"><b>浏览器算力版（WASM，HTTPS 多核）</b></a>：
+    AutoDock Vina 在访客本机运行，服务器只做 PDBQT 准备，不占用对接算力。
+  </div>
   <div class="panel" id="formPanel">
     <h2>上传结构文件</h2>
     <div class="dbpick">
@@ -143,10 +146,6 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" id="drops">
       <div class="inbox">
-        <div class="tabs">
-          <button class="tabbtn on" data-t="dropR">结构文件</button>
-          <button class="tabbtn" data-t="rseq">序列同源建模</button>
-        </div>
         <label class="drop" id="dropR">
           <b>蛋白质结构（PDB / mmCIF 文件）：</b>
           <span class="btnpick">选择一个文件</span>
@@ -154,17 +153,9 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
           <div class="picked" id="pickR"></div>
           <input type="file" id="fileR" accept=".pdb,.ent,.cif,.mmcif" hidden>
         </label>
-        <div class="tabpane" id="rseq" hidden>
-          <label class="lbl" for="seqName">蛋白名称（可选，用于结果标注）</label>
-          <input class="tin" id="seqName" placeholder="例如 RSV nucleoprotein">
-          <label class="lbl" style="margin-top:9px" for="seqIn">氨基酸序列（FASTA 或纯序列，30–3000 aa）</label>
-          <textarea id="seqIn" placeholder=">RSV_N_protein&#10;MACKDLTEEDMARKKWMPFQK..." rows="7"></textarea>
-          <div class="manbtns">
-            <button class="go sm2" id="seqGo">建模并设为受体</button>
-            <span class="dbhint">建模需 1–5 分钟：RCSB 找模板 → MODELLER 建模 → DOPE 评估；完成后自动设为受体。</span>
-          </div>
-          <div class="seqmsg" id="seqMsg"></div>
-          <ol class="seqsteps" id="seqSteps"></ol>
+        <div class="note" style="margin-top:8px;font-size:12px">
+          没有现成结构？先到 <a href="/virus-structure/#protein"><b>Virus Structure · 蛋白同源建模</b></a>
+          用序列生成模型，再回来对接（结果页的“用此模型对接”可一键带回）。
         </div>
       </div>
       <div class="inbox">
@@ -219,12 +210,20 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
     </div>
     <div class="note">
       盒子按配体坐标自动生成（配体中心 ± 12 Å，最小 22 Å）；若无 3D 坐标会自动生成构象。
-      结果为 Vina 打分估计值，<b>不等于实验结合力</b>；请勿用于机密结构（会上传到服务器计算后保留 30 个任务）。
+      结果为 Vina 打分估计值，<b>不等于实验结合力</b>；请勿用于机密结构
+      （会上传到服务器计算；任务号 2 小时内有效，服务端至少保留最近 30 个任务）。
     </div>
   </div>
 
+  <div class="panel" id="tasksPanel" hidden>
+    <h2>任务记录 <span class="badge" id="tasksBadge">2 小时内有效</span></h2>
+    <table><thead><tr><th>任务号</th><th>提交时间</th><th>内容</th><th>状态</th><th style="text-align:right">Top (kcal/mol)</th><th>操作</th></tr></thead>
+      <tbody id="taskRows"></tbody></table>
+    <div class="note">任务号在提交后 2 小时内有效：切换页面、刷新或重新打开本站后，任务会自动恢复到列表；点「查看」回到该任务的进度与结果。</div>
+  </div>
+
   <div class="panel" id="statusPanel" hidden>
-    <h2>对接进度 <span class="badge" id="stBadge">排队中</span></h2>
+    <h2>对接进度 <span class="badge" id="stBadge">排队中</span> <span class="jobno" id="stJobNo"></span></h2>
     <div class="progress"><ol id="steps"></ol></div>
     <div class="kv" id="meta"></div>
   </div>
@@ -546,12 +545,7 @@ async function updateLigPreview() {
   }
 }
 
-// ═══ 序列同源建模 ═══
-function setSeqMsg(t, cls) {
-  const m = document.getElementById('seqMsg');
-  m.textContent = t; m.className = 'seqmsg' + (cls ? ' ' + cls : '');
-}
-
+// ═══ 受体选择（数据库挑选 / Virus Structure 回传共用）═══
 function setReceptorFile(file, note) {
   picked.r = file;
   document.getElementById('pickR').textContent =
@@ -561,47 +555,8 @@ function setReceptorFile(file, note) {
   updatePreview();
 }
 
-document.getElementById('seqGo').onclick = async () => {
-  const name = (document.getElementById('seqName').value || '').trim();
-  const seq = (document.getElementById('seqIn').value || '').trim();
-  if (!seq) { setSeqMsg('请先粘贴氨基酸序列（FASTA或纯序列）', 'bad'); return; }
-  seqGo.disabled = true;
-  setSeqMsg('提交中…', '');
-  document.getElementById('seqSteps').innerHTML = '';
-  try {
-    const r = await fetch(API + '/api/homology', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, sequence: seq }) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-    setSeqMsg('已排队 #' + (d.queue_position || 1) + '，建模中…', '');
-    const tmr = setInterval(async () => {
-      const r2 = await fetch(API + '/api/job/' + d.job_id);
-      if (!r2.ok) return;
-      const j = await r2.json();
-      document.getElementById('seqSteps').innerHTML = j.steps.map(s => '<li>' + s + '</li>').join('');
-      if (j.status === 'done') {
-        clearInterval(tmr); seqGo.disabled = false;
-        const h = j.homology || {};
-        const det = '模板 ' + (h.template || '?') + '_' + (h.entity || '?') + ' 链' + (h.chain || '?') +
-          ' · 一致性 ' + (h.identity != null ? (h.identity * 100).toFixed(1) + '%' : '?') +
-          ' · DOPE ' + (h.dope != null ? h.dope.toFixed(0) : '?');
-        setSeqMsg('✓ 建模完成：' + det + '，已设为受体', 'ok');
-        const resp = await fetch(API + '/api/job/' + d.job_id + '/model.pdb');
-        const blob = await resp.blob();
-        setReceptorFile(new File([blob], (name || 'target') + '_model.pdb', { type: 'chemical/x-pdb' }), det);
-      } else if (j.status === 'failed') {
-        clearInterval(tmr); seqGo.disabled = false;
-        setSeqMsg('✕ 建模失败：' + (j.error || '未知原因'), 'bad');
-      }
-    }, 3000);
-  } catch (e) {
-    setSeqMsg('✕ ' + e.message, 'bad');
-    seqGo.disabled = false;
-  }
-};
-
 let jobId = null, timer = null, poses = null, viewer = null, surf = null, spinning = false, curPose = 0;
+let batch = null;   // { jobs: [{label, job_id, status, top}], timer }
 let interData = null, interPose = -1, interOn = true;
 let pvRecViewer = null, ligMeta = [];
 
@@ -616,6 +571,210 @@ function clearErr() {
   const el = document.getElementById('errBox');
   el.style.display = 'none'; el.textContent = '';
 }
+
+// ═══ 任务记录（localStorage，2 小时内有效）═══
+const TASK_TTL = 2 * 3600 * 1000;      // 任务号有效期 2 小时
+const TASK_KEY = 'pvdb_docking_tasks_v1';
+const TASK_MAX = 20;
+let tasksTimer = null;
+
+function tasksLoad() {
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(TASK_KEY) || '[]'); } catch (e) { arr = []; }
+  if (!Array.isArray(arr)) arr = [];
+  const cut = Date.now() - TASK_TTL;
+  return arr.filter(t => t && t.t > cut &&
+    (t.type === 'batch' ? Array.isArray(t.jobs) && t.jobs.length : !!t.id));
+}
+
+function tasksSave(arr) {
+  const cut = Date.now() - TASK_TTL;
+  arr = arr.filter(t => t && t.t > cut).slice(0, TASK_MAX);
+  try { localStorage.setItem(TASK_KEY, JSON.stringify(arr)); } catch (e) {}
+  return arr;
+}
+
+function taskKey(t) {
+  return t.type === 'batch'
+    ? 'b:' + t.jobs.map(j => j.job_id).join(',')
+    : 's:' + t.id;
+}
+
+function taskFind(key) {
+  return tasksLoad().find(t => taskKey(t) === key) || null;
+}
+
+function taskAdd(rec) {
+  rec.t = Date.now();
+  const arr = tasksLoad().filter(t => taskKey(t) !== taskKey(rec));
+  arr.unshift(rec);
+  tasksSave(arr);
+  renderTasks();
+}
+
+function fmtTaskTime(ts) {
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+const TASK_STATE = { done: ['ok', '完成'], failed: ['err', '失败'], expired: ['err', '已过期'],
+                     running: ['run', '对接中'], queued: ['run', '排队中'] };
+
+function taskIsActive(t) {
+  if (t.type === 'batch') return t.jobs.some(j => j.status === 'running' || j.status === 'queued');
+  return t.status === 'running' || t.status === 'queued';
+}
+
+function taskAggregate(t) {
+  if (t.type === 'batch') {
+    if (t.jobs.some(j => j.status === 'running' || j.status === 'queued')) t.status = 'running';
+    else if (t.jobs.every(j => j.status === 'done')) t.status = 'done';
+    else if (t.jobs.some(j => j.status === 'failed')) t.status = 'failed';
+    else if (t.jobs.some(j => j.status === 'expired')) t.status = 'expired';
+    const tops = t.jobs.filter(j => j.top != null).map(j => j.top);
+    t.top = tops.length ? Math.min.apply(null, tops) : null;
+  }
+  return t;
+}
+
+function renderTasks(list) {
+  const arr = list || tasksLoad();
+  const panel = document.getElementById('tasksPanel');
+  panel.hidden = !arr.length;
+  if (!arr.length) return;
+  document.getElementById('taskRows').innerHTML = arr.map(t => {
+    const ids = t.type === 'batch' ? t.jobs.map(j => j.job_id) : [t.id];
+    const idTxt = ids[0] + (ids.length > 1 ? ' (+' + (ids.length - 1) + ')' : '');
+    const what = t.type === 'batch'
+      ? escapeHtml(t.receptor || '-') + ' · ' + ids.length + ' 个配体'
+      : escapeHtml(t.receptor || '-') + ' · ' + escapeHtml(t.ligand || '-');
+    const st = TASK_STATE[t.status] || TASK_STATE.queued;
+    return '<tr><td><code title="' + escapeHtml(ids.join('、')) + '">' + escapeHtml(idTxt) + '</code></td>' +
+      '<td>' + fmtTaskTime(t.t) + '</td><td>' + what + '</td>' +
+      '<td><span class="badge ' + st[0] + '">' + st[1] + '</span></td>' +
+      '<td class="num">' + (t.top != null ? Number(t.top).toFixed(2) : '-') + '</td>' +
+      '<td><a href="#" class="taskview" data-k="' + escapeHtml(taskKey(t)) + '">查看</a></td></tr>';
+  }).join('');
+  document.querySelectorAll('.taskview').forEach(a => {
+    a.onclick = ev => {
+      ev.preventDefault();
+      const t = taskFind(a.getAttribute('data-k'));
+      if (t) openTask(t);
+    };
+  });
+}
+
+function taskSyncSingle(jid, j) {
+  const arr = tasksLoad();
+  const t = arr.find(x => x.type === 'single' && x.id === jid);
+  if (!t) return;
+  t.status = j.status;
+  if (j.scores && j.scores.length) t.top = j.scores[0].affinity;
+  tasksSave(arr);
+  renderTasks(arr);
+  if (arr.some(taskIsActive)) startTasksPolling(); else stopTasksPolling();
+}
+
+function taskSyncBatch() {
+  if (!batch) return;
+  const arr = tasksLoad();
+  const key = batch.map(b => b.job_id).join(',');
+  const t = arr.find(x => x.type === 'batch' && x.jobs.map(j => j.job_id).join(',') === key);
+  if (!t) return;
+  t.jobs = batch.map(b => ({ job_id: b.job_id, label: b.label, status: b.status, top: b.top }));
+  taskAggregate(t);
+  tasksSave(arr);
+  renderTasks(arr);
+  if (arr.some(taskIsActive)) startTasksPolling(); else stopTasksPolling();
+}
+
+// fetchAll=true: 页面加载时把全部任务与服务端对一次账；否则只轮询还在进行的任务
+async function refreshTasks(fetchAll) {
+  const arr = tasksLoad();
+  if (!arr.length) { renderTasks(arr); return; }
+  for (const t of arr) {
+    if (t.type === 'batch') {
+      for (const j of t.jobs) {
+        if (!fetchAll && j.status !== 'running' && j.status !== 'queued') continue;
+        try {
+          const r = await fetch(API + '/api/job/' + j.job_id);
+          if (r.ok) {
+            const d = await r.json();
+            j.status = d.status;
+            if (d.scores && d.scores.length) j.top = d.scores[0].affinity;
+          } else {
+            j.status = 'expired';
+          }
+        } catch (e) {}
+      }
+      taskAggregate(t);
+    } else {
+      if (fetchAll || t.status === 'running' || t.status === 'queued') {
+        try {
+          const r = await fetch(API + '/api/job/' + t.id);
+          if (r.ok) {
+            const d = await r.json();
+            t.status = d.status;
+            if (d.scores && d.scores.length) t.top = d.scores[0].affinity;
+          } else {
+            t.status = 'expired';
+          }
+        } catch (e) {}
+      }
+    }
+  }
+  tasksSave(arr);
+  renderTasks(arr);
+  if (arr.some(taskIsActive)) startTasksPolling(); else stopTasksPolling();
+}
+
+function startTasksPolling() {
+  if (tasksTimer) return;
+  tasksTimer = setInterval(() => refreshTasks(false), 6000);
+}
+function stopTasksPolling() {
+  if (tasksTimer) { clearInterval(tasksTimer); tasksTimer = null; }
+}
+
+function openTask(t) {
+  stopTasksPolling();
+  document.getElementById('tasksPanel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (t.type === 'batch') {
+    clearInterval(timer);
+    batch = t.jobs.map(j => ({ label: j.label, job_id: j.job_id,
+      status: j.status || 'queued', top: j.top != null ? j.top : null }));
+    document.getElementById('statusPanel').hidden = true;
+    document.getElementById('batchPanel').hidden = false;
+    document.getElementById('resultPanel').hidden = true;
+    document.getElementById('batchBadge').className = 'badge run';
+    document.getElementById('batchBadge').textContent = '恢复任务…';
+    resetBatchChart();
+    renderBatch();
+    clearInterval(batch.timer);
+    batch.timer = setInterval(pollBatch, 3000);
+    pollBatch();
+  } else {
+    clearInterval(batch && batch.timer);
+    jobId = t.id;
+    document.getElementById('batchPanel').hidden = true;
+    document.getElementById('resultPanel').hidden = true;
+    document.getElementById('statusPanel').hidden = false;
+    document.getElementById('stJobNo').textContent = '任务号 ' + t.id;
+    clearInterval(timer);
+    timer = setInterval(poll, 2500);
+    poll();
+  }
+}
+
+// 页面加载：恢复 2 小时内的任务；仍在排队/运行的任务自动接回进度
+(async function restoreTasksOnLoad() {
+  const arr = tasksLoad();
+  renderTasks(arr);
+  if (!arr.length) return;
+  await refreshTasks(true);
+  const latest = tasksLoad()[0];
+  if (latest && (latest.status === 'running' || latest.status === 'queued')) openTask(latest);
+})();
 
 async function countRecords(files) {
   let n = 0;
@@ -638,12 +797,17 @@ async function start() {
     const r = await fetch(API + '/api/dock', { method: 'POST', body: fd });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    clearInterval(timer); clearInterval(batch && batch.timer);
     jobId = data.job_id;
     document.getElementById('statusPanel').hidden = false;
+    document.getElementById('batchPanel').hidden = true;
     document.getElementById('resultPanel').hidden = true;
+    document.getElementById('stJobNo').textContent = '任务号 ' + jobId;
     document.getElementById('stBadge').className = 'badge run';
     document.getElementById('stBadge').textContent = '排队中 #' + (data.queue_position || 1);
     go.textContent = '开始对接';
+    taskAdd({ type: 'single', id: jobId, receptor: (picked.r && picked.r.name) || '',
+              ligand: (picked.l[0] && picked.l[0].name) || '', status: 'queued', top: null });
     poll();
     timer = setInterval(poll, 2500);
   } catch (e) {
@@ -651,8 +815,6 @@ async function start() {
     go.disabled = false; go.textContent = '开始对接';
   }
 }
-
-let batch = null;   // { jobs: [{label, job_id}], timer }
 
 async function startBatch() {
   const fd = new FormData();
@@ -662,11 +824,18 @@ async function startBatch() {
     const r = await fetch(API + '/api/dock_batch', { method: 'POST', body: fd });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+    clearInterval(timer);
+    if (batch && batch.timer) clearInterval(batch.timer);
     batch = data.jobs.map(j => ({ label: j.label, job_id: j.job_id, status: 'queued', top: null }));
+    document.getElementById('statusPanel').hidden = true;
     document.getElementById('batchPanel').hidden = false;
     document.getElementById('resultPanel').hidden = true;
     document.getElementById('batchBadge').className = 'badge run';
     document.getElementById('batchBadge').textContent = '排队 ' + batch.length + ' 个';
+    taskAdd({ type: 'batch', jobs: batch.map(b => ({ job_id: b.job_id, label: b.label,
+                                                     status: 'queued', top: null })),
+              receptor: (picked.r && picked.r.name) || '', status: 'queued', top: null });
+    resetBatchChart();
     renderBatch();
     go.textContent = '开始对接';
     clearInterval(batch.timer);
@@ -681,16 +850,30 @@ async function startBatch() {
 function renderBatch() {
   document.getElementById('batchRows').innerHTML = batch.map((b, i) =>
     '<tr><td class="num">' + (i + 1) + '</td><td>' + b.label + '</td>' +
-    '<td><span class="badge ' + (b.status === 'done' ? 'ok' : b.status === 'failed' ? 'err' : 'run') + '">' + b.status + '</span></td>' +
+    '<td><span class="badge ' + (b.status === 'done' ? 'ok' : (b.status === 'failed' || b.status === 'expired') ? 'err' : 'run') + '">' + b.status + '</span></td>' +
     '<td class="num">' + (b.top !== null ? b.top.toFixed(2) : '-') + '</td>' +
     '<td>' + (b.status === 'done' ? '<a href="#" data-job="' + b.job_id + '" class="viewjob">查看</a>' : '') + '</td></tr>'
   ).join('');
   document.querySelectorAll('.viewjob').forEach(a => {
-    a.onclick = (e) => { e.preventDefault(); jobId = a.getAttribute('data-job'); poll(); };
+    a.onclick = (e) => {
+      e.preventDefault();
+      clearInterval(timer);
+      jobId = a.getAttribute('data-job');
+      document.getElementById('stJobNo').textContent = '任务号 ' + jobId;
+      poll();
+    };
   });
 }
 
 let batchChartLoaded = false;
+function resetBatchChart() {
+  batchChartLoaded = false;
+  const wrap = document.getElementById('batchChartWrap');
+  const img = document.getElementById('batchChart');
+  wrap.hidden = true;
+  img.style.display = 'none';
+  img.removeAttribute('src');
+}
 async function loadBatchChart() {
   if (batchChartLoaded) return;
   batchChartLoaded = true;
@@ -716,7 +899,7 @@ async function pollBatch() {
   let running = 0, done = 0;
   for (const b of batch) {
     const r = await fetch(API + '/api/job/' + b.job_id);
-    if (!r.ok) continue;
+    if (!r.ok) { b.status = 'expired'; done++; continue; }
     const j = await r.json();
     b.status = j.status;
     if (j.scores && j.scores.length) b.top = j.scores[0].affinity;
@@ -724,6 +907,7 @@ async function pollBatch() {
     if (j.status === 'done' || j.status === 'failed') done++;
   }
   renderBatch();
+  taskSyncBatch();
   const badge = document.getElementById('batchBadge');
   if (done === batch.length) {
     badge.className = 'badge ok';
@@ -738,11 +922,16 @@ async function pollBatch() {
 async function poll() {
   if (!jobId) return;
   const r = await fetch(API + '/api/job/' + jobId);
-  if (!r.ok) return;
+  if (!r.ok) {
+    const badge = document.getElementById('stBadge');
+    badge.className = 'badge err'; badge.textContent = '已过期/已清理';
+    clearInterval(timer);
+    return;
+  }
   const j = await r.json();
   document.getElementById('steps').innerHTML = j.steps.map(s => '<li>' + s + '</li>').join('');
   document.getElementById('meta').innerHTML =
-    '受体：<b>' + (j.receptor || '-') + '</b> · 配体：<b>' + (j.ligand || '-') + '</b>' +
+    '任务号：<b>' + jobId + '</b> · 受体：<b>' + (j.receptor || '-') + '</b> · 配体：<b>' + (j.ligand || '-') + '</b>' +
     (j.box ? ' · 盒子：<b>' + j.box.size.join(' × ') + ' Å</b>' : '') +
     ' · 用时：<b>' + j.elapsed + ' s</b>';
   const badge = document.getElementById('stBadge');
@@ -754,6 +943,7 @@ async function poll() {
     document.getElementById('steps').innerHTML += '<li style="color:#b03a3a">' + (j.error || '') + '</li>';
     clearInterval(timer);
   }
+  taskSyncSingle(jobId, j);
 }
 
 async function showResult(j) {
@@ -1051,6 +1241,32 @@ document.getElementById('pickerQ').addEventListener('input', function (e) {
 });
 
 go.onclick = start;
+
+// Virus Structure → Docking: ?receptor=<same-origin model.pdb URL>&label=<name>
+// 结构工具结果页的「用此模型对接」带参跳转；这里预载为受体，不自动提交。
+(function preloadReceptorFromQuery() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const url = q.get('receptor');
+    if (!url) return;
+    const ok = url.startsWith('/structure-api/') || url.startsWith('/docking-api/') ||
+      url.startsWith(location.origin + '/structure-api/') ||
+      url.startsWith(location.origin + '/docking-api/');
+    if (!ok) return;
+    const label = q.get('label') || 'Virus Structure model';
+    fetch(url, { credentials: 'same-origin' }).then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(blob => {
+      const safe = label.replace(/[^\w.\-]+/g, '_').slice(0, 60) || 'model';
+      setReceptorFile(new File([blob], safe + '_model.pdb', { type: 'chemical/x-pdb' }),
+        'Virus Structure · ' + label);
+    }).catch(e => {
+      const el = document.getElementById('dbHint');
+      if (el) el.textContent = '结构回传失败：' + e.message + '（可直接下载模型后上传）';
+    });
+  } catch (e) { /* ignore malformed query */ }
+})();
 </script>
 </body>
 </html>

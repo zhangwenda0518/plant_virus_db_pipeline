@@ -71,6 +71,122 @@ def split_multi(s: str) -> list[str]:
     return out
 
 
+# --- alias hygiene ---------------------------------------------------------
+# species_crosswalk.tsv carries `ncbi_names` harvested from GenBank organism strings.
+# For large genera those are isolate-level records, not synonyms:
+#   "Bhendi yellow vein India virus [India:Aurangabad:OY164B:2006]"
+#   "Tomato yellow leaf curl virus - Mild [Japan:Takatsuki]"
+#   "Dioscorea bacilliform virus Bf103aDc"
+# and splitting on ; , / | also produces fragments like "2008]", "6]", "New Delhi".
+# Only shape-based filtering is applied here: a name that fails these rules is kept in
+# ncbi_names_raw for provenance but is not used as an alias.
+ALIAS_STRIP = re.compile(r"[\[\]()]")
+ALIAS_DIGITS = re.compile(r"\d{2,}")
+ALIAS_KEYWORD = re.compile(r"virus|viroid|satellite", re.I)
+
+
+def clean_alias(name: str, ictv: str = "") -> str:
+    """Return the name if it looks like an alternative virus name, else ''. """
+    s = (name or "").strip()
+    if len(s) < 10:
+        return ""
+    if not ALIAS_KEYWORD.search(s):
+        return ""
+    if ALIAS_STRIP.search(s):
+        return ""
+    if " - " in s or re.search(r"virus-", s, re.I):
+        return ""
+    if ALIAS_DIGITS.search(s):
+        return ""
+    # trailing isolate code: "... virus JSNJ1", "... virus SH3". Requiring at least one
+    # digit keeps real suffixes such as "satellite RNA" intact.
+    tail = s.split()[-1] if s.split() else ""
+    if 2 <= len(tail) <= 8 and tail.isupper() and any(ch.isdigit() for ch in tail):
+        return ""
+    if ictv and s.lower() == ictv.lower():
+        return ""
+    return s
+
+
+# --- name resolution with fallbacks -----------------------------------------
+# External sources do not store bare ICTV binomials.  Three recurring shapes
+# defeat an exact alias lookup and used to be reported as "unmatched":
+#
+#   "Eupatorium yellow vein virus - Yamaguchi"            locality suffix
+#   "Ageratum yellow vein Hualian virus-Taiwan-Hualien4-2000"  isolate suffix
+#   "Tomato leaf curl betasatellite · Betasatellite solanisrilankaense"
+#                                                          common name + ICTV name
+#
+# Suffix stripping only ever runs *after* the verbatim spelling fails, so the
+# resolution order is strictly: verbatim -> dot-split -> suffix-stripped.
+# Every non-verbatim hit is recorded in alias_fallback_hits.tsv so the gain can
+# be audited (a fallback that resolves to the wrong species stays visible).
+ISOLATE_DASH_RE = re.compile(r"\s+[-–—]\s+\S.*$")
+ISOLATE_WORD_RE = re.compile(
+    r"\b(?:isolate|strain|variant|pathotype|isol\.?)\b.*$", re.I)
+# "-Taiwan-Hualien4-2000": a hyphen chain whose first element is capitalised
+# and which carries at least one further hyphenated element.  Requires 4+
+# characters overall so that cultivar codes like "-B" stay untouched.
+ISOLATE_TAIL_RE = re.compile(r"-[A-Z][A-Za-z]*(?:-[A-Za-z0-9]+)+\s*$")
+DOT_SPLIT_RE = re.compile(r"\s*·\s*")
+
+
+def _suffix_variants(s: str) -> list[str]:
+    """Progressively simplified spellings with isolate/locality suffixes cut."""
+    base = PAREN_RE.sub(" ", s or "")
+    out = [base]
+    for pat in (ISOLATE_DASH_RE, ISOLATE_WORD_RE, ISOLATE_TAIL_RE):
+        v = pat.sub("", base)
+        if v not in out:
+            out.append(v)
+    return out
+
+
+def resolve_alias(alias: dict, name: str, hits: list = None,
+                  source: str = "") -> str:
+    """Resolve a source name to an ICTV species, trying verbatim first.
+
+    ``hits`` (when given) collects (source, raw, matched_variant, how) tuples
+    for every non-verbatim resolution, so fallback gains remain auditable.
+    """
+    raw = (name or "").strip()
+    if not raw:
+        return ""
+    sp = alias.get(norm_name(raw), "")
+    if sp:
+        return sp
+
+    parts = [p.strip() for p in DOT_SPLIT_RE.split(raw) if p.strip()]
+    if len(parts) > 1:
+        # ICTV binomial normally sits after the common name; try the tail first.
+        for p in list(reversed(parts)) + parts:
+            sp = alias.get(norm_name(p), "")
+            if sp:
+                if hits is not None:
+                    hits.append((source, raw, p, "dot-split"))
+                return sp
+
+    for variant in _suffix_variants(raw)[1:]:
+        pools = DOT_SPLIT_RE.split(variant) if "·" in variant else [variant]
+        for cand in pools:
+            v = cand.strip()
+            # A suffix-stripped fallback must still be a full virus name.  Stripping
+            # "BYDV-Ker-I" yields "BYDV", a bare acronym; name_mapping.tsv carries 430
+            # acronyms that collide across species (BYDV is both Barley yellow dwarf
+            # virus and Bean yellow disorder virus) and resolving to the wrong one is
+            # worse than leaving the record unmatched.  Shrinking a name is what creates
+            # acronyms, so the guard belongs here and not on the verbatim or dot-split
+            # paths, which only ever consume complete spellings.
+            if not ALIAS_KEYWORD.search(v):
+                continue
+            sp = alias.get(norm_name(v), "")
+            if sp:
+                if hits is not None:
+                    hits.append((source, raw, v, "suffix-strip"))
+                return sp
+    return ""
+
+
 def year_of(s: str):
     m = YEAR_RE.search(s or "")
     return int(m.group(0)) if m else None
@@ -244,6 +360,17 @@ NON_STRUCTURE_FAMILIES = {
 # unknown / unresolved / undetermined / not determined / not known / not reported /
 # 未确定 / 未知 / 未报道 / 未报告 时才使用；自由文本、推断、缺失都不算。
 # 本期结构化源里没有这种字面值，所以该取值只作为后续数据的预留语义。
+#
+# 2026-12-11 实测三个结构化源，字面 unknown 的数量分别是：
+#   docs/data/host_analysis/virus_host_range.tsv    0 行
+#   8.plant-insect/virus_vector_merged.json         0 张卡片
+#   docs/data/symptom_table.json                    0 条
+# 即该取值确实是预留语义，不是解析漏检。若要让它产生数量，必须先去外部源
+# （DPV Host Range / Transmission 章节、EPPO）取回「明确未表征」的原文表述。
+#
+# 一处已确认的遗漏：介体库里写的是 "Aphids (unspecified)" / "Whiteflies (unspecified)"
+# 这类「分类学类群 + 未细化」的表述。它不是 unknown（给了类群），而是低分辨率，
+# 旧代码仍按物种级计。已由 vector_resolution 诊断列单独统计，不改旧列。
 ABSENCE_DIMS = ("host", "vector", "symptom", "structure")
 ABSENCE_ORDER = ("", "not_curated", "not_characterised", "not_applicable")
 CONFIDENCE_ORDER = ("established", "probable", "contested", "unknown")
@@ -295,6 +422,57 @@ def vector_domain_of(categories) -> str:
     return "unknown"
 
 
+# --- ICTV 命名状态 ---------------------------------------------------------
+# 基表 5,072 条里只有一部分是 ICTV 正式双名。ICTV 名单本身不完整：NCBI 里已有大量
+# 已测序但尚未被 ICTV 收录的病毒。这些记录不能删（它们是真实病毒），但也不该混进
+# “ICTV 物种数”里报。本列把两者分开：
+#   official = ICTV 有正式名
+#       A 严格双名（种加词全小写）      Begomovirus coheni
+#       B 缩写双名（ICTV 保留的传统缩写）Cucumovirus CMV、Bromovirus BMV
+#   pending  = ICTV 未收录（待命名）
+#       C 属级未定种  Begomovirus sp.
+#       D 分离株码    Badnavirus IAB-2015、Caulimovirus MSa3
+#       E 描述性名    Abutilon yellow mosaic virus
+# 这是**基于名称格式的近似判定**，不是 ICTV 官方状态。抽查过 B 类 133 条均为
+# ICTV 实际使用的缩写种加词；D 类里 Ilarvirus AIV2 这类可能也是正式缩写，
+# 但归入 pending 更保守。
+try:
+    from ictv_rules import ictv_status  # shared with scripts/build_coverage_layers.py
+except ImportError:  # imported from a different cwd
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from ictv_rules import ictv_status
+
+
+# --- vector record taxonomic resolution --------------------------------------
+# "Bemisia tabaci" is a species; "Aphididae" is a family; "Aphids (unspecified)" is an
+# explicit non-resolution written by the source.  The merged vector library stores all
+# three in the same ``vectors`` list, so a card carrying only "Aphids (unspecified)" was
+# still scored vector_status=vector_taxon with scope=species, which overstates
+# precision.  This diagnostic is reported alongside the existing columns and changes
+# none of them: deciding whether an unspecified record counts as coverage is a
+# separate judgement, not an audit fix.
+VECTOR_UNSPECIFIED_RE = re.compile(r"\(\s*unspecified\s*\)|\bunspecified\b", re.I)
+VECTOR_FAMILY_TAIL_RE = re.compile(r"(?:idae|inae|ini|aceae)$", re.I)
+VECTOR_RES_RANK = {"none": 0, "unspecified": 1, "family": 2, "species": 3}
+
+
+def vector_resolution(names) -> str:
+    """Highest taxonomic resolution present in one virus's vector name set."""
+    best = "none"
+    for n in names or ():
+        s = str(n).strip()
+        if not s:
+            continue
+        if VECTOR_UNSPECIFIED_RE.search(s):
+            res = "unspecified"
+        else:
+            tail = s.split()[-1]
+            res = "family" if VECTOR_FAMILY_TAIL_RE.search(tail) else "species"
+        if VECTOR_RES_RANK[res] > VECTOR_RES_RANK[best]:
+            best = res
+    return best
+
+
 def log(msg: str, fh=None):
     print(msg)
     if fh:
@@ -318,6 +496,14 @@ def main() -> int:
 
     root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[1]
     data = root / "docs" / "data"
+    # Curated non-plant/insect/fungus/bacterium exclusions.  Host metadata alone
+    # misclassifies psyllid/aphid/mycovirus records as plant (e.g. a psyllid virus
+    # submitted with its plant feeding host), so this list is an explicit override.
+    nonplant_names = {
+        norm_name(r.get("ictv_name", ""))
+        for r in read_tsv(data / "nonplant_species.tsv")
+        if r.get("ictv_name")
+    }
     out_dir = Path(args.out).resolve() if args.out else root / "20.coverage_audit" / "out"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -338,6 +524,7 @@ def main() -> int:
             "ictv_name": sp,
             "taxids": set(),
             "ncbi_names": set(),
+            "ncbi_names_raw": set(),
             "ref_records": 0,
             "ref_complete": 0,
             "in_primer_taxonomy": int(float(row.get("in_primer_taxonomy") or 0)),
@@ -353,7 +540,10 @@ def main() -> int:
                 d["taxids"].add(t)
         for n in split_multi(row.get("ncbi_names", "")):
             if n:
-                d["ncbi_names"].add(n)
+                d["ncbi_names_raw"].add(n)
+                kept = clean_alias(n, sp)
+                if kept:
+                    d["ncbi_names"].add(kept)
         d["ref_records"] = max(d["ref_records"], int(float(row.get("ref_records") or 0)))
         d["ref_complete"] = max(d["ref_complete"], int(float(row.get("ref_complete") or 0)))
 
@@ -362,6 +552,11 @@ def main() -> int:
 
     # ---- 2. alias map ----------------------------------------------------
     alias: dict[str, str] = {}
+    # (source, raw_name, matched_variant, how): every resolution that needed a
+    # fallback rather than the verbatim spelling.  Written out for audit; a fallback
+    # that lands on the wrong species stays visible instead of silently inflating
+    # coverage.
+    alias_fallback_hits: list[tuple[str, str, str, str]] = []
 
     def add_alias(name: str, ictv: str):
         n = norm_name(name)
@@ -370,7 +565,11 @@ def main() -> int:
 
     for sp, d in species.items():
         add_alias(sp, sp)
-        for n in d["ncbi_names"]:
+        # the alias map is a MATCHING table: it must keep every raw spelling that external
+        # sources (symptom table, literature, global search) may use. Cleaning ncbi_names
+        # for display must not narrow it, otherwise raw spellings stop resolving to a
+        # species and has_symptom / has_photo silently drop.
+        for n in d["ncbi_names_raw"] | d["ncbi_names"]:
             add_alias(n, sp)
 
     # name_mapping.tsv: Lookup_Key / ICTV_Name / Common_Name / Abbreviation
@@ -382,7 +581,43 @@ def main() -> int:
             continue
         for key in ("Lookup_Key", "Common_Name", "Abbreviation"):
             add_alias(row.get(key, ""), ictv)
-    log(f"[alias] after name_mapping={len(alias)}", logfh)
+    # Acronym collisions: one abbreviation claimed by several species.  The alias map
+    # is first-wins, so whichever row is read first silently wins.  Known instance:
+    # BYDV resolves to Crinivirus flavibetae (Bean yellow disorder virus) while the
+    # common reading is Barley yellow dwarf virus.  Reported, not auto-repaired: which
+    # owner is correct is a curation decision.
+    _abbr_owner: dict[str, set] = {}
+    for row in nm_rows:
+        ictv = (row.get("ICTV_Name") or "").strip()
+        ab = (row.get("Abbreviation") or "").strip()
+        if ab and ictv in base_names:
+            _abbr_owner.setdefault(ab.lower(), set()).add(ictv)
+    nm_abbr_conflicts = {k: sorted(v) for k, v in _abbr_owner.items() if len(v) > 1}
+    log(f"[alias] after name_mapping={len(alias)} "
+        f"acronym_conflicts={len(nm_abbr_conflicts)}", logfh)
+
+    # ---- 宿主分类来源: ICTV / NCBI / OTHER --------------------------------
+    # ICTV: species has an ICTV VMR MSL41 Host source annotation;
+    # NCBI: no ICTV annotation, host evidence comes from NCBI/GenBank host metadata;
+    # OTHER: neither (local curated / EPPO / literature only, or no host evidence).
+    vmr_host_species: dict[str, str] = {}
+    vmr_path = data / "VMR_MSL41.txt"
+    if vmr_path.exists():
+        for row in read_tsv(vmr_path):
+            spv = (row.get("Species") or "").strip()
+            hs = (row.get("Host source") or "").strip()
+            if spv and hs and spv not in vmr_host_species:
+                vmr_host_species[spv] = hs
+    vmr_alias: dict[str, str] = {}
+    for row in nm_rows:
+        ictv = (row.get("ICTV_Name") or "").strip()
+        if ictv and ictv in vmr_host_species:
+            for key in ("Lookup_Key", "Common_Name", "Abbreviation"):
+                k = (row.get(key) or "").strip().lower()
+                if k:
+                    vmr_alias.setdefault(k, ictv)
+    log(f"[host_source] vmr_species={len(vmr_host_species)} "
+        f"vmr_alias={len(vmr_alias)}", logfh)
 
     # taxid -> species
     taxid_to_species: dict[str, str] = {}
@@ -394,6 +629,7 @@ def main() -> int:
     ref_rows = read_tsv(data / "Plant_Virus_Ref.Info.tsv")
     accession_to_species: dict[str, str] = {}
     family_genus: dict[str, tuple[str, str]] = {}
+    ref_taxid_added = 0
     for row in ref_rows:
         sp = (row.get("Species_ICTV") or "").strip()
         if sp not in base_names:
@@ -403,17 +639,39 @@ def main() -> int:
         acc = (row.get("Accession") or "").split(".")[0]
         if acc and sp:
             accession_to_species.setdefault(acc, sp)
+        # taxid -> species, second pass.  species_crosswalk only carries taxids for
+        # part of the base table; the sequence table has one per record and is the
+        # authoritative source for the ``full_taxid`` bucket (297 taxids with 693
+        # records used to fall through here because only crosswalk taxids were known).
+        tid = (row.get("Taxid") or "").strip()
+        if tid and sp and tid not in taxid_to_species:
+            taxid_to_species[tid] = sp
+            ref_taxid_added += 1
         if sp:
             fam = (row.get("VMR_Family") or row.get("Family") or "").strip()
             gen = (row.get("VMR_Genus") or "").strip()
             if fam or gen:
                 old = family_genus.get(sp, ("", ""))
                 family_genus[sp] = (old[0] or fam, old[1] or gen)
+    log(f"[taxid] crosswalk={len(taxid_to_species) - ref_taxid_added} "
+        f"+refinfo={ref_taxid_added} total={len(taxid_to_species)}", logfh)
 
     # ---- 3. DPV metadata (also feeds alias map) --------------------------
+    # 421 DPV markdown files are NOT 421 species.  Some are genus-/family-/group-level
+    # descriptions whose ``##### Species:`` field is legitimately empty and whose real
+    # title sits in the ``# ...`` heading (Bromovirus group, Potyviridae family,
+    # Tospovirus genus).  Counting those against the species denominator is what made
+    # "DPV covers 300 of 421" look like a mapping failure.  They are separated below
+    # and excluded from both the numerator and the denominator of species coverage.
     dpv_dir = root / "6.knowledge_rag" / "databases" / "dpv_md"
     dpv_meta: dict[str, dict] = {}
     dpv_unmatched = []
+    dpv_taxon_level = []
+    dpv_species_level = 0
+    DPV_TAXON_FILE_RE = re.compile(r"_(?:group|family|genus)\.md$", re.I)
+    DPV_TAXON_TITLE_RE = re.compile(
+        r"(?:\b(?:group|family|genus|complex)\s*$|-like\s+vir\w*\s*$|"
+        r"^unassigned\b)", re.I)
     if dpv_dir.is_dir():
         for path in sorted(dpv_dir.glob("*.md")):
             try:
@@ -424,13 +682,27 @@ def main() -> int:
             m_acronym = re.search(r"Acronym:\s*([^\n|]+)", head)
             m_family = re.search(r"Family:\s*([^\n]+)", head)
             m_genus = re.search(r"Genus:\s*([^\n]+)", head)
-            common = (m_species.group(1).strip() if m_species else path.stem.replace("_", " "))
+            m_title = re.search(r"^#\s+(.+)$", head, re.M)
+            title = (m_title.group(1).strip() if m_title
+                     else path.stem.replace("_", " "))
+            species_field = (m_species.group(1).strip() if m_species else "")
+            # Taxon-level descriptions are identified by file name or heading, never by
+            # an empty Species field: two genuine species entries (Cacao necrosis virus,
+            # Rice transitory yellowing) also leave that field blank.
+            if (DPV_TAXON_FILE_RE.search(path.name)
+                    or DPV_TAXON_TITLE_RE.search(title)):
+                dpv_taxon_level.append(title)
+                continue
+            dpv_species_level += 1
+            common = species_field or title
             acronym = (m_acronym.group(1).strip() if m_acronym else "")
-            sp = alias.get(norm_name(common), "")
+            sp = resolve_alias(alias, common, alias_fallback_hits, "dpv")
             if not sp and acronym:
                 sp = alias.get(norm_name(acronym), "")
+            if not sp and common != title:
+                sp = resolve_alias(alias, title, alias_fallback_hits, "dpv")
             if not sp:
-                dpv_unmatched.append(common)
+                dpv_unmatched.append(common or title)
                 continue
             add_alias(common, sp)
             if acronym:
@@ -442,7 +714,9 @@ def main() -> int:
                 "family": (m_family.group(1).strip() if m_family else ""),
                 "genus": (m_genus.group(1).strip() if m_genus else ""),
             }
-    log(f"[dpv] mapped={len(dpv_meta)} unmatched={len(dpv_unmatched)}", logfh)
+    log(f"[dpv] files={dpv_species_level + len(dpv_taxon_level)} "
+        f"species_level={dpv_species_level} taxon_level={len(dpv_taxon_level)} "
+        f"mapped={len(dpv_meta)} unmatched={len(dpv_unmatched)}", logfh)
 
     # ---- 4. full sequence aggregation -----------------------------------
     full = defaultdict(lambda: {
@@ -560,14 +834,15 @@ def main() -> int:
     if vector_path.exists():
         vdoc = json.loads(vector_path.read_text(encoding="utf-8"))
         for v in vdoc.get("viruses", []):
-            sp = alias.get(norm_name(v.get("ictv_name", "")), "")
+            sp = resolve_alias(alias, v.get("ictv_name", ""), alias_fallback_hits, "vector")
             if not sp:
-                sp = alias.get(norm_name(v.get("canonical_name", "")), "")
+                sp = resolve_alias(alias, v.get("canonical_name", ""),
+                                   alias_fallback_hits, "vector")
             if not sp and v.get("taxid"):
                 sp = taxid_to_species.get(str(v.get("taxid")), "")
             if not sp:
                 for name in (v.get("matched_names") or []):
-                    sp = alias.get(norm_name(name), "")
+                    sp = resolve_alias(alias, name, alias_fallback_hits, "vector")
                     if sp:
                         break
             if not sp:
@@ -612,9 +887,10 @@ def main() -> int:
         sdoc = json.loads(struct_path.read_text(encoding="utf-8"))
         for sp_entry in sdoc.get("species", []):
             name = sp_entry.get("name", "")
-            sp = alias.get(norm_name(name), "")
+            sp = resolve_alias(alias, name, alias_fallback_hits, "structures")
             if not sp:
-                sp = alias.get(norm_name(sp_entry.get("abbrev", "")), "")
+                sp = resolve_alias(alias, sp_entry.get("abbrev", ""),
+                                   alias_fallback_hits, "structures")
             if not sp:
                 struct_unmatched.append(name)
                 continue
@@ -622,9 +898,12 @@ def main() -> int:
             src = Counter()
             plddt = []
             for p in proteins:
-                s = (p.get("src") or "").strip()
-                if s:
-                    src[s] += 1
+                # a protein can carry several pipelines (src) or a merged list (srcs)
+                labels = p.get("srcs") or ([p.get("src")] if p.get("src") else [])
+                for s in labels:
+                    s = (s or "").strip()
+                    if s:
+                        src[s] += 1
                 if isinstance(p.get("plddt"), (int, float)):
                     plddt.append(float(p["plddt"]))
             structures[sp] = {
@@ -651,11 +930,11 @@ def main() -> int:
             raw = p.get("virus_name") or ""
             matched = set()
             for token in split_multi(raw):
-                sp = alias.get(norm_name(token), "")
+                sp = resolve_alias(alias, token, alias_fallback_hits, "literature")
                 if sp:
                     matched.add(sp)
             if not matched:
-                sp = alias.get(norm_name(raw), "")
+                sp = resolve_alias(alias, raw, alias_fallback_hits, "literature")
                 if sp:
                     matched.add(sp)
             if not matched:
@@ -726,7 +1005,7 @@ def main() -> int:
         for r in gdoc.get("records", []):
             if r.get("t") != "virus":
                 continue
-            sp = alias.get(norm_name(r.get("n", "")), "")
+            sp = resolve_alias(alias, r.get("n", ""), alias_fallback_hits, "global_search")
             if not sp:
                 gs_unmatched.append(r.get("n", ""))
                 continue
@@ -859,11 +1138,22 @@ def main() -> int:
                 if h:
                     host_pool.add(h)
         h_domain, host_counts = host_domain_of(host_pool)
+        if sp in vmr_host_species or sp.strip().lower() in vmr_alias:
+            host_source = "ictv"
+        elif int(len(f.get("hosts", set()))) > 0:
+            host_source = "ncbi"
+        else:
+            host_source = "other"
         if h_domain == "unknown" and KNOWN_ANIMAL_VIRUS_RE.search(sp):
             # 宿主字段缺失的已知动物病毒（Heartland 等）也要单独统计
             h_domain = "animal"
         v_domain = vector_domain_of(ve.get("vector_categories", set()))
+        v_resolution = vector_resolution(ve.get("vector_names", set()))
         plant_scope = 1 if h_domain in ("plant", "mixed") else 0
+        if norm_name(sp) in nonplant_names:
+            # Curated exclusion overrides host metadata (psyllid/aphid/mycovirus
+            # submissions often carry the plant feeding host in Host).
+            plant_scope = 0
 
         # 介体口径：库内条目 + 是否有真实介体分类单元（vectors/relationships）。
         # 旧 has_vector 只表示「合并库里有条目」，placeholder 也算 1；
@@ -975,9 +1265,30 @@ def main() -> int:
         gap_literature = 1 if n_papers == 0 else 0
         gap_geo = 1 if n_countries == 0 else 0
         gap_meta = 1 if (f.get("missing_host", 0) + f.get("missing_geo", 0) + f.get("missing_date", 0)) > max(1, n_full // 2) else 0
+        # Published as a gap_counts key (the integrity spec expects it).
+        gap_symptom = 1 if not has_symptom else 0
         # 新口径缺口（不参与 missing_dims / priority_score，保持旧排序稳定）
         gap_vector_taxon = 1 if has_vector_taxon == 0 else 0
         gap_structure_applicable = 1 if (gap_structure and structure_applicable) else 0
+
+        # ---- 双指数（追加列；不参与 missing_dims / priority_score）----
+        # missing_dims 把六个低覆盖维度放进同一个篮子求和，实测已退化成「这个物种有没有
+        # 被策展过」：缺 4 维的 1,607 个物种里 1,422 个缺的是同一组
+        # {photo, dpv, literature, vector}，gap_dpv 在那批里的出现率是 100%。
+        # 两个指数各 4 项，把「生物学完整性」和「策展密度」分开，两侧都可读，
+        # 且不改变 missing_dims 的旧口径。
+        core_completeness = sum([
+            1 if n_full > 0 else 0,                      # 有全量序列
+            1 if n_complete > 0 else 0,                  # 有完整基因组
+            1 if (n_hosts_meta > 0 or n_hosts_cur > 0) else 0,   # 有宿主
+            1 if (n_struct_prot > 0 or structure_applicable == 0) else 0,  # 有结构或不适用
+        ])
+        curation_density = sum([
+            1 if dpv else 0,                             # DPV 手册条目
+            1 if has_photo else 0,                       # 照片
+            1 if n_papers > 0 else 0,                    # 本地文献 tracker
+            1 if has_vector_taxon else 0,                # 真实介体分类单元
+        ])
 
         missing_dims = sum([gap_host, gap_vector, gap_primer, gap_structure,
                             gap_photo, gap_dpv, gap_literature, gap_geo])
@@ -991,6 +1302,7 @@ def main() -> int:
             "genus": gen,
             "taxids": ";".join(sorted(d["taxids"])),
             "ncbi_names": ";".join(sorted(d["ncbi_names"])),
+            "ncbi_names_raw": ";".join(sorted(d.get("ncbi_names_raw") or [])),
             "ref_records": d["ref_records"],
             "ref_complete": d["ref_complete"],
             "n_full": n_full,
@@ -1044,10 +1356,12 @@ def main() -> int:
             "gap_literature": gap_literature,
             "gap_geo": gap_geo,
             "gap_meta": gap_meta,
+            "gap_symptom": gap_symptom,
             "missing_dims": missing_dims,
             "priority_score": round(priority, 3),
             # 新增口径列（追加在末尾，既有列位置与判定式不变）
             "host_domain": h_domain,
+            "host_source": host_source,
             "vector_domain": v_domain,
             "plant_scope": plant_scope,
             "host_plant_recs": host_counts["plant"],
@@ -1076,6 +1390,14 @@ def main() -> int:
             "structure_absence": structure_absence,
             "structure_confidence": structure_conf,
             "structure_scope": structure_scope,
+            # 20261211 追加：介体记录的分辨率诊断（不改任何旧列）
+            # species=有双名；family=只有科/属级分类单元；unspecified=源明写未细化；
+            # none=无记录。仅作诊断，是否把 unspecified 算作覆盖需单独裁定。
+            "vector_resolution": v_resolution,
+            "core_completeness": core_completeness,
+            "curation_density": curation_density,
+            # 20261211 追加：ICTV 命名状态（official / pending）
+            "ictv_status": ictv_status(sp),
         })
 
     # ---- 14. write matrix ------------------------------------------------
@@ -1136,7 +1458,7 @@ def main() -> int:
             k: count(k) for k in [
                 "gap_seq", "gap_host", "gap_vector", "gap_primer",
                 "gap_structure", "gap_photo", "gap_dpv", "gap_literature",
-                "gap_geo", "gap_meta",
+                "gap_geo", "gap_meta", "gap_symptom",
             ]
         },
         # 修正口径的缺口计数：旧 gap_* 原样保留，缺口语义以 v2 为准。
@@ -1235,6 +1557,141 @@ def main() -> int:
             "symptom_patch_mapped": sym_candidate_mapped,
             "symptom_patch_unmatched": len(sym_candidate_unmatched),
         },
+        # DPV 分母清账：421 个 markdown 里有属/科/群级描述，它们不是植物病毒种，
+        # 不能当作「未映射的物种」计入缺口。对外报 DPV 覆盖率请用
+        # mapped_species / species_level，而不是 has_dpv / files_total。
+        "dpv_entries": {
+            "files_total": dpv_species_level + len(dpv_taxon_level),
+            "species_level": dpv_species_level,
+            "taxon_level": len(dpv_taxon_level),
+            "mapped_species": len(dpv_meta),
+            "unmatched": len(dpv_unmatched),
+            "coverage_denominator": dpv_species_level,
+            "taxon_level_titles": sorted(dpv_taxon_level),
+            "note": ("taxon_level 是 DPV 的属/科/群级描述（Bromovirus group、"
+                     "Potyviridae family 等），无 Species 字段也不该映射到物种；"
+                     "对外报覆盖率请用 mapped_species/species_level。"),
+        },
+        "vector_resolution_counts": value_counts(
+            (r["vector_resolution"] for r in rows_out),
+            ("none", "unspecified", "family", "species")),
+        "vector_resolution_note": (
+            "诊断列：species=有双名；family=只有科/属级分类单元（Aphididae 等）；"
+            "unspecified=源明写未细化（Aphids (unspecified)）；none=无记录。"
+            "现有 vector_scope 对 family/unspecified 两类仍记为 species，是否降级"
+            "需单独裁定，本版不改旧列。"),
+        "core_completeness_distribution": dist(
+            "core_completeness", [(str(i), i, i) for i in range(5)]),
+        "curation_density_distribution": dist(
+            "curation_density", [(str(i), i, i) for i in range(5)]),
+        "composite_indices_note": (
+            "双指数均为 4 项计数（0-4），追加列，不参与 missing_dims / priority_score。"
+            "core_completeness = 全量序列 + 完整基因组 + 宿主 + 结构（类病毒/卫星的"
+            "structure_applicable=0 计为达成）；curation_density = DPV + 照片 + "
+            "本地文献 + 真实介体分类单元。"
+            "missing_dims 本身保持旧定义不变，两者可并行引用。"),
+        # 缺口可修性分层：同一个 gap 数字背后是三种完全不同的东西。
+        "gap_reparability": {
+            "gap_seq": {"kind": "collectable", "note": "8 个，多为旧名/分类名，可直接修"},
+            "gap_host": {
+                "kind": "collectable",
+                "note": "DPV Host Range 章节与 EPPO hosts 页可解析，需标来源不入 curated",
+            },
+            "gap_vector_taxon": {
+                "kind": "mixed",
+                "note": ("一部分是生物学事实（机械/种子传播本来就无介体），"
+                         "一部分是我们没录；先分类再补，不能一律当缺口"),
+            },
+            "gap_primer": {"kind": "collectable", "note": "319 个"},
+            "gap_structure_applicable": {
+                "kind": "already_filtered",
+                "note": "已剔除类病毒/卫星两个科，剩下的可用 AlphaFold/ESMFold 补",
+            },
+            "gap_photo": {
+                "kind": "collectable_with_licence",
+                "note": ("技术可抓，但能否入图库必须逐篇看许可"
+                         "（CC-BY 可，Elsevier/Wiley 多数不可）"),
+            },
+            "gap_dpv": {
+                "kind": "source_capped",
+                "note": ("DPV 全球只出版数百条，属源上限，不应要求全覆盖；"
+                         "真正可修的只是种级条目里未映射的那部分"),
+            },
+            "gap_literature": {
+                "kind": "tracker_scoped",
+                "note": ("只代表本地 AI 结构化 tracker 的收录，不等于学界没研究；"
+                         "看 has_epmc / n_epmc 才反映真实文献存在"),
+            },
+            "gap_geo": {"kind": "collectable", "note": "613 个，可从序列元数据补"},
+            "gap_meta": {
+                "kind": "collectable",
+                "note": "宿主/地理/日期至少一项缺失超过一半",
+            },
+            "gap_symptom": {
+                "kind": "partly_candidate_covered",
+                "note": "1,125 个已有质检通过候选待入文，其余连候选都没有",
+            },
+        },
+        "alias_fallback": {
+            "hits": len(alias_fallback_hits),
+            "by_source": dict(Counter(h[0] for h in alias_fallback_hits)),
+            "by_method": dict(Counter(h[3] for h in alias_fallback_hits)),
+            "note": ("非逐字命中数：原名查不到时才走「·」拆分与到离株/地名后缀。"
+                     "逐条明细在 alias_fallback_hits.tsv，可逐条核对是否映射到错误物种。"),
+        },
+        # 缩写撞车：一个缩写被多个物种声明，alias 是先写先得。
+        # 已知实例：BYDV -> Crinivirus flavibetae（Bean yellow disorder virus），
+        # 而通行读法是 Barley yellow dwarf virus。只报告不自动修：
+        # 哪个物种应该拥有这个缩写是策展决定，不是工程决定。
+        "alias_acronym_conflicts": {
+            "count": len(nm_abbr_conflicts),
+            "examples": dict(sorted(nm_abbr_conflicts.items())[:20]),
+            "note": ("source: docs/data/name_mapping.tsv 的 Abbreviation 列。"
+                     "影响：若外部源直接写这个缩写（而不是全名），会先到先得地"
+                     "映射到其中一个物种；回退层已禁止把全名削成缩写，"
+                     "但逐字命中的缩写本身仍按 alias 首得者取胜。"),
+        },
+    }
+
+    # ---- 14b. ICTV 分层覆盖率 ------------------------------------------
+    # 对外报「ICTV 物种覆盖率」应当用 official 层（2,215）作分母，而不是全部 5,072。
+    # pending 层是 NCBI 里已有序列但 ICTV 尚未收录的病毒——它们不能删（真实存在），
+    # 但混进 ICTV 物种统计会把覆盖率生生拉低一半。
+    LAYER_COLS = [
+        ("has_ref_sequence", lambda r: r["ref_records"]),
+        ("has_full_sequence", lambda r: r["n_full"]),
+        ("has_complete_genome", lambda r: r["n_complete"]),
+        ("has_any_host", lambda r: r["n_hosts_metadata"] or r["n_hosts_curated"]),
+        ("has_vector_taxon", lambda r: r["has_vector_taxon"]),
+        ("has_primer", lambda r: r["primers_count"]),
+        ("has_structure", lambda r: r["structure_proteins"]),
+        ("has_photo", lambda r: r["has_photo"]),
+        ("has_symptom", lambda r: r["has_symptom"]),
+        ("has_dpv", lambda r: r["has_dpv"]),
+        ("has_literature", lambda r: r["n_papers"]),
+        ("has_epmc", lambda r: r["has_epmc"]),
+    ]
+
+    def _layer_block(status):
+        sub = [r for r in rows_out if r["ictv_status"] == status]
+        n = len(sub)
+        blk = {}
+        for col, pred in LAYER_COLS:
+            k = sum(1 for r in sub if pred(r))
+            blk[col] = {"count": k, "total": n,
+                        "pct": round(100 * k / n, 2) if n else 0.0}
+        return blk
+
+    summary["layer_metrics"] = {
+        "official_species": sum(1 for r in rows_out if r["ictv_status"] == "official"),
+        "pending_records": sum(1 for r in rows_out if r["ictv_status"] == "pending"),
+        "official": _layer_block("official"),
+        "pending": _layer_block("pending"),
+        "definition": (
+            "official = ICTV 有正式双名（严格双名 + 缩写双名如 Cucumovirus CMV）；"
+            "pending = ICTV 尚未收录（属级 sp. / 分离株码 / 描述性名）。"
+            "对外报 ICTV 物种覆盖率请用 official 作分母。"
+            "这是基于名称格式的近似判定，不是 ICTV 官方状态。"),
     }
 
     # ---- 15a. missing semantics v3 (append-only columns, no legacy impact) ----
@@ -1409,6 +1866,7 @@ def main() -> int:
     flagged = {r["ictv_name"] for r in animal_rows} | {
         r["ictv_name"] for r in mixed_animal_rows}
     non_plant_plant_rows = [r for r in plant_rows if r["ictv_name"] not in flagged]
+    summary["host_source_counts"] = dict(Counter(r["host_source"] for r in rows_out))
     summary["domain_scope"] = {
         "definition": ("host_domain=plant/animal/mixed/microbe/unknown 由 NCBI Host 字段"
                        "多数判定；vector_domain=arthropod/nematode/fungus/plant/none/"
@@ -1460,29 +1918,46 @@ def main() -> int:
     log(f"[write] gap_priority.tsv (top 300)", logfh)
 
     # ---- 17. unmatched sources ------------------------------------------
+    # 每个来源内部先按名称聚合成 (name -> 出现次数) 再写，避免同一个名字重复几十行。
+    # 旧版直接写原始列表：primers 里 "Liverwort associated bunyavirus 4" 占 39 行，
+    # 看起来像 39 个不同缺口，实际是一个名字的 39 条引物记录；
+    # 且各来源硬截 [:300]，vector 实际 1,787 个未匹配名却只导出 300 行。
     unmatched_tmp = tmp_sibling(out_dir / "unmatched_sources.tsv")
+
+    def _counter_of(names):
+        c = Counter()
+        for nm in names:
+            c[(nm or "").strip()] += 1
+        return c
+
+    export_sets = [
+        ("literature", lit_unmatched),
+        ("dpv", _counter_of(dpv_unmatched)),
+        ("host_range", _counter_of(host_unmatched)),
+        ("primers", _counter_of(primer_unmatched)),
+        ("vector", _counter_of(vector_unmatched)),
+        ("structures", _counter_of(struct_unmatched)),
+        ("global_search", _counter_of(gs_unmatched)),
+        ("pamirdb", _counter_of(pamir_unmatched)),
+        ("full_taxid", full_unmatched_taxids),
+    ]
     with open(unmatched_tmp, "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["source", "name", "count"])
-        for name, c in lit_unmatched.most_common(300):
-            w.writerow(["literature", name, c])
-        for name in dpv_unmatched[:300]:
-            w.writerow(["dpv", name, 1])
-        for name in host_unmatched[:300]:
-            w.writerow(["host_range", name, 1])
-        for name in primer_unmatched[:300]:
-            w.writerow(["primers", name, 1])
-        for name in vector_unmatched[:300]:
-            w.writerow(["vector", name, 1])
-        for name in struct_unmatched[:300]:
-            w.writerow(["structures", name, 1])
-        for name in gs_unmatched[:300]:
-            w.writerow(["global_search", name, 1])
-        for name in pamir_unmatched[:300]:
-            w.writerow(["pamirdb", name, 1])
-        for tid, c in full_unmatched_taxids.most_common(300):
-            w.writerow(["full_taxid", tid, c])
+        for src, counter in export_sets:
+            for name, c in counter.most_common():
+                w.writerow([src, name, c])
     os.replace(unmatched_tmp, out_dir / "unmatched_sources.tsv")
+
+    # 非逐字命中的逐条留痕：每一行都可以人工核对是否映射到了错误物种。
+    fb_tmp = tmp_sibling(out_dir / "alias_fallback_hits.tsv")
+    with open(fb_tmp, "w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["source", "raw_name", "matched_variant", "how", "resolved_species"])
+        for src, raw, variant, how in alias_fallback_hits:
+            w.writerow([src, raw, variant, how, alias.get(norm_name(variant), "")])
+    os.replace(fb_tmp, out_dir / "alias_fallback_hits.tsv")
+    log(f"[fallback] non-verbatim resolutions={len(alias_fallback_hits)}", logfh)
 
     # ---- 18. console summary --------------------------------------------
     log("", logfh)

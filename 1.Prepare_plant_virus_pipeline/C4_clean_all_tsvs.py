@@ -161,6 +161,15 @@ PHAGE_FAMILIES = {
 
 OOMYCETE_FAMILIES = {"Oomyviridae", "Discoviridae"}
 
+# 种级例外 (2026-12-16): Discoviridae 多数成员是真菌/原生生物病毒，但
+# Orthodiscovirus oryzae (rice dwarf-associated bunya-like virus / RDaBV) 已被
+# 实验证实为水稻侵染病毒 (Wang et al. 2022, Viruses 14(6):1183, PMID 35746655)。
+# L4a 科级黑名单对该种放行；L4b 中的 Orthodiscovirus 已由 ICTV / NO_VMR_PLANT_KEEP 保护。
+PLANT_HOST_EXCEPTION_SPECIES = {
+    "Orthodiscovirus oryzae",
+    "Rice dwarf-associated bunya-like virus",
+}
+
 # 3b. 内源逆转录转座子科：gypsy（Metaviridae）/ copia（Pseudoviridae）型元件
 #     （Athila/Tnt1/Tos17 等），整合在植物基因组内，无细胞外颗粒、无水平传播，
 #     不是感染植物的病原。正常情况下 C2 按 Viridiplantae 收录时不会命中它们，
@@ -363,8 +372,19 @@ def clean_one_file(input_path, output_path, category_name, miss_dir,
         )
         if category_name == "Plant":
             black_fams |= INSECT_FAMILIES
-        l4a = df.filter(pl.col("_V_Family").is_in(list(black_fams)))
-        df = df.filter(~pl.col("_V_Family").is_in(list(black_fams)))
+        if category_name == "Plant" and PLANT_HOST_EXCEPTION_SPECIES:
+            _exc = list(PLANT_HOST_EXCEPTION_SPECIES)
+            l4a = df.filter(
+                pl.col("_V_Family").is_in(list(black_fams))
+                & ~pl.col("_V_Species").is_in(_exc)
+            )
+            df = df.filter(
+                ~pl.col("_V_Family").is_in(list(black_fams))
+                | pl.col("_V_Species").is_in(_exc)
+            )
+        else:
+            l4a = df.filter(pl.col("_V_Family").is_in(list(black_fams)))
+            df = df.filter(~pl.col("_V_Family").is_in(list(black_fams)))
         removed_log.append(("L4a_blacklist_family", l4a))
         if l4a.height > 0:
             print(f"  L4a: removed {l4a.height} (non-host family)")

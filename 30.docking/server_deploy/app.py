@@ -4,6 +4,7 @@
 部署: /opt/docking/app.py
 运行: /opt/miniconda3/envs/dock/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8700
 """
+import asyncio
 import csv
 import hashlib
 import json
@@ -11,28 +12,49 @@ import math
 import os
 import re
 import shutil
+import signal
 import subprocess
+import sys
 import threading
 import time
+import traceback
+import urllib.error
+import urllib.request
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, UploadFile, Request
 from fastapi.responses import FileResponse, JSONResponse
 
-ROOT = Path('/opt/docking')
+sys.path.insert(0, '/opt/plant_virus_db')
+import pvdb_sso
+try:
+    import pvdb_jobs
+except Exception:  # pragma: no cover
+    pvdb_jobs = None
+
+# 路径可用环境变量覆盖(本地测试/回归用); 生产环境不设时保持 /opt 默认值。
+ROOT = Path(os.environ.get('DOCKING_ROOT', '/opt/docking'))
 JOBS = ROOT / 'jobs'
-VINA = str(ROOT / 'bin' / 'vina')
-OBABEL = '/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/bin/obabel'
-BABEL_DATA = '/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/share/openbabel/3.1.0'
+VINA = os.environ.get('DOCKING_VINA', str(ROOT / 'bin' / 'vina'))
+OBABEL = os.environ.get(
+    'DOCKING_OBABEL',
+    '/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/bin/obabel')
+BABEL_DATA = os.environ.get(
+    'DOCKING_BABEL_DATADIR',
+    '/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/share/openbabel/3.1.0')
+BABEL_LIB = os.environ.get(
+    'DOCKING_BABEL_LIBDIR',
+    '/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/lib/openbabel/3.1.0')
 MAX_BYTES = 20 * 1024 * 1024
 JOB_TIMEOUT = 900
+# Vina 线程数: 4 核小机器上默认 2, 给 uvicorn/nginx 留出核心避免整站卡顿
+VINA_CPU = max(1, int(os.environ.get('VINA_CPU', '2')))
 MAX_KEEP = 30
-# 同源建模: MODELLER 子进程与其超时
-MODELLER_PY = '/opt/miniconda3/envs/modeller/bin/python'
-HOMOLOGY_MODEL = str(ROOT / 'homology_model.py')
-HOMOLOGY_TIMEOUT = 1800
-MAX_TEMPLATE_BYTES = 80 * 1024 * 1024
+# 结果统一保留 3 天；内存只保留最近 MAX_KEEP 条，磁盘目录到期由本进程/统一清理器删除。
+JOB_TTL = int(os.environ.get('DOCKING_JOB_TTL_SEC', str(3 * 86400)))
+MAX_KEEP_HARD = 300     # 高并发时的内存保护上限（磁盘结果仍保留到 JOB_TTL）
+MAX_ERROR_CHARS = 1200   # API/前端展示的错误信息上限(完整输出始终写入 job 目录)
 
 app = FastAPI(title='Plant Virus DB - Online Docking')
 
@@ -41,10 +63,119 @@ _jobs = {}
 _pending = []
 _wake = threading.Event()
 
+# ── Platform SSO: ownership + daily quota (accounts only) ──
+SSO_QUOTA_DB = str(JOBS / '_sso.sqlite')
+SSO_DAILY_JOBS = int(os.environ.get('PVDB_DOCKING_DAILY_JOBS', '20'))
+
+
+def _sso_user(request):
+    try:
+        return pvdb_sso.current_user(request)
+    except Exception:
+        return None
+
+
+def _sso_uid(request):
+    user = _sso_user(request)
+    return user.get('uid') if user else ''
+
+
+def _owner(request):
+    """SSO uid when signed in, otherwise the shared pvdb_guest cookie."""
+    uid = _sso_uid(request)
+    if uid:
+        return uid
+    try:
+        return request.cookies.get(pvdb_sso.GUEST_COOKIE) or ''
+    except Exception:
+        return ''
+
+
+def _can_read_job(request, job):
+    """Docking results are private to the submitting browser/account."""
+    if not job:
+        return False
+    return pvdb_sso.can_access_job(
+        request, job.get('owner') or '', job.get('user_id') or '')
+
+
+def _owner_component(owner):
+    try:
+        return pvdb_sso.owner_dir_name(owner)
+    except Exception:
+        safe = re.sub(r'[^A-Za-z0-9._-]', '_', (owner or '').strip())
+        return safe or '_anonymous'
+
+
+def _job_dir(job_id, owner=''):
+    """Per-user layout: JOBS/<owner>/<job_id>."""
+    if owner:
+        return JOBS / _owner_component(owner) / job_id
+    return JOBS / job_id
+
+
+def _job_dir_for(job):
+    return _job_dir(job['id'], job.get('owner') or '')
+
+
+def _resolve_job_dir(job_id):
+    job = _jobs.get(job_id) or {}
+    nested = _job_dir(job_id, job.get('owner') or '')
+    if nested.exists():
+        return nested
+    legacy = JOBS / job_id
+    if legacy.exists():
+        return legacy
+    return nested
+
+
+def _job_title(job):
+    kind = job.get('kind') or 'dock'
+    receptor = job.get('receptor') or ''
+    ligand = job.get('ligand') or ''
+    if receptor or ligand:
+        return '%s · %s%s' % (kind, receptor, (' + ' + ligand) if ligand else '')
+    return '%s %s' % (kind, job.get('id'))
+
+
+def _register_job(request, job):
+    if pvdb_jobs is None or not job:
+        return
+    try:
+        pvdb_jobs.register_job(
+            'docking', job['id'], owner=_owner(request), user_uid=_sso_uid(request),
+            title=_job_title(job), status=job.get('status') or 'queued',
+            message=job.get('error') or '', url='/docking/?job=%s' % job['id'], public=False,
+            meta={'kind': job.get('kind'), 'receptor': job.get('receptor'),
+                  'ligand': job.get('ligand')})
+    except Exception:
+        pass
+
+
+def _update_job(job):
+    if pvdb_jobs is None or not job:
+        return
+    try:
+        pvdb_jobs.update_job('docking', job['id'], status=job.get('status'),
+                             message=job.get('error') or '')
+    except Exception:
+        pass
+
+
+def _quota_gate(request, cost=1):
+    user = _sso_user(request)
+    if not user:
+        return None
+    for _ in range(max(1, int(cost))):
+        ok, used = pvdb_sso.quota_consume(SSO_QUOTA_DB, 'docking',
+                                          user['uid'], SSO_DAILY_JOBS)
+        if not ok:
+            return JSONResponse({'error': 'daily job limit reached for this account',
+                                 'used': used, 'limit': SSO_DAILY_JOBS}, status_code=429)
+    return None
+
 def _now():
     return time.strftime('%Y-%m-%d %H:%M:%S')
-
-BABEL_LIB = '/opt/miniconda3/envs/dock/lib/python3.11/site-packages/openbabel/lib/openbabel/3.1.0'
 
 def _env():
     e = os.environ.copy()
@@ -52,10 +183,105 @@ def _env():
     e['BABEL_LIBDIR'] = BABEL_LIB
     return e
 
-def _run(cmd, cwd, timeout=300):
+def _run_proc(cmd, cwd, timeout=300):
+    """Run a subprocess, keeping stdout/stderr separate plus rc and elapsed time."""
+    t0 = time.time()
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True,
                        errors='replace', timeout=timeout, env=_env())
-    return r.returncode, (r.stdout or '') + (r.stderr or '')
+    stdout = r.stdout or ''
+    stderr = r.stderr or ''
+    return dict(cmd=[str(c) for c in cmd], returncode=r.returncode,
+                stdout=stdout, stderr=stderr, output=stdout + stderr,
+                elapsed=round(time.time() - t0, 2))
+
+def _run(cmd, cwd, timeout=300):
+    r = _run_proc(cmd, cwd, timeout)
+    return r['returncode'], r['output']
+
+_SIGNAL_FALLBACK = {1: 'SIGHUP', 2: 'SIGINT', 9: 'SIGKILL', 15: 'SIGTERM'}
+
+def _signal_name(rc):
+    """Return a signal name for a negative Python returncode, else ''."""
+    if rc is None or rc >= 0:
+        return ''
+    try:
+        return signal.Signals(-rc).name
+    except Exception:
+        return _SIGNAL_FALLBACK.get(-rc, 'signal %d' % (-rc))
+
+def _strip_vina_banner(text):
+    """Drop AutoDock Vina's ASCII citation box so the real error tail is visible."""
+    lines, in_box = [], False
+    for ln in (text or '').splitlines():
+        s = ln.strip()
+        if s.startswith('####'):
+            in_box = not in_box
+            continue
+        if in_box:
+            continue
+        if s.startswith('AutoDock Vina v'):
+            continue
+        lines.append(ln)
+    return '\n'.join(lines).strip()
+
+def _vina_error_message(rc, stdout, stderr, output):
+    """Compact Vina failure message: rc/signal + real output tail (banner removed)."""
+    raw = output or ''
+    clean_out = _strip_vina_banner(raw)
+    detail = _strip_vina_banner(stderr or '')
+    if detail and clean_out and detail not in clean_out:
+        detail = (detail + '\n' + clean_out)[-420:]
+    else:
+        detail = (detail or clean_out or raw).strip()[-420:]
+    if rc is not None and rc < 0:
+        name = _signal_name(rc)
+        msg = 'Vina 被信号终止(%s, rc=%d)' % (name, rc)
+        if name in ('SIGTERM', 'SIGINT', 'SIGHUP', 'SIGKILL'):
+            msg += '：通常是服务重启/停止或进程被外部终止，任务中断，可重新提交'
+        else:
+            msg += '：Vina 进程异常退出，详见 vina.log'
+        if name == 'SIGKILL':
+            msg += '（亦可能是内存不足被系统终止）'
+    elif rc:
+        msg = 'Vina 对接失败(rc=%d)' % rc
+    else:
+        msg = 'Vina 未生成 poses.pdbqt(rc=0)'
+    if detail:
+        msg += '；输出末尾: ' + detail
+    return msg.strip()[:550]
+
+def _err_text(exc):
+    return str(exc).strip()[:MAX_ERROR_CHARS]
+
+def _persist_job(job):
+    """Atomically write result.json + steps.json (also used as running checkpoint)."""
+    try:
+        d = _job_dir_for(job)
+        d.mkdir(parents=True, exist_ok=True)
+        data = json.dumps({k: v for k, v in job.items() if k != 'steps'}, ensure_ascii=False)
+        tmp = d / 'result.json.tmp'
+        tmp.write_text(data, encoding='utf-8')
+        os.replace(tmp, d / 'result.json')
+        tmp2 = d / 'steps.json.tmp'
+        tmp2.write_text(json.dumps(job.get('steps', []), ensure_ascii=False), encoding='utf-8')
+        os.replace(tmp2, d / 'steps.json')
+    except Exception:
+        pass
+
+def _write_error_file(job, exc):
+    """Write full traceback (not truncated) next to the job for diagnostics."""
+    try:
+        d = _job_dir_for(job)
+        p = d / 'error.txt'
+        if p.exists():
+            p = d / 'error_traceback.txt'   # keep richer Vina error.txt intact
+        p.write_text(
+            '%s\n%s: %s\n\n%s' % (
+                _now(), type(exc).__name__, exc,
+                traceback.format_exc()),
+            encoding='utf-8')
+    except Exception:
+        pass
 
 def _centroid_pdb(path):
     xs, ys, zs = [], [], []
@@ -229,8 +455,9 @@ def _sdf_centroid(sdf):
     extent = (max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
     return center, extent
 
-def _dock(job):
-    d = JOBS / job['id']
+def _prepare(job):
+    """受体/配体 → PDBQT + 对接盒(不含 Vina); /api/dock 与 /api/prep 共用."""
+    d = _job_dir_for(job)
     rec_pdb = str(d / 'receptor.pdb')
     lig_sdf = str(d / 'ligand.sdf')
     steps = job['steps']
@@ -285,6 +512,18 @@ def _dock(job):
         size = [max(22.0, round(extent[i] + 16.0, 1)) for i in range(3)]
     job['box'] = dict(center=[round(v, 2) for v in center], size=size)
     step('对接盒 center=(%.1f, %.1f, %.1f) size=%s' % (center[0], center[1], center[2], size))
+    return dict(receptor_pdb=rec_pdb, ligand_pdbqt=str(d / 'ligand.pdbqt'),
+                ligand_sdf=src, box=job['box'])
+
+
+def _dock(job):
+    _prepare(job)
+    d = _job_dir_for(job)
+    center = job['box']['center']
+    size = job['box']['size']
+    steps = job['steps']
+    def step(msg):
+        steps.append('%s  %s' % (_now(), msg))
 
     # 4. Vina 对接
     step('开始 Vina 对接(exhaustiveness=8, 9 poses)')
@@ -300,11 +539,46 @@ def _dock(job):
            '--exhaustiveness', '8',
            '--num_modes', '9',
            '--seed', '42',
+           '--cpu', str(VINA_CPU),
            '--out', str(d / 'poses.pdbqt')]
-    rc, out = _run(cmd, d, JOB_TIMEOUT)
+    try:
+        res = _run_proc(cmd, d, JOB_TIMEOUT)
+    except subprocess.TimeoutExpired as exc:
+        # Keep whatever output was captured before the timeout (may be bytes).
+        try:
+            partial = ''
+            for chunk in (exc.stdout or '', exc.stderr or ''):
+                if isinstance(chunk, bytes):
+                    chunk = chunk.decode('utf-8', errors='replace')
+                partial += chunk
+            (d / 'vina.log').write_text(partial, encoding='utf-8', errors='replace')
+        except Exception:
+            pass
+        raise
+    out = res['output']
     (d / 'vina.log').write_text(out, encoding='utf-8', errors='replace')
-    if rc != 0 or not (d / 'poses.pdbqt').exists():
-        raise RuntimeError('Vina 对接失败: ' + out[-800:])
+    meta = dict(cmd=res['cmd'], returncode=res['returncode'],
+                signal=_signal_name(res['returncode']), elapsed=res['elapsed'],
+                stdout_bytes=len(res['stdout'].encode('utf-8', 'replace')),
+                stderr_bytes=len(res['stderr'].encode('utf-8', 'replace')),
+                output_bytes=len(out.encode('utf-8', 'replace')))
+    try:
+        (d / 'vina_meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1),
+                                          encoding='utf-8')
+    except Exception:
+        pass
+    poses = d / 'poses.pdbqt'
+    if res['returncode'] != 0 or not poses.exists() or poses.stat().st_size == 0:
+        msg = _vina_error_message(res['returncode'], res['stdout'], res['stderr'], out)
+        try:
+            (d / 'error.txt').write_text(
+                'message: %s\ncmd: %s\nrc: %s\nsignal: %s\nelapsed: %ss\n\n--- full output ---\n%s' % (
+                    msg, ' '.join(res['cmd']), res['returncode'],
+                    _signal_name(res['returncode']), res['elapsed'], out),
+                encoding='utf-8', errors='replace')
+        except Exception:
+            pass
+        raise RuntimeError(msg)
 
     # 5. 解析分数
     scores = []
@@ -325,128 +599,27 @@ def _dock(job):
     step('完成: top1 = %.2f kcal/mol' % scores[0]['affinity'])
     return scores
 
-_AA = set('ACDEFGHIKLMNPQRSTVWY')
-_DNA = set('ACGTUN')
+
+_prep_sem = threading.Semaphore(2)
 
 
-def _clean_sequence(raw):
-    """任意粘贴文本 -> 大写无空白 AA 串; 含 FASTA 头行也兼容."""
-    s = ''.join((raw or '').split())
-    s = re.sub(r'[^A-Za-z]', '', s)
-    return s.upper()
-
-
-def _rcsb_search(seq):
-    """RCSB 序列搜索 -> [{pdb, entity, identity, evalue}]; 30% 一致性无命中则放宽到 20%."""
-    import urllib.request
-
-    def _query(cut):
-        body = {
-            'query': {'type': 'terminal', 'service': 'sequence', 'parameters': {
-                'evalue_cutoff': 0.1, 'identity_cutoff': cut,
-                'sequence_type': 'protein', 'value': seq}},
-            'request_options': {'paginate': {'start': 0, 'rows': 10},
-                                'results_content_type': ['experimental'],
-                                'scoring_strategy': 'sequence',
-                                'results_verbosity': 'verbose'},
-            'return_type': 'polymer_entity',
-        }
-        req = urllib.request.Request(
-            'https://search.rcsb.org/rcsbsearch/v2/query',
-            data=json.dumps(body).encode('utf-8'),
-            headers={'Content-Type': 'application/json'})
-        with urllib.request.urlopen(req, timeout=45) as r:
-            return json.load(r)
-
-    try:
-        d = _query(0.3)
-    except Exception:
-        d = _query(0.2)
-    hits = []
-    for h in d.get('result_set', []):
-        ident = None
-        for s in h.get('services', []) or []:
-            for n in s.get('nodes', []) or []:
-                for mc in n.get('match_context', []) or []:
-                    v = mc.get('sequence_identity')
-                    if v is not None and (ident is None or v > ident):
-                        ident = v
-        pdb, _, ent = h['identifier'].partition('_')
-        hits.append(dict(pdb=pdb.upper(), entity=ent or '1',
-                         identity=ident, evalue=None))
-    return hits
-
-
-def _homology(job):
-    d = JOBS / job['id']
-    seq = open(d / 'seq.fa', encoding='utf-8').read().split('\n', 1)[1].replace('\n', '')
-
-    def step(msg):
-        job['steps'].append('%s  %s' % (_now(), msg))
-
-    # 1. RCSB 找模板
-    step('RCSB 序列搜索模板 (%d aa)' % len(seq))
-    try:
-        hits = _rcsb_search(seq)
-    except Exception as e:
-        raise RuntimeError('RCSB 检索失败: %s' % str(e)[:200])
-    if not hits:
-        raise RuntimeError('PDB 中未找到一致性 >= 20%% 的同源模板')
-    step('命中 %d 个候选，逐个尝试' % len(hits))
-
-    # 2. 逐个候选: 下载 cif -> MODELLER 建模; 失败换下一个
-    ok = False
-    errs = []
-    for h in hits[:3]:
-        pdb_id, entity = h['pdb'], h['entity']
-        step('下载模板 %s (entity %s)' % (pdb_id, entity))
-        cif = d / 'template.cif'
+def _prep_sync(job):
+    """同步执行 PDBQT 准备(在线程池中跑, 不阻塞事件循环)."""
+    with _prep_sem:
+        _persist_job(job)   # running checkpoint
         try:
-            import urllib.request
-            req = urllib.request.Request(
-                'https://files.rcsb.org/download/%s.cif' % pdb_id,
-                headers={'User-Agent': 'pvdb-docking/1.0'})
-            with urllib.request.urlopen(req, timeout=120) as r, open(cif, 'wb') as f:
-                clen = int(r.headers.get('Content-Length') or 0)
-                if clen > MAX_TEMPLATE_BYTES:
-                    raise RuntimeError('模板文件过大 (%.0f MB)' % (clen / 1e6))
-                f.write(r.read())
+            _prepare(job)
+            job['files'] = dict(receptor_pdbqt='receptor.pdbqt',
+                                ligand_pdbqt='ligand.pdbqt',
+                                receptor_pdb='receptor.pdb')
+            job['status'] = 'done'
         except Exception as e:
-            errs.append('%s: %s' % (pdb_id, str(e)[:120]))
-            continue
-        step('MODELLER 建模 (模板 %s)' % pdb_id)
-        try:
-            r = subprocess.run(
-                [MODELLER_PY, HOMOLOGY_MODEL, str(d), entity],
-                capture_output=True, text=True, errors='replace',
-                timeout=HOMOLOGY_TIMEOUT, env=_env())
-            log = (r.stdout or '') + (r.stderr or '')
-            (d / 'homology.log').write_text(log[-60000:], encoding='utf-8', errors='replace')
-            if r.returncode != 0 or not (d / 'model.pdb').exists():
-                raise RuntimeError(log[-400:])
-        except subprocess.TimeoutExpired:
-            errs.append('%s: 建模超时' % pdb_id)
-            continue
-        except Exception as e:
-            errs.append('%s: %s' % (pdb_id, str(e)[:200]))
-            continue
-        job['homology'] = dict(
-            template=pdb_id, entity=entity, identity=h.get('identity'),
-            dope=float(open(d / 'dope.txt').read().strip()),
-            chain=open(d / 'template.info').read().strip())
-        ok = True
-        break
-    if not ok:
-        raise RuntimeError('建模失败: ' + ' | '.join(errs)[:500])
-
-    job['files'] = dict(model_pdb='model.pdb', template_pdb='template.pdb',
-                        alignment='seq.ali', log='homology.log')
-    step('完成: 模板 %s_%s 链%s 一致性 %s%%, DOPE %.0f' % (
-        job['homology']['template'], job['homology']['entity'],
-        job['homology']['chain'],
-        ('%.1f' % (job['homology']['identity'] * 100)) if job['homology']['identity'] else '?',
-        job['homology']['dope']))
-    return job['homology']
+            job['status'] = 'failed'
+            job['error'] = _err_text(e)
+            _write_error_file(job, e)
+        job['finished'] = time.time()
+        _update_job(job)
+        _persist_job(job)
 
 
 def _worker():
@@ -462,28 +635,26 @@ def _worker():
             _wake.clear()
             continue
         job = _jobs[jid]
+        _persist_job(job)   # running checkpoint: lets restart recovery mark it interrupted
         try:
-            if job.get('kind') == 'homology':
-                _homology(job)
-            else:
+            with pvdb_sso.job_lease('docking', job.get('user_id') or ''):
                 _dock(job)
             job['status'] = 'done'
         except subprocess.TimeoutExpired:
             job['status'] = 'failed'
-            job['error'] = ('建模超时(>%ds)' % HOMOLOGY_TIMEOUT
-                            if job.get('kind') == 'homology' else '对接超时(>%ds)' % JOB_TIMEOUT)
+            job['error'] = '对接超时(>%ds)' % JOB_TIMEOUT
+            try:
+                d = _job_dir_for(job)
+                (d / 'error.txt').write_text('对接超时(>%ds)\n' % JOB_TIMEOUT, encoding='utf-8')
+            except Exception:
+                pass
         except Exception as e:
             job['status'] = 'failed'
-            job['error'] = str(e)[:600]
+            job['error'] = _err_text(e)
+            _write_error_file(job, e)
         job['finished'] = time.time()
-        try:
-            (JOBS / jid / 'result.json').write_text(
-                json.dumps({k: v for k, v in job.items() if k != 'steps'}, ensure_ascii=False),
-                encoding='utf-8')
-            (JOBS / jid / 'steps.json').write_text(
-                json.dumps(job.get('steps', []), ensure_ascii=False), encoding='utf-8')
-        except Exception:
-            pass
+        _update_job(job)
+        _persist_job(job)
         _trim()
         _wake.set()
 
@@ -491,19 +662,33 @@ def _trim():
     with _lock:
         done = sorted([j for j in _jobs.values() if j['status'] in ('done', 'failed', 'cancelled')],
                       key=lambda x: x.get('finished') or 0)
+        now = time.time()
         while len(_jobs) > MAX_KEEP and done:
             old = done.pop(0)
+            young = (now - (old.get('finished') or 0)) < JOB_TTL
+            if young and len(_jobs) <= MAX_KEEP_HARD:
+                break          # 3 天内的任务号一律保留(超出硬上限才让位)
             _jobs.pop(old['id'], None)
-            shutil.rmtree(JOBS / old['id'], ignore_errors=True)
+            if young:
+                continue       # 只释放内存，磁盘结果保留到 JOB_TTL
+            if pvdb_jobs is not None:
+                try:
+                    pvdb_jobs.remove_job('docking', old['id'])
+                except Exception:
+                    pass
+            shutil.rmtree(_job_dir_for(old), ignore_errors=True)
 
 @app.post('/api/dock')
-async def dock(receptor: UploadFile = File(...), ligand: UploadFile = File(...)):
+async def dock(request: Request, receptor: UploadFile = File(...), ligand: UploadFile = File(...)):
+    denied = _quota_gate(request, 1)
+    if denied:
+        return denied
     rdata = await receptor.read()
     ldata = await ligand.read()
     if len(rdata) > MAX_BYTES or len(ldata) > MAX_BYTES:
         return JSONResponse({'error': '文件超过 20MB 上限'}, status_code=400)
     jid = uuid.uuid4().hex[:10]
-    d = JOBS / jid
+    d = _job_dir(jid, _owner(request))
     d.mkdir(parents=True, exist_ok=True)
     ok, err = _norm_receptor(rdata, d)
     if not ok:
@@ -513,10 +698,13 @@ async def dock(receptor: UploadFile = File(...), ligand: UploadFile = File(...))
         return JSONResponse({'error': err}, status_code=400)
     job = dict(id=jid, kind='dock', status='queued', created=time.time(), steps=[],
                scores=[], files={}, box=None, error='',
-               receptor=receptor.filename, ligand=ligand.filename)
+               receptor=receptor.filename, ligand=ligand.filename,
+               user_id=_sso_uid(request), owner=_owner(request))
     with _lock:
         _jobs[jid] = job
         _pending.append(jid)
+    _persist_job(job)
+    _register_job(request, job)
     _wake.set()
     return {'job_id': jid, 'queue_position': _pos(jid)}
 
@@ -526,10 +714,46 @@ def _pos(jid):
             return _pending.index(jid) + 1
     return 0
 
+
+@app.post('/api/prep')
+async def prep(request: Request, receptor: UploadFile = File(...), ligand: UploadFile = File(...)):
+    """WASM 模式: 只做受体/配体 → PDBQT + 盒子, 浏览器取文件后本地跑 Vina."""
+    denied = _quota_gate(request, 1)
+    if denied:
+        return denied
+    rdata = await receptor.read()
+    ldata = await ligand.read()
+    if len(rdata) > MAX_BYTES or len(ldata) > MAX_BYTES:
+        return JSONResponse({'error': '文件超过 20MB 上限'}, status_code=400)
+    jid = uuid.uuid4().hex[:10]
+    d = _job_dir(jid, _owner(request))
+    d.mkdir(parents=True, exist_ok=True)
+    ok, err = _norm_receptor(rdata, d)
+    if not ok:
+        shutil.rmtree(d, ignore_errors=True)
+        return JSONResponse({'error': err}, status_code=400)
+    lpath, err = _norm_ligand(ldata, ligand.filename or 'ligand.sdf', d, 'ligand')
+    if lpath is None:
+        shutil.rmtree(d, ignore_errors=True)
+        return JSONResponse({'error': err}, status_code=400)
+
+    job = dict(id=jid, kind='prep', status='running', created=time.time(),
+               started=time.time(), steps=[], scores=[], files={}, box=None,
+               error='', receptor=receptor.filename, ligand=ligand.filename,
+               user_id=_sso_uid(request), owner=_owner(request))
+    _jobs[jid] = job
+    _register_job(request, job)
+    await asyncio.to_thread(_prep_sync, job)
+    _update_job(job)
+    if job['status'] != 'done':
+        return JSONResponse({'error': job.get('error') or '准备失败'}, status_code=500)
+    return {'job_id': jid, 'box': job['box'], 'files': job['files'],
+            'steps': job['steps'], 'engine': 'wasm-vina-1.2.7-single'}
+
 @app.get('/api/job/{jid}')
-async def job_status(jid: str):
+async def job_status(jid: str, request: Request):
     j = _jobs.get(jid)
-    if not j:
+    if not j or not _can_read_job(request, j):
         return JSONResponse({'error': 'job not found'}, status_code=404)
     return dict(id=j['id'], kind=j.get('kind', 'dock'), status=j['status'], steps=j['steps'],
                 scores=j['scores'], box=j['box'], files=j['files'], error=j['error'],
@@ -540,7 +764,7 @@ async def job_status(jid: str):
 
 def _ensure_complex(jid):
     """后处理: 受体 + Top pose 合成复合物 PDB(配体为 HETATM/LIG), 缓存."""
-    d = JOBS / jid
+    d = _resolve_job_dir(jid)
     if not (d / 'poses.sdf').exists() or not (d / 'receptor.pdb').exists():
         return None, 'job 尚未完成或结果已清理'
     out = d / 'complex.pdb'
@@ -568,7 +792,7 @@ def _ensure_complex(jid):
 
 def _ensure_diagram(jid):
     """后处理: 生成 2D 相互作用图(PNG, 缓存); 返回 (path, error)."""
-    d = JOBS / jid
+    d = _resolve_job_dir(jid)
     if not (d / 'poses.sdf').exists() or not (d / 'receptor.pdb').exists():
         return None, 'job 尚未完成或结果已清理'
     out = d / 'diagram2d.png'
@@ -634,7 +858,7 @@ def _dist(a, b):
 def _interactions_for_pose(jid, pose=0):
     """受体–配体残基互作: 氢键/疏水/π堆积/离子, 供 3D 虚线与残基表使用."""
     from rdkit import Chem
-    d = JOBS / jid
+    d = _resolve_job_dir(jid)
     mols = [m for m in Chem.SDMolSupplier(str(d / 'poses.sdf'), removeHs=False, sanitize=False)
             if m is not None]
     if not mols:
@@ -732,8 +956,11 @@ def _interactions_for_pose(jid, pose=0):
 
 
 @app.get('/api/job/{jid}/interactions')
-async def job_interactions(jid: str, pose: int = 0):
-    if not (JOBS / jid / 'poses.sdf').exists():
+async def job_interactions(jid: str, request: Request, pose: int = 0):
+    j = _jobs.get(jid)
+    if not j or not _can_read_job(request, j):
+        return JSONResponse({'error': 'job not found'}, status_code=404)
+    if not (_resolve_job_dir(jid) / 'poses.sdf').exists():
         return JSONResponse({'error': 'job 尚未完成或结果已清理'}, status_code=404)
     key = (jid, int(pose))
     if key not in _INTER_CACHE:
@@ -748,7 +975,10 @@ async def job_interactions(jid: str, pose: int = 0):
 
 
 @app.get('/api/job/{jid}/{fname}')
-async def job_file(jid: str, fname: str):
+async def job_file(jid: str, fname: str, request: Request):
+    j = _jobs.get(jid)
+    if not j or not _can_read_job(request, j):
+        return JSONResponse({'error': 'job not found'}, status_code=404)
     if fname == 'diagram2d':
         out, err = _ensure_diagram(jid)
         if err:
@@ -759,17 +989,18 @@ async def job_file(jid: str, fname: str):
         if err:
             return JSONResponse({'error': err}, status_code=404 if '尚未完成' in err else 500)
         return FileResponse(str(out), media_type='chemical/x-pdb', filename='complex.pdb')
-    allowed = {'poses.sdf', 'receptor.pdb', 'vina.log', 'ligand.sdf', 'poses.pdbqt',
-               'model.pdb', 'template.pdb', 'seq.ali', 'homology.log'}
+    allowed = {'poses.sdf', 'receptor.pdb', 'vina.log', 'vina_meta.json', 'error.txt',
+               'error_traceback.txt', 'ligand.sdf', 'poses.pdbqt',
+               'receptor.pdbqt', 'ligand.pdbqt'}
     if fname not in allowed:
         return JSONResponse({'error': 'not allowed'}, status_code=403)
-    p = JOBS / jid / fname
+    p = _resolve_job_dir(jid) / fname
     if not p.exists():
         return JSONResponse({'error': 'no such file'}, status_code=404)
     return FileResponse(str(p), filename=fname)
 
 @app.post('/api/dock_batch')
-async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile] = File(...)):
+async def dock_batch(request: Request, receptor: UploadFile = File(...), ligands: list[UploadFile] = File(...)):
     """一个受体 + 多个配体(可多文件/多记录 SDF, 总计 ≤10), 各自排队出分."""
     rdata = await receptor.read()
     if len(rdata) > MAX_BYTES:
@@ -800,54 +1031,31 @@ async def dock_batch(receptor: UploadFile = File(...), ligands: list[UploadFile]
     if len(items) > 10:
         items = items[:10]
 
+    denied = _quota_gate(request, len(items))
+    if denied:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        return denied
+
     jobs = []
     for label, ldata in items:
         jid = uuid.uuid4().hex[:10]
-        d = JOBS / jid
+        d = _job_dir(jid, _owner(request))
         d.mkdir(parents=True, exist_ok=True)
         (d / 'receptor.pdb').write_bytes(rec_pdb)
         (d / 'ligand.sdf').write_bytes(ldata)
         job = dict(id=jid, kind='dock', status='queued', created=time.time(), steps=[],
                    scores=[], files={}, box=None, error='',
-                   receptor=receptor.filename, ligand=label + '.sdf')
+                   receptor=receptor.filename, ligand=label + '.sdf',
+                   user_id=_sso_uid(request), owner=_owner(request))
         with _lock:
             _jobs[jid] = job
             _pending.append(jid)
+        _persist_job(job)
+        _register_job(request, job)
         jobs.append({'label': label, 'job_id': jid})
     _wake.set()
     shutil.rmtree(tmp_dir, ignore_errors=True)
     return {'count': len(jobs), 'jobs': jobs}
-
-
-@app.post('/api/homology')
-async def homology_submit(body: dict):
-    """序列同源建模: 清洗校验 -> 排队 -> RCSB 找模板 -> MODELLER -> model.pdb."""
-    name = (body.get('name') or '').strip()[:40] or 'target'
-    seq = _clean_sequence(body.get('sequence') or '')
-    if len(seq) < 30:
-        return JSONResponse({'error': '序列太短(清洗后 %d aa, 需 >= 30 aa)。'
-                             '请粘贴氨基酸序列(FASTA 或纯序列均可)' % len(seq)}, status_code=400)
-    if len(seq) > 3000:
-        return JSONResponse({'error': '序列太长(%d aa, 上限 3000)' % len(seq)}, status_code=400)
-    if set(seq) <= _DNA and not (set(seq) - _DNA):
-        return JSONResponse({'error': '看起来是核酸序列(仅 ACGTUN)——同源建模需要氨基酸序列'}, status_code=400)
-    if set(seq) - _AA:
-        bad = sorted(set(seq) - _AA)[:8]
-        return JSONResponse({'error': '含非标准氨基酸字符: %s' % ' '.join(bad)}, status_code=400)
-    jid = uuid.uuid4().hex[:10]
-    d = JOBS / jid
-    d.mkdir(parents=True, exist_ok=True)
-    (d / 'seq.fa').write_text('>seq\n' + seq + '\n', encoding='utf-8')
-    (d / 'target.json').write_text(json.dumps(
-        dict(name=name, length=len(seq)), ensure_ascii=False), encoding='utf-8')
-    job = dict(id=jid, kind='homology', status='queued', created=time.time(), steps=[],
-               scores=[], files={}, box=None, error='',
-               receptor=name + ' (同源建模)', ligand='')
-    with _lock:
-        _jobs[jid] = job
-        _pending.append(jid)
-    _wake.set()
-    return {'job_id': jid, 'queue_position': _pos(jid), 'length': len(seq)}
 
 
 @app.post('/api/depict')
@@ -899,6 +1107,424 @@ _species_cache = {'map': None}
 _index_cache = {'maps': None}
 _protname_cache = {'map': None}
 _struct_meta_cache = {}
+
+# ── Research Tools (PVDCDB /tools reproduction) ──────────────────────────────
+# PVDCDB upstream API used for six-model activity prediction and target search.
+# Similarity search runs locally with RDKit against the bundled PVDCDB molecule
+# index (24,920 Morgan fingerprints) and falls back to the upstream API.
+PVDCDB_API = os.environ.get(
+    'PVDCDB_API', 'https://dpai.ccnu.edu.cn/PVDCDB/api').rstrip('/')
+TOOLS_TIMEOUT = int(os.environ.get('DOCKING_TOOLS_TIMEOUT', '180'))
+TOOLS_CACHE_TTL = int(os.environ.get('DOCKING_TOOLS_CACHE_TTL', '3600'))
+_TOOLS_CACHE = {}
+_TOOLS_CACHE_MAX = 128
+_tools_cache_lock = threading.Lock()
+
+MODEL_META = {
+    'rows_used': 3097,
+    'unique_viruses': 15,
+    'unique_compounds': 1251,
+    'holdout_metrics': [
+        {'split': 'train', 'roc_auc': 0.9981973349790094, 'mcc': 0.9061194603555814},
+        {'split': 'validation', 'roc_auc': 0.8797476586888657, 'mcc': 0.6203319217312161},
+        {'split': 'test', 'roc_auc': 0.8525153905348212, 'mcc': 0.48399702248207466},
+    ],
+}
+
+SUPPORTED_VIRUSES = [
+    {'public_id': 'AVD-V00913', 'model_virus_id': 'virus:name:carnation_etched_ring_virus', 'display_name': 'Carnation etched ring virus', 'family': 'Caulimoviridae', 'genus': 'Caulimovirus', 'pair_rows': 4, 'active_rate': 1},
+    {'public_id': 'AVD-V00914', 'model_virus_id': 'virus:name:carnation_italian_ringspot_virus', 'display_name': 'Carnation Italian ringspot virus', 'family': 'Tombusviridae', 'genus': 'Tombusvirus', 'pair_rows': 4, 'active_rate': 0.5},
+    {'public_id': 'AVD-V00915', 'model_virus_id': 'virus:name:carnation_latent_virus', 'display_name': 'Carnation latent virus', 'family': 'Betaflexiviridae', 'genus': 'Carlavirus', 'pair_rows': 4, 'active_rate': 0.5},
+    {'public_id': 'AVD-V00916', 'model_virus_id': 'virus:name:carnation_mottle_virus', 'display_name': 'Carnation mottle virus', 'family': 'Tombusviridae', 'genus': 'Alphacarmovirus', 'pair_rows': 4, 'active_rate': 0.5},
+    {'public_id': 'AVD-V00919', 'model_virus_id': 'virus:name:carnation_ringspot_virus', 'display_name': 'Carnation ringspot virus', 'family': 'Tombusviridae', 'genus': 'Dianthovirus', 'pair_rows': 4, 'active_rate': 0.5},
+    {'public_id': 'AVD-V00921', 'model_virus_id': 'virus:name:carnation_vein_mottle_virus', 'display_name': 'Carnation vein mottle virus', 'family': 'Potyviridae', 'genus': 'Potyvirus', 'pair_rows': 4, 'active_rate': 1},
+    {'public_id': 'AVD-V01729', 'model_virus_id': 'virus:name:emaravirus_fici', 'display_name': 'Emaravirus fici', 'family': 'Fimoviridae', 'genus': 'Emaravirus', 'pair_rows': 2, 'active_rate': 0},
+    {'public_id': 'AVD-V02551', 'model_virus_id': 'virus:name:maize_chlorotic_mottle_virus', 'display_name': 'Maize chlorotic mottle virus', 'family': 'Tombusviridae', 'genus': 'Machlomovirus', 'pair_rows': 6, 'active_rate': 0.3333333333333333},
+    {'public_id': 'AVD-V03523', 'model_virus_id': 'virus:name:potato_virus_x', 'display_name': 'Potato virus X', 'family': 'Alphaflexiviridae', 'genus': 'Potexvirus', 'pair_rows': 22, 'active_rate': 0.36363636363636365},
+    {'public_id': 'AVD-V04234', 'model_virus_id': 'virus:name:tenuivirus_oryzaclavatae', 'display_name': 'Tenuivirus oryzaclavatae', 'family': 'Phenuiviridae', 'genus': 'Tenuivirus', 'pair_rows': 38, 'active_rate': 0.02631578947368421},
+    {'public_id': 'AVD-V04297', 'model_virus_id': 'virus:name:tobacco_mosaic_virus', 'display_name': 'Tobacco mosaic virus', 'family': 'Virgaviridae', 'genus': 'Tobamovirus', 'pair_rows': 1181, 'active_rate': 0.17527519051651144},
+    {'public_id': 'AVD-V04298', 'model_virus_id': 'virus:name:tobacco_mosaic_virus_strain_06', 'display_name': 'Tobacco mosaic virus strain 06', 'family': 'Virgaviridae', 'genus': 'Tobamovirus', 'pair_rows': 456, 'active_rate': 0.40789473684210525},
+    {'public_id': 'AVD-V04301', 'model_virus_id': 'virus:name:tobacco_mosaic_virus_strain_er', 'display_name': 'Tobacco mosaic virus strain ER', 'family': 'Virgaviridae', 'genus': 'Tobamovirus', 'pair_rows': 456, 'active_rate': 0.40789473684210525},
+    {'public_id': 'AVD-V04302', 'model_virus_id': 'virus:name:tobacco_mosaic_virus_strain_hr', 'display_name': 'Tobacco mosaic virus strain HR', 'family': 'Virgaviridae', 'genus': 'Tobamovirus', 'pair_rows': 456, 'active_rate': 0.40789473684210525},
+    {'public_id': 'AVD-V04306', 'model_virus_id': 'virus:name:tobacco_mosaic_virus_strain_om', 'display_name': 'Tobacco mosaic virus strain OM', 'family': 'Virgaviridae', 'genus': 'Tobamovirus', 'pair_rows': 456, 'active_rate': 0.40789473684210525},
+]
+
+PVDCDB_DATA_DIR = Path(os.environ.get(
+    'DOCKING_PVDCDB_DATA', str(REPO_DIR / 'docs' / 'data')))
+_sim_state = {
+    'lock': threading.Lock(), 'attempted': False, 'ready': False,
+    'error': '', 'gen': None, 'fps': [], 'recs': [],
+}
+
+
+def _tools_cache_get(key):
+    with _tools_cache_lock:
+        item = _TOOLS_CACHE.get(key)
+        if not item:
+            return None
+        ts, val = item
+        if time.time() - ts > TOOLS_CACHE_TTL:
+            _TOOLS_CACHE.pop(key, None)
+            return None
+        return val
+
+
+def _tools_cache_put(key, val):
+    with _tools_cache_lock:
+        _TOOLS_CACHE[key] = (time.time(), val)
+        if len(_TOOLS_CACHE) > _TOOLS_CACHE_MAX:
+            for k in list(_TOOLS_CACHE)[:len(_TOOLS_CACHE) - _TOOLS_CACHE_MAX]:
+                _TOOLS_CACHE.pop(k, None)
+
+
+def _http_json(url, payload=None, timeout=60):
+    headers = {'Accept': 'application/json',
+               'User-Agent': 'PlantVirusDB-ResearchTools/1.0'}
+    data = None
+    if payload is not None:
+        data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+        headers['Content-Type'] = 'application/json'
+    req = urllib.request.Request(
+        url, data=data, headers=headers,
+        method='POST' if payload is not None else 'GET')
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode('utf-8'))
+
+
+def _upstream_post(path, payload, timeout=None):
+    return _http_json(PVDCDB_API + path, payload,
+                      timeout=timeout or TOOLS_TIMEOUT)
+
+
+def _cached_upstream_post(path, payload, timeout=None):
+    key = hashlib.md5((
+        path + '|' + json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    ).encode('utf-8')).hexdigest()
+    hit = _tools_cache_get(key)
+    if hit is not None:
+        return hit
+    data = _upstream_post(path, payload, timeout=timeout)
+    if isinstance(data, dict) and data.get('success', True):
+        _tools_cache_put(key, data)
+    return data
+
+
+def _tools_err_text(exc):
+    if isinstance(exc, urllib.error.HTTPError):
+        try:
+            body = exc.read().decode('utf-8', errors='replace')[:300]
+        except Exception:
+            body = ''
+        return 'upstream HTTP %s%s' % (exc.code, (': ' + body) if body else '')
+    if isinstance(exc, urllib.error.URLError):
+        return 'upstream unreachable: %s' % (exc.reason,)
+    return (str(exc) or exc.__class__.__name__)[:300]
+
+
+def _build_sim_index():
+    from rdkit import Chem
+    from rdkit.Chem import rdFingerprintGenerator
+    meta = json.loads(
+        (PVDCDB_DATA_DIR / 'pvdcdb_molecules.json').read_text(encoding='utf-8'))
+    codes = meta.get('codes') or {}
+    scope_codes = codes.get('scope') or {}
+    type_codes = codes.get('molecule_type') or {}
+    details = {}
+    for f in sorted((PVDCDB_DATA_DIR / 'pvdcdb_mol_detail').glob('*.json')):
+        try:
+            details.update(json.loads(f.read_text(encoding='utf-8')))
+        except Exception:
+            continue
+    gen = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+    fps, recs = [], []
+    for row in meta.get('molecules') or []:
+        if len(row) < 14:
+            continue
+        (mid, name, scope, mtype, formula, mw, pubchem, chembl,
+         vc, ar, act, tc, _has_str, pub) = row[:14]
+        det = details.get(mid) or {}
+        smi = det.get('smiles')
+        if not smi:
+            continue
+        mol = Chem.MolFromSmiles(smi)
+        if mol is None:
+            continue
+        fps.append(gen.GetFingerprint(mol))
+        recs.append({
+            'id': mid, 'name': name,
+            'scope': scope_codes.get(scope, scope),
+            'type': type_codes.get(mtype, mtype),
+            'formula': formula, 'mw': mw,
+            'pubchem_cid': pubchem, 'chembl_id': chembl,
+            'virus_count': vc, 'activity_rows': ar, 'active_rows': act,
+            'target_count': tc, 'public_id': pub, 'smiles': smi,
+        })
+    return gen, fps, recs
+
+
+def _ensure_sim_index():
+    st = _sim_state
+    if st['ready']:
+        return st
+    if st['error']:
+        raise RuntimeError(st['error'])
+    with st['lock']:
+        if st['ready']:
+            return st
+        if st['error']:
+            raise RuntimeError(st['error'])
+        try:
+            gen, fps, recs = _build_sim_index()
+        except Exception as exc:
+            st['attempted'] = True
+            st['error'] = _tools_err_text(exc)
+            raise RuntimeError(st['error'])
+        st['gen'], st['fps'], st['recs'] = gen, fps, recs
+        st['attempted'] = True
+        st['ready'] = True
+        return st
+
+
+def _mol_svg(smiles, w=160, h=110):
+    try:
+        from rdkit import Chem
+        from rdkit.Chem.Draw import rdMolDraw2D
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None:
+            return ''
+        draw = rdMolDraw2D.MolDraw2DSVG(w, h)
+        try:
+            draw.drawOptions().addStereoAnnotation = False
+        except Exception:
+            pass
+        draw.DrawMolecule(mol)
+        draw.FinishDrawing()
+        svg = draw.GetDrawingText()
+        for head in ("<?xml version='1.0' encoding='iso-8859-1'?>",
+                     '<?xml version="1.0" encoding="iso-8859-1"?>'):
+            if svg.startswith(head):
+                svg = svg[len(head):].lstrip()
+        return svg
+    except Exception:
+        return ''
+
+
+def _local_similarity(payload):
+    from rdkit import Chem, DataStructs
+    smiles = str(payload.get('smiles') or '').strip()
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        raise ValueError('Invalid SMILES string')
+    st = _ensure_sim_index()
+    qfp = st['gen'].GetFingerprint(mol)
+    sims = DataStructs.BulkTanimotoSimilarity(qfp, st['fps'])
+
+    def _num(v):
+        if v is None:
+            return None
+        s = str(v).strip()
+        if not s:
+            return None
+        try:
+            return float(s)
+        except Exception:
+            return None
+
+    threshold = _num(payload.get('thresholds'))
+    threshold = 0.35 if threshold is None else max(0.0, min(1.0, threshold))
+    mw_lo = _num(payload.get('molecular_weight_start'))
+    mw_hi = _num(payload.get('molecular_weight_end'))
+    min_rows = _num(payload.get('min_activity_rows'))
+    require_active = str(payload.get('require_active') or '').lower() in (
+        '1', 'true', 'yes', 'on')
+    min_active = _num(payload.get('min_active_rows'))
+    legacy_active = _num(payload.get('active_rows'))
+    if legacy_active is not None and legacy_active > 0:
+        min_active = max(min_active or 0, legacy_active)
+    if require_active:
+        min_active = max(min_active or 0, 1)
+
+    hits = []
+    for sim, rec in zip(sims, st['recs']):
+        if sim < threshold:
+            continue
+        mw = rec.get('mw')
+        if mw_lo is not None and (mw is None or mw < mw_lo):
+            continue
+        if mw_hi is not None and (mw is None or mw > mw_hi):
+            continue
+        if min_rows is not None and (rec.get('activity_rows') or 0) < min_rows:
+            continue
+        if min_active is not None and (rec.get('active_rows') or 0) < min_active:
+            continue
+        hits.append((float(sim), rec))
+    hits.sort(key=lambda x: (-x[0], x[1].get('name') or ''))
+
+    total = len(hits)
+    try:
+        page = max(1, int(payload.get('current_page') or 1))
+    except Exception:
+        page = 1
+    try:
+        size = int(payload.get('page_size') or 25)
+    except Exception:
+        size = 25
+    size = max(1, min(100, size))
+    rows = []
+    for sim, rec in hits[(page - 1) * size: page * size]:
+        rows.append({
+            'uuid': rec['id'],
+            'display_name': rec['name'],
+            'preferred_name': rec['name'],
+            'scope': rec.get('scope') or '',
+            'public_id': rec.get('public_id') or '',
+            'molecule_public_id': rec['id'],
+            'molecular_formula': rec.get('formula'),
+            'molecular_weight': rec.get('mw'),
+            'molecule_type': rec.get('type') or '',
+            'molecule_class': None,
+            'data_source_type': '1',
+            'virus_count': str(rec.get('virus_count') or 0),
+            'activity_rows': str(rec.get('activity_rows') or 0),
+            'active_rows': str(rec.get('active_rows') or 0),
+            'target_count': str(rec.get('target_count') or 0),
+            'best_inhibition_pct': None,
+            'structure_image_url': '',
+            'structure_svg': _mol_svg(rec['smiles']),
+            'portal_detail_url': '',
+            'view_count': '0',
+            'similarity_score': round(sim, 4),
+            'smiles': rec['smiles'],
+        })
+    return {
+        'success': True, 'source': 'local-rdkit',
+        'msg': ['Select successfully!'],
+        'data': rows, 'total_num': total,
+        'current_page': page, 'page_size': size,
+    }
+
+
+@app.post('/api/tools/predict')
+async def tools_predict(body: dict):
+    smiles = str(body.get('smiles') or '').strip()
+    if not smiles:
+        return JSONResponse({'success': False, 'msg': 'Enter a SMILES string first.'},
+                            status_code=400)
+    if len(smiles) > 2000:
+        return JSONResponse({'success': False, 'msg': 'SMILES string is too long.'},
+                            status_code=400)
+    payload = {
+        'smiles': smiles,
+        'virus_id': str(body.get('virus_id') or ''),
+        'novel_only': bool(body.get('novel_only')),
+    }
+    try:
+        data = await asyncio.to_thread(
+            _cached_upstream_post, '/tool/predict_six_model_activity', payload)
+    except Exception as exc:
+        return JSONResponse({'success': False, 'msg': _tools_err_text(exc)},
+                            status_code=502)
+    return data
+
+
+@app.post('/api/tools/similarity')
+async def tools_similarity(body: dict):
+    smiles = str(body.get('smiles') or '').strip()
+    if not smiles:
+        return JSONResponse({'success': False, 'msg': 'Enter a SMILES string first.'},
+                            status_code=400)
+    if len(smiles) > 2000:
+        return JSONResponse({'success': False, 'msg': 'SMILES string is too long.'},
+                            status_code=400)
+    payload = {
+        'smiles': smiles,
+        'thresholds': str(body.get('thresholds') if body.get('thresholds') is not None else 0.35),
+        'page_size': str(body.get('page_size') or 25),
+        'current_page': str(body.get('current_page') or 1),
+        'molecular_weight_start': str(body.get('molecular_weight_start') or ''),
+        'molecular_weight_end': str(body.get('molecular_weight_end') or ''),
+        'min_activity_rows': str(body.get('min_activity_rows') or ''),
+        'min_active_rows': str(body.get('min_active_rows') or ''),
+        'active_rows': str(body.get('active_rows') or ''),
+        'require_active': bool(body.get('require_active')),
+    }
+    try:
+        data = await asyncio.to_thread(_local_similarity, payload)
+    except Exception as exc:
+        # Fall back to the upstream similarity endpoint if the local RDKit
+        # index is unavailable or the SMILES could not be parsed locally.
+        upstream_payload = {
+            'smiles': payload['smiles'],
+            'thresholds': payload['thresholds'],
+            'page_size': payload['page_size'],
+            'current_page': payload['current_page'],
+            'molecular_weight_start': payload['molecular_weight_start'],
+            'molecular_weight_end': payload['molecular_weight_end'],
+            'active_rows': payload['active_rows'],
+        }
+        try:
+            data = await asyncio.to_thread(
+                _cached_upstream_post, '/tool/similarity_search_plant',
+                upstream_payload, TOOLS_TIMEOUT)
+        except Exception as exc2:
+            return JSONResponse(
+                {'success': False,
+                 'msg': _tools_err_text(exc2) or _tools_err_text(exc)},
+                status_code=502)
+    return data
+
+
+@app.post('/api/tools/targets')
+async def tools_targets(body: dict):
+    keywords = str(body.get('keywords') or '').strip()
+    payload = {
+        'current_page': str(body.get('current_page') or 1),
+        'page_size': str(body.get('page_size') or 12),
+        'order': str(body.get('order') or ''),
+        'order_type': body.get('order_type') or 0,
+        'keywords': keywords,
+        'virus_public_id': str(body.get('virus_public_id') or ''),
+        'virus_source_id': str(body.get('virus_source_id') or ''),
+        'structure_source': str(body.get('structure_source') or ''),
+        'pdb_id': str(body.get('pdb_id') or ''),
+        'alphafold_entry_id': str(body.get('alphafold_entry_id') or ''),
+        'organism_tax_id': str(body.get('organism_tax_id') or ''),
+        'public_id': str(body.get('public_id') or ''),
+    }
+    try:
+        data = await asyncio.to_thread(
+            _cached_upstream_post,
+            '/integrated_target_structure_full/get_public_data_list', payload)
+    except Exception as exc:
+        return JSONResponse({'success': False, 'msg': _tools_err_text(exc)},
+                            status_code=502)
+    return data
+
+
+def _try_prewarm_sim():
+    try:
+        _ensure_sim_index()
+    except Exception:
+        pass
+
+
+@app.get('/api/tools/status')
+async def tools_status():
+    if (not _sim_state['ready'] and not _sim_state['attempted']
+            and os.environ.get('DOCKING_TOOLS_PREWARM', '1') != '0'):
+        threading.Thread(target=_try_prewarm_sim, daemon=True).start()
+    return {
+        'success': True,
+        'online': True,
+        'model': MODEL_META,
+        'supported_viruses': SUPPORTED_VIRUSES,
+        'similarity': {
+            'ready': bool(_sim_state['ready']),
+            'error': _sim_state['error'],
+            'engine': 'RDKit Morgan radius 2 / 2048-bit Tanimoto (local index)',
+        },
+        'upstream': PVDCDB_API,
+    }
 
 
 def _best_labels():
@@ -1190,9 +1816,10 @@ async def receptor_file(src: str, id: str):
     return FileResponse(str(p), filename=hit['file'])
 
 @app.post('/api/batch_chart')
-async def batch_chart(body: dict):
+async def batch_chart(body: dict, request: Request):
     """批量任务 Top 分数条形图(服务端 matplotlib 生成, 按 job 组合缓存)."""
-    ids = [x for x in body.get('job_ids', []) if x in _jobs]
+    ids = [x for x in body.get('job_ids', [])
+           if x in _jobs and _can_read_job(request, _jobs[x])]
     labels, values = [], []
     for jid in ids:
         j = _jobs[jid]
@@ -1225,30 +1852,72 @@ async def batch_chart(body: dict):
 
 @app.get('/api/health')
 async def health():
+    running = sum(1 for j in _jobs.values() if j.get('status') == 'running')
     return dict(ok=True, vina=Path(VINA).exists(), jobs=len(_jobs),
-                queued=len(_pending), time=_now())
+                queued=len(_pending), running=running, time=_now())
+
+
+@app.get('/whoami')
+async def whoami(request: Request):
+    user = _sso_user(request)
+    return {"logged_in": bool(user),
+            "uid": (user or {}).get('uid'),
+            "email": (user or {}).get('email') or ""}
 
 def _load_history():
     """服务重启后恢复磁盘上仍保留的任务(结果可继续下载/后处理)."""
     if not JOBS.exists():
         return
-    for d in sorted(JOBS.iterdir()):
-        if not d.is_dir():
+    for entry in sorted(JOBS.iterdir()):
+        if not entry.is_dir():
             continue
-        rj = d / 'result.json'
-        if not rj.exists():
-            continue
-        try:
-            j = json.loads(rj.read_text(encoding='utf-8'))
-            sj = d / 'steps.json'
-            j['steps'] = json.loads(sj.read_text(encoding='utf-8')) if sj.exists() else []
-            j.setdefault('id', d.name)
-            j.setdefault('kind', 'dock')
-            if j.get('status') not in ('done', 'failed', 'cancelled'):
-                j['status'] = 'done'
-            _jobs[d.name] = j
-        except Exception:
-            continue
+        if (entry / 'result.json').exists():
+            candidates = [entry]
+        else:
+            try:
+                candidates = [d for d in entry.iterdir()
+                              if d.is_dir() and (d / 'result.json').exists()]
+            except OSError:
+                continue
+        for d in candidates:
+            rj = d / 'result.json'
+            try:
+                j = json.loads(rj.read_text(encoding='utf-8'))
+                sj = d / 'steps.json'
+                j['steps'] = json.loads(sj.read_text(encoding='utf-8')) if sj.exists() else []
+                j.setdefault('id', d.name)
+                j.setdefault('kind', 'dock')
+                if j.get('status') not in ('done', 'failed', 'cancelled'):
+                    # Job was queued/running when the service stopped/restarted:
+                    # never report it as done; mark it interrupted with a clear reason.
+                    old_status = j.get('status') or 'running'
+                    j['status'] = 'failed'
+                    j['error'] = ('服务重启或停止导致任务中断（原状态: %s），请重新提交'
+                                  % old_status)
+                    j['finished'] = j.get('finished') or rj.stat().st_mtime or time.time()
+                    try:
+                        rj.write_text(json.dumps(
+                            {k: v for k, v in j.items() if k != 'steps'}, ensure_ascii=False),
+                            encoding='utf-8')
+                    except Exception:
+                        pass
+                finished = j.get('finished') or j.get('created') or 0
+                if finished and time.time() - float(finished) > JOB_TTL:
+                    shutil.rmtree(d, ignore_errors=True)
+                    if d.parent != JOBS:
+                        try:
+                            if not any(d.parent.iterdir()):
+                                d.parent.rmdir()
+                        except OSError:
+                            pass
+                    continue
+                # 2026-12-07: homology moved to structure-api. Ignore any old
+                # homology job dirs still lying under /opt/docking/jobs.
+                if j.get('kind') == 'homology' or 'homology' in j:
+                    continue
+                _jobs[d.name] = j
+            except Exception:
+                continue
 
 _load_history()
 threading.Thread(target=_worker, daemon=True).start()

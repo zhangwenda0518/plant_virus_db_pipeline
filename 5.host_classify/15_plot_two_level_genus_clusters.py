@@ -237,7 +237,7 @@ def render(out,stem,islands,genus_rows,title,subtitle):
                 for c in categories if c!="Plant"]
     fig.legend(handles=handles,loc="lower center",bbox_to_anchor=(.5,.065),ncol=7,fontsize=9,frameon=False)
     fig.text(.04,.038,"Exactly 42 numbered solid outer circles = viral families. Dashed inner circles = host subclusters, not additional families. Dots = viral genera.",fontsize=9,color="#617086")
-    fig.text(.04,.02,"Purple lines link the SAME genus, not different genera. Host-record patterns are not classifier accuracy; genus classifier called accuracy: 92.5% (separate evaluation).",fontsize=9,color="#617086")
+    fig.text(.04,.02,"Purple lines link the SAME genus, not different genera. Host-record patterns are not classifier accuracy; genus classifier accuracy is not independently validated in this release (see REVIEW: HMM leakage; open-set false-call 46-54%).",fontsize=9,color="#617086")
     helpers.save(fig,out/stem)
     table(out/(stem+"_nodes.tsv"),[n for f in islands for n in f["nodes"]])
     table(out/(stem+"_bridges.tsv"),[e for f in islands for e in f["edges"]])
@@ -371,7 +371,7 @@ def main():
 ## 约93%的含义
 
 pipeline/REVIEW.md（2026-11-02）记录属级分类器 5折准确率：
-92.5%（called：有属真值且已给出判断）/91.1%（all：有真值样本）。
+分类器准确率未在本发布包独立验证（REVIEW 记录 HMM 训练集泄漏、开集 false-call 46-54%）。
 这是独立评估指标，不是植物独占属比例，也不是图中绿色点的比例。
 本图不将共享属或非植物宿主记录判为分类错误，也不把绿色比例强制调整成93%。
 
