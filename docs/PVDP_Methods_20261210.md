@@ -283,7 +283,7 @@ RAG 会话另行持久化到 `knowledge_chats.db`，单条内容截断为 20,000
 | 主题 | 主要依据 |
 |---|---|
 | 版本与数字口径 | `docs/data/DATA_VERSION`；`docs/data/NUMBERS.md` |
-| 参考集去重 | `scripts/dedupe_ref_sequences.py`；`REF_DUPLICATE_AUDIT_20261207.md` |
+| 参考集去重 | `scripts/dedupe_ref_sequences.py`；`reports/REF_DUPLICATE_AUDIT_20261207.md` |
 | 聚类参数 | `1.Prepare_plant_virus_pipeline/G2_vclust_cluster.py`；`F4_seqkit_mmseqs_rescue.py` |
 | 注释门槛 | `24.orf_annotation/annotate_engine.py`；`README_REFSET.md` |
 | 引物设计 | `4.virus_primer/step2_design_primers.py`；`lamp_core.py`；`lamp_qc.py` |

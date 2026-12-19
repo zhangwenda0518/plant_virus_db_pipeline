@@ -4541,7 +4541,7 @@ VMR 索引同时按 `Species`（ICTV 双名）与 `Virus name(s)`（俗名，分
 
 ## [2026-11-09] — PVDCDB 症状层并入：4,831 病害、4,870 条病害–症状映射、15 个标准症状类
 
-**背景**：用户追问 PVDCDB（dpai.ccnu.edu.cn/PVDCDB）的症状描述是否已吸收。核对 `PVDCDB_ABSORPTION_20261103.md`：此前只吸收了设计，数据层明确“不复制”，病害–症状映射仍标 🟡。本次补上。
+**背景**：用户追问 PVDCDB（dpai.ccnu.edu.cn/PVDCDB）的症状描述是否已吸收。核对 `reports/PVDCDB_ABSORPTION_20261103.md`：此前只吸收了设计，数据层明确“不复制”，病害–症状映射仍标 🟡。本次补上。
 
 **关键发现：PVDCDB 没有症状文字描述**
 - `symptom_full/*`、`integrated_symptom/*` 等症状实体接口全部 404；
@@ -5383,7 +5383,7 @@ help/resources 旧内联渐变导航回归无损；py 模板 10 个文件 `py_co
 
 **文档同步**：`docs/README.md`、`docs/help/index.html`、`docs/help/uniprot3d.html`、`docs/resources.html`、
 `docs/index.html`（首页卡片「four tabs」→「two tabs」—— 上一轮摘 pipeline 时漏改，本次一并修正）、
-`USER.md`、两个模块 README、`SECURITY_DEPLOY_20261008.md`、`deploy/nginx_full.conf`、`deploy/_new_conf_staging.conf`。
+`USER.md`、两个模块 README、`reports/SECURITY_DEPLOY_20261008.md`、`deploy/nginx_full.conf`、`deploy/_new_conf_staging.conf`。
 
 ---
 
@@ -5407,7 +5407,7 @@ help/resources 旧内联渐变导航回归无损；py 模板 10 个文件 `py_co
   资源卡、`docs/help/uniprot3d.html` 正文里的「Folding pipeline 标签」表述一并去掉。
 - **文档同步**：`docs/README.md`（`/structures3d/` 改「三标签」；`/help/fold.html` 由 301 行改为普通页行）、
   `USER.md`、`14.rvpsd_structures/README.md`（删 pipeline.html 行）、`deploy/nginx_full.conf` 与
-  `deploy/_new_conf_staging.conf` 镜像、`SECURITY_DEPLOY_20261008.md` 的注。
+  `deploy/_new_conf_staging.conf` 镜像、`reports/SECURITY_DEPLOY_20261008.md` 的注。
 - **验收**：验收脚本 `_probe/check_structures3d_ui.py` 断言改为 3 标签，并新增
   「统一入口无 pipeline 按钮」「`#pipeline` 回落 atlas」「`/help/fold.html` 仍是带全站导航条的独立页」
   三条探针。上传的 6 个文件**本地 md5 == 线上 md5**。
@@ -5460,8 +5460,8 @@ help/resources 旧内联渐变导航回归无损；py 模板 10 个文件 `py_co
 
 ## [2026-10-08] — 部署 AI 模块安全加固（SSRF / 服务器 key 回退 / 匿名烧 key / 限流）
 
-**背景**：`AI_MODULE_DB_AUDIT_20261008.md` 审查发现——修复代码都在仓库里，但**线上从未部署**
-（本地=已修版、线上=未修版）。本次按老师三项决策上线。报告：`SECURITY_DEPLOY_20261008.md`。
+**背景**：`reports/AI_MODULE_DB_AUDIT_20261008.md` 审查发现——修复代码都在仓库里，但**线上从未部署**
+（本地=已修版、线上=未修版）。本次按老师三项决策上线。报告：`reports/SECURITY_DEPLOY_20261008.md`。
 
 - **`/api/chat`（primer-web）P0-5 完整部署**：`api_url` 由服务端固定为 DeepSeek 官方地址
   （忽略客户端传入 → 防 SSRF）；**取消服务器 key 回退**（无 key 返回 401，key 必须由浏览器用户自备）；
@@ -5493,7 +5493,7 @@ help/resources 旧内联渐变导航回归无损；py 模板 10 个文件 `py_co
 它是实测值按 ~6.22% 等比缩放的派生值：数学上 `new_plant == floor(new_plant_raw × k)`，
 k 的唯一可行区间 `(0.0622133403, 0.0622172843)`（宽 4e-6）恰含 `7544/121256 = 0.06221548`，
 逐月精确复现；`round()` 无解。全仓库与线上**均无脚本产出该字段**，JSON 也不在 git 内。
-复核报告：`INCREMENTAL_METRIC_AUDIT_20261007.md`。
+复核报告：`reports/INCREMENTAL_METRIC_AUDIT_20261007.md`。
 
 - **数据链三方互证**（运行日志 / 逐月产物 TSV 行数 / JSON 字段完全一致）：
   `scanned` = 去重后扫描数；`new_plant_raw` = 植物病毒命中（当月新入库植物病毒**序列条数**）；
