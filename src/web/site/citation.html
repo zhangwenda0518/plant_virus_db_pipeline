@@ -22,13 +22,6 @@
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;background:#f7fafc;color:#1c2b36;line-height:1.7;margin:0}
 a{color:#1f6fa9}
 a:hover{color:#17553a}
-.hero{background:linear-gradient(135deg,#134e6f,#1f6b4a);color:#fff;padding:34px 20px 30px}
-.hero-in{max-width:1020px;margin:0 auto}
-.eyebrow{font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;font-weight:800;color:#b9e3cc;margin-bottom:8px}
-.hero h1{font-size:1.85rem;line-height:1.22;margin:0 0 9px;letter-spacing:-.2px;font-weight:800;color:#fff}
-.hero p{margin:0;max-width:880px;font-size:.95rem;line-height:1.68;color:rgba(255,255,255,.88)}
-.hero-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
-.hero-meta span{font-size:10.8px;font-weight:700;color:rgba(255,255,255,.9);background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:3px 10px}
 main{max-width:1020px;margin:0 auto;padding:1.6rem 1.25rem 3.5rem}
 .note{background:#fff8e1;border-left:4px solid #f0b429;padding:.8rem 1rem;font-size:.92rem;border-radius:0 8px 8px 0;margin:0 0 16px}
 .toc{display:flex;gap:7px 8px;flex-wrap:wrap;background:#fff;border:1px solid #e3e8ee;border-radius:10px;padding:10px 12px;margin:0 0 22px;font-size:12.5px}
@@ -77,8 +70,6 @@ table.sources li:last-child{margin-bottom:0}
 .foot a{color:#1f6fa9;text-decoration:none}
 .anchor-target{scroll-margin-top:76px}
 @media(max-width:640px){
-  .hero{padding:24px 15px 22px}
-  .hero h1{font-size:1.45rem}
   main{padding:1.2rem 14px 2.6rem}
   .layer h2{font-size:1.1rem}
   .cite-block{padding:10px 11px 11px}
@@ -88,29 +79,32 @@ table.sources li:last-child{margin-bottom:0}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 @media(min-width:1024px){main table :is(th,td){font-size:14px;line-height:1.55;padding:10px 12px}main tbody tr:hover{background:#eef8f7}main :is(h2,h3,[id]){scroll-margin-top:74px}main :is(a,button,summary,[tabindex]):focus-visible{outline:3px solid #147b76;outline-offset:3px}}
 </style>
+<link rel="stylesheet" href="/lib/resources-suite.css?v=c96f44118fcf">
+<link rel="stylesheet" href="/lib/help-suite.css?v=a52b0c315fb7">
 </head>
-<body>
-<main>
-<header class="hero">
-  <div class="hero-in">
-    <div class="eyebrow" data-i18n="Plant Virus Database Platform · Citation|植物病毒数据库平台 · 引用">Plant Virus Database Platform · Citation</div>
-    <h1 data-i18n="How to cite PVDP|如何引用 PVDP">How to cite PVDP</h1>
-    <p data-i18n="Cite the platform for website use. When reusing data, cite the original sources as well.|使用网站时请引用平台；复用数据时请同时引用原始来源。">Cite the platform for website use. When reusing data, cite the original sources as well.</p>
-    <div class="hero-meta">
-      <span data-i18n="Website · access date|网站 · 访问日期">Website · access date</span><span data-i18n="Files · matching version|文件 · 对应版本">Files · matching version</span>
-    </div>
-  </div>
+<body class="resources-suite">
+<main class="pv-citation">
+<header class="resource-head">
+<h1 data-i18n="Cite PVDP|引用 PVDP">Cite PVDP</h1>
+<p data-i18n="Cite the website with your access date. For data files, cite the matching version and original sources.|引用网站请注明访问日期；引用数据文件请注明对应版本和原始来源。">Cite the website with your access date. For data files, cite the matching version and original sources.</p>
 </header>
-
-<div class="anchor-target">
-<p class="note"><span data-i18n="2026-12-17-rc2 is a candidate file inventory (HOLD), not an archived dataset. No DOI has been assigned. Use it only if the manifest matches your files.|2026-12-17-rc2 是候选清单（HOLD），并非正式归档的数据集，尚未分配 DOI。仅在清单与所用文件一致时引用该标识。">2026-12-17-rc2 is a candidate file inventory (HOLD), not an archived dataset. No DOI has been assigned. Use it only if the manifest matches your files.</span> <a href="/numbers.html#inventory" data-i18n="Check file versions|核对文件版本">Check file versions</a></p>
-
+<nav class="resource-tabs doc-nav" aria-label="Help and documentation" data-i18n-aria="Help and documentation|帮助文档导航">
+  <a href="/help/" data-i18n="Help|帮助首页">Help</a>
+  <a href="/help/#examples" data-i18n="Examples|使用示例">Examples</a>
+  <a href="/help/api.html" data-i18n="API / MCP / Skills|API / MCP / 技能">API / MCP / Skills</a>
+  <a href="/help/#methods" data-i18n="Methods|建库与方法">Methods</a>
+  <a href="/citation.html" aria-current="page" data-i18n="Cite PVDP|引用 PVDP">Cite PVDP</a>
+</nav>
+<div class="anchor-target doc-content">
 <nav class="toc" aria-label="On this page">
   <a href="#main" data-i18n="1. Platform citation|1. 平台引用">1. Platform citation</a>
   <a href="#modules" data-i18n="2. By module / data layer|2. 按模块 / 数据层">2. By module / data layer</a>
   <a href="#third-party" data-i18n="3. Tools and acknowledgements|3. 工具与致谢">3. Tools and acknowledgements</a>
   <a href="#versioning" data-i18n="4. Versioning and reproducibility|4. 版本与可复现">4. Versioning and reproducibility</a>
 </nav>
+<p class="note"><span data-i18n="2026-12-17-rc2 is a candidate file inventory (HOLD), not an archived dataset. No DOI has been assigned. Use it only if the manifest matches your files.|2026-12-17-rc2 是候选清单（HOLD），并非正式归档的数据集，尚未分配 DOI。仅在清单与所用文件一致时引用该标识。">2026-12-17-rc2 is a candidate file inventory (HOLD), not an archived dataset. No DOI has been assigned. Use it only if the manifest matches your files.</span> <a href="/numbers.html#inventory" data-i18n="Check file versions|核对文件版本">Check file versions</a></p>
+
+
 
 <section class="layer" id="main" aria-labelledby="h-main">
   <h2 id="h-main" data-i18n="1. Main platform citation|1. 平台整体引用">1. Main platform citation</h2>
@@ -121,7 +115,7 @@ table.sources li:last-child{margin-bottom:0}
       <h3 data-i18n="Recommended citation|推荐引用">Recommended citation</h3>
       <button type="button" class="copy-btn" data-copy-target="cite-recommended" aria-label="Copy recommended citation" data-i18n="Copy|复制">Copy</button>
     </div>
-    <pre id="cite-recommended">Plant Virus Database Platform (PVDP). Institute of Medicinal Plant Development, Chinese Academy of Medical Sciences. https://plantvirusdb.top/.</pre>
+    <pre class="citation-text" id="cite-recommended">Plant Virus Database Platform (PVDP). Institute of Medicinal Plant Development, Chinese Academy of Medical Sciences. https://plantvirusdb.top/.</pre>
   </div>
 
   <div class="cite-block">
@@ -129,7 +123,7 @@ table.sources li:last-child{margin-bottom:0}
       <h3>APA 7</h3>
       <button type="button" class="copy-btn" data-copy-target="cite-apa" aria-label="Copy APA 7 citation" data-i18n="Copy|复制">Copy</button>
     </div>
-    <pre id="cite-apa">Institute of Medicinal Plant Development. (2026). PVDP: Candidate file inventory (2026-12-17-rc2, HOLD) [Metadata]. https://plantvirusdb.top/numbers.html</pre>
+    <pre class="citation-text" id="cite-apa">Institute of Medicinal Plant Development. (2026). PVDP: Candidate file inventory (2026-12-17-rc2, HOLD) [Metadata]. https://plantvirusdb.top/numbers.html</pre>
   </div>
 
   <div class="cite-block">
@@ -137,7 +131,7 @@ table.sources li:last-child{margin-bottom:0}
       <h3>GB/T 7714—2015</h3>
       <button type="button" class="copy-btn" data-copy-target="cite-gbt" aria-label="Copy GB/T 7714 citation" data-i18n="Copy|复制">Copy</button>
     </div>
-    <pre id="cite-gbt">Plant Virus Database Platform (PVDP)[DB/OL]. 北京: 中国医学科学院药用植物研究所. https://plantvirusdb.top/.</pre>
+    <pre class="citation-text" id="cite-gbt">Plant Virus Database Platform (PVDP)[DB/OL]. 北京: 中国医学科学院药用植物研究所. https://plantvirusdb.top/.</pre>
   </div>
 
   <div class="cite-block">
@@ -145,7 +139,7 @@ table.sources li:last-child{margin-bottom:0}
       <h3>BibTeX</h3>
       <button type="button" class="copy-btn" data-copy-target="cite-bibtex" aria-label="Copy BibTeX citation" data-i18n="Copy|复制">Copy</button>
     </div>
-    <pre id="cite-bibtex">@misc{pvdb2026,
+    <pre class="citation-text" id="cite-bibtex">@misc{pvdb2026,
   title        = {Plant Virus Database Platform (inventory 2026-12-17-rc2)},
   author       = {{IMPLAD Plant Virus Database Team}},
   year         = {2026},
@@ -159,7 +153,7 @@ table.sources li:last-child{margin-bottom:0}
       <h3>RIS</h3>
       <button type="button" class="copy-btn" data-copy-target="cite-ris" aria-label="Copy RIS citation" data-i18n="Copy|复制">Copy</button>
     </div>
-    <pre id="cite-ris">TY  - ELEC
+    <pre class="citation-text" id="cite-ris">TY  - ELEC
 TI  - Plant Virus Database Platform (PVDP)
 AU  - Institute of Medicinal Plant Development
 PB  - Institute of Medicinal Plant Development, CAMS
@@ -174,7 +168,7 @@ ER  - </pre>
       <h3>Example data-layer citation</h3>
       <button type="button" class="copy-btn" data-copy-target="cite-data-layer" aria-label="Copy data-layer citation example" data-i18n="Copy|复制">Copy</button>
     </div>
-    <pre id="cite-data-layer">Plant Virus Database Platform (PVDP). Candidate file inventory 2026-12-17-rc2 (HOLD), metadata example: Plant_Virus_Ref.nr.fasta, Plant_Virus_Ref.nr.Info.tsv. https://plantvirusdb.top/release/2026-12-17-rc2/manifest.json.</pre>
+    <pre class="citation-text" id="cite-data-layer">Plant Virus Database Platform (PVDP). Candidate file inventory 2026-12-17-rc2 (HOLD), metadata example: Plant_Virus_Ref.nr.fasta, Plant_Virus_Ref.nr.Info.tsv. https://plantvirusdb.top/release/2026-12-17-rc2/manifest.json.</pre>
   </div>
 </section>
 

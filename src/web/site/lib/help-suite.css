@@ -1,0 +1,120 @@
+/* Documentation views share the Resources banner, spacing and responsive tabs. */
+.resources-suite .doc-nav { margin:0; }
+.resources-suite .doc-nav a { letter-spacing:normal; }
+.resources-suite .doc-nav a[aria-current] { color:var(--res-accent); }
+html body.resources-suite .doc-content,
+html[data-pvdp-view] .pv-developers .wrap.doc-content {
+  box-sizing:border-box; margin:0; width:100%; max-width:none; padding:20px var(--res-inset) 44px;
+}
+html body.resources-suite .doc-content [id], html body.resources-suite .pv-help #methods .methods-text [id] { scroll-margin-top:0 }
+.resources-suite :is(.doc-content,.methods-wrap) :is(h2,h3) { color:var(--res-ink); letter-spacing:-.015em }
+.resources-suite :is(.doc-content,.methods-wrap) :is(table,pre) { max-width:100% }
+.resources-suite :is(.doc-content,.methods-wrap) pre { font:13px/1.65 Consolas,monospace; border-radius:9px; overflow:auto }
+.resources-suite :is(.doc-content,.methods-wrap) pre:not(.citation-text) { background:#112f46; color:#ecf7ff }
+.resources-suite :is(.doc-content,.methods-wrap) pre code { color:inherit; background:none }
+.resources-suite .doc-content :is(.toc,.pv-dev-nav),.resources-suite .methods-head .pv-ref-links {
+  display:flex; flex-wrap:wrap; justify-content:flex-start; gap:8px; margin:0 0 20px;
+  background:none; border:0; box-shadow:none; padding:0;
+}
+html[data-pvdp-view] body.resources-suite :is(.doc-content .toc,.doc-content .pv-dev-nav,.methods-head .pv-ref-links) a {
+  display:inline-flex; align-items:center; padding:7px 12px; font-size:13px; line-height:1.45;
+  font-weight:600; text-decoration:none; color:#17516b; border:1px solid #c5dae3; border-radius:8px; background:white;
+}
+html body.resources-suite :is(.doc-content .toc,.doc-content .pv-dev-nav,.methods-head .pv-ref-links) a:hover {
+  border-color:#89c9be; background:#eefaf7; color:#00675f;
+}
+.resources-suite :is(.pv-example-links a,.methods-toc,.code-sample,.cite-block) {
+  min-width:0; border:1px solid var(--res-line); border-radius:13px; background:white;
+  box-shadow:0 3px 12px rgb(18 57 96 / 4%);
+}
+
+/* Deep links open in place. Normal reading keeps the original section hierarchy. */
+#examples:not(:target) > .doc-nav, #methods:not(:target,:has(:target)) > .doc-nav,
+#methods:not(:target,:has(:target)) > .resource-head { display:none }
+html body.resources-suite .pv-help :is(#methods,#examples):target {
+  scroll-margin-top:calc(var(--pv-bar,76px) - var(--pv-top,92px)); border-top:0; padding-top:0;
+}
+#examples:target { margin-inline:calc(-1 * var(--res-inset)); }
+@supports (width:1cqw) {
+  .pv-help:has(#examples:target) { container-type:inline-size }
+  .pv-help #examples:target { margin-inline:calc(50% - 50cqw) }
+}
+#examples:target > :is(.pv-example-links,.pv-cite-help) { margin-inline:var(--res-inset) }
+#examples:target > .resource-head h2,#methods > .resource-head h2 {
+  margin:0; padding:0; font-size:clamp(28px,2.45vw,36px); line-height:1.2; letter-spacing:-.028em;
+  color:#123960; font-weight:720; border:0;
+}
+#examples:target > .resource-head p,#methods > .resource-head p {
+  margin:8px 0 0; color:#425f78; font-size:16px; line-height:1.55;
+}
+#examples:not(:target) > .resource-head { background:none; border:0; padding:0 }
+#examples .pv-example-links { gap:16px; margin-block:20px }
+#examples .pv-example-links a { display:flex; flex-direction:column; padding:18px 20px; color:var(--res-muted); line-height:1.55 }
+#examples .pv-example-links a:is(:hover,:focus-visible) { border-color:#75bcb3; background:#f6fffd; text-decoration:none }
+#examples .pv-example-links strong { display:flex; justify-content:space-between; gap:10px; align-items:baseline; font-size:17px; line-height:1.35; color:var(--res-ink); margin-bottom:7px }
+#examples .pv-example-links strong::after { content:'→'; color:var(--res-accent); flex:none }
+#examples .pv-cite-help { padding:16px 20px; background:#e9f6f3; border-radius:10px; border-left-color:var(--res-accent) }
+#examples .pv-cite-help h3 { margin:0 0 4px; color:#005e57; font-size:16px }
+#examples .pv-cite-help p { margin-block:4px }
+
+/* Method chapters remain addressable by their existing hashes. */
+#methods .methods-head { padding-top:20px }
+#methods:is(:target,:has(:target)) .methods-head h2 { display:none }
+#methods .methods-head p { max-width:110ch; margin-bottom:12px }
+#methods .methods-head .pv-schedule { color:#22586a; font-weight:500 }
+#methods .methods-wrap { display:grid; grid-template-columns:234px minmax(0,1fr); gap:24px; align-items:start; padding-top:0 }
+#methods .methods-toc { display:flex; flex-direction:column; gap:2px; padding:10px; position:sticky; top:calc(var(--pv-bar,76px) + 14px); max-height:calc(100dvh - var(--pv-bar,76px) - 28px); overflow-y:auto; margin:0 }
+#methods .methods-toc a { display:block; padding:7px 10px; color:#254965; font-size:14px; border-radius:7px; line-height:1.4; text-decoration:none }
+#methods .methods-toc a:is(:hover,:focus-visible) { background:#e3f5f1; color:#00675d }
+#methods .methods-text { min-width:0; max-width:100%; padding:20px 24px; border-radius:13px; border:1px solid var(--res-line); background:white }
+#methods .methods-text > h2 { font-size:20px; line-height:1.4; margin:28px 0 12px; padding:0 0 8px; border-bottom:1px solid var(--res-line) }
+#methods .methods-text > h2:first-child { margin-top:0 }
+#methods .methods-text .kbfig { max-width:100%; margin-inline:0; transform:none; overflow-x:auto }
+#methods .methods-text table { display:block; overflow-x:auto; max-width:100% }
+
+/* Developer snippets */
+html[data-pvdp-view] :is(.pv-developers,.pv-citation) .resource-head p { margin:8px 0 0; font-size:16px; color:#425f78; line-height:1.55; max-width:none }
+.resources-suite .pv-developers .grid2 { align-items:stretch; margin-block:18px }
+.resources-suite .code-sample { display:flex; flex-direction:column; padding:12px 14px 14px; gap:10px; margin:0 }
+.resources-suite .code-sample figcaption { color:var(--res-ink); font-weight:680; font-size:16px }
+html[data-pvdp-view] .pv-developers .code-sample pre { flex:1; min-width:0; margin:0; padding:16px; white-space:pre; overflow-x:auto; background:#112f46 }
+.resources-suite .pv-developers .card { min-width:0; overflow-x:auto }
+.resources-suite .pv-developers .card table { min-width:560px }
+
+/* Citation text is prose, not a terminal. */
+html body.resources-suite main.pv-citation { max-width:none; padding:0; margin:0; width:100%; background:none; border:0; box-shadow:none }
+.pv-citation .doc-content { overflow-wrap:anywhere }
+.pv-citation .doc-content .note { padding:12px 16px; font-size:14px; border:1px solid #eed7a4; background:#fff9ee; border-radius:10px; color:#704514; margin:0 0 20px }
+.pv-citation .doc-content .layer h2 { border:0; padding:0; font-size:21px; line-height:1.35; font-weight:700; color:var(--res-ink) }
+.pv-citation .layer .lead { font-size:15px; line-height:1.6; color:var(--res-muted) }
+.pv-citation #visit-date { max-width:100% }
+.pv-citation .cite-block { padding:15px 18px; margin:0 0 14px }
+.pv-citation .cite-head h3 { font-size:16px; color:var(--res-ink) }
+.pv-citation .copy-btn { font-size:13px; color:#00685f; background:#edf9f6; border-color:#b9dfd8; padding:6px 14px; min-height:34px; border-radius:8px }
+.pv-citation .copy-btn:is(:hover,.copied) { background:#00776d; color:white; border-color:#00776d }
+.pv-citation .cite-block pre.citation-text { background:#f4f8fb; color:#233f57; padding:13px 15px; font:14px/1.65 var(--pv-ui,system-ui,sans-serif); overflow-wrap:anywhere }
+.pv-citation .cite-block :is(#cite-bibtex,#cite-ris) { font:13px/1.6 Consolas,monospace }
+@media(max-width:940px) {
+  #methods .methods-wrap { display:block }
+  #methods .methods-toc { position:static; flex-direction:row; flex-wrap:wrap; max-height:none; margin-bottom:14px }
+  #methods .methods-toc a { font-size:13px; padding:6px 8px }
+  #methods .methods-text { padding:14px }
+  #examples .pv-example-links { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:760px) {
+  #examples:target > .resource-head p,#methods > .resource-head p,html[data-pvdp-view] :is(.pv-developers,.pv-citation) .resource-head p { font-size:14px; line-height:1.5 }
+  .resources-suite .doc-nav a { overflow-wrap:normal; box-sizing:border-box }
+  .resources-suite .doc-nav a:nth-child(3) { flex-basis:40% }
+  .resources-suite .doc-nav a:nth-child(-n+2) { flex-basis:26% }
+  .resources-suite .doc-content :is(.toc,.pv-dev-nav),#methods .methods-head .pv-ref-links { gap:6px; margin-bottom:16px }
+  html body.resources-suite :is(.doc-content .toc,.doc-content .pv-dev-nav,.methods-head .pv-ref-links) a { padding:7px 9px; font-size:12px }
+  #examples .pv-example-links { grid-template-columns:minmax(0,1fr); margin-block:16px; gap:12px }
+  #examples .pv-example-links a,.pv-citation .cite-block { padding:14px }
+  .resources-suite .code-sample { padding:10px; gap:8px }
+  .pv-citation .doc-content .layer h2 { font-size:18px }
+}
+@media print {
+  .resources-suite .doc-nav { display:none }
+  #methods .methods-wrap { display:block }
+  #methods .methods-toc { position:static; max-height:none }
+}

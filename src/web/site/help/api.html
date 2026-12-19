@@ -10,9 +10,6 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.7}
-.hero{background:linear-gradient(135deg,#134e6f,#2c6e49);color:#fff;padding:40px 24px 32px;text-align:center}
-.hero h1{font-size:28px;margin-bottom:6px}
-.hero p{font-size:14px;opacity:.85;max-width:700px;margin:0 auto}
 .wrap{max-width:900px;margin:0 auto;padding:24px 20px}
 .sec{margin:32px 0 14px;font-size:15px;color:#8a99a8;font-weight:600;letter-spacing:.5px;border-left:3px solid #2c6e49;padding-left:10px}
 .card{background:#fff;border-radius:12px;padding:24px 26px;box-shadow:0 1px 6px rgba(20,60,90,.06);border:1px solid #eef2f5;margin-bottom:18px}
@@ -33,15 +30,26 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC
 footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 </style>
 <link rel="stylesheet" href="/help/portal.css?v=90eeb478acc2">
-<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"></head>
-<body>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=08d1"><link rel="stylesheet" href="/lib/resources-suite.css?v=c96f44118fcf">
+<link rel="stylesheet" href="/lib/help-suite.css?v=a52b0c315fb7">
+</head>
+<body class="resources-suite">
 <script src="/lib/site-nav.js?v=a94d7814c216"></script>
 <script src="/i18n.js?v=20261218f"></script>
 
 <main id="main" class="pv-developers">
-<div class="hero" id="developer-top">
-<h1 data-i18n="PVDP for developers|PVDP 开发者中心">PVDP for developers</h1>
+<header class="resource-head" id="developer-top">
+<h1 data-i18n="API / MCP / Skills|API / MCP / 技能">API / MCP / Skills</h1>
 <p data-i18n="Browse the REST API, inspect the OpenAPI specification or find resources for your AI client.|查看 REST 接口与 OpenAPI 规范，或为智能体客户端查找接入文档。">Browse the REST API, inspect the OpenAPI specification or find resources for your AI client.</p>
+</header>
+<nav class="resource-tabs doc-nav" aria-label="Help and documentation" data-i18n-aria="Help and documentation|帮助文档导航">
+  <a href="/help/" data-i18n="Help|帮助首页">Help</a>
+  <a href="/help/#examples" data-i18n="Examples|使用示例">Examples</a>
+  <a href="/help/api.html" aria-current="page" data-i18n="API / MCP / Skills|API / MCP / 技能">API / MCP / Skills</a>
+  <a href="/help/#methods" data-i18n="Methods|建库与方法">Methods</a>
+  <a href="/citation.html" data-i18n="Cite PVDP|引用 PVDP">Cite PVDP</a>
+</nav>
+<div class="wrap doc-content">
 <nav class="pv-dev-nav" aria-label="Developer documentation" data-i18n-aria="Developer documentation|开发文档导航">
 <a href="#rest" data-i18n="REST API v1|REST API v1">REST API v1</a>
 <a href="#openapi" data-i18n="OpenAPI|OpenAPI">OpenAPI</a>
@@ -50,14 +58,11 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 <a href="#clients" data-i18n="Client versions|客户端版本">Client versions</a>
 <a href="#endpoints" data-i18n="Endpoint catalog|端点目录">Endpoint catalog</a>
 </nav>
-</div>
-
-<div class="wrap">
 
 <h2 class="sec" id="rest" data-i18n="REST API v1 · Quick start|REST API v1 · 快速入门">REST API v1 · Quick start</h2>
 <p class="dev-lead" data-i18n="The API base path is /api/v1. In the examples, replace https://&lt;host&gt; with the HTTPS origin of your deployment. Check the live catalog for available resources.|API 基础路径为 /api/v1。请将示例中的 https://&lt;host&gt; 替换为所使用站点的 HTTPS 地址，并以在线端点目录为准。">The API base path is /api/v1. In the examples, replace https://&lt;host&gt; with the HTTPS origin of your deployment. Check the live catalog for available resources.</p>
   <div class="grid2">
-<pre># 1) Everything the API exposes (endpoint catalog with counts &amp; columns)
+<figure class="code-sample"><figcaption>cURL</figcaption><pre># 1) Everything the API exposes (endpoint catalog with counts &amp; columns)
 curl https://&lt;host&gt;/api/v1
 
 # 2) Paginated, filtered query: reference sequences of one family
@@ -67,8 +72,8 @@ curl "https://&lt;host&gt;/api/v1/reference/sequences?Family=Potyviridae&amp;pag
 curl https://&lt;host&gt;/api/v1/reference/refseqs/NC_001926.1
 
 # 4) Cross-module global search
-curl "https://&lt;host&gt;/api/v1/search?q=tylcv&amp;limit=10"</pre>
-<pre><span class="c"># Python</span>
+curl "https://&lt;host&gt;/api/v1/search?q=tylcv&amp;limit=10"</pre></figure>
+<figure class="code-sample"><figcaption>Python</figcaption><pre><span class="c"># Python</span>
 import requests
 BASE = "https://&lt;host&gt;/api/v1"
 
@@ -78,8 +83,8 @@ r = requests.get(f"{BASE}/reference/refseqs",
                          "page_size": 100}).json()
 print(r["meta"]["total"], "records")
 for row in r["data"]:
-    print(row["Accession"], row["Species_NCBI"])</pre>
-<pre><span class="c"># R</span>
+    print(row["Accession"], row["Species_NCBI"])</pre></figure>
+<figure class="code-sample"><figcaption>R</figcaption><pre><span class="c"># R</span>
 library(httr)
 BASE &lt;- "https://&lt;host&gt;/api/v1"
 
@@ -87,15 +92,15 @@ r &lt;- GET(paste0(BASE, "/associations/pairs"),
          query = list(host_family = "Poaceae",
                       page_size = 100))
 pairs &lt;- content(r)$data
-head(do.call(rbind, lapply(pairs, as.data.frame)))</pre>
-<pre><span class="c">// JavaScript / web app — CORS is open to all origins</span>
+head(do.call(rbind, lapply(pairs, as.data.frame)))</pre></figure>
+<figure class="code-sample"><figcaption>JavaScript</figcaption><pre><span class="c">// JavaScript / web app — CORS is open to all origins</span>
 const BASE = "https://&lt;host&gt;/api/v1";
 
 const resp = await fetch(`${BASE}/associations/pairs?` +
   new URLSearchParams({host_family: "Poaceae", sort: "pairs",
                        order: "desc", page_size: 100}));
 const {meta, data} = await resp.json();
-console.log(meta.total, "pairs;", data[0].virus, "→", data[0].host);</pre>
+console.log(meta.total, "pairs;", data[0].virus, "→", data[0].host);</pre></figure>
   </div>
 
   <h2 class="sec">Conventions</h2>

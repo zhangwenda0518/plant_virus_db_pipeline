@@ -164,6 +164,7 @@ html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
 <meta name="theme-color" content="#1a5276">
 <!--#[/site-meta]-->
 <link rel="stylesheet" href="/lib/resources-suite.css?v=c96f44118fcf">
+<link rel="stylesheet" href="/lib/help-suite.css?v=a52b0c315fb7">
 </head>
 <body class="resources-suite">
 <main id="main" class="pv-help">
@@ -244,8 +245,16 @@ html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
     </div>
   </section>
 <section id="examples" aria-labelledby="example-title">
-<h2 id="example-title" data-i18n="Interactive examples|交互示例">Interactive examples</h2>
+<header class="resource-head"><h2 id="example-title" data-i18n="Examples|使用示例">Examples</h2>
 <p data-i18n="Choose a destination. Opening a page does not start a job.|选择下方入口，打开页面不会自动提交任务。">Choose a destination. Opening a page does not start a job.</p>
+</header>
+<nav class="resource-tabs doc-nav" aria-label="Help and documentation" data-i18n-aria="Help and documentation|帮助文档导航">
+  <a href="/help/" data-i18n="Help|帮助首页">Help</a>
+  <a href="/help/#examples" aria-current="page" data-i18n="Examples|使用示例">Examples</a>
+  <a href="/help/api.html" data-i18n="API / MCP / Skills|API / MCP / 技能">API / MCP / Skills</a>
+  <a href="/help/#methods" data-i18n="Methods|建库与方法">Methods</a>
+  <a href="/citation.html" data-i18n="Cite PVDP|引用 PVDP">Cite PVDP</a>
+</nav>
 <div class="pv-example-links">
 <a href="/examples/"><strong data-i18n="Read a completed analysis|阅读已完成的分析">Read a completed analysis</strong><span data-i18n="See the input record, interactive report, file descriptions and interpretation limits.|查看输入记录、交互报告、文件说明与解读边界。">See the input record, interactive report, file descriptions and interpretation limits.</span></a>
 <a href="/help/literature.html"><strong data-i18n="Literature tracker|文献追踪">Literature tracker</strong><span data-i18n="Explore indexed literature records and check how each entry is linked to a virus or host.|查看已索引文献记录，并核对每条记录与病毒或宿主的关联。">Explore indexed literature records and check how each entry is linked to a virus or host.</span></a>
@@ -684,6 +693,17 @@ html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
   </section>
 
 <section id="methods" class="methods-doc">
+<header class="resource-head">
+<h2 data-i18n="Methods|建库与方法">Methods</h2>
+<p data-i18n="Review the data sources, quality checks and update schedule for each collection.|查看各数据集的来源、质量核验方法与更新周期。">Review the data sources, quality checks and update schedule for each collection.</p>
+</header>
+<nav class="resource-tabs doc-nav" aria-label="Help and documentation" data-i18n-aria="Help and documentation|帮助文档导航">
+  <a href="/help/" data-i18n="Help|帮助首页">Help</a>
+  <a href="/help/#examples" data-i18n="Examples|使用示例">Examples</a>
+  <a href="/help/api.html" data-i18n="API / MCP / Skills|API / MCP / 技能">API / MCP / Skills</a>
+  <a href="/help/#methods" aria-current="page" data-i18n="Methods|建库与方法">Methods</a>
+  <a href="/citation.html" data-i18n="Cite PVDP|引用 PVDP">Cite PVDP</a>
+</nav>
 <div class="methods-head">
 <h2 data-i18n="How PVDP builds and updates its database|PVDP 如何建库与更新">How PVDP builds and updates its database</h2>
 <p data-i18n="PVDP connects records from GenBank, ICTV, KEGG Virus–Host DB and other sources to shared virus profiles. The platform maintains a reference collection and links it to literature, disease and regulatory information. Each layer retains its own sources and counting units.|PVDP 将 GenBank、ICTV、KEGG Virus–Host DB 等多源记录关联到同一病毒档案，自主维护参考数据，并关联文献、病害与法规信息。各层保留自己的来源和计数单位。">PVDP connects records from GenBank, ICTV, KEGG Virus–Host DB and other sources to shared virus profiles. The platform maintains a reference collection and links it to literature, disease and regulatory information. Each layer retains its own sources and counting units.</p>
@@ -712,6 +732,7 @@ html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
 <a href="#api" data-i18n="API|API">API</a>
   </div>
 
+  <div class="methods-text">
   <h2 id="scope">1. Scope — what this platform is and is not</h2>
   <p>The platform is a plant-virus data resource: curated reference sequences, host and vector associations, primers, symptom photos, endogenous viral elements, protein structures, immune genes, literature and AI-assisted knowledge services. Its unit of curation differs by layer: a sequence record, a species, a reference genome, a primer pair, a photo, or an evidence candidate.</p>
   <div class="warn"><b>What it is not.</b> It is not a clinical or quarantine decision tool, not a formal risk score, and not a claim that every detected host is a reservoir or every detected vector is competent. A detection, a serological signal, or a phylogenetic similarity is not by itself a transmission event. Always read the primary source.</div>
@@ -965,6 +986,7 @@ html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
 <h2 id="declarations" data-i18n="Acknowledgements, funding and competing interests|致谢、资助与利益冲突">Acknowledgements, funding and competing interests</h2>
 <p>We thank the source maintainers listed in <a href="#sources">Data sources</a>. For institutional details, see <a href="/about.html">About PVDP</a>.</p>
 <p data-i18n-html="Citation formats and BibTeX: <a href=&quot;/citation.html&quot;&gt;/citation.html&lt;/a&gt;. Code availability: <a href=&quot;https://github.com/zhangwenda0518/plant_virus_db_pipeline&quot;&gt;GitHub (MIT)</a>; data licensing: <a href=&quot;/license.html&quot;&gt;/license.html&lt;/a&gt;.|引用格式与 BibTeX：<a href=&quot;/citation.html&quot;&gt;/citation.html&lt;/a&gt;。代码：<a href=&quot;https://github.com/zhangwenda0518/plant_virus_db_pipeline&quot;&gt;GitHub（MIT）</a>；数据许可：<a href=&quot;/license.html&quot;&gt;/license.html&lt;/a&gt;。">Citation formats and BibTeX: /citation.html. Code availability: GitHub (MIT). Data licensing: /license.html.</p>
+</div>
 </div>
 </section>
 
