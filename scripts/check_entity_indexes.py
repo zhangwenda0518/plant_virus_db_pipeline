@@ -22,7 +22,7 @@ import sys
 import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-COVERAGE = os.path.join(ROOT, "src/tools/coverage_audit", "out", "coverage_matrix.tsv")
+COVERAGE = os.path.join(ROOT, "data/modules/coverage_audit", "out", "coverage_matrix.tsv")
 REF_TSV = os.path.join(ROOT, "data", "site", "Plant_Virus_Ref.Info.tsv")
 LOOKUP = os.path.join(ROOT, "data", "site", "virus_entity_lookup.json")
 FILTER = os.path.join(ROOT, "data", "site", "virus_filter_index.json")

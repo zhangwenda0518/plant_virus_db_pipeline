@@ -108,7 +108,7 @@ table.sources li:last-child{margin-bottom:0}
 
 <section class="layer" id="main" aria-labelledby="h-main">
   <h2 id="h-main" data-i18n="1. Main platform citation|1. 平台整体引用">1. Main platform citation</h2>
-  <p class="lead"><label for="visit-date" data-i18n="Website access date|网站访问日期">Website access date</label> <input id="visit-date" type="date" required style="font:inherit;color:#14425d;padding:5px 8px;border:1px solid #9eb5bf;border-radius:6px"> <span data-i18n="Select the date you visited the site before copying.|复制前，请选择实际访问网站的日期。">Select the date you visited the site before copying.</span></p>
+  <p class="lead"><label for="visit-date" data-i18n="Website access date|网站访问日期">Website access date</label> <input id="visit-date" type="text" placeholder="YYYY-MM-DD" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" required size="12" autocomplete="off" aria-describedby="date-help" style="font:inherit;color:#14425d;padding:5px 8px;border:1px solid #9eb5bf;border-radius:6px"> <span id="date-help" data-i18n="Enter your visit date (YYYY-MM-DD), no later than today.|请输入不晚于今天的访问日期（YYYY-MM-DD）。">Enter your visit date (YYYY-MM-DD), no later than today.</span></p>
 
   <div class="cite-block">
     <div class="cite-head">
@@ -365,7 +365,10 @@ ER  - </pre>
   var originals = {};
   document.querySelectorAll('pre[id^="cite-"]').forEach(function (pre) { originals[pre.id] = pre.textContent; });
   function refreshCitations() {
-    var valid = dateField.validity.valid && !!dateField.value;
+    var entered = new Date(dateField.value + 'T00:00:00Z');
+    var valid = dateField.validity.valid && dateField.value >= '0001-01-01' && dateField.value <= dateField.max &&
+      !isNaN(entered.getTime()) && entered.toISOString().slice(0, 10) === dateField.value;
+    dateField.setAttribute('aria-invalid', String(!valid));
     buttons.forEach(function (btn) { btn.disabled = !valid; });
     if (!valid) return;
     var iso = dateField.value;

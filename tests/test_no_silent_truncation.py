@@ -53,10 +53,10 @@ VIRUS_DIRECTORY = DATA / "virus_directory.json"
 COVERAGE_SUMMARY = DATA / "coverage_summary.json"
 
 # The task names data/site/coverage_audit/out/; the snapshot in this checkout
-# lives under src/tools/coverage_audit/out/.  Probe both, first hit wins.
+# lives under data/modules/coverage_audit/out/.  Probe both, first hit wins.
 MATRIX_CANDIDATES = (
     DATA / "coverage_audit" / "out" / "coverage_matrix.tsv",
-    ROOT / "src/tools/coverage_audit" / "out" / "coverage_matrix.tsv",
+    ROOT / "data/modules/coverage_audit" / "out" / "coverage_matrix.tsv",
 )
 
 GAP_COLUMNS = (
@@ -707,6 +707,20 @@ CAP_PATTERN = re.compile(
 # Every cap that has been reviewed.  Format: "repo/relative/path.py:line".
 # New caps MUST be added here with a reason or the test fails.
 CAP_ALLOWLIST: Dict[str, str] = {
+    "scripts/build_data_atlas.py:310": "Atlas chart head; remaining categories retained in tail",
+    "scripts/build_data_atlas.py:564": "Atlas chart head; remaining categories retained in tail",
+    "scripts/build_overview.py:50": "Single-byte marker check, not a row limit",
+    "scripts/build_overview.py:503": "Ranked overview panel only; not a source collection",
+    "scripts/build_overview.py:758": "Ranked overview panel only; not a source collection",
+    "scripts/build_overview.py:883": "Ranked overview panel only; not a source collection",
+    "scripts/build_overview.py:1178": "Ranked overview panel only; not a source collection",
+    "scripts/build_protein_accounting.py:42": "Single-byte marker check, not a row limit",
+    "scripts/build_static_manifest.py:195": "Diagnostic preview, not the error count",
+    "scripts/build_statistics.py:481": "Ranked usage chart or top-list only, not raw event totals",
+    "scripts/build_statistics.py:493": "Ranked usage chart or top-list only, not raw event totals",
+    "scripts/build_statistics.py:543": "Ranked usage chart or top-list only, not raw event totals",
+    "scripts/build_symptom_tasklist.py:118": "Console preview after writing the full report",
+    "scripts/build_symptom_tasklist.py:119": "Console preview after writing the full report",
     "src/web/api_gateway/app.py:483": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
     "src/web/api_gateway/app.py:568": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
     "src/web/api_gateway/app.py:2879": "display/aggregation cap reviewed 2026-12-09; no collection emitted without totals",
@@ -863,6 +877,20 @@ CAP_ALLOWLIST: Dict[str, str] = {
 # drift (concurrent edits / reformatting).  A cap whose code text is not in
 # this map is new and fails the test.  Keep in sync with CAP_ALLOWLIST.
 CAP_LINE_SNIPPETS: Dict[str, str] = {
+    "scripts/build_data_atlas.py:310": "top = items[:11]",
+    "scripts/build_data_atlas.py:564": "keep = rose_items[:5]",
+    "scripts/build_overview.py:50": "if line[:1] == b\">\":",
+    "scripts/build_overview.py:503": "items = agg.most_common(12)",
+    "scripts/build_overview.py:758": "top = sorted(rows, key=lambda r: -(r.get(\"n_entries\") or 0))[:12]",
+    "scripts/build_overview.py:883": "items = c.most_common(12)",
+    "scripts/build_overview.py:1178": "top = [s for s, _ in totals.most_common(10)]",
+    "scripts/build_protein_accounting.py:42": "return sum(1 for ln in f if ln[:1] == b\">\")",
+    "scripts/build_static_manifest.py:195": "for e in errors[:50]:",
+    "scripts/build_statistics.py:481": "for service in ranked[:4]:",
+    "scripts/build_statistics.py:493": "for service in ranked[:5]",
+    "scripts/build_statistics.py:543": "top = top[:10]",
+    "scripts/build_symptom_tasklist.py:118": "for q in queue[:10]:",
+    "scripts/build_symptom_tasklist.py:119": "print(f\" {q['virus'][:40]:40s} mentions={q['mentions']:3d} {Path(q['body_path']).name[:52]}\")",
     "src/web/api_gateway/app.py:483": "return _err(500, 'virus360 module unavailable: %s' % str(e)[:80])",
     "src/web/api_gateway/app.py:568": "return _err(404, 'family not found: %s' % family, suggestions=matches[:10])",
     "src/web/api_gateway/app.py:2879": "'hosts': hosts[:500],",
@@ -1026,13 +1054,15 @@ def _registered_cap_keys(
     """Match found caps to the allowlist, tolerating pure line-number drift.
 
     A cap is considered registered when its ``path:line`` key is in
-    ``CAP_ALLOWLIST``, or when the same path already registered the exact same
+    ``CAP_ALLOWLIST``, and the snippet matches, or when the same path registered the exact same
     code text at a different line (edit above/below it).  Anything else is a
     new cap and must be reviewed.
 
     Returns ``(registered_keys, shift_notes, consumed_allowlist_keys)``.
     """
-    registered = {key for key in found if key in CAP_ALLOWLIST}
+    registered = {key for key in found if key in CAP_ALLOWLIST
+                  and _code_key(found[key]) == CAP_LINE_SNIPPETS[key]}
+    exact = registered.copy()
     shifted: List[str] = []
 
     by_path: Dict[str, Dict[str, List[str]]] = {}
@@ -1049,7 +1079,7 @@ def _registered_cap_keys(
         candidates = [
             old
             for old in by_path.get(path, {}).get(snippet, [])
-            if old not in found and old not in consumed
+            if old not in exact and old not in consumed
         ]
         if candidates:
             old = candidates[0]
@@ -1196,3 +1226,10 @@ def test_truncated_json_outputs_declare_metadata() -> None:
         _report("truncated JSON fields without totals", findings)
     else:
         print("\n[SILENT-TRUNCATION REPORT] all known capped JSON fields carry totals")
+
+
+def test_cap_registration_tracks_content_not_line_number() -> None:
+    key, snippet = next(iter(CAP_LINE_SNIPPETS.items()))
+    path = key.rsplit(":", 1)[0]
+    matched, _, _ = _registered_cap_keys({key: "changed[:999999]", path + ":999999": snippet, path + ":999998": snippet})
+    assert key not in matched and len(matched) == 1
