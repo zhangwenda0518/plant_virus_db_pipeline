@@ -27,6 +27,7 @@ Step 5: 植物病毒引物数据库 Web 界面
 """
 
 import argparse
+import logging
 import os
 import re
 import sys
@@ -935,7 +936,7 @@ def _cached_module(key, loader):
         data = loader(paths)
     except Exception as e:
         try:
-            app.logger.warning('[api/chat] module %s load failed: %s', key, e)
+            logging.getLogger(__name__).warning('[api/chat] module load failed: %s', type(e).__name__)
         except Exception:
             pass
         return None

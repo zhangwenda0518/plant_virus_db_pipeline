@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         id: dependencies
         run: |
-          python -m pip install -r requirements.txt 'pytest>=8,<9' 'flake8>=7,<8' flask brotli pyyaml biopython polars matplotlib primer3-py
+          python -m pip install -r requirements.txt 'pytest>=8,<9' 'flake8>=7,<8' flask brotli pyyaml biopython polars matplotlib primer3-py mcp uvicorn httpx
           python -m pip check
       - name: Lint with flake8
         run: |
@@ -33,4 +33,25 @@ jobs:
           python -m flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
       - name: Test with pytest
         if: "!cancelled() && steps.dependencies.outcome == 'success'"
-        run: python -m pytest -q
+        run: |
+          # Import-time SystemExit aborts the entire pytest session (exit 3).
+          # Keep the original failure, but collect diagnostics from other files.
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          cmd = [sys.executable, '-m', 'pytest', '-q', '--continue-on-collection-errors']
+          result = subprocess.run(cmd)
+          if result.returncode == 3:
+              print('::error::pytest internal error; diagnostic reruns cannot clear this failure.', flush=True)
+              tests = Path('tests')
+              files = set(tests.rglob('test_*.py')) | set(tests.rglob('*_test.py'))
+              for path in sorted(files):
+                  print(f'::group::{path}', flush=True)
+                  diagnostic = subprocess.run([*cmd, '--tb=short', str(path)])
+                  print('::endgroup::', flush=True)
+                  if diagnostic.returncode:
+                      print(f'::error file={path}::pytest exited {diagnostic.returncode}', flush=True)
+          sys.exit(result.returncode)
+          PY

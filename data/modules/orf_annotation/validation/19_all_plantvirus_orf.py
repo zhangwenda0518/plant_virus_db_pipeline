@@ -103,7 +103,6 @@ _CLOSED = False
 def worker(genome):
     import pyrodigal
     import pyrodigal_rv
-    global _SEQS, _GOLD, _FINDERS
     seq = _SEQS.get(genome)
     if not seq or genome not in _GOLD:
         return None
