@@ -432,6 +432,9 @@ class SpeciesResolver:
         """Strip a trailing isolate/strain code off a display candidate
         ("Barley yellow dwarf virus PAV", "... virus TDWS-21") when the
         remainder still resolves to the same species."""
+        name = re.sub(r"\s+", " ", name or "").strip()
+        # "Tomato spotted wilt virus (TSWV)" -> drop the trailing acronym
+        name = re.sub(r"\s*\([A-Za-z0-9\-]{2,12}\)\s*$", "", name).strip()
         m = re.match(r"^(.*\S)\s([A-Z0-9][A-Za-z0-9\-]{1,11})$", name)
         if m and ("virus" in m.group(1).lower() or "viroid" in m.group(1).lower()):
             if self.resolve_key(m.group(1))[0] == species:
@@ -454,6 +457,8 @@ class SpeciesResolver:
             first = next((ch for ch in n if ch.isalpha()), "")
             if not first.isupper():
                 continue     # sentence fragments ("and grapevine fleck virus")
+            if DISPLAY_FRAGMENT.match(n):
+                continue     # caption/heading fragments, not virus names
             forms.append((n, c))
         for name, _ in forms:
             if norm(name) != ictv_key and not (name.isupper() and len(name) > 6):
@@ -494,6 +499,12 @@ JUNK_RE = re.compile(r"^\|?\s*acronym\b|virus infected plant|plant virus leaf sy
 NCBI_PLACEHOLDER = ("unidentified", "uncultured", "unclassified", "environmental",
                     "synthetic", "artificial", "cloning", "vector")
 
+# caption/heading fragments that must never become a species chip label
+DISPLAY_FRAGMENT = re.compile(
+    r"^(?:abstract\b|control of\b|symptoms?\b|signs?\b|fig(?:ure)?\b|table\b|photo\b|"
+    r"image\b|virus infected\b|plant virus\b|the virus\b|a virus\b|and\b|of\b)",
+    re.I)
+
 
 def is_junk(label: str) -> bool:
     low = (label or "").strip().lower()
@@ -504,7 +515,7 @@ def is_junk(label: str) -> bool:
 SOURCE_MAP = {
     "eppo": "EPPO", "dpv": "DPV", "book": "Book", "open-i": "Open-i",
     "pdf": "PDF", "pdf_sym": "PDF", "oa_pdf": "PDF",
-    "oa_photo": "Web", "web_photo": "Web",
+    "oa_photo": "Web", "web_photo": "Web", "bugwood": "Bugwood",
 }
 
 

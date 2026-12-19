@@ -1,6 +1,6 @@
 # 10. Virus Photos — 植物病毒症状图库与电镜照片
 
-> 多源采集（5 类来源：EPPO / DPV / 专著 / 文献 PDF / Open-i）、双分类器过滤、**3,076 条**图库记录（实测自 `docs/data/unified_gallery.json`，2026-11-16 冻结）。Gallery / Dashboard / Data Table 三视图 Web 界面。
+> 多源采集（9 类来源：EPPO / DPV / Bugwood / Plantwise / PVDive / 专著 / 文献 PDF / Open-i / Web）、双分类器过滤、**7,273 条**图库记录（实测自 `docs/data/unified_gallery.json`，2026-12-11 更新）。Gallery / Dashboard / Data Table 三视图 Web 界面。
 
 **Live**: http://39.106.101.94/photos/
 
@@ -26,7 +26,7 @@ flowchart TB
     end
 
     subgraph Output["输出"]
-        JSON["unified_gallery.json<br/>3,076 条统一元数据"]
+        JSON["unified_gallery.json<br/>7,273 条统一元数据"]
         WEB["photos.html<br/>三视图 Web"]
     end
 
@@ -115,7 +115,7 @@ normalize_taxonomy.py
 ┌──────────────────────────────────────────────────────────┐
 │  KPI 统计卡片（数值为 2026-10-03 实测）                    │
 │  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐       │
-│  │ 3,076   │ │ 6 类    │       │
+│  │ 7,273   │ │ 9 类    │       │
 │  │ 图库条目 │ │ 来源    │ │ 花叶型  │ │ 叶部    │       │
 │  └─────────┘ └─────────┘ └─────────┘ └─────────┘       │
 │  ┌──────────────────────┐ ┌──────────────────────────┐  │
@@ -152,17 +152,27 @@ normalize_taxonomy.py
 
 | 来源（source 标签） | 条数 | 占比 | 特点 |
 |:-----|:----:|:----:|:-----|
-| DPV 经典图版 | 1,230 | 40.0% | 含电镜照片，历史图版 |
-| EPPO Global Database | 925 | 30.1% | 标准病害照片，经济重要病害 |
-| 专著扫描 (`Book`) | 325 | 10.6% | 系统教材图片；2026-11-26 感知哈希重配后仅保留 325 张症状图版（封面/页码装饰卡片已从图库移除） |
-| 文献 PDF 提取 (`PDF`) | 512 | 16.6% | 论文附图；归并 `pdf` 347 + `PDF` 13 + `pdf_sym` 124 + `oa_pdf` 28 |
-| 开放获取网页照片 (`Web`) | 56 | 1.8% | `oa_photo` 45 + `web_photo` 11，开放获取文章/网页配图 |
-| Open-i (PMC 附图) | 28 | 0.9% | NIH Open-i 检索的论文附图 |
-| **合计** | **3,076** | **100%** | 多源图库（含 21 模块症状回填标签） |
+| Bugwood Image Database | 3,482 | 47.9% | 2026-12-01 接入；API + CDN 采集 3,511 张病毒主题照片，剔除昆虫病毒 29 张；每张保留 photographer + citation（非商业引用许可） |
+| DPV 经典图版 | 1,230 | 16.9% | 含电镜照片，历史图版 |
+| EPPO Global Database | 925 | 12.7% | 标准病害照片，经济重要病害；热链到 gd.eppo.int |
+| 专著扫描 (`Book`) | 325 | 4.5% | 系统教材图片；2026-11-26 感知哈希重配后仅保留 325 张症状图版（封面/页码装饰卡片已从图库移除） |
+| 文献 PDF 提取 (`PDF`) | 512 | 7.0% | 论文附图；归并 `pdf` 347 + `PDF` 13 + `pdf_sym` 124 + `oa_pdf` 28 |
+| 开放获取网页照片 (`Web`) | 96 | 1.3% | `oa_photo` 45 + `web_photo` 11 + GCVA 2 + 文献/APS 挖图 37 + 1 未归类 |
+| Open-i (PMC 附图) | 28 | 0.4% | NIH Open-i 检索的论文附图；热链 |
+| PlantwisePlus 知识库 | 524 | 7.2% | 2026-12-02 接入；402 张可归到 ICTV 种 + 122 张病害级（宿主明确、未定种）；多病害图鉴/非病毒手册已剔除；384 条 CC BY-NC-SA，其余为 CABI/机构版权 |
+| PVDive (DSMZ) 宿主图库 | 151 | 2.1% | 2026-12-11 接入；gallery-explorer API 全量 151 张，含自然宿主 49 / 实验宿主 102；CC BY 4.0；本地镜像 + 640px 缩略图 |
+| **合计** | **7,273** | **100%** | 多源图库（含 21 模块症状回填标签） |
 
-> ⚠️ **版权/许可提示（2026-10-03 审计）**：`unified_gallery.json` 的全部 3,076 条**均无
-> license/rights 字段**，DPV 图版版权属 BSA，EPPO/专著/文献 PDF 各有其条款；对外公开发布或
-> 再分发这批图片前须逐源取得许可或改为外链。本 README 只修正计数口径，未改动任何图片与数据文件。
+> 📦 **Plantwise 非植物病毒图片归档（2026-12-07）**：`plantwise_harvest/images/` 原始
+> 5,452 张中，线上只保留可归属到植物病毒的 **524 张**；其余 **4,928 张**（害虫/真菌/细菌、
+> 低清小图、整页扫描、动物宿主、待人工确认、孤立文件）已移至
+> `E:\网站备份\20261207_plantwise_nonvirus\`，逐文件 MD5 校验，0 错误。
+> 明细见该目录 `manifest.jsonl`，说明见 `README.md`。
+
+> ⚠️ **版权/许可提示（2026-12-11 复核）**：7,273 条中 871 条有 DOI、4,242 条有非空 `license`
+> （Bugwood 3,482 非商业；Plantwise 524，其中 384 条 CC BY-NC-SA；PVDive 151 条 CC BY 4.0；Web 85）；3,031 条无 `license`
+> 字段（DPV、EPPO、PDF、Book、Open-i）。EPPO 925 + Open-i 28 为热链；其余 6,320 条为本地镜像，
+> 仍受上游条款约束，**不属于**平台 CC BY 4.0 授权范围。对外再分发前必须逐源确认许可。
 
 ## 病毒名口径（ICTV + NCBI，2026-11-26）
 
@@ -210,7 +220,7 @@ normalize_taxonomy.py
   AVYCNV（论文暂定名 HUYMV 未入任何权威表）、AYVCV（论文未命名）、CVMV（水稻东格鲁为
   RTBV+RTSV 复合体，标签不匹配）、COMAV（Capsicum 多病毒抗性研究）、CYVMV（秋葵多病毒
   betasatellite 研究）、BBWV×2（Broad bean wilt virus 1/2 二义，逐条无证据）。
-- 全库解析率（2026-11-26 终版）：**2669/3076 = 86.8%**（611 个种/病毒 chip）。
+- 全库解析率（2026-12-02 接入 Plantwise 后）：**6019/7121 = 84.5%**（669 个种/病毒 chip）。
   剩余 210 条带标签无法解析：EPPO 非病毒因子（Citrus blight agent 等 32 条）、
   PDF 句子碎片（154 条，无完整病毒名）、DPV `| Acronym:` 垃圾（9 条）、Open-i 泛化描述
   （10 条）；另有 Book 图注未点名病毒的多病毒页（见下条）。

@@ -121,6 +121,28 @@ def save_gallery_json():
                 gallery.append({**item, 'source': 'Open-i'})
         print(f"Open-i: {len(openi)} entries")
     
+    # ── 6. PVDive (DSMZ gallery-explorer, 2026-12-11) ──
+    # 由 integrate_pvdive_gallery.py 生成；图片已本地镜像到 docs/data/pvdive_*。
+    pvdive_path = DOCS_DATA / "pvdive_gallery.json"
+    if pvdive_path.exists():
+        with open(pvdive_path, 'r', encoding='utf-8') as f:
+            pvdive = json.load(f)
+        for item in pvdive:
+            if item.get('full'):
+                gallery.append({**item, 'source': 'PVDive'})
+        print(f"PVDive: {len(pvdive)} entries")
+
+    # ── 7. Literature gap-fill（文献补图，2026-12-12）──
+    # 由 scripts/import_gapfill_photos.py 生成；图片已本地镜像到 docs/data/lit_gapfill_*。
+    lit_path = DOCS_DATA / "lit_gapfill_gallery.json"
+    if lit_path.exists():
+        with open(lit_path, 'r', encoding='utf-8') as f:
+            lit = json.load(f)
+        for item in lit:
+            if item.get('full'):
+                gallery.append({**item, 'source': 'Literature'})
+        print(f"Literature: {len(lit)} entries")
+
     # ── 写 JSON ──
     with open(OUT_JSON, 'w', encoding='utf-8') as f:
         json.dump(gallery, f, ensure_ascii=False)

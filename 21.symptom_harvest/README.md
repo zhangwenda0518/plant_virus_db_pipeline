@@ -148,6 +148,18 @@ python render_verified_review.py --n 60   # 抽样复核页 out/verified/review.
 python merge_verified.py --apply          # 删 4,012 条 deepseek_search、写 verified 行
 ```
 
+### 2026-12-06 复核：撤库没有撤干净
+
+上一轮“整批撤库”后，仍有未被核验的 `deepseek_search` 行留在下游文件里。本次已物理隔离：
+
+| 文件 | 保留 | 隔离 |
+|---|---:|---:|
+| `docs/data/symptom_table.json` | 4,390 | 1,208 → `symptom_table_quarantine.json` |
+| `docs/data/symptom_records.json` | 2,717 | 3,464 → `symptom_records_quarantine.json` |
+| `symptom_supplement*.json` | 3,466 条候选 | 全部标 `verify_status=unverified`，不再进入默认鉴别索引 |
+
+`38.symptom_differential/build_index.py` 只读 `symptom_table.json`，重建后 `symptom_differential.json` 为 1,924 条记录 / 923 种，`source_counts={'symptom_table': 1924}`，不含 `deepseek_search`。
+
 ### 结果（2026-10-26）
 
 | 指标 | 数值 |

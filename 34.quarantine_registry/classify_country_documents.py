@@ -32,6 +32,21 @@ MANIFEST = ROOT / "docs" / "data" / "country_files_mirror.json"
 OUT = ROOT / "docs" / "data" / "country_document_content_types.json"
 MIRROR = Path("D:/acdrun/country_mirror")
 
+# Documents whose title or annex structure is itself a pest list usually have no
+# sentence like "list of quarantine pests" in the body (they are bare name
+# tables, or the heading is an annex title).  These two priors promote them to
+# pest_list candidates even when the keyword scan finds nothing.
+TITLE_PRIOR = re.compile(
+    r"list[\s_-]*(of[\s_-]*)?(regulated|quarantine)?[\s_-]*(pests?|harmful[\s_-]*organisms?)"
+    r"|pest[\s_-]*list|quarantine[\s_-]*(pests?|organisms?)",
+    re.I,
+)
+STRUCT_PRIOR = re.compile(
+    r"ANNEX\s+[IVXLC]+[\s\S]{0,800}?HARMFUL\s+ORGANISMS?"
+    r"[\s\S]{0,800}?(BANNED|PROHIBITED|SHALL\s+NOT\s+BE\s+INTRODUCED)",
+    re.I,
+)
+
 CATEGORIES = {
     "pest_list": r"list of (quarantine |regulated )?(pests?|harmful organisms?)|quarantine pest list|"
                  r"regulated pests?|A1 list|A2 list|list of harmful",
@@ -96,6 +111,23 @@ def main() -> int:
                     "country": d["country"], "file": d["local_path"],
                     "evidence": cats[name],
                 })
+        # Title / annex-structure prior: bare name tables and annex headings do
+        # not contain the phrase the keyword pattern looks for.
+        if "pest_list" not in cats:
+            fname = Path(d["local_path"]).name
+            tm = TITLE_PRIOR.search(fname.replace("_", " "))
+            sm = STRUCT_PRIOR.search(text[:20000])
+            if tm or sm:
+                cats["pest_list"] = (
+                    "title: " + fname if tm
+                    else "layout: " + re.sub(r"\s+", " ", text[sm.start():sm.end()])[:180]
+                )
+                cat_docs["pest_list"] += 1
+                if len(cat_examples["pest_list"]) < 5:
+                    cat_examples["pest_list"].append({
+                        "country": d["country"], "file": d["local_path"],
+                        "evidence": cats["pest_list"],
+                    })
         per_doc.append({
             "country": d["country"], "file": d["local_path"],
             "kind": d["kind"], "chars": len(text), "categories": cats,

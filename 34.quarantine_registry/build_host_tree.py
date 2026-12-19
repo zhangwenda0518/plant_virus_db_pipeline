@@ -144,11 +144,11 @@ def main():
         names_dmp=os.path.join(TAXDUMP, "names.dmp"),
     )
     print("taxdump loaded in %.1fs" % (time.time() - t0))
-    name2id = {}
+    name2ids = defaultdict(list)
     for tid, name in db.taxid2name.items():
         if name:
-            name2id.setdefault(norm(name), tid)
-    print("name index: %d names" % len(name2id))
+            name2ids[norm(name)].append(tid)
+    print("name index: %d names" % len(name2ids))
 
     bridge = load_bridge()
     host_viruses = defaultdict(set)
@@ -166,14 +166,16 @@ def main():
 
     hosts = []
     for host, viruses in host_viruses.items():
-        tid = name2id.get(norm(host))
-        if not tid and " " in host:
-            tid = name2id.get(norm(host.split()[0]))
-        ids = [tid] if tid else []
+        # A name can map to several taxids (e.g. Sida = Malvaceae plant or
+        # Sididae water flea); keep the first candidate whose lineage is plant.
+        cand_ids = list(name2ids.get(norm(host), ()))
+        if not cand_ids and " " in host:
+            cand_ids = list(name2ids.get(norm(host.split()[0]), ()))
         family = order = genus = ""
         plant = False
-        for tid in ids or []:
-            cur, depth = tid, 0
+        tid = None
+        for cand in cand_ids:
+            cur, depth = cand, 0
             fam = ordr = gen = ""
             is_plant = False
             while cur and cur != 1 and depth < 40:
@@ -190,6 +192,7 @@ def main():
                 cur = db.taxid2parent.get(cur)
                 depth += 1
             if is_plant:
+                tid = cand
                 family, order, genus, plant = fam, ordr, gen, True
                 break
         if not plant:
@@ -197,6 +200,7 @@ def main():
         category = classify(host, genus, family)
         hosts.append({
             "host": host,
+            "taxid": tid,
             "family": family or "Unclassified",
             "order": order or "Unclassified",
             "genus": genus or "",
@@ -220,7 +224,8 @@ def main():
                 "name": fam,
                 "host_count": len(items),
                 "virus_links": sum(x["virus_count"] for x in items),
-                "hosts": [{"name": x["host"], "virus_count": x["virus_count"], "examples": x["examples"]}
+                "hosts": [{"name": x["host"], "taxid": x["taxid"],
+                           "virus_count": x["virus_count"], "examples": x["examples"]}
                           for x in items],
             })
         return out
@@ -259,7 +264,8 @@ def main():
         ],
         "note": (
             "Crop categories are curated navigation rules, not an official crop classification. "
-            "Host names are normalized via host_name_bridge and NCBI Taxonomy; unresolved names are omitted."
+            "Host names are normalized via host_name_bridge and NCBI Taxonomy; every host carries "
+            "its NCBI taxid; unresolved names are omitted."
         ),
     }
     tmp = OUT + ".tmp"

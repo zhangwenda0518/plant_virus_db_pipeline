@@ -19,7 +19,7 @@ DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 GALLERY = os.path.join(DATA, "unified_gallery.json")
 META = os.path.join(DATA, "photos_virus_meta.json")
 
-ALLOWED_SRC = {"EPPO", "DPV", "Book", "PDF", "Web", "Open-i", "Unknown"}
+ALLOWED_SRC = {"EPPO", "DPV", "Book", "PDF", "Web", "Open-i", "Bugwood", "Plantwise", "Unknown"}
 PDF_GROUP = {"pdf", "web", "open-i"}
 
 ABBR_LABEL = re.compile(r"^[A-Z][A-Z0-9\-]{1,9}$|^[A-Z][a-z]+virus\s+[A-Z0-9][A-Za-z0-9\-]{1,9}$")
@@ -37,7 +37,8 @@ g = json.load(open(GALLERY, encoding="utf-8"))
 meta = json.load(open(META, encoding="utf-8")) if os.path.exists(META) else {"species": {}}
 
 print(f"records: {len(g)}")
-check(len(g) == 3076, "record count is 3076")
+EXPECTED_RECORDS = 7122
+check(len(g) == EXPECTED_RECORDS, f"record count is {EXPECTED_RECORDS}")
 
 bad_src = collections.Counter(r.get("source") for r in g if r.get("source") not in ALLOWED_SRC)
 check(not bad_src, f"sources all in allowed set (bad: {dict(bad_src)})")

@@ -38,14 +38,20 @@ OUT = Path(__file__).resolve().parent / 'out'
 BATCH = Path(__file__).resolve().parent / 'batch/all_uncovered.json'
 SEARCH_URL = 'https://api.deepseek.com/v1/tools/search'
 FETCH_URL = 'https://api.deepseek.com/v1/tools/fetch'
-DEFAULT_KEY = 'sk-18b08a31bda2401884367f041e50a3a2'
-
 SENT_SPLIT = re.compile(r'(?<=[.!?])\s+(?=[A-Z(])')
 FETCH_SKIP = re.compile(r'\.(pdf|zip|jpg|png|xlsx|docx?)($|\?)', re.I)
 
 
 def api_key() -> str:
-    return os.environ.get('DEEPSEEK_API_KEY') or DEFAULT_KEY
+    """Return the DeepSeek key from the environment.
+
+    Never ship a fallback literal: a public repository is a public key.
+    Fail closed so a missing key cannot silently spend someone else's quota.
+    """
+    key = os.environ.get('DEEPSEEK_API_KEY', '').strip()
+    if not key:
+        raise SystemExit('DEEPSEEK_API_KEY is not set; refusing to call the paid API')
+    return key
 
 
 def post(url: str, payload: dict, timeout: int = 90, retries: int = 3) -> dict:

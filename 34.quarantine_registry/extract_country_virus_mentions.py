@@ -103,6 +103,69 @@ def read_text(path: Path) -> str:
     return ""
 
 
+# PDF tables often extract as a block of "1." "2." … numbers followed by a
+# block of names.  Name matching then sees bare numbers and misses the list.
+# Pair the two blocks by order so "1. Acleris spp." is contiguous again.
+_NUM_ONLY = re.compile(r"^\s*(\d{1,3})\s*[.)]?\s*$")
+_NAME_LIKE = re.compile(r"[A-Za-z]{3,}")
+
+
+def reorder_numbered_blocks(text: str, min_run: int = 3) -> str:
+    lines = text.split("\n")
+    out: list[str] = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        m = _NUM_ONLY.match(lines[i])
+        if not m:
+            out.append(lines[i])
+            i += 1
+            continue
+        j = i
+        nums: list[str] = []
+        while j < n:
+            if _NUM_ONLY.match(lines[j]):
+                nums.append(_NUM_ONLY.match(lines[j]).group(1))
+                j += 1
+                continue
+            if not lines[j].strip():
+                # blank line inside a numbered block: keep the run going when
+                # the next non-empty line is another number
+                k2 = j
+                while k2 < n and not lines[k2].strip():
+                    k2 += 1
+                if k2 < n and _NUM_ONLY.match(lines[k2]):
+                    j = k2
+                    continue
+            break
+        while j < n and not lines[j].strip():
+            j += 1
+        # the next len(nums) non-empty lines must look like names
+        names: list[str] = []
+        k = j
+        while k < n and len(names) < len(nums):
+            line = lines[k].strip()
+            if line:
+                if _NUM_ONLY.match(line):  # another number block: abort
+                    break
+                names.append(line)
+            k += 1
+        ok = (
+            len(nums) >= min_run
+            and len(names) == len(nums)
+            and sum(1 for s in names if _NAME_LIKE.search(s)) >= len(nums) * 0.6
+            and all(len(s) <= 200 for s in names)
+        )
+        if ok:
+            out.extend(f"{num}. {name}" for num, name in zip(nums, names))
+            i = k
+        else:
+            out.extend(lines[i:j])
+            i = j
+    return "\n".join(out)
+
+
+
 def build_patterns():
     plant = set(json.loads(PLANT.read_text(encoding="utf-8"))["names"])
     alias = {n: n for n in plant}
@@ -158,7 +221,7 @@ def main() -> int:
         path = MIRROR / d["local_path"]
         if not path.exists():
             continue
-        text = read_text(path)[: args.chars]
+        text = reorder_numbered_blocks(read_text(path))[: args.chars]
         scanned += 1
         if not text.strip():
             continue
