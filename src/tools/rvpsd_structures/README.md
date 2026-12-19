@@ -78,7 +78,7 @@ Citrus tristeza virus 256 → 38、Potato virus Y 152 → 15、Turnip mosaic vir
 - 未动：`structures_af3/`（944 MB，可能覆盖未入索引的物种）、`structures_vad_dimers/`
   （790 MB，独立二聚体展示）。
 
-完整记录见 [`deploy/STRUCTURES_PRUNE_20261118.md`](../deploy/STRUCTURES_PRUNE_20261118.md)。
+完整记录见 [`deploy/STRUCTURES_PRUNE_20261118.md`](../../web/deploy/STRUCTURES_PRUNE_20261118.md)。
 
 ## 全原子版（structures_fullatom/）
 

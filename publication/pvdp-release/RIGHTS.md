@@ -1,3 +1,5 @@
+<p align="right"><strong>English</strong> · <a href="RIGHTS.zh-CN.md">简体中文</a></p>
+
 # PVDP licensing and reuse
 
 The licence depends on the material you reuse. Access through the website, an API, or a downloadable file does not change the underlying rights.
@@ -10,3 +12,7 @@ The licence depends on the material you reuse. Access through the website, an AP
 | Third-party software and bundled libraries | Retain each component's licence and required notices. The repository's MIT licence does not replace them. |
 
 For a new archive, include only material you are entitled to redistribute. Where rights are unclear, provide the source link instead of the asset. Cite the [platform](https://plantvirusdb.top/citation.html) and the original providers separately. For a reproducible citation, record the release tag or commit and the data edition or access date.
+
+## Third-party notice review
+
+The [notice inventory](THIRD-PARTY.tsv) lists tracked files named LICENSE or COPYING (including suffixes) with their SHA-256 digests. It documents notices found, not permission to redistribute every asset. The bilingual documentation attachment excludes datasets, third-party programs and models. Interface screenshots illustrate the site only.

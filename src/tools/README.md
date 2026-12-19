@@ -1,39 +1,42 @@
-# tools — 分析工具
+<p align="right"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-| 子模块 | 原目录 | 职责 |
+# PVDP · Analysis tools
+
+These directories contain individual components. Presence in the repository does not establish public availability.
+
+| Submodule | Old # | Role |
 | :--- | :--- | :--- |
-| `virus_explorer/` | 3.virus_explorer | Dash 交互式数据浏览器（/explorer/） |
-| `virus_primer/` | 4.virus_primer | 诊断引物五阶段流水线与 Web 服务（/primers/，含 LAMP） |
-| `plant_insect/` | 8.plant-insect | 病毒-媒介-宿主关系库（/vector/） |
-| `identify/` | 9.identify | 宏基因组分类器 Identify |
-| `virus_photos/` | 10.virus_photos | 多源症状图库与采集管线（/photos/） |
-| `antiviral_genes/` | 11.antiviral_genes | 抗病毒基因图谱（NLR/sRNA/UPS/miRNA） |
-| `pamirdb/` | 12.pamirdb | PV-miRNA 靶标预测（/pamirdb/） |
-| `onekp_virus/` | 13.onekp_virus | 1KP 转录组病毒 Dashboard |
-| `rvpsd_structures/` | 14.rvpsd_structures | RVPSD 蛋白 3D 结构查看器（/structures3d/） |
-| `uniprot_structures/` | 15.uniprot_plant_virus_structures | UniProt/代表基因组结构对账 Atlas |
-| `fold_web/` | 16.fold_web | ColabFold 批量预测平台 |
-| `homology_modeling/` | 18.homology_modeling | Modeller 同源建模批量流水线 |
-| `coverage_audit/` | 20.coverage_audit | 全库覆盖审计与补充分层 |
-| `agent_benchmark/` | 22.agent_benchmark | Agent 评测集与运行器 |
-| `lucaprot/` | 25.lucaprot | LucaProt RdRP 判别 |
-| `serratus_explorer/` | 26.serratus_explorer | Serratus SRA 植物病毒探索器 |
-| `acvirus_plant/` | 27.acvirus_plant | ACVirus 植物病毒参考库对照实现 |
-| `chemistry/` | 29.chemistry | 化学与活性层（/chem/） |
-| `docking/` | 30.docking | 化合物 × 病毒蛋白分子对接 |
-| `immunity_inducers/` | 32.immunity_inducers | 免疫诱导剂结构化层 |
-| `mirna_targets/` | 33.mirna_targets | miRNA 靶标与宿主链 |
-| `rna_structure/` | 36.rna_structure | RNA 二级结构层 |
-| `symptom_differential/` | 38.symptom_differential | 宿主+症状→候选病毒鉴别 |
-| `genome_maps/` | 41.genome_maps | 基因组圈图/线图（SVG） |
-| `wasm_consensus/` | 42.wasm_consensus | 浏览器内共识序列生成（WASM） |
-| `sdt_wasm/` | 43.sdt_wasm | SDT 序列分界工具（WASM/JS） |
-| `phylo_synteny/` | 44.phylo_synteny | 进化树 + 基因组共线性查看器 |
-| `taxablast/` | 45.taxablast | ICTV TaxaBLAST 接入 |
-| `virus_globe/` | 48.virus_globe | 植物病毒 k-mer 3D 星图 |
-| `marker_phylo/` | 49.marker_phylo | Marker 基因系统发育 |
-| `sra_surveillance/` | 50.sra_surveillance | SRA 植物病毒监测 |
-| `control_detection/` | 52.control_detection | 防治与检测层 |
-| `dsrnamax/` | dsRNAmax | dsRNA 设计/脱靶分析 |
+| [virus_explorer/](./virus_explorer/) | 3 | Dash interactive data explorer (space-time, variation, vector networks, profiles) |
+| [virus_primer/](./virus_primer/) | 4 | Five-stage diagnostic primer pipeline, LAMP design, web service |
+| [plant_insect/](./plant_insect/) | 8 | Virus–vector–host relation database (VH + WUR) |
+| [identify/](./identify/) | 9 | Metagenomic contig classifier Identify |
+| [virus_photos/](./virus_photos/) | 10 | Multi-source symptom photo gallery and harvesters |
+| [antiviral_genes/](./antiviral_genes/) | 11 | Antiviral gene atlas (NLR/sRNA/UPS/miRNA) |
+| [pamirdb/](./pamirdb/) | 12 | PV-miRNA target prediction workbench |
+| [onekp_virus/](./onekp_virus/) | 13 | 1KP transcriptome virus dashboard |
+| [rvpsd_structures/](./rvpsd_structures/) | 14 | RVPSD protein 3D structure viewer |
+| [uniprot_structures/](./uniprot_structures/) | 15 | UniProt/representative-genome structure reconciliation atlas |
+| [fold_web/](./fold_web/) | 16 | ColabFold batch prediction platform |
+| [homology_modeling/](./homology_modeling/) | 18 | Modeller homology modelling batch pipeline |
+| [coverage_audit/](./coverage_audit/) | 20 | Full-library coverage audit and gap layers |
+| [agent_benchmark/](./agent_benchmark/) | 22 | Agent benchmark dataset and runner |
+| [lucaprot/](./lucaprot/) | 25 | LucaProt RdRP discrimination |
+| [serratus_explorer/](./serratus_explorer/) | 26 | Serratus SRA plant-virus explorer |
+| [acvirus_plant/](./acvirus_plant/) | 27 | ACVirus plant-virus reference library implementation |
+| [chemistry/](./chemistry/) | 29 | Antiviral chemistry and activity layer |
+| [docking/](./docking/) | 30 | Compound × viral protein docking and structure-prediction API |
+| [immunity_inducers/](./immunity_inducers/) | 32 | Plant immunity inducer structured layer |
+| [mirna_targets/](./mirna_targets/) | 33 | miRNA targets and host chain |
+| [rna_structure/](./rna_structure/) | 36 | RNA secondary structure layer |
+| [symptom_differential/](./symptom_differential/) | 38 | Host + symptom → candidate virus differential view |
+| [genome_maps/](./genome_maps/) | 41 | Genome maps (gbdraw → SVG) |
+| [wasm_consensus/](./wasm_consensus/) | 42 | In-browser consensus sequence builder (WASM) |
+| [sdt_wasm/](./sdt_wasm/) | 43 | SDT sequence demarcation tool (WASM/JS) |
+| [phylo_synteny/](./phylo_synteny/) | 44 | Phylogeny + genome synteny viewer |
+| [taxablast/](./taxablast/) | 45 | ICTV TaxaBLAST integration |
+| [virus_globe/](./virus_globe/) | 48 | k-mer composition 3D virus globe |
+| [marker_phylo/](./marker_phylo/) | 49 | Marker-gene phylogeny |
+| [sra_surveillance/](./sra_surveillance/) | 50 | SRA plant-virus surveillance |
+| [control_detection/](./control_detection/) | 52 | Control and detection layer |
 
-各工具的数据位于 `data/modules/<模块名>/` 与 `data/site/`。
+[Project home](../../README.md) · [Maintenance](../../docs/MAINTENANCE.md)

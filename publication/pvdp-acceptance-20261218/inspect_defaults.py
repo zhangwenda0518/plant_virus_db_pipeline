@@ -6,11 +6,11 @@ and access flags. Neither credentials nor records are read.
 import ast, hashlib, json, datetime
 from pathlib import Path
 
-FILES={'evolution_write':('tools/vgv_jobs/store.py','insert_job'),
-       'evolution_declaration':('tools/vgv_jobs/app.py','submit'),
-       'analyze_write':('tools/analyze_jobs/app.py','_register_job'),
-       'history_read':('tools/vgv_jobs/task_center.py','_can_view_job'),
-       'session_cookie':('tools/pvdb_sso.py','set_guest_cookie')}
+FILES={'evolution_write':('src/web/tools/vgv_jobs/store.py','insert_job'),
+       'evolution_declaration':('src/web/tools/vgv_jobs/app.py','submit'),
+       'analyze_write':('src/web/tools/analyze_jobs/app.py','_register_job'),
+       'history_read':('src/web/tools/vgv_jobs/task_center.py','_can_view_job'),
+       'session_cookie':('src/web/tools/pvdb_sso.py','set_guest_cookie')}
 
 
 def sha(b):return hashlib.sha256(b).hexdigest()

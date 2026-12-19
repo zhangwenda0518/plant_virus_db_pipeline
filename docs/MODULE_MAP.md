@@ -54,7 +54,7 @@
 | `src/tools/marker_phylo` | `49.marker_phylo` | 分析工具 | Marker 基因系统发育 |
 | `src/tools/sra_surveillance` | `50.sra_surveillance` | 分析工具 | SRA 植物病毒监测 |
 | `src/tools/control_detection` | `52.control_detection` | 分析工具 | 防治与检测层 |
-| `src/tools/dsrnamax` | `dsRNAmax/` | 分析工具 | dsRNA 设计与脱靶分析 |
+| 未随公开版本提供 | `dsRNAmax/` | 分析工具 | dsRNA 设计与脱靶分析 |
 | `src/web/api_gateway` | `19.api_gateway` | 网站搭建 | 全站统一只读 REST API（/api/v1/）与 Agent Runtime |
 | `src/web/explore_hub` | `46.explore_hub` | 网站搭建 | 按维度探索枢纽（/explore/） |
 | `src/web/site` | `docs/` | 网站搭建 | 静态站点（门户、参考库、Explore、档案、帮助、工具页） |
@@ -76,6 +76,6 @@
 | `content/` | `docs/content/` | 站点内容叠加层 |
 | `SOUL.md` `USER.md` `TECHNICAL_REPORT.md` `SCRIPTS_OVERVIEW.md` | `docs/` | 说明文档 |
 | `archive/`、`oneoff_scripts/` | `_local/archive/`（本地，不入库） | 历史归档 |
-| `dsRNAmax/` | `src/tools/dsrnamax/` | dsRNA 工具 |
+| `dsRNAmax/` | 未随公开版本提供 | dsRNA 工具 |
 | `plant-virus.conf`、`plant-virus.norm.conf` | `src/web/deploy/` | nginx 配置源镜像 |
 | 各模块内 `data/`、`out/`、`results/`、`databases/`、`papers/` 等 | `data/modules/<模块名>/` | 模块数据，本地由链接兼容 |

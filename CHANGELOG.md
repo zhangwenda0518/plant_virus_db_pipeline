@@ -1,3 +1,9 @@
+## 2026-12-19 — Bilingual repository guide
+
+- Separate English and Simplified Chinese entry points for the five layers, documentation, counts, licensing and maintenance.
+- Add desktop previews and a third-party notice inventory. The screenshots are not a statistical snapshot.
+- Check Markdown paths against the Git tree and fix migrated documentation references. Historical RC2 holds remain in effect.
+
 ## 2026-12-19 — PVDP public documentation and citation metadata
 
 - Added an English introduction, platform overview, completed example, citation metadata and reuse guidance.

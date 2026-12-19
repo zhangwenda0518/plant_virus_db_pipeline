@@ -12,18 +12,18 @@ import difflib
 import hashlib
 import json
 
-NEW='tools/vgv_jobs/job_privacy.py'
-PY=(NEW,'tools/vgv_jobs/store.py','tools/vgv_jobs/app.py','tools/vgv_jobs/account.py',
-    'tools/vgv_jobs/admin.py','tools/vgv_jobs/task_center.py','tools/pvdb_sso.py',
-    'tools/pvdb_jobs.py','tools/analyze_jobs/app.py','tools/evolution_example_archive.py')
+NEW='src/web/tools/vgv_jobs/job_privacy.py'
+PY=(NEW,'src/web/tools/vgv_jobs/store.py','src/web/tools/vgv_jobs/app.py','src/web/tools/vgv_jobs/account.py',
+    'src/web/tools/vgv_jobs/admin.py','src/web/tools/vgv_jobs/task_center.py','src/web/tools/pvdb_sso.py',
+    'src/web/tools/pvdb_jobs.py','src/web/tools/analyze_jobs/app.py','src/web/tools/evolution_example_archive.py')
 # Changed lines of the reviewed HTML only. Exclude concurrent nav, SEO and workbench edits.
 COPY={'src/web/site/analyze/index.html':{49},'src/web/site/tools/evolution/index.html':{185,306},
       'src/web/site/tools/evolution/app/index.html':{949,985},'src/web/site/terms.html':{67},
       'src/web/site/privacy.html':{47,49,55,68,71,75,78}}
 FILES=(*PY,*COPY)
-CHECKS={'tools/vgv_jobs/app.py':['submit'],'tools/vgv_jobs/store.py':['insert_job'],
-        'tools/analyze_jobs/app.py':['_register_job'],'tools/vgv_jobs/task_center.py':['_can_view_job'],
-        'tools/pvdb_sso.py':['set_guest_cookie','set_sso_cookie','matches_private_task']}
+CHECKS={'src/web/tools/vgv_jobs/app.py':['submit'],'src/web/tools/vgv_jobs/store.py':['insert_job'],
+        'src/web/tools/analyze_jobs/app.py':['_register_job'],'src/web/tools/vgv_jobs/task_center.py':['_can_view_job'],
+        'src/web/tools/pvdb_sso.py':['set_guest_cookie','set_sso_cookie','matches_private_task']}
 
 
 def digest(b):return hashlib.sha256(b).hexdigest()
@@ -83,7 +83,7 @@ def reduced_identity_plan(initial, baseline, workspace):
     that exact file before locating the new, independent top-level predicate.
     The shared deployment copy must be checked separately without this reduction.
     """
-    path='tools/pvdb_sso.py'
+    path='src/web/tools/pvdb_sso.py'
     def reduced(blob):
         units=split(blob);nodes={n.name:n for n in ast.parse(blob).body if isinstance(n,ast.FunctionDef)}
         # Each removed definition is preceded by two empty lines. Preserve the
@@ -108,13 +108,13 @@ def shared_preview(plan,inventory,project):
         record,=[r for r in inventory['rows'] if r['scope']=='deployment' and r['name']==name]
         f=project.resolve().parent/name
         if f.is_symlink() or not f.is_file():raise ValueError('Unverified shared copy')
-        raw=f.read_bytes();before=digest(raw);entry=plan['tools/'+name]
+        raw=f.read_bytes();before=digest(raw);entry=plan['src/web/tools/'+name]
         row={'name':name,'source_sha256':before};rows.append(row)
         if before!=record['sha256']:
             row['state']='SOURCE_MOVED';continue
         after,info=rehearse(entry,raw);row.update(info)
         if after is not None:
-            results=defs('tools/'+name,after)
+            results=defs('src/web/tools/'+name,after)
             row.update(syntax_ok=True,verified_functions=len(results),functions_match=results==entry['reviewed'])
             if not row['functions_match']:row['state']='REVIEW_FUNCTION'
         if digest(f.read_bytes())!=before:row['state']='SOURCE_MOVED'

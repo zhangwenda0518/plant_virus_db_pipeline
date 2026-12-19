@@ -1,6 +1,6 @@
 # 数字事实表 · 当前候选 2026-12-17-rc2（HOLD）
 
-> RC2 的表格、覆盖和证据汇总与 RC1 一致；清单所列源文件中仅 DATA_VERSION 摘要不同。冻结版日期 2026-12-07 不等于候选版日期。以 [本次清单](../release/2026-12-17-rc2/manifest.json) 及 [字段定义](../numbers.html#edition-contract) 为本次审核依据。下方保留历史 RC1 清点记录，切勿将候选统计当作正式发布。
+> RC2 的表格、覆盖和证据汇总与 RC1 一致；清单所列源文件中仅 DATA_VERSION 摘要不同。冻结版日期 2026-12-07 不等于候选版日期。以 [本次清单](../../src/web/site/release/2026-12-17-rc2/manifest.json) 及 [字段定义](../../src/web/site/numbers.html#edition-contract) 为本次审核依据。下方保留历史 RC1 清点记录，切勿将候选统计当作正式发布。
 
 ## 数字事实表（2026-12-17-rc1 本地编辑清点复核；原由 `scripts/import_inducer_compounds.py` + 本表人工复核生成；勿手改数值，改数据后重算）
 

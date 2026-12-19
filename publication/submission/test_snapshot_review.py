@@ -1,4 +1,6 @@
 import copy,unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from snapshot_review import channel, classify_legacy,decisions,identity,crosswalk,legacy_versions
 from verify import ROOT,pc,make_contract,extract,BeautifulSoup
 
@@ -6,6 +8,19 @@ class SnapshotReview(unittest.TestCase):
     def setUp(self):
         self.ref=make_contract(pc.DOCS,pc.EDITION)
         self.obj=copy.deepcopy(self.ref)
+
+    def test_fresh_checkout_without_data_junction(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            docs = root / 'src/web/site'
+            for folder, names in [
+                (Path('src/web/site/release') / pc.EDITION, ('manifest.json', 'SHA256SUMS.txt')),
+                (Path('data/site'), ('DATA_VERSION', 'platform_stats.json')),
+            ]:
+                (root / folder).mkdir(parents=True)
+                for name in names:
+                    (root / folder / name).write_bytes((ROOT / folder / name).read_bytes())
+            self.assertEqual(make_contract(docs, pc.EDITION), self.ref)
 
     def test_receipts(self):
         info=crosswalk(ROOT,pc.EDITION)

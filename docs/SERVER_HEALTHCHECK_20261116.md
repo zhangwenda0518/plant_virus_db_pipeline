@@ -138,7 +138,7 @@ Resolve-DnsName yun.biocloudai.cn -Server 223.5.5.5 -> 218.205.37.74  ← 权威
 
 **过程中的一次事故（已恢复，记录在案）**：第一版脚本 `Set-Content` 写入后 hosts 变成 **0 字节**（原因未能复现：单独测试 `Set-Content` 对 List[string] 与空集合均正常，非空集合不会写 0 字节）。已从 `hosts.bak_20261116_110559` 完整恢复原有 4 行并重写，改用 `[System.IO.File]::WriteAllText` **原子写入** + 字节数校验 + 低于 20 字节自动回滚 + 全程日志 `C:\ProgramData\iyun31_hosts_fix.log`。脚本已通过语法检查、真实副本 dry-run、**两次运行结果字节级一致（幂等）**。
 
-- 工具脚本（可重复运行，幂等）：[tools/fix_hosts_iyun31.ps1](../tools/fix_hosts_iyun31.ps1) — 右键"使用 PowerShell 运行"即可，改前自动备份 `hosts.bak_<时间戳>`
+- 工具脚本（可重复运行，幂等）：[tools/fix_hosts_iyun31.ps1](../src/web/tools/fix_hosts_iyun31.ps1) — 右键"使用 PowerShell 运行"即可，改前自动备份 `hosts.bak_<时间戳>`
 - hosts 备份：`.cache/hosts.bak_20261116`（改前快照）、`C:\Windows\System32\drivers\etc\hosts.bak_*`
 - 清理项：`C:\Windows\System32\drivers\etc\hosts.emergency_110839`（0 字节，事故脚本留下的空文件，可删，需管理员）
 

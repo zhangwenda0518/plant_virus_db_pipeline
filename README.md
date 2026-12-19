@@ -1,20 +1,16 @@
 <p align="right"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
-# PVDP · Plant Virus Database Platform
-
-PVDP (Plant Virus Database Platform) connects plant virus records with taxonomy, published research, disease/quarantine information and online analysis tools. The repository separates the platform into five layers:
-
-1. `src/db_builder/` — plant sequence database construction
-2. `src/knowledge/` — knowledge base construction
-3. `src/tools/` — analysis tools
-4. `src/web/` — website / services
-5. `data/` — data layer
-
-Documentation lives in `docs/`. Original PVDP code is released under the MIT license; third-party data, photographs, publications and models keep their own terms (see [reuse guide](publication/pvdp-release/RIGHTS.md)).
+[![PVDP · Plant Virus Database Platform](publication/pvdp-release/banner.svg)](https://plantvirusdb.top/)
 
 **[Open PVDP](https://plantvirusdb.top/)** &nbsp;·&nbsp; [View a completed report](https://plantvirusdb.top/examples/) &nbsp;·&nbsp; [User guide](https://plantvirusdb.top/help/) &nbsp;·&nbsp; [Developer guide](https://plantvirusdb.top/help/api.html)
 
-![Public archives, taxonomy and literature meet in virus profiles. Reports and programmatic interfaces provide access to records and sources.](publication/pvdp-release/readme-overview.svg)
+[![Code license: MIT](https://img.shields.io/badge/code-MIT-007D73)](LICENSE) [![Documentation release](https://img.shields.io/badge/docs-2026.12.19.1-17466B)](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19.1)
+
+**PVDP (Plant Virus Database Platform)** brings together plant virus sequences, taxonomy, literature and disease records. Start with a virus profile to check identifiers and follow references, or open a completed report to see how results are presented without submitting data.
+
+[![Preview of the PVDP website](publication/pvdp-release/site-preview.png)](https://plantvirusdb.top/)
+
+<sub>Desktop previews. Counts in these screenshots reflect the capture date.</sub>
 
 ## Explore the platform
 
@@ -26,7 +22,14 @@ Documentation lives in `docs/`. Original PVDP code is released under the MIT lic
 | Ask a question and check the cited sources | [Agent workspace](https://plantvirusdb.top/agent/) · [Privacy and data handling](https://plantvirusdb.top/help/agent-privacy.html) |
 | Find downloadable files and their descriptions | [Downloads](https://plantvirusdb.top/download.html) |
 
-**New to PVDP?** The [completed report](https://plantvirusdb.top/examples/) opens without starting a job. For a shorter exercise, open the [citation example](https://plantvirusdb.top/help/saved-result.html) and check whether two source links point to independent publications.
+**Check a citation.** In the [saved example](https://plantvirusdb.top/help/saved-result.html), do the two links refer to different publications or to the same paper?
+
+<details>
+<summary><strong>How records, sources and reports connect</strong></summary>
+
+![Public archives, taxonomy and literature meet in virus profiles. Reports and programmatic interfaces provide access to records and sources.](publication/pvdp-release/readme-overview.svg)
+
+</details>
 
 ## Choose an interface
 
@@ -36,47 +39,20 @@ Documentation lives in `docs/`. Original PVDP code is released under the MIT lic
 | [MCP and Agent Skills](https://plantvirusdb.top/help/api.html#clients) | Public client packages, documentation and checksums. The reviewed MCP package lists 13 tools. Development files may describe additional tools. |
 | Local skill packages | See [skills/](skills/) for retrieval, evidence checking and workflow guidance. |
 
----
-
 ## Repository layout
 
-```text
-plant_virus_db_pipeline/
-├── src/                         # code layer (source, templates, configs)
-│   ├── db_builder/              # 1. plant sequence database construction
-│   ├── knowledge/               # 2. knowledge base construction
-│   ├── tools/                   # 3. analysis tools
-│   └── web/                     # 4. website / services
-│       ├── site/                #    static site (portal/reference/explore/profiles/help)
-│       ├── api_gateway/         #    unified REST API (/api/v1/) and Agent Runtime
-│       ├── explore_hub/         #    dimension-based exploration hub (/explore/)
-│       ├── tools/               #    site backend job services, build/i18n scripts
-│       ├── metrics/             #    platform metric ledger
-│       └── deploy/              #    nginx / systemd / deployment scripts
-├── data/                        # 5. data layer
-│   ├── site/                    #    site runtime data (formerly docs/data/)
-│   ├── modules/                 #    per-module datasets
-│   ├── genome_annotations/      #    GenBank annotations
-│   ├── raw/ external/ taxa/ viralzone/ benchmarks/ virus_evidence/
-│   ├── imports/ out/ analysis/ pvdp_overviews/
-│   ├── overrides.json virion_specs.json
-│   ├── link_manifest.json       #    local module-data compatibility links
-│   └── README.md
-├── docs/                        # architecture, module map, migration, reports, methods
-├── scripts/                     # repository build / deploy / validation scripts
-├── tests/                       # top-level regression tests
-├── skills/                      # Agent Skills packages
-├── publication/                 # papers, releases and review materials
-├── config.py                    # unified path/data configuration
-├── virus_names.py               # shared virus-name resolution
-├── pixi.toml / pixi.lock / pyproject.toml / requirements.txt
-├── CHANGELOG.md / CITATION.cff / LICENSE
-└── .github/ .githooks/
-```
+| Layer | Directory | Contents |
+| :--- | :--- | :--- |
+| 1. Sequence database | [src/db_builder/](src/db_builder/README.md) | Source records, classification and update history |
+| 2. Knowledge base | [src/knowledge/](src/knowledge/README.md) | Literature, disease records and supporting evidence |
+| 3. Analysis tools | [src/tools/](src/tools/README.md) | Individual tool modules and their documentation |
+| 4. Website and services | [src/web/](src/web/README.md) | Portal, API, background services and deployment files |
+| 5. Data collections | [data/](data/README.md) | Tracked resources and local data links |
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer boundaries and [docs/MODULE_MAP.md](docs/MODULE_MAP.md) for the full old-numbered-module mapping.
+[Documentation](docs/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Module map](docs/MODULE_MAP.md)
 
-### 1. Sequence database construction — `src/db_builder/`
+<details>
+<summary><strong>1. Sequence database · src/db_builder/</strong></summary>
 
 | Submodule | Old # | Role |
 | :--- | :--- | :--- |
@@ -89,7 +65,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer boundaries and [d
 | [ncbi_submission/](src/db_builder/ncbi_submission/) | 28 | NCBI GenBank submission package builder (ncbisub) |
 | [sequence_features/](src/db_builder/sequence_features/) | 35 | Unified residue-level sequence features |
 
-### 2. Knowledge base construction — `src/knowledge/`
+</details>
+
+<details>
+<summary><strong>2. Knowledge base · src/knowledge/</strong></summary>
 
 | Submodule | Old # | Role |
 | :--- | :--- | :--- |
@@ -104,7 +83,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer boundaries and [d
 | [literature_gapfill/](src/knowledge/literature_gapfill/) | 47 | Literature gap-filling pipeline |
 | [outbreak_context/](src/knowledge/outbreak_context/) | 51 | Outbreak context collection layer |
 
-### 3. Analysis tools — `src/tools/`
+</details>
+
+<details>
+<summary><strong>3. Analysis tools · src/tools/</strong></summary>
 
 | Submodule | Old # | Role |
 | :--- | :--- | :--- |
@@ -140,9 +122,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer boundaries and [d
 | [marker_phylo/](src/tools/marker_phylo/) | 49 | Marker-gene phylogeny |
 | [sra_surveillance/](src/tools/sra_surveillance/) | 50 | SRA plant-virus surveillance |
 | [control_detection/](src/tools/control_detection/) | 52 | Control and detection layer |
-| [dsrnamax/](src/tools/dsrnamax/) | — | dsRNA design / off-target analysis |
 
-### 4. Website / services — `src/web/`
+</details>
+
+<details>
+<summary><strong>4. Website and services · src/web/</strong></summary>
 
 | Path | Origin | Role |
 | :--- | :--- | :--- |
@@ -153,34 +137,17 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layer boundaries and [d
 | [metrics/](src/web/metrics/) | root `metrics/` | Platform metric ledger (`metrics.json` generator) |
 | [deploy/](src/web/deploy/) | root `deploy/` + nginx configs | nginx/systemd configs, route checks and deploy scripts |
 
-Main production routes on `https://plantvirusdb.top/`: `/` portal, `/viruspage/` profiles, `/explore/`, `/analyze/`, `/agent/`, `/reference/`, `/full/`, `/download.html`, `/submit.html`, `/api/v1/`, `/help/`, plus tool routes such as `/primers/`, `/vector/`, `/identify/`, `/structures3d/`, `/foldweb/`, `/docking/`, `/taxablast/`, `/orfann/`, `/sra/`, `/serratus/`, `/knowledge/`, `/literature/`, `/pamirdb/`, `/photos/`, `/genes/`, `/chem/`, `/globe/`, `/tools/walrus/`, `/tools/wasm-consensus/`, `/tools/evolution/`, `/tools/phylo/`, `/tools/sdt/` (full list in [docs/SITE_README.md](docs/SITE_README.md) and [src/web/deploy/plant-virus.conf](src/web/deploy/plant-virus.conf)).
+</details>
 
-### 5. Data layer — `data/`
+<details>
+<summary><strong>5. Data collections · data/</strong></summary>
 
-```text
-data/
-├── README.md                 # data layer documentation
-├── link_manifest.json        # 95 local links: module-relative data paths -> data/
-├── site/                     # site runtime data (formerly docs/data/; nginx /data/ target)
-├── modules/<name>/           # per-module data (same internal layout as before)
-├── genome_annotations/       # 8,465 GenBank annotation files
-├── raw/ external/ taxa/ viralzone/ benchmarks/ virus_evidence/
-├── imports/ out/ analysis/ pvdp_overviews/
-├── overrides.json            # manual overrides (must be tracked)
-└── virion_specs.json         # virion morphology curation layer (must be tracked)
-```
+Large datasets are not bundled with the source code. See the [data guide](data/README.md) and [link manifest](data/link_manifest.json) for local paths.
 
-- Module code reaches its data through the local compatibility links recorded in `data/link_manifest.json`:
+</details>
 
-  ```bash
-  python scripts/setup_data_links.py          # Windows: NTFS junction; Linux/macOS: relative symlink
-  python scripts/setup_data_links.py --status # verify all links
-  ```
-
-- Link paths are git-ignored; the GitHub tree keeps the real files under `data/`. Bulk untracked datasets are ignored by `.gitignore`, while curated data files tracked before the reorganization remain tracked.
-- Site data directory is `config.DATA_DIR` (default `PROJECT_ROOT/data/site`, override with `PVDB_DATA_DIR`).
-
-### Documentation — `docs/`
+<details>
+<summary><strong>Reference documents and historical reports</strong></summary>
 
 | Document | Content |
 | :--- | :--- |
@@ -195,14 +162,19 @@ data/
 | [docs/SITE_README.md](docs/SITE_README.md) | Static site routes and file structure |
 | [docs/reports/](docs/reports/) | Audit, evaluation, deployment and review reports |
 
----
+</details>
 
-## Quick start
+## Developer setup
+
+The repository is not a complete server image. Local checks depend on the installed packages and available datasets.
+
+<details>
+<summary><strong>Requirements and local checks</strong></summary>
 
 ### Requirements
 
 - Recommended: Linux / Windows, Python 3.10–3.12, Git
-- Dependencies: [requirements.txt](requirements.txt), [pyproject.toml](pyproject.toml)
+- Dependencies: [requirements.txt](requirements.txt) · Test settings: [pyproject.toml](pyproject.toml)
 - Cross-platform environment: [pixi.toml](pixi.toml) + [pixi.lock](pixi.lock) (`pixi install`)
 - Services: Flask, Dash, FastAPI, SQLite, Qdrant; analysis tools additionally need BLAST, MAFFT, FastTree, mmseqs2, ViennaRNA/gbdraw, etc. (see each module README/script)
 
@@ -223,64 +195,18 @@ python -m pytest tests -q
 python scripts/check_site_quality.py
 ```
 
-### Common entry points
+</details>
 
-```bash
-# Main sequence-database pipeline (A–G stages; see --help)
-bash src/db_builder/prepare/run_all.sh --help
-
-# Incremental update
-bash src/db_builder/prepare/H0_run_incremental.sh --help
-
-# Downstream database builder
-python src/db_builder/build_databases/build_virus_db.py --help
-
-# Rebuild the metrics ledger (writes data/site/metrics.json)
-PYTHONPATH=src/web python -m metrics.compute
-PYTHONPATH=src/web python -m metrics.compute --check
-
-# Site metadata and quality checks
-python scripts/build_site_meta.py
-python scripts/check_site_quality.py
-```
-
-Read each module's `README.md` for module-specific usage; a top-level script overview is in [docs/SCRIPTS_OVERVIEW.md](docs/SCRIPTS_OVERVIEW.md).
-
-### Deployment (production reference)
-
-- Server root: `/opt/plant_virus_db/plant_virus_db_pipeline/`
-- Static site root: `src/web/site/`; site data: `data/site/` (nginx aliases `/data/`, `/reference/data/`, `/photos/data/`)
-- nginx sources: [src/web/deploy/plant-virus.conf](src/web/deploy/plant-virus.conf), [plant-virus.norm.conf](src/web/deploy/plant-virus.norm.conf) (plus historical `nginx_full.conf`, `_new_conf_staging.conf`)
-- systemd units live with their modules (e.g. `src/tools/virus_explorer/virus-explorer.service`, `src/web/api_gateway/api-gateway.service`, `src/web/tools/vgv_jobs/vgv-jobs.service`); `WorkingDirectory`/`ExecStart` point to the new paths
-- Deploy helpers: `src/web/deploy/` and `scripts/` (e.g. `scripts/deploy_metrics.sh`, `scripts/deploy_site.sh`)
-- Server-only datasets should be moved under `data/modules/<module>/` and linked via `scripts/setup_data_links.py` before starting services
-
-## Paths and configuration
-
-- Unified entry: [config.py](config.py)
-  - `PROJECT_ROOT`: repository root (derived from `config.py` location)
-  - `DATA_DIR`: defaults to `PROJECT_ROOT/data/site` (override with `PVDB_DATA_DIR`)
-  - `PIPELINE_OUTPUTS` / `PRIMER_OUTPUTS` / `HOST_OUTPUTS` / `PROTEIN_ANN_OUTPUTS` can be overridden by `PVDB_<KEY>` environment variables
-- Module code resolves paths via `__file__`-relative expressions or `config.py` constants; cross-layer depth was updated during restructuring.
-- Put new datasets under `data/`, never under `src/`. Avoid committing single files >100 MB (GitHub hard limit); use release bundles or download scripts.
+[Contributing](CONTRIBUTING.md) · [Maintenance](docs/MAINTENANCE.md) · [Configuration](config.py) · [Scripts](docs/SCRIPTS_OVERVIEW.md)
 
 ## Data definitions and versions
 
 The **live website**, **software** and **data collections** have separate release schedules. For a reproducible citation, record the collection, its counting unit, the edition or access date, and the software tag or commit. The [documentation release](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases/tag/pvdp-docs-2026.12.19) is not a frozen database or a complete server distribution. See the [corrected counts](publication/pvdp-release/COUNTS.md) before quoting figures from the archived ZIP.
 
-- Authoritative data version: `data/site/DATA_VERSION`
+- Local site data version: `data/site/DATA_VERSION`
 - Public counts and definitions: `publication/pvdp-release/COUNTS.md`
 - Data sources: `docs/DATA_SOURCES_20261212.md`
 - Changelog: [CHANGELOG.md](CHANGELOG.md) · [Website updates](https://plantvirusdb.top/help/releases.html) · [GitHub releases](https://github.com/zhangwenda0518/plant_virus_db_pipeline/releases)
-
-## Development conventions
-
-1. **Layer boundaries:** `src/` holds code only; `data/` holds data only; `docs/` holds documentation. Do not write datasets into `src/`.
-2. **New modules:** place under `src/<layer>/<module>/`, register in the layer `README.md` and [docs/MODULE_MAP.md](docs/MODULE_MAP.md), and add a module-level README.
-3. **Data access:** prefer `config.py` or the `data/link_manifest.json` convention; update the link manifest when adding data directories and run `python scripts/setup_data_links.py`.
-4. **Tests:** run `python -m pytest tests -q` and `python scripts/check_site_quality.py` when touching site/config/shared paths.
-5. **Large files:** do not commit >100 MB single files or bulk harvested corpora (GitHub hard limit 100 MB); use download/rebuild scripts or release archives.
-6. **Restructuring history:** the 2026-12-19 migration of 52 numbered modules to the five-layer layout is documented in [docs/MODULE_MAP.md](docs/MODULE_MAP.md) and [docs/MIGRATION_2026-12-19.md](docs/MIGRATION_2026-12-19.md).
 
 ## Citation and reuse
 
