@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "23.outbreak_context"))
+sys.path.insert(0, os.path.join(ROOT, "51.outbreak_context"))
 import normalize  # noqa: E402
 
 COVERAGE = os.path.join(ROOT, "20.coverage_audit", "out", "coverage_matrix.tsv")

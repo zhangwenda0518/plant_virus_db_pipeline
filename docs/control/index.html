@@ -765,7 +765,7 @@ async function boot(){
   try{
     DATA = await load();
   }catch(err){
-    $('#cards').innerHTML = `<div class="err">加载 <code>/data/control_strategies.json</code> 失败：${esc(err.message)}。请先运行 <code>python 30.control_detection/build_strategies.py</code> 生成数据。</div>`;
+    $('#cards').innerHTML = `<div class="err">加载 <code>/data/control_strategies.json</code> 失败：${esc(err.message)}。请先运行 <code>python 52.control_detection/build_strategies.py</code> 生成数据。</div>`;
     $('#buildNote').textContent='';
     return;
   }

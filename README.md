@@ -22,19 +22,24 @@ plant_virus_db_pipeline/
 ├── 6.knowledge_rag/                  # AI 知识库 RAG 问答 (DeepSeek + Qdrant) (/knowledge/)
 ├── 7.literature_tracker/             # PubMed 文献自动追踪 + AI 摘要 + 每日报告 (/literature/)
 ├── 8.plant-insect/                   # 病毒-媒介-宿主关系库 (VH + WUR 整合) (/vector/)
-├── 9.metabuli/                       # 宏基因组分类器 Web + 引物设计 + GenBank 可视化 (/metabuli/)
+├── 9.identify/                       # 植物病毒宏基因组分类器 Identify + 引物设计 + GenBank 可视化 (/identify/)
 ├── 10.virus_photos/                  # 多源病毒症状照片图库 (7,122 条) (/photos/)
 ├── 11.antiviral_genes/               # 植物免疫基因图谱 (NLR/sRNA/UPS/miRNA) (/genes/)
 ├── 12.pamirdb/                       # 植物抗病毒 miRNA 预测（自研 SW-DP + 启发式复核）(/pamirdb/)
 ├── 13.onekp_virus/                   # 1KP 转录组病毒 Dashboard (/onekp/)
 ├── 14-22/                            # 结构/折叠/蛋白组/建模/API/覆盖审计/症状扩增/评测
-├── 23.outbreak_context/              # 疫情上下文：EPPO/IPPC/NAPPO/EFSA + ProMED/ePing/国家门户链接层
+├── 51.outbreak_context/              # 疫情上下文：EPPO/IPPC/NAPPO/EFSA + ProMED/ePing/国家门户链接层
 ├── 34.quarantine_registry/           # 病毒检疫法规 + 寄主树 + MaxEnt 预检：EU/China/Japan/US/Canada/Korea
 ├── 37.sirna_antiviral/               # siRNA×植物病毒关联层：文献边 + PVsiRNAdb 序列层 + 通路边（离线模块）
 ├── 29.chemistry/                     # 抗病毒化合物化学层：PubChem 字段 + 活性 seed + Morgan 指纹 (/chem/)
 ├── 42.wasm_consensus/                # 植物病毒共识序列（ViralWasm-Consensus fork；reads/contigs → 分段 consensus）(/tools/wasm-consensus/)
 ├── 43.sdt_wasm/                      # 序列分界 SDT + BioAider 兼容 codon nt/aa 同一性（浏览器 wasm/JS）(/tools/sdt/)
 ├── 44.phylo_synteny/                 # Archaeopteryx.js 进化树 + 基因组轨道/共线性叠加 (/tools/phylo/)
+├── 45.taxablast/                     # ICTV TaxaBLAST 接入 (/taxablast/)
+├── 46.explore_hub/                   # 按维度探索枢纽 (/explore/)
+├── 47.literature_gapfill/            # 文献补缺管线（本地抓取语料不入库）
+├── 48.virus_globe/                   # 植物病毒 k-mer 组成谱 3D 星图
+├── 49.marker_phylo/                  # Marker 基因系统发育 (/tools/phylo-marker/)
 ├── archive/                          # [归档] 历史一次性脚本 + 单病毒详情页 (git 忽略)
 ├── docs/                             # Nginx 静态站 (/ /reference/ /eve/ /photos/ /genes/ /pamirdb/)
 │   ├── index.html                    #   统一门户首页 → /

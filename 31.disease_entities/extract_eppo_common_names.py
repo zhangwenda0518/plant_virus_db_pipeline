@@ -55,7 +55,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CACHE = ROOT / "30.control_detection" / "data" / "datasheet_cache"
+DEFAULT_CACHE = ROOT / "52.control_detection" / "data" / "datasheet_cache"
 CONTROL_INDEX = ROOT / "docs" / "data" / "control_index.json"
 CURATED = ROOT / "docs" / "data" / "disease_index_curated_v2.json"
 VMR = ROOT / "docs" / "data" / "VMR_MSL41.txt"
@@ -592,7 +592,7 @@ def render_md(payload: dict) -> str:
     lines.append("")
     lines.append("## Method")
     lines.append("")
-    lines.append("1. Read each cached datasheet (`30.control_detection/data/datasheet_cache/*.html`),")
+    lines.append("1. Read each cached datasheet (`52.control_detection/data/datasheet_cache/*.html`),")
     lines.append("   strip `script`/`style`, and take the taxon from `EPPO Datasheet: <i>...</i>`.")
     lines.append("2. Harvest **only** literal EPPO text: the full `Common names in English:` line")
     lines.append("   (up to the `view more common names online` marker) and naming sentences in")

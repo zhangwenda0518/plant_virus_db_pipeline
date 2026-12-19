@@ -64,7 +64,7 @@ except ImportError:  # pragma: no cover - figures stay PNG if Pillow is absent
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "23.outbreak_context"))
+sys.path.insert(0, str(ROOT / "51.outbreak_context"))
 
 import normalize  # noqa: E402
 import plant_scope  # noqa: E402

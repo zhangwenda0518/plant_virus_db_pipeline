@@ -23,7 +23,7 @@ python scripts/build_taxa_kb.py --all
 
 # 2) EPPO 全量 datasheet + 其他页签（taxonomy 树 → 本地缓存 → JSON）
 python scripts/fetch_eppo_all.py
-python scripts/build_eppo_datasheets.py --cache-dir 30.control_detection/data/eppo_all_cache
+python scripts/build_eppo_datasheets.py --cache-dir 52.control_detection/data/eppo_all_cache
 python scripts/fetch_eppo_extras.py
 
 # 3) 种级层（读取 family/*.json + DPV 镜像 + EPPO 缓存 + MSL41 物种表）
@@ -42,7 +42,7 @@ python -m pytest tests/test_taxa.py tests/test_taxa_species.py -q
 `build_taxa_species.py` 必须在 `build_taxa_kb.py` 与 `build_eppo_datasheets.py` 之后运行：
 它把种级条目追加进 `by_name.json`，并把种级页规模写进 `index.json` 的 `meta`。
 原始 ICTV HTML 缓存在 `data/taxa/cache/`（gitignored），EPPO HTML 缓存在
-`30.control_detection/data/eppo_all_cache/`（2,151 个节点，断点续跑）。
+`52.control_detection/data/eppo_all_cache/`（2,151 个节点，断点续跑）。
 
 ## 产物
 

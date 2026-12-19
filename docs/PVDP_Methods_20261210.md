@@ -290,9 +290,9 @@ RAG 会话另行持久化到 `knowledge_chats.db`，单条内容截断为 20,000
 | RAG 评测 | `6.knowledge_rag/eval/kb_eval_20261129.json`；`eval/README.md`；`repair_report.md` |
 | 病害实体 | `31.disease_entities/README.md` |
 | 媒介证据 | `8.plant-insect/README.md` |
-| 防控与化学 | `30.control_detection/README.md`；`29.chemistry/README.md` |
-| 分类器评估 | `analysis/acvirus_plant/README.md`；`pipeline/REVIEW.md` |
-| SRA 监测 | `13.sra_surveillance/README.md` |
+| 防控与化学 | `52.control_detection/README.md`；`29.chemistry/README.md` |
+| 分类器评估 | `analysis/acvirus_plant/README.md`；`27.acvirus_plant/pipeline/REVIEW.md` |
+| SRA 监测 | `50.sra_surveillance/README.md` |
 | API/MCP/Skills | `19.api_gateway/README.md`；`mcp_server.py`；`skills/README.md` |
 | 部署与隐私 | `plant-virus.conf`；`tools/pvdb_retention.py`；`6.knowledge_rag/api_server.py` |
 | 许可 | `LICENSE`；`docs/license.html` |

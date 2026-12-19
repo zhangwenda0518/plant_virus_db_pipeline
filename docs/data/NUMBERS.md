@@ -67,7 +67,7 @@
 | `vector_union_viruses` | 1910 | VH ∪ WUR `wur_virus_full.tsv` 病毒名 | 2026-12-06 |
 | `vector_unique_triplets` | 1768 | TSV 按 (virus, vector, host) 去重 | 2026-12-06 |
 | `vector_merged_relationships` | 1795 | `8.plant-insect/virus_vector_merged.json` | 2026-12-06 |
-| `control_records` | 7649 | `30.control_detection/data/control_index_v2.json` | 2026-11-03 |
+| `control_records` | 7649 | `52.control_detection/data/control_index_v2.json` | 2026-11-03 |
 | `control_relations` | 3048 | `docs/data/control_strategies.json` `summary.relations` | 2026-11-25 |
 | `control_viruses` | 1284 | 同文件 `summary.viruses` | 2026-11-25 |
 | `control_substantive_quotes` | 684 | 7,649 中非 design / 非 keyword 的引文 | 2026-12-06 |

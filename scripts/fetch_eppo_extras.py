@@ -18,7 +18,7 @@ scripts/fetch_eppo_extras.py
 
 只抓已经落到 /taxa 种页的 EPPO codes（从 ``docs/data/taxa/species/*.json`` 读取）；
 先抓 Overview 并从其菜单发现该 taxon 实际存在的页签，再抓这些页签。
-HTML 缓存在 ``30.control_detection/data/eppo_extra_cache/{code}/{page}.html``，
+HTML 缓存在 ``52.control_detection/data/eppo_extra_cache/{code}/{page}.html``，
 可断点续跑。输出：
 
     docs/data/eppo_extras/{CODE}.json    每个 code 一个文件
@@ -49,7 +49,7 @@ SPECIES = ROOT / "docs" / "data" / "taxa" / "species"
 EXTRAS_DIR = ROOT / "docs" / "data" / "eppo_extras"
 AUDIT = ROOT / "docs" / "data" / "taxa" / "eppo_sections.tsv"
 TREE = ROOT / "docs" / "data" / "eppo_taxonomy.json"
-CACHE = ROOT / "30.control_detection" / "data" / "eppo_extra_cache"
+CACHE = ROOT / "52.control_detection" / "data" / "eppo_extra_cache"
 BASE = "https://gd.eppo.int"
 UA = ("plant-virus-db-pipeline/1.0 (academic research; plant virus database; "
       "contact: pipeline@example.org)")

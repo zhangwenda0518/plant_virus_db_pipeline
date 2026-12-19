@@ -3,7 +3,7 @@
 """
 scripts/build_eppo_datasheets.py
 
-把 ``30.control_detection/data/datasheet_cache/*.html``（EPPO Global Database
+把 ``52.control_detection/data/datasheet_cache/*.html``（EPPO Global Database
 datasheet 本地缓存）解析成结构化 JSON，供 /taxa 种级页的 EPPO 页签使用。
 
 输出
@@ -40,7 +40,7 @@ from pathlib import Path
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
-CACHE = ROOT / "30.control_detection" / "data" / "datasheet_cache"
+CACHE = ROOT / "52.control_detection" / "data" / "datasheet_cache"
 OUT = ROOT / "docs" / "data" / "eppo_datasheets.json"
 BASE = "https://gd.eppo.int"
 

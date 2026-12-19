@@ -14,7 +14,7 @@
 | 5 | 化学 REST API | `19.api_gateway/app.py`、`19.api_gateway/registry.py` | `/api/v1/chem/stats`、`/api/v1/chem/compounds`、`/api/v1/chem/compounds/{id}`、`/api/v1/chem/similar`、`/api/v1/chem/targets`、`/api/v1/chem/targets/{id}` |
 | 5b | Morgan 指纹 + Tanimoto 相似性搜索 | `29.chemistry/build_fingerprints.py`、`docs/data/compound_fp.json` | Morgan r=2/2048；385 指纹；`/chem/` 页面入口；API 实测 Ribavirin → 自身 1.000 |
 | 5c | 靶标层 PVDB-T | `29.chemistry/build_targets.py`、`docs/data/target_index.json` | 53,239 实体 / 53,079 带结构；UniProt+RVPSD 三优先级对齐 |
-| 5d | 防控/检测 seed | `30.control_detection/`、`docs/data/control_index.json` | 7,188 条三档证据；12 类词汇；5/12 类覆盖 |
+| 5d | 防控/检测 seed | `52.control_detection/`、`docs/data/control_index.json` | 7,188 条三档证据；12 类词汇；5/12 类覆盖 |
 | 5e | 疾病实体草案 | `31.disease_entities/`、`docs/data/disease_index.json` | 185 名 / 580 链接，PVDB-D 稳定 ID |
 | 6 | 门户入口卡片 | `docs/index.html` | “Antiviral Chemistry / 抗病毒化合物”卡片 → `/chem/` |
 | 7 | 模块说明 | `29.chemistry/README.md` | 数据流、字段、口径、待办 |
@@ -158,11 +158,11 @@
 | B | `build_targets.py` → PVDB-T 53,239 | with_structure 53,079；对齐审计三优先级（rv 文件名 839 / acc 313 / 物种+长度 1,090）；11 条缩写碰撞假阳性被护栏拦截 |
 | C | `build_activity.py` 重写 | 13→76 行，基线 13/13 无回归；unit 归一（µ/μ/u）；修复 TuMV 误判 μM 的词边界 bug；schema 扩展 activity_type/value_low/high/match_rule |
 | D | `enrich_pubchem.py` 深层变体 + `--retry-not-found` | +19 救回（BTH→acibenzolar-S-methyl 等 61 条别名）；4 条 PubChem 碰撞回滚 + BLOCKED_QUERIES |
-| E | `30.control_detection/` SCOUT + build_control | 7,188 条三档证据记录；7 类为 0 是数据事实而非缺口掩饰；给出 PM 7→PM 3/9 抓取顺序 |
+| E | `52.control_detection/` SCOUT + build_control | 7,188 条三档证据记录；7 类为 0 是数据事实而非缺口掩饰；给出 PM 7→PM 3/9 抓取顺序 |
 | F | `31.disease_entities/` SCOUT + build_diseases | 185 名/580 链接；如实报告 185<300 的原因（DPV 无结构化 disease 字段）；match 字段区分 sentence/document 共现 |
 | G | `32.immunity_inducers/build_inducers.py` + `docs/data/inducer_index.json` | 99 行混乱 Excel → **50 诱导剂实体 / 79 记录**；误译修正（巨细胞病毒→CMV）；22 实体挂接化合物层；23 有 PubChem（新增 7 CID）；15 条 needs_review |
-| Y | `30.control_detection/harvest_eppo_datasheets.py` + `docs/data/control_eppo_datasheet.json` | 123 code datasheet 全抓（0 失败）：550 条记录补齐 7 空类；quarantine 201/pathway 170/certification 65/inspection 52/visual 29/sampling 23/diagnostic 10；official_status 125 + sentence_quote 425 |
-| Z | `30.control_detection/merge_control.py` + `docs/data/control_index_v2.json` + `/control/` 页面 + `/api/v1/control/*` | 合并 7,188→**7,649**（去重 +461）；**12/12 类全覆盖**；API 三端点 + 页面 Playwright 实测 console error 0 |
+| Y | `52.control_detection/harvest_eppo_datasheets.py` + `docs/data/control_eppo_datasheet.json` | 123 code datasheet 全抓（0 失败）：550 条记录补齐 7 空类；quarantine 201/pathway 170/certification 65/inspection 52/visual 29/sampling 23/diagnostic 10；official_status 125 + sentence_quote 425 |
+| Z | `52.control_detection/merge_control.py` + `docs/data/control_index_v2.json` + `/control/` 页面 + `/api/v1/control/*` | 合并 7,188→**7,649**（去重 +461）；**12/12 类全覆盖**；API 三端点 + 页面 Playwright 实测 console error 0 |
 | H | `29.chemistry/harvest_compound_papers.py` + `docs/data/compound_literature.json` | 全语料 **33,325 篇**去重扫描：**1,199 matched / 986 新对 / 336 摘要活性**；修掉 HSV/NDV/PRRSV 缩写污染（动物语境护栏） |
 | I | `29.chemistry/build_compound_target.py` + `docs/data/compound_target.json` | 255 ChEMBL 分子 × 12.5 万活动行 → **5,655 病毒靶标关系**（植物病毒 260：TMV 256/PVX 2）；**0 挂接 PVDB-T 是数据事实**（115 靶标 organism-level、45 个 accession 全为人/动物病毒） |
 | J | `29.chemistry/build_activity_fulltext.py` + build_index 合并补丁 | 1,195 篇来源论文（本地全文 740/EPMC 59/摘要 396）→ **+934 行**，库层活性合计 **1,010**（plant 961，direct 728）；拒用会引入对照药误挂的放宽规则 |
@@ -177,7 +177,7 @@ python 29.chemistry/build_activity.py
 python 29.chemistry/build_targets.py
 python 29.chemistry/build_index.py
 python 29.chemistry/build_fingerprints.py
-python 30.control_detection/build_control.py
+python 52.control_detection/build_control.py
 python 31.disease_entities/build_diseases.py
 curl http://127.0.0.1:5010/api/v1/chem/stats
 ```

@@ -1912,7 +1912,7 @@ def pvdcdb_disease(public_id):
 
 
 # ---------------------------------------------------------------------------
-# 防控/检测层：管理措施 + 检测方法（30.control_detection）
+# 防控/检测层：管理措施 + 检测方法（52.control_detection）
 # 数据源优先级（读时探测）：control_index_v2.json（EPPO datasheet 合并层）>
 # control_index.json（基线层）。meta.data_source 如实给出实际读取的文件；
 # datasheet 文件缺失时 v2 仍存在，meta.datasheet.status = missing。

@@ -3456,7 +3456,7 @@ Disease & Resistance  : Virus Profile → Quarantine & Outbreak → Diseases & S
   已能直连 logan-pub S3 取预组装产物，本站 Run 也应一键下载到本机。
 
 **改动**
-- `13.sra_surveillance/sra_app.py` 新增 `/sra/logan/<acc>`：HEAD 探测
+- `50.sra_surveillance/sra_app.py` 新增 `/sra/logan/<acc>`：HEAD 探测
   `{acc}.contigs.fa.zst`，缺失自动回退 `{acc}.fa.zst`，302 到 logan-pub S3；
   文件由浏览器直接下载（服务端不代理流量；探测超时则乐观直连首选类型）。
   `?kind=contigs|reads` 可指定产物；无产物返回带 ENA/NCBI 兜底的 404 页。
@@ -3483,7 +3483,7 @@ Disease & Resistance  : Virus Profile → Quarantine & Outbreak → Diseases & S
   12 策略卡片差距明显。要求：检测链到自家引物库，防治参考 PVDCDB。
 
 **改动**
-- 新增 `30.control_detection/build_strategies.py`：把证据行、DPV 正文、媒介库、宿主范围、
+- 新增 `52.control_detection/build_strategies.py`：把证据行、DPV 正文、媒介库、宿主范围、
   引物/LAMP 设计聚合成 **12 类策略 / 3,048 条策略–病毒关系 / 1,284 种病毒**，
   输出 `docs/data/control_strategies.json`（1.4 MB）与 `strategy_audit.tsv`。
   - 每条关系带证据等级：`official_status` / `eppo_quote` / `dpv_text` / `vector_db` /
@@ -3525,7 +3525,7 @@ Disease & Resistance  : Virus Profile → Quarantine & Outbreak → Diseases & S
     清单见 `docs/data/taxa/dpv_official_gap.tsv`。
   - 新增 `scripts/fetch_eppo_all.py`：从 `gd.eppo.int/taxonomy` 的 Viruses and viroids
     分支递归导出 **2,151 个节点**（1,878 种 / 170 属 / 41 科 / 其他层级），
-    全部抓取 datasheet HTML 到 `30.control_detection/data/eppo_all_cache/`（断点续跑，0 失败）。
+    全部抓取 datasheet HTML 到 `52.control_detection/data/eppo_all_cache/`（断点续跑，0 失败）。
   - 新增 `scripts/build_eppo_datasheets.py`：把 EPPO datasheet HTML 解析为
     `docs/data/eppo_datasheets.json`（2,151 个编码；IDENTITY / HOSTS / 分布 / BIOLOGY /
     检测鉴定 / 传播途径 / 重要性 / 检疫措施）。EPPO 接入 **1,711 个种页**

@@ -1,7 +1,7 @@
 # 全面复核报告（2026-11-02）
 
 范围：`analysis/acvirus_plant/`（23 个脚本 + 10 份文档）、`27.acvirus_plant/`（ACVirus 改造版）、
-`pipeline/`（新增编排），以及全部中间产物。
+`27.acvirus_plant/pipeline/`（新增编排），以及全部中间产物。
 
 ## 一、发现并修复的问题
 
@@ -15,7 +15,7 @@
 | 6 | 中 | 任务指定的置信度分数在属级无判别力 | AUC 0.5607，档位 90.87/92.05/100 不单调 | 改用 identity isotonic（AUC 0.8100，Brier 0.0601，ECE 0.0038） |
 | 7 | 中 | ACVirus custom 模式 4 处不兼容植物库 | 4 列 taxa 被写死 12 列逻辑跳过、min coverage 全空、accession 版本不匹配 | 已打补丁（merge/process_data/min_coverage/accession 归一化） |
 | 8 | 低 | `P0_RESULTS.md` 仍写“属级 high<medium” | 复核后确认是分母问题 | 文档已加更正段，指向 `BENCHMARK.md` |
-| 9 | 低 | 新旧实现并存、无统一入口 | 24 个脚本各自为战 | 新增 `pipeline/orchestrate.py` 与 `check_consistency.py` |
+| 9 | 低 | 新旧实现并存、无统一入口 | 24 个脚本各自为战 | 新增 `27.acvirus_plant/pipeline/orchestrate.py` 与 `check_consistency.py` |
 | 10 | 低 | 冲突解决器有 3 个不可解决病例 | 真值不在两个候选里；1 个共享标签错误；1 个平票 | 文档明确上限（11/14），不继续堆特征 |
 
 ## 二、数值口径统一（复核后）
@@ -32,8 +32,8 @@
 
 ## 三、优化动作
 
-1. **统一入口**：`pipeline/orchestrate.py`（阶段、profile、force、dry-run、状态 JSON、日志）。
-2. **一致性检查**：`pipeline/check_consistency.py` 覆盖 21 项（文件存在、行数、HMM 行数=文件数、
+1. **统一入口**：`27.acvirus_plant/pipeline/orchestrate.py`（阶段、profile、force、dry-run、状态 JSON、日志）。
+2. **一致性检查**：`27.acvirus_plant/pipeline/check_consistency.py` 覆盖 21 项（文件存在、行数、HMM 行数=文件数、
    评估真值数、代码默认路径）；当前 **ALL PASS**。
 3. **生产默认值收敛**：种界 expansion2、HMM 保守档、identity 校准、投票仲裁。
 4. **弃用清单**：`db/species_cutoffs.tsv`、`db/expansion/…`、`calibration_map.json`、

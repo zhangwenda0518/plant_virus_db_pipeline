@@ -234,7 +234,7 @@
   - `docs/data/impact_literature.json:31` 的 judgments 文件缺失；
   - `docs/data/literature_mining_audit.json:3` `auditor="session reviewer"`。
 - 产量损失：README 165 声明，`impact_literature.json:45` hits=165 但 claims=167；qualitative 100/percent 64/currency 3，39 条无 crop；货币无币种/年份。
-- ePing：`23.outbreak_context/normalize.py:230-244,349-356` 从标题猜国家；`out/context.db` 5,766 条 `G/SPS/N/<ISO3>` 通知中 **2,161 条 country_iso3 与代码不一致**（如 BRA/2557→KEN），2,113 条为空。
+- ePing：`51.outbreak_context/normalize.py:230-244,349-356` 从标题猜国家；`out/context.db` 5,766 条 `G/SPS/N/<ISO3>` 通知中 **2,161 条 country_iso3 与代码不一致**（如 BRA/2557→KEN），2,113 条为空。
 
 **Agent benchmark**
 
@@ -276,7 +276,7 @@
   - `_nightfix_20261129/_patch_app_404.py:19`
 - `docs/methods.html` 在工作树被删除（HEAD 仍有 51 KB），`plant-virus.conf:47-49` 新增 301 → `/help/`；但 README 仍列 `/methods.html`，静态托管/旧链接会 404 或丢锚点。
 - 7 个被门户/README 宣传的模块 **0 tracked 文件**：
-  - `42.wasm_consensus`、`43.sdt_wasm`、`44.phylo_synteny`、`44.shim_web`、`45.taxablast`、`46.explore_hub`、`26.serratus_explorer`
+  - `42.wasm_consensus`、`43.sdt_wasm`、`44.phylo_synteny`、`19.api_gateway/shim_web`、`45.taxablast`、`46.explore_hub`、`26.serratus_explorer`
   - `docs/tools` 有 13,769 个未跟踪文件；`docs/taxablast` 0 tracked。
   - 新克隆无法复现 `/tools/wasm-consensus/`、`/tools/sdt/`、`/tools/phylo/`、`/tools/taxablast`、`/explore/`。
 
@@ -303,7 +303,7 @@
 | `18.homology_modeling` 模型 | 只存脚本，模型在 `246` | 16,564/16,573 无法本地复现 |
 | `42-46` 工具 | 0 tracked | 新克隆缺 5 个工具 |
 | `23.protein_annotation/analysis` | 0 tracked；回退 `sample_data` | 新克隆页面显示 SAMPLE DATA |
-| `13.sra_surveillance` DB | 未入库；`build_surveillance.py:24` 硬编码 `/home/zhangwenda/plant_virus_mining` | Dashboard 数字不可核 |
+| `50.sra_surveillance` DB | 未入库；`build_surveillance.py:24` 硬编码 `/home/zhangwenda/plant_virus_mining` | Dashboard 数字不可核 |
 | 输入快照 | 无 sha256/下载日/命令 | 277 GB AllNucleotide 等无法重建 |
 
 - 缓存机制按“文件存在”跳过（`2.Build_plant_virus_db/build_virus_db.py:271-287/328-339`），输入变了仍可能复用旧库。
@@ -383,7 +383,7 @@
 | 16.fold_web | `foldcore.py:336-345` 任意 rank_001 入库，pLDDT 只记录不设阈值；README 称“pLDDT 校验” | P1 |
 | 24.orf_annotation | 离线 lite 与服务器 tier 分离，文档诚实；`analysis/protein_annotation` 0 tracked，新克隆回退 sample | P1 |
 | 25.lucaprot | 无交互服务；依赖外部 LucaProt；许可/权重版本未记录 | P2 |
-| 26.mpact_plant42 | 42 科中 37 科/188 属有覆盖，文档诚实；但 `mpact_src` 第三方代码许可需台账 | P2 |
+| analysis/mpact_plant42 | 42 科中 37 科/188 属有覆盖，文档诚实；但 `mpact_src` 第三方代码许可需台账 | P2 |
 | 27.acvirus_plant | DB 生成到 `D:/tmp/acvirus_db` 硬编码；5 处 vendor 补丁无 upstream commit | P2 |
 | 30.docking | NAR/README 写 346×40 规划，实际结果仅 10 化合物×1 受体；`D:/acdrun` 硬编码；上传文件名进 subprocess | P2 |
 | 35.sequence_features | 仅 34 条参考轨道，预测层 pending；文档诚实，但门户若当“全库特征”会过度 | P2 |
@@ -401,7 +401,7 @@
 | 7.literature_tracker | 90/82.5/92.5% 审计标签空/verdict 缺失；产量损失 165 vs 167、39 条无 crop；ePing 2,161/5,766 国家码错；33,083/33,325 无 source；去重单键 | P0/P1 |
 | 19.api_gateway | 66 数据集/43 手写端点；CORS `*`、无鉴权（只读）；cache DB 未入库；默认返回 candidate 文献 | P1/P2 |
 | 22.agent_benchmark | 155 题 accuracy 1.000、citations 0、faithful 0.045；115/155 查表；无基线；数据集同源 | P0 |
-| 23.outbreak_context | ePing 国家错配；来源解析脆弱；`context.db` 未入库 | P1 |
+| 51.outbreak_context | ePing 国家错配；来源解析脆弱；`context.db` 未入库 | P1 |
 | 23.protein_annotation | 真实表 0 tracked，回退 SAMPLE DATA；页面有 data mode 标识（好） | P1 |
 | 39.virus_descriptions | DPV 363 vs 421 文件/365 标题；整篇镜像版权；需摘录+链接 | P1 |
 | 40.virus_profiles | AI 摘要无独立验证；与 Explorer 档案 tab 可能重复 | P2 |
@@ -415,7 +415,7 @@
 | 8.plant-insect | 65.7% legacy_unverified；208/244 病毒共用 1 个 DOI；RTBV-Laodelphax 错配；JSON 与 TSV 矛盾；semipersistent 误码 | P0 |
 | 9.metabuli | 8,787 参考中 2,426 条 partial；`metabuli_api.py:1330-1331` 无 score/coverage 阈值；无 DB 版本；primer3/varvamp 无版本锁定 | P1 |
 | 10.virus_photos | 3,183/7,121/7,122 三套；3,076 无 license；DPV/Book/Plantwise 本地再分发；图注抽病毒名错配；540 条 virus 空 | P0 |
-| 13.sra_surveillance | 无 DB；硬编码 `/home/zhangwenda/plant_virus_mining`；仅 spots≥10，无覆盖度/identity | P1 |
+| 50.sra_surveillance | 无 DB；硬编码 `/home/zhangwenda/plant_virus_mining`；仅 spots≥10，无覆盖度/identity | P1 |
 | 21.symptom_harvest | 1,208 条 deepseek_search 未核行仍在 symptom_table；4,012 条已声明删除；PDF 版权 | P0 |
 | 28.ncbi_submission | ledger 无 accession/内容 hash；`_quota_gate()` 对未登录放行；字段合规需逐条核 | P1 |
 | 31.disease_entities | 252 curated 中 248 EPPO 规则并入；重复实体；门控前精度 11.3%；默认视图含未审计链接 | P0 |
@@ -436,7 +436,7 @@
 
 **补充**：`29` 的 `compound_index.json` total=1,670、`inducer_imports=0`；`11` 的 `fetch_ncbi_srna.py:16-21` 为关键词查询；`33` 的 `predictions_v7_annotated.json` 218,466/218,466 `seed_perfect=True`。
 
-### 2.7 防控 / 检测（30.control_detection / 30.doadking）
+### 2.7 防控 / 检测（52.control_detection / 30.doadking）
 
 **P0：7,649 被公开页说成“EPPO 记录 / 12 类全覆盖”，实际是审计底表，且构成虚高。**
 
@@ -552,7 +552,7 @@
 | 42.wasm_consensus | 共识序列 | 0 tracked | D | 不可复现 |
 | 43.sdt_wasm | SDT | 0 tracked | D | 不可复现 |
 | 44.phylo_synteny | 进化树 | 0 tracked | D | 不可复现 |
-| 44.shim_web | MCP shim | 0 tracked | C | 不可复现 |
+| 19.api_gateway/shim_web | MCP shim | 0 tracked | C | 不可复现 |
 | 45.taxablast | TaxaBLAST | 0 tracked；JWT/pseudo-UID | D | 合规/不可复现 |
 | 46.explore_hub | 探索入口 | 0 tracked | C | 不可复现 |
 | docs 门户 | 统一门户 | 数字/覆盖/AI 引用问题 | D | 声明与数据不符 |

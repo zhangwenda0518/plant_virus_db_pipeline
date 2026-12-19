@@ -43,7 +43,7 @@ DATA = os.path.join(HERE, "data")
 QPESTS_DATA = os.path.join(DATA, "qpests")
 OUT = os.path.join(HERE, "out", "qpests")
 DOWNLOADS = os.path.join(OUT, "downloads")
-sys.path.insert(0, os.path.join(ROOT, "23.outbreak_context"))
+sys.path.insert(0, os.path.join(ROOT, "51.outbreak_context"))
 import normalize  # noqa: E402
 
 UA = "PlantVirusDB-qpests-import/1.0 (+regulatory provenance)"

@@ -330,7 +330,7 @@ def main():
                 baseline_genera_without_clean_plant_records=sorted([list(x) for x in curated-observed_plant]),
                 plant_record_genera_outside_curated_baseline=sorted([list(x) for x in observed_plant-curated]),
                 classifier_accuracy_called=.925,classifier_accuracy_all=.911,
-                accuracy_source="pipeline/REVIEW.md (2026-11-02); independent classifier evaluation",
+                accuracy_source="27.acvirus_plant/pipeline/REVIEW.md (2026-11-02); independent classifier evaluation",
                 latest_vmr_new_plant_label_pending_review=[{k:r.get(k) for k in ["Family","Genus","Species","Host source","Virus name(s)"]} for r in additions],
                 figure1=stats1,figure2=stats2)
     (out/"audit_summary.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
@@ -370,7 +370,7 @@ def main():
 
 ## 约93%的含义
 
-pipeline/REVIEW.md（2026-11-02）记录属级分类器 5折准确率：
+27.acvirus_plant/pipeline/REVIEW.md（2026-11-02）记录属级分类器 5折准确率：
 分类器准确率未在本发布包独立验证（REVIEW 记录 HMM 训练集泄漏、开集 false-call 46-54%）。
 这是独立评估指标，不是植物独占属比例，也不是图中绿色点的比例。
 本图不将共享属或非植物宿主记录判为分类错误，也不把绿色比例强制调整成93%。

@@ -1,4 +1,6 @@
 __pycache__/
+# Node.js 依赖目录不入库（本地保留）
+node_modules/
 *.pyc
 *.pyo
 .env
@@ -17,7 +19,7 @@ docs/data/Plant_Virus.complete_ref.fasta
 $null
 3.virus_explorer/.cache/
 .cache/
-13.sra_surveillance/_cache/
+50.sra_surveillance/_cache/
 
 # 体检修复的本地备份（不入库）
 *.bak.2026*
@@ -167,8 +169,10 @@ oneoff_scripts/vad_fetch/local_fulllength_seqs.json
 !/data/overrides.json
 # 病毒形态策展层（WS5 示意图 spec）必须入库，build_virion_svg.py 依赖它
 !/data/virion_specs.json
+!/data/benchmarks/
 /analysis/*
 !/analysis/audit_20261027/
+!/analysis/mpact_plant42/
 /dsRNAmax/
 /rdp_analysis/
 /paper_dl/
@@ -227,10 +231,10 @@ data_backups/
 !/analysis/audit_20261027/
 
 # PVDCDB absorption round: bulky caches and screenshots stay out of git
-30.control_detection/data/datasheet_cache/
+52.control_detection/data/datasheet_cache/
 33.mirna_targets/data/*.png
 29.chemistry/data/*.png
-30.control_detection/data/*.png
+52.control_detection/data/*.png
 31.disease_entities/data/*.png
 docs/litmin/page_test.png
 
@@ -470,5 +474,5 @@ docs/data/Plant_Virus_Ref.species_rep.Info.tsv
 docs/**/*.bak-*
 docs/tools/evolution/species.bak_*/
 docs/tools/evolution/_orphan_species_*/
-# 44.shim_web 工作区运行副本
-44.shim_web/workspace/
+# 19.api_gateway/shim_web 工作区运行副本
+19.api_gateway/shim_web/workspace/

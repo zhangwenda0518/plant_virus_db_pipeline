@@ -8,7 +8,7 @@
 |:-----|:-----|:-----|
 | `/` | `index.html` | 统一门户, 17 张入口卡片 |
 | `/reference/` | `reference_index.html` | 参考数据库 (入口页 + 4 子页: segmented/nonsegmented/submit/download; 5 页共用同一导航条) |
-| `/te/` | → 301 `/eve/` | 原 TE & EVE 转座子库, 2026-09-23 已下线归档 (TE 与植物病毒无关) |
+| `/te/` | `te/index.html` | TE & EVE 转座子/内源病毒库（10,537 LTR + 217 ENRV + 200 EX；`docs/te/`，见 `docs/te/README.md`） |
 | `/eve/` | `eve/index.html` | 植物界 EVE 全景 (8 视角交互分析, 2026-09-23 新增) |
 | `/photos/` | `photos.html` | 症状图库 (Gallery/Dashboard/Table 三视图) |
 | `/genes/` | `genes/index.html` | 基因图谱仪表盘 (hero + 5 张大卡)；浏览器在 `genes/gene_browser.html`（NLR/sRNA/UPS/miRNA/Antivirals/Downloads 六面板），统计在 `genes/data/` |

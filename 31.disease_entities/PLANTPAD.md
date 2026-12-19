@@ -139,7 +139,7 @@ PlantPAD 正文含大量模板句（“The pathogenic fungus of this disease is 
 | `GET /api/v1/plantpad` | 46 条记录的模块覆盖度列表；参数 `q / host / taxon / module / page / page_size` |
 | `GET /api/v1/plantpad/stats` | 模块填充、图像、引用、分类分歧 |
 | `GET /api/v1/plantpad/{id}` | 单条记录全文（18 模块 + 引用 + 表型） |
-| `GET /api/v1/plantpad/modules/{key}` | 某个模块在全层 46 条记录中的扁平视图（供防控/症状页面直接消费；不改动 30.control_detection 的 12 类口径） |
+| `GET /api/v1/plantpad/modules/{key}` | 某个模块在全层 46 条记录中的扁平视图（供防控/症状页面直接消费；不改动 52.control_detection 的 12 类口径） |
 | `GET /api/v1/plantpad/{id}/images` | 单条记录的全部症状图 |
 | `GET /api/v1/diseases/{PVDB-D id}` | 已并入/新建实体返回 `plantpad` 块 |
 

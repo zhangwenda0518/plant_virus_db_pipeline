@@ -22,7 +22,7 @@
 | 11 | TaxaBLAST/Evolution/Fold 保留判断只用 `created`（旧 DB 无 updated） | 长任务完成后立即被误删 | 动态检测列：TaxaBLAST 有 `updated` 用 `COALESCE(updated,created)`；Evolution/Fold 有 `finished` 用 `COALESCE(finished,created)`；缺列时兼容旧 schema | `tools/pvdb_retention.py` |
 | 12 | Metabuli 按目录 mtime 直接删，无活动保护 | 排队/运行中任务若旧于阈值可能被删 | 读取 `task_history.jsonl` 每个 job 最新事件：`submit/start` 且状态 active 则跳过；支持目录 owner 子布局 | `tools/pvdb_retention.py` |
 | 13 | Docking `result.json` 的 ISO 时间字符串直接 `float()` 失败 | 退回目录 mtime，可能提前/延后清理 | `_docking_status` 支持数值/ISO 时间（含 `Z` UTC）解析；`_pipeline_status`、`_trim_jsonl` 同样走统一 `_parse_time` | `tools/pvdb_retention.py` |
-| 14 | Structure TTL 清理删目录但不注销注册表 | 任务中心残留 404 任务行 | `_cleanup_expired` 删除后调用 `pvdb_jobs.remove_job('structure', jid)` | `47.structure_api/app.py` |
+| 14 | Structure TTL 清理删目录但不注销注册表 | 任务中心残留 404 任务行 | `_cleanup_expired` 删除后调用 `pvdb_jobs.remove_job('structure', jid)` | `30.docking/structure_api/app.py` |
 | 15 | Similarity 结果 7 天保留已写入文档，但只对未完成任务校验且无实际清理 | `done/failed` 行永久保留；过期仍可读 | `_init` 启动清理过期行；`_get_row`/`get` 对所有状态做过期校验（过期即删并返回 `not_found: expired`） | `19.api_gateway/agent_runtime/similarity.py` |
 | 16 | 文档保留说明未覆盖新清理范围 | 文档与实现不一致 | 更新 `docs/help/implementation.html` Retention 段落 | `docs/help/implementation.html` |
 
@@ -68,7 +68,7 @@ python scripts/verify_agent_chain.py
 
 python -m py_compile tools/pvdb_jobs.py tools/pvdb_retention.py \
   tools/vgv_jobs/task_center.py tools/vgv_jobs/store.py tools/analyze_jobs/app.py \
-  47.structure_api/app.py 19.api_gateway/agent_runtime/similarity.py
+  30.docking/structure_api/app.py 19.api_gateway/agent_runtime/similarity.py
 → OK
 
 cd 19.api_gateway && python -m agent_runtime.check_docs
@@ -88,7 +88,7 @@ cd 19.api_gateway && python -m agent_runtime.check_docs
 
 ## 4. 改动文件
 
-- 修改：`tools/pvdb_jobs.py`、`tools/vgv_jobs/task_center.py`、`tools/vgv_jobs/store.py`、`tools/analyze_jobs/app.py`、`tools/pvdb_retention.py`、`47.structure_api/app.py`、`19.api_gateway/agent_runtime/similarity.py`、`docs/help/implementation.html`
+- 修改：`tools/pvdb_jobs.py`、`tools/vgv_jobs/task_center.py`、`tools/vgv_jobs/store.py`、`tools/analyze_jobs/app.py`、`tools/pvdb_retention.py`、`30.docking/structure_api/app.py`、`19.api_gateway/agent_runtime/similarity.py`、`docs/help/implementation.html`
 - 新增：`tests/test_task_center_retention.py`、本报告
 - 变更脚本备份：`.backups/20261218_task_center/`（含 3 个补丁脚本；相关文件均为本会话此前新建的未跟踪文件，原样快照见 `.backups/20261218_agent_runtime/`）
 
@@ -96,7 +96,7 @@ cd 19.api_gateway && python -m agent_runtime.check_docs
 
 ## 5. 残余风险 / 部署提示
 
-1. **生产部署同步**：需将更新后的 `tools/pvdb_jobs.py`、`tools/pvdb_retention.py`、`tools/analyze_jobs/app.py`、`tools/vgv_jobs/`、`47.structure_api/app.py`、`19.api_gateway/agent_runtime/similarity.py` 同步到 `/opt/plant_virus_db` 对应服务目录并重启；`pvdb-retention.timer` 下一次运行生效。部署前建议先 `python tools/pvdb_retention.py --dry-run` 核对清理清单。
+1. **生产部署同步**：需将更新后的 `tools/pvdb_jobs.py`、`tools/pvdb_retention.py`、`tools/analyze_jobs/app.py`、`tools/vgv_jobs/`、`30.docking/structure_api/app.py`、`19.api_gateway/agent_runtime/similarity.py` 同步到 `/opt/plant_virus_db` 对应服务目录并重启；`pvdb-retention.timer` 下一次运行生效。部署前建议先 `python tools/pvdb_retention.py --dry-run` 核对清理清单。
 2. **Analyze 仍为扁平任务目录 + 公开展示**：`/analyze/?jobID=` 结果页为能力链接公开分享设计，任务目录未改为 `<owner>/<job_id>` 以避免破坏既有 URL/下载契约；owner/user_uid 已写入 state/注册表并参与任务中心归属。若后续要求 analyze 私有化，可单独迁移目录并加 `pvdb_sso.can_access_job` 校验。
 3. **Metabuli 活动保护依赖 `task_history.jsonl`**：最新事件为 `submit/start` 且状态活动时跳过清理；服务崩溃遗留的旧活动记录在历史行按时间被裁剪后会自动进入清理。极端情况（进程卡死 >3 天）需人工核查。
 4. **Stale active 行**：按设计 `pvdb_jobs.cleanup` 与清理器永不删除 `queued/running/...` 行；服务重启恢复覆盖 analyze/taxablast/structure/fold/evolution 等，但若某服务异常退出未做恢复，其旧 active 行会留在任务中心，需要人工/管理端处理。

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 serratus_app_v2.py — PVDP 模块 26 v2：Serratus 植物病毒科 · Run/OTU/Contig 展示
-参照 13.sra_surveillance（STAT）的服务端渲染多页架构。
+参照 50.sra_surveillance（STAT）的服务端渲染多页架构。
 
 路由:
   /serratus/            原候选检索页（index.html，保持不变）

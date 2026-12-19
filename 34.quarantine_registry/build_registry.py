@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DOC_DATA = os.path.join(ROOT, "docs", "data")
 OUT = os.path.join(HERE, "out")
-sys.path.insert(0, os.path.join(ROOT, "23.outbreak_context"))
+sys.path.insert(0, os.path.join(ROOT, "51.outbreak_context"))
 import normalize  # noqa: E402
 
 

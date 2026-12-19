@@ -19,8 +19,8 @@ STATIC_JS = {'/lib/site-nav.js', '/i18n.js', '/lib/module-shell.js', '/lib/comma
 # Local HTML fixtures only. The same nav is also inserted in server-rendered templates.
 EXTRA = {
  '9.identify/identify_page.html': '/identify/', '7.literature_tracker/web/index.html': '/literature/',
- '8.plant-insect/vector_page.html': '/vector/', '13.sra_surveillance/run_cold.html': '/sra/run/',
- '13.sra_surveillance/run_warm.html': '/sra/run/index.html', '30.docking/run_page.html': '/docking/run/',
+ '8.plant-insect/vector_page.html': '/vector/', '50.sra_surveillance/run_cold.html': '/sra/run/',
+ '50.sra_surveillance/run_warm.html': '/sra/run/index.html', '30.docking/run_page.html': '/docking/run/',
  '14.rvpsd_structures/webapp/index.html':'/structures3d/', '15.uniprot_plant_virus_structures/webapp/index.html':'/structures3d/atlas/',
  '23.protein_annotation/templates/base.html':'/protein_annotation/', '24.orf_annotation/templates/base.html':'/orfann/',
  '28.ncbi_submission/templates/index.html':'/ncbisub/', '45.taxablast/templates/index.html':'/taxablast/',
@@ -50,7 +50,7 @@ TEMPLATE_PAGES = {
     'tools/vgv_jobs/task_center.py#PAGE':'/task-center/',
     '6.knowledge_rag/api_server.py#PAGE':'/knowledge/',
     '6.knowledge_rag/research_api.py#PAGE':'/knowledge/research/',
-    '13.sra_surveillance/sra_app.py#LAYOUT':'/sra/',
+    '50.sra_surveillance/sra_app.py#LAYOUT':'/sra/',
 }
 EXTRA.update({
     '3.virus_explorer/assets/rna_forna_viewer.html':'/explorer/rna-viewer.html',

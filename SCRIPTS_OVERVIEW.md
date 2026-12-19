@@ -67,7 +67,7 @@ NCBI/ICTV/KEGG/WUR 原始数据
 | 11.antiviral_genes | 免疫基因图谱 | 静态 | /genes/ | /opt/.../docs/genes/ | 无 |
 | 12.pamirdb | PV-miRNA 预测站 | stdlib HTTP | /pamirdb/ | **/opt/pamirdb（非镜像目录）** | 无 |
 | 13.onekp_virus | 1KP 病毒 Dashboard | Dash | /onekp/ | /opt/.../13.onekp_virus/ | 无 |
-| 13.sra_surveillance | SRA 植物病毒监测 | Flask | /sra/ | /opt/.../13.sra_surveillance/ | **建库在 246** |
+| 50.sra_surveillance | SRA 植物病毒监测 | Flask | /sra/ | /opt/.../50.sra_surveillance/ | **建库在 246** |
 | 14.rvpsd_structures | 蛋白结构统一入口 | 静态 | /structures3d/ | /opt/.../14.rvpsd_structures/webapp/ | 无 |
 | 15.uniprot_plant_virus_structures | UniProt 结构对账 Atlas | 静态 | /structures3d/atlas/ | /opt/.../15.uniprot_plant_virus_structures/webapp/ | 无 |
 | 16.fold_web | ColabFold 队列 | Flask | /foldweb/（Basic Auth） | 同仓库目录 | 无 |
@@ -77,7 +77,7 @@ NCBI/ICTV/KEGG/WUR 原始数据
 | 20.coverage_audit | 覆盖审计+证据库 | 离线 | /coverage/ /evidence/ | 无 | 无 |
 | 21.symptom_harvest | 症状采集扩增 | 离线 | /photos/ | 无 | 无 |
 | 22.agent_benchmark | 155 题确定性评测 | 离线 | 打线上评测接口 | 无 | 无 |
-| 23.outbreak_context | 疫情上下文采集 | 离线 | /alerts/ | 无 | 无 |
+| 51.outbreak_context | 疫情上下文采集 | 离线 | /alerts/ | 无 | 无 |
 | dsRNAmax | dsRNA 抗病毒设计流水线 | Go+Python+FastAPI | 独立项目（不挂 39） | 独立项目 | **Stage 3-4 在 246** |
 | docs/ | 静态站 + 数据 | 静态 | / | /opt/.../docs/ | 无 |
 | deploy/ | nginx/巡检脚本 | — | — | /etc/nginx/conf.d/plant-virus.conf | 无 |
@@ -335,7 +335,7 @@ NCBI/ICTV/KEGG/WUR 原始数据
 **结果**：线上 `/onekp/`。本地有 TSV 主数据 + .cache pickle。
 **246**：无。
 
-### 4.14 模块 13b — `13.sra_surveillance/`
+### 4.14 模块 13b — `50.sra_surveillance/`
 
 | 脚本 | 用途 | 输入 | 输出 |
 |---|---|---|---|
@@ -485,7 +485,7 @@ NCBI/ICTV/KEGG/WUR 原始数据
 **结果**：out/agent_benchmark_results.json + report.md。
 **246**：无。
 
-### 4.24 模块 23 — `23.outbreak_context/`
+### 4.24 模块 23 — `51.outbreak_context/`
 
 **定位**：疫情上下文采集层（17 源：EPPO Reporting/Alert、IPPC、NAPPO、EFSA 5 个 live 适配器 + 12 个 link-only 源）。
 
@@ -548,7 +548,7 @@ NCBI/ICTV/KEGG/WUR 原始数据
 | 5010 | REST API v1 | api-gateway | /api/v1/ | /opt/.../19.api_gateway/ |
 | 8000 | PAmiRDB | pamirdb.service | /pamirdb/ | /opt/pamirdb（非镜像目录） |
 | 8050 | Virus Explorer | virus-explorer | /explorer/ | /opt/.../3.virus_explorer/ |
-| 5007 | SRA 监测 | sra-surveillance（unit 不在仓库） | /sra/ | /opt/.../13.sra_surveillance/ |
+| 5007 | SRA 监测 | sra-surveillance（unit 不在仓库） | /sra/ | /opt/.../50.sra_surveillance/ |
 | 8800 | Fold Web | 无 systemd（手动） | /foldweb/（Basic Auth） | /opt/.../16.fold_web/ |
 | — | 1KP Dashboard | onekp-dashboard | /onekp/ | /opt/.../13.onekp_virus/ |
 

@@ -8,7 +8,7 @@ scripts/fetch_eppo_all.py
 - 分类树来自 ``docs/data/eppo_taxonomy.json``（由 ``/ajax/taxonomy`` 递归导出，
   根节点 1VIRUK；2026-11-26 共 2,151 个节点：1,878 种 / 170 属 / 41 科 等）。
 - 每个 code 抓 ``https://gd.eppo.int/taxon/{code}/datasheet``，HTML 缓存在
-  ``30.control_detection/data/eppo_all_cache/``；已存在的缓存跳过（可断点续跑）。
+  ``52.control_detection/data/eppo_all_cache/``；已存在的缓存跳过（可断点续跑）。
 - 404/500 记录到 ``_failures.json``；抓完后用 ``build_eppo_datasheets.py
   --cache-dir ...`` 重新结构化。
 
@@ -31,7 +31,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 TREE = ROOT / "docs" / "data" / "eppo_taxonomy.json"
-CACHE = ROOT / "30.control_detection" / "data" / "eppo_all_cache"
+CACHE = ROOT / "52.control_detection" / "data" / "eppo_all_cache"
 BASE = "https://gd.eppo.int"
 UA = ("plant-virus-db-pipeline/1.0 (academic research; plant virus database; "
       "contact: pipeline@example.org)")

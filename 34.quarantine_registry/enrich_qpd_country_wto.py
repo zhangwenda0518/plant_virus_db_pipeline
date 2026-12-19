@@ -4,7 +4,7 @@
 Inputs
 ------
 docs/data/qpd_country_files.json   (from fetch_qpd_country_files.py)
-docs/data/outbreak_context.json    (ePing notifications from 23.outbreak_context)
+docs/data/outbreak_context.json    (ePing notifications from 51.outbreak_context)
 docs/data/plant_virus_names.json   (plant-virus whitelist)
 
 For every QPD country/region the script records the matched WTO notifying

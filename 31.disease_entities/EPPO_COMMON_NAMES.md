@@ -6,7 +6,7 @@ Output: `docs/data/disease_eppo_datasheet.json` (+ TSV copy in `31.disease_entit
 
 ## Method
 
-1. Read each cached datasheet (`30.control_detection/data/datasheet_cache/*.html`),
+1. Read each cached datasheet (`52.control_detection/data/datasheet_cache/*.html`),
    strip `script`/`style`, and take the taxon from `EPPO Datasheet: <i>...</i>`.
 2. Harvest **only** literal EPPO text: the full `Common names in English:` line
    (up to the `view more common names online` marker) and naming sentences in

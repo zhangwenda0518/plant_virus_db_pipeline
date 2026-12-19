@@ -135,4 +135,4 @@ python 31.disease_entities/build_pvdcdb_symptoms.py
 3. 4,733 条病害未能与现有 PVDB-D 实体对齐（现有病害层只有 379 个实体）；
 4. 病害图片只存 URL，未镜像；
 5. PVDCDB 另有 `controls` / `eppo_methods` / `sequences` / `structures` 等关系，
-   本次未吸收（防控层已有 30.control_detection 的独立口径）。
+   本次未吸收（防控层已有 52.control_detection 的独立口径）。

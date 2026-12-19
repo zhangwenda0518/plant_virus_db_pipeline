@@ -25,7 +25,7 @@ import sys
 from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "23.outbreak_context"))
+sys.path.insert(0, os.path.join(ROOT, "51.outbreak_context"))
 import normalize  # noqa: E402
 
 OUTDIR = os.path.join(ROOT, "docs", "data")
