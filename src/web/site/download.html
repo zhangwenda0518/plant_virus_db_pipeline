@@ -5,7 +5,7 @@
 <script>if(location.pathname==="/reference/download.html"){location.replace("/download.html"+location.search+location.hash);}</script>
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="Download — PVDP|下载 — PVDP">Download — PVDP</title>
+<title data-i18n="Download Data — PVDP|数据下载 — PVDP">Download Data — PVDP</title>
 <style>
 /* module subnav (2026-10 统一: 全站导航由共享脚本注入) */
 nav.pvdb-subnav{background:#fff;color:#2c3e50;display:flex;align-items:center;padding:0 24px;gap:2px;height:42px;border-bottom:1px solid #e3e8ee;position:sticky;top:46px;z-index:90;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -26,16 +26,7 @@ a{color:var(--green)}
 button,input{font-family:inherit}
 
 /* ---------- hero ---------- */
-.hero{background:linear-gradient(135deg,#0E3B53 0%,#134E6F 46%,#1F6B4A 100%);color:#fff;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:0;background:
-  radial-gradient(620px 260px at 88% -8%,rgba(125,206,160,.28),transparent 62%),
-  radial-gradient(520px 240px at 6% 112%,rgba(255,255,255,.10),transparent 66%);
-  pointer-events:none}
-.hero-in{max-width:1420px;margin:0 auto;padding:34px 24px 26px;position:relative;z-index:1}
 .eyebrow{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#9ED8B6;margin-bottom:8px}
-.hero h1{font-size:30px;line-height:1.18;margin:0 0 8px;letter-spacing:-.3px;font-weight:800}
-.hero .lede{max-width:940px;font-size:13.5px;line-height:1.72;margin:0;color:rgba(255,255,255,.84)}
-.hero .lede b{color:#fff}
 .hero-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
 .hero-meta span{font-size:10.5px;font-weight:700;color:rgba(255,255,255,.88);background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;letter-spacing:.02em}
 .hero-meta span.dot{background:transparent;border-color:transparent;padding-left:0;color:rgba(255,255,255,.55)}
@@ -156,9 +147,6 @@ button,input{font-family:inherit}
   .picks{grid-template-columns:1fr}
 }
 @media(max-width:720px){
-  .hero-in{padding:25px 16px 20px}
-  .hero h1{font-size:23px}
-  .hero .lede{font-size:12.5px}
   .hero-meta .dot{display:none}
   .shell{padding:14px 14px 0}
   .grid{grid-template-columns:1fr}
@@ -196,22 +184,29 @@ button,input{font-family:inherit}
 <meta name="twitter:description" content="Download plant virus datasets and resources: non-redundant reference sequences and 41-column metadata, complete genomes and proteins, the full archive, plant immunity genes and sRNA, primer database, quarantine regulation mirrors, genome maps, protein structures, site data snapshots, REST API and agent skills.">
 <meta name="theme-color" content="#1a5276">
 <!--#[/site-meta]-->
+<link rel="stylesheet" href="/lib/resources-suite.css?v=c96f44118fcf">
 </head>
-<body>
+<body class="resources-suite">
 <script src="/lib/site-nav.js?v=20261218pc"></script>
 
 
-<header class="hero" id="top">
-  <div class="hero-in">
-    <div class="eyebrow" data-i18n="Plant Virus Database · Data Downloads|植物病毒数据库 · 数据下载">Plant Virus Database · Data Downloads</div>
-    <h1 data-i18n="Download datasets &amp; resources|下载数据集与配套资源">Download datasets &amp; resources</h1>
-    <p class="lede" data-i18n="Individual resources update independently. Check the inventory before citing or pairing files.|各资源独立更新。引用或关联文件前，请核对清单。">Individual resources update independently. Check the inventory before citing or pairing files.</p>
+<header class="resource-head" id="top">
+  <h1 data-i18n="Download Data|数据下载">Download Data</h1>
+  <p data-i18n="Find files by data layer or format. Check the inventory before citing or combining datasets.|按数据层或格式查找文件。引用或合并数据集前，请核对文件清单。">Find files by data layer or format. Check the inventory before citing or combining datasets.</p>
+</header>
+<nav class="resource-tabs" aria-label="Resources" data-i18n-aria="Resources|资源导航">
+  <a href="/statistics/" data-i18n="Statistics|数据统计">Statistics</a>
+  <a href="/download.html" aria-current="page" data-i18n="Download Data|数据下载">Download Data</a>
+  <a href="/submit.html" data-i18n="Submit Data|数据提交">Submit Data</a>
+  <a href="/resources.html" data-i18n="Other Resources|其他资源">Other Resources</a>
+  <a href="/help/" data-i18n="Help &amp; Documentation|帮助文档">Help &amp; Documentation</a>
+</nav>
+
+<div class="inventory">
     <div class="hero-meta">
-      <a style="color:inherit;text-decoration:underline" href="/numbers.html#inventory" data-i18n="File inventory · 2026-12-17-rc2 · HOLD|文件清单 · 2026-12-17-rc2 · 暂未正式发布">File inventory · 2026-12-17-rc2 · HOLD</a>
-      <span class="dot">·</span>
+      <a href="/numbers.html#inventory" data-i18n="File inventory · 2026-12-17-rc2 · HOLD|文件清单 · 2026-12-17-rc2 · 暂未正式发布">File inventory · 2026-12-17-rc2 · HOLD</a>
       <span data-i18n="Reference metadata · 8,798 parent / 8,567 NR|参考元数据 · 父层 8,798 行 / 非冗余层 8,567 行">Reference metadata · 8,798 parent / 8,567 NR</span>
-      <span class="dot">·</span>
-      <span>Full archive · 213,194 metadata rows</span>
+      <span data-i18n="Full archive · 213,194 metadata rows|全量存档 · 213,194 条元数据">Full archive · 213,194 metadata rows</span>
     </div>
     <div class="stats">
       <div class="stat"><b>8,567</b><span data-i18n="non-redundant references|非冗余参考序列">non-redundant references</span></div>
@@ -220,10 +215,9 @@ button,input{font-family:inherit}
       <div class="stat"><b>6,293</b><span data-i18n="annotated genome maps|注释基因组图谱">annotated genome maps</span></div>
       <div class="stat"><b>351 MB</b><span data-i18n="regulatory document mirrors|法规文件镜像">regulatory document mirrors</span></div>
     </div>
-  </div>
-</header>
+</div>
 
-<div class="shell">
+<div class="shell resource-content">
   <aside class="rail" aria-label="Download categories">
     <h2 data-i18n="Browse by layer|按数据层浏览">Browse by layer</h2>
     <a href="#top" data-cat="all" class="on"><span class="n">00</span><span data-i18n="All resources|全部资源">All resources</span></a>
