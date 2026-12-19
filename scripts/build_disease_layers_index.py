@@ -74,6 +74,9 @@ def build(args: argparse.Namespace) -> dict:
     photo_ids: list[str] = []
     for p in photos:
         keys = {remember(p.get("virus_ictv")), remember(p.get("virus")), remember(p.get("virus_latin"))}
+        for field in ("virus_list", "virus_common_list", "virus_canon_list"):
+            for name in (p.get(field) or []):
+                keys.add(remember(name))
         photo_keys.append({k for k in keys if k})
         photo_ids.append(str(p.get("photo_id") or p.get("code") or ""))
 

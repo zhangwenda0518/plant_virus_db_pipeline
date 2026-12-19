@@ -378,6 +378,82 @@ class DatasetStore:
                 out.append(dict(zip(columns, r)))
         return out, total, columns, notes, page, page_size
 
+    def aggregate(self, ds, args):
+        """Grouped counts for one dataset.
+
+        args: {canon_param: [values]} — group_by=col1[,col2[,col3]], optional
+        filters (same semantics as query), q=, limit= (1..200, default 50).
+        Returns (rows, total_groups, dims, notes); each row is
+        {<group col>: value, ..., "count": n}, ordered by count desc.
+        """
+        con = self._conn(ds)
+        columns = self.meta(ds)['columns']
+        notes = []
+        skip = ('group_by', 'limit', 'q', 'sort', 'order', 'page', 'page_size',
+                'fields', 'exclude', 'pretty')
+        raw = args.get('group_by', [''])
+        raw = raw[0] if isinstance(raw, list) else raw
+        requested = [d.strip() for d in str(raw or '').split(',') if d.strip()]
+        if not requested:
+            raise ValueError('group_by is required (1-3 comma-separated columns)')
+        if len(requested) > 3:
+            raise ValueError('group_by accepts at most 3 columns')
+        dims = []
+        for d in requested:
+            col = self._resolve_col(columns, d)
+            if col is None:
+                raise ValueError('unknown group_by column: %s' % d)
+            if col not in dims:
+                dims.append(col)
+
+        where, params = [], []
+        for param, values in args.items():
+            if param in skip:
+                continue
+            col = self._resolve_col(columns, param)
+            if col is None:
+                notes.append('ignored unknown filter: %s' % param)
+                continue
+            ph = ','.join('?' for _ in values)
+            where.append('"%s" = ? COLLATE NOCASE' % col if len(values) == 1
+                         else '"%s" IN (%s) COLLATE NOCASE' % (col, ph))
+            params.extend(_coerce(v) for v in values)
+        q = args.get('q', [None])[0]
+        if q:
+            search_cols = [self._resolve_col(columns, s) for s in ds.get('search', [])]
+            search_cols = [c for c in search_cols if c]
+            if search_cols:
+                needles = ['%' + like_escape(t) + '%' for t in q_terms(q)]
+                per_term = ' OR '.join(('"%s" LIKE ? ' + _LIKE_ESCAPE_SQL + ' COLLATE NOCASE') % c
+                                       for c in search_cols)
+                where.append('(' + ' OR '.join('(%s)' % per_term for _ in needles) + ')')
+                for needle in needles:
+                    params.extend([needle] * len(search_cols))
+            else:
+                notes.append('no searchable columns declared; q ignored')
+        where_sql = (' WHERE ' + ' AND '.join(where)) if where else ''
+        group_sql = ', '.join('"%s"' % c for c in dims)
+        try:
+            limit = int(args.get('limit', [50])[0] or 50)
+        except (TypeError, ValueError):
+            raise ValueError('limit must be an integer 1..200')
+        if limit < 1 or limit > 200:
+            raise ValueError('limit must be between 1 and 200')
+        total_groups = con.execute(
+            'SELECT COUNT(*) FROM (SELECT 1 FROM t%s GROUP BY %s)' % (where_sql, group_sql),
+            params).fetchone()[0]
+        order_sql = ', '.join('"%s" ASC' % c for c in dims)
+        rows = con.execute(
+            'SELECT %s, COUNT(*) AS count FROM t%s GROUP BY %s ORDER BY count DESC, %s LIMIT ?'
+            % (group_sql, where_sql, group_sql, order_sql),
+            params + [limit]).fetchall()
+        out = []
+        for r in rows:
+            item = {c: r[i] for i, c in enumerate(dims)}
+            item['count'] = r[-1]
+            out.append(item)
+        return out, total_groups, dims, notes
+
     def get_by_pk(self, ds, key):
         pk = ds.get('pk')
         if not pk:

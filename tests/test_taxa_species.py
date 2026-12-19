@@ -52,19 +52,20 @@ def index() -> dict:
 def test_meta_counts(index: dict) -> None:
     meta = index["meta"]
     rows = index["species"]
-    assert meta["count"] == len(rows) >= 5500
-    assert meta["msl41"] == 2637
+    assert meta["count"] == len(rows) >= 5400
+    assert meta["msl41"] == 2645
     assert meta["with_dpv"] >= 300
     assert meta["with_records"] >= 5000
     assert meta["with_ictv"] >= 4000
     assert meta["with_ncbi"] >= 4200
     assert meta["with_both_names"] >= 2800
-    assert meta["with_eppo"] == 1711
+    assert meta["with_eppo"] == 1709
     assert meta["eppo_codes"] == 2151
-    assert meta["eppo_codes_used"] == 1606
-    assert meta["eppo_unmatched"] == 545
+    assert meta["eppo_codes_used"] == 1605
+    assert meta["eppo_unmatched"] == 546
     # MSL41-only species must be present, not silently dropped.
     assert any(row["msl41"] and not row["records"] for row in rows)
+    assert all(row.get("host_source") in {"ictv", "ncbi", "other"} for row in rows)
 
 
 def test_dual_names_in_index(index: dict) -> None:

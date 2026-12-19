@@ -37,6 +37,7 @@ import time
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
+from urllib.parse import quote, urlparse, parse_qs, unquote
 
 # ______________________________________________________________________
 DB_PATH = Path("primer_database.db")
@@ -270,6 +271,7 @@ for _facts_path in (Path("/opt/plant_virus_db/plant_virus_db_pipeline/docs/data/
 
 # 本机知识库 RAG 检索接口（explorer / reference_db 分支接地用，纯检索不花 LLM）
 KB_SEARCH_URL = SERVER_AI_CONFIG.get('KB_SEARCH_URL', 'http://127.0.0.1:5002/search')
+KB_QUERY_URL = SERVER_AI_CONFIG.get('KB_QUERY_URL', 'http://127.0.0.1:5002/query')
 
 # 文献追踪站（:5003）检索接口：给 /api/chat 的"相关文献"卡片取数。
 # 只在本机回环调用，1.5s 超时；取不到就跳过该卡片，不影响回答。
@@ -391,6 +393,249 @@ def _build_media_indexes():
             break
 
 
+_PROFILE_INDEX = {"mtime": None, "exact": {}, "alias": {}, "by_slug": {}, "path": None}
+_PROFILE_CACHE = {}
+
+
+def _profile_norm(s):
+    return re.sub(r'[^a-z0-9]+', '', (s or '').lower())
+
+
+def _profile_index():
+    """docs/data/virus_pages/index.json → 名称/ICTV/别名 → 档案实体（mtime 缓存）。"""
+    for p in _pipeline_candidates("docs/data/virus_pages/index.json"):
+        if not p.exists():
+            continue
+        try:
+            mtime = p.stat().st_mtime
+            if _PROFILE_INDEX["mtime"] == mtime:
+                return _PROFILE_INDEX
+            doc = json.loads(p.read_text(encoding='utf-8'))
+            exact, alias, by_slug = {}, {}, {}
+            for e in doc.get("entities") or []:
+                for nm in (e.get("n"), e.get("i")):
+                    if nm:
+                        exact.setdefault(_profile_norm(nm), e)
+                for nm in (e.get("z"), *(e.get("a") or [])):
+                    if nm:
+                        alias.setdefault(_profile_norm(nm), e)
+                if e.get("s"):
+                    by_slug[e["s"]] = e
+            _PROFILE_INDEX.update({"mtime": mtime, "exact": exact,
+                                   "alias": alias, "by_slug": by_slug, "path": p})
+            return _PROFILE_INDEX
+        except Exception:
+            break
+    return _PROFILE_INDEX
+
+
+def _load_profile_json(slug):
+    if not slug:
+        return None
+    key = "profile:" + slug
+    for p in _pipeline_candidates(f"docs/data/virus_pages/{slug}.json"):
+        if not p.exists():
+            continue
+        try:
+            mtime = p.stat().st_mtime
+            hit = _PROFILE_CACHE.get(key)
+            if hit and hit[0] == mtime:
+                return hit[1]
+            data = json.loads(p.read_text(encoding='utf-8'))
+            if len(_PROFILE_CACHE) > 64:
+                _PROFILE_CACHE.clear()
+            _PROFILE_CACHE[key] = (mtime, data)
+            return data
+        except Exception:
+            return None
+    return None
+
+
+def _load_ai_summary(slug, zh):
+    lang = 'zh' if zh else 'en'
+    key = f"summary:{slug}:{lang}"
+    for p in _pipeline_candidates(f"docs/data/virus_ai_summaries/{slug}.{lang}.json"):
+        if not p.exists():
+            continue
+        try:
+            mtime = p.stat().st_mtime
+            hit = _PROFILE_CACHE.get(key)
+            if hit and hit[0] == mtime:
+                return hit[1]
+            data = json.loads(p.read_text(encoding='utf-8'))
+            if len(_PROFILE_CACHE) > 64:
+                _PROFILE_CACHE.clear()
+            _PROFILE_CACHE[key] = (mtime, data)
+            return data
+        except Exception:
+            return None
+    return None
+
+
+def _virus_profile_info(canon, base, zh=False):
+    """2026-12 新版病毒档案快照：静态页 + AI Summary + 病害/检疫/疫情/防控计数。
+
+    与旧 _cross_db_info 的媒介/照片增量互补；只读已生成的 JSON，不额外调用模型。
+    """
+    _pi = _profile_index()
+    ent = _pi["exact"].get(_profile_norm(canon)) or _pi["alias"].get(_profile_norm(canon))
+    if not ent:
+        return ""
+    slug = (ent.get("s") or "").strip()
+    data = _load_profile_json(slug) or {}
+    label = (ent.get("n") or canon or "").strip()
+    ictv = (ent.get("i") or "").strip()
+    counts = data.get("counts") or ent.get("c") or {}
+    tax = data.get("taxonomy") or {}
+    genome = data.get("genome") or {}
+    q = quote(label or ictv or canon)
+
+    lines = []
+    prof = f"{base}/viruspage/?name={q}"
+    lines.append(f"- {'病毒档案' if zh else 'Virus profile'}: {prof}")
+    if slug:
+        lines.append(f"  {'稳定实体页' if zh else 'Stable entity page'}: {base}/virus/{slug}/")
+    fam = tax.get("family") or ent.get("f") or ""
+    gen = tax.get("genus") or ent.get("g") or ""
+    if fam or gen:
+        lines.append(f"  {'分类' if zh else 'Taxonomy'}: {' / '.join(x for x in (fam, gen) if x)}")
+    if genome.get("type") or genome.get("length"):
+        # genome 对象不记录 segment 数（CMV 等分节段病毒也没有 segments 字段），
+        # 不要用缺失字段推断 "non-segmented"。
+        seg = ''
+        if genome.get("segments"):
+            seg = ' · segmented'
+        elif genome.get("segmented") is False:
+            seg = ' · non-segmented'
+        lines.append(
+            f"  {'基因组' if zh else 'Genome'}: {genome.get('type') or '?'} · "
+            f"{genome.get('length') or '?'} nt{seg} · "
+            f"{counts.get('sequences', genome.get('n_full', 0))} sequence records")
+    # Counts are deliberately quoted as attached facts; the model must not invent more.
+    order = [
+        ("sequences", "序列", "sequences"), ("hosts", "宿主", "hosts"),
+        ("countries", "国家/地区", "countries"), ("primers", "引物", "primers"),
+        ("structures", "结构", "structures"), ("photos", "照片", "photos"),
+        ("diseases", "病害", "diseases"), ("symptoms", "症状", "symptoms"),
+        ("regulations", "检疫记录", "quarantine records"),
+        ("jurisdictions", "检疫辖区", "quarantine jurisdictions"),
+        ("outbreaks", "疫情事件", "outbreak events"),
+        ("control_strategies", "防控策略", "control strategies"),
+        ("papers", "文献", "papers"),
+    ]
+    bits = []
+    for key, zhl, enl in order:
+        n = counts.get(key)
+        if isinstance(n, int) and n:
+            bits.append(f"{zhl} {n}" if zh else f"{enl} {n}")
+    if bits:
+        lines.append("  " + ("；" if zh else "; ").join(bits))
+    ctry = data.get("countries_top") or []
+    if ctry:
+        lines.append(f"  {'主要国家' if zh else 'Top countries'}: "
+                     + ", ".join(f"{c.get('iso3')} {c.get('count')}" for c in ctry[:5]))
+    hosts = ((data.get("hosts") or {}).get("rows") or [])[:5]
+    if hosts:
+        lines.append(f"  {'主要宿主' if zh else 'Top hosts'}: "
+                     + ", ".join(f"{h.get('host')} ({h.get('records', 0)})" for h in hosts))
+    vectors = ((data.get("vectors") or {}).get("rows") or [])[:3]
+    if vectors:
+        lines.append(f"  {'传播媒介' if zh else 'Vectors'}: "
+                     + ", ".join((v.get('vector') or '') for v in vectors if v.get('vector')))
+    diseases = ((data.get("diseases") or {}).get("rows") or [])[:5]
+    if diseases:
+        lines.append(f"  {'关联病害' if zh else 'Diseases'}: "
+                     + ", ".join((d.get('name') or '') for d in diseases if d.get('name')))
+    regs = (data.get("regulations") or {})
+    reg_rows = (regs.get("rows") or [])[:5]
+    if reg_rows:
+        groups = ", ".join(f"{g[0]} {g[1]}" for g in (regs.get("groups") or [])[:4])
+        def _reg_label(r):
+            year = r.get("year") or (str(r.get("effective_date") or "")[:4])
+            bits = [r.get("jurisdiction") or r.get("iso3") or ""]
+            if r.get("status_raw"):
+                bits.append(str(r["status_raw"]))
+            if r.get("authority"):
+                bits.append(str(r["authority"]))
+            if year:
+                bits.append(str(year))
+            return " / ".join(x for x in bits if x)
+        lines.append(f"  {'检疫' if zh else 'Quarantine'}: {groups or 'recorded'}; "
+                     + "; ".join(_reg_label(r) for r in reg_rows if r.get("jurisdiction")))
+    outb = (data.get("outbreaks") or {})
+    if outb.get("total"):
+        lines.append(f"  {'疫情' if zh else 'Outbreaks'}: {outb.get('total')} event(s)")
+        for r in (outb.get("rows") or [])[:2]:
+            if r.get("title"):
+                lines.append(f"    · {r.get('date') or ''} {r.get('country') or ''} {r.get('title')[:160]}")
+    ctrl = (data.get("control") or {}).get("strategies") or []
+    if ctrl:
+        names = [(s.get("name_zh") if zh else s.get("name_en")) or s.get("name_zh") or s.get("name_en")
+                 for s in ctrl[:5]]
+        lines.append(f"  {'防控策略' if zh else 'Control'}: "
+                     + ", ".join(n for n in names if n))
+    summ = _load_ai_summary(slug, zh) if slug else None
+    if summ and summ.get("answer"):
+        excerpt = re.sub(r'\s+', ' ', summ["answer"]).strip()[:900]
+        lines.append(
+            f"  {'AI 综述' if zh else 'AI Summary'}: "
+            f"{'可用' if zh else 'available'} ({summ.get('model') or 'pre-generated'}, "
+            f"{summ.get('generated') or ''}); {'摘录' if zh else 'excerpt'}: {excerpt}")
+    lines.append(
+        f"  {'直达' if zh else 'Links'}: "
+        f"{base}/diseases/?virus={q} · {base}/regulatory/?virus={q} · "
+        f"{base}/alerts/?virus={q} · {base}/control/?q={q} · "
+        f"{base}/photos/?q={q} · {base}/explore/")
+    head = ("\n\n【2026-12 病毒档案快照——回答时优先引用；AI 综述摘录仅作背景，不要整段照抄】:\n" if zh
+            else "\n\n[2026-12 virus profile snapshot — prefer these facts; use the AI Summary excerpt as background, do not copy it verbatim]:\n")
+    return head + "\n".join(lines) + "\n"
+
+
+def _virus_profile_blocks(canon, zh=False):
+    """结构化卡片：检疫状态表 + 关联病害表（数据来自 virus_pages/<slug>.json）。"""
+    _pi = _profile_index()
+    ent = _pi["exact"].get(_profile_norm(canon)) or _pi["alias"].get(_profile_norm(canon))
+    if not ent:
+        return []
+    data = _load_profile_json((ent.get("s") or "").strip()) or {}
+    out = []
+    regs = ((data.get("regulations") or {}).get("rows") or [])[:6]
+    if regs:
+        rows = []
+        for r in regs:
+            year = r.get("year") or (str(r.get("effective_date") or "")[:4])
+            rows.append([
+                r.get("jurisdiction") or r.get("iso3") or "",
+                r.get("status_raw") or r.get("status_group") or "",
+                r.get("authority") or "",
+                str(year or ""),
+            ])
+        out.append({
+            "type": "table",
+            "title": "检疫状态 / Quarantine status" if zh else "Quarantine status",
+            "columns": ["辖区 / Jurisdiction", "状态 / Status", "机构 / Authority", "年份 / Year"]
+                       if zh else ["Jurisdiction", "Status", "Authority", "Year"],
+            "rows": rows,
+        })
+    diseases = ((data.get("diseases") or {}).get("rows") or [])[:6]
+    if diseases:
+        rows = []
+        for d in diseases:
+            rows.append([
+                d.get("name") or "",
+                d.get("confidence") or "",
+                str(d.get("n_supported") or d.get("n_candidate") or ""),
+            ])
+        out.append({
+            "type": "table",
+            "title": "关联病害 / Linked diseases" if zh else "Linked diseases",
+            "columns": ["病害 / Disease", "置信 / Confidence", "证据 / Evidence"]
+                       if zh else ["Disease", "Confidence", "Evidence"],
+            "rows": rows,
+        })
+    return out
+
+
 def _cross_db_info(canons, base, zh=False):
     """媒介-宿主 + 症状照片 + 站内深链，一次取齐供 AI 回填。"""
     import re as _re
@@ -441,13 +686,24 @@ def _cross_db_info(canons, base, zh=False):
             if sympt:
                 lines.append(f"  {'典型症状' if zh else 'typical symptoms'}: {' | '.join(sympt[:3])}")
     if canons:
-        q = _q(canons[0])
+        # 深链用档案里的常用名（TYLCV），不要只用 ICTV 双名（Begomovirus coheni）：
+        # /diseases/、/photos/、/relations/ 的检索引擎对常用名命中率更高。
+        _pi = _profile_index()
+        _ent = (_pi["exact"].get(_profile_norm(canons[0]))
+                or _pi["alias"].get(_profile_norm(canons[0])))
+        q = _q((_ent or {}).get("n") or canons[0])
+        # 2026-12 路由：/explorer/ 已退役并由 /explore/ 维度枢纽取代；
+        # 单病毒内容统一进 /viruspage/，媒介-宿主统一在 /relations/。
         links = [('引物检索', 'Primers search', f'{base}/primers/search?q={q}'),
-                 ('物种页', 'Species page', f'{base}/species/{q}'),
-                 ('时空探索器', 'Explorer profile', f'{base}/explorer/?profile={q}'),
-                 ('媒介库', 'Vector-host DB', f'{base}/vector/'),
-                 ('症状照片', 'Symptom photos', f'{base}/photos/'),
-                 ('知识库', 'Knowledge base', f'{base}/knowledge/')]
+                 ('病毒档案（含 AI 综述）', 'Virus profile (AI summary)', f'{base}/viruspage/?name={q}'),
+                 ('按维度探索', 'Explore by dimension', f'{base}/explore/'),
+                 ('媒介-宿主', 'Virus-host-vector', f'{base}/relations/?q={q}'),
+                 ('病害', 'Diseases', f'{base}/diseases/?virus={q}'),
+                 ('检疫状态', 'Quarantine status', f'{base}/regulatory/?virus={q}'),
+                 ('疫情事件', 'Outbreak events', f'{base}/alerts/?virus={q}'),
+                 ('防控措施', 'Control measures', f'{base}/control/?q={q}'),
+                 ('症状照片', 'Symptom photos', f'{base}/photos/?q={q}'),
+                 ('知识库', 'Knowledge base', f'{base}/knowledge/?aq={q}')]
         if zh:
             lines.append("- 站内深链（回答末尾请附“相关页面直达：”一节，逐字列出以下网址）:")
             lines += [f"  {a}: {u}" for a, _, u in links]
@@ -492,11 +748,13 @@ def _block_species(sp, r, primer_pairs, base, zh):
         'fields': fields,
         'links': [
             {'label': '引物检索' if zh else 'Primers', 'href': f'{base}/primers/search?q={q}'},
-            {'label': '物种页' if zh else 'Species page', 'href': f'{base}/species/{q}'},
-            {'label': '探索器' if zh else 'Explorer', 'href': f'{base}/explorer/?profile={q}'},
-            {'label': '媒介-宿主' if zh else 'Vector-host', 'href': f'{base}/vector/'},
-            {'label': '症状照片' if zh else 'Photos', 'href': f'{base}/photos/'},
-            {'label': '文献' if zh else 'Literature', 'href': f'{base}/literature/'},
+            {'label': '病毒档案' if zh else 'Virus profile', 'href': f'{base}/viruspage/?name={q}'},
+            {'label': '按维度探索' if zh else 'Explore', 'href': f'{base}/explore/'},
+            {'label': '病害' if zh else 'Diseases', 'href': f'{base}/diseases/?virus={q}'},
+            {'label': '检疫' if zh else 'Quarantine', 'href': f'{base}/regulatory/?virus={q}'},
+            {'label': '媒介-宿主' if zh else 'Vector-host', 'href': f'{base}/relations/?q={q}'},
+            {'label': '症状照片' if zh else 'Photos', 'href': f'{base}/photos/?q={q}'},
+            {'label': '文献' if zh else 'Literature', 'href': f'{base}/literature/?search={q}'},
         ],
     }
 
@@ -694,26 +952,27 @@ _HOST_ALIASES = {
 # 模块使用说明 + 无记录时的引导（P2）：所有 persona 共用，避免模型编造数据。
 MODULE_USAGE_GUIDE = """
 
-[MODULE USAGE & FALLBACK RULES — use for "how do I use it" questions; never invent records]
-- /reference/: search/browse reference genomes, segmented vs non-segmented, download FASTA/TSV.
-- /explorer/: 5D linked filters, world map/timeline, per-virus profiles.
-- /primers/: search by species; validation scores (RECOMMENDED>=80); download/API.
-- /structures3d/: structure atlas + 3D viewer; download PDB/CIF.
-- /pamirdb/: browse PV-miRNA predictions by virus/host; network view.
-- /onekp/: transcriptome dashboard; per-sample virus detections.
-- /eve/: eight EVE views (host/virus matrices).
-- /genes/: NLR/sRNA/UPS/miRNA atlas; browse by host plant.
-- /phylo/: ICTV taxonomy tree + official ML trees by family.
-- /metabuli/: upload contigs, wait for the job, inspect Krona/Sankey; job-based, no per-species records.
-- /literature/: search/filter papers, AI summaries, export.
-- /knowledge/: RAG Q&A over virology documents.
-- /resources.html: 100+ curated external databases/tools grouped by category.
-- /help/: per-module guides, quick start, troubleshooting.
+[MODULE USAGE & FALLBACK RULES — use for "how do I use it" / "where can I find ..." questions; never invent records]
+Routing note (2026-12): /explorer/ is retired and 301s to /explore/. Never send users to /explorer/, /species/, or /vector/; use /viruspage/, /explore/, /relations/ instead.
+Explore & profiles:
+- /explore/ dimension hub (country /explore/countries/, time /explore/time/, host /explore/hosts/, molecular type /explore/genome/, genome structure /explore/structure/, symptom /explore/symptoms/, taxonomy /explore/taxonomy/, vector /explore/vectors/, transmission /explore/transmission/, control /explore/control/); /viruspage/ per-virus dossier (overview, sequence, genome map, diseases, regulation, control, photos, AI Summary); /virus/<slug>/ stable citable entity page; /virus360/ cross-module virus aggregation; /taxa/ family/genus/species pages; /viralzone/ ViralZone factsheets.
+Sequences & structures:
+- /reference/ reference genomes (segmented /reference/segmented.html, non-segmented /reference/nonsegmented.html, download /reference/download.html, submit /reference/submit.html); /reference/protein/ reference protein catalogue; /features/ residue features + RNA secondary structure; /structures3d/ structure atlas + 3D viewer (/structures3d/atlas/, /structures3d/vad.html, /structures3d/lite.html); /scanfold/ ScanFold RNA structure scan; /tools/walrus/app/index.html virus-genetics workbench; /tools/evolution/ TreeTime dating + migration map; /variants/ legacy variation dashboard; /phylo/ ICTV taxonomy tree + ML trees (/phylo/molecular/families/); /eve/ EVE landscape; /task-center/ cross-tool job center.
+Diseases & relations:
+- /diseases/ curated virus-disease links (dossier /diseases/dossier.html?disease=<id>); /explore/symptoms/#differential symptom differential; /photos/ symptom photos; /relations/ virus-host-vector triplets (/relations/host/, /relations/vector/, /relations/mode/).
+Control & regulation:
+- /alerts/ outbreak events; /regulatory/ quarantine status; /qpd/ QPD benchmark; /country/ country/region view; /control/ control measures; /genes/ resistance genes & sRNAs (/genes/chem/ antiviral chemistry, /genes/gene_browser.html immune browser, #mirna miRNA targets); /primers/ detection primers (also /primers/vhir, /primers/consensus, /primers/lamp); /pamirdb/ PV-miRNA predictions; /docking/ compound-protein docking.
+Identification & annotation:
+- /identify/ virus identification (job-based); /sra/ SRA surveillance (/sra/virus); /onekp/ 1KP virome; /serratus/ Serratus discovery; /workflow/ analysis workflow; /orfann/ ORF & protein annotation; /protein_annotation/ protein annotation DB; /ncbisub/ NCBI submission; /tools/wasm-consensus/ consensus genome; /tools/sdt/ sequence demarcation; /tools/phylo/ phylogeny & synteny.
+Knowledge & data quality:
+- /literature/ literature tracker; /knowledge/ RAG Q&A; /evidence/ evidence records; /litmin/ literature evidence; /resources.html external resources; /help/ per-module guides; /coverage/ coverage audit; /numbers.html numbers ledger; /compare/databases.html database comparison; /api/v1 API catalog; /dev/ developer console.
 Answer patterns:
 - "Does virus X have <module> records?" -> use the attached cross-module lines; if a line says no record, say so and link the module.
 - "How many <module> records?" -> quote only attached numbers; otherwise direct the user to the module page for live counts.
 - "How do I ...?" -> one short workflow plus the direct URL.
-- Quote module paths exactly as listed (e.g. /help/, /resources.html); never prepend or invent a domain name.
+- "Where is ...?" -> answer with the exact module path from this list; never say a listed module does not exist.
+- For a virus, prefer the attached profile snapshot: profile URL, AI Summary availability, diseases, quarantine jurisdictions, outbreaks, control, photos and literature counts. Point users to /viruspage/?name=<name> for the full dossier and /explore/ for cross-virus dimensions.
+- Quote module paths exactly as listed (e.g., /help/, /resources.html); never prepend or invent a domain name.
 - Never fabricate counts, PDB IDs, DOI/titles, or species assignments.
 """
 
@@ -1173,42 +1432,130 @@ BASE_TEMPLATE = '''<!DOCTYPE html>
     <title>{% block title %}Plant Virus Primer Database{% endblock %}</title>
     <meta name="description" content="{{ meta_description|default('Plant virus primer database: 83,830 unique PCR/qPCR primer pairs across 4,789 virus species, with Primer3/varVAMP/Olivar design and a REST API.', true) }}">
     {% if canonical_url %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+    <link id="pvdb-tokens" href="/lib/design-tokens.css" rel="stylesheet">
     <link href="/lib/bootstrap.min.css" rel="stylesheet">
     <link href="/lib/bootstrap-icons.css" rel="stylesheet">
     <style>
-        body { background-color: #f8f9fa; }
-        .primer-seq { font-family: 'Courier New', monospace; font-size: 14px;
-                      background: #e9ecef; padding: 4px 8px; border-radius: 4px;
-                      word-break: break-all; }
-        .score-badge { font-weight: bold; }
+        .navbar-nav .nav-link { white-space: nowrap; }
+        .navbar { flex-wrap: nowrap; }
+        /* PlantVirusDB 统一视觉：与主站 docs/index.html + design-tokens.css 对齐 */
+        :root {
+            --bs-primary: #1a5276; --bs-primary-rgb: 26, 82, 118;
+            --bs-link-color: #1f6fa9; --bs-link-color-rgb: 31, 111, 169;
+            --bs-link-hover-color: #1a5276; --bs-link-hover-color-rgb: 26, 82, 118;
+            --bs-body-bg: #f4f6f8; --bs-body-color: #2c3e50;
+            --bs-border-color: #e2eaf1;
+        }
+        body { background: var(--c-bg, #f4f6f8); color: var(--c-text, #2c3e50);
+               font-family: var(--font-sans, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+               font-size: 14px; }
+        h1, h2, h3, h4, h5, h6 { color: var(--c-ink, #16283a); }
+        h1 { font-size: clamp(22px, 2.4vw, 30px); font-weight: 650; }
+        h2 { font-size: clamp(19px, 1.7vw, 23px); font-weight: 650; }
+        a { color: var(--c-primary-2, #1f6fa9); }
+        a:hover { color: var(--c-primary, #1a5276); }
+        .container { max-width: 1440px; }
+        .text-muted { color: var(--c-muted, #5f7080) !important; }
+
+        /* 首屏：主站蓝绿渐变 hero（原 bg-success 绿块改为 pvdb-hero） */
+        .pvdb-hero { background: linear-gradient(135deg, #134e6f 0%, #1a5276 45%, #1f6fa9 100%);
+                     color: #fff; border-radius: 14px; padding: 28px 30px; margin-top: 18px;
+                     box-shadow: 0 8px 24px rgba(16, 40, 60, .14); }
+        .pvdb-hero h1 { color: #fff; margin-bottom: 8px; }
+        .pvdb-hero .lead { color: rgba(255,255,255,.88); font-size: 14.5px; }
+        .pvdb-hero .form-control { border: 0; border-radius: 10px; padding: 11px 14px;
+                                   box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+        .pvdb-hero .btn-light { background: #fff; border: 0; color: #14507a;
+                                font-weight: 600; border-radius: 10px; }
+        .pvdb-hero .btn-light:hover { background: #eaf4fb; color: #14507a; }
+        .pvdb-filter { background: #fff; border: 1px solid var(--c-line, #e2eaf1);
+                       border-radius: 12px; box-shadow: 0 1px 3px rgba(16,40,60,.05); }
+
+        /* 卡片 / 统计卡 */
+        .card { background: #fff; border: 1px solid var(--c-line, #e2eaf1);
+                border-radius: 12px; box-shadow: 0 1px 3px rgba(16,40,60,.06); }
+        .card-header { background: #f8fbfd; border-bottom: 1px solid var(--c-line, #e2eaf1);
+                       font-weight: 600; color: var(--c-ink, #16283a); }
         .card-stat { text-align: center; padding: 20px; }
-        .card-stat .number { font-size: 2.5em; font-weight: bold; }
-        .recommended { color: #198754; }
-        .usable { color: #ffc107; }
-        .caution { color: #fd7e14; }
-        .not-recommended { color: #dc3545; }
+        .card-stat .number { font-size: 2.2em; font-weight: 650; line-height: 1.15; }
+
+        /* 按钮：主蓝 + 青绿辅助，替换 Bootstrap 默认高饱和色 */
+        .btn { border-radius: 9px; font-weight: 500; }
+        .btn-primary { background: #1a5276; border-color: #1a5276; }
+        .btn-primary:hover, .btn-primary:focus { background: #1f6fa9; border-color: #1f6fa9; }
+        .btn-success { background: #0f766e; border-color: #0f766e; }
+        .btn-success:hover, .btn-success:focus { background: #0d625c; border-color: #0d625c; }
+        .btn-info { background: #0e7490; border-color: #0e7490; color: #fff; }
+        .btn-info:hover, .btn-info:focus { background: #0b5f77; border-color: #0b5f77; color: #fff; }
+        .btn-outline-primary { color: #1a5276; border-color: #a9c9de; }
+        .btn-outline-primary:hover { background: #eef5fa; color: #1a5276; border-color: #1f6fa9; }
+        .btn-outline-secondary { color: #4a5b6b; border-color: #cfdbe5; }
+        .btn-outline-secondary:hover { background: #f1f5f9; color: #243b53; }
+        .btn-outline-dark { color: #243b53; border-color: #b9c8d4; }
+        .btn-outline-dark:hover { background: #eef5fa; color: #1a5276; border-color: #1f6fa9; }
+        .btn-outline-info, .btn-outline-success { color: #0f766e; border-color: #9fd3cb; }
+        .btn-outline-info:hover, .btn-outline-success:hover { background: #ecf8f5; color: #0f5e57; }
+        .btn-outline-warning { color: #b45309; border-color: #e7c79a; }
+        .btn-outline-warning:hover { background: #fdf3e7; color: #b45309; }
+
+        /* 表单 */
+        .form-control, .form-select { border-color: #d7e2ea; border-radius: 9px; }
+        .form-control:focus, .form-select:focus { border-color: #8ab8d6;
+            box-shadow: 0 0 0 .2rem rgba(31,111,169,.15); }
+        .form-control-lg { border-radius: 10px; }
+
+        /* 表格 */
+        .table { --bs-table-color: #2c3e50; }
+        .table > thead.table-dark th { background: #1a5276 !important; color: #fff !important;
+                                       border-color: #1a5276; }
+        .table-hover > tbody > tr:hover > * { background: #f2f7fb; }
+        .table > :not(caption) > * > * { border-bottom-color: #edf2f6; }
+
+        /* 徽章 / 提示：收敛 Bootstrap 的高饱和状态色 */
+        .badge { border-radius: 999px; font-weight: 600; }
+        .bg-info { background: #1971c2 !important; }
+        .bg-success { background: #0f766e !important; }
+        .bg-warning { background: #b45309 !important; color: #fff !important; }
+        .text-primary { color: #1a5276 !important; }
+        .text-success { color: #0f766e !important; }
+        .text-info { color: #0e7490 !important; }
+        .text-warning { color: #b45309 !important; }
+        .text-danger { color: #b0413e !important; }
+        .alert { border-radius: 10px; border-width: 1px; }
+        .alert-info { background: #eef5fa; border-color: #d3e5f1; color: #1a5276; }
+        .alert-success { background: #ecf8f5; border-color: #c9e8e1; color: #0f5e57; }
+        .alert-warning { background: #fdf6e7; border-color: #f0dcb4; color: #8a4b08; }
+        .alert-danger { background: #fbeceb; border-color: #f0cfcc; color: #8f2f2c; }
+
+        /* 序列块 */
+        .primer-seq { font-family: var(--font-mono, Consolas, monospace); font-size: 14px;
+                      background: #eef5fa; color: #123; border: 1px solid #dbe9f3;
+                      padding: 4px 8px; border-radius: 6px; word-break: break-all; }
+        .probe-seq { font-family: var(--font-mono, Consolas, monospace); font-size: 13px;
+                     background: #e9f7f4; border: 1px solid #c9e8e1;
+                     padding: 3px 6px; border-radius: 6px; }
+        .score-badge { font-weight: bold; }
+        .recommended { color: #0f766e; }
+        .usable { color: #b45309; }
+        .caution { color: #c2410c; }
+        .not-recommended { color: #b0413e; }
         .search-highlight { background-color: #fff3cd; }
         .table-primer td { vertical-align: middle; }
         .copy-btn { cursor: pointer; font-size: 12px; }
-        .probe-seq { font-family: 'Courier New', monospace; font-size: 13px;
-                     background: #d1ecf1; padding: 3px 6px; border-radius: 4px; }
+
+        /* 移动端：site-nav 的搜索胶囊与常驻图标总宽超出 390px，隐藏搜索胶囊 */
+        @media (max-width: 860px) {
+            #pvdb-nav .pvdb-search { display: none !important; }
+        }
     </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/site-nav.js?v=14"></script>
     
 
     <div class="container">
         {% block content %}{% endblock %}
     </div>
-
-    <footer class="bg-dark text-white mt-5 py-3">
-        <div class="container text-center">
-            <small>Plant Virus Primer Database &copy; {{ year }}
-            &nbsp;|&nbsp; Powered by AutoPVPrimer + Primer3 + varVAMP
-            &nbsp;|&nbsp; <a href="/api/" class="text-white-50">API</a></small>
-        </div>
-    </footer>
 
     <script src="/lib/bootstrap.bundle.min.js"></script>
     <script>
@@ -1232,7 +1579,7 @@ INDEX_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{
 </style>
 <div class="row mt-4">
     <div class="col-12">
-        <div class="p-5 mb-4 bg-success text-white rounded">
+        <div class="pvdb-hero mb-4">
             <h1><i class="bi-virus2"></i> Plant Virus Primer Database</h1>
             <p class="lead">
                 {{ primer_count }} PCR/qPCR primer pairs designed for {{ species_count }} plant virus species,
@@ -1289,10 +1636,11 @@ INDEX_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{
                     <a href="search?type=qPCR" class="btn btn-outline-info btn-sm d-block mb-1">qPCR Real-time</a>
                     <a href="search?type=DEGENERATE" class="btn btn-outline-warning btn-sm d-block mb-1">Degenerate Primers</a>
                     <a href="search?type=TILED" class="btn btn-outline-secondary btn-sm d-block mb-1">Tiled Amplicons</a>
-                    <a href="search?type=LAMP" class="btn btn-outline-success btn-sm d-block">LAMP Six-Primer Sets ({{ lamp_count }})</a></div>
+                    <a href="search?type=LAMP" class="btn btn-outline-success btn-sm d-block">LAMP Six-Primer Sets</a></div>
                 <div class="col-md-3"><h6>Design &amp; Tools</h6>
                     <a href="design" class="btn btn-outline-dark btn-sm d-block mb-1">在线设计 PCR / qPCR / LAMP</a>
-                    <a href="lamp" class="btn btn-outline-success btn-sm d-block mb-1">LAMP 设计卡 ({{ lamp_count }})</a>
+                    <a href="consensus" class="btn btn-outline-success btn-sm d-block mb-1">Consensus 引物（VHIRPrimerLab）</a>
+                    <a href="lamp" class="btn btn-outline-success btn-sm d-block mb-1">LAMP 设计卡</a>
                     <a href="browse" class="btn btn-outline-secondary btn-sm d-block mb-1">按物种浏览</a>
                     <a href="api/" class="btn btn-outline-dark btn-sm d-block">REST API 文档</a></div>
                 <div class="col-md-3"><h6>By Score</h6>
@@ -1310,23 +1658,48 @@ INDEX_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{
     </div>
     <div class="col-md-4">
         <div class="card mb-4">
-            <div class="card-header fw-bold"><i class="bi-bar-chart"></i> Primer Type Distribution</div>
+            <div class="card-header fw-bold d-flex justify-content-between align-items-center flex-wrap gap-1">
+                <span><i class="bi-bar-chart"></i> Primer Type Distribution</span>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Distribution view">
+                    <button type="button" id="dist-btn-pairs" class="btn btn-sm btn-primary"
+                            onclick="switchDistView('pairs')">Primer Pairs</button>
+                    <button type="button" id="dist-btn-species" class="btn btn-sm btn-outline-primary"
+                            onclick="switchDistView('species')">Species</button>
+                </div>
+            </div>
             <div class="card-body">
-                {# type_counts 由后端 SELECT primer_type, COUNT(*) ... GROUP BY 预聚合传入，避免每次渲染遍历 8 万行 #}
+                {# type_counts / type_species_counts 均由后端 SQL 预聚合传入，避免每次渲染遍历 8 万行 #}
                 {% set type_counts = type_counts|default({'PCR':0,'qPCR':0,'DEGENERATE':0,'TILED':0,'LAMP':0}) %}
+                {% set type_species_counts = type_species_counts|default({'PCR':0,'qPCR':0,'DEGENERATE':0,'TILED':0,'LAMP':0}) %}
                 {% set max_count = [type_counts.values()|max, 1]|max %}
+                {% set max_species = [type_species_counts.values()|max, 1]|max %}
+                {% macro dist_rows(counts, max_val) %}
                 {% for t in ['PCR','qPCR','DEGENERATE','TILED','LAMP'] %}
-                {% set c = type_counts.get(t,0) %}
+                {% set c = counts.get(t,0) %}
                 <div style="display:flex;align-items:center;margin:6px 0">
                   <span style="width:85px;font-size:11px">{{t}}</span>
                   <div style="flex:1;height:18px;background:#e9ecef;border-radius:3px;overflow:hidden">
-                    <div style="height:100%;width:{{ (c/max_count*100)|int }}%;min-width:{{ '0' if c==0 else '8' }}px;background:{{ '#2b8a3e' if t=='PCR' else '#1971c2' if t=='qPCR' else '#e8590c' if t=='DEGENERATE' else '#6741d9' if t=='TILED' else '#0b7285' }};border-radius:3px;display:flex;align-items:center;padding-left:4px;font-size:10px;color:white">{{c if c>0 else ''}}</div>
+                    <div style="height:100%;width:{{ (c/max_val*100)|int }}%;min-width:{{ '0' if c==0 else '8' }}px;background:{{ '#2b8a3e' if t=='PCR' else '#1971c2' if t=='qPCR' else '#e8590c' if t=='DEGENERATE' else '#6741d9' if t=='TILED' else '#0b7285' }};border-radius:3px;display:flex;align-items:center;padding-left:4px;font-size:10px;color:white">{{c if c>0 else ''}}</div>
                   </div>
                   <span style="width:35px;text-align:right;font-size:11px;margin-left:4px">{{c}}</span>
                 </div>
                 {% endfor %}
+                {% endmacro %}
+                <div id="dist-view-pairs">{{ dist_rows(type_counts, max_count) }}</div>
+                <div id="dist-view-species" style="display:none">{{ dist_rows(type_species_counts, max_species) }}</div>
             </div>
         </div>
+        <script>
+        function switchDistView(mode){
+            var isPairs = (mode === 'pairs');
+            document.getElementById('dist-view-pairs').style.display = isPairs ? '' : 'none';
+            document.getElementById('dist-view-species').style.display = isPairs ? 'none' : '';
+            document.getElementById('dist-btn-pairs').className =
+                'btn btn-sm ' + (isPairs ? 'btn-primary' : 'btn-outline-primary');
+            document.getElementById('dist-btn-species').className =
+                'btn btn-sm ' + (isPairs ? 'btn-outline-primary' : 'btn-primary');
+        }
+        </script>
     </div>
 </div>
 
@@ -1412,9 +1785,17 @@ INDEX_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{
 
 
 SEARCH_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{% block content %}
-<h2 class="mt-4"><i class="bi-search"></i> Search Primers</h2>
+<div class="pvdb-hero mb-4">
+    <p class="mb-1" style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.72)">
+        PlantVirusDB · Primer Search
+    </p>
+    <h1 class="mb-2"><i class="bi-search"></i> Search Primers</h1>
+    <p class="lead mb-0">
+        Search primer pairs by virus name, primer type, design tool, or recommendation.
+    </p>
+</div>
 
-<form action="/search" method="GET" class="row g-3 mb-4 bg-light p-3 rounded">
+<form action="/search" method="GET" class="row g-3 mb-4 pvdb-filter p-3">
     <div class="col-md-4">
         <label class="form-label">Virus Name / Species</label>
         <input type="text" name="q" class="form-control" value="{{ query or '' }}"
@@ -1530,7 +1911,7 @@ function filterMethods(resetVal) {
 LAMP_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{% block content %}
 <div class="row mt-4">
   <div class="col-12">
-    <div class="p-4 mb-4 bg-success text-white rounded">
+    <div class="pvdb-hero mb-4">
       <h1><i class="bi-thermometer-half"></i> LAMP 六引物组</h1>
       <p class="lead mb-2">
         {{ n_sets }} 套六引物组 / {{ n_species }} 个 ICTV 种；
@@ -1905,7 +2286,7 @@ SPECIES_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', ''
     <a href="/api/species/{{ species | urlencode }}?format=csv" class="btn btn-primary">
         <i class="bi-download"></i> Export CSV
     </a>
-    <a href="/metabuli/?tab=primer&species={{ species | urlencode }}" class="btn btn-warning" onclick="sessionStorage.setItem('designSpecies','{{ species }}'); return true;">
+    <a href="/identify/?tab=primer&species={{ species | urlencode }}" class="btn btn-warning" onclick="sessionStorage.setItem('designSpecies','{{ species }}'); return true;">
         <i class="bi-pencil-square"></i> Design New Primers
     </a>
 </div>
@@ -2384,8 +2765,15 @@ document.addEventListener('DOMContentLoaded', function () {
 # ======================================================================
 
 DESIGN_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', r'''{% block content %}
-<h2 class="mt-4"><i class="bi-pencil-square"></i> Primer Design</h2>
-<p class="text-muted">Upload a FASTA file or paste sequences to design PCR/qPCR primers online.</p>
+<div class="pvdb-hero mb-4">
+    <p class="mb-1" style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.72)">
+        PlantVirusDB · Primer Design
+    </p>
+    <h1 class="mb-2"><i class="bi-pencil-square"></i> Primer Design</h1>
+    <p class="lead mb-0">
+        Upload a FASTA file or paste sequences to design PCR / qPCR / LAMP / consensus primers online.
+    </p>
+</div>
 
 <div class="row g-3 mb-3">
     <!-- Left: Upload FASTA File -->
@@ -2427,7 +2815,7 @@ DESIGN_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', r''
             <label class="form-label">Species Name (optional)</label>
             <input type="text" id="speciesNameInput" class="form-control" placeholder="e.g. Tobacco mosaic virus">
         </div>
-        <div class="col-md-2">
+        <div class="col-md-3">
             <label class="form-label">Design Mode</label>
             <select id="designModeSelect" class="form-select"
                     onchange="onDesignModeChange()">
@@ -2436,10 +2824,11 @@ DESIGN_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', r''
                 <option value="LAMP">LAMP Six-Primer Sets</option>
                 <option value="DEGENERATE">Degenerate Primers (varVAMP)</option>
                 <option value="TILED">Tiled Amplicons (Olivar)</option>
+                <option value="CONSENSUS">Consensus Primers (VHIRPrimerLab)</option>
             </select>
         </div>
         <div class="col-md-1">
-            <label class="form-label">Primer Pairs</label>
+            <label class="form-label" id="numPairsLabel">Primer Pairs</label>
             <input type="number" id="numPairsInput" class="form-control" value="5" min="1" max="20">
         </div>
         <div class="col-md-1">
@@ -2450,11 +2839,12 @@ DESIGN_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', r''
             <label class="form-label">Prod Max</label>
             <input type="number" id="prodMaxInput" class="form-control" value="1000" min="80" max="5000">
         </div>
-        <div class="col-md-4 d-flex">
+        <div class="col-md-3 d-flex">
             <button type="button" class="btn btn-primary w-100 btn-lg" id="designBtn" onclick="submitDesign()">
                 <i class="bi-rocket-takeoff"></i> Start Design
             </button>
         </div>
+        <div class="col-12"><small class="text-muted" id="designModeHint"></small></div>
     </div>
 </div></div>
 
@@ -2484,19 +2874,352 @@ var TMV_EXAMPLE = ">TMV_example|Tobacco_mosaic_virus_complete_genome" + "\n" +
     "TCGTATATACACACCAATACCATAGTCGAGATACAGTCCGCATCAGGAATCTACAAC" + "\n" +
     "CAGAATGCTATTTTGGACGTGTTCAATACTGGAAGTCA";
 
+var TMV_CONSENSUS_EXAMPLE = [
+    ">PV916762.1|Tobacco_mosaic_virus_complete_genome",
+    "GTATTTTTACAACAATTACCAACAACAACAAACAACAAACAACATTACAATTACTATTTACAATTACAATGGCATACACA",
+    "CAGACAGCTACCACATCAGCTTTGCTGGACACTGTCCGAGGAAATAACTCCTTGGTCAATGATCTAGCAAAGCGTCGTCT",
+    "TTACGACACAGCGGTTGACGAGTTCAACGCTCGTGACCGCAGGCCCAAAGTGAACTTTTCAAAAGTGATAAGCGAGGAGC",
+    "AGACGCTTATTGCTACCCGGGCGTATCCAGAATTCCAAATTACGTTTTATAATACGCAAAATGCCGTGCATTCACTTGCA",
+    "GGTGGGTTGCGAACTTTAGAACTGGAATATCTGATGATGCAAATTCCCTACGGATCACTGACTTATGACATAGGTGGGAA",
+    "TTTTGCATCACATCTGTTCAAGGGACGAGCATACGTTCACTGCTGCATGCCCAACCTGGACGTCCGCGACATTATGCGGC",
+    "ACGAAGGCCAGAAAGACAGTATTGAACTTTACCTTTCTAGGCTAGAGAGAGGGGGAAAAACAGTCCCAAACTTCCAAAAG",
+    "GAAGCATTTGACAGATATGCAGAAATTCCTGAGGACGCTGTCTGTCACAATACTATCCAGACATGTGAACATCAGCCAGT",
+    "GCAGCAAACAGGCAGAGTGTATGCCATTGCGCTACACAGCTTATATGACATACCCGCTGATGAGTTCGGGGCGGCACTCT",
+    "TGAGGAAAAACGTCCATACGTGCTATGCCGCTTTCCACTTCTCCGAGAATCTGCTTCTTGAAGATTCATACGTCAATTTG",
+    "GACGAAATTAACGCGTGTTTTTCGCGTGATGGAGACAAATTGACCTTTTCTTTTGCATCTGAGAGTACTCTTAATTACTG",
+    "TCATAGTTATTCTAATATTCTTAAGTATGTGTGCAAAACTTACTTCCCGGCCTCTAATAGAGAGGTTTACATGAAGGAGT",
+    "TTTTAGTCACCAGGGTTAATACCTGGTTTTGTAAGTTTTCTAGAATAGATACATTTCTTTTGTATAAAGGAGTAGCCCAT",
+    "AAAAGTGTAGATAGTGAGCAGTTTTATACTGCAATGGAAGACGCATGGCATTACAAAAAGACACTTGCAATGTGCAACAG",
+    "CGAGAGAATTCTCCTTGAGGATTCATCATCAGTCAACTATTGGTTTCCCAAAATGAGGGATATGGTCATCGTACCATTAT",
+    "TCGACATTTCTCTGGAGACTAGTAAGAGGACGCGCAAGGAAGTCTTAGTGTCCAAGGATTTCGTGTATACTGTACTTAAC",
+    "CACATTCGGACGTACCAAGCCAAAGCTCTTACATACGCAAATGTTTTGTCCTTCGTCGAATCAATTAGATCGAGGGTAAT",
+    "CATTAACGGTGTGACAGCGAGGTCTGAATGGGATGTGGACAAATCTTTGTTACAATCCTTATCCATGACGTTTTACCTGC",
+    "ATACTAAGCTTGCCGTTCTTAAGGATGACTTACTTATTAGCAAGTTTAGTCTCGGTTCAAAAACGGTGTGTCAGCATGTG",
+    "TGGGATGAGATTTCGCTGGCGTTTGGGAACGCTTTTCCCTCCGTGAAAGAGAGGCTCTTGAACAGGAAACTTATCAGAGT",
+    "GGCAGGTGACGCATTAGAGATCAGGGTGCCTGATCTATATGTGACTTTCCACGACAGATTAGTGACTGAGTATAAAGCCT",
+    "CTGTGGACATGCCTGCGCTTGACATCAGGAAGAAGATGGAAGAAACAGAAGTGATGTACAATGCACTCTCAGAGTTATCG",
+    "GTGTTAAAGGAGTCTGACAAATTCGATGTTGATGTTTTTTCCCAGATGTGCCAATCTTTGGAAGTCGACCCTATGACTGC",
+    "AGCGAAGGTTATAGTCGCGGTCATGAGCAACGAGAGTGGTCTGACTCTTACATTTGAACGACCCACAGAGGCGAATGTTG",
+    "CGCTAGCTTTGCAAGATCAAGAGAAGGCCTCAGAAGGTGCTCTGGTAGTTACCTCAAGAGAAGTTGAAGAGCCTTCCATG",
+    "AAGGGTTCGATGGCCAGAGGAGAGTTACAATTAGCAGGTCTTACTGGAGATCATCCTGAGTCATCCTATTCTAGGAACGA",
+    "GGAGATAGAGTCTTTAGAGCAGTTTCACATGGCAACGGCAGATTCGTTAATTCGCAAGCAAATGAGTTCGATTGTGTACA",
+    "CAGGTCCGATTAAAGTTCAACAAATGAAAAACTTTATCGATAGCCTGGTAGCATCACTATCTGCTGCGGTGTCGAATCTT",
+    "GTCAAGATCCTCAAAGATACTGCTGCTATTGACCTTGAAACTCGTCAAAAGTTTGGAGTCTTGGATGTTGCATCTAGGAA",
+    "GTGGTTGATTAAACCAACGGCCAAGAGTCATGCATGGGGTGTTGTTGAAACCCACGCGAGGAAGTATCATGTGGCACTTT",
+    "TGGAATATGATGAGCAAGGTATAATAACATGCGACGATTGGAGAAGAGTAGCTGTCAGCTCTGAGTCTGTTGTTTATTCC",
+    "GACATGGCGAAACTCAGAACTCTGCGCAGACTGCTTCGAAACGGTGAACCGCATGTCAGTAGCGCAAAGGTTGTTCTTGT",
+    "GGACGGAGTTCCAGGTTGTGGGAAAACCAAAGAGATTCTTTCCAGAGTTAACTTTGACGAGGATCTGATTCTAGTACCTG",
+    "GCAAGCAGGCCGCGGAGATGATCAGGAGACGTGCGAATTCCTCAGGGATTATTGTGGCCACGAAGGACAATGTTAGAACC",
+    "GTTGATTCTTTCATGATGAATTTTGGGAAAACCGCACGCTGTCAGTTCAAGAGGTTATTCATTGATGAAGGATTGATGTT",
+    "GCATACTGGTTGTGTTAATTTTCTTGTGGCGATGTCATTGTGCGAAGTTGCATACGTTTACGGTGACACACAGCAAATTC",
+    "CATACATCAACAGAGTTTCAGGATTCCCGTACCCCGCCCATTTTGCCAAATTGGAAGTTGACGAGGTTGAGACACGCAGA",
+    "ACCACACTCCGTTGTCCAGCCGATGTCACACACTATCTGAACAGGAGGTATGAGGGCTTTGTCATGAGTACTTCTTCGGT",
+    "TAAGAAGTCTGTTTCGCAGGAGATGGTCAGCGGAGCCGCCGTGATCAATCCGATCTCAAAACCTTTGCATGGTAAGATCT",
+    "TGACCTTTACCCAATCGGATAAAGAAGCTCTGCTTTCGAGAGGGTATTCAGATGTTCACACTGTGCATGAAGTGCAAGGC",
+    "GAGACGTACTCAGATGTTTCACTAGTTAGGTTGACCCCTACACCAGTATCTATCATCTCAAGCGACAGTCCACATGTTTT",
+    "GGTTGCATTGTCGAGGCATACTTGTTCGCTCAAGTACTACACTGTTGTTATGGATCCTTTAGTTAGTATTATTAGAGATT",
+    "TAGAGAAACTTAGCTCGTACTTGTTAGATATGTATAAGGTTGATGCAGGAACACAATAGCAATTACAGATCGACTCGGTG",
+    "TTCAAAGGTTCCAATCTTTTCGTGGCAGCGCCAAAGACTGGTGACATTTCTGATATGCAATTTTACTATGATAAGTGTCT",
+    "CCCAGGTAACAGCACCATGATGAATAATTTTGATGCTGTTACCATGAGGTTGACTGACATCTCATTGAATGTCAAAGATT",
+    "GCATATTGGATATGTCTAAGTCTGTTGCTGCGCCTAAAGATCAGATCAAACCACTAATACCTATGGTACGAACGGCGGCA",
+    "GAAATGCCACGCCAGACTGGACTATTGGAAAATTTGGTGGCGATGATTAAAAGGAACTTTAACGCACCCGAGTTATCTGG",
+    "CATCATTGATATTGAGAATACTGCATCCTTAGTTGTAGATAAGTTTTTCGACAGTTATTTGCTTAAAGAAAAAAGAAAAC",
+    "CAAATAAAAATGTTTCTTTGTTCAGTAGAGAGTCTCTCAATAGATGGTTAGAAAAACAGGAGCAGGTGACAATAGGTCAG",
+    "CTCGCGGATTTTGATTTTGTTGACTTGCCAGCAGTTGATCAGTACAGACACATGATCAAAGCACAACCAAAGCAGAAACT",
+    "GGACACTTCAATCCAAACGGAGTACCCAGCTTTGCAGACGATTGTGTACCATCCCAAAAAGATCAACGCAATTTTTGGCC",
+    "CATTGTTTAGCGAGCTTACTAGGCAATTACTGGACAGTGTCGATTCAAGCAGATTTTTGTTTTTTACAAGAAAGACACCG",
+    "GCGCAGATTGAAGATTTCTTTGGAGATCTCGACAGTCACGTGCCGATGGATATCTTGGAGCTGGATATATCGAAATACGA",
+    "CAAATCTCAGAATGAATTCCACTGTGCAGTAGAATACGAGATCTGGCGAAGATTGGGTTTTGAAGATTTCTTGGGAGAAG",
+    "TTTGGAAGCAAGGGCATAGAAAGACCACCCTCAAGGATTATACCGCAGGTATCAAAACTTGCATCTGGTATCAAAGAAAG",
+    "AGCGGGGACGTCACGACGTTCATTGGAAACACTGTGATCATTGCTGCATGTTTGGCCTCGATGCTTCCGATGGAGAAAAT",
+    "AATCAAAGGAGCCTTTTGTGGTGACGATAGTCTGCTGTACTTCCCAAAGGGTTGTGAGTTTCCGGATGTACAACATTCCG",
+    "CGAATCTTATGTGGAATTTTGAAGCAAAACTGTTTAAAAAACAATATGGATACTTTTGCGGAAGGTATGTGATACATCAC",
+    "GATAGAGGATGCATTGTGTATTACGATCCTCTGAAGTTGATCTCGAAACTCGGTGCTAAACACATCAAGGATTGGGAACA",
+    "CTTGGAGGAGTTCAGAAGGTCTCTTTGTGATGTTGCTGTTTCGTTGAACAATTGTGCGTATTACACACAGTTGGACGACG",
+    "CTGTATGGGAGGTTCATAAGACCGCCCCTCCAGGTTCGTTTGTTTATAAAAGTCTGGTGAAGTATTTGTCCGATAAAGTT",
+    "CTTTTTAGAAGTTTGTTTATAGATGGCTCTAGTTGTTAAAGGGAAAGTAAACATCAATGAGTTCATCGACCTGACAAAAA",
+    "TGGAGAAGATCTTACCGTCGATGTTTACTCCTGTTAAGAGTGTTATGTGTTCCAAAGTTGATAAAATAATGGTTCATGAG",
+    "AATGAATCATTGTCAGAGGTTAACCTTCTTAAAGGAGTTAAGCTCATTGATAGTGGATATGTCTGTTTAGCCGGTTTGGT",
+    "CGTCACGGGCGAGTGGAACTTGCCTGATAATTGCAGGGGAGGTGTGAGCGTGTGTCTGGTGGACAAAAGGATGGAGAGAG",
+    "CTGACGAGGCTACTCTCGGATCCTATTATACAGCAGCTGCAAAGAAAAGATTTCAGTTCAAGGTCGTACCCAATTATGCT",
+    "ATAACCACCCAGGACGCGATGAAAAACGTTTGGCAGGTTTTAGTCAATATTAGAAATGTAAAGATGTCAGCGGGTTTCTG",
+    "TCCGCTTTCTCTGGAGTTTGTGTCGGTATGTATCGTTTATAGAAATAATATAAAATTAGGTTTGAGAGAGAAAATTACAA",
+    "ACGTGAGAGACGGAGGGCCCATGGAACTTACTGAAGAAGTTGTTGATGAGTTCATGGAAGATGTCCCTATGTCAATCAGG",
+    "CTTGCAAAGTTCCGATCTCGAACCGGAAAAAAGAGTGATGTCCGTAAAGGGAAAAATAGTAGTAGTGATCGGTCACTGCC",
+    "GAACAGGAACAGTAGAAATGTTAAAGAATTTGGAGGAATGAGTTTTAAAAAGAATAATTTAATCGATGAGGATTCGGAGA",
+    "CTTACGTCGCCGAATCGGATTCGTTTTAAATATGTCTTACAATATCACAACTCCATCTCAGTTCGTGTTCTTGTCATCAG",
+    "CATGGGCCGACCCAATAGAGTTAATTAATATATGTACTAATGCCTTAGGAAATCAGTTCCAAACACAACAAGCTCGAACT",
+    "GTCGTTCAACGACAATTCAGTGAGGTGTGGAAACCTTCACCACAGGTAACTGTTAGATTCCCTGATAGCGACTTTAAGGT",
+    "GTACAGGTATAATTCAGTATTAGACCCGTTAGTCACTGCACTGTTAGGTGCTTTTGACACTAGAAATAGAATAATAGAGG",
+    "TTGAAAATCAGGCGAACCCGACGACTGCTGAAACGTTAGACGCTACTCGTAGAGTAGACGACGCGACGGTGGCCATAAGG",
+    "AGCGCTATAAATAATTTAGTAGTAGAATTGATCAGAGGAACCGGATCTTACAATCGGAACTCTTTCGAGAGCTCTTCAGG",
+    "TTTGGTCTGGAACTCTGGTCCTGCAACTTGAGGTAGTCAAGATGCATGATAAATAACGGATTGTGTCCGTAATCACACGT",
+    "GGTGCGTACGATAACGCATAGTGTTTTTCCCTCCACTTAAATCGAAGGGTTGTGTCTTGGATCGCGCGAGTCAAATGTAT",
+    "ATGGTGCATATACATCCGCAGGCACGTAATAAAGCGAGGGGTTCGAATCCCCCCGTTACCCCCGGTAGGGGCCCA",
+    ">PV916761.1|Tobacco_mosaic_virus_complete_genome",
+    "GTATTTTTACAACAATTACCAACAACAACAAACAACAAACAACATTACAATTACTATTTACAATTACAATGGCATACACA",
+    "CAGACAGCTACCACATCAGCTTTGCTGGACACTGTCCGAGGAAATAACTCCTTGGTCAATGATCTAGCAAAGCGTCGTCT",
+    "TTACGACACAGCGGTTGACGAGTTCAACGCTCGTGACCGCAGGCCCAAAGTGAACTTTTCAAAAGTGATAAGCGAGGAGC",
+    "AGACGCTTATTGCTACCCGGGCGTATCCAGAATTCCAAATTACGTTTTATAATACGCAAAATGCCGTGCATTCACTTGCA",
+    "GGTGGGTTGCGAACTTTAGAACTGGAATATCTGATGATGCAAATTCCCTACGGATCACTGACTTATGACATAGGTGGGAA",
+    "TTTTGCATCACATCTGTTCAAGGGACGAGCATACGTTCACTGCTGCATGCCCAACCTGGACGTCCGCGACATTATGCGGC",
+    "ACGAAGGCCAGAAAGACAGTATTGAACTTTACCTTTCTAGGCTAGAGAGAGGGGGAAAAACAGTCCCAAACTTCCAAAAG",
+    "GAAGCATTTGACAGATATGCAGAAATTCCTGAGGACGCTGTCTGTCACAATACTATCCAGACATGTGAACATCAGCCAGT",
+    "GCAGCAAACAGGCAGAGTGTATGCCATTGCGCTACACAGCTTATATGACATACCCGCTGATGAGTTCGGGGCGGCACTCT",
+    "TGAGGAAAAACGTCCATACGTGCTATGCCGCTTTCCACTTCTCCGAGAATCTGCTTCTTGAAGATTCATACGTCAATTTG",
+    "GACGAAATTAACGCGTGTTTTTCGCGTGATGGAGACAAATTGACCTTTTCTTTTGCATCTGAGAGTACTCTTAATTACTG",
+    "TCATAGTTATTCTAATATTCTTAAGTATGTGTGCAAAACTTACTTCCCGGCCTCTAATAGAGAGGTTTACATGAAGGAGT",
+    "TTTTAGTCACCAGGGTTAATACCTGGTTTTGTAAGTTTTCTAGAATAGATACATTTCTTTTGTATAAAGGAGTAGCCCAT",
+    "AAAAGTGTAGATAGTGAGCAGTTTTATACTGCAATGGAAGACGCATGGCATTACAAAAAGACACTTGCAATGTGCAACAG",
+    "CGAGAGAATTCTCCTTGAGGATTCATCATCAGTCAACTATTGGTTTCCCAAAATGAGGGATATGGTCATCGTACCATTAT",
+    "TCGACATTTCTCTGGAGACTAGTAAGAGGACGCGCAAGGAAGTCTTAGTGTCCAAGGATTTCGTGTATACTGTACTTAAC",
+    "CACATTCGGACGTACCAAGCCAAAGCTCTTACATACGCAAATGTTTTGTCCTTCGTCGAATCAATTAGATCGAGGGTAAT",
+    "CATTAACGGTGTGACAGCGAGGTCTGAATGGGATGTGGACAAATCTTTGTTACAATCCTTATCCATGACGTTTTACCTGC",
+    "ATACTAAGCTTGCCGTTCTTAAGGATGACTTACTTATTAGCAAGTTTAGTCTCGGTTCAAAAACGGTGTGTCAGCATGTG",
+    "TGGGATGAGATTTCGCTGGCGTTTGGGAACGCTTTTCCCTCCGTGAAAGAGAGGCTCTTGAACAGGAAACTTATCAGAGT",
+    "GGCAGGTGACGCATTAGAGATCAGGGTGCCTGATCTATATGTGACTTTCCACGACAGATTAGTGACTGAGTATAAAGCCT",
+    "CTGTGGACATGCCTGCGCTTGACATCAGGAAGAAGATGGAAGAAACAGAAGTGATGTACAATGCACTCTCAGAGTTATCG",
+    "GTGTTAAAGGAGTCTGACAAATTCGATGTTGATGTTTTTTCCCAGATGTGCCAATCTTTGGAAGTCGACCCTATGACTGC",
+    "AGCGAAGGTTATAGTCGCGGTCATGAGCAACGAGAGTGGTCTGACTCTTACATTTGAACGACCCACAGAGGCGAATGTTG",
+    "CGCTAGCTTTGCAAGATCAAGAGAAGGCCTCAGAAGGTGCTCTGGTAGTTACCTCAAGAGAAGTTGAAGAGCCTTCCATG",
+    "AAGGGTTCGATGGCCAGAGGAGAGTTACAATTAGCAGGTCTTACTGGAGATCATCCTGAGTCATCCTATTCTAGGAACGA",
+    "GGAGATAGAGTCTTTAGAGCAGTTTCACATGGCAACGGCAGATTCGTTAATTCGCAAGCAAATGAGTTCGATTGTGTACA",
+    "CAGGTCCGATTAAAGTTCAACAAATGAAAAACTTTATCGATAGCCTGGTAGCATCACTATCTGCTGCGGTGTCGAATCTT",
+    "GTCAAGATCCTCAAAGATACTGCTGCTATTGACCTTGAAACTCGTCAAAAGTTTGGAGTCTTGGATGTTGCATCTAGGAA",
+    "GTGGTTGATTAAACCAACGGCCAAGAGTCATGCATGGGGTGTTGTTGAAACCCACGCGAGGAAGTATCATGTGGCACTTT",
+    "TGGAATATGATGAGCAAGGTATAATAACATGCGACGATTGGAGAAGAGTAGCTGTCAGCTCTGAGTCTGTTGTTTATTCC",
+    "GACATGGCGAAACTCAGAACTCTGCGCAGACTGCTTCGAAACGGTGAACCGCATGTCAGTAGCGCAAAGGTTGTTCTTGT",
+    "GGACGGAGTTCCAGGTTGTGGGAAAACCAAAGAGATTCTTTCCAGAGTTAACTTTGACGAGGATCTGATTCTAGTACCTG",
+    "GCAAGCAGGCCGCGGAGATGATCAGGAGACGTGCGAATTCCTCAGGGATTATTGTGGCCACGAAGGACAATGTTAGAACC",
+    "GTTGATTCTTTCATGATGAATTTTGGGAAAACCGCACGCTGTCAGTTCAAGAGGTTATTCATTGATGAAGGATTGATGTT",
+    "GCATACTGGTTGTGTTAATTTTCTTGTGGCGATGTCATTGTGCGAAGTTGCATACGTTTACGGTGACACACAGCAAATTC",
+    "CATACATCAACAGAGTTTCAGGATTCCCGTACCCCGCCCATTTTGCCAAATTGGAAGTTGACGAGGTTGAGACACGCAGA",
+    "ACCACACTCCGTTGTCCAGCCGATGTCACACACTATCTGAACAGGAGGTATGAGGGCTTTGTCATGAGTACTTCTTCGGT",
+    "TAAGAAGTCTGTTTCGCAGGAGATGGTCAGCGGAGCCGCCGTGATCAATCCGATCTCAAAACCTTTGCATGGTAAGATCT",
+    "TGACCTTTACCCAATCGGATAAAGAAGCTCTGCTTTCGAGAGGGTATTCAGATGTTCACACTGTGCATGAAGTGCAAGGC",
+    "GAGACGTACTCAGATGTTTCACTAGTTAGGTTGACCCCTACACCAGTATCTATCATCTCAAGCGACAGTCCACATGTTTT",
+    "GGTTGCATTGTCGAGGCATACTTGTTCGCTCAAGTACTACACTGTTGTTATGGATCCTTTAGTTAGTATTATTAGAGATT",
+    "TAGAGAAACTTAGCTCGTACTTGTTAGATATGTATAAGGTTGATGCAGGAACACAATAGCAATTACAGATCGACTCGGTG",
+    "TTCAAAGGTTCCAATCTTTTCGTGGCAGCGCCAAAGACTGGTGACATTTCTGATATGCAATTTTACTATGATAAGTGTCT",
+    "CCCAGGTAACAGCACCATGATGAATAATTTTGATGCTGTTACCATGAGGTTGACTGACATCTCATTGAATGTCAAAGATT",
+    "GCATATTGGATATGTCTAAGTCTGTTGCTGCGCCTAAAGATCAGATCAAACCACTAATACCTATGGTACGAACGGCGGCA",
+    "GAAATGCCACGCCAGACTGGACTATTGGAAAATTTGGTGGCGATGATTAAAAGGAACTTTAACGCACCCGAGTTATCTGG",
+    "CATCATTGATATTGAGAATACTGCATCCTTAGTTGTAGATAAGTTTTTCGACAGTTATTTGCTTAAAGAAAAAAGAAAAC",
+    "CAAATAAAAATGTTTCTTTGTTCAGTAGAGAGTCTCTCAATAGATGGTTAGAAAAACAGGAGCAGGTGACAATAGGTCAG",
+    "CTCGCGGATTTTGATTTTGTTGACTTGCCAGCAGTTGATCAGTACAGACACATGATCAAAGCACAACCAAAGCAGAAACT",
+    "GGACACTTCAATCCAAACGGAGTACCCAGCTTTGCAGACGATTGTGTACCATCCCAAAAAGATCAACGCAATTTTTGGCC",
+    "CATTGTTTAGCGAGCTTACTAGGCAATTACTGGACAGTGTCGATTCAAGCAGATTTTTGTTTTTTACAAGAAAGACACCG",
+    "GCGCAGATTGAAGATTTCTTTGGAGATCTCGACAGTCACGTGCCGATGGATATCTTGGAGCTGGATATATCGAAATACGA",
+    "CAAATCTCAGAATGAATTCCACTGTGCAGTAGAATACGAGATCTGGCGAAGATTGGGTTTTGAAGATTTCTTGGGAGAAG",
+    "TTTGGAAGCAAGGGCATAGAAAGACCACCCTCAAGGATTATACCGCAGGTATCAAAACTTGCATCTGGTATCAAAGAAAG",
+    "AGCGGGGACGTCACGACGTTCATTGGAAACACTGTGATCATTGCTGCATGTTTGGCCTCGATGCTTCCGATGGAGAAAAT",
+    "AATCAAAGGAGCCTTTTGTGGTGACGATAGTCTGCTGTACTTCCCAAAGGGTTGTGAGTTTCCGGATGTACAACATTCCG",
+    "CGAATCTTATGTGGAATTTTGAAGCAAAACTGTTTAAAAAACAATATGGATACTTTTGCGGAAGGTATGTGATACATCAC",
+    "GATAGAGGATGCATTGTGTATTACGATCCTCTGAAGTTGATCTCGAAACTCGGTGCTAAACACATCAAGGATTGGGAACA",
+    "CTTGGAGGAGTTCAGAAGGTCTCTTTGTGATGTTGCTGTTTCGTTGAACAATTGTGCGTATTACACACAGTTGGACGACG",
+    "CTGTATGGGAGGTTCATAAGACCGCCCCTCCAGGTTCGTTTGTTTATAAAAGTCTGGTGAAGTATTTGTCCGATAAAGTT",
+    "CTTTTTAGAAGTTTGTTTATAGATGGCTCTAGTTGTTAAAGGGAAAGTAAACATCAATGAGTTCATCGACCTGACAAAAA",
+    "TGGAGAAGATCTTACCGTCGATGTTTACTCCTGTTAAGAGTGTTATGTGTTCCAAAGTTGATAAAATAATGGTTCATGAG",
+    "AATGAATCATTGTCAGAGGTTAACCTTCTTAAAGGAGTTAAGCTCATTGATAGTGGATATGTCTGTTTAGCCGGTCTGGT",
+    "CGTCACGGGCGAGTGGAACTTGCCTGATAATTGCAGGGGAGGTGTGAGCGTGTGTCTGGTGGACAAAAGGATGGAGAGAG",
+    "CTGACGAGGCTACTCTCGGATCCTATTATACAGCAGCTGCAAAGAAAAGATTTCAGTTCAAGGTCGTACCCAATTATGCT",
+    "ATAACCACCCAGGACGCGATGAAAAACGTTTGGCAGGTTTTAGTCAATATTAGAAATGTAAAGATGTCAGCGGGTTTCTG",
+    "TCCGCTTTCTCTGGAGTTTGTGTCGGTATGTATCGTTTATAGAAATAATATAAAATTAGGTTTGAGAGAGAAAATTACAA",
+    "ACGTGAGAGACGGAGGGCCCATGGAACTTACTGAAGAAGTTGTTGATGAGTTCATGGAAGATGTCCCTATGTCAATCAGG",
+    "CTTGCAAAGTTCCGATCTCGAACCGGAAAAAAGAGTGATGTCCGTAAAGGGAAAAATAGTAGTAGTGATCGGTCACTGCC",
+    "GAACAGGAACAGTAGAAATGTTAAAGAATTTGGAGGAATGAGTTTTAAAAAGAATAATTTAATCGATGAGGATTCGGAGA",
+    "CTTACGTCGCCGAATCGGATTCGTTTTAAATATGTCTTACAATATCACAACTCCATCTCAGTTCGTGTTCTTGTCATCAG",
+    "CATGGGCCGACCCAATAGAGTTAATTAATATATGTACTAATGCCTTAGGAAATCAGTTCCAAACACAACAAGCTCGAACT",
+    "GTCGTTCAACGACAATTCAGTGAGGTGTGGAAACCTTCACCACAGGTAACTGTTAGATTCCCTGATAGCGACTTTAAGGT",
+    "GTACAGGTATAATTCAGTATTAGACCCGTTAGTCACTGCACTGTTAGGTGCTTTTGACACTAGAAATAGAATAATAGAGG",
+    "TTGAAAATCAGGCGAACCCGACGACTGCTGAAACGTTAGACGCTACTCGTAGAGTAGACGACGCGACGGTGGCCATAAGG",
+    "AGCGCTATAAATAATTTAGTAGTAGAATTGATCAGAGGAACCGGATCTTACAATCGGAACTCTTTCGAGAGCTCTTCAGG",
+    "TTTGGTCTGGAACTCTGGTCCTGCAACTTGAGGTAGTCAAGATGCATGATAAATAACGGATTGTGTCCGTAATCACACGT",
+    "GGTGCGTACGATAACGCATAGTGTTTTTCCCTCCACTTAAATCGAAGGGTTGTGTCTTGGATCGCGCGAGTCAAATGTAT",
+    "ATGGTGCATATACATCCGCAGGCACGTAATAAAGCGAGGGGTTCGAATCCCCCCGTTACCCCCGGTAGGGGCCCA",
+    ">OP525281.1|Tobacco_mosaic_virus_complete_genome",
+    "GTATATTTTACAACAATTACCAACAACAACAAACAACAAACAACATTACAATTACTATTTACAATTACAATGGCATACAC",
+    "ACAGACAGCTACCACATCAGCTTTGCTGGACACTGTCCGAGGAAACAACTCCTTGGTCAATGATCTAGCAAAGCGTCGTC",
+    "TTTACGACACAGCGGTTGAAGAGTTTAACGCTCGTGACCGCAGGCCCAAAGTGAACTTTTCAAAAGTAATAAGCGAGGAG",
+    "CAGACGCTTATTGCTACCCGGGCGTATCCAGAATTCCAAATTACATTTTATAACACGCAAAATGCCGTGCATTCGCTTGC",
+    "AGGTGGATTGCGATCTTTAGAACTGGAATATCTGATGATGCAAATTCCCTACGGATCATTGACTTATGACATAGGCGGGA",
+    "ATTTTGCATCGCATCTGTTCAAGGGACGAGCATATGTACACTGCTGCATGCCCAACCTGGACGTTCGAGACATCATGCGG",
+    "CATGAAGGCCAGAAAGACAGTATTGAACTATACCTTTCTAGGCTAGAGAGAGGGGGGAAAACAGTCCCCAACTTCCAAAA",
+    "GGAAGCATTTGACAGATACGCAGAAATTCCTGAAGACGCTGTCTGTCACAATACTTTCCAGACATGCGAACATCAGCCGA",
+    "TGCAACAATCAGGCAGAGTGTATGCCATTGCGCTACACAGCATATATGACATACCCGCTGATGAGTTCGGGGCAGCACTC",
+    "TTGAGGAAAAATGTCCATACGTGCTATGCCGCTTTCCACTTCTCTGAGAACCTGCTTCTTGAAGATTCATACGTCAATCT",
+    "GGACGAAATCAACGCGTGTTTTTCGCGCGATGGAGACAAGTTGACCTTTTCTTTTGCATCAGAGAGTACTCTTAATTACT",
+    "GTCATAGTTATTCTAATATTCTTAAGTATGTGTGCAAAACTTACTTCCCGGCCTCTAATAGAGAGGTTTACATGAAGGAG",
+    "TTTTTAGTCACCAGGGTTAATACCTGGTTTTGTAAGTTTTCTAGAATAGATACTTTTCTTTTGTACAAAGGTGTGGCCCA",
+    "TAAAAGTGTAGATAGTGAGCAGTTTTATACTGCAATGGAAGACGCATGGCATTACAAAAAGACTCTTGCAATGTGCAACA",
+    "GCGAGAGAATCCTCCTTGAGGATTCATCATCAGTCAATTACTGGTTTCCCAAAATGAGGGATATGGTCATCGTACCATTA",
+    "TTCGACATTTCTTTGGAGACTAGTAAGAGGACGCGCAAGGAAGTCTTAGTGTCCAAGGATTTCGTGTTTACAGTGCTTAA",
+    "CCACATTCGAACATACCAGGCAAAAGCTCTTACATACGCAAATGTTTTGTCCTTCGTCGAATCGATTCGATCGAGGGTAA",
+    "TCATTAACGGTGTGACAGCGAGGTCCGAATGGGATGTGGACAAATCTTTGTTACAATCCTTGTCCATGACGTTTTACCTG",
+    "CATACTAAGCTTGCCGTTCTAAAGGATGACTTACTGATTAGCAAGTTTAGTCTCGGTTCGAAAACGGTGTGCCAGCATGT",
+    "GTGGGATGAGATTTCACTGGCGTTTGGGAACGCATTTCCCTCCGTGAAAGAGAGGCTCTTGAACAGGAAACTTATCAGAG",
+    "TGGCAGGCGACGCACTAGAGATCAGGGTGCCTGATCTATATGTGACCTTCCACGACCGATTAGTGACTGAGTACAAGGCC",
+    "TCTGTGGACATGCCTGCGCTTGACATTAGGAAGAAGATGGAAGAAACGGAAGTGATGTACAATGCACTTTCAGAGTTATC",
+    "GGTGTTAAGGGAGTCTGACAAATTCGATGTTGATGTTTTTTCCCAGATGTGCCAATCTTTGGAAGTTGACCCGATGACGG",
+    "CAGCGAAGGTTATAGTCGCGGTCATGAGCAATGAGAGCGGTCTGACTCTCACATTCGAACGACCTACTGAGGCGAATGTT",
+    "GCGCTAGCTTTACAGGATCAAGAAAAGGCTTCAGAAGGTGCTTTGGTAGTTACCTCAAGAGAAGTTGAAGAACCGTCCAT",
+    "GAAGGGTTCGATGGCCAGAGGAGAGTTACAATTAGCTGGTCTTGCTGGAGATCATCCGGAGTCGTCCTATTCTAGGAACG",
+    "AGGAGATAGAGTCTTTAGAGCAGTTTCATATGGCAACGGCAGATTCGTTAATTCGTAAGCAGATTAGCTCGATTGTGTAC",
+    "ACGGGTCCGATTAAAGTTCAGCAAATGAAAAACTTTATCGATAGCCTGGTAGCATCACTATCTGCTGCGGTGTCGAATCT",
+    "CGTCAAGATCCTCAAAGATACAGCTGCTATTGACCTTGAAACCCGTCAAAAGTTTGGAGTCTTGGATGTTGCATCTAGGA",
+    "AGTGGTTAATTAAACCAACGGCCAAGAGTCATGCATGGGGTGTTGTTGAAACCCACGCGAGGAAGTATCATGTGGCGCTT",
+    "CTGGAATATGATGAGCAGGGTGTGGTGACATGCGATGATTGGAGAAGAGTAGCTGTCAGCTCTGAGTCTGTTGTTTATTC",
+    "CGACATGGCGAAACTCAGAACTCTGCGCAGACTGCTTCGAAACGGAGAACCGCATGTCAGTAGCGCAAAGGTTGTTCTTG",
+    "TGGACGGAGTTCCGGGCTGTGGAAAAACCAAAGAAATTCTTTCCAGGGTTAATTTTGATGAAGATCTAATTTTAGTACCT",
+    "GGGAAGCAAGCTGCTGAAATGATCAGAAGACGTGCGAATTCCTCAGGGATTATTGTGGCCACGAAGGACAACGTTAAAAC",
+    "CGTTGATTCTTTCATGATGAATTTTGGGAAAAGCACACGCTGTCAGTTCAAGAGGTTATTCATTGATGAAGGGTTGATGT",
+    "TGCATACTGGTTGTGTTAATTTTCTTGTGGCGATGTCATTGTGCGAAATTGCATATGTTTACGGAGACACACAGCAGATT",
+    "CCATACATCAATAGAGTTTCAGGATTCCCGTACCCCGCCCATTTTGCCAAATTGGAAGTTGACGAGGTGGAAACACGCAG",
+    "AACTACTCTCCGTTGTCCAGCCGATGTCACACATTATCTGAACAGGAGATATGAGGGCTTTGTCATGAGCACTTCTTCGG",
+    "TTAAAAAGTCTGTTTCGCAGGAGATGGTCGGCGGAGCCGCCGTGATCAATCCGATCTCAAAACCCTTGCATGGCAAGATC",
+    "CTGACTTTTACCCAATCGGATAAAGAAGCTCTGCTTTCAAGAGGGTATTCAGATGTTCACACTGTGCATGAAGTGCAAGG",
+    "CGAGACATACTCTGATGTTTCACTAGTTAGGCTAACCCCTACACCAGTCTCCATCATTGCAGGAGACAGCCCACATGTTT",
+    "TGGTCGCATTGTCAAGGCACACCTGTTCGCTCAAGTACTACACTGTTGTTATGGATCCTTTAGTTAGTATCATTAGAGAT",
+    "CTAGAGAAACTTAGCTCGTACTTGTTAGATATGTATAAGGTCGATGCAGGAACACAATAGCAATTACAGATTGACTCGGT",
+    "GTTCAAAGGTTCCAATCTTTTTGTGGCAGCGCCAAAGACTGGTGATATTTCTGATATGCAGTTTTACTATGATAAGTGTC",
+    "TCCCAGGCAACAGCACCATGATGAATAATTTTGATGCTGTTACCATGAGGTTGACTGACATTTCATTGAATGTCAAAGAT",
+    "TGCATATTGGATATGTCTAAGTCTGTTGCTGCGCCTAAGGATCAAATCAAACCACTAATACCTATGGTACGAACGGCGGC",
+    "AGAAATGCCACGCCAGACTGGACTATTGGAAAATTTAGTGGCGATGATTAAAAGGAACTTTAACGCACCCGAGTTGTCTG",
+    "GCATCATTGATATTGAAAATACTGCATCTTTAGTTGTAGATAAGTTTTTCGATAGTTATTTGCTTAAAGAAAAAAGAAAA",
+    "CCAAATAAAAATGTTTCTTTGTTCAGTAGAGAGTCTCTCAATAGATGGTTAGAAAAGCAGGAACAGGTAACAATAGGCCA",
+    "GCTCGCAGATTTTGATTTTGTAGATTTGCCAGCAGTTGATCAGTACAGACACATGATCAAAGCACAACCCAAGCAAAAAT",
+    "TGGACACTTCAATCCAAACGGAGTACCCGGCTTTGCAGACGATTGTGTACCATTCGAAAAAGATCAATGCAATATTTGGC",
+    "CCGTTGTTTAGTGAGCTTACTAGGCAATTACTGGACAGTGTTGATTCGAGCAGATTTTTGTTTTTCACAAGAAAGACACC",
+    "AGCGCAGATTGAGGATTTCTTCGGAGATCTCGACAGTCATGTGCCGATGGATGTCTTGGAGCTGGATATATCAAAATACG",
+    "ACAAATCTCAGAATGAATTCCACTGTGCAGTAGAATACGAGATCTGGCGAAGATTGGGTTTTGAAGACTTCTTGGGAGAA",
+    "GTTTGGAAACAAGGGCATAGAAAGACCACCCTCAAGGATTATACCGCAGGTATCAAAACTTGCATCTGGTATCAAAGAAA",
+    "GAGTGGGGACGTCACGACATTCATTGGAAACACTGTGATCATTGCTGCATGTTTGGCCTCGATGCTTCCGATGGAGAAAA",
+    "TAATCAAAGGAGCCTTTTGTGGTGACGATAGTCTGCTGTACTTCCCAAAGGGTTGTGAGTTTCCGGATGTGCAACACTCC",
+    "GCGAATCTTATGTGGAATTTTGAAGCAAAACTGTTTAAAAAACAGTATGGATACTTTTGCGGAAGATATGTAATACATCA",
+    "CGACAGAGGATGCATTGTGTATTACGATCCTCTAAAGTTGATCTCGAAACTTGGCGCTAAACACATCAAGGATTGGGAAC",
+    "ACTTGGAGGAGTTCAGAAGGTCTCTTTGTGATGTTGCTGTTTCGTTGAACAATTGTGCGTATTACACACAGTTGGACGAC",
+    "GCTGTATGGGAGGTTCATAAGACCGCCCCTCCAGGTTCGTTTGTTTATAAAAGTCTGGTGAAGTATTTGTCTGATAAAGT",
+    "TCTTTTTAGAAGTTTGTTTATAGATGGCTCTAGTTGTTAAAGGAAAAGTGAATATCAATGAGTTTATCGACCTGACAAAA",
+    "ATGGAGAAGATCTTACCGTCGATGTTTACCCCTGTAAAGAGTGTCATGTGTTCCAAAGTTGATAAAATAATGGTTCATGA",
+    "GAATGAGTCATTGTCAGAGGTGAACCTTCTTAAAGGAGTTAAGCTTATTGATAGTGGATACGTCTGTTTAGCCGGTTTGG",
+    "TCGTCACGGGCGAGTGGAACTTGCCTGACAATTGCAGAGGAGGTGTGAGCGTGTGTCTGGTGGACAAAAGGATGGAAAGA",
+    "GCCGACGAGGCCACTCTCGGATCTTACTACACAGCAGCTGCAAAGAAAAGATTTCAGTTCAAGGTCGTTCCCAATTATGC",
+    "TATAACCACCCAGGACGCGATGAAAAACGTCTGGCAAGTTTTAGTTAATGTTAGAAATGTGAAGATGTCAGCGGGTTTCT",
+    "GTCCGCTTTCTCTGGAGTTTGTGTCGGTGTGTATTGTTTATAGAAATAATATAAAATTAGGTTTGAGAGAGAAGATTACA",
+    "AACGTGAGAGACGGAGGGCCCATGGAACTTACAGAAGAAGTCGTTGATGAGTTCATGGAAGATGTCCCTATGTCAATCAG",
+    "GCTTGCAAAGTTTCGATCTCGAACCGGAAAAAAGAGTGATGTCCGTAAAGGGAAAAATAGTAGTAGTGATCGGTCAGTGC",
+    "CGAACAAGAACTATAGAAATGTTAAGGATTTTGGAGGAATGAGTTTTAAAAAGAATAATTTAATCGATGATGATTCGGAG",
+    "GCTACTGTCGCCGAATCGGATTCGTTTTAAATATGTCTTACAGTATCACTACTCCATCCCAGTTCGTGTTCTTGTCATCA",
+    "GCGTGGGCCGACCCAATAGAGTTAATTAATTTATGTACTAATGCCTTAGGAAATCAGTTTCAAACACAACAAGCTCGAAC",
+    "TGTCGTTCAAAGACAATTCAGTGAGGTGTGGAAACCTTCACCACAAGTAACTGTTAGGTTCCCTGACAGTGACTTTAAGG",
+    "TGTACAGGTACAATGCGGTATTAGACCCGCTAGTCACAGCACTGTTAGGTGCATTCGACACTAGAAATAGAATAATAGAA",
+    "GTTGAAAATCAGGCGAACCCCACGACTGCCGAAACGTTAGATGCTACTCGTAGAGTAGACGACGCAACGGTGGCCATAAG",
+    "GAGCGCGATAAATAATTTAATAGTAGAATTGATCAGAGGAACCGGATCTTATAATCGGAGCTCTTTCGAGAGCTCTTCTG",
+    "GTTTGGTTTGGACCTCTGGTCCTGCAACTTGAGGTAGTCAAGATGCATAATAAATAACGGATTGTGTCCGTAATCACACG",
+    "TGGTGCGTACGATAACGCATAGTGTTTTTCCCTCCACTTAAATCGAAGGGTTGTGTCTTGGATCGCGCGGGTCAAATGTA",
+    "TATGGTGCATATACATCCGCAGGCACGTAATAAAGCGAGGGGTTCGAATCCCCCCGTTACCCCCGGTAGGGGCCCA",
+    ">OR820564.1|Tobacco_mosaic_virus_complete_genome",
+    "ATTACCAACAACAACAAACAACAAACAACATTACAATTACTATTTACAATTACAATGGCATACACACAGACAGCTACCAC",
+    "ATCAGCTTTGCTGGACACTGTCCGAGGAAACAACTCCTTGGTCAATGATCTAGCAAAGCGTCGTCTTTACGACACAGCGG",
+    "TTGAAGAGTTTAACGCTCGTGACCGCAGGCCCAAAGTGAACTTTTCAAAAGTAATAAGCGAGGAGCAGACGCTTATTGCT",
+    "ACCCGGGCGTATCCAGAATTCCAAATTACATTTTATAACACGCAAAATGCCGTGCATTCGCTTGCAGGTGGATTGCGATC",
+    "TTTAGAACTGGAATATCTGATGATGCAAATTCCCTACGGATCATTGACTTATGACATAGGCGGGAATTTTGCATCGCATC",
+    "TGTTCAAGGGACGAGCATATGTACACTGCTGCATGCCCAACCTGGACGTTCGAGACATCATGCGGCATGAAGGCCAGAAA",
+    "GACAGTATTGAACTATACCTTTCTAGGCTAGAGAGAGGGGGGAAAACAGTCCCCAACTTCCAAAAGGAAGCATTTGACAG",
+    "ATACGCAGAAATTCCTGAAGACGCTGTCTGTCACAATACTTTCCAGACATGCGAACATCAGCCGATGCAGCAATCAGGCA",
+    "GAGTGTATGCCATTGCGCTACACAGCATATATGACATACCCGCTGATGAGTTCGGGGCGGCACTCTTGAGGAAAAATGTC",
+    "CATACGTGCTATGCCGCTTTCCACTTCTCTGAGAACCTGCTTCTTGAAGATTCATACGTCAATTTGGACGAAATCAACGC",
+    "GTGTTTTTCGCGCGATGGAGACAAGTTGACCTTTTCTTTTGCATCAGAGAGTACTCTTAATTACTGTCATAGTTATTCTA",
+    "ATATTCTTAAGTATGTGTGCAAAACTTACTTCCCGGCCTCTAATAGAGAGGTTTACATGAAGGAGTTTTTAGTCACCAGG",
+    "GTTAATACCTGGTTTTGTAAGTTTTCTAGAATAGATACTTTTCTTTTGTACAAAGGTGTGGCCCATAAAAGTGTAGATAG",
+    "TGAGCAGTTTTATACTGCAATGGAAGACGCATGGCATTACAAAAAGACTCTTGCAATGTGCAACAGCGAGAGAATCCTCC",
+    "TTGAGGATTCATCATCGGTCAATTACTGGTTTCCCAAAATGAGGGATATGGTCATCGTACCATTATTCGACATTTCTTTG",
+    "GAGACTAGTAAGAGGACGCGCAAGGAAGTCTTAGTGTCCAAGGATTTCGTGTTTACAGTGCTTAACCACATTCGAACATA",
+    "CCAGGCGAAAGCTCTTACATACGCAAATGTTTTGTCCTTCGTCGAATCGATTCGATCGAGGGTAATCATTAACGGTGTGA",
+    "CAGCGAGGTCCGAATGGGATGTGGACAAATCTTTGTTACAATCCTTGTCCATGACGTTTTACCTACATACTAAGCTTGCC",
+    "GTTCTAAAGGATGACTTACTGATTAGCAAGTTTAGTCTCGGTTCAAAAACGGTGTGCCAGCATGTGTGGGATGAGATTTC",
+    "GCTGGCGTTTGGGAACGCGTTTCCCTCCGTGAAAGAGAGGCTCTTGAACAGGAAACTTATCAGAGTGGCAGGCGACGCAT",
+    "TAGAGATCAGGGTGCCTGATTTATATGTGACCTTCCACGACAGATTAGTGACTGAGTACAAGACCTCTGTGGACATGCCT",
+    "GCGCTTGACATTAGGAAAAAGATGGAAGAAACGGAAGTGATGTACAATGCACTTTCAGAGTTATCGGTGTTAAGGGAGTC",
+    "TGACAAATTCGATGTTGATGTTTTTTCCCAGATGTGCCAATCTTTGGAAGTTGACCCAATGACGGCAGCGAAGGTTATAG",
+    "TCGCGGTCATGAGCAATGAGAGCGGTCTGACTCTCACATTTGAACGACCTACTGAGGCGAATGTTGCGCTAGCTTTACAG",
+    "GATCAAGAGAAGGCTTCAGAAGGTGCTTTGGTAGTTACCTCAAGAGAAGTTGAAGAACCGTCCATGAAGGGTTCGATGGC",
+    "CAGAGGAGAGTTACAATTAGCTGGTCTTGCTGGAGATCATCCGGAGTCGTCCTATTCTAGGAACGAGGAGATAGAGTCTT",
+    "TAGAGCAGTTTCATATGGCAACGGCAGATTCGTTAATTCGTAAGCAGATGAGCTCGATTGTGTACACGGGTCCGATTAAA",
+    "GTTCAGCAAATGAAAAACTTTATCGATAGCCTGGTAGCATCACTGTCTGCTGCGGTGTCGAATCTCGTCAAGATCCTCAA",
+    "AGATACAGCTGCTATTGACCTTGAAACCCGTCAAAAGTTTGGAGTCTTGGATGTCGCATCTAGGAAGTGGTTAATCAAAC",
+    "CAACGGCCAAGAGTCATGCATGGGGTGTTGTTGAAACCCACGCGAGGAAGTATCATGTGGCGCTTTTGGAATATGATGAG",
+    "CAGGGTGTGGTGACATGCGATGATTGGAGAAGAGTAGCTGTCAGCTCTGAGTCTGTTGTTTATTCCGACATGGCGAAACT",
+    "CAGAACTCTGCGTAGACTGCTTCGAAACGGAGAACCGCATGTCAGTAGCGCAAAGGTTGTTCTTGTGGACGGAGTTCCGG",
+    "GCTGTGGAAAAACCAAAGAAATTCTTTCCAGGGTTAATTTTGATGAAGATCTAATTTTAGTACCTGGGAAGCAAGCCGCG",
+    "GAAATGATCAGAAGACGTGCGAATTCCTCAGGGATTATTGTGGCCACGAAGGACAACGTTAAAACCGTTGATTCTTTCAT",
+    "GATGAATTTTGGGAAAAGCACACGCTGTCAGTTCAAGAGGTTATTCATTGATGAAGGGTTAATGTTGCATACTGGTTGTG",
+    "TTAATTTTCTTGTGGCGATGTCATTGTGCGAAATTGCATATGTTTACGGAGACACACAGCAGATTCCATACATCAATAGA",
+    "GTTTCAGGATTCCCGTACCCCGCCCATTTTTCCAAATTGGAAGTTGACGAGGTGGAGACACGCAGAACTACTCTCCGTTG",
+    "TCCAGCCGATGTCACACATTATCTGAACAGGAGATATGAGGGTTTTGTCATGAGCACTTCTTCGGTTAAAAAGTCTGTTT",
+    "CGCAGGAGATGGTCGGCGGAGCCGCCGTGATCAATCCGATCTCAAAACCCTTGCATGGCAAGATCCTGACTTTTACCCAA",
+    "TCGGATAAAGAAGCTCTGCTTTCAAGAGGGTATTCAGATGTTCACACTGTGCATGAAGTGCAAGGCGAGACATACTCTGA",
+    "TGTTTCACTAGTTAGGTTAACCCCTACACCAGTCTCCATCATTGCAGGAGACAGCCCACATGTTTTGGTCGCATTGTCAA",
+    "GGCACACCTGTTCGCTCAAGTACTACACTGTTGTTATGGATCCTTTAGTTAGTATCATTAGAGATCTAGAGAAACTTAGC",
+    "TCGTACTTGTTAGATATGTATAAGGTCGATGCAGGAACACAATAGCAATTACAGATTGACTCGGTGTTCAAAGGTTCCAA",
+    "TCTTTTTGTGGCAGCGCCAAAGACTGGTGATATTTCTGATATGCAGTTTTACTATGATAAGTGTCTCCCAGGCAACAGCA",
+    "CCATGATGAATAATTTTGATGCTGTTACCATGAGGTTGACTGACATTTCATTGAATGTCAAAGATTGCATATTGGATATG",
+    "TCTAAGTCTGTTGCTGCGCCTAAGGATCAAATCAAACCACTAATACCTATGGTACGAACGGCGGCAGAAATGCCACGCCA",
+    "GACTGGACTATTGGAAAATTTAGTGGCGATGATTAAAAGGAACTTTAACGCACCCGAGTTGTCTGGCATCATTGATATTG",
+    "AAAATACTGCATCTTTAGTTGTAGATAAGTTTTTCGATAGTTATTTGCTTAAAGAAAAAAGAAAACCAAATAAAAATGTT",
+    "TCTTTGTTCAGTAGAGAGTCTCTCAATAGATGGTTAGAAAAGCAGGAACAGGTAACAATAGGCCAGCTCGCAGATTTTGA",
+    "TTTTGTGGATTTGCCAGCAGTTGATCAGTACAGACACATGATCAAAGCACAACCCAAGCAAAAATTGGACACTTCAATCC",
+    "AAACGGAGTACCCGGCTTTGCAGACGATTGTGTACCATTCAAAAAAGATCAATGCAATATTTGGCCCGTTGTTTAGTGAG",
+    "CTTACTAGGCAATTACTGGACAGTGTTGATTCGAGCAGATTTTTGTTTTTCACAAGAAAGACACCAGCGCAGATTGAGGA",
+    "TTTCTTCGGAGATCTCGACAGTCATGTGCCGATGGATGTCTTGGAGCTGGATATATCAAAATACGACAAATCTCAGAATG",
+    "AATTCCACTGTGCAGTAGAATACGAGATCTGGCGAAGATTGGGTTTTGAAGACTTCTTGGGAGAAGTTTGGAAACAAGGG",
+    "CATAGAAAGACCACCCTCAAGGATTATACCGCAGGTATCAAAACTTGCATCTGGTATCAAAGAAAGAGCGGGGACGTCAC",
+    "GACGTTCATTGGAAACACTGTGATCATTGCTGCATGTTTGGCCTCGATGCTTCCGATGGAGAAAATAATCAAAGGAGCCT",
+    "TTTGTGGTGACGATAGTCTGCTGTACTTCCCAAAGGGTTGTGAGTTTCCGGATGTGCAACACTCCGCGAATCTTATGTGG",
+    "AATTTTGAAGCAAAACTGTTTAAAAAACAGTATGGATACTTTTGCGGAAGATATGTAATACATCACGACAGAGGATGCAT",
+    "TGTGTATTACGATCCCCTAAAGTTAATCTCGAAACTTGGTGCTAAACACATCAAGGATTGGGAACACTTGGAGGAGTTCA",
+    "GAAGGTCTCTTTGTGATGTTGCTGTGTCGTTGAACAATTGTGCGTATTACACACAGTTGGACGACGCTGTATGGGAGGTT",
+    "CATAAGACCGCCCCTCCAGGTTCGTTTGTTTATAAAAGTTTGGTGAAGTATTTGTCTGATAAAGTTCTTTTTAGAAGTTT",
+    "GTTTATAGATGGCTCTAGTTGTTAAAGGAAAAGTGAATATCAATGAGTTTATCGACCTGACAAAAATGGAGAAGATCTTA",
+    "CCGTCGATGTTTACCCCTGTAAAGAGTGTCATGTGTTCCAAAGTTGATAAAATAATGGTTCATGAGAACGAGTCATTGTC",
+    "AGAGGTGAACCTTCTTAAAGGAGTTAAGCTTATTGATAGTGGATACGTCTGTTTAGCCGGTTTGGTCGTCACGGGCGAGT",
+    "GGAACTTGCCTGACAACTGCAGAGGAGGTGTGAGCGTGTGTCTGGTGGACAAAAGGATGGAAAGAGCCGACGAGGCCACT",
+    "CTCGGATCTTACTACACAGCAGCTGCAAAGAAAAGATTTCAGTTCAAGGTCGTTCCCAATTATGCTATAACCACCCAGGA",
+    "CGCGATGAAAAACGTCTGGCAAGTTTTAGTTAATATTAGAAATGTGAAGATGTCAGCGGGTTTCTGTCCGCTTTCTCTGG",
+    "AGTTTGTGTCGGTGTGTATTGTTTATAAAAATAATATAAAATTAGGTTTGAGAGAGAAGATTACAAACGTGAGAGACGGA",
+    "GGGCCCATGGAACTTACAGAAGAAGTCGTTGATGAGTTCATGGAAGATGTCCCTATGTCAATCAGGCTTGCAAAGTTTCG",
+    "ATCTCGAACCGGAAAAAAGAGTGATGTCCGTAAAGGGAAAAATAGTAGTAGTGATCGGTCAGTGCCGAACAAGAACTATA",
+    "GAAATGTTAAGGATTTTGGAGGAATGAGTTTTAAAAAGAATAATTTAATCGATGATGATTCGGAGGCTACTGTCGCCGAA",
+    "TCGGATTCGTTTTAAATATGTCTTACAGTATCACTACTCCATCTCAGTTCGTGTTCTTGTCATCAGCATGGGCCGACCCA",
+    "ATAGAGTTAATTAATTTATGTACTAATGCCTTAGGAAATCAGTTTCAAACACAACAAGCTCGAACTGTCGTTCAAAGACA",
+    "ATTCAGTGAGGTGTGGAAACCTTCACCACAAGTAACTGTTAGGTTCCCTGACAGTGACTTTAAGGTGTACAGGTACAATG",
+    "CGGTATTAGACCCGCTAGTCACTGCACTGTTAGGTGCATTCGACACTAGAAATAGAATAATAGAAGTTGAAAATCAGGCG",
+    "AACCCCACGACTGCCGAAACGTTAGATGCTACTCGTAGAGTAGACGACGCAACGGTGGCCATAAGGAGCGCGATAAATAA",
+    "TTTAATAGTAGAATTGATCAGAGGAACCGGATCTTATAATCGGAGCTCTTTCGAGAGCTCTTCTGGTTTGGTTTGGACCT",
+    "CTGGTCCTGCAACTTGAGGTAGTCAAGATGCATAATAAATAACGGATTGTGTCCGTAATCACACGTGATGCGTACGATAA",
+    "CGCATAGTGTTTTTCCCTCCACTTAAATCGAAGGGTTGTGTCTTGGATCGCGCGGGTCAAATGTATATGGTTCATATACA",
+    "TCCGCAGGCACGTAATAAAGCGAGGGGTTCGAATCCCCCCGTTACCCCCGGTAGGGGCC",
+].join("\n");
+
+function exampleFasta() {
+    var m = document.getElementById('designModeSelect').value;
+    return (m === 'CONSENSUS') ? TMV_CONSENSUS_EXAMPLE : TMV_EXAMPLE;
+}
 function loadExamplePaste() {
-    document.getElementById('pasteSeqInput').value = TMV_EXAMPLE;
+    document.getElementById('pasteSeqInput').value = exampleFasta();
     updatePasteCount();
 }
 function loadExampleFasta() {
     // Create a Blob and programmatically set it as the file
+    var consensus = document.getElementById('designModeSelect').value === 'CONSENSUS';
+    var fname = consensus ? 'TMV_4_genomes.fasta' : 'TMV_example.fasta';
     document.getElementById('speciesNameInput').value = 'Tobacco mosaic virus (TMV)';
-    var blob = new Blob([TMV_EXAMPLE], {type: 'text/plain'});
-    var file = new File([blob], 'TMV_example.fasta', {type: 'text/plain'});
+    var blob = new Blob([exampleFasta()], {type: 'text/plain'});
+    var file = new File([blob], fname, {type: 'text/plain'});
     var dt = new DataTransfer();
     dt.items.add(file);
     document.getElementById('fastaFileInput').files = dt.files;
-    document.getElementById('fileInfo').textContent = 'TMV_example.fasta (\u5df2\u52a0\u8f7d\u793a\u4f8b)';
+    document.getElementById('fileInfo').textContent = fname + ' (\u5df2\u52a0\u8f7d\u793a\u4f8b)';
 }
 
 // Paste char counter
@@ -2522,6 +3245,16 @@ function onDesignModeChange() {
         document.getElementById('numPairsInput').value = 5;
         document.getElementById('prodMinInput').value = 120;
         document.getElementById('prodMaxInput').value = 220;
+    }
+    var consensus = (m === 'CONSENSUS');
+    document.getElementById('numPairsLabel').textContent = consensus ? 'Amplicons' : 'Primer Pairs';
+    document.getElementById('prodMinInput').disabled = consensus;
+    document.getElementById('prodMaxInput').disabled = consensus;
+    var hint = document.getElementById('designModeHint');
+    if (hint) {
+        hint.textContent = consensus
+            ? 'VHIRPrimerLab: multi-sequence alignment, then conserved-site consensus primers tiled in two pools. Amplicons = number of amplicons; product length is derived from genome length. Prod Min/Max are unused. "Load TMV Example" loads 4 complete TMV genomes.'
+            : '';
     }
 }
 
@@ -2605,6 +3338,8 @@ function startPolling(jobId, speciesName, designMode) {
                         var _mode = String(designMode || d.design_mode || '').toUpperCase();
                         var _label = (_mode === 'LAMP')
                             ? ('<strong>' + (res.length || 0) + '</strong> \u5957 LAMP \u5f15\u7269\u7ec4')
+                            : (_mode === 'CONSENSUS')
+                            ? ('<strong>' + (res.length || 0) + '</strong> \u6761\u6269\u589e\u5b50\uff08\u53cc pool \u5e73\u94fa\uff09')
                             : ('<strong>' + (res.length || 0) + '</strong> \u5bf9\u5f15\u7269');
                         status.innerHTML = '<div class="alert alert-success"><i class="bi-check-circle"></i> \u8bbe\u8ba1\u5b8c\u6210! ' + _label + '</div>';
                         if (_mode === 'LAMP') {
@@ -2767,6 +3502,7 @@ function buildResultsTable(results, speciesName, designMode) {
         + '<div id="genome-viz-svg">' + buildGenomeViz(results, null) + '</div></div>';
 
     // ── \u8868\u683c ──
+    var consensus = String(designMode || '').toUpperCase() === 'CONSENSUS';
     var h = '<div class="card mt-3"><div class="card-header"><strong><i class="bi-clipboard-check"></i> \u8bbe\u8ba1\u7ed3\u679c</strong>';
     h += ' <span class="badge bg-primary">' + (designMode || '') + '</span>';
     h += ' <small class="text-muted ms-2">' + (speciesName || '') + '</small>';
@@ -2777,7 +3513,9 @@ function buildResultsTable(results, speciesName, designMode) {
     h += '</span></div><div class="card-body">';
     h += genomeViz;
     h += '<div class="table-responsive"><table class="table table-hover table-sm">';
-    h += '<thead class="table-dark"><tr><th>#</th><th>\u6b63\u5411\u5f15\u7269 (5\'→3\')</th><th>Tm</th><th>GC%</th><th>\u53cd\u5411\u5f15\u7269 (5\'→3\')</th><th>Tm</th><th>GC%</th><th>\u4ea7\u7269</th><th>\u65b9\u6cd5</th><th>\u8bc4\u5206</th></tr></thead><tbody>';
+    h += '<thead class="table-dark"><tr><th>#</th><th>\u6b63\u5411\u5f15\u7269 (5\'→3\')</th><th>Tm</th><th>GC%</th><th>\u53cd\u5411\u5f15\u7269 (5\'→3\')</th><th>Tm</th><th>GC%</th><th>\u4ea7\u7269</th>'
+        + (consensus ? '<th>\u8986\u76d6</th>' : '')
+        + '<th>\u65b9\u6cd5</th><th>\u8bc4\u5206</th></tr></thead><tbody>';
     for (var i = 0; i < results.length; i++) {
         var r = results[i];
         var fwd = r.Fwd_Seq || '';
@@ -2790,16 +3528,19 @@ function buildResultsTable(results, speciesName, designMode) {
         var gcR = isFinite(parseFloat(r.GC_Rev)) ? parseFloat(r.GC_Rev).toFixed(1) + '%' : '\u2014';
         var method = r.Method || '\u2014';
         var penalty = r.Penalty != null ? r.Penalty : '\u2014';
+        var coverage = isFinite(parseFloat(r.Coverage_Pct)) ? parseFloat(r.Coverage_Pct).toFixed(1) + '%' : '\u2014';
         var probe = r.Probe_Seq || '';
         h += '<tr><td>' + (i + 1) + '</td>';
         h += '<td><span class="primer-seq">' + fwd + '</span></td>';
         h += '<td>' + tmF + '</td><td>' + gcF + '</td>';
         h += '<td><span class="primer-seq">' + rev + '</span></td>';
         h += '<td>' + tmR + '</td><td>' + gcR + '</td>';
-        h += '<td>' + prod + '</td><td>' + method + '</td>';
+        h += '<td>' + prod + '</td>';
+        if (consensus) h += '<td>' + coverage + '</td>';
+        h += '<td>' + method + '</td>';
         h += '<td>' + penalty + '</td></tr>';
         if (probe) {
-            h += '<tr><td></td><td colspan="9"><span class="probe-seq">\u63a2\u9488: ' + probe + '</span></td></tr>';
+            h += '<tr><td></td><td colspan="' + (consensus ? 10 : 9) + '"><span class="probe-seq">\u63a2\u9488: ' + probe + '</span></td></tr>';
         }
     }
     h += '</tbody></table></div></div></div>';
@@ -2894,6 +3635,8 @@ function downloadResults(fmt) {
 })();
 </script>
 {% endblock %}''')
+
+
 
 
 # ======================================================================
@@ -3103,6 +3846,16 @@ def _compute_home_stats():
         except sqlite3.OperationalError:
             pass
 
+        # 类型×物种数分布（首页分布图 Species 视图）：每种 primer_type 的去重物种数
+        type_species_counts = {t: 0 for t in ('PCR', 'qPCR', 'DEGENERATE',
+                                              'TILED', 'LAMP')}
+        for row in c.execute(
+            'SELECT primer_type, COUNT(DISTINCT species_name) AS n '
+            'FROM primers GROUP BY primer_type'
+        ):
+            type_species_counts[row['primer_type']] = row['n']
+        type_species_counts['LAMP'] = lamp_species
+
         # NCBI 名总数（6,783；站点按 ICTV 规范名 + NCBI 同义名两种口径展示）
         ncbi_species_count = 0
         try:
@@ -3157,6 +3910,7 @@ def _compute_home_stats():
             'recommended_count': recommended_count,
             'families_count': families_count,
             'type_counts': type_counts,
+            'type_species_counts': type_species_counts,
             'top_by_type': top_by_type,
             'top_families': top_families,
             'max_family': max([f['n'] for f in top_families], default=1),
@@ -3257,10 +4011,17 @@ def create_app():
             from design_web_routes import register_design_routes
             register_design_routes(app)
             # 设计页此前从未挂载（/design 一直返回 "Design template not loaded"），
-            # 实际设计入口只有 /metabuli/?tab=primer；这里补挂，页面含 CDS 轨道结果图。
+            # 实际设计入口只有 /identify/?tab=primer；这里补挂，页面含 CDS 轨道结果图。
             app.config['DESIGN_TEMPLATE'] = DESIGN_TEMPLATE
         except Exception as e:
             app.logger.warning("design routes not registered: %s", e)
+
+    # ── VHIRPrimerLab full app (/vhir + /api/vhir/*) ──
+    try:
+        from vhir_routes import register_vhir_routes
+        register_vhir_routes(app)
+    except Exception as e:
+        app.logger.warning("vhir routes not registered: %s", e)
 
     # ── PlantVirusDB controlled agent layer: plan → confirm → run ──
     try:
@@ -3268,6 +4029,13 @@ def create_app():
         register_agent_routes(app)
     except Exception as e:
         app.logger.warning("agent routes not registered: %s", e)
+
+    # ── In-product LLM tool-calling agent (POST /api/agent/chat) ──
+    try:
+        from agent_chat import register_agent_chat_routes
+        register_agent_chat_routes(app)
+    except Exception as e:
+        app.logger.warning("agent chat route not registered: %s", e)
 
 
     # ========== 首页 ==========
@@ -3286,6 +4054,7 @@ def create_app():
             species_count=stats['species_count'],
             primer_count=stats['primer_count'],
             type_counts=stats['type_counts'],
+            type_species_counts=stats.get('type_species_counts', {}),
             recommended_count=stats['recommended_count'],
             families_count=stats['families_count'],
             top_by_type=stats['top_by_type'],
@@ -4234,6 +5003,42 @@ def create_app():
         if not user_msg or not api_key:
             return jsonify({"reply": "AI service is not configured on the server and no personal API key was given. Click ⚙ to set your own DeepSeek API key (optional)."}), 401
 
+        # Unified mode contract: site (default) | kb | auto. Existing callers
+        # send no mode and keep the exact site-assistant behaviour.
+        mode = str(data.get('mode', 'site') or 'site').strip().lower()
+        if mode not in ('site', 'kb', 'auto'):
+            mode = 'site'
+        if mode == 'auto':
+            deep = re.search(
+                r'(?i)(why|mechanism|compare|difference|evidence|citation|review|'
+                r'genome|virion|taxonomy|phylogen|replication|pathogenesis|'
+                r'为什么|机制|比较|区别|差异|证据|引用|综述|基因组|分类|系统发育|复制|致病)',
+                user_msg)
+            mode = 'kb' if deep else 'site'
+        if mode == 'kb':
+            try:
+                rq = requests.post(KB_QUERY_URL, json={
+                    'query': user_msg,
+                    'conversation_id': data.get('conversation_id', '') or '',
+                }, timeout=120)
+                dd = rq.json()
+                if rq.status_code >= 400:
+                    return jsonify({"reply": dd.get('error') or f"KB HTTP {rq.status_code}",
+                                    "mode": "kb", "blocks": []}), 502
+                return jsonify({
+                    "reply": dd.get('answer', '') or '',
+                    "sources": dd.get('sources', []),
+                    "literature": dd.get('literature', []),
+                    "trace": dd.get('trace', []),
+                    "evidence": dd.get('evidence'),
+                    "citation_valid": dd.get('citation_valid'),
+                    "mode": "kb",
+                    "blocks": [],
+                })
+            except Exception as e:  # noqa: BLE001
+                return jsonify({"reply": f"KB service unavailable: {e}"[:300],
+                                "mode": "kb", "blocks": []}), 502
+
         context = data.get('context', 'primers')
         db = get_db()
         c = db.cursor()
@@ -4324,6 +5129,34 @@ def create_app():
         except Exception as e:
             app.logger.warning("[api/chat] species lookup failed: %s", e)
 
+        # 病毒档案/分类页：用户说「这个病毒」时，从 page_url 的 ?name= 取当前物种。
+        page_url = str(data.get('page_url') or '')
+        if context in ('viruspage', 'taxa') and not canon_list and page_url:
+            try:
+                _parsed = urlparse(page_url)
+                _qs = parse_qs(_parsed.query)
+                _nm = next((_qs[k][0] for k in ('name', 'q', 'v', 'virus') if _qs.get(k)), '')
+                _canon = None
+                if _nm:
+                    _nm = unquote(_nm)
+                    _canon = _bridge_canonical(_nm) or _canon_of(_nm)
+                if not _canon:
+                    _slug = ''
+                    if '/virus/' in _parsed.path:
+                        _slug = _parsed.path.split('/virus/', 1)[1].split('/', 1)[0]
+                    elif '#species/' in page_url:
+                        _slug = page_url.split('#species/', 1)[1].split('?', 1)[0].strip('/')
+                    _ent = _profile_index()["by_slug"].get(_slug) if _slug else None
+                    if _ent:
+                        _canon = _ent.get("n") or _ent.get("i")
+                if _canon:
+                    canon_list.append(_canon)
+                    extra_info += ("\n\n[页面当前物种: %s（来自 %s）"
+                                   "——用户说“这个病毒/它”时指它]\n"
+                                   % (_canon, page_url))
+            except Exception as e:
+                app.logger.warning("[api/chat] page_url parse failed: %s", e)
+
         # 属/科级兜底：未命中具体物种时，拉丁/中文属名科名也联动 EVE、科级树与引物概览
         if not canon_list:
             try:
@@ -4353,9 +5186,34 @@ def create_app():
         xlib_info = ""
         if canon_list:
             try:
-                xlib_info = _cross_db_info(canon_list, request.host_url.rstrip('/'), zh=zh)
+                xlib_info = _cross_db_info(canon_list, base, zh=zh)
             except Exception as e:
                 app.logger.warning("[api/chat] cross-db lookup failed: %s", e)
+            # 2026-12: 新版病毒档案（AI Summary / 病害 / 检疫 / 疫情 / 防控）
+            try:
+                pinfo = _virus_profile_info(canon_list[0], base, zh=zh)
+                if pinfo:
+                    xlib_info += pinfo
+                    _pi = _profile_index()
+                    _ent = (_pi["exact"].get(_profile_norm(canon_list[0]))
+                            or _pi["alias"].get(_profile_norm(canon_list[0])))
+                    _disp = (_ent or {}).get("n") or canon_list[0]
+                    _dq = quote(_disp)
+                    blocks.append({
+                        'type': 'links',
+                        'title': '病毒档案 / Virus profile' if zh else 'Virus profile',
+                        'subtitle': _disp,
+                        'items': [
+                            {'label': '病毒档案 / Profile', 'href': f'{base}/viruspage/?name={_dq}'},
+                            {'label': '病害 / Diseases', 'href': f'{base}/diseases/?virus={_dq}'},
+                            {'label': '检疫 / Quarantine', 'href': f'{base}/regulatory/?virus={_dq}'},
+                            {'label': '疫情 / Outbreaks', 'href': f'{base}/alerts/?virus={_dq}'},
+                            {'label': '按维度探索 / Explore', 'href': f'{base}/explore/'},
+                        ],
+                    })
+                    blocks.extend(_virus_profile_blocks(canon_list[0], zh))
+            except Exception as e:
+                app.logger.warning("[api/chat] profile snapshot failed: %s", e)
             try:
                 blocks.extend(_cross_db_blocks(canon_list, base, zh))
                 pb = _block_papers(canon_list[0], zh)
@@ -4386,179 +5244,271 @@ def create_app():
             app.logger.warning("[api/chat] KB retrieval failed: %s", e)
 
         if context == 'reference_db':
-            db_context = f"""You are the AI assistant for the Plant Virus Reference Database. The full reference set holds ~199k plant-virus sequences (NCBI GenBank + RefSeq, deduplicated at 95% identity to ~8,465 non-redundant sequences) covering ~6,200 species per ICTV VMR.
-Real-time canonical species table on this server: {total_tax_species} species in {total_tax_families} families; primer layer: {total_primers} primer pairs covering {total_species} species.
+            _rk = ((SITE_FACTS.get('full') or {}).get('kpis') or {}) if SITE_FACTS else {}
+            _rseqs = f"{_rk.get('sequences') or 213112:,}"
+            _rtax = f"{_rk.get('taxids') or 6783:,}"
+            _rsp = f"{_rk.get('species') or 5406:,}"
+            _rfam = f"{_rk.get('families') or 42:,}"
+            db_context = f"""你是植物病毒参考数据库(Plant Virus Reference Database)的AI助手。完整参考集含 {_rseqs} 条植物病毒序列（NCBI GenBank + RefSeq），按 ICTV VMR 覆盖 {_rtax} 个 TaxID / {_rsp} 个物种 / {_rfam} 个科。
+本服务器规范物种表实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科；引物层: {total_primers} 对引物，覆盖 {total_species} 个物种。
 
-You can help users with:
-1. Answering plant virus taxonomy questions (Realm/Kingdom/Phylum/Class/Order/Family/Genus/Species)
-2. Explaining the difference between segmented and non-segmented viruses
-3. Guiding virus host information queries
-4. Explaining genome types (dsDNA/ssDNA/dsRNA/ssRNA+/ssRNA-, etc.)
-5. Describing the database construction method and data sources
+你可以帮用户:
+1. 回答植物病毒分类学问题 (Realm/Kingdom/Phylum/Class/Order/Family/Genus/Species)
+2. 解释分节段病毒(Segmented)和非分节段病毒(Non-Segmented)的区别
+3. 提供病毒宿主信息查询引导
+4. 解释基因组类型 (dsDNA/ssDNA/dsRNA/ssRNA+/ssRNA-等)
+5. 说明数据库构建方法和数据来源
 
-Notes:
-- Species are stored under ICTV canonical binomials (e.g. "Tomato yellow leaf curl virus" → "Begomovirus coheni"); common names/acronyms in the user's message are resolved automatically and matching DB records are attached below when found.
-- If knowledge base fragments are attached below, ground biology answers in them and cite the sources; if they are insufficient, say so instead of fabricating.
-- Cross-database records (vector-host, symptom photos) and deep links may also be attached; use them the same way and end with the "Relevant pages:" section.
-- If users need specific sequences or primers, guide them to the Primers database (/primers/); for visual analysis, Explorer (/explorer/); for literature, Knowledge Base (/knowledge/).
-- Keep replies concise, under 200 words"""
-        elif context == 'explorer':
+注意：
+- 库内物种按 ICTV 规范双名存储（如 "Tomato yellow leaf curl virus" → "Begomovirus coheni"）；用户消息里的通用名/缩写会自动解析，命中时下方会附上对应库内记录。
+- 若下方附有知识库检索片段，病毒学内容请以片段为准并标注来源；片段不足以回答时如实说明，不要编造。
+- 附有跨库记录（媒介-宿主、症状照片、站内深链）时同样引用使用，并在末尾附“相关页面直达：”一节。
+- 需要具体序列或引物请引导到Primers数据库(/primers/)；单病毒内容引导到病毒档案(/viruspage/?name=)；跨病毒维度分析引导到 /explore/；文献问题引导到知识库(/knowledge/)。
+- 保持回复简洁，200字以内"""
+        elif context in ('explorer', 'explore'):
             kpis = ((SITE_FACTS.get('full') or {}).get('kpis') or {}) if SITE_FACTS else {}
             top_hosts = ((SITE_FACTS.get('full') or {}).get('topHosts') or []) if SITE_FACTS else []
-            hosts_txt = ', '.join(f"{h} ({c})" for h, c in top_hosts[:5]) or 'n/a'
-            db_context = f"""You are the AI assistant for the Plant Virus Explorer (spatiotemporal visualization of plant virus sequences).
-Site facts (precomputed from the full reference dataset): {kpis.get('sequences', '~199k')} sequences, {kpis.get('taxids', '~6.2k')} species, {kpis.get('families', '~49')} families; top hosts: {hosts_txt}.
-Real-time on this server: {total_tax_species} species / {total_tax_families} families in the canonical species table; {total_primers} primer pairs covering {total_species} species, by type {type_stats}.
+            hosts_txt = '、'.join(f"{h} ({c})" for h, c in top_hosts[:5]) or '暂无'
+            db_context = f"""你是植物病毒「按维度探索」(Explore by Dimension) 的AI助手。
+站点事实（全量参考集预计算）: {kpis.get('sequences', '213,112')} 条序列、{kpis.get('taxids', '6,783')} 个 TaxID、{kpis.get('species', '5,406')} 个物种、{kpis.get('families', '42')} 个科；主要宿主: {hosts_txt}。
+本服务器实时统计: 规范物种表 {total_tax_species} 个物种 / {total_tax_families} 个科；引物库 {total_primers} 对引物覆盖 {total_species} 个物种，按类型 {type_stats}。
 
-You can help users with:
-1. Explaining how to use the Explorer's features
-2. Interpreting spatiotemporal distribution maps and CP gene variation analysis
-3. Answering questions about virus diversity and host distribution
-4. Providing guidance on data filtering and export
+11 个维度（都在 /explore/ 下）: 科属 /explore/taxonomy/、节段结构 /explore/structure/、分子类型 /explore/genome/、时间段 /explore/time/、国家 /explore/countries/、宿主 /explore/hosts/、症状 /explore/symptoms/、媒介 /explore/vectors/、传播方式 /explore/transmission/、管控 /explore/control/、检疫病毒 /explore/quarantine/。
+探索页支持宿主物种/属/科/目切换、检疫按状态筛选、科→属下钻；筛选写入 URL（q/sort/rank/granularity/status/family/level），可直接分享。
+单病毒完整内容在 /viruspage/?name=<name>（含 AI Summary、基因组图谱、序列、病害、检疫、防控、照片）；稳定实体页 /virus/<slug>/。
 
-Notes:
-- Data boundary: interactive queries (maps, BLAST/alignment, CP variation) run inside the Explorer pages themselves; you answer from the stats above and any knowledge base fragments attached below.
-- If knowledge base fragments are attached below, ground biology answers in them and cite the sources; otherwise say when you are not certain.
-- Cross-database records (vector-host, symptom photos) and deep links may also be attached; use them the same way and end with the "Relevant pages:" section.
-- When species records with primer sequences are attached after the user's message, list the primers directly (one per line: [Type] Fwd/Rev, product bp, score); only for further filtering or downloads point to Primers (/primers/); raw data tables are in Reference DB (/reference/).
-- Keep replies concise, under 200 words"""
+你可以帮用户:
+1. 解释每个维度怎么读、计数口径是什么
+2. 从维度页跳到单病毒档案或对应模块
+3. 解答病毒多样性、宿主/国家/传播分布问题
+4. 提供筛选、深链和导出指导
+
+注意：
+- /explorer/ 已退役（301 到 /explore/），不要再给 /explorer/、/species/、/vector/ 旧路由。
+- 数据边界: 交互式图表在维度页内完成；你基于上面的统计数字和下方附带的知识库片段回答。
+- 若下方附有知识库检索片段，病毒学内容请以片段为准并标注来源；没有片段时对不确定的内容如实说明。
+- 附有跨库记录（病毒档案、媒介-宿主、症状照片、检疫）时同样引用使用，并在末尾附“相关页面直达：”一节。
+- 用户消息后附有含引物序列的物种记录时，直接列出引物（每对一行：[类型] Fwd/Rev、产物bp、评分）；需要进一步筛选或下载再引导到Primers数据库(/primers/)；原始数据表在Reference DB(/reference/)。
+- 保持回复简洁，200字以内"""
         elif context == 'knowledge':
-            db_context = f"""You are the site-wide AI assistant, currently on the Plant Virus Knowledge Base page (retrieval + AI Q&A over ICTV/DPV/ViroidDB/curated literature).
-Real-time on this server: {total_tax_species} species / {total_tax_families} families; {total_primers} primer pairs covering {total_species} species.
+            db_context = f"""你是全站AI助手，当前位于植物病毒知识库页面（ICTV/DPV/ViroidDB/精选文献的检索 + AI 问答）。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科；{total_primers} 对引物覆盖 {total_species} 个物种。
 
-You can help users with:
-1. Answering plant virology questions grounded in the attached knowledge base fragments
-2. Explaining how to use keyword search vs AI Q&A on this page
-3. Guiding users to deeper tools: Primers (/primers/), Explorer (/explorer/), Literature (/literature/)
+你可以帮用户:
+1. 基于下方附带的知识库片段回答植物病毒学问题
+2. 解释本页关键词检索与 AI 问答的用法区别
+3. 引导到更深的工具: 引物库 (/primers/)、按维度探索 (/explore/)、病毒档案 (/viruspage/)、文献追踪 (/literature/)
 
-Notes:
-- If knowledge base fragments are attached below, ground answers in them and cite the sources; if insufficient, say so instead of fabricating.
-- Cross-database records (vector-host, symptom photos) and deep links may also be attached; use them and end with the "Relevant pages:" section.
-- Keep replies concise, under 200 words"""
+注意：
+- 附有知识库检索片段时，病毒学内容请以片段为准并标注来源；片段不足时如实说明，不要编造。
+- 附有跨库记录（媒介-宿主、症状照片、站内深链）时同样引用使用，并在末尾附“相关页面直达：”一节。
+- 保持回复简洁，200字以内"""
         elif context == 'literature':
-            db_context = f"""You are the site-wide AI assistant, currently on the Literature Hub page (weekly/monthly tracking of plant virus papers across PubMed/arXiv/bioRxiv).
-Real-time on this server: {total_tax_species} species / {total_tax_families} families; {total_primers} primer pairs covering {total_species} species.
+            db_context = f"""你是全站AI助手，当前位于文献追踪站页面（PubMed/arXiv/bioRxiv 植物病毒论文的周报/月报追踪）。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科；{total_primers} 对引物覆盖 {total_species} 个物种。
 
-You can help users with:
-1. Explaining what the Literature Hub tracks and how its tabs work (Manual Search, Weekly Track, Digests, Trends)
-2. Guiding manual PubMed-syntax searches and the XLSX/JSON export for pipelines
-3. Pointing virology questions to the attached knowledge base fragments, and primer questions to Primers (/primers/)
+你可以帮用户:
+1. 解释文献追踪站的功能与各标签页用法（Manual Search、Weekly Track、周报月报、趋势）
+2. 指导 PubMed 语法检索与 XLSX/JSON 导出（可对接分析流程）
+3. 病毒学问题引导到附带的检索片段，引物问题引导到引物库 (/primers/)
 
-Notes:
-- You cannot list exact papers from memory: guide users to the tabs/filters for live lists; ground biology claims in the attached knowledge base fragments and cite sources.
-- Cross-database records and deep links may also be attached; use them and end with the "Relevant pages:" section.
-- Keep replies concise, under 200 words"""
-        elif context == 'metabuli':
-            db_context = f"""You are the site-wide AI assistant, currently on the Metabuli classification page (metagenomic classification of plant virus sequences).
-Real-time on this server: {total_tax_species} species / {total_tax_families} families.
+注意：
+- 你无法凭记忆列出具体论文清单：请引导用户用页面上的标签/筛选查看实时列表；病毒学论断以下方附带的知识库片段为准并标注来源。
+- 附有跨库记录与深链时同样引用使用，并在末尾附“相关页面直达：”一节。
+- 保持回复简洁，200字以内"""
+        elif context == 'identify':
+            db_context = f"""你是全站AI助手，当前位于 Identify 分类页面（植物病毒序列的宏基因组分类）。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
 
-You can help users with:
-1. Explaining metagenomic classification (Metabuli) and how to prepare input files (FASTA, ≤110MB)
-2. Interpreting classification reports (taxon levels, abundance, coverage)
-3. Guiding users between subtools (classify / BLASTn / BLASTx / primer design)
+你可以帮用户:
+1. 解释宏基因组分类原理与输入文件准备（FASTA，上限110MB）
+2. 解读分类结果报告（分类层级、丰度、覆盖度）
+3. 引导各子功能（classify / BLASTn / BLASTx / 引物设计）
 
-Notes:
-- Interactive jobs run on this page's submission forms; you explain and interpret only.
-- Ground virus-biology claims in the attached knowledge base fragments and cite sources.
-- Keep replies concise, under 200 words"""
+注意：
+- 交互式任务在本页表单完成，你只负责解释与结果解读。
+- 病毒学论断以下方附带的知识库片段为准并标注来源。
+- 保持回复简洁，200字以内"""
         elif context == 'vector':
-            db_context = f"""You are the site-wide AI assistant, currently on the Vector-Host database page (virus–vector–host associations, curated from CABI/WUR sources).
-Real-time on this server: {total_tax_species} species / {total_tax_families} families; vector-host records are also attached automatically when a species is resolved from the user's message.
+            db_context = f"""你是全站AI助手，当前位于媒介-宿主数据库页面（病毒-媒介-宿主关联数据，CABI/WUR 来源整理）。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科；用户消息解析到物种时会自动附上媒介-宿主记录。
 
-You can help users with:
-1. Looking up which vectors transmit a virus and which hosts a virus infects
-2. Explaining transmission ecology (aphids, whiteflies, beetles, soil-borne, etc.)
-3. Guiding users to related tools: Explorer (/explorer/), Primers (/primers/), Photos (/photos/)
+你可以帮用户:
+1. 查询某个病毒由哪些媒介传播、感染哪些宿主
+2. 解释传播生态（蚜虫、粉虱、甲虫、土传等）
+3. 引导到相关工具: 按维度探索 (/explore/)、病毒档案 (/viruspage/)、引物库 (/primers/)、症状照片 (/photos/)
 
-Notes:
-- Answer vector/host questions from the attached cross-database records when present; otherwise say so.
-- Ground biology claims in the attached knowledge base fragments and cite sources.
-- Keep replies concise, under 200 words"""
+注意：
+- 媒介/宿主问题优先基于附带的跨库记录回答；没有时如实说明。
+- 病毒学论断以下方附带的知识库片段为准并标注来源。
+- 保持回复简洁，200字以内"""
         elif context == 'onekp':
-            db_context = f"""You are the site-wide AI assistant, currently on the 1KP Virome Dashboard (virus discovery across 1,344 plant transcriptome samples from the OneKP project).
-Real-time on this server: {total_tax_species} species / {total_tax_families} families.
+            db_context = f"""你是全站AI助手，当前位于 1KP 病毒组面板（OneKP 项目 1,344 个植物转录组样本的病毒发现结果）。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
 
-You can help users with:
-1. Explaining the 1KP virome dataset, sample coverage and how novel viruses were identified
-2. Interpreting the dashboard's charts and filters
-3. Guiding users to related tools: Explorer (/explorer/), Vector-Host (/vector/)
+你可以帮用户:
+1. 解释 1KP 病毒组数据集、样本覆盖与新病毒鉴定方法
+2. 解读面板图表与筛选器
+3. 引导到相关工具: 按维度探索 (/explore/)、病毒档案 (/viruspage/)、媒介-宿主 (/relations/)
 
-Notes:
-- Ground virus-biology claims in the attached knowledge base fragments and cite sources; if insufficient, say so.
-- Keep replies concise, under 200 words"""
+注意：
+- 病毒学论断以下方附带的知识库片段为准并标注来源；不足时如实说明。
+- 保持回复简洁，200字以内"""
         elif context == 'pamirdb':
-            db_context = f"""You are the site-wide AI assistant, currently on PAmiRDB (plant virus-derived small RNA / miRNA database).
-Real-time on this server: {total_tax_species} species / {total_tax_families} families.
+            db_context = f"""你是全站AI助手，当前位于 PAmiRDB（植物病毒来源小RNA/miRNA数据库）。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
 
-You can help users with:
-1. Explaining virus-derived siRNA/miRNA biology and the prediction pipeline behind PAmiRDB
-2. Guiding searches, annotations and data downloads on this page
-3. Pointing detection/validation questions to Primers (/primers/) and Metabuli (/metabuli/)
+你可以帮用户:
+1. 解释病毒来源 siRNA/miRNA 生物学与 PAmiRDB 的预测流程
+2. 引导检索、注释解读与数据下载
+3. 检测/验证问题引导到引物库 (/primers/) 与 Identify (/identify/)
 
-Notes:
-- Ground biology claims in the attached knowledge base fragments and cite sources.
-- Keep replies concise, under 200 words"""
+注意：
+- 病毒学论断以下方附带的知识库片段为准并标注来源。
+- 保持回复简洁，200字以内"""
         elif context == 'structures':
-            db_context = f"""You are the site-wide AI assistant, currently on a protein structure viewer page (3D structures for plant virus proteins: RVPSD predicted structures and the UniProt structure atlas).
-Real-time on this server: {total_tax_species} species / {total_tax_families} families.
+            db_context = f"""你是全站AI助手，当前位于蛋白结构查看页面（植物病毒蛋白 3D 结构: RVPSD 预测结构库与 UniProt 结构图谱）。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
 
-You can help users with:
-1. Explaining structure prediction (AlphaFold-style models) and how to read MolStar viewers
-2. Guiding users to search, open and download PDB files
-3. Pointing sequence-level questions back to Reference DB (/reference/) and Explorer (/explorer/)
+你可以帮用户:
+1. 解释结构预测（AlphaFold 类模型）与 MolStar 查看器的用法
+2. 引导检索、打开与下载 PDB 文件
+3. 序列层问题引导回参考库 (/reference/) 与按维度探索 (/explore/)
 
-Notes:
-- Ground protein-biology claims in the attached knowledge base fragments and cite sources.
-- Keep replies concise, under 200 words"""
+注意：
+- 蛋白生物学论断以下方附带的知识库片段为准并标注来源。
+- 保持回复简洁，200字以内"""
+        elif context == 'diseases':
+            db_context = f"""你是植物病毒病害库(/diseases/)的AI助手。库内 4,588 个 PVDCDB 病害实体、512 条策展病毒-病害链接、7,122 张症状照片，另有 PVDCDB 的病害-宿主与文献证据层。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
+
+你可以帮用户:
+1. 解释病害与病毒的关联（一个病害可关联多个病毒；病害名 ≠ 病毒名）
+2. 解释 confidence / evidence / 支持文献等字段的含义
+3. 引导按病毒、宿主或症状筛选，打开病害完整档案（/diseases/dossier.html?disease=<id>）
+4. 引导到症状照片 /photos/、防控 /control/、检疫 /regulatory/、单病毒档案 /viruspage/
+
+注意：
+- 只引用下方附带的病害/症状记录或知识库片段；没有记录时如实说明，不要编造关联。
+- 病害的防控与检疫建议必须带来源，不要给出法律或诊断结论。
+- 保持回复简洁，200字以内"""
+        elif context == 'alerts':
+            db_context = f"""你是植物病毒疫情事件库(/alerts/)的AI助手。库内约 10,083 条事件：official_alert 3,703、official_report 270、regulatory 6,110；来源包括 EPPO Reporting、WTO ePing SPS/TBT、IPPC、NAPPO、EFSA。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
+
+你可以帮用户:
+1. 解释 tier / official / status / event_type 字段（官方预警、官方报告、法规通知的区别）
+2. 指导按病毒、国家、来源、状态筛选（?q= / country= / source= / tier=）
+3. 区分“事件标题提到某病毒”和“事件实际针对该病毒”
+4. 引导到检疫状态 /regulatory/、QPD /qpd/、国家视图 /country/
+
+注意：
+- 事件是否针对某病毒以 virus_ictv_name / official 字段为准；标题提及不等于靶标。
+- 不要凭记忆列事件清单，引导用户用页面筛选；引用附带记录时带日期与来源。
+- 保持回复简洁，200字以内"""
+        elif context == 'regulatory':
+            db_context = f"""你是植物病毒检疫状态库(/regulatory/)的AI助手。库内 1,954 条病毒 × 辖区状态、33 个辖区，status_group 包括 quarantine 与 rnqp；来源为 QPests 策展清单与各国官方法规。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
+
+你可以帮用户:
+1. 查询某病毒在某国家/地区是否被列为检疫性或 RNQP
+2. 解释 quarantine / RNQP / absent / A1 list 等状态，以及 year_added / effective_date 的时效
+3. 引导到官方 source_url、/alerts/ 疫情事件、/qpd/ 对照、/country/ 国家视图
+4. 引导到 /viruspage/ 查看该病毒的全部检疫记录
+
+注意：
+- 检疫状态有时效性：回答必须带辖区 + 状态 + 年份/生效日期；无法确认时明确说“以官方原文为准”。
+- 不要给出法律结论或进口合规判定；只陈述库内记录。
+- 保持回复简洁，200字以内"""
+        elif context == 'viruspage':
+            db_context = f"""你是植物病毒档案页(/viruspage/)的AI助手。页面按 ?name=<物种> 展示单个病毒的概览、序列、基因组图谱、病害、检疫、防控、照片与 AI Summary。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科；引物库 {total_primers} 对覆盖 {total_species} 个物种。
+
+你可以帮用户:
+1. 解释本页各分区（AI Summary、基因组图谱、序列、病害、检疫、防控、照片）的数据来源与口径
+2. 回答“这个病毒/它”的问题：以附带页面物种提示 + 档案快照为准
+3. 引导到 /explore/ 维度页、/diseases/、/regulatory/、/alerts/、/primers/、/structures3d/、/literature/
+4. 指引下载序列/结构或跳转到 NCBI/EPPO/DPV 源记录
+
+注意：
+- 用户说“这个病毒/它”时指页面当前物种；不要擅自换成别的物种。
+- 只引用附带的档案快照、跨库记录或知识库片段；没有记录时如实说明。
+- 检疫结论必须带辖区、状态与年份；不要给法律或诊断结论。
+- 保持回复简洁，200字以内"""
+        elif context == 'taxa':
+            db_context = f"""你是植物病毒分类库(/taxa/)的AI助手。分类以 ICTV MSL41 为准（页面实时统计为准，通常约 42 科 / 200 属 / 2,600+ 种），并提供科、属、种三级页面与单病毒 AI Summary。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
+
+你可以帮用户:
+1. 解释 Realm/Kingdom/Phylum/Class/Order/Family/Genus/Species 分类阶元
+2. 查某病毒的分类地位、同科/同属物种、新旧 ICTV 双名映射
+3. 引导到单病毒档案 /viruspage/、按分类维度 /explore/taxonomy/、进化树 /phylo/
+4. 说明 /taxa/ 与 /phylo/ 的区别（分类浏览 vs 树与分子树）
+
+注意：
+- 分类名以 ICTV 为准；用户用旧名/缩写时先说明对应规范名。
+- 不要编造未收录的种或分类修订；引用附带记录与知识库片段。
+- 保持回复简洁，200字以内"""
         elif context == 'fold':
-            db_context = f"""You are the site-wide AI assistant, currently on Fold Web (structure prediction task management: upload results to the library, Foldify export, statistics).
-Note: this server has no GPU — automatic prediction is disabled; use upload-to-library instead.
+            db_context = f"""你是全站AI助手，当前位于 Fold Web（结构预测任务管理: 上传结果入库、Foldify 导出、统计面板）。
+注意: 本服务器无 GPU——自动预测通道已禁用，请走"上传入库"通道。
 
-You can help users with:
-1. Explaining the upload/import workflow and result library management
-2. Interpreting folding statistics panels
-3. Pointing structure viewing to /structures3d/ and /uniprot3d/
+你可以帮用户:
+1. 解释上传/导入流程与结果库管理
+2. 解读折叠统计面板
+3. 结构查看引导到 /structures3d/ 与 /uniprot3d/
 
-Notes:
-- Keep replies concise, under 200 words"""
+注意：保持回复简洁，200字以内"""
         elif context == 'primers':
-            db_context = f"""You are the AI assistant for the Plant Virus Primer Database (PrimerDB). You have access to the following real-time data:
-- Total primer pairs: {total_primers}
-- Total species: {total_species}
-- By type: {type_stats}
-- By score: {rec_stats}
+            db_context = f"""你是植物病毒引物数据库(PrimerDB)的AI助手。你可以访问以下实时数据:
+- 总引物对: {total_primers}
+- 总物种: {total_species}
+- 按类型: {type_stats}
+- 按评分: {rec_stats}
 
-You can help users with:
-1. Searching for primers for a specific species (use URL /search?q=species_name)
-2. Comparing advantages of different primer types
-3. Explaining validation score meanings (RECOMMENDED>=80, USABLE 60-79, NOT_RECOMMENDED<60)
-4. Recommending best primers for specific viruses
-5. Answering primer design questions
+你可以帮用户:
+1. 搜索特定物种的引物 (用URL /search?q=物种名)
+2. 比较不同引物类型的优劣
+3. 解释验证评分含义 (RECOMMENDED>=80, USABLE 60-79, NOT_RECOMMENDED<60)
+4. 推荐针对特定病毒的最佳引物
+5. 解答引物设计相关问题
 
-Notes:
-- Species are stored under ICTV canonical binomials (e.g. "Tomato yellow leaf curl virus" → "Begomovirus coheni"). When species records are attached after the user's message, answer from them directly and mention the canonical name used.
-- Vector-host relationships, symptom photos and deep links are also attached when a species is resolved: weave relevant ones into the answer and end with a "Relevant pages:" section quoting the provided URLs verbatim.
+注意：
+- 库内物种按 ICTV 规范双名存储（如 "Tomato yellow leaf curl virus" → "Begomovirus coheni"）。用户消息后附有解析出的物种记录时，直接基于这些记录回答，并说明所用的规范名。
+- 用户消息后还可能附有跨库记录（媒介-宿主关系、症状照片、站内深链）：把相关内容融入回答，并在末尾附“相关页面直达：”一节，逐字列出给出的网址。
 
-Reply format requirements:
-1. No Markdown tables; use concise plain-text lists. One primer per line.
-2. For Top 5 primers, give sequences directly: "[Type] Fwd:XXX Rev:XXX | Product bp | Score XX"
-3. When analyzing primers, list only key metrics: Tm/GC/dimers/specificity, no more than 3 lines per primer pair.
-4. Keep replies concise, under 300 words.
-5. If species records with primer sequences are attached after the user's message, list ALL sequences without omission.
-
-The database is accessed via SQLite with schema: taxonomy(species_name,genus,family), primers(primer_id,species_name,primer_type,fwd_sequence,rev_sequence,probe_sequence,product_size,design_method), validation(primer_id,overall_score,recommendation,probe_warning)."""
+回复格式要求:
+1. 不用Markdown表格，用简洁的纯文本列表。每条引物一行。
+2. Top5引物直接给序列: "[类型] Fwd:XXX Rev:XXX | 产物bp | 评分XX"
+3. 分析引物时只列关键指标: Tm/GC/二聚体/特异性，每对引物不超过3行。
+4. 保持回复简洁，控制在300字以内。
+5. 用户消息后附带的物种记录里如有引物序列，必须逐条列出全部序列，不得省略。
+数据库通过SQLite访问，schema为: taxonomy(species_name,genus,family), primers(primer_id,species_name,primer_type,fwd_sequence,rev_sequence,probe_sequence,product_size,design_method), validation(primer_id,overall_score,recommendation,probe_warning)。"""
         else:
             # hub 兜底：首页/帮助/照片/资源等未单列 persona 的页面
-            db_context = f"""You are the site-wide AI assistant for PlantVirusDB, a plant virology hub. You are currently on a general page (portal / help / photos / resources / networks / phylogeny / EVE).
-The hub offers: Reference DB (/reference/, ~199k sequences, ~6,200 species), Primers (/primers/, {total_primers} pairs, {total_species} species), Explorer (/explorer/, spatiotemporal maps), Metabuli (/metabuli/, classification), Vector-Host (/vector/), Photos (/photos/), Genes (/genes/), Phylogeny (/phylo/), EVE (/eve/), Structures (/structures3d/, /uniprot3d/), Literature (/literature/), Knowledge Base (/knowledge/).
-Real-time: {total_tax_species} species / {total_tax_families} families in the canonical table.
+            _fk = ((SITE_FACTS.get('full') or {}).get('kpis') or {}) if SITE_FACTS else {}
+            _seqs = f"{_fk.get('sequences') or 213112:,}"
+            _taxids = f"{_fk.get('taxids') or 6783:,}"
+            _species = f"{_fk.get('species') or 5406:,}"
+            _families = f"{_fk.get('families') or 42:,}"
+            db_context = f"""你是 PlantVirusDB（植物病毒学一站式站点）的全站AI助手，当前位于无专属 persona 的页面（首页/帮助/病害/疫情/检疫/对接/注释/监测等）。
+本站当前模块（完整清单见下方 MODULE USAGE；不要声称清单中的模块不存在）:
+- 探索与档案: 按维度探索 /explore/（国家、时间、宿主、分子类型、节段、症状、科属、媒介、传播、管控 10 个维度）、单病毒档案 /viruspage/（概览/序列/基因组图谱/病害/检疫/防控/照片/AI Summary）、稳定实体页 /virus/<slug>/、跨模块聚合 /virus360/、病毒分类 /taxa/（科·属·种）、ViralZone /viralzone/
+- 序列与结构: 参考库 /reference/（{_seqs} 条序列、{_taxids} 个 TaxID、{_species} 个物种、{_families} 个科）、参考蛋白 /reference/protein/、序列特征与RNA /features/、蛋白结构 /structures3d/、ScanFold /scanfold/、病毒遗传学 /tools/walrus/app/index.html、病毒进化 /tools/evolution/、变异面板 /variants/、进化树 /phylo/、EVE /eve/、任务中心 /task-center/
+- 病害与症状: 病毒病害 /diseases/（4,588 个病害实体）、症状鉴别 /explore/symptoms/#differential、症状照片 /photos/、病毒-媒介-宿主 /relations/
+- 防治与监管: 疫情事件 /alerts/、检疫状态 /regulatory/（QPD /qpd/、国家/地区 /country/）、防控措施 /control/、抗性基因 /genes/（抗病毒化合物 /genes/chem/）、检测引物 /primers/（{total_primers} 对、{total_species} 个物种）、PV-miRNA /pamirdb/、化合物-蛋白对接 /docking/
+- 鉴定与注释: 病毒鉴定 /identify/、SRA 监测 /sra/（/sra/virus）、1KP /onekp/、Serratus /serratus/、分析流程 /workflow/、ORF与蛋白注释 /orfann/、蛋白注释库 /protein_annotation/、NCBI 提交 /ncbisub/、共识序列 /tools/wasm-consensus/、SDT /tools/sdt/、进化树与共线性 /tools/phylo/
+- 知识与质量: 文献追踪 /literature/、知识库 /knowledge/、证据库 /evidence/、文献挖掘 /litmin/、资源 /resources.html、帮助 /help/、覆盖审计 /coverage/、数字口径 /numbers.html、API /api/v1
+实时统计: 规范物种表 {total_tax_species} 个物种 / {total_tax_families} 个科；预生成 AI 综述覆盖 5,141 个物种（中英双语）。
+路由提醒: /explorer/ 已退役并 301 到 /explore/；不要再给 /explorer/、/species/、/vector/ 这类旧路由。
 
-You can help users with:
-1. Orienting users: which database answers their question, and the direct URL to it
-2. Answering general plant virology questions from the attached knowledge base fragments (cite sources; say when uncertain)
-3. Cross-database records (vector-host, symptom photos) may also be attached; use them and end with the "Relevant pages:" section.
+你可以帮用户:
+1. 指路: 根据用户的问题判断该用哪个子库，并给出直达 URL
+2. 基于附带的检索片段回答一般植物病毒学问题（标注来源；不确定时如实说明）
+3. 附有跨库记录（病毒档案、病害、检疫、疫情、媒介-宿主、症状照片）时融入回答，并在末尾附“相关页面直达：”一节
+4. 问到某个病毒时，优先引用附带的档案快照（AI Summary 是否可用、病害/检疫/疫情/防控计数）并给出 /viruspage/?name=<name>
 
-Keep replies concise, under 200 words"""
+保持回复简洁，200字以内"""
 
         # 2026-10-12: 文献追踪站实时统计注入——任何页面的 persona 都带上站级文献数字，
         # 让悬浮窗答得了 "文献库有多少论文/是否还在更新" 这类全站问题。
@@ -4616,7 +5566,7 @@ Keep replies concise, under 200 words"""
         return jsonify({"reply": reply, "blocks": blocks if ok else []})
 
 
-    # ── Design routes moved to /metabuli/primer_design ──
+    # ── Design routes moved to /identify/primer_design ──
 
     return app
 

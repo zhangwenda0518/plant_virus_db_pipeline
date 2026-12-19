@@ -5,7 +5,8 @@ The tree is built from ICTV MSL41 + the plant-virus scope. These tests guard:
   * every scope species is either in the tree or explicitly excluded as non-plant
   * no duplicates, no species outside the plant scope
   * every node count equals the species beneath it
-  * both reference pages are wired to the sidebar
+  * the merged sequences page is wired to the sidebar, and the legacy
+    segmented/nonsegmented pages redirect to it
 """
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ TREE = ROOT / "docs" / "data" / "reference_taxonomy.json"
 TABLE_JS = ROOT / "docs" / "table.js"
 SIDEBAR_JS = ROOT / "docs" / "reference-taxonomy.js"
 SIDEBAR_CSS = ROOT / "docs" / "lib" / "reference-taxonomy.css"
-PAGES = [ROOT / "docs" / "segmented.html", ROOT / "docs" / "nonsegmented.html"]
+PAGES = [ROOT / "docs" / "sequences.html"]
+LEGACY_REDIRECTS = [ROOT / "docs" / "segmented.html", ROOT / "docs" / "nonsegmented.html"]
 
 
 @pytest.fixture(scope="module")
@@ -121,6 +123,14 @@ def test_reference_pages_are_wired():
         assert "reference-taxonomy.js" in html
         assert "reference-taxonomy.css" in html
         assert "setRefTaxonFilter" not in html  # wiring lives in table.js
+
+    # Segmented/nonsegmented were merged into /reference/sequences.html.
+    for page in LEGACY_REDIRECTS:
+        html = page.read_text(encoding="utf-8")
+        assert "reference/sequences.html" in html
+        assert 'name="robots" content="noindex, follow"' in html
+        assert 'id="refTaxonomy"' not in html
+        assert "reference-taxonomy.js" not in html
 
 
 def test_sidebar_js_has_no_external_assets():

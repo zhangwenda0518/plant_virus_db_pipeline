@@ -1,5 +1,12 @@
 # PlantVirusDB agent benchmark
 
+> **Status (2026-12-06 audit): functional smoke test, not an independent benchmark.**
+> In the 2026-10-28 run, 115/155 cases routed to structured table lookup
+> (`species_lookup`); structured tasks had citation rate 0 and faithful rate
+> 0.045, while accuracy was 1.000. That number is open-book lookup, not QA
+> ability. Do not cite accuracy 1.000 as validation. Use `--mode knowledge`
+> for a knowledge-only run and report citation support and faithfulness.
+
 A deterministic, domain-specific benchmark for the platform's knowledge and
 agent stack.  Questions and gold answers are generated from this repository's
 own tables, not written by hand.  The benchmark is inspired by two ideas:

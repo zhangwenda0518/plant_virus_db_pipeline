@@ -15,8 +15,8 @@ shards:
     docs/api/v1/search/index.json    bucket directory for name lookup
     docs/api/v1/search/bucket-*.json casefold(name) -> shard path
 
-Species scope is authoritative from ``scripts/plant_scope.py`` (5,098
-species).  The 559 species with ``taxonomy_missing`` are never dropped: they
+Species scope is authoritative from ``scripts/plant_scope.py`` (5,058
+species).  The species with ``taxonomy_missing`` are never dropped: they
 are emitted in ``unassigned.json``.
 
 Usage::
@@ -252,6 +252,7 @@ def _lean_record(name: str, tax: dict, directory: dict, matrix: dict) -> dict:
         "name": name,
         "family": tax.get("family", ""),
         "genus": tax.get("genus", ""),
+        "host_source": (m.get("host_source") or d.get("host_source") or "").strip(),
         "genome": genome,
         "length": _first_int(d.get("length"), default=None),
         "n_full": _first_int(d.get("n_full"), m.get("n_full")),
@@ -468,11 +469,17 @@ class Builder(object):
         def sort_key(rec):
             return (rec["name"].casefold(), rec["name"])
 
+        used_slugs = {}
         for (family, genus) in sorted(
             by_genus, key=lambda fg: (fg[0].casefold(), fg[1].casefold(), fg[0], fg[1])
         ):
             records = sorted(by_genus[(family, genus)], key=sort_key)
             slug = plant_scope.slugify(genus)
+            if slug in used_slugs and used_slugs[slug] != (family, genus):
+                slug = plant_scope.slugify(family + " " + genus)
+            while slug in used_slugs and used_slugs[slug] != (family, genus):
+                slug += "-2"
+            used_slugs[slug] = (family, genus)
             single_path = "genus/%s.json" % slug
             single_doc = _genus_doc(family, genus, records, "%s/%s" % (API_PREFIX, single_path))
             if len(_raw_bytes(single_doc)) <= MAX_SHARD_BYTES:
@@ -655,7 +662,7 @@ class Builder(object):
             "generated_at": _now(),
             "scope": "plant_virus",
             "species_total": len(self.records),
-            "families": len(families),
+            "families": len(plant_scope.plant_families()),
             "genera": len(genera),
             "unassigned": len(self.unassigned_records),
             "shards": sorted(self.shards, key=lambda s: s["path"]),

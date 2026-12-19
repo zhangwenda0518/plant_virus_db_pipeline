@@ -1,0 +1,1399 @@
+{
+ "generated": "2026-12-09T13:01:00+00:00",
+ "api": "https://39.106.101.94/api/v1",
+ "elapsed_s": 146.33,
+ "total": 87,
+ "passed": 87,
+ "failed": 0,
+ "tools": 13,
+ "by_name": {
+  "13 tools registered": {
+   "total": 1,
+   "pass": 1
+  },
+  "tool descriptions present": {
+   "total": 1,
+   "pass": 1
+  },
+  "annotations: read-only set": {
+   "total": 1,
+   "pass": 1
+  },
+  "6 resources (3 static + 3 templates)": {
+   "total": 1,
+   "pass": 1
+  },
+  "3 prompts registered": {
+   "total": 1,
+   "pass": 1
+  },
+  "api_catalog": {
+   "total": 4,
+   "pass": 4
+  },
+  "dataset_query": {
+   "total": 13,
+   "pass": 13
+  },
+  "get_record": {
+   "total": 4,
+   "pass": 4
+  },
+  "fetch_document": {
+   "total": 9,
+   "pass": 9
+  },
+  "global_search": {
+   "total": 5,
+   "pass": 5
+  },
+  "suggest": {
+   "total": 5,
+   "pass": 5
+  },
+  "resolve_virus_name": {
+   "total": 5,
+   "pass": 5
+  },
+  "virus_profile": {
+   "total": 5,
+   "pass": 5
+  },
+  "get_sequence": {
+   "total": 10,
+   "pass": 10
+  },
+  "agent_plan": {
+   "total": 3,
+   "pass": 3
+  },
+  "agent_run": {
+   "total": 2,
+   "pass": 2
+  },
+  "agent_research": {
+   "total": 2,
+   "pass": 2
+  },
+  "agent_log": {
+   "total": 3,
+   "pass": 3
+  },
+  "pvdb://catalog": {
+   "total": 1,
+   "pass": 1
+  },
+  "pvdb://catalog/reference": {
+   "total": 1,
+   "pass": 1
+  },
+  "pvdb://dataset/reference.refseqs": {
+   "total": 1,
+   "pass": 1
+  },
+  "pvdb://stats/platform": {
+   "total": 1,
+   "pass": 1
+  },
+  "pvdb://conventions": {
+   "total": 1,
+   "pass": 1
+  },
+  "pvdb://sequence/MW365399.1": {
+   "total": 1,
+   "pass": 1
+  },
+  "pvdb://catalog/nosuchmodule": {
+   "total": 1,
+   "pass": 1
+  },
+  "pvdb://dataset/nosuch.nosuch": {
+   "total": 1,
+   "pass": 1
+  },
+  "pvdb://sequence/ZZ000000.1": {
+   "total": 1,
+   "pass": 1
+  },
+  "virus_brief": {
+   "total": 1,
+   "pass": 1
+  },
+  "evidence_check": {
+   "total": 1,
+   "pass": 1
+  },
+  "dataset_recipe": {
+   "total": 1,
+   "pass": 1
+  }
+ },
+ "results": [
+  {
+   "section": "inventory",
+   "name": "13 tools registered",
+   "case": "13 tools registered",
+   "args": {},
+   "doc": "",
+   "ok": true,
+   "detail": "got=13 missing=[] extra=[]",
+   "elapsed_ms": 0,
+   "is_error": false,
+   "preview": ""
+  },
+  {
+   "section": "inventory",
+   "name": "tool descriptions present",
+   "case": "tool descriptions present",
+   "args": {},
+   "doc": "",
+   "ok": true,
+   "detail": "all ok",
+   "elapsed_ms": 0,
+   "is_error": false,
+   "preview": ""
+  },
+  {
+   "section": "inventory",
+   "name": "annotations: read-only set",
+   "case": "annotations: read-only set",
+   "args": {},
+   "doc": "",
+   "ok": true,
+   "detail": "api_catalog=True, dataset_query=True, get_record=True, fetch_document=True, global_search=True, suggest=True, resolve_virus_name=True, virus_profile=True, get_sequence=True, agent_plan=False, agent_run=False, agent_research=False, agent_log=True",
+   "elapsed_ms": 0,
+   "is_error": false,
+   "preview": ""
+  },
+  {
+   "section": "inventory",
+   "name": "6 resources (3 static + 3 templates)",
+   "case": "6 resources (3 static + 3 templates)",
+   "args": {},
+   "doc": "",
+   "ok": true,
+   "detail": "3 static / 3 templates",
+   "elapsed_ms": 0,
+   "is_error": false,
+   "preview": ""
+  },
+  {
+   "section": "inventory",
+   "name": "3 prompts registered",
+   "case": "3 prompts registered",
+   "args": {},
+   "doc": "",
+   "ok": true,
+   "detail": "virus_brief, evidence_check, dataset_recipe",
+   "elapsed_ms": 0,
+   "is_error": false,
+   "preview": ""
+  },
+  {
+   "section": "tool",
+   "name": "api_catalog",
+   "case": "all",
+   "args": {},
+   "doc": "Full catalog: modules, datasets, columns, pk.",
+   "ok": true,
+   "detail": "27 modules, 106 datasets",
+   "elapsed_ms": 841,
+   "is_error": false,
+   "preview": "{\"name\":\"Plant Virus Database Platform — REST API v1\",\"version\":\"1.0\",\"base_url\":\"http://39.106.101.94/api/v1\",\"license\":\"MIT\",\"docs\":\"/help/api.html\",\"openapi\""
+  },
+  {
+   "section": "tool",
+   "name": "api_catalog",
+   "case": "module_reference",
+   "args": {
+    "module": "reference"
+   },
+   "doc": "Filter to the reference module.",
+   "ok": true,
+   "detail": "1 modules, 8 datasets",
+   "elapsed_ms": 3,
+   "is_error": false,
+   "preview": "{\"name\":\"Plant Virus Database Platform — REST API v1\",\"version\":\"1.0\",\"base_url\":\"http://39.106.101.94/api/v1\",\"license\":\"MIT\",\"docs\":\"/help/api.html\",\"openapi\""
+  },
+  {
+   "section": "tool",
+   "name": "api_catalog",
+   "case": "module_primers",
+   "args": {
+    "module": "primers"
+   },
+   "doc": "Filter to the primers module.",
+   "ok": true,
+   "detail": "1 modules, 3 datasets",
+   "elapsed_ms": 4,
+   "is_error": false,
+   "preview": "{\"name\":\"Plant Virus Database Platform — REST API v1\",\"version\":\"1.0\",\"base_url\":\"http://39.106.101.94/api/v1\",\"license\":\"MIT\",\"docs\":\"/help/api.html\",\"openapi\""
+  },
+  {
+   "section": "tool",
+   "name": "api_catalog",
+   "case": "error_unknown_module",
+   "args": {
+    "module": "nosuchmodule"
+   },
+   "doc": "Unknown module must be rejected.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool api_catalog: unknown module 'nosuchmodule'. Valid: associations, context, coverage, eve, evidence, ",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error executing tool api_catalog: unknown module 'nosuchmodule'. Valid: associations, context, coverage, eve, evidence, features, gallery, genes, geo, hosts, li"
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "refseqs_filter_fields_sort",
+   "args": {
+    "dataset": "reference.refseqs",
+    "filters": {
+     "VMR_Family": "Potyviridae"
+    },
+    "fields": "Accession,Species_ICTV,Length",
+    "sort": "Length",
+    "order": "desc",
+    "page_size": 3
+   },
+   "doc": "Family filter + column subset + descending numeric sort.",
+   "ok": true,
+   "detail": "3 rows, total=605",
+   "elapsed_ms": 1023,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.refseqs\",\"total\":605,\"page\":1,\"page_size\":3,\"pages\":202},\"data\":[{\"Accession\":\"BK071705.1\",\"Species_ICTV\":\"Se"
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "sequences_family",
+   "args": {
+    "dataset": "reference.sequences",
+    "filters": {
+     "Family": "Geminiviridae"
+    },
+    "page_size": 5
+   },
+   "doc": "Main 213k-row table filtered by Family.",
+   "ok": true,
+   "detail": "5 rows, total=31638",
+   "elapsed_ms": 934,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.sequences\",\"total\":31638,\"page\":1,\"page_size\":5,\"pages\":6328},\"data\":[{\"Accession\":\"AB001292.1\",\"Taxid\":67762"
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "primers_family",
+   "args": {
+    "dataset": "primers.catalog",
+    "filters": {
+     "Family": "Potyviridae"
+    },
+    "fields": "Species,Family,Num_Seqs",
+    "page_size": 3
+   },
+   "doc": "Primer catalog filtered by virus family.",
+   "ok": true,
+   "detail": "3 rows, total=12913",
+   "elapsed_ms": 775,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"primers\",\"dataset\":\"primers.catalog\",\"total\":12913,\"page\":1,\"page_size\":3,\"pages\":4305},\"data\":[{\"Species\":\"Potyvirus yituberosi\",\"Family\":\"P"
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "associations_pairs",
+   "args": {
+    "dataset": "associations.pairs",
+    "filters": {
+     "virus_family": "Geminiviridae"
+    },
+    "page_size": 3
+   },
+   "doc": "Custom composite dataset (virus-host pairs).",
+   "ok": true,
+   "detail": "3 rows, total=2813",
+   "elapsed_ms": 1274,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"associations\",\"dataset\":\"associations.pairs\",\"total\":2813,\"page\":1,\"page_size\":3,\"pages\":938},\"data\":[{\"virus\":\"Begomovirus coheni\",\"host\":\"S"
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "genes_vsirna",
+   "args": {
+    "dataset": "genes.vsirna",
+    "filters": {
+     "Virus_Abbr": "PVY"
+    },
+    "page_size": 2
+   },
+   "doc": "VSIRNA dataset with an abbreviation filter.",
+   "ok": true,
+   "detail": "2 rows, total=46435",
+   "elapsed_ms": 815,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"genes\",\"dataset\":\"genes.vsirna\",\"total\":46435,\"page\":1,\"page_size\":2,\"pages\":23218},\"data\":[{\"PVsiRNA_ID\":\"PVsiRNA-250826\",\"Plant_Common\":\"Po"
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "hosts_range_sort",
+   "args": {
+    "dataset": "hosts.range",
+    "sort": "Num_Hosts",
+    "order": "desc",
+    "page_size": 3
+   },
+   "doc": "Host range sorted by Num_Hosts descending.",
+   "ok": true,
+   "detail": "3 rows, total=4755",
+   "elapsed_ms": 946,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"hosts\",\"dataset\":\"hosts.range\",\"total\":4755,\"page\":1,\"page_size\":3,\"pages\":1585},\"data\":[{\"Species\":\"Cucumovirus CMV\",\"Family\":\"Bromoviridae\""
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "primers_q",
+   "args": {
+    "dataset": "primers.catalog",
+    "q": "Potyvirus",
+    "page_size": 2
+   },
+   "doc": "Fuzzy search over the primer catalog search columns.",
+   "ok": true,
+   "detail": "2 rows, total=8110",
+   "elapsed_ms": 930,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"primers\",\"dataset\":\"primers.catalog\",\"total\":8110,\"page\":1,\"page_size\":2,\"pages\":4055},\"data\":[{\"Species\":\"Potyvirus yituberosi\",\"Type\":\"PCR\""
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "names_q",
+   "args": {
+    "dataset": "reference.names",
+    "q": "TYLCV",
+    "page_size": 3
+   },
+   "doc": "Search the 49k name-mapping table by acronym.",
+   "ok": true,
+   "detail": "3 rows, total=71",
+   "elapsed_ms": 2159,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.names\",\"total\":71,\"page\":1,\"page_size\":3,\"pages\":24},\"data\":[{\"Lookup_Key\":\"begomovirus coheni\",\"ICTV_Name\":\""
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "pagination",
+   "args": {
+    "dataset": "reference.refseqs",
+    "page": 2,
+    "page_size": 2
+   },
+   "doc": "Second page keeps the requested page/size.",
+   "ok": true,
+   "detail": "2 rows, total=8826",
+   "elapsed_ms": 776,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.refseqs\",\"total\":8826,\"page\":2,\"page_size\":2,\"pages\":4413},\"data\":[{\"Accession\":\"AM503401.1\",\"Taxid\":438831,\""
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "or_filter",
+   "args": {
+    "dataset": "reference.refseqs",
+    "filters": {
+     "Species_ICTV": [
+      "Begomovirus coheni",
+      "Potyvirus yituberosi"
+     ]
+    },
+    "page_size": 3
+   },
+   "doc": "List filter value = OR semantics.",
+   "ok": true,
+   "detail": "3 rows, total=73",
+   "elapsed_ms": 799,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.refseqs\",\"total\":73,\"page\":1,\"page_size\":3,\"pages\":25},\"data\":[{\"Accession\":\"FN256258.1\",\"Taxid\":623707,\"Spec"
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "unknown_column_notes",
+   "args": {
+    "dataset": "reference.refseqs",
+    "filters": {
+     "Nosuch_Column": "x"
+    },
+    "page_size": 1
+   },
+   "doc": "Unknown filter must be reported in meta.notes, not silently dropped.",
+   "ok": true,
+   "detail": "1 rows, total=8826",
+   "elapsed_ms": 966,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.refseqs\",\"total\":8826,\"page\":1,\"page_size\":1,\"pages\":8826,\"notes\":[\"ignored unknown filter: nosuch_column\"]},"
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "error_no_module",
+   "args": {
+    "dataset": "nope"
+   },
+   "doc": "Dataset id without \"module.\" prefix is rejected locally.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool dataset_query: dataset must be \"module.name\", e.g. \"reference.sequences\". Call api_catalog() for th",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error executing tool dataset_query: dataset must be \"module.name\", e.g. \"reference.sequences\". Call api_catalog() for the full list."
+  },
+  {
+   "section": "tool",
+   "name": "dataset_query",
+   "case": "error_unknown_dataset",
+   "args": {
+    "dataset": "reference.nosuchdataset"
+   },
+   "doc": "Valid shape but unknown dataset surfaces the API 404.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool dataset_query: 404 not found: https://39.106.101.94/api/v1/reference/nosuchdataset. Call api_catalo",
+   "elapsed_ms": 826,
+   "is_error": true,
+   "preview": "Error executing tool dataset_query: 404 not found: https://39.106.101.94/api/v1/reference/nosuchdataset. Call api_catalog() for valid endpoints."
+  },
+  {
+   "section": "tool",
+   "name": "get_record",
+   "case": "refseqs_docstring_example",
+   "args": {
+    "dataset": "reference.refseqs",
+    "key": "MW080369.1"
+   },
+   "doc": "The docstring example must resolve on the live snapshot.",
+   "ok": true,
+   "detail": "Accession=MW080369.1",
+   "elapsed_ms": 1844,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.refseqs\"},\"data\":{\"Accession\":\"MW080369.1\",\"Taxid\":157271,\"Species_NCBI\":\"Spiraea yellow leafspot virus\",\"Spe"
+  },
+  {
+   "section": "tool",
+   "name": "get_record",
+   "case": "sequences_full_row",
+   "args": {
+    "dataset": "reference.sequences",
+    "key": "MW365399.1"
+   },
+   "doc": "Main table full row (metadata + host + title).",
+   "ok": true,
+   "detail": "Accession=MW365399.1",
+   "elapsed_ms": 29330,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.sequences\"},\"data\":{\"Accession\":\"MW365399.1\",\"Taxid\":2777208,\"Species_NCBI\":\"Citrus virus B\",\"Species_ICTV\":\""
+  },
+  {
+   "section": "tool",
+   "name": "get_record",
+   "case": "refseqs_second_key",
+   "args": {
+    "dataset": "reference.refseqs",
+    "key": "MW365399.1"
+   },
+   "doc": "A second known key guards against hard-coded single-row passing.",
+   "ok": true,
+   "detail": "Accession=MW365399.1",
+   "elapsed_ms": 815,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.refseqs\"},\"data\":{\"Accession\":\"MW365399.1\",\"Taxid\":2777208,\"Species_NCBI\":\"Citrus virus B\",\"Species_ICTV\":\"Ci"
+  },
+  {
+   "section": "tool",
+   "name": "get_record",
+   "case": "error_unknown_key",
+   "args": {
+    "dataset": "reference.refseqs",
+    "key": "MW000000.0"
+   },
+   "doc": "Unknown accession must be a 404, not an empty row.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool get_record: 404 not found: https://39.106.101.94/api/v1/reference/refseqs/MW000000.0. Call api_cata",
+   "elapsed_ms": 803,
+   "is_error": true,
+   "preview": "Error executing tool get_record: 404 not found: https://39.106.101.94/api/v1/reference/refseqs/MW000000.0. Call api_catalog() for valid endpoints."
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "stats_platform",
+   "args": {
+    "path": "stats/platform"
+   },
+   "doc": "Headline counts used in citations.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 883,
+   "is_error": false,
+   "preview": "{\"generated\":\"2026-12-07T10:40:02Z\",\"stats\":{\"vector_virus_entries\":3869,\"vector_assoc_viruses\":682,\"vector_routes_viruses\":1181,\"vector_merged_relationships\":1"
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "stats_dashboard",
+   "args": {
+    "path": "stats/dashboard"
+   },
+   "doc": "Reference-DB KPI dashboard.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 849,
+   "is_error": false,
+   "preview": "{\"generated_at\":\"2026-12-08T17:15:33\",\"full\":{\"kpis\":{\"sequences\":213751,\"taxids\":6800,\"species\":5421,\"families\":42,\"genera\":200,\"segmented\":47780,\"nonsegmented"
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "phylo_taxonomy",
+   "args": {
+    "path": "phylo/taxonomy"
+   },
+   "doc": "296k taxonomy document: must come back as a valid-JSON envelope.",
+   "ok": true,
+   "detail": "keys=meta,tree chars=296086",
+   "elapsed_ms": 831,
+   "is_error": false,
+   "preview": "{\"truncated\":true,\"original_chars\":296086,\"limit\":60000,\"note\":\"response exceeded the 60000-char tool cap; narrow the query with filters/page_size/fields, or us"
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "phylo_molecular_family",
+   "args": {
+    "path": "phylo/molecular/Potyviridae"
+   },
+   "doc": "Molecular trees for one family.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 787,
+   "is_error": false,
+   "preview": "{\"meta\":{\"generated\":null,\"n_trees\":1},\"data\":{\"family\":\"Potyviridae\",\"trees\":[{\"id\":\"Potyviridae|Fig3\",\"fig\":\"3\",\"file\":\"OPSR.Poty.Fig3.v16_treefile.txt\",\"url\""
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "pamir_genome",
+   "args": {
+    "path": "pamir/genomes/NC_116488"
+   },
+   "doc": "One annotated viral genome with gene list.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 896,
+   "is_error": false,
+   "preview": "{\"data\":{\"accession\":\"NC_116488.1\",\"name\":\"Janusivirus portis\",\"family\":\"mahapunaviridae\",\"genome_length\":2302,\"hosts\":[\"cenostigma_pluviosum\"],\"genes\":[{\"gene\""
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "literature_year",
+   "args": {
+    "path": "literature/years/2024"
+   },
+   "doc": "1.8M bare list: rows are trimmed into a valid-JSON envelope.",
+   "ok": true,
+   "detail": "18 rows (trimmed)",
+   "elapsed_ms": 4158,
+   "is_error": false,
+   "preview": "{\"truncated\":true,\"returned\":18,\"note\":\"response exceeded the 60000-char tool cap; narrow the query with filters/page_size/fields, or use the REST endpoint for "
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "virus360_document",
+   "args": {
+    "path": "virus360/TYLCV"
+   },
+   "doc": "Cross-module profile through the document path.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 2384,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"query\":\"TYLCV\",\"canonical\":\"tomato yellow leaf curl virus\",\"ictv_species\":\"begomovirus coheni\",\"aliases\":[\"aichi\",\"almeria\",\"begomovirus coheni\",\"cn"
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "openapi_json_pretty",
+   "args": {
+    "path": "openapi.json",
+    "pretty": true
+   },
+   "doc": "60k cap must truncate and flag the huge OpenAPI document.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 871,
+   "is_error": false,
+   "preview": "{\"truncated\":true,\"original_chars\":401239,\"limit\":60000,\"note\":\"response exceeded the 60000-char tool cap; narrow the query with filters/page_size/fields, or us"
+  },
+  {
+   "section": "tool",
+   "name": "fetch_document",
+   "case": "error_unknown_document",
+   "args": {
+    "path": "stats/nosuchdoc"
+   },
+   "doc": "Unknown document path surfaces 404.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool fetch_document: 404 not found: https://39.106.101.94/api/v1/stats/nosuchdoc. Call api_catalog() for",
+   "elapsed_ms": 862,
+   "is_error": true,
+   "preview": "Error executing tool fetch_document: 404 not found: https://39.106.101.94/api/v1/stats/nosuchdoc. Call api_catalog() for valid endpoints."
+  },
+  {
+   "section": "tool",
+   "name": "global_search",
+   "case": "tylcv",
+   "args": {
+    "q": "tylcv",
+    "limit": 3
+   },
+   "doc": "Acronym search across all index types.",
+   "ok": true,
+   "detail": "3 hits",
+   "elapsed_ms": 945,
+   "is_error": false,
+   "preview": "{\"meta\":{\"total_index\":48104,\"returned\":3,\"q\":\"tylcv\",\"type\":null},\"data\":[{\"t\":\"virus\",\"n\":\"Tomato yellow leaf curl virus\",\"s\":\"Geminiviridae · Begomovirus · 5"
+  },
+  {
+   "section": "tool",
+   "name": "global_search",
+   "case": "gene_nlr",
+   "args": {
+    "q": "NLR",
+    "record_type": "gene",
+    "limit": 5
+   },
+   "doc": "Typed search restricted to genes.",
+   "ok": true,
+   "detail": "5 hits",
+   "elapsed_ms": 1825,
+   "is_error": false,
+   "preview": "{\"meta\":{\"total_index\":48104,\"returned\":5,\"q\":\"nlr\",\"type\":\"gene\"},\"data\":[{\"t\":\"gene\",\"n\":\"ACD6 · Arabidopsis thaliana\",\"s\":\"NLR immune receptor gene · ankyrin"
+  },
+  {
+   "section": "tool",
+   "name": "global_search",
+   "case": "mosaic",
+   "args": {
+    "q": "mosaic",
+    "limit": 10
+   },
+   "doc": "Symptom keyword search.",
+   "ok": true,
+   "detail": "10 hits",
+   "elapsed_ms": 1245,
+   "is_error": false,
+   "preview": "{\"meta\":{\"total_index\":48104,\"returned\":10,\"q\":\"mosaic\",\"type\":null},\"data\":[{\"t\":\"virus\",\"n\":\"Peach latent mosaic viroid\",\"s\":\"Avsunviroidae · Pelamoviroid · 1"
+  },
+  {
+   "section": "tool",
+   "name": "global_search",
+   "case": "limit_clamped",
+   "args": {
+    "q": "virus",
+    "limit": 500
+   },
+   "doc": "MCP clamps limit to 100; 77k result is trimmed but stays valid JSON.",
+   "ok": true,
+   "detail": "75 hits",
+   "elapsed_ms": 806,
+   "is_error": false,
+   "preview": "{\"meta\":{\"total_index\":48104,\"returned\":75,\"q\":\"virus\",\"type\":null,\"truncated\":true,\"note\":\"response exceeded the 60000-char tool cap; narrow the query with fil"
+  },
+  {
+   "section": "tool",
+   "name": "global_search",
+   "case": "error_empty_q",
+   "args": {
+    "q": ""
+   },
+   "doc": "Empty q must surface the API 400.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool global_search: HTTP 400 from https://39.106.101.94/api/v1/search: {\"error\":{\"status\":400,\"message\":",
+   "elapsed_ms": 795,
+   "is_error": true,
+   "preview": "Error executing tool global_search: HTTP 400 from https://39.106.101.94/api/v1/search: {\"error\":{\"status\":400,\"message\":\"missing required param: q\"}}"
+  },
+  {
+   "section": "tool",
+   "name": "suggest",
+   "case": "partial_name",
+   "args": {
+    "q": "tomato spo",
+    "limit": 5
+   },
+   "doc": "Incomplete common name.",
+   "ok": true,
+   "detail": "5 hits",
+   "elapsed_ms": 979,
+   "is_error": false,
+   "preview": "{\"meta\":{\"q\":\"tomato spo\",\"returned\":5,\"total_index\":48104,\"took_ms\":134.0},\"data\":[{\"label\":\"Tomato spotted wilt virus found again in Austria\",\"type\":\"outbreak"
+  },
+  {
+   "section": "tool",
+   "name": "suggest",
+   "case": "acronym",
+   "args": {
+    "q": "CTV",
+    "limit": 5
+   },
+   "doc": "Acronym alias expansion.",
+   "ok": true,
+   "detail": "5 hits",
+   "elapsed_ms": 1138,
+   "is_error": false,
+   "preview": "{\"meta\":{\"q\":\"CTV\",\"returned\":5,\"total_index\":48104,\"took_ms\":136.8},\"data\":[{\"label\":\"Closterovirus tristezae\",\"type\":\"virus\",\"sublabel\":\"Closteroviridae · Clo"
+  },
+  {
+   "section": "tool",
+   "name": "suggest",
+   "case": "typed_virus",
+   "args": {
+    "q": "poty",
+    "record_type": "virus",
+    "limit": 5
+   },
+   "doc": "Prefix + record_type filter.",
+   "ok": true,
+   "detail": "5 hits",
+   "elapsed_ms": 827,
+   "is_error": false,
+   "preview": "{\"meta\":{\"q\":\"poty\",\"returned\":5,\"total_index\":48104,\"took_ms\":37.6},\"data\":[{\"label\":\"Potyvirus algeriaense\",\"type\":\"virus\",\"sublabel\":\"Potyviridae · Potyvirus"
+  },
+  {
+   "section": "tool",
+   "name": "suggest",
+   "case": "limit_clamped",
+   "args": {
+    "q": "virus",
+    "limit": 100
+   },
+   "doc": "MCP clamps suggest limit to 30.",
+   "ok": true,
+   "detail": "30 hits",
+   "elapsed_ms": 1098,
+   "is_error": false,
+   "preview": "{\"meta\":{\"q\":\"virus\",\"returned\":30,\"total_index\":48104,\"took_ms\":234.3},\"data\":[{\"label\":\"Virus-derived hairpin rna constructs\",\"type\":\"compound\",\"sublabel\":\"an"
+  },
+  {
+   "section": "tool",
+   "name": "suggest",
+   "case": "error_empty_q",
+   "args": {
+    "q": ""
+   },
+   "doc": "Empty q must surface the API 400.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool suggest: HTTP 400 from https://39.106.101.94/api/v1/suggest: {\"error\":{\"status\":400,\"message\":\"miss",
+   "elapsed_ms": 842,
+   "is_error": true,
+   "preview": "Error executing tool suggest: HTTP 400 from https://39.106.101.94/api/v1/suggest: {\"error\":{\"status\":400,\"message\":\"missing required param: q\"}}"
+  },
+  {
+   "section": "tool",
+   "name": "resolve_virus_name",
+   "case": "acronym_tylcv",
+   "args": {
+    "query": "TYLCV"
+   },
+   "doc": "Acronym resolves to a name-mapping row.",
+   "ok": true,
+   "detail": "20 name rows",
+   "elapsed_ms": 943,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.names\",\"total\":71,\"page\":1,\"page_size\":20,\"pages\":4},\"data\":[{\"Lookup_Key\":\"begomovirus coheni\",\"ICTV_Name\":\""
+  },
+  {
+   "section": "tool",
+   "name": "resolve_virus_name",
+   "case": "common_name",
+   "args": {
+    "query": "Tomato yellow leaf curl"
+   },
+   "doc": "Common name with surrounding words.",
+   "ok": true,
+   "detail": "20 name rows",
+   "elapsed_ms": 1059,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.names\",\"total\":204,\"page\":1,\"page_size\":20,\"pages\":11},\"data\":[{\"Lookup_Key\":\"begomovirus coheni\",\"ICTV_Name\""
+  },
+  {
+   "section": "tool",
+   "name": "resolve_virus_name",
+   "case": "canonical_input",
+   "args": {
+    "query": "Begomovirus coheni"
+   },
+   "doc": "Canonical species name still resolves.",
+   "ok": true,
+   "detail": "20 name rows",
+   "elapsed_ms": 900,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.names\",\"total\":64,\"page\":1,\"page_size\":20,\"pages\":4},\"data\":[{\"Lookup_Key\":\"begomovirus coheni\",\"ICTV_Name\":\""
+  },
+  {
+   "section": "tool",
+   "name": "resolve_virus_name",
+   "case": "potato_virus_y",
+   "args": {
+    "query": "potato virus Y"
+   },
+   "doc": "Common name -> Potyvirus yituberosi.",
+   "ok": true,
+   "detail": "20 name rows",
+   "elapsed_ms": 885,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.names\",\"total\":21,\"page\":1,\"page_size\":20,\"pages\":2},\"data\":[{\"Lookup_Key\":\"potato virus y\",\"ICTV_Name\":\"Poty"
+  },
+  {
+   "section": "tool",
+   "name": "resolve_virus_name",
+   "case": "no_match",
+   "args": {
+    "query": "zzzz definitely not a virus"
+   },
+   "doc": "No hit is an empty result, not an error.",
+   "ok": true,
+   "detail": "0 name rows",
+   "elapsed_ms": 997,
+   "is_error": false,
+   "preview": "{\"meta\":{\"module\":\"reference\",\"dataset\":\"reference.names\",\"total\":0,\"page\":1,\"page_size\":20,\"pages\":1},\"data\":[]}"
+  },
+  {
+   "section": "tool",
+   "name": "virus_profile",
+   "case": "acronym_tylcv",
+   "args": {
+    "name": "TYLCV"
+   },
+   "doc": "Acronym input resolves and returns sections.",
+   "ok": true,
+   "detail": "canonical=tomato yellow leaf curl virus sections=12",
+   "elapsed_ms": 2581,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"query\":\"TYLCV\",\"canonical\":\"tomato yellow leaf curl virus\",\"ictv_species\":\"begomovirus coheni\",\"aliases\":[\"aichi\",\"almeria\",\"begomovirus coheni\",\"cn"
+  },
+  {
+   "section": "tool",
+   "name": "virus_profile",
+   "case": "common_name",
+   "args": {
+    "name": "Tomato yellow leaf curl virus"
+   },
+   "doc": "Full common name variant.",
+   "ok": true,
+   "detail": "canonical=tomato yellow leaf curl virus sections=12",
+   "elapsed_ms": 2415,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"query\":\"Tomato yellow leaf curl virus\",\"canonical\":\"tomato yellow leaf curl virus\",\"ictv_species\":\"begomovirus coheni\",\"aliases\":[\"aichi\",\"almeria\","
+  },
+  {
+   "section": "tool",
+   "name": "virus_profile",
+   "case": "canonical_name",
+   "args": {
+    "name": "Begomovirus coheni"
+   },
+   "doc": "ICTV canonical species name.",
+   "ok": true,
+   "detail": "canonical=begomovirus coheni sections=8",
+   "elapsed_ms": 1292,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"query\":\"Begomovirus coheni\",\"canonical\":\"begomovirus coheni\",\"ictv_species\":\"begomovirus coheni\",\"aliases\":[\"aichi\",\"almeria\",\"begomovirus coheni\",\""
+  },
+  {
+   "section": "tool",
+   "name": "virus_profile",
+   "case": "pvY",
+   "args": {
+    "name": "PVY"
+   },
+   "doc": "A second virus exercises a different module mix.",
+   "ok": true,
+   "detail": "canonical=potato virus y sections=13",
+   "elapsed_ms": 1701,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"query\":\"PVY\",\"canonical\":\"potato virus y\",\"ictv_species\":\"potyvirus yituberosi\",\"aliases\":[\"physalis floridana potyvirus\",\"potato virus y\",\"potato v"
+  },
+  {
+   "section": "tool",
+   "name": "virus_profile",
+   "case": "error_empty_name",
+   "args": {
+    "name": "   "
+   },
+   "doc": "Empty name rejected locally before any HTTP call.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool virus_profile: name is required, e.g. virus_profile(\"TYLCV\")",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error executing tool virus_profile: name is required, e.g. virus_profile(\"TYLCV\")"
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "fasta_versioned",
+   "args": {
+    "accessions": "MW365399.1",
+    "format": "fasta"
+   },
+   "doc": "Single versioned accession as FASTA.",
+   "ok": true,
+   "detail": "1 record(s), 16957 residues",
+   "elapsed_ms": 807,
+   "is_error": false,
+   "preview": ">MW365399.1 AGGAATCAGAGGAACCCGGTTTGTTGTTATGTGCTTTGTGTCATCTCAACAGACGCCGAATTTGAAATTTTCAGCTCTCAACCTAAACAACATGGCACTAAACCAGCTAGCATTCAAATTGATGGAAGCCGATCCGAAGATCTGCCCA"
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "json_versionless",
+   "args": {
+    "accessions": "MW365399",
+    "format": "json"
+   },
+   "doc": "Versionless accession in JSON form (query-param path returns a list).",
+   "ok": true,
+   "detail": "accession=MW365399.1 length=16957",
+   "elapsed_ms": 840,
+   "is_error": false,
+   "preview": "{\"meta\":{\"returned\":1,\"missing\":[],\"source\":\"ref\"},\"data\":[{\"accession\":\"MW365399.1\",\"header\":\"MW365399.1\",\"length\":16957,\"sequence\":\"AGGAATCAGAGGAACCCGGTTTGTTG"
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "batch_two",
+   "args": {
+    "accessions": "MW365399.1,MW080369.1",
+    "format": "fasta"
+   },
+   "doc": "Batch of two accessions.",
+   "ok": true,
+   "detail": "2 record(s), 24974 residues",
+   "elapsed_ms": 869,
+   "is_error": false,
+   "preview": ">MW365399.1 AGGAATCAGAGGAACCCGGTTTGTTGTTATGTGCTTTGTGTCATCTCAACAGACGCCGAATTTGAAATTTTCAGCTCTCAACCTAAACAACATGGCACTAAACCAGCTAGCATTCAAATTGATGGAAGCCGATCCGAAGATCTGCCCA"
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "source_ref",
+   "args": {
+    "accessions": "MW365399.1",
+    "format": "json",
+    "source": "ref"
+   },
+   "doc": "Explicit source=ref.",
+   "ok": true,
+   "detail": "accession=MW365399.1 length=16957",
+   "elapsed_ms": 784,
+   "is_error": false,
+   "preview": "{\"meta\":{\"returned\":1,\"missing\":[],\"source\":\"ref\"},\"data\":[{\"accession\":\"MW365399.1\",\"header\":\"MW365399.1\",\"length\":16957,\"sequence\":\"AGGAATCAGAGGAACCCGGTTTGTTG"
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "missing_among_real",
+   "args": {
+    "accessions": "ZZ000000.1,MW365399.1",
+    "format": "json"
+   },
+   "doc": "Missing accessions are reported, real ones returned.",
+   "ok": true,
+   "detail": "accession=MW365399.1 length=16957",
+   "elapsed_ms": 1172,
+   "is_error": false,
+   "preview": "{\"meta\":{\"returned\":1,\"missing\":[\"ZZ000000.1\"],\"source\":\"ref\"},\"data\":[{\"accession\":\"MW365399.1\",\"header\":\"MW365399.1\",\"length\":16957,\"sequence\":\"AGGAATCAGAGGAA"
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "error_all_missing",
+   "args": {
+    "accessions": "ZZ000000.1",
+    "format": "json"
+   },
+   "doc": "All-missing batch surfaces 404.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool get_sequence: 404 not found: https://39.106.101.94/api/v1/reference/sequence. Call api_catalog() fo",
+   "elapsed_ms": 775,
+   "is_error": true,
+   "preview": "Error executing tool get_sequence: 404 not found: https://39.106.101.94/api/v1/reference/sequence. Call api_catalog() for valid endpoints."
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "error_bad_format",
+   "args": {
+    "accessions": "MW365399.1",
+    "format": "csv"
+   },
+   "doc": "Invalid format rejected locally.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool get_sequence: fmt must be fasta or json",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error executing tool get_sequence: fmt must be fasta or json"
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "error_no_accessions",
+   "args": {
+    "accessions": " , "
+   },
+   "doc": "Empty accession list rejected locally.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool get_sequence: accessions is required, e.g. \"MW365399.1\"",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error executing tool get_sequence: accessions is required, e.g. \"MW365399.1\""
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "error_too_many",
+   "args": {
+    "accessions": "MW000000.1,MW000001.1,MW000002.1,MW000003.1,MW000004.1,MW000005.1,MW000006.1,MW000007.1,MW000008.1,MW000009.1,MW000010.1,MW000011.1,MW000012.1,MW000013.1,MW000014.1,MW000015.1,MW000016.1,MW000017.1,MW000018.1,MW000019.1,MW000020.1"
+   },
+   "doc": "Batch cap of 20 enforced locally.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool get_sequence: at most 20 accessions per call",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error executing tool get_sequence: at most 20 accessions per call"
+  },
+  {
+   "section": "tool",
+   "name": "get_sequence",
+   "case": "error_bad_source",
+   "args": {
+    "accessions": "MW365399.1",
+    "source": "bogus"
+   },
+   "doc": "Invalid source rejected locally.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool get_sequence: source must be auto, ref or full",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error executing tool get_sequence: source must be auto, ref or full"
+  },
+  {
+   "section": "tool",
+   "name": "agent_plan",
+   "case": "primers_for_tswv",
+   "args": {
+    "message": "primers for Tomato spotted wilt virus",
+    "context": "mcp"
+   },
+   "doc": "Species lookup planner detects the virus name.",
+   "ok": true,
+   "detail": "plan=fb8dafc2b48e type=species_lookup",
+   "elapsed_ms": 788,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"plan\":{\"plan_id\":\"fb8dafc2b48e441fb508def912a0da91\",\"task_type\":\"species_lookup\",\"title\":\"Look up species / database records\",\"title_zh\":\"查询物种 / 数据库"
+  },
+  {
+   "section": "tool",
+   "name": "agent_plan",
+   "case": "primer_design_fasta",
+   "args": {
+    "message": "design primers for >s1 ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG",
+    "context": "mcp"
+   },
+   "doc": "FASTA primer-design plan (sequence never logged).",
+   "ok": true,
+   "detail": "plan=d8343090da70 type=primer_design",
+   "elapsed_ms": 773,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"plan\":{\"plan_id\":\"d8343090da704f47a376b7c4c22ff95a\",\"task_type\":\"primer_design\",\"title\":\"Design primers from a FASTA sequence\",\"title_zh\":\"从 FASTA 序"
+  },
+  {
+   "section": "tool",
+   "name": "agent_plan",
+   "case": "research_topic",
+   "args": {
+    "message": "research: potyvirus host range",
+    "context": "mcp"
+   },
+   "doc": "Research planner produces a research plan.",
+   "ok": true,
+   "detail": "plan=d52f7eb1d41e type=research",
+   "elapsed_ms": 800,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"plan\":{\"plan_id\":\"d52f7eb1d41e46ffbb15e305aafdeefc\",\"task_type\":\"research\",\"title\":\"Multi-step research (bounded, read-only)\",\"title_zh\":\"多步研究（受限、只读"
+  },
+  {
+   "section": "tool",
+   "name": "agent_run",
+   "case": "run_species_lookup",
+   "args": {
+    "plan_id": "fb8dafc2b48e441fb508def912a0da91",
+    "confirm": true
+   },
+   "doc": "Execute the plan drafted by primers_for_tswv.",
+   "ok": true,
+   "detail": "tool=primer_db_sqlite duration=17ms",
+   "elapsed_ms": 819,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"plan_id\":\"fb8dafc2b48e441fb508def912a0da91\",\"task_type\":\"species_lookup\",\"tool\":\"primer_db_sqlite\",\"status\":\"ok\",\"result\":{\"available\":true,\"databas"
+  },
+  {
+   "section": "tool",
+   "name": "agent_run",
+   "case": "refuse_without_confirm",
+   "args": {
+    "plan_id": "whatever",
+    "confirm": false
+   },
+   "doc": "confirm=False must be refused locally, before any HTTP call.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool agent_run: Refused: agent_run requires confirm=True. Call agent_plan() first, review the plan, then",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error executing tool agent_run: Refused: agent_run requires confirm=True. Call agent_plan() first, review the plan, then rerun with confirm=True."
+  },
+  {
+   "section": "tool",
+   "name": "agent_research",
+   "case": "potyvirus_host_range",
+   "args": {
+    "topic": "potyvirus host range",
+    "include_web": false,
+    "max_steps": 2
+   },
+   "doc": "Research with web disabled and a 2-step budget.",
+   "ok": true,
+   "detail": "answer=824 chars citations=3",
+   "elapsed_ms": 18734,
+   "is_error": false,
+   "preview": "{\"plan\":{\"plan_id\":\"658d7df3ef3d42628c54f9064462007c\",\"task_type\":\"research\",\"title\":\"Multi-step research (bounded, read-only)\",\"title_zh\":\"多步研究（受限、只读）\",\"steps\""
+  },
+  {
+   "section": "tool",
+   "name": "agent_research",
+   "case": "empty_topic",
+   "args": {
+    "topic": "   ",
+    "include_web": false,
+    "max_steps": 1
+   },
+   "doc": "Empty topic is rejected by the research runner, not answered.",
+   "ok": true,
+   "detail": "error as expected: Error executing tool agent_research: HTTP 400 from https://39.106.101.94/api/agent/run: This task needs a non-empty quer",
+   "elapsed_ms": 1794,
+   "is_error": true,
+   "preview": "Error executing tool agent_research: HTTP 400 from https://39.106.101.94/api/agent/run: This task needs a non-empty query."
+  },
+  {
+   "section": "tool",
+   "name": "agent_log",
+   "case": "recent_five",
+   "args": {
+    "limit": 5
+   },
+   "doc": "Newest audit entries carry ts/event/status.",
+   "ok": true,
+   "detail": "5 entries",
+   "elapsed_ms": 1762,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"log_path\":\"/opt/plant_virus_db/primer_design_server/ai_log.jsonl\",\"count\":5,\"entries\":[{\"ts\":\"2026-12-09T13:00:29.287Z\",\"request_id\":\"8f31e403a8a246"
+  },
+  {
+   "section": "tool",
+   "name": "agent_log",
+   "case": "clamp_low",
+   "args": {
+    "limit": 0
+   },
+   "doc": "limit below 1 is clamped to 1.",
+   "ok": true,
+   "detail": "1 entries",
+   "elapsed_ms": 770,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"log_path\":\"/opt/plant_virus_db/primer_design_server/ai_log.jsonl\",\"count\":1,\"entries\":[{\"ts\":\"2026-12-09T13:00:48.506Z\",\"request_id\":\"4316a735178243"
+  },
+  {
+   "section": "tool",
+   "name": "agent_log",
+   "case": "clamp_high",
+   "args": {
+    "limit": 500
+   },
+   "doc": "limit above 200 is clamped to 200; oversized log is row-trimmed.",
+   "ok": true,
+   "detail": "123 entries",
+   "elapsed_ms": 851,
+   "is_error": false,
+   "preview": "{\"ok\":true,\"log_path\":\"/opt/plant_virus_db/primer_design_server/ai_log.jsonl\",\"count\":200,\"entries\":[{\"ts\":\"2026-10-28T09:09:49.089Z\",\"request_id\":\"7623f914f968"
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://catalog",
+   "case": "pvdb://catalog",
+   "args": {},
+   "doc": "Full catalog resource.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 854,
+   "is_error": false,
+   "preview": "{\"name\":\"Plant Virus Database Platform — REST API v1\",\"version\":\"1.0\",\"base_url\":\"http://39.106.101.94/api/v1\",\"license\":\"MIT\",\"docs\":\"/help/api.html\",\"openapi\""
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://catalog/reference",
+   "case": "pvdb://catalog/reference",
+   "args": {},
+   "doc": "One module catalog.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 2,
+   "is_error": false,
+   "preview": "{\"reference\":{\"label\":\"Reference sequences (GenBank, curated ref, clusters)\",\"datasets\":[{\"endpoint\":\"/api/v1/reference/sequences\",\"detail\":\"/api/v1/reference/s"
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://dataset/reference.refseqs",
+   "case": "pvdb://dataset/reference.refseqs",
+   "args": {},
+   "doc": "Dataset metadata.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 2,
+   "is_error": false,
+   "preview": "{\"endpoint\":\"/api/v1/reference/refseqs\",\"detail\":\"/api/v1/reference/refseqs/{accession}\",\"description\":\"8,787 curated reference-sequence records cross-reference"
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://stats/platform",
+   "case": "pvdb://stats/platform",
+   "args": {},
+   "doc": "Headline counts.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 846,
+   "is_error": false,
+   "preview": "{\"generated\":\"2026-12-07T10:40:02Z\",\"stats\":{\"vector_virus_entries\":3869,\"vector_assoc_viruses\":682,\"vector_routes_viruses\":1181,\"vector_merged_relationships\":1"
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://conventions",
+   "case": "pvdb://conventions",
+   "args": {},
+   "doc": "Pagination/filter/rate-limit rules.",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 2,
+   "is_error": false,
+   "preview": "{\"pagination\":\"page (1-based), page_size (default 50, max 1000); meta.total gives full count\",\"filtering\":\"exact match via ?column=value (canonical column names"
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://sequence/MW365399.1",
+   "case": "pvdb://sequence/MW365399.1",
+   "args": {},
+   "doc": "FASTA resource.",
+   "ok": true,
+   "detail": "1 record(s), 16957 residues",
+   "elapsed_ms": 914,
+   "is_error": false,
+   "preview": ">MW365399.1 AGGAATCAGAGGAACCCGGTTTGTTGTTATGTGCTTTGTGTCATCTCAACAGACGCCGAATTTGAAATTTTCAGCTCTCAACCTAAACAACATGGCACTAAACCAGCTAGCATTCAAATTGATGGAAGCCGATCCGAAGATCTGCCCA"
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://catalog/nosuchmodule",
+   "case": "pvdb://catalog/nosuchmodule",
+   "args": {},
+   "doc": "Unknown module resource.",
+   "ok": true,
+   "detail": "error as expected: Error creating resource from template: Error creating resource from template: unknown module 'nosuchmodule'. Valid: asso",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error creating resource from template: Error creating resource from template: unknown module 'nosuchmodule'. Valid: associations, context, coverage, eve, eviden"
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://dataset/nosuch.nosuch",
+   "case": "pvdb://dataset/nosuch.nosuch",
+   "args": {},
+   "doc": "Unknown dataset resource.",
+   "ok": true,
+   "detail": "error as expected: Error creating resource from template: Error creating resource from template: unknown dataset 'nosuch.nosuch'. Valid ids",
+   "elapsed_ms": 2,
+   "is_error": true,
+   "preview": "Error creating resource from template: Error creating resource from template: unknown dataset 'nosuch.nosuch'. Valid ids look like \"reference.sequences\"; read p"
+  },
+  {
+   "section": "resource",
+   "name": "pvdb://sequence/ZZ000000.1",
+   "case": "pvdb://sequence/ZZ000000.1",
+   "args": {},
+   "doc": "Unknown accession resource.",
+   "ok": true,
+   "detail": "error as expected: Error creating resource from template: Error creating resource from template: HTTP 404 from https://39.106.101.94/api/v1",
+   "elapsed_ms": 821,
+   "is_error": true,
+   "preview": "Error creating resource from template: Error creating resource from template: HTTP 404 from https://39.106.101.94/api/v1/reference/sequence/ZZ000000.1: {\"error\""
+  },
+  {
+   "section": "prompt",
+   "name": "virus_brief",
+   "case": "virus_brief",
+   "args": {
+    "name": "TYLCV"
+   },
+   "doc": "",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 2,
+   "is_error": false,
+   "preview": "Produce an evidence-cited brief for the plant virus: TYLCV Steps: 1. virus_profile(\"TYLCV\") — read taxonomy, hosts, vectors, primers, symptoms, structures, comp"
+  },
+  {
+   "section": "prompt",
+   "name": "evidence_check",
+   "case": "evidence_check",
+   "args": {
+    "claim": "TYLCV is vectored by Bemisia tabaci",
+    "virus": "TYLCV"
+   },
+   "doc": "",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 2,
+   "is_error": false,
+   "preview": "Verify this claim about TYLCV against PVDP, then rewrite it only as strongly as the evidence allows: Claim: TYLCV is vectored by Bemisia tabaci 1. Search: globa"
+  },
+  {
+   "section": "prompt",
+   "name": "dataset_recipe",
+   "case": "dataset_recipe",
+   "args": {
+    "dataset": "reference.refseqs"
+   },
+   "doc": "",
+   "ok": true,
+   "detail": "",
+   "elapsed_ms": 1,
+   "is_error": false,
+   "preview": "Explain how to query the PVDP dataset \"reference.refseqs\" and give one working call. 1. api_catalog() — locate the dataset; list its `filter`, `search`, `pk` an"
+  }
+ ]
+}

@@ -512,6 +512,7 @@ def load_coverage() -> list[dict]:
                 "name": (row.get("ictv_name") or "").strip(),
                 "family": (row.get("family") or "").strip(),
                 "genus": (row.get("genus") or "").strip(),
+                "host_source": (row.get("host_source") or "").strip(),
                 "ref_records": as_int(row.get("ref_records")),
                 "n_full": as_int(row.get("n_full")),
                 "n_complete": as_int(row.get("n_complete")),
@@ -692,6 +693,7 @@ def species_table(rows: list[dict], entity_index: dict) -> list[dict]:
             "records": row["n_full"],
             "complete": row["n_complete"],
             "hosts": row["hosts"],
+            "host_source": row.get("host_source", ""),
             "countries": row["countries"],
             "primers": row["primers"],
             "structures": row["structures"],
@@ -728,13 +730,14 @@ def load_full_countries() -> dict:
             species = (rec.get("Species_ICTV") or rec.get("Species_NCBI") or "").strip()
             if not species:
                 continue
-            geo = (rec.get("Geo_Location") or "").strip()
-            if not geo and (rec.get("USA") or "").strip():
-                geo = "USA"
-            if not geo:
-                continue
-            country = geo.split(":")[0].split(",")[0].strip()
-            iso, _name = normalize.country_from_text(country)
+            iso = (rec.get("Country_ISO3") or "").strip()
+            if not iso:
+                geo = (rec.get("Geo_Location") or "").strip()
+                if not geo and (rec.get("USA") or "").strip():
+                    geo = "USA"
+                if geo:
+                    country = geo.split(":")[0].split(",")[0].strip()
+                    iso, _name = normalize.country_from_text(country)
             if iso:
                 out[norm(species)][iso] += 1
     return {key: dict(value) for key, value in out.items()}
@@ -921,8 +924,14 @@ def build(args):
             row["genus"] = info.get("genus") or ""
     families, genera, species_map = build_taxa(rows)
     msl41 = load_msl41()
-    # MSL41 has 200 genera; the local plant_scope lists 199 (Betagymnorhavirus
-    # has no local record but belongs in the 42/200 reference view).
+    # MSL41 baseline can include taxa absent from the local snapshot
+    # (e.g. Betagymnorhavirus, or species restored by a blacklist exception
+    # such as Orthodiscovirus oryzae).  Keep them in the reference view too.
+    for family in sorted(msl41["families"]):
+        if family not in families:
+            families[family] = {"name": family, "rank": "family",
+                                "provisional": False, "base_family": "",
+                                "rows": []}
     for genus, family in msl41["genera"].items():
         if genus not in genera:
             genera[genus] = {"name": genus, "rank": "genus",

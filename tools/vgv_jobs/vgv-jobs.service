@@ -1,0 +1,26 @@
+[Unit]
+Description=PlantVirusDB VGV alignment job service
+After=network.target vgv-jobs.socket
+Requires=vgv-jobs.socket
+
+[Service]
+Type=simple
+User=pvdb-evo
+Group=pvdb-evo
+EnvironmentFile=-/etc/vgv-jobs.env
+# PVDB_ADMIN_TOKEN / VGV_ADMIN_EMAILS / VGV_ADMIN_PASSWORD live here (root-only).
+EnvironmentFile=-/etc/plant_virus-db/admin.env
+WorkingDirectory=/opt/plant_virus_db/plant_virus_db_pipeline
+Environment="VGV_MAFFT=/opt/miniconda3/bin/mafft"
+Environment="VGV_FASTTREE=/usr/local/bin/FastTree"
+Environment="VGV_TREE=fasttree"
+Environment="VGV_PORT=8072"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=/opt/miniconda3/bin/python3 /opt/plant_virus_db/plant_virus_db_pipeline/tools/vgv_jobs/app.py
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/vgv-jobs.log
+StandardError=append:/var/log/vgv-jobs.log
+
+[Install]
+WantedBy=multi-user.target

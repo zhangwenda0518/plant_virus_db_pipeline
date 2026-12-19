@@ -55,7 +55,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import quote
+from urllib.parse import quote, urlparse, parse_qs, unquote
 
 from flask import Response, request
 
@@ -69,7 +69,7 @@ except Exception:  # pragma: no cover - only when the dependency is missing
 # Fixed planner contract (its SHA-256 is recorded in every plan and log row)
 # ---------------------------------------------------------------------------
 
-PLANNER_VERSION = "pvdb-agent-planner-v3"
+PLANNER_VERSION = "pvdb-agent-planner-v5"
 
 PLANNER_PROMPT = """PLANTVIRUSDB CONTROLLED AGENT PLANNER v1
 You are the deterministic planner contract for the PlantVirusDB AI assistant.
@@ -81,6 +81,15 @@ Allowed task_type values:
   species_lookup    species / primer / taxonomy / host / structure fact lookup
   primer_design     design primers from user-supplied FASTA
   classify_contigs  identify viruses in user-supplied contigs
+  taxablast         submit FASTA to the local ICTV TaxaBLAST job service
+  evolution         submit accessions/FASTA to the TreeTime evolution service
+  virus_profile     read the local 2026-12 virus profile (AI summary,
+                    diseases, quarantine, outbreaks, control)
+  surveillance_query  filter local official outbreaks and quarantine status
+  explore_query     query the 11-dimension Explore hub aggregates
+  job_status        read status of a TaxaBLAST / evolution / docking job
+  docking_catalog   search the local docking receptor/ligand catalog
+  sra_query         query the local SRA virus–host surveillance tables
   knowledge_query   conceptual, literature, or database-navigation question
   research          bounded multi-step research over the knowledge base, the
                     structured species profile and optional web evidence
@@ -97,7 +106,16 @@ requests must be answered through the normal /api/chat assistant.
 Allow-listed tools (fixed localhost origins, no user-supplied URLs):
   primer_db_sqlite   read-only SELECT on the local primer SQLite database
   primer_design_api  POST http://127.0.0.1:5000/api/design/upload
-  metabuli_api       POST http://127.0.0.1:5004/metabuli/classify
+  identify_api       POST http://127.0.0.1:5004/identify/classify
+  taxablast_api      POST http://127.0.0.1:5031/api/jobs (FASTA → ICTV TaxaBLAST)
+  evolution_api      POST http://127.0.0.1:8072/submit (accessions/FASTA → TreeTime)
+  virus_profile_local  read-only docs/data/virus_pages/<slug>.json
+  surveillance_local   read-only docs/data/outbreak_context.json +
+                       docs/data/virus_regulatory_status.json
+  explore_local        read-only docs/data/explore/explore_index.json
+  job_status_api     GET the fixed job-status endpoints of the three services
+  docking_api        GET http://127.0.0.1:8700/api/catalog/{receptors,ligands}
+  sra_api            GET http://127.0.0.1:5007/api/{virus,plant,insect}
   knowledge_api      POST http://127.0.0.1:5002/query
   research_pipeline  fixed, bounded orchestration of knowledge_api,
                      primer_db_sqlite (plus the local structured species
@@ -128,7 +146,7 @@ DEFAULT_MAX_FASTA = 1024 * 1024  # 1 MiB
 
 # Fixed allow-list.  These constants are the only URLs this module will call.
 PRIMER_DESIGN_URL = "http://127.0.0.1:5000/api/design/upload"
-METABULI_URL = "http://127.0.0.1:5004/metabuli/classify"
+IDENTIFY_URL = "http://127.0.0.1:5004/identify/classify"
 # The deployment's knowledge server (port 5002) exposes POST /query; the public
 # path is proxied as /knowledge/query.  Both local routes are allow-listed; the
 # first is tried and a 404/405 falls back to the second.
@@ -136,8 +154,18 @@ KNOWLEDGE_URLS = (
     "http://127.0.0.1:5002/query",
     "http://127.0.0.1:5002/knowledge/query",
 )
+# 2026-12 new allow-listed job APIs (all localhost, fixed paths).
+TAXABLAST_SUBMIT_URL = "http://127.0.0.1:5031/api/jobs"
+TAXABLAST_STATUS_URL = "http://127.0.0.1:5031/api/jobs/"
+EVOLUTION_SUBMIT_URL = "http://127.0.0.1:8072/submit"
+EVOLUTION_STATUS_URL = "http://127.0.0.1:8072/jobs/"
+EVOLUTION_TEMPORAL_URL = "http://127.0.0.1:8072/jobs/"
+DOCKING_CATALOG_URL = "http://127.0.0.1:8700/api/catalog/"
+DOCKING_STATUS_URL = "http://127.0.0.1:8700/api/job/"
+DOCKING_HEALTH_URL = "http://127.0.0.1:8700/api/health"
+SRA_API_URL = "http://127.0.0.1:5007/api/"
 
-HTTP_TIMEOUT = 8.0          # design / metabuli submission is asynchronous
+HTTP_TIMEOUT = 8.0          # design / identify submission is asynchronous
 KNOWLEDGE_TIMEOUT = 20.0    # knowledge answer generation can be slow
 MAX_QUERY_CHARS = 2000
 MAX_SPECIES_CHARS = 120
@@ -151,9 +179,21 @@ TOOL_BY_TASK = {
     "find_virus": "virus_search",
     "dataset_export": "reference_dataset",
     "primer_design": "primer_design_api",
-    "classify_contigs": "metabuli_api",
+    "classify_contigs": "identify_api",
     "knowledge_query": "knowledge_api",
     "research": "research_pipeline",
+    # 2026-12: newly deployed tools / local content layers
+    "taxablast": "taxablast_api",
+    "evolution": "evolution_api",
+    "virus_profile": "virus_profile_local",
+    "surveillance_query": "surveillance_local",
+    "explore_query": "explore_local",
+    "job_status": "job_status_api",
+    "docking_catalog": "docking_api",
+    "sra_query": "sra_api",
+    # 2026-12: phylodynamics (EvoTempo / DeepPoW) on evolution jobs
+    "temporal_signal": "evotempo_temporal_api",
+    "tdrp_analysis": "deeppow_mode_a_api",
     "unsupported": None,
 }
 
@@ -165,6 +205,16 @@ ALLOWED_RUN_KEYS = {
     "classify_contigs": {"fasta", "sequence"},
     "knowledge_query": {"query"},
     "research": {"query", "include_web", "max_steps"},
+    "taxablast": {"fasta", "sequence", "blast_task", "max_target_seqs"},
+    "evolution": {"fasta", "sequence", "accessions", "treetime", "title"},
+    "virus_profile": {"species", "query"},
+    "surveillance_query": {"query", "species", "country", "limit"},
+    "explore_query": {"dimension", "query", "limit"},
+    "job_status": {"job_id", "service"},
+    "docking_catalog": {"query", "kind", "limit"},
+    "sra_query": {"query", "species", "rank", "side", "limit"},
+    "temporal_signal": {"job_id"},
+    "tdrp_analysis": {"job_id"},
 }
 
 # The only run parameters that are not strings, and their value types.
@@ -172,6 +222,19 @@ ALLOWED_RUN_KEYS = {
 NON_STRING_RUN_KEYS = {
     "research": {"include_web": bool, "max_steps": int},
     "find_virus": {"require_structure": bool},
+    "taxablast": {"max_target_seqs": int},
+    "evolution": {"treetime": bool},
+    "surveillance_query": {"limit": int},
+    "explore_query": {"limit": int},
+    "docking_catalog": {"limit": int},
+    "sra_query": {"limit": int},
+}
+INT_RUN_BOUNDS = {
+    ("taxablast", "max_target_seqs"): (1, 500),
+    ("surveillance_query", "limit"): (1, 50),
+    ("explore_query", "limit"): (1, 50),
+    ("docking_catalog", "limit"): (1, 50),
+    ("sra_query", "limit"): (1, 50),
 }
 RESEARCH_MAX_STEPS_LIMIT = 5
 
@@ -209,6 +272,83 @@ _RE_PRIMER_LOOKUP_STRONG = re.compile(
     r"|\bwhere\s+(?:can|do|to)\b[^?\n]{0,30}\b(?:primers?|find)\b"
     r"|(?:列出|显示|查找|检索|有没有|哪些|最好的|推荐)[^。！？\n]{0,16}引物"
     r"|引物[^。！？\n]{0,10}(?:有哪些|有没有|列表))",
+    re.IGNORECASE,
+)
+
+# 2026-12: new tool intents.  Strong keywords only; ordinary questions must
+# keep falling through to knowledge_query.
+_RE_TAXABLAST = re.compile(
+    r"\btaxablast\b|\b(?:blastn|blastp|blastx|megablast|dc-megablast)\b"
+    r"|\bblast\b[^?\n]{0,40}\b(?:reference|ictv|plant virus|database)\b"
+    r"|(?:blast|比对)[^。！？\n]{0,20}(?:参考库|参考序列|ICTV|分类)",
+    re.IGNORECASE,
+)
+
+_RE_EVOLUTION = re.compile(
+    r"\btreetime\b|\bmolecular\s+clock\b|\bphylogeograph\w*\b"
+    r"|\btime[\s\-]+tree\b|\bdated\s+tree\b|\bevolutionary\s+rate\b"
+    r"|进化分析|时间树|时间尺度|分子钟|系统发育地理|迁移地图|进化速率",
+    re.IGNORECASE,
+)
+
+_RE_TEMPORAL = re.compile(
+    r"\b(?:temporal[\s\-]?signal|evo?tempo|mantel\s+test|root[\s\-]?to[\s\-]?tip|\brtt\b)"
+    r"|时间信号|时间[-—]?遗传关联|根到叶|时间结构",
+    re.IGNORECASE,
+)
+
+_RE_TDRP = re.compile(
+    r"\b(?:tdrp|deeppow|time[\s\-]depend\w*\s+rate|prisoner\s+of\s+war|pow\s+calibration)\b"
+    r"|时间依赖|速率衰减|时间依赖性速率|TDRP\s*诊断",
+    re.IGNORECASE,
+)
+
+_RE_PROFILE_TASK = re.compile(
+    r"\b(?:virus|species|pathogen)\s+profile\b|\bAI\s+summary\b"
+    r"|\b(?:quarantine|regulatory)\s+(?:status|records?)\b"
+    r"|\bwhich\s+countries\s+(?:regulate|list|quarantine)\b"
+    r"|病毒档案|病毒综述|AI\s*综述|检疫状态|哪些国家.{0,12}(?:检疫|管控|管制)"
+    r"|(?:病害|疫情|防控).{0,8}(?:记录|清单|关联)",
+    re.IGNORECASE,
+)
+
+_RE_SRA = re.compile(
+    r"\bSRA\b|\bSRA\s+(?:monitor|surveillance|virus|host|runs?)\b"
+    r"|SRA监测|SRA\s*监测|转录组监测",
+    re.IGNORECASE,
+)
+
+_RE_SURVEILLANCE = re.compile(
+    r"\boutbreaks?\b|\b(?:official\s+)?alerts?\b|\bquarantine\s+status\b"
+    r"|\bregulat(?:e|ed|ion)\b[^?\n]{0,30}\b(?:virus|viruses|pest|list|status)\b"
+    r"|\bwhich\s+countries\s+regulat(?:e|ed)\b|\bRNQP\b"
+    r"|疫情|预警|检疫|管控状态|官方通报|有害生物",
+    re.IGNORECASE,
+)
+
+_RE_EXPLORE = re.compile(
+    r"\bexplore\s+by\b|\btop\s+(?:countries|hosts|vectors|families)\b"
+    r"|\bwhich\s+(?:country|countries|host|hosts|vector|family)\b[^?\n]{0,30}\bmost\b"
+    r"|\b(?:country|host|vector|transmission|symptom)\s+distribution\b"
+    r"|按维度|哪个国家|哪些国家最多|宿主分布|传播方式分布|症状分布",
+    re.IGNORECASE,
+)
+
+_RE_NAVIGATION = re.compile(
+    r"^\s*(?:where|how\s+do\s+i\s+find|how\s+to\s+find)\b|在哪里|哪里可以|在哪查|怎么找",
+    re.IGNORECASE,
+)
+
+_RE_JOB_STATUS = re.compile(
+    r"\bjob\s+(?:status|id|result)\b|\bcheck\s+(?:the\s+)?job\b"
+    r"|\btask\s+status\b|任务状态|任务结果|查任务|job[_\s:：#-]*([A-Za-z0-9_-]{4,})",
+    re.IGNORECASE,
+)
+
+_RE_DOCKING_CATALOG = re.compile(
+    r"\bdocking\s+(?:catalog|receptors?|ligands?)\b"
+    r"|\bavailable\s+(?:receptors?|ligands?)\b"
+    r"|对接.{0,8}(?:受体|配体|目录)|有哪些受体|配体目录",
     re.IGNORECASE,
 )
 
@@ -284,15 +424,41 @@ _RE_QUESTION = re.compile(
 )
 
 
-def route_intent(message: str) -> str:
+def route_intent(message: str, page_anchor: bool = False) -> str:
     """Deterministic intent router.  Order encodes precedence."""
     text = (message or "").strip()
     if not text:
         return "unsupported"
     if _RE_DESIGN.search(text):
         return "primer_design"
+    explain = bool(_RE_EXPLAIN.search(text))
+    anchor = _has_data_anchor(text) if explain else True
+    # Explicit TaxaBLAST/BLAST wording wins over the generic "this FASTA"
+    # classify regex; explanatory questions without data stay in knowledge.
+    if _RE_TAXABLAST.search(text) and anchor:
+        return "taxablast"
     if _RE_CLASSIFY_STRONG.search(text):
         return "classify_contigs"
+    if _RE_TEMPORAL.search(text):
+        return "temporal_signal"
+    if _RE_TDRP.search(text):
+        return "tdrp_analysis"
+    if _RE_EVOLUTION.search(text) and anchor:
+        return "evolution"
+    if _RE_JOB_STATUS.search(text):
+        return "job_status"
+    if _RE_SRA.search(text) and not _RE_NAVIGATION.search(text):
+        return "sra_query"
+    if _RE_NAVIGATION.search(text):
+        return "knowledge_query"
+    if _RE_SURVEILLANCE.search(text) and (anchor or page_anchor):
+        return "surveillance_query"
+    if _RE_PROFILE_TASK.search(text) and (anchor or page_anchor):
+        return "virus_profile"
+    if _RE_EXPLORE.search(text):
+        return "explore_query"
+    if _RE_DOCKING_CATALOG.search(text) and anchor:
+        return "docking_catalog"
     if _RE_PRIMER_LOOKUP_STRONG.search(text):
         return "species_lookup"
     # Research before the generic explain/knowledge routes: an explicit
@@ -492,6 +658,142 @@ def extract_fasta(message: str) -> str:
     return (m.group(1).strip() if m else "")
 
 
+_RE_ACCESSION = re.compile(r"\b[A-Za-z]{1,4}_?\d{5,}(?:\.\d+)?\b")
+_BLAST_TASKS = ("blastn", "megablast", "dc-megablast", "blastp", "blastx")
+_EXPLORE_DIMENSIONS = {
+    "country": ("countries", "国家 / 地区", "Country / region"),
+    "time": ("time", "时间段", "Time period"),
+    "host": ("hosts", "宿主", "Host plant"),
+    "genome": ("genome", "分子类型", "Molecular type"),
+    "structure": ("structure", "节段结构", "Genome structure"),
+    "symptom": ("symptoms", "症状", "Symptom"),
+    "taxonomy": ("taxonomy", "科属", "Family & genus"),
+    "vector": ("vectors", "媒介", "Vector"),
+    "transmission": ("transmission", "传播方式", "Transmission mode"),
+    "control": ("control", "管控方式", "Control & regulation"),
+    "quarantine": ("quarantine", "检疫病毒", "Quarantine viruses"),
+}
+_DIM_WORDS = {
+    "country": ("country", "countries", "国家", "地区", "地理"),
+    "time": ("time", "year", "年代", "时间", "趋势"),
+    "host": ("host", "宿主", "寄主"),
+    "genome": ("genome", "molecular", "dna", "rna", "分子类型"),
+    "structure": ("segmented", "segment", "节段", "结构"),
+    "symptom": ("symptom", "症状"),
+    "taxonomy": ("taxonomy", "family", "genus", "科", "属"),
+    "vector": ("vector", "媒介", "介体"),
+    "transmission": ("transmission", "传播"),
+    "quarantine": ("quarantine", "检疫", "regulatory", "regulated"),
+    "control": ("control", "管控", "防控"),
+}
+
+
+def _page_species(page_url: str) -> str:
+    """Virus named by the current page URL (?name= / ?q= / /virus/<slug>/)."""
+    if not page_url:
+        return ""
+    try:
+        parsed = urlparse(page_url)
+        qs = parse_qs(parsed.query)
+        nm = next((qs[k][0] for k in ("name", "q", "v", "virus") if qs.get(k)), "")
+        if nm:
+            return _resolve_species_name(unquote(nm))
+        if "/virus/" in parsed.path:
+            slug = parsed.path.split("/virus/", 1)[1].split("/", 1)[0]
+            try:
+                import species_profile
+                bundle = species_profile.virus_bundle(slug.replace("-", " "))
+                return bundle.get("name") or ""
+            except Exception:
+                return ""
+    except Exception:
+        return ""
+    return ""
+
+
+def _has_data_anchor(text: str) -> bool:
+    """True when the message carries a concrete virus/FASTA/accession to query.
+
+    Explanatory questions ("what is TaxaBLAST?", "什么是检疫") have no anchor and
+    must stay in knowledge_query instead of drafting an empty data task.
+    """
+    if extract_fasta(text) or extract_accessions(text):
+        return True
+    return bool(_resolve_species_name(text))
+
+
+def _resolve_species_name(message: str) -> str:
+    """Resolve common name / acronym / ICTV name using the 2026-12 profile index."""
+    try:
+        import species_profile
+        name = species_profile.resolve_name(message)
+        if name:
+            return _clean_species(name)
+    except Exception:
+        pass
+    return _clean_species(extract_species(message))
+
+
+def extract_accessions(message: str) -> List[str]:
+    """Extract GenBank accessions from 'accessions: ...' or the whole message."""
+    text = message or ""
+    m = re.search(r"accessions?\s*[:：]\s*([^\n]+)", text, re.IGNORECASE)
+    chunk = m.group(1) if m else text
+    toks = _RE_ACCESSION.findall(chunk)
+    out: List[str] = []
+    for tok in toks:
+        up = tok.upper()
+        if up not in out:
+            out.append(up)
+        if len(out) >= 50:
+            break
+    return out
+
+
+def detect_blast_task(message: str) -> str:
+    low = (message or "").lower()
+    for task in _BLAST_TASKS:
+        if task in low:
+            return task
+    if re.search(r"\bblastp\b|蛋白", low):
+        return "blastp"
+    if re.search(r"\bblastx\b|六框", low):
+        return "blastx"
+    return "blastn"
+
+
+def detect_explore_dimension(message: str) -> str:
+    low = (message or "").lower()
+    for dim, words in _DIM_WORDS.items():
+        if any(w in low for w in words):
+            return dim
+    return ""
+
+
+def extract_job_status_params(message: str) -> Tuple[str, str]:
+    """Return (job_id, service). service is taxablast|evolution|docking|''."""
+    text = message or ""
+    m = re.search(r"\b(vgv_[A-Za-z0-9_]+)\b", text)
+    job_id = m.group(1) if m else ""
+    if not job_id:
+        m = re.search(r"\bjob[_ :：#-]*([A-Za-z0-9_-]{4,})\b", text, re.IGNORECASE)
+        if m and m.group(1).lower() not in ("status", "result", "query", "id", "task"):
+            job_id = m.group(1)
+    if not job_id:
+        m = re.search(r"\b([A-Za-z0-9_-]{6,})\s*$", text)
+        if m and m.group(1).lower() not in ("status", "result", "please", "task"):
+            job_id = m.group(1)
+    low = text.lower()
+    service = ""
+    if "taxablast" in low:
+        service = "taxablast"
+    elif "evolution" in low or "treetime" in low or "进化" in text:
+        service = "evolution"
+    elif "docking" in low or "对接" in text:
+        service = "docking"
+    return job_id, service
+
+
 # ---------------------------------------------------------------------------
 # Time / logging helpers
 # ---------------------------------------------------------------------------
@@ -650,6 +952,46 @@ _TASK_TITLES = {
         "Multi-step research (bounded, read-only)",
         "多步研究（受限、只读）",
     ),
+    "taxablast": (
+        "ICTV TaxaBLAST classification",
+        "ICTV TaxaBLAST 分类比对",
+    ),
+    "evolution": (
+        "TreeTime evolution analysis",
+        "TreeTime 进化分析（年代树/迁移）",
+    ),
+    "virus_profile": (
+        "Virus profile: AI summary, diseases, quarantine",
+        "病毒档案：AI 综述、病害、检疫",
+    ),
+    "surveillance_query": (
+        "Outbreak & quarantine query",
+        "疫情与检疫查询",
+    ),
+    "explore_query": (
+        "Explore by dimension",
+        "按维度探索",
+    ),
+    "job_status": (
+        "Check a job's status",
+        "查询任务状态",
+    ),
+    "docking_catalog": (
+        "Docking receptor/ligand catalog",
+        "对接受体/配体目录",
+    ),
+    "sra_query": (
+        "SRA virus–host surveillance query",
+        "SRA 病毒-宿主监测查询",
+    ),
+    "temporal_signal": (
+        "Temporal signal diagnostics (EvoTempo Mantel + RTT)",
+        "时间信号诊断（EvoTempo Mantel + RTT）",
+    ),
+    "tdrp_analysis": (
+        "TDRP diagnostics (DeepPoW Mode A)",
+        "TDRP 时间依赖速率诊断（DeepPoW Mode A）",
+    ),
     "unsupported": (
         "No allow-listed tool matches this request",
         "没有匹配的受控工具",
@@ -708,13 +1050,109 @@ _TASK_STEPS = {
     "classify_contigs": (
         [
             "Validate the submitted FASTA contigs.",
-            "Submit them to the local Metabuli classification service.",
+            "Submit them to the local Identify classification service.",
             "Return a classification job id that can be tracked on the Virus-Identify page.",
         ],
         [
             "校验提交的 FASTA contigs。",
-            "提交到本地 Metabuli 分类服务。",
+            "提交到本地 Identify 分类服务。",
             "返回可在病毒鉴定页面跟踪的任务 ID。",
+        ],
+    ),
+    "taxablast": (
+        [
+            "Validate the submitted FASTA and choose the BLAST task.",
+            "Submit it to the local ICTV TaxaBLAST job service.",
+            "Return a job id, status URL and result download link.",
+        ],
+        [
+            "校验 FASTA 并选择 BLAST 任务类型。",
+            "提交到本地 ICTV TaxaBLAST 任务服务。",
+            "返回任务 ID、状态链接与结果下载链接。",
+        ],
+    ),
+    "evolution": (
+        [
+            "Validate 3–50 accessions or the submitted FASTA.",
+            "Submit the job to the local MAFFT + FastTree + TreeTime service.",
+            "Return a job id and links to the dated tree / migration result.",
+        ],
+        [
+            "校验 3–50 个 accession 或提交的 FASTA。",
+            "提交到本地 MAFFT + FastTree + TreeTime 服务。",
+            "返回任务 ID 与年代树/迁移结果链接。",
+        ],
+    ),
+    "virus_profile": (
+        [
+            "Resolve the virus name against the 2026-12 profile index.",
+            "Read the local profile bundle: AI Summary, diseases, quarantine, outbreaks, control.",
+            "Return structured rows plus profile / static-page / Explore links.",
+        ],
+        [
+            "把病毒名解析到 2026-12 档案索引。",
+            "读取本地档案：AI 综述、病害、检疫、疫情、防控。",
+            "返回结构化记录与档案/实体页/Explore 链接。",
+        ],
+    ),
+    "surveillance_query": (
+        [
+            "Parse the virus / country / query filters.",
+            "Filter the local official-outbreak and quarantine-status tables.",
+            "Return official events, quarantine rows and source links.",
+        ],
+        [
+            "解析病毒/国家/查询条件。",
+            "筛选本地官方疫情表与检疫状态表。",
+            "返回官方事件、检疫记录与来源链接。",
+        ],
+    ),
+    "explore_query": (
+        [
+            "Detect the requested Explore dimension.",
+            "Read the local explore_index.json aggregates.",
+            "Return top rows, totals and the dimension-page link.",
+        ],
+        [
+            "识别请求的 Explore 维度。",
+            "读取本地 explore_index.json 汇总。",
+            "返回 Top 行、总量与维度页链接。",
+        ],
+    ),
+    "job_status": (
+        [
+            "Parse the job id and service.",
+            "Query the fixed local job-status endpoint.",
+            "Return status, progress and result links (no new job).",
+        ],
+        [
+            "解析任务 ID 与服务。",
+            "查询固定本地任务状态接口。",
+            "返回状态、进度与结果链接（不创建新任务）。",
+        ],
+    ),
+    "docking_catalog": (
+        [
+            "Parse the receptor/ligand query.",
+            "Search the local docking catalog on :8700.",
+            "Return totals and top catalog entries (no docking job).",
+        ],
+        [
+            "解析受体/配体查询。",
+            "检索 :8700 的本地对接目录。",
+            "返回总量与 Top 条目（不启动对接任务）。",
+        ],
+    ),
+    "sra_query": (
+        [
+            "Resolve the virus name and rank (species/genus/family).",
+            "Query the local SRA virus–host or taxon-summary table.",
+            "Return matching runs/hosts and the SRA page link.",
+        ],
+        [
+            "解析病毒名与分类层级（种/属/科）。",
+            "查询本地 SRA 病毒-宿主或分类汇总表。",
+            "返回匹配 runs/宿主与 SRA 页面链接。",
         ],
     ),
     "knowledge_query": (
@@ -741,6 +1179,30 @@ _TASK_STEPS = {
             "如有需要，向知识服务请求网页证据。",
             "在证据台账上执行确定性充分性检查。",
             "仅依据已确认证据，组装带引用的 Markdown 答案。",
+        ],
+    ),
+    "temporal_signal": (
+        [
+            "Check the vgv job id and that TreeTime dating is done.",
+            "Call the fixed Evolution API temporal stage (EvoTempo Mantel + RTT).",
+            "Return r/p, R²/clock rate and result download links.",
+        ],
+        [
+            "校验 vgv 任务 ID 及 TreeTime 定年结果是否就绪。",
+            "调用固定 Evolution API 时间信号阶段（EvoTempo Mantel + RTT）。",
+            "返回 r/p、R²/分子钟速率与结果下载链接。",
+        ],
+    ),
+    "tdrp_analysis": (
+        [
+            "Check the vgv job id and that TreeTime dating is done.",
+            "Call the fixed Evolution API temporal stage (DeepPoW Mode A).",
+            "Return mu0/mu_infty/k, Delta AIC/BIC, robustness and traffic-light status.",
+        ],
+        [
+            "校验 vgv 任务 ID 及 TreeTime 定年结果是否就绪。",
+            "调用固定 Evolution API 时间/TDRP 阶段（DeepPoW Mode A）。",
+            "返回 μ0/μ∞/k、ΔAIC/BIC、稳健性与红黄绿状态。",
         ],
     ),
     "unsupported": (
@@ -787,10 +1249,13 @@ def extract_dataset_host(message: str) -> str:
     return ""
 
 
-def _build_plan(message: str, context: str, cfg: Dict[str, Any]) -> Dict[str, Any]:
-    task_type = route_intent(message)
+def _build_plan(message: str, context: str, cfg: Dict[str, Any],
+                page_url: str = "") -> Dict[str, Any]:
+    page_species = _page_species(page_url) if page_url else ""
+    task_type = route_intent(message, bool(page_species))
     species = extract_species(message) if task_type == "species_lookup" else ""
-    fasta = extract_fasta(message) if task_type in ("primer_design", "classify_contigs") else ""
+    fasta = extract_fasta(message) if task_type in (
+        "primer_design", "classify_contigs", "taxablast", "evolution") else ""
     if fasta and len(fasta.encode("utf-8")) > cfg["max_fasta"]:
         raise AgentInputError(
             "FASTA in the message exceeds PVDB_AGENT_MAX_FASTA (%d bytes)" % cfg["max_fasta"]
@@ -894,6 +1359,171 @@ def _build_plan(message: str, context: str, cfg: Dict[str, Any]) -> Dict[str, An
         if fasta:
             notes_en.append("FASTA detected in the message (%d bytes)." % len(fasta.encode("utf-8")))
             notes_zh.append("消息中检测到 FASTA（%d 字节）。" % len(fasta.encode("utf-8")))
+
+    elif task_type == "taxablast":
+        blast_task = detect_blast_task(message)
+        params = {"sequence": fasta, "blast_task": blast_task,
+                  "max_target_seqs": 25}
+        public_params = {"blast_task": blast_task, "max_target_seqs": 25}
+        notes_en.append(
+            "Submits the FASTA to the local ICTV TaxaBLAST service "
+            "(1,000+ records, %s) and returns a trackable job id. "
+            "Nothing is submitted until you press Run." % blast_task)
+        notes_zh.append(
+            "把 FASTA 提交到本地 ICTV TaxaBLAST 服务（%s），返回可跟踪的任务 ID；"
+            "按下“运行”前不会提交任何内容。" % blast_task)
+        if fasta:
+            notes_en.append("FASTA detected in the message (%d bytes)." % len(fasta.encode("utf-8")))
+            notes_zh.append("消息中检测到 FASTA（%d 字节）。" % len(fasta.encode("utf-8")))
+        else:
+            notes_en.append("Paste a FASTA at run time; the service needs at least one sequence.")
+            notes_zh.append("运行时粘贴 FASTA；服务至少需要一条序列。")
+
+    elif task_type == "evolution":
+        accessions = extract_accessions(message)
+        params = {"accessions": ",".join(accessions), "sequence": fasta,
+                  "treetime": True,
+                  "title": "Agent TreeTime job"}
+        public_params = {"accessions": ",".join(accessions[:12]),
+                         "accessions_count": len(accessions),
+                         "treetime": True}
+        notes_en.append(
+            "Submits 3–50 accessions (or a FASTA) to the local MAFFT + FastTree + "
+            "TreeTime service. The result includes a dated tree, RTT and "
+            "migration map; nothing is submitted until you press Run.")
+        notes_zh.append(
+            "把 3–50 个 accession（或 FASTA）提交到本地 MAFFT + FastTree + TreeTime "
+            "服务，返回年代树、RTT 与迁移地图；按下“运行”前不会提交任何内容。")
+        if accessions:
+            notes_en.append("%d accession(s) detected." % len(accessions))
+            notes_zh.append("检测到 %d 个 accession。" % len(accessions))
+        elif not fasta:
+            notes_en.append("Include at least 3 accessions (e.g. 'accessions: NC_001, MW123...').")
+            notes_zh.append("请至少提供 3 个 accession（如“accessions: NC_001, MW123...”）。")
+
+    elif task_type in ("temporal_signal", "tdrp_analysis"):
+        m = re.search(r"\b(vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8})\b", message)
+        job_id = m.group(1) if m else ""
+        params = {"job_id": job_id}
+        public_params = {"job_id": job_id}
+        if task_type == "temporal_signal":
+            notes_en.append(
+                "Runs EvoTempo Mantel test + root-to-tip regression on an existing "
+                "Evolution Analysis job that already has TreeTime dating done. "
+                "Server-side R; no BEAST required. Read/write stays inside the job.")
+            notes_zh.append(
+                "在已有进化分析任务上运行 EvoTempo Mantel 检验与根到叶回归"
+                "（需已完成 TreeTime 定年）；服务端 R，无需 BEAST。")
+        else:
+            notes_en.append(
+                "Runs DeepPoW Mode A TDRP diagnostics on an existing Evolution "
+                "Analysis job using TreeTime branch rates; BEAST relaxed-clock "
+                "rates are preferred for definitive inference.")
+            notes_zh.append(
+                "在已有进化分析任务上运行 DeepPoW Mode A（TDRP 诊断），使用 "
+                "TreeTime 分支速率；确定性结论建议使用 BEAST 松弛钟速率。")
+        if not job_id:
+            notes_en.append("No vgv_ job id detected; include the job id "
+                            "(vgv_YYYYMMDD_HHMMSS_xxxxxxxx).")
+            notes_zh.append("未识别到 vgv_ 任务 ID；请附上任务 ID"
+                            "（vgv_YYYYMMDD_HHMMSS_xxxxxxxx）。")
+
+    elif task_type == "virus_profile":
+        species = _resolve_species_name(message) or _page_species(page_url)
+        params = {"query": message, "species": species}
+        public_params = {"query": message[:300], "species": species}
+        notes_en.append(
+            "Reads the local 2026-12 virus profile: AI Summary availability, "
+            "disease links, quarantine rows, official outbreaks and control "
+            "strategies. Read-only; no network.")
+        notes_zh.append(
+            "读取本地 2026-12 病毒档案：AI 综述可用性、关联病害、检疫记录、"
+            "官方疫情与防控策略；只读、不联网。")
+        if not species:
+            notes_en.append("No species detected; include a virus name (common name, ICTV or acronym).")
+            notes_zh.append("未识别到物种；请提供病毒名（常用名、ICTV 名或缩写）。")
+
+    elif task_type == "surveillance_query":
+        species = _resolve_species_name(message) or _page_species(page_url)
+        params = {"query": message, "species": species, "country": "", "limit": 10}
+        public_params = {"query": message[:300], "species": species, "limit": 10}
+        notes_en.append(
+            "Filters the local official-outbreak table and quarantine-status "
+            "table (virus × jurisdiction). Read-only; no network.")
+        notes_zh.append(
+            "筛选本地官方疫情事件表与检疫状态表（病毒 × 辖区）；只读、不联网。")
+        if not species:
+            notes_en.append("No virus detected; the query text is used to filter titles and countries.")
+            notes_zh.append("未识别到病毒名；将用查询文本过滤标题与国家。")
+
+    elif task_type == "explore_query":
+        dim = detect_explore_dimension(message)
+        params = {"dimension": dim, "query": message, "limit": 10}
+        public_params = {"dimension": dim or "overview", "limit": 10}
+        notes_en.append(
+            "Queries the local 11-dimension Explore index (taxonomy, structure, "
+            "molecular type, time, country, host, symptom, vector, transmission, "
+            "control, quarantine) and returns top aggregates. Read-only; no network.")
+        notes_zh.append(
+            "查询本地 11 维 Explore 索引（科属、节段、分子类型、时间、国家、宿主、症状、"
+            "媒介、传播、管控、检疫），返回 Top 汇总；只读、不联网。")
+        if not dim:
+            notes_en.append("No single dimension detected; an overview of all dimensions is returned.")
+            notes_zh.append("未识别到单一维度；将返回全部维度概览。")
+
+    elif task_type == "job_status":
+        job_id, service = extract_job_status_params(message)
+        params = {"job_id": job_id, "service": service}
+        public_params = {"job_id": job_id, "service": service or "auto"}
+        notes_en.append(
+            "Reads the fixed local job-status endpoint (TaxaBLAST :5031, "
+            "evolution :8072, docking :8700). Read-only; no job is created.")
+        notes_zh.append(
+            "读取本地固定任务状态接口（TaxaBLAST :5031、进化 :8072、对接 :8700）；"
+            "只读，不创建新任务。")
+        if not job_id:
+            notes_en.append("No job id detected; include the id shown after submission.")
+            notes_zh.append("未识别到任务 ID；请附上提交后返回的 ID。")
+
+    elif task_type == "sra_query":
+        species = _resolve_species_name(message) or _page_species(page_url)
+        rank = "species"
+        if re.search(r"\bfamily\b|科", message, re.IGNORECASE):
+            rank = "family"
+        elif re.search(r"\bgenus\b|属", message, re.IGNORECASE):
+            rank = "genus"
+        side = ""
+        if re.search(r"\bplant\b|宿主|植物", message, re.IGNORECASE):
+            side = "plant"
+        elif re.search(r"\binsect\b|媒介|昆虫", message, re.IGNORECASE):
+            side = "insect"
+        params = {"query": message, "species": species, "rank": rank,
+                  "side": side, "limit": 10}
+        public_params = {"species": species, "rank": rank,
+                         "side": side or "virus", "limit": 10}
+        notes_en.append(
+            "Queries the local SRA surveillance SQLite tables (virus–host runs, "
+            "plant/insect taxon summaries). Read-only; no SRA download is started.")
+        notes_zh.append(
+            "查询本地 SRA 监测 SQLite 表（病毒-宿主 runs、植物/昆虫分类汇总）；"
+            "只读，不启动 SRA 下载。")
+        if not species:
+            notes_en.append("No virus detected; the query text is used as a name filter.")
+            notes_zh.append("未识别到病毒名；将用查询文本作为名称过滤。")
+
+    elif task_type == "docking_catalog":
+        low = message.lower()
+        kind = "ligands" if ("ligand" in low or "配体" in message) else "receptors"
+        params = {"query": message, "kind": kind, "limit": 10}
+        public_params = {"kind": kind, "limit": 10}
+        notes_en.append(
+            "Searches the local docking catalog (%s) on :8700; read-only, "
+            "no docking job is started." % kind)
+        notes_zh.append(
+            "检索本地对接目录（%s，:8700）；只读，不启动对接任务。" % kind)
+        if not extract_species(message) and not re.search(r"[A-Za-z0-9]{4,}", message):
+            notes_en.append("Include a receptor/ligand name or accession to narrow the catalog.")
+            notes_zh.append("请提供受体/配体名称或 accession 以缩小目录范围。")
 
     elif task_type == "knowledge_query":
         query, truncated = _truncate_query(message)
@@ -1126,7 +1756,7 @@ def _run_find_virus(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, An
 def _run_species_lookup(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
     db_path: Path = cfg["primer_db"]
     query = str(params.get("query") or "")
-    species = str(params.get("species") or "").strip() or extract_species(query)
+    species = str(params.get("species") or "").strip() or _resolve_species_name(query)
     species = _clean_species(species)
     onekp_virus, onekp_host = extract_onekp_pair(query)
     if not species and onekp_virus:
@@ -1357,27 +1987,468 @@ def _run_classify_contigs(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[s
     fasta_bytes = _prepare_fasta(sequence, cfg)
     try:
         resp = requests.post(
-            METABULI_URL,
+            IDENTIFY_URL,
             files={"file": ("agent_contigs.fasta", fasta_bytes, "text/plain")},
             timeout=HTTP_TIMEOUT,
         )
     except Exception as exc:
-        raise AgentUpstreamError("metabuli service unreachable: %s" % _safe_error(exc))
+        raise AgentUpstreamError("identify service unreachable: %s" % _safe_error(exc))
     data = _upstream_json(resp)
     job_id = str(data.get("job_id") or "").strip()
     if resp.status_code != 200 or not job_id:
         detail = _safe_error(data.get("error") or resp.text, 200)
         raise AgentUpstreamError(
-            "metabuli service returned HTTP %s: %s" % (resp.status_code, detail)
+            "identify service returned HTTP %s: %s" % (resp.status_code, detail)
         )
     return {
         "job_id": job_id,
         "status": str(data.get("status") or "queued"),
         "tools": data.get("tool"),
         "links": {
-            "page": "/metabuli/",
-            "status": "/metabuli/status/" + quote(job_id, safe=""),
+            "page": "/identify/",
+            "status": "/identify/status/" + quote(job_id, safe=""),
         },
+    }
+
+
+_LOCAL_JSON_CACHE: Dict[str, Tuple[float, Any]] = {}
+
+
+def _pipeline_file(rel: str) -> Optional[Path]:
+    for base in (Path(__file__).resolve().parent.parent,
+                 Path("/opt/plant_virus_db/plant_virus_db_pipeline")):
+        p = base / rel
+        if p.exists():
+            return p
+    return None
+
+
+def _load_local_json(rel: str) -> Any:
+    """mtime-cached read of a local pipeline JSON (no network)."""
+    p = _pipeline_file(rel)
+    if p is None:
+        raise AgentUpstreamError("local dataset missing: %s" % rel, 503)
+    try:
+        mtime = p.stat().st_mtime
+    except OSError as exc:
+        raise AgentUpstreamError("local dataset unreadable: %s" % _safe_error(exc), 503)
+    hit = _LOCAL_JSON_CACHE.get(str(p))
+    if hit and hit[0] == mtime:
+        return hit[1]
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise AgentUpstreamError("local dataset parse failed: %s" % _safe_error(exc), 503)
+    if len(_LOCAL_JSON_CACHE) > 24:
+        _LOCAL_JSON_CACHE.clear()
+    _LOCAL_JSON_CACHE[str(p)] = (mtime, data)
+    return data
+
+
+def _http_json(method: str, url: str, **kwargs) -> Any:
+    if requests is None:
+        raise AgentUpstreamError("python-requests is not installed on the server.")
+    try:
+        resp = requests.request(method, url, timeout=kwargs.pop("timeout", HTTP_TIMEOUT), **kwargs)
+    except Exception as exc:
+        raise AgentUpstreamError("upstream service unreachable: %s" % _safe_error(exc))
+    try:
+        data = resp.json()
+    except Exception:
+        data = None
+    if resp.status_code >= 400:
+        detail = ""
+        if isinstance(data, dict):
+            detail = str(data.get("error") or data.get("detail") or "")
+        raise AgentUpstreamError(
+            "upstream service returned HTTP %s: %s"
+            % (resp.status_code, _safe_error(detail or resp.text, 200)),
+            resp.status_code if resp.status_code in (400, 429, 503) else 502,
+        )
+    return data
+
+
+def _run_taxablast(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    sequence = params.get("sequence") or params.get("fasta") or ""
+    fasta_bytes = _prepare_fasta(sequence, cfg)
+    task = str(params.get("blast_task") or "blastn").strip().lower()
+    if task not in _BLAST_TASKS:
+        raise AgentInputError("blast_task must be one of: " + ", ".join(_BLAST_TASKS))
+    try:
+        max_target = int(params.get("max_target_seqs") or 25)
+    except (TypeError, ValueError):
+        max_target = 25
+    max_target = max(1, min(500, max_target))
+    data = _http_json(
+        "POST", TAXABLAST_SUBMIT_URL,
+        files={"files": ("agent_query.fasta", fasta_bytes, "text/plain")},
+        data={"task": task, "max_target_seqs": str(max_target),
+              "max_hsps": "25", "name": "Agent TaxaBLAST"},
+        timeout=30,
+    )
+    job = (data or {}).get("job") or {}
+    job_id = str(job.get("id") or (data or {}).get("job_id") or "").strip()
+    if not job_id:
+        raise AgentUpstreamError("TaxaBLAST returned no job id")
+    return {
+        "job_id": job_id,
+        "status": str(job.get("status") or "queued"),
+        "blast_task": task,
+        "sequence_count": job.get("sequence_count"),
+        "links": {
+            "page": "/taxablast/?job=" + quote(job_id, safe=""),
+            "status": "/taxablast/api/jobs/" + quote(job_id, safe=""),
+            "download": "/taxablast/api/jobs/" + quote(job_id, safe="") + "/download.zip",
+        },
+    }
+
+
+def _run_evolution(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    accessions_raw = str(params.get("accessions") or "").strip()
+    accessions = [a.strip() for a in re.split(r"[\s,;]+", accessions_raw) if a.strip()]
+    fasta = str(params.get("sequence") or params.get("fasta") or "").strip()
+    if not accessions and not fasta:
+        raise AgentInputError("Provide 3–50 accessions or a FASTA.")
+    if accessions:
+        if len(accessions) < 3:
+            raise AgentInputError("At least 3 accessions are required.")
+        if len(accessions) > 50:
+            raise AgentInputError("At most 50 accessions are allowed.")
+        for acc in accessions:
+            if not re.fullmatch(r"[A-Za-z0-9_.\-]{3,40}", acc):
+                raise AgentInputError("Invalid accession: %s" % acc[:40])
+    payload: Dict[str, Any] = {
+        "treetime": bool(params.get("treetime", True)),
+        "title": str(params.get("title") or "Agent TreeTime job")[:120],
+    }
+    if fasta:
+        payload["fasta"] = fasta
+    else:
+        payload["accessions"] = accessions
+    data = _http_json("POST", EVOLUTION_SUBMIT_URL, json=payload, timeout=30)
+    job_id = str((data or {}).get("job_id") or "").strip()
+    if not job_id:
+        raise AgentUpstreamError("evolution service returned no job id")
+    return {
+        "job_id": job_id,
+        "status": str((data or {}).get("status") or "queued"),
+        "accessions_count": len(accessions) if accessions else None,
+        "treetime": payload["treetime"],
+        "links": {
+            "page": "/tools/evolution/?jobID=" + quote(job_id, safe=""),
+            "status": "/tools/evolution/api/jobs/" + quote(job_id, safe=""),
+        },
+    }
+
+
+def _run_virus_profile(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    query = str(params.get("query") or "")
+    species = _clean_species(str(params.get("species") or "")) or _resolve_species_name(query)
+    if not species:
+        raise AgentInputError("A virus name is required (common name, ICTV name or acronym).")
+    try:
+        import species_profile
+        profile = species_profile.get_profile(species) or {}
+        bundle = profile.get("bundle") or species_profile.virus_bundle(species) or {}
+    except Exception as exc:
+        raise AgentUpstreamError("local virus profile unavailable: %s" % _safe_error(exc), 503)
+    if not bundle:
+        return {
+            "available": False,
+            "species": species,
+            "reason": "no 2026-12 profile bundle for this name",
+            "links": {"page": "/viruspage/?name=" + quote(species, safe="")},
+        }
+    return {
+        "available": True,
+        "species": species,
+        "matched_name": profile.get("matched_name") or bundle.get("name"),
+        "taxonomy": profile.get("taxonomy") or {},
+        "hosts": (profile.get("hosts") or [])[:10],
+        "vectors": (profile.get("vectors") or [])[:10],
+        "bundle": bundle,
+        "links": {
+            "page": bundle.get("page") or ("/viruspage/?name=" + quote(species, safe="")),
+            "static_page": bundle.get("static_page") or "",
+            "diseases": "/diseases/?virus=" + quote(bundle.get("name") or species, safe=""),
+            "regulatory": "/regulatory/?virus=" + quote(bundle.get("name") or species, safe=""),
+            "alerts": "/alerts/?virus=" + quote(bundle.get("name") or species, safe=""),
+            "explore": "/explore/",
+        },
+    }
+
+
+def _surveillance_needles(species: str) -> List[str]:
+    needles = []
+    sp = (species or "").strip().lower()
+    if sp:
+        needles.append(sp)
+    try:
+        import species_profile
+        bundle = species_profile.virus_bundle(species) if species else {}
+        for key in ("name", "ictv"):
+            val = (bundle.get(key) or "").strip().lower()
+            if val and val not in needles:
+                needles.append(val)
+    except Exception:
+        pass
+    return needles
+
+
+def _run_surveillance_query(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    query = str(params.get("query") or "").strip()
+    species = _clean_species(str(params.get("species") or "")) or _resolve_species_name(query)
+    country = str(params.get("country") or "").strip().lower()
+    try:
+        limit = int(params.get("limit") or 10)
+    except (TypeError, ValueError):
+        limit = 10
+    limit = max(1, min(50, limit))
+    needles = _surveillance_needles(species)
+    tokens = [t.lower() for t in re.findall(r"[A-Za-z\u4e00-\u9fff]{3,}", query)][:12]
+    stop = {"the", "and", "for", "with", "from", "which", "what", "latest", "show",
+            "list", "outbreak", "outbreaks", "quarantine", "status", "virus", "viruses",
+            "record", "records", "country", "countries", "plant", "please", "about"}
+    tokens = [t for t in tokens if t not in stop and t not in needles]
+
+    def match_text(hay: str) -> bool:
+        low = (hay or "").lower()
+        if needles and any(n in low for n in needles):
+            return True
+        if not needles and tokens and any(t in low for t in tokens):
+            return True
+        return False
+
+    outbreaks = []
+    try:
+        rows = _load_local_json("docs/data/outbreak_context.json")
+        for e in rows if isinstance(rows, list) else []:
+            if e.get("tier") not in ("official_alert", "official_report"):
+                continue
+            hay = " ".join(str(e.get(k) or "") for k in
+                           ("title", "pest_name_raw", "virus_ictv_name", "country_raw",
+                            "country_iso3", "summary"))
+            if country and country not in hay.lower():
+                continue
+            if needles or tokens:
+                if not match_text(hay):
+                    continue
+            elif country:
+                pass
+            else:
+                continue
+            outbreaks.append({
+                "date": e.get("date") or e.get("date_published") or "",
+                "country": e.get("country_raw") or e.get("country_iso3") or "",
+                "tier": e.get("tier"),
+                "source": e.get("source_name") or e.get("source_id") or "",
+                "virus": e.get("virus_ictv_name") or "",
+                "title": (e.get("title") or "")[:200],
+                "url": e.get("source_url") or "",
+            })
+    except AgentUpstreamError:
+        rows = []
+    outbreaks.sort(key=lambda r: r.get("date") or "", reverse=True)
+
+    regulations = []
+    try:
+        rows = _load_local_json("docs/data/virus_regulatory_status.json")
+        for r in rows if isinstance(rows, list) else []:
+            hay = " ".join(str(r.get(k) or "") for k in
+                           ("virus_ictv_name", "virus_name_raw", "jurisdiction_name",
+                            "status_raw", "status_group", "authority"))
+            if country and country not in hay.lower():
+                continue
+            if needles and not any(n in hay.lower() for n in needles):
+                continue
+            if not needles and tokens and not any(t in hay.lower() for t in tokens):
+                continue
+            if not needles and not tokens and not country:
+                continue
+            regulations.append({
+                "virus": r.get("virus_ictv_name") or r.get("virus_name_raw") or "",
+                "jurisdiction": r.get("jurisdiction_name") or r.get("iso3") or "",
+                "status": r.get("status_raw") or r.get("status_group") or "",
+                "authority": r.get("authority") or "",
+                "year": r.get("year") or str(r.get("effective_date") or "")[:4],
+                "source_url": r.get("source_url") or "",
+            })
+    except AgentUpstreamError:
+        rows = []
+
+    return {
+        "species": species,
+        "country": country,
+        "outbreak_total": len(outbreaks),
+        "regulation_total": len(regulations),
+        "outbreaks": outbreaks[:limit],
+        "regulations": regulations[:limit],
+        "links": {
+            "alerts": "/alerts/?q=" + quote(species or query[:80], safe=""),
+            "regulatory": "/regulatory/?q=" + quote(species or country or query[:80], safe=""),
+            "explore_control": "/explore/control/",
+            "explore_quarantine": "/explore/quarantine/",
+        },
+    }
+
+
+def _run_explore_query(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    dimension = str(params.get("dimension") or "").strip()
+    if dimension not in _EXPLORE_DIMENSIONS:
+        dimension = detect_explore_dimension(str(params.get("query") or ""))
+    try:
+        limit = int(params.get("limit") or 10)
+    except (TypeError, ValueError):
+        limit = 10
+    limit = max(1, min(50, limit))
+    data = _load_local_json("docs/data/explore/explore_index.json")
+    dims = (data or {}).get("dimensions") or {}
+    if not dimension or dimension not in dims:
+        return {
+            "dimension": "",
+            "totals": (data or {}).get("totals") or {},
+            "dimensions": [{
+                "key": k,
+                "title": v.get("title_en") or k,
+                "title_zh": v.get("title_zh") or k,
+                "desc": v.get("desc_en") or "",
+                "rows": len(v.get("rows") or []),
+            } for k, v in dims.items()],
+            "links": {"page": "/explore/"},
+        }
+    d = dims[dimension]
+    rows = []
+    for r in (d.get("rows") or [])[:limit]:
+        rows.append({
+            "label": r.get("label") or "",
+            "iso3": r.get("iso3") or "",
+            "value": r.get("value"),
+            "value2": r.get("value2"),
+            "value3": r.get("value3"),
+            "tags": (r.get("tags") or [])[:5],
+            "examples": (r.get("examples") or [])[:5],
+        })
+    slug = _EXPLORE_DIMENSIONS[dimension][0]
+    return {
+        "dimension": dimension,
+        "title": d.get("title_en") or dimension,
+        "title_zh": d.get("title_zh") or dimension,
+        "description": d.get("desc_en") or "",
+        "totals": (data or {}).get("totals") or {},
+        "rows": rows,
+        "links": {"page": "/explore/" + slug + "/"},
+    }
+
+
+def _run_job_status(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    job_id = str(params.get("job_id") or "").strip()
+    if not job_id:
+        raise AgentInputError("A job id is required.")
+    service = str(params.get("service") or "").strip().lower()
+    services = [service] if service in ("taxablast", "evolution", "docking") else \
+        ["taxablast", "evolution", "docking"]
+    last_error = ""
+    for svc in services:
+        try:
+            if svc == "taxablast":
+                data = _http_json("GET", TAXABLAST_STATUS_URL + quote(job_id, safe=""))
+                job = (data or {}).get("job") or {}
+                return {
+                    "service": svc, "job_id": job_id,
+                    "status": job.get("status") or "",
+                    "title": job.get("name") or "",
+                    "message": job.get("message") or "",
+                    "created": job.get("created"), "updated": job.get("updated"),
+                    "links": {
+                        "page": "/taxablast/?job=" + quote(job_id, safe=""),
+                        "status": "/taxablast/api/jobs/" + quote(job_id, safe=""),
+                        "download": "/taxablast/api/jobs/" + quote(job_id, safe="") + "/download.zip",
+                    },
+                }
+            if svc == "evolution":
+                data = _http_json("GET", EVOLUTION_STATUS_URL + quote(job_id, safe=""))
+                return {
+                    "service": svc, "job_id": job_id,
+                    "status": (data or {}).get("state") or (data or {}).get("status") or "",
+                    "title": (data or {}).get("title") or "",
+                    "message": (data or {}).get("message") or "",
+                    "stage": (data or {}).get("stage") or "",
+                    "links": {
+                        "page": "/tools/evolution/?jobID=" + quote(job_id, safe=""),
+                        "status": "/tools/evolution/api/jobs/" + quote(job_id, safe=""),
+                    },
+                }
+            data = _http_json("GET", DOCKING_STATUS_URL + quote(job_id, safe=""))
+            return {
+                "service": svc, "job_id": job_id,
+                "status": (data or {}).get("status") or "",
+                "kind": (data or {}).get("kind") or "",
+                "scores": ((data or {}).get("scores") or [])[:5],
+                "links": {"page": "/docking/", "status": "/docking-api/api/job/" + quote(job_id, safe="")},
+            }
+        except AgentUpstreamError as exc:
+            last_error = str(exc)
+            continue
+    raise AgentUpstreamError("job not found or service unavailable: %s" % _safe_error(last_error, 200))
+
+
+def _run_sra_query(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    species = _clean_species(str(params.get("species") or "")) or \
+        _resolve_species_name(str(params.get("query") or ""))
+    rank = str(params.get("rank") or "species").lower()
+    if rank not in ("species", "genus", "family"):
+        rank = "species"
+    side = str(params.get("side") or "").lower()
+    if side not in ("plant", "insect"):
+        side = ""
+    try:
+        limit = int(params.get("limit") or 10)
+    except (TypeError, ValueError):
+        limit = 10
+    limit = max(1, min(50, limit))
+    if side:
+        data = _http_json("GET", SRA_API_URL + side,
+                          params={"level": rank, "q": species, "limit": limit},
+                          timeout=15)
+    else:
+        data = _http_json("GET", SRA_API_URL + "virus",
+                          params={"rank": rank, "q": species, "limit": limit},
+                          timeout=15)
+    rows = (data or {}).get("rows") or []
+    return {
+        "species": species,
+        "rank": rank,
+        "side": side or "virus",
+        "total": (data or {}).get("total", len(rows)),
+        "rows": rows[:limit],
+        "links": {
+            "page": "/sra/virus" if not side else "/sra/",
+            "overview": "/sra/",
+        },
+    }
+
+
+def _run_docking_catalog(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    kind = str(params.get("kind") or "receptors").strip().lower()
+    if kind not in ("receptors", "ligands"):
+        kind = "receptors"
+    q = str(params.get("query") or "").strip()
+    if len(q) > 60:
+        q = extract_species(q) or q[:60]
+    try:
+        limit = int(params.get("limit") or 10)
+    except (TypeError, ValueError):
+        limit = 10
+    limit = max(1, min(50, limit))
+    data = _http_json("GET", DOCKING_CATALOG_URL + kind,
+                      params={"q": q, "limit": limit}, timeout=10)
+    items = (data or {}).get("items") or []
+    return {
+        "kind": kind,
+        "query": q,
+        "total": (data or {}).get("total", len(items)),
+        "items": items[:limit],
+        "links": {"page": "/docking/"},
     }
 
 
@@ -1435,7 +2506,7 @@ def _run_knowledge_query(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[st
 # 只做本地文件筛选与下载，不接受 URL / SQL / 路径参数。
 _REF_CACHE = {"mtime": None, "header": [], "rows": []}
 _EXPORT_MAX_ROWS = 5000
-METABULI_BASE = "http://127.0.0.1:5004"
+IDENTIFY_BASE = "http://127.0.0.1:5004"
 
 _RE_DATASET = re.compile(
     r"(?:导出|下载|export|download)[^。！？\n]{0,48}"
@@ -1651,11 +2722,11 @@ def _export_endpoint():
     )
 
 
-def _metabuli_get(path: str):
+def _identify_get(path: str):
     if requests is None:
         return None
     try:
-        r = requests.get(METABULI_BASE + path, timeout=HTTP_TIMEOUT)
+        r = requests.get(IDENTIFY_BASE + path, timeout=HTTP_TIMEOUT)
         if r.status_code == 200:
             return r.json()
     except Exception:
@@ -1666,15 +2737,15 @@ def _metabuli_get(path: str):
 def _classify_result_endpoint(job_id):
     if not re.match(r"^[A-Za-z0-9_-]{1,64}$", str(job_id or "")):
         return _error_response("invalid_job_id", "Invalid job id.", 400)
-    status = _metabuli_get("/metabuli/status/" + quote(job_id, safe=""))
+    status = _identify_get("/identify/status/" + quote(job_id, safe=""))
     if not status:
         return _error_response("not_found", "Classification job not found.", 404)
     st = str(status.get("status") or "")
     if st not in ("done", "no_result", "failed", "timeout"):
         return _json_response({"status": st, "done": False,
                                "message": "Job is still running."})
-    report = _metabuli_get("/metabuli/report/" + quote(job_id, safe="")) or []
-    classes = _metabuli_get("/metabuli/classifications/" + quote(job_id, safe="")) or []
+    report = _identify_get("/identify/report/" + quote(job_id, safe="")) or []
+    classes = _identify_get("/identify/classifications/" + quote(job_id, safe="")) or []
     items = []
     for r in report[:12]:
         try:
@@ -1705,9 +2776,66 @@ def _classify_result_endpoint(job_id):
     if rows:
         blocks.append({"type": "table", "title": "Contig 命中（Top）",
                        "columns": ["Contig", "Taxon", "Rank", "Score"], "rows": rows})
-    summary = (f"Metabuli job {job_id}: status={st}; top taxon {top}; "
+    summary = (f"Identify job {job_id}: status={st}; top taxon {top}; "
                f"{total} reads/contigs in the top report rows.")
     return _json_response({"status": st, "done": True, "summary": summary, "blocks": blocks})
+
+
+def _run_phylo_temporal(params: Dict[str, Any], mode: str) -> Dict[str, Any]:
+    job_id = str(params.get("job_id") or "").strip()
+    if not re.fullmatch(r"vgv_[0-9]{8}_[0-9]{6}_[0-9a-f]{8}", job_id):
+        raise AgentInputError("A valid vgv_ job id is required.")
+    base = EVOLUTION_TEMPORAL_URL + quote(job_id, safe="")
+    doc = _http_json("GET", base + "/temporal", timeout=20)
+    if not (isinstance(doc, dict) and doc.get("ok")):
+        status = str((doc or {}).get("status") or "")
+        if status != "running":
+            _http_json("POST", base + "/temporal", json={}, timeout=20)
+        deadline = time.time() + 90
+        doc = None
+        while time.time() < deadline:
+            time.sleep(2)
+            st = _http_json("GET", base, timeout=15)
+            ts = ((st or {}).get("stages") or {}).get("temporal")
+            if ts == "done":
+                doc = _http_json("GET", base + "/temporal", timeout=20)
+                break
+            if ts == "error":
+                raise AgentUpstreamError(
+                    "temporal analysis failed: %s"
+                    % _safe_error((st or {}).get("message") or "unknown error", 200))
+        if not (isinstance(doc, dict) and doc.get("ok")):
+            raise AgentUpstreamError(
+                "temporal analysis is still running; query job status later via job_status.")
+    links = {
+        "page": "/tools/evolution/?jobID=" + quote(job_id, safe="") + "&step=tree",
+        "temporal_api": "/tools/evolution/api/jobs/" + quote(job_id, safe="") + "/temporal",
+        "csv": "/tools/evolution/api/jobs/" + quote(job_id, safe="") + "/temporal?format=csv",
+        "pdf": "/tools/evolution/api/jobs/" + quote(job_id, safe="") + "/temporal?format=pdf",
+    }
+    out: Dict[str, Any] = {"job_id": job_id, "generated": doc.get("generated"),
+                           "n_tips": doc.get("n_tips"), "links": links}
+    if mode == "tdrp":
+        out["deeppow"] = {k: v for k, v in (doc.get("deeppow") or {}).items()
+                          if k not in ("points", "curve")}
+        out["caveat"] = ("Mode A rates on a TreeTime job are derived from TreeTime "
+                         "branch lengths; BEAST relaxed-clock rates are preferred "
+                         "for definitive TDRP inference.")
+    else:
+        out["mantel"] = {k: v for k, v in (doc.get("mantel") or {}).items()
+                         if k != "points"}
+        out["rtt"] = {k: v for k, v in (doc.get("rtt") or {}).items()
+                      if k != "points"}
+        out["notes"] = doc.get("notes")
+    return out
+
+
+def _run_temporal_signal(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    return _run_phylo_temporal(params, "temporal")
+
+
+def _run_tdrp_analysis(cfg: Dict[str, Any], params: Dict[str, Any]) -> Dict[str, Any]:
+    return _run_phylo_temporal(params, "tdrp")
 
 
 _EXECUTORS = {
@@ -1717,6 +2845,16 @@ _EXECUTORS = {
     "primer_design": _run_primer_design,
     "classify_contigs": _run_classify_contigs,
     "knowledge_query": _run_knowledge_query,
+    "taxablast": _run_taxablast,
+    "evolution": _run_evolution,
+    "virus_profile": _run_virus_profile,
+    "surveillance_query": _run_surveillance_query,
+    "explore_query": _run_explore_query,
+    "job_status": _run_job_status,
+    "docking_catalog": _run_docking_catalog,
+    "sra_query": _run_sra_query,
+    "temporal_signal": _run_temporal_signal,
+    "tdrp_analysis": _run_tdrp_analysis,
 }
 
 
@@ -1744,6 +2882,41 @@ def _summarize_result(task_type: str, result: Dict[str, Any]) -> str:
             result.get("answer_chars"),
             result.get("citation_count"),
         )
+    if task_type in ("taxablast", "evolution"):
+        return "job_id=%s; status=%s; accessions=%s" % (
+            result.get("job_id"), result.get("status"), result.get("accessions_count"))
+    if task_type == "virus_profile":
+        b = result.get("bundle") or {}
+        return "available=%s; diseases=%d; quarantine=%d; outbreaks=%d; ai_summary=%s" % (
+            result.get("available"), len(b.get("diseases") or []),
+            len(b.get("regulations") or []), len(b.get("outbreaks") or []),
+            bool((b.get("ai_summary") or {}).get("en") or (b.get("ai_summary") or {}).get("zh")))
+    if task_type == "surveillance_query":
+        return "outbreaks=%s; regulations=%s; species=%s; country=%s" % (
+            result.get("outbreak_total"), result.get("regulation_total"),
+            result.get("species"), result.get("country"))
+    if task_type == "explore_query":
+        return "dimension=%s; rows=%s" % (
+            result.get("dimension"), len(result.get("rows") or []))
+    if task_type == "job_status":
+        return "service=%s; job_id=%s; status=%s" % (
+            result.get("service"), result.get("job_id"), result.get("status"))
+    if task_type == "docking_catalog":
+        return "kind=%s; total=%s; returned=%s" % (
+            result.get("kind"), result.get("total"), len(result.get("items") or []))
+    if task_type == "sra_query":
+        return "side=%s; rank=%s; total=%s; species=%s" % (
+            result.get("side"), result.get("rank"), result.get("total"),
+            result.get("species"))
+    if task_type == "temporal_signal":
+        m = result.get("mantel") or {}
+        r = result.get("rtt") or {}
+        return "job_id=%s; mantel_r=%s; mantel_p=%s; rtt_r2=%s" % (
+            result.get("job_id"), m.get("r"), m.get("p"), r.get("r_squared"))
+    if task_type == "tdrp_analysis":
+        p = result.get("deeppow") or {}
+        return "job_id=%s; k=%s; delta_bic=%s; status=%s" % (
+            result.get("job_id"), p.get("k"), p.get("delta_bic"), p.get("status"))
     if task_type == "research":
         state = result.get("state") if isinstance(result.get("state"), dict) else {}
         sources = state.get("sources") if isinstance(state.get("sources"), dict) else {}
@@ -1949,12 +3122,14 @@ def register_agent_routes(app, config: Optional[Dict[str, Any]] = None) -> None:
 
         context = data.get("context")
         context = context.strip()[:64] if isinstance(context, str) else ""
+        page_url = data.get("page_url")
+        page_url = page_url.strip()[:2048] if isinstance(page_url, str) else ""
         # conversation is accepted for API symmetry but intentionally unused:
         # this planner is deterministic and does not call an LLM.
         _cleanup_plans(cfg)
 
         try:
-            internal = _build_plan(message, context, cfg)
+            internal = _build_plan(message, context, cfg, page_url)
         except AgentInputError as exc:
             _append_log(
                 cfg,
@@ -2160,7 +3335,9 @@ def register_agent_routes(app, config: Optional[Dict[str, Any]] = None) -> None:
                         return _error_response(
                             "invalid_params", "Parameter '%s' must be an integer." % key, 400
                         )
-                    value = max(1, min(RESEARCH_MAX_STEPS_LIMIT, value))
+                    lo, hi = INT_RUN_BOUNDS.get(
+                        (task_type, key), (1, RESEARCH_MAX_STEPS_LIMIT))
+                    value = max(lo, min(hi, value))
                 effective[key] = value
                 continue
             if not isinstance(value, str):

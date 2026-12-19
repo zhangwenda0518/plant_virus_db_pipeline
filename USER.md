@@ -27,7 +27,8 @@ Asia/Shanghai (服务器北京时间)
 | `/literature/` | Flask :5003 (literature-tracker.service) | 7.literature_tracker/api_server.py + web/index.html (静态由 Flask send_static_file 提供) |
 | `/primers/` | gunicorn :5000 (primer-web.service) | **/opt/plant_virus_db/primer_design_server/step5_web_server.py** (非本地 4.virus_primer/) |
 | `/virus/` | [ARCHIVED] 已融入 `/explorer/`「病毒档案」Tab, systemd 已停用 | archive/_archived_13.virus_profile/ |
-| `/metabuli/` | Flask :5004 (metabuli-api.service) | 9.metabuli/metabuli_page.html (每次请求 read_text, 改完无需重启) |
+| `/metabuli/` | Flask :5004 (metabuli-api.service) | 9.metabuli/metabuli_page.html (每次请求 read_text, 改完无需重启)；含 **TaxaBLAST tab**（iframe `/taxablast/?embed=1`） |
+| `/taxablast/` | Flask :5031 (taxablast.service) | 45.taxablast/app.py；本地 Podman 镜像 `curtish/ictv_taxablast` (VMR MSL41)；可选 `TAXABLAST_BACKEND=ictv` 外接公共服务 |
 | `/onekp/` | Dash :8051 (onekp-dashboard.service) | 13.onekp_virus/onekp_app.py (2026-09 核实: md5 与本地一致) |
 | `/vector/` | Flask :5005 (vector-host.service) | 8.plant-insect/api_server.py + vector_page.html (启动时读入, 改完需重启) |
 | `/knowledge/` | uvicorn pv_rag :5002 (nohup, 非 systemd) | **/opt/src/plant_virus_rag/** (editable install), UI 在 api/routes/ui.py |
@@ -36,7 +37,7 @@ Asia/Shanghai (服务器北京时间)
 | fold_web (16) | 2026-10-07 有限上线：`/foldweb/`（nginx Basic Auth，凭据在本地密码管理器，严禁入库）+ GPU 服务器本地 8800（SSH 隧道） | 服务器为**无 GPU 模式**：自动预测禁用（no_gpu_predict.sh 提示改走上传通道），上传结果入库/Foldify 导出/统计可用；systemd 服务 `foldweb.service`；入库后需在服务器重跑 `webapp/build_data.py` 刷新线上页面 |
 
 ### 常用操作
-- 重启服务: `systemctl restart primer-web vector-host metabuli-api literature-tracker`
+- 重启服务: `systemctl restart primer-web vector-host metabuli-api literature-tracker taxablast`
 - 重启 knowledge: `fuser -k 5002/tcp; cd /opt && PATH=/opt/miniconda3/envs/pv_rag/bin:$PATH nohup python -m uvicorn plant_virus_rag.api.main:create_pv_app --factory --host 0.0.0.0 --port 5002 > /opt/pv_rag_api.log 2>&1 &`
 - nginx: `nginx -t && nginx -s reload`
 - 备份目录: /opt/i18n_backup_20260717_034102/

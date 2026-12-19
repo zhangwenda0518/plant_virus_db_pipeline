@@ -2,7 +2,7 @@
 """Site-wide i18n fixer for docs/.
 
 Per HTML file (skip *.bak*):
-  1. inject <script src="/i18n.js?v=6"></script> if missing
+  1. inject <script src="/i18n.js?v=9"></script> if missing
   2. <html lang="zh"> -> <html lang="en">   (i18n.js re-syncs at runtime)
   3. split bilingual text nodes ("En 中文" / "中文 En" / "En / 中文" / "中文 · En")
      into <tag data-i18n="En|中文">En</tag> on the containing tag
@@ -53,7 +53,10 @@ def split_label(s):
             return (a, b)
     return None
 def process_file(path):
-    t = open(path, encoding='utf-8', errors='replace').read()
+    raw = open(path, 'rb').read()
+    crlf = b'\r\n' in raw
+    bom = raw.startswith(b'\xef\xbb\xbf')
+    t = raw.decode('utf-8-sig', errors='replace')
     orig = t
     if '.bak' in os.path.basename(path):
         return False
@@ -71,10 +74,10 @@ def process_file(path):
         if sn != -1:
             cs = t.find('</script>', sn)
             eol = (cs + 9) if cs != -1 else (t.find('>', sn) + 1)
-            inject = '\n<script src="/i18n.js?v=6"></script>'
+            inject = '\n<script src="/i18n.js?v=9"></script>'
             t = t[:eol] + inject + t[eol:]
         elif '</body>' in t:
-            t = t.replace('</body>', '<script src="/i18n.js?v=6"></script>\n</body>', 1)
+            t = t.replace('</body>', '<script src="/i18n.js?v=9"></script>\n</body>', 1)
         changed = True
 
     # split protected segments
@@ -107,7 +110,14 @@ def process_file(path):
     t2 = ''.join(out)
     if t2 != orig:
         tmp = path + '.i18nfix.tmp'
-        open(tmp, 'w', encoding='utf-8', newline='\n').write(t2)
+        data = t2.replace(chr(13)+chr(10), chr(10))
+        if crlf:
+            data = data.replace(chr(10), chr(13)+chr(10))
+        data = data.encode('utf-8')
+        if bom:
+            data = bytes([239, 187, 191]) + data
+        with open(tmp, 'wb') as fh:
+            fh.write(data)
         os.replace(tmp, path)
         return True
     return False

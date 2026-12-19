@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VHIRPrimerLab · PlantVirusDB</title>
+<meta name="description" content="Design two-pool consensus primers, tile genes, or check existing primer pairs against every sequence with VHIRPrimerLab.">
+<link rel="stylesheet" href="/lib/design-tokens.css">
+<style>
+:root{
+  --ink:#16283a; --text:#2c3e50; --muted:#5f7080; --line:#e2eaf1;
+  --primary:#1a5276; --primary2:#1f6fa9; --soft:#eef5fa; --teal:#0f766e;
+  --bg:#f4f6f8; --card:#fff; --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5}
+a{color:var(--primary2);text-decoration:none}
+a:hover{color:var(--primary)}
+.wrap{max-width:1440px;margin:0 auto;padding:18px 20px 48px}
+.hero{background:linear-gradient(135deg,#134e6f 0%,#1a5276 45%,#1f6fa9 100%);color:#fff;border-radius:14px;padding:26px 30px;box-shadow:0 8px 24px rgba(16,40,60,.14)}
+.hero .eyebrow{margin:0 0 6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.hero h1{margin:0 0 6px;font-size:clamp(22px,2.4vw,30px);font-weight:650;color:#fff}
+.hero p{margin:0;color:rgba(255,255,255,.88);max-width:980px}
+.hero .source{margin-top:8px;font-size:12px;color:rgba(255,255,255,.72)}
+.hero .source a{color:#fff;text-decoration:underline}
+.tabs{display:flex;gap:8px;margin:18px 0 14px;flex-wrap:wrap}
+.tab{border:1px solid #cfdee9;background:#fff;color:#33556f;border-radius:999px;padding:7px 18px;font:inherit;font-size:13.5px;cursor:pointer}
+.tab:hover{background:#eef5fa;border-color:#a9c9de}
+.tab.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.layout{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(16,40,60,.06);padding:18px}
+.panel h2{margin:0 0 4px;font-size:17px;color:var(--ink)}
+.panel h3{margin:18px 0 8px;font-size:14px;color:var(--ink)}
+.muted{color:var(--muted);font-size:12.5px}
+.field{margin:12px 0}
+.field label.lbl{display:block;font-weight:600;font-size:12.5px;color:#33556f;margin-bottom:5px}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid #d7e2ea;border-radius:9px;background:#fff;font:inherit;color:var(--text)}
+textarea{resize:vertical;min-height:90px;font-family:var(--mono);font-size:12.5px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#8ab8d6;box-shadow:0 0 0 .18rem rgba(31,111,169,.14)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:520px){.grid2,.grid3{grid-template-columns:1fr}}
+.btn{border:1px solid #cfdee9;background:#fff;color:#24425c;border-radius:9px;padding:8px 14px;font:inherit;cursor:pointer}
+.btn:hover{background:#eef5fa;border-color:#a9c9de}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--primary2);border-color:var(--primary2)}
+.btn.block{width:100%}
+.btn.small{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.drop{border:1.5px dashed #c9d9e5;border-radius:11px;padding:14px;background:#fafcfe}
+.drop .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seqstats{margin-top:8px;font-size:12px;color:var(--muted)}
+.err{background:#fbeceb;border:1px solid #f0cfcc;color:#8f2f2c;border-radius:9px;padding:9px 12px;font-size:12.5px;margin-top:10px;white-space:pre-wrap}
+.ok{background:#ecf8f5;border:1px solid #c9e8e1;color:#0f5e57;border-radius:9px;padding:9px 12px;font-size:12.5px;margin-top:10px}
+.hint{font-size:12px;color:var(--muted);margin-top:5px}
+.seg{display:inline-flex;border:1px solid #d7e2ea;border-radius:999px;overflow:hidden}
+.seg label{padding:5px 14px;font-size:12.5px;cursor:pointer;background:#fff;color:#456}
+.seg input{display:none}
+.seg input:checked+span{color:#fff;background:var(--primary)}
+.seg label span{display:block;padding:5px 14px;margin:-5px -14px;border-radius:999px}
+.advbox{border-top:1px solid #edf2f6;margin-top:14px;padding-top:6px}
+.checkline{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:9px 0}
+.checkline input{margin-top:3px}
+.reshead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--primary);border:1px solid #d3e5f1;border-radius:999px;padding:4px 11px;font-size:12px}
+.badge b{color:var(--ink)}
+.badge.warn{background:#fdf6e7;border-color:#f0dcb4;color:#8a4b08}
+.mapbox{margin:12px 0 4px;background:#fbfdff;border:1px solid #e6eff6;border-radius:10px;padding:8px}
+.mapbox svg{display:block;width:100%;height:auto}
+.tablewrap{overflow:auto;border:1px solid #e6eef5;border-radius:10px;margin-top:12px;max-height:520px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
+th{position:sticky;top:0;background:#1a5276;color:#fff;font-weight:600;text-align:left;padding:7px 9px;z-index:1}
+td{padding:6px 9px;border-bottom:1px solid #eef3f7;vertical-align:top}
+tr:hover td{background:#f5f9fc}
+td code{font-family:var(--mono);font-size:12px;background:#eef5fa;border:1px solid #dbe9f3;border-radius:5px;padding:1px 5px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.dl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dl a{display:inline-flex;align-items:center;border:1px solid #cfdee9;border-radius:8px;padding:6px 11px;font-size:12.5px;background:#fff}
+.dl a:hover{background:#eef5fa;border-color:#a9c9de}
+details.report{margin-top:12px;font-size:12.5px}
+details.report pre{max-height:280px;overflow:auto;background:#0f1e2b;color:#d7e6f2;padding:12px;border-radius:9px;font-size:11.5px;line-height:1.45}
+.genemap{margin-top:8px}
+.genemap svg{width:100%;height:auto;display:block}
+.gsel{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#eef5fa;border:1px solid #d3e5f1;border-radius:999px;padding:3px 9px;font-size:12px;color:#28506b}
+.chip button{border:0;background:none;color:#8f2f2c;cursor:pointer;font-size:13px;line-height:1;padding:0}
+.steps{margin:12px 0 0;padding-left:20px;color:#4a5b6b;font-size:13px}
+.steps li{margin:5px 0}
+.progress{margin-top:12px}
+.bar{height:8px;background:#e6eef5;border-radius:999px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f6fa9,#0f766e);transition:width .3s}
+.split{height:1px;background:#edf2f6;margin:16px 0}
+.mono{font-family:var(--mono)}
+.small{font-size:12px}
+.right{min-width:0}
+.empty{padding:26px 22px}
+.empty h2{margin-bottom:8px}
+@media (max-width:860px){
+  #pvdb-nav .pvdb-search{display:none!important}
+  .wrap{padding:14px 12px 36px}
+  .hero{padding:20px 18px}
+}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=10"></script>
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">PlantVirusDB · VHIRPrimerLab</p>
+    <h1>Consensus primer design</h1>
+    <p>Design overlapping two-pool amplicons against every sequence, tile selected genes, or check primer pairs you already have. Alignment and primer design run server-side; your sequences are not shared beyond this site.</p>
+    <p class="source">Powered by <a href="https://github.com/ValldHebron-Bioinformatics/VHIRPrimerLab" target="_blank" rel="noopener">VHIRPrimerLab</a> (GPL-3.0) · <a href="https://valldhebron-bioinformatics.github.io/VHIRPrimerLab/" target="_blank" rel="noopener">About the method</a> · <a href="/tools/vhir-app/" target="_blank" rel="noopener">Official in-browser build ↗</a></p>
+  </header>
+
+  <nav class="tabs" aria-label="Workflow">
+    <button class="tab on" data-tab="design">Design primers</button>
+    <button class="tab" data-tab="genes">Pick by gene</button>
+    <button class="tab" data-tab="check">Check my primers</button>
+  </nav>
+
+  <div class="layout">
+    <form class="panel" id="form" onsubmit="return false">
+      <h2 id="formTitle">Design primers</h2>
+      <p class="muted" id="formLede">Drop related sequences, choose how many amplicons you want, and get overlapping primer pairs in two pools.</p>
+
+      <!-- Sequences (design / check) -->
+      <div id="seqBlock">
+        <div class="field">
+          <label class="lbl">Sequences</label>
+          <div class="drop">
+            <div class="row">
+              <label class="btn small" for="fastaFile">Choose FASTA</label>
+              <input type="file" id="fastaFile" accept=".fa,.fasta,.fna,.fas,.txt,text/plain" hidden>
+              <button type="button" class="btn small" id="exampleBtn">Try the TMV example</button>
+              <button type="button" class="btn small" id="clearBtn">Clear</button>
+            </div>
+            <div class="field" style="margin:10px 0 0">
+              <textarea id="paste" rows="5" spellcheck="false" placeholder=">genome_1&#10;ACGT…"></textarea>
+            </div>
+          </div>
+          <p class="hint">Up to 500 sequences of up to 35,000 bp each; same genome segment per run.</p>
+          <div class="seqstats" id="seqStats">No sequences loaded.</div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Or load a species from the primer database</label>
+          <div class="row" style="display:flex;gap:8px">
+            <input type="text" id="speciesInput" list="speciesList" placeholder="e.g. Tobacco mosaic virus" autocomplete="off">
+            <button type="button" class="btn small" id="speciesLoad">Load</button>
+          </div>
+          <datalist id="speciesList"></datalist>
+          <p class="hint" id="speciesNote">Loads every sequence of that species; reference IDs come from the FASTA headers.</p>
+        </div>
+      </div>
+
+      <!-- Gene picking -->
+      <div id="geneBlock" hidden>
+        <div class="field">
+          <label class="lbl">Organism name or NCBI accession</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="ncbiQuery" placeholder="dengue virus, or NC_001477.1" autocomplete="off">
+            <button type="button" class="btn small" id="ncbiSearch">Search</button>
+          </div>
+          <p class="hint">Fetches annotated genomes from NCBI (E-utilities) and caches them on this server.</p>
+          <div style="margin-top:8px"><button type="button" class="btn small" id="bestMatch">Find the best match</button></div>
+          <div id="ncbiResults" class="gsel"></div>
+        </div>
+        <div class="field">
+          <label class="lbl">Or pick a primer-database species</label>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="geneSpeciesInput" list="speciesList" placeholder="e.g. Tomato spotted wilt virus" autocomplete="off">
+            <button type="button" class="btn small" id="geneSpeciesLoad">Load</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="lbl">Or load a GenBank/FASTA file</label>
+          <input type="file" id="geneFile" accept=".gb,.gbk,.gbff,.genbank,.fa,.fasta,.fna,.txt,text/plain">
+          <p class="hint">GenBank files keep their CDS features; plain FASTA has no gene track.</p>
+        </div>
+        <div class="ok" id="geneLoaded" hidden></div>
+      </div>
+
+      <!-- Primer check -->
+      <div id="checkBlock" hidden>
+        <div class="field">
+          <label class="lbl">Your primer pairs</label>
+          <textarea id="primersText" rows="6" spellcheck="false" placeholder="pair1,ACGTGGTCAGCTAGCTAGGA,TTGCAGGTCAAGCTGAACGT&#10;VHIRPrimerLab_1_LEFT  ACGT…  VHIRPrimerLab_1_RIGHT  TGCA…"></textarea>
+          <div style="margin-top:8px"><label class="btn small" for="primersFile">Load primers file</label>
+            <input type="file" id="primersFile" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/plain" hidden></div>
+          <p class="hint">One pair per line: name, forward, reverse (5′→3′, IUPAC allowed), comma/tab/space separated. A primers.tsv order sheet also works.</p>
+        </div>
+      </div>
+
+      <div class="split"></div>
+
+      <div class="field">
+        <label class="lbl">Reference sequence</label>
+        <select id="reference"><option value="">First sequence</option></select>
+        <p class="hint">Coordinates and the gene track are read off this sequence.</p>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Settings</label>
+        <div class="seg">
+          <label><input type="radio" name="level" value="basic" checked><span>Basic</span></label>
+          <label><input type="radio" name="level" value="advanced"><span>Advanced</span></label>
+        </div>
+        <p class="hint" id="basicNote">Recommended: up to 2 mismatches per primer, the last 5 bases at the 3′ end must match exactly, 95% coverage target.</p>
+      </div>
+
+      <div class="field" id="ampliconsField">
+        <label class="lbl" for="amplicons">Number of amplicons</label>
+        <input type="number" id="amplicons" value="5" min="1" max="200">
+        <p class="hint" id="ampHint">Amplicon length is derived from the reference length and this number.</p>
+      </div>
+
+      <div class="advbox" id="advancedBox" hidden>
+        <h3>Binding rules</h3>
+        <div class="grid3">
+          <div class="field"><label class="lbl" for="maxMismatches">Mismatches allowed</label><input type="number" id="maxMismatches" value="2" min="0" max="10"></div>
+          <div class="field"><label class="lbl" for="threePrime">Exact bases at 3′</label><input type="number" id="threePrime" value="5" min="1" max="20"></div>
+          <div class="field"><label class="lbl" for="minCoverage">Coverage target (%)</label><input type="number" id="minCoverage" value="95" min="0" max="100"></div>
+        </div>
+
+        <div id="regionsToggleWrap">
+          <label class="checkline"><input type="checkbox" id="useRegions"> Target specific regions instead of the whole genome</label>
+        </div>
+        <div id="regionsFields" hidden>
+          <div class="field">
+            <label class="lbl" for="regions">Regions</label>
+            <textarea id="regions" rows="3" placeholder="START-END&#10;NAME:START-END"></textarea>
+            <p class="hint">One per line, reference coordinates; primer3 picks the best pair inside each span.</p>
+          </div>
+          <div class="grid2">
+            <div class="field"><label class="lbl" for="ampliconMin">Amplicon min (bp)</label><input type="number" id="ampliconMin" value="150" min="1"></div>
+            <div class="field"><label class="lbl" for="ampliconMax">Amplicon max (bp)</label><input type="number" id="ampliconMax" value="400" min="1"></div>
+          </div>
+          <label class="checkline"><input type="checkbox" id="allowDegenerate"> Allow degenerate bases (IUPAC)</label>
+        </div>
+
+        <div id="geneTilingFields" hidden>
+          <h3>Gene tiling</h3>
+          <div class="grid2">
+            <div class="field"><label class="lbl" for="ampliconLen">Target amplicon length (bp)</label><input type="number" id="ampliconLen" value="400" min="1"></div>
+            <div class="field"><label class="lbl" for="geneOverlap">Min overlap (bp)</label><input type="number" id="geneOverlap" value="50" min="0"></div>
+            <div class="field"><label class="lbl" for="geneStartLoss">Max bases lost at start</label><input type="number" id="geneStartLoss" value="50" min="0"></div>
+            <div class="field"><label class="lbl" for="geneEndLoss">Max bases lost at end</label><input type="number" id="geneEndLoss" value="50" min="0"></div>
+          </div>
+        </div>
+
+        <div id="tileTuning">
+          <h3>Tiling</h3>
+          <div class="grid3">
+            <div class="field"><label class="lbl" for="overlap">Min overlap (bp)</label><input type="number" id="overlap" value="50" min="0"></div>
+            <div class="field"><label class="lbl" for="startLoss">Max bases lost at start</label><input type="number" id="startLoss" value="50" min="0"></div>
+            <div class="field"><label class="lbl" for="endLoss">Max bases lost at end</label><input type="number" id="endLoss" value="50" min="0"></div>
+          </div>
+          <label class="checkline" id="degenerateWrap"><input type="checkbox" id="degenerate" checked> Allow degenerate bases (IUPAC)</label>
+        </div>
+
+        <div id="designParams">
+          <h3>Primer limits</h3>
+          <div class="grid3">
+            <div class="field"><label class="lbl">Tm min (°C)</label><input type="number" id="tmMin" value="57" step="0.5"></div>
+            <div class="field"><label class="lbl">Tm opt (°C)</label><input type="number" id="tmOpt" value="60" step="0.5"></div>
+            <div class="field"><label class="lbl">Tm max (°C)</label><input type="number" id="tmMax" value="63" step="0.5"></div>
+            <div class="field"><label class="lbl">Max Tm diff (°C)</label><input type="number" id="maxTmDiff" value="2" step="0.5" min="0"></div>
+            <div class="field"><label class="lbl">Primer len min</label><input type="number" id="lenMin" value="18" min="1"></div>
+            <div class="field"><label class="lbl">Primer len max</label><input type="number" id="lenMax" value="25" min="1"></div>
+            <div class="field"><label class="lbl">GC min (%)</label><input type="number" id="gcMin" value="40" min="0" max="100"></div>
+            <div class="field"><label class="lbl">GC max (%)</label><input type="number" id="gcMax" value="60" min="0" max="100"></div>
+            <div class="field"><label class="lbl">Max variants/primer</label><input type="number" id="maxDegeneracy" value="4" min="1"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label class="lbl" for="aligner">Aligner</label>
+              <select id="aligner"><option value="mafft">MAFFT</option><option value="muscle">MUSCLE</option></select></div>
+            <div class="field"><label class="lbl">Max ambiguous bases</label><input type="number" id="maxAmbiguous" value="2" min="0"></div>
+          </div>
+        </div>
+
+        <h3>Reaction conditions</h3>
+        <div class="grid3">
+          <div class="field"><label class="lbl">Na⁺/K⁺ (mM)</label><input type="number" id="mvConc" value="50" step="any"></div>
+          <div class="field"><label class="lbl">Mg²⁺ (mM)</label><input type="number" id="dvConc" value="1.5" step="any"></div>
+          <div class="field"><label class="lbl">Each dNTP (mM)</label><input type="number" id="dntpConc" value="0.6" step="any"></div>
+          <div class="field"><label class="lbl">Primer (nM)</label><input type="number" id="dnaConc" value="50" step="any"></div>
+          <div class="field"><label class="lbl">Tm formula</label><select id="tmMethod"><option value="santalucia">SantaLucia</option><option value="breslauer">Breslauer</option></select></div>
+          <div class="field"><label class="lbl">Salt correction</label><select id="saltCorrection"><option value="santalucia">SantaLucia</option><option value="owczarzy">Owczarzy</option><option value="schildkraut">Schildkraut</option></select></div>
+          <div class="field"><label class="lbl">Hairpin/dimer at (°C)</label><input type="number" id="structureTemp" value="37" step="any"></div>
+          <div class="field"><label class="lbl">Dimer if ΔG below</label><input type="number" id="maxDimerDg" value="-9" step="any"></div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Sequences the primers must not bind (optional)</label>
+          <input type="file" id="backgroundFile" accept=".fa,.fasta,.fna,.fas,.txt,text/plain">
+          <p class="hint">Host transcriptome / co-circulating virus, up to 10 million bases.</p>
+          <div class="muted small" id="backgroundNote"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <button type="button" class="btn primary block" id="runBtn" onclick="run()">Design primers</button>
+      </div>
+      <div id="runStatus"></div>
+    </form>
+
+    <div class="right">
+      <!-- Gene selection panel -->
+      <section class="panel" id="genePanel" hidden>
+        <div class="reshead">
+          <div><h2>Pick genes to tile</h2><p class="muted">Click a gene on the map to add it to the scheme.</p></div>
+          <button type="button" class="btn small" id="wholeGenome">Cover the whole genome instead</button>
+        </div>
+        <div class="genemap" id="geneMap"><p class="muted">Load an annotated genome on the left.</p></div>
+        <div class="gsel" id="geneSel"></div>
+        <p class="muted small" id="geneNote"></p>
+      </section>
+
+      <!-- Results -->
+      <section class="panel" id="resultsPanel" hidden>
+        <div class="reshead">
+          <div><h2 id="resTitle">Results</h2><p class="muted" id="resSub"></p></div>
+          <span class="badge" id="resMode"></span>
+        </div>
+        <div class="badges" id="resBadges"></div>
+        <div class="mapbox" id="mapBox"></div>
+        <div class="tablewrap" id="tableWrap"></div>
+        <div class="dl" id="downloads"></div>
+        <details class="report" id="reportBox" hidden><summary>report.txt</summary><pre id="reportText"></pre></details>
+      </section>
+
+      <section class="panel empty" id="emptyPanel">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><strong>Align.</strong> Your sequences are aligned with MAFFT and a consensus is built.</li>
+          <li><strong>Find sites.</strong> Every position is tried; primers are checked against every sequence with the 3′ rule, adding IUPAC bases where they rescue strains.</li>
+          <li><strong>Choose the tiling.</strong> Overlapping amplicons are picked in two pools, maximising the weakest amplicon's coverage.</li>
+        </ol>
+        <p class="muted" style="margin-top:12px">Need a different tool? <a href="design">PCR / qPCR / LAMP design</a> · <a href="lamp">LAMP sets</a></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'api/vhir';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const S = {tab:'design', fasta:'', ids:[], lens:{}, seqs:{}, genes:[], selected:[], jobId:null, timer:null, results:null, refLen:0};
+
+function setText(el, text) { el.textContent = text; }
+function num(id, fallback) {
+  const e = $(id); if (!e) return fallback;
+  const v = parseFloat(e.value); return Number.isFinite(v) ? v : fallback;
+}
+function intval(id, fallback) { const v = num(id, fallback); return Math.round(v); }
+
+function currentMode() {
+  if (S.tab === 'check') return 'check';
+  if (S.tab === 'genes') return 'genes';
+  return $('#useRegions').checked ? 'regions' : 'tile';
+}
+
+function parseFasta(text) {
+  const ids = [], lens = {}, seqs = {};
+  let cur = null, len = 0, chunks = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    if (line.startsWith('>')) {
+      if (cur !== null) { lens[cur] = len; seqs[cur] = chunks.join(''); }
+      const id = line.slice(1).trim().split(/\s+/)[0] || ('seq_' + (ids.length + 1));
+      ids.push(id); cur = id; len = 0; chunks = [];
+    } else if (cur !== null) {
+      const s = line.replace(/[\s-]/g, '').toUpperCase();
+      len += s.length; chunks.push(s);
+    }
+  }
+  if (cur !== null) { lens[cur] = len; seqs[cur] = chunks.join(''); }
+  return {ids, lens, seqs};
+}
+
+function refreshReference() {
+  const sel = $('#reference');
+  const keep = sel.value;
+  sel.innerHTML = '';
+  const first = document.createElement('option');
+  first.value = ''; first.textContent = S.ids.length ? ('First sequence — ' + S.ids[0]) : 'First sequence';
+  sel.appendChild(first);
+  S.ids.forEach(id => {
+    const o = document.createElement('option');
+    o.value = id; o.textContent = id + ' · ' + (S.lens[id] || 0).toLocaleString() + ' bp';
+    sel.appendChild(o);
+  });
+  if (S.ids.includes(keep)) sel.value = keep;
+  updateRefLen();
+}
+
+function updateRefLen() {
+  const ref = $('#reference').value || S.ids[0] || '';
+  S.refLen = S.lens[ref] || (S.ids.length ? S.lens[S.ids[0]] : 0) || 0;
+}
+
+function setFasta(text, opts) {
+  opts = opts || {};
+  const clean = String(text || '').replace(/\r\n/g, '\n').trim();
+  S.fasta = clean;
+  const parsed = parseFasta(clean);
+  S.ids = parsed.ids; S.lens = parsed.lens; S.seqs = parsed.seqs;
+  if (opts.genes !== undefined) setGenes(opts.genes || []);
+  refreshReference();
+  const n = S.ids.length;
+  const longest = Math.max(0, ...Object.values(S.lens));
+  const total = Object.values(S.lens).reduce((a, b) => a + b, 0);
+  $('#seqStats').textContent = n
+    ? `${n} sequence${n === 1 ? '' : 's'} · ${total.toLocaleString()} bp · longest ${longest.toLocaleString()} bp`
+    : 'No sequences loaded.';
+  if (!opts.keepSource) $('#geneLoaded').hidden = true;
+}
+
+function setGenes(genes) {
+  S.genes = (genes || []).map((g, i) => ({
+    name: g.name || g.gene || g.product || ('gene_' + (i + 1)),
+    product: g.product || '',
+    start: Number(g.start) || 0,
+    end: Number(g.end) || 0,
+    strand: Number(g.strand) === -1 ? -1 : 1
+  })).filter(g => g.start > 0 && g.end >= g.start);
+  S.selected = [];
+  renderGenes();
+}
+
+function packGenes(genes) {
+  const laneEnds = [];
+  const items = [];
+  [...genes].sort((a, b) => a.start - b.start || a.end - b.end).forEach(g => {
+    let row = 0;
+    while (row < laneEnds.length && g.start <= laneEnds[row] + 1) row++;
+    laneEnds[row] = g.end;
+    items.push({g, row});
+  });
+  return {items, rows: Math.max(1, laneEnds.length)};
+}
+
+function renderGenes() {
+  const box = $('#geneMap');
+  box.innerHTML = '';
+  if (!S.genes.length) {
+    box.innerHTML = '<p class="muted">No annotated genes loaded. Use a GenBank file, NCBI accession, or a primer-database species.</p>';
+    renderGeneSel();
+    return;
+  }
+  const len = S.refLen || Math.max(...S.genes.map(g => g.end));
+  const plus = packGenes(S.genes.filter(g => g.strand >= 0));
+  const minus = packGenes(S.genes.filter(g => g.strand < 0));
+  const W = 1000, left = 24, right = 24, rowH = 26, padTop = 8, padBottom = 10;
+  const axisY = padTop + plus.rows * rowH + 4;
+  const H = axisY + 12 + minus.rows * rowH + padBottom;
+  const scale = (W - left - right) / Math.max(len, 1);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('role', 'img');
+  const axis = document.createElementNS(ns, 'line');
+  axis.setAttribute('x1', left); axis.setAttribute('y1', axisY);
+  axis.setAttribute('x2', W - right); axis.setAttribute('y2', axisY);
+  axis.setAttribute('stroke', '#9db4c6'); axis.setAttribute('stroke-width', 5);
+  axis.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(axis);
+
+  function drawGene(item) {
+    const g = item.g;
+    const sel = S.selected.some(x => x.name === g.name && x.start === g.start);
+    const x = left + (g.start - 1) * scale;
+    const w = Math.max((g.end - g.start + 1) * scale, 2);
+    const y = g.strand >= 0 ? padTop + item.row * rowH : axisY + 12 + item.row * rowH;
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', x.toFixed(1)); rect.setAttribute('y', y);
+    rect.setAttribute('width', w.toFixed(1)); rect.setAttribute('height', 20);
+    rect.setAttribute('rx', 4);
+    rect.setAttribute('fill', sel ? '#0f766e' : (g.strand >= 0 ? '#8ec5e8' : '#b9a7e8'));
+    rect.setAttribute('opacity', sel ? 0.95 : 0.82);
+    rect.style.cursor = 'pointer';
+    const title = document.createElementNS(ns, 'title');
+    title.textContent = `${g.name}${g.product ? ' · ' + g.product : ''} — ${g.start}..${g.end} (${g.strand > 0 ? '+' : '−'})`;
+    rect.appendChild(title);
+    rect.addEventListener('click', () => toggleGene(g));
+    svg.appendChild(rect);
+    if (w > 46) {
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', (x + 3).toFixed(1));
+      t.setAttribute('y', y + 13);
+      t.setAttribute('font-size', 10);
+      t.setAttribute('fill', sel ? '#fff' : '#1a3d5c');
+      t.style.pointerEvents = 'none';
+      t.textContent = g.name.slice(0, Math.max(4, Math.floor(w / 6)));
+      svg.appendChild(t);
+    }
+  }
+  plus.items.forEach(drawGene);
+  minus.items.forEach(drawGene);
+  box.appendChild(svg);
+  renderGeneSel();
+}
+
+function toggleGene(g) {
+  const i = S.selected.findIndex(x => x.name === g.name && x.start === g.start);
+  if (i >= 0) S.selected.splice(i, 1); else S.selected.push(g);
+  renderGenes();
+  refreshFields();
+}
+
+function renderGeneSel() {
+  const box = $('#geneSel');
+  box.innerHTML = '';
+  if (!S.selected.length) {
+    box.innerHTML = '<span class="muted small">No genes selected — pick at least one, or use the whole genome.</span>';
+    $('#geneNote').textContent = '';
+    return;
+  }
+  S.selected.forEach((g, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.appendChild(document.createTextNode(`${g.name} · ${g.start}-${g.end}`));
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = '×'; b.title = 'Remove';
+    b.addEventListener('click', () => { S.selected.splice(i, 1); renderGenes(); refreshFields(); });
+    chip.appendChild(b);
+    box.appendChild(chip);
+  });
+  $('#geneNote').textContent = 'Each selected gene is tiled with overlapping amplicons around its span.';
+}
+
+function refreshFields() {
+  const advanced = $('input[name=level]:checked').value === 'advanced';
+  const mode = currentMode();
+  $('#advancedBox').hidden = !advanced;
+  $('#basicNote').hidden = advanced;
+  $('#ampliconsField').hidden = mode !== 'tile';
+  $('#regionsToggleWrap').hidden = S.tab !== 'design';
+  $('#regionsFields').hidden = mode !== 'regions';
+  $('#geneTilingFields').hidden = mode !== 'genes';
+  $('#tileTuning').hidden = ['check', 'regions', 'genes'].includes(mode);
+  $('#designParams').hidden = mode === 'check';
+  $('#maxMismatches').disabled = false;
+  // amplicon hint
+  if (mode === 'tile' && S.refLen) {
+    const n = Math.max(1, intval('#amplicons', 5));
+    $('#ampHint').textContent = `≈ ${Math.round(S.refLen / n).toLocaleString()} bp per amplicon on a ${S.refLen.toLocaleString()} bp reference.`;
+  } else {
+    $('#ampHint').textContent = 'Amplicon length is derived from the reference length and this number.';
+  }
+}
+
+function setTab(tab) {
+  S.tab = tab;
+  $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const design = tab === 'design', genes = tab === 'genes', check = tab === 'check';
+  $('#seqBlock').hidden = genes;
+  $('#geneBlock').hidden = !genes;
+  $('#checkBlock').hidden = !check;
+  $('#genePanel').hidden = !genes;
+  $('#formTitle').textContent = genes ? 'Pick by gene' : check ? 'Check my primers' : 'Design primers';
+  $('#formLede').textContent = genes
+    ? 'Load an annotated genome, click the genes you need, then tile them with overlapping amplicons.'
+    : check ? 'Test primer pairs you already have against every sequence with the same matching rules.'
+    : 'Drop related sequences, choose how many amplicons you want, and get overlapping primer pairs in two pools.';
+  $('#runBtn').textContent = genes ? 'Tile selected genes' : check ? 'Check primers' : 'Design primers';
+  if (genes) { renderGenes(); }
+  if (!genes && !check) { $('#geneLoaded').hidden = true; }
+  refreshFields();
+}
+
+function regionList() {
+  return $('#regions').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+
+function buildSettings(mode) {
+  const s = {};
+  const ref = $('#reference').value;
+  if (ref) s.reference_id = ref;
+  const advanced = $('input[name=level]:checked').value === 'advanced';
+  // Shared / recommended defaults (always sent; Basic just hides them).
+  s.min_coverage = num('#minCoverage', 95);
+  s.max_mismatches = intval('#maxMismatches', 2);
+  s.max_ambiguous = intval('#maxAmbiguous', 2);
+  s.three_prime_window = intval('#threePrime', 5);
+  s.aligner = $('#aligner').value || 'mafft';
+  s.mv_conc = num('#mvConc', 50);
+  s.dv_conc = num('#dvConc', 1.5);
+  s.dntp_conc = num('#dntpConc', 0.6);
+  s.dna_conc = num('#dnaConc', 50);
+  s.tm_method = $('#tmMethod').value;
+  s.salt_correction = $('#saltCorrection').value;
+  s.structure_temp = num('#structureTemp', 37);
+  s.max_dimer_dg = num('#maxDimerDg', -9);
+
+  if (mode !== 'check') {
+    s.tm_min = num('#tmMin', 57);
+    s.tm_opt = num('#tmOpt', 60);
+    s.tm_max = num('#tmMax', 63);
+    s.max_tm_diff = num('#maxTmDiff', 2);
+    s.primer_len_min = intval('#lenMin', 18);
+    s.primer_len_max = intval('#lenMax', 25);
+    s.gc_min = num('#gcMin', 40);
+    s.gc_max = num('#gcMax', 60);
+    s.max_degeneracy = intval('#maxDegeneracy', 4);
+  }
+  if (mode === 'tile') {
+    s.amplicons = intval('#amplicons', 5);
+    s.overlap = intval('#overlap', 50);
+    s.max_start_loss = intval('#startLoss', 50);
+    s.max_end_loss = intval('#endLoss', 50);
+    s.degenerate = $('#degenerate').checked;
+  } else if (mode === 'regions') {
+    s.regions = regionList();
+    s.amplicon_min = intval('#ampliconMin', 150);
+    s.amplicon_max = intval('#ampliconMax', 400);
+    s.allow_degenerate = $('#allowDegenerate').checked;
+  } else if (mode === 'genes') {
+    s.tile_regions = S.selected.map(g => `${g.name}:${g.start}-${g.end}`);
+    s.amplicon_len = intval('#ampliconLen', 400);
+    s.overlap = intval('#geneOverlap', 50);
+    s.max_start_loss = intval('#geneStartLoss', 50);
+    s.max_end_loss = intval('#geneEndLoss', 50);
+    s.degenerate = true;
+  }
+  return s;
+}
+
+function statusBox(kind, text) {
+  const box = $('#runStatus');
+  box.innerHTML = '';
+  if (!text) return;
+  const div = document.createElement('div');
+  div.className = kind;
+  div.textContent = text;
+  box.appendChild(div);
+}
+
+async function loadExample() {
+  try {
+    const r = await fetch(`${API}/example.fasta`);
+    const t = await r.text();
+    setFasta(t, {genes: []});
+    $('#paste').value = t;
+    statusBox('ok', 'Loaded 4 complete TMV genomes (25,601 bp).');
+  } catch (e) {
+    statusBox('err', 'Could not load the example: ' + e.message);
+  }
+}
+
+async function fetchSpeciesList(q) {
+  try {
+    const r = await fetch(`${API}/species?q=${encodeURIComponent(q || '')}`);
+    const d = await r.json();
+    const list = $('#speciesList');
+    list.innerHTML = '';
+    (d.species || []).forEach(sp => {
+      const o = document.createElement('option');
+      o.value = sp.species || sp.name || sp;
+      const n = sp.n_seqs || sp.count;
+      if (n) o.label = `${n} seqs`;
+      list.appendChild(o);
+    });
+  } catch (e) { /* datalist is optional */ }
+}
+
+let speciesTimer = null;
+function scheduleSpecies() {
+  clearTimeout(speciesTimer);
+  speciesTimer = setTimeout(() => fetchSpeciesList($('#speciesInput').value.trim()), 250);
+}
+
+async function loadSpecies(name, wantGenes) {
+  name = (name || '').trim();
+  if (!name) { statusBox('err', 'Type or pick a species first.'); return; }
+  try {
+    statusBox('ok', 'Loading sequences for ' + name + '…');
+    const r = await fetch(`${API}/species-fasta/${encodeURIComponent(name)}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'species not found');
+    setFasta(d.fasta, {genes: []});
+    if (wantGenes && d.accession) {
+      try {
+        const cr = await fetch(`api/cds/${encodeURIComponent(d.accession)}`);
+        const cd = await cr.json();
+        if (cr.ok && cd.cds) {
+          setGenes(cd.cds.map(g => ({
+            name: g.gene || g.product || ('CDS ' + (g.start + '-' + g.end)),
+            product: g.product || '', start: g.start, end: g.end, strand: g.strand || 1
+          })));
+          $('#geneLoaded').hidden = false;
+          $('#geneLoaded').textContent = `${d.n || S.ids.length} sequences · reference ${d.accession} · ${S.genes.length} CDS`;
+        }
+      } catch (e) { /* no annotation: still usable for whole-genome tiling */ }
+    }
+    statusBox('ok', `Loaded ${S.ids.length} sequence(s) — ${d.species || name}.`);
+  } catch (e) {
+    statusBox('err', e.message);
+  }
+}
+
+async function ncbiSearch() {
+  const q = $('#ncbiQuery').value.trim();
+  if (!q) return;
+  const box = $('#ncbiResults');
+  box.innerHTML = '<span class="muted small">Searching NCBI…</span>';
+  try {
+    const r = await fetch(`${API}/ncbi?q=${encodeURIComponent(q)}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'search failed');
+    box.innerHTML = '';
+    (d.results || []).forEach(hit => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn small';
+      b.textContent = `${hit.accession} · ${hit.length.toLocaleString()} bp · ${hit.title.slice(0, 70)}`;
+      b.addEventListener('click', () => loadNcbi(hit.accession));
+      box.appendChild(b);
+    });
+    if (!(d.results || []).length) box.innerHTML = '<span class="muted small">No records.</span>';
+  } catch (e) {
+    box.innerHTML = '';
+    statusBox('err', e.message);
+  }
+}
+
+function applyAnnotation(d, note) {
+  // Keep the user's sequences; the GenBank record supplies the reference and gene track.
+  const ids = parseFasta(S.fasta || '').ids;
+  const combined = (S.fasta.trim() && !ids.includes(d.accession))
+    ? (S.fasta.trim() + '\n' + d.fasta)
+    : d.fasta;
+  setFasta(combined, {genes: d.genes || []});
+  $('#reference').value = d.accession;
+  updateRefLen();
+  renderGenes();
+  $('#geneLoaded').hidden = false;
+  $('#geneLoaded').textContent = `${d.accession} · ${d.length.toLocaleString()} bp · ${S.genes.length} CDS · ${(d.title || '').slice(0, 90)}`;
+  if (note) statusBox('ok', note);
+}
+
+async function loadNcbi(acc) {
+  try {
+    statusBox('ok', 'Fetching ' + acc + ' from NCBI…');
+    const r = await fetch(`${API}/ncbi/${encodeURIComponent(acc)}`);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'fetch failed');
+    applyAnnotation(d, `Loaded ${d.accession}; ${S.ids.length} sequences now in the set.`);
+  } catch (e) {
+    statusBox('err', e.message);
+  }
+}
+
+function referenceSequence() {
+  const ref = $('#reference').value || S.ids[0] || '';
+  return S.seqs[ref] || (S.ids.length ? S.seqs[S.ids[0]] : '') || '';
+}
+
+async function findBestMatch() {
+  if (!S.fasta.trim()) {
+    statusBox('err', 'Add your sequences first: the best match is the record that fits them.');
+    return;
+  }
+  const reference = referenceSequence();
+  if (!reference) { statusBox('err', 'The selected reference sequence is missing.'); return; }
+  const btn = $('#bestMatch');
+  btn.disabled = true; btn.textContent = 'Comparing…';
+  statusBox('ok', 'Comparing your reference with the catalogue and NCBI hits…');
+  try {
+    const r = await fetch(`${API}/best-match`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({reference, query: $('#ncbiQuery').value.trim()})
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'no match');
+    applyAnnotation(d, `Best match: ${d.accession} · ${d.shared_pct}% of your reference k-mers shared.`);
+  } catch (e) {
+    statusBox('err', e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Find the best match';
+  }
+}
+
+async function readGeneFile(file) {
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.gb') || name.endsWith('.gbk') || name.endsWith('.gbff') || name.endsWith('.genbank')) {
+    try {
+      statusBox('ok', 'Parsing ' + file.name + '…');
+      const fd = new FormData();
+      fd.append('file', file);
+      const r = await fetch(`${API}/genbank`, {method: 'POST', body: fd});
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'GenBank parse failed');
+      const ids = parseFasta(S.fasta || '').ids;
+      const combined = (S.fasta.trim() && !ids.includes(d.accession))
+        ? (S.fasta.trim() + '\n' + d.fasta) : d.fasta;
+      setFasta(combined, {genes: d.genes || []});
+      $('#reference').value = d.accession;
+      updateRefLen();
+      renderGenes();
+      $('#geneLoaded').hidden = false;
+      $('#geneLoaded').textContent = `${d.accession} · ${d.length.toLocaleString()} bp · ${S.genes.length} CDS · ${d.title.slice(0, 90)}`;
+      statusBox('ok', 'Loaded ' + file.name + ' with ' + S.genes.length + ' CDS.');
+    } catch (e) {
+      statusBox('err', e.message);
+    }
+  } else {
+    setFasta(await file.text(), {genes: []});
+    statusBox('ok', 'Loaded ' + file.name + ' (sequence only; no gene track).');
+  }
+}
+
+async function readPrimerFile(file) {
+  if (!file) return;
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.xlsx') || lower.endsWith('.xlsm')) {
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const r = await fetch(`${API}/primers-parse`, {method: 'POST', body: fd});
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'parse failed');
+      $('#primersText').value = d.text;
+      statusBox('ok', 'Loaded ' + file.name + '.');
+    } catch (e) {
+      statusBox('err', e.message);
+    }
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => { $('#primersText').value = String(reader.result || ''); };
+  reader.readAsText(file);
+}
+
+async function run() {
+  const mode = currentMode();
+  const settings = buildSettings(mode);
+  if (!S.fasta.trim()) { statusBox('err', 'Add at least 2 sequences first (same genome segment).'); return; }
+  if (mode === 'regions' && !settings.regions.length) { statusBox('err', 'Add at least one region.'); return; }
+  if (mode === 'genes' && !settings.tile_regions.length) { statusBox('err', 'Select at least one gene, or use “Cover the whole genome instead”.'); return; }
+  if (mode === 'check' && !$('#primersText').value.trim()) { statusBox('err', 'Paste or load at least one primer pair.'); return; }
+
+  const fd = new FormData();
+  fd.append('mode', mode);
+  fd.append('settings', JSON.stringify(settings));
+  fd.append('fasta_text', S.fasta);
+  if ($('#speciesInput').value.trim() && S.tab !== 'genes') fd.append('species_name', $('#speciesInput').value.trim());
+  if (mode === 'check') fd.append('primers_text', $('#primersText').value);
+  const bg = $('#backgroundFile').files[0];
+  if (bg) fd.append('background', bg);
+
+  clearResults();
+  $('#emptyPanel').hidden = true;
+  const btn = $('#runBtn');
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = 'Submitting…';
+  statusBox('ok', 'Submitting VHIRPrimerLab job…');
+  try {
+    const r = await fetch(`${API}/submit`, {method: 'POST', body: fd});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'submit failed');
+    S.jobId = d.job_id;
+    poll();
+  } catch (e) {
+    statusBox('err', e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+async function poll() {
+  clearTimeout(S.timer);
+  try {
+    const r = await fetch(`${API}/status/${S.jobId}`);
+    const d = await r.json();
+    if (d.status === 'completed') { await showResults(); return; }
+    if (d.status === 'failed') { statusBox('err', d.error || 'job failed'); return; }
+    statusBox('ok', `${d.progress_msg || 'Running…'} (${d.progress_pct || 0}%)`);
+    S.timer = setTimeout(poll, 1500);
+  } catch (e) {
+    S.timer = setTimeout(poll, 3000);
+  }
+}
+
+async function showResults() {
+  try {
+    const r = await fetch(`${API}/results/${S.jobId}`);
+    const p = await r.json();
+    if (!r.ok) throw new Error(p.error || 'results unavailable');
+    S.results = p;
+    renderResults(p);
+    statusBox('ok', 'Design complete.');
+  } catch (e) {
+    statusBox('err', e.message);
+  }
+}
+
+function clearResults() {
+  $('#resultsPanel').hidden = true;
+  $('#resBadges').innerHTML = '';
+  $('#mapBox').innerHTML = '';
+  $('#tableWrap').innerHTML = '';
+  $('#downloads').innerHTML = '';
+  $('#reportBox').hidden = true;
+}
+
+function renderResults(p) {
+  clearResults();
+  $('#emptyPanel').hidden = true;
+  $('#resultsPanel').hidden = false;
+  const isCheck = p.mode === 'check';
+  $('#resTitle').textContent = isCheck ? 'Primer check results' : 'Amplicon scheme';
+  $('#resSub').textContent = p.species_name ? ('Source: ' + p.species_name) : '';
+  $('#resMode').textContent = p.mode.toUpperCase();
+
+  const stats = p.stats || {};
+  const rows = isCheck ? (p.check || []) : (p.amplicons || []);
+  const badges = $('#resBadges');
+  const add = (label, value, warn) => {
+    const b = document.createElement('span');
+    b.className = 'badge' + (warn ? ' warn' : '');
+    const l = document.createElement('span'); l.textContent = label;
+    const v = document.createElement('b'); v.textContent = value;
+    b.append(l, v); badges.appendChild(b);
+  };
+  if (isCheck) {
+    add('Pairs', stats.n_pairs ?? rows.length);
+    add('Passing', stats.n_passing ?? '–', (stats.n_passing || 0) < (rows.length || 0));
+    add('Min coverage', (stats.min_coverage ?? '–') + '%');
+    add('Mean coverage', (stats.mean_coverage ?? '–') + '%');
+  } else if (p.mode === 'regions') {
+    add('Regions', stats.n_regions ?? '–');
+    add('Pairs', stats.n_amplicons ?? rows.length);
+    add('Min coverage', (stats.min_coverage ?? '–') + '%', (stats.min_coverage || 0) < 95);
+    add('Mean coverage', (stats.mean_coverage ?? '–') + '%');
+    add('Reference', (stats.reference_length || 0).toLocaleString() + ' bp');
+  } else {
+    add('Amplicons', stats.n_amplicons ?? rows.length);
+    add('Pools', stats.n_pools ?? '–');
+    add('Min coverage', (stats.min_coverage ?? '–') + '%', (stats.min_coverage || 0) < 95);
+    add('Mean coverage', (stats.mean_coverage ?? '–') + '%');
+    if (stats.covered_pct != null) add('Reference span', stats.covered_pct + '%');
+    add('Reference', (stats.reference_length || 0).toLocaleString() + ' bp');
+  }
+
+  renderMap(rows, stats, p.mode);
+  if (isCheck) renderCheckTable(rows);
+  else if (p.mode === 'regions') renderRegionTable(rows);
+  else renderDesignTable(rows);
+  renderDownloads(p);
+  if (p.report_tail) {
+    $('#reportBox').hidden = false;
+    $('#reportText').textContent = p.report_tail;
+  }
+}
+
+function renderMap(rows, stats, mode) {
+  const check = mode === 'check';
+  const region = mode === 'regions';
+  const box = $('#mapBox');
+  box.innerHTML = '';
+  const refLen = stats.reference_length || Math.max(1, ...rows.map(r => Number(check ? r.amplicon_end : r.Amplicon_End) || 0));
+  if (!rows.length) { box.innerHTML = '<p class="muted small">No loci to draw.</p>'; return; }
+  const W = 1000, H = 190, left = 44, right = 20;
+  const scale = (W - left - right) / Math.max(refLen, 1);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const axis = document.createElementNS(ns, 'rect');
+  axis.setAttribute('x', left); axis.setAttribute('y', 24);
+  axis.setAttribute('width', W - left - right); axis.setAttribute('height', 6);
+  axis.setAttribute('rx', 3); axis.setAttribute('fill', '#dce7ef');
+  svg.appendChild(axis);
+  for (let t = 0; t <= 4; t++) {
+    const x = left + (W - left - right) * t / 4;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', x); line.setAttribute('y1', 24);
+    line.setAttribute('x2', x); line.setAttribute('y2', 36);
+    line.setAttribute('stroke', '#9db4c6'); line.setAttribute('stroke-width', 1);
+    svg.appendChild(line);
+    const tx = document.createElementNS(ns, 'text');
+    tx.setAttribute('x', x); tx.setAttribute('y', 50);
+    tx.setAttribute('font-size', 9.5); tx.setAttribute('fill', '#6b7d8d');
+    tx.setAttribute('text-anchor', 'middle');
+    tx.textContent = Math.round(refLen * t / 4).toLocaleString();
+    svg.appendChild(tx);
+  }
+  const lanes = check ? {0: 90} : (region ? {0: 100} : {1: 82, 2: 134});
+  Object.entries(lanes).forEach(([pool, y]) => {
+    if (!check) {
+      const lbl = document.createElementNS(ns, 'text');
+      lbl.setAttribute('x', 4); lbl.setAttribute('y', Number(y) + 12);
+      lbl.setAttribute('font-size', 10); lbl.setAttribute('fill', '#456');
+      lbl.textContent = region ? 'Pairs' : ('Pool ' + pool);
+      svg.appendChild(lbl);
+    }
+  });
+  rows.forEach((r, i) => {
+    const start = Number(check ? r.amplicon_start : r.Amplicon_Start) || 0;
+    const end = Number(check ? r.amplicon_end : r.Amplicon_End) || 0;
+    if (!start || !end || end < start) return;
+    const pool = check ? 0 : (region ? 0 : (Number(r.Pool) || 1));
+    const y = lanes[pool] ?? Object.values(lanes)[0];
+    const x = left + (start - 1) * scale;
+    const w = Math.max((end - start + 1) * scale, 2);
+    const cov = Number(check ? r.coverage_pct : r.Coverage_Pct) || 0;
+    const low = cov < 95;
+    const g = document.createElementNS(ns, 'g');
+    const rect = document.createElementNS(ns, 'rect');
+    rect.setAttribute('x', x.toFixed(1)); rect.setAttribute('y', y);
+    rect.setAttribute('width', w.toFixed(1)); rect.setAttribute('height', 16);
+    rect.setAttribute('rx', 4);
+    rect.setAttribute('fill', low ? '#c97716' : (check ? '#1971c2' : (region ? '#6741d9' : (pool === 1 ? '#1f6fa9' : '#0f766e'))));
+    rect.setAttribute('opacity', low ? 0.7 : 0.88);
+    const title = document.createElementNS(ns, 'title');
+    const label = check ? (r.name || 'pair') : (region ? ('Region ' + (r.Region || '') + ' #' + r.Tile_ID) : ('Amplicon ' + r.Tile_ID));
+    title.textContent = `${label} · ${start}–${end} · ${end - start + 1} bp · coverage ${cov.toFixed(1)}%`;
+    rect.appendChild(title);
+    g.appendChild(rect);
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', (x + 3).toFixed(1)); t.setAttribute('y', y + 12);
+    t.setAttribute('font-size', 9.5); t.setAttribute('fill', '#fff');
+    t.textContent = check ? (r.name || '').slice(0, Math.max(3, Math.floor(w / 6)))
+      : region ? ((r.Region || 'P') + '·' + (r.Tile_ID || ''))
+      : ('A' + (r.Tile_ID || i + 1));
+    g.appendChild(t);
+    svg.appendChild(g);
+  });
+  box.appendChild(svg);
+}
+
+function makeTable(headers, rows) {
+  const wrap = document.createElement('table');
+  const thead = document.createElement('thead');
+  const tr = document.createElement('tr');
+  headers.forEach(h => { const th = document.createElement('th'); th.textContent = h; tr.appendChild(th); });
+  thead.appendChild(tr); wrap.appendChild(thead);
+  const tbody = document.createElement('tbody');
+  rows.forEach(cells => {
+    const row = document.createElement('tr');
+    cells.forEach(cell => {
+      const td = document.createElement('td');
+      if (cell && typeof cell === 'object') td.appendChild(cell);
+      else td.textContent = cell == null ? '' : String(cell);
+      row.appendChild(td);
+    });
+    tbody.appendChild(row);
+  });
+  wrap.appendChild(tbody);
+  return wrap;
+}
+
+function seqCell(text) {
+  const code = document.createElement('code');
+  code.textContent = text || '';
+  code.title = text || '';
+  return code;
+}
+
+function renderDesignTable(rows) {
+  const box = $('#tableWrap');
+  box.innerHTML = '';
+  if (!rows.length) { box.innerHTML = '<p class="muted small" style="padding:10px">No amplicons returned.</p>'; return; }
+  const body = rows.map(r => [
+    r.Tile_ID,
+    'P' + r.Pool,
+    seqCell(r.Fwd_Seq),
+    r.Fwd_Tm.toFixed(1),
+    r.GC_Fwd.toFixed(1) + '%',
+    seqCell(r.Rev_Seq),
+    r.Rev_Tm.toFixed(1),
+    r.GC_Rev.toFixed(1) + '%',
+    `${r.Amplicon_Start}–${r.Amplicon_End}`,
+    r.Product,
+    r.Overlap_Next || '',
+    r.Coverage_Pct.toFixed(1) + '%' + (r.Below_Threshold ? ' ⚠' : ''),
+    r.Not_Covered || ''
+  ]);
+  box.appendChild(makeTable(['#', 'Pool', 'Forward (5′→3′)', 'Tm', 'GC', 'Reverse (5′→3′)', 'Tm', 'GC', 'Position', 'bp', 'Overlap', 'Coverage', 'Missing'], body));
+}
+
+function renderRegionTable(rows) {
+  const box = $('#tableWrap');
+  box.innerHTML = '';
+  if (!rows.length) { box.innerHTML = '<p class="muted small" style="padding:10px">No pairs returned.</p>'; return; }
+  const body = rows.map(r => [
+    r.Region || '',
+    r.Tile_ID,
+    seqCell(r.Fwd_Seq),
+    r.Fwd_Tm.toFixed(1),
+    r.GC_Fwd.toFixed(1) + '%',
+    seqCell(r.Rev_Seq),
+    r.Rev_Tm.toFixed(1),
+    r.GC_Rev.toFixed(1) + '%',
+    `${r.Amplicon_Start}–${r.Amplicon_End}`,
+    r.Product,
+    r.Coverage_Pct.toFixed(1) + '%' + (r.Below_Threshold ? ' ⚠' : ''),
+    r.Penalty,
+    r.Not_Covered || ''
+  ]);
+  box.appendChild(makeTable(['Region', 'Rank', 'Forward (5′→3′)', 'Tm', 'GC', 'Reverse (5′→3′)', 'Tm', 'GC', 'Position', 'bp', 'Coverage', 'Penalty', 'Missing'], body));
+}
+
+function renderCheckTable(rows) {
+  const box = $('#tableWrap');
+  box.innerHTML = '';
+  if (!rows.length) { box.innerHTML = '<p class="muted small" style="padding:10px">No pairs returned.</p>'; return; }
+  const body = rows.map(r => [
+    r.name,
+    seqCell(r.forward_seq),
+    seqCell(r.reverse_seq),
+    `${r.forward_tm} / ${r.reverse_tm}`,
+    `${r.forward_gc} / ${r.reverse_gc}`,
+    r.amplicon_start && r.amplicon_end ? `${r.amplicon_start}–${r.amplicon_end}` : '—',
+    r.amplicon_len || '—',
+    (r.coverage_pct || 0).toFixed(1) + '%' + (r.Below_Threshold ? ' ⚠' : ''),
+    r.Located ? 'yes' : 'no',
+    r.located ? `${r.forward_site_mismatches}/${r.reverse_site_mismatches}` : '—',
+    r.note || ''
+  ]);
+  box.appendChild(makeTable(['Pair', 'Forward', 'Reverse', 'Tm F/R', 'GC F/R', 'Position', 'bp', 'Coverage', 'Located', 'Mismatches F/R', 'Note'], body));
+}
+
+function renderDownloads(p) {
+  const box = $('#downloads');
+  box.innerHTML = '';
+  const order = ['primers.tsv', 'amplicons.tsv', 'pairs.tsv', 'scheme.bed', 'check.tsv', 'report.txt', 'alignment.fasta'];
+  (p.files || []).filter(name => name !== 'results.tsv')
+    .slice().sort((a, b) => order.indexOf(a) - order.indexOf(b)).forEach(name => {
+    const a = document.createElement('a');
+    a.href = `${API}/download/${p.job_id}/${name}`;
+    a.download = name;
+    a.textContent = '⬇ ' + name;
+    box.appendChild(a);
+  });
+}
+
+// ── wiring ──────────────────────────────────────────────────────────────
+$$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+$('#exampleBtn').addEventListener('click', loadExample);
+$('#clearBtn').addEventListener('click', () => {
+  setFasta('', {genes: []});
+  $('#paste').value = '';
+  $('#geneLoaded').hidden = true;
+  statusBox('', '');
+});
+$('#paste').addEventListener('input', () => setFasta($('#paste').value, {genes: []}));
+$('#fastaFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  setFasta(await f.text(), {genes: []});
+  const box = $('#seqStats'); box.textContent += ' · ' + f.name;
+});
+$('#speciesInput').addEventListener('input', scheduleSpecies);
+$('#speciesLoad').addEventListener('click', () => loadSpecies($('#speciesInput').value, false));
+$('#geneSpeciesInput').addEventListener('input', scheduleSpecies);
+$('#geneSpeciesLoad').addEventListener('click', () => loadSpecies($('#geneSpeciesInput').value, true));
+$('#ncbiSearch').addEventListener('click', ncbiSearch);
+$('#bestMatch').addEventListener('click', findBestMatch);
+$('#ncbiQuery').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ncbiSearch(); } });
+$('#geneFile').addEventListener('change', e => readGeneFile(e.target.files[0]));
+$('#primersFile').addEventListener('change', e => readPrimerFile(e.target.files[0]));
+$('#reference').addEventListener('change', () => { updateRefLen(); if (S.tab === 'genes') renderGenes(); refreshFields(); });
+$('#amplicons').addEventListener('input', refreshFields);
+$('#useRegions').addEventListener('change', refreshFields);
+$$("input[name=level]").forEach(r => r.addEventListener('change', refreshFields));
+$('#wholeGenome').addEventListener('click', () => {
+  S.selected = []; renderGenes();
+  setTab('design');
+  $('#useRegions').checked = false;
+  refreshFields();
+  statusBox('ok', 'Switched to whole-genome tiling.');
+});
+$('#backgroundFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  $('#backgroundNote').textContent = f ? `${f.name} · ${(f.size / 1024).toFixed(1)} KB` : '';
+});
+
+fetchSpeciesList('');
+refreshFields();
+setTab('design');
+</script>
+<script src="/lib/file-input-i18n.js"></script>
+</body>
+</html>

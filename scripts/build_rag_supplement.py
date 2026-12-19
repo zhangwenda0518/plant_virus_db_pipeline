@@ -31,7 +31,7 @@ DATA = os.path.join(ROOT, "docs", "data")
 
 def load_chunks():
     import psycopg2
-    conn = psycopg2.connect(dbname="neblab", user="neblab", password="neblab",
+    conn = psycopg2.connect(dbname="neblab", user="neblab", password=os.environ["PVDB_PG_PASSWORD"],
                             host="127.0.0.1", port=5432)
     try:
         with conn.cursor() as cur:

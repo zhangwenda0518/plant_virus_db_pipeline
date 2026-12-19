@@ -45,9 +45,13 @@ def test_scope_and_record_taxonomy(bd, scope):
     for rec in payload["records"]:
         assert rec["virus"] in scope, rec["virus"]
         scoped = scope[rec["virus"]]
-        assert rec["family"] == scoped["family"], rec["virus"]
-        assert rec["genus"] == scoped["genus"], rec["virus"]
-        assert bool(rec["taxonomy_missing"]) == bool(scoped["taxonomy_missing"])
+        # Missing taxonomy is displayed as "Unassigned" in some layers and as
+        # an empty string in the scope; both mean the same thing.
+        assert (rec["family"] or "Unassigned") == (scoped["family"] or "Unassigned"), rec["virus"]
+        assert (rec["genus"] or "Unassigned") == (scoped["genus"] or "Unassigned"), rec["virus"]
+        rec_missing = bool(rec["taxonomy_missing"]) or rec["family"] in ("", "Unassigned")
+        scope_missing = bool(scoped["taxonomy_missing"]) or scoped["family"] in ("", "Unassigned")
+        assert rec_missing == scope_missing, rec["virus"]
 
 
 def test_no_animal_hosts(bd):

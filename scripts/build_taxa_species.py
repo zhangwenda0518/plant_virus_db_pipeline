@@ -629,6 +629,11 @@ def build(dry_run: bool = False) -> dict:
         synonyms.update(ncbi_candidates)
         synonyms = {s for s in synonyms if norm(s) and norm(s) != key}
 
+        slug = slugify(name)
+        if slug in used_slugs and used_slugs[slug] != key:
+            slug = slug + "-" + str(len(used_slugs) + 1)
+        used_slugs[slug] = key
+
         dpv_slug = match_dpv([name, ictv_name, ncbi_name], dpv_by_name, dpv_entries)
         dpv_entry = dpv_entries.get(dpv_slug) if dpv_slug else None
         if dpv_entry:
@@ -694,11 +699,6 @@ def build(dry_run: bool = False) -> dict:
         if not top_countries:
             top_countries = [{"iso3": iso3, "count": 0}
                              for iso3 in (entity.get("ct") or [])[:MAX_TOP]]
-
-        slug = slugify(name)
-        if slug in used_slugs and used_slugs[slug] != key:
-            slug = slug + "-" + str(len(used_slugs) + 1)
-        used_slugs[slug] = key
 
         lineage = dict(item["lineage"])
         if genus:
@@ -790,6 +790,9 @@ def build(dry_run: bool = False) -> dict:
         ictv_all = dedupe_names([ictv_name] + sorted(ictv_candidates))
         ncbi_all = dedupe_names([ncbi_name] + sorted(ncbi_candidates))
 
+        host_source = (row.get("host_source") or "").strip()
+        if not host_source and item["msl41"]:
+            host_source = "ictv"
         page = {
             "name": name,
             "slug": slug,
@@ -798,6 +801,7 @@ def build(dry_run: bool = False) -> dict:
             "family_slug": slugify(family) if family else "",
             "genus": genus,
             "genus_slug": slugify(genus) if genus else "",
+            "host_source": host_source,
             "lineage": lineage,
             "genome_group": item["genome_group"],
             "msl41": item["msl41"],
@@ -851,6 +855,7 @@ def build(dry_run: bool = False) -> dict:
             "slug": slug,
             "family": family,
             "genus": genus,
+            "host_source": host_source,
             "ictv": ictv_name,
             "ncbi": ncbi_name,
             "abbr": abbr,

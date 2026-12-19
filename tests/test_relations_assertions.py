@@ -155,10 +155,10 @@ def test_entity_pages_have_three_transmission_columns_and_evidence():
         page = ENTITY_DIR / kind / slug / "index.html"
         assert page.exists(), page
         html = page.read_text(encoding="utf-8")
-        assert "持久性 Persistence" in html
-        assert "机制 Mechanism" in html
-        assert "途径 Route" in html
-        assert "Evidence 证据" in html
+        assert "Persistence|持久性" in html
+        assert "Mechanism|机制" in html
+        assert "Route|途径" in html
+        assert "Evidence|证据" in html
         assert "https://doi.org/" in html
         assert "/relations/explorer/" in html
 
@@ -170,10 +170,13 @@ def test_explorer_assets_exist():
     assert "relations_assertions.json" not in html  # loaded by app.js
     js = (EXPLORER / "app.js").read_text(encoding="utf-8")
     assert "../data/relations_assertions.json" in js
-    for anchor in ("virus", "vector", "transmission", "host"):
-        assert f'data-anchor="{anchor}"' in html
-    for view in ("table", "network", "sankey", "matrix"):
-        assert f'data-view="{view}"' in html
+    # 2026-11-25: the four-view explorer was merged into /relations/.  The old
+    # URL is a redirect; the hub page carries the four axes and view links.
+    hub = (ROOT / "docs" / "relations" / "index.html").read_text(encoding="utf-8")
+    for tab in ("virus", "host", "vector", "mode"):
+        assert f'data-tab="{tab}"' in hub
+    assert "view=network" in hub
+    assert "Sankey" in hub and "Matrix" in hub
 
 
 def test_source_counts_reconcile(rows):
@@ -197,13 +200,13 @@ def test_entity_pages_show_unified_evidence_without_source_labels(rows):
         )
         html = (ENTITY_DIR / kind / slug / "index.html").read_text(encoding="utf-8")
         match = _re.search(
-            r'<div class="kpi"><b>([\d,]+)</b><span>evidence records</span></div>', html
+            r'<div class="kpi"><b>([\d,]+)</b><span[^>]*>evidence records</span></div>', html
         )
         assert match, f"no evidence-record KPI in {kind}/{slug}"
         assert int(match.group(1).replace(",", "")) == expected, (kind, name, expected)
         for forbidden in ("VH triplets", "VH pairs", "LIT edges", "Sources</th>", "VH + LIT"):
             assert forbidden not in html, (kind, slug, forbidden)
-        assert "Evidence 证据" in html
+        assert "Evidence|证据" in html
         assert "https://doi.org/" in html
 
 

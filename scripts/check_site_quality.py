@@ -30,13 +30,21 @@ import site_pages as SP  # noqa: E402
 # nginx plant-virus.conf 中 proxy_pass / 独立应用的动态路由前缀（不存在于 docs/，
 # 但页面可以合法引用）。换 nginx 路由时同步维护。
 DYNAMIC_ROUTES = [
-    "/explorer/", "/primers/", "/onekp/", "/metabuli/", "/pamirdb/",
+    "/explorer/", "/primers/", "/onekp/", "/identify/", "/pamirdb/",
     "/literature/", "/knowledge/", "/structures3d/", "/foldweb/", "/vector/",
-    "/species/", "/primer/", "/api/",
+    "/species/", "/primer/", "/api/", "/reference/protein/",
+    "/task-center/",  # 2026-12-17: 统一任务中心（Flask blueprint, :8072）
+    "/analyze/api/",  # 2026-12-17: 分析工作台异步 API（:8073）
+    # 工具与后台服务路由（nginx proxy_pass，无 docs/ 文件；2026-12-18 补齐）
+    "/taxablast/", "/orfann/", "/tools/sdt/", "/tools/phylo/",
+    "/tools/wasm-consensus/", "/tools/walrus/", "/sra/", "/serratus/",
+    "/protein_annotation/", "/ncbisub/", "/static-api/", "/dev/",
+    "/account/", "/admin/", "/submit/api/",
     "/explorer/_dash-component-suites/", "/_dash-component-suites/",
     "/_dash-dependencies/", "/_dash-update-component/", "/_reload-hash/",
     # 301 跳转路由（不落文件，但引用合法）
     "/virus/", "/te/", "/te", "/uniprot3d/", "/uniprot3d", "/miRNA/", "/miRNA",
+    "/methods.html", "/methods",  # 2026-12-06 并入 /help/#methods，nginx 301
 ]
 
 # nginx alias 型路由 → docs/ 内路径（plant-virus.conf 同步维护）

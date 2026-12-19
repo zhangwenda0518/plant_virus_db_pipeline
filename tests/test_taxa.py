@@ -35,7 +35,7 @@ pytestmark = pytest.mark.skipif(
     reason="taxa KB not built (run scripts/build_taxa_kb.py --all)",
 )
 
-EXPECTED_SPECIES = 5098
+EXPECTED_SPECIES = 5058
 
 
 @pytest.fixture(scope="module")
@@ -45,20 +45,21 @@ def index() -> dict:
 
 def test_meta_counts(index: dict) -> None:
     counts = index["meta"]["counts"]
-    assert counts["plant_families"] == 81
-    assert counts["formal_families"] == 61
+    assert counts["plant_families"] == 100
+    assert counts["formal_families"] == 80
     assert counts["unclassified_families"] == 19
-    assert counts["genera"] == 215
-    assert counts["local_genera"] == 214
+    assert counts["genera"] == 265
+    assert counts["local_genera"] == 264
     assert counts["msl41_only_genera"] == 1
-    assert counts["unassigned_species"] == 561
+    assert counts["unassigned_species"] == 163
     assert counts["species_family_total"] == EXPECTED_SPECIES
     assert 0 < counts["species_genus_total"] <= EXPECTED_SPECIES
-    # MSL41 is the default view (42/200/2637); the local info layer remains
+    # Canonical ICTV baseline view (44/201/2645 after Discoviridae +
+    # 7 curated Flaviviridae species); the local info layer remains
     # available through the scope filter.
-    assert counts["msl41_families"] == 42
-    assert counts["msl41_genera"] == 200
-    assert counts["msl41_species"] == 2637
+    assert counts["msl41_families"] == 44
+    assert counts["msl41_genera"] == 201
+    assert counts["msl41_species"] == 2645
     assert counts["families_with_ictv"] >= 40
     assert counts["genera_with_ictv"] >= 100
     assert counts["families_with_viralzone"] >= 30
@@ -68,9 +69,11 @@ def test_meta_counts(index: dict) -> None:
 def test_msl41_reference_flags(index: dict) -> None:
     families = [t for t in index["taxa"] if t["rank"] == "family" and t["msl41"]]
     genera = [t for t in index["taxa"] if t["rank"] == "genus" and t["msl41"]]
-    assert len(families) == 42
-    assert len(genera) == 200
-    assert sum(item["msl41_species"] for item in genera) == 2637
+    assert len(families) == 44
+    assert len(genera) == 201
+    # 2,638 VMR species are assigned to a genus; the 7 curated Flaviviridae
+    # species are currently genus-unassigned (2,638 + 7 = 2,645 total).
+    assert sum(item["msl41_species"] for item in genera) == 2638
 
 
 def test_index_entries_are_unique_and_consistent(index: dict) -> None:
@@ -80,7 +83,8 @@ def test_index_entries_are_unique_and_consistent(index: dict) -> None:
     for item in taxa:
         assert item["rank"] in ("family", "genus")
         if item["species"] == 0:
-            assert item["name"] == "Betagymnorhavirus" and item["msl41"]
+            assert item["name"] in {"Betagymnorhavirus", "Orthodiscovirus", "Discoviridae"}
+            assert item["msl41"]
         else:
             assert item["species"] > 0
         path = TAXA / item["rank"] / (item["slug"] + ".json")
@@ -271,7 +275,7 @@ def test_source_crosswalk_and_viralzone_fallback() -> None:
     assert path.exists()
     with path.open(encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
-    assert len(rows) == 296
+    assert len(rows) == 365
     by_name = {row["name"]: row for row in rows}
     assert by_name["Alphaflexiviridae"]["viralzone_id"] == "738"
     assert by_name["Alphaflexiviridae"]["ictv_url"].endswith(

@@ -589,13 +589,14 @@ def build_countries(scope: dict) -> dict:
             if not canonical:
                 continue
             family = scope["species"].get(canonical, {}).get("family", "")
-            geo = (rec.get("Geo_Location") or "").strip()
-            if not geo and (rec.get("USA") or "").strip():
-                geo = "USA"
-            if not geo:
-                continue
-            country = geo.split(":")[0].split(",")[0].strip()
-            iso, _name = normalize.country_from_text(country)
+            iso = (rec.get("Country_ISO3") or "").strip()
+            if not iso:
+                geo = (rec.get("Geo_Location") or "").strip()
+                if not geo and (rec.get("USA") or "").strip():
+                    geo = "USA"
+                if geo:
+                    country = geo.split(":")[0].split(",")[0].strip()
+                    iso, _name = normalize.country_from_text(country)
             if iso:
                 out[family][iso] += 1
     except OSError:

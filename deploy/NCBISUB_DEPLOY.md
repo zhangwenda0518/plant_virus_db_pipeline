@@ -333,7 +333,7 @@ nginx -t && systemctl reload nginx
 ## 8. 备注
 
 * 服务只绑 `127.0.0.1:8170`，公网入口只有 nginx 的 `/ncbisub/`；不要给 8170 开安全组。
-* **包 TTL = 2 小时（`PACKAGE_TTL_HOURS=2`）**：`packages/<pkg_id>/` 按目录 mtime
+* **包 TTL = 3 天（`PACKAGE_TTL_HOURS=72`）**：`packages/<pkg_id>/` 按目录 mtime
   到期即删（启动清一次 + 每 10 分钟后台线程 + 每次 build 前懒清）。用户需要保留
   时**先下载整包 zip**；不要依赖 `packages/` 当长期存储。
 * **磁盘注意（2026-11-02：`/` 已用 98%；删除 suvtk venv 后剩余约 1.4 GB）**：每个包是 MB 级，

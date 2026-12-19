@@ -19,6 +19,9 @@ import pytest
 os.environ.setdefault("EXPLORER_SKIP_WARMUP", "1")
 
 ROOT = Path(__file__).resolve().parents[1]
+# 3.virus_explorer/app.py imports pvdb_sso from tools/ (same module the service
+# loads via sys.path insertion at runtime).
+sys.path.insert(0, str(ROOT / "tools"))
 PILOT_SLUGS = [
     "begomovirus-coheni",
     "tobamovirus-tabaci",

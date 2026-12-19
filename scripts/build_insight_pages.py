@@ -100,7 +100,7 @@ COVERAGE_FIELDS = [
     "in_pamirdb", "missing_dims", "priority_score",
     "gap_seq", "gap_host", "gap_vector", "gap_primer", "gap_structure",
     "gap_photo", "gap_dpv", "gap_literature", "gap_geo", "gap_meta",
-    "host_domain", "plant_scope",
+    "host_domain", "host_source", "plant_scope",
     # 20261118 口径修正列；旧 TSV 缺少这些列时按 0/空填充
     "vector_status", "has_vector_taxon", "gap_vector_taxon",
     "structure_applicable", "gap_structure_applicable",
@@ -564,7 +564,10 @@ def build_coverage(evidence_rows):
             present.append("complete")
         if (rec.get("n_hosts_curated") or 0) > 0 or (rec.get("n_hosts_metadata") or 0) > 0:
             present.append("host")
-        if (rec.get("has_vector") or 0) == 1:
+        vector_present = rec.get("has_vector_taxon")
+        if vector_present is None:
+            vector_present = rec.get("has_vector")
+        if (vector_present or 0) == 1:
             present.append("vector")
         if (rec.get("primers_count") or 0) > 0:
             present.append("primer")

@@ -17,7 +17,7 @@ VOCAB = [
     ("Terms of use", "使用条款"),
     ("Data version", "数据版本"),
     # ---- docs/relations/hosts/index.html ----
-    ("/ Host-plant taxonomy tree", "/ 寄主植物分类树"),
+    ("/ Host-plant taxonomy tree", "/ 宿主植物分类树"),
     ("3,260 plant hosts × 4,949 viruses · full virus list · taxonomy tree on the left", "3,260 植物宿主 × 4,949 病毒 · 完整病毒列表 · 左侧分类树"),
     ("Order → Family → Genus → Species", "目 → 科 → 属 → 种"),
     ("Wild / Other", "Wild / Other / 野生或其他"),

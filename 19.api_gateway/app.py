@@ -14,6 +14,7 @@ from flask import Flask, Response, jsonify, make_response, request
 
 from openapi import build_openapi
 from registry import CUSTOM_ROUTES, DATASETS, MODULE_LABELS, PASSTHROUGH, _compounds, datasets_by_module
+from sequences import SequenceIndex
 from store import DatasetStore, canon, q_terms, _VIRUS_NAMES
 
 ROOT = os.path.abspath(os.environ.get('PVDB_ROOT', os.path.join(os.path.dirname(__file__), '..')))
@@ -24,6 +25,7 @@ app.url_map.strict_slashes = False
 app.config['JSON_SORT_KEYS'] = False
 
 STORE = DatasetStore(ROOT, CACHE_DIR)
+SEQ = SequenceIndex(ROOT, CACHE_DIR)
 
 _DS_INDEX = {ds['id']: ds for ds in DATASETS}
 _PT_INDEX = {'%s.%s' % (m, n): {'path': p, 'description': d}
@@ -75,6 +77,9 @@ def _err(status, message, **kw):
 @app.after_request
 def _cors(resp):
     resp.headers['Access-Control-Allow-Origin'] = '*'
+    resp.headers['Access-Control-Allow-Methods'] = 'GET, POST, HEAD, OPTIONS'
+    resp.headers['Access-Control-Allow-Headers'] = 'Content-Type, Accept'
+    resp.headers['Access-Control-Expose-Headers'] = 'X-Total-Count, ETag, Retry-After'
     resp.headers['Access-Control-Max-Age'] = '600'
     if request.path.startswith('/api/v1'):
         resp.headers.setdefault('Cache-Control', 'public, max-age=300')
@@ -156,7 +161,15 @@ def catalog():
 
 @app.route('/api/v1/openapi.json')
 def openapi_json():
-    return _json(build_openapi(ROOT))
+    return _json(build_openapi(ROOT, base_url=request.url_root.rstrip('/')))
+
+
+@app.route('/api/v1/openapi.yaml')
+def openapi_yaml():
+    import yaml
+    spec = build_openapi(ROOT, base_url=request.url_root.rstrip('/'))
+    body = yaml.safe_dump(spec, allow_unicode=True, sort_keys=False)
+    return Response(body, mimetype='application/yaml')
 
 
 @app.route('/api/v1/health')
@@ -165,9 +178,113 @@ def health():
                   'datasets': len(DATASETS), 'documents': sum(len(v) for v in PASSTHROUGH.values())})
 
 
+@app.route('/api/v1/reference/sequence')
+@app.route('/api/v1/reference/sequence/<path:accession>')
+def reference_sequence(accession=None):
+    """Residues for one accession (or ?accessions=A,B,C, max 50).
+
+    ?format=json (default) | fasta; ?source=auto (default) | ref | full.
+    FASTA offsets are indexed lazily on first use (ref ~0.5 s, full ~5 s).
+    """
+    fmt = (request.args.get('format') or 'json').lower()
+    source = (request.args.get('source') or 'auto').lower()
+    if fmt not in ('json', 'fasta'):
+        return _err(400, 'format must be json or fasta')
+    if source not in ('auto', 'ref', 'full'):
+        return _err(400, 'source must be auto, ref or full')
+    if accession:
+        wanted = [accession]
+    else:
+        raw = (request.args.get('accessions') or '').strip()
+        wanted = [a for a in raw.replace(' ', '').split(',') if a]
+    if not wanted:
+        return _err(400, 'provide an accession in the path or ?accessions=A,B')
+    if len(wanted) > 50:
+        return _err(400, 'at most 50 accessions per request')
+    records, missing, bad = [], [], []
+    for acc in wanted:
+        try:
+            rec = SEQ.get(acc, source=source)
+        except ValueError:
+            bad.append(acc)
+            continue
+        if rec:
+            records.append(rec)
+        else:
+            missing.append(acc)
+    if bad:
+        return _err(400, 'invalid accession(s): %s' % ', '.join(bad),
+                    hint='expected e.g. MW365399.1 or MW080369.1')
+    if not records:
+        return _err(404, 'accession not found in the sequence snapshots: %s'
+                    % ', '.join(missing),
+                    hint='try ?source=full, or check /api/v1/reference/sequences')
+    if fmt == 'fasta':
+        body = ''.join('>%s\n%s\n' % (r['accession'], r['sequence']) for r in records)
+        resp = make_response(body, 200)
+        resp.headers['Content-Type'] = 'text/x-fasta; charset=utf-8'
+        resp.headers['X-Total-Count'] = str(len(records))
+        return resp
+    batch = not accession
+    payload = {'meta': {'returned': len(records), 'missing': missing,
+                        'source': records[0]['source']},
+               'data': records if batch else records[0]}
+    return _json(payload, headers={'X-Total-Count': str(len(records))})
+
+
 # ---------------------------------------------------------------------------
 # 手写端点
 # ---------------------------------------------------------------------------
+
+SEARCH_INDEX_PATHS = ('docs/data/global_search_index.json',
+                      'docs/data/global_search_corpus.json')
+CORPUS_TYPES = {'paper', 'gene'}
+
+
+def _search_docs(dtype=None):
+    """核心索引 + 文献/基因分片（分片可能尚未生成，缺失时静默跳过）。
+
+    dtype=paper/gene 时只加载分片；其它已知类型只加载核心，避免每次请求
+    都遍历 4 万条记录（KB tool 的 5s 超时主要耗在这里）。
+    """
+    out = []
+    for rel in SEARCH_INDEX_PATHS:
+        if dtype:
+            is_corpus = rel.endswith('global_search_corpus.json')
+            if is_corpus != (dtype in CORPUS_TYPES):
+                continue
+        try:
+            out.append(load_json(rel))
+        except (OSError, ValueError):
+            continue
+    return out
+
+
+def _search_records(docs=None):
+    recs = []
+    for doc in (docs if docs is not None else _search_docs()):
+        recs.extend(doc.get('records') or [])
+    return recs
+
+
+_SEARCH_POOL = {'stamp': None, 'items': []}
+
+
+def _search_pool(dtype=None):
+    """Precomputed (record, haystack) pairs; rebuilt only when the file changes."""
+    docs = _search_docs(dtype)
+    stamp = tuple(id(d) for d in docs) + (dtype,)
+    if _SEARCH_POOL.get('stamp') == stamp:
+        return _SEARCH_POOL['items']
+    items = []
+    for doc in docs:
+        for rec in doc.get('records') or []:
+            hay = ' '.join(str(rec.get(k, '')) for k in ('n', 's', 'a')).lower()
+            items.append((rec, hay))
+    _SEARCH_POOL['stamp'] = stamp
+    _SEARCH_POOL['items'] = items
+    return items
+
 
 @app.route('/api/v1/search')
 def global_search():
@@ -179,24 +296,32 @@ def global_search():
         limit = min(500, max(1, int(request.args.get('limit', 50))))
     except ValueError:
         return _err(400, 'limit must be an integer')
-    doc = load_json('docs/data/global_search_index.json')
+    all_docs = _search_docs()
+    total_index = sum(int(d.get('meta', {}).get('total') or 0) for d in all_docs)
+    docs = _search_docs(dtype) if dtype else all_docs
     # ICTV/NCBI 互查 + 拼写容错：别名索引把查询扩展到同一物种的其它写法
     terms = [t.lower() for t in q_terms(q)]
     idx = getattr(_VIRUS_NAMES, 'names', None) if _VIRUS_NAMES is not None else None
-    hits = []
-    for rec in doc.get('records', []):
+    hits, fuzzy_pool = [], []
+    # Pass 1: precomputed substring scan over n/s/a only.
+    for rec, hay in _search_pool(dtype):
         if dtype and rec.get('t') != dtype:
             continue
-        hay = ' '.join(str(rec.get(k, '')) for k in ('n', 's', 'x', 'a', 'c')).lower()
-        hit = any(t in hay for t in terms)
-        if not hit and idx is not None and idx.ready and rec.get('t') in (None, 'virus'):
-            names = [rec.get('n') or ''] + [a for a in (rec.get('a') or [])]
-            hit = any(n and idx.matches(q, n) for n in names)
-        if hit:
+        if any(t in hay for t in terms):
             hits.append(rec)
             if len(hits) >= limit:
                 break
-    return _json({'meta': {'total_index': doc.get('meta', {}).get('total'),
+        elif idx is not None and idx.ready and rec.get('t') in (None, 'virus'):
+            fuzzy_pool.append(rec)
+    # Pass 2: fuzzy alias matching only when substring search is short.
+    if len(hits) < limit and fuzzy_pool:
+        for rec in fuzzy_pool:
+            names = [rec.get('n') or ''] + [a for a in (rec.get('a') or [])]
+            if any(n and idx.matches(q, n) for n in names):
+                hits.append(rec)
+                if len(hits) >= limit:
+                    break
+    return _json({'meta': {'total_index': total_index,
                            'returned': len(hits), 'q': q, 'type': dtype},
                   'data': hits})
 
@@ -205,23 +330,25 @@ def global_search():
 # 候选池与 /api/v1/search 同源（global_search_index.json），复用 virus_names
 # 的别名与模糊索引。分级打分：精确 > 前缀 > 词首 > 子串 > 别名 > 模糊纠错；
 # 热度（各模块计数之和，封顶 50）与类型顺序做次级排序。只读、单次 O(N) 扫描，
-# 3.7 万条记录毫秒级，供前端防抖后边打字边提示。
+# 4.2 万条记录毫秒级，供前端防抖后边打字边提示。
 
 _SUGGEST_TYPE_ORDER = {
-    'virus': 0, 'family': 1, 'host': 2, 'compound': 3, 'structure': 4,
-    'gene': 5, 'pamir': 6, 'primer': 7, 'photo': 8, 'paper': 9, 'module': 10,
+    'virus': 0, 'family': 1, 'disease': 2, 'host': 3, 'compound': 4,
+    'structure': 5, 'outbreak': 6, 'regulation': 7, 'gene': 8, 'pamir': 9,
+    'primer': 10, 'photo': 11, 'paper': 12, 'module': 13,
 }
 _SUGGEST_POP_CAP = 50.0
-_SUGGEST_POOL = {'doc': None, 'items': [], 'by_label': {}}
+_SUGGEST_POOL = {'stamp': None, 'items': [], 'by_label': {}}
 
 
 def _suggest_pool():
-    """候选池 + 预归一化 label/alias；随 load_json 的 mtime 缓存自动重建。"""
-    doc = load_json('docs/data/global_search_index.json')
-    if _SUGGEST_POOL.get('doc') is doc:
+    """候选池 + 预归一化 label/alias；核心/分片文件变更时自动重建。"""
+    docs = _search_docs()
+    stamp = tuple(id(d) for d in docs)
+    if _SUGGEST_POOL.get('stamp') == stamp:
         return _SUGGEST_POOL['items'], _SUGGEST_POOL['by_label']
     items, by_label = [], {}
-    for rec in doc.get('records', []):
+    for rec in _search_records(docs):
         n = str(rec.get('n') or '').strip()
         if not n:
             continue
@@ -237,7 +364,7 @@ def _suggest_pool():
               'sub': str(rec.get('s') or '').lower()}
         items.append(it)
         by_label.setdefault(lab, []).append(it)
-    _SUGGEST_POOL['doc'] = doc
+    _SUGGEST_POOL['stamp'] = stamp
     _SUGGEST_POOL['items'] = items
     _SUGGEST_POOL['by_label'] = by_label
     return items, by_label
@@ -319,7 +446,13 @@ def suggest():
     # （structure/gene/paper 记录数大）刷屏；显式 type= 过滤时不限。
     type_cap = limit if dtype else max(2, limit // 3)
     type_counts = {}
-    for it in sorted(_suggest_hits(pool, qlow, qns, dtype)):
+    # Sort key must avoid the trailing dict and None: comparing tuples used to
+    # reach `it` (dict) / alias None on ties and raise TypeError -> HTTP 500
+    # for common queries ("CTV", "virus").
+    ordered = sorted(_suggest_hits(pool, qlow, qns, dtype),
+                     key=lambda h: (h[0], h[1], h[2], h[3],
+                                    h[4] or '', h[5] or ''))
+    for it in ordered:
         if len(out) >= limit:
             break
         t = it[6]['rec'].get('t') or ''
@@ -338,7 +471,8 @@ def suggest():
             for it in by_label.get(name.lower(), ()):
                 emit(it, 30, 'fuzzy')
     return _json({'meta': {'q': q, 'returned': len(out),
-                           'total_index': load_json('docs/data/global_search_index.json').get('meta', {}).get('total'),
+                           'total_index': sum(int(d.get('meta', {}).get('total') or 0)
+                                              for d in _search_docs()),
                            'took_ms': round((time.time() - t0) * 1000, 1)},
                   'data': out})
 @app.route('/api/v1/virus360/<name>')
@@ -500,6 +634,27 @@ def dataset_or_doc(module, name):
     return resp
 
 
+@app.route('/api/v1/<module>/<name>/aggregate')
+def dataset_aggregate(module, name):
+    ds, _pt = _dataset_or_404(module, name)
+    if ds is None:
+        return _err(404, 'unknown dataset: /api/v1/%s/%s' % (module, name))
+    args = {canon(k): v for k, v in request.args.lists()}
+    try:
+        rows, total_groups, dims, notes = STORE.aggregate(ds, args)
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    except ValueError as e:
+        return _err(400, 'bad parameter: %s' % e)
+    meta = {'module': module, 'dataset': ds['id'], 'group_by': dims,
+            'columns': list(dims) + ['count'],
+            'total_groups': total_groups, 'returned': len(rows)}
+    if notes:
+        meta['notes'] = notes
+    return _json({'meta': meta, 'data': rows},
+                 headers={'X-Total-Groups': str(total_groups)})
+
+
 @app.route('/api/v1/<module>/<name>/<path:key>')
 def dataset_detail(module, name, key):
     ds, _pt = _dataset_or_404(module, name)
@@ -512,6 +667,66 @@ def dataset_detail(module, name, key):
         return _err(404, 'record not found: %s' % key)
     # 详情返回完整记录（含列表页 default_exclude 的大字段，如 abstract）
     return _json({'meta': {'module': module, 'dataset': ds['id']}, 'data': row})
+
+
+# ---------------------------------------------------------------------------
+# 分离物实体层 PVDB-I：/api/v1/isolates 别名 + 成员 accession
+# ---------------------------------------------------------------------------
+
+_ISOLATE_ENTITIES = 'isolate.entities'
+_ISOLATE_ACCESSIONS = 'isolate.accessions'
+
+
+@app.route('/api/v1/isolates')
+def isolates_list():
+    """List PVDB-I isolate entities (alias of /api/v1/isolate/entities)."""
+    args = {canon(k): v for k, v in request.args.lists()}
+    args.setdefault('sort', ['n_accessions'])
+    args.setdefault('order', ['desc'])
+    try:
+        rows, total, columns, notes, page, page_size = STORE.query(
+            _DS_INDEX[_ISOLATE_ENTITIES], args)
+    except FileNotFoundError as e:
+        return _err(404, str(e))
+    except ValueError as e:
+        return _err(400, 'bad parameter: %s' % e)
+    meta = {'module': 'isolate', 'dataset': _ISOLATE_ENTITIES, 'total': total,
+            'page': page, 'page_size': page_size,
+            'pages': max(1, -(-total // page_size))}
+    if notes:
+        meta['notes'] = notes
+    return _json({'meta': meta, 'data': rows}, headers={'X-Total-Count': str(total)})
+
+
+@app.route('/api/v1/isolates/<isolate_id>/accessions')
+def isolate_accessions(isolate_id):
+    """Member accessions of one isolate entity."""
+    entity, _cols = STORE.get_by_pk(_DS_INDEX[_ISOLATE_ENTITIES], isolate_id)
+    if entity is None:
+        return _err(404, 'isolate entity not found: %s' % isolate_id)
+    args = {canon(k): v for k, v in request.args.lists()}
+    args['isolate_id'] = [isolate_id]
+    args.setdefault('sort', ['accession'])
+    try:
+        rows, total, columns, notes, page, page_size = STORE.query(
+            _DS_INDEX[_ISOLATE_ACCESSIONS], args)
+    except ValueError as e:
+        return _err(400, 'bad parameter: %s' % e)
+    meta = {'module': 'isolate', 'dataset': _ISOLATE_ACCESSIONS, 'isolate_id': isolate_id,
+            'total': total, 'page': page, 'page_size': page_size,
+            'pages': max(1, -(-total // page_size))}
+    if notes:
+        meta['notes'] = notes
+    return _json({'meta': meta, 'data': rows}, headers={'X-Total-Count': str(total)})
+
+
+@app.route('/api/v1/isolates/<path:isolate_id>')
+def isolate_detail(isolate_id):
+    """One isolate entity by ID, including review status."""
+    row, _columns = STORE.get_by_pk(_DS_INDEX[_ISOLATE_ENTITIES], isolate_id)
+    if row is None:
+        return _err(404, 'isolate entity not found: %s' % isolate_id)
+    return _json({'meta': {'module': 'isolate', 'dataset': _ISOLATE_ENTITIES}, 'data': row})
 
 
 # ---------------------------------------------------------------------------
@@ -2022,14 +2237,23 @@ def _mirna_status_counts(edges):
 
 
 def _mirna_target_stats(doc):
-    """Stats from the file, with counts derived from edges/mirnas when absent."""
+    """Stats from the file, with counts derived from edges/mirnas when absent.
+
+    Perf (2026-12-07): the 218k-edge index ships complete ``stats`` counts, but
+    this function used to rescan every edge on every request (~167 ms in a
+    fast-anything profile). Trust the shipped counts when ``stats.edges``
+    matches the array length; only scan as a fallback for stale/partial files.
+    """
     edges = doc.get('edges') or []
     mirnas = doc.get('mirnas') or []
     stats = dict(doc.get('stats') or {})
     consensus = dict(stats.get('by_consensus') or {})
-    for key, val in _mirna_consensus_counts(edges).items():
-        if _mirna_num(consensus.get(key)) is None:
-            consensus[key] = val
+    complete = (_mirna_num(stats.get('edges')) == len(edges)
+                and bool(consensus) and bool(stats.get('by_status')))
+    if not complete:
+        for key, val in _mirna_consensus_counts(edges).items():
+            if _mirna_num(consensus.get(key)) is None:
+                consensus[key] = val
     for key in ('MEDIUM', 'HIGH', 'LOW'):
         consensus.setdefault(key, 0)
     status = dict(stats.get('by_status') or {}) or _mirna_status_counts(edges)

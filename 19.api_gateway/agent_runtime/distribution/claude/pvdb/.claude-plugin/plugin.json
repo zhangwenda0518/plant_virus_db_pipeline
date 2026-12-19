@@ -1,0 +1,38 @@
+{
+  "name": "pvdb",
+  "displayName": "Plant Virus DB (PVDB)",
+  "version": "0.1.0",
+  "description": "Hosted MCP tools for the Plant Virus Database Platform: 22 tools for plant-virus data lookup, taxonomy, hosts/vectors, primers, structures, Analyze jobs, TaxaBLAST/Evolution/folding tasks and similarity search. Create a personal token at https://39.106.101.94/help/mcp.html.",
+  "author": {
+    "name": "Plant Virus DB Platform",
+    "url": "https://39.106.101.94/"
+  },
+  "homepage": "https://39.106.101.94/help/mcp.html",
+  "license": "MIT",
+  "keywords": [
+    "plant-virus",
+    "virology",
+    "bioinformatics",
+    "genomics",
+    "mcp"
+  ],
+  "documentationUrl": "https://39.106.101.94/help/mcp.html",
+  "privacyPolicyUrl": "https://39.106.101.94/privacy.html",
+  "userConfig": {
+    "pvdb_token": {
+      "type": "string",
+      "title": "PVDB MCP token",
+      "description": "Personal access token (pvdb_ak_...) created at https://39.106.101.94/help/mcp.html#token",
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "pvdb": {
+      "type": "http",
+      "url": "https://39.106.101.94/mcp",
+      "headers": {
+        "Authorization": "Bearer ${user_config.pvdb_token}"
+      }
+    }
+  }
+}

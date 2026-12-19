@@ -34,9 +34,13 @@ import json
 import sqlite3
 import threading
 import time
+
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
+from urllib.parse import quote, urlparse, parse_qs, unquote
 
 # ______________________________________________________________________
 DB_PATH = Path("primer_database.db")
@@ -319,6 +323,249 @@ def _build_media_indexes():
             break
 
 
+_PROFILE_INDEX = {"mtime": None, "exact": {}, "alias": {}, "by_slug": {}, "path": None}
+_PROFILE_CACHE = {}
+
+
+def _profile_norm(s):
+    return re.sub(r'[^a-z0-9]+', '', (s or '').lower())
+
+
+def _profile_index():
+    """docs/data/virus_pages/index.json → 名称/ICTV/别名 → 档案实体（mtime 缓存）。"""
+    for p in _pipeline_candidates("docs/data/virus_pages/index.json"):
+        if not p.exists():
+            continue
+        try:
+            mtime = p.stat().st_mtime
+            if _PROFILE_INDEX["mtime"] == mtime:
+                return _PROFILE_INDEX
+            doc = json.loads(p.read_text(encoding='utf-8'))
+            exact, alias, by_slug = {}, {}, {}
+            for e in doc.get("entities") or []:
+                for nm in (e.get("n"), e.get("i")):
+                    if nm:
+                        exact.setdefault(_profile_norm(nm), e)
+                for nm in (e.get("z"), *(e.get("a") or [])):
+                    if nm:
+                        alias.setdefault(_profile_norm(nm), e)
+                if e.get("s"):
+                    by_slug[e["s"]] = e
+            _PROFILE_INDEX.update({"mtime": mtime, "exact": exact,
+                                   "alias": alias, "by_slug": by_slug, "path": p})
+            return _PROFILE_INDEX
+        except Exception:
+            break
+    return _PROFILE_INDEX
+
+
+def _load_profile_json(slug):
+    if not slug:
+        return None
+    key = "profile:" + slug
+    for p in _pipeline_candidates(f"docs/data/virus_pages/{slug}.json"):
+        if not p.exists():
+            continue
+        try:
+            mtime = p.stat().st_mtime
+            hit = _PROFILE_CACHE.get(key)
+            if hit and hit[0] == mtime:
+                return hit[1]
+            data = json.loads(p.read_text(encoding='utf-8'))
+            if len(_PROFILE_CACHE) > 64:
+                _PROFILE_CACHE.clear()
+            _PROFILE_CACHE[key] = (mtime, data)
+            return data
+        except Exception:
+            return None
+    return None
+
+
+def _load_ai_summary(slug, zh):
+    lang = 'zh' if zh else 'en'
+    key = f"summary:{slug}:{lang}"
+    for p in _pipeline_candidates(f"docs/data/virus_ai_summaries/{slug}.{lang}.json"):
+        if not p.exists():
+            continue
+        try:
+            mtime = p.stat().st_mtime
+            hit = _PROFILE_CACHE.get(key)
+            if hit and hit[0] == mtime:
+                return hit[1]
+            data = json.loads(p.read_text(encoding='utf-8'))
+            if len(_PROFILE_CACHE) > 64:
+                _PROFILE_CACHE.clear()
+            _PROFILE_CACHE[key] = (mtime, data)
+            return data
+        except Exception:
+            return None
+    return None
+
+
+def _virus_profile_info(canon, base, zh=False):
+    """2026-12 新版病毒档案快照：静态页 + AI Summary + 病害/检疫/疫情/防控计数。
+
+    与旧 _cross_db_info 的媒介/照片增量互补；只读已生成的 JSON，不额外调用模型。
+    """
+    _pi = _profile_index()
+    ent = _pi["exact"].get(_profile_norm(canon)) or _pi["alias"].get(_profile_norm(canon))
+    if not ent:
+        return ""
+    slug = (ent.get("s") or "").strip()
+    data = _load_profile_json(slug) or {}
+    label = (ent.get("n") or canon or "").strip()
+    ictv = (ent.get("i") or "").strip()
+    counts = data.get("counts") or ent.get("c") or {}
+    tax = data.get("taxonomy") or {}
+    genome = data.get("genome") or {}
+    q = quote(label or ictv or canon)
+
+    lines = []
+    prof = f"{base}/viruspage/?name={q}"
+    lines.append(f"- {'病毒档案' if zh else 'Virus profile'}: {prof}")
+    if slug:
+        lines.append(f"  {'稳定实体页' if zh else 'Stable entity page'}: {base}/virus/{slug}/")
+    fam = tax.get("family") or ent.get("f") or ""
+    gen = tax.get("genus") or ent.get("g") or ""
+    if fam or gen:
+        lines.append(f"  {'分类' if zh else 'Taxonomy'}: {' / '.join(x for x in (fam, gen) if x)}")
+    if genome.get("type") or genome.get("length"):
+        # genome 对象不记录 segment 数（CMV 等分节段病毒也没有 segments 字段），
+        # 不要用缺失字段推断 "non-segmented"。
+        seg = ''
+        if genome.get("segments"):
+            seg = ' · segmented'
+        elif genome.get("segmented") is False:
+            seg = ' · non-segmented'
+        lines.append(
+            f"  {'基因组' if zh else 'Genome'}: {genome.get('type') or '?'} · "
+            f"{genome.get('length') or '?'} nt{seg} · "
+            f"{counts.get('sequences', genome.get('n_full', 0))} sequence records")
+    # Counts are deliberately quoted as attached facts; the model must not invent more.
+    order = [
+        ("sequences", "序列", "sequences"), ("hosts", "宿主", "hosts"),
+        ("countries", "国家/地区", "countries"), ("primers", "引物", "primers"),
+        ("structures", "结构", "structures"), ("photos", "照片", "photos"),
+        ("diseases", "病害", "diseases"), ("symptoms", "症状", "symptoms"),
+        ("regulations", "检疫记录", "quarantine records"),
+        ("jurisdictions", "检疫辖区", "quarantine jurisdictions"),
+        ("outbreaks", "疫情事件", "outbreak events"),
+        ("control_strategies", "防控策略", "control strategies"),
+        ("papers", "文献", "papers"),
+    ]
+    bits = []
+    for key, zhl, enl in order:
+        n = counts.get(key)
+        if isinstance(n, int) and n:
+            bits.append(f"{zhl} {n}" if zh else f"{enl} {n}")
+    if bits:
+        lines.append("  " + ("；" if zh else "; ").join(bits))
+    ctry = data.get("countries_top") or []
+    if ctry:
+        lines.append(f"  {'主要国家' if zh else 'Top countries'}: "
+                     + ", ".join(f"{c.get('iso3')} {c.get('count')}" for c in ctry[:5]))
+    hosts = ((data.get("hosts") or {}).get("rows") or [])[:5]
+    if hosts:
+        lines.append(f"  {'主要宿主' if zh else 'Top hosts'}: "
+                     + ", ".join(f"{h.get('host')} ({h.get('records', 0)})" for h in hosts))
+    vectors = ((data.get("vectors") or {}).get("rows") or [])[:3]
+    if vectors:
+        lines.append(f"  {'传播媒介' if zh else 'Vectors'}: "
+                     + ", ".join((v.get('vector') or '') for v in vectors if v.get('vector')))
+    diseases = ((data.get("diseases") or {}).get("rows") or [])[:5]
+    if diseases:
+        lines.append(f"  {'关联病害' if zh else 'Diseases'}: "
+                     + ", ".join((d.get('name') or '') for d in diseases if d.get('name')))
+    regs = (data.get("regulations") or {})
+    reg_rows = (regs.get("rows") or [])[:5]
+    if reg_rows:
+        groups = ", ".join(f"{g[0]} {g[1]}" for g in (regs.get("groups") or [])[:4])
+        def _reg_label(r):
+            year = r.get("year") or (str(r.get("effective_date") or "")[:4])
+            bits = [r.get("jurisdiction") or r.get("iso3") or ""]
+            if r.get("status_raw"):
+                bits.append(str(r["status_raw"]))
+            if r.get("authority"):
+                bits.append(str(r["authority"]))
+            if year:
+                bits.append(str(year))
+            return " / ".join(x for x in bits if x)
+        lines.append(f"  {'检疫' if zh else 'Quarantine'}: {groups or 'recorded'}; "
+                     + "; ".join(_reg_label(r) for r in reg_rows if r.get("jurisdiction")))
+    outb = (data.get("outbreaks") or {})
+    if outb.get("total"):
+        lines.append(f"  {'疫情' if zh else 'Outbreaks'}: {outb.get('total')} event(s)")
+        for r in (outb.get("rows") or [])[:2]:
+            if r.get("title"):
+                lines.append(f"    · {r.get('date') or ''} {r.get('country') or ''} {r.get('title')[:160]}")
+    ctrl = (data.get("control") or {}).get("strategies") or []
+    if ctrl:
+        names = [(s.get("name_zh") if zh else s.get("name_en")) or s.get("name_zh") or s.get("name_en")
+                 for s in ctrl[:5]]
+        lines.append(f"  {'防控策略' if zh else 'Control'}: "
+                     + ", ".join(n for n in names if n))
+    summ = _load_ai_summary(slug, zh) if slug else None
+    if summ and summ.get("answer"):
+        excerpt = re.sub(r'\s+', ' ', summ["answer"]).strip()[:900]
+        lines.append(
+            f"  {'AI 综述' if zh else 'AI Summary'}: "
+            f"{'可用' if zh else 'available'} ({summ.get('model') or 'pre-generated'}, "
+            f"{summ.get('generated') or ''}); {'摘录' if zh else 'excerpt'}: {excerpt}")
+    lines.append(
+        f"  {'直达' if zh else 'Links'}: "
+        f"{base}/diseases/?virus={q} · {base}/regulatory/?virus={q} · "
+        f"{base}/alerts/?virus={q} · {base}/control/?q={q} · "
+        f"{base}/photos/?q={q} · {base}/explore/")
+    head = ("\n\n【2026-12 病毒档案快照——回答时优先引用；AI 综述摘录仅作背景，不要整段照抄】:\n" if zh
+            else "\n\n[2026-12 virus profile snapshot — prefer these facts; use the AI Summary excerpt as background, do not copy it verbatim]:\n")
+    return head + "\n".join(lines) + "\n"
+
+
+def _virus_profile_blocks(canon, zh=False):
+    """结构化卡片：检疫状态表 + 关联病害表（数据来自 virus_pages/<slug>.json）。"""
+    _pi = _profile_index()
+    ent = _pi["exact"].get(_profile_norm(canon)) or _pi["alias"].get(_profile_norm(canon))
+    if not ent:
+        return []
+    data = _load_profile_json((ent.get("s") or "").strip()) or {}
+    out = []
+    regs = ((data.get("regulations") or {}).get("rows") or [])[:6]
+    if regs:
+        rows = []
+        for r in regs:
+            year = r.get("year") or (str(r.get("effective_date") or "")[:4])
+            rows.append([
+                r.get("jurisdiction") or r.get("iso3") or "",
+                r.get("status_raw") or r.get("status_group") or "",
+                r.get("authority") or "",
+                str(year or ""),
+            ])
+        out.append({
+            "type": "table",
+            "title": "检疫状态 / Quarantine status" if zh else "Quarantine status",
+            "columns": ["辖区 / Jurisdiction", "状态 / Status", "机构 / Authority", "年份 / Year"]
+                       if zh else ["Jurisdiction", "Status", "Authority", "Year"],
+            "rows": rows,
+        })
+    diseases = ((data.get("diseases") or {}).get("rows") or [])[:6]
+    if diseases:
+        rows = []
+        for d in diseases:
+            rows.append([
+                d.get("name") or "",
+                d.get("confidence") or "",
+                str(d.get("n_supported") or d.get("n_candidate") or ""),
+            ])
+        out.append({
+            "type": "table",
+            "title": "关联病害 / Linked diseases" if zh else "Linked diseases",
+            "columns": ["病害 / Disease", "置信 / Confidence", "证据 / Evidence"]
+                       if zh else ["Disease", "Confidence", "Evidence"],
+            "rows": rows,
+        })
+    return out
+
+
 def _cross_db_info(canons, base, zh=False):
     """媒介-宿主 + 症状照片 + 站内深链，一次取齐供 AI 回填。"""
     import re as _re
@@ -369,13 +616,24 @@ def _cross_db_info(canons, base, zh=False):
             if sympt:
                 lines.append(f"  {'典型症状' if zh else 'typical symptoms'}: {' | '.join(sympt[:3])}")
     if canons:
-        q = _q(canons[0])
+        # 深链用档案里的常用名（TYLCV），不要只用 ICTV 双名（Begomovirus coheni）：
+        # /diseases/、/photos/、/relations/ 的检索引擎对常用名命中率更高。
+        _pi = _profile_index()
+        _ent = (_pi["exact"].get(_profile_norm(canons[0]))
+                or _pi["alias"].get(_profile_norm(canons[0])))
+        q = _q((_ent or {}).get("n") or canons[0])
+        # 2026-12 路由：/explorer/ 已退役并由 /explore/ 维度枢纽取代；
+        # 单病毒内容统一进 /viruspage/，媒介-宿主统一在 /relations/。
         links = [('引物检索', 'Primers search', f'{base}/primers/search?q={q}'),
-                 ('物种页', 'Species page', f'{base}/species/{q}'),
-                 ('时空探索器', 'Explorer profile', f'{base}/explorer/?profile={q}'),
-                 ('媒介库', 'Vector-host DB', f'{base}/vector/'),
-                 ('症状照片', 'Symptom photos', f'{base}/photos/'),
-                 ('知识库', 'Knowledge base', f'{base}/knowledge/')]
+                 ('病毒档案（含 AI 综述）', 'Virus profile (AI summary)', f'{base}/viruspage/?name={q}'),
+                 ('按维度探索', 'Explore by dimension', f'{base}/explore/'),
+                 ('媒介-宿主', 'Virus-host-vector', f'{base}/relations/?q={q}'),
+                 ('病害', 'Diseases', f'{base}/diseases/?virus={q}'),
+                 ('检疫状态', 'Quarantine status', f'{base}/regulatory/?virus={q}'),
+                 ('疫情事件', 'Outbreak events', f'{base}/alerts/?virus={q}'),
+                 ('防控措施', 'Control measures', f'{base}/control/?q={q}'),
+                 ('症状照片', 'Symptom photos', f'{base}/photos/?q={q}'),
+                 ('知识库', 'Knowledge base', f'{base}/knowledge/?aq={q}')]
         if zh:
             lines.append("- 站内深链（回答末尾请附“相关页面直达：”一节，逐字列出以下网址）:")
             lines += [f"  {a}: {u}" for a, _, u in links]
@@ -420,11 +678,13 @@ def _block_species(sp, r, primer_pairs, base, zh):
         'fields': fields,
         'links': [
             {'label': '引物检索' if zh else 'Primers', 'href': f'{base}/primers/search?q={q}'},
-            {'label': '物种页' if zh else 'Species page', 'href': f'{base}/species/{q}'},
-            {'label': '探索器' if zh else 'Explorer', 'href': f'{base}/explorer/?profile={q}'},
-            {'label': '媒介-宿主' if zh else 'Vector-host', 'href': f'{base}/vector/'},
-            {'label': '症状照片' if zh else 'Photos', 'href': f'{base}/photos/'},
-            {'label': '文献' if zh else 'Literature', 'href': f'{base}/literature/'},
+            {'label': '病毒档案' if zh else 'Virus profile', 'href': f'{base}/viruspage/?name={q}'},
+            {'label': '按维度探索' if zh else 'Explore', 'href': f'{base}/explore/'},
+            {'label': '病害' if zh else 'Diseases', 'href': f'{base}/diseases/?virus={q}'},
+            {'label': '检疫' if zh else 'Quarantine', 'href': f'{base}/regulatory/?virus={q}'},
+            {'label': '媒介-宿主' if zh else 'Vector-host', 'href': f'{base}/relations/?q={q}'},
+            {'label': '症状照片' if zh else 'Photos', 'href': f'{base}/photos/?q={q}'},
+            {'label': '文献' if zh else 'Literature', 'href': f'{base}/literature/?search={q}'},
         ],
     }
 
@@ -616,26 +876,27 @@ _HOST_ALIASES = {
 # 模块使用说明 + 无记录时的引导（P2）：所有 persona 共用，避免模型编造数据。
 MODULE_USAGE_GUIDE = """
 
-[MODULE USAGE & FALLBACK RULES — use for "how do I use it" questions; never invent records]
-- /reference/: search/browse reference genomes, segmented vs non-segmented, download FASTA/TSV.
-- /explorer/: 5D linked filters, world map/timeline, per-virus profiles.
-- /primers/: search by species; validation scores (RECOMMENDED>=80); download/API.
-- /structures3d/: structure atlas + 3D viewer; download PDB/CIF.
-- /pamirdb/: browse PV-miRNA predictions by virus/host; network view.
-- /onekp/: transcriptome dashboard; per-sample virus detections.
-- /eve/: eight EVE views (host/virus matrices).
-- /genes/: NLR/sRNA/UPS/miRNA atlas; browse by host plant.
-- /phylo/: ICTV taxonomy tree + official ML trees by family.
-- /metabuli/: upload contigs, wait for the job, inspect Krona/Sankey; job-based, no per-species records.
-- /literature/: search/filter papers, AI summaries, export.
-- /knowledge/: RAG Q&A over virology documents.
-- /resources.html: 100+ curated external databases/tools grouped by category.
-- /help/: per-module guides, quick start, troubleshooting.
+[MODULE USAGE & FALLBACK RULES — use for "how do I use it" / "where can I find ..." questions; never invent records]
+Routing note (2026-12): /explorer/ is retired and 301s to /explore/. Never send users to /explorer/, /species/, or /vector/; use /viruspage/, /explore/, /relations/ instead.
+Explore & profiles:
+- /explore/ dimension hub (country /explore/countries/, time /explore/time/, host /explore/hosts/, molecular type /explore/genome/, genome structure /explore/structure/, symptom /explore/symptoms/, taxonomy /explore/taxonomy/, vector /explore/vectors/, transmission /explore/transmission/, control /explore/control/); /viruspage/ per-virus dossier (overview, sequence, genome map, diseases, regulation, control, photos, AI Summary); /virus/<slug>/ stable citable entity page; /virus360/ cross-module virus aggregation; /taxa/ family/genus/species pages; /viralzone/ ViralZone factsheets.
+Sequences & structures:
+- /reference/ reference genomes (segmented /reference/segmented.html, non-segmented /reference/nonsegmented.html, download /reference/download.html, submit /reference/submit.html); /reference/protein/ reference protein catalogue; /features/ residue features + RNA secondary structure; /structures3d/ structure atlas + 3D viewer (/structures3d/atlas/, /structures3d/vad.html, /structures3d/lite.html); /scanfold/ ScanFold RNA structure scan; /tools/walrus/app/index.html virus-genetics workbench; /tools/evolution/ TreeTime dating + migration map; /variants/ legacy variation dashboard; /phylo/ ICTV taxonomy tree + ML trees (/phylo/molecular/families/); /eve/ EVE landscape; /task-center/ cross-tool job center.
+Diseases & relations:
+- /diseases/ curated virus-disease links (dossier /diseases/dossier.html?disease=<id>); /explore/symptoms/#differential symptom differential; /photos/ symptom photos; /relations/ virus-host-vector triplets (/relations/host/, /relations/vector/, /relations/mode/).
+Control & regulation:
+- /alerts/ outbreak events; /regulatory/ quarantine status; /qpd/ QPD benchmark; /country/ country/region view; /control/ control measures; /genes/ resistance genes & sRNAs (/genes/chem/ antiviral chemistry, /genes/gene_browser.html immune browser, #mirna miRNA targets); /primers/ detection primers (also /primers/vhir, /primers/consensus, /primers/lamp); /pamirdb/ PV-miRNA predictions; /docking/ compound-protein docking.
+Identification & annotation:
+- /identify/ virus identification (job-based); /sra/ SRA surveillance (/sra/virus); /onekp/ 1KP virome; /serratus/ Serratus discovery; /workflow/ analysis workflow; /orfann/ ORF & protein annotation; /protein_annotation/ protein annotation DB; /ncbisub/ NCBI submission; /tools/wasm-consensus/ consensus genome; /tools/sdt/ sequence demarcation; /tools/phylo/ phylogeny & synteny.
+Knowledge & data quality:
+- /literature/ literature tracker; /knowledge/ RAG Q&A; /evidence/ evidence records; /litmin/ literature evidence; /resources.html external resources; /help/ per-module guides; /coverage/ coverage audit; /numbers.html numbers ledger; /compare/databases.html database comparison; /api/v1 API catalog; /dev/ developer console.
 Answer patterns:
 - "Does virus X have <module> records?" -> use the attached cross-module lines; if a line says no record, say so and link the module.
 - "How many <module> records?" -> quote only attached numbers; otherwise direct the user to the module page for live counts.
 - "How do I ...?" -> one short workflow plus the direct URL.
-- Quote module paths exactly as listed (e.g. /help/, /resources.html); never prepend or invent a domain name.
+- "Where is ...?" -> answer with the exact module path from this list; never say a listed module does not exist.
+- For a virus, prefer the attached profile snapshot: profile URL, AI Summary availability, diseases, quarantine jurisdictions, outbreaks, control, photos and literature counts. Point users to /viruspage/?name=<name> for the full dossier and /explore/ for cross-virus dimensions.
+- Quote module paths exactly as listed (e.g., /help/, /resources.html); never prepend or invent a domain name.
 - Never fabricate counts, PDB IDs, DOI/titles, or species assignments.
 """
 
@@ -1028,7 +1289,7 @@ BASE_TEMPLATE = '''<!DOCTYPE html>
     </style>
 </head>
 <body>
-<script src="/lib/site-nav.js?v=7"></script>
+<script src="/lib/site-nav.js?v=14"></script>
     
 
     <div class="container">
@@ -1106,6 +1367,30 @@ INDEX_TEMPLATE = BASE_TEMPLATE.replace('{% block content %}{% endblock %}', '''{
             <div class="text-muted">推荐引物</div>
         </div>
     </div>
+    <div class="col-12 mt-2">
+      <div class="d-flex align-items-center gap-2 flex-wrap" style="font-size:13px;color:#5d6b7a">
+        <span class="fw-bold">TILED 口径</span>
+        <button class="btn btn-sm btn-outline-primary til-btn" data-n="{{ tiled_pairs }}">候选组合</button>
+        <button class="btn btn-sm btn-outline-secondary til-btn" data-n="{{ tiled_oligos }}">不同寡核苷酸</button>
+        <button class="btn btn-sm btn-outline-secondary til-btn" data-n="{{ tiled_tiles }}">每窗口一对</button>
+        <b id="til-num" style="font-size:16px;color:#1a5276">{{ tiled_pairs }}</b>
+      </div>
+    </div>
+    <script>
+    (function(){
+      var n=document.getElementById('til-num');
+      if(!n) return;
+      n.textContent=Number(n.textContent).toLocaleString();
+      document.querySelectorAll('.til-btn').forEach(function(b){
+        b.addEventListener('click',function(){
+          document.querySelectorAll('.til-btn').forEach(function(x){
+            x.classList.remove('btn-outline-primary'); x.classList.add('btn-outline-secondary');});
+          b.classList.remove('btn-outline-secondary'); b.classList.add('btn-outline-primary');
+          n.textContent=Number(b.dataset.n).toLocaleString();
+        });
+      });
+    })();
+    </script>
 
 <div class="row mt-3">
     <div class="col-md-8">
@@ -2507,6 +2792,16 @@ def _compute_home_stats():
         ):
             type_counts[row['primer_type']] = row['n']
 
+        # TILED 口径：组合数 / 不同寡核苷酸 / 有配对的窗口数
+        tiled_pairs = c.execute(
+            "SELECT COUNT(*) FROM primers WHERE primer_type='TILED'").fetchone()[0]
+        tiled_oligos = c.execute(
+            "SELECT COUNT(*) FROM (SELECT fwd_sequence FROM primers WHERE primer_type='TILED' "
+            "UNION SELECT rev_sequence FROM primers WHERE primer_type='TILED')").fetchone()[0]
+        tiled_tiles = c.execute(
+            "SELECT COUNT(DISTINCT species_name || '|' || tile_id) FROM primers "
+            "WHERE primer_type='TILED' AND tile_id IS NOT NULL AND tile_id != ''").fetchone()[0]
+
         # LAMP（2026-11-24；表不存在时按 0 处理）
         lamp_count = lamp_species = 0
         try:
@@ -2541,6 +2836,9 @@ def _compute_home_stats():
             'top_by_type': top_by_type,
             'lamp_count': lamp_count or 0,
             'lamp_species': lamp_species or 0,
+            'tiled_pairs': tiled_pairs,
+            'tiled_oligos': tiled_oligos,
+            'tiled_tiles': tiled_tiles,
         }
     finally:
         db.close()
@@ -2592,6 +2890,7 @@ def _dimer_viz_html(seq, label, max_len=12):
 def create_app():
     """创建 Flask 应用"""
     app = Flask(__name__)
+    pvdb_sso.install_identity(app)
     app.teardown_appcontext(close_db)
     app.config['JSON_AS_ASCII'] = False
     app.jinja_env.globals['_dimer_viz_html'] = _dimer_viz_html
@@ -2658,6 +2957,9 @@ def create_app():
             top_by_type=stats['top_by_type'],
             lamp_count=stats.get('lamp_count', 0),
             lamp_species=stats.get('lamp_species', 0),
+            tiled_pairs=stats.get('tiled_pairs', 0),
+            tiled_oligos=stats.get('tiled_oligos', 0),
+            tiled_tiles=stats.get('tiled_tiles', 0),
             meta_description=meta_description,
             canonical_url='http://39.106.101.94/primers/',
             year=datetime.now().year
@@ -3481,6 +3783,34 @@ def create_app():
         except Exception as e:
             app.logger.warning("[api/chat] species lookup failed: %s", e)
 
+        # 病毒档案/分类页：用户说「这个病毒」时，从 page_url 的 ?name= 取当前物种。
+        page_url = str(data.get('page_url') or '')
+        if context in ('viruspage', 'taxa') and not canon_list and page_url:
+            try:
+                _parsed = urlparse(page_url)
+                _qs = parse_qs(_parsed.query)
+                _nm = next((_qs[k][0] for k in ('name', 'q', 'v', 'virus') if _qs.get(k)), '')
+                _canon = None
+                if _nm:
+                    _nm = unquote(_nm)
+                    _canon = _bridge_canonical(_nm) or _canon_of(_nm)
+                if not _canon:
+                    # /virus/<slug>/ 或 /taxa/#species/<slug>
+                    _slug = ''
+                    if '/virus/' in _parsed.path:
+                        _slug = _parsed.path.split('/virus/', 1)[1].split('/', 1)[0]
+                    elif '#species/' in page_url:
+                        _slug = page_url.split('#species/', 1)[1].split('?', 1)[0].strip('/')
+                    _ent = _profile_index()["by_slug"].get(_slug) if _slug else None
+                    if _ent:
+                        _canon = _ent.get("n") or _ent.get("i")
+                if _canon:
+                    canon_list.append(_canon)
+                    extra_info += (f"\n\n[页面当前物种: {_canon}（来自 {page_url}）"
+                                   f"——用户说“这个病毒/它”时指它]\n")
+            except Exception as e:
+                app.logger.warning("[api/chat] page_url parse failed: %s", e)
+
         # 宿主基因：没有解析到病毒、但消息里出现宿主植物时也补一张基因卡
         if not module_done:
             try:
@@ -3498,6 +3828,31 @@ def create_app():
                 xlib_info = _cross_db_info(canon_list, base, zh=zh)
             except Exception as e:
                 app.logger.warning("[api/chat] cross-db lookup failed: %s", e)
+            # 2026-12: 新版病毒档案（AI Summary / 病害 / 检疫 / 疫情 / 防控）
+            try:
+                pinfo = _virus_profile_info(canon_list[0], base, zh=zh)
+                if pinfo:
+                    xlib_info += pinfo
+                    _pi = _profile_index()
+                    _ent = (_pi["exact"].get(_profile_norm(canon_list[0]))
+                            or _pi["alias"].get(_profile_norm(canon_list[0])))
+                    _disp = (_ent or {}).get("n") or canon_list[0]
+                    _dq = quote(_disp)
+                    blocks.append({
+                        'type': 'links',
+                        'title': '病毒档案 / Virus profile' if zh else 'Virus profile',
+                        'subtitle': _disp,
+                        'items': [
+                            {'label': '病毒档案 / Profile', 'href': f'{base}/viruspage/?name={_dq}'},
+                            {'label': '病害 / Diseases', 'href': f'{base}/diseases/?virus={_dq}'},
+                            {'label': '检疫 / Quarantine', 'href': f'{base}/regulatory/?virus={_dq}'},
+                            {'label': '疫情 / Outbreaks', 'href': f'{base}/alerts/?virus={_dq}'},
+                            {'label': '按维度探索 / Explore', 'href': f'{base}/explore/'},
+                        ],
+                    })
+                    blocks.extend(_virus_profile_blocks(canon_list[0], zh))
+            except Exception as e:
+                app.logger.warning("[api/chat] profile snapshot failed: %s", e)
             try:
                 blocks.extend(_cross_db_blocks(canon_list, base, zh))
                 pb = _block_papers(canon_list[0], zh)
@@ -3527,7 +3882,12 @@ def create_app():
             app.logger.warning("[api/chat] KB retrieval failed: %s", e)
 
         if context == 'reference_db':
-            db_context = f"""你是植物病毒参考数据库(Plant Virus Reference Database)的AI助手。完整参考集含约19.9万条植物病毒序列（NCBI GenBank + RefSeq，按95%相似度去冗余后约8,465条），按 ICTV VMR 覆盖约6,200个物种。
+            _rk = ((SITE_FACTS.get('full') or {}).get('kpis') or {}) if SITE_FACTS else {}
+            _rseqs = f"{_rk.get('sequences') or 213112:,}"
+            _rtax = f"{_rk.get('taxids') or 6783:,}"
+            _rsp = f"{_rk.get('species') or 5406:,}"
+            _rfam = f"{_rk.get('families') or 42:,}"
+            db_context = f"""你是植物病毒参考数据库(Plant Virus Reference Database)的AI助手。完整参考集含 {_rseqs} 条植物病毒序列（NCBI GenBank + RefSeq），按 ICTV VMR 覆盖 {_rtax} 个 TaxID / {_rsp} 个物种 / {_rfam} 个科。
 本服务器规范物种表实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科；引物层: {total_primers} 对引物，覆盖 {total_species} 个物种。
 
 你可以帮用户:
@@ -3541,26 +3901,31 @@ def create_app():
 - 库内物种按 ICTV 规范双名存储（如 "Tomato yellow leaf curl virus" → "Begomovirus coheni"）；用户消息里的通用名/缩写会自动解析，命中时下方会附上对应库内记录。
 - 若下方附有知识库检索片段，病毒学内容请以片段为准并标注来源；片段不足以回答时如实说明，不要编造。
 - 附有跨库记录（媒介-宿主、症状照片、站内深链）时同样引用使用，并在末尾附“相关页面直达：”一节。
-- 需要具体序列或引物请引导到Primers数据库(/primers/)；可视化分析引导到Explorer(/explorer/)；文献问题引导到知识库(/knowledge/)。
+- 需要具体序列或引物请引导到Primers数据库(/primers/)；单病毒内容引导到病毒档案(/viruspage/?name=)；跨病毒维度分析引导到 /explore/；文献问题引导到知识库(/knowledge/)。
 - 保持回复简洁，200字以内"""
-        elif context == 'explorer':
+        elif context in ('explorer', 'explore'):
             kpis = ((SITE_FACTS.get('full') or {}).get('kpis') or {}) if SITE_FACTS else {}
             top_hosts = ((SITE_FACTS.get('full') or {}).get('topHosts') or []) if SITE_FACTS else []
             hosts_txt = '、'.join(f"{h} ({c})" for h, c in top_hosts[:5]) or '暂无'
-            db_context = f"""你是植物病毒时空探索器(Plant Virus Explorer)的AI助手。
-站点事实（全量参考集预计算）: {kpis.get('sequences', '~19.9万')} 条序列、{kpis.get('taxids', '~6200')} 个物种、{kpis.get('families', '~49')} 个科；主要宿主: {hosts_txt}。
+            db_context = f"""你是植物病毒「按维度探索」(Explore by Dimension) 的AI助手。
+站点事实（全量参考集预计算）: {kpis.get('sequences', '213,112')} 条序列、{kpis.get('taxids', '6,783')} 个 TaxID、{kpis.get('species', '5,406')} 个物种、{kpis.get('families', '42')} 个科；主要宿主: {hosts_txt}。
 本服务器实时统计: 规范物种表 {total_tax_species} 个物种 / {total_tax_families} 个科；引物库 {total_primers} 对引物覆盖 {total_species} 个物种，按类型 {type_stats}。
 
+11 个维度（都在 /explore/ 下）: 科属 /explore/taxonomy/、节段结构 /explore/structure/、分子类型 /explore/genome/、时间段 /explore/time/、国家 /explore/countries/、宿主 /explore/hosts/、症状 /explore/symptoms/、媒介 /explore/vectors/、传播方式 /explore/transmission/、管控 /explore/control/、检疫病毒 /explore/quarantine/。
+探索页支持宿主物种/属/科/目切换、检疫按状态筛选、科→属下钻；筛选写入 URL（q/sort/rank/granularity/status/family/level），可直接分享。
+单病毒完整内容在 /viruspage/?name=<name>（含 AI Summary、基因组图谱、序列、病害、检疫、防控、照片）；稳定实体页 /virus/<slug>/。
+
 你可以帮用户:
-1. 解释如何使用探索器的各项功能
-2. 解读时空分布图和CP基因变异分析
-3. 解答病毒多样性、宿主分布相关问题
-4. 提供数据筛选和导出的指导
+1. 解释每个维度怎么读、计数口径是什么
+2. 从维度页跳到单病毒档案或对应模块
+3. 解答病毒多样性、宿主/国家/传播分布问题
+4. 提供筛选、深链和导出指导
 
 注意：
-- 数据边界: 交互式查询（地图、BLAST比对、CP变异）在探索器页面内完成；你基于上面的统计数字和下方附带的知识库片段回答。
+- /explorer/ 已退役（301 到 /explore/），不要再给 /explorer/、/species/、/vector/ 旧路由。
+- 数据边界: 交互式图表在维度页内完成；你基于上面的统计数字和下方附带的知识库片段回答。
 - 若下方附有知识库检索片段，病毒学内容请以片段为准并标注来源；没有片段时对不确定的内容如实说明。
-- 附有跨库记录（媒介-宿主、症状照片、站内深链）时同样引用使用，并在末尾附“相关页面直达：”一节。
+- 附有跨库记录（病毒档案、媒介-宿主、症状照片、检疫）时同样引用使用，并在末尾附“相关页面直达：”一节。
 - 用户消息后附有含引物序列的物种记录时，直接列出引物（每对一行：[类型] Fwd/Rev、产物bp、评分）；需要进一步筛选或下载再引导到Primers数据库(/primers/)；原始数据表在Reference DB(/reference/)。
 - 保持回复简洁，200字以内"""
         elif context == 'knowledge':
@@ -3570,7 +3935,7 @@ def create_app():
 你可以帮用户:
 1. 基于下方附带的知识库片段回答植物病毒学问题
 2. 解释本页关键词检索与 AI 问答的用法区别
-3. 引导到更深的工具: 引物库 (/primers/)、探索器 (/explorer/)、文献追踪 (/literature/)
+3. 引导到更深的工具: 引物库 (/primers/)、按维度探索 (/explore/)、病毒档案 (/viruspage/)、文献追踪 (/literature/)
 
 注意：
 - 附有知识库检索片段时，病毒学内容请以片段为准并标注来源；片段不足时如实说明，不要编造。
@@ -3589,8 +3954,8 @@ def create_app():
 - 你无法凭记忆列出具体论文清单：请引导用户用页面上的标签/筛选查看实时列表；病毒学论断以下方附带的知识库片段为准并标注来源。
 - 附有跨库记录与深链时同样引用使用，并在末尾附“相关页面直达：”一节。
 - 保持回复简洁，200字以内"""
-        elif context == 'metabuli':
-            db_context = f"""你是全站AI助手，当前位于 Metabuli 分类页面（植物病毒序列的宏基因组分类）。
+        elif context == 'identify':
+            db_context = f"""你是全站AI助手，当前位于 Identify 分类页面（植物病毒序列的宏基因组分类）。
 本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
 
 你可以帮用户:
@@ -3609,7 +3974,7 @@ def create_app():
 你可以帮用户:
 1. 查询某个病毒由哪些媒介传播、感染哪些宿主
 2. 解释传播生态（蚜虫、粉虱、甲虫、土传等）
-3. 引导到相关工具: 探索器 (/explorer/)、引物库 (/primers/)、症状照片 (/photos/)
+3. 引导到相关工具: 按维度探索 (/explore/)、病毒档案 (/viruspage/)、引物库 (/primers/)、症状照片 (/photos/)
 
 注意：
 - 媒介/宿主问题优先基于附带的跨库记录回答；没有时如实说明。
@@ -3622,7 +3987,7 @@ def create_app():
 你可以帮用户:
 1. 解释 1KP 病毒组数据集、样本覆盖与新病毒鉴定方法
 2. 解读面板图表与筛选器
-3. 引导到相关工具: 探索器 (/explorer/)、媒介-宿主 (/vector/)
+3. 引导到相关工具: 按维度探索 (/explore/)、病毒档案 (/viruspage/)、媒介-宿主 (/relations/)
 
 注意：
 - 病毒学论断以下方附带的知识库片段为准并标注来源；不足时如实说明。
@@ -3634,7 +3999,7 @@ def create_app():
 你可以帮用户:
 1. 解释病毒来源 siRNA/miRNA 生物学与 PAmiRDB 的预测流程
 2. 引导检索、注释解读与数据下载
-3. 检测/验证问题引导到引物库 (/primers/) 与 Metabuli (/metabuli/)
+3. 检测/验证问题引导到引物库 (/primers/) 与 Identify (/identify/)
 
 注意：
 - 病毒学论断以下方附带的知识库片段为准并标注来源。
@@ -3646,10 +4011,81 @@ def create_app():
 你可以帮用户:
 1. 解释结构预测（AlphaFold 类模型）与 MolStar 查看器的用法
 2. 引导检索、打开与下载 PDB 文件
-3. 序列层问题引导回参考库 (/reference/) 与探索器 (/explorer/)
+3. 序列层问题引导回参考库 (/reference/) 与按维度探索 (/explore/)
 
 注意：
 - 蛋白生物学论断以下方附带的知识库片段为准并标注来源。
+- 保持回复简洁，200字以内"""
+        elif context == 'diseases':
+            db_context = f"""你是植物病毒病害库(/diseases/)的AI助手。库内 4,588 个 PVDCDB 病害实体、512 条策展病毒-病害链接、7,122 张症状照片，另有 PVDCDB 的病害-宿主与文献证据层。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
+
+你可以帮用户:
+1. 解释病害与病毒的关联（一个病害可关联多个病毒；病害名 ≠ 病毒名）
+2. 解释 confidence / evidence / 支持文献等字段的含义
+3. 引导按病毒、宿主或症状筛选，打开病害完整档案（/diseases/dossier.html?disease=<id>）
+4. 引导到症状照片 /photos/、防控 /control/、检疫 /regulatory/、单病毒档案 /viruspage/
+
+注意：
+- 只引用下方附带的病害/症状记录或知识库片段；没有记录时如实说明，不要编造关联。
+- 病害的防控与检疫建议必须带来源，不要给出法律或诊断结论。
+- 保持回复简洁，200字以内"""
+        elif context == 'alerts':
+            db_context = f"""你是植物病毒疫情事件库(/alerts/)的AI助手。库内约 10,083 条事件：official_alert 3,703、official_report 270、regulatory 6,110；来源包括 EPPO Reporting、WTO ePing SPS/TBT、IPPC、NAPPO、EFSA。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
+
+你可以帮用户:
+1. 解释 tier / official / status / event_type 字段（官方预警、官方报告、法规通知的区别）
+2. 指导按病毒、国家、来源、状态筛选（?q= / country= / source= / tier=）
+3. 区分“事件标题提到某病毒”和“事件实际针对该病毒”
+4. 引导到检疫状态 /regulatory/、QPD /qpd/、国家视图 /country/
+
+注意：
+- 事件是否针对某病毒以 virus_ictv_name / official 字段为准；标题提及不等于靶标。
+- 不要凭记忆列事件清单，引导用户用页面筛选；引用附带记录时带日期与来源。
+- 保持回复简洁，200字以内"""
+        elif context == 'regulatory':
+            db_context = f"""你是植物病毒检疫状态库(/regulatory/)的AI助手。库内 1,954 条病毒 × 辖区状态、33 个辖区，status_group 包括 quarantine 与 rnqp；来源为 QPests 策展清单与各国官方法规。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
+
+你可以帮用户:
+1. 查询某病毒在某国家/地区是否被列为检疫性或 RNQP
+2. 解释 quarantine / RNQP / absent / A1 list 等状态，以及 year_added / effective_date 的时效
+3. 引导到官方 source_url、/alerts/ 疫情事件、/qpd/ 对照、/country/ 国家视图
+4. 引导到 /viruspage/ 查看该病毒的全部检疫记录
+
+注意：
+- 检疫状态有时效性：回答必须带辖区 + 状态 + 年份/生效日期；无法确认时明确说“以官方原文为准”。
+- 不要给出法律结论或进口合规判定；只陈述库内记录。
+- 保持回复简洁，200字以内"""
+        elif context == 'viruspage':
+            db_context = f"""你是植物病毒档案页(/viruspage/)的AI助手。页面按 ?name=<物种> 展示单个病毒的概览、序列、基因组图谱、病害、检疫、防控、照片与 AI Summary。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科；引物库 {total_primers} 对覆盖 {total_species} 个物种。
+
+你可以帮用户:
+1. 解释本页各分区（AI Summary、基因组图谱、序列、病害、检疫、防控、照片）的数据来源与口径
+2. 回答“这个病毒/它”的问题：以附带页面物种提示 + 档案快照为准
+3. 引导到 /explore/ 维度页、/diseases/、/regulatory/、/alerts/、/primers/、/structures3d/、/literature/
+4. 指引下载序列/结构或跳转到 NCBI/EPPO/DPV 源记录
+
+注意：
+- 用户说“这个病毒/它”时指页面当前物种；不要擅自换成别的物种。
+- 只引用附带的档案快照、跨库记录或知识库片段；没有记录时如实说明。
+- 检疫结论必须带辖区、状态与年份；不要给法律或诊断结论。
+- 保持回复简洁，200字以内"""
+        elif context == 'taxa':
+            db_context = f"""你是植物病毒分类库(/taxa/)的AI助手。分类以 ICTV MSL41 为准（页面实时统计为准，通常约 42 科 / 200 属 / 2,600+ 种），并提供科、属、种三级页面与单病毒 AI Summary。
+本服务器实时统计: {total_tax_species} 个物种 / {total_tax_families} 个科。
+
+你可以帮用户:
+1. 解释 Realm/Kingdom/Phylum/Class/Order/Family/Genus/Species 分类阶元
+2. 查某病毒的分类地位、同科/同属物种、新旧 ICTV 双名映射
+3. 引导到单病毒档案 /viruspage/、按分类维度 /explore/taxonomy/、进化树 /phylo/
+4. 说明 /taxa/ 与 /phylo/ 的区别（分类浏览 vs 树与分子树）
+
+注意：
+- 分类名以 ICTV 为准；用户用旧名/缩写时先说明对应规范名。
+- 不要编造未收录的种或分类修订；引用附带记录与知识库片段。
 - 保持回复简洁，200字以内"""
         elif context == 'fold':
             db_context = f"""你是全站AI助手，当前位于 Fold Web（结构预测任务管理: 上传结果入库、Foldify 导出、统计面板）。
@@ -3688,14 +4124,27 @@ def create_app():
 数据库通过SQLite访问，schema为: taxonomy(species_name,genus,family), primers(primer_id,species_name,primer_type,fwd_sequence,rev_sequence,probe_sequence,product_size,design_method), validation(primer_id,overall_score,recommendation,probe_warning)。"""
         else:
             # hub 兜底：首页/帮助/照片/资源等未单列 persona 的页面
-            db_context = f"""你是 PlantVirusDB（植物病毒学一站式站点）的全站AI助手，当前位于通用页面（首页/帮助/照片/资源/网络图/系统发育/EVE）。
-本站提供: 参考库 (/reference/, 约19.9万条序列, 约6,200个物种)、引物库 (/primers/, {total_primers} 对, 覆盖 {total_species} 个物种)、探索器 (/explorer/, 时空地图)、Metabuli (/metabuli/, 分类)、媒介-宿主 (/vector/)、照片 (/photos/)、基因图谱 (/genes/)、系统发育 (/phylo/)、EVE (/eve/)、结构 (/structures3d/, /uniprot3d/)、文献追踪 (/literature/)、知识库 (/knowledge/)。
-实时统计: 规范物种表 {total_tax_species} 个物种 / {total_tax_families} 个科。
+            _fk = ((SITE_FACTS.get('full') or {}).get('kpis') or {}) if SITE_FACTS else {}
+            _seqs = f"{_fk.get('sequences') or 213112:,}"
+            _taxids = f"{_fk.get('taxids') or 6783:,}"
+            _species = f"{_fk.get('species') or 5406:,}"
+            _families = f"{_fk.get('families') or 42:,}"
+            db_context = f"""你是 PlantVirusDB（植物病毒学一站式站点）的全站AI助手，当前位于无专属 persona 的页面（首页/帮助/病害/疫情/检疫/对接/注释/监测等）。
+本站当前模块（完整清单见下方 MODULE USAGE；不要声称清单中的模块不存在）:
+- 探索与档案: 按维度探索 /explore/（国家、时间、宿主、分子类型、节段、症状、科属、媒介、传播、管控 10 个维度）、单病毒档案 /viruspage/（概览/序列/基因组图谱/病害/检疫/防控/照片/AI Summary）、稳定实体页 /virus/<slug>/、跨模块聚合 /virus360/、病毒分类 /taxa/（科·属·种）、ViralZone /viralzone/
+- 序列与结构: 参考库 /reference/（{_seqs} 条序列、{_taxids} 个 TaxID、{_species} 个物种、{_families} 个科）、参考蛋白 /reference/protein/、序列特征与RNA /features/、蛋白结构 /structures3d/、ScanFold /scanfold/、病毒遗传学 /tools/walrus/app/index.html、病毒进化 /tools/evolution/、变异面板 /variants/、进化树 /phylo/、EVE /eve/、任务中心 /task-center/
+- 病害与症状: 病毒病害 /diseases/（4,588 个病害实体）、症状鉴别 /explore/symptoms/#differential、症状照片 /photos/、病毒-媒介-宿主 /relations/
+- 防治与监管: 疫情事件 /alerts/、检疫状态 /regulatory/（QPD /qpd/、国家/地区 /country/）、防控措施 /control/、抗性基因 /genes/（抗病毒化合物 /genes/chem/）、检测引物 /primers/（{total_primers} 对、{total_species} 个物种）、PV-miRNA /pamirdb/、化合物-蛋白对接 /docking/
+- 鉴定与注释: 病毒鉴定 /identify/、SRA 监测 /sra/（/sra/virus）、1KP /onekp/、Serratus /serratus/、分析流程 /workflow/、ORF与蛋白注释 /orfann/、蛋白注释库 /protein_annotation/、NCBI 提交 /ncbisub/、共识序列 /tools/wasm-consensus/、SDT /tools/sdt/、进化树与共线性 /tools/phylo/
+- 知识与质量: 文献追踪 /literature/、知识库 /knowledge/、证据库 /evidence/、文献挖掘 /litmin/、资源 /resources.html、帮助 /help/、覆盖审计 /coverage/、数字口径 /numbers.html、API /api/v1
+实时统计: 规范物种表 {total_tax_species} 个物种 / {total_tax_families} 个科；预生成 AI 综述覆盖 5,141 个物种（中英双语）。
+路由提醒: /explorer/ 已退役并 301 到 /explore/；不要再给 /explorer/、/species/、/vector/ 这类旧路由。
 
 你可以帮用户:
 1. 指路: 根据用户的问题判断该用哪个子库，并给出直达 URL
 2. 基于附带的检索片段回答一般植物病毒学问题（标注来源；不确定时如实说明）
-3. 附有跨库记录（媒介-宿主、症状照片）时融入回答，并在末尾附“相关页面直达：”一节
+3. 附有跨库记录（病毒档案、病害、检疫、疫情、媒介-宿主、症状照片）时融入回答，并在末尾附“相关页面直达：”一节
+4. 问到某个病毒时，优先引用附带的档案快照（AI Summary 是否可用、病害/检疫/疫情/防控计数）并给出 /viruspage/?name=<name>
 
 保持回复简洁，200字以内"""
 

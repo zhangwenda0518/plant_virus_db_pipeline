@@ -2,8 +2,8 @@
 """Vocab for docking pages (docs/docking/index.html, viewer.html, run/index.html)."""
 VOCAB = [
     # ── hero / page meta ──
-    ("Engine AutoDock Vina 1.2.7 · single file ≤20 MB · up to 10 ligands per run · measured 17–97 s per ligand · queued runs (last 30 kept)",
-     "引擎 AutoDock Vina 1.2.7 · 单文件 ≤20 MB · 每次最多 10 配体 · 单配体实测 17–97 s · 任务排队执行（保留最近 30 个）"),
+    ("Engine AutoDock Vina 1.2.7 · single file ≤20 MB · up to 10 ligands per run · measured 17–97 s per ligand · job IDs valid for 2 hours (last 30 kept at least)",
+     "引擎 AutoDock Vina 1.2.7 · 单文件 ≤20 MB · 每次最多 10 配体 · 单配体实测 17–97 s · 任务号 2 小时内有效（至少保留最近 30 个）"),
     # ── upload panel ──
     ("Upload structure files", "上传结构文件"),
     ("Or pick directly from the database:", "或直接从数据库选择："),

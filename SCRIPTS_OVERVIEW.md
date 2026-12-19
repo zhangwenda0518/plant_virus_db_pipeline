@@ -586,7 +586,7 @@ NCBI/ICTV/KEGG/WUR 原始数据
 | 目录/文件 | 一句话 |
 |---|---|
 | docs/ | 静态站（门户 /、参考库 /reference/、EVE /eve/、照片 /photos/、基因 /genes/、网络 /network/、关联 /association/、进化 /phylo/、覆盖 /coverage/、证据 /evidence/、警报 /alerts/、方法 /methods.html、帮助 /help/、agent-log/）+ data/ 83 项 + lib/ 本地化前端依赖（全站无 CDN） |
-| scripts/ | 站点工具：build_site_meta.py（sitemap/head 注入）、build_insight_pages.py（/coverage/ /evidence/ 前端数据）、build_global_index.py（门户全局检索）、build_virus_alias_index.py、build_zh_names.py、build_virome_cloud.py、sync_numbers.py（头条数字校验）、check_live.py、check_site_quality.py、check_secrets.py |
+| scripts/ | 站点工具：build_site_meta.py（sitemap/head 注入）、build_insight_pages.py（/coverage/ /evidence/ 前端数据）、build_global_index.py（门户全局检索）、build_isolate_pages.py（PVDB-I 实体页 /i/ + sitemap）、sample_isolate_review.py（200 组人工复核抽样）、build_virus_alias_index.py、build_zh_names.py、build_virome_cloud.py、sync_numbers.py（头条数字校验）、check_live.py、check_site_quality.py、check_secrets.py |
 | deploy/ | nginx_full.conf（⚠️ 落后于根 plant-virus.conf，缺 af3/homology alias）、check_api_gateway.sh、check_site_routes.py、check_reference_incremental_ui.py（Playwright）、audit_species_crosswalk.py |
 | tools/bio_tools/ | wisp-science bio-tools 的 .pyc 转换包；39 上有 venv /opt/plant_virus_db/venvs/biotools；转换脚本 tools/convert_bio_tools.py |
 | oneoff_scripts/ | 一次性修复/验收脚本（rvpsd_fetch/ vad_fetch/ pv_proteome/ uniprot_pdb_fetch/ fix_* patch_* merge_* cdp_navbar_check.js）；部分硬编码 /opt 与 39 |

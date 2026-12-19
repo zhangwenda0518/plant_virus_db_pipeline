@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.plantvirusdb.pvdb",
+  "title": "Plant Virus DB (PVDB) Agent",
+  "description": "Hosted MCP server for the Plant Virus Database Platform: plant-virus sequences, ICTV taxonomy, hosts/vectors, primers, symptoms, compounds, structures, quarantine, literature, Analyze jobs and similarity search. Create a personal token at /help/mcp.html.",
+  "version": "0.1.0",
+  "websiteUrl": "https://39.106.101.94/help/mcp.html",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://39.106.101.94/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer <pvdb_ak_... personal token created at /help/mcp.html#token>",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

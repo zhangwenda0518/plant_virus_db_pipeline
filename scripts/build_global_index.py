@@ -2,8 +2,10 @@
 # -*- coding: utf-8 -*-
 """build_global_index.py — 门户全局检索索引构建
 
-聚合各模块可检索实体为一份 docs/data/global_search_index.json，
-供门户检索框（/data/global_search_index.json）做前端模糊搜索（Fuse.js）。
+聚合各模块可检索实体为两份文件：
+  docs/data/global_search_index.json   核心（病毒/病害/疫情/检疫/模块/结构/化合物/宿主）
+  docs/data/global_search_corpus.json  懒加载分片（文献/基因，约 3.8 MB）
+供门户检索框先拉核心、空闲时再拉分片，降低首屏等待。
 
 实体轴与主键：病毒物种（Species_Canonical，别名归一复用流水线产物）。
 其余模块（结构/引物/照片/文献/OneKP/PamirDB）按名字解析回物种轴后，
@@ -15,6 +17,11 @@
 输入源（缺失时跳过并在 meta.sources 标记）：
     docs/data/Plant_Virus_Ref.Info.tsv          物种轴 + 别名（Species_Canonical）
     docs/data/Plant_Virus_Full.Info.tsv         全量序列计数
+    docs/data/virus_pages/index.json            静态病毒档案（2023 ICTV 双名/中文名/别名）
+    docs/data/pvdcdb_diseases.json              PVDCDB 病害实体（4,588）
+    docs/data/virus_regulatory_status.json      检疫状态（病毒 × 辖区）
+    docs/data/outbreak_context.json             官方疫情/预警（仅 official tier）
+    docs/data/control_index_v2.json             防控措施（计数折叠进病毒记录）
     15.uniprot_plant_virus_structures/structures_index.tsv   3D 结构
     docs/data/primers/primer_reference.tsv      引物（按 Species 聚合对数）
     docs/data/unified_gallery.json              症状照片
@@ -25,7 +32,8 @@
     12.pamirdb/data/pamirdb.sqlite              PV-miRNA
     13.onekp_virus/all_viruses.best.summary.tsv OneKP 病毒检出（UTF-16）
 
-深链 URL 约定依据 analysis/global_search_20261015/DEEP_LINKS.md。
+深链 URL 约定（2026-12）：/explore/ 取代 /explorer/；单病毒用
+/viruspage/?name= 与 /virus/<slug>/；旧 /species/、/vector/ 不再生成。
 """
 import csv
 import json
@@ -41,9 +49,14 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "data" / "global_search_index.json"
+OUT_CORPUS = ROOT / "docs" / "data" / "global_search_corpus.json"
+# 2026-12: 文献/基因占索引 60% 的体积，拆成第二片懒加载；首屏只拉核心
+# （病毒/病害/疫情/检疫/模块/结构/化合物/宿主/PV-miRNA）。
+CORPUS_TYPES = {"paper", "gene"}
 
-TYPE_ORDER = ["virus", "family", "structure", "primer", "paper", "gene",
-              "photo", "compound", "host", "pamir", "module"]
+TYPE_ORDER = ["virus", "isolate", "family", "module", "disease", "outbreak", "regulation",
+              "structure", "primer", "paper", "gene", "photo", "compound",
+              "host", "pamir"]
 
 # 常用缩写 → NCBI 物种名（人工维护的最小集；文献 (ACRO) 模式会自动补充更多）。
 # 构建时若对应物种在库中找不到会打印告警，便于修剪。
@@ -79,22 +92,83 @@ MANUAL_NAME_ALIASES = {
     "Alfalfa mosaic virus": "Alfamovirus AMV",
 }
 
+# 门户模块目录 — 与 docs/lib/site-nav.js (v4.35) + docs/index.html 卡片保持同口径。
+# 每条：(英文名, 检索别名, URL, 分组)。子页面单独成条，保证「检疫 / SRA /
+# 任务中心 / 国家维度」这类新入口能被首页检索框直接命中；新增模块时同步此表。
 MODULES = [
-    ("Plant Virus Database Portal", ["门户", "首页", "portal", "home"], "/"),
-    ("Reference Genomes", ["参考数据库", "参考序列", "reference"], "/reference/"),
-    ("Data Explorer", ["数据浏览器", "explorer", "时空演变"], "/explorer/"),
-    ("Primer Database", ["引物数据库", "引物", "primers", "PCR", "qPCR", "LAMP"], "/primers/"),
-    ("Vector-Host Relations", ["媒介宿主", "传播", "vector", "介体"], "/relations/#vector"),
-    ("EVE Landscape", ["内源性病毒", "EVE", "古病毒"], "/eve/"),
-    ("Metabuli Classification", ["宏基因组", "分类", "metabuli", "contig"], "/metabuli/"),
-    ("Symptom Photos", ["症状照片", "图库", "photos"], "/photos/"),
-    ("Antiviral Genes", ["抗病毒基因", "免疫基因", "NLR", "genes"], "/genes/"),
-    ("PamirDB PV-miRNA", ["miRNA", "pamirdb", "靶标预测"], "/pamirdb/"),
-    ("OneKP Virome", ["1KP", "转录组", "onekp"], "/onekp/"),
-    ("3D Structures Atlas", ["蛋白质结构", "结构", "structures", "AlphaFold", "PDB"], "/structures3d/atlas/"),
-    ("Literature Tracker", ["文献追踪", "文献", "literature", "PubMed"], "/literature/"),
-    ("Knowledge Base RAG", ["知识库", "AI 问答", "knowledge", "RAG"], "/knowledge/"),
-    ("Phylogeny", ["进化树", "系统发育", "phylo"], "/phylo/"),
+    # —— 门户与探索 ——
+    ("Plant Virus Database Portal", ["门户", "首页", "portal", "home"], "/", "Portal"),
+    ("Explore by Dimension", ["按维度探索", "探索", "explore", "dimension", "维度"], "/explore/", "Explore"),
+    ("Explore by Country", ["按国家探索", "国家", "地区", "country", "region", "地理"], "/explore/countries/", "Explore"),
+    ("Explore by Time", ["按时间探索", "年份", "时间", "time", "year", "年代"], "/explore/time/", "Explore"),
+    ("Explore by Host", ["按宿主探索", "宿主", "寄主", "host", "plant"], "/explore/hosts/", "Explore"),
+    ("Explore by Molecular Type", ["分子类型", "genome", "DNA", "RNA"], "/explore/genome/", "Explore"),
+    ("Explore by Genome Structure", ["节段", "分节段", "segmented", "structure"], "/explore/structure/", "Explore"),
+    ("Explore by Symptom", ["症状", "symptom", "symptoms"], "/explore/symptoms/", "Explore"),
+    ("Explore by Taxonomy", ["科属", "分类", "taxonomy", "family", "genus"], "/explore/taxonomy/", "Explore"),
+    ("Explore by Vector", ["媒介", "vector", "transmission"], "/explore/vectors/", "Explore"),
+    ("Explore by Transmission Mode", ["传播方式", "transmission", "mode"], "/explore/transmission/", "Explore"),
+    ("Explore by Control", ["管控", "防控", "control", "regulation"], "/explore/control/", "Explore"),
+    ("Explore by Quarantine", ["检疫病毒", "检疫", "quarantine", "regulated pest"], "/explore/quarantine/", "Explore"),
+    # —— 序列与结构 ——
+    ("Reference Genomes", ["参考数据库", "参考序列", "reference", "genome"], "/reference/", "Sequences & Structures"),
+    ("Full DB (all GenBank records)", ["完整库", "全量库", "full db", "all genbank records"], "/reference/full.html", "Sequences & Structures"),
+    ("Primer Database", ["检测引物", "引物数据库", "引物", "primers", "PCR", "qPCR", "LAMP"], "/primers/", "Sequences & Structures"),
+    ("Reference Proteins", ["参考蛋白", "protein", "proteome"], "/reference/protein/", "Sequences & Structures"),
+    ("Sequence Features & RNA", ["序列特征", "RNA结构", "features", "secondary structure"], "/features/", "Sequences & Structures"),
+    ("ScanFold RNA Structure", ["ScanFold", "RNA折叠", "RNA structure"], "/scanfold/", "Sequences & Structures"),
+    ("ORF & Protein Annotation", ["ORF", "蛋白注释", "orfann", "annotation"], "/orfann/", "Sequences & Structures"),
+    ("Protein Structure Atlas", ["蛋白质结构", "结构", "structures", "AlphaFold", "PDB", "RVPSD"], "/structures3d/", "Sequences & Structures"),
+    ("Structure Atlas (reconciled)", ["结构总览", "覆盖对账", "atlas"], "/structures3d/atlas/", "Sequences & Structures"),
+    ("Virus-Genetics", ["病毒遗传学", "WALRUS", "HyPhy", "选择压力"], "/tools/walrus/app/index.html", "Sequences & Structures"),
+    ("Virus-Evolution (TreeTime)", ["病毒进化", "TreeTime", "进化分析", "evolution"], "/tools/evolution/", "Sequences & Structures"),
+    ("Variant & Evolution Dashboard", ["变异", "variants", "evolution"], "/variants/", "Sequences & Structures"),
+    ("Phylogeny", ["进化树", "系统发育", "phylo", "tree"], "/reference/phylo/", "Sequences & Structures"),
+    ("EVE Landscape", ["内源性病毒", "EVE", "古病毒"], "/eve/", "Sequences & Structures"),
+    ("Task Center", ["任务中心", "任务", "job", "task"], "/task-center/", "Analysis"),
+    # —— 病毒档案 ——
+    ("Virus Profiles", ["病毒全档", "病毒档案", "profile", "viruspage"], "/viruspage/", "Virus Profiles"),
+    ("Virus 360", ["病毒360", "跨模块聚合", "virus360", "cross-module"], "/virus360/", "Virus Profiles"),
+    ("Virus Taxonomy", ["病毒分类", "科属种", "taxa", "taxonomy"], "/taxa/", "Virus Profiles"),
+    ("ViralZone", ["病毒百科", "viralzone", "factsheet"], "/viralzone/", "Virus Profiles"),
+    # —— 病害与症状 ——
+    ("Viral Diseases", ["病毒病害", "病害", "disease", "diseases"], "/diseases/", "Diseases & Symptoms"),
+    ("Symptom Differential", ["症状鉴别", "鉴别诊断", "differential"], "/explore/symptoms/#differential", "Diseases & Symptoms"),
+    ("Symptom Photos", ["症状照片", "图库", "photos"], "/photos/", "Diseases & Symptoms"),
+    ("Virus-Host-Vector Relations", ["媒介宿主", "病毒-媒介-宿主", "vector", "relations", "triplet"], "/relations/", "Diseases & Symptoms"),
+    ("Vector-Host Transmission", ["传播", "介体", "transmission", "vector"], "/relations/vector/", "Diseases & Symptoms"),
+    # —— 防治与监管 ——
+    ("Outbreak Events", ["疫情", "疫情事件", "outbreak", "alert", "alerts"], "/alerts/", "Control & Regulation"),
+    ("Quarantine Status", ["检疫状态", "检疫", "quarantine", "regulatory"], "/regulatory/", "Control & Regulation"),
+    ("QPD Benchmark", ["QPD", "检疫对照", "quarantine benchmark"], "/qpd/", "Control & Regulation"),
+    ("Country Quarantine", ["国家检疫", "国家/地区", "country", "jurisdiction"], "/country/", "Control & Regulation"),
+    ("Control Measures", ["防控措施", "防控", "control", "management"], "/control/", "Control & Regulation"),
+    ("Genes & sRNAs", ["抗病毒基因", "免疫基因", "NLR", "sRNA", "genes"], "/genes/", "Control & Regulation"),
+    ("Antiviral Chemistry", ["抗病毒化合物", "化合物", "antiviral", "chemistry"], "/genes/chem/", "Control & Regulation"),
+    # —— 鉴定与分析 ——
+    ("Virus-Identify", ["病毒鉴定", "宏基因组", "分类", "identify", "metabuli", "contig"], "/identify/", "Identification & Analysis"),
+    ("Consensus Genome", ["共识序列", "共识基因组", "consensus", "wasm"], "/tools/wasm-consensus/", "Identification & Analysis"),
+    ("Sequence Demarcation (SDT)", ["序列分界", "SDT", "demarcation"], "/tools/sdt/", "Identification & Analysis"),
+    ("Phylogeny & Synteny Tools", ["进化树与共线性", "synteny", "phylo tools"], "/tools/phylo/", "Identification & Analysis"),
+    ("SRA Monitor", ["SRA监测", "SRA", "surveillance", "监测"], "/sra/", "Identification & Analysis"),
+    ("SRA Virus-Host Detections", ["SRA病毒宿主", "sra virus", "detections"], "/sra/virus", "Identification & Analysis"),
+    ("OneKP Virome", ["1KP", "转录组", "onekp", "virome"], "/onekp/", "Identification & Analysis"),
+    ("Serratus Discovery", ["Serratus", "病毒发现", "discovery"], "/serratus/", "Identification & Analysis"),
+    ("Workflow", ["分析流程", "workflow", "pipeline"], "/workflow/", "Identification & Analysis"),
+    ("Protein Annotation DB", ["蛋白注释库", "protein annotation"], "/protein_annotation/", "Identification & Analysis"),
+    ("NCBI Submission", ["NCBI提交", "submission", "GenBank"], "/ncbisub/", "Identification & Analysis"),
+    ("PV-miRNA", ["miRNA", "pamirdb", "靶标预测", "PV-miRNA"], "/pamirdb/", "Identification & Analysis"),
+    ("Compound-Protein Docking", ["分子对接", "对接", "docking", "compound"], "/docking/", "Identification & Analysis"),
+    # —— 知识与质量 ——
+    ("Literature Tracker", ["文献追踪", "文献", "literature", "PubMed"], "/literature/", "Knowledge & Support"),
+    ("Knowledge Base RAG", ["知识库", "AI问答", "knowledge", "RAG"], "/knowledge/", "Knowledge & Support"),
+    ("Evidence Records", ["证据库", "证据", "evidence"], "/evidence/", "Knowledge & Support"),
+    ("Literature Mining", ["文献挖掘", "litmin", "literature evidence"], "/litmin/", "Knowledge & Support"),
+    ("Resources", ["资源", "外部资源", "resources"], "/resources.html", "Knowledge & Support"),
+    ("Help & Docs", ["帮助", "文档", "help", "docs"], "/help/", "Knowledge & Support"),
+    # 管理员内部工具不进入公开检索索引；入口仅在管理员导航中展示。
+    # API Catalog、Coverage Audit、Numbers Ledger 属于管理员内部入口。
+    # 重建索引时不得重新加入公开模块列表。
 ]
 
 _ACRO_RE = re.compile(r"([A-Za-z][A-Za-z0-9 \-'\.]+?(?:virus|viroid))\s*\(([A-Za-z][A-Za-z0-9-]{1,11})\)", re.I)
@@ -128,6 +202,20 @@ class IndexBuilder:
         self.records = []
         self.warnings = []
         self.sources = {}
+        # 2026-12-07: new content layers — static virus profiles, PVDCDB
+        # diseases, official outbreak reports and quarantine status.  Counts
+        # are folded into virus records; the high-value entities get their own
+        # search records so the homepage box reflects the 2026-12 update.
+        self.vp_entities = []            # docs/data/virus_pages/index.json
+        self.vp_by_norm = {}
+        self.vp_matched = set()
+        self.disease_rows = []
+        self.outbreak_rows = []
+        self.regulation_rows = []
+        self.dis_by_virus = Counter()
+        self.out_by_virus = Counter()
+        self.reg_by_virus = Counter()
+        self.control_by_virus = Counter()
 
     def warn(self, msg):
         self.warnings.append(msg)
@@ -177,6 +265,11 @@ class IndexBuilder:
         self.fold_photos()
         self.fold_onekp()
         self.fold_pamirdb()
+        self.fold_virus_pages()        # 2026-12 静态病毒档案（新 ICTV 名/中文名/别名）
+        self.fold_diseases()           # PVDCDB 病害实体 + 每病毒病害计数
+        self.fold_regulations()        # 检疫状态（病毒 × 辖区）
+        self.fold_outbreaks()          # 官方疫情/预警（仅 virus 相关条目）
+        self.fold_control()            # 防控措施计数（折叠进病毒记录）
         self.emit_families()
         self.emit_genes()
         self.emit_eve_hosts()
@@ -452,13 +545,109 @@ class IndexBuilder:
         finally:
             con.close()
 
+    def fold_virus_pages(self):
+        """静态病毒档案索引（2026-12-02 版）：5,512 个实体，含 2023 ICTV
+        拉丁名、中文名、缩写/异名和跨模块计数。它是新命名进入检索的最短
+        路径——旧物种轴按 NCBI 常用名建轴，会漏掉纯 2023 双名。"""
+        path = ROOT / "docs/data/virus_pages/index.json"
+        if not path.exists():
+            self.sources["virus_pages"] = "SKIPPED (file missing)"
+            return
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        self.vp_entities = doc.get("entities") or []
+        for e in self.vp_entities:
+            names = [e.get("n"), e.get("i"), e.get("z"),
+                     *(e.get("a") or [])]
+            for nm in names:
+                nm = (nm or "").strip()
+                if nm:
+                    self.vp_by_norm.setdefault(norm(nm), e)
+        self.sources["virus_pages"] = (
+            f"{len(self.vp_entities)} entities ({doc.get('generated', '?')})")
+
+    def fold_diseases(self):
+        """PVDCDB 病害实体（4,588）：名称、关联病毒、症状、宿主数。"""
+        path = ROOT / "docs/data/pvdcdb_diseases.json"
+        if not path.exists():
+            self.sources["diseases"] = "SKIPPED (file missing)"
+            return
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        self.disease_rows = rows or []
+        for r in self.disease_rows:
+            for v in (r.get("v") or []):
+                canon = self.resolve(v) or self.resolve(re.sub(r"\([^)]*\)", " ", v or ""))
+                if canon:
+                    self.dis_by_virus[canon] += 1
+        self.sources["diseases"] = f"{len(self.disease_rows)} disease entities"
+
+    def fold_regulations(self):
+        """检疫状态（病毒 × 辖区 × status）：1,954 行 → 去重后独立检索记录，
+        同时给病毒记录累加 regulations 计数。"""
+        path = ROOT / "docs/data/virus_regulatory_status.json"
+        if not path.exists():
+            self.sources["regulations"] = "SKIPPED (file missing)"
+            return
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        seen = set()
+        for r in rows:
+            virus = (r.get("virus_ictv_name") or r.get("virus_name_raw") or "").strip()
+            jur = (r.get("jurisdiction_name") or r.get("jurisdiction_id") or "").strip()
+            if not virus or not jur:
+                continue
+            key = (virus.lower(), jur.lower(), (r.get("status_group") or "").strip().lower(),
+                   (r.get("status_raw") or "").strip().lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            self.regulation_rows.append(r)
+            canon = self.resolve(virus)
+            if canon:
+                self.reg_by_virus[canon] += 1
+        self.sources["regulations"] = (
+            f"{len(rows)} rows -> {len(self.regulation_rows)} unique virus-jurisdiction-status")
+
+    def fold_outbreaks(self):
+        """官方疫情/预警：只收 official_alert / official_report 中与植物病毒
+        相关的条目（约 366），regulatory 通知噪音太大，不单独成检索记录。"""
+        path = ROOT / "docs/data/outbreak_context.json"
+        if not path.exists():
+            self.sources["outbreaks"] = "SKIPPED (file missing)"
+            return
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        for e in rows:
+            if e.get("tier") not in ("official_alert", "official_report"):
+                continue
+            virus = (e.get("virus_ictv_name") or "").strip()
+            title = (e.get("title") or "").strip()
+            if not virus and not re.search(r"virus|viroid", title + " " + (e.get("pest_name_raw") or ""), re.I):
+                continue
+            self.outbreak_rows.append(e)
+            canon = self.resolve(virus) if virus else None
+            if canon:
+                self.out_by_virus[canon] += 1
+        self.sources["outbreaks"] = f"{len(self.outbreak_rows)} official virus-related events"
+
+    def fold_control(self):
+        """防控措施（7,649 行）：只把计数折叠进病毒记录，不逐条入检索。"""
+        path = ROOT / "docs/data/control_index_v2.json"
+        if not path.exists():
+            self.sources["control"] = "SKIPPED (file missing)"
+            return
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        rows = doc.get("records") or []
+        for r in rows:
+            canon = self.resolve(r.get("virus"))
+            if canon:
+                self.control_by_virus[canon] += 1
+        self.sources["control"] = f"{len(rows)} control records folded into viruses"
+
     # ---------- 记录生成 ----------
     def emit_families(self):
         for fam in sorted(self.fam_species, key=lambda f: -len(self.fam_species[f])):
             self.records.append({
                 "t": "family", "n": fam,
                 "s": f"virus family · {len(self.fam_species[fam])} species · {self.fam_rows[fam]} ref seqs",
-                "u": f"/phylo/?q={quote(fam)}",
+                "u": f"/reference/phylo/?q={quote(fam)}",
             })
 
     def emit_genes(self):
@@ -530,33 +719,101 @@ class IndexBuilder:
         self.sources["papers_emitted"] = str(len(self.papers))
 
     def emit_modules(self):
-        for name, aliases, url in MODULES:
-            self.records.append({"t": "module", "n": name, "a": aliases, "u": url})
+        for item in MODULES:
+            name, aliases, url, group = item
+            self.records.append({
+                "t": "module", "n": name,
+                "s": f"module · {group}",
+                "a": aliases, "u": url,
+            })
+
+    def _vp_entity(self, *names):
+        for nm in names:
+            nm = (nm or "").strip()
+            if not nm:
+                continue
+            ent = self.vp_by_norm.get(norm(nm))
+            if ent:
+                return ent
+        return None
+
+    @staticmethod
+    def _virus_links(label, ent):
+        """病毒结果的跨模块深链（2026-12 路由：/explore/ 取代 /explorer/）。"""
+        q = quote(label)
+        slug = (ent or {}).get("s") or ""
+        # 只保留服务端渲染真正需要的 4 条；其余深链由首页按 r.n 现拼，
+        # 避免 5,000+ 病毒记录每条多背 9 个 URL（约 2 MB）。
+        x = {
+            "primers": f"/primers/search?q={q}",
+            "phylo": f"/reference/phylo/?q={q}",
+            "explore": "/explore/",
+        }
+        # 只给已生成的静态实体页加深链；索引里有 5,512 个实体，静态页偶尔
+        # 落后（如 2026-12-02 批次），直接给 /virus/<slug>/ 会 404。
+        if slug and (ROOT / "docs" / "virus" / slug / "index.html").is_file():
+            x["page"] = f"/virus/{slug}/"
+        return x
+
+    def _merge_new_counts(self, counts, canon, ent):
+        ent_c = (ent or {}).get("c") or {}
+        # 档案索引的 counts 是策展口径；已有计数（ref/full/photos/papers）保留，
+        # 只补检索芯片需要的新键。
+        for k, v in ent_c.items():
+            if not v:
+                continue
+            key = "control" if k == "control_strategies" else k
+            if key not in counts:
+                counts[key] = v
+        for key, counter in (("diseases", self.dis_by_virus),
+                             ("outbreaks", self.out_by_virus),
+                             ("regulations", self.reg_by_virus),
+                             ("control", self.control_by_virus)):
+            n = counter.get(canon) if canon else 0
+            # 档案里的 counts 是策展口径（如 diseases=2），PVDCDB 的病毒-病害
+            # 关联更宽（41）。检索芯片与档案页必须同口径，所以档案有值时不覆盖。
+            ent_key = "control_strategies" if key == "control" else key
+            if n and not ent_c.get(ent_key):
+                counts[key] = n
+        return counts
 
     def emit_virus_records(self):
+        seen_labels = set()
         for canon, info in self.sp.items():
             # 显示名：去括号后最高频的 NCBI 常用名（"Turnip mosaic virus"），
-            # 深链名：Species_ICTV（explorer 下拉选项本体，保证 ?profile= 命中）
+            # 深链名：Species_ICTV（viruspage 下拉选项本体，保证 ?name= 命中）
             ncbi_full = info["ncbi"].most_common(1)[0][0] if info["ncbi"] else ""
             ncbi_base = re.sub(r"\([^)]*\)", " ", ncbi_full).strip() if ncbi_full else ""
             label = ncbi_base or canon
             url_name = info["ictv"] or ncbi_full or canon
             fam = info["fam"].most_common(1)[0][0] if info["fam"] else ""
             gen = info["gen"].most_common(1)[0][0] if info["gen"] else ""
+            ent = self._vp_entity(canon, info["ictv"], label, ncbi_full)
+            if ent:
+                self.vp_matched.add(ent.get("s") or "")
             counts = {k: v for k, v in (
                 ("ref", info["ref"]), ("full", info["full"]), ("primers", info["prm"]),
                 ("structures", info["str"]), ("photos", info["pic"]), ("papers", info["lit"]),
                 ("onekp", len(info["kp"])), ("pv-mirna targets", info["tgt"])) if v}
+            self._merge_new_counts(counts, canon, ent)
             sub_parts = [x for x in (fam, gen) if x]
             sub_parts.append(f"{info['ref']} ref / {info['full']} seqs")
             if info["ictv"] and info["ictv"].lower() not in {label.lower(), canon.lower()}:
                 sub_parts.append(f"ICTV: {info['ictv']}")
-            hosts = sorted(info["hosts"], key=len)[:3]
+            hosts = sorted(info["hosts"], key=len)[:2]
             if hosts:
                 sub_parts.append("hosts: " + "; ".join(hosts))
+            if counts.get("diseases"):
+                sub_parts.append(f"{counts['diseases']} diseases")
+            if counts.get("regulations"):
+                sub_parts.append(f"quarantine: {counts['regulations']}")
             aliases = []
-            seen = {label.lower(), canon.lower()}
-            for cand in (canon, info["ictv"], info["vmr"], ncbi_full, *self.name_alias_of.get(canon, [])):
+            seen = {label.lower()}
+            # 2023 ICTV 双名常是 canon 本身（如 Begomovirus coheni），不能因为
+            # 与物种轴键相同就丢掉——否则按新学名检索不到 TYLCV。
+            for cand in (canon, info["ictv"], info["vmr"], ncbi_full,
+                         *self.name_alias_of.get(canon, []),
+                         *((ent or {}).get("a") or []), (ent or {}).get("z")):
                 if cand and cand.lower() not in seen:
                     aliases.append(cand)
                     seen.add(cand.lower())
@@ -567,15 +824,14 @@ class IndexBuilder:
             rec = {
                 "t": "virus", "n": label,
                 "s": " · ".join(sub_parts),
-                "u": f"/explorer/?profile={quote(url_name)}",
+                "u": f"/viruspage/?name={quote(url_name)}",
                 "c": counts,
-                "x": {
-                    "primers": f"/primers/search?q={quote(label)}",
-                    "phylo": f"/phylo/?q={quote(label)}",
-                },
+                "x": self._virus_links(label, ent),
             }
+            if (ent or {}).get("s"):
+                rec["slug"] = ent["s"]
             if aliases:
-                rec["a"] = aliases[:10]
+                rec["a"] = aliases[:8]
                 rec["aliases_total"] = len(aliases)
             if info["pic_thumb"]:
                 thumb = info["pic_thumb"]
@@ -587,9 +843,142 @@ class IndexBuilder:
                     thumb = thumb[5:]
                 rec["img"] = thumb
             self.records.append(rec)
+            seen_labels.add(norm(label))
+            seen_labels.add(norm(canon))
             # 引物种级详情页（物种轴命中时作为附加深链）
             if info["prm"]:
                 rec["x"]["primer_species"] = f"/primers/species/{quote(label)}"
+
+        # 物种轴没覆盖的静态档案实体（主要是 2023 ICTV 双名/新种）仍需可检索。
+        for ent in self.vp_entities:
+            slug = ent.get("s") or ""
+            if slug and slug in self.vp_matched:
+                continue
+            label = (ent.get("n") or ent.get("i") or "").strip()
+            ictv = (ent.get("i") or "").strip()
+            if not label or norm(label) in seen_labels:
+                continue
+            canon = self.resolve(ictv) or self.resolve(label)
+            # 即使 canon 已在物种轴，也保留这个实体名：物种轴可能把它折叠到
+            # 姊妹种（如 Actinidia yellowing virus 2/3），档案页却是独立物种。
+            counts = {k: v for k, v in (ent.get("c") or {}).items() if v}
+            self._merge_new_counts(counts, canon, ent)
+            sub_parts = [x for x in (ent.get("f"), ent.get("g")) if x]
+            if not sub_parts:
+                sub_parts.append("new ICTV entity")
+            if ent.get("z"):
+                sub_parts.append(f"中文名: {ent['z']}")
+            if counts.get("hosts"):
+                sub_parts.append(f"{counts['hosts']} hosts")
+            if counts.get("diseases"):
+                sub_parts.append(f"{counts['diseases']} diseases")
+            rec = {
+                "t": "virus", "n": label,
+                "s": " · ".join(sub_parts),
+                "u": f"/viruspage/?name={quote(ictv or label)}",
+                "c": counts,
+                "x": self._virus_links(label, ent),
+            }
+            if slug:
+                rec["slug"] = slug
+            aliases = []
+            for cand in (ictv, ent.get("z"), *(ent.get("a") or [])):
+                cand = (cand or "").strip()
+                if cand and cand.lower() not in {label.lower(), ictv.lower()} and cand not in aliases:
+                    aliases.append(cand)
+            if aliases:
+                rec["a"] = aliases[:8]
+                rec["aliases_total"] = len(aliases)
+            self.records.append(rec)
+            seen_labels.add(norm(label))
+        self._disambiguate_virus_labels()
+
+    def _disambiguate_virus_labels(self):
+        """同名不同种（如两个 Tomato leaf curl betasatellite）追加 ICTV 名，
+        避免检索结果出现两条完全一样的标题。"""
+        groups = defaultdict(list)
+        for r in self.records:
+            if r.get("t") == "virus":
+                groups[r.get("n", "").lower()].append(r)
+        for label, group in groups.items():
+            if len(group) < 2:
+                continue
+            for r in group:
+                cand = next((a for a in (r.get("a") or [])
+                             if a and a.lower() != label), "")
+                if cand and cand not in r["n"]:
+                    r["n"] = f"{r['n']} · {cand}"
+
+    def emit_diseases(self):
+        """PVDCDB 病害实体 → 独立可检索记录。病害名与关联病毒名都进 haystack。"""
+        for d in self.disease_rows:
+            name = (d.get("name") or "").strip()
+            if not name:
+                continue
+            did = (d.get("id") or "").strip()
+            viruses = [v for v in (d.get("v") or []) if v]
+            symptoms = [s for s in (d.get("s") or []) if s]
+            sub = [f"plant disease · {len(viruses)} virus(es)"]
+            if d.get("nh"):
+                sub.append(f"{d['nh']} hosts")
+            if symptoms:
+                sub.append("symptoms: " + ", ".join(symptoms[:4]))
+            rec = {
+                "t": "disease", "n": name,
+                "s": " · ".join(sub),
+                "u": (f"/diseases/dossier.html?disease={quote(did)}" if did
+                      else f"/diseases/?q={quote(name)}"),
+            }
+            if viruses:
+                rec["a"] = viruses[:10]
+            self.records.append(rec)
+
+    def emit_outbreaks(self):
+        for e in self.outbreak_rows:
+            title = (e.get("title") or e.get("pest_name_raw") or "").strip()
+            if not title:
+                continue
+            virus = (e.get("virus_ictv_name") or "").strip()
+            country = (e.get("country_raw") or e.get("country_iso3") or "").strip()
+            date = (e.get("date") or e.get("date_published") or "").strip()
+            sub = " · ".join(x for x in (
+                e.get("source_name"), date, country, virus) if x)
+            url = (e.get("source_url") or "").strip()
+            if not url:
+                url = f"/alerts/?q={quote(virus or title[:80])}"
+            rec = {
+                "t": "outbreak", "n": title[:180],
+                "s": sub or "official outbreak report",
+                "u": url,
+            }
+            aliases = []
+            for x in (virus, (e.get("pest_name_raw") or "").strip()):
+                if x and x.lower() != title.lower() and x not in aliases:
+                    aliases.append(x)
+            if aliases:
+                rec["a"] = aliases[:6]
+            self.records.append(rec)
+
+    def emit_regulations(self):
+        for r in self.regulation_rows:
+            virus = (r.get("virus_ictv_name") or r.get("virus_name_raw") or "").strip()
+            jur = (r.get("jurisdiction_name") or r.get("jurisdiction_id") or "").strip()
+            if not virus or not jur:
+                continue
+            status = (r.get("status_raw") or r.get("status_group") or "").strip()
+            sub = " · ".join(x for x in (
+                "quarantine", jur, status,
+                (r.get("authority") or "").strip()) if x)
+            rec = {
+                "t": "regulation", "n": f"{virus} — {jur}",
+                "s": sub,
+                "u": f"/regulatory/?q={quote(virus)}&country={quote(jur)}",
+            }
+            aliases = [x for x in ((r.get("virus_name_raw") or "").strip(),
+                                   (r.get("eppo_code") or "").strip()) if x]
+            if aliases:
+                rec["a"] = aliases[:4]
+            self.records.append(rec)
 
     def emit_orphans(self):
         # 无法归并到物种轴的引物物种 / 照片名 → 独立记录，保证可检索
@@ -607,6 +996,40 @@ class IndexBuilder:
                 "s": f"symptom photos · {n}",
                 "u": "/photos/",
             })
+
+    def emit_isolates(self):
+        """PVDB-I isolate entities (docs/data/isolate_index.tsv, published only).
+
+        Records under review stay out of the public search index: their
+        designation is ambiguous or spans more than one country.
+        """
+        path = ROOT / "docs" / "data" / "isolate_index.tsv"
+        if not path.exists():
+            return
+        for r in read_tsv_dicts(path):
+            if (r.get("status") or "").strip() != "active":
+                continue
+            iso_id = (r.get("isolate_id") or "").strip()
+            species = (r.get("species_ictv") or "").strip()
+            token = (r.get("designation_raw") or r.get("designation_canon") or "").strip()
+            if not iso_id or not species or not token:
+                continue
+            n_acc = (r.get("n_accessions") or "").strip() or "2"
+            n_seg = (r.get("n_segments") or "").strip()
+            seg = n_seg if n_seg not in ("", "0") else "1"
+            countries = (r.get("countries") or "").strip() or "country not stated"
+            hosts = (r.get("hosts") or "").strip()
+            sub = f"isolate entity · {n_acc} accessions · {seg} segment(s) · {countries}"
+            if hosts:
+                sub += f" · {hosts}"
+            label = f"{species} isolate {token}"
+            aliases = [a for a in (token, iso_id, species)
+                       if a and a.lower() != label.lower()]
+            rec = {"t": "isolate", "n": label, "s": sub, "u": f"/i/{iso_id}/"}
+            if aliases:
+                rec["a"] = aliases
+                rec["aliases_total"] = len(aliases)
+            self.records.append(rec)
 
     def emit_structures(self):
         for r in self.struct_rows:
@@ -649,6 +1072,7 @@ class IndexBuilder:
             aliases = [a for a in (entry, *pdb) if a and a.lower() != acc.lower()]
             if aliases:
                 rec["a"] = aliases[:6]
+                rec["aliases_total"] = len(aliases)
             self.records.append(rec)
 
     def emit_pamir_mirnas(self):
@@ -892,9 +1316,13 @@ class IndexBuilder:
 
     def sort_and_write(self, t0):
         self.emit_virus_records()
+        self.emit_isolates()
         self.emit_structures()
         self.emit_pamir_mirnas()
         self.emit_orphans()
+        self.emit_diseases()
+        self.emit_outbreaks()
+        self.emit_regulations()
         self.emit_platform_stats()
 
         order = {t: i for i, t in enumerate(TYPE_ORDER)}
@@ -904,28 +1332,53 @@ class IndexBuilder:
 
         self.records.sort(key=lambda r: (order.get(r["t"], 99), score(r), r["n"].lower()))
 
-        counts = Counter(r["t"] for r in self.records)
+        core = [r for r in self.records if r["t"] not in CORPUS_TYPES]
+        corpus = [r for r in self.records if r["t"] in CORPUS_TYPES]
+        counts = Counter(r["t"] for r in core)
+        corpus_counts = Counter(r["t"] for r in corpus)
+        generated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        schema = {"t": "type", "n": "label", "a": "aliases", "s": "sublabel",
+                  "u": "primary url", "x": "extra module links", "c": "per-module counts",
+                  "img": "thumbnail (virus with photos)",
+                  "slug": "virus_pages profile slug (virus records)"}
         meta = {
-            "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "total": len(self.records),
+            "generated": generated,
+            "total": len(core),
             "counts": {t: counts[t] for t in TYPE_ORDER if counts[t]},
+            "corpus_total": len(corpus),
+            "corpus_counts": {t: corpus_counts[t] for t in TYPE_ORDER if corpus_counts[t]},
             "sources": self.sources,
             "warnings": self.warnings[:40],
-            "schema": {"t": "type", "n": "label", "a": "aliases", "s": "sublabel",
-                       "u": "primary url", "x": "extra module links", "c": "per-module counts",
-                       "img": "thumbnail (virus with photos)"},
+            "warning_count": len(self.warnings),
+            "schema": schema,
         }
-        payload = {"meta": meta, "records": self.records}
+        payload = {"meta": meta, "records": core}
         OUT.parent.mkdir(parents=True, exist_ok=True)
         tmp = OUT.with_suffix(".json.tmp")
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
         os.replace(tmp, OUT)
+
+        corpus_meta = {
+            "generated": generated,
+            "total": len(corpus),
+            "counts": {t: corpus_counts[t] for t in TYPE_ORDER if corpus_counts[t]},
+            "parent_total": len(core),
+            "schema": schema,
+        }
+        corpus_payload = {"meta": corpus_meta, "records": corpus}
+        tmp_c = OUT_CORPUS.with_suffix(".json.tmp")
+        with open(tmp_c, "w", encoding="utf-8") as fh:
+            json.dump(corpus_payload, fh, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp_c, OUT_CORPUS)
+
         size_mb = OUT.stat().st_size / 1e6
-        print(f"[OK] {OUT.relative_to(ROOT)}  records={len(self.records)}  size={size_mb:.2f} MB  elapsed={time.time()-t0:.1f}s")
+        csize_mb = OUT_CORPUS.stat().st_size / 1e6
+        print(f"[OK] {OUT.relative_to(ROOT)}  core={len(core)}  size={size_mb:.2f} MB  "
+              f"corpus={len(corpus)} ({csize_mb:.2f} MB)  elapsed={time.time()-t0:.1f}s")
         for t in TYPE_ORDER:
-            if counts[t]:
-                print(f"     {t:<10} {counts[t]:>6}")
+            if counts[t] or corpus_counts[t]:
+                print(f"     {t:<10} {counts[t]:>6}  (+{corpus_counts[t]} corpus)")
         if self.warnings:
             print("[WARNINGS]")
             for w in self.warnings[:40]:

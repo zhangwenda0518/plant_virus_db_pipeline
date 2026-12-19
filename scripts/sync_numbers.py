@@ -42,27 +42,28 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # Update these only together with the underlying data product.
 # ---------------------------------------------------------------------------
 CONFIG = {
-    # 83,830 = unique (species, Fwd, Rev) primer pairs after deduplicating the
-    # 103,642 raw designs in docs/data/primers/primer_summary.tsv.
+    # Values kept here are only fallbacks for keys absent from NUMBERS.md.
+    # NUMBERS.md is the single source of truth; do not re-hardcode a correct
+    # value here and then let it drift.
     "primer_designs": 83830,
-    # Literature / knowledge-base snapshot currently quoted by the site.
+    "primer_rows": 103642,
     "papers_tracked": 33325,
-    # DOI-linked symptom photos in the live gallery.
-    "symptom_photos": 3183,
-    # Literature-backed vector-virus-host triplets.
+    "symptom_photos": 7122,
     "vector_triplets": 2092,
-    # Endogenous viral elements (EVE) loci and host families.
+    "vector_merged_relationships": 1795,
+    "vector_assoc_viruses": 682,
     "eve_loci": 150136,
-    # RVPSD protein structure models.
-    "rvpsd_models": 53240,
-    # 1KP transcriptomes screened.
+    "rvpsd_models": 48795,
     "onekp_screened": 1341,
+    "compounds": 1697,
+    "compound_virus_links": 2082,
+    "mirna_total": 218466,
 }
 
 # Numbers quoted in the site copy that are not in NUMBERS.md but are stable
 # site-level aggregates.  Recorded here for the manuscript TSV only.
 SITE_CONSTANTS = {
-    "virus_host_pairs": 15197,
+    "virus_host_pairs": 15657,
 }
 
 # Stale current-resource values that must not appear in owned copy pages.
@@ -76,7 +77,14 @@ STALE_TOKENS = (
     "5,366", "5366",            # stale species count (now 5,232)
     "5,147", "5147",            # stale species count (now 5,232)
     "1,375", "1375",            # stale vector-triplet count (now 2,092)
-    "15,150", "15150",          # stale host-virus pair count (now 15,197)
+    "15,150", "15150",          # stale host-virus pair count (now 15,657)
+    # 2026-12-06 review: stale values retired after the single-source cleanup
+    "3,183", "3183",            # stale photo count (now 7,122)
+    "5,115", "5115",            # stale canonical-species count (now 5,107)
+    "50,707", "50707",          # stale RVPSD count (now 48,795)
+    "53,240", "53240",          # stale structure total (now 48,795 / 14,508 layers)
+    "1,803", "1803",            # stale vector-virus union (now 1,910)
+    "15,197", "15197",          # stale host-virus pairs (now 15,657)
 )
 
 # Pages whose numeric copy is owned by this task: stale tokens are failures.
@@ -217,16 +225,39 @@ def expected_data_version(numbers: dict[str, int], snapshot: str | None) -> dict
 
 
 def expected_platform(numbers: dict[str, int]) -> dict[str, int]:
+    """Map NUMBERS.md keys onto platform_stats.json keys.
+
+    NUMBERS.md always wins; CONFIG is only a fallback for keys that are not
+    present in the facts table (kept so an older facts table still checks).
+    """
+    mapping = {
+        "reference_records": "ref_records",
+        # species counts canonical names, not Species_ICTV labels. Keep the index value.
+        "taxids": "ref_taxids",
+        # full_sequences excludes unresolved rows; build_global_index owns this count.
+        "symptom_photos": "photos",
+        "primer_designs": "primer_pairs",
+        "primer_rows": "primer_rows",
+        "compounds": "compounds",
+        "compound_virus_links": "compound_virus_links",
+        "rvpsd_models": "rvpsd_models",
+        "pv_mirna_predictions": "mirna_core",
+        "mirna_total": "mirna_total",
+        "vector_triplets": "vector_triplet_rows",
+        "vector_assoc_viruses": "vector_vh_viruses",
+        "vector_merged_relationships": "vector_merged_relationships",
+        "eve_loci": "eve_loci",
+        "eve_host_families": "eve_host_families",
+        "onekp_screened": "onekp_screened",
+        "papers_tracked": "literature_master",
+        "ai_curated_papers": "literature_curated",
+    }
     exp: dict[str, int] = {}
-    if "ref_records" in numbers:
-        exp["reference_records"] = numbers["ref_records"]
-    if "ref_species_ictv" in numbers:
-        exp["species"] = numbers["ref_species_ictv"]
-    if "ref_taxids" in numbers:
-        exp["taxids"] = numbers["ref_taxids"]
-    if "full_records" in numbers:
-        exp["full_sequences"] = numbers["full_records"]
-    exp.update(CONFIG)
+    for platform_key, numbers_key in mapping.items():
+        if numbers_key in numbers:
+            exp[platform_key] = numbers[numbers_key]
+    for key, value in CONFIG.items():
+        exp.setdefault(key, value)
     return exp
 
 

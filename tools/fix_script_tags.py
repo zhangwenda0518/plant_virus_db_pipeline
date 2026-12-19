@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Repair site-nav script tags where the i18n.js include was injected
 inside the site-nav <script> element (open-tag injection bug).
-Pattern: <script src="...site-nav..."> <script src="/i18n.js?v=6"></script> </script>
+Pattern: <script src="...site-nav..."> <script src="/i18n.js?v=9"></script> </script>
 Fix: close site-nav before the i18n include.
 Also handles pages where an extra stray </script> got left behind.
 """

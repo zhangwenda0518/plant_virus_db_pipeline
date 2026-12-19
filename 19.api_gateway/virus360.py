@@ -53,12 +53,17 @@ DATASETS = {
     "structures_uniprot": "15.uniprot_plant_virus_structures/webapp/data/proteins.json",
     "structures_vad": "14.rvpsd_structures/webapp/data/vad_index.json",
     "compounds": "docs/data/antivirals.json",
-    "papers": "docs/data/global_search_index.json",
+    "papers": "docs/data/global_search_corpus.json",
 }
 
 
 def _canon(v: str) -> str:
-    return re.sub(r"\s+", " ", (v or "").strip()).lower()
+    # 2026-12-07 perf: called ~1.3M times while loading the indexes. The regex
+    # only matters when there are whitespace runs; skip it for the common case.
+    s = (v or "").strip()
+    if "  " in s or "\t" in s or "\n" in s:
+        s = re.sub(r"\s+", " ", s)
+    return s.lower()
 
 
 class _Idx:
@@ -81,11 +86,21 @@ class _Idx:
     crosswalk = {}
     papers = []
     _cache = {}
+    # 2026-12-07: worker startup warms this in a background thread; requests that
+    # arrive meanwhile wait here instead of racing a second full load.
+    _load_lock = threading.Lock()
 
     @classmethod
     def ensure(cls, root: Path):
         if cls.loaded:
             return
+        with cls._load_lock:
+            if cls.loaded:
+                return
+            cls._load(root)
+
+    @classmethod
+    def _load(cls, root: Path):
         root = Path(root)
 
         def j(p):
@@ -95,8 +110,17 @@ class _Idx:
             with open(root / p, encoding="utf-8", errors="replace") as f:
                 return list(csv.DictReader(f, delimiter="\t"))
 
+        # 2026-12: 检索索引拆为核心 + 文献/基因分片，病毒记录在核心、
+        # 文献在分片；两片合并后再建 papers 索引。
         try:
             cls.index = j("docs/data/global_search_index.json").get("records", [])
+        except Exception:
+            cls.index = []
+        try:
+            cls.index += j("docs/data/global_search_corpus.json").get("records", [])
+        except Exception:
+            pass
+        try:
             cls.papers = [r for r in cls.index if r.get("t") == "paper"]
         except Exception:
             cls.papers = []
@@ -180,6 +204,66 @@ class _Idx:
                 cls.crosswalk[_canon(row.get("ictv_name"))] = row
         except Exception:
             pass
+
+        # 2026-12-07 perf: precompute the canonical/lowercase haystacks once.
+        # build_profile used to call _canon (regex sub) ~1,000,000 times per
+        # request across vsirna/papers/gallery/compounds — ~1 s of pure CPU.
+        try:
+            cls.vsirna_hay = [(_canon(r.get("Virus_Name")) + " " +
+                               _canon(r.get("Virus_Abbr")),
+                               _canon(r.get("Virus_Abbr")), r)
+                              for r in cls.vsirna]
+            cls.symptoms_hay = [(_canon(r.get("virus")), r) for r in cls.symptoms]
+            cls.gallery_hay = [(_canon(r.get("virus")) + " " +
+                                _canon(r.get("virus_ictv")), r)
+                               for r in cls.gallery]
+            cls.compounds_hay = []
+            for c in cls.compounds:
+                names = " ".join(str(v.get("v") or v.get("virus") or "")
+                                 for v in (c.get("viruses") or []))
+                names += " " + str(c.get("virus_list") or "")
+                cls.compounds_hay.append((names.lower(), c))
+            cls.papers_hay = []
+            cls.papers_ns_hay = []
+            for r in cls.papers:
+                cls.papers_hay.append((
+                    " ".join(str(r.get(k, "")) for k in ("n", "s", "x", "a")).lower(),
+                    r.get("n")))
+                cls.papers_ns_hay.append(
+                    " ".join(str(r.get(k, "")) for k in ("n", "s")).lower())
+        except Exception:
+            cls.vsirna_hay = []
+            cls.symptoms_hay = []
+            cls.gallery_hay = []
+            cls.compounds_hay = []
+            cls.papers_hay = []
+            cls.papers_ns_hay = []
+
+        # 2026-12-07 perf: the 19 MB primer_reference.tsv used to be re-read and
+        # parsed on every profile build (~3.9 s per cold virus name). Aggregate
+        # it once here; the profile then scans ~4.8k species keys, not 100k rows.
+        try:
+            by_sp, by_fam = {}, {}
+            with open(root / DATASETS["primers"], encoding="utf-8",
+                      errors="replace") as f:
+                for row in csv.DictReader(f, delimiter="\t"):
+                    sp = _canon(row.get("Species"))
+                    fam = _canon(row.get("Family"))
+                    sample = {k: row.get(k) for k in
+                              ("Pair_ID", "Type", "Segment", "Num_Seqs")}
+                    slot = by_sp.get(sp)
+                    if slot is None:
+                        slot = by_sp[sp] = {"n": 0, "samples": []}
+                    slot["n"] += 1
+                    if len(slot["samples"]) < 5:
+                        slot["samples"].append(sample)
+                    if fam:
+                        by_fam.setdefault(fam, []).append((sp, sample))
+            cls.primers_by_species = by_sp
+            cls.primers_by_family = by_fam
+        except Exception:
+            cls.primers_by_species = {}
+            cls.primers_by_family = {}
 
         cls.loaded = True
 
@@ -269,9 +353,16 @@ def _match(text_low: str, needles) -> bool:
     return any(n in text_low for n in needles)
 
 
+_ACR_RE = {}
+
+
 def _acr_hit(text_low: str, acronyms) -> bool:
     for a in acronyms:
-        if re.search(r"(?<![A-Za-z])" + re.escape(a) + r"(?![A-Za-z])", text_low):
+        rx = _ACR_RE.get(a)
+        if rx is None:
+            rx = _ACR_RE[a] = re.compile(
+                r"(?<![A-Za-z])" + re.escape(a) + r"(?![A-Za-z])")
+        if rx.search(text_low):
             return True
     return False
 
@@ -396,19 +487,26 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
                 host_pool.add(hh)
 
     # ── primers (species exact; family fallback) ────────────────────────────
+    # Uses the aggregates built once in _Idx.ensure; the old version streamed
+    # the 19 MB TSV on every request (~3.9 s per uncached virus name).
     try:
         fam = (S.get("taxonomy", {}).get("row", {}) or {}).get("Family") or None
         cnt, samples, fcnt = 0, [], 0
-        with open(root / DATASETS["primers"], encoding="utf-8", errors="replace") as f:
-            for row in csv.DictReader(f, delimiter="\t"):
-                sp = _canon(row.get("Species"))
-                if _match(sp, species_n) or _acr_hit(sp, acronyms):
-                    cnt += 1
-                    if len(samples) < 5:
-                        samples.append({k: row.get(k) for k in
-                                        ("Pair_ID", "Type", "Segment", "Num_Seqs")})
-                elif fam and fcnt < 8000 and _canon(row.get("Family")) == _canon(fam):
-                    fcnt += 1
+        matched_sp = set()
+        for sp, slot in _Idx.primers_by_species.items():
+            if _match(sp, species_n) or _acr_hit(sp, acronyms):
+                cnt += slot["n"]
+                matched_sp.add(sp)
+                if len(samples) < 5:
+                    samples.extend(slot["samples"][:5 - len(samples)])
+        fam_key = _canon(fam) if fam else ""
+        if fam_key:
+            for sp, _sample in _Idx.primers_by_family.get(fam_key, ()):
+                if sp in matched_sp:
+                    continue
+                fcnt += 1
+                if fcnt >= 8000:
+                    break
         if cnt:
             S["primers"] = {"pairs": cnt, "family": fam, "family_pairs": fcnt,
                             "samples": samples, "link": "/primers/?q=" + name}
@@ -419,10 +517,8 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
         pass
 
     # ── vsirna ──────────────────────────────────────────────────────────────
-    vs = [r for r in _Idx.vsirna
-          if _match(_canon(r.get("Virus_Name")) + " " + _canon(r.get("Virus_Abbr")),
-                    species_n)
-          or _acr_hit(_canon(r.get("Virus_Abbr")), acronyms)]
+    vs = [r for hay, abbr, r in _Idx.vsirna_hay
+          if _match(hay, species_n) or _acr_hit(abbr, acronyms)]
     if vs:
         S["vsirna"] = {"records": len(vs),
                        "samples": [{k: r.get(k) for k in
@@ -430,7 +526,7 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
                                    for r in vs[:5]]}
 
     # ── symptoms ────────────────────────────────────────────────────────────
-    sym = [r for r in _Idx.symptoms if _match(_canon(r.get("virus")), species_n)]
+    sym = [r for hay, r in _Idx.symptoms_hay if _match(hay, species_n)]
     if sym:
         S["symptoms"] = {"records": len(sym),
                          "samples": [{"host": r.get("host_latin"),
@@ -442,9 +538,7 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
                 host_pool.add(hl)
 
     # ── photos ──────────────────────────────────────────────────────────────
-    ph = [r for r in _Idx.gallery
-          if _match(_canon(r.get("virus")) + " " + _canon(r.get("virus_ictv")),
-                    species_n)]
+    ph = [r for hay, r in _Idx.gallery_hay if _match(hay, species_n)]
     if ph:
         S["photos"] = {"records": len(ph),
                        "samples": [{"code": r.get("code"), "photo_id": r.get("photo_id")}
@@ -472,22 +566,15 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
 
     # ── compounds (count all, cap samples) ──────────────────────────────────
     cps = []
-    for c in _Idx.compounds:
-        names = " ".join(str(v.get("v") or v.get("virus") or "")
-                         for v in (c.get("viruses") or []))
-        names += " " + str(c.get("virus_list") or "")
-        nl = names.lower()
+    for nl, c in _Idx.compounds_hay:
         if _match(nl, species_n) or _acr_hit(nl, acronyms):
             cps.append({"name": c.get("name"), "n_pairs": c.get("n_pairs")})
     if cps:
         S["compounds"] = {"hits": len(cps), "samples": cps[:MAX_LIST]}
 
     # ── papers (mentions in title/source fields) ───────────────────────────
-    pap = []
-    for r in _Idx.papers:
-        hay = " ".join(str(r.get(k, "")) for k in ("n", "s", "x", "a")).lower()
-        if _match(hay, species_n) or _acr_hit(hay, acronyms):
-            pap.append(r.get("n"))
+    pap = [name for hay, name in _Idx.papers_hay
+           if _match(hay, species_n) or _acr_hit(hay, acronyms)]
     if pap:
         S["papers"] = {"mentions": len(pap), "titles": pap[:8]}
 
@@ -497,10 +584,8 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
         if not (k.startswith(canon + " ") or (ident.get("ictv_species")
                 and k.startswith(_canon(ident["ictv_species"]) + " "))):
             cnt_r = 0
-            hay_all = " ".join(str(r.get(k2, "")) for k2 in ("n", "x")).lower()
-            # cheap count against the paper index only
-            for r in _Idx.papers:
-                hay = " ".join(str(r.get(k2, "")) for k2 in ("n", "s")).lower()
+            # cheap count against the precomputed paper-index haystacks
+            for hay in _Idx.papers_ns_hay:
                 if k in hay:
                     cnt_r += 1
                     if cnt_r >= 3:
@@ -544,6 +629,9 @@ def build_profile(name: str, root, resolver=None, knowledge_url: str = "") -> di
         out["ok"] = False
         out["error"] = ("resolved, but no module dataset has a record for this "
                         "name — check the spelling or the full species name")
+        # 2026-12-07: cache the empty result too; otherwise every hit on an
+        # unknown name re-scans all module indexes (was ~3.9 s per request).
+        _Idx._cache[cache_key] = (time.time(), out)
         return out
     out["provenance"] = {
         "generated": time.strftime("%Y-%m-%d %H:%M"),

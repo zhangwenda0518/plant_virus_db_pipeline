@@ -1,0 +1,23 @@
+[Unit]
+Description=PVDP public download metadata and editorial receipt check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/pvdp-public-status
+Environment=PVDP_ORIGIN=https://39.106.101.94
+EnvironmentFile=-/etc/pvdp-public-status.conf
+ExecStart=/opt/miniconda3/bin/python3 -E -s -B /opt/pvdp-public-status/sync_public_status.py --docs /opt/plant_virus_db/plant_virus_db_pipeline/docs --inventory /opt/pvdp-public-status/inventory.json --origin ${PVDP_ORIGIN} --write
+TimeoutStartSec=360
+Nice=10
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/opt/plant_virus_db/plant_virus_db_pipeline/docs/data

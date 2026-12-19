@@ -267,6 +267,8 @@ def load_scope(force: bool = False) -> dict:
     for name in ordered:
         rec = tax.get(name, {})
         fam = normalize(rec.get("family", ""))
+        if fam.strip().lower() in ("none", "na", "unknown"):
+            fam = "Unassigned"
         gen = normalize(rec.get("genus", ""))
         is_missing = not fam
         if is_missing:
@@ -311,11 +313,22 @@ def plant_species() -> set[str]:
 
 
 def plant_families() -> set[str]:
-    return set(load_scope()["families"])
+    # The scope builder can emit the literal string "None" for a record with a
+    # missing family; it is not a family and must not inflate the count.
+    return {
+        str(f).strip() for f in load_scope()["families"]
+        if f and str(f).strip() not in ("None", "NA", "unknown")
+    }
 
 
 def plant_genera() -> set[tuple[str, str]]:
-    return {tuple(k.split("|", 1)) for k in load_scope()["genera"]}
+    out = set()
+    for key in load_scope()["genera"]:
+        parts = str(key).split("|", 1)
+        if len(parts) != 2 or any(p.strip() in ("", "None", "NA", "unknown") for p in parts):
+            continue
+        out.add((parts[0].strip(), parts[1].strip()))
+    return out
 
 
 def resolve(name: str) -> str:

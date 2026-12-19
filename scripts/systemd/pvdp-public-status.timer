@@ -1,0 +1,10 @@
+[Unit]
+Description=Recheck PVDP public catalogue every six hours
+
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:25:00 UTC
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

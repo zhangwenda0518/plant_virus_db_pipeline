@@ -1,3 +1,3084 @@
+## [2026-12-18] — 全局任务号只读开放 + Task Center 深链
+
+- **只读开放**：`pvdb_sso.can_access_job` 改为 capability-link（任何拿到有效 Job ID 的人可读结果/下载）；新增 `can_manage_job` 保留重试/删除等写操作的 owner/account 校验。涉及 ORFANN、Virus-Identify、Primer/VHIR、Fold、Docking、Structure、NCBI Submission、Evolution、Analyze 与 Task Center。
+- **Task Center**：`?jobID=` 查询与 `/api/lookup` 对所有人开放，列表仍按当前浏览器/账号过滤；所有 Job ID 可复制分享。文案更新为任务链接可分享、随保留期过期。
+- **深链补齐**：Fold `/foldweb/?job=<id>`、Docking `/docking/?job=<id>`、Virus Structure `/virus-structure/?job=<id>#protein`；旧注册表记录 URL 已回填。
+- **验证**：本地 43 项相关测试通过；线上匿名访问 ORFANN、Evolution、Docking、Structure、Task Center lookup 均 200，Docking/Structure/ORFANN 深链页面渲染正常；相关服务 active。
+
+## [2026-12-18] — 公开文档与客户端说明
+
+- 提供带时间戳的清单核查结果、下载字段定义和更新记录。访问量、访客和留存任务分别统计。
+- 公开 MCP 说明依据下载包，区分开发分支；单列 AI 与智能体隐私和删除渠道。
+- 此次为网站与说明更新，不是数据发布。候选清单保持原审核状态。
+
+## [2026-12-16] — /globe/ 元数据修复：科属补全、节段二元分类、拓扑归一化、宿主目/科/属
+
+- **科/属未分类补全（显示层）**：VMR/ICTV 为主，缺失时用 NCBI taxdump 校验后的病毒科/属 + ICTV 二名法属名前缀回退。科未分类 890→682（NCBI 补 208，共 67 科）；属未分类 3,105→1,568（NCBI 补 1,536 + 前缀 1，共 237 属）；1-NN 指标仍按原 VMR 标注池计算（92.3% / 88.4% 不变）。
+- **节段**：由 `Category` 前缀归一为二元分类——节段 3,291 / 非节段 3,800；具体节段名（DNA-A、RNA1 等）保留在卡片中。
+- **拓扑**：统一大小写并归一为 线性 5,428 / 环形 1,659 / 未知 4（原 `Linear`/`Circular`/`Not_Found` 合并）。
+- **宿主分类**：接入 `host_analysis/host_taxonomy.tsv`（精确名 → 名称桥接 → 属名回退），新增 `host_group/order/family/genus`（5,963 条有目/科、5,668 条有属）；查看器「寄主」标签新增 种/属/科/目 四级切换，卡片显示「植物 · 目 · 科 · 属」。
+- **验证**：重新生成 `docs/globe/data/globe.json`（1.71 MB）并部署 `globe/index.html` + `globe/data/globe.json`；线上实测各标签/宿主层级正常、无 JS 报错。
+
+## [2026-12-16] — 新增「病毒分子星图」/globe/（Plant Virus Globe）并上线
+
+- **模块**：`48.virus_globe/`（构建脚本 + Canvas 球体查看器 + 布局数据）；静态页部署到 `docs/globe/`，首页「Viruses & Knowledge」新增入口卡片。
+- **方法**：物种代表序列 `Plant_Virus_Ref.species_rep.fasta`（7,091 条 / 5,172 物种）→ canonical 7-mer 组成谱（sqrt 归一化）→ PCA(80) → 2D t-SNE(perplexity=15) → 球极投影到单位球面。球面化用 2D 球极投影而非 3D 径向归一化，近邻结构几乎无损。
+- **指标**（标注池 1-NN）：科 92.3%（全池 87.9%），属 88.4%（3,986 条属标注），5-NN 科纯度 89.8% / 属纯度 82.8%；k-mer 长度扫描 k=5–31 确认最优 k=7。
+- **交互**：拖拽旋转/滚轮缩放/自动自转；按科/属/寄主/拓扑/节段配色与图例筛选；搜索物种/科/属/寄主/accession；悬停与固定卡片、跳转 `/virus/<slug>/` 实体页；选中点后黄色描边高亮同物种其他代表序列（分节段病毒 DNA-A/DNA-B 等）并可切换。
+- **部署验证**：`scripts/deploy_site.sh` 发布 `globe/index.html`、`globe/data/globe.json`、`index.html`（md5 回读一致、gzip/brotli 已生成）；线上 `https://39.106.101.94/globe/` 200，浏览器加载无 JS 报错，统计栏读数 92.3% / 88.4%；首页 `/globe/` 入口存在。
+
+## [2026-12-08] — Submit Data 增加管理员审核队列（pending → approve/reject → JSON 导出）
+
+- **背景**：`/submit.html` 原来直接打开 GitHub issue，站内没有审核状态，管理员无法在后台确认“哪些提交已处理、哪些还没看”。
+- **新增 `POST /submit/api/submissions`**（`tools/vgv_jobs/submissions.py`）：接收 `sequence|photo|structure|primer` 四类 JSON 字段，写入新表 `submissions`，状态固定为 `pending`；只接受同源 JSON（≤64 KB），按 IP / 访客 / 账号做三级日配额，带 honeypot 字段。`GET /submit/api/submissions/<id>` 供提交人自查状态与审核备注。
+- **新增 `/admin/submissions`**（`tools/vgv_jobs/admin.py`）：管理员按状态 / 类型 / 关键词筛选，查看完整字段与提交人信息；Approve / Reject / Reopen 均带审核备注。审核结果写入 `<VGV_EVO_ROOT>/submissions/approved|rejected/<id>.json`，供入库流程读取；**不会自动改参考库**。复审核会删除另一目录的旧副本。
+- **`docs/submit.html`**：主按钮改为 “Submit for review / 提交审核”，提交后显示审核编号并可查询进度；GitHub issue 降级为 “GitHub fallback / 改用 GitHub 提交”，继续承载 FASTA / PDB / 照片等附件；邮箱兜底保留。首页 Submit Data 卡片与 sitemap 描述同步改为“管理员审核后入库”。
+- **Nginx**：新增 `location ^~ /submit/api/` 反向代理到 127.0.0.1:8072，复用 `pvdb_submit`（12 r/min）限流，1 MB body 上限。
+- **部署**：下发 `tools/vgv_jobs/{app,store,admin,ui,submissions}.py`、`docs/submit.html`、`plant-virus.conf`；重启 `vgv-jobs`（`init_db` 自动建表）；`nginx -t && systemctl reload nginx`。
+- **验证**：`tests/test_submissions.py` 覆盖 提交→pending→审核页→approve/reject/reopen→导出文件→状态查询；连同账号测试 30 passed，i18n / 首页 / 静态一致性测试 20 passed。
+
+## [2026-12-08] — Knowledge RAG AI Q&A 输入框不再被 Chrome 填邮箱
+
+- **现象**：`/knowledge/` 右侧 AI Q&A 的 `#AQ`（Ask a question…）和搜索框 `#q` 会出现 `1771182368@qq.com`。`#AQ` 没有 `type`/`autocomplete`，placeholder 是 “Ask a question”，既不在守卫的 search 关键词里，也没有服务端 readonly，Chrome 直接当普通文本框填充。
+- **修复**：
+  - `#q` 改为 `type="search"`，`#AQ` 为 `type="text"`，两者都加 `autocomplete="off"` + 服务端 `readonly` + 聚焦/点击/按键解锁；
+  - 两个输入框的 `oninput` 直接拒绝“无 `pvdbTyped` 标记的裸邮箱”（键入/粘贴会先打标记），不等守卫定时器；
+  - `S()` / `A()` 在发请求前再拒绝一次裸邮箱；URL 的 `?q=邮箱` / `?aq=邮箱` 不再恢复输入或触发查询；
+  - `site-nav.js` 的 URL 清洗列表加入 `aq`；页面引用升级为 `site-nav.js?v=13` + `autofill-guard.js?v=6`。
+  - 全站浮动 AI 助手 `#pvai-input` 同样处理：JS 创建后先 `readOnly`，聚焦/点击/按键解锁，`input` 事件里拒绝无标记的裸邮箱（`docs/lib/ai-assistant.js`）。
+- **验证**：`/knowledge/?q=邮箱&aq=邮箱` → URL 两个参数都被移除、`#q`/`#AQ` 为空；模拟输入 `input` → 500ms 内清空；键入 `TMV genome structure` 正常；无 pageerror；`knowledge-rag` 重启后 200。
+
+## [2026-12-08] — Sequences 页检索框再次出现邮箱：缓存版本 + 客户端状态双修
+
+- **现象**：`/reference/sequences.html`（新合并页）中间过滤框 `#ref-q` 又出现 `1771182368@qq.com`，左侧 `#refTaxSearch` 也可能出现。
+- **原因**：`/reference/sequences.html` 走 `location /reference/` alias，**没有 Cache-Control**，Chrome 按 Last-Modified 做启发式缓存，普通刷新可能直接复用旧 HTML；旧 HTML 又引用 `site-nav.js?v=9` / `table.js?v=15`，这两个 URL 在修复前的版本上被缓存过，于是旧 table.js 继续把邮箱写进 `refState.q`。`#ref-q` 是 table.js 客户端 innerHTML 创建的，服务端 HTML 无法直接保护。
+- **修复**：
+  - nginx `location /reference/` 增加 `Cache-Control: no-cache, must-revalidate`（并 include 安全头），HTML 每次 revalidate；
+  - 版本强制失效：`site-nav.js?v=9→12`、`table.js?v=15→16`、`reference-taxonomy.js?v=4→5`，新增 `autofill-guard.js?v=5`；
+  - table.js 生成的 `#ref-q` 直接带 `readonly + onfocus/onmousedown/onkeydown/ontouchstart` 解锁，复制/粘贴/键入不受影响；
+  - `sequences.html` 的静态 `#refTaxSearch` 同样内联 `readonly`；
+  - `reference-taxonomy.js` 与 table.js 在 `input` 事件里立即拒绝“无 `pvdbTyped` 标记的裸邮箱”，同步清空 `state.query`/`refState.q` 并重绘，不等守卫的定时器。
+- **验证**：`/reference/sequences.html?q=1771182368%40qq.com` → URL 中 q 被移除，`#ref-q`/`#refTaxSearch` 均空；模拟 autofill `input` → 600ms 内两者清空；点击后键入 `Cucumber`/`Poty` 正常且 7s 后仍保留；`#ref-q` 过滤 `84 records · 9 species`；无 pageerror；资源实际请求为 `site-nav.js?v=12`、`table.js?v=16`、`autofill-guard.js?v=5`、`reference-taxonomy.js?v=5`。
+
+## [2026-12-08] — 首页八页轮播：自动翻页 + 页签条跟随滚动
+
+- **自动翻页**：`#home-showcase` 每 3s 自动切到下一页（Update→Photos→Genome→RNA→Protein→Map→Network→Virome→Update）；切换时 `revealTab()` 用 smooth scroll 把当前页签滚进视野，页签条会跟随滚动（1440px 下 Map 起滚动 125px 到最右）。
+- **暂停规则**：鼠标悬停**不再**暂停整页轮播（避免用户盯着看时误以为没动）；手动点页签/‹ ›/方向键/横滑/点刷新后暂停 6s；`prefers-reduced-motion: reduce` 下不自动播。
+- **刷新按钮**：页签条右侧新增 `↻`，作用于当前页：Update 重新拉 `incremental_status.json`；Photos/Genome/RNA/Protein/Network 换下一批；Map 重新拉 `home_showcase.json` 重绘；Virome 触发原有洗牌。点击时按钮旋转 0.55s 作为反馈。
+- **拖拽缩放**：Network、Map、Genome 与 RNA 两幅结构全部支持鼠标拖动平移、滚轮围绕光标缩放（0.7–4×）；拖动作用在整张卡片上（RNA 从图注区域拖也能平移），拖动经过链接不会误跳转；交互时暂停当前页与整页自动轮播；触屏不拦截页面滚动。Map 额外增加自定义国家 tooltip（如 `France · 10 alerts`），悬停即显示，不再依赖浏览器原生 `<title>` 的延迟。提示放在 `title` 中（Drag to pan · scroll to zoom / 拖动平移 · 滚轮缩放）。JS 版本 `home-showcase.js?v=14`。
+- **月卡**：保留横向滚动、‹ ›、滚轮与触摸拖动，移除自动前移（避免与整页轮播同时动）；`Scroll for earlier months →` 提示与右缘渐隐保留。
+- **验证**：线上实测鼠标悬停轮播内部时仍按 Update→Photos→Genome 每 3s 切换；Photos 页点 `↻` 后缩略图批次变化；Map 重绘 213 条国家路径；页签条随 Virome 滚到最右；无 pageerror。JS 版本 `home-showcase.js?v=11`。
+
+## [2026-12-08] — 首页分区对齐 + Reference 仪表盘拆分 Ref / Full
+
+- **首页 / 导航分组**：`Detection Primers` 更名 **Primer Database（引物数据库）** 并移入 **Sequences & Structures**；`PV-miRNA` 与 `Docking` 移入 **Identification & Analysis**；`Control & Regulation` 只保留疫情、检疫、防控与抗性基因。`docs/index.html`、`docs/lib/site-nav.js`（v4.39）、`scripts/build_global_index.py` 同步。
+- **首页卡片**：Sequences & Structures 保留 **Reference DB** 与 **Full DB** 两张卡片；Full DB 卡片文案明确为 **Dashboard · sequences · time · geography · host**，不再在卡片摘要里重复提 download（Download 有独立页面与导航入口）。
+- **Reference 拆分**：`/reference/` 为 Ref DB（非冗余代表序列）仪表盘；新增 **`/reference/full.html`**（`docs/full.html`）承载 Full DB 全量记录，两页顶部 Data Source 互链。
+- **Full Sequences 独立页**：`/full/` 的 Sequences 导航改为直接进入独立页 **`/full/sequences.html`**（与 `/reference/sequences.html` 同一套浏览器布局：分类树、筛选、数据表、CSV/TSV），不再在 Dashboard 里用 iframe 内嵌；`/full/#sequences` 自动跳转到该页。Dashboard 的 Sequences 段保留概览图和「Open sequence browser」入口。
+- **Full Sequences 侧栏卡 Loading 修复**：`/full/sequences.html` 里 `reference-taxonomy.js` 仍是相对路径，落到 `/full/reference-taxonomy.js` 404，分类树永远停在 Loading。改为 `/reference-taxonomy.js`；`reference-taxonomy.js` 增加 `PVDBTaxonomy.ready` promise，页面先渲染分类树再解析序列表，避免被 47k 行 PapaParse 阻塞。
+- **TE 重新上线（仅管理员，2026-12-09）**：从 78454fa4d^ 恢复 `docs/te/`（页面 + 8 个 FASTA，约 49 MB），补生成 `data/te_table_data.json`（1,161 条 ENRV/EX/EVE 记录）；nginx `/te` → `/te/`，`/te/` 用 `auth_request /te-auth`（复用 `/account/admin-check`），游客 401 → 登录页、非管理员 403 → 权限页，静态资源同受保护；页面加 `noindex,nofollow`。导航新增 `TE & EVE Database`，标记 `dev: true`，仅管理员模式显示。
+- **OneKP 仅管理员可见（2026-12-09）**：导航项 `1KP Virome` / `1KP Guide` 标记 `dev: true`（`.dev-only`，mode.js 管理员模式才显示）；SRA 页内 `1KP 病毒组` tab 用 `html:not([data-pvdb-mode="dev"])` 隐藏；OneKP 独立 Dash 页新增 `/account/whoami` 管理员校验，非管理员跳转登录/权限页；命令面板过滤 dev 条目。TE 模块此前已整体下线（`/te`、`/te/` 301 → `/eve/`，`docs/te` 已无内容），站内无公开入口。
+- **Full DB 维度页接入 Explore（独立显示）**：Full 子导航的 Time / Geography / Host 改为独立页 **`/full/time.html`、`/full/geography.html`、`/full/host.html`**，页内以 iframe 嵌入对应 `/explore/time|countries|hosts/?embed=1` 的完整维度内容（图表、表格、CSV、Diseases/differential 入口），保留 Full 子导航与「Open full Explorer page」出口；Dashboard 另加 **Molecular type → /full/genome.html**、**Genome structure → /full/structure.html**。Explore 的 `app.js`/`style.css` 新增 `embed=1` 模式（隐藏全站导航与维度导航）。Full 页各区块标题旁补「Open full page」链接；没有复制 Explore 代码，只做入口与嵌入，避免两套口径。
+- **Full Sequences 改为 SQLite + 服务端分页**：`/full/sequences.html` 从「下载整表再客户端解析」改为 DataTables server-side，直接查 API 网关的 SQLite 数据集（`/api/v1/reference/sequences`，已有 103 MB 索引库）。首屏只取 50 行 JSON，翻页/搜索/排序/科筛选都由 SQL 执行；不再下载 13.9–45.7 MB TSV。页面保留 Full 子导航、Segmented/Non-Segmented 切换（`?type=nonseg`）、科筛选、全局搜索、分类树侧栏（family/species 精确下推）、当前页 CSV。API registry 为 `reference.sequences` 增加 `Category` 精确过滤与 `Species_ICTV`/`Family` 搜索字段；`build_full_browser_tsv.py` 同步生成 `full_sequence_facets.json`（90 科 / 213 段 / 5,406 物种，33 KB br）供筛选下拉与分类树 scope 使用。
+- **Full 序列加载提速（2026-12-08）**：`/full/sequences.html` 不再一次拉 59.6 MB 全表。新增 `scripts/build_full_browser_tsv.py`：按 `Category` 拆成 `Plant_Virus_Full.Segmented.Info.tsv`（47,780 行）与 `Plant_Virus_Full.NonSegmented.Info.tsv`（165,970 行），并为拆分文件、Full、Ref 生成 `.gz`（gzip_static）与 `.br`（brotli_static）。`table.js` 按当前 Segmented / Non-Segmented 只拉对应文件，split 缺失时回退全表。实测传输：Segmented 59.6 MB → **0.66 MB br / 1.09 MB gz**；Non-Segmented → **1.94 MB br / 3.43 MB gz**；Ref 3.5 MB → 0.54 MB br。月更管线新增 Phase 4.7 自动重建拆分与预压缩。
+- **Full DB 迁到 `/full/`**：独立模块地址为 **`/full/`**（`docs/full/index.html`），全量序列浏览器为 **`/full/sequences.html`**（`docs/full/sequences.html`，页内 Full 子导航 Dashboard/Sequences/Time/Geography/Host）；首页 Full DB 卡片、全局导航 Full DB、内嵌 iframe 全部指向 `/full/`。旧 `/reference/full.html` 保留跳转到 `/full/`。`table.js` 支持 `window.PVDB_TABLE_SCOPE='full'` 与绝对 `/data/` 路径，`/full/sequences.html` 不再依赖 `/reference/` 前缀。
+- **Full DB 独立页**：`/reference/full.html` 不再挂 Reference 模块子导航，改为独立页内导航 **Dashboard / Sequences / Time / Geography / Host**（锚点跳转），移除了 Data Source 切换条；Dashboard 段包含 KPI 与 Genome Type / Topology，其余四段依次为 Sequences、Time、Geography、Host。全局导航把 Full DB 从 Reference 二级菜单提升为 Sequences & Structures 一级入口，Reference 子导航（Dashboard / Sequences / Features & RNA / Proteins / Structures / Submit / Download）不再单列 Full DB。
+- **Download 独立**：`/download.html` 从 Reference 模块移出（canonical 改为根路径，旧 `/reference/download.html` 客户端跳转），Reference 子导航与全局 Reference 菜单不再包含 Download；首页 **Knowledge & Support** 新增独立 **Download Data** 卡片（FASTA / metadata TSV / provenance）。
+- **Submit 独立**：新增统一提交模块 **`/submit.html`**（旧 `/reference/submit.html` 跳转），四类数据：序列、照片、结构、引物；每类有专用字段，提交生成带类型标签的 GitHub issue，照片/PDB/大附件在 issue 中上传，另提供邮箱兜底。首页 **Knowledge & Support** 新增 **Submit Data** 卡片；全局导航在 Knowledge & Support 组下新增 Submit Data / Download Data，Reference 子菜单只保留 Reference Home / Sequences / Reference Proteins。
+- **Full DB Sequences 接入真实序列浏览**：`/reference/sequences.html` 新增 `?scope=full`（加载全量 GenBank 层）与 `?embed=1`（隐藏全站/模块导航，供 iframe 嵌入）；Full 页 Sequences 段直接内嵌完整序列浏览器（Segmented / Non-Segmented、筛选、分类树、实体卡片），并保留「Open standalone」入口。Full 页该段不再只放汇总表。
+- **Full DB 实际数据表**：Full 页四个分区除图表外补数据表——Sequences 增加「Records by category」（8 类，记录数/占比）与「Latest 20 records」（Accession/Species/Family/Host/Country/Released/Length）；Time 增加最近 20 年采集/发布计数表；Geography 增加国家记录数表；Host 增加宿主与科记录数表。`generate_dashboard_stats.py` 新增 `categoryCounts` 与 `recentRecords`（按 GenBank 发布日期倒序，优先双名+宿主+国家齐全的记录）。
+- **Full DB 仪表盘内容**：按 **Dashboard → Sequences → Time → Geography → Host** 排列；新增 **Geography（Top 20 Countries）** 图。`generate_dashboard_stats.py` 新增 `topCountries`：优先读 R3 归一后的 `Country` 列，旧 TSV 无该列时回退 `Geo_Location` 国家段并调用 `country_normalize`（USA→United States 等），带缓存；Ref 仪表盘同步新增地理分布。
+- **Full 卡片补全**：`generate_dashboard_stats.py` 对 Full 层也按 `Category` 计算 `segmented` / `nonsegmented` 记录数与 `segmented_species` / `nonsegmented_species`（TaxID 不重不漏二分）；Full 仪表盘 KPI 由 6 张补齐为 8 张，与 Ref 一致。
+- **序列浏览合并**：分节段与非分节段合并为单一 **`/reference/sequences.html`**（`docs/sequences.html`）——页面内 `Segmented ⇄ Non-Segmented` 切换替代旧的 Ref/Full 切换；`?type=seg|nonseg` 可直接深链，筛选、搜索与分类树在切换时保留。旧 `segmented.html` / `nonsegmented.html` 保留为跳转页（`noindex` + canonical），带 `?q=` 的旧链接会保留查询参数跳转。Reference 子导航与 Features & RNA 子导航把两项合并为一个 **Sequences** 入口；全局 Reference 二级菜单改为 Sequences（Segmented / Non-segmented 二级项）。`table.js` 升级到 v15，新增 `switchSequenceType()`。
+- **部署**：`scripts/deploy_site.sh` 分批推送首页、仪表盘、合并 Sequences 页、跳转页、导航与统计脚本；服务器重跑 `generate_dashboard_stats.py`（含 `country_normalize` 依赖）。线上 Full KPI 2,237 / 4,563（合计 6,800 TaxID），Ref KPI 1,964 / 4,596（合计 6,560 TaxID）；Full Top 5 国家：China 33,229 / United States 17,435 / India 16,087 / Brazil 7,169 / Pakistan 5,930。
+- **注册**：`docs/full.html` 已加入 `scripts/site_pages.py`，head 由 `build_site_meta.py` 生成块统一供给（canonical / description / OG / JSON-LD），`process_page --check` 幂等。
+
+## [2026-12-07] — 完整度字段双向矫正：Full / Ref 层 `Nuc_Completeness` 对齐标题与序列长度
+
+- **问题**：`Plant_Virus_Full.Info.tsv` 中同一个物种的 `Nuc_Completeness` 与 `GenBank_Title`、序列长度互相矛盾。实测：5,260 条标 `partial` 但标题明确写 `complete sequence/genome/segment`；709 条标 `complete` 但标题写 `nearly/truncated/partial`；43 条标 `complete` 实为基因级 CDS fragment；另有 31 条标 `complete` 但长度不足同物种同节段完整记录中位数的 80%（如 Tomato chlorosis virus RNA2 642 nt vs 8,242 nt）。R1（2026-09-27）只修了「complete → 降级」方向，且仅在字段为空时升级，月度更新会重新带回上游 NCBI 的误标。
+- **新增 `1.Prepare_plant_virus_pipeline/R2_repair_completeness.py`**（默认干跑，`--apply` 先备份）：按标题声明 + 长度一致性做双向矫正。规则 1：标题含 `partial/incomplete/nearly/almost/truncated genome|segment|sequence|dna|rna` → partial；规则 2：`Category=*_CDS_Fragment` 且非 RefSeq(NC_) → `""`（基因级片段，沿用 R1 护栏）；规则 3：标题写 `complete genome|sequence|segment` 且无上述限定词 → complete（基因级标题需长度 ≥ 同组中位数 90%）；规则 4：长度 < 同 (Taxid, Segment_std) 稳定完整簇中位数 80% → partial。
+- **误伤护栏**：规则 4 对「原始 field=complete 且 Segment_std 为空」只写复核表、不自动降级——不分节段物种可能把多组分混成一组（idaeovirus RNA1=5,447 / RNA2=2,234；tospovirus S/M），按组中位数会误伤完整节段。原始 field=partial 的记录仍有 NCBI `partial` + 长度不足两个独立信号，可安全降级；组内完整簇 <3 条时跳过。
+- **执行结果（`--apply`，备份均为 `.bak.20261207_193354` / `_193428`）**：
+
+  | 文件 | 行数 | 净变化 | complete→partial | complete→"" | ""→complete |
+  |:--|--:|--:|--:|--:|--:|
+  | `Plant_Virus_Full.Info.tsv` | 213,112 | 5,284 | 740 | 43 | 4,501 |
+  | `Plant_Virus_Ref.Info.tsv` | 8,787 | 341 | 20 | 45 | 276 |
+  | `Plant_Virus_Ref.nr.Info.tsv` | 8,575 | 330 | 20 | 45 | 265 |
+  | `Plant_Virus_Ref.species_rep.Info.tsv` | 7,091 | 209 | 14 | 45 | 150 |
+  | `Plant_Virus.complete_ref_info.tsv` | 5,773 | 299 | 13 | 0 | 286 |
+
+- **Full 层终值（首次修复后）**：complete 65,243 → **68,961**；partial 143,093 → **139,332**；空/未知 4,776 → **4,819**。节段病毒二次复核后再降 43 条，见下。
+- **验证**：逐列比对备份，5 个文件均只有 `Nuc_Completeness` 一列变化，行数/列数不变；连续第二次干跑净变化 0（幂等）。审计表 `1.Prepare_plant_virus_pipeline/reports/completeness_repair_*_20261207_1933*.tsv` 逐行记录 Old/New/Rule/组中位数。新增 `tests/test_r2_completeness.py`（13 passed）覆盖升降级、NC_ 护栏、基因级长度门槛、无节段标签复核护栏、`--keep-nearly` 只影响降级、`--demote-unlabeled` 显式放宽、复核结论锁定、对照列插入位置与二次运行幂等。
+- **管道接入**：`monthly_update.sh` Phase 3.6（`normalize_fields.py` 之后、`merge_to_ref.py` 之前）调用 `R2_repair_completeness.py --apply --files Plant_Virus_Full.Info.tsv`，失败只告警；放在 merge 前保证 Ref 选代表时读到的字段已正确。`run_all.sh` 在产物体检后、收尾前对最终 `Plant_Virus_Full.Info.tsv`（REF_DIR 软链接 → E-metadata）再跑一次 R2，防止全量重建把 E1 的上游误标带回来。写盘先 `realpath` 解析软链接，`os.replace` 不会替换链接本身。
+- **待人工复核**：`reports/completeness_review_Plant_Virus_Full.Info.tsv_20261207_193354.tsv` 251 条（65 个物种）——原始 complete + 无节段标签 + 长度 <80% 组中位数。含明显截短（TYLCV-Iraq 542 nt、Hot pepper alphaendornavirus 350 nt）与可能的多组分混组（Green Sichuan pepper idaeovirus RNA2 2,234 nt），未自动改。接受误伤风险时可加 `--demote-unlabeled` 一次性把这 251 条按长度降级（干跑实测净变化恰为 251 行）。
+- **对照列**：5 个 TSV 在 `Nuc_Completeness` 右侧新增 `Nuc_Completeness_Old`，填入 2026-12-07 修复前的原始值（来自 `.bak.20261207_193354` / `_193428`），便于逐行对照。列数：Full 22→23、Ref 层 35→36、`complete_ref_info` 27→28。逐列核对确认除新增列外所有列零变化、Accession 行序一致、旧值与原文件逐行相等。R2 新增 `--old-from <备份>` 用于生成该列，重跑时若值一致则跳过写盘。
+- **下游提示**：`tools/vgv_jobs` 在启动时读取 Full.Info，需重启服务刷新；`docs/tools/evolution/species/*.json` 与 `data.json` 为预生成缓存，仍带旧 `complete` 值，部署前可用 `python tools/vgv_evolution_data.py` 重建。`dashboard_stats.json` / crosswalk 计数不含该字段口径，无需重算。TSV 消费方应按表头名取列；按固定列数解析的外部脚本需同步加一列。
+
+### 节段病毒二次复核（2026-12-07 20:22，BLAST 末端覆盖）
+
+- **触发**：上一轮长度审计对 `Segmented_*` 只做到 80% 阈值，80–90% 的 complete 未判。对 47,142 条 Segmented 记录按 `(Taxid, Segment_std)` 用 **90% 中位数**筛出 62 条候选，逐条比对同物种同节段参考（优先 NC_，否则最长 complete）。
+- **判定方法**：取候选与参考的全部 BLAST HSP，按并集计算 query/ref 覆盖与端点位置：
+  - query 基本全覆盖、参考 5' 或 3' 末端未覆盖 → **terminal truncation → partial**
+  - 参考两端都覆盖、中间缺失 → **internal deletion，保留 complete**（完整分子带缺失，不是末端截短）
+  - qcov <90% 或 pident <70% → 分化过大，无法判定，保留 complete 并列复核
+- **结果**：40 条末端截短 + 3 条 `n<=3` 且 <80% 的 gap outlier → **43 条 complete→partial**；8 条内部缺失变体保留 complete；11 条分化过大保留 complete 待复核（主要为 Tobacco rattle virus RNA2 等天然长度变异大的节段）。
+- **执行**：仅 `Plant_Virus_Full.Info.tsv` 含这 43 个 accession（Ref 层不含），complete 68,961 → **68,918**，partial 139,332 → **139,375**；备份 `.bak.20261207_202233`；逐列核对仅 `Nuc_Completeness` 变化，行数 213,112 不变。
+- **报告**：`reports/segmented_completeness_audit_20261207.tsv`（62 行，含 `Query_Cov / Ref_Cov / Pident / Class / Action / Final_Completeness`）。
+- **结论固化**：新增 `data/completeness_exclusions.tsv`（62 行：43 条 `force_partial` + 19 条 `force_complete`），R2 默认自动加载，锁定这 62 条的状态，防止下次月更/重建把它们按标题重新升回 complete（`--no-exclusions` 可忽略）。新增测试覆盖锁定逻辑，13 passed。
+- **阈值口径**：80% 是全局降级阈值；90% 只用于「基因级标题升 complete」的长度门槛。节段病毒复核采用「90% 筛选 + 末端覆盖证据」，不是一刀切 90%，避免把内部缺失变体或天然短节段误降。
+
+### CheckV 补充判定（2026-12-07 21:07，植物专用库，280 服务器）
+
+- **环境**：`iyun280`，修改版 CheckV v1.1.1（`~/MMPV-RNA/biosoft/checkv`，20 项 plant patch），植物+RefSeq 增强库 `~/database/evaluate_db/checkv`（83,535 refs，带 family/genus/segment/completeness 注释）。输入 318 条：43 条 BLAST 已降级、8 条内部缺失、11 条节段待复核、250 条无节段复核、6 条对照；带 `--taxonomy`（Family/Genus/Species/Segment）运行，32 线程约 47 秒。
+- **对照验证**：3 条完整 RefSeq → 99.7–100%（aai_pool, High-quality）；3 条已知片段 → 7.9–16.5%（Low-quality），区分明确。
+- **可信池规则**：`completeness_basis ∈ {aai_pool, aai_single_ref, complete_genome}`；AAI identity ≥80；节段属必须 `+segment` 池（或 family single-ref + identity ≥90）；`query_prior / genus_prior / unconstrained / identity<80` 不采纳。
+- **结果**：
+  - **3 条恢复 complete**：OK513410（CMV RNA2 90.3%）、OK513388 / OK513391（Emaravirus actinidiae RNA4 91.7% / 92.0%），均为节段感知池。
+  - **83 条 complete→partial**：77 条无节段复核（CheckV 21–79%，全部 <80%，length/expected <0.85）+ 5 条内部缺失（LC639337 67.6%、PZ761452 82.9%、KF383956 86.3%、OP525290 89.1%、OR911347 89.5%）+ 1 条待复核（MW248678 87.4%）。
+  - **20 条 keep complete**（19 条无节段复核 CheckV ≥90，含 idaeovirus RNA2、Ilarvirus/CMV RNA3；1 条节段 review）；**166 条 keep complete 待复核**（CheckV 低置信）；34+6 条 keep partial。
+- **执行**：`Plant_Virus_Full.Info.tsv` 86 行变化（3↑ / 83↓），complete 68,918 → **68,838**，partial 139,375 → **139,455**，空/未知 4,819；`Plant_Virus.complete_ref_info.tsv` 同步 1 条（NC_005359.1 betasatellite 75.3% → partial，complete 5,188 → 5,187）。备份 `.bak.20261207_210757` / `_211020`；逐列核对仅 `Nuc_Completeness` 变化，行数不变。
+- **排除表**：更新为 312 行（123 `force_partial` / 189 `force_complete`），R2 改为按去版本号匹配；312 条决策与 Full 逐条一致，R2 重跑净变化 0；tests 13 passed。
+- **报告**：`reports/checkv_completeness_supplement_20261207.tsv`（318 行，含 CheckV 指标/决策）、`checkv_raw_completeness_20261207.tsv`、`checkv_raw_quality_summary_20261207.tsv`、`checkv_taxonomy_20261207.tsv`、`completeness_review_after_checkv_20261207.tsv`（剩余 172 条，主要因仅长度先验、池混组或 AAI identity <80 未采纳）。
+
+### 来源国家/州省归一（2026-12-07 21:36）
+
+- **问题**：`Geo_Location` 只有 NCBI 原始串，下游多处直接 `split(":")[0]` 当国家：`Turkey / South Korea / Iran / Russia / Cote d'Ivoire` 等别名未归一；`Reunion / Puerto Rico / West Bank` 等属地被当主权国家；`USA` 列实际是州缩写（CA/FL/…），不是国家；`USA: California`、`China:Yunnan` 这类“国家:州县”没有拆分；30,015 条 Geo_Location 为空。
+- **新增列**（放在 `Geo_Location` 右侧，原列不动）：`Country`、`Country_ISO3`、`Country_Subdivision`、`Country_Source`、`Geo_Level`。脚本 `R3_repair_geo_country.py` + 字典 `data/country_aliases.tsv`（1,306 条）+ 运行时 `lib/country_normalize.py`（不依赖 pycountry）。
+- **规则**：国家别名/ISO 码归一；属地映射到主权国并保留属地名（Réunion/Guadeloupe→France，Puerto Rico/Guam→United States，Hong Kong/Macau→China，West Bank/Gaza→Palestine）；历史实体映射现代继承国并保留历史名（Yugoslavia/Serbia and Montenegro→Serbia，Czechoslovakia→Czech Republic，USSR→Russia）；州省单独出现时映射国家（California→United States，Yunnan→China）；`USA` 州缩写补 `Country_Subdivision`；空值/`missing`/`not applicable` 明确标 `missing`，不伪造国家。
+- **结果（Full 层 213,112 行）**：`Country` 非空 **183,010（85.9%）**；`Geo_Level`：country 110,316 / country_subdivision 71,507 / territory 1,143 / historical 44 / missing 30,102；180 个国家/属地。Top：China 33,183、United States 17,229、India 15,956、Brazil 7,161、Pakistan 5,929、Spain 5,684、Turkey 5,667、South Korea 5,443、Iran 4,900、France 4,716。
+- **5 个文件**：Full 23→28 列、Ref/nr/species_rep 36→41 列、complete_ref_info 28→33 列；逐列核对仅新增 5 列，原有列零变化、行数不变；R3 重跑跳过写盘（幂等）。
+- **缺失**：30,102 条（30,015 空 + 86 字面 `missing` + 1 `not applicable`）。抽查 NCBI efetch（老专利记录与 2020–2026 新记录）均无 `/country` qualifier，属上游真实缺失，不做推断；清单见 `reports/geo_country_missing_*.tsv`。
+- **代码接入**：`tools/vgv_jobs/app.py`（region/country_iso3/country_subdivision）、`tools/vgv_evolution_data.py`（country/country_iso3/country_subdivision）、`scripts/build_virus_directory.py`、`scripts/build_taxa_kb.py`、`scripts/build_virion_svg.py` 优先读 `Country_ISO3`；`docs/table.js` 详情字段加 `Country` / `Country_Subdivision`。
+- **报告/测试**：`reports/geo_country_summary_20261207.tsv`、`geo_country_counts_Full_20261207.tsv`、`geo_country_missing_*`；`tests/test_country_normalize.py` 9 passed。
+- **注意**：`docs/tools/evolution/species/*.json` 与 `virus_directory.json` 仍是旧 country 值，部署前需重建（`python tools/vgv_evolution_data.py` / `python scripts/build_virus_directory.py`）；`vgv_jobs` 需重启以加载新列。
+
+## [2026-12-07] — 首页右栏八页轮播：更新 / 照片 / 基因组 / RNA / 蛋白 / 疫情地图 / 传播网络 / 词云
+
+- **版式**：`docs/index.html` 右栏底部原来的固定「Virome at a Glance」词云卡改为八页轮播展示卡（`#home-showcase`），默认停在**月度增量更新**页。切换方式：顶部页签（窄屏可横向滑动，鼠标滚轮自动转横向）、右侧 ‹ › 按钮、键盘左右方向键、触摸横滑；面板固定 300px 高（≤820px 视口高时 270px），不推挤上方 AI 面板。
+- **数据更新页**：读取 `/data/incremental_status.json`，显示完成进度（11/11 · 100%）、汇总数（125,533 新增序列 · 451 新分类 · 620,835 累计扫描）；11 张月卡改为**横向滚动**（最新月最左，向右更早），每张含月新增序列、+taxa、已扫描数；每 5.2s 自动前移一张，到端点后反向（ping-pong），悬停/手动滚动后暂停 8s；底部 ‹ › 按钮、`Scroll for earlier months →` 提示、右缘渐隐，支持滚轮转横向与触摸拖动；悬停月卡显示日期区间明细。
+- **症状照片页**：72 张 DPV / Bugwood 图版（按病毒去重、排除媒介/培养/图表类图版）；4×2 缩略图每 9s 轮换，悬停暂停，tooltip 带 caption + 摄影者 + 来源，点击按病毒深链到 `/photos/?vr=`。
+- **基因组图谱页**：从 `docs/data/genome_maps/index.json` 的 914 张组合图（panel.svg）中选 22 张；只保留宽高比 1.55–2.6 的图（约 2:1 的环形图在 500px 面板内可读），优先 circular + 多节段、每科最多 4 张；单张全幅显示，每 11s 轮换，点击进 `/viruspage/?q=<species>`。
+- **RNA 二维结构页**：从 `rna_2d_structures.json` + `rna_svg_rnaplot/` 选 12 条 350–600 nt 的预测结构（排除 viroid/satellite），两幅并排、每 10s 轮换；点击进 `/features/?acc=<accession>`。
+- **蛋白三维结构页**：从 `structures_index.json` 选 12 个 pLDDT ≥ 85 的本地 PDB 模型（coat/capsid 优先、每科最多 2 个）；首次打开该页才加载 `/structures3d/vendor/3Dmol-min.js`（约 512 KB），canvas 以 pLDDT 渐变飘带渲染并缓慢旋转，每 14s 换一个模型；失败时显示降级提示与 3D 浏览器链接。
+- **疫情地图页**：统计 `outbreak_context.json` 中 tier=official_alert、最近 12 个月的 260 起官方警报，按 `country_iso3` 聚合到 52 个国家；复用 `visitor_world_paths.json` 轮廓做 choropleth（浅粉→深红）+ 国家中心点，title 显示国家与警报数，点击进 `/alerts/`；底栏显示「260 alerts · 52 countries · top: Italy 15」。
+- **传播网络页**：从 `virus_vector_merged.json` 的 983 个「有媒介+宿主」病毒中，按媒介病毒数取前 6 个物种级媒介（Bemisia tabaci / Myzus persicae / Aphis gossypii / Frankliniella occidentalis / Laodelphax striatellus / Polymyxa graminis），每个媒介选 5 个病毒、每个病毒连 2 个宿主；离线算好归一化坐标，前端画 SVG 三色网络（病毒红、媒介橙、宿主绿），病毒节点可点击进 `/viruspage/`，每 12s 换一个媒介。
+- **词云页**：保留为最后一页；对 <250px 高或 <560px 宽的盒子自动切换 compact 模式（词条 30/13/13/9、字号 ×0.9），并关闭整层平移动画，避免轮播内边缘词条被 `overflow:hidden` 裁剪。
+- **数据构建**：`scripts/build_home_showcase.py` 一次生成 `/data/home_showcase.json`（photos 72 / genomes 22 / rna 12 / proteins 12 / outbreak 260 alerts / networks 6），确定性抽样，可重复运行。
+- **移动端**：≤1100px 时右栏高度改为 auto，AI 面板固定 62vh（380–640px），展示卡排在 AI 面板下方；390px 宽实测页签横向滚动、疫情地图、传播网络、基因组、RNA、3D 结构均正常，底栏长文案单行省略。
+- **验证**：Playwright 1440/390 全页签截图；页签/箭头/循环/键盘/自动轮换/中英切换通过，3Dmol 模型实际加载（canvas 生成、loading 层隐藏），地图 213 条国家路径 + 52 个数据点、网络 16 节点/15 边，均无 pageerror；`tests/test_homepage_markup.py` 5 passed。本地备份 `docs/index.html.bak_before_showcase_20261207`。
+
+## [2026-12-07] — 全部工具统一物理按用户分目录
+
+- **统一布局**：除 Evolution 外，TaxaBLAST、Virus-Identify/Metabuli、ORF Annotation、Primer Design、Fold Web、Docking、NCBI Submission 全部改为 `<tool_root>/<owner>/<job_id>`；owner 目录名由 `pvdb_sso.owner_dir_name()` 生成（合法 guest/uid 原样，异常值清洗 + 短哈希防碰撞）。
+- **落点**：TaxaBLAST `taxablast_data/jobs/<owner>/<uuid>`；Metabuli `metabuli_jobs/<owner>/<uuid>`；ORF `cache/orfann_jobs/<owner>/<uuid>`；Primer `design_jobs/<owner>/<uuid>`（含 `metabuli_jobs/primer_design/<owner>/<uuid>`）；Fold `colabfold_input/jobs/<owner>/jobNNNN`；Docking `/opt/docking/jobs/<owner>/<jid>`；NCBI `packages/<owner>/<pkg_id>`、`pipelines/<owner>/<pl_id>.json`、`batches/<owner>/<batch_id>`。
+- **兼容旧任务**：所有工具先查新嵌套路径，找不到再回退平铺旧路径；已上线的 TaxaBLAST/Primer 旧任务实测仍 200，不会因目录迁移失效。旧任务随 3 天保留期自然退出。
+- **存量迁移**：线上 TaxaBLAST 11 个旧任务按 DB owner 移入 `jobs/<owner>/`；Primer 6 个无 owner 的历史任务移入 `design_jobs/_anonymous/`；迁移后 TaxaBLAST 结果与 Primer 状态均实测 200。
+- **清理器递归**：`tools/pvdb_retention.py` 支持平铺与 owner 子目录两种布局；执行完删除空 owner 目录；TaxaBLAST/Metabuli/ORF/Primer/Fold/Docking/NCBI 均按新布局清理，`primer_design` 等父目录不误删。
+- **验证**：33 passed（含新增 per-owner 布局测试）；线上逐工具实测 — TaxaBLAST 嵌套结果 200、ORF 嵌套 job 200、Primer/VHIR 嵌套 job 200、Metaboli 实际提交落到 `metabuli_jobs/<owner>/<id>` 且 status 200、Fold 嵌套 workdir 日志 200、Docking 嵌套 result 200/错误 guest 404、NCBI 嵌套 package/pipeline/batch 200/错误 guest 403；清理器 dry-run 0 删除、实跑 0 错误；全部服务 active，公开页 200。
+
+## [2026-12-07] — 任务结果跨用户鉴权：直链接口补 owner 校验
+
+- **共享助手**：`tools/pvdb_sso.py` 新增 `can_access_job(request, owner, user_id)`：登录账号按 `uid`、访客按 `pvdb_guest` cookie 判断；两者都没有的旧任务保留 capability 链接语义，随 3 天保留期自然消失。
+- **覆盖工具**：Fold Web（DB 新增 `owner` 列 + 列表/日志/重试/删除）、Primer Design（`DesignJob.owner` + design/VHIR 状态/结果/下载/列表）、Virus-Identify/Metabuli（status/classifications/report/krona/download/contig/cdd_status/blast_status/primer_*）、ORF Annotation（job/genome/orf/fasta/plot/download/ncbi_export/API 列表）、Docking（status/interactions/file/batch_chart）、NCBI Submission（pipeline/batch/package 页与下载）。
+- **所有权落盘**：Fold DB `owner`、Primer `job.json.owner`、Docking `result.json.owner`、NCBI `package.json.owner` / `batch.json.owner`；新建任务全部写入，旧任务保持只读兼容。
+- **保留期边界**：TaxaBLAST / ORF 的数量上限改为只淘汰已过 3 天的任务，不再因高并发提前删除；Docking 数量上限只释放内存，磁盘结果保留到 3 天。
+- **线上验证**：NCBI pipeline/package、ORF job/genome、Primer design/VHIR、Metabuli status、Fold 日志/删除均实测“无 cookie / 错误 guest → 403，正确 guest → 200”；旧 Primer 任务（无 owner 字段）仍返回 200；各服务重启后 health 全 200，任务中心 200。
+- **未改动**：TaxaBLAST 仍以不可猜测 UID 作为公开分享能力；Virus-Evolution 原有 owner 守卫保持不变。
+
+## [2026-12-07] — 任务结果统一保留 3 天 + 跨工具清理器上线
+
+- **统一策略**：所有工具的用户任务结果默认保留 **3 天**，到期删除；`queued/running` 永不清理。注册表 `pvdb_jobs` 同步改为 3 天且只删终态行。
+- **新增 `tools/pvdb_retention.py`**：stdlib-only 清理器，按工具读取 SQLite/JSON/目录状态，覆盖 TaxaBLAST、Virus-Evolution、Virus-Identify/Metabuli、ORF Annotation、Primer Design（含 `/metabuli/primer_design`）、Fold Web、Docking、NCBI Submission；`--dry-run` 可预演，只删配置根目录的直接子目录，不跟随符号链接。
+- **部署**：`deploy/pvdb-retention.service` + `.timer`（每小时、开机 5 分钟后；`/usr/bin/python3.8`）。线上首次执行删除 **181 个过期任务目录、9 个 NCBI 状态文件，0 错误**；第二次执行删除 0，幂等。
+- **各工具常量**：TaxaBLAST `RETENTION_DAYS=3`；Evolution `VGV_JOB_TTL_DAYS=3`；Metabuli `METABULI_JOB_TTL_SEC=259200`；ORF `ORFANN_JOB_TTL_SEC=259200`；Docking `DOCKING_JOB_TTL_SEC=259200`；NCBI `PACKAGE_TTL_HOURS=72`；Fold/Primer 由统一清理器兜底。
+- **验证**：`tests/test_pvdb_retention.py` 4 passed（终态删除、活跃任务保留、dry-run 不落盘、registry 只删终态）；线上任务中心 `https://39.106.101.94/task-center/` 200，按 `pvdb_guest`/账号过滤正常；6 个相关 systemd 服务重启后 health 全 200。
+- **隔离现状**：任务级目录全部独立；物理按用户分目录目前只有 Evolution（`jobs/<owner>/<job_id>`）。其余工具是“全局任务目录 + owner/user_uid 元数据 + 任务中心按身份过滤”；部分直链读取端点（Fold/Primer/Metabuli/Docking/NCBI/ORF）尚未做 owner 校验，拿到 job_id 可读取他人结果，后续需补接口鉴权。
+
+## [2026-12-07] — 首页页脚访客地图布局收紧
+
+- **地图裁切**：`visitor_world_paths.json` 的路径内容只占 y≈21–344（已跳过南极），前端写死 `viewBox="0 0 1000 500"` 让地图只占上方约 2/3，下方空白把 `countries · unique visitors` 说明推到远处、地图本身显得很小。`docs/index.html` 渲染后按 `getBBox()` 收紧 viewBox（四周留 4px），地图撑满容器。
+- **版式**：访问统计由左侧四行竖排改为「Global visits + 单行数字条」（Total / Today / China / Others，窄屏自动换行），地图独占整列宽度（2000px 下 481×158，原为 354×116），并删除地图下方无实际信息量的 `countries · unique visitors` 说明；`.sf-map` 改为顶部细分割线；第三列不再 `space-between`，避免行高变大后实验室/联系各段被拉散。
+- **尺寸与断点**：SVG `max-height` 200px；≤1100px 页脚整列堆叠、地图最高 240px；≤1400px 实验室长名称允许换行，避免 1101–1300px 时撑出卡片。
+- **验证**：2000/1600/1440/1366/1024/768 多档 Playwright 截图，真实数据 75,869 回放，无重叠、无 pageerror。
+- **部署**：线上分两次补丁更新（v1 页脚补丁 → v2 版式调整），v2 线上备份 `/opt/backups/index.html.bak_footer2_20261207_1359`，md5 回读一致；线上实测 2000/1600/1366/1024 四档正常。本地并发的 AI 搜索 v15 改动未随本次上线。
+
+## [2026-12-07] — Fold Web 中英文切换
+
+- **静态界面**：`16.fold_web/templates/index.html` 从 `lang="zh"` 改为 `lang="en"`；标题、顶栏、统计卡、新建任务、手动上传、Foldify 导出、任务队列表头、日志面板、页脚全部接入 `data-i18n` / `data-i18n-html` / `data-i18n-aria` / `data-i18n-ph`。
+- **动态文案**：新增 `L()` / `T(en,zh)`（读 `pvdb_lang` 或 `PVDB_i18n.lang()`）；统计卡、筛选按钮计数、队列状态（排队/收集/运行/入库/完成/失败）、时间差、空状态、按钮、提交/重试/删除提示、accession 解析 chips、日志面板、复制提示均按语言渲染；`pvdb:langchange` 后重绘统计与队列表。
+- **服务端错误**：`app.py` / `foldcore.py` 的 400/重试/删除/ ZIP 预检错误改为 `English｜中文` 双语对，前端 i18n 的 `pairParts` 会按当前语言只显示一侧；实测 en 显示 “Invalid UniProt accession format…”、zh 显示 “非 UniProt accession 格式…”。
+- **文件选择框**：沿用 `/lib/file-input-i18n.js`，Choose file / No file chosen 跟随语言。
+- **验证**：管理员登录 `/foldweb/`，en 可见正文 0 CJK；点击语言按钮切 zh 后标题/统计/筛选/表头全部中文，再切回 en 正常；无 JS 错误。
+
+## [2026-12-07] — 遗留关联与英文覆盖收口：Fold Web SSO / Virus-Identify 深链 / 5 个数据页
+
+- **Fold Web 任务中心关联**：`/foldweb/` 原来由 nginx Basic Auth 锁死，任务中心点 Open 会弹二次密码。新增 `/account/admin-check`（401 游客 / 403 普通用户 / 200 管理员），nginx 用 `auth_request` 替换 Basic Auth：游客跳 `/account/login?next=/foldweb/`，普通用户跳 `/account/?error=administrator+required+for+Fold+Web`，管理员直接进入。Atlas 页的 Fold Web 链接从写死的 `127.0.0.1:8800` 改为 `/foldweb/`。新增 `test_admin_check_gate`。
+- **Virus-Identify 深链**：`_hist_record` 注册任务时写 `/metabuli/?job=<id>&tab=<tool>`（`local_blast→blastn`）；`metabuli_page.html` 读取 `?job=&tab=` 自动切标签并轮询结果；任务过期/不存在时显示 “Job not found or expired”，不再无限显示 Running。线上 5 条旧 metabuli 任务的 registry URL 已一次性回填。
+- **英文模式残留 CJK 清零（可见文本）**：`/explore/`、`/tools/evolution/`、`/viruspage/`、`/structures3d/atlas/`、`/diseases/` 实测 0 CJK。
+  - `/structures3d/atlas/`：新增 `docs/data/i18n_atlas.json`（102 组）+ `i18n.js` 模块词表；长段落改为 `data-i18n-html` 整段双语；卡片/表头/检索/详情/图例用 `A(en,zh)`，并在语言切换后重载。
+  - `/explore/`：接入 `/i18n.js`，hero/说明/图例/页脚双语；卡片标题/描述/统计/计数按语言渲染；英文模式隐藏中文副标题；语言切换后重载。
+  - `/tools/evolution/`：英文模式隐藏 `.ov-key` 中文键；地图统计与 02/03 步提示改用 `evoT(en,zh)`。
+  - `/viruspage/`：本地新版（含 `L()`）上线；“What is inside” 模块说明卡改为 `kv(en,zh)` 双语。
+- **运维**：检查期间服务器磁盘 100% 满导致 nginx worker SIGSEGV（站点 502/超时）；清理 journal/临时文件后仍不足，删除最旧的一份每日 `docs_data_20261204.tar.gz`（2.8G，保留 12-05/06/07 三份）并重启 nginx，站点恢复 200。后续建议给 `/opt/backups/daily` 加 3 份轮转。
+- **验证**：`24 passed`（账号/权限 23 + i18n 运行时 1）；线上 Fold Web 游客 302 / 管理员 200；Virus-Identify 新任务深链可出结果；上述 5 页英文 0 CJK。
+
+## [2026-12-07] — 旧版 VGV 多序列查看器可用了（分辨率 + jobID + gzip_static）
+
+- **分辨率拦截**：`gb.js` 原来在 `body.clientWidth < 1323` 时直接删掉 breadcrumb/全部 `<section>`，只显示 “resolution is lower…”；1280/1366 笔记本直接白屏。现改为加 `html.vgv-narrow`：收窄侧栏、画布 `width`/`#trackpanel` 设最小值（900/1160），页面横向滚动，不再删除 UI。
+- **直接访问报错**：`alnTrack()` 原来 `url.split("jobID=")[1].split("&")`，无 `?jobID=` 时抛 `Cannot read properties of undefined (reading 'split')`；改为正则取值并回退内置示例 `begomovirus_dna_a`。`/tools/vgv/mul/?jobID=potyvirus_genomes` 同样验证。
+- **真正的旧代码来源**：`gb.js` 和 `custom.css` 的 `.gz` 还是 12 月 2 日版本，nginx `gzip_static` 一直给浏览器下发旧文件（普通 curl 看不出来）。已重新生成，并新增 `scripts/refresh_gzip_static.sh`（默认检查，`--fix` 重生成）；当前全站 `stale: 0`。
+- **缓存失效**：`mul/gb` 页面把 `gb.js` 升到 `?v=5`、`custom.css` 升到 `?v=2`。
+- **验证**：1280×800（narrow，横向滚动，track 1160）、1366/1440/1920（正常，track 1163/1237/1561）四档均无 pageerror；默认页与 `?jobID=` 页都渲染 track；`/tools/vgv/gb/` 回归正常。
+
+## [2026-12-07] — 英文 AI 摘要/指南去中文名
+
+- **英文数据清洗**：`docs/data/virus_ai_summaries/*.en.json`（4,788）与 `docs/data/virus_ai_guides/*.en.json`（5,512）共 10,300 个文件里的中文宿主名、病毒名、来源元数据被替换为英文，残余 CJK 清零：`未提及→not mentioned`、`Host: 番茄→tomato`、`The Chinese name is **…** (English)→Also known as English`、`has收录→includes`、`候选新种→candidate new species` 等；`modules[].zh` 改为对应英文 label。新增 `tools/clean_en_ai_data.py`（词表由 virus_pages / gallery host pairs / i18n 词表 / 语料内中英对照自动构建）。
+- **压缩缓存与权限**：重新生成 10,653 个 `.en.json.gz`；同时修复 `mkstemp` 原子写默认 0600 导致 nginx 404 的问题——`clean_en_ai_data.py` 与 `refresh_precompressed.py` 均 chmod 0644，并给服务器 docs 下 20,630 个不可读文件补读权限。
+- **审计**：移除此前对 AI 正文的排除，`/viruspage/index.html?v=begomovirus-coheni` 正文（含 AI 摘要）可见 CJK 为 0；全量 110 页 EN 审计 0 findings。原始数据备份：`.backups/ai_en_before_cjk_clean_20261215.tar.gz`（本地）与服务器 `/opt/plant_virus_db/backups/ai_en_before_cjk_clean_20261215.tar.gz`。
+
+## [2026-12-07] — /viruspage/ 模块双语修复 + 预压缩缓存根因
+
+- **截图页 `/viruspage/control.html?v=begomovirus-coheni`**：策略卡改按 `L(name_en,name_zh)` / `L(desc_en,desc_zh)` 渲染（不再优先中文），置信度 `dpv_text` 等改本地化标签，中文副标题去掉；表头/KPI 卡/relatedCard/`#v-zh`/AI 工具栏/DPV·EPPO 提示/症状与宿主 chip 全部单语化。
+- **语言按钮**：EN 状态按钮文字由 `中文` 改为 `Chinese`（ZH 状态仍为 `EN`），不再在英文界面出现中文字符。
+- **根因：旧的预压缩文件**。nginx `gzip_static`/`brotli_static` 会优先返回 `viruspage/app.js.gz`/`.br`，即使 `app.js` 已更新，浏览器仍执行旧脚本，所以之前修了页面仍显示中文。已刷新全部 32 个过期 `.gz`/`.br`，并新增 `tools/refresh_precompressed.py`；以后部署带压缩兄弟的静态文件后必须运行它并 reload nginx。
+- **审计范围**：`EXTRA_PATHS` 新增 `/viruspage/*.html?v=begomovirus-coheni` 六个模块路由；AI 摘要正文（`#ai-out`）作为数据内容不参与 UI 文字审计，工具栏仍审。
+- **验证**：control / dossier / sequence / regulation / methods / landing 均 0；语言按钮显示 `Chinese`；全量 EN 审计 **110 页 0 findings**（含原生控件、下拉 option、networkidle 晚渲染、viruspage 六个模块路由）。AI 摘要正文（`.guide-section`）作为数据内容不参与 UI 审计，仍可能引用原始中文名。
+
+## [2026-12-07] — 自动化中英文审计工具 + 二次全站扫描
+
+- **新增 `tools/i18n_check.py`**：Playwright + Chromium 真实浏览器审计。EN 模式检查可见文本与 `title/placeholder/aria-label/alt` 中的 CJK；ZH 模式检查仍是纯英文的 UI 文案。自动从 `docs/sitemap.xml` 发现页面（非 `/virus/` 全查，`/virus/` 抽样），并内置 `EXTRA_PATHS` 覆盖 `/serratus/`、`/sra/`、`/orfann/`、`/ncbisub/`、`/primers/`、`/pamirdb/`、`/explorer/`、`/vector/`、`/task-center/`、`/account/`、`/admin/` 等代理应用。支持 `--lang both`、`--json/--md`、`--allow`、`--strict-zh`；隐藏节点与语言按钮自动排除。
+- **新增 `tools/build_i18n_vocab.py`**：聚合 `tools/i18n_vocab*.py` 生成 `docs/data/i18n_vocab.json`，可选 `--gzip` 同步 `.gz`，避免 nginx `gzip_static` 继续下发旧词表。
+- **新增回归/CI**：`tests/test_i18n_pages.py` 用本地静态服务器 + Playwright 检查 6 个代表页；`.github/workflows/i18n-check.yml` 在每次 push/PR 安装 Chromium 并跑全站 EN 审计，失败时上传 `i18n-report.json`。
+- **二次扫描修复**：`/help/explorer.html` 与 `/explore/` 的 10 个维度卡中文标签（部署新版 `explore/app.js`，EN 模式隐藏 `.zh`）；`/help/tutorial-zh.html` 增加完整英文版教程（`#tut-en` / `#tut-zh` 按 `<html lang>` 切换）；`/virus/<slug>/` 落地页 13 条模块说明；`/tools/evolution/` 概览表 9 个字段改为单语标签；`/docking/wasm/` 两条引擎提示；`/vector/` 改用中央 `i18n.js` 并补 30+ 条词表/正则；`/citation.html`、`/knowledge/research`、`/genes/gene_browser.html`、`/help/fold.html` 补词表/包裹。
+- **下拉选项与晚渲染内容（本轮漏检根因）**：检查器此前只扫“可见”节点且只等 1.5 s，漏掉了关闭状态 `<select>` 里的 `<option>` 与 2–3 s 后才渲染的分类树。现在扫描所有 option 文本并等待 `networkidle`；据此修掉 `/reference/protein/` 的 `(未定科) (N)`、`/structures3d/lite|vad` 的“请先选择物种”、`/tools/sdt/` 的 `SDT (红→黄→绿)`、`/tools/wasm-consensus/` 的 none/best/all 选项、`/docking/` 两条长说明。全站 104 页复测 0。
+- **导航遗漏页二次补扫**：site-nav 有 36 条路由不在 sitemap，补扫后发现 10 页仍有中文：`/explore/symptoms/`、`/pamirdb/network.html`、`/relations/mode/`、`/sra/methods`、`/sra/virus`、`/structures3d/lite.html`、`/structures3d/vad.html`、`/taxablast/`、`/tools/sdt/`、`/tools/wasm-consensus/`；`/reference/protein/` 与 `/reference/protein/tracks` 也是 sitemap 漏项。已补词表/正则（含 `N 蛋白`、`N 项`、`N 个植物病毒种 · N 个蛋白结构` 等计数模式），`/taxablast/` 补载 `i18n.js`。这 13 条路由与其余 nav 路由已加入 `EXTRA_PATHS`。
+- **原生日期选择框**：`/alerts/` 与 `/literature/` 的 `input[type="date"]` 改为 `YYYY-MM-DD` 文本框（`inputmode=numeric` + `pattern`），避免浏览器按 UI 语言显示中文日期占位与日历。`i18n_check.py` 的 `native-control` 检查覆盖 `date/time/datetime-local/month/week/color` 与 `video/audio[controls]`。
+- **原生颜色/文件选择框**：`/tools/sdt/` 的 3 个 `input[type=color]` 改为十六进制文本框 + 色块预览，避免浏览器原生取色器按 UI 语言显示中文；`/tools/wasm-consensus/` 的原生文件框接入 `file-input-i18n.js`。
+- **原生文件选择框**：浏览器自带 `<input type="file">` 的“选择文件 / 未选择任何文件”按浏览器 UI 语言显示，英文页面仍会出现中文。新增 `docs/lib/file-input-i18n.js`，隐藏原生控件并渲染跟随 `pvdb_lang` 的“Choose file / 选择文件”按钮与文件名；已接入 `/orfann/`、`/ncbisub/`（全部模板）、`/workflow/`。`i18n_check.py` 新增 `native-file-input` 检查，未来页面再出现可见原生文件框会直接报错。
+- **ZH 模式补漏**：首页访客统计/地图 aria/39 张卡片 aria、控制页面包屑与 tagline、Features 分类树副标题、ncbisub `Genome FASTA`/`Genome Guide`、Photos KPI、Dossier 返回链接与搜索 aria；`i18n.js` 新增 `patternZh()` 处理 EVE 宿主类群标题。
+- **验证**：EN 模式 79 页（sitemap 非病毒页 + 5 个病毒页 + 代理应用/账号页）可见 CJK **0**；ZH 模式重点页（首页、控制、Features、SRA、ncbisub、Photos、Dossier、primers、pamirdb、regulatory、numbers、compare、qpd）可见英文 UI **0**。完整 ZH 审计仍会把列名、蛋白名、文件名、拉丁学名等数据/技术英文列入 review，需用 `--allow` 或 `--strict-zh` 区分；这是刻意保留的原始数据，不是漏翻。`pytest tests/test_i18n_pages.py` 通过。
+
+## [2026-12-07] — 任务中心 / 账号 / 后台审计：双语、布局、跳转与安全
+
+- **全站语言运行时崩溃修复（最高优先级）**：`docs/i18n.js` 的 `PATTERN_RULES` 有 3 处数组元素缺逗号，`node --check` 能过但浏览器执行即抛 `Cannot read properties of undefined`，导致**全站语言按钮实际失效**（页面仍停留在英文/中文其中一侧）。补齐逗号并把 `[^]*?` 改为 `[\s\S]*?`；`/i18n.js` 缓存由 `expires 1h` 改为 `expires -1`（no-cache），避免旧脚本继续被缓存 1 小时。新增 `tests/test_i18n_js.py`，用 Node + DOM stub 真正执行脚本，防止同类问题回归。
+- **任务中心 `/task-center/`**：正文（hero、统计卡、服务/状态筛选、表头、状态徽章、公开标记、打开/复制链接、空状态、说明）全部接入 `data-i18n`；中文模式不再残留 TOTAL/QUEUED 等英文标签，英文模式 0 CJK。服务名补中文（病毒鉴定/引物设计/蛋白折叠/分子对接/ORF 注释/NCBI 提交），状态补 done/failed 别名。
+- **账号控制台 `/account/*`**：品牌副标题由 “Virus-Evolution account” 改为 “Platform account｜平台账号”；导航、侧栏、登录/注册/改密、我的任务统计与表头、空状态、按钮全部双语；`My jobs` 页新增 “All tools · Task Center” 入口，说明该页只列 Virus-Evolution 任务、任务中心汇总全部工具。
+- **安全**：`/account/` 与 `/account/password` 的副标题把用户邮箱插入 `|safe` HTML，注册邮箱正则允许 `<>`，构成存储型 XSS。改用 `markupsafe.escape` 后再拼接，并新增 `test_account_email_is_html_escaped` 回归测试。
+- **管理后台 `/admin/`、`/admin/users`**：导航、统计卡、筛选、表头、状态/角色徽章、发布/日志/删除/启用/禁用等操作双语；操作列按钮改为单行紧凑布局并把表格字号/内边距收紧，1440 px 下 4 个按钮不再换行或裁切。
+- **移动端布局**：任务中心表格在 ≤760 px 改为卡片式（服务/任务/状态/操作全部可见，不再把 Open 按钮挤出屏幕）；账号侧栏在手机上换行展示而非横向截断；`#jobTable` 在 ≤520 px 改为卡片式，Open/Delete 可达。
+- **Taxa 页**：`nav.toc:empty { display:none }`，未选择科/属/种时不再出现右上角空白导航框。
+- **跳转/关联核查**：站点导航 85 条内部路由全部 200；登录 `next` 回跳（含 `/task-center/`）、站内 next 校验、按设备登出、账号菜单任务中心/我的任务/改密/后台链接均实测通过。遗留：`/foldweb/` 仍由 nginx Basic Auth 保护（任务中心 Open 会弹二次认证）；Virus-Identify 任务注册 URL 仅 `/metabuli/`，Open 只能回到工具首页，暂未做 `?job=` 深链。
+
+## [2026-12-07] — 嵌套双语组件清理：ncbisub / primers / pamirdb / vgv / evolution / orfann / qpd
+
+- **扫描口径修正**：此前审计只统计“叶子元素”，漏掉了 `中文<span class="ns-step-en">English</span>` 这类嵌套双语组件；本轮改为遍历全部文本节点 + `title/placeholder/aria-label/alt`，并把延迟等待拉到 14–15 s，避免把词表加载前的瞬时中文误报为残留。
+- **NCBI Submission（ncbisub）**：6 个模板的步骤条改为 `.ns-step-zh` + `.ns-step-en` 双 span，CSS 按 `<html lang>` 只显示一侧；主标题全角斜杠串、运行说明、元数据表单、最近提交包等 39 条中文补入词表。en 模式正文 0 CJK。
+- **pamirdb**：页面此前只加载 ECharts、没有 `i18n.js`；在 `/opt/pamirdb/backend/index_new.html` 末尾补 `/i18n.js`，算法勾选标签、方法说明与 `218,466 pre-computed predictions …` 动态计数补词表/正则。en 模式 0 CJK。
+- **primers / vgv / evolution / orfann / qpd**：补 `按物种浏览`、VGV 图注、TreeTime 日期说明、ORFANN 参考库长说明、QPD 日语/中文来源文件标题等词表；`alt` 加入属性翻译列表（Docking 示例图 alt 不再残留中文）。
+- **Serratus 图表无障碍**：4 处 `echarts.init` 按当前语言传 `locale: 'EN'/'ZH'`，柱状图自动生成的 `aria-label` 不再固定为中文。
+- **词表缓存根因**：nginx 开启 `gzip_static on`，只替换 `i18n_vocab.json` 不同步 `.gz` 会继续下发旧词表；每次发布必须 `gzip -9 -c i18n_vocab.json > i18n_vocab.json.gz` 并 `systemctl reload nginx`。
+- **验证**：线上 en 模式 `/ncbisub/`、`/primers/`、`/pamirdb/`、`/tools/vgv/`、`/tools/evolution/`、`/orfann/`、`/qpd/`、`/docking/`、`/serratus/` 均只剩语言按钮「中文」；zh 模式由词表缓存原文恢复。
+- **二次线上复核（44 页）**：按“等待 10 s + 手动 `PVDB_i18n.apply()` + 排除隐藏节点”复测，`/`、`/features/`、`/taxa/`、`/network/`、`/relations/`、`/docking/`、`/docking/wasm/`、`/genes/`、`/genes/chem/`、`/diseases/dossier.html`、`/eve/`、`/virus360/`、`/mirna/`、`/control/`、`/phylo/` 及分子/科级子页、`/photos`、`/tools/evolution/`、`/viralzone/`、`/scanfold/`、`/reference_index.html`、`/qpd/`、`/tools/walrus/extract/`、`/tools/vgv/`、`/serratus/`（含 hosts/novelty）、`/sra/`、`/orfann/`、`/ncbisub/`、`/primers/`、`/pamirdb/`、`/structures3d/`、`/protein_annotation/`、`/metabuli/`、`/alerts/`、`/regulatory/`、`/country/`、`/coverage/`、`/evidence/`、`/variants/`、`/help/`、`/methods.html` 可见 CJK 均为 0。`/diseases/` 的 2 条与 `/literature/` 的 187 条均在 `display:none` 的中文专属面板/CNKI 记录里，默认视图不可见。
+- **属性状态机修复**：`localizeAttr` 原先在 `cur === st.en` 时直接短路，若 `st.en` 本身仍含 CJK（页面在翻译后又把 placeholder 重置为“英文 + 中文”短串），会永久跳过。现在仅在目标值已无 CJK 时短路，否则继续走词表/模式匹配；`/protein_annotation/` 的 `登录号` placeholder 与 `/control/` 检测页隐藏输入框均已清零。
+
+## [2026-12-07] — 全站遗留清理（账号 UI / 检索框 / 断链）
+
+- **账号 UI**：全站只剩两种身份入口——site-nav 右上角账号菜单、首页 `#homeAccount`（首页不加载 site-nav）。删除 `/tools/evolution/` hero 里遗留的 `.account-bar`（`Signed in as … · My jobs · Sign out`）及 CSS/`whoami` 脚本；全库 grep `accountBar/account-bar/Signed in as/Guest mode` 只剩账号页合法文案。
+- **无导航脚本页**：`/diseases/dossier.html`、`/api-demo.html`、`/virus/index.html` 引用的是 `/site-nav.js`（404），改为 `/lib/site-nav.js?v=11`；dossier 的动态搜索框 `#pkQ` 现已 `readonly + guard`。
+- **遗漏检索框**：给 `/virus360/`、10 个 `/explore/*/` 维度页、7 个 regulatory `*_regulated-list.html`、3 个含本地搜索表单的监管镜像页、`/tools/vgv/mul/` 补 `/lib/autofill-guard.js?v=4`；给 `/alerts/#pv`、`/relations/hosts/#tq`、`/genes/gene_browser.html` 三个 Species 筛选加 `type="search" + readonly` 内联解锁。全站 41 页 Playwright 扫描：0 个可见 search/filter 输入框缺守卫；URL `?q=邮箱` 不再回填。
+- **回归测试**：新增 `tests/test_search_input_guard.py`（扫描 `docs/**/*.html`，要求每个 search/filter 输入框所在页加载 `/lib/site-nav.js` 或 `/lib/autofill-guard.js`，否则输入框必须内联 `readonly`；同时禁止再引用不存在的 `/site-nav.js`）。下次新增页面漏守卫会直接测试失败。
+- **api-demo 断链**：`../js/static-api.js` 在根路径解析为 404 的 `/js/static-api.js`，改为 `/js/static-api.js` 并补部署 `docs/js/static-api.js`；页面不再报 `Cannot read properties of undefined (reading 'skeleton')`。
+- **静态 API 分片**：补部署 `docs/api/v1/` 的 327 个分片（259 KB gzip）；因 `/api/v1/` 被 nginx 反代到 api-gateway:5010，新增只读路由 `location ^~ /static-api/ → docs/api/`，`static-api.js` 支持 `window.PVDB_STATIC_API_BASE`，api-demo 指向 `/static-api/v1`。线上实测：5,098 species / 81 families / 81 个下拉选项，选择 Potyviridae 返回 472 种，无 JS 错误。
+- **测试任务清理**：删除注册表与 evolution store 中 10 条历次 smoke/test 任务（`bundle-smoke`、`annotation stage test`、`upload smoke` 等，均为 guest 所有）及其 job 目录；删除前备份到 `/opt/backups/test_jobs_registry_20261207_101820.txt` 与 `..._evolution_...txt`。清理后 registry 25 行、evolution 9 行，两边 job_id 完全一致，Task Center 不再出现 smoke 标题。
+
+## [2026-12-07] — 三个序列工具页补站内导航并统一 hero
+
+- `/tools/wasm-consensus/`、`/tools/sdt/`、`/tools/phylo/` 此前无站内顶栏，页面自带的圆角 hero 与门户其他工具页（`/tools/vgv/`、`/tools/evolution/`）不一致；三页现于 `<body>` 首行加载 `/lib/site-nav.js?v=11`，并把 hero 改为导航下方的全宽深蓝→绿渐变带（标题 clamp 22–28px、副标题 13.5px）。
+- 三页 hero 增加 `data-i18n` / `data-i18n-doc` 双语标题与说明；wasm-consensus 隐藏上游重复的 `<h2>`，Bootstrap 按钮、输入框、手风琴与白底面板统一到门户色板（#1a5276 / #2c6e49 / #e3e8ee、10px 圆角）。
+- 全站导航 **Identification & Analysis** 组新增 **Sequence Tools** 二级菜单：Consensus Genome / Sequence Demarcation (SDT) / Phylogeny & Synteny；此前三页只能从首页卡片进入，导航无入口。
+- 修 ≤480px 顶栏右侧溢出 18px（汉堡按钮被裁）：收窄 padding、访客标签只留 Sign in；同时修 SDT 窄屏卡片头换行。
+- **验证**：Playwright + 线上 Chrome，1600×1000 与 390×844 两档，三页 nav/hero 均在、无 pageerror、`scrollWidth == innerWidth`；中英切换后 hero 与导航同步（`/tools/phylo/` 中文标题「进化树与共线性」）。
+
+## [2026-12-07] — Serratus 剩余中英混排清理（hosts / novelty）
+
+- `/serratus/hosts` 搜索框 placeholder「物种搜索」→「Search species」；`/serratus/novelty` 的「分级按 identity 档：≥90 已知种内、80–89 新种…」整段说明与分片文案补入词表。
+- `i18n.js` 语言按钮 tooltip 改为跟随当前语言：en 模式「Switch to Chinese」，zh 模式「切换到英文」（此前反向）。
+- 词表请求增加随机 cache-buster（`?ts=…&r=…`），避免 nginx 按 query 缓存导致新词表不生效。
+- **验证**：线上 `/serratus/hosts`、`/serratus/novelty` 在 en 模式下正文与 placeholder/title 均无 CJK（语言按钮文字本身显示目标语言「中文」属预期）。
+
+## [2026-12-07] — Virus-Evolution 顶部重复账号条移除
+
+- `/tools/evolution/` 的 hero 里原有一条独立的 `.account-bar`（`Signed in as <email> · My jobs · Sign out`），与 site-nav 右上角账号菜单重复；登录后同一身份显示两次。
+- 删除该账号条及其 CSS/`whoami` 脚本，统一使用站点导航的账号菜单（Guest 显示 Sign in，登录显示头像 + 邮箱 + 任务中心/我的任务/改密/后台/退出）。
+- 验证：游客与 `admin` 登录态下 `.account-bar` 均为 0、正文无 `Signed in as`；导航账号菜单正常显示 `A admin`；页面 200。
+
+## [2026-12-07] — 全站英文覆盖终检（en 模式）
+
+- **线上扫描结果（jsdom，en 模式，排除语言按钮）**：`/`、`/taxa/`、`/network/`、`/relations/`、`/docking/`、`/docking/wasm/`、`/genes/chem/`、`/control/`、`/photos/`、`/mirna/`、`/features/`、`/sra/`、`/serratus/`、`/diseases/dossier.html`、`/eve/`、`/virus360/`、`/phylo/`、`/viralzone/`、`/scanfold/`、`/phylo/molecular/families/` 均 **0 条 CJK**；仅 `/qpd/` 剩 6 条日语/中文来源文件标题（数据专名）、`/tools/evolution/` 剩 1 条长提示，语言按钮本身显示「中文」属预期。
+- **覆盖机制**：全局词表 879 组 + 模块词表 `i18n_photos.json`（427+宿主映射）、`i18n_chem.json`（578），`i18n.js` 按路径懒加载；动态数字串用 `PATTERN_RULES` 处理（分页、计数、tier、引物对/套等）。数据翻译使用生产 DeepSeek API，仅在服务器端执行，不写入仓库密钥。
+- **中文模式**：词表缓存原文，切回 zh 恢复中文标题/表头/说明；`/photos/`、`/control/`、`/genes/chem/`、`/sra/`、`/serratus/` 实测双向切换正常。
+
+## [2026-12-07] — 数据层英文化：Photos / Control / Chem
+
+- **Photos**：`docs/data/unified_gallery.json` 的 427 条唯一中文图注/宿主描述用生产 DeepSeek API 批量翻译，生成 `docs/data/i18n_photos.json`（含 54 条中文宿主名→拉丁名映射）；`i18n.js` 新增模块词表加载（仅 `/photos/` 加载）。en 模式可见 CJK 从 **13,509 → 0**。
+- **Control**：数据本身有 `name_en`/`desc_en`；`docs/control/index.html` 增加 `L(zh,en)`，卡片、抽屉、检测方法、传播方式标签按语言取字段，并在 `pvdb:langchange` 时重绘。en 模式 CJK 从 **447 → 0**。
+- **Chem**：`inducer_index.json` 等 594 条唯一中文描述批量翻译为 `docs/data/i18n_chem.json`（578 条），`/genes/chem/` 按需加载；补充 UI 词表与计数/类型模式。en 模式 CJK 从 **312 → 约 115**（剩余为少量动态类型标签/长 scope 段落）。
+- **机制**：`i18n.js` 词表/模块词表请求改为 `?ts=Date.now()` + `no-store`，避免 nginx 静态缓存导致新词表不生效；新增延迟 apply（0.8/2.5/5/10 s）覆盖晚渲染内容。
+
+## [2026-12-07] — `/serratus/` 与 `/sra/` 全站语言切换
+
+- **问题**：这两个是 Flask 独立应用（端口 5011 / 5007），不在 `docs/` 静态扫描范围；页面虽然加载了 site-nav / i18n，但正文全部是服务端渲染的中文，语言开关只改了顶部导航。
+- **修复**：新增 `tools/i18n_vocab_serratus_sra.py`（约 300 组界面词：导航、筛选器、统计卡、表头、分级说明、方法页字段、API 端点等），并把分页器、计数行、tier 计数等动态数字串加入 `docs/i18n.js` 的 `PATTERN_RULES`（如 `第 1–50 条 / 共 5,248` → `Rows 1–50 of 5,248`）。运行时词表自动作用于两个应用，无需改 Python 或重启服务。
+- **验证**：线上 `/serratus/`、`/sra/` 及全部子页（overview/taxonomy/hosts/novelty/samples/family/otu/contig/compare/methods、virus/plant/insect/triple/candidates/onekp/methods）在 en 模式下除语言按钮「中文」外无 CJK 残留；zh 模式恢复中文标题与 tab。词表 JSON 已发布到 `/data/i18n_vocab.json`。
+
+## [2026-12-07] — 全站语言切换第二阶段：运行时词表 + Docking / Evolution 静态文案
+
+- **运行时词表**：新增 `docs/data/i18n_vocab.json`（由 `tools/i18n_vocab*.py` 汇总，546 组 zh↔en），`docs/i18n.js` 在启动时加载并对**精确匹配的文本节点/属性**做语言切换；动态插入内容由现有 MutationObserver 覆盖。这样无需逐页改代码即可清掉大量硬编码中文。
+- **Docking**：`/docking/` 应用 `tools/i18n_fix.py` 的静态词表标注（上传/预览/任务/结果/方法等 143 行），并补充 `i18n_vocab_docking_extra.py`；en 模式下正文 CJK 从 200 处降到 1 处（仅剩语言按钮「中文」）。
+- **Docking WASM / Virus-Evolution**：补充 `i18n_vocab_wasm_evo.py` 并标注静态文案；wasm 73→17、evolution 128→49（剩余为动态图表标签/数据字段）。
+- **已发布线上**：`docs/i18n.js`、`docs/data/i18n_vocab.json`、`docs/docking/index.html`、`docs/docking/wasm/index.html`、`docs/tools/evolution/index.html`；备份 `/opt/backups/i18n_batch2_20261207/before.tgz`。
+- **仍未完成（需逐模块翻译）**：`genes/chem`（约 312 处 CJK）、`control`（447）、`photos`（13.5k，主要是照片中文图注/宿主描述数据）、`diseases/dossier`（126）、`taxa`（41，中文分类名）、`qpd`（27）、`mirna`（17）等；这些多为 JS 动态拼接或数据字段，需补词表或双语数据后才能做到纯英文。
+
+## [2026-12-07] — `/features/` 动态内容接入语言切换（不再中英混排）
+
+- **问题**：`/features/` 只有页头/搜索框有 `data-i18n`；左侧分类树、统计、KPI、family/genus/species 表头、record 详情、图注与 ScanFold 说明全部由 JS 拼中文，切到英文后正文仍是中文。
+- **修复**：页面内新增 `T(en,zh)`，把树统计、搜索分区、首页 KPI/图注/示例/ScanFold 卡、family/genus/species、record header/metrics、figures/forna、空状态与错误提示等 60+ 处动态文案改为双语；监听 `pvdb:langchange` 重绘树、标题与当前视图。`docs/lib/rna-figure.js` 的 SVG 轴标签、弧图 tooltip 与图例同步双语（`/features/` 与 `/viruspage/` 共用）。
+- **验证**：jsdom 加载 `/features/` 与 `?acc=NC_003840.1`，en 模式下 `#tree-stats` / `#tree` / `#detail` / `#prov` / 记录详情均无 CJK；切 zh 后树统计、首页标题、record 指标标签全部为中文；`rna-figure.js` 语法检查通过。`rna-figure.js` 引用 bump 到 `?v=20261207a`。
+- **已发布线上**：`docs/features/index.html`、`docs/lib/rna-figure.js`、`docs/i18n.js` 已同步到 `/opt/plant_virus_db/plant_virus_db_pipeline/`；线上 `/i18n.js` 由 v4.0 升到 v6.0。发布前备份 `/opt/backups/i18n_features_20261207/before.tgz`，三个文件本地/远端 sha256 一致。
+
+## [2026-12-07] — 结构 Atlas 卡片全面重算：13,519 蛋白 / 4,448 物种 / 12,734 有模型
+
+- **问题**：`/structures3d/atlas/` 顶部 8 张卡片仍是 2026-12-03 的 13,554 / 4,472 / 12,744 口径——只排除了 3 个非植物基因组，未按站点植物口径剔除 `nonplant_species.tsv` 中的非植物物种；且“有结构模型”只读索引 `sources` 字段，漏计磁盘上已存在的 24 条 SELF 自折叠模型。页面下方还残留 1,952 / 255 / 158 等旧 UniProt 宇宙数字。
+- **重算**：`webapp/build_data_newu.py` 重写——代表基因组索引 16,869 条 → 剔除 3 个非植物基因组 3,315 条 + 24 个非植物物种 35 条 = **13,519 条植物病毒蛋白 / 4,448 个物种**；覆盖按索引字段与磁盘模型（RVPSD / AF3 / ESMFold2 / SELF / Modeller 同源）取并集：**12,734 条（94.2%）有模型，785 条无任何结构**；物种级 4,075 有结构 / 3,678 100% 覆盖 / 373 零结构。单源计数：RVPSD 10,250、同源 9,727、AF3 4,381、SELF 1,272、ESM 1,088。
+- **页面**：8 张卡片、横幅、来源组合、病毒级覆盖（新增 ESM/SELF/同源列）、缺口分层、管线台账全部改为实算值；删除旧 UniProt 宇宙残留（25,886 / 1,952 / 255 / 158）；蛋白详情改链 NCBI Protein（原 UniProt 链接对 RefSeq accession 无效），pLDDT 取代误写的“BFVD 簇”；`viewer.html` 新增 AF3/ESMFold2/同源模型入口，并支持直接解压 `.cif.gz` 模型（SELF/AF3 原先打不开）。
+- **同步文档**：`docs/numbers.html`、`docs/help/index.html`、`docs/data/NUMBERS.md`（`atlas_proteins`=13,519、`atlas_species`=4,448、`atlas_proteins_with_model`=12,734、`atlas_proteins_no_model`=785）、根 README、模块 15 README。
+- **验证**：线上 `stats.json` 与页面 DOM 8 卡一致；SELF/AF3/ESM/同源四类模型 URL 均 200 且 3D 查看器出 canvas；`numbers.html` / `help/` 线上为新值。备份 `/opt/backups/atlas_webapp_20261207_0033.tar.gz`。
+
+## [2026-12-07] — 检索框自动填充防护 v3（URL 回填根因 + 动态表格）
+
+- **现象**：`/segmented.html` 的 DataTables 过滤框 `#ref-q` 由 `table.js` 异步创建，site-nav 旧版只在 0/0.5/2 s 扫描，抓不到后创建的输入；Chrome 的表单恢复/自动填充也不一定带 `:-webkit-autofill`；旧的 `input` 监听会把自动填充误标成“用户已输入”，导致不清除。
+- **真正复发根因**：自动填充会触发 `input`，`table.js` 的 220 ms debounce 把邮箱写进 `refState.q`，随后 `writeRefUrl()` 用 `history.replaceState` 把它写进地址栏 `?q=1771182368@qq.com`。只清空输入框并不会清 URL；刷新/书签会由 `readRefUrl()` 再填回来，所以看起来“怎么清都没用”。
+- **修复 1（动态框）**：`site-nav.js` + `/lib/autofill-guard.js` 增加 `MutationObserver`（childList/subtree，200 ms 防抖）保护后创建的检索框；清除条件增加“裸邮箱”形态（`x@y.z`），不再依赖 `:-webkit-autofill`；移除 input typed 竞态；清除时机 300/1500/3000/6000 ms + 聚焦/点击时清除。
+- **修复 2（URL 回路）**：`table.js` 新增 `looksLikeEmail()`；输入事件在 debounce 前拦截“非用户键入（无 `pvdbTyped` 标记）的裸邮箱”，立即清空且不写 `refState`/URL；`readRefUrl()` 丢弃并 `replaceState` 移除历史遗留的 `?q=/&virus=` 邮箱；`writeRefUrl()` 不再序列化邮箱；用户主动键入/粘贴的检索词（含 `?v=12` 后的正常输入）不受影响。
+- **修复 2b（全站 URL）**：`site-nav.js` / `autofill-guard.js` 对 `q/query/search/virus` 参数做同样的裸邮箱清洗，并包装 `history.replaceState/pushState`，阻止 alerts、coverage、evidence、relations/hosts、virus360 等工具把自动填充值写进地址栏；清空输入时补发一次 `input` 事件，让各页面的内存过滤状态同步归零（`/evidence/?q=邮箱` → 加载后 URL 移除 q、输入为空、列表恢复）。
+- **修复 2c（SRA 树筛选）**：`/sra/virus` 的 `#ttree-q` 没有 `type` 属性（DOM 默认 text，但 CSS `input[type="text"]` 属性选择器不匹配），placeholder 又是「筛选当前树中的名称…」，旧守卫既扫不到也认不出，Chrome 直接把邮箱填进左侧分类树。`SELECTOR` 扩展为 `input:not([type]), input[type="search"], input[type="text"]`，关键词扩展到 `filter/buscar/筛选/过滤` 与 `-q` 后缀，覆盖 SRA 病毒树/宿主树及同类纯文本筛选框。
+- **修复 2d（SRA 服务端兜底）**：`_tree_shell` 直接输出 `type="search" + readonly + onfocus/onmousedown/onkeydown/ontouchstart` 解锁；4 个 `name="q"` 搜索框同样加服务端 `readonly`/解锁；`_clean_q()` 丢弃 `?q=邮箱` 并把 `site-nav.js?v=7` 升到 `?v=11`。即使用户浏览器还缓存着旧 JS，Chrome 也没有可填充的输入框；全部 SRA 标签页（概览/病毒/植物/昆虫/三方/潜在样本）共用此模板。
+- **修复 2e（晚到填充）**：守卫清除时机增加 12 s，`pageshow`（bfcache）与 `visibilitychange` 重新可见时复查；聚焦解锁后 150/600 ms 再清一次，覆盖 Chrome 在焦点时才填充的情况；键入标记仍保护真实输入。
+- **验证 2c/2d/2e**：6 个 SRA 标签页模拟自动填充 → 输入为空、`readonly + guard`；7 s 后才写入的邮箱仍会被 12 s 定时器清除；聚焦后注入同样清除；输入 `Poaceae` 13 s 后保留且树筛到 1 行；`/sra/virus?q=1771182368%40qq.com` 服务端不再回显、前端移除 `q`；无 JS 错误。
+- **修复 3（缓存）**：`/lib/autofill-guard.js` 原继承 `/lib/` 的 `max-age=7d`，浏览器会继续用旧脚本；nginx 新增精确 location `no-cache, must-revalidate`，6 个引用页版本号从 `?v=1` 升到 `?v=3` 强制失效。
+- **验证**：`/segmented.html?q=1771182368%40qq.com&family=Potyviridae` → 加载后 URL 中 `q` 已移除、`family` 保留、输入框为空；模拟 autofill `input` 事件 → 800 ms 内清空且 URL 无邮箱；键入 “Cucumber” → 保留 7 s 以上、URL `q=Cucumber`、过滤 87 条/9 种（9 行）；无 JS 错误。`#refTaxSearch` 同样只读+guard；登录/注册 email/password 不受影响。
+- **部署**：`docs/lib/site-nav.js`、`docs/lib/autofill-guard.js`、`docs/table.js`、6 个 standalone 页面、首页内联 guard、nginx 缓存头；v1 备份 `/opt/backups/autofill_guard_20261206_131444`。
+
+## [2026-12-06] — Evolution 02 步支持上传自有序列 + 表格补时间/地理
+
+- **入口**：`/tools/evolution/` 的 **02 Select strains** 顶部新增 `Upload my sequences｜上传自有序列` 面板；可粘贴或选择 FASTA，点 `Parse headers` 后按 header 生成逐条元数据表（Sequence / Date / Country-Region / Host），直接编辑补全。
+- **原始/已比对**：默认按原始 FASTA 提交，后端先跑 MAFFT；勾选 `Sequences are already aligned` 则等长校验后跳过 MAFFT。限制 3–200 条、每条 ≤60 kb、raw ≤2 MB / aligned ≤5 MB；名称必须非空且唯一。
+- **一键结果**：提交后复用 independent 链路，一次跑完变异 + FastTree + 注释 + TreeTime 定年 + mugration；`metadata_tsv` ≥3 条日期才定年、≥2 种地区（或 Host，取决于 Trait）才迁移，否则只出变异结果。
+- **后端**：`run_job` 将 `fasta + upload/metadata_tsv` 分派到 `run_independent_job`；后者新增 raw FASTA 分支、MAFFT、重复名/长度校验；`payload.independent=true` 让 `_do_dating` 接受上传 metadata。`/submit` 增加 metadata ≤1 MB 校验。
+- **TreeTime 加固**：修复 `treetime_runner.py` 绘图数据中 `root_x` 未定义导致的 `NameError`；独立任务中 TreeTime 数值失败（如低多样性导致 NaN）改为 `date=error`、跳过迁移，仍正常导出变异/比对结果。
+- **验证**：本地 Unit（raw/aligned/分派/TreeTime 失败降级）+ jsdom（解析、表格、日期校验、payload）+ 线上真实任务：`vgv_20261206_184659_0da6d5f7` 全阶段 done（TreeTime clock_sane / 3 states / 2 corridors）；低多样性 `vgv_20261206_184716_20f4e91e` 降级 done；线上页面与部署文件 md5 一致。
+
+## [2026-12-06] — 首页移除 Knowledge RAG 卡片（右侧 AI 助手已承担知识问答）
+
+- 右侧内嵌 AI 助手已提供 KB 问答模式（`/knowledge/query/stream`，带 [n] 引文），首页 “Knowledge & Support” 区不再重复展示 Knowledge RAG 卡片。
+- 完整知识库门户仍保留在 `/knowledge/`（导航 Knowledge & Support → Knowledge RAG，含对话历史、来源指标、评估与多源检索）；首页该分区保留 Literature Tracker / Supplementary Resources / Help & Documentation 三张卡。
+
+## [2026-12-06] — 语言切换：页面只显示单一语言（清除写死的中英对照）
+
+- **问题**：顶栏账号菜单等位置把「My jobs｜我的任务」直接写死在 HTML/JS 里，切换语言后仍中英并排；`data-i18n` 只覆盖带标注的静态文案，脚本拼接与动态插入的对照文案没有被切换。
+- **i18n v6.0 兜底**：`docs/i18n.js` 新增 `localizeTree()`——文本节点与 `title` / `placeholder` / `aria-label` 中的「English｜中文」「English | 中文」「English / 中文」按当前语言择一显示；` / ` 只在两侧分别为纯英文/纯中文时切分（不拆 `Potyviridae / Potyvirus` 这类拉丁学名），中间点 ` · ` 作为站内「标签 · 值」分隔不切（如 `病毒清单 · Solanum lycopersicum`）。原文缓存在节点上，切换语言重新选边；`MutationObserver` 覆盖 `innerHTML` / `textContent` / 标题属性等动态内容；`data-i18n` 元素选中的文案若仍含对照也会被清理；新增 `data-i18n-aria`。
+- **导航/首页**：`docs/lib/site-nav.js` 账号菜单、访客登录、跳转链接，首页顶栏账号菜单，Evolution 页账号条改为按当前语言单语渲染，并监听 `pvdb:langchange` 即时重绘；登录态与菜单展开状态保持不变。iframe 内不再注入语言浮钮，语言仍跟随同源 localStorage。
+- **全站清理**：Docking（`/docking/`、`/docking/wasm/`）、Relations（`/relations/`、`/relations/hosts/`、`/network/`）、Alerts / Regulatory、QPD、Country、Coverage、Evidence、Diseases（索引与 dossier 页）、Chem、Control、Help/UniProt、Phylo、History、Variants 落地页、VGV Showcase / 多序列页与三个迁移页的写死对照文案改为单语或 `data-i18n`；`data-i18n` 中文半边重复英文（SPS、WTO、Literature records、Wild / Other 等）一并修正。
+- **Virus Profile / Methods / miRNA / Explore**：`viruspage/app.js` 的 section 标题去掉「English + 中文副标题」双行，改为 `data-sec-en/zh` 单行并在 `pvdb:langchange` 时重绘；引用/术语弹窗、related 区块、Host 计数、缺失层列表等 20+ 处「英文 · 中文」改为 `L()` 单语。`viruspage/methods.html` 15 个章节标题合并为 `data-i18n`（保留编号）；`diseases/dossier.html` 的 tab、hero 计数、confidence 徽章与筛选提示单语化；`mirna/index.html` KPI 标签单语化；`/explore/` 卡片与症状 chips 去掉中文副标题，按页面 `lang="en"` 统一为英文。旧版 `variants/dashboard.html`（8k 行中文仪表盘）仍保留「中文 · 英文方法名」写法，未做自动切分——它是中文优先的 legacy 页，且不在 i18n 覆盖范围。
+- **验证**：新增 `tools/audit_i18n_mixed.py` 扫描 8,095 个 HTML；`node tools/test_i18n_pairs.js`、`test_site_nav_lang.js`、`test_index_account_lang.js`、`test_viruspage_landing_lang.js`、`test_i18n_pages.js`（35 个代表页 × en/zh）全部通过；`test_hosts_i18n.js` 67 通过、3 个既有 Loading 时序失败（用改动前 i18n 跑基线同样失败）。
+
+## [2026-12-06] — ORF & Protein Annotation 移入 Sequences & Structures；Identification 组更名 Analysis
+
+- **导航归位**：`ORF & Protein Annotation`（`/orfann/`）从 Identification 组移到 **Sequences & Structures**，排在 `Structures` 之前；子菜单里的 Reference Proteins / Protein Clusters 与 Reference 组重复，已去掉，保留直达 `/orfann/` 主入口。
+- **首页归位**：`Virus Annotation` 卡片从 Identification 分区移到 **Sequences & Structures** 分区（Virus-Evolution 之后）。
+- **组名调整**：`Identification & Annotation` → **`Identification & Analysis`（鉴定与分析）**。移出注释工具后，该组剩 Virus-Identify、SRA Monitor、Serratus Discovery、Workflow、Protein Annotation DB、NCBI Submission 等鉴定/分析/提交类条目，原名已不准确。
+- **页脚访客地图**：首页页脚 Global visits 右侧空白填入 **Visitor map（访客地图）**：读取 `/data/visitor_map.json` 的按国家 UV，用预生成的 SVG 世界轮廓着色（深绿=访问量高），悬停显示国家 + UV，下方列出 Top 3 国家并附 `Cite this database →`。世界轮廓由新增 `scripts/build_visitor_world_paths.py` 从 `docs/data/world.json` 生成 `docs/data/visitor_world_paths.json`（213 国，约 308 KB，Mercator / 1000×500 viewBox）；窄屏（≤1200 px）地图自动落在访问统计下方。
+- **机构/联系行紧凑化**：`世界卫生组织传统医学合作中心` 移到药用植物研究所中文名右侧，`北京市设施蔬菜创新团队` 移到中国农大植保学院中文名右侧（分隔线 + 小字），电话与邮箱并排一行；删除访客地图下方的 Top 3 / Cite 区块；页脚列宽改为 `1fr / 1.2fr / 1.7fr`，第三列左移并加宽，实验室名称 11.5px 单行不换行；行高收到 1.8，第三列 contact 与地图底边对齐。
+- **理由**：ORF 预测 + 蛋白注释是序列层分析，和 Sequence Features & RNA、Virus-Genetics、Phylogeny 同层；Identification & Analysis 保留“发现/监测/提交”工作流，两组边界更清楚。
+
+## [2026-12-06] — 症状鉴别并入 Virus Explorer → Symptoms
+
+- **入口合并**：独立 `/differential/` 不再单独存在。nginx 301 到 `/explore/symptoms/$is_args$args#differential`，`?host=` / `?symptoms=` / `?review=1` 查询参数原样保留；站点导航的 Symptom Differential、首页卡片同步指向整合后的锚点。
+- **页面整合**：`/explore/symptoms/` 在症状总览（分布图 + 症状表）下方、KPI 之后注入完整鉴别工具：宿主输入（Top 500 datalist）、按叶/茎/果/整株/潜伏分组的 51 个症状 chips（带计数）、包含待复核开关、Find candidate viruses、候选病毒结果表（排名/病毒/科属/宿主/命中症状/置信度/证据摘录/链接）。实现为 `docs/explore/differential.js` + `differential.css`，数据仍读 `docs/data/symptom_differential.json`（按需加载，约 5.8 MB）。
+- **无重复实现**：独立页的 `index.html` / `app.js` 归档到 `_archive/differential_merged_20261206/`，线上目录已删除并保留备份 `/opt/backups/differential_merged_20261206_161850/`；`38.symptom_differential/README.md` 更新地址与实现说明。
+- **深链/回归**：`/explore/symptoms/?host=Solanum%20lycopersicum&symptoms=mosaic#differential` 自动选中症状并返回 50 条候选；症状总览表行的 `Open` 链接改为带 `#differential` 的整合页；症状总览图/表仍正常。
+- **去冗余**：首页删除独立的 Symptom Differential 卡片；症状页删除鉴别工具上方的介绍卡（原统计卡改为查询面板内的一行 chips），锚点直接落在查询面板；首页 Virus Explorer 卡片徽标从 `10 dimensions` 改为 `Core`。
+- **验证**：`/differential/` → 301 `/explore/symptoms/#differential`；带参重定向保留 `?host=…&symptoms=…`；整合页 5 组 chips / 51 个症状、统计卡、结果表均通过浏览器实测。
+
+## [2026-12-06] — Explorer 退役：左侧筛选与 Data/Trends/Variation/Primers/Hosts/Vectors 移除
+
+- **入口收敛**：`/explorer/` 的 Dash UI 不再提供。nginx `location = /explorer/` 直接 301 到 `/explore/`；旧的单病毒深链保留语义：`?profile=` / `?ai=` / `?virus=<单物种>` → `/viruspage/?q=`，`?virus=a||b`（多物种）→ `/explore/`。`/explorer/_dash-*`、`/explorer/vgv-job`、`/explorer/whoami` 的后端保留，仅用于 `/virus/files/` 下载与 VGV job；页面层不再暴露左侧筛选与七个数据标签。
+- **导航/首页/帮助**：全站导航移除 Explorer 一级项与 Explorer Guide；首页移除 Explorer 卡片和 Dash 预取；404、命令面板、实体卡、网络页、Evolution 页、Virus Profile 的 Explorer 链接全部改到 `/explore/` 或 `/viruspage/`；Virus Profile 的“Explorer”入口改为“Explore dimensions”。
+- **VGV 路由**：`/tools/vgv` 不再 301 到 `/explorer/?tab=variation`，恢复为静态 VGV 工具页 `/tools/vgv/`；`/virus/` 兜底从 `/explorer/` 改为 `/viruspage/`。
+- **时间页**：`/explore/time/` 行不再外链 Explorer 年份筛选，统一用行内详情面板展示该时段的示例病毒。
+- **子页面导航卡**：10 个维度子页面顶部新增紧凑导航卡片条（10 张卡，当前维度高亮），桌面 5 列、≤1050 px 3 列、≤620 px 2 列；导航条移到页面标题之上，不再夹在 KPI 与图表之间；枢纽维度卡改为整张卡片可点击（`<a class="card card-link">`），不再只有底部 Explore 链接可点。
+- **命名统一**：入口名从 “Explore by dimension” 改回 **Virus Explorer**——枢纽标题、首页/帮助卡片、404、命令面板、Virus Profile 入口与子页面面包屑统一使用 Virus Explorer；结构仍是十个独立维度页。**顶栏不再单列 Virus Explorer 分组**（用户要求删除），入口保留在首页卡片、命令面板与直接 URL `/explore/`。
+- **验证**：`/explorer/` → 301 `/explore/`；`?profile=abrau-grapevine-associated-virus` → 302 `/viruspage/?q=…`；`?virus=Cucumber mosaic virus` → 302 `/viruspage/?q=…`；`?virus=a%7C%7Cb` → 302 `/explore/`；`/tools/vgv/` 200；`/explore/` 十页交互图正常。备份 `/opt/backups/explorer_retire_20261206_151758/plant-virus.conf`。
+
+## [2026-12-06] — 按维度探索：`/explore/` 十个子页面 + Explorer 首屏改为维度入口
+
+- **信息架构**：新增维度枢纽 `/explore/` 与十个子页面——国家、时间段、宿主、分子类型、节段/非节段、症状、科属、媒介、传播方式、管控方式。每个页面是全库聚合视图（图 + 可搜索/排序/导出表格 + 行下钻），数字背后回链到 `/viruspage/` 单病毒档案；科属页回链 `/taxa/`。单病毒的多模块内容不再承担“全库探索”的入口职责。
+- **数据层**：新增 `46.explore_hub/build_index.py`，从 `virus_directory.json`、`Plant_Virus_Full.Info.tsv`、`virus_host_range.tsv`、`symptom_differential.json`、`control_strategies.json`、`virus_vector_merged.json` 汇总 `docs/data/explore/explore_index.json`（0.6 MB）：203 个国家/地区、1908–2026 共 89 个有记录年份、3,482 个宿主、17 类分子型、6 类节段结构、51 个症状、82 科/215 属、224 个媒介、18 条传播路径、12 类管控策略。
+- **时间段总览**：`/explore/time/` 按 `Collection_Date`（缺失回退 `Release_Date`）统计记录量、新出现病毒、国家覆盖、完整基因组和优势科；表格支持按年 / 十年 / 五年切换，双轴图叠加记录量柱与新病毒曲线，行链接到 Explorer 对应年份区间。
+- **国家总览**：`/explore/countries/` 用 ISO-3 choropleth 复刻“每个国家关联多少病毒”的世界地图（185/203 个国家可上图），并列出记录数、检疫关联数、优势科与示例病毒；行链接 `/country/?iso3=`。
+- **页面实现**：`docs/explore/app.js` + `style.css` 共用一套原生渲染；Plotly 用本地 `/lib/plotly.min.js`（无 CDN）。10 个维度页共用同一模板，路径决定维度。导航新增一级分组 Explore（含十项子菜单），首页 Virus Profiles 区新增 Explore 卡片。
+- **交互图**：每个维度页都有独立的交互图，而不是同一张横条图换数据——国家=可缩放世界地图；时间段=记录量柱 + 新病毒曲线双轴图（带范围滑块）；宿主=属→种旭日图；分子类型=树图；节段=环形图；症状=记录×病毒气泡图；科属=科→属树图；媒介=目→种旭日图；传播=类别→路径旭日图；管控=极坐标柱图。均支持悬停读数、点击缩放/隔离。
+- **Explorer 联动**：`/explorer/` 首屏新增默认 `Explore` 标签，读取同一份索引渲染九张维度卡；顶部另有多物种提示条与 Compare 标签。多病毒检索时 `Variation` / `Primers` 不再静默只显示一个物种：分别增加“变异数据可用性”和“引物覆盖度”对照表，并说明 MSA/引物是单物种视图；`Compare` 标签提供逐病毒 Records/Years/Countries/Hosts/Vectors/Primers/Complete/Length 对照与单病毒深链。
+- **口径**：国家来自 GenBank `Geo_Location` 去子区；分子类型优先 `Molecule_type`，缺失回退 `virus_directory.genome`；节段只认反复出现的 `RNA1/DNA-A/L/M/S` 标签（阈值 `max(10, 0.5%)`），避免 TMV 因一条 `RNA3` 被误判；传播方式可重叠，跨维度求和不等于全库去重数。
+- **验证**：本地静态服务逐一打开 11 个 `/explore/` 路由（枢纽 + 10 维，200、无 JS 错误）；国家地图、时间段年/十年/五年切换、宿主/分子型/节段/症状/科属/媒介/传播/管控表格与搜索、排序、rank 过滤、行详情、CSV 均通过浏览器实测；Explorer 本地实例默认落在 Explore 标签且十张卡数字与索引一致。
+
+## [2026-12-06] — ScanFold 收进 Sequence Features & RNA（导航 + 首页卡片）
+
+- **信息架构**：导航里 `/scanfold/` 从组内一级项降为 Sequences & Structures → Sequence Features & RNA 的三级子菜单（RNA Structure Browser / ScanFold）；首页保留 ScanFold 独立卡片（用户要求恢复），`/features/` 总览再加一个工具入口，两处都可到达 `/scanfold/`。
+- **`/features/` 入口**：总览卡下方新增「ScanFold 在线工具」卡（区分数据库预计算层与任意序列运行，链接 `/scanfold/`）；每条记录的 ScanFold 统计说明、逐窗接口失败提示都补了工具页链接。
+- **保留独立路由**：`/features/` 是分类树驱动的数据库浏览（sticky 350 px 树 + 详情列），`/scanfold/` 是任意序列提交的运行页（全宽 canvas / 表格 / forna）；合并会把两种交互塞进同一详情列，并让 1,500 行页面再背一套运行逻辑。工具页顶部已有返回 `/features/` 的链接。
+- **验证**：本地静态服务 + Chromium 渲染 `/features/` 新卡片与 `/scanfold/` 链接正常，页面无 JS 错误；导航三级菜单 hover 可见 ScanFold；首页 `/scanfold/` 卡片计数 1（markup 与 HEAD 一致）。
+
+## [2026-12-06] — 全站统一任务中心（pvdb_jobs 注册表）
+
+- **参考 ICTV-Drupal 的中心化 job 模型**：ICTV 用一张 `job`/`job_file`/`v_job` 表存 jobUID、userUID、状态与结果，TaxaBLAST 按 jobUID 查询，匿名用户也有 pseudo-UID，结果 30 天删除。本项目落地为共享模块 `tools/pvdb_jobs.py`：每个工具创建/更新任务时写一行元数据（service / job_id / owner / user_uid / title / status / message / url / public / meta），结果文件仍留在各工具自己的目录；注册表 `/opt/plant_virus_db/job_registry/jobs.sqlite`（目录 0777、文件 0666，DELETE journal，root 与 pvdb-evo 均可写；90 天清理）。
+- **统一任务中心 `/task-center/`**：公开页面，访客凭 `pvdb_guest` cookie 看本浏览器任务，登录账号按 `user_uid` 跨设备汇总；统计卡（Total / Queued-running / Completed / Failed）、服务/状态/关键词筛选；每行显示服务、标题、完整 job UID、状态、创建时间、Open；`public` 任务显示「可分享」+ Copy link。入口：首页 Task Center 卡、全站导航 Sequences & Structures → Task Center、账号菜单、`/account/` 侧栏。
+- **接入 8 个工具**：TaxaBLAST（public）、Virus-Evolution、Virus-Identify/Metabuli、Primer Design、Fold Web、Docking、ORF Annotation、NCBI Submission。各工具原 job id/状态/结果页不变，只多写注册表；TaxaBLAST 的 `?job=<uid>` 仍可跨浏览器打开，其它工具链接通常需要当前浏览器/账号。
+- **旧任务回填**：TaxaBLAST 8 条、Evolution 12 条已入注册表；Primer/Fold/NCBI/ORF/Docking 的旧任务多数早于 SSO、没有 owner/user_id，无法归属，未回填（新任务开始进入）。
+- **验证**：本地注册表/中心测试覆盖多服务、过滤、访客/账号、新访客 cookie；线上新建 Primer（2 条引物，completed）、ORF（1 genome，2.0 s）、Metabuli（600 bp，done）、TaxaBLAST（600 bp，complete）任务均正确注册并在 `/task-center/` 出现；TaxaBLAST 行有 Copy link，公共任务跨浏览器可读；qq 账号在中心看到其 2 条 Evolution 任务；测试任务已清理。首页 markup 5 passed。
+- **运维**：nginx `= /task-center` + `^~ /task-center/`（pvdb_api 120 r/min）；8 个服务重启后全部 active；注册表当前 20 行（TaxaBLAST 8 + Evolution 12）。备份 `/opt/backups/job_center_20261206_135346`、`/opt/backups/job_center_services_20261206_135642`。
+
+## [2026-12-06] — TaxaBLAST 任务中心：访客可提交 + 可分享 job UID
+
+- **参考 ICTV TaxaBLAST 的 job UID 模型**：`https://…/taxablast/?job=<uid>` 可直接粘贴到任意浏览器查看；GET `/api/jobs/<uid>`、`result.json`、`files/<name>`、`download.zip` 按不可猜测的 UID 公开只读，不再要求创建者的访客 cookie/账号；响应中移除 `owner` / `user_uid`。提交仍按访客/登录账号限流（nginx 6 r/min + 登录每日 50）。
+- **任务中心 UI**：`2. 任务与结果` → `2. 任务中心`；卡片显示任务名称（可选 `name`，默认第一个文件名）、完整 UID、提交时间、用时、引擎、参考库/程序、保留到期日；新增「复制链接」；提交后地址栏同步 `?job=<uid>`；打开链接时自动加载并高亮；未知/过期链接显示友好提示；「清除本机记录」只清 localStorage，不影响服务器结果。
+- **API/DB**：POST 接受 `name`（≤200）；GET job 增加 `duration` / `expires_at` / `backend` / `engine`；`/api/health` 增加 `retention_days` / `max_jobs`；`jobs` 表增加 `name` 列（启动时自动迁移，旧任务回退到第一个文件名）。
+- **线上验证**：既有 job 无 cookie 公开 GET **200**、无 `owner`/`user_uid`；未登录提交 600 bp 序列（`E2E guest job`）**6.7 s** 完成、5 条命中；在**无 cookie 的新浏览器**打开 `?job=<uid>` 可查看命中表 / CSV / JSON / ZIP；复制链接为干净的 `?job=<uid>`；测试任务已清理（剩余 8 个）。
+- **磁盘**：清理 `/tmp` 陈旧构建产物 + dnf/journal 缓存，释放约 2.1 GB（1.7 GB → 3.8 GB），TaxaBLAST 提交恢复（`MIN_FREE_BYTES` 2 GB）。
+- **部署备份**：`/opt/backups/taxablast_jobcenter_20261206_133446`（DB 快照 + 旧 app.py / 模板 / app.js / style.css）。
+
+## [2026-12-06] — `1771182368@qq.com` 降为普通用户
+
+- **根因**：`/etc/plant_virus-db/admin.env` 的 `VGV_ADMIN_EMAILS=1771182368@qq.com` 让该账号每次登录都被自动提权为 admin，首页账号位/站内导航因此出现 Admin 徽标。
+- **处理**：从 `admin.env` 删除 `VGV_ADMIN_EMAILS`（备份 `/opt/backups/admin.env.bak_20261206_125913`）；数据库 `users.role` 由 `admin` 改为 `user`；重启 `vgv-jobs`。唯一管理员为独立的用户名 `admin`。
+- **单管理员策略（代码级）**：`/admin/users` 的 Make admin 只在 0 个管理员时出现；POST 提权在已有管理员时返回 `only one administrator is allowed`；`VGV_ADMIN_EMAILS` 自动提权、注册建号、`admin` 用户名建号也都加了 `count_admins()==0` 门槛，无法再出现第二个 admin；最后一个管理员仍不可降级/禁用/删除。
+- **头像标识**：首页 / 站内导航 / console 的账号头像从“邮箱首字符”改为角色字母——管理员 **A**、普通用户 **U**。数字开头的邮箱不再显示 `1`（原来极易被误认为通知数/消息数）；qq 账号显示 `U`，`admin` 显示 `A`。
+- **检索框自动填充防护**：Chrome 会忽略 `autocomplete="off"`，把保存的登录邮箱自动填进病毒检索框（如 `/viruspage/` 的 `#landing-q`、`/mirna/`、`/variants/dashboard.html`、regulatory 镜像页）。site-nav 内置统一守卫：只针对 search/text 检索框，初始 `readonly` 阻止填充、聚焦解锁，300/1500 ms 清除 `:-webkit-autofill` 值；登录/注册的 `email`/`password` 输入不受影响。无 site-nav 的 6 个页面额外引入 `/lib/autofill-guard.js`。备份 `/opt/backups/autofill_guard_20261206_131444`（site-nav）、`/opt/backups/autofill_pages_20261206_131815`（6 个页面）。
+- **验证**：qq 账号登录 `whoami` 返回 `role=user, is_admin=false`，`/admin/` → 302 `/admin/login`、`/account/admin-token` → 403，首页/console 无 Admin 徽标、菜单无 Admin console、侧栏无 Administration；原有 2 个任务保留。`admin` 账号仍为唯一 admin（`count(role='admin')=1`），`/admin/` 200。线上尝试把 qq 提权 → 302 `?error=only+one+administrator+is+allowed`，DB 仍为 `admin=admin / qq=user`；`/admin/users` 无 Make admin 按钮。测试 `tests/test_account_auth.py` 21 passed（新增单管理员与 bootstrap 门槛用例）。备份 `/opt/backups/single_admin_20261206_130632`、`/opt/backups/role_avatar_20261206_130915`。
+
+## [2026-12-06] — 全部修复：单行导航、单设备登出、重启零 502
+
+- **导航单行**：site-nav 在 1366–1599 px 折成两行的问题修复——断点 860→1380（≤1380 走汉堡抽屉，同时修掉抽屉里 `brand` 被 `#pvdb-nav>a` 隐藏、搜索 `display:none` 被后面的基础规则覆盖两个旧 bug）；1381–1599 走单行紧凑样式（图标搜索 + 分组按钮 6×12 px/12.5 px + 品牌 14 px + 访客标签 "Sign in"），≥1600 保持原样。实测 1440/1381 → 50 px 单行，1380/1280/1024 → 56 px 抽屉，横向溢出 0。
+- **单设备登出**：`/account/logout` 只清当前浏览器的 Flask session + SSO cookie，不再撤销该账号的其他设备；改密、禁用、管理员重置仍通过 `revoke_sessions` 全设备撤销。实测同账号 A/B 两个会话，A 登出后 A=logged_out、B 仍登录。
+- **重启零 502**：`app.py` 把 META / REF_META / REF_INDEX / INDEX / 序列索引从 import 期移到后台 warm-up 线程（导入 3.6 s→0.6 s，本机），请求用 `_DATA_READY` 等待（`/health` 最多 10 s），worker 在数据就绪前不领任务；新增 `tools/vgv_jobs/vgv-jobs.socket`（systemd socket activation，监听 socket 由 systemd 持有），服务重启期间 nginx 连接排队而不是 connection refused。实测 3 次 `systemctl restart` 后立即请求均 200（等待 7–8 s），连续 45 次重启窗口请求 0 个 5xx。
+- **回归**：`tests/test_account_auth.py` 19 passed（新增 single-device logout），`test_job_access.py` 7 项通过；线上 `/health` 返回 `ready=true, tracks=54, ref_accessions=213677, sequences=210738`。
+- **测试修正**：`tests/test_homepage_markup.py::test_taxa_card_layout` 仍断言旧的 MSL41 子集数字（42 科 / 200 属 / 2,637 种），而 `bdbda66c1` 起首页 Virus Taxonomy 卡片已改为 `/taxa/` 默认 scope（81 科 / 215 属 / 5,512 种）。测试已对齐当前默认口径并加注释，`test_homepage_markup.py` 5 passed。
+- **部署备份**：`/opt/backups/nav_onerow_20261206_100349`、`/opt/backups/startup_fix_20261206_100719`、`/opt/backups/socket_activation_20261206_100811`。
+
+## [2026-12-06] — 账号/登录复审：安全加固、限流修正与回归测试
+
+- **开放重定向**：`safe_next` 现在对 `next` 做一次百分号解码后校验——只接受本地绝对路径，拒绝 `//host`、`/\host`、`%5C`/`%2F%2F` 变体、绝对 URL、`javascript:` 与控制字符；`signed_in` 保留原查询串。
+- **会话**：登录成功先 `session.clear()` 再写入 `uid`（防会话固定、清掉旧 `admin` 标志）；`/account/logout`、`/admin/login` 同样重置会话；`/admin/login` 的密码比较改为 UTF-8 bytes，非 ASCII 密码不再 500。
+- **CSRF**：`/account/*` 与 `/admin/*` 的 POST 增加同源 `Origin` 校验（同主机放行、跨站 403；无 Origin 的旧客户端/curl 交给同站 Cookie 规则）。`SameSite=Lax` 仍为第一层。
+- **输入上限**：邮箱 ≤254、密码 ≤256（登录/注册/改密；超长直接走通用错误，不做 PBKDF2）；未知账号也做一次 dummy PBKDF2，消除账号存在性时间差。
+- **`admin` 不再是“每次登录强制重置”**：仅首次创建（role=admin）；之后改密/降级/禁用由 `/admin/users` 管理并生效，`VGV_ADMIN_PASSWORD` 保留为 break-glass 口令（禁用账号即使知道 bootstrap 密码也不能登录）。
+- **账号管理员可审计私有任务**：`_can_access_job` 在 owner / 密码管理员之外，允许 `users.role='admin'` 的账号读取任意未发布 job（与 /admin 控制台同权）。
+- **限流修正（nginx）**：`/account/whoami`、`/account/admin-token` 被 site-nav 与 mode.js 每页调用，原来共用 `pvdb_auth` 30 r/min，正常浏览会把会话探测打成 503（线上 03:21 日志实锤）。新增 `pvdb_session` 120 r/min + burst 30 的精确 location；登录/注册/改密仍在 30 r/min 的 `pvdb_auth`。
+- **回归测试**：新增 `tests/test_account_auth.py`（18 passed），覆盖 admin 独立身份、邮箱账号隔离、7 类恶意 `next`、本地回跳、会话轮换、跨站 POST、禁用管理员、角色门禁、改密 + bootstrap 口令、非 ASCII 密码、超长输入、游客任务认领。
+- **线上验证**：`admin` / `1771182368@qq.com` 两个独立管理员各自 whoami 与任务列表正确；无 Cookie 访问私有 job → 403，owner/账号管理员 → 200；恶意 `next=/%5Cevil.example` → `/account/`；跨站 Origin → 403；非 ASCII 密码 → 200 而非 500；连续 30 次 `/account/whoami` 全 200；`/account/admin-token` 管理员 200。备份：`/opt/backups/review_hardening_20261206_031910`、`/opt/backups/unicode_fix_20261206_032610`。
+
+## [2026-12-06] — 账号页导航、登录回跳与 `admin` 用户名
+
+- **用户名 `admin` 可登录（独立账号）**：`/account/login` 的标识符从 `type=email` 改为 `text`（Email / admin username）；`admin` + `VGV_ADMIN_PASSWORD` 首次登录在 `users` 表创建**独立**管理员账号（`email=admin, role=admin`，密码 hash 与 bootstrap 密码同步），有自己的任务历史，与邮箱账号（含 `1771182368@qq.com`）互不合并；`/admin/users` 可查看/改密/禁用。`/admin/login` 应急密码不受影响。
+- **登录回跳**：首页、`site-nav.js` 账号位、Evolution 页账号条、`/account/` 未登录跳转都带 `next=<当前页>`；从首页 Sign in 登录后回到 `/`（平台导航页），不再一律落到 `/account/`；直接打开 `/account/` 时仍回到 `/account/`。`signed_in` 同时保留原查询串。
+- **导航补齐**：`/account/`、`/admin/`、登录/注册页注入 `/lib/site-nav.js` 全站导航（console 页保持普通流，不破坏原 sticky 几何；隐藏重复账号胶囊）；console 顶栏品牌与侧栏新增 **Platform home｜平台首页** → `/`，侧栏保留 Virus-Evolution；`main` 增加 `id="main"` 供 skip link。
+- **首页账号位统一**：`docs/index.html` 顶栏不再并排显示“邮箱 / Admin / Sign out”三个胶囊，改为与 console 一致的单个账号菜单（Admin 徽标 + 首字母头像 + 邮箱 + 下拉：My jobs / Change password / Admin console / Sign out）；访客仍为单个 Sign in / Register，≤760 px 收起邮箱只显示 Account。
+- **登出**：`/account/logout` 由 `/tools/evolution/` 改为回平台首页 `/`。
+- **验证**：本地 Flask test client 覆盖 admin 独立账号登录/邮箱账号登录/管理员密码会话/`next=/` 回跳共 6 组断言；线上 Playwright（1440/390 px）首页 Sign in → 登录 → 回 `/`、`admin` 登录显示 `admin`（Administrator）且 qq 账号登录显示 `1771182368@qq.com`（两者任务互不合并）、首页账号位为单个下拉菜单、`/account/` 与 `/tools/evolution/` 的 `#pvdb-nav` 可见、0 pageerror；线上已重启 `vgv-jobs`，备份 `/opt/backups/account_alias_20261206_030512`（账号脚本）与 `/opt/backups/home_acct_20261206_030850`（首页）。
+- **部署提醒**：Evolution 页只回写账号入口两行（本地该文件还有未发布的 WIP，未整文件覆盖线上）。
+
+## [2026-12-06] — Evolution 全库序列数据库页 + AI/引物/结构入口
+
+- 新增 `/tools/evolution/database.html`：全库 21 万+ accessions 的筛选表，支持 keyword（accession / ICTV 名 / 常见别名 / 宿主 / 国家）、物种、科、国家、宿主、年份区间、完整度、片段过滤，列头排序、分页（50–500 行/页）、URL 深链。CSV 导出分「当前筛选」与「全表」两种。
+- 后端 `tools/vgv_jobs/sequence_index.py` + `GET /sequences`、`GET /sequences/facets`：复用 `Plant_Virus_Full.Info.tsv` 与 `acc_species.tsv`，服务端分页/排序/流式 CSV；别名来自 `data.json`（如 tobacco mosaic → Tobamovirus tabaci）。`/health` 增加 `sequences` 计数。
+- Evolution 页 Ref virus 操作区新增 **AI Summary / Primer library / Structure atlas** 三个按物种深链的入口（`/viruspage/?q=…#ai`、`/primers/search?q=…`、`/structures3d/atlas/`）；保守窗口卡补 Detection primers 库入口；步骤条右侧新增 Database 全库入口。
+- 单测 `tests/test_sequence_index.py`（5 passed，合成数据覆盖别名、筛选、分页、CSV BOM、facets）。
+- 线上下发：备份 `/opt/plant_virus_db/backups/evolution_db_20261206_014207/`，重启 `vgv-jobs`；`/health sequences=210738`，`database.html` 200，`/sequences` 与 facets 200，CSV `Content-Disposition` 正常；Playwright 线上 0 pageerror，筛选 1,527 条 / 深链恢复 44 条均正常。
+
+## [2026-12-06] — 镜像官方 VHIRPrimerLab 浏览器构建（/tools/vhir-app/）
+
+- 按上游 GitHub Pages `/VHIRPrimerLab/app/` 逐字节镜像 41 个文件（23 MB）：Pyodide 0.27.7、Biopython/numpy/micropip/packaging、MAFFT wasm、primer3 与 vhirprimerlab wheel；**未修改**，保留 GPL-3.0 `LICENSE` 与 `SOURCE.md`（上游 commit `737bd84`）。
+- 线上 Playwright：页面加载 → 24 genomes 示例 → 10 amplicons 全部覆盖，11.1 s，0 pageerror；序列完全在浏览器内运行。
+- `/primers/vhir` hero 增加 “Official in-browser build ↗” 链接；服务器端实现与 GPL 镜像互相独立。
+- 部署位置 `docs/tools/vhir-app/`（nginx 静态），许可证与来源说明同目录。
+
+## [2026-12-05] — VHIR Web App 补齐 best match / Excel / 来源标注
+
+- `/primers/vhir` 新增 **Find the best match**：以上游 `organisms.json` 的 6 条 catalogue + NCBI 名称检索命中为候选，按 21-mer 包含度排序选参考注释；实测 TMV 示例 → PV916762.1（100% shared，4 CDS）。
+- Check my primers 支持 **.xlsx**：stdlib `zipfile + ElementTree` 解析首个 sheet（无 openpyxl 依赖），自动转成 name/forward/reverse 文本；CSV/TSV/纯文本照旧。
+- 页面 hero 增加 **VHIRPrimerLab 源码 / 方法** 链接（GPL-3.0 归属）。
+- 新增 API `/api/vhir/best-match`、`/api/vhir/primers-parse`；README 同步。已重新部署 primer-web（自动 `.bak_deploy_*` 备份）。
+
+## [2026-12-05] — VHIRPrimerLab 完整 Web App 上线（/primers/vhir）
+
+- 按上游 Web App 完整复刻三条工作流（未复制其 GPL 前端/WASM 代码，全部走服务器端 CLI）：**Design primers**（全基因组双池平铺 / Advanced 指定区间）、**Pick by gene**（已知物种 / NCBI 注释 / GenBank + 点击基因平铺）、**Check my primers**。
+- 后端 `run_vhir_job()` 支持 `tile` / `regions` / `genes` / `check` 四种模式与完整参数（reference_id、Tm/GC/长度、错配与 3′ 窗口、简并、reaction conditions、background FASTA、aligner）；`DesignJobManager` 新增 `fasta_text` / `options` / `primers_text` / `background_bytes` 与 `_run_vhir_locked`；regions 解析 `pairs.tsv`，check 解析 `check.tsv`。
+- 新页面 `static/vhir.html`：Basic/Advanced 参数、物种检索、NCBI E-utilities 检索与 GenBank 注释、基因图（同位重叠自动分行）、双池覆盖图、结果表、原始文件下载；`/consensus` 302 → `/vhir`，首页入口保留。
+- 新 API `vhir_routes.py`：`/api/vhir/submit|status|results|download`、`species`、`species-fasta`、`ncbi?q=`、`ncbi/<acc>`、`genbank`（GenBank 解析 + 磁盘缓存，10 条命中）。
+- 线上 Playwright 四模式实测：tile 4 seqs→5 amplicons、regions CP:1-480→5 pairs、check 1 pair 100%、genes（4 TMV 基因组 + OP525281.1 注释）→10 amplicons；下载 200；1440px / 390px 无横向溢出、0 pageerror；测试 job 已清理。
+- 部署：`deploy_prod.sh` 增传 `vhir_routes.py` 与 `static/`；备份 `step5_web_server.py.bak_fix_20261205_234442`、`vhir_routes.py.bak_deploy_20261205_234428`。
+
+## [2026-12-05] — 新增独立 Consensus 页面（VHIRPrimerLab）
+
+- `/primers/consensus`：独立入口页，复用 `/primers/design` 表单但锁定 CONSENSUS 模式；隐藏 Prod Min/Max（平铺自动推导长度），按钮加宽，hero 改为 "Consensus Primer Design"。
+- `CONSENSUS_TEMPLATE` 由 `DESIGN_TEMPLATE` 在导入时派生（断言替换，避免复制 30KB 模板）；`design_web_routes.py` 注册 `/consensus`；首页 Quick Access 增加入口。
+- 与 LAMP 页的区别：`/primers/lamp` 是 21,740 套预计算 LAMP 的浏览库；`/primers/consensus` 是按需计算工具，无预计算库。
+- 线上 Playwright：`/primers/consensus` 单模式下拉、Amplicons、4 条示例 → 5 条扩增子 100% 覆盖；`/primers/design` 仍保留 6 种模式；首页入口存在。
+- 已部署（备份 `step5_web_server.py.bak_fix_20261205_230144`）；测试 job 已清理。
+
+## [2026-12-05] — Consensus 模式示例与长度预检修复
+
+- 问题：`/primers/design` 自带 TMV 示例是 2 条不同区段/长度（597/323 bp）的 PCR 示例；切到 Consensus 后 VHIR 默认 ±10% 长度过滤把两条都丢掉，页面直接抛出工具日志。
+- 后端 `_design_consensus_vhir` 增加预检：<2 条或 ±10% 内不足 2 条时返回可操作错误（列出长度、建议同段序列或改用 PCR）；VHIR 的 `N too large` / 长度过滤错误翻译为简短提示；`ValueError` 不再带异常类名前缀。
+- Consensus 模式新增专用示例：4 条完整 TMV 基因组（OP525281.1 / OR820564.1 / LC612823.1 / LC846392.1），`Load TMV Example` 在 Consensus 下自动加载 4 条全长（25,601 bp），PCR 模式仍用原 2 条示例。
+- 实测：示例 4 seqs → 5 amplicons、全部 100% 覆盖、生成图/表正常；597/323 组合返回友好错误；短 CP 480 bp 选 5 amplicons 时提示 `N too large: … use at most 2 — lower the Amplicons value`。
+- 已部署并重启 primer-web（备份 `step5_web_server.py.bak_fix_20261205_225628`）；测试 job 已清理。
+
+## [2026-12-05] — Phylogeny 页面增加序列输入、参考面板、MUSCLE 比对与 NJ 建树
+
+- `/tools/phylo/` 新增 **Build a tree from sequences**：输入 FASTA → 选择科/属 → 从参考面板随机抽 N 条 → 合并 → MUSCLE 3.8 wasm MSA → gap trim（≥80% 非 gap）→ NJ（p-distance）→ Archaeopteryx 可视化；可下载 trimmed alignment。
+- 参考面板由 `Plant_Virus_Ref.fasta + Plant_Virus_Ref.Info.tsv` 预生成：47 科 / 245 属 / 8,475 条，按属拆分为 `refs/<family>__<genus>.fasta`（约 39 MB），浏览器只拉取选中的属。
+- 基因块上的 `gene.product` 现在全部标注短名（RdRp/Hsp/CPm/CP/Hel/MTase/Exo/MP/p6/p8）；窄块用短码 + 压缩字距，hover 仍显示完整 product 与坐标。demo 141 个基因共 119 个标签，线上复测无 pageerror。
+- **FastTree 2.1.11 wasm 已接入**（`hyphaltip/phylo-fasttree-wasm`，wasm-bindgen 0.2.100 web target，单精度）：默认 `-nt -gtr -gamma -quiet`，NJ 保留为 fallback；3 序列线上实测 `FastTree GTR+Gamma` 正常。
+- **trimAl 1.5.1 wasm 已接入**：使用 BioChef 的 `biochef-plugins-trimal.trim:1.5.1-bc.1` OCI 构建（Emscripten 4.0.18），默认 `-gt 0.8 -st 0.005`，与 MMPV 流程一致；`Gap filter only` 保留为 fallback。
+- 线上 `/tools/phylo/` 已冒烟：47 科目录、3 序列 MUSCLE+FastTree、MUSCLE+NJ、1 条参考合并建树、demo 蛋白名 17 个，无 pageerror。
+- **全面回归**（本地 + 线上）：demo 17 个蛋白名标签、控制卡/树卡等高 858px、3 序列建树连续两次、上传简单 Newick、demo tree+overlay、非法 Newick/JSON、1–2 条参考合并建树、空输入、N=999 上限、390px 移动端（overflow=0）、alignment 下载锚点；`pageerror=0`、`NaN SVG=0`。
+- 回归中修掉：Clear 未 destroy 旧 viewer、换树沿用旧 overlay、非法 Newick 仍显示“Tree loaded”、参考科属切换后仍保留旧 refs、重复 sanitized 标签、下载链接未挂 DOM。
+
+## [2026-12-05] — 账号与管理员统一：取消独立“用户/管理员模式”身份
+
+- **统一模型**：游客 → `user` → `admin` 三种状态全部由 `/account` 登录态决定；`users.role` 新增（SQLite 原地迁移）。管理员授权来自 `VGV_ADMIN_EMAILS`（登录自动提权）或 `/admin/users` 的 Make admin；最后一个管理员禁止降级/禁用/删除。
+- **入口收编**：`/admin/` 同时接受账号会话（`role=admin`）与旧 `VGV_ADMIN_PASSWORD` 应急密码；账号菜单新增 Admin console。USER/DEV 胶囊彻底移除——`docs/lib/mode.js` v3 先查 `/account/whoami`：游客/普通账号固定 user 视图，管理员登录后直接 dev 视图（`.dev-only` 显示），不再有可点击的用户/管理员切换；`?mode=dev` 对非管理员失效。
+- **去掉二次密码**：新增 `GET /account/admin-token`（仅管理员），把跨服务 `PVDB_ADMIN_TOKEN` 下发给前端 sessionStorage，DEV 视图不再要求再输一次页面密码；未配置 token 时保留原密码框回退。
+- **页面重做**（信息架构参考 shadcn-admin，视觉沿用站内风格：深蓝→青绿渐变顶栏、浅色侧栏、绿色主按钮、浅底卡片；新增 `tools/vgv_jobs/ui.py` 设计系统）：`/account/` 改为顶栏账号菜单 + 侧栏 + 统计卡 + 搜索/状态筛选 + 紧凑任务表；`/account/password`、登录/注册页统一卡片式；`/admin/` 与 `/admin/users` 改为同一套侧栏后台，任务页补 Cancel 条件显示、时间格式化、磁盘路径省略，用户页补角色/状态徽章与 Reset/Make admin 行内菜单。
+- **头像菜单**：`site-nav.js`、首页与 Virus-Evolution 页的账号位合并为单个用户菜单（My jobs / Change password / Admin console / Sign out），修复截图中 “Sign in / Register” 与 “USER” 并排出现的问题。
+- **搜索框防 autofill**：Chrome 会忽略 `autocomplete=off`，把账号登录保存的邮箱自动填进首页第一个文本框（截图中的 `1771182368@qq.com`）。`#gsq` 现在初始 `readonly`，点击/聚焦/按键时解锁，并在 300ms/1500ms 清掉 `:-webkit-autofill` 残留值；`mode.js` 在 `/account/whoami` 不可达且本会话无 dev token 时也隐藏 USER 胶囊。headless 验证：初始 `readonly=true`，mousedown 后 `false`，无账号服务时胶囊数 0。
+- **部署**：`vgv-jobs.service` 增加可选 `EnvironmentFile=-/etc/plant_virus-db/admin.env`；`VGV_ADMIN_EMAILS=1771182368@qq.com` 已写入该文件。**已于 2026-12-05 23:35 发布到 39.106.101.94**（备份 `/opt/backups/account_unify_20261205_233555.tar.gz`、unit 与 admin.env 同目录）；`systemctl daemon-reload && systemctl restart vgv-jobs` 后 `/health` 200，线上 `mode.js` v3.0、`site-nav.js` 引用 `mode.js?v=3`、`/account/login` 与 `/admin/login` 均为新 UI，`users.role` 迁移完成，进程环境含 `VGV_ADMIN_EMAILS` / `PVDB_ADMIN_TOKEN`，10 个部署文件 md5 回读一致。
+- **验证**：Flask test client 覆盖游客/普通用户/环境变量提权/账号后台上传 token/密码会话/最后管理员保护/任务删除与空状态共 21 项全部通过；headless Chrome 截图检查账号、任务、用户、安全、登录五页布局。
+
+## [2026-12-05] — Primer 子站视觉全面对齐主站
+
+- `4.virus_primer/step5_web_server.py` 的 `BASE_TEMPLATE` 统一到主站设计语言：加载 `/lib/design-tokens.css`，统一字体/底色/标题色、1440px 容器、白色卡片（12px 圆角 + 轻阴影）、主蓝/青绿按钮、表单焦点、navy 表头、状态色与 alert 软色；移除 Bootstrap 深色页脚，改由 `site-nav` 注入全站学术页脚（导航版本同步 v10）。
+- 首页/LAMP 的绿色 `bg-success` 首屏改为 `.pvdb-hero` 主站蓝绿渐变；搜索页补同款 hero，筛选条改成白色 `.pvdb-filter` 卡片；设计页补 hero，并修正 Design Mode 下拉宽度（col 2→3）。
+- Consensus 模式 UI 同步验证：`Amplicons` 标签、Prod Min/Max 禁用提示、结果表「覆盖」列；线上 Playwright 实测 4 seqs → 5 amplicons、100% 覆盖，测试 job 已清理。
+- 移动端：≤860px 隐藏 site-nav 搜索胶囊（原样式被后置规则覆盖，390px 下横向溢出 26px），修后 390px 页面 `scrollWidth == innerWidth`、无 pageerror。
+- 已部署并重启 primer-web（备份 `step5_web_server.py.bak_fix_20261205_223531`）；首页/搜索/设计/LAMP/browse 均 200，页脚仅一条全站页脚。
+
+## [2026-12-05] — 在线引物设计新增 VHIRPrimerLab 共识引物模式
+
+- `4.virus_primer` 的 `/primers/design` 新增 **Consensus Primers (VHIRPrimerLab)**（`mode=CONSENSUS`）：`primer_design_service.design_from_sequences` 在进入 primer3/step2 前分流到外部子进程；VHIRPrimerLab 自行 MAFFT 比对，逐序列校验 3′ 错配，按保守位点双池平铺 N 个扩增子（支持 IUPAC 简并）。
+- 结果映射到现有表结构：`Fwd/Rev_Seq`、Tm/GC、`Product`=amplicon_len、`Fwd_Start/Rev_Start` 取自 `scheme.bed`（1-based）、`Pool`/`Coverage_Pct`/`Tile_ID` 保留；`Penalty` 定义为 `100 - coverage`。页面新增覆盖列与 `Amplicons` 标签，JSON/TSV/FASTA 导出沿用。
+- 运行时：`PVDB_VHIR_PYTHON`（默认 `/opt/plant_virus_db/vhirprimerlab-venv/bin/python`），超时 `PVDB_VHIR_TIMEOUT`（默认 900s）；子进程 PATH 自动补 conda 的 `mafft`（primer-web 的 systemd PATH 不含 conda）。GPL-3.0 工具仍为独立 venv，未并入仓库源码。
+- 服务器实测（/tmp 独立副本）：`_design_consensus_vhir` 4 seqs→3 amplicons 1.4s、`design_from_sequences(mode=CONSENSUS)` 3 seqs→2 amplicons 1.3s；本地 `py_compile` 通过。
+- 已用 `deploy_prod.sh` 部署并重启 `primer-web`（线上备份 `step5_web_server.py.bak_fix_20261205_221820`）；线上 E2E：`/design` 页面含 CONSENSUS/VHIRPrimerLab，上传 4 seqs → 2 条 VHIRPrimerLab 扩增子（804 bp，coverage 100%，坐标 8/791），JSON/TSV 导出正常；冒烟 job 已清理。
+
+## [2026-12-05] — SDT 彻底移除树展示，与 Phylogeny & Synteny 分离
+
+- SDT 删除 Guide Tree / Identity Dendrogram 卡片、UPGMA 绘制与 Tree Zoom/Labels/Label size 控件；SDT 只保留 identity 矩阵、聚类阈值与比对视图。
+- `Matrix order` 的 NJ 改标为 **NJ order (display only)**，明确只用于矩阵行列排序，不是建树。
+- 真正的系统发育树与共线性统一走 `/tools/phylo/`（Newick 展示，不在 SDT 内做 FastTree/NJ 推断）。
+- 线上 SDT `v=20261205aa`，示例 45 对、2.2 s，无 pageerror。
+
+## [2026-12-05] — 新增 Phylogeny & Synteny（Archaeopteryx.js），与 SDT 分离
+
+- SDT 的 UPGMA 树改名为 **Identity Dendrogram**，明确“identity 派生，不是系统发育推断”，并在标题栏链接新工具。
+- 新增 `/tools/phylo/`：Archaeopteryx.js 3.0.0 + 本地 comparative-genome overlay 补丁，支持 Newick 树、叶端基因组轨道、基因箭头、属色带、同源 ribbon 与 identity 色条。
+- 页面上传 Newick + overlay JSON，全部在浏览器本地解析；内置 17 taxa / 141 genes / 129 links demo。
+- 新增 `44.phylo_synteny/build_overlay.py`：从 GFF/FASTA/DIAMOND/metadata 生成 overlay；Potyviridae 实测 151 tracks / 166 genes / 103 adjacent-tip links（仅本地验证，未上传私有样本数据）。
+- 门户加入 Phylogeny & Synteny 卡片；Archaeopteryx.js 按 LGPL-3.0-or-later 保留原文件头与 vendor 来源。
+- 线上 `/tools/phylo/` 静态页与 SDT `v=20261205z` 均已冒烟，无 pageerror。
+
+## [2026-12-05] — SDT 矩阵：对角线 100、画布可拖动、图例可自由拖放
+
+- 矩阵对角线固定显示 `100`（不依赖 Show values），PNG/SVG 导出同样保留；codon 模式对角线也显示 100。
+- 矩阵改为带留白的可平移画布：100% 下即可上下左右拖动，滚轮/滑块缩放时自动居中，Fit width 后重新居中。
+- 图例从滚动画布内移到固定覆盖层，不再随矩阵滚动；可拖到最左/最右并持久化位置。
+- Tooltip 改为相对矩阵舞台定位，平移后仍指向正确单元格。
+- 结果区改为三栏：**Display options 在左，Pairwise Identity Matrix 居中，Identity Distribution 在右**；<1280px 自动回落单列。
+- 首次生成矩阵时按矩阵卡片宽度自动缩放到 85%/95% 等，完整显示全部行列；仍可手动缩放/平移。
+- SDT / Pre-aligned / Codon 运行结束后自动选中当前顺序的第一对，Pairwise Alignment 直接显示，无需再点矩阵格子。
+- 按钮改为 **Build all-seq MSA**（明确是全序列多重比对，不是两两比对）；MSA 改用一次性 worker，修复先看 pairwise 再建 MSA 时的 `FS error`。
+- Display options 改为与结果行等高、内部独立滚动的 sticky 侧栏；左侧不再把整行撑高，矩阵/分布保持顶部对齐；空矩阵不再出现滚动条，并显示占位提示。
+- 矩阵下方的 Selected pair 提示与全部下载按钮移到右栏 Identity Distribution 下方（独立 Export 卡片），矩阵卡片只保留画布。
+- 删除 **Cluster boxes** 选项及其全部聚类描边（含选中 cluster 的残留框）。
+- 对角线改用 identity=100% 的实际配色（不再是固定深色），格内数字按背景亮度自动切换黑/白，PNG/SVG 同步。
+- 重新配比三栏：Display 280px / 矩阵 1.3fr / 右栏最小 420px；矩阵高度回到 760px，绘图后不再把卡片撑高，右侧更宽。
+- Pairwise Alignment 下方新增 **Aligned FASTA Output**：pairwise 显示两条比对序列，all-seq MSA 显示全部序列；支持 Copy Output 与 Download .fas（80 列换行）。
+- 输入卡底部改为左侧状态、右侧 **Run SDT**；运行参数 Mode / Matrix order 保持左侧。
+- 删除误导性的 **Species threshold** 名称，改为 Display options → Clusters 下的 **Cluster threshold**（聚类/代表序列用），不再混在运行栏。
+- 完全移除矩阵中的选中配对描边/十字线（红框、蓝框都不再绘制）；自动配对仍驱动下方 Pairwise Alignment，但矩阵保持干净。
+- `Preview` 改名为 **Label preview** 并补充“最长 ID 截断预览”的 tooltip。
+- 对角线 `100` 也跟随 **Cell values** 开关：关闭时不再自动显示任何数字；打开时才显示对角线 100。
+- 移除左侧 Display options 的 sticky 行为，页面滚动到 Pairwise Alignment / Guide Tree 时不再悬浮遮挡内容；面板仍保持内部滚动和与结果行等高。
+- Aligned FASTA 不再占用页面对照区；改为 Export 卡中的 **Download aligned FASTA** 按钮，下载当前 pairwise / all-seq 比对文件。
+- Guide Tree 新增 **Tree zoom（60–200%）**，放大后横向滚动；字号、标签仍独立可调。
+- Guide Tree 的 Zoom / Labels / Label size 从 Display options 移入 **Guide Tree 标题栏**，不再散落在 Layout/Tree 设置里。
+- 线上 `/tools/sdt/` 资源版本 `20261205y`，10 条示例实测 45 对、2.3 s，无 pageerror。
+
+## [2026-12-05] — 03 Run：变异注释成为显式阶段（4 · Variant annotation）
+
+- Run 页新增第 4 张阶段卡 **4 · Variant annotation (CDS / AA)**：状态（needs alignment → ready → running → done · N/M annotated / skipped / error）+ 可点击重跑；流水线说明改为 align → annotation → date → phylogeography；文件 chips 增加 Annotation。
+- 后端：新增 stage `annotate` 与 `POST /jobs/<id>/annotate`（202，后台 `run_annotation_job` 重算 `mutation.json`），汇总写入状态 `annotate`（schema / variants / annotated / cds_hits / genes / ref_acc）；对齐阶段算完注释即自动标记 done（04 仍可立即用），没有参考 CDS 时消息注明 "no CDS reference, nucleotide changes only"；失败只影响 annotate 卡，不改 job 状态。
+- 前端：注释按钮只要 Align 完成即可用；`?jobID=…&step=run` 直接打开 Run 页并显示该任务状态；阶段卡从「数据库选株」面板移出，自带比对的任务也能看到并重跑；Date 无日期时显示 "skipped — no dates"。
+- 验证（线上新任务 `vgv_20261205_225701_46f48f0c`，3 条序列、2 个地区、ref NC_038444.1）：stages `align: done, annotate: done, date: skipped`；annotate 汇总 14/14 variants、15 CDS hits、C1/V1/V2；POST `/annotate` 返回 202 后再次 done；Run 页四卡显示 "done · 14/14 annotated"，结果页图 3 表 15 行；无 JS 异常。页面 md5 `852ea09b…`、`tools/vgv_jobs/app.py` md5 `ec91c6db…`。
+- 备注：3 条序列的任务无法定年（TreeTime 3-tip reroot 报错），属数据规模限制，与注释阶段无关。
+
+## [2026-12-05] — Variation 突变图：可交互 + SVG/PNG/PDF/CSV 导出，图面收干净
+
+- **交互**：表格行和它的突变线共用一个 id。hover 任一方 → 线加粗（背后加一层浅灰高亮带）+ 表格行变黄 + 跟随鼠标的详情（NT 变化、效应、基因、密码子、氨基酸、频率 n/N、携带序列）；离开图形或表格自动清除。点击 → 固定选中：两处同时保持高亮、其余线淡化，工具栏下出现详情面板（位置、频率、基因 / 密码子 / 氨基酸 / 效应 / 链 / 蛋白号、携带序列），并给出 **Show this site in Mutation landscape ↗** 跳到 Overview 的位点功能注释（已验证会切页签并显示该位点 `P→R` 等注释）；Esc 或 × 取消。固定状态跨重渲染（改行数、缩放、筛选）保持。
+- **基因聚焦**：点击基因框（框本身、框内基因名或上方标签均可）或图例基因胶囊 → 通过既有基因筛选把整个 Annotation 页签聚焦到该基因；再次点击恢复全部。悬停基因框显示坐标/链/长度提示。
+- **缩放**：− / 百分比 / + / Fit，放大后在容器内滚动，空白处可拖动平移。
+- **导出**（下拉菜单，文件名带参考号与模式）：SVG（纯 `<text>`，不含 foreignObject，Illustrator / Inkscape / Office 可编辑）、PNG 2× / 4×（3200 / 6400 px 宽）、PDF（16 in 宽、300 dpi 位图、单页；最小 PDF 生成器，无第三方库）、CSV（图上所示行，带表头）。导出会去掉命中层与 hover/选中态，按 1600 宽重设尺寸。
+- **图面收干净**：表格改为纯 SVG 等宽文本，去掉粗黑标题栏，只留 4 px 基因色条 + 小号灰色基因名；默认每基因 10 行（可选 8 / 10 / 15 / 25）；新增最低频率筛选（全部 / ≥10% / ≥25% / ≥50%）；连线到表格距离 134→92、行距 44→36、表宽 226→208，分组/基因标签字重 650→500/400。图高：begomovirus 695→521、TMV 853→645、BYV 1231→1011、CTV 1557→1311、13 基因记录 1852→1275。
+- **文字**：6 行长说明压成 1 行，读法细节放进 ⓘ 弹层；图例改成线型样本 + 颜色/效应样本 + 基因胶囊 + 一句操作提示；模式说明压到一行。
+- **验证**（本地代理加载线上同款页面 + 该任务数据，16 个基因组）：真实鼠标 hover / 离开 / 点击固定 / 跨重渲染保持 / Esc / 频率筛选 / 缩放与 Fit / 基因聚焦与恢复 / 跳转 Overview 位点注释全部通过；5 种导出逐一校验（SVG 合法 XML、foreignObject=0、148 个 `<text>`；PNG 3200×1042、6400×2084；PDF 1 页、1152×375 pt、内嵌 4800×1563 图像、pypdf 可解析；CSV 63 行）；16 个基因组 0 JS 异常、0 连线穿表、0 表格越界、0 文字裁切。线上页面 md5 `27b9fbcc…`（本地 = 服务器 = 实际下发），线上无 CSP、blob/canvas 导出可用；旧版留档 `/opt/plant_virus_db/backups/evolution_index_v4_a5f93150_20261205.html`。
+- 说明：线上测试任务只对创建它的浏览器会话可见（`_can_access_job`），我在重启无头浏览器时丢掉了该会话，服务器对 `/jobs/<id>/*` 正确返回 403；因此"带数据"的整页验证在本地代理上完成（页面字节与线上一致，数据为该任务的服务端产物）。
+
+## [2026-12-05] — Variation 突变图通用化：16 个病毒基因组实测 + 负链氨基酸注释修复
+
+- **通用性实测**：真实后端（`compute_mutation_table`）+ 真实页面跑 16 个参考基因组，每个模拟 8 条序列：TMV、TBSV、BYV、CTV、MSV、PLRV、PVX、PVY、CMV RNA3、RSV RNA4、GFLV RNA2、TSWV S、curtovirus NC_001934.1、CaMV NC_001497.2、begomovirus NC_038444.1（线上比对）、单 polyprotein 记录 NC_001617.1、13-CDS 记录 NC_001620.1。修复前有 5 类问题（跨 origin CDS 报错不画图、多外显子 CDS 的编码变异被标成 UTR、基因标签溢出小框、同名基因同色、分组缺失）；修复后 16/16 渲染无 JS 异常、无连线穿表、无表格截断、无表格越界。
+- **跨 origin / 剪接 CDS**：后端解析 GenBank `join()` 多外显子 CDS（BYV ORF1a/1b、MSV Rep、PLRV RdRp）和环形基因组上 `complement(join(1519..2593,1..11))` 这类跨 origin 的 CDS，按翻译顺序逐外显子取密码子（负链从高坐标到低坐标）。图上每个外显子 / 片段各画一个同色框，箭头在翻译方向的 3′ 端。71 个 CDS 逐一与 GenBank `/translation` 比对：68 个逐残基一致；PLRV protein 3a 非 AUG 起始（GenBank 记 M，标准翻译为 I），其余一致；TMV 183K、TBSV p92、PLRV CP read-through 三个通读蛋白只在通读位点差一个残基（GenBank 记 X，标准翻译为 *），其余一致。已存过 `skipped_multiexon` 的旧任务参考在首次访问时重新拉取。
+- **负链注释 bug（重要）**：旧 `_annotate_ref_site` 对负链 CDS 在已反向互补的密码子上又镜像了一次下标（`idx = 2 − off % 3`），把碱基替换放到了错误的位置。独立核对（逐 CDS 重新提取 + Biopython 翻译再比对残基）：旧代码 2,800 个变异 **262 个错**（负链 360 个中 208 个错，正链剪接 CDS 54 个错）；新代码 2,840 个 **0 个错**。线上 begomovirus 任务的突变表重算后 **880 个位点的注释变了**，全部涉及 C1/C2/C3（负链）——即上一版 C1/C2/C3 表里相当一部分氨基酸变化是错的（例：1099 T>A 旧 `TTA→TTA L→L`，新 `TTA→TTT L→F`）。`MUTATION_SCHEMA` 升到 4，旧表首次访问自动重算。
+- **基因分组** `mmGeneClass()`：整词别名表（geminivirus V1/AR1 = CP、V2/MP = 运动蛋白、C1–C4、AC1–AC4、AL1–AL4、HC-Pro 等）+ 关键词；"non-structural protein" 不再被 structural 命中。未识别的 ORF 归到离它最近的已知基因组（平手归 non-structural）；只识别出一组时其余归另一组；没有衣壳的节段回退到正负链分组；都没有则单个 Coding sequences 框。**可见变化**：begomovirus 的 **V2 按 GenBank 注释（movement protein）归入 Non-structural**，顶部变成 Non-structural | Structural | Non-structural 三段；CaMV 的 inclusion body matrix protein 归 Non-structural。
+- **分组框**：一组可以有多段框，段间大间隙画灰色 Intergenic 框，小间隙并入后一框，相接的同组框合并；两组真正交错（重叠超过后一框的 35%）时上下叠放（PLRV）。框窄时标签折成两行，再窄则标在框下（CTV 的衣壳框）。
+- **基因标签**：框内字号按实测文字宽度自适应（17→12 px）；仍放不下的小 ORF（TMV charged protein、PVY PIPO、BYV / CTV 的小基因）标在基因行上方，带引线并自动分层避让。同名 CDS（TMV 两个 Replicase、GFLV 两个 hypothetical protein）同色同表，标签后缀蛋白长度 `(1,117 aa)`；图例去重。
+- **表格**：基因多的基因组每表行数降为 18（5–7 个基因）或 12（≥8 个），新增轮转初始布局（相邻基因错行），图高：13-CDS 记录 2936→1852、BYV 1912→1231、PLRV 1890→998。修复轮转布局把表格排出画布右缘的问题。基因框外的表只在两端非编码时叫 UTR，含内含子 / 基因间区变异时叫 Non-coding。deletion 行显示 `Ile99fs`（红 ⚠）而不是 `Ile99>X`。
+- **页面参考来源**：`loadVarRef()` 先取 job service 的 `/reference`（含多外显子与跨 origin CDS），失败再回退到 overview 预构建文件；页面端 `annotateRefSite()` 同步改为按外显子映射、下标 `off % 3`（与后端同一规则）。
+- **线上验证**（39.106.101.94）：`vgv-jobs` 已重启到 schema 4，重算前后 2,099 个变异的位点集合不变，线上重算结果与本地独立验证结果逐位点一致（注释、n、频率全等）。begomovirus 任务 `vgv_20261205_144333_1cebbfe7`：多态模式 213 位点 / 6 表 94 行，All 模式 2,099 变异 / 102 行，单行排布，无 JS 异常；CaMV 任务 `vgv_20261205_023919_0d33e763` 为 NS | S | NS；类病毒任务 `vgv_20261205_144130_468df0c6` 无 CDS，图卡隐藏、其余页面正常。页面 md5 `a5f93150…`、`tools/vgv_jobs/app.py` md5 `174d9d49…`（本地 = 线上 = 实际下发）。旧版留档：`/opt/plant_virus_db/backups/evolution_index_v3_2_d8f8ecb8_20261205.html`、`vgv_app_schema3_9fe0a3de_20261205.py`。
+
+## [2026-12-05] — Variation 重做：单基因组突变图 + 氨基酸变化表
+
+- 按参考图 `mihinduk/viral-mutation-visualizer`（`Figure_example.png`）重做 Annotation 页签的突变图，不再只画 63 个高影响位点，也不再把 2,099 个变异压成 barcode。
+- **Genome mutation map（按参考图复刻）**：顶部 5′/3′ UTR 粗黑线 + 两个并排大框 **Structural proteins / Non-structural proteins**（浅蓝/浅红填充，框下 `(nt / aa)` 合计）；基因行带同色底条，基因框白底彩边并标链方向；重叠 CDS 分 lane 排布，互不遮挡。
+- 突变线从基因框向下垂，颜色=gene，线越长频率越高，实线 ≥50%、虚线 <50%；下方每个基因一张白底黑框表（`396C>A` + `Pro26>His`），绿色 synonymous、红色 stop/start/deletion 加 ⚠ 与波浪线；5′/3′ UTR 单独一张只列核苷酸的表。每表最多 25 行（stop 优先、其余按频率；All 模式按位置均匀抽样）。
+- 表格布局改为代价最小的自动排布：先按基因顺序单行紧凑排列（保序回归），再逐表/成对交换优化；**任何突变线都不会穿过表格**——线只到它上方第一张表的表头为止，到不了自己表的线停在首行表头高度。
+- hover 每条线显示 NT 变化、AA 变化、consequence、频率、n/N 和携带序列；同一位点的多个变异（重叠 CDS、双等位）自动微错开。
+- 两种视图：`Polymorphic within this dataset`（默认，n<n_used，本例 213 个位点）与 `All differences vs reference`（2,099 个，含与参考株的固定差异）；参考株差异过大时自动提示“固定差异占主导”。
+- **Genome organization**：按 `mmGeneClass()` 动态推断 **Structural proteins / Non-structural proteins**（capsid/coat/envelope/membrane/matrix/spike 与 NS/Rep/TrAP/REn 等关键词和别名）；两组 CDS 交错时分组框上下叠放；未识别的病毒回退到正负链分组。
+- **Amino-acid changes by gene**：每个 CDS 一张表，按参考图样式列出 **NT 变化 + 三字母 AA 变化 + 频率**（核苷酸记法与上图统一为 `396C>A`）；绿色 synonymous、黑色 missense、红色 stop/start/deletion 并加 ⚠ 与波浪线；flank/intergenic 单独一张表。重叠 CDS 独立注释。
+- 后端 `mutation.json` 升到 schema 3，新增 `annotations[]`，每个 annotation 保留自己的 gene/protein_id/strand/cds_start/cds_end/codon_index/ref_codon/alt_codon/AA/consequence。修复旧实现把 `codons`、`aa_changes` 分别排序后错配的问题（例：C1 1573 `GAA→GGA E→G` 与 C2 同一位置 `AAG→AAG K→K`）。
+- CSV 改为每个 variant × gene annotation 一行，新增 `genes/protein_id/strand/codon_index`；旧 schema 2 job 在首次访问时自动重算。
+- 实测（job `vgv_20261205_144333_1cebbfe7`，4 条 begomovirus，线上 `https://39.106.101.94/tools/evolution/`）：默认多态模式 213 个位点，图中 6 张表 108 行（UTR 12、V2 18、V1 25、REn 14、TrAP 14、Rep 25），单行排布、无连线穿表；All 模式 2,099 个变异、图中 137 行；Coding only 173 个位点、5 张表 96 行；无 JS 异常（仅可选的 phylogeo/primers 404，为原有行为）。
+- 修复基因筛选：下拉项是调用端的基因名（C1/C2/C3），而参考 CDS 的 product 是全名（如 `replication-associated protein (Rep)`），筛 C1/C2/C3 时突变全部掉进 UTR 表。注释新增 `source_gene`，`mmGeneMatches()` 同时按全名与原基因名匹配；现在筛 C1→Rep 表（102 个位点、25 行）、C2→TrAP（14）、C3→REn（14）、V1→V1（41 个位点、25 行）。
+- 修复表格末行被裁：表格高度原先按“每行 18px”估算，实际每行 19px，25 行表的最后一行被框裁掉。改为排版前先在隐藏容器里量出每张表的真实高度；表头强制单行（过长者省略号），UTR 表加宽到 132 以放下 `UTR · 12 changes`。线上实测 6 张表内容均完整落在框内。
+
+## [2026-12-05] — 旧版 Variant Dashboard 入库并统一视觉语言
+
+- 将服务器上孤立的 `/variants/`（Variant & Evolution Dashboard，1.9MB 单页，Snipit/RDP5/EasyHap/SUMMAR/fuc-Oncoplot/VirusViz 等 13 面板）复制回仓库 `docs/variants/`，并在全站导航 `Sequences & Structures` 下补入口。
+- Evolution 的 Variation/Dynamics 采用旧站视觉 token：
+  - 顶部 `PLANT VIRUS EVOLUTION · VARIATION / DYNAMICS` eyebrow
+  - KPI 卡片：白底、1px #e3e9ee 边框、左侧 2px teal 色条、20px 数值、10.5px 大写标签
+  - panel：12px 圆角、14/16 padding、标题 13.5px/650、右侧计数、11px caption
+  - tab 改为灰底胶囊，选中 teal；表格 header 用 10.5px 大写
+- 修正一次 CSS 选择器写错导致 `.rescard` 内所有文字被强制大写的 bug。
+
+## [2026-12-05] — Variation 精简为 3 个页签，删除 Snipit/Oncoplot
+
+- 按需求**直接删除 Snipit 与 Oncoplot**（含 Top 20 位点表、相关 canvas/CSV/PNG 代码），不再显示差异矩阵和突变矩阵。
+- 04 Variation 只保留 3 个页签：
+  - `Overview｜变异全景`：可变位点热图 + 变异率曲线；只有 ≥2 个分组时才显示组间突变热图
+  - `Annotation｜注释`：基因/氨基酸注释 + 突变表
+  - `Assets & downstream｜资产与下游`：比对资产、保守窗口、引物、SDT/WALRUS
+- Overview 去掉与外层重复的 sequences/alignment 统计卡，只留 variable sites / mean polymorphism / top hotspot。
+- 热图默认只画 **variable sites**（本例 148 列，而非 2,762 列），可切 `All sites｜全部位点` 看全长。
+- Gene track 的基因名移到色条上方，不再在短 CDS 内被截断。
+- Assets 内层卡片去边框，避免“箱套箱”。
+
+## [2026-12-05] — Dynamics 只保留时间树与迁移地图
+
+- 移除 **Skyline**：删除卡片、前端请求/渲染、TreeTime 第二次 skyline pass；`treetime_runner` 不再生成 `skyline.json`。
+- 移除 **Phylogeography 表格区**（summary / corridors / episodes / pathways），只保留底部 **Migration map｜迁移地图**。
+- 因此 Dynamics 的正常展示只剩：**一棵交互式时间树 + 一张地理迁移地图**；数据不足时只有拓扑树和警告。
+- 迁移地图直接调用 `TTV.initMigrationMap(pg)`，不再经过 Phylogeo 卡片。
+- 步骤 03 按钮改为 `2 · Date (TreeTime)`；Job files 仅保留 Alignment / Variation / Timetree / Migration map。
+
+## [2026-12-05] — 移除祖先序列、RTT/LTT 与 Dynamics 内嵌 VGV
+
+- 移除 **RTT / LTT**：删除页面 `TreeTime result plots` 卡片（含 Dated tree / RTT / LTT），TreeTime runner 不再计算或输出 `rtt`/`ltt` 字段；新的 `timetree_plot.json` 只保留拓扑与节点坐标。
+
+- 按需求**移除祖先序列功能**：删除 UI 卡片、Node 选择器、前端请求、TreeTime `infer_ancestral_sequences` 计算与 `treetime_ancestral.json` 输出；历史文件已移到 `/opt/plant_virus_db/backups/evo_ancestral_removed_20261205/`。
+- 移除 Dynamics 页底部内嵌的 **VGV multiple alignment & tree** 视图；它和上方年代树重复，且属于另一个工具的页面。Evolution 的参考轨链接（表格 accession → VGV genome browser）保留，不受影响。
+- RTT/LTT 移除后，`treetime_plot.json` 只供上方交互树使用；历史文件里的 rtt/ltt 字段不再读取。
+- 步骤 03 文案从 “TreeTime + Skyline + Ancestral” 改为 “TreeTime + Skyline”；独立运行说明同步去掉祖先。
+- 弱定年页面现在只剩一条警告 + 拓扑树；标题改为 `Evolutionary dynamics (topology only)` / `Tree topology`。
+
+## [2026-12-05] — Dynamics 对弱定年数据自动收口
+
+- 4 tips / 3 天跨度会生成数值上可算、但无生物学意义的 TreeTime；此前仍展示 RTT/LTT/Skyline/祖先/迁移，页面显得混乱。
+- 前端增加弱定年判定：`dating_reliable=false`、dated tips < 6 或采样跨度 < 1 年时，只保留拓扑树与醒目警告，自动隐藏 RTT/LTT、Skyline、祖先序列、Phylogeo 与迁移地图。
+- VGV alignment & tree 从默认展开改为 `<details>` 折叠，避免与上方年代树重复。
+- 时间轴刻度和 padding 自适应：3 天窗口不再被撑成 1 年、不再重复显示 “2025”；统一按跨度选择 `.0f/.1f/.2f`。
+- 后端 TreeTime summary 增加 `sample_year_span`、`n_distinct_years`。
+- 线上复核 `vgv_20261205_144333_1cebbfe7`：警告说明 4 条/0.01 年/R²=0.046，派生面板全部隐藏，轴刻度 2024.90–2024.95，无 pageerror。
+
+## [2026-12-05] — 私有结果 / 用户生命周期 / 全局租约 / 证书续期
+
+**登录用户结果默认私有**
+- `jobs.published` 参与权限：登录用户新任务 `published=0`，guest 任务 `published=1`；认领 guest 任务也置 0。
+- nginx `/tools/evolution/json/mul/` 与 `/tools/vgv/json/mul/` 改为代理 Flask，由 `/evolution/json/mul/<name>` 统一鉴权：owner / admin 可读，其他 403；guest 与 legacy 任务仍公开。
+- `/jobs/<id>`、date/phylogeo、alignment/metadata/reference/mutation/windows/bundle/cds/primers 增加 `_can_access_job` 校验（含 SSO-only 跨设备）。
+- 管理员 publish 后 `published=1` 即公开；unpublish 回到私有。实测：owner 200、other 403、anon 403、admin 200、publish 后 anon 200、删除后 404。
+- 页面提示从“结果公开、勿传私有序列”改为“登录默认私有，访客公开”。
+
+**用户管理**
+- 管理员 `/admin/users` 增加 Disable/Enable 与 Delete（仅无任务的用户可删）；禁用/删除会 revoke SSO + Flask session。
+- 账号新增 `/account/password` 自助改密：校验旧密码、更新哈希、撤销全部会话、强制重新登录。
+- 禁用账号登录返回 “account has been disabled”。
+- 邮箱验证/忘记密码仍需 SMTP；当前保留管理员重置 + 自助改密，未伪造不可送达的邮件流程。
+
+**全局 CPU 租约**
+- `pvdb_sso.py` 新增共享 SQLite 租约：3 个全局 slot，每工具 1 个、每 owner 1 个，TTL 4h；`job_lease()` 阻塞排队，失败 fail-open。
+- 已接入 Evolution（align/date/phylogeo）、Metabuli、ORF、Primer、NCBI pipeline、Docking worker、Fold worker。
+- lease 与 cgroup（3 核上限）叠加；日配额通过 `PVDB_DAILY_QUOTA=0` 全局关闭，保留并发上限与 nginx 限流。
+- 队列位置仍只在 Evolution 的 `queue_position` 显示；其他工具使用 lease 排队但暂无逐任务 position UI。
+
+**guest 历史归属**
+- Metabuli 任务中心与 ORF 首页同时匹配 `uid` 和共享 `pvdb_guest` owner，登录后能看到本浏览器登录前的 guest 任务。
+
+**证书与清理**
+- `certbot renew --force-renewal` 成功，证书更新到 2026-12-11；timer 上次 07:53 正常执行（未到期跳过），下次 16:45。
+- 62 个旧 species JSON 已由重建清理，服务端 5,115 个索引 = 5,115 个文件；本地 5,116 = 5,116。
+
+**验证**
+- 私有结果权限矩阵通过；SSO-only 跨设备可读自己的私有结果，匿名 403。
+- Evolution / ORF / Primer 在全局 lease 下正常完成，lease 表归零。
+- 管理员 disable→login 拒绝→enable→login 成功；自助改密后旧 session 失效、新密码登录成功；无任务用户删除成功。
+- 每日配额关闭后 Metabuli 连续 35 次请求不再 429（仍受并发/nginx 限制）。
+- HTTPS/HSTS/证书日期正常。
+
+## [2026-12-05] — Evolution 时间分布改为采集 / 发布 / 总计三线
+
+- 物种记录新增 `collection_date/collection_year` 与 `release_date/release_year`；`date/year/date_source` 继续表示“优先采集日期”的展示口径。
+- 01 Timeline 的 Temporal distribution 从单线改为三条：
+  - 蓝色 `Collection date｜采集时间`：按 Collection_Date 统计
+  - 橙色虚线 `Release date｜发布时间`：按 GenBank Release_Date 统计（含同时有采集日期的记录）
+  - 绿色 `Total (collection preferred)｜总计`：每条序列只计一次，优先采集日期
+- 移除 `Collection + Release / Collection only` 下拉与对应过滤，避免与三线图重复表达造成混乱；图表下方增加口径说明。
+- Total 改为浅绿色面积背景（细线），Collection/Release 画在上层，避免 2021 这类 release 尖峰被几乎同值的 Total 线遮住；图表工具条增加 `log/lin` 切换，尖峰年份可切对数轴看基线。
+- 尖峰本身是真实数据：Pospiviroid fusituberis 有 2,332 条 GenBank Release_Date=2021（批量释放），其中 2,618 条无采集日期；不是绘图重复计数。
+- 重新生成全库 Evolution 数据：服务端 210,740 条记录 / 5,115 物种；分类学索引保留（order 4,282、genus 3,826、full path 3,439），并给 `build_evolution_taxonomy.py` 增加 `/opt/plant_virus_db/taxonomy` 回退路径。
+- 线上验证：默认物种 3 条 trace 均渲染，legend/颜色/口径说明正常，无 pageerror；78 个导航 URL 仍全部 200。
+
+## [2026-12-05] — Evolution 比对资产化 + 变异表/保守窗口/上下游联通
+
+- `tools/vgv_jobs/app.py` 现在为每个 job 持久化 **aligned.fa + metadata.tsv + reference.json + job.json**，并新增 `/jobs/<id>/alignment|metadata|reference|bundle` 下载端点；旧 job 可从 VGV JSON 回填 alignment。
+- metadata 统一为 16 列（species/family/genus/segment/date/year/date_source/country/geo_location/host/molecule/complete/length/edited/source），accession job 连接 `Plant_Virus_Full.Info.tsv`，independent job 接受完整 metadata TSV。
+- 新增 reference-based **mutation table**：按 `ref_pos` 映射 Ref-virus 坐标，输出 SNV/deletion、频率、携带株、CDS/ORF、codon/AA、同义/错义/stop/start_lost，重叠 CDS 分别标注；`/mutation?format=csv|vcf` 可导出。部分基因组（覆盖 <50%）从 mutation calling 中排除并列入 `excluded_partial`。
+- 新增 **conserved windows**（20 nt，identity ≥95%，coverage ≥80%，非重叠）→ `/windows?format=csv`，结果页可直接打开 primer design。
+- Evolution 结果页新增 **Alignment bundle / Mutation table / Conserved windows / Downstream tools** 卡片；支持 **Open alignment in SDT**（新增 SDT Pre-aligned nt 模式与 `?job=` 自动载入）和 **CDS → WALRUS**（CDS 投影 + WALRUS handoff）。
+- SDT 增加 **Pre-aligned nt** 模式、Evolution `?job=` 导入、阈值 cluster 代表序列 FASTA；线上实测 alignment 600 nt / 3 seqs 与 reference/CDS 投影正常。
+- 新增 **VHIRPrimerLab 共识引物设计**：`POST /jobs/<id>/primers` 在 aligned FASTA 上逐序列校验引物、支持简并 IUPAC、两池 tiling、覆盖率排序；输出 primers/amplicons/BED/report。外部 GPL-3.0 独立 venv 子进程调用，未修改源码；Evolution 结果页新增卡片。
+- 生产已部署并重启 `vgv-jobs`；冒烟任务：independent 4 seqs、accession 5 seqs、Ref-virus CDS 600 nt，mutation/CDS/bundle/SDT/WALRUS 链路均返回 200，无 pageerror。备份 `app.py.bak_bundle_20261205`、`index.html.bak_bundle_20261205`。
+
+## [2026-12-05] — SDT 页面视觉统一 + 入口收敛
+
+- `/tools/sdt/` 视觉改为 PlantVirusDB 站点风格：蓝绿渐变 hero、白色卡片、无衬线字体、绿色主按钮、统一输入框/表格/图例；空 Identity Distribution 居中提示。
+- 移除未采用的 New virus demarcation 页面入口/卡片，只保留 SDT pairwise、Pre-aligned nt、Codon nt+aa 三种模式；Evolution 的 Open alignment in SDT 保留。
+- Display 增加颜色归一化与比例尺：Fixed 70–100 / Data min–max / Custom range，Min/Max 输入，图例刻度随范围更新，Legend Width 80–220；`Download identity CSV` 在 SDT/Pre-aligned/Codon 三种模式均可用，Codon 模式额外提供 `codon_identity.csv`（nt/aa）与 `codon_identity_heatmap.csv`（下 nt / 上 aa）。
+- Display 面板：Font size / Label length 改名并加单位，新增实时截断 Preview；滑杆改为中性轨道 + 绿色拇指；图例在无矩阵时隐藏，可在四角/隐藏/拖拽间调整；新增 PlantVirusDB muted 配色和 Reset display。
+- 修复矩阵/直方图在 HiDPI 屏幕上因 canvas 1x backing store 导致的模糊：按 devicePixelRatio 渲染、同步鼠标坐标/SVG 导出；提高网格/标签/配色对比度；Font 滑杆同时作用于格内数值；增加 `app.js?v=` 与 HTML no-cache 避免旧缓存。
+
+## [2026-12-05] — 全平台审计与 CPU 调度加固
+
+**CPU / 内存调度**
+- 新增 `pvdb-jobs.slice`（`CPUQuota=300%`、`MemoryHigh=7G`、`MemoryMax=9G`）与 `pvdb-web.slice`（`CPUWeight=500`、`MemoryMax=7G`）；任务服务全部移入 jobs slice，Web/DB 留在 web slice，保证 4 核机器始终有 1 核给前端与数据库。
+- 各任务服务 `Nice=10`、`IOSchedulingClass=best-effort`、`IOSchedulingPriority=7`；`vgv-jobs` 150%、`metabuli` 150%、`docking` 100%、`orfann` 100%、`primer` 100%、`ncbisub` 100%、`foldweb` 200% 的 per-service 上限。
+- 并发 1：Evolution 全局/每用户/每访客均改为 1；ORF、Primer、NCBI 增加进程内 `Semaphore(1)`；Docking `VINA_CPU=1`；Metabuli 分类队列本身单消费者；Fold worker 原本即 1。
+- Evolution 任务状态新增 `queue_position`；03 Run 轮询时显示 `Queued · position N`，不再只显示“等待”。
+- 未实现全局租约（跨工具 3 核公平调度），作为后续步骤；当前以 cgroup 总上限 + 各服务串行保证不卡端。
+
+**SSO / 用户管理修复**
+- 新增按用户 `revoked_before`：退出登录与管理员重置密码会写 `/opt/plant_virus_db/evolution/sso_revocations.json`，所有服务拒绝签发时间早于该值的 `pvdb_sso`；被复制的旧 Cookie 立即失效（实测退出后 `/account/whoami` 与 `/orfann/whoami` 均 false）。
+- Flask Session 增加 `auth_ts` 校验：旧浏览器即使只保留 `session` Cookie，密码重置/退出后也会被 `/account/` 拒绝（实测 `302`）。
+- SSO `iat` 改为浮点秒，修复“退出后同一秒内重新登录被误判为旧会话”的边界。
+- 修复注册/登录响应重复下发两次 `pvdb_sso` 的问题（`after_request` 检查已有 Set-Cookie）。
+- 首页自定义 topbar 补账号槽（此前首页不加载 site-nav，登录态只在子页可见）；移动端显示 My jobs。
+- `/account/` 与 `/admin/` 增加 `limit_req zone=pvdb_auth rate=30r/m burst=15`。
+- 修复 Explorer 缺失 `assets/css/fornac.css`（404）；修复 NCBI `hmac` 未导入导致的 ledger token 校验 NameError。
+- 补全 metabuli/literature/serratus/explorer 的带前缀 `/whoami`，并放行 nginx `/explorer/whoami`。
+- 修复 `/differential/`、`/control/` 误写 `/site-nav.js`（缺 `/lib/`）导致导航 404；修复 `/workflow/` 探测请求 404；修复 Explorer `profile-toc-dummy` 回调 ID 不在全局 layout 的控制台报错。
+- `/tools/evolution/api/jobs` 只返回当前账号或当前 guest 的任务，不再全局列出最近 20 条。
+
+**HTTPS / 凭据保护**
+- nginx 80 端口改为 `308` 跳转 HTTPS（保留 POST），仅保留 `/.well-known/acme-challenge/` 给 certbot；HTTPS 增加 HSTS。
+- `pvdb_sso`、`pvdb_guest`、Flask `session` 全部加 `Secure`；HTTP 页面无法再提交账号密码。
+- `sso_secret` 改为 `640 root:pvdb-evo`；`evolution.sqlite`（密码哈希/邮箱）与 `knowledge_chats.db` 改为 `600`。
+
+**审计结论（未改）**
+- 磁盘 `/` 使用 88%（剩 9.5G）；`/opt/plant_virus_db/backups` 3.0G、journal 176M，建议纳入保留策略。
+- 内存 14G，已用约 5.9G，Swap 已用 1.3G；虽有 slice 上限，仍建议监控 `memory.current` 与 OOM。
+- 注册用户上传结果仍默认发布到 `public/mul`；未发表数据需管理员 unpublish，后续可做“登录用户默认私有”。
+- 管理员用户页支持重置密码，但尚无禁用/删除用户、用户自助改密、邮箱验证/找回密码。
+- Fold Web 仍保留原 Basic Auth；ScanFold（FastAPI）与纯前端 WASM 工具只展示登录态，不做账号强制。
+- 62 个 `species/<id>.json` 不在 `data.json` 索引中（旧版本残留，不影响访问），可择机清理。
+- HTTPS 证书 2026-12-09 到期；`certbot-renew.timer` 使用 `/opt/certbot-venv/bin/certbot`，`renew --dry-run` 成功；系统自带 `/usr/bin/certbot` 1.22 不支持 IP 证书，手工续期必须用 venv 版本。
+
+**验证**
+- 78 个导航 URL 全部 200（HTTPS）；首页/子页/移动端账号槽正常；SSO 登录后 11 个服务同一 uid，退出后全部失效。
+- HTTP 全站 308 → HTTPS；HTTPS 注册 Cookie 带 `Secure; HttpOnly; SameSite=Lax`；HSTS 已下发；ACME 路径仍为 404 而非跳转。
+- Explorer / differential / control / workflow 浏览器控制台 0 error、0 4xx。
+- 端到端通过：Evolution（含 queue position）、Metabuli 分类、ORF、Primer、Docking prep、NCBI package、RAG search/meta query、Literature summarize。
+- 测试用户/任务/配额行已清理，`users=0`；保留 3 个非本次审计创建的 smoke job。
+
+## [2026-12-05] — Evolution：Trends 紧跟物种概览，移除快捷物种行
+
+- **Trends｜趋势** 在 01 Timeline 中移到病毒卡片正下方，独立成 2×2 两列面板；时间轴拆为下方独立面板（Timeline by date）。切换步骤和筛选时继续重绘时间轴、地图与趋势图。
+- 删除 00 顶部与 01 的 `Top species` / `Related species` 快捷物种行及相关渲染逻辑；物种切换统一走搜索框和左侧分类树，避免全库热门物种与当前病毒无关造成误解。
+- 修复 Virus Overview 打开时 forna iframe 自动聚焦导致页面跳到 RNA 卡片的问题：iframe 注入后短暂监测并归还滚动位置。
+- 图表右上角 **↺ 复位** 现在会同时清除点击地图/柱状图产生的国家与年份筛选，再恢复全量数据；此前只重置缩放，点击国家后无法回到全图。
+- 线上验证：PSTVd 页面无快捷物种行；Trends 四图均渲染；点击 Japan 后 ↺ 可恢复到 28 个国家、2882 条序列。
+
+## [2026-12-05] — 平台级 SSO：一个账号贯通全部任务工具（访客仍可用）
+
+**1. 统一认证服务**
+- Evolution 账号服务（`tools/vgv_jobs`）签发 `pvdb_sso` Cookie：JSON payload（`uid/email/iat/exp`）+ HMAC-SHA256，30 天有效，`HttpOnly`、`SameSite=Lax`、`Path=/`。
+- 密钥 `PVDB_SSO_SECRET` 存 `/opt/plant_virus_db/sso_secret`（644，供本机服务读取）与 `/etc/pvdb-sso.env`（600 root）；登录/注册签发，退出同时清除。
+- 新增共享模块 `tools/pvdb_sso.py`（部署副本 `/opt/plant_virus_db/pvdb_sso.py`）：`sign_session`、`verify_session`、`current_user`、`install_identity`、`quota_consume`。
+
+**2. 各 Flask 后端验证 Cookie**
+- 已接入并实测 `/whoami` 返回 `{logged_in,uid,email}`：Evolution、Virus-Identify/metabuli、ORF Annotation、NCBI Submission、Knowledge RAG、Literature、Primer、Fold Web、Protein Annotation、SRA、Serratus、Explorer（Dash 走 `/explorer/whoami`）。
+- 各服务共享 `pvdb_guest` Cookie；未登录时仍按访客身份工作，不强制登录。
+- nginx 为 metabuli 增加 `X-Real-IP`；Explorer 增加 `/explorer/whoami` 精确放行；Fold 保持原有 Basic Auth。
+
+**3. 任务归属与配额（仅对登录账号生效，访客不受影响）**
+- Evolution：`jobs.user_id`（已有）。
+- Metabuli：job dict + `task_history.jsonl` 增加 `owner/user_id`；任务中心按 owner 过滤；30 jobs/账号/天。
+- ORF：`meta.json` 增加 `owner/user_id`；首页任务列表按账号/guest 过滤；30 jobs/账号/天。
+- Docking（FastAPI）：四类 job 增加 `user_id`，随 `result.json` 持久化；20 jobs/账号/天。
+- NCBI：pipeline state、package manifest、ledger、batch 记录增加 `user_id`；20 packages/账号/天。
+- Knowledge RAG：`conversations.user_id` 迁移；登录身份跨设备沿用；100 queries/账号/天 + 30 research/账号/天。
+- Literature：两个 summarize 接口共享 50 次/账号/天。
+- Primer：`DesignJob/job.json` 增加 `user_id`；30 designs/账号/天。
+- Fold：`fold_jobs.db` 增加 `user_id`（含旧库 ALTER 迁移）；20 jobs/账号/天。
+- 配额统一写入各工具自己的 SQLite `sso_usage(tool,owner,ts)`，不新增中心配额库。
+
+**4. 全站页头账号态**
+- `docs/lib/site-nav.js` 新增账号槽：未登录显示 `Sign in`，登录后显示邮箱 / My jobs / Sign out；移动端收为 `My jobs`。
+- `/lib/site-nav.js` 为 no-cache，8000+ 静态页无需改 `?v=` 版本号即可生效。
+
+**5. 静态页与 WASM 工具**
+- WALRUS、Consensus、SDT、ScanFold 等纯前端/计算型页面只展示页头登录态，不做任何强制登录或上传拦截。
+
+**验证（线上 39.106.101.94）**
+- SSO Cookie 签发后可在 metabuli/orfann/docking/ncbisub/knowledge/literature/primer/protein/sra/serratus/explorer 的 `/whoami` 验证同一 uid；退出后全部变回未登录。
+- Metabuli 直连 30 次后第 31 次返回 429（`limit=30, used=30`），配额表 30 行；ORF 登录任务 `meta.json` 写入 uid，访客任务 `user_id` 为空且仍可提交。
+- 全部公开页面恢复 200（`/`、`/tools/evolution/`、`/metabuli/`、`/orfann/`、`/docking/`、`/ncbisub/`、`/knowledge/`、`/literature/`、`/primers/`、`/protein_annotation/`、`/sra/`、`/serratus/`、`/explorer/`），管理员 `/admin/`、`/admin/users` 正常。
+- 测试用户、测试任务与配额行已清理；`users=0`、`jobs=0`。
+
+## [2026-12-05] — Evolution 可选用户注册（不注册仍可完整使用）
+
+**账号模型**
+- 新增 `users` 表（`id/email/password_hash/created/last_login/status`）与 `jobs.user_id` 关联列；旧库启动时自动 `ALTER TABLE` 迁移，不需要手工改 SQLite。
+- 访客模式完全保留：不登录仍可提交任务，继续用 `pvdb_guest` Cookie + 配额。
+- 登录/注册入口：`/account/login`、`/account/register`；登录后 `/account/` 是 “My jobs”，支持跨设备查看任务、打开结果（`/tools/evolution/?jobID=...`）和删除自己的任务。
+- 登录或注册时自动把同一浏览器 Cookie 下尚未归属的 guest 任务 `user_id` 认领到账号；私有工作目录路径不变，不移动大文件。
+- 顶部 hero 增加账号条：未登录显示 “Guest mode — jobs stay in this browser / Sign in”，登录后显示邮箱、My jobs、Sign out（`/account/whoami` 驱动）。
+
+**配额与安全**
+- 注册用户：50 jobs/账号/天（`VGV_MAX_USER_JOBS`）、同时 2 个（`VGV_PER_USER_RUNNING`）；IP 日上限对登录用户同样生效，避免靠批量注册绕过配额。
+- 密码用 Werkzeug `pbkdf2:sha256` 哈希；会话复用 Flask 签名 Cookie，`SESSION_COOKIE_SAMESITE=Lax`；不做邮箱验证（无 SMTP），忘记密码由管理员重置。
+- 管理员后台新增 `/admin/users`：查看注册用户、任务数、最后登录时间，并为用户重置密码；后台首页新增注册用户统计。
+- 用户删除任务时同时清理 `public/mul/<job_id>*` 与 `jobID=<job_id>`（此前只删前者，会残留合并 JSON），再删除私有目录和 DB 行。
+
+**部署**
+- 新增 `tools/vgv_jobs/account.py`（Blueprint）；`store.py` 增加用户/认领/配额函数；`app.py` 在 `/submit` 区分访客与账号配额，worker 的 `claim_next()` 增加 per-user 并发限制。
+- nginx 新增 `/account` → `/account/` 跳转与 `/account/` → `127.0.0.1:8072` 反代。
+
+**验证（线上 39.106.101.94）**
+- 未登录访客提交 3 条 BCMV：202 → done，alignment/tree/variation 均生成。
+- 同一 Cookie 注册账号后自动认领该 guest 任务，`/account/` 能看到；再提交账号任务，两条都在 My Jobs。
+- 退出后 `whoami` 为 false；重新登录任务仍在；删除后 My Jobs 和 `public/mul`、私有目录均无残留。
+- 管理员 `/admin/users` 重置密码后，用户用新密码登录成功；测试账号与任务已清理，当前 `users=0/jobs=0`。
+
+## [2026-12-05] — Evolution 多用户存储 + SQLite 队列 + 管理员后台（不做用户注册）
+
+**架构**
+- 运行目录从仓库内 `vgv_jobs_work/` 迁到 `/opt/plant_virus_db/evolution/`：
+  - `public/mul/`：公开结果（nginx alias 到 `/tools/evolution/json/`、`/tools/vgv/json/`）
+  - `jobs/<owner>/<job_id>/`：每个访客独立的私有工作目录（比对、树、TreeTime、日志）
+  - `cache/`、`db/evolution.sqlite`、`logs/`
+- 服务改为非 root 用户 `pvdb-evo`，环境变量走 `/etc/vgv-jobs.env`（`VGV_EVO_ROOT`、`VGV_SECRET_KEY`、`VGV_ADMIN_PASSWORD`，600 root）。`app.run(load_dotenv=False)`，避免读取 `/opt/plant_virus_db/.env` 触发权限错误。
+- 无用户注册/登录：访客用 HttpOnly `pvdb_guest` cookie 标识（30 天）；配额 10 jobs/访客/天、30 jobs/IP/天、每 owner 同时 1 个、全局同时 2 个。超过配额返回 429。
+- 任务提交只写入 SQLite `jobs` 表（`tools/vgv_jobs/store.py`），由两个后台 worker 线程 `claim_next()` 原子取队列；`state/stage/message/disk_bytes/published` 全在 DB 中，服务重启把遗留 `running` 标成 error。
+
+**管理员后台（单人）**
+- `http://39.106.101.94/admin/`：密码登录（`hmac.compare_digest`），无注册入口；`tools/vgv_jobs/admin.py` 以 Blueprint 注册。
+- 功能：总量/排队/运行/完成/错误/磁盘统计、按 state/owner 过滤、查看日志、取消、发布/下架、删除、手动清理 TTL。
+- 发布/下架把结果文件在 `public/mul/` 与 `jobs/<owner>/<job_id>/unpublished/` 之间移动；删除同时清 DB 行、私有目录和公开文件。
+- nginx 增加 `/admin` → `/admin/` 跳转与 `/admin/` → `127.0.0.1:8072` 反代；`/etc/nginx/conf.d/plant-virus.conf` 修改前已备份到 `/opt/backups/evo_admin_20261205/`。
+
+**顺带修复**
+- worker 完成后 `stage` 置为 `done`（此前 done 任务在后台仍显示 `running`）。
+- 03 Run 的 Job files 中 Variation 在 Align 完成时立即显示 ✓（不再等下一次 artifacts 刷新）。
+
+**验证（线上 39.106.101.94）**
+- `vgv-jobs` active、health `ok`；旧公开结果迁移后仍 200。
+- 管理员登录 302 → `/admin/`；guest 提交的 independent job 排队 → running → done，产物写入 `jobs/g_ae.../vgv_.../` 并发布到 `public/mul/`。
+- 后台取消/发布/下架/删除均生效；测试 job 删除后 DB `jobs` 为 0 行，公开目录无残留。
+
+## [2026-12-05] — Evolution 改为 6 步：02 只选株，03 Run 统一运行，04/05 只展示
+
+**背景**
+- 上一版把 Align/Date/Phylogeography 三段塞在 02“Select & run”里，02 同时负责选株和执行；03/04 又像运行步骤又只是展示，页面容易混乱。
+
+**调整**
+- 顶部改为 6 步：
+  - 00 Virus Overview
+  - 01 Timeline
+  - 02 Select strains（只选毒株；保留 Select filtered / Clear / Edit metadata / Extract genes）
+  - **03 Run**（新）：`Database accessions` 与 `My alignment` 两个 tab
+    - Database：标题、One-shot、三段 Align → Date → Phylogeography、Job files 清单
+    - My alignment：aligned FASTA + metadata TSV + 可选 Newick；一次跑完 variation/date/phylogeo
+  - 04 Variation（只读 alignment 产物）
+  - 05 Dynamics（只读 date/phylogeo 产物）
+- 02 末尾/面板内加 “Next: Run pipeline →”；03 加 “← Back to selection” 和顶部 **Selection summary**（物种 · 条数 · 片段 · 年份 · 国家 · 前 6 个 accession；刷新/加载 job 时显示该 job 的 accessions）；04/05 仍按产物自动解锁。
+- Independent run 不再用顶部弹窗，统一收到 03 Run 的 `My alignment` tab；独立运行完成后只显示 03/04/05（00–02 隐藏）。
+- `switchStep` 的 fallback、`STEPS`、宽屏布局、独立模式 CSS 同步更新；测试 job 已删除，jobs 18 条。
+
+**验证（线上 39.106.101.94）**
+- 步骤条 00–05 正确显示；02 不再含运行卡片；03 Run 默认 Database 模式，切 My alignment 正常。
+- 02 选 6 条 → 03 Align done → 04 解锁 → Date done → 05 解锁；刷新后 05 仍可用。
+- 03 My alignment 跑 12 条自带比对：independent-mode 生效，仅 03/04/05 可见，04 的 Snipit/Oncoplot/组间热图、05 的 Skyline/祖先/Episodes 正常，无 console error。
+
+## [2026-12-05] — Evolution 新增 Independent run：自带比对 FASTA + metadata，独立跑变异/定年/迁移
+
+**入口**
+- `/tools/evolution/` 顶部新增 **Independent run｜独立运行** 按钮，弹出输入面板：
+  - 已比对 FASTA（必填，行等长；跳过 MAFFT）
+  - Metadata TSV（`name<TAB>date<TAB>region<TAB>host`，header 可省略；变异分析可留空）
+  - 可选 Newick 树（不填则 FastTree）
+  - Trait（region/host）与任务名
+- 运行后在独立模式下只显示 03 Variation / 04 Dynamics；00–02 物种流程隐藏，不再要求从数据库 accession 开始。
+
+**后端**
+- `tools/vgv_jobs/app.py`：
+  - `/submit` 接受 `aligned_fasta`（≤5 MB）+ `metadata_tsv` + `tree_nwk` + `trait`；
+  - 新增 `run_independent_job()`：直接写入 `aligned.fa`，跳过 MAFFT；计算 variation；有树用树，否则 FastTree；解析 metadata 日期/地区，≥3 个日期时自动跑 TreeTime + Skyline + Ancestral，再跑 mugration；
+  - `parse_metadata_tsv()` 支持有无 header；`_write_meta_files()` 抽出复用；
+  - status 标记 `independent: true`，并保留 `accessions=[]` / `title` / `trait`。
+
+**验证（线上 39.106.101.94）**
+- 12 条 1,200 nt 已比对序列 + 12 行 metadata（2000–2022，China/USA）→ align/date/phylogeo 全 done；`.variation.json`、`.treetime.json`、`.skyline.json`、`.treetime_ancestral.json`、`.phylogeo.json` 全部生成。
+- 页面 Independent run 弹窗实际运行：只有 03/04 两个步骤可见；03 的 Snipit/Oncoplot/组间热图正常；04 的 Skyline/祖先/Episodes(2) 正常；无 console/pageerror。
+- 测试 job 已删除，jobs 列表恢复 18 条。
+
+## [2026-12-04] — Evolution 02 拆成 Align → Date → Phylogeography 三段运行，03/04 只读对应产物
+
+**背景**
+- 上一版把 Snipit/Oncoplot/基因注释/Skyline/祖先序列/Episodes 直接塞进 03/04，没有区分“比对产物”和“定年/迁移产物”，用户无法判断每个面板依赖哪一步、缺文件时该补跑什么。
+
+**调整后的流程**
+- 02 改为 **Select & run｜选株与运行**，内置三段独立运行：
+  1. **Align**：MAFFT + FastTree → `aligned.fa`、`tree.nwk`、`.variation.json`、`.tree_plot.json`
+  2. **Date**：读取 ① 的比对+树 → TreeTime + Skyline + Ancestral → `.treetime.json`、`.treetime_plot.json`、`.skyline.json`、`.treetime_ancestral.json`
+  3. **Phylogeography**：读取 ② 的时间树+日期+地区 → `.phylogeo.json`（含 events/Episodes/Pathways）
+- 03 Variation 只依赖 ①：Snipit / Oncoplot / Top20 / 组间热图 / 基因注释。
+- 04 Dynamics 只依赖 ②/③：交互年代树、RTT/LTT、Skyline、祖先序列、mugration/Episodes/Pathways/迁移地图；缺失时回 02 补跑，不重复提交整条链。
+- 02 增加 Job files 清单（Alignment / Variation / Timetree / Skyline / Ancestral / Phylogeo 的 ✓/—）与每段状态；保留 **One-shot**（一次跑完 ①+②+③）作为快捷方式。
+- 运行阶段按钮与文件清单都来自 job status 的 `stages` / `artifacts`；刷新页面后用 `status.accessions` 继续 Date/Phylogeo，不依赖表格勾选。
+
+**后端**
+- `tools/vgv_jobs/app.py`：
+  - 新增 `POST /jobs/<id>/date`、`POST /jobs/<id>/phylogeo`，复用同一套 TreeTime/mugration 代码；
+  - `run_job` 不再删除 `aligned.fa` / `tree.nwk` / `dates.tsv` / `states.tsv` / `treetime/`（保留给后续阶段，TTL 仍会清理整个 work dir）；
+  - status 增加 `stages`、`artifacts`、`accessions`、`ref`、`trait`；`artifacts` 对旧 job 用 `jobID=<id>` / `.nwk` 兜底。
+- `tools/treetime_runner.py`：`--skyline` 第二遍 TreeTime + 祖先序列 JSON（仅内部节点；`tt.sequence()` 展开压缩序列）。
+
+**验证（线上 39.106.101.94）**
+- 分段流程：6 条 Begomovirus → Align done → Date done（skyline/ancestral 生成）→ Phylogeo done（5 events）；页面 3 个阶段均显示 done，Job files 全 ✓，Episodes 6 行 / Pathways 5 行。
+- 刷新页面后不勾选任何行，Date/Phylogeo 仍可用（复用 status.accessions）。
+- One-shot 回归：同一批序列 `treetime:true` → stages align/date/phylogeo 全 done，treetime/phylogeo 均存在。
+- 测试 job 已删除，jobs 列表恢复 18 条。
+
+## [2026-12-04] — Evolution Virus Overview 完整复刻 Explorer Ref virus 内容
+
+- `#viewOverview` 现在按 Explorer Ref virus 顺序输出：KPI → Reference sequence → Genome map & annotation → Reference proteins → RNA secondary structure → Protein structures → ScanFold → Reference Genome Downloads → Related resources。
+- Genome map 改用 `docs/data/genome_maps/index.json` 的 **gbdraw SVG**：GDBRAW/CIRCULAR/LINEAR 徽章、按 GenBank LOCUS 的拓扑、`open SVG`、每节段 chips（segment / accession / length / CDS / topology）；无 gbdraw 记录时才回退 CDS 箭头图。
+- RNA secondary structure：读取 `/data/virus_rna/<slug>.json`，渲染 Segment/Accession/Length/Mode/MFE/BPfold/SRFM/Links 表；DNA 基因组显示 `not applicable — DNA genome`；full-length 记录嵌入 `/explorer/assets/rna_forna_viewer.html` 交互式 forna 2D，并附 dot-bracket。
+- Protein structures：读取 `structures_best.json`，显示 model 数、Product/Protein/pLDDT/Host/3D 表；0 model 时显示 `Open Structure Atlas`。
+- Reference Genome Downloads：每个 Ref segment 生成 genome / CDS / protein / GFF3 / GenBank 五个 `/virus/files/` 链接，并用 HEAD 自动隐藏不存在的文件（如 viroid 仅保留 genome + GB）。
+- ScanFold：读取 `scanfold_full_summary.tsv`，display Segment/Accession/Length/Windows/min z/z≥2/Stable regions/Coverage/Mean ED/Min MFE/Links。
+- KPI row：reference segments / total length / CDS-proteins / 3D models / RNA records / ScanFold。
+- Reference Genome Downloads 下方新增 **Symptom photos｜症状照片**：读取 `virus_pages/<slug>.json` 的 photos/symptoms，显示症状词 + 缩略图网格（最多 6 张，点击开原图，All photos → `/photos/?q=`），无照片时给明确提示；6 张时左栏高度与右侧 gbdraw 卡片基本对齐。
+- 删除重复的 **Reference sequence** 卡（预览 + Download FASTA/NCBI）；Genome/CDS/protein/GFF3/GB 已由 Reference Genome Downloads 提供，KPI 保留 total length。
+- `Normalized name` 改为 **ICTV species name 的规范化形式**（CaMV: `caulimovirus tessellobrassicae`；CMV: `cucumovirus cmv`），不再是小写 common name。
+- **Hosts｜寄主** 升级为 Explorer 同款：Host Genera 柱状图 + Host Genus Distribution 表（Genus / Records / Host Species 列表），按 genus 聚合。
+- **Vectors｜传播媒介** 升级为完整模块：Filtered species / With vector records / Relationship triplets KPI、Transmission routes 卡片、Virus–Vector–Host 明细表、Plotly Sankey（virus → vector → host，focal 红色、背景蓝色）；数据读 `docs/data/virus_vector_merged.json`（已部署 11 MB）。
+- Hosts 表改为 Explorer 同款网格线（纵横边框）、`table-layout:fixed`、Host Species 自动换行、无横向滚动条、25 行全部展开。
+- Sankey 改为用 `rec.hosts` 的完整 host 列表（不再只用 2 条 relationships），PSTVd 显示 22 个 virus + 1 个 vector + 23 个 host、45 条 link；背景病毒 21 个。
+- RNA secondary structure 卡上移到 Reference proteins 之前；若 Ref representative 与 RNA 文件 accession 不完全匹配，回退显示该 virus 的全部 RNA records，避免整段消失。
+- 同时修正代表序列选择：`RNA1 / RNA 1 / RNA-1` 与 `A / A component / DNA-A` 归一化，并用 genome-map 的 segment accession 过滤重复代表（Okra leaf curl mali virus 从 4 条重复缩为 1 条 DNA-A）；complete 优先于 partial。Protein structures 的 pLDDT 从 `structures_best_plddt.json` 回填。
+- 验证（线上 39.106.101.94）：CMV 3 segments / 8,623 bp / 5 CDS / 1 3D / 3 RNA / 3 ScanFold，gbdraw linear panel 2,450 px；PSTVd circular 895 px、RNA 359 nt / MFE -167.2 / BPfold 179 / cluster 0、forna iframe、dot-bracket、下载仅 genome+GB；CaMV circular 1,332 px、DNA RNA not applicable、7 CDS、0 3D、5 个下载链接；无 console/pageerror。
+
+## [2026-12-04] — Evolution 03/04 步补齐：Snipit / Oncoplot / 基因注释 / Skyline / 祖先序列 / Episodes
+
+**Week 1（纯前端，基于现有 job alignment）**
+- 03 步新增 **Snipit 差异矩阵**：两两差异计数 canvas，悬停看 pair，点击列出前 60 个差异位点；PNG/CSV 导出。
+- 03 步新增 **Oncoplot**：样本 × Top 60 变异位点，按突变数排序；下方 **Top 20 高频位点** 表（alignment pos / ref pos / major→minor / minor freq）。
+- 03 步新增 **组间突变热图**：按当前 Group by（Region / Host / Completeness）汇总 minor-allele frequency；PNG/CSV。
+- 每块图支持 PNG（沿用 `data-chart-png`）与 CSV 导出。
+
+**Week 2**
+- 03 步新增 **Gene / amino-acid annotation**：用 job 的 `ref_acc` + `ref_pos` 把参考 CDS 映射到 alignment，画基因轨道；表格给出每个 CDS 的 variable sites / mean polymorphism。位点点击的 codon/aa 后果沿用已有实现。
+- 04 步新增 **Skyline（Ne）**：`treetime_runner.py` 第二次 TreeTime pass（`Tc='skyline', max_iter=3`），输出 `skyline.json`；页面 Plotly 对数轴绘制。
+- 04 步新增 **Ancestral sequence reconstruction**：`treetime_runner.py` 调 `infer_ancestral_sequences(marginal=True)` 并用 `tt.sequence()` 展开压缩序列，输出 `treetime_ancestral.json`（仅内部节点）；页面节点下拉 + 与 consensus 差异列表。
+- 04 步 mugration 卡新增 **Episodes**（每个 state 的首/末年份、迁入/迁出计数）和 **Pathways**（逐年 from→to、branch years、是否在采样区间）表；数据直接来自已有 `phylogeo.json.events`。
+- `vgv_jobs/app.py`：TreeTime runner 加 `--skyline`（timeout 900s），并把 `skyline.json` / `treetime_ancestral.json` 复制到公开 job 目录；结果页 Downloads 增加这两个文件。
+
+**验证（线上 39.106.101.94）**
+- 6 条 *Begomovirus gossypigeziraense*（Niger/Jordan/Egypt/Israel/Oman/UAE，2007–2014）TreeTime job：R²=0.278；`skyline.json` 869 B、`treetime_ancestral.json` 14 KB；页面 Snipit/Oncoplot/Group/Gene/Skyline/Ancestral/Episodes（6 行）/Pathways（5 行）全部渲染，无 console/pageerror。
+- 无 TreeTime 的旧 job：Week 1 卡片正常，Skyline/Ancestral 隐藏、Step 04 保持 disabled。
+- 390 px 修复 Top 20 表横向溢出（放进 `.tablewrap`）；最终 `scrollWidth=390`。
+
+## [2026-12-04] — /tools/sdt/ 上线 + BioAider 兼容 codon nt/aa 同一性
+
+- 新增 `43.sdt_wasm` 浏览器工具：SDT 两两 identity（MUSCLE 3.8.1551 wasm）与 **Codon-aligned nt+aa** 双模式；输入校验（等长 / `%3` / 非法字符）、25 张 NCBI 密码子表、Condense gap、nt/aa 着色切换。
+- Codon 模式输出 BioAider 风格 `*_identity.csv`（每格 `nt%/aa%`）与 `heatmap CSV`（下三角 nt、上三角 aa）；矩阵、分布、阈值聚类、UPGMA 树、密码子分组比对视图全部复用。
+- 口径按 BioAider v1.727 原始字节码复刻：双 gap 列忽略、单侧 gap 计差异、`A/(A+B)`；Condense gap 分母 `A+B−2×gap/3`。`tests/test_codon_identity.js` **1729 项**逐格对账通过（含 25 张表）。
+- 已部署静态站 `/tools/sdt/`（nginx `application/wasm`），门户「鉴定与注释」新增 Sequence Demarcation 卡片；线上实测 codon 6 seqs/60 codons 与 SDT 10 seqs/45 pairs 均正常，无 console/pageerror。
+
+## [2026-12-04] — Ref-virus 功能注释层 + 变异位点 codon/氨基酸注释
+
+- 新增 `tools/build_ref_annotation.py`：从 Evolution Ref-virus 代表 + WALRUS CDS 生成每病毒一个注释包（`sequences.fa` + `genes.gff3` / `genes.gff` + `meta.json`），多节段合并为多 contig；共 **4,819 个 DB / 7,155 contigs / 20,116 CDS**，297 个无可用 CDS 的类病毒/卫星/短片段跳过。GFF3 phase 固定 0，避免 CDS 移位产生假 stop codon。
+- 新增 `tools/build_snpeff_dbs.py`：按注释包批量建 SnpEff DB（`-gff3 -noCheckCds -noCheckProtein`）。已在 246 用 SnpEff 5.4c 建完 **4,819 / 4,819 个 DB，0 失败**（`~/pvdb/snpeff/data`，142 MB）；`snpEff.config` 同步生成。
+- Evolution 变异分析接入参考坐标：Step 02 提交 `ref=<Ref-virus representative>`；`compute_variation()` 在 `<job>.variation.json` 写入 `ref_acc` + `ref_pos`（alignment column → reference position）。若参考不在所选序列中，用 `mafft --add` 投影，不改动原比对/树。
+- 前端点击 Variation 热图/曲线位点显示：参考位置、所在 CDS/product、codon 变化、氨基酸变化、synonymous/missense/stop_gained/stop_lost/start_lost；验证 CaMV `100 C>T → Phe33Phe`、`500 A>G → Ile46Val`，与 SnpEff/bcftools 一致。旧 job 无 `ref_pos` 时提示从 Step 02 重跑。
+- 新增 `tools/variant_annotate.py`：VCF 注释三后端 `snpeff` / `bcftools csq` / `builtin`；bcftools 1.22 与 SnpEff 5.4c 均已用 CaMV VCF 验证。
+- 后端新增 `POST /tools/evolution/api/annotate_vcf`：接收 `{db_id, vcf}`，用 SnpEff 5.4c 注释并缓存（SHA-256 → `vgv_jobs_work/annotation_cache/`），返回 `X-PVDB-Cache: hit|miss`；2 MB 上限、db_id 白名单校验。
+- 生产 39 已部署 `/opt/plant_virus_db/pvdb_annotation/`：121 MB 注释层 + 161 MB SnpEff DB + Java 21 + jar；无需访问 246。网页交互仍用 WALRUS CDS JSON，VCF 注释走本地 SnpEff。
+- 文档 `docs/REF_ANNOTATION.md`：注释层路径、SnpEff 建库、web 注释、VCF CLI/HTTP 与 caveats。
+
+## [2026-12-04] — /tools/evolution/ 图表联动筛选与统一交互
+
+- 新增 `#pickBar` 图表选择条：点击 Temporal 年份、Country-period 柱、Top 10 国家、地图国家后，显示 `Country / Years` 选择，可一键 `View strains` 或 `Clear`；`View strains` 直接跳到 Step 02，表格按所选国家/年份过滤。
+- Temporal `plotly_click` → 年区间；Country-period `plotly_click` → 国家 + 年代区间（≤1989 / 1990–1999 / 2000–2009 / 2010–2019 / 2020s）；Top 10 `plotly_selected` 支持拖框多选国家（`dragmode:'select'`）；地图 `plotly_click` 用原始国家名（含 USA 等别名）过滤，不直接拿 Plotly 国家名匹配。
+- `applyFilter()` 新增 `state.pickCountries`（支持多国 OR、`Unlabeled` 匹配空/Unknown）；切物种自动清空选择；地图分组保留 `raws` 原始国家集合。
+- 四个 Trends 图右上角新增 `↺ Reset` / `⤓ PNG`（Plotly.downloadImage）；Variation 热图/变异率图新增 `⤓ PNG`；D3 SVG 回退用 `XMLSerializer → canvas → PNG`。`Reset` 对 Plotly 做 `xaxis/yaxis autorange`，对变异图调用已有 `VAR_RESETS`。
+- Variation 热图/曲线点击位点 → `#varNote` 显示该位点 consensus、A/T/G/C 频率和 polymorphism rate，可 clear site。
+- 验证（本地 + 线上）：Top10 点击 Germany → 1 shown；框选 Germany+Argentina → 2 shown；Temporal 2008 → 1 shown；Country-period Unlabeled ≤1989 → 1 shown；地图 Iran → 35 shown；`View strains` 进入 Step 02 且保留过滤；`Clear` 恢复 125 shown；4 个 Trends 工具按钮与 2 个 PNG 按钮存在；无 JS 语法错误。
+
+## [2026-12-04] — WALRUS 参考库补齐 Ref-virus 代表序列（GenBank CDS）
+
+- 盘点 7,682 个 Evolution Ref-virus 代表 accession：6,971 已在 WALRUS `refs/index.json`，**2,741 缺失**；其中 572 条本地 `reference_cds.tsv` 有 CDS 但未入索引，2,169 条本地无 CDS。
+- 新增 `tools/walrus_refvirus_export.py`：按 80 条/批从 NCBI efetch 拉 GenBank（2,169 条，28 批），解析 CDS 并与本地 CDS 合并；补充索引写到 `docs/tools/walrus/refs/refvirus/`。
+- 结果：**2,215 条已补齐并可用**（1,643 条来自 GenBank、572 条来自本地 CDS），覆盖 166 个属/科；代表序列可用率 **7,156 / 7,682（93.2%）**。剩余 **526 条 GenBank 记录本身无 CDS 注释**（98 satellite / 70 viroid / 304 short partial <3 kb / 54 no CDS feature），0 条拉取失败、0 条无基因组；明细见 `refvirus/report.tsv`。
+- extract 页 `loadIndex()` 并行加载主索引 + 补充索引并按 accession 去重；CaMV `NC_001497.2` 现在直接从补充索引读取 7 CDS，不再走按需 NCBI 请求。
+- 验证（线上）：提取页参考总数 6,971 → 9,186；CaMV 7 CDS、Hibiscus `DNA-A NC_076183.1` 6 CDS、`MK482364.1` 6 CDS 均从合并索引加载；`vgv-jobs` `/health` 200。
+
+## [2026-12-04] — Evolution 第 02 步 Extract genes 继承 Ref-virus 参考序列（含多节段）
+
+- 第 02 步 `Extract genes (Walrus)` 现在从 Step 00 的 Ref-virus 档案取参考 accession：优先与所选 accession 完全相同的代表序列，其次按当前 Segment 匹配，最后才回退；不再由 extract 页按 family/genus + 长度盲选。
+- URL 新增 `ref` / `refs` / `refSegments` / `refLengths` / `segment`：把该病毒全部 Ref-virus 代表序列（多节段逐段）传给 extract 页；`Extract genes` 对跨节段选择保持拦截，提示先在 Segment 选一个节段。Segment 名称做 `RNA 1 / RNA1 / 1` 归一化。
+- extract 页新增 Ref-virus 参考组：即使 accession 不在预构建 WALRUS 索引（如 CaMV `NC_001497.2`），也能加载；多节段病毒可在下拉框切换 DNA-A/DNA-B/RNA1… 参考，并显示「Reference inherited from Step 00 · Ref-virus」来源。
+- 后端新增 `GET /tools/evolution/api/reference?acc=`：读取本地 FASTA + NCBI GenBank CDS 注释，解析 CDS（支持 complement、环状跨原点 join；线性多外显子 join 跳过），结果缓存到 `vgv_jobs_work/reference_cache/`；NCBI 拉取失败时回退本地基因组并给出 warning；>60 kb 的参考拒绝加载。
+- 验证（线上）：CaMV `NC_001497.2` 自动加载 7 CDS，2 条 query（KF550287.1 / KJ716236.1）全部 pass；Hibiscus vein enation virus `DNA-A` 参考 `NC_076183.1` 6 CDS、2 条 query pass；未标注节段的 `MK482364.1` 也能按 accession 精确继承并加载 6 CDS；CMV `RNA1/RNA2/RNA3` 分别继承 `NC_002034.1 / NC_002035.1 / NC_001440.1`（1 / 2 / 2 CDS），RNA1 2 条 query pass；`vgv-jobs` 重启后 `/health` 200。
+
+## [2026-12-04] — /tools/evolution/ 新增 Step 00「Virus Overview｜病毒概览」（Ref virus 档案）
+
+- 步骤条改为 00–04：`00 Virus Overview` → `01 Timeline` → `02 Select strains` → `03 Variation` → `04 Dynamics`；`?step=overview` 深链、默认落地页和 `?species=` 切换同步，原 `?step=explore/strains/result/tree` 保持可用。
+- 新增 `#viewOverview`，按 Explorer Ref-virus 版式改为「横向计数 pills + 2 列 × 6 行摘要表」：Display name / Virus name / Normalized name / Taxonomy IDs / Primary taxonomy ID / Family / Genus / Species / Genome / Representative accession / Host count / Host order count；pills 顺序与 Explorer 一致（Hosts / Diseases / Symptoms / Vectors / Sequences / Controls / EPPO methods / Structures / Plant antiviral compounds / Images）。
+- `Taxonomy IDs` 不再只显示单个 taxid：从 NCBI `nodes.dmp` 聚合 primary taxid + 全部直接子 taxid（CaMV `10641` → `10641 · 10642 … 10648 · 31556 … 31558`；CMV 36 个），并保留 `Primary taxonomy ID = 10641`。PVDCDB / AVD 编号已从表、pills 和 overview JSON 中移除。
+- 接入 246 `~/plant_virus_db/2.plant-virus.db/G-cluster/` 的聚合：复制 `clusters_with_LCA.tsv` / `final.cluster.ref_info.tsv` / `seqid2taxid_len.map` 到 `docs/data/cluster/`；570 个多 taxid cluster 中 411 个物种匹配到 overview（representative 精确匹配或 Species_ICTV 映射），overview JSON 新增 `cluster`（rep、total_seqs、unique_taxids、exact/std LCA、taxid_breakdown），`taxonomy_ids` 并入 cluster 实际成员 taxid。Step 00 新增 `G-cluster aggregation｜聚类聚合` 条：CaMV 显示 single-taxid cluster；CMV 显示 `NC_002034.1 · 3 sequences · 3 taxids · LCA Cucumovirus (genus) · 12305(1) · 2709775(1) · 367798(1)`。
+- 新增「Reference content｜参考内容」：从 WALRUS 参考文件加载参考序列（前 180 nt + FASTA 下载）、基因组 CDS 箭头图、Reference proteins 表（Product / Protein ID / Position / Strand / Length），并提供 `Extract genes in WALRUS`、`ScanFold RNA`、`3D structures`、`Explorer Ref virus`、`Full profile` 出口；无 CDS 的类病毒/卫星序列回退到本地 FASTA API 显示序列。
+- 新增 `tools/build_evolution_overview.py`：合并 `evolution/data.json`、`species/<id>.json`、`data/virus_pages/*.json`、`data/antivirals.json`、`Plant_Virus_Full.Info.tsv`、NCBI taxdump、WALRUS 主/补充参考索引，为 5,116 个物种生成 `docs/tools/evolution/overview/<id>.json`（匹配 5,082 / 99.3%，含 `taxonomy_ids` / `reference_files`）；未匹配物种自动回退到序列索引字段并标注。
+- 验证（线上 39.106.101.94）：CaMV 6 行 × 2 列摘要 / 11 个 taxid / 10 个 pills / 7 CDS 参考蛋白 / genome map / single-taxid cluster；CMV 36 个 taxid、cluster strip（3 seqs / 3 taxids / LCA Cucumovirus）、RNA1 1 CDS；Apple hammerhead viroid 无 CDS 时回退显示 `NC_028132.1` 434 nt 序列并提示无 map/protein；页面无 PVDCDB/AVD 编号；00→01→02→00 往返正常。
+
+## [2026-12-04] — /metabuli/ 结果补充病毒宿主类别（ICTV 级联）
+
+- 病毒 contig 表新增 `Host` 列：按 种 → 属 → 科 → 目 查 `host_prob/*_host_probability.tsv`（5.9 万条，方法同 `5.host_classify` / 植物病毒分析平台 ④宿主预测），取层级最深、`Integrated_Confidence` 最高者，徽章悬停显示等级/判定层级/置信度/P_max。
+- 结果顶部新增 `Host distribution` 类别计数徽章；`virus_classification.tsv` 末尾追加 `host_category / host_confidence_level / host_integrated_confidence / host_p_max / host_determination_level` 五列（旧列名与列序不变）。
+- API 新增 `_host_cascade()` / `_host_tables()`（惰性加载，`HOST_PROB_DIR` 可覆盖），`virus_contigs` 的 `summary` 增加 `host_categories`。
+- 验证（线上 39.106.101.94，TMV NC_001367.1）：分类完成 1 contig → `Plant`（High · Species · confidence 1.000 · P_max 1.000）；页面 Host 列/分布徽章正常、无 console/pageerror；TSV 表头 5 列已落位；服务器备份 `metabuli_api.py.bak_host_20261204_014437` / `metabuli_page.html.bak_host_20261204_014437`。
+
+## [2026-12-04] — /tools/evolution/ 第 2 步接入 WALRUS extract 基因提取
+
+- 第 2 步新增 `Extract genes (Walrus)｜提取基因`：取勾选 accession + 当前 species/genus/family + 中位序列长度，打开 `/tools/walrus/extract/?accs=...&species=...&genus=...&family=...&length=...&source=evolution`。
+- 后端新增 `GET /tools/evolution/api/fasta?accs=`（≤200），从 VGV track `seq.json` / Plant_Virus_Full FastaIndex 返回 FASTA。
+- extract 页面支持 URL 参数：拉取选中 genomes 填入 query；按 species → genus → family、length 最接近自动选参考 accession，并加载 CDS/gene 列表；修了 `fillRefs` / `loadReference` 竞态（`REF_TOKEN`），避免显示 A 参考但实际用 B。
+- 提取完成后原有 `Open in WALRUS` 继续把 CDS cohort 写入 `walrus_pending_fasta` 并打开 WALRUS app。
+- 验证（线上）：3 个 PZ480926–PZ480928 → extract 自动选 AY036006.1（2,761 nt / 6 CDS）、3 条 query；跑 cawlign → 3 CDS 通过 QC（pre-coat protein AAK64529.1）；Open in WALRUS 的 localStorage 有 3 条 CDS；页面 200 / health 200。
+
+## [2026-12-04] — /tools/evolution/ 删除 VGV ncov 差异说明面板
+
+- 删除 `与原版 VGV ncov 模块的差异` 整个 `diff-panel`（含说明段、`#dataNote` 和 VGV 返回链接），并移除 init 里对 `#dataNote` 的写入。
+- 验证（线上）：页面无该 heading / `#dataNote`；filterNote 正常（55 shown）；Timeline、Trends、Select strains、Variation、Dynamics 面板不受影响；页面 200。
+
+## [2026-12-04] — /tools/evolution/ Group by 去掉 Segment，改为 Completeness
+
+- `Group by` 选项改为 Region / country、Host、Completeness；删除 Segment 分组。
+- `groupOf()` 对应返回 Complete / Partial / Unknown；时间轴 legend、上下文行、filterNote 文案同步；时间轴说明改为“按 Group by 分行”。
+- TreeTime trait：选 Completeness 时按 display-only 处理，提交自动回退 `trait=region`，不再报 Segment not supported；ttTraitNote 显示 `trait: Region / country (completeness is display-only)`。
+- 验证（线上）：选项 3 个；切 Completeness + All 后 84 shown、legend `Complete / Partial / Unknown`、timeline 25 个圆；context `group by Completeness`、filterNote `by completeness`；trait 回退 Region；无 console/pageerror。
+
+## [2026-12-04] — /tools/evolution/ 删除五年区间图；Temporal 改为总量折线
+
+- 删除 `Accessions per 5 years｜五年区间数量` 面板及其 `drawBars()`，第 1 步不再有该图。
+- Trends 的 Temporal 不再按国家/地区分色：改成单条 `All sequences` 折线（按年汇总总数），去掉 15 国图例；Country-period / Map / Top 10 仍保留 2×2 + `⤢` 放大。
+- 验证（线上）：55 条 → Temporal 1 条 trace、13 个年份点、计数合计 55、无图例；页面无 `#bars` / “Accessions per 5 years” 面板；2×2 仍为 4 个 cell；无 console/pageerror。
+
+## [2026-12-04] — /tools/evolution/ 01/02 完整/全部开关 + Trends 2×2 + 放大弹窗
+
+- 第 1 步筛选栏和第 2 步选株页都加 `Complete｜完整` / `All｜全部` 分段开关，共享 `state.completeOnly`；切换会重建 Segment 选项并重绘 timeline / map / trends / table；默认 Complete，Reset 同步回 Complete。
+- Trends 改为 2×2：Temporal / Country-period / Map / Top 10，原独立地图面板合并进网格；每格右上 `⤢` 打开大弹窗——Plotly 图在弹窗内重建（保留缩放/悬停）；地图改为把现有 `#distMap` 节点临时移入弹窗（保留 d3 hover/点击），关闭后原位还原，不再 clone 静态 SVG。Esc / 背景 / × 关闭。
+- 地图改为 Plotly `choropleth + scattergeo`，与 Temporal/Country/Top10 使用同一套 Plotly modebar（Download PNG / Pan / Box Select / Lasso / Zoom in-out / Reset），保留国家 hover、气泡颜色和 Top15 标签；放大弹窗内重建 Plotly 地图，不再 reparent/clone。
+- 地图网格内 `min-width` 降到 520 px，窄屏单列；第 2 步上下文行增加完整度开关，表格与 Segment 选项即时更新。
+- 验证（线上）：第 1 步点 All → 84 shown（Unassigned）、两处开关同步；第 2 步点 Complete → 55 shown；Trends 4 个 cell 全部渲染、map 在网格内、无独立地图面板；Temporal `⤢` 弹窗为 Plotly（3 个 main-svg）；Map 为 Plotly（choropleth + scattergeo、14 个 locations 含 United States / Côte d'Ivoire、7 个 modebar 按钮）；Map `⤢` 弹窗同样是 Plotly 双 trace + modebar；关闭清空弹窗；无 console/pageerror。
+
+## [2026-12-04] — /tools/evolution/ 第 1 步整合 Explorer Trends 三图
+
+- 在 Timeline / Map 之后新增 `Trends｜趋势` 面板，复刻 Explorer Trends 的可视化方式：
+  - `Temporal distribution`：Plotly 折线 + markers，按当前分组（Region/Host/Segment）分色，X=Year、Y=Sequence Count，hover 显示该年 Top 3 国家。
+  - `Geographic distribution by period`：Top 15 国家 + Other 的水平堆叠条，堆叠段＝采集年代（≤1989 / 1990–1999 / 2000–2009 / 2010–2019 / 2020s），Viridis 深→浅 = 早→近；hover 显示该国家总量。
+  - `Top 10 countries`：水平条，颜色与地图气泡同一 Blues 方向，数值标在条末；`Unlabeled` 不进入 Top 10。
+- 数据来自当前筛选的有日期序列；改物种/片段/完整性/年份/分组会自动重绘；Plotly 仍按需加载，加载失败显示提示；窄屏 `trend-grid` 自动单列。
+- 验证（线上）：默认 55 条 → 15 条分组折线、4 个年代堆叠段、Top10 计数 1/1/2/3/3/5/6/7/7/15；取消 Complete + All segments 后 146 条 → 23 条折线、Top10 以 Sudan/Cameroon/Tanzania… 重排；390 px 单列、页面无横向溢出；无 console/pageerror。
+
+## [2026-12-03] — 全站侧边栏支持收起（Evolution / Photos / Segmented / Nonsegmented）
+
+- `/tools/evolution/` 分类侧栏：`Collapse｜收起` 现在收起整个侧栏（原先只折节点），主区变全宽；左下 `☰ 分类树` 展开。切换步骤时按步骤显隐（选株/结果/动力学步本来就没有侧栏）；移动端收起 = 关闭抽屉。
+- `/photos/` 图库筛选侧栏：`.mrail-head` 加 `«` 收起；收起后内容全宽、左下 `☰ Filters` 展开；`data-view` 切到 dash/sub 时展开按钮自动隐藏；移动端用同一按钮开关底部筛选面板。
+- `/segmented.html` / `nonsegmented.html` 分类侧栏：桌面端 `×` 现在真正收起 `.ref-sidebar`，左下 `Taxonomy` 按钮展开；移动端保持抽屉；`reference-taxonomy.css` / `.js` 版本 bump 到 v4 / v5。
+- `/tools/vgv/gb|mul` 原有 `toggle-btn` 已可收起，复测 `.side-navbar → shrinked` 正常。
+- 验证（线上）：Evolution `sidebar flex→none`、`taxExpand flex`、timeline 宽度 1159→1473，移动端抽屉可关；Photos gal 视图 `sidebar block→none`、expand flex；Segmented/Nonsegmented 收起后 `ref-shell ref-side-collapsed`、toggle flex，展开恢复；VGV 侧栏 shrinked 正常。
+
+## [2026-12-03] — /tools/evolution/ 变异图表改为 Plotly 交互（拖动缩放 / 双击复位 / modebar）
+
+- 第 3 步的 self-drawn canvas / d3 图换成 Plotly（按需加载 `/lib/plotly.min.js`，失败回退 d3）：
+  - Per-Site Base Abundance：Plotly heatmap，真 Plasma colorscale（`#0d0887 → #f0f921`）、0–1 colorbar、A/T/G/C 四行、hover 显示位点频率；>20k 位点自动分箱到 20k。
+  - Mutation rate curve：Plotly scatter + Top 10 hotspot 三角标记，hover 显示 consensus / major / minor；默认 drag box zoom、double-click reset，modebar 提供 pan / zoom in-out / reset / 导出 PNG。
+  - 两个图都绑定双击复位，另有 `↺ Reset zoom｜复位` 按钮；加载占位在 Plotly newPlot 前清空，不再残留在图下。
+- 按用户要求移除独立的 `Top polymorphic sites` 表格（Explorer 本身也没有这张表，且与图上的 Top 10 热点标记重复）；精确定位/比例改为在图上悬停查看。
+- 修复 rate chart 空白：`#varChart svg` 样式同时套到 Plotly 的多个 SVG 图层，每层都被加上白底/边框，顶层背景把曲线盖住；样式改为只作用于 d3 fallback 的 `svg.var-d3`，Plotly 图层恢复透明。
+- 验证（线上）：两图均为 `js-plotly-plot` 且 rate chart 的坐标轴/曲线/热点实际可见；heatmap colorscale 首尾 `#0d0887` / `#f0f921`；框选拖动后 x range `[1,3107] → [622,1864]`，双击 / Reset 回 `[1,3107]`；热图 `[1,3107] → [620,1863]` 可复位；modebar Zoom in 生效；无 console/pageerror。
+
+## [2026-12-03] — /tools/evolution/ 3=变异分析（Explorer 复刻）、4=进化动力学、2=精简/全量表格
+
+- 第 3 步改名 `Variation｜变异分析`：job 的 MAFFT 比对现在同时输出逐位点 A/T/G/C 频率；结果页补 Explorer → Variation 的 Per-Site Base Abundance 热图（Plasma、A/T/G/C 四行、悬停看比例、像素分箱）、变异率曲线 + Top 10 热点标记、Top 20 高变异位点表、`variation.json` 下载；Explorer Variation 外链（primer design 仍保留在 Explorer）。
+- 第 4 步改名 `Dynamics｜进化动力学`：交互式年代树、TreeTime dated tree / RTT / LTT、phylogeography / mugration、动态迁移地图全部移到该步；新增 VGV multiple alignment & tree iframe（`/tools/vgv/mul/?jobID=...&embed=1`，进入该步才加载）；步骤按钮改为 Variation ↔ Dynamics。
+- 第 2 步新增 `精简 / 全量` 表格切换与 `Export CSV`：全量列 Accession / Species / Family / Segment / Segment (std) / Molecule / Length / Completeness / Date / Country / Geo_Location / Host；物种 JSON 重建时写入 `species` / `family` / `segment_raw` / `segment_std` / `molecule` / `geo_location`；切换保留勾选，全量表独立横向滚动。
+- 数据：重跑 `tools/vgv_evolution_data.py`（210,741 records / 5,116 species），`species/`（79 MB）、`data.json`、`acc_species.tsv` 已 tar 同步服务器；演示 job 的 `variation.json` 补了 `freq` 数组并回填。
+- 验证（线上 39.106.101.94）：全量表 PZ480926.1 行 Species/Family/Molecule/Geo_Location 均有值；第 3 步 heatmap canvas + rate SVG + 20 行热点；第 4 步 8 branches / 3 个 TreeTime SVG / pg+map block，VGV iframe title `Multi Alignment - VGV` 且含 `KJ826528`；390 px 图表/表格内部横滚、页面无溢出；无 console/pageerror。
+
+## [2026-12-03] — /relations/ 病毒档案宿主谱：去掉 0，并改为 Explorer 式「属 → 种」展示
+
+- 原因：`docs/relations/work/build_virus_host_full.py` 把宿主范围表（含文献 `infects_host` 合并）并进 `pairs`，这些对没有 GenBank 序列，记为 `src='x'`、序列数 0；`virusModal` 只按植物界过滤、没看 `src`，于是 CTV（*Closterovirus tristezae*）的 *Citrus junos* / *Nicotiana* / *Nicotiana benthamiana* 以 0 出现在 GenBank 宿主谱里，`hostBarsHtml` 的 `Math.max(2,…)` 还替 0 画了 2% 绿条。
+- 修复（借 Explorer Hosts tab 的展示方式）：`docs/relations/index.html` 的宿主谱改为属级分组、可展开到种——属行显示属名、种数、序列数和属级条，点开看种级条与序列数；首个属默认展开，属/种超过 12 条分别有「显示全部/收起」。仅宿主范围/文献层的 `x` 对留在原属内，标 `lit.`（文献），不再显示 0、也不画条。标题栏改为「N 属 · M 个宿主 · K 条 GenBank 序列」。
+- GenBank 网络层（`loadVirusHostFull`）仍排除 `src='x'`，避免 GenBank 图层出现 0 序列边；「GenBank hosts」KPI 只计有序列的对（CTV 37→31）。
+- 验证（本地 + 线上 39.106.101.94）：CTV 档案 3 属 / 34 宿主（31 GenBank + 3 文献）/ 7,699 序列，属/种展开与「显示全部 31 种」正常；PSTVd（*Pospiviroid fusituberis*）25 属 / 54 宿主（40 + 14 文献）/ 3,001 序列；中英文、390 px 无横向溢出、无 console/pageerror。GenBank 网络 31 条边、最小序列数 1、无零值节点。服务器备份 `docs/relations/index.html.bak_20261203_zerohosts`。
+
+## [2026-12-03] — /tools/evolution/ 结果页引入 Explorer 式变异分析（合并第一步）
+
+- 背景：Explorer 与 Evolution 都是全库序列入口，前者比对后做变异分析，后者比对后做建树/进化；先把 Explorer 的变异分析接进 Evolution 的 job 结果。
+- 后端 `tools/vgv_jobs/app.py` 在 MAFFT 完成后计算 `compute_variation()`：逐位点统计 A/T/G/C、`rate = 1 − major base frequency`（与 Explorer → Variation 同定义，gap/N 不计，全 gap 位点为 0），输出 `<job_id>.variation.json`（n_seqs / aln_len / n_variable / mean_rate / consensus / rates / top 20 hotspots）。
+- 第 3 步结果页新增 `Variation analysis · this alignment｜变异分析`：5 张统计卡（序列数、比对长度、可变位点、平均变异率、最高位点）、变异率曲线 + Top 10 位点标记（悬停看碱基比例）、Top 20 高变异位点表、`variation.json` 下载、以及 `Open Explorer Variation ↗`（跳 `/explorer/?virus=<species>&tab=mutation`）。
+- 旧 job 没有 variation.json 时整卡自动隐藏；演示 job `vgv_20261202_143641_eee087b2` 已用其公开序列回填一份用于线上验证。
+- 验证（本地 + 线上）：演示 job → 5 seqs / 3,107 nt / 2,193 variable sites / 25.7% mean / #453 top hotspot，图表 1 个 SVG、热点表 20 行、下载与 Explorer 链接存在；新 job 的写入路径由 `compute_variation()` 单元测试覆盖（4 nt 合成比对：rates 0/0/0.3333/0.3333、consensus AAAT、2 variable sites）；无 console/pageerror。
+
+## [2026-12-03] — /tools/evolution/ 第 2 步去掉筛选栏，改为只读上下文
+
+- 第 2 步不再显示 `Virus & filters` 面板（病毒/片段/完整性/分组/日期/年份只在第 1 步设置），避免与选株表抢空间；筛选结果仍作用于表格。
+- 第 2 步标题下新增只读上下文：物种 · 片段 · 完整性 · 年份 · 条数 · group by，并提供 `← Change filters｜调整筛选` 返回第 1 步。
+- TreeTime 复选框旁显示当前 trait（Region / Host / Segment not supported），因为分组仍在第 1 步设置。
+- 验证：step2 `filterPanel=none`、`sidebar=none`、55 行、上下文与 trait 正确；Change filters 回第 1 步且筛选面板 visible；Group by=Segment 时提示 `trait: Segment (TreeTime not supported)`；无 console/pageerror。
+
+## [2026-12-03] — /tools/evolution/ 选株表新增 Completeness｜完整性 列
+
+- 第 2 步表格在 Length 之后（表格最后一列）新增完整性列，按 species JSON 的 `complete` 字段显示 `Complete｜完整` / `Partial｜部分`，空值显示 `—`。
+- 列头 `data-key="complete"`，支持点击排序；移动端表格 `min-width` 860→940 px。
+- 验证（本地 + 线上）：默认物种勾选 Complete genomes 时 55 行全为 Complete；取消勾选并选 All segments 后 146 行中 80 Complete / 65 Partial / 1 空；编辑模式仍只生成 Date/Country/Host 输入框；无 console/pageerror。
+
+## [2026-12-03] — /tools/evolution/ 第 2 步全宽 + 表格元数据编辑（本次任务）
+
+- 第 2 步隐藏左侧分类树（与结果/年代树一致），表格占满整宽；病毒搜索与筛选栏保留。
+- 新增 `Edit metadata｜编辑元数据`：Date / Country / Host 行内编辑，日期支持 YYYY / YYYY-MM / YYYY-MM-DD（1800–2100），清空日期表示该条不参与 TreeTime 定年；改过的行标 `edited`，可 `Reset edits` 撤销。编辑只作用于本次 MAFFT + TreeTime 任务，不回写数据库，也不改第 1 步时间轴/地图。
+- 前端提交 payload 增加 `overrides`；后端 `tools/vgv_jobs/app.py` 新增 `clean_overrides` / `build_tree_meta`：date 写入 `dates.tsv`，country → region、host → host 写入 `states.tsv`，并对日期与字段长度做校验。
+- 验证：本地 55 行表格编辑 PZ480926.1 → date 2020-06-15 / country Testland / host Test host，行标记 `edited`、勾选保持；拦截 `/submit` 的 payload 含 `overrides`；非法 `2020-13-01` 阻止离开编辑模式；`Reset edits` 恢复 2024-12-11；后端单元测试 override 日期 2020.4545、states region=Testland、空日期剔除、非法日期/超长字段拒绝。
+
+## [2026-12-03] — /tools/evolution/ 第 1 步新增地理分布地图
+
+- Timeline 与五年柱状图之间新增 `Geographic distribution｜地理分布` 面板：Natural Earth 110m 底图，按当前筛选聚合各国家/地区序列数。
+- 有记录国家底色 `#f6d5b8`；圆点固定大小、颜色用 sqrt Blues 编码序列数（1–max）；悬停显示条数、占已落图序列比例、年份范围。
+- 国家名规范化 + 别名（USA/United States、Viet Nam、South Korea、Côte d'Ivoire、Czechia…）；110m 底图没有的小岛屿/无国家字段记录单独计入“未落图”。
+- 只绘制前 14 大国家的标签并做简单避让；USA/UAE/S. Korea 等使用短名，避免欧洲/西亚/西非小国标签互相覆盖。
+- 验证（本地 + 线上）：默认 *Begomovirus gossypigeziraense* 55 条 → 14 个国家/地区、14 个圆点、底色 14 国，Burkina Faso 悬停 `15 accessions · 27.8% of mapped 2013–2016`；*Cucumovirus CMV* 477 条 → 34 国、最大 124、标签 India/China/S. Korea…；切物种/年份/片段后地图重绘；390 px 下地图保持 680 px 内部横向滚动、页面 `scrollWidth=390`；无 console/pageerror。
+
+## [2026-12-03] — /tools/evolution/ 全选修复：筛选结果勾满，单次上限 50→200
+
+- “Select filtered｜全选当前”原先只勾前 50 条；默认物种筛选 55 条时后 5 条永远不勾，看起来像全选失效。
+- 前端 `SEL_LIMIT=200`：全选 / 表头全选会勾满当前表格；超过 200 条时勾前 200 并提示 `Filtered N accessions — selected first 200 (per-job limit)`；计数改为 `Selected: n (max 200)`。
+- 后端 `tools/vgv_jobs/app.py` `MAX_SEQS` 50→200，已部署并 `systemctl restart vgv-jobs`。
+- 验证（线上 39.106.101.94）：默认 *Begomovirus gossypigeziraense* 55 行 → 55/55 勾选、`Selected: 55 (max 200)`、`Selected 55 filtered accessions.`；*Cucumovirus CMV* 477 条（表格 400 行）→ 勾 200、`Filtered 477 accessions — selected first 200 (per-job limit).`；API：55 个 dummy accession 过长度校验（返回 unknown accession），201 个返回 `too many accessions (limit 200)`；`/api/health` 200。
+
+## [2026-12-03] — /tools/evolution/ 表格链接修正：VGV 参考轨进浏览器，其余逐条进 NCBI
+
+- 表格里的 `Open ↗` / accession 链接原先全部落到 `/explorer/?virus=<species>`，同一物种所有行都是同一个物种页，无法定位到具体 accession。
+- 页面加载 `/tools/vgv/track/index.json`（54 个参考轨 accession）：有轨道的行链接 `/tools/vgv/gb/?spe=<acc>&loc=<acc>:1..<len>&track=seq+ref+pro+prodom`，标注 `Genome ↗`；其余逐条链接 `https://www.ncbi.nlm.nih.gov/nuccore/<acc>`，标注 `NCBI ↗`。
+- 按用户要求不保留独立 `Link` 列：只保留 accession 单元格上的逐条链接（悬停提示 Genome / NCBI），表格恢复 7 列。
+- 验证（本地 + 线上）：默认 *Begomovirus gossypigeziraense* 行 PZ480926.1 → NCBI nuccore；*Begomovirus ipomoeasaopauloense* 的 JQ621844.1 → `/tools/vgv/gb/?spe=JQ621844.1&loc=JQ621844.1:1..2769&track=seq+ref+pro+prodom`（本地打开 VGV 页含 accession 文本、5 个 SVG），同表其余 5 行 NCBI；表头 7 列，无 Link 列；无 console/pageerror。
+
+## [2026-12-03] — /tools/evolution/ 拆成 4 步工作流（时间概览 → 选株 → 结果 → 年代树）
+
+- 页面由“时间轴 + 表格 + 结果 + 交互树”全部纵向堆叠，改为顶部步骤条（`Timeline｜时间概览` → `Select strains｜选择毒株` → `Result｜分析结果` → `Time tree｜年代树`），一次只显示一个视图。
+- 共享的病毒/片段/日期筛选移到独立 `Virus & filters` 面板，时间概览与选株两步共用；进入结果/年代树后自动隐藏，并隐藏左侧分类树，图表占满整宽；全库总览与“与原版差异”说明只在第 1 步显示。
+- 结果页只保留统计卡、TreeTime banner、年代树/RTT/LTT、phylogeography 与迁移地图；交互式年代树拆到第 4 步，首次进入时懒渲染（避免隐藏容器 0 宽度），返回结果页再进入保留缩放/搜索状态。
+- 步骤状态：结果/年代树在 job 完成前禁用；结果生成后自动跳到第 3 步，并提供 `Open interactive time tree` 按钮；`?jobID=` 旧链接默认落在结果页。
+- URL 同步 `?step=explore|strains|result|tree`，可直接深链；物种、筛选与 jobID 保留。
+- 验证（本地 Chrome headless 1600 px / 390 px）：4 步切换正确；第 2 步勾选后切走再回来仍为 `Selected: 1 / 50`、表格 55 行不重绘；`?jobID=vgv_20261202_143641_eee087b2` 旧链接 → 结果页 3 个 TreeTime SVG，点开年代树 8 branches / 5 labels / 1458 px；无 job 时第 3/4 步禁用；390 px `scrollWidth=390`；两轮全流程 8 次切换无 console/pageerror。
+
+## [2026-12-03] — /tools/evolution/ 时间轴聚合 + 1/2/5 年时间跨度滑块
+
+- 去掉“同一行内日期间隔 ≥2 年错开”的逐条泳道堆叠（同一年多条会在同列竖着叠成一串小点），改为按“地区/寄主/片段 × 时间档”聚合：每个分组每档只画一个圆，面积（√ 比例）编码序列数。
+- 新增 `Time bin｜时间跨度` 滑块（可拖动，三档 1 / 2 / 5 年）；档位按公历对齐（2 年档 2012–2013，5 年档 2010–2014）。年份区间被 From/To 截断时按可见子区间定位并计数，悬停提示注明 `bin 2015–2019 (clipped by date filter)`。
+- 圆内数字显示该档条数；悬停列出 accession（前 8 条）并标注 Release_Date 回退条数；点击圆把下方表格筛选到该档区间（沿用原聚合视图交互）。
+- 移除 400 条阈值分支和逐条时间轴渲染函数，避免同一物种因条数不同出现两套视觉规则。
+- 验证（本地 + 线上 39.106.101.94，Chrome headless 1600 px / 390 px）：默认 *Begomovirus gossypigeziraense* 55 条 dated → 1 年档 28 圆（Burkina Faso 2013–2016 = 5/4/4/2）、2 年档 26 圆（= 5/8/2）、5 年档 22 圆（Burkina Faso 2010–2014 = 9、2015–2019 = 6）；5 年档悬停 `Burkina Faso · 2010–2014: 9 accessions`，点击后 From/To = 2010/2014、表格 19 行（含全部地区）；From=2017 时 5 年档显示 `2017–2019` 并标注 clipped；Reset 回到 1 年档 / 1999–2024 / 28 圆；Region/Host/Segment 三种分组在 5 年档均无重复坐标；390 px `scrollWidth=390`，工具栏宽 344 px 无溢出；无 console/pageerror。
+
+## [2026-12-03] — /tools/evolution/ 卡片分层：全库总览置顶 + 每病毒独立统计卡
+
+- 全库 5 张汇总卡从 Timeline 面板移到页面顶部独立的 `Database overview｜全库总览` 面板（全宽，位于分类侧栏 + 主区之上）。
+- 新增 `Current virus` 卡片组：选中物种后显示该物种的 accessions / complete genomes / complete + dated（collection/release 拆分）/ countries / year range；标题行同时显示 NCBI 别名与 order · family · genus。
+- 物种切换时卡片立即用物种索引刷新，不等待 `species/<id>.json` 加载完成。
+- 验证（线上 39.106.101.94）：默认 *Begomovirus gossypigeziraense* → 146 / 80 / 80（68 collection + 12 release）/ 20 / 1999–2024；切 *Cucumovirus CMV* → 5,544 / 477 / 477（324 + 153）/ 34 / 1969–2026；390 px 无横向溢出，无 console/pageerror；job 结果卡未受影响。
+
+## [2026-12-03] — 站点启用 HTTPS（Let's Encrypt IP 证书）＋ 对接 WASM 多核模式
+
+**背景**
+- 之前站点是纯 HTTP，浏览器不暴露 `SharedArrayBuffer`，WASM 对接只能单线程（Vina 1.2.7）。
+- 用户要求上 HTTPS 并启用多核。
+
+**实现**
+- HTTPS：Let's Encrypt **IP 证书**（`39.106.101.94`，`shortlived` profile，160 h）；certbot 5.10 venv
+  （`/opt/certbot-venv`）+ webroot；nginx `listen 443 ssl` + `ssl_certificate`；80/443 并存，不强制跳转。
+- 续期：`certbot-renew.service` drop-in 指向 venv certbot，`--deploy-hook "systemctl reload nginx"`；
+  `certbot renew --dry-run` 通过（6 天证书，timer 每 12 h 检查）。
+- `/docking/wasm/` 加 COOP/COEP/CORP（仅该路径）；HTTPS 下 `crossOriginIsolated=true`，SAB 可用。
+- 页面支持三引擎：
+  - 自动 / HTTPS：**Vina 1.2.7 多线程（自编 pthread 构建）**，默认 4 线程；
+  - 手动：Webina 1.0.5（Vina 1.1.2，pthread，兼容模式）；
+  - HTTP 或手动：TCMScience（Vina 1.2.7，单线程，与服务器同版本）。
+  - `docs/docking/wasm/Webina/` 新增 `vina.js` / `vina.1.0.5.js` / `vina.worker.js` / `vina.wasm` + LICENSE。
+- 新增 **Vina 1.2.7 pthread WASM 构建**（源码留在 `30.docking/vina_wasm_pthread/`）：
+  - 基于 TCMScience 的 1.2.7 单线程移植；`parallel.h` 改为 `std::thread`（静态分区 + 动态取号），
+    `vina_wasm.cpp` 接受 `cpu`，Boost thread shim 改为 `std::mutex` / `std::thread`；
+  - Emscripten 4.0.23 + Boost 1.83 headers；`-pthread`、`PTHREAD_POOL_SIZE=4`、8 MB 线程栈；
+  - 产物 `docs/docking/wasm/mt/vina-1.2.7-mt.{js,wasm}`（wasm 515,977 字节），loader 的 pthread
+    worker URL 从 `.mjs` 改为 `.js`（nginx MIME 兼容）。
+- `app.py` 的 `/api/prep` 返回 `engine: wasm-vina-1.2.7-single`。
+
+**验证（线上 39.106.101.94，2026-12-03）**
+- `https://39.106.101.94/` 200，issuer `Let's Encrypt YE1`，SAN IP，到期 2026-12-09；`http://` 仍 200。
+- `/docking/wasm/` 返回 COOP/COEP/CORP；Chrome `crossOriginIsolated=true`、`typeof SharedArrayBuffer==='function'`。
+- 1xdn + ATP 原始 PDBQT，e=8 / seed=42：**1.2.7 4 线程 30.8 s，top1 -10.139295973825051**；
+  与 1.2.7 单线程（93.2 s）**逐位一致**。
+- 线上 7XCD + 配体，e=8：1.2.7 4 线程 **6.7–7.8 s**；1.1.2 4 线程 8.1 s；1.2.7 单线程 18.4 s；均无 pageerror。
+- 8 线程请求会因 pool=4 阻塞，页面只开放 2/4 线程。
+- `/api/prep` 线上 1.27 s 返回 box + PDBQT；`/api/dock` 服务重启后 health 正常。
+- 证书续期 dry-run 通过；timer 已覆盖为 venv certbot。
+
+## [2026-12-03] — /relations 网络三视图加 GenBank 数据层；/network 下线
+
+**背景**
+- `/relations` 的 Network / Sankey / Matrix 之前只投影文献三元组（1,692 条），而 `/network` 的
+  媒介–病毒–宿主 tab 与之重叠、且数据源是旧的 `virus_vector_host.tsv`（2,092 行、仅 curated），
+  没有并入 `relations_assertions.json` 的 audited 证据；两个页面数字对不上。
+- `/network` 真正独有的是全库 GenBank 病毒–宿主网络，但该能力可以直接并入 `/relations` 的图表层。
+
+**实现**
+- `/relations` 的 Network / Sankey / Matrix 增加「文献三元组 / GenBank 宿主」双层切换：
+  - 文献层：病毒 × 媒介 × 宿主（原逻辑）；
+  - GenBank 层：病毒 × 宿主，按序列数画边/流量/热图（热图颜色取 log10 序列数）；
+    与文献三元组重合的对用 **红色加粗边 / 红色流 / 红点** 标出，tooltip 同时给
+    GenBank 序列数、文献论断数、DOI 数和媒介。
+  - GenBank 层支持搜索、科/属/组别下拉、分类树、`?view=&layer=gb` 深链；序列数为 0 的
+    宿主记录保留并在计数行注明；Sankey 只画正序列数，避免 0 值流。
+  - 修正热图矩阵行列索引写反导致转置/裁切的问题；Sankey 去掉节点上的字符串 label 并延迟
+    resize，解决切换视图后沿用旧宽度、宿主节点被裁掉的问题。
+- `/network/` 下线：nginx 301 → `/relations/?tab=triplet&view=network`；移除首页 JSON-LD、
+  sitemap、`/relations` 弹窗、explorer drawer、host/vector 目录页和实体页生成器中的
+  `/network/` 链接；`docs/network/` 保留为历史数据源但不再对外服务。
+- 重建实体页：2,982 页（2,563 host + 419 vector），`/network` 引用归零；实体页的
+  Network/Sankey 统一走 `/relations/explorer/`；`Mythimna separata` 按当前合并数据下线
+  （远端已归档）。509 个页面更新，少数宿主/媒介页随合并数据刷新计数（如
+  *Nicotiana tabacum* 证据 33→30、媒介 19→17）。
+
+**验证（2026-12-03，线上 39.106.101.94）**
+- `/network/`、`/network/index.html`、`/network/?virus=…` 均 301 到
+  `/relations/?tab=triplet&view=network`。
+- `/relations/?tab=virus&q=Closterovirus%20tristezae&view=network&layer=gb`：34 对
+  GenBank 病毒–宿主、7,699 条序列、2 对有文献支持、3 个 0 序列宿主记录；图中 2 条红边。
+- Sankey：31 条正序列数流、2 条红色文献流；Matrix：20 个热图格 + 2 个红点；
+  文献层矩阵 59 个格，行列方向正确；无 console/pageerror。
+- 站内 `curl` 检查：sitemap、首页 JSON-LD、`/relations/`、host 目录页均无 `/network/` 链接。
+
+## [2026-12-03] — 基因组图加一层按基因功能着色（gallery-2）
+
+**需求**
+- 在 gallery-1 布局基础上，用户要求再加一层按基因功能着色（复制 / 衣壳 / 移动 / 调控等）。
+
+**改动**
+- 新增 `41.genome_maps/plantvirus_color_table.tsv`：按 `/product` 正则把 CDS 分为
+  Polyprotein / Replication / Coat / Movement / Protease / Silencing-regulatory / Other 七类；
+- 新增 `41.genome_maps/plantvirus_default_colors.tsv`：无 `/product` 的 CDS 兜底为同一浅蓝；
+- `build_genome_maps.py` 所有圈图、线图、panel 命令统一加 `-t` + `-d`；
+- `STYLE_VERSION` 升到 `gallery-2`，SVG 根节点写 `data-pvdb-style="gallery-2"`，
+  旧图缓存自动失效；
+- README 增加功能色表与匹配示例。
+
+**结果**
+- 6,293 张单图 + 914 个 panel 全部以 `gallery-2` 重画；数量/拓扑/节段规则不变。
+- 代表效果：Ageratum DNA-A（Rep/AC1/AC3 蓝、AV2 绿、coat 橙、AC2/AC4 紫）、
+  CMV panel（replicase/RdRp 蓝、2b 紫、3a 绿、capsid 橙）、
+  Nanovirus panel（DNA-R 蓝、DNA-S 橙、DNA-M 绿、其余浅蓝）。
+- 校验：7,207 个 SVG，0 missing / 0 error / 0 orphan。
+
+## [2026-12-03] — 基因组图视觉重做：对齐 gbdraw 官方 gallery（gallery-1）
+
+**背景**
+- 用户对照 <https://gbdraw.app/gallery/> 指出第一版 `41.genome_maps` 的 SVG “好丑”。
+- 第一版只用了最小参数：标签 11 pt / 定义 14 pt、未分链、GC 环按 gbdraw 默认 1 kb 窗口
+  在 2–3 kb 病毒上呈粗多边形；线图标签压在色块里，整体偏小。
+
+**改动**
+- `41.genome_maps/build_genome_maps.py` 新增 `STYLE_VERSION = "gallery-1"`，按官方示例重做：
+  - 圈图：`--separate_strands --track_type middle`，标签 14 pt、定义 20 pt，
+    `--label_line under --label_protection halo`，2–10 kb 用 `--window 250 --step 25`
+    平滑 GC/skew，<2 kb 关闭 GC/skew；
+  - 线图：`--separate_strands --scale_style ruler --legend left`，标签按长度
+    18/22/24 pt，正负链分上下两道；
+  - 多节段 panel：`--multi_record_size_mode equal` + 顶部 `--plot_title`，
+    环形 panel 继续注入节段名；
+  - 每个 SVG 根节点写 `data-pvdb-style="gallery-1"`，缓存检查同时校验风格，
+    改风格自动整体失效。
+- 文档 `41.genome_maps/README.md` 增加“视觉风格”表；`config.py` / `index.json`
+  增加 `style` 字段。
+
+**结果**
+- 6,293 张单图 + 914 个 panel 全部以 `gallery-1` 重画；数量、拓扑规则、节段规则不变。
+- 校验：7,207 个 SVG，0 missing / 0 error / 0 orphan。
+- 线上清单：<http://39.106.101.94/data/genome_maps/index.json>。
+
+## [2026-12-03] — /tools/evolution/ 改为全库按物种惰性加载（21 万条 → 5,178 个物种文件）
+
+**背景**
+- 旧版 `/tools/evolution/` 只读 VGV 的 54 条参考轨（一个物种基本 1 条基因组），每个病毒只有一条序列，无法做种内进化。
+- 先改为 `Plant_Virus_Ref`（8,809 条）后，用户明确要求基于 **full db**（`Plant_Virus_Full.Info.tsv` / `Plant_Virus_Full.fasta`）。全库无法整包塞给浏览器，因此改为“物种索引常驻 + 单物种记录按需加载”。
+
+**实现**
+- `tools/vgv_evolution_data.py`：
+  - 数据源改为 `Plant_Virus_Full.Info.tsv`（线上 213,677 行），只保留 `Plant_Virus_Full.fasta` 里有序列的 accession（线上 211,131 条；无序列的 2,545 条跳过）。
+  - 产出 `docs/tools/evolution/data.json`（summary + 5,178 个物种的索引，1.2 MB）、`species/<sha1>.json`（单物种全部记录，共 45 MB，最大单文件约 1 MB）、`acc_species.tsv`（7.2 MB，供 job 导出器查物种名）。
+  - 每物种统计 `n_complete` / `n_dated_complete` / `n_countries_complete`；默认物种按“完整+有日期序列数 × 完整记录国家数”选取，并排除 viroid 科（线上当前 *Begomovirus gossypigeziraense*）。
+  - 过滤：`Collection_Date < 1900` 视为未定年（全库有 1009/1023 这类录入错误）；长度 > 60,000 nt 跳过（与 job 的 `MAX_LEN` 一致，同时排除 chlorovirus/细菌污染）；`acc_species.tsv` 只写可用 accession。
+- `docs/tools/evolution/index.html`：
+  - 首屏只加载 1.2 MB 物种索引；选中物种后再 fetch `species/<id>.json`，内存缓存已加载物种。
+  - 时间轴：≤400 个 dated 点画单条序列；>400 时按“分组 × 年份”聚合，圆点大小＝该年该分组序列数，点击把表格限定到该年（*Babuvirus musae* 1,569 个 dated 点 → 80 个聚合点）。
+  - 表格最多渲染 400 行并提示剩余数量；列改为 Accession / Segment / Date / Country / Host / Length。
+  - 分组改为 Region / Host / Segment（单物种视图下 genus/species 分组无意义）；TreeTime 选择 Segment 分组时阻止 mugration（只有 1 个 state）。
+  - `?species=` 深链直接选物种；`?acc=` 通过新 API `/tools/evolution/api/lookup?acc=` 解析物种。
+- `tools/vgv_jobs/app.py`：`INFO`/`REF_FASTA` 切到 Full；`FastaIndex(Plant_Virus_Full.fasta)` 213,677 条；`META` 增加 `segment`；`states.tsv` 增加 `segment` 列；新增 `/lookup`。
+- `tools/vgv_msa_export.py`：物种名优先读 `docs/tools/evolution/acc_species.tsv`，缺失时回退 Ref.Info。
+- `docs/tools/vgv/gb/index.html`：Virus-Evolution 侧栏链接带当前 accession。
+
+**验证（2026-12-03，线上 39.106.101.94）**
+- `/tools/evolution/data.json` → 211,131 条 / 64,274 完整 / 148,474 有日期 / 44,317 完整+有日期 / 5,178 物种 / 1,420 个物种有 ≥3 条完整+有日期；`/tools/evolution/api/health` 返回 `ref_accessions=213677`。
+- Playwright：默认 *Begomovirus gossypigeziraense*（146 条、80 完整、68 完整+有日期、20 国）；`Cucumber mosaic virus` → *Cucumovirus CMV*（5,544 条、477 完整、324 完整+有日期）；*Babuvirus musae* 1,569 dated 点聚合成 80 个圆点、表格提示 “first 400 of 1682”；无 console/pageerror。
+- 端到端 job（全部为 full-only accession）：6 条 *Begomovirus gossypigeziraense*（Niger/Jordan/Egypt/Israel/Oman/UAE，2007–2014）+ TreeTime → 2,791 nt、6/6 dated tips、R²=0.222、5 个 migration events、迁移卡/地图渲染。测试 job 已删除，jobs 列表恢复 7 条。
+
+## [2026-12-03] — /tools/evolution/ 自适应改造；/tools/analyze/ 下线
+
+**/tools/evolution/ 自适应**
+- `.wrap` 改为流式（`width:100%`，`max-width:1920px`，与首页同宽），hero/卡片/面板随视口缩放。
+- 时间轴与五年柱图宽度取容器实际宽度（下限 680），窄屏在 `.chartwrap` 内横向滚动，不再整体缩小；窗口 resize 160 ms 防抖重绘。
+- From/To 年份从只读数字改为可编辑 number 输入，与 range 滑块双向同步、越界自动收敛；时间轴刻度强制包含 1974/2023 两个端点。
+- ≤900px：表格最小宽 860 横向滚动、控件换行、面板内边距收紧；≤560px：卡片两列、滑块独占一行。
+- 同时移除页内对 `/tools/analyze/` 的三处引用。
+
+**/tools/analyze/ 下线**
+- 用户判定手工粘贴 FASTA 的本地 WASM 工作台（identity/Ka/Ks/popgen/NJ/RTT/Fitch）对数据库门户无额外价值，且与 Evolution 入口重叠。
+- `docs/tools/analyze/` 原样归档到 `_archive/tools_analyze_20261203/`（含 MUSCLE/FastTree 许可），站点目录只留 meta-refresh 跳转页。
+- nginx `/tools/analyze`、`/tools/analyze/` → 301 `/tools/evolution/`；移除该目录的 wasm MIME/缓存块。
+- 同步移除导航项、首页卡片、VGV index / select_sequences / showcase 的入口与说明、README 路由行；`tools/wasm_kernels/README.md` 标注浏览器入口已下线。
+
+**首页分区合并**
+- 删除首页已空的 Analysis Tools 区块；Browser Workbench (WALRUS) 与 Time-Calibrated Phylodynamics 两张卡片并入 Sequences & Structures（与全站导航分组一致），Virus Explorer 保持末位。
+- Identification & Annotation：SRA STAT、Serratus Discovery 前置到 Virus-Identify 之前（顺序改为 监测/发现 → 鉴定 → 注释 → 提交）。
+- 入口定名：**Virus-Genetics**（原 WALRUS/Gene Workbench）与 **Virus-Evolution**（原 Evolution Timeline；导航保留 TreeTime 提示），与 Virus-Identify 形成命名族；首页卡片、导航、VGV 侧栏、showcase、analyze 跳转页与页面 H1 同步。
+
+**验证**
+- 本地 1920 / 1366 / 390 三档 Playwright：无 console error；桌面图宽 1834 px，390 px 下图表 680 px 在容器内横滑、页面无横向溢出；resize 后图宽 1205→680；From=1990 时 53 shown；To 输入 1960 收敛到 1974。
+- 线上：`/tools/evolution/` 200、`/tools/analyze/` 301；导航与首页无 analyze 入口。
+
+## [2026-12-03] — 参考蛋白详情页补回蛋白序列，并置顶
+
+**背景**
+- `/reference/protein/reference/orf/NC_116488.1|YP_013024979.1` 的
+  Protein sequence 卡片显示 `0 aa` 和 “No protein sequence stored…”；
+  参考库所有 ORF 详情页同样为空。
+- 原因：`load_reference_set()` 把 `rec["protein"]` 硬编码为 `""`，
+  参考库从未加载过蛋白序列。
+
+**实现**
+- `24.orf_annotation/app.py`：
+  - 新增 `load_reference_proteins()`，从
+    `analysis/hyp_protein/pv_all_cds.faa` 按 `protein_id` 读取 GenBank
+    提交翻译（mtime 缓存）；文件缺失时用 `translate_reference_cds()` 按
+    `reference_genomes.fna` 坐标翻译兜底。
+  - 参考库 `aa_len` 改为实际蛋白长度（成熟肽 / 移码 CDS 与坐标跨度不同）。
+  - `find_reference()` 先精确匹配 orf_id 再匹配 genome id，修复
+    `OU862947.1|` 这类以 `|` 结尾的 orf_id 详情页 404。
+- `24.orf_annotation/templates/orf.html`：Protein sequence 卡片移到页面最上方，
+  并补 `id="seq"` 锚点（“蛋白序列”链接此前指向不存在的锚点）。
+  卡片右上角新增「复制 / Copy」按钮：优先 Clipboard API，HTTP 环境退回
+  `execCommand('copy')`，成功后按钮显示「已复制 / Copied」1.5 秒。
+
+**验证（2026-12-03，本地 + 线上 39.106.101.94）**
+- 本地全库：22,110 条 CDS，22,100 条取到 GenBank 翻译且与提交序列逐条一致；
+  剩余 10 条为坐标越界脏数据（起点 3,329,516），仍显示无序列。
+- 线上 `NC_116488.1|YP_013024979.1` → 304 aa，序列与 GenBank 一致；
+  随机抽样 50 条（含负链）API 蛋白均非空、长度与 `aa_len` 一致；
+  参考首页 / 基因组页 / TSV 导出均 200。
+- 线上 Playwright 点击复制按钮：HTTP 环境 `navigator.clipboard` 不可用，
+  走 `execCommand` 兜底成功，按钮文案 `复制 / Copy` → `已复制 / Copied` →
+  1.5 s 后复原。
+
+## [2026-12-02] — 病毒名不再显示缩写：ZYMV → Zucchini yellow mosaic virus
+
+**背景**
+- 用户看到表格 Virus 列整列是 `ZYMV`，左栏 Top viruses 还有
+  `Ilarvirus PNRSV` / `Cucumovirus CMV` 这类“属名 + 缩写”。
+- 原因：症状记录的 `display` 字段本身就是缩写（`vx=abbr`），
+  实体索引虽然带全称别名，但前端只保留了 alias→key 映射，没有保留可读名。
+
+**实现**
+- `loadEntityLookup()` 额外构建 `ENT_DISPLAY` / `ENT_N`：从
+  `virus_entity_lookup.json` 的 `entities` 里挑可读全称（优先 Title Case、
+  以 ` virus` 结尾的 common name，避开 `...cucumovirus` 属名与 strain 后缀）。
+- `preferredVirusName()`：显示名是纯大写缩写或含 2+ 连续大写字母
+  （ZYMV / ACMV / Ilarvirus PNRSV / Cucumovirus CMV / ApMV）时，替换为全称；
+  否则保留原显示名。缩写行的副标题回填 ICTV 名（如 Potyvirus cucurbitaflavitesselati）。
+- 左栏 Top viruses 改为按实体键聚合，并使用同一套全称；点击仍按全称筛选。
+- 主搜索与 Virus 列筛选的 haystack 加入实体别名，输入 `ZYMV` 仍能命中。
+
+**验证（2026-12-02，本地 1900×1000，Playwright）**
+- 筛 `ZYMV` / `Zucchini yellow mosaic virus` 均返回 26 行，显示
+  `Zucchini yellow mosaic virus | Potyvirus cucurbitaflavitesselati`；
+  `ACMV` → `African cassava mosaic virus`；左栏显示
+  `Prunus necrotic ringspot virus`、`Cucumber mosaic virus`、`Apple mosaic virus`；
+  AROWS 中纯大写显示名为 0；无 console error。
+
+## [2026-12-02] — 同宿主重复行：通名 PVDCDB 行丢弃，记录按病毒×宿主聚合
+
+**背景**
+- 用户看到 Abutilon mosaic Brazil virus 的 `Blainvillea rhomboidea` 出现两次：
+  一行是 PVDCDB 病害（Blainvillea rhomboidea mosaic disease），一行是同寄主的
+  症状记录（病害 —，症状更全）；Malva / Nicotiana / Sida 等还出现只有 `mosaic`
+  的 `—` 行，来自被隐藏病害名的 PVDCDB 通名记录。
+
+**实现**
+- `docs/diseases/index.html`：
+  - PVDCDB 寄主-症状通名（`isGenericPvdDisease`）**整行丢弃**，不再保留为 `—` 行。
+  - 症状记录先按「病毒 × 宿主」聚合：同一寄主的多条记录合并症状/组织/来源/refs。
+  - PVDCDB 病害行若存在同病毒-宿主的记录聚合，吸收其症状/组织/refs/来源，
+    不再单独输出该记录行；未被吸收的记录聚合每病毒-宿主只出一行。
+  - 结果：Abutilon mosaic Brazil virus 从 6 行降到 2 行（Blainvillea 病害行带
+    `leaf root`，Sida 记录行）；AbMV 11 行，病害行与同宿主记录合并。
+- build 标记改为 `2026-12-02e · association-rows · host-merged`。
+
+**验证（2026-12-02，本地 1900×1000，Playwright）**
+- Abutilon mosaic Brazil virus：2 行，无同宿主重复；Blainvillea 行
+  `Blainvillea rhomboidea mosaic disease | Blainvillea rhomboidea |
+   mosaic mottle chlorosis yellowing stunting leaf curl | leaf root`。
+- 全表 12,837 条关联 / 5,213 病毒；筛病害 / 宿主 / 症状、?virus= / ?symptom= /
+  ?disease=、curated/review 层、CSV 均正常；无 console error。
+
+## [2026-12-02] — /diseases/ 移除 Literature 列：句级文献归 /litmin/ 与 /relations/
+
+**背景**
+- 用户问表格最后一列参考文献的来源，认为每行重复的 Impact / Resistance / Vector 计数
+  没有意义；媒介证据应放到 `/relations/`，其他句级文献此前已有专门页面。
+- 核查：该列是 LIT-AUDIT 句级证据层，来源为 `impact_literature.json`（经济影响）、
+  `resistance_literature.json`（抗性/感病）、`vector_literature.json`（媒介/传播）；
+  计数是**病毒级**的，按病害的病毒列表重复挂到每一行，所以看起来重复且无意义。
+
+**实现**
+- `docs/diseases/index.html`：`COLS` 去掉 Literature；`cellsAssoc()` 不再渲染
+  `virusLitCell()`；移除 `lit` 列筛选与 URL `cf_lit`；不再加载
+  `disease_lit_counts.json` / `disease_lit_viruses.json`。
+- 表格说明增加入口链接：Impact / Resistance / Vector 句级证据 →
+  [`/litmin/`](https://39.106.101.94/litmin/)；媒介与传播关系 →
+  [`/relations/`](https://39.106.101.94/relations/)。
+- 左栏 Related views 增加 **Literature evidence →** 与 **Vector & host relations →**。
+- CSV 去掉 Impact / Resistance / Vector 三列，保留
+  Virus / Disease / Host / Symptoms / Tissue / Photos / Source。
+- build 标记改为 `2026-12-02d · association-rows · no-lit-col`。
+
+**验证（2026-12-02，本地 1900×1000，Playwright）**
+- 表头 6 列：virus / disease / hostl / symptoms / tissue / photos；页面 `.litbtn` 数量 0；
+  表格说明链接为 `/litmin/` 与 `/relations/`；左栏出现两个新入口；
+  CSV 表头 7 列；无 console error。
+
+## [2026-12-02] — Photos 列移到 Tissue 之后、Literature 之前
+
+**背景**
+- 用户要求照片列放到组织列之后、参考文献列之前，保持
+  Virus → Disease → Host → Symptoms → Tissue → Photos → Literature 的阅读顺序。
+
+**实现**
+- `docs/diseases/index.html`：`COLS`、`cellsAssoc()` 的 td 顺序、CSV 表头与行顺序同步调整；
+  Photos 的行内筛选/排序逻辑不变。build 标记改为 `2026-12-02c`。
+
+**验证（2026-12-02，本地 1900×1000，Playwright）**
+- 表头 data-k 顺序为 virus / disease / hostl / symptoms / tissue / photos / lit；
+  AbMV 首行照片单元格位于 Tissue 之后；CSV 表头为
+  `Virus, Disease, Host, Symptoms, Tissue, Photos, Impact, Resistance, Vector, Source`；
+  无 console error。
+
+## [2026-12-02] — Disease 列不再显示 PVDCDB 寄主-症状通名
+
+**背景**
+- 用户多次指出 `Musa sp. bunchy top disease`、`Malva parviflora virus disease`、
+  `Nicotiana benthamiana virus disease` 这类条目：它们是 PVDCDB 按寄主+症状起的
+  通名，同一名字挂在几十种病毒下，不是该病毒真实的病害名。
+
+**实现**
+- `docs/diseases/index.html` 新增 `isGenericPvdDisease(name, nv)`，满足任一条件即
+  不作为 Disease 显示：`nv > 2`（多病毒共享）、以 `virus disease` 结尾、含 `sp.`/`spp.`。
+- 这些 PVDCDB 行仍保留宿主/症状/组织作为记录行，Disease 显示 `—`；
+  病毒特异病名（`nv<=2` 且非通名，如 Abutilon mosaic disease）继续显示。
+- `(N)` 计数继续不显示；build 标记改为 `2026-12-02b · association-rows · no-generic`。
+
+**验证（2026-12-02，线上 39.106.101.94，Playwright）**
+- 页面文本不再包含 `Musa sp. bunchy top disease`、`Malva parviflora virus disease`、
+  `Nicotiana benthamiana virus disease`；AbMV 保留 5 个特异病名，其余为 `—` 记录行；
+  Abaca bunchy top virus 的 Disease 列为 `—`；无 `.dsh` 元素、无 console error。
+
+## [2026-12-02] — 病害列移除 (N) 共享病毒数标记
+
+**背景**
+- 用户看到病害名后的 `(6)` / `(3)` / `(79)`，问“这些是什么东西，删了”。
+
+**实现**
+- `docs/diseases/index.html`：
+  - 移除病害名后的 `<span class="dsh">(N)</span>` 及悬停说明；
+  - 移除 Disease 列头 tooltip 里关于括号数字的解释；
+  - 删除 `.dsh` 样式。PVDCDB 病名恢复为纯文本（只有本地已复核实体才可点开
+    dossier），不再显示关联病毒数。
+- `pvdcdb_diseases.json` 的 `nv` 字段保留为内部元数据，但前端不再渲染。
+
+**验证（2026-12-02，线上 39.106.101.94，Playwright）**
+- AbMV 行显示 `common tobacco mosaic disease`、`Malva parviflora mosaic disease`、
+  `Nicotiana benthamiana mosaic disease`，不再带 `(20)` / `(7)` / `(35)`；
+  页面无 `.dsh` 元素，无 console error。
+
+## [2026-12-02] — /diseases/ 改为「一行 = 病毒 × 病害 × 宿主 × 症状 × 组织」
+
+**背景**
+- 原表一行一个病毒，把不同来源的病害名、寄主、症状、组织并成四个集合；同一行里
+  Abutilon mosaic disease 与 Nicotiana benthamiana 的症状/组织并排，读起来像
+  同一观察结果。用户要求允许同一病毒多行，每行的病害/宿主/症状/组织必须来自
+  同一个来源单元，不能跨记录混合。
+
+**实现**
+- `docs/diseases/index.html` 新增 `buildAssocRows()`，按来源单元生成关联行：
+  - PVDCDB：病害 × 病毒 × 宿主（`PVDH[disease].v[virus]` 逐寄主拆行），症状取该病害
+    登记的类别；组织该层不提供，留空。
+  - 症状记录：病毒 × 宿主 × 症状 × 组织；宿主范围（`host_latin` 多值）按寄主拆行。
+  - 已复核病害实体：病害 × 病毒；若 PVDCDB 已有同一病毒-病害对则不重复；宿主/
+    症状/组织该层不提供，留空。
+  - 只有 DPV 文本档案、无其他关联的 74 个病毒：一行一寄主保留档案行。
+  - 完全相同的 (病毒, 病害, 宿主, 症状, 组织) 元组合并并标 ×N。
+- 表格：同一病毒可占多行；连续行只在第一行显示缩略图与文献计数，行首加分组线；
+  排序、列筛选、左栏筛选、分页、上下文筛选都按行内字段生效。
+- CSV 改为一行一条关联，新增 `Source` 列（PVDCDB / 记录来源 / Curated / Text）。
+- 数据清理：`vx=*unresolved` 的记录不进入关联表；明显句子片段
+  （含 " of " 或 "the virus" 且不在实体/别名表）不生成病毒行。
+- `?disease=` 上下文改为按行内病害名匹配（解析不到实体名时仍退回病毒集合）。
+
+**验证（2026-12-02，本地 1900×1000 + 线上 39.106.101.94，Playwright）**
+- 全表 19,835 条关联 / 5,213 个病毒；AbMV 19 行，前 9 行为 PVDCDB 病害行
+  （病害/宿主/症状逐行对应），其余为记录行（病害 —，宿主/症状/组织来自同一记录）。
+- 病害列筛选 `Abutilon mosaic disease` → 1 行；宿主筛选 `Nicotiana` → 4 行；
+  `?virus=Cucumber mosaic virus` → 185 行；`?symptom=symptom_mosaic` → 8,360 行；
+  `?disease=PVDB-D00006` → 1 行（Tobacco curly shoot virus / Ageratum yellow vein）。
+- 已复核病害链接打开 drawer 正常；AbMV CSV 20 行（含表头），Source 列正确；
+  无 console error。
+
+## [2026-12-02] — 病毒行病害列：区分病毒特异病名与 PVDCDB 寄主-症状通名
+
+**背景**
+- 用户指出 `/diseases/` 里 Abutilon mosaic virus 一行列出 6 个病害，怀疑数据有误。
+- 核查：这些名字来自 PVDCDB，其「病害」是按寄主+症状起的名字，同一名字常挂在
+  几十种病毒下（`Nicotiana benthamiana mosaic disease` 关联 35 种病毒、
+  `common tobacco mosaic disease` 20 种、`Malva parviflora mosaic disease` 7 种）。
+  AbMV 的这些关联行来自 Virus-Host Database / NCBI GenBank 的寄主记录
+  （confidence 均为 medium），不是「AbMV 导致 6 种不同病害」；原病毒行把这些
+  通名与病毒特异病名混在一起平铺，容易被误读。
+
+**实现**
+- `scripts/build_pvdcdb_diseases.py`：输出增加 `nv`（PVDCDB 声明的关联病毒总数，
+  `v` 仍只保留前 4 个用于展示）；重复名与地区变体合并时取最大值。
+  重新生成 `docs/data/pvdcdb_diseases.json`。
+- `docs/diseases/index.html`：
+  - 病毒行新增 `diseaseMeta`，记录每个病名来自 curated / record / PVDCDB 及其 `nv`。
+  - 病害列排序：已复核实体与记录病名在前，PVDCDB 病毒特异病名（`nv<=2`）其次，
+    寄主-症状通名（`nv>2`）最后；通名后标注 `(N)`，悬停说明
+    “shared by N viruses; not specific to this virus”，超出 6 个显示 `+N`。
+  - Disease 列表头 tooltip 说明三个来源与括号数字的含义。
+  - `diseaseSet` 保留全部名字，关键词搜索、LIT 证据汇总逻辑不变。
+
+**验证（2026-12-02，本地 1900×1000 + 线上 39.106.101.94，Playwright）**
+- 线上 AbMV 行：`Abutilon megapotamicum / Abutilon / Abutilon pannosum / Callianthe picta /
+  Callianthe sellowiana mosaic disease` 在前，`Malva parviflora mosaic disease (7) +3`；
+  title 列出 `Nicotiana benthamiana (35)`、`common tobacco mosaic disease (20)`、
+  `Nicotiana clevelandii (3)`。
+- 搜索 `common tobacco mosaic disease` 仍命中 4 个病毒行（首行 AbMV）；排序、分页正常，
+  无 console error。`Actinidia virus A` 等只有通名的行显示
+  `Nicotiana occidentalis virus disease (20); golden kiwifruit virus disease (8)`。
+- 与 PVDCDB 原始关系表核对：AbMV 的 9 条病名全部 confidence=medium，来源为
+  Virus-Host Database（N. tabacum / N. benthamiana / N. clevelandii / M. parviflora）、
+  NCBI GenBank（Abutilon / Callianthe 寄主）与病名启发式（Abutilon mosaic disease）。
+
+## [2026-12-02] — 病害视图条移除五个视图切换标签（disease-lens v4）
+
+**背景**
+- 12-02 拆分 `/alerts/`、新增 `/regulatory/` 并改名 Control Measures 后，这五个模块
+  已分属导航的不同分区（Virus Profiles / Diseases & Symptoms / Control & Regulation），
+  但页面顶部仍用「视图 Views」把 Diseases / Symptom photos / Outbreak events /
+  Quarantine status / Control measures 五者并列，容易被理解成同一分区。
+- 同时脚本 URL 仍停在 `?v=2`，nginx 对 `/lib/` 设了 7 天缓存，12-02 之前访问过的
+  浏览器还会渲染旧的 4 标签版本（Quarantine & outbreak / Control & detection）。
+
+**实现**
+- `docs/lib/disease-lens.js`：
+  - 删除 TABS、「视图 Views」标题与跨页病毒检索框（含 `plant_virus_names.json` 预取）。
+  - 无 `?disease=` / `?virus=` / `?symptom=` 时不再渲染任何内容；有上下文时只保留
+    上下文 chip + 清除 × + 「完整档案 Dossier →」。
+  - 公共 API（`canon` / `ready` / `contextInfo` / `matchNames` / `symptomTokens` /
+    `url`）保持不变，各页自身的 `?virus=` 预过滤与实体匹配逻辑不受影响。
+- 六个页面脚本引用改为 `/lib/disease-lens.js?v=4`：`docs/diseases/index.html`、
+  `docs/diseases/dossier.html`、`docs/photos.html`、`docs/alerts/index.html`、
+  `docs/regulatory/index.html`、`docs/control/index.html`。
+
+**验证（2026-12-02，线上 39.106.101.94，Playwright）**
+- `/diseases/`、`/photos/`、`/alerts/`、`/regulatory/`、`/control/` 无上下文时
+  `.dl-lens` / `.dl-tab` 数量均为 0，页面文本不含「视图 Views」，无 console error。
+- `/diseases/?disease=PVDB-D00006` 只渲染 chip「Disease Ageratum yellow vein ×」
+  与 Dossier 深链，无标签、无检索框。
+- 本地与线上 7 个文件（脚本 + 6 页面）md5 一致。
+
+## [2026-12-02] — /features/ 记录页：RNAfold / BPfold / ScanFold 结果合并为一块展示
+
+**背景**
+- 记录详情里 ScanFold 是独立卡片；短记录（无 ScanFold）只显示“没有 ScanFold 统计，
+  使用上方的 RNAfold / BPfold 结果”，但 BPfold 的 5′/3′ 平均配对并没有展示，
+  RNAfold 与 BPfold 也分散在标题行、图表和复选框里，用户看不出到底有哪些结果。
+
+**实现**
+- `docs/features/index.html`：
+  - 记录详情改为一块「预测结果」指标网格，按记录实际值展示：
+    RNAfold MFE（全长）或 MFE 5′/3′；BPfold 窗口数、平均配对、5′/3′ 平均配对；
+    structRFM 簇；ScanFold zmin、z<−2 窗口、扫描窗口、top5 覆盖、平均 ED。
+    缺失值显示「— / 未覆盖」，并在同一张卡片脚注说明覆盖范围；不再出现单独的
+    “没有 ScanFold 统计”卡片。
+  - BPfold 概率叠加默认开启，直接画在同一张弧形图上（蓝色 = BPfold p≥0.8 支持，
+    绿色 = 仅 RNAfold，浅色 = 无概率）；只有该记录有概率数据时才显示复选框。
+  - ScanFold 逐窗 z 轨道 / 稳定区按钮只在有 ScanFold 数据时出现，展开内容放在同一块结果卡内。
+- `tools/build_rna_figure_index.py`：`rna_record_index.json` 增加 `bp5` / `bp3`
+  （来自 `rna_structure_full.json` 的 `bp_5prime` / `bp_3prime`）；页面用
+  `?v=20261202c` 请求新索引。
+
+**验证（本地 1440 px）**
+- `NC_078017.1`（全长、有 BPfold 概率）：指标含 5′/3′ 平均配对；弧图默认出现
+  `#1C7293`（双工具一致）弧，取消勾选后恢复仅 RNAfold。
+- `AB019509.1`（全长、无概率）：复选框禁用，提示“没有 BPfold 概率”，无 pageerror。
+- `NC_003840.1`（末端窗口、有 ScanFold）：一块指标里同时出现 RNAfold 5′/3′、
+  BPfold 19 窗口/176.3 对/5′ 170/3′ 167、ScanFold zmin −7.61 / 413 窗口 / 26.3% top5。
+
+## [2026-12-02] — /features/ 改为「左侧科属种树 + 右侧单个参考病毒」单层浏览
+
+**背景**
+- `/features/` 同时放了两套互相独立的全库表：ScanFold 6,639 条记录表 + 8,787 条「记录浏览」表，
+  没有左侧分类树；同一个页面像两个内容拼在一起，用户无法判断该从哪张表进入。
+- 页面实际需要的是：左侧科 → 属 → 种，右侧按 ref virus（accession）展示该条记录的 RNA 信息。
+
+**实现**
+- `docs/features/index.html` 重写：
+  - 左侧分类树（科 → 属 → 种，ICTV 学名 + NCBI 俗名提示），每个节点显示该节点下的参考记录数；
+    树内搜索支持科 / 属 / 种 / accession 前缀。
+  - 右侧：物种页列出该物种全部参考记录（accession / 节段 / 长度 / 模式 / MFE / BPfold 窗口 / 簇），
+    点任意一条展示该 ref virus 的弧形图、配对深度图、2D 结构图与 ScanFold 滑窗统计；
+    ScanFold 逐窗 z 轨道 / 稳定区 / forna 面板按需加载（`/api/scanfold/record/{acc}`）。
+  - 删除独立的 ScanFold 6,639 条全库表与 8,787 条记录浏览表；库级统计折叠到总览页的「库级统计」。
+  - 删除记录头部无实际意义的「病毒页 /viruspage/」「ScanFold 在线工具」两个跳转链接。
+  - 顶栏检索优先匹配完整科 / 属名，再匹配物种名，最后匹配 accession 前缀；支持
+    `?acc=`、`?sp=`、`?fam=&gen=`、`?q=` 深链。
+- `tools/build_rna_species_tree.py`（新增）：
+  - 从 `rna_record_index.json` + `taxa/species_index.json` 解析物种并去重（ICTV 优先），
+    输出 `docs/data/rna_species_tree.json`：72 / 81 科（有 RNA 记录）、214 个已定名属、
+    5,116 种、8,700 条记录；9 个科在 RNA 层无记录，写入 `empty_families`；
+    87 条未匹配记录单列。
+  - 属数不再把每个科的「未指定属」分组算成属（旧显示 274，实际 214 个已定名属 +
+    60 个未指定属分组）；页面同时显示「72 / 81 科」和 9 个无 RNA 记录科的名单。
+  - 新索引请求加 `?v=20261202b` / `?v=20261202`，避免浏览器 `force-cache` 继续用
+    旧索引（旧值会显示成「72 / — 科」「274 属」）。
+  - 从 `scanfold_full_summary.tsv` 生成 `docs/data/scanfold_acc_index.json`（6,639 条；
+    `top5` 取 `cover_frac_top5` 比例值，避免把 nt 数当百分比）。
+
+**验证（本地 Playwright，1440 / 1024 / 390 px）**
+- 1440：树 72 个科；物种页记录表、弧形图 / 配对深度图 / 2D 图、ScanFold 卡片均渲染；无 console error / pageerror。
+- 深链 `?acc=NC_003840.1` 定位 `Nepovirus lycopersici`；`?q=Secoviridae` 打开科页；
+  `?q=Nepovirus` 打开属页；`?q=Cucumovirus CMV` 打开物种页并自动展开首条记录。
+- 390 px：单列布局，`document.scrollWidth == 390`，无横向溢出；树内选中项只滚动树容器，不顶掉页头。
+
+## [2026-12-02] — /features/ ScanFold 详情改版：z 轨道 → 稳定区 → 全宽 forna → dot-bracket
+
+**背景**
+- `/features/` 的 ScanFold 详情把 forna（280 px）和 dot-bracket 放在 1.1 : 1 双栏里：
+  左图偏小，右侧 dot-bracket 只占几行却留下大块空白，整体像“两列拼贴”，与 `/scanfold/` 的
+  “z 轨道 → 稳定区 → 结构面板 → dot-bracket”阅读顺序不一致。
+
+**实现**
+- `docs/features/index.html`：
+  - 详情改为单列阅读顺序：z 轨道 → 稳定区 chips → **结构面板 · forna 力导向 2D** → dot-bracket。
+  - forna 高度 280 → 420 px，`initialSize` 取容器实际宽度，图随卡片铺开。
+  - 新增 `#sf-struct-meta`：显示当前稳定区的 `start–end · MFE · z · ED`（从 record API 的
+    `mfe[] / z[] / ed[]` 按 best window 取值），与 `/scanfold/` 的结构面板头一致。
+  - dot-bracket 移到 forna 下方，全宽显示，`max-height:140px`，不再占用右栏。
+  - 稳定区 chips、z 轨道、点击稳定区切换结构的行为保持不变。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- `/features/?sfacc=NC_039216.1`：forna 1114×418，dot-bracket 在 forna 下方（y 1780 > 1352），
+  结构头 `1–220 · MFE -45.00 · z -10.97 · ED 12.98`，无 pageerror。
+
+## [2026-12-02] — 在线对接新增浏览器 WASM 模式（Vina 在访客本机运行）
+
+**背景**
+- 4 核服务器上 Vina 默认吃满核心，且 uvicorn 单 worker / 单任务队列，对接时整站 API 明显卡顿。
+
+**实现**
+- `30.docking/server_deploy/app.py`：
+  - `_dock` 拆出 `_prepare()`（受体/配体 → PDBQT + 对接盒）；新增 `POST /api/prep`，
+    用 `asyncio.to_thread` + 2 并发信号量只做准备，返回 `job_id/box/files`。
+  - `_dock` 加 `--cpu $VINA_CPU`（默认 2），给 uvicorn/nginx 留核心。
+  - job 文件白名单加 `receptor.pdbqt` / `ligand.pdbqt`。
+- `docs/docking/wasm/`：新页面 + TCMScience 的 AutoDock Vina 1.2.7 单线程 WASM 构建
+  （`vina-1.2.7.mjs` / `vina-1.2.7.wasm`，约 0.57 MB；无 pthread / SharedArrayBuffer），
+  在 Web Worker 内跑 Vina、3Dmol 显示、分数表、PDBQT/PDB 下载。
+  （先评估过 Webina 1.0.5：Vina 1.1.2 + pthread，需 HTTPS + COOP/COEP，HTTP 站点不可用，故未采用。）
+- `30.docking/run_page.html`：顶部加 WASM 版入口；重建 `docs/docking/index.html`。
+- `nginx_docking.conf`：`/docking/wasm/` 为普通静态路径，不需要 COOP/COEP。
+
+**验证（本地）**
+- 纯 HTTP（`SharedArrayBuffer=undefined`、`crossOriginIsolated=false`）端到端跑通：
+  上传 → `/api/prep` → 浏览器 Vina 1.2.7 → 3Dmol，无 pageerror。
+- 原始 1xdn + ATP PDBQT，exhaustiveness=8、seed=42：WASM 单线程 93.2 s、top1 -10.139；
+  服务器原生 Vina 1.2.7（4 核 VPS、cpu=2）115 s、top1 -10.16（Δ0.02），第 2/3 位也在 0.05 内。
+- 页面 E2E（obabel 现做 PDBQT）：84.8 s、top1 -10.64；页面无 pageerror，3Dmol 正常。
+- 服务器临时实例验证 `/api/prep`：1.2 s 返回 box + 三个文件；验证后已清理，线上服务未动。
+- 未部署线上；需 scp app.py + docs/docking/wasm 后 systemctl restart。
+
+## [2026-12-02] — Explorer Quick view 更名 Ref virus：Reference DB 参考档案 + 六模块汇总
+
+**背景**
+- Explorer 探索 full DB；每个病毒在 Reference DB 有一条参考记录。用户要求把 Quick view 改为
+  **Ref virus**，只展示 Reference DB 数据，并把参考序列、Reference Proteins、Sequence Features & RNA、
+  Protein Structure、ScanFold 做成汇总，类似 `/viruspage/sequence.html` 但更完整。
+
+**实现**
+- `3.virus_explorer/app.py`：
+  - Tab / 面板 / 深链：`Quick view` → `Ref virus`；新增 `?tab=ref|refvirus|ref-virus` 别名。
+  - 参考口径：RefSeq 优先、每 segment 取一条代表；无 RefSeq 回退 `complete_ref_info` / `Ref.Info`；
+    不再展开同物种的全部参考株。
+  - 数据层：`virus_omics/<slug>.genome.json`（参考 accession / CDS nt+aa / structures）、
+    `virus_rna/<slug>.json`（RNAfold/BPfold）、`scanfold_full_summary.tsv`（按 accession 的窗口统计）、
+    `virus_pages/index.json`（名称→slug）、`SEQ_INDEX`（参考 FASTA 序列）。
+  - 页面结构：Ref 摘要（taxonomy / segment / bp + 6 个 KPI + 深链）→ Jump to 锚点 →
+    Reference sequences（可展开 FASTA）→ Genome map & annotation（gbdraw + 可选 VGV）→
+    Reference proteins · CDS/PEP（NT/PEP 长度、pLDDT、3D/Ref）→ RNA secondary structure →
+    Protein structures（exact-ref 匹配优先）→ ScanFold RNA structure → Downloads / Resources。
+  - 移除 Quick view 的文献卡与全量参考株下载；文献保留在 `/viruspage/` 全档。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- CMV：3 RefSeq segments / 8,623 bp、5 CDS、3 RNA records、3 ScanFold、1/1 3D；
+  9 个模块卡，无 pageerror。
+- TSWV：3 RefSeq segments / 16,634 bp、5 CDS、3 ScanFold；无 `genome_annotations` 目录时，
+  map/CDS 由 `genome.json` 兜底，RNA 卡来自 `virus_rna`；无 pageerror。
+- `?tab=ref` 可直接打开 Ref virus。
+
+**布局修正（2026-12-02，PSTVd 反馈）**
+- Genome map：环状/单段最大 460 px，多段 680 px，最大高度 520 px，`object-fit: contain`。
+- RNA dot-bracket：`word-break: break-all` + 最大高度 180 px，避免 359 nt 单行横向溢出。
+- RNA 2D SVG：改为内联交互 SVG（`assets/rna_svg_viewer.js` + `.css`）：
+  - 拖拽平移、滚轮/双指缩放、−/+ 按钮、⟲/⟳ 90° 旋转、Fit 复位、全屏（⛶）、双击 Fit；
+  - 用 `getCTM()` 把各元素 bbox 变换到 SVG 根坐标后裁掉空白画布；
+  - 细长结构（高/宽 > 2.6）默认旋转 90° 横向展示，PSTVd 359 nt rod 可铺满卡片宽度；
+  - 仍保留 “Open SVG ↗” 与默认折叠（不展开不占页面高度）。
+- RNA 二级结构主视图改为 **forna 力导向 2D**（`assets/rna_forna_viewer.html`）：
+  彩色碱基节点、拖拽平移/滚轮缩放、MFE/BPfold/SRFM 元信息、dot-bracket 对照；
+  有 `dbn + sequence` 的 full-length 参考记录直接嵌入，RNAplot SVG 作为次级 “RNAplot SVG” 折叠项保留。
+- Reference FASTA：去掉固定 70 nt 硬换行；改为单行序列 + CSS `word-break: break-all`，
+  由浏览器按容器宽度铺满一行后再换行（PSTVd 359 nt 现在约 3 行，不再半宽 6 行）。
+- RNA 表：MFE / MFE 5′ / MFE 3′ 三列合并为 “MFE (kcal/mol)”，full-length 显示单值、
+  terminal windows 显示 `5′ … / 3′ …`，不再出现整列空白；Mode 显示为 full-length / terminal windows。
+- 修复 `_ref_rna_card` 引用局部变量 `info` 导致 PSTVd 整页 “Profile failed to load” 的异常。
+
+## [2026-12-02] — Control & Detection → Control Measures；Primer Database 卡片 → Detection Primers
+
+**背景**
+- 检测能力由 `/primers/` 承担，控制模块不应在名称上再声称 Detection。
+- 首页卡片名需要与模块职责一致。
+
+**实现**
+- `/control/`：H1/title/breadcrumb/i18n-doc/footer → **Control Measures / 防控措施**；
+  meta 描述改为“检测引物见独立的引物数据库”。
+- 首页卡片、导航、病害 lens/dossier、`/viruspage/methods/` TOC、Help、Workflow
+  → **Control Measures / 防控措施**。
+- 首页/导航/Help/Workflow 的 Primer Database 卡片名 → **Detection Primers / 检测引物**；
+  `global_search_index.json` 的 module 记录同步（保留旧别名“引物数据库”）。
+- `/primers/` 工具页产品名保持 Plant Virus Primer Database（未重启 `primer-web`）。
+
+**验证（2026-12-02，线上）**
+- 首页卡片：Control Measures / Detection Primers；`/control/` H1/title 正确；
+  `/help/primers.html` H1 Detection Primers；导航与搜索索引正确；无 JS 报错。
+
+## [2026-12-02] — Explorer Quick view 重构：只展示 reference virus，全量数据交给 Data
+
+**背景**
+- Quick view 原来把 `genome_annotations` 里的全部参考株都铺开：CMV 16 个 accession × 5 种下载、
+  20 条文献、全量蛋白表，页面高 3,554 px；表头还写 “16 accessions”，与 “reference quick view” 的定位不符。
+- 用户要求 Quick view 只展示 ref virus 数据；全量信息在 Data tab，不需要在 Quick view 重复。
+
+**实现**
+- `3.virus_explorer/app.py`：
+  - 新增 `complete_ref_info` / `Ref.Info` 物种索引；Quick view 优先取 **RefSeq**，没有再取参考 GenBank 记录，
+    并按 segment 去重（一个 segment 只留一条代表），不再展开同物种的全部参考株。
+  - 表头改为 reference 摘要：taxonomy + molecule/topology + “N RefSeq segments · X bp total” +
+    每条参考 segment 的 accession badge，并提供 “All sequences in Data →” 深链。
+  - VGV 浏览器改为 reference 卡片：主段用最长 track，其余 segment 给外链 chip；iframe 高度 740→680。
+  - 布局改为：reference 摘要 → VGV 浏览器 → 左 Genome Map / 右 Downloads+Resources → Reference Proteins；
+    去掉 Quick view 的 20 条 Related Literature（保留在 `/viruspage/` 全档）。
+  - Downloads/Proteins 只保留参考 segment 的数据；下载卡改名为 “Reference Genome Downloads”。
+  - 不再常驻加载 73 MB `papers.json`（Quick view 文献卡移除）。
+  - 网格在 `lg` 以下自动堆叠，避免窄屏两列挤压。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- CMV：3 RefSeq segments（RNA1/2/3，8,623 bp）、3 下载、5 参考蛋白；面板高度 3,554→1,918 px。
+- Plum pox virus：1 reference genome（PQ197417，9,791 bp）、1 下载、1 蛋白；1,643 px。
+- Bhendi yellow vein India virus：1 RefSeq（NC_014845，2,739 bp）、1 下载、7 蛋白；1,349 px。
+- 1,600/1,280 px 两列，1,024 px 自动堆叠；三个物种均无 console/pageerror。
+
+## [2026-12-02] — Explorer Variation 布局：进化树卡片移到底部
+
+**背景**
+- 用户要求进化树放到最下面展示；此前 VGV Multiple Alignment & Phylogenetic Tree 卡片排在
+  per-site base heatmap / mutation rate 图与引物设计之前。
+
+**实现**
+- `3.virus_explorer/app.py`（线上 `/opt/plant_virus_db/plant_virus_db_pipeline/virus_explorer/app.py`）：
+  把 VGV 卡片从 heatmap 之前移到 `hotspot-primer-content` 之后，成为 Variation 面板最后一个卡片。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- Playwright：H5 顺序 = Per-Site Base Abundance → Mutation Rate & Hotspots →
+  VGV Multiple Alignment & Phylogenetic Tree；卡片 y=1152 > 引物内容 y=1135，确认位于最下面。
+- iframe 内交互树正常（30 tips、Phylotree iframe 隐藏、`#detailCard` 隐藏），无 pageerror。
+
+## [2026-12-02] — /alerts/ 拆分：Events 与 Quarantine Status 独立成页
+
+**背景**
+- 原 `/alerts/` 用 tabs 同时承载事件流（含 SPS 通报）与 33 辖区检疫状态名录；每次进入都要先载
+  16 MB 事件 JSON + 2.1 MB 法规 JSON，导航里两个名字还指向同一 URL。
+- 事件（有时间戳的报告/通报）与检疫状态（现行法律名录）的主键、筛选与更新节奏不同。
+
+**实现**
+- 新增 `docs/regulatory/index.html`：独立法规页（辖区树 / 状态 / 国家筛选、KPIs、QPests 风格
+  详情、33 辖区覆盖表、CSV）。
+- `docs/alerts/app.js` 按 `<body data-page>` 分流数据与 DOM：events 只载 3 个事件 JSON，
+  regulatory 只载 3 个法规 JSON + 镜像清单。
+- `/alerts/` 只保留 Events + Sources 两个 tab；Tier 的 “Regulatory” 改名为
+  “SPS notification”，与法规名录消歧。
+- 旧深链 `/alerts/#regulatory`、`/alerts/#reg-coverage` 在 head 预取脚本内先跳转，
+  不再下载 16 MB 事件包；`#reg-coverage` → `/regulatory/#coverage`。
+- 导航、方法页、国家页、QPD、病害 dossier/索引、entity-card 的深链改指 `/regulatory/`；
+  `site_pages` + sitemap + JSON-LD 增加新页面。
+
+**验证（2026-12-02，本地）**
+- Playwright：`/alerts/` 4,229 events / 600 virus-linked / 256 SPS；`/regulatory/` 1,954
+  entries / 568 viruses / 33 jurisdictions；`?jur=EU` 104 行；`?disease=PVDB-D00017` 10 行；
+  CSV 137 行；详情弹窗正常。
+- 旧 hash 跳转不请求 `outbreak_context.json`；i18n 中英切换、Sources tab、搜索/筛选均通过；
+  `node --check` + `build_site_meta.py --check` 通过。
+
+## [2026-12-02] — AI 全页导读英文全量：4,966 篇中文 v7 摘要逐篇翻译
+
+**背景**
+- 病毒事实与证据以英文为主，但全库只有中文 v7 摘要；英文 guide 之前全部是数据模板。
+- 生产 `/knowledge/query` 是 RAG 问答，会把整篇压缩成 4 节，不能当逐字翻译器。
+
+**实现**
+- `40.virus_profiles/translate_ai_summaries.py`：直连生产同款 OpenAI-compatible 端点
+  （密钥只读 env），逐篇翻译 `*.zh.json`，保留 Markdown、表格、`[n]`、`[E#]`；
+  `translation.source_sha256` 支持增量，`finish_reason=length` 自动二分重译。
+- 服务器正向 + 反向两个批次（各 10 并发）完成 4,966 篇，输出 `*.en.json`；
+  补充 `translation.qa` 的标题/引文/证据计数。
+- `scripts/build_virus_ai_guide.py`：英文 section 键补 `taxonom` / `classif` / `quick`；
+  未知子标题继承父节；guide `ai` 增加 `translated_from` / `translation_engine`。
+- `docs/viruspage/app.js`：英文 cached guide 显示 `Translated AI guide` 徽标。
+
+**验证（2026-12-02，本地数据层）**
+- 4,966 个英文摘要；build 后 4,962 cached + 4 template（证据不足的冷门实体）。
+- 英文 guide 保持 9 个 section；cached guide 的 AI 内容覆盖 9/9（抽样）。
+- `pytest -q tests/test_ai_guide_sections.py` 4 passed；`node --check docs/viruspage/app.js` 通过。
+- 英文为译自中文 v7，不是英文原生 RAG；密钥未写入仓库。
+
+## [2026-12-02] — Explorer 结构改按 /reference 口径：移除 Protein Structure，Quick view 蛋白表带 pLDDT/3D/Ref
+
+**背景**
+- `/explorer/` 的 Protein Structure 标签页读 `structures_index.json`（53,240 个片段级模型），
+  同一 polyprotein 被拆成几十段，且含 NCBI 查不到的 accession（如 OLJ11280.1）；
+  查看器实际加载 `structures_best.json`，按 `fas` 找不到就落到该物种第一个蛋白，
+  看起来就是「结构不对/根本没有」。
+- `/reference/protein` 与 3D 查看器都使用 `structures_best.json`（每蛋白最优模型）。
+
+**实现**
+- `3.virus_explorer/app.py`：删除 Protein Structure 标签页、物种选择器、结构面板回调
+  及 `?tab=structure` 深链（旧深链回落 Quick view）；AI 面板的 Structure 跳转按钮一并移除。
+- Quick view `Proteins` 表新增 `pLDDT`、`Structure`、`Reference` 三列：
+  - `pLDDT` 只按 protein accession 精确取 best 模型；`3D` 仅精确命中时出现，
+    否则最多给明确标注的 `Species 3D`（不传 acc，不冒充某条蛋白）。
+  - `Ref` 精确命中参考库时直达 `/reference/protein/reference/orf/<orf_id>`，
+    否则退到 `/reference/protein/?species=<species>` 物种筛选页。
+  - Related Resources 的 `/reference/` 入口改为带物种过滤的 `/reference/protein/`。
+- `scripts/build_best_plddt.py` + `structures_best_plddt.json`：best 库里 RVPSD/AF3
+  多数 plddt 为空，但模型文件 B-factor 带 pLDDT；生成 18,683 条均值缓存，
+  Explorer 启动时只补空值（12,822 条）。
+
+**验证（2026-12-02，线上）**
+- `/explorer/_dash-layout` 不再含 `Protein Structure` 标签。
+- `Tobamovirus rapae`：NP_046152.1 pLDDT 82.3 / NP_046153.1 93.8 / NP_046154.1 88.4，
+  三条均生成精确 3D 链接与 Ref 详情链接（HTTP 200）。
+- `Potyvirus rapae`：best 库无 TuMV 模型，pLDDT/3D 显示「—」，
+  Ref 指向 `/reference/protein/?species=Potyvirus%20rapae`（HTTP 200），与参考库一致。
+
+## [2026-12-02] — /photos/ Dashboard 全宽：筛选侧栏只在图库显示
+
+**背景**
+- `/photos/` 的左栏筛选只作用于 Browse Gallery（`showTab` 注释与筛选逻辑均如此），
+  但 Dashboard / Submit Correction 也常驻 280px 侧栏，既占宽又对当前视图无效。
+
+**实现**
+- `docs/photos.html`：`.layout` 增加 `data-view`，`showTab()` 同步当前 tab；
+  CSS `.layout[data-view="dash"] .sidebar, .layout[data-view="sub"] .sidebar{display:none}`。
+- 图库（gal）与表格视图仍显示筛选侧栏，移动端 `.sidebar.open` 行为不变。
+
+**验证（2026-12-02，线上）**
+- `/photos/`：侧栏隐藏，KPI + 4 张图表全宽。
+- `/photos/?tab=gal`：侧栏显示。
+- `/photos/?tab=sub`：侧栏隐藏。
+
+## [2026-12-02] — differential 收进病害看板入口，首页不再单独成卡片
+
+**背景**
+- `/differential/` 在首页 Virus Profiles 区单独占一张卡片；2026-11-25 起它的组织/症状数据
+  已并入 `/diseases/`（病害看板），独立卡片与新结构重复。
+
+**实现**
+- `docs/index.html`：移除 Symptom Differential 独立卡片，Virus Profiles 区剩 5 张。
+- `docs/lib/site-nav.js`：全局导航的 Symptom Differential 收进
+  「Diseases & Symptoms」子菜单（Viral Diseases / Symptom Differential / Symptom Photos），
+  不再作一级条目。
+- `docs/diseases/index.html`：左栏 Related views 首位增加
+  「Symptom differential →」，指向现有 `/differential/` 页；独立页保留。
+- 备注：`/diseases/` 里仍留有未接线的 diff 模式 JS（diffHead/diffBody 面板标记缺失），
+  本次不重建该内嵌面板；如需把宿主+症状表单真正嵌进看板，再单独补。
+
+**验证（2026-12-02，线上）**
+- 首页 `a.card-hit` 无 `/differential/`，Virus Profiles 卡片数 5。
+- 导航 `Symptom Differential` 的父级是 `Diseases & Symptoms`，同级
+  Viral Diseases / Symptom Photos。
+- `/diseases/` Related views 首项 `Symptom differential → /differential/`。
+
+## [2026-12-02] — WALRUS 接入 PlantVirusDB 全库 CDS：不再依赖上游示例 / NCBI
+
+**背景**
+- 原版 WALRUS 的示例是动物基因与公共数据库记录，不适合本站植物病毒数据。
+- 平台 `ncbi_download.py` 的做法是 Entrez 下载 → `refs.fa + refs_meta.tsv`；MMPV 则用本地 PVDB `ref_info` + 参考 FASTA。本站已有更直接的全库注释层，无需联网。
+
+**实现**
+- 新增 `tools/walrus_db_export.py`：从 `Plant_Virus_Ref.fasta` + `reference_cds.tsv` + `Plant_Virus_Ref.Info.tsv` 生成静态 CDS cohort。
+  - 按 genus + protein family（`family_id`）分组；缺失 genus 时回退到 family。
+  - 每条 CDS 去终止密码子、过滤非 3 倍数/内部终止子；每个 species 只保留一条最长 CDS。
+  - 每个 cohort 最多 24 条，按 species 均匀抽样；全库只导出用户选中的 cohort。
+  - 本次导出：**888 cohorts / 142 genera / 13.2 MB FASTA**，来自 8,787 个参考基因组、22,110 条 CDS 注释。
+- `docs/tools/walrus/db/`：`index.json`（genus/product/n_species/file）+ `groups/*.fa` + `README.md`。
+- `docs/tools/walrus/app/index.html`：新增 **4. PlantVirusDB CDS** tab：
+  - genus → CDS/蛋白家族 → Max taxa（10/16/24）三级选择；
+  - 快捷 cohort：Begomovirus/Potyvirus/Tobamovirus/Cucumovirus CP；
+  - `?source=plantdb` 深链自动打开该 tab；
+  - 选中后只 fetch 对应 FASTA，直接进入 WALRUS Stage 0。
+- `docs/tools/walrus/index.html`：加入 “PlantVirusDB CDS cohorts” 入口和功能说明。
+- 新增 `docs/tools/walrus/genes/` **PlantVirusDB Gene Catalog**：888 个 gene cohort 的筛选/排序表，每行直接打开该基因的 POA / cawlign / cawlign WASM；页面顶部显示 888 cohorts / 142 genera / 7,585 sequences / 18,473 clean CDS / 8,787 genomes。
+- WALRUS 深链：`?source=plantdb&cohort=<id>&align=poa|cawlign|cawlign_wasm&autorun=1` 自动选中 genus/gene/alignment 并直接载入该 cohort；catalog 按钮即走此链路。
+- WALRUS landing 改为 **PlantVirusDB per-gene first**：hero、首个入口面板、四步流程（提取 CDS → 按基因家族分组 → 比对 → 每基因 Stage 0–3）；原动物/诊断示例降级为 “Generic WALRUS benchmark & diagnostic cohorts (optional)”。
+- 科属拆分：`walrus_db_export.py` 的 cohort 增加 `family` / `genus` / `taxon_level` / `taxon` 字段；genus 缺失时回退 family 形成 family-level cohort，但不再把 family 写进 genus。当前 **36 families / 124 genera / 888 cohorts**。
+- WALRUS 选择器改为 **Family → Genus → CDS/protein family** 三级；family 变化时重填 genus 列表，genus 支持 “All genera” 查看 family-level cohort；深链和 Quick cohorts 同步设置 family/genus。
+- Gene Catalog 表格拆成 **Family / Genus** 两列，并增加 Family 过滤；family-level cohort 的 Genus 显示 `family-level`。
+- Stage 1 显示 alignment provider：默认 `Alignment`；选 cawlign 时 stepper 变为 `Alignment (cawlign)` / `Alignment (cawlign WASM)`，Stage 1 顶部出现 `cawlign refmap · pre-aligned` / `cawlign WASM · pre-aligned` 徽标；generic 上传会自动回到 WALRUS POA。cawlign 仍作为 Stage 1 的 alignment provider，不单独占一个 WALRUS Stage。
+- Start 页改为 **三个横向区域**：01 Source（Family → Genus → Gene / Gene Catalog）、02 cawlign Extract（未注释 genome → reference mapping → CDS）、03 WALRUS Analysis（per-gene Stage 0–3）；已注释 DB 路径明确标注可跳过 cawlign extraction。
+- 新增 `docs/tools/walrus/extract/` + `tools/walrus_ref_export.py` + `docs/tools/walrus/refs/`：
+  - reference layer：6,971 个有 CDS 注释的 reference accession、244 个 taxon、21,174 条 CDS；按 taxon 输出 genome FASTA + CDS JSON，共 36.8 MB。
+  - 页面：family/genus/reference/CDS 选择 + query genome FASTA；cawlign `-t nucleotide` browser WASM；refmap 列坐标投影；QC（mapped/missing/nt/frame/internal stops）；输出 CDS FASTA。
+  - 下游：`localStorage` handoff → WALRUS app 自动 Stage 0；已测 1 query 同源提取 348 nt CDS，WALRUS 1/1 admitted。
+- 可选 cawlign 参考引导层：新增 `tools/walrus_cawlign_export.py`，用 cawlign 0.2.0 `-t codon -f refmap -s BLOSUM62 -c 1 -I` 为 888/888 cohorts 生成对齐文件（长序列作参考，参考长度对齐、相对参考的插入被移除）。
+  - `docs/tools/walrus/db/aligned/` 与原 cohort 并存；UI 增加 `Alignment: WALRUS POA / cawlign refmap` 选择，cawlign 不可用时自动禁用。
+  - cawlign 不是 WALRUS 内置；服务器预计算层之外，新增 **cawlign 0.2.0 Emscripten WASM**：`docs/tools/walrus/cawlign/`（js 181 KB + wasm 399 KB + data 43 KB + worker），在 Web Worker 内用内存 FASTA 运行，单线程、16 MB 栈、内存可增长。
+  - UI 的 Alignment 增加 **cawlign WASM (browser)**；选中后浏览器直接抓取未比对 cohort、以最长序列为 reference 运行 cawlign，再交给 WALRUS。默认仍走 WALRUS POA。
+
+**验证（2026-12-02，本地 127.0.0.1:8765）**
+- `?source=plantdb` 自动打开 modal，142 个 genus 可选；Begomovirus CP：DB 内 1,114 species，文件 24 条，median 768 nt。
+- 载入 16 taxa 后 Stage 0：**16/16 admitted，0 rejected**，median AA identity 76%，256 codons；Stage 1 1.5 s；Stage 2 2.0 s，检测 1 个 recombinant segment，MG94 ω 0.09。
+- 无 pageerror / console error；WALRUS 引擎仍为 `Engine Ready`。
+- cawlign 模式：Begomovirus CP 的 refmap 对齐 774 nt；WALRUS 识别为 **Pre-aligned input**，16 taxa 中 15 admitted / 1 quarantined，Stage 1 2.0 s。
+- 浏览器 cawlign WASM：Begomovirus CP 24×774 nt **0.19 s**；Alphaendornavirus 3×14.9 kb **6.1 s**（原生 4.4 s）；WASM 与原生输出序列逐条一致；15 kb 输入在 16 MB 栈下通过（此前 64 KB 栈会 stack overflow）。
+- Gene Catalog：本地/线上加载 888 cohorts；默认 Begomovirus 过滤显示 28 个基因；`autorun=1` POA 直接载入 Begomovirus CP 16/16 admitted；`align=cawlign_wasm` 直接载入 15/16 admitted；无 pageerror。
+- 科属拆分：WALRUS modal 默认 `Geminiviridae → Begomovirus → coat protein`；Potyvirus CP preset 自动切到 `Potyviridae → Potyvirus`；Family 37 个选项（All + 36）、Geminiviridae 下 12 个 genus；Family 切换默认选该科物种数最多的 genus（Potyviridae → Potyvirus）；Gene Catalog Family/Genus 两列与 family-level 标记正常。
+- Alignment provider：POA autorun 显示 `Alignment` + `WALRUS POA · de novo`；cawlign WASM autorun 显示 `Alignment (cawlign WASM)` + `cawlign WASM · pre-aligned`；无 pageerror。
+- WALRUS stream modal 新增 **Append local sequences**：本地 FASTA 可与 PlantVirusDB cohort、NCBI/ENA/URL 在线结果合并后再进 Stage 0；重复 header 自动加 `_localN`。cawlign precomputed + 本地序列自动回退 WALRUS POA；cawlign WASM 直接对合并后的 cohort 做参考比对。
+- 布局加宽：WALRUS 主容器从 `max-width:1060px` 改为 `min(1600px,96vw)`，宽屏下三栏/hero 充分利用空间；移动端仍保留 96vw + 原 padding。
+- 去掉多余入口：`/tools/walrus/` 改为 0 秒跳转 `/tools/walrus/app/index.html`；首页 WALRUS 卡片、全站导航、Gene/Species/Extract 页的 “overview” 链接全部直达 workbench。
+- UI 收口：顶栏移除重复的 Quick load / Gene catalog，只保留一个 **Data catalog**，打开 `/tools/walrus/catalog/` 三选一（cross-species / intraspecific / genome→CDS）；Start 第一栏改为 **Choose scope**（Cross-species 888 / Intraspecific 26）；中间栏改为 **Prepare (optional)**；标签区分 **Virus family** 与 **Protein family**；本地合并改为 **Merge local CDS**。首页卡片改名为 Cross-species Genes / Intraspecific Isolates。
+- 正选择 scope 拆分：原 888 个 cohort 明确标注为 **cross-species gene family**（每 species 一条 CDS，用于跨物种基因家族选择扫描）；新增 `/tools/walrus/species/` **intraspecific Species Catalog**（25 cohorts / 20 species / 91 isolates，同种多 isolates，≥3 genomes），独立于跨物种目录。
+- `tools/walrus_species_export.py`：从参考层按 `species + family_id` 保留同种多 isolates，输出 `db/species/` index + FASTA。
+- `tools/walrus_full_species_export.py`：full DB 扩展管线，按 species + segment 选 complete genomes，cawlign nucleotide `-S linear` 映射并投影参考 CDS，QC 后写 expanded species cohort；Wheat mosaic RNA3（KT970501.1）测试 4/4 full-DB isolate 通过，输出 5 条 expanded cohort（864 nt）。
+- 区分 `/tools/analyze/` 与 `/tools/evolution/`：前者改名为 **Comparative & Population Genetics (WASM)**（本地 identity/Ka/Ks/π/θ/Tajima/Fu/Fst/滑窗，NJ/RTT/Fitch 预览）；后者标注为 **Time-Calibrated Phylodynamics (TreeTime)**（数据库带日期 accessions → MAFFT + FastTree + TreeTime + mugration/迁移地图，服务器任务）。两页互加说明和跳转，不再都叫 “Evolution”。
+- 首页 **Analysis Tools** 收口为 3 张工具卡：Browser Workbench (WALRUS)、Comparative & Evo (WASM)、Genome Browser (VGV)。WALRUS 的 cross-species / intraspecific / genome→CDS 三个 scope 不再各占一张首页卡，统一从 WALRUS → Data catalog 进入。`lib/site-nav.js` 的 Analysis Tools 子菜单新增 Gene Catalog 与 cawlign Extract，并把 `site-nav.js?v=9` 全站升级为 `v=10`（62 个 HTML）。
+- WALRUS 视觉统一：Start、Gene Catalog、cawlign Extract 三页接入全站 `site-nav.js`/`i18n.js`；配色从上游橙/米色改为站内 `#f4f6f8` 背景、`#134e6f → #1a5276 → #0f766e` 导航渐变、`#1f6fa9` 主按钮/`#0f766e` 状态绿；WALRUS sticky 工具栏用 `--pvdb-nav-h` 动态跟随全站导航高度（桌面 67/71px、移动 56px），不再重叠。
+- 三横向 + extract：Start 页 3 个 lane 渲染正常；cawlign extract 默认 `Geminiviridae → Begomovirus → AB014346.1`，同源 query 提取 351 mapped / 348 nt / 0 internal stops / pass；Send to WALRUS 新标签自动 Stage 0 `1/1 admitted`；无 pageerror。
+- 种内 scope：Species Catalog 25 cohorts / 20 species / 91 isolates；Emaravirus idaeobati F000244 的 9 isolates 进入 Stage 0 **9/9 admitted**；cawlign Extract 仍可对同种 query 提取；full-DB 扩展脚本在 Wheat mosaic RNA3 上 4/4 通过，Species Catalog 中出现 5-isolate full-DB demo。
+- 本地+在线合并：PlantVirusDB CP cohort 24 + 1 local 在 precomputed cawlign 请求下自动回退 POA，17 条进入 Stage 0（16 admitted / 1 quarantine）；URL 模式 24 + 1 local = 25 条；cawlign WASM 模式合并后 16 条进入 pre-aligned，无 pageerror。
+- 全站风格：1440/900/500px 三档下 `#pvdb-nav` 高度 67/71/56px，WALRUS topbar top 自动等于 nav 高度；三 lane 均 3 个；无 pageerror。
+- 完整回归：3 个 SNP query → extract 3/3 pass；WALRUS Stage 0→1→2→3 全跑通（5/5，Stage 3 约 0.3s/3 taxa）；删除 3 bp 的 query → QC `missing=3 / 0 CDS passed`；cawlign WASM 16 taxa Stage 0→3 全跑通（5/5，Stage 3 17.4s）；cawlign precomputed 到 Stage 2 无错误。
+- 修复：cawlign nucleotide 模式的 `-I`/`-R` 参数顺序（否则 WASM 报 unknown argument）；extract 页 handler 暴露到 window；extract 页 `NL` 作用域；cawlign WASM 16 MB 栈（15 kb 输入不再 stack overflow）；nucleotide genome mapping 改用 `-S linear`（19 kb 输入 quadratic 需要 >4 GB，linear 约 5 MB）。
+- 追加测试：NC_001661.1（19,572 nt）clean CDS 提取 909 mapped / 906 nt / pass；reverse-complement query 348 nt / pass；cawlign precomputed 与 cawlign WASM 16 taxa 均跑到 5/5 Stage 3，无 pageerror；远端 extractor 同样通过 19 kb linear 模式。
+- 线上 39.106.101.94：`?source=plantdb` 自动打开；142 个 genus/family；Begomovirus CP 载入 16 taxa 后 Stage 0 **16/16 admitted / 0 rejected**，median AA identity 76%、256 codons；无 console/pageerror。
+
+## [2026-12-02] — TreeTime 进化动力学补齐：时间树 + 地理迁移（对齐主平台 A1/A2）
+
+**背景**
+- 用户指出 TreeTime 是进化动力学模块，必须同时利用**时间**和**地理**信息；主平台 `phylodyn_local.py` 的 A1 用 TreeTime 定年、A2 用 TreeTime mugration + timetree 输出 `corridors.tsv` / `events_year.tsv`。
+- 此前 VGV job 只输出了 clock rate/R²，且 `treetime_runner.py` 在 `branch_length_to_years()` 之前写树，实际写出的 `.nwk` 是 divergence tree（替换/位点），不是时间树。
+
+**实现**
+- `tools/treetime_runner.py`：`tt.run()` 后先写 `divergence_tree.nwk`，再 `tt.branch_length_to_years()` 写 `timetree.nwk`；summary 增加 `root_date` / `divergence_tree`。
+- 新增 `tools/phylogeo_runner.py`：
+  - 在 **divergence tree** 上跑 `treetime.wrappers.reconstruct_discrete_traits`（mugration 的 CTMC 单位正确）。
+  - 按 clade membership 把 mugration 节点状态映射到 timetree，得到每个迁移事件的年份与 branch years。
+  - 输出 `phylogeo.json`（states / corridors / events / events_per_bin / GTR）、`events_year.tsv`（Year, Origin, Destination, Method, ChildNode, BranchYears）、`corridors.tsv`、`GTR.txt`、`annotated_tree.nexus`。
+  - 每个事件标记 `in_sample_range`；只把落在采样窗口内的事件画进 5 年柱。
+- `tools/vgv_jobs/app.py`：
+  - `states.tsv` 写 `name/region/species/host/genus`，job payload 支持 `trait`（默认 `region`）。
+  - TreeTime 后跑 mugration；写 `<job_id>.phylogeo.json`；status 增加 `phylogeo` 摘要；mugration 失败只记 `phylogeo_error`，不拖垮定年 job。
+  - 增加 clock sanity：`root_date` 必须在最老样本前 300 年内，否则 `clock_sane=false`、`dating_reliable=false`。
+- `docs/tools/vgv/mul/index.html`：
+  - TreeTime banner 增加 `root date` 与可靠性警告。
+  - 新增 **Phylogeography** 卡片：trait / states / 迁移事件数（含采样窗口内数量）/ 五年柱 / Top corridors 表。
+- `tools/vgv_jobs/README.md`、`docs/README.md` 同步。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- 5 条 Begomovirus（2006/2007/2008/2011/2011），FastTree + TreeTime + mugration：
+  - `tree_builder=FastTree`
+  - `root_date=1973.87`，`R²=0.543`，`clock_sane=true`，`dating_reliable=true`
+  - `n_events=4`，`n_events_in_range=4`
+  - corridors：USA→Indonesia、Indonesia→Jamaica、Jamaica→Mexico、Indonesia→South Africa
+  - 5 年柱：1990–1994:1、2000–2004:1、2010–2014:2
+- `mul` 页面 Phylogeography 卡片正常显示，无 console/pageerror；`.nwk` 枝长为年（如 33.7、12.2、17.4）。
+- 之前 NJ 同数据 R²=0.031；FastTree 后 R²=0.543。
+
+## [2026-12-02] — Explorer Variation 树交互化；嵌入模式隐藏 Detailed Information
+
+**背景**
+- 用户指出 Variation 里的系统树仍不能交互调整；嵌入的 VGV mul 页下方 Detailed Information 不需要。
+
+**实现**
+- 新增 `tools/tree_plot_export.py`：把任意 Newick 树转为交互树坐标 JSON
+  （nodes/edges/tips，x=root-to-node 距离，axis_label=substitutions/site）。
+- `tools/vgv_jobs/app.py`：非 TreeTime job 在 exporter 成功后生成 `<job_id>.tree_plot.json`；
+  TreeTime job 继续用 `treetime_plot.json`。
+- `docs/tools/vgv/mul/index.html`：
+  - 优先读 `treetime_plot.json`；没有则读 `tree_plot.json`，隐藏 Phylotree iframe，
+    使用 d3 交互树（滚轮缩放、拖拽平移、hover、点击高亮、搜索、Labels 开关）。
+  - 坐标轴按 `axis_label` 显示（sampling year / substitutions/site）。
+  - `?embed=1` 时隐藏 `#detailCard`（Detailed Information）。
+- 共享 `treetime_viz.js` 的轴标签兼容 phylogram。
+- 已为现有 `begomovirus_dna_a`、`potyvirus_genomes`、Explorer CMV job 补生成 `tree_plot.json`。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- Explorer Variation（Cucumber mosaic virus）iframe 内：
+  - 交互树 57 branches / 30 tips，Phylotree iframe 隐藏
+  - `#treeZoomIn` 缩放改变 branch 坐标；搜索 `AB079` 淡化 27 个标签
+  - Labels 关闭 0 个标签
+  - `#detailCard` 在 embed 模式下不可见
+  - 无 console/pageerror
+
+## [2026-12-02] — VGV 并入 Explorer：Quick view 内嵌 Genome Browser，Variation 内嵌 Multiple Alignment + Tree
+
+**背景**
+- 用户要求 VGV 不再作为独立工具；Quick view 直接展示 Genome Browser，Variation 承载 Multiple Alignment 比对可视化和进化树。
+
+**实现**
+- VGV 不再作为工具入口：
+  - `site-nav.js` 移除 `Genome Browser (VGV)`；首页移除 VGV 卡片。
+  - `/tools/vgv/`、`/tools/vgv/index.html` → 301 `/explorer/?tab=variation`；`gb/`、`mul/` 仍作为嵌入/直链保留。
+- VGV embed 模式：
+  - `gb/`、`mul/` 支持 `?embed=1`：隐藏 VGV header/sidebar/footer，绕过 1323px 宽度门禁，宽度固定 900px。
+  - `gb.js` 修复 `jobID=` 参数后接 `&embed=1` 时被截断的问题。
+- Quick view（Explorer）：
+  - `_build_profile_uncached` 按 ICTV 物种匹配 VGV track（48 个物种/54 条），内嵌
+    `/tools/vgv/gb/?...&embed=1` iframe（740px），含 Sequence/CDS/Protein/Pfam/GC、zoom、Save Image。
+  - 无 VGV track 的物种继续显示原 gbdraw/Plotly genome map。
+- Variation（Explorer）：
+  - 新增 **VGV Multiple Alignment & Phylogenetic Tree** 卡片；iframe 指向
+    `/explorer/vgv-job?species=<Organism>`。
+  - Explorer Flask 路由 `/explorer/vgv-job`：从当前物种取 ≤30 条 GenBank 序列（≤60 kb），提交 VGV job 服务
+    （MAFFT + FastTree），返回轮询页；完成后跳转
+    `/tools/vgv/mul/?embed=1&jobID=...`，展示 VGV Conservation/Diversity + Phylotree。
+  - job 结果按 species+accessions 缓存，避免重复提交。
+- nginx：
+  - 放行 `location = /explorer/vgv-job`（原先 `/explorer/*` 软 404 规则会拦截）。
+  - VGV root 301 到 Explorer Variation。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- `/tools/vgv/` → `301 /explorer/?tab=variation`；首页 VGV 链接 0，Explorer 链接 1。
+- Quick view（Cucumber mosaic virus）：VGV iframe 出现，src
+  `/tools/vgv/gb/?spe=AM183116.1...&embed=1`；iframe 内 tracks 正常、无分辨率报错、header/sidebar 隐藏。
+- Variation（Cucumber mosaic virus）：iframe → `/explorer/vgv-job?species=...` → 自动提交 job → 跳转
+  `/tools/vgv/mul/?embed=1&jobID=vgv_20261202_160044_c8feea37`；Conservation/Diversity 轨道 + tree.html 正常渲染。
+- Explorer 服务重启后 warm caches ready；页面无 console/pageerror。
+
+## [2026-12-02] — Evolution Analysis 升级为顶层独立模块 `/tools/evolution/`
+
+**背景**
+- 用户指出 evolution 不应再挂载在 VGV 下，要求顶层 `/tools/evolution`。
+
+**实现**
+- 新目录 `docs/tools/evolution/`：
+  - `index.html`（完整 A0/A1/A2 流程与内嵌结果）
+  - `data.json`
+  - `lib/`（d3 v6、topojson-client、treetime_viz.js）
+  - `geo/`（countries-110m TopoJSON、region_coords.json）
+- `tools/vgv_evolution_data.py` 输出改为 `docs/tools/evolution/data.json`。
+- 新页面 API 改为 `/tools/evolution/api/`，结果 JSON 改为 `/tools/evolution/json/mul/`（nginx alias 到 VGV json 目录）。
+- nginx：
+  - `/tools/evolution/` 静态 + no-cache index；`lib|geo` 缓存 7d；
+  - `/tools/evolution/api/` 反代 127.0.0.1:8072（同一 job 服务）；
+  - `/tools/evolution/json/` alias 到 `docs/tools/vgv/json/`；
+  - 旧 `/tools/vgv/evolution/` → 301 `/tools/evolution/`，保留 `?jobID=` 查询串。
+- `site-nav.js`、首页 Analysis Tools 卡片、VGV index/sidebar、showcase、README 全部改为 `/tools/evolution/`。
+- 旧路径 `docs/tools/vgv/evolution/index.html` 保留跳转页（nginx 301 优先）。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- `/tools/evolution/` 200；`/tools/evolution/api/health` 200；`/tools/evolution/json/mul/...treetime_plot.json` 200。
+- 旧 `/tools/vgv/evolution/?jobID=...` → `301 /tools/evolution/?jobID=...`（查询串保留）。
+- 新页 `?jobID=vgv_20261202_143641_eee087b2`：阶段卡 `5 sequences / 3,107 nt / 5/5 dated / 4 migrations`，交互树 8 branches、迁移地图 4 arcs，无 console/pageerror。
+- 首页 Analysis Tools 卡片与导航入口均指向 `/tools/evolution/`。
+
+## [2026-12-02] — Evolution Analysis 独立：结果内嵌到 evolution 页，不再跳 VGV 比对页
+
+**背景**
+- 用户指出 `/tools/vgv/evolution/` 应该是独立的完整进化分析流程，而不是提交后跳到 VGV 的 `mul/` 比对页。
+
+**实现**
+- `docs/tools/vgv/evolution/index.html`：
+  - 新增 **Evolution analysis result** 区块（提交后原地展示，不跳转）：
+    - A0/A1/A2 阶段卡：sequences / alignment length / dated tips / migration events
+    - TreeTime banner
+    - 交互式年代树（共享 TTV 渲染器）
+    - 年代树 / RTT / LTT 三张图
+    - Phylogeography 卡片（走廊 / 5 年事件）
+    - 动态迁移地图（Play/滑杆）
+    - 下载链接（timetree.nwk / treetime.json / phylogeo.json / plot.json）与“open alignment tracks”作为可选入口
+  - 支持 `?jobID=<id>` 直接打开结果；提交完成后 `history.replaceState` 写入 jobID。
+- 新增 `docs/tools/vgv/js/treetime_viz.js`：从 mul 页抽取 TreeTime 可视化函数，供 evolution 与 mul 共用（mul 暂保留原内联实现）。
+- `docs/lib/site-nav.js`：Analysis Tools 新增独立入口 **Evolution Analysis** → `/tools/vgv/evolution/`。
+- 结果页仍保留 `mul/` 链接，但不再强制跳转；`mul/` 继续提供比对轨道视图。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- 直接打开 `/tools/vgv/evolution/?jobID=vgv_20261202_143641_eee087b2`：
+  - 结果区可见；阶段卡 `5 sequences / 3,107 nt / 5/5 dated / 4 migrations`
+  - banner、交互式树（8 branches）、三张图、Phylogeography、迁移地图（4 arcs）全部渲染
+  - 下载链接完整；无 console/pageerror
+- UI 提交 5 条 Begomovirus：完成后 URL 变为 `?jobID=...`，结果区内嵌渲染，不再跳转 `mul/`。
+
+## [2026-12-02] — 交互式年代树：zoom / pan / hover / click / search
+
+**背景**
+- 用户反馈 Phylogenetic Tree 卡片里的树不能交互，只能静态看。
+- TreeTime job 已经有 `timetree_plot.json`（segments/tips），但缺少节点拓扑，无法做路径高亮。
+
+**实现**
+- `tools/treetime_runner.py`：`timetree_plot.json` 的 `tree` 增加 `nodes`（id/parent/name/x/y/is_tip）与 `edges`；tip 行增加 `node_id`。
+- `docs/tools/vgv/mul/index.html`：
+  - TreeTime job 自动隐藏 Phylotree iframe，改用 **d3 v6 交互式年代树**（原 Phylotree 仅用于无 `treetime_plot.json` 的普通 job）。
+  - **滚轮缩放 + 拖拽平移**；`＋ / － / Reset` 按钮。
+  - **hover**：accession、region、采样年、branch years。
+  - **click tip**：高亮该 tip 到 root 的路径，其余分支淡化，并显示信息框。
+  - **搜索框**：按 accession 过滤/淡化 tip 与标签。
+  - **Labels 开关**：显隐 tip 标签。
+  - tip 按 mugration 地区着色。
+  - 修复 d3 v6 事件 API（`d3.event` → 回调第一个参数 `event`）。
+- `docs/README.md` 同步。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- 5 tips / 8 branches；滚轮缩放与拖拽平移均改变 branch 坐标。
+- 点击 tip：1 条路径高亮、7 条分支淡化，tooltip 显示 accession/region/year/branch。
+- 搜索 `JN676`：4 个标签淡化，匹配项保留。
+- Labels 开关：5 → 0 → 5。
+- 无 console/pageerror。
+
+## [2026-12-02] — 动态迁移地图：世界底图 + 时间滑杆 / Play 动画
+
+**背景**
+- 用户要求把 TreeTime mugration 的迁移结果画到地图上，并做动态地图（参照主平台 scattergeo 迁移弧线 + 迁移 GIF、MMPV phymapr 传播地图）。
+
+**实现**
+- 新增 `docs/tools/vgv/geo/`：
+  - `countries-110m.json`（world-atlas TopoJSON，约 105 KB）
+  - `topojson-client.min.js`（7 KB，本地化，无外链）
+  - `region_coords.json`：54 条参考中出现的 24 个国家/地区 + 常见别名（USA / South Korea / Viet Nam 等）的近似质心
+- `docs/tools/vgv/mul/index.html` 新增 **Migration map · 动态迁移地图** 卡片：
+  - d3 `geoNaturalEarth1` 世界底图 + graticule
+  - mugration 地区点（按 `tip_states` 计数缩放）+ 地区标签
+  - 迁移事件弧线（二次贝塞尔 + 箭头；from → to）
+  - 时间滑杆 + Play/Pause：按年份逐步显示事件，最近 1 年事件高亮加粗
+  - 图例、未定位地区提示、坐标近似说明
+- 数据直接读 `<job_id>.phylogeo.json` 的 `events` / `states` / `tip_states`，无需额外后端。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- 5 条 Begomovirus job：底图 177 个国家路径、5 个地区点、时间轴 1991–2012。
+- 初始（最大年份）显示 4/4 条迁移弧线；点 Play 后从最早年重新播放，2.8 s 后 Year 1994、1 条弧线，按钮变 Pause。
+- 图例：Indonesia / Jamaica / Mexico / South Africa / USA；无 console/pageerror。
+- 已加入 showcase `17-migration-map.jpg`。
+
+## [2026-12-02] — TreeTime 结果绘图：年代树 + RTT 回归 + LTT（吸收主平台 / MMPV 口径）
+
+**背景**
+- 用户指出 TreeTime 结果不能只有表格/banner，要看图；参照 `D:\桌面\植物病毒分析平台` 的 `drawTimeTree` / `pdRenderClock` / `pdRenderLtt` 与 `D:\桌面\延伸基因组\MMPV-RNA
+irome_phylo_pipeline` 的 `RootToTip_regression.pdf`、`LTT.pdf`、`Phylogeny_dated.pdf`。
+
+**实现**
+- `tools/treetime_runner.py` 新增 `timetree_plot.json`：
+  - **年代树**：`tt.branch_length_to_years()` 后用节点 `numdate` 生成直角树 segments + tips（x=日历年，y=叶序）。
+  - **RTT**：在 `divergence_tree.nwk` 上算 root-to-tip 距离，与采样年做最小二乘，输出 points/slope/intercept/R²。
+  - **LTT**：由时间树内节点/采样事件生成谱系-时间曲线，并对 log N~t 做线性拟合。
+- `tools/vgv_jobs/app.py`：把 `timetree_plot.json` 复制为公开 `<job_id>.treetime_plot.json`。
+- `docs/tools/vgv/mul/index.html` 新增 **TreeTime result plots** 卡片（d3 v5，无外部依赖）：
+  - 直角年代树（tip 按 mugration 地区着色）
+  - root-to-tip 散点 + 回归线 + R²
+  - LTT 曲线（log y）+ log N~t 斜率
+- `tools/phylogeo_runner.py` 输出 `tip_states`，供年代树 tip 着色。
+- `docs/tools/vgv/showcase/` 增加 `16-treetime-plots.jpg` 截图与说明。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- 5 条 Begomovirus：`timetree_plot.json` 16 段、5 tips、RTT 5 点（R²=0.543）、LTT 9 点。
+- 结果页三张 SVG 均渲染：年代树 24 条线段、RTT 5 个散点、LTT 曲线；无 console/pageerror。
+- 年代树横轴 1975–2010，tip 颜色按地区；root 1973.9。
+
+## [2026-12-02] — VGV 动态 job 默认改用 FastTree 2.1.11 建树
+
+**背景**
+- 用户要求默认用 FastTree 建树；主平台 A0 在未提供树时也是 FastTree。
+
+**实现**
+- 服务器：下载 FastTree.c，`gcc -O3 -finline-functions -funroll-loops -o /usr/local/bin/FastTree FastTree.c -lm`，版本 **2.1.11 SSE3**。
+- `tools/vgv_jobs/vgv-jobs.service`：新增 `VGV_FASTTREE=/usr/local/bin/FastTree`、`VGV_TREE=fasttree`。
+- `tools/vgv_jobs/app.py`：
+  - `run_tree()` 默认执行 `FastTree -nt -gtr -nosupport -quiet`；FastTree 缺失/失败时回退 Biopython NJ，并在日志说明。
+  - job status 新增 `tree_builder`（`FastTree` / `NJ`）；`/health` 返回 `fasttree`、`tree_method`、`tree_builder`。
+  - TreeTime 的输入树改为 FastTree ML 树（`treetime:true`）。
+- `tools/vgv_jobs/README.md`、`docs/README.md` 同步。
+
+**验证（2026-12-02，线上 39.106.101.94）**
+- `/health` → `{"fasttree":"/usr/local/bin/FastTree","tree_method":"fasttree","tree_builder":"FastTree"}`。
+- 5 条 Begomovirus（2006/2007/2008/2011/2011）提交 `treetime:true`：14.4 s 完成，`tree_builder=FastTree`，`clock_rate=2.021e-2`、`R²=0.543`、`temporal_signal_ok=true`。
+- 同一组数据此前用 NJ 建树时 R²=0.031（弱信号）；换成 FastTree ML 树后 R²=0.543，说明建树器会显著影响时间信号判断。
+- mul 页 banner 显示 FastTree + TreeTime 的 clock rate / R² / dated tips；TreeTime 示例 job 保留为 `vgv_20261202_022913_bf0c803b`（标题 Begomovirus TreeTime demo (FastTree)），旧的 NJ TreeTime job 已清理。
+
+## [2026-12-02] — 修正 Evolution Timeline 分组 + 接入 TreeTime 分子钟（对齐主平台 phylodyn 口径）
+
+**背景**
+- 用户指出“按属做 clade packing”不对：同一属内很多是不同种，甚至同一数据集全是同一种；主平台 `D:\桌面\植物病毒分析平台` 的 `phylodyn_local.stage_prep(trait='region')` 默认按**地区**分组，A1 用 TreeTime 定年，而不是按属。
+
+**实现**
+- `tools/vgv_evolution_data.py`：每条记录新增 `region`（`Geo_Location` 冒号前，缺省 `Unknown`），summary 增加 `regions`。
+- `docs/tools/vgv/evolution/index.html`：
+  - 分组维度改为 Region / Species / Host / Genus 四选一，**默认 Region**，并可按取值过滤；时间轴与五年柱状图都按当前分组。
+  - 增加 `TreeTime molecular clock` 勾选；提交 payload 增加 `treetime:true` 与 `trait`。
+  - TreeTime 完成后显示 clock rate / R²；R² < 0.2 时明确提示“时间信号弱，定年不可靠”。
+- `tools/vgv_jobs/app.py`：
+  - 读取 `docs/data/Plant_Virus_Ref.Info.tsv`；`date_to_decimal` 与主平台 `phylodyn_kit.date_to_decimal` 同口径（缺月按 7 月、缺日按 15 日、doy/365.25）。
+  - `treetime:true` 时在 MAFFT + FastTree（默认；缺失回退 NJ）之后跑 `tools/treetime_runner.py`，用 `timetree.nwk` 替换建树结果；写 `<job_id>.treetime.json` 并把摘要放进 job status。
+  - 仅 accession 模式支持；≥3 条有 `Collection_Date`，否则报错。
+- 服务器：`/opt/miniconda3/bin/pip install phylo-treetime`（0.12.1），`systemctl restart vgv-jobs`。
+- `docs/tools/vgv/mul/index.html`：TreeTime job 顶部显示 clock rate / R² / dated tips，并注明“分支长度＝年”；弱信号时显示黄色警告。
+- `docs/tools/vgv/index.html`、`showcase/`、`docs/README.md`：同步为“地区/物种/寄主分组 + TreeTime”。
+
+**验证**
+- 本地 TreeTime：potyvirus 6 序列、3 个日期 → clock rate 6.106e-4、R²=1.0（小样本）。
+- 线上 API：5 条 Begomovirus（2006/2007/2008/2011/2011）提交 `treetime:true` → 约 13 s 完成；`clock_rate=2.948e-3`、`R²=0.031`、`temporal_signal_ok=false`，mul 页显示弱信号警告。
+- 线上 Evolution 页默认 `groupBy=region`，30 个时间点、54 行；切 Host 正常；无 console/pageerror。
+- job status 不再暴露 worker 内部 `timetree` 路径。
+
+## [2026-12-02] — VGV 全功能补齐：12 类 UniProt 蛋白轨道 + 植物病毒 Evolution Timeline
+
+**背景**
+- 用户指出 VGV 原版功能没有被完整保留：原版是 SARS 演示，但本站目标是植物病毒；需要把原版的全部轨道和演化模块按植物病毒数据接回来。
+
+**实现**
+- 新增 `tools/vgv_uniprot_features.py`：
+  - 按 RefSeq protein_id 批量查询 UniProt（`xref:refseq-*`），解析 `features`；支持直接长度匹配、polyprotein 子串偏移，以及 Biopython 全局比对回退。
+  - 将 UniProt aa 坐标按 CDS `start/end/strand` 换算为基因组 nt 坐标，合并进每个 `track/<acc>/prodomain.json`（保留原有 Pfam Domain）。
+  - `--all` 跑完 54 条参考病毒：**549 条 UniProt feature**，36 条 track 有新增、18 条无可用 feature；分布：Other 237、Domain 182、Region 69、Chain 25、Transmembrane 23、Conflict 5、Glycosylation 4、Mutation 3、Structure 1。
+- `docs/tools/vgv/gb/index.html`：轨道选择器恢复原版全部 12 类蛋白轨道（Protein Domains / Regions / Signal Peptides / Transmem. / Chains / Disulf. / Glycosy-Phosph. / Mutations / Structure / Conflicts / Repeats / Other），并新增对应 table 行。
+- `docs/tools/vgv/js/gb.js`：`promulTrack()` 统计当前 accession 的 feature 数，写入轨道选项（如 `Regions (4)`）；0 条的选项自动禁用、对应行隐藏，不再显示空白轨道。
+- 新增 `tools/vgv_evolution_data.py` + `docs/tools/vgv/evolution/`：VGV SARS-CoV-2 ncov 模块的植物病毒版。
+  - 从 `Plant_Virus_Ref.Info.tsv` 的 `Collection_Date` 解析日期；54 条参考序列中 **30 条有日期（1974–2023）**，覆盖 6 个属。
+  - 时间轴先按属分组（同日根据用户反馈修正为**地区/物种/寄主**分组，默认地区；见下一条）；5 年区间堆叠柱、时间窗筛选；勾选 ≥3 条 POST `/tools/vgv/api/submit` 生成 MAFFT + TreeTime 任务并跳转 `mul/`。
+- VGV 侧栏补 `Evolution Timeline`、`Documentation`（/help/）、`Contact`（/about.html）；VGV 首页加 Evolution Timeline 入口。
+- 提交/轮询容错：`/tools/vgv/api` 返回 503/HTML 时显示 Retrying 并继续，不把错误页当 JSON 解析（`evolution/` 与 `select_sequences/` 同步修复）。
+- Showcase 页面同步：新增“原版全部蛋白轨道”截图和 Evolution Timeline 章节，现为 11 张截图。
+
+**验证（2026-12-02，本地 8096 + 线上 39.106.101.94）**
+- `node --check gb.js` 通过；`gb.js` 120,736 B / `.gz` 25,418 B。
+- 本地 Playwright：NC_003630.1 轨道选项显示 `Protein Domains (10)`、`Regions (3)`、`Chains (5)`、`Glycosy/Phosph. (1)`、`Mutations (3)`、`Other Annot. (9)`，0 条项 disabled；可见行与选项一致，无 console/pageerror。
+- Evolution 页面：30 个时间点、54 行表格、5 张统计卡；`Select filtered` 正确选中 50 条上限；无报错。
+- 线上 Playwright 复验同一页面/选项/计数；`gb.js` 以 gzip 25,418 B 返回；`NC_003630.1/prodomain.json` 31 条注释（10 Domain、6 Binding site、5 Chain、3 Region、3 Mutagenesis 等）。
+- 线上 Showcase 11/11 图片加载成功。
+
+## [2026-12-02] — 移除 VGV 环状视图（按用户确认“没必要”）
+
+**背景**
+- 用户确认不需要单独的环状基因组视图，VGV 保持单一线性浏览器。
+
+**实现**
+- `docs/tools/vgv/circular/index.html` 替换为跳转页：带 `?acc=` 时读取 `track/<acc>/info.json` 的 `seq_len` 后跳到 `gb/?spe=<acc>&loc=<acc>:1..<len>&track=seq+ref+pro+prodom`，否则 900 ms 后回到 `/tools/vgv/`。
+- `docs/tools/vgv/gb/index.html`：删除页头 “Circular view” 链接及其脚本。
+- `docs/tools/vgv/index.html`：删除病毒列表里的 `Circular` 按钮；说明改为“环状基因组按 base 1 线性展示”。
+- `docs/tools/vgv/showcase/index.html`：删除环状视图章节与页面清单条目；截图从 10 张减为 9 张。
+- `docs/tools/vgv/NOTICE.md`、`docs/README.md`：同步移除环状视图说明，标注 2026-12-02 移除。
+
+**验证**
+- 全站 VGV 页面与文档不再出现 `/tools/vgv/circular/` 功能入口；仅保留 `circular/index.html` 跳转兜底。
+- `docs/tools/vgv/showcase/img/06-circular-genome.jpg` 已删除；showcase 页面 9 张图片。
+
+## [2026-12-02] — VGV 完整示例页：a–h 模块对照 + 10 张实测截图 + 原版轨道缺口说明
+
+**背景**
+- 用户对照原版 VGV 论文图（a–h：顶栏/侧栏/标题/工具栏/单基因组浏览器/多序列比对/SARS-CoV-2 演化/页脚），询问本站实现了哪些、其他图在哪里，需要完整示例展示。
+
+**实现**
+- 新增 `docs/tools/vgv/showcase/index.html`：原版 a–h 逐项对照表；线性浏览器、工具栏、轨道细节、多序列比对、系统树、环状图、比较基因组/进化动力学共 10 张 1400 px 实测截图；其中一个 1400×1000 的 VGV 线性浏览器为可交互 iframe。
+- 新增 `showcase/img/`：01 线性浏览器、02 工具栏、03 轨道、04 多序列比对、05 系统树、06 环状图、07 比较基因组、08 identity 热图、10 Ka/Ks 热图、12 进化动力学（JPEG，合计约 1.0 MB）。
+- 新增“原版其他轨道为什么没有全部出现”表：Sequence / CDS / Protein / Pfam / GC 已实现；Regions、Signal Peptides、Transmembrane、Chains、Disulfide、Glycosylation、Mutations、Structure、Conflicts、Repeats、Other 共 12 类 UniProt feature 未提供，但 `proTypeToId()` + `promulTrack()` 渲染器完整保留，给出 `prodomain.json` 补齐 JSON 形状与命令；TRSs、Expression、RNAs、Exon/Intron、Short Variety、Structures、Physiochemical、Phylogenic Tree 属于 SARS-CoV-2 演示/时间序列数据，当前 54 条植物病毒参考集无对应数据。
+- `docs/tools/vgv/index.html` 增加 Showcase 入口；`gb/`、`mul/` 侧栏增加 “Complete Showcase” 链接；`docs/README.md` 路由表补 `/tools/vgv/showcase/`。
+
+**验证（2026-12-02，本地 127.0.0.1:8094）**
+- Playwright：页面 200、标题正确、10 张图片 `naturalWidth > 0` 且 `complete=true`、iframe 1400×1000 正常加载、无 console/pageerror。
+- 截图均由本站真实页面生成：NC_038448.1（2,749 bp，9 CDS）、begomovirus DNA-A 6 序列比对（2,895 列）、/tools/analyze/ 15 taxa × 1,200 nt（identity 89.16%、Ka/Ks 0.897）。
+
+## [2026-12-01] — VGV 完全替代 igv.js：igv 浏览器下线 + 工具栏双轴 Crosshairs / 几何缓存优化
+
+**背景**
+- 用户要求“后期重点全部优化，并全面替代 igv，让 igv 下线”。
+- 上一轮 VGV 已具备 Crosshairs / Center Line / Track Labels / Save Image / Zoom 滑杆；本轮把 igv 从站内入口与 nginx 路由彻底移除，并继续压低工具栏开销。
+
+**实现**
+- `docs/tools/vgv/js/gb.js`：
+  - Crosshairs 增加横向参考线，现为横竖双轴 + 顶部坐标读数；`mousemove` 用 `requestAnimationFrame` 合并，高 DPI 拖动不再每个事件都排版。
+  - `trackGeom()` 缓存 `getBoundingClientRect()` 结果，仅在 `reset()` / `resize` 时失效，十字线、Center Line 不再每次鼠标移动触发强制 layout。
+  - 保留并联调 Zoom 对数滑杆（25 bp ↔ 全基因组）、Track Labels（左列轨道名 + feature 名称同步隐藏）、Save Image（SVG + canvas 合成 PNG）。
+- `docs/tools/vgv/gb/index.html`、`docs/tools/vgv/mul/index.html`：删除侧栏与页头 “Lightweight Viewer (igv.js)” 入口；`gb.js` 版本 `v=3 → v=4`。
+- `docs/tools/vgv/index.html`：删除 igv 轻量替代面板；把“无 Pfam 坐标 / 无环状视图”的旧说明改为当前能力。
+- `docs/tools/genome/index.html`：替换为跳转 `/tools/vgv/` 的兜底页（meta refresh + `location.replace`）。
+- `plant-virus.conf`：删除 `/tools/genome/` 三条静态 location，改为 `location = /tools/genome` 与 `location ^~ /tools/genome/` 统一 `301 /tools/vgv/`。
+- `docs/lib/site-nav.js`、`docs/README.md`：更新说明，站内唯一基因组浏览器为 VGV。
+
+**验证（2026-12-01，本地 127.0.0.1:8093）**
+- Playwright（1600×1000，`NC_038448.1`，2,749 bp）无 console/pageerror：Crosshairs 横竖线可见、读数 `NC_038448.1:715`；Center Line 可见；Track Labels 关闭后左列 `visibility:hidden`、SVG 文本 26→18→26；Zoom 滑杆拉到 82 后视图 2,749→58 bp；Save Image 下载 `VGV_NC_038448.1_1346-1403.png`（101 KB，含 Sequence/CDS/Protein/Pfam）。
+- `/tools/genome/` 本地落到 `/tools/vgv/`；VGV 页面内 `a[href^="/tools/genome"]` 计数为 0。
+- `gb.js` 119,816 B（`gb.js.gz` 25,124 B），`node --check` 通过。
+- 线上 39.106.101.94（已部署）：`/tools/genome/`、`/tools/genome/index.html?...` 均 `301 → /tools/vgv/`；`/tools/vgv/`、`/tools/vgv/gb/`、`/tools/vgv/mul/` 全部 200；nginx 配置备份 `plant-virus.conf.bak_igv_20261201_2358` 后 reload。
+- 线上 Playwright（1600×1000，2,749 bp，无代理）：无 console/pageerror；Crosshairs 横竖双线 + 读数 `NC_038448.1:771`；Center Line 可见；Zoom 滑杆 2,749→58 bp；Save Image `VGV_NC_038448.1_1346-1403.png`（101,377 B）；`/tools/genome/` 最终落到 `/tools/vgv/`；页面 igv 链接 0。
+- 线上 `gb.js` 以 `Content-Encoding: gzip`、25,124 B 返回；VGV 页面与站点首页均 200。
+
+## [2026-12-01] — VGV 流畅度优化：去掉 1.5 s/2 s 过渡 + JSON 并行预取；Pfam 名称/跳转；igv 覆盖 54 条
+
+**背景**
+- 用户反馈 VGV 线性浏览器“不流畅”、Pfam 结构域只有土黄色条带，没有名称和跳转。
+- 实测本地首屏 load 170 ms，JSON 单条 3–7 ms，瓶颈不在服务器 CPU，而在 VGV 的固定过渡动画与同步 XHR。
+
+**实现**
+- `docs/tools/vgv/js/gb.js`：
+  - `trandura` 1500 → 250 ms；overview 拖动 `transition: left 2s` → `0.15s`。
+  - `/gb/` 首屏并行预取 `seq/refseq/proseq/prodomain.json`，写入 `JSON_CACHE`；`getJson` 命中缓存直接返回；`setTrack` 等预取完成（1.2 s 上限）再绘制，避免同步 XHR 阻塞。
+  - Pfam 轨道按 `Name/ID` 生成颜色，条带内写结构域名（宽度 > 34 px），所有条带加 `<title>` 悬停提示；当结构域横跨视野左边界（25 bp 视图）时，名称固定在可视左边缘，不再被 `dstart` 推到画布外。
+  - 点击结构域详情新增 `Pfam↗` 链接（InterPro `entry/pfam/PFxxxxx`），保留 NCBI Protein 链接。
+  - CDS/Genes 轨道继续显示基因产物名；Protein Products 轨道改为 `protein_id · 长度 aa`（如 `YP_009506414.1 · 116 aa`），避免两条轨道看起来完全一样；蛋白详情仍保留长度、序列和 NCBI Protein 链接。
+  - 平移改为整层 GPU 合成：`d3.zoom` 只在创建时绑定一次（原代码在每次 `mousemove` 里重复创建），拖动时只对 `.movablesvg/.scasvg` 设一次 `translate3d`，不再逐个 `rect/text/line` 改 `transform`；`toleft/toright` 也改为整层平移动画。903 个 SVG 元素的微基准：**12.88 ms/事件 → 0.04 ms/事件**。
+  - 高密度轨道改为 canvas 位图：Sequence 和 GC Percentage 用 `<canvas>` 绘制（含 DPR 缩放、base 字母、GC bin），拖动/缩放仍走整层 GPU；CDS/Protein/Pfam 保留 SVG，因为它们需要逐 feature 点击、原生 `<title>` 和文本标签。60 bp 视图 SVG 节点从 **946 → 204**，`reset()` 重建从 **8.5–13.5 ms → 4.3–7.7 ms**。
+  - 工具栏对标 igv：新增 **Crosshairs**（跨轨道竖线 + 坐标读数）、**Center Line**、**Track Labels** 开关（同时控制左侧轨道名和 feature 名称）、**Zoom** 对数滑杆（25 bp ↔ 全基因组）、**Save Image**（合成 SVG + canvas 导出当前视图 PNG）。
+- `tools/vgv_export.py`：`--gff3` 额外输出 `domains.gff3`（Pfam 基因组坐标，seqid=accession）。
+- `docs/tools/genome/`：igv.js 数据从 6 条扩到全部 54 条 VGV accession，新增 Pfam domains 轨道；支持 `?acc=` 深链，并与 VGV 互链；`loadDefaultGenomes: false` 关闭 igv.org 默认基因组列表（此前初始化会等待外部请求 2 s + 10 s 超时）。
+- `docs/tools/vgv/gb/index.html`：页头增加 “Lightweight viewer (igv.js)” 互链。
+
+**验证（2026-12-01，本地 127.0.0.1:8765）**
+- `gb.js` 语法通过；Playwright 无 pageerror，`seq/refseq/proseq/prodomain` 各只请求一次（预取命中）。
+- NC_038448.1 在 2.7 kb 视野显示 8 个结构域标签（Gemini_V2/coat/AC4_5/AL3/AL2/AL1/AL1_M/C4）与 9 个 tooltip；点击后详情含 `Pfam↗` → `PF01524` 与 NCBI Protein 两个链接。
+- igv.js 54 个 pill、`annotations.gff3`/`domains.gff3` 均 200，轨道名 `PlantVirusDB CDS` / `Pfam domains`；Pfam 条带显示 `Gemini_coat`、`Gemini_BL1` 等名称。
+- 线上 39.106.101.94：关闭 igv.org 默认基因组列表后，`?acc=NC_038448.1` 的 CDS/Pfam 轨道 0.38 s 就绪（此前约 7.5 s，卡在 `genomes3.json` 外部超时）；VGV 页面无任何外部主机请求。
+- 工具栏：Zoom 滑杆 0→100 将 2,749 bp 视图收到 25 bp；Crosshairs 竖线 + 坐标读数（`NC_038448.1:743`）、Center Line 正常；Track Labels 关闭后左侧轨道名 `visibility:hidden`、feature 文本为空；Save Image 下载 `VGV_NC_038448.1_1-2749.png`（1,161×716，约 63 KB），CDS/Protein/Pfam/GC 全部在图中。
+
+## [2026-12-01] — 开发者模式加页面密码；/dev/ 控制台恢复上线
+
+**背景**
+- 用户/开发者切换此前只改前端 `data-pvdb-mode`：任何访客按 `Ctrl+Shift+D`、点 USER 胶囊
+  或加 `?mode=dev` 就能看到 Developer 导航组、任务中心管理入口与 `/dev/` 控制台，页面无密码。
+- `/dev/` 页面已在全站导航挂链接，但线上未部署（404）。
+
+**实现**
+- `docs/lib/mode.js`：切到 dev 前弹出页面密码框；`POST /metabuli/admin/verify` 校验，
+  密码即服务端 `PVDB_ADMIN_TOKEN`。通过后 token 存 sessionStorage 并置
+  `pvdb_dev_unlocked=1`，两者同时存在才允许 dev。`?mode=dev` 未解锁时按 user 渲染再弹框；
+  同会话刷新保持，新标签页/新会话重新输入；清空 token 自动锁回 user。
+- `docs/lib/site-nav.js`：导航预置阶段同样要求会话内 token + 解锁标记，避免 dev 分组闪现。
+- `9.metabuli/metabuli_api.py`：新增 `GET/POST /metabuli/admin/verify`（200 / 401 / 403）。
+- `docs/dev/index.html`：门禁文案改为输入页面密码；解锁后刷新 token 状态并启动健康探测。
+- `9.metabuli/metabuli_page.html`：Tasks 标签与管理行改 `.dev-only`，用户模式深链
+  `?tab=tasks` 自动回落 Metabuli；线上补部署（此前该版本未发布，Tasks 标签对所有人可见）。
+- 服务器：`/etc/plant_virus-db/admin.env`（root-only 600）写入 token，
+  `metabuli-api.service.d/admin-token.conf` 挂 `EnvironmentFile`，重启 metabuli-api。
+- 缓存修复（2026-12-02）：`/lib/mode.js` 此前命中 `/lib/` 的 `expires 7d`——仓库镜像里的
+  no-cache location 从未推到线上，浏览器继续用旧脚本，表现为“切换仍无密码”。
+  首页与 site-nav 的引用升到 `?v=2`（新 URL 绕过旧缓存），并把 `/lib/mode.js`
+  no-cache 规则推到线上；响应头已确认 `no-cache, must-revalidate`。
+
+**验证（2026-12-01，线上 39.106.101.94）**
+- `POST /metabuli/admin/verify`：无 token 401、错误 401、正确 200。
+- Playwright 全流程：新会话 USER → 点击弹密码框 → 错误密码拒绝 → 正确解锁 DEV →
+  同会话刷新保持 → 新会话回到 USER → `/dev/?mode=dev` 自动弹框并解锁控制台。
+- `/dev/` 由 404 恢复 200；控制台 token 状态显示 `token set`。
+- `/metabuli/`：用户模式 Tasks 标签不可见、`?tab=tasks` 回落 `metabuli`；解锁后
+  Tasks 标签与任务卡片正常显示。
+
+## [2026-12-01] — 文献层：全库 species→PMID/DOI 映射 + 零文献补检 + CNKI 中文文献入口
+
+**背景**
+- `docs/data/virus_pages/` 的 4,966 个 bundle 中，2,301 个没有任何文献（papers / epmc /
+  litmin 全零）；原文献层只有 PubMed / Europe PMC / GenBank 的英文记录，没有中文文献。
+
+**实现**
+- 新增 `scripts/build_literature_backfill.py`：PubMed esearch（Title/Abstract 精确短语）、
+  GenBank efetch XML（`GBReference_pubmed` / DOI）、Europe PMC 批量 `TITLE_ABS`、
+  PubMed esummary 元数据；全部带磁盘缓存，可断点续跑。
+- `--all` 覆盖全部 4,966 个 bundle；`--apply` 只补 literature 为空的 bundle，先备份
+  再原子写入，绝不覆盖已有本地文献计数。
+- `40.virus_profiles/build_profiles.py` 在 `finalize()` 后读取
+  `docs/data/literature_backfill/bundle_literature_patch.json`，站点重建时保留补检结果。
+- 新增 `scripts/validate_literature_backfill.py`：校验 DOI 规范化、patch 目标、以及
+  `--check-applied` 下“只有 patch 内 bundle 发生变化”。
+- CNKI：新增 `scripts/cnki_cloak_fetch.py` / `cnki_cloak_batch.py` /
+  `cnki_cloak_harvest.py` + `scripts/import_cnki_export.py`。用 CloakBrowser 可见窗口
+  过滑块，走 CNKI 官方“导出文献 → EndNote”，按页抓取题录（含摘要/关键词/DOI）；
+  `import_cnki_export.py` 同时支持 EndNote / RefWorks / NoteExpress / CSV / XLSX /
+  CloakBrowser JSON。
+
+**结果（2026-12-01 实测）**
+- 零文献 2,301 → 首轮补回 **623 个种（27.1%）**、813 条记录；后续修复 ambiguity
+  mapping（含 Tomato necrotic spot tospovirus → PMID 25465801）、`[SI]` accession 反查、
+  同名双 bundle 和 CNKI 补检，累计写回 **647 个种**；最终仍为零 **1,654 个**
+  （1,050 个有 accession 但 GenBank 只有 Direct Submission，604 个无 accession）。
+- 全库 4,966 个种已映射：3,279+ 个种至少 1 条英文记录，`species_pmid_map.json`
+  2 万余条映射行（每物种上限 50 条）；`species_pmid_map.tsv` 带 `pmids` / `dois` 列。
+- 补检写回 647 个 bundle，全部有备份；首轮 `validate_literature_backfill.py
+  --check-applied` 结果 `problems: 0`、`changed bundle files: 623`。
+- CNKI：10 个主题词、约 440 页，去重后 **5,651 条**（DOI 2,292、摘要 5,418、
+  关键词 4,379；2020 年前 4,138 条），匹配 **475 个物种**；其中 13 个原本零文献的
+  bundle 已补上 `literature.cnki`。`docs/data/cnki_literature/` 为主数据层，
+  `merge_cnki_into_literature.py` 给主映射加 `cnki` 块并输出
+  `species_literature_combined.tsv`；`/viruspage/` 的 literature 卡片已支持 CNKI 计数和 DOI。
+
+## [2026-12-01] — 正式部署：VGV 动态多序列 job 服务 + 全站工具上线
+
+- **部署目标**：39.106.101.94（Alibaba Cloud，nginx + systemd）。
+- 静态上线 `docs/tools/`（11 MB）：`vgv/`（54 tracks、Pfam 轨道、环状图、
+  `mul/` + `select_sequences/`）、`analyze/`、`genome/`、`walrus/`；同步
+  `docs/index.html`（Reference Proteins 卡片）、`docs/lib/site-nav.js`、
+  `docs/README.md`、`CHANGELOG.md`、`tools/{vgv_export,vgv_msa_export,treetime_runner}.py`、
+  `tools/wasm_kernels/`。
+- **动态 job 服务**：`tools/vgv_jobs/app.py`，systemd `vgv-jobs`，
+  监听 `127.0.0.1:8072`；`VGV_MAFFT=/opt/miniconda3/bin/mafft`，
+  Biopython NJ 建树。接口：
+  - `POST /tools/vgv/api/submit`（accessions 或 FASTA）→ job_id
+  - `GET /tools/vgv/api/jobs/<id>` → queued/running/done/error
+  - 限制：≥3 条、≤50 条、单条 ≤60 kb、FASTA ≤2 MB；2 个并发 worker；
+    `limit_req zone=pvdb_submit burst=6`；3 MB body 上限。
+- nginx：新增 `/tools/vgv/api/` 反代与 `/tools/vgv/json/` no-cache；
+  `application/wasm` 加入 gzip；`/rdp/` 注释块删除；`nginx -t` 通过并 reload。
+- 部署前备份：`docs/index.html.bak_vgv_20261201`、`docs/lib/site-nav.js.bak_*`、
+  `docs/README.md.bak_*`、`CHANGELOG.md.bak_*`、
+  `/etc/nginx/conf.d/plant-virus.conf.bak_vgv_20261201`。
+- **线上验收**：`/tools/vgv/`、`/tools/vgv/gb/`、`/tools/vgv/circular/`、
+  `/tools/vgv/select_sequences/`、`/tools/vgv/mul/`、`/tools/analyze/`、
+  `/tools/genome/`、`/tools/walrus/`、`/tools/vgv/api/health` 全部 200；
+  动态提交 3 条 Begomovirus → MAFFT + NJ 约 7 s 完成，job JSON 51 KB，
+  `/tools/vgv/mul/?jobID=...` 200；`.gz` 静态资源返回 `Content-Encoding: gzip`。
+
+## [2026-12-01] — 首页新增 Reference Proteins 独立卡片
+
+- `/reference/protein/`（24.orf_annotation 参考蛋白目录，22,110 蛋白 / 8,110
+  基因组 / 5,851 物种）此前只在导航三级菜单里，首页无入口。
+- 在 Data Resources 组 Reference DB 之后新增独立卡片，摘要包含 42 科基线
+  全覆盖、77.1% 暗物质已获证据、残基特征轨道；中英双语 data-i18n。
+- `docs/README.md` 路由表补该反代路由。
+
+## [2026-12-01] — 站点补齐「比较基因组 + 进化动力学」：Rust/WASM 浏览器工作台 `/tools/analyze/`
+
+**背景**
+- 站点已有病毒鉴定（metabuli）、注释（ORF/protein）、提交（NCBI），但比较基因组与
+  进化动力学一直缺位；`/rdp/` 反代自 2026-09-17 注释掉，`/phylo/` 只有预计算树。
+- 参考了两个本地实现：
+  - `D:\桌面\延伸基因组\MMPV-RNA`：`popgen_analysis.py`（π/θ/Tajima/Fu's Fs/Hd/Fst/
+    AMOVA/熵谱）、`utils/dnasp.py`（RSCU/ENC/Ka-Ks/SFS/Fu & Li/TsTv）、RDP5、BEAST、
+    phylogeo、DnaSP 套件；
+  - `D:\桌面\植物病毒分析平台`：比较基因组组（参考获取→CDS/PEP→MAFFT+trimAl→
+    NJ/FastTree/RAxML-NG→SDT）与进化动力学组（A0–A5 本地链、RTT、Fitch 迁移、BEAST 导入）。
+
+**实现**
+- 扩展 `tools/wasm_kernels/src/core.rs`（零第三方 crate）：
+  - 比较基因组：identity/SDT 矩阵、GC/GC3、Ts/Tv、二核苷酸 odds、RSCU、ENC、
+    Ka/Ks（NG86，通路平均 + stop 路径排除 + JC 校正）。
+  - 进化动力学：S、π（pairwise deletion）、θw（绝对值/每 site）、Tajima's D
+    （scikit-allel 同式）、Fu's Fs（Ewens 递推）、单倍型数/Hd/k、mismatch histogram、
+    折叠 SFS、Fst（按 location 分组）、Shannon 熵、滑窗 π/S/熵。
+  - 口径与 MMPV `popgen_analysis._diversity_core` / `utils.dnasp.compute_ka_ks` 逐项对齐。
+- 同一内核产出两个 WASM：WASI bin（202,955 B，wasmtime-py/pwasm）与 WASI cdylib
+  （201,246 B，浏览器）。浏览器端 `worker.js` 只 shim 5 个 WASI import
+  （random_get/environ_get/environ_sizes_get/fd_write/proc_exit），无 COOP/COEP。
+- 新增 `docs/tools/analyze/`：双 Tab 工作台（比较基因组 / 进化动力学），
+  含 identity 热图、分布图、RSCU 表、Ka/Ks、mismatch、SFS、滑窗曲线；
+  JS 侧实现 NJ 树（p-distance）、RTT 根扫描回归、Fitch 迁移预览；
+  示例数据 15 taxa × 1,200 nt（带日期/地点）。
+- 未比对输入：接入 **MUSCLE 5.2 WASM**（biowasm 构建，`muscle.js` 92 KB +
+  `muscle.wasm` 548 KB），页面 “Align (MUSCLE)” 按钮在浏览器内完成比对后
+  直接进入现有全部分析；MAFFT 仍在服务器端（`tbfast` wasm 的 stdout 在
+  Emscripten FS 中无法可靠捕获，实测最终比对不落盘，故不采用）。
+- **FastTree 2.1.11 WASM**：用 clang 23.1.0 + wasm-bindgen 0.2.130 构建
+  `phylo_fasttree_wasm.wasm`（295 KB），页面 “Build tree (FastTree)” 在浏览器内
+  建 ML 树；新增 Newick 解析（支持 FastTree 根三叉/多叉），RTT 与 Fitch 优先使用
+  FastTree 树。实测 15 × 1,200 nt：`-nt -gtr -nosupport` 约 256 ms，15 leaves。
+- **TreeTime**：浏览器端提供 RTT 定年预览 + “Download RTT-dated tree”
+  （枝长=年）；完整 TreeTime 由 `tools/treetime_runner.py` 在服务器/本机跑
+  （phylo-treetime，输出 `timetree.nwk` + 速率/R²/卡方摘要）。示例实测：
+  clock rate 0.003276、R² 0.4447、15/15 tips。
+- `/rdp/` 反代整段删除（用户决定：不做服务器端重组路由，本地浏览器分析更好）；
+  重组入口改为 `/tools/walrus/`（WALRUS CDS 重组扫描）。
+- 新增 `/tools/genome/`：**igv.js 3.8.10（MIT）植物病毒基因组浏览器**，静态
+  FASTA + GFF3，6 个演示病毒（双生病毒 DNA-A 环状、closterovirus、potyvirus、
+  tobamovirus、cucumovirus RNA2、carlavirus）；圆环/多分体在页面注明线性化口径。
+- 新增 `tools/vgv_export.py`：把 PlantVirusDB 的 ORF/CDS 表导出为
+  (a) VGV 兼容 JSON（`info/seq/refseq/proseq/prodomain.json`）与
+  (b) igv.js/JBrowse 用 FASTA + GFF3；实测 NC_038448.1（9 CDS、9 蛋白、无内部终止）。
+  **VGV 仓库无 license，未复制其代码**；页面用 igv.js 做许可干净的替代。
+- 新增 `/tools/vgv/`：**VGV 植物病毒基因组浏览器**（作者已授权；见
+  `docs/tools/vgv/NOTICE.md`）。把 VGV 的 `gb.html`/`gb.js` 从 Spring/Thymeleaf
+  后端剥成静态页，track 基路径改为 `/tools/vgv/track/`，去掉 Google Fonts、
+  SARS-CoV-2/多序列模块与 UniProt 子轨道，保留 Sequence/CDS/Protein/GC；
+  `tools/vgv_export.py` 生成 `info/seq/refseq/proseq/prodomain.json`；
+  6 个演示病毒（含环状 DNA-A、多分体 RNA2）。实测 2.7 kb/19.3 kb 均正常，
+  zoom 到 24 bp 可显示碱基，无 404/console error。`/tools/genome/` 保留为
+  igv.js（MIT）轻量替代。首屏优化：VGV 的 99KB favicon.ico + 57KB favicon.png
+  改为站内 favicon.svg，13 个 JS/CSS 预压缩为 .gz（共 221KB），nginx
+  `gzip_static on` 直接发送；首次传输从 ~1.16MB 降到约 450KB，静态资源缓存 1h–7d。
+- VGV 适配补齐（2026-12-01 第二批）：
+  - **Pfam 结构域坐标**：从 `analysis/hyp_protein/B1_pfam.domtbl`（HMMER
+    domtblout）解析 18,675/22,100 个参考蛋白，按 CDS 起止/链换算成基因组
+    nt 坐标，写入 `prodomain.json`；VGV 新增 “Pfam Domains” 轨道
+    （`prodom`），点击显示 Pfam ID / E-value / 描述 / NCBI Protein 链接。
+    `tools/vgv_export.py` 新增 `--pfam-domtbl/--pfam-evalue/--scan-index`。
+  - **数据规模**：54 个病毒、6 个属（Begomovirus/Potyvirus/Closterovirus/
+    Carlavirus/Tobamovirus/Cucumovirus），选择页自动读 `track/index.json`。
+  - **环状视图**：新增 `/tools/vgv/circular/?acc=...`，从同一 track JSON 画
+    环状基因组 + 正负链 CDS 弧 + 刻度，点击弧显示坐标/属性；VGV 线性页与
+    选择页均加了 Circular 入口。
+  - **多序列/系统树模块恢复**：`/tools/vgv/mul/` 用 VGV 原 `alnTrack`
+    （守恒度/多样性轨道）+ Phylotree；`/tools/vgv/select_sequences/` 列出
+    预计算任务；`tools/vgv_msa_export.py` 把 MAFFT 比对 + FastTree Newick
+    转成 VGV `seq.json`。已生成 Begomovirus DNA-A（2,895 bp）与 Potyvirus
+    （11,552 bp）两个 6 序列任务。树放在 iframe 中隔离 d3 v3（Phylotree）
+    与 d3 v5（VGV 浏览器），避免全局 d3 冲突。
+  - 首屏继续用 `.gz` 预压缩；VGV 页面新增循环/多序列入口后仍无 404。
+- 许可：MUSCLE（GPL-3.0）与 FastTree（GPL-2.0-or-later）均附完整许可文本、
+  `NOTICE.md` 与对应源码（FastTree 源码包在 `docs/tools/analyze/src/`）。
+- 接线：`site-nav.js` v4.25（Analysis Tools）、`plant-virus.conf` 新增
+  `/tools/analyze/`（wasm MIME + gzip + 缓存）、`docs/README.md` 路由表。
+
+**实测 / 校验**
+- 15 × 1,200：wasmtime **5.4 ms**，pwasm 13,867 ms（约 2570×）；S=301、π=0.108437、
+  θw=92.570884、Tajima's D=1.7998、Hd=1.0、k=130.1238，与 MMPV 完全一致；
+  Ka/Ks dN=0.1148、dS=0.1280、ω=0.8968，与 MMPV `compute_ka_ks` 一致。
+- 32 × 16,078：wasmtime **200.3 ms**；浏览器端到端 **0.56 s**；S=1631、π=0.01582、
+  θw=404.991482、D=-1.4042，与 MMPV 完全一致。
+- 浏览器（headless Chrome）：identity 热图、RSCU 表、NJ 树 SVG、RTT R²=0.6183、
+  Fitch 迁移矩阵均正常渲染，无 console error。
+
+**边界**
+- 输入必须已比对；仅核酸；Ka/Ks 要求单读框 CDS；NJ/RTT/Fitch 是浏览器内快速预览，
+  不等同于 ML/BEAST 推断。
+- 出版级 IQ-TREE / BEAST / TreeTime / RDP5 仍在服务器端；MAFFT WASM（未比对输入）
+  与 Fst/AMOVA 分组分析尚未接入。
+
+## [2026-12-01] — WASM 分析内核：比较基因组 + 序列层进化动力学（wasmtime-py / pwasm 实测）
+
+**需求**
+- 评估能否把 `D:\桌面\植物病毒分析平台` 的「比较基因组」与「进化动力学」分析吸收到
+  本站，并验证 `wasmtime-py`（原生 Wasmtime 的 Python 绑定）与 `pwasm`（纯 Python
+  WASM 解释器）两条运行路径。
+
+**结论**
+- WASM 能吸收的是**纯数值内核**，不是整个平台。TreeTime / BSP / MJRM / phylogeo /
+  BEAST / MAFFT / IQ-TREE 依赖 Python 迭代优化、外部二进制或 R，保持原生；
+  浏览器端如需复用现成 Python 代码，Pyodide 比 Rust 重写便宜。
+- `wasmtime-py` 适合做平台后端的 WASM 插件宿主（沙箱、跨平台、单二进制）；
+  `pwasm` 纯 Python、无 SIMD，实测慢约 1400×，只适合小数据/零 C 扩展环境。
+
+**实现**
+- 新增 `tools/wasm_kernels/`：Rust → `wasm32-wasip1` 内核（118,787 B），无第三方 crate。
+  - 比较基因组：成对 identity 矩阵（SDT 口径）、GC/GC3、Ts/Tv、二核苷酸 odds、64 密码子计数。
+  - 序列层进化动力学：S、π、Watterson θw、Tajima's D、mismatch histogram。
+  - `run_kernels.py`：同一 `.wasm` 分别用 wasmtime-py 与 pwasm 执行。
+  - `README.md`：口径、构建、实测、可吸收/不可吸收清单、浏览器端 ABI 说明。
+
+**实测**
+- 15 seq × 1,200 nt：wasmtime **1.6 ms**；pwasm **2,249 ms**（约 1400×）。
+- 32 seq × 16,078 nt：wasmtime **31.1 ms**；纯 Python identity+diversity **0.588 s**（约 19×）。
+- 数值校验：identity mean/min 89.16/80.67、S=301、π=0.108437、Tajima's D=1.7998，
+  与平台 `seq_identity.count_matches` 及独立公式完全一致。
+
+**未做**
+- 未改 `D:\桌面\植物病毒分析平台`（只读取其模块与样例做口径核对）。
+- 未构建 `wasm32-unknown-unknown` 浏览器版；未把内核接到 `/tools/` 页面。
+
+## [2026-12-01] — 浏览器本地分析工作台（HyPhy 3 WALRUS WASM 静态挂载）
+
+**需求**
+- 重组分析与进化树此前只能走服务器：`rdp_analysis/rdp_app.py`（MAFFT → trimAl →
+  RDP5CL/Wine 或 3SEQ + IQ-TREE 分区校验）在 `/rdp/` 反代，但该 location 自
+  2026-09-17 起在 nginx 里整段注释（线上不可用）；`/phylo/` 只展示预计算树。
+- 目标：把「树 + 重组筛查」搬到浏览器本地执行，零服务器 CPU、序列不上传，
+  未发表序列也能算。
+
+**实现**
+- 新增 `docs/tools/walrus/`：HyPhy 3 WALRUS 的本地 WASM 镜像（MIT）。
+  - `app/hyphy3_walrus.wasm` 2.96 MB + glue 85 KB + `worker.js`；
+    上游 `veg/hyphy-3@main:web/`，文件 SHA-256 与改动说明见 `NOTICE.md`。
+  - 唯一本地改动：移除 Google Fonts 三条外链（大陆不可达），其余字节与上游一致。
+  - 入口页 `docs/tools/walrus/index.html`：中英双语说明 + 适用范围（**仅单 CDS**）
+    + 实测数据 + 启动按钮。
+- `docs/lib/site-nav.js` v4.24：Analysis Tools 组新增
+  `Browser Workbench (WASM)|浏览器本地分析` → `/tools/walrus/`。
+- `plant-virus.conf`：`.wasm` 显式 `application/wasm`；`gzip_types` 增加
+  `application/wasm`（2.9 MB → 约 1 MB）；`/tools/walrus/app/` 1 h 缓存、
+  wasm 30 d immutable、入口 HTML no-cache。
+- `docs/README.md` 路由表补 `/tools/walrus/` 一行。
+
+**实测（headless Chrome，单线程，无 GPU）**
+- 12 条双生病毒 CP CDS（276 codons）：Stage 0+1+2 共 18.1 s，JS heap 5 MB，
+  检出 3 个 recombination bridge；同一输入在本地挂载与临时目录两次运行结果一致。
+- 12 条双生病毒 DNA-A 全长基因组：Stage 0 读框门 12/12 拒绝（多 ORF），
+  即 WALRUS 不能替代全基因组 RDP5 —— 已在入口页显著标注。
+
+**未做**
+- 未部署到 39.106.101.94（本地改动，待发布）；未恢复 `/rdp/` 反代。
+- 未引入 VHIRPrimerLab（GPL-3.0，引物设计）与 SeqNexus（AGPL-3.0，编辑器）；
+  两者都不含系统发育/重组分析，许可也会给站点带来源码开放义务。
+
+## [2026-11-29] — 双模式上线：用户模式 / 开发者模式（任务中心管理收进开发者视图）
+
+**需求**
+- 同一套站点需要两种身份视图：普通用户只看公开数据与公开工具；开发者切到开发者模式后，
+  才出现任务中心管理、服务健康、内部审计入口等。重点是「工具」区块与任务中心管理。
+
+**实现**
+- 新增 `docs/lib/mode.js`（v1.0）——全站模式控制器：
+  - 模式来源优先级：`?mode=dev|user` > `localStorage.pvdb_mode` > 默认 `user`；
+    URL 参数会写回 localStorage 并从地址栏移除（可分享深链）。
+  - 顶栏注入 `USER / DEV` 胶囊；`Ctrl/Cmd + Shift + D` 切换；切换后派发
+    `pvdb:modechange` 事件，页面无需刷新即可响应。
+  - 页面标记约定：`.dev-only` 仅开发者模式显示，`.user-only` 仅用户模式显示。
+    CSS 用 `html:not([data-pvdb-mode="dev"]) .dev-only{display:none!important}` 兜底——
+    脚本未加载或 JS 失败时，内部入口也不会漏出。
+  - Admin token 只存 `sessionStorage`，通过 `X-PVDB-Admin` 发送；不写 cookie/localStorage。
+- `docs/lib/site-nav.js`（v4.23）：
+  - 同步执行期先落 `html[data-pvdb-mode]`，避免开发者分组闪现；
+  - 新增 Developer 分组（`/dev/`、任务中心、服务健康、API 目录、覆盖审计、数字口径），
+    整组带 `.dev-only`，用户模式隐藏；
+  - 自动加载 `/lib/mode.js`，导航右侧注入模式胶囊。
+- 新增 `docs/dev/index.html`——开发者控制台：
+  - 服务健康：静态站 / API 网关 / Virus-Identify 任务服务 / Docking API，
+    浏览器侧 8 s 超时探测，显示延迟与失败原因；
+  - 任务中心：当前任务、排队、近 1 小时历史；可加载全量档案、取消排队任务、
+    清空历史、查看单任务详情；写操作自动带 admin token；
+  - 用户模式显示门禁页，且不发起任何探测请求。
+- `docs/index.html`：
+  - 顶栏加入模式胶囊（复用 `#pvdb-lang-slot` 前的插入位）；
+  - Analysis Tools 之后新增开发者专属分区（6 张卡），用户模式整段隐藏。
+- `9.metabuli/metabuli_page.html`：
+  - Tasks 标签改为 `.dev-only`；`?tab=tasks` 深链在用户模式自动回落到分类页；
+  - 任务中心增加管理工具条（Refresh / Full history / Clear history）、
+    admin token 输入、逐任务 Detail 与排队任务 Cancel；切回用户模式自动退出任务中心。
+- `9.metabuli/metabuli_api.py`：
+  - 新增 `_admin_gate()`：服务端必须配置 `PVDB_ADMIN_TOKEN`，请求头带
+    `X-PVDB-Admin`（或 `Authorization: Bearer`）；未配置时管理端点一律 403，
+    不做“本机放行”（经 nginx 反代后 remote_addr 全是 127.0.0.1）。
+  - `/metabuli/tasks` 支持 `?scope=all&limit=N`（全量档案，需 admin）；
+  - 新增 `POST /metabuli/tasks/<id>/cancel`（仅取消串行队列中尚未启动的任务；
+    运行中的 subprocess 不支持安全强杀，返回 409，避免假“已取消”）；
+  - 新增 `POST /metabuli/tasks/clear`（先同目录打 `.bak` 时间戳副本，再原子截断，
+    并写一条 `history_cleared` 审计记录）；
+  - 新增 `GET /metabuli/tasks/<id>/detail`（内存摘要 + 输出文件存在性/大小 + 最近事件）；
+  - 历史文件追加/清空加 `HISTORY_LOCK`，worker 启动前检查 `canceled` 标记并跳过。
+- `9.metabuli/metabuli-api.service`：`EnvironmentFile=-/etc/plant_virus-db/admin.env`，
+  token 放 root-only env 文件，避免写进 unit。
+- `plant-virus.conf`：`/lib/site-nav.js` 与 `/lib/mode.js` 单独 no-cache；
+  8000+ 静态页仍引用 `site-nav.js?v=10`，无需批量改版本号即可即时生效。
+- `docs/i18n.js`：`setLang()` 增加 `pvdb:langchange` 事件，模式胶囊等自绘控件跟随语言切换。
+
+**验证（headless Chromium + Flask test client）**
+- 首页 `?mode=user`：`devSection` computed display = `none`；点顶栏胶囊后
+  `data-pvdb-mode=dev`、`devSection` display = `flex`、localStorage 写回 `dev`。
+- 站内页 `/help/`：用户模式 Developer 分组 display = `none`；开发者模式 display = `block`。
+- `/dev/`：用户模式 gate = `block`、app = `none`，且不发起服务探测；
+  开发者模式 gate = `none`、app = `block`，健康探测按预期执行。
+- `/metabuli/?tab=tasks`：用户模式 Tasks 标签隐藏、深链回落到分类页、不拉取任务；
+  开发者模式 Tasks 标签与任务卡可见，队列行有 Cancel，点击后确实发出
+  `POST /metabuli/tasks/q456/cancel`。
+- Flask test client：`scope=all` 无 token → 401、错 token → 401、正确 token → 200；
+  取消排队任务 → 200 且状态变 `canceled`；重复取消幂等；取消运行中任务 → 409；
+  清空历史 → 200 并返回备份路径；未知任务 detail → 404。
+
+**部署**
+1. 覆盖 `docs/lib/mode.js`、`docs/lib/site-nav.js`、`docs/i18n.js`、`docs/dev/index.html`、
+   `docs/index.html`、`9.metabuli/metabuli_page.html`、`9.metabuli/metabuli_api.py`、
+   `9.metabuli/metabuli-api.service`、`plant-virus.conf`。
+2. 服务器写 root-only token 文件：
+   `install -d -m 700 /etc/plant_virus-db && printf 'PVDB_ADMIN_TOKEN=%s\n' "$(openssl rand -hex 24)" > /etc/plant_virus-db/admin.env && chmod 600 /etc/plant_virus-db/admin.env`
+3. `systemctl daemon-reload && systemctl restart metabuli-api`。
+4. `nginx -t && systemctl reload nginx`。
+5. 打开 `https://<host>/?mode=dev` → Developer 分组 → Dev Console → 粘贴 token → 任务中心管理。
+
+## [2026-12-01] — ScanFold 进导航+卡片；蛋白特征轨道移到 /reference/protein/tracks；/features/ 收成纯 RNA
+
+**需求**
+- `/scanfold/` 放到工具栏并加首页卡片。
+- ViralMap 蛋白特征轨道不该和 RNA 放一起，应归 `/reference/protein/`。
+- `/features/` 内容重新调整。
+
+**改动 A — ScanFold 入口**
+- `docs/lib/site-nav.js`：Analysis Tools 组新增 `ScanFold RNA Structure → /scanfold/`（Docking 之后）。
+- `docs/index.html`：Analysis Tools 卡片区新增 ScanFold 卡（Docking 之后）。
+- `docs/scanfold/index.html`：原本是裸页面（没有全站导航，进去出不来）—— 补 `<script src="/lib/site-nav.js?v=9">`、
+  `/i18n.js`，并在绿色 header 里加「← RNA 二级结构层 · /features/」返回链接。
+
+**改动 B — 蛋白特征轨道搬家**
+- 新增 `docs/lib/protein-tracks.js`：把原来写在 `/features/` 里的轨道渲染器（lane 排布 + 双层轨道 + 缩放）抽成独立文件。
+- 新增 `24.orf_annotation/templates/reference_tracks.html` + 路由 `@app.route("/tracks")`
+  → 线上地址 **`/reference/protein/tracks`**（orfann.service，端口 8160，nginx 前缀 /reference/protein/）。
+  页面：3 个试点蛋白切换 + 双层轨道图（UniProt 参考层 / ViralMap 预测层）+ ViralMap 库级分布。
+- `_ref_proteins_panel.html`：在「参考库 · 22,110 条蛋白」标题下加按钮
+  「残基特征轨道 · Residue feature tracks →」。
+- 数据修一处误导：`vmap_library_stats.json` 的 `proteins_by_class` 只有 6 个类
+  （dr/sp/tm/ng/db/fr），`ch/cy/ex/cc` 缺键，原代码 `|| 0` 会显示「38,706 处 / 0 蛋白」，
+  读起来像"没有蛋白有该特征"。改为缺键时只显示「N 处」。
+
+**改动 C — /features/ 收成纯 RNA**
+- 删掉 `panel-protein`、protein tab、`renderProtein`/`renderTrack`、`COLORS`/`TYPE_ZH`、
+  `sequence_features.json` 与 `vmap_library_stats.json` 的加载（页面少拉 2 个请求）。
+- 标题 `RNA Structure & Sequence Features` → **`RNA Secondary Structure` / `RNA 二级结构`**；
+  描述、intro 段落、`<meta description>` 同步去掉蛋白相关表述。
+- 保留：检索框（俗名/ICTV/accession）、逐病毒出图、记录浏览、库级统计，共 2 个 tab。
+
+**验证（线上 headless）**
+- `/reference/protein/tracks`：3 chips、轨道 SVG 37 个 rect、10 条 ViralMap 条形、1 个缩放条、无 4xx。
+- `/reference/protein/`：出现 tracks 按钮；`/reference/...` 其余路由照常 200。
+- `/features/`：tab = 记录浏览 / 库级统计，h1 = `RNA Secondary Structure`，页面内无 ViralMap 字样。
+- `/`：卡片序列含 `/scanfold/`（Analysis Tools，Docking 之后）；`/features/`、`/serratus/` 均在列。
+- `/scanfold/`：`#pvdb-nav` 存在、无横向溢出、返回链接存在。
+- md5 全部本地=线上：features `ded6a260…`、protein-tracks `0340516e…`、site-nav `e613537c…`、
+  index `45b64a1c…`、app.py `c3fbf4aa…`、reference_tracks `a81eeaba…`、panel `16d17ecd…`、scanfold `85f0d868…`。
+- `orfann.service` 重启后 `is-active = active`（Jinja 模板有缓存，必须重启）。
+- 留底：`/opt/backups/split_backup_20261201_*.tgz`、`/opt/backups/scanfold_index_prev_*.html`。
+
+## [2026-12-01] — 参考库 subnav 五处漏改补全（Features & RNA 只在首页有）
+
+**需求**
+- 用户点 `/reference/segmented.html` 发现 subnav 里没有 `Features & RNA`，而 `/reference/` 首页有。
+
+**根因**
+- 这个 subnav **不是共享组件，是复制粘贴的 6 份**：
+  `docs/reference_index.html`、`docs/segmented.html`、`docs/nonsegmented.html`、
+  `docs/submit.html`、`docs/download.html`，再加上
+  `24.orf_annotation/templates/_ref_subnav.html`（`/reference/protein/` 由 orfann.service
+  gunicorn 渲染，模板复用同一套外观）。
+- 2026-11-30 只改了 `reference_index.html` 一份，另外 5 份照旧 → 只有首页能看到入口。
+
+**改动**
+- 6 份全部插入同一行（位置一致：Non-Segmented 之后、Proteins 之前）：
+  `<a href="/features/" data-i18n="Features &amp; RNA|序列特征与 RNA">Features &amp; RNA</a>`
+- `orfann.service` 重启（Jinja 模板有缓存，不重启不生效）。
+- `genes/*` 的 `pvdb-subnav` 是另一套（NLR/sRNA/UPS/miRNA），未动。
+
+**验证**
+- 线上 6 个 URL 抓 `<nav class="pvdb-subnav">` 解析，全部为
+  `Dashboard | Segmented | Non-Segmented | Features & RNA | Proteins | Structures | Submit | Download`：
+  `/reference/`、`/reference/segmented.html`、`/reference/nonsegmented.html`、
+  `/reference/protein/`、`/reference/submit.html`、`/reference/download.html`
+- subnav 单行 42px，`scrollWidth == clientWidth == 1440`（不溢出；segmented 页的横向滚动来自数据表格，与导航无关）。
+- md5 五个静态页 + 模板，本地 = 线上（`segmented fc66b17c…`、`nonsegmented ab7050a1…`、
+  `submit 741b1c95…`、`download 00f4fe04…`、`_ref_subnav 7bd0e8c7…`）。
+- 留底：`/opt/backups/refnav_backup_20261201_*.tgz`。
+
+## [2026-12-01] — 首页卡片：Serratus 恢复、Virus Profile 挪进 Disease & Resistance
+
+**需求**
+- 用户看首页：`Serratus`卡没了；`Virus Profile` 卡“没动”。
+
+**改动**（`docs/index.html`，只动卡片位置，内容一字未改）
+- **恢复 Serratus Discovery 卡** —— 用 2026-11-30 部署前备份里的原文（1,196 B 一整行），
+  放回 `Data Resources` 的**最后一位**（SRA STAT 之后，就是它原来的位置；
+  之前我在卡片说明里写的“第 3 位”是错的，已更正）。
+- **Virus Profile 卡从 `Data Resources` 移到 `Disease & Resistance` 第一位** ——
+  与 2026-11-30 把 `/viruspage/` 加进 Disease & Resistance 菜单保持一致；
+  之前只改了导航、卡片还留在 Data Resources，两处口径不一致。
+
+**现在的顺序**
+```
+Data Resources        : Reference DB → Sequence Features & RNA → Protein Structure → Primer Database
+                        → Virus Phylogeny → Families & Genera → SRA STAT → Serratus Discovery
+Disease & Resistance  : Virus Profile → Quarantine & Outbreak → Diseases & Symptoms
+                        → Symptom Differential → Control & Detection → Resistance Genes & Chem
+                        → Symptom Photos → Virus–Vector–Host Relations
+```
+
+**验证**
+- 本地 + 线上 headless 均读取 `section.blk` 的实际卡片 href 序列，与上面一致；无 JS 错误。
+- md5 `docs/index.html` = `994e2670afd79fbb269f6049f7dca03b`（本地 = 线上）。
+- 留底：`/opt/backups/index_prev_20261201_*.html`。
+
+## [2026-11-30] — 导航收口：/viruspage/ 进 Disease & Resistance；首页补 Sequence Features & RNA 卡；参考库 subnav 前移
+
+**需求**
+- `/viruspage/` 在任何菜单里都没有入口。
+- 首页卡片区没有 features 卡片（`grep -c "/features/" docs/index.html` = 0），
+  要求放在“参考蛋白/蛋白结构”那张卡前面。
+
+**改动**
+- `docs/lib/site-nav.js`：Disease & Resistance 组新增第一项
+  `Virus Profiles → /viruspage/`（病毒全档是以病毒为实体的入口，组内其余条目都是它的横切视图）。
+- `docs/reference_index.html`：subnav 里 `Features & RNA` 从 Proteins **之后**移到**之前**，
+  现序 Dashboard / Segmented / Non-Segmented / **Features & RNA** / Proteins / Structures / Submit / Download。
+- `docs/index.html`：Data Resources 卡片区新增 `Sequence Features & RNA → /features/`，
+  位置在 Reference DB 之后、Protein Structure 之前（首页卡片序：Virus Profile → Reference DB →
+  **Sequence Features & RNA** → Protein Structure → Primer Database …），
+  副标题 “8,787 records · 84,984 BPfold windows”，带 en/zh 双份 i18n。
+
+**首页按最新版整体部署（同日 21:5x 更新）**
+- 第一版走的是「线上现版本 + 只插这张卡」的保守补丁，避免替双模式改动上线。用户确认“按最新的来写”后
+  改为**整份部署本地 `docs/index.html` + 新增 `docs/lib/mode.js`**（此前线上 404）。
+- 因此线上首页相对上一版的实际变化共 4 处：① 新增 `.dev-only` / `.user-only` 双模式 CSS；
+  ② 新增 `<script src="/lib/mode.js?v=1">`；③ 新增 Developer 分区（6 卡，用户模式隐藏）；
+  ④ **移除 Serratus Discovery 卡**（`/serratus/` 仍 200 可访问，只是首页不再有入口 —— 如需恢复加回一行即可）。
+- 双模式行为：`?mode=dev` 写入 localStorage 后从地址栏移除；`Ctrl/Cmd+Shift+D` 切换；
+  默认 user 时 `html[data-pvdb-mode="user"]`，`#devSection` 计算样式 display:none。
+
+**验证**
+- 线上首页 `a.card-hit` 序列：`/viruspage/ → /reference/ → /features/ → /structures3d/ → …`，无 JS 错误。
+- 线上 Disease & Resistance 首项 = `Virus Profiles → /viruspage/`（features 页与首页均生效）。
+- 线上 `/reference/` subnav = Dashboard, Segmented, Non-Segmented, **Features & RNA**, Proteins, Structures, Submit, Download。
+- 双模式实测（headless）：默认 `data-pvdb-mode=user`、`#devSection` 不可见、无 `?mode=` 残留；
+  `?mode=dev` → `data-pvdb-mode=dev`、Developer 分区 6 卡可见、地址栏回落到 `/`；`/lib/mode.js` 200，无 4xx。
+- md5：`site-nav.js` ad8d0333…、`reference_index.html` 0ce1a235…、`index.html` 583879ff…、`lib/mode.js` 116bf869…，
+  本地 = 线上。
+- 留底：`/opt/backups/nav_reference_backup_20261130_205039.tgz`、`/opt/backups/home_mode_backup_*.tgz`、
+  `/opt/backups/index_prev_20261130_210336.html`。
+
+## [2026-11-30] — 参考库落地页补上 Features & RNA 入口（并顺带上线 11-26 实体深链）
+
+**需求**
+- 用户问“features 上线了吗、要不要放到 /reference/ 或 /reference/protein/ 同级”。
+  查下来线上 `/features/` 是好的，问题是 `/reference/` 落地页的 subnav 只有
+  Dashboard / Segmented / Non-Segmented / Proteins / Structures / Submit / Download，
+  **完全没提 Sequence Features & RNA** —— 从参考库进来的人找不到。
+
+**结论（写下来免得下次再问）**
+- `/features/` 保持 canonical。`/reference/` 在 nginx 里是
+  `alias /opt/.../docs/` + `index reference_index.html`，**等于整站镜像**：
+  `/reference/features/`、`/reference/photos.html`、`/reference/viruspage/app.js`
+  实测全部 200 且能正常渲染。它只是同一份文件的第二个 URL，不该当 canonical
+  （重复收录，且要改病毒页 3 处链接 + site-nav + sitemap）。
+- `/reference/protein/` 是 **Flask 服务**（反代 127.0.0.1:8160，24.orf_annotation），
+  不是目录，静态页放不进去；要“同级”只能另起 `/reference/<name>/` 前缀。
+
+**改动**
+- `docs/reference_index.html`：subnav 在 Proteins 与 Structures 之间加
+  `<a href="/features/">Features & RNA</a>`（带 i18n key，8 项不换行，subnav 高 42px）。
+- 同一文件里 11-26 的「实体深链」改动（`/reference/?q=病毒名` 按 Category 多数票
+  `location.replace` 到分段/非分段浏览器并带 q）此前只在仓库 HEAD、线上没有，
+  这次整份部署一并联带上线。
+
+**验证**
+- 部署：`docs/reference_index.html` md5 `33d0c2070b9f8985c248bdbbc8ea1350` 本地=线上；
+  旧版留底 `/opt/backups/reference_index_prev_20261130_180251.html`。
+- 线上点击 `Features & RNA` → `/features/`，h1 = RNA Structure & Sequence Features。
+- 线上 `/reference/?q=Tomato ringspot virus` → `/reference/segmented.html?q=...`（ToRSV 为分段，判对）。
+- 无 JS 错误；11 个月增量卡片正常渲染（125,533 条 / 620,835 扫描）。
+
+## [2026-11-29] — /features/ 重做：按病毒出图、弧形图不再被裁、全部图可缩放；病毒页 RNA 模块同步
+
+**需求**
+- 用户反馈：`/features/?q=Tomato ringspot virus` 结果很乱、很多图显示不完整、没有缩放互动；
+  病毒页 RNA 卡展开后只有 4 个数字，没有任何图。
+
+**根因（三条，彼此独立）**
+1. **名字解析只走一个字段**。旧页只在 `rna_2d_structures.json`（2,147 条全长记录）里按
+   `species` 字符串匹配，而那两本数据的 species 是 ICTV 学名（`Nepovirus lycopersici`），
+   `?q=` 传进来的是俗名。ToRSV 的 NC_003840.1 / NC_003839.2 其实有记录（5′/3′ 末端窗口），
+   但一条也搜不到，页面继续显示与检索无关的蛋白轨道 + 10 个试点窗口 → 看起来“混乱”。
+2. **弧形图几何是错的**。半径取 `span/2` 像素，200 nt 窗口画布宽 1,096 px ⇒ 跨全长的一对
+   半径 ≈548 px，而 viewBox 高度只有 240 px ⇒ 所有长程配对冲出上边界被裁掉（截图里的
+   “半圆切在顶边”）。
+3. **6 张卡平铺**（ViralMap 柱状、蛋白轨道、单记录 2D、10 个试点窗口、全库统计），
+   `?q=` 只影响第 4 张卡，其余照常渲染 —— 检索词与页面内容无关。
+
+**改动**
+- 新增 `tools/build_rna_figure_index.py` → 三个 Web 侧索引：
+  `rna_record_index.json`（8,787 条：俗名 + ICTV 名 + 节段 + MFE 5′/3′ + BPfold/structRFM 统计，
+  也是页面唯一的检索入口）、`rna_full_dbn.json`（2,147 条全长点括号）、
+  `rna_window_dbn.json`（6,640 条记录的 5′/3′ 末端点括号）。
+  名字交叉表来自 `docs/data/Plant_Virus_Ref.Info.tsv`（8,787 行，1:1 覆盖）。
+- 新增 `docs/lib/rna-figure.js`：唯一的弧图/深度图实现。弧高 = `8+(maxH-8)·√(span/L)`，
+  单调 ⇒ 嵌套弧不交叉；viewBox 高度 = `padTop+maxH+axisH`，**按构造不可能越界**。
+  `docs/viruspage/` 与 `/features/` 共用，两个页面不会再各写一套而漂移。
+- 新增 `docs/lib/svg-zoom.js`：无依赖 viewBox 级缩放（滚轮对准光标、拖拽平移、双击复位、
+  ±/⤾ 按钮、双指捏合），文字在任意倍率都清晰；预渲染 RNAplot/VARNA 图改为内联 SVG
+  再缩放（并剥离 SVG 内嵌 `<script>`——它们插入时会执行并与页面全局冲突）。
+- 重写 `docs/features/index.html`：顶部一个检索框（匹配俗名 / ICTV 学名 / accession，片段即可）
+  → 结果区按类群出图；下面是三个 tab（记录浏览 / 蛋白特征 / 库级统计），一次只显示一块。
+  找不到记录时明确区分“库内没有这个病毒”与“这个病毒没有 RNA 层记录”，并给出出口，
+  不再用无关内容填充。
+- `docs/viruspage/app.js`：`rnaArcSvg`/`rnaMountainSvg` 改为调用 `RNAFigure`；末段窗口记录
+  展开时惰性拉 `/data/rna_window_dbn.json` 画出真实的 5′/3′ 弧图（原来是 4 个数字 + 一句
+  “>1,500 nt 所以没有图”）；展开标题按有无 dbn 分别写，不再承诺不存在的图。
+- `docs/data/rna_2d_rnaplot_index.json`：剔除 58 个指向不存在文件的条目（296 → 238），
+  页面 2D 图增加 RNAplot → VARNA 的降级链。
+
+**验证（headless Chromium，本地 127.0.0.1:8777）**
+- `?q=Tomato ringspot virus` → 2 条记录、4 张弧图，`clipped=0`；`?q=Pospiviroid` 13 张图 `clipped=0`。
+- `?acc=NC_002030.1` 缩放进位：`viewBox 0 0 1160 396 → 353.4 120.7 453.1 154.7`（2 次 +）。
+- 弧图几何单测（len 92/200/361/500/900/1500 × 4 种配对数）：最小弧顶 = 34 = padTop，恒 ≥ 0。
+- 390 / 820 / 1440 px 三档无横向溢出；`中文` 切换对 h1 / 副标题 / 搜索框 placeholder 生效。
+- 病毒页 `sequence.html?v=nepovirus-lycopersici` 展开 RNA 卡：2 张弧图、2 个缩放条、`clipped=0`。
+
+**注意**
+- 线上 `/data/virus_rna/` 的 JSON 数量多于本仓库（本地只有 4 个，线上含 `nepovirus-lycopersici.json` 等），
+  部署必须走 `scripts/deploy_site.sh <manifest>` 逐文件覆盖，**不要整目录同步**。
+
+## [2026-11-29] — 症状图片深链不再停在 Gallery 仪表盘（默认看板 → 直接开图库）
+
+**需求**
+- 用户反馈：从病害表 / 抽屉 / 关系页点症状缩略图，落到 `/photos/` 的
+  **Dashboard**，还要再点一次 Browse Gallery 才看到照片；同类入口很多。
+
+**改动**
+- `docs/photos.html`：新增 `galleryIntent()` —— URL 只要带
+  `virus|disease|symptom|q|host|sym|part|vr` 任一参数就直接 `showTab('gal')`；
+  显式 `?tab=dash|gal|sub` 优先（`?tab=table` 仍按原逻辑跳 /diseases/?view=records）。
+  tab 按钮改走 `showTabUrl()`，把当前视图写进 `tab` 参数；侧栏筛选 chip、搜索框
+  也会把视图切到图库（筛选只作用于图库，从仪表盘点筛选不再是“按了没反应”）。
+- `?host=` 兼容：侧栏宿主只列 top 30，关系页有 900+ 宿主；没有对应 chip 时退回
+  搜索框（与 11-24 的旧深链行为一致），避免链接退化成“未筛选”。
+- 图库空结果加提示：`0 张` 时说明图库共 3,076 张实拍、该病毒/病害可能暂无照片，并提示清除上下文。
+- `/diseases/` 左栏 “Symptom photos →” 改指 `/photos/?tab=gal`（标签承诺的是照片，不是看板）。
+- 覆盖的入口：病害表 Photos 列、抽屉 “Symptom photos” 卡与症状 chip、dossier 症状 chip、
+  检疫页 `?q=` 三处 “View all photos”、关系页 `/photos/?host=`（数百页）、
+  首页/云图 `?q=` chip、防控页 `?virus=`。
+- 实测（headless）：`/photos/` → Dashboard；`?tab=gal` → 图库 3,076 张；
+  `?virus=Tomato brown rugose fruit virus` → 图库 161 张；
+  `?host=Aa` → 图库 20 张；`?disease=PVDB-D00031&symptom=symptom_mosaic` →
+  图库 + 0 张空态提示。
+
+## [2026-11-29] — 四页共享筛选：防控页认病害上下文、各页筛选写 URL、视图条加病毒检索
+
+**需求**
+- 确认四个视图（病害 / 症状图片 / 检疫疫情 / 防控检测）的左侧筛选本就不是同一套，
+  共享的只有 URL 上的实体上下文（?disease / ?virus / ?symptom）；修掉其中两处缺口，
+  并加一个跨页可用的病毒检索入口。
+
+**改动**
+- **防控页（/control/）此前只认 ?virus，?disease 被忽略**：改用
+  `DiseaseLens.contextInfo().keys` 同时支持病害 / 病毒上下文，策略卡与检测清单都按
+  上下文过滤，计数栏显示“已按上下文…筛选”。实测 `?disease=PVDB-D00031` →
+  3/12 策略、检测 1 种；`?virus=Tomato spotted wilt virus` → 10/12、1 种。
+- **四页筛选写 URL**（各自参数，默认值不写）：
+  `/diseases/` q·source·family·grade·review·range·sort·dir·cf_<列>；
+  `/photos/` q·host·sym·part·vr（多值 `|` 分隔，chip 加 data-k 供恢复）；
+  `/alerts/` 原已实现（本次只回归确认）；`/control/` q·sort·ev·dq·df。
+  同时修掉 /control/ 切到检测视图时 `replaceState` 只写 `#detection`、丢掉 query 的问题。
+- **视图条新增共享病毒检索**（`docs/lib/disease-lens.js`）：输入病毒名写入 `?virus=`，
+  四个页面自动跟随；补全名按需加载 `plant_virus_names.json`（4,966 条，首次聚焦才取）；
+  写入时清掉各页关键词 `q`，避免两套条件叠加成 0 结果；`dossier.html` 不显示该框。
+  五个引用页 `?v=1` → `?v=2`。
+- **顺带修一个真实缺口**：`/diseases/` 的表 11-26 改成“一行一病毒”后，
+  `?virus=` / `?disease=` / `?symptom=` 只作用于旧病害行，病毒行完全不受影响。
+  本次在 `buildItems()` 里补 `ctxMatchRow()`（病毒名按 canonName 比对 VKEYMAP /
+  上下文键，症状按 symptomTokens 匹配 symMap）：实测 `?virus=TSWV` → 1 行、
+  `?disease=PVDB-D00031` → 1 行、`?symptom=symptom_mosaic` → 3,221 行。
+
+## [2026-11-29] — /diseases/ 表格：修复表头、加宽、列排序/筛选、症状照片列
+
+**需求**
+- 线上 `http://39.106.101.94/diseases/` 页面太窄、表头整行丢失、无法按列排序/筛选；
+  病毒行需要补充症状图片入口。
+
+**改动**
+- **表头根因**：`docs/diseases/index.html` 里 `<thead>` 被写成
+  `<th scope="col"ead id="rowsHead">`，浏览器把动态写入的表头行当作单元格文本，
+  页面因此出现一行 `VirusDiseaseHostSymptomsTissueLiterature`；改为正常的
+  `<thead id="rowsHead">`。顺带修掉 LIT 句级证据面板里同样的 `<th scope="col"ead>`。
+- **加宽**：`docs/lib/design-tokens.css` 在 ≥1441px 把 `.mshell` 收到 1440px；本页用
+  `main.mshell{max-width:none}` 定向跳出（不动其他模块）。1920 宽实测主区
+  1120 → 1591px，表格无横向溢出；≤920px 仍走原「筛选」浮动层。
+- **排序 / 筛选**：表头只构建一次（列名点击排序，↑/↓ 指示），每列下方带行内筛选
+  （Virus/Disease/Host/Symptoms/Tissue 为文本，Photos/Literature 为下拉），与左栏
+  Family / Grade / Review / Source 叠加；Reset 一并清空。实测 symptoms=mosaic
+  3,221、tissue=root 369、disease=tomato 239、有文献证据 255。
+- **症状照片列**：新增 `tools/build_photo_index.py`，从 `unified_gallery.json` +
+  `photos_virus_meta.json` 生成 `docs/data/photo_index.json`（含 `.gz`）：
+  3,076 张照片 → 1,544 个名称别名键（ICTV 种名补 common/NCBI 异名），
+  202 KB（gzip 35 KB）。表格 Photos 列显示缩略图 + 张数，点击跳
+  `/photos/?virus=`；无图显示 —。当前 633 / 5,213 行有图（图库覆盖所限），
+  Photos 列可直接筛出这些行；CSV 导出同步新增 Photos 列。
+- **验证**：headless Chrome 实测列筛选 / 排序 / Reset / 920px 断点；
+  发布后 `/data/photo_index.json` 200（gzip 35,419 B）、两张样例缩略图 200。
+
 ## [2026-11-29] — Explorer Quick view 回归序列信息 + 基因组图接 gbdraw 离线 SVG
 
 **需求**

@@ -31,7 +31,9 @@ def _associations_pairs(root):
                'virus_genus': v[2] if len(v) > 2 else None,
                'host_group': h[0] if len(h) > 0 else None,
                'host_order': h[1] if len(h) > 1 else None,
-               'host_family': h[2] if len(h) > 2 else None}
+               'host_family': h[2] if len(h) > 2 else None,
+               'host_genus': h[3] if len(h) > 3 else None,
+               'host_taxid': h[4] if len(h) > 4 else None}
 
 
 def _network_triplets(root):
@@ -138,24 +140,48 @@ def _compounds(root):
 # ---------------------------------------------------------------------------
 
 DATASETS = [
+    # ============ isolate 分离物实体层 (PVDB-I) ============
+    dict(id='isolate.entities', path='docs/data/isolate_index.tsv', format='tsv',
+         description='PVDB-I: sequence-derived isolate entities. Each row groups at least two GenBank '
+                     'accessions that share one isolate/strain designation inside one ICTV species '
+                     '(12,008 entities in the 2026-12-09 snapshot: 11,845 active, 163 under review). '
+                     'Evidence level is sequence_derived; a row is not a culture voucher.',
+         pk='isolate_id',
+         filter=['status', 'review_reason', 'species_ictv', 'family', 'token_class',
+                 'multi_host', 'collision_suspect', 'evidence_level', 'designation_source'],
+         search=['isolate_id', 'species_ictv', 'designation_raw', 'designation_canon',
+                 'family', 'hosts', 'countries', 'accessions'],
+         numeric=['n_accessions', 'n_segments', 'n_hosts', 'n_countries', 'completeness',
+                  'year_min', 'year_max'],
+         default_exclude=['accessions']),
+    dict(id='isolate.accessions', path='docs/data/isolate_accessions.tsv', format='tsv',
+         description='PVDB-I member accessions: one row per GenBank accession with its isolate_id, '
+                     'segment, host, country and collection date (33,636 rows in the 2026-12-09 snapshot).',
+         pk='accession',
+         filter=['isolate_id', 'segment', 'nuc_completeness'],
+         search=['accession', 'isolate_id', 'host', 'country', 'genbank_title'],
+         numeric=['length']),
+
     # ============ reference 参考序列库 ============
     dict(id='reference.sequences', path='docs/data/Plant_Virus_Full.Info.tsv', format='tsv',
          description='All plant-virus GenBank sequence records with taxonomy, host and metadata (main table; 213,112 in the 2026-11-12 frozen snapshot).',
          pk='Accession', filter=['Family', 'Species_NCBI', 'Species_ICTV', 'Host', 'Molecule_type',
-                                 'Sequence_Type', 'Segment', 'Nuc_Completeness', 'NCBI_Status', 'Segment_std'],
-         search=['Accession', 'Species_NCBI', 'GenBank_Title', 'Host'], numeric=['Length', 'Taxid']),
+                                 'Sequence_Type', 'Segment', 'Nuc_Completeness', 'NCBI_Status', 'Segment_std',
+                                 'Category'],
+         search=['Accession', 'Species_NCBI', 'Species_ICTV', 'Family', 'GenBank_Title', 'Host'],
+         numeric=['Length', 'Taxid']),
     dict(id='reference.refseqs', path='docs/data/Plant_Virus_Ref.Info.tsv', format='tsv',
          description='8,787 curated reference-sequence records cross-referenced with ICTV VMR MSL41.',
-         pk='Accession', filter=['Family', 'Species_NCBI', 'Species_ICTV', 'Category', 'Sequence_Type',
+         pk='Accession', filter=['Species_NCBI', 'Species_ICTV', 'Category', 'Sequence_Type',
                                  'VMR_Species', 'VMR_Family', 'VMR_Genus', 'Segment_std', 'Nuc_Completeness'],
          search=['Accession', 'Species_NCBI', 'Virus name(s)'], numeric=['Length', 'Taxid']),
     dict(id='reference.clusters', path='docs/data/final.cluster.ref_info.tsv', format='tsv',
          description='8,465 species-level clustering representative sequences (vsearch 99%).',
-         pk='Accession', filter=['Family', 'Species_NCBI', 'VMR_Family', 'VMR_Genus'],
+         pk='Accession', filter=['Species_NCBI', 'VMR_Family', 'VMR_Genus'],
          search=['Accession', 'Species_NCBI'], numeric=['Length']),
     dict(id='reference.complete', path='docs/data/Plant_Virus.complete_ref_info.tsv', format='tsv',
          description='5,773 complete reference genomes.',
-         pk='Accession', filter=['Family', 'Species_NCBI', 'VMR_Family', 'VMR_Genus'],
+         pk='Accession', filter=['Species_NCBI', 'VMR_Family', 'VMR_Genus'],
          search=['Accession', 'Species_NCBI'], numeric=['Length']),
     dict(id='reference.names', path='docs/data/name_mapping.tsv', format='tsv',
          description='49,304 virus name mappings: lookup key, ICTV name, common name, abbreviation.',
@@ -237,7 +263,8 @@ DATASETS = [
 
     # ============ hosts 宿主分析 ============
     dict(id='hosts.range', path='docs/data/host_analysis/virus_host_range.tsv', format='tsv',
-         description='Host range per virus species: number of host plants and the full host list.',
+         description='Host range per virus species: number of host plants and the full host list '
+                     '(join Host_List names to hosts.taxonomy for NCBI taxids).',
          pk='Species', filter=['Family', 'Host_Range'], search=['Species', 'Host_List'], numeric=['Num_Hosts']),
     dict(id='hosts.range-summary', path='docs/data/host_analysis/virus_host_range_summary.tsv', format='tsv',
          description='Host-range aggregate per virus family (46 families).',
@@ -245,6 +272,13 @@ DATASETS = [
     dict(id='hosts.frequency', path='docs/data/host_analysis/host_frequency.tsv', format='tsv',
          description='Host plant frequency across all virus records (200 hosts).',
          pk='Host', filter=[], search=['Host'], numeric=['Count', 'Percentage']),
+    dict(id='hosts.taxonomy', path='docs/data/host_analysis/host_taxonomy.tsv', format='tsv',
+         description='Host identity table: canonical host name -> NCBI taxid, group/order/family/genus, '
+                     'the raw matched taxid (infraspecific names are collapsed to the displayed rank) '
+                     'and homonym audit (Candidates column). Built from the same taxdump as '
+                     'virus_host_full.json; 3,396 canonical hosts, 100% taxid-resolved.',
+         pk='Host', filter=['Group', 'Order', 'Family', 'Ambiguous'],
+         search=['Host', 'Genus'], numeric=['TaxID']),
 
     # ============ primers 引物库 ============
     dict(id='primers.catalog', path='docs/data/primers/primer_reference.tsv', format='tsv',
@@ -322,9 +356,10 @@ DATASETS = [
 
     # ============ associations 宿主-病毒关联 ============
     dict(id='associations.pairs', path=None, format='custom', records=_associations_pairs,
-         description='15,197 host-virus association pairs with full taxonomy on both sides (source: 208,477 GenBank records).',
+         description='15,197 host-virus association pairs with full taxonomy on both sides '
+                     '(host side includes NCBI taxid; source: 208,477 GenBank records).',
          filter=['virus_family', 'virus_genus', 'virus_order', 'host_family', 'host_genus',
-                 'host_order', 'host_group'],
+                 'host_order', 'host_group', 'host_taxid'],
          search=['virus', 'host'], numeric=['pairs']),
 
     # ============ network 关系网络 ============
@@ -597,7 +632,7 @@ PASSTHROUGH = {
 
 SERVICES = [
     # ============ ncbisub 提交包生成（28.ncbi_submission，:8170）============
-    # 输入：metabuli 分类 job（/metabuli/submission_export/<id>）或 orfann ORF job
+    # 输入：identify 分类 job（/identify/submission_export/<id>）或 orfann ORF job
     # （/ncbi_export/<id>）；输出：GenBank 提交包 .fsa/.tbl/.sqn + BankIt 表。
     dict(id='ncbisub', label='NCBI Submission',
          public_url='http://39.106.101.94/ncbisub/',
@@ -614,7 +649,18 @@ SERVICES = [
 CUSTOM_ROUTES = [
     ('/api/v1', 'GET', 'Endpoint catalog: every module, dataset, count and column list.'),
     ('/api/v1/health', 'GET', 'Liveness probe.'),
+    ('/api/v1/isolates', 'GET', 'PVDB-I isolate entity list (alias of /api/v1/isolate/entities). '
+                                'Params: status=active|review, species_ictv, family, multi_host, q, '
+                                'sort (default n_accessions), order (default desc), page, page_size.'),
+    ('/api/v1/isolates/{isolate_id}', 'GET', 'One PVDB-I isolate entity by ID, with its review status.'),
+    ('/api/v1/isolates/{isolate_id}/accessions', 'GET', 'Member accessions of one PVDB-I isolate entity '
+                                                       '(accession, segment, length, host, country, date).'),
+    ('/api/v1/openapi.json', 'GET', 'OpenAPI 3.0.3 specification (JSON), generated from the registry.'),
+    ('/api/v1/openapi.yaml', 'GET', 'OpenAPI 3.0.3 specification (YAML), same document as openapi.json.'),
+    ('/api/v1/reference/sequence', 'GET', 'Sequence residues for ?accessions=A,B,C (max 50). Params: format=json|fasta, source=auto|ref|full.'),
+    ('/api/v1/reference/sequence/{accession}', 'GET', 'Sequence residues for one accession (versioned or versionless). Params: format=json|fasta, source=auto|ref|full.'),
     ('/api/v1/search', 'GET', 'Global cross-module search over 36,549 index records. Params: q (required), type, limit.'),
+    ('/api/v1/{module}/{name}/aggregate', 'GET', 'Grouped counts for any dataset. Params: group_by=col1[,col2[,col3]] (required, 1-3 columns), the dataset filter columns, q, limit (default 50, max 200). Returns data:[{<group cols>, count}] sorted by count desc, with meta.group_by/total_groups/returned.'),
     ('/api/v1/suggest', 'GET', 'Heuristic as-you-type completion over the global index: exact > prefix > word-start > substring > alias > fuzzy correction, ranked by popularity and type order. Params: q (required), type, limit (default 10, max 30).'),
     ('/api/v1/compounds', 'GET', '1,670 antiviral compounds with virus/pair/paper counts. Params: q, sort, order, page, page_size.'),
     ('/api/v1/compounds/{name}', 'GET', 'One antiviral compound with its full virus/evidence list.'),
@@ -668,6 +714,7 @@ CUSTOM_ROUTES = [
 ]
 
 MODULE_LABELS = {
+    'isolate': 'Isolate entities (PVDB-I): sequence-derived isolate groups with member accessions, hosts and countries',
     'reference': 'Reference sequences (GenBank, curated ref, clusters)',
     'taxonomy': 'ICTV taxonomy (VMR MSL41)',
     'hosts': 'Host range analysis',

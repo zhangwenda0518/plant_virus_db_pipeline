@@ -83,7 +83,7 @@ html[lang="en"] .zh{{display:none}}
 <a href="/viruspage/?name={urlname}"><span data-i18n="Open interactive profile →|打开交互档案 →">Open interactive profile →</span></a>
 <a class="alt" href="/primers/search?q={urlname}"><span data-i18n="Primers|引物">Primers</span></a>
 <a class="alt" href="/coverage/"><span data-i18n="Coverage|覆盖矩阵">Coverage</span></a>
-<a class="alt" href="/explorer/?profile={slug}"><span data-i18n="Explorer|探索器">Explorer</span></a>
+<a class="alt" href="/explore/"><span data-i18n="Explore by dimension|按维度探索">Explore by dimension</span></a>
 <a class="alt" href="/structures3d/rvpsd.html?species={urlname}"><span data-i18n="Structures|结构">Structures</span></a>
 <a class="alt" href="/phylo/?q={urlname}"><span data-i18n="Phylogeny|进化树">Phylogeny</span></a>
 <a class="alt" href="/control/?virus={urlname}"><span data-i18n="Control|防控">Control</span></a>
@@ -102,6 +102,7 @@ html[lang="en"] .zh{{display:none}}
 <table>
 <tr><th data-i18n="Fact|项目">Fact</th><th data-i18n="Value|值">Value</th></tr>
 <tr><td>Taxonomy</td><td>{family_line} / {ictv}</td></tr>
+<tr><td>Host source</td><td>{host_source}</td></tr>
 <tr><td>Reference/structure counts</td><td>{counts}</td></tr>
 <tr><td>Synonyms / acronyms</td><td>{aliases}</td></tr>
 </table>
@@ -109,8 +110,9 @@ html[lang="en"] .zh{{display:none}}
 <p>API: <a href="/api/v1/viruses/directory?q={urlname}">/api/v1/viruses/directory?q=</a> &middot; Dataset entity: <a href="{base}/data/virus_pages/{slug}.json">{base}/data/virus_pages/{slug}.json</a></p>
 <footer data-i18n-html="Plant Virus Database Platform (IMPLAD, CAMS) &amp;middot; snapshot {ver} &amp;middot; &lt;a href=&quot;/license.html&quot;&gt;License&lt;/a&gt; &amp;middot; &lt;a href=&quot;/&quot;&gt;Home&lt;/a&gt;|Plant Virus Database Platform（中国医学科学院药用植物研究所）&amp;middot; 快照 {ver} &amp;middot; &lt;a href=&quot;/license.html&quot;&gt;许可&lt;/a&gt; &amp;middot; &lt;a href=&quot;/&quot;&gt;首页&lt;/a&gt;">Plant Virus Database Platform (IMPLAD, CAMS) &middot; snapshot {ver} &middot; <a href="/about.html">About</a> &middot; <a href="/numbers.html">Numbers</a> &middot; <a href="/compare/databases.html">Comparison</a> &middot; <a href="/license.html">License</a> &middot; <a href="/">Home</a> &middot; <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">京ICP备2023015306号-6</a></footer>
 </main>
-<script src="/lib/site-nav.js?v=10"></script>
-<script src="/i18n.js?v=6"></script>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+<script src="/lib/ai-assistant.js?v=16" data-context="viruspage" defer></script>
 </body>
 </html>
 """
@@ -128,6 +130,12 @@ def main():
         c = e.get("c") or {}
         counts = ", ".join("%s %s" % (fmt(v), k) for k, v in c.items() if v) or "no in-snapshot counts"
         aliases = ", ".join(e.get("a") or []) or "—"
+        _hs = str(e.get("hs") or "").lower()
+        host_source = {
+            "ictv": "ICTV VMR MSL41 Host source",
+            "ncbi": "NCBI / GenBank metadata",
+            "other": "curated / literature / unknown",
+        }.get(_hs, _hs or "—")
         jsonld = json.dumps({
             "@context": "https://schema.org",
             "@type": "Taxon",
@@ -149,6 +157,7 @@ def main():
             genus_label=esc(_gen or "unassigned"),
             family=esc(_fam), genus=esc(_gen), slug=esc(slug),
             urlname=esc(e.get("n")), counts=esc(counts), aliases=esc(aliases),
+            host_source=esc(host_source),
             ver=esc(ver), base=BASE, jsonld=jsonld,
             zh_part=(" / " + e.get("z")) if e.get("z") else "",
         )
@@ -164,7 +173,7 @@ def main():
            "<link rel=\"canonical\" href=\"%s/virus/\"></head><body>"
            "<h1>Virus index (%d species)</h1><p>Static entity pages are at /virus/&lt;slug&gt;/. "
            "Use the <a href=\"/taxa/\">taxonomy browser</a> for family/genus navigation.</p>"
-           "<script src=\"/site-nav.js\"></script></body></html>") % (BASE, n)
+           "<script src=\"/lib/site-nav.js?v=8b56e8ca99da\"></script></body></html>") % (BASE, n)
     with io.open(os.path.join(OUT, "index.html"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(hub)
     print("virus static pages written:", n)

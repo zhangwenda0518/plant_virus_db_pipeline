@@ -10,6 +10,9 @@ Modes
 knowledge   Every case goes to ``POST /knowledge/query``.
 agent       Every case goes through ``POST /api/agent/plan`` then
             ``POST /api/agent/run`` with ``confirm: true``.
+agent_loop  Every case goes to ``POST /api/agent/chat`` (LLM tool-calling loop
+            over the 22-tool registry; side-effecting tools wait for
+            confirmation, so confirm_mutating stays false).
     auto        Knowledge questions go to ``/knowledge/query``; task types listed
                 in ``--agent-types`` go through the agent.  Default:
                 taxonomy,host_vector,structures,onekp_association,multi_hop
@@ -690,11 +693,83 @@ def evaluate_agent(
     }
 
 
+def evaluate_agent_loop(
+    record: Dict[str, Any],
+    base: str,
+    timeout: float,
+) -> Dict[str, Any]:
+    """Evaluate the in-product LLM tool-calling loop: POST /api/agent/chat.
+
+    The endpoint returns {ok, answer, steps[], stopped, pending_calls?,
+    elapsed_seconds}.  Side-effecting tools are not confirmed here
+    (confirm_mutating=false), so the loop can only use read-only tools.
+    Structured citation rows are not returned by this endpoint; the report
+    marks citation faithfulness as not measured for this mode.
+    """
+    started = time.perf_counter()
+    data, error = post_json(
+        base.rstrip("/") + "/api/agent/chat",
+        {
+            "message": record["question"],
+            "context": "benchmark",
+            "conversation": [],
+            "confirm_mutating": False,
+        },
+        timeout,
+    )
+    latency_ms = (time.perf_counter() - started) * 1000.0
+    if error or data is None or not data.get("ok"):
+        return {
+            "mode": "agent_loop",
+            "answer": "",
+            "citations": [],
+            "route": None,
+            "evidence": None,
+            "trace": [],
+            "steps": 1,
+            "tool_calls": 0,
+            "latency_ms": latency_ms,
+            "server_elapsed_ms": None,
+            "termination": "error",
+            "error": error or ((data or {}).get("error") if isinstance(data, dict) else None)
+            or "agent chat request failed",
+        }
+    steps = data.get("steps") or []
+    trace = []
+    for i, step in enumerate(steps if isinstance(steps, list) else []):
+        if not isinstance(step, dict):
+            continue
+        trace.append({
+            "step": step.get("step", i + 1),
+            "tool": step.get("tool"),
+            "status": "error" if step.get("is_error") else "ok",
+        })
+    server_elapsed = data.get("elapsed_seconds")
+    return {
+        "mode": "agent_loop",
+        "answer": str(data.get("answer") or ""),
+        "citations": [],
+        "route": data.get("stopped"),
+        "evidence": None,
+        "trace": trace,
+        "steps": max(1, len(trace)),
+        "tool_calls": len(trace),
+        "tool_errors": sum(1 for x in trace if x.get("status") == "error"),
+        "latency_ms": latency_ms,
+        "server_elapsed_ms": (round(float(server_elapsed) * 1000.0, 1)
+                              if isinstance(server_elapsed, (int, float)) else None),
+        "termination": data.get("stopped") or "ok",
+        "error": None,
+    }
+
+
 def resolve_mode(record: Dict[str, Any], mode: str, agent_types: set) -> str:
     if mode == "knowledge":
         return "knowledge"
     if mode == "agent":
         return "agent"
+    if mode == "agent_loop":
+        return "agent_loop"
     return "agent" if record["task_type"] in agent_types else "knowledge"
 
 
@@ -709,6 +784,8 @@ def evaluate_case(
     chosen = resolve_mode(record, mode, agent_types)
     if chosen == "agent":
         response = evaluate_agent(record, base, timeout)
+    elif chosen == "agent_loop":
+        response = evaluate_agent_loop(record, base, timeout)
     else:
         response = evaluate_knowledge(record, base, timeout, top_k)
 
@@ -723,6 +800,8 @@ def evaluate_case(
         faithful = citation_faithful(response["citations"], record["required_entities"])
     elif citation_count:
         faithful = None  # agent only reports a count, not citation rows
+    elif response.get("mode") == "agent_loop":
+        faithful = None  # chat endpoint does not return structured citation rows
     else:
         faithful = False
 
@@ -1111,8 +1190,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--dataset", default=str(DEFAULT_DATASET))
     parser.add_argument("--base", default=DEFAULT_BASE)
     parser.add_argument(
-        "--mode", choices=("auto", "knowledge", "agent"), default="auto",
-        help="auto uses knowledge unless --agent-types lists the task type",
+        "--mode", choices=("auto", "knowledge", "agent", "agent_loop"), default="auto",
+        help="auto uses knowledge unless --agent-types lists the task type; "
+             "agent_loop calls the in-product LLM tool-calling endpoint "
+             "POST /api/agent/chat (read-only tools, no confirmations)",
     )
     parser.add_argument(
         "--agent-types", default="taxonomy,host_vector,structures,onekp_association,multi_hop",

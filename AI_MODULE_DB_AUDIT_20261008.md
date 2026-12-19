@@ -104,7 +104,7 @@ ICTV (192) + DPV (363) + ViroidDB (9,691) + Papers (36,799) + Antivirals (1,670)
 线上 `literature-tracker.service`：
 
 ```
-Environment="LLM_API_KEY=sk-a81b04a3bb0c4ba1ad23ca6469e8fbf5"
+Environment="LLM_API_KEY=<REDACTED-DEEPSEEK-KEY>"
 ```
 
 `SECURITY_REMEDIATION.md` §二.3 **明确点名** `sk-a81b…` 是要吊销的两把旧 key 之一。**它仍在生产环境以明文形式存在并正在使用**（服务文件任何有读权限者可见）。

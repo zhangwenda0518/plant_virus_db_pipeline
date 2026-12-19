@@ -220,13 +220,14 @@ def load_country_top():
         sp = (r.get("Species_ICTV") or r.get("Species_NCBI") or "").strip()
         if not sp:
             continue
-        geo = (r.get("Geo_Location") or "").strip()
-        if not geo and (r.get("USA") or "").strip():
-            geo = "USA"
-        if not geo:
-            continue
-        country = geo.split(":")[0].split(",")[0].strip()
-        iso, _name = normalize.country_from_text(country)
+        iso = (r.get("Country_ISO3") or "").strip()
+        if not iso:
+            geo = (r.get("Geo_Location") or "").strip()
+            if not geo and (r.get("USA") or "").strip():
+                geo = "USA"
+            if geo:
+                country = geo.split(":")[0].split(",")[0].strip()
+                iso, _name = normalize.country_from_text(country)
         if iso:
             out[normalize.norm_key(sp)][iso] += 1
     return out
@@ -319,6 +320,7 @@ def main():
             "aliases_total": aliases_total,
             "family": (r.get("family") or t.get("family") or "").strip(),
             "genus": (r.get("genus") or t.get("genus") or "").strip(),
+            "host_source": (r.get("host_source") or "").strip(),
             "order": (t.get("order") or "").strip(),
             "genome": (t.get("genome") or gi.get("molecule") or "").strip(),
             "topology": (gi.get("topology") or "").strip(),
@@ -368,7 +370,8 @@ def main():
         "n_with_structures": sum(1 for x in species if x["n_structures"]),
         "n_with_photos": sum(1 for x in species if x["n_photos"]),
         "n_with_countries": sum(1 for x in species if x["n_countries"]),
-        "note": "Plant-scope entries from the local coverage matrix. Counts are local records, not a global distribution; missing data means not curated, not absent.",
+        "host_source_counts": dict(Counter(x["host_source"] for x in species if x.get("host_source"))),
+        "note": "Plant-scope entries from the local coverage matrix. Counts are local records, not a global distribution; missing data means not curated, not absent. host_source: ictv=VMR MSL41 Host source, ncbi=NCBI/GenBank host metadata, other=curated/literature/unknown.",
         "source": {
             "path": os.path.relpath(COVERAGE, ROOT),
             "sha256": source_sha,
@@ -403,6 +406,7 @@ def main():
             "a": sp["aliases"],
             "f": sp["family"],
             "g": sp["genus"],
+            "hs": sp["host_source"],
             "o": sp["order"],
             "gm": sp["genome"],
             "tp": sp["topology"],
@@ -469,7 +473,7 @@ def main():
 
     # 物种级 CSV：替代旧 /viruses/ 的一键导出
     csv_cols = [
-        "name", "aliases", "family", "genus", "order", "genome", "topology", "length",
+        "name", "aliases", "family", "genus", "host_source", "order", "genome", "topology", "length",
         "n_full", "n_complete", "n_countries", "host_count", "host_curated",
         "n_primers", "n_structures", "n_photos", "n_papers", "has_dpv",
         "has_symptom", "n_outbreaks", "reg_count", "reg_jurisdictions",
@@ -482,7 +486,7 @@ def main():
         for sp in species:
             writer.writerow([
                 sp["name"], "; ".join(sp["aliases"]), sp["family"], sp["genus"],
-                sp["order"], sp["genome"], sp["topology"], sp["length"],
+                sp["host_source"], sp["order"], sp["genome"], sp["topology"], sp["length"],
                 sp["n_full"], sp["n_complete"], sp["n_countries"], sp["host_count"],
                 sp["host_curated"], sp["n_primers"], sp["n_structures"], sp["n_photos"],
                 sp["n_papers"], int(sp["has_dpv"]), int(sp["has_symptom"]),
@@ -497,7 +501,7 @@ def main():
     print("wrote %s (%.1f KB)" % (os.path.relpath(CSV_OUT, ROOT), os.path.getsize(CSV_OUT) / 1024.0))
     print({k: payload[k] for k in ("n_species", "n_families", "n_genera", "n_regulated",
                                   "n_with_genome", "n_with_hosts", "n_with_primers",
-                                  "n_with_structures", "n_with_photos")})
+                                  "n_with_structures", "n_with_photos", "host_source_counts")})
 
 
 if __name__ == "__main__":

@@ -14,11 +14,13 @@ Environment:
 from __future__ import annotations
 
 import csv
+import json
 import os
 import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
+from urllib.parse import quote
 
 
 def _repo_root() -> Path:
@@ -35,6 +37,24 @@ ROOT = _repo_root()
 REF_TSV = ROOT / "docs" / "data" / "Plant_Virus_Ref.Info.tsv"
 VECTOR_TSV = ROOT / "8.plant-insect" / "virus_vector_host.tsv"
 STRUCT_TSV = ROOT / "15.uniprot_plant_virus_structures" / "structures_index.tsv"
+VIRUS_PAGES = ROOT / "docs" / "data" / "virus_pages"
+AI_SUMMARIES = ROOT / "docs" / "data" / "virus_ai_summaries"
+NAME_MAPPING_TSV = ROOT / "docs" / "data" / "name_mapping.tsv"
+
+# Common plant-virology acronyms whose first alias in name_mapping.tsv can be
+# the wrong species (e.g. CMV → Cauliflower mosaic virus).  These defaults are
+# what users mean on this site; the robust multi-target alias path in
+# virus_aliases.json still keeps every other name.
+ACRONYM_PRIORITY = {
+    "cmv": "Cucumber mosaic virus",
+    "tmv": "Tobacco mosaic virus",
+    "tobrfv": "Tomato brown rugose fruit virus",
+    "tylcv": "Tomato yellow leaf curl virus",
+    "pvy": "Potato virus Y",
+    "pvx": "Potato virus X",
+    "tswv": "Tomato spotted wilt virus",
+    "camv": "Cauliflower mosaic virus",
+}
 
 
 def _norm(value: Any) -> str:
@@ -214,6 +234,181 @@ def _structure_counts(rows: List[Dict[str, str]]) -> Dict[str, int]:
 
 
 @lru_cache(maxsize=2048)
+def _vnorm(value: Any) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(value or "").lower())
+
+
+@lru_cache(maxsize=1)
+def _virus_page_index() -> Dict[str, Dict[str, Any]]:
+    """Normalized name / ICTV / alias -> virus_pages entity (2026-12)."""
+    path = VIRUS_PAGES / "index.json"
+    if not path.is_file():
+        return {}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    out: Dict[str, Dict[str, Any]] = {}
+    for ent in doc.get("entities") or []:
+        for nm in (ent.get("n"), ent.get("i"), ent.get("z"), *(ent.get("a") or [])):
+            key = _vnorm(nm)
+            # Ignore 1–2 character aliases ("A") that would match every English
+            # article/preposition in free text.
+            if len(key) >= 3:
+                out.setdefault(key, ent)
+    return out
+
+
+@lru_cache(maxsize=1)
+def _name_mapping_index() -> Dict[str, Tuple[str, str]]:
+    """Alias (normalized) -> (ICTV name, common name) from name_mapping.tsv."""
+    if not NAME_MAPPING_TSV.is_file():
+        return {}
+    out: Dict[str, Tuple[str, str]] = {}
+    try:
+        with NAME_MAPPING_TSV.open(encoding="utf-8", errors="replace") as fh:
+            for row in csv.DictReader(fh, delimiter="\t"):
+                ictv = (row.get("ICTV_Name") or "").strip()
+                common = (row.get("Common_Name") or "").strip()
+                for key in (row.get("Lookup_Key"), ictv, common,
+                            row.get("Abbreviation")):
+                    k = _vnorm(key)
+                    if len(k) >= 3 and (ictv or common):
+                        out.setdefault(k, (ictv, common))
+    except Exception:
+        return {}
+    return out
+
+
+def _mapping_candidates(*names: str) -> List[str]:
+    idx = _name_mapping_index()
+    out: List[str] = []
+    for nm in names:
+        hit = idx.get(_vnorm(nm))
+        if hit:
+            for v in hit:
+                if v and v not in out:
+                    out.append(v)
+    return out
+
+
+@lru_cache(maxsize=256)
+def _virus_bundle_by_slug(slug: str) -> Dict[str, Any]:
+    path = VIRUS_PAGES / f"{slug}.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    counts = data.get("counts") or {}
+    regs = ((data.get("regulations") or {}).get("rows") or [])[:8]
+    diseases = ((data.get("diseases") or {}).get("rows") or [])[:8]
+    outbreaks = ((data.get("outbreaks") or {}).get("rows") or [])[:5]
+    control = ((data.get("control") or {}).get("strategies") or [])[:6]
+    name = data.get("name") or ""
+    return {
+        "slug": slug,
+        "name": name,
+        "ictv": data.get("ictv") or "",
+        "page": "/viruspage/?name=" + quote(name),
+        "static_page": ("/virus/" + slug + "/"
+                        if (ROOT / "docs" / "virus" / slug / "index.html").is_file()
+                        else ""),
+        "counts": counts,
+        "ai_summary": {
+            "en": (AI_SUMMARIES / f"{slug}.en.json").is_file(),
+            "zh": (AI_SUMMARIES / f"{slug}.zh.json").is_file(),
+        },
+        "diseases": [{
+            "name": d.get("name") or "",
+            "confidence": d.get("confidence") or "",
+            "evidence": d.get("n_supported") or d.get("n_candidate") or 0,
+            "url": d.get("url") or "",
+        } for d in diseases],
+        "regulations": [{
+            "jurisdiction": r.get("jurisdiction") or r.get("iso3") or "",
+            "status": r.get("status_raw") or r.get("status_group") or "",
+            "authority": r.get("authority") or "",
+            "year": r.get("year") or str(r.get("effective_date") or "")[:4],
+            "source_url": r.get("source_url") or "",
+        } for r in regs],
+        "outbreaks": [{
+            "date": r.get("date") or "",
+            "country": r.get("country") or "",
+            "title": (r.get("title") or "")[:180],
+            "source": r.get("source") or "",
+            "url": r.get("url") or r.get("source_url") or "",
+        } for r in outbreaks],
+        "control": [{
+            "key": s.get("key") or "",
+            "name": s.get("name_en") or s.get("name_zh") or "",
+            "name_zh": s.get("name_zh") or "",
+            "confidence": s.get("confidence") or "",
+        } for s in control],
+    }
+
+
+def find_virus_entity(text: str, min_width: int = 1) -> Dict[str, Any]:
+    """Longest n-gram match of a virus name/ICTV/acronym inside free text."""
+    idx = _virus_page_index()
+    if not idx:
+        return {}
+    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9\-']*", text or "")
+    low = [t.lower() for t in tokens]
+    for width in range(min(6, len(low)), max(0, min_width - 1), -1):
+        for i in range(0, len(low) - width + 1):
+            if width == 1 and len(low[i]) < 3:
+                continue
+            ent = idx.get(_vnorm(" ".join(low[i:i + width])))
+            if ent:
+                return ent
+    return {}
+
+
+def resolve_name(text: str) -> str:
+    """Best display name for any virus mentioned in text (or '')."""
+    # Full names first (>=2 tokens), so "Cauliflower mosaic virus (CaMV)"
+    # is not hijacked by the CMV acronym default.
+    ent = find_virus_entity(text, min_width=2)
+    if ent:
+        return ent.get("n") or ent.get("i") or ""
+    for tok in re.findall(r"[A-Za-z0-9]+", text or ""):
+        preferred = ACRONYM_PRIORITY.get(tok.lower())
+        if preferred:
+            return preferred
+    ent = find_virus_entity(text)
+    if ent:
+        return ent.get("n") or ent.get("i") or ""
+    mapping = _name_mapping_index()
+    if not mapping:
+        return ""
+    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9\-']*", text or "")
+    low = [t.lower() for t in tokens]
+    for width in range(min(6, len(low)), 0, -1):
+        for i in range(0, len(low) - width + 1):
+            if width == 1 and len(low[i]) < 3:
+                continue
+            hit = mapping.get(_vnorm(" ".join(low[i:i + width])))
+            if hit:
+                return hit[1] or hit[0]
+    return ""
+
+
+def virus_bundle(*names: str) -> Dict[str, Any]:
+    """Structured 2026-12 virus profile bundle (AI summary, diseases,
+    quarantine, outbreaks, control) for any name/ICTV/alias."""
+    idx = _virus_page_index()
+    candidates = list(names) + _mapping_candidates(*names)
+    for nm in candidates:
+        ent = idx.get(_vnorm(nm))
+        if ent and ent.get("s"):
+            bundle = _virus_bundle_by_slug(ent["s"])
+            if bundle:
+                return bundle
+    return {}
+
+
 def get_profile(query: str) -> Dict[str, Any]:
     """Return a structured profile for one species name.
 
@@ -237,6 +432,7 @@ def get_profile(query: str) -> Dict[str, Any]:
             "vectors": [],
             "transmission_modes": [],
             "structures": {"pdb": 0, "afdb": 0, "rvpsd": 0, "total": 0, "rows": 0},
+            "bundle": {},
             "sources": {
                 "ref": str(REF_TSV),
                 "vector": str(VECTOR_TSV),
@@ -273,6 +469,8 @@ def get_profile(query: str) -> Dict[str, Any]:
     vectors = _merge_unique([_pick(r, "Vector") for r in vrows])
     modes = _merge_unique([_pick(r, "Virus Transmission Mode") for r in vrows])
 
+    bundle = virus_bundle(key, query, matched_name,
+                          taxonomy.get("species_ictv"), taxonomy.get("species_ncbi"))
     return {
         "available": True,
         "matched": True,
@@ -283,6 +481,7 @@ def get_profile(query: str) -> Dict[str, Any]:
         "vectors": vectors[:50],
         "transmission_modes": modes[:20],
         "structures": _structure_counts(srows),
+        "bundle": bundle,
         "sources": {
             "ref": str(REF_TSV),
             "vector": str(VECTOR_TSV),
@@ -314,6 +513,29 @@ def summary_lines(profile: Dict[str, Any]) -> List[str]:
             "Structures: PDB %d, AlphaFoldDB %d, RVPSD %d (total %d)."
             % (st.get("pdb", 0), st.get("afdb", 0), st.get("rvpsd", 0), st.get("total", 0))
         )
+    bundle = profile.get("bundle") or {}
+    if bundle:
+        dis = bundle.get("diseases") or []
+        if dis:
+            lines.append("Linked diseases: " + "; ".join(
+                (d.get("name") or "") for d in dis[:6] if d.get("name")) + ".")
+        regs = bundle.get("regulations") or []
+        if regs:
+            bits = []
+            for r in regs[:5]:
+                bit = (r.get("jurisdiction") or "") + " — " + (r.get("status") or "")
+                if r.get("year"):
+                    bit += " (%s)" % r["year"]
+                bits.append(bit)
+            lines.append("Quarantine: " + "; ".join(bits) + ".")
+        outb = bundle.get("outbreaks") or []
+        if outb:
+            lines.append("Outbreaks: " + "; ".join(
+                (r.get("date") or "") + " " + (r.get("country") or "") + " " +
+                (r.get("title") or "") for r in outb[:3]).strip() + ".")
+        ai = bundle.get("ai_summary") or {}
+        if ai.get("en") or ai.get("zh"):
+            lines.append("AI Summary: available at " + (bundle.get("page") or "") + ".")
     return lines
 
 

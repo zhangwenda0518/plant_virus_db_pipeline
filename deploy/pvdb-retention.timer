@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the PlantVirusDB retention sweeper hourly
+
+[Timer]
+OnBootSec=5min
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

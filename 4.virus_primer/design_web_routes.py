@@ -8,6 +8,7 @@ import io
 import os
 import re
 import json
+import sys
 import time
 import threading
 from datetime import datetime
@@ -16,7 +17,46 @@ from urllib.parse import unquote
 from Bio import SeqIO
 from flask import request, jsonify, render_template_string, redirect
 
+sys.path.insert(0, "/opt/plant_virus_db")
+import pvdb_sso
+
 from primer_design_service import DesignJobManager
+
+SSO_QUOTA_DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_sso.sqlite")
+SSO_DAILY_DESIGNS = int(os.environ.get("PVDB_PRIMER_DAILY_JOBS", "30"))
+
+
+def _sso_uid():
+    user = pvdb_sso.current_user(request)
+    return user.get("uid") if user else ""
+
+
+def _sso_owner():
+    """SSO uid when signed in, otherwise the shared pvdb_guest cookie."""
+    uid = _sso_uid()
+    if uid:
+        return uid
+    return request.cookies.get(pvdb_sso.GUEST_COOKIE) or ""
+
+
+def _can_read_status(status):
+    """Primer jobs are private to the submitting browser/account."""
+    if not status:
+        return False
+    return pvdb_sso.can_access_job(
+        request, status.get("owner") or "", status.get("user_id") or "")
+
+
+def _sso_quota_gate():
+    user = pvdb_sso.current_user(request)
+    if not user:
+        return None
+    ok, used = pvdb_sso.quota_consume(SSO_QUOTA_DB, "primer",
+                                      user["uid"], SSO_DAILY_DESIGNS)
+    if not ok:
+        return jsonify({"error": "daily design limit reached for this account",
+                        "used": used, "limit": SSO_DAILY_DESIGNS}), 429
+    return None
 
 # ── GenBank CDS 注释（引物落点判断）──────────────────────────────────────────
 # 设计用的 per-species FASTA header 就是 GenBank accession（如 NC_010314.1）。
@@ -291,11 +331,18 @@ def register_design_routes(app):
     @app.route('/design')
     def design_page():
         mgr = app.config.get('design_mgr')
-        jobs = mgr.list_jobs(limit=20) if mgr else []
+        jobs = [j for j in (mgr.list_jobs(limit=100) if mgr else [])
+                if _can_read_status(j)][:20]
         return render_template_string(
             app.config.get('DESIGN_TEMPLATE', 'Design template not loaded'),
             jobs=jobs, year=datetime.now().year
         )
+
+    # ── Standalone VHIRPrimerLab consensus entry (full app at /vhir) ──
+    @app.route('/consensus')
+    def consensus_page():
+        # Relative redirect keeps the /primers/ proxy prefix.
+        return redirect('vhir')
 
     # ── Design results page (redirects to design page for inline display) ──
     @app.route('/design/results/<job_id>')
@@ -307,6 +354,9 @@ def register_design_routes(app):
     # ── API: upload FASTA ──
     @app.route('/api/design/upload', methods=['POST'])
     def api_design_upload():
+        denied = _sso_quota_gate()
+        if denied:
+            return denied
         mgr = app.config.get('design_mgr')
         if not mgr:
             return jsonify({"error": "Design service not available"}), 503
@@ -356,7 +406,9 @@ def register_design_routes(app):
                 design_mode=mode,
                 num_pairs=num_pairs,
                 prod_min=prod_min,
-                prod_max=prod_max
+                prod_max=prod_max,
+                user_id=_sso_uid(),
+                owner=_sso_owner()
             )
             return jsonify({"job_id": job_id, "status": "submitted"})
         except Exception as e:
@@ -365,6 +417,9 @@ def register_design_routes(app):
     # ── API: design for known species ──
     @app.route('/api/design/species/<path:species>', methods=['POST'])
     def api_design_species(species):
+        denied = _sso_quota_gate()
+        if denied:
+            return denied
         species = unquote(species)
         if not _safe_species_name(species):
             return jsonify({"error": "invalid species name"}), 400
@@ -384,7 +439,9 @@ def register_design_routes(app):
                 design_mode=mode,
                 num_pairs=num_pairs,
                 prod_min=prod_min,
-                prod_max=prod_max
+                prod_max=prod_max,
+                user_id=_sso_uid(),
+                owner=_sso_owner()
             )
             return jsonify({"job_id": job_id, "status": "submitted"})
         except FileNotFoundError as e:
@@ -401,6 +458,8 @@ def register_design_routes(app):
         status = mgr.status(job_id)
         if not status:
             return jsonify({"error": "Job not found"}), 404
+        if not _can_read_status(status):
+            return jsonify({"error": "forbidden"}), 403
         return jsonify(status)
 
     # ── API: get results ──
@@ -414,6 +473,8 @@ def register_design_routes(app):
         status = mgr.status(job_id)
         if not status:
             return jsonify({"error": "Job not found"}), 404
+        if not _can_read_status(status):
+            return jsonify({"error": "forbidden"}), 403
         if status['status'] != 'completed':
             return jsonify({"error": "Job not completed", "status": status['status']}), 400
 
@@ -440,6 +501,9 @@ def register_design_routes(app):
     @app.route('/api/design/job-meta/<job_id>')
     def api_design_job_meta(job_id):
         mgr = app.config.get('design_mgr')
+        status = mgr.status(job_id) if mgr else None
+        if status and not _can_read_status(status):
+            return jsonify({"error": "forbidden"}), 403
         acc, err = _job_accession(mgr, job_id)
         if err:
             return jsonify({"error": err}), 404

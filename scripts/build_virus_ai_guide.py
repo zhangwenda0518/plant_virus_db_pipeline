@@ -17,7 +17,13 @@ import datetime as dt
 import gzip
 import json
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from virus_counts import db_counts as canonical_db_counts
+from virus_counts import module_counts as canonical_module_counts
+from virus_counts import number_qc as canonical_number_qc
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs" / "data"
@@ -343,15 +349,7 @@ def build(slug, lang):
             "has_ai": bool(parsed.get(sid)),
         })
 
-    module_counts = {
-        "overview": 1,
-        "sequence": (g.get("n_full") or 0) + (c.get("structures") or 0),
-        "dossier": (c.get("hosts") or 0) + (c.get("vectors") or 0) +
-                   (c.get("symptoms") or 0) + (c.get("photos") or 0),
-        "regulation": (c.get("regulations") or 0) + (c.get("outbreaks") or 0),
-        "control": (c.get("control_strategies") or 0) + (c.get("primers") or 0) +
-                   (c.get("lamp") or 0),
-    }
+    module_counts = canonical_module_counts(b)
     modules = []
     for mid, en, zh, href_suffix in MODULES:
         modules.append({
@@ -360,6 +358,7 @@ def build(slug, lang):
             "available": module_counts[mid] > 0,
             "count": module_counts[mid],
         })
+    qc = canonical_number_qc(sections, b)
 
     if lang == "en":
         key_facts = [
@@ -420,6 +419,9 @@ def build(slug, lang):
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "status": status,
         "data_version": (ai or {}).get("data_version") or b.get("generated", "")[:10],
+        "db_counts": canonical_db_counts(b),
+        "number_qc": qc["status"],
+        "number_qc_issues": qc["issues"],
         "ai": {
             "model": (ai or {}).get("model"),
             "generated": (ai or {}).get("generated"),

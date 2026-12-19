@@ -2,7 +2,9 @@
 
 `agent_api.py` adds a **draft → confirm → run** layer to the site's AI assistant.
 It is **not** an autonomous agent. The planner is deterministic (no LLM call),
-the user must press **Run**, and only four hard-coded local tools can execute.
+the user must press **Run**, and only a fixed allow-list of local tools can
+execute (primer DB, primer design, Identify, knowledge RAG, TaxaBLAST, TreeTime,
+docking catalog/status, and read-only local profile/surveillance/Explore data).
 Every plan and every run appends one JSONL audit line (with a fixed planner
 prompt SHA-256) to `ai_log.jsonl`.
 
@@ -12,7 +14,8 @@ Files:
 |---|---|
 | `4.virus_primer/agent_api.py` | Flask routes, deterministic planner, allow-listed executors, JSONL audit log |
 | `docs/lib/ai-assistant.js` | Floating widget: **Task** toggle, plan card, explicit Run button |
-| `4.virus_primer/step5_web_server_PROD.py` | Must be patched once to call `register_agent_routes(app)` (patch below) |
+| `4.virus_primer/step5_web_server.py` | Deployed Flask app (`primer-web.service`); calls `register_agent_routes(app)` in its app factory |
+| `4.virus_primer/step5_web_server_PROD.py` | Production-parity variant kept for review; mirror any chat/agent changes here too |
 
 ---
 
@@ -34,14 +37,17 @@ planner is deterministic and does not call an LLM, and it does not resolve
 pronouns ("do it", "use that one") from prior turns. Such messages route to
 `unsupported` and should be asked in chat. `message` may be up to
 `PVDB_AGENT_MAX_FASTA + 64 KiB` so API clients can paste a FASTA.
+`page_url` is optional and is used by `virus_profile` / `surveillance_query`
+so “this virus” resolves from `/viruspage/?name=…`, `/virus/<slug>/` or
+`/taxa/#species/<slug>`.
 
 Response (runnable example, trimmed):
 
 ```json
 {
   "ok": true,
-  "prompt_sha256": "688b8d749b946666af80b2c1874aeb82683e001a07bba4e6b75bc6128a4cbc90",
-  "planner_version": "pvdb-agent-planner-v2",
+  "prompt_sha256": "6b8929cc8480515987df8eccd9268c536ee8bac42b6f40e2913748029da4c939",
+  "planner_version": "pvdb-agent-planner-v5",
   "plan": {
     "plan_id": "f9b2ee8a43c04829a5304a90a11d5c69",
     "task_type": "species_lookup",
@@ -53,7 +59,7 @@ Response (runnable example, trimmed):
     "requires_confirmation": true,
     "notes": "Page context: primers. Only the local primer database is queried ...",
     "notes_zh": "...",
-    "prompt_sha256": "688b8d74...",
+    "prompt_sha256": "6b8929cc...",
     "created_at": "2026-10-28T07:15:42.000Z",
     "expires_at": "2026-10-28T07:45:42.000Z",
     "has_sequence": false,
@@ -71,12 +77,22 @@ Task types and deterministic routing (first match wins):
 | Precedence | Intent | Example |
 |---|---|---|
 | 1 | `primer_design` | "design primers", "设计引物" |
-| 2 | `classify_contigs` | "classify my contigs", "what virus is in this sequence", "宏基因组" |
-| 3 | `species_lookup` | "best/list/show/find primers for X", "引物" lookup |
-| 4 | `knowledge_query` | "explain/what is/why/how ...", conceptual questions |
-| 5 | `species_lookup` | "how many primers/species/papers", site data facts |
-| 6 | `knowledge_query` | any remaining question |
-| 7 | `unsupported` | everything else |
+| 2 | `taxablast` | "TaxaBLAST this FASTA", "BLAST against the ICTV reference" |
+| 3 | `classify_contigs` | "classify my contigs", "what virus is in this sequence", "宏基因组" |
+| 4 | `evolution` | "TreeTime tree", "molecular clock", "时间树/进化分析" |
+| 5 | `job_status` | "check job status vgv_…", "任务状态" |
+| 6 | `sra_query` | "SRA records for TYLCV", "SRA 监测" |
+| 7 | `surveillance_query` | "latest outbreaks", "which countries regulate X", "检疫" |
+| 8 | `virus_profile` | "virus profile", "AI summary", "病毒档案" |
+| 9 | `explore_query` | "top countries by records", "按维度探索" |
+| 10 | `docking_catalog` | "available docking receptors/ligands", "配体目录" |
+| 11 | `species_lookup` | "best/list/show/find primers for X", "引物" lookup |
+| 12 | `research` | "literature review / 综述 / 调研" |
+| 13 | `dataset_export` | "export sequences by host/year", "导出 FASTA" |
+| 14 | `find_virus` | "find a virus by family/vector/structure" |
+| 15 | `species_lookup` | "how many primers/species/papers", site data facts |
+| 16 | `knowledge_query` | "explain/what is/why/how ...", conceptual questions |
+| 17 | `unsupported` | everything else |
 
 ### `POST /api/agent/run`
 
@@ -104,10 +120,37 @@ Allowed run params by task:
 
 | task_type | allowed params |
 |---|---|
-| `species_lookup` | `species`, `query` |
+| `species_lookup` | `species`, `host`, `query` |
 | `primer_design` | `fasta`, `sequence`, `species` |
 | `classify_contigs` | `fasta`, `sequence` |
+| `taxablast` | `fasta`, `sequence`, `blast_task`, `max_target_seqs` |
+| `evolution` | `fasta`, `sequence`, `accessions`, `treetime`, `title` |
+| `virus_profile` | `species`, `query` |
+| `surveillance_query` | `query`, `species`, `country`, `limit` |
+| `explore_query` | `dimension`, `query`, `limit` |
+| `job_status` | `job_id`, `service` |
+| `docking_catalog` | `query`, `kind`, `limit` |
+| `sra_query` | `query`, `species`, `rank`, `side`, `limit` |
 | `knowledge_query` | `query` |
+
+### 2026-12 new task types
+
+| tool | execution | notes |
+|---|---|---|
+| TaxaBLAST (`taxablast`) | `POST 127.0.0.1:5031/api/jobs` (multipart FASTA) | returns `job_id`, `/taxablast/?job=<id>` page and ZIP download |
+| TreeTime (`evolution`) | `POST 127.0.0.1:8072/submit` | 3–50 accessions or FASTA; `treetime:true`; returns `/tools/evolution/?jobID=<id>` |
+| Virus profile (`virus_profile`) | local `docs/data/virus_pages/<slug>.json` | AI Summary availability, diseases, quarantine, outbreaks, control |
+| Surveillance (`surveillance_query`) | local `outbreak_context.json` + `virus_regulatory_status.json` | official events only for outbreaks; quarantine rows kept separate |
+| Explore (`explore_query`) | local `docs/data/explore/explore_index.json` | 10 dimensions; returns top rows + dimension URL |
+| Job status (`job_status`) | fixed GET endpoints of TaxaBLAST / TreeTime / docking | read-only; no new job |
+| Docking catalog (`docking_catalog`) | `GET 127.0.0.1:8700/api/catalog/{receptors,ligands}` | read-only; no docking job starts |
+| SRA surveillance (`sra_query`) | `GET 127.0.0.1:5007/api/{virus,plant,insect}` | read-only virus–host runs / taxon summaries |
+
+Browser-local tools (`/tools/wasm-consensus/`, `/tools/sdt/`,
+`/tools/phylo/` and the WASM docking page) are intentionally **not** driven by
+the server. The task planner routes them to chat/guide because executing them
+requires a browser file picker and a client-side WASM runtime; no sequence is
+uploaded. Add a task type only if a server-side API appears.
 
 Response (success):
 
@@ -120,7 +163,7 @@ Response (success):
   "status": "ok",
   "result": {"job_id": "abc123", "status": "submitted", "links": {"design": "/primers/design?job_id=abc123", "...": "..."}},
   "duration_ms": 42,
-  "prompt_sha256": "688b8d74..."
+  "prompt_sha256": "6b8929cc..."
 }
 ```
 
@@ -148,9 +191,9 @@ Restrict this endpoint to localhost in nginx (see §5); the widget never calls i
   "plan_ttl_seconds": 1800.0,
   "max_fasta_bytes": 1048576,
   "primer_db": ".../primer_database.db",
-  "prompt_sha256": "688b8d74...",
-  "planner_version": "pvdb-agent-planner-v2",
-  "allowed_tools": ["knowledge_api", "metabuli_api", "primer_db_sqlite", "primer_design_api"]
+  "prompt_sha256": "6b8929cc...",
+  "planner_version": "pvdb-agent-planner-v5",
+  "allowed_tools": ["knowledge_api", "identify_api", "primer_db_sqlite", "primer_design_api"]
 }
 ```
 
@@ -162,7 +205,7 @@ Restrict this endpoint to localhost in nginx (see §5); the widget never calls i
 |---|---|---|
 | `primer_db_sqlite` | `<module_dir>/primer_database.db` | Read-only `SELECT` (`mode=ro`) on `taxonomy`, `primers`, `validation`. Returns species/primer counts and links; no sequences are dumped. Falls back to `/primers/search` if the DB is absent. |
 | `primer_design_api` | `POST http://127.0.0.1:5000/api/design/upload` | Multipart `fasta` upload; returns a design `job_id`. |
-| `metabuli_api` | `POST http://127.0.0.1:5004/metabuli/classify` | Multipart `file` upload; returns a classification `job_id`. |
+| `identify_api` | `POST http://127.0.0.1:5004/identify/classify` | Multipart `file` upload; returns a classification `job_id`. |
 | `knowledge_api` | `POST http://127.0.0.1:5002/query`, fallback `/knowledge/query` | `{"query": ..., "top_k": 5}`; returns answer excerpt + citation count. The live `/knowledge/` service is the pv_rag FastAPI app (`/query`, returns `citations`); the Flask `6.knowledge_rag/api_server.py` variant returns `sources` and also exposes `/knowledge/query`. Both shapes are counted. |
 
 No URL, command, SQL, API key, or arbitrary tool name is accepted from the
@@ -182,7 +225,7 @@ One line per plan and per run (UTF-8, `ensure_ascii=False`):
 | `task_type` | routed task type (null for malformed requests) |
 | `plan_id` | plan identifier (when available) |
 | `prompt_sha256` | SHA-256 of the fixed `PLANNER_PROMPT` contract |
-| `planner_version` | `pvdb-agent-planner-v2` |
+| `planner_version` | `pvdb-agent-planner-v5` |
 | `params_keys` | **key names only**, sorted (e.g. `["query","species"]`) |
 | `tool` | allow-listed tool name, or null |
 | `status` | `planned`, `unsupported`, `ok`, `error`, `rejected` |
@@ -331,7 +374,7 @@ appends one line per request and does not rotate the file; add logrotate:
 ## 5. Nginx (recommended, not applied by this change)
 
 The endpoints have **no authentication** of their own. They are same-origin
-site APIs, like `/api/chat`, and can enqueue CPU work (primer design, Metabuli),
+site APIs, like `/api/chat`, and can enqueue CPU work (primer design, Identify),
 so rate-limit them at the edge. The existing `/api/` prefix already proxies to
 `:5000`; add exact-match blocks next to `location = /api/chat`:
 
@@ -418,14 +461,14 @@ node --check docs/lib/ai-assistant.js
 ```
 
 Dummy-Flask integration test (no live services; `requests.post` mocked for
-design/Metabuli/knowledge; temp SQLite + temp audit log):
+design/Identify/knowledge; temp SQLite + temp audit log):
 
 - unsupported plan → `task_type=unsupported`, `requires_confirmation=false`, message points to `/api/chat`;
 - species plan/run → matched `Cucumber mosaic virus`, primer counts `{PCR:1,qPCR:1}`, recommendations `{PASS:1,RECOMMENDED:1}`;
 - run without `confirm:true` → 400; second run of the same plan → 409; expired plan → 410;
 - `params: {"url": "http://evil"}` → 400 `unsupported_params`;
 - primer design run → multipart field `fasta`, form `mode=PCR`, 5 pairs, 250–1000 bp; job id returned;
-- Metabuli run → multipart field `file`; job id returned;
+- Identify run → multipart field `file`; job id returned;
 - knowledge run → `POST http://127.0.0.1:5002/query` with `{query, top_k}`; citation count returned;
 - `ai_log.jsonl` contained plan + run lines with `prompt_sha256`, and **no FASTA sentinel / header**;
 - `/api/agent/health` and `/api/agent/log` returned the expected summary/tail.

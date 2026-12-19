@@ -1,0 +1,12 @@
+[Unit]
+Description=PlantVirusDB VGV job service listening socket
+Before=vgv-jobs.service
+
+[Socket]
+ListenStream=127.0.0.1:8072
+Accept=no
+NoDelay=true
+Backlog=128
+
+[Install]
+WantedBy=sockets.target

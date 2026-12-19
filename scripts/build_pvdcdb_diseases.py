@@ -87,6 +87,7 @@ def main():
                 if x not in cur["s"] and len(cur["s"]) < 4:
                     cur["s"].append(x)
             cur["nh"] = max(cur["nh"], int(d.get("host_count") or 0))
+            cur["nv"] = max(cur.get("nv", 0), int(d.get("virus_count") or 0))
             continue
         kept[k] = {
             "id": d["public_id"],
@@ -94,6 +95,9 @@ def main():
             "v": vs[:4],
             "s": ss[:4],
             "nh": int(d.get("host_count") or 0),
+            # 2026-12-02: PVDCDB 声明的关联病毒总数（v 仅保留前 4 个做展示）。
+            # 前端用它区分「病毒特异病名」与「寄主-症状通名」。
+            "nv": int(d.get("virus_count") or 0),
         }
     out = list(kept.values())
 
@@ -142,6 +146,7 @@ def main():
                 if sym not in keep["s"] and len(keep["s"]) < 6:
                     keep["s"].append(sym)
             keep["nh"] = max(keep["nh"], other["nh"])
+            keep["nv"] = max(keep.get("nv", 0), other.get("nv", 0))
         if alt:
             keep["alt"] = alt[:4]
         merged_rows.append(keep)

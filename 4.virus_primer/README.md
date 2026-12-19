@@ -1,6 +1,6 @@
 # 4. Virus Primer — 植物病毒诊断引物数据库与设计平台
 
-> 全自动五阶段引物设计流水线 + Flask Web 服务 + 在线引物设计。当前发布批次 **103,642 对设计引物，覆盖 4,789 个植物病毒物种**（2026-06-30 设计快照含 103,642 对；**2026-10-16 已在本地以修复版 step3 完成全量验证并经 step4 合库上线**：按 (物种, Fwd, Rev) 去重后 **83,830 对 / 4,789 物种 / 50 科**，RECOMMENDED 66,891 / USABLE 15,345 / NOT_RECOMMENDED 1,594，旧线上库已备份为 primer_database.db.bak_premerge_20261016）。
+> 全自动五阶段引物设计流水线 + Flask Web 服务 + 在线引物设计。当前发布批次 **103,642 对设计引物，覆盖 4,789 个植物病毒物种**（2026-06-30 设计快照含 103,642 对；**2026-10-16 已在本地以修复版 step3 完成全量验证并经 step4 合库上线**：按 (物种, Fwd, Rev) 去重后 **83,830 对 / 4,789 物种 / 50 科**，历史线上库含评分/推荐等级，但其 validation 表未随本发布包提供（当前 TSV 全行 Validation_Status=not_in_release），不可从本包复算；旧线上库已备份为 primer_database.db.bak_premerge_20261016）。
 >
 > **2026-11-24 补 LAMP 类型**：逐物种设计 **21,740 套六引物组 / 5,353 个 ICTV 种**
 > （Ref 口径 4,726 种的 99.8%；服务器 Full 口径 5,406 种的 99.0%），
@@ -84,7 +84,7 @@ flowchart TB
 | 设计引擎分布 | Olivar 37,696 / Tiled_Primer3 27,661 / Primer3 18,101 / Primer3_qPCR 14,006 / varVAMP_tiled 3,563 / varVAMP 2,615 / LAMP 批量 21,740 |
 
 > **当前线上库（2026-10-16 合库验证后）**：83,830 对去重引物 — TILED 49,165 / PCR 18,089 / qPCR 13,961 / DEGENERATE 2,615；
-> 验证 RECOMMENDED 66,891 / USABLE 15,345 / NOT_RECOMMENDED 1,594。上表为 2026-06-30 设计快照（去重前）。
+> 本发布包不含 step3 validation 表（TSV 全行 Validation_Status=not_in_release）；历史线上库的推荐等级不可从本包复算。上表为 2026-06-30 设计快照（去重前）。
 
 ### 当前发布数据说明（重要）
 
@@ -261,7 +261,9 @@ Flask 全功能 Web 应用，Bootstrap 5 前端。
 | `/api/stats` | GET | API | 数据库统计 |
 | `/api/taxonomy` | GET | API | 分类学树 |
 | `/api/download/<format>` | GET | API | 程序化下载 |
-| `/primers/design` | GET/POST | 在线设计 | PCR / qPCR / LAMP / 简并 / 平铺，上传 FASTA 或选择物种 |
+| `/primers/design` | GET/POST | 在线设计 | PCR / qPCR / LAMP / 简并 / 平铺 / 共识，上传 FASTA 或选择物种 |
+| `/primers/vhir` | GET/POST | VHIRPrimerLab 完整应用 | Design / Pick by gene / Check my primers |
+| `/primers/consensus` | GET | 重定向 | 302 → `/primers/vhir` |
 | `/primers/design/status/<job_id>` | GET | API | 设计任务状态查询 |
 
 ---
@@ -288,7 +290,7 @@ sequenceDiagram
     Web-->>User: 交互式结果表 + 下载
 ```
 
-**支持五种模式**:
+**支持六种模式**:
 | 模式 | 说明 | 产物 |
 |:-----|:-----|:-----|
 | PCR | 标准 PCR 引物对 | 1 对引物，250-1000bp |
@@ -296,6 +298,47 @@ sequenceDiagram
 | **LAMP** | **六引物组（lamp_core，修正 B3/LF 方向）** | **F3/B3/FIP/BIP + 可选 LF/LB，120-220bp** |
 | Degenerate | 简并引物 (varVAMP) | 多序列比对保守区简并 |
 | Tiled | 全基因组平铺 (Olivar) | 多对重叠扩增子 |
+| **Consensus** | **共识引物 (VHIRPrimerLab)** | **双池平铺扩增子，逐序列校验 3′ 错配，支持 IUPAC 简并** |
+
+> Consensus 模式依赖外部 GPL-3.0 工具 VHIRPrimerLab，独立 venv 子进程调用，
+> 不并入本仓库源码。解释器默认 `/opt/plant_virus_db/vhirprimerlab-venv/bin/python`，
+> 可用 `PVDB_VHIR_PYTHON` 覆盖；超时 `PVDB_VHIR_TIMEOUT`（默认 900s）。
+> 页面上的 `Amplicons` = 扩增子数量，产物长度由基因组长度自动分配，
+> `Prod Min/Max` 在该模式下不生效。
+
+### VHIRPrimerLab 完整应用（`/primers/vhir`）
+
+`static/vhir.html` 复刻上游 Web App 的三条工作流，全部调用服务器端 VHIRPrimerLab CLI
+（GPL-3.0 外部 venv；未复制其前端/WASM 代码）：
+
+| 工作流 | CLI 模式 | 说明 |
+|:-----|:-----|:-----|
+| Design primers | `-n` / `--region` | 全基因组双池平铺；Advanced 可切到指定区间（primer3 区间设计） |
+| Pick by gene | `--tile-region` | 选已知物种 / NCBI 注释 / GenBank，点击基因后按 `--amplicon-len` 平铺；支持 “Find the best match” |
+| Check my primers | `check --primers` | 已有引物对逐序列校验，输出 check.tsv；支持 CSV/TSV/XLSX |
+
+- 完整参数：`reference_id`、Tm/GC/长度、错配与 3′ 窗口、简并、reaction conditions、
+  background FASTA、aligner；Basic 只暴露推荐默认值。
+- 结果：双池覆盖图、扩增子/校验表，以及 `primers.tsv` / `amplicons.tsv` / `pairs.tsv` /
+  `scheme.bed` / `check.tsv` / `report.txt` / `alignment.fasta` 原始文件下载。
+- API：`/api/vhir/submit|status/<id>|results/<id>|download/<id>/<file>`、
+  `/api/vhir/species`、`/api/vhir/species-fasta/<name>`、
+  `/api/vhir/ncbi?q=`、`/api/vhir/ncbi/<acc>`、`/api/vhir/genbank`、
+  `/api/vhir/best-match`、`/api/vhir/primers-parse`
+  （GenBank 解析 + 磁盘缓存；best-match 用 21-mer 包含度排序）。
+- 限额：≤500 条序列、≤35 kb/条、≤200 amplicons、background ≤10 Mb。
+- 部署：`deploy_prod.sh` 额外上传 `vhir_routes.py`、`static/vhir.html`、
+  `static/vhir_example.fasta`。
+
+#### 官方浏览器内构建镜像（`/tools/vhir-app/`）
+
+- `docs/tools/vhir-app/` 是上游 GitHub Pages `/VHIRPrimerLab/app/` 的**逐字节镜像**
+  （41 个文件，23 MB：Pyodide 0.27.7、Biopython/numpy/micropip/packaging、
+  MAFFT wasm、primer3 与 vhirprimerlab wheel），未做修改。
+- 首次打开约加载 20 MB 工具；序列完全在浏览器内处理，不上传。
+- 许可与来源：同目录 `LICENSE`（GPL-3.0-or-later）与 `SOURCE.md`
+  （上游 commit `737bd84`，源码/构建说明链接）。
+- 与 `/primers/vhir` 的关系：后者是本站自写的服务器端实现，两者互相独立。
 
 ---
 
