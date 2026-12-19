@@ -168,7 +168,7 @@ html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
 </head>
 <body class="resources-suite">
 <main id="main" class="pv-help">
-<script src="/lib/site-nav.js?v=a94d7814c216"></script>
+<script src="/lib/site-nav.js?v=3eafaa12c6e4"></script>
 
 <header class="resource-head">
   <h1 data-i18n="Help &amp; Documentation|帮助文档">Help &amp; Documentation</h1>
@@ -950,7 +950,7 @@ html:not([data-pvdb-admin="1"]) .admin-only{display:none!important}
   </table>
   <p>The activity table is a <b>seed</b>, not a complete activity database. Only sentences that explicitly pair an endpoint with a numeric value are admitted; the current release contains 76 such rows from the curated snippets (68 plant-virus scope), of which the remainder stay in the not-extracted audit pending full-text extraction. Alongside the compound layer, this release also carries a <b>target layer</b> (<code>PVDB-T</code>, 48,795 entities merged from the UniProt atlas and RVPSD models, <a href="/api/v1/chem/targets">/api/v1/chem/targets</a>), and <b>disease entities</b> (<code>PVDB-D</code>: 469 candidate names, 10,830 raw co-occurrence links; after rule gating and a 364-link manual review, the published layer is <b>512 curated links across 379 diseases</b> (211 base manually reviewed + 248 EPPO datasheet official common names, plus PlantPAD/PVDCDB merges) — supported-tier precision 88.9%, candidate tier 28.5%, 10,466 links rejected) and a <b>control/detection layer</b> (12 method categories, all 12 evidenced; 7,649 records: EPPO datasheet quotes and official quarantine statuses fill the seven previously-empty management categories — quarantine 154, pathway risk 128, certification 65, inspection 52, visual inspection 29, sampling 23, diagnostic protocols 10 — always labelled official_status / datasheet_quote / design-only / quote-supported / keyword-unverified), an <b>immunity-inducer layer</b> (50 inducer entities / 79 inducer×virus records cleaned from the in-house Excel, with canonical virus names, structured doses, efficacy snippets and mechanism tags; the 27 inducer entities absent from the curated compound list are imported into the compound table as <code>entry_kind=immunity_inducer</code>, PVDB-C01671–01697, so the table now totals 1,697 entries; efficacy values come from literature sentences, not measured tables), a <b>compound–target relation layer</b> (5,655 ChEMBL-imported virus-organism relations, 260 of them plant-virus organisms; note: ChEMBL holds no protein-level plant-virus targets, so the compound→PVDB-T→structure join does not close and this is reported as a data fact, not patched over), and a <b>compound-literature co-occurrence layer</b> (33,325-paper corpus scan; 1,199 matched papers, 986 new compound×virus pairs beyond the curated layer, 336 abstract-level activity hits), and four <b>literature-mining layers</b> — vector transmission (866 published edges), host associations (600 published edges), quantified yield-loss claims (167 published), and host resistance claims (1,225 extracted → 412 published after the directional gate) — each rule-extracted with the full source sentence and DOI/PMID, tiered (supported/candidate), and manually audited (40-row stratified samples per layer: 90% / 82.5% / 92.5% / 90% strict-true precision; audits in <code>docs/data/literature_mining_audit.json</code>; resistance-layer precision 90%). The sentence-level browser is at <a href="/litmin/">/litmin/</a>. The activity table now totals 1,041 rows (76 curated snippets + 965 full-text/abstract extractions over the 1,195 source papers, including 32 percent-range rows admitted by the rescue pass), all marked unverified. A separate qualitative layer records 449 valueless activity claims (compound x virus, with evidence sentence, unverified) that fail the numeric gate. API: <a href="/api/v1/chem/stats">/api/v1/chem/stats</a>, <a href="/api/v1/chem/compounds">/api/v1/chem/compounds</a>, <a href="/api/v1/chem/compounds/{id}">/api/v1/chem/compounds/{id}</a>, <a href="/api/v1/chem/similar">/api/v1/chem/similar</a> (Morgan r=2/2048 Tanimoto), <a href="/api/v1/chem/targets">/api/v1/chem/targets</a>, <a href="/api/v1/chem/inducers">/api/v1/chem/inducers</a>, <a href="/api/v1/chem/literature">/api/v1/chem/literature</a>.</p>
 
-  <p style="margin-top:22px"><a href="/statistics/coverage/">← Coverage matrix</a> · <a href="/statistics/">Statistics →</a> · <a href="/evidence/">Evidence beta →</a></p>
+  <p style="margin-top:22px"><a href="/statistics/coverage/">← Coverage matrix</a> · <a href="/statistics/" data-i18n="Statistics →|统计 →">Statistics →</a> · <a href="/evidence/">Evidence beta →</a></p>
 
 
 
@@ -1087,9 +1087,9 @@ fetch('/reference/data/site_stats.json').then(function(r){return r.json()}).then
   });
 })();
 </script>
-<script src="/lib/ai-assistant.js?v=c32d37398910" data-context="hub" defer></script>
+<script src="/lib/ai-assistant.js?v=71d487672b79" data-context="hub" defer></script>
 <p style="max-width:1100px;margin:1.2rem auto;padding:0 1rem;font-size:.95rem">中文用户：<a href="/help/tutorial-zh.html">《从零开始：植物病毒数据库中文教程》</a>（术语表 / 常见任务 / FAQ）</p>
 </main>
-<script src="/lib/page-copilot.js?v=897f529f6a1e" defer></script>
+<script src="/lib/page-copilot.js?v=46b9657269c6" defer></script>
 </body>
 </html>

@@ -3,10 +3,10 @@
 # Backup -> push (tar over ssh) -> regenerate pre-compressed variants ->
 # verify compressed consistency + manifest -> per-file md5 readback verify.
 # Usage: bash scripts/deploy_site.sh <manifest.txt>   (one src/web/site/ relative path per line)
-set -uo pipefail
+set -euo pipefail
 HOST="${PVDB_SSH_HOST:-root@39.106.101.94}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-DOCS="$REPO/docs"
+DOCS="$REPO/src/web/site"
 MANIFEST="$1"
 if [ ! -f "$MANIFEST" ]; then echo "manifest missing: $MANIFEST"; exit 1; fi
 # 0) local preflight: manifest-static.json must match docs files before deploy.
@@ -17,35 +17,46 @@ if [ "${PVDB_SKIP_STATIC_CHECK:-0}" != "1" ] && [ -f "$DOCS/manifest-static.json
       echo "[FAIL] static manifest check failed; run scripts/build_static_manifest.py and commit src/web/site/manifest-static.json"; exit 1; }
   fi
 fi
-STAMP=$(date +%Y%m%d_%H%M)
+REMOTE_SITE=$(ssh "$HOST" 'cd /opt/plant_virus_db/plant_virus_db_pipeline || exit 1
+  for site in src/web/site docs; do
+    if [ -f "$site/index.html" ]; then echo "$site"; exit 0; fi
+  done
+  exit 1')
+case "$REMOTE_SITE" in
+  src/web/site|docs) ;;
+  *) echo "[FAIL] unknown remote site"; exit 1 ;;
+esac
+STAMP=$(date +%Y%m%d_%H%M%S)
 # 1) server-side backup of files that already exist (ignore the not-yet-existing ones)
-tar -czf _deploy_push.tar.gz -C "$DOCS" -T "$MANIFEST" 2>/dev/null || true
+tar -czf _deploy_push.tar.gz -C "$DOCS" -T "$MANIFEST"
+scp -q "$MANIFEST" "$HOST:/tmp/pvdb_manifest.txt" || { echo "manifest upload failed"; exit 1; }
 scp -q _deploy_push.tar.gz "$HOST:/tmp/pvdb_deploy.tar.gz"
-ssh "$HOST" bash -s "$STAMP" <<'REMOTE'
+ssh "$HOST" bash -s "$STAMP" "$REMOTE_SITE" <<'REMOTE'
+set -eu
 STAMP="$1"
-cd /opt/plant_virus_db/plant_virus_db_pipeline/src/web/site
-while IFS= read -r f; do
+cd "/opt/plant_virus_db/plant_virus_db_pipeline/$2"
+while IFS= read -r f || [ -n "$f" ]; do
   if [ -f "$f" ]; then echo "$f"; fi
-done > /tmp/pvdb_manifest_existing.txt
-tar --ignore-failed-read -czf "/opt/backups/manifest_backup_$STAMP.tar.gz" -T /tmp/pvdb_manifest_existing.txt
+done < /tmp/pvdb_manifest.txt > /tmp/pvdb_manifest_existing.txt
+tar -czf "/opt/backups/manifest_backup_$STAMP.tar.gz" -T /tmp/pvdb_manifest_existing.txt
 REMOTE
 echo "[backup] manifest_backup_$STAMP.tar.gz"
 # 2) push
-scp -q "$MANIFEST" "$HOST:/tmp/pvdb_manifest.txt" || { echo "manifest upload failed"; exit 1; }
-ssh "$HOST" "cd /opt/plant_virus_db/plant_virus_db_pipeline/src/web/site && tar -xzf /tmp/pvdb_deploy.tar.gz"
+ssh "$HOST" "cd /opt/plant_virus_db/plant_virus_db_pipeline/$REMOTE_SITE && tar -xzf /tmp/pvdb_deploy.tar.gz"
 echo "[push] $(wc -l < "$MANIFEST") files"
 # 2b) regenerate nginx pre-compressed variants. gzip_static is preferred over the
 # source file, so a stale .gz silently serves old data to browsers that send
 # Accept-Encoding: gzip (all of them) even after the .json itself is updated.
-ssh "$HOST" bash -s <<'REMOTE'
-cd /opt/plant_virus_db/plant_virus_db_pipeline/src/web/site
-while IFS= read -r f; do
+ssh "$HOST" bash -s "$REMOTE_SITE" <<'REMOTE'
+set -eu
+cd "/opt/plant_virus_db/plant_virus_db_pipeline/$1"
+while IFS= read -r f || [ -n "$f" ]; do
   [ -f "$f" ] || continue
   case "$f" in
-    *.json|*.js|*.css|*.html|*.svg|*.xml|*.txt|*.tsv)
-      gzip -9 -c "$f" > "$f.gz.tmp" && mv "$f.gz.tmp" "$f.gz"
+    *.json|*.js|*.mjs|*.css|*.htm|*.html|*.svg|*.xml|*.txt|*.tsv)
+      gzip -9 -c "$f" > "$f.gz.tmp"; mv "$f.gz.tmp" "$f.gz"
       if command -v brotli >/dev/null 2>&1; then
-        brotli -q 11 -c "$f" > "$f.br.tmp" && mv "$f.br.tmp" "$f.br"
+        brotli -q 11 -c "$f" > "$f.br.tmp"; mv "$f.br.tmp" "$f.br"
       fi
       ;;
   esac
@@ -53,9 +64,9 @@ done < /tmp/pvdb_manifest.txt
 REMOTE
 echo "[compress] gzip/brotli variants regenerated"
 # 2c) verify pre-compressed variants decode back to the exact source bytes.
-ssh "$HOST" bash -s <<'REMOTE'
-set -u
-cd /opt/plant_virus_db/plant_virus_db_pipeline/src/web/site
+ssh "$HOST" bash -s "$REMOTE_SITE" <<'REMOTE'
+set -eu
+cd "/opt/plant_virus_db/plant_virus_db_pipeline/$1"
 python3 - <<'PY'
 import gzip, hashlib, os, shutil, subprocess, sys
 from pathlib import Path
@@ -105,26 +116,23 @@ if errors:
 print("[verify compress] %d variants decode to source sha256" % checked)
 PY
 REMOTE
-COMPRESS_RC=$?
-if [ "$COMPRESS_RC" != "0" ]; then echo "[FAIL] pre-compressed consistency check failed"; exit 1; fi
 # 2d) rebuild and verify the production static manifest when the scripts are present.
-ssh "$HOST" bash -s <<'REMOTE'
-set -u
+ssh "$HOST" bash -s "$REMOTE_SITE" <<'REMOTE'
+set -eu
+SITE="$1"
 cd /opt/plant_virus_db/plant_virus_db_pipeline
 if [ -f scripts/build_static_manifest.py ] && [ -f scripts/verify_static_assets.py ]; then
-  python3 scripts/build_static_manifest.py --docs docs --out src/web/site/manifest-static.json || exit 1
-  python3 scripts/verify_static_assets.py --docs docs --manifest src/web/site/manifest-static.json --no-html || exit 1
+  python3 scripts/build_static_manifest.py --docs "$SITE" --out "$SITE/manifest-static.json" || exit 1
+  python3 scripts/verify_static_assets.py --docs "$SITE" --manifest "$SITE/manifest-static.json" --no-html || exit 1
   echo "[manifest] production manifest rebuilt and verified"
 fi
 REMOTE
-MANIFEST_RC=$?
-if [ "$MANIFEST_RC" != "0" ]; then echo "[FAIL] production manifest rebuild/verify failed"; exit 1; fi
 # 3) readback verify
 FAIL=0
-while IFS= read -r f; do
+while IFS= read -r f || [ -n "$f" ]; do
   if [ -f "$DOCS/$f" ]; then
     l=$(md5sum "$DOCS/$f" | cut -d" " -f1)
-    r=$(ssh "$HOST" "md5sum /opt/plant_virus_db/plant_virus_db_pipeline/src/web/site/$f" 2>/dev/null | cut -d" " -f1)
+    r=$(ssh -n "$HOST" "md5sum /opt/plant_virus_db/plant_virus_db_pipeline/$REMOTE_SITE/$(printf '%q' "$f")" | cut -d" " -f1)
     if [ "$l" != "$r" ]; then echo "[FAIL md5] $f"; FAIL=1; fi
   fi
 done < "$MANIFEST"

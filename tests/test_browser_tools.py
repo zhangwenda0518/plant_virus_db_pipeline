@@ -9,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "src/web/site"
-CATALOG = DOCS / "data" / "browser_tools.json"
+DATA = ROOT / "data" / "site"
+CATALOG = DATA / "browser_tools.json"
 JS = DOCS / "lib" / "local-workbench.js"
 PAGE = DOCS / "local-workbench.html"
 
@@ -163,7 +164,7 @@ def test_local_browser_tool_registry_and_display(tmp_path):
                          task_store=TaskStore(str(tmp_path / "tasks.db")))
     tool = reg.get("local_browser_tool")
     assert tool is not None and tool.read_only is False and tool.idempotent is False
-    assert len(reg.names()) == 37
+    assert len(reg.names()) == 43
 
     nl = chr(10)
     fasta = ">a" + nl + "ACGT" + nl + ">b" + nl + "ACGA" + nl
@@ -247,7 +248,7 @@ const wb = require(process.argv[1]);
 
 
 def test_browser_runner_manifest_matches_bridge():
-    manifest = json.loads((DOCS / "data" / "browser_tool_runners.json").read_text(encoding="utf-8"))
+    manifest = json.loads((DATA / "browser_tool_runners.json").read_text(encoding="utf-8"))
     assert manifest["schema"] == "pvdb-browser-runners/1"
     assert set(manifest["tools"]) == {"sdt", "phylo", "consensus", "walrus", "docking"}
     for tool, entry in manifest["tools"].items():

@@ -1,6 +1,7 @@
 """Local privacy contracts only: temporary SQLite, fabricated task metadata, no workers."""
 from pathlib import Path
 import ast
+import importlib.util
 import sys
 
 from flask import Flask, Response, request
@@ -15,7 +16,19 @@ import pvdb_jobs as registry
 import pvdb_sso as identity
 import task_center as center
 import job_privacy as policy
-import store
+
+
+def _load_test_module(name, path):
+    """Load a file explicitly so same-named service modules cannot leak in."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+store = _load_test_module("_pvdb_vgv_store_privacy_test", ROOT / "src/web/tools/vgv_jobs/store.py")
 
 GUEST = 'g_' + 'a'*32
 PERSON = 'test-account'

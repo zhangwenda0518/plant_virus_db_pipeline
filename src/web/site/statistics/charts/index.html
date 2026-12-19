@@ -36,7 +36,7 @@ footer{max-width:1500px;margin:0 auto;padding:0 20px 26px;font-size:11.5px;color
   <h1 data-i18n="Coverage charts|覆盖统计图">Coverage charts</h1>
   <p data-i18n="Compare completeness, evidence quality and sequence depth using the coverage matrix snapshot.|基于覆盖矩阵的同一份快照，比较数据完整度、证据质量和序列深度。">Compare completeness, evidence quality and sequence depth using the coverage matrix snapshot.</p>
 </header>
-<nav class="subtabs" aria-label="Statistics and coverage views">
+<nav class="subtabs" aria-label="Statistics and coverage views" data-i18n-aria="Statistics and coverage views|统计与覆盖视图">
   <a href="/statistics/" data-i18n="Platform statistics|平台统计">Platform statistics</a>
   <a href="/statistics/coverage/" data-i18n="Coverage matrix|覆盖矩阵">Coverage matrix</a>
   <a href="/statistics/charts/" class="on" aria-current="page" data-i18n="Coverage charts|覆盖统计图">Coverage charts</a>
@@ -46,43 +46,43 @@ footer{max-width:1500px;margin:0 auto;padding:0 20px 26px;font-size:11.5px;color
 
 <main class="wrap">
   <div class="stats-tools">
-    <div class="meta" id="chart-note">Loading snapshot…</div>
+    <div class="meta" id="chart-note" data-i18n="Loading snapshot…|正在载入快照…">Loading snapshot…</div>
   </div>
 <div class="chartgrid">
       <div class="chart-cell">
         <h3 data-i18n="Official species vs pending records|官方物种 vs 待归并记录">Official species vs pending records</h3>
         <p data-i18n="ICTV MSL41 species compared with the remaining records.|ICTV MSL41 物种与其余记录分层对比。">ICTV MSL41 species compared with the remaining records.</p>
-        <div class="chartbox"><canvas id="ch-layers" role="img" aria-label="Coverage by layer"></canvas></div>
+        <div class="chartbox"><canvas id="ch-layers" role="img" aria-label="Coverage by layer" data-i18n-aria="Coverage by layer|各数据层覆盖度"></canvas></div>
       </div>
       <div class="chart-cell">
         <h3 data-i18n="How many dimensions are missing|缺失维度分布">How many dimensions are missing</h3>
         <p data-i18n="Species grouped by the number of empty dimensions (of ten).|按十个维度中缺失的个数分组。">Species grouped by the number of empty dimensions (of ten).</p>
-        <div class="chartbox"><canvas id="ch-missing" role="img" aria-label="Missing dimension distribution"></canvas></div>
+        <div class="chartbox"><canvas id="ch-missing" role="img" aria-label="Missing dimension distribution" data-i18n-aria="Missing dimension distribution|缺失维度分布"></canvas></div>
       </div>
       <div class="chart-cell">
         <h3 data-i18n="Core completeness|核心完整度">Core completeness</h3>
         <p data-i18n="Species by how many of four core resources are present: full-length sequence, complete genome, host and structure.|按四项核心资源（全长序列、完整基因组、宿主、结构）中已有几项分组。">Species by how many of four core resources are present: full-length sequence, complete genome, host and structure.</p>
-        <div class="chartbox"><canvas id="ch-completeness" role="img" aria-label="Core completeness distribution"></canvas></div>
+        <div class="chartbox"><canvas id="ch-completeness" role="img" aria-label="Core completeness distribution" data-i18n-aria="Core completeness distribution|核心完整度分布"></canvas></div>
       </div>
       <div class="chart-cell">
         <h3 data-i18n="Curation density|策展密度">Curation density</h3>
         <p data-i18n="Species by how many of four curation layers are present: DPV, photo, local literature and resolved vector taxon.|按四项策展层（DPV、照片、本地文献、真实介体分类单元）中已有几项分组。">Species by how many of four curation layers are present: DPV, photo, local literature and resolved vector taxon.</p>
-        <div class="chartbox"><canvas id="ch-curation" role="img" aria-label="Curation density distribution"></canvas></div>
+        <div class="chartbox"><canvas id="ch-curation" role="img" aria-label="Curation density distribution" data-i18n-aria="Curation density distribution|策展密度分布"></canvas></div>
       </div>
       <div class="chart-cell">
         <h3 data-i18n="Evidence confidence|证据置信度">Evidence confidence</h3>
         <p data-i18n="Established / probable / contested / unknown per dimension.|各维度的确证 / 可能 / 存疑 / 未知。">Established / probable / contested / unknown per dimension.</p>
-        <div class="chartbox"><canvas id="ch-confidence" role="img" aria-label="Evidence confidence by dimension"></canvas></div>
+        <div class="chartbox"><canvas id="ch-confidence" role="img" aria-label="Evidence confidence by dimension" data-i18n-aria="Evidence confidence by dimension|各维度证据置信度"></canvas></div>
       </div>
       <div class="chart-cell">
         <h3 data-i18n="Sequence depth|序列深度分布">Sequence depth</h3>
         <p data-i18n="Species by number of full-length sequence records.|按全长序列记录数分布。">Species by number of full-length sequence records.</p>
-        <div class="chartbox"><canvas id="ch-buckets" role="img" aria-label="Sequence record buckets"></canvas></div>
+        <div class="chartbox"><canvas id="ch-buckets" role="img" aria-label="Sequence record buckets" data-i18n-aria="Sequence record buckets|序列记录分桶"></canvas></div>
       </div>
       <div class="chart-cell">
         <h3 data-i18n="Records vs coverage|记录数 vs 覆盖维度">Records vs coverage</h3>
         <p data-i18n="Does sequence depth predict breadth? Log x-axis, one point per species.|序列多是否覆盖广？对数横轴，一点一物种。">Does sequence depth predict breadth? Log x-axis, one point per species.</p>
-        <div class="chartbox tall"><canvas id="ch-scatter" role="img" aria-label="Sequence records versus dimensions covered"></canvas></div>
+        <div class="chartbox tall"><canvas id="ch-scatter" role="img" aria-label="Sequence records versus dimensions covered" data-i18n-aria="Sequence records versus dimensions covered|序列记录数与覆盖维度数"></canvas></div>
       </div>
     </div>
   <p class="notes" data-i18n="Hover a bar for its value · click a bar to open the matrix filtered by that gap · click a point to search that species. All seven plots read the same coverage_summary.json / coverage_matrix.json as the matrix.|悬停查看数值，点击柱形按相应缺口筛选矩阵，点击散点搜索物种。七张图和矩阵都读取 coverage_summary.json 与 coverage_matrix.json。">Hover a bar for its value · click a bar to open the matrix filtered by that gap · click a point to search that species. All seven plots read the same coverage_summary.json / coverage_matrix.json as the matrix.</p>
@@ -92,8 +92,8 @@ footer{max-width:1500px;margin:0 auto;padding:0 20px 26px;font-size:11.5px;color
 <footer>
   <a href="/statistics/coverage/">Coverage matrix</a> ·
   <a href="/statistics/overview/">Dataset overview</a> ·
-  <a href="/numbers/">Numbers ledger</a> ·
-  <a href="/data/coverage_summary.json">coverage_summary.json</a>
+  <a href="/numbers/" data-i18n="Numbers ledger|数字台账">Numbers ledger</a> ·
+  <a href="/data/coverage_summary.json" translate="no">coverage_summary.json</a>
 </footer>
 
 <script src="/lib/chart.umd.min.js?v=20261123"></script>

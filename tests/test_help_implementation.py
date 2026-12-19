@@ -89,7 +89,7 @@ def test_help_index_head_and_markup_integrity() -> None:
     duplicates = sorted({i for i in ids if ids.count(i) > 1})
     assert not duplicates, f"duplicate ids: {duplicates}"
     canonical = soup.find("link", rel="canonical")
-    assert canonical and canonical.get("href") == "https://39.106.101.94/help/"
+    assert canonical and canonical.get("href") == "https://plantvirusdb.top/help/"
     icons = soup.find_all("link", rel=lambda v: bool(v) and "icon" in v)
     assert len(icons) == 1 and icons[0].get("href") == "/favicon.svg"
 
@@ -109,11 +109,11 @@ def test_implementation_head_metadata() -> None:
     assert len(icons) == 1, "favicon link must be exactly 1"
     assert '<link rel="icon" type="image/svg+xml" href="/favicon.svg">' in head
 
-    assert '<link rel="canonical" href="https://39.106.101.94/help/implementation.html">' in html
+    assert '<link rel="canonical" href="https://plantvirusdb.top/help/implementation.html">' in html
     assert len(re.findall(r'name="description"', head)) == 1
     for prop in ("og:title", "og:description", "og:url"):
         assert 'property="%s"' % prop in head
-    assert 'property="og:url" content="https://39.106.101.94/help/implementation.html"' in head
+    assert 'property="og:url" content="https://plantvirusdb.top/help/implementation.html"' in head
     assert '<meta name="twitter:card"' in head
 
     assert "Implementation &amp; Architecture — Plant Virus DB" in head

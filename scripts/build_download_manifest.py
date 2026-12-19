@@ -185,9 +185,16 @@ def _infer_format(href: str) -> str:
     }.get(ext, "")
 
 
+def _asset_path(docs_root: Path, rel: str) -> Path:
+    if (docs_root.parts[-3:] == ('src', 'web', 'site') and rel.startswith('data/')
+            and '..' not in Path(rel).parts and not (docs_root / 'data').exists()):
+        return docs_root.parents[2] / 'data' / 'site' / Path(*Path(rel).parts[1:])
+    return docs_root / rel
+
+
 def read_data_version(docs_root: Path) -> Dict[str, Any]:
     """Parse data/site/DATA_VERSION into a compact deterministic mapping."""
-    path = docs_root / "data" / "DATA_VERSION"
+    path = _asset_path(docs_root, "data/DATA_VERSION")
     kv: Dict[str, str] = {}
     try:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -228,6 +235,8 @@ def resolve_local(href: Optional[str], docs_root: Path) -> Optional[Path]:
     if not path:
         return None
     candidates: List[Path] = []
+    rel = path.lstrip("/")
+    candidates.append(_asset_path(docs_root, rel))
     if path.startswith("/reference/"):
         candidates.append(docs_root / path[len("/reference/"):].lstrip("/"))
     if path.startswith("/photos/data/"):
@@ -361,6 +370,36 @@ def build_manifest(docs_root: Path, html_path: Optional[Path] = None) -> Dict[st
     }
 
 
+def preserve_missing_metadata(manifest: Dict[str, Any], previous: Dict[str, Any]) -> Dict[str, Any]:
+    """Retain published size/hash metadata when optional binaries are absent.
+
+    Source checkouts legitimately omit large release artifacts.  The manifest
+    still records their published measurements, while any file that is present
+    is measured afresh so LF/CRLF checkout differences cannot leave stale hashes.
+    """
+    old: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    for resource in previous.get("resources", []):
+        title = resource.get("title") or ""
+        for entry in resource.get("files", []):
+            href = entry.get("href")
+            if href:
+                old[(title, href)] = entry
+    for resource in manifest.get("resources", []):
+        title = resource.get("title") or ""
+        for entry in resource.get("files", []):
+            if entry.get("size_bytes") is not None or entry.get("sha256") is not None:
+                continue
+            prior = old.get((title, entry.get("href") or ""))
+            if prior and prior.get("size_bytes") is not None:
+                entry["size_bytes"] = prior.get("size_bytes")
+                entry["sha256"] = prior.get("sha256")
+        files = resource.get("files") or []
+        if files:
+            resource["size_bytes"] = files[0].get("size_bytes")
+            resource["sha256"] = files[0].get("sha256")
+    return manifest
+
+
 def render_manifest(manifest: Dict[str, Any]) -> str:
     return json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
 
@@ -373,16 +412,28 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--html", default=None,
                         help="Override the download centre HTML path (default: <docs-root>/download.html)")
     parser.add_argument("--output", default=None,
-                        help="Override the output manifest path (default: <docs-root>/data/download_manifest.json)")
+                        help="Override the output manifest path (default: data/site/download_manifest.json)")
     parser.add_argument("--check", action="store_true",
                         help="Exit 1 if the existing manifest differs from the generated output")
     args = parser.parse_args(argv)
 
     docs_root = Path(args.docs_root)
     html_path = Path(args.html) if args.html else docs_root / "download.html"
-    out_path = Path(args.output) if args.output else docs_root / "data" / "download_manifest.json"
+    default_docs = (repo_root / "src/web/site").resolve()
+    if args.output:
+        out_path = Path(args.output)
+    elif docs_root.resolve() == default_docs:
+        out_path = repo_root / "data" / "site" / "download_manifest.json"
+    else:
+        out_path = docs_root / "data" / "download_manifest.json"
 
     manifest = build_manifest(docs_root, html_path=html_path)
+    if out_path.is_file():
+        try:
+            previous = json.loads(out_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            previous = {}
+        manifest = preserve_missing_metadata(manifest, previous)
     text = render_manifest(manifest)
 
     if args.check:

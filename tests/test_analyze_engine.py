@@ -10,9 +10,11 @@ synthetic FASTA so the background worker completes quickly.
 from __future__ import annotations
 
 import csv
+import importlib.util
 import hashlib
 import io
 import json
+import os
 import pathlib
 import random
 import sys
@@ -38,7 +40,8 @@ FIXED_TS = "2026-12-17T00:00:00Z"
 @pytest.fixture(scope="module")
 def tmv_fasta() -> str:
     fasta_path = ROOT / "data" / "site" / "Plant_Virus_Ref.fasta"
-    assert fasta_path.is_file(), "reference FASTA missing: %s" % fasta_path
+    if not fasta_path.is_file():
+        pytest.skip("release reference FASTA is not included in the Git checkout")
     seq = engine.fetch_fasta_sequence(fasta_path, "NC_001367.1")
     assert len(seq) == 6395, "TMV NC_001367.1 length changed: %d" % len(seq)
     wrapped = "\n".join(seq[i:i + 70] for i in range(0, len(seq), 70))
@@ -486,14 +489,70 @@ def test_parse_params_errors_and_tree_helpers(tmp_path):
 # Flask API tests (test_client + temporary jobs dir + tiny synthetic FASTA)
 # ---------------------------------------------------------------------------
 
+def _write_synthetic_site(root: pathlib.Path, seq: str) -> None:
+    """Write the small data contract used by the API fixture.
+
+    Production FASTA and curated datasets are release artifacts and are not
+    committed.  This API test checks routing, validation and job lifecycle,
+    so it uses a compact synthetic panel instead of depending on them.
+    """
+    site = root / "data" / "site"
+    site.mkdir(parents=True, exist_ok=True)
+    (site / "DATA_VERSION").write_text("VERSION=test-fixture\n", encoding="utf-8")
+    (site / "Plant_Virus_Ref.fasta").write_text(">SYN00000001\n" + seq + "\n", encoding="utf-8")
+    columns = [
+        "Accession", "Taxid", "Species_NCBI", "Species_ICTV", "Segment", "Length",
+        "Nuc_Completeness", "VMR_Family", "VMR_Genus", "VMR_Species",
+        "Species_Canonical", "Host", "Country", "Sequence_MD5", "Accession_Versioned",
+    ]
+    row = [
+        "SYN00000001", "", "Synthetic test virus", "Synthetic test virus", "", str(len(seq)),
+        "Complete", "", "", "Synthetic test virus", "Synthetic test virus",
+        "Synthetic host", "", "", "SYN00000001.1",
+    ]
+    (site / "Plant_Virus_Ref.Info.tsv").write_text(
+        "\t".join(columns) + "\n" + "\t".join(row) + "\n", encoding="utf-8"
+    )
+    (site / "virus_host_full.json").write_text('{"vtax": {}, "pairs": []}\n', encoding="utf-8")
+    (site / "relation_evidence.json").write_text('{"viruses": {}}\n', encoding="utf-8")
+    (site / "disease_layers_index.json").write_text(
+        '{"virus_index": {}, "diseases": {}, "name_map": {}}\n', encoding="utf-8"
+    )
+    (site / "virus_regulatory_status.json").write_text('[]\n', encoding="utf-8")
+    (site / "evidence.json").write_text('[]\n', encoding="utf-8")
+    (site / "virus_aliases.json").write_text('{"alias": {}, "canon": []}\n', encoding="utf-8")
+
+
 @pytest.fixture(scope="module")
 def client(tmp_path_factory):
-    flask = pytest.importorskip("flask")
-    import app as analyze_app  # noqa: F401  (module in tools/analyze_jobs via sys.path)
-    jobs_dir = tmp_path_factory.mktemp("analyze_api") / "jobs"
+    pytest.importorskip("flask")
+    # API fixtures run against a compact synthetic dataset, independent of
+    # release artifacts and of module order in the full test suite.
+    base = tmp_path_factory.mktemp("analyze_api")
+    seq = ("ACGT" * 80)
+    _write_synthetic_site(base / "repo", seq)
+    jobs_dir = base / "jobs"
+    old = {k: os.environ.get(k) for k in ("PVDB_ROOT", "PVDB_ANALYZE_CACHE", "PVDB_ANALYZE_JOBS")}
+    os.environ["PVDB_ROOT"] = str(base / "repo")
+    os.environ["PVDB_ANALYZE_CACHE"] = str(base / "cache")
+    os.environ["PVDB_ANALYZE_JOBS"] = str(jobs_dir)
+    app_path = ENGINE_DIR / "app.py"
+    spec = importlib.util.spec_from_file_location("_pvdb_analyze_jobs_app_test", app_path)
+    assert spec and spec.loader
+    analyze_app = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = analyze_app
+    spec.loader.exec_module(analyze_app)
     application = analyze_app.create_app(jobs_dir=str(jobs_dir))
     application.config["TESTING"] = True
-    return application.test_client(), jobs_dir
+    try:
+        yield application.test_client(), jobs_dir
+    finally:
+        sys.modules.pop(spec.name, None)
+        for key, value in old.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def _poll_job(client, job_id, timeout=30.0):

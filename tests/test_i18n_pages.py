@@ -10,15 +10,18 @@ from __future__ import annotations
 import functools
 import http.server
 import socket
+import posixpath
+import urllib.parse
 import subprocess
 import sys
 import threading
 from pathlib import Path
+import pathlib
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = "/,/features/,/taxa/,/control/,/photos/,/diseases/dossier.html"
+PAGES = "/,/features/,/taxa/,/control/,/photos/,/diseases/dossier.html,/help/output-formats.html,/help/parameter-wiki.html,/help/api-tools.html"
 
 
 def _free_port() -> int:
@@ -27,11 +30,30 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+class _SiteHandler(http.server.SimpleHTTPRequestHandler):
+    """Serve the static site plus its separately stored public data tree."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(ROOT / "src/web/site"), **kwargs)
+
+    def translate_path(self, path):
+        raw = urllib.parse.urlsplit(path).path
+        if raw == "/data" or raw.startswith("/data/"):
+            tail = urllib.parse.unquote(raw[5:].lstrip("/"))
+            parts = [p for p in posixpath.normpath(tail).split("/") if p not in ("", ".", "..")]
+            return str(ROOT / "data/site" / pathlib.Path(*parts))
+        return super().translate_path(path)
+
+
+class _QuietHandler(_SiteHandler):
+    def log_message(self, fmt, *args):
+        return
+
+
 @pytest.fixture()
 def static_server():
     port = _free_port()
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT / "src/web/site"))
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), _QuietHandler)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     try:

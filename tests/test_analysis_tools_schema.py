@@ -45,15 +45,15 @@ UNCLOSED_I18N = re.compile(r'data-i18n="[^"\n]*<')
 GENERATED = {
     "parameter-wiki": {
         "path": HELP_DIR / "parameter-wiki.html",
-        "canonical": "https://39.106.101.94/help/parameter-wiki.html",
+        "canonical": "https://plantvirusdb.top/help/parameter-wiki.html",
     },
     "output-formats": {
         "path": HELP_DIR / "output-formats.html",
-        "canonical": "https://39.106.101.94/help/output-formats.html",
+        "canonical": "https://plantvirusdb.top/help/output-formats.html",
     },
     "api-tools": {
         "path": HELP_DIR / "api-tools.html",
-        "canonical": "https://39.106.101.94/help/api-tools.html",
+        "canonical": "https://plantvirusdb.top/help/api-tools.html",
     },
 }
 ANALYZE_PAGE = ANALYZE_DIR / "index.html"
@@ -479,10 +479,10 @@ def test_analyze_page_head(schema):
     assert '<meta charset="UTF-8">' in text
     assert '<meta name="viewport"' in text
     assert '<meta name="pvdb-tool" content="end_to_end">' in text
-    assert '<link rel="canonical" href="https://39.106.101.94/analyze/">' in text
+    assert '<link rel="canonical" href="https://plantvirusdb.top/analyze/">' in text
     assert '<meta property="og:title" content=' in text
     assert '<meta property="og:description" content=' in text
-    assert '<meta property="og:url" content="https://39.106.101.94/analyze/">' in text
+    assert '<meta property="og:url" content="https://plantvirusdb.top/analyze/">' in text
     assert '<meta name="description" content=' in text
     import re as _re
     assert _re.search(r'<script src="/lib/site-nav\.js\?v=[^"]+"></script>', text)

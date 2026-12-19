@@ -30,7 +30,7 @@ def category(p):
     if p=='src/web/site/examples/output/end_to_end/report.html':return 'archived-report'
     if re.match(r'src/web/site/(i|virus)/[^/]+/',p):return 'generated'
     if re.match('src/web/site/relations/(host|vector|mode)/[^/]+/',p):return 'generated'
-    if p=='src/web/site/help/literature-check.html':return 'standalone-bilingual'
+    if p in ('src/web/site/help/literature-check.html','src/web/site/help/review-example.html'):return 'standalone-bilingual'
     return 'page'
 
 
@@ -60,7 +60,7 @@ SCAN=r'''rows=>rows.map(([name,text])=>{
       counts.nodes++;
       if(lang==='en'?!/[\u3400-\u9fff]/.test(v):(/[\u3400-\u9fff]/.test(v)||!/[a-zA-Z]{2,}/.test(v)))return;
       if(lang==='zh' && (/^(https?:|\/|www\.|\S+@\S+\.|\{\{)/.test(v)||/^[\s\W0-9A-Z]+$/.test(v)))return;
-      if(/^docs\/(i|virus)\//.test(name) && lang==='zh' && !attr){
+      if(/^(?:src\/web\/site|docs)\/(i|virus)\//.test(name) && lang==='zh' && !attr){
         if(el.matches('h1,title') && !/isolate|Plant Virus Database Platform/.test(v))return;
         if(el.matches('p.sub') && /^[a-z]+(?:viridae|viroidae) ·$/i.test(v))return;
         if(el.closest('td') && !el.closest('button') && !/^(sequence-derived|GenBank title|[0-3]\/3 |Taxonomy|Host source|Reference\/structure counts|Synonyms)/.test(v))return;
@@ -90,8 +90,8 @@ def setup(page):
     page.evaluate(r'''([script,main])=>{
       const compile=new Function('document','window','localStorage','location','mainDict',script);
       window.makeApp=(doc,path)=>{let lang='en';const w={};const store={getItem:()=>lang,setItem:(k,v)=>{lang=v}};
-        compile(doc,w,store,{pathname:'/'+path.replace(/^docs\//,'')},main);return w.test;};
-    }''',[script,json.loads((DOCS/'data/i18n_vocab.json').read_bytes())])
+        compile(doc,w,store,{pathname:'/'+path.replace(/^(?:src\/web\/site|docs)\//,'')},main);return w.test;};
+    }''',[script,json.loads((ROOT/'data/site/i18n_vocab.json').read_bytes())])
 
 
 def run(args):

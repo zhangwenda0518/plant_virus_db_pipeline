@@ -20,7 +20,7 @@
 })();
 </script>
 <link rel="stylesheet" href="agent.css?v=00da3d23f639">
-<script src="/lib/site-nav.js?v=a94d7814c216" data-footer="off"></script>
+<script src="/lib/site-nav.js?v=3eafaa12c6e4" data-footer="off"></script>
 </head>
 <body class="ag-app">
 <div class="ag-app-shell">
@@ -131,7 +131,7 @@
         <div class="ag-model-wrap">
           <button type="button" id="model-picker-btn" class="ag-model-picker" aria-haspopup="listbox" aria-expanded="false" title="Choose model or configure API" data-i18n-title="Choose model or configure API|选择模型或配置 API">
             <span class="ag-model-label" data-i18n="Model|模型">Model</span>
-            <span id="model-picker-current" class="ag-model-current">DeepSeek Chat</span>
+            <span id="model-picker-current" class="ag-model-current" translate="no">DeepSeek Chat</span>
             <span class="ag-model-caret" aria-hidden="true">▾</span>
           </button>
           <div id="model-menu" class="ag-model-menu" role="listbox" hidden></div>
@@ -224,7 +224,7 @@
       <input type="hidden" id="api-provider-id">
       <div class="ag-api-grid">
         <label><span data-i18n="Provider name|服务商名称">Provider name</span><input id="api-provider-name" maxlength="60" placeholder="e.g. My OpenAI API" data-i18n-ph="e.g. My OpenAI API|例如：我的 OpenAI API" required></label>
-        <label><span data-i18n="API key|API 密钥">API key</span><input id="api-provider-key" type="password" maxlength="500" placeholder="sk-…" autocomplete="off" required></label>
+        <label><span data-i18n="API key|API 密钥">API key</span><input id="api-provider-key" type="password" maxlength="500" placeholder="sk-…" translate="no" autocomplete="off" required></label>
       </div>
       <label><span data-i18n="Base URL|基础地址">Base URL</span><input id="api-provider-base" maxlength="450" placeholder="https://api.example.com/v1" required></label>
       <label><span data-i18n="Models (one per line)|模型（每行一个）">Models (one per line)</span><textarea id="api-provider-models" rows="3" placeholder="gpt-4.1&#10;deepseek-flash" required></textarea></label>

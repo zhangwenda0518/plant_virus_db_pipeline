@@ -3,7 +3,8 @@
 const $ = id => document.getElementById(id);
 const db = window.PVDP_ATLAS;
 if (!db) {
-  $('message').textContent = '图谱文件缺失，请重新构建。 Atlas data missing; run build.py.';
+  let initialZh = false; try { initialZh = localStorage.getItem('pvdb_lang') === 'zh'; } catch (_) {}
+  $('message').textContent = initialZh ? '图谱文件缺失，请重新构建。' : 'Atlas data missing; run build.py.';
   return;
 }
 const params = new URLSearchParams(location.search);

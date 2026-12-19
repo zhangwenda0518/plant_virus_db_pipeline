@@ -9,7 +9,7 @@
   data/site/host_analysis/host_name_bridge.tsv  俗名/别名 -> 拉丁宿主
   data/site/virus_directory.json                科/属兜底（由 plant_scope 读取）
 
-物种口径一律经 scripts/plant_scope.resolve() 落到 5,098 个 ICTV 植物病毒种；
+物种口径一律经 scripts/plant_scope.resolve() 落到当前 ICTV 植物病毒 scope；
 映射不到的病毒名进入 unmatched 清单，不静默丢弃。
 
 用法::
@@ -957,7 +957,7 @@ def build_payload() -> Dict[str, Any]:
         "host_fill": dict(host_fill),
         "review_records": sum(1 for r in records if r["needs_review"]),
         "taxonomy_missing_records": sum(1 for r in records if r["taxonomy_missing"]),
-        "record_scope": "host + symptom -> candidate plant viruses; plant_scope 5,098 species",
+        "record_scope": "host + symptom -> candidate plant viruses; plant_scope %d species" % len(scope_species),
     }
 
     payload = {

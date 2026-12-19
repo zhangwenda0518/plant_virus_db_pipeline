@@ -3,7 +3,7 @@
 
 Scope is the project's curated plant-virus species base, not all of ICTV:
 
-  data/site/species_crosswalk.tsv        5,098 species (authoritative list)
+  data/site/species_crosswalk.tsv        curated species list (authoritative)
   data/site/nonplant_species.tsv         79 animal contaminants, excluded
 
 Taxonomy is resolved in this order, first non-empty wins:

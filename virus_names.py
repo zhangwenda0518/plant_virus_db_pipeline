@@ -203,6 +203,16 @@ class VirusNameIndex(object):
                 add(self.canon[i])
             if len(out) >= limit:
                 break
+        # A resolved species contributes its exact alias spellings as well.
+        # Only aliases that contain the resolved id are used, so a shared
+        # spelling can never pull in a neighbouring species.
+        if len(out) < limit:
+            wanted = set(ids)
+            for spelling, linked in self.alias.items():
+                if wanted.intersection(linked):
+                    add(spelling)
+                    if len(out) >= limit:
+                        break
         return out
 
     def close_terms(self, query, limit=8):

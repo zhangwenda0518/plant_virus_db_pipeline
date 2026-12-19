@@ -117,6 +117,11 @@ def test_eppo_page_embeds_local_mirror() -> None:
     assert viroid["eppo"]["sections"]
     assert page["counts"]["records"] > 0
     assert page["top_hosts"] and page["top_countries"]
+
+
+@pytest.mark.skipif(not DPV_IMG.is_dir(), reason="DPV image mirror is a gitignored release artifact")
+def test_eppo_page_embeds_local_mirror_figures() -> None:
+    page = json.loads((SPECIES / "begomovirus-coheni.json").read_text(encoding="utf-8"))
     for figure in page["dpv"]["figures"]:
         assert (DPV_IMG / figure["file"]).exists(), figure["file"]
 

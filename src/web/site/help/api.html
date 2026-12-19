@@ -34,7 +34,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 <link rel="stylesheet" href="/lib/help-suite.css?v=a52b0c315fb7">
 </head>
 <body class="resources-suite">
-<script src="/lib/site-nav.js?v=a94d7814c216"></script>
+<script src="/lib/site-nav.js?v=3eafaa12c6e4"></script>
 <script src="/i18n.js?v=20261218f"></script>
 
 <main id="main" class="pv-developers">
@@ -62,7 +62,7 @@ footer{text-align:center;color:#9aa7b4;font-size:12px;padding:24px}
 <h2 class="sec" id="rest" data-i18n="REST API v1 · Quick start|REST API v1 · 快速入门">REST API v1 · Quick start</h2>
 <p class="dev-lead" data-i18n="The API base path is /api/v1. In the examples, replace https://&lt;host&gt; with the HTTPS origin of your deployment. Check the live catalog for available resources.|API 基础路径为 /api/v1。请将示例中的 https://&lt;host&gt; 替换为所使用站点的 HTTPS 地址，并以在线端点目录为准。">The API base path is /api/v1. In the examples, replace https://&lt;host&gt; with the HTTPS origin of your deployment. Check the live catalog for available resources.</p>
   <div class="grid2">
-<figure class="code-sample"><figcaption>cURL</figcaption><pre># 1) Everything the API exposes (endpoint catalog with counts &amp; columns)
+<figure class="code-sample"><figcaption translate="no">cURL</figcaption><pre># 1) Everything the API exposes (endpoint catalog with counts &amp; columns)
 curl https://&lt;host&gt;/api/v1
 
 # 2) Paginated, filtered query: reference sequences of one family
@@ -73,7 +73,7 @@ curl https://&lt;host&gt;/api/v1/reference/refseqs/NC_001926.1
 
 # 4) Cross-module global search
 curl "https://&lt;host&gt;/api/v1/search?q=tylcv&amp;limit=10"</pre></figure>
-<figure class="code-sample"><figcaption>Python</figcaption><pre><span class="c"># Python</span>
+<figure class="code-sample"><figcaption translate="no">Python</figcaption><pre><span class="c"># Python</span>
 import requests
 BASE = "https://&lt;host&gt;/api/v1"
 
@@ -93,7 +93,7 @@ r &lt;- GET(paste0(BASE, "/associations/pairs"),
                       page_size = 100))
 pairs &lt;- content(r)$data
 head(do.call(rbind, lapply(pairs, as.data.frame)))</pre></figure>
-<figure class="code-sample"><figcaption>JavaScript</figcaption><pre><span class="c">// JavaScript / web app — CORS is open to all origins</span>
+<figure class="code-sample"><figcaption translate="no">JavaScript</figcaption><pre><span class="c">// JavaScript / web app — CORS is open to all origins</span>
 const BASE = "https://&lt;host&gt;/api/v1";
 
 const resp = await fetch(`${BASE}/associations/pairs?` +

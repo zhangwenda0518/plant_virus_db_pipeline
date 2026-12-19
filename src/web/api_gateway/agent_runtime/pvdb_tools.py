@@ -1041,7 +1041,7 @@ def build_registry(api: Optional[ApiClient] = None,
             "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 15},
         }),
         handler=lambda args, ctx: _serratus_query(api, serratus_url, args),
-        help_url="/serratus/methods",
+        help_url="/help/mcp.html#tools",
     ))
     registry.register(Tool(
         name="serratus_sequence", title="Fetch Serratus OTU/contig sequence",
@@ -1051,7 +1051,7 @@ def build_registry(api: Optional[ApiClient] = None,
             "id": {"type": "string", "minLength": 1, "maxLength": 200},
         }, required=["id"]),
         handler=lambda args, ctx: _serratus_sequence(api, serratus_url, args),
-        help_url="/serratus/otu",
+        help_url="/help/mcp.html#tools",
     ))
 
     registry.register(Tool(

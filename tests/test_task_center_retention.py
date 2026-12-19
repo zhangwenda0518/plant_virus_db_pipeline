@@ -575,8 +575,47 @@ def _load_analyze_app():
     return module
 
 
+def _write_analyze_fixture(root: Path, seq: str) -> None:
+    """Create the small data contract needed by the Analyze worker.
+
+    The production FASTA and curated JSON layers are release artifacts and are
+    intentionally gitignored.  This test covers identity, ownership and restart
+    recovery, so a self-contained synthetic panel keeps it deterministic without
+    weakening any production-data checks.
+    """
+    site = root / "data" / "site"
+    site.mkdir(parents=True, exist_ok=True)
+    (site / "DATA_VERSION").write_text("VERSION=test-fixture\n", encoding="utf-8")
+    (site / "Plant_Virus_Ref.fasta").write_text(">SYN00000001\n" + seq + "\n", encoding="utf-8")
+    columns = [
+        "Accession", "Taxid", "Species_NCBI", "Species_ICTV", "Segment", "Length",
+        "Nuc_Completeness", "VMR_Family", "VMR_Genus", "VMR_Species",
+        "Species_Canonical", "Host", "Country", "Sequence_MD5", "Accession_Versioned",
+    ]
+    row = [
+        "SYN00000001", "", "Synthetic test virus", "Synthetic test virus", "", str(len(seq)),
+        "Complete", "", "", "Synthetic test virus", "Synthetic test virus",
+        "Synthetic host", "", "", "SYN00000001.1",
+    ]
+    (site / "Plant_Virus_Ref.Info.tsv").write_text(
+        "\t".join(columns) + "\n" + "\t".join(row) + "\n", encoding="utf-8"
+    )
+    (site / "virus_host_full.json").write_text('{"vtax": {}, "pairs": []}\n', encoding="utf-8")
+    (site / "relation_evidence.json").write_text('{"viruses": {}}\n', encoding="utf-8")
+    (site / "disease_layers_index.json").write_text(
+        '{"virus_index": {}, "diseases": {}, "name_map": {}}\n', encoding="utf-8"
+    )
+    (site / "virus_regulatory_status.json").write_text('[]\n', encoding="utf-8")
+    (site / "evidence.json").write_text('[]\n', encoding="utf-8")
+
+
 def test_analyze_app_identity_registry_owner_and_recovery(tmp_path, monkeypatch, registry):
-    monkeypatch.setenv("PVDB_ROOT", str(ROOT))
+    rng = __import__("random").Random(11)
+    seq = "".join(rng.choice("ACGT") for _ in range(320))
+    fixture_root = tmp_path / "repo"
+    _write_analyze_fixture(fixture_root, seq)
+    monkeypatch.setenv("PVDB_ROOT", str(fixture_root))
+    monkeypatch.setenv("PVDB_ANALYZE_CACHE", str(tmp_path / "cache"))
     monkeypatch.setenv("PVDB_JOB_REGISTRY", str(tmp_path / "jobs.sqlite"))
     monkeypatch.setenv("PVDB_SSO_SECRET", "test-secret")
     analyze_app = _load_analyze_app()
@@ -584,9 +623,6 @@ def test_analyze_app_identity_registry_owner_and_recovery(tmp_path, monkeypatch,
     app = analyze_app.create_app(jobs_dir=str(jobs_dir))
     app.config["TESTING"] = True
     client = app.test_client()
-
-    rng = __import__("random").Random(11)
-    seq = "".join(rng.choice("ACGT") for _ in range(320))
     resp = client.post("/jobs", json={
         "fasta": ">tiny_guest_test\n" + seq + "\n",
         "params": {"min_len": 200, "tree_top_n": 2},
@@ -612,7 +648,15 @@ def test_analyze_app_identity_registry_owner_and_recovery(tmp_path, monkeypatch,
     assert state.get("status") == "complete", state
     assert state.get("owner") == guest and state.get("user_uid") == ""
 
+    # state.json is written just before the optional registry mirror; allow
+    # that final update to become visible before asserting the mirrored meta.
+    registry_deadline = time.time() + 5
     row = jobs.lookup_job(job_id)
+    while time.time() < registry_deadline and (
+        row is None or (row.get("meta") or {}).get("progress") != 100
+    ):
+        time.sleep(0.02)
+        row = jobs.lookup_job(job_id)
     assert row is not None
     assert row["service"] == "analyze" and row["owner"] == guest
     assert row["user_uid"] == "" and row["public"] is False

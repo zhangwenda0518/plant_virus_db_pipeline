@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "src/web/site"
+DATA = ROOT / "data" / "site"
 INTERNAL_ROUTES = {
     "/dev/",
     "/identify/?tab=tasks",
@@ -73,7 +74,7 @@ def test_internal_tools_are_not_in_public_search_index() -> None:
         assert '"%s"' % route not in builder, route
 
     for name in ("global_search_index.json", "global_search_corpus.json"):
-        payload = json.loads((DOCS / "data" / name).read_text(encoding="utf-8"))
+        payload = json.loads((DATA / name).read_text(encoding="utf-8"))
         assert payload["meta"]["total"] == len(payload["records"]), name
         leaked = [record.get("n") for record in payload["records"]
                   if record.get("u") in SEARCH_ONLY_INTERNAL_ROUTES]

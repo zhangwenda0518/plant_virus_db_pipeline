@@ -128,6 +128,11 @@ def bilingual(en: str, zh: str | None = None) -> str:
     return out
 
 
+def bi(en: str, zh: str | None = None) -> str:
+    """Inline English/Chinese pair consumed by ``language_blocks``."""
+    return bilingual(en, zh)
+
+
 def default_text(param: dict[str, Any]) -> str:
     value = param.get("default")
     if isinstance(value, bool):
@@ -620,11 +625,11 @@ def build_api_tools(schema: dict[str, Any]) -> str:
 
     parts: list[str] = [version_badge(schema)]
     parts.append(
-        '<div class="legend warn"><b>%s</b> %s <code>python scripts/build_analysis_docs.py</code> %s</div>'
+        '<div class="legend warn">%s %s <code>python scripts/build_analysis_docs.py</code> %s</div>'
         % (
-            esc("Generated file — do not edit by hand."),
-            esc("This page and the parameter/output help pages are generated from data/site/analysis_tools.json. Regenerate with"),
-            esc("; add --check to verify that committed HTML is up to date."),
+            bi("Generated file — do not edit by hand.", "自动生成文件——请勿手动修改。"),
+            bi("This page and the parameter/output help pages are generated from data/site/analysis_tools.json. Regenerate with", "本页及参数/输出帮助页由 data/site/analysis_tools.json 生成。重新生成命令："),
+            bi("; add --check to verify that committed HTML is up to date.", "；添加 --check 可核验已提交 HTML 是否最新。"),
         )
     )
     toc_items: list[tuple[str, str]] = [("Tool overview", "overview")]

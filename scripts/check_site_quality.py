@@ -88,6 +88,14 @@ def resolve_internal(url, page_dir):
         return os.path.join(SP.DOCS_ROOT, "index.html"), "file"
     if any(path == r.rstrip("/") or path.startswith(r) for r in DYNAMIC_ROUTES):
         return None, "dynamic"
+    site_root = os.path.abspath(SP.DOCS_ROOT)
+    repo_root = os.path.dirname(os.path.dirname(os.path.dirname(site_root)))
+    data_root = os.path.join(repo_root, "data", "site")
+    for prefix in ("/data/", "/reference/data/", "/photos/data/"):
+        if path.startswith(prefix):
+            rel = path[len(prefix):].replace("/", os.sep)
+            fs = os.path.join(data_root, rel)
+            return (fs, "file") if os.path.isfile(fs) else (None, "missing")
     for prefix, target in ROUTE_ALIASES:
         if path.startswith(prefix):
             fs = os.path.join(SP.DOCS_ROOT, (target + path[len(prefix):]).replace("/", os.sep))

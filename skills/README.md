@@ -6,7 +6,7 @@ Three surfaces, one contract:
 |---|---|---|
 | **REST API** | `https://plantvirusdb.top/api/v1` | OpenAPI 3.0.3, 72 datasets + 34 document endpoints + handwritten routes (incl. `/api/v1/<module>/<name>/aggregate`); read-only JSON. |
 | **Local MCP** | [`src/web/api_gateway/mcp_server.py`](../src/web/api_gateway/mcp_server.py) | 21 tools (data + aggregate + controlled agent + phylodynamics), 6 resources, 3 prompts; stdio (or streamable-http). |
-| **Hosted MCP / agent** | [`src/web/api_gateway/agent_runtime/`](../src/web/api_gateway/agent_runtime/README.md) · `/mcp` · `/api/agent/chat` | 37 tools with personal Bearer tokens, quota, task lifecycle (Analyze/TaxaBLAST/Evolution/fold), similarity search, provenance envelope; see `/help/mcp.html`. |
+| **Hosted MCP / agent** | [`src/web/api_gateway/agent_runtime/`](../src/web/api_gateway/agent_runtime/README.md) · `/mcp` · `/api/agent/chat` | 43 tools with personal Bearer tokens, quota, task lifecycle (Analyze/TaxaBLAST/Evolution/fold), similarity search, provenance envelope; see `/help/mcp.html`. |
 | **Skills** | this directory | How to retrieve *and interpret* evidence: catalog-first queries, caveats, claim calibration, workflows. |
 
 ```text
@@ -52,7 +52,7 @@ cp -r skills/plant-virus-db skills/plant-virus-evidence skills/plant-virus-workf
 `evolution_temporal_signal`, `evolution_tdrp`, `deeppow_mode_b`,
 `evotempo_drt_xml`, `evotempo_bets`, `phylo_job_status`).
 
-**Hosted Streamable-HTTP MCP (37 tools):** the same core tools plus
+**Hosted Streamable-HTTP MCP (43 tools):** the same core tools plus
 `aggregate_dataset`, `cohort_report`, `get_structures`, `similarity_search`,
 `get_similarity_result`, `list_analysis_tools`, `plan_local_analysis`,
 `submit_analysis`, `submit_task`, `get_analysis_status`, `get_analysis_result`,

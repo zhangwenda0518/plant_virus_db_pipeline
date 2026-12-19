@@ -6,15 +6,37 @@ L=Path(__file__).resolve().parent
 BASE=L/'language-baseline.json'
 DYNAMIC=re.compile(r'''(?:\b(alert|prompt|confirm|toast|showError|Error)\s*\(\s*|\b(title|placeholder|textContent|innerText)\s*=\s*)(['"\x60])([^\n]{1,260}?)\3''')
 HAN=re.compile('[一-鿿]')
+MOVED = {new.rstrip('/') + '/': old.rstrip('/') + '/'
+         for new, old in re.findall(r'\| `(src/[^`]+)` \| `([^`]+)`',
+                                    (ui.ROOT / 'docs/MODULE_MAP.md').read_text(encoding='utf8'))}
+
+
+def legacy_path(path):
+    # Preserve pre-migration finding IDs without accepting new wording.
+    for prefix, original in MOVED.items():
+        if path.startswith(prefix):
+            return original + path[len(prefix):]
+    return path
+
 def audit():
     findings={};pages=[];batch=[]
     def add(path,kind,message,line=0):
-        key=hashlib.sha256(json.dumps([path,kind,message],ensure_ascii=False).encode()).hexdigest()[:24]
+        key=hashlib.sha256(json.dumps([legacy_path(path),kind,message],ensure_ascii=False).encode()).hexdigest()[:24]
         findings[key]=[path,kind,line,message[:180]]
     def dynamic(path,src):
         for m in DYNAMIC.finditer(src):
             if 'data-i18n-' in src[max(0,m.start()-10):m.start()]:continue
-            if HAN.search(m[4]):add(path,'literal:'+str(m[1] or m[2]),m[4],src.count('\n',0,m.start())+1)
+            if not HAN.search(m[4]):continue
+            # Template-literal concatenation commonly embeds the paired helper
+            # directly (for example ``t('Settings', '设置')``).  The runtime
+            # chooses one side, so the source mention of Chinese is not a
+            # language leak in the rendered UI.
+            line_start=src.rfind('\n',0,m.start())+1
+            line_end=src.find('\n',m.end())
+            line=src[line_start:line_end if line_end >= 0 else len(src)]
+            if re.search(r"\b(?:t|T|[A-Za-z_]\w*T)\(\s*[\'\"`]", line):
+                continue
+            add(path,'literal:'+str(m[1] or m[2]),m[4],src.count('\n',0,m.start())+1)
     with ui.sync_playwright() as pw:
         browser=pw.chromium.launch(channel='chrome');pg=browser.new_page(service_workers='block');pg.route('**/*',lambda r:r.abort());ui.setup(pg)
         # Dynamic titles are translated through the attribute path, not text-node lookup.

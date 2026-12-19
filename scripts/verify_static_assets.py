@@ -24,6 +24,20 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 ATTR_RE = re.compile(r"""(?:src|href)\s*=\s*(["\'])(.*?)\1""", re.IGNORECASE | re.DOTALL)
+# Large, git-ignored release artifacts are generated outside the source
+# checkout.  They are valid HTML targets even though they are absent in CI;
+# source-controlled assets and all other references remain strict errors.
+OPTIONAL_RELEASE_PATHS = {
+    "data/Plant_Virus_Ref.nr.fasta", "data/Plant_Virus_Ref.nr.Info.tsv",
+    "data/Plant_Virus_Full.Info.tsv", "data/Plant_Virus_Ref.species_rep.fasta",
+    "data/Plant_Virus_Ref.species_rep.Info.tsv", "data/Plant_Virus_Ref.fasta",
+    "data/Plant_Virus.complete_ref.fasta", "data/Plant_Virus_Full.fasta",
+    "downloads/qpd_regulation_files.zip", "downloads/country_regulations_all.zip",
+    "downloads/auto_found_docs.zip", "downloads/wto_sps_docs.zip",
+    "downloads/auto_full_list_docs.zip", "data/genome_maps/catalog.tsv",
+    "data/genome_maps/index.json",
+}
+
 COMPRESSIBLE_EXT = {".html", ".htm", ".js", ".mjs", ".css", ".json", ".svg", ".xml", ".txt", ".tsv"}
 # Dynamic/server routes that are not static files in src/web/site/.
 SKIP_PREFIXES = (
@@ -63,6 +77,14 @@ def _brotli_decompress(data: bytes) -> Optional[bytes]:
     return None
 
 
+def _asset_path(docs: Path, rel: str) -> Path:
+    # Exported URLs remain /data/... after the five-layer repository move.
+    if (docs.parts[-3:] == ('src', 'web', 'site') and rel.startswith('data/')
+            and '..' not in Path(rel).parts and not (docs / 'data').exists()):
+        return docs.parents[2] / 'data' / 'site' / Path(*Path(rel).parts[1:])
+    return docs / rel
+
+
 def verify_manifest(docs: Path, manifest_path: Path, *, compressed: bool = True) -> Dict[str, Any]:
     docs = Path(docs).resolve()
     manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -73,7 +95,7 @@ def verify_manifest(docs: Path, manifest_path: Path, *, compressed: bool = True)
     br_skipped = 0
     for entry in manifest.get("files") or []:
         rel = str(entry.get("path") or "").lstrip("/")
-        path = docs / rel
+        path = _asset_path(docs, rel)
         checked += 1
         if not path.is_file():
             errors.append("missing file: /%s" % rel)
@@ -156,7 +178,8 @@ def _docs_target(docs: Path, page: Path, url: str) -> Optional[Path]:
     try:
         target = target.resolve()
         docs_res = docs.resolve()
-        target.relative_to(docs_res)
+        relative = target.relative_to(docs_res).as_posix()
+        target = _asset_path(docs_res, relative)
     except (ValueError, OSError):
         return target
     return target
@@ -198,8 +221,11 @@ def check_html_refs(docs: Path, pages: Iterable[Path], static_manifest: Optional
             if not ok and target.is_dir():
                 ok = (target / "index.html").is_file()
             if not ok:
+                release_rel = unquote(urlsplit(url).path).lstrip("/")
                 # Non-file paths (e.g. /reference/ routing handled by nginx alias)
-                if str(target).startswith(str(docs)) and target.suffix == "":
+                if release_rel in OPTIONAL_RELEASE_PATHS:
+                    warnings.append("%s -> %s (optional release artifact absent)" % (page.relative_to(docs), url))
+                elif str(target).startswith(str(docs)) and target.suffix == "":
                     warnings.append("%s -> %s (directory/route not present)" % (page.relative_to(docs), url))
                 else:
                     errors.append("%s -> missing %s" % (page.relative_to(docs), url))

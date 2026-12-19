@@ -7,7 +7,7 @@ Inputs (read-only):
       ICTV Virus Metadata Resource, full ranks:
       Realm > Kingdom > Phylum > Class > Order > Family > Genus > Species
   data/site/species_crosswalk.tsv
-      the project's 5,098-species plant-virus scope (via scripts/plant_scope.py)
+      the project's current curated plant-virus scope (via scripts/plant_scope.py)
 
 Output:
   data/site/reference_taxonomy.json

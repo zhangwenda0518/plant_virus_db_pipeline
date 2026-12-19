@@ -18,6 +18,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "site"
 PAGES = ROOT / "src/web/site" / "i"
+# Entity pages and the generated sitemap are gitignored release artifacts.
+requires_rendered_pages = pytest.mark.skipif(
+    not PAGES.is_dir(), reason="generated PVDB-I isolate pages are not present in this checkout"
+)
 
 
 def _load_builder():
@@ -151,18 +155,21 @@ def test_evidence_level_is_declared(index_rows):
 
 # --- pages and sitemap -----------------------------------------------------
 
+@requires_rendered_pages
 def test_page_set_matches_active_entities(index_rows):
     active = {r["isolate_id"] for r in index_rows if r["status"] == "active"}
     rendered = {p.name for p in PAGES.iterdir() if p.is_dir() and p.name.startswith("PVDB-I")}
     assert rendered == active
 
 
+@requires_rendered_pages
 def test_review_entities_have_no_page(index_rows):
     review = {r["isolate_id"] for r in index_rows if r["status"] == "review"}
     rendered = {p.name for p in PAGES.iterdir() if p.is_dir() and p.name.startswith("PVDB-I")}
     assert not (review & rendered)
 
 
+@requires_rendered_pages
 def test_sitemap_covers_active_entities(index_rows):
     active = sum(1 for r in index_rows if r["status"] == "active")
     text = (PAGES / "sitemap.xml").read_text(encoding="utf-8")

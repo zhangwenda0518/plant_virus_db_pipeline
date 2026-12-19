@@ -76,8 +76,8 @@ def test_registry_contract_all_tools(tmp_path):
     reg = build_registry(api=ApiClient("http://127.0.0.1:1/api/v1"),
                          task_store=TaskStore(str(tmp_path / "tasks.db")))
     tools = reg.tools()
-    assert len(tools) == 37
-    assert len(reg.mcp_tools()) == 37 and len(reg.openai_tools()) == 37
+    assert len(tools) == 43
+    assert len(reg.mcp_tools()) == 43 and len(reg.openai_tools()) == 43
     assert {t.name for t in tools if not t.read_only} == MUTATING
     for t in tools:
         assert t.title and len(t.description) >= 20, t.name
@@ -415,7 +415,7 @@ def test_skills_documents_carry_reliability_contract():
     for needle in ("submit_analysis", "similarity_search", "idempotency_key",
                    "confirmation_required", "limits.truncated", "aggregate_dataset"):
         assert needle in wf_skill, needle
-    assert "21 tools" in readme and "37 tools" in readme and "aggregate" in readme
+    assert "21 tools" in readme and "43 tools" in readme and "aggregate" in readme
 
 
 def test_skill_cli_aggregate_and_truncation_marker(monkeypatch, capsys):
