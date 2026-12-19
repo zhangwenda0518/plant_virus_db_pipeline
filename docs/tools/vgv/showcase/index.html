@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>VGV Complete Showcase｜VGV 完整示例展示 — PlantVirusDB</title>
+<meta name="description" content="VGV 植物病毒适配版完整功能示例：单基因组浏览器、多序列比对、系统树、时间校准进化；对照原版 VGV 的 a–h 模块与轨道。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.65}
+.hero{background:linear-gradient(135deg,#134e6f,#2c6e49);color:#fff;padding:32px 24px;text-align:center}
+.hero h1{font-size:25px}
+.hero p{font-size:13.5px;opacity:.92;margin-top:6px;max-width:1000px;margin-left:auto;margin-right:auto}
+.wrap{max-width:1500px;margin:0 auto;padding:20px 18px 42px}
+.panel{background:#fff;border:1px solid #e3e8ee;border-radius:10px;padding:16px;margin-bottom:15px;box-shadow:0 1px 2px rgba(16,40,60,.04)}
+.panel h2{font-size:18px;color:#1a5276;margin-bottom:4px}
+.panel h3{font-size:16px;color:#1a5276;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid #eef2f5}
+.panel h4{font-size:14px;color:#2c3e50;margin:14px 0 6px}
+.panel p{font-size:13.5px;color:#3d4d5c}
+.sub{font-size:12.5px;color:#7b8794;margin:2px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#eef5f1;text-align:left;padding:8px;color:#2c6e49;font-weight:600}
+td{padding:8px;border-bottom:1px solid #f0f3f5;vertical-align:top}
+tr:last-child td{border-bottom:none}
+a.open{display:inline-block;background:#2c6e49;color:#fff;text-decoration:none;padding:5px 11px;border-radius:6px;font-size:12px;margin:2px 4px 2px 0}
+a.open:hover{background:#245a3c}
+a.plain{color:#1a5276}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;background:#eef5f1;color:#2c6e49;margin-left:4px;white-space:nowrap}
+.tag.no{background:#fdecea;color:#a83232}
+.tag.part{background:#fef4e6;color:#9a5b00}
+.shot{border:1px solid #dfe6ec;border-radius:8px;overflow:hidden;background:#fff;margin:8px 0 4px}
+.shot img{display:block;width:100%;height:auto}
+.cap{font-size:12px;color:#7b8794;margin:2px 0 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+.livedemo{border:1px solid #dfe6ec;border-radius:8px;overflow:auto;background:#fff;margin-top:8px}
+.livedemo iframe{display:block;width:1400px;height:1000px;border:0}
+.note{font-size:12px;color:#7b8794;margin-top:8px}
+.warn{background:#fef4e6;border-left:3px solid #b46200;padding:10px 12px;border-radius:4px;font-size:12.5px;margin-top:10px}
+.ok{color:#2c6e49;font-weight:600}
+code{background:#f4f6f8;padding:1px 5px;border-radius:4px;font-size:12px}
+pre{background:#0f2233;color:#dbe7ef;padding:12px;border-radius:8px;overflow:auto;font-size:12px;line-height:1.5;margin:8px 0}
+footer{text-align:center;color:#9aa7b4;font-size:12px;padding:22px}
+</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=20261218c"></script>
+
+<div class="hero">
+  <h1>VGV Complete Showcase｜VGV 完整示例展示</h1>
+  <p>对照原版 VGV 的 a–h 模块：单基因组浏览器（e）含 12 类 UniProt 蛋白轨道、多序列比对与系统树（f）、植物病毒时间演化（g1，替代 SARS-CoV-2 ncov），以及原版轨道的数据缺口说明。</p>
+  <p style="font-size:12px;opacity:.8;" data-i18n="All screenshots were captured from this site on 2026-12-02 · 54 plant-virus reference genomes / 6 genera|本站截图，拍摄于 2026-12-02 · 54 条植物病毒参考基因组 / 6 个属">All screenshots were captured from this site on 2026-12-02 · 54 plant-virus reference genomes / 6 genera</p>
+</div>
+
+<div class="wrap">
+
+  <div class="panel">
+    <h3>先看结论：原版 VGV 的 a–h 在本站的实现状态</h3>
+    <table>
+      <thead><tr><th style="width:70px">原版</th><th>模块</th><th>本网站</th><th>位置 / 说明</th></tr></thead>
+      <tbody>
+        <tr><td><b>a</b></td><td>Header 顶栏</td><td><span class="tag">已实现</span></td><td>VGV 顶栏 + 站点导航</td></tr>
+        <tr><td><b>b</b></td><td>Sidebar 侧栏</td><td><span class="tag">已实现</span></td><td>Selector / Genome Browser / Multiple Alignment / Showcase / Notice</td></tr>
+        <tr><td><b>c</b></td><td>Title 物种与序列标题</td><td><span class="tag">已实现</span></td><td>显示物种全名 + accession</td></tr>
+        <tr><td><b>d</b></td><td>Toolbar 工具栏</td><td><span class="tag">已实现</span></td><td>前进/后退、左右平移、缩放、坐标跳转、轨道多选；额外有 Crosshairs、Center Line、Track Labels、Save Image、Zoom 对数滑杆</td></tr>
+        <tr><td><b>e</b></td><td>单基因组浏览器</td><td><span class="tag">已实现</span></td><td>Sequence / CDS / Protein Products / Pfam Domains / GC Percentage；54 条病毒</td></tr>
+        <tr><td><b>f</b></td><td>多序列比对 + 系统树</td><td><span class="tag">已实现</span></td><td>Consensus / Conservation / Diversity + Phylotree；预计算 job + 动态 MAFFT job</td></tr>
+        <tr><td><b>g</b></td><td>SARS-CoV-2 时间演化</td><td><span class="tag part">植物病毒版</span></td><td><a class="plain" href="/tools/evolution/">Virus-Evolution</a>：采集日期时间轴 + 地区/物种/宿主分组 + 时间窗选株 → MAFFT + FastTree + TreeTime + mugration（迁移走廊/逐年事件）；原版依赖 GISAID clade 数据，本站改用 GenBank <code>Collection_Date</code></td></tr>
+        <tr><td><b>h</b></td><td>Footer 页脚</td><td><span class="tag">已实现</span></td><td>VGV 版权 + 作者授权 + NOTICE</td></tr>
+      </tbody>
+    </table>
+    <div class="note">原版截图中的 e/f/g 是三张不同模块的拼图，不是同一个页面；本站把 e 与 f 做成了可交互页面，g 换成植物病毒可用的时间校准进化流程。</div>
+  </div>
+
+  <div class="panel">
+    <h3 data-i18n="e · Single-genome browser (linear)|e · 单基因组浏览器（线性）">e · Single-genome browser (linear)</h3>
+    <p class="sub">示例：Hedyotis uncinella yellow mosaic virus DNA-A（NC_038448.1，2,749 bp，9 个 CDS）</p>
+    <div class="shot"><img loading="lazy" src="img/01-genome-browser.jpg" alt="VGV single genome browser with sequence, CDS, protein, Pfam and GC tracks"></div>
+    <p class="cap">完整页面：Overview / Scale / Sequence / CDS / Protein Products / Pfam Domains / GC Percentage。</p>
+    <div class="grid2">
+      <div>
+        <h4>工具栏细节（d）</h4>
+        <div class="shot"><img loading="lazy" src="img/02-toolbar.jpg" alt="VGV toolbar with crosshairs, center line, track labels, save image and zoom slider"></div>
+        <p class="cap">Crosshairs（横竖双轴 + 坐标读数）、Center Line、Track Labels、Save Image、Zoom 滑杆。</p>
+      </div>
+      <div>
+        <h4>轨道细节（e）</h4>
+        <div class="shot"><img loading="lazy" src="img/03-tracks.jpg" alt="VGV tracks close-up"></div>
+        <p class="cap">CDS 显示基因产物名；Protein Products 显示 <code>protein_id · 长度 aa</code>；Pfam 条带带域名与 tooltip。</p>
+      </div>
+    </div>
+    <p style="margin-top:10px;">
+      <a class="open" href="/tools/vgv/gb/?spe=NC_038448.1&amp;loc=NC_038448.1:1..2749&amp;track=seq+ref+pro+prodom+gcp" target="_blank" rel="noopener">打开交互版 ↗</a>
+      <a class="open" href="/tools/vgv/">选择其他病毒 ↗</a>
+    </p>
+    <h4>可交互嵌入（如窗口较窄，请左右滚动）</h4>
+    <div class="livedemo"><iframe loading="lazy" title="VGV live genome browser" src="/tools/vgv/gb/?spe=NC_038448.1&amp;loc=NC_038448.1:1..2749&amp;track=seq+ref+pro+prodom+gcp"></iframe></div>
+  </div>
+
+  <div class="panel">
+    <h3>原版全部蛋白轨道已恢复（按 accession 自动启用）</h3>
+    <p class="sub">UniProt 的 12 类蛋白注释已导出到 <code>prodomain.json</code>；轨道选择器会显示每个 accession 的 feature 数量，0 条的轨道自动置灰。</p>
+    <div class="shot" style="max-width:620px;"><img loading="lazy" src="img/14-all-tracks-selector.jpg" alt="VGV full track selector with UniProt feature counts"></div>
+    <p class="cap">Protein Domains / Regions / Signal Peptides / Transm. Domains / Chains / Disulf. Bonds / Glycosy-Phosph. Sites / Mutations / Structure / Sequence Conflicts / Repeats / Other Annot.，与 VGV 原版一一对应。</p>
+    <p class="note">54 条参考病毒共补充 549 条 UniProt feature；没有对应数据的轨道在当前 accession 下自动禁用，不再显示空白轨道。</p>
+  </div>
+
+  <div class="panel">
+    <h3 data-i18n="f · Multiple sequence alignment &amp; phylogenetic tree|f · 多序列比对与系统树">f · Multiple sequence alignment &amp; phylogenetic tree</h3>
+    <p class="sub">示例：6 条双生病毒 DNA-A 全基因组，MAFFT 比对 2,895 列；Consensus / Conservation / Diversity + Phylotree。</p>
+    <div class="shot"><img loading="lazy" src="img/04-multiple-alignment.jpg" alt="VGV multiple alignment with conservation and diversity tracks and phylogenetic tree"></div>
+    <p class="cap">上方为比对与保守性/多样性轨道，下方为 Phylotree 系统树；树单独放在 iframe 中，隔离 d3 v3 与 v5。</p>
+    <div class="grid2">
+      <div>
+        <h4>系统树细节</h4>
+        <div class="shot"><img loading="lazy" src="img/05-phylogenetic-tree.jpg" alt="VGV phylogenetic tree"></div>
+        <p class="cap">6 个 accession 的邻接树；叶标签为 RefSeq accession。</p>
+      </div>
+      <div>
+        <h4>入口</h4>
+        <p style="font-size:13px;margin-bottom:8px;">预计算 job 直接打开；任意序列集用动态 job 服务（MAFFT + NJ，3–50 条，约 6–7 秒）。</p>
+        <a class="open" href="/tools/vgv/mul/?jobID=begomovirus_dna_a" target="_blank" rel="noopener">双生病毒比对 ↗</a>
+        <a class="open" href="/tools/vgv/mul/?jobID=potyvirus_genomes" target="_blank" rel="noopener">马铃薯Y病毒比对 ↗</a>
+        <a class="open" href="/tools/vgv/select_sequences/">新建动态任务 ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 data-i18n="g1 · Virus-Evolution (replaces the original SARS-CoV-2 evolution module)|g1 · Virus-Evolution（替代原版 SARS-CoV-2 演化模块）">g1 · Virus-Evolution (replaces the original SARS-CoV-2 evolution module)</h3>
+    <p class="sub">用 GenBank/RefSeq 的 <code>Collection_Date</code> 做植物病毒时间切片：54 条参考序列中 30 条有采集日期（1974–2023），默认按 <b>地区（Geo_Location 冒号前）</b>分行，可切物种/宿主/属；时间滑杆筛选后可勾选 ≥3 条提交 MAFFT + FastTree + TreeTime，并在 divergence tree 上跑 TreeTime mugration 重建地理迁移。</p>
+    <div class="shot"><img loading="lazy" src="img/13-evolution-timeline.jpg" alt="Plant virus evolution timeline grouped by region"></div>
+    <p class="cap">时间轴按地区分行（主平台 SeqGrouper / VirSpaceTime 口径）；圆点打开对应 VGV 浏览器；“Select filtered” 全选当前时间窗，直接生成多序列比对 + TreeTime 任务。</p>
+    <div class="shot"><img loading="lazy" src="img/15-phylogeography.jpg" alt="TreeTime mugration phylogeography panel"></div>
+    <p class="cap">TreeTime mugration 在 divergence tree 上重建地区状态，映射回时间树后输出迁移走廊与 5 年事件分布；root date / R² 不可靠时会显示黄色警告。</p>
+    <div class="shot"><img loading="lazy" src="img/16-treetime-plots.jpg" alt="TreeTime result plots: dated tree, root-to-tip regression, LTT"></div>
+    <p class="cap">TreeTime 结果绘图：横轴为日历年的直角时间树（tip 按地区着色）、root-to-tip 回归（R²=0.543）、LTT 谱系-时间曲线（log 刻度）。</p>
+    <div class="shot"><img loading="lazy" src="img/17-migration-map.jpg" alt="Dynamic migration map with time slider"></div>
+    <p class="cap">动态迁移地图：世界底图 + 地区质心点 + mugration 弧线；Play/时间滑杆按年份逐步显示迁移事件，箭头方向＝from → to。</p>
+    <div class="shot"><img loading="lazy" src="img/18-interactive-tree.jpg" alt="Interactive dated tree with zoom and tip highlight"></div>
+    <p class="cap">交互式年代树：滚轮缩放 / 拖拽平移，hover 显示 accession / region / 采样年 / branch，点击 tip 高亮到 root 的路径，支持搜索与标签开关。</p>
+    <p style="margin-top:8px;"><a class="open" href="/tools/evolution/" target="_blank" rel="noopener">打开 Virus-Evolution ↗</a></p>
+  </div>
+
+  <div class="panel">
+    <h3>原版 VGV 的其他轨道：为什么没有全部出现？</h3>
+    <p class="sub">原版 gb 的轨道选择器里还有 12 类 UniProt 蛋白注释和 TRSs。它们不是前端缺失，而是植物病毒参考集没有对应的 UniProt feature 数据。</p>
+    <table>
+      <thead><tr><th>原版轨道</th><th>数据来源</th><th>本站状态</th><th>补齐方式</th></tr></thead>
+      <tbody>
+        <tr><td>Sequence</td><td>参考基因组 FASTA</td><td><span class="tag">已实现</span></td><td>—</td></tr>
+        <tr><td>RefSeq Genes → CDS / Genes</td><td>GenBank CDS</td><td><span class="tag">已实现</span></td><td>—</td></tr>
+        <tr><td>UniProt Protein Products → Protein Products</td><td>CDS 翻译 / protein_id</td><td><span class="tag">已实现（非 UniProt）</span></td><td>显示 GenBank protein_id + 氨基酸长度</td></tr>
+        <tr><td>Protein Domains → Pfam + UniProt Domains</td><td>HMMER Pfam domtblout + UniProt features</td><td><span class="tag">已实现</span></td><td>18,675 / 22,100 参考蛋白有 Pfam 命中；aa→基因组 nt 坐标；UniProt 域名同轨道显示</td></tr>
+        <tr><td>Regions / Signal Peptides / Transmembrane / Chains / Disulfide Bonds / Glycosylation / Mutations / Structure / Sequence Conflicts / Repeats / Other Annotations</td><td>UniProt feature 表（按 RefSeq protein_id 匹配）</td><td><span class="tag">已实现（按 accession 可用）</span></td><td>54 条参考病毒共导出 <b>549</b> 条 UniProt feature；轨道选择器显示每个 accession 的 feature 数量，0 条自动置灰。对应 <code>proreg / prosig / protra / procha / prodis / progly / promut / prostr / procon / prorep / prooth</code></td></tr>
+        <tr><td>GC Percentage</td><td>参考序列计算</td><td><span class="tag">已实现</span></td><td>—</td></tr>
+        <tr><td>TRSs（转录调控序列）</td><td>SARS-CoV-2 特异注释</td><td><span class="tag no">不适用</span></td><td>植物病毒无同源定义</td></tr>
+        <tr><td>Expression / RNAs / Exon-Intron / Short Variety / Physiochemical（截图中的扩展轨道）</td><td>原版 SARS-CoV-2 演示/进化模块的预注释数据</td><td><span class="tag no">未提供</span></td><td>需要表达量、转录本或残基理化数据；当前 54 条参考集没有这些层</td></tr>
+        <tr><td>Phylogenic Tree（截图中的扩展轨道）</td><td>多序列比对树</td><td><span class="tag">已实现</span></td><td>见 <code>mul/</code> 的 Phylotree 面板与 <code>evolution/</code> 时间轴</td></tr>
+      </tbody>
+    </table>
+    <div class="warn"><b>结论：</b>VGV 原版的 12 类 UniProt 蛋白轨道已经全部接回，并按每个 accession 的实际 feature 数量启用/置灰；前端 <code>proTypeToId()</code> + <code>promulTrack()</code> 未做删减。没有接入的只有 SARS-CoV-2 特有的 TRSs 与表达/转录本层。</div>
+    <h4>轨道 JSON 形状（已用于 54 条参考病毒）</h4>
+<pre>{
+  "annos": [
+    {
+      "seqname": "YP_009506415.1",
+      "feature": "Signal peptide",
+      "start": 341,
+      "end": 400,
+      "attributes": {"ID": "SIGNAL_1", "Name": "Signal peptide", "description": "..."}
+    }
+  ]
+}</pre>
+    <p class="note">坐标必须是基因组 nt 坐标（不是 aa）；导出器已有 aa→nt 换算函数，可直接复用。写入每个 <code>track/&lt;acc&gt;/prodomain.json</code> 后，勾选对应轨道即可。</p>
+    <h4>补齐命令（示例）</h4>
+<pre># 1) 生成 VGV 基础 track（含 Pfam）
+python tools/vgv_export.py \
+  --accession NC_038448.1 \
+  --out docs/tools/vgv/track \
+  --pfam-domtbl analysis/hyp_protein/B1_pfam.domtbl \
+  --pfam-evalue 1e-5
+
+# 2) 按 RefSeq protein_id 拉取 UniProt feature 并合并进 prodomain.json
+python tools/vgv_uniprot_features.py --accession NC_038448.1
+python tools/vgv_uniprot_features.py --all
+
+# 3) 生成植物病毒时间演化数据（Collection_Date）
+python tools/vgv_evolution_data.py
+
+# 4) 重新生成 .gz 并部署
+gzip -9 -c docs/tools/vgv/js/gb.js &gt; docs/tools/vgv/js/gb.js.gz</pre>
+  </div>
+
+  <div class="panel">
+    <h3>完整页面清单</h3>
+    <table>
+      <thead><tr><th>模块</th><th>页面</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>病毒选择</td><td><a class="plain" href="/tools/vgv/">/tools/vgv/</a></td><td>54 条参考病毒，6 个属；按物种/属/长度/拓扑筛选</td></tr>
+        <tr><td>线性浏览器</td><td><a class="plain" href="/tools/vgv/gb/?spe=NC_038448.1&amp;loc=NC_038448.1:1..2749&amp;track=seq+ref+pro+prodom+gcp">/tools/vgv/gb/</a></td><td>5 类轨道 + 工具栏 + Save Image</td></tr>
+        <tr><td>多序列比对</td><td><a class="plain" href="/tools/vgv/mul/?jobID=begomovirus_dna_a">/tools/vgv/mul/</a></td><td>Conservation / Diversity + Phylotree</td></tr>
+        <tr><td>时间演化</td><td><a class="plain" href="/tools/evolution/">/tools/evolution/</a></td><td>采集日期时间轴 + 地区/物种/宿主分组 + FastTree + TreeTime + mugration</td></tr>
+        <tr><td>动态任务</td><td><a class="plain" href="/tools/vgv/select_sequences/">/tools/vgv/select_sequences/</a></td><td>选 accession 或粘贴 FASTA → MAFFT → NJ</td></tr>
+        <tr><td>HyPhy WALRUS</td><td><a class="plain" href="/tools/walrus/">/tools/walrus/</a></td><td>CDS 选择压力 / 重组 ΔBIC 扫描</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+<footer>VGV © 2021 weiyanle · PlantVirusDB adaptation with the author's permission · screenshots generated 2026-12-02 · <a href="/tools/vgv/NOTICE.md">NOTICE</a></footer>
+</body>
+</html>

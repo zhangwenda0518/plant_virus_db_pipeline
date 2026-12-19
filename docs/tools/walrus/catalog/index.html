@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Data Catalog — Choose Analysis Scope</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.55}
+.hero{background:linear-gradient(135deg,#134e6f,#1a5276 55%,#0f766e);color:#fff;padding:34px 24px}
+.hero .inner{max-width:1120px;margin:0 auto}
+.hero h1{font-size:26px;letter-spacing:-.02em}
+.hero p{font-size:14px;opacity:.92;margin-top:6px;max-width:860px}
+.hero a{display:inline-block;margin-top:14px;background:#fff;color:#1a5276;text-decoration:none;border-radius:7px;padding:8px 14px;font-size:13px;font-weight:600}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 18px 46px}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:900px){.cards{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e3e8ee;border-radius:11px;padding:18px;box-shadow:0 1px 3px rgba(16,40,60,.05);display:flex;flex-direction:column;gap:9px}
+.card.mid{border-color:#cfe3d6;background:#f8fcfa}
+.kicker{font-family:'SF Mono',Menlo,monospace;font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#1f6fa9;text-transform:uppercase}
+.card h2{font-size:17px;color:#1a5276;line-height:1.3}
+.card p{font-size:12.5px;color:#5a6b7b;flex:1}
+.stat{font-size:11.5px;color:#8a97a3}
+.card a.btn{display:inline-block;text-align:center;text-decoration:none;border-radius:7px;padding:8px 12px;font-size:13px;font-weight:600;background:#1f6fa9;color:#fff}
+.card a.btn.alt{background:#fff;color:#1a5276;border:1px solid #cfd8dc}
+.card a.btn:hover{filter:brightness(.95)}
+.note{font-size:12px;color:#7b8794;margin-top:14px}
+footer{text-align:center;color:#9aa7b4;font-size:12px;padding:22px}
+</style>
+</head>
+<body>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+<div class="hero"><div class="inner">
+  <h1>Data Catalog</h1>
+  <p>Pick the biological scope first. The same WALRUS engine then runs one gene / one cohort at a time.</p>
+  <a href="/tools/walrus/app/index.html">← WALRUS Start</a>
+</div></div>
+<div class="wrap">
+  <div class="cards">
+    <article class="card">
+      <div class="kicker">01 · Cross-species</div>
+      <h2>Gene family across a genus</h2>
+      <p>One CDS per species from annotated PlantVirusDB references. Use for macroevolutionary / gene-family selection scans across species. <b>Not</b> within-species positive selection.</p>
+      <div class="stat">888 cohorts · 36 virus families · 124 genera</div>
+      <a class="btn" href="/tools/walrus/genes/">Open cross-species catalog →</a>
+    </article>
+    <article class="card mid">
+      <div class="kicker">02 · Intraspecific</div>
+      <h2>Multiple isolates of one species</h2>
+      <p>Same virus species, multiple isolates, one CDS per isolate. Use for within-species dN/dS and population-genetic questions. Requires ≥3 isolates.</p>
+      <div class="stat">26 cohorts · 20 species · 96 isolates · reference + full-DB demo</div>
+      <a class="btn" href="/tools/walrus/species/">Open intraspecific catalog →</a>
+    </article>
+    <article class="card">
+      <div class="kicker">03 · Prepare (optional)</div>
+      <h2>Genome → CDS extraction</h2>
+      <p>Have an unannotated genome? Map it to a PlantVirusDB reference genome with cawlign nucleotide, project the reference CDS, QC, then send the CDS cohort to WALRUS.</p>
+      <div class="stat">cawlign 0.2 WASM · refmap · mapping QC</div>
+      <a class="btn alt" href="/tools/walrus/extract/">Open cawlign extractor →</a>
+    </article>
+  </div>
+  <div class="note">Rule of thumb: annotated PlantVirusDB data → scope 01 or 02 directly; new/unannotated genomes → 03 first. The 888 cross-species cohorts and the intraspecific cohorts are deliberately separate.</div>
+</div>
+<footer>PlantVirusDB · WALRUS data scopes · cawlign / POA</footer>
+</body>
+</html>

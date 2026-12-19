@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html data-pvdp-view="vgv-viewer">
+<head>
+    <meta charset="utf-8">
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("vgv-embed");</script>
+
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Multi Alignment - VGV</title>
+    <meta name="description" content="">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="robots" content="all,follow">
+    <!-- Bootstrap CSS-->
+    <link rel="stylesheet" href="/tools/vgv/css/bootstrap.min.css">
+    <!-- Font Awesome CSS-->
+    <link rel="stylesheet" href="/tools/vgv/vendor/font-awesome/css/font-awesome.min.css">
+    <!-- Fontastic Custom icon font-->
+    <link rel="stylesheet" href="/tools/vgv/css/fontastic.css">
+    <!-- Google fonts - Poppins -->
+    <!-- theme stylesheet-->
+    <link rel="stylesheet" href="/tools/vgv/css/style.default.css" id="theme-stylesheet">
+    <!-- Custom stylesheet - for your changes-->
+    <link rel="stylesheet" href="/tools/vgv/css/custom.css?v=2">
+    <!-- Favicon-->
+    <link rel="shortcut icon" href="/tools/vgv/img/favicon.ico">
+    
+
+    <link rel="stylesheet" href="/tools/vgv/css/bootstrap-select.min.css">
+<link rel="stylesheet" href="/lib/pvdp-interior.css?v=d1dc3b9e4a0a">
+</head>
+<body>
+<div class="page">
+    <!-- Main Navbar-->
+    <header class="header">
+        <nav class="navbar">
+            <div class="container-fluid">
+                <div class="navbar-holder d-flex align-items-center justify-content-between">
+                    <!-- Navbar Header-->
+                    <div class="navbar-header">
+                        <!-- Navbar Brand --><a href="/tools/vgv/home" class="navbar-brand d-none d-sm-inline-block">
+                        <div class="brand-text d-none d-lg-inline-block"><span>Virus Genome </span><strong> Viewer</strong></div>
+                        <div class="brand-text d-none d-sm-inline-block d-lg-none"><strong>VMG</strong></div>
+                    </a>
+                        <!-- Toggle Button--><a id="toggle-btn" href="#"
+                                                class="menu-btn active"><span></span><span></span><span></span></a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="page-content d-flex align-items-stretch">
+        <!-- Side Navbar -->
+        <nav class="side-navbar">
+            <!-- Sidebar Header-->
+            <div class="sidebar-header d-flex align-items-center">
+                <div class="avatar"><img src="/tools/vgv/img/favicon.png" alt="..." class="img-fluid rounded-circle"></div>
+                <div class="title">
+                    <h1 class="h4">VGV</h1>
+                    <p>Micro exploration</p>
+                </div>
+            </div>
+            <!-- Sidebar Navidation Menus--><span class="heading">Main</span>
+            <ul class="list-unstyled">
+                <li><a href="/tools/vgv/"> <i class="icon-home"></i>Plant Virus Selector </a></li>
+                <li><a href="/tools/vgv/gb/?spe=NC_038448.1&loc=NC_038448.1:1..2749&track=seq+ref+pro+prodom"> <i class="fa fa-sliders"></i>Genome Browser </a></li>
+                <li class="active"><a href="/tools/vgv/select_sequences/"> <i class="fa fa-align-left"></i>Multiple Alignment </a></li>
+                <li><a href="/tools/evolution/"> <i class="fa fa-clock-o"></i>Virus-Evolution</a></li>
+                <li><a href="/tools/vgv/showcase/"> <i class="fa fa-th-large"></i>Complete Showcase</a></li>
+            </ul>
+            <span class="heading">Extras</span>
+            <ul class="list-unstyled">
+                <li><a href="/help/"> <i class="fa fa-book"></i>Documentation</a></li>
+                <li><a href="/about.html"> <i class="fa fa-envelope-o"></i>Contact</a></li>
+                <li><a href="/tools/vgv/NOTICE.md"> <i class="fa fa-file-text-o"></i>Attribution &amp; Notice</a></li>
+            </ul>
+        </nav>
+        <div class="content-inner">
+            <!-- Page Header-->
+            <header class="page-header">
+                <div id="h3con" class="container-fluid">
+                    <h3 id="speinfo" class="no-margin-bottom"></h3>
+                    <div style="font-size:13px;margin-top:4px;"><a href="/tools/vgv/select_sequences/">&larr; Back to alignment jobs</a></div>
+                </div>
+            </header>
+            <div class="breadcrumb-holder container-fluid" style="padding-top: 20px;">
+                <div class="row">
+                    <div class="col-xl-2 offset-1">
+                        <p style="font-size: 22px;">Toolbar</p>
+                    </div>
+                    <div class="col-xl-3">
+                        <img id="gobackward" title="Go backward" src="/tools/vgv/images/gobackward.png"
+                             class="tool-icon" onclick="gobackward()">
+                        <img id="goforward" title="Go forward" src="/tools/vgv/images/goforward.png"
+                             class="tool-icon" onclick="goforward()">
+                        <img id="toleft" title="To left" src="/tools/vgv/images/toleft.png"
+                             class="tool-icon" onclick="toleft()">
+                        <img id="toright" title="To right" src="/tools/vgv/images/toright.png"
+                             class="tool-icon" onclick="toright()">
+                        <img id="zoomout" title="Zoom out" src="/tools/vgv/images/zoomout.png"
+                             class="tool-icon" onclick="zoomout()">
+                        <img id="zoomin" title="Zoom in" src="/tools/vgv/images/zoomin.png"
+                             class="tool-icon" onclick="zoomin()">
+                    </div>
+                    <div class="col-xl-5">
+                        <!--<select id="sechr" class="selectpicker" data-width="80px"></select>-->
+                        <p style="display: inline-block;margin-left: 10px;"> from </p>
+                        <input id="inpos1" class="form-control" type="text" style="width: 85px;display: inline-block;">
+                        <p style="display: inline-block;"> to </p>
+                        <input id="inpos2" class="form-control" type="text" style="width: 85px;display: inline-block;">
+                        <div id="lenp" style="display: inline-block;margin-left: 10px;margin-right: 10px;"></div>
+                        <button id="subpos" class="btn btn-primary" type="submit" value="Go" onclick="jump()" data-i18n="Go|跳转">Go</button>
+                    </div>
+                </div>
+            </div>
+            <!-- Dashboard Counts Section-->
+            <section class="dashboard-counts" style="padding-top: 20px;padding-bottom: 20px;">
+                <div class="container-fluid">
+                    <div class="row bg-white has-shadow" style="padding-top: 0;padding-bottom: 0;">
+                        <div id="trackpanel"
+                             style="width:1160px; height:auto; padding:10px; margin:0 auto;position:relative;user-select: none;">
+                            <div style="position: absolute;top:60px;z-index:0;">
+                                <div style="top:-3px;margin:5px;position:relative;width:120px;font-weight: bold;display:inline-block;"></div>
+                                <div id="sca"
+                                     style="border-top:none;display:inline-block;width:900px;position:relative;overflow: hidden;"></div>
+                            </div>
+                            <div style="margin-top:30px;">
+                                <div style="top:-10px;margin:5px;position:relative;width:120px;font-weight: bold;display:inline-block;">
+                                    <p style="margin-left:28px;">Overview</p>
+                                </div>
+                                <div id="ove"
+                                     style="display:inline-block;width:900px;overflow: hidden;background-image: linear-gradient(to right, #F5FFFA, #F0FFFF,#F0F8FF,#E6E6FA);border-top:2px solid #dddddd;border-bottom:2px solid #dddddd;"></div>
+                            </div>
+                            <div>
+                                <div style="top:-25px;margin:5px;position:relative;width:120px;font-weight: bold;display:inline-block;">
+                                    <p style="margin-left:45px;">Scale</p>
+                                </div>
+                                <div id="sca2"
+                                     style="position:relative;top:-25px;display:inline-block;width:900px;overflow: hidden;height: 30px;"></div>
+                            </div>
+                            <table id="tratab" class="table-hover track-table"
+                                   style="position: relative;top: -45px;"></table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <style>
+html.vgv-embed .header,html.vgv-embed .side-navbar,html.vgv-embed .page-header,html.vgv-embed .main-footer{display:none!important}
+html.vgv-embed .page-content{display:block!important}
+html.vgv-embed .content-inner{margin-left:0!important;width:100%!important}
+html.vgv-embed .breadcrumb-holder{padding-top:8px!important}
+html.vgv-embed .dashboard-counts{padding-top:8px!important}
+html.vgv-embed #detailCard{display:none!important}
+
+                #code {
+                    display: inline-block;
+                    width: 700px;
+                    padding-left: 50px;
+                }
+                .tt-plot-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
+                @media(max-width:1100px){.tt-plot-grid{grid-template-columns:1fr}}
+                .tt-h4{font-size:13px;color:#1a5276;margin:0 0 6px}
+                .tt-plot-grid svg{display:block;width:100%;height:auto;overflow:visible}
+                .tt-plot-grid .tt-axis text{font-size:10px;fill:#7b8794}
+                .tt-plot-grid .tt-axis path,.tt-plot-grid .tt-axis line{stroke:#dfe6ec}
+                .map-controls{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+                .map-controls input[type=range]{flex:1;max-width:420px;accent-color:#2c6e49}
+                #migrationMap svg{display:block;width:100%;height:auto;background:#fbfcfd;border:1px solid #eef2f5;border-radius:8px}
+                .map-country{fill:#eef2f5;stroke:#cfd8dc;stroke-width:.5}
+                .map-graticule{fill:none;stroke:#f0f3f5;stroke-width:.5}
+                .map-arc{fill:none;stroke:#c0392b;stroke-opacity:.72}
+                .map-point{stroke:#fff;stroke-width:1.2}
+                .map-label{font-size:10px;fill:#3d4d5c}
+                .map-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:#5a6b7b;margin-top:8px}
+                .map-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+                .tree-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+                .tree-opt{font-size:12px;color:#5a6b7b;display:flex;align-items:center;gap:4px;margin:0}
+                #interactiveTree svg{display:block;width:100%;height:auto;background:#fff}
+                #interactiveTree .itree-branch{stroke:#2c3e50;stroke-width:1;fill:none}
+                #interactiveTree .itree-branch.dim{opacity:.18}
+                #interactiveTree .itree-branch.hl{stroke:#c0392b;stroke-width:2.2;opacity:1}
+                #interactiveTree .itree-tip,#interactiveTree .itree-label{cursor:pointer}
+                #interactiveTree .itree-label.dim{opacity:.25}
+                .tree-tip{position:fixed;pointer-events:none;background:rgba(15,34,51,.94);color:#fff;font-size:12px;padding:7px 9px;border-radius:6px;display:none;z-index:60;max-width:320px;line-height:1.45}
+            </style>
+            <section class="dashboard-counts" style="padding-top: 20px;padding-bottom: 20px;">
+                <div class="container-fluid">
+                    <div class="card">
+                        <div class="card-header d-flex align-items-center">
+                            <h3 class="h4" id="treeCardTitle">Phylogenetic Tree</h3>
+                        </div>
+                        <div class="card-body" style="padding-left: 150px;">
+                            <div id="treeToolbar" class="tree-toolbar" style="display:none;">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="treeZoomIn" title="Zoom in">＋</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="treeZoomOut" title="Zoom out">－</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="treeReset">Reset</button>
+                                <label class="tree-opt"><input type="checkbox" id="treeLabels" checked> Labels</label>
+                                <input type="text" id="treeSearch" class="form-control form-control-sm" readonly onfocus="this.readOnly=false" onmousedown="this.readOnly=false" onkeydown="this.readOnly=false" ontouchstart="this.readOnly=false" placeholder="Search accession…" style="max-width:220px;">
+                                <span class="note" style="margin-left:auto;">wheel / drag to zoom &amp; pan · click a tip</span>
+                            </div>
+                            <div id="interactiveTree" style="display:none;"></div>
+                            <div id="treeTip" class="tree-tip" style="display:none;"></div>
+                            <div id="ttNotice" class="alert alert-info" style="display:none;margin-bottom:10px;"></div>
+                            <iframe id="tree_frame" title="Phylogenetic tree" style="width:100%;height:560px;border:0;background:#fff;"></iframe>
+                        </div>
+                    </div>
+                    <div class="card" id="plotCard" style="display:none">
+                        <div class="card-header d-flex align-items-center">
+                            <h3 class="h4">TreeTime result plots</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="tt-plot-grid">
+                                <div>
+                                    <h4 class="tt-h4">Dated tree｜年代树（横轴＝日历年）</h4>
+                                    <div id="ttTreePlot"></div>
+                                </div>
+                                <div>
+                                    <h4 class="tt-h4">Root-to-tip regression｜根到尾回归</h4>
+                                    <div id="rttPlot"></div>
+                                    <h4 class="tt-h4" style="margin-top:14px;">LTT curve｜谱系-时间曲线</h4>
+                                    <div id="lttPlot"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card" id="pgCard" style="display:none">
+                        <div class="card-header d-flex align-items-center">
+                            <h3 class="h4">Phylogeography · TreeTime mugration</h3>
+                        </div>
+                        <div class="card-body">
+                            <div id="pgSummary" style="font-size:13px;color:#3d4d5c;"></div>
+                            <div id="pgWarn" class="alert alert-warning" style="display:none;margin-top:8px;"></div>
+                            <div id="pgBars" style="margin:12px 0;"></div>
+                            <h4 style="font-size:14px;">Top corridors｜主要迁移走廊</h4>
+                            <table class="table table-sm" id="pgCorridors" style="font-size:12.5px;"></table>
+                        </div>
+                    </div>
+                    <div class="card" id="mapCard" style="display:none">
+                        <div class="card-header d-flex align-items-center">
+                            <h3 class="h4" data-i18n="Migration map|动态迁移地图">Migration map</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="map-controls">
+                                <button type="button" class="btn btn-sm btn-primary" id="mapPlay">▶ Play</button>
+                                <input type="range" id="mapYear" min="0" max="1" value="0" step="1">
+                                <span id="mapYearLabel" class="note"></span>
+                                <span id="mapEventCount" class="note" style="margin-left:auto;"></span>
+                            </div>
+                            <div id="migrationMap"></div>
+                            <div id="mapLegend" class="map-legend"></div>
+                            <div class="note">弧线＝TreeTime mugration 推断的迁移事件，按年份逐步出现；点在地区近似质心（region_coords.json），仅用于定位，不代表精确采样地点。</div>
+                        </div>
+                    </div>
+                    <div class="card" id="detailCard">
+                        <div class="card-header d-flex align-items-center">
+                            <h3 class="h4">Detailed Information</h3>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-hover">
+                                <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Species</th>
+                                    <th>Taxonomy ID</th>
+                                    <th>RefSeq</th>
+                                    <th>Length</th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody id="jobseqs"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- Page Footer-->
+            <footer class="main-footer">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <p>VGV &copy; 2021 weiyanle &middot; adapted for PlantVirusDB with the author's permission &middot; see <a href="/tools/vgv/NOTICE.md">NOTICE</a></p>
+                        </div>
+                        <div class="col-sm-6 text-right">
+                            <p></p>
+                            <!-- Please do not remove the backlink to us unless you support further theme's development at https://bootstrapious.com/donate. It is part of the license conditions. Thank you for understanding :)-->
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+</div>
+<!-- JavaScript files-->
+<script src="/tools/vgv/vendor/jquery/jquery.min.js"></script>
+<script src="/tools/vgv/vendor/popper.js/umd/popper.min.js"></script>
+<script src="/tools/vgv/vendor/bootstrap/js/bootstrap.min.js"></script>
+<script src="/tools/vgv/vendor/jquery.cookie/jquery.cookie.js"></script>
+<script src="/tools/vgv/vendor/jquery-validation/jquery.validate.min.js"></script>
+<!--<script src="/tools/vgv/js/charts-home.js"></script>-->
+<!-- Main File-->
+<script src="/tools/vgv/js/front.js"></script>
+<script src="/tools/vgv/vendor/bootstrap-select/bootstrap-select.min.js"></script>
+<script src="/tools/vgv/js/d3.min.js"></script>
+<script src="/tools/vgv/geo/topojson-client.min.js"></script>
+
+
+<script src="/tools/vgv/js/gb.js?v=5"></script>
+<!--<link rel="stylesheet" href="../vendor/bootstrap/css/bootstrap-theme.min.css">-->
+<script type="text/javascript">
+    (async function () {
+      const jobID = new URLSearchParams(location.search).get('jobID') || 'begomovirus_dna_a';
+      document.getElementById('tree_frame').src = '/tools/vgv/mul/tree.html?jobID=' + encodeURIComponent(jobID);
+      try {
+        const job = await (await fetch('/tools/vgv/json/mul/jobID=' + jobID)).json();
+        const tb = document.getElementById('jobseqs');
+        const n = job.seqs.length - 3;
+        for (let i = 0; i < n; i++) {
+          const sq = job.seqs[i];
+          const tr = document.createElement('tr');
+          tr.innerHTML = '<th scope="row">' + (i + 1) + '</th><td>' + sq.info + '</td><td>' + sq.nc +
+            '</td><td>' + sq.seq_len + ' bp (alignment)</td>';
+          tb.appendChild(tr);
+        }
+      } catch (e) { /* alignment panel shows its own error */ }
+      try {
+        const r = await fetch('/tools/vgv/json/mul/' + encodeURIComponent(jobID) + '.treetime.json', { cache: 'no-store' });
+        if (r.ok) {
+          const tt = await r.json();
+          const el = document.getElementById('ttNotice');
+          const few = (tt.n_dated != null && tt.n_dated < 5);
+          const weak = few || (tt.dating_reliable === false) || (tt.r2 != null && tt.r2 < 0.2) || (tt.clock_sane === false);
+          el.className = 'alert ' + (weak ? 'alert-warning' : 'alert-info');
+          el.style.display = 'block';
+          el.innerHTML = '<b>TreeTime molecular clock</b> · rate ' +
+            (tt.clock_rate != null ? Number(tt.clock_rate).toExponential(3) : '—') +
+            ' subs/site/year · R² ' + (tt.r2 != null ? Number(tt.r2).toFixed(3) : '—') +
+            ' · root ' + (tt.root_date != null ? Number(tt.root_date).toFixed(1) : '—') +
+            ' · dated tips ' + (tt.n_dated != null ? tt.n_dated : '—') +
+            '/' + (tt.n_tips != null ? tt.n_tips : '—') +
+            ' · input tree <b>' + (tt.tree_builder || '—') + '</b>' +
+            ' · <b>tree branch lengths are in years</b>' +
+            (weak ? '<br><b>⚠ ' + (few ? '<span data-i18n="Fewer than 5 dated tips; dates are unstable. |有日期的叶节点不足 5 个，定年不稳定。">Fewer than 5 dated tips; dates are unstable. </span>' : '') +
+              '<span data-i18n="Weak temporal signal or unusual root date: the clock rate and dated tree do not support a dating conclusion.|时间信号弱或根年代异常，分子钟速率与年代树不应作为定年结论。">Weak temporal signal or unusual root date: the clock rate and dated tree do not support a dating conclusion.</span></b>' : '');
+        }
+      } catch (e) { /* not a TreeTime job */ }
+      try {
+        const pr = await fetch('/tools/vgv/json/mul/' + encodeURIComponent(jobID) + '.treetime_plot.json', { cache: 'no-store' });
+        if (pr.ok) {
+          const pd = await pr.json();
+          let tipStates = {};
+          try {
+            const q = await fetch('/tools/vgv/json/mul/' + encodeURIComponent(jobID) + '.phylogeo.json', { cache: 'no-store' });
+            if (q.ok) tipStates = (await q.json()).tip_states || {};
+          } catch (_) {}
+          document.getElementById('plotCard').style.display = 'block';
+          renderTimeTreePlot('ttTreePlot', pd, tipStates);
+          renderRttPlot('rttPlot', pd);
+          renderLttPlot('lttPlot', pd);
+          if (pd.tree && pd.tree.nodes && pd.tree.nodes.length) {
+            document.getElementById('treeCardTitle').textContent = 'Time tree (interactive)';
+            document.getElementById('tree_frame').style.display = 'none';
+            document.getElementById('treeToolbar').style.display = 'flex';
+            document.getElementById('interactiveTree').style.display = 'block';
+            renderInteractiveTree(pd, tipStates);
+          }
+        } else {
+          const tr = await fetch('/tools/vgv/json/mul/' + encodeURIComponent(jobID) + '.tree_plot.json', { cache: 'no-store' });
+          if (tr.ok) {
+            const td = await tr.json();
+            if (td.tree && td.tree.nodes && td.tree.nodes.length) {
+              document.getElementById('treeCardTitle').textContent = 'Phylogenetic tree (interactive)';
+              document.getElementById('tree_frame').style.display = 'none';
+              document.getElementById('treeToolbar').style.display = 'flex';
+              document.getElementById('interactiveTree').style.display = 'block';
+              renderInteractiveTree(td, {});
+            }
+          }
+        }
+      } catch (e) { /* no plot data */ }
+      try {
+        const r = await fetch('/tools/vgv/json/mul/' + encodeURIComponent(jobID) + '.phylogeo.json', { cache: 'no-store' });
+        if (r.ok) {
+          const pg = await r.json();
+          const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+          document.getElementById('pgCard').style.display = 'block';
+          const states = pg.states || [];
+          document.getElementById('pgSummary').innerHTML =
+            '<b>' + esc(pg.trait) + '</b> · ' + states.length + ' states · ' +
+            (pg.n_events || 0) + ' migration events (' + (pg.n_events_in_range || 0) + ' within sample range)' +
+            (pg.sample_year_min != null ? ' · samples ' + Number(pg.sample_year_min).toFixed(1) + '–' + Number(pg.sample_year_max).toFixed(1) : '');
+          const clock = pg.clock || {};
+          if (clock.dating_reliable === false || clock.clock_sane === false) {
+            const w = document.getElementById('pgWarn');
+            w.style.display = 'block';
+            w.innerHTML = '<b>⚠ Dating is not reliable:</b> root date ' +
+              (clock.root_date != null ? Number(clock.root_date).toFixed(1) : '—') +
+              ', R² ' + (clock.r2 != null ? Number(clock.r2).toFixed(3) : '—') +
+              '. Treat migration-event years as exploratory, not a dating conclusion.';
+          }
+          const bins = (pg.events_per_bin || []).filter(b => b.count > 0);
+          const max = Math.max(1, ...bins.map(b => b.count));
+          document.getElementById('pgBars').innerHTML = bins.length ? bins.map(b =>
+            '<div style="display:flex;align-items:center;gap:8px;margin:3px 0;">' +
+            '<span style="width:92px;font-size:11px;color:#7b8794;">' + b.start + '–' + b.end + '</span>' +
+            '<div style="flex:1;background:#eef2f5;height:11px;border-radius:6px;overflow:hidden;">' +
+            '<div style="width:' + Math.round(100 * b.count / max) + '%;background:#2c6e49;height:11px;"></div></div>' +
+            '<span style="width:22px;text-align:right;font-size:11px;">' + b.count + '</span></div>').join('')
+            : '<span class="note">No migration events inside the sampling window.</span>';
+          const cor = (pg.corridors || []).slice(0, 10);
+          document.getElementById('pgCorridors').innerHTML = cor.length
+            ? '<thead><tr><th>From</th><th>To</th><th>Count</th></tr></thead><tbody>' +
+              cor.map(c => '<tr><td>' + esc(c.from) + '</td><td>' + esc(c.to) + '</td><td>' + c.count + '</td></tr>').join('') + '</tbody>'
+            : '<tbody><tr><td class="note">No corridors inferred.</td></tr></tbody>';
+          initMigrationMap(pg);
+        }
+      } catch (e) { /* not a mugration job */ }
+    })();
+
+    function plotSvg(id, W, H) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      return d3.select(el).append('svg')
+        .attr('viewBox', '0 0 ' + W + ' ' + H)
+        .attr('height', H);
+    }
+
+    function renderTimeTreePlot(id, pd, tipStates) {
+      const tips = (pd.tree && pd.tree.tips) || [];
+      const segs = (pd.tree && pd.tree.segments) || [];
+      if (!tips.length || !segs.length) {
+        document.getElementById(id).innerHTML = '<div class="note">No dated tree coordinates.</div>';
+        return;
+      }
+      const W = 680, H = Math.max(320, tips.length * 18 + 64);
+      const m = {l: 10, r: 150, t: 16, b: 36};
+      const xv = segs.flatMap(s => [s[0], s[2]]).concat(tips.map(t => t.x)).filter(v => v != null);
+      let x0 = d3.min(xv), x1 = d3.max(xv);
+      if (x1 - x0 < 1) { x0 -= 0.5; x1 += 0.5; }
+      const x = d3.scaleLinear().domain([x0, x1]).range([m.l, W - m.r]);
+      const y = d3.scaleLinear().domain([0, Math.max(1, tips.length - 1)]).range([m.t, H - m.b]);
+      const svg = plotSvg(id, W, H);
+      const g = svg.append('g');
+      segs.forEach(s => {
+        g.append('line').attr('x1', x(s[0])).attr('y1', y(s[1]))
+          .attr('x2', x(s[2])).attr('y2', y(s[3]))
+          .attr('stroke', '#2c3e50').attr('stroke-width', 1);
+      });
+      const regs = Array.from(new Set(tips.map(t => tipStates[t.name] || 'Unknown')));
+      const palette = (d3.schemeTableau10 || []).concat(d3.schemeSet3 || ['#2c6e49', '#c0504d', '#4f81bd']);
+      const color = d3.scaleOrdinal(palette).domain(regs);
+      tips.forEach(t => {
+        g.append('circle').attr('cx', x(t.x)).attr('cy', y(t.y)).attr('r', 3.2)
+          .attr('fill', color(tipStates[t.name] || 'Unknown'));
+        const nm = String(t.name || '');
+        g.append('text').attr('x', x(t.x) + 5).attr('y', y(t.y) + 3)
+          .attr('font-size', 10).attr('fill', '#3d4d5c')
+          .text(nm.length > 22 ? nm.slice(0, 20) + '…' : nm);
+      });
+      g.append('g').attr('class', 'tt-axis')
+        .attr('transform', 'translate(0,' + (H - m.b) + ')')
+        .call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('.0f')));
+      g.append('text').attr('x', m.l).attr('y', H - 4)
+        .attr('font-size', 10).attr('fill', '#7b8794').text(pd.axis_label || ((pd.tree && pd.tree.root_date != null) ? 'sampling year' : 'branch length'));
+      g.append('text').attr('x', m.l).attr('y', 11)
+        .attr('font-size', 10).attr('fill', '#7b8794')
+        .text('root ' + (pd.tree.root_date != null ? Number(pd.tree.root_date).toFixed(1) : '—') +
+          ' · tips ' + pd.tree.n_tips + (regs.length > 1 ? ' · tips coloured by trait' : ''));
+    }
+
+    function renderRttPlot(id, pd) {
+      const pts = (pd.rtt && pd.rtt.points) || [];
+      if (pts.length < 2) {
+        document.getElementById(id).innerHTML = '<div class="note">No root-to-tip points.</div>';
+        return;
+      }
+      const W = 500, H = 220, m = {l: 52, r: 14, t: 14, b: 38};
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      let x0 = d3.min(xs), x1 = d3.max(xs), y0 = 0, y1 = d3.max(ys);
+      if (x1 - x0 < 1e-9) { x0 -= 0.5; x1 += 0.5; }
+      if (y1 <= 0) y1 = 1e-6;
+      const x = d3.scaleLinear().domain([x0, x1]).range([m.l, W - m.r]);
+      const y = d3.scaleLinear().domain([0, y1 * 1.08]).range([H - m.b, m.t]);
+      const svg = plotSvg(id, W, H);
+      const g = svg.append('g');
+      g.selectAll('circle').data(pts).enter().append('circle')
+        .attr('cx', d => x(d[0])).attr('cy', d => y(d[1])).attr('r', 4)
+        .attr('fill', '#2e86c1').attr('opacity', 0.78);
+      const fit = pd.rtt || {};
+      if (fit.slope != null) {
+        g.append('line').attr('x1', x(x0)).attr('y1', y(fit.intercept + fit.slope * x0))
+          .attr('x2', x(x1)).attr('y2', y(fit.intercept + fit.slope * x1))
+          .attr('stroke', '#c0392b').attr('stroke-width', 1.6).attr('stroke-dasharray', '5,4');
+      }
+      g.append('g').attr('class', 'tt-axis').attr('transform', 'translate(0,' + (H - m.b) + ')')
+        .call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.1f')));
+      g.append('g').attr('class', 'tt-axis').attr('transform', 'translate(' + m.l + ',0)')
+        .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.4f')));
+      g.append('text').attr('x', m.l).attr('y', 11).attr('font-size', 10).attr('fill', '#7b8794')
+        .text('RTT (fixed root) · R²=' + (fit.r2 != null ? Number(fit.r2).toFixed(3) : '—') +
+          ' · slope=' + (fit.slope != null ? Number(fit.slope).toExponential(2) : '—'));
+    }
+
+    function renderLttPlot(id, pd) {
+      const curve = (pd.ltt && pd.ltt.curve) || [];
+      if (curve.length < 2) {
+        document.getElementById(id).innerHTML = '<div class="note">No LTT curve.</div>';
+        return;
+      }
+      const W = 500, H = 220, m = {l: 52, r: 14, t: 14, b: 38};
+      const xs = curve.map(p => p.x), ns = curve.map(p => p.n);
+      let x0 = d3.min(xs), x1 = d3.max(xs);
+      if (x1 - x0 < 1e-9) { x0 -= 0.5; x1 += 0.5; }
+      const x = d3.scaleLinear().domain([x0, x1]).range([m.l, W - m.r]);
+      const y = d3.scaleLog().domain([1, Math.max(2, d3.max(ns))]).range([H - m.b, m.t]);
+      const svg = plotSvg(id, W, H);
+      const g = svg.append('g');
+      const line = d3.line().x(d => x(d.x)).y(d => y(Math.max(1, d.n)));
+      g.append('path').datum(curve).attr('d', line).attr('fill', 'none')
+        .attr('stroke', '#6c3483').attr('stroke-width', 2);
+      g.append('g').attr('class', 'tt-axis').attr('transform', 'translate(0,' + (H - m.b) + ')')
+        .call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0f')));
+      g.append('g').attr('class', 'tt-axis').attr('transform', 'translate(' + m.l + ',0)')
+        .call(d3.axisLeft(y).ticks(4).tickFormat(d3.format(',d')));
+      g.append('text').attr('x', m.l).attr('y', 11).attr('font-size', 10).attr('fill', '#7b8794')
+        .text('LTT · log N~t slope=' + (pd.ltt.log_linear_slope != null
+          ? Number(pd.ltt.log_linear_slope).toExponential(2) : '—'));
+    }
+
+    function renderInteractiveTree(pd, tipStates) {
+      const box = document.getElementById('interactiveTree');
+      const nodes = (pd.tree && pd.tree.nodes) || [];
+      const edges = (pd.tree && pd.tree.edges) || [];
+      const tips = nodes.filter(n => n.is_tip);
+      if (!nodes.length || !tips.length) {
+        box.innerHTML = '<div class="note">No tree nodes.</div>';
+        return;
+      }
+      const W = Math.max(900, box.clientWidth || 1000);
+      const H = Math.max(380, tips.length * 22 + 80);
+      const m = {l: 18, r: 190, t: 18, b: 42};
+      const xs = nodes.map(n => n.x).filter(v => v != null);
+      if (!xs.length) {
+        box.innerHTML = '<div class="note">No node dates.</div>';
+        return;
+      }
+      let x0 = d3.min(xs), x1 = d3.max(xs);
+      if (x1 - x0 < 1) { x0 -= 0.5; x1 += 0.5; }
+      const xBase = d3.scaleLinear().domain([x0, x1]).range([m.l, W - m.r]);
+      let x = xBase.copy();
+      const y = d3.scaleLinear().domain([0, Math.max(1, tips.length - 1)]).range([m.t, H - m.b]);
+      const palette = (d3.schemeTableau10 || []).concat(d3.schemeSet3 || []);
+      const color = d3.scaleOrdinal(palette).domain(Object.values(tipStates || {}));
+      const svg = d3.select(box).html('').append('svg')
+        .attr('viewBox', '0 0 ' + W + ' ' + H).attr('height', H);
+      const bg = svg.append('rect').attr('x', 0).attr('y', 0).attr('width', W)
+        .attr('height', H).attr('fill', '#fff');
+      const gEdges = svg.append('g');
+      const gTips = svg.append('g');
+      const gAxis = svg.append('g');
+      const ttip = document.getElementById('treeTip');
+      let labelsOn = true;
+      let searchTerm = '';
+      let selectedPath = null;
+
+      function showTip(html, ev) {
+        ttip.innerHTML = html;
+        ttip.style.display = 'block';
+        ttip.style.left = Math.min(window.innerWidth - 340, ev.clientX + 14) + 'px';
+        ttip.style.top = Math.min(window.innerHeight - 120, ev.clientY + 14) + 'px';
+      }
+      function hideTip() { if (!selectedPath) ttip.style.display = 'none'; }
+
+      function draw() {
+        gEdges.selectAll('*').remove();
+        gTips.selectAll('*').remove();
+        gAxis.selectAll('*').remove();
+        const edgeEls = {};
+        edges.forEach(([p, c]) => {
+          const pn = nodes[p], cn = nodes[c];
+          if (!pn || !cn || pn.x == null || cn.x == null) return;
+          const d = 'M' + x(pn.x) + ',' + y(pn.y) + 'V' + y(cn.y) + 'H' + x(cn.x);
+          const el = gEdges.append('path').attr('d', d).attr('class', 'itree-branch');
+          if (selectedPath) {
+            if (selectedPath.has(c)) el.classed('hl', true);
+            else el.classed('dim', true);
+          }
+          edgeEls[c] = el;
+        });
+        tips.forEach(n => {
+          const nm = String(n.name || '');
+          const match = !searchTerm || nm.toLowerCase().indexOf(searchTerm.toLowerCase()) >= 0;
+          const cx = x(n.x), cy = y(n.y);
+          const circ = gTips.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 3.8)
+            .attr('class', 'itree-tip')
+            .attr('fill', color((tipStates || {})[nm] || 'Unknown'))
+            .attr('stroke', '#fff').attr('stroke-width', 1.2)
+            .style('opacity', match ? 1 : 0.2);
+          circ.on('mouseenter', (ev) => {
+            const parent = n.parent != null ? nodes[n.parent] : null;
+            const region = (tipStates || {})[nm] || '—';
+            const years = parent && parent.x != null ? (n.x - parent.x).toFixed(2) + ' yr' : '—';
+            showTip('<b>' + nm + '</b><br>region: ' + region +
+              '<br>' + (pd.axis_label || 'value') + ': ' + (n.x != null ? Number(n.x).toFixed(2) : '—') +
+              '<br>branch: ' + years, ev);
+          })
+            .on('mousemove', (ev) => {
+              const parent = n.parent != null ? nodes[n.parent] : null;
+              const region = (tipStates || {})[nm] || '—';
+              const years = parent && parent.x != null ? (n.x - parent.x).toFixed(2) + ' yr' : '—';
+              showTip('<b>' + nm + '</b><br>region: ' + region +
+                '<br>' + (pd.axis_label || 'value') + ': ' + (n.x != null ? Number(n.x).toFixed(2) : '—') +
+                '<br>branch: ' + years, ev);
+            })
+            .on('mouseleave', hideTip)
+            .on('click', () => selectTip(n));
+          if (labelsOn) {
+            const label = gTips.append('text').attr('x', Math.min(cx + 6, W - m.r + 4))
+              .attr('y', cy + 3).attr('class', 'itree-label')
+              .attr('font-size', 10).attr('fill', '#3d4d5c')
+              .style('opacity', match ? 1 : 0.2)
+              .text(nm.length > 24 ? nm.slice(0, 22) + '…' : nm);
+            label.on('click', () => selectTip(n));
+          }
+        });
+        gAxis.attr('transform', 'translate(0,' + (H - m.b) + ')')
+          .call(d3.axisBottom(x).ticks(6).tickFormat(d3.format('.0f')));
+        gAxis.append('text').attr('x', m.l).attr('y', H - 4)
+          .attr('font-size', 10).attr('fill', '#7b8794').text(pd.axis_label || ((pd.tree && pd.tree.root_date != null) ? 'sampling year' : 'branch length'));
+      }
+
+      function selectTip(n) {
+        selectedPath = new Set();
+        let cur = n;
+        while (cur && cur.parent != null) {
+          selectedPath.add(cur.id);
+          cur = nodes[cur.parent];
+        }
+        const parent = n.parent != null ? nodes[n.parent] : null;
+        const region = (tipStates || {})[n.name] || '—';
+        ttip.innerHTML = '<b>' + n.name + '</b><br>region: ' + region +
+          '<br>' + (pd.axis_label || 'value') + ': ' + (n.x != null ? Number(n.x).toFixed(2) : '—') +
+          (parent && parent.x != null ? '<br>branch: ' + (n.x - parent.x).toFixed(2) + ' yr' : '') +
+          '<br><span style="opacity:.75">click background to clear · wheel/drag to zoom</span>';
+        ttip.style.display = 'block';
+        ttip.style.left = '24px';
+        ttip.style.top = '24px';
+        draw();
+      }
+
+      const zoom = d3.zoom().scaleExtent([0.4, 40]).on('zoom', (event) => {
+        x = event.transform.rescaleX(xBase);
+        draw();
+      });
+      svg.call(zoom);
+      bg.on('click', () => { selectedPath = null; ttip.style.display = 'none'; draw(); });
+      document.getElementById('treeZoomIn').onclick = () => svg.transition().duration(200).call(zoom.scaleBy, 1.5);
+      document.getElementById('treeZoomOut').onclick = () => svg.transition().duration(200).call(zoom.scaleBy, 1 / 1.5);
+      document.getElementById('treeReset').onclick = () => {
+        selectedPath = null; searchTerm = ''; document.getElementById('treeSearch').value = '';
+        ttip.style.display = 'none';
+        svg.transition().duration(250).call(zoom.transform, d3.zoomIdentity);
+      };
+      document.getElementById('treeLabels').onchange = (e) => { labelsOn = e.target.checked; draw(); };
+      document.getElementById('treeSearch').oninput = (e) => { searchTerm = e.target.value.trim(); draw(); };
+      draw();
+    }
+
+    async function initMigrationMap(pg) {
+      const card = document.getElementById('mapCard');
+      const box = document.getElementById('migrationMap');
+      const events = (pg.events || []).filter(e => e.year != null);
+      const ALIAS = {
+        'Vietnam': 'Viet Nam', 'United States': 'USA', 'United States of America': 'USA',
+        'Korea': 'South Korea', 'Republic of Korea': 'South Korea'
+      };
+      let coords = null, topo = null;
+      try {
+        [coords, topo] = await Promise.all([
+          fetch('/tools/vgv/geo/region_coords.json', { cache: 'force-cache' }).then(r => r.json()),
+          fetch('/tools/vgv/geo/countries-110m.json', { cache: 'force-cache' }).then(r => r.json())
+        ]);
+      } catch (e) {
+        card.style.display = 'block';
+        box.innerHTML = '<div class="note">Map assets unavailable: ' + String(e.message || e) + '</div>';
+        return;
+      }
+      const coordOf = (name) => coords[name] || coords[ALIAS[name]] || null;
+      if (!events.length) {
+        card.style.display = 'block';
+        box.innerHTML = '<div class="note">No datable migration events to animate.</div>';
+        return;
+      }
+      card.style.display = 'block';
+      const W = 1000, H = 500;
+      const geo = topojson.feature(topo, topo.objects.countries);
+      const proj = (d3.geoNaturalEarth1 || d3.geoMercator)().fitSize([W, H], geo);
+      const path = d3.geoPath().projection(proj);
+      const svg = d3.select(box).html('').append('svg')
+        .attr('viewBox', '0 0 ' + W + ' ' + H).attr('height', H);
+      svg.append('path').datum({type: 'Sphere'}).attr('d', path).attr('fill', '#ffffff');
+      svg.append('path').datum(d3.geoGraticule10()).attr('d', path).attr('class', 'map-graticule');
+      svg.append('g').selectAll('path').data(geo.features).enter().append('path')
+        .attr('d', path).attr('class', 'map-country');
+      svg.append('defs').html('<marker id="mapArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c0392b"/></marker>');
+      const palette = (d3.schemeTableau10 || []).concat(d3.schemeSet3 || []);
+      const color = d3.scaleOrdinal(palette).domain(pg.states || []);
+      const counts = {};
+      Object.values(pg.tip_states || {}).forEach(s => { counts[s] = (counts[s] || 0) + 1; });
+      const known = (pg.states || []).filter(s => coordOf(s));
+      const gPoints = svg.append('g');
+      known.forEach(s => {
+        const p = proj(coordOf(s));
+        gPoints.append('circle').attr('cx', p[0]).attr('cy', p[1])
+          .attr('r', 4 + Math.sqrt(counts[s] || 1) * 1.4)
+          .attr('fill', color(s)).attr('class', 'map-point')
+          .append('title').text(s + ' · ' + (counts[s] || 0) + ' sequence(s)');
+        gPoints.append('text').attr('x', p[0] + 6).attr('y', p[1] + 3)
+          .attr('class', 'map-label').text(s);
+      });
+      const gArcs = svg.append('g');
+      const slider = document.getElementById('mapYear');
+      const label = document.getElementById('mapYearLabel');
+      const countLabel = document.getElementById('mapEventCount');
+      const play = document.getElementById('mapPlay');
+      const ys = events.map(e => e.year);
+      let minY = Math.floor(Math.min(...ys)), maxY = Math.ceil(Math.max(...ys));
+      if (maxY <= minY) maxY = minY + 1;
+      slider.min = minY; slider.max = maxY; slider.value = maxY;
+      let timer = null;
+
+      function draw(year) {
+        gArcs.selectAll('*').remove();
+        let n = 0;
+        events.forEach(e => {
+          if (e.year == null || e.year > year) return;
+          n += 1;
+          const a = coordOf(e.from), b = coordOf(e.to);
+          if (!a || !b) return;
+          const p1 = proj(a), p2 = proj(b);
+          const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len, ny = dx / len;
+          const k = Math.min(90, len * 0.28);
+          const cx = (p1[0] + p2[0]) / 2 + nx * k;
+          const cy = (p1[1] + p2[1]) / 2 + ny * k;
+          const recent = (year - e.year) <= 1;
+          gArcs.append('path')
+            .attr('d', 'M' + p1[0] + ',' + p1[1] + ' Q' + cx + ',' + cy + ' ' + p2[0] + ',' + p2[1])
+            .attr('class', 'map-arc')
+            .attr('stroke-width', recent ? 2.6 : 1.1)
+            .attr('stroke-opacity', recent ? 0.95 : 0.24)
+            .attr('marker-end', 'url(#mapArrow)')
+            .append('title').text(e.from + ' → ' + e.to + ' · ' + Number(e.year).toFixed(1));
+        });
+        label.textContent = 'Year ' + year;
+        countLabel.textContent = n + ' / ' + events.length + ' events shown';
+      }
+      slider.oninput = () => { draw(+slider.value); };
+      play.onclick = () => {
+        if (timer) { clearInterval(timer); timer = null; play.textContent = '▶ Play'; return; }
+        if (+slider.value >= maxY) slider.value = minY;
+        play.textContent = '⏸ Pause';
+        timer = setInterval(() => {
+          let v = +slider.value + 1;
+          if (v > maxY) { clearInterval(timer); timer = null; play.textContent = '▶ Play'; return; }
+          slider.value = v; draw(v);
+        }, 800);
+      };
+      draw(maxY);
+      const missing = (pg.states || []).filter(s => !coordOf(s));
+      document.getElementById('mapLegend').innerHTML =
+        known.map(s => '<span><i style="background:' + color(s) + '"></i>' + s + '</span>').join('') +
+        (missing.length ? '<span><span data-i18n="Unmapped: |未定位：">Unmapped: </span>' + missing.join(', ') + '</span>' : '');
+    }
+    </script>
+
+<script src="/i18n.js?v=20261218c"></script>
+<script src="/lib/autofill-guard.js?v=4"></script>
+</body>
+</html>

@@ -1,0 +1,670 @@
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,S,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,G,S,G,S,M,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,Q,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,S,S,K,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,Y,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,L,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,Q,Y,Q,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = N,N,K,N,T,T,T,T,S,S,S,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,C,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = N,N,K,N,T,T,T,T,S,S,S,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,Y,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,S,S,S,S,M,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,Y,Y,Y,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+# NCBI transl_table to cawlign genetic code filename mapping
+# Format: <number><space><filename>
+# Lines starting with # are comments. Extra whitespace is ignored.
+
+1 universal
+2 vertebrate-mtdna
+3 yeast-mtdna
+4 mold-protozoan-mtdna
+5 invertebrate-mtdna
+6 ciliate-nuclear
+9 echinoderm-mtdna
+10 euplotid-nuclear
+12 alt-yeast-nuclear
+13 ascidian-mtdna
+14 flatworm-mtdna
+15 blepharisma-nuclear
+16 chlorophycean-mtdna
+21 trematode-mtdna
+22 scenedesmus-obliquus-mtdna
+23 thraustochytrium-mtdna
+24 pterobranchia-mtdna
+25 sr1-and-gracilibacteria
+26 pachysolen-nuclear
+29 mesodinium-nuclear
+30 peritrich-nuclear
+33 cephalodiscidae-mtdna
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,A,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,E,Y,E,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,S,S,K,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,L,Y,X,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,G,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,X,C,W,C,X,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = N,N,K,N,T,T,T,T,S,S,S,S,M,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = A,C,D, ... would mean that AAA maps to "A", AAC maps to "R", etc
+
+; Universal codon table
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,X,S,X,S,M,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,M,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,T,T,T,T,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,W,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+; BLOSUM 62 scoring matrix
+
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = K,N,K, ... would mean that AAA maps to "K", AAC maps to "N", AAG maps to "K", etc
+
+; Universal codon table (cawlign defaults to universal genetic code when no codon table is specified in the configuration)
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; they are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+
+[MATRIX]
+; scoring matrix
+; if the alphabet has "D" characters this must be a (D+1) x (D+1) vector
+; which represents (row-major) the scoring matrix
+; element (i,j), where 0 <= i < D, 0 <=j < D, is the cost for changing 
+; if the matrix is not symmetric,  the row index would refer to the character in the reference sequence
+; character i into character j in the alphabet string
+; (i,D), (D,j) is the cost of aligning i (or j) vs a non-gap but allowed (e.g. an ambiguity) character 
+
+cost =4,-1,-2,-2,0,-1,-1,0,-2,-1,-1,-1,-1,-2,-1,1,0,-3,-2,0,-2,-1,0,-4,-1,5,0,-2,-3,1,0,-2,0,-3,-2,2,-1,-3,-2,-1,-1,-3,-2,-3,-1,0,-1,-4,-2,0,6,1,-3,0,0,0,1,-3,-3,0,-2,-3,-2,1,0,-4,-2,-3,3,0,-1,-4,-2,-2,1,6,-3,0,2,-1,-1,-3,-4,-1,-3,-3,-1,0,-1,-4,-3,-3,4,1,-1,-4,0,-3,-3,-3,9,-3,-4,-3,-3,-1,-1,-3,-1,-2,-3,-1,-1,-2,-2,-1,-3,-3,-2,-4,-1,1,0,0,-3,5,2,-2,0,-3,-2,1,0,-3,-1,0,-1,-2,-1,-2,0,3,-1,-4,-1,0,0,2,-4,2,5,-2,0,-3,-3,1,-2,-3,-1,0,-1,-3,-2,-2,1,4,-1,-4,0,-2,0,-1,-3,-2,-2,6,-2,-4,-4,-2,-3,-3,-2,0,-2,-2,-3,-3,-1,-2,-1,-4,-2,0,1,-1,-3,0,0,-2,8,-3,-3,-1,-2,-1,-2,-1,-2,-2,2,-3,0,0,-1,-4,-1,-3,-3,-3,-1,-3,-3,-4,-3,4,2,-3,1,0,-3,-2,-1,-3,-1,3,-3,-3,-1,-4,-1,-2,-3,-4,-1,-2,-3,-4,-3,2,4,-2,2,0,-3,-2,-1,-2,-1,1,-4,-3,-1,-4,-1,2,0,-1,-3,1,1,-2,-1,-3,-2,5,-1,-3,-1,0,-1,-3,-2,-2,0,1,-1,-4,-1,-1,-2,-3,-1,0,-2,-3,-2,1,2,-1,5,0,-2,-1,-1,-1,-1,1,-3,-1,-1,-4,-2,-3,-3,-3,-2,-3,-3,-3,-1,0,0,-3,0,6,-4,-2,-2,1,3,-1,-3,-3,-1,-4,-1,-2,-2,-1,-3,-1,-1,-2,-2,-3,-3,-1,-2,-4,7,-1,-1,-4,-3,-2,-2,-1,-2,-4,1,-1,1,0,-1,0,0,0,-1,-2,-2,0,-1,-2,-1,4,1,-3,-2,-2,0,0,0,-4,0,-1,0,-1,-1,-1,-1,-2,-2,-1,-1,-1,-1,-2,-1,1,5,-2,-2,0,-1,-1,0,-4,-3,-3,-4,-4,-2,-2,-3,-2,-2,-3,-2,-3,-1,1,-4,-3,-2,11,2,-3,-4,-3,-2,-4,-2,-2,-2,-3,-2,-1,-2,-3,2,-1,-1,-2,-1,3,-3,-2,-2,2,7,-1,-3,-2,-1,-4,0,-3,-3,-3,-1,-2,-2,-3,-3,3,1,-2,1,-1,-2,-2,0,-3,-1,4,-3,-2,-1,-4,-2,-1,3,4,-3,0,1,-1,0,-3,-4,0,-3,-3,-2,0,-1,-4,-3,-3,4,1,-1,-4,-1,0,0,1,-3,3,4,-2,0,-3,-3,1,-1,-3,-1,0,-1,-3,-2,-2,1,4,-1,-4,0,-1,-1,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,0,0,-2,-1,-1,-1,-1,-1,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,1
+
+; define other parameters
+; insertions/deletions are defined relative to the REFERENCE 
+; if an expected parameter is not explicitly defined
+; it will be automatically derived from the score matrix
+
+[PARAMETERS]
+; if set to a number below 0, the code will automatically select the threshold
+
+
+open_deletion    = -1.
+open_insertion   = -1.
+
+extend_insertion = -1.
+extend_deletion  = -1.
+
+frameshift_cost  = -1.
+
+[ALPHABET]
+alphabet = ARNDCQEGHILKMFPSTWYVBZX*
+[MATRIX]
+; scoring matrix
+; if the alphabet has "D" characters this must be a (D+1) x (D+1) vector
+; which represents (row-major) the scoring matrix
+; element (i,j), where 0 <= i < D, 0 <=j < D, is the cost for changing 
+; if the matrix is not symmetric,  the row index would refer to the character in the reference sequence
+; character i into character j in the alphabet string
+; (i,D), (D,j) is the cost of aligning i (or j) vs a non-gap but allowed (e.g. an ambiguity) character 
+
+cost =4,-1,-2,-2,0,-1,-1,0,-2,-1,-1,-1,-1,-2,-1,1,0,-3,-2,0,-2,-1,0,-4,-1,5,0,-2,-3,1,0,-2,0,-3,-2,2,-1,-3,-2,-1,-1,-3,-2,-3,-1,0,-1,-4,-2,0,6,1,-3,0,0,0,1,-3,-3,0,-2,-3,-2,1,0,-4,-2,-3,3,0,-1,-4,-2,-2,1,6,-3,0,2,-1,-1,-3,-4,-1,-3,-3,-1,0,-1,-4,-3,-3,4,1,-1,-4,0,-3,-3,-3,9,-3,-4,-3,-3,-1,-1,-3,-1,-2,-3,-1,-1,-2,-2,-1,-3,-3,-2,-4,-1,1,0,0,-3,5,2,-2,0,-3,-2,1,0,-3,-1,0,-1,-2,-1,-2,0,3,-1,-4,-1,0,0,2,-4,2,5,-2,0,-3,-3,1,-2,-3,-1,0,-1,-3,-2,-2,1,4,-1,-4,0,-2,0,-1,-3,-2,-2,6,-2,-4,-4,-2,-3,-3,-2,0,-2,-2,-3,-3,-1,-2,-1,-4,-2,0,1,-1,-3,0,0,-2,8,-3,-3,-1,-2,-1,-2,-1,-2,-2,2,-3,0,0,-1,-4,-1,-3,-3,-3,-1,-3,-3,-4,-3,4,2,-3,1,0,-3,-2,-1,-3,-1,3,-3,-3,-1,-4,-1,-2,-3,-4,-1,-2,-3,-4,-3,2,4,-2,2,0,-3,-2,-1,-2,-1,1,-4,-3,-1,-4,-1,2,0,-1,-3,1,1,-2,-1,-3,-2,5,-1,-3,-1,0,-1,-3,-2,-2,0,1,-1,-4,-1,-1,-2,-3,-1,0,-2,-3,-2,1,2,-1,5,0,-2,-1,-1,-1,-1,1,-3,-1,-1,-4,-2,-3,-3,-3,-2,-3,-3,-3,-1,0,0,-3,0,6,-4,-2,-2,1,3,-1,-3,-3,-1,-4,-1,-2,-2,-1,-3,-1,-1,-2,-2,-3,-3,-1,-2,-4,7,-1,-1,-4,-3,-2,-2,-1,-2,-4,1,-1,1,0,-1,0,0,0,-1,-2,-2,0,-1,-2,-1,4,1,-3,-2,-2,0,0,0,-4,0,-1,0,-1,-1,-1,-1,-2,-2,-1,-1,-1,-1,-2,-1,1,5,-2,-2,0,-1,-1,0,-4,-3,-3,-4,-4,-2,-2,-3,-2,-2,-3,-2,-3,-1,1,-4,-3,-2,11,2,-3,-4,-3,-2,-4,-2,-2,-2,-3,-2,-1,-2,-3,2,-1,-1,-2,-1,3,-3,-2,-2,2,7,-1,-3,-2,-1,-4,0,-3,-3,-3,-1,-2,-2,-3,-3,3,1,-2,1,-1,-2,-2,0,-3,-1,4,-3,-2,-1,-4,-2,-1,3,4,-3,0,1,-1,0,-3,-4,0,-3,-3,-2,0,-1,-4,-3,-3,4,1,-1,-4,-1,0,0,1,-3,3,4,-2,0,-3,-3,1,-1,-3,-1,0,-1,-3,-2,-2,1,4,-1,-4,0,-1,-1,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,0,0,-2,-1,-1,-1,-1,-1,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,1
+
+; define other parameters
+; insertions/deletions are defined relative to the REFERENCE 
+; if an expected parameter is not explicitly defined
+; it will be automatically derived from the score matrix
+
+[PARAMETERS]
+; if set to a number below 0, the code will automatically select the threshold
+
+
+open_deletion    = -1.
+open_insertion   = -1.
+
+extend_insertion = -1.
+extend_deletion  = -1.
+
+frameshift_cost  = -1.
+
+[CODE]
+
+; a string of amino acids (the score matrix is defined in terms of those amino acids)
+; using the string order for indexing
+; X means a stop
+; * means something that is not resolved
+; both X and * are expected to be present
+
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+
+; translations are defined as a map between alphabetically sorted codons (AAA, AAC, ..., TTT)
+; for example 
+; translations = A,C,D, ... would mean that AAA maps to "A", AAC maps to "R", etc
+
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,X,C,W,C,L,F,L,F
+
+; resolutions of ambiguous characters to consider
+; the are of the form
+; A,X1,X2,,
+
+resolutions = R,A,G,,Y,C,T,,S,C,G,,W,A,T,,M,A,C,,K,G,T,,H,A,C,T,,B,C,G,T,,V,A,C,G,,D,A,G,T,,N,A,C,G,T
+
+
+[MATRIX]
+; scoring matrix
+; if the alphabet has "D" characters this must be a (D+1) x (D+1) vector
+; which represents (row-major) the scoring matrix
+; element (i,j), where 0 <= i < D, 0 <=j < D, is the cost for changing 
+; if the matrix is not symmetric,  the row index would refer to the character in the reference sequence
+; character i into character j in the alphabet string
+; (i,D), (D,j) is the cost of aligning i (or j) vs a non-gap but allowed (e.g. an ambiguity) character 
+
+cost =6,-3,-4,-4,-2,-2,-2,-1,-3,-3,-3,-2,-2,-4,-2,0,-1,-5,-3,-1,-4,-2,-2,-7,-3,8,-2,-4,-6,0,-2,-5,-2,-6,-4,1,-3,-5,-4,-2,-3,-5,-3,-5,-3,-1,-2,-7,-4,-2,8,0,-5,-1,-2,-2,0,-6,-6,-1,-4,-5,-4,0,-1,-7,-4,-5,6,-2,-2,-7,-4,-4,0,8,-6,-2,0,-3,-3,-5,-6,-2,-6,-6,-3,-1,-3,-7,-6,-6,6,0,-3,-7,-2,-6,-5,-6,10,-5,-7,-5,-5,-3,-3,-6,-3,-5,-5,-2,-2,-4,-4,-2,-5,-6,-4,-7,-2,0,-1,-2,-5,8,1,-4,0,-6,-4,0,-1,-6,-3,-1,-2,-3,-3,-4,-1,6,-2,-7,-2,-2,-2,0,-7,1,7,-4,-1,-6,-5,0,-4,-6,-3,-1,-2,-5,-4,-4,0,6,-2,-7,-1,-5,-2,-3,-5,-4,-4,7,-4,-7,-6,-3,-5,-5,-4,-2,-4,-4,-5,-6,-2,-4,-4,-7,-3,-2,0,-3,-5,0,-1,-4,10,-6,-5,-2,-3,-3,-4,-2,-4,-5,0,-6,-1,-1,-3,-7,-3,-6,-6,-5,-3,-6,-6,-7,-6,6,0,-5,0,-1,-5,-5,-2,-5,-3,2,-5,-6,-2,-7,-3,-4,-6,-6,-3,-4,-5,-6,-5,0,6,-5,1,-1,-5,-5,-3,-3,-3,0,-6,-5,-2,-7,-2,1,-1,-2,-6,0,0,-3,-2,-5,-5,7,-3,-6,-2,-1,-2,-5,-3,-4,-2,0,-2,-7,-2,-3,-4,-6,-3,-1,-4,-5,-3,0,1,-3,9,-1,-5,-3,-2,-3,-3,0,-5,-2,-1,-7,-4,-5,-5,-6,-5,-6,-6,-5,-3,-1,-1,-6,-1,8,-6,-4,-4,0,1,-3,-6,-6,-3,-7,-2,-4,-4,-3,-5,-3,-3,-4,-4,-5,-5,-2,-5,-6,9,-2,-3,-6,-5,-4,-4,-3,-4,-7,0,-2,0,-1,-2,-1,-1,-2,-2,-5,-5,-1,-3,-4,-2,7,0,-5,-3,-4,-1,-1,-2,-7,-1,-3,-1,-3,-2,-2,-2,-4,-4,-2,-3,-2,-2,-4,-3,0,7,-4,-3,-1,-2,-2,-2,-7,-5,-5,-7,-7,-4,-3,-5,-4,-5,-5,-3,-5,-3,0,-6,-5,-4,12,0,-6,-7,-4,-4,-7,-3,-3,-4,-6,-4,-3,-4,-5,0,-3,-3,-3,-3,1,-5,-3,-3,0,9,-3,-5,-3,-2,-7,-1,-5,-5,-6,-2,-4,-4,-6,-6,2,0,-4,0,-3,-4,-4,-1,-6,-3,6,-6,-4,-2,-7,-4,-3,6,6,-5,-1,0,-2,-1,-5,-6,-2,-5,-6,-4,-1,-2,-7,-5,-6,7,-1,-3,-7,-2,-1,-2,0,-6,6,6,-4,-1,-6,-5,0,-2,-6,-3,-1,-2,-4,-3,-4,-1,7,-2,-7,-2,-2,-2,-3,-4,-2,-2,-4,-3,-2,-2,-2,-1,-3,-4,-2,-2,-4,-2,-2,-3,-2,-2,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,-7,1
+
+; define other parameters
+; insertions/deletions are defined relative to the REFERENCE 
+; if an expected parameter is not explicitly defined
+; it will be automatically derived from the score matrix
+
+[PARAMETERS]
+; if set to a number below 0, the code will automatically select the threshold
+
+open_deletion    = -1
+extend_deletion  = -1
+open_insertion   = -1
+extend_insertion = -1
+frameshift_cost  = -1; define the valid alphabet
+[ALPHABET]
+alphabet = ATGCSWRYKMBVHD
+
+; scoring matrix
+; if the alphabet has "D" characters this must be a (D+1) x (D+1) vector
+; which represents (row-major) the scoring matrix
+; element (i,j), where 0 <= i < D, 0 <=j < D, is the cost for changing 
+; if the matrix is not symmetric,  the row index would refer to the character in the reference sequence
+; character i into character j in the alphabet string
+; (i,D), (D,j) is the cost of aligning i (or j) vs a non-gap but allowed (e.g. an ambiguity) character 
+
+[MATRIX]
+
+cost = 5,-4,-4,-4,-4,1,1,-4,-4,1,-4,-1,-1,-1,-2,-4,5,-4,-4,-4,1,-4,1,1,-4,-1,-4,-1,-1,-2,-4,-4,5,-4,1,-4,1,-4,1,-4,-1,-1,-4,-1,-2,-4,-4,-4,5,1,-4,-4,1,-4,1,-1,-1,-1,-4,-2,-4,-4,1,1,-1,-4,-2,-2,-2,-2,-1,-1,-3,-3,-1,1,1,-4,-4,-4,-1,-2,-2,-2,-2,-3,-3,-1,-1,-1,1,-4,1,-4,-2,-2,-1,-4,-2,-2,-3,-1,-3,-1,-1,-4,1,-4,1,-2,-2,-4,-1,-2,-2,-1,-3,-1,-3,-1,-4,1,1,-4,-2,-2,-2,-2,-1,-4,-1,-3,-3,-1,-1,1,-4,-4,1,-2,-2,-2,-2,-4,-1,-3,-1,-1,-3,-1,-4,-1,-1,-1,-1,-3,-3,-1,-1,-3,-1,-2,-2,-2,-1,-1,-4,-1,-1,-1,-3,-1,-3,-3,-1,-2,-1,-2,-2,-1,-1,-1,-4,-1,-3,-1,-3,-1,-3,-1,-2,-2,-1,-2,-1,-1,-1,-1,-4,-3,-1,-1,-3,-1,-3,-2,-2,-2,-1,-1,-2,-2,-2,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1
+
+; define other parameters
+; insertions/deletions are defined relative to the REFERENCE 
+[PARAMETERS]
+
+open_deletion = 10.
+extend_deletion = 0.5
+open_insertion = 10.
+extend_insertion = 0.5[CODE]
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+; translations and resolutions are placeholders for protein matrices
+translations = 
+resolutions = 
+
+[MATRIX]
+cost = 4,-1,-2,-2,0,-1,-1,0,-2,-1,-1,-1,-1,-2,-1,1,0,-3,-2,0,-2,-1,0,-4,-4,-1,5,0,-2,-3,1,0,-2,0,-3,-2,2,-1,-3,-2,-1,-1,-3,-2,-3,-1,0,-1,-4,-4,-2,0,6,1,-3,0,0,0,1,-3,-3,0,-2,-3,-2,1,0,-4,-2,-3,3,0,-1,-4,-4,-2,-2,1,6,-3,0,2,-1,-1,-3,-4,-1,-3,-3,-1,0,-1,-4,-3,-3,4,1,-1,-4,-4,0,-3,-3,-3,9,-3,-4,-3,-3,-1,-1,-3,-1,-2,-3,-1,-1,-2,-2,-1,-3,-3,-2,-4,-4,-1,1,0,0,-3,5,2,-2,0,-3,-2,1,0,-3,-1,0,-1,-2,-1,-2,0,3,-1,-4,-4,-1,0,0,2,-4,2,5,-2,0,-3,-3,1,-2,-3,-1,0,-1,-3,-2,-2,1,4,-1,-4,-4,0,-2,0,-1,-3,-2,-2,6,-2,-4,-4,-2,-3,-3,-2,0,-2,-2,-3,-3,-1,-2,-1,-4,-4,-2,0,1,-1,-3,0,0,-2,8,-3,-3,-1,-2,-1,-2,-1,-2,-2,2,-3,0,0,-1,-4,-4,-1,-3,-3,-3,-1,-3,-3,-4,-3,4,2,-3,1,0,-3,-2,-1,-3,-1,3,-3,-3,-1,-4,-4,-1,-2,-3,-4,-1,-2,-3,-4,-3,2,4,-2,2,0,-3,-2,-1,-2,-1,1,-4,-3,-1,-4,-4,-1,2,0,-1,-3,1,1,-2,-1,-3,-2,5,-1,-3,-1,0,-1,-3,-2,-2,0,1,-1,-4,-4,-1,-1,-2,-3,-1,0,-2,-3,-2,1,2,-1,5,0,-2,-1,-1,-1,-1,1,-3,-1,-1,-4,-4,-2,-3,-3,-3,-2,-3,-3,-3,-1,0,0,-3,0,6,-4,-2,-2,1,3,-1,-3,-3,-1,-4,-4,-1,-2,-2,-1,-3,-1,-1,-2,-2,-3,-3,-1,-2,-4,7,-1,-1,-4,-3,-2,-2,-1,-2,-4,-4,1,-1,1,0,-1,0,0,0,-1,-2,-2,0,-1,-2,-1,4,1,-3,-2,-2,0,0,0,-4,-4,0,-1,0,-1,-1,-1,-1,-2,-2,-1,-1,-1,-1,-2,-1,1,5,-2,-2,0,-1,-1,0,-4,-4,-3,-3,-4,-4,-2,-2,-3,-2,-2,-3,-2,-3,-1,1,-4,-3,-2,11,2,-3,-4,-3,-2,-4,-4,-2,-2,-2,-3,-2,-1,-2,-3,2,-1,-1,-2,-1,3,-3,-2,-2,2,7,-1,-3,-2,-1,-4,-4,0,-3,-3,-3,-1,-2,-2,-3,-3,3,1,-2,1,-1,-2,-2,0,-3,-1,4,-3,-2,-1,-4,-4,-2,-1,3,4,-3,0,1,-1,0,-3,-4,0,-3,-3,-2,0,-1,-4,-3,-3,4,1,-1,-4,-4,-1,0,0,1,-3,3,4,-2,0,-3,-3,1,-1,-3,-1,0,-1,-3,-2,-2,1,4,-1,-4,-4,0,-1,-1,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,0,0,-2,-1,-1,-1,-1,-1,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,1,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4
+
+[PARAMETERS]
+open_deletion    = -10.0.
+open_insertion   = -10.0.
+extend_insertion = -0.5.
+extend_deletion  = -0.5.
+frameshift_cost  = -1.
+[CODE]
+aminoacids = ARNDCQEGHILKMFPSTWYVBZX*
+translations = K,N,K,N,T,T,T,T,R,S,R,S,I,I,M,I,Q,H,Q,H,P,P,P,P,R,R,R,R,L,L,L,L,E,D,E,D,A,A,A,A,G,G,G,G,V,V,V,V,X,Y,X,Y,S,S,S,S,X,C,W,C,L,F,L,F
+; resolutions are placeholders for now
+resolutions = 
+
+[MATRIX]
+cost = 5,0,5,0,-1,-1,-1,-1,2,0,2,0,-3,-3,-1,-3,1,-1,1,-1,-1,-1,-1,-1,2,2,2,2,-2,-2,-2,-2,1,-1,1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-1,-2,-1,-2,0,0,0,0,-1,-3,-3,-3,-2,-3,-2,-3,-4,0,6,0,6,0,0,0,0,0,1,0,1,-3,-3,-2,-3,0,1,0,1,-2,-2,-2,-2,0,0,0,0,-3,-3,-3,-3,0,1,0,1,-2,-2,-2,-2,0,0,0,0,-3,-3,-3,-3,-1,-2,-1,-2,1,1,1,1,-1,-3,-4,-3,-3,-3,-3,-3,-4,5,0,5,0,-1,-1,-1,-1,2,0,2,0,-3,-3,-1,-3,1,-1,1,-1,-1,-1,-1,-1,2,2,2,2,-2,-2,-2,-2,1,-1,1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-1,-2,-1,-2,0,0,0,0,-1,-3,-3,-3,-2,-3,-2,-3,-4,0,6,0,6,0,0,0,0,0,1,0,1,-3,-3,-2,-3,0,1,0,1,-2,-2,-2,-2,0,0,0,0,-3,-3,-3,-3,0,1,0,1,-2,-2,-2,-2,0,0,0,0,-3,-3,-3,-3,-1,-2,-1,-2,1,1,1,1,-1,-3,-4,-3,-3,-3,-3,-3,-4,-1,0,-1,0,5,5,5,5,-1,1,-1,1,-1,-1,-1,-1,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-2,-2,-2,-2,0,0,0,0,0,-2,0,-2,1,1,1,1,0,-1,-2,-1,-1,-2,-1,-2,-4,-1,0,-1,0,5,5,5,5,-1,1,-1,1,-1,-1,-1,-1,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-2,-2,-2,-2,0,0,0,0,0,-2,0,-2,1,1,1,1,0,-1,-2,-1,-1,-2,-1,-2,-4,-1,0,-1,0,5,5,5,5,-1,1,-1,1,-1,-1,-1,-1,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-2,-2,-2,-2,0,0,0,0,0,-2,0,-2,1,1,1,1,0,-1,-2,-1,-1,-2,-1,-2,-4,-1,0,-1,0,5,5,5,5,-1,1,-1,1,-1,-1,-1,-1,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-2,-2,-2,-2,0,0,0,0,0,-2,0,-2,1,1,1,1,0,-1,-2,-1,-1,-2,-1,-2,-4,2,0,2,0,-1,-1,-1,-1,5,-1,5,-1,-3,-3,-1,-3,1,0,1,0,-2,-2,-2,-2,5,5,5,5,-2,-2,-2,-2,0,-2,0,-2,-1,-1,-1,-1,-2,-2,-2,-2,-3,-3,-3,-3,-1,-2,-1,-2,-1,-1,-1,-1,-1,-3,-3,-3,-2,-3,-2,-3,-4,0,1,0,1,1,1,1,1,-1,4,-1,4,-2,-2,-1,-2,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,0,0,0,0,1,1,1,1,0,0,0,0,-2,-2,-2,-2,0,-2,0,-2,4,4,4,4,0,-1,-3,-1,-2,-2,-2,-2,-4,2,0,2,0,-1,-1,-1,-1,5,-1,5,-1,-3,-3,-1,-3,1,0,1,0,-2,-2,-2,-2,5,5,5,5,-2,-2,-2,-2,0,-2,0,-2,-1,-1,-1,-1,-2,-2,-2,-2,-3,-3,-3,-3,-1,-2,-1,-2,-1,-1,-1,-1,-1,-3,-3,-3,-2,-3,-2,-3,-4,0,1,0,1,1,1,1,1,-1,4,-1,4,-2,-2,-1,-2,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,0,0,0,0,1,1,1,1,0,0,0,0,-2,-2,-2,-2,0,-2,0,-2,4,4,4,4,0,-1,-3,-1,-2,-2,-2,-2,-4,-3,-3,-3,-3,-1,-1,-1,-1,-3,-2,-3,-2,4,4,1,4,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,2,2,2,2,-3,-3,-3,-3,-1,-1,-1,-1,-4,-4,-4,-4,3,3,3,3,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-3,-1,2,0,2,0,-4,-3,-3,-3,-3,-1,-1,-1,-1,-3,-2,-3,-2,4,4,1,4,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,2,2,2,2,-3,-3,-3,-3,-1,-1,-1,-1,-4,-4,-4,-4,3,3,3,3,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-3,-1,2,0,2,0,-4,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,1,1,5,1,0,-2,0,-2,-2,-2,-2,-2,-1,-1,-1,-1,2,2,2,2,-2,-3,-2,-3,-1,-1,-1,-1,-3,-3,-3,-3,1,1,1,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,2,0,2,0,-4,-3,-3,-3,-3,-1,-1,-1,-1,-3,-2,-3,-2,4,4,1,4,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,2,2,2,2,-3,-3,-3,-3,-1,-1,-1,-1,-4,-4,-4,-4,3,3,3,3,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-3,-1,2,0,2,0,-4,1,0,1,0,-1,-1,-1,-1,1,0,1,0,-3,-3,0,-3,5,0,5,0,-1,-1,-1,-1,1,1,1,1,-2,-2,-2,-2,2,0,2,0,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,0,0,0,0,-1,-3,-2,-3,-2,-3,-2,-3,-4,-1,1,-1,1,-2,-2,-2,-2,0,-1,0,-1,-3,-3,-2,-3,0,8,0,8,-2,-2,-2,-2,0,0,0,0,-3,-3,-3,-3,0,-1,0,-1,-2,-2,-2,-2,-2,-2,-2,-2,-3,-3,-3,-3,-1,2,-1,2,-1,-1,-1,-1,-1,-3,-2,-3,-3,-1,-3,-1,-4,1,0,1,0,-1,-1,-1,-1,1,0,1,0,-3,-3,0,-3,5,0,5,0,-1,-1,-1,-1,1,1,1,1,-2,-2,-2,-2,2,0,2,0,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,0,0,0,0,-1,-3,-2,-3,-2,-3,-2,-3,-4,-1,1,-1,1,-2,-2,-2,-2,0,-1,0,-1,-3,-3,-2,-3,0,8,0,8,-2,-2,-2,-2,0,0,0,0,-3,-3,-3,-3,0,-1,0,-1,-2,-2,-2,-2,-2,-2,-2,-2,-3,-3,-3,-3,-1,2,-1,2,-1,-1,-1,-1,-1,-3,-2,-3,-3,-1,-3,-1,-4,-1,-2,-1,-2,-1,-1,-1,-1,-2,-1,-2,-1,-3,-3,-2,-3,-1,-2,-1,-2,7,7,7,7,-2,-2,-2,-2,-3,-3,-3,-3,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-3,-2,-3,-1,-1,-1,-1,-2,-3,-4,-3,-3,-4,-3,-4,-4,-1,-2,-1,-2,-1,-1,-1,-1,-2,-1,-2,-1,-3,-3,-2,-3,-1,-2,-1,-2,7,7,7,7,-2,-2,-2,-2,-3,-3,-3,-3,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-3,-2,-3,-1,-1,-1,-1,-2,-3,-4,-3,-3,-4,-3,-4,-4,-1,-2,-1,-2,-1,-1,-1,-1,-2,-1,-2,-1,-3,-3,-2,-3,-1,-2,-1,-2,7,7,7,7,-2,-2,-2,-2,-3,-3,-3,-3,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-3,-2,-3,-1,-1,-1,-1,-2,-3,-4,-3,-3,-4,-3,-4,-4,-1,-2,-1,-2,-1,-1,-1,-1,-2,-1,-2,-1,-3,-3,-2,-3,-1,-2,-1,-2,7,7,7,7,-2,-2,-2,-2,-3,-3,-3,-3,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-2,-3,-2,-3,-1,-1,-1,-1,-2,-3,-4,-3,-3,-4,-3,-4,-4,2,0,2,0,-1,-1,-1,-1,5,-1,5,-1,-3,-3,-1,-3,1,0,1,0,-2,-2,-2,-2,5,5,5,5,-2,-2,-2,-2,0,-2,0,-2,-1,-1,-1,-1,-2,-2,-2,-2,-3,-3,-3,-3,-1,-2,-1,-2,-1,-1,-1,-1,-1,-3,-3,-3,-2,-3,-2,-3,-4,2,0,2,0,-1,-1,-1,-1,5,-1,5,-1,-3,-3,-1,-3,1,0,1,0,-2,-2,-2,-2,5,5,5,5,-2,-2,-2,-2,0,-2,0,-2,-1,-1,-1,-1,-2,-2,-2,-2,-3,-3,-3,-3,-1,-2,-1,-2,-1,-1,-1,-1,-1,-3,-3,-3,-2,-3,-2,-3,-4,2,0,2,0,-1,-1,-1,-1,5,-1,5,-1,-3,-3,-1,-3,1,0,1,0,-2,-2,-2,-2,5,5,5,5,-2,-2,-2,-2,0,-2,0,-2,-1,-1,-1,-1,-2,-2,-2,-2,-3,-3,-3,-3,-1,-2,-1,-2,-1,-1,-1,-1,-1,-3,-3,-3,-2,-3,-2,-3,-4,2,0,2,0,-1,-1,-1,-1,5,-1,5,-1,-3,-3,-1,-3,1,0,1,0,-2,-2,-2,-2,5,5,5,5,-2,-2,-2,-2,0,-2,0,-2,-1,-1,-1,-1,-2,-2,-2,-2,-3,-3,-3,-3,-1,-2,-1,-2,-1,-1,-1,-1,-1,-3,-3,-3,-2,-3,-2,-3,-4,-2,-3,-2,-3,-1,-1,-1,-1,-2,-2,-2,-2,2,2,2,2,-2,-3,-2,-3,-3,-3,-3,-3,-2,-2,-2,-2,4,4,4,4,-3,-4,-3,-4,-1,-1,-1,-1,-4,-4,-4,-4,1,1,1,1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-2,-1,4,0,4,0,-4,-2,-3,-2,-3,-1,-1,-1,-1,-2,-2,-2,-2,2,2,2,2,-2,-3,-2,-3,-3,-3,-3,-3,-2,-2,-2,-2,4,4,4,4,-3,-4,-3,-4,-1,-1,-1,-1,-4,-4,-4,-4,1,1,1,1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-2,-1,4,0,4,0,-4,-2,-3,-2,-3,-1,-1,-1,-1,-2,-2,-2,-2,2,2,2,2,-2,-3,-2,-3,-3,-3,-3,-3,-2,-2,-2,-2,4,4,4,4,-3,-4,-3,-4,-1,-1,-1,-1,-4,-4,-4,-4,1,1,1,1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-2,-1,4,0,4,0,-4,-2,-3,-2,-3,-1,-1,-1,-1,-2,-2,-2,-2,2,2,2,2,-2,-3,-2,-3,-3,-3,-3,-3,-2,-2,-2,-2,4,4,4,4,-3,-4,-3,-4,-1,-1,-1,-1,-4,-4,-4,-4,1,1,1,1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-2,-1,4,0,4,0,-4,1,0,1,0,-1,-1,-1,-1,0,0,0,0,-3,-3,-2,-3,2,0,2,0,-1,-1,-1,-1,0,0,0,0,-3,-3,-3,-3,5,2,5,2,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-1,-2,-1,-2,0,0,0,0,-1,-4,-3,-4,-3,-3,-3,-3,-4,-1,1,-1,1,-1,-1,-1,-1,-2,0,-2,0,-3,-3,-3,-3,0,-1,0,-1,-1,-1,-1,-1,-2,-2,-2,-2,-4,-4,-4,-4,2,6,2,6,-2,-2,-2,-2,-1,-1,-1,-1,-3,-3,-3,-3,-1,-3,-1,-3,0,0,0,0,-1,-3,-4,-3,-4,-3,-4,-3,-4,1,0,1,0,-1,-1,-1,-1,0,0,0,0,-3,-3,-2,-3,2,0,2,0,-1,-1,-1,-1,0,0,0,0,-3,-3,-3,-3,5,2,5,2,-1,-1,-1,-1,-2,-2,-2,-2,-2,-2,-2,-2,-1,-2,-1,-2,0,0,0,0,-1,-4,-3,-4,-3,-3,-3,-3,-4,-1,1,-1,1,-1,-1,-1,-1,-2,0,-2,0,-3,-3,-3,-3,0,-1,0,-1,-1,-1,-1,-1,-2,-2,-2,-2,-4,-4,-4,-4,2,6,2,6,-2,-2,-2,-2,-1,-1,-1,-1,-3,-3,-3,-3,-1,-3,-1,-3,0,0,0,0,-1,-3,-4,-3,-4,-3,-4,-3,-4,-1,-2,-1,-2,0,0,0,0,-1,1,-1,1,-1,-1,-1,-1,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-1,-2,4,4,4,4,0,0,0,0,0,0,0,0,0,-2,0,-2,1,1,1,1,0,0,-3,0,-1,-2,-1,-2,-4,-1,-2,-1,-2,0,0,0,0,-1,1,-1,1,-1,-1,-1,-1,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-1,-2,4,4,4,4,0,0,0,0,0,0,0,0,0,-2,0,-2,1,1,1,1,0,0,-3,0,-1,-2,-1,-2,-4,-1,-2,-1,-2,0,0,0,0,-1,1,-1,1,-1,-1,-1,-1,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-1,-2,4,4,4,4,0,0,0,0,0,0,0,0,0,-2,0,-2,1,1,1,1,0,0,-3,0,-1,-2,-1,-2,-4,-1,-2,-1,-2,0,0,0,0,-1,1,-1,1,-1,-1,-1,-1,-1,-2,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-1,-2,4,4,4,4,0,0,0,0,0,0,0,0,0,-2,0,-2,1,1,1,1,0,0,-3,0,-1,-2,-1,-2,-4,-2,0,-2,0,-2,-2,-2,-2,-2,0,-2,0,-4,-4,-3,-4,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-4,-4,-4,-4,-2,-1,-2,-1,0,0,0,0,6,6,6,6,-3,-3,-3,-3,-1,-3,-1,-3,0,0,0,0,-1,-3,-2,-3,-4,-3,-4,-3,-4,-2,0,-2,0,-2,-2,-2,-2,-2,0,-2,0,-4,-4,-3,-4,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-4,-4,-4,-4,-2,-1,-2,-1,0,0,0,0,6,6,6,6,-3,-3,-3,-3,-1,-3,-1,-3,0,0,0,0,-1,-3,-2,-3,-4,-3,-4,-3,-4,-2,0,-2,0,-2,-2,-2,-2,-2,0,-2,0,-4,-4,-3,-4,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-4,-4,-4,-4,-2,-1,-2,-1,0,0,0,0,6,6,6,6,-3,-3,-3,-3,-1,-3,-1,-3,0,0,0,0,-1,-3,-2,-3,-4,-3,-4,-3,-4,-2,0,-2,0,-2,-2,-2,-2,-2,0,-2,0,-4,-4,-3,-4,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-4,-4,-4,-4,-2,-1,-2,-1,0,0,0,0,6,6,6,6,-3,-3,-3,-3,-1,-3,-1,-3,0,0,0,0,-1,-3,-2,-3,-4,-3,-4,-3,-4,-2,-3,-2,-3,0,0,0,0,-3,-2,-3,-2,3,3,1,3,-2,-3,-2,-3,-2,-2,-2,-2,-3,-3,-3,-3,1,1,1,1,-2,-3,-2,-3,0,0,0,0,-3,-3,-3,-3,4,4,4,4,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-3,-1,1,-1,1,-1,-4,-2,-3,-2,-3,0,0,0,0,-3,-2,-3,-2,3,3,1,3,-2,-3,-2,-3,-2,-2,-2,-2,-3,-3,-3,-3,1,1,1,1,-2,-3,-2,-3,0,0,0,0,-3,-3,-3,-3,4,4,4,4,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-3,-1,1,-1,1,-1,-4,-2,-3,-2,-3,0,0,0,0,-3,-2,-3,-2,3,3,1,3,-2,-3,-2,-3,-2,-2,-2,-2,-3,-3,-3,-3,1,1,1,1,-2,-3,-2,-3,0,0,0,0,-3,-3,-3,-3,4,4,4,4,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-3,-1,1,-1,1,-1,-4,-2,-3,-2,-3,0,0,0,0,-3,-2,-3,-2,3,3,1,3,-2,-3,-2,-3,-2,-2,-2,-2,-3,-3,-3,-3,1,1,1,1,-2,-3,-2,-3,0,0,0,0,-3,-3,-3,-3,4,4,4,4,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-3,-1,1,-1,1,-1,-4,-1,-1,-1,-1,0,0,0,0,-1,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-1,-2,-2,-2,-1,-1,-1,-1,-4,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,2,-1,2,-3,-3,-3,-3,-2,-2,-2,-2,-1,-1,-1,-1,-2,-3,-2,-3,-2,-2,-2,-2,-3,-3,-3,-3,-1,-1,-1,-1,-1,7,-1,7,-2,-2,-2,-2,-1,-2,2,-2,-1,3,-1,3,-4,-1,-1,-1,-1,0,0,0,0,-1,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-1,-2,-2,-2,-1,-1,-1,-1,-4,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,2,-1,2,-3,-3,-3,-3,-2,-2,-2,-2,-1,-1,-1,-1,-2,-3,-2,-3,-2,-2,-2,-2,-3,-3,-3,-3,-1,-1,-1,-1,-1,7,-1,7,-2,-2,-2,-2,-1,-2,2,-2,-1,3,-1,3,-4,0,1,0,1,1,1,1,1,-1,4,-1,4,-2,-2,-1,-2,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,0,0,0,0,1,1,1,1,0,0,0,0,-2,-2,-2,-2,0,-2,0,-2,4,4,4,4,0,-1,-3,-1,-2,-2,-2,-2,-4,0,1,0,1,1,1,1,1,-1,4,-1,4,-2,-2,-1,-2,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,0,0,0,0,1,1,1,1,0,0,0,0,-2,-2,-2,-2,0,-2,0,-2,4,4,4,4,0,-1,-3,-1,-2,-2,-2,-2,-4,0,1,0,1,1,1,1,1,-1,4,-1,4,-2,-2,-1,-2,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,0,0,0,0,1,1,1,1,0,0,0,0,-2,-2,-2,-2,0,-2,0,-2,4,4,4,4,0,-1,-3,-1,-2,-2,-2,-2,-4,0,1,0,1,1,1,1,1,-1,4,-1,4,-2,-2,-1,-2,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,0,0,0,0,1,1,1,1,0,0,0,0,-2,-2,-2,-2,0,-2,0,-2,4,4,4,4,0,-1,-3,-1,-2,-2,-2,-2,-4,-1,-1,-1,-1,0,0,0,0,-1,0,-1,0,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-1,-2,-2,-2,-1,-1,-1,-1,-4,-3,-3,-3,-3,-1,-1,-1,-1,-3,-1,-3,-1,-1,-1,-1,-1,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-1,-1,-1,-1,-4,-3,-4,-3,0,0,0,0,-3,-3,-3,-3,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-1,-1,-2,9,-2,9,-1,-2,-1,-2,-4,-3,-4,-3,-4,-2,-2,-2,-2,-3,-3,-3,-3,-3,-3,-1,-3,-2,-2,-2,-2,-4,-4,-4,-4,-3,-3,-3,-3,-2,-2,-2,-2,-3,-4,-3,-4,-3,-3,-3,-3,-2,-2,-2,-2,-3,-3,-3,-3,-2,2,-2,2,-3,-3,-3,-3,-2,-2,11,-2,-2,1,-2,1,-4,-3,-3,-3,-3,-1,-1,-1,-1,-3,-1,-3,-1,-1,-1,-1,-1,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-3,-1,-1,-1,-1,-4,-3,-4,-3,0,0,0,0,-3,-3,-3,-3,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-1,-1,-2,9,-2,9,-1,-2,-1,-2,-4,-2,-3,-2,-3,-1,-1,-1,-1,-2,-2,-2,-2,2,2,2,2,-2,-3,-2,-3,-3,-3,-3,-3,-2,-2,-2,-2,4,4,4,4,-3,-4,-3,-4,-1,-1,-1,-1,-4,-4,-4,-4,1,1,1,1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-2,-1,4,0,4,0,-4,-3,-3,-3,-3,-2,-2,-2,-2,-3,-2,-3,-2,0,0,0,0,-3,-1,-3,-1,-4,-4,-4,-4,-3,-3,-3,-3,0,0,0,0,-3,-3,-3,-3,-2,-2,-2,-2,-3,-3,-3,-3,-1,-1,-1,-1,-1,3,-1,3,-2,-2,-2,-2,-1,-2,1,-2,0,6,0,6,-4,-2,-3,-2,-3,-1,-1,-1,-1,-2,-2,-2,-2,2,2,2,2,-2,-3,-2,-3,-3,-3,-3,-3,-2,-2,-2,-2,4,4,4,4,-3,-4,-3,-4,-1,-1,-1,-1,-4,-4,-4,-4,1,1,1,1,-1,-1,-1,-1,-2,-2,-2,-2,-1,-1,-2,-1,4,0,4,0,-4,-3,-3,-3,-3,-2,-2,-2,-2,-3,-2,-3,-2,0,0,0,0,-3,-1,-3,-1,-4,-4,-4,-4,-3,-3,-3,-3,0,0,0,0,-3,-3,-3,-3,-2,-2,-2,-2,-3,-3,-3,-3,-1,-1,-1,-1,-1,3,-1,3,-2,-2,-2,-2,-1,-2,1,-2,0,6,0,6,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4,-4
+
+[PARAMETERS]
+open_deletion    = -10.0.
+open_insertion   = -10.0.
+extend_insertion = -0.5.
+extend_deletion  = -0.5.
+frameshift_cost  = -15.0.

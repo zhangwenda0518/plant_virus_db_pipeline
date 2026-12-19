@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Plant Virus Genome Browser (VGV)|植物病毒基因组浏览器 (VGV)">Plant Virus Genome Browser (VGV) — PlantVirusDB</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.65}
+.hero{background:linear-gradient(135deg,#134e6f,#2c6e49);color:#fff;padding:30px 24px;text-align:center}
+.hero h1{font-size:24px}
+.hero p{font-size:13px;opacity:.9;margin-top:5px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 18px 40px}
+.panel{background:#fff;border:1px solid #e3e8ee;border-radius:10px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,40,60,.04)}
+.panel h3{font-size:16px;color:#1a5276;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #eef2f5}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#eef5f1;text-align:left;padding:8px;color:#2c6e49}
+td{padding:8px;border-bottom:1px solid #f0f3f5;vertical-align:top}
+a.open{display:inline-block;background:#2c6e49;color:#fff;text-decoration:none;padding:5px 11px;border-radius:6px;font-size:12px}
+a.open:hover{background:#245a3c}
+.tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;background:#eef5f1;color:#2c6e49;margin-left:4px}
+.note{font-size:12px;color:#7b8794;margin-top:8px}
+.warn{background:#fef4e6;border-left:3px solid #b46200;padding:9px 12px;border-radius:4px;font-size:12px;margin-top:10px}
+footer{text-align:center;color:#9aa7b4;font-size:12px;padding:20px}
+</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head><body>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+
+<div class="hero">
+  <h1>Plant Virus Genome Browser (VGV)</h1>
+  <p>VGV 基因组浏览器 · 植物病毒适配版 · 序列 + CDS + 蛋白轨道 · 序列不上传</p>
+</div>
+
+<div class="wrap">
+  <div class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+    <div>
+      <h3 style="border:0;padding:0;margin:0 0 4px;">Complete showcase｜完整示例展示</h3>
+      <p style="font-size:13px;color:#5a6b7b;">原版 VGV a–h 模块对照、线性浏览器/多序列比对/系统树/环状图/比较基因组截图，以及 UniProt 轨道的数据缺口说明。</p>
+    </div>
+    <a class="open" href="/tools/vgv/showcase/">打开示例页 ↗</a>
+  </div>
+  <div class="panel">
+    <h3>Select a virus｜选择病毒</h3>
+    <table id="tbl">
+      <thead><tr><th>Species｜物种</th><th>Genus｜属</th><th>Length｜长度</th><th>Topology / Segment｜拓扑/片段</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="note">Click <b>Open</b> to launch the VGV genome browser with <code>seq + ref + pro</code> tracks. Zoom in to read the nucleotide sequence; click a CDS/protein for details.</div>
+  </div>
+
+  <div class="panel">
+    <h3>Multiple alignment &amp; phylogeny｜多序列与系统树</h3>
+    <p style="font-size:13px;color:#444;">Precomputed VGV alignment jobs (conservation/diversity tracks + FastTree tree):
+      <a href="/tools/vgv/select_sequences/">open the alignment module</a>.
+      For arbitrary sequence sets, <a href="/tools/vgv/select_sequences/">paste FASTA in the alignment module</a>
+      (MAFFT + NJ).</p>
+  </div>
+
+  <div class="panel">
+    <h3>Evolution timeline｜时间演化</h3>
+    <p style="font-size:13px;color:#444;">Plant-adapted VGV evolution module: search <b>any</b> of the 5,000+ species in the full database (210k+ sequences), load that species' collection-date timeline split by region/host/segment, filter to complete genomes and one segment, then submit a MAFFT + FastTree + TreeTime job.
+      Pick ≥3 dated accessions and submit directly from the page.
+      <a href="/tools/evolution/">open the evolution timeline</a>.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Plant-virus notes｜植物病毒口径</h3>
+    <ul style="margin:6px 0 0 20px;font-size:13px;color:#444;">
+      <li><b>Circular genomes</b> (e.g. begomovirus DNA-A) are shown linearized at base 1 in the genome browser.<br>环状基因组（如双生病毒 DNA-A）在浏览器中以 base 1 线性化展示。</li>
+      <li><b>Multipartite viruses</b> are represented one segment per entry (DNA-A / DNA-B / RNA1 / RNA2 / RNA3).<br>多分体病毒按片段分别进入。</li>
+      <li><b>Protein domains</b> are mapped from Pfam HMMER hits back to genome coordinates (18,675 / 22,100 reference proteins); the <b>Pfam Domains</b> track is available for every exported accession with hits.<br>蛋白结构域来自 Pfam HMMER 命中并换算回基因组坐标（18,675 / 22,100 参考蛋白）；有命中的导出条目均提供 Pfam Domains 轨道。</li>
+    </ul>
+    <div class="warn">
+      <b>Attribution:</b> VGV © 2021 weiyanle, used with the author's permission for this PlantVirusDB adaptation.
+      Third-party libraries retain their own licenses (jQuery MIT, Bootstrap MIT, d3 BSD-3, Font Awesome OFL/MIT, bootstrap-select MIT).
+      See <a href="/tools/vgv/NOTICE.md">NOTICE.md</a>.
+    </div>
+  </div>
+</div>
+<footer>PlantVirusDB · VGV plant-virus adaptation · annotations from the local ORF/CDS table</footer>
+
+<script>
+(async function () {
+  const DATA = await fetch('track/index.json', { cache: 'no-cache' }).then((r) => r.json());
+  const tb = document.querySelector('#tbl tbody');
+  for (const d of DATA) {
+    const tr = document.createElement('tr');
+    const seg = d.segment ? d.segment : d.topology;
+    tr.innerHTML = `<td><b>${d.species}</b><br><span class="note">${d.title || ''}</span></td>` +
+      `<td>${d.genus}</td><td>${d.length.toLocaleString()} nt</td><td>${seg}</td>` +
+      `<td><a class="open" href="gb/?spe=${encodeURIComponent(d.acc)}&loc=${encodeURIComponent(d.acc)}:1..${d.length}&track=seq+ref+pro+prodom">Open</a></td>`;
+    tb.appendChild(tr);
+  }
+})();
+</script>
+</body></html>

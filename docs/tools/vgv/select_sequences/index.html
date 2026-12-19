@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title data-i18n="Multiple Alignment Jobs|多序列比对任务">Multiple Alignment — PlantVirusDB VGV</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#2c3e50;line-height:1.65}
+.hero{background:linear-gradient(135deg,#134e6f,#2c6e49);color:#fff;padding:28px 24px;text-align:center}
+.hero h1{font-size:23px}.hero p{font-size:13px;opacity:.9;margin-top:5px}
+.wrap{max-width:1050px;margin:0 auto;padding:20px 18px 40px}
+.panel{background:#fff;border:1px solid #e3e8ee;border-radius:10px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,40,60,.04)}
+.panel h3{font-size:16px;color:#1a5276;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #eef2f5}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#eef5f1;text-align:left;padding:8px;color:#2c6e49}
+td{padding:8px;border-bottom:1px solid #f0f3f5}
+a.open{display:inline-block;background:#2c6e49;color:#fff;text-decoration:none;padding:5px 11px;border-radius:6px;font-size:12px}
+a.open:hover{background:#245a3c}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:800px){.formgrid{grid-template-columns:1fr}}
+label{font-size:12px;color:#5a6b7b;display:block;margin:6px 0 3px}
+select,textarea,input[type=text]{width:100%;border:1px solid #cfd8dc;border-radius:6px;padding:6px 8px;font:inherit;font-size:12px;background:#fbfcfd}
+select[multiple]{height:160px}
+textarea{height:160px;font-family:'SF Mono',Menlo,Consolas,monospace;resize:vertical}
+button.go{background:#2c6e49;color:#fff;border:0;border-radius:7px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;margin-top:10px}
+button.go:disabled{opacity:.5;cursor:not-allowed}
+#jobMsg{font-size:12px;color:#7b8794;margin-top:8px;white-space:pre-wrap}
+.note{font-size:12px;color:#7b8794;margin-top:8px}
+.warn{background:#fef4e6;border-left:3px solid #b46200;padding:9px 12px;border-radius:4px;font-size:12px;margin-top:10px}
+footer{text-align:center;color:#9aa7b4;font-size:12px;padding:20px}
+</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head><body>
+<script src="/lib/site-nav.js?v=14"></script>
+<script src="/i18n.js?v=9"></script>
+
+<div class="hero">
+  <h1>Multiple Alignment &amp; Phylogeny</h1>
+  <p>多序列比对与系统树 · VGV 模块 · 序列在浏览器内展示，不上传</p>
+</div>
+
+<div class="wrap">
+  <div class="panel">
+    <h3>Run a new alignment｜新建比对任务</h3>
+    <div class="formgrid">
+      <div>
+        <label>Select PlantVirusDB accessions｜选择参考序列（可多选，至少 3 条）</label>
+        <input id="accFilter" type="text" placeholder="filter by species / genus / accession">
+        <select id="accs" multiple size="10"></select>
+      </div>
+      <div>
+        <label>…or paste FASTA｜或直接粘贴 FASTA（≥3 条；上限 2 MB / 50 条）</label>
+        <textarea id="fastaInput" spellcheck="false" placeholder=">seq1&#10;ACGT...&#10;>seq2&#10;ACGT..."></textarea>
+      </div>
+    </div>
+    <label>Job title｜任务名 <input id="jobTitle" type="text" placeholder="e.g. Begomovirus DNA-A subset"></label>
+    <button id="submitJob" class="go">Run alignment (MAFFT + NJ)｜开始比对</button>
+    <div id="jobMsg">Select accessions or paste FASTA, then submit. Jobs run on the server; the result opens in the VGV alignment viewer.</div>
+    <div class="warn"><b>Privacy:</b> dynamic jobs run on the server (MAFFT + NJ); sequences are uploaded and job outputs are public under <code>/tools/vgv/json/mul/</code>. Do not submit unpublished/private sequences.</div>
+  </div>
+
+  <div class="panel">
+    <h3>Precomputed alignment jobs｜预计算比对任务</h3>
+    <table id="jobs">
+      <thead><tr><th>Job｜任务</th><th>Sequences｜序列</th><th>Alignment length</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="note">Each job shows the VGV alignment viewer (conservation / diversity tracks) plus a FastTree phylogenetic tree.</div>
+    <div class="warn">
+      <b>Arbitrary selection:</b> VGV's original selector is server-side (MUSCLE + job queue), which this static mirror does not run.
+      Paste FASTA or pick accessions in the form above to run the server-side MAFFT + NJ job.
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Add a job｜新增任务</h3>
+    <p style="font-size:13px;color:#444;">Generate an alignment with MAFFT or MUSCLE, build a Newick with FastTree, then:</p>
+    <pre style="background:#f7f9fb;border:1px solid #e3e8ee;border-radius:6px;padding:10px;overflow:auto;font-size:12px;"><code>python tools/vgv_msa_export.py \
+  --aln aligned.fa --tree tree.nwk \
+  --id my_job --title "My virus set" \
+  --out docs/tools/vgv/json/mul</code></pre>
+    <div class="note">The helper writes <code>json/mul/jobID=&lt;id&gt;</code>, <code>&lt;id&gt;.nwk</code> and updates <code>jobs.json</code>.</div>
+  </div>
+</div>
+<footer>PlantVirusDB · VGV multiple-alignment module · VGV © 2021 weiyanle, used with permission</footer>
+
+<script>
+(function () {
+  const API = '/tools/vgv/api';
+  const accSel = document.getElementById('accs');
+  const filter = document.getElementById('accFilter');
+  const fasta = document.getElementById('fastaInput');
+  const title = document.getElementById('jobTitle');
+  const btn = document.getElementById('submitJob');
+  const msg = document.getElementById('jobMsg');
+  let all = [];
+
+  function say(t, err) { msg.textContent = t; msg.style.color = err ? '#c62828' : '#7b8794'; }
+
+  async function loadJobs() {
+    const jobs = await fetch('/tools/vgv/json/mul/jobs.json', { cache: 'no-cache' }).then((r) => r.json());
+    const tb = document.querySelector('#jobs tbody');
+    tb.innerHTML = '';
+    for (const j of jobs) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td><b>' + j.title + '</b><br><span class="note">' + j.id + '</span></td>' +
+        '<td>' + j.n_seqs + '</td><td>' + j.length + ' bp</td>' +
+        '<td><a class="open" href="/tools/vgv/mul/?jobID=' + encodeURIComponent(j.id) + '">Open</a></td>';
+      tb.appendChild(tr);
+    }
+  }
+
+  async function init() {
+    all = await fetch('/tools/vgv/track/index.json', { cache: 'no-cache' }).then((r) => r.json());
+    for (const d of all) {
+      const o = document.createElement('option');
+      o.value = d.acc;
+      o.textContent = d.species + ' (' + d.acc + ')' + (d.segment ? ' · ' + d.segment : '');
+      o.dataset.search = (d.species + ' ' + d.genus + ' ' + d.acc + ' ' + (d.segment || '')).toLowerCase();
+      accSel.appendChild(o);
+    }
+    filter.addEventListener('input', () => {
+      const q = filter.value.trim().toLowerCase();
+      for (const o of accSel.options) o.hidden = q && !o.dataset.search.includes(q);
+    });
+    loadJobs();
+  }
+
+  async function poll(jobId) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 600000) {
+      await new Promise((r) => setTimeout(r, 2000));
+      let st = null;
+      try {
+        const resp = await fetch(API + '/jobs/' + jobId, { cache: 'no-store' });
+        if (!resp.ok) { say('Retrying status (HTTP ' + resp.status + ')…'); continue; }
+        st = await resp.json();
+      } catch (e) { say('Retrying status…'); continue; }
+      if (!st) continue;
+      if (st.state === 'done') { say('Done — opening alignment viewer…'); location.href = st.url; return; }
+      if (st.state === 'error') { say('Failed: ' + st.message, true); btn.disabled = false; return; }
+      say((st.state || 'queued') + ' · ' + (st.message || ''));
+    }
+    say('Timed out waiting for the job.', true); btn.disabled = false;
+  }
+
+  btn.addEventListener('click', async () => {
+    const text = fasta.value.trim();
+    const payload = {};
+    if (title.value.trim()) payload.title = title.value.trim();
+    if (text) {
+      payload.fasta = text;
+    } else {
+      const accs = Array.from(accSel.selectedOptions).map((o) => o.value);
+      if (accs.length < 3) { say('Select at least 3 accessions, or paste a FASTA.', true); return; }
+      payload.accessions = accs;
+    }
+    btn.disabled = true;
+    say('Submitting…');
+    try {
+      const r = await fetch(API + '/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+      say('Queued · ' + j.job_id);
+      poll(j.job_id);
+    } catch (e) {
+      say('Submit failed: ' + e.message, true);
+      btn.disabled = false;
+    }
+  });
+
+  init().catch((e) => say('Init failed: ' + e.message, true));
+})();
+</script>
+</body></html>
