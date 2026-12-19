@@ -133,6 +133,17 @@ def bi(en: str, zh: str | None = None) -> str:
     return bilingual(en, zh)
 
 
+def inline_bilingual(en: str, zh: str | None = None) -> str:
+    """Render sibling inline language spans without nesting a block in a heading."""
+    if not zh or zh == en:
+        return esc(en)
+    return (
+        '<span data-ui-lang="en" lang="en">%s</span>'
+        '<span data-ui-lang="zh" lang="zh-CN">%s</span>'
+        % (esc(en), esc(zh))
+    )
+
+
 def default_text(param: dict[str, Any]) -> str:
     value = param.get("default")
     if isinstance(value, bool):
@@ -497,7 +508,7 @@ def build_output_formats(schema: dict[str, Any]) -> str:
     for conv in general.get("conventions") or []:
         cid = conv.get("id", "")
         parts.append('<section class="card" id="conv-%s">' % esc(cid))
-        parts.append('<h3>%s</h3>' % esc(conv.get("title", "")))
+        parts.append('<h3>%s</h3>' % inline_bilingual(conv.get("title", ""), conv.get("title_zh")))
         parts.append('<p>%s</p>' % bilingual(conv.get("body", ""), conv.get("body_zh")))
         parts.append("</section>")
 
@@ -562,15 +573,23 @@ def build_output_formats(schema: dict[str, Any]) -> str:
     parts.append('<h2 class="sec" id="downstream" data-i18n="Downstream notes|下游使用说明">Downstream notes</h2>')
     for item in general.get("downstream") or []:
         parts.append('<section class="card">')
-        parts.append('<h3>%s</h3>' % esc(item.get("title", "")))
+        parts.append('<h3>%s</h3>' % inline_bilingual(item.get("title", ""), item.get("title_zh")))
         parts.append('<p>%s</p>' % bilingual(item.get("body", ""), item.get("body_zh")))
         parts.append("</section>")
 
+    legend_links = (
+        '<a href="/help/parameter-wiki.html">%s</a> · '
+        '<a href="/help/api-tools.html">%s</a> · '
+        '<a href="/analyze/">%s</a>'
+        % (
+            inline_bilingual("Parameter wiki", "参数百科"),
+            inline_bilingual("API & endpoint reference", "API 与端点参考"),
+            inline_bilingual("Open the workbench", "打开工作台"),
+        )
+    )
     parts.append(
-        '<div class="legend">%s <a href="/help/parameter-wiki.html">Parameter wiki</a> · '
-        '<a href="/help/api-tools.html">API &amp; endpoint reference</a> · '
-        '<a href="/analyze/">Open the workbench</a></div>'
-        % esc("See also:")
+        '<div class="legend">%s %s</div>'
+        % (inline_bilingual("See also:", "另见："), legend_links)
     )
     return page(
         "Output Formats — Plant Virus DB",

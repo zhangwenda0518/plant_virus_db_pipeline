@@ -95,15 +95,15 @@ footer a{color:#1f6fa9}
 <p><span data-ui-lang="en" lang="en">summary.tsv is a two-column tab-separated key/value table (columns key and value) summarizing the run: status, query_id, best hit accession/species/family/genus, containment and confidence, counts of ORFs, host/vector rows, symptom diseases, quarantine jurisdictions, primer pairs, identity hits and evidence records. Nested values are flattened to compact JSON or dot notation; the same keys are available in the JSON API response&#x27;s summary array, so renderers should tolerate missing keys.</span><span data-ui-lang="zh" lang="zh-CN">summary.tsv 是两列制表符分隔的键/值表（列 key、value），汇总本次运行：status、query_id、最佳命中 accession/物种/科/属、containment 与置信度，以及 ORF、宿主/媒介、症状疾病、检疫辖区、引物对、同一性命中与证据记录数量。嵌套值会压平成紧凑 JSON 或点号路径；JSON API 响应的 summary 数组包含相同键，渲染时应容忍缺键。</span></p>
 </section>
 <section class="card" id="conv-uncertain">
-<h3>uncertain/ and confidence labels</h3>
+<h3><span data-ui-lang="en" lang="en">uncertain/ and confidence labels</span><span data-ui-lang="zh" lang="zh-CN">uncertain/ 与置信度标签</span></h3>
 <p><span data-ui-lang="en" lang="en">Workflow outputs keep confidence labels alongside every call (for example confident, uncertain or unclassified in classification.json). Cases below the min_containment threshold, ambiguous ORFs or records with conflicting database evidence are not promoted to confident calls. When a backend writes an uncertain/ directory it contains those low-confidence or unassigned records separated from the main outputs so they are not silently treated as confirmed; if the directory is absent, inspect the status/confidence/note fields directly. An empty block or absent record means only that the local dataset had no matching entry.</span><span data-ui-lang="zh" lang="zh-CN">工作流输出会在每个判定旁保留置信度标签（例如 classification.json 中的 confident、uncertain 或 unclassified）。低于 min_containment 阈值、存在歧义的 ORF 或数据库证据冲突的记录不会被提升为 confident。若后端写入 uncertain/ 目录，其中存放与主输出分离的低置信度或未分配记录，避免被默默视为已确认；若目录不存在，请直接检查 status/confidence/note 字段。空区块或缺少记录仅说明本地数据集没有匹配条目。</span></p>
 </section>
 <section class="card" id="conv-provenance">
-<h3>Source and provenance columns</h3>
+<h3><span data-ui-lang="en" lang="en">Source and provenance columns</span><span data-ui-lang="zh" lang="zh-CN">来源与溯源列</span></h3>
 <p><span data-ui-lang="en" lang="en">Database-derived blocks carry provenance rather than bare values: host_vector rows include source, quarantine jurisdictions include source_url, symptoms link disease ids, primers rows include species_key and pair_id, identity top_hits report method, phylogeny reports method plus tips/newick, and evidence records include id, species, dimension, value, quote, source_url and review_status, with a sources list of layer, dataset, version, url and record count. Cite the dataset version shown in manifest.json and treat review_status as a curation state, not proof of correctness.</span><span data-ui-lang="zh" lang="zh-CN">来自数据库的区块携带溯源信息而非裸值：host_vector 行包含 source，检疫辖区包含 source_url，症状关联疾病 id，primers 行包含 species_key 与 pair_id，identity top_hits 报告 method，phylogeny 报告 method 与 tips/newick，evidence 记录包含 id、species、dimension、value、quote、source_url、review_status，并附 sources 列表（layer、dataset、version、url、记录数）。引用时请注明 manifest.json 中的数据集版本，并将 review_status 视为策展状态而非正确性证明。</span></p>
 </section>
 <section class="card" id="conv-downloads">
-<h3>Per-job files and downloads</h3>
+<h3><span data-ui-lang="en" lang="en">Per-job files and downloads</span><span data-ui-lang="zh" lang="zh-CN">单任务文件与下载</span></h3>
 <p><span data-ui-lang="en" lang="en">/analyze/ exposes each result file at /analyze/api/jobs/&lt;job_id&gt;/files/&lt;name&gt; and the full archive at /analyze/api/jobs/&lt;job_id&gt;/download.zip. TaxaBLAST exposes result.json, per-sequence CSV/HTML and download.zip; Evolution exposes aligned.fa, tree.nwk, metadata.tsv, mutation/date/phylogeography tables and a job ZIP bundle; browser-local tools download their files directly from the browser (no server job is created).</span><span data-ui-lang="zh" lang="zh-CN">/analyze/ 通过 /analyze/api/jobs/&lt;job_id&gt;/files/&lt;name&gt; 提供每个结果文件，并通过 /analyze/api/jobs/&lt;job_id&gt;/download.zip 提供完整归档。TaxaBLAST 提供 result.json、逐序列 CSV/HTML 与 download.zip；Evolution 提供 aligned.fa、tree.nwk、metadata.tsv、变异/日期/系统地理表及任务 ZIP 包；浏览器本地工具直接从浏览器下载文件（不创建服务器任务）。</span></p>
 </section>
 <section class="card" id="end_to_end">
@@ -277,22 +277,22 @@ footer a{color:#1f6fa9}
 </section>
 <h2 class="sec" id="downstream" data-i18n="Downstream notes|下游使用说明">Downstream notes</h2>
 <section class="card">
-<h3>Trees (Newick) and phylogenetics</h3>
+<h3><span data-ui-lang="en" lang="en">Trees (Newick) and phylogenetics</span><span data-ui-lang="zh" lang="zh-CN">树文件（Newick）与系统发育</span></h3>
 <p><span data-ui-lang="en" lang="en">Newick files from the workflow, Evolution or Phylogeny &amp; Synteny can be opened in iTOL, FigTree or Archaeopteryx for figure styling. The workflow identity tree is a neighbour-joining display tree over top_k reference hits, and browser-built trees use FastTree wasm (GTR+Gamma) or NJ; treat support values and branch lengths as exploratory unless you re-run a publication-grade native inference with the same alignment.</span><span data-ui-lang="zh" lang="zh-CN">工作流、Evolution 或系统发育与同线性工具输出的 Newick 文件可在 iTOL、FigTree 或 Archaeopteryx 中打开以进行出图。工作流同一性树是基于 top_k 参考命中的邻接展示树，浏览器构建的树使用 FastTree wasm（GTR+Gamma）或 NJ；除非用同一比对重新运行发表级原生推断，否则应将支持率与枝长视为探索性结果。</span></p>
 </section>
 <section class="card">
-<h3>Identity matrices and heatmaps</h3>
+<h3><span data-ui-lang="en" lang="en">Identity matrices and heatmaps</span><span data-ui-lang="zh" lang="zh-CN">同一性矩阵与热图</span></h3>
 <p><span data-ui-lang="en" lang="en">SDT exports (&lt;name&gt;.sdt, &lt;name&gt;_mat.txt, &lt;name&gt;_col.txt, identity.csv and heatmap.csv) can be imported into R, Python or spreadsheet tools for custom heatmaps; pair identity corresponds only to the alignment mode and threshold shown in the export, so state the mode (pairwise MUSCLE, pre-aligned nt or codon-aligned nt+aa) and the cluster threshold in any figure legend.</span><span data-ui-lang="zh" lang="zh-CN">SDT 导出文件（&lt;name&gt;.sdt、&lt;name&gt;_mat.txt、&lt;name&gt;_col.txt、identity.csv、heatmap.csv）可导入 R、Python 或表格工具绘制自定义热图；成对同一性只对应导出时选择的比对模式与阈值，因此图注应注明模式（MUSCLE 两两比对、预比对 nt 或按密码子比对 nt+aa）及聚类阈值。</span></p>
 </section>
 <section class="card">
-<h3>Genome maps, synteny overlays and selection scans</h3>
+<h3><span data-ui-lang="en" lang="en">Genome maps, synteny overlays and selection scans</span><span data-ui-lang="zh" lang="zh-CN">基因组图谱、同线性叠加与选择扫描</span></h3>
 <p><span data-ui-lang="en" lang="en">ORFANN genome-map SVGs can be edited in vector graphics software; Phylogeny &amp; Synteny overlay JSON follows the tracks/links contract (tracks with genes, links with q, t and ident) and can be regenerated or hand-curated for figures. WALRUS selection/recombination plots are exploratory single-locus results and should be reported with the model, genetic code and codon-alignment QC used.</span><span data-ui-lang="zh" lang="zh-CN">ORFANN 基因组图谱 SVG 可在矢量绘图软件中编辑；系统发育与同线性工具的 overlay JSON 遵循 tracks/links 契约（tracks 含 genes，links 含 q、t、ident），可为出图重新生成或人工整理。WALRUS 的选择/重组图属于单基因座探索性结果，报告时应标明所用模型、遗传密码与密码子比对 QC。</span></p>
 </section>
 <section class="card">
-<h3>Primer and quarantine records</h3>
+<h3><span data-ui-lang="en" lang="en">Primer and quarantine records</span><span data-ui-lang="zh" lang="zh-CN">引物与检疫记录</span></h3>
 <p><span data-ui-lang="en" lang="en">Primer rows exported from the Detection Primers database are candidates for laboratory testing, not validated assays in this release; any figure or table should include the Validation_Status=not_in_release caveat. Quarantine jurisdiction rows are curated registry entries with source URLs; they summarize recorded regulatory status and are not a legal determination for a particular shipment or country.</span><span data-ui-lang="zh" lang="zh-CN">从检测引物数据库导出的引物行是实验室测试候选，本版本并非已验证检测；任何图表都应注明 Validation_Status=not_in_release。检疫辖区行是带来源 URL 的策展登记条目，概括已记录的监管状态，不构成针对特定货物或国家的法律裁定。</span></p>
 </section>
-<div class="legend">See also: <a href="/help/parameter-wiki.html">Parameter wiki</a> · <a href="/help/api-tools.html">API &amp; endpoint reference</a> · <a href="/analyze/">Open the workbench</a></div>
+<div class="legend"><span data-ui-lang="en" lang="en">See also:</span><span data-ui-lang="zh" lang="zh-CN">另见：</span> <a href="/help/parameter-wiki.html"><span data-ui-lang="en" lang="en">Parameter wiki</span><span data-ui-lang="zh" lang="zh-CN">参数百科</span></a> · <a href="/help/api-tools.html"><span data-ui-lang="en" lang="en">API &amp; endpoint reference</span><span data-ui-lang="zh" lang="zh-CN">API 与端点参考</span></a> · <a href="/analyze/"><span data-ui-lang="en" lang="en">Open the workbench</span><span data-ui-lang="zh" lang="zh-CN">打开工作台</span></a></div>
 </main>
 <footer><span data-i18n="Plant Virus Database Platform|植物病毒数据库平台">Plant Virus Database Platform</span> · <a href="/help/index.html">Help</a> · <a href="/help/parameter-wiki.html">Parameter Wiki</a> · <a href="/help/output-formats.html">Output Formats</a> · <a href="/help/api-tools.html">API &amp; Tools</a></footer>
 </body>

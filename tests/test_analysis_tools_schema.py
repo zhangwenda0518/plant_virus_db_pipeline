@@ -401,6 +401,36 @@ def test_parameter_wiki_content(schema, tools):
     assert "/help/tutorial-zh.html" in text
 
 
+def test_output_formats_titles_and_footer_are_bilingual(schema):
+    text = GENERATED["output-formats"]["path"].read_text(encoding="utf-8")
+    soup = BeautifulSoup(text, "html.parser")
+
+    pairs = []
+    for en_span in soup.select('h3 > span[data-ui-lang="en"]'):
+        zh_span = en_span.find_next_sibling('span', attrs={"data-ui-lang": "zh"})
+        pairs.append((en_span.get_text(), zh_span.get_text() if zh_span else None))
+    assert not soup.select("h3 div.zh")
+
+    headings = [node.get_text(strip=True) for node in soup.find_all("h3")]
+    general = schema["general"]
+    for item in general.get("conventions", []) + general.get("downstream", []):
+        if item["title"] == item["title_zh"]:
+            assert item["title"] in headings
+        else:
+            assert (item["title"], item["title_zh"]) in pairs
+
+    legend = soup.select("div.legend")[-1]
+    for en, zh in (
+        ("Parameter wiki", "参数百科"),
+        ("API & endpoint reference", "API 与端点参考"),
+        ("Open the workbench", "打开工作台"),
+    ):
+        en_node = legend.find("span", attrs={"data-ui-lang": "en", "lang": "en"}, string=en)
+        assert en_node is not None, en
+        zh_node = en_node.find_next_sibling("span", attrs={"data-ui-lang": "zh"}, string=zh)
+        assert zh_node is not None, zh
+
+
 def test_output_formats_content(schema, tools):
     text = GENERATED["output-formats"]["path"].read_text(encoding="utf-8")
     soup = BeautifulSoup(text, "html.parser")
